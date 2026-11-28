@@ -6,16 +6,24 @@ import { namedFacts, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 /**
- * Motion inspection grounds every semantic mapping in the exact glTF node hierarchy, local rest transforms, and declared spatial interpretation.
+ * Motion inspection grounds every semantic mapping in the exact glTF node
+ * hierarchy, local rest transforms, and declared spatial interpretation.
  *
  * Scenarios:
  *
- * 1. A valid motion source returns stable node ids, source indices and names, parent ids, canonical local TRS, and the meter/right-handed/Y-up profile.
- * 2. Out-of-range, multiply parented, and cyclic node hierarchies fail before an adoption receipt can cite them.
- * 3. Malformed or non-finite TRS, non-positive scale, and non-unit rotation fail instead of becoming a guessed source rest basis.
- * 4. A node matrix is refused because this profile promises explicit TRS and does not silently decompose or discard shear.
- * 5. JSON glTF and GLB refuse duplicate object members, including names that become equal only after JSON escape decoding.
- * 6. A document nested 100,000 levels deep is accepted when its members are unique and refused when the deepest object repeats a member, so the duplicate scan never turns nesting depth into call-stack depth.
+ * 1. A valid motion source returns stable node ids, source indices and names,
+ *    parent ids, canonical local TRS, and the meter/right-handed/Y-up profile.
+ * 2. Out-of-range, multiply parented, and cyclic node hierarchies fail before an
+ *    adoption receipt can cite them.
+ * 3. Malformed or non-numeric TRS, non-positive scale, and non-unit rotation fail
+ *    instead of becoming a guessed source rest basis.
+ * 4. A node matrix is refused because this profile promises explicit TRS and does
+ *    not silently decompose or discard shear.
+ * 5. JSON glTF and GLB refuse duplicate object members, including names that
+ *    become equal only after JSON escape decoding.
+ * 6. A document nested 100,000 levels deep is accepted when its members are unique
+ *    and refused when the deepest object repeats a member, so the duplicate
+ *    scan never turns nesting depth into call-stack depth.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls motion byte inspection and observes canonical node facts or precise structural/JSON refusal; lost rest transforms, guessed matrix decomposition or duplicate-member acceptance fails.
  * @evidence contracts/development/testing.md#independent-expectations Authored node TRS and parent links supply canonical facts, and decoded JSON member identity defines duplicates; glTF/GLB headers and explicit little-endian samples define the fixture independently.
@@ -125,7 +133,7 @@ export function test_ingest_external_model_inspector(): void {
           (): boolean =>
             rejects(
               (nodes: MotionNode[]): {} => (nodes[0]!.translation = {}),
-              "must contain exactly 3 finite numbers",
+              "must contain exactly 3 numbers",
             ),
         ],
         [
@@ -134,16 +142,16 @@ export function test_ingest_external_model_inspector(): void {
             rejects(
               (nodes: MotionNode[]): number[] =>
                 (nodes[0]!.translation = [0, 0]),
-              "must contain exactly 3 finite numbers",
+              "must contain exactly 3 numbers",
             ),
         ],
         [
-          "translationMustBeFinite",
+          "translationMustBeNumeric",
           (): boolean =>
             rejects(
               (nodes: MotionNode[]): (number | null)[] =>
                 (nodes[0]!.translation = [0, null, 0]),
-              ".translation[1] must be finite",
+              ".translation[1] must be a number",
             ),
         ],
         [
@@ -173,7 +181,7 @@ export function test_ingest_external_model_inspector(): void {
           "nodeNameMustBeString",
           "translationMustBeAnArray",
           "translationMustHaveThreeComponents",
-          "translationMustBeFinite",
+          "translationMustBeNumeric",
           "scaleMustBePositive",
           "rotationMustBeUnit",
         ].map((name: string): [string, true] => [name, true]),
@@ -325,33 +333,31 @@ export function test_ingest_external_model_inspector(): void {
 type MotionDocument = ReturnType<typeof motionDocument>;
 type MotionNode = Record<string, unknown>;
 
-const inspect: (
+function inspect(
   fixture: ReturnType<typeof motionFixture>,
-) => IAutoMovieExternalModelInspection = (
-  fixture: ReturnType<typeof motionFixture>,
-): IAutoMovieExternalModelInspection =>
-  inspectSource(fixture.bytes, "public/motion/grounded.gltf", fixture.payload);
+): IAutoMovieExternalModelInspection {
+  return inspectSource(
+    fixture.bytes,
+    "public/motion/grounded.gltf",
+    fixture.payload,
+  );
+}
 
-const inspectSource: (
-  bytes: Uint8Array | string,
-  path: string,
-  payload?: Uint8Array,
-) => IAutoMovieExternalModelInspection = (
+function inspectSource(
   bytes: Uint8Array | string,
   path: string,
   payload: Uint8Array = motionFixture().payload,
-): IAutoMovieExternalModelInspection =>
-  AutoMovieIngestExternalModel.inspectBytes({
+): IAutoMovieExternalModelInspection {
+  return AutoMovieIngestExternalModel.inspectBytes({
     path,
     bytes: typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes,
     profile: "gltf-motion-v1",
     resolveResource: (uri: string): Uint8Array<ArrayBufferLike> | null =>
       uri === "grounded.bin" ? payload : null,
   });
+}
 
-const motionGlb: (source: string) => Uint8Array = (
-  source: string,
-): Uint8Array => {
+function motionGlb(source: string): Uint8Array {
   const json: Buffer<ArrayBuffer> = Buffer.from(source, "utf8");
   const padding: number = (4 - (json.length % 4)) % 4;
   const output: Buffer<ArrayBuffer> = Buffer.alloc(
@@ -365,24 +371,21 @@ const motionGlb: (source: string) => Uint8Array = (
   output.writeUInt32LE(0x4e4f534a, 16);
   json.copy(output, 20);
   return output;
-};
+}
 
-const rejects: (
+function rejects(
   mutate: (nodes: MotionNode[]) => void,
   message: string,
-) => boolean = (
-  mutate: (nodes: MotionNode[]) => void,
-  message: string,
-): boolean => {
+): boolean {
   const document: ReturnType<typeof motionDocument> = motionDocument();
   mutate(document.nodes as MotionNode[]);
   return throwsError(
     (): IAutoMovieExternalModelInspection => inspect(motionFixture(document)),
     message,
   );
-};
+}
 
-const motionFixture: (document?: MotionDocument) => {
+function motionFixture(document: MotionDocument = motionDocument()): {
   document: {
     asset: { version: string };
     extensionsUsed: never[];
@@ -426,53 +429,7 @@ const motionFixture: (document?: MotionDocument) => {
   };
   bytes: Buffer<ArrayBuffer>;
   payload: Buffer<ArrayBuffer>;
-} = (
-  document: MotionDocument = motionDocument(),
-): {
-  document: {
-    asset: { version: string };
-    extensionsUsed: never[];
-    buffers: { byteLength: number; uri: string }[];
-    bufferViews: { buffer: number; byteOffset: number; byteLength: number }[];
-    accessors: {
-      bufferView: number;
-      componentType: number;
-      count: number;
-      type: string;
-    }[];
-    nodes: (
-      | {
-          translation: number[];
-          rotation: number[];
-          name?: undefined;
-          children?: undefined;
-          scale?: undefined;
-        }
-      | {
-          name: string;
-          children: number[];
-          translation?: undefined;
-          rotation?: undefined;
-          scale?: undefined;
-        }
-      | {
-          name: string;
-          children: number[];
-          translation: number[];
-          rotation: number[];
-          scale: number[];
-        }
-    )[];
-    scenes: { nodes: number[] }[];
-    animations: {
-      name: string;
-      samplers: { input: number; output: number }[];
-      channels: { sampler: number; target: { node: number; path: string } }[];
-    }[];
-  };
-  bytes: Buffer<ArrayBuffer>;
-  payload: Buffer<ArrayBuffer>;
-} => {
+} {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(40);
   payload.writeFloatLE(1, 4);
   payload.writeFloatLE(1, 20);
@@ -483,9 +440,9 @@ const motionFixture: (document?: MotionDocument) => {
     bytes: Buffer.from(JSON.stringify(document), "utf8"),
     payload,
   };
-};
+}
 
-const motionDocument: () => {
+function motionDocument(): {
   asset: { version: string };
   extensionsUsed: never[];
   buffers: { byteLength: number; uri: string }[];
@@ -525,75 +482,37 @@ const motionDocument: () => {
     samplers: { input: number; output: number }[];
     channels: { sampler: number; target: { node: number; path: string } }[];
   }[];
-} = (): {
-  asset: { version: string };
-  extensionsUsed: never[];
-  buffers: { byteLength: number; uri: string }[];
-  bufferViews: { buffer: number; byteOffset: number; byteLength: number }[];
-  accessors: {
-    bufferView: number;
-    componentType: number;
-    count: number;
-    type: string;
-  }[];
-  nodes: (
-    | {
-        translation: number[];
-        rotation: number[];
-        name?: undefined;
-        children?: undefined;
-        scale?: undefined;
-      }
-    | {
-        name: string;
-        children: number[];
-        translation?: undefined;
-        rotation?: undefined;
-        scale?: undefined;
-      }
-    | {
-        name: string;
-        children: number[];
-        translation: number[];
-        rotation: number[];
-        scale: number[];
-      }
-  )[];
-  scenes: { nodes: number[] }[];
-  animations: {
-    name: string;
-    samplers: { input: number; output: number }[];
-    channels: { sampler: number; target: { node: number; path: string } }[];
-  }[];
-} => ({
-  asset: { version: "2.0" },
-  extensionsUsed: [],
-  buffers: [{ byteLength: 40, uri: "grounded.bin" }],
-  bufferViews: [
-    { buffer: 0, byteOffset: 0, byteLength: 8 },
-    { buffer: 0, byteOffset: 8, byteLength: 32 },
-  ],
-  accessors: [
-    { bufferView: 0, componentType: 5126, count: 2, type: "SCALAR" },
-    { bufferView: 1, componentType: 5126, count: 2, type: "VEC4" },
-  ],
-  nodes: [
-    { translation: [0, 0.5, 0], rotation: [0, 0, 0, 0.99999] },
-    { name: "", children: [0] },
-    {
-      name: "Root",
-      children: [1],
-      translation: [1, 2, 3],
-      rotation: [0, 0, 0, 1],
-      scale: [2, 3, 4],
-    },
-  ],
-  scenes: [{ nodes: [2] }],
-  animations: [
-    {
-      name: "Grounded",
-      samplers: [{ input: 0, output: 1 }],
-      channels: [{ sampler: 0, target: { node: 0, path: "rotation" } }],
-    },
-  ],
-});
+} {
+  return {
+    asset: { version: "2.0" },
+    extensionsUsed: [],
+    buffers: [{ byteLength: 40, uri: "grounded.bin" }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 8 },
+      { buffer: 0, byteOffset: 8, byteLength: 32 },
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 2, type: "SCALAR" },
+      { bufferView: 1, componentType: 5126, count: 2, type: "VEC4" },
+    ],
+    nodes: [
+      { translation: [0, 0.5, 0], rotation: [0, 0, 0, 0.99999] },
+      { name: "", children: [0] },
+      {
+        name: "Root",
+        children: [1],
+        translation: [1, 2, 3],
+        rotation: [0, 0, 0, 1],
+        scale: [2, 3, 4],
+      },
+    ],
+    scenes: [{ nodes: [2] }],
+    animations: [
+      {
+        name: "Grounded",
+        samplers: [{ input: 0, output: 1 }],
+        channels: [{ sampler: 0, target: { node: 0, path: "rotation" } }],
+      },
+    ],
+  };
+}

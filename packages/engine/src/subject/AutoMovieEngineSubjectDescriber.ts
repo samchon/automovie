@@ -14,17 +14,17 @@ import {
 
 import { builtEnvironmentPartBoxes } from "../architecture/internal/builtEnvironmentPartBoxes";
 import { builtPointBounds } from "../architecture/internal/builtPointBounds";
-import { instanceAddressSlot } from "../populationRuntime/internal/instanceAddressSlot";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
+import { instanceAddressSlot } from "../populationRuntime/internal/instanceAddressSlot";
 import { compareRenderIds } from "../render/internal/compareRenderIds";
-import { subjectAddress } from "./internal/subjectAddress";
-import { subjectMaterials } from "./internal/subjectMaterials";
-import { subjectMemberSummary } from "./internal/subjectMemberSummary";
-import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
 import { describeBuildingSubject } from "./internal/describeBuildingSubject";
 import { describeInstanceSetSubject } from "./internal/describeInstanceSetSubject";
 import { describeInstanceSubject } from "./internal/describeInstanceSubject";
 import { describeSpaceSubject } from "./internal/describeSpaceSubject";
+import { subjectAddress } from "./internal/subjectAddress";
+import { subjectMaterials } from "./internal/subjectMaterials";
+import { subjectMemberSummary } from "./internal/subjectMemberSummary";
+import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
 
 /**
  * Describes the subjects of one compiled shot artifact, sharing every index and
@@ -93,10 +93,9 @@ export class AutoMovieEngineSubjectDescriber {
    * Describe the subject at one address, regenerating an element part or a
    * single compact instance only because it was addressed.
    *
-   * Addresses are those of {@link subjectAddress} and
-   * {@link instanceAddress}. Throws an `Error` for an address no
-   * subject answers, and whatever `instanceSlot` throws for a member it cannot
-   * regenerate.
+   * Addresses are those of {@link subjectAddress} and {@link instanceAddress}.
+   * Throws an `Error` for an address no subject answers, and whatever
+   * `instanceSlot` throws for a member it cannot regenerate.
    *
    * @param subjectId Stable subject address.
    * @returns The subject's description.
@@ -106,10 +105,7 @@ export class AutoMovieEngineSubjectDescriber {
       if (subjectAddress("prototype", model.id) === subjectId)
         return this.prototype(model);
       for (const part of model.parts)
-        if (
-          subjectAddress("prototype-part", model.id, part.id) ===
-          subjectId
-        )
+        if (subjectAddress("prototype-part", model.id, part.id) === subjectId)
           return this.prototypePart(model, part);
     }
     const nodes: ISceneNode[] = this.artifact.compiled.scene.nodes;
@@ -125,10 +121,7 @@ export class AutoMovieEngineSubjectDescriber {
     for (const node of nodes) {
       const model: IAutoMovieModel | undefined = this.models.get(node.model);
       for (const part of model?.parts ?? [])
-        if (
-          subjectAddress("element-part", node.id, part.id) ===
-          subjectId
-        )
+        if (subjectAddress("element-part", node.id, part.id) === subjectId)
           return this.elementPart(node, model!, part);
     }
     const sets: IAutoMovieCompiledInstanceSet[] =
@@ -157,10 +150,7 @@ export class AutoMovieEngineSubjectDescriber {
     }
     for (const environment of this.artifact.compiled.builtEnvironments ?? []) {
       for (const space of environment.spaces)
-        if (
-          subjectAddress("space", environment.id, space.id) ===
-          subjectId
-        )
+        if (subjectAddress("space", environment.id, space.id) === subjectId)
           return describeSpaceSubject(
             environment,
             space,
@@ -169,8 +159,7 @@ export class AutoMovieEngineSubjectDescriber {
           );
       for (const building of environment.buildings)
         if (
-          subjectAddress("building", environment.id, building.id) ===
-          subjectId
+          subjectAddress("building", environment.id, building.id) === subjectId
         )
           return this.building(environment, building);
     }
@@ -296,10 +285,7 @@ export class AutoMovieEngineSubjectDescriber {
         content:
           model === undefined
             ? null
-            : subjectPlacedBounds(
-                this.geometryOf(model).all,
-                node.transform,
-              ),
+            : subjectPlacedBounds(this.geometryOf(model).all, node.transform),
         coordinateSpace: "world",
       },
       materials: model === undefined ? [] : subjectMaterials(model),
@@ -342,11 +328,7 @@ export class AutoMovieEngineSubjectDescriber {
     model: IAutoMovieModel,
     part: IAutoMovieModelPart,
   ): IAutoMovieSubjectDescription {
-    const address: string = subjectAddress(
-      "element-part",
-      node.id,
-      part.id,
-    );
+    const address: string = subjectAddress("element-part", node.id, part.id);
     return this.record({
       id: address,
       kind: "part",
@@ -430,10 +412,7 @@ export class AutoMovieEngineSubjectDescriber {
   /*
    * The owner and space addresses a built element states, or nulls.
    */
-  private builtLinks(node: string): {
-    owner: string | null;
-    space: string | null;
-  } {
+  private builtLinks(node: string): IBuiltLinksResult {
     const built: IBuiltElementEntry | undefined = this.builtElements.get(node);
     if (built === undefined) return { owner: null, space: null };
     const environment: IAutoMovieBuiltEnvironment = built.environment;
@@ -442,10 +421,7 @@ export class AutoMovieEngineSubjectDescriber {
       owner:
         element.parent === null
           ? null
-          : subjectAddress(
-              "element",
-              `${environment.id}/${element.parent}`,
-            ),
+          : subjectAddress("element", `${environment.id}/${element.parent}`),
       space:
         element.space === null
           ? null
@@ -472,4 +448,9 @@ type ISceneNode =
 interface IBuiltElementEntry {
   environment: IAutoMovieBuiltEnvironment;
   element: IAutoMovieBuiltElement;
+}
+
+interface IBuiltLinksResult {
+  owner: string | null;
+  space: string | null;
 }

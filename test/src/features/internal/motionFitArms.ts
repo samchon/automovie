@@ -1,4 +1,13 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionKinematics, AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -13,29 +22,31 @@ import type {
 /**
  * The trunk with two T-posed arms and the readings
  * `test_motion_fit_chain_reach` fits and reads them with: the arms, one arm's
- * fit, a pose's world bones, a joint of a pose, a joint's range by the
- * engine's own measure and a hand's rotation from where its fingers point and
- * its palm faces.
+ * fit, a pose's world bones, a joint of a pose, a joint's range by the engine's
+ * own measure and a hand's rotation from where its fingers point and its palm
+ * faces.
  */
 
 export namespace motionFitArms {
   /** A trunk with two T-posed arms. */
   export function arms(): IAutoMovieSkeleton {
-    const bone = (
+    function bone(
       name: AutoMovieHumanoidBone,
       parent: AutoMovieHumanoidBone | null,
       x: number,
       y: number,
-    ): IAutoMovieBone => ({
-      bone: name,
-      parent,
-      rest: {
-        translation: { x, y, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
-        scale: { x: 1, y: 1, z: 1 },
-      },
-      constraint: null,
-    });
+    ): IAutoMovieBone {
+      return {
+        bone: name,
+        parent,
+        rest: {
+          translation: { x, y, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        constraint: null,
+      };
+    }
     return {
       id: "arms",
       bones: [
@@ -83,7 +94,12 @@ export namespace motionFitArms {
     pose: IAutoMoviePose,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return new Map(
-      AutoMovieEngineKinematics.resolvePose(pose, skeleton, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame).map(
+      AutoMovieEngineKinematics.resolvePose(
+        pose,
+        skeleton,
+        AutoMovieEngineHumanoidJointAxes,
+        AutoMovieEngineHumanoidRestFrame,
+      ).map(
         (
           r: IAutoMovieResolvedBone,
         ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [r.bone, r],
@@ -114,14 +130,22 @@ export namespace motionFitArms {
    * a twist (IAutoMovieJointConstraint.swingTwist), which its three clinical
    * angles only read, and the elbow's is its three angles. The measure is the
    * engine's own (`jointRomOvershoot`), the one the fit clamps by, so this is
-   * no independent oracle of the range: it shows the fit stays inside the
-   * range it is given, not that the range or its measure is right.
+   * no independent oracle of the range: it shows the fit stays inside the range
+   * it is given, not that the range or its measure is right.
    */
   export function inRange(j: IAutoMovieJointPose): boolean {
-    return AutoMovieEngineKinematics.jointRomOvershoot(j, AutoMovieEngineDefaultHumanoidRom[j.bone]!) <= 1e-6;
+    return (
+      AutoMovieEngineKinematics.jointRomOvershoot(
+        j,
+        AutoMovieEngineDefaultHumanoidRom[j.bone]!,
+      ) <= 1e-6
+    );
   }
 
-  /** A hand's world rotation from rest for where its fingers point and its palm faces (rest: left fingers +X, right fingers -X, palms -Y). */
+  /**
+   * A hand's world rotation from rest for where its fingers point and its palm
+   * faces (rest: left fingers +X, right fingers -X, palms -Y).
+   */
   export function hand(
     fingers: IAutoMovieVector3,
     palm: IAutoMovieVector3,
@@ -131,21 +155,30 @@ export namespace motionFitArms {
       { x: side === "left" ? 1 : -1, y: 0, z: 0 },
       fingers,
     );
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(swing, {
-      x: 0,
-      y: -1,
-      z: 0,
-    });
+    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      swing,
+      {
+        x: 0,
+        y: -1,
+        z: 0,
+      },
+    );
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(fingers);
     const angle: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(axis, AutoMovieEngineVector3.cross(turned, palm)),
+        AutoMovieEngineVector3.dot(
+          axis,
+          AutoMovieEngineVector3.cross(turned, palm),
+        ),
         AutoMovieEngineVector3.dot(turned, palm),
       ) *
         180) /
       Math.PI;
     return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.fromAxisAngle(axis, angle), swing),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(axis, angle),
+        swing,
+      ),
     );
   }
 }

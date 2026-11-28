@@ -60,8 +60,8 @@ export namespace IAutoMovieDetectFreeFall {
     margin?: number | undefined;
 
     /**
-     * World acceleration in m/s^2, default AutoMovieEngineGravity.DOWN; checked by
-     * trajectory generation only if a trajectory is requested.
+     * World acceleration in m/s^2, default AutoMovieEngineGravity.DOWN; checked
+     * by trajectory generation only if a trajectory is requested.
      */
     gravity?: IAutoMovieVector3 | undefined;
 
@@ -72,8 +72,8 @@ export namespace IAutoMovieDetectFreeFall {
     velocity?: IAutoMovieVector3 | undefined;
 
     /**
-     * Proposed clip duration in seconds, default 1; finite positive admission
-     * runs even when no fall would occur.
+     * Proposed clip duration in seconds, default 1; positive admission runs
+     * even when no fall would occur.
      */
     fallDuration?: number | undefined;
 

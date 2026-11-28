@@ -10,9 +10,9 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalRotationVector as Rotation } from "../AutoMovieEnginePhysicalRotationVector";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysicalRotationVector as Rotation } from "../AutoMovieEnginePhysicalRotationVector";
 import { copyPhysicalTarget } from "./copyPhysicalTarget";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
@@ -29,30 +29,9 @@ import { stabilizePhysicalJointReturn } from "./stabilizePhysicalJointReturn";
  * cache readers follow these same native placements. This never blends a
  * rendered skeleton over a different physical body.
  */
-export function advancePhysicalOwnership(input: {
-  /*
-   * Admitted provider and ownership duration.
-   */ body: IAutoMoviePhysicalSimulationInput.IBody;
-  /*
-   * Current causal ownership selection.
-   */ target: IAutoMoviePhysicalSimulationInput.ITarget;
-  /*
-   * Native handles and serialized transition state.
-   */ bound: Bound;
-  /*
-   * Authored or contact-fitted world goals, updated for returning subtrees.
-   */ goals: Record<
-    string,
-    IAutoMovieSamplePhysicalTarget.IResult
-  >;
-  /*
-   * Exact next solver tick; floating-point timesteps never establish event
-   * time.
-   */ tick: number;
-  /*
-   * Declared integer native ticks per second.
-   */ nativeRate: number;
-}): Set<string> {
+export function advancePhysicalOwnership(
+  input: IAdvancePhysicalOwnershipInput,
+): Set<string> {
   const seconds: number = input.tick / input.nativeRate;
   const previousSeconds: number = (input.tick - 1) / input.nativeRate;
   const dt: number = 1 / input.nativeRate;
@@ -66,9 +45,8 @@ export function advancePhysicalOwnership(input: {
           )),
   );
   let owned: Set<string> | undefined;
-  const segments: Map<string, AutoMovieEngineXpbdBody> = input.bound.segments.get(
-    input.body.id,
-  )!;
+  const segments: Map<string, AutoMovieEngineXpbdBody> =
+    input.bound.segments.get(input.body.id)!;
   const transitions: Record<string, IAutoMoviePhysicalHandoff> =
     input.bound.handoffs.get(input.body.id) ?? Object.create(null);
   input.bound.handoffs.set(input.body.id, transitions);
@@ -133,7 +111,9 @@ export function advancePhysicalOwnership(input: {
                   AutoMovieEngineVector3.scale(goal.velocity, dt),
                 ),
                 rotation: AutoMovieEngineQuaternion.multiply(
-                  Rotation.exp(AutoMovieEngineVector3.scale(goal.angularVelocity, -dt)),
+                  Rotation.exp(
+                    AutoMovieEngineVector3.scale(goal.angularVelocity, -dt),
+                  ),
                   goal.pose.rotation,
                 ),
               },
@@ -199,7 +179,10 @@ export function advancePhysicalOwnership(input: {
               ),
             ),
           )
-        : AutoMovieEngineVector3.subtract(solved.pose.position, intended.pose.position);
+        : AutoMovieEngineVector3.subtract(
+            solved.pose.position,
+            intended.pose.position,
+          );
       const velocity: IAutoMovieVector3 = joint
         ? AutoMovieEngineVector3.add(
             solved.velocity,
@@ -222,7 +205,10 @@ export function advancePhysicalOwnership(input: {
           rotation,
           AutoMovieEngineVector3.subtract(
             solved.angularVelocity,
-            AutoMovieEngineQuaternion.rotateVector(difference, intended.angularVelocity),
+            AutoMovieEngineQuaternion.rotateVector(
+              difference,
+              intended.angularVelocity,
+            ),
           ),
         ),
       };
@@ -266,10 +252,8 @@ export function advancePhysicalOwnership(input: {
       // the joint's limit box; the return is projected back onto the box,
       // the same projection that post-stabilizes its entry (Cline and Pai
       // 2003), since the joint's limits bind the body the whole time.
-      const blended: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-        offset,
-        goal.pose.rotation,
-      );
+      const blended: IAutoMovieRigidTransform["rotation"] =
+        AutoMovieEngineQuaternion.multiply(offset, goal.pose.rotation);
       const rotation: IAutoMovieRigidTransform["rotation"] =
         joint === undefined
           ? blended
@@ -280,7 +264,9 @@ export function advancePhysicalOwnership(input: {
                   joint,
                   AutoMovieEngineQuaternion.multiply(
                     AutoMovieEngineQuaternion.multiply(
-                      AutoMovieEngineQuaternion.inverse(joint.parentFrame.rotation),
+                      AutoMovieEngineQuaternion.inverse(
+                        joint.parentFrame.rotation,
+                      ),
                       blended,
                     ),
                     joint.childFrame.rotation,
@@ -306,7 +292,10 @@ export function advancePhysicalOwnership(input: {
         joint
           ? AutoMovieEngineVector3.subtract(
               joint.parentFrame.position,
-              AutoMovieEngineQuaternion.rotateVector(rotation, joint.childFrame.position),
+              AutoMovieEngineQuaternion.rotateVector(
+                rotation,
+                joint.childFrame.position,
+              ),
             )
           : goal.pose.position,
         AutoMovieEngineVector3.add(
@@ -319,7 +308,10 @@ export function advancePhysicalOwnership(input: {
           ? AutoMovieEngineVector3.scale(
               AutoMovieEngineVector3.cross(
                 localAngular,
-                AutoMovieEngineQuaternion.rotateVector(rotation, joint.childFrame.position),
+                AutoMovieEngineQuaternion.rotateVector(
+                  rotation,
+                  joint.childFrame.position,
+                ),
               ),
               -1,
             )
@@ -333,9 +325,15 @@ export function advancePhysicalOwnership(input: {
         ? {
             position: AutoMovieEngineVector3.add(
               parentPose.position,
-              AutoMovieEngineQuaternion.rotateVector(parentPose.rotation, local),
+              AutoMovieEngineQuaternion.rotateVector(
+                parentPose.rotation,
+                local,
+              ),
             ),
-            rotation: AutoMovieEngineQuaternion.multiply(parentPose.rotation, rotation),
+            rotation: AutoMovieEngineQuaternion.multiply(
+              parentPose.rotation,
+              rotation,
+            ),
           }
         : { position: local, rotation };
       input.goals[bone]!.velocity = parent
@@ -344,16 +342,25 @@ export function advancePhysicalOwnership(input: {
             AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.cross(
                 input.goals[parent]!.angularVelocity,
-                AutoMovieEngineQuaternion.rotateVector(parentPose!.rotation, local),
+                AutoMovieEngineQuaternion.rotateVector(
+                  parentPose!.rotation,
+                  local,
+                ),
               ),
-              AutoMovieEngineQuaternion.rotateVector(parentPose!.rotation, localVelocity),
+              AutoMovieEngineQuaternion.rotateVector(
+                parentPose!.rotation,
+                localVelocity,
+              ),
             ),
           )
         : localVelocity;
       input.goals[bone]!.angularVelocity = parent
         ? AutoMovieEngineVector3.add(
             input.goals[parent]!.angularVelocity,
-            AutoMovieEngineQuaternion.rotateVector(parentPose!.rotation, localAngular),
+            AutoMovieEngineQuaternion.rotateVector(
+              parentPose!.rotation,
+              localAngular,
+            ),
           )
         : localAngular;
       if (fraction === 1) {
@@ -386,10 +393,11 @@ export function advancePhysicalOwnership(input: {
     if (joint) {
       const parent: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[joint.parent]!;
-      const proximal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        parent.pose.rotation,
-        joint.parentFrame.position,
-      );
+      const proximal: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.pose.rotation,
+          joint.parentFrame.position,
+        );
       const distal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         goal.pose.rotation,
         joint.childFrame.position,
@@ -441,9 +449,8 @@ function relative(
   parent?: IAutoMovieSamplePhysicalTarget.IResult,
 ): IAutoMovieSamplePhysicalTarget.IResult {
   if (!parent) return child;
-  const inverse: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.inverse(
-    parent.pose.rotation,
-  );
+  const inverse: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.inverse(parent.pose.rotation);
   const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     child.pose.position,
     parent.pose.position,
@@ -451,7 +458,10 @@ function relative(
   return {
     pose: {
       position: AutoMovieEngineQuaternion.rotateVector(inverse, displacement),
-      rotation: AutoMovieEngineQuaternion.multiply(inverse, child.pose.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        inverse,
+        child.pose.rotation,
+      ),
     },
     velocity: AutoMovieEngineQuaternion.rotateVector(
       inverse,
@@ -462,7 +472,32 @@ function relative(
     ),
     angularVelocity: AutoMovieEngineQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(child.angularVelocity, parent.angularVelocity),
+      AutoMovieEngineVector3.subtract(
+        child.angularVelocity,
+        parent.angularVelocity,
+      ),
     ),
   };
+}
+
+interface IAdvancePhysicalOwnershipInput {
+  /*
+   * Admitted provider and ownership duration.
+   */ body: IAutoMoviePhysicalSimulationInput.IBody;
+  /*
+   * Current causal ownership selection.
+   */ target: IAutoMoviePhysicalSimulationInput.ITarget;
+  /*
+   * Native handles and serialized transition state.
+   */ bound: Bound;
+  /*
+   * Authored or contact-fitted world goals, updated for returning subtrees.
+   */ goals: Record<string, IAutoMovieSamplePhysicalTarget.IResult>;
+  /*
+   * Exact next solver tick; floating-point timesteps never establish event
+   * time.
+   */ tick: number;
+  /*
+   * Declared integer native ticks per second.
+   */ nativeRate: number;
 }

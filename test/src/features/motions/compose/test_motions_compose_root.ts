@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanRoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRoot
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRoot";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanRoot } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRoot";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { vclose } from "../../internal/vclose";
@@ -166,16 +164,16 @@ const ROUNDING_ROOT_PLACE: number = 1e-12;
  * 4. The pitch, roll, joints and limbs pass through untouched.
  */
 function scenario_test_motions_compose_root_place(): void {
-  const posture: (yaw: number) => IAutoMovieMotionHumanPosture = (
-    yaw: number,
-  ): IAutoMovieMotionHumanPosture => ({
-    root: { x: 2, y: 0.9, z: 3 },
-    yaw,
-    pitch: 4,
-    roll: -2,
-    joints: { leftLowerLeg: [10, 0, 0] },
-    limbs: {},
-  });
+  function posture(yaw: number): IAutoMovieMotionHumanPosture {
+    return {
+      root: { x: 2, y: 0.9, z: 3 },
+      yaw,
+      pitch: 4,
+      roll: -2,
+      joints: { leftLowerLeg: [10, 0, 0] },
+      limbs: {},
+    };
+  }
   const offset: IAutoMovieVector3 = { x: 0.3, y: 0.1, z: 0.5 };
 
   // 1. Heading 0: the frames agree.
@@ -242,20 +240,17 @@ function scenario_test_motions_compose_root_scale(): void {
     point: { x: 0.4, y: -0.8, z: 2 },
     yaw: 60,
   };
-  const is: (
+  function is(
     share: number,
     expected: IAutoMovieMotionHumanRoot.IOffset,
-  ) => boolean = (
-    share: number,
-    expected: IAutoMovieMotionHumanRoot.IOffset,
-  ): boolean => {
+  ): boolean {
     const scaled: IAutoMovieMotionHumanRoot.IOffset =
       AutoMovieMotionHumanRoot.scale(offset, share);
     return (
       vclose(scaled.point, expected.point, ROUNDING_ROOT_SCALE) &&
       nclose(scaled.yaw, expected.yaw, ROUNDING_ROOT_SCALE)
     );
-  };
+  }
 
   TestValidator.predicate(
     "share 0",
@@ -361,16 +356,16 @@ function scenario_test_motions_compose_root_travel(): void {
         yaw: 0,
       }),
     });
-  const entry: (yaw: number) => IAutoMovieMotionHumanPosture = (
-    yaw: number,
-  ): IAutoMovieMotionHumanPosture => ({
-    root: { x: 2, y: 0, z: 3 },
-    yaw,
-    pitch: 0,
-    roll: 0,
-    joints: {},
-    limbs: {},
-  });
+  function entry(yaw: number): IAutoMovieMotionHumanPosture {
+    return {
+      root: { x: 2, y: 0, z: 3 },
+      yaw,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+      limbs: {},
+    };
+  }
 
   // 1. The window and the channels.
   TestValidator.equals(

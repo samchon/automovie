@@ -61,11 +61,11 @@ export function tessellateContourStrip64(
   const n: number = a.length;
   const m: number = b.length;
   const stride: number = m + 1;
-  const area = (
+  function area(
     p: AutoMovieVector3Tuple,
     q: AutoMovieVector3Tuple,
     r: AutoMovieVector3Tuple,
-  ): number => {
+  ): number {
     const u: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(q, p);
     const v: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(r, p);
     const value: number =
@@ -75,7 +75,7 @@ export function tessellateContourStrip64(
         u[0] * v[1] - u[1] * v[0],
       ) / 2;
     return value;
-  };
+  }
   const areas: Float64Array = new Float64Array((n + 1) * stride * 2).fill(
     Infinity,
   );
@@ -102,7 +102,7 @@ export function tessellateContourStrip64(
     serial: number;
   }
   let serial: number = 0;
-  const solve = (forbidden: Set<number>): Path | undefined => {
+  function solve(forbidden: Set<number>): Path | undefined {
     dpCalls++;
     const cost: Float64Array = new Float64Array((n + 1) * stride * 4).fill(
       Infinity,
@@ -171,10 +171,10 @@ export function tessellateContourStrip64(
       }
     }
     return { tiles, steps, forbidden, score, serial: serial++ };
-  };
+  }
   const nodes: Map<string | AutoMovieVector3Tuple, number> = new Map();
   const representatives: Map<number, AutoMovieVector3Tuple> = new Map();
-  const node = (p: AutoMovieVector3Tuple): number => {
+  function node(p: AutoMovieVector3Tuple): number {
     const key: string | AutoMovieVector3Tuple | undefined =
       identity === undefined ? p : identity(p);
     if (key === undefined)
@@ -191,10 +191,11 @@ export function tessellateContourStrip64(
       );
     representatives.set(id, p);
     return id;
-  };
-  const edgeKey = (p: number, q: number): string =>
-    p < q ? `${p},${q}` : `${q},${p}`;
-  const boundaries: Map<string, { uses: number; orientation: number }> =
+  }
+  function edgeKey(p: number, q: number): string {
+    return p < q ? `${p},${q}` : `${q},${p}`;
+  }
+  const boundaries: Map<string, ITessellateContourStrip64BoundariesEntry> =
     new Map();
   const boundaryProblems: string[] = [];
   for (const [ring, orientation] of [
@@ -213,7 +214,7 @@ export function tessellateContourStrip64(
       const key: string = edgeKey(u, v);
       if (!boundaries.has(key))
         boundaries.set(key, { uses: 0, orientation: 0 });
-      const edge: { uses: number; orientation: number } = boundaries.get(key)!;
+      const edge: ITessellateContourStrip64Edge = boundaries.get(key)!;
       edge.uses++;
       edge.orientation += orientation * (u < v ? 1 : -1);
     });
@@ -230,19 +231,16 @@ export function tessellateContourStrip64(
       for (const id of key.split(",").map(Number)) boundaryVertices.add(id);
   }
   let conflict: number[] = [];
-  const admit = (path: Path): void => {
+  function admit(path: Path): void {
     const tiles: Path["tiles"] = path.tiles;
-    const fail = (rows: number[], reason: string): never => {
+    function fail(rows: number[], reason: string): never {
       conflict = [
         ...new Set(rows.map((row: number): number => path.steps[row])),
       ].sort((a: number, b: number): number => a - b);
       throw new Error(reason);
-    };
+    }
     const faces: Map<string, number> = new Map();
-    const edges: Map<
-      string,
-      { uses: number; orientation: number; rows: number[] }
-    > = new Map();
+    const edges: Map<string, ITessellateContourStrip64EdgesEntry> = new Map();
     const links: Map<number, Map<number, Set<number>>> = new Map();
     for (let ti: number = 0; ti < tiles.length; ti++) {
       const tile: Path["tiles"][number] = tiles[ti];
@@ -251,7 +249,7 @@ export function tessellateContourStrip64(
         .sort((p: number, q: number): number => p - q)
         .join(",");
       const measure: number = area(...tile);
-      if (new Set(ids).size !== 3 || !(measure > 0))
+      if (new Set(ids).size !== 3 || measure <= 0)
         fail([ti], "A contour tiling has a repeated or unresolved-area face");
       const previous: number | undefined = faces.get(face);
       if (previous !== undefined)
@@ -264,8 +262,7 @@ export function tessellateContourStrip64(
         const key: string = edgeKey(p, q);
         if (!edges.has(key))
           edges.set(key, { uses: 0, orientation: 0, rows: [] });
-        const edge: { uses: number; orientation: number; rows: number[] } =
-          edges.get(key)!;
+        const edge: ITessellateContourStrip64EdgeShape = edges.get(key)!;
         edge.uses++;
         edge.orientation += p < q ? 1 : -1;
         edge.rows.push(ti);
@@ -278,7 +275,7 @@ export function tessellateContourStrip64(
       }
     }
     for (const [key, edge] of edges) {
-      const boundary: { uses: number; orientation: number } | undefined =
+      const boundary: ITessellateContourStrip64Boundary | undefined =
         boundaries.get(key);
       const exterior: boolean = boundary?.uses === 1;
       const expected: number = exterior ? 1 : 2;
@@ -330,11 +327,12 @@ export function tessellateContourStrip64(
           "A contour tiling pinches its sheet vertex link",
         );
     }
-  };
+  }
   const heap: Path[] = [];
-  const before = (a: Path, b: Path): boolean =>
-    a.score < b.score || (a.score === b.score && a.serial < b.serial);
-  const push = (path: Path): void => {
+  function before(a: Path, b: Path): boolean {
+    return a.score < b.score || (a.score === b.score && a.serial < b.serial);
+  }
+  function push(path: Path): void {
     heap.push(path);
     let at: number = heap.length - 1;
     peakQueue = Math.max(peakQueue, heap.length);
@@ -344,8 +342,8 @@ export function tessellateContourStrip64(
       [heap[at], heap[parent]] = [heap[parent], heap[at]];
       at = parent;
     }
-  };
-  const pop = (): Path => {
+  }
+  function pop(): Path {
     const first: Path = heap[0],
       last: Path = heap.pop()!;
     if (heap.length) {
@@ -361,21 +359,21 @@ export function tessellateContourStrip64(
       }
     }
     return first;
-  };
+  }
   const initial: Path | undefined = solve(new Set());
   if (initial === undefined)
     throw new Error("No finite-area periodic contour path exists");
-  const publish = (path: Path, qualified: boolean): void => {
+  function publish(path: Path, qualified: boolean): void {
     const finite: Path["tiles"] = path.tiles.filter(
       (_: Path["tiles"][number], i: number): boolean =>
         areas[path.steps[i]] > 0,
     );
     if (finite.length === 0)
-      throw new Error("No finite positive-area contour primitive exists");
+      throw new Error("No positive-area contour primitive exists");
     const omitted: number = path.tiles.length - finite.length;
     if (omitted)
       diagnostics.add(
-        `Zero-area contour primitive count omitted: ${omitted}; retained finite tile count: ${finite.length}`,
+        `Zero-area contour primitive count omitted: ${omitted}; retained tile count: ${finite.length}`,
       );
     for (const tile of finite) emit(...tile);
     observe?.({
@@ -388,12 +386,10 @@ export function tessellateContourStrip64(
       qualified: qualified && omitted === 0,
       diagnostics: [...diagnostics],
     });
-  };
+  }
   if (boundaryProblems.length) {
     for (const reason of boundaryProblems) diagnostics.add(reason);
-    diagnostics.add(
-      "Finite candidate retained without a manifold boundary claim",
-    );
+    diagnostics.add("Candidate retained without a manifold boundary claim");
     publish(initial, false);
     return;
   }
@@ -430,7 +426,34 @@ export function tessellateContourStrip64(
     }
   }
   diagnostics.add(
-    "No qualified periodic path exists; the finite candidate remains displayable and unqualified",
+    "No qualified periodic path exists; the candidate remains displayable and unqualified",
   );
   publish(initial, false);
+}
+
+interface ITessellateContourStrip64BoundariesEntry {
+  uses: number;
+  orientation: number;
+}
+
+interface ITessellateContourStrip64Edge {
+  uses: number;
+  orientation: number;
+}
+
+interface ITessellateContourStrip64EdgesEntry {
+  uses: number;
+  orientation: number;
+  rows: number[];
+}
+
+interface ITessellateContourStrip64Boundary {
+  uses: number;
+  orientation: number;
+}
+
+interface ITessellateContourStrip64EdgeShape {
+  uses: number;
+  orientation: number;
+  rows: number[];
 }

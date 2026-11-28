@@ -1,12 +1,6 @@
-import { AutoMovieArchetypePlatformBed } from "../AutoMovieArchetypePlatformBed";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePlatformBed } from "../AutoMovieArchetypePlatformBed";
 import { BedConstruction } from "./BedConstruction";
-
 
 /*
  * A single or double household bed with a lying surface and opposed side seats.
@@ -24,9 +18,5 @@ export function createPlatformBed(
   AutoMovieArchetypePlatformBed.Affordance,
   AutoMovieArchetypePlatformBed.Dimension
 > {
-  return BedConstruction.platform(
-    ArchetypeDraw.choice("bed", "kind", params.kind, AutoMovieArchetypePlatformBed.KINDS),
-    params,
-    seed,
-  );
+  return BedConstruction.platform(params.kind, params, seed);
 }

@@ -1,5 +1,20 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineMotionPlanting, AutoMovieEnginePhysics, AutoMovieEngineSkeletonPose } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalProfile, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionPlanting,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { stand } from "../actions/internal/stand";
 import { standRelaxed } from "../actions/internal/standRelaxed";
@@ -47,7 +62,10 @@ export namespace AutoMovieMotionHumanBody {
       measure,
       surfaces,
     }: Pick<IAutoMovieMotionHumanBody, CreateHumanBody> =
-      AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(skeleton, profile);
+      AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
+        skeleton,
+        profile,
+      );
     const topology: IAutoMovieMotionHumanBody["topology"] =
       AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
     const poseResolution: IAutoMovieMotionHumanBody["poseResolution"] =
@@ -85,7 +103,10 @@ export namespace AutoMovieMotionHumanBody {
         if (constants !== null) chains[`${side}${limb}`] = constants;
       }
     const massModel: IAutoMovieMotionHumanBody["massModel"] =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFromRig(poseResolution, profile);
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFromRig(
+        poseResolution,
+        profile,
+      );
 
     // The colliders at rest, mirrored left from right once here, and the bones
     // they ride, read off the rig, its rest joints and the profile alone.
@@ -107,7 +128,7 @@ export namespace AutoMovieMotionHumanBody {
       poseResolution,
       chains,
     );
-    const record = ({
+    function record({
       upright,
       relaxed,
       tangle,
@@ -116,33 +137,35 @@ export namespace AutoMovieMotionHumanBody {
     }: Pick<
       IAutoMovieMotionHumanBody,
       CreateHumanBodySolved
-    >): IAutoMovieMotionHumanBody => ({
-      skeleton,
-      profile: hulled,
-      measure,
-      surfaces,
-      topology,
-      poseResolution,
-      chains,
+    >): IAutoMovieMotionHumanBody {
+      return {
+        skeleton,
+        profile: hulled,
+        measure,
+        surfaces,
+        topology,
+        poseResolution,
+        chains,
 
-      // The rig's ROM projection is a constant of the body like its FK
-      // prerequisites: one pose clamp on this rig, read by every consumer.
-      projection,
-      settled,
+        // The rig's ROM projection is a constant of the body like its FK
+        // prerequisites: one pose clamp on this rig, read by every consumer.
+        projection,
+        settled,
 
-      // What each limb's fit reads of a pose is a value of the rig too.
-      reads,
-      tangle,
-      colliderBones,
-      colliders,
-      massModel,
-      upright,
-      relaxed,
-      rest,
-      bones,
-      hanging,
-      flatThumb,
-    });
+        // What each limb's fit reads of a pose is a value of the rig too.
+        reads,
+        tangle,
+        colliderBones,
+        colliders,
+        massModel,
+        upright,
+        relaxed,
+        rest,
+        bones,
+        hanging,
+        flatThumb,
+      };
+    }
 
     // The body's solved properties, each solved here once on the record of the
     // ones before it: the unloaded hanging arms on the rig's own rest, then the

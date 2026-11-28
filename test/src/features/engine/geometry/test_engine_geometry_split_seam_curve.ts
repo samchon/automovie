@@ -10,8 +10,8 @@ import { ConstructionRead } from "../../internal/construction/ConstructionRead";
 import { ConstructionSplitSeam as S } from "../../internal/construction/ConstructionSplitSeam";
 
 /**
- * `AutoMovieEngineConstructionSplitSeam.create` builds a curved seam on a realized
- * host that leaves both forks along the host's own surface.
+ * `AutoMovieEngineConstructionSplitSeam.create` builds a curved seam on a
+ * realized host that leaves both forks along the host's own surface.
  *
  * Fixture: `ConstructionSplitSeam` (host end circle R = 25 sqrt(1 - (30 /
  * 80)^2) mm at z = -30 split along [0, pi], forks A = (R, 0, -30) and B = (-R,
@@ -39,7 +39,7 @@ export function test_engine_geometry_split_seam_curve(): void {
     S.split(S.profile()),
   );
   const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
-  const seam: IAutoMovieConstructionSplitSeam.ISeam | string =
+  const made: ReturnType<typeof AutoMovieEngineConstructionSplitSeam.create> =
     AutoMovieEngineConstructionSplitSeam.create({
       host: trunk,
       station: 30,
@@ -51,7 +51,8 @@ export function test_engine_geometry_split_seam_curve(): void {
         depthMm: depthM * 1000,
       })),
     });
-  if (typeof seam === "string") throw new Error(`seam refused: ${seam}`);
+  if (!made.success) throw new Error(`seam refused: ${made.reason}`);
+  const seam: IAutoMovieConstructionSplitSeam.ISeam = made.value;
   const A: S.V3 = [S.R, 0, -30];
   const B: S.V3 = [-S.R, 0, -30];
   TestValidator.predicate("end A", S.len(S.sub(seam.at(0).point, A)) <= 1e-9);
@@ -84,8 +85,9 @@ export function test_engine_geometry_split_seam_curve(): void {
   );
   for (const { alongM: along, depthM: depth } of S.KNOTS) {
     const knot: S.V3 = [S.R - along * 1000, 0, -30 - depth * 1000];
-    const distance = (t: number): number =>
-      S.len(S.sub(seam.at(t).point, knot));
+    function distance(t: number): number {
+      return S.len(S.sub(seam.at(t).point, knot));
+    }
     let best: number = 0;
     samples.forEach((p: S.V3, i: number): void => {
       if (S.len(S.sub(p, knot)) < S.len(S.sub(samples[best]!, knot))) best = i;

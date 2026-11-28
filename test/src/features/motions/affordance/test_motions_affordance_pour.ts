@@ -1,9 +1,10 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionHumanPour } from "@automovie/interface";
-import {
-  pourClock
-} from "../../../../../packages/motions/src/affordance/internal/pourClock";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanPour,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { pourClock } from "../../../../../packages/motions/src/affordance/internal/pourClock";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few sums and products of seconds. */
@@ -14,8 +15,8 @@ const ROUNDING: number = 1e-12;
  *
  * Scenarios:
  *
- * 1. Lay out stages of 1, 0.5, 2, 0.5 and 1 s. Read all five start cues and
- *    the five-second end, then scale both cues and end by 1.5.
+ * 1. Lay out stages of 1, 0.5, 2, 0.5 and 1 s. Read all five start cues and the
+ *    five-second end, then scale both cues and end by 1.5.
  * 2. Refuse one stage below 0.2 s, a scaled total above 10 s, tilt below 35
  *    degrees and gap above 0.18 m.
  *
@@ -42,18 +43,18 @@ export async function test_motions_affordance_pour(): Promise<void> {
     ["flowEnd", 3.5],
     ["retreatStart", 4],
   ];
-  const laid = (clock: IAutoMovieMotionClock, scale: number): boolean =>
-    nclose(clock.duration, 5 * scale, ROUNDING) &&
-    starts.every(([name, seconds]: [string, number]): boolean =>
-      nclose(clock.at(name), seconds * scale, ROUNDING),
+  function laid(clock: IAutoMovieMotionClock, scale: number): boolean {
+    return (
+      nclose(clock.duration, 5 * scale, ROUNDING) &&
+      starts.every(([name, seconds]: [string, number]): boolean =>
+        nclose(clock.at(name), seconds * scale, ROUNDING),
+      )
     );
+  }
 
   // 1 and 2. The stages and their tempo.
   TestValidator.predicate("the stages", laid(pourClock(params, 1), 1));
-  TestValidator.predicate(
-    "a slower tempo",
-    laid(pourClock(params, 1.5), 1.5),
-  );
+  TestValidator.predicate("a slower tempo", laid(pourClock(params, 1.5), 1.5));
 
   // 3. The refusals.
   TestValidator.error("a stage too short", () =>

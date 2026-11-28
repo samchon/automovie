@@ -39,11 +39,12 @@ export namespace AutoMovieHumanJointCentres {
       thumb: "arm",
       toe: "foot",
     };
-    const chain = (name: string): IAutoMovieLoftChain => {
-      const find = (n: string): IAutoMovieLoftChain | undefined =>
-        calibration.chains.find(
+    function chain(name: string): IAutoMovieLoftChain {
+      function find(n: string): IAutoMovieLoftChain | undefined {
+        return calibration.chains.find(
           (c: IAutoMovieLoftChain): boolean => c.name === n,
         );
+      }
       const found: IAutoMovieLoftChain | undefined = find(name);
       if (found !== undefined) return found;
       const [kind, side] = name.split(".");
@@ -54,7 +55,7 @@ export namespace AutoMovieHumanJointCentres {
       if (host === undefined)
         throw new Error(`Stickman skeleton needs the ${name} chain`);
       return host;
-    };
+    }
     const byBone = new Map<string, IAutoMovieHumanCalibrationBone>(
       skeleton.map(
         (
@@ -64,7 +65,7 @@ export namespace AutoMovieHumanJointCentres {
     );
     // A bone's segment middle: its joint and its leaf tip, or the joint and
     // the point it points to.
-    const middleOf = (bone: string): [number, number, number] => {
+    function middleOf(bone: string): [number, number, number] {
       const b: IAutoMovieHumanCalibrationBone = byBone.get(bone)!;
       const end: [number, number, number] = b.tip ?? b.toward;
       return [
@@ -72,12 +73,13 @@ export namespace AutoMovieHumanJointCentres {
         (b.position[1] + end[1]) / 2,
         (b.position[2] + end[2]) / 2,
       ];
-    };
+    }
     // A chain's girth at the section whose axis point stands nearest a bone's
     // segment middle: the view parts' stations run along their own axes, so
     // a bone is found by place, not by height.
-    const around = (c: IAutoMovieLoftChain, bone: string): number =>
-      girth(c, nearest(c, middleOf(bone)));
+    function around(c: IAutoMovieLoftChain, bone: string): number {
+      return girth(c, nearest(c, middleOf(bone)));
+    }
     const trunk: IAutoMovieLoftChain = chain("trunk");
 
     // The head mass when the realization kept it; without it the neck takes
@@ -86,7 +88,7 @@ export namespace AutoMovieHumanJointCentres {
     const head: IAutoMovieLoftChain | undefined = calibration.chains.find(
       (c: IAutoMovieLoftChain): boolean => c.name === "head.mass",
     );
-    const segment = (bone: string): number => {
+    function segment(bone: string): number {
       const b: IAutoMovieHumanCalibrationBone = byBone.get(bone)!;
       const end: [number, number, number] = b.tip ?? b.toward;
       return (
@@ -96,7 +98,7 @@ export namespace AutoMovieHumanJointCentres {
           end[2] - b.position[2],
         ) / 2
       );
-    };
+    }
     const headRadius: number =
       head !== undefined ? around(head, "head") : segment("head");
 
@@ -115,7 +117,7 @@ export namespace AutoMovieHumanJointCentres {
       Toe: 0.03,
       Finger: 0.03,
     };
-    const limb = (name: string, bone: string): number => {
+    function limb(name: string, bone: string): number {
       // Only the part's own chain measures it: a digit's host (the arm's
       // mitten or the foot) is the whole hand or forefoot there, so its
       // nearest ring gave a palm-wide proximal phalanx and a needle-thin
@@ -130,9 +132,9 @@ export namespace AutoMovieHumanJointCentres {
           part.startsWith(prefix),
         ) ?? "Finger";
       return (STATURE_GIRTH[key]! * S) / (2 * Math.PI);
-    };
+    }
 
-    const radius = (bone: string): number => {
+    function radius(bone: string): number {
       if (bone === "hips") return girth(trunk, 0.518 * S);
       if (bone === "spine")
         return girth(trunk, byBone.get("spine")!.position[1]);
@@ -176,7 +178,7 @@ export namespace AutoMovieHumanJointCentres {
       const toe: RegExpExecArray | null = /^Toe(\d)/.exec(part);
       if (toe !== null) return limb(`toe.${side}.${toe[1]}`, bone);
       throw new Error(`Stickman skeleton has no girth rule for ${bone}`);
-    };
+    }
     return skeleton.map(
       (
         b: IAutoMovieHumanCalibrationBone,
@@ -230,7 +232,10 @@ function nearest(
   let best: number = start(chain);
   let least: number = Infinity;
   for (const layer of chain.layers) {
-    const a: [number, number, number] = AutoMovieEngineLoftChain.axis(chain, layer.y);
+    const a: [number, number, number] = AutoMovieEngineLoftChain.axis(
+      chain,
+      layer.y,
+    );
     const d: number = Math.hypot(a[0] - p[0], a[1] - p[1], a[2] - p[2]);
     if (d < least) {
       least = d;

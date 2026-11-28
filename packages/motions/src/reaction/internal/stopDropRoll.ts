@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -101,36 +105,39 @@ export namespace stopDropRoll {
     // The lying cross-section and the side the body rolls toward.
     const deep: number = body.measure.chestDepth / 2;
     const wide: number = body.measure.shoulderHalfWidth;
-    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      lying.yaw,
+    const heading: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, lying.yaw);
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
-    const right: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: -1,
-      y: 0,
-      z: 0,
-    });
-    const rest: (theta: number) => number = (theta: number): number =>
-      Math.sqrt(
+    const right: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: -1,
+        y: 0,
+        z: 0,
+      },
+    );
+    function rest(theta: number): number {
+      return Math.sqrt(
         deep * deep * Math.cos(theta) ** 2 + wide * wide * Math.sin(theta) ** 2,
       );
+    }
 
     // Each roll onto a side and back, the sides alternating.
-    const angle: (seconds: number) => number = (seconds: number): number => {
+    function angle(seconds: number): number {
       const into: number = seconds - STOP - down;
       if (into <= 0) return 0;
       const k: number = Math.min(rolls - 1, Math.floor(into / ROLL));
       const u: number = Math.min(1, (into - k * ROLL) / ROLL);
       return (k % 2 === 0 ? 1 : -1) * TURN * Math.sin(Math.PI * u);
-    };
-    const rolled: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    }
+    function rolled(seconds: number): IAutoMovieMotionHumanPosture {
       const degrees: number = angle(seconds);
       const theta: number = (degrees * Math.PI) / 180;
       // The long axis rises to the turned cross-section's rest and travels
@@ -158,7 +165,7 @@ export namespace stopDropRoll {
           turn: AutoMovieEngineQuaternion.fromAxisAngle(along, degrees),
         },
       };
-    };
+    }
 
     // The hands over the face, carried by the head: each arm moves in the
     // head's frame from where it hung at the entry to the face, so its goal
@@ -179,13 +186,15 @@ export namespace stopDropRoll {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       head.worldRotation,
     );
-    const local: (bone: AutoMovieHumanoidBone) => IAutoMovieVector3 = (
-      bone: AutoMovieHumanoidBone,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(bones.get(bone)!.worldPosition, head.worldPosition),
+        AutoMovieEngineVector3.subtract(
+          bones.get(bone)!.worldPosition,
+          head.worldPosition,
+        ),
       );
+    }
     const hung: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>> =
       {
         left: {
@@ -199,13 +208,10 @@ export namespace stopDropRoll {
           on: "head",
         },
       };
-    const cover: (
+    function cover(
       posture: IAutoMovieMotionHumanPosture,
       weight: number,
-    ) => IAutoMovieMotionHumanPosture = (
-      posture: IAutoMovieMotionHumanPosture,
-      weight: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(weight);
       for (const side of ["left", "right"] as const) {
@@ -217,7 +223,7 @@ export namespace stopDropRoll {
         };
       }
       return { ...posture, limbs };
-    };
+    }
     const events: IAutoMovieMotionEvent[] = timeline.events;
 
     return {

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -99,12 +102,12 @@ export namespace HumanSegmentOverlay {
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = [],
-    near?: HumanSegmentPose.INear,
+    near?: HumanSegmentPoseSeeds.INear,
     source?: Parameters<typeof prepareHumanPoseResolution>[0],
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
     prepared?: prepareHumanSegmentPose.IPrepared,
     carrier?: IAutoMovieMotionHumanSegment,
-    direct?: resolveHumanPostureSource.IAssembled,
+    direct?: IAutoMovieMotionHumanPosture.IAssembled,
     sample?: IAutoMovieMotionHumanPlayback.ISample,
   ): IOverlaid {
     const body: IAutoMovieMotionHumanBody = person.performer.body;
@@ -112,7 +115,7 @@ export namespace HumanSegmentOverlay {
       prepared?.clamp;
     const active: IAutoMovieMotionHumanSegment.IOverlay[] | undefined =
       person.overlays.length === 0 ? undefined : running(person, seconds);
-    const seeds: HumanSegmentPose.IFits = new Map();
+    const seeds: HumanSegmentPoseSeeds.IFits = new Map();
     const observed: ReadonlySet<AutoMovieHumanoidBone> | undefined =
       requested !== undefined &&
       !HumanSegmentPoseSeeds.continues(near) &&
@@ -132,7 +135,9 @@ export namespace HumanSegmentOverlay {
     // A bare leaf already owns its refit's FK. Additional stages may borrow
     // one reader here, but memory hits and no-FK paths never create it.
     const resolution:
-      | (() => ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>)
+      | (() => ReturnType<
+          typeof AutoMovieEngineKinematics.preparePoseResolution
+        >)
       | undefined =
       source === undefined &&
       (active?.length ?? 0) === 0 &&
@@ -162,14 +167,13 @@ export namespace HumanSegmentOverlay {
       (overlay: IAutoMovieMotionHumanSegment.IOverlay): number =>
         person.overlays.indexOf(overlay),
     );
-    const mergers: ReturnType<
-      typeof motionHumanChannel.prepareMerge
-    >[] = live.map(
-      (
-        overlay: IAutoMovieMotionHumanSegment.IOverlay,
-      ): ReturnType<typeof motionHumanChannel.prepareMerge> =>
-        motionHumanChannel.prepareMerge(overlay.channels),
-    );
+    const mergers: ReturnType<typeof motionHumanChannel.prepareMerge>[] =
+      live.map(
+        (
+          overlay: IAutoMovieMotionHumanSegment.IOverlay,
+        ): ReturnType<typeof motionHumanChannel.prepareMerge> =>
+          motionHumanChannel.prepareMerge(overlay.channels),
+      );
     const blender: ReturnType<typeof blendHumanJoint.prepare> | undefined =
       live.length === 0 ? undefined : blendHumanJoint.prepare(body);
     function postureAt(
@@ -234,7 +238,8 @@ export namespace HumanSegmentOverlay {
                   : undefined;
               if (taken !== undefined) return taken;
               if (direct?.posture === posture) {
-                const assembly: resolveHumanPostureSource.IAssembled = direct;
+                const assembly: IAutoMovieMotionHumanPosture.IAssembled =
+                  direct;
                 direct = undefined;
                 return resolveHumanPostureSource.fit(
                   body,
@@ -305,7 +310,7 @@ export namespace HumanSegmentOverlay {
       // The prefix names exactly the included overlays, in their original
       // first-index order; each leaf keeps its previous fit names.
       const ordinal: number = ordinals[k]!;
-      const revisited: boolean = repeated || !(weight >= 1);
+      const revisited: boolean = repeated || weight < 1;
       const over: ReturnType<typeof build> = build(
         k + 1,
         written,
@@ -351,8 +356,7 @@ export namespace HumanSegmentOverlay {
       }
       const owned: Set<AutoMovieHumanoidBone> = new Set();
       for (const bone of joints.keys())
-        if (motionHumanChannel.covers(overlay.channels, bone))
-          owned.add(bone);
+        if (motionHumanChannel.covers(overlay.channels, bone)) owned.add(bone);
 
       // Keep unowned records borrowed and ordered; owned joints are fresh.
       const pose: IAutoMoviePose = {
@@ -366,11 +370,17 @@ export namespace HumanSegmentOverlay {
       const entered: IAutoMovieMotionHumanActionPlan["enteredChannels"] =
         overlay.plan.enteredChannels;
       const handoff =
-        coming < 1 ? HumanSegmentOverlayRun.handedIn(person, overlay) : undefined;
+        coming < 1
+          ? HumanSegmentOverlayRun.handedIn(person, overlay)
+          : undefined;
       const joinedRelease: number =
         handoff === undefined
           ? release.weight
-          : HumanSegmentOverlayRun.releaseHandoff(overlay, seconds, release.weight);
+          : HumanSegmentOverlayRun.releaseHandoff(
+              overlay,
+              seconds,
+              release.weight,
+            );
       // A hand that holds a prop on past the overlay's end hands its arm and
       // fingers on whole at the end to what carries the hold next (the
       // carrier's carry of it, `HumanSegmentCarry`), captured where the

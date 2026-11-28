@@ -156,13 +156,10 @@ const EXTERIOR: string = " exterior";
  * through it: making a container a routing node would let sight pass between
  * two sealed rooms merely because they share a floor.
  */
-const reach: (
+function reach(
   environment: IAutoMovieBuiltEnvironment,
   origin: string,
-) => Set<string> = (
-  environment: IAutoMovieBuiltEnvironment,
-  origin: string,
-): Set<string> => {
+): Set<string> {
   const parentOf: Map<string, string | null> = new Map(
     environment.spaces.map(
       (space: IAutoMovieBuiltSpace): [string, string | null] => [
@@ -172,14 +169,11 @@ const reach: (
     ),
   );
   const edges: Map<string, Set<string>> = new Map<string, Set<string>>();
-  const join: (from: string, to: string) => void = (
-    from: string,
-    to: string,
-  ): void => {
+  function join(from: string, to: string): void {
     const bucket: Set<string> | undefined = edges.get(from);
     if (bucket === undefined) edges.set(from, new Set([to]));
     else bucket.add(to);
-  };
+  }
   const openBoundaries: Set<string> = new Set(
     environment.openings.map(
       (opening: IAutoMovieBuiltOpening): string => opening.boundary,
@@ -217,11 +211,11 @@ const reach: (
 
   const reachable: Set<string> = new Set<string>();
   const queue: string[] = [];
-  const seed: (id: string) => void = (id: string): void => {
+  function seed(id: string): void {
     if (reachable.has(id)) return;
     reachable.add(id);
     queue.push(id);
-  };
+  }
   seed(origin);
   for (let head: number = 0; head < queue.length; ++head) {
     const current: string = queue[head]!;
@@ -239,4 +233,4 @@ const reach: (
     }
   }
   return reachable;
-};
+}

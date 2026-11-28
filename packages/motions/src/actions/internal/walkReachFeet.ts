@@ -26,13 +26,11 @@ export function walkReachFeet(
     left: true,
     right: true,
   };
-  const ensure: (side: AutoMovieHumanSide) => void = (
-    side: AutoMovieHumanSide,
-  ): void => {
+  function ensure(side: AutoMovieHumanSide): void {
     if (bearing[side] || !pending[side]) return;
     complete(side);
     pending[side] = false;
-  };
+  }
   return {
     feet: {
       get left(): walkFoot.IEnd {

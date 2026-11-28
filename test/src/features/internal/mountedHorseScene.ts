@@ -1,5 +1,11 @@
-import { AutoMovieArchetypeHorseRide, AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypeHorseRide,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -12,18 +18,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanMount,
-  AutoMovieMotionHumanSignature,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanMount,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanSignature,
 } from "@automovie/motions";
-import {
-  HumanFrame
-} from "../../../../packages/motions/src/posture/internal/HumanFrame";
-import {
-  HumanHand
-} from "../../../../packages/motions/src/posture/internal/HumanHand";
+
+import { HumanFrame } from "../../../../packages/motions/src/posture/internal/HumanFrame";
+import { HumanHand } from "../../../../packages/motions/src/posture/internal/HumanHand";
 
 /**
  * A rider staged on a tacked horse that stands while the rider sits and then
@@ -39,7 +42,9 @@ export namespace mountedHorseScene {
   export type Ride = ReturnType<typeof AutoMovieArchetypeHorseRide.ride>;
 
   /** The rider's chain once seated. */
-  export type Seated = ReturnType<ReturnType<typeof AutoMovieMotionHumanChain.subject>["sit"]>;
+  export type Seated = ReturnType<
+    ReturnType<typeof AutoMovieMotionHumanChain.subject>["sit"]
+  >;
 
   /** A rider's chain before sitting on. */
   export type Chain = ReturnType<typeof AutoMovieMotionHumanChain.subject>;
@@ -121,7 +126,9 @@ export namespace mountedHorseScene {
     course?: Ride;
 
     /** The performance's cue tracks; none when absent. */
-    cues?: ConstructorParameters<typeof AutoMovieMotionHumanPerformance>[0]["cues"];
+    cues?: ConstructorParameters<
+      typeof AutoMovieMotionHumanPerformance
+    >[0]["cues"];
 
     /** The acts after sitting. */
     acts: (seated: Seated) => Seated;
@@ -143,10 +150,14 @@ export namespace mountedHorseScene {
     partners?: IPartner[];
 
     /** Further laws the acts use, beside the ride and the mounted law. */
-    laws?: ConstructorParameters<typeof AutoMovieMotionHumanPerformance>[0]["laws"];
+    laws?: ConstructorParameters<
+      typeof AutoMovieMotionHumanPerformance
+    >[0]["laws"];
 
     /** Further props, beside the horse. */
-    props?: ConstructorParameters<typeof AutoMovieMotionHumanPerformance>[0]["props"];
+    props?: ConstructorParameters<
+      typeof AutoMovieMotionHumanPerformance
+    >[0]["props"];
 
     /**
      * The grade the horse stands and goes on, degrees, nose up; level when
@@ -166,86 +177,103 @@ export namespace mountedHorseScene {
   export function build(props: IProps): IScene {
     const { horse, body, gait, wait } = props;
     const ride: Ride = props.course ?? course(horse, gait);
-    const local = (at: number): number =>
-      Math.max(0, Math.min(ride.duration, at - wait));
+    function local(at: number): number {
+      return Math.max(0, Math.min(ride.duration, at - wait));
+    }
     // A forward axis turned up by the grade: a turn of minus the grade about +X.
     const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
       { x: 1, y: 0, z: 0 },
       -(props.grade ?? 0),
     );
-    const graded = (frame: IAutoMovieTransform): IAutoMovieTransform => ({
-      ...frame,
-      translation: AutoMovieEngineQuaternion.rotateVector(tilt, frame.translation),
-      rotation: AutoMovieEngineQuaternion.multiply(tilt, frame.rotation),
-    });
-    const place = (at: number): IAutoMovieRigidTransform => {
+    function graded(frame: IAutoMovieTransform): IAutoMovieTransform {
+      return {
+        ...frame,
+        translation: AutoMovieEngineQuaternion.rotateVector(
+          tilt,
+          frame.translation,
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(tilt, frame.rotation),
+      };
+    }
+    function place(at: number): IAutoMovieRigidTransform {
       const frame: IAutoMovieTransform = graded(ride.at(local(at)).placement);
       return { position: frame.translation, rotation: frame.rotation };
-    };
-    const part = (id: string, at: number): IAutoMovieTransform =>
-      graded(ride.frame(id as Parameters<Ride["frame"]>[0], local(at)));
+    }
+    function part(id: string, at: number): IAutoMovieTransform {
+      return graded(ride.frame(id as Parameters<Ride["frame"]>[0], local(at)));
+    }
     // The saddle is the horse's: a sit on it is carried with the horse.
-    const seat: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.seat(
-      ride.at(0).archetype,
-      place(0),
-      "seat",
-      "horse",
-    );
+    const seat: IAutoMovieMotionHumanSeated.ISeat =
+      AutoMovieMotionHumanObject.seat(
+        ride.at(0).archetype,
+        place(0),
+        "seat",
+        "horse",
+      );
     // The rider's chain to the acts: the acts before, then the sit unless the rider boards the seat itself.
-    const mounted = (): Chain => {
+    function mounted(): Chain {
       const ground: Chain = (props.before ?? ((c: Chain): Chain => c))(
         AutoMovieMotionHumanChain.subject("rider"),
       );
       return props.seated === false ? ground : ground.sit({ seat, hold: 0.5 });
-    };
-    const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-      seed: "equine-mounted-supports",
-      props: [
-        AutoMovieMotionHumanObject.prop("horse", horse, place(0), place, part),
-        ...(props.props ?? []),
-      ],
-      laws: [
-        AutoMovieMotionHumanMount.rideHorse.ride,
-        AutoMovieMotionHumanMount.mounted,
-        ...(props.laws ?? []),
-      ],
-      ...(props.cues === undefined ? {} : { cues: props.cues }),
-      performers: [
-        {
-          subject: "rider",
-          body,
-          at: HumanFrame.point(
-            { origin: { ...seat.at, y: 0 }, yaw: seat.yaw },
-            props.from,
+    }
+    const film: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        seed: "equine-mounted-supports",
+        props: [
+          AutoMovieMotionHumanObject.prop(
+            "horse",
+            horse,
+            place(0),
+            place,
+            part,
           ),
-          yaw: seat.yaw,
-          proficiency: { level: "trained" },
-        },
-        ...(props.partners ?? []).map((partner: IPartner) => ({
-          subject: partner.subject,
-          body: partner.body,
-          at: HumanFrame.point(
-            { origin: { ...seat.at, y: 0 }, yaw: seat.yaw },
-            partner.from,
-          ),
-          yaw: seat.yaw,
-          proficiency: { level: "trained" as const },
-        })),
-      ],
-      composition:
-        props.partners === undefined || props.partners.length === 0
-          ? props.acts(mounted()).node
-          : {
-              type: "parallel",
-              parts: [
-                props.acts(mounted()).node,
-                ...props.partners.map(
-                  (partner: IPartner) =>
-                    partner.acts(AutoMovieMotionHumanChain.subject(partner.subject)).node,
-                ),
-              ],
-            },
-    });
+          ...(props.props ?? []),
+        ],
+        laws: [
+          AutoMovieMotionHumanMount.rideHorse.ride,
+          AutoMovieMotionHumanMount.mounted,
+          ...(props.laws ?? []),
+        ],
+        ...(props.cues === undefined ? {} : { cues: props.cues }),
+        performers: [
+          {
+            subject: "rider",
+            body,
+            at: HumanFrame.point(
+              { origin: { ...seat.at, y: 0 }, yaw: seat.yaw },
+              props.from,
+            ),
+            yaw: seat.yaw,
+            proficiency: { level: "trained" },
+          },
+          ...(props.partners ?? []).map((partner: IPartner) => ({
+            subject: partner.subject,
+            body: partner.body,
+            at: HumanFrame.point(
+              { origin: { ...seat.at, y: 0 }, yaw: seat.yaw },
+              partner.from,
+            ),
+            yaw: seat.yaw,
+            proficiency: { level: "trained" as const },
+          })),
+        ],
+        composition:
+          props.partners === undefined || props.partners.length === 0
+            ? props.acts(mounted()).node
+            : {
+                type: "parallel",
+                parts: [
+                  props.acts(mounted()).node,
+                  ...props.partners.map(
+                    (partner: IPartner) =>
+                      partner.acts(
+                        AutoMovieMotionHumanChain.subject(partner.subject),
+                      ).node,
+                  ),
+                ],
+              },
+      });
     return {
       horse,
       ride,
@@ -289,11 +317,17 @@ export namespace mountedHorseScene {
     );
     return AutoMovieEngineVector3.add(
       HumanHand.frame(body, hangs, "right", "grip").point,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize({ ...ahead, y: 0 }), 0.3), {
-        x: 0,
-        y: 0.15,
-        z: 0,
-      }),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize({ ...ahead, y: 0 }),
+          0.3,
+        ),
+        {
+          x: 0,
+          y: 0.15,
+          z: 0,
+        },
+      ),
     );
   }
 
@@ -388,7 +422,11 @@ export namespace mountedHorseScene {
       actual,
       AutoMovieEngineVector3.addScaled(
         contact.translation,
-        AutoMovieEngineQuaternion.rotateVector(contact.rotation, { x: 0, y: 1, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(contact.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
         radius,
       ),
     );

@@ -1,10 +1,8 @@
-import {
-  irregularRockForm
-} from "../../../../../packages/archetypes/src/nature/internal/irregularRockForm";
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { irregularRockForm } from "../../../../../packages/archetypes/src/nature/internal/irregularRockForm";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -20,10 +18,10 @@ export function test_archetypes_nature_irregular_rock_form(): void {
   const { cell, top, side } = irregularRockForm(seed, diameter);
   const hull = AutoMovieEnginePhysicalHullFaces.build(cell.points);
   const tolerance: number = hull.tolerance;
-  const bounds = (axis: keyof IAutoMovieVector3): [number, number] => {
+  function bounds(axis: keyof IAutoMovieVector3): [number, number] {
     const values = cell.points.map((point): number => point[axis]);
     return [Math.min(...values), Math.max(...values)];
-  };
+  }
   const [left, right] = bounds("x");
   const [bottom, highest] = bounds("y");
   const [back, front] = bounds("z");
@@ -39,7 +37,7 @@ export function test_archetypes_nature_irregular_rock_form(): void {
       ),
   );
   const base = hull.faces.find(
-    (face) => nclose(face.offset, 0, tolerance) && (face.normal.y < -0.99),
+    (face) => nclose(face.offset, 0, tolerance) && face.normal.y < -0.99,
   );
   TestValidator.predicate(
     "the rock rests on a flat support facet at Y zero",

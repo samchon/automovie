@@ -9,5 +9,6 @@
  * Parameter sharpness: Edge sharpness from 0 to 10.
  * Returns: The weight of the smooth edge point, from 0 to 1.
  */
-export const subdivisionEdgeSmoothness = (sharpness: number): number =>
-  sharpness >= 1 ? 0 : 1 - sharpness;
+export function subdivisionEdgeSmoothness(sharpness: number): number {
+  return sharpness >= 1 ? 0 : 1 - sharpness;
+}

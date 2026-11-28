@@ -1,5 +1,8 @@
-import { AutoMovieEngineRandom, AutoMovieEngineGravity, AutoMovieEngineQuaternion } from "@automovie/engine";
-
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type {
   IAutoMovieRandom,
   IAutoMovieTransform,
@@ -99,7 +102,7 @@ export namespace AutoMovieArchetypeSea {
      * @param seconds The film second.
      * @returns The two slopes.
      */
-    slope(x: number, z: number, seconds: number): { x: number; z: number };
+    slope(x: number, z: number, seconds: number): ISeaSlopeResult;
   }
 
   /**
@@ -120,13 +123,12 @@ export namespace AutoMovieArchetypeSea {
    *
    * @param options The significant height, the heading and the seed.
    * @returns The sea.
-   * @throws {AutoMovieArchetypeRefusal} When the height is negative or not
-   *   finite, the heading is not finite, or the height's spectrum and bounds
-   *   cannot be represented by finite positive numbers.
+   * @throws {AutoMovieArchetypeRefusal} When the height is negative, or the
+   *   height's spectrum and bounds cannot be represented by positive numbers.
    */
   export function of(options: IOptions): ISea {
     const height: number = options.height;
-    if (!(height >= 0))
+    if (height < 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "sea",
@@ -137,22 +139,16 @@ export namespace AutoMovieArchetypeSea {
         fix: "give the significant height in metres, 0 or more",
       });
     const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(String(options.seed), "archetype", "sea"),
+      AutoMovieEngineRandom.deriveSeed(
+        String(options.seed),
+        "archetype",
+        "sea",
+      ),
     );
     const heading: number =
       options.heading === undefined ? random.float(0) * 360 : options.heading;
     // Reduce whole turns before trigonometry so large headings retain angular periodicity.
     const bearing: number = heading % 360;
-    if (!(Math.abs(bearing) < 360))
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "sea",
-        axis: "heading",
-        value: heading,
-        feasible: null,
-        reason: `a heading of ${heading} degrees cannot resolve a wave direction`,
-        fix: "give a finite heading in degrees",
-      });
     const components: IComponent[] = [];
     if (height > 0) {
       const peak: number =
@@ -175,7 +171,8 @@ export namespace AutoMovieArchetypeSea {
                 Math.exp(-0.74 / (0.877 * relative) ** 4),
             ));
         const wave: number =
-          ((2 * Math.PI) / Math.sqrt(AutoMovieEngineGravity.STANDARD)) * frequency;
+          ((2 * Math.PI) / Math.sqrt(AutoMovieEngineGravity.STANDARD)) *
+          frequency;
         components.push({
           frequency,
           wavenumber: wave * wave,
@@ -193,8 +190,8 @@ export namespace AutoMovieArchetypeSea {
       0,
     );
     if (
-      crest === Infinity ||
-      steepest === Infinity ||
+      Math.abs(crest) === Infinity ||
+      Math.abs(steepest) === Infinity ||
       components.some(
         (c: IComponent): boolean =>
           ![c.frequency, c.wavenumber, c.amplitude].every(
@@ -215,10 +212,9 @@ export namespace AutoMovieArchetypeSea {
     const radians: number = bearing * AutoMovieArchetypeUnits.DEGREE;
     const headingX: number = Math.sin(radians);
     const headingZ: number = Math.cos(radians);
-    const along: (x: number, z: number) => number = (
-      x: number,
-      z: number,
-    ): number => x * headingX + z * headingZ;
+    function along(x: number, z: number): number {
+      return x * headingX + z * headingZ;
+    }
     return {
       heading,
       components,
@@ -238,11 +234,7 @@ export namespace AutoMovieArchetypeSea {
           0,
         );
       },
-      slope: (
-        x: number,
-        z: number,
-        seconds: number,
-      ): { x: number; z: number } => {
+      slope: (x: number, z: number, seconds: number): IOfSlopeResult => {
         const distance: number = along(x, z);
         const rise: number = components.reduce(
           (sum: number, c: IComponent): number =>
@@ -292,7 +284,7 @@ export namespace AutoMovieArchetypeSea {
     seconds: number,
   ): IMotion {
     const at: IAutoMovieVector3 = placement.translation;
-    const slope: { x: number; z: number } = sea.slope(at.x, at.z, seconds);
+    const slope: IMotionSlope = sea.slope(at.x, at.z, seconds);
     const forward: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
       placement,
       "z",
@@ -320,16 +312,17 @@ export namespace AutoMovieArchetypeSea {
     seconds: number,
   ): IAutoMovieTransform {
     const moved: IMotion = motion(sea, level, seconds);
-    const tilt: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: -1, y: 0, z: 0 },
-        moved.pitch / AutoMovieArchetypeUnits.DEGREE,
-      ),
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 0, z: 1 },
-        moved.roll / AutoMovieArchetypeUnits.DEGREE,
-      ),
-    );
+    const tilt: IAutoMovieTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: -1, y: 0, z: 0 },
+          moved.pitch / AutoMovieArchetypeUnits.DEGREE,
+        ),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 0, z: 1 },
+          moved.roll / AutoMovieArchetypeUnits.DEGREE,
+        ),
+      );
     return {
       translation: {
         ...level.translation,
@@ -352,11 +345,9 @@ export namespace AutoMovieArchetypeSea {
     ride: AutoMovieArchetypeRide.IRide<Id, Dimension>,
     sea: ISea,
   ): AutoMovieArchetypeRide.IRide<Id, Dimension> {
-    const at: (
+    function at(
       seconds: number,
-    ) => AutoMovieArchetypeRide.ISample<Id, Dimension> = (
-      seconds: number,
-    ): AutoMovieArchetypeRide.ISample<Id, Dimension> => {
+    ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
         ride.at(seconds);
       const placement: IAutoMovieTransform = floated(
@@ -365,7 +356,7 @@ export namespace AutoMovieArchetypeSea {
         seconds,
       );
       return { ...sample, placement, course: { ...sample.course, placement } };
-    };
+    }
     return {
       plan: ride.plan,
       duration: ride.duration,
@@ -380,5 +371,21 @@ export namespace AutoMovieArchetypeSea {
         );
       },
     };
+  }
+
+  /** The result of `ISea.slope`. */
+  export interface ISeaSlopeResult {
+    x: number;
+    z: number;
+  }
+
+  interface IOfSlopeResult {
+    x: number;
+    z: number;
+  }
+
+  interface IMotionSlope {
+    x: number;
+    z: number;
   }
 }

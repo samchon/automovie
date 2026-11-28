@@ -1,9 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import {
-  humanCaneSweepTouches
-} from "../../../../../packages/motions/src/lexicon/internal/humanCaneSweepTouches";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanCaneSweepTouches } from "../../../../../packages/motions/src/lexicon/internal/humanCaneSweepTouches";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -27,10 +25,12 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Declared landings at 1 and 1.5 s fix the opposite tip sides. The midpoint is centered and lifts one inch only in the lifted mode.
  */
 export function test_motions_lexicon_cane_sweep(): void {
-  const walk = (t: number): Record<AutoMovieHumanSide, boolean> => ({
-    left: t < 0.6 || t >= 1.5,
-    right: t < 0.6 || t >= 1,
-  });
+  function walk(t: number): Record<AutoMovieHumanSide, boolean> {
+    return {
+      left: t < 0.6 || t >= 1.5,
+      right: t < 0.6 || t >= 1,
+    };
+  }
   const touches: humanCaneSweepTouches.ITouch[] = humanCaneSweepTouches(
     walk,
     2,

@@ -8,7 +8,7 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
 /*
  * Admit and snapshot a fixed convexification without retaining its source.
  * Numeric preparation already owns scaled P/q/A copies.
- * Parameter problem: Finite convex banded data with admitted ordered row storage.
+ * Parameter problem: Convex banded data with admitted ordered row storage.
  * Parameter tolerance: The public quadratic solver's unchanged relative residual
  * tolerance.
  * Returns: One caller-owned fixed model; releasing it releases its scratch.
@@ -74,10 +74,10 @@ export function HumanQuadraticModel(
         )
           continue;
         if (
-          !(l < Infinity) ||
-          !(u > -Infinity) ||
+          l === Infinity ||
+          u === -Infinity ||
           l > u ||
-          (weight !== undefined && !(weight >= 0))
+          (weight !== undefined && weight < 0)
         )
           throw new RangeError(`Malformed quadratic row ${r}`);
         const lo: number = l * s.e[r]!;

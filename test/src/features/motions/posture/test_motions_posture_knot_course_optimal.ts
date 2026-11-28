@@ -1,17 +1,9 @@
-import {
-  HumanKnot
-} from "../../../../../packages/motions/src/posture/internal/HumanKnot";
-import {
-  HumanKnotTiming
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
-import {
-  HumanQuinticSegment
-} from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
-import {
-  prepareHumanKnotCourse
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotCourse";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/HumanKnot";
+import { HumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
+import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
+import { prepareHumanKnotCourse } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotCourse";
 import { nclose } from "../../internal/nclose";
 
 /** The grid's chord error, the coordinate's units: toppra's `maxErrThreshold`. */
@@ -106,10 +98,13 @@ export function test_motions_posture_knot_course_optimal(): void {
   );
 
   // 2. The hold and the ends.
-  const rest = (state: HumanQuinticSegment.IState, at: number): boolean =>
-    state.position[0] === at &&
-    state.velocity[0] === 0 &&
-    state.acceleration[0] === 0;
+  function rest(state: HumanQuinticSegment.IState, at: number): boolean {
+    return (
+      state.position[0] === at &&
+      state.velocity[0] === 0 &&
+      state.acceleration[0] === 0
+    );
+  }
   TestValidator.predicate(
     "at rest in the hold and outside the span",
     rest(course.state(first + 0.25), 1) &&

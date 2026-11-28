@@ -150,7 +150,10 @@ export namespace rise {
    * (`AutoMovieEngineAnkleDorsiflexion.unloaded`), as the seated foot being drawn does not.
    */
   export const SHANK: readonly number[] = Array.from(
-    { length: Math.floor((AutoMovieEngineAnkleDorsiflexion.unloaded - 12) / 2) + 1 },
+    {
+      length:
+        Math.floor((AutoMovieEngineAnkleDorsiflexion.unloaded - 12) / 2) + 1,
+    },
     (_: unknown, i: number): number => 12 + 2 * i,
   );
 
@@ -218,21 +221,19 @@ export namespace rise {
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 0, y: 0, z: 1 },
     );
-    const along: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => p.x * forwardDir.x + p.z * forwardDir.z;
+    function along(p: IAutoMovieVector3): number {
+      return p.x * forwardDir.x + p.z * forwardDir.z;
+    }
 
     // The hip joints' middle along the heading, under the entry's pitch.
-    const hipJointAt: (socket: IAutoMovieVector3) => number = (
-      socket: IAutoMovieVector3,
-    ): number => {
+    function hipJointAt(socket: IAutoMovieVector3): number {
       const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
         body,
         entryRoot(socket),
         humanPostureHeading(entryHeading),
       );
       return (along(hips.left) + along(hips.right)) / 2;
-    };
+    }
     const ankles: number = (along(feet.left) + along(feet.right)) / 2;
     let scoot: number = Math.max(
       0,
@@ -253,7 +254,9 @@ export namespace rise {
       start,
       AutoMovieEngineVector3.scale(forwardDir, scoot),
     );
-    const edged: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> | undefined =
+    const edged:
+      | ReturnType<typeof AutoMovieEngineVector3.prepareLerp>
+      | undefined =
       edging > 0 ? AutoMovieEngineVector3.prepareLerp(start, begin) : undefined;
 
     // Then the feet are drawn back, one at a time, until each ankle stands
@@ -263,17 +266,15 @@ export namespace rise {
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 1, y: 0, z: 0 },
     );
-    const across: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => p.x * leftDir.x + p.z * leftDir.z;
+    function across(p: IAutoMovieVector3): number {
+      return p.x * leftDir.x + p.z * leftDir.z;
+    }
     const aside: number =
       across(begin) - (across(feet.left) + across(feet.right)) / 2;
     const hipBegin: number = hipJointAt(begin);
-    const drawAt: (
+    function drawAt(
       angle: number,
-    ) => Record<AutoMovieHumanSide, IAutoMovieVector3> = (
-      angle: number,
-    ): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
+    ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
       const behind: number =
         hipBegin +
         body.measure.thigh -
@@ -290,20 +291,23 @@ export namespace rise {
             AutoMovieEngineVector3.scale(forwardDir, back),
           );
         if (Math.abs(aside) > NUDGE)
-          out[side] = AutoMovieEngineVector3.add(out[side], AutoMovieEngineVector3.scale(leftDir, aside));
+          out[side] = AutoMovieEngineVector3.add(
+            out[side],
+            AutoMovieEngineVector3.scale(leftDir, aside),
+          );
       }
       return out;
-    };
+    }
 
     // The seat height sets peak flexion. Release fixes the start of foot-supported hip balance.
     const flex: number = 0.5 * rising;
-    const pitchAt: (t: number, peak: number) => number = (
-      t: number,
-      peak: number,
-    ): number =>
-      pitch0 +
-      (peak - pitch0) *
-        AutoMovieEngineMotionSampling.minimumJerkShare(t / flex);
+    function pitchAt(t: number, peak: number): number {
+      return (
+        pitch0 +
+        (peak - pitch0) *
+          AutoMovieEngineMotionSampling.minimumJerkShare(t / flex)
+      );
+    }
     const drawn: ReturnType<typeof drawAt> = drawAt(SHANK[0]!);
     const peak: number = seatedCourse.flexion(r);
     const off: number = riseSeatOff(rising);
@@ -341,7 +345,9 @@ export namespace rise {
     const away: number = off;
     const seatOff: number = prepared + away;
     const duration: number = prepared + rising;
-    const share: (t: number) => number = (t: number): number => t / duration;
+    function share(t: number): number {
+      return t / duration;
+    }
     const seatedSupport: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       context.entry.supports.find(
         (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -434,14 +440,14 @@ export namespace rise {
       { name: "seatOff", share: share(seatOff) },
       { name: "standing", share: share(prepared + STOOD * rising) },
     ];
-    const requested: HumanPhysics.Window = HumanPhysics.prepare(
+    const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
       rise,
       context.start,
       { duration, events },
       context.instant,
     );
-    const window: HumanPhysics.Window =
+    const window: IAutoMovieMotionHumanBalance.Window =
       requested?.by === "hips"
         ? HumanPhysics.during(requested, seatOff, duration)
         : requested;

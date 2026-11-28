@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createRefrigerator as createRefrigeratorImplementation } from "./internal/createRefrigerator";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */
@@ -18,10 +18,13 @@ export namespace AutoMovieArchetypeRefrigerator {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeRefrigerator.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeRefrigerator.Affordance,
-  AutoMovieArchetypeRefrigerator.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeRefrigerator.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeRefrigerator.Affordance,
+    AutoMovieArchetypeRefrigerator.Dimension
+  > {
     return createRefrigeratorImplementation(params, seed);
   }
 
@@ -40,4 +43,5 @@ export namespace AutoMovieArchetypeRefrigerator {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

@@ -1,5 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -38,7 +43,7 @@ export namespace AquaticPaddle {
     const hull: AquaticCrew.IHull = AquaticCrew.bind(context);
     const scull: boolean = kind === "doubleScull";
     const canoe: boolean = kind === "canoeStroke";
-    const staticSide: AquaticCrew.Side = params.side ?? "right";
+    const staticSide: AutoMovieHumanSide = params.side ?? "right";
     const actual: AquaticPaddleCraft.IStroke | undefined =
       scull || params.prop === undefined
         ? undefined
@@ -75,7 +80,7 @@ export namespace AquaticPaddle {
       // Both feet bear: the front sole, and behind a kneeling canoeist the
       // instep of the kneeling leg rests on the floor.
       ...(["left", "right"] as const).map(
-        (side: AquaticCrew.Side): IAutoMovieMotionHumanContactWindow =>
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow =>
           AquaticCrew.bear(hull.id, `${side}Foot`, "plant", 0, 1),
       ),
       ...(actual?.hands.map((window) => ({
@@ -109,12 +114,15 @@ export namespace AquaticPaddle {
         const drive: number =
           u <= extraction
             ? AutoMovieEngineMotionSampling.minimumJerkShare(u / extraction)
-            : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((u - extraction) / (1 - extraction));
+            : 1 -
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (u - extraction) / (1 - extraction),
+              );
         const airborne: number =
           u <= extraction
             ? 0
             : Math.sin((Math.PI * (u - extraction)) / (1 - extraction));
-        const active: AquaticCrew.Side =
+        const active: AutoMovieHumanSide =
           scull || canoe || cycle % 2 === 0
             ? staticSide
             : staticSide === "left"
@@ -137,9 +145,9 @@ export namespace AquaticPaddle {
               elbow: 64 - 24 * drive,
               wrist: 12,
             };
-        const makeShape = (
-          hand: AquaticCrew.Side,
-        ): IAutoMovieMotionHumanPosture => {
+        function makeShape(
+          hand: AutoMovieHumanSide,
+        ): IAutoMovieMotionHumanPosture {
           const sign: number = hand === "left" ? 1 : -1;
           return AquaticPosture.key(
             entry.posture,
@@ -181,7 +189,7 @@ export namespace AquaticPaddle {
               },
             ),
           );
-        };
+        }
         const current: IAutoMovieMotionHumanPosture = makeShape(active);
         const switched: number =
           kind === "kayakStroke" ? AquaticCrew.span(u, 0.76, 1) : 0;
@@ -296,7 +304,10 @@ export namespace AquaticPaddle {
       y: 0,
       z: -1,
     });
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ ...aft, y: 0 });
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      ...aft,
+      y: 0,
+    });
     const { thigh, shank } = body.measure;
     const reachSquared: number = thigh ** 2 + shank ** 2 + 2 * thigh * shank;
     let distance: number = body.measure.stature * 0.18;
@@ -309,7 +320,10 @@ export namespace AquaticPaddle {
         hull.inverse,
         AutoMovieEngineVector3.subtract(hip, hull.origin.position),
       );
-      const leg: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(local, hull.feet[side]);
+      const leg: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        local,
+        hull.feet[side],
+      );
       const projected: number = AutoMovieEngineVector3.dot(leg, along);
       const discriminant: number =
         reachSquared - AutoMovieEngineVector3.dot(leg, leg) + projected ** 2;

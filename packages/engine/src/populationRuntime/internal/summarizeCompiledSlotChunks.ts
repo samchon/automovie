@@ -27,13 +27,7 @@ export function summarizeCompiledSlotChunks(
 ): IAutoMovieSummarizeCompiledSlotChunks.IResult {
   const whole: IAutoMovieCreateCompiledSlotSummary.IResult =
     createCompiledSlotSummary();
-  const chunks: Array<{
-    index: number;
-    start: number;
-    count: number;
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-  }> = [];
+  const chunks: Array<ISummarizeCompiledSlotChunksChunk> = [];
   for (let start: number = 0; start < count; start += chunkSize) {
     const size: number = Math.min(chunkSize, count - start);
     const chunk: IAutoMovieCreateCompiledSlotSummary.IResult =
@@ -51,4 +45,12 @@ export function summarizeCompiledSlotChunks(
     });
   }
   return { chunks, summary: whole.finish() };
+}
+
+interface ISummarizeCompiledSlotChunksChunk {
+  index: number;
+  start: number;
+  count: number;
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
 }

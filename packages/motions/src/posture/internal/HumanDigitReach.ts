@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -87,23 +92,20 @@ export namespace HumanDigitReach {
    * hand's and forearm's whose bounding sphere lies within a hand's length of the
    * hand.
    */
-  export const nearBody: (
+  export function nearBody(
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     side: AutoMovieHumanSide,
-  ) => IAutoMovieCurlChainUntilContact.ICollider[] = (
-    body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    side: AutoMovieHumanSide,
-  ): IAutoMovieCurlChainUntilContact.ICollider[] => {
+  ): IAutoMovieCurlChainUntilContact.ICollider[] {
     const hand: IAutoMovieVector3 = bones.get(`${side}Hand`)!.worldPosition;
     return placed
       .filter(
         (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           !p.bone.startsWith(side) ||
-          !(OWN.test(p.bone.slice(side.length)) || p.bone === `${side}LowerArm`),
+          !(
+            OWN.test(p.bone.slice(side.length)) || p.bone === `${side}LowerArm`
+          ),
       )
       .flatMap(
         (
@@ -111,9 +113,14 @@ export namespace HumanDigitReach {
         ): IAutoMovieCurlChainUntilContact.ICollider[] =>
           p.shapes
             .filter((shape: IAutoMoviePhysicalShape): boolean => {
-              const ball: INearBodyBall = HumanShapeFraming.sphere(p.pose, shape);
+              const ball: INearBodyBall = HumanShapeFraming.sphere(
+                p.pose,
+                shape,
+              );
               return (
-                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ball.centre, hand)) <
+                AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.subtract(ball.centre, hand),
+                ) <
                 ball.radius + body.measure.hand
               );
             })
@@ -126,19 +133,16 @@ export namespace HumanDigitReach {
               }),
             ),
       );
-  };
+  }
 
   /*
    * A digit's phalanges as the points of its joints and its tip, world metres, on
    * posed bones.
    */
-  export const phalanges: (
+  export function phalanges(
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     chain: IAutoMovieCurlChainUntilContact.IChain,
-  ) => IAutoMovieVector3[] = (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    chain: IAutoMovieCurlChainUntilContact.IChain,
-  ): IAutoMovieVector3[] => {
+  ): IAutoMovieVector3[] {
     const points: IAutoMovieVector3[] = chain.bones.map(
       (b: AutoMovieHumanoidBone): IAutoMovieVector3 =>
         bones.get(b)!.worldPosition,
@@ -151,7 +155,7 @@ export namespace HumanDigitReach {
       ),
     );
     return points;
-  };
+  }
 
   /*
    * The record of `ICarried`'s site.
@@ -170,19 +174,15 @@ export namespace HumanDigitReach {
   /*
    * A goal's point and normal carried from a bone's posed frame into the world.
    */
-  export const carried: (
+  export function carried(
     body: IAutoMovieMotionHumanBody,
     pose: IAutoMoviePose,
     bone: AutoMovieHumanoidBone,
     goal: IAutoMovieHumanDigitGoal,
-    prepared: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
-  ) => ICarried = (
-    body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
-    bone: AutoMovieHumanoidBone,
-    goal: IAutoMovieHumanDigitGoal,
-    prepared: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
-  ): ICarriedResult => {
+    prepared: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
+  ): ICarried {
     const placed: IAutoMovieResolvedBone = poseBones(
       body,
       pose,
@@ -192,27 +192,24 @@ export namespace HumanDigitReach {
     return {
       point: AutoMovieEngineVector3.add(
         placed.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(placed.worldRotation, goal.point),
+        AutoMovieEngineQuaternion.rotateVector(
+          placed.worldRotation,
+          goal.point,
+        ),
       ),
       ...(goal.normal === undefined
         ? {}
         : {
-            normal: AutoMovieEngineQuaternion.rotateVector(placed.worldRotation, goal.normal),
+            normal: AutoMovieEngineQuaternion.rotateVector(
+              placed.worldRotation,
+              goal.normal,
+            ),
           }),
     };
-  };
+  }
 
   /*
    * The record of `INearBodyBall`'s site.
    */
   type INearBodyBall = { centre: IAutoMovieVector3; radius: number };
-
-  /*
-   * The record of `ICarriedResult`'s site.
-   */
-  type ICarriedResult = {
-    point: IAutoMovieVector3;
-    normal?: IAutoMovieVector3;
-  };
-
 }

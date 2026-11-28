@@ -12,34 +12,34 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
 
-const node: (
+function node(
   id: string,
   parent: string | null,
   translation: IAutoMovieVector3,
-) => IAutoMovieNode = (
-  id: string,
-  parent: string | null,
-  translation: IAutoMovieVector3,
-): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent,
-  kind: "group",
-  transform: {
-    translation,
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent,
+    kind: "group",
+    transform: {
+      translation,
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
-const nodes: () => IAutoMovieNode[] = (): IAutoMovieNode[] => [
-  node("root", null, { x: 0, y: 0, z: 0 }),
-  node("j1", "root", { x: 1, y: 0, z: 0 }),
-];
+function nodes(): IAutoMovieNode[] {
+  return [
+    node("root", null, { x: 0, y: 0, z: 0 }),
+    node("j1", "root", { x: 1, y: 0, z: 0 }),
+  ];
+}
 
 const spring: IAutoMovieSpringDriver = {
   type: "spring",
@@ -56,16 +56,15 @@ const DT: number = 1 / 60;
 /** Gravity displacement for one step: `gravityPower · dt²`. */
 const H: number = 9.8 * DT * DT;
 
-const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => {
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
   const m: number[] = world.get(id)!;
   return { x: m[12]!, y: m[13]!, z: m[14]! };
-};
+}
 
 /**
- * Frame resolution advances springs when the caller supplies state, time step and optional colliders. Without that input, descriptor count and type assertions check deferral; they do not compare serialized bytes.
+ * Frame resolution advances springs when the caller supplies state, time step
+ * and optional colliders. Without that input, descriptor count and type
+ * assertions check deferral; they do not compare serialized bytes.
  *
  * Scenarios:
  *
@@ -112,7 +111,8 @@ export function test_resolve_frame_spring(): void {
   // 2. first-step oracle
   const len: number = Math.hypot(1, H);
   const expected1: IAutoMovieVector3 = { x: 1 / len, y: -H / len, z: 0 };
-  const state2: IAutoMovieSpringState = AutoMovieEngineResolve.createSpringState();
+  const state2: IAutoMovieSpringState =
+    AutoMovieEngineResolve.createSpringState();
   const out2: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
     nodes: nodes(),
     clip: null,
@@ -160,7 +160,8 @@ export function test_resolve_frame_spring(): void {
     "sag accumulates across frames",
     at(out3.world, "j1").y < at(out2.world, "j1").y,
   );
-  const replayState: IAutoMovieSpringState = AutoMovieEngineResolve.createSpringState();
+  const replayState: IAutoMovieSpringState =
+    AutoMovieEngineResolve.createSpringState();
   AutoMovieEngineResolve.resolveFrame({
     nodes: nodes(),
     clip: null,

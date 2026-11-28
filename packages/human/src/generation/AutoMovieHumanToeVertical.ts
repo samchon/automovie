@@ -22,7 +22,8 @@ import type {
  */
 export namespace AutoMovieHumanToeVertical {
   /**
-   * Author root contact and retained distal depth together; unavailable parent jets are not invented.
+   * Author root contact and retained distal depth together; unavailable parent
+   * jets are not invented.
    *
    * @evidence contracts/common.md#principled-implementation Transfers regular physical chord jets through the actual angle Jacobian and authors every final knot's value/two normalized jets by the same linear combination.
    * @evidence contracts/common.md#clear-and-simple-design Two admitted scalar originals determine four final curves and a shared reading closure.
@@ -249,12 +250,15 @@ function prepare(
     NonNullable<IAutoMovieViewPart.IOutline["parameter"]>,
     { type: "angle" }
   >;
-  const source:
-    | IAutoMovieViewOutline.IOutline
-    | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+  const sourceResult = AutoMovieEngineViewOutline.create(
     outline,
     radial ? { bottom: parameter.bottom, top: parameter.top } : {},
   );
+  const source:
+    | IAutoMovieViewOutline.IOutline
+    | IAutoMovieViewOutline.IFailure = sourceResult.success
+    ? sourceResult.value
+    : sourceResult;
   if ("detail" in source) throw new Error(source.detail);
   return source;
 }
@@ -266,8 +270,10 @@ function read(
   source: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const value: IAutoMovieViewOutline.IReading | string =
-    AutoMovieEngineViewOutline.at(source, station);
+  const valueResult = AutoMovieEngineViewOutline.at(source, station);
+  const value: IAutoMovieViewOutline.IReading | string = valueResult.success
+    ? valueResult.value
+    : valueResult.reason;
   if (typeof value === "string") throw new Error(value);
   return value;
 }

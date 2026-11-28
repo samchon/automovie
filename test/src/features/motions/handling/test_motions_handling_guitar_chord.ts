@@ -1,11 +1,8 @@
 import type { IAutoMovieMotionHumanGuitarChord } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  guitarChordTimes
-} from "../../../../../packages/motions/src/handling/internal/guitarChordTimes";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { guitarChordTimes } from "../../../../../packages/motions/src/handling/internal/guitarChordTimes";
 
 /**
  * `guitarChordTimes`, the timing of `guitarChord.plan`: the hand has prepared
@@ -45,16 +42,18 @@ export function test_motions_handling_guitar_chord(): void {
     firstAt: 1,
     secondAt: 1.25,
   });
-  const refused = (
+  function refused(
     changed: Partial<typeof params>,
-  ): AutoMovieMotionHumanRefusal["axis"] | undefined => {
+  ): AutoMovieMotionHumanRefusal["axis"] | undefined {
     try {
       guitarChordTimes({ ...params, ...changed });
       return undefined;
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal ? error.axis : undefined;
+      return error instanceof AutoMovieMotionHumanRefusal
+        ? error.axis
+        : undefined;
     }
-  };
+  }
   TestValidator.equals(
     "unordered and indistinct times are refused on their axes",
     [

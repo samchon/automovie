@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanBoardAdmit
-} from "../../../../../packages/motions/src/lexicon/internal/HumanBoardAdmit";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBoardAdmit } from "../../../../../packages/motions/src/lexicon/internal/HumanBoardAdmit";
 import { throwsError } from "../../internal/throwsError";
 
 /**
@@ -22,9 +20,11 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The goal 1 m ahead and 1 m above fits the stated bounds. At 3 m across, 2 m up or 2 m/s relative, the respective bound is exceeded.
  */
 export function test_motions_lexicon_board(): void {
-  const at = (x: number, y: number): { root: IAutoMovieVector3 } => ({
-    root: { x, y, z: 0 },
-  });
+  function at(x: number, y: number): { root: IAutoMovieVector3 } {
+    return {
+      root: { x, y, z: 0 },
+    };
+  }
   const seat: { root: IAutoMovieVector3 } = at(0, 1.5);
   TestValidator.predicate(
     "within reach",

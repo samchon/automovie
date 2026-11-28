@@ -57,16 +57,15 @@ export function HumanQuadraticAdmission(
   let entries: number = 0;
   let lastIndices: readonly number[] | undefined;
   for (let r: number = 0; r < rows.length; ++r) {
-    const row: IAutoMovieMotionHumanQuadraticProgram.IRow | undefined = rows[r];
-    if (row === undefined) throw new RangeError(`Malformed quadratic row ${r}`);
+    const row: IAutoMovieMotionHumanQuadraticProgram.IRow = rows[r]!;
     const indices: readonly number[] = row.index;
     const coefficients: readonly number[] = row.coef;
     if (
       indices.length !== coefficients.length ||
-      !(row.l < Infinity) ||
-      !(row.u > -Infinity) ||
+      row.l === Infinity ||
+      row.u === -Infinity ||
       row.l > row.u ||
-      (row.weight !== undefined && !(row.weight >= 0))
+      (row.weight !== undefined && row.weight < 0)
     )
       throw new RangeError(`Malformed quadratic row ${r}`);
 

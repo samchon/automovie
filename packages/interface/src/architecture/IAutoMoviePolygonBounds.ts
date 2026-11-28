@@ -10,9 +10,9 @@ export namespace IAutoMoviePolygonBounds {
    * frame.
    *
    * Returns componentwise extrema in polygon units as new caller-owned corners.
-   * A meaningful finite box requires non-empty finite input. Empty input
-   * retains `Infinity` minima and `-Infinity` maxima, and comparisons skip
-   * `NaN` coordinates; this function does not validate either premise.
+   * A meaningful box requires non-empty input. Empty input retains `Infinity`
+   * minima and `-Infinity` maxima, and comparisons skip `NaN` coordinates; this
+   * function does not validate either premise.
    */
   export type IResult = {
     /**

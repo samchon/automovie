@@ -1,13 +1,11 @@
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadrupedJoints } from "../AutoMovieArchetypeQuadrupedJoints";
 import { QuadrupedChange } from "./QuadrupedChange";
-import { QuadrupedRideClock } from "./QuadrupedRideClock";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import type { QuadrupedJoints } from "./QuadrupedJoints";
+import { collectedQuadrupedSpeed } from "./collectedQuadrupedSpeed";
 
 /*
  * Admission of a quadruped ride's requested gaits and speeds before any stride
@@ -53,7 +51,7 @@ export namespace QuadrupedRideAdmission {
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
     tempo: number,
     withers: number,
-    rig: ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read>,
+    rig: ReturnType<typeof QuadrupedJoints.read>,
     dimensions: Readonly<Partial<Record<string, number>>>,
   ): void {
     const domains: readonly IDomain[] = species.table.order.map(
@@ -73,28 +71,31 @@ export namespace QuadrupedRideAdmission {
     if (
       gait === undefined &&
       course.legs.some(
-        (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean => leg.gait === undefined,
+        (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean =>
+          leg.gait === undefined,
       )
     )
       speed(undefined, course.cruise);
-    course.legs.forEach((leg: AutoMovieArchetypeQuadruped.IRideLeg, k: number): void => {
-      const fastest: number = plan.legSpans[k]!.fastest;
-      const which: AutoMovieArchetypeQuadrupedGait.Gait =
-        leg.gait ??
-        gait ??
-        QuadrupedChange.called(
-          species,
-          fastest,
-          species.table.order[0]!,
-          dimensions,
-          rig.limbs.leftHind[0]!.y,
-        );
-      if (
-        fastest >=
-        AutoMovieArchetypeQuadrupedGait.range(species, which, withers).minimum
-      )
-        speed(leg.gait ?? gait, fastest);
-    });
+    course.legs.forEach(
+      (leg: AutoMovieArchetypeQuadruped.IRideLeg, k: number): void => {
+        const fastest: number = plan.legSpans[k]!.fastest;
+        const which: AutoMovieArchetypeQuadrupedGait.Gait =
+          leg.gait ??
+          gait ??
+          QuadrupedChange.called(
+            species,
+            fastest,
+            species.table.order[0]!,
+            dimensions,
+            rig.limbs.leftHind[0]!.y,
+          );
+        if (
+          fastest >=
+          AutoMovieArchetypeQuadrupedGait.range(species, which, withers).minimum
+        )
+          speed(leg.gait ?? gait, fastest);
+      },
+    );
     course.speeds?.forEach((value: number, index: number): void => {
       if (value > 0) speed(course.legs[index]!.gait ?? gait, value);
     });
@@ -143,7 +144,7 @@ export namespace QuadrupedRideAdmission {
         AutoMovieArchetypeQuadrupedGait.timing(
           species,
           which,
-          QuadrupedRideClock.collectedSpeed(species, which, value, withers),
+          collectedQuadrupedSpeed(species, which, value, withers),
           tempo,
           withers,
         );

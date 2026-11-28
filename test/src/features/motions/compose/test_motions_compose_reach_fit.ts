@@ -6,17 +6,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanReach
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanReach";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanReach";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -59,9 +53,11 @@ export async function test_motions_compose_reach_fit(): Promise<void> {
   const elbow: IAutoMovieVector3 = bones.get("rightLowerArm")!.worldPosition;
   const wrist: IAutoMovieVector3 = bones.get("rightHand")!.worldPosition;
   const reach: number =
-    AutoMovieEngineVector3.distance(shoulder, elbow) + AutoMovieEngineVector3.distance(elbow, wrist);
-  const ahead = (distance: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: distance });
+    AutoMovieEngineVector3.distance(shoulder, elbow) +
+    AutoMovieEngineVector3.distance(elbow, wrist);
+  function ahead(distance: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: distance });
+  }
   const beyond: IAutoMovieVector3 = ahead(reach + body.measure.hand);
 
   // 1. Within.

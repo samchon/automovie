@@ -1,47 +1,53 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import { rideEscalator } from "./internal/rideEscalator";
-import "./internal/createEscalatorConstants";
-import { AutoMovieArchetypeEscalatorData } from "./internal/AutoMovieArchetypeEscalatorData";
 
-/** Creates a deterministic escalator fixture and exposes its construction parameters. */
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { AutoMovieArchetypeEscalatorData } from "./internal/AutoMovieArchetypeEscalatorData";
+import "./internal/createEscalatorConstants";
+import { rideEscalator } from "./internal/rideEscalator";
+
+/**
+ * Creates a deterministic escalator fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeEscalator {
   /**
-   * An escalator between two floors: a lower landing at `y = 0` before the lower
-   * comb, horizontal steps, a lower transition curve, the inclined run, an upper
-   * transition curve, horizontal steps and the upper comb with its landing at `y
-   * = rise`.
+   * An escalator between two floors: a lower landing at `y = 0` before the
+   * lower comb, horizontal steps, a lower transition curve, the inclined run,
+   * an upper transition curve, horizontal steps and the upper comb with its
+   * landing at `y = rise`.
    *
-   * The lower comb line lies across `x` at `z = 0` and the step band rises toward
-   * `+Z`. The model draws the fixed structure: landing plates, the step band's
-   * coarse top surface and the two handrails. The steps that move are a separate
-   * rigid model, `AutoMovieArchetypeEscalator.tread`, placed along the step band by
-   * `AutoMovieArchetypeEscalator.station` on the ride's clock (`AutoMovieArchetypeEscalator.ride`).
+   * The lower comb line lies across `x` at `z = 0` and the step band rises
+   * toward `+Z`. The model draws the fixed structure: landing plates, the step
+   * band's coarse top surface and the two handrails. The steps that move are a
+   * separate rigid model, `AutoMovieArchetypeEscalator.tread`, placed along the
+   * step band by `AutoMovieArchetypeEscalator.station` on the ride's clock
+   * (`AutoMovieArchetypeEscalator.ride`).
    *
-   * The rated speed and inclination are KONE's offered values. EN 115-1 allows 35
-   * degrees only up to a 6 m rise at 0.5 m/s, and a speed above 0.5 m/s only up
-   * to 30 degrees. The speed and rise set the number of horizontal steps and the
-   * transition radii by EN 115-1 as KONE states it.
+   * The rated speed and inclination are KONE's offered values. EN 115-1 allows
+   * 35 degrees only up to a 6 m rise at 0.5 m/s, and a speed above 0.5 m/s only
+   * up to 30 degrees. The speed and rise set the number of horizontal steps and
+   * the transition radii by EN 115-1 as KONE states it.
    *
    * @param params Fixed dimensions, the inclination and the rated speed.
    * @param seed The seed for any unfixed dimension.
    * @returns The escalator with its landings and handrail contacts.
    * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band, an
-   *   inclination or speed EN 115-1 does not admit at the rise, or a rise too low
-   *   for both transition curves.
+   *   inclination or speed EN 115-1 does not admit at the rise, or a rise too
+   *   low for both transition curves.
    */
   export function create(
     params: AutoMovieArchetypeEscalator.IParams = {},
@@ -128,14 +134,30 @@ export namespace AutoMovieArchetypeEscalator {
     // Fixed landings before each comb and the step band's coarse top surface.
     builder.box(
       "lowerLanding",
-      AutoMovieEngineVector3.create(width + 2 * AutoMovieArchetypeEscalatorData.RAIL_OFFSET, AutoMovieArchetypeEscalatorData.PLATE, AutoMovieArchetypeEscalatorData.LANDING),
-      AutoMovieEngineVector3.create(0, -AutoMovieArchetypeEscalatorData.PLATE / 2, -AutoMovieArchetypeEscalatorData.LANDING / 2),
+      AutoMovieEngineVector3.create(
+        width + 2 * AutoMovieArchetypeEscalatorData.RAIL_OFFSET,
+        AutoMovieArchetypeEscalatorData.PLATE,
+        AutoMovieArchetypeEscalatorData.LANDING,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        -AutoMovieArchetypeEscalatorData.PLATE / 2,
+        -AutoMovieArchetypeEscalatorData.LANDING / 2,
+      ),
       { color: "#8a8f96" },
     );
     builder.box(
       "upperLanding",
-      AutoMovieEngineVector3.create(width + 2 * AutoMovieArchetypeEscalatorData.RAIL_OFFSET, AutoMovieArchetypeEscalatorData.PLATE, AutoMovieArchetypeEscalatorData.LANDING),
-      AutoMovieEngineVector3.create(0, rise - AutoMovieArchetypeEscalatorData.PLATE / 2, top.z + AutoMovieArchetypeEscalatorData.LANDING / 2),
+      AutoMovieEngineVector3.create(
+        width + 2 * AutoMovieArchetypeEscalatorData.RAIL_OFFSET,
+        AutoMovieArchetypeEscalatorData.PLATE,
+        AutoMovieArchetypeEscalatorData.LANDING,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        rise - AutoMovieArchetypeEscalatorData.PLATE / 2,
+        top.z + AutoMovieArchetypeEscalatorData.LANDING / 2,
+      ),
       { color: "#8a8f96" },
     );
     const ends: readonly IAutoMovieVector3[] = [
@@ -150,18 +172,32 @@ export namespace AutoMovieArchetypeEscalator {
       const to: IAutoMovieVector3 = ends[index + 1]!;
       const id: string = `${name}Steps`;
       const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-      const slope: number = Math.atan2(span.y, span.z) / AutoMovieEngineQuaternion.DEG2RAD;
+      const slope: number =
+        Math.atan2(span.y, span.z) / AutoMovieEngineQuaternion.DEG2RAD;
       builder.box(
         id,
-        AutoMovieEngineVector3.create(width, AutoMovieArchetypeEscalatorData.PLATE, AutoMovieEngineVector3.length(span)),
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5), {
-          x: 0,
-          y: -AutoMovieArchetypeEscalatorData.PLATE / 2,
-          z: 0,
-        }),
+        AutoMovieEngineVector3.create(
+          width,
+          AutoMovieArchetypeEscalatorData.PLATE,
+          AutoMovieEngineVector3.length(span),
+        ),
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.add(from, to),
+            0.5,
+          ),
+          {
+            x: 0,
+            y: -AutoMovieArchetypeEscalatorData.PLATE / 2,
+            z: 0,
+          },
+        ),
         {
           color: "#4b5058",
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -slope),
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 1, y: 0, z: 0 },
+            -slope,
+          ),
         },
       );
       for (const side of [-1, 1] as const)
@@ -173,7 +209,11 @@ export namespace AutoMovieArchetypeEscalator {
             x: side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
             y: from.y + handrail,
           },
-          { ...to, x: side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET), y: to.y + handrail },
+          {
+            ...to,
+            x: side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
+            y: to.y + handrail,
+          },
           { color: "#111111" },
         );
     }
@@ -182,7 +222,11 @@ export namespace AutoMovieArchetypeEscalator {
       id: "lowerLanding",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, -AutoMovieArchetypeEscalatorData.LANDING / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          0,
+          -AutoMovieArchetypeEscalatorData.LANDING / 2,
+        ),
       ),
       extent: null,
       width,
@@ -192,7 +236,11 @@ export namespace AutoMovieArchetypeEscalator {
       id: "upperLanding",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, rise, top.z + AutoMovieArchetypeEscalatorData.LANDING / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          rise,
+          top.z + AutoMovieArchetypeEscalatorData.LANDING / 2,
+        ),
       ),
       extent: null,
       width,
@@ -299,7 +347,13 @@ export namespace AutoMovieArchetypeEscalator {
       1.1,
       `${AutoMovieArchetypeEscalatorData.KONE}, 5.12 balustrade heights`,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 4000, 12000, AutoMovieArchetypeEscalatorData.ESTIMATE, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      4000,
+      12000,
+      AutoMovieArchetypeEscalatorData.ESTIMATE,
+      true,
+    ),
   };
 
   /**
@@ -361,7 +415,7 @@ export namespace AutoMovieArchetypeEscalator {
     const curves: number =
       (d.lowerRadius! + d.upperRadius!) * (1 - Math.cos(angle));
     const straight: number = (d.rise! - curves) / Math.sin(angle);
-    if (!(straight > 0))
+    if (straight <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "escalator",
@@ -471,14 +525,24 @@ export namespace AutoMovieArchetypeEscalator {
       });
     builder.box(
       "tread",
-      AutoMovieEngineVector3.create(width, AutoMovieArchetypeEscalatorData.PLATE, AutoMovieArchetypeEscalatorData.PITCH),
-      AutoMovieEngineVector3.create(0, -AutoMovieArchetypeEscalatorData.PLATE / 2, 0),
+      AutoMovieEngineVector3.create(
+        width,
+        AutoMovieArchetypeEscalatorData.PLATE,
+        AutoMovieArchetypeEscalatorData.PITCH,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        -AutoMovieArchetypeEscalatorData.PLATE / 2,
+        0,
+      ),
       { color: "#3a3f46" },
     );
     builder.affordance({
       id: "tread",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
       width,
       depth: AutoMovieArchetypeEscalatorData.PITCH,
@@ -493,7 +557,11 @@ export namespace AutoMovieArchetypeEscalator {
         symmetry: "round",
         grip: "power",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET), handrail, 0),
+          AutoMovieEngineVector3.create(
+            side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
+            handrail,
+            0,
+          ),
           AutoMovieEngineVector3.create(0, 1, 0),
           AutoMovieEngineVector3.create(0, 0, 1),
         ),
@@ -506,20 +574,20 @@ export namespace AutoMovieArchetypeEscalator {
 
   /* The escalator's ride and its contract. */
   /**
-   * An escalator running at its rated speed in one direction, read on the ride's
-   * clock: second 0 is when each named station holds its tread.
+   * An escalator running at its rated speed in one direction, read on the
+   * ride's clock: second 0 is when each named station holds its tread.
    *
-   * Every tread moves along the step band (`AutoMovieArchetypeEscalator.station`) at the
-   * rated speed and stays level. On the straight incline all treads move
-   * together, so the inclined flight is one rigid frame translating along the
-   * incline, which a climb on the moving steps reads. Each handrail moves at the
-   * step band's speed, as EN 115-1 couples them, at the handrail height above the
-   * tread under it.
+   * Every tread moves along the step band
+   * (`AutoMovieArchetypeEscalator.station`) at the rated speed and stays level.
+   * On the straight incline all treads move together, so the inclined flight is
+   * one rigid frame translating along the incline, which a climb on the moving
+   * steps reads. Each handrail moves at the step band's speed, as EN 115-1
+   * couples them, at the handrail height above the tread under it.
    *
    * @param escalator The installed escalator.
    * @param placement Its world placement.
-   * @param direction The running direction: `up` moves treads from the lower comb
-   *   to the upper comb.
+   * @param direction The running direction: `up` moves treads from the lower
+   *   comb to the upper comb.
    * @returns The tread, flight and handrail frames on the ride's clock.
    */
   export function ride(

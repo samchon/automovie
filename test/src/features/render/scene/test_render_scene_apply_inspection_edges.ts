@@ -1,5 +1,9 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -33,11 +37,11 @@ import { singleMaterial } from "../../internal/singleMaterial";
  */
 export function test_render_scene_apply_inspection_edges(): void {
   const EDGE: number = 0x2b3a67;
-  const cube = (
+  function cube(
     name: string,
     x: number = 0,
     indexed: boolean = true,
-  ): THREE.Mesh => {
+  ): THREE.Mesh {
     const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
     const mesh: THREE.Mesh = new THREE.Mesh(
       indexed ? geometry : geometry.toNonIndexed(),
@@ -46,9 +50,9 @@ export function test_render_scene_apply_inspection_edges(): void {
     mesh.name = name;
     mesh.position.x = x;
     return mesh;
-  };
-  const sides = (stage: THREE.Scene): string[] =>
-    InspectionScene.strokes(stage)
+  }
+  function sides(stage: THREE.Scene): string[] {
+    return InspectionScene.strokes(stage)
       .flatMap((line) => InspectionScene.segments(line))
       .map((s: number[]): string =>
         [s.slice(0, 3), s.slice(3)]
@@ -59,14 +63,16 @@ export function test_render_scene_apply_inspection_edges(): void {
           .join("|"),
       )
       .sort((a: string, b: string): number => a.localeCompare(b));
-  const apply = (
+  }
+  function apply(
     stage: THREE.Scene,
     changes: Partial<IAutoMovieInspectionRequest>,
-  ): IAutoMovieRenderInspectionHandle =>
-    AutoMovieRenderInspection.apply({
+  ): IAutoMovieRenderInspectionHandle {
+    return AutoMovieRenderInspection.apply({
       scene: stage,
       request: InspectionScene.ask(changes),
     });
+  }
 
   // 1. Over the clay shade.
   const box: THREE.Mesh = cube("box");
@@ -167,8 +173,8 @@ export function test_render_scene_apply_inspection_edges(): void {
   unindexed.restore();
 
   // 6. No flag changes.
-  const flags: () => boolean[] = (): boolean[] =>
-    [stage, loose].flatMap((scene: THREE.Scene): boolean[] => {
+  function flags(): boolean[] {
+    return [stage, loose].flatMap((scene: THREE.Scene): boolean[] => {
       const out: boolean[] = [];
       scene.traverse((object: THREE.Object3D): void => {
         if (!AutoMovieRenderThreeKind.isMesh(object)) return;
@@ -181,7 +187,10 @@ export function test_render_scene_apply_inspection_edges(): void {
       });
       return out;
     });
-  const during: IAutoMovieRenderInspectionHandle = apply(stage, { marks: ["edge"] });
+  }
+  const during: IAutoMovieRenderInspectionHandle = apply(stage, {
+    marks: ["edge"],
+  });
   TestValidator.equals(
     "no wireframe flag is set while edges are drawn",
     flags().includes(true),

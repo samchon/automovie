@@ -1,4 +1,5 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
+
 import { SeededSmoothNoiseInternal } from "./SeededSmoothNoiseInternal";
 
 /*
@@ -31,7 +32,7 @@ export function seededSmoothNoise(
   terms: number = 4,
 ): number {
   SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
-  if (!(u > 0 && u < 1)) return 0;
+  if (u <= 0 || u >= 1) return 0;
   let sum: number = 0;
   for (let k: number = 0; k < terms; k++) {
     const frequency: number = maxFrequency * (0.3 + 0.7 * random.float(2 * k));

@@ -11,7 +11,7 @@ import {
  * group.
  *
  * Relative goals and live bones need facing, camera or rig inputs and return
- * null here. Callers validate target shapes and finite coordinates first. A
+ * null here. Callers validate target shapes first. A
  * group naming formations requires their world-point table too.
  * Parameter target: The admitted positional target or unsupported relative/live
  * kind.

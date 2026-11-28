@@ -4,12 +4,13 @@ import {
   IAutoMovieAnalysisRun,
   IAutoMovieAnalysisSample,
   IAutoMovieAnalysisWarning,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendRangeTextSink,
+  type IAutoMovieViolationAppendTextSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
-import { analysisTargetMet } from "./analysisTargetMet";
 import { AutoMovieEngineAnalysisMaxSamples } from "../AutoMovieEngineAnalysisMaxSamples";
+import { analysisTargetMet } from "./analysisTargetMet";
 
 /*
  * Check every field of one analysis run except its seal.
@@ -38,7 +39,7 @@ import { AutoMovieEngineAnalysisMaxSamples } from "../AutoMovieEngineAnalysisMax
  */
 export function validateAnalysisRunContents(
   run: Omit<IAutoMovieAnalysisRun, "digest">,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendRangeTextSink,
 ): void {
   const root: string = "$input";
   if (run.version !== 1)
@@ -77,7 +78,7 @@ export function validateAnalysisRunContents(
     );
 
   const outcome: IAutoMovieAnalysisOutcome = run.outcome;
-  if (outcome.status === "solved") {
+  if (outcome.success) {
     if (outcome.metrics.length === 0)
       out.push(
         "range",
@@ -190,16 +191,16 @@ export function validateAnalysisRunContents(
           warning.subject,
         );
     }
-  } else if (outcome.status === "unsupported" || outcome.status === "not-run") {
+  } else if (outcome.type === "unsupported" || outcome.type === "not-run") {
     out.nonEmpty(
       `${root}.outcome.reason`,
       outcome.reason,
-      `a "${outcome.status}" run reason`,
+      `a "${outcome.type}" run reason`,
     );
     out.nonEmpty(
       `${root}.outcome.remedy`,
       outcome.remedy,
-      `a "${outcome.status}" run remedy`,
+      `a "${outcome.type}" run remedy`,
     );
   } else {
     const status: unknown = (outcome as { status: unknown }).status;
@@ -217,8 +218,8 @@ export function validateAnalysisRunContents(
  * the typed nested-record premise.
  *
  * A null value requires an unsupported/not-run status and a nonblank
- * reason/remedy; a present value requires finite measurement, no gap and either
- * no target or a finite target with one of the two inclusive directions. Judged
+ * reason/remedy; a present value requires a measurement, no gap and either
+ * no target or a target with one of the two inclusive directions. Judged
  * status is derived again from that direction, with no key exception, numerical
  * tolerance or unit conversion.
  *
@@ -231,15 +232,11 @@ export function validateAnalysisRunContents(
  * the mutable record with no retained verdict. Appended violations may
  * reference metric fragments and remain owned by the caller's collector.
  */
-const validateMetric: (
+function validateMetric(
   metric: IAutoMovieAnalysisMetric,
   path: string,
-  out: IAutoMovieViolationCollector,
-) => void = (
-  metric: IAutoMovieAnalysisMetric,
-  path: string,
-  out: IAutoMovieViolationCollector,
-): void => {
+  out: IAutoMovieViolationAppendTextSink,
+): void {
   if (metric.value === null) {
     if (metric.status !== "unsupported" && metric.status !== "not-run")
       out.push(
@@ -283,14 +280,6 @@ const validateMetric: (
       );
     return;
   }
-  const valueFinite: boolean = Number.isFinite(metric.value);
-  if (!valueFinite)
-    out.push(
-      "range",
-      `${path}.value`,
-      "measured metric value must be finite",
-      metric.value,
-    );
   if (metric.gap !== null)
     out.push(
       "type",
@@ -308,11 +297,13 @@ const validateMetric: (
       );
     return;
   }
+  // The metric record does not tie its status to its value, so a valued
+  // metric that reports a value-less status is refused here.
   if (metric.status !== "meets" && metric.status !== "misses") {
     out.push(
       "type",
       `${path}.status`,
-      `metric "${metric.key}" carries a value, so its status must be "meets", "misses" or "untargeted", but was ${String(metric.status)}`,
+      `metric "${metric.key}" carries a value, so its status must be "meets", "misses" or "untargeted", but was ${metric.status}`,
       metric.status,
     );
     return;
@@ -327,25 +318,6 @@ const validateMetric: (
     return;
   }
 
-  if (metric.comparison !== "at-least" && metric.comparison !== "at-most") {
-    out.push(
-      "type",
-      `${path}.comparison`,
-      `metric "${metric.key}" comparison must be "at-least" or "at-most", but was ${String(metric.comparison)}`,
-      metric.comparison,
-    );
-    return;
-  }
-  if (!Number.isFinite(metric.target)) {
-    out.push(
-      "range",
-      `${path}.target`,
-      "judged metric target must be finite",
-      metric.target,
-    );
-    return;
-  }
-  if (!valueFinite) return;
   const verdict: "meets" | "misses" = analysisTargetMet(
     metric.value,
     metric.target,
@@ -360,4 +332,4 @@ const validateMetric: (
       `metric "${metric.key}" reports "${metric.status}" while ${metric.value} ${metric.comparison} ${metric.target} ${verdict === "meets" ? "holds" : "fails"}`,
       metric.status,
     );
-};
+}

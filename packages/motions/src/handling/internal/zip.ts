@@ -1,9 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -21,12 +23,12 @@ import type {
 } from "@automovie/interface";
 
 import { operateDrive } from "../../affordance/internal/operateDrive";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -77,20 +79,32 @@ function plan(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.pouch);
   const model: IAutoMovieMotionHumanPropReader["prop"] = reader.prop;
   const { thumb, index, brace, slider }: zipSites.ISites = zipSites(p, model);
-  if (p.travel === 0 || !(p.duration > 0))
+  if (p.travel === 0 || p.duration <= 0)
     throw zipSites.refusal(
       p.pouch,
-      "the zipper needs a nonzero finite travel and a positive finite stroke duration",
+      "the zipper needs a nonzero travel and a positive stroke duration",
     );
 
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);
-  const top: IAutoMovieMotionHumanOperateDrive.IPlace = place(frame, thumb);
-  const bottom: IAutoMovieMotionHumanOperateDrive.IPlace = place(frame, index);
-  const support: IAutoMovieMotionHumanOperateDrive.IPlace = place(frame, brace);
-  const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(top.point, bottom.point);
+  const top: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrive.place(
+    frame,
+    thumb,
+  );
+  const bottom: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrive.place(
+    frame,
+    index,
+  );
+  const support: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrive.place(
+    frame,
+    brace,
+  );
+  const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    top.point,
+    bottom.point,
+  );
   const gapLength: number = AutoMovieEngineVector3.length(gap);
   if (
-    !(gapLength > 0) ||
+    gapLength <= 0 ||
     AutoMovieEngineVector3.dot(gap, top.normal) < 0.99 * gapLength ||
     AutoMovieEngineVector3.dot(gap, bottom.normal) > -0.99 * gapLength
   )
@@ -99,18 +113,20 @@ function plan(
       "the tab's thumb and index sites must face out from opposite sides",
     );
 
-  const tab: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
+  const riding: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
     operateDrive.part(
       context,
       { kind: "prop", subject: p.pouch, point: p.thumb },
       p.travel,
       "slider",
     );
-  if (tab === undefined)
+  if (riding === undefined)
     throw zipSites.refusal(
       p.pouch,
       "the thumb site does not ride the tab slider",
     );
+  // Bound after narrowing: the hoisted `working` below reads it.
+  const tab: IAutoMovieMotionHumanOperateDrive.IPart = riding;
   zipSites.admitStop(p.pouch, slider, tab.base + tab.amount);
   const first: IAutoMovieMotionHumanOperateDrive.IPlace = tab.place(0);
   const last: IAutoMovieMotionHumanOperateDrive.IPlace = tab.place(1);
@@ -124,18 +140,26 @@ function plan(
   );
   const motion: number = Math.max(
     AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(first.point, bones.get(`${side}Hand`)!.worldPosition),
+      AutoMovieEngineVector3.subtract(
+        first.point,
+        bones.get(`${side}Hand`)!.worldPosition,
+      ),
     ),
     AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(last.point, bones.get(`${side}Hand`)!.worldPosition),
+      AutoMovieEngineVector3.subtract(
+        last.point,
+        bones.get(`${side}Hand`)!.worldPosition,
+      ),
     ),
     AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(support.point, bones.get(`${other}Hand`)!.worldPosition),
+      AutoMovieEngineVector3.subtract(
+        support.point,
+        bones.get(`${other}Hand`)!.worldPosition,
+      ),
     ),
   );
   const tempo: number = context.tempo ?? 1;
-  const transport: number =
-    tempo * motionHumanTiming.transport(motion);
+  const transport: number = tempo * motionHumanTiming.transport(motion);
   const clock: IAutoMovieMotionClock = motionClock.phrase({
     prepare: transport,
     attack: tempo * p.duration,
@@ -143,14 +167,15 @@ function plan(
   });
 
   // The index contact maintains its authored offset on a purely translating tab.
-  const working = (seconds: number): IAutoMovieMotionHumanOperateDrive.IPlace =>
-    tab.place(clock.progress("strokeStart", "strokeEnd", seconds));
-  const opposing = (
-    seconds: number,
-  ): IAutoMovieMotionHumanOperateDrive.IPlace => ({
-    point: AutoMovieEngineVector3.subtract(working(seconds).point, gap),
-    normal: bottom.normal,
-  });
+  function working(seconds: number): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return tab.place(clock.progress("strokeStart", "strokeEnd", seconds));
+  }
+  function opposing(seconds: number): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return {
+      point: AutoMovieEngineVector3.subtract(working(seconds).point, gap),
+      normal: bottom.normal,
+    };
+  }
   const pinch: ReturnType<typeof prepareZipperPinch> = prepareZipperPinch(
     context.body,
     side,
@@ -159,13 +184,14 @@ function plan(
   const shoulder: IAutoMovieVector3 = bones.get(
     `${side}UpperArm`,
   )!.worldPosition;
-  const hand = (seconds: number): IAutoMovieQuaternion =>
-    pinchRotation(
+  function hand(seconds: number): IAutoMovieQuaternion {
+    return pinchRotation(
       side,
       pinch.normal,
       gap,
       AutoMovieEngineVector3.subtract(working(seconds).point, shoulder),
     );
+  }
   const braceTurn: IAutoMovieQuaternion = manipulateFacing(
     posture,
     [{ side: other, site: support.point, normal: support.normal }],
@@ -173,36 +199,35 @@ function plan(
   );
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
     AutoMovieMotionHumanArm.together(context.handover, true, tempo);
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
-      clock,
-      primitives: [
-        ...fingers(
-          context,
-          clock,
-          side,
-          hand,
-          [
-            { digit: "thumb", at: working },
-            { digit: "index", at: opposing },
-          ],
-          shoulder,
-          arms,
-          pinch,
-        ),
-        ...fingers(
-          context,
-          clock,
-          other,
-          () => braceTurn,
-          [{ digit: "index", at: () => support }],
-          bones.get(`${other}UpperArm`)!.worldPosition,
-          arms,
-        ),
-      ],
-      contact: "strokeEnd",
-    });
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.under(context, clock.duration),
+    clock,
+    primitives: [
+      ...fingers(
+        context,
+        clock,
+        side,
+        hand,
+        [
+          { digit: "thumb", at: working },
+          { digit: "index", at: opposing },
+        ],
+        shoulder,
+        arms,
+        pinch,
+      ),
+      ...fingers(
+        context,
+        clock,
+        other,
+        () => braceTurn,
+        [{ digit: "index", at: () => support }],
+        bones.get(`${other}UpperArm`)!.worldPosition,
+        arms,
+      ),
+    ],
+    contact: "strokeEnd",
+  });
   return {
     ...composed,
     hands: [side, other],
@@ -233,13 +258,19 @@ function pinchRotation(
   reach: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
   const forward: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(gap, reach)) > 1e-8
+    AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(gap, reach)) >
+    1e-8
       ? reach
-      : AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(gap, { x: 0, y: 0, z: 1 })) > 1e-8
+      : AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.cross(gap, { x: 0, y: 0, z: 1 }),
+          ) > 1e-8
         ? { x: 0, y: 0, z: 1 }
         : { x: 1, y: 0, z: 0 };
   const along: IAutoMovieVector3 = { x: side === "left" ? 1 : -1, y: 0, z: 0 };
-  if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(normal, along)) < 1e-8)
+  if (
+    AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(normal, along)) <
+    1e-8
+  )
     return HumanHand.rotation(side, {
       fingers: forward,
       palm: AutoMovieEngineVector3.scale(gap, -1),
@@ -271,7 +302,7 @@ function fingers(
   );
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
-  const handAt = (seconds: number): IAutoMovieHumanLimbGoal => {
+  function handAt(seconds: number): IAutoMovieHumanLimbGoal {
     const first: IAutoMovieVector3 = goals[0]!.at(seconds).point;
     const middle: IAutoMovieVector3 =
       pinch !== undefined
@@ -287,19 +318,22 @@ function fingers(
       contact,
       bend,
     };
-  };
+  }
   // Check the endpoint reaches before the shared arm planner checks the path.
   for (const seconds of [ready, done])
     if (
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(handAt(seconds).point, shoulder)) >
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(handAt(seconds).point, shoulder),
+      ) >
       body.measure.upperArm + body.measure.forearm
     )
       throw zipSites.refusal(
         context.params.pouch,
         "the tab stroke or brace is beyond the arm's reach",
       );
-  const weight = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  function weight(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
   const first: IAutoMovieMotionHumanOperateDrive.IPlace = goals[0]!.at(ready);
   const brace: ReturnType<typeof manipulateShape> | undefined =
     pinch !== undefined
@@ -375,23 +409,4 @@ function fingers(
       },
     },
   ];
-}
-
-/*
- * Convert a stationary affordance into a fingertip point and outward normal.
- */
-function place(
-  frame: IAutoMovieRigidTransform,
-  affordance: IAutoMovieAffordance,
-): IAutoMovieMotionHumanOperateDrive.IPlace {
-  return {
-    point: AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, affordance.frame.translation),
-    ),
-    normal: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(frame.rotation, affordance.frame.rotation),
-      { x: 0, y: 1, z: 0 },
-    ),
-  };
 }

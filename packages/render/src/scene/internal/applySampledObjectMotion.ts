@@ -13,13 +13,10 @@ import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
  * non-node channels are skipped. The current four-path switch does not assert
  * exhaustiveness for future unions.
  */
-export const applySampledObjectMotion: (
+export function applySampledObjectMotion(
   sampled: ReadonlyMap<string, IAutoMovieSampledChannel>,
   resolve: (node: string) => THREE.Object3D | undefined,
-) => void = (
-  sampled: ReadonlyMap<string, IAutoMovieSampledChannel>,
-  resolve: (node: string) => THREE.Object3D | undefined,
-): void => {
+): void {
   for (const { channel, value } of sampled.values()) {
     if (channel.kind !== "node") continue;
     const object: THREE.Object3D | undefined = resolve(channel.node);
@@ -42,7 +39,7 @@ export const applySampledObjectMotion: (
         break;
     }
   }
-};
+}
 
 /*
  * Write a sampled `weights` vector onto every morphable mesh under `object`.
@@ -64,10 +61,7 @@ export const applySampledObjectMotion: (
  * model must not throw when a host swaps in another, the same tolerance the
  * unresolved-node case above already has.
  */
-const applyMorphWeights: (object: THREE.Object3D, value: number[]) => void = (
-  object: THREE.Object3D,
-  value: number[],
-): void => {
+function applyMorphWeights(object: THREE.Object3D, value: number[]): void {
   object.traverse((child: THREE.Object3D): void => {
     const influences: number[] | undefined =
       AutoMovieRenderThreeKind.isMesh(child) ||
@@ -79,4 +73,4 @@ const applyMorphWeights: (object: THREE.Object3D, value: number[]) => void = (
     const count: number = Math.min(influences.length, value.length);
     for (let i: number = 0; i < count; ++i) influences[i] = value[i]!;
   });
-};
+}

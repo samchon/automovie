@@ -27,14 +27,18 @@ export interface IAutoMovieResolvedAssembly {
   end: number;
 
   /** Ordered signed span of the whole build-up, lowest coordinate first. */
-  extent: {
+  extent: IAutoMovieResolvedAssembly.ISignedSpan;
+
+  /** Layers in authored order, each placed on the measuring line. */
+  layers: IAutoMovieResolvedLayer[];
+}
+
+export namespace IAutoMovieResolvedAssembly {
+  export type ISignedSpan = {
     /** Lowest signed coordinate the build-up occupies. */
     min: number;
 
     /** Highest signed coordinate the build-up occupies. */
     max: number;
   };
-
-  /** Layers in authored order, each placed on the measuring line. */
-  layers: IAutoMovieResolvedLayer[];
 }

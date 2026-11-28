@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
+import { walk } from "../../gait/internal/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -256,7 +256,10 @@ function measureOpening(
     )) {
       const parent: IAutoMovieRigidTransform = {
         position: local.local(segment.pose.position),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, segment.pose.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          inverse,
+          segment.pose.rotation,
+        ),
       };
       for (const shape of segment.shapes) {
         const bounds: IAutoMoviePhysicalShapeBounds.IResult =
@@ -294,8 +297,9 @@ function planReducedWalk(
   // With the hips side-on, the toes and flexed knees occupy more space
   // toward the actor's front. Offset the stance toward its back and use a
   // low swing over the level sill, where there is no riser to clear.
-  const along = (z: number): IAutoMovieVector3 =>
-    local.point({ x: lane, y: 0, z });
+  function along(z: number): IAutoMovieVector3 {
+    return local.point({ x: lane, y: 0, z });
+  }
   const gaitContext: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams> =
     {
       ...context,

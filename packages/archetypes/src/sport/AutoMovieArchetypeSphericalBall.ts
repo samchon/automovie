@@ -1,13 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { BallBuild } from "./internal/BallBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
+import { BallBuild } from "./internal/BallBuild";
 
 /** Canonical producer and authoring contract for Spherical Ball. */
 export namespace AutoMovieArchetypeSphericalBall {
@@ -47,10 +42,10 @@ export namespace AutoMovieArchetypeSphericalBall {
    * The model rests on the floor at the origin with its centre one radius above
    * it. Select a sport for size, mass and finish.
    *
-   * @param params The sport profile, identifier and dimensions fixed within their
-   *   bands. Omission selects football.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param params The sport profile, identifier and dimensions fixed within
+   *   their bands. Omission selects football.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
@@ -62,23 +57,25 @@ export namespace AutoMovieArchetypeSphericalBall {
     AutoMovieArchetypeSphericalBall.Affordance,
     AutoMovieArchetypeSphericalBall.Dimension
   > {
-    const kind: AutoMovieArchetypeSphericalBall.Kind = ArchetypeDraw.choice(
-      "ball",
-      "kind",
-      params.kind === undefined ? "football" : params.kind,
-      AutoMovieArchetypeSphericalBall.KINDS,
-    );
+    const kind: AutoMovieArchetypeSphericalBall.Kind =
+      params.kind === undefined ? "football" : params.kind;
 
     const {
       builder,
       d,
-    }: ReturnType<typeof BallBuild.draw<AutoMovieArchetypeSphericalBall.Affordance>> =
-      BallBuild.draw(kind, params, seed, "composite");
+    }: ReturnType<
+      typeof BallBuild.draw<AutoMovieArchetypeSphericalBall.Affordance>
+    > = BallBuild.draw(kind, params, seed, "composite");
     const diameter: number = d.diameter!;
 
-    builder.ball("ball", diameter / 2, AutoMovieEngineVector3.create(0, diameter / 2, 0), {
-      color: BallBuild.COLORS[kind],
-    });
+    builder.ball(
+      "ball",
+      diameter / 2,
+      AutoMovieEngineVector3.create(0, diameter / 2, 0),
+      {
+        color: BallBuild.COLORS[kind],
+      },
+    );
     BallBuild.contacts(builder, diameter, diameter);
     // Restitution is the square root of a rule's rebound over its drop height,
     // at the midpoint of its band: FIBA 2.4 drops the basketball 1.8 m and

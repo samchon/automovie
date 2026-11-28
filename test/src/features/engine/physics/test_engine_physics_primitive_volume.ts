@@ -23,42 +23,76 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Closed forms from the supplied dimensions give box volume 24, radius-two sphere volume 32π/3, and cones' centroids at one quarter of their height.
  */
 export function test_engine_physics_primitive_volume(): void {
-  const close = (a: number, b: number): boolean => nclose(a, b, 1e-12);
+  function close(a: number, b: number): boolean {
+    return nclose(a, b, 1e-12);
+  }
   TestValidator.equals(
     "box",
-    AutoMovieEnginePhysics.primitiveVolume({ type: "box", width: 2, height: 3, depth: 4 }),
+    AutoMovieEnginePhysics.primitiveVolume({
+      type: "box",
+      width: 2,
+      height: 3,
+      depth: 4,
+    }),
     24,
   );
   TestValidator.predicate(
     "sphere",
-    close(AutoMovieEnginePhysics.primitiveVolume({ type: "sphere", radius: 1 }), (4 * Math.PI) / 3),
+    close(
+      AutoMovieEnginePhysics.primitiveVolume({ type: "sphere", radius: 1 }),
+      (4 * Math.PI) / 3,
+    ),
   );
   TestValidator.predicate(
     "cylinder",
     close(
-      AutoMovieEnginePhysics.primitiveVolume({ type: "cylinder", radius: 1, height: 3 }),
+      AutoMovieEnginePhysics.primitiveVolume({
+        type: "cylinder",
+        radius: 1,
+        height: 3,
+      }),
       3 * Math.PI,
     ),
   );
   TestValidator.predicate(
     "cone",
-    close(AutoMovieEnginePhysics.primitiveVolume({ type: "cone", radius: 3, height: 2 }), 6 * Math.PI),
+    close(
+      AutoMovieEnginePhysics.primitiveVolume({
+        type: "cone",
+        radius: 3,
+        height: 2,
+      }),
+      6 * Math.PI,
+    ),
   );
   TestValidator.predicate(
     "capsule",
     close(
-      AutoMovieEnginePhysics.primitiveVolume({ type: "capsule", radius: 1, height: 2 }),
+      AutoMovieEnginePhysics.primitiveVolume({
+        type: "capsule",
+        radius: 1,
+        height: 2,
+      }),
       2 * Math.PI + (4 * Math.PI) / 3,
     ),
   );
   TestValidator.equals(
     "cone centroid",
-    AutoMovieEnginePhysics.primitiveCentroid({ type: "cone", radius: 1, height: 8 }),
+    AutoMovieEnginePhysics.primitiveCentroid({
+      type: "cone",
+      radius: 1,
+      height: 8,
+    }),
     { x: 0, y: 2, z: 0 },
   );
   TestValidator.equals(
     "box centroid",
-    AutoMovieEnginePhysics.primitiveCentroid({ type: "box", width: 1, height: 1, depth: 1 }),
+    AutoMovieEnginePhysics.primitiveCentroid({
+      type: "box",
+      width: 1,
+      height: 1,
+      depth: 1,
+    }),
     { x: 0, y: 0, z: 0 },
   );
   TestValidator.predicate(
@@ -72,7 +106,11 @@ export function test_engine_physics_primitive_volume(): void {
   TestValidator.predicate(
     "cylinder r2",
     nclose(
-      AutoMovieEnginePhysics.primitiveVolume({ type: "cylinder", radius: 2, height: 3 }),
+      AutoMovieEnginePhysics.primitiveVolume({
+        type: "cylinder",
+        radius: 2,
+        height: 3,
+      }),
       Math.PI * 4 * 3,
       1e-12,
     ),
@@ -80,7 +118,11 @@ export function test_engine_physics_primitive_volume(): void {
   TestValidator.predicate(
     "cone r2",
     nclose(
-      AutoMovieEnginePhysics.primitiveVolume({ type: "cone", radius: 2, height: 3 }),
+      AutoMovieEnginePhysics.primitiveVolume({
+        type: "cone",
+        radius: 2,
+        height: 3,
+      }),
       (1 / 3) * Math.PI * 4 * 3,
       1e-12,
     ),
@@ -88,19 +130,31 @@ export function test_engine_physics_primitive_volume(): void {
   TestValidator.predicate(
     "capsule r2",
     nclose(
-      AutoMovieEnginePhysics.primitiveVolume({ type: "capsule", radius: 2, height: 3 }),
+      AutoMovieEnginePhysics.primitiveVolume({
+        type: "capsule",
+        radius: 2,
+        height: 3,
+      }),
       Math.PI * 4 * 3 + (4 / 3) * Math.PI * 8,
       1e-12,
     ),
   );
   TestValidator.equals(
     "plane",
-    AutoMovieEnginePhysics.primitiveVolume({ type: "plane", width: 2, depth: 3 }),
+    AutoMovieEnginePhysics.primitiveVolume({
+      type: "plane",
+      width: 2,
+      depth: 3,
+    }),
     0,
   );
   TestValidator.equals(
     "cone centroid quarter",
-    AutoMovieEnginePhysics.primitiveCentroid({ type: "cone", radius: 2, height: 4 }),
+    AutoMovieEnginePhysics.primitiveCentroid({
+      type: "cone",
+      radius: 2,
+      height: 4,
+    }),
     { x: 0, y: 1, z: 0 },
   );
   TestValidator.equals(

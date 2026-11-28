@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,21 +9,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeEquineLiberty } from "./AutoMovieArchetypeEquineLiberty";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { EquineRecumbency } from "./equine/EquineRecumbency";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.
@@ -248,9 +249,9 @@ export namespace AutoMovieArchetypeEquineFoal {
         AutoMovieArchetypeEquineLiberty.rested(foal, place, timing.foal),
       );
     const down: number = clip.events.bellyOn;
-    const at = (
+    function at(
       seconds: number,
-    ): AutoMovieArchetypeRide.ISample<Id, Dimension> => {
+    ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       const shown: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, Dimension> =
         clip.sample(
           Math.min(
@@ -264,7 +265,7 @@ export namespace AutoMovieArchetypeEquineFoal {
         placement: AutoMovieArchetypeFrame.copy(place),
         course: ride.plan.at(Math.min(seconds, ride.duration)),
       };
-    };
+    }
     const born: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
       plan: ride.plan,
       duration: timing.delivery + clip.duration - down,
@@ -332,11 +333,12 @@ export namespace AutoMovieArchetypeEquineFoal {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       mare.placement.rotation,
     );
-    const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(point, mare.placement.translation),
       );
+    }
     const teat: IAutoMovieVector3 = local(udder(mare));
     const from: IAutoMovieVector3 = local(stood.placement.translation);
     // Its last turn of `NURSE.turn` faces it in at the udder from `NURSE.out` out, clear of the barrel and the hind leg; the S-curve of two quarter turns before it steps it across and a straight brings it up.
@@ -360,7 +362,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     const across: number = before.x - from.x;
     const radius: number = Math.abs(across) / 2;
     const straight: number = before.z - from.z - 2 * radius;
-    if (!(straight >= 0))
+    if (straight < 0)
       throw new RangeError(
         "The foal stands too near the udder to walk round to the flank",
       );
@@ -369,35 +371,41 @@ export namespace AutoMovieArchetypeEquineFoal {
       { x: 0, y: 0, z: 1 },
     );
     const sign: number = across >= 0 ? 1 : -1;
-    const approach: AutoMovieArchetypeRide.IRide<Id, Dimension> = AutoMovieArchetypeQuadruped.ride(
-      foal,
-      {
-        start: {
-          x: stood.placement.translation.x,
-          z: stood.placement.translation.z,
-          heading: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+    const approach: AutoMovieArchetypeRide.IRide<Id, Dimension> =
+      AutoMovieArchetypeQuadruped.ride(
+        foal,
+        {
+          start: {
+            x: stood.placement.translation.x,
+            z: stood.placement.translation.z,
+            heading: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+          },
+          cruise: NURSE.speed,
+          startSpeed: 0,
+          endSpeed: 0,
+          acceleration: 2,
+          deceleration: 2,
+          startFromStanding: true,
+          legs: [
+            { kind: "turn", radius, angle: sign * 90 },
+            { kind: "turn", radius, angle: -sign * 90 },
+            ...(straight > 0
+              ? [{ kind: "straight" as const, length: straight }]
+              : []),
+            {
+              kind: "turn",
+              radius: NURSE.radius,
+              angle: -outward * NURSE.turn,
+            },
+          ],
         },
-        cruise: NURSE.speed,
-        startSpeed: 0,
-        endSpeed: 0,
-        acceleration: 2,
-        deceleration: 2,
-        startFromStanding: true,
-        legs: [
-          { kind: "turn", radius, angle: sign * 90 },
-          { kind: "turn", radius, angle: -sign * 90 },
-          ...(straight > 0
-            ? [{ kind: "straight" as const, length: straight }]
-            : []),
-          { kind: "turn", radius: NURSE.radius, angle: -outward * NURSE.turn },
-        ],
-      },
-      "walk",
-    );
-    const at = (
+        "walk",
+      );
+    function at(
       seconds: number,
-    ): AutoMovieArchetypeRide.ISample<Id, Dimension> =>
-      seconds < both ? born.at(seconds) : approach.at(seconds - both);
+    ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
+      return seconds < both ? born.at(seconds) : approach.at(seconds - both);
+    }
     const walked: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
       plan: born.plan,
       duration: both + approach.duration,

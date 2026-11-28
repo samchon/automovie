@@ -1,32 +1,51 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeBag } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBag,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
 /**
- * A briefcase, a toolbox, a handbag and a duffel are sized as their makers publish for every seed, a suitcase's, a briefcase's, a toolbox's and a duffel's top handle is the Revised NIOSH Lifting Equation's optimal handle above the top, and a handbag's handle stands its read drop above it.
+ * A briefcase, a toolbox, a handbag and a duffel are sized as their makers
+ * publish for every seed, a suitcase's, a briefcase's, a toolbox's and a
+ * duffel's top handle is the Revised NIOSH Lifting Equation's optimal handle
+ * above the top, and a handbag's handle stands its read drop above it.
  *
  * Scenarios:
- * 1. Over 200 seeds, inside the band and spanning at least 80 % of it where it has width: a briefcase 41.5 to 45.2 cm wide, 35 to 39.4 cm high and 8.5 to 14.7 cm deep, 2.3 to 2.95 kg; a toolbox 48.2 cm wide, 25 cm high and 25.4 cm deep, 1.5 kg; a handbag 30 by 28 by 20 cm, its handle's top 11 to 12 cm above it, 240 g; a duffel 25 by 14 by 14 in, 1.62 kg; every one's handle bar 1.9 to 3.8 cm across.
- * 2. For three seeds of the suitcase, the briefcase, the toolbox and the duffel, the `handle` is 11.5 cm long, its bar's underside 5 cm above the body's top, its frame at the bar's centre; for the handbag, 11.5 cm long, its top the drawn drop above the body's top.
+ *
+ * 1. Over 200 seeds, inside the band and spanning at least 80 % of it where it has
+ *    width: a briefcase 41.5 to 45.2 cm wide, 35 to 39.4 cm high and 8.5 to
+ *    14.7 cm deep, 2.3 to 2.95 kg; a toolbox 48.2 cm wide, 25 cm high and 25.4
+ *    cm deep, 1.5 kg; a handbag 30 by 28 by 20 cm, its handle's top 11 to 12 cm
+ *    above it, 240 g; a duffel 25 by 14 by 14 in, 1.62 kg; every one's handle
+ *    bar 1.9 to 3.8 cm across.
+ * 2. For three seeds of the suitcase, the briefcase, the toolbox and the duffel,
+ *    the `handle` is 11.5 cm long, its bar's underside 5 cm above the body's
+ *    top, its frame at the bar's centre; for the handbag, 11.5 cm long, its top
+ *    the drawn drop above the body's top.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States each bag's source dimensions and mass, the handle diameter band, and its clearance or drop above the body.
  * @evidence contracts/development/testing.md#behavioral-verification Builds cases, a toolbox, handbag and duffel through their public producer. Model measurements distinguish body size and mass changes from a grip off its bar, and check the different drop convention for the handbag.
  * @evidence contracts/development/testing.md#independent-expectations Uses the literal manufacturer dimensions and the NIOSH lifting manual's 11.5 cm handle length, 5 cm clearance and diameter range. The handbag's drop is measured to the top of its handle.
  */
 export function test_archetype_props_bag_bands(): void {
-  const bag = (
+  function bag(
     kind: "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel",
     seed: number,
-  ): ReturnType<typeof AutoMovieArchetypeBag.create> => AutoMovieArchetypeBag.create({ kind }, seed);
-  const row = (
+  ): ReturnType<typeof AutoMovieArchetypeBag.create> {
+    return AutoMovieArchetypeBag.create({ kind }, seed);
+  }
+  function row(
     name: string,
     minimum: number,
     maximum: number,
     source: string,
     measure: (seed: number) => number,
-  ): archetypeBandSweep.IRow => ({ name, minimum, maximum, source, measure });
+  ): archetypeBandSweep.IRow {
+    return { name, minimum, maximum, source, measure };
+  }
   const ATTACHE: string = "Samsonite and Rimowa attaches";
   const STANLEY: string = "Stanley STST1-75520";
   const NIOSH: string = "NIOSH 94-110 optimal handle";
@@ -121,7 +140,10 @@ export function test_archetype_props_bag_bands(): void {
         archetypeExtent(bag("handbag", s), "z", ["body"]).size,
     ),
     row("handbag drop", 0.11, 0.12, LONGCHAMP, (s: number): number => {
-      const made: ReturnType<typeof AutoMovieArchetypeBag.create> = bag("handbag", s);
+      const made: ReturnType<typeof AutoMovieArchetypeBag.create> = bag(
+        "handbag",
+        s,
+      );
       return (
         archetypeExtent(made, "y", ["handle"]).high -
         archetypeExtent(made, "y", ["body"]).high
@@ -186,7 +208,10 @@ export function test_archetype_props_bag_bands(): void {
       "toolbox",
       "duffel",
     ] as const) {
-      const made: ReturnType<typeof AutoMovieArchetypeBag.create> = bag(kind, seed);
+      const made: ReturnType<typeof AutoMovieArchetypeBag.create> = bag(
+        kind,
+        seed,
+      );
       const handle: ReturnType<typeof made.affordance> =
         made.affordance("handle");
       const top: number = archetypeExtent(made, "y", ["body"]).high;
@@ -203,7 +228,10 @@ export function test_archetype_props_bag_bands(): void {
         findings.push(`${kind}@${seed}: the handle is off the NIOSH handle`);
     }
   for (const seed of [0, 1, 2]) {
-    const made: ReturnType<typeof AutoMovieArchetypeBag.create> = bag("handbag", seed);
+    const made: ReturnType<typeof AutoMovieArchetypeBag.create> = bag(
+      "handbag",
+      seed,
+    );
     if (
       Math.abs(made.affordance("handle").length! - 0.115) > 1e-9 ||
       Math.abs(

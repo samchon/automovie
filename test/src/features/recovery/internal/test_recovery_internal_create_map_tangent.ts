@@ -29,13 +29,13 @@ export function test_recovery_internal_create_map_tangent(): void {
     ],
   );
   const t: [number, number, number] = [0.6, 0, 0.8];
-  const tangent: [number, number, number][] = AutoMovieRecoveryCameraMap.createMapTangent(t);
+  const tangent: [number, number, number][] =
+    AutoMovieRecoveryCameraMap.createMapTangent(t);
   const a: [number, number, number] = tangent[0]!;
   const b: [number, number, number] = tangent[1]!;
-  const dot: (p: readonly number[], q: readonly number[]) => number = (
-    p: readonly number[],
-    q: readonly number[],
-  ): number => p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
+  function dot(p: readonly number[], q: readonly number[]): number {
+    return p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
+  }
   TestValidator.predicate(
     "an orthonormal tangent basis",
     nclose(dot(a, a), 1, 1e-15) &&

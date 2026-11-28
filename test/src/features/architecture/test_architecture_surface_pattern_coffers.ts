@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineArchitecture, AutoMovieEngineSurfaceMaterial } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSurfaceMaterial,
+} from "@automovie/engine";
 import type {
   IAutoMovieExplicitInstanceTransform,
   IAutoMoviePatternFinding,
@@ -26,16 +30,12 @@ const CEILING: {
 };
 
 /** One coffer per lattice cell, on the 0.5 m grid the whole ceiling shares. */
-const coffers: (
+function coffers(
   id: string,
   region: IAutoMoviePatternPoint[],
   material: string,
-) => IAutoMovieSurfacePatternZone = (
-  id: string,
-  region: IAutoMoviePatternPoint[],
-  material: string,
-): IAutoMovieSurfacePatternZone =>
-  zone({
+): IAutoMovieSurfacePatternZone {
+  return zone({
     id,
     region,
     origin: { u: 0.25, v: 0.25 },
@@ -69,22 +69,17 @@ const coffers: (
       },
     ],
   });
+}
 
 /** One mitred length of moulding, cut to its own trapezoid of the border. */
-const moulding: (
+function moulding(
   id: string,
   region: IAutoMoviePatternPoint[],
   center: IAutoMoviePatternPoint,
   length: number,
   rotationDeg: number,
-) => IAutoMovieSurfacePatternZone = (
-  id: string,
-  region: IAutoMoviePatternPoint[],
-  center: IAutoMoviePatternPoint,
-  length: number,
-  rotationDeg: number,
-): IAutoMovieSurfacePatternZone =>
-  zone({
+): IAutoMovieSurfacePatternZone {
+  return zone({
     id,
     region,
     origin: { u: 0, v: 0 },
@@ -120,11 +115,10 @@ const moulding: (
             },
           ],
   });
+}
 
-const ceiling: (minimumPiece: number) => IAutoMovieSurfacePatternResult = (
-  minimumPiece: number,
-): IAutoMovieSurfacePatternResult =>
-  AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+function ceiling(minimumPiece: number): IAutoMovieSurfacePatternResult {
+  return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
     pattern: pattern({
       id: "coffered-ceiling",
       zones: [
@@ -185,13 +179,19 @@ const ceiling: (minimumPiece: number) => IAutoMovieSurfacePatternResult = (
       minimumPiece,
     }),
   });
+}
 
 /**
- * Lay nine authored ceiling regions as mitred borders, square field modules and a distinct centre material.
+ * Lay nine authored ceiling regions as mitred borders, square field modules and
+ * a distinct centre material.
  *
- * Four trapezoid border regions surround four field regions and one inlay. Every piece is input to the general pattern generator; the test observes clipped quantities and ordinary instance transforms without adding a product catalogue or judging appearance.
+ * Four trapezoid border regions surround four field regions and one inlay.
+ * Every piece is input to the general pattern generator; the test observes
+ * clipped quantities and ordinary instance transforms without adding a product
+ * catalogue or judging appearance.
  *
- * A 3 by 2 metre ceiling with a 0.25 metre border leaves a 2.5 by 1.5 metre field, comprising fifteen half-metre squares including the inlay.
+ * A 3 by 2 metre ceiling with a 0.25 metre border leaves a 2.5 by 1.5 metre
+ * field, comprising fifteen half-metre squares including the inlay.
  *
  * Scenarios:
  *
@@ -358,11 +358,12 @@ export function test_architecture_surface_pattern_coffers(): void {
     ["sliver:border-east/trim", "sliver:border-west/trim"],
   );
 
-  const hung: IAutoMoviePatternInstancing = AutoMovieEngineArchitecture.patternInstanceTransforms({
-    result: laid,
-    frame: CEILING,
-    thickness: 0.08,
-  });
+  const hung: IAutoMoviePatternInstancing =
+    AutoMovieEngineArchitecture.patternInstanceTransforms({
+      result: laid,
+      frame: CEILING,
+      thickness: 0.08,
+    });
   TestValidator.equals(
     "the coffers hang from the ceiling and the cut mouldings are named",
     namedFacts([
@@ -395,7 +396,11 @@ export function test_architecture_surface_pattern_coffers(): void {
           hung.transforms.every(
             (one: IAutoMovieExplicitInstanceTransform): boolean =>
               vclose(
-                AutoMovieEngineQuaternion.rotateVector(one.rotation, { x: 0, y: 0, z: 1 }),
+                AutoMovieEngineQuaternion.rotateVector(one.rotation, {
+                  x: 0,
+                  y: 0,
+                  z: 1,
+                }),
                 { x: 0, y: -1, z: 0 },
               ),
           ),

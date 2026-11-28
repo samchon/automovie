@@ -1,25 +1,29 @@
 import type {
-  IAutoMovieRecoveryCameraSceneCreationOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraSceneEstimate,
-  IAutoMovieRecoveryCameraTracksLinkageOperation,
+  IAutoMovieRecoveryCameraSceneInput,
+  IAutoMovieRecoveryFeasibleJointOptions,
+  IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryResectionConsensusFittingOperation,
+  IAutoMovieRecoveryResectionConsensus,
   IAutoMovieRecoverySceneAttempt,
   IAutoMovieRecoverySceneCandidate,
-  IAutoMovieRecoverySceneCheckpointCompletionOperation,
+  IAutoMovieRecoverySceneCheckpoint,
   IAutoMovieRecoverySceneFeasibleRouting,
   IAutoMovieRecoverySceneQueue,
-  IAutoMovieRecoverySceneSeedInitializationOperation,
   IAutoMovieRecoverySceneWork,
+  IAutoMovieRecoveryTrackLinkage,
+  IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 
+import { fitRecoveryResectionConsensus } from "../../geometry/internal/fitRecoveryResectionConsensus";
 import { AutoMovieRecoveryFeasibleCapacityError } from "../AutoMovieRecoveryFeasibleCapacityError";
 import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
 import { collectRecoverySceneSupport } from "./collectRecoverySceneSupport";
 import { completeRecoverySceneCheckpoint } from "./completeRecoverySceneCheckpoint";
 import { createRecoverySceneSeedReportObserver } from "./createRecoverySceneSeedReportObserver";
 import { describeRecoverySceneRegistration } from "./describeRecoverySceneRegistration";
-import { fitRecoveryResectionConsensus } from "../../geometry/internal/fitRecoveryResectionConsensus";
 import { initializeRecoverySceneSeed } from "./initializeRecoverySceneSeed";
 import { linkRecoveryCameraTracks } from "./linkRecoveryCameraTracks";
 import { prepareRecoverySceneFeasibleRouting } from "./prepareRecoverySceneFeasibleRouting";
@@ -37,14 +41,14 @@ import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
  * accepted-only joint report, without retaining failed geometry.
  */
 export function createRecoveryCameraScene(
-  input: Parameters<IAutoMovieRecoveryCameraSceneCreationOperation.Operation>[0],
-  features: Parameters<IAutoMovieRecoveryCameraSceneCreationOperation.Operation>[1],
-  charts: Parameters<IAutoMovieRecoveryCameraSceneCreationOperation.Operation>[2],
-  pairs: Parameters<IAutoMovieRecoveryCameraSceneCreationOperation.Operation>[3],
-  descriptorComparisons: Parameters<IAutoMovieRecoveryCameraSceneCreationOperation.Operation>[4],
-  checkpoint: Parameters<IAutoMovieRecoveryCameraSceneCreationOperation.Operation>[5],
-  feasible?: Parameters<IAutoMovieRecoveryCameraSceneCreationOperation.Operation>[6],
-): ReturnType<IAutoMovieRecoveryCameraSceneCreationOperation.Operation> {
+  input: IAutoMovieRecoveryCameraSceneInput,
+  features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
+  charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
+  pairs: readonly IAutoMovieRecoveryTrackPair[],
+  descriptorComparisons: number,
+  checkpoint: (phase: string, completed: number, total: number) => void,
+  feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
+): IAutoMovieRecoveryCameraSceneEstimate {
   // An absent request keeps the original post-seed ledger allocation. An
   // explicit request owns the same single ledger before its setup charge.
   const routingWork: IAutoMovieRecoverySceneWork | null =
@@ -85,12 +89,11 @@ export function createRecoveryCameraScene(
             throw error;
           }
         };
-  const linked: ReturnType<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation> =
-    linkRecoveryCameraTracks(
-      features,
-      pairs,
-      routing?.execution ?? input.budget,
-    );
+  const linked: IAutoMovieRecoveryTrackLinkage = linkRecoveryCameraTracks(
+    features,
+    pairs,
+    routing?.execution ?? input.budget,
+  );
   const trackById: Map<number, (typeof linked.tracks)[number]> = new Map(
     linked.tracks.map(
       (
@@ -98,7 +101,7 @@ export function createRecoveryCameraScene(
       ): [number, (typeof linked.tracks)[number]] => [track.id, track],
     ),
   );
-  const seed: ReturnType<IAutoMovieRecoverySceneSeedInitializationOperation.Operation> =
+  const seed: IAutoMovieRecoveryCameraPairEstimate =
     initializeRecoverySceneSeed(
       input,
       features,
@@ -163,28 +166,27 @@ export function createRecoveryCameraScene(
     maximumReprojectionErrorPx: null,
     minimumPointParallaxDegrees: null,
   };
-  const numerical: (error: unknown) => boolean = (error: unknown): boolean =>
-    error instanceof Error &&
-    error.name === "Error" &&
-    /^(camera-map:|singular-matrix:|matrix3:|qr-design:)/.test(error.message);
-  const budgetError: (error: unknown) => boolean = (error: unknown): boolean =>
-    error instanceof Error && error.name === "RecoverySceneBudget";
+  function numerical(error: unknown): boolean {
+    return (
+      error instanceof Error &&
+      error.name === "Error" &&
+      /^(camera-map:|singular-matrix:|matrix3:|qr-design:)/.test(error.message)
+    );
+  }
+  function budgetError(error: unknown): boolean {
+    return error instanceof Error && error.name === "RecoverySceneBudget";
+  }
   let support: IAutoMovieRecoverySceneCandidate[][] =
     collectRecoverySceneSupport(
       result.landmarks,
       trackById,
       input.views.length,
     );
-  const finish: () => IAutoMovieRecoveryCameraSceneEstimate =
-    (): IAutoMovieRecoveryCameraSceneEstimate => {
-      result.registration = describeRecoverySceneRegistration(result, support);
-      return result;
-    };
-  const commit: (
-    proposal: ReturnType<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>,
-  ) => void = (
-    proposal: ReturnType<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>,
-  ): void => {
+  function finish(): IAutoMovieRecoveryCameraSceneEstimate {
+    result.registration = describeRecoverySceneRegistration(result, support);
+    return result;
+  }
+  function commit(proposal: IAutoMovieRecoverySceneCheckpoint): void {
     result.poses = proposal.poses;
     result.landmarks = proposal.landmarks;
     result.joint = proposal.joint;
@@ -209,7 +211,7 @@ export function createRecoveryCameraScene(
       trackById,
       input.views.length,
     );
-  };
+  }
   if (seed.pose === null) {
     result.refusalReasons.push("seed-pair-refused");
     return finish();
@@ -228,7 +230,7 @@ export function createRecoveryCameraScene(
   try {
     if (routing !== null)
       prepareRecoverySceneReportCapacity(routing, result.work);
-    const initial: ReturnType<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation> =
+    const initial: IAutoMovieRecoverySceneCheckpoint =
       completeRecoverySceneCheckpoint(
         initialPoses,
         [],
@@ -335,7 +337,7 @@ export function createRecoveryCameraScene(
           result.landmarks.length,
           128 * item.candidates.length + 2048,
         );
-        const resection: ReturnType<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation> =
+        const resection: IAutoMovieRecoveryResectionConsensus =
           fitRecoveryResectionConsensus(
             item.candidates.map(
               (
@@ -386,7 +388,7 @@ export function createRecoveryCameraScene(
           result.poses.slice();
         proposedPoses[item.view] = resection.pose;
         attempt.outcome = "joint-refused";
-        const proposal: ReturnType<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation> =
+        const proposal: IAutoMovieRecoverySceneCheckpoint =
           completeRecoverySceneCheckpoint(
             proposedPoses,
             result.landmarks,

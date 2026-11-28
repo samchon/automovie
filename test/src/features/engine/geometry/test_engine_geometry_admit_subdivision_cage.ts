@@ -27,8 +27,8 @@ import { throwsError } from "../../internal/throwsError";
  *    range, a repeated vertex, a crease 0-0, sharpness 11, a repeated crease, a
  *    crease 0-2 on no edge, UVs without faces, odd UVs, a short UV row, a UV
  *    out of range, one UV on two vertices, an unused UV.
- * 5. Sparse or nonfinite coordinates and malformed face, UV and crease
- *    ordinals fail at their authored fields.
+ * 5. Negative face, UV and crease ordinals and a negative sharpness fail at their
+ *    authored fields.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes level-zero ownership, quad and triangle parameter conventions, crease and UV transfer, and the invalid cage cases.
  * @evidence contracts/development/testing.md#behavioral-verification Calls admitSubdivisionCage on adjacent grid quads and a triangle, observes positions and corner metadata, and changes one topology, numeric or UV rule per refusal.
@@ -45,7 +45,8 @@ export function test_engine_geometry_admit_subdivision_cage(): void {
   const uvs: number[] = [0, 0, 0.5, 0, 1, 0, 0, 1, 0.5, 1, 1, 1];
 
   // 1.
-  const level: IAutoMovieSubdivisionLevel = AutoMovieEngineGeometry.admitSubdivisionCage(cage);
+  const level: IAutoMovieSubdivisionLevel =
+    AutoMovieEngineGeometry.admitSubdivisionCage(cage);
   TestValidator.predicate(
     "copy",
     level.positions !== cage.positions && level.positions.length === 18,
@@ -65,10 +66,11 @@ export function test_engine_geometry_admit_subdivision_cage(): void {
   );
 
   // 2.
-  const triangle: IAutoMovieSubdivisionLevel = AutoMovieEngineGeometry.admitSubdivisionCage({
-    positions: cage.positions.slice(0, 9),
-    faces: [[0, 1, 2]],
-  });
+  const triangle: IAutoMovieSubdivisionLevel =
+    AutoMovieEngineGeometry.admitSubdivisionCage({
+      positions: cage.positions.slice(0, 9),
+      faces: [[0, 1, 2]],
+    });
   TestValidator.equals(
     "triangle",
     [triangle.parameterCorners, triangle.parameterU, triangle.parameterV],
@@ -80,12 +82,13 @@ export function test_engine_geometry_admit_subdivision_cage(): void {
   );
 
   // 3.
-  const creased: IAutoMovieSubdivisionLevel = AutoMovieEngineGeometry.admitSubdivisionCage({
-    ...cage,
-    creases: [{ from: 4, to: 1, sharpness: 2 }],
-    uvs,
-    uvFaces: cage.faces,
-  });
+  const creased: IAutoMovieSubdivisionLevel =
+    AutoMovieEngineGeometry.admitSubdivisionCage({
+      ...cage,
+      creases: [{ from: 4, to: 1, sharpness: 2 }],
+      uvs,
+      uvFaces: cage.faces,
+    });
   TestValidator.equals("crease", creased.topology.edgeSharpness[1], 2);
   TestValidator.equals(
     "uvs",
@@ -94,17 +97,28 @@ export function test_engine_geometry_admit_subdivision_cage(): void {
   );
 
   // 4 and 5.
-  const sparse: number[] = cage.positions.slice();
-  Reflect.deleteProperty(sparse, 0);
   const p: string = "subdivision cage ";
   for (const [label, bad, message] of [
-    ["NaN position", { ...cage, positions: [NaN, ...cage.positions.slice(1)] }, "positions[0] must be finite"],
-    ["sparse position", { ...cage, positions: sparse }, "positions[0] must be finite"],
-    ["fractional vertex", { ...cage, faces: [[0.5, 1, 4, 3], cage.faces[1]!] }, "face 0 corner 0 must index a cage vertex"],
-    ["nonfinite UV", { ...cage, uvs: [Infinity, ...uvs.slice(1)], uvFaces: cage.faces }, "uvs[0] must be finite"],
-    ["fractional UV", { ...cage, uvs, uvFaces: [[0.5, 1, 4, 3], cage.faces[1]!] }, "uvFaces[0][0] must index a cage UV"],
-    ["fractional crease end", { ...cage, creases: [{ from: 0.5, to: 1, sharpness: 1 }] }, "crease 0 must join two cage vertices"],
-    ["nonfinite sharpness", { ...cage, creases: [{ from: 0, to: 1, sharpness: NaN }] }, "crease 0 sharpness must be from 0 to 10"],
+    [
+      "negative vertex",
+      { ...cage, faces: [[-1, 1, 4, 3], cage.faces[1]!] },
+      "face 0 corner 0 must index a cage vertex",
+    ],
+    [
+      "negative UV",
+      { ...cage, uvs, uvFaces: [[-1, 1, 4, 3], cage.faces[1]!] },
+      "uvFaces[0][0] must index a cage UV",
+    ],
+    [
+      "negative crease end",
+      { ...cage, creases: [{ from: -1, to: 1, sharpness: 1 }] },
+      "crease 0 must join two cage vertices",
+    ],
+    [
+      "negative sharpness",
+      { ...cage, creases: [{ from: 0, to: 1, sharpness: -1 }] },
+      "crease 0 sharpness must be from 0 to 10",
+    ],
     [
       "empty",
       { ...cage, positions: [] },
@@ -198,6 +212,9 @@ export function test_engine_geometry_admit_subdivision_cage(): void {
   ] satisfies [string, IAutoMovieSubdivisionCage, string][])
     TestValidator.predicate(
       label,
-      throwsError((): unknown => AutoMovieEngineGeometry.admitSubdivisionCage(bad), p + message),
+      throwsError(
+        (): unknown => AutoMovieEngineGeometry.admitSubdivisionCage(bad),
+        p + message,
+      ),
     );
 }

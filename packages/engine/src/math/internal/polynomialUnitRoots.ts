@@ -33,7 +33,7 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
     if (low === 0 || high === 0 || low > 0 === high > 0) continue;
     for (;;) {
       const middle: number = left + (right - left) / 2;
-      if (!(left < middle && middle < right)) {
+      if (left >= middle || middle >= right) {
         keep(roots, middle);
         break;
       }

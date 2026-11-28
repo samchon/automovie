@@ -27,34 +27,7 @@ export interface IAutoMovieRecoveryOrderedContour {
    * Raw cut points in cutter order with their original edge addresses and
    * interpolation parameters.
    */
-  points: Array<{
-    /** Registered raw cut point in millimetres. */
-    p: Readonly<AutoMovieVector3Tuple>;
-
-    /** First canonical source endpoint of the raw cut point. */
-    a: number;
-
-    /** Second canonical source endpoint, equal to a for a source vertex hit. */
-    b: number;
-
-    /** Dimensionless fraction along the canonical address from a to b. */
-    t: number;
-
-    /** Original edge occurrences retained for this possibly aliased cut point. */
-    sourceEdges?: Array<{
-      /** First original vertex address of this raw edge occurrence. */
-      a: number;
-
-      /** Second original vertex address of this raw edge occurrence. */
-      b: number;
-
-      /** Dimensionless fraction from the occurrence's original a endpoint to b. */
-      t: number;
-
-      /** Registered point in millimetres for this original edge occurrence. */
-      pointMm: Readonly<AutoMovieVector3Tuple>;
-    }>;
-  }>;
+  points: Array<IAutoMovieRecoveryOrderedContour.IPoint>;
 
   /**
    * Measured distance along consecutive raw points from the first point, in
@@ -72,7 +45,28 @@ export interface IAutoMovieRecoveryOrderedContour {
    * Ordered raw segments with endpoint indices, chord positions and original
    * emitting faces.
    */
-  segments: Array<{
+  segments: Array<IAutoMovieRecoveryOrderedContour.ISegment>;
+}
+
+/** Named shapes of `IAutoMovieRecoveryOrderedContour`. */
+export namespace IAutoMovieRecoveryOrderedContour {
+  /** The `sourceEdges` of `points` of `IAutoMovieRecoveryOrderedContour`. */
+  export interface IPointSourceEdge {
+    /** First original vertex address of this raw edge occurrence. */
+    a: number;
+
+    /** Second original vertex address of this raw edge occurrence. */
+    b: number;
+
+    /** Dimensionless fraction from the occurrence's original a endpoint to b. */
+    t: number;
+
+    /** Registered point in millimetres for this original edge occurrence. */
+    pointMm: Readonly<AutoMovieVector3Tuple>;
+  }
+
+  /** The `segments` of `IAutoMovieRecoveryOrderedContour`. */
+  export interface ISegment {
     /** Official cut segment identity used for its emitting face record. */
     id: string;
 
@@ -99,5 +93,23 @@ export interface IAutoMovieRecoveryOrderedContour {
      * segment's actual emitting faces.
      */
     originalTriangleIds: number[];
-  }>;
+  }
+
+  /** The `points` of `IAutoMovieRecoveryOrderedContour`. */
+  export interface IPoint {
+    /** Registered raw cut point in millimetres. */
+    p: Readonly<AutoMovieVector3Tuple>;
+
+    /** First canonical source endpoint of the raw cut point. */
+    a: number;
+
+    /** Second canonical source endpoint, equal to a for a source vertex hit. */
+    b: number;
+
+    /** Dimensionless fraction along the canonical address from a to b. */
+    t: number;
+
+    /** Original edge occurrences retained for this possibly aliased cut point. */
+    sourceEdges?: Array<IAutoMovieRecoveryOrderedContour.IPointSourceEdge>;
+  }
 }

@@ -1,6 +1,6 @@
-import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
 import type { AutoMovieArchetypeCourse } from "../AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeUnits } from "../AutoMovieArchetypeUnits";
+import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
 
 /*
  * A course's path: its legs measured and laid end to end from its start, and
@@ -110,7 +110,7 @@ export namespace ArchetypeCoursePath {
   export function lay(
     course: AutoMovieArchetypeCourse.ICourse,
     refuse: (axis: string, value: unknown, reason: string) => never,
-  ): { rows: IRow[]; length: number } {
+  ): ILayResult {
     const rows: IRow[] = [];
     let x: number = course.start.x;
     let y: number = 0;
@@ -121,13 +121,13 @@ export namespace ArchetypeCoursePath {
     course.legs.forEach(
       (leg: AutoMovieArchetypeCourse.Leg, index: number): void => {
         const size: number = leg.kind === "straight" ? leg.length : leg.radius;
-        if (!(size > 0))
+        if (size <= 0)
           refuse(
             `legs[${index}]`,
             size,
             "a leg's length or radius must be positive",
           );
-        if (leg.kind === "turn" && !(leg.angle !== 0))
+        if (leg.kind === "turn" && leg.angle === 0)
           refuse(
             `legs[${index}].angle`,
             leg.angle,
@@ -139,10 +139,12 @@ export namespace ArchetypeCoursePath {
             ? leg.length
             : leg.radius * Math.abs(leg.angle) * AutoMovieArchetypeUnits.DEGREE;
         const grade: number = rise === 0 ? 0 : rise / run;
-        const ordinary: number = rise === 0 ? run : run * Math.sqrt(1 + grade * grade);
-        const span: number = ordinary < Infinity ? ordinary : Math.hypot(run, rise);
+        const ordinary: number =
+          rise === 0 ? run : run * Math.sqrt(1 + grade * grade);
+        const span: number =
+          Math.abs(ordinary) === Infinity ? Math.hypot(run, rise) : ordinary;
         const next: number = length + span;
-        if (!(next > length && next < Infinity))
+        if (next <= length || Math.abs(next) === Infinity)
           refuse(
             `legs[${index}]`,
             span,
@@ -185,7 +187,9 @@ export namespace ArchetypeCoursePath {
     const ground: number =
       row.rise === 0 ? along : gradedComponent(row.run, along, row.span);
     const height: number =
-      row.rise === 0 ? row.y : row.y + gradedComponent(row.rise, along, row.span);
+      row.rise === 0
+        ? row.y
+        : row.y + gradedComponent(row.rise, along, row.span);
 
     // A reversed leg travels opposite to the heading it faces.
     const travel: number = row.reverse ? row.heading + 180 : row.heading;
@@ -211,15 +215,26 @@ export namespace ArchetypeCoursePath {
     };
   }
 
+  /** The result of `lay`. */
+  export interface ILayResult {
+    rows: IRow[];
+    length: number;
+  }
+
   /*
    * Project one component without prematurely rounding the product to zero or infinity.
    */
-  function gradedComponent(component: number, along: number, span: number): number {
+  function gradedComponent(
+    component: number,
+    along: number,
+    span: number,
+  ): number {
     if (component === 0 || along === 0) return 0;
     const product: number = component * along;
     const magnitude: number = Math.abs(product);
     // Below the least normal value an intermediate product loses significand bits.
-    if (magnitude >= 2 ** -1022 && magnitude < Infinity) return product / span;
+    if (magnitude >= 2 ** -1022 && Math.abs(magnitude) !== Infinity)
+      return product / span;
     return (
       Math.sign(component) *
       ArchetypeMassArithmetic.ratio(Math.abs(component), along, span, 1)

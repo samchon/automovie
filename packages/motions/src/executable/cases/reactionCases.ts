@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -70,18 +68,19 @@ export function reactionCases(
         at,
         frame: "world",
       };
-      const performance: IAutoMovieMotionHumanPerformance = perform(
+      const performance: AutoMovieMotionHumanPerformance.IView = perform(
         body,
         AutoMovieMotionHumanChain.subject("a").flinch({ target: from }),
       );
       const peak: number = FamilyCaseKit.event(performance, "stroke");
-      const gap = (seconds: number): number =>
-        AutoMovieEngineVector3.length(
+      function gap(seconds: number): number {
+        return AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
             performance.bones("a", seconds).get("head")!.worldPosition,
             at,
           ),
         );
+      }
       const bones = performance.bones("a", peak);
       const face = StrikingBody.region(body, bones, "face");
       const reach: number =
@@ -137,7 +136,7 @@ export function reactionCases(
     }
 
     for (const [label, at] of threats) {
-      const performance: IAutoMovieMotionHumanPerformance = perform(
+      const performance: AutoMovieMotionHumanPerformance.IView = perform(
         body,
         AutoMovieMotionHumanChain.subject("a").stagger({
           target: { kind: "point", at, frame: "world" },
@@ -173,7 +172,7 @@ export function reactionCases(
 
     {
       const at: IAutoMovieVector3 = threats[0]![1];
-      const performance: IAutoMovieMotionHumanPerformance = perform(
+      const performance: AutoMovieMotionHumanPerformance.IView = perform(
         body,
         AutoMovieMotionHumanChain.subject("a").knockdown({
           target: { kind: "point", at, frame: "world" },
@@ -190,16 +189,15 @@ export function reactionCases(
         body,
         performance.bones("a", end),
       );
-      const low: (of: (bone: string) => boolean) => number = (
-        of: (bone: string) => boolean,
-      ): number =>
-        FamilyCaseKit.lowest(
+      function low(of: (bone: string) => boolean): number {
+        return FamilyCaseKit.lowest(
           performance,
           body,
           "a",
           FamilyCaseKit.event(performance, "seated"),
           of,
         );
+      }
       out.push({
         name: `reaction-knockdown${suffix}`,
         times: FamilyCaseKit.times(performance, 0.1, [
@@ -249,7 +247,7 @@ export function reactionCases(
  * A planted foot stays on the floor: within 5 mm in its plant windows.
  */
 function planted(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   body: IAutoMovieMotionHumanBody,
 ): IMotionCaptureCase.IVerdict {
   const off = everydayVerdicts.grounded(performance, "a", body);
@@ -267,8 +265,8 @@ function planted(
  */
 function perform(
   body: IAutoMovieMotionHumanBody,
-  chain: IAutoMovieMotionHumanChain,
-): IAutoMovieMotionHumanPerformance {
+  chain: AutoMovieMotionHumanChain,
+): AutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "reaction",
     performers: [

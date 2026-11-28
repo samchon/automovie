@@ -67,3 +67,4 @@ The new mutable atlas represents open lateral geometry in the loft frame. Contro
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The metre value bounds the circular-cubic section approximation with 0.000273 times the largest radius control, floored to the smallest positive binary64 value.
+

@@ -3,11 +3,13 @@ import {
   AutoMovieRenderDrawPlacement,
   AutoMovieRenderInspection,
 } from "@automovie/render";
+import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { InspectionScene } from "../../internal/InspectionScene";
 import { createRecordedFilmSubject } from "../../internal/createRecordedFilmSubject";
+import { nrows } from "../../internal/nrows";
 
 /**
  * A hard cut separates even a persistent object from its previous placement.
@@ -48,31 +50,36 @@ export async function test_render_draw_sample_played_trails(): Promise<void> {
     request,
     2,
   );
-  assert.deepEqual(
-    calls.map(({ name, numbers }) => [name, ...numbers]),
+  expectSeeks(calls, [2, 1.5, 2, 2.5]);
+  TestValidator.equals(
+    "segment identities",
+    segments.map(({ path, stationary }) => [path, stationary]),
     [
-      ["seek", 2],
-      ["seek", 1.5],
-      ["seek", 2],
-      ["seek", 2.5],
+      ["hero", true],
+      ["hero", true],
+      ["sensor", true],
+      ["sensor", false],
     ],
   );
-  assert.deepEqual(segments, [
-    { path: "hero", times: [1.5], positions: [-1, 0, -5], stationary: true },
-    {
-      path: "hero",
-      times: [2, 2.5],
-      positions: [1, 0, -5, 1, 0, -5],
-      stationary: true,
-    },
-    { path: "sensor", times: [1.5], positions: [3, 0, -5], stationary: true },
-    {
-      path: "sensor",
-      times: [2, 2.5],
-      positions: [4, 0, -5, 5, 0, -5],
-      stationary: false,
-    },
-  ]);
+  TestValidator.predicate(
+    "segment clocks",
+    nrows(
+      segments.map(({ times }) => times),
+      [[1.5], [2, 2.5], [1.5], [2, 2.5]],
+    ),
+  );
+  TestValidator.predicate(
+    "segment positions",
+    nrows(
+      segments.map(({ positions }) => positions),
+      [
+        [-1, 0, -5],
+        [1, 0, -5, 1, 0, -5],
+        [3, 0, -5],
+        [4, 0, -5, 5, 0, -5],
+      ],
+    ),
+  );
   assert.deepEqual(
     AutoMovieRenderInspection.markTrails(segments, 2)
       .filter(({ kind }) => kind === "trail/now")
@@ -84,16 +91,7 @@ export async function test_render_draw_sample_played_trails(): Promise<void> {
   );
   calls.length = 0;
   const handle = await draw.inspect(request, 2);
-  assert.deepEqual(
-    calls.map(({ name, numbers }) => [name, ...numbers]),
-    [
-      ["seek", 2],
-      ["seek", 1.5],
-      ["seek", 2],
-      ["seek", 2.5],
-      ["seek", 2],
-    ],
-  );
+  expectSeeks(calls, [2, 1.5, 2, 2.5, 2]);
   assert.equal(sensor.position.x, 4);
   assert.equal(handle.bounds(null)?.max.x, 5);
   draw.restore();
@@ -113,25 +111,41 @@ export async function test_render_draw_sample_played_trails(): Promise<void> {
     AutoMovieRenderDraw.samplePlayedTrails(
       "two shots",
       subject,
-      { ...request, reach: Infinity },
+      { ...request, reach: 0 },
       2,
     ),
-    /finite/u,
+    /not positive/u,
   );
   await assert.rejects(
     AutoMovieRenderDraw.samplePlayedTrails(
       "two shots",
       subject,
-      { ...request, trail: Array<string>(17).fill("hero") },
+      { ...request, trail: new Array<string>(17).fill("hero") },
       2,
     ),
     /16 path patterns/u,
   );
   assert.deepEqual(calls, []);
   await draw.inspect(empty, 2);
-  assert.deepEqual(
-    calls.map(({ name, numbers }) => [name, ...numbers]),
-    [["seek", 2]],
-  );
+  expectSeeks(calls, [2]);
   draw.restore();
+}
+
+/* Every call is a seek, at the expected seconds within rounding. */
+function expectSeeks(
+  calls: readonly { name: string; numbers: readonly number[] }[],
+  seconds: readonly number[],
+): void {
+  TestValidator.equals(
+    "every placement is a seek",
+    calls.map(({ name, numbers }) => [name, numbers.length]),
+    seconds.map(() => ["seek", 1]),
+  );
+  TestValidator.predicate(
+    "seek seconds",
+    nrows(
+      calls.map(({ numbers }) => [...numbers]),
+      seconds.map((value: number) => [value]),
+    ),
+  );
 }

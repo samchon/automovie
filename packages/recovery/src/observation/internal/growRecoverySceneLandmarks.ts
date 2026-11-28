@@ -1,10 +1,15 @@
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraMapPolicy,
+  IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapObservation,
-  IAutoMovieRecoveryMapPointProjectionOperation,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoverySceneLandmarksGrowthOperation,
-  IAutoMovieRecoverySceneTrackTriangulationOperation,
+  IAutoMovieRecoveryMapProjection,
+  IAutoMovieRecoverySceneGrowth,
+  IAutoMovieRecoverySceneTriangulation,
+  IAutoMovieRecoverySceneWork,
+  IAutoMovieRecoveryTrackLinkage,
 } from "@automovie/interface";
 
 import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
@@ -18,15 +23,15 @@ import { triangulateRecoverySceneTrack } from "./triangulateRecoverySceneTrack";
  * measurements; new points must pass every available registered observation.
  */
 export function growRecoverySceneLandmarks(
-  tracks: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[0],
-  initial: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[1],
-  poses: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[2],
-  charts: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[3],
-  policy: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[4],
-  budget: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[5],
-  work: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[6],
-  checkpoint: Parameters<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation>[7],
-): ReturnType<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation> {
+  tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
+  initial: readonly IAutoMovieRecoveryMapLandmark[],
+  poses: readonly (IAutoMovieRecoveryMapPose | null)[],
+  charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  budget: IAutoMovieRecoveryCameraSceneBudget,
+  work: IAutoMovieRecoverySceneWork,
+  checkpoint: () => void,
+): IAutoMovieRecoverySceneGrowth {
   const activeCount: number = poses.reduce(
     (sum: number, pose: IAutoMovieRecoveryMapPose | null): number =>
       sum + (pose === null ? 0 : 1),
@@ -89,7 +94,7 @@ export function growRecoverySceneLandmarks(
       );
       for (const observation of observations) {
         if (retained.has(observation.viewIndex)) continue;
-        const projected: ReturnType<IAutoMovieRecoveryMapPointProjectionOperation.Operation> =
+        const projected: IAutoMovieRecoveryMapProjection | null =
           projectRecoveryMapPoint(
             poses[observation.viewIndex]!,
             existing.point,
@@ -137,7 +142,7 @@ export function growRecoverySceneLandmarks(
       (2 * observations.length + 4) * 16 * (budget.maxSingularSweeps + 1) +
         observations.length * observations.length,
     );
-    const candidate: ReturnType<IAutoMovieRecoverySceneTrackTriangulationOperation.Operation> =
+    const candidate: IAutoMovieRecoverySceneTriangulation =
       triangulateRecoverySceneTrack(
         observations,
         poses,

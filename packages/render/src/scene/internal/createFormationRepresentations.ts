@@ -3,12 +3,12 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
+import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
 import type { IAutoMovieInstancedModelRepresentation } from "../IAutoMovieInstancedModelRepresentation";
+import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
-import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 import { reportResourceRetirement } from "./reportResourceRetirement";
@@ -18,17 +18,9 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * rejected model or cue releases tiers already constructed before refusing;
  * chunk instances are created only after this boundary succeeds.
  */
-export const createFormationRepresentations: (
+export function createFormationRepresentations(
   input: IBuildInstancedFormationProps,
-) => Map<
-  IAutoMovieCompiledFormationLod["tier"],
-  IFormationTierRepresentation
-> = (
-  input: IBuildInstancedFormationProps,
-): Map<
-  IAutoMovieCompiledFormationLod["tier"],
-  IFormationTierRepresentation
-> => {
+): Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation> {
   const representations: Map<
     "hero" | "near" | "far",
     IFormationTierRepresentation
@@ -58,10 +50,11 @@ export const createFormationRepresentations: (
       };
       representations.set(lod.tier, tier);
       if (cycle !== null)
-        tier.shadows = AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(
-          cycle,
-          representation.materials,
-        );
+        tier.shadows =
+          AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(
+            cycle,
+            representation.materials,
+          );
       if (cycle !== null)
         for (const material of new Set(tier.materials))
           applyFormationCycleMaterial(material, cycle);
@@ -90,4 +83,4 @@ export const createFormationRepresentations: (
     );
     throw error;
   }
-};
+}

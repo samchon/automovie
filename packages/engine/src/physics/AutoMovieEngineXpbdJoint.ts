@@ -6,12 +6,13 @@ import type {
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
+import { readXpbdMotorImpulseCap } from "./internal/readXpbdMotorImpulseCap";
 import { solveXpbdJoints as Joints } from "./internal/solveXpbdJoints";
 
 /**
  * One articulation of the engine's extended position-based dynamics world
- * (`AutoMovieEngineXpbdWorld`): the two bodies it joins, its anchor frames on each,
- * its rotational limits and one velocity motor per free axis.
+ * (`AutoMovieEngineXpbdWorld`): the two bodies it joins, its anchor frames on
+ * each, its rotational limits and one velocity motor per free axis.
  *
  * The anchors coincide (a ball joint's attachment, Mueller et al. 2020, section
  * 3.3.1). The rotation of the child's anchor frame relative to the parent's is
@@ -34,7 +35,8 @@ export class AutoMovieEngineXpbdJoint {
   /** The profile's joint: frames, axes and limits. */
   public readonly joint: IAutoMoviePhysicalJoint;
   /** Velocity motors by free axis. */
-  public readonly motors: Map<string, AutoMovieEngineXpbdJoint.IMotor> = new Map();
+  public readonly motors: Map<string, AutoMovieEngineXpbdJoint.IMotor> =
+    new Map();
 
   /**
    * Join two bodies.
@@ -115,11 +117,7 @@ export namespace AutoMovieEngineXpbdJoint {
    * @returns The cap, newton metre seconds, never negative.
    */
   export function cap(motor: IMotor, impulse: number, h: number): number {
-    return (
-      (impulse < 0
-        ? (motor.reverseTorque ?? motor.maximumTorque)
-        : motor.maximumTorque) * h
-    );
+    return readXpbdMotorImpulseCap(motor, impulse, h);
   }
 
   /**
@@ -161,7 +159,10 @@ export namespace AutoMovieEngineXpbdJoint {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    tasks: ReadonlyMap<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld.IRootTask>,
+    tasks: ReadonlyMap<
+      AutoMovieEngineXpbdBody,
+      AutoMovieEngineXpbdWorld.IRootTask
+    >,
     warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
   ): void {
     Joints.motors(joints, h, contacts, tasks, warm);

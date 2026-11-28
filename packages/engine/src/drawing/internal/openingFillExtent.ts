@@ -21,9 +21,9 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * Returns: The wider horizontal span as `width` and the vertical span as
  * `height`, in metres.
  */
-export const openingFillExtent = (
+export function openingFillExtent(
   corners: readonly IAutoMovieVector3[],
-): IAutoMovieOpeningFillExtent.IResult => {
+): IAutoMovieOpeningFillExtent.IResult {
   const spanX: number = span(corners, "x");
   const spanY: number = span(corners, "y");
   const spanZ: number = span(corners, "z");
@@ -31,20 +31,18 @@ export const openingFillExtent = (
     width: roundDrawingScalar(Math.max(spanX, spanZ)),
     height: roundDrawingScalar(spanY),
   };
-};
+}
 
 /*
  * Extent of the corners along one world axis.
  */
-const span = (
+function span(
   corners: readonly IAutoMovieVector3[],
   axis: "x" | "y" | "z",
-): number => {
-  const range: { min: number; max: number } = drawingRange(
-    axisValues(corners, axis),
-  );
+): number {
+  const range: ISpanRange = drawingRange(axisValues(corners, axis));
   return range.max - range.min;
-};
+}
 
 /*
  * One coordinate of every corner, without building an array.
@@ -54,4 +52,9 @@ function* axisValues(
   axis: "x" | "y" | "z",
 ): Generator<number, void, undefined> {
   for (const corner of corners) yield corner[axis];
+}
+
+interface ISpanRange {
+  min: number;
+  max: number;
 }

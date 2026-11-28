@@ -1,13 +1,17 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 /**
- * A made mound on a flat wall, in millimetres, for the mixed join's operator tests: closed forms on both surfaces along one loop.
+ * A made mound on a flat wall, in millimetres, for the mixed join's operator
+ * tests: closed forms on both surfaces along one loop.
  *
- * The wall is the plane through `origin` spanned by `e1`, `e2` with outward normal `e3`, charted `(x, y)` along them. The loop is its
- * circle of radius `a` about the origin. The mound is `P(s, phi) = origin + (a - s) r(phi) + h e3`, `r = cos(phi) e1 + sin(phi) e2`,
- * `s` the distance in from the loop, `h = lift + tau(phi) s + q s^2 / 2 + c s^3`. Its slope at the loop is `tau`, so the turn between
- * the two outward normals there is `atan(tau)`; the plane square to the loop at a clock is the radial plane, in which the wall is a line
- * and the mound the profile `h(s)`.
+ * The wall is the plane through `origin` spanned by `e1`, `e2` with outward
+ * normal `e3`, charted `(x, y)` along them. The loop is its circle of radius
+ * `a` about the origin. The mound is `P(s, phi) = origin + (a - s) r(phi) + h
+ * e3`, `r = cos(phi) e1 + sin(phi) e2`, `s` the distance in from the loop, `h =
+ * lift + tau(phi) s + q s^2 / 2 + c s^3`. Its slope at the loop is `tau`, so
+ * the turn between the two outward normals there is `atan(tau)`; the plane
+ * square to the loop at a clock is the radial plane, in which the wall is a
+ * line and the mound the profile `h(s)`.
  */
 export namespace ConstructionMound {
   /** A world point or vector, mm. */
@@ -50,15 +54,33 @@ export namespace ConstructionMound {
   }
 
   /** The level frame at the world's origin. */
-  export const LEVEL: IFrame = { origin: [0, 0, 0], e1: [1, 0, 0], e2: [0, 1, 0], e3: [0, 0, 1] };
+  export const LEVEL: IFrame = {
+    origin: [0, 0, 0],
+    e1: [1, 0, 0],
+    e2: [0, 1, 0],
+    e3: [0, 0, 1],
+  };
 
   /** A weighted sum of vectors. */
   export function sum(...terms: [number, V3][]): V3 {
-    return terms.reduce((out: V3, [k, v]: [number, V3]): V3 => [out[0] + k * v[0], out[1] + k * v[1], out[2] + k * v[2]], [0, 0, 0]);
+    return terms.reduce(
+      (out: V3, [k, v]: [number, V3]): V3 => [
+        out[0] + k * v[0],
+        out[1] + k * v[1],
+        out[2] + k * v[2],
+      ],
+      [0, 0, 0],
+    );
   }
 
-  /** The slope `T S(-sin(phi - phi0))` with two phase derivatives, `S` the quintic smoothstep: zero over the half turn where `sin(phi - phi0) >= 0`. */
-  export function smoothstep(T: number, phi0: number): (phi: number) => [number, number, number] {
+  /**
+   * The slope `T S(-sin(phi - phi0))` with two phase derivatives, `S` the
+   * quintic smoothstep: zero over the half turn where `sin(phi - phi0) >= 0`.
+   */
+  export function smoothstep(
+    T: number,
+    phi0: number,
+  ): (phi: number) => [number, number, number] {
     return (phi: number): [number, number, number] => {
       const x: number = -Math.sin(phi - phi0);
       if (!(x > 0)) return [0, 0, 0];
@@ -71,41 +93,97 @@ export namespace ConstructionMound {
     };
   }
 
-  /** The level frame turned by an angle about an axis through the world's origin, moved to a new origin. */
+  /**
+   * The level frame turned by an angle about an axis through the world's
+   * origin, moved to a new origin.
+   */
   export function tilt(origin: V3, axis: V3, angle: number): IFrame {
     const size: number = Math.hypot(axis[0], axis[1], axis[2]);
     const k: V3 = [axis[0] / size, axis[1] / size, axis[2] / size];
-    const turn = (v: V3): V3 => {
+    function turn(v: V3): V3 {
       const along: number = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
-      const side: V3 = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
-      return sum([Math.cos(angle), v], [Math.sin(angle), side], [along * (1 - Math.cos(angle)), k]);
+      const side: V3 = [
+        k[1] * v[2] - k[2] * v[1],
+        k[2] * v[0] - k[0] * v[2],
+        k[0] * v[1] - k[1] * v[0],
+      ];
+      return sum(
+        [Math.cos(angle), v],
+        [Math.sin(angle), side],
+        [along * (1 - Math.cos(angle)), k],
+      );
+    }
+    return {
+      origin,
+      e1: turn([1, 0, 0]),
+      e2: turn([0, 1, 0]),
+      e3: turn([0, 0, 1]),
     };
-    return { origin, e1: turn([1, 0, 0]), e2: turn([0, 1, 0]), e3: turn([0, 0, 1]) };
   }
 
-  /** The mound's height above its wall at `(s, phi)` with its partial derivatives `[h, h_s, h_phi, h_ss, h_sphi, h_phiphi]`. */
-  export function height(m: IMound, s: number, phi: number): [number, number, number, number, number, number] {
+  /**
+   * The mound's height above its wall at `(s, phi)` with its partial
+   * derivatives `[h, h_s, h_phi, h_ss, h_sphi, h_phiphi]`.
+   */
+  export function height(
+    m: IMound,
+    s: number,
+    phi: number,
+  ): [number, number, number, number, number, number] {
     const [tau, tau1, tau2]: [number, number, number] = m.slope(phi);
-    return [m.lift + tau * s + (m.q * s * s) / 2 + m.c * s * s * s, tau + m.q * s + 3 * m.c * s * s, tau1 * s, m.q + 6 * m.c * s, tau1, tau2 * s];
+    return [
+      m.lift + tau * s + (m.q * s * s) / 2 + m.c * s * s * s,
+      tau + m.q * s + 3 * m.c * s * s,
+      tau1 * s,
+      m.q + 6 * m.c * s,
+      tau1,
+      tau2 * s,
+    ];
   }
 
   /** The mound's point at `(s, phi)`. */
   export function point(m: IMound, s: number, phi: number): V3 {
     const f: IFrame = m.frame;
-    return sum([1, f.origin], [(m.a - s) * Math.cos(phi), f.e1], [(m.a - s) * Math.sin(phi), f.e2], [height(m, s, phi)[0], f.e3]);
+    return sum(
+      [1, f.origin],
+      [(m.a - s) * Math.cos(phi), f.e1],
+      [(m.a - s) * Math.sin(phi), f.e2],
+      [height(m, s, phi)[0], f.e3],
+    );
   }
 
-  /** The loop on the wall's chart at a clock, with two clock derivatives: the circle of radius `a`, counter-clockwise. */
-  export function loop(m: IMound): (t: number) => { point: [number, number]; first: [number, number]; second: [number, number] } {
-    return (t: number): { point: [number, number]; first: [number, number]; second: [number, number] } => ({
+  /**
+   * The loop on the wall's chart at a clock, with two clock derivatives: the
+   * circle of radius `a`, counter-clockwise.
+   */
+  export function loop(
+    m: IMound,
+  ): (t: number) => {
+    point: [number, number];
+    first: [number, number];
+    second: [number, number];
+  } {
+    return (
+      t: number,
+    ): {
+      point: [number, number];
+      first: [number, number];
+      second: [number, number];
+    } => ({
       point: [m.a * Math.cos(t), m.a * Math.sin(t)],
       first: [-m.a * Math.sin(t), m.a * Math.cos(t)],
       second: [-m.a * Math.cos(t), -m.a * Math.sin(t)],
     });
   }
 
-  /** The wall and the mound as the kernel's surfaces; the mound's chart is `(s, phi)` with `s` inside `[-15, a - 5]`. */
-  export function build(m: IMound): { part: IAutoMovieSolidSurface; host: IAutoMovieSolidSurface } {
+  /**
+   * The wall and the mound as the kernel's surfaces; the mound's chart is `(s,
+   * phi)` with `s` inside `[-15, a - 5]`.
+   */
+  export function build(m: IMound): {
+    part: IAutoMovieSolidSurface;
+    host: IAutoMovieSolidSurface;
+  } {
     const f: IFrame = m.frame;
     const zero: V3 = [0, 0, 0];
     const host: IAutoMovieSolidSurface = {
@@ -129,7 +207,14 @@ export namespace ConstructionMound {
       period: 2 * Math.PI,
       domain: [-15, m.a - 5],
       jet: (s: number, phi: number): IAutoMovieSolidSurface.IJet => {
-        const [, hs, hp, hss, hsp, hpp]: [number, number, number, number, number, number] = height(m, s, phi);
+        const [, hs, hp, hss, hsp, hpp]: [
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+        ] = height(m, s, phi);
         const r: V3 = sum([Math.cos(phi), f.e1], [Math.sin(phi), f.e2]);
         const t: V3 = sum([-Math.sin(phi), f.e1], [Math.cos(phi), f.e2]);
         return {

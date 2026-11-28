@@ -1,7 +1,4 @@
-import type { IAutoMovieRecoveryScalarProfilesFittingOperation } from "@automovie/interface";
-
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
-import { isRecoveryUnitInterval } from "../../internal/isRecoveryUnitInterval";
+import type { IAutoMovieRecoveryScalarProfilesFitting } from "@automovie/interface";
 
 /*
  * Fit co-charted scalar profiles in one clamped uniform cubic B-spline space.
@@ -13,27 +10,23 @@ import { isRecoveryUnitInterval } from "../../internal/isRecoveryUnitInterval";
  * use metres.
  */
 export function fitRecoveryScalarProfiles(
-  samples: Parameters<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation>[0],
-  spans: Parameters<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation>[1],
-  minimumRankRatio: Parameters<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation> {
-  if (
-    !isRecoveryPositiveSafeInteger(spans) ||
-    !isRecoveryUnitInterval(minimumRankRatio)
-  )
+  samples: IAutoMovieRecoveryScalarProfilesFitting.ISamples,
+  spans: number,
+  minimumRankRatio: number,
+): IAutoMovieRecoveryScalarProfilesFitting.IResult {
+  if (spans < 1 || minimumRankRatio <= 0 || minimumRankRatio >= 1)
     throw new Error(
-      "invalid-fit-policy: positive safe-integer spans and a rank ratio in (0, 1) required",
+      "invalid-fit-policy: at least one span and a rank ratio in (0, 1) required",
     );
   const fields: number = samples[0]?.values.length ?? 0;
   if (
     !fields ||
     samples.some(
       (sample: (typeof samples)[number]): boolean =>
-        sample.values.length !== fields ||
-        !sample.values.every(Number.isFinite),
+        sample.values.length !== fields,
     )
   )
-    throw new Error("Complete finite scalar profile rows required");
+    throw new Error("Complete scalar profile rows required");
   const count: number = spans + 3;
   if (samples.length < count)
     throw new Error(
@@ -43,28 +36,23 @@ export function fitRecoveryScalarProfiles(
   const upper: number = samples.at(-1)!.yMm;
   const length: number = upper - lower;
   if (
-    !Number.isFinite(length) ||
-    !(length > 0) ||
+    length <= 0 ||
     samples.some(
       (sample: (typeof samples)[number]): boolean =>
-        !(sample.yMm >= lower && sample.yMm <= upper),
+        sample.yMm < lower || sample.yMm > upper,
     )
   )
     throw new Error(
-      "invalid-fit-chart: a finite physical station interval is required",
+      "invalid-fit-chart: an increasing physical station interval is required",
     );
   const knots: number[] = [0, 0, 0, 0];
   for (let index: number = 1; index < spans; index++) knots.push(index / spans);
   knots.push(1, 1, 1, 1);
-  const basis: (
+  function basis(
     chart: readonly number[],
     degree: number,
     t: number,
-  ) => number[] = (
-    chart: readonly number[],
-    degree: number,
-    t: number,
-  ): number[] => {
+  ): number[] {
     const size: number = chart.length - degree - 1;
     if (t === 1) {
       const result: number[] = new Array<number>(size).fill(0);
@@ -90,7 +78,7 @@ export function fitRecoveryScalarProfiles(
       length--;
     }
     return Array.from(current.subarray(0, size));
-  };
+  }
   const matrix: Float64Array[] = Array.from(
     { length: count },
     (): Float64Array => new Float64Array(samples.length),
@@ -117,7 +105,7 @@ export function fitRecoveryScalarProfiles(
     const current: Float64Array = matrix[column];
     for (let row: number = column; row < samples.length; row++)
       norm = Math.hypot(norm, current[row]);
-    if (!(norm > 0))
+    if (norm <= 0)
       throw new Error(
         "rank-deficient-fit: a spline column has no independent support",
       );
@@ -135,8 +123,8 @@ export function fitRecoveryScalarProfiles(
       reflector[row - column] = value;
       squared += value * value;
     }
-    if (!(squared > 0))
-      throw new Error("nonfinite-fit: unresolved Householder reflector");
+    if (squared <= 0)
+      throw new Error("singular-fit: unresolved Householder reflector");
     for (let target: number = column + 1; target < count + fields; target++) {
       const values: Float64Array =
         target < count ? matrix[target] : right[target - count];
@@ -159,20 +147,14 @@ export function fitRecoveryScalarProfiles(
       for (let column: number = row + 1; column < count; column++)
         value -= matrix[column][row] * coefficients[column];
       coefficients[row] = value / matrix[row][row];
-      if (!Number.isFinite(coefficients[row]))
-        throw new Error("nonfinite-fit: unresolved scalar profile coefficient");
     }
     profiles.push(coefficients);
   }
-  const value: (
+  function value(
     coefficients: readonly number[],
     t: number,
     derivative: boolean,
-  ) => number = (
-    coefficients: readonly number[],
-    t: number,
-    derivative: boolean,
-  ): number => {
+  ): number {
     const controls: readonly number[] = derivative
       ? coefficients
           .slice(1)
@@ -192,11 +174,8 @@ export function fitRecoveryScalarProfiles(
         sum + control * weights[index],
       0,
     );
-  };
-  const result: {
-    interval: [number, number];
-    profiles: [number, number, number, number][];
-  }[] = [];
+  }
+  const result: IFitRecoveryScalarProfilesResultItem[] = [];
   for (let index: number = 0; index < spans; index++) {
     const start: number = index / spans,
       end: number = (index + 1) / spans;
@@ -213,10 +192,6 @@ export function fitRecoveryScalarProfiles(
           b - (value(profile, end, true) * (end - start)) / 3000,
           b,
         ];
-        if (!coefficients.every(Number.isFinite))
-          throw new Error(
-            "nonfinite-fit: unresolved scalar Bernstein controls",
-          );
         return coefficients;
       },
     );
@@ -229,4 +204,9 @@ export function fitRecoveryScalarProfiles(
     });
   }
   return { spans: result, rankRatio: minimum / maximum };
+}
+
+interface IFitRecoveryScalarProfilesResultItem {
+  interval: [number, number];
+  profiles: [number, number, number, number][];
 }

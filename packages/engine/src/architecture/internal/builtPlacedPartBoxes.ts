@@ -48,15 +48,12 @@ export function builtPlacedPartBoxes(
 /*
  * The world box one drawn part fills, or null when it has no vertex.
  */
-const placedPartBox: (
+function placedPartBox(
   part: IAutoMovieModelPart,
   world: number[],
-) => IAutoMovieSubjectBox | null = (
-  part: IAutoMovieModelPart,
-  world: number[],
-): IAutoMovieSubjectBox | null => {
-  const positions: readonly number[] = realizeGeometry(part.geometry)
-    .mesh.positions;
+): IAutoMovieSubjectBox | null {
+  const positions: readonly number[] = realizeGeometry(part.geometry).mesh
+    .positions;
   if (positions.length < 3) return null;
   const m: number[] =
     part.transform === null
@@ -88,4 +85,4 @@ const placedPartBox: (
     box.max.z = Math.max(box.max.z, z);
   }
   return box;
-};
+}

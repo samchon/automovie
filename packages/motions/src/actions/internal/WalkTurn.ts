@@ -18,9 +18,12 @@ export class WalkTurn {
    * neighbours never differ by a full turn; at least one.
    */
   public constructor(private readonly knots: readonly IWalkTurnKnotsItem[]) {
-    const slope: (i: number) => number = (i: number): number =>
-      (knots[i + 1]!.yaw - knots[i]!.yaw) /
-      Math.max(1e-9, knots[i + 1]!.seconds - knots[i]!.seconds);
+    function slope(i: number): number {
+      return (
+        (knots[i + 1]!.yaw - knots[i]!.yaw) /
+        Math.max(1e-9, knots[i + 1]!.seconds - knots[i]!.seconds)
+      );
+    }
     this.rates = knots.map((_: unknown, i: number): number => {
       // The heading rests at both ends, and at any knot where it reverses.
       if (i === 0 || i === knots.length - 1) return 0;

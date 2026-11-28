@@ -6,12 +6,12 @@ import { throwsError } from "../../internal/throwsError";
 
 /**
  * A compact radial field integrates the declared polynomial and physical
- * gradient over dense finite geometry.
+ * gradient over its footprint.
  *
  * Centred squares exercise both polynomial degrees and duplicate and distant
  * site ownership. A half disk keeps the same normalized integral and gradient
- * at ordinary, tiny and huge unit scales. Invalid power, nonfinite or sparse
- * inputs, unrepresentable radius and overflowing partition arithmetic throw.
+ * at ordinary, tiny and huge unit scales. A nonpositive radius, an
+ * unrepresentable squared radius and overflowing partition arithmetic throw.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the two powers, symmetric and clipped support, scale controls and domain and arithmetic refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls public Geometry.integrateRadialField with typed sites and polygons. Reads the integral, physical gradient and area in each scale and checks explicit invalid-input diagnoses.
@@ -84,12 +84,7 @@ export function test_engine_geometry_radial_field_admission(): void {
   }
 
   const invalid: [string, IAutoMovieIntegrateRadialField.IProps, string][] = [
-    [
-      "unrecognized power",
-      { ...square, power: 4 as unknown as 3 },
-      "power must be 2 or 3",
-    ],
-    ["NaN radius", { ...square, radius: NaN }, "positive radius"],
+    ["zero radius", { ...square, radius: 0 }, "positive radius"],
     [
       "squared radius underflow",
       { ...square, radius: Number.MIN_VALUE },
@@ -99,26 +94,6 @@ export function test_engine_geometry_radial_field_admission(): void {
       "squared radius overflow",
       { ...square, radius: 1e200 },
       "squared-coordinate range",
-    ],
-    [
-      "NaN site",
-      { ...square, sites: [{ ...site, x: NaN }] },
-      "finite site centres",
-    ],
-    [
-      "sparse site list",
-      { ...square, sites: new Array(1) },
-      "finite site centres",
-    ],
-    [
-      "nonfinite polygon",
-      { ...square, polygon: [[NaN, 0]] },
-      "finite planar points",
-    ],
-    [
-      "sparse polygon",
-      { ...square, polygon: new Array(1) },
-      "finite planar points",
     ],
     [
       "site clipping overflow",

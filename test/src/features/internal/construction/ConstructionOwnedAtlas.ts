@@ -16,7 +16,10 @@ import type {
 
 import { nclose } from "../nclose";
 
-/** Independent bounded trial graphs, flat host charts and cylindrical transverse loops; all expectations come from the explicit polynomial/circle equations. */
+/**
+ * Independent bounded trial graphs, flat host charts and cylindrical transverse
+ * loops; all expectations come from the explicit polynomial/circle equations.
+ */
 export function ConstructionOwnedAtlas(failures: string[]): void {
   boundedTrials(failures);
 
@@ -29,37 +32,35 @@ export function ConstructionOwnedAtlas(failures: string[]): void {
     uv: [0, 0, 0],
     vv: [0, 0, 0],
   };
-  const share: (
+  function share(
     value: IAutoMovieSolidSurface.IJet,
-  ) => IAutoMovieSolidSurface.IJet = (
-    value: IAutoMovieSolidSurface.IJet,
-  ): IAutoMovieSolidSurface.IJet => {
+  ): IAutoMovieSolidSurface.IJet {
     for (const key of ["p", "u", "v", "uu", "uv", "vv"] as const)
       for (let index: number = 0; index < 3; index++)
         borrowed[key][index] = value[key][index]!;
     return borrowed;
-  };
-  const plane: (shift: number) => IAutoMovieSolidSurface = (
-    shift: number,
-  ): IAutoMovieSolidSurface => ({
-    name: `owned.patch.${shift}`,
-    domain: [0, 1],
-    orientation: -1,
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
-      if (u < 0 || u > 1) {
-        outside++;
-        throw new Error("An exterior patch was evaluated.");
-      }
-      return share({
-        p: [shift + u, 0, v],
-        u: [1, 0, 0],
-        v: [0, 0, 1],
-        uu: [0, 0, 0],
-        uv: [0, 0, 0],
-        vv: [0, 0, 0],
-      });
-    },
-  });
+  }
+  function plane(shift: number): IAutoMovieSolidSurface {
+    return {
+      name: `owned.patch.${shift}`,
+      domain: [0, 1],
+      orientation: -1,
+      jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
+        if (u < 0 || u > 1) {
+          outside++;
+          throw new Error("An exterior patch was evaluated.");
+        }
+        return share({
+          p: [shift + u, 0, v],
+          u: [1, 0, 0],
+          v: [0, 0, 1],
+          uu: [0, 0, 0],
+          uv: [0, 0, 0],
+          vv: [0, 0, 0],
+        });
+      },
+    };
+  }
   const host: IAutoMovieSolidAtlas = {
     name: "owned.two-patches",
     faces: [plane(0), plane(1)],
@@ -171,7 +172,14 @@ export function ConstructionOwnedAtlas(failures: string[]): void {
       const rail: IAutoMovieSolidRail.IRail | null =
         point === null
           ? null
-          : AutoMovieEngineSolidRail.at(shifted, host, point, "outside", 0.1, 0.25);
+          : AutoMovieEngineSolidRail.at(
+              shifted,
+              host,
+              point,
+              "outside",
+              0.1,
+              0.25,
+            );
       if (rail === null) {
         failures.push(`No owned rail for centre ${centre}, phase ${phi}.`);
         continue;
@@ -243,7 +251,10 @@ export function ConstructionOwnedAtlas(failures: string[]): void {
     failures.push(`${outside} unowned atlas callbacks were evaluated.`);
 }
 
-/** Same explicit Cartesian chart for bounded operator trials, with physical u=X and v=Z. */
+/**
+ * Same explicit Cartesian chart for bounded operator trials, with physical u=X
+ * and v=Z.
+ */
 function trialPlane(y: number): IAutoMovieSolidSurface {
   return {
     name: "horizontal-contact",
@@ -283,18 +294,16 @@ function boundedTrials(failures: string[]): void {
       };
     },
   };
-  const law: IAutoMovieSolidTraceLaw.ILaw | null = AutoMovieEngineSolidTraceLaw.of({
-    kind: "phase",
-  });
-  if (law === null) throw new Error("Unexpected phase-law failure.");
-  const target: (
+  const phaseLaw: IAutoMovieSolidTraceLaw.ILaw | null =
+    AutoMovieEngineSolidTraceLaw.of({ kind: "phase" });
+  if (phaseLaw === null) throw new Error("Unexpected phase-law failure.");
+  // Bound after the refusal, so the hoisted target below reads a present law.
+  const law: IAutoMovieSolidTraceLaw.ILaw = phaseLaw;
+  function target(
     height: number,
     guess: number,
-  ) => IAutoMovieSolidIntersection.IPoint | null = (
-    height: number,
-    guess: number,
-  ): IAutoMovieSolidIntersection.IPoint | null =>
-    AutoMovieEngineSolidTraceSolve.solve(
+  ): IAutoMovieSolidIntersection.IPoint | null {
+    return AutoMovieEngineSolidTraceSolve.solve(
       part,
       AutoMovieEngineSolidIntersection.atlas(trialPlane(height)),
       law,
@@ -303,6 +312,7 @@ function boundedTrials(failures: string[]): void {
       0,
       1e-10,
     );
+  }
   const inside: IAutoMovieSolidIntersection.IPoint | null = target(0.25, 0.05);
   if (inside === null || !nclose(inside.s, 0.5, 1e-8))
     failures.push(

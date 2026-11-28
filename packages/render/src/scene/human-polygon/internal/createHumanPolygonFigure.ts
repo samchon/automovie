@@ -21,19 +21,9 @@ import { buildHumanPolygon } from "./buildHumanPolygon";
  * cheap, deterministic silhouette for motion checks and diffusion hints.
  * Returns: The figure's root object, its drawing, the pose port and disposal.
  */
-export function createHumanPolygonFigure(input: {
-  /*
-   * Evaluate a pose to rest bones and placements; called once with the neutral
-   * pose.
-   */ evaluate: (
-    pose: Readonly<Record<string, never>>,
-  ) => Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
-  /*
-   * RGB overrides by emitted bone.
-   */ partColors?: Readonly<
-    Record<string, number>
-  >;
-}): AutoMovieRenderHumanPolygon.IFigure {
+export function createHumanPolygonFigure(
+  input: ICreateHumanPolygonFigureInput,
+): AutoMovieRenderHumanPolygon.IFigure {
   const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
     input.evaluate({}),
     input.partColors === undefined ? {} : { partColors: input.partColors },
@@ -80,4 +70,16 @@ export function createHumanPolygonFigure(input: {
     },
   };
   return figure;
+}
+
+interface ICreateHumanPolygonFigureInput {
+  /*
+   * Evaluate a pose to rest bones and placements; called once with the neutral
+   * pose.
+   */ evaluate: (
+    pose: Readonly<Record<string, never>>,
+  ) => Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
+  /*
+   * RGB overrides by emitted bone.
+   */ partColors?: Readonly<Record<string, number>>;
 }

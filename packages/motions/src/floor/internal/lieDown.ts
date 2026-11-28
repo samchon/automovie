@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,10 +22,10 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -94,7 +97,12 @@ export namespace lieDown {
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     crawl: [
-      { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0, blend: 0.4 },
+      {
+        window: { start: "settled", end: 1 },
+        kind: "inertialize",
+        entry: 0,
+        blend: 0.4,
+      },
     ],
   };
 
@@ -174,8 +182,11 @@ export namespace lieDown {
       { holds: ["settled"] },
     );
     const duration: number = clock.duration;
-    const progress: ReturnType<typeof motionClock.prepare>[] =
-      lieDownProgress({ route, clock, phases });
+    const progress: ReturnType<typeof motionClock.prepare>[] = lieDownProgress({
+      route,
+      clock,
+      phases,
+    });
 
     // The pelvis's place over the floor, kept as the body goes down.
     const from: IAutoMovieMotionHumanPosture = entered ?? standing;
@@ -260,17 +271,12 @@ export namespace lieDown {
      * Place one raw route key and pin each foot only on the first descending
      * phase.
      */
-    const placed: (
+    function placed(
       index: number,
       u: number,
       read: ReturnType<typeof prepareHumanPoseResolution>,
       project: ReturnType<typeof prepareHumanPostureProjection>,
-    ) => IAutoMovieMotionHumanPosture = (
-      index: number,
-      u: number,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       if (entered === null && index === 0 && u <= 0) return stoodPose;
       const posed: IAutoMovieMotionHumanPosture = posedAt(index, u);
       const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -290,7 +296,10 @@ export namespace lieDown {
         current,
       );
       const decay: number =
-        current === undefined ? 0 : (1 - AutoMovieEngineMotionSampling.minimumJerkShare(u)) * stoodOffset!; // Entered standing, the entry's root height decays to the rest on the bounds over the first phase (an inertialized offset, Bollo 2018).
+        current === undefined
+          ? 0
+          : (1 - AutoMovieEngineMotionSampling.minimumJerkShare(u)) *
+            stoodOffset!; // Entered standing, the entry's root height decays to the rest on the bounds over the first phase (an inertialized offset, Bollo 2018).
       const rooted: IAutoMovieMotionHumanPosture = {
         ...posed,
         root: {
@@ -314,7 +323,7 @@ export namespace lieDown {
       }
       if (current === undefined) return rooted;
       return lower(plants!(rooted, current), read);
-    };
+    }
 
     /*
      * The rolling side's heel of a posture (`rollSide`'s first sole socket).
@@ -364,15 +373,16 @@ export namespace lieDown {
       projectAtPlan,
     });
     // Each key-to-key blend at a weight, as the posture reads it.
-    const keyed = (
+    function keyed(
       index: number,
       w: number,
       read: ReturnType<typeof prepareHumanPoseResolution>,
       project: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture =>
-      entered === null && index === 1 && w < 1
+    ): IAutoMovieMotionHumanPosture {
+      return entered === null && index === 1 && w < 1
         ? release!(w)
         : placed(index, w, read, project);
+    }
     const arms: ReturnType<typeof floorArmRoom.prepare> = floorArmRoom.prepare(
       body,
       route.map(
@@ -386,10 +396,10 @@ export namespace lieDown {
     // A phase's exact posture at a second, every constraint solved: the
     // floor rest, the feet's pins, the rolling heel, each arm's room and a
     // folded sitting's legs. It is read only here, at the phase's knots.
-    const exact = (
+    function exact(
       index: number,
       seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const u: number = progress[index]!.progress(seconds);
       const rested: IAutoMovieMotionHumanPosture = arms(
         index,
@@ -404,7 +414,7 @@ export namespace lieDown {
       return folded === undefined || index < route.length - 1 || u <= 0
         ? rested
         : folded(rested, u, readAtPlan, projectAtPlan);
-    };
+    }
 
     // Each phase is a posture course through its exact postures at evenly
     // spaced seconds, as many as keep every arm within the audit's
@@ -439,12 +449,12 @@ export namespace lieDown {
           return prepareHumanPostureCourse(knots);
         },
       );
-    const at = (seconds: number): IAutoMovieMotionHumanPosture => {
+    function at(seconds: number): IAutoMovieMotionHumanPosture {
       let index: number = 0;
       for (let i: number = 0; i < route.length; i++)
         if (seconds >= starts[i]!) index = i;
       return courses[index]!(seconds);
-    };
+    }
     const lying: IAutoMovieMotionHumanPrimitive = lieDownLying({
       duration,
       at,
@@ -478,13 +488,12 @@ export namespace lieDown {
         to: 1,
         support: { kind: "ground" },
       });
-    const planned: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
-        clock,
-        contact: "settled",
-        primitives: [lying],
-      });
+    const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
+      clock,
+      contact: "settled",
+      primitives: [lying],
+    });
     // Down on the floor the body lies; a lie that stops sitting up is seated
     // (a base transition declares the base it ends in).
     const lain: IAutoMovieMotionHumanActionPlan = {

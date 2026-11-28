@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -41,11 +44,12 @@ export function lieDownPelvis(
     const bearer: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> =
       bearing!;
     const bones: lieDownPelvis.Feet = current ?? readFeet(posed, read, project);
-    const socket = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      HumanFoot.sockets(body, bones, side).find(
+    function socket(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return HumanFoot.sockets(body, bones, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
           s.socket === bearer[side],
       )!.point;
+    }
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(socket("left"), socket("right")),
       0.5,

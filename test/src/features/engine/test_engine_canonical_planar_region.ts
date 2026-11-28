@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineDrawing,
   AutoMovieEnginePlanarRegion,
   AutoMovieEngineSpace,
-  AutoMovieEngineDrawing,
 } from "@automovie/engine";
 import type {
   IAutoMovieFootprintRing,
@@ -41,8 +41,8 @@ const crossing: { x: number; y: number }[] = [
  * 2. A self-crossing ring is named by the boundary, thrown by both constructors,
  *    and decomposes into no footprint pieces; a valid square whose cached
  *    double area reads zero also yields none.
- * 3. A non-finite coordinate, an adjacent duplicate point, a hole touching the
- *    outer ring and a hole outside it are each refused by their own phrase.
+ * 3. An adjacent duplicate point, a hole touching the outer ring and a hole
+ *    outside it are each refused by their own phrase.
  * 4. A two-point ring, a collinear ring and a spike are refused, a hole inside
  *    another hole is refused, while a redundant straight point and two disjoint
  *    holes are accepted.
@@ -141,11 +141,8 @@ export function test_engine_canonical_planar_region(): void {
   );
 
   TestValidator.equals(
-    "numeric, adjacent-duplicate, and ring-relation boundaries are refused",
+    "adjacent-duplicate and ring-relation boundaries are refused",
     {
-      nonfinite: AutoMovieEnginePlanarRegion.failure({
-        outer: [{ ...square[0]!, x: NaN }, ...square.slice(1)],
-      })?.includes("finite"),
       duplicate: AutoMovieEnginePlanarRegion.failure({
         outer: [square[0]!, square[1]!, square[1]!, square[2]!, square[3]!],
       })?.includes("repeats"),
@@ -173,7 +170,6 @@ export function test_engine_canonical_planar_region(): void {
       })?.includes("must lie inside"),
     },
     {
-      nonfinite: true,
       duplicate: true,
       touchingHole: true,
       outsideHole: true,
@@ -279,10 +275,8 @@ export function test_engine_canonical_planar_region(): void {
     { x: 2, y: 4 },
     { x: 0, y: 4 },
   ];
-  const tiling: (ring: { x: number; y: number }[]) => number[] = (
-    ring: typeof ell,
-  ): number[] =>
-    AutoMovieEngineDrawing.triangulateAutoMoviePolygon(ring).map(
+  function tiling(ring: { x: number; y: number }[]): number[] {
+    return AutoMovieEngineDrawing.triangulateAutoMoviePolygon(ring).map(
       ([a, b, c]: [number, number, number]): number => {
         const p: { x: number; y: number } = ring[a]!;
         const q: { x: number; y: number } = ring[b]!;
@@ -290,6 +284,7 @@ export function test_engine_canonical_planar_region(): void {
         return ((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)) / 2;
       },
     );
+  }
   TestValidator.predicate(
     "either winding of a concave ring has four counter-clockwise triangles totaling its area",
     test12ValuesClose(

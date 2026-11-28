@@ -3,9 +3,7 @@ import type {
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
-import {
-  AutoMovieRecoveryObservation,
-} from "@automovie/recovery";
+import { AutoMovieRecoveryObservation } from "@automovie/recovery";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -76,7 +74,9 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
   };
   const baseline: ReturnType<
     typeof AutoMovieRecoveryObservation.observeSections<"hermite">
-  > = AutoMovieRecoveryObservation.observeSections(input, { curveFormat: "hermite" });
+  > = AutoMovieRecoveryObservation.observeSections(input, {
+    curveFormat: "hermite",
+  });
   const slabs: IAutoMovieRecoverySlabObservation[] = [];
   const observed: ReturnType<
     typeof AutoMovieRecoveryObservation.observeSections<"hermite">
@@ -90,8 +90,10 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
     },
   );
   if (
-    (observed.status !== "complete" && observed.status !== "partial") ||
-    (baseline.status !== "complete" && baseline.status !== "partial")
+    ((!observed.success || observed.type !== "complete") &&
+      (!observed.success || observed.type !== "partial")) ||
+    ((!baseline.success || baseline.type !== "complete") &&
+      (!baseline.success || baseline.type !== "partial"))
   )
     throw new Error("A closed generic branch must retain fitted curves");
   TestValidator.equals(
@@ -152,7 +154,7 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
     );
     TestValidator.equals(
       "actual port names a fitted closed curve",
-      port.publication.kind,
+      port.publication.success ? port.publication.type : port.publication.type,
       "closed",
     );
     TestValidator.predicate(
@@ -212,14 +214,19 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
       contactSlabs.push(record);
     },
   });
-  if (contacted.status !== "complete" && contacted.status !== "partial")
+  if (
+    (!contacted.success || contacted.type !== "complete") &&
+    (!contacted.success || contacted.type !== "partial")
+  )
     throw new Error(
       "A point-contact source must retain its partial observations",
     );
   const chain: IAutoMovieRecoverySourceLineage | undefined =
     contactLineage.find(
       (record: IAutoMovieRecoverySourceLineage): boolean =>
-        record.coordinateMm === 0 && record.publication.kind === "open",
+        record.coordinateMm === 0 &&
+        record.publication.success &&
+        record.publication.type === "open",
     );
   if (!chain)
     throw new Error("The lower cut must publish the actual open chain");
@@ -238,7 +245,9 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
       (
         candidate: IAutoMovieRecoverySlabObservation["ports"][number],
       ): boolean =>
-        candidate.side === "before" && candidate.publication.kind === "open",
+        candidate.side === "before" &&
+        candidate.publication.success &&
+        candidate.publication.type === "open",
     );
   TestValidator.equals(
     "exact source port remains unique",
@@ -250,19 +259,20 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
     port?.exactSourceTriangleIds,
     [0],
   );
-  const failed: ReturnType<typeof AutoMovieRecoveryObservation.observeSections<"hermite">> =
-    AutoMovieRecoveryObservation.observeSections(
-      { ...input, slabPairs: [{ beforeMm: 0.5, afterMm: 1.5 }] },
-      {
-        curveFormat: "hermite",
-        onSourceSlab: (): void => {
-          throw new Error("source slab callback failed");
-        },
+  const failed: ReturnType<
+    typeof AutoMovieRecoveryObservation.observeSections<"hermite">
+  > = AutoMovieRecoveryObservation.observeSections(
+    { ...input, slabPairs: [{ beforeMm: 0.5, afterMm: 1.5 }] },
+    {
+      curveFormat: "hermite",
+      onSourceSlab: (): void => {
+        throw new Error("source slab callback failed");
       },
-    );
+    },
+  );
   TestValidator.equals(
     "slab observer exception fails operation",
-    failed.status,
+    failed.success ? failed.type : failed.type,
     "failed",
   );
   TestValidator.equals(
@@ -272,7 +282,8 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
   );
   TestValidator.predicate(
     "observer failure publishes no value",
-    failed.status !== "complete" && failed.status !== "partial",
+    (!failed.success || failed.type !== "complete") &&
+      (!failed.success || failed.type !== "partial"),
   );
   const controller: AbortController = new AbortController();
   let delivered: number = 0;
@@ -298,7 +309,7 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
   );
   TestValidator.equals(
     "slab callback cancellation accepted",
-    cancelled.status,
+    cancelled.success ? cancelled.type : cancelled.type,
     "cancelled",
   );
   TestValidator.equals("cancellation stops slab delivery", delivered, 1);
@@ -314,7 +325,7 @@ export function test_recovery_observation_observe_sections_source_slabs(): void 
     );
     TestValidator.equals(
       "invalid slab selection refused",
-      refused.status,
+      refused.success ? refused.type : refused.type,
       "refused",
     );
   }

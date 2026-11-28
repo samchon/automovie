@@ -1,4 +1,7 @@
-import { AutoMovieEnginePlanarRegion, AutoMovieEnginePlanarGeometry } from "@automovie/engine";
+import {
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEnginePlanarRegion,
+} from "@automovie/engine";
 import type {
   IAutoMovieProfilePoint,
   IAutoMovieRegionTriangulation,
@@ -19,7 +22,7 @@ export function buildingWalkable(
   anchor: IAutoMovieProfilePoint,
   setback: number,
   path: string,
-): { rings: IAutoMovieProfilePoint[][]; anchor: IAutoMovieProfilePoint } {
+): IBuildingWalkableResult {
   const physical: IAutoMovieProfilePoint[][] = walls.map(
     (ring: IAutoMovieProfilePoint[]): IAutoMovieProfilePoint[] =>
       insetRing(ring, setback, path),
@@ -35,7 +38,10 @@ export function buildingWalkable(
       .slice(1)
       .some(
         (hole: IAutoMovieProfilePoint[], index: number): boolean =>
-          !AutoMovieEnginePlanarGeometry.polygonInside(hole, physical[index + 1]!),
+          !AutoMovieEnginePlanarGeometry.polygonInside(
+            hole,
+            physical[index + 1]!,
+          ),
       )
   )
     throw new Error(`${path} cannot retain a usable floor between its walls`);
@@ -106,4 +112,9 @@ function insetRing(
       );
   }
   return inner;
+}
+
+interface IBuildingWalkableResult {
+  rings: IAutoMovieProfilePoint[][];
+  anchor: IAutoMovieProfilePoint;
 }

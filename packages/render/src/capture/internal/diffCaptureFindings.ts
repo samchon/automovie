@@ -40,7 +40,7 @@ export function diffCaptureFindings(
   const { earlier, current }: typeof props = props;
   if (earlier === undefined || current === undefined)
     return {
-      state: "omitted",
+      success: false,
       lacking: [
         ...(earlier === undefined ? ["earlier" as const] : []),
         ...(current === undefined ? ["current" as const] : []),
@@ -106,7 +106,7 @@ export function diffCaptureFindings(
         )
       ? "better"
       : "same";
-  return { state: "compared", outcome, entries };
+  return { success: true, outcome, entries };
 }
 
 /*
@@ -211,10 +211,10 @@ function carried(
   current: readonly ICoverageRange[],
 ): IAutoMovieCaptureFindingDiff.IEntry {
   const identity: IAutoMovieCaptureFindingDiff.IIdentity = identityOf(old, now);
-  const observations: {
-    earlier: IAutoMovieInspectionDiagnostics.IObservation;
-    current: IAutoMovieInspectionDiagnostics.IObservation;
-  } = { earlier: old.worst, current: now.worst };
+  const observations: ICarriedObservations = {
+    earlier: old.worst,
+    current: now.worst,
+  };
 
   // The current round is the first place to recheck a missing span.
   const currentGap: IUncovered | undefined = findUncovered(current, old, now);
@@ -360,8 +360,7 @@ function uncoveredOf(
     episode.sampledShotClock === false ||
     [episode.first.time, episode.worst.time].some(
       (time: ITime): boolean =>
-        time.shot !== undefined &&
-        !sameInspectionShotClock(time, episode.last),
+        time.shot !== undefined && !sameInspectionShotClock(time, episode.last),
     )
   )
     return { cause: "not-sampled", uncovered: [episodeExtent(episode)] };
@@ -392,7 +391,12 @@ function uncoveredOf(
   let through: number = first === undefined ? -1 : first - 1;
   let open: IAutoMovieCaptureFindingDiff.Cause | undefined;
   for (const range of ranges) {
-    const status: ICoverageRange["coverage"]["status"] = range.coverage.status;
+    const status:
+      | "checked"
+      | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"] = range
+      .coverage.success
+      ? "checked"
+      : range.coverage.type;
     if (range.last.filmSeconds < from || to < range.first.filmSeconds) continue;
 
     // A recorded sample can match independently of the surrounding rate.
@@ -498,8 +502,11 @@ function sameOutputGrid(left: ITime, right: ITime): boolean {
   const b: number = right.outputFrame * left.filmSeconds;
   // Each product includes one rounded frame instant and one multiplication.
   return (
-    Number.isFinite(a) &&
-    Number.isFinite(b) &&
     Math.abs(a - b) <= 2 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))
   );
+}
+
+interface ICarriedObservations {
+  earlier: IAutoMovieInspectionDiagnostics.IObservation;
+  current: IAutoMovieInspectionDiagnostics.IObservation;
 }

@@ -8,10 +8,10 @@ import { AutoMovieRenderDetailNormalTarget } from "../../AutoMovieRenderDetailNo
  * unless an earlier patch already did, so patches that bend the tangent-space
  * normal compose in the order they run.
  */
-export const spliceTangentNormal: (
+export function spliceTangentNormal(
   fragmentShader: string,
   code: string,
-) => string = (fragmentShader: string, code: string): string => {
+): string {
   const expanded: string = fragmentShader.includes(
     "#include <normal_fragment_maps>",
   )
@@ -28,4 +28,4 @@ export const spliceTangentNormal: (
     AutoMovieRenderDetailNormalTarget,
     `${code}\n\t${AutoMovieRenderDetailNormalTarget}`,
   );
-};
+}

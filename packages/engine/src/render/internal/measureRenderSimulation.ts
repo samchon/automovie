@@ -27,12 +27,12 @@ import type {
 import { AutoMovieEngineFluid } from "../../fluid/AutoMovieEngineFluid";
 import { plantingBudget } from "../../soft/internal/plantingBudget";
 import { softBodyBudget } from "../../soft/internal/softBodyBudget";
-import { compareRenderIds } from "./compareRenderIds";
 import { AutoMovieEngineFlowBytes } from "../AutoMovieEngineFlowBytes";
 import { AutoMovieEngineIndexBytes } from "../AutoMovieEngineIndexBytes";
 import { AutoMovieEngineNormalBytes } from "../AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../AutoMovieEnginePositionBytes";
 import { AutoMovieEngineUvBytes } from "../AutoMovieEngineUvBytes";
+import { compareRenderIds } from "./compareRenderIds";
 
 /*
  * Extend prior counts with simulated drawable costs and explicit missing
@@ -192,12 +192,7 @@ export function measureRenderSimulation(
     // per-instance geometry is a renderer fact and not a recipe fact. Stating
     // it is what turns the geometry metrics from unmeasured into measured, and
     // withholding it leaves them unmeasured rather than guessed.
-    const batches: {
-      part: string;
-      instances: number;
-      material: string | null;
-      cost: IAutoMovieRenderPrototypeCost | null;
-    }[] = [
+    const batches: IMeasureRenderSimulationBatch[] = [
       {
         part: "branch",
         instances: budget.worstCaseBranchInstances,
@@ -300,7 +295,8 @@ export function measureRenderSimulation(
     }
     // A bound domain states its own cost exactly, so nothing is copied by hand
     // and nothing can drift from the record it describes.
-    const budget: IAutoMovieFluidBudget = AutoMovieEngineFluid.fluidDomainBudget(body.domain);
+    const budget: IAutoMovieFluidBudget =
+      AutoMovieEngineFluid.fluidDomainBudget(body.domain);
     fluidCells += budget.cells;
     fluidParticles += budget.sprayParticleCap;
     add(owner, source, "fluidCells", budget.cells);
@@ -356,23 +352,21 @@ export function measureRenderSimulation(
  * states cells and faces but not the surface it draws, so this is derived here
  * from the grid the surface geometry reads.
  */
-const quads: (count: number) => number = (count: number): number =>
-  count > 1 ? count - 1 : 0;
+function quads(count: number): number {
+  return count > 1 ? count - 1 : 0;
+}
 
 /*
  * Read one stated prototype cost, refusing a value no renderer could hold.
  *
- * A fractional or negative vertex count is an authoring or adapter mistake, and
+ * A negative vertex count is an authoring or adapter mistake, and
  * multiplying one by ten thousand instances would put a fabricated number into
  * the one report that exists to hold real ones.
  */
-const statedPrototype: (
+function statedPrototype(
   cost: IAutoMovieRenderPrototypeCost | null,
   cited: string,
-) => IAutoMovieRenderPrototypeCost | null = (
-  cost: IAutoMovieRenderPrototypeCost | null,
-  cited: string,
-): IAutoMovieRenderPrototypeCost | null => {
+): IAutoMovieRenderPrototypeCost | null {
   if (cost === null) return null;
   for (const [field, value] of [
     ["vertices", cost.vertices],
@@ -380,17 +374,27 @@ const statedPrototype: (
   ] as const)
     if (value < 0)
       throw new Error(
-        `render inventory cannot measure ${cited} prototype: ${field} must be a safe integer at or above zero, but was ${value}`,
+        `render inventory cannot measure ${cited} prototype: ${field} must be at or above zero, but was ${value}`,
       );
   return cost;
-};
+}
 
 /*
  * Device bytes one instanced prototype's own buffers occupy.
  */
-const prototypeBytes: (cost: IAutoMovieRenderPrototypeCost) => number = (
-  cost: IAutoMovieRenderPrototypeCost,
-): number =>
-  cost.vertices *
-    (AutoMovieEnginePositionBytes + AutoMovieEngineNormalBytes + AutoMovieEngineUvBytes) +
-  cost.triangles * 3 * AutoMovieEngineIndexBytes;
+function prototypeBytes(cost: IAutoMovieRenderPrototypeCost): number {
+  return (
+    cost.vertices *
+      (AutoMovieEnginePositionBytes +
+        AutoMovieEngineNormalBytes +
+        AutoMovieEngineUvBytes) +
+    cost.triangles * 3 * AutoMovieEngineIndexBytes
+  );
+}
+
+interface IMeasureRenderSimulationBatch {
+  part: string;
+  instances: number;
+  material: string | null;
+  cost: IAutoMovieRenderPrototypeCost | null;
+}

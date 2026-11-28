@@ -5,8 +5,8 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
+import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 
 /*
  * Validate authored generation metadata beside a supplied output-digest
@@ -17,9 +17,9 @@ import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEn
  * evidence that the field was recorded; this gate invokes no provider and
  * proves neither replay nor whether the output was externally served.
  *
- * A seed must be a safe integer within ±(2^53-1), so adjacent integer
- * identities survive JSON-number transport; fractional, nonfinite and
- * larger-magnitude values are refused before the presence/warning rules. The
+ * A seed must lie within ±(2^53-1), so adjacent integer identities survive
+ * JSON-number transport; a larger magnitude is refused before the
+ * presence/warning rules. The
  * actual provider's seed domain remains outside this metadata gate.
  *
  * Provider and model must be non-blank, a present prompt non-blank, and both
@@ -37,7 +37,8 @@ export function validateGeneratedAcquisition(
   props: IAutoMovieValidateGeneratedAcquisition.IProps,
 ): IAutoMovieValidation {
   const acquisition: IAutoMovieGeneratedAcquisition = props.acquisition;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
   out.nonEmpty(`${root}.provider`, acquisition.provider, "generator provider");
   out.nonEmpty(`${root}.model`, acquisition.model, "generator model");

@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieRecoveryCameraResidualsScoreOperation,
-  IAutoMovieRecoveryHomographyConsensusFittingOperation,
-  IAutoMovieRecoveryHomographyFittingOperation,
+  IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryCameraResidualsScore,
+  IAutoMovieRecoveryHomographyConsensusFitting,
+  IAutoMovieRecoveryHomographyFitting,
 } from "@automovie/interface";
 
-import { fitRecoveryHomography } from "./fitRecoveryHomography";
 import { isRecoveryCameraNumericalRefusal } from "../../observation/internal/isRecoveryCameraNumericalRefusal";
+import { fitRecoveryHomography } from "./fitRecoveryHomography";
 import { measureRecoveryHomographyErrors } from "./measureRecoveryHomographyErrors";
 import { requiredRecoveryCameraTrials } from "./requiredRecoveryCameraTrials";
 import { sampleRecoveryCameraIndices } from "./sampleRecoveryCameraIndices";
@@ -19,12 +20,12 @@ import { scoreRecoveryCameraResiduals } from "./scoreRecoveryCameraResiduals";
  * found forbidden overlap is sufficient refusal evidence and ends the search.
  */
 export function fitRecoveryHomographyConsensus(
-  first: Parameters<IAutoMovieRecoveryHomographyConsensusFittingOperation.Operation>[0],
-  second: Parameters<IAutoMovieRecoveryHomographyConsensusFittingOperation.Operation>[1],
-  policy: Parameters<IAutoMovieRecoveryHomographyConsensusFittingOperation.Operation>[2],
-  budget: Parameters<IAutoMovieRecoveryHomographyConsensusFittingOperation.Operation>[3],
-  checkpoint: Parameters<IAutoMovieRecoveryHomographyConsensusFittingOperation.Operation>[4],
-): ReturnType<IAutoMovieRecoveryHomographyConsensusFittingOperation.Operation> {
+  first: readonly (readonly [number, number])[],
+  second: readonly (readonly [number, number])[],
+  policy: IAutoMovieRecoveryCameraPairInput["policy"],
+  budget: IAutoMovieRecoveryCameraPairInput["budget"],
+  checkpoint: (completed: number, total: number) => void,
+): IAutoMovieRecoveryHomographyConsensusFitting.IResult {
   if (first.length !== second.length || first.length < 4)
     throw new Error(
       "camera-homography: four or more final epipolar inliers required",
@@ -41,14 +42,12 @@ export function fitRecoveryHomographyConsensus(
   let trials: number = 0,
     numericalRefusals: number = 0,
     refitRefusals: number = 0;
-  let model: ReturnType<IAutoMovieRecoveryHomographyFittingOperation.Operation> | null =
-    null;
-  let score: ReturnType<IAutoMovieRecoveryCameraResidualsScoreOperation.Operation> =
-    {
-      indices: [],
-      medianPx: null,
-      p90Px: null,
-    };
+  let model: IAutoMovieRecoveryHomographyFitting.IResult | null = null;
+  let score: IAutoMovieRecoveryCameraResidualsScore.IResult = {
+    indices: [],
+    medianPx: null,
+    p90Px: null,
+  };
   while (
     trials < budget.maxRansacTrials &&
     (trials < budget.minimumRansacTrials || trials < required) &&
@@ -64,8 +63,8 @@ export function fitRecoveryHomographyConsensus(
       trials,
     );
     trials++;
-    let candidate: ReturnType<IAutoMovieRecoveryHomographyFittingOperation.Operation>;
-    let candidateScore: ReturnType<IAutoMovieRecoveryCameraResidualsScoreOperation.Operation>;
+    let candidate: IAutoMovieRecoveryHomographyFitting.IResult;
+    let candidateScore: IAutoMovieRecoveryCameraResidualsScore.IResult;
     try {
       candidate = fitRecoveryHomography(
         sample.map((at: number): readonly [number, number] => first[at]!),

@@ -53,8 +53,9 @@ export function boundBicubicSecondDerivatives64(
             ),
           ),
       );
-  if (![uu, uv, vv].every(Number.isFinite))
-    throw new Error("nonfinite tensor derivative estimate");
+  // Detects overflow of this code's own differences, not an invalid input.
+  if (uu === Infinity || uv === Infinity || vv === Infinity)
+    throw new Error("overflowed tensor derivative estimate");
   // Unit-cell pure and mixed interpolation errors have these Taylor weights.
   return [uu / 8, uv / 4, vv / 8];
 }

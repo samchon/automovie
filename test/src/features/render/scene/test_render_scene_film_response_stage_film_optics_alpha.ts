@@ -34,10 +34,9 @@ export function test_render_scene_film_response_stage_film_optics_alpha(): void 
       toneMapping: THREE.NoToneMapping,
       exposure: 1,
     });
-  const stage: AutoMovieRenderFilmResponseStage = new AutoMovieRenderFilmResponseStage();
-  const draw: (alpha?: "transparent" | "coverage") => unknown = (
-    alpha?: "transparent" | "coverage",
-  ): unknown => {
+  const stage: AutoMovieRenderFilmResponseStage =
+    new AutoMovieRenderFilmResponseStage();
+  function draw(alpha?: "transparent" | "coverage"): unknown {
     double.renders.length = 0;
     stage.draw({
       renderer: double.renderer,
@@ -50,7 +49,7 @@ export function test_render_scene_film_response_stage_film_optics_alpha(): void 
       ...(alpha === undefined ? {} : { alpha }),
     });
     return stage.final.uniforms.uAlpha!.value;
-  };
+  }
 
   // 1-3. The alpha path follows each draw's mode.
   const modes: unknown[] = [

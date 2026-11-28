@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
-import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
+import { physicalBalanceOutline } from "./physicalBalanceOutline";
 
 /*
  * A diagonal pair's step (`AutoMovieEnginePhysicalBalance.assess`): both feet moved
@@ -58,17 +58,18 @@ export namespace physicalBalancePair {
     partner: IAutoMoviePhysicalSupportPatch,
   ): IPair {
     const { input, capturePoint, omega }: Assessment.IAssessment = scope;
-    const held = (outline: IAutoMovieVector3[]): IAutoMovieVector3[] =>
-      AutoMovieEnginePhysicalBalance.held(scope, outline);
-    const swing = (distance: number): number =>
-      AutoMovieEnginePhysicalBalance.swing(scope, distance);
-    const until = (distance: number): number =>
-      AutoMovieEnginePhysicalBalance.until(scope, distance);
-    const {
-      PASSES,
-      SETTLED,
-    }: Pick<typeof Assessment, "PASSES" | "SETTLED"> = Assessment;
-    const excess = AutoMovieEnginePhysicalBalance.excess;
+    function held(outline: IAutoMovieVector3[]): IAutoMovieVector3[] {
+      return Assessment.held(scope, outline);
+    }
+    function swing(distance: number): number {
+      return Assessment.swing(scope, distance);
+    }
+    function until(distance: number): number {
+      return Assessment.until(scope, distance);
+    }
+    const { PASSES, SETTLED }: Pick<typeof Assessment, "PASSES" | "SETTLED"> =
+      Assessment;
+    const excess = physicalBalanceOutline.excess;
     const rest: IAutoMovieVector3[] = input.supports
       .filter(
         (other: (typeof input.supports)[number]): boolean =>
@@ -79,21 +80,25 @@ export namespace physicalBalancePair {
           other.points,
       );
     const holding: IAutoMovieVector3[] = held(convexHull2D(rest));
-    const moved = (
+    function moved(
       support: IAutoMoviePhysicalSupportPatch,
       d: IAutoMovieVector3,
-    ): IAutoMovieVector3[] =>
-      support.points.map(
+    ): IAutoMovieVector3[] {
+      return support.points.map(
         (p: IAutoMovieVector3): IAutoMovieVector3 => ({
           x: p.x + d.x,
           y: p.y,
           z: p.z + d.z,
         }),
       );
-    const after = (d: IAutoMovieVector3): IAutoMovieVector3[] =>
-      held(convexHull2D([...rest, ...moved(lead, d), ...moved(partner, d)]));
+    }
+    function after(d: IAutoMovieVector3): IAutoMovieVector3[] {
+      return held(
+        convexHull2D([...rest, ...moved(lead, d), ...moved(partner, d)]),
+      );
+    }
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const place = (xi: IAutoMovieVector3): IAutoMovieVector3 => {
+    function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
       if (excess(after(still), xi) <= 0) return still;
       const aim: IAutoMovieVector3 = {
         x: xi.x - lead.position.x,
@@ -106,7 +111,9 @@ export namespace physicalBalancePair {
         gap > 0
           ? { x: aim.x / gap, y: 0, z: aim.z / gap }
           : { x: 0, y: 0, z: 1 };
-      const step = (d: number): IAutoMovieVector3 => AutoMovieEngineVector3.scale(toward, d);
+      function step(d: number): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.scale(toward, d);
+      }
       let near: number = 0;
       let far: number = input.maximumStep;
       if (excess(after(step(far)), xi) > 0) return step(far);
@@ -116,7 +123,7 @@ export namespace physicalBalancePair {
         else near = middle;
       }
       return step(far);
-    };
+    }
     let distance: number = Math.min(
       input.maximumStep,
       Math.hypot(
@@ -128,7 +135,7 @@ export namespace physicalBalancePair {
     let landing: IAutoMovieVector3 = { ...capturePoint };
     for (let pass: number = 0; pass < PASSES; pass++) {
       const before: IAutoMovieVector3 = travel;
-      landing = AutoMovieEnginePhysicalBalance.diverge(
+      landing = Assessment.diverge(
         capturePoint,
         holding,
         omega * until(distance),

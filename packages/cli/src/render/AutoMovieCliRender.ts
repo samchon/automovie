@@ -1,12 +1,31 @@
-import type { AutoMovieEngineSound } from "@automovie/engine";
-import type * as Render from "@automovie/render";
+import type {
+  AutoMovieInspectionShade,
+  IAutoMovieAssertProductionVideoProfileProps,
+  IAutoMovieCaptureSubject,
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDrawCall,
+  IAutoMovieDrawnPass,
+  IAutoMovieDrawnVideoResult,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieLoudnessMeter,
+  IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionVideoProfile,
+  IAutoMovieResolveProductionVideoProfileProps,
+} from "@automovie/interface";
+import type {
+  IAutoMovieRenderDrawActivity,
+  IAutoMovieRenderDrawnVideoProps,
+} from "@automovie/render";
+
+import type { IAutoMovieCliCaptureSessionInput } from "../capture/IAutoMovieCliCaptureSessionInput";
+import type { AutoMovieCliFfmpeg } from "../ffmpeg/AutoMovieCliFfmpeg";
+import { runFfmpeg } from "../ffmpeg/internal/runFfmpeg";
 import type { AutoMovieCliRenderTypes } from "./AutoMovieCliRenderTypes";
 import { AUTOMOVIE_RENDER_OPTIONS } from "./internal/AUTOMOVIE_RENDER_OPTIONS";
 import { readRenderOptions } from "./internal/readRenderOptions";
 import { renderProduction } from "./internal/renderProduction";
 import { renderVideoImplementation } from "./internal/renderVideoImplementation";
-import { runFfmpeg } from "../ffmpeg/internal/runFfmpeg";
-import type { IAutoMovieCliCaptureSessionInput } from "../capture/IAutoMovieCliCaptureSessionInput";
 
 /** Public operations for the `automovie render` command. */
 export namespace AutoMovieCliRender {
@@ -36,7 +55,7 @@ export namespace AutoMovieCliRender {
      */
     background?: "scene" | "transparent";
     /** Receive host progress as requests and completed operations occur. */
-    observe?: (activity: Render.IAutoMovieRenderDrawActivity) => void;
+    observe?: (activity: IAutoMovieRenderDrawActivity) => void;
     /** Retain verified native draw data and reuse it on matching attempts. */
     checkpoint?: ICheckpoint;
   }
@@ -53,22 +72,80 @@ export namespace AutoMovieCliRender {
 
   /** The host object of {@link IRenderVideoInput}. */
   export type IRenderVideoInputHost = {
-    render: Pick<
-      typeof Render,
-      | "AutoMovieRenderVideo"
-      | "AutoMovieRenderMp4SrgbColour"
-      | "AutoMovieRenderDelivery"
-    > & {
-      /** Creates the delivery loudness meter. Defaults to `AutoMovieEngineSound.createLoudnessMeter`. */
-      createAutoMovieLoudnessMeter?: typeof AutoMovieEngineSound.createLoudnessMeter;
-    };
-    session(props: IAutoMovieCliCaptureSessionInput): Promise<
-      Pick<
-        Render.AutoMovieRenderDrawSession,
-        "backend" | "close" | "frame" | "speak" | "subject"
-      >
-    >;
+    render: IRenderVideoRenderer;
+    session(
+      props: IAutoMovieCliCaptureSessionInput,
+    ): Promise<IRenderVideoSession>;
   };
+
+  export interface IRenderVideoSession {
+    readonly backend: string;
+    readonly subject: IAutoMovieCaptureSubject;
+    close(): Promise<void>;
+    frame(
+      seconds: number,
+      passes: readonly AutoMovieInspectionShade[],
+      inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
+      background?: IAutoMovieDrawCall["background"],
+    ): Promise<IAutoMovieDrawnPass[]>;
+    speak(track: IAutoMovieDialogueMouthTrack): Promise<void>;
+  }
+
+  export interface IRenderVideoRenderer extends IRenderVideoProfileHost {
+    readonly AutoMovieRenderVideo: IRenderVideoDraw;
+    readonly AutoMovieRenderDelivery: IRenderVideoDelivery;
+    /**
+     * Creates the delivery loudness meter. Defaults to
+     * `AutoMovieEngineSound.createLoudnessMeter`.
+     */
+    createAutoMovieLoudnessMeter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter;
+  }
+
+  export interface IRenderVideoDraw {
+    renderDrawnVideo(
+      props: IAutoMovieRenderDrawnVideoProps,
+    ): Promise<IAutoMovieDrawnVideoResult>;
+  }
+
+  export interface IRenderVideoProfileHost {
+    readonly AutoMovieRenderMp4SrgbColour: Readonly<
+      IAutoMovieProductionVideoProfile["color"]
+    >;
+    readonly AutoMovieRenderDelivery: IRenderVideoProfilePolicy;
+  }
+
+  export interface IRenderVideoProfilePolicy {
+    assertAacProfile(actual: IAutoMovieProductionAudioProbe): void;
+    assertVideoProfile(
+      props: IAutoMovieAssertProductionVideoProfileProps,
+    ): void;
+    resolveVideoProfile(
+      props: IAutoMovieResolveProductionVideoProfileProps,
+    ): IAutoMovieProductionVideoProfile;
+  }
+
+  export interface IRenderVideoDelivery
+    extends IRenderVideoProfilePolicy, IRenderVideoReleasePolicy {
+    auditContent(
+      props: IAutoMovieDeliveryContentAudit.IProps,
+    ): IAutoMovieDeliveryContentAudit.IResult;
+  }
+
+  export interface IRenderVideoReleasePolicy {
+    isBlockingInspectionFinding(
+      finding: IAutoMovieInspectionDiagnostics.IFinding,
+    ): boolean;
+    isUnresolvedRequiredCoverage(
+      coverage: IAutoMovieInspectionDiagnostics.ICoverage,
+    ): boolean;
+  }
+
+  export type RunFfmpeg = (
+    binary: string,
+    args: readonly string[],
+    accept?: (code: number | null) => boolean,
+    output?: AutoMovieCliFfmpeg.IOutput,
+  ) => Promise<string>;
 
   /** Result paths and frame count for one rendered subject. */
   export interface IRenderVideoResult {
@@ -103,13 +180,13 @@ export namespace AutoMovieCliRender {
    * releases its temporary output pictures after reporting what it wrote. A
    * checkpoint retains the verified source frames in its own directory.
    *
-   * The default output is `film.mp4`. When requested, guide passes are installed
-   * beside it in `controls/`. A transparent render instead publishes a silent
-   * straight-alpha `film.mov` in its own layer folder.
+   * The default output is `film.mp4`. When requested, guide passes are
+   * installed beside it in `controls/`. A transparent render instead publishes
+   * a silent straight-alpha `film.mov` in its own layer folder.
    */
   export function renderVideo(
     props: AutoMovieCliRender.IRenderVideoInput,
-    run: typeof runFfmpeg = runFfmpeg,
+    run: RunFfmpeg = runFfmpeg,
   ): Promise<AutoMovieCliRender.IRenderVideoResult> {
     return renderVideoImplementation(props, run);
   }

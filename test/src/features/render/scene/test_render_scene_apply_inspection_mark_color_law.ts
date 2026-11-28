@@ -35,25 +35,26 @@ export function test_render_scene_apply_inspection_mark_color_law(): void {
   const panel: THREE.Mesh = InspectionScene.quad("panel");
   const material: THREE.Material | THREE.Material[] = panel.material;
   const stage: THREE.Scene = InspectionScene.scene(panel);
-  const dot = (
+  function dot(
     path: string,
     kind: string,
     color: number,
     label: string = kind,
-  ): IAutoMovieMark =>
-    InspectionScene.mark(
+  ): IAutoMovieMark {
+    return InspectionScene.mark(
       path,
       kind,
       color,
       { type: "points", points: [0, 0, 0] },
       { label },
     );
-  const refused = (
+  }
+  function refused(
     title: string,
     marks: IAutoMovieMark[],
     changes: Parameters<typeof InspectionScene.ask>[0],
     named: string[],
-  ): void => {
+  ): void {
     try {
       AutoMovieRenderInspection.apply({
         scene: stage,
@@ -72,17 +73,17 @@ export function test_render_scene_apply_inspection_mark_color_law(): void {
       `${title} leaves the scene`,
       stage.children.length === 1 && panel.material === material,
     );
-  };
-  const accepted = (
+  }
+  function accepted(
     marks: IAutoMovieMark[],
     changes: Parameters<typeof InspectionScene.ask>[0],
-  ): void => {
+  ): void {
     AutoMovieRenderInspection.apply({
       scene: stage,
       request: InspectionScene.ask(changes),
       marks,
     }).restore();
-  };
+  }
 
   // 1. Two kinds, one colour.
   const pair: IAutoMovieMark[] = [

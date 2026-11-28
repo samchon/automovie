@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -127,7 +127,9 @@ export namespace climbLadderHolds {
     bounds: IBounds,
   ): IAdmitted {
     const frame: IAutoMovieMotionHumanLadder.ILadder["frame"] = ladder.frame;
-    const turned: number = Math.abs(AutoMovieEngineMath.wrapDegrees(yaw - frame.yaw));
+    const turned: number = Math.abs(
+      AutoMovieEngineMath.wrapDegrees(yaw - frame.yaw),
+    );
     HumanBound.within("facing", turned, 0, bounds.facing, "degrees");
     const toe: number = Math.max(
       ...(["left", "right"] as const).map(
@@ -227,16 +229,14 @@ export namespace climbLadderHolds {
         0,
       ),
     };
-    const footOn: (
+    function footOn(
       side: AutoMovieHumanSide,
       index: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-      index: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement =>
-      index === 0
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return index === 0
         ? flat(side)
         : onRung[side](atRung(index, lateral(side), "crown"));
+    }
     const footprints: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement[]
@@ -299,9 +299,9 @@ export namespace climbLadderHolds {
       ),
     };
     // Pick a grip in each shoulder's plane, within the rung's width.
-    const handLane: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number => body.rest.get(`${side}UpperArm`)!.x;
+    function handLane(side: AutoMovieHumanSide): number {
+      return body.rest.get(`${side}UpperArm`)!.x;
+    }
     const leftLane: number = handLane("left");
     const rightLane: number = handLane("right");
     const handholds: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {

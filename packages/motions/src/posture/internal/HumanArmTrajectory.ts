@@ -34,11 +34,6 @@ import { planHumanArmTrajectory } from "./planHumanArmTrajectory";
  */
 export namespace HumanArmTrajectory {
   /*
-   * The hand on its site at a hold waypoint (`M.ISite`).
-   */
-  export type ISite = M.ISite;
-
-  /*
    * One arm's task.
    */
   export interface IArm {
@@ -59,7 +54,7 @@ export namespace HumanArmTrajectory {
     /*
      * Its site at each waypoint, on the hold.
      */
-    sites: readonly (ISite | undefined)[];
+    sites: readonly (M.ISite | undefined)[];
     /*
      * The arm the goal's own solution gives at the hold's start, where its
      * inverse kinematics starts first (`HumanArmSeed`).
@@ -107,10 +102,6 @@ export namespace HumanArmTrajectory {
      */
     share: (seconds: number) => number;
   }
-  /*
-   * A laid course as `admitted` read it (`HumanArmTrajectoryLaid.IAdmitted`).
-   */
-  export type IAdmitted = HumanArmTrajectoryLaid.IAdmitted;
 
   /*
    * A course laid without optimisation and read by the model
@@ -119,11 +110,6 @@ export namespace HumanArmTrajectory {
    */
   export const admitted: typeof HumanArmTrajectoryLaid.admitted =
     HumanArmTrajectoryLaid.admitted;
-
-  /*
-   * The interface contract (`IAutoMovieMotionHumanArmTrajectory.IState`).
-   */
-  export type IState = IAutoMovieMotionHumanArmTrajectory.IState;
 
   /*
    * What `solve` gives: the arms' readers and the state they were read from.
@@ -137,7 +123,7 @@ export namespace HumanArmTrajectory {
     /*
      * The solution, for a later solve of the same action to start from.
      */
-    state: IState;
+    state: IAutoMovieMotionHumanArmTrajectory.IState;
   }
 
   /*
@@ -159,7 +145,7 @@ export namespace HumanArmTrajectory {
      * names meets (Hollerbach 1984), so the replan at that span starts from it
      * (`warm`). Absent for any other end.
      */
-    state?: IState;
+    state?: IAutoMovieMotionHumanArmTrajectory.IState;
   }
 
   /*
@@ -205,8 +191,8 @@ export namespace HumanArmTrajectory {
   export function solve(
     read: (times: readonly number[]) => IProblem,
     times: readonly number[],
-    course?: IAdmitted,
-    warm?: IState,
+    course?: HumanArmTrajectoryLaid.IAdmitted,
+    warm?: IAutoMovieMotionHumanArmTrajectory.IState,
     stretches: boolean = false,
     told: IMirrorTold = { flip: false },
   ): ISolved {

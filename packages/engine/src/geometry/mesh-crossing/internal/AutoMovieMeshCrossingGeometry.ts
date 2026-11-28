@@ -51,7 +51,7 @@ export namespace AutoMovieMeshCrossingGeometry {
 
   /*
    * Snapshot new common-frame coordinates against the fixed source index
-   * layout. A wrong scalar count or nonfinite coordinate refuses. Source and
+   * layout. A wrong scalar count refuses. Source and
    * earlier snapshots remain usable.
    */
   export function withPositions(
@@ -90,18 +90,13 @@ function read(
   positions: readonly number[],
   indices: readonly number[],
 ): IAutoMovieMeshCrossingTriangle[] {
-  // Coordinates outside the index run must still belong to a valid mesh.
-  for (let i: number = 0; i < positions.length; ++i)
-    if (!Number.isFinite(positions[i]))
-      throw new Error(
-        `Mesh crossing positions need finite XYZ coordinates at scalar ${i}.`,
-      );
-
-  const at = (vertex: number): number[] => [
-    positions[vertex * 3]!,
-    positions[vertex * 3 + 1]!,
-    positions[vertex * 3 + 2]!,
-  ];
+  function at(vertex: number): number[] {
+    return [
+      positions[vertex * 3]!,
+      positions[vertex * 3 + 1]!,
+      positions[vertex * 3 + 2]!,
+    ];
+  }
   const triangles: IAutoMovieMeshCrossingTriangle[] = [];
   for (let t: number = 0; t < indices.length; t += 3) {
     const a: number[] = at(indices[t]!);

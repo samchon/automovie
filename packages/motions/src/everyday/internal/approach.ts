@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { walk } from "../../gait/internal/walk";
 import { walkClear } from "../../actions/internal/walkClear";
 import { walkDelayed } from "../../actions/internal/walkDelayed";
+import { walk } from "../../gait/internal/walk";
 import { walkStation } from "../../gait/internal/walkStation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -177,15 +177,14 @@ export namespace approach {
       last.position.x - began.position.x,
       last.position.z - began.position.z,
     );
-    const off: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number =>
-      line < 1e-6
+    function off(p: IAutoMovieVector3): number {
+      return line < 1e-6
         ? Math.hypot(p.x - began.position.x, p.z - began.position.z)
         : Math.abs(
             (p.x - began.position.x) * (last.position.z - began.position.z) -
               (p.z - began.position.z) * (last.position.x - began.position.x),
           ) / line;
+    }
     const here: IAutoMovieVector3 = context.entry.posture.root;
     const bent: boolean = passed.some(
       (p: IAutoMovieVector3): boolean => off(p) > BEND,
@@ -412,8 +411,8 @@ export namespace approach {
     const mods: IAutoMovieMotionHumanEffort.IModifiers = HumanEffort.modifiers(
       p.effort,
     );
-    const walkTo = (at: IAutoMovieVector3): IAutoMovieMotionHumanActionPlan =>
-      walk.plan({
+    function walkTo(at: IAutoMovieVector3): IAutoMovieMotionHumanActionPlan {
+      return walk.plan({
         ...context,
         params: {
           to: at,
@@ -447,6 +446,7 @@ export namespace approach {
               }),
         },
       });
+    }
 
     // The gap is a goal on the arriving chest: plan, read where the sternum
     // actually arrives, and move the stop along the line to the target by the

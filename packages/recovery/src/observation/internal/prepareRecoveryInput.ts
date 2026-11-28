@@ -22,7 +22,8 @@ export function prepareRecoveryInput(
   const registration: IAutoMovieRecoveryRegistration = input.registration;
   return {
     operator,
-    status: "complete",
+    success: true,
+    type: "complete",
     value: {
       observation: {
         ...input.policy,

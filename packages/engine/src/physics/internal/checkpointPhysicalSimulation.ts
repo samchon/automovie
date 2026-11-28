@@ -15,10 +15,8 @@ export function checkpointPhysicalSimulation(
   previous?: IAutoMoviePhysicalSimulation,
 ): number {
   if (!previous || previous.cache.protocol !== Cache.protocol) return 0;
-  const strip: (value: IAutoMoviePhysicalSimulationInput.IInput) => string = (
-    value: IAutoMoviePhysicalSimulationInput.IInput,
-  ): string =>
-    JSON.stringify({
+  function strip(value: IAutoMoviePhysicalSimulationInput.IInput): string {
+    return JSON.stringify({
       ...value,
       // A longer or shorter film shares its earlier steps: the per-step
       // comparison below finds where the two part.
@@ -32,6 +30,7 @@ export function checkpointPhysicalSimulation(
         }),
       ),
     });
+  }
   if (strip(input) !== strip(previous.input)) return 0;
   let first: number = input.duration * input.rate;
   for (let step: number = 0; step <= first; step++) {

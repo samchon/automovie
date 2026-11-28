@@ -5,9 +5,9 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose, throwsError } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineCompositionPose.resolveFraming` places a camera so the subjects' enclosing sphere
- * fills the declared share of the vertical field of view, at distance `d = r /
- * (fill tan(fov / 2))`.
+ * `AutoMovieEngineCompositionPose.resolveFraming` places a camera so the
+ * subjects' enclosing sphere fills the declared share of the vertical field of
+ * view, at distance `d = r / (fill tan(fov / 2))`.
  *
  * Goal: fill 0.5, field of view pi / 2 (so tan(fov / 2) = 1).
  *
@@ -24,23 +24,28 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The symmetric spheres centred at x = -2 and x = 2 with radius 1 extend to x = -3 and +3. At half fill and a right-angle field, camera distances are twice the measured radii along the declared bearings.
  */
 export function test_engine_composition_resolve_framing(): void {
-  const goal = (
+  function goal(
     subjects: string[],
     bearing: number,
     fill: number = 0.5,
-  ): IAutoMovieFramingGoal => ({
-    subjects,
-    fill,
-    bearing,
-    elevation: 0,
-    fieldOfView: Math.PI / 2,
-  });
+  ): IAutoMovieFramingGoal {
+    return {
+      subjects,
+      fill,
+      bearing,
+      elevation: 0,
+      fieldOfView: Math.PI / 2,
+    };
+  }
   const state = {
     a: { center: { x: 0, y: 0, z: 0 }, radius: 1 },
     left: { center: { x: -2, y: 0, z: 0 }, radius: 1 },
     right: { center: { x: 2, y: 0, z: 0 }, radius: 1 },
   };
-  const one = AutoMovieEngineCompositionPose.resolveFraming(goal(["a"], 0), state);
+  const one = AutoMovieEngineCompositionPose.resolveFraming(
+    goal(["a"], 0),
+    state,
+  );
   TestValidator.predicate("one radius", nclose(one.radius, 1, 1e-12));
   TestValidator.predicate(
     "one camera",
@@ -62,14 +67,20 @@ export function test_engine_composition_resolve_framing(): void {
   );
   TestValidator.predicate(
     "unknown",
-    throwsError(() => AutoMovieEngineCompositionPose.resolveFraming(goal(["ghost"], 0), state)),
+    throwsError(() =>
+      AutoMovieEngineCompositionPose.resolveFraming(goal(["ghost"], 0), state),
+    ),
   );
   TestValidator.predicate(
     "fill",
-    throwsError(() => AutoMovieEngineCompositionPose.resolveFraming(goal(["a"], 0, 0), state)),
+    throwsError(() =>
+      AutoMovieEngineCompositionPose.resolveFraming(goal(["a"], 0, 0), state),
+    ),
   );
   TestValidator.predicate(
     "empty",
-    throwsError(() => AutoMovieEngineCompositionPose.resolveFraming(goal([], 0), state)),
+    throwsError(() =>
+      AutoMovieEngineCompositionPose.resolveFraming(goal([], 0), state),
+    ),
   );
 }

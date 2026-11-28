@@ -21,11 +21,11 @@ import {
  *
  * A reference the reader cannot resolve, such as an absent node, a rig without
  * the named bone, an uncompiled motion, an absent landmark or an uncompiled
- * formation, records `actual: null` and fails. A non-finite derived measurement
- * and any exception during measurement become that same failed null result;
+ * formation, records `actual: null` and fails. Any
+ * exception during measurement becomes that same failed null result;
  * missing-reference errors are not distinguished from unexpected sampling
  * errors here, so this record alone cannot diagnose the underlying exception.
- * Predicate values, operators and tolerances are caller-admitted finite data.
+ * Predicate values, operators and tolerances are caller-admitted data.
  * Parameter reader: The subject reader of the grading call.
  * Parameter predicate: The contract predicate to measure.
  * Parameter time: Shot-local seconds to measure at.

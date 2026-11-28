@@ -1,11 +1,11 @@
 import {
   IAutoMovieBody,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 /*
- * Require finite positive mass, declared restitution in inclusive [0,1],
- * optional static and kinetic friction, finite optional center-of-mass
+ * Require positive mass, declared restitution in inclusive [0,1],
+ * optional static and kinetic friction, optional center-of-mass
  * coordinates and the declared drag and contact ranges, a round body's gyration
  * no more than a thin shell's 2/3, all its mass at its radius. A missing
  * restitution remains unknown and does not invalidate kinematic model
@@ -14,13 +14,13 @@ import {
 export function validateBody(
   body: IAutoMovieBody,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (body.mass <= 0)
     collector.push(
       "range",
       `${path}.mass`,
-      `mass must be a finite number > 0, but was ${body.mass}`,
+      `mass must be > 0, but was ${body.mass}`,
       body.mass,
     );
   if (body.friction !== undefined)
@@ -58,18 +58,18 @@ export function validateBody(
     );
   if (body.drag !== undefined)
     for (const field of ["coefficient", "area"] as const)
-      if (!(body.drag[field] > 0))
+      if (body.drag[field] <= 0)
         collector.push(
           "range",
           `${path}.drag.${field}`,
-          `drag ${field} must be a finite number > 0, but was ${body.drag[field]}`,
+          `drag ${field} must be > 0, but was ${body.drag[field]}`,
           body.drag[field],
         );
-  if (body.contact?.embed !== undefined && !(body.contact.embed >= 0))
+  if (body.contact?.embed !== undefined && body.contact.embed < 0)
     collector.push(
       "range",
       `${path}.contact.embed`,
-      `contact embed must be a finite depth >= 0, but was ${body.contact.embed}`,
+      `contact embed must be a depth >= 0, but was ${body.contact.embed}`,
       body.contact.embed,
     );
   if (body.contact?.rolling !== undefined)
@@ -80,16 +80,16 @@ export function validateBody(
       1,
       "rolling resistance",
     );
-  if (body.contact?.fracture !== undefined && !(body.contact.fracture > 0))
+  if (body.contact?.fracture !== undefined && body.contact.fracture <= 0)
     collector.push(
       "range",
       `${path}.contact.fracture`,
-      `contact fracture must be a finite energy > 0, but was ${body.contact.fracture}`,
+      `contact fracture must be an energy > 0, but was ${body.contact.fracture}`,
       body.contact.fracture,
     );
   if (
     body.contact?.gyration !== undefined &&
-    !(body.contact.gyration > 0 && body.contact.gyration <= 2 / 3)
+    (body.contact.gyration <= 0 || body.contact.gyration > 2 / 3)
   )
     collector.push(
       "range",

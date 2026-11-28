@@ -8,21 +8,26 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
  * the piece. A slab, a board, and a panel are cut out of one sheet, so where a
  * piece sits decides what it shows, and the sheet stays where the face put it.
  *
- * `patternTextureTransforms` reads it: `module` makes each piece's
- * centre sample the sheet at `(0.5, 0.5)`, while `face` places each piece's
- * centre on the sheet measured from `origin`, turned by the piece's grain and
- * divided by the tile size. A non-finite `face` origin is refused with a
- * throw.
+ * `patternTextureTransforms` reads it: `module` makes each piece's centre
+ * sample the sheet at `(0.5, 0.5)`, while `face` places each piece's centre on
+ * the sheet measured from `origin`, turned by the piece's grain and divided by
+ * the tile size.
  */
 export type IAutoMoviePatternTextureSheet =
-  | {
-      /** Every piece shows the same image, centred on the piece itself. */
-      kind: "module";
-    }
-  | {
-      /** One sheet runs across the whole face and pieces are cut out of it. */
-      kind: "face";
+  | IAutoMoviePatternTextureSheet.IModule
+  | IAutoMoviePatternTextureSheet.IFace;
 
-      /** Face-local metre point the sheet's own origin sits at; finite. */
-      origin: IAutoMoviePatternPoint;
-    };
+export namespace IAutoMoviePatternTextureSheet {
+  export interface IModule {
+    /** Every piece shows the same image, centred on the piece itself. */
+    kind: "module";
+  }
+
+  export interface IFace {
+    /** One sheet runs across the whole face and pieces are cut out of it. */
+    kind: "face";
+
+    /** Face-local metre point the sheet's own origin sits at; finite. */
+    origin: IAutoMoviePatternPoint;
+  }
+}

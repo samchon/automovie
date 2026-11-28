@@ -28,6 +28,10 @@ export namespace IAutoMovieEvidenceNarrativeProps {
   }
 }
 
+/*
+ * Options both routes share. Scope stays on each route so a short cannot name
+ * the long route's first-part pilot.
+ */
 interface INarrativeOptions {
   /**
    * Unspecified layers are disabled drafts. An omitted outline follows

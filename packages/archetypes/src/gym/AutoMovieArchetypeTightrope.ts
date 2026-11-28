@@ -1,6 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { TightropeRecipe } from "./internal/TightropeRecipe";
 import { createTightrope as createTightropeImplementation } from "./internal/createTightrope";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeBand } from "../core";
 
 /** Public operations for Auto Movie Archetype Tightrope. */
 export namespace AutoMovieArchetypeTightrope {
@@ -8,9 +10,9 @@ export namespace AutoMovieArchetypeTightrope {
    * A tightrope or slackline: a wire stretched level between two anchor posts.
    *
    * It stands on the floor with the middle of its span at the origin, the wire
-   * along `X`. `bar` is the wire's middle, on its axis, `+Y` up: a walker stands
-   * on it anywhere along its length (`lineWalk`, which also takes the sag its
-   * load gives it).
+   * along `X`. `bar` is the wire's middle, on its axis, `+Y` up: a walker
+   * stands on it anywhere along its length (`lineWalk`, which also takes the
+   * sag its load gives it).
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -18,12 +20,18 @@ export namespace AutoMovieArchetypeTightrope {
    * @returns The rope.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
-  export function create(params?: AutoMovieArchetypeTightrope.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeTightrope.Affordance, AutoMovieArchetypeTightrope.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeTightrope.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTightrope.Affordance,
+    AutoMovieArchetypeTightrope.Dimension
+  > {
     return createTightropeImplementation(params, seed);
   }
 
   /** A post's radius, metres. An estimate, not read at a source. */
-  export const POST: number = 0.06;
+  export const POST: number = TightropeRecipe.POST;
 
   /**
    * The affordance ids: `bar`, the wire's middle on its axis, `+Y` up, stood on
@@ -44,12 +52,7 @@ export namespace AutoMovieArchetypeTightrope {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    span: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = TightropeRecipe.UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -58,30 +61,6 @@ export namespace AutoMovieArchetypeTightrope {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      0.3,
-      3,
-      "an estimate: from a park slackline to a circus low wire; no rigging sheet was read",
-      true,
-    ),
-    span: AutoMovieArchetypeBand.metres(
-      3,
-      30,
-      "an estimate: a training wire to a long slackline; no rigging sheet was read",
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.012,
-      0.025,
-      "an estimate: a walking cable's thickness, or a flat line's width; no rigging sheet was read",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      20,
-      200,
-      "an estimate, posts included",
-      true,
-    ),
-  };}
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    TightropeRecipe.BANDS;
+}

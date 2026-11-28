@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
@@ -26,44 +29,54 @@ export function* motionDiversityCases(
   const actor: string = "a";
   const seed: string = "diversity";
   const trained: IAutoMovieProficiency = { level: "trained" };
-  const gesture: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor)
+  const gesture: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
+    actor,
+  )
     .gesture({ kind: "wave", manner: { variation: 1, consistency: 0 } })
     .gesture({ kind: "wave", manner: { variation: 1, consistency: 0 } }).node;
-  const dance = (intensity: number): IAutoMovieComposition =>
-    AutoMovieMotionHumanChain.subject(actor).act("dance", {
+  function dance(intensity: number): IAutoMovieComposition {
+    return AutoMovieMotionHumanChain.subject(actor).act("dance", {
       kind: "sway",
       bpm: 120,
       count: 4,
       manner: { intensity },
     }).node;
-  const danceVariation: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor).act(
-    "dance",
-    {
+  }
+  const danceVariation: IAutoMovieComposition =
+    AutoMovieMotionHumanChain.subject(actor).act("dance", {
       kind: "sway",
       bpm: 120,
       count: 4,
       manner: { variation: 1 },
-    },
-  ).node;
-  const swim: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor).act("swim", {
+    }).node;
+  const swim: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
+    actor,
+  ).act("swim", {
     kind: "frontCrawl",
     count: 2,
     water: 1.2,
   }).node;
-  const squat = (pace: number): IAutoMovieComposition =>
-    AutoMovieMotionHumanChain.subject(actor).act("exercise", {
+  function squat(pace: number): IAutoMovieComposition {
+    return AutoMovieMotionHumanChain.subject(actor).act("exercise", {
       kind: "squat",
       count: 2,
       manner: { pace },
     }).node;
-  const wave: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor).gesture({
+  }
+  const wave: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
+    actor,
+  ).gesture({
     kind: "wave",
     manner: { variation: 1 },
   }).node;
-  const stand: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor).stand({
+  const stand: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
+    actor,
+  ).stand({
     hold: 2,
   }).node;
-  const walk: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor).walk({
+  const walk: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
+    actor,
+  ).walk({
     to: { x: 0, y: 0, z: 2.4 },
   }).node;
   const look: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor)
@@ -84,37 +97,43 @@ export function* motionDiversityCases(
       },
       duration: 0.6,
     }).node;
-  const level = (
+  function level(
     composition: IAutoMovieComposition,
     name: "novice" | "amateur" | "trained" | "elite",
-  ): IVariant => ({
-    label: name,
-    seed,
-    proficiency: { level: name },
-    composition,
-  });
+  ): IVariant {
+    return {
+      label: name,
+      seed,
+      proficiency: { level: name },
+      composition,
+    };
+  }
   const waveLevels: IPair = {
     name: "diversity-wave-level",
     variants: [level(wave, "novice"), level(wave, "trained")],
     feature: "rightHand",
     phaseEvents: WAVE_PHASES,
   };
-  const squatDepth = (depth: "quarter" | "parallel"): IVariant => ({
-    label: depth,
-    seed,
-    proficiency: trained,
-    composition: AutoMovieMotionHumanChain.subject(actor).act("exercise", {
-      kind: "squat",
-      depth,
-      count: 1,
-    }).node,
-  });
-  const flowVariants = (
+  function squatDepth(depth: "quarter" | "parallel"): IVariant {
+    return {
+      label: depth,
+      seed,
+      proficiency: trained,
+      composition: AutoMovieMotionHumanChain.subject(actor).act("exercise", {
+        kind: "squat",
+        depth,
+        count: 1,
+      }).node,
+    };
+  }
+  function flowVariants(
     pose: (flow: -1 | 1) => IAutoMovieComposition,
-  ): readonly [IVariant, IVariant] => [
-    { label: "bound", seed, proficiency: trained, composition: pose(1) },
-    { label: "free", seed, proficiency: trained, composition: pose(-1) },
-  ];
+  ): readonly [IVariant, IVariant] {
+    return [
+      { label: "bound", seed, proficiency: trained, composition: pose(1) },
+      { label: "free", seed, proficiency: trained, composition: pose(-1) },
+    ];
+  }
   const walkFlow: IPair = {
     name: "diversity-walk-flow",
     variants: flowVariants(
@@ -369,8 +388,8 @@ const WAVE_PHASES: readonly string[] = ["strokeStart", "strokeEnd"];
 function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   const body: IAutoMovieMotionHumanBody = figure.body;
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const make = (variant: IVariant): AutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  function make(variant: IVariant): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: variant.seed,
       performers: [
         {
@@ -383,6 +402,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
       ],
       composition: variant.composition,
     });
+  }
   const a: AutoMovieMotionHumanPerformance = make(pair.variants[0]);
   const b: AutoMovieMotionHumanPerformance = make(pair.variants[1]);
   const marks: readonly IPhaseMark[] = phaseMarks(a, b, pair.phaseEvents ?? []);
@@ -440,15 +460,25 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         label: `${seconds.toFixed(3)} s`,
       }),
     );
-  const actual = (take: AutoMovieMotionHumanPerformance, seconds: number): IAutoMoviePose =>
-    take.pose("a", Math.min(seconds, take.duration));
-  const read = (take: AutoMovieMotionHumanPerformance, seconds: number): IAutoMovieVector3 => {
+  function actual(
+    take: AutoMovieMotionHumanPerformance,
+    seconds: number,
+  ): IAutoMoviePose {
+    return take.pose("a", Math.min(seconds, take.duration));
+  }
+  function read(
+    take: AutoMovieMotionHumanPerformance,
+    seconds: number,
+  ): IAutoMovieVector3 {
     const bones = take.bones("a", Math.min(seconds, take.duration));
     const feature = bones.get(pair.feature)!.worldPosition;
     return pair.relativeToHips === true
-      ? AutoMovieEngineVector3.subtract(feature, bones.get("hips")!.worldPosition)
+      ? AutoMovieEngineVector3.subtract(
+          feature,
+          bones.get("hips")!.worldPosition,
+        )
       : feature;
-  };
+  }
   const largest: number = Math.max(
     ...grid.map((seconds: number): number =>
       AutoMovieEngineVector3.distance(read(a, seconds), read(b, seconds)),
@@ -471,7 +501,9 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
       const snapshot: string[] = probes.map((seconds): string =>
         JSON.stringify(actual(take, seconds)),
       );
-      const fresh: AutoMovieMotionHumanPerformance = make(pair.variants[index]!);
+      const fresh: AutoMovieMotionHumanPerformance = make(
+        pair.variants[index]!,
+      );
       return [...probes]
         .reverse()
         .every((seconds: number, reverse: number): boolean => {
@@ -560,7 +592,8 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
                   pose.root?.translation ?? origin,
                   offset,
                 ),
-                rotation: pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+                rotation:
+                  pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
                 scale: pose.root?.scale ?? { x: 1, y: 1, z: 1 },
               },
             };
@@ -623,8 +656,8 @@ function phaseMarks(
   names: readonly string[],
 ): readonly IPhaseMark[] {
   const selected: ReadonlySet<string> = new Set(names);
-  const events = (take: AutoMovieMotionHumanPerformance): [string, number][] =>
-    take
+  function events(take: AutoMovieMotionHumanPerformance): [string, number][] {
+    return take
       .segments("a")
       .flatMap(({ start, plan }, index): [string, number][] =>
         plan.events
@@ -635,6 +668,7 @@ function phaseMarks(
           ]),
       )
       .sort((x, y): number => x[1] - y[1]);
+  }
   const right: Map<string, number> = new Map(events(b));
   const result: IPhaseMark[] = [{ name: "start", seconds: [0, 0] }];
   for (const [name, x] of events(a)) {
@@ -680,13 +714,17 @@ function outcome(
   pair: IPair,
   a: AutoMovieMotionHumanPerformance,
   b: AutoMovieMotionHumanPerformance,
-  read: (take: AutoMovieMotionHumanPerformance, seconds: number) => IAutoMovieVector3,
+  read: (
+    take: AutoMovieMotionHumanPerformance,
+    seconds: number,
+  ) => IAutoMovieVector3,
 ): IMotionCaptureCase.IVerdict | undefined {
-  const equal: (x: number, y: number) => boolean = (x, y) =>
-    Math.abs(x - y) <= 1e-9;
+  function equal(x: number, y: number): boolean {
+    return Math.abs(x - y) <= 1e-9;
+  }
   if (pair.name === "diversity-wave-seed") {
-    const strokes = (take: AutoMovieMotionHumanPerformance): number[] =>
-      take
+    function strokes(take: AutoMovieMotionHumanPerformance): number[] {
+      return take
         .segments("a")
         .map(
           ({ plan }: IAutoMovieMotionHumanSegment): number =>
@@ -696,6 +734,7 @@ function outcome(
                 .share) *
             plan.duration,
         );
+    }
     const lengths: number[] = strokes(a);
     const other: number[] = strokes(b);
     return {

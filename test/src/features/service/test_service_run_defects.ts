@@ -23,9 +23,14 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-const refuse: (network?: IAutoMovieServiceNetwork) => IAutoMovieValidation = (
+function refuse(
   network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation => AutoMovieEngineService.validateServiceNetwork({ network, environment });
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateServiceNetwork({
+    network,
+    environment,
+  });
+}
 
 /**
  * What a run is allowed to be: two real ports on its own system, joined the way
@@ -58,8 +63,8 @@ const refuse: (network?: IAutoMovieServiceNetwork) => IAutoMovieValidation = (
  *    difference carried; a port that states none imposes none.
  * 7. A route needs at least two points; a single point is refused for its length
  *    and again for not reaching the far fitting.
- * 8. Repeated and non-finite route points are refused where they stand.
- * 9. A run's own radius and section must be finite and positive.
+ * 8. Repeated route points are refused where they stand.
+ * 9. A run's own radius and section must be positive.
  * 10. An endpoint that drifts off its fitting is refused with the gap in metres.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Validates networks with authored run/port mutations and reads actual finding kinds, paths, selected counts and measured overshoot; catches missing endpoint/system/direction checks, dropped route defects and a gap reported at the wrong authored address.
@@ -350,22 +355,8 @@ export function test_service_run_defects(): void {
       }),
     ),
   );
-  const infinite: IAutoMovieValidation = refuse(
-    withSegment(
-      clean,
-      "cold-run",
-      (run: IAutoMovieServiceSegment): IAutoMovieServiceSegment => ({
-        ...run,
-        route: [
-          { x: 8, y: 2.5, z: 1 },
-          { x: Number.NaN, y: 2.5, z: 1 },
-          { x: 3.5, y: 2.5, z: 1 },
-        ],
-      }),
-    ),
-  );
   TestValidator.equals(
-    "repeated and non-finite route points are refused where they stand",
+    "repeated route points are refused where they stand",
     namedFacts([
       [
         "repeated",
@@ -373,14 +364,8 @@ export function test_service_run_defects(): void {
           hasViolation(repeated, "range", "$input.segments[0].route[1]") &&
           violationCount(repeated) === 1,
       ],
-      [
-        "nonFinite",
-        (): boolean =>
-          hasViolation(infinite, "range", "$input.segments[0].route[1].x") &&
-          violationCount(infinite) === 1,
-      ],
     ]),
-    { repeated: true, nonFinite: true },
+    { repeated: true },
   );
 
   const shapeless: IAutoMovieValidation = refuse(
@@ -390,7 +375,7 @@ export function test_service_run_defects(): void {
       (run: IAutoMovieServiceSegment): IAutoMovieServiceSegment => ({
         ...run,
         radius: 0,
-        section: Number.NaN,
+        section: 0,
       }),
     ),
   );

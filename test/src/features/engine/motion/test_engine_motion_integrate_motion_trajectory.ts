@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionTrajectoryFailure,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineMotionTrajectoryFailure,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
@@ -65,14 +65,19 @@ const decay: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
 ): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [-x[0]!] });
 
 /** The refusal message of one run, or null when it runs. */
-const refusal: (
+function refusal(
   props: Partial<IAutoMovieIntegrateMotionTrajectory.IProps>,
-) => boolean = (
-  props: Partial<IAutoMovieIntegrateMotionTrajectory.IProps>,
-): boolean =>
-  throwsError(() =>
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({ f: decay, x0: [1], t0: 0, t1: 1, ...props }),
+): boolean {
+  return throwsError(() =>
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      f: decay,
+      x0: [1],
+      t0: 0,
+      t1: 1,
+      ...props,
+    }),
   );
+}
 
 /**
  * `integrateMotionTrajectory` solves x' = f(t, x) and reads the solution at any
@@ -103,10 +108,10 @@ const refusal: (
  * 10. The orientation with body rate (2 cos 3t, 3, 2 sin 3t) keeps that rate on
  *     both sides of each interior knot, read by one-sided stencils of offset
  *     1e-5 s.
- * 11. A matrix state `X' = t^5 E01` from the identity is `I + T^6 E01 / 6`.
- *     The test checks its off-diagonal entry at scales 1, 1e-3, and 1e3 using
- *     a relative integration tolerance of 1e-10. Error blocks must partition
- *     the state.
+ * 11. A matrix state `X' = t^5 E01` from the identity is `I + T^6 E01 / 6`. The
+ *     test checks its off-diagonal entry at scales 1, 1e-3, and 1e3 using a
+ *     relative integration tolerance of 1e-10. Error blocks must partition the
+ *     state.
  * 12. A tolerance of 1e-290 against a rate that differs at every second is refused
  *     after the step maximum, and a fixed step of the least positive double
  *     over one second is refused before any reading.
@@ -134,7 +139,12 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
     nclose(ramp.at(2).x[0]!, 2, FIXED_STEP_ERROR),
   );
   const fixed: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({ f: decay, x0: [1], t0: 0, t1: 2 });
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      f: decay,
+      x0: [1],
+      t0: 0,
+      t1: 2,
+    });
   TestValidator.predicate(
     "decay",
     nclose(fixed.at(1).x[0]!, Math.exp(-1), FIXED_STEP_ERROR),
@@ -205,11 +215,18 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
   }
   TestValidator.predicate(
     "the top precesses and stays unit",
-    topAgrees && AutoMovieEngineQuaternion.angle(top.at(0).q!, top.at(2).q!) > 0,
+    topAgrees &&
+      AutoMovieEngineQuaternion.angle(top.at(0).q!, top.at(2).q!) > 0,
   );
-  const at2: (h: number) => number = (h: number): number =>
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({ f: decay, x0: [1], t0: 0, t1: 2, h }).at(2)
-      .x[0]!;
+  function at2(h: number): number {
+    return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      f: decay,
+      x0: [1],
+      t0: 0,
+      t1: 2,
+      h,
+    }).at(2).x[0]!;
+  }
   const ratio: number = (at2(0.2) - at2(0.1)) / (at2(0.1) - at2(0.05));
   TestValidator.predicate("fourth order", ratio > 12 && ratio < 20);
   const pulsed: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
@@ -247,10 +264,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
       .slice(1, -1),
   );
   TestValidator.predicate("steps follow the pulse", near < far / 10);
-  const once: (h: number) => IAutoMovieIntegrateMotionTrajectory.ITrajectory = (
-    h: number,
-  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory =>
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+  function once(h: number): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: decay,
       x0: [1],
       t0: 0,
@@ -258,6 +273,7 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
       h,
       tolerance: { relative: 0, absolute: 1 },
     });
+  }
   let published: boolean = once(0.4).knots === 2;
   for (const h of [0.4, 0.2])
     for (const theta of [1, 0.5])
@@ -267,13 +283,14 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
         DOPRI5_ROUNDING,
       );
   TestValidator.predicate("the published DOPRI5 step", published);
-  const order: (theta: number) => number = (theta: number): number =>
-    Math.round(
+  function order(theta: number): number {
+    return Math.round(
       Math.log2(
         Math.abs(once(0.4).at(0.4 * theta).x[0]! - Math.exp(-0.4 * theta)) /
           Math.abs(once(0.2).at(0.2 * theta).x[0]! - Math.exp(-0.2 * theta)),
       ),
     );
+  }
   TestValidator.equals("observed orders", [order(1), order(0.5)], [6, 5]);
   const dense: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
@@ -312,9 +329,9 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
       t1: 1,
       h: 0.25,
     });
-  const quaternionAt: (seconds: number) => IAutoMovieQuaternion = (
-    seconds: number,
-  ): IAutoMovieQuaternion => spin.at(seconds).q!;
+  function quaternionAt(seconds: number): IAutoMovieQuaternion {
+    return spin.at(seconds).q!;
+  }
   let stencilHolds: boolean = spin.times.length > 2;
   for (let index: number = 1; index + 1 < spin.times.length; ++index) {
     const knot: number = spin.times[index]!;
@@ -370,13 +387,13 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
   let readings: number = 0;
   const bits: Float64Array = new Float64Array(1);
   const words: Uint32Array = new Uint32Array(bits.buffer);
-  const noise: (t: number) => number = (t: number): number => {
+  function noise(t: number): number {
     bits[0] = t;
     let hash: number = Math.imul(words[0]! ^ 0x9e3779b9, 0x85ebca6b);
     hash = Math.imul(hash ^ words[1]! ^ (hash >>> 13), 0xc2b2ae35);
     hash ^= hash >>> 16;
     return (hash >>> 0) / 4294967296;
-  };
+  }
   TestValidator.predicate(
     "a tolerance below roundoff ends at the step maximum",
     refusal({

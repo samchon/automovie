@@ -1,10 +1,9 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
-import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { Box3, Frustum, Matrix4, Plane, Vector3 } from "three";
 
+import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
-import { isFloat32Point } from "../isFloat32Point";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 
 /*
@@ -50,7 +49,7 @@ export function measureCameraFrameEdge(
       : toBox(props.bounds);
   if (box === undefined)
     return {
-      status: "unmeasured",
+      success: false,
       reason: "No certified placed subject bounds for the delivery projection.",
     };
 
@@ -60,7 +59,7 @@ export function measureCameraFrameEdge(
   const crossed: number[] = [];
   for (let i: number = 0; i < 4; ++i)
     if (crossesFrustumPlane(box, sides[i]!)) crossed.push(i);
-  if (crossed.length === 0) return { status: "inside" };
+  if (crossed.length === 0) return { success: true, type: "inside" };
 
   // 2. Extents past each crossed edge, over the box beyond the near plane.
   const reach: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
@@ -75,12 +74,13 @@ export function measureCameraFrameEdge(
     for (let i: number = 0; i < 4; ++i)
       if (past[i]! > slack[i]!) reach[i] = Math.max(reach[i]!, past[i]!);
   }
-  const crossings: AutoMovieRenderInspectionCamera.IFrameEdgeCrossing[] = crossed.map(
-    (i: number): AutoMovieRenderInspectionCamera.IFrameEdgeCrossing =>
-      reach[i] !== -Infinity
-        ? { side: SIDES[i]!, extent: reach[i]! }
-        : { side: SIDES[i]! },
-  );
+  const crossings: AutoMovieRenderInspectionCamera.IFrameEdgeCrossing[] =
+    crossed.map(
+      (i: number): AutoMovieRenderInspectionCamera.IFrameEdgeCrossing =>
+        reach[i] !== -Infinity
+          ? { side: SIDES[i]!, extent: reach[i]! }
+          : { side: SIDES[i]! },
+    );
 
   // A box whose drawn part stays inside every edge leaves nothing for an edge to cut.
   if (
@@ -90,17 +90,20 @@ export function measureCameraFrameEdge(
     )
   )
     return {
-      status: "crossed",
+      success: true,
+      type: "crossed",
       crossings,
-      surface: { status: "clear", triangles: 0 },
+      surface: { success: true, type: "clear", triangles: 0 },
     };
   return {
-    status: "crossed",
+    success: true,
+    type: "crossed",
     crossings,
     surface:
       meshes === undefined
         ? {
-            status: "unmeasured",
+            success: false,
+            type: "unmeasured",
             reason:
               "A drawable of the subject has vertices the CPU cannot reproduce.",
           }
@@ -118,27 +121,18 @@ export function measureCameraFrameEdge(
  * Three orders the normalized inward planes right, left, bottom, top, far,
  * near.
  */
-const SIDES: readonly AutoMovieRenderInspectionCamera.IAutoMovieRenderInspectionFrameEdgeSide[] = [
-  "right",
-  "left",
-  "bottom",
-  "top",
-];
-
+const SIDES: readonly AutoMovieRenderInspectionCamera.IAutoMovieRenderInspectionFrameEdgeSide[] =
+  ["right", "left", "bottom", "top"];
 
 /*
- * Copy and admit a certified envelope, rejecting empty or non-finite boxes.
+ * Copy a certified envelope, rejecting an empty one, which has no extent.
  */
 function toBox(input: IAutoMovieSubjectBox): Box3 | undefined {
   const box: Box3 = new Box3(
     new Vector3(input.min.x, input.min.y, input.min.z),
     new Vector3(input.max.x, input.max.y, input.max.z),
   );
-  return !box.isEmpty() &&
-    isFloat32Point(box.min) &&
-    isFloat32Point(box.max)
-    ? box
-    : undefined;
+  return box.isEmpty() ? undefined : box;
 }
 
 /*

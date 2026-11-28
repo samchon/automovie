@@ -61,7 +61,9 @@ export namespace MotionPlaceVerdicts {
       ).point,
     );
     const arm: number = body.measure.upperArm + body.measure.forearm;
-    const share = (value: number): string => (value / arm).toFixed(2);
+    function share(value: number): string {
+      return (value / arm).toFixed(2);
+    }
     return {
       name,
       passed:

@@ -27,16 +27,15 @@ export function test_engine_raised_lettering(): void {
   const font: IAutoMovieFont = AutoMovieIngestFont.decode(
     syntheticTrueTypeFont(),
   );
-  const raise: (depth: number) => IAutoMovieMesh = (
-    depth: number,
-  ): IAutoMovieMesh =>
-    AutoMovieEngineTypography.buildRaisedLettering({
+  function raise(depth: number): IAutoMovieMesh {
+    return AutoMovieEngineTypography.buildRaisedLettering({
       font,
       text: "L",
       size: 1,
       box: { width: 1, height: 1 },
       depth,
     });
+  }
   const mesh: IAutoMovieMesh = raise(0.01);
 
   // 1. Volume by the divergence theorem.

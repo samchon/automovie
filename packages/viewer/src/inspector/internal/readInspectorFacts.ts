@@ -1,4 +1,10 @@
-import { type IAutoMovieRenderApplyInspectionProps, type IAutoMovieRenderDrawScene, type IAutoMovieRenderViewerViewpoint, AutoMovieRenderSubjectViewpoint, AutoMovieRenderInspectionPath } from "@automovie/render";
+import {
+  AutoMovieRenderInspectionPath,
+  AutoMovieRenderSubjectViewpoint,
+  type IAutoMovieRenderApplyInspectionProps,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderViewerViewpoint,
+} from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../IAutoMovieViewerInspectorScene";
 
@@ -11,17 +17,9 @@ import type { IAutoMovieViewerInspectorScene } from "../IAutoMovieViewerInspecto
  * Paths are listed before any inspection adds its own objects to the scene, so
  * the caller reads the facts before applying one.
  */
-export function readInspectorFacts(props: {
-  /*
-   * The created subject, placed at `seconds`.
-   */
-  instance: IAutoMovieRenderDrawScene;
-
-  /*
-   * The placed second.
-   */
-  seconds: number;
-}): IAutoMovieViewerInspectorScene.IFacts {
+export function readInspectorFacts(
+  props: IReadInspectorFactsProps,
+): IAutoMovieViewerInspectorScene.IFacts {
   const { instance }: typeof props = props;
   const marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]> =
     instance.marks?.(props.seconds) ?? [];
@@ -45,4 +43,16 @@ export function readInspectorFacts(props: {
     durationSeconds: instance.durationSeconds,
     fps: instance.fps,
   };
+}
+
+interface IReadInspectorFactsProps {
+  /*
+   * The created subject, placed at `seconds`.
+   */
+  instance: IAutoMovieRenderDrawScene;
+
+  /*
+   * The placed second.
+   */
+  seconds: number;
 }

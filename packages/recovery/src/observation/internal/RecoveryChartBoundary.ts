@@ -17,8 +17,8 @@ import { AutoMovieRecoveryBezierFit as F } from "../../fitting/AutoMovieRecovery
  * require a separate segmentation authority.
  */
 export function RecoveryChartBoundary(
-  policy: Parameters<IAutoMovieRecoveryChartBoundary.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartBoundary.Operation> {
+  policy: IAutoMovieRecoveryChartBoundary.IPolicy,
+): IAutoMovieRecoveryChartBoundary.IResult {
   type Value = {
     id: string;
     points: readonly Readonly<AutoMovieVector3Tuple>[];
@@ -27,20 +27,15 @@ export function RecoveryChartBoundary(
     knots: number[];
   };
   const registry: Map<string, Value> = new Map();
-  const corners: Map<
-    string,
-    { id: string; point: Readonly<AutoMovieVector3Tuple> }
-  > = new Map();
-  if (!(policy.cornerDegrees > 0 && policy.cornerDegrees < 180))
+  const corners: Map<string, IRecoveryChartBoundaryCornersEntry> = new Map();
+  if (policy.cornerDegrees <= 0 || policy.cornerDegrees >= 180)
     throw new Error(
       "Boundary corner policy must lie strictly between zero and 180 degrees",
     );
-  const get: ReturnType<IAutoMovieRecoveryChartBoundary.Operation>["get"] = (
+  const get: IAutoMovieRecoveryChartBoundary.IResult["get"] = (
     word: readonly string[],
     pointsMm: readonly Readonly<AutoMovieVector3Tuple>[],
-  ): ReturnType<
-    ReturnType<IAutoMovieRecoveryChartBoundary.Operation>["get"]
-  > => {
+  ): IAutoMovieRecoveryChartBoundary.IFittedBoundary => {
     if (
       word.length !== pointsMm.length ||
       word.length < 2 ||
@@ -56,27 +51,26 @@ export function RecoveryChartBoundary(
     const points: Readonly<AutoMovieVector3Tuple>[] = reversed
       ? [...pointsMm].reverse()
       : [...pointsMm];
-    const registerCorner = (i: number): string => {
-        const previous:
-          | { id: string; point: Readonly<AutoMovieVector3Tuple> }
-          | undefined = corners.get(word[i]!);
-        if (
-          previous &&
-          previous.point.some(
-            (x: number, k: number): boolean => x !== pointsMm[i]![k],
-          )
+    function registerCorner(i: number): string {
+      const previous: IRecoveryChartBoundaryPrevious | undefined = corners.get(
+        word[i]!,
+      );
+      if (
+        previous &&
+        previous.point.some(
+          (x: number, k: number): boolean => x !== pointsMm[i]![k],
         )
-          throw new Error(
-            "One private corner identity has conflicting physical observations",
-          );
-        const corner: { id: string; point: Readonly<AutoMovieVector3Tuple> } =
-          previous ?? {
-            id: `corner.${corners.size}`,
-            point: pointsMm[i]!,
-          };
-        corners.set(word[i]!, corner);
-        return corner.id;
-    };
+      )
+        throw new Error(
+          "One private corner identity has conflicting physical observations",
+        );
+      const corner: IRecoveryChartBoundaryCorner = previous ?? {
+        id: `corner.${corners.size}`,
+        point: pointsMm[i]!,
+      };
+      corners.set(word[i]!, corner);
+      return corner.id;
+    }
     const cornerIds: [string, string] = [
       registerCorner(0),
       registerCorner(word.length - 1),
@@ -94,12 +88,7 @@ export function RecoveryChartBoundary(
       );
     if (!value) {
       const corners: number[] = [],
-        accepted: {
-          span: number;
-          first: number;
-          last: number;
-          parameters: readonly number[];
-        }[] = [];
+        accepted: IRecoveryChartBoundaryAcceptedItem[] = [];
       for (let i: number = 1; i + 1 < points.length; i++) {
         const a: number[] = points[i]!.map(
             (x: number, k: number): number => x - points[i - 1]![k]!,
@@ -108,7 +97,8 @@ export function RecoveryChartBoundary(
             (x: number, k: number): number => x - points[i]![k]!,
           );
         const denominator: number = Math.hypot(...a) * Math.hypot(...b);
-        if (!(denominator > 0) || denominator === Infinity)
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+        if (denominator <= 0 || denominator === Infinity)
           throw new Error(
             "A private boundary observation edge is collapsed or unrepresentable",
           );
@@ -216,4 +206,26 @@ export function RecoveryChartBoundary(
     };
   };
   return { get, size: (): number => registry.size };
+}
+
+interface IRecoveryChartBoundaryCornersEntry {
+  id: string;
+  point: Readonly<AutoMovieVector3Tuple>;
+}
+
+interface IRecoveryChartBoundaryPrevious {
+  id: string;
+  point: Readonly<AutoMovieVector3Tuple>;
+}
+
+interface IRecoveryChartBoundaryCorner {
+  id: string;
+  point: Readonly<AutoMovieVector3Tuple>;
+}
+
+interface IRecoveryChartBoundaryAcceptedItem {
+  span: number;
+  first: number;
+  last: number;
+  parameters: readonly number[];
 }

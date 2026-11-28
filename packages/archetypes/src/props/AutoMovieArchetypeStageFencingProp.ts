@@ -1,7 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageFencingProp as createStageFencingPropImplementation } from "./internal/createStageFencingProp";
-import { StageBladeConstruction } from "./internal/StageBladeConstruction";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
+import { StageBladeConstruction } from "./internal/StageBladeConstruction";
+import { StageFencingPropRecipe } from "./internal/StageFencingPropRecipe";
+import { createStageFencingProp as createStageFencingPropImplementation } from "./internal/createStageFencingProp";
 
 /** Public operations for Auto Movie Archetype Stage Fencing Prop. */
 export namespace AutoMovieArchetypeStageFencingProp {
@@ -13,17 +14,21 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * declares its point; the sabre, which also touches with its blade, declares
    * the edge of its whole blade above the guard.
    *
-   * @param params The scene identity and optional display length in metres, with
-   *   the chosen fencing silhouette.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene identity and optional display length in metres,
+   *   with the chosen fencing silhouette.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params: AutoMovieArchetypeStageFencingProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageFencingProp.Affordance,
-  AutoMovieArchetypeStageFencingProp.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStageFencingProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageFencingProp.Affordance,
+    AutoMovieArchetypeStageFencingProp.Dimension
+  > {
     return createStageFencingPropImplementation(params, seed);
   }
 
@@ -45,10 +50,11 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * Technical Rules, the sabre's valid hit), taken from the guard's end at
    * 0.2.
    */
-  export const SABRE_EDGE: StageBladeConstruction.Span = [0.2, 1];
+  export const SABRE_EDGE: StageBladeConstruction.Span =
+    StageFencingPropRecipe.SABRE_EDGE;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = ["foil", "epee", "sabre"] as const;
+  export const KINDS = StageFencingPropRecipe.KINDS;
 
   /** The selected profile within this form. */
   export type Kind = (typeof KINDS)[number];
@@ -60,4 +66,5 @@ export namespace AutoMovieArchetypeStageFencingProp {
   > {
     /** The profile with the required outline. */
     kind: Kind;
-  }}
+  }
+}

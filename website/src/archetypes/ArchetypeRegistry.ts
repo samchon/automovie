@@ -1,9 +1,11 @@
 import * as archetypes from "@automovie/archetypes";
+
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 
 /** Stable authored IDs whose package owners are namespaces with `.create`. */
 const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeCargoPod: "createCargoPod",
+  AutoMovieArchetypeScenicContainer: "createScenicContainer",
   AutoMovieArchetypeDesktopKeyboard: "createDesktopKeyboard",
   AutoMovieArchetypeLaptop: "createLaptop",
   AutoMovieArchetypeRadio: "createRadio",
@@ -195,12 +197,14 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypePoolWater: "createPoolWater",
   AutoMovieArchetypePuttingGreen: "createPuttingGreen",
   AutoMovieArchetypeSnowboard: "createSnowboard",
+  AutoMovieArchetypeRunnerSled: "createRunnerSled",
   AutoMovieArchetypeSurfboard: "createSurfboard",
   AutoMovieArchetypeBasketballHoop: "createBasketballHoop",
   AutoMovieArchetypeFieldGoal: "createFieldGoal",
   AutoMovieArchetypeLacrosseCrosse: "createLacrosseCrosse",
   AutoMovieArchetypeLariat: "createLariat",
   AutoMovieArchetypeTennisNet: "createTennisNet",
+  AutoMovieArchetypeBowlingPin: "createBowlingPin",
   AutoMovieArchetypeVolleyballNet: "createVolleyballNet",
   AutoMovieArchetypeBugle: "createBugle",
   AutoMovieArchetypeGuitar: "createGuitar",
@@ -398,6 +402,21 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypePaper: "createPaper",
 };
 
+/**
+ * Stable authored IDs of producers an owner publishes beside `.create`, by
+ * owner and member, so saved scenes keep their pre-namespace IDs.
+ */
+const STABLE_MEMBER_IDS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  AutoMovieArchetypeInstrument: {
+    createCymbal: "createCymbal",
+    createDrumstick: "createDrumstick",
+    createViolinBow: "createViolinBow",
+  },
+  AutoMovieArchetypeRailCarriage: { createPlatform: "createRailPlatform" },
+};
+
 /** The website's local resolver for the installed archetype package. */
 export namespace ArchetypeRegistry {
   /** A model the website can display or place. */
@@ -457,18 +476,24 @@ export namespace ArchetypeRegistry {
       ([id, names]: [string, readonly string[]]): IFamily => ({
         id,
         factories: names.flatMap((name: string): IFactory[] => {
-          const value: unknown = Reflect.get(archetypes, name);
+          // Only the stable ID tables name producers, so renaming an SDK owner cannot change a saved ID.
+          const owner: unknown = Reflect.get(archetypes, name);
+          if (!isRecord(owner)) return [];
+          const factories: IFactory[] = [];
           const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
-          if (stableId !== undefined && isRecord(value)) {
-            const create: unknown = Reflect.get(value, "create");
-            if (isFactory(create))
-              return [
-                record(stableId, `archetypes.${name}.create`, create),
-              ];
+          const create: unknown = Reflect.get(owner, "create");
+          if (stableId !== undefined && isFactory(create))
+            factories.push(
+              record(stableId, `archetypes.${name}.create`, create),
+            );
+          for (const [member, id] of Object.entries(
+            STABLE_MEMBER_IDS[name] ?? {},
+          )) {
+            const made: unknown = Reflect.get(owner, member);
+            if (isFactory(made))
+              factories.push(record(id, `archetypes.${name}.${member}`, made));
           }
-          return /^create[A-Z]/.test(name) && isFactory(value)
-            ? [record(name, `archetypes.${name}`, value)]
-            : [];
+          return factories;
         }),
       }),
     );
@@ -486,10 +511,6 @@ export namespace ArchetypeRegistry {
       }
       return found;
     }
-    const value: unknown = Object.hasOwn(archetypes, id)
-      ? (archetypes as Readonly<Record<string, unknown>>)[id]
-      : undefined;
-    if (isFactory(value)) return record(id, `archetypes.${id}`, value);
     return families()
       .flatMap((family: IFamily) => family.factories)
       .find((factory: IFactory) => factory.id === id);
@@ -497,12 +518,9 @@ export namespace ArchetypeRegistry {
 
   /** Every stable root and nested factory ID in the family table. */
   export function factoryIds(): string[] {
-    const collect: (factory: IFactory) => string[] = (
-      factory: IFactory,
-    ): string[] => [
-      factory.id,
-      ...Object.values(factory.producers).flatMap(collect),
-    ];
+    function collect(factory: IFactory): string[] {
+      return [factory.id, ...Object.values(factory.producers).flatMap(collect)];
+    }
     return families().flatMap((family: IFamily) =>
       family.factories.flatMap(collect),
     );
@@ -510,16 +528,9 @@ export namespace ArchetypeRegistry {
 
   /** Stable top-level producer IDs available through the installed package. */
   export function rootIds(): string[] {
-    const roots: string[] = Object.entries(archetypes)
-      .filter(
-        ([id, value]: [string, unknown]): boolean =>
-          /^create[A-Z]/.test(id) && typeof value === "function",
-      )
-      .map(([id]: [string, unknown]): string => id);
-    for (const family of families())
-      for (const factory of family.factories)
-        if (!roots.includes(factory.id)) roots.push(factory.id);
-    return roots;
+    return families().flatMap((family: IFamily): string[] =>
+      family.factories.map((factory: IFactory): string => factory.id),
+    );
   }
 
   /** Builds through the same lookup used for readiness and gallery rendering. */
@@ -572,7 +583,9 @@ export namespace ArchetypeRegistry {
       expression: "AutoMovieArchetypeBicycle.ride",
       build: (model, course) =>
         archetypes.AutoMovieArchetypeBicycle.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeBicycle.ride>[0],
+          model as Parameters<
+            typeof archetypes.AutoMovieArchetypeBicycle.ride
+          >[0],
           course,
         ),
     },
@@ -580,7 +593,9 @@ export namespace ArchetypeRegistry {
       expression: "AutoMovieArchetypeMotorcycle.ride",
       build: (model, course) =>
         archetypes.AutoMovieArchetypeMotorcycle.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeMotorcycle.ride>[0],
+          model as Parameters<
+            typeof archetypes.AutoMovieArchetypeMotorcycle.ride
+          >[0],
           course,
         ),
     },
@@ -588,7 +603,9 @@ export namespace ArchetypeRegistry {
       expression: "AutoMovieArchetypeHorseRide.ride",
       build: (model, course) =>
         archetypes.AutoMovieArchetypeHorseRide.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeHorseRide.ride>[0],
+          model as Parameters<
+            typeof archetypes.AutoMovieArchetypeHorseRide.ride
+          >[0],
           course,
         ),
     },
@@ -596,7 +613,9 @@ export namespace ArchetypeRegistry {
       expression: "AutoMovieArchetypeQuadruped.ride",
       build: (model, course) =>
         archetypes.AutoMovieArchetypeQuadruped.ride(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeQuadruped.ride>[0],
+          model as Parameters<
+            typeof archetypes.AutoMovieArchetypeQuadruped.ride
+          >[0],
           course,
         ),
     },
@@ -610,7 +629,7 @@ export namespace ArchetypeRegistry {
           course,
         ),
     },
-};
+  };
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
   const NAMESPACE_OWNERS: ReadonlyMap<IFactory["call"], string> = new Map(
@@ -631,7 +650,8 @@ export namespace ArchetypeRegistry {
     factory: IFactory["call"],
   ): IFactory {
     const owner: string | undefined = NAMESPACE_OWNERS.get(factory);
-    const table: string = owner === undefined ? expression : `archetypes.${owner}`;
+    const table: string =
+      owner === undefined ? expression : `archetypes.${owner}`;
     const metadata: IFactoryMetadata = factoryMetadata(
       owner === undefined ? factory : Reflect.get(archetypes, owner),
     );

@@ -40,14 +40,12 @@ export function gatePerformShotRegionOverlaps(
   synthesize: IAutoMovieActionSynthesizer,
 ): void {
   const duration: number = context.performance.duration;
-  const byActor: Map<
-    string,
-    { action: IAutoMovieActionCall; index: number }[]
-  > = new Map();
+  const byActor: Map<string, IGatePerformShotRegionOverlapsByActorEntryItem[]> =
+    new Map();
   actions.forEach((action: IAutoMovieActionCall, index: number): void => {
     if (action.verb === "frame") return;
     for (const actor of performShotActors(action)) {
-      const list: { action: IAutoMovieActionCall; index: number }[] =
+      const list: IGatePerformShotRegionOverlapsListItem[] =
         byActor.get(actor) ?? [];
       list.push({ action, index });
       byActor.set(actor, list);
@@ -74,9 +72,7 @@ export function gatePerformShotRegionOverlaps(
       carried.set(action, content);
       return content;
     }
-    const sorted: { action: IAutoMovieActionCall; index: number }[] = [
-      ...list,
-    ].sort(
+    const sorted: IGatePerformShotRegionOverlapsSortedItem[] = [...list].sort(
       (
         a: { action: IAutoMovieActionCall },
         b: { action: IAutoMovieActionCall },
@@ -168,4 +164,19 @@ function carriedContent(
       content.expression = true;
   }
   return content;
+}
+
+interface IGatePerformShotRegionOverlapsByActorEntryItem {
+  action: IAutoMovieActionCall;
+  index: number;
+}
+
+interface IGatePerformShotRegionOverlapsListItem {
+  action: IAutoMovieActionCall;
+  index: number;
+}
+
+interface IGatePerformShotRegionOverlapsSortedItem {
+  action: IAutoMovieActionCall;
+  index: number;
 }

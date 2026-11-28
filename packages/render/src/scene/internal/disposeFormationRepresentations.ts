@@ -8,9 +8,9 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * Host-owned promoted heroes and model input declarations are never disposed.
  * Shared material identities are released once across the supplied tiers.
  */
-export const disposeFormationRepresentations: (
+export function disposeFormationRepresentations(
   representations: Iterable<IFormationTierRepresentation>,
-) => void = (representations: Iterable<IFormationTierRepresentation>): void => {
+): void {
   const geometries: Set<THREE.BufferGeometry> = new Set<THREE.BufferGeometry>();
   const shadows: Set<NonNullable<IFormationTierRepresentation["shadows"]>> =
     new Set<NonNullable<IFormationTierRepresentation["shadows"]>>();
@@ -48,4 +48,4 @@ export const disposeFormationRepresentations: (
           texture.dispose(),
     ),
   ]);
-};
+}

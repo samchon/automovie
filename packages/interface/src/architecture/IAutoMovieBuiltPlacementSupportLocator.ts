@@ -13,10 +13,14 @@ import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlace
  */
 export type IAutoMovieBuiltPlacementSupportLocator =
   | IAutoMovieBuiltPlacementBodyLocator
-  | {
-      /** Address an authored support surface and its height rule. */
-      kind: "surface";
+  | IAutoMovieBuiltPlacementSupportLocator.ISurface;
 
-      /** Stable surface identity inside the queried built environment. */
-      id: string;
-    };
+export namespace IAutoMovieBuiltPlacementSupportLocator {
+  export interface ISurface {
+    /** Address an authored support surface and its height rule. */
+    kind: "surface";
+
+    /** Stable surface identity inside the queried built environment. */
+    id: string;
+  }
+}

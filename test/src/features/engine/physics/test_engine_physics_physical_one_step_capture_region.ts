@@ -38,11 +38,11 @@ export function test_engine_physics_physical_one_step_capture_region(): void {
     { x: -0.1, y: 0.05 },
   ]);
   const omega: number = 3.2;
-  const region = (
+  function region(
     capture: Polygon.IPoint,
     remaining: number,
-  ): Polygon.IPoint[] =>
-    Region.compute({
+  ): Polygon.IPoint[] {
+    return Region.compute({
       support: "left",
       remaining,
       capture,
@@ -51,8 +51,10 @@ export function test_engine_physics_physical_one_step_capture_region(): void {
       footWidth: 0.1,
       range: 0.6,
     });
-  const on = (polygon: readonly Polygon.IPoint[], p: Polygon.IPoint): boolean =>
-    Polygon.signedDistance(polygon, p) <= PhysicalTolerance.ACCUMULATED;
+  }
+  function on(polygon: readonly Polygon.IPoint[], p: Polygon.IPoint): boolean {
+    return Polygon.signedDistance(polygon, p) <= PhysicalTolerance.ACCUMULATED;
+  }
 
   // 1. The fan opens right of a left foot, within the range.
   const fan: Polygon.IPoint[] = Region.reachable("left", 0.1, 0.6);

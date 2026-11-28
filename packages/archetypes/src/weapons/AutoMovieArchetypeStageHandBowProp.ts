@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageHandBowProp as createStageHandBowPropImplementation } from "./internal/createStageHandBowProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
+import { StageHandBowPropRecipe } from "./internal/StageHandBowPropRecipe";
+import { createStageHandBowProp as createStageHandBowPropImplementation } from "./internal/createStageHandBowProp";
 
 /** Public operations for Auto Movie Archetype Stage Hand Bow Prop. */
 export namespace AutoMovieArchetypeStageHandBowProp {
@@ -12,15 +13,19 @@ export namespace AutoMovieArchetypeStageHandBowProp {
    *
    * @param params An inert display model, its silhouette dimensions, and the
    *   scene id.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params: AutoMovieArchetypeStageHandBowProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageHandBowProp.Affordance,
-  AutoMovieArchetypeStageHandBowProp.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStageHandBowProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageHandBowProp.Affordance,
+    AutoMovieArchetypeStageHandBowProp.Dimension
+  > {
     return createStageHandBowPropImplementation(params, seed);
   }
 
@@ -53,7 +58,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   export type Affordance = AutoMovieArchetypeBow.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = ["longbow", "recurve", "horseBow"] as const;
+  export const KINDS = StageHandBowPropRecipe.KINDS;
 
   /** The selected profile within this form. */
   export type Kind = (typeof KINDS)[number];
@@ -69,4 +74,5 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     model?: Model;
     /** A legacy catalogue selector available on the horse-bow silhouette. */
     weight?: AutoMovieArchetypeBow.Weight;
-  }}
+  }
+}

@@ -21,9 +21,9 @@ import { InspectionScene } from "../../internal/InspectionScene";
  * 3. The scene is left where the last seek placed it, x = 3.
  * 4. A seek that rejects for one second rejects the sampling with that seek's own
  *    error.
- * 5. A nonfinite requested time is refused before any scene seek. A removed
- *    object and a same-named replacement form distinct segments. The same object
- *    under a replacement ancestor also starts another segment.
+ * 5. A negative requested time is refused before any scene seek. A removed object
+ *    and a same-named replacement form distinct segments. The same object under
+ *    a replacement ancestor also starts another segment.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the sequential seek, refusal and object-identity cases.
  * @evidence contracts/development/testing.md#behavioral-verification Uses the public sampler with an in-memory scene, explicit seeks and a real removal and replacement.
@@ -34,9 +34,7 @@ export async function test_render_scene_sample_inspection_trails(): Promise<void
   const stage: THREE.Scene = InspectionScene.scene(mover);
   const log: string[] = [];
   let busy: boolean = false;
-  const late: (seconds: number) => Promise<void> = async (
-    seconds: number,
-  ): Promise<void> => {
+  async function late(seconds: number): Promise<void> {
     if (busy) log.push("overlap");
     busy = true;
     log.push(`start ${seconds}`);
@@ -46,7 +44,7 @@ export async function test_render_scene_sample_inspection_trails(): Promise<void
     mover.position.set(seconds, 0, 0);
     log.push(`placed ${seconds}`);
     busy = false;
-  };
+  }
 
   // 1. Positions at the asked seconds.
   const [trail]: IAutoMovieInspectionTrail[] =
@@ -81,12 +79,10 @@ export async function test_render_scene_sample_inspection_trails(): Promise<void
   TestValidator.equals("left at the last seek", mover.position.x, 3);
 
   // 4. A failing seek.
-  const failing: (seconds: number) => Promise<void> = async (
-    seconds: number,
-  ): Promise<void> => {
+  async function failing(seconds: number): Promise<void> {
     if (seconds === 1) throw new Error("no pose at 1 s");
     mover.position.set(seconds, 0, 0);
-  };
+  }
   const message: string = await AutoMovieRenderInspection.sampleTrails({
     scene: stage,
     pattern: "mover",
@@ -100,15 +96,24 @@ export async function test_render_scene_sample_inspection_trails(): Promise<void
   TestValidator.equals("the seek's own error", message, "no pose at 1 s");
 
   let visited = 0;
-  await assert.rejects(AutoMovieRenderInspection.sampleTrails({
-    scene: stage, pattern: "mover", times: [0, NaN],
-    seek: async () => { visited++; },
-  }), /finite/u);
+  await assert.rejects(
+    AutoMovieRenderInspection.sampleTrails({
+      scene: stage,
+      pattern: "mover",
+      times: [0, -1],
+      seek: async () => {
+        visited++;
+      },
+    }),
+    /nonnegative/u,
+  );
   assert.equal(visited, 0);
 
   const replacement = InspectionScene.quad("mover", 0, 0.2);
   const segments = await AutoMovieRenderInspection.sampleTrails({
-    scene: stage, pattern: "mover", times: [0, 1, 2, 3],
+    scene: stage,
+    pattern: "mover",
+    times: [0, 1, 2, 3],
     seek: async (seconds) => {
       if (seconds === 0) mover.position.set(0, 0, 0);
       else if (seconds === 1) stage.remove(mover);
@@ -118,10 +123,21 @@ export async function test_render_scene_sample_inspection_trails(): Promise<void
       }
     },
   });
-  assert.deepEqual(segments.map(({ times, positions }) => [times, positions]), [
-    [[0], [0, 0, 0]], [[2, 3], [2, 0, 0, 3, 0, 0]],
-  ]);
-  assert(!AutoMovieRenderInspection.markTrails(segments, 1).some(({ kind }) => kind === "trail/now"));
+  assert.deepEqual(
+    segments.map(({ times, positions }) => [times, positions]),
+    [
+      [[0], [0, 0, 0]],
+      [
+        [2, 3],
+        [2, 0, 0, 3, 0, 0],
+      ],
+    ],
+  );
+  assert(
+    !AutoMovieRenderInspection.markTrails(segments, 1).some(
+      ({ kind }) => kind === "trail/now",
+    ),
+  );
 
   const firstParent = new THREE.Group();
   firstParent.name = "anchor";
@@ -141,5 +157,8 @@ export async function test_render_scene_sample_inspection_trails(): Promise<void
       }
     },
   });
-  assert.deepEqual(reparented.map(({ times }) => times), [[0], [1]]);
+  assert.deepEqual(
+    reparented.map(({ times }) => times),
+    [[0], [1]],
+  );
 }

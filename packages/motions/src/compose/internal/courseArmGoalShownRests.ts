@@ -51,8 +51,9 @@ export function courseArmGoalShownRests(
   const body: IAutoMovieMotionHumanBody = context.body;
   const out: Map<courseArmGoal.Limb, IAutoMovieMotionHumanArmAngles.IAngles> =
     new Map();
-  const limb = (arm: courseArmGoal.IArm): courseArmGoal.Limb =>
-    `${arm.side}Arm`;
+  function limb(arm: courseArmGoal.IArm): courseArmGoal.Limb {
+    return `${arm.side}Arm`;
+  }
   const step: number = AutoMovieMotionHumanArmCourse.STEP;
   const instants: number[] = plan.events
     .map((event: IAutoMovieMotionEvent): number => event.share * plan.duration)

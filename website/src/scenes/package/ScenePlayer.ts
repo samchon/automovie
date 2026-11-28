@@ -2,6 +2,8 @@ import {
   AutoMovieRenderFrameGrid,
   AutoMovieRenderHumanPolygon,
   AutoMovieRenderSceneLayout,
+  AutoMovieRenderSceneRenderMode,
+  AutoMovieRenderSceneResource,
   type IAutoMovieRenderModelObject,
 } from "@automovie/render";
 import * as THREE from "three";
@@ -18,7 +20,10 @@ import type { IScenePlayer } from "../structures/IScenePlayer";
 import { SceneArchetype } from "./SceneArchetype";
 import { scenePracticalLight } from "./scenePracticalLight";
 
-/** A drawn prop: its moving group, its articulated parts by id and the practical lights it carries. */
+/**
+ * A drawn prop: its moving group, its articulated parts by id and the practical
+ * lights it carries.
+ */
 interface IPropDrawing {
   /** The prop's world group, moved by its frame. */
   group: THREE.Group;
@@ -33,8 +38,8 @@ interface IPropDrawing {
 /**
  * Plays a take the take worker computed: the polygon man of every performer,
  * drawn by `@automovie/render` from the take's rest bones, and every placed
- * archetype, posed at any second from the take's track. This module computes
- * no motion and imports neither the motion nor the Human package.
+ * archetype, posed at any second from the take's track. This module computes no
+ * motion and imports neither the motion nor the Human package.
  */
 export namespace ScenePlayer {
   /** Metres between the floor grid's lines. */
@@ -59,9 +64,11 @@ export namespace ScenePlayer {
    * @param scene The scene's record.
    * @param take The take's index.
    * @param signal Aborted when the view stops waiting.
-   * @param baked Where the first take was baked, which plays from its bytes; a take never baked is computed instead.
+   * @param baked Where the first take was baked, which plays from its bytes; a
+   *   take never baked is computed instead.
    * @returns The player.
-   * @throws {Error} When the packages refuse the take, the worker fails, a baked take is broken, or `signal` aborts.
+   * @throws {Error} When the packages refuse the take, the worker fails, a
+   *   baked take is broken, or `signal` aborts.
    */
   export async function load(
     scene: IScene,
@@ -108,11 +115,8 @@ export namespace ScenePlayer {
       0,
     );
     if (
-      !Number.isFinite(take.duration) ||
       take.duration < 0 ||
-      !Number.isFinite(track.fps) ||
       track.fps <= 0 ||
-      !Number.isInteger(track.frames) ||
       track.frames < 1 ||
       (track.duration !== undefined &&
         (track.duration !== take.duration ||
@@ -146,11 +150,15 @@ export namespace ScenePlayer {
       take.reflection,
     );
     const figures: AutoMovieRenderHumanPolygon.IDrawing[] = take.figures.map(
-      (figure: ITake.IFigure, i: number): AutoMovieRenderHumanPolygon.IDrawing => {
-        const drawing: AutoMovieRenderHumanPolygon.IDrawing = AutoMovieRenderHumanPolygon.build({
-          bones: figure.bones,
-          posed: first[i]!,
-        });
+      (
+        figure: ITake.IFigure,
+        i: number,
+      ): AutoMovieRenderHumanPolygon.IDrawing => {
+        const drawing: AutoMovieRenderHumanPolygon.IDrawing =
+          AutoMovieRenderHumanPolygon.build({
+            bones: figure.bones,
+            posed: first[i]!,
+          });
         const group: THREE.Group = new THREE.Group();
         group.matrixAutoUpdate = false;
         group.matrix.copy(reflect);
@@ -174,7 +182,8 @@ export namespace ScenePlayer {
         const lights: ((seconds: number) => void)[] = [];
         if (placed !== undefined) {
           const archetype: SceneArchetype.Model = SceneArchetype.model(placed);
-          const model: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(archetype);
+          const model: IAutoMovieRenderModelObject =
+            AutoMovieRenderSceneLayout.buildModel(archetype);
           group.add(model.object);
           parts = model.parts;
           for (const light of record.practicalLights ?? [])
@@ -182,13 +191,8 @@ export namespace ScenePlayer {
               lights.push(
                 scenePracticalLight(group, archetype, take.timeline, light),
               );
-          disposers.push((): void =>
-            model.object.traverse((node: THREE.Object3D): void => {
-              if (!(node instanceof THREE.Mesh)) return;
-              node.geometry.dispose();
-              for (const material of [node.material].flat())
-                (material as THREE.Material).dispose();
-            }),
+          disposers.push(
+            AutoMovieRenderSceneResource.createSubtreeRetirement(model.object),
           );
         }
         scene.add(group);
@@ -196,7 +200,7 @@ export namespace ScenePlayer {
       },
     );
 
-    const seek: (seconds: number) => void = (seconds: number): void => {
+    function seek(seconds: number): void {
       const sampled: SceneTrack.IPlacement[][] = SceneTrack.sample(
         track,
         seconds,
@@ -222,7 +226,7 @@ export namespace ScenePlayer {
           }
         },
       );
-    };
+    }
     seek(0);
 
     // Start with the drawn bodies and props, then include every recorded
@@ -297,10 +301,7 @@ export namespace ScenePlayer {
           i & 4 ? box.max.z : box.min.z,
         ).sub(centre),
     );
-    const fit: (toward: THREE.Vector3, ratio: number) => number = (
-      toward: THREE.Vector3,
-      ratio: number,
-    ): number => {
+    function fit(toward: THREE.Vector3, ratio: number): number {
       if (record.camera.distance !== undefined) return record.camera.distance;
       const right: THREE.Vector3 = new THREE.Vector3(0, 1, 0)
         .cross(toward)
@@ -317,7 +318,7 @@ export namespace ScenePlayer {
         );
       }
       return needed * 1.1;
-    };
+    }
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
       fieldOfView,
       aspect,
@@ -326,14 +327,12 @@ export namespace ScenePlayer {
         fit(VIEWS["side"], aspect) +
         bounds.radius * 4,
     );
-    const frame: (view: IScene.ICamera["view"]) => void = (
-      view: IScene.ICamera["view"],
-    ): void => {
+    function frame(view: IScene.ICamera["view"]): void {
       camera.position
         .copy(centre)
         .addScaledVector(VIEWS[view], fit(VIEWS[view], camera.aspect));
       camera.lookAt(centre);
-    };
+    }
     frame(record.camera.view);
 
     return {
@@ -345,7 +344,9 @@ export namespace ScenePlayer {
       centre: centre.toArray() as [number, number, number],
       seek,
       frame,
-      dispose: (): void => disposers.forEach((d: () => void): void => d()),
+      dispose: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+        AutoMovieRenderSceneRenderMode.restoreState(disposers);
+      }),
     };
   }
 }

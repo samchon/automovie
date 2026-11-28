@@ -1,6 +1,6 @@
-import type { AuthoredLayer } from "../AuthoredLayer";
-import type { IProductionConfigProps } from "../IProductionConfigProps";
 import type { AutoMovieEvidenceProductionStage } from "../AutoMovieEvidenceProductionStage";
+import type { AuthoredLayer } from "./AuthoredLayer";
+import type { IProductionConfigProps } from "./IProductionConfigProps";
 
 /*
  * Reads one layer's construction stage, treating an omitted brief stage as

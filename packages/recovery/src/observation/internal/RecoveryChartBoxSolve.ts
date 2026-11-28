@@ -3,7 +3,7 @@ import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
 /*
  * Minimize sum_axis(0.5*x' H x - rhs' x) on the supplied original control box.
  * H is an exactly symmetric sparse positive-semidefinite Gram matrix supplied
- * by the caller. This helper validates finite entries, distinct sparse
+ * by the caller. This helper validates distinct sparse
  * addresses, reciprocal symmetry and nonnegative diagonals; it does not certify
  * PSD or rank. An exactly zero diagonal requires an exactly zero row and three
  * zero RHS entries. Such an unseen coordinate uses scale one and retains its
@@ -11,7 +11,7 @@ import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
  *
  * Dii=1/sqrt(Hii), x=Dy, Hs=DHD and bs=Db give the same real-arithmetic
  * objective and box after scaling. FISTA projects in y, with objective-based
- * momentum restarts. Numeric scaling is binary64; failed finite/feasible
+ * momentum restarts. Numeric scaling is binary64; failed feasible
  * transformations throw rather than adding a regularizer or perturbing H.
  * Active bounds retain original endpoints. Termination uses the original
  * infinity norm of G_L(x)=L*(x-proj(x-gradient/L)). An equivalent component
@@ -29,61 +29,41 @@ import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
  * fresh momentum and retains that feasible best.
  */
 export function RecoveryChartBoxSolve(
-  input: Parameters<IAutoMovieRecoveryChartBoxSolve.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartBoxSolve.Operation> {
+  input: IAutoMovieRecoveryChartBoxSolve.IInput,
+): IAutoMovieRecoveryChartBoxSolve.IResult {
   const count: number = input.hessian.length,
     width: number = 3 * count;
   if (
     input.rhs.length !== width ||
     input.lower.length !== 3 ||
     input.upper.length !== 3 ||
-    !Number.isSafeInteger(input.maxIterations) ||
     input.maxIterations < 1 ||
-    !Number.isFinite(input.gradientTolerance) ||
     input.gradientTolerance < 0
   )
     throw new Error(
-      "Box solve requires finite dimensions, bounds, RHS and explicit iteration/gradient budgets",
+      "Box solve requires matching dimensions, bounds, RHS and explicit iteration/gradient budgets",
     );
-  for (let axis: number = 0; axis < 3; axis++) {
-    const lower: number = input.lower[axis]!,
-      upper: number = input.upper[axis]!;
-    if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower > upper)
-      throw new Error("Box endpoints must be finite and ordered on each axis");
-  }
-  for (const value of input.rhs)
-    if (!Number.isFinite(value))
-      throw new Error("Box RHS requires three finite entries per control");
+  for (let axis: number = 0; axis < 3; axis++)
+    if (input.lower[axis]! > input.upper[axis]!)
+      throw new Error("Box endpoints must be ordered on each axis");
   if (
     input.initialValues !== undefined &&
     (input.initialValues.length !== width ||
       Array.from(input.initialValues).some(
         (value: number, i: number): boolean =>
-          !Number.isFinite(value) ||
-          value < input.lower[i % 3]! ||
-          value > input.upper[i % 3]!,
+          value < input.lower[i % 3]! || value > input.upper[i % 3]!,
       ))
   )
     throw new Error(
-      "Initial values require exactly three finite feasible original coordinates per control",
+      "Initial values require exactly three feasible original coordinates per control",
     );
   const rows: Map<number, number>[] = Array.from(
     input.hessian,
     (entries: readonly (readonly [number, number])[]): Map<number, number> => {
-      if (!entries) throw new Error("Every control requires a sparse Gram row");
       const row: Map<number, number> = new Map();
       for (const entry of entries) {
-        if (
-          entry?.length !== 2 ||
-          !Number.isSafeInteger(entry[0]) ||
-          entry[0] < 0 ||
-          entry[0] >= count ||
-          row.has(entry[0]) ||
-          !Number.isFinite(entry[1])
-        )
-          throw new Error(
-            "Sparse Gram entries need unique valid addresses and finite values",
-          );
+        if (entry[0] < 0 || entry[0] >= count || row.has(entry[0]))
+          throw new Error("Sparse Gram entries need unique valid addresses");
         row.set(entry[0], entry[1]);
       }
       return row;
@@ -106,7 +86,7 @@ export function RecoveryChartBoxSolve(
         "A zero Gram diagonal must be an unseen exact zero row with zero RHS",
       );
     scales[i] = diagonal > 0 ? 1 / Math.sqrt(diagonal) : 1;
-    if (!(scales[i]! > 0))
+    if (scales[i]! <= 0)
       throw new Error("Diagonal congruence scale is unrepresentable");
     if (diagonal > 0)
       minimumPositiveDiagonal =
@@ -124,8 +104,6 @@ export function RecoveryChartBoxSolve(
     }
     originalLipschitz = Math.max(originalLipschitz, sum);
   }
-  if (!Number.isFinite(originalLipschitz))
-    throw new Error("Original Gram row norm is unrepresentable");
   const scaled: [number, number][][] = rows.map(
     (row: Map<number, number>, i: number): [number, number][] =>
       [...row].map(([j, value]: [number, number]): [number, number] => {
@@ -135,7 +113,11 @@ export function RecoveryChartBoxSolve(
           value *
           Math.max(scales[i]!, scales[j]!) *
           Math.min(scales[i]!, scales[j]!);
-        if ((value !== 0 && coefficient === 0) || !Number.isFinite(coefficient))
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+        if (
+          (value !== 0 && coefficient === 0) ||
+          Math.abs(coefficient) === Infinity
+        )
           throw new Error("Scaled Gram entry is unrepresentable");
         return [j, coefficient];
       }),
@@ -146,8 +128,6 @@ export function RecoveryChartBoxSolve(
     for (const [, value] of row) sum += Math.abs(value);
     scaledLipschitz = Math.max(scaledLipschitz, sum);
   }
-  if (!Number.isFinite(scaledLipschitz))
-    throw new Error("Scaled Gram row norm is unrepresentable");
   const scaledRhs: Float64Array = Float64Array.from(
     input.rhs,
     (value: number, i: number): number => value * scales[Math.floor(i / 3)]!,
@@ -162,9 +142,10 @@ export function RecoveryChartBoxSolve(
     (_: unknown, i: number): number =>
       input.upper[i % 3]! / scales[Math.floor(i / 3)]!,
   );
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     [scaledRhs, lo, hi].some((vector: Float64Array): boolean =>
-      vector.some((value: number): boolean => !Number.isFinite(value)),
+      vector.some((value: number): boolean => Math.abs(value) === Infinity),
     ) ||
     scaledRhs.some(
       (value: number, i: number): boolean => value === 0 && input.rhs[i] !== 0,
@@ -179,10 +160,7 @@ export function RecoveryChartBoxSolve(
     throw new Error("Scaled RHS or box is unrepresentable");
 
   // Original qualification never subtracts nearly equal projected coordinates.
-  const metric: (values: Float64Array, gradient: Float64Array) => number = (
-    values: Float64Array,
-    gradient: Float64Array,
-  ): number => {
+  function metric(values: Float64Array, gradient: Float64Array): number {
     let result: number = 0;
     for (let i: number = 0; i < width; i++) {
       const g: number = gradient[i]!;
@@ -197,11 +175,8 @@ export function RecoveryChartBoxSolve(
       );
     }
     return result;
-  };
-  const evaluate: (values: Float64Array, gradient: Float64Array) => number = (
-    values: Float64Array,
-    gradient: Float64Array,
-  ): number => {
+  }
+  function evaluate(values: Float64Array, gradient: Float64Array): number {
     let objective: number = 0;
     for (let i: number = 0; i < count; i++)
       for (let k: number = 0; k < 3; k++) {
@@ -211,15 +186,16 @@ export function RecoveryChartBoxSolve(
         const at: number = 3 * i + k;
         gradient[at] = product - input.rhs[at]!;
         objective += values[at]! * (product / 2 - input.rhs[at]!);
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
         if (
-          !Number.isFinite(product) ||
-          !Number.isFinite(gradient[at]) ||
-          !Number.isFinite(objective)
+          [product, gradient[at]!, objective].some(
+            (value: number): boolean => Math.abs(value) === Infinity,
+          )
         )
           throw new Error("Original quadratic evaluation is unrepresentable");
       }
     return objective;
-  };
+  }
   const current: Float64Array =
     input.initialValues === undefined
       ? Float64Array.from({ length: width }, (_: unknown, i: number): number =>
@@ -230,8 +206,6 @@ export function RecoveryChartBoxSolve(
     current,
     (value: number, i: number): number => value / scales[Math.floor(i / 3)]!,
   );
-  if (scaledStart.some((value: number): boolean => !Number.isFinite(value)))
-    throw new Error("Scaled starting coordinates are unrepresentable");
   let y: Float64Array = scaledStart,
     search: Float64Array = y.slice(),
     momentum: number = 1;
@@ -267,11 +241,7 @@ export function RecoveryChartBoxSolve(
           : raw >= hi[i]!
             ? input.upper[i % 3]!
             : raw * scales[Math.floor(i / 3)]!;
-      if (
-        !Number.isFinite(next[i]) ||
-        next[i]! < input.lower[i % 3]! ||
-        next[i]! > input.upper[i % 3]!
-      )
+      if (next[i]! < input.lower[i % 3]! || next[i]! > input.upper[i % 3]!)
         throw new Error(
           "Scaled proposal cannot represent a feasible original control",
         );

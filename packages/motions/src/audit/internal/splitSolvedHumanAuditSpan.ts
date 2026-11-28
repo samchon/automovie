@@ -24,13 +24,14 @@ export function splitSolvedHumanAuditSpan(
   solved: readonly splitSolvedHumanAuditSpan.IContact[],
   owns: (window: IAutoMovieMotionHumanContactWindow) => boolean,
 ): IAutoMovieMotionHumanAuditMotion.ISpan[] {
-  if (!(span.entryTime < owned.to && owned.from < span.end)) return [span];
+  if (span.entryTime >= owned.to || owned.from >= span.end) return [span];
   const from: number = Math.max(span.entryTime, owned.from);
   const to: number = Math.min(span.end, owned.to);
-  const share: (seconds: number) => number = (seconds: number): number =>
-    span.plan.duration > 0
+  function share(seconds: number): number {
+    return span.plan.duration > 0
       ? Math.min(1, Math.max(0, (seconds - span.start) / span.plan.duration))
       : 0;
+  }
   const inside: IAutoMovieMotionHumanAuditMotion.ISpan = {
     ...span,
     entryTime: from,

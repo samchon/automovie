@@ -1,9 +1,9 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBathtub } from "../AutoMovieArchetypeBathtub";
-import type { AutoMovieArchetype } from "../../core/index";
-import { FixtureDraw } from "./FixtureDraw";
-import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
-import { SanitaryConstruction } from "./SanitaryConstruction";
 import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
+import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
+import { FixtureDraw } from "./FixtureDraw";
+import { SanitaryConstruction } from "./SanitaryConstruction";
 
 /*
  * A wall-backed bathtub with a front rim and a well floor.
@@ -21,7 +21,10 @@ import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
 export function createBathtub(
   params: AutoMovieArchetypeBathtub.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeBathtub.Affordance, AutoMovieArchetypeBathtub.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeBathtub.Affordance,
+  AutoMovieArchetypeBathtub.Dimension
+> {
   return FixtureDraw.installed<
     AutoMovieArchetypeBathtub.Affordance,
     AutoMovieArchetypeSanitary.Dimension

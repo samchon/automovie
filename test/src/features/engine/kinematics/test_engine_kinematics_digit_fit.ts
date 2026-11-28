@@ -1,4 +1,11 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematicsChains } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineKinematicsChains,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieFitDigitToTarget,
@@ -15,8 +22,8 @@ import { throwsError } from "../../internal/throwsError";
 /**
  * Digit kinematics on the humanoid hand: `fitDigitToTarget` puts a point of the
  * distal phalanx on a world point with the digit's own joints, and
- * `AutoMovieEngineKinematicsChains.curlChainUntilContact` closes a chain proximal first until a phalanx touches
- * a collider or its range stops it.
+ * `AutoMovieEngineKinematicsChains.curlChainUntilContact` closes a chain
+ * proximal first until a phalanx touches a collider or its range stops it.
  *
  * Fixture: the average adult's left index finger (proximal, intermediate,
  * distal), read with the humanoid axes and rest frames; the effector is the
@@ -29,6 +36,8 @@ import { throwsError } from "../../internal/throwsError";
  * 3. With no collider the curl flexes every joint, the gap positive.
  * 4. A 0.2 m sphere on the finger's base keeps the chain where it is, the gap not
  *    positive; a zero step is refused.
+ * 5. A thicker chain stops earlier on a small sphere in its path, and per-phalanx
+ *    radii equal to a uniform radius stop at the same angles.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers reaching, free curl, contact-limited curl and malformed joint or rate controls.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves a real stock digit fixture, then calls the fitting and curl operations directly. It compares the target residual and probes a collider at the finger base.
@@ -37,7 +46,10 @@ import { throwsError } from "../../internal/throwsError";
 export async function test_engine_kinematics_digit_fit(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const skeleton = body.skeleton;
-  const jointAxes = AutoMovieEngineKinematics.skeletonJointAxes(skeleton, AutoMovieEngineHumanoidJointAxes);
+  const jointAxes = AutoMovieEngineKinematics.skeletonJointAxes(
+    skeleton,
+    AutoMovieEngineHumanoidJointAxes,
+  );
   const bones: AutoMovieHumanoidBone[] = [
     "leftIndexProximal",
     "leftIndexIntermediate",
@@ -48,13 +60,17 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     root: null,
     joints: [],
   };
-  const world = (
+  function world(
     pose: IAutoMoviePose,
     name: AutoMovieHumanoidBone,
-  ): IAutoMovieResolvedBone =>
-    AutoMovieEngineKinematics.resolvePose(pose, skeleton, jointAxes, AutoMovieEngineHumanoidRestFrame).find(
-      (b: IAutoMovieResolvedBone): boolean => b.bone === name,
-    )!;
+  ): IAutoMovieResolvedBone {
+    return AutoMovieEngineKinematics.resolvePose(
+      pose,
+      skeleton,
+      jointAxes,
+      AutoMovieEngineHumanoidRestFrame,
+    ).find((b: IAutoMovieResolvedBone): boolean => b.bone === name)!;
+  }
   const flexed: IAutoMoviePose = {
     ...rest,
     joints: bones.map((bone: AutoMovieHumanoidBone, i: number) => ({
@@ -84,22 +100,26 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   TestValidator.predicate(
     "reached",
     fitted.residual <= 1e-5 &&
-      Math.abs(AutoMovieEngineVector3.distance(fitted.point, T) - fitted.residual) <= 1e-12,
+      Math.abs(
+        AutoMovieEngineVector3.distance(fitted.point, T) - fitted.residual,
+      ) <= 1e-12,
   );
 
   // 2.
   TestValidator.predicate(
     "no joints",
     throwsError(
-      (): unknown => AutoMovieEngineKinematics.fitDigitToTarget({ ...input, bones: [] }),
+      (): unknown =>
+        AutoMovieEngineKinematics.fitDigitToTarget({ ...input, bones: [] }),
       "needs the digit's joints",
     ),
   );
   TestValidator.predicate(
     "rate",
     throwsError(
-      (): unknown => AutoMovieEngineKinematics.fitDigitToTarget({ ...input, rate: 0 }),
-      "rate must be finite and positive",
+      (): unknown =>
+        AutoMovieEngineKinematics.fitDigitToTarget({ ...input, rate: 0 }),
+      "rate must be positive",
     ),
   );
 
@@ -140,7 +160,10 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
           kind: "sphere",
           radius: 0.2,
         },
-        frame: { position: base, rotation: AutoMovieEngineQuaternion.identity() },
+        frame: {
+          position: base,
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
       },
     ],
     jointAxes,
@@ -164,5 +187,64 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
         }),
       "curl step must be positive",
     ),
+  );
+
+  // 5. Each phalanx closes on its own radius. A small sphere where the distal
+  // joint passes at 45 degrees of proximal flexion stops a thicker chain
+  // earlier, and per-phalanx radii equal to a uniform radius close alike.
+  const crossing: IAutoMovieVector3 = world(
+    {
+      ...rest,
+      joints: [
+        {
+          bone: "leftIndexProximal",
+          flexion: 45,
+          abduction: null,
+          twist: null,
+        },
+      ],
+    },
+    "leftIndexDistal",
+  ).worldPosition;
+  function curled(
+    radius: number,
+    radii?: readonly number[],
+  ): readonly number[] {
+    return AutoMovieEngineKinematicsChains.curlChainUntilContact({
+      skeleton,
+      pose: rest,
+      chains: [{ ...chain, radius, ...(radii === undefined ? {} : { radii }) }],
+      colliders: [
+        {
+          shape: {
+            id: "pin",
+            material: "default",
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: AutoMovieEngineQuaternion.identity(),
+            },
+            kind: "sphere",
+            radius: 0.005,
+          },
+          frame: {
+            position: crossing,
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+        },
+      ],
+      jointAxes,
+      restFrames: AutoMovieEngineHumanoidRestFrame,
+    }).chains[0]!.flexion;
+  }
+  const thin: readonly number[] = curled(0.008);
+  const thick: readonly number[] = curled(0.012);
+  const perPhalanx: readonly number[] = curled(0.008, [0.012, 0.012, 0.012]);
+  TestValidator.predicate(
+    "per-phalanx radii are the radii the curl stops on",
+    thick[0]! < thin[0]! &&
+      perPhalanx.every(
+        (flexion: number, i: number): boolean =>
+          Math.abs(flexion - thick[i]!) <= 1e-9,
+      ),
   );
 }

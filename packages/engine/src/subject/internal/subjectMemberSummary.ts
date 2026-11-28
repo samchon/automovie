@@ -15,10 +15,10 @@ import { compareRenderIds } from "../../render/internal/compareRenderIds";
  * Parameter offset: Rank of the first id on the page, a whole number from 0.
  * Returns: The page summary.
  */
-export const subjectMemberSummary = (
+export function subjectMemberSummary(
   ids: readonly string[],
   offset: number,
-): IAutoMovieSubjectMemberSummary => {
+): IAutoMovieSubjectMemberSummary {
   const sorted: string[] = [...ids].sort(compareRenderIds);
   const start: number = Math.min(offset, sorted.length);
   const items: string[] = sorted.slice(
@@ -31,4 +31,4 @@ export const subjectMemberSummary = (
     items,
     omitted: sorted.length - items.length,
   };
-};
+}

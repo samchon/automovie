@@ -6,30 +6,31 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  struckSurface
-} from "../../../../../packages/motions/src/tasks/internal/struckSurface";
 import { TestValidator } from "@nestia/e2e";
 
+import { struckSurface } from "../../../../../packages/motions/src/tasks/internal/struckSurface";
+
 /** A struck surface contact turned by a rotation in its prop's frame. */
-const surface = (
+function surface(
   id: string,
   rotation: IAutoMovieQuaternion,
-): IAutoMovieAffordance => ({
-  id,
-  kind: "surface",
-  frame: {
-    translation: { x: 0, y: 0.9, z: 0 },
-    rotation,
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  extent: null,
-});
+): IAutoMovieAffordance {
+  return {
+    id,
+    kind: "surface",
+    frame: {
+      translation: { x: 0, y: 0.9, z: 0 },
+      rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+  };
+}
 
 /** A prop's reader, the prop standing still unturned. */
-const reader = (
+function reader(
   prop: Partial<IAutoMovieMotionHumanProp>,
-): IAutoMovieMotionHumanPropReader => {
+): IAutoMovieMotionHumanPropReader {
   const frame: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0.5 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -38,7 +39,7 @@ const reader = (
     prop: { subject: "drum", frame, points: {}, ...prop },
     frame: (): IAutoMovieRigidTransform => frame,
   };
-};
+}
 
 /**
  * `cymbalStrike` and `sideDrumStrike` admit their struck surface the same way

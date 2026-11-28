@@ -23,7 +23,7 @@ export namespace AutoMovieEngineContourSlit64 {
       ta: number = 0,
       tb: number = 0,
       best: number = Infinity;
-    const accept = (i: number, j: number, u: number, v: number): void => {
+    function accept(i: number, j: number, u: number, v: number): void {
       const p: AutoMovieVector3Tuple = add(
         a[i],
         mul(sub(a[(i + 1) % a.length], a[i]), u),
@@ -40,7 +40,7 @@ export namespace AutoMovieEngineContourSlit64 {
         ta = u;
         tb = v;
       }
-    };
+    }
     for (let i: number = 0; i < a.length; i++)
       for (let j: number = 0; j < b.length; j++) {
         const an: AutoMovieVector3Tuple = a[(i + 1) % a.length],
@@ -64,11 +64,11 @@ export namespace AutoMovieEngineContourSlit64 {
           if (u >= 0 && u <= 1 && v >= 0 && v <= 1) accept(i, j, u, v);
         }
       }
-    const open = (
+    function open(
       ring: AutoMovieVector3Tuple[],
       edge: number,
       t: number,
-    ): AutoMovieVector3Tuple[] => {
+    ): AutoMovieVector3Tuple[] {
       const next: number = (edge + 1) % ring.length;
       if (t === 0 || t === 1) {
         const start: number = t === 0 ? edge : next;
@@ -84,7 +84,7 @@ export namespace AutoMovieEngineContourSlit64 {
       );
       inserted(p, ring[edge], ring[next], t);
       return [p, ...ring.slice(edge + 1), ...ring.slice(0, edge + 1), p];
-    };
+    }
     return [...open(a, ai, ta), ...open(b, bi, tb)];
   }
 
@@ -107,12 +107,10 @@ export namespace AutoMovieEngineContourSlit64 {
 const add: typeof M.add = M.add,
   sub: typeof M.sub = M.sub,
   mul: typeof M.scale = M.scale;
-const dot: (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => number = (
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
 
-const dist: (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => number = (
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function dist(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}

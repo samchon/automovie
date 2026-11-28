@@ -37,19 +37,39 @@ export namespace IAutoMovieMotionPropWear {
    * the places they had when it was put on, never more than `slack` apart,
    * until a later grip takes the prop off and the parts are freed.
    */
-  export interface ILink {
+  export type ILink = Link | ISavedBone | ISavedTarget;
+
+  export type Link = IBone | ITarget;
+
+  export interface IBone extends ISlack {
+    type: "bone";
     /**
      * The wearer's other bound bone, such as the other wrist; absent when the
      * prop binds to a target.
      */
-    bone?: AutoMovieHumanoidBone;
+    bone: AutoMovieHumanoidBone;
+    target?: never;
+  }
 
+  export interface ITarget extends ISlack {
+    type: "target";
     /**
      * The scene point the worn bone is bound to, such as a chair's back; absent
      * when the prop binds a second bone.
      */
-    target?: IAutoMovieMotionTarget;
+    target: IAutoMovieMotionTarget;
+    bone?: never;
+  }
 
+  interface ISavedBone extends Omit<IBone, "type"> {
+    type?: never;
+  }
+
+  interface ISavedTarget extends Omit<ITarget, "type"> {
+    type?: never;
+  }
+
+  interface ISlack {
     /**
      * The most the two ends may separate, metres: a chain's or a rope's free
      * length.

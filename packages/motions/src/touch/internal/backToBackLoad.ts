@@ -56,6 +56,12 @@ export namespace backToBackLoad {
     /*
      * The mass model, made with the body.
      */
-    massModel: { mass: number; segments: readonly ISegment[] };
+    massModel: IBodyMassModel;
+  }
+
+  /** The `massModel` of `IBody`. */
+  export interface IBodyMassModel {
+    mass: number;
+    segments: readonly ISegment[];
   }
 }

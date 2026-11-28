@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type HandToolDraw } from "./internal/HandToolDraw";
 import { createHammer as createHammerImplementation } from "./internal/createHammer";
 
@@ -7,28 +7,32 @@ export namespace AutoMovieArchetypeHammer {
   /**
    * Build a hammer with its shaft along model `+Y`.
    *
-   * The power `grip` is near the butt and faces `-Z`. The head's working
-   * face lies at its positive-Z end.
+   * The power `grip` is near the butt and faces `-Z`. The head's working face
+   * lies at its positive-Z end.
    *
-   * @param params Optional scene ID and finite overall length, grip diameter or mass
+   * @param params Optional scene ID and overall length, grip diameter or mass
    *   admitted by the bands. The ID defaults to `tool`.
-   * @param seed Numeric seed for omitted values. Omit it for
-   *   0.3302 metres in length,
-   *   0.035 metres in grip diameter and 0.675 kilograms.
+   * @param seed Numeric seed for omitted values. Omit it for 0.3302 metres in
+   *   length, 0.035 metres in grip diameter and 0.675 kilograms.
    * @returns The shaft with its butt grasp and the head with its working face.
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
-  export function create(params?: Pick<
-    HandToolDraw.IParams,
-    "id" | "length" | "gripDiameter" | "mass"
-  >, seed?: number): AutoMovieArchetype<AutoMovieArchetypeHammer.Affordance, AutoMovieArchetypeHammer.Dimension> {
+  export function create(
+    params?: Pick<
+      HandToolDraw.IParams,
+      "id" | "length" | "gripDiameter" | "mass"
+    >,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeHammer.Affordance,
+    AutoMovieArchetypeHammer.Dimension
+  > {
     return createHammerImplementation(params, seed);
   }
 
   /** Power `grip` near the shaft butt and positive-Z head `face`. */
   export type Affordance = "face" | "grip";
 
-  /**
-   * Overall Y length and shaft grip diameter in metres. Mass is in kilograms.
-   */
-  export type Dimension = "gripDiameter" | "length" | "mass";}
+  /** Overall Y length and shaft grip diameter in metres. Mass is in kilograms. */
+  export type Dimension = "gripDiameter" | "length" | "mass";
+}

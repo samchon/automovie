@@ -1,12 +1,10 @@
-﻿import type {
+import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditGround
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -39,11 +37,11 @@ const ROUNDING: number = 1e-9;
 export async function test_motions_audit_auto_movie_motion_human_audit_ground_floor(): Promise<void> {
   // Reads every collider of the body (`HumanColliders.placed`), a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const read = (
+  function read(
     y: number,
     bank: number = 0,
-  ): IAutoMovieMotionHumanAuditMeasure =>
-    AutoMovieMotionHumanAuditGround.floor(
+  ): IAutoMovieMotionHumanAuditMeasure {
+    return AutoMovieMotionHumanAuditGround.floor(
       auditStanceMotion(body, {
         shift: () => ({ x: 0, y, z: 0 }),
         contacts: auditStanceMotion.plants({ kind: "ground", height: bank }),
@@ -52,6 +50,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_fl
       body,
       4,
     );
+  }
   TestValidator.equals("raised", read(0.5), {
     value: 0,
     seconds: 0,

@@ -61,7 +61,11 @@ export interface IAutoMovieShotProgram {
    * One authoritative sample time for every event the contract declares, inside
    * that event's window; undeclared or repeated ids are refused.
    */
-  eventSamples: Array<{
+  eventSamples: Array<IAutoMovieShotProgram.IEventSample>;
+}
+
+export namespace IAutoMovieShotProgram {
+  export type IEventSample = {
     /** Id of an event the registered contract declares. */
     id: string;
 
@@ -70,5 +74,5 @@ export interface IAutoMovieShotProgram {
      * contract window inclusive.
      */
     time: number;
-  }>;
+  };
 }

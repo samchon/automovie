@@ -1,12 +1,14 @@
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
+  IAutoMovieAnalyticOvalCurve64,
   IAutoMovieBernsteinCurvePiece64,
   IAutoMovieCurvePrimitive64,
   IAutoMovieEvaluateBernstein64,
   IAutoMovieEvaluateCurve64,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
 
@@ -25,25 +27,36 @@ export function evaluateCurve64(
   curve: IAutoMovieCurvePrimitive64,
   parameter: number,
 ): IAutoMovieEvaluateCurve64.IResult {
-  if (!Number.isFinite(parameter) || parameter < 0)
-    throw new Error("A finite nonnegative curve parameter is required");
+  if (parameter < 0)
+    throw new Error("A nonnegative curve parameter is required");
   assertCurve64(curve);
   if (curve.type === "analyticOval") {
     if (parameter > 1) throw new Error("An analytic oval uses one turn");
+    // Bound inside the narrowed branch, so the hoisted readers below see the
+    // oval variant.
+    const oval: IAutoMovieAnalyticOvalCurve64 = curve;
     const angle: number = 2 * Math.PI * parameter;
     const cos: number = Math.cos(angle);
     const sin: number = Math.sin(angle);
-    const at: (k: 0 | 1 | 2) => number = (k: 0 | 1 | 2): number =>
-      curve.center[k] +
-      curve.radiusU * cos * curve.u[k] +
-      curve.radiusV * sin * curve.v[k];
-    const turn: (k: 0 | 1 | 2) => number = (k: 0 | 1 | 2): number =>
-      2 *
-      Math.PI *
-      (-curve.radiusU * sin * curve.u[k] + curve.radiusV * cos * curve.v[k]);
+    function at(k: 0 | 1 | 2): number {
+      return (
+        oval.center[k] +
+        oval.radiusU * cos * oval.u[k] +
+        oval.radiusV * sin * oval.v[k]
+      );
+    }
+    function turn(k: 0 | 1 | 2): number {
+      return (
+        2 *
+        Math.PI *
+        (-oval.radiusU * sin * oval.u[k] + oval.radiusV * cos * oval.v[k])
+      );
+    }
     const point: AutoMovieVector3Tuple = [at(0), at(1), at(2)];
     const tangent: AutoMovieVector3Tuple = [turn(0), turn(1), turn(2)];
-    if (!point.every(Number.isFinite) || !tangent.every(Number.isFinite))
+    // Detects overflow of this code's own oval evaluation, not an invalid
+    // input.
+    if (point.some(overflowsBinary64) || tangent.some(overflowsBinary64))
       throw new Error("Analytic oval point and tangent must remain finite");
     return { point, tangentPerParameter: tangent };
   }
@@ -94,7 +107,8 @@ export function evaluateCurve64(
     evaluated.derivative[1] / width,
     evaluated.derivative[2] / width,
   ];
-  if (!tangent.every(Number.isFinite))
+  // Detects overflow of this code's own phase scaling, not an invalid input.
+  if (tangent.some(overflowsBinary64))
     throw new Error("Curve tangent per parameter must remain finite");
   for (const k of [0, 1, 2] as const)
     if (evaluated.derivative[k] !== 0 && tangent[k] === 0)

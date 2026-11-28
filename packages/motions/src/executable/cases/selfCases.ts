@@ -3,8 +3,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSelfAction,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
@@ -12,8 +10,8 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
@@ -50,8 +48,9 @@ export function selfCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
-  const self = (region: AutoMovieHumanoidRegion) =>
-    ({ kind: "self", region }) as const;
+  function self(region: AutoMovieHumanoidRegion) {
+    return { kind: "self", region } as const;
+  }
   const rows: [string, IAutoMovieMotionHumanTouch.IParams][] = [
     ["pat-belly", { target: self("abdomen"), kind: "pat" }],
     ["rub-nape", { target: self("nape"), kind: "rub" }],
@@ -107,9 +106,12 @@ export function selfCases(
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     for (const [label, params] of rows) {
       const name: string = `self-${label}${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      const performance: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
-          perform(body, AutoMovieMotionHumanChain.subject("a").act("touch", params)),
+          perform(
+            body,
+            AutoMovieMotionHumanChain.subject("a").act("touch", params),
+          ),
         );
       if (performance === null) continue;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
@@ -153,8 +155,8 @@ export function selfCases(
           effector,
         );
         const at: TouchVerdicts.IRegion = { subject: "a", body, region };
-        const off = (t: number): number =>
-          Math.abs(
+        function off(t: number): number {
+          return Math.abs(
             TouchVerdicts.off(
               performance,
               "a",
@@ -166,6 +168,7 @@ export function selfCases(
               t,
             ),
           );
+        }
         if (form.lift > 0) {
           verdicts.push(
             TouchVerdicts.within(
@@ -246,9 +249,12 @@ export function selfCases(
       "shoulderRoll",
     ] satisfies IAutoMovieMotionHumanSelfAction.Kind[]) {
       const name: string = `self-${kind}${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      const performance: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
-          perform(body, AutoMovieMotionHumanChain.subject("a").act("selfAction", { kind })),
+          perform(
+            body,
+            AutoMovieMotionHumanChain.subject("a").act("selfAction", { kind }),
+          ),
         );
       if (performance === null) continue;
       const stroke: number = TouchVerdicts.event(performance, "a", "stroke");
@@ -307,8 +313,8 @@ export function selfCases(
  */
 function perform(
   body: IAutoMovieMotionHumanBody,
-  chain: IAutoMovieMotionHumanChain,
-): IAutoMovieMotionHumanPerformance {
+  chain: AutoMovieMotionHumanChain,
+): AutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "self",
     performers: [

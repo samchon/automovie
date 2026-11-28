@@ -31,24 +31,27 @@ export namespace IAutoMovieConstructionProfileBody {
      * actual body face, phase is the arc midpoint in normalized [0, 1], and
      * from and to are the shared vertex IDs at its ends.
      */
-    checks: {
-      /** Index of the retained face in the same body's faces array. */
-      face: number;
+    checks: IEndCheck[];
+  }
 
-      /**
-       * Arc midpoint in that piece's normalized [0,1] coordinate, used at the
-       * actual tip station.
-       */
-      phase: number;
+  /** One element of `checks` of `IEnd`. */
+  export interface IEndCheck {
+    /** Index of the retained face in the same body's faces array. */
+    face: number;
 
-      /** Shared mesh vertex ID at the arc's first endpoint. */
-      from: number;
+    /**
+     * Arc midpoint in that piece's normalized [0,1] coordinate, used at the
+     * actual tip station.
+     */
+    phase: number;
 
-      /**
-       * Shared mesh vertex ID at the arc's next endpoint, possibly in the next
-       * piece.
-       */
-      to: number;
-    }[];
+    /** Shared mesh vertex ID at the arc's first endpoint. */
+    from: number;
+
+    /**
+     * Shared mesh vertex ID at the arc's next endpoint, possibly in the next
+     * piece.
+     */
+    to: number;
   }
 }

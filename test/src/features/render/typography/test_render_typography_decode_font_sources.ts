@@ -33,23 +33,21 @@ import { syntheticTrueTypeFont } from "../../internal/syntheticTrueTypeFont";
  */
 export async function test_render_typography_decode_font_sources(): Promise<void> {
   const bytes: Uint8Array = syntheticTrueTypeFont();
-  const embedded: (data: Uint8Array) => IAutoMovieFontSource.IEmbedded = (
-    data: Uint8Array,
-  ): IAutoMovieFontSource.IEmbedded => ({
-    kind: "embedded",
-    id: "block",
-    data: Buffer.from(data).toString("base64"),
-    digest: `sha256:${createHash("sha256").update(data).digest("hex")}`,
-    origin:
-      "test/src/features/internal/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
-  });
-  const readAsset: (path: string) => Promise<Uint8Array> = async (
-    path: string,
-  ): Promise<Uint8Array> => {
+  function embedded(data: Uint8Array): IAutoMovieFontSource.IEmbedded {
+    return {
+      kind: "embedded",
+      id: "block",
+      data: Buffer.from(data).toString("base64"),
+      digest: `sha256:${createHash("sha256").update(data).digest("hex")}`,
+      origin:
+        "test/src/features/internal/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
+    };
+  }
+  async function readAsset(path: string): Promise<Uint8Array> {
     if (path !== "assets/fonts/licensed.ttf")
       throw new Error(`no asset ${path}`);
     return syntheticTrueTypeFont({ cmapFormat: 12 });
-  };
+  }
 
   // 1. Both kinds decode to the decoder's records.
   const fonts: Map<string, IAutoMovieFont> =

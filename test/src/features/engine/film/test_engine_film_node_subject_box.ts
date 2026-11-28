@@ -24,24 +24,29 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations Adding a 0.5-metre Y placement to height 0 through 1.8 gives 0.5 through 2.3. A positive Y quarter turn maps local coordinates by (x, y, z) to (z, y, -x), so applying the ten-metre X placement fixes the other case's literal world bounds.
  */
 export function test_engine_film_node_subject_box(): void {
-  const place = (
+  function place(
     x: number,
     y: number,
     z: number,
     turned: boolean,
-  ): IAutoMovieTransform => ({
-    translation: { x, y, z },
-    rotation: turned
-      ? { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }
-      : { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  });
-  const close = (
+  ): IAutoMovieTransform {
+    return {
+      translation: { x, y, z },
+      rotation: turned
+        ? { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }
+        : { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
+  function close(
     actual: IAutoMovieSubjectBox,
     expected: IAutoMovieSubjectBox,
-  ): boolean =>
-    vclose(actual.min, expected.min, 1e-12) &&
-    vclose(actual.max, expected.max, 1e-12);
+  ): boolean {
+    return (
+      vclose(actual.min, expected.min, 1e-12) &&
+      vclose(actual.max, expected.max, 1e-12)
+    );
+  }
   TestValidator.predicate(
     "a heights-only extent is a segment at the node",
     close(

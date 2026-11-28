@@ -12,22 +12,20 @@ export function requiredRecoveryCameraTrials(
   confidence: number,
 ): number {
   if (
-    !Number.isSafeInteger(population) ||
-    !Number.isSafeInteger(inliers) ||
-    !Number.isSafeInteger(sampleSize) ||
     population < 0 ||
     inliers < 0 ||
     inliers > population ||
     sampleSize < 1 ||
-    !(confidence > 0 && confidence < 1)
+    confidence <= 0 ||
+    confidence >= 1
   )
-    throw new Error("camera-sampling: finite counts and confidence required");
+    throw new Error("camera-sampling: counts and confidence required");
   if (population < sampleSize || inliers < sampleSize) return Infinity;
   let success: number = 1;
   for (let at: number = 0; at < sampleSize; at++)
     success *= (inliers - at) / (population - at);
   if (success === 1) return 1;
-  if (!(success > 0)) return Infinity;
+  if (success <= 0) return Infinity;
   const required: number = Math.ceil(
     Math.log1p(-confidence) / Math.log1p(-success),
   );

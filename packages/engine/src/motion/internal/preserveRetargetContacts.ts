@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
 import { reachableBoneNames } from "../../kinematics/internal/reachableBoneNames";
 import { resolvePose } from "../../kinematics/internal/resolvePose";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -29,7 +29,7 @@ import { fitSeededChainToTarget } from "./fitSeededChainToTarget";
  * Correct a root-scaled retarget clip at its existing authored key times using
  * each source frame's foot/declared hand contact mapped by rootScale. Source
  * slides persist; ROM-limited residuals above tolerance*rootScale are collector
- * warnings, while dynamic nonfinite ground or callback exceptions throw. Inputs
+ * warnings, while ground callback exceptions propagate. Inputs
  * have passed retarget admission and parallel source/target key times agree.
  */
 export function preserveRetargetContacts(
@@ -86,10 +86,12 @@ export function preserveRetargetContacts(
 
   // Dynamic ground callbacks can edit borrowed rig or mapping values. Keep
   // complete live FK admission and share only its exact pure arithmetic.
-  const sourceResolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-    AutoMovieEngineKinematics.preparePoseResolution();
-  const targetResolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-    AutoMovieEngineKinematics.preparePoseResolution();
+  const sourceResolution: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  > = AutoMovieEngineKinematics.preparePoseResolution();
+  const targetResolution: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  > = AutoMovieEngineKinematics.preparePoseResolution();
   const effectors: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     windows.map(
       ({ chain }: IAutoMovieContactWindow): AutoMovieHumanoidBone =>
@@ -143,7 +145,7 @@ export function preserveRetargetContacts(
     });
   }
 
-  const worst: Map<AutoMovieHumanoidBone, { residual: number; index: number }> =
+  const worst: Map<AutoMovieHumanoidBone, IPreserveRetargetContactsWorstEntry> =
     new Map<AutoMovieHumanoidBone, { residual: number; index: number }>();
   const keyframes: IAutoMovieKeyframe[] = [];
   let referencePose: IAutoMoviePose | undefined;
@@ -205,59 +207,40 @@ interface IAutoMovieContactWindow {
   /*
    * `null` detects stance against the ground; a span declares it.
    */
-  window: { start: number; end: number } | null;
+  window: IAutoMovieContactWindow.IWindow | null;
+}
+
+/*
+ * Named shapes of `IAutoMovieContactWindow`.
+ */
+namespace IAutoMovieContactWindow {
+  /*
+   * A declared contact span, source seconds.
+   */
+  export interface IWindow {
+    start: number;
+    end: number;
+  }
 }
 
 /*
  * Every bone of the chain resolves on the rig's FK walk.
  */
-const resolvable: (
+function resolvable(
   chain: IAutoMoviePlantChain,
   bones: ReadonlySet<AutoMovieHumanoidBone>,
-) => boolean = (
-  chain: IAutoMoviePlantChain,
-  bones: ReadonlySet<AutoMovieHumanoidBone>,
-): boolean =>
-  [chain.effector, chain.upper, chain.lower].every(
+): boolean {
+  return [chain.effector, chain.upper, chain.lower].every(
     (bone: AutoMovieHumanoidBone): boolean => bones.has(bone),
   );
+}
 
 /*
  * Re-solve one keyframe's pinned limbs and record each effector's worst
  * residual. A limb already on its pin, or one whose chain is geometrically
  * degenerate, is left exactly as authored.
  */
-const correctFrame: (props: {
-  keyframe: IAutoMovieKeyframe;
-  index: number;
-  pins: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
-  chains: ReadonlyMap<AutoMovieHumanoidBone, IAutoMoviePlantChain>;
-  /*
-   * Rig whose unchanged topology and ROM constrain correction.
-   */ skeleton: IAutoMovieSkeleton;
-  topology: IAutoMovieSkeletonTopology;
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-  worst: Map<AutoMovieHumanoidBone, { residual: number; index: number }>;
-  referencePose?: IAutoMoviePose;
-  resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>;
-}) => IAutoMovieKeyframe = (props: {
-  keyframe: IAutoMovieKeyframe;
-  index: number;
-  pins: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
-  chains: ReadonlyMap<AutoMovieHumanoidBone, IAutoMoviePlantChain>;
-
-  /*
-   * Rig whose unchanged topology and ROM constrain correction.
-   */
-  skeleton: IAutoMovieSkeleton;
-  topology: IAutoMovieSkeletonTopology;
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-  worst: Map<AutoMovieHumanoidBone, { residual: number; index: number }>;
-  referencePose?: IAutoMoviePose;
-  resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>;
-}): IAutoMovieKeyframe => {
+function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
   if (props.pins.size === 0) return props.keyframe;
 
   const demanded: ReadonlySet<AutoMovieHumanoidBone> = new Set(
@@ -299,8 +282,7 @@ const correctFrame: (props: {
       resolved.get(effector)!.worldPosition,
       target,
     );
-    const prior: { residual: number; index: number } | undefined =
-      props.worst.get(effector);
+    const prior: ICorrectFramePrior | undefined = props.worst.get(effector);
     if (prior === undefined || residual > prior.residual)
       props.worst.set(effector, { residual, index: props.index });
   }
@@ -308,7 +290,7 @@ const correctFrame: (props: {
   return pose === props.keyframe.pose
     ? props.keyframe
     : { ...props.keyframe, pose };
-};
+}
 
 /*
  * Read the same current frame inputs at actual FK sites without a per-frame
@@ -340,7 +322,9 @@ function resolveEffectors(
   topology: ReturnType<typeof indexSkeletonTopology>,
   axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  resolution: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  >,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IPoint> {
   const map: Map<AutoMovieHumanoidBone, IPoint> = new Map();
@@ -360,13 +344,48 @@ function resolveEffectors(
 /*
  * Distance between a resolved effector and the contact it must hold.
  */
-const drift: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b));
+function drift(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b));
+}
 
 /*
  * Six-decimal rounding so a warning message stays readable and stable.
  */
-const round: (value: number) => number = (value: number): number =>
-  Math.round(value * 1e6) / 1e6;
+function round(value: number): number {
+  return Math.round(value * 1e6) / 1e6;
+}
+
+interface IPreserveRetargetContactsWorstEntry {
+  residual: number;
+  index: number;
+}
+
+interface ICorrectFramePropsWorstEntry {
+  residual: number;
+  index: number;
+}
+
+interface ICorrectFramePrior {
+  residual: number;
+  index: number;
+}
+
+interface ICorrectFrameProps {
+  keyframe: IAutoMovieKeyframe;
+  index: number;
+  pins: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
+  chains: ReadonlyMap<AutoMovieHumanoidBone, IAutoMoviePlantChain>;
+
+  /*
+   * Rig whose unchanged topology and ROM constrain correction.
+   */
+  skeleton: IAutoMovieSkeleton;
+  topology: IAutoMovieSkeletonTopology;
+  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  worst: Map<AutoMovieHumanoidBone, ICorrectFramePropsWorstEntry>;
+  referencePose?: IAutoMoviePose;
+  resolution: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  >;
+}

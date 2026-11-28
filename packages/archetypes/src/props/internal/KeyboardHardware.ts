@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /*
  * Shared key field and the manufacturer records used by saved keyboard recipes.
@@ -78,16 +76,23 @@ export namespace KeyboardHardware {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /*
      * Which keyboard.
      */
-    kind: Kind;
+    kind: K;
 
     /*
      * The kind's model; drawn from the seed when absent.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /*
      * The model's id, unique in a scene; `keyboard` when absent.
@@ -104,7 +109,16 @@ export namespace KeyboardHardware {
    * The models read: Apple's Magic Keyboard with Numeric Keypad and its Touch
    * ID (USB-C) version, and the MacBook Air M4 in its 13 and 15 inch sizes.
    */
-  export type Model = "numericKeypad" | "touchId" | "air13" | "air15";
+  /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    keyboard: "numericKeypad" | "touchId";
+    laptop: "air13" | "air15";
+  }
+
+  export type Model = IKindModels[Kind];
 
   /*
    * Each kind's models whole, the default first. The keyboards: 41.87 cm wide,
@@ -116,9 +130,9 @@ export namespace KeyboardHardware {
    * (https://support.apple.com/en-us/122210), the base the closed height less
    * the lid's.
    */
-  export const MODELS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Model, Figures>>>>
-  > = {
+  export const MODELS: Readonly<{
+    [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
     keyboard: {
       numericKeypad: {
         width: 0.4187,
@@ -194,10 +208,11 @@ export namespace KeyboardHardware {
       BANDS[kind],
     );
     // Each kind is one of Apple's read models whole.
-    const model: {
-      name: Model | undefined;
-      figures: Figures;
-    } = draw.model<Model>("model", params.model, MODELS[kind]);
+    const model: IDrawModel = draw.model<Model>(
+      "model",
+      params.model,
+      MODELS[kind],
+    );
     const read: Partial<Record<Dimension, number>> = {
       ...drawn,
       ...model.figures,
@@ -215,7 +230,8 @@ export namespace KeyboardHardware {
         name: kind,
         draw,
       });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const pitch: number = PITCH;
     builder.box("base", v(d.width, d.height, d.depth), v(0, d.height / 2, 0), {
       color: kind === "laptop" ? "#8a8d91" : "#2c2f33",
@@ -243,5 +259,10 @@ export namespace KeyboardHardware {
       depth: pitch,
     });
     return { builder, d };
+  }
+
+  interface IDrawModel {
+    name: Model | undefined;
+    figures: Figures;
   }
 }

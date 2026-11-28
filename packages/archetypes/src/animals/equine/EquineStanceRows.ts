@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -111,18 +111,6 @@ export namespace EquineStanceRows {
   }
 
   /*
-   * The stance standing still in a state.
-   * Parameter state: The state.
-   * Returns: Every hoof on its anchor under the state's trunk.
-   */
-  export function still(state: IState): EquineBodyPose.IGoal {
-    return {
-      trunk: state.trunk,
-      limbs: EquineStanceSupport.placed(state.anchors),
-    };
-  }
-
-  /*
    * Plan one response from a state.
    * Parameter body: The prepared solver.
    * Parameter start: The state it starts from.
@@ -157,7 +145,10 @@ export namespace EquineStanceRows {
         goal: (share: number): EquineBodyPose.IGoal => ({
           trunk: EquineStanceSupport.moved(
             start.trunk,
-            EquineStanceSupport.along(start.trunk, AutoMovieEngineVector3.scale(shift, share)),
+            EquineStanceSupport.along(
+              start.trunk,
+              AutoMovieEngineVector3.scale(shift, share),
+            ),
           ),
           limbs: EquineStanceSupport.placed(start.anchors),
         }),
@@ -209,7 +200,7 @@ export namespace EquineStanceRows {
     if (cue.kind === "stepAside") return step(body, start, cue);
     if (cue.kind === "spin") return EquineStanceMoves.spin(body, start, cue);
     if (cue.kind === "crowHops")
-      return EquineStanceMoves.crowHops(body, start, cue);
+      return EquineStanceMoves.crowHops(body, start, cue, plan);
     if (cue.kind === "setBack")
       return EquineStanceMoves.setBack(body, start, cue);
     if (cue.kind === "capriole") return EquineAirs.capriole(body, start, cue);
@@ -276,12 +267,16 @@ export namespace EquineStanceRows {
         {
           label: `${limb}Off`,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime((k + LOAD) * quarter),
+          time: AutoMovieEngineMotionSampling.minimumJerkTime(
+            (k + LOAD) * quarter,
+          ),
         },
         {
           label: `${limb}On`,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime((k + 1) * quarter),
+          time: AutoMovieEngineMotionSampling.minimumJerkTime(
+            (k + 1) * quarter,
+          ),
         },
       ],
     );
@@ -324,14 +319,14 @@ export namespace EquineStanceRows {
             ),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
-        const swing: number = AutoMovieEngineMotionSampling.minimumJerkShare((local - LOAD) / (1 - LOAD));
-        const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.lerp(
-            before.anchors[limb],
-            states[k + 1]!.anchors[limb],
-            swing,
-          ),
-          { x: 0, y: LIFT * Math.sin(Math.PI * swing), z: 0 },
+        const swing: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (local - LOAD) / (1 - LOAD),
+        );
+        const anchor: IAutoMovieVector3 = EquineStanceSupport.swingAnchor(
+          before.anchors[limb],
+          states[k + 1]!.anchors[limb],
+          swing,
+          LIFT,
         );
         return {
           trunk: loads[k]!,
@@ -357,14 +352,15 @@ export namespace EquineStanceRows {
     const heading: IAutoMovieQuaternion = EquineStanceSupport.heading(
       start.trunk,
     );
-    const joint = (end: End): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(
+    function joint(end: End): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
           body.chains[`left${end}`][0]!,
           body.chains[`right${end}`][0]!,
         ),
         0.5,
       );
+    }
     const shoulders: IAutoMovieVector3 = joint("Fore");
     const hips: IAutoMovieVector3 = joint("Hind");
     const span: number = Math.abs(shoulders.z - hips.z);
@@ -466,7 +462,6 @@ export namespace EquineStanceRows {
     };
   }
 }
-
 
 /*
  * The startle's drop and draw over the planted hooves, metres in the stance's

@@ -152,9 +152,9 @@ export namespace QuadrupedAttachments {
     fore: boolean,
     terminalRadius: number,
   ): IAutoMovieVector3[] {
-    if (!(terminalRadius > 0) || initial.length !== 5)
+    if (terminalRadius <= 0 || initial.length !== 5)
       throw new RangeError(
-        "Neutral attachment construction requires five finite joints and a positive terminal radius",
+        "Neutral attachment construction requires five joints and a positive terminal radius",
       );
     const lengths: number[] = [];
     for (let index: number = 1; index < initial.length; index++) {
@@ -166,7 +166,7 @@ export namespace QuadrupedAttachments {
         current.z - before.z,
       );
       if (
-        !(length > 0) ||
+        length <= 0 ||
         Math.abs(current.x - initial[0]!.x) >
           roundoff(current, initial[0]!, length)
       )
@@ -202,17 +202,15 @@ export namespace QuadrupedAttachments {
       );
     const nearest: IAutoMovieVector3 = axisPoint(origin, parent);
     const lateral: number = Math.abs(origin.x - parent.from.x);
-    if (!(parent.radius > lateral))
+    if (parent.radius <= lateral)
       throw new RangeError(
         "Neutral limb plane must cut a positive section of its parent capsule",
       );
     const section: number = Math.sqrt(
       (parent.radius - lateral) * (parent.radius + lateral),
     );
-    if (!(section > 0))
-      throw new RangeError(
-        "Neutral parent section is not finitely representable",
-      );
+    if (section <= 0)
+      throw new RangeError("Neutral parent section must be positive");
     const dy: number = origin.y - nearest.y;
     const dz: number = origin.z - nearest.z;
     const distance: number = Math.hypot(dy, dz);
@@ -250,20 +248,21 @@ export namespace QuadrupedAttachments {
       point.z - nearest.z,
     );
     if (
-      !(solid.radius > 0) ||
+      solid.radius <= 0 ||
       distance > solid.radius + roundoff(point, nearest, solid.radius)
     )
       throw new RangeError(
         `The actual ${parent} does not contain its limb attachment: distance ${distance} m, radius ${solid.radius} m`,
       );
-    const parentLocal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(solid.frame.rotation),
-      {
-        x: point.x - solid.frame.translation.x,
-        y: point.y - solid.frame.translation.y,
-        z: point.z - solid.frame.translation.z,
-      },
-    );
+    const parentLocal: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(solid.frame.rotation),
+        {
+          x: point.x - solid.frame.translation.x,
+          y: point.y - solid.frame.translation.y,
+          z: point.z - solid.frame.translation.z,
+        },
+      );
     return { parent, point: { ...point }, parentLocal };
   }
 
@@ -279,9 +278,9 @@ export namespace QuadrupedAttachments {
     const dy: number = solid.to.y - solid.from.y;
     const dz: number = solid.to.z - solid.from.z;
     const span: number = Math.hypot(dx, dy, dz);
-    if (!(span > 0))
+    if (span <= 0)
       throw new RangeError(
-        "Attachment capsule axis and query must be finite and nondegenerate",
+        "Attachment capsule axis and query must be nondegenerate",
       );
     const ux: number = dx / span;
     const uy: number = dy / span;

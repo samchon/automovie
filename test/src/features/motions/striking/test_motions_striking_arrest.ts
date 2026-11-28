@@ -1,8 +1,6 @@
-import {
-  StrikingArrest
-} from "../../../../../packages/motions/src/striking/internal/StrikingArrest";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingArrest } from "../../../../../packages/motions/src/striking/internal/StrikingArrest";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -25,7 +23,9 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations From 1 at 2 units/s the commanded path ends at 3 after 0.5 s. Free arrest travels half the velocity-span product and ends at 1.5.
  */
 export function test_motions_striking_arrest(): void {
-  const at = (t: number): number => StrikingArrest.settle(1, 2, 3, 0.5, t);
+  function at(t: number): number {
+    return StrikingArrest.settle(1, 2, 3, 0.5, t);
+  }
   const h: number = 1e-6;
   TestValidator.predicate(
     "the settle",

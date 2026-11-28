@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
 
 /*
@@ -36,7 +36,7 @@ import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSa
  */
 export function prepareHumanPostureCorrection(
   upstream: (seconds: number) => IAutoMovieMotionHumanPosture,
-  window: NonNullable<HumanPhysics.Window>,
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   events: readonly number[],
   correct: (
     posture: IAutoMovieMotionHumanPosture,
@@ -48,10 +48,10 @@ export function prepareHumanPostureCorrection(
   seconds: number,
 ) => IAutoMovieMotionHumanPosture {
   const marks: number[] = prepareHumanPostureCorrection.marks(window, events);
-  const solve = (seconds: number): IPair => {
+  function solve(seconds: number): IPair {
     const before: IAutoMovieMotionHumanPosture = upstream(seconds);
     return { before, after: correct(before, seconds) };
-  };
+  }
 
   // The forced knots solved first, the joints they write fixing the course's
   // coordinates; the course samples them again from these solutions.
@@ -171,7 +171,7 @@ export namespace prepareHumanPostureCorrection {
    * Returns: The forced knot seconds.
    */
   export function marks(
-    window: NonNullable<HumanPhysics.Window>,
+    window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
     events: readonly number[],
   ): number[] {
     return [

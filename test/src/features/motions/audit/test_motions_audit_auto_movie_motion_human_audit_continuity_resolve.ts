@@ -5,10 +5,9 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditContinuity
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContinuity";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuditContinuity } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContinuity";
 
 /** The step's size, metres. */
 const STEP: number = 0.2;
@@ -37,22 +36,24 @@ const FINEST: number = 2e-4;
  * @evidence contracts/development/testing.md#independent-expectations A 0.2 m discontinuity persists during five quarterings. The steady 1 m/s component adds at most the remaining interval's duration in metres, bounding the result on the correct side of its 1.03 s step.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_continuity_resolve(): void {
-  const motion = (step: number): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 2,
-    segments: () => [],
-    bones: (_subject: string, t: number) =>
-      new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
-        [
-          "head",
-          {
-            bone: "head",
-            localRotation: AutoMovieEngineQuaternion.identity(),
-            worldPosition: { x: 0, y: 1.6, z: t + (t >= 1.03 ? step : 0) },
-            worldRotation: AutoMovieEngineQuaternion.identity(),
-          },
-        ],
-      ]),
-  });
+  function motion(step: number): IAutoMovieMotionHumanAuditMotion {
+    return {
+      duration: 2,
+      segments: () => [],
+      bones: (_subject: string, t: number) =>
+        new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
+          [
+            "head",
+            {
+              bone: "head",
+              localRotation: AutoMovieEngineQuaternion.identity(),
+              worldPosition: { x: 0, y: 1.6, z: t + (t >= 1.03 ? step : 0) },
+              worldRotation: AutoMovieEngineQuaternion.identity(),
+            },
+          ],
+        ]),
+    };
+  }
   const stepped: IAutoMovieMotionHumanAuditMeasure =
     AutoMovieMotionHumanAuditContinuity.resolve(
       motion(STEP),

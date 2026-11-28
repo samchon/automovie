@@ -9,8 +9,8 @@ import type {
   IAutoMovieFilmTimeline,
 } from "@automovie/interface";
 
-import { captionLanguageComparisonKey } from "./captionLanguageComparisonKey";
 import { canonicalizeCaptionText } from "./canonicalizeCaptionText";
+import { captionLanguageComparisonKey } from "./captionLanguageComparisonKey";
 
 /*
  * Measure caption readability through one injected, identity-bearing runtime
@@ -22,26 +22,23 @@ import { canonicalizeCaptionText } from "./canonicalizeCaptionText";
  * line, duration, the gap since the previous cue of the same language identity
  * in track order, and graphemes per second at `timeline.fps`. A cue whose
  * language has no profile, or whose profile names a segmentation identity other
- * than the runtime's, keeps its measurement with a `not-run` outcome instead of
+ * than the runtime's, keeps its measurement with a failed outcome instead of
  * a verdict. Profiles are matched by ASCII case-insensitive language identity;
  * design validation refuses two profiles for one identity, so none is shadowed.
  * The track must be in start order with positive durations, as film assembly
  * guarantees; a zero-length cue would report an infinite rate.
  */
-export const inspectCaptionReadabilityWithRuntime: (
+export function inspectCaptionReadabilityWithRuntime(
   timeline: IAutoMovieFilmTimeline,
   profiles: readonly IAutoMovieCaptionReadabilityProfile[],
   runtime: IAutoMovieCaptionGraphemeRuntime,
-) => IAutoMovieCaptionReadabilityReport = (
-  timeline: IAutoMovieFilmTimeline,
-  profiles: readonly IAutoMovieCaptionReadabilityProfile[],
-  runtime: IAutoMovieCaptionGraphemeRuntime,
-): IAutoMovieCaptionReadabilityReport => {
+): IAutoMovieCaptionReadabilityReport {
   const profilesByLanguage: Map<string, IAutoMovieCaptionReadabilityProfile> =
     new Map();
   for (const profile of profiles) {
-    const languageIdentity: string | null =
-      captionLanguageComparisonKey(profile.language);
+    const languageIdentity: string | null = captionLanguageComparisonKey(
+      profile.language,
+    );
     if (languageIdentity !== null)
       profilesByLanguage.set(languageIdentity, profile);
   }
@@ -52,9 +49,7 @@ export const inspectCaptionReadabilityWithRuntime: (
       (
         cue: IAutoMovieFilmTimeline["tracks"]["captions"][number],
       ): IAutoMovieCaptionReadabilityReport["cues"][number] => {
-        const lines: string[] = canonicalizeCaptionText(
-          cue.text,
-        ).split("\n");
+        const lines: string[] = canonicalizeCaptionText(cue.text).split("\n");
         let graphemes: number = 0;
         let maxLineGraphemes: number = 0;
         for (const line of lines) {
@@ -63,8 +58,9 @@ export const inspectCaptionReadabilityWithRuntime: (
           if (count > maxLineGraphemes) maxLineGraphemes = count;
         }
         const durationFrames: number = cue.endFrame - cue.startFrame;
-        const languageIdentity: string | null =
-          captionLanguageComparisonKey(cue.language);
+        const languageIdentity: string | null = captionLanguageComparisonKey(
+          cue.language,
+        );
         const precedingEnd: number | undefined =
           languageIdentity === null
             ? undefined
@@ -96,31 +92,25 @@ export const inspectCaptionReadabilityWithRuntime: (
       },
     ),
   };
-};
+}
 
 /*
  * Number of items an iterable yields, without materializing them.
  */
-const countItems: (items: Iterable<unknown>) => number = (
-  items: Iterable<unknown>,
-): number => {
+function countItems(items: Iterable<unknown>): number {
   let count: number = 0;
   for (const _ of items) count += 1;
   return count;
-};
+}
 
-const captionReadabilityOutcome: (
+function captionReadabilityOutcome(
   measurement: IAutoMovieCaptionReadabilityMeasurement,
   profile: IAutoMovieCaptionReadabilityProfile | undefined,
   actualSegmentation: IAutoMovieCaptionGraphemeSegmentationIdentity,
-) => IAutoMovieCaptionReadabilityOutcome = (
-  measurement: IAutoMovieCaptionReadabilityMeasurement,
-  profile: IAutoMovieCaptionReadabilityProfile | undefined,
-  actualSegmentation: IAutoMovieCaptionGraphemeSegmentationIdentity,
-): IAutoMovieCaptionReadabilityOutcome => {
+): IAutoMovieCaptionReadabilityOutcome {
   if (profile === undefined)
     return {
-      status: "not-run",
+      success: false,
       segmentation: null,
       reason: "caption-readability-profile-not-declared",
     };
@@ -131,14 +121,12 @@ const captionReadabilityOutcome: (
     ) === false
   )
     return {
-      status: "not-run",
+      success: false,
       segmentation: profile.segmentation,
       reason: "caption-grapheme-segmentation-unsupported",
     };
-  const breaches: Extract<
-    IAutoMovieCaptionReadabilityOutcome,
-    { status: "evaluated" }
-  >["breaches"] = [];
+  const breaches: IAutoMovieCaptionReadabilityOutcome.IEvaluated["breaches"] =
+    [];
   if (
     maximumBoundaryPassed(
       measurement.graphemesPerSecond,
@@ -171,44 +159,40 @@ const captionReadabilityOutcome: (
   )
     breaches.push("gap-frames");
   return {
-    status: "evaluated",
+    success: true,
     profile: profile.id,
     segmentation: profile.segmentation,
     passed: breaches.length === 0,
     breaches,
   };
-};
+}
 
-const sameCaptionGraphemeSegmentationIdentity: (
+function sameCaptionGraphemeSegmentationIdentity(
   left: IAutoMovieCaptionGraphemeSegmentationIdentity,
   right: IAutoMovieCaptionGraphemeSegmentationIdentity,
-) => boolean = (
-  left: IAutoMovieCaptionGraphemeSegmentationIdentity,
-  right: IAutoMovieCaptionGraphemeSegmentationIdentity,
-): boolean =>
-  left.algorithm === right.algorithm &&
-  left.version === right.version &&
-  left.granularity === right.granularity &&
-  left.locale.kind === right.locale.kind &&
-  (left.locale.kind === "locale-neutral" ||
-    (right.locale.kind === "requested-resolved" &&
-      left.locale.requested === right.locale.requested &&
-      left.locale.resolved === right.locale.resolved));
+): boolean {
+  return (
+    left.algorithm === right.algorithm &&
+    left.version === right.version &&
+    left.granularity === right.granularity &&
+    left.locale.kind === right.locale.kind &&
+    (left.locale.kind === "locale-neutral" ||
+      (right.locale.kind === "requested-resolved" &&
+        left.locale.requested === right.locale.requested &&
+        left.locale.resolved === right.locale.resolved))
+  );
+}
 
-const maximumBoundaryPassed: (
+function maximumBoundaryPassed(
   value: number,
   boundary: IAutoMovieCaptionReadabilityBoundary,
-) => boolean = (
-  value: number,
-  boundary: IAutoMovieCaptionReadabilityBoundary,
-): boolean =>
-  boundary.inclusive ? value <= boundary.value : value < boundary.value;
+): boolean {
+  return boundary.inclusive ? value <= boundary.value : value < boundary.value;
+}
 
-const minimumBoundaryPassed: (
+function minimumBoundaryPassed(
   value: number,
   boundary: IAutoMovieCaptionReadabilityBoundary,
-) => boolean = (
-  value: number,
-  boundary: IAutoMovieCaptionReadabilityBoundary,
-): boolean =>
-  boundary.inclusive ? value >= boundary.value : value > boundary.value;
+): boolean {
+  return boundary.inclusive ? value >= boundary.value : value > boundary.value;
+}

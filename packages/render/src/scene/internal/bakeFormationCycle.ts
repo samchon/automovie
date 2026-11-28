@@ -1,4 +1,7 @@
-import { AutoMovieEngineModel, AutoMovieEngineMotionClip } from "@automovie/engine";
+import {
+  AutoMovieEngineModel,
+  AutoMovieEngineMotionClip,
+} from "@automovie/engine";
 import type {
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
@@ -9,9 +12,9 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderFormationCycleSamples } from "../AutoMovieRenderFormationCycleSamples";
+import type { IAutoMovieRenderBakeFormationCycleProps } from "../IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../IAutoMovieRenderFormationCycleTake";
-import type { IAutoMovieRenderBakeFormationCycleProps } from "../IAutoMovieRenderBakeFormationCycleProps";
 import { applyPose } from "./applyPose";
 import { constructOwnedResources } from "./constructOwnedResources";
 import { formationCycleStride } from "./formationCycleStride";
@@ -39,11 +42,9 @@ import { formationCycleStride } from "./formationCycleStride";
  * existing lowest-part trajectory heuristic. Returned take textures transfer to
  * the representation owner; a later take's refusal retires earlier textures.
  */
-export const bakeFormationCycle: (
+export function bakeFormationCycle(
   input: IAutoMovieRenderBakeFormationCycleProps,
-) => IAutoMovieRenderFormationCycle | null = (
-  input: IAutoMovieRenderBakeFormationCycleProps,
-): IAutoMovieRenderFormationCycle | null => {
+): IAutoMovieRenderFormationCycle | null {
   const skeleton: IAutoMovieSkeleton | null = input.model.skeleton;
   if (skeleton === null) return null;
 
@@ -115,96 +116,95 @@ export const bakeFormationCycle: (
       );
     },
   );
-  const takes: IAutoMovieRenderFormationCycleTake[] =
-    constructOwnedResources(
-      (
-        own: <Resource extends { dispose(): void }>(
-          resource: Resource,
-        ) => Resource,
-      ): {
-        gait: string;
-        strideMeters: number;
-        periodSeconds: number;
-        matrices: Float32Array<ArrayBuffer>;
-        texture: THREE.DataTexture;
-      }[] =>
-        sources.map(
-          (
-            take: IAutoMovieFormationPoseTake,
-          ): {
-            gait: string;
-            strideMeters: number;
-            periodSeconds: number;
-            matrices: Float32Array<ArrayBuffer>;
-            texture: THREE.DataTexture;
-          } => {
-            const matrices: Float32Array<ArrayBuffer> = new Float32Array(
-              input.parts.length * 3 * samples * 4,
-            );
-            const tracks: THREE.Vector3[][] = input.parts.map(
-              (): THREE.Vector3[] => [],
-            );
-            const posed: THREE.Matrix4 = new THREE.Matrix4();
-            for (let sample: number = 0; sample < samples; ++sample) {
-              applyPose(input.built, take.poses[sample]!, skeleton);
-              input.built.object.updateMatrixWorld(true);
-              input.parts.forEach(
-                (
-                  part: THREE.Mesh<
-                    THREE.BufferGeometry<
-                      THREE.NormalBufferAttributes,
-                      THREE.BufferGeometryEventMap
-                    >,
-                    | THREE.Material<THREE.MaterialEventMap>
-                    | THREE.Material<THREE.MaterialEventMap>[],
-                    THREE.Object3DEventMap
+  const takes: IAutoMovieRenderFormationCycleTake[] = constructOwnedResources(
+    (
+      own: <Resource extends { dispose(): void }>(
+        resource: Resource,
+      ) => Resource,
+    ): {
+      gait: string;
+      strideMeters: number;
+      periodSeconds: number;
+      matrices: Float32Array<ArrayBuffer>;
+      texture: THREE.DataTexture;
+    }[] =>
+      sources.map(
+        (
+          take: IAutoMovieFormationPoseTake,
+        ): {
+          gait: string;
+          strideMeters: number;
+          periodSeconds: number;
+          matrices: Float32Array<ArrayBuffer>;
+          texture: THREE.DataTexture;
+        } => {
+          const matrices: Float32Array<ArrayBuffer> = new Float32Array(
+            input.parts.length * 3 * samples * 4,
+          );
+          const tracks: THREE.Vector3[][] = input.parts.map(
+            (): THREE.Vector3[] => [],
+          );
+          const posed: THREE.Matrix4 = new THREE.Matrix4();
+          for (let sample: number = 0; sample < samples; ++sample) {
+            applyPose(input.built, take.poses[sample]!, skeleton);
+            input.built.object.updateMatrixWorld(true);
+            input.parts.forEach(
+              (
+                part: THREE.Mesh<
+                  THREE.BufferGeometry<
+                    THREE.NormalBufferAttributes,
+                    THREE.BufferGeometryEventMap
                   >,
-                  index: number,
-                ): void => {
-                  const elements: THREE.Matrix4Tuple = posed.multiplyMatrices(
-                    part.matrixWorld,
-                    rest[index]!,
-                  ).elements;
-                  for (let row: number = 0; row < 3; ++row)
-                    for (let column: number = 0; column < 4; ++column)
-                      matrices[
-                        ((index * 3 + row) * samples + sample) * 4 + column
-                      ] = elements[column * 4 + row]!;
-                  tracks[index]!.push(
-                    soles[index]!.clone().applyMatrix4(part.matrixWorld),
-                  );
-                },
-              );
-            }
-            const texture: THREE.DataTexture = own(
-              new THREE.DataTexture(
-                matrices,
-                samples,
-                input.parts.length * 3,
-                THREE.RGBAFormat,
-                THREE.FloatType,
-              ),
+                  | THREE.Material<THREE.MaterialEventMap>
+                  | THREE.Material<THREE.MaterialEventMap>[],
+                  THREE.Object3DEventMap
+                >,
+                index: number,
+              ): void => {
+                const elements: THREE.Matrix4Tuple = posed.multiplyMatrices(
+                  part.matrixWorld,
+                  rest[index]!,
+                ).elements;
+                for (let row: number = 0; row < 3; ++row)
+                  for (let column: number = 0; column < 4; ++column)
+                    matrices[
+                      ((index * 3 + row) * samples + sample) * 4 + column
+                    ] = elements[column * 4 + row]!;
+                tracks[index]!.push(
+                  soles[index]!.clone().applyMatrix4(part.matrixWorld),
+                );
+              },
             );
-            // Nearest sampling on purpose: linear filtering of 32-bit float textures is
-            // an optional extension, and the two-step blend the shader performs itself
-            // is the same arithmetic with none of the capability risk.
-            texture.minFilter = THREE.NearestFilter;
-            texture.magFilter = THREE.NearestFilter;
-            texture.wrapS = THREE.ClampToEdgeWrapping;
-            texture.wrapT = THREE.ClampToEdgeWrapping;
-            texture.generateMipmaps = false;
-            texture.colorSpace = THREE.NoColorSpace;
-            texture.needsUpdate = true;
-            return {
-              gait: take.gait,
-              strideMeters: take.strideMeters ?? formationCycleStride(tracks),
-              periodSeconds: take.periodSeconds,
+          }
+          const texture: THREE.DataTexture = own(
+            new THREE.DataTexture(
               matrices,
-              texture,
-            };
-          },
-        ),
-    );
+              samples,
+              input.parts.length * 3,
+              THREE.RGBAFormat,
+              THREE.FloatType,
+            ),
+          );
+          // Nearest sampling on purpose: linear filtering of 32-bit float textures is
+          // an optional extension, and the two-step blend the shader performs itself
+          // is the same arithmetic with none of the capability risk.
+          texture.minFilter = THREE.NearestFilter;
+          texture.magFilter = THREE.NearestFilter;
+          texture.wrapS = THREE.ClampToEdgeWrapping;
+          texture.wrapT = THREE.ClampToEdgeWrapping;
+          texture.generateMipmaps = false;
+          texture.colorSpace = THREE.NoColorSpace;
+          texture.needsUpdate = true;
+          return {
+            gait: take.gait,
+            strideMeters: take.strideMeters ?? formationCycleStride(tracks),
+            periodSeconds: take.periodSeconds,
+            matrices,
+            texture,
+          };
+        },
+      ),
+  );
   const fallback: IAutoMovieRenderFormationCycleTake = takes[0]!;
   return {
     samples,
@@ -239,4 +239,4 @@ export const bakeFormationCycle: (
       automovieCycleTurn: { value: 0 },
     },
   };
-};
+}

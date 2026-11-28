@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryChartBoundaryNetworkAugment,
+  IAutoMovieRecoveryBoundaryCut,
+  IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
 } from "@automovie/interface";
 
@@ -9,9 +10,9 @@ import type {
  * triangle order.
  */
 export function RecoveryChartBoundaryNetworkAugment(
-  input: Parameters<IAutoMovieRecoveryChartBoundaryNetworkAugment.Operation>[0],
-  context: Parameters<IAutoMovieRecoveryChartBoundaryNetworkAugment.Operation>[1],
-): ReturnType<IAutoMovieRecoveryChartBoundaryNetworkAugment.Operation> {
+  input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+  context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
+): number {
   const {
     cuts,
     insertionKeys,
@@ -22,21 +23,17 @@ export function RecoveryChartBoundaryNetworkAugment(
     normal,
     indexed,
     blend,
-  }: ReturnType<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation> =
-    context;
+  }: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult = context;
   let {
     maximumPointChange,
-  }: ReturnType<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation> =
-    context;
-  const coherent: (
+  }: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult = context;
+  function coherent(
     n: Readonly<AutoMovieVector3Tuple>,
     before: Readonly<AutoMovieVector3Tuple>,
-  ) => boolean = (
-    n: Readonly<AutoMovieVector3Tuple>,
-    before: Readonly<AutoMovieVector3Tuple>,
-  ): boolean => {
+  ): boolean {
     const a: number = Math.hypot(...n),
       b: number = Math.hypot(...before);
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     return (
       a > 0 &&
       b > 0 &&
@@ -48,27 +45,23 @@ export function RecoveryChartBoundaryNetworkAugment(
         0,
       ) > 0
     );
-  };
+  }
   for (let c: number = 0; c < charts.length; c++) {
     const chart: (typeof charts)[number] = charts[c]!,
       source: (typeof input.charts)[number] = input.charts[c]!;
     const incidence: Map<string, Set<number>> = new Map();
-    const update: (
+    function update(
       triangle: readonly [number, number, number],
       face: number,
       add: boolean,
-    ) => void = (
-      triangle: readonly [number, number, number],
-      face: number,
-      add: boolean,
-    ): void => {
+    ): void {
       for (let k: number = 0; k < 3; k++) {
         const key: string = indexed(triangle[k]!, triangle[(k + 1) % 3]!);
         if (!incidence.has(key)) incidence.set(key, new Set());
         if (add) incidence.get(key)!.add(face);
         else incidence.get(key)!.delete(face);
       }
-    };
+    }
     let originalArea: number = 0,
       missingBanks: number = 0;
     const originalNormals: Readonly<AutoMovieVector3Tuple>[] = [];
@@ -87,7 +80,7 @@ export function RecoveryChartBoundaryNetworkAugment(
       );
       originalNormals.push(n);
       const area: number = Math.hypot(...n) / 2;
-      if (!(area > 0))
+      if (area <= 0)
         throw new Error(
           "Private source triangle area is collapsed or unrepresentable",
         );
@@ -96,10 +89,10 @@ export function RecoveryChartBoundaryNetworkAugment(
     }
     for (let i: number = 0; i < chart.physicalKeys.length; i++) {
       const key: string = chart.physicalKeys[i]!,
-        ancestry: { base: string; fraction: number } | undefined =
+        ancestry: IRecoveryChartBoundaryNetworkAugmentAncestry | undefined =
           insertionKeys.get(key);
       if (ancestry) {
-        const cut: Cut = cuts
+        const cut: IAutoMovieRecoveryBoundaryCut = cuts
             .get(ancestry.base)!
             .values.get(ancestry.fraction)!,
           point: Readonly<AutoMovieVector3Tuple> = chart.verticesMm[i]!;
@@ -140,16 +133,15 @@ export function RecoveryChartBoundaryNetworkAugment(
     }
     for (const [base, authority] of cuts) {
       let found: boolean = false;
-      const phase: (key: string) => number | undefined = (
-        key: string,
-      ): number | undefined =>
-        key === authority.endpoints[0]
+      function phase(key: string): number | undefined {
+        return key === authority.endpoints[0]
           ? 0
           : key === authority.endpoints[1]
             ? 1
             : insertionKeys.get(key)?.base === base
               ? insertionKeys.get(key)!.fraction
               : undefined;
+      }
       for (const cut of orderedCuts.get(base)!) {
         for (const side of chart.sides)
           for (let at: number = 0; at + 1 < side.length; at++) {
@@ -164,10 +156,8 @@ export function RecoveryChartBoundaryNetworkAugment(
               );
             found = true;
             if (
-              !(
-                cut.fraction > Math.min(qa, qb) &&
-                cut.fraction < Math.max(qa, qb)
-              )
+              cut.fraction <= Math.min(qa, qb) ||
+              cut.fraction >= Math.max(qa, qb)
             )
               continue;
             const rows: Set<number> | undefined = incidence.get(indexed(a, b));
@@ -191,7 +181,7 @@ export function RecoveryChartBoundaryNetworkAugment(
               opposite: number = old[(position + 2) % 3]!,
               id: number = chart.verticesMm.length;
             const local: number = (cut.fraction - qa) / (qb - qa);
-            if (!(local > 0 && local < 1))
+            if (local <= 0 || local >= 1)
               throw new Error("A bank-local cut has no representable phase");
             const prior: Readonly<AutoMovieVector3Tuple> = blend(
               chart.verticesMm[a]!,
@@ -267,7 +257,7 @@ export function RecoveryChartBoundaryNetworkAugment(
             chart.verticesMm[t[2]]!,
           ),
         ) / 2;
-      if (!(area > 0))
+      if (area <= 0)
         throw new Error("Augmented private triangle area is unrepresentable");
       finalArea += area;
     }
@@ -282,9 +272,8 @@ export function RecoveryChartBoundaryNetworkAugment(
 
   return maximumPointChange;
 }
-type Cut = {
-  key: string;
+
+interface IRecoveryChartBoundaryNetworkAugmentAncestry {
+  base: string;
   fraction: number;
-  point: Readonly<AutoMovieVector3Tuple>;
-  aliases: Set<string>;
-};
+}

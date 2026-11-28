@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -18,17 +22,17 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { KnockdownFloor } from "../../reaction/internal/KnockdownFloor";
 import { HumanMountedFrame } from "./HumanMountedFrame";
+import { HumanUnseatData } from "./HumanUnseatData";
 import { HumanUnseatDrag } from "./HumanUnseatDrag";
 import { HumanUnseatFlight } from "./HumanUnseatFlight";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { HumanUnseatData } from "./HumanUnseatData";
 
 /*
  * A rider leaving a moving saddle (`IAutoMovieMotionHumanUnseat`): carried on
@@ -94,8 +98,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const origin: IAutoMovieRigidTransform = carrier(context.start);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const carried = (t: number): IAutoMovieMotionHumanPosture =>
-    HumanMountedFrame.move(entry, origin, carrier(context.start + t));
+  function carried(t: number): IAutoMovieMotionHumanPosture {
+    return HumanMountedFrame.move(entry, origin, carrier(context.start + t));
+  }
   const side: AutoMovieHumanSide = params.side ?? "left";
   const lie: number = params.lie ?? 1;
 
@@ -120,22 +125,25 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   }
   const slumping: boolean = params.fall === "slump";
   const leave: number = release + (slumping ? HumanUnseatPose.SLUMP : 0);
-  const slumpAt = (t: number): number =>
-    slumping
+  function slumpAt(t: number): number {
+    return slumping
       ? AutoMovieEngineMotionSampling.minimumJerkShare(
           Math.min(1, Math.max(0, (t - release) / HumanUnseatPose.SLUMP)),
         )
       : 0;
-  const seatedAt = (t: number): IAutoMovieMotionHumanPosture =>
-    HumanUnseatPose.slumped(carried(t), slumpAt(t));
+  }
+  function seatedAt(t: number): IAutoMovieMotionHumanPosture {
+    return HumanUnseatPose.slumped(carried(t), slumpAt(t));
+  }
 
   // A slumped rider who stays on is carried to the end, the hand in the mane.
   if (slumping && params.stays !== false) {
     const duration: number = leave + lie;
-    const mane = (film: number): IAutoMovieVector3 | undefined =>
-      params.mane === undefined
+    function mane(film: number): IAutoMovieVector3 | undefined {
+      return params.mane === undefined
         ? undefined
         : HumanMountedFrame.contact(support, params.mane, film);
+    }
     return {
       duration,
       events: [{ name: "slump", share: release / duration }],
@@ -172,7 +180,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       seatedAt(leave + HumanUnseatData.STEP).root,
       seatedAt(Math.max(0, leave - HumanUnseatData.STEP)).root,
     ),
-    1 / (leave + HumanUnseatData.STEP - Math.max(0, leave - HumanUnseatData.STEP)),
+    1 /
+      (leave +
+        HumanUnseatData.STEP -
+        Math.max(0, leave - HumanUnseatData.STEP)),
   );
   const turn: IAutoMovieRigidTransform = carrier(context.start + leave);
   const sign: number = side === "left" ? 1 : -1;
@@ -243,7 +254,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const land: number = leave + flight.land;
   const duration: number = land + Math.max(lie, flight.stop);
   // The flying body, without the reaching hand, at a local second.
-  const flown = (t: number): IAutoMovieMotionHumanPosture => {
+  function flown(t: number): IAutoMovieMotionHumanPosture {
     const u: number = Math.max(0, t - leave);
     return HumanUnseatPose.flying(
       context.body,
@@ -251,9 +262,11 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       standing ? HumanUnseatPose.STAND : lying,
       facing,
       HumanUnseatFlight.at(flight, u),
-      AutoMovieEngineMotionSampling.minimumJerkShare(flight.land === 0 ? 1 : Math.min(1, u / flight.land)),
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        flight.land === 0 ? 1 : Math.min(1, u / flight.land),
+      ),
     );
-  };
+  }
   // The falling hand meets the floor beside the hip at the first instant of the flight that brings it within the arm's reach, at the latest at the landing.
   const reached: number | undefined = standing
     ? land
@@ -280,7 +293,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 
   // The flying body with the falling hand sent to its place beside the
   // shoulder, at a local second after the release.
-  const reaching = (t: number): IAutoMovieMotionHumanPosture => {
+  function reaching(t: number): IAutoMovieMotionHumanPosture {
     const shown: IAutoMovieMotionHumanPosture = flown(t);
     return HumanUnseatPose.reach(
       shown,
@@ -288,7 +301,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       HumanUnseatPose.beside(shown, side, context.body),
       1,
     );
-  };
+  }
   // The palm bears on the floor at the hand's place, palm down. The goal's
   // point is the wrist's, so it stands the palm's offset off that place,
   // turned with the hand: the palm, not the wrist, is on the floor.
@@ -297,22 +310,23 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     side,
     "palm",
   ).point;
-  const onFloor = (
+  function onFloor(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return {
+      ...posture.limbs[`${side}Arm`]!.point,
+      y: 0,
+    };
+  }
+  function palmDown(
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 => ({
-    ...posture.limbs[`${side}Arm`]!.point,
-    y: 0,
-  });
-  const palmDown = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieQuaternion =>
-    HumanHand.rotation(side, {
+  ): IAutoMovieQuaternion {
+    return HumanHand.rotation(side, {
       fingers: AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
         { x: side === "left" ? 1 : -1, y: 0, z: 0 },
       ),
       palm: { x: 0, y: -1, z: 0 },
     });
+  }
   // A palm flat on the floor bears alike at any heading about the vertical,
   // so the hand asks palm down with the fingers out to the side, turned about
   // the vertical to the nearest heading the arm meets on the lie it holds it
@@ -375,12 +389,16 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       if (standing) return flown(t);
       const reached: IAutoMovieMotionHumanPosture = reaching(t);
       // The palm on the floor at its reachable heading, from the touch on; until then the goal is only where the course is bound.
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, heading),
-          palmDown(reached),
-        ),
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              heading,
+            ),
+            palmDown(reached),
+          ),
+        );
       const floor: IAutoMovieHumanLimbGoal = reached.limbs[`${side}Arm`]!;
       reached.limbs = {
         ...reached.limbs,

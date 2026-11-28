@@ -1,5 +1,5 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
-import type { IAutoMovieRecoveryEpipolarErrorsMeasurementOperation } from "@automovie/interface";
+import type { IAutoMovieRecoveryEpipolarErrorsMeasurement } from "@automovie/interface";
 
 /*
  * Measure signed Sampson distance and mean two-sided point-to-line distance in
@@ -9,10 +9,10 @@ import type { IAutoMovieRecoveryEpipolarErrorsMeasurementOperation } from "@auto
  * owner. Sampson distance is a local approximation, not reprojection truth.
  */
 export function measureRecoveryEpipolarErrors(
-  matrix: Parameters<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation>[0],
-  first: Parameters<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation>[1],
-  second: Parameters<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation> {
+  matrix: readonly number[],
+  first: readonly (readonly [number, number])[],
+  second: readonly (readonly [number, number])[],
+): IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult {
   if (first.length !== second.length)
     throw new Error("camera-error: paired points required");
   const transpose: number[] = AutoMovieEngineMatrix3.transpose(matrix);
@@ -37,21 +37,13 @@ export function measureRecoveryEpipolarErrors(
         other[0] * line2[0] + other[1] * line2[1] + line2[2];
       const norm1: number = Math.hypot(line1[0], line1[1]);
       const norm2: number = Math.hypot(line2[0], line2[1]);
-      const denominator: number = Math.hypot(norm1, norm2);
-      if (
-        !(norm1 > 0) ||
-        !(norm2 > 0) ||
-        !Number.isFinite(denominator) ||
-        !Number.isFinite(incidence)
-      )
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+      if (norm1 <= 0 || norm2 <= 0 || Math.abs(incidence) === Infinity)
         return null;
-      const signedSampsonPx: number = incidence / denominator;
+      const signedSampsonPx: number = incidence / Math.hypot(norm1, norm2);
       const symmetricPointLinePx: number =
         (Math.abs(incidence) / norm1 + Math.abs(incidence) / norm2) / 2;
-      return Number.isFinite(signedSampsonPx) &&
-        Number.isFinite(symmetricPointLinePx)
-        ? { signedSampsonPx, symmetricPointLinePx }
-        : null;
+      return { signedSampsonPx, symmetricPointLinePx };
     },
   );
 }

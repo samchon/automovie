@@ -38,17 +38,16 @@ export namespace IAutoMoviePreparedConstructionProfile {
     /**
      * Read the active loop IDs in declaration order at a finite physical
      * millimetre station. The reader checks each adjacent endpoint pair there.
-     * A nonfinite or outside station, unavailable loop or failed endpoint
-     * comparison throws.
+     * An outside station, unavailable loop or failed endpoint comparison
+     * throws.
      */
     section(station: number): readonly string[];
 
     /**
      * Read world value and phase derivatives for the named piece at a finite
      * physical millimetre station and normalized coordinate in [0, 1]. Failure
-     * to resolve the chart or its first phase derivative throws, as do
-     * nonfinite operands or world results. Second phase derivative can be
-     * null.
+     * to resolve the chart or its first phase derivative throws, as do operands
+     * or world results that overflow. Second phase derivative can be null.
      */
     phase(
       piece: string,
@@ -57,10 +56,10 @@ export namespace IAutoMoviePreparedConstructionProfile {
     ): IAutoMovieConstructionProfilePhase.IReading;
 
     /**
-     * Check a region and piece at a finite millimetre station and normalized
-     * piece coordinate in [0, 1]. Unknown IDs throw. A known chart outside the
-     * region or with a nonfinite coordinate returns false. A resolved trim
-     * receives the original clock.
+     * Check a region and piece at a millimetre station and normalized piece
+     * coordinate in [0, 1]. Unknown IDs throw. A known chart outside the region
+     * or with a nonfinite coordinate returns false. A resolved trim receives
+     * the original clock.
      */
     contains(
       region: string,

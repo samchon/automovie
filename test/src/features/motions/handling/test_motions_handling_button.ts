@@ -18,13 +18,13 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * A button plan admits finite signed travel through the opening and requires
- * finite positive dimensions and duration. Each invalid field is named before
- * the plan reads its garment.
+ * A button plan admits nonzero signed travel through the opening and requires
+ * positive dimensions and duration. Each invalid field is named before the plan
+ * reads its garment.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies both signed stroke directions, the bounded opening and trailing contact, and the own-field refusal for invalid motion numbers.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the owning action planner with a posed slider and bracing rim in both directions, resolves the displayed fingertips and submits each invalid field with a garment reader that would fail on any access.
- * @evidence contracts/development/testing.md#independent-expectations The slider starts at zero, reaches half the requested signed travel at stroke midpoint and ends at the requested travel. The fixed rim and trailing point one radius from the panel center establish the midstroke targets, which the displayed tips must reach within the button radius. Each refusal must retain the supplied field and exact value, including NaN and signed zero.
+ * @evidence contracts/development/testing.md#independent-expectations The slider starts at zero, reaches half the requested signed travel at stroke midpoint and ends at the requested travel. The fixed rim and trailing point one radius from the panel center establish the midstroke targets, which the displayed tips must reach within the button radius. Each refusal must retain the supplied field and exact value, including signed zero.
  */
 export async function test_motions_handling_button(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -102,15 +102,11 @@ export async function test_motions_handling_button(): Promise<void> {
     }
   }
 
-  const invalid = [
-    0,
-    -0,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-  ];
+  const invalid = [0, -0];
   for (const field of ["travel", "radius", "thickness", "duration"] as const)
-    for (const value of field === "travel" ? invalid : [...invalid, -1])
+    for (const value of field === "travel"
+      ? invalid
+      : [...invalid, -1, Number.NEGATIVE_INFINITY])
       assert.throws(
         () =>
           button.plan({
@@ -125,7 +121,6 @@ export async function test_motions_handling_button(): Promise<void> {
           error.kind === "parameter" &&
           error.axis === field &&
           Object.is(error.value, value) &&
-          error.reason.includes("finite") &&
           error.fix.includes(field),
         `${field} should refuse ${Object.is(value, -0) ? "-0" : value}`,
       );

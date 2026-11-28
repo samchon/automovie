@@ -167,8 +167,9 @@ export namespace AutoMovieMotionHumanArmCourse {
     // of tens of metres a second; a knot between two grid instants is met
     // only by the interpolation between them.
     const times: number[] = AutoMovieMotionHumanArmCourse.grid(span);
-    const holding: (t: number) => boolean = (t: number): boolean =>
-      t >= span.ready - 1e-9 && t <= span.relax + 1e-9;
+    function holding(t: number): boolean {
+      return t >= span.ready - 1e-9 && t <= span.relax + 1e-9;
+    }
     const course: Map<number, IAutoMovieMotionHumanArmClearance.IArm[]> =
       new Map();
     const fit: ReturnType<typeof solver> = solver(props);
@@ -193,15 +194,18 @@ export namespace AutoMovieMotionHumanArmCourse {
     times.forEach((t: number, k: number): void => {
       if (holding(t)) held.push(k);
     });
-    const goals = (k: number): IAutoMovieHumanLimbGoal[] =>
-      arms.map(
+    function goals(k: number): IAutoMovieHumanLimbGoal[] {
+      return arms.map(
         (_: IProps["arms"][number], a: number): IAutoMovieHumanLimbGoal =>
           props.aimed(a, times[k]!),
       );
-    const knot = (k: number, from?: IEntered): IHeldFit => ({
-      k,
-      ...fit(times[k]!, goals(k), from?.near ?? {}, from?.arms),
-    });
+    }
+    function knot(k: number, from?: IEntered): IHeldFit {
+      return {
+        k,
+        ...fit(times[k]!, goals(k), from?.near ?? {}, from?.arms),
+      };
+    }
     // A hold from the course's start, with no reach before it, starts on the
     // arms the course leaves from; after a reach the reader lays the way to
     // whichever solution the hold's first instant takes, the law's own where
@@ -387,7 +391,10 @@ function solver(
       // A fit that names no seed (another candidate won) leaves the last one,
       // so the next instant still continues rather than sweeping afresh.
       if (fitted.seed !== undefined && fitted.seed !== null)
-        next[limb] = { ...fitted.seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+        next[limb] = {
+          ...fitted.seed,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        };
       else if (near[limb] !== undefined) next[limb] = near[limb]!;
     }
     return {
@@ -463,7 +470,10 @@ function entered(
     const seed: IAutoMovieSwivelSeed | null =
       arm.hold ?? (reached ? null : HumanLimbFit.seed(props.body, pose, limb));
     if (seed !== null)
-      near[limb] = { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+      near[limb] = {
+        ...seed,
+        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      };
   }
   return reached
     ? { near }

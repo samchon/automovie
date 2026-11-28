@@ -14,7 +14,7 @@ import { convexHull2D } from "../../math/internal/convexHull2D";
  * Authored boundary order is discarded: even a self-crossing ordering of
  * convex-position points can be accepted and reordered.
  *
- * Throws an `Error` prefixed with `label` for a non-finite corner, for fewer
+ * Throws an `Error` prefixed with `label` for fewer
  * than three non-collinear corners, and for any corner the hull drops.
  * Parameter polygon: Authored corners, in face-local metres and any winding.
  * Parameter label: Field name the refusals start with.

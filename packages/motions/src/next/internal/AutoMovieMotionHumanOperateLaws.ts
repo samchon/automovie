@@ -167,12 +167,15 @@ export namespace AutoMovieMotionHumanOperateLaws {
    * circles inside the vessel it stirs (`HumanToolWork`); a screwdriver turns
    * about its own axis into the work, the forearm's pronation and supination of
    * `TURN` degrees each way. The hand reaches the working pose in the timing
-   * owner's movement time (`motionHumanTiming`), works `cycles` cycles
+   * owner's movement time (`motionHumanTiming`), works `count` cycles
    * (a hammer's and a saw's of `PERIODS` seconds, a stir's the time its circle
    * takes at a tool stroke's speed, `STROKE_SPEED`), and returns, its fingers
    * kept closed on the tool as the grip left them. Experts vary amplitude less
-   * (Bril et al. 2010, J Exp Psychol Hum Percept Perform 36:825); the seeded
-   * variation is not drawn yet. Events: `ready`, per cycle `contact<n>` (the
+   * (Bril et al. 2010, J Exp Psychol Hum Percept Perform 36:825): each
+   * stroke's amplitude varies by a seeded 12 % at novice to 3 % at elite path
+   * skill (provisional), while the contacts, their site and the work's
+   * duration stay fixed; a stir's circle keeps the vessel's radius. Events:
+   * `ready`, per cycle `contact<n>` (the
    * strike, the stroke's middle, the circle's nearest point, the turn's end),
    * and `recover`.
    *
@@ -253,7 +256,7 @@ export namespace AutoMovieMotionHumanOperateLaws {
    * lacked, the palm's circling stroke on a work surface.
    *
    * The goal is the palm flat on the surface, circling its centre with a radius
-   * of a quarter of the forearm (provisional) `cycles` times. The hand comes to
+   * of a quarter of the forearm (provisional) `count` times. The hand comes to
    * the surface in the aimed movement time (McIntosh et al. 2018), circles at a
    * tool stroke's hand speed (`useTool.STROKE_SPEED`) with the palm on the
    * surface throughout, and returns. A patch whose far side lies beyond the

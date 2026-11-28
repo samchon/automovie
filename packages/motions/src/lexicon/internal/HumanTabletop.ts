@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanTabletop,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -34,9 +34,9 @@ export namespace HumanTabletop {
    * capture has no place aside.
    */
   export function chessMove(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IChessMove,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     const squares: string[] = Object.keys(params.occupancy);
     if (
       !squares.some(
@@ -80,7 +80,7 @@ export namespace HumanTabletop {
       });
     const hand: IAutoMovieMotionHumanTabletop.IChessMove["hand"] =
       params.hand ?? "right";
-    let next: IAutoMovieMotionHumanChain = chain;
+    let next: AutoMovieMotionHumanChain = chain;
     if (params.capture !== undefined) {
       const aside: IAutoMovieVector3 | undefined = params.aside;
       if (aside === undefined)
@@ -115,9 +115,9 @@ export namespace HumanTabletop {
    * beyond the arm with its distance.
    */
   export function deal(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IDeal,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     if (params.seats.length === 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -131,10 +131,10 @@ export namespace HumanTabletop {
       params.hand ?? "right";
     return params.cards.reduce(
       (
-        next: IAutoMovieMotionHumanChain,
+        next: AutoMovieMotionHumanChain,
         card: string,
         i: number,
-      ): IAutoMovieMotionHumanChain =>
+      ): AutoMovieMotionHumanChain =>
         next.pickUp({ prop: card, handle: "grip", hand, lift: 0.04 }).putDown({
           prop: card,
           to: params.seats[i % params.seats.length]!,
@@ -152,9 +152,9 @@ export namespace HumanTabletop {
    * When cards and places differ in number.
    */
   export function lay(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.ILay,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     if (params.cards.length !== params.places.length)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -173,10 +173,10 @@ export namespace HumanTabletop {
       params.hand ?? "right";
     return params.cards.reduce(
       (
-        next: IAutoMovieMotionHumanChain,
+        next: AutoMovieMotionHumanChain,
         card: string,
         i: number,
-      ): IAutoMovieMotionHumanChain =>
+      ): AutoMovieMotionHumanChain =>
         next.pickUp({ prop: card, handle: "grip", hand, lift: 0.04 }).putDown({
           prop: card,
           to: params.places[i]!.at,
@@ -195,9 +195,9 @@ export namespace HumanTabletop {
    * Returns: The chain after the packets are joined.
    */
   export function shuffle(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IShuffle,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     return chain
       .pickUp({ prop: params.left, handle: "grip", hand: "left", lift: 0.05 })
       .pickUp({ prop: params.right, handle: "grip", hand: "right", lift: 0.05 })
@@ -217,9 +217,9 @@ export namespace HumanTabletop {
    * Returns: The chain after the stack is set down.
    */
   export function push(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IPush,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     const hand: IAutoMovieMotionHumanTabletop.IPush["hand"] =
       params.hand ?? "right";
     return chain
@@ -234,9 +234,9 @@ export namespace HumanTabletop {
    * Returns: The chain after the die rests.
    */
   export function roll(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IRoll,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     const hand: IAutoMovieMotionHumanTabletop.IRoll["hand"] =
       params.hand ?? "right";
     return chain

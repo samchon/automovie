@@ -23,3 +23,4 @@ The optional pair explicitly denotes the admitted normalized local interval from
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The optional increasing source extent preserves provenance while the local derivative remains per normalized t.
+

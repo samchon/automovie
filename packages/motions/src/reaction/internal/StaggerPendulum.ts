@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -191,7 +191,10 @@ export class StaggerPendulum {
     this.phases = [];
     this.steps = [];
     this.s = { x: 0, y: 0, z: 0 };
-    this.v = AutoMovieEngineVector3.scale(StaggerPendulum.flat(this.push), this.speed);
+    this.v = AutoMovieEngineVector3.scale(
+      StaggerPendulum.flat(this.push),
+      this.speed,
+    );
     this.t = 0;
   }
 
@@ -225,7 +228,10 @@ export class StaggerPendulum {
    * The extrapolated centre of mass, from the entry's centre of mass.
    */
   public xi(): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(this.s, AutoMovieEngineVector3.scale(this.v, 1 / this.w));
+    return AutoMovieEngineVector3.add(
+      this.s,
+      AutoMovieEngineVector3.scale(this.v, 1 / this.w),
+    );
   }
 
   /*
@@ -304,9 +310,7 @@ export class StaggerPendulum {
     // extrapolated centre of mass at the shift's end, the fixed point of a
     // contraction.
     const outline: IAutoMovieVector3[] = this.bearing([stance]);
-    const lifted: (q: IAutoMovieVector3) => IAutoMovieVector3 = (
-      q: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
+    const lifted = (q: IAutoMovieVector3): IAutoMovieVector3 => {
       const end: ReturnType<typeof staggerTransfer> = staggerTransfer(
         { p: p0, s: this.s, v: this.v },
         q,
@@ -314,7 +318,10 @@ export class StaggerPendulum {
         this.w,
         seconds,
       );
-      return AutoMovieEngineVector3.add(end.s, AutoMovieEngineVector3.scale(end.v, 1 / this.w));
+      return AutoMovieEngineVector3.add(
+        end.s,
+        AutoMovieEngineVector3.scale(end.v, 1 / this.w),
+      );
     };
     let p1: IAutoMovieVector3 = staggerNearest(outline, this.xi());
     for (let k: number = 0; k < StaggerPendulum.PASSES; k++) {
@@ -361,9 +368,7 @@ export class StaggerPendulum {
    */
   public loaded(seconds: number): IAutoMovieVector3 {
     const p0: IAutoMovieVector3 = this.pressure();
-    const xiAt: (q: IAutoMovieVector3) => IAutoMovieVector3 = (
-      q: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
+    const xiAt = (q: IAutoMovieVector3): IAutoMovieVector3 => {
       const end: ReturnType<typeof staggerTransfer> = staggerTransfer(
         { p: p0, s: this.s, v: this.v },
         q,
@@ -372,7 +377,10 @@ export class StaggerPendulum {
         seconds,
       );
       return StaggerPendulum.flat(
-        AutoMovieEngineVector3.add(end.s, AutoMovieEngineVector3.scale(end.v, 1 / this.w)),
+        AutoMovieEngineVector3.add(
+          end.s,
+          AutoMovieEngineVector3.scale(end.v, 1 / this.w),
+        ),
       );
     };
     const a: IAutoMovieVector3 = xiAt({ x: 0, y: 0, z: 0 });
@@ -398,11 +406,20 @@ export class StaggerPendulum {
     const sh: number = Math.sinh(w * seconds);
     this.phases.push({ from: this.t, p, s: this.s, v: this.v });
     const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(this.s, p), ch)),
+      AutoMovieEngineVector3.add(
+        p,
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(this.s, p),
+          ch,
+        ),
+      ),
       AutoMovieEngineVector3.scale(this.v, sh / w),
     );
     this.v = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(this.s, p), w * sh),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(this.s, p),
+        w * sh,
+      ),
       AutoMovieEngineVector3.scale(this.v, ch),
     );
     this.s = next;
@@ -425,9 +442,11 @@ export class StaggerPendulum {
     of: Readonly<Record<OfEntryItem, number>>,
   ): number {
     const length: number = AutoMovieEngineVector3.length(direction);
-    if (!(length > 0)) return of.side;
-    const ahead: number = AutoMovieEngineVector3.dot(direction, this.forward) / length;
-    const aside: number = AutoMovieEngineVector3.dot(direction, this.across) / length;
+    if (length <= 0) return of.side;
+    const ahead: number =
+      AutoMovieEngineVector3.dot(direction, this.forward) / length;
+    const aside: number =
+      AutoMovieEngineVector3.dot(direction, this.across) / length;
     const along: number = ahead >= 0 ? of.forward : of.backward;
     return 1 / Math.sqrt((ahead / along) ** 2 + (aside / of.side) ** 2);
   }

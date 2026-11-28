@@ -38,7 +38,7 @@ The realizer sums each occurrence count across accepted chunks and takes the max
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The canonical count record projects the shared fields to preserve the Engine record's existing dictionary assignment. Both consumers retain the same three populations and maximum estimate.
+This one record owns the counts. Engine results and Recovery reports reference it directly, so both report the same three populations and maximum estimate.
 
 # src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange
 
@@ -52,35 +52,7 @@ The realizer converts a chunk-local triangle start to the returned mesh's ordina
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-One range binds triangle ordinals to the patch and parameter cell used by Engine and Recovery consumers. The field projection retains the earlier inline result's dictionary assignment. Per-corner coordinates remain a separately requested observation.
-
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCountFields
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The four properties distinguish coarse cells, triangle omissions, unresolved vertex normals, and the maximum cell estimate in millimetres.
-
-## @evidence contracts/development/design.md#principled-representation
-
-The owner sums the three occurrence counts over retained chunks and records the maximum error estimate across represented cells.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-The fields have one owner. Engine retains its record alias and Recovery inherits the same fields through its original interface.
-
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The properties document the generating patch, triangle span, normalized chart bounds and millimetre approximation estimate.
-
-## @evidence contracts/development/design.md#principled-representation
-
-The realizer adjusts the chunk-local first ordinal for previously accepted triangles. The retained span and cell bounds remain aligned through mesh compaction.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-This interface owns the common cell and span fields used by the Engine result alias and Recovery interface.
+One range binds triangle ordinals to the patch and parameter cell. Engine and Recovery consumers reference it directly. Per-corner coordinates remain a separately requested observation.
 
 # src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IOptions.retainTriangleParameters
 
@@ -142,73 +114,73 @@ Explains that numerical counts come from retained chunks before final vertex com
 
 Identifies the patch and parameter bounds for consecutive retained triangles and their stable output ordinals.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCountFields.retainedCoarseCells
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCounts.retainedCoarseCells
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Describes the selected policy's retained over-tolerance cells. The realizer sums that count over retained chunks.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCountFields.omittedZeroAreaTriangles
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCounts.omittedZeroAreaTriangles
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Identifies proposed faces omitted for zero or nonfinite geometric area, in retained chunks.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCountFields.unresolvedVertexNormals
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCounts.unresolvedVertexNormals
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Counts unresolved analytic normals on emitted vertices, including vertices later compacted.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCountFields.maxErrorBoundMm
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IResultCounts.maxErrorBoundMm
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Records the largest represented cell estimate in millimetres. The realizer takes a maximum across accepted chunk estimates.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.patch
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.patch
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Names the generating patch in the atlas. The realizer copies the source chunk's patch identity.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.firstTriangle
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.firstTriangle
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Documents a zero-based output ordinal. The realizer adds the preceding output triangle count to the chunk-local start.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.triangleCount
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.triangleCount
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Documents the number of consecutive triangles from the generating cell. The realizer copies this length from each chunk range.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.u0
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.u0
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Identifies the lower normalized U bound of the generating cell, in its original patch chart.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.u1
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.u1
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Identifies the upper normalized U bound of the generating cell, in its original patch chart.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.v0
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.v0
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Identifies the lower normalized V bound of the generating cell, in its original patch chart.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.v1
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.v1
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Identifies the upper normalized V bound of the generating cell, in its original patch chart.
 
-# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRangeFields.approximationBoundMm
+# src/geometry/IAutoMovieRealizeBicubicAtlas64.ts#IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange.approximationBoundMm
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 

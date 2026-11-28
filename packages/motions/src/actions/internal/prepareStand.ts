@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -15,14 +18,16 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { stand } from "./stand";
+import { StandData } from "./StandData";
 import { standClearArms } from "./standClearArms";
 import { standFeet } from "./standFeet";
+import { standRoot } from "./standRoot";
 import { standUpright } from "./standUpright";
 
 /*
@@ -43,7 +48,12 @@ export function prepareStand(
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment = standUpright(
     context.body,
   );
-  const middle: IAutoMovieVector3 = stand.root(context.body, course.flat, yaw);
+  const middle: IAutoMovieVector3 = standRoot(
+    context.body,
+    course.flat,
+    yaw,
+    StandData.DROP,
+  );
   const from: IAutoMovieVector3 = context.entry.posture.root;
   // The arms hang relaxed beside the thighs of the stance settled on the
   // entry's feet, which may stand wider or staggered than the quiet stance;
@@ -66,7 +76,7 @@ export function prepareStand(
     ...upright.joints,
   };
   const sway: number =
-    context.params.sway ?? stand.SWAY * HumanSkill.sway(context.skill);
+    context.params.sway ?? StandData.SWAY * HumanSkill.sway(context.skill);
   HumanBound.least("sway", sway, 0, "m");
 
   const left: IAutoMovieMotionHumanContactWindow.Support =
@@ -84,12 +94,10 @@ export function prepareStand(
   const on: IAutoMovieMotionHumanStand.IParams["on"] =
     context.params.on ??
     (inherited === undefined ? undefined : { prop: inherited });
-  const carried: (
+  function carried(
     seconds: number,
-  ) => IAutoMovieMotionHumanSupportCarry.ICarry | undefined = (
-    seconds: number,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry | undefined =>
-    on === undefined
+  ): IAutoMovieMotionHumanSupportCarry.ICarry | undefined {
+    return on === undefined
       ? undefined
       : HumanSupportCarry(
           (t: number): IAutoMovieRigidTransform =>
@@ -97,20 +105,51 @@ export function prepareStand(
           context.start,
           context.start + seconds,
         );
+  }
 
   return (duration: number): IAutoMovieMotionHumanActionPlan => {
     HumanBound.above("hold", duration, 0, "s");
-    const settle: number = Math.min(stand.SETTLE, duration);
+    const settle: number = Math.min(StandData.SETTLE, duration);
+    // With neither foot planted the stance lands its feet on the floor. A
+    // quintic settle peaks at 10 / sqrt(3) times its drop over the squared
+    // settle time, so a drop it would pull down faster than gravity invents
+    // a floor the body is not standing on.
+    const drop: number = from.y - middle.y;
+    if (
+      !context.entry.feet.left.planted &&
+      !context.entry.feet.right.planted &&
+      ((10 / Math.sqrt(3)) * drop) / (settle * settle) >
+        AutoMovieEngineGravity.STANDARD
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "base",
+        value: drop,
+        reason: `the entry is ${drop.toFixed(2)} m above the floor with no foot planted, so a stand has nothing to land on`,
+        fix: "end the preceding action on the floor, for example a wireFlight to standing height or a wireArrest",
+      });
     const sx: IAutoMovieRandom = context.random("swayX");
     const sz: IAutoMovieRandom = context.random("swayZ");
-    const noiseX: ReturnType<typeof AutoMovieEngineMotionSampling.seededSmoothNoisePrepare> =
-      AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(sx, duration, stand.SWAY_FREQUENCY);
-    const noiseZ: ReturnType<typeof AutoMovieEngineMotionSampling.seededSmoothNoisePrepare> =
-      AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(sz, duration, stand.SWAY_FREQUENCY);
+    const noiseX: ReturnType<
+      typeof AutoMovieEngineMotionSampling.seededSmoothNoisePrepare
+    > = AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
+      sx,
+      duration,
+      StandData.SWAY_FREQUENCY,
+    );
+    const noiseZ: ReturnType<
+      typeof AutoMovieEngineMotionSampling.seededSmoothNoisePrepare
+    > = AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
+      sz,
+      duration,
+      StandData.SWAY_FREQUENCY,
+    );
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...aligned };
-    const write = (seconds: number): IAutoMovieMotionHumanPosture => {
+    function write(seconds: number): IAutoMovieMotionHumanPosture {
       const t: number = Math.min(duration, Math.max(0, seconds));
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / settle);
+      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        t / settle,
+      );
       const u: number = t / duration;
       const feet: standFeet.ISample = course.sample(s);
       const offset: IAutoMovieVector3 = feet.offset;
@@ -152,7 +191,7 @@ export function prepareStand(
         },
         carry,
       );
-    };
+    }
     let arms: ReturnType<typeof HumanArmSwing.course> | undefined;
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,

@@ -9,22 +9,22 @@ import { assertPatternGeneratedModuleRefusals } from "../internal/assertPatternG
 import { pattern, rectangle, zone } from "../internal/patternFixtures";
 import { namedFacts, throwsError } from "../internal/predicates";
 
-const refuses: (
+function refuses(
   overrides: Partial<IAutoMovieSurfacePattern>,
   message: string | readonly string[],
-) => boolean = (
-  overrides: Partial<IAutoMovieSurfacePattern>,
-  message: string | readonly string[],
-): boolean =>
-  throwsError(
+): boolean {
+  return throwsError(
     (): IAutoMovieSurfacePatternResult =>
-      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({ pattern: pattern(overrides) }),
+      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+        pattern: pattern(overrides),
+      }),
     message,
   );
+}
 
 /**
- * Representative invalid pattern declarations and their scalar/overlap
- * boundary controls are refused through the public pattern run.
+ * Representative invalid pattern declarations and their scalar/overlap boundary
+ * controls are refused through the public pattern run.
  *
  * Invalid scalars and identities, non-convex corner sets, overlapping zones or
  * exclusions, and modules exceeding declared reach must fail with the named
@@ -32,21 +32,21 @@ const refuses: (
  *
  * Scenarios:
  *
- * 1. Envelope scalars are refused one at a time: no zones, negative joint, nonfinite joint tolerance, negative adjacency, a minimum piece outside
- *    `(0, 1]`, a negative grain tolerance, a seed that is not a non-negative
- *    safe integer, and a variant count below one.
- * 2. Zone identity and lattice are refused: a duplicate id, a
- *    non-finite origin, a non-positive period, and a non-positive reach.
+ * 1. Envelope scalars are refused one at a time: no zones, negative joint,
+ *    negative joint tolerance, negative adjacency, a minimum piece outside `(0,
+ *    1]`, a negative grain tolerance, a negative seed, and a variant count
+ *    below one.
+ * 2. Zone identity and lattice are refused: a duplicate id, a non-finite origin, a
+ *    non-positive period, and a non-positive reach.
  * 3. Regions are refused: a non-finite corner, three collinear points that enclose
  *    no area, and a polygon with a reflex corner.
  * 4. Two zones covering the same area are refused, and two zones sharing only an
  *    edge are not.
- * 5. Exclusions are refused: a duplicate id, a non-convex polygon, and
- *    two exclusions that overlap. Two exclusions that only touch are not.
- * 6. Generated modules are refused: an id repeated across cells, a
- *    non-finite centre, a non-positive size, a non-finite rotation or grain,
- *    and a module reaching further from its cell origin than the zone
- *    declared.
+ * 5. Exclusions are refused: a duplicate id, a non-convex polygon, and two
+ *    exclusions that overlap. Two exclusions that only touch are not.
+ * 6. Generated modules are refused: an id repeated across cells, a non-finite
+ *    centre, a non-positive size, a non-finite rotation or grain, and a module
+ *    reaching further from its cell origin than the zone declared.
  * 7. A lattice larger than the cell limit is refused before it is walked.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls generateSurfacePattern on malformed scalar, zone, polygon, exclusion, generated-candidate, reach, and lattice declarations, requiring specific Error fragments and checking admitted scalar/touching controls.
@@ -64,26 +64,19 @@ export function test_architecture_surface_pattern_refusals(): void {
       ],
       [
         "joint",
-        (): boolean =>
-          refuses(
-            { joint: -1e-9 },
-            "pattern joint must be a finite number >= 0",
-          ),
+        (): boolean => refuses({ joint: -1e-9 }, "pattern joint must be >= 0"),
       ],
       [
         "adjacency",
         (): boolean =>
-          refuses(
-            { adjacency: -1 },
-            "pattern adjacency must be a finite number >= 0",
-          ),
+          refuses({ adjacency: -1 }, "pattern adjacency must be >= 0"),
       ],
       [
         "minimumZero",
         (): boolean =>
           refuses(
             { minimumPiece: 0 },
-            "pattern minimum piece must be a finite number in (0, 1]",
+            "pattern minimum piece must be in (0, 1]",
           ),
       ],
       [
@@ -91,7 +84,7 @@ export function test_architecture_surface_pattern_refusals(): void {
         (): boolean =>
           refuses(
             { minimumPiece: 1 + 1e-9 },
-            "pattern minimum piece must be a finite number in (0, 1]",
+            "pattern minimum piece must be in (0, 1]",
           ),
       ],
       [
@@ -99,21 +92,17 @@ export function test_architecture_surface_pattern_refusals(): void {
         (): boolean =>
           refuses(
             { grainToleranceDeg: -1e-9 },
-            "pattern grain tolerance must be a finite number >= 0",
+            "pattern grain tolerance must be >= 0",
           ),
       ],
       [
         "seedNegative",
-        (): boolean =>
-          refuses({ seed: -1 }, "pattern seed must be a safe integer >= 0"),
+        (): boolean => refuses({ seed: -1 }, "pattern seed must be >= 0"),
       ],
       [
         "variantsZero",
         (): boolean =>
-          refuses(
-            { variants: 0 },
-            "pattern variants must be a safe integer >= 1",
-          ),
+          refuses({ variants: 0 }, "pattern variants must be >= 1"),
       ],
       [
         "boundaryValues",
@@ -165,7 +154,7 @@ export function test_architecture_surface_pattern_refusals(): void {
         (): boolean =>
           refuses(
             { zones: [zone({ period: { u: 0, v: 0.5 } })] },
-            'pattern zone "field" period u must be a finite number > 0',
+            'pattern zone "field" period u must be > 0',
           ),
       ],
       [
@@ -173,7 +162,7 @@ export function test_architecture_surface_pattern_refusals(): void {
         (): boolean =>
           refuses(
             { zones: [zone({ period: { u: 0.5, v: -1 } })] },
-            'pattern zone "field" period v must be a finite number > 0',
+            'pattern zone "field" period v must be > 0',
           ),
       ],
       [
@@ -181,7 +170,7 @@ export function test_architecture_surface_pattern_refusals(): void {
         (): boolean =>
           refuses(
             { zones: [zone({ reach: { u: 0, v: 0.5 } })] },
-            'pattern zone "field" reach u must be a finite number > 0',
+            'pattern zone "field" reach u must be > 0',
           ),
       ],
     ]),

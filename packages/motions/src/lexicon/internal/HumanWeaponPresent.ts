@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -11,12 +14,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionManner } from "../../compose/internal/motionManner";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -27,6 +30,7 @@ import { HumanWeaponPose } from "./HumanWeaponPose";
 import { HumanWeaponPresentFire } from "./HumanWeaponPresentFire";
 import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
+import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
 
 /*
  * Presenting any held launcher with the weapon as the effector, and the shot's
@@ -176,7 +180,7 @@ export namespace HumanWeaponPresent {
           pose,
           tool,
           back,
-        }: HumanWeaponPose.IPosed = HumanWeaponPose(
+        }: IHumanWeaponPosePosed = HumanWeaponPose(
           context,
           context.carrier?.posture(0) ?? context.entry.posture,
           context.start,
@@ -252,7 +256,11 @@ export namespace HumanWeaponPresent {
                       const to: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
                         aimed(progress, at);
                       return {
-                        point: AutoMovieEngineVector3.lerp(ready.point, to.point, progress),
+                        point: AutoMovieEngineVector3.lerp(
+                          ready.point,
+                          to.point,
+                          progress,
+                        ),
                         rotation: AutoMovieEngineQuaternion.slerp(
                           ready.rotation,
                           to.rotation,
@@ -332,7 +340,7 @@ export namespace HumanWeaponPresent {
           ): IAutoMovieMotionHumanStrikingHeld.ITool => grip.tool(points),
         );
         try {
-          const { bladed, pose, tool, back }: HumanWeaponPose.IPosed =
+          const { bladed, pose, tool, back }: IHumanWeaponPosePosed =
             HumanWeaponPose(
               ahead,
               grip.posture,

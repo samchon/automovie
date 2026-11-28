@@ -1,7 +1,6 @@
 import type {
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryEventRegionCells,
-  IAutoMovieRecoveryEventRegionPorts,
   IAutoMovieRecoveryEventRegionSource,
   IAutoMovieRecoveryEventRegionTopology,
 } from "@automovie/interface";
@@ -11,29 +10,26 @@ import type {
  * complete.
  */
 export function RecoveryEventRegionPorts(
-  source: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[0],
-  prepared: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[1],
-  work: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[2],
-  topology: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[3],
-  query: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[4],
-): ReturnType<IAutoMovieRecoveryEventRegionPorts.Operation> {
-  const {
-    size,
-    address,
-    pair,
-  }: ReturnType<IAutoMovieRecoveryEventRegionSource.Operation> = prepared;
+  source: IAutoMovieRecoveryEventRegion.Source,
+  prepared: IAutoMovieRecoveryEventRegionSource.IResult,
+  work: IAutoMovieRecoveryEventRegionCells.IResult,
+  topology: IAutoMovieRecoveryEventRegionTopology.IResult,
+  query: IAutoMovieRecoveryEventRegion.Query,
+): IAutoMovieRecoveryEventRegion.Result {
+  const { size, address, pair }: IAutoMovieRecoveryEventRegionSource.IResult =
+    prepared;
   const {
     result,
     faceCells,
     cellNodes,
     issue,
-  }: ReturnType<IAutoMovieRecoveryEventRegionCells.Operation> = work;
+  }: IAutoMovieRecoveryEventRegionCells.IResult = work;
   const {
     edges,
     cellOccurrences,
     vertexComponents,
     vertexCells,
-  }: ReturnType<IAutoMovieRecoveryEventRegionTopology.Operation> = topology;
+  }: IAutoMovieRecoveryEventRegionTopology.IResult = topology;
   for (const [vertex, members] of vertexComponents)
     if (members.size > 1)
       issue("point-contact-between-edge-components", [
@@ -67,13 +63,11 @@ export function RecoveryEventRegionPorts(
     if (
       reference.kind === "boundary"
         ? !reference.name
-        : !(
-            reference.section >= 0 &&
-            (reference.kind === "contact"
-              ? reference.observation >= 0
-              : (reference.kind === "closed" || reference.kind === "open") &&
-                reference.curve >= 0)
-          )
+        : reference.section < 0 ||
+          !(reference.kind === "contact"
+            ? reference.observation >= 0
+            : (reference.kind === "closed" || reference.kind === "open") &&
+              reference.curve >= 0)
     )
       throw new Error("A port requires a typed source-free reference");
     portIds.add(port.id);
@@ -120,9 +114,7 @@ export function RecoveryEventRegionPorts(
             : row.side === port.side) && edges.get(row.edge)!.length === 1,
       )
       .map((row: Occurrence): string => row.id);
-    const status: ReturnType<
-      ReturnType<IAutoMovieRecoveryEventRegion.Operation>
-    >["ports"][number]["status"] =
+    const status: IAutoMovieRecoveryEventRegion.Result["ports"][number]["status"] =
       components.length > 1
         ? "ambiguous"
         : components.length === 1 && occurrences.length
@@ -182,17 +174,10 @@ export function RecoveryEventRegionPorts(
   return result;
 }
 
-type Node = ReturnType<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->["nodes"][number];
+type Node = IAutoMovieRecoveryEventRegion.Result["nodes"][number];
 
-type Occurrence = ReturnType<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->["occurrences"][number];
+type Occurrence = IAutoMovieRecoveryEventRegion.Result["occurrences"][number];
 
-type Issue = ReturnType<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->["issues"][number];
-type PortReference = Parameters<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->[0]["ports"][number]["reference"];
+type Issue = IAutoMovieRecoveryEventRegion.Result["issues"][number];
+type PortReference =
+  IAutoMovieRecoveryEventRegion.Query["ports"][number]["reference"];

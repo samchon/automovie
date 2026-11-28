@@ -144,10 +144,11 @@ export namespace HumanArmTrajectoryContext {
     /*
      * Read the same waypoint fields in the window's order.
      */
-    const rows = <T>(fields: readonly (readonly T[])[]): T[][] =>
-      fields.map((field: readonly T[]): T[] =>
+    function rows<T>(fields: readonly (readonly T[])[]): T[][] {
+      return fields.map((field: readonly T[]): T[] =>
         frames.map((source: number): T => field[source]!),
       );
+    }
 
     return {
       ...context,
@@ -245,8 +246,12 @@ function built(
   // leaves to, so the arm resting there is that one.
   const points: W.IWaypoint[] = problem.times.map(
     (_: number, k: number): W.IWaypoint => {
-      const prepared: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> | undefined =
-        setups.length > 1 ? AutoMovieEngineKinematics.preparePoseResolution() : undefined;
+      const prepared:
+        | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+        | undefined =
+        setups.length > 1
+          ? AutoMovieEngineKinematics.preparePoseResolution()
+          : undefined;
       // Each arm reads its own view of the base where it has one
       // (`IBase.arms`): its own rests, never the other hand's.
       const base: HumanArmTrajectoryContext.IProblem["bases"][number] =
@@ -377,7 +382,10 @@ function built(
         points.map((p: W.IWaypoint): number => p.touched[a]!),
     ),
     siteHeights: setups.map(
-      (_: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): (number | undefined)[] =>
+      (
+        _: IAutoMovieMotionHumanArmGeometry.ISetup,
+        a: number,
+      ): (number | undefined)[] =>
         points.map((p: W.IWaypoint): number | undefined => p.heights[a]),
     ),
     reachable: setups.map(
@@ -410,18 +418,19 @@ function boxes(
     Math.max(twist.max, rest[2]!, back[2]!),
   ];
   const axes: readonly BoxesKey[] = ["flexion", "abduction", "twist"];
-  const distal: readonly (readonly [IAutoMovieMotionHumanArmGeometry.ISetup["constraint"]["lower"], number])[] = [
+  const distal: readonly (readonly [
+    IAutoMovieMotionHumanArmGeometry.ISetup["constraint"]["lower"],
+    number,
+  ])[] = [
     [setup.constraint.lower, 3],
     [setup.constraint.hand, 6],
   ];
-  axes.forEach(
-    (key: BoxesKey, i: number): void => {
-      for (const [constraint, o] of distal) {
-        const r: IBoxesR | null | undefined = constraint?.[key];
-        if (r !== null && r !== undefined) out[o + i] = [r.min, r.max];
-      }
-    },
-  );
+  axes.forEach((key: BoxesKey, i: number): void => {
+    for (const [constraint, o] of distal) {
+      const r: IBoxesR | null | undefined = constraint?.[key];
+      if (r !== null && r !== undefined) out[o + i] = [r.min, r.max];
+    }
+  });
   return out;
 }
 

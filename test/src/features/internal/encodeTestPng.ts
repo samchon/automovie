@@ -1,6 +1,9 @@
 import { deflateSync } from "node:zlib";
 
-/** CRC-32 of the PNG specification (ISO 3309 polynomial 0xEDB88320), table-driven. */
+/**
+ * CRC-32 of the PNG specification (ISO 3309 polynomial 0xEDB88320),
+ * table-driven.
+ */
 const CRC_TABLE: Uint32Array = Uint32Array.from(
   { length: 256 },
   (_: unknown, n: number): number => {
@@ -11,30 +14,31 @@ const CRC_TABLE: Uint32Array = Uint32Array.from(
   },
 );
 
-const crc32: (bytes: Uint8Array) => number = (bytes: Uint8Array): number => {
+function crc32(bytes: Uint8Array): number {
   let c: number = 0xffffffff;
   for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
-};
+}
 
-const chunk: (type: string, body: Uint8Array) => Buffer = (
-  type: string,
-  body: Uint8Array,
-): Buffer => {
+function chunk(type: string, body: Uint8Array): Buffer {
   const head: Buffer = Buffer.alloc(8);
   head.writeUInt32BE(body.length, 0);
   head.write(type, 4, "latin1");
   const tail: Buffer = Buffer.alloc(4);
   tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])), 0);
   return Buffer.concat([head, body, tail]);
-};
+}
 
 /**
- * Encode authored 8-bit samples as a base64 PNG with the requested filter per scanline, independently of the viewer's decoder: filtering runs forward from PNG section 9 and compression uses Node's zlib.
+ * Encode authored 8-bit samples as a base64 PNG with the requested filter per
+ * scanline, independently of the viewer's decoder: filtering runs forward from
+ * PNG section 9 and compression uses Node's zlib.
  *
- * `header` overrides IHDR bytes 8 to 12 (depth, colour type, compression, filter, interlace) to author headers outside the decoded subset; `truncate` drops that many bytes from the end of the compressed stream.
+ * `header` overrides IHDR bytes 8 to 12 (depth, colour type, compression,
+ * filter, interlace) to author headers outside the decoded subset; `truncate`
+ * drops that many bytes from the end of the compressed stream.
  */
-export const encodeTestPng: (props: {
+export function encodeTestPng(props: {
   width: number;
   height: number;
   colourType: 0 | 2 | 4 | 6;
@@ -47,26 +51,12 @@ export const encodeTestPng: (props: {
     >
   >;
   truncate?: number;
-}) => string = (props: {
-  width: number;
-  height: number;
-  colourType: 0 | 2 | 4 | 6;
-  samples: readonly number[];
-  filters?: readonly number[];
-  header?: Partial<
-    Record<
-      "depth" | "colourType" | "compression" | "filter" | "interlace",
-      number
-    >
-  >;
-  truncate?: number;
-}): string => {
+}): string {
   const channels: number = { 0: 1, 2: 3, 4: 2, 6: 4 }[props.colourType];
   const stride: number = props.width * channels;
-  const sample: (x: number, y: number) => number = (
-    x: number,
-    y: number,
-  ): number => (x < 0 || y < 0 ? 0 : props.samples[y * stride + x]!);
+  function sample(x: number, y: number): number {
+    return x < 0 || y < 0 ? 0 : props.samples[y * stride + x]!;
+  }
   const raw: number[] = [];
   for (let y: number = 0; y < props.height; ++y) {
     const filter: number = props.filters?.[y] ?? 0;
@@ -111,4 +101,4 @@ export const encodeTestPng: (props: {
     ),
     chunk("IEND", new Uint8Array(0)),
   ]).toString("base64");
-};
+}

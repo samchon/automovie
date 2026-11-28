@@ -89,3 +89,4 @@ The flag identifies the latest two-sided outcome, including false after a caught
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The list distinguishes deduplicated pass-prefixed history from the replacement message on a caught arithmetic failure.
+

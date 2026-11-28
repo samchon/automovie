@@ -2,17 +2,18 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSeed,
   IAutoMovieConstructionSeedTrace,
+  IAutoMovieResult,
   IAutoMovieSolidFoot,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionSeedTrace as Trace } from "./AutoMovieEngineConstructionSeedTrace";
-import { readConstructionSeed } from "./internal/readConstructionSeed";
 import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidFoot } from "./AutoMovieEngineSolidFoot";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { readConstructionSeed } from "./internal/readConstructionSeed";
 
 /**
  * A join's seed record as the trace's seed
@@ -60,30 +61,37 @@ export namespace AutoMovieEngineConstructionSeeds {
     face: number,
     tolerance: number,
     trace?: IAutoMovieConstructionSeedTrace.Sink,
-  ): IAutoMovieSolidIntersection.IInput["seed"] | string {
+  ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"]> {
     seed = readConstructionSeed(seed);
     const S: number = AutoMovieEngineConstructionViews.SCALE;
     if (seed.type === "point")
       return {
-        phi: seed.part.phase,
-        s: seed.part.station * S,
-        y: seed.host.station * S,
-        theta: seed.host.phase,
-        face,
+        success: true,
+        value: {
+          phi: seed.part.phase,
+          s: seed.part.station * S,
+          y: seed.host.station * S,
+          theta: seed.host.phase,
+          face,
+        },
       };
     if (
-      !(
-        seed.from >= 0 &&
-        seed.from <= 1 &&
-        seed.to >= 0 &&
-        seed.to <= 1 &&
-        seed.from !== seed.to
-      )
+      seed.from < 0 ||
+      seed.from > 1 ||
+      seed.to < 0 ||
+      seed.to > 1 ||
+      seed.from === seed.to
     )
-      return `search shares ${seed.from} and ${seed.to} must lie in [0, 1] and differ`;
+      return {
+        success: false,
+        reason: `search shares ${seed.from} and ${seed.to} must lie in [0, 1] and differ`,
+      };
     const lines: number = seed.phases ?? 1;
-    if (!(lines >= 1))
-      return `search line count ${seed.phases} must be a positive integer`;
+    if (lines < 1)
+      return {
+        success: false,
+        reason: `search line count ${seed.phases} must be a positive integer`,
+      };
     // The lines round the part in a fixed order, the declared phase's first; the first line with an admitted meeting is the seed.
     const phases: number[] = Array.from(
       { length: lines },
@@ -108,12 +116,16 @@ export namespace AutoMovieEngineConstructionSeeds {
         tolerance,
         trace,
       );
-      if (typeof found !== "number") return found;
+      if (typeof found !== "number") return { success: true, value: found };
       starts = found;
     }
-    return lines === 1
-      ? `no admissible meeting converged from ${starts} local starts on the part's station line at phase ${seed.phase} between stations ${a} and ${b} mm; this bounded search does not prove no crossing`
-      : `no admissible meeting converged from ${starts} local starts on each of the part's ${lines} station lines at phases ${phases.map((p: number): string => p.toFixed(4)).join(", ")} between stations ${a} and ${b} mm; this bounded search does not prove no crossing`;
+    return {
+      success: false,
+      reason:
+        lines === 1
+          ? `no admissible meeting converged from ${starts} local starts on the part's station line at phase ${seed.phase} between stations ${a} and ${b} mm; this bounded search does not prove no crossing`
+          : `no admissible meeting converged from ${starts} local starts on each of the part's ${lines} station lines at phases ${phases.map((p: number): string => p.toFixed(4)).join(", ")} between stations ${a} and ${b} mm; this bounded search does not prove no crossing`,
+    };
   }
 
   /*
@@ -156,11 +168,8 @@ export namespace AutoMovieEngineConstructionSeeds {
 
     let guess: [number, number] | null = null;
     for (const s of steps) {
-      const at: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-        part,
-        s,
-        phase,
-      );
+      const at: IAutoMovieSolidSurface.IJet | null =
+        AutoMovieEngineSolidDomain.jet(part, s, phase);
       if (at === null) continue;
       const p: Vec3 = at.p;
       const start: [number, number] = guess ?? nearest(host, p);
@@ -257,16 +266,10 @@ export namespace AutoMovieEngineConstructionSeeds {
     trace?: IAutoMovieConstructionSeedTrace.Sink,
   ): Vec3 | null {
     let x: Vec3 = [...x0];
-    const p0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-      part,
-      x[0],
-      phase,
-    );
-    const h0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-      host,
-      x[1],
-      x[2],
-    );
+    const p0: IAutoMovieSolidSurface.IJet | null =
+      AutoMovieEngineSolidDomain.jet(part, x[0], phase);
+    const h0: IAutoMovieSolidSurface.IJet | null =
+      AutoMovieEngineSolidDomain.jet(host, x[1], x[2]);
     if (p0 === null || h0 === null) {
       if (trace !== undefined)
         Trace.emit(trace, {
@@ -313,7 +316,7 @@ export namespace AutoMovieEngineConstructionSeeds {
             chart: x,
             gap,
             iteration: k,
-            reason: dx === null ? "singular-step" : "nonfinite-step",
+            reason: "singular-step",
           });
         return null;
       }
@@ -332,7 +335,7 @@ export namespace AutoMovieEngineConstructionSeeds {
         if (partJet === null || hostJet === null) continue;
         const residual: Vec3 = sub(partJet.p, hostJet.p);
         const distance: number = norm(residual);
-        if (!(distance <= gap * Math.sqrt(1 - 2 * DECREASE * weight))) continue;
+        if (distance > gap * Math.sqrt(1 - 2 * DECREASE * weight)) continue;
         x = next;
         p = partJet;
         h = hostJet;
@@ -394,11 +397,8 @@ export namespace AutoMovieEngineConstructionSeeds {
       for (let j: number = 0; j < GRID[1]; j++) {
         const u: number = u0 + ((u1 - u0) * i) / GRID[0];
         const v: number = (period * j) / GRID[1];
-        const at: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-          surface,
-          u,
-          v,
-        );
+        const at: IAutoMovieSolidSurface.IJet | null =
+          AutoMovieEngineSolidDomain.jet(surface, u, v);
         if (at === null) continue;
         const d: number = norm(sub(at.p, p));
         if (d < distance) {

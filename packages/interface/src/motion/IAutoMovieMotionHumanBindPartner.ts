@@ -1,7 +1,7 @@
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionHumanTiming } from "./IAutoMovieMotionHumanTiming";
 import type { IAutoMovieMotionHumanDressPartner } from "./IAutoMovieMotionHumanDressPartner";
+import type { IAutoMovieMotionHumanTiming } from "./IAutoMovieMotionHumanTiming";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
@@ -28,19 +28,39 @@ export interface IAutoMovieMotionHumanBindPartner extends Omit<
 /** Companion types of {@link IAutoMovieMotionHumanBindPartner}. */
 export namespace IAutoMovieMotionHumanBindPartner {
   /** The second end of the binding and its slack. */
-  export interface ILink {
+  export type ILink = Link | ISavedRegion | ISavedTarget;
+
+  export type Link = IRegion | ITarget;
+
+  export interface IRegion extends ISlack {
+    type: "region";
     /**
      * The partner's other bound region, such as the other wrist; absent when
      * the restraint binds to a target.
      */
-    region?: AutoMovieHumanoidRegion;
+    region: AutoMovieHumanoidRegion;
+    target?: never;
+  }
 
+  export interface ITarget extends ISlack {
+    type: "target";
     /**
      * The scene point the region is bound to, such as a chair's back rail;
      * absent when a second region is bound.
      */
-    target?: IAutoMovieMotionTarget;
+    target: IAutoMovieMotionTarget;
+    region?: never;
+  }
 
+  interface ISavedRegion extends Omit<IRegion, "type"> {
+    type?: never;
+  }
+
+  interface ISavedTarget extends Omit<ITarget, "type"> {
+    type?: never;
+  }
+
+  interface ISlack {
     /**
      * The most the two ends may separate, metres: a chain's or a rope's free
      * length.

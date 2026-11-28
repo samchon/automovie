@@ -1,17 +1,17 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  jumpAirborneTurning
-} from "../../../../../packages/motions/src/actions/internal/jumpAirborneTurning";
-import {
-  jumpFlight
-} from "../../../../../packages/motions/src/actions/internal/jumpFlight";
 import { TestValidator } from "@nestia/e2e";
 
+import { jumpAirborneTurning } from "../../../../../packages/motions/src/actions/internal/jumpAirborneTurning";
+import { jumpFlight } from "../../../../../packages/motions/src/actions/internal/jumpFlight";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -42,8 +42,8 @@ const STILL: IAutoMovieMotionHumanPosture = {
  *
  * 1. A 1 m jump on the level with a 0.5 m apex: vy = √g, T = 2 vy / g, the launch
  *    1 / T along +X, landing at −vy.
- * 2. Without an authored apex, a 0.9 m hip height and a 0.2 m climb give an
- *    apex of 0.054 + 0.1 + 0.2 m. An authored apex of 0.1 m is refused.
+ * 2. Without an authored apex, a 0.9 m hip height and a 0.2 m climb give an apex
+ *    of 0.054 + 0.1 + 0.2 m. An authored apex of 0.1 m is refused.
  * 3. No turns declare no flight members; a backward somersault is −1 turns, a left
  *    salto's frame a quarter turn about +Y.
  * 4. Handed a 60-degree turn about +X, the turning reads it once, at touchdown
@@ -152,9 +152,15 @@ export function test_motions_actions_jump_flight(): void {
       return turn;
     },
   );
-  const at = (t: number): IAutoMovieMotionHumanPosture =>
-    backward.landed(STILL, t);
-  const decayed: number = AutoMovieEngineMotionSampling.inertializeOffset(60, 0, 0.4, 0.2).value;
+  function at(t: number): IAutoMovieMotionHumanPosture {
+    return backward.landed(STILL, t);
+  }
+  const decayed: number = AutoMovieEngineMotionSampling.inertializeOffset(
+    60,
+    0,
+    0.4,
+    0.2,
+  ).value;
   const mid: IAutoMovieMotionHumanPosture = at(1.4);
   TestValidator.predicate(
     "the touchdown turn read once and carried away",

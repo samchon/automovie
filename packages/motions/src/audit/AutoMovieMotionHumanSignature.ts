@@ -1,5 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanSignature, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanSignature,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanColliders } from "../posture/internal/HumanColliders";
 import { HumanFoot } from "../posture/internal/HumanFoot";
@@ -250,11 +261,14 @@ export namespace AutoMovieMotionHumanSignature {
       "head",
     );
     if (b === undefined) throw new Error("No head");
-    const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(b.worldRotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      b.worldRotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     return (Math.asin(Math.max(-1, Math.min(1, -f.y))) * 180) / Math.PI;
   }
 
@@ -311,10 +325,11 @@ export namespace AutoMovieMotionHumanSignature {
     floor: number = 0,
     origin?: number,
   ): boolean {
-    const at = (t: number): IAutoMovieVector3[] =>
-      HumanFoot.sockets(reader.body, bones(reader, t), side).map(
+    function at(t: number): IAutoMovieVector3[] {
+      return HumanFoot.sockets(reader.body, bones(reader, t), side).map(
         (s): IAutoMovieVector3 => s.point,
       );
+    }
     const now: IAutoMovieVector3[] = at(seconds);
     let low: number = 0;
     now.forEach((p: IAutoMovieVector3, i: number): void => {
@@ -326,7 +341,7 @@ export namespace AutoMovieMotionHumanSignature {
     // the ball does not read as a slide.
     const h: number = 1 / 120;
     const k: number =
-      origin === undefined ? NaN : Math.round((seconds - origin) * 120);
+      origin === undefined ? 0 : Math.round((seconds - origin) * 120);
     const on: boolean =
       origin !== undefined && k >= 1 && origin + k / 120 === seconds;
     const from: number = Math.max(
@@ -406,8 +421,9 @@ export namespace AutoMovieMotionHumanSignature {
 
     // The series' instant k, from -1 to count, inside the motion, each read
     // once: the difference at k spans k - 1 to k + 1.
-    const at = (k: number): number =>
-      Math.min(reader.motion.duration, Math.max(0, start + k / rate));
+    function at(k: number): number {
+      return Math.min(reader.motion.duration, Math.max(0, start + k / rate));
+    }
     const points: IAutoMovieVector3[] = [];
     for (let k: number = -1; k <= count; k++)
       points.push(joint(reader, at(k), bone));
@@ -442,7 +458,10 @@ export namespace AutoMovieMotionHumanSignature {
       frame.bone,
     );
     if (bone === undefined) throw new Error(`No ${frame.bone}`);
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(frame, bone).point;
+    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      frame,
+      bone,
+    ).point;
   }
 
   /**

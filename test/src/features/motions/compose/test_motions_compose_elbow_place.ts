@@ -7,20 +7,12 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  motionHumanElbowPlace
-} from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPlace";
-import {
-  motionHumanElbowPole
-} from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPole";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionHumanElbowPlace } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPlace";
+import { motionHumanElbowPole } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPole";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -28,12 +20,12 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 1e-9;
 
 /**
- * An arm's elbow placed toward a pole: `motionHumanElbowPlace` puts
- * the bend where the upper arm and the forearm meet over the shoulder-to-goal
- * line by the law of cosines, on the side the pole points across that line,
- * marked `placed`; `motionHumanElbowPole` puts the pole out along the
- * olecranon, `POLE` of the forearm from the elbow, opposite to where flexing
- * the elbow `FLEX` degrees carries the hand.
+ * An arm's elbow placed toward a pole: `motionHumanElbowPlace` puts the bend
+ * where the upper arm and the forearm meet over the shoulder-to-goal line by
+ * the law of cosines, on the side the pole points across that line, marked
+ * `placed`; `motionHumanElbowPole` puts the pole out along the olecranon,
+ * `POLE` of the forearm from the elbow, opposite to where flexing the elbow
+ * `FLEX` degrees carries the hand.
  *
  * The body is built whole (`humanFixtureBody`) for the arm's measures and rig.
  *
@@ -69,7 +61,9 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
     point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: -0.2, z: 0.45 }),
     bend: shoulder,
   };
-  const up = (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 });
+  function up(): IAutoMovieVector3 {
+    return { x: 0, y: 1, z: 0 };
+  }
 
   // 1. The law of cosines.
   const placed: IAutoMovieHumanLimbGoal = motionHumanElbowPlace(
@@ -82,17 +76,30 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(goal.point, shoulder),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(placed.bend, shoulder);
+  const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    placed.bend,
+    shoulder,
+  );
   TestValidator.predicate(
     "the elbow between the bones, toward the pole",
-    nclose(AutoMovieEngineVector3.length(out), body.measure.upperArm, ROUNDING) &&
+    nclose(
+      AutoMovieEngineVector3.length(out),
+      body.measure.upperArm,
+      ROUNDING,
+    ) &&
       nclose(
         AutoMovieEngineVector3.distance(placed.bend, goal.point),
         body.measure.forearm,
         ROUNDING,
       ) &&
       AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(out, AutoMovieEngineVector3.scale(line, AutoMovieEngineVector3.dot(out, line))),
+        AutoMovieEngineVector3.subtract(
+          out,
+          AutoMovieEngineVector3.scale(
+            line,
+            AutoMovieEngineVector3.dot(out, line),
+          ),
+        ),
         { x: 0, y: 1, z: 0 },
       ) > 0 &&
       placed.elbow === "placed",
@@ -103,7 +110,10 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
     body,
     standing,
     "left",
-    { ...goal, point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 2 }) },
+    {
+      ...goal,
+      point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 2 }),
+    },
     up,
   );
   TestValidator.predicate(
@@ -111,7 +121,11 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
     nclose(
       AutoMovieEngineVector3.distance(
         far.bend,
-        AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: body.measure.upperArm }),
+        AutoMovieEngineVector3.add(shoulder, {
+          x: 0,
+          y: 0,
+          z: body.measure.upperArm,
+        }),
       ),
       0,
       1e-3,

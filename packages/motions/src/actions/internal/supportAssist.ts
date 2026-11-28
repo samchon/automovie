@@ -1,14 +1,31 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineCompositionPose } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieMotionMeeting, IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeetingTiming, IAutoMovieResolveMutualGoal, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieResolveMutualGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { motionMeeting } from "../../compose/internal/motionMeeting";
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../floor/internal/getUpPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { SupportAssistData } from "./SupportAssistData";
 import { supportContact } from "./supportContact";
 import { supportKey } from "./supportKey";
-import { SupportAssistData } from "./SupportAssistData";
 
 /*
  * The synchronized grip's point at the current support key.
@@ -67,7 +84,7 @@ export namespace supportAssist {
    * Returns: A stance's share in seconds.
    */
   export function step(): number {
-    return getUp.SECONDS / (SupportAssistData.CONTACTS.length + 1);
+    return getUpPoses.SECONDS / (SupportAssistData.CONTACTS.length + 1);
   }
 }
 
@@ -107,7 +124,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
         entry,
         {
           contacts: [{ part: "seat", kind: "bear" }],
-          prefer: getUp.POSES.sit,
+          prefer: getUpPoses.POSES.sit,
         },
         entry,
         (): IAutoMovieVector3 => seat,
@@ -184,7 +201,7 @@ function squat(
           part: IAutoMovieMotionHumanSupport.Part,
         ): IAutoMovieMotionHumanSupport.IContact => ({ part, kind: "bear" }),
       ),
-      prefer: getUp.POSES.squat,
+      prefer: getUpPoses.POSES.squat,
     },
     from,
     (

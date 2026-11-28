@@ -1,8 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
+  IAutoMovieRecoveryAtlasObservation,
   IAutoMovieRecoveryAtlasObservationCreases,
-  IAutoMovieRecoveryAtlasObservationOperation,
+  IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryAtlasObservationSource,
   IAutoMovieRecoveryChartAssembly,
   IAutoMovieRecoveryChartBoundary,
@@ -38,40 +39,32 @@ import { RecoveryChartBoundary } from "./RecoveryChartBoundary";
  * planned/window and whole-input coverage denominators stay separate.
  */
 export function observeRecoveryAtlas(
-  input: Parameters<IAutoMovieRecoveryAtlasObservationOperation.Operation>[0],
-  observe?: Parameters<IAutoMovieRecoveryAtlasObservationOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryAtlasObservationOperation.Operation> {
+  input: IAutoMovieRecoveryAtlasObservationInput,
+  observe?: ((record: object) => void) | undefined,
+): IAutoMovieRecoveryAtlasObservation {
   const {
     order,
     selection,
     heights,
     region,
     index,
-  }: ReturnType<IAutoMovieRecoveryAtlasObservationSource.Operation> =
+  }: IAutoMovieRecoveryAtlasObservationSource.IResult =
     RecoveryAtlasObservationSource(input);
   const controls: IAutoMovieBicubicAtlasGeometry["controls"] = [],
     patches: IAutoMovieBicubicAtlasGeometry["patches"] = [],
     charts: object[] = [],
     privateLedger: object[] = [];
-  const boundaryOwner: ReturnType<IAutoMovieRecoveryChartBoundary.Operation> =
+  const boundaryOwner: IAutoMovieRecoveryChartBoundary.IResult =
     RecoveryChartBoundary({
       toleranceMm: input.toleranceMm,
       maxSpans: input.maxSpans,
       cornerDegrees: input.cornerDegrees,
     });
-  const fittedCharts: Parameters<IAutoMovieRecoveryChartAssembly.Operation>[0][number][] =
-    [];
+  const fittedCharts: IAutoMovieRecoveryChartAssembly.ICharts[number][] = [];
   const pending: IAutoMovieRecoveryPendingChartObservation[] = [],
     failedSelectedComponents: Set<string> = new Set();
-  const inventory: {
-    chart: string;
-    component: string;
-    vertices: number;
-    triangles: number;
-    boundaryObservations: number;
-    feature: boolean;
-  }[] = [];
-  if (!(input.cornerDegrees > 0 && input.cornerDegrees < 180))
+  const inventory: IObserveRecoveryAtlasInventoryItem[] = [];
+  if (input.cornerDegrees <= 0 || input.cornerDegrees >= 180)
     throw new Error("A source crease/corner threshold in degrees is required");
   const sourceNormals: number[][] = RecoveryAtlasObservationNormals(input);
   let visitedIntervals: number = 0,
@@ -102,9 +95,12 @@ export function observeRecoveryAtlas(
         ...index.cut(afterMm),
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const observed: ReturnType<
-      ReturnType<IAutoMovieRecoveryEventRegion.Operation>
-    > = region({ beforeMm, afterMm, candidates, ports: [] });
+    const observed: IAutoMovieRecoveryEventRegion.Result = region({
+      beforeMm,
+      afterMm,
+      candidates,
+      ports: [],
+    });
     visitedIntervals++;
     visitedIntervalIds.push(interval);
     const byRaw: Map<string, string> = new Map(
@@ -146,10 +142,10 @@ export function observeRecoveryAtlas(
       const name: string = `chart.${interval}.${component.id}`;
       let reason: string | null = null;
       const reasons: string[] = [];
-      const mark: (value: string) => void = (value: string): void => {
+      function mark(value: string): void {
         reasons.push(value);
         reason ??= value;
-      };
+      }
       const supportedTopology: boolean =
         component.topology.manifold &&
         component.topology.orientable === true &&
@@ -196,7 +192,7 @@ export function observeRecoveryAtlas(
       const {
         creaseFaces,
         featureEdges,
-      }: ReturnType<IAutoMovieRecoveryAtlasObservationCreases.Operation> =
+      }: IAutoMovieRecoveryAtlasObservationCreases.IResult =
         RecoveryAtlasObservationCreases({
           input,
           observed,
@@ -368,20 +364,12 @@ export function observeRecoveryAtlas(
         });
       }
     }
-    const planeOwnership: {
-      identity: string;
-      ownerInterval: number;
-      localOccurrence: string;
-    }[] = [];
-    const plane: (
+    const planeOwnership: IObserveRecoveryAtlasPlaneOwnershipItem[] = [];
+    function plane(
       face: number,
       coordinateMm: number,
       localOccurrence: string,
-    ) => void = (
-      face: number,
-      coordinateMm: number,
-      localOccurrence: string,
-    ): void => {
+    ): void {
       const identity: string = `${face}:${coordinateMm}`;
       if (!planeOwners.has(identity)) planeOwners.set(identity, interval);
       planeOwnership.push({
@@ -389,7 +377,7 @@ export function observeRecoveryAtlas(
         ownerInterval: planeOwners.get(identity)!,
         localOccurrence,
       });
-    };
+    }
     for (const cell of observed.cells)
       if (cell.stratum.kind === "plane")
         plane(cell.face, cell.stratum.coordinateMm, `cell:${cell.id}`);
@@ -450,4 +438,19 @@ export function observeRecoveryAtlas(
     unsupportedCount: (): number => unsupportedComponents,
     observe,
   });
+}
+
+interface IObserveRecoveryAtlasInventoryItem {
+  chart: string;
+  component: string;
+  vertices: number;
+  triangles: number;
+  boundaryObservations: number;
+  feature: boolean;
+}
+
+interface IObserveRecoveryAtlasPlaneOwnershipItem {
+  identity: string;
+  ownerInterval: number;
+  localOccurrence: string;
 }

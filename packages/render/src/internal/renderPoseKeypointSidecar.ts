@@ -8,7 +8,8 @@ import type { IAutoMoviePoseKeypointSidecar } from "@automovie/interface";
  * `atmosphere` writes no key, so a fogless scene's file matches one written
  * before that field existed.
  */
-export const renderPoseKeypointSidecar: (
+export function renderPoseKeypointSidecar(
   sidecar: IAutoMoviePoseKeypointSidecar,
-) => string = (sidecar: IAutoMoviePoseKeypointSidecar): string =>
-  `${JSON.stringify(sidecar, null, 2)}\n`;
+): string {
+  return `${JSON.stringify(sidecar, null, 2)}\n`;
+}

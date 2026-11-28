@@ -1,12 +1,6 @@
-import { AutoMovieArchetypeDrawerUnit } from "../AutoMovieArchetypeDrawerUnit";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawerUnit } from "../AutoMovieArchetypeDrawerUnit";
 import { StorageMechanisms } from "./StorageMechanisms";
-
 
 /*
  * A chest or filing cabinet with individually sliding drawers.
@@ -20,15 +14,9 @@ import { StorageMechanisms } from "./StorageMechanisms";
 export function createDrawerUnit(
   params: AutoMovieArchetypeDrawerUnit.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeDrawerUnit.Affordance, AutoMovieArchetypeDrawerUnit.Dimension> {
-  return StorageMechanisms.sliding(
-    ArchetypeDraw.choice(
-      "storage",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeDrawerUnit.KINDS,
-    ),
-    params,
-    seed,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeDrawerUnit.Affordance,
+  AutoMovieArchetypeDrawerUnit.Dimension
+> {
+  return StorageMechanisms.sliding(params.kind, params, seed);
 }

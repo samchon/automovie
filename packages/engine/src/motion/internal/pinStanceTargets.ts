@@ -122,12 +122,8 @@ function pinTimedStanceTargets(
 /*
  * Contiguous `true` runs of a contact mask, as inclusive frame ranges.
  */
-const stanceRuns: (
-  contact: readonly boolean[],
-) => Array<{ start: number; end: number }> = (
-  contact: readonly boolean[],
-): Array<{ start: number; end: number }> => {
-  const runs: Array<{ start: number; end: number }> = [];
+function stanceRuns(contact: readonly boolean[]): Array<IStanceRunsResultItem> {
+  const runs: Array<IStanceRunsRun> = [];
   let start: number = -1;
   contact.forEach((inContact: boolean, index: number): void => {
     if (inContact && start === -1) start = index;
@@ -138,4 +134,14 @@ const stanceRuns: (
   });
   if (start !== -1) runs.push({ start, end: contact.length - 1 });
   return runs;
-};
+}
+
+interface IStanceRunsResultItem {
+  start: number;
+  end: number;
+}
+
+interface IStanceRunsRun {
+  start: number;
+  end: number;
+}

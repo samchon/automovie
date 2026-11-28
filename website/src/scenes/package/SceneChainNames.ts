@@ -1,8 +1,8 @@
 import { AutoMovieMotionHumanActions } from "@automovie/motions";
-import { MotionInventory } from "../../motions/package/MotionInventory";
 
-import { PLAYGROUND_BODIES } from "../../playground/data/PLAYGROUND_BODIES";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { MotionInventory } from "../../motions/package/MotionInventory";
+import { PLAYGROUND_BODIES } from "../../playground/data/PLAYGROUND_BODIES";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { ISceneChainNames } from "../structures/ISceneChainNames";
@@ -13,10 +13,9 @@ import type { ISceneChainNames } from "../structures/ISceneChainNames";
  * imports what it uses without loading the packages in the browser.
  */
 export namespace SceneChainNames {
-
   /**
-   * The names a scene's code needs: every row, law, mutual and variant
-   * producer the packages export, and the laws its performance registers.
+   * The names a scene's code needs: every row, law, mutual and variant producer
+   * the packages export, and the laws its performance registers.
    *
    * @param composition The scene's composition.
    * @returns The names; no laws when the installed packages cannot build it.
@@ -54,23 +53,20 @@ export namespace SceneChainNames {
         (m: IPlaygroundComposition.IMutual): string => m.name,
       ),
     );
-    const visit: (action: IPlaygroundComposition.IAction) => void = (
-      action: IPlaygroundComposition.IAction,
-    ): void => {
+    function visit(action: IPlaygroundComposition.IAction): void {
       used.add(action.name);
       action.over?.forEach(visit);
-    };
+    }
     for (const performer of composition.performers)
       performer.actions.forEach(visit);
-    const pick: (all: Record<string, string>) => Record<string, string> = (
-      all: Record<string, string>,
-    ): Record<string, string> =>
-      Object.fromEntries(
+    function pick(all: Record<string, string>): Record<string, string> {
+      return Object.fromEntries(
         Object.entries(all).filter(
           ([name]: [string, string]): boolean =>
             used.has(name) && !(name in AutoMovieMotionHumanActions),
         ),
       );
+    }
     const bodySex: ISceneChainNames["bodySex"] = Object.fromEntries(
       Object.entries(PLAYGROUND_BODIES).map(
         ([id, body]: [string, PLAYGROUND_BODIES.IEntry]): [

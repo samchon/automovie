@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMoviePhysicalJoint,
@@ -43,13 +47,10 @@ export function weldHumanSimulationProfile(
   // Each welded bone by the segment that carries it: a weld's root and every
   // bone below it ride the root's parent segment.
   const welded: Map<string, string> = new Map();
-  const below: (carrier: string, bone: string) => void = (
-    carrier: string,
-    bone: string,
-  ): void => {
+  function below(carrier: string, bone: string): void {
     welded.set(bone, carrier);
     for (const child of children.get(bone) ?? []) below(carrier, child);
-  };
+  }
   for (const root of WELDS) {
     const joint: IAutoMoviePhysicalJoint | undefined = profile.joints.find(
       (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === root,
@@ -58,12 +59,11 @@ export function weldHumanSimulationProfile(
   }
   if (welded.size === 0) return profile;
 
-  const segment: (bone: string) => IAutoMoviePhysicalSegment = (
-    bone: string,
-  ): IAutoMoviePhysicalSegment =>
-    profile.segments.find(
+  function segment(bone: string): IAutoMoviePhysicalSegment {
+    return profile.segments.find(
       (s: IAutoMoviePhysicalSegment): boolean => s.bone === bone,
     )!;
+  }
   const segments: IAutoMoviePhysicalSegment[] = profile.segments
     .filter((s: IAutoMoviePhysicalSegment): boolean => !welded.has(s.bone))
     .map((s: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => {
@@ -79,26 +79,35 @@ export function weldHumanSimulationProfile(
         .map(([bone]: [string, string]): string => bone);
       if (riders.length === 0) return s;
       const frame: IAutoMovieRigidTransform = s.neutral;
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame.rotation);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        frame.rotation,
+      );
 
       // A rider's frame in its carrier's frame at the neutral pose.
-      const relative: (bone: string) => IAutoMovieRigidTransform = (
-        bone: string,
-      ): IAutoMovieRigidTransform => ({
-        position: AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(segment(bone).neutral.position, frame.position),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, segment(bone).neutral.rotation),
-      });
-      const place: (
+      function relative(bone: string): IAutoMovieRigidTransform {
+        return {
+          position: AutoMovieEngineQuaternion.rotateVector(
+            inverse,
+            AutoMovieEngineVector3.subtract(
+              segment(bone).neutral.position,
+              frame.position,
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            inverse,
+            segment(bone).neutral.rotation,
+          ),
+        };
+      }
+      function place(
         at: IAutoMovieRigidTransform,
         point: IAutoMovieVector3,
-      ) => IAutoMovieVector3 = (
-        at: IAutoMovieRigidTransform,
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(at.position, AutoMovieEngineQuaternion.rotateVector(at.rotation, point));
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          at.position,
+          AutoMovieEngineQuaternion.rotateVector(at.rotation, point),
+        );
+      }
       const parts: IAutoMovieCombinePhysicalMassProperties.IPart[] = [
         {
           mass: s.mass,
@@ -144,8 +153,9 @@ export function weldHumanSimulationProfile(
         shapes,
       };
     });
-  const carrier: (bone: string) => string = (bone: string): string =>
-    welded.get(bone) ?? bone;
+  function carrier(bone: string): string {
+    return welded.get(bone) ?? bone;
+  }
   const exclusions: weldHumanSimulationProfile.Exclusion[] = [];
   for (const pair of profile.collisionExclusions ?? []) {
     const a: string = carrier(pair.a);
@@ -172,7 +182,10 @@ export function weldHumanSimulationProfile(
             AutoMovieEngineVector3.scale(
               AutoMovieEngineVector3.add(
                 s.neutral.position,
-                AutoMovieEngineQuaternion.rotateVector(s.neutral.rotation, s.centerOfMass),
+                AutoMovieEngineQuaternion.rotateVector(
+                  s.neutral.rotation,
+                  s.centerOfMass,
+                ),
               ),
               s.mass,
             ),

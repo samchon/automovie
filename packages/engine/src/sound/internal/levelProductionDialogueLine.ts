@@ -18,27 +18,9 @@ import { createLoudnessMeter } from "./createLoudnessMeter";
  * target.
  * Returns: The line's loudness as placed in LUFS and its gain in dB.
  */
-export function levelProductionDialogueLine(props: {
-  /*
-   * Line id, for refusals.
-   */
-  id: string;
-
-  /*
-   * Mono samples at 48 kHz.
-   */
-  samples: ArrayLike<number>;
-
-  /*
-   * Edge fade the mixer applies to sample `index` of the line.
-   */
-  fade: (index: number) => number;
-
-  /*
-   * Dialogue target in LUFS.
-   */
-  targetLufs: number;
-}): { measuredLufs: number; gainDb: number } {
+export function levelProductionDialogueLine(
+  props: ILevelProductionDialogueLineProps,
+): ILevelProductionDialogueLineResult {
   const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
   const placed: Float32Array = new Float32Array(props.samples.length * 2);
   for (let index: number = 0; index < props.samples.length; ++index) {
@@ -64,3 +46,30 @@ export function levelProductionDialogueLine(props: {
  * Largest correction in dB the mix applies to a line, either way.
  */
 const RANGE_DB: number = 12;
+
+interface ILevelProductionDialogueLineProps {
+  /*
+   * Line id, for refusals.
+   */
+  id: string;
+
+  /*
+   * Mono samples at 48 kHz.
+   */
+  samples: ArrayLike<number>;
+
+  /*
+   * Edge fade the mixer applies to sample `index` of the line.
+   */
+  fade: (index: number) => number;
+
+  /*
+   * Dialogue target in LUFS.
+   */
+  targetLufs: number;
+}
+
+interface ILevelProductionDialogueLineResult {
+  measuredLufs: number;
+  gainDb: number;
+}

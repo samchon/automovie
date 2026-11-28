@@ -102,10 +102,11 @@ export namespace HumanArmOptimiser {
     const read: M.IContext = grid ?? context;
     const weights: Knots.IWeight[][] | undefined =
       grid === undefined ? undefined : Knots.weights(context.times, grid.times);
-    const spread = (it: IIterate): number[][][] =>
-      grid === undefined
+    function spread(it: IIterate): number[][][] {
+      return grid === undefined
         ? it.x
         : Knots.read(context.times, grid.times, it.x, it.rates);
+    }
 
     // The clearance is read at the knots' own instants and over the
     // intervals between them, every motion term on every frame
@@ -194,12 +195,12 @@ export namespace HumanArmOptimiser {
     };
 
     // One linearisation at one coefficient as the loop's model.
-    const shell = (
+    function shell(
       model: IAutoMovieMotionHumanQuadraticProgram.IProblem,
       x: IIterate,
       evaluation: IReading,
       coefficient: number,
-    ): IAutoMovieMotionHumanSequentialConvex.IModel<IIterate> => {
+    ): IAutoMovieMotionHumanSequentialConvex.IModel<IIterate> {
       // The box's rows, one per variable, built once for the model: a
       // smaller box changes only their two ends (`setTrustBoxConstraints`).
       const ranges: IRange[] = rangesOf(
@@ -267,7 +268,7 @@ export namespace HumanArmOptimiser {
           };
         },
       };
-    };
+    }
 
     const first: number[][][] = closest(context, start, pinned);
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<

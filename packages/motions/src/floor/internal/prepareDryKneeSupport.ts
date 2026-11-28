@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -140,16 +144,24 @@ export function prepareDryKneeSupport(
       const fade: number =
         approach === 0
           ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare((seconds - first + approach) / approach);
+          : AutoMovieEngineMotionSampling.minimumJerkShare(
+              (seconds - first + approach) / approach,
+            );
       const end: number =
-        release === 0 ? 1 : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((seconds - last) / release);
+        release === 0
+          ? 1
+          : 1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (seconds - last) / release,
+            );
       return [offset * fade * end];
     },
     tolerance: { kind: "absolute", absolute: HumanFoot.BEARING / 4 },
     step: 1 / 60,
   });
-  const posed = (seconds: number): IAutoMovieMotionHumanPosture =>
-    translate(plan.posture(seconds, CHANNELS), height(seconds)[0]!);
+  function posed(seconds: number): IAutoMovieMotionHumanPosture {
+    return translate(plan.posture(seconds, CHANNELS), height(seconds)[0]!);
+  }
   const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
       window: IAutoMovieMotionHumanContactWindow,
@@ -188,7 +200,9 @@ export function prepareDryKneeSupport(
           const onShin: boolean =
             AutoMovieEngineVector3.dot(
               AutoMovieEngineVector3.subtract(point, knee),
-              AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(ankle, knee)),
+              AutoMovieEngineVector3.normalize(
+                AutoMovieEngineVector3.subtract(ankle, knee),
+              ),
             ) > context.body.measure.shankRadius;
           const region: AutoMovieHumanoidRegion =
             contact.side === "left"

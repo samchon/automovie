@@ -7,11 +7,11 @@ import type { IAutoMovieEnvelopeRequest } from "./IAutoMovieEnvelopeRequest";
  */
 export namespace IAutoMovieAnalyzeEnvelope {
   /**
-   * One borrowed envelope study for analyzeEnvelope.
-   * resolveEnvelopeRequest performs request admission before
-   * arithmetic. Malformed requests and nonfinite computed metrics throw;
-   * positive finite inputs alone do not exclude numeric overflow, underflow or
-   * dew-point singularities.
+   * One borrowed envelope study for analyzeEnvelope. resolveEnvelopeRequest
+   * performs request admission before arithmetic. Malformed requests throw.
+   * Area-weighted means and the bridge share recover from their own sums or
+   * products passing binary64; any other measurement past that range reads as
+   * an infinity, and the Magnus form keeps its dew-point singularities.
    *
    * Series resistance is Rsi+sum(thickness/conductivity)+Rse, U=1/R, and
    * interior surface temperature is Ti-U_Rsi_(Ti-Te). Fabric and linear bridge

@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionNode,
@@ -32,8 +31,8 @@ import { nclose } from "../../internal/predicates";
  *    and its normal curvature across the rail matches too, within the join's
  *    documented departure (spacing / r)^2 / 8; with the two surfaces swapped it
  *    does not.
- * 3. A historical serialized point seed with tuple chart points realizes the
- *    same seam as the named point seed.
+ * 3. A historical serialized point seed with tuple chart points realizes the same
+ *    seam as the named point seed.
  * 4. The same merge seeded by a search along the post's station line at phase pi /
  *    2 traces the same seam on both cylinders.
  *
@@ -66,19 +65,22 @@ export function test_engine_geometry_construction_join_merge(): void {
     r,
     0.08,
   );
-  const onPost = (p: V3): number => Math.hypot(p[0], p[1]) - r;
+  function onPost(p: V3): number {
+    return Math.hypot(p[0], p[1]) - r;
+  }
   const onBeam =
     (wider: number) =>
     (p: V3): number =>
       Math.hypot(p[1], p[2]) - (R + wider);
-  const seam = (j: IAutoMovieConstructionRealization.IJoin): V3[] =>
-    j.join.curve.points.map(
+  function seam(j: IAutoMovieConstructionRealization.IJoin): V3[] {
+    return j.join.curve.points.map(
       (q: IAutoMovieSolidIntersection.IPoint): V3 => [
         q.point[0] / 1000,
         q.point[1] / 1000,
         q.point[2] / 1000,
       ],
     );
+  }
 
   const tree: IAutoMovieConstructionNode = ConstructionShapes.join(
     "merge",
@@ -94,7 +96,10 @@ export function test_engine_geometry_construction_join_merge(): void {
     { part: { type: "chord", value: w }, host: { type: "chord", value: w } },
   );
   const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize({ name: "made", root: tree }, { chord: 1e-4 });
+    AutoMovieEngineConstruction.realize(
+      { name: "made", root: tree },
+      { chord: 1e-4 },
+    );
   TestValidator.equals("diagnostics", real.diagnostics.length, 0);
   const joined: IAutoMovieConstructionRealization.IJoin = ConstructionRead.join(
     real,

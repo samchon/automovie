@@ -5,10 +5,10 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { instanceAddress } from "../../populationRuntime/internal/instanceAddress";
 import { AutoMovieEngineSubjectMemberSampleLimit } from "../../constants/AutoMovieEngineSubjectMemberSampleLimit";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
+import { instanceAddress } from "../../populationRuntime/internal/instanceAddress";
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
 import { subjectAddress } from "./subjectAddress";
 import { subjectMaterials } from "./subjectMaterials";
@@ -31,13 +31,13 @@ import { subjectMaterials } from "./subjectMaterials";
  * Parameter memberOffset: Rank of the first member to name, a whole number from 0.
  * Returns: The set's description.
  */
-export const describeInstanceSetSubject = (
+export function describeInstanceSetSubject(
   set: IAutoMovieCompiledInstanceSet,
   models: ReadonlyMap<string, IAutoMovieModel>,
   space: string | null,
   revision: string,
   memberOffset: number,
-): IAutoMovieSubjectDescription => {
+): IAutoMovieSubjectDescription {
   const model: string | null = set.lod[0]?.runtimeModel ?? null;
   const address: string = subjectAddress("instance-set", set.id);
   const runtime: IAutoMovieModel | undefined =
@@ -50,8 +50,7 @@ export const describeInstanceSetSubject = (
         AutoMovieEngineSubjectMemberSampleLimit,
       ),
     },
-    (_: unknown, index: number): string =>
-      instanceAddress(set, offset + index),
+    (_: unknown, index: number): string => instanceAddress(set, offset + index),
   ).sort(compareRenderIds);
   return {
     version: 1,
@@ -60,8 +59,7 @@ export const describeInstanceSetSubject = (
     kind: "instance-set",
     semanticKind: set.layout.kind,
     name: set.id,
-    prototype:
-      model === null ? null : subjectAddress("prototype", model),
+    prototype: model === null ? null : subjectAddress("prototype", model),
     placement: address,
     owner: space,
     model,
@@ -83,7 +81,7 @@ export const describeInstanceSetSubject = (
       omitted: set.count - items.length,
     },
   };
-};
+}
 
 /*
  * World up, the axis an instance set's heading turns about.

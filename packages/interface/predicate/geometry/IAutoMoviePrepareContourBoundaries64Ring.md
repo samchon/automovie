@@ -35,3 +35,4 @@ The declared sign supplies the orientation read by interaction and slit preparat
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The value is the local reason shared with an incident group when that group does not already have one.
+

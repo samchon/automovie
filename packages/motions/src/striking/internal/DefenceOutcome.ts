@@ -85,11 +85,10 @@ export namespace DefenceOutcome {
     random: IAutoMovieRandom,
     forced?: IAutoMovieMotionHumanDefenceOutcome.Outcome,
   ): IAutoMovieMotionHumanDefenceOutcome.IDecision {
-    if (!(input.hit > input.launch))
+    if (input.hit <= input.launch)
       throw new Error("A strike's contact comes after its launch");
-    if (!(input.movement > 0))
-      throw new Error("A defence takes a positive time");
-    if (!(input.telegraph >= 0 && input.telegraph <= 1))
+    if (input.movement <= 0) throw new Error("A defence takes a positive time");
+    if (input.telegraph < 0 || input.telegraph > 1)
       throw new Error("A telegraph lies in [0, 1]");
     const [rLow, rHigh] = StrikingSkill.reactionBand(input.skill);
     const [aLow, aHigh] = StrikingSkill.anticipation(input.skill);
@@ -117,20 +116,20 @@ export namespace DefenceOutcome {
     const earliest: number = rLow - aHigh * input.telegraph;
     const latest: number = rHigh - aLow * input.telegraph;
     const wanted: readonly [number, number] = band(forced, input.movement);
-    const plausible = (factor: number): readonly [number, number] => {
+    function plausible(factor: number): readonly [number, number] {
       const delivery: number = (input.hit - input.launch) * factor;
       return [
         delivery - latest - input.movement,
         delivery - earliest - input.movement,
       ];
-    };
+    }
 
     // Find the stretch nearest 1 at which the forced band meets the plausible
     // one: the plausible band moves linearly with the factor, so the meeting
     // factor is solved in closed form, reaching 2 % of the defence time
     // inside the forced band so its edge is not met only to rounding.
     const [sLow, sHigh] = input.stretch ?? [1, 1];
-    if (!(sLow <= 1 && sHigh >= 1))
+    if (sLow > 1 || sHigh < 1)
       throw new Error("An attack's stretch band contains 1");
     const delivery: number = input.hit - input.launch;
     const inside: number = 0.02 * input.movement;
@@ -155,7 +154,7 @@ export namespace DefenceOutcome {
     // author's input, and a defence that lands in another band would change
     // it silently. The plausible margins over the whole stretch band run from
     // the shortest attack's latest start to the longest attack's earliest.
-    if (!(low <= high)) {
+    if (low > high) {
       const reach: readonly [number, number] = [
         plausible(sLow)[0],
         plausible(sHigh)[1],

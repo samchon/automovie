@@ -18,9 +18,9 @@ import { tessellate } from "./tessellate";
  * Returns: A new mesh whose arrays are owned by the caller.
  * Uses the same admission and geometry as tessellate.
  */
-export const tessellateToMesh: (
+export function tessellateToMesh(
   shape: IAutoMoviePrimitiveShape,
-) => IAutoMovieMesh = (shape: IAutoMoviePrimitiveShape): IAutoMovieMesh => {
+): IAutoMovieMesh {
   const tessellation: IAutoMovieTessellation = tessellate(shape);
   return {
     positions: tessellation.positions,
@@ -29,4 +29,4 @@ export const tessellateToMesh: (
     indices: tessellation.indices,
     skin: null,
   };
-};
+}

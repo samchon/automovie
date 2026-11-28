@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieProficiency,
@@ -49,7 +48,7 @@ export namespace HumanSkill {
    * replication), so each stage takes an equal third and the two inner levels
    * sit at its boundaries.
    */
-  export const LEVELS: Readonly<Record<LEVELSEntryItem, number>> = {
+  export const LEVELS: Readonly<Record<IAutoMovieProficiency.Level, number>> = {
     novice: 0,
     amateur: 1 / 3,
     trained: 2 / 3,
@@ -83,8 +82,10 @@ export namespace HumanSkill {
     seed: string,
   ): IAutoMovieMotionHumanSkill {
     const p: number =
-      "level" in proficiency ? LEVELS[proficiency.level] : proficiency.p;
-    if (!(p >= 0 && p <= 1)) throw new Error("A proficiency lies in [0, 1]");
+      proficiency.level !== undefined
+        ? LEVELS[proficiency.level]
+        : proficiency.p;
+    if (p < 0 || p > 1) throw new Error("A proficiency lies in [0, 1]");
     const axes: Record<IAutoMovieProficiency.Axis, number> = {
       timing: p,
       path: p,
@@ -100,7 +101,7 @@ export namespace HumanSkill {
     for (const axis of AXES) {
       const value: number | undefined = proficiency.axes?.[axis];
       if (value === undefined) continue;
-      if (!(value >= 0 && value <= 1))
+      if (value < 0 || value > 1)
         throw new Error(`Proficiency axis ${axis} lies in [0, 1]`);
       axes[axis] = value;
     }
@@ -169,7 +170,13 @@ export namespace HumanSkill {
     channel: string,
   ): IAutoMovieRandom {
     return AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(skill.seed, subject, action, "series", channel),
+      AutoMovieEngineRandom.deriveSeed(
+        skill.seed,
+        subject,
+        action,
+        "series",
+        channel,
+      ),
     );
   }
 
@@ -258,7 +265,7 @@ export namespace HumanSkill {
   ): number {
     const cv: number = quantity(skill, "timing", 0.07, 0.025);
     const motor: number = quantity(skill, "timing", 0.025, 0.01);
-    if (!(seconds > 0)) return seconds;
+    if (seconds <= 0) return seconds;
     const sigma: number = Math.sqrt(motor * motor + (cv * seconds) ** 2);
     const spread: number = Math.log(1 + (sigma * sigma) / (seconds * seconds));
     return Math.exp(
@@ -266,8 +273,3 @@ export namespace HumanSkill {
     );
   }
 }
-
-/*
- * The alternatives of `LEVELSEntryItem`'s site.
- */
-type LEVELSEntryItem = "novice" | "amateur" | "trained" | "elite";

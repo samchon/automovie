@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHospitalBed } from "../AutoMovieArchetypeHospitalBed";
-import type { AutoMovieArchetype } from "../../core/index";
 import { BedConstruction } from "./BedConstruction";
-
 
 /*
  * A hospital bed with a caster base, patient support and bars along both sides.

@@ -1,10 +1,8 @@
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-} from "../../core";
-import { CourseWheelTravel } from "./CourseWheelTravel";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeWheelchair } from "../AutoMovieArchetypeWheelchair";
+import { CourseWheelTravel } from "./CourseWheelTravel";
 
 /*
  * A wheelchair moved along a course: its root on the path and its rear wheels,
@@ -56,8 +54,9 @@ export function rideWheelchair(
   /*
    * Signed tyre travel into the wheel's nonnegative knob range.
    */
-  const spin = (travel: number): number =>
-    ((((travel / circumference) * 360) % 360) + 360) % 360;
+  function spin(travel: number): number {
+    return ((((travel / circumference) * 360) % 360) + 360) % 360;
+  }
   return AutoMovieArchetypeRide.articulated(
     chair,
     plan,

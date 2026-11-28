@@ -1,5 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanJacobian, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanFitBalanceBase } from "./HumanFitBalanceBase";
 import { HumanFoot } from "./HumanFoot";
@@ -124,7 +135,7 @@ export namespace HumanFitBalance {
      * Each half-plane's corners among `riders`, in the anchors' order, present
      * with `riders`.
      */
-    through?: IThrough[];
+    through?: HumanFitBalanceBase.IThrough[];
   }
 
   /*
@@ -149,11 +160,6 @@ export namespace HumanFitBalance {
   }
 
   /*
-   * Which corners a half-plane passes through (`HumanFitBalanceBase.IThrough`).
-   */
-  export type IThrough = HumanFitBalanceBase.IThrough;
-
-  /*
    * A half-plane's signed distance of a centre at another posture, its base's
    * corners carried by their bones there (`IReading.riders`): a side's line
    * through its two corners as they are placed, a cap across the segment as
@@ -171,18 +177,17 @@ export namespace HumanFitBalance {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     com: IAutoMovieVector3,
   ): number {
-    const through: IThrough | undefined = reading.through?.[k];
+    const through: HumanFitBalanceBase.IThrough | undefined =
+      reading.through?.[k];
     if (reading.riders === undefined || through === undefined)
       return distance(reading.anchors, k, com, reading.normals[k]!);
-    const placed: (r: IRider) => IAutoMovieVector3 = (
-      r: IRider,
-    ): IAutoMovieVector3 => {
+    function placed(r: IRider): IAutoMovieVector3 {
       const b: IAutoMovieResolvedBone = bones.get(r.bone)!;
       return AutoMovieEngineVector3.add(
         b.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(b.worldRotation, r.local),
       );
-    };
+    }
     const p: IAutoMovieVector3 = placed(reading.riders[through.p]!);
     const n: IAtN = reading.normals[k]!;
     if (through.kind === "point")
@@ -250,7 +255,8 @@ export namespace HumanFitBalance {
     const c: IAutoMovieVector3 = reading.com;
     return reading.anchors.map((_: ISlopes, k: number): number[] => {
       const n: ISlopesN = reading.normals[k]!;
-      const through: IThrough | undefined = reading.through?.[k];
+      const through: HumanFitBalanceBase.IThrough | undefined =
+        reading.through?.[k];
       if (corners === undefined || through === undefined)
         return columns.map(
           (v: IAutoMovieVector3): number => n.x * v.x + n.z * v.z,
@@ -304,7 +310,10 @@ export namespace HumanFitBalance {
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(body.massModel, bones);
+    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      body.massModel,
+      bones,
+    );
   }
 
   /*
@@ -367,7 +376,10 @@ export namespace HumanFitBalance {
   /*
    * A side's unit direction from its first corner to its second at the reading.
    */
-  function side(reading: IReading, through: IThrough): ISideResult {
+  function side(
+    reading: IReading,
+    through: HumanFitBalanceBase.IThrough,
+  ): ISideResult {
     const p: IAutoMovieVector3 = reading.riders![through.p]!.world;
     const q: IAutoMovieVector3 = reading.riders![through.q]!.world;
     const length: number = Math.hypot(q.x - p.x, q.z - p.z);

@@ -89,7 +89,7 @@ const SEQUENCE: IAutoMovieSequence = {
  * 2. Resolve a hard-cut shot and a trimmed local clock.
  * 3. Resolve live/outgoing clocks and blend alpha inside the dissolve, then end
  *    the blend.
- * 4. Distinguish the opening from negative, exclusive-end and NaN queries.
+ * 4. Distinguish the opening from negative and exclusive-end queries.
  * 5. Refuse duplicate/missing shots, an empty sequence and a first-entry
  *    transition.
  * 6. Place trimmed events, order tied ids and return no events without metadata.
@@ -102,10 +102,8 @@ const SEQUENCE: IAutoMovieSequence = {
  * @evidence contracts/development/testing.md#independent-expectations The authored sequence has 7.5 seconds of output. Its second shot starts at film second 3 with a 0.5-second trim, so film second 3.2 reads source 0.7. Half-open bounds exclude the film end and assign a contiguous seam event once without losing a cut-away or replay.
  */
 export function test_engine_film_playback_resolver(): void {
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
-    SEQUENCE,
-    SHOTS,
-  );
+  const timeline: IAutoMoviePlaybackTimeline =
+    AutoMovieEngineFilm.sequenceTimeline(SEQUENCE, SHOTS);
   TestValidator.predicate(
     "entry starts",
     timeline.entries.length === 3 &&
@@ -116,10 +114,9 @@ export function test_engine_film_playback_resolver(): void {
   );
   TestValidator.predicate("runtime", nclose(timeline.runtime, 7.5));
 
-  const at: (t: number) => IAutoMoviePlaybackSample | null = (
-    t: number,
-  ): IAutoMoviePlaybackSample | null =>
-    AutoMovieEngineFilm.resolveSequencePlayback(SEQUENCE, SHOTS, t);
+  function at(t: number): IAutoMoviePlaybackSample | null {
+    return AutoMovieEngineFilm.resolveSequencePlayback(SEQUENCE, SHOTS, t);
+  }
 
   const t1: IAutoMoviePlaybackSample = at(1)!;
   TestValidator.equals("T=1 shot", t1.shot, "shot:beat-1");
@@ -146,7 +143,6 @@ export function test_engine_film_playback_resolver(): void {
 
   TestValidator.equals("before the film", at(-1), null);
   TestValidator.equals("at the exclusive end", at(7.5), null);
-  TestValidator.equals("at a non-finite instant", at(Number.NaN), null);
   const t0: IAutoMoviePlaybackSample = at(0)!;
   TestValidator.predicate(
     "first frame",
@@ -248,10 +244,8 @@ export function test_engine_film_playback_resolver(): void {
       },
     ],
   };
-  const events: IAutoMoviePlaybackEvent[] = AutoMovieEngineFilm.sequenceEventTimeline(
-    eventSequence,
-    eventShots,
-  );
+  const events: IAutoMoviePlaybackEvent[] =
+    AutoMovieEngineFilm.sequenceEventTimeline(eventSequence, eventShots);
   TestValidator.equals(
     "sequence events keep only events inside trims",
     events.map((e: IAutoMoviePlaybackEvent): string => e.id),
@@ -288,26 +282,27 @@ export function test_engine_film_playback_resolver(): void {
       ],
     },
   ];
-  const seamEvents: IAutoMoviePlaybackEvent[] = AutoMovieEngineFilm.sequenceEventTimeline(
-    {
-      id: "seq-seam",
-      name: null,
-      fps: 24,
-      shots: [
-        {
-          shot: "shot:beat-1",
-          trim: { start: 0, duration: 1 },
-          transition: null,
-        },
-        {
-          shot: "shot:beat-1",
-          trim: { start: 1, duration: 1 },
-          transition: null,
-        },
-      ],
-    },
-    seamShots,
-  );
+  const seamEvents: IAutoMoviePlaybackEvent[] =
+    AutoMovieEngineFilm.sequenceEventTimeline(
+      {
+        id: "seq-seam",
+        name: null,
+        fps: 24,
+        shots: [
+          {
+            shot: "shot:beat-1",
+            trim: { start: 0, duration: 1 },
+            transition: null,
+          },
+          {
+            shot: "shot:beat-1",
+            trim: { start: 1, duration: 1 },
+            transition: null,
+          },
+        ],
+      },
+      seamShots,
+    );
   TestValidator.equals(
     "a seam event emits once and the shot-final event survives",
     seamEvents.map((e: IAutoMoviePlaybackEvent): (string | number)[] => [
@@ -328,22 +323,23 @@ export function test_engine_film_playback_resolver(): void {
     },
     shot("shot:beat-2", 1),
   ];
-  const cutEvents: IAutoMoviePlaybackEvent[] = AutoMovieEngineFilm.sequenceEventTimeline(
-    {
-      id: "seq-cut",
-      name: null,
-      fps: 24,
-      shots: [
-        {
-          shot: "shot:beat-1",
-          trim: { start: 0, duration: 2 },
-          transition: null,
-        },
-        { shot: "shot:beat-2", trim: null, transition: null },
-      ],
-    },
-    cutShots,
-  );
+  const cutEvents: IAutoMoviePlaybackEvent[] =
+    AutoMovieEngineFilm.sequenceEventTimeline(
+      {
+        id: "seq-cut",
+        name: null,
+        fps: 24,
+        shots: [
+          {
+            shot: "shot:beat-1",
+            trim: { start: 0, duration: 2 },
+            transition: null,
+          },
+          { shot: "shot:beat-2", trim: null, transition: null },
+        ],
+      },
+      cutShots,
+    );
   TestValidator.predicate(
     "a hit exactly on a mid-shot cut-away survives at the cut",
     cutEvents.length === 1 &&
@@ -360,26 +356,27 @@ export function test_engine_film_playback_resolver(): void {
       events: [event("hit", "contact", "sampledProximity", 2)],
     },
   ];
-  const flashbackEvents: IAutoMoviePlaybackEvent[] = AutoMovieEngineFilm.sequenceEventTimeline(
-    {
-      id: "seq-flashback",
-      name: null,
-      fps: 24,
-      shots: [
-        {
-          shot: "shot:beat-1",
-          trim: { start: 2, duration: 2 },
-          transition: null,
-        },
-        {
-          shot: "shot:beat-1",
-          trim: { start: 0, duration: 2 },
-          transition: null,
-        },
-      ],
-    },
-    flashbackShots,
-  );
+  const flashbackEvents: IAutoMoviePlaybackEvent[] =
+    AutoMovieEngineFilm.sequenceEventTimeline(
+      {
+        id: "seq-flashback",
+        name: null,
+        fps: 24,
+        shots: [
+          {
+            shot: "shot:beat-1",
+            trim: { start: 2, duration: 2 },
+            transition: null,
+          },
+          {
+            shot: "shot:beat-1",
+            trim: { start: 0, duration: 2 },
+            transition: null,
+          },
+        ],
+      },
+      flashbackShots,
+    );
   TestValidator.predicate(
     "a flashback's cut emits the hit at its own global time (per play)",
     flashbackEvents.length === 2 &&

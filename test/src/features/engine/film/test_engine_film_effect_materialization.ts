@@ -28,7 +28,10 @@ const EXPECTED_CUES: ReadonlyArray<[string, string, number, number, number]> = [
   ["dew", "yard", 24, 30, 0.5],
 ];
 
-/** Exact in binary64: integer frame products fit and both sides round the same quotient once. */
+/**
+ * Exact in binary64: integer frame products fit and both sides round the same
+ * quotient once.
+ */
 const FRAME_SECONDS_TOLERANCE: number = 0;
 
 /**
@@ -62,93 +65,104 @@ export function test_engine_film_effect_materialization(): void {
   ]);
   const identity: IAutoMovieFilmEffectCurrentIdentity =
     filmEffectIdentity(timeline);
-  const materialize: (
-    overrides: Partial<Parameters<typeof AutoMovieEngineEffect.materializeProductionFilmEffects>[0]>,
-  ) => IAutoMovieCompiledFilmEffect[] = (
-    overrides: Partial<Parameters<typeof AutoMovieEngineEffect.materializeProductionFilmEffects>[0]>,
-  ): IAutoMovieCompiledFilmEffect[] =>
-    AutoMovieEngineEffect.materializeProductionFilmEffects({
+  function materialize(
+    overrides: Partial<
+      Parameters<
+        typeof AutoMovieEngineEffect.materializeProductionFilmEffects
+      >[0]
+    >,
+  ): IAutoMovieCompiledFilmEffect[] {
+    return AutoMovieEngineEffect.materializeProductionFilmEffects({
       identity,
       frameRate: 24,
       world: filmEffectWorld(),
       effects: timeline.tracks.effects,
       ...overrides,
     });
+  }
   const output: IAutoMovieCompiledFilmEffect[] = materialize({});
-  const zoneOf: (id: string) => IAutoMovieWorldEffectZone = (
-    id: string,
-  ): IAutoMovieWorldEffectZone =>
-    filmEffectWorld().effectZones.find(
+  function zoneOf(id: string): IAutoMovieWorldEffectZone {
+    return filmEffectWorld().effectZones.find(
       (zone: IAutoMovieWorldEffectZone): boolean => zone.id === id,
     )!;
+  }
 
   TestValidator.equals(
     "cues become ordered runtimes on their integer frame clock",
     output.map(
-        (
-          runtime: IAutoMovieCompiledFilmEffect,
-        ): {
-          id: string;
-          zone: string;
-          owner: (string | number)[];
-          identity: string[];
-          rate: IAutoMovieProductionFrameRate;
-          frames: number[];
-          intensity: { from: number; to: number };
-        } => ({
-          id: runtime.effect.id,
-          zone: runtime.effect.zone,
-          owner: [runtime.version, runtime.owner, runtime.clock],
-          identity: [
-            runtime.production,
-            runtime.film,
-            runtime.compileFingerprint,
-            runtime.editFingerprint,
-          ],
-          rate: runtime.frameRate,
-          frames: [runtime.startFrame, runtime.endFrame],
-          intensity: runtime.effect.intensity,
-        }),
-      ),
-      EXPECTED_CUES.map(
-        ([id, zone, start, end, intensity]: [
-          string,
-          string,
-          number,
-          number,
-          number,
-        ]): {
-          id: string;
-          zone: string;
-          owner: (string | number)[];
-          identity: string[];
-          rate: { numerator: number; denominator: number };
-          frames: number[];
-          intensity: { from: number; to: number };
-        } => ({
-          id,
-          zone,
-          owner: [1, "film", "timeline-frame"],
-          identity: [
-            "production",
-            "film",
-            timeline.inputFingerprint,
-            identity.editFingerprint,
-          ],
-          rate: { numerator: 24, denominator: 1 },
-          frames: [start, end],
-          intensity: { from: intensity, to: intensity },
-        }),
-      ),
+      (
+        runtime: IAutoMovieCompiledFilmEffect,
+      ): {
+        id: string;
+        zone: string;
+        owner: (string | number)[];
+        identity: string[];
+        rate: IAutoMovieProductionFrameRate;
+        frames: number[];
+        intensity: { from: number; to: number };
+      } => ({
+        id: runtime.effect.id,
+        zone: runtime.effect.zone,
+        owner: [runtime.version, runtime.owner, runtime.clock],
+        identity: [
+          runtime.production,
+          runtime.film,
+          runtime.compileFingerprint,
+          runtime.editFingerprint,
+        ],
+        rate: runtime.frameRate,
+        frames: [runtime.startFrame, runtime.endFrame],
+        intensity: runtime.effect.intensity,
+      }),
+    ),
+    EXPECTED_CUES.map(
+      ([id, zone, start, end, intensity]: [
+        string,
+        string,
+        number,
+        number,
+        number,
+      ]): {
+        id: string;
+        zone: string;
+        owner: (string | number)[];
+        identity: string[];
+        rate: { numerator: number; denominator: number };
+        frames: number[];
+        intensity: { from: number; to: number };
+      } => ({
+        id,
+        zone,
+        owner: [1, "film", "timeline-frame"],
+        identity: [
+          "production",
+          "film",
+          timeline.inputFingerprint,
+          identity.editFingerprint,
+        ],
+        rate: { numerator: 24, denominator: 1 },
+        frames: [start, end],
+        intensity: { from: intensity, to: intensity },
+      }),
+    ),
   );
   TestValidator.predicate(
     "every projected second is on the same frame clock",
-    output.every((runtime: IAutoMovieCompiledFilmEffect, index: number): boolean => {
-      const [, , start, end]: (typeof EXPECTED_CUES)[number] = EXPECTED_CUES[index]!;
-      return nclose(runtime.effect.start, start / 24, FRAME_SECONDS_TOLERANCE) &&
-        nclose(runtime.effect.end, end / 24, FRAME_SECONDS_TOLERANCE) &&
-        nclose(runtime.effect.fixedStepSeconds, 1 / 24, FRAME_SECONDS_TOLERANCE);
-    }),
+    output.every(
+      (runtime: IAutoMovieCompiledFilmEffect, index: number): boolean => {
+        const [, , start, end]: (typeof EXPECTED_CUES)[number] =
+          EXPECTED_CUES[index]!;
+        return (
+          nclose(runtime.effect.start, start / 24, FRAME_SECONDS_TOLERANCE) &&
+          nclose(runtime.effect.end, end / 24, FRAME_SECONDS_TOLERANCE) &&
+          nclose(
+            runtime.effect.fixedStepSeconds,
+            1 / 24,
+            FRAME_SECONDS_TOLERANCE,
+          )
+        );
+      },
+    ),
   );
   TestValidator.equals(
     "seeds and digests are the documented protocol through node:crypto",
@@ -175,7 +189,10 @@ export function test_engine_film_effect_materialization(): void {
   TestValidator.equals(
     "the written population verifies against its timeline",
     filmEffectRefusal((): void =>
-      AutoMovieEngineEffect.verifyProductionFilmEffectPopulation({ timeline, effects: output }),
+      AutoMovieEngineEffect.verifyProductionFilmEffectPopulation({
+        timeline,
+        effects: output,
+      }),
     ),
     "accepted",
   );
@@ -206,22 +223,41 @@ export function test_engine_film_effect_materialization(): void {
     frameRate: rational,
     effects: [filmEffectCue({ startFrame: 3, durationFrames: 2 })],
   })[0]!;
-  TestValidator.equals("the reduced rational frame rate", rationalRuntime.frameRate, rational);
+  TestValidator.equals(
+    "the reduced rational frame rate",
+    rationalRuntime.frameRate,
+    rational,
+  );
   TestValidator.predicate(
     "a rational clock yields the authored rational bounds",
-    nclose(rationalRuntime.effect.start, 3003 / 30000, FRAME_SECONDS_TOLERANCE) &&
-      nclose(rationalRuntime.effect.end, 5005 / 30000, FRAME_SECONDS_TOLERANCE) &&
-      nclose(rationalRuntime.effect.fixedStepSeconds, 1001 / 30000, FRAME_SECONDS_TOLERANCE),
+    nclose(
+      rationalRuntime.effect.start,
+      3003 / 30000,
+      FRAME_SECONDS_TOLERANCE,
+    ) &&
+      nclose(
+        rationalRuntime.effect.end,
+        5005 / 30000,
+        FRAME_SECONDS_TOLERANCE,
+      ) &&
+      nclose(
+        rationalRuntime.effect.fixedStepSeconds,
+        1001 / 30000,
+        FRAME_SECONDS_TOLERANCE,
+      ),
   );
 
-  const refuse: (
-    overrides: Partial<Parameters<typeof AutoMovieEngineEffect.materializeProductionFilmEffects>[0]>,
-  ) => string = (
-    overrides: Partial<Parameters<typeof AutoMovieEngineEffect.materializeProductionFilmEffects>[0]>,
-  ): string =>
-    filmEffectRefusal((): IAutoMovieCompiledFilmEffect[] =>
+  function refuse(
+    overrides: Partial<
+      Parameters<
+        typeof AutoMovieEngineEffect.materializeProductionFilmEffects
+      >[0]
+    >,
+  ): string {
+    return filmEffectRefusal((): IAutoMovieCompiledFilmEffect[] =>
       materialize(overrides),
     );
+  }
   TestValidator.equals(
     "a malformed identity or rate is refused as input",
     [
@@ -231,15 +267,13 @@ export function test_engine_film_effect_materialization(): void {
     ],
     Array.from({ length: 3 }, (): string => "film-effect-input-invalid"),
   );
-  const world: (
+  function world(
     patch: Partial<
       Pick<IAutoMovieWorldDesign, "effectRecipes" | "effectZones">
     >,
-  ) => IAutoMovieWorldDesign = (
-    patch: Partial<
-      Pick<IAutoMovieWorldDesign, "effectRecipes" | "effectZones">
-    >,
-  ): IAutoMovieWorldDesign => ({ ...filmEffectWorld(), ...patch });
+  ): IAutoMovieWorldDesign {
+    return { ...filmEffectWorld(), ...patch };
+  }
   TestValidator.equals(
     "duplicated world ids are refused",
     [
@@ -319,7 +353,7 @@ export function test_engine_film_effect_materialization(): void {
     ],
   );
 
-  const cue: (
+  function cue(
     patch: Partial<{
       id: string;
       recipe: "world-zone";
@@ -328,9 +362,9 @@ export function test_engine_film_effect_materialization(): void {
       durationFrames: number;
       intensity: number;
     }>,
-  ) => string = (
-    patch: Partial<IAutoMovieFilmTimeline["tracks"]["effects"][number]>,
-  ): string => refuse({ effects: [filmEffectCue(patch)] });
+  ): string {
+    return refuse({ effects: [filmEffectCue(patch)] });
+  }
   TestValidator.equals(
     "a malformed cue is refused and the intensity bounds are accepted",
     [

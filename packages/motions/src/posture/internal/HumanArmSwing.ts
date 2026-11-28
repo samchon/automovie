@@ -11,10 +11,11 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { standStance } from "../../actions/internal/standStance";
 import { AutoMovieMotionHumanAudit } from "../../audit/internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
+import { HumanArmSwingData } from "./HumanArmSwingData";
 import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
 import { prepareHumanArmRoom } from "./prepareHumanArmRoom";
@@ -22,7 +23,6 @@ import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 import { prepareHumanSampledCourse } from "./prepareHumanSampledCourse";
 import { resolveHumanPosture } from "./resolveHumanPosture";
-import { HumanArmSwingData } from "./HumanArmSwingData";
 
 /*
  * A posture whose arms, written by joint angles with no hand goal (a gait's
@@ -101,13 +101,16 @@ export namespace HumanArmSwing {
       prepareHumanPoseResolution();
     const project: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const pick = (
+    function pick(
       side: AutoMovieHumanSide,
       clear: IAutoMovieMotionHumanPosture,
       raw: IAutoMovieMotionHumanPosture,
-    ): number =>
-      (clear.joints[`${side}UpperArm`]?.[1] ?? 0) -
-      (raw.joints[`${side}UpperArm`]?.[1] ?? 0);
+    ): number {
+      return (
+        (clear.joints[`${side}UpperArm`]?.[1] ?? 0) -
+        (raw.joints[`${side}UpperArm`]?.[1] ?? 0)
+      );
+    }
     const read: (seconds: number) => number[] = prepareHumanSampledCourse({
       from,
       to,
@@ -315,11 +318,11 @@ function cleared(
   // next arm's search where the arm before it was written back as it was.
   let read: prepareHumanArmRoom.IRead | undefined;
   let quiet: prepareHumanArmRoom.IRead | undefined;
-  const standing = (): prepareHumanArmRoom.IRead => {
+  function standing(): prepareHumanArmRoom.IRead {
     if (quiet !== undefined) return quiet;
     const base: IAutoMoviePose = resolveHumanPosture.seeded(
       body,
-      stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
+      standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed),
       undefined,
       {},
       resolution,
@@ -333,7 +336,7 @@ function cleared(
     );
     quiet = { bones, placed: HumanColliders.placed(body, bones) };
     return quiet;
-  };
+  }
   for (let index: number = 0; index < sides.length; index++) {
     const side: AutoMovieHumanSide = sides[index]!;
     if (posture.limbs[`${side}Arm`] !== undefined) continue;
@@ -343,8 +346,9 @@ function cleared(
     const maximum: number | undefined =
       index + 1 === sides.length ? maxima?.[side] : undefined;
     const original: number = posture.joints[`${side}UpperArm`]?.[1] ?? 0;
-    const wins: (added: number) => boolean = (added: number): boolean =>
-      maximum === undefined || arm.upper[1] + added - original > maximum;
+    function wins(added: number): boolean {
+      return maximum === undefined || arm.upper[1] + added - original > maximum;
+    }
     if (!wins(HumanArmSwing.SPAN)) continue;
 
     // The least added abduction that keeps the arm's room within its
@@ -367,12 +371,12 @@ function cleared(
             forearm: Math.max(quietRoom.forearm, handed.forearm),
             segments: Math.max(quietRoom.segments, handed.segments),
           };
-    const out: (a: number) => IAutoMovieMotionHumanArmClearance.IArm = (
-      a: number,
-    ): IAutoMovieMotionHumanArmClearance.IArm => ({
-      ...arm,
-      upper: [arm.upper[0], arm.upper[1] + a, arm.upper[2]],
-    });
+    function out(a: number): IAutoMovieMotionHumanArmClearance.IArm {
+      return {
+        ...arm,
+        upper: [arm.upper[0], arm.upper[1] + a, arm.upper[2]],
+      };
+    }
 
     // Every candidate turns this arm alone, so the rest of the body is
     // posed and placed once for the search (`prepareHumanArmRoom`), which
@@ -392,18 +396,19 @@ function cleared(
       read,
       HumanArmSwing.TOLERANCE,
     );
-    const lacking: (a: number) => number = (a: number): number => {
+    function lacking(a: number): number {
       const candidate: IAutoMovieMotionHumanArmClearance.IArm = out(a);
       return room(candidate, a === 0);
-    };
+    }
 
     // The least added abduction that clears the arm, by the engine's
     // bisection to the body's precision: the room is not smooth (a forearm
     // leaves one shape as it meets another), so only whether a turn clears
     // is read, which bisection needs and an interpolating search would
     // misread.
-    const short: (a: number) => boolean = (a: number): boolean =>
-      lacking(a) > HumanArmSwing.TOLERANCE;
+    function short(a: number): boolean {
+      return lacking(a) > HumanArmSwing.TOLERANCE;
+    }
     const added: number = !short(0)
       ? 0
       : short(HumanArmSwing.SPAN)
@@ -442,7 +447,12 @@ function hintedAngle(
     );
     if (!short(high) && short(high - unit)) return high;
   }
-  return AutoMovieEngineMath.bracketedBisection(short, 0, HumanArmSwing.SPAN, precision);
+  return AutoMovieEngineMath.bracketedBisection(
+    short,
+    0,
+    HumanArmSwing.SPAN,
+    precision,
+  );
 }
 
 /*
@@ -455,13 +465,18 @@ function winningAngle(
   wins: (angle: number) => boolean,
   precision: number,
 ): number {
-  if (!(precision > 0))
-    return AutoMovieEngineMath.bracketedBisection(short, 0, HumanArmSwing.SPAN, precision);
+  if (precision <= 0)
+    return AutoMovieEngineMath.bracketedBisection(
+      short,
+      0,
+      HumanArmSwing.SPAN,
+      precision,
+    );
   let lo: number = 0;
   let hi: number = HumanArmSwing.SPAN;
   while (hi - lo > precision && wins(hi)) {
     const middle: number = (lo + hi) / 2;
-    if (!(middle > lo && middle < hi)) break;
+    if (middle <= lo || middle >= hi) break;
     if (short(middle)) lo = middle;
     else hi = middle;
   }

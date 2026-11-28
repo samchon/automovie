@@ -9,32 +9,22 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-const byName: (nodes: IAutoMovieNode[], name: string) => IAutoMovieNode = (
-  nodes: IAutoMovieNode[],
-  name: string,
-): IAutoMovieNode => {
+function byName(nodes: IAutoMovieNode[], name: string): IAutoMovieNode {
   const n: IAutoMovieNode | undefined = nodes.find(
     (x: IAutoMovieNode): boolean => x.name === name,
   );
   if (n === undefined) throw new Error(`node "${name}" missing`);
   return n;
-};
+}
 
-const makeAnimatedDoc: () => {
+function makeAnimatedDoc(): {
   doc: Document;
   node: import("@gltf-transform/core").Node;
   time: import("@gltf-transform/core").Accessor;
   values: import("@gltf-transform/core").Accessor;
   sampler: import("@gltf-transform/core").AnimationSampler;
   channel: import("@gltf-transform/core").AnimationChannel;
-} = (): {
-  doc: Document;
-  node: import("@gltf-transform/core").Node;
-  time: import("@gltf-transform/core").Accessor;
-  values: import("@gltf-transform/core").Accessor;
-  sampler: import("@gltf-transform/core").AnimationSampler;
-  channel: import("@gltf-transform/core").AnimationChannel;
-} => {
+} {
   const doc: Document = new Document();
   const node: import("@gltf-transform/core").Node = doc.createNode("target");
   doc.createScene().addChild(node);
@@ -53,21 +43,41 @@ const makeAnimatedDoc: () => {
     .setTargetPath("translation");
   doc.createAnimation("bad").addSampler(sampler).addChannel(channel);
   return { doc, node, time, values, sampler, channel };
-};
+}
 
 /**
- * Ingest a hand-built glTF {@link Document} into the core node graph and clips, exercising all four reachable node kinds, representative references, and all three glTF interpolation modes.
+ * Ingest a hand-built glTF {@link Document} into the core node graph and clips,
+ * exercising all four reachable node kinds, representative references, and all
+ * three glTF interpolation modes.
  *
- * The document: a `root` group with a `meshNode` (mesh) and `camNode` (camera) child, plus a `bone` (skin joint), a `skinned` mesh+skin node, and an unnamed node, all under the scene. One named animation drives three channels (translation LINEAR, rotation STEP, scale CUBICSPLINE) and a second, unnamed, empty animation.
+ * The document: a `root` group with a `meshNode` (mesh) and `camNode` (camera)
+ * child, plus a `bone` (skin joint), a `skinned` mesh+skin node, and an unnamed
+ * node, all under the scene. One named animation drives three channels
+ * (translation LINEAR, rotation STEP, scale CUBICSPLINE) and a second, unnamed,
+ * empty animation.
  *
  * Scenarios:
  *
- * 1. Six glTF nodes yield six core nodes; the mesh/camera parents refer to the returned root id and the root is parentless. Decimal id spelling and the other scene-level parents are not asserted.
- * 2. Kind inference covers all four reachable kinds: a skin joint → `bone` (even though a mesh would otherwise win), a mesh node → `mesh`, a camera node → `camera`, everything else → `group`.
- * 3. Mesh, camera and skin references are present on their carriers; the mesh node has no camera or skin, an unnamed node remains unnamed, and the mesh translation's x component remains one. Other TRS components and exact resource indices are not observed.
- * 4. Each glTF animation becomes a clip; its channels become tracks whose channel targets the node by id with the right path, and whose interpolation maps LINEAR→linear, STEP→step, CUBICSPLINE→cubicspline. Clip duration is the latest keyframe time; the empty unnamed animation yields a null-named, zero-duration, trackless clip.
- * 5. A channel the sample pass could not replay is refused by its fault: a missing target, sampler, input or output, empty data, an output length off the path's arity, and keyframe times that do not strictly increase.
- * 6. A normalized 16-bit rotation output decodes to the unit quaternion it means rather than its raw integers.
+ * 1. Six glTF nodes yield six core nodes; the mesh/camera parents refer to the
+ *    returned root id and the root is parentless. Decimal id spelling and the
+ *    other scene-level parents are not asserted.
+ * 2. Kind inference covers all four reachable kinds: a skin joint → `bone` (even
+ *    though a mesh would otherwise win), a mesh node → `mesh`, a camera node →
+ *    `camera`, everything else → `group`.
+ * 3. Mesh, camera and skin references are present on their carriers; the mesh node
+ *    has no camera or skin, an unnamed node remains unnamed, and the mesh
+ *    translation's x component remains one. Other TRS components and exact
+ *    resource indices are not observed.
+ * 4. Each glTF animation becomes a clip; its channels become tracks whose channel
+ *    targets the node by id with the right path, and whose interpolation maps
+ *    LINEAR→linear, STEP→step, CUBICSPLINE→cubicspline. Clip duration is the
+ *    latest keyframe time; the empty unnamed animation yields a null-named,
+ *    zero-duration, trackless clip.
+ * 5. A channel the sample pass could not replay is refused by its fault: a missing
+ *    target, sampler, input or output, empty data, an output length off the
+ *    path's arity, and keyframe times that do not strictly increase.
+ * 6. A normalized 16-bit rotation output decodes to the unit quaternion it means
+ *    rather than its raw integers.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls Document ingestion and observes node references, kind precedence, channel interpolation and decoded samples, then checks field-specific refusals for unreplayable channels.
  * @evidence contracts/development/testing.md#independent-expectations The authored graph defines parent relationships, while returned ids are used only to check referential consistency, not their index spelling; accessor values define interpolation vocabulary and sample arity independently. Normalized signed integers define exact decoded zero/one quaternion components; full TRS fidelity, resource-index identity and returned-array independence remain outside these assertions.
@@ -167,7 +177,8 @@ export function test_ingest_document(): void {
     .addChannel(cS);
   doc.createAnimation(); // unnamed, empty
 
-  const { nodes, clips }: IAutoMovieIngestResult = AutoMovieIngestDocument.ingestDocument(doc);
+  const { nodes, clips }: IAutoMovieIngestResult =
+    AutoMovieIngestDocument.ingestDocument(doc);
 
   // 1. node count + parent references
   TestValidator.predicate("node count", test12ValuesClose(nodes.length, 6));
@@ -248,13 +259,12 @@ export function test_ingest_document(): void {
     test12ValuesClose(walk.tracks.length, 3),
   );
   TestValidator.predicate("walk duration", nclose(walk.duration, 1));
-  const path: (p: string) => import("@automovie/interface").IAutoMovieTrack = (
-    p: string,
-  ): import("@automovie/interface").IAutoMovieTrack =>
-    walk.tracks.find(
+  function path(p: string): import("@automovie/interface").IAutoMovieTrack {
+    return walk.tracks.find(
       (t: import("@automovie/interface").IAutoMovieTrack): boolean =>
         t.channel.kind === "node" && t.channel.path === p,
     )!;
+  }
   TestValidator.predicate(
     "translation linear",
     test12ValuesClose(path("translation").interpolation, "linear"),
@@ -323,7 +333,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation channel without target rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(missingTarget.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(missingTarget.doc),
       "animation channel must target a node",
     ),
   );
@@ -333,7 +344,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation channel without sampler rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(missingSampler.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(missingSampler.doc),
       'animation channel for node "node_0" must have a sampler',
     ),
   );
@@ -346,7 +358,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation sampler without input rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(missingInput.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(missingInput.doc),
       'animation channel for node "node_0" must have input times',
     ),
   );
@@ -359,7 +372,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation sampler without output rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(missingOutput.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(missingOutput.doc),
       'animation channel for node "node_0" must have output values',
     ),
   );
@@ -374,7 +388,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation input accessor without data rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(emptyInput.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(emptyInput.doc),
       'animation channel for node "node_0" input times must have data',
     ),
   );
@@ -389,7 +404,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation output accessor without data rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(emptyOutput.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(emptyOutput.doc),
       'animation channel for node "node_0" output values must have data',
     ),
   );
@@ -409,7 +425,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation input accessor with empty data rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(emptyInputArray.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(emptyInputArray.doc),
       'animation channel for node "node_0" input times must not be empty',
     ),
   );
@@ -430,7 +447,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "animation output accessor with empty data rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(emptyOutputArray.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(emptyOutputArray.doc),
       'animation channel for node "node_0" output values must not be empty',
     ),
   );
@@ -451,7 +469,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "translation output arity rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(shortTranslationOutput.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(shortTranslationOutput.doc),
       ["translation output values length", "6", "5"],
     ),
   );
@@ -474,7 +493,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "cubic output arity rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(shortCubicOutput.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(shortCubicOutput.doc),
       ["scale output values length", "18", "6"],
     ),
   );
@@ -494,27 +514,27 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "weights output arity rejects",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(unevenWeightsOutput.doc),
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(unevenWeightsOutput.doc),
       ["weights output values length", "multiple of 2", "3"],
     ),
   );
 
-  const replayable: () => ReturnType<typeof makeAnimatedDoc> = (): ReturnType<
-    typeof makeAnimatedDoc
-  > => {
+  function replayable(): ReturnType<typeof makeAnimatedDoc> {
     const fixture: ReturnType<typeof makeAnimatedDoc> = makeAnimatedDoc();
     fixture.sampler.setInput(fixture.time).setOutput(fixture.values);
     fixture.channel.setTargetNode(fixture.node).setSampler(fixture.sampler);
     return fixture;
-  };
+  }
 
   const backwardTimes: ReturnType<typeof makeAnimatedDoc> = replayable();
   backwardTimes.time.setArray(new Float32Array([1, 0]));
   TestValidator.predicate(
     "keyframe times that do not increase reject",
     throwsError(
-      (): IAutoMovieIngestResult => AutoMovieIngestDocument.ingestDocument(backwardTimes.doc),
-      "input times must be finite, non-negative and strictly increasing, but key 1 is 0",
+      (): IAutoMovieIngestResult =>
+        AutoMovieIngestDocument.ingestDocument(backwardTimes.doc),
+      "input times must be non-negative and strictly increasing, but key 1 is 0",
     ),
   );
 
@@ -530,7 +550,8 @@ export function test_ingest_document(): void {
   TestValidator.predicate(
     "normalized rotation output decodes to unit quaternions",
     test12ValuesClose(
-      AutoMovieIngestDocument.ingestDocument(quantized.doc).clips[0]!.tracks[0]!.values,
+      AutoMovieIngestDocument.ingestDocument(quantized.doc).clips[0]!.tracks[0]!
+        .values,
       [0, 0, 0, 1, 0, 1, 0, 0],
     ),
   );

@@ -13,24 +13,25 @@ import { physicalHullTriangles } from "./internal/physicalHullTriangles";
 /** The hull record and its face. */
 export namespace AutoMovieEnginePhysicalHullFaces {
   /**
-   * The faces of the convex hull of a point set: each face's outward unit normal,
-   * its plane offset along that normal and its vertex loop, counter clockwise
-   * seen from outside.
+   * The faces of the convex hull of a point set: each face's outward unit
+   * normal, its plane offset along that normal and its vertex loop, counter
+   * clockwise seen from outside.
    *
    * A plane through three points is a face when no point lies in front of it;
    * every point on that plane then belongs to the face, and their planar convex
-   * hull (Andrew's monotone chain) orders the loop. Points within `tolerance` of
-   * a plane count as on it, so a flat ring of many points yields one face rather
-   * than a fan of slivers. A point set that spans no volume has no face.
+   * hull (Andrew's monotone chain) orders the loop. Points within `tolerance`
+   * of a plane count as on it, so a flat ring of many points yields one face
+   * rather than a fan of slivers. A point set that spans no volume has no
+   * face.
    *
    * Every call searches afresh; a shape that is queried repeatedly carries its
    * hull on its record (`createPhysicalHullShape`) instead of calling this
    * again.
    *
    * @param points Shape-local points, metres.
-   * @returns The hull's faces, its vertices, the mean of its vertices, the radii
-   *   about that mean of a sphere containing the hull and of one inside it, and
-   *   how deep any input point lies below the surface.
+   * @returns The hull's faces, its vertices, the mean of its vertices, the
+   *   radii about that mean of a sphere containing the hull and of one inside
+   *   it, and how deep any input point lies below the surface.
    */
   export function build(
     points: readonly IAutoMovieVector3[],
@@ -39,7 +40,10 @@ export namespace AutoMovieEnginePhysicalHullFaces {
     let extent: number = 0;
     for (let i: number = 0; i < count; i++)
       for (let j: number = i + 1; j < count; j++)
-        extent = Math.max(extent, AutoMovieEngineVector3.distance(points[i]!, points[j]!));
+        extent = Math.max(
+          extent,
+          AutoMovieEngineVector3.distance(points[i]!, points[j]!),
+        );
     const tolerance: number = 1e-9 * extent;
 
     const planes: physicalHullPlanes.IResult = physicalHullPlanes(
@@ -120,35 +124,6 @@ export namespace AutoMovieEnginePhysicalHullFaces {
   ): IAutoMoviePhysicalHullFaces.IHull {
     return reflectedHull(points, source);
   }
-
-  /** One supporting plane of the hull with its boundary. */
-  export interface IFace {
-    /** Outward unit normal, shape-local. */ normal: IAutoMovieVector3;
-    /** The plane's distance from the origin along the normal, metres. */ offset: number;
-    /** Boundary vertices, counter clockwise seen from outside. */ loop: IAutoMovieVector3[];
-  }
-
-  /** The hull of one point set. */
-  export interface IHull {
-    /** Every face; empty when the points span no volume. */ faces: IFace[];
-    /** The points that are corners of some face. */ vertices: IAutoMovieVector3[];
-    /** Mean of the vertices, shape-local metres. */ centre: IAutoMovieVector3;
-    /** Radius about `centre` of a sphere containing the hull, metres. */ radius: number;
-    /**
-     * Least distance from `centre` to a face plane, metres: a sphere of this
-     * radius about `centre` lies inside the hull. Zero without faces.
-     */ depth: number;
-    /**
-     * Greatest depth of any input point below the surface, metres: at most
-     * `tolerance` when every point lies on the surface.
-     */ buried: number;
-    /** The coplanarity tolerance used, metres: 1e-9 of the extent. */ tolerance: number;
-    /** The flat form of the faces the proximity read walks; built with the hull. */ flat?: IAutoMoviePhysicalHullFaces.IFlat;
-    /** Every distinct edge as its two corner points; built with the hull. */ edges?: [
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-    ][];
-  }
 }
 
 /*
@@ -171,7 +146,8 @@ function reflectedHull(
       };
       const member: boolean[] = points.map(
         (point: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.dot(normal, point) - face.offset >= -source.tolerance,
+          AutoMovieEngineVector3.dot(normal, point) - face.offset >=
+          -source.tolerance,
       );
       const loop: number[] = physicalHullLoop(points, member, normal);
       for (const index of loop) used[index] = true;
@@ -214,7 +190,10 @@ function summarize(
     radius = Math.max(radius, AutoMovieEngineVector3.distance(vertex, centre));
   let depth: number = faces.length ? Infinity : 0;
   for (const face of faces)
-    depth = Math.min(depth, face.offset - AutoMovieEngineVector3.dot(face.normal, centre));
+    depth = Math.min(
+      depth,
+      face.offset - AutoMovieEngineVector3.dot(face.normal, centre),
+    );
   let buried: number = 0;
   if (faces.length)
     for (const p of points) {

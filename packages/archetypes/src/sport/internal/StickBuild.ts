@@ -1,16 +1,13 @@
 import "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStick } from "../AutoMovieArchetypeStick";
 import { StickBuildData } from "./StickBuildData";
-
 
 /*
  * The sport-stick draw and contacts shared by the individual shape producers.
@@ -20,7 +17,10 @@ export namespace StickBuild {
    * The units of the recorded stick dimensions.
    */
   export const UNITS: Readonly<
-    Record<AutoMovieArchetypeStick.Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<
+      AutoMovieArchetypeStick.Dimension,
+      AutoMovieArchetypeDrawSession.Unit
+    >
   > = {
     length: "m",
     head: "m",
@@ -36,7 +36,11 @@ export namespace StickBuild {
   export const BANDS: Readonly<
     Record<
       AutoMovieArchetypeStick.Kind,
-      Readonly<Partial<Record<AutoMovieArchetypeStick.Dimension, IAutoMovieArchetypeBand>>>
+      Readonly<
+        Partial<
+          Record<AutoMovieArchetypeStick.Dimension, IAutoMovieArchetypeBand>
+        >
+      >
     >
   > = {
     iceHockey: {
@@ -163,17 +167,17 @@ export namespace StickBuild {
   ): IDrawResult<Id> {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStick.Dimension> =
       new AutoMovieArchetypeDrawSession("stick", UNITS, seed, params);
-    const d: Partial<Record<AutoMovieArchetypeStick.Dimension, number>> = draw.dimensions(
-      BANDS[kind],
-      BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeStick.Dimension> =
-      new AutoMovieArchetypeBuilder({
-        material: "composite",
-        id: params.id,
-        name: NAMES[kind],
-        draw,
-      });
+    const d: Partial<Record<AutoMovieArchetypeStick.Dimension, number>> =
+      draw.dimensions(BANDS[kind], BANDS);
+    const builder: AutoMovieArchetypeBuilder<
+      Id,
+      AutoMovieArchetypeStick.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: NAMES[kind],
+      draw,
+    });
     return { builder, d };
   }
 
@@ -224,7 +228,11 @@ export namespace StickBuild {
       id: "blade",
       kind: "surface",
       direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(face, StickBuildData.v(0, 0, 1), StickBuildData.v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        face,
+        StickBuildData.v(0, 0, 1),
+        StickBuildData.v(1, 0, 0),
+      ),
       extent: null,
       width: faceWidth,
       depth: head,

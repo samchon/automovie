@@ -37,9 +37,12 @@ export function test_engine_geometry_split_compose_cut(): void {
   const plain = C.realize(
     C.split({ lean: C.LEAN, compose: null, host: C.roomy() }),
   );
-  const away = (p: readonly number[]): number =>
-    Math.abs(C.dot([0.3, 0, -1], [p[0]!, p[1]!, p[2]! + 36])) /
-    Math.hypot(0.3, 1);
+  function away(p: readonly number[]): number {
+    return (
+      Math.abs(C.dot([0.3, 0, -1], [p[0]!, p[1]!, p[2]! + 36])) /
+      Math.hypot(0.3, 1)
+    );
+  }
   TestValidator.equals("cut diagnostics", cut.diagnostics.length, 0);
   TestValidator.predicate(
     "cut rail",

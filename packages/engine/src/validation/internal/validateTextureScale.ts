@@ -19,7 +19,8 @@ import { materialTextureSlots } from "./materialTextureSlots";
 export function validateTextureScale(
   props: IAutoMovieValidateTextureScale.IProps,
 ): IAutoMovieValidation {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   props.models.forEach((model: IAutoMovieModel, modelIndex: number): void => {
     const materials: Map<string, IAutoMovieMaterial> = new Map(
       model.materials.map(
@@ -31,17 +32,18 @@ export function validateTextureScale(
     );
     model.parts.forEach(
       (part: IAutoMovieModelPart, partIndex: number): void => {
-        const span: { u: number; v: number } | null = surfaceSpan(part);
+        const span: IValidateTextureScaleSpan | null = surfaceSpan(part);
         if (span === null) return;
         if (part.material === null) return;
         const material: IAutoMovieMaterial | undefined = materials.get(
           part.material,
         );
         if (material === undefined) return;
-        for (const { path: slot, binding } of materialTextureSlots(material)) {
-          if (typeof binding === "string") continue;
+        for (const { path: slot, reference } of materialTextureSlots(
+          material,
+        )) {
           checkBinding({
-            binding,
+            binding: reference,
             slot: slot.slice(1),
             span,
             part,
@@ -63,12 +65,12 @@ export function validateTextureScale(
 const SCALE_EPSILON: number = 1e-9;
 
 /*
- * Fold finite resident mesh UV pairs into positive U/V bounding spans.
+ * Fold resident mesh UV pairs into positive U/V bounding spans.
  *
  * UV coordinates are measured directly rather than inferred from world
  * dimensions.
  *
- * Primitive/missing/degenerate/nonfinite UVs return null, and trailing
+ * Primitive/missing/degenerate UVs return null, and trailing
  * unmatched scalars are left to mesh admission.
  *
  * Output spans are coordinate units, not geometric metres by themselves.
@@ -79,11 +81,7 @@ const SCALE_EPSILON: number = 1e-9;
  *
  * Only two scalars return; UV buffers remain borrowed.
  */
-const surfaceSpan: (
-  part: IAutoMovieModelPart,
-) => { u: number; v: number } | null = (
-  part: IAutoMovieModelPart,
-): { u: number; v: number } | null => {
+function surfaceSpan(part: IAutoMovieModelPart): ISurfaceSpanResult | null {
   if (part.geometry.type !== "mesh") return null;
   const uvs: number[] | null = part.geometry.mesh.uvs;
   if (uvs === null || uvs.length < 2) return null;
@@ -102,7 +100,7 @@ const surfaceSpan: (
   const u: number = maxU - minU;
   const v: number = maxV - minV;
   return u > 0 && v > 0 ? { u, v } : null;
-};
+}
 
 /*
  * Reject excessive normalized spans or warn when1/abs(scale) exceeds a
@@ -123,44 +121,11 @@ const surfaceSpan: (
  * Only caller-owned diagnostics remain; no UV rewrite or texture resource is
  * acquired.
  */
-const checkBinding: (props: {
-  binding: IAutoMovieTextureReference;
-  slot: string;
-  span: { u: number; v: number };
-  part: IAutoMovieModelPart;
-  material: IAutoMovieMaterial;
-  path: string;
-  out: IAutoMovieViolationCollector;
-}) => void = (props: {
-  binding: IAutoMovieTextureReference;
-
-  /*
-   * The slot's path under the material, such as `overlays[0].baseColorTexture`.
-   */
-  slot: string;
-  span: { u: number; v: number };
-  part: IAutoMovieModelPart;
-  material: IAutoMovieMaterial;
-  path: string;
-  out: IAutoMovieViolationCollector;
-}): void => {
+function checkBinding(props: ICheckBindingProps): void {
   const source: AutoMovieTextureCoordinateSource | undefined =
     props.binding.coordinateSource;
   if (source === undefined || source === "source-uv") return;
-  const axes: (
-    | {
-        name: "u";
-        span: number;
-        scale: number | undefined;
-        wrap: "clamp" | "repeat" | "mirror" | undefined;
-      }
-    | {
-        name: "v";
-        span: number;
-        scale: number | undefined;
-        wrap: "clamp" | "repeat" | "mirror" | undefined;
-      }
-  )[] = [
+  const axes: (ICheckBindingAxU | ICheckBindingAxV)[] = [
     {
       name: "u" as const,
       span: props.span.u,
@@ -206,4 +171,47 @@ const checkBinding: (props: {
       tile - axis.span,
     );
   }
-};
+}
+
+interface IValidateTextureScaleSpan {
+  u: number;
+  v: number;
+}
+
+interface ISurfaceSpanResult {
+  u: number;
+  v: number;
+}
+
+interface ICheckBindingPropsSpan {
+  u: number;
+  v: number;
+}
+
+interface ICheckBindingAxU {
+  name: "u";
+  span: number;
+  scale: number | undefined;
+  wrap: "clamp" | "repeat" | "mirror" | undefined;
+}
+
+interface ICheckBindingAxV {
+  name: "v";
+  span: number;
+  scale: number | undefined;
+  wrap: "clamp" | "repeat" | "mirror" | undefined;
+}
+
+interface ICheckBindingProps {
+  binding: IAutoMovieTextureReference;
+
+  /*
+   * The slot's path under the material, such as `overlays[0].baseColorTexture`.
+   */
+  slot: string;
+  span: ICheckBindingPropsSpan;
+  part: IAutoMovieModelPart;
+  material: IAutoMovieMaterial;
+  path: string;
+  out: IAutoMovieViolationCollector;
+}

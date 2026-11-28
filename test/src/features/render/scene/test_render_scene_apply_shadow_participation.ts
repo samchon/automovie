@@ -1,10 +1,12 @@
-import { AutoMovieRenderSpaceGroupName, AutoMovieRenderSceneShadow } from "@automovie/render";
+import {
+  AutoMovieRenderSceneShadow,
+  AutoMovieRenderSpaceGroupName,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 /**
- * `applyShadowParticipation` decides which meshes cast and receive
- * shadows.
+ * `applyShadowParticipation` decides which meshes cast and receive shadows.
  *
  * Scenarios:
  *
@@ -17,11 +19,12 @@ import * as THREE from "three";
  * @evidence contracts/development/testing.md#independent-expectations The space branch stays excluded. The opaque mesh casts and receives. The blended mesh receives without casting. Distinct fixture classes expose policy that uses a single flag for all meshes.
  */
 export function test_render_scene_apply_shadow_participation(): void {
-  const mesh = (transparent: boolean): THREE.Mesh =>
-    new THREE.Mesh(
+  function mesh(transparent: boolean): THREE.Mesh {
+    return new THREE.Mesh(
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.MeshBasicMaterial({ transparent }),
     );
+  }
   const ground: THREE.Mesh = mesh(false);
   const solid: THREE.Mesh = mesh(false);
   const glass: THREE.Mesh = mesh(true);

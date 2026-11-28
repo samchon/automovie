@@ -63,7 +63,7 @@ export function resolveStagedFog(
     out.push(
       "range",
       path,
-      "depth and transmittance must produce a finite fog density",
+      "depth and transmittance must produce a fog density that does not overflow binary64",
       reference,
     );
     return undefined;

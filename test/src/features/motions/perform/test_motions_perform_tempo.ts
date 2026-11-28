@@ -2,14 +2,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
 } from "@automovie/interface";
-import {
-  HumanPerformanceTempo
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTempo";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceTempo } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTempo";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
@@ -35,9 +31,9 @@ const SCALE: number = 1e-12;
  * 2. A span `0.2 + 0.4 tempo` s needing 1 s refuses at 1 (factor 5/3), again at
  *    5/3 (span 13/15), and the secant through the two refusals, slope 0.4,
  *    lands at 2, where it is met; the plain factor would stop at 25/13.
- * 3. A span of 0.5 s at any scale needing 1 s, first planned at 2, is replanned
- *    at 4 and 8 and refused on `duration` with the whole time it needs, (8 / 2)
- *    × 2 = 8 times its first.
+ * 3. A span of 0.5 s at any scale needing 1 s, first planned at 2, is replanned at
+ *    4 and 8 and refused on `duration` with the whole time it needs, (8 / 2) ×
+ *    2 = 8 times its first.
  * 4. Any other refusal passes through on the first plan.
  * 5. `slower` reads only a positive span's `duration` reach refusal in seconds
  *    asking more time.
@@ -48,11 +44,11 @@ const SCALE: number = 1e-12;
  */
 export async function test_motions_perform_tempo(): Promise<void> {
   const { context } = await standingPerformanceState();
-  const run = (
+  function run(
     had: (tempo: number) => number,
     needs: number,
     first: number = 1,
-  ): { tempos: number[]; error?: unknown } => {
+  ): { tempos: number[]; error?: unknown } {
     const tempos: number[] = [];
     try {
       HumanPerformanceTempo.plan(
@@ -72,7 +68,7 @@ export async function test_motions_perform_tempo(): Promise<void> {
     } catch (error) {
       return { tempos, error };
     }
-  };
+  }
 
   // 1. Time scaling.
   const scaled = run((tempo: number): number => tempo, 1.5);
@@ -159,7 +155,11 @@ export async function test_motions_perform_tempo(): Promise<void> {
 }
 
 /** A speed refusal that had `had` seconds and needs `needs`. */
-function refusal(had: number, needs: number, unit: string = "s"): AutoMovieMotionHumanRefusal {
+function refusal(
+  had: number,
+  needs: number,
+  unit: string = "s",
+): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "reach",
     axis: "duration",

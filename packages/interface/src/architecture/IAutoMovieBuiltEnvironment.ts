@@ -101,3 +101,19 @@ export interface IAutoMovieBuiltEnvironment {
    */
   walkable: string[];
 }
+
+export namespace IAutoMovieBuiltEnvironment {
+  export type ISpaceSurface = {
+    space: string;
+    surface: string;
+    walkable: boolean;
+  };
+
+  export type OperatingMember =
+    | IAutoMovieBuiltOpening
+    | IAutoMovieBuiltConnector;
+
+  export type StateSelection =
+    | string
+    | ((member: OperatingMember) => string | null);
+}

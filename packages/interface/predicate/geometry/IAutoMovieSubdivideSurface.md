@@ -23,3 +23,4 @@ The control cage is read as source connectivity, control values, optional UVs an
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The owner requires a safe integer from 1 to 6 before constructing or refining any level.
+

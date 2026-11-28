@@ -141,7 +141,9 @@ export function resolveFrame(
       (
         c: IAutoMovieSpringCollider,
       ): { center: IAutoMovieVector3; radius: number } => ({
-        center: AutoMovieEngineMatrix4.position(readWorld(world, c.node, "spring collider")),
+        center: AutoMovieEngineMatrix4.position(
+          readWorld(world, c.node, "spring collider"),
+        ),
         radius: c.radius,
       }),
     );
@@ -171,15 +173,11 @@ export function resolveFrame(
  * never accumulate sag. Rotation/scale stay animated: spring only owns the
  * position, exactly like stepSpring's own write.
  */
-const seedSprungPositions: (
+function seedSprungPositions(
   chain: readonly string[],
   world: Map<string, number[]>,
   state: IAutoMovieSpringState,
-) => void = (
-  chain: readonly string[],
-  world: Map<string, number[]>,
-  state: IAutoMovieSpringState,
-): void => {
+): void {
   for (let i: number = 1; i < chain.length; ++i) {
     const id: string = chain[i]!;
     const carried: IAutoMovieVector3 | undefined = state.sprung.get(id);
@@ -191,7 +189,7 @@ const seedSprungPositions: (
     next[14] = carried.z;
     world.set(id, next);
   }
-};
+}
 
 /*
  * One limit to apply, tagged with the profile it came from (null = direct).
@@ -201,29 +199,23 @@ interface ILimitEntry {
   profile: string | null;
 }
 
-const toVec3: (a: number[]) => { x: number; y: number; z: number } = (
-  a: number[],
-): { x: number; y: number; z: number } => ({ x: a[0]!, y: a[1]!, z: a[2]! });
+function toVec3(a: number[]): IToVec3Result {
+  return { x: a[0]!, y: a[1]!, z: a[2]! };
+}
 
-const toQuat: (a: number[]) => {
-  x: number;
-  y: number;
-  z: number;
-  w: number;
-} = (a: number[]): { x: number; y: number; z: number; w: number } => ({
-  x: a[0]!,
-  y: a[1]!,
-  z: a[2]!,
-  w: a[3]!,
-});
+function toQuat(a: number[]): IToQuatResult {
+  return {
+    x: a[0]!,
+    y: a[1]!,
+    z: a[2]!,
+    w: a[3]!,
+  };
+}
 
-const validateSampledNodeChannels: (
+function validateSampledNodeChannels(
   sampled: Map<string, IAutoMovieSampledChannel>,
   nodesById: Map<string, IAutoMovieNode>,
-) => void = (
-  sampled: Map<string, IAutoMovieSampledChannel>,
-  nodesById: Map<string, IAutoMovieNode>,
-): void => {
+): void {
   for (const [key, hit] of sampled) {
     if (hit.channel.kind !== "node") continue;
     if (!nodesById.has(hit.channel.node))
@@ -231,4 +223,17 @@ const validateSampledNodeChannels: (
         `sampled channel "${key}" references missing node "${hit.channel.node}"`,
       );
   }
-};
+}
+
+interface IToVec3Result {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IToQuatResult {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}

@@ -94,13 +94,14 @@ export namespace AquaticProp {
     let affordances: readonly IAutoMovieAffordance[] | undefined;
     // A projected contact needs only its own moving frame. Read the full
     // posed contacts once for an opaque provider or to explain a refusal.
-    const all = (): readonly IAutoMovieAffordance[] =>
-      (affordances ??=
+    function all(): readonly IAutoMovieAffordance[] {
+      return (affordances ??=
         (posed === undefined
           ? undefined
           : carrier.prop.articulate?.(posed).affordances) ??
         carrier.prop.affordances ??
         []);
+    }
     return {
       frame,
       require(id: string, kind: IAutoMovieAffordance["kind"]): IContact {

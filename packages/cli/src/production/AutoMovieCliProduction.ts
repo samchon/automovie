@@ -1,4 +1,5 @@
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
+
 import { loadProductionModule } from "./internal/loadProductionModule";
 import { readRevisionImplementation } from "./internal/readRevisionImplementation";
 import { runProductionCheck } from "./internal/runProductionCheck";
@@ -17,17 +18,19 @@ export namespace AutoMovieCliProduction {
     readonly targets: readonly IAutoMovieProductionCheck[];
 
     /** Explicit workload and optional gate. */
-    readonly options: {
-      subjects: string[];
-      only: string[];
-      require: string | null;
-      run: boolean;
-    };
+    readonly options: IRunCheckOptions;
 
     /** Resolve the source hashes used to identify a measurement input. */
     readonly measurementSources?: (
       file: string | undefined,
     ) => ReadonlyMap<string, string>;
+  }
+
+  export interface IRunCheckOptions {
+    subjects: string[];
+    only: string[];
+    require: string | null;
+    run: boolean;
   }
 
   /**
@@ -40,17 +43,18 @@ export namespace AutoMovieCliProduction {
   }
 
   /**
-  * Evaluate selected targets in declaration order. A status read uses available
-  * records and actual bytes. An explicit run executes only the chosen enabled
-  * checks and writes a local receipt for each completed measurement or capture
-  * refresh. A required stage includes its omitted and unselected required IDs in
-  * the same report, so filtering cannot turn missing work into a pass.
-  *
-  * @param props Production root, admitted command selection and editable
-  *   targets.
-  * @returns Current results and whether the requested stage is blocked.
-  * @throws When target/check IDs or the requested scope are not usable.
-  */
+   * Evaluate selected targets in declaration order. A status read uses
+   * available records and actual bytes. An explicit run executes only the
+   * chosen enabled checks and writes a local receipt for each completed
+   * measurement or capture refresh. A required stage includes its omitted and
+   * unselected required IDs in the same report, so filtering cannot turn
+   * missing work into a pass.
+   *
+   * @param props Production root, admitted command selection and editable
+   *   targets.
+   * @returns Current results and whether the requested stage is blocked.
+   * @throws When target/check IDs or the requested scope are not usable.
+   */
   export function runCheck(
     props: AutoMovieCliProduction.IRunCheckInput,
   ): Promise<IAutoMovieProductionCheck.IReport> {

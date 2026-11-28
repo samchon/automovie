@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineCompositionPose } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -22,13 +26,18 @@ export function handshakeOfferAttempt(
   side: AutoMovieHumanSide,
   pump: number,
 ): handshakeReach.IAttempt {
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b.shoulder, a.shoulder);
+  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    b.shoulder,
+    a.shoulder,
+  );
   const gap: number = Math.hypot(span.x, span.z);
-  const missed = (miss: handshakeReach.IMiss): handshakeReach.IAttempt => ({
-    kind: "missed",
-    miss,
-  });
-  if (!(gap > 1e-9)) return missed({ bound: "apart", gap });
+  function missed(miss: handshakeReach.IMiss): handshakeReach.IAttempt {
+    return {
+      success: false,
+      miss,
+    };
+  }
+  if (gap <= 1e-9) return missed({ bound: "apart", gap });
   // The chests touch when the acting shoulders, each half its chest's
   // depth behind it, stand the two half depths apart.
   const chests: number =
@@ -38,11 +47,11 @@ export function handshakeOfferAttempt(
     handshakeOffer.forearm(a.body, side),
     handshakeOffer.forearm(b.body, side),
   ];
-  const elbow = (
+  function elbow(
     one: handshakeOffer.ISide,
     ahead: number,
     degrees: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const flexion: number = (degrees * Math.PI) / 180;
     const forward: number =
       (ahead * one.body.measure.upperArm * Math.sin(flexion)) / gap;
@@ -51,22 +60,27 @@ export function handshakeOfferAttempt(
       y: one.shoulder.y - one.body.measure.upperArm * Math.cos(flexion),
       z: one.shoulder.z + forward * span.z,
     };
-  };
+  }
   const forearms: number = lower[0] + lower[1];
-  const apart = (elbows: [IAutoMovieVector3, IAutoMovieVector3]): number =>
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(elbows[1], elbows[0]));
-  const far = (
+  function apart(elbows: [IAutoMovieVector3, IAutoMovieVector3]): number {
+    return AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(elbows[1], elbows[0]),
+    );
+  }
+  function far(
     elbows: [IAutoMovieVector3, IAutoMovieVector3],
-  ): handshakeReach.IMiss => ({
-    bound: "far",
-    gap,
-    elbows: apart(elbows),
-    forearms,
-  });
-  const meet = (
+  ): handshakeReach.IMiss {
+    return {
+      bound: "far",
+      gap,
+      elbows: apart(elbows),
+      forearms,
+    };
+  }
+  function meet(
     elbows: [IAutoMovieVector3, IAutoMovieVector3],
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineCompositionPose.mutualGoal({
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineCompositionPose.mutualGoal({
       a: {
         shoulder: elbows[0],
         reach: lower[0],
@@ -78,31 +92,34 @@ export function handshakeOfferAttempt(
         limit: lower[1] * (1 + 1e-9),
       },
     }).point;
+  }
   // How far the pump's lowest point lies from one partner's shoulder, and
   // how far that arm reaches with its elbow flexed EXTENDED.
-  const bottom = (
+  function bottom(
     met: IAutoMovieVector3,
     i: AttemptBottomI,
-  ): IAttemptBottomResult => ({
-    distance: AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        { ...met, y: met.y - pump },
-        i === 0 ? a.shoulder : b.shoulder,
+  ): IAttemptBottomResult {
+    return {
+      distance: AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          { ...met, y: met.y - pump },
+          i === 0 ? a.shoulder : b.shoulder,
+        ),
       ),
-    ),
-    reach: handshakeOffer.reach(
-      (i === 0 ? a : b).body.measure.upperArm,
-      lower[i],
-    ),
-  });
-  const within = (met: IAutoMovieVector3, i: AttemptWithinI): boolean => {
+      reach: handshakeOffer.reach(
+        (i === 0 ? a : b).body.measure.upperArm,
+        lower[i],
+      ),
+    };
+  }
+  function within(met: IAutoMovieVector3, i: AttemptWithinI): boolean {
     const read: IAttemptWithinRead = bottom(met, i);
     return read.distance <= read.reach;
-  };
+  }
   // The pump's miss of the partner who overreaches it most.
-  const deep = (
+  function deep(
     elbows: [IAutoMovieVector3, IAutoMovieVector3],
-  ): handshakeReach.IMiss => {
+  ): handshakeReach.IMiss {
     const met: IAutoMovieVector3 = meet(elbows);
     const reads: [IAttemptDeepReads, IAttemptDeepReads2] = [
       bottom(met, 0),
@@ -119,7 +136,7 @@ export function handshakeOfferAttempt(
       flexed: handshakeOffer.EXTENDED,
       ...reads[i],
     };
-  };
+  }
 
   const offered: [IAutoMovieVector3, IAutoMovieVector3] = [
     elbow(a, 1, handshakeOffer.SHOULDER),
@@ -133,12 +150,9 @@ export function handshakeOfferAttempt(
   ];
   if (apart(offered) > forearms) {
     // Too far for the offering arms: both upper arms come forward.
-    const raised = (
-      degrees: number,
-    ): [IAutoMovieVector3, IAutoMovieVector3] => [
-      elbow(a, 1, degrees),
-      elbow(b, -1, degrees),
-    ];
+    function raised(degrees: number): [IAutoMovieVector3, IAutoMovieVector3] {
+      return [elbow(a, 1, degrees), elbow(b, -1, degrees)];
+    }
     if (apart(raised(90)) > forearms) return missed(far(raised(90)));
     const high: number = AutoMovieEngineMath.bracketedBisection(
       (degrees: number): boolean => apart(raised(degrees)) > forearms,
@@ -151,16 +165,15 @@ export function handshakeOfferAttempt(
   } else {
     // The higher elbow's upper arm lowers while its palm would overreach.
     const top: AttemptTop = offered[0].y >= offered[1].y ? 0 : 1;
-    const lowered = (
-      degrees: number,
-    ): [IAutoMovieVector3, IAutoMovieVector3] =>
-      top === 0
+    function lowered(degrees: number): [IAutoMovieVector3, IAutoMovieVector3] {
+      return top === 0
         ? [elbow(a, 1, handshakeOffer.SHOULDER - degrees), offered[1]]
         : [offered[0], elbow(b, -1, handshakeOffer.SHOULDER - degrees)];
-    const short = (degrees: number): boolean => {
+    }
+    function short(degrees: number): boolean {
       const tried: [IAutoMovieVector3, IAutoMovieVector3] = lowered(degrees);
       return apart(tried) <= forearms && !within(meet(tried), top);
-    };
+    }
     // A height difference is the higher arm's to take. Elbows at one height
     // have no higher arm: when both pump bottoms overreach there, the
     // partners stand near and the near rule below brings both arms back
@@ -194,16 +207,18 @@ export function handshakeOfferAttempt(
     // offering slope and straighten an arm past EXTENDED at the bottom of
     // the pump: both upper arms come back together, by the least common
     // angle at which both pump bottoms lie within reach.
-    const back = (degrees: number): [IAutoMovieVector3, IAutoMovieVector3] => [
-      elbow(a, 1, Math.max(0, angles[0] - degrees)),
-      elbow(b, -1, Math.max(0, angles[1] - degrees)),
-    ];
-    const holds = (degrees: number): boolean => {
+    function back(degrees: number): [IAutoMovieVector3, IAutoMovieVector3] {
+      return [
+        elbow(a, 1, Math.max(0, angles[0] - degrees)),
+        elbow(b, -1, Math.max(0, angles[1] - degrees)),
+      ];
+    }
+    function holds(degrees: number): boolean {
       const tried: [IAutoMovieVector3, IAutoMovieVector3] = back(degrees);
       if (apart(tried) > forearms) return true;
       const at: IAutoMovieVector3 = meet(tried);
       return within(at, 0) && within(at, 1);
-    };
+    }
     if (!holds(handshakeOffer.RETRACT))
       return missed(deep(back(handshakeOffer.RETRACT)));
     const step: number = handshakeOffer.RETRACT / 2 ** 40;
@@ -226,8 +241,11 @@ export function handshakeOfferAttempt(
   // Partners so near that the arms pass each other have no meeting: each
   // elbow stays on its own partner's side, and the hands meet between the
   // two shoulders.
-  const ahead = (p: IAutoMovieVector3): number =>
-    ((p.x - a.shoulder.x) * span.x + (p.z - a.shoulder.z) * span.z) / gap;
+  function ahead(p: IAutoMovieVector3): number {
+    return (
+      ((p.x - a.shoulder.x) * span.x + (p.z - a.shoulder.z) * span.z) / gap
+    );
+  }
   if (
     ahead(elbows[1]) <= ahead(elbows[0]) ||
     ahead(met) <= 0 ||
@@ -242,7 +260,7 @@ export function handshakeOfferAttempt(
   ];
   const tilt: number = (slopes[0] - slopes[1]) / 2;
   return {
-    kind: "met",
+    success: true,
     meeting: {
       point: met,
       fingers: {

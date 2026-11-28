@@ -1,4 +1,3 @@
-import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieModel,
@@ -16,7 +15,9 @@ import {
   IAutoMovieVector3,
   IAutoMovieWorldLandmark,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { transformFormationPoint } from "../../populationRuntime/formation/internal/transformFormationPoint";
 import { channelKey } from "../../resolve/internal/channelKey";
 import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
@@ -214,19 +215,18 @@ export function createShotContractSubjectReader(
     return extent;
   }
 
-  const memberExtents: Map<string, { min: number; max: number }> = new Map();
-  function memberExtent(formation: IAutoMovieCompiledFormation): {
-    min: number;
-    max: number;
-  } {
-    const cached: { min: number; max: number } | undefined = memberExtents.get(
-      formation.id,
-    );
+  const memberExtents: Map<
+    string,
+    ICreateShotContractSubjectReaderMemberExtentsEntry
+  > = new Map();
+  function memberExtent(
+    formation: IAutoMovieCompiledFormation,
+  ): ICreateShotContractSubjectReaderMemberExtentResult {
+    const cached: ICreateShotContractSubjectReaderCached | undefined =
+      memberExtents.get(formation.id);
     if (cached !== undefined) return cached;
-    const extent: { min: number; max: number } = formationMemberExtent(
-      formation,
-      compiled.models,
-    );
+    const extent: ICreateShotContractSubjectReaderExtent =
+      formationMemberExtent(formation, compiled.models);
     memberExtents.set(formation.id, extent);
     return extent;
   }
@@ -295,4 +295,24 @@ function indexFirst<T>(
     if (index.has(id) === false) index.set(id, record);
   }
   return index;
+}
+
+interface ICreateShotContractSubjectReaderMemberExtentsEntry {
+  min: number;
+  max: number;
+}
+
+interface ICreateShotContractSubjectReaderMemberExtentResult {
+  min: number;
+  max: number;
+}
+
+interface ICreateShotContractSubjectReaderCached {
+  min: number;
+  max: number;
+}
+
+interface ICreateShotContractSubjectReaderExtent {
+  min: number;
+  max: number;
 }

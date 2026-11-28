@@ -23,3 +23,4 @@ The callback states its input and output units, derivative fields, and certifica
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The callback describes clamped knot-span share, constant collapse, and unwrapped turns, with fitted coordinate overshoot documented on IFeaturePoint.
+

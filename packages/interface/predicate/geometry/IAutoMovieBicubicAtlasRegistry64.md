@@ -59,3 +59,4 @@ The emitter updates the same record initialized with plan counts, retained coars
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The set starts with actual omission diagnostics and adds further emission omissions. Approximation-only coarse qualification does not populate it.
+

@@ -30,17 +30,7 @@ export function appendSurfaceGraphicsArtifact(
   collector: IAutoMovieViolationCollector,
   models?: readonly SurfaceGraphicModel[],
   fonts?: ReadonlySet<string>,
-  cameras?: {
-    /*
-     * Ids of the scene's cameras.
-     */
-    ids: ReadonlySet<string>;
-
-    /*
-     * The shot's own camera, when known.
-     */
-    shot?: string;
-  },
+  cameras?: IAppendSurfaceGraphicsArtifactCameras,
 ): void {
   const root: string = "$input.surfaceGraphics";
   if (tracks === undefined || tracks.length === 0) return;
@@ -154,7 +144,7 @@ type SurfaceGraphicModel = Pick<IAutoMovieModel, "id" | "affordances"> &
 /*
  * Resolve a track's surface on its node's registered model: an unregistered
  * model, an id that is not a `surface` affordance, a surface without positive
- * finite `width` and `depth`, and an articulated surface without a rigid
+ * `width` and `depth`, and an articulated surface without a rigid
  * carrier each raise their own finding.
  */
 function appendSurface(
@@ -208,4 +198,16 @@ function appendSurface(
       `surface "${surface}" must name one rigid carrier on articulation "${affordance.rides}"`,
       affordance.rides,
     );
+}
+
+interface IAppendSurfaceGraphicsArtifactCameras {
+  /*
+   * Ids of the scene's cameras.
+   */
+  ids: ReadonlySet<string>;
+
+  /*
+   * The shot's own camera, when known.
+   */
+  shot?: string;
 }

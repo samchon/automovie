@@ -13,9 +13,9 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * Every independent restoration is attempted after a native resource
  * operation.
  */
-export const captureFramebufferRestore: (
+export function captureFramebufferRestore(
   renderer: IAutoMovieRenderFramebufferRenderer,
-) => () => void = (renderer: IAutoMovieRenderFramebufferRenderer): (() => void) => {
+): () => void {
   const target: THREE.WebGLRenderTarget<
       THREE.Texture<unknown, THREE.TextureEventMap>
     > | null = renderer.getRenderTarget(),
@@ -54,7 +54,7 @@ export const captureFramebufferRestore: (
         target.viewport.copy(effectiveViewport);
         target.scissor.copy(effectiveScissor);
         target.scissorTest = effectiveTest;
-        let failure: { error: unknown } | undefined;
+        let failure: ICaptureFramebufferRestoreFailure | undefined;
         try {
           renderer.setRenderTarget(target, face, mip);
         } catch (error) {
@@ -75,4 +75,8 @@ export const captureFramebufferRestore: (
         else restoreRenderModeState(restore, failure);
       },
     ]);
-};
+}
+
+interface ICaptureFramebufferRestoreFailure {
+  error: unknown;
+}

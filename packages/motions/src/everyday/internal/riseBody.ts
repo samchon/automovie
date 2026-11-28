@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -63,11 +66,13 @@ export function riseBody(
     LAG,
   }: riseBody.IScope = scope;
   // The rising body with its legs' goals at a second, before the hands.
-  const bodyAt = (t: number): IAutoMovieMotionHumanPosture => {
+  function bodyAt(t: number): IAutoMovieMotionHumanPosture {
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...relaxed };
     if (t < prepared) {
       const socket: IAutoMovieVector3 =
-        edged !== undefined ? edged(AutoMovieEngineMotionSampling.minimumJerkShare(t / edging)) : begin;
+        edged !== undefined
+          ? edged(AutoMovieEngineMotionSampling.minimumJerkShare(t / edging))
+          : begin;
       const root: IAutoMovieVector3 = entryRoot(socket);
       return {
         root,
@@ -93,7 +98,11 @@ export function riseBody(
     const pitch: number =
       u < flex
         ? pitchAt(u, peak)
-        : peak * (1 - AutoMovieEngineMotionSampling.minimumJerkShare((u - flex) / (rising - flex)));
+        : peak *
+          (1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (u - flex) / (rising - flex),
+            ));
     const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
       joints,
       pitch,
@@ -117,7 +126,7 @@ export function riseBody(
       joints: tilt.joints,
       limbs: legged(root, drawn),
     };
-  };
+  }
   // The legs planned once over the rise from the legs it is entered with,
   // on the lowered body the hands rest on (`courseHumanLegs`): every reader
   // places the thighs the hands lie on alike.
@@ -129,9 +138,7 @@ export function riseBody(
     instants: [prepared, seatOff],
     entry: context.entry.pose,
   });
-  const risingPosture: (seconds: number) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture => {
+  function risingPosture(seconds: number): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
     return riseRested(
       body,
@@ -140,9 +147,12 @@ export function riseBody(
       yaw,
       t < prepared
         ? 1
-        : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - prepared - away) / releasing),
+        : 1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - prepared - away) / releasing,
+            ),
     );
-  };
+  }
   const palmRoll: ReturnType<typeof prepareRisePalmRoll> = prepareRisePalmRoll(
     body,
     risingPosture(seatOff),
@@ -150,18 +160,21 @@ export function riseBody(
       (side: AutoMovieHumanSide): boolean => rests?.[side] === undefined,
     ),
   );
-  const supported = (t: number): IAutoMovieMotionHumanPosture =>
-    palmRoll(
+  function supported(t: number): IAutoMovieMotionHumanPosture {
+    return palmRoll(
       risingPosture(t),
       AutoMovieEngineMotionSampling.minimumJerkShare((t - prepared) / away) *
-        (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - seatOff) / releasing)),
+        (1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - seatOff) / releasing,
+          )),
     );
+  }
   const bearing: ReturnType<typeof AutoMovieMotionHumanArmChain.continued> =
     AutoMovieMotionHumanArmChain.continued(body, released, supported);
-  const rose: (seconds: number) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture =>
-    seconds < released ? bearing(seconds) : risingPosture(seconds);
+  function rose(seconds: number): IAutoMovieMotionHumanPosture {
+    return seconds < released ? bearing(seconds) : risingPosture(seconds);
+  }
 
   return rose;
 }

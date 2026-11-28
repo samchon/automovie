@@ -1,6 +1,6 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalDisturbanceFollow } from "./AutoMovieEnginePhysicalDisturbanceFollow";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
 import { AutoMovieEnginePhysicalDisturbancePlacement as Placement } from "./AutoMovieEnginePhysicalDisturbancePlacement";
@@ -297,7 +297,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       scope.state.xi.x - point.x,
       scope.state.xi.z - point.z,
     );
-    if (!hold.checked && !(error < scope.tolerance)) {
+    if (!hold.checked && error >= scope.tolerance) {
       hold.checked = true;
       hold.done =
         scope.t +
@@ -314,7 +314,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       Response.soles(scope),
     );
     scope.branches.push({ kind: "standing", seconds: scope.t });
-    scope.standingEnd = scope.t + AutoMovieEnginePhysicalIcpPlanner.DEFAULTS.finalTransfer;
+    scope.standingEnd =
+      scope.t + AutoMovieEnginePhysicalIcpPlanner.DEFAULTS.finalTransfer;
     scope.mode = "standing";
     scope.recovery = Recovery.reset(scope.recovery);
     scope.hold = undefined;
@@ -335,7 +336,6 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
   }
 }
 
-
 /*
  * The closed forms the branch points lay.
  */
@@ -348,7 +348,8 @@ const {
   toLocal,
   toWorld,
   transfer,
-}: typeof AutoMovieEnginePhysicalDisturbanceForm = AutoMovieEnginePhysicalDisturbanceForm;
+}: typeof AutoMovieEnginePhysicalDisturbanceForm =
+  AutoMovieEnginePhysicalDisturbanceForm;
 
 /*
  * A planted foot.

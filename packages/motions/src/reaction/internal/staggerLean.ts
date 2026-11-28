@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
@@ -63,13 +66,10 @@ export function staggerLean(
   );
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const length: number = staggerBounds.PENDULUM * body.measure.hipHeight;
-  const onset: number = motionHumanTiming.seconds(
-    staggerBounds.REACTION,
-  );
-  const rise: number = motionHumanTiming.seconds(
-    staggerBounds.TRANSFER,
-  );
-  const rolling: number = AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
+  const onset: number = motionHumanTiming.seconds(staggerBounds.REACTION);
+  const rise: number = motionHumanTiming.seconds(staggerBounds.TRANSFER);
+  const rolling: number =
+    AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;
   return (seconds: number): IStaggerLeanResult2 => {
     const travel: IAutoMovieVector3 = walk.course(seconds);
@@ -93,9 +93,9 @@ export function staggerLean(
             (Math.atan(size / length) * 180) / Math.PI,
           )
         : 0;
-    const against: (axis: IAutoMovieVector3) => number = (
-      axis: IAutoMovieVector3,
-    ): number => (size > 0 ? -AutoMovieEngineVector3.dot(lead, axis) / size : 0);
+    function against(axis: IAutoMovieVector3): number {
+      return size > 0 ? -AutoMovieEngineVector3.dot(lead, axis) / size : 0;
+    }
     const trunk: IStaggerLeanTrunk = {
       pitch: angle * against(forward),
       roll: rolling * angle * against(across),

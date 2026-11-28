@@ -5,12 +5,12 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * A parameter-corresponded sweep rig (`rigSweep`) admits its sample
- * writers and probes numerically: a refused product publishes nothing and
- * keeps the prior state.
+ * A parameter-corresponded sweep rig (`rigSweep`) admits its sample writers and
+ * probes numerically: a refused product publishes nothing and keeps the prior
+ * state.
  *
- * Fixture: a 1 m spine along y with the square section from (2a, a) to (4a,
- * 3a) at both ends; one sample or probe at (0.5, 0.125) with cell weights (0.2,
+ * Fixture: a 1 m spine along y with the square section from (2a, a) to (4a, 3a)
+ * at both ends; one sample or probe at (0.5, 0.125) with cell weights (0.2,
  * 0.2, 0.1, 0.1).
  *
  * Scenarios:
@@ -29,7 +29,7 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations MIN_VALUE times the larger authored section coordinates stays positive at representable components. Reducing the section drives the product below the binary64 floor. MAX_VALUE can overflow the corresponding probe.
  */
 export function test_engine_geometry_sweep_rig_parameter_admission(): void {
-  const make = (a: number): IAutoMovieSweepRig => {
+  function make(a: number): IAutoMovieSweepRig {
     const section: IAutoMovieSweep.IStation["section"] = {
       type: "polygon",
       points: [
@@ -56,14 +56,26 @@ export function test_engine_geometry_sweep_rig_parameter_admission(): void {
       },
       preserveVolume: false,
     });
-  };
-  const weights: readonly [number, number, number, number] = [0.2, 0.2, 0.1, 0.1];
-  const extreme: readonly [number, number, number, number] = [Number.MIN_VALUE, Number.MAX_VALUE, 0, 0];
-  const unrepresentable: string = "scaled parameter sweep sample is not representable";
+  }
+  const weights: readonly [number, number, number, number] = [
+    0.2, 0.2, 0.1, 0.1,
+  ];
+  const extreme: readonly [number, number, number, number] = [
+    Number.MIN_VALUE,
+    Number.MAX_VALUE,
+    0,
+    0,
+  ];
+  const unrepresentable: string =
+    "scaled parameter sweep sample is not representable";
 
   // 1.
   const unit: IAutoMovieSweepRig = make(1);
-  const writer: ReturnType<IAutoMovieSweepRig["sample"]> = unit.sample(0.5, 0.125, weights);
+  const writer: ReturnType<IAutoMovieSweepRig["sample"]> = unit.sample(
+    0.5,
+    0.125,
+    weights,
+  );
   unit.seal();
   unit.girth((): number => Number.MIN_VALUE);
   const kept: Float64Array = new Float64Array(3);
@@ -72,11 +84,18 @@ export function test_engine_geometry_sweep_rig_parameter_admission(): void {
 
   // 2.
   const tiny: IAutoMovieSweepRig = make(0.1);
-  const refused: ReturnType<IAutoMovieSweepRig["sample"]> = tiny.sample(0.5, 0.125, weights);
+  const refused: ReturnType<IAutoMovieSweepRig["sample"]> = tiny.sample(
+    0.5,
+    0.125,
+    weights,
+  );
   tiny.seal();
   tiny.girth((): number => Number.MIN_VALUE);
   const output: Float64Array = new Float64Array(6).fill(7);
-  TestValidator.predicate("writer refuses", throwsError((): void => refused(output, 2), unrepresentable));
+  TestValidator.predicate(
+    "writer refuses",
+    throwsError((): void => refused(output, 2), unrepresentable),
+  );
   TestValidator.equals("nothing written", [...output], [7, 7, 7, 7, 7, 7]);
 
   // 3.
@@ -87,11 +106,22 @@ export function test_engine_geometry_sweep_rig_parameter_admission(): void {
   const probes: number[] = [...probing.probes];
   TestValidator.predicate(
     "probe refuses",
-    throwsError((): void => probing.girth((): number => Number.MAX_VALUE), unrepresentable),
+    throwsError(
+      (): void => probing.girth((): number => Number.MAX_VALUE),
+      unrepresentable,
+    ),
   );
-  TestValidator.equals("state kept", [[...probing.scales], [...probing.probes]], [scales, probes]);
+  TestValidator.equals(
+    "state kept",
+    [[...probing.scales], [...probing.probes]],
+    [scales, probes],
+  );
   probing.pose(null);
-  TestValidator.equals("rest usable", [[...probing.scales], [...probing.probes]], [scales, probes]);
+  TestValidator.equals(
+    "rest usable",
+    [[...probing.scales], [...probing.probes]],
+    [scales, probes],
+  );
 
   // 4.
   TestValidator.predicate(

@@ -5,7 +5,7 @@ import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../AutoMovieEngineQu
 /*
  * Interior ratios where a component of Quaternion.slerp is stationary.
  *
- * Inputs are admitted finite, nearly unit quaternion keys. A negative endpoint
+ * Inputs are admitted nearly unit quaternion keys. A negative endpoint
  * dot negates the second quaternion for the shorter arc. The near-parallel
  * branch shares the sampler's threshold and equality rule. Endpoints and
  * one-sided key boundaries remain the caller's checks; roots have floating

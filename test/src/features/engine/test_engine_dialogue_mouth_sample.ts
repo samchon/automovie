@@ -65,28 +65,26 @@ export function test_engine_dialogue_mouth_sample(): void {
       },
     ],
   };
-  const at: (actor: string, frame: number) => IAutoMovieDialogueMouth = (
-    actor: string,
-    frame: number,
-  ): IAutoMovieDialogueMouth =>
-    AutoMovieEngineSound.sampleDialogueMouth({
+  function at(actor: string, frame: number): IAutoMovieDialogueMouth {
+    return AutoMovieEngineSound.sampleDialogueMouth({
       track,
       actor,
       seconds: frame / 24,
     });
-  const heaviest: (weights: IAutoMovieHumanVisemeWeights) => string = (
-    weights: IAutoMovieHumanVisemeWeights,
-  ): string =>
-    Object.entries(weights).reduce(
+  }
+  function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
+    return Object.entries(weights).reduce(
       (best: [string, number], entry: [string, number | undefined]) =>
         (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
       ["", -1],
     )[0];
-  const silent: (mouth: IAutoMovieDialogueMouth) => boolean = (
-    mouth: IAutoMovieDialogueMouth,
-  ): boolean =>
-    mouth.jaw === 0 &&
-    JSON.stringify(mouth.visemes) === JSON.stringify({ sil: 1 });
+  }
+  function silent(mouth: IAutoMovieDialogueMouth): boolean {
+    return (
+      mouth.jaw === 0 &&
+      JSON.stringify(mouth.visemes) === JSON.stringify({ sil: 1 })
+    );
+  }
 
   TestValidator.predicate(
     "outside every line the mouth is closed and sets no channel",

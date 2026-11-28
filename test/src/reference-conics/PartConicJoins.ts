@@ -5,9 +5,15 @@ import type { PartConicFields as F } from "./PartConicFields";
 import { PartConicInput as I } from "./PartConicInput";
 import type { PartConicTypes as T } from "./PartConicTypes";
 
-/** Moving-boundary checks use the engine's analytic surface jets, with explicitly finite one-sided approaches. */
+/**
+ * Moving-boundary checks use the engine's analytic surface jets, with
+ * explicitly finite one-sided approaches.
+ */
 export namespace PartConicJoins {
-  /** Inspect the full surface, not merely the G1 directions of independent section conics. */
+  /**
+   * Inspect the full surface, not merely the G1 directions of independent
+   * section conics.
+   */
   export function inspect(
     part: T.Part,
     result: F.Result,
@@ -36,7 +42,7 @@ export namespace PartConicJoins {
         (knots): IAutoMovieViewOutline.IOutline => {
           const prepared = O.create({ knots });
           if ("contract" in prepared) throw new Error(prepared.detail);
-          return prepared;
+          return prepared.value;
         },
       );
     const contacts: [number, number][] = [
@@ -51,8 +57,10 @@ export namespace PartConicJoins {
     for (const row of part.rows)
       for (const contact of contacts) {
         try {
-          const a = O.at(fields[contact[0]]!, row.s);
-          const b = O.at(fields[contact[1]]!, row.s);
+          const aResult = O.at(fields[contact[0]]!, row.s);
+          const a = aResult.success ? aResult.value : aResult.reason;
+          const bResult = O.at(fields[contact[1]]!, row.s);
+          const b = bResult.success ? bResult.value : bResult.reason;
           if (
             typeof a === "string" ||
             typeof b === "string" ||

@@ -48,31 +48,23 @@ import { gestureTouch } from "./gestureTouch";
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   });
-  const at: (x: number, y: number, z: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieVector3 => transform.point({ x, y, z }, frame.origin);
-  const dir: (x: number, y: number, z: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieVector3 => transform.direction({ x, y, z });
+  function at(x: number, y: number, z: number): IAutoMovieVector3 {
+    return transform.point({ x, y, z }, frame.origin);
+  }
+  function dir(x: number, y: number, z: number): IAutoMovieVector3 {
+    return transform.direction({ x, y, z });
+  }
   // A place of the air by its names, in the performer's own frame: the
   // shares times the stature, the half shoulder width and the arm, ahead
   // of the root, which a lowered posture carries down with it. `reach`
   // scales the distance ahead. `named` is the place without its nudge: when
   // given and the repeat varies, the named place's offset is added, so the
   // offset is one value through the stroke whatever the nudge does.
-  const put: (
-    place: IAutoMovieMotionHumanTargetGrid.Place,
-    reach?: number,
-    named?: IAutoMovieMotionHumanTargetGrid.Place,
-  ) => IAutoMovieVector3 = (
+  function put(
     place: IAutoMovieMotionHumanTargetGrid.Place,
     reach: number = 1,
     named?: IAutoMovieMotionHumanTargetGrid.Place,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const shares: IAutoMovieMotionHumanTarget.IDefault =
       AutoMovieMotionHumanTargetGrid.place(body, side, place);
     const base: IAutoMovieMotionHumanTarget.IDefault | undefined =
@@ -81,26 +73,23 @@ import { gestureTouch } from "./gestureTouch";
         : AutoMovieMotionHumanTargetGrid.place(body, side, named);
     const varied: IAutoMovieMotionHumanTarget.IDefault | undefined =
       base === undefined ? undefined : input.vary!(base);
-    const offset: (key: PutOffsetKey) => number = (
-      key: PutOffsetKey,
-    ): number =>
-      base === undefined || varied === undefined
+    function offset(key: PutOffsetKey): number {
+      return base === undefined || varied === undefined
         ? 0
         : (varied[key] ?? 0) - (base[key] ?? 0);
+    }
     return at(
       ((shares.lateral ?? 0) + offset("lateral")) * m.shoulderHalfWidth,
       (shares.height + offset("height")) * m.stature,
       (shares.range + offset("range")) * L * reach,
     );
-  };
-  const facing: (
+  }
+  function facing(
     fingers: IAutoMovieMotionHumanHand.Direction,
     palm: IAutoMovieMotionHumanHand.Direction,
-  ) => IAutoMovieQuaternion = (
-    fingers: IAutoMovieMotionHumanHand.Direction,
-    palm: IAutoMovieMotionHumanHand.Direction,
-  ): IAutoMovieQuaternion =>
-    HumanHand.facing(side, frame.yaw, { fingers, palm });
+  ): IAutoMovieQuaternion {
+    return HumanHand.facing(side, frame.yaw, { fingers, palm });
+  }
   const wave: number = gestureSignal.oscillation(u, cycles);
   const e: number = input.extent;
   switch (kind) {

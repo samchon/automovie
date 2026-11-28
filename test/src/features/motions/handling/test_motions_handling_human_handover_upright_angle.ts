@@ -1,9 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import {
-  HumanHandoverUpright
-} from "../../../../../packages/motions/src/handling/internal/HumanHandoverUpright";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanHandoverUpright } from "../../../../../packages/motions/src/handling/internal/HumanHandoverUpright";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of an arccosine, degrees. */
@@ -26,9 +24,16 @@ const ROUNDING: number = 1e-6;
  * @evidence contracts/development/testing.md#independent-expectations World up is invariant under yaw, so the first two reads give zero. An extra 25° x rotation gives 25°, and a missing operand yields infinity.
  */
 export function test_motions_handling_human_handover_upright_angle(): void {
-  const asked = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 40);
-  const after = (axis: { x: number; y: number; z: number }, degrees: number) =>
-    AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees), asked);
+  const asked = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 1, z: 0 },
+    40,
+  );
+  function after(axis: { x: number; y: number; z: number }, degrees: number) {
+    return AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+      asked,
+    );
+  }
   TestValidator.predicate(
     "the tips",
     nclose(HumanHandoverUpright.angle(asked, asked), 0, ROUNDING) &&

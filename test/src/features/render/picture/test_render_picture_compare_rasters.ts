@@ -28,32 +28,33 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Two known changed coordinates give one-sixth changed pixels and fixed box corners. Exact magenta, dimmed pixels and an inclusive tolerance distinguish all report fields.
  */
 export function test_render_picture_compare_rasters(): void {
-  const picture = (
+  function picture(
     width: number,
     height: number,
     fill: readonly [number, number, number],
-  ): IAutoMovieRasterImage => {
+  ): IAutoMovieRasterImage {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
     for (let i: number = 0; i < width * height; i++)
       pixels.set([fill[0], fill[1], fill[2], 255], i * 4);
     return { width, height, pixels };
-  };
-  const paint = (
+  }
+  function paint(
     image: IAutoMovieRasterImage,
     x: number,
     y: number,
     rgb: readonly [number, number, number],
-  ): IAutoMovieRasterImage => {
+  ): IAutoMovieRasterImage {
     image.pixels.set(rgb, (y * image.width + x) * 4);
     return image;
-  };
-  const at = (image: IAutoMovieRasterImage, x: number, y: number): number[] =>
-    Array.from(
+  }
+  function at(image: IAutoMovieRasterImage, x: number, y: number): number[] {
+    return Array.from(
       image.pixels.subarray(
         (y * image.width + x) * 4,
         (y * image.width + x) * 4 + 4,
       ),
     );
+  }
 
   // 1. Identical pictures.
   const same: IAutoMovieRasterComparison =

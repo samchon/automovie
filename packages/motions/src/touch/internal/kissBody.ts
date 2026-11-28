@@ -64,18 +64,17 @@ export function kissBody(
 
   // Standing, the root comes down as far as the planted legs ask to reach
   // their risen feet.
-  const goal: (
+  function goal(
     side: AutoMovieHumanSide,
-  ) => ReturnType<typeof AutoMovieMotionHumanLeg.goal> = (
-    side: AutoMovieHumanSide,
-  ): ReturnType<typeof AutoMovieMotionHumanLeg.goal> =>
-    AutoMovieMotionHumanLeg.goal(
+  ): ReturnType<typeof AutoMovieMotionHumanLeg.goal> {
+    return AutoMovieMotionHumanLeg.goal(
       body,
       leaned,
       side,
       AutoMovieMotionHumanRise.foot(body, side, stance[side], raise),
       true,
     );
+  }
   const root: IAutoMovieVector3 = lowerHumanPosture(body, {
     ...leaned,
     limbs: {

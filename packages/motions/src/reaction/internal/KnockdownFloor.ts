@@ -151,13 +151,10 @@ export namespace KnockdownFloor {
       prepareHumanPoseResolution();
     const projection: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const prepare: (
+    function prepare(
       part: (bone: string) => boolean,
       support: (bone: string) => boolean,
-    ) => (folded: IFold) => number = (
-      part: (bone: string) => boolean,
-      support: (bone: string) => boolean,
-    ): ((folded: IFold) => number) => {
+    ): (folded: IFold) => number {
       const requested: Set<AutoMovieHumanoidBone> = new Set();
       const parts: Set<AutoMovieHumanoidBone> = new Set();
       const supports: Set<AutoMovieHumanoidBone> = new Set();
@@ -176,21 +173,17 @@ export namespace KnockdownFloor {
         );
         return bounds[0]! - bounds[1]!;
       };
-    };
+    }
     const knees: ReturnType<typeof prepare> = prepare(SHANK, SEAT);
     const arms: ReturnType<typeof prepare> = prepare(UPPER_ARM, BODY);
     const elbows: ReturnType<typeof prepare> = prepare(FOREARM, BODY);
 
     // Positive at above, falling toward below, as in the original fit.
-    const solve: (
+    function solve(
       above: number,
       below: number,
       of: (value: number) => number,
-    ) => number = (
-      above: number,
-      below: number,
-      of: (value: number) => number,
-    ): number => {
+    ): number {
       if (of(above) <= 0) return above;
       if (of(below) >= 0) return below;
       let high: number = above;
@@ -201,7 +194,7 @@ export namespace KnockdownFloor {
         else low = mid;
       }
       return (high + low) / 2;
-    };
+    }
     const fitted: IFit = { knee: 0, arm: ANGLES.lift, elbow: 0 };
     fitted.knee = solve(
       0,
@@ -293,32 +286,37 @@ export namespace KnockdownFloor {
   /*
    * The seat's pelvis and thigh shapes.
    */
-  const SEAT: (bone: string) => boolean = (bone: string): boolean =>
-    bone === "hips" || bone.endsWith("UpperLeg");
+  function SEAT(bone: string): boolean {
+    return bone === "hips" || bone.endsWith("UpperLeg");
+  }
 
   /*
    * Shapes below the knee.
    */
-  const SHANK: (bone: string) => boolean = (bone: string): boolean =>
-    /(LowerLeg|Foot|Toes)$/.test(bone);
+  function SHANK(bone: string): boolean {
+    return /(LowerLeg|Foot|Toes)$/.test(bone);
+  }
 
   /*
    * Upper-arm shapes.
    */
-  const UPPER_ARM: (bone: string) => boolean = (bone: string): boolean =>
-    bone.endsWith("UpperArm");
+  function UPPER_ARM(bone: string): boolean {
+    return bone.endsWith("UpperArm");
+  }
 
   /*
    * Shapes below the elbow.
    */
-  const FOREARM: (bone: string) => boolean = (bone: string): boolean =>
-    /(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(bone);
+  function FOREARM(bone: string): boolean {
+    return /(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(bone);
+  }
 
   /*
    * All shapes outside the arms.
    */
-  const BODY: (bone: string) => boolean = (bone: string): boolean =>
-    !UPPER_ARM(bone) && !FOREARM(bone);
+  function BODY(bone: string): boolean {
+    return !UPPER_ARM(bone) && !FOREARM(bone);
+  }
 
   /*
    * The law's unchanged provisional clinical angle levels, degrees.

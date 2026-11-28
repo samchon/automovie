@@ -4,9 +4,10 @@ import type { IAutoMovieHumanFingerPoseSchema } from "./IAutoMovieHumanFingerPos
 import type { IAutoMovieHumanThumbPoseSchema } from "./IAutoMovieHumanThumbPoseSchema";
 
 /**
- * One hand's optional digit angles for typia validation. The thumb has its own
- * channels. The index, middle, ring and little fingers share the same channel
- * shape. All angles use degrees from neutral.
+ * Typia admission/schema metadata for IAutoMovieHumanHandPose. The canonical
+ * shape belongs to interface; this refinement adds its existing ranges and
+ * nested schema metadata. Import this schema type when generating validators or
+ * schemas: the plain canonical type intentionally carries no typia dependency.
  */
 export type IAutoMovieHumanHandPoseSchema = IAutoMovieHumanHandPose & {
   /** Thumb. */

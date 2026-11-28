@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -125,25 +129,34 @@ export namespace edgeRescueScene {
       world.rotation,
       edge.frame.rotation,
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const lip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, edge.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          world.rotation,
+          edge.frame.translation,
+        ),
       ),
       AutoMovieEngineVector3.scale(along, p.along ?? 0),
     );
     const hold: number = p.hold ?? HOLD;
-    if (!(hold >= DROP))
+    if (hold < DROP)
       throw refusal(
         "hold",
         hold,
@@ -226,9 +239,7 @@ export namespace edgeRescueScene {
     const rise: number = AutoMovieEngineVector3.distance(grip, raised);
     const retreat: number = AutoMovieEngineVector3.distance(raised, over);
     const span: number = rise + retreat;
-    const gripAt: (seconds: number) => IAutoMovieVector3 = (
-      seconds: number,
-    ): IAutoMovieVector3 => {
+    function gripAt(seconds: number): IAutoMovieVector3 {
       if (seconds <= haul) return grip;
       const u: number = Math.min(1, (seconds - haul) / HAUL);
       // Minimum jerk along the two stretches by length: up past the lip, then back.
@@ -236,7 +247,7 @@ export namespace edgeRescueScene {
       if (s < rise) return AutoMovieEngineVector3.lerp(grip, raised, s / rise);
       if (retreat === 0) return over;
       return AutoMovieEngineVector3.lerp(raised, over, (s - rise) / retreat);
-    };
+    }
     return {
       lip,
       reach,
@@ -283,7 +294,11 @@ export namespace edgeRescueScene {
   /*
    * The rescue's refusal.
    */
-  function refusal(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
+  function refusal(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis,

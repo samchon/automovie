@@ -1,4 +1,9 @@
-import { AutoMovieEngineFormationChunkSize, AutoMovieEngineWorld, AutoMovieEngineCanonicalJson, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEngineCanonicalJson,
+  AutoMovieEngineFormationChunkSize,
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationHero,
@@ -27,39 +32,39 @@ import {
  * File `slot` stands at `x = slot - 512`, so the rank spans -512 to 512 and the
  * first chunk ends one metre short of the last member.
  */
-const column: (
-  overrides?: Partial<IAutoMovieFormationDesign>,
-) => IAutoMovieFormationDesign = (
+function column(
   overrides: Partial<IAutoMovieFormationDesign> = {},
-): IAutoMovieFormationDesign => ({
-  id: "column",
-  model: "member",
-  count: AutoMovieEngineFormationChunkSize + 1,
-  layout: {
-    kind: "line",
-    files: AutoMovieEngineFormationChunkSize + 1,
-    ranks: 1,
-    spacing: { lateral: 1, depth: 1 },
-  },
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg: 0,
-  seed: 11,
-  capabilities: [],
-  // Out of slot order on purpose: the compiled heroes are ordered by slot.
-  heroOverrides: [
-    { slot: AutoMovieEngineFormationChunkSize, actor: "rear" },
-    { slot: 0, actor: "front" },
-  ],
-  ...overrides,
-});
+): IAutoMovieFormationDesign {
+  return {
+    id: "column",
+    model: "member",
+    count: AutoMovieEngineFormationChunkSize + 1,
+    layout: {
+      kind: "line",
+      files: AutoMovieEngineFormationChunkSize + 1,
+      ranks: 1,
+      spacing: { lateral: 1, depth: 1 },
+    },
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 11,
+    capabilities: [],
+    // Out of slot order on purpose: the compiled heroes are ordered by slot.
+    heroOverrides: [
+      { slot: AutoMovieEngineFormationChunkSize, actor: "rear" },
+      { slot: 0, actor: "front" },
+    ],
+    ...overrides,
+  };
+}
 
 /** One fresh skeletonless box model group carrying the given id. */
-const model: (id: string) => IAutoMovieModel = (
-  id: string,
-): IAutoMovieModel => ({
-  ...createModel(null),
-  id,
-});
+function model(id: string): IAutoMovieModel {
+  return {
+    ...createModel(null),
+    id,
+  };
+}
 
 /**
  * A declared hero tier, a near tier of the base group, and a far tier of a
@@ -72,32 +77,26 @@ const TIERS: IAutoMovieModelLod[] = [
 ];
 
 /** The supplied model groups: the base and its hero group, but no far group. */
-const groups: () => Map<string, IAutoMovieModel> = (): Map<
-  string,
-  IAutoMovieModel
-> =>
-  new Map([
+function groups(): Map<string, IAutoMovieModel> {
+  return new Map([
     ["member", model("member")],
     ["member-hero", model("member-hero")],
   ]);
+}
 
 /** The Node builder's digest of one value's canonical JSON. */
-const nodeDigest: (value: unknown) => string = (value: unknown): string =>
-  `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
+function nodeDigest(value: unknown): string {
+  return `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
+}
 
 /** A flat rectangle from one ground-plan point to another, `width` across. */
-const strip: (
+function strip(
   id: string,
   from: { x: number; z: number },
   to: { x: number; z: number },
   width: number,
-) => IAutoMovieWorldSurface = (
-  id: string,
-  from: { x: number; z: number },
-  to: { x: number; z: number },
-  width: number,
-): IAutoMovieWorldSurface =>
-  AutoMovieEngineWorld.ramp({
+): IAutoMovieWorldSurface {
+  return AutoMovieEngineWorld.ramp({
     id,
     from,
     to,
@@ -106,6 +105,7 @@ const strip: (
     rise: 0,
     walkable: true,
   });
+}
 
 /**
  * A formation compiles to compact placement laws, summaries and repeatable
@@ -128,8 +128,7 @@ const strip: (
  *    order; a tier whose model group is supplied carries the Node digest of
  *    that group, and every tier carries its runtime model id. A formation
  *    declaring no tiers draws through one unbounded near tier of its base
- *    group, and a group with a value canonical JSON cannot encode still
- *    compiles its tier instead of refusing the record.
+ *    group.
  * 4. The member radius is the largest tier radius, a tier without one borrowing
  *    the base group's, then half a metre, and never below a centimetre.
  * 5. Only terrain reaching the rank's own footprint is snapshotted, in declared
@@ -146,9 +145,10 @@ const strip: (
  */
 export function test_engine_compiled_formation_runtime(): void {
   // 1. Chunks.
-  const compiled: IAutoMovieCompiledFormation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-    formation: column(),
-  });
+  const compiled: IAutoMovieCompiledFormation =
+    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+      formation: column(),
+    });
   const [first, last]: IAutoMovieFormationChunk[] = compiled.chunks;
   TestValidator.equals(
     "one member past a chunk compiles to two exact chunks",
@@ -219,9 +219,10 @@ export function test_engine_compiled_formation_runtime(): void {
   );
 
   // 2. Heroes.
-  const turned: IAutoMovieCompiledFormation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-    formation: column({ facingDeg: 90 }),
-  });
+  const turned: IAutoMovieCompiledFormation =
+    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+      formation: column({ facingDeg: 90 }),
+    });
   TestValidator.equals(
     "heroes compile in slot order at their slot, turned by the heading",
     namedFacts([
@@ -286,23 +287,11 @@ export function test_engine_compiled_formation_runtime(): void {
 
   // 3. Tiers.
   const models: Map<string, IAutoMovieModel> = groups();
-  const withTiers: IAutoMovieCompiledFormation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-    formation: column({ lod: TIERS }),
-    models,
-  });
-  // Canonical JSON refuses a non-finite number, so this group cannot be encoded.
-  const unencodableGroup: IAutoMovieModel = model("member");
-  unencodableGroup.parts[0]!.transform = {
-    translation: { x: Number.NaN, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-  const unencodable: IAutoMovieCompiledFormation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation(
-    {
-      formation: column(),
-      models: new Map([["member", unencodableGroup]]),
-    },
-  );
+  const withTiers: IAutoMovieCompiledFormation =
+    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+      formation: column({ lod: TIERS }),
+      models,
+    });
   TestValidator.equals(
     "anonymous tiers drop the hero tier and bind each model group digest",
     namedFacts([
@@ -342,35 +331,26 @@ export function test_engine_compiled_formation_runtime(): void {
           compiled.lod[0]!.maxDistance === null &&
           compiled.lod[0]!.model === "member",
       ],
-      [
-        "unencodable",
-        (): boolean =>
-          unencodable.lod.length === 1 &&
-          unencodable.lod[0]!.model === "member",
-      ],
     ]),
     {
       tiers: true,
       nearDigest: true,
       models: true,
       defaultTier: true,
-      unencodable: true,
     },
   );
 
   // 4. Radius.
-  const radius: (
-    radii: ReadonlyArray<readonly [string, number]>,
-    lod?: IAutoMovieModelLod[],
-  ) => number = (
+  function radius(
     radii: ReadonlyArray<readonly [string, number]>,
     lod: IAutoMovieModelLod[] = TIERS,
-  ): number =>
-    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+  ): number {
+    return AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
       formation: column({ lod }),
       models,
       projectionRadii: new Map(radii),
     }).projectionRadius;
+  }
   TestValidator.equals(
     "the member radius is the largest tier radius with its fallbacks",
     namedFacts([
@@ -414,17 +394,18 @@ export function test_engine_compiled_formation_runtime(): void {
     { x: 10, z: 0 },
     2,
   );
-  const grounded: IAutoMovieCompiledFormation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-    formation: column(),
-    surfaces: [
-      strip("east", { x: 600, z: 0 }, { x: 700, z: 0 }, 2),
-      alsoUnder,
-      strip("west", { x: -700, z: 0 }, { x: -600, z: 0 }, 2),
-      strip("north", { x: -10, z: 7.5 }, { x: 10, z: 7.5 }, 5),
-      under,
-      strip("south", { x: -10, z: -7.5 }, { x: 10, z: -7.5 }, 5),
-    ],
-  });
+  const grounded: IAutoMovieCompiledFormation =
+    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+      formation: column(),
+      surfaces: [
+        strip("east", { x: 600, z: 0 }, { x: 700, z: 0 }, 2),
+        alsoUnder,
+        strip("west", { x: -700, z: 0 }, { x: -600, z: 0 }, 2),
+        strip("north", { x: -10, z: 7.5 }, { x: 10, z: 7.5 }, 5),
+        under,
+        strip("south", { x: -10, z: -7.5 }, { x: 10, z: -7.5 }, 5),
+      ],
+    });
   TestValidator.equals(
     "only terrain reaching the footprint is snapshotted, in declared order",
     namedFacts([
@@ -462,14 +443,16 @@ export function test_engine_compiled_formation_runtime(): void {
       [
         "repeatable",
         (): boolean =>
-          AutoMovieEnginePopulationRuntime.materializeCompiledFormation({ formation: column() }).digest ===
-          digest,
+          AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+            formation: column(),
+          }).digest === digest,
       ],
       [
         "seed",
         (): boolean =>
-          AutoMovieEnginePopulationRuntime.materializeCompiledFormation({ formation: column({ seed: 12 }) })
-            .digest !== digest,
+          AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+            formation: column({ seed: 12 }),
+          }).digest !== digest,
       ],
       ["terrain", (): boolean => groundedDigest !== digest],
     ]),

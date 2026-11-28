@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstructionParameter,
   IAutoMovieConstructionSource,
   IAutoMovieConstructionView,
+  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieVector3,
   IAutoMovieViewAxis,
@@ -43,29 +44,41 @@ export namespace AutoMovieEngineConstructionViews {
   export function part(
     view: IAutoMovieConstructionView | IAutoMovieConstructionSource,
     sources?: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): IAutoMovieViewPart | string {
+  ): IAutoMovieResult<IAutoMovieViewPart> {
     if (view.type === "source") {
-      if (typeof view.source !== "string" || view.source.length === 0)
-        return "an evaluated source needs a nonempty invocation key";
+      if (view.source.length === 0)
+        return {
+          success: false,
+          reason: "an evaluated source needs a nonempty invocation key",
+        };
       const source: IAutoMovieViewPart | undefined = sources?.get(view.source);
       if (source === undefined)
-        return `evaluated source ${view.source} is absent from this invocation`;
+        return {
+          success: false,
+          reason: `evaluated source ${view.source} is absent from this invocation`,
+        };
       if (source === null || source.name !== view.name)
-        return `evaluated source ${view.source} does not name ${view.name}`;
-      return source;
+        return {
+          success: false,
+          reason: `evaluated source ${view.source} does not name ${view.name}`,
+        };
+      return { success: true, value: source };
     }
-    const axis: IAutoMovieViewAxis.IAxis | string = frame(view.axis);
-    if (typeof axis === "string") return axis;
+    const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis> = frame(view.axis);
+    if (!axis.success) return axis;
     return {
-      name: view.name,
-      axis,
-      stations: view.stations.map((s: number): number => s * SCALE),
-      front: pair(view.front),
-      side: pair(view.side),
-      fullness: fullness(view.fullness),
-      ...(view.pole === "open" ? {} : { pole: view.pole }),
-      order: view.order,
-      samples: view.samples,
+      success: true,
+      value: {
+        name: view.name,
+        axis: axis.value,
+        stations: view.stations.map((s: number): number => s * SCALE),
+        front: pair(view.front),
+        side: pair(view.side),
+        fullness: fullness(view.fullness),
+        ...(view.pole === "open" ? {} : { pole: view.pole }),
+        order: view.order,
+        samples: view.samples,
+      },
     };
   }
 
@@ -80,44 +93,56 @@ export namespace AutoMovieEngineConstructionViews {
    */
   export function frame(
     axis: IAutoMovieConstructionAxis,
-  ): IAutoMovieViewAxis.IAxis | string {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
     switch (axis.type) {
       case "straight":
-        return AutoMovieEngineViewAxis.straight(
-          point(axis.origin),
-          vector(axis.u),
-          vector(axis.v),
-        );
-      case "level":
-        return axis.origin === null
-          ? AutoMovieEngineViewAxis.horizontal()
-          : AutoMovieEngineViewAxis.level(knots(axis.origin.x), knots(axis.origin.z));
-      case "curved":
-        return AutoMovieEngineViewAxis.minimal(
-          axis.knots.map(
-            (k): IAutoMovieViewAxis.IAxisKnot => ({
-              station: k.station * SCALE,
-              point: point(k.point),
-            }),
+        return {
+          success: true,
+          value: AutoMovieEngineViewAxis.straight(
+            point(axis.origin),
+            vector(axis.u),
+            vector(axis.v),
           ),
-          vector(axis.u),
-          axis.step * SCALE,
-        );
+        };
+      case "level":
+        return {
+          success: true,
+          value:
+            axis.origin === null
+              ? AutoMovieEngineViewAxis.horizontal()
+              : AutoMovieEngineViewAxis.level(
+                  knots(axis.origin.x),
+                  knots(axis.origin.z),
+                ),
+        };
+      case "curved":
+        return {
+          success: true,
+          value: AutoMovieEngineViewAxis.minimal(
+            axis.knots.map(
+              (k): IAutoMovieViewAxis.IAxisKnot => ({
+                station: k.station * SCALE,
+                point: point(k.point),
+              }),
+            ),
+            vector(axis.u),
+            axis.step * SCALE,
+          ),
+        };
       case "jointed": {
-        const base: IAutoMovieViewAxis.IAxis | string =
+        const base: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
           AutoMovieEngineViewAxis.jointed(
             axis.centres.map(point),
             axis.halves.map((h: number): number => h * SCALE),
             vector(axis.up),
           );
-        return typeof base === "string" || axis.roll === undefined
-          ? base
-          : rollViewAxis(
-              base,
-              axis.roll.from * SCALE,
-              axis.roll.to * SCALE,
-              vector(axis.roll.up),
-            );
+        if (!base.success || axis.roll === undefined) return base;
+        return rollViewAxis(
+          base.value,
+          axis.roll.from * SCALE,
+          axis.roll.to * SCALE,
+          vector(axis.roll.up),
+        );
       }
       case "parallel":
         return AutoMovieEngineViewParallelAxis.from(axis);
@@ -234,19 +259,16 @@ export namespace AutoMovieEngineConstructionViews {
   function fullness(
     f: IAutoMovieConstructionFullness,
   ): IAutoMovieViewPart.Fullness {
-    const quarters = (
+    function quarters(
       q: [
         IAutoMovieConstructionOutline,
         IAutoMovieConstructionOutline,
         IAutoMovieConstructionOutline,
         IAutoMovieConstructionOutline,
       ],
-    ): IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> => [
-      share(q[0]),
-      share(q[1]),
-      share(q[2]),
-      share(q[3]),
-    ];
+    ): IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> {
+      return [share(q[0]), share(q[1]), share(q[2]), share(q[3])];
+    }
     switch (f.type) {
       case "girth":
         return {

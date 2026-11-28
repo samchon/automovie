@@ -1,14 +1,13 @@
 import {
   AutoMovieEngineGravity,
-  AutoMovieEnginePhysicalSimulation,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
+  AutoMovieEnginePhysicalSimulation,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
@@ -26,6 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";
 import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import { coupleHumanSimulationGrips } from "./coupleHumanSimulationGrips";
 import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
@@ -117,7 +117,7 @@ export namespace HumanPerformanceSimulation {
    * than one interval, or names a performer the performance does not have.
    */
   export async function bake(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     state: IAutoMovieMotionHumanPerformanceState,
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
@@ -125,7 +125,7 @@ export namespace HumanPerformanceSimulation {
     const count: number = Math.round((window.to - window.from) * RATE);
     const duration: number = count / RATE;
     if (
-      !(window.from >= 0) ||
+      window.from < 0 ||
       count < 1 ||
       window.from + duration > performance.duration + 1e-9 ||
       duration * RATE !== count
@@ -425,7 +425,11 @@ export namespace HumanPerformanceSimulation {
   /*
    * A refusal of a window's term.
    */
-  function refusal(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
+  function refusal(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,

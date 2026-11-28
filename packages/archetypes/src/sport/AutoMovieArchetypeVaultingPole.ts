@@ -1,197 +1,205 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeVaultingPoleData } from "./internal/AutoMovieArchetypeVaultingPoleData";
 
 /** Constructs the vaulting pole archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingPole {
-/**
- * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
- * and swings on (#3529).
- *
- * The pole stands on its plant end at the origin, its length along `+Y`. `tip`
- * is the plant end, its `+Y` pointing out of the end along the pole, so a
- * planting act puts it on the floor or in the box. The two hands hold it in two
- * bands near the top: `topGrip`, the upper hand's, and `lowerGrip`, the lower
- * hand's below it, each a `handle` along the pole whose sites name a hand's
- * place; `shaft` is the whole tube as one two-hand bar, for a carry or a
- * pick-up anywhere along it. `rating` is the maker's stiffness rating, the
- * vaulter's weight the pole is made for, kilograms.
- *
- * The pole bends as a chain of straight links on hinges (`bend1` up to
- * `bend<n-1>`), the arc from the plant end to the top hand's band cut into `n`
- * equal links: the topmost link, which carries both bands' top and the pole's
- * top end, is fixed in the model, and each hinge turns the link below it about
- * `+X`, riding the hinge above, so a positive travel bows the pole toward `+Z`,
- * away from the hands that take it from `-Z`, and a negative one toward `-Z`,
- * as a round tube bends either way; `tip` rides the lowest hinge. The links are
- * Godot's even-length tessellation of that arc (`TOLERANCE`, `STAGES`): halved
- * while longer than 0.2 m, at most five times. Each hinge travels the turn the
- * greatest curvature of the pinned elastica (`pinnedElastica`) whose chord has
- * shortened to `BREAK` of its arc, the deepest bend a fibreglass pole survives,
- * gives over one link.
- *
- * @param params The pole's series and any dimension the author fixes.
- * @param seed The seed that draws the series when it is not given and every
- *   dimension left free inside its band; absent, the first series and the
- *   middle of each band.
- * @returns The pole.
- * @throws {AutoMovieArchetypeRefusal} For a series UCS Spirit does not list
- *   with a length, or a fixed dimension outside its band; every band fits both
- *   grips on the shortest pole, so no other refusal is needed.
- */
-export function create(
-  params: AutoMovieArchetypeVaultingPole.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<
-  AutoMovieArchetypeVaultingPole.Affordance,
-  AutoMovieArchetypeVaultingPole.Dimension
-> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingPole.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingPole.Dimension>(
-      "vaultingPole",
-      AutoMovieArchetypeVaultingPole.UNITS,
-      seed,
-      params,
-    );
-  const series: {
-    name: AutoMovieArchetypeVaultingPole.Series | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeVaultingPole.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeVaultingPole.Series>(
-    "series",
-    params.series,
-    AutoMovieArchetypeVaultingPole.SERIES,
-  );
-  const d: Record<AutoMovieArchetypeVaultingPole.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeVaultingPole.BANDS),
-    length: series.figures.length!,
-  };
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
+   * and swings on (#3529).
+   *
+   * The pole stands on its plant end at the origin, its length along `+Y`. `tip`
+   * is the plant end, its `+Y` pointing out of the end along the pole, so a
+   * planting act puts it on the floor or in the box. The two hands hold it in two
+   * bands near the top: `topGrip`, the upper hand's, and `lowerGrip`, the lower
+   * hand's below it, each a `handle` along the pole whose sites name a hand's
+   * place; `shaft` is the whole tube as one two-hand bar, for a carry or a
+   * pick-up anywhere along it. `rating` is the maker's stiffness rating, the
+   * vaulter's weight the pole is made for, kilograms.
+   *
+   * The pole bends as a chain of straight links on hinges (`bend1` up to
+   * `bend<n-1>`), the arc from the plant end to the top hand's band cut into `n`
+   * equal links: the topmost link, which carries both bands' top and the pole's
+   * top end, is fixed in the model, and each hinge turns the link below it about
+   * `+X`, riding the hinge above, so a positive travel bows the pole toward `+Z`,
+   * away from the hands that take it from `-Z`, and a negative one toward `-Z`,
+   * as a round tube bends either way; `tip` rides the lowest hinge. The links are
+   * Godot's even-length tessellation of that arc (`TOLERANCE`, `STAGES`): halved
+   * while longer than 0.2 m, at most five times. Each hinge travels the turn the
+   * greatest curvature of the pinned elastica (`pinnedElastica`) whose chord has
+   * shortened to `BREAK` of its arc, the deepest bend a fibreglass pole survives,
+   * gives over one link.
+   *
+   * @param params The pole's series and any dimension the author fixes.
+   * @param seed The seed that draws the series when it is not given and every
+   *   dimension left free inside its band; absent, the first series and the
+   *   middle of each band.
+   * @returns The pole.
+   * @throws {AutoMovieArchetypeRefusal} For a series UCS Spirit does not list
+   *   with a length, or a fixed dimension outside its band; every band fits both
+   *   grips on the shortest pole, so no other refusal is needed.
+   */
+  export function create(
+    params: AutoMovieArchetypeVaultingPole.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeVaultingPole.Affordance,
     AutoMovieArchetypeVaultingPole.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: `vaulting pole, ${series.name} series`,
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const length: number = d.length;
-  const radius: number = d.diameter / 2;
-  const top: number = length - d.hold;
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingPole.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingPole.Dimension>(
+        "vaultingPole",
+        AutoMovieArchetypeVaultingPole.UNITS,
+        seed,
+        params,
+      );
+    const series: ICreateSeries =
+      draw.model<AutoMovieArchetypeVaultingPole.Series>(
+        "series",
+        params.series,
+        AutoMovieArchetypeVaultingPole.SERIES,
+      );
+    const d: Record<AutoMovieArchetypeVaultingPole.Dimension, number> = {
+      ...draw.dimensions(AutoMovieArchetypeVaultingPole.BANDS),
+      length: series.figures.length!,
+    };
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeVaultingPole.Affordance,
+      AutoMovieArchetypeVaultingPole.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: `vaulting pole, ${series.name} series`,
+      draw,
+    });
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const length: number = d.length;
+    const radius: number = d.diameter / 2;
+    const top: number = length - d.hold;
 
-  // The chain: the arc from the plant end to the top hand's band halved
-  // while a link is longer than `TOLERANCE`, at most `STAGES` times, the
-  // topmost link running on to the pole's top.
-  let n: number = 1;
-  for (
-    let stage: number = 0;
-    top / n > AutoMovieArchetypeVaultingPole.TOLERANCE && stage < AutoMovieArchetypeVaultingPole.STAGES;
-    stage++
-  )
-    n *= 2;
-  const link: number = top / n;
-  const deepest: number = AutoMovieEngineMath.pinnedElasticaCurvature(
-    AutoMovieEngineMath.pinnedElasticaParameter(AutoMovieArchetypeVaultingPole.BREAK),
-    top,
-  );
-  const at: (k: number) => number = (k: number): number => k * link;
-  for (let k: number = 0; k < n; k++)
-    builder.rod(
-      `link${k}`,
-      radius,
-      v(0, at(k), 0),
-      v(0, k === n - 1 ? length : at(k + 1), 0),
-      { color: "#d8c23a" },
+    // The chain: the arc from the plant end to the top hand's band halved
+    // while a link is longer than `TOLERANCE`, at most `STAGES` times, the
+    // topmost link running on to the pole's top.
+    let n: number = 1;
+    for (
+      let stage: number = 0;
+      top / n > AutoMovieArchetypeVaultingPole.TOLERANCE &&
+      stage < AutoMovieArchetypeVaultingPole.STAGES;
+      stage++
+    )
+      n *= 2;
+    const link: number = top / n;
+    const deepest: number = AutoMovieEngineMath.pinnedElasticaCurvature(
+      AutoMovieEngineMath.pinnedElasticaParameter(
+        AutoMovieArchetypeVaultingPole.BREAK,
+      ),
+      top,
     );
-  const hinge: (k: number) => AutoMovieArchetypeVaultingPole.Bend = (
-    k: number,
-  ): AutoMovieArchetypeVaultingPole.Bend => `bend${k}`;
-  for (let k: number = n - 1; k >= 1; k--)
-    builder.affordance({
-      id: hinge(k),
-      kind: "hinge",
-      extent: null,
-      travel: (deepest * link) / AutoMovieArchetypeUnits.DEGREE,
-      reverse: (deepest * link) / AutoMovieArchetypeUnits.DEGREE,
-      parts: [`link${k - 1}`],
-      ...(k < n - 1 ? { rides: hinge(k + 1) } : {}),
-      frame: AutoMovieArchetypeFrame.facing(
+    function at(k: number): number {
+      return k * link;
+    }
+    for (let k: number = 0; k < n; k++)
+      builder.rod(
+        `link${k}`,
+        radius,
         v(0, at(k), 0),
-        v(1, 0, 0),
-        v(0, 1, 0),
-      ),
-    });
-  // The hinge that carries a point of the pole: the one at the top of the
-  // link it lies on, none on the topmost.
-  const carrier: (y: number) => AutoMovieArchetypeVaultingPole.Bend | undefined = (
-    y: number,
-  ): AutoMovieArchetypeVaultingPole.Bend | undefined => {
-    const k: number = Math.floor(y / link);
-    return k >= n - 1 ? undefined : hinge(k + 1);
-  };
-  const rides: (y: number) => AutoMovieArchetypeVaultingPole.IRidden = (
-    y: number,
-  ): AutoMovieArchetypeVaultingPole.IRidden => {
-    const by: AutoMovieArchetypeVaultingPole.Bend | undefined = carrier(y);
-    return by === undefined ? {} : { rides: by };
-  };
+        v(0, k === n - 1 ? length : at(k + 1), 0),
+        { color: "#d8c23a" },
+      );
+    function hinge(k: number): AutoMovieArchetypeVaultingPole.Bend {
+      return `bend${k}`;
+    }
+    for (let k: number = n - 1; k >= 1; k--)
+      builder.affordance({
+        id: hinge(k),
+        kind: "hinge",
+        extent: null,
+        travel: (deepest * link) / AutoMovieArchetypeUnits.DEGREE,
+        reverse: (deepest * link) / AutoMovieArchetypeUnits.DEGREE,
+        parts: [`link${k - 1}`],
+        ...(k < n - 1 ? { rides: hinge(k + 1) } : {}),
+        frame: AutoMovieArchetypeFrame.facing(
+          v(0, at(k), 0),
+          v(1, 0, 0),
+          v(0, 1, 0),
+        ),
+      });
+    // The hinge that carries a point of the pole: the one at the top of the
+    // link it lies on, none on the topmost.
+    function carrier(
+      y: number,
+    ): AutoMovieArchetypeVaultingPole.Bend | undefined {
+      const k: number = Math.floor(y / link);
+      return k >= n - 1 ? undefined : hinge(k + 1);
+    }
+    function rides(y: number): AutoMovieArchetypeVaultingPole.IRidden {
+      const by: AutoMovieArchetypeVaultingPole.Bend | undefined = carrier(y);
+      return by === undefined ? {} : { rides: by };
+    }
 
-  // The plant end, facing out of the pole's bottom.
-  builder.affordance({
-    id: "tip",
-    kind: "surface",
-    materialPart: "link0",
-    direction: "along",
-    ...rides(0),
-    frame: AutoMovieArchetypeFrame.facing(v(0, 0, 0), v(0, -1, 0), v(1, 0, 0)),
-    extent: null,
-  });
-
-  // The two hands' bands near the top, each a handle along the pole taken from -Z.
-  const band = (
-    id: "topGrip" | "lowerGrip" | "shaft",
-    middle: number,
-    run: number,
-  ): void => {
+    // The plant end, facing out of the pole's bottom.
     builder.affordance({
-      id,
-      kind: id === "shaft" ? "bar" : "handle",
-      ...(id === "shaft"
-        ? {}
-        : {
-            materialPart: `link${Math.min(n - 1, Math.floor(middle / link))}`,
-          }),
-      symmetry: "round",
-      ...rides(middle),
+      id: "tip",
+      kind: "surface",
+      materialPart: "link0",
+      direction: "along",
+      ...rides(0),
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, middle, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        v(0, 0, 0),
+        v(0, -1, 0),
+        v(1, 0, 0),
       ),
       extent: null,
-      grip: id === "shaft" ? "two-hand" : "power",
-      aperture: d.diameter,
-      length: run,
     });
-  };
-  band("topGrip", top - AutoMovieArchetypeVaultingPole.HAND / 2, AutoMovieArchetypeVaultingPole.HAND);
-  band(
-    "lowerGrip",
-    top - d.spacing - AutoMovieArchetypeVaultingPole.HAND / 2,
-    AutoMovieArchetypeVaultingPole.HAND,
-  );
-  band("shaft", length / 2, length);
-  return builder.build(d.mass);
-}
+
+    // The two hands' bands near the top, each a handle along the pole taken from -Z.
+    function band(
+      id: "topGrip" | "lowerGrip" | "shaft",
+      middle: number,
+      run: number,
+    ): void {
+      builder.affordance({
+        id,
+        kind: id === "shaft" ? "bar" : "handle",
+        ...(id === "shaft"
+          ? {}
+          : {
+              materialPart: `link${Math.min(n - 1, Math.floor(middle / link))}`,
+            }),
+        symmetry: "round",
+        ...rides(middle),
+        frame: AutoMovieArchetypeFrame.facing(
+          v(0, middle, 0),
+          v(0, 0, -1),
+          v(0, 1, 0),
+        ),
+        extent: null,
+        grip: id === "shaft" ? "two-hand" : "power",
+        aperture: d.diameter,
+        length: run,
+      });
+    }
+    band(
+      "topGrip",
+      top - AutoMovieArchetypeVaultingPole.HAND / 2,
+      AutoMovieArchetypeVaultingPole.HAND,
+    );
+    band(
+      "lowerGrip",
+      top - d.spacing - AutoMovieArchetypeVaultingPole.HAND / 2,
+      AutoMovieArchetypeVaultingPole.HAND,
+    );
+    band("shaft", length / 2, length);
+    return builder.build(d.mass);
+  }
 
   /**
    * A hand's breadth along the pole, metres: the run of one grip band. An
@@ -351,4 +359,11 @@ export function create(
       true,
     ),
   };
+
+  interface ICreateSeries {
+    name: AutoMovieArchetypeVaultingPole.Series | undefined;
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeVaultingPole.Dimension, number>>
+    >;
+  }
 }

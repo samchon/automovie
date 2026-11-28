@@ -1,15 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import { ArchetypeMassLocal } from "./internal/ArchetypeMassLocal";
 import { ArchetypeMassRecord } from "./internal/ArchetypeMassRecord";
-import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 
 /**
  * The mass properties of primitive or convex-cell parts under one total mass.
@@ -115,9 +118,21 @@ export namespace AutoMovieArchetypeMass {
           AutoMovieEngineQuaternion.rotateVector(rotation, solid.centroid),
         ),
         axes: [
-          AutoMovieEngineQuaternion.rotateVector(principalRotation, { x: 1, y: 0, z: 0 }),
-          AutoMovieEngineQuaternion.rotateVector(principalRotation, { x: 0, y: 1, z: 0 }),
-          AutoMovieEngineQuaternion.rotateVector(principalRotation, { x: 0, y: 0, z: 1 }),
+          AutoMovieEngineQuaternion.rotateVector(principalRotation, {
+            x: 1,
+            y: 0,
+            z: 0,
+          }),
+          AutoMovieEngineQuaternion.rotateVector(principalRotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }),
+          AutoMovieEngineQuaternion.rotateVector(principalRotation, {
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
         ],
         unit: solid.unit,
       });
@@ -125,7 +140,7 @@ export namespace AutoMovieArchetypeMass {
     const weights: number[] = solids.map(
       (solid: ISolid): number => solid.share,
     );
-    const normalized: { scale: number; total: number } =
+    const normalized: IOfNormalized =
       ArchetypeMassArithmetic.normalization(weights);
     const centre: IAutoMovieVector3 = ArchetypeMassArithmetic.vectorMean(
       solids.map((solid: ISolid): IAutoMovieVector3 => solid.centre),
@@ -143,16 +158,16 @@ export namespace AutoMovieArchetypeMass {
           normalized.scale,
           normalized.total,
         );
-      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(solid.centre, centre);
+      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        solid.centre,
+        centre,
+      );
       const principal: readonly number[] = [
         solid.unit.x,
         solid.unit.y,
         solid.unit.z,
       ];
-      const entry: (a: Axis, b: Axis) => number = (
-        a: Axis,
-        b: Axis,
-      ): number => {
+      function entry(a: Axis, b: Axis): number {
         const terms: number[] = principal.map(
           (value: number, k: number): number =>
             product(value, solid.axes[k]![a], solid.axes[k]![b]),
@@ -162,7 +177,7 @@ export namespace AutoMovieArchetypeMass {
             if (axis !== a) terms.push(product(d[axis], d[axis]));
         } else terms.push(product(-d[a], d[b]));
         return ArchetypeMassArithmetic.sum(terms);
-      };
+      }
       tensor.xx.push(entry("x", "x"));
       tensor.yy.push(entry("y", "y"));
       tensor.zz.push(entry("z", "z"));
@@ -212,10 +227,9 @@ export namespace AutoMovieArchetypeMass {
       return Object.fromEntries(
         weights.map(([id]: [string, number]): [string, number] => [id, 0]),
       );
-    const normalized: { scale: number; total: number } =
-      ArchetypeMassArithmetic.normalization(
-        weights.map(([, value]: [string, number]): number => value),
-      );
+    const normalized: IPartsNormalized = ArchetypeMassArithmetic.normalization(
+      weights.map(([, value]: [string, number]): number => value),
+    );
     return Object.fromEntries(
       weights.map(([id, w]: [string, number]): [string, number] => [
         id,
@@ -272,6 +286,9 @@ export namespace AutoMovieArchetypeMass {
           ),
         ),
     );
+    // Finite bodies can still sum past binary64; that total has no representable centre.
+    if (Math.abs(mass) === Infinity)
+      throw new Error("The combined body mass is not representable");
     ArchetypeMassRecord.mass(mass);
     const centre: IAutoMovieVector3 = ArchetypeMassArithmetic.vectorMean(
       centres,
@@ -288,10 +305,9 @@ export namespace AutoMovieArchetypeMass {
         y: { x: own.xy, y: own.yy, z: own.yz },
         z: { x: own.xz, y: own.yz, z: own.zz },
       };
-      const ownTensor: (a: Axis, b: Axis) => number = (
-        a: Axis,
-        b: Axis,
-      ): number => rows[a][b];
+      function ownTensor(a: Axis, b: Axis): number {
+        return rows[a][b];
+      }
       const axes: IAutoMovieVector3[] = keys.map(
         (axis: "x" | "y" | "z"): IAutoMovieVector3 =>
           AutoMovieEngineQuaternion.rotateVector(body.placement.rotation, {
@@ -300,12 +316,12 @@ export namespace AutoMovieArchetypeMass {
             z: axis === "z" ? 1 : 0,
           }),
       );
-      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centres[k]!, centre);
+      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        centres[k]!,
+        centre,
+      );
       const m: number = body.properties.mass;
-      const entry: (a: Axis, b: Axis) => number = (
-        a: Axis,
-        b: Axis,
-      ): number => {
+      function entry(a: Axis, b: Axis): number {
         const terms: number[] = [];
         keys.forEach((p: "x" | "y" | "z", i: number): void =>
           keys.forEach((q: "x" | "y" | "z", j: number): void => {
@@ -324,7 +340,7 @@ export namespace AutoMovieArchetypeMass {
               terms.push(ArchetypeMassArithmetic.product(m, d[axis], d[axis]));
         } else terms.push(ArchetypeMassArithmetic.product(-m, d[a], d[b]));
         return ArchetypeMassArithmetic.sum(terms);
-      };
+      }
       tensor.xx.push(entry("x", "x"));
       tensor.yy.push(entry("y", "y"));
       tensor.zz.push(entry("z", "z"));
@@ -375,10 +391,8 @@ export namespace AutoMovieArchetypeMass {
       Math.abs(direction.y),
       Math.abs(direction.z),
     );
-    if (!(scale > 0))
-      throw new Error(
-        "A moment needs a finite point and finite nonzero line direction",
-      );
+    if (scale <= 0)
+      throw new Error("A moment needs a point and nonzero line direction");
     const scaled: IAutoMovieVector3 = {
       x: direction.x / scale,
       y: direction.y / scale,
@@ -410,9 +424,19 @@ export namespace AutoMovieArchetypeMass {
       ArchetypeMassArithmetic.product(properties.mass, across.y, across.y),
       ArchetypeMassArithmetic.product(properties.mass, across.z, across.z),
     ]);
-    if (!(result >= 0))
-      throw new Error("A line moment must have finite nonnegative inertia");
+    if (result < 0)
+      throw new Error("A line moment must have nonnegative inertia");
     return result;
+  }
+
+  interface IOfNormalized {
+    scale: number;
+    total: number;
+  }
+
+  interface IPartsNormalized {
+    scale: number;
+    total: number;
   }
 }
 
@@ -469,11 +493,11 @@ function weightOf(
 ): number {
   const fixed: number | undefined = shares[id];
   const relative: number = density[id] ?? 1;
-  if (fixed === undefined && !(relative > 0))
-    throw new Error(`Part ${id} needs finite positive relative density`);
+  if (fixed === undefined && relative <= 0)
+    throw new Error(`Part ${id} needs positive relative density`);
   const result: number | null =
     fixed ?? ArchetypeMassArithmetic.localProduct(volume, relative);
-  if (!(result !== null && result >= 0))
+  if (result === null || result < 0)
     throw new Error(
       `Part ${id} needs a representable finite ${fixed === undefined ? "positive local volume-density product" : "nonnegative authored mass weight"}`,
     );

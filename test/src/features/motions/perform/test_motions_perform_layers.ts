@@ -4,17 +4,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
-import {
-  HumanPerformanceLayers
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSegment
-} from "../../../../../packages/motions/src/perform/internal/HumanSegment";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
+import { HumanSegment } from "../../../../../packages/motions/src/perform/internal/HumanSegment";
+import { normalizeHumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/normalizeHumanPerformanceLayers";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -87,13 +82,43 @@ export async function test_motions_perform_layers(): Promise<void> {
     ]),
     clipped: new Map(),
   };
-  const at = (
+  function at(
     instant: Parameters<typeof HumanPerformanceLayers.instant>[1],
     within: IAutoMovieMotionHumanPerformanceState = self,
-  ): number => HumanPerformanceLayers.instant(within, instant);
+  ): number {
+    return HumanPerformanceLayers.instant(within, instant);
+  }
 
   // 1. A number.
   TestValidator.equals("a second", at(1.25), 1.25);
+
+  TestValidator.equals(
+    "tagged film seconds keep the same clock",
+    at({ type: "film", seconds: 1.25 }),
+    1.25,
+  );
+  TestValidator.equals(
+    "a tagged reference keeps the same occurrence and offset",
+    at({
+      type: "reference",
+      of: "drums",
+      event: "beat",
+      index: 1,
+      offset: 0.5,
+    }),
+    2.5,
+  );
+  TestValidator.predicate(
+    "a film second cannot shadow a cue reference",
+    refused(
+      () =>
+        at(
+          // @ts-expect-error Film seconds do not have a reference track.
+          { type: "film", seconds: 1.25, of: "drums" },
+        ),
+      (error: AutoMovieMotionHumanRefusal): boolean => error.axis === "instant",
+    ),
+  );
 
   // 2. Tracks.
   TestValidator.predicate(
@@ -163,6 +188,7 @@ export async function test_motions_perform_layers(): Promise<void> {
     layered: new Map(),
   };
   const placed = HumanPerformanceLayers.window(fresh, free, {
+    type: "value",
     layer: sway,
     from: 1,
     to: 3,
@@ -170,7 +196,8 @@ export async function test_motions_perform_layers(): Promise<void> {
     anchor: "swayed",
   });
   const whole = HumanPerformanceLayers.window(fresh, free, {
-    layer: (window: IAutoMovieMotionHumanLayer.IWindow) => ({
+    type: "factory",
+    factory: (window: IAutoMovieMotionHumanLayer.IWindow) => ({
       ...sway,
       name: `sway ${window.from}-${window.to}`,
     }),
@@ -194,6 +221,25 @@ export async function test_motions_perform_layers(): Promise<void> {
       near(whole.fade, self.schedule.duration / 2) &&
       whole.layer.name === `sway 0-${self.schedule.duration}` &&
       near(fallback.fade, HumanSegment.FADE),
+  );
+
+  const savedFactory: IAutoMovieMotionHumanLayer.LayerFactory = () => sway;
+  const sources = normalizeHumanPerformanceLayers
+    .input({
+      actor: [sway, { layer: sway, from: 1 }, { layer: savedFactory, to: 3 }],
+    })
+    .get("actor");
+  TestValidator.predicate(
+    "saved whole-film, window value and factory sources keep order and timing",
+    sources?.length === 3 &&
+      sources[0]?.type === "wholeFilm" &&
+      sources[0].layer === sway &&
+      sources[1]?.type === "value" &&
+      sources[1].layer === sway &&
+      sources[1].from === 1 &&
+      sources[2]?.type === "factory" &&
+      sources[2].factory === savedFactory &&
+      sources[2].to === 3,
   );
 
   // 6. Window refusals.

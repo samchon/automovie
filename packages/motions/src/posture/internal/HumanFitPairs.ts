@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -20,15 +20,13 @@ export function HumanFitPairs(
 ): HumanFitPairs.IPair[] {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sides: readonly ["left", "right"] = ["left", "right"];
-  const capsule: (
+  function capsule(
     bone: AutoMovieHumanoidBone,
     end: AutoMovieHumanoidBone,
     radius: number,
-  ) => HumanFitPairs.ICapsule = (
-    bone: AutoMovieHumanoidBone,
-    end: AutoMovieHumanoidBone,
-    radius: number,
-  ): HumanFitPairs.ICapsule => ({ bone, end, radius });
+  ): HumanFitPairs.ICapsule {
+    return { bone, end, radius };
+  }
   const out: HumanFitPairs.IPair[] = [];
   for (const s of sides)
     for (const o of sides) {
@@ -144,13 +142,14 @@ export namespace HumanFitPairs {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     pair: IPair,
   ): IGap {
-    const w: ReturnType<typeof AutoMovieEngineMath.closestPointsBetweenSegments> =
-      AutoMovieEngineMath.closestPointsBetweenSegments(
-        bones.get(pair.a.bone)!.worldPosition,
-        bones.get(pair.a.end)!.worldPosition,
-        bones.get(pair.b.bone)!.worldPosition,
-        bones.get(pair.b.end)!.worldPosition,
-      );
+    const w: ReturnType<
+      typeof AutoMovieEngineMath.closestPointsBetweenSegments
+    > = AutoMovieEngineMath.closestPointsBetweenSegments(
+      bones.get(pair.a.bone)!.worldPosition,
+      bones.get(pair.a.end)!.worldPosition,
+      bones.get(pair.b.bone)!.worldPosition,
+      bones.get(pair.b.end)!.worldPosition,
+    );
     return {
       distance: w.distance - pair.a.radius - pair.b.radius,
       a: w.pointA,

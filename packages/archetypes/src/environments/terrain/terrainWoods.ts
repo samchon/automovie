@@ -1,5 +1,9 @@
-import { AutoMovieEngineRandom, AutoMovieEnginePlanarRegion, AutoMovieEnginePlanarGeometry, AutoMovieEngineSpace } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEnginePlanarRegion,
+  AutoMovieEngineRandom,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -68,13 +72,13 @@ export function terrainWoods(
     const id: string = `${context.id}/woods/${name}`;
     const scale: number = woods.scale ?? 1;
     const spacing: number = woods.spacing;
-    if (!(spacing > 0))
-      throw new Error(`Terrain woods "${id}" need a positive finite spacing.`);
-    if (!(scale > 0))
-      throw new Error(`Terrain woods "${id}" need a positive finite scale.`);
+    if (spacing <= 0)
+      throw new Error(`Terrain woods "${id}" need a positive spacing.`);
+    if (scale <= 0)
+      throw new Error(`Terrain woods "${id}" need a positive scale.`);
     if (
       woods.count !== undefined &&
-      !(woods.count >= 1 && woods.count <= MAX_TREES)
+      (woods.count < 1 || woods.count > MAX_TREES)
     )
       throw new Error(
         `Terrain woods "${id}" need a count from one to 100,000: ${woods.count}.`,
@@ -95,7 +99,7 @@ export function terrainWoods(
     if (
       outline.some(
         (p: IAutoMoviePlanarPoint): boolean =>
-          !(p.x > 0 && p.y > 0 && p.x < width && p.y < depth),
+          p.x <= 0 || p.y <= 0 || p.x >= width || p.y >= depth,
       )
     )
       throw new Error(
@@ -108,14 +112,17 @@ export function terrainWoods(
       "woods",
       name,
     );
-    const weights: [AutoMovieArchetypeTree.Kind, number][] = AutoMovieArchetypeTree.KINDS.flatMap(
-      (kind: AutoMovieArchetypeTree.Kind): [AutoMovieArchetypeTree.Kind, number][] => {
-        const weight: number | undefined = (woods.species ?? { whiteOak: 1 })[
-          kind
-        ];
-        return weight === undefined ? [] : [[kind, weight]];
-      },
-    );
+    const weights: [AutoMovieArchetypeTree.Kind, number][] =
+      AutoMovieArchetypeTree.KINDS.flatMap(
+        (
+          kind: AutoMovieArchetypeTree.Kind,
+        ): [AutoMovieArchetypeTree.Kind, number][] => {
+          const weight: number | undefined = (woods.species ?? { whiteOak: 1 })[
+            kind
+          ];
+          return weight === undefined ? [] : [[kind, weight]];
+        },
+      );
     if (
       weights.length === 0 ||
       Object.keys(woods.species ?? {}).some(
@@ -125,24 +132,30 @@ export function terrainWoods(
           ),
       ) ||
       weights.some(
-        ([, weight]: [AutoMovieArchetypeTree.Kind, number]): boolean => !(weight > 0),
+        ([, weight]: [AutoMovieArchetypeTree.Kind, number]): boolean =>
+          weight <= 0,
       )
     )
       throw new Error(
-        `Terrain woods "${id}" need positive finite weights for whiteOak or douglasFir.`,
+        `Terrain woods "${id}" need positive weights for whiteOak or douglasFir.`,
       );
     const total: number = weights.reduce(
-      (sum: number, [, weight]: [AutoMovieArchetypeTree.Kind, number]): number =>
-        sum + weight,
+      (
+        sum: number,
+        [, weight]: [AutoMovieArchetypeTree.Kind, number],
+      ): number => sum + weight,
       0,
     );
-    const prototypes: ReturnType<typeof AutoMovieArchetypeTree.create>[] = weights.map(
-      ([kind]: [AutoMovieArchetypeTree.Kind, number]): ReturnType<typeof AutoMovieArchetypeTree.create> =>
-        AutoMovieArchetypeTree.create(
-          { id: `${id}/${kind}`, kind },
-          deriveArchetypeSeed(context.seed ?? 0, "woods", name, kind),
-        ),
-    );
+    const prototypes: ReturnType<typeof AutoMovieArchetypeTree.create>[] =
+      weights.map(
+        ([kind]: [AutoMovieArchetypeTree.Kind, number]): ReturnType<
+          typeof AutoMovieArchetypeTree.create
+        > =>
+          AutoMovieArchetypeTree.create(
+            { id: `${id}/${kind}`, kind },
+            deriveArchetypeSeed(context.seed ?? 0, "woods", name, kind),
+          ),
+      );
     const trunk: number = Math.max(
       ...prototypes.map(
         (tree: ReturnType<typeof AutoMovieArchetypeTree.create>): number =>
@@ -166,7 +179,7 @@ export function terrainWoods(
     const cell: number = 1.5 * spacing;
     const columns: number = Math.ceil((maxX - minX) / cell);
     const rows: number = Math.ceil((maxZ - minZ) / cell);
-    if (!(columns * rows <= MAX_CELLS))
+    if (columns * rows > MAX_CELLS)
       throw new Error(
         `Terrain woods "${id}" need ${columns * rows} grid cells, more than ${MAX_CELLS}; widen the spacing or shrink the outline.`,
       );
@@ -198,7 +211,8 @@ export function terrainWoods(
         // Spend the species draw across the weights in table order; the last
         // species takes what remains.
         let remaining: number = (pick / 4294967296) * total;
-        let species: AutoMovieArchetypeTree.Kind = weights[weights.length - 1]![0];
+        let species: AutoMovieArchetypeTree.Kind =
+          weights[weights.length - 1]![0];
         for (const [kind, weight] of weights.slice(0, -1)) {
           if (remaining < weight) {
             species = kind;
@@ -213,7 +227,11 @@ export function terrainWoods(
             id: `cell-${column}-${row}`,
             translation: {
               x,
-              y: AutoMovieEngineSpace.surfaceHeightAt({ height: ground }, wx, wz),
+              y: AutoMovieEngineSpace.surfaceHeightAt(
+                { height: ground },
+                wx,
+                wz,
+              ),
               z,
             },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -262,7 +280,9 @@ export function terrainWoods(
       },
       anchor: { x: origin.x, y: 0, z: origin.z },
       facingDeg: 0,
-      seed: AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(seed, "slots")).uint32(0),
+      seed: AutoMovieEngineRandom.createRandom(
+        AutoMovieEngineRandom.deriveSeed(seed, "slots"),
+      ).uint32(0),
       variation: {
         scale: { min: scale, max: scale },
         palette: ["#ffffff"],

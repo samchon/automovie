@@ -147,7 +147,7 @@ export namespace AutoMovieMotionHumanTargetGrid {
    * Parameter body: The body.
    * Parameter side: The acting hand, which the lateral names and a nudge's `out`
    * mirror by.
-   * Parameter place: The place, on any rung.
+   * Parameter input: The place, on any rung.
    * Returns: The share record `fallback` and `resolve` take.
    * When a nudge's component exceeds `NUDGE`, a between share
    * lies outside [0, 1] or joins two facings, or an explicit place has an
@@ -156,50 +156,53 @@ export namespace AutoMovieMotionHumanTargetGrid {
   export function place(
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
     side: AutoMovieHumanSide,
-    place: IAutoMovieMotionHumanTargetGrid.Place,
+    input: IAutoMovieMotionHumanTargetGrid.Place,
   ): IAutoMovieMotionHumanTarget.IDefault {
-    if (typeof place === "string")
-      return AutoMovieMotionHumanTarget.DEFAULTS[place];
-    if ("explicit" in place) {
-      if (place.source.trim() === "")
-        throw new Error("An explicit place states its source");
-      return place.explicit;
+    const place: IAutoMovieMotionHumanTargetGrid.PlaceSource =
+      admitPlace(input);
+    switch (place.type) {
+      case "named":
+      case "grid":
+        return named(body, side, place);
+      case "explicit":
+        if (place.source.trim() === "")
+          throw new Error("An explicit place states its source");
+        return place.explicit;
+      case "nudged": {
+        const base: IAutoMovieMotionHumanTargetGrid.BaseSource = admitBase(
+          place.at,
+        );
+        return nudged(body, side, named(body, side, base), place.nudge, base);
+      }
+      case "between": {
+        HumanBound.within("between.share", place.share, 0, 1);
+        const a: IAutoMovieMotionHumanTarget.IDefault = named(
+          body,
+          side,
+          admitBase(place.between[0]),
+        );
+        const b: IAutoMovieMotionHumanTarget.IDefault = named(
+          body,
+          side,
+          admitBase(place.between[1]),
+        );
+        if (a.facing !== b.facing)
+          throw new Error("A place between two facings has no facing");
+        const share: number = place.share;
+        function mix(from: number, to: number): number {
+          return from + (to - from) * share;
+        }
+        const mixed: IAutoMovieMotionHumanTarget.IDefault = {
+          height: mix(a.height, b.height),
+          range: mix(a.range, b.range),
+          lateral: mix(a.lateral ?? 0, b.lateral ?? 0),
+          facing: a.facing,
+        };
+        return place.nudge === undefined
+          ? mixed
+          : nudged(body, side, mixed, place.nudge, undefined);
+      }
     }
-    if ("at" in place)
-      return nudged(
-        body,
-        side,
-        named(body, side, place.at),
-        place.nudge,
-        place.at,
-      );
-    if ("between" in place) {
-      HumanBound.within("between.share", place.share, 0, 1);
-      const a: IAutoMovieMotionHumanTarget.IDefault = named(
-        body,
-        side,
-        place.between[0],
-      );
-      const b: IAutoMovieMotionHumanTarget.IDefault = named(
-        body,
-        side,
-        place.between[1],
-      );
-      if (a.facing !== b.facing)
-        throw new Error("A place between two facings has no facing");
-      const mix = (from: number, to: number): number =>
-        from + (to - from) * place.share;
-      const mixed: IAutoMovieMotionHumanTarget.IDefault = {
-        height: mix(a.height, b.height),
-        range: mix(a.range, b.range),
-        lateral: mix(a.lateral ?? 0, b.lateral ?? 0),
-        facing: a.facing,
-      };
-      return place.nudge === undefined
-        ? mixed
-        : nudged(body, side, mixed, place.nudge, undefined);
-    }
-    return named(body, side, place);
   }
 
   /*
@@ -258,12 +261,57 @@ type NearestResult = "height" | "lateral" | "distance";
  * The alternatives of `NearestPosture`'s site.
  */
 type NearestPosture = "root" | "yaw";
+
 /*
- * The alternatives of `NamedBase`'s site.
+ * The tagged source of a place. A place name or a plain grid is the base
+ * shorthand, and untagged adjustments and explicit records predate the tag;
+ * the type gives each saved form the others' fields as `never`, so its own
+ * field tells them apart.
  */
-type NamedBase =
-  | IAutoMovieMotionHumanTarget.Name
-  | IAutoMovieMotionHumanTargetGrid.IGrid;
+function admitPlace(
+  input: IAutoMovieMotionHumanTargetGrid.Place,
+): IAutoMovieMotionHumanTargetGrid.PlaceSource {
+  if (typeof input === "string") return { type: "named", name: input };
+  if (input.type !== undefined) return input;
+  if (input.explicit !== undefined)
+    return { type: "explicit", explicit: input.explicit, source: input.source };
+  if (input.at !== undefined)
+    return { type: "nudged", at: input.at, nudge: input.nudge };
+  if (input.between !== undefined)
+    return {
+      type: "between",
+      between: input.between,
+      share: input.share,
+      ...(input.nudge === undefined ? {} : { nudge: input.nudge }),
+    };
+  return gridOf(input);
+}
+
+/*
+ * The tagged base a nudged or blended place starts from: a place name is the
+ * named shorthand and an untagged grid predates the grid tag.
+ */
+function admitBase(
+  input: IAutoMovieMotionHumanTargetGrid.Base,
+): IAutoMovieMotionHumanTargetGrid.BaseSource {
+  if (typeof input === "string") return { type: "named", name: input };
+  return input.type === undefined ? gridOf(input) : input;
+}
+
+/*
+ * An untagged grid under its tag.
+ */
+function gridOf(
+  grid: IAutoMovieMotionHumanTargetGrid.IGrid,
+): IAutoMovieMotionHumanTargetGrid.IGridPlace {
+  return {
+    type: "grid",
+    height: grid.height,
+    lateral: grid.lateral,
+    distance: grid.distance,
+    ...(grid.facing === undefined ? {} : { facing: grid.facing }),
+  };
+}
 
 /*
  * The share record of a whole place name or of three grid names, the lateral
@@ -272,10 +320,10 @@ type NamedBase =
 function named(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
   side: AutoMovieHumanSide,
-  base: NamedBase,
+  base: IAutoMovieMotionHumanTargetGrid.BaseSource,
 ): IAutoMovieMotionHumanTarget.IDefault {
-  return typeof base === "string"
-    ? AutoMovieMotionHumanTarget.DEFAULTS[base]
+  return base.type === "named"
+    ? AutoMovieMotionHumanTarget.DEFAULTS[base.name]
     : {
         height: AutoMovieMotionHumanTargetGrid.height(body, base.height),
         range: AutoMovieMotionHumanTargetGrid.DISTANCES[base.distance],
@@ -291,14 +339,6 @@ function named(
 type NudgedComponentAxis = "out" | "up" | "forward";
 
 /*
- * The alternatives of `NudgedBase`'s site.
- */
-type NudgedBase =
-  | IAutoMovieMotionHumanTarget.Name
-  | IAutoMovieMotionHumanTargetGrid.IGrid
-  | undefined;
-
-/*
  * A share record moved by a nudge, each component converted from arm lengths to
  * its axis's unit; a component past the bound throws and names the neighbouring
  * name of `base`, when it has one.
@@ -308,13 +348,13 @@ function nudged(
   side: AutoMovieHumanSide,
   record: IAutoMovieMotionHumanTarget.IDefault,
   nudge: IAutoMovieMotionHumanTargetGrid.INudge,
-  base: NudgedBase,
+  base: IAutoMovieMotionHumanTargetGrid.BaseSource | undefined,
 ): IAutoMovieMotionHumanTarget.IDefault {
   const m = body.measure;
   const arm: number = m.upperArm + m.forearm;
-  const component = (axis: NudgedComponentAxis): number => {
+  function component(axis: NudgedComponentAxis): number {
     const value: number = nudge[axis] ?? 0;
-    if (!(Math.abs(value) <= AutoMovieMotionHumanTargetGrid.NUDGE)) {
+    if (Math.abs(value) > AutoMovieMotionHumanTargetGrid.NUDGE) {
       const names: readonly string[] =
         axis === "up"
           ? AutoMovieMotionHumanTargetGrid.HEIGHTS
@@ -324,7 +364,7 @@ function nudged(
                 : AutoMovieMotionHumanTargetGrid.DISTANCES,
             );
       const next: string | undefined =
-        base === undefined || typeof base === "string"
+        base?.type !== "grid"
           ? undefined
           : names[
               names.indexOf(
@@ -344,7 +384,7 @@ function nudged(
       );
     }
     return value;
-  };
+  }
   return {
     height: record.height + (component("up") * arm) / m.stature,
     range: record.range + component("forward"),

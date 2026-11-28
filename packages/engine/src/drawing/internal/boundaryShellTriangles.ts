@@ -28,9 +28,9 @@ import { triangulatePolygon } from "./triangulatePolygon";
  * Returns: `2n` side triangles and `2(n - 2)` cap triangles for an `n`-corner
  * outline, in world metres.
  */
-export const boundaryShellTriangles = (
+export function boundaryShellTriangles(
   face: IAutoMovieBoundaryFace,
-): IAutoMovieDrawingTriangle[] => {
+): IAutoMovieDrawingTriangle[] {
   const outline: readonly IAutoMoviePlanarPoint[] =
     polygonDoubleArea(face.outline) < 0
       ? [...face.outline].reverse()
@@ -56,4 +56,4 @@ export const boundaryShellTriangles = (
     triangles.push({ a: near[third]!, b: near[second]!, c: near[first]! });
   }
   return triangles;
-};
+}

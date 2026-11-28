@@ -4,8 +4,11 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
-import type { measureRecoveryChartFace } from "../../geometry/internal/measureRecoveryChartFace";
-import { prepareRecoveryChartIncidence } from "../../geometry/internal/prepareRecoveryChartIncidence";
+import type { IRecoveryMeasuredChartFace } from "../../geometry/internal/measureRecoveryChartFace";
+import {
+  type IRecoveryChartIncidence,
+  prepareRecoveryChartIncidence,
+} from "../../geometry/internal/prepareRecoveryChartIncidence";
 
 /*
  * Create the feature-cut topology observer with its original failure and
@@ -18,34 +21,27 @@ export function RecoveryFeatureChartCutsTopology(
   vertices: readonly Readonly<AutoMovieVector3Tuple>[],
   triangles: readonly (readonly [number, number, number])[],
 ) => IAutoMovieRecoveryObservedMeshTopology {
-  const analyze: (
+  function analyze(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
-  ) => IAutoMovieRecoveryObservedMeshTopology = (
-    vertices: readonly Readonly<AutoMovieVector3Tuple>[],
-    triangles: readonly (readonly [number, number, number])[],
-  ): IAutoMovieRecoveryObservedMeshTopology => {
+  ): IAutoMovieRecoveryObservedMeshTopology {
     const incident: number[][] = Array.from(vertices, (): number[] => []),
       vertexEdges: string[][] = Array.from(vertices, (): string[] => []);
     const adjacent: number[][] = Array.from(triangles, (): number[] => []);
     const areas: number[] = [],
       normals: Readonly<AutoMovieVector3Tuple>[] = [];
-    const { edges, links }: ReturnType<typeof prepareRecoveryChartIncidence> =
+    const { edges, links }: IRecoveryChartIncidence =
       prepareRecoveryChartIncidence({
         vertices,
         triangles,
         edgeKey: edge,
         fail,
-        invalidArea: "a triangle area or normal is unrepresentable",
+        invalidArea: "a triangle area is collapsed",
         duplicate: "duplicate triangles are unsupported",
         onFace: (
           face: number,
           triangle: readonly [number, number, number],
-          {
-            normal,
-            length,
-            areaMm2,
-          }: ReturnType<typeof measureRecoveryChartFace>,
+          { normal, length, areaMm2 }: IRecoveryMeasuredChartFace,
         ): void => {
           areas.push(areaMm2);
           normals.push([
@@ -67,8 +63,7 @@ export function RecoveryFeatureChartCutsTopology(
       const p: Readonly<AutoMovieVector3Tuple> = vertices[row.a]!,
         q: Readonly<AutoMovieVector3Tuple> = vertices[row.b]!,
         length: number = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-      if (!(length > 0) || length === Infinity)
-        fail("an edge length is collapsed or unrepresentable");
+      if (length <= 0) fail("an edge length is collapsed");
       if (rows.length === 1) {
         if (next.has(row.a) || incoming.has(row.b))
           fail("boundary arcs branch at one occurrence");
@@ -153,7 +148,7 @@ export function RecoveryFeatureChartCutsTopology(
       areas,
       normals,
     };
-  };
+  }
 
   return analyze;
 }

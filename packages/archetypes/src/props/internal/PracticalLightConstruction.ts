@@ -1,12 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { AutoMovieArchetypeLight } from "../AutoMovieArchetypeLight";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeLight } from "../AutoMovieArchetypeLight";
+import { LightRecipe } from "./LightRecipe";
 
 /*
  * Static practical-light bodies with authored grip, hanging and render-light
@@ -30,7 +29,7 @@ export namespace PracticalLightConstruction {
     // A shade whose mouth faces down, hanging on its cord from the hook at the origin.
     const drop: number = d.cord!;
     const mouth: number = -drop - d.height!;
-    builder.rod("cord", AutoMovieArchetypeLight.CORD, v(0, 0, 0), v(0, -drop, 0), {
+    builder.rod("cord", LightRecipe.CORD, v(0, 0, 0), v(0, -drop, 0), {
       color: "#2c2f33",
       density: 0.2,
     });
@@ -92,10 +91,10 @@ export namespace PracticalLightConstruction {
       draw<StandingContact>(kind, params, seed);
     // A round base on the floor, a stem up to the lampholder, and the shade round it below the lamp's top.
     // The shade weighs its own net weight; the base's net weight is split between the plate and the stem by volume.
-    const plate: number = d.base! * AutoMovieArchetypeLight.BASE;
-    const stem: number = d.base! * AutoMovieArchetypeLight.STEM;
+    const plate: number = d.base! * LightRecipe.BASE;
+    const stem: number = d.base! * LightRecipe.STEM;
     const bottom: number = d.overall! - d.height!;
-    const shade: number = AutoMovieArchetypeLight.SHADE_MASS[kind] / d.mass!;
+    const shade: number = LightRecipe.SHADE_MASS[kind] / d.mass!;
     const plateVolume: number = (d.base! / 2) ** 2 * plate;
     const stemVolume: number = stem ** 2 * (d.stem! - plate);
     const share: number =
@@ -150,10 +149,10 @@ export namespace PracticalLightConstruction {
     const { builder, d }: ReturnType<typeof draw<LanternContact>> =
       draw<LanternContact>("lantern", params, seed);
     // The fount up to the burner, the globe over it, the cap to the body's top, and the bail raised over all along X.
-    const foot: number = AutoMovieArchetypeLight.LANTERN_ESTIMATES.fount;
+    const foot: number = LightRecipe.LANTERN_ESTIMATES.fount;
     const crown: number = foot + d.height!;
     const half: number = d.base! / 2;
-    const wire: number = AutoMovieArchetypeLight.LANTERN_ESTIMATES.wire;
+    const wire: number = LightRecipe.LANTERN_ESTIMATES.wire;
     // The bail's wire runs on this line, its top at the read raised height.
     const hang: number = d.bail! - wire / 2;
     const color: string = "#9c2a22";
@@ -163,11 +162,11 @@ export namespace PracticalLightConstruction {
     // inside it lights the room.
     builder.rod("globe", d.shade! / 2, v(0, foot, 0), v(0, crown, 0), {
       color: "#e8eef0",
-      opacity: AutoMovieArchetypeLight.LANTERN_ESTIMATES.globe,
+      opacity: LightRecipe.LANTERN_ESTIMATES.globe,
     });
     builder.rod(
       "cap",
-      AutoMovieArchetypeLight.GLOBE_TOP / 2,
+      LightRecipe.GLOBE_TOP / 2,
       v(0, crown, 0),
       v(0, d.overall!, 0),
       { color },
@@ -301,14 +300,12 @@ function draw<Id extends AutoMovieArchetypeLight.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension>(
       "light",
-      AutoMovieArchetypeLight.UNITS,
+      LightRecipe.UNITS,
       seed,
       params,
     );
-  const d: Partial<Record<AutoMovieArchetypeLight.Dimension, number>> = session.dimensions(
-    AutoMovieArchetypeLight.BANDS[kind],
-    AutoMovieArchetypeLight.BANDS,
-  );
+  const d: Partial<Record<AutoMovieArchetypeLight.Dimension, number>> =
+    session.dimensions(LightRecipe.BANDS[kind], LightRecipe.BANDS);
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: kind === "candle" ? "wax" : "composite",
     id: params.id,
@@ -321,10 +318,8 @@ function draw<Id extends AutoMovieArchetypeLight.Affordance>(
 /*
  * The model-space construction for the selected contact IDs.
  */
-type Builder<Id extends AutoMovieArchetypeLight.Affordance> = AutoMovieArchetypeBuilder<
-  Id,
-  AutoMovieArchetypeLight.Dimension
->;
+type Builder<Id extends AutoMovieArchetypeLight.Affordance> =
+  AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeLight.Dimension>;
 
 /*
  * Model dimensions in the legacy family's recorded units.

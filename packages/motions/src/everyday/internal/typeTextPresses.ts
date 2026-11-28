@@ -65,11 +65,9 @@ export function typeTextPresses(
       until = press + lift;
     });
   }
-  const world: (x: number, z: number, height: number) => IAutoMovieVector3 = (
-    x: number,
-    z: number,
-    height: number,
-  ): IAutoMovieVector3 => transform.point({ x, y: height, z });
+  function world(x: number, z: number, height: number): IAutoMovieVector3 {
+    return transform.point({ x, y: height, z });
+  }
   return (side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 => {
     const ordered: readonly IPress[] = presses[side];
     let low: number = 0;

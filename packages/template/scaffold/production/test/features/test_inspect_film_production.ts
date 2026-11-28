@@ -1,12 +1,20 @@
-import { AutoMovieEnginePhysicalGeometry, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalGeometry,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanVerdicts,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
-import { type IAutoMovieRenderDrawScene, AutoMovieRenderInspection, AutoMovieRenderInspectionMarks, AutoMovieRenderDraw } from "@automovie/render";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  AutoMovieRenderDraw,
+  AutoMovieRenderInspection,
+  AutoMovieRenderInspectionMarks,
+  type IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -80,15 +88,13 @@ export async function test_inspect_film_production(): Promise<void> {
     track,
   );
 
-  const performance: IAutoMovieMotionHumanPerformance = overlappingPerformance([
-    "a",
-    "b",
-  ]);
+  const performance: AutoMovieMotionHumanPerformance.IView =
+    overlappingPerformance(["a", "b"]);
   let asked: number = 0;
   const production: IFilmProduction = {
     scene,
     camera,
-    humanPerformance: (): IAutoMovieMotionHumanVerdicts.ISource => {
+    humanPerformance: (): AutoMovieMotionHumanVerdicts.ISource => {
       ++asked;
       return {
         performance,
@@ -142,8 +148,9 @@ export async function test_inspect_film_production(): Promise<void> {
       scene.clear();
     },
   };
-  const geometry: Awaited<ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>> =
-    await AutoMovieEnginePhysicalGeometry.prepare();
+  const geometry: Awaited<
+    ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>
+  > = await AutoMovieEnginePhysicalGeometry.prepare();
   const verdicts: ReturnType<typeof readFilmVerdicts> =
     readFilmVerdicts(production);
   // Mounted as src/subjects.ts mounts a registered film.
@@ -168,17 +175,21 @@ export async function test_inspect_film_production(): Promise<void> {
     seek: async (seconds: number): Promise<void> => production.seek(seconds),
     dispose: (): void => production.dispose(),
   };
-  const observe = async (
+  async function observe(
     frame: number,
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
-  ): Promise<IAutoMovieInspectionDiagnostics> => {
+  ): Promise<IAutoMovieInspectionDiagnostics> {
     await subject.seek(frame / FPS);
-    return AutoMovieRenderDraw.observeAutoMoviePlacedInspection(subject, frame / FPS, mode)!;
-  };
-  const gapOf = (
+    return AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+      subject,
+      frame / FPS,
+      mode,
+    )!;
+  }
+  function gapOf(
     packet: IAutoMovieInspectionDiagnostics,
-  ): number | string | undefined =>
-    packet.findings
+  ): number | string | undefined {
+    return packet.findings
       .find(
         (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
           finding.check === "support",
@@ -187,16 +198,19 @@ export async function test_inspect_film_production(): Promise<void> {
         (measure: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
           measure.name === "gap",
       )?.value;
-  const isVerdict = (row: { check: string }): boolean =>
-    row.check.startsWith("human-");
-  const hasTrack = (packet: IAutoMovieInspectionDiagnostics): boolean =>
-    packet.findings.some(
+  }
+  function isVerdict(row: { check: string }): boolean {
+    return row.check.startsWith("human-");
+  }
+  function hasTrack(packet: IAutoMovieInspectionDiagnostics): boolean {
+    return packet.findings.some(
       (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
         finding.check === "authored-track" &&
         finding.paths.some((path: string): boolean =>
           path.startsWith("film.clips[0].tracks[0]"),
         ),
     );
+  }
 
   try {
     const playback: IAutoMovieInspectionDiagnostics[] = [];
@@ -275,9 +289,7 @@ export async function test_inspect_film_production(): Promise<void> {
         found?.witness.time === undefined &&
           packet.coverage.some(
             (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
-              row.check === "human-partner" &&
-              row.key === "a+b" &&
-              row.status === "checked",
+              row.check === "human-partner" && row.key === "a+b" && row.success,
           ),
       );
     }

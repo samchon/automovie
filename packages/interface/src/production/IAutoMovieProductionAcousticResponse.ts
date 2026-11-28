@@ -1,34 +1,41 @@
 /** Bounded room-path result consumed by the production mix. */
 export type IAutoMovieProductionAcousticResponse =
-  | {
-      /** A bounded response is available. */
-      status: "available";
+  | IAutoMovieProductionAcousticResponse.IAvailable
+  | IAutoMovieProductionAcousticResponse.IUnavailable;
 
-      /** Outdoor direct path, same-room response, or cross-room transmission. */
-      path: "outdoor" | "same-room" | "different-room";
+export namespace IAutoMovieProductionAcousticResponse {
+  export interface IAvailable {
+    /** A bounded response is available. */
+    success: true;
 
-      /** Selected production acoustic profile id. */
-      profile: string;
+    /** Outdoor direct path, same-room response, or cross-room transmission. */
+    path: "outdoor" | "same-room" | "different-room";
 
-      /** Digest of geometry, materials, openings, emitter, and listener input. */
-      inputRevision: string;
+    /** Selected production acoustic profile id. */
+    profile: string;
 
-      /** Same-room reverberation time in seconds, otherwise null. */
-      reverberationTimeSeconds: number | null;
+    /** Digest of geometry, materials, openings, emitter, and listener input. */
+    inputRevision: string;
 
-      /** Same-room direct-to-diffuse energy ratio, otherwise null. */
-      directToDiffuseRatio: number | null;
+    /** Same-room reverberation time in seconds, otherwise null. */
+    reverberationTimeSeconds: number | null;
 
-      /** Different-room linear transmission gain, otherwise null. */
-      transmissionGain: number | null;
-    }
-  | {
-      /** Response could not be claimed or was not evaluated. */
-      status: "unsupported" | "not-run";
+    /** Same-room direct-to-diffuse energy ratio, otherwise null. */
+    directToDiffuseRatio: number | null;
 
-      /** Path classification, or null when room binding itself was unavailable. */
-      path: "outdoor" | "same-room" | "different-room" | null;
+    /** Different-room linear transmission gain, otherwise null. */
+    transmissionGain: number | null;
+  }
 
-      /** Non-blank reason no response was consumed. */
-      reason: string;
-    };
+  export interface IUnavailable {
+    /** Response could not be claimed or was not evaluated. */
+    success: false;
+    type: "unsupported" | "not-run";
+
+    /** Path classification, or null when room binding itself was unavailable. */
+    path: "outdoor" | "same-room" | "different-room" | null;
+
+    /** Non-blank reason no response was consumed. */
+    reason: string;
+  }
+}

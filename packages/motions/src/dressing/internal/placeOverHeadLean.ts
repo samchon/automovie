@@ -80,33 +80,32 @@ export function placeOverHeadLean(
               resolution,
             ),
         };
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      primitives: [side, other].map(
-        (arm: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => ({
-          ...AutoMovieMotionHumanArmPhrase.stroke({
-            body,
-            clock,
-            side: arm,
-            origin: origins[arm],
-            path: (
-              _posture: IAutoMovieMotionHumanPosture,
-              _seconds: number,
-              progress: number,
-            ): IAutoMovieMotionHumanArmTarget.ITarget =>
-              arm === side
-                ? holding(path.at(progress))
-                : grasping(path.at(Math.min(progress, path.assistUntil ?? 1))),
-          }),
-          // The holding hand keeps the fingers it holds the loop with.
-          ...(arm === side ? { channels: [`${arm}Arm`] } : {}),
-          reads: ["root", `${arm}Arm`, `${arm}Hand`],
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    primitives: [side, other].map(
+      (arm: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => ({
+        ...AutoMovieMotionHumanArmPhrase.stroke({
+          body,
+          clock,
+          side: arm,
+          origin: origins[arm],
+          path: (
+            _posture: IAutoMovieMotionHumanPosture,
+            _seconds: number,
+            progress: number,
+          ): IAutoMovieMotionHumanArmTarget.ITarget =>
+            arm === side
+              ? holding(path.at(progress))
+              : grasping(path.at(Math.min(progress, path.assistUntil ?? 1))),
         }),
-      ),
-      contact: "strokeEnd",
-    });
+        // The holding hand keeps the fingers it holds the loop with.
+        ...(arm === side ? { channels: [`${arm}Arm`] } : {}),
+        reads: ["root", `${arm}Arm`, `${arm}Hand`],
+      }),
+    ),
+    contact: "strokeEnd",
+  });
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: clock.at("ready"),
@@ -123,17 +122,16 @@ export function placeOverHeadLean(
   // the reach and goes out over the return on the minimum-jerk profile
   // (Flash and Hogan 1985). The crown itself is reached standing, its
   // refusal above naming the partner.
-  const wrist: (
+  function wrist(
     arm: AutoMovieHumanSide,
     target: IAutoMovieMotionHumanArmTarget.ITarget,
-  ) => HumanTrunkLean.IWrist = (
-    arm: AutoMovieHumanSide,
-    target: IAutoMovieMotionHumanArmTarget.ITarget,
-  ): HumanTrunkLean.IWrist => ({
-    side: arm,
-    point: AutoMovieMotionHumanArmTarget.goal(body, arm, target).point,
-    rotation: target.rotation,
-  });
+  ): HumanTrunkLean.IWrist {
+    return {
+      side: arm,
+      point: AutoMovieMotionHumanArmTarget.goal(body, arm, target).point,
+      rotation: target.rotation,
+    };
+  }
   // The hinge is solved once per plan at `HINGES` + 1 evenly spaced
   // points of the path and read between them in proportion, so a
   // posture's read solves nothing.
@@ -148,17 +146,17 @@ export function placeOverHeadLean(
       return HumanTrunkLean.least(on(stance.posture), wrists);
     },
   );
-  const hinged: (progress: number) => number = (progress: number): number => {
+  function hinged(progress: number): number {
     const x: number = Math.min(HINGES, Math.max(0, progress * HINGES));
     const k: number = Math.min(HINGES - 1, Math.floor(x));
     return keyed[k]! + (keyed[k + 1]! - keyed[k]!) * (x - k);
-  };
-  const hinge: (seconds: number) => number = (seconds: number): number =>
-    seconds <= span.ready
+  }
+  function hinge(seconds: number): number {
+    return seconds <= span.ready
       ? hinged(0) *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          span.ready > 0 ? Math.max(0, seconds / span.ready) : 1,
-        )
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            span.ready > 0 ? Math.max(0, seconds / span.ready) : 1,
+          )
       : seconds <= span.relax
         ? hinged(clock.progress("strokeStart", "strokeEnd", seconds))
         : hinged(1) *
@@ -166,6 +164,7 @@ export function placeOverHeadLean(
             AutoMovieEngineMotionSampling.minimumJerkShare(
               Math.min(1, (seconds - span.relax) / (span.end - span.relax)),
             ));
+  }
   const deepest: number = Math.max(...keyed);
   const leaned: IAutoMovieMotionHumanActionPlan =
     deepest > 0

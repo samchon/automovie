@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypePen } from "../AutoMovieArchetypePen";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypePen } from "../AutoMovieArchetypePen";
 import { StationeryDraw } from "./StationeryDraw";
 
 /*
@@ -20,12 +21,20 @@ export function createPen(
     "id" | "length" | "thickness" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypePen.Affordance, AutoMovieArchetypePen.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypePen.Affordance,
+  AutoMovieArchetypePen.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof StationeryDraw.prepare<AutoMovieArchetypePen.Affordance>> =
-    StationeryDraw.prepare<AutoMovieArchetypePen.Affordance>("pen", params, seed);
+  }: ReturnType<
+    typeof StationeryDraw.prepare<AutoMovieArchetypePen.Affordance>
+  > = StationeryDraw.prepare<AutoMovieArchetypePen.Affordance>(
+    "pen",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const thick: number = d.thickness!;
 

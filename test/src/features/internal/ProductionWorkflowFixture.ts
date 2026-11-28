@@ -1,9 +1,3 @@
-import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import {
   EvidenceChecker,
   type IEvidenceCheckAnalysis,
@@ -19,6 +13,9 @@ import {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 
 /** Temporary authored documents for portable production graph tests. */
 export class ProductionWorkflowFixture {
@@ -269,7 +266,10 @@ export class ProductionWorkflowFixture {
     return props;
   }
 
-  /** Records active review tokens from production options or an ordinary native config. */
+  /**
+   * Records active review tokens from production options or an ordinary native
+   * config.
+   */
   public static async certify(
     root: string,
     input: IProductionConfigProps | IEvidenceConfig,

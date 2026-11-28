@@ -1,10 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 
 /*
  * The carriers pushed by hand: a shopping trolley and a wheelbarrow, each built
@@ -24,7 +23,8 @@ export namespace CartPushed {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const grip: number = d.gripDiameter! / 2;
     const wheel: number = d.wheelDiameter! / 2;
     const length: number = d.length!;
@@ -144,7 +144,8 @@ export namespace CartPushed {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const grip: number = d.gripDiameter! / 2;
     const wheel: number = d.wheelDiameter! / 2;
     const length: number = d.length!;
@@ -152,7 +153,7 @@ export namespace CartPushed {
 
     // The tray's 0.88 m length and 0.3 m depth are authored.
     const tray: number = 0.88;
-    const rear: number = -length / 2 + AutoMovieArchetypeCart.GRIP;
+    const rear: number = -length / 2 + CartRecipe.GRIP;
     const middle: number = length / 2 - d.wheelDiameter! - tray / 2 + 0.2;
     builder.box(
       "tray",
@@ -201,14 +202,14 @@ export namespace CartPushed {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(x, handleHeight, -length / 2 + AutoMovieArchetypeCart.GRIP / 2),
+          v(x, handleHeight, -length / 2 + CartRecipe.GRIP / 2),
           v(0, 1, 0),
           v(0, 0, 1),
         ),
         extent: null,
         grip: "power",
         aperture: d.gripDiameter!,
-        length: AutoMovieArchetypeCart.GRIP,
+        length: CartRecipe.GRIP,
       });
     }
     builder.affordance({

@@ -15,7 +15,7 @@ export function planAudioPlayback(
   request: AutoMovieViewerAudio.IPlanPlaybackRequest,
 ): AutoMovieViewerAudio.IStart[] {
   const { cues, seconds, rate, lengths } = request;
-  if (!(rate > 0)) throw new Error("Invalid audio playback instant or rate");
+  if (rate <= 0) throw new Error("Invalid audio playback instant or rate");
   const starts: AutoMovieViewerAudio.IStart[] = [];
   for (const cue of cues) {
     const speed: number = cue.rate ?? 1;

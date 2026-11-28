@@ -1,3 +1,4 @@
+import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** A carried band and its correspondence to the child. */
@@ -16,4 +17,12 @@ export interface IAutoMovieConstructionBandEdge {
    * the inverse of the monotone correspondence.
    */
   clock: (phase: number) => number;
+}
+
+export namespace IAutoMovieConstructionBandEdge {
+  export interface ILoopJet {
+    p: AutoMovieVector3Tuple;
+    d1: AutoMovieVector3Tuple;
+    d2: AutoMovieVector3Tuple;
+  }
 }

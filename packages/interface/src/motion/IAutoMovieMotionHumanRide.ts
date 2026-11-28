@@ -1,5 +1,3 @@
-
-
 /**
  * Riding a vehicle or travelling by one: a car, its exit and a leaf, a bicycle,
  * a wheelchair and a spacecraft's handrails. The moving prop owns the course
@@ -17,20 +15,19 @@
  *   interface.
  */
 
-
 /**
  * Riding: a seated person carried by a support that moves by itself, such as a
  * car, a bicycle or a horse given to the performance as a moving prop
  * (`AutoMovieMotionHumanObject.prop` with a motion).
  *
  * The rider sits down on the support first (`sit` on its seat where it stands
- * at that second; `AutoMovieMotionHumanObject.seat` reads a saddle with its pedals or
- * stirrups) and then rides it: the seated posture is carried rigidly with the
- * support, turning, leaning and pitching as it does, the seat and each foot
- * that rested on it bearing on it, so nothing slides in the support's frame.
- * The arms, the hands, the head and the trunk's turn are yielded, so steering,
- * holding on, waving, looking and aiming from the saddle are actions performed
- * over the ride. Register `HumanRide.ride` to use it.
+ * at that second; `AutoMovieMotionHumanObject.seat` reads a saddle with its
+ * pedals or stirrups) and then rides it: the seated posture is carried rigidly
+ * with the support, turning, leaning and pitching as it does, the seat and each
+ * foot that rested on it bearing on it, so nothing slides in the support's
+ * frame. The arms, the hands, the head and the trunk's turn are yielded, so
+ * steering, holding on, waving, looking and aiming from the saddle are actions
+ * performed over the ride. Register `HumanRide.ride` to use it.
  *
  * With `rising` the rider posts to a trot, by a stride time or on the strides
  * of a cue track; with `feet` each foot stays on a part that moves within the
@@ -65,16 +62,7 @@ export namespace IAutoMovieMotionHumanRide {
      * its instants and seated before the first and after the last. Seated
      * throughout when absent.
      */
-    rising?:
-      | number
-      | {
-          /**
-           * Performance cue-track id publishing one diagonal's footfalls; the
-           * rising rider sits at each instant and before the first and after
-           * the last.
-           */
-          cue: string;
-        };
+    rising?: Posting;
 
     /**
      * The support's point each foot stays on, by its id, for a part that moves
@@ -118,46 +106,41 @@ export namespace IAutoMovieMotionHumanRide {
     equestrian?: IParamsEquestrian;
   }
 
+  export type Posting = IPostingPeriod | IPostingCue;
+
+  export interface IPostingPeriod {
+    type: "period";
+    seconds: number;
+    cue?: never;
+  }
+
+  export interface IPostingCue {
+    type: "cue";
+    cue: string;
+    seconds?: never;
+  }
+
   /** The equestrian object of {@link IParams}. */
   export type IParamsEquestrian = {
     /**
-     * One touchdown track, or ordered nonoverlapping tracks that change gait
-     * or lead where one track ends and the next begins.
+     * One touchdown track, or ordered nonoverlapping tracks that change gait or
+     * lead where one track ends and the next begins.
      */
     stride?: EquestrianStrides;
 
     /**
      * Follow an authored jumping support from approach through recovery. Each
      * track must publish exactly one instant within the ride, in the order
-     * below. Both feet must enter on their named stirrups. Compose a jump in
-     * a ride without rising trot.
+     * below. Both feet must enter on their named stirrups. Compose a jump in a
+     * ride without rising trot.
      */
-    jump?: {
-      /** The beginning of the rider's approach posture. */
-      approach: string;
-      /** The horse's last hind-hoof liftoff. */
-      takeoff: string;
-      /** The horse's first forehoof landing. */
-      landing: string;
-      /** The end of the rider's recovery. */
-      recovery: string;
-    };
+    jump?: IParamsEquestrianJump;
 
     /**
      * An over-shoulder film pose centred on a single cue. The pelvis remains
      * with the saddle.
      */
-    lookBack?: {
-      /** The track with one instant inside the ride, at the fullest turn. */
-      cue: string;
-      /** Which shoulder the rider looks over. */
-      side: "left" | "right";
-      /**
-       * Total seconds of the turn and return, within the ride. Greater than
-       * zero.
-       */
-      duration: number;
-    };
+    lookBack?: IParamsEquestrianLookBack;
   };
 
   /** One saddle-relative response over consecutive real carrier touchdowns. */
@@ -184,8 +167,21 @@ export namespace IAutoMovieMotionHumanRide {
    * tracks do not overlap in time.
    */
   export type EquestrianStrides =
-    | IEquestrianStride
-    | readonly IEquestrianStride[];
+    | IEquestrianSingleStride
+    | IEquestrianStrideSequence;
+
+  export interface IEquestrianSingleStride extends IEquestrianStride {
+    type: "track";
+    tracks?: never;
+  }
+
+  export interface IEquestrianStrideSequence {
+    type: "sequence";
+    tracks: readonly IEquestrianStride[];
+    cue?: never;
+    gait?: never;
+    lead?: never;
+  }
 
   /** A mounted gait the rider's saddle response distinguishes. */
   export type EquestrianGait = "walk" | "trot" | "canter" | "gallop";
@@ -195,4 +191,26 @@ export namespace IAutoMovieMotionHumanRide {
    * farthest.
    */
   export type EquestrianLead = "left" | "right";
+
+  /** The `jump` of `IParamsEquestrian`. */
+  export interface IParamsEquestrianJump {
+    /** The beginning of the rider's approach posture. */
+    approach: string;
+    /** The horse's last hind-hoof liftoff. */
+    takeoff: string;
+    /** The horse's first forehoof landing. */
+    landing: string;
+    /** The end of the rider's recovery. */
+    recovery: string;
+  }
+
+  /** The `lookBack` of `IParamsEquestrian`. */
+  export interface IParamsEquestrianLookBack {
+    /** The track with one instant inside the ride, at the fullest turn. */
+    cue: string;
+    /** Which shoulder the rider looks over. */
+    side: "left" | "right";
+    /** Total seconds of the turn and return, within the ride. Greater than zero. */
+    duration: number;
+  }
 }

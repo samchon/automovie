@@ -37,11 +37,9 @@ import type {
  * Returns: The writer, which reads the loops' vertices and writes the interior
  * into the same buffer.
  */
-export const rigSurfaceBridge: (
+export function rigSurfaceBridge(
   props: IAutoMovieRigSurfaceBridge.IProps,
-) => (targets: Float64Array) => void = (
-  props: IAutoMovieRigSurfaceBridge.IProps,
-): ((targets: Float64Array) => void) => {
+): (targets: Float64Array) => void {
   const { rows, tension, interior, probes } = props;
   const n: number = props.from.length;
   const ia: Int32Array = Int32Array.from(props.fromIndex);
@@ -65,11 +63,11 @@ export const rigSurfaceBridge: (
   // directions at the two loop points, a chord's ends and a base vector in turn
   const scratch: Float64Array = new Float64Array(15);
 
-  const arcs = (
+  function arcs(
     targets: Float64Array,
     index: Int32Array,
     arc: Float64Array,
-  ): void => {
+  ): void {
     arc[0] = 0;
     for (let k: number = 1; k <= n; ++k) {
       const a: number = 3 * index[k % n]!;
@@ -82,15 +80,15 @@ export const rigSurfaceBridge: (
           targets[a + 2]! - targets[b + 2]!,
         );
     }
-  };
+  }
   // the loop's point at a distance along it, closed, written at scratch[at]
-  const along = (
+  function along(
     targets: Float64Array,
     index: Int32Array,
     arc: Float64Array,
     distance: number,
     at: number,
-  ): void => {
+  ): void {
     const total: number = arc[n]!;
     const d: number = ((distance % total) + total) % total;
     let k: number = 0;
@@ -102,9 +100,9 @@ export const rigSurfaceBridge: (
     for (let c: number = 0; c < 3; ++c)
       scratch[at + c] =
         targets[a + c]! + (targets[b + c]! - targets[a + c]!) * w;
-  };
+  }
   // the unit direction a column leaves or reaches loop point k along, written at scratch[at]
-  const direction = (
+  function direction(
     targets: Float64Array,
     loop: IAutoMovieSurfaceSample[],
     index: Int32Array,
@@ -114,7 +112,7 @@ export const rigSurfaceBridge: (
     reach: number,
     rule: IAutoMovieSurfaceNetwork.ILoop["tangent"],
     at: number,
-  ): void => {
+  ): void {
     const point: IAutoMovieSurfaceSample = loop[k]!;
     if (point.sweep !== null) {
       const p: Float64Array = point.sweep.rig.probes;
@@ -150,7 +148,7 @@ export const rigSurfaceBridge: (
     scratch[at] = x / size;
     scratch[at + 1] = y / size;
     scratch[at + 2] = z / size;
-  };
+  }
   return (targets: Float64Array): void => {
     arcs(targets, ia, arcA);
     arcs(targets, ib, arcB);
@@ -198,4 +196,4 @@ export const rigSurfaceBridge: (
       }
     }
   };
-};
+}

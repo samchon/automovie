@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypeGamingChip } from "../AutoMovieArchetypeGamingChip";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeGamingChip } from "../AutoMovieArchetypeGamingChip";
 import { TabletopStack } from "./TabletopStack";
 
 /*
@@ -20,7 +18,10 @@ import { TabletopStack } from "./TabletopStack";
  */
 export function createGamingChip(
   params: AutoMovieArchetypeGamingChip.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeGamingChip.Affordance, AutoMovieArchetypeGamingChip.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeGamingChip.Affordance,
+  AutoMovieArchetypeGamingChip.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGamingChip.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "gamingChip",

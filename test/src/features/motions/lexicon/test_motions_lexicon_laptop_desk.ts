@@ -6,6 +6,7 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
+  IAutoMovieComposition,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
@@ -77,8 +78,11 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
       "opening",
     )
     .typeText({ keyboard: "laptop", text: "fj" }, "typing");
-  const take = (props: IAutoMovieMotionHumanProp[]) =>
-    new AutoMovieMotionHumanPerformance({
+  function take(
+    props: IAutoMovieMotionHumanProp[],
+    composition: IAutoMovieComposition = chain.node,
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: "desk rehearsal",
       performers: [
         {
@@ -90,30 +94,37 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
         },
       ],
       props,
-      composition: chain.node,
+      composition,
     });
+  }
   const top = desk.affordance("top");
-  const desktop = (z: number): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop("desk", desk, {
+  function desktop(z: number): IAutoMovieMotionHumanProp {
+    return AutoMovieMotionHumanObject.prop("desk", desk, {
       at: { x: 0, y: 0, z: z + 0.17 },
       yaw: 180,
       fixed: true,
     });
-  const base = (z: number): IAutoMovieMotionHumanObject.Placement => ({
-    at: { x: 0, y: top.frame.translation.y, z },
-    yaw: 180,
-    fixed: true,
-  });
+  }
+  function base(z: number): IAutoMovieMotionHumanObject.Placement {
+    return {
+      at: { x: 0, y: top.frame.translation.y, z },
+      yaw: 180,
+      fixed: true,
+    };
+  }
 
-  for (const z of [0.0284, -0.0316]) {
-    const computer = AutoMovieMotionHumanObject.prop(
+  function laptopAt(z: number, travel: number): IAutoMovieMotionHumanProp {
+    return AutoMovieMotionHumanObject.prop(
       "laptop",
       laptop,
       base(z),
       undefined,
       undefined,
-      [{ articulation: "hinge", start: 0, duration: 0, travel: () => closed }],
+      [{ articulation: "hinge", start: 0, duration: 0, travel: () => travel }],
     );
+  }
+  for (const z of [0.0284, -0.0316]) {
+    const computer: IAutoMovieMotionHumanProp = laptopAt(z, closed);
     const scene = take([stagedChair, desktop(z), computer]);
     const open = scene.instant({ of: "opening", event: "strokeEnd" });
     const relax = scene.instant({ of: "opening", event: "relax" });
@@ -121,14 +132,15 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
     const secondKey = scene.instant({ of: "typing", event: "press2" });
     const before = scene.site("laptop", "homeRow", 0);
     const lid = scene.site("laptop", "lid", open);
-    const point = (
+    function point(
       frame: IAutoMovieHumanoidSurfaces.IFrame,
       seconds: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         frame,
         scene.bones("actor", seconds).get(frame.bone)!,
       ).point;
+    }
     const [sit, operate, typing] = scene.segments("actor");
     TestValidator.predicate(
       "chair support lasts through the opening and typing",
@@ -210,6 +222,56 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
       );
     }
   }
+
+  const typeOnly: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
+    "actor",
+  )
+    .sit({ seat, hold: 0.3 }, "sit")
+    .typeText({ keyboard: "laptop", text: "fj" }, "typing").node;
+  const nearDesk: IAutoMovieMotionHumanProp[] = [stagedChair, desktop(0.0284)];
+  const travel: number = closed / 2;
+  const partial: AutoMovieMotionHumanPerformance = take(
+    [...nearDesk, laptopAt(0.0284, travel)],
+    typeOnly,
+  );
+  const press: number = partial.instant({ of: "typing", event: "press1" });
+  const home: IAutoMovieVector3 = partial.site(
+    "laptop",
+    "homeRow",
+    press,
+  ).position;
+  const leftIndex: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.regions.indexTipLeft;
+  const tip: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      leftIndex,
+      partial.bones("actor", press).get(leftIndex.bone)!,
+    ).point;
+  TestValidator.predicate(
+    "a raised lid with physical clearance admits typing without further opening",
+    Math.abs(partial.state("laptop", press).hinge! - travel) < 1e-9 &&
+      vclose(
+        tip,
+        { x: home.x + 1.5 * 0.01905, y: home.y - 0.004, z: home.z },
+        CONTACT,
+      ),
+  );
+
+  let obstructed: boolean = false;
+  try {
+    take([...nearDesk, laptopAt(0.0284, closed)], typeOnly);
+  } catch (error: unknown) {
+    obstructed =
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "affordance" &&
+      error.axis === "keyboard" &&
+      error.value === "laptop" &&
+      error.message.includes("lid");
+  }
+  TestValidator.predicate(
+    "the same key course refuses beneath the closed stock lid",
+    obstructed,
+  );
 
   const fixed = AutoMovieArchetypeKeyboard.create({
     kind: "laptop",

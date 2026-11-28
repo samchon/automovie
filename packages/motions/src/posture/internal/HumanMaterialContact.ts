@@ -1,5 +1,10 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
-
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -37,7 +42,9 @@ export namespace HumanMaterialContact {
     /*
      * A prepared shape query in the face frame when the site owns one.
      */
-    query?: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare>;
+    query?: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+    >;
   }
 
   /*
@@ -80,14 +87,15 @@ export namespace HumanMaterialContact {
     if (named === undefined) return undefined;
     const outline: readonly IAutoMovieVector3[] | undefined = perimeter(named);
     if (outline === undefined) return undefined;
-    const query: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare> =
-      AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
-        {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
-        },
-        outline,
-      );
+    const query: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+    > = AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
+      {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+      outline,
+    );
     const local: IAutoMovieRigidTransform = {
       position: named.frame.translation,
       rotation: named.frame.rotation,
@@ -105,6 +113,32 @@ export namespace HumanMaterialContact {
   }
 
   /*
+   * A prepared site read once while its prop is proven at rest
+   * (`IAutoMovieMotionHumanPropReader.restsThrough`): every second up to the
+   * proven one gives the face read at the prepared second, which a rest
+   * certificate makes the same value; later seconds and a prop not proven at
+   * rest read the site as before.
+   * Parameter reader: The prop's reader the site was prepared from.
+   * Parameter site: The prepared site.
+   * Parameter seconds: The film second the site was prepared at.
+   * Parameter through: The last film second a caller reads.
+   * Returns: The site to read.
+   */
+  export function still(
+    reader: IAutoMovieMotionHumanPropReader,
+    site: ISite,
+    seconds: number,
+    through: number,
+  ): ISite {
+    if (reader.restsThrough?.(through) !== true) return site;
+    const face: IFace = site.at(seconds);
+    return {
+      support: site.support,
+      at: (time: number): IFace => (time <= through ? face : site.at(time)),
+    };
+  }
+
+  /*
    * The finite perimeter in the site's own frame, when the site defines one.
    */
   export function perimeter(
@@ -112,7 +146,9 @@ export namespace HumanMaterialContact {
   ): readonly IAutoMovieVector3[] | undefined {
     const points: readonly IAutoMovieVector3[] | null | undefined =
       named.outline ??
-      (named.extent === null ? null : AutoMovieEngineMath.convexHull2D(named.extent));
+      (named.extent === null
+        ? null
+        : AutoMovieEngineMath.convexHull2D(named.extent));
     const scale: IAutoMovieVector3 = named.frame.scale;
     if (points !== null && points !== undefined && points.length >= 3)
       return points.map(
@@ -216,19 +252,23 @@ export namespace HumanMaterialContact {
       HumanColliderPlacement.preparePlaced(body, names);
     return (bones, face) => {
       let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
-      const query: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare> =
+      const query: ReturnType<
+        typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+      > =
         face.query ??
-        AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(face.frame, face.outline);
+        AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
+          face.frame,
+          face.outline,
+        );
       for (const segment of placed(bones)) {
         const pose: IAutoMovieRigidTransform =
           face.query === undefined
             ? segment.pose
             : HumanPropFrame.relative(face.frame, segment.pose);
         for (const shape of segment.shapes) {
-          const candidate: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeFaceContact> = query(
-            pose,
-            shape,
-          );
+          const candidate: ReturnType<
+            typeof AutoMovieEnginePhysics.physicalShapeFaceContact
+          > = query(pose, shape);
           if (
             candidate !== undefined &&
             (best === undefined || candidate.clearance < best.clearance)
@@ -279,13 +319,21 @@ export namespace HumanMaterialContact {
     return (posture, height) => {
       let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
       for (const segment of placed(bones(resolveHumanPosture(body, posture)))) {
-        const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(segment.pose.rotation),
-          down,
-        );
+        const direction: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(segment.pose.rotation),
+            down,
+          );
         for (const shape of segment.shapes) {
-          const { point }: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeSurfaceAnchor> =
-            AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(segment.pose, shape, direction);
+          const {
+            point,
+          }: ReturnType<
+            typeof AutoMovieEnginePhysics.physicalShapeSurfaceAnchor
+          > = AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(
+            segment.pose,
+            shape,
+            direction,
+          );
           const clearance: number = point.y - height;
           if (best === undefined || clearance < best.clearance)
             best = {
@@ -305,19 +353,21 @@ export namespace HumanMaterialContact {
    * are at most 1/120 s wide and refined to a microsecond after a sign change.
    * Entry through the side with an already embedded exterior gives no top-face
    * contact there.
+   *
+   * Every sample is read: the clearance comes from a posed body's exterior,
+   * which has no closed form or derivative bound that could prove a skipped
+   * bracket free of a brief contact. A caller can still read a face proven at
+   * rest once (`still`).
    */
   export function arrival(
     duration: number,
     read: (
       seconds: number,
     ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-  ):
-    | {
-        seconds: number;
-        material: IAutoMovieMotionHumanContactWindow.IMaterial;
-      }
-    | undefined {
-    const sample = (time: number): number => read(time)?.clearance ?? 1;
+  ): IArrivalResult | undefined {
+    function sample(time: number): number {
+      return read(time)?.clearance ?? 1;
+    }
     const count: number = Math.max(1, Math.ceil(duration * 120));
     let low: number = 0;
     let before: number = sample(low);
@@ -377,13 +427,16 @@ export namespace HumanMaterialContact {
   /*
    * Bracket dry contact intervals on a sampled action clock. A nonpositive gap
    * is bearing. Playback consumes the returned immutable intervals.
+   *
+   * Every grid sample is read: the gap is an opaque callback over a posed
+   * body, so no interval can be certified without its samples.
    */
   export function intervals(
     from: number,
     to: number,
     gap: (seconds: number) => number,
   ): IInterval[] {
-    if (!(to > from)) return [];
+    if (to <= from) return [];
     const count: number = Math.max(1, Math.ceil((to - from) * 120));
     let low: number = from;
     let before: number = gap(low);
@@ -394,14 +447,15 @@ export namespace HumanMaterialContact {
       const after: number = gap(high);
       const entering: boolean = after <= 0;
       if (before <= 0 !== entering) {
-        const at: ReturnType<typeof AutoMovieEngineMath.bracketedCrossing> = AutoMovieEngineMath.bracketedCrossing({
-          f: gap,
-          low,
-          high,
-          known: { low: before, high: after },
-          past: (clearance: number): boolean => clearance <= 0 === entering,
-          tolerance: 1e-6,
-        });
+        const at: ReturnType<typeof AutoMovieEngineMath.bracketedCrossing> =
+          AutoMovieEngineMath.bracketedCrossing({
+            f: gap,
+            low,
+            high,
+            known: { low: before, high: after },
+            past: (clearance: number): boolean => clearance <= 0 === entering,
+            tolerance: 1e-6,
+          });
         if (entering) open = at.high;
         else if (open !== undefined) {
           if (at.low > open) windows.push({ from: open, to: at.low });
@@ -437,7 +491,8 @@ export namespace HumanMaterialContact {
     const second: ReturnType<typeof HumanColliderPlacement.preparePlaced> =
       HumanColliderPlacement.preparePlaced(partner, new Set([other]));
     return (a, b, ownNormal, otherNormal, tolerance) => {
-      if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0) return undefined;
+      if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0)
+        return undefined;
       const ownBone: IAutoMovieResolvedBone | undefined = a.get(own);
       const otherBone: IAutoMovieResolvedBone | undefined = b.get(other);
       if (ownBone === undefined || otherBone === undefined) return undefined;
@@ -447,12 +502,13 @@ export namespace HumanMaterialContact {
         for (const y of second(b))
           for (const sx of x.shapes)
             for (const sy of y.shapes) {
-              const gap: number = AutoMovieEnginePhysics.physicalShapePairDistance(
-                x.pose,
-                sx,
-                y.pose,
-                sy,
-              );
+              const gap: number =
+                AutoMovieEnginePhysics.physicalShapePairDistance(
+                  x.pose,
+                  sx,
+                  y.pose,
+                  sy,
+                );
               if (Math.abs(gap) > tolerance || Math.abs(gap) >= best) continue;
               const support =
                 (
@@ -460,48 +516,78 @@ export namespace HumanMaterialContact {
                   shape: IAutoMoviePhysicalShape,
                 ): AutoMovieEnginePhysicsGjkTypes.Support =>
                 (direction: IAutoMovieVector3): IAutoMovieVector3 =>
-                  AutoMovieEnginePhysics.physicalShapeSupport(pose, shape, direction);
-              const ax: AutoMovieEnginePhysicsGjkTypes.Support = support(x.pose, sx);
-              const by: AutoMovieEnginePhysicsGjkTypes.Support = support(y.pose, sy);
-              const onOther: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeGjkWitness(
-                ax,
-                by,
-                1e-8,
-              ).point;
-              const onOwn: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeGjkWitness(
-                by,
-                ax,
-                1e-8,
-              ).point;
+                  AutoMovieEnginePhysics.physicalShapeSupport(
+                    pose,
+                    shape,
+                    direction,
+                  );
+              const ax: AutoMovieEnginePhysicsGjkTypes.Support = support(
+                x.pose,
+                sx,
+              );
+              const by: AutoMovieEnginePhysicsGjkTypes.Support = support(
+                y.pose,
+                sy,
+              );
+              const onOther: IAutoMovieVector3 =
+                AutoMovieEnginePhysics.physicalShapeGjkWitness(
+                  ax,
+                  by,
+                  1e-8,
+                ).point;
+              const onOwn: IAutoMovieVector3 =
+                AutoMovieEnginePhysics.physicalShapeGjkWitness(
+                  by,
+                  ax,
+                  1e-8,
+                ).point;
               // The simplex's overlap witness can lie inside either solid.
               // Recover the actual exterior before publishing either frame.
-              const receiving: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeNearest> =
-                AutoMovieEnginePhysics.physicalShapeNearest(y.pose, sy, onOther, onOther);
-              const held: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeNearest> =
-                AutoMovieEnginePhysics.physicalShapeNearest(x.pose, sx, onOwn, onOwn);
+              const receiving: ReturnType<
+                typeof AutoMovieEnginePhysics.physicalShapeNearest
+              > = AutoMovieEnginePhysics.physicalShapeNearest(
+                y.pose,
+                sy,
+                onOther,
+                onOther,
+              );
+              const held: ReturnType<
+                typeof AutoMovieEnginePhysics.physicalShapeNearest
+              > = AutoMovieEnginePhysics.physicalShapeNearest(
+                x.pose,
+                sx,
+                onOwn,
+                onOwn,
+              );
               if (
                 AutoMovieEngineVector3.dot(receiving.normal, otherNormal) < 0 ||
                 AutoMovieEngineVector3.dot(held.normal, ownNormal) < 0
               )
                 continue;
-              const contact = (
+              function contact(
                 point: IAutoMovieVector3,
                 normal: IAutoMovieVector3,
                 supported: AutoMovieHumanoidBone,
                 receiving: IAutoMovieResolvedBone,
-              ): IAutoMovieMotionHumanContactWindow.IMaterial => {
+              ): IAutoMovieMotionHumanContactWindow.IMaterial {
                 const inverse: IAutoMovieRigidTransform["rotation"] =
                   AutoMovieEngineQuaternion.inverse(receiving.worldRotation);
                 return {
                   bone: supported,
                   point: AutoMovieEngineQuaternion.rotateVector(
                     inverse,
-                    AutoMovieEngineVector3.subtract(point, receiving.worldPosition),
+                    AutoMovieEngineVector3.subtract(
+                      point,
+                      receiving.worldPosition,
+                    ),
                   ),
-                  normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+                  normal: AutoMovieEngineQuaternion.rotateVector(
+                    inverse,
+                    normal,
+                  ),
                   clearance: gap,
                 };
-              };
+              }
               pair = {
                 first: contact(
                   receiving.point,
@@ -515,5 +601,11 @@ export namespace HumanMaterialContact {
             }
       return pair;
     };
+  }
+
+  /** The result of `arrival`. */
+  export interface IArrivalResult {
+    seconds: number;
+    material: IAutoMovieMotionHumanContactWindow.IMaterial;
   }
 }

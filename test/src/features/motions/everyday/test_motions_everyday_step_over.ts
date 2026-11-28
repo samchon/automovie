@@ -5,29 +5,15 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanClearance
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanClearance";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  HumanFootRotation
-} from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
-import {
-  stepOver
-} from "../../../../../packages/motions/src/everyday/internal/stepOver";
-import {
-  stepOverPathSwing
-} from "../../../../../packages/motions/src/everyday/internal/stepOverPathSwing";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanClearance";
+import { stepOver } from "../../../../../packages/motions/src/everyday/internal/stepOver";
+import { stepOverPathSwing } from "../../../../../packages/motions/src/everyday/internal/stepOverPathSwing";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -88,21 +74,25 @@ export async function test_motions_everyday_step_over(): Promise<void> {
     z: (feet.left.z + feet.right.z) / 2,
   };
   const framed: HumanFrame.IPrepared = HumanFrame.prepare({ origin, yaw: 0 });
-  const heading = (side: AutoMovieHumanSide): number =>
-    side === "left" ? stand.TOE_OUT : -stand.TOE_OUT;
-  const flat = (
+  function heading(side: AutoMovieHumanSide): number {
+    return side === "left" ? stand.TOE_OUT : -stand.TOE_OUT;
+  }
+  function flat(
     side: AutoMovieHumanSide,
     ankle: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanFoot.IPlacement => ({
-    ankle,
-    rotation: HumanFoot.rotation(heading(side), 0),
-  });
-  const landing = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-    framed.point({
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return {
+      ankle,
+      rotation: HumanFoot.rotation(heading(side), 0),
+    };
+  }
+  function landing(side: AutoMovieHumanSide): IAutoMovieVector3 {
+    return framed.point({
       x: body.rest.get(`${side}Foot`)!.x,
       y: m.ankleHeight,
       z: 0.75,
     });
+  }
   const end: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: landing("left"),
     right: landing("right"),

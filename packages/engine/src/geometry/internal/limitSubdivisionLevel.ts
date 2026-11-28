@@ -30,9 +30,9 @@ import { stepSubdivisionRing } from "./stepSubdivisionRing";
  * Returns: Packed limit positions, packed unit normals, and each corner's
  * normal index.
  */
-export const limitSubdivisionLevel = (
+export function limitSubdivisionLevel(
   level: IAutoMovieSubdivisionLevel,
-): IAutoMovieLimitSubdivisionLevel.IResult => {
+): IAutoMovieLimitSubdivisionLevel.IResult {
   const topology: IAutoMovieSubdivisionTopology = level.topology;
   const vertexCount: number = topology.vertexCount;
   const faceBase: number = vertexCount + topology.edgeSharpness.length;
@@ -40,8 +40,9 @@ export const limitSubdivisionLevel = (
     topology,
     level.positions,
   ).points;
-  const point: (index: number) => number[] = (index: number): number[] =>
-    points.slice(index * 3, index * 3 + 3);
+  function point(index: number): number[] {
+    return points.slice(index * 3, index * 3 + 3);
+  }
   const positions: number[] = new Array<number>(vertexCount * 3);
   const normals: number[] = [];
   const cornerNormals: number[] = new Array<number>(
@@ -68,11 +69,7 @@ export const limitSubdivisionLevel = (
     };
     while (ring.sharpness.some((s: number): boolean => s > 0 && s < 10))
       ring = stepSubdivisionRing(ring);
-    const limit: {
-      position: number[];
-      normals: number[][];
-      sectors: number[];
-    } = limitSubdivisionRing(ring, v);
+    const limit: ILimitSubdivisionLevelLimit = limitSubdivisionRing(ring, v);
     for (let axis: number = 0; axis < 3; ++axis)
       positions[v * 3 + axis] = limit.position[axis]!;
     const base: number = normals.length / 3;
@@ -82,4 +79,10 @@ export const limitSubdivisionLevel = (
     });
   }
   return { positions, normals, cornerNormals };
-};
+}
+
+interface ILimitSubdivisionLevelLimit {
+  position: number[];
+  normals: number[][];
+  sectors: number[];
+}

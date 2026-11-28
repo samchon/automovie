@@ -36,22 +36,30 @@ export function hingedRotationStart(
   posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
   wanted: IAutoMovieQuaternion,
 ): number | null {
-  const zero: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> = posed(0);
+  const zero: ReturnType<
+    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+  > = posed(0);
   const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(prepared.upper.worldRotation),
     AutoMovieEngineQuaternion.normalize(wanted),
   );
   const out: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(prepared.effectorBaseRotation),
-    AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.multiply(prepared.lowerRotation, zero.lower)),
+    AutoMovieEngineQuaternion.inverse(
+      AutoMovieEngineQuaternion.multiply(prepared.lowerRotation, zero.lower),
+    ),
   );
-  const local = (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(
+  function local(upper: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.multiply(
       out,
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(upper), into),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(upper),
+        into,
+      ),
     );
+  }
   const a: number = local(zero.upper).w;
   const b: number = local(posed(180).upper).w;
-  if (!(Math.hypot(a, b) > 1e-12)) return null;
+  if (Math.hypot(a, b) <= 1e-12) return null;
   return ((((2 * Math.atan2(b, a) * 180) / Math.PI) % 360) + 360) % 360;
 }

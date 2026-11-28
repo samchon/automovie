@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -15,6 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { personContactSupport } from "../../law/internal/personContactSupport";
 
 /*
  * Keep the hands an action holds by contact on their contacts while a trunk
@@ -78,23 +83,28 @@ export function affectHeldHands(
         ? 1
         : Math.min(
             1,
-            AutoMovieEngineMotionSampling.minimumJerkShare((share - (window.from - ease)) / ease),
-            AutoMovieEngineMotionSampling.minimumJerkShare((window.to + ease - share) / ease),
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (share - (window.from - ease)) / ease,
+            ),
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (window.to + ease - share) / ease,
+            ),
           );
-    const own: boolean =
+    const own: ReturnType<typeof personContactSupport> | undefined =
       window.support.kind === "person" &&
-      window.support.subject === context.subject;
-    if (!own && before.limbs[ARM[side]] !== undefined) continue;
+      window.support.subject === context.subject
+        ? personContactSupport(window.support)
+        : undefined;
+    if (own === undefined && before.limbs[ARM[side]] !== undefined) continue;
     holds.push({
       side,
       weight,
-      bone: !own
-        ? undefined
-        : window.support.kind === "person" && "bone" in window.support
-          ? window.support.bone
-          : window.support.kind === "person" && "region" in window.support
-            ? context.body.surfaces.regions[window.support.region].bone
-            : undefined,
+      bone:
+        own === undefined
+          ? undefined
+          : own.type === "bone"
+            ? own.bone
+            : context.body.surfaces.regions[own.region].bone,
     });
   }
   if (holds.length === 0) return after;
@@ -115,12 +125,15 @@ export function affectHeldHands(
         (bone: IAutoMovieBone): boolean => bone.parent === null,
       )!.bone;
     for (const bone of between(context.body, from, HAND[hold.side])) {
-      const layered: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
+      const turned: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
         after.joints[bone];
-      if (layered === undefined) continue;
+      if (turned === undefined) continue;
+      // Bound after narrowing: the hoisted `blend` below reads it.
+      const layered: readonly number[] = turned;
       const own: readonly number[] = before.joints[bone] ?? [0, 0, 0];
-      const blend: (i: number) => number = (i: number): number =>
-        layered[i]! + (own[i]! - layered[i]!) * hold.weight;
+      function blend(i: number): number {
+        return layered[i]! + (own[i]! - layered[i]!) * hold.weight;
+      }
       joints[bone] = [blend(0), blend(1), blend(2)];
     }
     return false;
@@ -204,9 +217,7 @@ function between(
   a: AutoMovieHumanoidBone,
   b: AutoMovieHumanoidBone,
 ): AutoMovieHumanoidBone[] {
-  const up: (bone: AutoMovieHumanoidBone) => AutoMovieHumanoidBone[] = (
-    bone: AutoMovieHumanoidBone,
-  ): AutoMovieHumanoidBone[] => {
+  function up(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
     const chain: AutoMovieHumanoidBone[] = [];
     for (
       let at: AutoMovieHumanoidBone | null = bone;
@@ -215,16 +226,15 @@ function between(
     )
       chain.push(at);
     return chain;
-  };
+  }
   const above: AutoMovieHumanoidBone[] = up(b);
   const shared: Set<AutoMovieHumanoidBone> = new Set(up(a));
   const common: AutoMovieHumanoidBone | undefined = above.find(
     (bone: AutoMovieHumanoidBone): boolean => shared.has(bone),
   );
-  const below: (chain: AutoMovieHumanoidBone[]) => AutoMovieHumanoidBone[] = (
-    chain: AutoMovieHumanoidBone[],
-  ): AutoMovieHumanoidBone[] =>
-    common === undefined ? chain : chain.slice(0, chain.indexOf(common));
+  function below(chain: AutoMovieHumanoidBone[]): AutoMovieHumanoidBone[] {
+    return common === undefined ? chain : chain.slice(0, chain.indexOf(common));
+  }
   return [...below(up(a)), ...below(above)];
 }
 

@@ -1,17 +1,22 @@
 import type {
-  IAutoMovieRecoveryCameraMapRefinementOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryCheckpointReporting,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapJointFit,
+  IAutoMovieRecoveryMapJointResult,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoverySceneCheckpointCompletionOperation,
+  IAutoMovieRecoverySceneCheckpoint,
+  IAutoMovieRecoverySceneCheckpointTrace,
+  IAutoMovieRecoverySceneGrowth,
   IAutoMovieRecoverySceneLandmark,
-  IAutoMovieRecoverySceneLandmarksGrowthOperation,
-  IAutoMovieRecoveryScenePointEvaluationOperation,
+  IAutoMovieRecoveryScenePointEvaluation,
+  IAutoMovieRecoverySceneWork,
+  IAutoMovieRecoveryTrackLinkage,
 } from "@automovie/interface";
 
 import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
@@ -31,19 +36,27 @@ import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
  * trace.
  */
 export function completeRecoverySceneCheckpoint(
-  initialPoses: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[0],
-  initialLandmarks: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[1],
-  tracks: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[2],
-  charts: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[3],
-  policy: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[4],
-  budget: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[5],
-  work: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[6],
-  checkpoint: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[7],
-  onProposal: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[8] = (): void => {},
-  onTrace?: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[9],
-  feasible?: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[10],
-  reportCapacity?: Parameters<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation>[11],
-): ReturnType<IAutoMovieRecoverySceneCheckpointCompletionOperation.Operation> {
+  initialPoses: readonly (IAutoMovieRecoveryMapPose | null)[],
+  initialLandmarks: readonly IAutoMovieRecoveryMapLandmark[],
+  tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
+  charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  budget: IAutoMovieRecoveryCameraSceneBudget,
+  work: IAutoMovieRecoverySceneWork,
+  checkpoint: () => void,
+  onProposal:
+    | ((
+        points: number,
+        observations: number,
+        report: IAutoMovieRecoveryMapJointFit | null,
+      ) => void)
+    | undefined = (): void => {},
+  onTrace?:
+    | ((trace: IAutoMovieRecoverySceneCheckpointTrace) => void)
+    | undefined,
+  feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
+  reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
+): IAutoMovieRecoverySceneCheckpoint {
   let poses: (IAutoMovieRecoveryMapPose | null)[] = initialPoses.map(
     (
       pose: IAutoMovieRecoveryMapPose | null,
@@ -84,17 +97,16 @@ export function completeRecoverySceneCheckpoint(
           ...budget,
           maxResidentLinearEntries: reporting.sceneEntries,
         };
-  let proposal: ReturnType<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation> =
-    growRecoverySceneLandmarks(
-      tracks,
-      initialLandmarks,
-      poses,
-      charts,
-      policy,
-      execution,
-      work,
-      checkpoint,
-    );
+  let proposal: IAutoMovieRecoverySceneGrowth = growRecoverySceneLandmarks(
+    tracks,
+    initialLandmarks,
+    poses,
+    charts,
+    policy,
+    execution,
+    work,
+    checkpoint,
+  );
   let lastJoint: IAutoMovieRecoveryMapJointFit | null = null;
   let pass: number = 0;
   while (true) {
@@ -141,22 +153,21 @@ export function completeRecoverySceneCheckpoint(
         joint: null,
       }),
     );
-    const refined: ReturnType<IAutoMovieRecoveryCameraMapRefinementOperation.Operation> =
-      refineRecoveryCameraMap(
-        active.map((view: number): IAutoMovieRecoveryMapPose => poses[view]!),
-        compact,
-        active.map((view: number): number[] => charts[view]!.matrix),
-        policy,
-        execution,
-        (): void => {
-          spendRecoverySceneWork(work, execution, "jointIterationAttempts", 1);
-          checkpoint();
-        },
-        (amount: number): void =>
-          spendRecoverySceneWork(work, execution, "linearWork", amount),
-        method,
-        reporting,
-      );
+    const refined: IAutoMovieRecoveryMapJointResult = refineRecoveryCameraMap(
+      active.map((view: number): IAutoMovieRecoveryMapPose => poses[view]!),
+      compact,
+      active.map((view: number): number[] => charts[view]!.matrix),
+      policy,
+      execution,
+      (): void => {
+        spendRecoverySceneWork(work, execution, "jointIterationAttempts", 1);
+        checkpoint();
+      },
+      (amount: number): void =>
+        spendRecoverySceneWork(work, execution, "linearWork", amount),
+      method,
+      reporting,
+    );
     lastJoint = refined.report;
     onTrace?.(
       structuredClone({
@@ -193,7 +204,7 @@ export function completeRecoverySceneCheckpoint(
             viewIndex: active[observation.viewIndex]!,
           }),
         );
-      const measured: ReturnType<IAutoMovieRecoveryScenePointEvaluationOperation.Operation> =
+      const measured: IAutoMovieRecoveryScenePointEvaluation =
         evaluateRecoveryScenePoint(
           landmark.point,
           observations,
@@ -241,17 +252,16 @@ export function completeRecoverySceneCheckpoint(
         maximumReprojectionErrorPx: null,
         minimumPointParallaxDegrees: null,
       };
-    const completed: ReturnType<IAutoMovieRecoverySceneLandmarksGrowthOperation.Operation> =
-      growRecoverySceneLandmarks(
-        tracks,
-        landmarks,
-        nextPoses,
-        charts,
-        policy,
-        execution,
-        work,
-        checkpoint,
-      );
+    const completed: IAutoMovieRecoverySceneGrowth = growRecoverySceneLandmarks(
+      tracks,
+      landmarks,
+      nextPoses,
+      charts,
+      policy,
+      execution,
+      work,
+      checkpoint,
+    );
     if (completed.addedLandmarks === 0 && completed.addedObservations === 0)
       return {
         accepted: true,

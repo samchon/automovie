@@ -13,18 +13,18 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { hingedArmSpan } from "../../kinematics/internal/hingedArmSpan";
-import { prepareJointRomOvershoot } from "../../kinematics/internal/prepareJointRomOvershoot";
 import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { normalizeJointAxes } from "../../kinematics/internal/normalizeJointAxes";
+import { prepareJointRomOvershoot } from "../../kinematics/internal/prepareJointRomOvershoot";
 import { skeletonJointAxes } from "../../kinematics/internal/skeletonJointAxes";
-import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineJointRomScan } from "../../rom/internal/AutoMovieEngineJointRomScan";
-import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
+import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineMotionDistalTwist } from "../AutoMovieEngineMotionDistalTwist";
+import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 
 /*
  * The part of a chain fit's rig that the rig alone fixes: what
@@ -54,14 +54,15 @@ export function prepareChainRigConstants(
   >,
   fixed: IAutoMoviePrepareChainRigConstants.IFixed | null,
 ): IAutoMoviePrepareChainRigConstants.IRig {
-  const recordOf = (bone: AutoMovieHumanoidBone): IAutoMovieBone | undefined =>
-    props.skeleton.bones.find(
+  function recordOf(bone: AutoMovieHumanoidBone): IAutoMovieBone | undefined {
+    return props.skeleton.bones.find(
       (candidate: IAutoMovieBone): boolean => candidate.bone === bone,
     );
-  const domainOf = (
+  }
+  function domainOf(
     bone: AutoMovieHumanoidBone,
-  ): IAutoMovieJointRotationDomain =>
-    fixed !== null && bone === props.chain.upper
+  ): IAutoMovieJointRotationDomain {
+    return fixed !== null && bone === props.chain.upper
       ? fixed.upperDomain
       : fixed !== null && bone === props.chain.lower
         ? fixed.lowerDomain
@@ -69,22 +70,27 @@ export function prepareChainRigConstants(
             bone,
             constraint: getConstraint(bone, recordOf(bone)?.constraint ?? null),
           };
-  const basisOf = (
+  }
+  function basisOf(
     bone: AutoMovieHumanoidBone,
     path: string,
-  ): IAutoMovieJointAxes =>
-    normalizeJointAxes(props.jointAxes?.[bone] ?? AutoMovieEngineDefaultJointAxes, path);
+  ): IAutoMovieJointAxes {
+    return normalizeJointAxes(
+      props.jointAxes?.[bone] ?? AutoMovieEngineDefaultJointAxes,
+      path,
+    );
+  }
   const clampAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     skeletonJointAxes(props.skeleton, AutoMovieEngineHumanoidJointAxes);
 
   /*
    * The swing-twist frame of a gated bone, prepared with its region.
    */
-  const rangeOf = (
+  function rangeOf(
     bone: AutoMovieHumanoidBone,
     domain: IAutoMovieJointRotationDomain,
     axes: IAutoMovieJointAxes | undefined,
-  ): IAutoMovieJointRotationFrame | undefined => {
+  ): IAutoMovieJointRotationFrame | undefined {
     const constraint: IAutoMovieJointRotationDomain["constraint"] =
       domain.constraint;
     if (
@@ -98,8 +104,8 @@ export function prepareChainRigConstants(
     return frame === undefined
       ? undefined
       : AutoMovieEngineSwingTwistRange.prepare(bone, frame, constraint);
-  };
-  const prepareJoint = (bone: AutoMovieHumanoidBone): IJoint => {
+  }
+  function prepareJoint(bone: AutoMovieHumanoidBone): IJoint {
     const record: IAutoMovieBone | undefined = recordOf(bone);
     const domain: IAutoMovieJointRotationDomain = domainOf(bone);
     const frame: IAutoMovieRestFrame | undefined = props.restFrames?.[bone];
@@ -125,35 +131,40 @@ export function prepareChainRigConstants(
         domain.constraint,
       ),
     };
-  };
+  }
   const joints: IJoint[] = [
     props.chain.upper,
     props.chain.lower,
     props.chain.effector,
   ].map(prepareJoint);
-  const jointOf = (bone: AutoMovieHumanoidBone): IJoint =>
-    joints.find((candidate: IJoint): boolean => candidate.bone === bone) ??
-    prepareJoint(bone);
+  function jointOf(bone: AutoMovieHumanoidBone): IJoint {
+    return (
+      joints.find((candidate: IJoint): boolean => candidate.bone === bone) ??
+      prepareJoint(bone)
+    );
+  }
 
   const effectorRest: IAutoMovieQuaternion =
     fixed?.effectorBaseRotation ??
     jointOf(props.chain.effector).record?.rest.rotation ??
     AutoMovieEngineQuaternion.identity();
   const effector: IJoint = jointOf(props.chain.effector);
-  const project: ReturnType<typeof AutoMovieEngineMotionJointProjection.prepare> =
-    AutoMovieEngineMotionJointProjection.prepare({
-      domain: effector.domain,
-      basis: effector.basis,
-      frame: props.restFrames?.[props.chain.effector],
-      clamp: effector.clamp,
-    });
+  const project: ReturnType<
+    typeof AutoMovieEngineMotionJointProjection.prepare
+  > = AutoMovieEngineMotionJointProjection.prepare({
+    domain: effector.domain,
+    basis: effector.basis,
+    frame: props.restFrames?.[props.chain.effector],
+    clamp: effector.clamp,
+  });
   const distal: ReturnType<typeof AutoMovieEngineMotionDistalTwist.prepare> =
     AutoMovieEngineMotionDistalTwist.prepare({
       effectorRest,
       effectorBasis: effector.basis,
       effectorFrame: props.restFrames?.[props.chain.effector],
     });
-  const restInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(effectorRest);
+  const restInverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(effectorRest);
   const upperRange: IAutoMovieJointRotationFrame | undefined = rangeOf(
     props.chain.upper,
     jointOf(props.chain.upper).domain,
@@ -167,8 +178,10 @@ export function prepareChainRigConstants(
             midOffset: fixed.lowerOffset,
             midRest: fixed.lowerRotation,
             endOffset: fixed.effectorOffset,
-            hinge: (props.jointAxes?.[props.chain.lower] ?? AutoMovieEngineDefaultJointAxes)
-              .flexion,
+            hinge: (
+              props.jointAxes?.[props.chain.lower] ??
+              AutoMovieEngineDefaultJointAxes
+            ).flexion,
           }),
     bone: (bone: AutoMovieHumanoidBone): IAutoMovieBone | undefined =>
       jointOf(bone).record,
@@ -208,13 +221,16 @@ export function prepareChainRigConstants(
       bone: AutoMovieHumanoidBone,
     ): ((rotation: IAutoMovieQuaternion) => number) | null =>
       jointOf(bone).rotatedOvershoot,
-    effectorProjection: (): ReturnType<typeof AutoMovieEngineMotionJointProjection.prepare> =>
-      project,
+    effectorProjection: (): ReturnType<
+      typeof AutoMovieEngineMotionJointProjection.prepare
+    > => project,
     effectorRestInverse: (): IAutoMovieQuaternion => restInverse,
-    distalTwist: (): ReturnType<typeof AutoMovieEngineMotionDistalTwist.prepare> => distal,
+    distalTwist: (): ReturnType<
+      typeof AutoMovieEngineMotionDistalTwist.prepare
+    > => distal,
     hingeRange: (
-      read: () => { min: number; max: number } | null,
-    ): { min: number; max: number } | null => read(),
+      read: () => IPrepareChainRigConstantsHingeRangeReadResult | null,
+    ): IPrepareChainRigConstantsHingeRangeResult | null => read(),
     upperRange,
   };
   return rig;
@@ -271,4 +287,14 @@ interface IJoint {
    * The bone's rotation-only overshoot scorer, or null.
    */
   rotatedOvershoot: ((rotation: IAutoMovieQuaternion) => number) | null;
+}
+
+interface IPrepareChainRigConstantsHingeRangeReadResult {
+  min: number;
+  max: number;
+}
+
+interface IPrepareChainRigConstantsHingeRangeResult {
+  min: number;
+  max: number;
 }

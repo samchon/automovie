@@ -14,10 +14,10 @@ import { AutoMovieEngineFilmEffectRuntimeError } from "../AutoMovieEngineFilmEff
  * the reduction, including a persisted rate that is not an object, becomes that
  * one coded refusal.
  */
-export const productionFilmEffectFrameRate = (
+export function productionFilmEffectFrameRate(
   frameRate: number | IAutoMovieProductionFrameRate,
   code: "film-effect-input-invalid" | "film-effect-runtime-invalid",
-): IAutoMovieProductionFrameRate => {
+): IAutoMovieProductionFrameRate {
   try {
     return canonicalProductionFrameRate(frameRate);
   } catch {
@@ -26,4 +26,4 @@ export const productionFilmEffectFrameRate = (
       "Film effect frame rate must be a positive exact rational identity.",
     );
   }
-};
+}

@@ -3,14 +3,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanKneeBend
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanKneeBend";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanKneeBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanKneeBend";
+import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -44,16 +40,18 @@ export async function test_motions_compose_knee_bend(): Promise<void> {
     root: { x: 1, y: 0, z: 2 },
     yaw: 90,
   };
-  const knee = (side: "left" | "right"): IAutoMovieVector3 =>
-    HumanFrame.point(
+  function knee(side: "left" | "right"): IAutoMovieVector3 {
+    return HumanFrame.point(
       { origin: posture.root, yaw: posture.yaw },
       body.rest.get(`${side}LowerLeg`)!,
     );
-  const ahead = (side: "left" | "right", heading: number): IAutoMovieVector3 =>
-    HumanFrame.point(
+  }
+  function ahead(side: "left" | "right", heading: number): IAutoMovieVector3 {
+    return HumanFrame.point(
       { origin: knee(side), yaw: heading },
       { x: 0, y: 0, z: 1 },
     );
+  }
 
   // 1. Ahead along the heading.
   TestValidator.predicate(

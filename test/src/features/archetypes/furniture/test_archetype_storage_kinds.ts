@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeUnits, AutoMovieArchetypeStorage } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeStorage,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -22,7 +26,10 @@ const HON: Readonly<{
   ],
 };
 
-/** Lyon's single-tier lockers: 12 to 18 in wide, 12 to 21 in deep, 72 in high on 6 in legs. */
+/**
+ * Lyon's single-tier lockers: 12 to 18 in wide, 12 to 21 in deep, 72 in high on
+ * 6 in legs.
+ */
 const LYON: Readonly<{
   sizes: readonly (readonly [number, number])[];
   height: number;
@@ -52,12 +59,21 @@ const BILLY: Readonly<Record<string, number>> = {
 };
 
 /**
- * A filing cabinet, a locker and a bookcase stand at their makers' sizes, and their drawers, door and shelves are where and as the makers' give them.
+ * A filing cabinet, a locker and a bookcase stand at their makers' sizes, and
+ * their drawers, door and shelves are where and as the makers' give them.
  *
  * Scenarios:
- * 1. A filing cabinet has the HON 510's four drawers, equal up its height, each sliding its front and box out by the drawn filing length; it declares no pull, which no source places.
- * 2. A locker stands Lyon's height on its legs, over 200 seeds exactly one of Lyon's six 72 in single tier sizes, width and depth together, each drawn, and a width an author fixes refused on `width` as the size's own figure; its hat shelf at Penco's 48 in above its bottom; its door hinge states no travel, so any opening is refused, and it declares no handle.
- * 3. A bookcase is the BILLY's size and its five shelves divide its height into six equal steps, each shelf's extent inside the sides.
+ *
+ * 1. A filing cabinet has the HON 510's four drawers, equal up its height, each
+ *    sliding its front and box out by the drawn filing length; it declares no
+ *    pull, which no source places.
+ * 2. A locker stands Lyon's height on its legs, over 200 seeds exactly one of
+ *    Lyon's six 72 in single tier sizes, width and depth together, each drawn,
+ *    and a width an author fixes refused on `width` as the size's own figure;
+ *    its hat shelf at Penco's 48 in above its bottom; its door hinge states no
+ *    travel, so any opening is refused, and it declares no handle.
+ * 3. A bookcase is the BILLY's size and its five shelves divide its height into
+ *    six equal steps, each shelf's extent inside the sides.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the cabinet's drawer count and full travel, the locker's correlated catalogue size and resting hinge, and the bookcase's shelf placement.
  * @evidence contracts/development/testing.md#behavioral-verification Measures each built model through the saved storage producer. Articulation must carry the filing drawer front and box, opening the locker's door must refuse, and each bookcase shelf must stay within the sides.
@@ -65,16 +81,14 @@ const BILLY: Readonly<Record<string, number>> = {
  */
 export function test_archetype_storage_kinds(): void {
   const findings: string[] = [];
-  const near = (what: string, got: number, wanted: number): void => {
+  function near(what: string, got: number, wanted: number): void {
     if (!(Math.abs(got - wanted) <= MM))
       findings.push(`${what}: ${got}, ${wanted} expected`);
-  };
+  }
 
   // 1. The filing cabinet.
-  const cabinet: ReturnType<typeof AutoMovieArchetypeStorage.create> = AutoMovieArchetypeStorage.create(
-    { kind: "filingCabinet" },
-    4,
-  );
+  const cabinet: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+    AutoMovieArchetypeStorage.create({ kind: "filingCabinet" }, 4);
   const height: number = archetypeExtent(cabinet, "y").size;
   if (!(height >= HON.height[0] - MM && height <= HON.height[1] + MM))
     findings.push(`the filing cabinet stands ${height} high`);
@@ -89,9 +103,10 @@ export function test_archetype_storage_kinds(): void {
       (height * (k - 0.5)) / HON.drawers,
     );
     near(`drawer ${k}'s travel`, drawer.travel!, HON.travel);
-    const drawn: ReturnType<typeof AutoMovieArchetypeStorage.create> = cabinet.articulate({
-      [`drawer${k}`]: HON.travel,
-    });
+    const drawn: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+      cabinet.articulate({
+        [`drawer${k}`]: HON.travel,
+      });
     for (const part of [`front-${k}`, `box-${k}`])
       near(
         `drawer ${k}'s ${part} drawn`,
@@ -111,10 +126,8 @@ export function test_archetype_storage_kinds(): void {
       {
         name: "locker width and depth",
         measure: (seed: number): readonly number[] => {
-          const locker: ReturnType<typeof AutoMovieArchetypeStorage.create> = AutoMovieArchetypeStorage.create(
-            { kind: "locker" },
-            seed,
-          );
+          const locker: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+            AutoMovieArchetypeStorage.create({ kind: "locker" }, seed);
           return [
             archetypeExtent(locker, "x").size,
             archetypeExtent(locker, "z").size,
@@ -125,10 +138,8 @@ export function test_archetype_storage_kinds(): void {
       },
     ]),
   );
-  const locker: ReturnType<typeof AutoMovieArchetypeStorage.create> = AutoMovieArchetypeStorage.create(
-    { kind: "locker" },
-    4,
-  );
+  const locker: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+    AutoMovieArchetypeStorage.create({ kind: "locker" }, 4);
   near(
     "the locker's height on its legs",
     archetypeExtent(locker, "y").high,
@@ -171,10 +182,8 @@ export function test_archetype_storage_kinds(): void {
   }
 
   // 3. The bookcase.
-  const bookcase: ReturnType<typeof AutoMovieArchetypeStorage.create> = AutoMovieArchetypeStorage.create(
-    { kind: "bookcase" },
-    4,
-  );
+  const bookcase: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+    AutoMovieArchetypeStorage.create({ kind: "bookcase" }, 4);
   near(
     "the bookcase's width",
     archetypeExtent(bookcase, "x").size,

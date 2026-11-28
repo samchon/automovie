@@ -9,9 +9,7 @@ import type {
 
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { assertCurveBoundary64 } from "./curve/internal/assertCurveBoundary64";
-import { assertFiniteCurveVector } from "./curve/internal/assertFiniteCurveVector";
 import { freezeCurveBoundary } from "./curve/internal/freezeCurveBoundary";
-import { isDenseFinite } from "./curve/internal/isDenseFinite";
 
 /**
  * Resolve a parent-first proper rigid hierarchy before constructing controls,
@@ -26,8 +24,6 @@ export class AutoMovieEngineCurveParentContext {
    * strings do not authenticate another context's copied operator.
    */
   public readonly revision: string;
-
-
 
   /**
    * Admit and resolve the supplied parent-first frames and clone the directed
@@ -45,10 +41,6 @@ export class AutoMovieEngineCurveParentContext {
         (frame.parent !== null && !this.frames.has(frame.parent))
       )
         throw new Error("Parents must precede unique bones");
-      assertFiniteCurveVector(frame.translationMm);
-      if (frame.rotation.length !== 3)
-        throw new Error("Proper orthonormal frame required");
-      for (const row of frame.rotation) assertFiniteCurveVector(row);
       for (let i: number = 0; i < 3; i++)
         for (let j: number = 0; j < 3; j++) {
           const dot: number = frame.rotation[i]!.reduce(
@@ -56,7 +48,7 @@ export class AutoMovieEngineCurveParentContext {
               s + x * frame.rotation[j]![k]!,
             0,
           );
-          if (!(Math.abs(dot - (i === j ? 1 : 0)) <= 64 * Number.EPSILON))
+          if (Math.abs(dot - (i === j ? 1 : 0)) > 64 * Number.EPSILON)
             throw new Error("Proper orthonormal frame required");
         }
       const r: AutoMovieMatrix3Tuple.ReadonlyRows = frame.rotation;
@@ -64,7 +56,7 @@ export class AutoMovieEngineCurveParentContext {
         r[0][0] * (r[1][1] * r[2][2] - r[1][2] * r[2][1]) -
         r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0]) +
         r[0][2] * (r[1][0] * r[2][1] - r[1][1] * r[2][0]);
-      if (!(determinant > 0) || !Number.isFinite(determinant))
+      if (determinant <= 0)
         throw new Error("Reflected frames are not proper rotations");
       const parent: IAutoMovieCurveHierarchyFrame64 | undefined =
         frame.parent === null ? undefined : this.frames.get(frame.parent);
@@ -87,10 +79,17 @@ export class AutoMovieEngineCurveParentContext {
       const world: number[] =
         parent === undefined
           ? local
-          : AutoMovieEngineMatrix4.multiply(this.matrices.get(parent.bone)!, local);
-      if (!isDenseFinite(world))
+          : AutoMovieEngineMatrix4.multiply(
+              this.matrices.get(parent.bone)!,
+              local,
+            );
+      // Detects overflow of this code's own frame composition, not an invalid
+      // input.
+      if (world.some((value: number): boolean => Math.abs(value) === Infinity))
         throw new Error("Resolved curve frame must remain finite");
-      function row(i: number): Readonly<AutoMovieVector3Tuple> { return [world[i]!, world[4 + i]!, world[8 + i]!]; }
+      function row(i: number): Readonly<AutoMovieVector3Tuple> {
+        return [world[i]!, world[4 + i]!, world[8 + i]!];
+      }
       const rotation: AutoMovieMatrix3Tuple.ReadonlyRows = [
         row(0),
         row(1),
@@ -135,7 +134,6 @@ export class AutoMovieEngineCurveParentContext {
     const frame: IAutoMovieCurveHierarchyFrame64 | undefined =
       this.frames.get(bone);
     if (frame === undefined) throw new Error("Unknown bone");
-    assertFiniteCurveVector(vector);
     function dot(row: Readonly<AutoMovieVector3Tuple>): number {
       return row[0] * vector[0] + row[1] * vector[1] + row[2] * vector[2];
     }
@@ -144,7 +142,6 @@ export class AutoMovieEngineCurveParentContext {
       dot(frame.rotation[1]),
       dot(frame.rotation[2]),
     ];
-    assertFiniteCurveVector(direction);
     return direction;
   }
 
@@ -157,7 +154,6 @@ export class AutoMovieEngineCurveParentContext {
     point: Readonly<AutoMovieVector3Tuple>,
   ): Readonly<AutoMovieVector3Tuple> {
     if (!this.frames.has(bone)) throw new Error("Unknown bone");
-    assertFiniteCurveVector(point);
     const pointWorld: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
       this.matrices.get(bone)!,
       {
@@ -166,8 +162,15 @@ export class AutoMovieEngineCurveParentContext {
         z: point[2],
       },
     );
-    const world: AutoMovieVector3Tuple = [pointWorld.x, pointWorld.y, pointWorld.z];
-    assertFiniteCurveVector(world);
+    const world: AutoMovieVector3Tuple = [
+      pointWorld.x,
+      pointWorld.y,
+      pointWorld.z,
+    ];
+    // Detects overflow of this code's own affine transform, not an invalid
+    // input.
+    if (world.some((value: number): boolean => Math.abs(value) === Infinity))
+      throw new Error("Transformed curve point must remain finite");
     return world;
   }
 
@@ -183,13 +186,11 @@ export class AutoMovieEngineCurveParentContext {
       this.frames.get(bone);
     if (frame === undefined) throw new Error("Unknown bone");
     const r: AutoMovieMatrix3Tuple.ReadonlyRows = frame.rotation;
-    assertFiniteCurveVector(vector);
     const direction: AutoMovieVector3Tuple = [
       r[0][0] * vector[0] + r[1][0] * vector[1] + r[2][0] * vector[2],
       r[0][1] * vector[0] + r[1][1] * vector[1] + r[2][1] * vector[2],
       r[0][2] * vector[0] + r[1][2] * vector[1] + r[2][2] * vector[2],
     ];
-    assertFiniteCurveVector(direction);
     return direction;
   }
 
@@ -204,7 +205,6 @@ export class AutoMovieEngineCurveParentContext {
     const frame: IAutoMovieCurveHierarchyFrame64 | undefined =
       this.frames.get(bone);
     if (frame === undefined) throw new Error("Unknown bone");
-    assertFiniteCurveVector(point);
     return this.inverseDirection(bone, [
       point[0] - frame.translationMm[0],
       point[1] - frame.translationMm[1],
@@ -245,11 +245,12 @@ export class AutoMovieEngineCurveParentContext {
     )
       throw new Error("Wrong or repeated anatomical boundary owner");
     const value: IAutoMovieCurveBoundary64 = freezeCurveBoundary(boundary);
-    const operator: AutoMovieEngineCurveParentContext.IPublication = Object.freeze({
-      edge,
-      contextRevision: this.revision,
-      value,
-    });
+    const operator: AutoMovieEngineCurveParentContext.IPublication =
+      Object.freeze({
+        edge,
+        contextRevision: this.revision,
+        value,
+      });
     this.published.set(boundary.id, operator);
     return operator;
   }

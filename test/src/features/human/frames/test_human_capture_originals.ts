@@ -1,33 +1,34 @@
-import {
-  FamilyConicCaptureViews as Views,
-} from "../../../reference-conics/FamilyConicCaptureViews";
-import {
-  FamilyConicOriginalCatalog as Original,
-} from "../../../reference-conics/FamilyConicOriginalCatalog";
-import {
-  FamilyConicSourceCapture as Source,
-} from "../../../reference-conics/FamilyConicSourceCapture";
 import type {
-  NodeCanvasTypes as N,
-} from "../../../reference-conics/render/NodeCanvasTypes";
-import type {
-  IAutoMovieLoftRelief as Relief,
   IAutoMovieViewPart as Part,
+  IAutoMovieLoftRelief as Relief,
 } from "@automovie/interface";
 
+import { FamilyConicCaptureViews as Views } from "../../../reference-conics/FamilyConicCaptureViews";
+import { FamilyConicOriginalCatalog as Original } from "../../../reference-conics/FamilyConicOriginalCatalog";
+import { FamilyConicSourceCapture as Source } from "../../../reference-conics/FamilyConicSourceCapture";
+import type { NodeCanvasTypes as N } from "../../../reference-conics/render/NodeCanvasTypes";
+
 /**
- * Original source observations survive unavailable physical2 and individual source failures.
+ * Original source observations survive unavailable physical2 and individual
+ * source failures.
  *
  * Scenarios:
- * 1. Native whole views include front/left/top while legacy direction order remains unchanged.
- * 2. Source-only needs an admitted case and rejects ambiguous flag values.
- * 3. An asymmetric source uses its actual axis and touch-aware guides, with mm/rad/share retained.
- * 4. Original interpolation controls and feature height/shift nets remain the same objects.
- * 5. Failed factories and one invalid scalar remain named, while other original readings survive without physical2.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the source observation, view selection and CLI admission owners on typed source definitions, including a duplicate-station outline and a throwing factory. It checks observed points, unit labels and original record identities.
- * @evidence contracts/development/testing.md#independent-expectations The source origin is (10, s, 2) mm. The 2 mm extreme and 0.25 mm touch offset give (12, s, 2.25) mm for the world guide. Front, left and top and the mm, rad and share labels are independently fixed by the inspection contract.
- * @evidence contracts/development/common.md#meaningful-documentation Original source controls, asymmetric guide coordinates and unit labels are checked alongside view selection, missing scalar evidence and independent factory failures.
+ * 1. Native whole views include front/left/top while legacy direction order
+ *    remains unchanged.
+ * 2. Source-only needs an admitted case and rejects ambiguous flag values.
+ * 3. An asymmetric source uses its actual axis and touch-aware guides, with
+ *    mm/rad/share retained.
+ * 4. Original interpolation controls and feature height/shift nets remain the same
+ *    objects.
+ * 5. Failed factories and one invalid scalar remain named, while other original
+ *    readings survive without physical2.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the actual new source/view boundaries with one small made source, never a person constructor, renderer, reference file or realization.
+ * @evidence contracts/development/testing.md#independent-expectations Literal source origin10/s/2mm and extreme2mm plus touch0.25mm give the independently expected world guide12/s/2.25mm; required front/left/top and distinct unit labels come from the inspection contract.
+ * @evidence contracts/development/testing.md#distinguishing-cases The valid asymmetric source accompanies a duplicate-station scalar, a throwing factory, unavailable axis2 and malformed source-only selections in one accumulated round.
+ * @evidence contracts/development/testing.md#execution-ownership Exercises source definitions and CLI/view selection only, with no whole person, filesystem, source solver or renderer.
+ * @evidence contracts/development/common.md#meaningful-documentation Five numbered scenarios distinguish original controls, evaluated points, physical2 and successful raw/skin capture.
  */
 export function test_human_capture_originals(): void {
   const failures: string[] = [];

@@ -33,8 +33,8 @@ export interface IAutoMovieViolationCollector {
   ): void;
 
   /**
-   * Finite range check `[min, max]`; pushes a `range` violation unless `value`
-   * is a finite number inside it. `value` is `unknown` so a field read off an
+   * Range check `[min, max]`; pushes a `range` violation unless `value` is a
+   * finite number inside it. `value` is `unknown` so a field read off an
    * untyped payload is narrowed here rather than cast to `number` first. Failed
    * string conversion changes only the diagnostic representation to `an
    * uninspectable value`; the finding retains the original value.
@@ -59,8 +59,7 @@ export interface IAutoMovieViolationCollector {
 
   /**
    * Checks a direction that need not be unit length: one `range` violation at
-   * `<path>.<axis>` per non-finite component, or, when every component is
-   * finite, one at `path` if the length is `1e-12` or shorter.
+   * `path` when it has no representable length above `1e-12`.
    *
    * @param path Violation path of the checked vector.
    * @param value Direction to check; a finite measured length above 1e-12
@@ -80,8 +79,8 @@ export interface IAutoMovieViolationCollector {
   positive(path: string, value: number | undefined, label: string): void;
 
   /**
-   * Pushes a `range` violation at `path` when a quaternion's norm is not finite
-   * or differs from 1 by more than `1e-6`, reporting the norm.
+   * Pushes a `range` violation at `path` when a quaternion's norm differs from
+   * 1 by more than `1e-6`, reporting the norm.
    *
    * @param path Violation path of the checked rotation.
    * @param value Quaternion that must be a unit rotation.

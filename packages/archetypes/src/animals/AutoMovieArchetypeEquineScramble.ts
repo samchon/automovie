@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
@@ -9,14 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../core";
+import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquineBank } from "./AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { QuadrupedRidePose } from "./quadruped/QuadrupedRidePose";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep
@@ -113,7 +111,7 @@ export namespace AutoMovieArchetypeEquineScramble {
    * @throws {AutoMovieArchetypeRefusal} For a leg that is not a straight climb
    *   over footing with a run-out at its top, a face its hooves hold or one
    *   steeper than `AutoMovieArchetypeEquineBank.STEEPEST`, a bound climbing
-   *   beyond `CLIMB` of the fore's reach, and nonfinite or overlapping blends.
+   *   beyond `CLIMB` of the fore's reach, and overlapping blends.
    */
   export function admit(
     archetype: string,
@@ -125,7 +123,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     reach: number,
   ): IWindow {
-    const refuse = (reason: string): never => {
+    function refuse(reason: string): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -135,20 +133,20 @@ export namespace AutoMovieArchetypeEquineScramble {
         reason,
         fix: "Scramble a straight climb over authored footing, steeper than the face's friction holds and no steeper than the technique's bound, in bounds the fores reach, with a run-out leg at its top.",
       });
-    };
-    if (leg.kind !== "straight" || leg.reverse || !((leg.rise ?? 0) > 0))
+    }
+    if (leg.kind !== "straight" || leg.reverse || (leg.rise ?? 0) <= 0)
       return refuse("A bank scramble needs a straight forward climb");
     if (footing === undefined)
       return refuse("A bank scramble needs the face as authored footing");
     if (index === legs - 1)
       return refuse("A bank scramble needs a run-out leg over the top edge");
     const { friction, bound, entry, exit } = technique;
-    if (!(friction >= 0) || technique.source.length === 0)
+    if (friction < 0 || technique.source.length === 0)
       return refuse(
         "A bank scramble states the face's friction and its source",
       );
     const grade: number = leg.rise! / leg.length;
-    if (!(grade > friction))
+    if (grade <= friction)
       return refuse(
         `The face's grade ${grade} is held by its friction ${friction}: the hooves do not slip, so the horse walks up it`,
       );
@@ -156,7 +154,7 @@ export namespace AutoMovieArchetypeEquineScramble {
       return refuse(
         `The face's grade ${grade} is steeper than a scramble's ${AutoMovieArchetypeEquineBank.STEEPEST}`,
       );
-    if (!(bound > 0 && bound <= leg.length))
+    if (bound <= 0 || bound > leg.length)
       return refuse("A bound covers a positive share of the face");
     if (grade * bound > CLIMB * reach)
       return refuse(
@@ -165,7 +163,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
     const from: number = plan.when(span.from);
     const to: number = plan.when(span.from + span.span);
-    if (!(entry > 0 && exit > 0 && entry + exit <= to - from))
+    if (entry <= 0 || exit <= 0 || entry + exit > to - from)
       return refuse(
         "A bank scramble blends in and out over positive blends within the face",
       );
@@ -215,6 +213,8 @@ export namespace AutoMovieArchetypeEquineScramble {
       (w: IWindow): boolean => seconds > w.from && seconds < w.to,
     );
     if (window === undefined || footing === undefined) return goal;
+    const active: IWindow = window;
+    const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
     const amount: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(
         1,
@@ -228,18 +228,16 @@ export namespace AutoMovieArchetypeEquineScramble {
     const start: number = bounds[k]!;
     const end: number = bounds[k + 1]!;
     const middle: number = (start + end) / 2;
-    const foothold = (
-      at: number,
-    ): AutoMovieArchetypeQuadrupedFooting.ILanding => {
-      const placed: IAutoMovieTransform = window.place(at);
-      return footing.landing(
+    function foothold(at: number): AutoMovieArchetypeQuadrupedFooting.ILanding {
+      const placed: IAutoMovieTransform = active.place(at);
+      return ground.landing(
         AutoMovieEngineVector3.add(
           placed.translation,
           AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
         ),
         placed.rotation,
       );
-    };
+    }
     // A fore stands from a bound's middle to its end and swings from its start to its middle; a hind the other way round.
     const swinging: boolean = fore ? seconds < middle : seconds >= middle;
     const left: number = fore ? start - (end - start) / 2 : start;
@@ -254,7 +252,11 @@ export namespace AutoMovieArchetypeEquineScramble {
     const to: AutoMovieArchetypeQuadrupedFooting.ILanding = swinging
       ? foothold(lands)
       : from;
-    const world: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(from.point, to.point, share);
+    const world: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      from.point,
+      to.point,
+      share,
+    );
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       placement.rotation,
     );

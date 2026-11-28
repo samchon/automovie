@@ -1,10 +1,7 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import {
-  AutoMovieArchetypeEnvironmentFurnishing
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { AutoMovieEngineFilm, AutoMovieEngineQuaternion } from "@automovie/engine";
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieEnvironment,
@@ -16,6 +13,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
 /** A world box: the corners of a turned rest box, enclosed per axis. */
@@ -72,60 +71,53 @@ const ROLES: Readonly<Record<string, readonly string[]>> = {
  * @evidence contracts/development/common.md#meaningful-documentation Checks staged room-kit positions, anchors, reserved clearances and model roles. Exercises bedroom sizes on each side of the limit, single- and two-cook kitchens, seed variants and two sofa-table gaps.
  */
 export function test_environment_room_kits(): void {
-  const build: (
-    use: IAutoMovieEnvironmentModule,
-    seed?: number,
-  ) => IAutoMovieEnvironment = (
+  function build(
     use: IAutoMovieEnvironmentModule,
     seed: number = 3,
-  ): IAutoMovieEnvironment =>
-    AutoMovieArchetypeEnvironment.create({ id: "flat", seed, items: { room: { use } } });
-  const modelOf: (
+  ): IAutoMovieEnvironment {
+    return AutoMovieArchetypeEnvironment.create({
+      id: "flat",
+      seed,
+      items: { room: { use } },
+    });
+  }
+  function modelOf(
     environment: IAutoMovieEnvironment,
     role: string,
-  ) => IAutoMovieModel = (
-    environment: IAutoMovieEnvironment,
-    role: string,
-  ): IAutoMovieModel =>
-    environment.runtime.models.find(
+  ): IAutoMovieModel {
+    return environment.runtime.models.find(
       (model: IAutoMovieModel): boolean => model.id === `flat/room/${role}`,
     )!;
-  const restOf: (
+  }
+  function restOf(
     environment: IAutoMovieEnvironment,
     role: string,
-  ) => IAutoMoviePropBox = (
-    environment: IAutoMovieEnvironment,
-    role: string,
-  ): IAutoMoviePropBox =>
-    AutoMovieEngineFilm.computeModelRestExtent(modelOf(environment, role))!;
-  const box: (environment: IAutoMovieEnvironment, role: string) => IBox = (
-    environment: IAutoMovieEnvironment,
-    role: string,
-  ): IBox => {
+  ): IAutoMoviePropBox {
+    return AutoMovieEngineFilm.computeModelRestExtent(
+      modelOf(environment, role),
+    )!;
+  }
+  function box(environment: IAutoMovieEnvironment, role: string): IBox {
     const frame: IAutoMovieTransform = environment.anchors[`room/${role}`]!;
     const rest: IAutoMoviePropBox = restOf(environment, role);
     const corners: IAutoMovieVector3[] = [];
     for (const x of [rest.min.x, rest.max.x])
       for (const y of [rest.min.y, rest.max.y])
         for (const z of [rest.min.z, rest.max.z]) {
-          const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            frame.rotation,
-            { x, y, z },
-          );
+          const turned: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x, y, z });
           corners.push({
             x: frame.translation.x + turned.x,
             y: frame.translation.y + turned.y,
             z: frame.translation.z + turned.z,
           });
         }
-    const pick: (
+    function pick(
       axis: "x" | "y" | "z",
       reduce: (...values: number[]) => number,
-    ) => number = (
-      axis: "x" | "y" | "z",
-      reduce: (...values: number[]) => number,
-    ): number =>
-      reduce(...corners.map((p: IAutoMovieVector3): number => p[axis]));
+    ): number {
+      return reduce(...corners.map((p: IAutoMovieVector3): number => p[axis]));
+    }
     return {
       min: {
         x: pick("x", Math.min),
@@ -138,17 +130,13 @@ export function test_environment_room_kits(): void {
         z: pick("z", Math.max),
       },
     };
-  };
-  const fits: (
+  }
+  function fits(
     environment: IAutoMovieEnvironment,
     kit: string,
     roomSize: { width: number; depth: number },
-  ) => boolean = (
-    environment: IAutoMovieEnvironment,
-    kit: string,
-    roomSize: { width: number; depth: number },
-  ): boolean =>
-    ROLES[kit]!.every((role: string): boolean => {
+  ): boolean {
+    return ROLES[kit]!.every((role: string): boolean => {
       const b: IBox = box(environment, role);
       const affordances: readonly IAutoMovieAffordance[] =
         modelOf(environment, role).affordances ?? [];
@@ -164,6 +152,7 @@ export function test_environment_room_kits(): void {
         )
       );
     });
+  }
 
   // Stated rooms.
   const LIVING = { width: 5, depth: 4.5 };
@@ -172,7 +161,10 @@ export function test_environment_room_kits(): void {
     AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ room: LIVING }),
   );
   const office: IAutoMovieEnvironment = build(
-    AutoMovieArchetypeEnvironmentFurnishing.officeKit({ room: OFFICE, desks: 3 }),
+    AutoMovieArchetypeEnvironmentFurnishing.officeKit({
+      room: OFFICE,
+      desks: 3,
+    }),
   );
 
   // The bedroom's bound comes from the drawn bed, read from a roomy build.
@@ -207,7 +199,10 @@ export function test_environment_room_kits(): void {
   );
   const KITCHEN = { width: runWidth + 0.3, depth: frontage + 1.1 };
   const kitchen: IAutoMovieEnvironment = build(
-    AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ room: KITCHEN, cooks: 1 }),
+    AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({
+      room: KITCHEN,
+      cooks: 1,
+    }),
   );
 
   const facts: Record<string, boolean> = namedFacts([
@@ -261,10 +256,12 @@ export function test_environment_room_kits(): void {
           const chair: IAutoMovieTransform =
             office.anchors[`room/desk-${index}/chair`]!;
           const desk: IBox = box(office, `desk-${index}`);
-          const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            chair.rotation,
-            { x: 0, y: 0, z: 1 },
-          );
+          const forward: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(chair.rotation, {
+              x: 0,
+              y: 0,
+              z: 1,
+            });
           return (
             forward.x * ((desk.min.x + desk.max.x) / 2 - chair.translation.x) +
               forward.z *
@@ -299,16 +296,12 @@ export function test_environment_room_kits(): void {
       "reseeding changes the sofa and the coffee table follows it at tableGap",
       (): boolean => {
         // A sofa place has one fixed width, so a seed changes its depth.
-        const sofaDepth: (environment: IAutoMovieEnvironment) => number = (
-          environment: IAutoMovieEnvironment,
-        ): number => {
+        function sofaDepth(environment: IAutoMovieEnvironment): number {
           const rest: IAutoMoviePropBox = restOf(environment, "sofa");
           return rest.max.z - rest.min.z;
-        };
-        const follows: (gap: number | undefined) => boolean = (
-          gap: number | undefined,
-        ): boolean =>
-          [3, 4].every((seed: number): boolean => {
+        }
+        function follows(gap: number | undefined): boolean {
+          return [3, 4].every((seed: number): boolean => {
             const room: IAutoMovieEnvironment = build(
               AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({
                 room: LIVING,
@@ -326,6 +319,7 @@ export function test_environment_room_kits(): void {
               ) && nclose(coffee.min.z - sofa.max.z, gap ?? 0.45, 1e-9)
             );
           });
+        }
         return (
           Math.abs(
             sofaDepth(living) -
@@ -349,10 +343,16 @@ export function test_environment_room_kits(): void {
         [
           (): IAutoMovieEnvironment =>
             build(
-              AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ room: LIVING }),
+              AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({
+                room: LIVING,
+              }),
             ),
           (): IAutoMovieEnvironment =>
-            build(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ room: BEDROOM })),
+            build(
+              AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({
+                room: BEDROOM,
+              }),
+            ),
           (): IAutoMovieEnvironment =>
             build(
               AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({

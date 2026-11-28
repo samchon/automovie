@@ -1,19 +1,25 @@
 import { FamilyConicCaseSelection as Input } from "../../../reference-conics/FamilyConicCaseSelection";
 
 /**
- * Capture input chooses one resolved artifact case without solving or falling back.
+ * Capture input chooses one resolved artifact case without solving or falling
+ * back.
  *
  * Scenarios:
+ *
  * 1. Selecting the second case retains that exact case and field object.
  * 2. Missing, infeasible, unavailable and duplicate cases are refused.
  * 3. An old schema, missing fingerprint and mismatched fingerprint are refused.
- * 4. A stage whose bundle digest is the one the round recorded at build is admitted although a source file has
- *    changed since, and the recorded source digest is kept; a stage from another build, a stage the round never
- *    built, a round with no bundle record and a malformed record are each refused by the stage's name.
+ * 4. A stage whose bundle digest is the one the round recorded at build is
+ *    admitted although a source file has changed since, and the recorded source
+ *    digest is kept; a stage from another build, a stage the round never built,
+ *    a round with no bundle record and a malformed record are each refused by
+ *    the stage's name.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual shared selection boundary and observes selected identity or refusal, without a figure or filesystem.
  * @evidence contracts/development/testing.md#independent-expectations Literal ids and source digests identify the requested second record; explicit unresolved statuses cannot be successful captures.
- * @evidence contracts/development/common.md#meaningful-documentation Selection checks second-record identity, missing or unavailable case states, schema and fingerprint refusals, and a stage tied to its recorded build digest.
+ * @evidence contracts/development/testing.md#distinguishing-cases A valid second-case counterpart accompanies every malformed selection and fingerprint in one accumulated round.
+ * @evidence contracts/development/testing.md#execution-ownership Small made input records only; no anatomy, constructor, solver, renderer or process.
+ * @evidence contracts/development/common.md#meaningful-documentation Names three numbered selection, status and provenance scenarios.
  */
 export function test_human_capture_case_selection(): void {
   const first: {
@@ -105,37 +111,64 @@ export function test_human_capture_case_selection(): void {
   // Scenario 4: a stage is bound to its round by its bundle, not by the working tree.
   const round: Input.IArtifact<typeof first> = {
     ...artifact,
-    bundles: { "FamilyConicFigure.cjs": "d".repeat(64), "FamilyConicNativeRound.cjs": "e".repeat(64) },
+    bundles: {
+      "FamilyConicFigure.cjs": "d".repeat(64),
+      "FamilyConicNativeRound.cjs": "e".repeat(64),
+    },
   };
   try {
     // The working tree's made.ts would now hash to "b"...: it is not consulted, so the stage is admitted.
-    Input.bundle(round.bundles, { name: "FamilyConicFigure.cjs", sha256: "D".repeat(64) });
+    Input.bundle(round.bundles, {
+      name: "FamilyConicFigure.cjs",
+      sha256: "D".repeat(64),
+    });
     if (Input.select(round, "second", round.sourceHashes) !== second)
       failures.push("the round's own stage did not retain the second case");
     if (round.sourceHashes["packages/human/src/made.ts"] !== "a".repeat(64))
-      failures.push("the source digest recorded at build was not kept for the receipt");
+      failures.push(
+        "the source digest recorded at build was not kept for the receipt",
+      );
   } catch (error: unknown) {
-    failures.push("a source saved after the build refused the round's own stage: " + String(error));
+    failures.push(
+      "a source saved after the build refused the round's own stage: " +
+        String(error),
+    );
   }
   const strangers: { name: string; read: () => unknown; names: string }[] = [
     {
       name: "stage from another build",
-      read: (): unknown => Input.bundle(round.bundles, { name: "FamilyConicFigure.cjs", sha256: "f".repeat(64) }),
+      read: (): unknown =>
+        Input.bundle(round.bundles, {
+          name: "FamilyConicFigure.cjs",
+          sha256: "f".repeat(64),
+        }),
       names: "FamilyConicFigure.cjs",
     },
     {
       name: "stage the round never built",
-      read: (): unknown => Input.bundle(round.bundles, { name: "FamilyConicOther.cjs", sha256: "d".repeat(64) }),
+      read: (): unknown =>
+        Input.bundle(round.bundles, {
+          name: "FamilyConicOther.cjs",
+          sha256: "d".repeat(64),
+        }),
       names: "FamilyConicOther.cjs",
     },
     {
       name: "round without a bundle record",
-      read: (): unknown => Input.bundle(artifact.bundles, { name: "FamilyConicFigure.cjs", sha256: "d".repeat(64) }),
+      read: (): unknown =>
+        Input.bundle(artifact.bundles, {
+          name: "FamilyConicFigure.cjs",
+          sha256: "d".repeat(64),
+        }),
       names: "FamilyConicFigure.cjs",
     },
     {
       name: "malformed bundle record",
-      read: (): unknown => Input.bundle({ "FamilyConicFigure.cjs": "short" }, { name: "FamilyConicFigure.cjs", sha256: "d".repeat(64) }),
+      read: (): unknown =>
+        Input.bundle(
+          { "FamilyConicFigure.cjs": "short" },
+          { name: "FamilyConicFigure.cjs", sha256: "d".repeat(64) },
+        ),
       names: "FamilyConicFigure.cjs",
     },
   ];
@@ -147,7 +180,10 @@ export function test_human_capture_case_selection(): void {
       message = error instanceof Error ? error.message : String(error);
     }
     if (message === null) failures.push(scenario.name + " was accepted");
-    else if (!message.includes(scenario.names)) failures.push(scenario.name + " was refused without naming " + scenario.names);
+    else if (!message.includes(scenario.names))
+      failures.push(
+        scenario.name + " was refused without naming " + scenario.names,
+      );
   }
   for (const scenario of cases) {
     let refused: boolean = false;

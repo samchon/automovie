@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalJointChart, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalJointChart,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
@@ -32,19 +35,21 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  */
 export function test_engine_physics_physical_joint_chart(): void {
   const order: IAutoMoviePhysicalJointAxis["axis"][] = ["z", "y", "x"];
-  const axis = (
+  function axis(
     name: IAutoMoviePhysicalJointAxis["axis"],
     minimum: number,
     maximum: number,
-  ): IAutoMoviePhysicalJointAxis => ({
-    axis: name,
-    minimum,
-    maximum,
-    stiffness: 50,
-    damping: 5,
-    maximumTorque: 100,
-    channel: name,
-  });
+  ): IAutoMoviePhysicalJointAxis {
+    return {
+      axis: name,
+      minimum,
+      maximum,
+      stiffness: 50,
+      damping: 5,
+      maximumTorque: 100,
+      channel: name,
+    };
+  }
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const joint: IAutoMoviePhysicalJoint = {
     id: "shoulder",
@@ -62,28 +67,31 @@ export function test_engine_physics_physical_joint_chart(): void {
     { position: zero, rotation: identity };
 
   // 1. Inside the chart box, past it in the independent reading.
-  const inside: IAutoMovieQuaternion = AutoMovieEnginePhysicalJointChart.compose(
-    order,
-    [1.2, 0.9, 0.4],
-  );
+  const inside: IAutoMovieQuaternion =
+    AutoMovieEnginePhysicalJointChart.compose(order, [1.2, 0.9, 0.4]);
   const twist: number = 2 * Math.atan2(inside.y, inside.w);
   if (!(twist > 1))
     failures.push(`the independent y reads ${twist}, not past its end`);
-  const measured = AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, rest, {
-    position: zero,
-    rotation: inside,
-  });
+  const measured = AutoMovieEnginePhysics.measurePhysicalJointLimits(
+    joint,
+    rest,
+    {
+      position: zero,
+      rotation: inside,
+    },
+  );
   if (measured.some((c): boolean => c.violation > PhysicalTolerance.ROUNDING))
     failures.push(
       `the solver measures an excess inside: ${JSON.stringify(measured)}`,
     );
-  const still: IAutoMovieVector3 = AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-    inside,
-    joint.axes,
-    zero,
-    dt,
-    order,
-  );
+  const still: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+      inside,
+      joint.axes,
+      zero,
+      dt,
+      order,
+    );
   if (Math.hypot(still.x, still.y, still.z) > PhysicalTolerance.ACCUMULATED)
     failures.push(`a zero request inside projects to ${JSON.stringify(still)}`);
   const command = AutoMovieEnginePhysics.physicalJointMotorCommand({
@@ -100,13 +108,14 @@ export function test_engine_physics_physical_joint_chart(): void {
       failures.push(
         `the PD at its target commands ${commanded.speed} rad/s on ${commanded.axis}`,
       );
-  const held: IAutoMovieVector3 = AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-    inside,
-    joint.axes,
-    { x: 0, y: 0.5 / dt, z: 0 },
-    dt,
-    order,
-  );
+  const held: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+      inside,
+      joint.axes,
+      { x: 0, y: 0.5 / dt, z: 0 },
+      dt,
+      order,
+    );
   if (Math.abs(held.y * dt - 0.1) > PhysicalTolerance.ACCUMULATED)
     failures.push(
       `a request past y's end is held to ${held.y * dt} rad over the substep, not 0.1`,
@@ -117,17 +126,22 @@ export function test_engine_physics_physical_joint_chart(): void {
     order,
     [1.2, 1.1, 0.4],
   );
-  const excess: number = AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, rest, {
-    position: zero,
-    rotation: past,
-  }).find((c): boolean => c.axis === "y")!.violation;
-  const back: IAutoMovieVector3 = AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-    past,
-    joint.axes,
-    zero,
-    dt,
-    order,
-  );
+  const excess: number = AutoMovieEnginePhysics.measurePhysicalJointLimits(
+    joint,
+    rest,
+    {
+      position: zero,
+      rotation: past,
+    },
+  ).find((c): boolean => c.axis === "y")!.violation;
+  const back: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+      past,
+      joint.axes,
+      zero,
+      dt,
+      order,
+    );
   if (Math.abs(excess - 0.1) > PhysicalTolerance.ACCUMULATED)
     failures.push(`the solver measures y's excess ${excess}, not 0.1`);
   if (Math.abs(back.y * dt + excess) > PhysicalTolerance.ACCUMULATED)

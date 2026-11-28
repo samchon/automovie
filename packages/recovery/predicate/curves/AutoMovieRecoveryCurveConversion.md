@@ -39,3 +39,4 @@ Each claim resolves an exact original curve name, span and coefficient address. 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The method indexes known curves once and visits the explicitly bound control references. Geometry outside the converted control list stays owned by the existing copied publication.
+

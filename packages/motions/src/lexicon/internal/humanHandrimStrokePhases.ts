@@ -24,7 +24,7 @@ export function humanHandrimStrokePhases(
   const release: number = approach + push;
   const duration: number = release + recovery;
   for (const [axis, value] of Object.entries({ approach, push, recovery }))
-    if (!(value > 0))
+    if (value <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis,
@@ -36,16 +36,16 @@ export function humanHandrimStrokePhases(
           unit: "s",
           open: "minimum",
         },
-        reason: "the phase needs positive, finite seconds",
+        reason: "the phase needs positive seconds",
         fix: "give a positive duration in seconds for this phase",
       });
-  if (!(approach < release && release < duration))
+  if (approach >= release || release >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
       value: duration,
       feasible: null,
-      reason: "the phase durations do not produce distinct finite times",
+      reason: "the phase durations do not produce distinct times",
       fix: "give positive phase seconds of comparable scale",
     });
   return {

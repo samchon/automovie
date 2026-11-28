@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../AutoMovieArchetypeQuadrupedEquipment";
 
 /** Additional body spheres used by the common equipment preflight. */
@@ -19,11 +19,9 @@ export class QuadrupedEquipmentSolids {
    * Copy body spheres without retaining producer-owned records.
    *
    * @param archetype Producer identity for structured equipment refusals.
-   * @param spheres Emitted sphere identities, positive finite radii and finite
-   *   centres in neutral model metres; the plan supplies an empty list by
-   *   default.
-   * @throws {RangeError} For a nonpositive/nonfinite sphere radius or nonfinite
-   *   centre.
+   * @param spheres Emitted sphere identities, positive radii and centres in
+   *   neutral model metres; the plan supplies an empty list by default.
+   * @throws {RangeError} For a nonpositive sphere radius.
    */
   public constructor(
     archetype: string,
@@ -34,9 +32,9 @@ export class QuadrupedEquipmentSolids {
       (
         sphere: AutoMovieArchetypeQuadrupedEquipment.ISphere,
       ): AutoMovieArchetypeQuadrupedEquipment.ISphere => {
-        if (!(sphere.radius > 0))
+        if (sphere.radius <= 0)
           throw new RangeError(
-            "Additional equipment body spheres must be finite and positive",
+            "Additional equipment body spheres must be positive",
           );
         return {
           id: sphere.id,
@@ -51,19 +49,16 @@ export class QuadrupedEquipmentSolids {
    * Support a horizontal X bridge above every sphere intersecting its
    * footprint.
    *
-   * @param minimum Already admitted finite positive lower height from the
-   *   ordinary trunk envelope, metres.
-   * @param halfSpan Already admitted finite positive bridge half-length along
-   *   X, metres.
-   * @param z Already admitted finite fore-aft bridge plane in the neutral
-   *   model, metres.
-   * @param radius Already admitted finite positive circular bar radius, metres.
-   * @param clearance Already admitted finite nonnegative body separation,
+   * @param minimum Already admitted positive lower height from the ordinary
+   *   trunk envelope, metres.
+   * @param halfSpan Already admitted positive bridge half-length along X,
    *   metres.
-   * @returns A conservative upper support plane; the caller connects the raised
-   *   beam to its rails.
-   * @throws {AutoMovieArchetypeRefusal} If the derived support height is
-   *   nonfinite.
+   * @param z Already admitted fore-aft bridge plane in the neutral model,
+   *   metres.
+   * @param radius Already admitted positive circular bar radius, metres.
+   * @param clearance Already admitted nonnegative body separation, metres.
+   * @returns A conservative upper support plane, Infinity when the outward sum
+   *   overflows; the caller connects the raised beam to its rails.
    */
   public above(
     minimum: number,
@@ -88,10 +83,12 @@ export class QuadrupedEquipmentSolids {
 
     /*
      * Round a finite sum outward, without replacing the physical clearance by a
-     * tolerance.
+     * tolerance. Not `adjacentFloat64`: an overflowed sum stays Infinity and
+     * the largest finite sum rounds outward into it, where the shared finite
+     * stepper throws.
      */
     function up(value: number): number {
-      if (value === Infinity || value === -Infinity) return value;
+      if (Math.abs(value) === Infinity) return value;
       if (value === 0) return Number.MIN_VALUE;
       view.setFloat64(0, value, false);
       view.setBigUint64(
@@ -104,18 +101,16 @@ export class QuadrupedEquipmentSolids {
   }
 
   /**
-   * Admit a real finite capped cylinder against each additional body sphere.
+   * Admit a real capped cylinder against each additional body sphere.
    *
    * @param id Cylinder identity used by refusal facts.
-   * @param radius Already admitted positive finite cylinder radius, metres.
-   * @param from First admitted finite cylinder endpoint in the neutral model,
-   *   metres.
-   * @param to Second admitted finite endpoint with positive finite span,
-   *   metres.
-   * @param clearance Already admitted finite nonnegative body separation,
-   *   metres; the plan defaults it to zero.
+   * @param radius Already admitted positive cylinder radius, metres.
+   * @param from First admitted cylinder endpoint in the neutral model, metres.
+   * @param to Second admitted endpoint with a positive span, metres.
+   * @param clearance Already admitted nonnegative body separation, metres; the
+   *   plan defaults it to zero.
    * @throws {AutoMovieArchetypeRefusal} If any sphere lacks the required
-   *   cylinder separation, including a nonfinite computed distance.
+   *   cylinder separation.
    */
   public rod(
     id: string,
@@ -143,7 +138,7 @@ export class QuadrupedEquipmentSolids {
         Math.max(0, radial - radius),
         Math.max(0, -axial, axial - length),
       );
-      if (!(distance >= sphere.radius + clearance))
+      if (distance < sphere.radius + clearance)
         this.refuse(
           id,
           { radius, from, to, clearance, sphere: sphere.id },
@@ -156,13 +151,12 @@ export class QuadrupedEquipmentSolids {
    * Admit a real axis-aligned side pad against each additional body sphere.
    *
    * @param id Side-pad identity used by geometry and refusal facts.
-   * @param size Already admitted positive finite full box lengths, metres.
-   * @param at Already admitted finite box centre in the neutral model frame,
-   *   metres.
-   * @param clearance Already admitted finite nonnegative body separation,
-   *   metres; the plan defaults it to zero.
+   * @param size Already admitted positive full box lengths, metres.
+   * @param at Already admitted box centre in the neutral model frame, metres.
+   * @param clearance Already admitted nonnegative body separation, metres; the
+   *   plan defaults it to zero.
    * @throws {AutoMovieArchetypeRefusal} If any sphere lacks the required box
-   *   separation, including a nonfinite engine distance.
+   *   separation.
    */
   public box(
     id: string,
@@ -185,13 +179,14 @@ export class QuadrupedEquipmentSolids {
       halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },
     };
     for (const sphere of this.#spheres) {
-      const distance: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-        pose,
-        shape,
-        sphere.centre,
-        sphere.centre,
-      );
-      if (!(distance >= sphere.radius + clearance))
+      const distance: number =
+        AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+          pose,
+          shape,
+          sphere.centre,
+          sphere.centre,
+        );
+      if (distance < sphere.radius + clearance)
         this.refuse(id, { size, at, clearance, sphere: sphere.id }, sphere.id);
     }
   }
@@ -202,8 +197,7 @@ export class QuadrupedEquipmentSolids {
    * Parameter axis: Equipment part or derived support identity.
    * Parameter value: Original geometry and obstacle facts, without an invented
    * feasible interval.
-   * Parameter obstacle: Interfering body-sphere identity or nonfinite
-   * support-envelope description.
+   * Parameter obstacle: Interfering body-sphere identity.
    * Always, retaining only ordinary request
    * facts and an actionable authored-fit correction.
    */

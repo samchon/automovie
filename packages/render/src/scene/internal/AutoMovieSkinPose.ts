@@ -55,13 +55,7 @@ export class AutoMovieSkinPose {
   /*
    * Rest sphere and weighted joints of a geometry at its attribute versions.
    */
-  private rest: {
-    geometry: THREE.BufferGeometry | null;
-    version: string;
-    centre: THREE.Vector3;
-    radius: number;
-    used: Int32Array;
-  } = {
+  private rest: IRest = {
     geometry: null,
     version: "",
     centre: new THREE.Vector3(),
@@ -122,15 +116,12 @@ export class AutoMovieSkinPose {
         ? this.key
         : new Float64Array(size);
     let same: boolean = key === this.key;
-    const put: (at: number, value: number) => void = (
-      at: number,
-      value: number,
-    ): void => {
+    function put(at: number, value: number): void {
       if (key[at] !== value) {
         key[at] = value;
         same = false;
       }
-    };
+    }
     put(0, AutoMovieSkinBlend.versionOf(position));
     put(1, indices.version);
     put(2, weights.version);
@@ -346,7 +337,7 @@ export class AutoMovieSkinPose {
           );
           if (dot < least) least = dot;
         }
-      if (!(least > MINIMUM_ALIGNMENT)) return false;
+      if (least <= MINIMUM_ALIGNMENT) return false;
       spread /= least;
     }
     sphere.center.copy(images[anchor]!);
@@ -440,3 +431,11 @@ const IDENTITY: THREE.Matrix4 = new THREE.Matrix4();
 const _matrix: THREE.Matrix4 = new THREE.Matrix4();
 const _rotation: THREE.Quaternion = new THREE.Quaternion();
 const _point: THREE.Vector3 = new THREE.Vector3();
+
+interface IRest {
+  geometry: THREE.BufferGeometry | null;
+  version: string;
+  centre: THREE.Vector3;
+  radius: number;
+  used: Int32Array;
+}

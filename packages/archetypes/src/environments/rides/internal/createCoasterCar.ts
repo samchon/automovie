@@ -17,7 +17,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
  * Returns: A generated model with seat and boarding affordances.
  */
 export function createCoasterCar(id: string = "coaster-car"): IAutoMovieModel {
-  const part = (
+  function part(
     name: string,
     material: string,
     x: number,
@@ -26,17 +26,19 @@ export function createCoasterCar(id: string = "coaster-car"): IAutoMovieModel {
     width: number,
     height: number,
     depth: number,
-  ): IAutoMovieModelPart => ({
-    id: name,
-    name: null,
-    attachedBone: null,
-    material,
-    geometry: {
-      type: "primitive",
-      shape: { type: "box", width, height, depth },
-    },
-    transform: AutoMovieArchetypeFrame.upright({ x, y, z }),
-  });
+  ): IAutoMovieModelPart {
+    return {
+      id: name,
+      name: null,
+      attachedBone: null,
+      material,
+      geometry: {
+        type: "primitive",
+        shape: { type: "box", width, height, depth },
+      },
+      transform: AutoMovieArchetypeFrame.upright({ x, y, z }),
+    };
+  }
 
   /*
    * The boarding and seating heights are the tops of the floor and cushion.

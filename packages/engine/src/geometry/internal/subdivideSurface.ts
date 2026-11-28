@@ -4,6 +4,7 @@ import type {
   IAutoMovieSubdivisionSurface,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { admitSubdivisionCage } from "./admitSubdivisionCage";
 import { evaluateSubdivisionLevel } from "./evaluateSubdivisionLevel";
 import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
@@ -47,11 +48,7 @@ import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
 export function subdivideSurface(
   props: IAutoMovieSubdivideSurface.IProps,
 ): IAutoMovieSubdivisionSurface {
-  if (
-    !Number.isSafeInteger(props.levels) ||
-    props.levels < 1 ||
-    props.levels > MAX_LEVELS
-  )
+  if (props.levels < 1 || props.levels > MAX_LEVELS)
     throw new Error(
       `subdivision levels must be an integer from 1 to ${MAX_LEVELS}`,
     );
@@ -65,7 +62,8 @@ export function subdivideSurface(
     surface.normals,
     surface.uvs,
   ])
-    if (field?.some((value: number): boolean => !Number.isFinite(value)))
+    // Detects overflow of this code's own refinement, not an invalid input.
+    if (field?.some(overflowsBinary64))
       throw new Error("Subdivision surface arithmetic must remain finite");
   return surface;
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -49,13 +52,15 @@ export namespace walkReachHeld {
       root,
       AutoMovieEngineQuaternion.rotateVector(upright, body.rest.get("hips")!),
     );
-    const at: (side: AutoMovieHumanSide) => IAutoMovieVector3 = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function at(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         centre,
-        AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(joints[side], centre)),
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(joints[side], centre),
+        ),
       );
+    }
     return { rotation, hips: { left: at("left"), right: at("right") } };
   }
 }

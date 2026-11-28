@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -134,9 +137,9 @@ export namespace HumanSword {
    * Parameter context: The action's context.
    * Returns: The setup.
    */
-  export const setup = (
+  export function setup(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IWield>,
-  ): IAutoMovieMotionHumanSword.ISetup => {
+  ): IAutoMovieMotionHumanSword.ISetup {
     const p: IAutoMovieMotionHumanSword.IWield = context.params;
     const side: AutoMovieHumanSide = p.hand ?? "right";
     const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld(
@@ -186,7 +189,7 @@ export namespace HumanSword {
       skill: (pair: readonly [number, number]): number =>
         HumanSkill.quantity(context.skill, "speed", pair[0], pair[1]),
     };
-  };
+  }
 
   /*
    * Read an attack's target, line and advance: the target named, or with none a
@@ -195,11 +198,11 @@ export namespace HumanSword {
    * shoulder, the centre of the fencing target; and with no advance named the
    * least that reaches.
    */
-  export const aim = (
+  export function aim(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
     s: IAutoMovieMotionHumanSword.ISetup,
     span: number,
-  ): IAutoMovieMotionHumanSword.IAim => {
+  ): IAutoMovieMotionHumanSword.IAim {
     const p: IAutoMovieMotionHumanSword.IAttack = context.params;
     const root: IAutoMovieVector3 = context.entry.posture.root;
     const given: IAutoMovieVector3 | undefined =
@@ -208,7 +211,11 @@ export namespace HumanSword {
         : context.aim(p.target, context.start).point;
     const line: IAutoMovieVector3 = StrikingTarget.line(
       root,
-      given ?? AutoMovieEngineVector3.add(root, s.world({ out: 0, up: 0, forward: 1 })),
+      given ??
+        AutoMovieEngineVector3.add(
+          root,
+          s.world({ out: 0, up: 0, forward: 1 }),
+        ),
       context.entry.posture.yaw,
     );
     const yaw: number = StrikingTarget.heading(line);
@@ -216,19 +223,28 @@ export namespace HumanSword {
     // The arm reaches a target `span` nearer than the held thing's landing
     // part: the target lies within reach where it is no farther from the
     // shoulder than `REACH` of the arm and that span together.
-    const within = (
+    function within(
       candidate: IAutoMovieMotionHumanStrikingAdvance.Advance,
       travel: number = StrikingAdvance.travel(context, candidate),
-    ): boolean =>
-      given === undefined ||
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          given,
-          StrikingBlade.shoulder(context, s.tool.side, candidate, line, travel),
-        ),
-      ) -
-        span <=
-        REACH * s.arm;
+    ): boolean {
+      return (
+        given === undefined ||
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            given,
+            StrikingBlade.shoulder(
+              context,
+              s.tool.side,
+              candidate,
+              line,
+              travel,
+            ),
+          ),
+        ) -
+          span <=
+          REACH * s.arm
+      );
+    }
 
     // With no advance named, the least one that reaches: none, step, lunge.
     const advance: IAutoMovieMotionHumanStrikingAdvance.Advance =
@@ -293,7 +309,7 @@ export namespace HumanSword {
           ? context.entry.posture
           : StrikingAdvance.stood(context, s.tool.side, line, travel, null),
     };
-  };
+  }
 
   /*
    * The clock of an attack (`HumanSwordTiming.timed`).
@@ -304,10 +320,10 @@ export namespace HumanSword {
    * The blade hand's grip frame as the entry pose holds it, world: where a
    * stroke leaves from and returns to.
    */
-  export const held = (
+  export function held(
     context: Pick<IAutoMovieMotionHumanActionContext, HeldContext>,
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+  ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const bones: ReturnType<typeof poseBones> = poseBones(
       context.body,
       context.entry.pose,
@@ -316,7 +332,7 @@ export namespace HumanSword {
       point: HumanHand.frame(context.body, bones, side, "grip").point,
       rotation: bones.get(`${side}Hand`)!.worldRotation,
     };
-  };
+  }
 
   /*
    * The share of its path an attack runs: all of it, a feint's shown share, or,
@@ -330,7 +346,7 @@ export namespace HumanSword {
    * the path where it never crosses; the defender is measured as the attacker,
    * as `aim`'s stand-in opponent is.
    */
-  export const stopped = (
+  export function stopped(
     context: Pick<
       IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
       StoppedContext
@@ -339,36 +355,45 @@ export namespace HumanSword {
     to: IAutoMovieVector3,
     target: IAutoMovieVector3,
     line: IAutoMovieVector3,
-  ): number => {
+  ): number {
     const params: IAutoMovieMotionHumanSword.IAttack = context.params;
     if (params.feint !== undefined)
       return HumanBound.within("feint", params.feint, 0, 1, "", "both");
     if (params.outcome !== "parried") return 1;
     const guard: number = context.body.measure.forearm;
-    const s0: number = -AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(from, target), line);
-    const s1: number = -AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(to, target), line);
+    const s0: number = -AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(from, target),
+      line,
+    );
+    const s1: number = -AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(to, target),
+      line,
+    );
     if (s0 <= guard) return 0;
     return s1 < guard ? Math.min(1, (s0 - guard) / (s0 - s1)) : 1;
-  };
+  }
 
   /*
    * Whether a parried attack's blade is taken by its parry (`IAttack.taken`),
    * so it has no return and ends where it was stopped; never a feint's.
    */
-  export const taken = (params: IAutoMovieMotionHumanSword.IAttack): boolean =>
-    params.taken === true &&
-    params.outcome === "parried" &&
-    params.feint === undefined;
+  export function taken(params: IAutoMovieMotionHumanSword.IAttack): boolean {
+    return (
+      params.taken === true &&
+      params.outcome === "parried" &&
+      params.feint === undefined
+    );
+  }
 
   /*
    * Where a held blade's weak lies, `THIRDS[0]` of its length back from its
    * point, for a hand frame.
    */
-  export const weak = (
+  export function weak(
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       frame.point,
       AutoMovieEngineQuaternion.rotateVector(
         frame.rotation,
@@ -378,6 +403,7 @@ export namespace HumanSword {
         ),
       ),
     );
+  }
 
   /*
    * What an author can change when a target is out of reach.

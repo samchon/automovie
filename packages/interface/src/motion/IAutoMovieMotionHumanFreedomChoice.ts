@@ -21,31 +21,7 @@ export namespace IAutoMovieMotionHumanFreedomChoice {
    * in the freedom's own unit (degrees or metres); 0 holds the freedom at its
    * tried value.
    */
-  export type Freedom =
-    | {
-        /**
-         * Coordinate-domain discriminant: finite bounded interval or periodic
-         * wrapped coordinate.
-         */
-        kind: "bounded";
-        /** Search increment in the coordinate's own units. */
-        step: number;
-        /** Inclusive lower coordinate bound in the coordinate's own units. */
-        least: number;
-        /** Inclusive upper coordinate bound in the coordinate's own units. */
-        greatest: number;
-      }
-    | {
-        /**
-         * Coordinate-domain discriminant: finite bounded interval or periodic
-         * wrapped coordinate.
-         */
-        kind: "wrapped";
-        /** Search increment in the coordinate's own units. */
-        step: number;
-        /** Positive wrapping period in the coordinate's own units. */
-        period: number;
-      };
+  export type Freedom = IFreedomBounded | IFreedomWrapped;
 
   /** The freedoms of a pose as a law states them for `chosen`. */
   export interface IProblem {
@@ -75,5 +51,33 @@ export namespace IAutoMovieMotionHumanFreedomChoice {
 
     /** The worst of the misses at every instant, metres. */
     miss: number;
+  }
+
+  /** The `kind: "bounded"` variant of `Freedom`. */
+  export interface IFreedomBounded {
+    /**
+     * Coordinate-domain discriminant: finite bounded interval or periodic
+     * wrapped coordinate.
+     */
+    kind: "bounded";
+    /** Search increment in the coordinate's own units. */
+    step: number;
+    /** Inclusive lower coordinate bound in the coordinate's own units. */
+    least: number;
+    /** Inclusive upper coordinate bound in the coordinate's own units. */
+    greatest: number;
+  }
+
+  /** The `kind: "wrapped"` variant of `Freedom`. */
+  export interface IFreedomWrapped {
+    /**
+     * Coordinate-domain discriminant: finite bounded interval or periodic
+     * wrapped coordinate.
+     */
+    kind: "wrapped";
+    /** Search increment in the coordinate's own units. */
+    step: number;
+    /** Positive wrapping period in the coordinate's own units. */
+    period: number;
   }
 }

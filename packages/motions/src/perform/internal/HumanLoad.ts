@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanLoad,
@@ -73,11 +76,14 @@ export namespace HumanLoad {
     return {
       kind: "sustained",
       subject,
-      at: { bone: "hips", point: { x: 0, y: 0, z: 0 } },
+      at: { type: "bone", bone: "hips", point: { x: 0, y: 0, z: 0 } },
       from,
       to,
-      force: (seconds: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.scale(acceleration(seconds), -mass),
+      force: {
+        type: "rule",
+        read: (seconds: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.scale(acceleration(seconds), -mass),
+      },
     };
   }
 
@@ -113,7 +119,7 @@ export namespace HumanLoad {
     gravity: number = AutoMovieEngineGravity.STANDARD,
   ): number {
     const vertical: number = gravity + acceleration.y;
-    if (!(vertical > 0)) return Number.POSITIVE_INFINITY;
+    if (vertical <= 0) return Number.POSITIVE_INFINITY;
     return Math.hypot(acceleration.x, acceleration.z) / vertical;
   }
 

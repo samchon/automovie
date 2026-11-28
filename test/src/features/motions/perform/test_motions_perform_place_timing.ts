@@ -3,13 +3,10 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-import {
-  HumanPerformanceLayers
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import {
-  HumanPerformancePlaceTiming
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceTiming";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
+import { HumanPerformancePlaceTiming } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceTiming";
 
 /** A 4 s plan with its contact at 3 s and events at a quarter, half and end. */
 const PLAN: Pick<
@@ -26,10 +23,11 @@ const PLAN: Pick<
 };
 
 /** A cue track's names and seconds. */
-const listed = (cues: readonly IAutoMovieScheduleCue[]): string =>
-  cues
+function listed(cues: readonly IAutoMovieScheduleCue[]): string {
+  return cues
     .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.seconds}`)
     .join(" ");
+}
 
 /**
  * The schedule's readings of a placed action and a layer:

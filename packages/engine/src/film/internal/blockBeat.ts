@@ -24,7 +24,7 @@ import { validatePerformShotFraming } from "./validatePerformShotFraming";
  * The checks are coherence, not craft:
  *
  * - The script's beat ids are unique, and the plan's beat is one of them;
- * - The beat duration is finite and positive;
+ * - The beat duration is positive;
  * - Every actor intent belongs to a staged scene node, and its timing anchors lie
  *   inside `[0, duration]` in the order listed, because the list order is the
  *   causal order ("the loose before the hit");
@@ -49,7 +49,8 @@ export function blockBeat(
   blocking: IAutoMovieBlocking,
   previous?: IAutoMovieBeatEndState,
 ): IAutoMovieBlockedBeat {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   validateBlockingClock(out, script.beats, blocking);
 
   const nodeIds: Set<string> = new Set(

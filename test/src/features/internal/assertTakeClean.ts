@@ -1,10 +1,12 @@
 import type {
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
+import {
+  type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVerdicts,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 /** One film window the verdicts read. */
@@ -42,7 +44,7 @@ const MARGIN: number = 0.1;
  */
 export function assertTakeClean(
   label: string,
-  take: IAutoMovieMotionHumanPerformance,
+  take: AutoMovieMotionHumanPerformance.IView,
 ): void {
   const acting: IWindow[] = take.performers
     .flatMap(
@@ -70,11 +72,8 @@ export function assertTakeClean(
     else windows.push({ ...window });
   }
   const faults: string[] = windows.flatMap((window: IWindow): string[] => {
-    const report: IAutoMovieMotionHumanVerdicts.IReport = AutoMovieMotionHumanVerdicts.read(
-      take,
-      24,
-      window,
-    );
+    const report: IAutoMovieMotionHumanVerdicts.IReport =
+      AutoMovieMotionHumanVerdicts.read(take, 24, window);
     return report.clean ? [] : [AutoMovieMotionHumanVerdicts.describe(report)];
   });
   TestValidator.predicate(

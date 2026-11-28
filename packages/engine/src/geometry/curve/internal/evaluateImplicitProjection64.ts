@@ -26,7 +26,7 @@ export function evaluateImplicitProjection64(
     count < 1 ||
     count > 2 ||
     props.target.partials.length !== count ||
-    !(props.maxDistanceMm > 0) ||
+    props.maxDistanceMm <= 0 ||
     (props.seconds !== undefined &&
       (props.seconds.length !== count ||
         props.seconds.some(
@@ -42,7 +42,7 @@ export function evaluateImplicitProjection64(
       "One or two implicit parameter jets and a positive physical search distance required",
     );
   const length: number = Math.hypot(...props.direction);
-  if (!(length > 0))
+  if (length <= 0)
     throw new Error("A non-zero implicit projection direction is required");
   const direction: AutoMovieVector3Tuple = M.scale(props.direction, 1 / length);
   type Field = ReturnType<typeof props.field>;
@@ -54,12 +54,7 @@ export function evaluateImplicitProjection64(
   let currentStage: number = 0,
     currentIteration: number = 0,
     currentTarget: number = initial;
-  let trials: {
-    offsetMm: number;
-    insideDomain: boolean;
-    level: number | null;
-    directionalDerivative: number | null;
-  }[] = [];
+  let trials: IEvaluateImplicitProjection64Trial[] = [];
   for (let stage: number = 1; stage <= 4; ++stage) {
     const target: number =
       initial + ((props.target.value - initial) * stage) / 4;
@@ -165,11 +160,7 @@ export function evaluateImplicitProjection64(
    * roots. Sampling cannot certify a continuous polynomial's attainable range.
    */
   function fail(reason: string): never {
-    const raySamples: {
-      offsetMm: number;
-      level: number;
-      directionalDerivative: number;
-    }[] = [];
+    const raySamples: IEvaluateImplicitProjection64RaySample[] = [];
     for (let i: number = 0; i <= 16; ++i) {
       const distance: number = props.maxDistanceMm * (i / 8 - 1);
       const value: Field = props.field(
@@ -216,4 +207,17 @@ export function evaluateImplicitProjection64(
   function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
+}
+
+interface IEvaluateImplicitProjection64Trial {
+  offsetMm: number;
+  insideDomain: boolean;
+  level: number | null;
+  directionalDerivative: number | null;
+}
+
+interface IEvaluateImplicitProjection64RaySample {
+  offsetMm: number;
+  level: number;
+  directionalDerivative: number;
 }

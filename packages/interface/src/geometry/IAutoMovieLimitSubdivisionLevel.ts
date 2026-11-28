@@ -4,7 +4,7 @@
  *
  * Positions retain local metres and corner normals index unit triples. Supply
  * an admitted or refined level. Each ring spends remaining semi-sharpness
- * before evaluation. Undefined or nonfinite normals cause evaluation to fail.
+ * before evaluation. Undefined normals cause evaluation to fail.
  */
 export namespace IAutoMovieLimitSubdivisionLevel {
   /**

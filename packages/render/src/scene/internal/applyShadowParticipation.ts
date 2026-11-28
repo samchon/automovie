@@ -41,9 +41,7 @@ import { AutoMovieRenderSpaceGroupName } from "../buildSpace";
  * so these flags are inert until a production turns shadows on, and only such a
  * production sees its frames change.
  */
-export const applyShadowParticipation: (
-  root: THREE.Object3D,
-) => void = (root: THREE.Object3D): void => {
+export function applyShadowParticipation(root: THREE.Object3D): void {
   const groups: THREE.Object3D[] = [];
   root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
     if (object.name === AutoMovieRenderSpaceGroupName) groups.push(object);
@@ -72,4 +70,4 @@ export const applyShadowParticipation: (
     object.castShadow = !patch && !blended;
     object.receiveShadow = !patch;
   });
-};
+}

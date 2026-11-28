@@ -25,40 +25,13 @@ import { analysisRampColor } from "./analysisRampColor";
  * are all equal is drawn at the middle of the ramp rather than dividing by a
  * zero span.
  */
-export const buildAnalysisOverlayObject: (props: {
-  run: IAutoMovieAnalysisRun;
-  metric: string;
-  size?: number;
-  domain?: { min: number; max: number };
-  material?: THREE.PointsMaterial;
-}) => IAutoMovieRenderAnalysisOverlayObject = (props: {
-  /*
-   * Run to draw.
-   */
-  run: IAutoMovieAnalysisRun;
-  /*
-   * Metric key whose spatial field is drawn.
-   */
-  metric: string;
-  /*
-   * Point size in world metres for the material this call creates; defaults to
-   * `0.1`. A lent material keeps its own size, because the caller that
-   * built it already decided.
-   */
-  size?: number;
-  /*
-   * Explicit ramp domain; defaults to the drawn samples' own range.
-   */
-  domain?: { min: number; max: number };
-  /*
-   * Point material; a vertex-coloured default is created when absent.
-   */
-  material?: THREE.PointsMaterial;
-}): IAutoMovieRenderAnalysisOverlayObject => {
+export function buildAnalysisOverlayObject(
+  props: IBuildAnalysisOverlayObjectProps,
+): IAutoMovieRenderAnalysisOverlayObject {
   const run: IAutoMovieAnalysisRun = props.run;
-  if (run.outcome.status !== "solved")
+  if (!run.outcome.success)
     throw new Error(
-      `analysis run "${run.id}" is "${run.outcome.status}", so it has no field to draw: ${run.outcome.reason}`,
+      `analysis run "${run.id}" is "${run.outcome.type}", so it has no field to draw: ${run.outcome.reason}`,
     );
   const metric: IAutoMovieAnalysisMetric | undefined = run.outcome.metrics.find(
     (entry: IAutoMovieAnalysisMetric): boolean => entry.key === props.metric,
@@ -81,7 +54,7 @@ export const buildAnalysisOverlayObject: (props: {
   const size: number = props.size ?? 0.1;
   if (size <= 0)
     throw new Error(
-      `an analysis overlay point size must be a finite number above zero, but was ${size}`,
+      `an analysis overlay point size must be above zero, but was ${size}`,
     );
 
   const values: number[] = samples.map(
@@ -91,7 +64,7 @@ export const buildAnalysisOverlayObject: (props: {
   const max: number = props.domain?.max ?? Math.max(...values);
   if (max < min)
     throw new Error(
-      `an analysis overlay ramp domain must be a finite range with max at or above min, but was [${min}, ${max}]`,
+      `an analysis overlay ramp domain must be a range with max at or above min, but was [${min}, ${max}]`,
     );
   const span: number = max - min;
 
@@ -108,10 +81,9 @@ export const buildAnalysisOverlayObject: (props: {
     // A flat field has no spread to normalize, so it is drawn at the middle of
     // the ramp: the alternative is a division by zero that paints every sample
     // the same accidental colour.
-    const color: { r: number; g: number; b: number } =
-      analysisRampColor(
-        span === 0 ? 0.5 : (sample.value - min) / span,
-      );
+    const color: IBuildAnalysisOverlayObjectColor = analysisRampColor(
+      span === 0 ? 0.5 : (sample.value - min) / span,
+    );
     colors[index * 3] = color.r;
     colors[index * 3 + 1] = color.g;
     colors[index * 3 + 2] = color.b;
@@ -158,6 +130,47 @@ export const buildAnalysisOverlayObject: (props: {
       if (owned) material.dispose();
     },
     count: (): number => samples.length,
-    range: (): { min: number; max: number } => ({ min, max }),
+    range: (): IBuildAnalysisOverlayObjectRangeResult => ({ min, max }),
   };
-};
+}
+
+interface IBuildAnalysisOverlayObjectPropsDomain {
+  min: number;
+  max: number;
+}
+
+interface IBuildAnalysisOverlayObjectColor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+interface IBuildAnalysisOverlayObjectRangeResult {
+  min: number;
+  max: number;
+}
+
+interface IBuildAnalysisOverlayObjectProps {
+  /*
+   * Run to draw.
+   */
+  run: IAutoMovieAnalysisRun;
+  /*
+   * Metric key whose spatial field is drawn.
+   */
+  metric: string;
+  /*
+   * Point size in world metres for the material this call creates; defaults to
+   * `0.1`. A lent material keeps its own size, because the caller that
+   * built it already decided.
+   */
+  size?: number;
+  /*
+   * Explicit ramp domain; defaults to the drawn samples' own range.
+   */
+  domain?: IBuildAnalysisOverlayObjectPropsDomain;
+  /*
+   * Point material; a vertex-coloured default is created when absent.
+   */
+  material?: THREE.PointsMaterial;
+}

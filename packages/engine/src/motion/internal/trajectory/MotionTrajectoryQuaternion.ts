@@ -5,10 +5,10 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { rotationVectorJacobian } from "../../../math/internal/rotationVectorJacobian";
+import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
 import { MotionTrajectoryInterval } from "./MotionTrajectoryInterval";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
-import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
 
 /*
  * Numeric quaternion projections shared by full and orientation-only reads.
@@ -24,9 +24,7 @@ export namespace MotionTrajectoryQuaternion {
   ): (time: number) => IAutoMovieQuaternion | null {
     const { t0, t1, h, times, qs, ks, oriented }: MotionTrajectoryRead.IFixed =
       props;
-    let interval:
-      | { index: number; vector: IAutoMovieVector3; slope: IAutoMovieVector3 }
-      | undefined;
+    let interval: IFixedInterval | undefined;
     return remembered((time: number): IAutoMovieQuaternion | null => {
       if (!oriented) return null;
       const t: number = Math.max(t0, Math.min(t1, time));
@@ -35,9 +33,13 @@ export namespace MotionTrajectoryQuaternion {
       const u: number = (t - times[i]!) / span;
       if (u >= 1) return qs[i + 1]!;
       if (interval === undefined || interval.index !== i) {
-        const vector: IAutoMovieVector3 = AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-          AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(qs[i]!), qs[i + 1]!),
-        );
+        const vector: IAutoMovieVector3 =
+          AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.inverse(qs[i]!),
+              qs[i + 1]!,
+            ),
+          );
         const slope: IAutoMovieVector3 | null = rotationVectorJacobian.inverse(
           vector,
           ks[i + 1]!.w!,
@@ -99,5 +101,11 @@ export namespace MotionTrajectoryQuaternion {
       }
       return value;
     };
+  }
+
+  interface IFixedInterval {
+    index: number;
+    vector: IAutoMovieVector3;
+    slope: IAutoMovieVector3;
   }
 }

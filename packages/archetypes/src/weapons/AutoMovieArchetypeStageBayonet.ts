@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageBayonet as createStageBayonetImplementation } from "./internal/createStageBayonet";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
+import { createStageBayonet as createStageBayonetImplementation } from "./internal/createStageBayonet";
 
 /** Public operations for Auto Movie Archetype Stage Bayonet. */
 export namespace AutoMovieArchetypeStageBayonet {
@@ -11,19 +11,21 @@ export namespace AutoMovieArchetypeStageBayonet {
    * socket tube lies one crank toward `-Z`, behind the shoulder, with its bore
    * sized from the musket's barrel. Its `socket` frame shares the blade's axes
    * and sits on the tube's axis at its front end, so placing it on the musket's
-   * `bayonet` frame slides the tube over the muzzle and hangs the blade below the
-   * barrel, parallel to it. The `handle` is the tube a hand closes on to draw or
-   * fix the bayonet.
+   * `bayonet` frame slides the tube over the muzzle and hangs the blade below
+   * the barrel, parallel to it. The `handle` is the tube a hand closes on to
+   * draw or fix the bayonet.
    *
    * @param params A generated musket and an optional bayonet id.
    * @returns The bayonet and its model-space contact frames, in metres.
-   * @throws {AutoMovieArchetypeRefusal} If the gun is not a generated musket with
-   *   a barrel, or the ids coincide.
+   * @throws {AutoMovieArchetypeRefusal} If the gun is not a generated musket
+   *   with a barrel, or the ids coincide.
    */
-  export function create(params: AutoMovieArchetypeStageBayonet.IParams): AutoMovieArchetype<
-  AutoMovieArchetypeStageBayonet.Affordance,
-  AutoMovieArchetypeStageBayonet.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStageBayonet.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageBayonet.Affordance,
+    AutoMovieArchetypeStageBayonet.Dimension
+  > {
     return createStageBayonetImplementation(params);
   }
 
@@ -73,6 +75,10 @@ export namespace AutoMovieArchetypeStageBayonet {
    */
   export function REFERENCE(): Readonly<IParams> {
     return {
-      gun: AutoMovieArchetypeLongGun.create({ kind: "musket", id: "bayonet-reference-musket" }),
+      gun: AutoMovieArchetypeLongGun.create({
+        kind: "musket",
+        id: "bayonet-reference-musket",
+      }),
     };
-  }}
+  }
+}

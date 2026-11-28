@@ -25,11 +25,9 @@ import { AutoMovieEngineSweepRotation } from "../../AutoMovieEngineSweepRotation
  * Parameter props.fixed: Whether the carried frame keeps the first frame's axes.
  * Returns: The orientation, every station without a rotation until written.
  */
-export const orientSweep: (
+export function orientSweep(
   props: IAutoMovieOrientSweep.IProps,
-) => IAutoMovieSweepOrientation = (
-  props: IAutoMovieOrientSweep.IProps,
-): IAutoMovieSweepOrientation => {
+): IAutoMovieSweepOrientation {
   const { transport, knots, fixed } = props;
   const count: number = knots.length;
   const rotations: Float64Array = new Float64Array(4 * count);
@@ -40,11 +38,11 @@ export const orientSweep: (
   const scratch: Float64Array = new Float64Array(28);
   let turned: boolean = false;
 
-  const carried = (u: number, out: Float64Array, at: number): void => {
+  function carried(u: number, out: Float64Array, at: number): void {
     transport.frame(u, out, at);
     if (fixed) for (let a: number = 3; a < 12; ++a) out[at + a] = first[a]!;
-  };
-  const update = (): void => {
+  }
+  function update(): void {
     if (fixed) transport.frame(0, first, 0);
     turned = false;
     for (let k: number = 0; k < count; ++k) {
@@ -62,12 +60,19 @@ export const orientSweep: (
       AutoMovieEngineSweepRotation.conjugate(scratch, 12, scratch, 12);
       for (let a: number = 0; a < 4; ++a) scratch[16 + a] = rotations[o + a]!;
       AutoMovieEngineSweepRotation.normalize(scratch, 16);
-      AutoMovieEngineSweepRotation.multiply(scratch, 12, scratch, 16, offsets, o);
+      AutoMovieEngineSweepRotation.multiply(
+        scratch,
+        12,
+        scratch,
+        16,
+        offsets,
+        o,
+      );
       AutoMovieEngineSweepRotation.normalize(offsets, o);
     }
-  };
+  }
   // the interpolated turn at u, written at scratch[16]
-  const offset = (u: number): void => {
+  function offset(u: number): void {
     const last: number = count - 1;
     if (u <= knots[0]! || u >= knots[last]!) {
       const k: number = u <= knots[0]! ? 0 : last;
@@ -89,14 +94,28 @@ export const orientSweep: (
       scratch[16 + c] =
         offsets[a + c]! + (sign * offsets[b + c]! - offsets[a + c]!) * t;
     AutoMovieEngineSweepRotation.normalize(scratch, 16);
-  };
-  const frame = (input: number, out: Float64Array, at: number): void => {
+  }
+  function frame(input: number, out: Float64Array, at: number): void {
     const u: number = Math.min(1, Math.max(0, input));
     carried(u, out, at);
     if (!turned) return;
-    AutoMovieEngineSweepRotation.fromBasis(out, at + 3, at + 6, at + 9, scratch, 12);
+    AutoMovieEngineSweepRotation.fromBasis(
+      out,
+      at + 3,
+      at + 6,
+      at + 9,
+      scratch,
+      12,
+    );
     offset(u);
-    AutoMovieEngineSweepRotation.multiply(scratch, 12, scratch, 16, scratch, 20);
+    AutoMovieEngineSweepRotation.multiply(
+      scratch,
+      12,
+      scratch,
+      16,
+      scratch,
+      20,
+    );
     // the turned plane's axes are the rotation's columns
     for (let axis: number = 0; axis < 3; ++axis) {
       scratch[24] = axis === 0 ? 1 : 0;
@@ -111,6 +130,6 @@ export const orientSweep: (
         at + 3 + 3 * axis,
       );
     }
-  };
+  }
   return { rotations, given, update, frame };
-};
+}

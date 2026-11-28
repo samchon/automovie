@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanPosture,
@@ -25,7 +28,11 @@ export function humanRomanStance(
 ): IAutoMovieMotionHumanPosture {
   const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineQuaternion.rotateVector(left.rotation, { x: 0, y: 0, z: 1 }),
-    AutoMovieEngineQuaternion.rotateVector(right.rotation, { x: 0, y: 0, z: 1 }),
+    AutoMovieEngineQuaternion.rotateVector(right.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }),
   );
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
     left.position,
@@ -37,20 +44,33 @@ export function humanRomanStance(
     y: 0,
     z: ahead.z,
   });
-  const ankle = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(p, { x: 0, y: measure.ankleHeight, z: 0 });
-  const knee = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function ankle(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(p, {
+      x: 0,
+      y: measure.ankleHeight,
+      z: 0,
+    });
+  }
+  function knee(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       p,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(level, measure.shank), {
-        x: 0,
-        y: measure.shank,
-        z: 0,
-      }),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(level, measure.shank),
+        {
+          x: 0,
+          y: measure.shank,
+          z: 0,
+        },
+      ),
     );
+  }
   return {
     ...entry,
-    root: AutoMovieEngineVector3.add(middle, { x: 0, y: measure.hipHeight, z: 0 }),
+    root: AutoMovieEngineVector3.add(middle, {
+      x: 0,
+      y: measure.hipHeight,
+      z: 0,
+    }),
     yaw: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
     pitch: 0,
     roll: 0,

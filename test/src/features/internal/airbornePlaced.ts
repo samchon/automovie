@@ -15,12 +15,10 @@ const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  * @param at The world place of each bone, metres.
  * @returns The resolved bones keyed by bone name.
  */
-export const airbornePlaced: (
+export function airbornePlaced(
   at: Record<string, IAutoMovieVector3>,
-) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-  at: Record<string, IAutoMovieVector3>,
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-  new Map(
+): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  return new Map(
     Object.entries(at).map(
       ([bone, place]: [string, IAutoMovieVector3]): [
         AutoMovieHumanoidBone,
@@ -36,3 +34,4 @@ export const airbornePlaced: (
       ],
     ),
   );
+}

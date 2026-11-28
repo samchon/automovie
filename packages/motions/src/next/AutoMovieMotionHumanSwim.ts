@@ -2,6 +2,7 @@ import { HumanFloatBeside as HumanFloatBesideSource } from "../lexicon/internal/
 import { AquaticDistress as AquaticDistressSource } from "../sport/internal/AquaticDistress";
 import { SwimStroke as SwimStrokeSource } from "../sport/internal/SwimStroke";
 import { aquatic as aquaticLaw } from "../sport/internal/aquatic";
+import { surfaceSwimReview } from "../sport/internal/surfaceSwimReview";
 import { swim as swimLaw } from "../sport/internal/swim";
 import { swimImmersed as swimImmersedLaw } from "../sport/internal/swimImmersed";
 
@@ -16,8 +17,9 @@ import { swimImmersed as swimImmersedLaw } from "../sport/internal/swimImmersed"
  * - `swim`: Surface strokes, treading, floating and a scripted falter on a
  *   declared water plane.
  * - `aquatic`: Sequences in a pool or on a small craft.
- * - `swimImmersed`: Register this immersed action with `AutoMovieMotionHumanChain.extend` and
- *   `AutoMovieMotionHumanPerformance`'s `laws`.
+ * - `swimImmersed`: Register this immersed action with
+ *   `AutoMovieMotionHumanChain.extend` and `AutoMovieMotionHumanPerformance`'s
+ *   `laws`.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
@@ -28,7 +30,7 @@ import { swimImmersed as swimImmersedLaw } from "../sport/internal/swimImmersed"
  *   On Scene, Fall 2006): upright in the water, head tilted back with the mouth
  *   at the surface, the arms extended to the sides pressing down on the water,
  *   and no supportive kick.
- * - `HumanFloatBeside`: Slide off a swimming horse to its upstream side and float
+ * - `floatBeside`: Slide off a swimming horse to its upstream side and float
  *   beside it, one hand on its mane.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
@@ -39,10 +41,10 @@ import { swimImmersed as swimImmersedLaw } from "../sport/internal/swimImmersed"
  */
 export namespace AutoMovieMotionHumanSwim {
   /**
-   * Swim, tread, float, or falter on a declared horizontal water plane.
-   * There is no fluid: the root floats at the plane, a height the author
-   * declares, and the limbs cycle by joint angles with their goals released, as
-   * a swing arm does (`AutoMovieMotionHumanArm.swing`).
+   * Swim, tread, float, or falter on a declared horizontal water plane. There
+   * is no fluid: the root floats at the plane, a height the author declares,
+   * and the limbs cycle by joint angles with their goals released, as a swing
+   * arm does (`AutoMovieMotionHumanArm.swing`).
    *
    * - Treading water: upright with the mouth 5 cm above the plane (provisional),
    *   the hands sculling out and in at waist depth and the legs kicking
@@ -77,16 +79,16 @@ export namespace AutoMovieMotionHumanSwim {
    * The breaststroke, the backstroke and floating are keyed strokes
    * (`SwimStroke`), planned by their own table on the same plane.
    *
-   * Dog paddle advances 0.6 m on a 1.1 s cycle at neutral pace. Its
-   * alternating reaches and hip kicks travel with the mouth above the plane.
-   * An optional relative yaw turns the course. The travel and cycle estimates
-   * are provisional. The played cues are `reachRight{i}`, `reachLeft{i}`, and
+   * Dog paddle advances 0.6 m on a 1.1 s cycle at neutral pace. Its alternating
+   * reaches and hip kicks travel with the mouth above the plane. An optional
+   * relative yaw turns the course. The travel and cycle estimates are
+   * provisional. The played cues are `reachRight{i}`, `reachLeft{i}`, and
    * `breath{i}`.
    *
    * A falter plays one 1.65 s loss of rhythm at neutral pace in place, exposing
    * `falter`, `dip`, and `breath`. Follow it with a surface action such as
-   * `float` or `treadWater` to author the recovery. Enter and leave water
-   * using the dedicated actions under `aquatic`.
+   * `float` or `treadWater` to author the recovery. Enter and leave water using
+   * the dedicated actions under `aquatic`.
    */
   export import swim = swimLaw;
 
@@ -99,9 +101,10 @@ export namespace AutoMovieMotionHumanSwim {
 
   /**
    * Register this immersed action with `AutoMovieMotionHumanChain.extend` and
-   * `AutoMovieMotionHumanPerformance`'s `laws`. The passive case holds the existing supine
-   * key. The opt-in breaststroke uses the existing prone keys and starts at
-   * rest. Both start in the water at their first shape's buoyant trim.
+   * `AutoMovieMotionHumanPerformance`'s `laws`. The passive case holds the
+   * existing supine key. The opt-in breaststroke uses the existing prone keys
+   * and starts at rest. Both start in the water at their first shape's buoyant
+   * trim.
    *
    * Nakashima, Satou and Miura (2007), section 2, uses posed segments for
    * buoyancy and drag. Here the shape is held and the water is still, so the
@@ -181,6 +184,22 @@ export namespace AutoMovieMotionHumanSwim {
    * flutter kick cycle is provisional (missing a measured swimmer's kick
    * rate).
    */
-  export const HumanFloatBeside: typeof HumanFloatBesideSource =
+  export const floatBeside: typeof HumanFloatBesideSource =
     HumanFloatBesideSource;
+
+  /**
+   * The waterline review of a surface swim at chosen film seconds: the mouth's
+   * clearance above the water plane, the pelvis's depth below it and the
+   * trunk's pitch, read from the displayed bones. Sample a falter at dip and
+   * reath, a join on both sides and a recovery's settle, then review the same
+   * seconds at the waterline and in profile.
+   *
+   * @param body The swimmer's body.
+   * @param bones The displayed bones at a film second, such as a performance's
+   *   ones for the swimmer.
+   * @param water The water plane's world height, metres.
+   * @param seconds The film seconds to sample.
+   * @returns One sample per second, in order.
+   */
+  export const waterline: typeof surfaceSwimReview = surfaceSwimReview;
 }

@@ -1,14 +1,19 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
+import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import "../internal/physicalHullEdges";
-import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import "./physicalShapeHull";
 import { physicalShapeNearest } from "../internal/physicalShapeNearest";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
+import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
+import "./physicalShapeHull";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -16,14 +21,11 @@ import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePair
 /*
  * Internal typed runtime implementations shared by the query entry modules.
  */
-export const physicalShapePairDistanceImplementation: {
-  physicalShapePairDistance: typeof physicalShapePairDistance;
-  physicalShapePairDistanceWires: typeof physicalShapePairDistanceWires;
-} = {
-  physicalShapePairDistance,
-  physicalShapePairDistanceWires,
-};
-
+export const physicalShapePairDistanceImplementation: IPhysicalShapePairDistanceImplementation =
+  {
+    physicalShapePairDistance,
+    physicalShapePairDistanceWires,
+  };
 
 /*
  * The signed distance between two admitted shapes, each placed by its parent
@@ -59,24 +61,30 @@ function physicalShapePairDistance(
   ] as const) {
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        shape.transform.position,
+      ),
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       pose.rotation,
       shape.transform.rotation,
     );
-    const world = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, p));
+    function world(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        centre,
+        AutoMovieEngineQuaternion.rotateVector(rotation, p),
+      );
+    }
     const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
       physicalShapePairDistanceWires(shape);
 
     // The other shape lies inside the sphere about its bounds, so a wire is
     // no nearer it than the wire is to that sphere, inside the shape or out:
     // a wire that far cannot lower the least found so far and is not queried.
-    const bounds: ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> = physicalShapeBoundsImplementation.physicalShapeBounds(
-      otherPose,
-      other,
-    );
+    const bounds: ReturnType<
+      typeof physicalShapeBoundsImplementation.physicalShapeBounds
+    > = physicalShapeBoundsImplementation.physicalShapeBounds(otherPose, other);
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(bounds.min, bounds.max),
       0.5,
@@ -102,7 +110,6 @@ function physicalShapePairDistance(
   return least;
 }
 
-
 /*
  * The wire frame of one shape: a sphere's centre and a capsule's axis widened
  * by their radius, a box's and a hull's edges widened by nothing. A hull's
@@ -114,4 +121,9 @@ function physicalShapePairDistanceWires(
   shape: IAutoMoviePhysicalShape,
 ): AutoMovieEnginePhysicsPairDistanceTypes.IWires {
   return PhysicalShapePairDistanceImplementationData.frameOf(shape);
+}
+
+interface IPhysicalShapePairDistanceImplementation {
+  physicalShapePairDistance: typeof physicalShapePairDistance;
+  physicalShapePairDistanceWires: typeof physicalShapePairDistanceWires;
 }

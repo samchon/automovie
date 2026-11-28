@@ -1,12 +1,18 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
-  IAutoMovieRecoveryDiskBoundaryPreparationOperation,
+  IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
 } from "@automovie/interface";
 
-import { measureRecoveryChartFace } from "../../geometry/internal/measureRecoveryChartFace";
-import { prepareRecoveryChartIncidence } from "../../geometry/internal/prepareRecoveryChartIncidence";
+import {
+  type IRecoveryMeasuredChartFace,
+  measureRecoveryChartFace,
+} from "../../geometry/internal/measureRecoveryChartFace";
+import {
+  type IRecoveryChartIncidence,
+  prepareRecoveryChartIncidence,
+} from "../../geometry/internal/prepareRecoveryChartIncidence";
 import { prepareRecoveryDiskBoundary } from "../../geometry/internal/prepareRecoveryDiskBoundary";
 
 /*
@@ -27,15 +33,14 @@ import { prepareRecoveryDiskBoundary } from "../../geometry/internal/prepareReco
  * field/consumer publication belong elsewhere.
  */
 export function RecoveryDiskChart(
-  input: Parameters<IAutoMovieRecoveryDiskChart.Operation>[0],
-): ReturnType<IAutoMovieRecoveryDiskChart.Operation> {
-  const fail: (reason: string) => never = (reason: string): never => {
+  input: IAutoMovieRecoveryDiskChart.Input,
+): IAutoMovieRecoveryDiskChart.Result {
+  function fail(reason: string): never {
     throw new Error(`Unsupported disk chart: ${reason}`);
-  };
-  const edgeKey: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  }
+  function edgeKey(a: number, b: number): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
   const count: number = input.verticesMm.length;
   if (
     count < 3 ||
@@ -45,19 +50,20 @@ export function RecoveryDiskChart(
     input.verticesMm.some(
       (p: Readonly<AutoMovieVector3Tuple>): boolean => p.length !== 3,
     ) ||
-    !(input.cornerDegrees > 0 && input.cornerDegrees < 180)
+    input.cornerDegrees <= 0 ||
+    input.cornerDegrees >= 180
   )
     fail(
-      "finite positions, physical keys and a corner threshold in (0,180) are required",
+      "positions, physical keys and a corner threshold in (0,180) are required",
     );
   const physicalPositions: Map<
     string,
     Readonly<AutoMovieVector3Tuple>
   > = new Map();
-  const admitPhysicalKey: (
+  function admitPhysicalKey(
     key: string,
     point: Readonly<AutoMovieVector3Tuple>,
-  ) => void = (key: string, point: Readonly<AutoMovieVector3Tuple>): void => {
+  ): void {
     const previous: Readonly<AutoMovieVector3Tuple> | undefined =
       physicalPositions.get(key);
     if (
@@ -66,7 +72,7 @@ export function RecoveryDiskChart(
     )
       fail("one physical key has conflicting coordinates");
     physicalPositions.set(key, point);
-  };
+  }
   input.vertexKeys.forEach((key: string, id: number): void =>
     admitPhysicalKey(key, input.verticesMm[id]!),
   );
@@ -74,48 +80,38 @@ export function RecoveryDiskChart(
   if (
     input.boundaryCycle.length < 3 ||
     boundary.size !== input.boundaryCycle.length ||
-    input.boundaryCycle.some(
-      (id: number): boolean =>
-        !Number.isSafeInteger(id) || id < 0 || id >= count,
-    )
+    input.boundaryCycle.some((id: number): boolean => id < 0 || id >= count)
   )
     fail("one unrepeated complete boundary cycle is required");
   const adjacent: number[][] = Array.from(input.triangles, (): number[] => []);
-  const normal: (
+  function normal(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangle: readonly [number, number, number],
-  ) => [number, number, number] = (
-    vertices: readonly Readonly<AutoMovieVector3Tuple>[],
-    triangle: readonly [number, number, number],
-  ): [number, number, number] => {
-    const { normal: n, length }: ReturnType<typeof measureRecoveryChartFace> =
+  ): [number, number, number] {
+    const { normal: n, length }: IRecoveryMeasuredChartFace =
       measureRecoveryChartFace(
         vertices,
         triangle,
         fail,
-        "a private triangle is degenerate or its normal is unrepresentable",
+        "a private triangle is degenerate",
         "private triangle addresses are invalid",
       );
     return [n[0] / length, n[1] / length, n[2] / length];
-  };
+  }
   const normals: Readonly<AutoMovieVector3Tuple>[] = [];
-  const { edges, links }: ReturnType<typeof prepareRecoveryChartIncidence> =
+  const { edges, links }: IRecoveryChartIncidence =
     prepareRecoveryChartIncidence({
       vertices: input.verticesMm,
       triangles: input.triangles,
       edgeKey,
       fail,
-      invalidArea:
-        "a private triangle is degenerate or its normal is unrepresentable",
+      invalidArea: "a private triangle is degenerate",
       invalidAddress: "private triangle addresses are invalid",
       duplicate: "duplicate private triangles are unsupported",
       onFace: (
         _face: number,
         _triangle: readonly [number, number, number],
-        {
-          normal: direction,
-          length,
-        }: ReturnType<typeof measureRecoveryChartFace>,
+        { normal: direction, length }: IRecoveryMeasuredChartFace,
       ): void => {
         normals.push([
           direction[0] / length,
@@ -200,7 +196,7 @@ export function RecoveryDiskChart(
     scaled,
     perimeterMm,
     quarterMm,
-  }: ReturnType<IAutoMovieRecoveryDiskBoundaryPreparationOperation.Operation> =
+  }: IAutoMovieRecoveryDiskBoundaryPreparation.IResult =
     prepareRecoveryDiskBoundary(input, fail);
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
       (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
@@ -208,9 +204,9 @@ export function RecoveryDiskChart(
       ],
     ),
     vertexKeys: string[] = [...input.vertexKeys];
-  const insertedBoundaryVertices: ReturnType<IAutoMovieRecoveryDiskChart.Operation>["insertedBoundaryVertices"] =
+  const insertedBoundaryVertices: IAutoMovieRecoveryDiskChart.Result["insertedBoundaryVertices"] =
       [],
-    cuts: Map<string, { id: number; offset: bigint }[]> = new Map();
+    cuts: Map<string, IRecoveryDiskChartCutsEntryItem[]> = new Map();
   const corners: number[] = [cycle[0]!];
   let prefix: bigint = 0n,
     edge: number = 0;
@@ -236,11 +232,13 @@ export function RecoveryDiskChart(
     const first: number = forward ? a : b,
       last: number = forward ? b : a,
       numerator: bigint = forward ? offset : denominator - offset;
-    const num: ReturnType<typeof scaled> = scaled(numerator),
-      den: ReturnType<typeof scaled> = scaled(denominator),
+    const num: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
+        scaled(numerator),
+      den: IAutoMovieRecoveryDiskBoundaryPreparation.IResultScaledResult =
+        scaled(denominator),
       fraction: number =
         (num.mantissa / den.mantissa) * 2 ** (num.shift - den.shift);
-    if (!(fraction > 0 && fraction < 1))
+    if (fraction <= 0 || fraction >= 1)
       fail("an interior boundary quarter is not representable");
     const key: string = `disk-boundary:${JSON.stringify([input.vertexKeys[first], input.vertexKeys[last]])}:${fraction}`;
     const from: Readonly<AutoMovieVector3Tuple> = input.verticesMm[first]!,
@@ -250,10 +248,9 @@ export function RecoveryDiskChart(
       from[1] + fraction * (to[1] - from[1]),
       from[2] + fraction * (to[2] - from[2]),
     ];
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
-      point.some(
-        (value: number): boolean => value === Infinity || value === -Infinity,
-      ) ||
+      point.some((value: number): boolean => Math.abs(value) === Infinity) ||
       [first, last].some((id: number): boolean =>
         point.every(
           (x: number, k: number): boolean => x === input.verticesMm[id]![k],
@@ -274,7 +271,7 @@ export function RecoveryDiskChart(
       pointMm: point,
     });
     const word: string = edgeKey(a, b),
-      rows: { id: number; offset: bigint }[] = cuts.get(word) ?? [];
+      rows: IRecoveryDiskChartRow[] = cuts.get(word) ?? [];
     rows.push({ id, offset });
     cuts.set(word, rows);
   }
@@ -285,7 +282,7 @@ export function RecoveryDiskChart(
       for (let k: number = 0; k < 3; k++) {
         const a: number = triangle[k]!,
           b: number = triangle[(k + 1) % 3]!,
-          rows: { id: number; offset: bigint }[] | undefined = cuts.get(
+          rows: IRecoveryDiskChartRowsRow[] | undefined = cuts.get(
             edgeKey(a, b),
           );
         if (!rows) continue;
@@ -329,13 +326,11 @@ export function RecoveryDiskChart(
       for (const child of children) {
         const n: Readonly<AutoMovieVector3Tuple> = normal(verticesMm, child);
         if (
-          !(
-            n.reduce(
-              (sum: number, value: number, k: number): number =>
-                sum + value * normals[face]![k]!,
-              0,
-            ) > 0
-          )
+          n.reduce(
+            (sum: number, value: number, k: number): number =>
+              sum + value * normals[face]![k]!,
+            0,
+          ) <= 0
         )
           fail("a subdivided private triangle changed coherent winding");
         triangles.push(child);
@@ -387,4 +382,19 @@ export function RecoveryDiskChart(
       perimeterMm,
     },
   };
+}
+
+interface IRecoveryDiskChartCutsEntryItem {
+  id: number;
+  offset: bigint;
+}
+
+interface IRecoveryDiskChartRow {
+  id: number;
+  offset: bigint;
+}
+
+interface IRecoveryDiskChartRowsRow {
+  id: number;
+  offset: bigint;
 }

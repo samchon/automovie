@@ -105,3 +105,4 @@ A scalar is returned as supplied. For a bounded input, equal distance from both 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Reads the scalar or two bounds and performs a single midpoint calculation. The result contains no retained data.
+

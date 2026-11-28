@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderSurfaceAppearance } from "../AutoMovieRenderSurfaceAppearance";
 import { AutoMovieRenderSkinnedMesh } from "../AutoMovieRenderSkinnedMesh";
+import type { AutoMovieRenderSurfaceAppearance } from "../AutoMovieRenderSurfaceAppearance";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import { createSurfaceVertexAdapter } from "./createSurfaceVertexAdapter";
 import { readBufferAttribute } from "./readBufferAttribute";
@@ -20,20 +20,9 @@ export function createSurfaceAppearance(
       throw new Error("Surface appearance requires unique mesh ownership");
     meshes.add(surface.mesh);
   }
-  const records: {
-    bone: string;
-    mesh: THREE.Mesh;
-    originalGeometry: THREE.BufferGeometry;
-    originalMaterial: THREE.Material | THREE.Material[];
-    geometry: THREE.BufferGeometry;
-    materials: THREE.Material[];
-    positions: Float32Array;
-    colors: Float32Array;
-    moved: boolean;
-    adapter: ReturnType<typeof createSurfaceVertexAdapter>;
-  }[] = [];
+  const records: ICreateSurfaceAppearanceRecord[] = [];
   let disposed: boolean = false;
-  const dispose: () => void = (): void => {
+  function dispose(): void {
     if (disposed) return;
     disposed = true;
     for (const record of records) {
@@ -47,7 +36,7 @@ export function createSurfaceAppearance(
       record.geometry.dispose();
       for (const material of record.materials) material.dispose();
     }
-  };
+  }
   try {
     for (const surface of input.surfaces) {
       const originalGeometry: THREE.BufferGeometry = surface.mesh.geometry;
@@ -126,7 +115,9 @@ export function createSurfaceAppearance(
         adapter,
       });
       surface.mesh.geometry = geometry;
-      surface.mesh.material = AutoMovieRenderThreeKind.isMaterial(originalMaterial)
+      surface.mesh.material = AutoMovieRenderThreeKind.isMaterial(
+        originalMaterial,
+      )
         ? materials[0]!
         : materials;
     }
@@ -221,4 +212,19 @@ const F32_MAX: number = 3.4028234663852886e38;
 /*
  * Whether a binary64 value rounds past the binary32 range of a GPU buffer.
  */
-const exceedsF32 = (value: number): boolean => Math.abs(value) > F32_MAX;
+function exceedsF32(value: number): boolean {
+  return Math.abs(value) > F32_MAX;
+}
+
+interface ICreateSurfaceAppearanceRecord {
+  bone: string;
+  mesh: THREE.Mesh;
+  originalGeometry: THREE.BufferGeometry;
+  originalMaterial: THREE.Material | THREE.Material[];
+  geometry: THREE.BufferGeometry;
+  materials: THREE.Material[];
+  positions: Float32Array;
+  colors: Float32Array;
+  moved: boolean;
+  adapter: ReturnType<typeof createSurfaceVertexAdapter>;
+}

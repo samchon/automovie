@@ -5,7 +5,6 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -14,6 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { personContactSupport } from "../../law/internal/personContactSupport";
+import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";
 import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
 
 /*
@@ -40,7 +41,7 @@ import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
  * profile.
  */
 export function bindHumanSimulationGrips(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   bodies: ReadonlyMap<string, IAutoMovieMotionHumanBody>,
   profiles: ReadonlyMap<string, IAutoMoviePhysicalProfile>,
   targets: ReadonlyMap<
@@ -96,10 +97,12 @@ export function bindHumanSimulationGrips(
         const carried: string = carrier(bodies.get(subject)!, profile, hand);
         const chain: string[] = [...new Set<string>([...arm, carried])];
         const own: ReadonlySet<string> = subtree(bodies.get(subject)!, hand);
+        const destination: ReturnType<typeof personContactSupport> =
+          personContactSupport(support);
         const held: AutoMovieHumanoidBone =
-          "region" in support
-            ? partner.surfaces.regions[support.region].bone
-            : support.bone;
+          destination.type === "region"
+            ? partner.surfaces.regions[destination.region].bone
+            : destination.bone;
         const receiver: string = carrier(
           partner,
           profiles.get(support.subject)!,
@@ -271,12 +274,12 @@ function subtree(
   root: AutoMovieHumanoidBone,
 ): Set<string> {
   const found: Set<string> = new Set([root]);
-  const visit = (bone: AutoMovieHumanoidBone): void => {
+  function visit(bone: AutoMovieHumanoidBone): void {
     for (const child of body.topology.childrenByParent.get(bone) ?? []) {
       found.add(child.bone);
       visit(child.bone);
     }
-  };
+  }
   visit(root);
   return found;
 }
@@ -294,13 +297,14 @@ function nearest(
   boneB: string,
   posesB: Record<string, IAutoMovieRigidTransform>,
 ): readonly [string, string] {
-  const shapes = (
+  function shapes(
     profile: IAutoMoviePhysicalProfile,
     bone: string,
-  ): readonly IAutoMoviePhysicalShape[] =>
-    profile.segments.find(
+  ): readonly IAutoMoviePhysicalShape[] {
+    return profile.segments.find(
       (s: IAutoMoviePhysicalSegment): boolean => s.bone === bone,
     )!.shapes;
+  }
   let best: readonly [string, string] = ["", ""];
   let least: number = Infinity;
   for (const shapeA of shapes(a, boneA).filter(keep))

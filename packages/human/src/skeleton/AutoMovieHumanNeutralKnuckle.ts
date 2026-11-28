@@ -181,43 +181,42 @@ export namespace AutoMovieHumanNeutralKnuckle {
 
     // Each ring's centroid and its largest radius about it.
     const n: number = chain.phases;
-    const rows: { centre: AutoMovieVector3Tuple; radius: number }[] =
-      chain.stations.map(
-        (
-          _: number,
-          k: number,
-        ): { centre: AutoMovieVector3Tuple; radius: number } => {
-          const points: AutoMovieVector3Tuple[] = Array.from(
-            { length: n },
-            (__: unknown, m: number): AutoMovieVector3Tuple => {
-              const i: number = 3 * (k * n + m);
-              return [
-                chain.points[i]!,
-                chain.points[i + 1]!,
-                chain.points[i + 2]!,
-              ];
-            },
-          );
-          const centre: AutoMovieVector3Tuple = Math3D.times(
-            points.reduce(
-              (
-                s: AutoMovieVector3Tuple,
-                p: AutoMovieVector3Tuple,
-              ): AutoMovieVector3Tuple => Math3D.add(s, p),
-              [0, 0, 0],
+    const rows: IReadRow[] = chain.stations.map(
+      (
+        _: number,
+        k: number,
+      ): { centre: AutoMovieVector3Tuple; radius: number } => {
+        const points: AutoMovieVector3Tuple[] = Array.from(
+          { length: n },
+          (__: unknown, m: number): AutoMovieVector3Tuple => {
+            const i: number = 3 * (k * n + m);
+            return [
+              chain.points[i]!,
+              chain.points[i + 1]!,
+              chain.points[i + 2]!,
+            ];
+          },
+        );
+        const centre: AutoMovieVector3Tuple = Math3D.times(
+          points.reduce(
+            (
+              s: AutoMovieVector3Tuple,
+              p: AutoMovieVector3Tuple,
+            ): AutoMovieVector3Tuple => Math3D.add(s, p),
+            [0, 0, 0],
+          ),
+          1 / n,
+        );
+        return {
+          centre,
+          radius: Math.max(
+            ...points.map((p: AutoMovieVector3Tuple): number =>
+              Turn.length(p, centre),
             ),
-            1 / n,
-          );
-          return {
-            centre,
-            radius: Math.max(
-              ...points.map((p: AutoMovieVector3Tuple): number =>
-                Turn.length(p, centre),
-              ),
-            ),
-          };
-        },
-      );
+          ),
+        };
+      },
+    );
 
     // The root ring is the one nearest the knuckle, where the finger leaves the
     // palm; the pulp's closing rings (the farthest two) are no section of the
@@ -235,5 +234,10 @@ export namespace AutoMovieHumanNeutralKnuckle {
       depths: shaft.map((k: number): number => depths[k]!),
       radii: shaft.map((k: number): number => rows[k]!.radius),
     };
+  }
+
+  interface IReadRow {
+    centre: AutoMovieVector3Tuple;
+    radius: number;
   }
 }

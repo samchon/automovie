@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { run } from "../../gait/internal/run";
 import { stand } from "../../actions/internal/stand";
 import { exercise } from "../../exercise/internal/exercise";
 import { workout } from "../../exercise/internal/workout";
+import { run } from "../../gait/internal/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_STANCE_MOUNTAIN_POSE } from "../../next/presets/HUMAN_STANCE_MOUNTAIN_POSE";
+import { HUMAN_STANCE_MOUNTAIN_POSE } from "../presets/HUMAN_STANCE_MOUNTAIN_POSE";
 import { HumanSportWorkoutBarSwing } from "./HumanSportWorkoutBarSwing";
 
 /*

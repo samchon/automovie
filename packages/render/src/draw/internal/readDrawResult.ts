@@ -4,17 +4,18 @@ import type {
   IAutoMovieDrawnMouth,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLabel,
+  IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { resolveCapturePatterns } from "../../capture/internal/resolveCapturePatterns";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { listInspectionPaths } from "../../scene/inspection/internal/listInspectionPaths";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 import { encodeDrawPixels } from "./encodeDrawPixels";
 
 /*
@@ -28,7 +29,84 @@ import { encodeDrawPixels } from "./encodeDrawPixels";
  * `resolveCapturePatterns` against the scene's object paths and the
  * selected mark paths, so the record names what each matched.
  */
-export function readDrawResult(props: {
+export function readDrawResult(
+  props: IReadDrawResultProps,
+): IAutoMovieDrawResult {
+  const { call, width, height, handle }: typeof props = props;
+  const context: WebGLRenderingContext | WebGL2RenderingContext =
+    props.renderer.getContext();
+  const bytes: Uint8Array = new Uint8Array(width * height * 4);
+  context.readPixels(
+    0,
+    0,
+    width,
+    height,
+    context.RGBA,
+    context.UNSIGNED_BYTE,
+    bytes,
+  );
+  const placement: IAutoMovieInspectionLabelPlacement = handle.labels(
+    props.resolved.camera,
+    call.width,
+    call.height,
+    call.scale,
+  );
+  const labels: IAutoMovieInspectionLabel[] = placement.labels;
+  return {
+    pixels: encodeDrawPixels(bytes, width, height, props.factor),
+    width: call.width,
+    height: call.height,
+    labels: labels.map(
+      (
+        label: IAutoMovieInspectionLabel,
+      ): IAutoMovieDrawResult["labels"][number] => ({
+        text: label.text,
+        x: label.x,
+        y: label.y,
+      }),
+    ),
+    ...(placement.dropped.length === 0
+      ? {}
+      : { droppedLabels: placement.dropped }),
+    legend: [
+      ...handle.legend.map(
+        (
+          entry: IAutoMovieInspectionLegendEntry,
+        ): IAutoMovieInspectionLegendEntry => ({ ...entry }),
+      ),
+      ...props.diagnosticLegend,
+    ],
+    ...(props.diagnostics === undefined
+      ? {}
+      : { diagnostics: props.diagnostics }),
+    ...(props.motionTrails === undefined
+      ? {}
+      : { motionTrails: props.motionTrails }),
+
+    // The mask pass chose its palette from the scene's attachment, which the
+    // host cannot see, so the page reports what it painted with.
+    ...(props.shade === "mask"
+      ? {
+          semanticMask:
+            AutoMovieRenderSemanticMask.of(props.scene)?.mask ?? null,
+        }
+      : {}),
+    ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
+    camera: props.resolved.record,
+    resolved: resolveCapturePatterns({
+      paths: [
+        ...listInspectionPaths(props.scene).map(
+          (entry: IAutoMovieRenderInspectionPath): string => entry.path,
+        ),
+        ...handle.selected,
+      ],
+      request: call.request,
+      view: call.view,
+    }),
+  };
+}
+
+interface IReadDrawResultProps {
   /*
    * The page's renderer, whose canvas holds the picture.
    */
@@ -93,70 +171,4 @@ export function readDrawResult(props: {
    * The mouths read for the drawn second, if the subject speaks.
    */
   mouths: IAutoMovieDrawnMouth[] | undefined;
-}): IAutoMovieDrawResult {
-  const { call, width, height, handle }: typeof props = props;
-  const context: WebGLRenderingContext | WebGL2RenderingContext =
-    props.renderer.getContext();
-  const bytes: Uint8Array = new Uint8Array(width * height * 4);
-  context.readPixels(
-    0,
-    0,
-    width,
-    height,
-    context.RGBA,
-    context.UNSIGNED_BYTE,
-    bytes,
-  );
-  const labels: IAutoMovieInspectionLabel[] = handle.labels(
-    props.resolved.camera,
-    call.width,
-    call.height,
-    call.scale,
-  ).labels;
-  return {
-    pixels: encodeDrawPixels(bytes, width, height, props.factor),
-    width: call.width,
-    height: call.height,
-    labels: labels.map(
-      (
-        label: IAutoMovieInspectionLabel,
-      ): IAutoMovieDrawResult["labels"][number] => ({
-        text: label.text,
-        x: label.x,
-        y: label.y,
-      }),
-    ),
-    legend: [
-      ...handle.legend.map(
-        (
-          entry: IAutoMovieInspectionLegendEntry,
-        ): IAutoMovieInspectionLegendEntry => ({ ...entry }),
-      ),
-      ...props.diagnosticLegend,
-    ],
-    ...(props.diagnostics === undefined
-      ? {}
-      : { diagnostics: props.diagnostics }),
-    ...(props.motionTrails === undefined
-      ? {}
-      : { motionTrails: props.motionTrails }),
-
-    // The mask pass chose its palette from the scene's attachment, which the
-    // host cannot see, so the page reports what it painted with.
-    ...(props.shade === "mask"
-      ? { semanticMask: AutoMovieRenderSemanticMask.of(props.scene)?.mask ?? null }
-      : {}),
-    ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
-    camera: props.resolved.record,
-    resolved: resolveCapturePatterns({
-      paths: [
-        ...listInspectionPaths(props.scene).map(
-          (entry: IAutoMovieRenderInspectionPath): string => entry.path,
-        ),
-        ...handle.selected,
-      ],
-      request: call.request,
-      view: call.view,
-    }),
-  };
 }

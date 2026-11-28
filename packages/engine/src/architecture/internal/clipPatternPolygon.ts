@@ -10,7 +10,7 @@ import { intersectConvexPolygons } from "../../geometry/internal/intersectConvex
  * record shape only. The shared Sutherland-Hodgman operation retains subject
  * winding and previous/current traversal order. Strict crossings avoid
  * duplicate corners on an edge. Disjoint inputs yield an empty list; point or
- * line contact can yield a zero-area outline. Finite convex well-scaled
+ * line contact can yield a zero-area outline. Convex well-scaled
  * coordinates remain caller premises without directed rounding or independent
  * convexity validation here.
  * Parameter subject: Convex outline to clip, in face-local metres.

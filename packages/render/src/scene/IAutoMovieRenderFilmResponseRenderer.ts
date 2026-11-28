@@ -34,14 +34,17 @@ export interface IAutoMovieRenderFilmResponseRenderer {
    * Shadow-map policy: automatic updates are read and set, and whether shadow
    * maps are drawn at all is read by the medium pass.
    */
-  shadowMap: {
+  shadowMap: IAutoMovieRenderFilmResponseRenderer.IShadowState;
+}
+
+export namespace IAutoMovieRenderFilmResponseRenderer {
+  export interface IShadowState {
     /** Whether each `render` redraws the shadow maps. */
     autoUpdate: boolean;
-
     /**
      * Whether the renderer draws shadow maps; absent reads as false, so a
      * medium marches without shadows.
      */
     enabled?: boolean;
-  };
+  }
 }

@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
-import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
@@ -181,7 +180,7 @@ export interface IAutoMovieMotionHumanActionPlan {
     seconds: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture;
 

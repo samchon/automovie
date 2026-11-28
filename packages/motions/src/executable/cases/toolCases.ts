@@ -1,7 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanToolWork, IAutoMovieMotionHumanUseTool, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanToolWork,
+  IAutoMovieMotionHumanUseTool,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -57,7 +70,7 @@ export function toolCases(
             ? { kind: "prop", subject: "pot", point: "inside" }
             : { kind: "point", at: point, frame: "world" },
       };
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      const performance: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
           FamilyCaseKit.perform(
             "tool",
@@ -89,15 +102,17 @@ export function toolCases(
       if (offer?.family !== "useTool")
         throw new Error("The tool's plan offers no tool");
       const at: IAutoMovieVector3 = offer.tool.on;
-      const tip = (t: number): IAutoMovieVector3 => {
-        const bones: ReturnType<IAutoMovieMotionHumanPerformance["bones"]> =
-          performance.bones("a", t);
+      function tip(t: number): IAutoMovieVector3 {
+        const bones: ReturnType<
+          AutoMovieMotionHumanPerformance.IView["bones"]
+        > = performance.bones("a", t);
         const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
           who.body.surfaces.sockets.gripRight;
-        const grip: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          bones.get(frame.bone)!,
-        ).point;
+        const grip: IAutoMovieVector3 =
+          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+            frame,
+            bones.get(frame.bone)!,
+          ).point;
         return AutoMovieEngineVector3.add(
           grip,
           AutoMovieEngineQuaternion.rotateVector(
@@ -105,11 +120,13 @@ export function toolCases(
             offer.tool.offset,
           ),
         );
-      };
+      }
       let worst: IToolCasesWorst = { value: 0, where: "none" };
       for (let k: number = 1; k <= 4; k++) {
         const t: number = FamilyCaseKit.event(performance, `contact${k}`);
-        const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(tip(t), at));
+        const gap: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(tip(t), at),
+        );
         if (gap > worst.value)
           worst = { value: gap, where: `contact${k} at ${t.toFixed(2)} s` };
       }

@@ -6,10 +6,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * The production film-grammar pass measures each scene node a shot contract
  * requires readable through the same `nodeSubjectExtent`, `nodeSubjectBox` and
  * `framedBoxOf` reads the camera solve uses, so the edit is judged on the box
- * the camera was aimed at. `readFilmGrammar` throws when the id is blank or
- * repeated in the shot, a point is not finite, `height` is not finite and
- * positive, `radius` is negative or not finite, or an eyeline target id is
- * blank.
+ * the camera was aimed at. `readFilmGrammar` throws when the id is repeated in
+ * the shot, `height` is not positive, or `radius` is negative.
  */
 export interface IAutoMovieGrammarSubjectObservation {
   /** Scene-node or formation id, non-blank and unique within the shot. */
@@ -21,7 +19,7 @@ export interface IAutoMovieGrammarSubjectObservation {
   /** World bottom-centre point of the subject at the last shown frame. */
   end: IAutoMovieVector3;
 
-  /** World-space subject height in metres; finite and positive. */
+  /** World-space subject height in metres; positive. */
   height: number;
 
   /**
@@ -38,7 +36,13 @@ export interface IAutoMovieGrammarSubjectObservation {
   radius: number;
 
   /** Resolved gaze over the shot, or null when it is not observed. */
-  eyeline: {
+  eyeline: IAutoMovieGrammarSubjectObservation.IEyeline | null;
+}
+
+/** Named shapes of `IAutoMovieGrammarSubjectObservation`. */
+export namespace IAutoMovieGrammarSubjectObservation {
+  /** The `eyeline` of `IAutoMovieGrammarSubjectObservation`. */
+  export interface IEyeline {
     /** Semantic target id, kept even when the target is outside the frame. */
     target: string;
 
@@ -47,5 +51,5 @@ export interface IAutoMovieGrammarSubjectObservation {
 
     /** World gaze target point at the last shown frame. */
     end: IAutoMovieVector3;
-  } | null;
+  }
 }

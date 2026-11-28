@@ -11,7 +11,10 @@ import { TestValidator } from "@nestia/e2e";
 import { drawingPlace } from "./drawingFixtures";
 import { test12ValuesClose } from "./test12ValuesClose";
 
-/** Original annotation scenario 7 with unchanged reordered-part and sliver geometry declarations. */
+/**
+ * Original annotation scenario 7 with unchanged reordered-part and sliver
+ * geometry declarations.
+ */
 export function test02DrawingAnnotationOrder(
   environment: IAutoMovieBuiltEnvironment,
   resolve: (
@@ -58,36 +61,36 @@ export function test02DrawingAnnotationOrder(
 }
 
 /** The same design with the slab replaced by one welded-corner sliver triangle. */
-const sliverSlab: (
+function sliverSlab(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  models: environment.models.map(
-    (model: IAutoMovieModel): IAutoMovieModel =>
-      model.id === "slab"
-        ? {
-            ...model,
-            parts: [
-              {
-                ...model.parts[0]!,
-                geometry: {
-                  type: "mesh" as const,
-                  mesh: {
-                    positions: [0, 0, 0, 1e-7, 0, 0, 0, 0, 1],
-                    normals: null,
-                    uvs: null,
-                    indices: [0, 1, 2],
-                    skin: null,
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    models: environment.models.map(
+      (model: IAutoMovieModel): IAutoMovieModel =>
+        model.id === "slab"
+          ? {
+              ...model,
+              parts: [
+                {
+                  ...model.parts[0]!,
+                  geometry: {
+                    type: "mesh" as const,
+                    mesh: {
+                      positions: [0, 0, 0, 1e-7, 0, 0, 0, 0, 1],
+                      normals: null,
+                      uvs: null,
+                      indices: [0, 1, 2],
+                      skin: null,
+                    },
                   },
                 },
-              },
-            ],
-          }
-        : model,
-  ),
-});
+              ],
+            }
+          : model,
+    ),
+  };
+}
 
 /**
  * The wall and a pilaster beside it, as two model parts in either order.
@@ -97,13 +100,10 @@ const sliverSlab: (
  * and a canonical feature order must not care: if it did, editing a model would
  * renumber every note on every sheet that cites it.
  */
-const twoPartWall: (
+function twoPartWall(
   environment: IAutoMovieBuiltEnvironment,
   reversed: boolean,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-  reversed: boolean,
-): IAutoMovieBuiltEnvironment => {
+): IAutoMovieBuiltEnvironment {
   const body: IAutoMovieModelPart = environment.models.find(
     (model: IAutoMovieModel): boolean => model.id === "wall",
   )!.parts[0]!;
@@ -128,4 +128,4 @@ const twoPartWall: (
           : model,
     ),
   };
-};
+}

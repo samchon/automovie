@@ -13,25 +13,16 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
    * iterations is an integer in [1,64] and tolerance is nonnegative metres.
    * projectPhysicalSupportReach borrows support geometry and allocates a
    * translation without changing goals or a simulated body. The producer checks
-   * finite inputs, positive radii and valid work limits. Empty supports yield
-   * zero translation/excess and convergence; incompatible balls may leave a
-   * nonzero residual.
+   * positive radii and valid work limits. Empty supports yield zero
+   * translation/excess and convergence; incompatible balls may leave a nonzero
+   * residual.
    */
   export type IInput = {
     /**
      * Current limb origins, independent goals and positive maximum reach,
      * metres.
      */
-    supports: readonly {
-      /** Current world joint. */
-      origin: IAutoMovieVector3;
-
-      /** Fixed world endpoint. */
-      target: IAutoMovieVector3;
-
-      /** Maximum straight reach, metres. */
-      radius: number;
-    }[];
+    supports: readonly IInputSupport[];
 
     /** Nonnegative common root travel cap, metres. */
     maximumTranslation: number;
@@ -73,4 +64,16 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
      */
     converged: boolean;
   };
+
+  /** One element of `supports` of `IInput`. */
+  export interface IInputSupport {
+    /** Current world joint. */
+    origin: IAutoMovieVector3;
+
+    /** Fixed world endpoint. */
+    target: IAutoMovieVector3;
+
+    /** Maximum straight reach, metres. */
+    radius: number;
+  }
 }

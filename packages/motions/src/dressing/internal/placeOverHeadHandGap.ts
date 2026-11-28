@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -54,23 +54,29 @@ export function placeOverHeadHandGap(
   );
   const upper: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliders.preparePlaced(partner.body, UPPER)(partner.bones);
-  const distances = (
+  function distances(
     parts: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): readonly Query[] =>
-    parts.flatMap((part: IAutoMovieMotionHumanColliders.IPlaced): Query[] =>
-      part.shapes.map(
-        (shape: IAutoMoviePhysicalShape): Query =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(part.pose, shape),
-      ),
+  ): readonly Query[] {
+    return parts.flatMap(
+      (part: IAutoMovieMotionHumanColliders.IPlaced): Query[] =>
+        part.shapes.map(
+          (shape: IAutoMoviePhysicalShape): Query =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+              part.pose,
+              shape,
+            ),
+        ),
     );
+  }
   const shoulders: readonly Query[] = distances(
     upper.filter((part) => SHOULDERS.has(part.bone)),
   );
-  const shoulderGap = (frame: IAutoMovieRigidTransform): number =>
-    Math.min(
+  function shoulderGap(frame: IAutoMovieRigidTransform): number {
+    return Math.min(
       nearest(holding, wrist(side, props.holding(frame)), shoulders),
       nearest(grasping, wrist(other, props.grasping(frame)), shoulders),
     );
+  }
   const shapes: readonly IAutoMoviePhysicalShape[] = props.shapes;
   if (shapes.length === 0) return { shoulders: shoulderGap };
   const clear: readonly Query[] = distances(upper);
@@ -90,8 +96,12 @@ export function placeOverHeadHandGap(
     shape,
     bounds: AutoMovieEnginePhysics.physicalShapeBounds(ORIGIN, shape),
     clasp:
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(ORIGIN, shape, props.wear, props.wear) <=
-      SHAPE_ROUNDING,
+      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+        ORIGIN,
+        shape,
+        props.wear,
+        props.wear,
+      ) <= SHAPE_ROUNDING,
   }));
   return {
     shoulders: shoulderGap,
@@ -124,14 +134,21 @@ export function placeOverHeadHandGap(
               gap = Math.min(
                 gap,
                 AutoMovieMotionHumanAuditSkin.BUILT +
-                  AutoMovieEnginePhysics.physicalShapePairDistance(frame, shape, part.pose, obstacle),
+                  AutoMovieEnginePhysics.physicalShapePairDistance(
+                    frame,
+                    shape,
+                    part.pose,
+                    obstacle,
+                  ),
               );
           }
         return gap;
       },
       radius: (pivot: IAutoMovieVector3): number =>
         Math.max(
-          ...points.map((p): number => AutoMovieEngineVector3.distance(p, pivot)),
+          ...points.map((p): number =>
+            AutoMovieEngineVector3.distance(p, pivot),
+          ),
           ...parts.map(({ bounds: { min, max } }): number =>
             Math.hypot(
               Math.max(Math.abs(min.x - pivot.x), Math.abs(max.x - pivot.x)),
@@ -168,10 +185,13 @@ export namespace placeOverHeadHandGap {
     other: AutoMovieHumanSide;
     holding: Target;
     grasping: Target;
-    partner: {
-      body: IAutoMovieMotionHumanBody;
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-    };
+    partner: IPropsPartner;
+  }
+
+  /** The `partner` of `IProps`. */
+  export interface IPropsPartner {
+    body: IAutoMovieMotionHumanBody;
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
   }
 }
 
@@ -259,4 +279,6 @@ function probes(
 /*
  * The prepared signed distance to a fixed partner shape.
  */
-type Query = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
+type Query = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+>;

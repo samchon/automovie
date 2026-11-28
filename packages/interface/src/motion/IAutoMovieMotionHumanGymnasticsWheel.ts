@@ -101,8 +101,8 @@ export namespace IAutoMovieMotionHumanGymnasticsWheel {
      */
     start: IAutoMovieVector3;
     /**
-     * Finite positive final rotation angle in degrees, a caller precondition
-     * not checked by roll.
+     * Positive final rotation angle in degrees, a caller precondition not
+     * checked by roll.
      */
     until: number;
     /**

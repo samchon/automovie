@@ -104,6 +104,12 @@ import { handshakeStance } from "./handshakeStance";
  * starts; the mutual goal refuses a gap neither arm can close. The partner's
  * shoulder is read at the start, so the partner's earlier actions must be
  * placed first, which `AutoMovieMotionHumanChain.pair` arranges.
+ *
+ * Pace and skill. The clasp, the pump and the release are shared instants of
+ * both partners' hands on one palm, so neither partner's pace or skill may
+ * retime them alone: a faster or a more practiced hand would leave the
+ * other's grip. The meeting's timing is the pair's, and a skill difference
+ * between the two partners changes neither.
  */
 export namespace handshake {
   /*
@@ -415,10 +421,12 @@ export namespace handshake {
     const sa: IAutoMovieMotionHumanHandshake.IStance = stance(a, side);
     const sb: IAutoMovieMotionHumanHandshake.IStance = stance(b, side);
     const s: number = (handshakeOffer.SHOULDER * Math.PI) / 180;
-    const elbow = (
+    function elbow(
       body: IAutoMovieMotionHumanBody,
       stood: IAutoMovieMotionHumanHandshake.IStance,
-    ): number => stood.height - body.measure.upperArm * Math.cos(s);
+    ): number {
+      return stood.height - body.measure.upperArm * Math.cos(s);
+    }
     const drop: number = elbow(a, sa) - elbow(b, sb);
     const [higher, lower]: [
       IAutoMovieMotionHumanBody,
@@ -431,19 +439,22 @@ export namespace handshake {
       Math.abs(drop),
       AMPLITUDE,
     );
-    const ahead = (
+    function ahead(
       body: IAutoMovieMotionHumanBody,
       lowered: number,
       down: number,
-    ): number =>
-      body.measure.upperArm *
-        Math.sin(((handshakeOffer.SHOULDER - lowered) * Math.PI) / 180) +
-      handshakeOffer.forearm(body, side) *
-        Math.cos(
-          ((90 - handshakeOffer.SHOULDER - handshakeOffer.ELBOW + down) *
-            Math.PI) /
-            180,
-        );
+    ): number {
+      return (
+        body.measure.upperArm *
+          Math.sin(((handshakeOffer.SHOULDER - lowered) * Math.PI) / 180) +
+        handshakeOffer.forearm(body, side) *
+          Math.cos(
+            ((90 - handshakeOffer.SHOULDER - handshakeOffer.ELBOW + down) *
+              Math.PI) /
+              180,
+          )
+      );
+    }
     const shoulders: number =
       ahead(higher, shaped.lowered, shaped.turn) +
       ahead(lower, 0, -shaped.turn);

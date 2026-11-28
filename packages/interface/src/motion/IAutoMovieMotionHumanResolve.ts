@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
@@ -18,6 +18,25 @@ import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTar
  * `y` up, `z` forward.
  */
 export namespace IAutoMovieMotionHumanResolve {
+  export type BendPreset = INamedBend | IExplicitBend;
+
+  export type BendPresetInput =
+    | BendPreset
+    | IAutoMovieMotionHumanBend.Arm
+    | IAutoMovieMotionHumanBend.IShares;
+
+  export interface INamedBend {
+    readonly type: "preset";
+    readonly name: IAutoMovieMotionHumanBend.Arm;
+    readonly shares?: never;
+  }
+
+  export interface IExplicitBend {
+    readonly type: "shares";
+    readonly shares: IAutoMovieMotionHumanBend.IShares;
+    readonly name?: never;
+  }
+
   /** A place on a body. */
   export interface IPlace {
     /** The share record. */
@@ -80,7 +99,10 @@ export namespace IAutoMovieMotionHumanResolve {
    * row per place with one column per body. Input bodies of
    * AutoMovieMotionHumanResolve.swivel. The bodies, in column order.
    */
-  export type ISwivelBodies = readonly {
+  export type ISwivelBodies = readonly ISwivelBodiesItem[];
+
+  /** One element of `ISwivelBodies`. */
+  export interface ISwivelBodiesItem {
     /** Display label for this body's column in the textual swivel comparison. */
     name: string;
     /**
@@ -88,5 +110,5 @@ export namespace IAutoMovieMotionHumanResolve {
      * comparison column.
      */
     body: IAutoMovieMotionHumanBody;
-  }[];
+  }
 }

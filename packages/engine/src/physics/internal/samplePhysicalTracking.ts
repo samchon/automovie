@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { physicalJointRelativeRotation } from "./physicalJointRelativeRotation";
 import { samplePhysicalTarget } from "./samplePhysicalTarget";
 
 /*
@@ -63,27 +64,13 @@ export function samplePhysicalTracking(
       ),
     );
     for (const joint of body.profile.joints) {
-      const relative: (
-        poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      ) => IAutoMovieRigidTransform["rotation"] = (
-        poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      ): IAutoMovieRigidTransform["rotation"] =>
+      const delta: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
+          physicalJointRelativeRotation(goals, joint),
           AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
-              poses[joint.parent]!.rotation,
-              joint.parentFrame.rotation,
-            ),
-          ),
-          AutoMovieEngineQuaternion.multiply(
-            poses[joint.child]!.rotation,
-            joint.childFrame.rotation,
+            physicalJointRelativeRotation(frame.bodies[body.id]!, joint),
           ),
         );
-      const delta: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-        relative(goals),
-        AutoMovieEngineQuaternion.inverse(relative(frame.bodies[body.id]!)),
-      );
       const error: number =
         2 *
         Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w));

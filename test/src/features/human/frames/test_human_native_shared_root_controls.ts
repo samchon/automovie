@@ -1,8 +1,7 @@
-import { nclose } from "../../internal/predicates";
 import {
-  AutoMovieHumanConicSection as S,
   AutoMovieHumanF1NativeFanControls as Fan,
   AutoMovieHumanF1NativeRootLaw as Root,
+  AutoMovieHumanConicSection as S,
   AutoMovieHumanF1SourceScope as Scope,
 } from "@automovie/human";
 import type {
@@ -11,18 +10,28 @@ import type {
   IAutoMovieHumanF1NativeRoot,
 } from "@automovie/interface";
 
+import { nclose } from "../../internal/predicates";
+
 /**
- * Shared root control response, preserved address residual and independent web/source scope.
+ * Shared root control response, preserved address residual and independent
+ * web/source scope.
  *
  * Scenarios:
- * 1. Clock zero stays held while another complete wall control moves in either sign; both original port targets follow that same response.
- * 2. Independent depth/breadth affine controls retain their literal calipers and zero-input controls without world-coordinate cancellation.
- * 3. Native-address increments preserve the original relief residual, a small signed edit and the original phase branch across pi.
- * 4. A web's along coordinate follows its own original/current chord ratio while depth stays held, and an arm uses its real open-top kept scope.
+ *
+ * 1. Clock zero stays held while another complete wall control moves in either
+ *    sign; both original port targets follow that same response.
+ * 2. Independent depth/breadth affine controls retain their literal calipers and
+ *    zero-input controls without world-coordinate cancellation.
+ * 3. Native-address increments preserve the original relief residual, a small
+ *    signed edit and the original phase branch across pi.
+ * 4. A web's along coordinate follows its own original/current chord ratio while
+ *    depth stays held, and an arm uses its real open-top kept scope.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual root, fan and source-scope owners that production will consume; all failures are collected in one tiny round.
  * @evidence contracts/development/testing.md#independent-expectations Literal vector additions, diagonal scales, two-to-one chord arithmetic and original address increments supply expectations without evaluating the implementation twice.
- * @evidence contracts/development/common.md#meaningful-documentation The controls distinguish a held clock, independent breadth and depth, small authored increments across a phase cut, and separate arm and web sampling scope.
+ * @evidence contracts/development/testing.md#distinguishing-cases Includes positive/negative wall edits, unchanged controls, a wrapped phase, invalid ratios/chords and original-versus-production cap scope.
+ * @evidence contracts/development/testing.md#execution-ownership Uses two made controls and a three-knot conic definition only; no person, reference, loft, mesh, rendering or process.
+ * @evidence contracts/development/common.md#meaningful-documentation Separates target controls, actual source scope, mm along/depth and radian phase.
  */
 export function test_human_native_shared_root_controls(): void {
   const failures: string[] = [];

@@ -40,13 +40,11 @@ import { transformDrawingPoint } from "./transformDrawingPoint";
  * Parameter design: Index of `environment` to reuse; built from it when omitted.
  * Returns: The resolved world point and direction, or a stale result.
  */
-export const resolveDrawingFeature = (
+export function resolveDrawingFeature(
   environment: IAutoMovieBuiltEnvironment,
   feature: IAutoMovieDrawingFeature,
-  design: IAutoMovieDrawingDesignIndex = indexDrawingDesign(
-    environment,
-  ),
-): IAutoMovieDrawingFeatureResolution => {
+  design: IAutoMovieDrawingDesignIndex = indexDrawingDesign(environment),
+): IAutoMovieDrawingFeatureResolution {
   const element: IAutoMovieBuiltElement | undefined = design.elements.get(
     feature.element,
   );
@@ -80,7 +78,10 @@ export const resolveDrawingFeature = (
         feature.index === 2 ? 1 : 0,
       ),
     );
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, origin);
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      tip,
+      origin,
+    );
     if (AutoMovieEngineVector3.length(direction) === 0)
       return stale(
         `element "${element.id}" axis ${feature.index} is collapsed by its own scale, so it has no direction`,
@@ -111,8 +112,12 @@ export const resolveDrawingFeature = (
         );
   if (parts.length === 0)
     return stale(`model "${model.id}" has no part "${String(feature.part)}"`);
-  const triangles: IAutoMovieDrawingTriangle[] =
-    drawingElementTriangles(design, element, model, parts);
+  const triangles: IAutoMovieDrawingTriangle[] = drawingElementTriangles(
+    design,
+    element,
+    model,
+    parts,
+  );
 
   if (feature.kind === "centroid") {
     if (feature.index !== 0)
@@ -175,7 +180,10 @@ export const resolveDrawingFeature = (
     const edge: IWeldedEdge = edges[feature.index]!;
     return {
       status: "resolved",
-      point: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(edge.from.point, edge.to.point), 0.5),
+      point: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(edge.from.point, edge.to.point),
+        0.5,
+      ),
       direction: AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(edge.to.point, edge.from.point),
       ),
@@ -195,14 +203,17 @@ export const resolveDrawingFeature = (
   return {
     status: "resolved",
     point: AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.add(face.a, face.b), face.c),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(face.a, face.b),
+        face.c,
+      ),
       1 / 3,
     ),
     direction: null,
     count: triangles.length,
     reason: null,
   };
-};
+}
 
 /*
  * The three local axes an axis feature can name.
@@ -212,12 +223,12 @@ const AXIS_INDICES: readonly number[] = [0, 1, 2];
 /*
  * A world point with its grid coordinates and welding key.
  */
-const weld = (point: IAutoMovieVector3): IWelded => {
+function weld(point: IAutoMovieVector3): IWelded {
   const x: number = roundDrawingScalar(point.x);
   const y: number = roundDrawingScalar(point.y);
   const z: number = roundDrawingScalar(point.z);
   return { point, key: `${x},${y},${z}`, x, y, z };
-};
+}
 
 /*
  * The element's world vertices, welded and in one canonical order.
@@ -226,9 +237,9 @@ const weld = (point: IAutoMovieVector3): IWelded => {
  * index a target stores means the same corner after the model's parts are
  * reordered; numeric rather than textual so `10` does not sort before `2`.
  */
-const canonicalVertices = (
+function canonicalVertices(
   triangles: readonly IAutoMovieDrawingTriangle[],
-): IWelded[] => {
+): IWelded[] {
   const unique: Map<string, IWelded> = new Map();
   for (const triangle of triangles)
     for (const corner of [triangle.a, triangle.b, triangle.c]) {
@@ -236,14 +247,14 @@ const canonicalVertices = (
       unique.set(welded.key, welded);
     }
   return [...unique.values()].sort(comparePoints);
-};
+}
 
 /*
  * The element's welded undirected edges, in one canonical order.
  */
-const canonicalEdges = (
+function canonicalEdges(
   triangles: readonly IAutoMovieDrawingTriangle[],
-): IWeldedEdge[] => {
+): IWeldedEdge[] {
   const unique: Map<string, IWeldedEdge> = new Map();
   for (const triangle of triangles) {
     const corners: IWelded[] = [
@@ -265,23 +276,24 @@ const canonicalEdges = (
     (left: IWeldedEdge, right: IWeldedEdge): number =>
       comparePoints(left.from, right.from) || comparePoints(left.to, right.to),
   );
-};
+}
 
 /*
  * Order two welded points by grid x, then y, then z.
  */
-const comparePoints = (left: IWelded, right: IWelded): number =>
-  left.x - right.x || left.y - right.y || left.z - right.z;
+function comparePoints(left: IWelded, right: IWelded): number {
+  return left.x - right.x || left.y - right.y || left.z - right.z;
+}
 
 /*
  * A stale result when the count changed or the index is out of range.
  */
-const check = (
+function check(
   feature: IAutoMovieDrawingFeature,
   features: readonly unknown[],
   element: string,
   label: string,
-): IAutoMovieDrawingFeatureResolution | null => {
+): IAutoMovieDrawingFeatureResolution | null {
   const count: number = features.length;
   if (feature.count !== null && feature.count !== count)
     return stale(
@@ -295,21 +307,23 @@ const check = (
       count,
     );
   return null;
-};
+}
 
 /*
  * A stale resolution carrying its reason and the current feature count.
  */
-const stale = (
+function stale(
   reason: string,
   count: number = 0,
-): IAutoMovieDrawingFeatureResolution => ({
-  status: "stale",
-  point: null,
-  direction: null,
-  count,
-  reason,
-});
+): IAutoMovieDrawingFeatureResolution {
+  return {
+    status: "stale",
+    point: null,
+    direction: null,
+    count,
+    reason,
+  };
+}
 
 /*
  * A world point with its coordinates on the drawing grid, for ordering.

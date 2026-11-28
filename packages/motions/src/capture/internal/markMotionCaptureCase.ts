@@ -28,33 +28,27 @@ export function markMotionCaptureCase(
 ): IAutoMovieMark[] {
   // A kind per colour, labelled by the overlays drawn in it.
   const uses: Map<number, Set<string>> = new Map();
-  const use: (color: number, what: string) => void = (
-    color: number,
-    what: string,
-  ): void => {
+  function use(color: number, what: string): void {
     const known: Set<string> | undefined = uses.get(color);
     if (known === undefined) uses.set(color, new Set([what]));
     else known.add(what);
-  };
+  }
   for (const trail of props.trails)
     if (trail.points.length !== 0) use(trail.color, "trail");
   for (const target of props.targets) use(target.color, "target");
-  const kind: (
+  function kind(
     color: number,
-  ) => Pick<IAutoMovieMark, MarkMotionCaptureCaseKind> = (
-    color: number,
-  ): Pick<IAutoMovieMark, MarkMotionCaptureCaseKindResult> => {
+  ): Pick<IAutoMovieMark, MarkMotionCaptureCaseKind> {
     const hex: string = color.toString(16).padStart(6, "0");
     return {
       kind: `case/${hex}`,
       label: `${[...uses.get(color)!].join(" and ")} ${hex}`,
       color,
     };
-  };
-  const flat: (points: readonly IAutoMovieVector3[]) => number[] = (
-    points: readonly IAutoMovieVector3[],
-  ): number[] =>
-    points.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]);
+  }
+  function flat(points: readonly IAutoMovieVector3[]): number[] {
+    return points.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]);
+  }
 
   const marks: IAutoMovieMark[] = [];
   props.trails.forEach(
@@ -140,11 +134,6 @@ type IMarkMotionCaptureCaseSamplesSample = {
   at: IAutoMovieVector3;
   drift: number;
 };
-
-/*
- * The alternatives of `MarkMotionCaptureCaseKindResult`'s site.
- */
-type MarkMotionCaptureCaseKindResult = "kind" | "label" | "color";
 
 /*
  * The alternatives of `MarkMotionCaptureCaseKind`'s site.

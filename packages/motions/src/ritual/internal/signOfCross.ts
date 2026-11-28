@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanRitual,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { SITE } from "./SITE";
 import { TOUCH_HOLD } from "./TOUCH_HOLD";
 
@@ -14,7 +12,7 @@ import { TOUCH_HOLD } from "./TOUCH_HOLD";
  * Latin rite when absent).
  * Returns: The chain with four touches appended.
  */
-export function signOfCross<Chain extends IAutoMovieMotionHumanChainCore>(
+export function signOfCross<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanRitual.ISignOfCross,
 ): Chain {

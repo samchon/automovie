@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -56,7 +59,9 @@ export function putDownWrist(
   const prop: IAutoMovieRigidTransform = context
     .prop(context.params.prop)
     .frame(context.start);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.worldRotation);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.worldRotation,
+  );
   const offset: IAutoMovieRigidTransform = {
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,
@@ -66,27 +71,28 @@ export function putDownWrist(
   };
 
   // The prop's resting frame, then the hand that holds it there.
-  const heading: (q: IAutoMovieQuaternion) => number = (
-    q: IAutoMovieQuaternion,
-  ): number => {
+  function heading(q: IAutoMovieQuaternion): number {
     const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, {
       x: 0,
       y: 0,
       z: 1,
     });
     return (Math.atan2(f.x, f.z) * 180) / Math.PI;
-  };
+  }
   // Turn the prop's declared rest attitude to the requested heading.
   const authored: IAutoMovieQuaternion = context.prop(context.params.prop).prop
     .frame.rotation;
   const declaredHeading: number = heading(authored);
-  const unhold: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(offset.rotation);
-  const holding: (yaw: number) => IAutoMovieMotionHumanHand.IWrist = (
-    yaw: number,
-  ): IAutoMovieMotionHumanHand.IWrist => {
+  const unhold: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    offset.rotation,
+  );
+  function holding(yaw: number): IAutoMovieMotionHumanHand.IWrist {
     const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw - declaredHeading),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          yaw - declaredHeading,
+        ),
         authored,
       ),
     );
@@ -100,7 +106,7 @@ export function putDownWrist(
       ),
       rotation: r,
     };
-  };
+  }
 
   // An authored heading is kept; otherwise the prop may rest at whichever
   // heading the arm can lay it down at exactly.
@@ -132,16 +138,19 @@ export function putDownWrist(
   const chosen: IAutoMovieMotionHumanHand.IWrist =
     attitude !== undefined
       ? ((): IAutoMovieMotionHumanHand.IWrist => {
-          const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.normalize(attitude), unhold),
-          );
-          const at: (r: IAutoMovieQuaternion) => IAutoMovieVector3 = (
-            r: IAutoMovieQuaternion,
-          ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.subtract(
+          const asked: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(
+                AutoMovieEngineQuaternion.normalize(attitude),
+                unhold,
+              ),
+            );
+          function at(r: IAutoMovieQuaternion): IAutoMovieVector3 {
+            return AutoMovieEngineVector3.subtract(
               context.params.to!,
               AutoMovieEngineQuaternion.rotateVector(r, offset.position),
             );
+          }
           // An authored resting attitude with no authored heading rests
           // alike at any heading about the vertical (a card face up): the
           // hand takes the heading nearest the asked one at which the arm

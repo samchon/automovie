@@ -41,3 +41,4 @@ The new list contains only authorities used by retained bindings and borrows eac
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The new list contains admitted bindings incident on retained patches and borrows each binding record.
+

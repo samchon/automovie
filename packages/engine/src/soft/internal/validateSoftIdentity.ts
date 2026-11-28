@@ -1,10 +1,10 @@
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
 /*
  * Report a duplicate sibling identity, then record the identity as seen.
  */
 export function validateSoftIdentity(
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
   path: string,
   label: string,
   id: string,

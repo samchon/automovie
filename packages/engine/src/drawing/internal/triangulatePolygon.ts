@@ -25,9 +25,9 @@ import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlana
  * Returns: `n - 2` triples of indices into `polygon`, each wound
  * counter-clockwise.
  */
-export const triangulatePolygon = (
+export function triangulatePolygon(
   polygon: readonly IAutoMoviePlanarPoint[],
-): Array<[number, number, number]> => {
+): Array<[number, number, number]> {
   if (polygon.length < 3)
     throw new Error(
       `a polygon needs at least 3 corners to triangulate, but had ${polygon.length}`,
@@ -84,50 +84,53 @@ export const triangulatePolygon = (
   }
   triangles.push([ring[0]!, ring[1]!, ring[2]!]);
   return triangles;
-};
+}
 
 /*
  * Rank a corner: `-1` reflex or straight, `0` covered, else its turn.
  */
-const score = (turn: number, cover: number): number =>
-  turn <= 0 ? -1 : cover > 0 ? 0 : turn;
+function score(turn: number, cover: number): number {
+  return turn <= 0 ? -1 : cover > 0 ? 0 : turn;
+}
 
 /*
  * The corner at ring position `index` with its two ring neighbours.
  */
-const cornerTriangle = (
+function cornerTriangle(
   polygon: readonly IAutoMoviePlanarPoint[],
   ring: readonly number[],
   index: number,
-): [IAutoMoviePlanarPoint, IAutoMoviePlanarPoint, IAutoMoviePlanarPoint] => [
-  polygon[ring[(index + ring.length - 1) % ring.length]!]!,
-  polygon[ring[index]!]!,
-  polygon[ring[(index + 1) % ring.length]!]!,
-];
+): [IAutoMoviePlanarPoint, IAutoMoviePlanarPoint, IAutoMoviePlanarPoint] {
+  return [
+    polygon[ring[(index + ring.length - 1) % ring.length]!]!,
+    polygon[ring[index]!]!,
+    polygon[ring[(index + 1) % ring.length]!]!,
+  ];
+}
 
 /*
  * Twice the signed area of a corner's triangle; positive when convex.
  */
-const turnAt = (
+function turnAt(
   polygon: readonly IAutoMoviePlanarPoint[],
   ring: readonly number[],
   index: number,
-): number => {
+): number {
   const [previous, corner, next] = cornerTriangle(polygon, ring, index);
   return (
     (corner.x - previous.x) * (next.y - previous.y) -
     (corner.y - previous.y) * (next.x - previous.x)
   );
-};
+}
 
 /*
  * How many other ring corners lie in or on a corner's triangle.
  */
-const coverAt = (
+function coverAt(
   polygon: readonly IAutoMoviePlanarPoint[],
   ring: readonly number[],
   index: number,
-): number => {
+): number {
   const triangle: [
     IAutoMoviePlanarPoint,
     IAutoMoviePlanarPoint,
@@ -145,21 +148,25 @@ const coverAt = (
     if (inTriangle(polygon[ring[other]!]!, ...triangle)) ++count;
   }
   return count;
-};
+}
 
 /*
  * Whether `point` lies in or on the counter-clockwise triangle `abc`.
  */
-const inTriangle = (
+function inTriangle(
   point: IAutoMoviePlanarPoint,
   a: IAutoMoviePlanarPoint,
   b: IAutoMoviePlanarPoint,
   c: IAutoMoviePlanarPoint,
-): boolean => {
-  const side = (
+): boolean {
+  function side(
     from: IAutoMoviePlanarPoint,
     to: IAutoMoviePlanarPoint,
-  ): number =>
-    (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x);
+  ): number {
+    return (
+      (to.x - from.x) * (point.y - from.y) -
+      (to.y - from.y) * (point.x - from.x)
+    );
+  }
   return side(a, b) >= 0 && side(b, c) >= 0 && side(c, a) >= 0;
-};
+}

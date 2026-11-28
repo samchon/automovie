@@ -1,4 +1,12 @@
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieCaptureRequestSource,
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionCamera,
+  IAutoMovieInspectionRequest,
+} from "@automovie/interface";
+import type { AutoMovieRenderCapture } from "@automovie/render";
+
 import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
 import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
 
@@ -48,9 +56,42 @@ export namespace AutoMovieCliCaptureTypes {
      */
     timeout: number;
 
+    /** The role and root path a drawn capture seals for comparison, or null. */
+    worldRoot: IWorldRootQuery | null;
+
+    /**
+     * A lookup of recorded native stills to print instead of capturing, or
+     * null.
+     */
+    retained: IRetainedQuery | null;
+
+    /** A native review cadence to plan and print instead of capturing, or null. */
+    review: IReviewQuery | null;
+
     /** The request's own options, for the request reader. */
     request: Map<string, string>;
   }
+
+  /** A stable role and the inspection path of the root it names in this take. */
+  export interface IWorldRootQuery {
+    /** Role compared across takes, such as `hero`. */
+    role: string;
+
+    /** Inspection path of the sampled root node; its first name is the entity. */
+    path: string;
+  }
+
+  /** The command-line part of a retained-frame lookup. */
+  export type IRetainedQuery = Omit<
+    IReadRetainedFramesProps,
+    "root" | "render"
+  >;
+
+  /**
+   * The command-line review plan: an exact frame rate, a frame range and
+   * decisive intervals.
+   */
+  export type IReviewQuery = AutoMovieRenderCapture.INativeReviewFramePlanProps;
 
   /** Inputs for launching the production's Chromium instance. */
   export interface LaunchChromiumProps {
@@ -108,7 +149,10 @@ export namespace AutoMovieCliCaptureTypes {
 
   /** Bounded exact lookup of existing pictures in a completed capture. */
   export interface IReadRetainedFramesProps {
-    /** Production directory used to resolve the record and installed Render package. */
+    /**
+     * Production directory used to resolve the record and installed Render
+     * package.
+     */
     readonly root: string;
 
     /** Path to the complete capture record, relative to root or absolute. */
@@ -137,6 +181,48 @@ export namespace AutoMovieCliCaptureTypes {
 
     /** Exact source evidence the caller expects to reopen. */
     readonly source: RetainedSource;
+
+    /**
+     * Render operations that read a drawn record's camera and request. Defaults
+     * to the production's installed `@automovie/render`.
+     */
+    readonly render?: IRetainedRender;
+  }
+
+  /** The Render operations a drawn retained lookup reads its record with. */
+  export interface IRetainedRender {
+    /** Exact projection keys of recorded cameras. */
+    readonly AutoMovieRenderInspectionCamera: IRetainedProjectionKeys;
+
+    /** The recorded capture request grammar. */
+    readonly AutoMovieRenderCapture: IRetainedRequestGrammar;
+
+    /** The inspection request formatter. */
+    readonly AutoMovieRenderInspectionRequest: IRetainedInspectionFormat;
+  }
+
+  /** Render's projection key of a recorded camera. */
+  export interface IRetainedProjectionKeys {
+    /** The canonical key, or null for a record without projection identity. */
+    projectionKey(
+      identity: IAutoMovieInspectionCamera.IProjectionIdentity | undefined,
+    ): string | null;
+  }
+
+  /** Render's capture request reader. */
+  export interface IRetainedRequestGrammar {
+    /** Read a recorded capture request. */
+    parsePlanRequest(
+      source: IAutoMovieCaptureRequestSource,
+    ): IAutoMovieCapturePlanRequest;
+  }
+
+  /** Render's inspection request writer. */
+  export interface IRetainedInspectionFormat {
+    /** Write an inspection request as its non-default keys. */
+    formatRequest(
+      request: IAutoMovieInspectionRequest,
+    ): [key: string, value: string][];
   }
 
   /** Evidence identity required for a drawn or decoded capture. */
@@ -146,7 +232,10 @@ export namespace AutoMovieCliCaptureTypes {
   export interface IDrawnSource {
     /** Selects a drawn subject. */
     readonly type: "drawn";
-    /** Canonical key returned by Render's `projectionKey` for the desired camera. */
+    /**
+     * Canonical key returned by Render's `projectionKey` for the desired
+     * camera.
+     */
     readonly projectionKey: string;
   }
 
@@ -166,7 +255,7 @@ export namespace AutoMovieCliCaptureTypes {
   /** Original retained PNG and its checked file identity. */
   export interface IRetainedPicture {
     /** The retained PNG was located and its bytes verified. */
-    readonly type: "retained";
+    readonly success: true;
     /** Native frame index within its source. */
     readonly frame: number;
     /** Absolute path of the stored PNG. */
@@ -175,6 +264,12 @@ export namespace AutoMovieCliCaptureTypes {
     readonly fileSha256: string;
     /** PNG bytes from the record, including any stamped labels. */
     readonly bytes: Uint8Array;
+    /**
+     * Inspection request text that drew the still, without its pass. Empty only
+     * for a picture drawn in delivery mode or decoded from a file; marks,
+     * labels, selections and sections otherwise change its pixels.
+     */
+    readonly inspection: string;
     /** Exact decoder timestamp when reopening an encoded source. */
     readonly presentation?: IAutoMovieDeliveryContentAudit.ITimestamp;
   }
@@ -182,7 +277,7 @@ export namespace AutoMovieCliCaptureTypes {
   /** Missing, ambiguous, or unverifiable picture at a requested address. */
   export interface IUnavailableFrame {
     /** No verified PNG could be returned for this frame. */
-    readonly type: "unavailable";
+    readonly success: false;
     /** Native frame requested. */
     readonly frame: number;
     /** The reason the picture is unavailable. */

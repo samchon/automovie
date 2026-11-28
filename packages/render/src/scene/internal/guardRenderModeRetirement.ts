@@ -12,7 +12,7 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  */
 export function guardRenderModeRetirement(
   scene: THREE.Scene,
-  attempt?: { run: () => void; primary?: { error: unknown } },
+  attempt?: IGuardRenderModeRetirementAttempt,
 ): void {
   const previous: IRetirement | undefined = scene.userData[RETIRING];
   if (previous !== undefined) {
@@ -78,4 +78,13 @@ interface IRetirement {
    * The refusal a later pass receives.
    */
   error: unknown;
+}
+
+interface IGuardRenderModeRetirementAttemptPrimary {
+  error: unknown;
+}
+
+interface IGuardRenderModeRetirementAttempt {
+  run: () => void;
+  primary?: IGuardRenderModeRetirementAttemptPrimary;
 }

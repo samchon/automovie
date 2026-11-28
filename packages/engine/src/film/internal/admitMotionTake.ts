@@ -5,7 +5,7 @@ import type { IAutoMovieMotionTake } from "@automovie/interface";
  * references.
  *
  * Accepts authored version 1 only. Checks exact record fields, unpadded paths,
- * lowercase SHA-256 digests, unique ledger keys, and finite nonnegative clocks.
+ * lowercase SHA-256 digests, unique ledger keys, and nonnegative clocks.
  * The source module must appear in the file ledger and at least one versioned
  * provider must be named. Throws a path-specific diagnostic for a malformed
  * record or an unsupported version or replay mode. The result borrows the
@@ -127,7 +127,7 @@ function identifier(value: unknown, path: string): string {
  */
 function seconds(value: unknown, path: string): void {
   if (typeof value !== "number" || value < 0)
-    invalid(path, "expected finite nonnegative seconds");
+    invalid(path, "expected nonnegative seconds");
 }
 
 /*

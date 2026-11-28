@@ -31,7 +31,9 @@ export function sphericalBoxMiss(
   outer: readonly [number, number] | null,
 ): number {
   const D: number = AutoMovieEngineQuaternion.DEG2RAD;
-  const clamp = (value: number): number => Math.max(-1, Math.min(1, value));
+  function clamp(value: number): number {
+    return Math.max(-1, Math.min(1, value));
+  }
   const [lowest, highest]: readonly [number, number] = middle;
   const abduction: number = Math.asin(clamp(-x)) / D;
   const band: number = Math.max(0, lowest - abduction, abduction - highest);

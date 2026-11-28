@@ -1,4 +1,5 @@
 import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
+
 import type { AutoMovieViewerDisplay } from "../AutoMovieViewerDisplay";
 import { createViewerCameraState } from "./createViewerCameraState";
 
@@ -18,13 +19,15 @@ export function createViewerFrameControl(
   let leases: number = 0;
   let releaseProducer: ((resume: boolean) => void) | undefined;
   let closed: boolean = false;
-  let failure: { error: unknown } | undefined;
-  const active: () => void = (): void => {
+  let failure: ICreateViewerFrameControlFailure | undefined;
+  function active(): void {
     if (closed) throw new Error("The viewer frame controller is closed.");
     if (failure !== undefined) throw failure.error;
     options.assertActive();
-  };
-  const control: NonNullable<AutoMovieViewerDisplay.ICompletedFrame["control"]> = {
+  }
+  const control: NonNullable<
+    AutoMovieViewerDisplay.ICompletedFrame["control"]
+  > = {
     capture: (): AutoMovieViewerDisplay.IFrameTransfer => {
       active();
       return {
@@ -36,7 +39,8 @@ export function createViewerFrameControl(
       active();
       const seconds: number = state.elapsedSeconds;
       if (seconds < 0) throw new Error("Viewer transfer has no valid time.");
-      const previousCamera: AutoMovieViewerDisplay.ICameraStateSnapshot = cameraState.capture();
+      const previousCamera: AutoMovieViewerDisplay.ICameraStateSnapshot =
+        cameraState.capture();
       const previousSeconds: number = options.currentSeconds();
       cameraState.restore(state.camera);
       try {
@@ -93,4 +97,8 @@ export function createViewerFrameControl(
       release?.(false);
     }),
   };
+}
+
+interface ICreateViewerFrameControlFailure {
+  error: unknown;
 }

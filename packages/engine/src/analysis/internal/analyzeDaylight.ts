@@ -14,15 +14,15 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineDaylightSkyModel } from "../AutoMovieEngineDaylightSkyModel";
 import { analysisMetric } from "./analysisMetric";
 import { artificialIlluminance } from "./artificialIlluminance";
 import { collectContextSolids } from "./collectContextSolids";
 import { daylightSettings } from "./daylightSettings";
 import { rayObstructed } from "./rayObstructed";
-import { skyIlluminance } from "./skyIlluminance";
-import { AutoMovieEngineDaylightSkyModel } from "../AutoMovieEngineDaylightSkyModel";
 import { resolveDaylightRequest } from "./resolveDaylightRequest";
 import { sealAnalysisRun } from "./sealAnalysisRun";
+import { skyIlluminance } from "./skyIlluminance";
 import { warnAnalysisTargetKeys } from "./warnAnalysisTargetKeys";
 
 /*
@@ -55,19 +55,14 @@ import { warnAnalysisTargetKeys } from "./warnAnalysisTargetKeys";
  * The cosine-weighted sky estimate is exact only for an unobstructed plane
  * whose hemisphere lies wholly above the reference ground; a tilted or shaded
  * plane's sky term depends on `diffuseSamples`. This identity is mathematical:
- * binary64 light products and summation can overflow, and nonfinite computed
- * metrics throw even when scalar inputs were admitted.
+ * a binary64 light product or ratio past the arithmetic range reads as an
+ * infinity, while the means divide first when their sums would overflow.
  */
 export function analyzeDaylight(
   props: IAutoMovieAnalyzeDaylight.IProps,
 ): IAutoMovieAnalysisRun {
   const request: IAutoMovieDaylightRequest = props.request;
-  const resolved: {
-    instant: IAutoMovieEnvironmentInstant | null;
-    normal: IAutoMovieVector3;
-    axisU: IAutoMovieVector3;
-    axisV: IAutoMovieVector3;
-  } = resolveDaylightRequest(request);
+  const resolved: IAnalyzeDaylightResolved = resolveDaylightRequest(request);
   const instant: IAutoMovieEnvironmentInstant | null = resolved.instant;
   const solver: IAutoMovieAnalysisSolver = {
     id: "automovie.daylight.isotropic-sky",
@@ -78,11 +73,7 @@ export function analyzeDaylight(
   const contextSolids: IAutoMovieAnalysisSolid[] = collectContextSolids(
     request.context,
   );
-  const settings: string = daylightSettings(
-    request,
-    instant,
-    contextSolids,
-  );
+  const settings: string = daylightSettings(request, instant, contextSolids);
   const domain: "daylight" | "artificial-light" =
     instant === null ? "artificial-light" : "daylight";
 
@@ -95,7 +86,8 @@ export function analyzeDaylight(
       solver,
       settings,
       outcome: {
-        status: "unsupported",
+        success: false,
+        type: "unsupported",
         reason: `sky luminance model "${request.sky}" is not implemented by this solver`,
         remedy: `declare the "${AutoMovieEngineDaylightSkyModel}" sky model, or bind an external adapter that implements "${request.sky}" and record its result as its own run`,
       },
@@ -109,7 +101,8 @@ export function analyzeDaylight(
       solver,
       settings,
       outcome: {
-        status: "not-run",
+        success: false,
+        type: "not-run",
         reason:
           "the study declares neither an environmental instant nor a luminaire, so nothing emits light onto the workplane",
         remedy:
@@ -137,7 +130,7 @@ export function analyzeDaylight(
           illuminance: instant.diffuseHorizontalIlluminance,
           solids,
         });
-  const beam: { sun: IAutoMovieVector3; illuminance: number } | null =
+  const beam: IAnalyzeDaylightBeam | null =
     instant === null
       ? null
       : {
@@ -193,20 +186,14 @@ export function analyzeDaylight(
   const daylight: number[] = direct.map(
     (value: number, index: number): number => value + diffuse[index]!,
   );
-  const metric: (
+  function metric(
     key: string,
     unit: string,
     value: number | null,
     gap?: IAutoMovieAnalysisMetricGap,
     status?: "unsupported" | "not-run",
-  ) => IAutoMovieAnalysisMetric = (
-    key: string,
-    unit: string,
-    value: number | null,
-    gap?: IAutoMovieAnalysisMetricGap,
-    status?: "unsupported" | "not-run",
-  ): IAutoMovieAnalysisMetric =>
-    analysisMetric({
+  ): IAutoMovieAnalysisMetric {
+    return analysisMetric({
       key,
       unit,
       value,
@@ -215,6 +202,7 @@ export function analyzeDaylight(
       gap,
       status,
     });
+  }
   const noInstant: IAutoMovieAnalysisMetricGap = {
     reason:
       "the study declares no environmental instant, so no sun and no sky were read",
@@ -317,7 +305,7 @@ export function analyzeDaylight(
     inputRevision: request.inputRevision,
     solver,
     settings,
-    outcome: { status: "solved", metrics, samples, warnings },
+    outcome: { success: true, metrics, samples, warnings },
   });
 }
 
@@ -330,19 +318,7 @@ export function analyzeDaylight(
  * One incidence check and at most one O(total solid planes) ray test allocate
  * only ray props, with no cached visibility or retained point.
  */
-const beamIlluminance: (props: {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  sun: IAutoMovieVector3;
-  illuminance: number;
-  solids: readonly IAutoMovieAnalysisSolid[];
-}) => number = (props: {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  sun: IAutoMovieVector3;
-  illuminance: number;
-  solids: readonly IAutoMovieAnalysisSolid[];
-}): number => {
+function beamIlluminance(props: IBeamIlluminanceProps): number {
   const incidence: number = AutoMovieEngineVector3.dot(props.normal, props.sun);
   if (incidence <= 0) return 0;
   if (
@@ -355,7 +331,7 @@ const beamIlluminance: (props: {
   )
     return 0;
   return props.illuminance * incidence;
-};
+}
 
 /*
  * Place cell (i,j) at half-cell offsets on the request's normalized U/V axes,
@@ -366,17 +342,12 @@ const beamIlluminance: (props: {
  * Constant arithmetic returns a new vector without changing or retaining the
  * borrowed workplane/frame.
  */
-const gridPoint: (
+function gridPoint(
   workplane: IAutoMovieAnalysisWorkplane,
-  plane: { axisU: IAutoMovieVector3; axisV: IAutoMovieVector3 },
+  plane: IGridPointPlane,
   i: number,
   j: number,
-) => IAutoMovieVector3 = (
-  workplane: IAutoMovieAnalysisWorkplane,
-  plane: { axisU: IAutoMovieVector3; axisV: IAutoMovieVector3 },
-  i: number,
-  j: number,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   const u: number = ((i + 0.5) * workplane.sizeU) / workplane.countU;
   const v: number = ((j + 0.5) * workplane.sizeV) / workplane.countV;
   return {
@@ -384,18 +355,53 @@ const gridPoint: (
     y: workplane.origin.y + plane.axisU.y * u + plane.axisV.y * v,
     z: workplane.origin.z + plane.axisU.z * u + plane.axisV.z * v,
   };
-};
+}
 
 /*
  * Sum then divide a nonempty illuminance list in stored order; the positive
  * admitted grid count supplies nonemptiness. This binary64 mean has ordinary
- * summation error and can overflow before division.
+ * summation error.
  *
- * One O(N) fold uses constant extra storage, with no copy, cache or retained
- * list.
+ * At most two O(N) folds use constant extra storage, with no copy, cache or
+ * retained list.
  */
-const average: (values: readonly number[]) => number = (
-  values: readonly number[],
-): number =>
-  values.reduce((sum: number, value: number): number => sum + value, 0) /
-  values.length;
+function average(values: readonly number[]): number {
+  const sum: number = values.reduce(
+    (total: number, value: number): number => total + value,
+    0,
+  );
+  // Finite illuminances can sum past binary64 although their mean cannot, so
+  // an overflowed sum is folded again from terms divided first. An infinite
+  // term keeps the mean infinite either way.
+  return Math.abs(sum) !== Infinity
+    ? sum / values.length
+    : values.reduce(
+        (total: number, value: number): number => total + value / values.length,
+        0,
+      );
+}
+
+interface IAnalyzeDaylightResolved {
+  instant: IAutoMovieEnvironmentInstant | null;
+  normal: IAutoMovieVector3;
+  axisU: IAutoMovieVector3;
+  axisV: IAutoMovieVector3;
+}
+
+interface IAnalyzeDaylightBeam {
+  sun: IAutoMovieVector3;
+  illuminance: number;
+}
+
+interface IBeamIlluminanceProps {
+  point: IAutoMovieVector3;
+  normal: IAutoMovieVector3;
+  sun: IAutoMovieVector3;
+  illuminance: number;
+  solids: readonly IAutoMovieAnalysisSolid[];
+}
+
+interface IGridPointPlane {
+  axisU: IAutoMovieVector3;
+  axisV: IAutoMovieVector3;
+}

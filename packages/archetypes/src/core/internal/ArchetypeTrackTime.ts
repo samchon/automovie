@@ -1,11 +1,11 @@
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
 
 /*
- * Finite clock admission shared by mechanism tracks and their recoil consumer.
+ * Clock admission shared by mechanism tracks and their recoil consumer.
  */
 export namespace ArchetypeTrackTime {
   /*
-   * Admit positive duration and a representably later finite end.
+   * Admit positive duration and a representably later end.
    * Parameter archetype: The consumer's refusal name.
    * Parameter start: Finite film start, including negative seconds.
    * Parameter seconds: Finite positive duration, seconds.
@@ -18,65 +18,53 @@ export namespace ArchetypeTrackTime {
     start: number,
     seconds: number,
   ): number {
-    if (!(seconds > 0) || seconds === Infinity)
+    if (seconds <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
         axis: "seconds",
         value: seconds,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: "a mechanism track needs a finite positive duration",
-        fix: "give a positive finite duration in seconds",
+        reason: "a mechanism track needs a positive duration",
+        fix: "give a positive duration in seconds",
       });
     const result: number = start + seconds;
-    if (!(result > start) || result === Infinity)
+    // A duration below the start's resolution rounds away, leaving no later end.
+    if (result <= start)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
         axis: "start",
         value: start,
         feasible: null,
-        reason:
-          "a mechanism needs finite film seconds with a representably later finite end",
-        fix: "choose a finite start at which the duration remains representable",
+        reason: "a mechanism needs a representably later end",
+        fix: "choose a start at which the duration remains representable",
       });
     return result;
   }
 
   /*
    * Read held elapsed time without subtracting outside the admitted interval.
-   * Parameter archetype: The consumer's refusal name.
-   * Parameter sample: Finite film sample seconds.
-   * Parameter start: Admitted finite start.
-   * Parameter end: Admitted finite end.
+   * Parameter sample: Film sample seconds; an infinite sample holds an end.
+   * Parameter start: Admitted start.
+   * Parameter end: Admitted end.
    * Parameter seconds: Admitted positive duration.
    * Returns: Zero before start, duration after end, or interior elapsed time.
-   * If the sample cannot locate a film instant.
    */
   export function elapsed(
-    archetype: string,
     sample: number,
     start: number,
     end: number,
     seconds: number,
   ): number {
-    if (sample <= start && sample !== -Infinity) return 0;
-    if (sample >= end && sample !== Infinity) return seconds;
-    if (sample > start && sample < end) return sample - start;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: "seconds",
-      value: sample,
-      feasible: null,
-      reason: "the sample does not locate a finite film instant",
-      fix: "read the track at a finite film second",
-    });
+    if (sample <= start) return 0;
+    if (sample >= end) return seconds;
+    return sample - start;
   }
 
   /*
    * Exact rounding residual of an admitted start+duration sum.
-   * Parameter start: Admitted finite start.
+   * Parameter start: Admitted start.
    * Parameter seconds: Admitted positive duration.
    * Parameter end: Their admitted rounded sum.
    * Returns: The low part of the exact sum, seconds.
@@ -128,11 +116,9 @@ export namespace ArchetypeTrackTime {
             ? end + (error - offset)
             : start + offset;
     if (
-      !(
-        offset >= 0 &&
-        offset <= seconds &&
-        (offset === 0 || offset === seconds || (result > start && result < end))
-      )
+      offset < 0 ||
+      offset > seconds ||
+      (offset !== 0 && offset !== seconds && (result <= start || result >= end))
     )
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",

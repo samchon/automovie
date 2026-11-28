@@ -1,111 +1,127 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCellFrontData } from "./internal/AutoMovieArchetypeCellFrontData";
 
 /** Constructs the cell front archetype from its recipe. */
 export namespace AutoMovieArchetypeCellFront {
-/**
- * A prison cell's barred front across the cell's width: upright round bars at
- * the maker's centres from the floor to the cell's ceiling, braced by
- * horizontal flat bars at the maker's spacing.
- *
- * The width is the cell's, a site dimension as a wall's run is, so the author
- * gives it; the bars are as many as fit inside it at the maker's centres,
- * centred on it, so no gap is wider than the centres allow.
- * `createCellFront.REFERENCE` is the narrowest front the read code admits, for
- * a caller that needs one without a cell.
- *
- * The grille stands in the `XY` plane on the floor, centred on the origin, the
- * cell behind it toward `-Z`. `bar1` to `barN` are the upright bars from `-X`,
- * each a bar along `+Y` a hand grips through the gaps.
- *
- * @param params The cell's width and any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The cell front.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
- *   or a width too narrow for two bars at the drawn centres.
- */
-export function create(
-  params: AutoMovieArchetypeCellFront.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCellFront.Affordance, AutoMovieArchetypeCellFront.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension>(
-      "cellFront",
-      AutoMovieArchetypeCellFront.UNITS,
-      seed,
-      params,
-    );
-  const d: Record<AutoMovieArchetypeCellFront.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeCellFront.BANDS,
-  );
-  // As many bars as fit inside the width at the drawn centres: the first bar's
-  // round section and then one centre per further bar.
-  const width: number = params.width;
-  const narrowest: number = d.spacing + d.diameter;
-  if (width < narrowest)
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype: "cellFront",
-      axis: "width",
-      value: width,
-      feasible: { kind: "range", minimum: narrowest, maximum: null, unit: "m" },
-      reason: `a cell front holds at least two bars at ${d.spacing} m centres, not in ${width} m`,
-      fix: `give the cell's width, at least ${narrowest} m`,
-    });
-  const bars: number = Math.floor((width - d.diameter) / d.spacing) + 1;
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A prison cell's barred front across the cell's width: upright round bars at
+   * the maker's centres from the floor to the cell's ceiling, braced by
+   * horizontal flat bars at the maker's spacing.
+   *
+   * The width is the cell's, a site dimension as a wall's run is, so the author
+   * gives it; the bars are as many as fit inside it at the maker's centres,
+   * centred on it, so no gap is wider than the centres allow.
+   * `createCellFront.REFERENCE` is the narrowest front the read code admits, for
+   * a caller that needs one without a cell.
+   *
+   * The grille stands in the `XY` plane on the floor, centred on the origin, the
+   * cell behind it toward `-Z`. `bar1` to `barN` are the upright bars from `-X`,
+   * each a bar along `+Y` a hand grips through the gaps.
+   *
+   * @param params The cell's width and any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The cell front.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
+   *   or a width too narrow for two bars at the drawn centres.
+   */
+  export function create(
+    params: AutoMovieArchetypeCellFront.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeCellFront.Affordance,
     AutoMovieArchetypeCellFront.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: "cell front",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const span: number = (bars - 1) * d.spacing;
-  for (let k: number = 0; k < bars; k++) {
-    const x: number = -span / 2 + k * d.spacing;
-    builder.rod(`bar-${k + 1}`, d.diameter / 2, v(x, 0, 0), v(x, d.height, 0), {
-      color: "#5d6166",
-      surface: "steel",
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension>(
+        "cellFront",
+        AutoMovieArchetypeCellFront.UNITS,
+        seed,
+        params,
+      );
+    const d: Record<AutoMovieArchetypeCellFront.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeCellFront.BANDS);
+    // As many bars as fit inside the width at the drawn centres: the first bar's
+    // round section and then one centre per further bar.
+    const width: number = params.width;
+    const narrowest: number = d.spacing + d.diameter;
+    if (width < narrowest)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "cellFront",
+        axis: "width",
+        value: width,
+        feasible: {
+          kind: "range",
+          minimum: narrowest,
+          maximum: null,
+          unit: "m",
+        },
+        reason: `a cell front holds at least two bars at ${d.spacing} m centres, not in ${width} m`,
+        fix: `give the cell's width, at least ${narrowest} m`,
+      });
+    const bars: number = Math.floor((width - d.diameter) / d.spacing) + 1;
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeCellFront.Affordance,
+      AutoMovieArchetypeCellFront.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "steel",
+      id: params.id,
+      name: "cell front",
+      draw,
     });
-    builder.affordance({
-      id: `bar${k + 1}`,
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        v(x, d.height / 2, 0),
-        v(0, 0, 1),
-        v(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.diameter,
-      length: d.height,
-    });
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const span: number = (bars - 1) * d.spacing;
+    for (let k: number = 0; k < bars; k++) {
+      const x: number = -span / 2 + k * d.spacing;
+      builder.rod(
+        `bar-${k + 1}`,
+        d.diameter / 2,
+        v(x, 0, 0),
+        v(x, d.height, 0),
+        {
+          color: "#5d6166",
+          surface: "steel",
+        },
+      );
+      builder.affordance({
+        id: `bar${k + 1}`,
+        kind: "bar",
+        symmetry: "round",
+        frame: AutoMovieArchetypeFrame.facing(
+          v(x, d.height / 2, 0),
+          v(0, 0, 1),
+          v(0, 1, 0),
+        ),
+        extent: null,
+        grip: "power",
+        aperture: d.diameter,
+        length: d.height,
+      });
+    }
+    for (
+      let y: number = d.brace, k: number = 1;
+      y < d.height;
+      y += d.brace, k++
+    )
+      builder.box(
+        `flat-${k}`,
+        v(span + d.diameter, ESTIMATES.flat, d.flat),
+        v(0, y, -d.diameter / 2 - d.flat / 2),
+        { color: "#5d6166", surface: "steel" },
+      );
+    return builder.build(d.mass * bars);
   }
-  for (let y: number = d.brace, k: number = 1; y < d.height; y += d.brace, k++)
-    builder.box(
-      `flat-${k}`,
-      v(span + d.diameter, ESTIMATES.flat, d.flat),
-      v(0, y, -d.diameter / 2 - d.flat / 2),
-      { color: "#5d6166", surface: "steel" },
-    );
-  return builder.build(d.mass * bars);
-}
 
   /** The affordance ids: `bar1` upward from `-X`, each upright bar. */
   export type Affordance = `bar${number}`;
@@ -208,4 +224,8 @@ export function create(
  * reads and no band declares: `flat`, a horizontal flat bar's width across the
  * grille; the grip contacts are the round bars only.
  */
-const ESTIMATES: Readonly<{ flat: number }> = { flat: 0.05 };
+const ESTIMATES: Readonly<IEstimates> = { flat: 0.05 };
+
+interface IEstimates {
+  flat: number;
+}

@@ -39,3 +39,4 @@ Each piece candidate matches approved endpoint positions and tangents. Design ro
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Source sample values are gathered for required chart intervals and reused within their fits. A supplied query and piece budget limits subdivision and source requests. The result retains selected coefficients and diagnostics.
+

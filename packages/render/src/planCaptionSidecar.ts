@@ -29,27 +29,22 @@ import { shotBeat } from "./shotBeat";
  * without a tree, yields null `caption` and `slug` while the frame-to-beat
  * spans remain.
  *
- * Throws when `fps` is not a finite positive number, when the runtime rounds to
+ * Throws when `fps` is not positive, when the runtime rounds to
  * zero output frames (the same refusal `planSequenceRender` makes), or when
  * `sequenceTimeline` refuses the cut. Planning only: the host writes the file
  * through `renderCaptionSidecar`.
  */
-export const planCaptionSidecar: (
+export function planCaptionSidecar(
   props: IAutoMoviePlanCaptionSidecarProps,
-) => IAutoMovieCaptionSidecar = (
-  props: IAutoMoviePlanCaptionSidecarProps,
-): IAutoMovieCaptionSidecar => {
+): IAutoMovieCaptionSidecar {
   const script: IAutoMovieScript = props.script;
   const sequence: IAutoMovieSequence = props.sequence;
   const shots: IAutoMovieShot[] = props.shots;
   const fps: number = props.fps;
-  if (fps <= 0)
-    throw new Error(`fps must be a finite number > 0, but was ${fps}`);
+  if (fps <= 0) throw new Error(`fps must be > 0, but was ${fps}`);
 
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
-    sequence,
-    shots,
-  );
+  const timeline: IAutoMoviePlaybackTimeline =
+    AutoMovieEngineFilm.sequenceTimeline(sequence, shots);
   const times: number[] = frameTimes(fps, timeline.runtime);
   if (times.length === 0)
     throw new Error(
@@ -59,7 +54,9 @@ export const planCaptionSidecar: (
   const entries: IAutoMovieCaptionEntry[] = [];
   times.forEach((time: number, frame: number): void => {
     const beat: string = shotBeat(
-      AutoMovieEngineFilm.playbackShownLayer(AutoMovieEngineFilm.playbackLayersAt(sequence, timeline, time)).shot,
+      AutoMovieEngineFilm.playbackShownLayer(
+        AutoMovieEngineFilm.playbackLayersAt(sequence, timeline, time),
+      ).shot,
     );
     const last: IAutoMovieCaptionEntry | undefined =
       entries[entries.length - 1];
@@ -77,4 +74,4 @@ export const planCaptionSidecar: (
     });
   });
   return { target: sequence.id, fps, frameCount: times.length, entries };
-};
+}

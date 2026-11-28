@@ -109,8 +109,8 @@ export function polishQuadraticProgram(
   let reason: string = "The original native solve is not Solved.";
   let iterations: number = 0,
     dualPasses: number = 0;
-  const result: () => IAutoMovieQuadraticPolishingResult =
-    (): IAutoMovieQuadraticPolishingResult => ({
+  function result(): IAutoMovieQuadraticPolishingResult {
+    return {
       accepted: false,
       primal,
       dual,
@@ -128,7 +128,8 @@ export function polishQuadraticProgram(
       trialPrimal: trialStarted ? trialPrimal.slice() : undefined,
       trialDual: trialStarted ? trialDual.slice() : undefined,
       reason,
-    });
+    };
+  }
   // Every sweep and working solve counts against this one budget, which is
   // what bounds both correction loops; an infinite count would bound
   // neither. The admission is the refinement owner's own rule for the count.
@@ -177,14 +178,13 @@ export function polishQuadraticProgram(
         }
         const correction: number = -(projection / squared) / maximum;
 
-        const limit: (bound: number | null) => number = (
-          bound: number | null,
-        ): number =>
-          bound === null
+        function limit(bound: number | null): number {
+          return bound === null
             ? options.tolerance
             : value === bound
               ? Infinity
               : options.tolerance / Math.abs(value - bound);
+        }
         const equality: boolean = row.lower !== null && row.lower === row.upper;
         const lower: number = equality ? -Infinity : -limit(row.lower);
         const upper: number = equality ? Infinity : limit(row.upper);
@@ -193,7 +193,7 @@ export function polishQuadraticProgram(
           Math.min(upper, dual[at] + correction),
         );
 
-        if (!(readComplementarity(at, value, candidate) <= options.tolerance)) {
+        if (readComplementarity(at, value, candidate) > options.tolerance) {
           if (candidate === 0) {
             reason =
               "The original complementarity predicate rejects zero dual.";
@@ -202,9 +202,7 @@ export function polishQuadraticProgram(
           // An upward-rounded quotient can cross the original product bound.
           // One adjacent finite Float64 toward zero is independently checked.
           candidate = adjacentFloat64(candidate, candidate < 0);
-          if (
-            !(readComplementarity(at, value, candidate) <= options.tolerance)
-          ) {
+          if (readComplementarity(at, value, candidate) > options.tolerance) {
             reason =
               "The rounded original complementarity interval is not representable.";
             return result();
@@ -237,28 +235,24 @@ export function polishQuadraticProgram(
     }
     return result();
   }
-  const valueOf: (
+  function valueOf(
     row: IAutoMovieQuadraticRow,
     values: readonly number[],
-  ) => number = (
-    row: IAutoMovieSolveQuadraticProgram.IInput["rows"][number],
-    values: readonly number[],
-  ): number => {
+  ): number {
     let value: number = 0;
     for (let at: number = 0; at < row.indices.length; at++)
       value += row.weights[at] * values[row.indices[at]];
     return value;
-  };
-  const feasible: (values: readonly number[]) => boolean = (
-    values: readonly number[],
-  ): boolean =>
-    input.rows.every((row: IAutoMovieQuadraticRow): boolean => {
+  }
+  function feasible(values: readonly number[]): boolean {
+    return input.rows.every((row: IAutoMovieQuadraticRow): boolean => {
       const value: number = valueOf(row, values);
       return (
         (row.lower === null || row.lower - value <= options.tolerance) &&
         (row.upper === null || value - row.upper <= options.tolerance)
       );
     });
+  }
   if (!feasible(native.primal)) {
     reason = "working-set-native-start-not-practically-feasible";
     return result();
@@ -302,9 +296,7 @@ export function polishQuadraticProgram(
       free.push(point);
     }
   }
-  const restoreDual: (multipliers: readonly number[]) => number[] = (
-    multipliers: readonly number[],
-  ): number[] => {
+  function restoreDual(multipliers: readonly number[]): number[] {
     const restored: number[] = new Array<number>(input.rows.length).fill(0);
     for (let at: number = 0; at < selected.length; at++) {
       const group: IAutoMovieQuadraticRefinementInterval = selected[at];
@@ -317,7 +309,7 @@ export function polishQuadraticProgram(
       restored[owner] += multiplier;
     }
     return restored;
-  };
+  }
   trialPrimal = native.primal.slice();
   trialDual = native.dual.slice();
   trialStarted = true;

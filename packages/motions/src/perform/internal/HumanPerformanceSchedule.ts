@@ -2,7 +2,6 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineSchedule,
-  AutoMovieEngineScheduleCut,
   AutoMovieEngineScheduleError,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -30,6 +29,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanHitTrack } from "./HumanHitTrack";
+import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
 import { HumanPerformancePlace } from "./HumanPerformancePlace";
@@ -101,10 +101,16 @@ export namespace HumanPerformanceSchedule {
           HumanPerformanceSchedule.proximity(self, intent, placed),
         state: (entry: IAutoMovieScheduleEntry): void => {
           const overlay: boolean = self.riding.has(entry.index);
-          if (!overlay && entry.cut === undefined) return;
-          motionPrepared.invalidate();
+          const recordsLayerEvents: boolean =
+            !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
+          if (!overlay && !recordsLayerEvents && entry.cut === undefined)
+            return;
           const person: IAutoMovieMotionHumanSegment.IPerson =
             HumanPerformanceRead.person(self, entry.subject);
+          if (recordsLayerEvents)
+            HumanPerformanceActionEvents.record(person, entry);
+          if (!overlay && entry.cut === undefined) return;
+          motionPrepared.invalidate();
           if (overlay) HumanPerformanceOverlays.finish(person, entry);
           if (entry.cut !== undefined)
             HumanPerformanceContacts.cutHolds(person, entry.index, entry.end);
@@ -149,6 +155,22 @@ export namespace HumanPerformanceSchedule {
             (subject: string, capability: string): number =>
               HumanPerformanceRead.where(self, { subject, capability })
                 .instance,
+            (of: string, event: string): string | undefined => {
+              const placed:
+                | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
+                | undefined = self.anchors.get(of);
+              if (placed === undefined) return undefined;
+              const lost: IAutoMovieScheduleCue | undefined =
+                HumanPerformanceActionEvents.abandoned(
+                  placed,
+                  placed.end,
+                  event,
+                  0,
+                );
+              return lost === undefined
+                ? undefined
+                : HumanPerformanceActionEvents.unplayed(of, lost, placed.end);
+            },
           )
         : error;
     }
@@ -247,9 +269,10 @@ export namespace HumanPerformanceSchedule {
       if (planned > start && (early === undefined || planned > early))
         late = Math.min(late ?? planned, planned);
     }
-    if (!(moved <= CUT) && early !== undefined && late !== undefined) {
-      const errorAt = (seconds: number): number =>
-        seconds + leadAt(seconds) - target;
+    if (moved > CUT && early !== undefined && late !== undefined) {
+      function errorAt(seconds: number): number {
+        return seconds + leadAt(seconds) - target;
+      }
       const before: number = errorAt(early);
       if (Math.abs(before) <= CUT) return early;
       const after: number = errorAt(late);
@@ -270,7 +293,7 @@ export namespace HumanPerformanceSchedule {
         if (Math.abs(errorAt(candidate)) <= CUT) return candidate;
       }
     }
-    if (!(moved <= CUT))
+    if (moved > CUT)
       throw new AutoMovieMotionHumanRefusal({
         kind: "cut",
         axis: "sync",
@@ -388,24 +411,22 @@ export namespace HumanPerformanceSchedule {
     intent: IAutoMovieIntent,
     placed: IProximityPlaced,
   ): number | undefined {
-    const until =
-      intent.until === undefined
-        ? undefined
-        : AutoMovieEngineScheduleCut.normalize(intent.until);
+    const until: IAutoMovieIntent.IUntil | undefined = intent.until;
     if (until?.type !== "proximity") return undefined;
+    // Bound after narrowing: the hoisted `gap` below reads it.
+    const cut: IAutoMovieIntent.IProximity = until.proximity;
     const person: IAutoMovieMotionHumanSegment.IPerson =
       HumanPerformanceRead.person(self, intent.subject);
 
     // A proximity cut reads the carrier's reach; an overlay's is not found.
     if (intent.parameters?.over === true) return undefined;
     const segment: IAutoMovieMotionHumanSegment = person.segments.at(-1)!;
-    const frame =
-      person.performer.body.surfaces.regions[until.proximity.effector];
+    const frame = person.performer.body.surfaces.regions[cut.effector];
 
     // The effector's bone alone is read at each second: the bone demand
     // keeps that bone's displayed frame and computes no other bone.
     const demanded: ReadonlySet<AutoMovieHumanoidBone> = new Set([frame.bone]);
-    const gap = (seconds: number): number => {
+    function gap(seconds: number): number {
       const effector: IAutoMovieVector3 =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
@@ -420,11 +441,11 @@ export namespace HumanPerformanceSchedule {
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
             effector,
-            segment.context.aim(until.proximity.target, seconds).point,
+            segment.context.aim(cut.target, seconds).point,
           ),
-        ) - until.proximity.distance
+        ) - cut.distance
       );
-    };
+    }
     const step: number = 1 / 24;
     const end: number = placed.start + placed.duration;
     let previous: number = placed.start;

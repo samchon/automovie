@@ -35,10 +35,14 @@ export namespace StrikingArrest {
     span: number,
     elapsed: number,
   ): number {
-    if (!(span > 0)) throw new Error("An arrest takes a positive time");
+    if (span <= 0) throw new Error("An arrest takes a positive time");
     const u: number = Math.min(1, Math.max(0, elapsed / span));
     const h: number = u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5;
-    return from + velocity * span * h + (to - from) * AutoMovieEngineMotionSampling.minimumJerkShare(u);
+    return (
+      from +
+      velocity * span * h +
+      (to - from) * AutoMovieEngineMotionSampling.minimumJerkShare(u)
+    );
   }
 
   /*

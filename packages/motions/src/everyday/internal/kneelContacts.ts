@@ -34,21 +34,14 @@ export function kneelContacts(
   k: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanContactWindow[] {
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-  const span: (
+  function span(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
     support: IAutoMovieMotionHumanContactWindow.Support,
     bears: (phase: ISpanBearsPhase) => boolean,
     lands?: (phase: ISpanLandsPhase) => number,
     leaves?: (phase: ISpanLeavesPhase) => number,
-  ) => void = (
-    part: IAutoMovieMotionHumanContactWindow["part"],
-    kind: IAutoMovieMotionHumanContactWindow["kind"],
-    support: IAutoMovieMotionHumanContactWindow.Support,
-    bears: (phase: ISpanBearsPhase2) => boolean,
-    lands?: (phase: ISpanLandsPhase2) => number,
-    leaves?: (phase: ISpanLeavesPhase2) => number,
-  ): void => {
+  ): void {
     let open: number | undefined;
     phases.forEach((phase: IKneelContactsSpanPhase, i: number): void => {
       const on: boolean = bears(phase);
@@ -75,7 +68,7 @@ export function kneelContacts(
     });
     if (open !== undefined)
       contacts.push({ part, kind, from: open, to: 1, support });
-  };
+  }
   for (const side of ["left", "right"] as const) {
     const floor: IAutoMovieMotionHumanContactWindow.Support =
       HumanSupportFrame.contact(context, `${side}Foot`);
@@ -135,21 +128,6 @@ type IKneelContactsPhase = { from: number; to: number };
  * The record of `IKneelContactsSpanPhase`'s site.
  */
 type IKneelContactsSpanPhase = { name: string; from: number; to: number };
-
-/*
- * The record of `ISpanLeavesPhase2`'s site.
- */
-type ISpanLeavesPhase2 = { from: number; to: number };
-
-/*
- * The record of `ISpanLandsPhase2`'s site.
- */
-type ISpanLandsPhase2 = { from: number; to: number };
-
-/*
- * The record of `ISpanBearsPhase2`'s site.
- */
-type ISpanBearsPhase2 = { from: number; to: number };
 
 /*
  * The record of `ISpanLeavesPhase`'s site.

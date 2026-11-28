@@ -12,7 +12,14 @@
  * opening rises linearly in dB between the two levels. These are the envelope
  * jaw's chosen defaults, not values fitted to recorded speech.
  */
-export const AUTOMOVIE_DIALOGUE_ENVELOPE_JAW: Readonly<{
+export const AUTOMOVIE_DIALOGUE_ENVELOPE_JAW: Readonly<IAutomovieDialogueEnvelopeJaw> =
+  {
+    floorDbfs: -50,
+    fullDbfs: -20,
+    maximumOpeningMm: 12,
+  };
+
+interface IAutomovieDialogueEnvelopeJaw {
   /*
    * Frame level at or below which the jaw stays closed, in dBFS.
    */
@@ -27,8 +34,4 @@ export const AUTOMOVIE_DIALOGUE_ENVELOPE_JAW: Readonly<{
    * The full speech opening, in millimetres at the incisors.
    */
   maximumOpeningMm: number;
-}> = {
-  floorDbfs: -50,
-  fullDbfs: -20,
-  maximumOpeningMm: 12,
-};
+}

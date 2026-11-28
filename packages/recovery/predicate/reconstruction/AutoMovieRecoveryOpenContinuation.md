@@ -25,3 +25,4 @@ The public continuation route delegates directly to AutoMovieRecoveryOpenSlabGra
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The delegation prepares one incidence analysis rather than repeating a graph implementation. The returned query retains only the terms owned by that analysis.
+

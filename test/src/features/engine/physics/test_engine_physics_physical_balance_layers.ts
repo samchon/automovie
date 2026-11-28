@@ -7,7 +7,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Assesses a body over four fixed supports. Increasing forward speed from rest to 2 m/s and then 20 m/s passes through supported, recovery and unrecoverable states.
+ * Assesses a body over four fixed supports. Increasing forward speed from rest
+ * to 2 m/s and then 20 m/s passes through supported, recovery and unrecoverable
+ * states.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Checks the supported, recovery and unrecoverable states for increasing forward velocity over four point supports.
  * @evidence contracts/development/testing.md#behavioral-verification Calls balance assessment directly at 0, 2 and 20 m/s using a rectangular stance, a 1 m center height and a 0.7 m step limit.
@@ -22,10 +24,8 @@ export function test_engine_physics_physical_balance_layers(): void {
       points: [{ x: limb.offset.forward, y: 0, z: limb.offset.left }],
     }),
   );
-  const assess: (speed: number) => IAutoMoviePhysicalBalance.IResult = (
-    speed: number,
-  ): IAutoMoviePhysicalBalance.IResult =>
-    Balance.assess({
+  function assess(speed: number): IAutoMoviePhysicalBalance.IResult {
+    return Balance.assess({
       center: { x: 0, y: 1, z: 0 },
       velocity: { x: speed, y: 0, z: 0 },
       gravity: 9.81,
@@ -36,6 +36,7 @@ export function test_engine_physics_physical_balance_layers(): void {
       margin: 0.01,
       unavailable: [],
     });
+  }
   TestValidator.predicate(
     "increasing disturbance changes recovery feasibility",
     (): boolean =>

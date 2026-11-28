@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createChopsticks as createChopsticksImplementation } from "./internal/createChopsticks";
 
 /** Constructs a fixed lower chopstick and one hinged upper chopstick. */
@@ -13,13 +13,16 @@ export namespace AutoMovieArchetypeChopsticks {
    * @param params Optional scene ID, defaulting to `chopsticks`.
    * @returns The articulated pair with its grip, hinge and tip contact.
    */
-  export function create(params?: AutoMovieArchetypeChopsticks.IParams): AutoMovieArchetype<AutoMovieArchetypeChopsticks.Affordance, AutoMovieArchetypeChopsticks.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeChopsticks.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeChopsticks.Affordance,
+    AutoMovieArchetypeChopsticks.Dimension
+  > {
     return createChopsticksImplementation(params);
   }
 
-  /**
-   * Fixed `grip`, upper-stick `pinch` hinge and fixed `tips` contact socket.
-   */
+  /** Fixed `grip`, upper-stick `pinch` hinge and fixed `tips` contact socket. */
   export type Affordance = "pinch" | "grip" | "tips";
 
   /** Both rods' length and diameter in metres, and pair mass in kilograms. */
@@ -44,4 +47,5 @@ export namespace AutoMovieArchetypeChopsticks {
 
     /** Total pair mass of 0.02 kilograms. */
     mass: number;
-  }}
+  }
+}

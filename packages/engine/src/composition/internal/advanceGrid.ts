@@ -22,13 +22,13 @@
  * Parameter at: The index of the instant read.
  * Parameter end: The index of the grid's last instant, at least `at`.
  * Parameter margin: How far the checked value may move from its reading at `at`
- * before it can violate, in the unit `travel` gives; zero, negative or NaN
+ * before it can violate, in the unit `travel` gives; zero or negative
  * certifies nothing.
  * Parameter travel: The bound on the value's movement from `at` to a later index,
  * or undefined where none is certified.
  * Returns: The least index in `(at, end]` that is not certified, or `end + 1`
  * when every instant to the end is.
- * When the bound is negative or not a number.
+ * When the bound is negative.
  */
 export function advanceGrid(
   at: number,
@@ -36,16 +36,14 @@ export function advanceGrid(
   margin: number,
   travel: (from: number, to: number) => number | undefined,
 ): number {
-  if (!(margin > 0) || at >= end) return at + 1;
-  const certified = (j: number): boolean => {
+  if (margin <= 0 || at >= end) return at + 1;
+  function certified(j: number): boolean {
     const moved: number | undefined = travel(at, j);
     if (moved === undefined) return false;
-    if (!(moved >= 0))
-      throw new RangeError(
-        `A grid advancement's bound is ${moved}, not a non-negative number`,
-      );
+    if (moved < 0)
+      throw new RangeError(`A grid advancement's bound is negative, ${moved}`);
     return moved < margin;
-  };
+  }
 
   // Gallop: `lo` is the last index known certified, `hi` the first known not.
   let lo: number = at;

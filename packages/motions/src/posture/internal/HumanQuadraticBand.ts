@@ -142,14 +142,14 @@ export namespace HumanQuadraticBand {
 
     /*
      * Each unchanged 1/(c*d[i]) for residual unit reversal; residual admission
-     * retains the original nonfinite-result handling.
+     * retains the original overflowed-result handling.
      */
     unscale: Float64Array;
   }
 
   /*
    * Infinity-norm residuals and their normalization scales, in both original
-   * and equilibrated units. The solver rejects nonfinite iteration values.
+   * and equilibrated units. The solver rejects overflowed iteration values.
    */
   export interface IResiduals {
     /*
@@ -326,7 +326,7 @@ export namespace HumanQuadraticBand {
         support += l === -Infinity ? Infinity : l * v;
       }
     }
-    if (!(size > 0) || !(support < -epsilon * size)) return false;
+    if (size <= 0 || support >= -epsilon * size) return false;
 
     // Aᵀδy unscaled: D⁻¹ Āᵀ E⁻¹ δy.
     const aty: Float64Array = work.transpose;

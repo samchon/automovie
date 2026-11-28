@@ -53,18 +53,18 @@ import { AutoMovieMotionHumanGesturePhrases } from "./internal/AutoMovieMotionHu
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanGestureRows`: The gestures as rows: each kind of `gesture` (emblems,
- *   self-adaptors and displays, Ekman and Friesen 1969) under a name of its
- *   own, with every other axis of the law open (the side, the target, the
- *   count, the hold, the effort), so a production composes a gesture by its
- *   name on any base and carrier the law admits.
- * - `HumanEmblem`: Emblems: gestures with a fixed meaning, each a row of a
- *   shipped action.
- * - `HumanUpperRows`: The upper-body acts re-expressed as rows over the arm's
- *   phrases: each row is `armPhrase` with its phrase, its hand and the shape of
- *   its target fixed, so a gesture, a touch, a hand at rest, a hand to the face
- *   and a wipe share one plan, one timing and one set of refusals, and each
- *   accepts any base, carrier, side and manner the phrase law does.
+ * - `Rows`: The gestures as rows: each kind of `gesture` (emblems, self-adaptors
+ *   and displays, Ekman and Friesen 1969) under a name of its own, with every
+ *   other axis of the law open (the side, the target, the count, the hold, the
+ *   effort), so a production composes a gesture by its name on any base and
+ *   carrier the law admits.
+ * - `Emblem`: Emblems: gestures with a fixed meaning, each a row of a shipped
+ *   action.
+ * - `UpperRows`: The upper-body acts re-expressed as rows over the arm's phrases:
+ *   each row is `armPhrase` with its phrase, its hand and the shape of its
+ *   target fixed, so a gesture, a touch, a hand at rest, a hand to the face and
+ *   a wipe share one plan, one timing and one set of refusals, and each accepts
+ *   any base, carrier, side and manner the phrase law does.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -109,16 +109,16 @@ export namespace AutoMovieMotionHumanGesture {
    * The gestures as rows. See
    * `AutoMovieMotionHumanGestureLaws.HumanGestureRows`.
    */
-  export import HumanGestureRows = AutoMovieMotionHumanGestureLaws.HumanGestureRows;
+  export import Rows = AutoMovieMotionHumanGestureLaws.HumanGestureRows;
 
   /** Emblems. See `AutoMovieMotionHumanGestureLaws.HumanEmblem`. */
-  export import HumanEmblem = AutoMovieMotionHumanGestureLaws.HumanEmblem;
+  export import Emblem = AutoMovieMotionHumanGestureLaws.HumanEmblem;
 
   /**
    * The upper-body acts re-expressed as rows over the arm's phrases. See
    * `AutoMovieMotionHumanGestureLaws.HumanUpperRows`.
    */
-  export import HumanUpperRows = AutoMovieMotionHumanGestureLaws.HumanUpperRows;
+  export import UpperRows = AutoMovieMotionHumanGestureLaws.HumanUpperRows;
 
   /** The `gestureWave` row of `HumanGestureRows`, as a preset. */
   export import WAVE = AutoMovieMotionHumanGestureBeats.WAVE;

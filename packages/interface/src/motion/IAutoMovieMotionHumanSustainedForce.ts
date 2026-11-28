@@ -22,5 +22,25 @@ export interface IAutoMovieMotionHumanSustainedForce {
   to: number;
 
   /** World newtons on the body, constant or a pure function of film seconds. */
-  force: IAutoMovieVector3 | ((seconds: number) => IAutoMovieVector3);
+  force: IAutoMovieMotionHumanSustainedForce.Value;
+}
+
+export namespace IAutoMovieMotionHumanSustainedForce {
+  export type Value = IConstant | IRule;
+
+  export type Read = (seconds: number) => IAutoMovieVector3;
+
+  export type ValueInput = Value | IAutoMovieVector3 | Read;
+
+  export interface IConstant {
+    type: "constant";
+    value: IAutoMovieVector3;
+    read?: never;
+  }
+
+  export interface IRule {
+    type: "rule";
+    read: Read;
+    value?: never;
+  }
 }

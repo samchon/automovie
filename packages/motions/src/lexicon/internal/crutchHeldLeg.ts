@@ -1,4 +1,10 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAngleRange,
@@ -25,8 +31,8 @@ import { HumanSequentialConvex as SCO } from "../../posture/internal/HumanSequen
 import { HumanSequentialConvexFunctions as F } from "../../posture/internal/HumanSequentialConvexFunctions";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { crutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
 import { CrutchHeldLegData } from "./CrutchHeldLegData";
+import { crutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
 
 /*
  * The injured leg a crutch gait holds off the floor once the hands bear
@@ -69,22 +75,19 @@ export function crutchHeldLeg(
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const parts: number[] = model.parts.flatMap(
     (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): number[] =>
-      CrutchHeldLegData.LEG_BONES.some((b: string): boolean => part.bone === `${side}${b}`)
+      CrutchHeldLegData.LEG_BONES.some(
+        (b: string): boolean => part.bone === `${side}${b}`,
+      )
         ? [i]
         : [],
   );
   // The leg's joint angles written into a posture at a share of the fold.
-  const posed: (
+  function posed(
     base: IAutoMovieMotionHumanPosture,
     from: crutchHeldLeg.IRaised,
     angles: readonly number[],
     s: number,
-  ) => IAutoMovieMotionHumanPosture = (
-    base: IAutoMovieMotionHumanPosture,
-    from: crutchHeldLeg.IRaised,
-    angles: readonly number[],
-    s: number,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
     delete limbs[leg];
     return {
@@ -101,25 +104,22 @@ export function crutchHeldLeg(
         [`${side}Foot`]: [angles[4]!, from.foot[1], from.foot[2]],
       },
     };
-  };
+  }
   // The body's segments placed for a posture, as the audit places them.
-  const segments: (
+  function segments(
     posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanColliders.IPlaced[] = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] =>
-    HumanColliders.placed(
+  ): IAutoMovieMotionHumanColliders.IPlaced[] {
+    return HumanColliders.placed(
       body,
       poseBones(body, resolveHumanPosture(body, posture)),
     );
+  }
   // How deep each of the leg's segments lies in each other segment of the
   // body the audit reads it against, past its reference depth and the
   // audit's allowance (`Tangle.excess`, `HumanAuditModel.ALLOWANCE`).
-  const tangles: (
+  function tangles(
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ) => number[] = (
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): number[] => {
+  ): number[] {
     // Each segment read in is prepared once for this placement.
     const targets: Parameters<typeof Tangle.excess>[4] = [];
     return parts.flatMap((i: number): number[] =>
@@ -136,42 +136,38 @@ export function crutchHeldLeg(
               ],
       ),
     );
-  };
+  }
   // The leg's probes in the world, as the audit places them.
-  const probes: (
+  function probes(
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ) => IAutoMovieVector3[] = (
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): IAutoMovieVector3[] => {
+  ): IAutoMovieVector3[] {
     return parts.flatMap((i: number): IAutoMovieVector3[] =>
       model.parts[i]!.probes.map(
         (probe: IAutoMovieVector3): IAutoMovieVector3 =>
           AutoMovieEngineVector3.add(
             placed[i]!.pose.position,
-            AutoMovieEngineQuaternion.rotateVector(placed[i]!.pose.rotation, probe),
+            AutoMovieEngineQuaternion.rotateVector(
+              placed[i]!.pose.rotation,
+              probe,
+            ),
           ),
       ),
     );
-  };
+  }
   // A probe's (or a probe's swept chord's) distance from the levels beneath,
   // less the swing's clearance.
-  const clear: (
+  function clear(
     seconds: number,
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ) => number = (
-    seconds: number,
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): number => {
+  ): number {
     if (props.stairs !== undefined) {
-      const along: (p: IAutoMovieVector3) => number = (
-        p: IAutoMovieVector3,
-      ): number =>
-        AutoMovieEngineVector3.dot(
+      function along(p: IAutoMovieVector3): number {
+        return AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(p, props.stairs!.origin),
           props.stairs!.forward,
         );
+      }
       return (
         crutchHeldLegSweptDepth(
           props.stairs.steps,
@@ -181,15 +177,16 @@ export function crutchHeldLeg(
       );
     }
     return Math.min(a.y, b.y) - props.floor!(seconds) - walkFoot.CLEARANCE;
-  };
-  const plan: (from: crutchHeldLeg.IRaised) => number[][] = (
-    from: crutchHeldLeg.IRaised,
-  ): number[][] => {
+  }
+  function plan(from: crutchHeldLeg.IRaised): number[][] {
     const bases: IAutoMovieMotionHumanPosture[] = knots.map(
       (t: number): IAutoMovieMotionHumanPosture => read(t),
     );
-    const share: (t: number) => number = (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerk(Math.min(1, (t - lifted) / (held - lifted))).s;
+    function share(t: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerk(
+        Math.min(1, (t - lifted) / (held - lifted)),
+      ).s;
+    }
     const first: number[] = [
       from.upper[0],
       from.upper[1],
@@ -197,10 +194,11 @@ export function crutchHeldLeg(
       from.lower[0],
       from.foot[0],
     ];
-    const footRange: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-      `${side}Foot`,
-      readHumanBone(body, `${side}Foot`)?.constraint ?? null,
-    );
+    const footRange: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(
+        `${side}Foot`,
+        readHumanBone(body, `${side}Foot`)?.constraint ?? null,
+      );
     // Once lifted the foot bears nothing, so its flexion keeps within a
     // weightless ankle's dorsiflexion (`AutoMovieEngineAnkleDorsiflexion.unloaded`), the
     // bound the take's audit reads an unloaded foot by.
@@ -221,27 +219,33 @@ export function crutchHeldLeg(
         Math.max(ankle.min, Math.min(ankle.max, from.foot[0])),
       ];
     });
-    const angles: (x: F.Vector, j: number) => number[] = (
+    function angles(x: F.Vector, j: number): number[] {
+      return j === 0
+        ? first
+        : [
+            ...x.slice(
+              CrutchHeldLegData.WIDTH * (j - 1),
+              CrutchHeldLegData.WIDTH * j,
+            ),
+          ];
+    }
+    function at(
       x: F.Vector,
       j: number,
-    ): number[] => (j === 0 ? first : [...x.slice(CrutchHeldLegData.WIDTH * (j - 1), CrutchHeldLegData.WIDTH * j)]);
-    const at: (
-      x: F.Vector,
-      j: number,
-    ) => IAutoMovieMotionHumanColliders.IPlaced[] = (
-      x: F.Vector,
-      j: number,
-    ): IAutoMovieMotionHumanColliders.IPlaced[] =>
-      segments(posed(bases[j]!, from, angles(x, j), share(knots[j]!)));
+    ): IAutoMovieMotionHumanColliders.IPlaced[] {
+      return segments(posed(bases[j]!, from, angles(x, j), share(knots[j]!)));
+    }
     const held4: number[] = [props.hip, 0, 0, props.knee];
-    const hipRange: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-      `${side}UpperLeg`,
-      readHumanBone(body, `${side}UpperLeg`)?.constraint ?? null,
-    );
-    const kneeRange: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-      `${side}LowerLeg`,
-      readHumanBone(body, `${side}LowerLeg`)?.constraint ?? null,
-    );
+    const hipRange: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(
+        `${side}UpperLeg`,
+        readHumanBone(body, `${side}UpperLeg`)?.constraint ?? null,
+      );
+    const kneeRange: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(
+        `${side}LowerLeg`,
+        readHumanBone(body, `${side}LowerLeg`)?.constraint ?? null,
+      );
     const ranges: (IAutoMovieAngleRange | null | undefined)[] = [
       hipRange?.flexion,
       hipRange?.abduction,
@@ -262,7 +266,8 @@ export function crutchHeldLeg(
                 const p: number[] = angles(x, j - 1);
                 const q: number[] = angles(x, j);
                 for (let d: number = 0; d < CrutchHeldLegData.WIDTH; ++d)
-                  sum += ((q[d]! - p[d]!) * AutoMovieEngineQuaternion.DEG2RAD) ** 2;
+                  sum +=
+                    ((q[d]! - p[d]!) * AutoMovieEngineQuaternion.DEG2RAD) ** 2;
               }
               return sum;
             },
@@ -275,7 +280,9 @@ export function crutchHeldLeg(
                 if (j === 0 || t < held) return;
                 const q: number[] = angles(x, j);
                 for (let d: number = 0; d < 4; ++d)
-                  sum += ((q[d]! - held4[d]!) * AutoMovieEngineQuaternion.DEG2RAD) ** 2;
+                  sum +=
+                    ((q[d]! - held4[d]!) * AutoMovieEngineQuaternion.DEG2RAD) **
+                    2;
               });
               return sum;
             },
@@ -315,24 +322,31 @@ export function crutchHeldLeg(
             },
             equality: false,
             variables: Array.from(
-              { length: i === 0 ? CrutchHeldLegData.WIDTH : 2 * CrutchHeldLegData.WIDTH },
+              {
+                length:
+                  i === 0
+                    ? CrutchHeldLegData.WIDTH
+                    : 2 * CrutchHeldLegData.WIDTH,
+              },
               (_: unknown, v: number): number =>
                 i === 0 ? v : CrutchHeldLegData.WIDTH * (i - 1) + v,
             ),
           }),
         ),
         low: seed.map(
-          (_: number, v: number): number => ranges[v % CrutchHeldLegData.WIDTH]?.min ?? -Infinity,
+          (_: number, v: number): number =>
+            ranges[v % CrutchHeldLegData.WIDTH]?.min ?? -Infinity,
         ),
         high: seed.map(
-          (_: number, v: number): number => ranges[v % CrutchHeldLegData.WIDTH]?.max ?? Infinity,
+          (_: number, v: number): number =>
+            ranges[v % CrutchHeldLegData.WIDTH]?.max ?? Infinity,
         ),
       }),
       seed,
       CrutchHeldLegData.LEG,
     );
     return knots.map((_: number, j: number): number[] => angles(solved.x, j));
-  };
+  }
   // The leg as it bears, at the bearing stance's last representable instant
   // (at `lifted` itself a support plan has already let the foot's goal go):
   // the course's first knot, so the leg leaves its stance without a step.

@@ -22,7 +22,7 @@ export function humanFloatBesideAdmit(
   >,
 ): IAutoMovieMotionEvent[] {
   const { duration: seconds, transition, side, blocked = [] } = params;
-  if (!(transition > 0 && transition < seconds))
+  if (transition <= 0 || transition >= seconds)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",

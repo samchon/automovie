@@ -71,3 +71,4 @@ The positive finite U semiaxis scales the cosine component in millimetres.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The positive finite V semiaxis scales the sine component in millimetres.
+

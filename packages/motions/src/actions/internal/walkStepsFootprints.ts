@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -56,7 +59,7 @@ export function walkStepsFootprints(
   const leeway: number =
     Math.tan((walkHeading.ROLL * Math.PI) / 180) *
     (m.hipHeight - m.ankleHeight);
-  const steps: IStep[] = [];
+  const steps: walkStepFoot.IStep[] = [];
   const knots: IHeading[] = [{ seconds: 0, yaw: yaw0 }];
   let faced: number = yaw0;
   const lastOf: Partial<Record<AutoMovieHumanSide, walkHeading.ISeparated>> =
@@ -348,11 +351,6 @@ export namespace walkStepsFootprints {
     yaw: number;
   }
 }
-
-/*
- * One footfall (`walkStepFoot.IStep`).
- */
-type IStep = walkStepFoot.IStep;
 
 /*
  * A heading knot of the turn (`walkStepsFootprints.IHeading`).

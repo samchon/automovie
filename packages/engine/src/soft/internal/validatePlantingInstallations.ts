@@ -34,7 +34,8 @@ export function validatePlantingInstallations(
   props: IAutoMovieValidatePlantingInstallations.IProps,
 ): IAutoMovieValidation {
   const { environment, installations, clusters, domains }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(
@@ -203,7 +204,7 @@ export function validatePlantingInstallations(
           out.push(
             "range",
             `${path}.irrigation.demandLitresPerDay`,
-            "irrigation demand must be finite and strictly positive",
+            "irrigation demand must be strictly positive",
             irrigation.demandLitresPerDay,
           );
       }
@@ -335,19 +336,15 @@ export function validatePlantingInstallations(
 /*
  * Re-path one nested validation onto the address the binding knows it by.
  */
-const repath: (
+function repath(
   out: IAutoMovieViolationCollector,
   path: string,
   validation: IAutoMovieValidation,
-) => void = (
-  out: IAutoMovieViolationCollector,
-  path: string,
-  validation: IAutoMovieValidation,
-): void => {
+): void {
   if (validation.success === true) return;
   for (const item of validation.violations)
     out.items.push({ ...item, path: item.path.replace("$input", path) });
-};
+}
 
 /*
  * The eight corners of one derived canopy, carried into world space by one
@@ -358,13 +355,10 @@ const repath: (
  * per axis, and translated. A rotated box therefore widens rather than being
  * silently re-fitted, exactly as a staged prop's clearance volume does.
  */
-const corners: (
-  bounds: { min: IAutoMovieVector3; max: IAutoMovieVector3 },
+function corners(
+  bounds: ICornersBounds,
   placement: IAutoMoviePlantingPlacement,
-) => IAutoMovieVector3[] = (
-  bounds: { min: IAutoMovieVector3; max: IAutoMovieVector3 },
-  placement: IAutoMoviePlantingPlacement,
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   const {
     x: qx,
     y: qy,
@@ -390,7 +384,7 @@ const corners: (
         });
       }
   return out;
-};
+}
 
 /*
  * The free-surface elevation of one fluid domain under a world point, or `null`
@@ -403,13 +397,10 @@ const corners: (
  * A point outside the lattice or a cell missing either sample has no stated
  * free surface.
  */
-const freeSurfaceAt: (
+function freeSurfaceAt(
   domain: IAutoMovieFluidDomain,
-  point: { x: number; y: number; z: number },
-) => number | null = (
-  domain: IAutoMovieFluidDomain,
-  point: { x: number; y: number; z: number },
-): number | null => {
+  point: IFreeSurfaceAtPoint,
+): number | null {
   const column: number = Math.floor(
     (point.x - domain.grid.origin.x) / domain.grid.cellX,
   );
@@ -424,4 +415,15 @@ const freeSurfaceAt: (
   return bed === undefined || depth === undefined
     ? null
     : domain.grid.origin.y + bed + depth;
-};
+}
+
+interface ICornersBounds {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
+}
+
+interface IFreeSurfaceAtPoint {
+  x: number;
+  y: number;
+  z: number;
+}

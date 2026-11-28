@@ -31,8 +31,8 @@ import { positive } from "./positive";
  * outlines.
  *
  * All openings are admitted before the lattice is built, so a refusal never
- * leaves a partial mesh. Refused: a nonpositive or non-finite wall size; an
- * opening with a repeated id, a non-finite origin, a nonpositive size, or a
+ * leaves a partial mesh. Refused: a nonpositive wall size; an opening with a
+ * repeated id, a nonpositive size, or a
  * rectangle outside the wall; two overlapping openings; openings meeting only
  * at a corner, which would pinch the wall to a line that needs a general
  * boolean this kernel does not have; and openings that remove the whole wall.
@@ -44,9 +44,7 @@ import { positive } from "./positive";
  * bottom-left corner.
  * Returns: A closed mesh with flat normals and no UVs.
  */
-export const buildWall: (
-  props: IAutoMovieBuildWall.IProps,
-) => IAutoMovieMesh = (props: IAutoMovieBuildWall.IProps): IAutoMovieMesh => {
+export function buildWall(props: IAutoMovieBuildWall.IProps): IAutoMovieMesh {
   positive(props.width, "wall width");
   positive(props.height, "wall height");
   positive(props.depth, "wall depth");
@@ -59,8 +57,6 @@ export const buildWall: (
       positive(opening.width, `wall opening[${index}] width`);
       positive(opening.height, `wall opening[${index}] height`);
       if (
-        !Number.isFinite(opening.x) ||
-        !Number.isFinite(opening.y) ||
         opening.x < 0 ||
         opening.y < 0 ||
         opening.x + opening.width > props.width ||
@@ -109,11 +105,11 @@ export const buildWall: (
         ),
       );
     }
-  const stands: (x: number, y: number) => boolean = (
-    x: number,
-    y: number,
-  ): boolean =>
-    x >= 0 && y >= 0 && x < columns && y < rows && standing[x * rows + y]!;
+  function stands(x: number, y: number): boolean {
+    return (
+      x >= 0 && y >= 0 && x < columns && y < rows && standing[x * rows + y]!
+    );
+  }
   if (standing.some((cell: boolean): boolean => cell) === false)
     throw new Error("wall openings remove the entire wall");
   for (let x: number = 1; x < columns; ++x)
@@ -165,7 +161,7 @@ export const buildWall: (
     indices: target.indices,
     skin: null,
   };
-};
+}
 
 /*
  * The four in-plane sides of a wall cell, each with the neighbour that hides
@@ -194,19 +190,13 @@ const WALL_CELL_SIDES: ReadonlyArray<
  * released immediately; only appended buffers survive, with no cached face or
  * wall-specific case.
  */
-const pushCellFace: (
+function pushCellFace(
   target: IAutoMovieTessellation,
   min: readonly [number, number, number],
   max: readonly [number, number, number],
   axis: 0 | 1 | 2,
   outward: 1 | -1,
-) => void = (
-  target: IAutoMovieTessellation,
-  min: readonly [number, number, number],
-  max: readonly [number, number, number],
-  axis: 0 | 1 | 2,
-  outward: 1 | -1,
-): void => {
+): void {
   const u: number = (axis + 1) % 3;
   const v: number = (axis + 2) % 3;
   const plane: number = outward === 1 ? max[axis] : min[axis];
@@ -236,21 +226,19 @@ const pushCellFace: (
     target.normals.push(normal[0]!, normal[1]!, normal[2]!);
   }
   target.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-};
+}
 
 /*
  * Sort the wall ends and authored opening edges numerically after exact Set
- * deduplication. Admitted finite edges are the premise; no tolerance weld or
+ * deduplication. Admitted edges are the premise; no tolerance weld or
  * coordinate repair changes them. O(E log E) time/O(E) new list storage returns
  * to the wall call without retained state.
  */
-const sortedCuts: (extent: number, edges: readonly number[]) => number[] = (
-  extent: number,
-  edges: readonly number[],
-): number[] =>
-  [...new Set([0, extent, ...edges])].sort(
+function sortedCuts(extent: number, edges: readonly number[]): number[] {
+  return [...new Set([0, extent, ...edges])].sort(
     (a: number, b: number): number => a - b,
   );
+}
 
 /*
  * Compare strict overlap on both admitted axis intervals, so edge contact is
@@ -258,14 +246,14 @@ const sortedCuts: (extent: number, edges: readonly number[]) => number[] = (
  * uses ordinary binary64 arithmetic; constant work borrows both records without
  * mutation or retained state.
  */
-const overlaps: (
+function overlaps(
   left: IAutoMovieWallOpening,
   right: IAutoMovieWallOpening,
-) => boolean = (
-  left: IAutoMovieWallOpening,
-  right: IAutoMovieWallOpening,
-): boolean =>
-  left.x < right.x + right.width &&
-  left.x + left.width > right.x &&
-  left.y < right.y + right.height &&
-  left.y + left.height > right.y;
+): boolean {
+  return (
+    left.x < right.x + right.width &&
+    left.x + left.width > right.x &&
+    left.y < right.y + right.height &&
+    left.y + left.height > right.y
+  );
+}

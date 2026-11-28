@@ -38,56 +38,49 @@ const FACTS: Record<string, IAutoMovieTextureImageFacts> = {
   },
 };
 
-const facts: (asset: string) => IAutoMovieTextureImageFacts | undefined = (
-  asset: string,
-): IAutoMovieTextureImageFacts | undefined => FACTS[asset];
+function facts(asset: string): IAutoMovieTextureImageFacts | undefined {
+  return FACTS[asset];
+}
 
-const use: (
-  kind: "material-texture" | "scene-environment" | "audio-cue",
-  id: string,
-  production?: string,
-) => IAutoMovieAssetUse = (
+function use(
   kind: "material-texture" | "scene-environment" | "audio-cue",
   id: string,
   production: string = PRODUCTION,
-): IAutoMovieAssetUse => ({
-  production,
-  consumer: { kind, id },
-  reason: "built environment finish",
-});
+): IAutoMovieAssetUse {
+  return {
+    production,
+    consumer: { kind, id },
+    reason: "built environment finish",
+  };
+}
 
-const record: (
+function record(
   path: string,
   uses: IAutoMovieAssetUse[],
-) => IAutoMovieAssetProvenance = (
-  path: string,
-  uses: IAutoMovieAssetUse[],
-): IAutoMovieAssetProvenance => ({
-  path,
-  digest: `sha256:${"0".repeat(64)}`,
-  original: {
-    url: "https://example.com/source",
+): IAutoMovieAssetProvenance {
+  return {
+    path,
     digest: `sha256:${"0".repeat(64)}`,
-  },
-  license: { identifier: "CC0-1.0", url: "https://example.com/licence" },
-  processing: [],
-  uses,
-});
+    original: {
+      url: "https://example.com/source",
+      digest: `sha256:${"0".repeat(64)}`,
+    },
+    license: { identifier: "CC0-1.0", url: "https://example.com/licence" },
+    processing: [],
+    uses,
+  };
+}
 
-const material: (patch: Partial<IAutoMovieMaterial>) => IAutoMovieMaterial = (
-  patch: Partial<IAutoMovieMaterial>,
-): IAutoMovieMaterial => ({
-  ...createModel().materials[0]!,
-  ...patch,
-});
+function material(patch: Partial<IAutoMovieMaterial>): IAutoMovieMaterial {
+  return {
+    ...createModel().materials[0]!,
+    ...patch,
+  };
+}
 
-const model: (
-  id: string,
-  materials: IAutoMovieMaterial[],
-) => IAutoMovieModel = (
-  id: string,
-  materials: IAutoMovieMaterial[],
-): IAutoMovieModel => ({ ...createModel(), id, materials });
+function model(id: string, materials: IAutoMovieMaterial[]): IAutoMovieModel {
+  return { ...createModel(), id, materials };
+}
 
 const TILED_FLOOR: IAutoMovieModel = model("floor", [
   material({
@@ -121,18 +114,17 @@ const CLEAN_ASSETS: IAutoMovieAssetProvenance[] = [
   record("public/textures/studio.hdr", [use("scene-environment", "opening")]),
 ];
 
-const closure: (
+function closure(
   props: ITextureAssetClosureOverrides,
-) => ReturnType<typeof AutoMovieEngineValidation.validateTextureAssets> = (
-  props: ITextureAssetClosureOverrides,
-): ReturnType<typeof AutoMovieEngineValidation.validateTextureAssets> =>
-  AutoMovieEngineValidation.validateTextureAssets({
+): ReturnType<typeof AutoMovieEngineValidation.validateTextureAssets> {
+  return AutoMovieEngineValidation.validateTextureAssets({
     production: PRODUCTION,
     models: props.models ?? [TILED_FLOOR],
     scenes: props.scenes ?? [{ shot: "opening", environment: ENVIRONMENT }],
     assets: props.assets ?? CLEAN_ASSETS,
     facts: props.facts ?? facts,
   });
+}
 
 /**
  * A compiled production may sample only images its asset ledger authorizes.
@@ -432,12 +424,10 @@ export function test_engine_validation_texture_assets(): void {
   );
 
   // The supplied PNG media role gives the environment sRGB intent; this unit does not inspect image bit depth or decode bytes.
-  const litByLdr: (
+  function litByLdr(
     patch: Partial<IAutoMovieMaterial>,
-  ) => ReturnType<typeof closure> = (
-    patch: Partial<IAutoMovieMaterial>,
-  ): ReturnType<typeof closure> =>
-    closure({
+  ): ReturnType<typeof closure> {
+    return closure({
       models: [model("floor", [material(patch)])],
       scenes: [
         {
@@ -455,6 +445,7 @@ export function test_engine_validation_texture_assets(): void {
         ]),
       ],
     });
+  }
   const skyAsMeasurement: ReturnType<typeof closure> = litByLdr({
     normalTexture: {
       asset: "public/textures/tile-base.png",

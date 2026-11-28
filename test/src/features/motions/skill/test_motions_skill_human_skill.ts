@@ -1,14 +1,12 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanSkill,
+  IAutoMovieProficiency,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import {
-  HumanSkill
-} from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -20,7 +18,8 @@ import { throwsError } from "../../internal/throwsError";
 const ROUNDING: number = 64 * Number.EPSILON * 4;
 
 /** The indexed engine stream supplies unused members of the controlled draws. */
-const STREAM: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
+const STREAM: IAutoMovieRandom =
+  AutoMovieEngineRandom.createRandom("0000000000000000");
 
 /** Supply the exact fractions used in each independent distribution oracle. */
 function indexed(samples: readonly number[]): IAutoMovieRandom {
@@ -39,13 +38,14 @@ function indexed(samples: readonly number[]): IAutoMovieRandom {
  *
  * Scenarios:
  *
- * 1. Fill absent axes from the overall level, preserve explicit zero and one,
- *    and refuse values outside the interval. Compare the prescribed
- *    quarter-level blend and scatter.
+ * 1. Fill absent axes from the overall level, preserve explicit zero and one, and
+ *    refuse values outside the interval. Compare the prescribed quarter-level
+ *    blend and scatter.
  * 2. Replay a keyed sample, then change each address field and the series
  *    selection to obtain distinct stream keys.
- * 3. Compare fixed-input normal, ex-Gaussian and log-normal values. A
- *    zero-time scale takes no sample.
+ * 3. Compare fixed-input normal, ex-Gaussian and log-normal values. A zero-time
+ *    scale takes no sample.
+ * 4. Tagged and retained single-mode skill records produce the same values.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify the skill fields, key domains, distribution inputs and zero-time behavior.
  * @evidence contracts/development/testing.md#behavioral-verification The skill functions use indexed deterministic streams and separate oracles for resolution, mapping and timing.
@@ -99,6 +99,45 @@ export function test_motions_skill_human_skill(): void {
   TestValidator.predicate(
     "scatter scales with distance per second on the path axis",
     nclose(HumanSkill.scatter(trained, 3, 0.5), 0.0645, ROUNDING),
+  );
+
+  const namedInput: IAutoMovieProficiency.ILevel = {
+    type: "level",
+    level: "trained",
+    axes: { timing: 0, path: 0.25, power: 1 },
+  };
+  const continuousInput: IAutoMovieProficiency.IContinuous = {
+    type: "continuous",
+    p: 0.25,
+    axes: { timing: 0, power: 1 },
+  };
+  const explicitNamed: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+    namedInput,
+    "take",
+  );
+  const explicitContinuous: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+    continuousInput,
+    "take",
+  );
+  const retainedContinuous: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+    { p: 0.25, axes: { timing: 0, power: 1 } },
+    "take",
+  );
+  TestValidator.predicate(
+    "tagged and retained modes preserve the level and override precedence",
+    nclose(explicitNamed.p, 2 / 3, ROUNDING) &&
+      nclose(explicitContinuous.p, 0.25, ROUNDING) &&
+      nclose(explicitContinuous.axes.timing, 0, ROUNDING) &&
+      nclose(explicitContinuous.axes.power, 1, ROUNDING) &&
+      HumanSkill.AXES.every(
+        (axis: IAutoMovieProficiency.Axis): boolean =>
+          nclose(explicitNamed.axes[axis], trained.axes[axis], ROUNDING) &&
+          nclose(
+            explicitContinuous.axes[axis],
+            retainedContinuous.axes[axis],
+            ROUNDING,
+          ),
+      ),
   );
 
   const draw: IAutoMovieRandom = HumanSkill.stream(

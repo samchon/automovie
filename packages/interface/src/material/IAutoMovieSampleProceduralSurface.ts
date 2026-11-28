@@ -9,16 +9,18 @@ import type { IAutoMovieProceduralSurface } from "./IAutoMovieProceduralSurface"
  */
 export namespace IAutoMovieSampleProceduralSurface {
   /**
-   * Where to sample: an object-space point for a surface without `piece`, or a
-   * piece's UV0 and normal offset for a surface with one. The engine throws
-   * when the form does not match the surface.
+   * Where to sample, selected by `type`: an object-space point for a surface
+   * without `piece`, or a piece's UV0 and normal offset for a surface with one.
+   * Each variant's surface type fixes that pairing.
    */
   export type IProps = IObject | IPiece;
 
   /** A sample of a surface that has no `piece`. */
   export interface IObject {
+    type: "object";
+
     /** The admitted surface. */
-    surface: IAutoMovieProceduralSurface;
+    surface: IObjectSurface;
 
     /** Object-space bind-pose position in metres, finite. */
     point: IAutoMovieVector3;
@@ -26,8 +28,10 @@ export namespace IAutoMovieSampleProceduralSurface {
 
   /** A sample of one pattern piece's surface. */
   export interface IPiece {
+    type: "piece";
+
     /** The admitted surface, which carries `piece`. */
-    surface: IAutoMovieProceduralSurface;
+    surface: IPieceSurface;
 
     /** The piece mesh's UV0 at the point, finite. */
     uv: IPieceUv;
@@ -39,14 +43,26 @@ export namespace IAutoMovieSampleProceduralSurface {
     offset: number;
   }
 
+  /** A procedural surface sampled at object-space points. */
+  export interface IObjectSurface extends IAutoMovieProceduralSurface {
+    /** An object surface has no pattern piece. */
+    piece?: never;
+  }
+
+  /** A procedural surface sampled through one pattern piece. */
+  export interface IPieceSurface extends IAutoMovieProceduralSurface {
+    /** The pattern piece the UV0 sample maps through. */
+    piece: IAutoMovieProceduralSurface.IPiece;
+  }
+
   /** The uv object of {@link IPiece}. */
-  export type IPieceUv = {
+  export interface IPieceUv {
     /** U coordinate. */
     u: number;
 
     /** V coordinate. */
     v: number;
-  };
+  }
 
   /** The surface at the sample point. */
   export interface IResult {

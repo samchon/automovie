@@ -174,10 +174,10 @@ export namespace HumanSequentialConvexFunctions {
     variables: readonly number[] = every(x),
   ): IDerivatives {
     // The gradient and its Jacobian in the function's own variables.
-    const grad: (at: Vector) => Vector = (at: Vector): Vector => {
+    function grad(at: Vector): Vector {
       const g: Vector = forwardGradient(f, at, variables);
       return variables.map((i: number): number => g[i]!);
-    };
+    }
     const own: Vector = grad(x);
     const jacobian: number[][] = forwardJacobian(grad, x, variables);
     const block: number[][] = positivePart(
@@ -394,12 +394,12 @@ export namespace HumanSequentialConvexFunctions {
         s + row.reduce((t: number, e: number): number => t + e * e, 0),
       0,
     );
-    const off: () => number = (): number => {
+    function off(): number {
       let s: number = 0;
       for (let i: number = 0; i < n; ++i)
         for (let j: number = 0; j < n; ++j) if (i !== j) s += m[i]![j]! ** 2;
       return s;
-    };
+    }
     while (off() > Number.EPSILON ** 2 * scale)
       for (let p: number = 0; p < n - 1; ++p)
         for (let q: number = p + 1; q < n; ++q) {

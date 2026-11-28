@@ -51,7 +51,7 @@ export namespace IAutoMovieRecoveryCameraPairEstimate {
   /** All relative-pose qualification checks passed. */
   export interface IAccepted extends IObservations {
     /** The observation qualifies the returned relative pose. */
-    status: "accepted-relative-pose";
+    success: true;
 
     /** No qualification failures were recorded. */
     refusalReasons: [];
@@ -66,7 +66,7 @@ export namespace IAutoMovieRecoveryCameraPairEstimate {
   /** The observation retained its measurements but failed camera qualification. */
   export interface IRefused extends IObservations {
     /** The observation does not qualify a relative pose. */
-    status: "refused";
+    success: false;
 
     /** One or more failed qualifications in evaluation order. */
     refusalReasons: [string, ...string[]];

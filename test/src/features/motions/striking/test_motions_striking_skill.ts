@@ -3,39 +3,41 @@ import type {
   IAutoMovieMotionHumanStrikingSkill,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import {
-  StrikingSkill
-} from "../../../../../packages/motions/src/striking/internal/StrikingSkill";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingSkill } from "../../../../../packages/motions/src/striking/internal/StrikingSkill";
 import { nclose } from "../../internal/nclose";
 
 /** A skill at one proficiency on every axis. */
-const at = (x: number): IAutoMovieMotionHumanSkill => ({
-  p: x,
-  axes: {
-    timing: x,
-    path: x,
-    balance: x,
-    guard: x,
-    power: x,
-    speed: x,
-    recovery: x,
-    reaction: x,
-    anticipation: x,
-    sequencing: x,
-  },
-  seed: "unit",
-});
+function at(x: number): IAutoMovieMotionHumanSkill {
+  return {
+    p: x,
+    axes: {
+      timing: x,
+      path: x,
+      balance: x,
+      guard: x,
+      power: x,
+      speed: x,
+      recovery: x,
+      reaction: x,
+      anticipation: x,
+      sequencing: x,
+    },
+    seed: "unit",
+  };
+}
 
 /** A random stream reading its floats from a table, by index. */
-const table = (floats: readonly number[]): IAutoMovieRandom => ({
-  seed: "table",
-  block: (): [number, number, number, number] => [0, 0, 0, 0],
-  uint32: (): number => 0,
-  float: (index: number): number => floats[index]!,
-  stream: (): IAutoMovieRandom => table(floats),
-});
+function table(floats: readonly number[]): IAutoMovieRandom {
+  return {
+    seed: "table",
+    block: (): [number, number, number, number] => [0, 0, 0, 0],
+    uint32: (): number => 0,
+    float: (index: number): number => floats[index]!,
+    stream: (): IAutoMovieRandom => table(floats),
+  };
+}
 
 /**
  * `StrikingSkill` reads each striking quantity from a skill as its novice and

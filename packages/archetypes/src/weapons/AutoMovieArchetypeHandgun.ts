@@ -1,35 +1,41 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { HandgunRecipe } from "./internal/HandgunRecipe";
 import { createHandgun as createHandgunImplementation } from "./internal/createHandgun";
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand } from "../core";
-import { HANDGUN_MODELS } from "./constants/HANDGUN_MODELS";
-import { HANDGUN_BANDS } from "./constants/HANDGUN_BANDS";
 
 /** Public operations for Auto Movie Archetype Handgun. */
 export namespace AutoMovieArchetypeHandgun {
   /**
-   * A handgun as a film prop: a self-loading pistol, a slide over a frame with a
-   * grip, a trigger and sights; a revolver, its hammer cocking and its cylinder
-   * turning; or a flintlock pistol with the musket's lock (`HandgunActions`). It
-   * models no effect.
+   * A handgun as a film prop: a self-loading pistol, a slide over a frame with
+   * a grip, a trigger and sights; a revolver, its hammer cocking and its
+   * cylinder turning; or a flintlock pistol with the musket's lock
+   * (`HandgunActions`). It models no effect.
    *
    * The pistol stands on the base of its grip at the origin with its muzzle
-   * toward `+Z` and its backstrap at `z = 0`. The shooting hand takes the `grip`
-   * from behind; the `trigger` is a part on its articulation, its face
-   * `triggerReach` ahead of the backstrap, as makers measure it; the `slide` runs
-   * back on its slider. `sight` and `frontSight` give the line of aim, `muzzle`
-   * the end of the barrel and `magazine` the well under the grip.
+   * toward `+Z` and its backstrap at `z = 0`. The shooting hand takes the
+   * `grip` from behind; the `trigger` is a part on its articulation, its face
+   * `triggerReach` ahead of the backstrap, as makers measure it; the `slide`
+   * runs back on its slider. `sight` and `frontSight` give the line of aim,
+   * `muzzle` the end of the barrel and `magazine` the well under the grip.
    *
    * @param params The frame size, the model and a GLOCK's sights, whether it is
    *   loaded and any dimension the author fixes.
-   * @param seed The seed that picks the model and the sights left free and draws
-   *   every dimension left free inside its band; absent, the first model, the
-   *   first sights and the middle of each band.
+   * @param seed The seed that picks the model and the sights left free and
+   *   draws every dimension left free inside its band; absent, the first model,
+   *   the first sights and the middle of each band.
    * @returns The handgun.
-   * @throws {AutoMovieArchetypeRefusal} For a model not of the frame, sights on a
-   *   pistol without them, a fixed dimension outside its band, or one the model
-   *   or the sights give.
+   * @throws {AutoMovieArchetypeRefusal} For a model not of the frame, sights on
+   *   a pistol without them, a fixed dimension outside its band, or one the
+   *   model or the sights give.
    */
-  export function create(params: AutoMovieArchetypeHandgun.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeHandgun.Affordance, AutoMovieArchetypeHandgun.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeHandgun.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeHandgun.Affordance,
+    AutoMovieArchetypeHandgun.Dimension
+  > {
     return createHandgunImplementation(params, seed);
   }
 
@@ -40,20 +46,10 @@ export namespace AutoMovieArchetypeHandgun {
   export type Frame = "fullSize" | "compact" | "revolver" | "flintlock";
 
   /** Every frame, for a caller that reads one at run time. */
-  export const FRAMES: readonly Frame[] = [
-    "fullSize",
-    "compact",
-    "revolver",
-    "flintlock",
-  ];
+  export const FRAMES: readonly Frame[] = HandgunRecipe.FRAMES;
 
   /** Each frame's model name. */
-  export const NAMES: Readonly<Record<Frame, string>> = {
-    fullSize: "full-size handgun",
-    compact: "compact handgun",
-    revolver: "revolver",
-    flintlock: "flintlock pistol",
-  };
+  export const NAMES: Readonly<Record<Frame, string>> = HandgunRecipe.NAMES;
 
   /**
    * What a load adds, kilograms: a full magazine, the loaded mass less the mass
@@ -62,15 +58,11 @@ export namespace AutoMovieArchetypeHandgun {
    * at 46.02 oz less its 40.8 oz; a flintlock's ball and charge, the Graz
    * pistol's 14.45 g and 5.00 g, borrowed.
    */
-  export const AMMUNITION: Readonly<Record<Frame, number>> = {
-    fullSize: 0.237,
-    compact: 0.185,
-    revolver: (46.02 - 40.8) * AutoMovieArchetypeUnits.OUNCE,
-    flintlock: 0.01445 + 0.005,
-  };
+  export const AMMUNITION: Readonly<Record<Frame, number>> =
+    HandgunRecipe.AMMUNITION;
 
   /** How far the slide is drawn back, metres: an estimate, not published. */
-  export const RACK: number = 0.04;
+  export const RACK: number = HandgunRecipe.RACK;
 
   /**
    * The affordance ids:
@@ -144,20 +136,18 @@ export namespace AutoMovieArchetypeHandgun {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    height: "m",
-    width: "m",
-    sightRadius: "m",
-    triggerReach: "m",
-    triggerTravel: "m",
-    gripDepth: "m",
-    barrel: "m",
-    muzzleVelocity: "m/s",
-    lockTime: "s",
-    ball: "m",
-    mass: "kg",
-  };
+  > = HandgunRecipe.UNITS;
+
+  /**
+   * The read model names each frame selects from in `MODELS`, `never` for a
+   * frame without read models.
+   */
+  export interface IKindModels {
+    fullSize: "g17" | "p320m17";
+    compact: "g19" | "p320m18";
+    revolver: "saa75" | "vaquero5104";
+    flintlock: "lightDragoon" | "seaService";
+  }
 
   /**
    * The read handguns: the GLOCK G17 Gen5 and the SIG SAUER P320-M17 full-size,
@@ -165,15 +155,7 @@ export namespace AutoMovieArchetypeHandgun {
    * in barrel and Ruger's Vaquero 5104; the Light Dragoon and the Sea Service
    * flintlock pistols.
    */
-  export type Model =
-    | "g17"
-    | "p320m17"
-    | "g19"
-    | "p320m18"
-    | "saa75"
-    | "vaquero5104"
-    | "lightDragoon"
-    | "seaService";
+  export type Model = IKindModels[Frame];
 
   /** A GLOCK's sights, which set its sight radius: polymer, steel or GNS. */
   export type Sights = "polymer" | "steel" | "gns";
@@ -208,14 +190,11 @@ export namespace AutoMovieArchetypeHandgun {
    *   180 x 500 x 40 mm, a 12 in barrel
    *   (https://rmg.co.uk/collections/objects/rmgc-object-2440).
    */
-  export const MODELS: Readonly<
-    Record<
-      Frame,
-      Readonly<
-        Partial<Record<Model, Readonly<Partial<Record<Dimension, number>>>>>
-      >
-    >
-  > = HANDGUN_MODELS;
+  export const MODELS: Readonly<{
+    [K in Frame]: Readonly<
+      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+    >;
+  }> = HandgunRecipe.MODELS;
 
   /**
    * A GLOCK's sight radius by its sights, the maker's tables: G17 Gen5 165, 164
@@ -229,29 +208,25 @@ export namespace AutoMovieArchetypeHandgun {
         Readonly<Record<Sights, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    g17: {
-      polymer: { sightRadius: 0.165 },
-      steel: { sightRadius: 0.164 },
-      gns: { sightRadius: 0.163 },
-    },
-    g19: {
-      polymer: { sightRadius: 0.153 },
-      steel: { sightRadius: 0.152 },
-      gns: { sightRadius: 0.151 },
-    },
-  };
+  > = HandgunRecipe.SIGHTS;
 
   /**
    * The parameters: the frame, the model and its sights, whether it is loaded,
    * and any free dimension fixed to a value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Frame]: IKindParams<K>;
+  }[Frame];
+
+  /** One frame's parameters, offering only the models that frame reads. */
+  export interface IKindParams<K extends Frame> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which frame size. */
-    frame: Frame;
+    frame: K;
 
     /** Which of the frame's read pistols; picked from the seed when absent. */
-    model?: Model;
+    model?: IKindModels[K];
 
     /**
      * A GLOCK's sights; picked from the seed when absent. A SIG SAUER has none
@@ -272,4 +247,5 @@ export namespace AutoMovieArchetypeHandgun {
   /** The band of each free dimension a model leaves, by frame. */
   export const BANDS: Readonly<
     Record<Frame, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = HANDGUN_BANDS;}
+  > = HandgunRecipe.BANDS;
+}

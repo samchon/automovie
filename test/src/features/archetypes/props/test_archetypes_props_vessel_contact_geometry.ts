@@ -39,18 +39,20 @@ export function test_archetypes_props_vessel_contact_geometry(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const near = (label: string, actual: number, expected: number): void =>
-    TestValidator.predicate(label, Math.abs(actual - expected) <= 1e-9);
-  const overlap = (
+  function near(label: string, actual: number, expected: number): void {
+    return TestValidator.predicate(label, Math.abs(actual - expected) <= 1e-9);
+  }
+  function overlap(
     shape: IAutoMoviePhysicalShape,
     other: IAutoMoviePhysicalShape,
-  ): number =>
-    -AutoMovieEnginePhysics.physicalShapePairDistance(
+  ): number {
+    return -AutoMovieEnginePhysics.physicalShapePairDistance(
       identity,
       shape,
       identity,
       other,
     );
+  }
 
   for (const recipe of recipes)
     for (const seed of [undefined, 31]) {

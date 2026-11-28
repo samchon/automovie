@@ -53,7 +53,7 @@ export function walkStepsPelvis(
   }: walkStepsPelvis.IScope = scope;
   // The pelvis: progression with smooth start and stop, sway and bob.
   const firstLeft: number = steps.find(
-    (s: IStep): boolean => s.side === "left",
+    (s: walkStepFoot.IStep): boolean => s.side === "left",
   )!.heelStrike;
   // A flight gait's straight push is its stance's own (`runStance`).
   if (!inPlace)
@@ -68,15 +68,15 @@ export function walkStepsPelvis(
   // A cruising stance runs from a heel strike to the same foot's toe-off
   // two steps on: two periods less a swing.
   const typical: number = 2 * T - swing;
-  const own: Record<AutoMovieHumanSide, IStep[]> = {
-    left: steps.filter((s: IStep): boolean => s.side === "left"),
-    right: steps.filter((s: IStep): boolean => s.side === "right"),
+  const own: Record<AutoMovieHumanSide, walkStepFoot.IStep[]> = {
+    left: steps.filter((s: walkStepFoot.IStep): boolean => s.side === "left"),
+    right: steps.filter((s: walkStepFoot.IStep): boolean => s.side === "right"),
   };
   // A gait entered in stride swings the foot in the air from where it is (`walkStride`).
-  const scheduled = (
+  function scheduled(
     side: AutoMovieHumanSide,
-  ): ((t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled) =>
-    walkStepFoot.schedule(
+  ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
+    return walkStepFoot.schedule(
       body,
       side,
       start[side],
@@ -86,17 +86,17 @@ export function walkStepsPelvis(
       inPlace,
       walkStride.flying(input.entry, side, doubleFlight),
     );
+  }
   const schedules: Record<
     AutoMovieHumanSide,
     (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled
   > = { left: scheduled("left"), right: scheduled("right") };
-  const foot: (
+  function foot(
     side: AutoMovieHumanSide,
     t: number,
-  ) => IAutoMovieMotionHumanWalkFoot.IScheduled = (
-    side: AutoMovieHumanSide,
-    t: number,
-  ): IAutoMovieMotionHumanWalkFoot.IScheduled => schedules[side](t);
+  ): IAutoMovieMotionHumanWalkFoot.IScheduled {
+    return schedules[side](t);
+  }
   const { root, amount }: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, Plan2> =
     inPlace
       ? {
@@ -293,10 +293,6 @@ export namespace walkStepsPelvis {
   }
 }
 
-/*
- * One footfall (`walkStepFoot.IStep`).
- */
-type IStep = walkStepFoot.IStep;
 /*
  * The alternatives of `Plan2`'s site.
  */

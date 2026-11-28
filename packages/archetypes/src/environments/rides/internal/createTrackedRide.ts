@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieClip,
@@ -41,9 +45,7 @@ export function createTrackedRide(
   const course: IAutoMovieTrackedRide["course"] = input.course;
   const gauge: number = input.gauge ?? 1.2;
   if (gauge <= 0.1)
-    throw new Error(
-      "Tracked ride gauge must be finite and wider than the 0.1 m rail",
-    );
+    throw new Error("Tracked ride gauge must be wider than the 0.1 m rail");
 
   const schedule: IAutoMovieTrackedRide.IMark[] = input.schedule.map(
     (mark: IAutoMovieTrackedRide.IMark): IAutoMovieTrackedRide.IMark => ({
@@ -128,8 +130,12 @@ export function createTrackedRide(
     /*
      * Compose the same local course with the occurrence's assigned world frame.
      */
-    const at = (distance: number): IAutoMovieTransform =>
-      AutoMovieArchetypeFrame.compose(context.frame, course.frame(distance));
+    function at(distance: number): IAutoMovieTransform {
+      return AutoMovieArchetypeFrame.compose(
+        context.frame,
+        course.frame(distance),
+      );
+    }
 
     const first: IAutoMovieTransform = at(samples[0]!.distance);
     const rails: IAutoMovieModel = createTrackedRails(
@@ -354,7 +360,10 @@ function createPlatform(
   ].map(([x, z]: number[]): IAutoMovieVector3 => {
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       threshold.translation,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(lateral, x!), AutoMovieEngineVector3.scale(forward, z!)),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(lateral, x!),
+        AutoMovieEngineVector3.scale(forward, z!),
+      ),
     );
     return { ...point, y: 0 };
   });

@@ -54,17 +54,15 @@ export function admitPhysicalTargets(
         (joint: IAutoMoviePhysicalJoint): string => joint.id,
       ),
     );
-    const strengths: (
+    function strengths(
       values: Record<string, number>,
       names: ReadonlySet<string>,
-    ) => boolean = (
-      values: Record<string, number>,
-      names: ReadonlySet<string>,
-    ): boolean =>
-      Object.entries(values).every(
+    ): boolean {
+      return Object.entries(values).every(
         ([name, value]: [string, number]): boolean =>
           names.has(name) && value >= 0 && value <= 1,
       );
+    }
     if (
       target.jointStrength !== undefined &&
       !strengths(target.jointStrength, joints)

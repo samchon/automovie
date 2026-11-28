@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
@@ -10,11 +8,13 @@ import { TestValidator } from "@nestia/e2e";
 import { atLeast, flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
-/** Construct the same original basin with only the east wall/open condition and explanatory id switched; both twins keep identical initial water and solver settings. */
-const spillway: (open: boolean) => IAutoMovieFluidDomain = (
-  open: boolean,
-): IAutoMovieFluidDomain =>
-  flatBasin({
+/**
+ * Construct the same original basin with only the east wall/open condition and
+ * explanatory id switched; both twins keep identical initial water and solver
+ * settings.
+ */
+function spillway(open: boolean): IAutoMovieFluidDomain {
+  return flatBasin({
     columns: 8,
     rows: 2,
     depth: 0.5,
@@ -28,6 +28,7 @@ const spillway: (open: boolean) => IAutoMovieFluidDomain = (
       },
     },
   });
+}
 
 /**
  * An `open` edge spills the basin and books every cubic metre that left; the
@@ -39,16 +40,21 @@ const spillway: (open: boolean) => IAutoMovieFluidDomain = (
  * than vanishing. The walled twin one property away proves the outflow is the
  * boundary condition doing work and not a leak in the flux form.
  *
- * The no-drag half-metre initial depth supplies the open-rim disturbance. Nonnegative sampled depths exercise the returned result, but the test does not independently count positivity-limiter activations or observe every intervening step.
+ * The no-drag half-metre initial depth supplies the open-rim disturbance.
+ * Nonnegative sampled depths exercise the returned result, but the test does
+ * not independently count positivity-limiter activations or observe every
+ * intervening step.
  *
  * Scenarios:
  *
  * 1. The open basin loses water: its volume at step 600 is far below the authored
  *    2 m³ (16 cells of 0.25 m² holding 0.5 m each) and its recorded outflow is
  *    positive.
- * 2. Mass balance closes: `volume = authored + source − drain − outflow` within 1e-9 m³, with source and drain terms exactly zero.
+ * 2. Mass balance closes: `volume = authored + source − drain − outflow` within
+ *    1e-9 m³, with source and drain terms exactly zero.
  * 3. Every returned depth is nonnegative at steps 1, 40, 200 and 600.
- * 4. The walled twin keeps its authored volume within 1e-12 m³, retains 0.5 m depth in every cell and books exactly zero outflow.
+ * 4. The walled twin keeps its authored volume within 1e-12 m³, retains 0.5 m
+ *    depth in every cell and books exactly zero outflow.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Simulates the same basin with open versus walled east rim, requiring sampled outflow and lower remaining volume only for the open twin, nonnegative depths and complete ledger balance.
  * @evidence contracts/development/testing.md#independent-expectations Sixteen quarter-square-metre cells at half-metre depth give two cubic metres; volume plus outflow closes that total with no sources/drains, and the wall twin independently forbids boundary loss.
@@ -62,7 +68,9 @@ export function test_fluid_open_outflow(): void {
     0,
   );
   const states: IAutoMovieFluidState[] = [1, 40, 200, 600].map(
-    (step: number): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
+    (
+      step: number,
+    ): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
       AutoMovieEngineFluid.simulateFluidDomain(open, step),
   );
   const last: IAutoMovieFluidState = states[states.length - 1];
@@ -106,10 +114,8 @@ export function test_fluid_open_outflow(): void {
     ),
   );
 
-  const walled: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    spillway(false),
-    600,
-  );
+  const walled: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(spillway(false), 600);
   TestValidator.predicate(
     "walled twin books zero outflow",
     Object.is(walled.outflowVolume, 0) && nclose(walled.outflowVolume, 0, 0),

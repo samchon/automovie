@@ -1,11 +1,7 @@
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeArmour } from "../AutoMovieArchetypeArmour";
-import {
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core/index";
-
-
 
 export namespace AutoMovieArchetypeArmourData {
   /*
@@ -23,26 +19,25 @@ export namespace AutoMovieArchetypeArmourData {
   /*
    * A record's height, width, depth and mass, centimetres and grams.
    */
-  export const read = (
+  export function read(
     height: number,
     width: number,
     depth: number,
     grams: number,
-  ): Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>> => ({
-    height: height * AutoMovieArchetypeUnits.CENTIMETRE,
-    width: width * AutoMovieArchetypeUnits.CENTIMETRE,
-    depth: depth * AutoMovieArchetypeUnits.CENTIMETRE,
-    mass: grams / 1000,
-  });
+  ): Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>> {
+    return {
+      height: height * AutoMovieArchetypeUnits.CENTIMETRE,
+      width: width * AutoMovieArchetypeUnits.CENTIMETRE,
+      depth: depth * AutoMovieArchetypeUnits.CENTIMETRE,
+      mass: grams / 1000,
+    };
+  }
 
   /*
    * The plate's thickness band.
    */
-  export const thickness: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
-    0.0015,
-    0.003,
-    PLATE,
-  );
+  export const thickness: IAutoMovieArchetypeBand =
+    AutoMovieArchetypeBand.metres(0.0015, 0.003, PLATE);
 
   /*
    * A helmet's padding.

@@ -25,7 +25,6 @@ export function auditDeliveryContent(
   const { source, expected, thresholds, streams } = props;
   if (
     source.file.length === 0 ||
-    !/^[a-f0-9]{64}$/iu.test(source.sha256) ||
     expected.frameCount < 1 ||
     !validRatio(expected.frameRate)
   )
@@ -63,7 +62,7 @@ export function auditDeliveryContent(
     const stream = streams[media];
     const drawn = referenceWindows(media, props.reference?.[media], filmEnd);
     const required = media === "video" || expected.audioRequired;
-    if (stream.status === "missing") {
+    if (!stream.success && stream.type === "missing") {
       if (required)
         findings.push({
           kind: "missing-stream",
@@ -73,7 +72,7 @@ export function auditDeliveryContent(
         });
       continue;
     }
-    if (stream.status === "uncovered") {
+    if (!stream.success && stream.type === "uncovered") {
       findings.push({
         kind: "uncovered",
         blocking: required,
@@ -164,10 +163,7 @@ export function auditDeliveryContent(
   };
 }
 type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Decoded = Extract<
-  IAutoMovieDeliveryContentAudit.Stream,
-  { status: "decoded" }
->;
+type Decoded = IAutoMovieDeliveryContentAudit.IDecodedStream;
 type Detector = IAutoMovieDeliveryContentAudit.Detector;
 type Finding = IAutoMovieDeliveryContentAudit.Finding;
 type Media = IAutoMovieDeliveryContentAudit.Media;
@@ -253,7 +249,7 @@ function referenceWindows(
   reference: IAutoMovieDeliveryContentAudit.Stream | undefined,
   filmEnd: Timestamp,
 ): Record<Detector, Interval[]> | null {
-  if (reference?.status !== "decoded" || !coversFilm(media, reference, filmEnd))
+  if (reference?.success !== true || !coversFilm(media, reference, filmEnd))
     return null;
   const windows: IAutoMovieDeliveryContentAudit.IAllowance[] = [];
   for (const observation of reference.observations) {
@@ -289,7 +285,7 @@ function classify(
   measured: Interval,
   allowed: readonly Interval[],
   drawn: readonly Interval[] | null,
-): { outcome: Outcome; start: Timestamp; end: Timestamp }[] {
+): IClassifyResultItem[] {
   const cuts: Timestamp[] = [measured.start, measured.end];
   for (const window of [...allowed, ...(drawn ?? [])])
     for (const edge of [window.start, window.end])
@@ -297,7 +293,7 @@ function classify(
         cuts.push(edge);
   cuts.sort(compare);
 
-  const pieces: { outcome: Outcome; start: Timestamp; end: Timestamp }[] = [];
+  const pieces: IClassifyPiece[] = [];
   for (let index = 0; index + 1 < cuts.length; ++index) {
     const start = cuts[index]!;
     const end = cuts[index + 1]!;
@@ -327,7 +323,8 @@ function contains(windows: readonly Interval[], instant: Timestamp): boolean {
 }
 
 /*
- * Checks the positive integer components of a native clock.
+ * Checks that both components of a native clock are positive: a zero
+ * numerator or denominator leaves no rational time to compare.
  */
 function validRatio(ratio: Ratio): boolean {
   return ratio.every((value) => value > 0);
@@ -453,4 +450,16 @@ function mergeAllowances(
     indexed[detector] = merged;
   }
   return indexed;
+}
+
+interface IClassifyResultItem {
+  outcome: Outcome;
+  start: Timestamp;
+  end: Timestamp;
+}
+
+interface IClassifyPiece {
+  outcome: Outcome;
+  start: Timestamp;
+  end: Timestamp;
 }

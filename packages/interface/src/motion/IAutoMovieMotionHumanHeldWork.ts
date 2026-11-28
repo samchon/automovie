@@ -11,39 +11,54 @@ import type { IAutoMovieMotionHumanWrite } from "./IAutoMovieMotionHumanWrite";
  * throughout.
  */
 export namespace IAutoMovieMotionHumanHeldWork {
-  /** The parameters of `workHeld`. */
-  export interface IParams {
-    /** The held prop's subject id. */
-    prop: string;
+  /** The parameters of `workHeld`, tagged or saved before the tag. */
+  export type IParams =
+    | Work
+    | ISavedDriven
+    | ISavedPlaced
+    | ISavedTaken
+    | ISavedPushed;
 
-    /** The holding hand; the one holding `prop` at entry when absent. */
-    hand?: AutoMovieHumanSide;
+  /** A held work by its tagged movement. */
+  export type Work = IDriven | IPlaced | ITaken | IPushed;
 
-    /** Articulations the holding hand's fingers drive, all over the same span. */
-    drive?: readonly IDrive[];
+  export interface IDriven extends IBase {
+    type: "drive";
+    drive: readonly IDrive[];
+    at?: never;
+    take?: never;
+    push?: never;
+  }
 
-    /**
-     * Where the hand carries the prop to, in the performer's floor frame; it
-     * stays where it is when absent.
-     */
-    at?: IPlace;
+  export interface IPlaced extends IBase {
+    type: "place";
+
+    /** Where the hand carries the prop, in the performer's floor frame. */
+    at: IPlace;
+    take?: never;
+    push?: never;
+  }
+
+  export interface ITaken extends IBase {
+    type: "take";
 
     /** A prop set on one of the held prop's sockets at the work's end. */
-    take?: IMount;
+    take: IMount;
+    at?: never;
+    push?: never;
+  }
+
+  export interface IPushed extends IBase {
+    type: "push";
+    drive: readonly IDrive[];
 
     /**
-     * The other hand's grip kept on a contact riding a driven articulation,
-     * moving it: the free hand pushing an umbrella's runner up the shaft. Not
-     * with `at`: the holding hand stays still while the other works.
+     * The free hand's grip on a moving articulation, as on an umbrella's
+     * runner. The holding hand stays still while the other moves the part.
      */
-    push?: string;
-
-    /**
-     * Seconds of the work before tempo scaling; positive. Required: no natural
-     * value is defined, so the author sets it (provisional: no timing study was
-     * read).
-     */
-    duration: number;
+    push: string;
+    at?: never;
+    take?: never;
   }
 
   /** One articulation driven to a travel. */
@@ -116,9 +131,47 @@ export namespace IAutoMovieMotionHumanHeldWork {
     tip: string;
 
     /**
-     * The point on the writing surface it stays on, metres in the surface's
-     * X/Z frame.
+     * The point on the writing surface it stays on, metres in the surface's X/Z
+     * frame.
      */
     at: IAutoMovieMotionHumanWrite.IVertex;
+  }
+
+  /** A drive saved before the movement was tagged. */
+  export interface ISavedDriven extends Omit<IDriven, "type"> {
+    type?: never;
+  }
+
+  /** A placement saved before the movement was tagged. */
+  export interface ISavedPlaced extends Omit<IPlaced, "type"> {
+    type?: never;
+  }
+
+  /** A take saved before the movement was tagged. */
+  export interface ISavedTaken extends Omit<ITaken, "type"> {
+    type?: never;
+  }
+
+  /** A push saved before the movement was tagged. */
+  export interface ISavedPushed extends Omit<IPushed, "type"> {
+    type?: never;
+  }
+
+  interface IBase {
+    /** The held prop's subject id. */
+    prop: string;
+
+    /** The holding hand; the one holding `prop` at entry when absent. */
+    hand?: AutoMovieHumanSide;
+
+    /** Articulations the holding hand's fingers drive, all over the same span. */
+    drive?: readonly IDrive[];
+
+    /**
+     * Seconds of the work before tempo scaling; positive. Required: no natural
+     * value is defined, so the author sets it (provisional: no timing study was
+     * read).
+     */
+    duration: number;
   }
 }

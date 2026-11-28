@@ -1,13 +1,11 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanEnsemblePreset } from "./IAutoMovieMotionHumanEnsemblePreset";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
-/**
- * Staging data for arranging performers as an ensemble.
- */
+/** Staging data for arranging performers as an ensemble. */
 /**
  * A group of people as one subject: its members resolved from the group's
  * input, handed to a performance as performers and chains, and the seeded
@@ -85,9 +83,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
      * Each member's starting place, by index or as a rule, when there is no
      * formation.
      */
-    places?:
-      | readonly IAutoMovieMotionHumanEnsemble.IPlace[]
-      | ((index: number) => IAutoMovieMotionHumanEnsemble.IPlace);
+    places?: IAutoMovieMotionHumanEnsemble.PlacesInput;
 
     /**
      * How much of each member is performed, by member: `full` performs it,
@@ -100,6 +96,24 @@ export namespace IAutoMovieMotionHumanEnsemble {
     detail?: (
       member: IAutoMovieMotionHumanEnsemble.IMemberRef,
     ) => IAutoMovieMotionHumanEnsemble.Detail;
+  }
+
+  export type PlacesInput = Places | readonly IPlace[] | PlaceRule;
+
+  export type PlaceRule = (index: number) => IPlace;
+
+  export type Places = IListPlaces | IRulePlaces;
+
+  export interface IListPlaces {
+    type: "list";
+    values: readonly IPlace[];
+    read?: never;
+  }
+
+  export interface IRulePlaces {
+    type: "rule";
+    read: PlaceRule;
+    values?: never;
   }
 
   /**
@@ -201,7 +215,25 @@ export namespace IAutoMovieMotionHumanEnsemble {
      * Which: the front rank's, the rear rank's, a flank's (file 0 then the last
      * file), or the given indices; the lowest free indices when absent.
      */
-    pick?: "front" | "rear" | "flank" | readonly number[];
+    pick?: IAutoMovieMotionHumanEnsemble.RolePickInput;
+  }
+
+  export type RolePickInput = RolePick | RoleRank | readonly number[];
+
+  export type RolePick = IRoleRankPick | IRoleIndicesPick;
+
+  export type RoleRank = "front" | "rear" | "flank";
+
+  export interface IRoleRankPick {
+    type: "rank";
+    rank: RoleRank;
+    indices?: never;
+  }
+
+  export interface IRoleIndicesPick {
+    type: "indices";
+    indices: readonly number[];
+    rank?: never;
   }
 
   /** What a detail rule reads of a member. */

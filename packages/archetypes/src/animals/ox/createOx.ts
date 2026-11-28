@@ -1,18 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import { AutoMovieArchetypeOx } from "../AutoMovieArchetypeOx";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeOx } from "../AutoMovieArchetypeOx";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../AutoMovieArchetypeQuadrupedEquipment";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../AutoMovieArchetypeQuadrupedHeadAttachment";
+import { OxRecipe } from "../internal/OxRecipe";
+import { createCohortQuadruped } from "../quadruped/createCohortQuadruped";
 import { buildOxBody } from "./buildOxBody";
 import { OX_BODY_MEASURES } from "./constants/OX_BODY_MEASURES";
-import { createCohortQuadruped } from "../quadruped/createCohortQuadruped";
 
 /*
  * A coarse Kathani working-ox reference with horns and authored equipment,
@@ -70,8 +69,7 @@ export function createOx(
         ] as const) {
           const x: number = (sign * rig.headRadius) / 2;
           const y: number = rig.poll.y + rig.headRadius / 2;
-          const hornRadius: number =
-            m.horn * AutoMovieArchetypeOx.CONSTRUCTION.hornRadius;
+          const hornRadius: number = m.horn * OxRecipe.CONSTRUCTION.hornRadius;
           const horn: IAutoMovieVector3 =
             AutoMovieArchetypeQuadrupedHeadAttachment.attach(
               rig,
@@ -90,8 +88,7 @@ export function createOx(
             },
             { color: "#c0ac7a" },
           );
-          const earRadius: number =
-            m.ear * AutoMovieArchetypeOx.CONSTRUCTION.earRadius;
+          const earRadius: number = m.ear * OxRecipe.CONSTRUCTION.earRadius;
           const ear: IAutoMovieVector3 =
             AutoMovieArchetypeQuadrupedHeadAttachment.attach(
               rig,
@@ -134,7 +131,11 @@ export function createOx(
           kind: "surface",
           direction: "normal",
           frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.lerp(rig.limbs.leftHind[2]!, rig.limbs.rightHind[2]!, 0.5),
+            AutoMovieEngineVector3.lerp(
+              rig.limbs.leftHind[2]!,
+              rig.limbs.rightHind[2]!,
+              0.5,
+            ),
           ),
           extent: null,
           width: AutoMovieEngineVector3.distance(

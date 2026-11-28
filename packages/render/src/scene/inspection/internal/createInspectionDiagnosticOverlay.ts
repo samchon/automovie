@@ -8,8 +8,8 @@ import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../IAutoMovieRenderInspectionDiagnosticOverlay";
-import type { IAutoMovieRenderInspectionOverlay } from "../../IAutoMovieRenderInspectionOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../IAutoMovieRenderInspectionDiagnosticsProps";
+import type { IAutoMovieRenderInspectionOverlay } from "../../IAutoMovieRenderInspectionOverlay";
 import { buildInspectionMarks } from "./buildInspectionMarks";
 
 /*
@@ -31,7 +31,7 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
     render: (
       props: IAutoMovieRenderInspectionDiagnosticsProps,
     ): IAutoMovieInspectionLegendEntry[] => {
-      const witnesses: { point: IAutoMovieVector3; color: number }[] = select(
+      const witnesses: ICreateInspectionDiagnosticOverlayWitness[] = select(
         props.diagnostics,
       );
       if (witnesses.length === 0) {
@@ -44,7 +44,7 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
       if (kept === undefined || kept.signature !== signature) {
         kept?.overlay.dispose();
         kept = undefined;
-        const marks: { mark: IAutoMovieMark; color: number }[] = witnesses.map(
+        const marks: ICreateInspectionDiagnosticOverlayMark[] = witnesses.map(
           (
             witness: { point: IAutoMovieVector3; color: number },
             index: number,
@@ -53,11 +53,13 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
             color: witness.color,
           }),
         );
-        const overlay: IAutoMovieRenderInspectionOverlay =
-          buildInspectionMarks([{ anchor: null, marks }], {
+        const overlay: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
+          [{ anchor: null, marks }],
+          {
             stroke: props.stroke,
             xray: true,
-          });
+          },
+        );
         for (const child of overlay.object.children)
           if (AutoMovieRenderThreeKind.isMesh(child))
             for (const material of [child.material].flat())
@@ -138,10 +140,18 @@ const EDGES: readonly (readonly [
  */
 interface IKept {
   overlay: IAutoMovieRenderInspectionOverlay;
-  marks: { mark: IAutoMovieMark; color: number }[];
+  marks: IKept.IMark[];
   signature: string;
   width: number;
   height: number;
+}
+
+/** Named shapes of `IKept`. */
+namespace IKept {
+  export interface IMark {
+    mark: IAutoMovieMark;
+    color: number;
+  }
 }
 
 /*
@@ -150,8 +160,8 @@ interface IKept {
  */
 function select(
   diagnostics: IAutoMovieInspectionDiagnostics | undefined,
-): { point: IAutoMovieVector3; color: number }[] {
-  const out: { point: IAutoMovieVector3; color: number }[] = [];
+): ISelectResultItem[] {
+  const out: ISelectOutItem[] = [];
   if (diagnostics === undefined) return out;
   for (const finding of diagnostics.findings) {
     const { point, time } = finding.witness;
@@ -173,7 +183,7 @@ function select(
  * Legend entries for the confirmed and possible cubes drawn.
  */
 function legendOf(
-  witnesses: readonly { color: number }[],
+  witnesses: readonly ILegendOfWitness[],
 ): IAutoMovieInspectionLegendEntry[] {
   const confirmed: number = witnesses.filter(
     ({ color }: { color: number }): boolean => color === COLOR,
@@ -239,4 +249,28 @@ function place(mark: IAutoMovieMark, centre: IAutoMovieVector3): void {
       points[at + 5] = centre.z + bz * HALF_SIDE_METRES;
     },
   );
+}
+
+interface ICreateInspectionDiagnosticOverlayWitness {
+  point: IAutoMovieVector3;
+  color: number;
+}
+
+interface ICreateInspectionDiagnosticOverlayMark {
+  mark: IAutoMovieMark;
+  color: number;
+}
+
+interface ISelectResultItem {
+  point: IAutoMovieVector3;
+  color: number;
+}
+
+interface ISelectOutItem {
+  point: IAutoMovieVector3;
+  color: number;
+}
+
+interface ILegendOfWitness {
+  color: number;
 }

@@ -22,12 +22,7 @@ import { validateUniqueIds } from "./validateUniqueIds";
 /*
  * Append light-clip target, uniqueness and range findings for a shot.
  */
-export const appendLightMotionsArtifact: (
-  lightMotions: readonly IAutoMovieClip[] | undefined,
-  path: string,
-  stagedLights: ReadonlyMap<string, unknown> | null,
-  violations: IAutoMovieConstraintViolation[],
-) => void = (
+export function appendLightMotionsArtifact(
   lightMotions: readonly IAutoMovieClip[] | undefined,
   path: string,
   /*
@@ -36,11 +31,11 @@ export const appendLightMotionsArtifact: (
    */
   stagedLights: ReadonlyMap<string, unknown> | null,
   violations: IAutoMovieConstraintViolation[],
-): void => {
+): void {
   if (lightMotions === undefined) return;
   validateUniqueIds(lightMotions, path, "light motion clip id", violations);
   const gate: IAutoMovieClipChannelGate = lightClipChannelGate(stagedLights);
-  const addressed: { id: string; path: string }[] = [];
+  const addressed: IAppendLightMotionsArtifactAddressedItem[] = [];
   lightMotions.forEach((clip: IAutoMovieClip, i: number): void => {
     const clipPath: string = `${path}[${i}]`;
     validateClipArtifact(clip, clipPath, violations, gate);
@@ -59,7 +54,7 @@ export const appendLightMotionsArtifact: (
     });
   });
   validateUniqueBy(addressed, "light motion channel", violations);
-};
+}
 /*
  * Every keyframe value of one light track, held to the property's own bounds:
  * the same `validateRange` call, with the same numbers, the scene gate makes on
@@ -72,17 +67,12 @@ export const appendLightMotionsArtifact: (
  * polynomial's derivative, evaluated through the SAME cubicHermiteValue
  * playback uses (#1371).
  */
-const appendLightValueBounds: (
+function appendLightValueBounds(
   track: IAutoMovieTrack,
   property: AutoMovieLightProperty,
   path: string,
   violations: IAutoMovieConstraintViolation[],
-) => void = (
-  track: IAutoMovieTrack,
-  property: AutoMovieLightProperty,
-  path: string,
-  violations: IAutoMovieConstraintViolation[],
-): void => {
+): void {
   const { bounds }: IAutoMovieLightChannelProperty =
     AutoMovieEngineLightChannelProperties[property];
   if (track.interpolation === "cubicspline") {
@@ -104,7 +94,7 @@ const appendLightValueBounds: (
     );
   });
   appendLightKeyValueFaults(track, property, path, false, violations);
-};
+}
 
 /*
  * The whole-value rule of one light property
@@ -123,19 +113,13 @@ const appendLightValueBounds: (
  * to judge; the shared shape gate has already refused it, and slicing one out
  * of it anyway would report a fault about a value the author never wrote.
  */
-const appendLightKeyValueFaults: (
+function appendLightKeyValueFaults(
   track: IAutoMovieTrack,
   property: AutoMovieLightProperty,
   path: string,
   cubic: boolean,
   violations: IAutoMovieConstraintViolation[],
-) => void = (
-  track: IAutoMovieTrack,
-  property: AutoMovieLightProperty,
-  path: string,
-  cubic: boolean,
-  violations: IAutoMovieConstraintViolation[],
-): void => {
+): void {
   const { valueFault }: IAutoMovieLightChannelProperty =
     AutoMovieEngineLightChannelProperties[property];
   if (valueFault === undefined) return;
@@ -157,7 +141,7 @@ const appendLightKeyValueFaults: (
         value,
       );
   }
-};
+}
 
 /*
  * A finite scalar lies inside one light property's documented range.
@@ -205,17 +189,12 @@ function interiorQuadraticRoots(a: number, b: number, c: number): number[] {
 /*
  * Validate cubic key values and every interior Hermite extremum.
  */
-const appendCubicLightValueBounds: (
+function appendCubicLightValueBounds(
   track: IAutoMovieTrack,
   property: AutoMovieLightProperty,
   path: string,
   violations: IAutoMovieConstraintViolation[],
-) => void = (
-  track: IAutoMovieTrack,
-  property: AutoMovieLightProperty,
-  path: string,
-  violations: IAutoMovieConstraintViolation[],
-): void => {
+): void {
   const times: number[] = track.times;
   const values: number[] = track.values;
   // The width the shared track-shape contract measures this channel by.
@@ -228,7 +207,7 @@ const appendCubicLightValueBounds: (
     values.length !== times.length * stride ||
     times.some(
       (time: number, index: number): boolean =>
-        index > 0 && !(time > times[index - 1]!),
+        index > 0 && time <= times[index - 1]!,
     )
   )
     return;
@@ -259,7 +238,10 @@ const appendCubicLightValueBounds: (
   // reporting it would refuse a declaration that renders correctly. The keys
   // themselves are still judged above, because the sampler returns a boundary
   // key VERBATIM, without that renormalization.
-  if (AutoMovieEngineLightChannelProperties[property].valueType === "quaternion") return;
+  if (
+    AutoMovieEngineLightChannelProperties[property].valueType === "quaternion"
+  )
+    return;
 
   for (let segment: number = 0; segment + 1 < times.length; ++segment) {
     const span: number = times[segment + 1]! - times[segment]!;
@@ -296,4 +278,9 @@ const appendCubicLightValueBounds: (
       }
     }
   }
-};
+}
+
+interface IAppendLightMotionsArtifactAddressedItem {
+  id: string;
+  path: string;
+}

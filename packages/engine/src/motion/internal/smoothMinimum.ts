@@ -15,11 +15,10 @@
  * Parameter width: The difference under which the two blend, in their unit;
  * positive.
  * Returns: The rounded minimum.
- * If a value is not finite or the width is not positive and finite.
+ * If the width is not positive.
  */
 export function smoothMinimum(a: number, b: number, width: number): number {
-  if (!(width > 0))
-    throw new Error("A smooth minimum needs a positive finite width");
+  if (width <= 0) throw new Error("A smooth minimum needs a positive width");
   const h: number = Math.max(width - Math.abs(a - b), 0) / width;
   return Math.min(a, b) - (h * h * width) / 4;
 }

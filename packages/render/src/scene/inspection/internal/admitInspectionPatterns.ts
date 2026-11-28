@@ -25,10 +25,7 @@ export function admitInspectionPatterns(
   asks: (kind: string) => boolean,
 ) => void {
   const available: string[] = [
-    ...listInspectionKindOptions(
-      { request, marks: supplied },
-      declared,
-    ).keys(),
+    ...listInspectionKindOptions({ request, marks: supplied }, declared).keys(),
   ];
   const unknown: string[] = request.marks.filter(
     (pattern: string): boolean =>
@@ -48,19 +45,23 @@ export function admitInspectionPatterns(
   ): void => {
     const known: string[] = [
       ...new Set<string>([
-        ...drawn.map((entry: IAutoMovieRenderInspectionPath): string => entry.path),
+        ...drawn.map(
+          (entry: IAutoMovieRenderInspectionPath): string => entry.path,
+        ),
         ...supplied
           .filter((mark: IAutoMovieMark): boolean => asks(mark.kind))
           .map((mark: IAutoMovieMark): string => mark.path),
-        ...measured.flatMap((set: IAutoMovieRenderInspectionMeasured): string[] =>
-          set.marks.map((mark: IAutoMovieMark): string => mark.path),
+        ...measured.flatMap(
+          (set: IAutoMovieRenderInspectionMeasured): string[] =>
+            set.marks.map((mark: IAutoMovieMark): string => mark.path),
         ),
       ]),
     ];
-    const missesPath = (pattern: string): boolean =>
-      !known.some((path: string): boolean =>
+    function missesPath(pattern: string): boolean {
+      return !known.some((path: string): boolean =>
         matchInspectionPath(path, pattern),
       );
+    }
     const unmatched: string[] = [...request.parts, ...request.hide].filter(
       missesPath,
     );

@@ -1,5 +1,10 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEngineMotionBound, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
-
+import {
+  AutoMovieEngineMotionBound,
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShapeNearest,
@@ -64,7 +69,9 @@ export function HumanArmTrajectorySweep(
       // The probe's course relative to the shape, which may move too.
       const frames: number[] = [k];
       const course: IAutoMovieVector3[] = [pa];
-      const turns: IAutoMovieQuaternion[] = [AutoMovieEngineQuaternion.identity()];
+      const turns: IAutoMovieQuaternion[] = [
+        AutoMovieEngineQuaternion.identity(),
+      ];
       for (const step of near.path) {
         const moved: IOfMoved = HumanArmTrajectoryHalfStep.carry(
           c,
@@ -91,7 +98,8 @@ export function HumanArmTrajectorySweep(
         // sweep guards the course between frames against passing through a
         // shape, and what a place itself touches is the pairs' reading, at
         // the read waypoints and over their courses through every frame.
-        if (AutoMovieEngineVector3.distance(course[i]!, course[i + 1]!) < r) continue;
+        if (AutoMovieEngineVector3.distance(course[i]!, course[i + 1]!) < r)
+          continue;
         const lower: number = Math.min(
           c.allowed(a, frames[i]!, probe, shape),
           c.allowed(a, frames[i + 1]!, probe, shape),
@@ -129,7 +137,12 @@ export function HumanArmTrajectorySweep(
         )
           continue;
         const reading: IAutoMoviePhysicalShapeNearest.IResult =
-          AutoMovieEnginePhysics.physicalShapeNearest(s.pose, s.shape, course[i]!, course[i + 1]!);
+          AutoMovieEnginePhysics.physicalShapeNearest(
+            s.pose,
+            s.shape,
+            course[i]!,
+            course[i + 1]!,
+          );
         read = i;
         gap = reading.distance;
         if (1000 * (reading.distance - r - lower) > T.CHECK) continue;
@@ -336,7 +349,9 @@ export namespace HumanArmTrajectorySweep {
         return (
           frame.related[link.part]?.[s.part] !== true &&
           ((link.owner === "hand" && tip?.has(shape) === true) ||
-            AutoMovieEngineVector3.distance(link.centre, s.centre) - link.radius - s.radius <
+            AutoMovieEngineVector3.distance(link.centre, s.centre) -
+              link.radius -
+              s.radius <
               T.REACH + travelled + moving.shapes[shape]!)
         );
       });
@@ -390,10 +405,10 @@ export namespace HumanArmTrajectorySweep {
 
         // The cast's certified clearance, metres; negative infinity where
         // no cast is read.
-        const certified = (
+        function certified(
           over: readonly HumanArmTrajectoryLinks.IStep[],
-        ): number =>
-          solid === undefined
+        ): number {
+          return solid === undefined
             ? -Infinity
             : HumanAuditModel.certify(
                 HumanArmTrajectoryLinks.cast(c, a, k, link.part, over, shape),
@@ -401,11 +416,8 @@ export namespace HumanArmTrajectorySweep {
                 solid,
                 0,
               );
-        if (
-          tipSteps === undefined &&
-          frames.length > 2 &&
-          certified(steps) > 0
-        )
+        }
+        if (tipSteps === undefined && frames.length > 2 && certified(steps) > 0)
           continue;
 
         // Conservative advancement over the steps (Mirtich 1996, ch. 3): a
@@ -525,8 +537,12 @@ function certifiesTip(
     after.shape !== shape.shape
   )
     return false;
-  const own = frames[start.at]!.colliders.find((part) => part.part === link.part);
-  const next = frames[end.at]!.colliders.find((part) => part.part === link.part);
+  const own = frames[start.at]!.colliders.find(
+    (part) => part.part === link.part,
+  );
+  const next = frames[end.at]!.colliders.find(
+    (part) => part.part === link.part,
+  );
   if (
     own?.owner !== "hand" ||
     next?.owner !== "hand" ||
@@ -537,7 +553,8 @@ function certifiesTip(
     return false;
   const first: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined =
     start.solids.get(link.part);
-  const last: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = end.solids.get(link.part);
+  const last: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined =
+    end.solids.get(link.part);
   if (
     first?.length !== own.shapes.length ||
     last?.length !== next.shapes.length

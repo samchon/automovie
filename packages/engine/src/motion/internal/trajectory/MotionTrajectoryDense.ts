@@ -25,66 +25,9 @@ import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
  * rounded interior probes and accepted steps can differ from isolation of the
  * expanded floating-point coefficients.
  */
-export function MotionTrajectoryDense(props: {
-  /*
-   * Step start, seconds.
-   */
-  t: number;
-  /*
-   * Step duration, seconds.
-   */
-  h: number;
-  /*
-   * Owned start vector, borrowed without mutation.
-   */
-  x: number[];
-  /*
-   * Start unit orientation, or null.
-   */
-  q: IAutoMovieQuaternion | null;
-  /*
-   * The already computed DP5 endpoint vector.
-   */
-  end: number[];
-  /*
-   * Endpoint algebra vector, absent without orientation.
-   */
-  rotation: IAutoMovieVector3 | undefined;
-  /*
-   * The seven original RHS stages.
-   */
-  stages: readonly IAutoMovieIntegrateMotionTrajectory.IRate[];
-  /*
-   * Their algebra derivatives, absent without orientation.
-   */
-  algebra: readonly (IAutoMovieVector3 | undefined)[] | undefined;
-  /*
-   * Optional shared empty coefficients for a zero-dimensional vector.
-   */
-  empty?: number[][];
-  /*
-   * The admitted pure RHS, used for four paired-extension probes.
-   */
-  rate: IAutoMovieIntegrateMotionTrajectory.IProps["f"];
-  /*
-   * Optional caller-owned normalized physical rotation defect.
-   */
-  defect: IAutoMovieIntegrateMotionTrajectory.IProps["rotationDefect"];
-}): {
-  /*
-   * Numeric continuous extension with no callbacks.
-   */
-  step: MotionTrajectoryRead.IDenseStep;
-  /*
-   * Largest checked normalized defect, or the first value that rejects.
-   */
-  error: number;
-  /*
-   * Owned first failing physical probe; absent on acceptance or numeric
-   * rejection.
-   */
-  probe?: NonNullable<AutoMovieEngineMotionTrajectoryFailure["rejection"]>["probe"];
-} | null {
+export function MotionTrajectoryDense(
+  props: IMotionTrajectoryDenseProps,
+): IMotionTrajectoryDenseResult | null {
   const { t, h, x, q, end, stages }: typeof props = props;
   const terms: number[][] =
     props.empty ??
@@ -154,13 +97,10 @@ export function MotionTrajectoryDense(props: {
      */
     algebra: IAutoMovieVector3;
   }
-  const sample: (
+  function sample(
     step: MotionTrajectoryRead.IDenseStep,
     u: number,
-  ) => ISample | null = (
-    step: MotionTrajectoryRead.IDenseStep,
-    u: number,
-  ): ISample | null => {
+  ): ISample | null {
     const r: IAutoMovieVector3 = MotionTrajectoryRotation.curve(step.turns, u);
     const orientation: IAutoMovieQuaternion = MotionTrajectoryRotation.turn(
       q,
@@ -191,14 +131,8 @@ export function MotionTrajectoryDense(props: {
       rate.w!,
     );
     return algebra === null ? null : { rate, algebra };
-  };
-  const fit: (
-    left: ISample,
-    right: ISample,
-  ) => MotionTrajectoryRead.IDenseStep = (
-    left: ISample,
-    right: ISample,
-  ): MotionTrajectoryRead.IDenseStep => {
+  }
+  function fit(left: ISample, right: ISample): MotionTrajectoryRead.IDenseStep {
     const vector: number[][] =
       x.length === 0
         ? terms
@@ -235,7 +169,7 @@ export function MotionTrajectoryDense(props: {
         }),
       ),
     };
-  };
+  }
   const left: ISample | null = sample(
     base,
     MotionTrajectoryPolynomial.NODES[0],
@@ -311,7 +245,7 @@ export function MotionTrajectoryDense(props: {
       const measured: number = same
         ? previousError
         : defect(t + at * h, orientation, rate);
-      if (!(measured >= 0))
+      if (measured < 0)
         throw new Error("A continuous rotation defect must be nonnegative");
       previousQ = orientation;
       previousW = rate;
@@ -378,4 +312,69 @@ function insert(nodes: number[], node: number): void {
   while (at > 0 && nodes[at - 1]! > node) --at;
   if (at > 0 && nodes[at - 1] === node) return;
   nodes.splice(at, 0, node);
+}
+
+interface IMotionTrajectoryDenseProps {
+  /*
+   * Step start, seconds.
+   */
+  t: number;
+  /*
+   * Step duration, seconds.
+   */
+  h: number;
+  /*
+   * Owned start vector, borrowed without mutation.
+   */
+  x: number[];
+  /*
+   * Start unit orientation, or null.
+   */
+  q: IAutoMovieQuaternion | null;
+  /*
+   * The already computed DP5 endpoint vector.
+   */
+  end: number[];
+  /*
+   * Endpoint algebra vector, absent without orientation.
+   */
+  rotation: IAutoMovieVector3 | undefined;
+  /*
+   * The seven original RHS stages.
+   */
+  stages: readonly IAutoMovieIntegrateMotionTrajectory.IRate[];
+  /*
+   * Their algebra derivatives, absent without orientation.
+   */
+  algebra: readonly (IAutoMovieVector3 | undefined)[] | undefined;
+  /*
+   * Optional shared empty coefficients for a zero-dimensional vector.
+   */
+  empty?: number[][];
+  /*
+   * The admitted pure RHS, used for four paired-extension probes.
+   */
+  rate: IAutoMovieIntegrateMotionTrajectory.IProps["f"];
+  /*
+   * Optional caller-owned normalized physical rotation defect.
+   */
+  defect: IAutoMovieIntegrateMotionTrajectory.IProps["rotationDefect"];
+}
+
+interface IMotionTrajectoryDenseResult {
+  /*
+   * Numeric continuous extension with no callbacks.
+   */
+  step: MotionTrajectoryRead.IDenseStep;
+  /*
+   * Largest checked normalized defect, or the first value that rejects.
+   */
+  error: number;
+  /*
+   * Owned first failing physical probe; absent on acceptance or numeric
+   * rejection.
+   */
+  probe?: NonNullable<
+    AutoMovieEngineMotionTrajectoryFailure["rejection"]
+  >["probe"];
 }

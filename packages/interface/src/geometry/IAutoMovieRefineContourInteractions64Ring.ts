@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 
 /**
- * Source-owned cyclic ring refined in place. Supply admitted finite boundary
- * samples from the same planar millimetre frame as the other selected rings.
+ * Source-owned cyclic ring refined in place. Supply admitted boundary samples
+ * from the same planar millimetre frame as the other selected rings.
  */
 export interface IAutoMovieRefineContourInteractions64Ring {
   /**

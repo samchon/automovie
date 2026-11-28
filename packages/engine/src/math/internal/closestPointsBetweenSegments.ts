@@ -23,7 +23,7 @@ import { overflowsBinary64 } from "./overflowsBinary64";
  *
  * Local differences are scaled by their largest component before dot products.
  * Math.hypot retains tiny residual lengths without squaring them to zero. Exact
- * zero-length segments remain points. Nonfinite coordinates, overflowed
+ * zero-length segments remain points. Overflowed
  * differences, a nonzero span whose scaled squared length underflows, or an
  * unrepresentable witness distance refuse rather than fabricate separation.
  * Binary64 witnesses still round: this is not an exact contact predicate or a
@@ -56,9 +56,7 @@ export function closestPointsBetweenSegments(
     rz: number = rawR.z;
   // The three differences are the operations that can overflow binary64.
   if ([ux, uy, uz, vx, vy, vz, rx, ry, rz].some(overflowsBinary64))
-    throw new Error(
-      "Segment proximity requires finite coordinates and differences.",
-    );
+    throw new Error("Segment proximity coordinates or differences overflow.");
 
   const scale: number = Math.max(
     Math.abs(ux),
@@ -72,13 +70,13 @@ export function closestPointsBetweenSegments(
     Math.abs(rz),
   );
   if (scale === 0) return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
-  const scaled: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-    p: IAutoMovieVector3,
-  ): IAutoMovieVector3 => ({
-    x: p.x / scale,
-    y: p.y / scale,
-    z: p.z / scale,
-  });
+  function scaled(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: p.x / scale,
+      y: p.y / scale,
+      z: p.z / scale,
+    };
+  }
   const u: IAutoMovieVector3 = scaled(rawU),
     v: IAutoMovieVector3 = scaled(rawV),
     r: IAutoMovieVector3 = scaled(rawR);
@@ -99,18 +97,12 @@ export function closestPointsBetweenSegments(
     best: number = Math.hypot(r.x, r.y, r.z);
   if (A > 0 || E > 0) {
     const residual: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const readResidual: (alongA: number, alongB: number) => void = (
-      alongA: number,
-      alongB: number,
-    ): void => {
+    function readResidual(alongA: number, alongB: number): void {
       residual.x = r.x + u.x * alongA - v.x * alongB;
       residual.y = r.y + u.y * alongA - v.y * alongB;
       residual.z = r.z + u.z * alongA - v.z * alongB;
-    };
-    const offer: (alongA: number, alongB: number) => void = (
-      alongA: number,
-      alongB: number,
-    ): void => {
+    }
+    function offer(alongA: number, alongB: number): void {
       readResidual(alongA, alongB);
       const distance: number = Math.hypot(residual.x, residual.y, residual.z);
       if (
@@ -121,7 +113,7 @@ export function closestPointsBetweenSegments(
         s = alongA;
         t = alongB;
       }
-    };
+    }
     if (E > 0) {
       offer(0, clampUnitInterval(F / E));
       offer(1, clampUnitInterval((F + B) / E));
@@ -131,11 +123,7 @@ export function closestPointsBetweenSegments(
       offer(clampUnitInterval((B - C) / A), 1);
     }
     if (A > 0 && E > 0) {
-      if (B === 0)
-        offer(
-          clampUnitInterval(-C / A),
-          clampUnitInterval(F / E),
-        );
+      if (B === 0) offer(clampUnitInterval(-C / A), clampUnitInterval(F / E));
       else {
         const first: number = C / B,
           last: number = (C + A) / B;

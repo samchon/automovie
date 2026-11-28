@@ -20,11 +20,12 @@ import { sectionPlaneDistance } from "./sectionPlaneDistance";
  * `RangeError` of sectionPlaneDistance when it is reached;
  * evaluation stops at the first plane that removes the point.
  */
-export const sectionPlanesKeepPoint = (
+export function sectionPlanesKeepPoint(
   planes: readonly IAutoMovieSectionPlane[],
   point: IAutoMovieVector3,
-): boolean =>
-  planes.every(
+): boolean {
+  return planes.every(
     (plane: IAutoMovieSectionPlane): boolean =>
       sectionPlaneDistance(plane, point) <= 0,
   );
+}

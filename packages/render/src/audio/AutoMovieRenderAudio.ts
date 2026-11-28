@@ -1,8 +1,8 @@
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,
-  IAutoMovieDrawnMouth,
   IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieDrawnMouth,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionSoundPlan,
@@ -10,9 +10,9 @@ import type {
 
 import { admitFilmDialogue } from "./internal/admitFilmDialogue";
 import { encodeWavPcm16 } from "./internal/encodeWavPcm16";
+import { measureDialogueLipSync } from "./internal/measureDialogueLipSync";
 import { mixFilmSound } from "./internal/mixFilmSound";
 import { planDialogueMouths } from "./internal/planDialogueMouths";
-import { measureDialogueLipSync } from "./internal/measureDialogueLipSync";
 
 /** Render's film audio admission, planning and encoding operations. */
 export class AutoMovieRenderAudio {
@@ -77,11 +77,9 @@ export class AutoMovieRenderAudio {
    * @param props The admitted lines, speaker bindings and admission frame rate.
    * @returns The film's dialogue mouth track.
    */
-  public static planDialogueMouths(props: {
-    lines: readonly IAutoMovieMixFilmSound.ILine[];
-    speakers: readonly IAutoMovieDialogueSpeakerBinding[];
-    frameRate: IAutoMovieProductionFrameRate;
-  }): IAutoMovieDialogueMouthTrack {
+  public static planDialogueMouths(
+    props: AutoMovieRenderAudio.IPlanDialogueMouthsProps,
+  ): IAutoMovieDialogueMouthTrack {
     return planDialogueMouths(props);
   }
 
@@ -102,9 +100,7 @@ export class AutoMovieRenderAudio {
   ): IAutoMovieDialogueLipSync[] {
     return measureDialogueLipSync(props);
   }
-
 }
-
 
 /** Props for measuring the adopted dialogue's drawn lip-sync. */
 export namespace AutoMovieRenderAudio {
@@ -124,5 +120,11 @@ export namespace AutoMovieRenderAudio {
 
     /** Mouths read by the subject at each output frame, absent when none. */
     drawn: readonly (readonly IAutoMovieDrawnMouth[] | undefined)[];
+  }
+
+  export interface IPlanDialogueMouthsProps {
+    lines: readonly IAutoMovieMixFilmSound.ILine[];
+    speakers: readonly IAutoMovieDialogueSpeakerBinding[];
+    frameRate: IAutoMovieProductionFrameRate;
   }
 }

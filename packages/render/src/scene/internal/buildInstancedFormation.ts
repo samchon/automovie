@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm, AutoMovieEnginePopulationFormation } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEnginePopulationFormation,
+} from "@automovie/engine";
 import {
   IAutoMovieCompiledFormationHero,
   IAutoMovieCompiledFormationLod,
@@ -15,9 +18,12 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
+import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationViewerObject } from "../IAutoMovieRenderFormationViewerObject";
 import type { IAutoMovieRenderFormationViewerStats } from "../IAutoMovieRenderFormationViewerStats";
+import { AutoMovieRenderSceneDeliveryCrop } from "../deliveryCrop";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IChunkObject } from "./IChunkObject";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
@@ -25,12 +31,9 @@ import type { ISlotException } from "./ISlotException";
 import { bindFormationTierCycle } from "./bindFormationTierCycle";
 import { constructOwnedResources } from "./constructOwnedResources";
 import { createFormationRepresentations } from "./createFormationRepresentations";
-import { AutoMovieRenderSceneDeliveryCrop } from "../deliveryCrop";
 import { describeFormationTextureSources } from "./describeFormationTextureSources";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
-import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
 import { formationSpacingOffset } from "./formationSpacingOffset";
-import { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
 import { objectTransform } from "./objectTransform";
 import { regenerateFormationSlot } from "./regenerateFormationSlot";
 import { reportResourceRetirement } from "./reportResourceRetirement";
@@ -56,11 +59,9 @@ import { vector } from "./vector";
  * users and owning tests exercise this producer, so this API alone does not
  * establish that compiled shot populations reach the capture application.
  */
-export const buildInstancedFormation: (
+export function buildInstancedFormation(
   input: IBuildInstancedFormationProps,
-) => IAutoMovieRenderFormationViewerObject = (
-  input: IBuildInstancedFormationProps,
-): IAutoMovieRenderFormationViewerObject => {
+): IAutoMovieRenderFormationViewerObject {
   return constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
@@ -89,7 +90,8 @@ export const buildInstancedFormation: (
         (
           representation: IFormationTierRepresentation,
         ): IAutoMovieRenderFormationCycle[] => {
-          const cycle: IAutoMovieRenderFormationCycle | null = representation.cycle;
+          const cycle: IAutoMovieRenderFormationCycle | null =
+            representation.cycle;
           return cycle === null ? [] : [cycle];
         },
       );
@@ -245,7 +247,7 @@ export const buildInstancedFormation: (
         if (chunk === undefined || index < 0) continue;
         exceptions.push({ slot, chunk, index, designed: chunk.slots[index]! });
       }
-      let spacing: { lateral: number; depth: number } = {
+      let spacing: IBuildInstancedFormationSpacing = {
         lateral: 1,
         depth: 1,
       };
@@ -268,7 +270,7 @@ export const buildInstancedFormation: (
         heroes: input.formation.heroes.length,
       };
       let disposed: boolean = false;
-      let disposalFailure: { error: unknown } | undefined;
+      let disposalFailure: IBuildInstancedFormationDisposalFailure | undefined;
       let retirements: (() => void)[] | undefined;
       return {
         object: root,
@@ -354,7 +356,10 @@ export const buildInstancedFormation: (
               time ?? 0,
             );
           for (const cycle of cycles)
-            AutoMovieRenderFormationCycle.applyFormationCycleCadence(cycle, cadence);
+            AutoMovieRenderFormationCycle.applyFormationCycleCadence(
+              cycle,
+              cadence,
+            );
           root.position.set(
             input.formation.anchor.x + sampled.translation.x,
             input.formation.anchor.y + sampled.translation.y,
@@ -388,11 +393,12 @@ export const buildInstancedFormation: (
                       ? slot
                       : {
                           ...slot,
-                          position: AutoMovieEnginePopulationFormation.formationSlotPosition(
-                            input.formation,
-                            slot.slot,
-                            reform,
-                          ),
+                          position:
+                            AutoMovieEnginePopulationFormation.formationSlotPosition(
+                              input.formation,
+                              slot.slot,
+                              reform,
+                            ),
                         },
                     input.formation.anchor,
                     spacing,
@@ -448,10 +454,11 @@ export const buildInstancedFormation: (
                 exception.slot,
                 time ?? 0,
               );
-            const offset: IAutoMovieVector3 = AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
-              state.offset,
-              input.formation.facingDeg,
-            );
+            const offset: IAutoMovieVector3 =
+              AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
+                state.offset,
+                input.formation.facingDeg,
+              );
             const position: THREE.Vector3 = formationSpacingOffset(
               reform === null
                 ? exception.designed.position
@@ -558,32 +565,33 @@ export const buildInstancedFormation: (
                 Math.abs(transformed.scale.y),
                 Math.abs(transformed.scale.z),
               );
-            object.visible = AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
-              camera: {
-                position: {
-                  x: cameraPosition.x,
-                  y: cameraPosition.y,
-                  z: cameraPosition.z,
+            object.visible =
+              AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+                camera: {
+                  position: {
+                    x: cameraPosition.x,
+                    y: cameraPosition.y,
+                    z: cameraPosition.z,
+                  },
+                  rotation: {
+                    x: cameraRotation.x,
+                    y: cameraRotation.y,
+                    z: cameraRotation.z,
+                    w: cameraRotation.w,
+                  },
                 },
-                rotation: {
-                  x: cameraRotation.x,
-                  y: cameraRotation.y,
-                  z: cameraRotation.z,
-                  w: cameraRotation.w,
+                center: {
+                  x: worldPosition.x,
+                  y: worldPosition.y,
+                  z: worldPosition.z,
                 },
-              },
-              center: {
-                x: worldPosition.x,
-                y: worldPosition.y,
-                z: worldPosition.z,
-              },
-              radius: worldRadius,
-              near: camera.near,
-              far: camera.far,
-              halfY,
-              aspect: camera.aspect,
-              crop: deliveryCrop,
-            });
+                radius: worldRadius,
+                near: camera.near,
+                far: camera.far,
+                halfY,
+                aspect: camera.aspect,
+                crop: deliveryCrop,
+              });
             if (object.visible) ++stats.visible.hero;
           }
           for (const chunk of chunks) {
@@ -610,14 +618,13 @@ export const buildInstancedFormation: (
             const projectedPixels: number =
               (selectionRadius * viewportHeight) /
               (effectiveHalfY * cameraDepth);
-            const selected: IAutoMovieCompiledFormationLod = AutoMovieEnginePopulationFormation.selectFormationLod(
-              {
+            const selected: IAutoMovieCompiledFormationLod =
+              AutoMovieEnginePopulationFormation.selectFormationLod({
                 lod: input.formation.lod,
                 distance,
                 projectedPixels,
                 previous: chunk.selected,
-              },
-            ).lod;
+              }).lod;
             chunk.selected = selected.tier;
             for (const [tier, mesh] of chunk.tiers)
               mesh.visible = tier === selected.tier;
@@ -628,4 +635,13 @@ export const buildInstancedFormation: (
       };
     },
   );
-};
+}
+
+interface IBuildInstancedFormationSpacing {
+  lateral: number;
+  depth: number;
+}
+
+interface IBuildInstancedFormationDisposalFailure {
+  error: unknown;
+}

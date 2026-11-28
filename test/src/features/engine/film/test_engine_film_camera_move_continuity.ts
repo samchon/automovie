@@ -46,25 +46,22 @@ const AIM: IAutoMovieVector3 = { x: 0, y: 1.44, z: 0 };
 const RATE: IAutoMovieProductionFrameRate = { numerator: 30, denominator: 1 };
 
 /** A `frame` action of the camera on the origin with the given move and timing. */
-const frame: (
-  move: IAutoMovieCameraAction["move"],
-  start: number,
-  duration?: number | "auto",
-  framing?: IAutoMovieCameraAction["framing"],
-) => IAutoMovieCameraAction = (
+function frame(
   move: IAutoMovieCameraAction["move"],
   start: number,
   duration: number | "auto" = "auto",
   framing: IAutoMovieCameraAction["framing"] = "medium",
-): IAutoMovieCameraAction => ({
-  verb: "frame",
-  actor: "cam",
-  start,
-  duration,
-  framing,
-  move,
-  on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
-});
+): IAutoMovieCameraAction {
+  return {
+    verb: "frame",
+    actor: "cam",
+    start,
+    duration,
+    framing,
+    move,
+    on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
+  };
+}
 
 /**
  * Framed distance and aim height of {@link SUBJECT} per framing under the
@@ -98,11 +95,8 @@ function easeInOut(p: number): number {
 
 /** Camera translation the clip plays at one shot-local instant. */
 function at(clip: IAutoMovieClip, t: number): IAutoMovieVector3 {
-  const transform: IAutoMovieTransform | null = AutoMovieEngineFilm.bakedTransformFromClipsAt(
-    [clip],
-    "cam",
-    t,
-  );
+  const transform: IAutoMovieTransform | null =
+    AutoMovieEngineFilm.bakedTransformFromClipsAt([clip], "cam", t);
   if (transform === null) throw new Error("the camera clip writes no pose");
   return transform.translation;
 }

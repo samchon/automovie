@@ -1,7 +1,6 @@
-import {
-  prepareHumanSampledCourse
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledCourse";
 import { TestValidator } from "@nestia/e2e";
+
+import { prepareHumanSampledCourse } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledCourse";
 
 /** A short step of time to read a rate by a forward difference, seconds. */
 const DT: number = 1e-6;
@@ -25,7 +24,9 @@ const SLOPE: number = 0.01;
 const MARK: number = 0.77;
 
 /** The sampled value. */
-const sine = (t: number): number[] => [Math.sin(t)];
+function sine(t: number): number[] {
+  return [Math.sin(t)];
+}
 
 /** A sampled course of `sin t` over [0, 2] with forced knots. */
 function course(

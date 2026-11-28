@@ -1,69 +1,78 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRoundaboutData } from "./internal/AutoMovieArchetypeRoundaboutData";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {
-/**
- * A playground roundabout's base: the spindle the disc turns on, whose axis is
- * `+y` through the origin, with the ground at `y = 0`.
- *
- * The rotating disc with its grab bars is a separate rigid model,
- * `AutoMovieArchetypeRoundabout.disc`, whose origin is on the spindle at ground level, so a
- * rotation of its frame about `+y` turns it (`AutoMovieArchetypeRoundaboutRide.ride`).
- *
- * @param params Fixed dimensions.
- * @param seed The seed for any unfixed dimension.
- * @returns The roundabout's base.
- * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeRoundabout.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRoundabout.Affordance, AutoMovieArchetypeRoundabout.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRoundabout.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "roundabout",
-      AutoMovieArchetypeRoundabout.UNITS,
-      seed,
-      params,
-    );
-  const { radius, height, mass }: Record<AutoMovieArchetypeRoundabout.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeRoundabout.BANDS);
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A playground roundabout's base: the spindle the disc turns on, whose axis is
+   * `+y` through the origin, with the ground at `y = 0`.
+   *
+   * The rotating disc with its grab bars is a separate rigid model,
+   * `AutoMovieArchetypeRoundabout.disc`, whose origin is on the spindle at ground
+   * level, so a rotation of its frame about `+y` turns it
+   * (`AutoMovieArchetypeRoundaboutRide.ride`).
+   *
+   * @param params Fixed dimensions.
+   * @param seed The seed for any unfixed dimension.
+   * @returns The roundabout's base.
+   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeRoundabout.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeRoundabout.Affordance,
     AutoMovieArchetypeRoundabout.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "roundabout",
-    material: "steel",
-    draw,
-  });
-  builder.rod(
-    "spindle",
-    0.06,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, height - 0.03, 0),
-    { color: "#555555" },
-  );
-  builder.affordance({
-    id: "ground",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
-    extent: null,
-    width: 2 * radius + 2,
-    depth: 2 * radius + 2,
-  });
-  return builder.build(mass);
-}
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRoundabout.Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        "roundabout",
+        AutoMovieArchetypeRoundabout.UNITS,
+        seed,
+        params,
+      );
+    const {
+      radius,
+      height,
+      mass,
+    }: Record<AutoMovieArchetypeRoundabout.Dimension, number> = draw.dimensions(
+      AutoMovieArchetypeRoundabout.BANDS,
+    );
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeRoundabout.Affordance,
+      AutoMovieArchetypeRoundabout.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      id: params.id,
+      name: "roundabout",
+      material: "steel",
+      draw,
+    });
+    builder.rod(
+      "spindle",
+      0.06,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, height - 0.03, 0),
+      { color: "#555555" },
+    );
+    builder.affordance({
+      id: "ground",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
+      extent: null,
+      width: 2 * radius + 2,
+      depth: 2 * radius + 2,
+    });
+    return builder.build(mass);
+  }
 
   /* The roundabout's dimensions and its rotating disc. */
   /** The ground around the roundabout. */
@@ -95,9 +104,25 @@ export function create(
 
   /** The dimensions' bands. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    radius: AutoMovieArchetypeBand.metres(0.8, 1.5, AutoMovieArchetypeRoundaboutData.ESTIMATE, true),
-    height: AutoMovieArchetypeBand.metres(0.1, 0.2, AutoMovieArchetypeRoundaboutData.ESTIMATE, true),
-    mass: AutoMovieArchetypeBand.of("kg", 30, 80, AutoMovieArchetypeRoundaboutData.ESTIMATE, true),
+    radius: AutoMovieArchetypeBand.metres(
+      0.8,
+      1.5,
+      AutoMovieArchetypeRoundaboutData.ESTIMATE,
+      true,
+    ),
+    height: AutoMovieArchetypeBand.metres(
+      0.1,
+      0.2,
+      AutoMovieArchetypeRoundaboutData.ESTIMATE,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      30,
+      80,
+      AutoMovieArchetypeRoundaboutData.ESTIMATE,
+      true,
+    ),
   };
 
   /**
@@ -141,7 +166,9 @@ export function create(
     builder.affordance({
       id: "platform",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
       extent: null,
       width: 2 * radius,
       depth: 2 * radius,

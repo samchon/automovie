@@ -43,10 +43,8 @@ export function refineRecoveryFeasibleState<State>(
   charge: (work: number) => void,
   acceleration?: IAutoMovieRecoverySqpOptions,
 ): IAutoMovieRecoveryFeasibleFit<State> {
-  if (maxTrials < 1 || !(tolerance > 0 && tolerance < 1))
-    throw new Error(
-      "camera-feasible: finite termination and trial limits required",
-    );
+  if (maxTrials < 1 || tolerance <= 0 || tolerance >= 1)
+    throw new Error("camera-feasible: termination and trial limits required");
   if (
     problem.requestUntiltedEstimate === true &&
     problem.accepted === undefined
@@ -155,7 +153,7 @@ export function refineRecoveryFeasibleState<State>(
       for (let entry: number = 0; entry < row.indices.length; entry++) {
         const axis: number = row.indices[entry]!;
         if (axis < 0 || axis >= model.width)
-          throw new Error("camera-feasible: finite physical tangent required");
+          throw new Error("camera-feasible: physical tangent required");
         if (complementarity !== null)
           gradient[axis]! += multiplier * row.values[entry]!;
         if (at === 0)
@@ -197,7 +195,7 @@ export function refineRecoveryFeasibleState<State>(
     }
     const step: number[] = model.fromMetric(direction.step);
     if (step.length !== model.width)
-      throw new Error("camera-feasible: finite physical direction required");
+      throw new Error("camera-feasible: physical direction required");
     const slopes: number[] = model.physicalRows.map(
       (row: IAutoMovieSimplexAtom): number =>
         row.indices.reduce(
@@ -207,10 +205,12 @@ export function refineRecoveryFeasibleState<State>(
         ),
     );
     if (
-      !(direction.gamma < 0 && direction.objective < 0 && slopes[0]! < 0) ||
+      direction.gamma >= 0 ||
+      direction.objective >= 0 ||
+      slopes[0]! >= 0 ||
       model.physicalRows.some(
         (row: IAutoMovieSimplexAtom, at: number): boolean =>
-          row.offset === 0 && !(slopes[at]! < 0),
+          row.offset === 0 && slopes[at]! >= 0,
       )
     ) {
       termination = "abnormal-or-stalled";

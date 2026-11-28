@@ -1,6 +1,7 @@
 import type {
   IAutoMovieGridSolidMeshGrid,
   IAutoMovieOpenSolidMeshResult,
+  IAutoMovieResult,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
@@ -28,10 +29,13 @@ export function faceSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
 ): IAutoMovieSolidMesh.IOpen[] {
-  const prepared: IAutoMovieGridSolidMeshGrid | null | string =
+  const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null> =
     gridSolidMesh(mesh, input);
-  if (prepared === null) return [];
-  if (typeof prepared === "string") return refuse(input, prepared);
+  if (!grid.success) return refuse(input, grid.reason);
+  if (grid.value === null) return [];
+  // Bound after the empty-face return, so the hoisted readers below see a
+  // present grid.
+  const prepared: IAutoMovieGridSolidMeshGrid = grid.value;
   const constraints: IAutoMovieSolidMeshConstraints.ISegment[] = [
     ...prepared.trim,
     ...prepared.domain,
@@ -47,25 +51,16 @@ export function faceSolidMesh(
   const fresh: Set<string> = new Set();
 
   /*
-   * Last actual predicate reading; recording it neither changes nor repeats
-   * successful queries.
+   * Last actual predicate reading, null before the first; recording it
+   * neither changes nor repeats successful queries.
    */
-  const reading: { u: number; v: number; kept: boolean } = {
-    u: NaN,
-    v: NaN,
-    kept: false,
-  };
-  const keeps: (u: number, v: number) => boolean = (
-    u: number,
-    v: number,
-  ): boolean => {
+  const recorded: IFaceSolidMeshRecord = { last: null };
+  function keeps(u: number, v: number): boolean {
     const kept: boolean = prepared.residual(u, v);
-    reading.u = u;
-    reading.v = v;
-    reading.kept = kept;
+    recorded.last = { u, v, kept };
     return kept;
-  };
-  const plan: IAutoMovieSolidMeshPlan.IPlan | string =
+  }
+  const planned: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> =
     AutoMovieEngineSolidMeshPlan.triangulate(
       active,
       constraints,
@@ -76,13 +71,18 @@ export function faceSolidMesh(
       prepared.metric,
       prepared.local,
     );
-  if (typeof plan === "string") {
+  if (!planned.success) {
+    const reason: string = planned.reason;
+    const last: IFaceSolidMeshReading | null = recorded.last;
     const detail: string =
-      plan.includes("left the kept source partition") && !reading.kept
-        ? `${plan}; membership ${membership(input, prepared.source, reading.u, reading.v)}`
-        : plan;
+      reason.includes("left the kept source partition") &&
+      last !== null &&
+      !last.kept
+        ? `${reason}; membership ${membership(input, prepared.source, last.u, last.v)}`
+        : reason;
     return refuse(input, detail);
   }
+  const plan: IAutoMovieSolidMeshPlan.IPlan = planned.value;
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [
     ...prepared.full,
     ...plan.triangles,
@@ -117,17 +117,19 @@ export function faceSolidMesh(
       projected.set(pair, turn);
     }
   }
-  const opened: IAutoMovieOpenSolidMeshResult | string = openSolidMesh(
-    prepared.chart,
-    triangles,
-    plan.constraints,
-    prepared.trim.length,
-    prepared.domain.length,
-    input.stations[0]!,
-    input.stations[input.stations.length - 1]!,
-    input.surface.period,
-  );
-  if (typeof opened === "string") return refuse(input, opened);
+  const opening: IAutoMovieResult<IAutoMovieOpenSolidMeshResult> =
+    openSolidMesh(
+      prepared.chart,
+      triangles,
+      plan.constraints,
+      prepared.trim.length,
+      prepared.domain.length,
+      input.stations[0]!,
+      input.stations[input.stations.length - 1]!,
+      input.surface.period,
+    );
+  if (!opening.success) return refuse(input, opening.reason);
+  const opened: IAutoMovieOpenSolidMeshResult = opening.value;
   if (opened.partial) {
     if (input.onFailure === undefined)
       throw new Error(
@@ -141,7 +143,7 @@ export function faceSolidMesh(
   // Stage every mapping and tuple before the first mutation of public buffers.
   const ids: Map<number, number> = new Map();
   const added: number[] = [];
-  const resolve: (id: number) => number = (id: number): number => {
+  function resolve(id: number): number {
     if (id < prepared.base) return id;
     const previous: number | undefined = ids.get(id);
     if (previous !== undefined) return previous;
@@ -149,7 +151,7 @@ export function faceSolidMesh(
     ids.set(id, assigned);
     added.push(id);
     return assigned;
-  };
+  }
   const indices: [number, number, number][] = triangles.map(
     (triangle: IAutoMovieSolidMeshPlan.ITriangle): [number, number, number] => [
       resolve(triangle.vertices[0]),
@@ -201,7 +203,10 @@ export function faceSolidMesh(
       return refuse(input, "planned vertex has no prepared source point");
   if (indices.length === 0 && open.length === 0) return [];
 
-  const owner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, input.surface);
+  const owner: number = AutoMovieEngineSolidMeshWrite.owner(
+    mesh,
+    input.surface,
+  );
   for (const id of added) {
     const sample: NonNullable<ReturnType<typeof prepared.samples.get>> =
       prepared.samples.get(id)!;
@@ -291,14 +296,7 @@ function membership(
   u: number,
   v: number,
 ): string {
-  const loops: {
-    index: number;
-    kind: IAutoMovieSolidMesh.ILoop["kind"];
-    kept: boolean;
-    centre: [number, number];
-    foot: IAutoMovieSolidCycle.IFoot | null;
-    edge: [number, number][];
-  }[] = input.loops.map(
+  const loops: IMembershipLoop[] = input.loops.map(
     (
       loop: IAutoMovieSolidMesh.ILoop,
       index: number,
@@ -361,4 +359,26 @@ function refuse(
     throw new Error(`${input.surface.name}: ${detail}`);
   input.onFailure(detail);
   return [];
+}
+
+interface IFaceSolidMeshReading {
+  u: number;
+  v: number;
+  kept: boolean;
+}
+
+/*
+ * The predicate's last reading, which the planner's callback records.
+ */
+interface IFaceSolidMeshRecord {
+  last: IFaceSolidMeshReading | null;
+}
+
+interface IMembershipLoop {
+  index: number;
+  kind: IAutoMovieSolidMesh.ILoop["kind"];
+  kept: boolean;
+  centre: [number, number];
+  foot: IAutoMovieSolidCycle.IFoot | null;
+  edge: [number, number][];
 }

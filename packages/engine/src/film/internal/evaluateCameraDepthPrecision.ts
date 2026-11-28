@@ -19,15 +19,14 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * range that ends exactly on `near` needs only code 0, which decodes exactly,
  * so it reports codes 0 and 0 and a step of 0.
  *
- * The report echoes every input, and its `status` is `invalid` for a negative
- * or non-finite time, a clip range that is not `0 < near < far` and finite, an
- * inverted or non-finite required range, a bit depth that is not a positive
- * integer whose level count is a safe integer, a maximum step that is not
- * finite and positive, or a step that does not evaluate to a finite
- * non-negative number; `outside-clipping-range` when the required range leaves
- * `[near, far]`; and otherwise `satisfied` when the step is at most the
- * maximum, equality included, else `insufficient-precision`. Only `satisfied`
- * sets `passed`.
+ * The report echoes every input, and its `status` is `invalid` for an absent
+ * clip range, required range or constraint, a negative time, a clip range that
+ * is not `0 < near < far`, an inverted required range, a bit depth that is not
+ * a positive integer whose level count is a safe integer, a maximum step that
+ * is not positive, or arithmetic that overflows binary64 or yields a negative
+ * step; `outside-clipping-range` when the required range leaves `[near, far]`;
+ * and otherwise `satisfied` when the step is at most the maximum, equality
+ * included, else `insufficient-precision`. Only `satisfied` sets `passed`.
  */
 export function evaluateCameraDepthPrecision(
   props: IAutoMovieEvaluateCameraDepthPrecision.IProps,
@@ -44,8 +43,8 @@ export function evaluateCameraDepthPrecision(
     far: props.far,
     requiredNear: props.requiredNear,
     requiredFar: props.requiredFar,
-    minimumDepthBits: props.constraint.minimumDepthBits,
-    maximumStepMeters: props.constraint.maximumStepMeters,
+    minimumDepthBits: props.constraint?.minimumDepthBits ?? null,
+    maximumStepMeters: props.constraint?.maximumStepMeters ?? null,
   };
   function unmeasured(
     status: "invalid" | "outside-clipping-range",
@@ -59,26 +58,35 @@ export function evaluateCameraDepthPrecision(
       passed: false,
     };
   }
-  const levels: number = 2 ** props.constraint.minimumDepthBits - 1;
+  const { near, far, requiredNear, requiredFar, constraint } = props;
   if (
-    // Negated comparisons: an unresolved camera is reported as NaN operands.
-    !(props.time >= 0) ||
-    !(props.near > 0) ||
-    !(props.far > props.near) ||
-    !(props.requiredNear <= props.requiredFar) ||
-    !(props.constraint.minimumDepthBits > 0) ||
-    !(props.constraint.maximumStepMeters > 0) ||
+    near === null ||
+    far === null ||
+    requiredNear === null ||
+    requiredFar === null ||
+    constraint === null
+  )
+    return unmeasured("invalid");
+  const levels: number = 2 ** constraint.minimumDepthBits - 1;
+  if (
+    props.time < 0 ||
+    near <= 0 ||
+    far <= near ||
+    requiredNear > requiredFar ||
+    !Number.isInteger(constraint.minimumDepthBits) ||
+    constraint.minimumDepthBits <= 0 ||
+    constraint.maximumStepMeters <= 0 ||
     levels > Number.MAX_SAFE_INTEGER
   )
     return unmeasured("invalid");
-  if (props.requiredNear < props.near || props.requiredFar > props.far)
+  if (requiredNear < near || requiredFar > far)
     return unmeasured("outside-clipping-range");
-  const reciprocalNear: number = 1 / props.near;
+  const reciprocalNear: number = 1 / near;
   // A near plane this close to zero has a reciprocal past the largest double.
   if (overflowsBinary64(reciprocalNear)) return unmeasured("invalid");
-  const reciprocalSpan: number = reciprocalNear - 1 / props.far;
+  const reciprocalSpan: number = reciprocalNear - 1 / far;
   const normalized: number =
-    (reciprocalNear - 1 / props.requiredFar) / reciprocalSpan;
+    (reciprocalNear - 1 / requiredFar) / reciprocalSpan;
   const upperCode: number = Math.ceil(
     Math.min(1, Math.max(0, normalized)) * levels,
   );
@@ -91,9 +99,8 @@ export function evaluateCameraDepthPrecision(
   if (overflowsBinary64(upperDepth) || overflowsBinary64(lowerDepth))
     return unmeasured("invalid");
   const measuredStepMeters: number = upperDepth - lowerDepth;
-  if (!(measuredStepMeters >= 0)) return unmeasured("invalid");
-  const passed: boolean =
-    measuredStepMeters <= props.constraint.maximumStepMeters;
+  if (measuredStepMeters < 0) return unmeasured("invalid");
+  const passed: boolean = measuredStepMeters <= constraint.maximumStepMeters;
   return {
     ...base,
     lowerCode,

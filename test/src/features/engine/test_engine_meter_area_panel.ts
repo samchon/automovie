@@ -31,29 +31,27 @@ import { aimedLight } from "../internal/aimedLight";
 export function test_engine_meter_area_panel(): void {
   const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const panel: (
+  function panel(
     centre: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     width: number,
     height: number,
-  ) => IAutoMovieLight = (
-    centre: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-    width: number,
-    height: number,
-  ): IAutoMovieLight =>
-    aimedLight({
+  ): IAutoMovieLight {
+    return aimedLight({
       id: "panel",
       intensity: 1000,
       position: centre,
       direction,
       kind: { type: "area", width, height },
     });
-  const lux: (light: IAutoMovieLight, normal: IAutoMovieVector3) => number = (
-    light: IAutoMovieLight,
-    normal: IAutoMovieVector3,
-  ): number =>
-    AutoMovieEngineExposure.meterAutoMovieIlluminance({ lights: [light], point, normal }).lux;
+  }
+  function lux(light: IAutoMovieLight, normal: IAutoMovieVector3): number {
+    return AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [light],
+      point,
+      normal,
+    }).lux;
+  }
 
   // 1. Centred square.
   const k: number = 0.5 / Math.sqrt(1 + 0.25);
@@ -99,24 +97,16 @@ export function test_engine_meter_area_panel(): void {
  * emitting direction. Cells on the plane's lower side contribute nothing
  * through `max(0, n·ω)`.
  */
-const quadrature: (
+function quadrature(
   light: IAutoMovieLight,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
   cellsU: number,
   cellsV: number,
-) => number = (
-  light: IAutoMovieLight,
-  point: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-  cellsU: number,
-  cellsV: number,
-): number => {
+): number {
   if (light.type !== "area") return 0;
   const q: IAutoMovieQuaternion = light.transform.rotation;
-  const rotate: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-    v: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
+  function rotate(v: IAutoMovieVector3): IAutoMovieVector3 {
     // v' = v + 2w (q × v) + 2 q × (q × v), for unit q.
     const t: IAutoMovieVector3 = {
       x: 2 * (q.y * v.z - q.z * v.y),
@@ -128,7 +118,7 @@ const quadrature: (
       y: v.y + q.w * t.y + (q.z * t.x - q.x * t.z),
       z: v.z + q.w * t.z + (q.x * t.y - q.y * t.x),
     };
-  };
+  }
   const ax: IAutoMovieVector3 = rotate({ x: 1, y: 0, z: 0 });
   const ay: IAutoMovieVector3 = rotate({ x: 0, y: 1, z: 0 });
   const front: IAutoMovieVector3 = rotate({ x: 0, y: 0, z: -1 });
@@ -157,4 +147,4 @@ const quadrature: (
       sum += (receive * emit * area) / r2;
     }
   return light.intensity * sum;
-};
+}

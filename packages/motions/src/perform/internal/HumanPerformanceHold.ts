@@ -97,12 +97,9 @@ export namespace HumanPerformanceHold {
       false,
     );
     const { active, since } = custody;
-    const episode: Episode | undefined = guided(
-      self,
-      subject,
-      seconds,
-      custody,
-    );
+    const episode:
+      | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
+      | undefined = guided(self, subject, seconds, custody);
     if (episode !== undefined) {
       let primary: IAutoMovieMotionHumanSharedCarry.IPreparedRole | undefined;
       for (const role of episode.roles)
@@ -171,6 +168,93 @@ export namespace HumanPerformanceHold {
     ).seat(w);
   }
 
+  /* Index independent paths before the placed actions read them. */
+  export function indexSharedCarry(
+    input: IAutoMovieMotionHumanPerformance.IInput,
+    props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
+  ): IAutoMovieMotionHumanPerformanceState["sharedCarry"] {
+    if ((input.sharedCarry?.length ?? 0) === 0) return undefined;
+    const cast: Set<string> = new Set(
+      input.performers.map(({ subject }) => subject),
+    );
+    const indexed: Map<
+      string,
+      IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
+    > = new Map();
+    for (const episode of input.sharedCarry!) {
+      const prop: IAutoMovieMotionHumanProp | undefined = props.get(
+        episode.prop,
+      );
+      if (
+        prop === undefined ||
+        prop.fixed ||
+        prop.motion !== undefined ||
+        prop.soft !== undefined
+      )
+        HumanPerformanceHoldKit.sharedRefusal(
+          episode,
+          "name a movable rigid prop with no independent motion callback",
+        );
+      const [first, second] = episode.roles;
+      if (
+        first.subject === second.subject ||
+        first.handle === second.handle ||
+        first.anchor === second.anchor ||
+        episode.roles.some(
+          (role) =>
+            !cast.has(role.subject) ||
+            !prop.affordances?.some(
+              (site) => site.id === role.handle && site.kind === "handle",
+            ),
+        )
+      )
+        HumanPerformanceHoldKit.sharedRefusal(
+          episode,
+          "name two performers, different handles and separate played anchors",
+        );
+      if (
+        episode.from < 0 ||
+        episode.from !== Math.min(first.from, second.from) ||
+        episode.to !== Math.max(first.to, second.to) ||
+        episode.roles.some(
+          (role) => role.from > episode.settled || role.to < episode.settled,
+        ) ||
+        Math.max(first.from, second.from) >= Math.min(first.to, second.to)
+      )
+        HumanPerformanceHoldKit.sharedRefusal(
+          episode,
+          "give overlapping grip intervals through settling, with exact first and last seconds",
+        );
+      const rest: IAutoMovieRigidTransform = copySharedFrame(
+        episode,
+        episode.settled,
+      );
+      const settled: number = episode.settled;
+      const prepared: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode = {
+        ...episode,
+        roles: [{ ...first }, { ...second }],
+        frame: (seconds): IAutoMovieRigidTransform =>
+          seconds >= settled
+            ? { position: { ...rest.position }, rotation: { ...rest.rotation } }
+            : copySharedFrame(episode, seconds),
+      };
+      const episodes: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[] =
+        indexed.get(episode.prop) ?? [];
+      episodes.push(prepared);
+      indexed.set(episode.prop, episodes);
+    }
+    for (const episodes of indexed.values()) {
+      episodes.sort((a, b) => a.from - b.from);
+      for (let i: number = 1; i < episodes.length; ++i)
+        if (episodes[i - 1]!.to >= episodes[i]!.from)
+          HumanPerformanceHoldKit.sharedRefusal(
+            episodes[i]!,
+            "place nonoverlapping episodes on separate intervals",
+          );
+    }
+    return indexed;
+  }
+
   /*
    * Resolve a frame while keeping the current chain of socket samples.
    */
@@ -215,12 +299,9 @@ export namespace HumanPerformanceHold {
       since,
     );
     if (flown !== undefined) return flown;
-    const episode: Episode | undefined = guided(
-      self,
-      subject,
-      seconds,
-      custody,
-    );
+    const episode:
+      | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
+      | undefined = guided(self, subject, seconds, custody);
     if (episode !== undefined) return episode.frame(seconds);
     const window: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
       active ?? released;
@@ -229,9 +310,9 @@ export namespace HumanPerformanceHold {
     const { carrier, moved }: HumanPerformanceHoldKit.IKit =
       HumanPerformanceHoldKit(self, subject, seconds, own, path, grips);
     // Carried by the performer reading it: their own body as the read gives it.
-    const hold = (
+    function hold(
       w: IAutoMovieMotionHumanPerformanceState.IGrip,
-    ): HumanPropHold.IHand => {
+    ): HumanPropHold.IHand {
       if (
         own === undefined ||
         active === undefined ||
@@ -255,7 +336,7 @@ export namespace HumanPerformanceHold {
         w,
       );
       return { offset: moved(w, at, hand), hand };
-    };
+    }
     // Taken in both of the performer's hands at once, it is one rigid thing
     // between the two fists; a hand closing on it later only steadies it.
     if (
@@ -295,94 +376,6 @@ export namespace HumanPerformanceHold {
       ),
     };
   }
-
-  /* Index independent paths before the placed actions read them. */
-  export function indexSharedCarry(
-    input: IAutoMovieMotionHumanPerformance.IInput,
-    props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
-  ): IAutoMovieMotionHumanPerformanceState["sharedCarry"] {
-    if ((input.sharedCarry?.length ?? 0) === 0) return undefined;
-    const cast: Set<string> = new Set(
-      input.performers.map(({ subject }) => subject),
-    );
-    const indexed: Map<string, Episode[]> = new Map();
-    for (const episode of input.sharedCarry!) {
-      const prop: IAutoMovieMotionHumanProp | undefined = props.get(
-        episode.prop,
-      );
-      if (
-        prop === undefined ||
-        prop.fixed ||
-        prop.motion !== undefined ||
-        prop.soft !== undefined
-      )
-        HumanPerformanceHoldKit.sharedRefusal(
-          episode,
-          "name a movable rigid prop with no independent motion callback",
-        );
-      const [first, second] = episode.roles;
-      if (
-        episode.roles.length !== 2 ||
-        first.subject === second.subject ||
-        first.handle === second.handle ||
-        first.anchor === second.anchor ||
-        episode.roles.some(
-          (role) =>
-            !cast.has(role.subject) ||
-            !prop.affordances?.some(
-              (site) => site.id === role.handle && site.kind === "handle",
-            ),
-        )
-      )
-        HumanPerformanceHoldKit.sharedRefusal(
-          episode,
-          "name two performers, different handles and separate played anchors",
-        );
-      if (
-        ![episode.from, episode.settled, episode.to].every(Number.isFinite) ||
-        episode.from < 0 ||
-        episode.from !== Math.min(first.from, second.from) ||
-        episode.to !== Math.max(first.to, second.to) ||
-        episode.roles.some(
-          (role) =>
-            ![role.from, role.to].every(Number.isFinite) ||
-            role.from > episode.settled ||
-            role.to < episode.settled,
-        ) ||
-        Math.max(first.from, second.from) >= Math.min(first.to, second.to)
-      )
-        HumanPerformanceHoldKit.sharedRefusal(
-          episode,
-          "give overlapping grip intervals through settling, with exact first and last seconds",
-        );
-      const rest: IAutoMovieRigidTransform = copySharedFrame(
-        episode,
-        episode.settled,
-      );
-      const settled: number = episode.settled;
-      const prepared: Episode = {
-        ...episode,
-        roles: [{ ...first }, { ...second }],
-        frame: (seconds): IAutoMovieRigidTransform =>
-          seconds >= settled
-            ? { position: { ...rest.position }, rotation: { ...rest.rotation } }
-            : copySharedFrame(episode, seconds),
-      };
-      const episodes: Episode[] = indexed.get(episode.prop) ?? [];
-      episodes.push(prepared);
-      indexed.set(episode.prop, episodes);
-    }
-    for (const episodes of indexed.values()) {
-      episodes.sort((a, b) => a.from - b.from);
-      for (let i: number = 1; i < episodes.length; ++i)
-        if (episodes[i - 1]!.to >= episodes[i]!.from)
-          HumanPerformanceHoldKit.sharedRefusal(
-            episodes[i]!,
-            "place nonoverlapping episodes on separate intervals",
-          );
-    }
-    return indexed;
-  }
 }
 
 /* The first closure itself still reads the preceding carrier. After release,
@@ -392,13 +385,15 @@ function guided(
   subject: string,
   seconds: number,
   custody: HumanPerformanceCustody.ICustody,
-): Episode | undefined {
-  const episodes: readonly Episode[] | undefined =
-    self.sharedCarry?.get(subject);
+): IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined {
+  const episodes:
+    | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
+    | undefined = self.sharedCarry?.get(subject);
   if (episodes === undefined) return undefined;
   for (let i: number = episodes.length - 1; i >= 0; --i) {
-    const episode: Episode = episodes[i]!;
-    if (!(episode.from < seconds)) continue;
+    const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode =
+      episodes[i]!;
+    if (episode.from >= seconds) continue;
     return seconds <= episode.to ||
       (custody.since < episode.to &&
         (custody.active === undefined || custody.active.from < episode.to))
@@ -410,31 +405,17 @@ function guided(
 
 /* A fresh reader result cannot change the stored settled frame. */
 function copySharedFrame(
-  episode: Episode,
+  episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
   seconds: number,
 ): IAutoMovieRigidTransform {
   const { position, rotation } = episode.frame(seconds);
   if (
-    ![
-      position.x,
-      position.y,
-      position.z,
-      rotation.x,
-      rotation.y,
-      rotation.z,
-      rotation.w,
-    ].every(Number.isFinite) ||
     Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) >
-      1e-8
+    1e-8
   )
-    HumanPerformanceHoldKit.sharedRefusal(
-      episode,
-      "supply finite world coordinates and a unit rotation",
-    );
+    HumanPerformanceHoldKit.sharedRefusal(episode, "supply a unit rotation");
   return { position: { ...position }, rotation: { ...rotation } };
 }
-
-type Episode = IAutoMovieMotionHumanSharedCarry.IPreparedEpisode;
 
 /*
  * The alternatives of `MountResult`'s site.

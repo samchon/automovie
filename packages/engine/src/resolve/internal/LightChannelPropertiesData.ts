@@ -14,10 +14,10 @@ export namespace LightChannelPropertiesData {
    * rotation. Without it, a track could state through time a light `commitScene`
    * would refuse outright, which is exactly what the bounds exist to prevent.
    */
-  export const unitQuaternionFault = (value: readonly number[]): string | null => {
+  export function unitQuaternionFault(value: readonly number[]): string | null {
     const length: number = Math.hypot(...value);
     return Math.abs(length - 1) <= UNIT_QUATERNION_EPSILON
       ? null
       : `must be a unit quaternion (length 1), but length was ${length}`;
-  };
+  }
 }

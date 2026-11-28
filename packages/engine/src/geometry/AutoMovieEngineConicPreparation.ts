@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
+  IAutoMovieResult,
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
@@ -60,17 +61,20 @@ export namespace AutoMovieEngineConicPreparation {
     r: T,
     shared: T,
     own: T,
-  ): IAutoMovieConicHermite.IPatch<T> | string | null {
+  ): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> {
     if (
       ![a, b, own, shared].every((value: T): boolean => ops.value(value) > 0) ||
-      !(
-        ops.value(r) > 0 &&
-        ops.value(r) < 1 &&
-        ops.value(shared) <= ops.value(own)
-      )
+      ops.value(r) <= 0 ||
+      ops.value(r) >= 1 ||
+      ops.value(shared) > ops.value(own)
     )
-      return "G2 conic end needs finite positive extents/curvatures and shared curvature no greater than own";
-    if (ops.value(shared) === ops.value(own)) return null;
+      return {
+        success: false,
+        reason:
+          "G2 conic end needs positive extents/curvatures and shared curvature no greater than own",
+      };
+    if (ops.value(shared) === ops.value(own))
+      return { success: true, value: null };
 
     const one: T = ops.constant(1);
     const two: T = ops.constant(2);
@@ -137,28 +141,33 @@ export namespace AutoMovieEngineConicPreparation {
       ![native, deficit, height, ...weights].every(
         (value: T): boolean => ops.value(value) > 0,
       ) ||
-      !(angle > 0) ||
-      !(
-        ops.value(p) > 0 &&
-        ops.value(p) < 1 &&
-        ops.value(points[1]![1]) > 0 &&
-        ops.value(points[1]![1]) < ops.value(points[2]![1]) &&
-        ops.value(points[2]![1]) < 1 &&
-        ops.value(points[2]![0]) > 0 &&
-        ops.value(points[2]![0]) < 1 &&
-        ops.value(deficit) < ops.value(a)
-      )
+      angle <= 0 ||
+      ops.value(p) <= 0 ||
+      ops.value(p) >= 1 ||
+      ops.value(points[1]![1]) <= 0 ||
+      ops.value(points[1]![1]) >= ops.value(points[2]![1]) ||
+      ops.value(points[2]![1]) >= 1 ||
+      ops.value(points[2]![0]) <= 0 ||
+      ops.value(points[2]![0]) >= 1 ||
+      ops.value(deficit) >= ops.value(a)
     )
-      return "G2 conic end has no finite positive native/angular extent or rational weights";
+      return {
+        success: false,
+        reason:
+          "G2 conic end has no positive native/angular extent or rational weights",
+      };
     return {
-      extent: a,
-      deficit,
-      height,
-      native,
-      angle,
-      curvature: shared,
-      points,
-      weights,
+      success: true,
+      value: {
+        extent: a,
+        deficit,
+        height,
+        native,
+        angle,
+        curvature: shared,
+        points,
+        weights,
+      },
     };
   }
 
@@ -218,14 +227,14 @@ export namespace AutoMovieEngineConicPreparation {
       return {
         quarters: [],
         failure:
-          "conic quarters need four finite positive extents/curvatures and shoulders inside (0,1)",
+          "conic quarters need four positive extents/curvatures and shoulders inside (0,1)",
       };
     const quarters: IAutoMovieViewConic.IQuarter<T>[] = [];
     for (let q: number = 0; q < 4; q++) {
       const a: T = extents[q]!;
       const b: T = extents[(q + 1) % 4]!;
       const r: T = shoulders[q]!;
-      const start: IAutoMovieConicHermite.IPatch<T> | string | null =
+      const start: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> =
         AutoMovieEngineConicPreparation.end(
           ops,
           a,
@@ -236,7 +245,7 @@ export namespace AutoMovieEngineConicPreparation {
             ? AutoMovieEngineConicArcField.curvature(ops, a, b, r)
             : own.after[q]!,
         );
-      const end: IAutoMovieConicHermite.IPatch<T> | string | null =
+      const end: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> =
         AutoMovieEngineConicPreparation.end(
           ops,
           b,
@@ -247,10 +256,15 @@ export namespace AutoMovieEngineConicPreparation {
             ? AutoMovieEngineConicArcField.curvature(ops, b, a, r)
             : own.before[(q + 1) % 4]!,
         );
-      if (typeof start === "string" || typeof end === "string")
+      if (!start.success)
         return {
           quarters: [],
-          failure: `quarter ${q}: ${typeof start === "string" ? start : end}`,
+          failure: `quarter ${q}: ${start.reason}`,
+        };
+      if (!end.success)
+        return {
+          quarters: [],
+          failure: `quarter ${q}: ${end.reason}`,
         };
 
       // A positive local support can be smaller than one global-angle ulp.
@@ -266,8 +280,8 @@ export namespace AutoMovieEngineConicPreparation {
       quarters.push({
         extents: [a, b],
         shoulder: r,
-        start,
-        end,
+        start: start.value,
+        end: end.value,
         guides,
         parameters: [],
         curvatures: [curvatures[q]!, curvatures[(q + 1) % 4]!],

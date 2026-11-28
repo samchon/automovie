@@ -377,12 +377,8 @@ function course(
       index: number,
     ): IAdvance => {
       const heading: number = station.turn ?? 0;
-      if (!(station.seconds > 0))
-        return refuse(
-          "stations",
-          index,
-          "the station coordinates and heading must be finite and its time positive",
-        );
+      if (station.seconds <= 0)
+        return refuse("stations", index, "the station time must be positive");
       const phase: number = station.seconds / (walker ? 3 : 2);
       // The aid moves rigidly with the walker: displaced by the station and
       // turned about the entry station (`origin`), or about its own staged
@@ -413,12 +409,8 @@ function course(
         "s",
       );
       const next: number = parked + pause;
-      if (pause > 0 && !(Number.isFinite(next) && next > parked))
-        return refuse(
-          "pause",
-          pause,
-          "the hold must advance the finite route clock",
-        );
+      if (pause > 0 && next <= parked)
+        return refuse("pause", pause, "the hold must advance the route clock");
       const move: IAdvance = {
         from: clock,
         to: clock + phase * (walker ? 1 : 2 / 3),

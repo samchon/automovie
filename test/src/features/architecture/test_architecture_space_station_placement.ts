@@ -18,26 +18,31 @@ import { namedFacts, vclose } from "../internal/predicates";
 /**
  * Where an interior station stands is settled against the room, not assumed.
  *
- * Extent centres, reading-height positions and corners can lie outside non-box spaces. These cases distinguish a missing extent, a shell whose centre is outside, a height fallback and a convex-cell anchor fallback.
+ * Extent centres, reading-height positions and corners can lie outside non-box
+ * spaces. These cases distinguish a missing extent, a shell whose centre is
+ * outside, a height fallback and a convex-cell anchor fallback.
  *
- * Stations that cannot acquire a valid eye/target retain identity with a null pose. The point-volume case separates centre direction from coincident corner/target refusal; faceless and distant thresholds retain membership without a pose.
+ * Stations that cannot acquire a valid eye/target retain identity with a null
+ * pose. The point-volume case separates centre direction from coincident
+ * corner/target refusal; faceless and distant thresholds retain membership
+ * without a pose.
  *
  * Scenarios:
  *
  * 1. A space whose cells close no volume keeps eight interior stations and one
  *    threshold, placing none because there is no extent to lay them out in.
- * 2. A shelled space whose bounding-box centre falls outside its own solid
- *    places none either, since a shell carries no cell to take a point from.
- * 3. A space narrowing toward its floor keeps the box centre when the reading height
- *    would leave it, instead of standing the camera in the wall.
- * 4. A space with two bounded cells after an unbounded cell takes its anchor
- *    from the first bounded cell when the box centre falls in its notch.
+ * 2. A shelled space whose bounding-box centre falls outside its own solid places
+ *    none either, since a shell carries no cell to take a point from.
+ * 3. A space narrowing toward its floor keeps the box centre when the reading
+ *    height would leave it, instead of standing the camera in the wall.
+ * 4. A space with two bounded cells after an unbounded cell takes its anchor from
+ *    the first bounded cell when the box centre falls in its notch.
  * 5. A space whose stated volume is a single point places its centre stations,
  *    which look one millimetre outward, and leaves its corner stations unaimed,
  *    because a corner and the centre are the same point there.
- * 6. An opening on a separation carrying no face keeps its threshold station
- *    and reports no place to stand, and so does an opening whose face stands so
- *    far off the room that no step toward the centre reaches inside it.
+ * 6. An opening on a separation carrying no face keeps its threshold station and
+ *    reports no place to stand, and so does an opening whose face stands so far
+ *    off the room that no step toward the centre reaches inside it.
  * 7. An opening in a space with no extent at all keeps its threshold station
  *    without the opening ever being placed, because there is no anchor to walk
  *    toward.
@@ -74,7 +79,12 @@ export function test_architecture_space_station_placement(): void {
 
   TestValidator.equals(
     "a shell whose box centre is outside itself places nothing",
-    unplaced(AutoMovieEngineBuiltEnvironment.spaceObservationStations(room(tetrahedron()), "hall")),
+    unplaced(
+      AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+        room(tetrahedron()),
+        "hall",
+      ),
+    ),
     { count: 8, placed: 0 },
   );
 
@@ -85,8 +95,10 @@ export function test_architecture_space_station_placement(): void {
         "a space narrowing toward its floor keeps its box centre",
         (): boolean =>
           vclose(
-            AutoMovieEngineBuiltEnvironment.spaceObservationStations(room(wedge()), "hall")[0]!.pose!
-              .position,
+            AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+              room(wedge()),
+              "hall",
+            )[0]!.pose!.position,
             { x: 2, y: 2, z: 1 },
           ),
       ],
@@ -94,8 +106,10 @@ export function test_architecture_space_station_placement(): void {
         "a space whose box centre is in its own notch uses its first cell",
         (): boolean =>
           vclose(
-            AutoMovieEngineBuiltEnvironment.spaceObservationStations(room(notched()), "hall")[0]!.pose!
-              .position,
+            AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+              room(notched()),
+              "hall",
+            )[0]!.pose!.position,
             { x: 2, y: 1.5, z: 0.5 },
           ),
       ],
@@ -107,7 +121,10 @@ export function test_architecture_space_station_placement(): void {
   );
 
   const point: IAutoMovieSpaceObservationStation[] =
-    AutoMovieEngineBuiltEnvironment.spaceObservationStations(room(pointVolume()), "hall");
+    AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+      room(pointVolume()),
+      "hall",
+    );
   TestValidator.equals(
     "a point volume retains four centres and four corners",
     [
@@ -161,7 +178,10 @@ export function test_architecture_space_station_placement(): void {
   );
 
   const faceless: IAutoMovieSpaceObservationStation[] =
-    AutoMovieEngineBuiltEnvironment.spaceObservationStations(withFacelessOpening(), "hall");
+    AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+      withFacelessOpening(),
+      "hall",
+    );
 
   TestValidator.equals(
     "an unreachable opening keeps its threshold station, unplaced",
@@ -191,8 +211,8 @@ export function test_architecture_space_station_placement(): void {
 }
 
 /** One located separation on the north side of the four-by-six hall. */
-const locatedWall: () => IAutoMovieBuiltEnvironment["boundaries"][number] =
-  (): IAutoMovieBuiltEnvironment["boundaries"][number] => ({
+function locatedWall(): IAutoMovieBuiltEnvironment["boundaries"][number] {
+  return {
     id: "located",
     kind: "wall",
     spaces: ["hall"],
@@ -208,54 +228,53 @@ const locatedWall: () => IAutoMovieBuiltEnvironment["boundaries"][number] =
       ],
       thickness: 0.2,
     },
-  });
+  };
+}
 
 /** How many stations came back and how many of them found a place to stand. */
-const unplaced: (stations: ReadonlyArray<{ pose: unknown }>) => {
+function unplaced(stations: ReadonlyArray<{ pose: unknown }>): {
   count: number;
   placed: number;
-} = (
-  stations: ReadonlyArray<{ pose: unknown }>,
-): { count: number; placed: number } => ({
-  count: stations.length,
-  placed: stations.filter(
-    (station: { pose: unknown }): boolean => station.pose !== null,
-  ).length,
-});
+} {
+  return {
+    count: stations.length,
+    placed: stations.filter(
+      (station: { pose: unknown }): boolean => station.pose !== null,
+    ).length,
+  };
+}
 
 /** One building unit wrapped around one hand-written logical space. */
-const room: (
-  space: IAutoMovieBuiltSpace,
-  openings?: IAutoMovieBuiltOpening[],
-  boundaries?: IAutoMovieBuiltEnvironment["boundaries"],
-) => IAutoMovieBuiltEnvironment = (
+function room(
   space: IAutoMovieBuiltSpace,
   openings: IAutoMovieBuiltOpening[] = [],
   boundaries: IAutoMovieBuiltEnvironment["boundaries"] = [],
-): IAutoMovieBuiltEnvironment => ({
-  version: 1,
-  id: "placement",
-  units: "meter",
-  buildings: [{ id: "house", element: "house-root", space: space.id }],
-  models: [],
-  modelReferences: [],
-  elements: [
-    {
-      id: "house-root",
-      kind: "building",
-      parent: null,
-      transform: originTransform(),
-      model: null,
-      space: space.id,
-    },
-  ],
-  spaces: [space],
-  boundaries,
-  openings,
-  connectors: [],
-  surfaces: [],
-  walkable: [],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    version: 1,
+    id: "placement",
+    units: "meter",
+    buildings: [{ id: "house", element: "house-root", space: space.id }],
+    models: [],
+    modelReferences: [],
+    elements: [
+      {
+        id: "house-root",
+        kind: "building",
+        parent: null,
+        transform: originTransform(),
+        model: null,
+        space: space.id,
+      },
+    ],
+    spaces: [space],
+    boundaries,
+    openings,
+    connectors: [],
+    surfaces: [],
+    walkable: [],
+  };
+}
 
 /**
  * The tetrahedron on the origin and the three unit axes.
@@ -263,22 +282,24 @@ const room: (
  * Its bounding box is the unit cube, whose centre sums to `1.5` against a
  * closing plane at `1`, so the box centre is outside the solid.
  */
-const tetrahedron: () => IAutoMovieBuiltSpace = (): IAutoMovieBuiltSpace => ({
-  id: "hall",
-  kind: "room",
-  parent: null,
-  cells: [],
-  shell: {
-    vertices: [
-      { x: 0, y: 0, z: 0 },
-      { x: 1, y: 0, z: 0 },
-      { x: 0, y: 1, z: 0 },
-      { x: 0, y: 0, z: 1 },
-    ],
-    // Every face wound counter-clockwise seen from outside the solid.
-    triangles: [0, 2, 1, 0, 3, 2, 0, 1, 3, 1, 2, 3],
-  },
-});
+function tetrahedron(): IAutoMovieBuiltSpace {
+  return {
+    id: "hall",
+    kind: "room",
+    parent: null,
+    cells: [],
+    shell: {
+      vertices: [
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 0, y: 0, z: 1 },
+      ],
+      // Every face wound counter-clockwise seen from outside the solid.
+      triangles: [0, 2, 1, 0, 3, 2, 0, 1, 3, 1, 2, 3],
+    },
+  };
+}
 
 /**
  * A room whose section narrows toward its floor, cut by `x <= y`.
@@ -286,20 +307,22 @@ const tetrahedron: () => IAutoMovieBuiltSpace = (): IAutoMovieBuiltSpace => ({
  * Its box centre lies exactly on that cut and is inside; the reading height one
  * point six metres up is not, so the anchor stays the centre.
  */
-const wedge: () => IAutoMovieBuiltSpace = (): IAutoMovieBuiltSpace => ({
-  id: "hall",
-  kind: "room",
-  parent: null,
-  cells: [
-    {
-      id: "wedge-cell",
-      planes: [
-        ...boxCell("box", { x: 0, y: 0, z: 0 }, { x: 4, y: 4, z: 2 }).planes,
-        { normal: { x: 1, y: -1, z: 0 }, offset: 0 },
-      ],
-    },
-  ],
-});
+function wedge(): IAutoMovieBuiltSpace {
+  return {
+    id: "hall",
+    kind: "room",
+    parent: null,
+    cells: [
+      {
+        id: "wedge-cell",
+        planes: [
+          ...boxCell("box", { x: 0, y: 0, z: 0 }, { x: 4, y: 4, z: 2 }).planes,
+          { normal: { x: 1, y: -1, z: 0 }, offset: 0 },
+        ],
+      },
+    ],
+  };
+}
 
 /**
  * An L whose bounding-box centre falls in its own notch.
@@ -307,26 +330,30 @@ const wedge: () => IAutoMovieBuiltSpace = (): IAutoMovieBuiltSpace => ({
  * The long arm runs four metres in x and one in z; the short arm one metre in x
  * and three more in z. The box centre at `(2, ·, 2)` is in neither.
  */
-const notched: () => IAutoMovieBuiltSpace = (): IAutoMovieBuiltSpace => ({
-  id: "hall",
-  kind: "room",
-  parent: null,
-  cells: [
-    // A half-space five metres under the floor closes no volume and holds no
-    // point of the room, so the anchor walk must pass over it to reach the arm.
-    { id: "below", planes: [{ normal: { x: 0, y: 1, z: 0 }, offset: -5 }] },
-    boxCell("long", { x: 0, y: 0, z: 0 }, { x: 4, y: 3, z: 1 }),
-    boxCell("short", { x: 0, y: 0, z: 1 }, { x: 1, y: 3, z: 4 }),
-  ],
-});
+function notched(): IAutoMovieBuiltSpace {
+  return {
+    id: "hall",
+    kind: "room",
+    parent: null,
+    cells: [
+      // A half-space five metres under the floor closes no volume and holds no
+      // point of the room, so the anchor walk must pass over it to reach the arm.
+      { id: "below", planes: [{ normal: { x: 0, y: 1, z: 0 }, offset: -5 }] },
+      boxCell("long", { x: 0, y: 0, z: 0 }, { x: 4, y: 3, z: 1 }),
+      boxCell("short", { x: 0, y: 0, z: 1 }, { x: 1, y: 3, z: 4 }),
+    ],
+  };
+}
 
 /** A stated volume that is one point, closed by six planes through the origin. */
-const pointVolume: () => IAutoMovieBuiltSpace = (): IAutoMovieBuiltSpace => ({
-  id: "hall",
-  kind: "room",
-  parent: null,
-  cells: [boxCell("point", { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 })],
-});
+function pointVolume(): IAutoMovieBuiltSpace {
+  return {
+    id: "hall",
+    kind: "room",
+    parent: null,
+    cells: [boxCell("point", { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 })],
+  };
+}
 
 /**
  * A room whose two openings are each unreachable for a different reason.
@@ -336,40 +363,38 @@ const pointVolume: () => IAutoMovieBuiltSpace = (): IAutoMovieBuiltSpace => ({
  * mouth is real and every step of the ladder toward the room's centre is still
  * outside the room.
  */
-const withFacelessOpening: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment =>
-    room(
+function withFacelessOpening(): IAutoMovieBuiltEnvironment {
+  return room(
+    {
+      id: "hall",
+      kind: "room",
+      parent: null,
+      cells: [boxCell("hall-cell", { x: 0, y: 0, z: 0 }, { x: 4, y: 3, z: 6 })],
+    },
+    [
+      { id: "gap", kind: "passage", boundary: "logical", fill: null },
+      { id: "distant-gap", kind: "passage", boundary: "distant", fill: null },
+    ],
+    [
+      { id: "logical", kind: "threshold", spaces: ["hall"], elements: [] },
+      locatedWall(),
       {
-        id: "hall",
-        kind: "room",
-        parent: null,
-        cells: [
-          boxCell("hall-cell", { x: 0, y: 0, z: 0 }, { x: 4, y: 3, z: 6 }),
-        ],
-      },
-      [
-        { id: "gap", kind: "passage", boundary: "logical", fill: null },
-        { id: "distant-gap", kind: "passage", boundary: "distant", fill: null },
-      ],
-      [
-        { id: "logical", kind: "threshold", spaces: ["hall"], elements: [] },
-        locatedWall(),
-        {
-          id: "distant",
-          kind: "wall",
-          spaces: ["hall"],
-          elements: [],
-          face: {
-            origin: { x: 50, y: 0, z: 0 },
-            rotation: FACE_ROTATION.keepZ,
-            outline: [
-              { x: 0, y: 0 },
-              { x: 4, y: 0 },
-              { x: 4, y: 3 },
-              { x: 0, y: 3 },
-            ],
-            thickness: 0.2,
-          },
+        id: "distant",
+        kind: "wall",
+        spaces: ["hall"],
+        elements: [],
+        face: {
+          origin: { x: 50, y: 0, z: 0 },
+          rotation: FACE_ROTATION.keepZ,
+          outline: [
+            { x: 0, y: 0 },
+            { x: 4, y: 0 },
+            { x: 4, y: 3 },
+            { x: 0, y: 3 },
+          ],
+          thickness: 0.2,
         },
-      ],
-    );
+      },
+    ],
+  );
+}

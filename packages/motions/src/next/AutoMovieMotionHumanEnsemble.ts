@@ -38,22 +38,22 @@ import { manoeuvreWheel as manoeuvreWheelLaw } from "../ensemble/internal/manoeu
  *   composition under two names.
  * - `HUMAN_MANOEUVRES`: The drills as rows over the four choices of a manoeuvre,
  *   so a new drill (deploying on the head, by the rear) is a row, not code.
- * - `HumanAttribute`: A group member's attributes: the named qualities a group's
+ * - `Attribute`: A group member's attributes: the named qualities a group's
  *   distribution gives each member a number of, and the keyed draws that give
  *   them.
- * - `HumanEnsemble`: A group of people as one subject: its members resolved from
- *   the group's input, handed to a performance as performers and chains, and
- *   the seeded choices an author makes over them.
- * - `HumanFormation`: Formations: validating one, and reading where each member's
- *   slot stands at a film second, the way it travels between two seconds, and
- *   which member takes which slot.
- * - `HumanManoeuvre`: Manoeuvres planned as each member's own travel, and
- *   appended to the members' chains.
- * - `HumanPopulation`: Background members handed to the instanced population
- *   layer: their places as one formation design, and their motion as a cycle of
- *   a performed template member's own displayed poses, so a background soldier
+ * - `Model`: A group of people as one subject: its members resolved from the
+ *   group's input, handed to a performance as performers and chains, and the
+ *   seeded choices an author makes over them.
+ * - `Formation`: Formations: validating one, and reading where each member's slot
+ *   stands at a film second, the way it travels between two seconds, and which
+ *   member takes which slot.
+ * - `Manoeuvre`: Manoeuvres planned as each member's own travel, and appended to
+ *   the members' chains.
+ * - `Population`: Background members handed to the instanced population layer:
+ *   their places as one formation design, and their motion as a cycle of a
+ *   performed template member's own displayed poses, so a background soldier
  *   marches the march the foreground marches.
- * - `HumanCrowd`: A crowd that keeps no formation, steered: each member (or each
+ * - `Crowd`: A crowd that keeps no formation, steered: each member (or each
  *   walking group, as one agent) heads for its goals at its own drawn speed and
  *   avoids the others and the obstacles, by one plan-time pass of the engine's
  *   `steerCrowd`.
@@ -120,9 +120,8 @@ export namespace AutoMovieMotionHumanEnsemble {
    * - `fatigue.pace`: the factor on a steered member's desired speed
    *   (`HumanCrowd.steer`) and on the speed of a walk-family gait that draws
    *   its own tempo (`walk.locomote`; a cadenced march keeps its count), from
-   *   fresh to the `weary` manner preset's pace
-   *   (`motionManner.PRESETS.weary`, itself provisional), so one table
-   *   owns weariness.
+   *   fresh to the `weary` manner preset's pace (`motionManner.PRESETS.weary`,
+   *   itself provisional), so one table owns weariness.
    * - `morale.latency`: the factor on a response latency's mean (hesitation,
    *   `HumanResponse.latency`); provisional.
    * - `morale.speed`: the factor on a fleeing member's desired speed, from the
@@ -197,7 +196,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * `HumanSkill.stream`, Salmon et al. 2011). What an attribute moves is
    * `HUMAN_ATTRIBUTE_EFFECTS`'s; an attribute never decides an outcome.
    */
-  export import HumanAttribute = HumanAttributeSource;
+  export import Attribute = HumanAttributeSource;
 
   /**
    * Compose density-sensitive walking slots around the centre of a pedestrian
@@ -221,8 +220,8 @@ export namespace AutoMovieMotionHumanEnsemble {
    * @param density Authored pedestrian density in people per square metre,
    *   finite and nonnegative.
    * @returns Formation blocks in member order for station keeping.
-   * @throws {AutoMovieMotionHumanRefusal} When the member count, half breadths or density are
-   *   invalid.
+   * @throws {AutoMovieMotionHumanRefusal} When the member count, half breadths
+   *   or density are invalid.
    */
   export const humanCrowdGroupFormation: typeof humanCrowdGroupFormationLaw =
     humanCrowdGroupFormationLaw;
@@ -241,7 +240,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * replaces the drawn proficiency on the axes `HUMAN_ATTRIBUTE_EFFECTS`
    * names.
    */
-  export import HumanEnsemble = HumanEnsembleSource;
+  export import Model = HumanEnsembleSource;
 
   /**
    * Formations: validating one, and reading where each member's slot stands at
@@ -256,7 +255,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * the slot's way (`path`) and lets its step give, a free walk follows the
    * slot by speed matching (`walkStation`).
    */
-  export import HumanFormation = HumanFormationSource;
+  export import Formation = HumanFormationSource;
 
   /**
    * Manoeuvres planned as each member's own travel, and appended to the
@@ -277,7 +276,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * member's step-off is the drill order's delay here plus its own response
    * latency, drawn when the sync places it.
    */
-  export import HumanManoeuvre = HumanManoeuvreSource;
+  export import Manoeuvre = HumanManoeuvreSource;
 
   /**
    * Background members handed to the instanced population layer: their places
@@ -295,7 +294,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * (`HumanFormation`), so a population member stands on the slot it would have
    * had as a performer; the performed members are its hero overrides.
    */
-  export import HumanPopulation = HumanPopulationSource;
+  export import Population = HumanPopulationSource;
 
   /**
    * Advance a stationary single-file service queue by one position. Order the
@@ -320,9 +319,9 @@ export namespace AutoMovieMotionHumanEnsemble {
    * @param ensemble Fully performed queue members in head-to-tail order.
    * @param request The release cue, head's exit and optional follower wait.
    * @returns A parallel composition whose walk dependencies run head first.
-   * @throws {AutoMovieMotionHumanRefusal} If the exit or wait is invalid, a rank lacks a fully
-   *   performed body, or the marks fail line, order or shoulder-disc clearance
-   *   checks.
+   * @throws {AutoMovieMotionHumanRefusal} If the exit or wait is invalid, a
+   *   rank lacks a fully performed body, or the marks fail line, order or
+   *   shoulder-disc clearance checks.
    */
   export const humanQueueAdvance: typeof humanQueueAdvanceLaw =
     humanQueueAdvanceLaw;
@@ -356,8 +355,8 @@ export namespace AutoMovieMotionHumanEnsemble {
    * @param ends Each one's slot in `to`.
    * @param speeds Each one's travel speed, m/s.
    * @returns Each member's way and station; no stations when nothing turns.
-   * @throws {AutoMovieMotionHumanRefusal} When `to` is not `from` turned about the pivot,
-   *   naming the member whose slot lies elsewhere and how far.
+   * @throws {AutoMovieMotionHumanRefusal} When `to` is not `from` turned about
+   *   the pivot, naming the member whose slot lies elsewhere and how far.
    */
   export const manoeuvreWheel: typeof manoeuvreWheelLaw = manoeuvreWheelLaw;
 
@@ -365,9 +364,9 @@ export namespace AutoMovieMotionHumanEnsemble {
    * A crowd that keeps no formation, steered: each member (or each walking
    * group, as one agent) heads for its goals at its own drawn speed and avoids
    * the others and the obstacles, by one plan-time pass of the engine's
-   * `steerCrowd`. The pass gives each member a course; the member's
-   * own walk or run then keeps station on it (`walkStation`), so its feet are
-   * still whole steps.
+   * `steerCrowd`. The pass gives each member a course; the member's own walk or
+   * run then keeps station on it (`walkStation`), so its feet are still whole
+   * steps.
    *
    * A member's agent is a disc of its shoulders' half breadth (the shoulder
    * joint's half width plus the upper arm's radius) at its desired speed: its
@@ -380,5 +379,5 @@ export namespace AutoMovieMotionHumanEnsemble {
    * is keyed by the member; adding a member changes the others' courses (they
    * avoid it) but never their draws.
    */
-  export import HumanCrowd = HumanCrowdSource;
+  export import Crowd = HumanCrowdSource;
 }

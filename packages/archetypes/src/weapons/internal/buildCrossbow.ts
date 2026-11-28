@@ -1,12 +1,12 @@
-import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
+import { BowRecipe } from "./BowRecipe";
+import { bowLimbs } from "./bowLimbs";
 
 /*
  * Build a crossbow lying on its stock on the producer's builder: the stock
@@ -18,11 +18,17 @@ import { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
  * Returns: The crossbow.
  */
 export function buildCrossbow(
-  builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension>,
+  builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeBow.Affordance,
+    AutoMovieArchetypeBow.Dimension
+  >,
   d: Partial<Record<AutoMovieArchetypeBow.Dimension, number>>,
-): AutoMovieArchetype<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeBow.Affordance,
+  AutoMovieArchetypeBow.Dimension
+> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const c: typeof AutoMovieArchetypeBow.CROSSBOW = AutoMovieArchetypeBow.CROSSBOW;
+  const c: typeof AutoMovieArchetypeBow.CROSSBOW = BowRecipe.CROSSBOW;
   const top: number = c.fore;
   const nut: number = c.stock - c.nut;
   const rest: number = nut + c.rest;
@@ -50,7 +56,7 @@ export function buildCrossbow(
       color: "#55595f",
       surface: "steel",
     });
-  builder.ball("nockingPoint", AutoMovieArchetypeBow.STRING, v(0, top, rest), {
+  builder.ball("nockingPoint", BowRecipe.STRING, v(0, top, rest), {
     color: "#c9a227",
   });
   builder.rod(
@@ -91,7 +97,7 @@ export function buildCrossbow(
     extent: null,
     travel: c.travel,
     parts: ["nockingPoint"],
-    follows: { id: "crank", ratio: c.travel / (c.turns * 360) },
+    follows: { type: "ratio", id: "crank", ratio: c.travel / (c.turns * 360) },
   });
   builder.affordance({
     id: "nock",
@@ -104,13 +110,19 @@ export function buildCrossbow(
     extent: null,
     rides: "string",
   });
-  const table: IAutoMovieAffordanceCoupling.IPoint[] =
-    AutoMovieArchetypeBow.limbs(half, d.brace!, c.travel).map(
-      ([leader, follower]: [number, number]): IAutoMovieAffordanceCoupling.IPoint => ({
-        leader,
-        follower,
-      }),
-    );
+  const table: IAutoMovieAffordanceCoupling.IPoint[] = bowLimbs(
+    half,
+    d.brace!,
+    c.travel,
+  ).map(
+    ([leader, follower]: [
+      number,
+      number,
+    ]): IAutoMovieAffordanceCoupling.IPoint => ({
+      leader,
+      follower,
+    }),
+  );
   for (const [id, sign] of [
     ["upperLimb", 1],
     ["lowerLimb", -1],
@@ -122,7 +134,7 @@ export function buildCrossbow(
       extent: null,
       travel: table[table.length - 1]!.follower,
       parts: [id],
-      follows: { id: "string", table },
+      follows: { type: "table", id: "string", table },
     });
   for (const [id, part] of [
     ["string-upper", "upperLimb"],
@@ -132,7 +144,7 @@ export function buildCrossbow(
       id,
       { type: "part", part, at: v(0, limb / 2, 0) },
       { type: "affordance", affordance: "nock" },
-      AutoMovieArchetypeBow.STRING,
+      BowRecipe.STRING,
       { color: "#e8e1cf" },
     );
   // Both hands close across the stock's width, at separate positions along it.

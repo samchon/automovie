@@ -1,13 +1,14 @@
-import {
-  KickClear
-} from "../../../../../packages/motions/src/striking/internal/KickClear";
 import { TestValidator } from "@nestia/e2e";
 
+import { KickClear } from "../../../../../packages/motions/src/striking/internal/KickClear";
+
 /** A plan by its step, short beyond a step back. */
-const planned = (step: number, shortBeyond: number): KickClear.IStepped => ({
-  carriage: { step },
-  fit: { status: step < shortBeyond ? "short" : "reached" },
-});
+function planned(step: number, shortBeyond: number): KickClear.IStepped {
+  return {
+    carriage: { step },
+    fit: { status: step < shortBeyond ? "short" : "reached" },
+  };
+}
 
 /**
  * A kick stepping back to clear its chamber (`KickClear.retreat`): replanned a

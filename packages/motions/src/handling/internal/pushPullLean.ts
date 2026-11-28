@@ -13,9 +13,7 @@ import type {
  * negative leaning back.
  */
 export function pushPullLean(
-  body: {
-    measure: Pick<IAutoMovieBodyMeasure, "waistHeight" | "shoulderHeight">;
-  },
+  body: IPushPullLeanBody,
   way: OfWay,
   load: IAutoMovieMotionHumanPushPullLean.Load,
   height: number,
@@ -96,3 +94,7 @@ type OfWay = IAutoMovieMotionHumanPushPullLean.Way | "drag";
  * The alternatives of `EntryEntryEntry`'s site.
  */
 type EntryEntryEntry = "waist" | "shoulder";
+
+interface IPushPullLeanBody {
+  measure: Pick<IAutoMovieBodyMeasure, "waistHeight" | "shoulderHeight">;
+}

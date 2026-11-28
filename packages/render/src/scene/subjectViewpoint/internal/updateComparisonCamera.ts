@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../IAutoMovieRenderUpdateComparisonCameraProps";
 
+import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../IAutoMovieRenderUpdateComparisonCameraProps";
 import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "../../internal/AUTOMOVIE_MATRIX_ELEMENT_LIMIT";
 
 /*
@@ -14,7 +14,9 @@ import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "../../internal/AUTOMOVIE_MATRIX_
  * distinct input and output objects. The output camera and vector are mutable
  * scratch; a refused output is unqualified.
  */
-export function updateComparisonCamera(input: IAutoMovieRenderUpdateComparisonCameraProps): void {
+export function updateComparisonCamera(
+  input: IAutoMovieRenderUpdateComparisonCameraProps,
+): void {
   const source: THREE.PerspectiveCamera = input.perspective;
   const distance: number = source.position.distanceTo(input.target);
   const halfHeight: number =
@@ -43,9 +45,7 @@ export function updateComparisonCamera(input: IAutoMovieRenderUpdateComparisonCa
     source.far <= source.near ||
     input.halfSeparation <= 0
   )
-    throw new Error(
-      "Comparison requires a finite standalone unit camera chart",
-    );
+    throw new Error("Comparison requires a standalone unit camera chart");
   source.updateMatrixWorld(true);
   const comparison: THREE.OrthographicCamera = input.comparison;
   comparison.left = -halfWidth;
@@ -67,11 +67,11 @@ export function updateComparisonCamera(input: IAutoMovieRenderUpdateComparisonCa
       ...comparison.projectionMatrixInverse.elements,
     ].some(
       (value: number): boolean =>
-        !(Math.abs(value) <= AUTOMOVIE_MATRIX_ELEMENT_LIMIT),
+        Math.abs(value) > AUTOMOVIE_MATRIX_ELEMENT_LIMIT,
     ) ||
     comparison.projectionMatrix.determinant() === 0
   )
-    throw new Error("Comparison projection exceeds native finite chart limits");
+    throw new Error("Comparison projection exceeds native chart limits");
   input.offset
     .setFromMatrixColumn(source.matrixWorld, 0)
     .multiplyScalar(input.halfSeparation);

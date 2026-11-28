@@ -29,10 +29,12 @@ export function pourClock(
     { name: "retreatStart", seconds: timing.retreat },
   ];
   let duration: number = 0;
-  for (const phase of phases)
-    duration +=
-      phase.seconds >= 0.2 && phase.seconds <= 3 ? phase.seconds : NaN;
-  if (!(duration <= 10 && tempo > 0 && duration * tempo <= 10))
+  let staged: boolean = true;
+  for (const phase of phases) {
+    duration += phase.seconds;
+    staged &&= phase.seconds >= 0.2 && phase.seconds <= 3;
+  }
+  if (!staged || duration > 10 || tempo <= 0 || duration * tempo > 10)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "timing",
@@ -41,7 +43,7 @@ export function pourClock(
         "the five stages need 0.2 to 3 seconds each and at most 10 seconds in all, including tempo scaling",
       fix: "shorten or lengthen the affected stage lengths",
     });
-  if (!(tilt >= 35 && tilt <= 90 && gap >= 0.04 && gap <= 0.18))
+  if (tilt < 35 || tilt > 90 || gap < 0.04 || gap > 0.18)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "tilt/gap",

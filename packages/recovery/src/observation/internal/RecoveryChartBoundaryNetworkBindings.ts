@@ -3,7 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryChartBoundary,
-  IAutoMovieRecoveryChartBoundaryNetworkBindings,
+  IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
 } from "@automovie/interface";
 
@@ -11,9 +11,9 @@ import type {
  * Bind maximal physical arcs to all copied chart sides after augmentation.
  */
 export function RecoveryChartBoundaryNetworkBindings(
-  input: Parameters<IAutoMovieRecoveryChartBoundaryNetworkBindings.Operation>[0],
-  context: Parameters<IAutoMovieRecoveryChartBoundaryNetworkBindings.Operation>[1],
-): ReturnType<IAutoMovieRecoveryChartBoundaryNetworkBindings.Operation> {
+  input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+  context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
+): IAutoMovieRecoveryChartBoundaryNetwork.IResult {
   const {
     points,
     charts,
@@ -22,9 +22,8 @@ export function RecoveryChartBoundaryNetworkBindings(
     maximumPointChange,
     pair,
     compare,
-  }: ReturnType<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation> =
-    context;
-  const graph: Map<string, { a: string; b: string; charts: Set<string> }> =
+  }: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult = context;
+  const graph: Map<string, IRecoveryChartBoundaryNetworkBindingsGraphEntry> =
       new Map(),
     neighbors: Map<string, Set<string>> = new Map();
   for (const chart of charts)
@@ -55,10 +54,7 @@ export function RecoveryChartBoundaryNetworkBindings(
   }
   const examined: Set<string> = new Set(),
     anchors: Set<string> = new Set();
-  const follow: (first: string, next: string) => string[] = (
-    first: string,
-    next: string,
-  ): string[] => {
+  function follow(first: string, next: string): string[] {
     const word: string[] = [first];
     let previous: string = first,
       current: string = next;
@@ -77,7 +73,7 @@ export function RecoveryChartBoundaryNetworkBindings(
       previous = current;
       current = choices[0]!;
     }
-  };
+  }
   for (const first of [...canonicalBreaks].sort(compare))
     for (const next of [...(neighbors.get(first) ?? [])].sort(compare)) {
       if (examined.has(pair(first, next))) continue;
@@ -115,10 +111,10 @@ export function RecoveryChartBoundaryNetworkBindings(
     );
   const visited: Set<string> = new Set(),
     edgeArc: Map<string, number> = new Map(),
-    arcs: { word: string[]; boundary: Binding; length: number }[] = [];
+    arcs: IRecoveryChartBoundaryNetworkBindingsArc[] = [];
   for (const firstEdge of [...graph.keys()].sort(compare)) {
     if (visited.has(firstEdge)) continue;
-    const edge: NonNullable<ReturnType<typeof graph.get>> =
+    const edge: IRecoveryChartBoundaryNetworkBindingsGraphEntry =
       graph.get(firstEdge)!;
     const possible: string[] = [edge.a, edge.b]
       .filter((key: string): boolean => canonicalBreaks.has(key))
@@ -157,7 +153,8 @@ export function RecoveryChartBoundaryNetworkBindings(
           .get(word[i + 1]!)!
           .map((v: number, k: number): number => v - points.get(word[i]!)![k]!),
       );
-      if (!(part > 0 && part !== Infinity && length + part > length))
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+      if (part <= 0 || part === Infinity || length + part <= length)
         throw new Error(
           "Arc physical polyline length is not strict and finite",
         );
@@ -179,14 +176,13 @@ export function RecoveryChartBoundaryNetworkBindings(
     throw new Error("A boundary component lacks complete open-arc ownership");
   for (const chart of charts)
     for (let s: number = 0; s < 4; s++) {
+      interface ISelectedItem {
+        arc: (typeof arcs)[number];
+        reverse: boolean;
+      }
       const side: number[] = chart.sides[s]!,
-        pieces: {
-          start: number;
-          end: number;
-          knots: number[];
-          boundary: Binding;
-        }[] = [],
-        selected: { arc: (typeof arcs)[number]; reverse: boolean }[] = [];
+        pieces: IRecoveryChartBoundaryNetworkBindingsPiece[] = [],
+        selected: ISelectedItem[] = [];
       for (let at: number = 0; at + 1 < side.length; ) {
         const first: string = chart.physicalKeys[side[at]!]!,
           second: string = chart.physicalKeys[side[at + 1]!]!,
@@ -212,8 +208,9 @@ export function RecoveryChartBoundaryNetworkBindings(
           sum + row.arc.length,
         0,
       );
-      if (!(total > 0) || total === Infinity)
-        throw new Error("A composite boundary has no finite physical length");
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+      if (total <= 0 || total === Infinity)
+        throw new Error("A composite boundary has no physical length");
       const spans: AutoMovieCubicBezierControls3[] = [],
         knots: number[] = [0],
         parameters: number[] = [];
@@ -264,7 +261,7 @@ export function RecoveryChartBoundaryNetworkBindings(
         const start: number = prefix / total;
         prefix += arc.length;
         const end: number = p + 1 === selected.length ? 1 : prefix / total;
-        if (!(end > start))
+        if (end <= start)
           throw new Error(
             "A composite arc has no representable positive side interval",
           );
@@ -350,16 +347,32 @@ export function RecoveryChartBoundaryNetworkBindings(
         },
       });
     }
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (maximumPointChange === Infinity)
-    throw new Error(
-      "Private-bank point displacement accounting became nonfinite",
-    );
+    throw new Error("Private-bank point displacement accounting overflowed");
   diagnostics.push(
     `Canonical base-edge subdivision maximumPointChangeMm=${maximumPointChange}; binary64 measurements are not exact PL preservation certificates`,
   );
   return { charts, diagnostics, maximumPointChangeMm: maximumPointChange };
 }
 
-type Binding = ReturnType<
-  ReturnType<IAutoMovieRecoveryChartBoundary.Operation>["get"]
->;
+type Binding = IAutoMovieRecoveryChartBoundary.IFittedBoundary;
+
+interface IRecoveryChartBoundaryNetworkBindingsGraphEntry {
+  a: string;
+  b: string;
+  charts: Set<string>;
+}
+
+interface IRecoveryChartBoundaryNetworkBindingsArc {
+  word: string[];
+  boundary: Binding;
+  length: number;
+}
+
+interface IRecoveryChartBoundaryNetworkBindingsPiece {
+  start: number;
+  end: number;
+  knots: number[];
+  boundary: Binding;
+}

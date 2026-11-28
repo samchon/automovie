@@ -41,10 +41,7 @@ export namespace hingedSwivelSwept {
    * before it was refused; no candidate when every step of every branch is
    * refused.
    */
-  export function first<T>(branches: readonly IBranch<T>[]): {
-    candidate: T | null;
-    skipped: boolean;
-  } {
+  export function first<T>(branches: readonly IBranch<T>[]): IFirstResult<T> {
     let skipped: boolean = false;
     for (const branch of branches)
       for (let step: number = 0; step * STEP < 360; ++step) {
@@ -82,12 +79,7 @@ export namespace hingedSwivelSwept {
    * Returns: The chosen candidate, none when every step is refused, and whether
    * any step was refused before the search ended.
    */
-  export function sweep<T>(props: {
-    branches: readonly IBranch<T>[];
-    better: (a: T, b: T) => boolean;
-    refine: (probe: (angle: number) => T, angle: number) => T;
-    certified?: (candidate: T) => boolean;
-  }): { chosen: T | null; skipped: boolean } {
+  export function sweep<T>(props: ISweepProps<T>): ISweepResult<T> {
     let chosen: T | null = null;
     let skipped: boolean = false;
     let opening: boolean = true;
@@ -137,6 +129,26 @@ export namespace hingedSwivelSwept {
       }
     }
     return { chosen, skipped };
+  }
+
+  /** The result of `first`. */
+  export interface IFirstResult<T> {
+    candidate: T | null;
+    skipped: boolean;
+  }
+
+  /** The `props` argument of `sweep`. */
+  export interface ISweepProps<T> {
+    branches: readonly IBranch<T>[];
+    better: (a: T, b: T) => boolean;
+    refine: (probe: (angle: number) => T, angle: number) => T;
+    certified?: (candidate: T) => boolean;
+  }
+
+  /** The result of `sweep`. */
+  export interface ISweepResult<T> {
+    chosen: T | null;
+    skipped: boolean;
   }
 }
 

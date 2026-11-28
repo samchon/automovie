@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import { aimRotationImplementation } from "./aimRotationImplementation";
 import { solveTwoBoneIK } from "./solveTwoBoneIK";
 
 /*
@@ -157,8 +157,8 @@ function readSource(
     upperInverse: AutoMovieEngineQuaternion.inverse(props.upper.worldRotation),
     lowerInverse,
     localFore,
-    aimUpper: AutoMovieEngineKinematics.prepareAimRotation(restUpperDir),
-    aimLower: AutoMovieEngineKinematics.prepareAimRotation(localFore),
+    aimUpper: aimRotationImplementation.prepare(restUpperDir),
+    aimLower: aimRotationImplementation.prepare(localFore),
   };
 }
 
@@ -170,7 +170,10 @@ function readTarget(
   source: ISource,
   goal: Pick<IProps, "target">,
 ): ITarget | null {
-  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal.target, source.root);
+  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    goal.target,
+    source.root,
+  );
   const dist: number = AutoMovieEngineVector3.length(reach);
   if (dist < 1e-6) return null;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(reach);
@@ -194,7 +197,8 @@ function evaluate(
   // Bend plane: the caller's explicit normal when it has one, else normal ⟂
   // (reach axis, world-down pole). The upper segment lifts by `lift` off the
   // axis in this plane, displacing the mid joint toward the pole.
-  let normal: IAutoMovieVector3 = bendNormal ?? AutoMovieEngineVector3.cross(axis, POLE);
+  let normal: IAutoMovieVector3 =
+    bendNormal ?? AutoMovieEngineVector3.cross(axis, POLE);
   if (AutoMovieEngineVector3.length(normal) < 1e-6)
     normal = AutoMovieEngineVector3.cross(axis, POLE_FALLBACK);
   normal = AutoMovieEngineVector3.normalize(normal);
@@ -216,7 +220,7 @@ function evaluate(
   const rsu: IAutoMovieQuaternion = source.frames.upper.worldRotation;
   const du: IAutoMovieQuaternion = shareAims
     ? source.aimUpper(upperDir)
-    : AutoMovieEngineKinematics.aimRotation(source.restUpperDir, upperDir);
+    : aimRotationImplementation.run(source.restUpperDir, upperDir);
   const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     source.upperInverse,
     AutoMovieEngineQuaternion.multiply(du, rsu),
@@ -227,11 +231,14 @@ function evaluate(
   const rslInv: IAutoMovieQuaternion = source.lowerInverse;
   const localGoal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rslInv,
-    AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(du), foreDir),
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(du),
+      foreDir,
+    ),
   );
   const lower: IAutoMovieQuaternion = shareAims
     ? source.aimLower(localGoal)
-    : AutoMovieEngineKinematics.aimRotation(source.localFore, localGoal);
+    : aimRotationImplementation.run(source.localFore, localGoal);
 
   return { upper, lower };
 }
@@ -296,12 +303,12 @@ interface ISource {
   /*
    * Actual aim from the unchanged source upper direction.
    */
-  aimUpper: ReturnType<typeof AutoMovieEngineKinematics.prepareAimRotation>;
+  aimUpper: ReturnType<typeof aimRotationImplementation.prepare>;
 
   /*
    * Actual aim from the unchanged lowered fore direction.
    */
-  aimLower: ReturnType<typeof AutoMovieEngineKinematics.prepareAimRotation>;
+  aimLower: ReturnType<typeof aimRotationImplementation.prepare>;
 }
 
 /*

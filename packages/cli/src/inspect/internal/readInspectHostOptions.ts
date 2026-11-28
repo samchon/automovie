@@ -1,3 +1,4 @@
+import { splitPageHostOptions } from "../../page/internal/splitPageHostOptions";
 import type { AutoMovieCliInspectTypes } from "../AutoMovieCliInspectTypes";
 import { AUTOMOVIE_INSPECT_OPTIONS } from "./AUTOMOVIE_INSPECT_OPTIONS";
 
@@ -19,16 +20,8 @@ import { AUTOMOVIE_INSPECT_OPTIONS } from "./AUTOMOVIE_INSPECT_OPTIONS";
 export function readInspectHostOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieCliInspectTypes.HostOptions {
-  const request: Map<string, string> = new Map(values);
-  const taken: Map<string, string> = new Map();
-  for (const key of AUTOMOVIE_INSPECT_OPTIONS) {
-    const value: string | undefined = request.get(key);
-    request.delete(key);
-    if (value === undefined) continue;
-    if (value.trim() === "")
-      throw new Error(`Inspect option --${key} needs a value`);
-    taken.set(key, value);
-  }
+  const { taken, request }: ReturnType<typeof splitPageHostOptions> =
+    splitPageHostOptions(values, AUTOMOVIE_INSPECT_OPTIONS, "Inspect");
 
   const module: string | undefined = taken.get("module");
   if (module === undefined)
@@ -39,7 +32,7 @@ export function readInspectHostOptions(
   const port: number | null = text === undefined ? null : Number(text);
   if (
     port !== null &&
-    !(Number.isSafeInteger(port) && port >= 1 && port <= PORTS)
+    (!Number.isSafeInteger(port) || port < 1 || port > PORTS)
   )
     throw new Error(
       `Inspect --port "${text}" is not a whole number from 1 to ${PORTS}`,

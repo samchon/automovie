@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieShotBuildContext,
   IAutoMovieSubjectContribution,
-  IAutoMovieSubjectGroup,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -63,27 +62,27 @@ class Bannered extends Plain {
   }
 }
 
-const actor: (
+function actor(
   node: string,
-) => NonNullable<IAutoMovieSubjectContribution["actors"]>[number] = (
-  node: string,
-): NonNullable<IAutoMovieSubjectContribution["actors"]>[number] => ({
-  node,
-  model: node,
-  speed: 1,
-  eyeHeight: 1.6,
-});
+): NonNullable<IAutoMovieSubjectContribution["actors"]>[number] {
+  return {
+    node,
+    model: node,
+    speed: 1,
+    eyeHeight: 1.6,
+  };
+}
 
-const landmark: (
+function landmark(
   id: string,
-) => NonNullable<IAutoMovieSubjectContribution["landmarks"]>[number] = (
-  id: string,
-): NonNullable<IAutoMovieSubjectContribution["landmarks"]>[number] => ({
-  id,
-  position: { x: 0, y: 0, z: 0 },
-  radius: 1,
-  meaning: `the ${id}`,
-});
+): NonNullable<IAutoMovieSubjectContribution["landmarks"]>[number] {
+  return {
+    id,
+    position: { x: 0, y: 0, z: 0 },
+    radius: 1,
+    meaning: `the ${id}`,
+  };
+}
 
 const context: IAutoMovieShotBuildContext = {} as IAutoMovieShotBuildContext;
 
@@ -191,7 +190,7 @@ export function test_engine_composition_subject_contribution(): void {
     {},
   );
 
-  const regiment: IAutoMovieSubjectGroup<{ id: string }, Plain> =
+  const regiment: AutoMovieEngineSubjectGroup<{ id: string }, Plain> =
     new (class extends AutoMovieEngineSubjectGroup<{ id: string }, Plain> {
       public readonly id: string = "regiment";
       public members(): readonly Plain[] {

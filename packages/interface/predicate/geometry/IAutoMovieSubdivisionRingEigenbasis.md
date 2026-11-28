@@ -23,3 +23,4 @@ The new XYZ point applies the dominant affine limit mask in the ring's local fra
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The two new vectors apply zero-sum masks to the ring positions. Their cross product is interpreted and normalized by the ring consumer.
+

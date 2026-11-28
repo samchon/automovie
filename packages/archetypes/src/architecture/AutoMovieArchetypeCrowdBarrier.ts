@@ -1,4 +1,5 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { CrowdBarrierRecipe } from "./internal/CrowdBarrierRecipe";
 import { createCrowdBarrier as createCrowdBarrierImplementation } from "./internal/createCrowdBarrier";
 
 /** Public operations for Auto Movie Archetype Crowd Barrier. */
@@ -16,10 +17,13 @@ export namespace AutoMovieArchetypeCrowdBarrier {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeCrowdBarrier.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeCrowdBarrier.Affordance,
-  AutoMovieArchetypeCrowdBarrier.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeCrowdBarrier.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCrowdBarrier.Affordance,
+    AutoMovieArchetypeCrowdBarrier.Dimension
+  > {
     return createCrowdBarrierImplementation(params, seed);
   }
 
@@ -36,12 +40,12 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   }
 
   /** The estimated feet, bottom-rail height and picket diameter, metres. */
-  export const ESTIMATES: Readonly<{
+  export const ESTIMATES: Readonly<IEstimates> = CrowdBarrierRecipe.ESTIMATES;
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
     foot: number;
     bottomRail: number;
     picket: number;
-  }> = {
-    foot: 0.6,
-    bottomRail: 0.15,
-    picket: 0.016,
-  };}
+  }
+}

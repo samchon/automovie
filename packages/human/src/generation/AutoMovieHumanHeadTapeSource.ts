@@ -1,4 +1,9 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -161,7 +166,9 @@ export namespace AutoMovieHumanHeadTapeSource {
           (
             high: number,
             index: number,
-          ): Parameters<typeof AutoMovieEngineCurve.measureCurveLength64>[0][number] => ({
+          ): Parameters<
+            typeof AutoMovieEngineCurve.measureCurveLength64
+          >[0][number] => ({
             domain: { start: sites[index]!, end: high },
             derivative: (phase: number): AutoMovieVector3Tuple =>
               course(reader, plane, phase, sources).derivative,
@@ -194,8 +201,13 @@ export namespace AutoMovieHumanHeadTapeSource {
     );
     if (plane.b === 0)
       return { station, point: original.point, derivative: turn };
-    const inputs: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftViewRead.jets(reader.source, station);
+    const inputsResult = AutoMovieEngineLoftViewRead.jets(
+      reader.source,
+      station,
+    );
+    const inputs: IAutoMovieLoftViewRead.IJets | string = inputsResult.success
+      ? inputsResult.value
+      : inputsResult.reason;
     const frame:
       | ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>>
       | undefined = reader.part.axis.jet?.(station);
@@ -203,8 +215,9 @@ export namespace AutoMovieHumanHeadTapeSource {
       throw new Error(
         `Head tape physical source/frame derivative unavailable: ${typeof inputs === "string" ? inputs : station}`,
       );
-    const local: ReturnType<ReturnType<typeof AutoMovieEngineLoftSectionNative.jet>> =
-      AutoMovieEngineLoftSectionNative.jet(inputs)(phase);
+    const local: ReturnType<
+      ReturnType<typeof AutoMovieEngineLoftSectionNative.jet>
+    > = AutoMovieEngineLoftSectionNative.jet(inputs)(phase);
     const along: AutoMovieVector3Tuple = frame.first.origin.map(
       (x: number, i: number): number =>
         x +

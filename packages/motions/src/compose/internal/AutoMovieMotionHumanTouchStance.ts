@@ -78,21 +78,18 @@ export namespace AutoMovieMotionHumanTouchStance {
       angleTo,
       shoulders,
       planted,
-    }: motionHumanTouchStanceMoves.IMoves =
-      motionHumanTouchStanceMoves({
-        props,
-        body,
-        feet,
-        shoulder,
-        checkReach,
-      });
+    }: motionHumanTouchStanceMoves.IMoves = motionHumanTouchStanceMoves({
+      props,
+      body,
+      feet,
+      shoulder,
+      checkReach,
+    });
 
     // The worst of the stroke's start, middle and end on a posture: how far
     // the wrist lies beyond the kept share, and how far above the shoulder.
     const probes: readonly number[] = props.fixed === true ? [0] : [0, 0.5, 1];
-    const reach: (posture: IAutoMovieMotionHumanPosture) => IReach = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IReach => {
+    function reach(posture: IAutoMovieMotionHumanPosture): IReach {
       const resolution: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution();
       let worst: IReach = { beyond: -Infinity, above: 0 };
@@ -108,7 +105,7 @@ export namespace AutoMovieMotionHumanTouchStance {
           worst = { beyond, above: wrist.y - check.root.y };
       }
       return worst;
-    };
+    }
 
     // The girdle first, as it rises with the arm, then the heels.
     const girdle: number = least(
@@ -129,10 +126,10 @@ export namespace AutoMovieMotionHumanTouchStance {
       girdle,
       raise,
     );
-    const leanOn = (
+    function leanOn(
       posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanLeanInto.ILean =>
-      AutoMovieMotionHumanLeanInto.solve({
+    ): IAutoMovieMotionHumanLeanInto.ILean {
+      return AutoMovieMotionHumanLeanInto.solve({
         body,
         standing: posture,
         ...(props.balance === true ? { balance: true } : {}),
@@ -142,6 +139,7 @@ export namespace AutoMovieMotionHumanTouchStance {
         ...(props.arm === undefined ? {} : { arm: props.arm }),
         refuse: props.refuse,
       });
+    }
 
     // Two hands' regions off to one side are faced first (`faces`): the trunk
     // turns toward their middle from the pelvis, so both arms reach from that
@@ -150,11 +148,11 @@ export namespace AutoMovieMotionHumanTouchStance {
     // toward a wrist off to the side, by the heading's angle to the line from
     // the shoulder to the wrist; the turned lean refuses what is still out of
     // reach.
-    const leaned = (turned: number): ITurned => {
+    function leaned(turned: number): ITurned {
       const on: IAutoMovieMotionHumanPosture = twisted(upright, turned);
       const solved: IAutoMovieMotionHumanLeanInto.ILean = leanOn(on);
       return { turn: turned, lean: solved, arrival: solved.pitch(on, 0) };
-    };
+    }
     const first: ITurned =
       props.faces !== undefined
         ? leaned(angleTo(upright, upright.root, props.faces))
@@ -320,7 +318,10 @@ export namespace AutoMovieMotionHumanTouchStance {
     try {
       return reach(candidate);
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+      if (
+        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        error.kind !== "reach"
+      )
         throw error;
       refused.push(error);
       return undefined;
@@ -331,7 +332,10 @@ export namespace AutoMovieMotionHumanTouchStance {
    * The refusal of a choice none of whose candidates reaches: the first
    * candidate's facts, its reason followed by the others'.
    */
-  function refuse(first: AutoMovieMotionHumanRefusal, all: readonly AutoMovieMotionHumanRefusal[]): never {
+  function refuse(
+    first: AutoMovieMotionHumanRefusal,
+    all: readonly AutoMovieMotionHumanRefusal[],
+  ): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: first.kind,
       axis: first.axis,
@@ -417,11 +421,12 @@ interface IReach {
  */
 function least(limit: number, at: (degrees: number) => IReach): number {
   const none: IReach = at(0);
-  if (!(none.beyond > 0 && none.above > 0)) return 0;
+  if (none.beyond <= 0 || none.above <= 0) return 0;
   const top: IReach = at(limit);
-  if (!(top.beyond < none.beyond)) return 0;
-  const enough: (reach: IReach) => boolean = (reach: IReach): boolean =>
-    top.beyond <= 0 ? reach.beyond <= 0 : reach.above <= 0;
+  if (top.beyond >= none.beyond) return 0;
+  function enough(reach: IReach): boolean {
+    return top.beyond <= 0 ? reach.beyond <= 0 : reach.above <= 0;
+  }
   if (!enough(top)) return limit;
   let low: number = 0;
   let high: number = limit;

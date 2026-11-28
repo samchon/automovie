@@ -9,77 +9,78 @@ import type {
   IAutoMovieScheduleEntry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  KickboxingRing
-} from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRing";
-import {
-  KickboxingRules
-} from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRules";
-import {
-  KnockdownCount
-} from "../../../../../packages/motions/src/sport/kickboxing/KnockdownCount";
 import { TestValidator } from "@nestia/e2e";
 
+import { KickboxingRing } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRing";
+import { KickboxingRules } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRules";
+import { KnockdownCount } from "../../../../../packages/motions/src/sport/kickboxing/KnockdownCount";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
 /** A contact point of a ring prop, in its own frame. */
-const point = (id: string, at: IAutoMovieVector3): IAutoMovieAffordance => ({
-  id,
-  kind: "surface",
-  frame: {
-    translation: at,
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  extent: null,
-});
+function point(id: string, at: IAutoMovieVector3): IAutoMovieAffordance {
+  return {
+    id,
+    kind: "surface",
+    frame: {
+      translation: at,
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+  };
+}
 
 /**
- * A 6 m ring prop as `AutoMovieArchetypeRing.create` declares it, placed at (10, 0, 0) and turned
- * 90 degrees: its canvas at 1 m, its top ropes `east` metres out east and 3 m
- * out on the other sides, its posts' tops at the corners.
+ * A 6 m ring prop as `AutoMovieArchetypeRing.create` declares it, placed at
+ * (10, 0, 0) and turned 90 degrees: its canvas at 1 m, its top ropes `east`
+ * metres out east and 3 m out on the other sides, its posts' tops at the
+ * corners.
  */
-const ring = (east: number): IAutoMovieMotionHumanProp => ({
-  subject: "ring",
-  frame: {
-    position: { x: 10, y: 0, z: 0 },
-    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-  },
-  points: {},
-  affordances: [
-    point("canvas", { x: 0, y: 1, z: 0 }),
-    point("northRope", { x: 0, y: 2, z: 3 }),
-    point("southRope", { x: 0, y: 2, z: -3 }),
-    point("eastRope", { x: east, y: 2, z: 0 }),
-    point("westRope", { x: -3, y: 2, z: 0 }),
-    point("corner1", { x: 3, y: 2.2, z: 3 }),
-    point("corner2", { x: -3, y: 2.2, z: 3 }),
-    point("corner3", { x: -3, y: 2.2, z: -3 }),
-    point("corner4", { x: 3, y: 2.2, z: -3 }),
-  ],
-});
+function ring(east: number): IAutoMovieMotionHumanProp {
+  return {
+    subject: "ring",
+    frame: {
+      position: { x: 10, y: 0, z: 0 },
+      rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    },
+    points: {},
+    affordances: [
+      point("canvas", { x: 0, y: 1, z: 0 }),
+      point("northRope", { x: 0, y: 2, z: 3 }),
+      point("southRope", { x: 0, y: 2, z: -3 }),
+      point("eastRope", { x: east, y: 2, z: 0 }),
+      point("westRope", { x: -3, y: 2, z: 0 }),
+      point("corner1", { x: 3, y: 2.2, z: 3 }),
+      point("corner2", { x: -3, y: 2.2, z: 3 }),
+      point("corner3", { x: -3, y: 2.2, z: -3 }),
+      point("corner4", { x: 3, y: 2.2, z: -3 }),
+    ],
+  };
+}
 
 /** A schedule entry of one action. */
-const entry = (
+function entry(
   index: number,
   subject: string,
   capability: string,
   start: number,
   end: number,
   params?: object,
-): IAutoMovieScheduleEntry => ({
-  index,
-  subject,
-  start,
-  end,
-  intent: {
+): IAutoMovieScheduleEntry {
+  return {
+    index,
     subject,
-    capability,
-    ...(params === undefined ? {} : { parameters: { params } }),
-  },
-});
+    start,
+    end,
+    intent: {
+      subject,
+      capability,
+      ...(params === undefined ? {} : { parameters: { params } }),
+    },
+  };
+}
 
 /**
  * The kickboxing ring and its rules (GLORY Official Rules V2.2).
@@ -152,11 +153,11 @@ export function test_motions_sport_kickboxing(): void {
   );
 
   // 4. Fouls.
-  const at = (
-    region: AutoMovieHumanoidRegion,
-  ): { at: IAutoMovieMotionTarget } => ({
-    at: { kind: "person", subject: "b", region },
-  });
+  function at(region: AutoMovieHumanoidRegion): { at: IAutoMovieMotionTarget } {
+    return {
+      at: { kind: "person", subject: "b", region },
+    };
+  }
   TestValidator.equals(
     "legal and foul targets",
     [
@@ -180,10 +181,11 @@ export function test_motions_sport_kickboxing(): void {
   );
 
   // 5. The schedule rules.
-  const rule = (id: string): IAutoMovieCheckLegality.IRule =>
-    KickboxingRules.rules.find(
+  function rule(id: string): IAutoMovieCheckLegality.IRule {
+    return KickboxingRules.rules.find(
       (r: IAutoMovieCheckLegality.IRule): boolean => r.id === id,
     )!;
+  }
   const knee: IAutoMovieScheduleEntry = entry(1, "a", "knee", 1, 2);
   const clinch: IAutoMovieSchedule = {
     duration: 4,

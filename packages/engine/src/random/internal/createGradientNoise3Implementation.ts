@@ -1,9 +1,9 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
+import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
 import { admitNoiseCoordinate } from "./admitNoiseCoordinate";
 import { createRandomImplementation } from "./createRandomImplementation";
 import { fadeGradientNoise } from "./fadeGradientNoise";
-import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
 
 /*
  * Seeded three-dimensional gradient noise, a smooth non-periodic value over
@@ -32,7 +32,7 @@ import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
  * only to absorb rounding.
  * Parameter seed: Sixteen hexadecimal digits, as `deriveSeedValue` returns.
  * Returns: The noise, taking coordinates in lattice cells; it throws naming
- * `x`, `y` or `z` when a coordinate is not finite or exceeds `짹B`.
+ * `x`, `y` or `z` when a coordinate leaves `±B`.
  */
 export function createGradientNoise3Implementation(
   seed: string,
@@ -45,21 +45,14 @@ export function createGradientNoise3Implementation(
   // The dot product of corner (i, j, k)'s unit gradient with the offset
   // (u, v, w) from it; the block's first word gives the gradient's height and
   // its second the azimuth.
-  const corner: (
+  function corner(
     i: number,
     j: number,
     k: number,
     u: number,
     v: number,
     w: number,
-  ) => number = (
-    i: number,
-    j: number,
-    k: number,
-    u: number,
-    v: number,
-    w: number,
-  ): number => {
+  ): number {
     const block: [number, number, number, number] = random.block(
       ((i + bound) * radix + (j + bound)) * radix + (k + bound),
     );
@@ -69,7 +62,7 @@ export function createGradientNoise3Implementation(
     return (
       ring * Math.cos(azimuth) * u + ring * Math.sin(azimuth) * v + height * w
     );
-  };
+  }
   return (x: number, y: number, z: number): number => {
     admitNoiseCoordinate("x", x, 1, bound);
     admitNoiseCoordinate("y", y, 1, bound);
@@ -85,14 +78,11 @@ export function createGradientNoise3Implementation(
     const sw: number = fadeGradientNoise(w);
 
     // Blend along x on each of the four edges, then along y, then along z.
-    const edge: (dj: number, dk: number) => number = (
-      dj: number,
-      dk: number,
-    ): number => {
+    function edge(dj: number, dk: number): number {
       const a: number = corner(i, j + dj, k + dk, u, v - dj, w - dk);
       const b: number = corner(i + 1, j + dj, k + dk, u - 1, v - dj, w - dk);
       return a + su * (b - a);
-    };
+    }
     const e00: number = edge(0, 0);
     const e10: number = edge(1, 0);
     const e01: number = edge(0, 1);

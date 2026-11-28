@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeViolin } from "../AutoMovieArchetypeViolin";
-import type { AutoMovieArchetype } from "../../core/index";
 import { InstrumentBuild } from "./InstrumentBuild";
 import { StringedConstruction } from "./StringedConstruction";
-
 
 /*
  * A violin with four bowed-string contacts and a neck grasp.
@@ -20,7 +19,10 @@ import { StringedConstruction } from "./StringedConstruction";
 export function createViolin(
   params: AutoMovieArchetypeViolin.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeViolin.Affordance, AutoMovieArchetypeViolin.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeViolin.Affordance,
+  AutoMovieArchetypeViolin.Dimension
+> {
   return InstrumentBuild.create<AutoMovieArchetypeViolin.Affordance>(
     "violin",
     "violin",

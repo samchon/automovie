@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -101,9 +104,15 @@ export namespace StrikingHeldFrame {
         edged === undefined || run === undefined
           ? null
           : [
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(tip.point, edged.point), axis) -
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract(tip.point, edged.point),
+                axis,
+              ) -
                 run / 2,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(tip.point, edged.point), axis) +
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract(tip.point, edged.point),
+                axis,
+              ) +
                 run / 2,
             ],
       held,
@@ -129,11 +138,11 @@ export namespace StrikingHeldFrame {
    * absent.
    * Returns: A perpendicular unit vector.
    */
-  export const square = (
+  export function square(
     axis: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     fallback?: readonly IAutoMovieVector3[],
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     for (const candidate of [
       direction,
       ...(fallback ?? [
@@ -143,12 +152,16 @@ export namespace StrikingHeldFrame {
     ]) {
       const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         candidate,
-        AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(candidate, axis)),
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(candidate, axis),
+        ),
       );
-      if (AutoMovieEngineVector3.length(across) > 1e-6) return AutoMovieEngineVector3.normalize(across);
+      if (AutoMovieEngineVector3.length(across) > 1e-6)
+        return AutoMovieEngineVector3.normalize(across);
     }
     return { x: 1, y: 0, z: 0 };
-  };
+  }
 }
 
 /*

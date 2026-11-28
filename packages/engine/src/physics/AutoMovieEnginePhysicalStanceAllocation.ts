@@ -1,13 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
+import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
 
 /**
  * The stance's centre-of-pressure law and its allocation of the support between
- * capture, the torso's moment and convergence (`AutoMovieEnginePhysicalStanceBalance`).
+ * capture, the torso's moment and convergence
+ * (`AutoMovieEnginePhysicalStanceBalance`).
  */
 export namespace AutoMovieEnginePhysicalStanceAllocation {
   /**
@@ -19,7 +20,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
   export function law(
     capture: IAutoMovieVector3,
     reference: IAutoMovieVector3,
-    bias?: { x: number; z: number },
+    bias?: ILawBias,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -86,37 +87,18 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
    * @returns The centre of pressure, the pivot, and whether the command was
    *   trimmed.
    */
-  export function allocate(input: {
-    capture: IAutoMovieVector3;
-    reference: IAutoMovieVector3;
-    command: IAutoMovieVector3;
-    offset: IAutoMovieVector3;
-    shrunken: readonly IAutoMovieVector3[];
-    support: readonly IAutoMovieVector3[];
-    hip?: (direction: IAutoMovieVector3) => number | undefined;
-    bound?: (direction: IAutoMovieVector3) => number;
-  }): {
-    pressure: IAutoMovieVector3;
-    pivot: IAutoMovieVector3;
-    clamped: boolean;
-    strategy?: IAutoMovieVector3;
-  } {
+  export function allocate(input: IAllocateInput): IAllocateResult {
     const { capture, command, offset } = input;
     // Every branch keeps the pivot within the stance hips' hold of the centre
     // of pressure along the pivot's own direction from it (rule 2); the
     // branch past the support's edge that took the hip strategy names its
     // outward direction, along which the stance hips release the trunk
     // (design-4017-edge, E2: when xi_eff is beyond the true edge).
-    const result = (
+    function result(
       pressure: IAutoMovieVector3,
       wanted: IAutoMovieVector3,
       strategy?: IAutoMovieVector3,
-    ): {
-      pressure: IAutoMovieVector3;
-      pivot: IAutoMovieVector3;
-      clamped: boolean;
-      strategy?: IAutoMovieVector3;
-    } => {
+    ): IAllocateResultShape {
       const dx: number = wanted.x - pressure.x;
       const dz: number = wanted.z - pressure.z;
       const length: number = Math.hypot(dx, dz);
@@ -138,8 +120,8 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
         clamped: Math.hypot(pivot.x - command.x, pivot.z - command.z) > 1e-9,
         ...(strategy ? { strategy } : {}),
       };
-    };
-    const edge: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
+    }
+    const edge: IAutoMovieVector3 = physicalBalanceOutline.nearest(
       input.support,
       capture,
     );
@@ -159,13 +141,16 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
           strategy >= 0 ? Math.min(strategy, Math.max(0, along)) : strategy;
         return result(
           edge,
-          AutoMovieEngineVector3.add(edge, AutoMovieEngineVector3.scale(direction, shift)),
+          AutoMovieEngineVector3.add(
+            edge,
+            AutoMovieEngineVector3.scale(direction, shift),
+          ),
           direction,
         );
       }
       return result(edge, AutoMovieEngineVector3.subtract(edge, offset));
     }
-    const inner: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
+    const inner: IAutoMovieVector3 = physicalBalanceOutline.nearest(
       input.shrunken,
       capture,
     );
@@ -173,7 +158,10 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
       Math.hypot(capture.x - inner.x, capture.z - inner.z) <= 1e-9;
     const room: readonly IAutoMovieVector3[] =
       input.shrunken.length >= 3 && sheltered ? input.shrunken : input.support;
-    const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(capture, input.reference);
+    const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      capture,
+      input.reference,
+    );
     const length: number = Math.hypot(away.x, away.z);
     const admissible: IAutoMovieVector3[] =
       room.length >= 3 && length > 1e-9
@@ -183,8 +171,11 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
             z: away.z / length,
           })
         : [...room];
-    const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(command, offset);
-    const pressure: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
+    const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      command,
+      offset,
+    );
+    const pressure: IAutoMovieVector3 = physicalBalanceOutline.nearest(
       admissible.length > 0 ? admissible : room,
       wanted,
     );
@@ -214,7 +205,10 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
       return result(
         pressure,
         excess > allowed
-          ? AutoMovieEngineVector3.subtract(command, AutoMovieEngineVector3.scale(outward, excess - allowed))
+          ? AutoMovieEngineVector3.subtract(
+              command,
+              AutoMovieEngineVector3.scale(outward, excess - allowed),
+            )
           : command,
       );
     }
@@ -222,13 +216,54 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     // stays on the capture point's outer side, u . n >= xi . n, the condition
     // under which xi' = omega (xi - u) does not carry xi out (Hof et al. 2005;
     // Koolen et al., Corollary 3).
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pressure, offset);
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      pressure,
+      offset,
+    );
     const inside: number = outward
       ? (capture.x - pivot.x) * outward.x + (capture.z - pivot.z) * outward.z
       : 0;
     return result(
       pressure,
-      inside > 0 ? AutoMovieEngineVector3.add(pivot, AutoMovieEngineVector3.scale(outward!, inside)) : pivot,
+      inside > 0
+        ? AutoMovieEngineVector3.add(
+            pivot,
+            AutoMovieEngineVector3.scale(outward!, inside),
+          )
+        : pivot,
     );
+  }
+
+  /** The `bias` argument of `law`. */
+  export interface ILawBias {
+    x: number;
+    z: number;
+  }
+
+  /** The `input` argument of `allocate`. */
+  export interface IAllocateInput {
+    capture: IAutoMovieVector3;
+    reference: IAutoMovieVector3;
+    command: IAutoMovieVector3;
+    offset: IAutoMovieVector3;
+    shrunken: readonly IAutoMovieVector3[];
+    support: readonly IAutoMovieVector3[];
+    hip?: (direction: IAutoMovieVector3) => number | undefined;
+    bound?: (direction: IAutoMovieVector3) => number;
+  }
+
+  /** The result of `allocate`. */
+  export interface IAllocateResult {
+    pressure: IAutoMovieVector3;
+    pivot: IAutoMovieVector3;
+    clamped: boolean;
+    strategy?: IAutoMovieVector3;
+  }
+
+  interface IAllocateResultShape {
+    pressure: IAutoMovieVector3;
+    pivot: IAutoMovieVector3;
+    clamped: boolean;
+    strategy?: IAutoMovieVector3;
   }
 }

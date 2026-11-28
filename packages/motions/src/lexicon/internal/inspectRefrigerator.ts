@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanDining,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanDining } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
@@ -19,7 +17,7 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * nonfinite.
  */
 export function inspectRefrigerator<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(
   chain: Chain,
   scene: IAutoMovieMotionHumanDining.IInspectRefrigerator,

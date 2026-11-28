@@ -1,26 +1,22 @@
-import { AutoMovieEngineRandom, AutoMovieEngineQuaternion } from "@automovie/engine";
-
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPrehension, IAutoMovieVector3 } from "@automovie/interface";
 import {
-  HumanGraspRoll
-} from "../../../../../packages/motions/src/handling/internal/HumanGraspRoll";
-import {
-  HumanGrip
-} from "../../../../../packages/motions/src/handling/internal/HumanGrip";
-import {
-  HumanPrehension
-} from "../../../../../packages/motions/src/handling/internal/HumanPrehension";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  pickUpAlong
-} from "../../../../../packages/motions/src/handling/internal/pickUpAlong";
-import {
-  pickUpStepReach
-} from "../../../../../packages/motions/src/handling/internal/pickUpStepReach";
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPrehension,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanGraspRoll } from "../../../../../packages/motions/src/handling/internal/HumanGraspRoll";
+import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { HumanPrehension } from "../../../../../packages/motions/src/handling/internal/HumanPrehension";
+import { pickUpAlong } from "../../../../../packages/motions/src/handling/internal/pickUpAlong";
+import { pickUpStepReach } from "../../../../../packages/motions/src/handling/internal/pickUpStepReach";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
@@ -84,14 +80,16 @@ export function test_motions_handling_pick_up(): void {
       ) &&
       HumanPrehension.nominal(0.1, 0) > 0.1875,
   );
-  const peak: number = HumanPrehension.peak(AutoMovieEngineRandom.createRandom("peak"));
+  const peak: number = HumanPrehension.peak(
+    AutoMovieEngineRandom.createRandom("peak"),
+  );
   TestValidator.predicate("the peak", peak >= 0.6 && peak <= 0.7);
   const rotation: IAutoMovieMotionHumanPrehension.ITransportRotation = {
     from: AutoMovieEngineQuaternion.identity(),
     to: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
   };
-  const transport = (setback: number, time: number) =>
-    HumanPrehension.transport(
+  function transport(setback: number, time: number) {
+    return HumanPrehension.transport(
       { x: 0, y: 0, z: 0 },
       { x: 0.4, y: 0, z: 0 },
       { x: 1, y: 0, z: 0 },
@@ -99,6 +97,7 @@ export function test_motions_handling_pick_up(): void {
       rotation,
       time,
     );
+  }
   const direct: IAutoMovieMotionHumanPrehension.ITransport = transport(0, 1);
   const approached: IAutoMovieMotionHumanPrehension.ITransport = transport(
     0.1,
@@ -160,7 +159,11 @@ export function test_motions_handling_pick_up(): void {
     "the roll",
     vclose(rolled.point, { x: 0, y: 1.05, z: 0 }, ROUNDING) &&
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(rolled.rotation, { x: 1, y: 0, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(rolled.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
         { x: 0, y: 1, z: 0 },
         ROUNDING,
       ) &&
@@ -189,14 +192,16 @@ export function test_motions_handling_pick_up(): void {
     extent: null,
     length: 0.4,
   };
-  const context = (along?: number): pickUpAlong.IContext => ({
-    params: {
-      prop: "cane",
-      handle: "grip",
-      ...(along === undefined ? {} : { along }),
-    },
-    prop: () => ({ prop: { affordances: [grip] } }),
-  });
+  function context(along?: number): pickUpAlong.IContext {
+    return {
+      params: {
+        prop: "cane",
+        handle: "grip",
+        ...(along === undefined ? {} : { along }),
+      },
+      prop: () => ({ prop: { affordances: [grip] } }),
+    };
+  }
   const target: Target = {
     point: { x: 0, y: 1, z: 0.3 },
     axis: { x: 1, y: 0, z: 0 },
@@ -205,7 +210,8 @@ export function test_motions_handling_pick_up(): void {
   try {
     pickUpAlong(context(1.5), target);
   } catch (error: unknown) {
-    outside = error instanceof AutoMovieMotionHumanRefusal && error.axis === "along";
+    outside =
+      error instanceof AutoMovieMotionHumanRefusal && error.axis === "along";
   }
   TestValidator.predicate(
     "along the band",

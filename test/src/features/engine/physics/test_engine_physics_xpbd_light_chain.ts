@@ -1,4 +1,12 @@
-import { AutoMovieEnginePhysicalJointChart, AutoMovieEngineXpbdBody, AutoMovieEngineXpbdJoint, AutoMovieEngineXpbdWorld, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalJointChart,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineXpbdBody,
+  AutoMovieEngineXpbdJoint,
+  AutoMovieEngineXpbdWorld,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
@@ -75,21 +83,23 @@ interface ILink {
 
 /** Step the chain one 1/120 s frame at a number of substeps. */
 function frame(substeps: number): IReading {
-  const axis = (
+  function axis(
     name: IAutoMoviePhysicalJointAxis["axis"],
     minimum: number,
     maximum: number,
     stiffness: number,
     damping: number,
-  ): IAutoMoviePhysicalJointAxis => ({
-    axis: name,
-    minimum,
-    maximum,
-    stiffness,
-    damping,
-    maximumTorque: stiffness,
-    channel: name,
-  });
+  ): IAutoMoviePhysicalJointAxis {
+    return {
+      axis: name,
+      minimum,
+      maximum,
+      stiffness,
+      damping,
+      maximumTorque: stiffness,
+      channel: name,
+    };
+  }
   const links: ILink[] = [
     {
       name: "upper",
@@ -175,15 +185,17 @@ function frame(substeps: number): IReading {
     { position: { x: 0, y: 0, z: 0 }, rotation: identity };
   let reach: number = 0;
   for (const link of links) {
-    const relative: IAutoMovieQuaternion = AutoMovieEnginePhysicalJointChart.compose(
-      link.order,
-      link.turn,
-    );
+    const relative: IAutoMovieQuaternion =
+      AutoMovieEnginePhysicalJointChart.compose(link.order, link.turn);
     const pose: {
       position: IAutoMovieVector3;
       rotation: IAutoMovieQuaternion;
     } = {
-      position: AutoMovieEnginePhysics.physicalSupportPoint(parent, { x: reach, y: 0, z: 0 }),
+      position: AutoMovieEnginePhysics.physicalSupportPoint(parent, {
+        x: reach,
+        y: 0,
+        z: 0,
+      }),
       rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, relative),
     };
     const body: AutoMovieEngineXpbdBody = world.createBody(true, pose);

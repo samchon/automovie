@@ -9,7 +9,6 @@ import { parseCaptionLanguage } from "./parseCaptionLanguage";
  * history. A null key matches nothing; the readability inspector leaves such a
  * cue without a profile or a gap instead of guessing a language.
  */
-export const captionLanguageComparisonKey: (
-  value: string,
-) => string | null = (value: string): string | null =>
-  parseCaptionLanguage(value)?.comparisonKey ?? null;
+export function captionLanguageComparisonKey(value: string): string | null {
+  return parseCaptionLanguage(value)?.comparisonKey ?? null;
+}

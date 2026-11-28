@@ -4,14 +4,10 @@ import type {
   IAutoMovieMotionHumanEnsemblePreset,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanEnsemble } from "@automovie/motions";
-import {
-  HumanResponse
-} from "../../../../../../packages/motions/src/skill/internal/HumanResponse";
-import {
-  HumanSkill
-} from "../../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanResponse } from "../../../../../../packages/motions/src/skill/internal/HumanResponse";
+import { HumanSkill } from "../../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../../internal/fixtures/humanFixtureBody";
 
 /** Troopers in each squadron, enough for a spread to mean something. */
@@ -39,24 +35,22 @@ const RUN: number = 10;
  * 3. The same seed draws the same arrivals again.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Lists the two squadrons, the trumpet and the three scenarios.
- * @evidence contracts/development/testing.md#behavioral-verification Builds real ensembles from the shipped presets with `AutoMovieMotionHumanEnsemble.HumanEnsemble` and draws each member's warned reaction with `HumanResponse.latency` from its own skill, stream and attributes.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds real ensembles from the shipped presets with `AutoMovieMotionHumanEnsemble.Model.create` and draws each member's warned reaction with `HumanResponse.latency` from its own skill, stream and attributes.
  * @evidence contracts/development/testing.md#independent-expectations The presets give the elite a higher, tighter discipline than the militia, and discipline replaces a member's reaction proficiency, so the elite's reactions vary less; one shared course makes arrival spread equal reaction spread.
  */
 export async function test_motions_ensemble_cavalry_cohesion(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const arrivals: (
+  function arrivals(
     preset: IAutoMovieMotionHumanEnsemblePreset.Name,
-  ) => number[] = (
-    preset: IAutoMovieMotionHumanEnsemblePreset.Name,
-  ): number[] => {
+  ): number[] {
     const squadron: IAutoMovieMotionHumanEnsemble.IEnsemble =
-      AutoMovieMotionHumanEnsemble.HumanEnsemble({
+      AutoMovieMotionHumanEnsemble.Model.create({
         id: `squadron-${preset}`,
         seed: "charge",
         count: TROOPERS,
         bodies: [body],
         preset,
-        formation: AutoMovieMotionHumanEnsemble.HumanFormation({
+        formation: AutoMovieMotionHumanEnsemble.Formation.create({
           blocks: [
             {
               layout: {
@@ -71,12 +65,12 @@ export async function test_motions_ensemble_cavalry_cohesion(): Promise<void> {
           frame: { kind: "fixed", at: { x: 0, y: 0, z: 0 }, heading: 0 },
         }),
       });
-    return AutoMovieMotionHumanEnsemble.HumanEnsemble.members(squadron).map(
+    return AutoMovieMotionHumanEnsemble.Model.members(squadron).map(
       (member: IAutoMovieMotionHumanEnsemble.IMember): number =>
         CUE +
         HumanResponse.latency(
           HumanSkill.resolve(member.proficiency, squadron.input.seed),
-          AutoMovieMotionHumanEnsemble.HumanAttribute.stream(
+          AutoMovieMotionHumanEnsemble.Attribute.stream(
             squadron.input.seed,
             squadron.input.id,
             member.index,
@@ -88,10 +82,8 @@ export async function test_motions_ensemble_cavalry_cohesion(): Promise<void> {
         ) +
         RUN,
     );
-  };
-  const spread: (times: readonly number[]) => number = (
-    times: readonly number[],
-  ): number => {
+  }
+  function spread(times: readonly number[]): number {
     const mean: number =
       times.reduce((sum: number, at: number): number => sum + at, 0) /
       times.length;
@@ -101,7 +93,7 @@ export async function test_motions_ensemble_cavalry_cohesion(): Promise<void> {
         0,
       ) / times.length,
     );
-  };
+  }
   const elite: number[] = arrivals("elite");
   const militia: number[] = arrivals("militia");
 

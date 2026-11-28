@@ -32,16 +32,17 @@ import { nclose } from "../../internal/nclose";
  */
 export function test_engine_composition_mark_support_wrenches(): void {
   const interval: number = 1 / 120;
-  const mark = (
+  function mark(
     wrenches: IAutoMoviePhysicalSupportWrench[],
     seconds: number,
-  ): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markSupportWrenches({
+  ): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.markSupportWrenches({
       wrenches,
       seconds,
       interval,
       metresPerNewton: 0.002,
     });
+  }
 
   // 1. Allocated force and its shortfall.
   const partial: IAutoMoviePhysicalSupportWrench = wrench("hero", 1, 100, 60);
@@ -141,10 +142,12 @@ function wrench(
   requested: number,
   allocated: number,
 ): IAutoMoviePhysicalSupportWrench {
-  const of = (force: number): IAutoMoviePhysicalSupportWrench["requested"] => ({
-    force: { x: 0, y: force, z: 0 },
-    torque: { x: 0, y: 0, z: 0 },
-  });
+  function of(force: number): IAutoMoviePhysicalSupportWrench["requested"] {
+    return {
+      force: { x: 0, y: force, z: 0 },
+      torque: { x: 0, y: 0, z: 0 },
+    };
+  }
   return {
     body,
     seconds,

@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
+import { PreparePoseJointResolutionData } from "./PreparePoseJointResolutionData";
 import { jointToQuaternionOnBasis } from "./jointToQuaternionOnBasis";
 import { normalizeJointAxes } from "./normalizeJointAxes";
 import type { preparePoseResolutionChanges } from "./preparePoseResolutionChanges";
-import { PreparePoseJointResolutionData } from "./PreparePoseJointResolutionData";
 
 /*
  * Admit changing ordered joint records on one genuine immutable prepared rig.
@@ -48,11 +48,11 @@ export function preparePoseJointResolution(
 
   // The clinical tuple a conversion reads and the components it writes: one
   // record each for the operation, filled and read within one conversion.
-  const tuple: {
-    flexion: number | null;
-    abduction: number | null;
-    twist: number | null;
-  } = { flexion: null, abduction: null, twist: null };
+  const tuple: IPreparePoseJointResolutionTuple = {
+    flexion: null,
+    abduction: null,
+    twist: null,
+  };
   const sink: ISink = { x: 0, y: 0, z: 0, w: 1 };
   return {
     begin: (): void => {
@@ -479,7 +479,7 @@ function store(x: number, y: number, z: number, w: number, sink: ISink): void {
 }
 
 /*
- * Preserve original F/A/T finite/frame admission order before reading the next
+ * Preserve original F/A/T frame admission order before reading the next
  * coordinate.
  */
 function clinical(
@@ -494,7 +494,7 @@ function clinical(
 }
 
 /*
- * The same current finite/frame admission serves record and already-staged
+ * The same current frame admission serves record and already-staged
  * scalar inputs.
  */
 function clinicalValue(
@@ -589,7 +589,14 @@ interface IReading {
    * every joint again at each turn; absent until a second distinct tuple is
    * admitted.
    */
-  before?: {
+  before?: IReading.IBefore;
+}
+
+/*
+ * Named shapes of `IReading`.
+ */
+namespace IReading {
+  export interface IBefore {
     flexion: number | null;
     abduction: number | null;
     twist: number | null;
@@ -598,7 +605,7 @@ interface IReading {
     y: number;
     z: number;
     w: number;
-  };
+  }
 }
 
 /*
@@ -609,4 +616,10 @@ interface ISink {
   y: number;
   z: number;
   w: number;
+}
+
+interface IPreparePoseJointResolutionTuple {
+  flexion: number | null;
+  abduction: number | null;
+  twist: number | null;
 }

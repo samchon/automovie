@@ -21,12 +21,12 @@ import { planarCross } from "./planarCross";
  * Parameter toB: Second endpoint of the second segment.
  * Returns: True when the closed segments share a point within tolerance.
  */
-export const planarSegmentsMeet = (
+export function planarSegmentsMeet(
   fromA: IAutoMoviePlanarPoint,
   toA: IAutoMoviePlanarPoint,
   fromB: IAutoMoviePlanarPoint,
   toB: IAutoMoviePlanarPoint,
-): boolean => {
+): boolean {
   if (
     straddles(planarCross(fromB, toB, fromA), planarCross(fromB, toB, toA)) &&
     straddles(planarCross(fromA, toA, fromB), planarCross(fromA, toA, toB))
@@ -50,21 +50,28 @@ export const planarSegmentsMeet = (
       IAutoMoviePlanarPoint,
       IAutoMoviePlanarPoint,
     ]): boolean => {
-      if (Math.abs(planarCross(from, to, point)) > AutoMovieEnginePlanarEpsilon) return false;
+      if (Math.abs(planarCross(from, to, point)) > AutoMovieEnginePlanarEpsilon)
+        return false;
       const spanX: number = to.x - from.x;
       const spanY: number = to.y - from.y;
       const along: number =
         ((point.x - from.x) * spanX + (point.y - from.y) * spanY) /
         (spanX * spanX + spanY * spanY);
-      return along >= -AutoMovieEnginePlanarEpsilon && along <= 1 + AutoMovieEnginePlanarEpsilon;
+      return (
+        along >= -AutoMovieEnginePlanarEpsilon &&
+        along <= 1 + AutoMovieEnginePlanarEpsilon
+      );
     },
   );
-};
+}
 
 /*
  * Are two orientation values strictly on opposite sides of zero?
  */
-const straddles = (left: number, right: number): boolean =>
-  Math.abs(left) > AutoMovieEnginePlanarEpsilon &&
-  Math.abs(right) > AutoMovieEnginePlanarEpsilon &&
-  left * right < 0;
+function straddles(left: number, right: number): boolean {
+  return (
+    Math.abs(left) > AutoMovieEnginePlanarEpsilon &&
+    Math.abs(right) > AutoMovieEnginePlanarEpsilon &&
+    left * right < 0
+  );
+}

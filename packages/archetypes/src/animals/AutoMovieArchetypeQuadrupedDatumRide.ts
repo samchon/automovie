@@ -1,11 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetype, AutoMovieArchetypeRide } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /** Types of {@link AutoMovieArchetypeQuadrupedDatumRide}. */
 export namespace AutoMovieArchetypeQuadrupedDatumRide {
@@ -16,7 +20,8 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
    * @param course The course and authored world footing.
    * @param gait The gait for strides that do not name one.
    * @returns The ride, with samples in world coordinates.
-   * @throws {AutoMovieArchetypeRefusal} When the course start has no authored surface, and as the ordinary quadruped ride refuses.
+   * @throws {AutoMovieArchetypeRefusal} When the course start has no authored
+   *   surface, and as the ordinary quadruped ride refuses.
    */
   export function ride<Affordance extends string, D extends string>(
     animal: AutoMovieArchetype<
@@ -58,10 +63,7 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
  * When no authored surface lies under the
  * course's start, and as `AutoMovieArchetypeQuadruped.ride` refuses.
  */
-function quadrupedDatumRide<
-  Affordance extends string,
-  D extends string,
->(
+function quadrupedDatumRide<Affordance extends string, D extends string>(
   animal: AutoMovieArchetype<
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
@@ -100,10 +102,16 @@ function quadrupedDatumRide<
       },
       gait,
     );
-  const raise = (placement: IAutoMovieTransform): IAutoMovieTransform => ({
-    ...placement,
-    translation: AutoMovieEngineVector3.add(placement.translation, { x: 0, y: datum, z: 0 }),
-  });
+  function raise(placement: IAutoMovieTransform): IAutoMovieTransform {
+    return {
+      ...placement,
+      translation: AutoMovieEngineVector3.add(placement.translation, {
+        x: 0,
+        y: datum,
+        z: 0,
+      }),
+    };
+  }
   return {
     ...ride,
     at: (

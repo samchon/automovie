@@ -1,4 +1,10 @@
-import { AutoMovieEnginePhysicsCache, AutoMovieEngineXpbdWorld, type IAutoMovieEnginePhysicalBinding, type IAutoMovieEnginePhysicalSimulationCheckpointCapture, AutoMovieEnginePhysicalSimulation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicsCache,
+  AutoMovieEngineXpbdWorld,
+  type IAutoMovieEnginePhysicalBinding,
+  type IAutoMovieEnginePhysicalSimulationCheckpointCapture,
+} from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalControllerCheckpoint,
@@ -11,7 +17,8 @@ import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 
 /**
  * A captured checkpoint restores the run as it stood when it was captured,
- * whatever the run did after (`AutoMovieEnginePhysicalSimulation.captureCheckpoint`, then
+ * whatever the run did after
+ * (`AutoMovieEnginePhysicalSimulation.captureCheckpoint`, then
  * `restorePhysicalSimulationCheckpoint`).
  *
  * A hand-written run of one body at 120 Hz: one contact episode ends before
@@ -44,20 +51,24 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
   );
   for (let step: number = 0; step <= 30; step++)
     cache.frames.push({ seconds: step / input.rate, bodies: {} });
-  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(input.gravity);
+  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+    input.gravity,
+  );
   // A balance plan told apart by its step alone.
-  const plan = (
+  function plan(
     step: number,
-  ): Parameters<IAutoMovieEnginePhysicalBinding["planned"]["set"]>[1] => ({
-    step,
-    revision: 0,
-    start: 0,
-    from: {},
-    targets: {},
-    rootDrop: 0,
-    residuals: {},
-    fromRootDrop: 0,
-  });
+  ): Parameters<IAutoMovieEnginePhysicalBinding["planned"]["set"]>[1] {
+    return {
+      step,
+      revision: 0,
+      start: 0,
+      from: {},
+      targets: {},
+      rootDrop: 0,
+      residuals: {},
+      fromRootDrop: 0,
+    };
+  }
   const planned: IAutoMovieEnginePhysicalBinding["planned"] = new Map([
     ["ball", plan(10)],
   ]);
@@ -73,8 +84,8 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
   };
   const active: Map<string, IAutoMovieContactReceipt> = new Map();
   const softened: Map<string, number> = new Map();
-  const capture = (step: number): void =>
-    AutoMovieEnginePhysicalSimulation.captureCheckpoint({
+  function capture(step: number): void {
+    return AutoMovieEnginePhysicalSimulation.captureCheckpoint({
       cache,
       world,
       bound,
@@ -82,12 +93,14 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
       softened,
       step,
     });
-  const state = (): string =>
-    JSON.stringify({
+  }
+  function state(): string {
+    return JSON.stringify({
       contacts: cache.contacts,
       ownership: cache.ownership,
       recovery: cache.recovery,
     });
+  }
 
   // Up to step 10: one episode that has ended, nothing open.
   cache.contacts.push(receipt("ended", [2, 5]));
@@ -141,15 +154,18 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
     tracking: [],
     trackingAt: (): IAutoMoviePhysicalSimulationInput.IDiagnostic[] => [],
   };
-  const restore = (start: number): AutoMovieEnginePhysicsCache => {
-    const restored: AutoMovieEnginePhysicsCache = new AutoMovieEnginePhysicsCache(
-      "previous",
-      input.rate,
-      input.duration,
+  function restore(start: number): AutoMovieEnginePhysicsCache {
+    const restored: AutoMovieEnginePhysicsCache =
+      new AutoMovieEnginePhysicsCache("previous", input.rate, input.duration);
+    AutoMovieEnginePhysicalSimulation.restoreCheckpoint(
+      input,
+      run,
+      restored,
+      start,
+      [],
     );
-    AutoMovieEnginePhysicalSimulation.restoreCheckpoint(input, run, restored, start, []);
     return restored;
-  };
+  }
   const atTen: AutoMovieEnginePhysicsCache = restore(10);
   const atTwenty: AutoMovieEnginePhysicsCache = restore(20);
   const record: IAutoMoviePhysicalControllerCheckpoint =

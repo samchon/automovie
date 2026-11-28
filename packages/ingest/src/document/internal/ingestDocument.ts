@@ -46,7 +46,7 @@ import { accessorValues } from "./accessorValues";
  *
  * Channel checks refuse no target node, no or unknown target path, no sampler,
  * no input or output data, an unknown interpolation, keyframe times that are
- * not finite, non-negative and strictly increasing, non-finite output values,
+ * not non-negative and strictly increasing,
  * or an output length that disagrees with the keyframe count, the path's
  * component count and the cubic-spline tangent triple. This is not complete
  * model admission: node TRS, graph/resource membership, duplicate target
@@ -215,16 +215,10 @@ function toTrack(
     );
 
   for (let i: number = 0; i < times.length; ++i)
-    if (
-      Number.isFinite(times[i]) === false ||
-      times[i]! < 0 ||
-      (i > 0 && times[i]! <= times[i - 1]!)
-    )
+    if (times[i]! < 0 || (i > 0 && times[i]! <= times[i - 1]!))
       return fail(
-        `input times must be finite, non-negative and strictly increasing, but key ${i} is ${times[i]}`,
+        `input times must be non-negative and strictly increasing, but key ${i} is ${times[i]}`,
       );
-  if (values.every(Number.isFinite) === false)
-    return fail("output values must be finite");
 
   const perKeyframeGroup: number =
     times.length * (interpolation === "cubicspline" ? 3 : 1);

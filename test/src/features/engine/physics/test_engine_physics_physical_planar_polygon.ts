@@ -33,11 +33,14 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Shoelace sign and areas, analytic centroid and hand-measured distances distinguish the operations. The square's distances are -1 at center and 2 outside, and its shrunk area is 1.
  */
 export function test_engine_physics_physical_planar_polygon(): void {
-  const signed = (polygon: readonly Polygon.IPoint[]): number =>
-    polygon.reduce((sum: number, p: Polygon.IPoint, i: number): number => {
-      const q: Polygon.IPoint = polygon[(i + 1) % polygon.length]!;
-      return sum + p.x * q.y - q.x * p.y;
-    }, 0) / 2;
+  function signed(polygon: readonly Polygon.IPoint[]): number {
+    return (
+      polygon.reduce((sum: number, p: Polygon.IPoint, i: number): number => {
+        const q: Polygon.IPoint = polygon[(i + 1) % polygon.length]!;
+        return sum + p.x * q.y - q.x * p.y;
+      }, 0) / 2
+    );
+  }
 
   // 1. The hull, clockwise.
   const rectangle: Polygon.IPoint[] = Polygon.hull([
@@ -128,13 +131,14 @@ export function test_engine_physics_physical_planar_polygon(): void {
   );
 
   // 5. Intersection.
-  const unit = (x: number, y: number): Polygon.IPoint[] =>
-    Polygon.hull([
+  function unit(x: number, y: number): Polygon.IPoint[] {
+    return Polygon.hull([
       { x, y },
       { x: x + 1, y },
       { x: x + 1, y: y + 1 },
       { x, y: y + 1 },
     ]);
+  }
   TestValidator.predicate(
     "overlap",
     nclose(
@@ -173,14 +177,15 @@ export function test_engine_physics_physical_planar_polygon(): void {
   );
 
   // 7. Rows.
-  const holds = (
+  function holds(
     rows: { a: [number, number]; b: number }[],
     p: Polygon.IPoint,
-  ): boolean =>
-    rows.every(
+  ): boolean {
+    return rows.every(
       (row: { a: [number, number]; b: number }): boolean =>
         row.a[0] * p.x + row.a[1] * p.y <= row.b + PhysicalTolerance.ROUNDING,
     );
+  }
   TestValidator.predicate(
     "rows hold centre",
     holds(Polygon.rows(square), { x: 0, y: 0 }),

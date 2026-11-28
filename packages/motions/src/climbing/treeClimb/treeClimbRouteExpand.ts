@@ -20,18 +20,18 @@ import { treeLimbs } from "./treeLimbs";
  * branch and the load.
  */
 export function treeClimbRouteExpand(
-  body: { massModel: Pick<IAutoMovieMotionHumanBody["massModel"], "mass"> },
+  body: ITreeClimbRouteExpandBody,
   tree: treeLimbs.ITree,
   stances: readonly treeClimbRoute.IStance[],
 ): treeClimbRoute.IRoute {
   const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
   const staged: Map<string, treeClimbRoute.IHold> = new Map();
   const out: IAutoMovieMotionHumanSupport.IStance[] = [];
-  const emit = (
+  function emit(
     holds: readonly treeClimbRoute.IHold[],
     event: string,
     prefer?: IAutoMovieMotionHumanLieDown.IPose,
-  ): void => {
+  ): void {
     const share: number = weight / Math.max(1, holds.length);
     for (const hold of holds) {
       staged.set(hold.key, hold);
@@ -59,7 +59,7 @@ export function treeClimbRouteExpand(
       event,
       ...(prefer === undefined ? {} : { prefer }),
     });
-  };
+  }
   let current: treeClimbRoute.IHold[] = [];
   for (const stance of stances) {
     if (out.length === 0) {
@@ -74,21 +74,25 @@ export function treeClimbRouteExpand(
         ),
       ),
     ];
-    const of = (
+    function of(
       holds: readonly treeClimbRoute.IHold[],
       part: string,
-    ): treeClimbRoute.IHold | undefined =>
-      holds.find((hold: treeClimbRoute.IHold): boolean => hold.part === part);
+    ): treeClimbRoute.IHold | undefined {
+      return holds.find(
+        (hold: treeClimbRoute.IHold): boolean => hold.part === part,
+      );
+    }
     // New holds first, then moves, the feet before the hands as a climber
     // steps before reaching on, then the holds let go.
-    const rank: (part: string) => number = (part: string): number =>
-      of(current, part) === undefined
+    function rank(part: string): number {
+      return of(current, part) === undefined
         ? 0
         : of(stance.holds, part) === undefined
           ? 3
           : part.endsWith("Foot")
             ? 1
             : 2;
+    }
     const changes: string[] = parts
       .filter(
         (part: string): boolean =>
@@ -118,4 +122,8 @@ export function treeClimbRouteExpand(
     });
   }
   return { stances: out, staged };
+}
+
+interface ITreeClimbRouteExpandBody {
+  massModel: Pick<IAutoMovieMotionHumanBody["massModel"], "mass">;
 }

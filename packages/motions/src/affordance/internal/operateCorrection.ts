@@ -1,7 +1,11 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -33,7 +37,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  */
 export function operateCorrection(
   body: IAutoMovieMotionHumanBody,
-  window: NonNullable<HumanPhysics.Window>,
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   base: IAutoMovieMotionHumanActionPlan,
   clock: IAutoMovieMotionClock,
   duration: number,
@@ -41,10 +45,10 @@ export function operateCorrection(
 ): IAutoMovieMotionHumanPrimitive {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
-  const exact = (
+  function exact(
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const weight: number = HumanPhysics.weightAt(window, seconds);
     if (weight === 0) return posture;
     if (trunk !== undefined) return trunk(posture, weight);
@@ -57,9 +61,13 @@ export function operateCorrection(
       ? posture
       : {
           ...posture,
-          root: AutoMovieEngineVector3.addScaled(posture.root, direction, shift * weight),
+          root: AutoMovieEngineVector3.addScaled(
+            posture.root,
+            direction,
+            shift * weight,
+          ),
         };
-  };
+  }
   const course: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(
       (seconds: number): IAutoMovieMotionHumanPosture => {

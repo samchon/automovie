@@ -1,5 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarried, IAutoMovieMotionHumanCarriedCouplingPose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import type { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
@@ -43,8 +56,8 @@ export namespace HumanCarriedGripGaps {
         prepareGap(bearer, side, row.holds[side === "left" ? 0 : 1]?.shape),
     );
 
-    return (reading: IRead): number[] => {
-      const { fit, mine, theirs }: IRead = reading;
+    return (reading: HumanCarriedCouplingFit.IRead): number[] => {
+      const { fit, mine, theirs }: HumanCarriedCouplingFit.IRead = reading;
       const gaps: number[] = sides.map(
         (side: AutoMovieHumanSide, index: number): number => {
           const k: number = side === "left" ? 0 : 1;
@@ -58,7 +71,10 @@ export namespace HumanCarriedGripGaps {
           const fingers: IAutoMovieVector3 | undefined = row.holds[k]?.fingers;
           return reach[index]!(theirs, {
             point: fit.place(local.point),
-            normal: AutoMovieEngineQuaternion.rotateVector(fit.turn, local.normal),
+            normal: AutoMovieEngineQuaternion.rotateVector(
+              fit.turn,
+              local.normal,
+            ),
             ...(fingers === undefined
               ? {}
               : {
@@ -141,9 +157,8 @@ export namespace HumanCarriedGripGaps {
 type Bones = ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 type HeldRegion = AutoMovieHumanoidRegion | null;
 type Grip = readonly [HeldRegion, HeldRegion];
-type IRead = HumanCarriedCouplingFit.IRead;
 
-type Gaps = (reading: IRead) => number[];
+type Gaps = (reading: HumanCarriedCouplingFit.IRead) => number[];
 
 /*
  * The current gap for one bearing arm at a known surface.

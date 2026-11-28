@@ -84,14 +84,9 @@ export namespace HumanMountedMembers {
   }
 
   /*
-   * A supporting part a figure can name.
-   */
-  export type Part = HumanMountedSeats.Part;
-
-  /*
    * Every supporting part, in the order the contact windows list them.
    */
-  export const PARTS: readonly Part[] = [
+  export const PARTS: readonly HumanMountedSeats.Part[] = [
     "leftHand",
     "rightHand",
     "leftFoot",

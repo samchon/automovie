@@ -12,13 +12,10 @@ import { surfaceHeightAt } from "./surfaceHeightAt";
 /*
  * Project supplied footprint points onto the topmost authored support surface.
  */
-export const supportContactsFor: (
+export function supportContactsFor(
   space: IAutoMovieSpace,
   footprint: readonly IAutoMovieVector3[],
-) => IAutoMovieVector3[] = (
-  space: IAutoMovieSpace,
-  footprint: readonly IAutoMovieVector3[],
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   const contacts: IAutoMovieVector3[] = [];
   const prepared: IAutoMoviePreparedSpace = prepareSpace(space);
   for (const point of footprint) {
@@ -36,4 +33,4 @@ export const supportContactsFor: (
     });
   }
   return contacts;
-};
+}

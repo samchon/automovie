@@ -4,22 +4,21 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieConvexSupportLoft,
+  IAutoMovieCreateSupportSectionQuery,
   IAutoMovieRealizeConvexSupportLoft,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryImageProfileSample,
   IAutoMovieRecoveryImageSource,
-  IAutoMovieRecoveryImageSupportsPreparationOperation,
+  IAutoMovieRecoveryImageSupportsPreparation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-  IAutoMovieRecoveryScalarProfilesFittingOperation,
+  IAutoMovieRecoveryScalarProfilesFitting,
   IAutoMovieRecoverySupportFit,
   IAutoMovieRecoverySupportFitPolicy,
+  IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
 import { prepareRecoveryImageSupports } from "../../geometry/internal/prepareRecoveryImageSupports";
-import { isRecoveryPositiveFinite } from "../../internal/isRecoveryPositiveFinite";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
-import { isRecoveryUnitInterval } from "../../internal/isRecoveryUnitInterval";
 import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
 
 /*
@@ -42,38 +41,37 @@ export function fitRecoveryImageSupportLoft(
   let cancellationCallback: boolean = false;
   let callback: boolean = false;
   let probe: (() => boolean) | undefined;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     cancellationCallback = true;
     const requested: boolean | undefined = probe?.();
     cancellationCallback = false;
     cancellationRequested = requested === true;
     return cancellationRequested;
-  };
+  }
   try {
     probe = options.cancelled;
 
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before support fitting"],
       };
 
     if (
-      !policy ||
-      policy.family !== "finite-view-convex-support" ||
-      !isRecoveryPositiveSafeInteger(policy.maxViews) ||
-      !isRecoveryPositiveSafeInteger(policy.maxRows) ||
-      !isRecoveryPositiveSafeInteger(policy.maxSpans) ||
-      !isRecoveryPositiveFinite(policy.maximumResidualPx) ||
-      !isRecoveryUnitInterval(policy.minimumSplineRatio) ||
-      !policy.generation ||
+      policy.maxViews < 1 ||
+      policy.maxRows < 1 ||
+      policy.maxSpans < 1 ||
+      policy.maximumResidualPx <= 0 ||
+      policy.minimumSplineRatio <= 0 ||
+      policy.minimumSplineRatio >= 1 ||
       !AutoMovieEngineConvexSupportLoft.isValidControls(policy.generation)
     )
       throw new Error(
         "invalid-support-fit: explicit family, residual/rank and generation budgets required",
       );
-    const prepared: ReturnType<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation> =
+    const prepared: IAutoMovieRecoveryImageSupportsPreparation.IResult =
       prepareRecoveryImageSupports(observation, policy);
     if (2 * observation.views.length > policy.generation.maxPlanes)
       throw new Error(
@@ -93,12 +91,11 @@ export function fitRecoveryImageSupportLoft(
         ],
       ),
     ];
-    const query: ReturnType<
-      typeof AutoMovieEngineGeometry.createSupportSectionQuery
-    > = AutoMovieEngineGeometry.createSupportSectionQuery({
-      normals,
-      minimumDirectionSine: policy.generation.minimumDirectionSine,
-    });
+    const query: IAutoMovieCreateSupportSectionQuery.IResult =
+      AutoMovieEngineGeometry.createSupportSectionQuery({
+        normals,
+        minimumDirectionSine: policy.generation.minimumDirectionSine,
+      });
     const offsets: number[] = new Array<number>(normals.length);
     const coordinates: Float64Array = new Float64Array(
       normals.length * (normals.length - 1),
@@ -128,10 +125,11 @@ export function fitRecoveryImageSupportLoft(
       if (cancelled())
         return {
           operator,
-          status: "cancelled",
+          success: false,
+          type: "cancelled",
           diagnostics: ["Cancelled between support candidates"],
         };
-      const fit: ReturnType<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation> =
+      const fit: IAutoMovieRecoveryScalarProfilesFitting.IResult =
         AutoMovieRecoveryProfileFitting.fitScalarProfiles(
           samples,
           count,
@@ -179,7 +177,7 @@ export function fitRecoveryImageSupportLoft(
           const q: number[] = span.offsets[plane];
           offsets[plane] = q[0] * w0 + q[1] * w1 + q[2] * w2 + q[3] * w3;
         }
-        const section: ReturnType<typeof query> = query(offsets);
+        const section: IAutoMovieSupportSectionVertex[] = query(offsets);
         for (let vertex: number = 0; vertex < section.length; vertex++) {
           coordinates[2 * vertex] = section[vertex].point[0];
           coordinates[2 * vertex + 1] = section[vertex].point[1];
@@ -209,12 +207,12 @@ export function fitRecoveryImageSupportLoft(
               pitch,
           );
         }
-        if (!(residual <= policy.maximumResidualPx)) break;
+        if (residual > policy.maximumResidualPx) break;
       }
       callback = true;
       options.onProgress?.("support-profile-candidate", count, policy.maxSpans);
       callback = false;
-      if (!(residual <= policy.maximumResidualPx)) {
+      if (residual > policy.maximumResidualPx) {
         last = `Implied support residual at least ${residual} px`;
         continue;
       }
@@ -227,12 +225,14 @@ export function fitRecoveryImageSupportLoft(
       if (cancelled())
         return {
           operator,
-          status: "cancelled",
+          success: false,
+          type: "cancelled",
           diagnostics: ["Cancelled before support fit transfer"],
         };
       return {
         operator,
-        status: "partial",
+        success: true,
+        type: "partial",
         diagnostics: [
           "Finite-view convex section approximation with supplied cameras and asserted rigidity; hidden concavity, caps and interior remain unobserved",
           "Common-domain interpolation and fitted supports are conditional on segmentation/calibration; true enclosure is not certified",
@@ -284,7 +284,8 @@ export function fitRecoveryImageSupportLoft(
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested
+      success: false,
+      type: cancellationRequested
         ? "cancelled"
         : cancellationCallback || callback
           ? "failed"

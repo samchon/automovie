@@ -1,4 +1,8 @@
-import { AutoMovieEnginePhysicalGeometry as Geometry, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEnginePhysicalGeometry as Geometry,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalContactBinding as Binding,
   IAutoMoviePhysicalJoint,
@@ -41,21 +45,18 @@ import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 export async function test_engine_physics_physical_binding_budget(): Promise<void> {
   const profile: P = PhysicalModelFixtures.quadrupod();
   const receiver: P = PhysicalFixtures.sphere();
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await Geometry.prepare();
   /**
    * Independent separation rows exercise the real variable-row consumer without
    * introducing a body-name rule.
    */
-  const bindings: (
-    count: number,
-    kind?: Binding["kind"],
-    own?: P,
-  ) => Binding[] = (
+  function bindings(
     count: number,
     kind: Binding["kind"] = "separate",
     own: P = profile,
-  ): Binding[] =>
-    Array.from(
+  ): Binding[] {
+    return Array.from(
       { length: count },
       (_: unknown, index: number): Binding => ({
         id: `relationship-${index}`,
@@ -75,6 +76,7 @@ export async function test_engine_physics_physical_binding_budget(): Promise<voi
         tolerance: 0.0001,
       }),
     );
+  }
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     PhysicalFixtures.input(
       [
@@ -88,19 +90,20 @@ export async function test_engine_physics_physical_binding_budget(): Promise<voi
   assert.throws((): string => Simulation.identity(input), /budget/);
   source.maximumBindings = 17;
   Simulation.identity(input);
-  const fitted: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> =
-    AutoMovieEnginePhysics.planPhysicalContactTargets({
-      body: source.id,
-      profiles: { assembly: profile, receiver },
-      targets: source.targets[0]!.segments,
-      actual: {
-        assembly: source.targets[0]!.segments,
-        receiver: input.bodies[1]!.targets[0]!.segments,
-      },
-      bindings: source.targets[0]!.bindings,
-      geometry,
-      floor: -10,
-    });
+  const fitted: ReturnType<
+    typeof AutoMovieEnginePhysics.planPhysicalContactTargets
+  > = AutoMovieEnginePhysics.planPhysicalContactTargets({
+    body: source.id,
+    profiles: { assembly: profile, receiver },
+    targets: source.targets[0]!.segments,
+    actual: {
+      assembly: source.targets[0]!.segments,
+      receiver: input.bodies[1]!.targets[0]!.segments,
+    },
+    bindings: source.targets[0]!.bindings,
+    geometry,
+    floor: -10,
+  });
   assert.equal(Object.keys(fitted.residuals).length, 17);
   assert.ok(
     Object.values(fitted.residuals).every(

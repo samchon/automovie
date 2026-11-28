@@ -15,32 +15,28 @@ export function workoutContacts(
   props: workoutContacts.IProps,
 ): IAutoMovieMotionHumanContactWindow[] {
   const duration: number = props.clock.duration;
-  const mirror: (
+  function mirror(
     part: IAutoMovieMotionHumanContactWindow["part"],
-  ) => IAutoMovieMotionHumanContactWindow["part"] = (
-    part: IAutoMovieMotionHumanContactWindow["part"],
-  ): IAutoMovieMotionHumanContactWindow["part"] => MIRROR[part];
-  const ends: (name: string) => number = (name: string): number => {
+  ): IAutoMovieMotionHumanContactWindow["part"] {
+    return MIRROR[part];
+  }
+  function ends(name: string): number {
     const index: number = props.spans.findIndex(
       (s: Pick<workoutSpans.ISpan, "from">): boolean => s.from === name,
     );
     return index + 1 < props.spans.length ? props.starts[index + 1]! : duration;
-  };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const support of props.kind.supports) {
     const on: IAutoMovieMotionHumanContactWindow["support"] =
       support.prop === true && props.prop !== undefined
         ? { kind: "prop", subject: props.prop }
         : { kind: "ground" };
-    const window: (
+    function window(
       part: IAutoMovieMotionHumanContactWindow["part"],
       a: number,
       b: number,
-    ) => void = (
-      part: IAutoMovieMotionHumanContactWindow["part"],
-      a: number,
-      b: number,
-    ): void => {
+    ): void {
       const open: IAutoMovieMotionHumanContactWindow | undefined =
         contacts.find(
           (c: IAutoMovieMotionHumanContactWindow): boolean =>
@@ -57,7 +53,7 @@ export function workoutContacts(
           to: b,
           support: on,
         });
-    };
+    }
     if (support.at === undefined) {
       window(support.part, props.from, props.to);
       continue;

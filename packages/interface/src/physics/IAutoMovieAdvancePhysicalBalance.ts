@@ -48,6 +48,8 @@ export namespace IAutoMovieAdvancePhysicalBalance {
   export type IResultSwing = {
     height: number;
     hang: number;
-    pair?: { height: number; hang: number };
+    pair?: IResultSwingPair;
   };
+
+  export type IResultSwingPair = { height: number; hang: number };
 }

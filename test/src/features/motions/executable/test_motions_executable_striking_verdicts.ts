@@ -1,28 +1,28 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionEvent } from "@automovie/interface";
 import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
-import {
-  StrikingEventVerdicts
-} from "../../../../../packages/motions/src/executable/cases/StrikingEventVerdicts";
-import {
-  StrikingVerdicts
-} from "../../../../../packages/motions/src/executable/cases/StrikingVerdicts";
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingEventVerdicts } from "../../../../../packages/motions/src/executable/cases/StrikingEventVerdicts";
+import { StrikingVerdicts } from "../../../../../packages/motions/src/executable/cases/StrikingVerdicts";
+import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
+
 /** A strike over 1 to 2 s on a 1 s plan with its events. */
-const timed = (
+function timed(
   contact: number | undefined,
   events: IAutoMovieMotionEvent[],
-): StrikingVerdicts.ITimed => ({
-  start: 1,
-  end: 2,
-  plan: {
-    duration: 1,
-    events,
-    ...(contact === undefined ? {} : { contact }),
-  },
-});
+): StrikingVerdicts.ITimed {
+  return {
+    start: 1,
+    end: 2,
+    plan: {
+      duration: 1,
+      events,
+      ...(contact === undefined ? {} : { contact }),
+    },
+  };
+}
 
 /**
  * The striking captures' verdicts: the class of the bone a strike met, the
@@ -72,11 +72,8 @@ export function test_motions_executable_striking_verdicts(): void {
     ],
     [1.4, 1.5],
   );
-  const defence = (
-    set: number,
-    outcome?: string,
-  ): IMotionCaptureCase.IVerdict =>
-    StrikingEventVerdicts.defence("b", {
+  function defence(set: number, outcome?: string): IMotionCaptureCase.IVerdict {
+    return StrikingEventVerdicts.defence("b", {
       id: "d1",
       params: outcome === undefined ? {} : { outcome },
       start: 1,
@@ -90,6 +87,7 @@ export function test_motions_executable_striking_verdicts(): void {
         ],
       },
     });
+  }
   TestValidator.equals(
     "late, and failed against a declared late",
     [

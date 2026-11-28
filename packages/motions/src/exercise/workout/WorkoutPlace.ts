@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -35,16 +38,15 @@ export function WorkoutPlace(
 ): IAutoMovieVector3 {
   const context: Pick<IAutoMovieMotionHumanActionContext, OfContext> =
     props.context;
-  const unhung = (): never => {
+  function unhung(): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "on",
       value: null,
       reason: "a hanging exercise hangs from a bar, and it names none",
-      fix:
-        'name the bar it hangs from in on, { prop, affordance: "bar" }, as AutoMovieArchetypePullUpBar.create declares it',
+      fix: 'name the bar it hangs from in on, { prop, affordance: "bar" }, as AutoMovieArchetypePullUpBar.create declares it',
     });
-  };
+  }
   const body: IAutoMovieMotionHumanBody = context.body;
   const kind: IAutoMovieMotionHumanWorkoutKind = props.kind;
   const standing: IAutoMovieMotionHumanPosture = props.standing;
@@ -54,12 +56,16 @@ export function WorkoutPlace(
     props.first,
     yaw,
   );
-  const pelvis = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  function pelvis(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
       body.rest.get("hips")!,
     );
-  const stood: IAutoMovieVector3 = AutoMovieEngineVector3.add(standing.root, pelvis(standing));
+  }
+  const stood: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    standing.root,
+    pelvis(standing),
+  );
   const hips: IAutoMovieVector3 =
     borne === null ? stood : { x: borne.x, y: stood.y, z: borne.z };
   // Where the entry shows the bearing bones: a stance is kept there, not
@@ -72,7 +78,7 @@ export function WorkoutPlace(
           : pin,
     ),
   );
-  const shown = (): IAutoMovieVector3 => {
+  function shown(): IAutoMovieVector3 {
     const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(body, context.entry.pose, undefined, pins);
     return AutoMovieEngineVector3.scale(
@@ -86,13 +92,13 @@ export function WorkoutPlace(
       ),
       1 / kind.pin.length,
     );
-  };
+  }
   if (kind.anchor === "stance" || keepFloorPins) return shown();
   // Feet or toes that bear on the floor on their soles are as high above
   // it as when the body stands on them, and hands as high as a laid palm's
   // wrist; a body that bears on its trunk, or on the sides of its feet as
   // a side plank does, is rested by its shapes.
-  const grounded = (): number | null => {
+  function grounded(): number | null {
     if (kind.anchor !== "hips" || kind.raise !== undefined || borne !== null)
       return null;
     const keyed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
@@ -119,7 +125,7 @@ export function WorkoutPlace(
           )
         ? GymnasticsWheel.laid(body)
         : null;
-  };
+  }
 
   // A body on a raised support (a bench, a seat, a saddle) has its hip
   // joints as high above it as they are above the floor when it lies
@@ -127,18 +133,18 @@ export function WorkoutPlace(
   // the legs that hang beside a bench and float the body by their length
   // (0.51 m on the first run of the supported test).
   const raised: number | null = borne?.y ?? kind.raise?.(body) ?? null;
-  const lain = (): number => {
+  function lain(): number {
     const flat: IAutoMovieMotionHumanPosture = ExerciseKey.posed(
       ExerciseKey.from(body, { pitch: -90 }, {}),
       yaw,
     );
     return knockdown.rest(body, flat) + ExerciseKey.mean(body, flat, HIPS).y;
-  };
+  }
 
   // Where the bearing bones are when the first posture rests on the
   // floor, or on its raised support, with the pelvis over its place.
-  const floored = (): IAutoMovieVector3 =>
-    ExerciseKey.mean(
+  function floored(): IAutoMovieVector3 {
+    return ExerciseKey.mean(
       body,
       {
         ...based,
@@ -153,12 +159,13 @@ export function WorkoutPlace(
       },
       kind.pin,
     );
+  }
 
   // A bar's place: the prop's with the joints' own height above it, the
   // places a support exercise's bars stand at beside the place stood on,
   // or an imagined support under a kind done on equipment (the body
   // rested on the floor); a hanging kind hangs only from a bar it names.
-  const barred = (height: number): IAutoMovieVector3 => {
+  function barred(height: number): IAutoMovieVector3 {
     const beside: IAutoMovieVector3 = ExerciseKey.mean(
       body,
       {
@@ -172,7 +179,7 @@ export function WorkoutPlace(
       kind.pin,
     );
     return { x: beside.x, y: height + (kind.rise?.(body) ?? 0), z: beside.z };
-  };
+  }
   const rested: IAutoMovieVector3 =
     kind.anchor === "hips"
       ? floored()

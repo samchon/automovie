@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
+import { QuadrupedLimb } from "../quadruped/QuadrupedLimb";
 import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
 
 /*
@@ -56,7 +56,7 @@ export namespace EquineTuck {
    * Parameter fold: The tuck's greatest fold, degrees.
    * Parameter fore: Whether the chain is a fore's.
    * Returns: The tuck reader.
-   * Through `AutoMovieArchetypeQuadrupedLimb.prepare` for
+   * Through `QuadrupedLimb.prepare` for
    * an unsupported chain.
    */
   export function prepare(
@@ -64,20 +64,19 @@ export namespace EquineTuck {
     fold: number = FOLD,
     fore: boolean = true,
   ): Tuck {
-    const limb: AutoMovieArchetypeQuadrupedLimb.IPrepared =
-      AutoMovieArchetypeQuadrupedLimb.prepare(chain, fore);
+    const limb: QuadrupedLimb.IPrepared = QuadrupedLimb.prepare(chain, fore);
     const top: IAutoMovieVector3 = chain[0]!;
     return (
       goal: QuadrupedRidePose.IGoal,
       weight: number,
     ): QuadrupedRidePose.IGoal => {
-      if (!(weight > 0)) return goal;
+      if (weight <= 0) return goal;
       const folded: number = Math.max(goal.fold, weight * fold);
       const reach: number = limb.range(folded).maximum;
       // The folded limb carries its hoof back under its elbow or stifle, the second joint.
       const z: number = goal.z + weight * (chain[1]!.z - goal.z);
       const across: number = Math.hypot((goal.x ?? top.x) - top.x, z - top.z);
-      if (!(across < reach)) return goal;
+      if (across >= reach) return goal;
       const hanging: number =
         top.y - Math.sqrt(reach * reach - across * across);
       // The hang is the body's own: the swing's ground plane yields, by the same weight, to the body's floor, so a pitched or terrain-borne swing hangs under the shoulder and lands back on its plane.
@@ -91,7 +90,11 @@ export namespace EquineTuck {
                 weight,
               ),
               normal: AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.lerp(goal.surface.normal, { x: 0, y: 1, z: 0 }, weight),
+                AutoMovieEngineVector3.lerp(
+                  goal.surface.normal,
+                  { x: 0, y: 1, z: 0 },
+                  weight,
+                ),
               ),
             };
       // The lift is measured from that plane along its normal, so the hang is reached from the plane's height under the hoof.
@@ -142,8 +145,12 @@ export namespace EquineTuck {
     const falling: number =
       land > middle ? (land - seconds) / (land - middle) : 0;
     return (
-      AutoMovieEngineMotionSampling.minimumJerk(Math.max(0, Math.min(1, rising))).s *
-      AutoMovieEngineMotionSampling.minimumJerk(Math.max(0, Math.min(1, falling))).s
+      AutoMovieEngineMotionSampling.minimumJerk(
+        Math.max(0, Math.min(1, rising)),
+      ).s *
+      AutoMovieEngineMotionSampling.minimumJerk(
+        Math.max(0, Math.min(1, falling)),
+      ).s
     );
   }
 
@@ -178,8 +185,7 @@ export namespace EquineTuck {
     chain: readonly IAutoMovieVector3[],
     withers: number,
   ): Tuck {
-    const limb: AutoMovieArchetypeQuadrupedLimb.IPrepared =
-      AutoMovieArchetypeQuadrupedLimb.prepare(chain, false);
+    const limb: QuadrupedLimb.IPrepared = QuadrupedLimb.prepare(chain, false);
     const target: number =
       Math.hypot(
         chain[4]!.x - chain[0]!.x,

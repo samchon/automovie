@@ -1,4 +1,5 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { StageFootwearRecipe } from "./internal/StageFootwearRecipe";
 import { createStageFootwear as createStageFootwearImplementation } from "./internal/createStageFootwear";
 
 /** Public operations for Auto Movie Archetype Stage Footwear. */
@@ -7,23 +8,27 @@ export namespace AutoMovieArchetypeStageFootwear {
    * An open-footwear stage prop with a clear upper cavity.
    *
    * The model sits on its sole, with +Z toward the toe. It has an independent
-   * rear pull grip, a rectangular foot opening and a heel seat inside the sole.
+   * rear pull grip, a rectangular foot opening and a heel seat inside the
+   * sole.
    *
    * @param params The form, model identity, and any fixed clearance in metres.
    * @param seed Selects dimensions left unbound by the author.
    * @returns The shaped footwear and its three actor-facing contacts.
-   * @throws {AutoMovieArchetypeRefusal} For an unavailable form or an out-of-band
-   *   size.
+   * @throws {AutoMovieArchetypeRefusal} For an unavailable form or an
+   *   out-of-band size.
    */
-  export function create(params: AutoMovieArchetypeStageFootwear.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageFootwear.Affordance,
-  AutoMovieArchetypeStageFootwear.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStageFootwear.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageFootwear.Affordance,
+    AutoMovieArchetypeStageFootwear.Dimension
+  > {
     return createStageFootwearImplementation(params, seed);
   }
 
   /** The fixed profile identifiers. */
-  export const KINDS = ["shoe", "sock"] as const;
+  export const KINDS = StageFootwearRecipe.KINDS;
 
   /** The selected coarse footwear form. */
   export type Kind = (typeof KINDS)[number];
@@ -40,4 +45,5 @@ export namespace AutoMovieArchetypeStageFootwear {
     kind: Kind;
     /** A stable scene identity. */
     id?: string;
-  }}
+  }
+}

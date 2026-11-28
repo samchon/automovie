@@ -113,11 +113,5 @@ export namespace IAutoMovieMotionHumanOperateDrive {
    * however it lies: a gun cock's cross pin. Input mechanism of
    * operateDrive.hinge. The hinge mechanism.
    */
-  export type IHingeMechanism = Extract<
-    IAutoMovieMotionHumanOperate.Mechanism,
-    {
-      /** Selects rotation of the operated object about its hinge. */
-      kind: "hinge";
-    }
-  >;
+  export type IHingeMechanism = IAutoMovieMotionHumanOperate.IMechanismHinge;
 }

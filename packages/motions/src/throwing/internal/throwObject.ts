@@ -28,14 +28,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanBendTrack } from "../../compose/internal/motionHumanBendTrack";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanBendTrack } from "../../compose/internal/motionHumanBendTrack";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
@@ -246,23 +246,20 @@ export namespace throwObject {
      * placement.
      */
     type GripFrame = Pick<IAutoMovieMotionHumanArmTarget.ITarget, GripFrame2>;
-    const restAt: (posture: IAutoMovieMotionHumanPosture) => GripFrame = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): GripFrame => ({
-      point: AutoMovieMotionHumanArm.point(posture, origin),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        HumanFrame.turn(posture.yaw),
-        origin.rotation,
-      ),
-    });
+    function restAt(posture: IAutoMovieMotionHumanPosture): GripFrame {
+      return {
+        point: AutoMovieMotionHumanArm.point(posture, origin),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          HumanFrame.turn(posture.yaw),
+          origin.rotation,
+        ),
+      };
+    }
     const swing: throwObjectSwing.ISwing = throwObjectSwing(body, side, style);
-    const grip: (
+    function grip(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-    ) => GripFrame = (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): GripFrame => {
+    ): GripFrame {
       if (seconds <= cockedAt) {
         const rest: GripFrame = restAt(posture);
         const u: number = clock.progress("windup", "cocked", seconds);
@@ -279,7 +276,10 @@ export namespace throwObject {
       const carried: number = seconds - releasedAt;
       if (Math.abs(carried) <= throwObjectForm.CARRY)
         return {
-          point: AutoMovieEngineVector3.add(release, AutoMovieEngineVector3.scale(velocity, carried)),
+          point: AutoMovieEngineVector3.add(
+            release,
+            AutoMovieEngineVector3.scale(velocity, carried),
+          ),
           rotation:
             carried <= 0
               ? lever.rotation(carried)
@@ -315,7 +315,7 @@ export namespace throwObject {
         point: AutoMovieEngineVector3.lerp(finish, rest.point, u),
         rotation: AutoMovieEngineQuaternion.slerp(finished, rest.rotation, u),
       };
-    };
+    }
     const prop: string | undefined = context.params.prop;
     const gripOffset: IAutoMovieVector3 = {
       ...HumanHand.offset(body, side, "grip", "relaxed").point,
@@ -327,15 +327,14 @@ export namespace throwObject {
       const g: GripFrame = grip(posture, seconds);
       return placeHumanHandSurface(gripOffset, g.point, g.rotation);
     }
-    const elbow: motionHumanBendTrack.ITrack =
-      motionHumanBendTrack({
-        body,
-        side,
-        from: 0,
-        to: duration,
-        goal: wristAt,
-        fallback: "hang",
-      });
+    const elbow: motionHumanBendTrack.ITrack = motionHumanBendTrack({
+      body,
+      side,
+      from: 0,
+      to: duration,
+      goal: wristAt,
+      fallback: "hang",
+    });
     const throwing: IAutoMovieMotionHumanPrimitive = {
       channels: [`${side}Arm`, `${side}Hand`],
       from: 0,
@@ -427,13 +426,12 @@ export namespace throwObject {
         : prop === undefined
           ? undefined
           : throwObjectLever.spin(context, side, prop, lever, target);
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base,
-        clock,
-        contact: "release",
-        primitives: [trunk, throwing, ...throwObjectBalance(context, clock)],
-      });
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base,
+      clock,
+      contact: "release",
+      primitives: [trunk, throwing, ...throwObjectBalance(context, clock)],
+    });
     return {
       ...composed,
       ...(style === "windmill"

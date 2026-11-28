@@ -42,23 +42,19 @@ export function test_engine_film_effect_runtime_sampling(): void {
     IAutoMovieCompiledFilmEffect,
     IAutoMovieCompiledFilmEffect,
   ] = effects as [IAutoMovieCompiledFilmEffect, IAutoMovieCompiledFilmEffect];
-  const sample: (
+  function sample(
     timelineFrame: number,
     cameraDistance?: number | undefined,
-    candidates?: readonly IAutoMovieCompiledFilmEffect[],
-    current?: IAutoMovieFilmEffectCurrentIdentity,
-  ) => IAutoMovieProductionFilmEffectSample[] = (
-    timelineFrame: number,
-    cameraDistance?: number,
     candidates: readonly IAutoMovieCompiledFilmEffect[] = effects,
     current: IAutoMovieFilmEffectCurrentIdentity = identity,
-  ): IAutoMovieProductionFilmEffectSample[] =>
-    AutoMovieEngineEffect.sampleProductionFilmEffects({
+  ): IAutoMovieProductionFilmEffectSample[] {
+    return AutoMovieEngineEffect.sampleProductionFilmEffects({
       identity: current,
       effects: candidates,
       timelineFrame,
       cameraDistance,
     });
+  }
 
   TestValidator.equals(
     "active windows follow the half-open cue frames",
@@ -113,9 +109,9 @@ export function test_engine_film_effect_runtime_sampling(): void {
     ["mist", []],
   );
 
-  const refusal: (task: () => unknown) => string = (
-    task: () => unknown,
-  ): string => filmEffectRefusal(task);
+  function refusal(task: () => unknown): string {
+    return filmEffectRefusal(task);
+  }
   TestValidator.equals(
     "malformed identity, frame and distance are refused as input",
     [

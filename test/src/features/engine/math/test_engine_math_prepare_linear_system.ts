@@ -24,15 +24,18 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Substitution gives (0.8, 1.4) and (0, 1) for the two systems. The swap matrix exchanges the components. Dependent rows are singular, and dividing by the small diagonal pivots yields (1, 2).
  */
 export function test_engine_math_prepare_linear_system(): void {
-  const close = (
+  function close(
     actual: readonly number[] | null,
     expected: readonly number[],
-  ): boolean =>
-    actual !== null &&
-    actual.length === expected.length &&
-    actual.every((value: number, index: number): boolean =>
-      nclose(value, expected[index]!, 1e-12),
+  ): boolean {
+    return (
+      actual !== null &&
+      actual.length === expected.length &&
+      actual.every((value: number, index: number): boolean =>
+        nclose(value, expected[index]!, 1e-12),
+      )
     );
+  }
   const rows: number[][] = [
     [2, 1],
     [1, 3],
@@ -52,8 +55,10 @@ export function test_engine_math_prepare_linear_system(): void {
   ];
   TestValidator.predicate(
     "a zero leading entry is pivoted",
-    close(AutoMovieEngineMath.prepareLinearSystem(swapped)?.([2, 3]) ?? null, [3, 2]) &&
-      close(AutoMovieEngineMath.solveLinearSystem(swapped, [2, 3]), [3, 2]),
+    close(
+      AutoMovieEngineMath.prepareLinearSystem(swapped)?.([2, 3]) ?? null,
+      [3, 2],
+    ) && close(AutoMovieEngineMath.solveLinearSystem(swapped, [2, 3]), [3, 2]),
   );
   const dependent: number[][] = [
     [1, 2],

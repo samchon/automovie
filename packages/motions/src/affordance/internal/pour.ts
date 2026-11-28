@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -24,8 +27,8 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -111,8 +114,10 @@ export namespace pour {
       target,
       context.start,
     );
-    const lip: IAutoMovieMotionHumanHeld.IPointResult =
-      motionHumanHeld.point(held, "lip");
+    const lip: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+      held,
+      "lip",
+    );
     const bones: ReturnType<typeof poseBones> = poseBones(
       context.body,
       context.entry.pose,
@@ -127,36 +132,45 @@ export namespace pour {
       wrist.worldRotation,
       lip.direction,
     );
-    const sourceRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      wrist.worldRotation,
-      held.frame.rotation,
+    const sourceRotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(
+        wrist.worldRotation,
+        held.frame.rotation,
+      );
+    const radial: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      sourceRotation,
+      {
+        x: rim.frame.translation.x,
+        y: 0,
+        z: rim.frame.translation.z,
+      },
     );
-    const radial: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(sourceRotation, {
-      x: rim.frame.translation.x,
-      y: 0,
-      z: rim.frame.translation.z,
-    });
-    const axisVector: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, radial);
+    const axisVector: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      UP,
+      radial,
+    );
     if (
-      !(
-        AutoMovieEngineVector3.dot(initialUp, UP) >= UPRIGHT &&
-        AutoMovieEngineVector3.length(axisVector) >= 0.005
-      )
+      AutoMovieEngineVector3.dot(initialUp, UP) < UPRIGHT ||
+      AutoMovieEngineVector3.length(axisVector) < 0.005
     )
       throw vesselRefusal(
         "source",
         params.source,
         "the held lip needs an upright axis and a radial rim",
       );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axisVector);
+    const axis: IAutoMovieVector3 =
+      AutoMovieEngineVector3.normalize(axisVector);
     const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       opening.center,
       AutoMovieEngineVector3.scale(UP, params.gap),
     );
-    const tiltAt = (seconds: number): number =>
-      params.tilt *
-      (clock.progress("tipStart", "flowStart", seconds) -
-        clock.progress("flowEnd", "retreatStart", seconds));
+    function tiltAt(seconds: number): number {
+      return (
+        params.tilt *
+        (clock.progress("tipStart", "flowStart", seconds) -
+          clock.progress("flowEnd", "retreatStart", seconds))
+      );
+    }
 
     // The lip on its pivot and the vessel's tilt are the pour's outcome, so
     // the hand holds them as hard task limits, not as an attitude the arm
@@ -187,53 +201,53 @@ export namespace pour {
       relax: clock.at("retreatStart"),
       end: clock.duration,
     };
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.under(context, clock.duration),
-        clock,
-        contact: "flowStart",
-        primitives: [
-          AutoMovieMotionHumanArm.carried({
-            body: context.body,
-            side,
-            from: 0,
-            to: clock.duration,
-            span,
-            // Every stage is the law's own, lengthened by a slower tempo.
-            together: AutoMovieMotionHumanArm.together(
-              context.handover,
-              true,
-              context.tempo,
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.under(context, clock.duration),
+      clock,
+      contact: "flowStart",
+      primitives: [
+        AutoMovieMotionHumanArm.carried({
+          body: context.body,
+          side,
+          from: 0,
+          to: clock.duration,
+          span,
+          // Every stage is the law's own, lengthened by a slower tempo.
+          together: AutoMovieMotionHumanArm.together(
+            context.handover,
+            true,
+            context.tempo,
+          ),
+          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+          weight: (seconds: number): number =>
+            clock.envelope(
+              ["start", "tipStart"],
+              ["retreatStart", "end"],
+              seconds,
             ),
-            rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-            weight: (seconds: number): number =>
-              clock.envelope(
-                ["start", "tipStart"],
-                ["retreatStart", "end"],
-                seconds,
-              ),
-            goal: (
-              _posture: IAutoMovieMotionHumanPosture,
-              seconds: number,
-            ): IAutoMovieHumanLimbGoal => {
-              const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          goal: (
+            _posture: IAutoMovieMotionHumanPosture,
+            seconds: number,
+          ): IAutoMovieHumanLimbGoal => {
+            const rotation: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.multiply(
                 AutoMovieEngineQuaternion.fromAxisAngle(axis, tiltAt(seconds)),
                 wrist.worldRotation,
               );
-              return {
-                point: AutoMovieEngineVector3.subtract(
-                  pivot,
-                  AutoMovieEngineQuaternion.rotateVector(rotation, lipOffset),
-                ),
-                rotation,
-                contact: lipOffset,
-                limits,
-                bend,
-              };
-            },
-          }),
-        ],
-      });
+            return {
+              point: AutoMovieEngineVector3.subtract(
+                pivot,
+                AutoMovieEngineQuaternion.rotateVector(rotation, lipOffset),
+              ),
+              rotation,
+              contact: lipOffset,
+              limits,
+              bend,
+            };
+          },
+        }),
+      ],
+    });
 
     // Read the prepared poses at stage boundaries and midpoints. The lip's
     // projection must stay inside the circular opening while poised above it.
@@ -255,21 +269,25 @@ export namespace pour {
         fitted.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(fitted.worldRotation, lipOffset),
       );
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, opening.center);
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point,
+        opening.center,
+      );
       const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         fitted.worldRotation,
         lip.direction,
       );
-      const expected: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, tiltAt(seconds)),
-        initialUp,
-      );
+      const expected: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.fromAxisAngle(axis, tiltAt(seconds)),
+          initialUp,
+        );
       if (
-        !(
-          Math.hypot(delta.x, delta.z) <= opening.radius &&
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, pivot)) <= 0.025 &&
-          AutoMovieEngineVector3.dot(up, expected) >= TIP_ALIGNMENT
-        )
+        Math.hypot(delta.x, delta.z) > opening.radius ||
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(point, pivot),
+        ) > 0.025 ||
+        AutoMovieEngineVector3.dot(up, expected) < TIP_ALIGNMENT
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -302,29 +320,28 @@ export namespace pour {
     seconds: number,
   ): IAutoMovieMotionHumanPour.ILiquid {
     validateVolumes(params);
-    const start: number =
-      plan.duration *
-      (plan.events.find(
-        (event: IAutoMovieMotionEvent): boolean => event.name === "flowStart",
-      )?.share ?? NaN);
-    const end: number =
-      plan.duration *
-      (plan.events.find(
-        (event: IAutoMovieMotionEvent): boolean => event.name === "flowEnd",
-      )?.share ?? NaN);
+    const flowStart: IAutoMovieMotionEvent | undefined = plan.events.find(
+      (event: IAutoMovieMotionEvent): boolean => event.name === "flowStart",
+    );
+    const flowEnd: IAutoMovieMotionEvent | undefined = plan.events.find(
+      (event: IAutoMovieMotionEvent): boolean => event.name === "flowEnd",
+    );
+    const start: number | null =
+      flowStart === undefined ? null : plan.duration * flowStart.share;
+    const end: number | null =
+      flowEnd === undefined ? null : plan.duration * flowEnd.share;
     if (
-      !(
-        start >= 0 &&
-        end > start &&
-        end <= plan.duration
-      )
+      start === null ||
+      end === null ||
+      start < 0 ||
+      end <= start ||
+      end > plan.duration
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "time",
         value: seconds,
-        reason:
-          "liquid sampling needs a finite time and ordered flow events from a pour plan",
+        reason: "liquid sampling needs ordered flow events from a pour plan",
         fix: "give action-relative seconds and the corresponding pour plan",
       });
     const amount: number =
@@ -356,24 +373,22 @@ const TIP_ALIGNMENT: number = Math.cos((10 * Math.PI) / 180);
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * Admit finite quantities before arithmetic or planning.
+ * Admit quantities before arithmetic or planning.
  */
 function validateVolumes(params: IAutoMovieMotionHumanPour.IParams): void {
   if (
-    !(
-      params.transferMl > 0 &&
-      params.transferMl <= params.sourceMl &&
-      params.targetMl >= 0 &&
-      params.capacityMl > 0 &&
-      params.targetMl <= params.capacityMl
-    )
+    params.transferMl <= 0 ||
+    params.transferMl > params.sourceMl ||
+    params.targetMl < 0 ||
+    params.capacityMl <= 0 ||
+    params.targetMl > params.capacityMl
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transferMl",
       value: params.transferMl,
       reason:
-        "the pour needs finite volumes, enough liquid in the source and a recipient filled no higher than its capacity",
+        "the pour needs volumes, enough liquid in the source and a recipient filled no higher than its capacity",
       fix: "supply the initial fills and capacity in millilitres and discharge at most the available source volume",
     });
 }
@@ -420,12 +435,10 @@ function openingOf(
   );
   const radius: number = Math.hypot(rim.x, rim.z);
   if (
-    !(
-      AutoMovieEngineVector3.dot(up, UP) >= UPRIGHT &&
-      Math.abs(rim.y) <= 0.005 &&
-      radius >= 0.005 &&
-      radius <= 0.15
-    )
+    AutoMovieEngineVector3.dot(up, UP) < UPRIGHT ||
+    Math.abs(rim.y) > 0.005 ||
+    radius < 0.005 ||
+    radius > 0.15
   )
     throw vesselRefusal(
       "target",
@@ -435,7 +448,10 @@ function openingOf(
   return {
     center: AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, mouth.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        mouth.frame.translation,
+      ),
     ),
     radius,
   };

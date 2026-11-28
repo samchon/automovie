@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeStagePracticeSwordProp } from "../AutoMovieArchetypeStagePracticeSwordProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStagePracticeSwordProp } from "../AutoMovieArchetypeStagePracticeSwordProp";
 import { StageBladeConstruction } from "./StageBladeConstruction";
-
+import { StagePracticeSwordPropRecipe } from "./StagePracticeSwordPropRecipe";
 
 /*
  * Padded practice sword silhouette.
@@ -32,7 +32,8 @@ export function createStagePracticeSwordProp(
     (builder, profile) => {
       StageBladeConstruction.roundGuard(builder, profile);
       const { length, shaftRadius }: StageBladeConstruction.IProfile = profile;
-      const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+      const v: typeof AutoMovieEngineVector3.create =
+        AutoMovieEngineVector3.create;
       builder.rod(
         "binding",
         shaftRadius + 0.003,
@@ -41,6 +42,6 @@ export function createStagePracticeSwordProp(
         { color: "#fff0b2" },
       );
     },
-    AutoMovieArchetypeStagePracticeSwordProp.EDGE,
+    StagePracticeSwordPropRecipe.EDGE,
   );
 }

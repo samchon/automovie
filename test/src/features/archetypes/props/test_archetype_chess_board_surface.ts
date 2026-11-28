@@ -38,8 +38,9 @@ export async function test_archetype_chess_board_surface(): Promise<void> {
 
   const files = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
   const ranks = ["1", "2", "3", "4", "5", "6", "7", "8"] as const;
-  const near = (label: string, actual: number, expected: number): void =>
-    TestValidator.predicate(label, Math.abs(actual - expected) <= 1e-9);
+  function near(label: string, actual: number, expected: number): void {
+    return TestValidator.predicate(label, Math.abs(actual - expected) <= 1e-9);
+  }
   TestValidator.equals(
     "one surface and 64 squares",
     board.affordances!.length,

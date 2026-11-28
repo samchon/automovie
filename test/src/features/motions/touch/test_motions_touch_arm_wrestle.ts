@@ -1,14 +1,15 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanSocial
-} from "../../../../../packages/motions/src/lexicon/internal/HumanSocial";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSocial } from "../../../../../packages/motions/src/lexicon/internal/HumanSocial";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -16,11 +17,11 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios:
  *
- * 1. A capsule centred 6 cm above the pad has zero clearance. Move it 5 mm up
- *    or down and observe the matching signed gap. Move it past the pad and
- *    see no bearing.
- * 2. The paired result forwards each side's pad and the authored table,
- *    winner and pin.
+ * 1. A capsule centred 6 cm above the pad has zero clearance. Move it 5 mm up or
+ *    down and observe the matching signed gap. Move it past the pad and see no
+ *    bearing.
+ * 2. The paired result forwards each side's pad and the authored table, winner and
+ *    pin.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases give the tested capsule clearances and the forwarded scene fields.
  * @evidence contracts/development/testing.md#behavioral-verification The seat helper reads a finite pad, and the mutual plan composes two action inputs.
@@ -45,10 +46,12 @@ export function test_motions_touch_arm_wrestle(): void {
     { x: 0.08, y: 0, z: 0.08 },
     { x: -0.08, y: 0, z: 0.08 },
   ];
-  const face: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare> =
-    AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(frame, outline);
-  const gap = (x: number, y: number): number | undefined =>
-    face({ ...frame, position: { x, y, z: 0 } }, elbow)?.clearance;
+  const face: ReturnType<
+    typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+  > = AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(frame, outline);
+  function gap(x: number, y: number): number | undefined {
+    return face({ ...frame, position: { x, y, z: 0 } }, elbow)?.clearance;
+  }
   TestValidator.predicate(
     "the elbow exterior determines contact and signed clearance",
     nclose(gap(0, 0.06)!, 0, 1e-9) &&

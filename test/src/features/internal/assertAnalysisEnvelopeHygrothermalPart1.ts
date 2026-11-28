@@ -14,17 +14,26 @@ import { TestValidator } from "@nestia/e2e";
 import { analysisContext } from "./analysisFixtures";
 import { namedFacts, nclose } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_envelope_hygrothermal.
+/**
+ * Execute the next ordered assertions of test_analysis_envelope_hygrothermal.
  *
  * Scenarios:
- * 1. the envelope reports the steady-state network exactly.
- * 2. the dew point is the Magnus value for the declared indoor air.
- * 3. condensation margins follow the dew point on every assembly.
- * 4. raising the indoor humidity puts exactly the coldest surface at risk.
- * 5. indoor air at the outdoor temperature has no heat flow to apportion.
  *
- * Authored layer resistances give R=1 and 0.8m2K/W, U=1 and 1.25W/(m2K), and 290W total heat including the 40W bridge. Surface temperatures and area-weighted means follow the declared series network. Dew point is independently inverted from NPL's published water Magnus relation; the fitted approximation and declared numeric tolerances limit physical accuracy.
- * Ordinary and higher indoor humidity distinguish safe/risky surface margins; equal indoor/outdoor temperature gives zero heat and an explicit temperature-factor gap. Other moisture absence, airflow and malformed requests belong to later parts.
+ * 1. The envelope reports the steady-state network exactly.
+ * 2. The dew point is the Magnus value for the declared indoor air.
+ * 3. Condensation margins follow the dew point on every assembly.
+ * 4. Raising the indoor humidity puts exactly the coldest surface at risk.
+ * 5. Indoor air at the outdoor temperature has no heat flow to apportion.
+ *
+ * Authored layer resistances give R=1 and 0.8m2K/W, U=1 and 1.25W/(m2K), and
+ * 290W total heat including the 40W bridge. Surface temperatures and
+ * area-weighted means follow the declared series network. Dew point is
+ * independently inverted from NPL's published water Magnus relation; the fitted
+ * approximation and declared numeric tolerances limit physical accuracy.
+ * Ordinary and higher indoor humidity distinguish safe/risky surface margins;
+ * equal indoor/outdoor temperature gives zero heat and an explicit
+ * temperature-factor gap. Other moisture absence, airflow and malformed
+ * requests belong to later parts.
  */
 export function assertAnalysisEnvelopeHygrothermalPart1(): {
   wall: IAutoMovieEnvelopeAssembly;
@@ -56,54 +65,52 @@ export function assertAnalysisEnvelopeHygrothermalPart1(): {
     area: 2,
     position: { x: 2, y: 1.5, z: 0 },
   };
-  const request: (
-    overrides?: Partial<IAutoMovieEnvelopeRequest>,
-  ) => IAutoMovieEnvelopeRequest = (
+  function request(
     overrides: Partial<IAutoMovieEnvelopeRequest> = {},
-  ): IAutoMovieEnvelopeRequest => ({
-    id: "hall-envelope",
-    subject: "space:hall",
-    inputRevision: "r7",
-    context,
-    instant: "noon",
-    indoor: { airTemperature: 20, relativeHumidity: 0.5 },
-    assemblies: [wall, glazing],
-    bridges: [
-      {
-        id: "lintel",
-        assembly: "glazing",
-        linearTransmittance: 0.5,
-        length: 4,
-      },
-    ],
-    targets: [],
-    ...overrides,
-  });
-  const study: (overrides?: Partial<IAutoMovieEnvelopeRequest>) => {
+  ): IAutoMovieEnvelopeRequest {
+    return {
+      id: "hall-envelope",
+      subject: "space:hall",
+      inputRevision: "r7",
+      context,
+      instant: "noon",
+      indoor: { airTemperature: 20, relativeHumidity: 0.5 },
+      assemblies: [wall, glazing],
+      bridges: [
+        {
+          id: "lintel",
+          assembly: "glazing",
+          linearTransmittance: 0.5,
+          length: 4,
+        },
+      ],
+      targets: [],
+      ...overrides,
+    };
+  }
+  function study(overrides: Partial<IAutoMovieEnvelopeRequest> = {}): {
     thermal: IAutoMovieAnalysisRun;
     moisture: IAutoMovieAnalysisRun;
-  } = (
-    overrides: Partial<IAutoMovieEnvelopeRequest> = {},
-  ): { thermal: IAutoMovieAnalysisRun; moisture: IAutoMovieAnalysisRun } =>
-    AutoMovieEngineAnalysis.envelope({ request: request(overrides) });
-  const metrics: (run: IAutoMovieAnalysisRun) => IAutoMovieAnalysisMetric[] = (
-    run: IAutoMovieAnalysisRun,
-  ): IAutoMovieAnalysisMetric[] =>
-    run.outcome.status === "solved" ? run.outcome.metrics : [];
-  const of: (run: IAutoMovieAnalysisRun, key: string) => number | null = (
-    run: IAutoMovieAnalysisRun,
-    key: string,
-  ): number | null =>
-    metrics(run).find(
-      (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-    )?.value ?? null;
-  const statusOf: (run: IAutoMovieAnalysisRun, key: string) => string = (
-    run: IAutoMovieAnalysisRun,
-    key: string,
-  ): string =>
-    metrics(run).find(
-      (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-    )?.status ?? "absent";
+  } {
+    return AutoMovieEngineAnalysis.envelope({ request: request(overrides) });
+  }
+  function metrics(run: IAutoMovieAnalysisRun): IAutoMovieAnalysisMetric[] {
+    return run.outcome.success ? run.outcome.metrics : [];
+  }
+  function of(run: IAutoMovieAnalysisRun, key: string): number | null {
+    return (
+      metrics(run).find(
+        (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
+      )?.value ?? null
+    );
+  }
+  function statusOf(run: IAutoMovieAnalysisRun, key: string): string {
+    return (
+      metrics(run).find(
+        (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
+      )?.status ?? "absent"
+    );
+  }
 
   const base: {
     thermal: IAutoMovieAnalysisRun;
@@ -146,20 +153,18 @@ export function assertAnalysisEnvelopeHygrothermalPart1(): {
           base.moisture,
           "envelope.interstitialCondensation",
         ),
-        warnings:
-          base.thermal.outcome.status === "solved"
-            ? base.thermal.outcome.warnings
-            : [],
-        field:
-          base.thermal.outcome.status === "solved"
-            ? base.thermal.outcome.samples.map(
-                (sample: IAutoMovieAnalysisSample): (string | number)[] => [
-                  sample.id,
-                  sample.key,
-                  sample.value,
-                ],
-              )
-            : [],
+        warnings: base.thermal.outcome.success
+          ? base.thermal.outcome.warnings
+          : [],
+        field: base.thermal.outcome.success
+          ? base.thermal.outcome.samples.map(
+              (sample: IAutoMovieAnalysisSample): (string | number)[] => [
+                sample.id,
+                sample.key,
+                sample.value,
+              ],
+            )
+          : [],
       };
       return (
         typeof observed === "object" &&
@@ -291,15 +296,14 @@ export function assertAnalysisEnvelopeHygrothermalPart1(): {
       } = {
         safe: of(base.moisture, "envelope.condensationRisk"),
         atRisk: of(dry.moisture, "envelope.condensationRisk"),
-        wetSurface:
-          dry.moisture.outcome.status === "solved"
-            ? dry.moisture.outcome.samples
-                .filter(
-                  (sample: IAutoMovieAnalysisSample): boolean =>
-                    sample.value <= 0,
-                )
-                .map((sample: IAutoMovieAnalysisSample): string => sample.id)
-            : [],
+        wetSurface: dry.moisture.outcome.success
+          ? dry.moisture.outcome.samples
+              .filter(
+                (sample: IAutoMovieAnalysisSample): boolean =>
+                  sample.value <= 0,
+              )
+              .map((sample: IAutoMovieAnalysisSample): string => sample.id)
+          : [],
       };
       return (
         typeof observed === "object" &&
@@ -338,12 +342,11 @@ export function assertAnalysisEnvelopeHygrothermalPart1(): {
       } = {
         heatLoss: of(isothermal.thermal, "envelope.heatLoss"),
         share: statusOf(isothermal.thermal, "envelope.thermalBridgeShare"),
-        warnings:
-          isothermal.thermal.outcome.status === "solved"
-            ? isothermal.thermal.outcome.warnings.map(
-                (warning: IAutoMovieAnalysisWarning): string => warning.code,
-              )
-            : [],
+        warnings: isothermal.thermal.outcome.success
+          ? isothermal.thermal.outcome.warnings.map(
+              (warning: IAutoMovieAnalysisWarning): string => warning.code,
+            )
+          : [],
         surface: of(isothermal.thermal, "envelope.surfaceTemperature"),
       };
       return (

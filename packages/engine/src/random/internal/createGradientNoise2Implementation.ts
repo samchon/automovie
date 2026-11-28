@@ -1,9 +1,9 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
+import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
 import { admitNoiseCoordinate } from "./admitNoiseCoordinate";
 import { createRandomImplementation } from "./createRandomImplementation";
 import { fadeGradientNoise } from "./fadeGradientNoise";
-import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
 
 /*
  * Seeded two-dimensional gradient noise, a smooth non-periodic value over the
@@ -35,7 +35,7 @@ import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
  * value times `2 / sqrt(2)`, clamped to [-1, 1] only to absorb rounding.
  * Parameter seed: Sixteen hexadecimal digits, as `deriveSeedValue` returns.
  * Returns: The noise, taking plan coordinates in lattice cells; it throws
- * naming `x` or `y` when a coordinate is not finite or exceeds `짹B`.
+ * naming `x` or `y` when a coordinate leaves `±B`.
  */
 export function createGradientNoise2Implementation(
   seed: string,
@@ -46,18 +46,13 @@ export function createGradientNoise2Implementation(
 
   // The dot product of corner (i, j)'s unit gradient with the offset (u, v)
   // from that corner; the gradient's angle is the corner's first 32-bit word.
-  const corner: (i: number, j: number, u: number, v: number) => number = (
-    i: number,
-    j: number,
-    u: number,
-    v: number,
-  ): number => {
+  function corner(i: number, j: number, u: number, v: number): number {
     const angle: number =
       (random.uint32((i + bound) * radix + (j + bound)) / 4294967296) *
       2 *
       Math.PI;
     return Math.cos(angle) * u + Math.sin(angle) * v;
-  };
+  }
   return (x: number, y: number): number => {
     admitNoiseCoordinate("x", x, 1, bound);
     admitNoiseCoordinate("y", y, 1, bound);

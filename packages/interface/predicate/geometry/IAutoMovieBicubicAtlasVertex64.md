@@ -43,3 +43,4 @@ The documented normal is the normalized U-by-V cross product or an exact zero ve
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The flag reports local immersion and distinguishes a finite singular sample from a regular one.
+

@@ -1,19 +1,16 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarry, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanTrunk
-} from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import {
-  carry
-} from "../../../../../packages/motions/src/carrying/internal/carry";
-import {
-  carryPlace
-} from "../../../../../packages/motions/src/carrying/internal/carryPlace";
-import {
-  loadedWalkPace
-} from "../../../../../packages/motions/src/carrying/internal/loadedWalkPace";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarry,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { carry } from "../../../../../packages/motions/src/carrying/internal/carry";
+import { carryPlace } from "../../../../../packages/motions/src/carrying/internal/carryPlace";
+import { loadedWalkPace } from "../../../../../packages/motions/src/carrying/internal/loadedWalkPace";
+import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -166,8 +163,11 @@ namespace part_carry_tilt {
       forearmRadius: 0.04,
     };
     const body: { measure: typeof measure } = { measure };
-    const lean: (offset: number) => number = (offset: number): number =>
-      (Math.asin((0.1 * offset) / (0.678 * 0.626 * 0.55)) * 180) / Math.PI;
+    function lean(offset: number): number {
+      return (
+        (Math.asin((0.1 * offset) / (0.678 * 0.626 * 0.55)) * 180) / Math.PI
+      );
+    }
     TestValidator.predicate(
       "the lean",
       nclose(carry.tilt(body, "oneHand", 0.1), lean(0.2), ROUNDING) &&
@@ -183,7 +183,8 @@ namespace part_carry_tilt {
         (Math.asin(0.01 / 0.57) * 180) / Math.PI,
         ROUNDING,
       ) &&
-        hung.lower[0] === AutoMovieEngineDefaultHumanoidRom.rightLowerArm!.flexion!.min &&
+        hung.lower[0] ===
+          AutoMovieEngineDefaultHumanoidRom.rightLowerArm!.flexion!.min &&
         carry.hang({ measure: { ...measure, shoulderHalfWidth: 0.3 } }, "left")
           .upper[1] === 0,
     );
@@ -239,10 +240,9 @@ namespace part_loaded_walk_pace {
  *
  * 1. On a posed body, read the two-hand, push and loaded-hip positions and
  *    normals. The one-hand mode leaves its free hand without a placed goal.
- * 2. Compare one-hand, hip, two-hand and push lean for a tenth-body-mass
- *    load. Check thigh clearance for a hanging arm.
- * 3. Compare unloaded speed, the transition midpoint and saturated loaded
- *    pace.
+ * 2. Compare one-hand, hip, two-hand and push lean for a tenth-body-mass load.
+ *    Check thigh clearance for a hanging arm.
+ * 3. Compare unloaded speed, the transition midpoint and saturated loaded pace.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the placed hand frames, load fraction and range of tested pace.
  * @evidence contracts/development/testing.md#behavioral-verification The placement, lean, hang and pace helpers each receive distinct small fixtures with measured body geometry.

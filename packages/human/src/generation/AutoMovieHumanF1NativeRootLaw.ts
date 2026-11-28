@@ -1,18 +1,8 @@
 import {
-  AutoMovieHumanF1NativeRootClock as Clock,
-} from "./f1/AutoMovieHumanF1NativeRootClock";
-import {
-  AutoMovieHumanF1NativeRootControl as Control,
-} from "./f1/AutoMovieHumanF1NativeRootControl";
-import {
-  AutoMovieHumanF1NativeRootLevel as Level,
-} from "./f1/AutoMovieHumanF1NativeRootLevel";
-import { AutoMovieHumanF1NativeRootResolve } from "./f1/AutoMovieHumanF1NativeRootResolve";
-import {
-  AutoMovieEngineConstructionPortCurve as PortCurve,
+  AutoMovieEngineSolidVector,
   AutoMovieEngineLoftViewFullSource as Full,
   AutoMovieEngineNaturalSpline as Natural,
-  AutoMovieEngineSolidVector,
+  AutoMovieEngineConstructionPortCurve as PortCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -24,19 +14,34 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-/** Qualified shared-original root construction; every native entry consumes this same coordinated law. */
-export namespace AutoMovieHumanF1NativeRootLaw {
+import { AutoMovieHumanF1NativeRootClock as Clock } from "./f1/AutoMovieHumanF1NativeRootClock";
+import { AutoMovieHumanF1NativeRootControl as Control } from "./f1/AutoMovieHumanF1NativeRootControl";
+import { AutoMovieHumanF1NativeRootLevel as Level } from "./f1/AutoMovieHumanF1NativeRootLevel";
+import { AutoMovieHumanF1NativeRootResolve } from "./f1/AutoMovieHumanF1NativeRootResolve";
 
+/**
+ * Qualified shared-original root construction; every native entry consumes this
+ * same coordinated law.
+ */
+export namespace AutoMovieHumanF1NativeRootLaw {
   /** Same complete-control target owner used by actual source construction. */
   export const targets: typeof Control.targets = Control.targets;
   /** Original-residual-preserving native coordinate increment. */
   export const address: typeof Control.address = Control.address;
   /** Actual admitted periodic phase graph and original-clock inverse. */
   export const phaseCurve: typeof Clock.phaseCurve = Clock.phaseCurve;
-  /** Existing-pole positive radial graph, retaining original target inverse addresses. */
+  /**
+   * Existing-pole positive radial graph, retaining original target inverse
+   * addresses.
+   */
   export const reclock: typeof Clock.reclock = Clock.reclock;
-  /** Original source controls and exact existing operator correspondence, prepared once without lofting. */
-  export function calibrate(input: IAutoMovieHumanF1NativeRoot.IOriginal): IAutoMovieHumanF1NativeRoot.ICalibration {
+  /**
+   * Original source controls and exact existing operator correspondence,
+   * prepared once without lofting.
+   */
+  export function calibrate(
+    input: IAutoMovieHumanF1NativeRoot.IOriginal,
+  ): IAutoMovieHumanF1NativeRoot.ICalibration {
     if (
       input.count < 4 ||
       !Number.isInteger(input.count) ||
@@ -46,14 +51,19 @@ export namespace AutoMovieHumanF1NativeRootLaw {
       throw new Error(
         "complete original root clock/rail required: " + input.name,
       );
-    const parentReader: IAutoMovieLoftViewFullSource.IReader = Full.create(input.parent);
-    const childReader: IAutoMovieLoftViewFullSource.IReader = Full.create(input.child);
+    const parentReader: IAutoMovieLoftViewFullSource.IReader = Full.create(
+      input.parent,
+    );
+    const childReader: IAutoMovieLoftViewFullSource.IReader = Full.create(
+      input.child,
+    );
     const charts: [number, number][] = PortCurve.chart(
       input.loop,
       input.count,
     ).addresses;
     const parent: AutoMovieVector3Tuple[] = charts.map(
-      ([s, t]: [number, number]): AutoMovieVector3Tuple => parentReader.point(s, t),
+      ([s, t]: [number, number]): AutoMovieVector3Tuple =>
+        parentReader.point(s, t),
     );
     const childRail: (phase: number) => number =
       input.rails.length === 1
@@ -65,21 +75,41 @@ export namespace AutoMovieHumanF1NativeRootLaw {
       into: 1,
       along: childRail,
     };
-    const phases: number[] | string = PortCurve.correspondence(
+    const phasesResult = PortCurve.correspondence(
       side,
       parent,
       input.correspondence,
     );
+    const phases: number[] | string = phasesResult.success
+      ? phasesResult.value
+      : phasesResult.reason;
     if (typeof phases === "string")
       throw new Error(input.name + ": original " + phases);
     const child: AutoMovieVector3Tuple[] = phases.map(
-      (phase: number): AutoMovieVector3Tuple => childReader.point(childRail(phase), phase),
+      (phase: number): AutoMovieVector3Tuple =>
+        childReader.point(childRail(phase), phase),
     );
-    const level: IAutoMovieHumanF1NativeRoot.ILevelOriginal = Level.original(input, parentReader, charts, parent);
-    return { input, charts, parent, child, childPhases: phases, childRail, level };
+    const level: IAutoMovieHumanF1NativeRoot.ILevelOriginal = Level.original(
+      input,
+      parentReader,
+      charts,
+      parent,
+    );
+    return {
+      input,
+      charts,
+      parent,
+      child,
+      childPhases: phases,
+      childRail,
+      level,
+    };
   }
 
-  /** One range-independent course followed by one actual native root-control resolution. */
+  /**
+   * One range-independent course followed by one actual native root-control
+   * resolution.
+   */
   export function prepare(
     original: IAutoMovieHumanF1NativeRoot.ICalibration,
     parent: IAutoMovieViewPart,
@@ -107,7 +137,9 @@ export namespace AutoMovieHumanF1NativeRootLaw {
       axis: mapper.axis(original.input.child.axis, delta),
       cutterAxis: (axis: IAutoMovieViewAxis.IAxis): IAutoMovieViewAxis.IAxis =>
         mapper.axis(axis, delta),
-      resolve: (candidate: IAutoMovieViewPart): IAutoMovieHumanF1NativeRoot.IRootSpec =>
+      resolve: (
+        candidate: IAutoMovieViewPart,
+      ): IAutoMovieHumanF1NativeRoot.IRootSpec =>
         AutoMovieHumanF1NativeRootResolve.resolve({
           original,
           parent,
@@ -123,7 +155,10 @@ export namespace AutoMovieHumanF1NativeRootLaw {
   /*
    * Direct complete native source adapter used only by the existing original clock calculation.
    */
-  function surface(name: string, reader: IAutoMovieLoftViewFullSource.IReader): IAutoMovieSolidSurface {
+  function surface(
+    name: string,
+    reader: IAutoMovieLoftViewFullSource.IReader,
+  ): IAutoMovieSolidSurface {
     return {
       name,
       period: turn,

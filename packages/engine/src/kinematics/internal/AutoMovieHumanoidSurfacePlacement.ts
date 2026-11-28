@@ -15,14 +15,7 @@ export namespace AutoMovieHumanoidSurfacePlacement {
   /*
    * Place the admitted frame, including its optional forward vector.
    */
-  export function run(
-    frame: IFrame,
-    bone: IBone,
-  ): {
-    point: IAutoMovieVector3;
-    normal: IAutoMovieVector3;
-    forward?: IAutoMovieVector3;
-  } {
+  export function run(frame: IFrame, bone: IBone): IRunResult {
     const placed: ReturnType<typeof AutoMovieHumanoidSurfacePlacement.run> =
       AutoMovieHumanoidSurfacePlacement.pointNormal(frame, bone);
     if (frame.forward !== undefined)
@@ -59,20 +52,33 @@ export namespace AutoMovieHumanoidSurfacePlacement {
     frame: Pick<IFrame, "normal">,
     bone: Pick<IBone, "worldRotation">,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.normal);
+    return AutoMovieEngineQuaternion.rotateVector(
+      bone.worldRotation,
+      frame.normal,
+    );
   }
 
   /*
    * Fresh world point/normal only; forward is not observed.
    */
-  export function pointNormal(
-    frame: IFrame,
-    bone: IBone,
-  ): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } {
+  export function pointNormal(frame: IFrame, bone: IBone): IPointNormalResult {
     return {
       point: point(frame, bone),
       normal: normal(frame, bone),
     };
+  }
+
+  /** The result of `run`. */
+  export interface IRunResult {
+    point: IAutoMovieVector3;
+    normal: IAutoMovieVector3;
+    forward?: IAutoMovieVector3;
+  }
+
+  /** The result of `pointNormal`. */
+  export interface IPointNormalResult {
+    point: IAutoMovieVector3;
+    normal: IAutoMovieVector3;
   }
 }
 

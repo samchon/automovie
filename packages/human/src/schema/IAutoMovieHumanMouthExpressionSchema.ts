@@ -5,9 +5,11 @@ import type { IAutoMovieHumanTongueExpressionSchema } from "./IAutoMovieHumanTon
 import type { IAutoMovieHumanVisemeWeightsSchema } from "./IAutoMovieHumanVisemeWeightsSchema";
 
 /**
- * Optional named lip actions, tongue controls and viseme weights for a typia
- * validator or schema. The clinical jaw channels belong to the pose. Select
- * the mouth fields supported by the receiving operation.
+ * Typia admission/schema metadata for IAutoMovieHumanMouthExpression. The
+ * canonical shape belongs to interface; this refinement adds its existing
+ * ranges and nested schema metadata. Import this schema type when generating
+ * validators or schemas: the plain canonical type intentionally carries no
+ * typia dependency.
  */
 export type IAutoMovieHumanMouthExpressionSchema =
   IAutoMovieHumanMouthExpression & {
@@ -17,6 +19,6 @@ export type IAutoMovieHumanMouthExpressionSchema =
     /** Tongue position. */
     tongue?: IAutoMovieHumanTongueExpressionSchema;
 
-    /** Weights by viseme for consumers that accept them. */
+    /** Viseme blend weights, an alternative speech description. */
     visemes?: IAutoMovieHumanVisemeWeightsSchema;
   };

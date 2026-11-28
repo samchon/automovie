@@ -12,6 +12,8 @@ import { polygonDoubleArea } from "../../architecture/internal/polygonDoubleArea
  * Parameter polygon: Page corners in metres.
  * Returns: The enclosed area in square metres.
  */
-export const drawingPolygonArea = (
+export function drawingPolygonArea(
   polygon: readonly IAutoMovieDrawingPoint[],
-): number => Math.abs(polygonDoubleArea(polygon)) / 2;
+): number {
+  return Math.abs(polygonDoubleArea(polygon)) / 2;
+}

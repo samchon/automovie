@@ -1,7 +1,7 @@
 import {
   IAutoMovieDesignScaleCandidate,
   IAutoMovieDesignSourceFrame,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -11,16 +11,15 @@ import { validateTransformScalars } from "../../validation/internal/validateTran
 /*
  * Validate how one source frame of an observed design reference is read.
  *
- * A frame states its own sheet: a known view, a whole page number from 1, a
- * null or non-blank level, a finite positive width and height, and an anchor
- * inside those bounds. Its scale readings need unique ids, a finite positive
- * `metersPerUnit`, a confidence in [0, 1] and a non-blank basis, and a settled
- * `scale` must name one of them; leaving it null is how an unknown scale is
- * recorded. `axisX`, `axisY`, `up` and a present `north` must be finite
- * non-zero directions, `axisX` and `axisY` must not be parallel, the origin
- * must be finite, and a present transform must have finite components, a unit
- * rotation and a positive scale. Every finding is pushed to `collector` under
- * `path`; nothing throws.
+ * A frame states its own sheet: a page number from 1, a null or non-blank
+ * level, a positive width and height, and an anchor inside those bounds. Its
+ * scale readings need unique ids, a positive `metersPerUnit`, a confidence in
+ * [0, 1] and a non-blank basis, and a settled `scale` must name one of them;
+ * leaving it null is how an unknown scale is recorded. `axisX`, `axisY`, `up`
+ * and a present `north` must be non-zero directions, `axisX` and `axisY` must
+ * not be parallel, and a present transform must have a unit rotation and a
+ * positive scale. Every finding is pushed to `collector` under `path`; nothing
+ * throws.
  * Parameter frame: Frame to validate.
  * Parameter path: Violation path of the frame, such as `$input.frames[0]`.
  * Parameter collector: Sink that receives the violations.
@@ -28,21 +27,13 @@ import { validateTransformScalars } from "../../validation/internal/validateTran
 export function validateDesignSourceFrame(
   frame: IAutoMovieDesignSourceFrame,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink.IDirectionRangeRotationText,
 ): void {
-  const view: unknown = frame.view;
-  if (typeof view !== "string" || !Object.hasOwn(DESIGN_FRAME_VIEWS, view))
-    collector.push(
-      "type",
-      `${path}.view`,
-      `unknown source frame view "${String(view)}"`,
-      view,
-    );
   if (frame.page < 1)
     collector.push(
       "range",
       `${path}.page`,
-      `source frame page must be a whole number >= 1, but was ${frame.page}`,
+      `source frame page must be >= 1, but was ${frame.page}`,
       frame.page,
     );
   if (frame.level !== null && frame.level.trim() === "")
@@ -57,7 +48,7 @@ export function validateDesignSourceFrame(
       collector.push(
         "range",
         `${path}.bounds.${axis}`,
-        `source frame ${axis} must be a finite number > 0, but was ${frame.bounds[axis]}`,
+        `source frame ${axis} must be > 0, but was ${frame.bounds[axis]}`,
         frame.bounds[axis],
       );
   for (const axis of ["x", "y"] as const) {
@@ -85,7 +76,7 @@ export function validateDesignSourceFrame(
         collector.push(
           "range",
           `${candidatePath}.metersPerUnit`,
-          `scale candidate metersPerUnit must be a finite number > 0, but was ${candidate.metersPerUnit}`,
+          `scale candidate metersPerUnit must be > 0, but was ${candidate.metersPerUnit}`,
           candidate.metersPerUnit,
         );
       collector.range(
@@ -149,19 +140,6 @@ export function validateDesignSourceFrame(
       collector,
     });
 }
-
-/*
- * Drawing families recognized in raw frame data.
- */
-const DESIGN_FRAME_VIEWS: Readonly<
-  Record<IAutoMovieDesignSourceFrame["view"], true>
-> = {
-  plan: true,
-  section: true,
-  elevation: true,
-  detail: true,
-  perspective: true,
-};
 
 /*
  * Direction length floor and unit-dot slack from parallel.

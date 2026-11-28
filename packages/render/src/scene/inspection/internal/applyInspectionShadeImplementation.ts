@@ -1,10 +1,10 @@
 import type { AutoMovieInspectionShade } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionPalette } from "../../AutoMovieRenderInspectionPalette";
 import type { IAutoMovieRenderModeHandle } from "../../IAutoMovieRenderModeHandle";
 import { applyRenderMode } from "../../internal/applyRenderMode";
 import { overrideRenderModeMaterials } from "../../internal/overrideRenderModeMaterials";
-import { AutoMovieRenderInspectionPalette } from "../../AutoMovieRenderInspectionPalette";
 
 /*
  * Colour every surface of a scene by an inspection shade, and return the call
@@ -25,18 +25,7 @@ import { AutoMovieRenderInspectionPalette } from "../../AutoMovieRenderInspectio
 export function applyInspectionShadeImplementation(
   scene: THREE.Scene,
   shade: AutoMovieInspectionShade,
-): {
-  /*
-   * Bring the shade to the scene as it stands now; call it after every change
-   * of the scene and before drawing.
-   */
-  update: () => void;
-
-  /*
-   * Put the scene's own materials back and release the shade.
-   */
-  restore: () => void;
-} {
+): IApplyInspectionShadeImplementationResult {
   const pass: IAutoMovieRenderModeHandle =
     shade === "clay"
       ? overrideRenderModeMaterials(
@@ -57,10 +46,14 @@ export function applyInspectionShadeImplementation(
               new THREE.ShaderMaterial({
                 uniforms: {
                   frontColor: {
-                    value: new THREE.Color(AutoMovieRenderInspectionPalette.front),
+                    value: new THREE.Color(
+                      AutoMovieRenderInspectionPalette.front,
+                    ),
                   },
                   backColor: {
-                    value: new THREE.Color(AutoMovieRenderInspectionPalette.back),
+                    value: new THREE.Color(
+                      AutoMovieRenderInspectionPalette.back,
+                    ),
                   },
                 },
                 vertexShader: VERTEX,
@@ -113,3 +106,16 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
+
+interface IApplyInspectionShadeImplementationResult {
+  /*
+   * Bring the shade to the scene as it stands now; call it after every change
+   * of the scene and before drawing.
+   */
+  update: () => void;
+
+  /*
+   * Put the scene's own materials back and release the shade.
+   */
+  restore: () => void;
+}

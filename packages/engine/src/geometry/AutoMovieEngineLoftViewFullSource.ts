@@ -5,6 +5,7 @@ import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -46,25 +47,26 @@ export namespace AutoMovieEngineLoftViewFullSource {
     /*
      * Each capability admits the actual owned physical domain before reading.
      */
-    const admit = (s: number): void => {
+    function admit(s: number): void {
       if (s < domain[0] || s > domain[1])
         throw new AutoMovieEngineLoftAdmissionError(
           "Full native query is outside its actual source domain.",
         );
-    };
+    }
 
     /*
      * Value preparation requests no physical-station derivatives.
      */
-    const station = (s: number): Station => {
+    function station(s: number): Station {
       const prior: Station | undefined = stations.find(
         (entry: Station): boolean => entry.s === s,
       );
       if (prior !== undefined) return prior;
-      const values: IAutoMovieLoftViewRead.IValues | string =
+      const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
         AutoMovieEngineLoftViewRead.values(source, s);
-      if (typeof values === "string")
-        throw new AutoMovieEngineLoftAdmissionError(values);
+      if (!reading.success)
+        throw new AutoMovieEngineLoftAdmissionError(reading.reason);
+      const values: IAutoMovieLoftViewRead.IValues = reading.value;
       const frame: IAutoMovieLoftSectionFrame = axis.at(s);
 
       const pole: boolean = source.caps.some(
@@ -86,7 +88,7 @@ export namespace AutoMovieEngineLoftViewFullSource {
       stations.unshift(next);
       if (stations.length > 8) stations.pop();
       return next;
-    };
+    }
 
     return {
       domain,
@@ -99,7 +101,13 @@ export namespace AutoMovieEngineLoftViewFullSource {
           local === null
             ? [...at.frame.origin]
             : AutoMovieEngineLoftFrame.place(at.frame, local[0], local[1]);
-        AutoMovieEngineLoftReliefCompose.point(p, reliefs, s, t, at.local === null);
+        AutoMovieEngineLoftReliefCompose.point(
+          p,
+          reliefs,
+          s,
+          t,
+          at.local === null,
+        );
         return p;
       },
       jet: (s: number, t: number): IAutoMovieSolidSurface.IJet => {
@@ -113,10 +121,11 @@ export namespace AutoMovieEngineLoftViewFullSource {
           throw new AutoMovieEngineLoftAdmissionError(
             "The collapsed original pole has no regular physical2 chart.",
           );
-        const bare: IAutoMovieSolidSurface.IJet | string =
+        const original: IAutoMovieResult<IAutoMovieSolidSurface.IJet> =
           loftViewWorldJet(source, axis, s, t);
-        if (typeof bare === "string")
-          throw new AutoMovieEngineLoftAdmissionError(bare);
+        if (!original.success)
+          throw new AutoMovieEngineLoftAdmissionError(original.reason);
+        const bare: IAutoMovieSolidSurface.IJet = original.value;
         const full: IAutoMovieLoftSurfaceJet = {
           p: bare.p,
           s: bare.u,

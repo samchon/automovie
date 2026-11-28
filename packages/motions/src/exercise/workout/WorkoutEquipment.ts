@@ -17,7 +17,6 @@ import { WorkoutFloor } from "./WorkoutFloor";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutEquipmentData } from "./internal/WorkoutEquipmentData";
 
-
 /*
  * The exercises of the workout law that are done on a box or a bench the author
  * names (`on`): the step-up, the incline push-up (the hands on the bench), the
@@ -119,7 +118,7 @@ export namespace WorkoutEquipment {
           body.measure.thigh * (1 - Math.cos((STEP * Math.PI) / 180));
         // A box top under the floor is no step up, and one above the lifted
         // foot's reach is too high: both are refused, the range stated.
-        if (!(height >= 0 && height <= reach))
+        if (height < 0 || height > reach)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: "on",
@@ -288,10 +287,12 @@ export namespace WorkoutEquipment {
   /*
    * The support's height above the floor.
    */
-  const high = (
+  function high(
     body: IAutoMovieMotionHumanBody,
     support: number | undefined,
-  ): number => support ?? DEFAULT * body.measure.stature;
+  ): number {
+    return support ?? DEFAULT * body.measure.stature;
+  }
 
   /*
    * A straight body on its hands and toes at a pitch, the arms hanging to the
@@ -317,12 +318,16 @@ export namespace WorkoutEquipment {
   /*
    * Degrees to radians.
    */
-  const rad = (degrees: number): number => (degrees * Math.PI) / 180;
+  function rad(degrees: number): number {
+    return (degrees * Math.PI) / 180;
+  }
 
   /*
    * Radians to degrees.
    */
-  const deg = (radians: number): number => (radians * 180) / Math.PI;
+  function deg(radians: number): number {
+    return (radians * 180) / Math.PI;
+  }
 
   /*
    * A hip thrust's two postures on a body and an edge: the bottom, then the
@@ -335,10 +340,10 @@ export namespace WorkoutEquipment {
    * bottom the trunk is turned further down and the two-link leg is solved from
    * the hip joints onto the lockout's ankles.
    */
-  const thrust = (
+  function thrust(
     body: IAutoMovieMotionHumanBody,
     support: number | undefined,
-  ): IAutoMovieMotionHumanExerciseKey.IKey[] => {
+  ): IAutoMovieMotionHumanExerciseKey.IKey[] {
     const lying: IAutoMovieMotionHumanPosture = WorkoutEquipmentData.flat(body);
     const bones: ReturnType<typeof StrikingBody.trunk> = StrikingBody.trunk(
       body,
@@ -346,7 +351,12 @@ export namespace WorkoutEquipment {
       undefined,
       new Set<AutoMovieHumanoidBone>([...WorkoutEquipmentData.BACK, ...HIPS]),
     );
-    const pivot: IAutoMovieVector3 = ExerciseKey.mean(body, lying, WorkoutEquipmentData.BACK, bones);
+    const pivot: IAutoMovieVector3 = ExerciseKey.mean(
+      body,
+      lying,
+      WorkoutEquipmentData.BACK,
+      bones,
+    );
     const hip: IAutoMovieVector3 = ExerciseKey.mean(body, lying, HIPS, bones);
     const along: number = Math.abs(hip.z - pivot.z);
     const up: number = hip.y - pivot.y;
@@ -356,17 +366,22 @@ export namespace WorkoutEquipment {
     const backed: number = knockdown.rest(body, lying) + pivot.y;
     const top: number = edge + backed;
     // The hip joints from the back's joint with the trunk turned down.
-    const hips = (angle: number): IThrustHipsResult => ({
-      forth: along * Math.cos(rad(angle)) + up * Math.sin(rad(angle)),
-      up: -along * Math.sin(rad(angle)) + up * Math.cos(rad(angle)),
-    });
+    function hips(angle: number): IThrustHipsResult {
+      return {
+        forth: along * Math.cos(rad(angle)) + up * Math.sin(rad(angle)),
+        up: -along * Math.sin(rad(angle)) + up * Math.cos(rad(angle)),
+      };
+    }
     // The ankles above their standing height at a lockout of that angle.
-    const over = (angle: number): number =>
-      top +
-      hips(angle).up -
-      thigh * Math.sin(rad(angle)) -
-      shank -
-      body.measure.ankleHeight;
+    function over(angle: number): number {
+      return (
+        top +
+        hips(angle).up -
+        thigh * Math.sin(rad(angle)) -
+        shank -
+        body.measure.ankleHeight
+      );
+    }
     if (over(-RISEN) < 0 || over(SUNK) > 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -434,7 +449,7 @@ export namespace WorkoutEquipment {
         { knee: 90 - locked, elbow: 30 },
       ),
     ];
-  };
+  }
 }
 
 /*

@@ -9,7 +9,7 @@ export interface IAutoMovieRenderMaterialOverlayShading {
   blend: "multiply" | "replace";
 
   /** Linear factors on the image's colour. */
-  colorFactor: { r: number; g: number; b: number };
+  colorFactor: IAutoMovieRenderMaterialOverlayShading.IColorFactor;
 
   /** Roughness where it covers, or `null` to keep the material's. */
   roughness: number | null;
@@ -22,4 +22,12 @@ export interface IAutoMovieRenderMaterialOverlayShading {
 
   /** Factor on the coverage and the slopes, `[0, 1]`. */
   strength: number;
+}
+
+export namespace IAutoMovieRenderMaterialOverlayShading {
+  export interface IColorFactor {
+    r: number;
+    g: number;
+    b: number;
+  }
 }

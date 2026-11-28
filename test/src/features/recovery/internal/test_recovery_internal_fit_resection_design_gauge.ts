@@ -1,5 +1,8 @@
 import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
-import { AutoMovieRecoveryCameraMap, AutoMovieRecoveryCameraGeometry } from "@automovie/recovery";
+import {
+  AutoMovieRecoveryCameraGeometry,
+  AutoMovieRecoveryCameraMap,
+} from "@automovie/recovery";
 import { TestValidator } from "@nestia/e2e";
 
 import { createRecoveryMapNumericalFixture } from "../../internal/createRecoveryMapNumericalFixture";
@@ -33,14 +36,15 @@ export function test_recovery_internal_fit_resection_design_gauge(): void {
       pixel[1] + 0.05 * Math.cos(2 * at + 1),
     ],
   );
-  const fitted: ReturnType<typeof AutoMovieRecoveryCameraGeometry.fitResectionDesign> =
-    AutoMovieRecoveryCameraGeometry.fitResectionDesign(
-      fixture.points,
-      pixels,
-      chart.inverse,
-      fixture.input.policy,
-      fixture.input.budget,
-    );
+  const fitted: ReturnType<
+    typeof AutoMovieRecoveryCameraGeometry.fitResectionDesign
+  > = AutoMovieRecoveryCameraGeometry.fitResectionDesign(
+    fixture.points,
+    pixels,
+    chart.inverse,
+    fixture.input.policy,
+    fixture.input.budget,
+  );
   TestValidator.predicate(
     "noise distinguishes projective and rigid blocks",
     fitted.projectionError > 1e-5 &&
@@ -73,22 +77,26 @@ export function test_recovery_internal_fit_resection_design_gauge(): void {
   for (const [scale, worldRotation, offset] of transforms) {
     const points: [number, number, number][] = fixture.points.map(
       (point: [number, number, number]): [number, number, number] => {
-        const moved: (row: number) => number = (row: number): number =>
-          scale *
-            (worldRotation[3 * row]! * point[0] +
-              worldRotation[3 * row + 1]! * point[1] +
-              worldRotation[3 * row + 2]! * point[2]) +
-          offset[row]!;
+        function moved(row: number): number {
+          return (
+            scale *
+              (worldRotation[3 * row]! * point[0] +
+                worldRotation[3 * row + 1]! * point[1] +
+                worldRotation[3 * row + 2]! * point[2]) +
+            offset[row]!
+          );
+        }
         return [moved(0), moved(1), moved(2)];
       },
     );
-    const actual: IAutoMovieRecoveryMapPose = AutoMovieRecoveryCameraGeometry.fitResectionDesign(
-      points,
-      pixels,
-      chart.inverse,
-      fixture.input.policy,
-      fixture.input.budget,
-    ).pose;
+    const actual: IAutoMovieRecoveryMapPose =
+      AutoMovieRecoveryCameraGeometry.fitResectionDesign(
+        points,
+        pixels,
+        chart.inverse,
+        fixture.input.policy,
+        fixture.input.budget,
+      ).pose;
     const expectedRotation: number[] = [0, 1, 2].flatMap(
       (row: number): number[] =>
         [0, 1, 2].map((col: number): number =>
@@ -123,10 +131,20 @@ export function test_recovery_internal_fit_resection_design_gauge(): void {
       "same physical points keep their pixel predictions",
       fixture.points.every(
         (point: [number, number, number], at: number): boolean => {
-          const before: ReturnType<typeof AutoMovieRecoveryCameraMap.projectMapPoint> =
-            AutoMovieRecoveryCameraMap.projectMapPoint(fitted.pose, point, chart.matrix);
-          const after: ReturnType<typeof AutoMovieRecoveryCameraMap.projectMapPoint> =
-            AutoMovieRecoveryCameraMap.projectMapPoint(actual, points[at]!, chart.matrix);
+          const before: ReturnType<
+            typeof AutoMovieRecoveryCameraMap.projectMapPoint
+          > = AutoMovieRecoveryCameraMap.projectMapPoint(
+            fitted.pose,
+            point,
+            chart.matrix,
+          );
+          const after: ReturnType<
+            typeof AutoMovieRecoveryCameraMap.projectMapPoint
+          > = AutoMovieRecoveryCameraMap.projectMapPoint(
+            actual,
+            points[at]!,
+            chart.matrix,
+          );
           return (
             before !== null &&
             after !== null &&

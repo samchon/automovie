@@ -4,14 +4,10 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSupportFrame
-} from "../../../../../packages/motions/src/carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSupportFrame } from "../../../../../packages/motions/src/carrier/internal/HumanSupportFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -38,29 +34,29 @@ namespace part_human_support_frame_board {
    * 3. The same fast prop is not refused for a body already standing on it.
    */
   export function verify(): void {
-    const context: (
+    function context(
       supports: HumanSupportFrame.IBoardContext["entry"]["supports"],
-    ) => HumanSupportFrame.IBoardContext = (
-      supports: HumanSupportFrame.IBoardContext["entry"]["supports"],
-    ): HumanSupportFrame.IBoardContext => ({
-      entry: { supports },
-      start: 0.5,
-      prop: (
-        subject: string,
-      ): ReturnType<HumanSupportFrame.IBoardContext["prop"]> => ({
-        frame: (seconds: number): IAutoMovieRigidTransform => ({
-          position: {
-            x: (subject === "fast" ? GAIT + OVER : GAIT - OVER) * seconds,
-            y: 0,
-            z: 0,
-          },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
+    ): HumanSupportFrame.IBoardContext {
+      return {
+        entry: { supports },
+        start: 0.5,
+        prop: (
+          subject: string,
+        ): ReturnType<HumanSupportFrame.IBoardContext["prop"]> => ({
+          frame: (seconds: number): IAutoMovieRigidTransform => ({
+            position: {
+              x: (subject === "fast" ? GAIT + OVER : GAIT - OVER) * seconds,
+              y: 0,
+              z: 0,
+            },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          }),
         }),
-      }),
-      performer: (subject: string): never => {
-        throw new Error(`no performer ${subject}`);
-      },
-    });
+        performer: (subject: string): never => {
+          throw new Error(`no performer ${subject}`);
+        },
+      };
+    }
     HumanSupportFrame.board(context([]), "slow", GAIT);
     HumanSupportFrame.board(
       context([
@@ -184,14 +180,14 @@ namespace part_human_support_frame_floor {
  *
  * Scenarios:
  *
- * 1. At a gait of 1.2 m/s admit a prop 1 mm/s slower. The faster prop refuses
- *    on `on` with its measured speed and feasible range, unless the entry
- *    already bears on it.
- * 2. Read ground for undeclared contact and the cart for the declared
- *    left-foot plant.
- * 3. Raise the standing entry by 0.5 m and raise its floor by the same
- *    amount. With both feet lifted, use zero. Read the ground frame at the
- *    origin with zero velocity and acceleration.
+ * 1. At a gait of 1.2 m/s admit a prop 1 mm/s slower. The faster prop refuses on
+ *    `on` with its measured speed and feasible range, unless the entry already
+ *    bears on it.
+ * 2. Read ground for undeclared contact and the cart for the declared left-foot
+ *    plant.
+ * 3. Raise the standing entry by 0.5 m and raise its floor by the same amount.
+ *    With both feet lifted, use zero. Read the ground frame at the origin with
+ *    zero velocity and acceleration.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify gait speed, boarding state, floor height and ground-frame reads.
  * @evidence contracts/development/testing.md#behavioral-verification Separate fixtures exercise the boarding gate and the entry's actual feet and support records.

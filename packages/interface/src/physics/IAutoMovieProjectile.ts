@@ -72,29 +72,35 @@ export namespace IAutoMovieProjectile {
    *   launch rotation, a thrown knife or an axe;
    * - `fixed`: its launch rotation kept, a dropped cup.
    */
-  export type Attitude =
-    | {
-        /** Nose along the velocity. */
-        kind: "velocity";
-      }
-    | {
-        /** A constant spin. */
-        kind: "spin";
+  export type Attitude = IAttitudeVelocity | IAttitudeSpin | IAttitudeFixed;
 
-        /** The spin axis in the body's own frame; non-zero. */
-        axis: IAutoMovieVector3;
+  /** The `kind: "velocity"` variant of `Attitude`. */
+  export interface IAttitudeVelocity {
+    /** Nose along the velocity. */
+    kind: "velocity";
+  }
 
-        /** Degrees per second about `axis`, right-handed. */
-        rate: number;
+  /** The `kind: "spin"` variant of `Attitude`. */
+  export interface IAttitudeSpin {
+    /** A constant spin. */
+    kind: "spin";
 
-        /** The body's rotation at launch, body to world; identity when absent. */
-        rotation?: IAutoMovieQuaternion;
-      }
-    | {
-        /** The launch rotation kept. */
-        kind: "fixed";
+    /** The spin axis in the body's own frame; non-zero. */
+    axis: IAutoMovieVector3;
 
-        /** The body's rotation at launch, body to world; identity when absent. */
-        rotation?: IAutoMovieQuaternion;
-      };
+    /** Degrees per second about `axis`, right-handed. */
+    rate: number;
+
+    /** The body's rotation at launch, body to world; identity when absent. */
+    rotation?: IAutoMovieQuaternion;
+  }
+
+  /** The `kind: "fixed"` variant of `Attitude`. */
+  export interface IAttitudeFixed {
+    /** The launch rotation kept. */
+    kind: "fixed";
+
+    /** The body's rotation at launch, body to world; identity when absent. */
+    rotation?: IAutoMovieQuaternion;
+  }
 }

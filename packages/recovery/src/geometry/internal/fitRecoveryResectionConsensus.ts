@@ -1,15 +1,17 @@
 import type {
-  IAutoMovieRecoveryMapPointProjectionOperation,
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryResectionConsensusFittingOperation,
+  IAutoMovieRecoveryMapProjection,
+  IAutoMovieRecoveryResectionConsensus,
   IAutoMovieRecoveryResectionDesignTrace,
-  IAutoMovieRecoveryResectionRefinementOperation,
+  IAutoMovieRecoveryResectionRefinement,
   IAutoMovieRecoveryResectionScore,
   IAutoMovieRecoveryResectionTrace,
 } from "@automovie/interface";
 
-import { fitRecoveryResectionDesign } from "./fitRecoveryResectionDesign";
 import { projectRecoveryMapPoint } from "../../observation/internal/projectRecoveryMapPoint";
+import { fitRecoveryResectionDesign } from "./fitRecoveryResectionDesign";
 import { refineRecoveryResection } from "./refineRecoveryResection";
 import { requiredRecoveryCameraTrials } from "./requiredRecoveryCameraTrials";
 import { sampleRecoveryCameraIndices } from "./sampleRecoveryCameraIndices";
@@ -25,16 +27,16 @@ import { sampleRecoveryCameraIndices } from "./sampleRecoveryCameraIndices";
  * observer errors propagate and no event history is retained.
  */
 export function fitRecoveryResectionConsensus(
-  points: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[0],
-  pixels: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[1],
-  intrinsic: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[2],
-  inverse: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[3],
-  policy: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[4],
-  budget: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[5],
-  checkpoint: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[6],
-  onProposal: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[7] = (): void => {},
-  onTrace?: Parameters<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation>[8],
-): ReturnType<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation> {
+  points: readonly (readonly [number, number, number])[],
+  pixels: readonly (readonly [number, number])[],
+  intrinsic: readonly number[],
+  inverse: readonly number[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  budget: IAutoMovieRecoveryCameraMapBudget,
+  checkpoint: () => void,
+  onProposal: (() => void) | undefined = (): void => {},
+  onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
+): IAutoMovieRecoveryResectionConsensus {
   if (points.length !== pixels.length)
     throw new Error("camera-map: paired resection population required");
   const emit: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined =
@@ -42,15 +44,13 @@ export function fitRecoveryResectionConsensus(
       ? (event: IAutoMovieRecoveryResectionTrace): void =>
           onTrace(structuredClone(event))
       : undefined;
-  const score: (
+  function score(
     pose: IAutoMovieRecoveryMapPose,
-  ) => IAutoMovieRecoveryResectionScore = (
-    pose: IAutoMovieRecoveryMapPose,
-  ): IAutoMovieRecoveryResectionScore => {
+  ): IAutoMovieRecoveryResectionScore {
     const indices: number[] = [];
     let cost: number = 0;
     for (let at: number = 0; at < points.length; at++) {
-      const projection: ReturnType<IAutoMovieRecoveryMapPointProjectionOperation.Operation> =
+      const projection: IAutoMovieRecoveryMapProjection | null =
         projectRecoveryMapPoint(pose, points[at]!, intrinsic);
       const error: number =
         projection === null
@@ -63,21 +63,23 @@ export function fitRecoveryResectionConsensus(
       cost += Math.min(error, policy.maximumReprojectionErrorPx) ** 2;
     }
     return { indices, cost };
-  };
-  const numerical: (error: unknown) => boolean = (error: unknown): boolean =>
-    error instanceof Error &&
-    error.name === "Error" &&
-    /^(camera-(resection|map):|singular-matrix:|matrix3:)/.test(error.message);
+  }
+  function numerical(error: unknown): boolean {
+    return (
+      error instanceof Error &&
+      error.name === "Error" &&
+      /^(camera-(resection|map):|singular-matrix:|matrix3:)/.test(error.message)
+    );
+  }
   let pose: IAutoMovieRecoveryMapPose | null = null;
-  let best: ReturnType<typeof score> = { indices: [], cost: Infinity };
+  let best: IAutoMovieRecoveryResectionScore = { indices: [], cost: Infinity };
   let trials: number = 0,
     localRefinements: number = 0,
     numericalRefusals: number = 0,
     finalRefits: number = 0,
     required: number = Infinity;
   let stable: boolean = false;
-  let refinement: ReturnType<IAutoMovieRecoveryResectionRefinementOperation.Operation> | null =
-    null;
+  let refinement: IAutoMovieRecoveryResectionRefinement.IResult | null = null;
   while (
     points.length >= 6 &&
     trials < budget.maxResectionTrials &&
@@ -129,11 +131,10 @@ export function fitRecoveryResectionConsensus(
       });
       continue;
     }
-    let measured: ReturnType<typeof score> = score(candidate);
+    let measured: IAutoMovieRecoveryResectionScore = score(candidate);
     const beforePose: IAutoMovieRecoveryMapPose = candidate;
     const before: IAutoMovieRecoveryResectionScore = measured;
-    let local: ReturnType<IAutoMovieRecoveryResectionRefinementOperation.Operation> | null =
-      null;
+    let local: IAutoMovieRecoveryResectionRefinement.IResult | null = null;
     let localError: string | null = null;
     let refinementAttempted: boolean = false;
     if (
@@ -164,7 +165,7 @@ export function fitRecoveryResectionConsensus(
       }
       checkpoint();
       if (local?.converged) {
-        const fitted: ReturnType<typeof score> = score(local.pose);
+        const fitted: IAutoMovieRecoveryResectionScore = score(local.pose);
         if (
           fitted.indices.length > measured.indices.length ||
           (fitted.indices.length === measured.indices.length &&
@@ -210,8 +211,7 @@ export function fitRecoveryResectionConsensus(
     const beforePose: IAutoMovieRecoveryMapPose = pose;
     const before: IAutoMovieRecoveryResectionScore = best;
     let finalError: string | null = null;
-    let finalFit: ReturnType<IAutoMovieRecoveryResectionRefinementOperation.Operation> | null =
-      null;
+    let finalFit: IAutoMovieRecoveryResectionRefinement.IResult | null = null;
     try {
       finalFit = refineRecoveryResection(
         pose,
@@ -267,7 +267,7 @@ export function fitRecoveryResectionConsensus(
       });
       break;
     }
-    const next: ReturnType<typeof score> = score(refinement.pose);
+    const next: IAutoMovieRecoveryResectionScore = score(refinement.pose);
     stable =
       next.indices.length === best.indices.length &&
       next.indices.every(
@@ -306,6 +306,7 @@ export function fitRecoveryResectionConsensus(
   if (pose === null) refusalReasons.push("no-resection-initializer");
   if (!stable) refusalReasons.push("unstable-resection-support");
   if (!refinement?.converged) refusalReasons.push("resection-not-converged");
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     required === Infinity ||
     trials < Math.max(required, budget.minimumResectionTrials)

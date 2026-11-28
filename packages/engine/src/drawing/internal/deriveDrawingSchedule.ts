@@ -27,15 +27,15 @@ import { builtEnvironmentSpaceContentBounds } from "../../architecture/internal/
 import { builtEnvironmentSpaceFidelity } from "../../architecture/internal/builtEnvironmentSpaceFidelity";
 import { builtEnvironmentSpaceNodes } from "../../architecture/internal/builtEnvironmentSpaceNodes";
 import { validateBuiltEnvironment } from "../../architecture/internal/validateBuiltEnvironment";
-import { renderDigest } from "../../render/internal/renderDigest";
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
+import { renderDigest } from "../../render/internal/renderDigest";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
+import { AutoMovieEngineDrawingScheduleMaxMembers } from "../AutoMovieEngineDrawingScheduleMaxMembers";
 import { drawingRange } from "./drawingRange";
 import { drawingSpaceBox } from "./drawingSpaceBox";
+import { indexDrawingDesign } from "./indexDrawingDesign";
 import { openingFillExtent } from "./openingFillExtent";
 import { openingNominalExtent } from "./openingNominalExtent";
-import { AutoMovieEngineDrawingScheduleMaxMembers } from "../AutoMovieEngineDrawingScheduleMaxMembers";
-import { indexDrawingDesign } from "./indexDrawingDesign";
 import { roundDrawingScalar } from "./roundDrawingScalar";
 import { roundDrawingVector } from "./roundDrawingVector";
 
@@ -160,9 +160,7 @@ export function deriveDrawingSchedule(
   };
   return {
     ...schedule,
-    digest: renderDigest(
-      AutoMovieEngineCanonicalJson.canonicalize(schedule),
-    ),
+    digest: renderDigest(AutoMovieEngineCanonicalJson.canonicalize(schedule)),
   };
 }
 
@@ -188,13 +186,10 @@ interface IOccurrence {
  * O(R) row work includes a temporary filtered subset, followed by a fixed-size
  * gap sort. The caller owns the returned gap records and no result is cached.
  */
-const scheduleGaps: (
+function scheduleGaps(
   subject: AutoMovieDrawingScheduleSubject,
   rows: readonly IAutoMovieDrawingScheduleRow[],
-) => IAutoMovieDrawingGap[] = (
-  subject: AutoMovieDrawingScheduleSubject,
-  rows: readonly IAutoMovieDrawingScheduleRow[],
-): IAutoMovieDrawingGap[] => {
+): IAutoMovieDrawingGap[] {
   const gaps: IAutoMovieDrawingGap[] = [];
   const unmeasured: number = rows
     .filter(
@@ -265,7 +260,7 @@ const scheduleGaps: (
     (left: IAutoMovieDrawingGap, right: IAutoMovieDrawingGap): number =>
       compareRenderIds(left.subject, right.subject),
   );
-};
+}
 
 /*
  * Build one occurrence per declared space using its shell/axis-cell box, world
@@ -277,10 +272,10 @@ const scheduleGaps: (
  * measured model geometry; only named contents are capped. Borrowed design data
  * is unchanged and returned occurrences own their temporary relation lists.
  */
-const spaceOccurrences: (
+function spaceOccurrences(
   environment: IAutoMovieBuiltEnvironment,
-) => IOccurrence[] = (environment: IAutoMovieBuiltEnvironment): IOccurrence[] =>
-  environment.spaces.map((space: IAutoMovieBuiltSpace): IOccurrence => {
+): IOccurrence[] {
+  return environment.spaces.map((space: IAutoMovieBuiltSpace): IOccurrence => {
     const declared: IAutoMovieDrawingScheduleBox | null =
       drawingSpaceBox(space);
     const nodes: string[] = builtEnvironmentSpaceNodes(
@@ -289,7 +284,7 @@ const spaceOccurrences: (
     ).sort(compareRenderIds);
     const content: IAutoMovieSubjectBox | null =
       builtEnvironmentSpaceContentBounds(environment, space.id);
-    const extent: { width: number | null; height: number | null } =
+    const extent: ISpaceOccurrencesExtent =
       declared === null
         ? { width: null, height: null }
         : openingFillExtent([declared.min, declared.max]);
@@ -327,6 +322,7 @@ const spaceOccurrences: (
       },
     };
   });
+}
 
 /*
  * Prefer the opening's void hull extent, otherwise its placed fill extent,
@@ -338,22 +334,18 @@ const spaceOccurrences: (
  * opening walk; per-occurrence placed geometry remains work, and the index
  * releases with this call while occurrences pass to grouping.
  */
-const openingOccurrences: (
+function openingOccurrences(
   environment: IAutoMovieBuiltEnvironment,
-) => IOccurrence[] = (
-  environment: IAutoMovieBuiltEnvironment,
-): IOccurrence[] => {
-  const design: IAutoMovieDrawingDesignIndex =
-    indexDrawingDesign(environment);
+): IOccurrence[] {
+  const design: IAutoMovieDrawingDesignIndex = indexDrawingDesign(environment);
   return environment.openings.map(
     (opening: IAutoMovieBuiltEnvironment["openings"][number]): IOccurrence => {
       const element: IAutoMovieBuiltElement | undefined =
         opening.fill === null ? undefined : design.elements.get(opening.fill);
-      const extent: {
-        basis: "profile" | "fill";
-        width: number;
-        height: number;
-      } | null = openingNominalExtent(design, opening);
+      const extent: IOpeningOccurrencesExtent | null = openingNominalExtent(
+        design,
+        opening,
+      );
       return {
         id: opening.id,
         kind: opening.kind,
@@ -368,7 +360,7 @@ const openingOccurrences: (
       };
     },
   );
-};
+}
 
 /*
  * Use the admitted constant width/clearHeight pair when present, otherwise
@@ -379,10 +371,10 @@ const openingOccurrences: (
  * Scan each connector and its stated sections once, borrowing the design and
  * returning fresh occurrence/place records without a persistent index.
  */
-const connectorOccurrences: (
+function connectorOccurrences(
   environment: IAutoMovieBuiltEnvironment,
-) => IOccurrence[] = (environment: IAutoMovieBuiltEnvironment): IOccurrence[] =>
-  environment.connectors.map(
+): IOccurrence[] {
+  return environment.connectors.map(
     (connector: IAutoMovieBuiltConnector): IOccurrence => {
       // Validation refuses a connector stating neither the constant pair nor
       // the sampled sections, so one of the two is always present.
@@ -417,6 +409,7 @@ const connectorOccurrences: (
       };
     },
   );
+}
 
 /*
  * Sort the validated host boundary's space ids and report its building only
@@ -424,23 +417,18 @@ const connectorOccurrences: (
  * building query; the returned space list is a copy and no boundary or location
  * is cached.
  */
-const openingPlace: (
+function openingPlace(
   environment: IAutoMovieBuiltEnvironment,
   boundary: IAutoMovieBuiltBoundary,
-) => IAutoMovieDrawingOpeningPlace = (
-  environment: IAutoMovieBuiltEnvironment,
-  boundary: IAutoMovieBuiltBoundary,
-): IAutoMovieDrawingOpeningPlace => {
-  const separates: string[] = [...boundary.spaces].sort(
-    compareRenderIds,
-  );
+): IAutoMovieDrawingOpeningPlace {
+  const separates: string[] = [...boundary.spaces].sort(compareRenderIds);
   return {
     kind: "opening",
     building: buildingOfAny(environment, separates),
     boundary: boundary.id,
     separates,
   };
-};
+}
 
 /*
  * Where a connector is: every region its declared stops stand in, ends and
@@ -452,13 +440,10 @@ const openingPlace: (
  * caller owns the new stop list and place record, with no retained connector
  * state.
  */
-const connectorPlace: (
+function connectorPlace(
   environment: IAutoMovieBuiltEnvironment,
   connector: IAutoMovieBuiltConnector,
-) => IAutoMovieDrawingConnectorPlace = (
-  environment: IAutoMovieBuiltEnvironment,
-  connector: IAutoMovieBuiltConnector,
-): IAutoMovieDrawingConnectorPlace => {
+): IAutoMovieDrawingConnectorPlace {
   const stops: string[] = [
     ...new Set([
       connector.from,
@@ -473,7 +458,7 @@ const connectorPlace: (
     building: buildingOfAny(environment, stops),
     stops,
   };
-};
+}
 
 /*
  * The one building unit a set of validated regions belongs to, or `null` when
@@ -485,20 +470,17 @@ const connectorPlace: (
  * the sum of those graph queries with O(S) temporary strings; no result is
  * cached across mutable designs.
  */
-const buildingOfAny: (
+function buildingOfAny(
   environment: IAutoMovieBuiltEnvironment,
   spaces: readonly string[],
-) => string | null = (
-  environment: IAutoMovieBuiltEnvironment,
-  spaces: readonly string[],
-): string | null => {
+): string | null {
   const units: Set<string> = new Set(
     spaces.map((space: string): string =>
       builtEnvironmentBuildingOfSpace(environment, space),
     ),
   );
   return units.size === 1 ? [...units][0]! : null;
-};
+}
 
 /*
  * Order two occurrences by what a reader sorts a schedule on, identity last.
@@ -507,28 +489,43 @@ const buildingOfAny: (
  * order of two alike rooms, so neither depends on declaration order.
  *
  * Compare kind, stringified model, optional width/height, basis and id using
- * shared ordinal text order. Finite admitted measurements are a premise; this
+ * shared ordinal text order. Admitted measurements are a premise; this
  * constant-field comparator allocates no retained state and never mutates
  * occurrences.
  */
-const compareOccurrences: (left: IOccurrence, right: IOccurrence) => number = (
-  left: IOccurrence,
-  right: IOccurrence,
-): number =>
-  compareRenderIds(left.kind, right.kind) ||
-  compareRenderIds(String(left.model), String(right.model)) ||
-  compareNullable(left.width, right.width) ||
-  compareNullable(left.height, right.height) ||
-  compareRenderIds(left.basis, right.basis) ||
-  compareRenderIds(left.id, right.id);
+function compareOccurrences(left: IOccurrence, right: IOccurrence): number {
+  return (
+    compareRenderIds(left.kind, right.kind) ||
+    compareRenderIds(String(left.model), String(right.model)) ||
+    compareNullable(left.width, right.width) ||
+    compareNullable(left.height, right.height) ||
+    compareRenderIds(left.basis, right.basis) ||
+    compareRenderIds(left.id, right.id)
+  );
+}
 
 /*
  * Order null before finite measurements, otherwise subtract the numeric values;
  * equal values compare as zero. The admitted finite-size premise keeps sorting
  * meaningful, and this constant-work predicate retains no state.
  */
-const compareNullable: (left: number | null, right: number | null) => number = (
-  left: number | null,
-  right: number | null,
-): number =>
-  left === right ? 0 : left === null ? -1 : right === null ? 1 : left - right;
+function compareNullable(left: number | null, right: number | null): number {
+  return left === right
+    ? 0
+    : left === null
+      ? -1
+      : right === null
+        ? 1
+        : left - right;
+}
+
+interface ISpaceOccurrencesExtent {
+  width: number | null;
+  height: number | null;
+}
+
+interface IOpeningOccurrencesExtent {
+  basis: "profile" | "fill";
+  width: number;
+  height: number;
+}

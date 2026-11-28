@@ -5,11 +5,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieEnginePolarSector.radius(guides, fullness, phi)` is a closed section's
- * radius jet: between guides the quintic Hermite of both guides' (rho, rho',
- * rho'') plus the sector's fullness times 64 xi^3 (1 - xi)^3; `fullnessAt`
- * inverts the rule at a sector's middle and `point` lifts a jet to the (x, z)
- * chart.
+ * `AutoMovieEnginePolarSector.radius(guides, fullness, phi)` is a closed
+ * section's radius jet: between guides the quintic Hermite of both guides'
+ * (rho, rho', rho'') plus the sector's fullness times 64 xi^3 (1 - xi)^3;
+ * `fullnessAt` inverts the rule at a sector's middle and `point` lifts a jet to
+ * the (x, z) chart.
  *
  * Fixture: guides at 0, pi/2, pi and 3 pi/2 with values 2, 1, 1.5, 1, slopes
  * 0.3, -0.2, 0, 0.1 and curvatures -1, 0.5, 0, 2; fullness 0.1, 0, -0.2, 0.05.
@@ -48,14 +48,16 @@ export function test_engine_geometry_polar_sector(): void {
     }),
   );
   const fullness: number[] = [0.1, 0, -0.2, 0.05];
-  const jet = (phi: number): IAutoMoviePolarSector.Jet =>
-    AutoMovieEnginePolarSector.radius(guides, fullness, phi);
-  const near = (
+  function jet(phi: number): IAutoMoviePolarSector.Jet {
+    return AutoMovieEnginePolarSector.radius(guides, fullness, phi);
+  }
+  function near(
     a: readonly number[],
     b: readonly number[],
     e: number,
-  ): boolean =>
-    a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e);
+  ): boolean {
+    return a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e);
+  }
 
   // 1. and 2.
   guides.forEach((g: IAutoMoviePolarSector.IGuide, i: number): void => {
@@ -99,7 +101,8 @@ export function test_engine_geometry_polar_sector(): void {
   TestValidator.predicate(
     "fullness at",
     Math.abs(
-      AutoMovieEnginePolarSector.radius(guides, [f, 0, -0.2, 0.05], middle)[0] - 1.9,
+      AutoMovieEnginePolarSector.radius(guides, [f, 0, -0.2, 0.05], middle)[0] -
+        1.9,
     ) <= 1e-12,
   );
 
@@ -125,7 +128,11 @@ export function test_engine_geometry_polar_sector(): void {
   TestValidator.predicate(
     "negative angle selects the midpoint of the closing sector",
     Math.abs(
-      AutoMovieEnginePolarSector.radius(round, [0, 0, 0, 0.5], -Math.PI / 4)[0] - 1.5,
+      AutoMovieEnginePolarSector.radius(
+        round,
+        [0, 0, 0, 0.5],
+        -Math.PI / 4,
+      )[0] - 1.5,
     ) <= midpointRoundoff,
   );
 
@@ -156,16 +163,17 @@ export function test_engine_geometry_polar_sector(): void {
   TestValidator.predicate(
     "one guide",
     throwsError(
-      (): unknown => AutoMovieEnginePolarSector.radius(guides.slice(0, 1), [0], 0),
+      (): unknown =>
+        AutoMovieEnginePolarSector.radius(guides.slice(0, 1), [0], 0),
       "needs two guides",
     ),
   );
   TestValidator.predicate(
-    "no angle",
+    "no increasing angle",
     throwsError(
       (): unknown =>
         AutoMovieEnginePolarSector.radius(
-          [guides[0]!, { ...guides[1]!, angle: NaN }],
+          [guides[0]!, { ...guides[1]!, angle: guides[0]!.angle }],
           [0, 0],
           1,
         ),

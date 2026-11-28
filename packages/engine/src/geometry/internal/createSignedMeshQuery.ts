@@ -26,7 +26,7 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * The mesh is snapshotted, so changing it later needs a new query. Vertices
  * that share exact coordinates are welded, joining UV-split copies without
  * moving them. Admission throws on a malformed or empty index buffer, a
- * non-finite position, a triangle without positive finite area, an edge used by
+ * triangle without positive area, an edge used by
  * more than two triangles or by two with the same direction, and a vertex whose
  * incident triangles form more than one fan. A closed surface also requires
  * every edge to be paired. The caller still owns an embedded,
@@ -47,7 +47,7 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * walking caller supplies the bound that prunes most of the tree. Neither
  * changes an answer: only boxes farther than the running best are skipped, and
  * among equally near features the lowest triangle ordinal wins. A query throws
- * on a point that is not three finite coordinates or whose distance to the
+ * on a point whose distance to the
  * surface's box overflows.
  * Parameter mesh: Surface to snapshot.
  * Parameter options: Closed (default) or open boundary contract.
@@ -59,17 +59,10 @@ export function createSignedMeshQuery(
 ): (point: readonly number[]) => IAutoMovieSignedMeshQueryHit {
   const boundary: IAutoMovieSignedMeshQueryOptions["boundary"] =
     options?.boundary;
-  if (boundary !== undefined && boundary !== "closed" && boundary !== "open")
-    throw new Error(
-      "Signed mesh queries require boundary mode closed or open.",
-    );
   const indices: number[] = triangleIndicesOf(mesh, "Signed mesh queries");
   if (indices.length === 0)
-    throw new Error("Signed mesh queries need a nonempty finite surface.");
+    throw new Error("Signed mesh queries need a nonempty surface.");
   const positions: number[] = mesh.positions.slice();
-  for (const value of positions)
-    if (!Number.isFinite(value))
-      throw new Error("Signed mesh queries require finite mesh positions.");
   const identities: Map<string, number> = new Map();
   const vertices: number[] = [];
   for (let at: number = 0; at < positions.length; at += 3) {
@@ -112,9 +105,9 @@ export function createSignedMeshQuery(
     const bb: number = dot(ac, ac);
     const abac: number = dot(ab, ac);
     const determinant: number = aa * bb - abac * abac;
-    if (!(determinant > 0) || overflowsBinary64(determinant))
+    if (determinant <= 0 || overflowsBinary64(determinant))
       throw new Error(
-        `Signed mesh triangle arithmetic must have finite positive rank: triangle ${at / 3}, vertices ${source.join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
+        `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${at / 3}, vertices ${source.join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
       );
     const segments: ITriangleSegment[] = [];
     for (let corner: number = 0; corner < 3; corner++) {
@@ -222,13 +215,8 @@ export function createSignedMeshQuery(
     buildMeshQueryHierarchy(triangles);
   let recent: ITriangle | undefined;
   return (point: readonly number[]): IAutoMovieSignedMeshQueryHit => {
-    if (
-      point.length !== 3 ||
-      !Number.isFinite(point[0]) ||
-      !Number.isFinite(point[1]) ||
-      !Number.isFinite(point[2])
-    )
-      throw new Error("Signed mesh queries require finite XYZ coordinates.");
+    if (point.length !== 3)
+      throw new Error("Signed mesh queries require XYZ coordinates.");
     let extent2: number = 0;
     for (let axis: number = 0; axis < 3; axis++)
       extent2 +=
@@ -237,7 +225,7 @@ export function createSignedMeshQuery(
           Math.abs(point[axis]! - root.high[axis]!),
         ) ** 2;
     // A finite query far from the mesh can overflow its squared extent.
-    if (!Number.isFinite(extent2))
+    if (extent2 === Infinity)
       throw new Error("Signed mesh query arithmetic must remain finite.");
     const best: IBest = {
       seed: recent,
@@ -254,10 +242,12 @@ export function createSignedMeshQuery(
     const distance: number = Math.sqrt(best.distance2);
     const signedDistance: number =
       Math.sign(dot(subtract(point, best.point), best.normal)) * distance;
+    // The infinity tests detect overflow of this code's own distance, not an
+    // invalid input.
     if (
       best.hit === undefined ||
-      !Number.isFinite(distance) ||
-      !Number.isFinite(signedDistance)
+      distance === Infinity ||
+      overflowsBinary64(signedDistance)
     )
       throw new Error("Signed mesh query arithmetic must remain finite.");
     recent = best.hit;
@@ -342,25 +332,31 @@ interface ITriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
 /*
  * Componentwise difference, dot product, cross product and unit vector.
  */
-const subtract = (a: readonly number[], b: readonly number[]): number[] =>
-  a.map((value: number, axis: number): number => value - b[axis]!);
-const dot = (a: readonly number[], b: readonly number[]): number =>
-  a.reduce(
+function subtract(a: readonly number[], b: readonly number[]): number[] {
+  return a.map((value: number, axis: number): number => value - b[axis]!);
+}
+function dot(a: readonly number[], b: readonly number[]): number {
+  return a.reduce(
     (total: number, value: number, axis: number): number =>
       total + value * b[axis]!,
     0,
   );
-const cross = (a: readonly number[], b: readonly number[]): number[] => [
-  a[1]! * b[2]! - a[2]! * b[1]!,
-  a[2]! * b[0]! - a[0]! * b[2]!,
-  a[0]! * b[1]! - a[1]! * b[0]!,
-];
-const unit = (vector: readonly number[]): number[] => {
+}
+function cross(a: readonly number[], b: readonly number[]): number[] {
+  return [
+    a[1]! * b[2]! - a[2]! * b[1]!,
+    a[2]! * b[0]! - a[0]! * b[2]!,
+    a[0]! * b[1]! - a[1]! * b[0]!,
+  ];
+}
+function unit(vector: readonly number[]): number[] {
   const length: number = Math.hypot(...vector);
-  if (!(length > 0) || overflowsBinary64(length))
-    throw new Error("Signed mesh features need finite nonzero normals.");
+  if (length <= 0 || overflowsBinary64(length))
+    throw new Error(
+      "Signed mesh features need nonzero normals without overflow.",
+    );
   return vector.map((value: number): number => value / length);
-};
+}
 
 /*
  * Nearest-first traversal of the hierarchy. A node is entered whenever its box
@@ -379,7 +375,7 @@ function visit(
   best: IBest,
 ): void {
   if (nodeBound > best.distance2) return;
-  if ("triangles" in node) {
+  if (node.type === "leaf") {
     // A triangle's own box bounds its distance from below exactly as a node's
     // box does, so one that cannot be as near as the running best is skipped
     // by the same rule before its projection.
@@ -412,13 +408,13 @@ function visit(
  * feature deterministic across traversal orders; within one triangle the first
  * of two equally near segments wins.
  */
-const consider = (
+function consider(
   point: readonly number[],
   t: ITriangle,
   normals: number[][],
   rim: ReadonlySet<number>,
   best: IBest,
-): void => {
+): void {
   const px: number = point[0]!;
   const py: number = point[1]!;
   const pz: number = point[2]!;
@@ -511,4 +507,4 @@ const consider = (
     best.point[2] = cz;
     best.normal = normal;
   }
-};
+}

@@ -43,8 +43,13 @@ export namespace AutoMovieHumanHeadDomeHost {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Native query geometry and local vectors are transient; only the radius escapes while the source/frame remain borrowed from IHost.
    */
   export function radius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
-    const inputs: IAutoMovieLoftViewRead.IValues | string =
-      AutoMovieEngineLoftViewRead.values(host.source, host.station);
+    const inputsResult = AutoMovieEngineLoftViewRead.values(
+      host.source,
+      host.station,
+    );
+    const inputs: IAutoMovieLoftViewRead.IValues | string = inputsResult.success
+      ? inputsResult.value
+      : inputsResult.reason;
     if (typeof inputs === "string")
       throw new Error(`Dome parent ${host.part.name}: ${inputs}`);
     const frame: IAutoMovieLoftSectionFrame = host.frame;
@@ -207,13 +212,21 @@ export namespace AutoMovieHumanHeadDomeHost {
         high,
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const values: IAutoMovieLoftViewRead.IValues | string | null =
+    const valuesResult =
       fixed === null
         ? null
         : AutoMovieEngineLoftViewRead.values(source, fixed.station);
+    const values: IAutoMovieLoftViewRead.IValues | string | null =
+      valuesResult === null
+        ? null
+        : valuesResult.success
+          ? valuesResult.value
+          : valuesResult.reason;
     if (typeof values === "string")
       throw new Error(`Dome parent ${parent.name}: ${values}`);
-    const phase: ReturnType<typeof AutoMovieEngineLoftSectionNative.phase> | null =
+    const phase: ReturnType<
+      typeof AutoMovieEngineLoftSectionNative.phase
+    > | null =
       values === null ||
       values.extents.some((extent: number): boolean => extent === 0)
         ? null
@@ -267,8 +280,16 @@ export namespace AutoMovieHumanHeadDomeHost {
         throw new Error(
           `Dome ${dome.name} contact has no resolved original parent plane`,
         );
+      const inputsResult =
+        values === null
+          ? AutoMovieEngineLoftViewRead.values(source, host.station)
+          : null;
       const inputs: IAutoMovieLoftViewRead.IValues | string =
-        values ?? AutoMovieEngineLoftViewRead.values(source, host.station);
+        inputsResult === null
+          ? values!
+          : inputsResult.success
+            ? inputsResult.value
+            : inputsResult.reason;
       if (typeof inputs === "string")
         throw new Error(`Dome parent ${parent.name}: ${inputs}`);
       const local: [number, number] = [host.frame.u, host.frame.v].map(

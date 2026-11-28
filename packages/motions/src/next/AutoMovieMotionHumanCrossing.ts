@@ -25,12 +25,12 @@ import { stepVaultSupport as stepVaultSupportLaw } from "../terrain/internal/ste
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanTraversal`: Crossing named stage geometry: a step over, a
- *   hand-supported vault or a jump over an obstacle, or a jump across the gap
- *   between two decks, each planned by the existing step, support or jump law
- *   against the named props' shapes and surfaces (`planNamedCrossing`).
- * - `HumanWallRun`: Using a wall's face as a brief foot support: a wall step, or
- *   a run up the face to a cat hang from its top (`planWallRun`).
+ * - `Traversal`: Crossing named stage geometry: a step over, a hand-supported
+ *   vault or a jump over an obstacle, or a jump across the gap between two
+ *   decks, each planned by the existing step, support or jump law against the
+ *   named props' shapes and surfaces (`planNamedCrossing`).
+ * - `WallRun`: Using a wall's face as a brief foot support: a wall step, or a run
+ *   up the face to a cat hang from its top (`planWallRun`).
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -133,8 +133,8 @@ export namespace AutoMovieMotionHumanCrossing {
    * palms are laid on the top at its near edge, then the body tucks over the
    * hands alone in the floor laws' squat (`getUp.POSES`). The flight is
    * ballistic in the root from the push-off under standard gravity
-   * (`AutoMovieEngineGravity.STANDARD`), on the least-speed arc from the tucked root
-   * to the landing's (the push that reaches it with the least effort), the
+   * (`AutoMovieEngineGravity.STANDARD`), on the least-speed arc from the tucked
+   * root to the landing's (the push that reaches it with the least effort), the
    * joints blended from the tuck to the landing on minimum-jerk shares; the
    * flight is declared without turns, so the flight pass gives the whole body's
    * rotation from the angular momentum of none (`IHumanActionPlan.IFlight`,
@@ -157,7 +157,7 @@ export namespace AutoMovieMotionHumanCrossing {
    * shapes and surfaces (`planNamedCrossing`). Register
    * `HumanTraversal.crossObstacle` to use it.
    */
-  export import HumanTraversal = HumanTraversalSource;
+  export import Traversal = HumanTraversalSource;
 
   /**
    * Using a wall's face as a brief foot support: a wall step, or a run up the
@@ -166,18 +166,18 @@ export namespace AutoMovieMotionHumanCrossing {
    * and a `jump` with a backward somersault. Register `HumanWallRun.wallRun` to
    * use it.
    */
-  export import HumanWallRun = HumanWallRunSource;
+  export import WallRun = HumanWallRunSource;
 
   /**
    * Compose the supports for a grounded step vault through
-   * `AutoMovieMotionHumanChain.support`. The palm plants first. The opposite foot joins it on
-   * the obstacle, the other foot passes between them, and the supporting foot
-   * follows to settle on the exit before the hand lets go. London Parkour
-   * teaches the same crossing as a ground step vault before introducing a
-   * raised obstacle. The base support planner fits the contacts and supplies
-   * the ordinary swing over each step. This draft is for a ground drill or low
-   * staging within that swing's available clearance. Obstacle collision is
-   * outside this fit.
+   * `AutoMovieMotionHumanChain.support`. The palm plants first. The opposite
+   * foot joins it on the obstacle, the other foot passes between them, and the
+   * supporting foot follows to settle on the exit before the hand lets go.
+   * London Parkour teaches the same crossing as a ground step vault before
+   * introducing a raised obstacle. The base support planner fits the contacts
+   * and supplies the ordinary swing over each step. This draft is for a ground
+   * drill or low staging within that swing's available clearance. Obstacle
+   * collision is outside this fit.
    *
    * @param route The side and the authored locations of the six foot and hand
    *   contacts.

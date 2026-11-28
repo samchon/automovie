@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -125,7 +128,7 @@ export namespace punch {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanPunch.IParams = context.params;
-    if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
+    if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
       throw new Error("A feint shows a share of the delivery in (0, 1)");
     const lead: AutoMovieHumanSide = StrikingTarget.lead(context.entry);
     const which: PlanWhich = hand(p);
@@ -155,8 +158,14 @@ export namespace punch {
       new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${rearSide}Hand`]),
     );
     let delivery: number = StrikingSkill.lone(
-      AutoMovieEngineVector3.distance(fists.get(`${side}Hand`)!.worldPosition, loneTarget),
-      AutoMovieEngineVector3.distance(fists.get(`${rearSide}Hand`)!.worldPosition, loneTarget),
+      AutoMovieEngineVector3.distance(
+        fists.get(`${side}Hand`)!.worldPosition,
+        loneTarget,
+      ),
+      AutoMovieEngineVector3.distance(
+        fists.get(`${rearSide}Hand`)!.worldPosition,
+        loneTarget,
+      ),
       context.skill,
     );
     if (
@@ -290,11 +299,12 @@ export namespace punch {
             StrikingWeapon.axis(chain, event.weapon, at),
         }),
     );
-    const carried = (
+    function carried(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-    ): IAutoMovieMotionHumanPosture =>
-      stops.carry(posture, limb, context.start + seconds);
+    ): IAutoMovieMotionHumanPosture {
+      return stops.carry(posture, limb, context.start + seconds);
+    }
     // The point aimed at within a person's region, varied per repeat: one
     // offset on the region's tangent plane, read by the aim, by the defence
     // that answers this punch and so by the record. The region's radius comes
@@ -319,12 +329,12 @@ export namespace punch {
       );
     // A closed form of the struck body's region and the seeded stream, so it
     // is drawn again wherever it is read.
-    const aimed = (): IAutoMovieHumanoidSurfaces.ITangent | undefined =>
-      source === undefined ||
-      p.at.kind !== "person" ||
-      !AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceRayed(
-        p.at.region,
-      )
+    function aimed(): IAutoMovieHumanoidSurfaces.ITangent | undefined {
+      return source === undefined ||
+        p.at.kind !== "person" ||
+        !AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceRayed(
+          p.at.region,
+        )
         ? undefined
         : motionHumanVariation.strike(source, "point", {
             radius: StrikingBody.radius(
@@ -333,6 +343,7 @@ export namespace punch {
             ),
             scatter: 0,
           });
+    }
 
     // The geometry the plan solved when it was prepared, on the target and
     // the committed stop as the placed performance shows them; before that,
@@ -345,7 +356,9 @@ export namespace punch {
           punchGeometry.build(context, timing, fixed, aimed(), launched),
         (): Error => strikingReadBack("punch", context.subject),
       );
-    const geometry = (): punchGeometry.IGeometry => shape.read();
+    function geometry(): punchGeometry.IGeometry {
+      return shape.read();
+    }
     const out: IAutoMovieMotionHumanStrikingRecord.IPlan = {
       duration,
       events,

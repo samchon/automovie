@@ -15,10 +15,12 @@ import type {
  * is only what a compiled record spells differently from a design: heroes are
  * promoted slots rather than overrides.
  */
-export const regenerateFormationSlot: (
+export function regenerateFormationSlot(
   formation: IAutoMovieCompiledFormation,
   slot: number,
-) => IAutoMovieFormationSlot = (
-  formation: IAutoMovieCompiledFormation,
-  slot: number,
-): IAutoMovieFormationSlot => AutoMovieEnginePopulationRuntime.compiledFormationSlot(formation, slot);
+): IAutoMovieFormationSlot {
+  return AutoMovieEnginePopulationRuntime.compiledFormationSlot(
+    formation,
+    slot,
+  );
+}

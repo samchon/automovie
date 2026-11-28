@@ -1,16 +1,19 @@
-import type { IAutoMoviePose, IAutoMovieSkeleton, IAutoMovieAttachment, AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieRestFrame, IAutoMovieTransform, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAttachment,
+  IAutoMovieJointAxes,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieRestFrame,
+  IAutoMovieSkeleton,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
-
-
-
-
-import type { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
-import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
-
-
-import { resolvePose } from "./resolvePose";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import type { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
+import { resolvePose } from "./resolvePose";
 
 export namespace ResolveAttachmentData {
   /*
@@ -43,7 +46,7 @@ export namespace ResolveAttachmentData {
    * Parameter resolution: Optional exact reader borrowed from the synchronous bake,
    * never retained here.
    */
-  export const resolveAttachmentRun: (
+  export function resolveAttachmentRun(
     parentPose: IAutoMoviePose,
     parentSkeleton: IAutoMovieSkeleton,
     attachment: IAutoMovieAttachment,
@@ -57,17 +60,7 @@ export namespace ResolveAttachmentData {
     resolution?: ReturnType<
       typeof AutoMovieEngineKinematics.preparePoseResolution
     >,
-  ) => IAutoMovieTransform = (
-    parentPose: IAutoMoviePose,
-    parentSkeleton: IAutoMovieSkeleton,
-    attachment: IAutoMovieAttachment,
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-    prepared?: prepareSkeletonPoseResolution.IBoneDemand,
-    resolution?: ReturnType<
-      typeof AutoMovieEngineKinematics.preparePoseResolution
-    >,
-  ): IAutoMovieTransform => {
+  ): IAutoMovieTransform {
     const frames: IAutoMovieResolvedBone[] =
       prepared === undefined
         ? resolvePose(
@@ -97,10 +90,16 @@ export namespace ResolveAttachmentData {
     return {
       translation: AutoMovieEngineVector3.add(
         seat.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(seat.worldRotation, offset.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          seat.worldRotation,
+          offset.translation,
+        ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(seat.worldRotation, offset.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        seat.worldRotation,
+        offset.rotation,
+      ),
       scale: { ...offset.scale },
     };
-  };
+  }
 }

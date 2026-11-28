@@ -1,16 +1,12 @@
-import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
-import { AutoMovieArchetypeStageHandBowProp } from "../AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageHandBowProp } from "../AutoMovieArchetypeStageHandBowProp";
+import { BowRecipe } from "./BowRecipe";
 import { StageBowConstruction } from "./StageBowConstruction";
-import { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
+import { bowLimbs } from "./bowLimbs";
 
 /*
  * Hand-held bow silhouette for screen staging.
@@ -31,36 +27,32 @@ export function createStageHandBowProp(
   AutoMovieArchetypeStageHandBowProp.Affordance,
   AutoMovieArchetypeStageHandBowProp.Dimension
 > {
-  const kind: AutoMovieArchetypeStageHandBowProp.Kind = ArchetypeDraw.choice(
-    "bow",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageHandBowProp.KINDS,
-  );
+  const kind: AutoMovieArchetypeStageHandBowProp.Kind = params.kind;
   return StageBowConstruction(kind, params, seed, (builder, d) => {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
 
     // The string a brace height clear of the belly; each limb a straight rod from the grip to its nock, lifted so the lower limb's tilted collider, a capsule as long as the rod, rests on the floor.
     const length: number = d.length!;
     const r: number = d.depth! / 2;
-    const string: number = r + (d.brace ?? length * AutoMovieArchetypeBow.BRACE);
+    const string: number = r + (d.brace ?? length * BowRecipe.BRACE);
     const limb: number = Math.hypot(length / 2, string);
     const floor: number = r * (1 - length / 2 / limb);
     const centre: number = floor + length / 2;
     const low: ReturnType<typeof v> = v(0, floor, string);
     const high: ReturnType<typeof v> = v(0, floor + length, string);
     const grip: ReturnType<typeof v> = v(0, centre, 0);
-    const wood: { surface?: "wood" } =
+    const wood: ICreateStageHandBowPropWood =
       kind === "longbow" ? { surface: "wood" } : {};
     builder.rod("lowerLimb", r, low, grip, { color: "#a8743f", ...wood });
     builder.rod("upperLimb", r, grip, high, { color: "#a8743f", ...wood });
     builder.ball("grip", r, grip, { color: "#8a5a2b", ...wood });
-    builder.ball("nockingPoint", AutoMovieArchetypeBow.STRING, v(0, centre, string), {
+    builder.ball("nockingPoint", BowRecipe.STRING, v(0, centre, string), {
       color: "#c9a227",
     });
 
     // The string: its nocking point slides back along `+Z` from brace to the draw length from the grip.
-    const travel: number = AutoMovieArchetypeBow.DRAW_LENGTH[kind] - string;
+    const travel: number = BowRecipe.DRAW_LENGTH[kind] - string;
     builder.affordance({
       id: "string",
       kind: "slider",
@@ -86,13 +78,19 @@ export function createStageHandBowProp(
     });
 
     // Each limb turns about the grip's sideways axis, the upper's positive turn and the lower's bringing its tip back toward the string, by the table that keeps the tip the string's half length from the nocking point.
-    const table: IAutoMovieAffordanceCoupling.IPoint[] =
-      AutoMovieArchetypeBow.limbs(length / 2, string, travel).map(
-        ([leader, follower]: [number, number]): IAutoMovieAffordanceCoupling.IPoint => ({
-          leader,
-          follower,
-        }),
-      );
+    const table: IAutoMovieAffordanceCoupling.IPoint[] = bowLimbs(
+      length / 2,
+      string,
+      travel,
+    ).map(
+      ([leader, follower]: [
+        number,
+        number,
+      ]): IAutoMovieAffordanceCoupling.IPoint => ({
+        leader,
+        follower,
+      }),
+    );
     for (const [id, sign] of [
       ["upperLimb", 1],
       ["lowerLimb", -1],
@@ -104,7 +102,7 @@ export function createStageHandBowProp(
         extent: null,
         travel: table[table.length - 1]!.follower,
         parts: [id],
-        follows: { id: "string", table },
+        follows: { type: "table", id: "string", table },
       });
 
     // The string's halves, each from a limb tip to the nocking point, laid again at every pose.
@@ -116,7 +114,7 @@ export function createStageHandBowProp(
         id,
         { type: "part", part, at: v(0, at, 0) },
         { type: "affordance", affordance: "nock" },
-        AutoMovieArchetypeBow.STRING,
+        BowRecipe.STRING,
         { color: "#e8e1cf" },
       );
     builder.affordance({
@@ -143,4 +141,8 @@ export function createStageHandBowProp(
     });
     return builder.build(d.mass!, kind === "longbow" ? { rests: "wood" } : {});
   });
+}
+
+interface ICreateStageHandBowPropWood {
+  surface?: "wood";
 }

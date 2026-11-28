@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 import { AutoMovieRenderDualQuaternionSkinning } from "../../AutoMovieRenderDualQuaternionSkinning";
 import { AutoMovieRenderFormationCycle } from "../../AutoMovieRenderFormationCycle";
-import { matchInspectionPath } from "./matchInspectionPath";
 import type { AutoMovieRenderInspectionMaterial } from "../../AutoMovieRenderInspectionMaterial";
+import { matchInspectionPath } from "./matchInspectionPath";
 
 /*
  * Shade each mesh a request's colour patterns match in that colour for one
@@ -16,22 +16,20 @@ import type { AutoMovieRenderInspectionMaterial } from "../../AutoMovieRenderIns
  * other shade is a pass that encodes a quantity in colour, so a match under it
  * throws instead of hiding that quantity.
  */
-export function colorInspectionObjectsImplementation(props: AutoMovieRenderInspectionMaterial.IColorObjectsProps): () => void {
-  const swaps: {
-    mesh: THREE.Mesh;
-    prior: THREE.Material | THREE.Material[];
-  }[] = [];
+export function colorInspectionObjectsImplementation(
+  props: AutoMovieRenderInspectionMaterial.IColorObjectsProps,
+): () => void {
+  const swaps: IColorInspectionObjectsImplementationSwap[] = [];
   const made: THREE.Material[] = [];
-  const restore: () => void = (): void => {
+  function restore(): void {
     for (const { mesh, prior } of swaps.reverse()) mesh.material = prior;
     for (const material of made) material.dispose();
-  };
+  }
   try {
     for (const { path, mesh } of props.meshes) {
       let hex: number | null = null;
       for (const entry of props.color)
-        if (matchInspectionPath(path, entry.pattern))
-          hex = entry.color;
+        if (matchInspectionPath(path, entry.pattern)) hex = entry.color;
       if (hex === null) continue;
       if (props.shade !== "beauty" && props.shade !== "clay")
         throw new Error(
@@ -51,9 +49,16 @@ export function colorInspectionObjectsImplementation(props: AutoMovieRenderInspe
               toneMapped: false,
             });
       made.push(material);
-      const cycle: ReturnType<typeof AutoMovieRenderFormationCycle.formationCycleOf> = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
-      if (cycle !== null) AutoMovieRenderFormationCycle.applyFormationCycleMaterial(material, cycle);
-      if (AutoMovieRenderDualQuaternionSkinning.of(mesh)) AutoMovieRenderDualQuaternionSkinning.apply(material);
+      const cycle: ReturnType<
+        typeof AutoMovieRenderFormationCycle.formationCycleOf
+      > = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
+      if (cycle !== null)
+        AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+          material,
+          cycle,
+        );
+      if (AutoMovieRenderDualQuaternionSkinning.of(mesh))
+        AutoMovieRenderDualQuaternionSkinning.apply(material);
       swaps.push({ mesh, prior: mesh.material });
       mesh.material = material;
     }
@@ -62,4 +67,9 @@ export function colorInspectionObjectsImplementation(props: AutoMovieRenderInspe
     throw error;
   }
   return restore;
+}
+
+interface IColorInspectionObjectsImplementationSwap {
+  mesh: THREE.Mesh;
+  prior: THREE.Material | THREE.Material[];
 }

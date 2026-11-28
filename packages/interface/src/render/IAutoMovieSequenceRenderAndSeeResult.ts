@@ -7,10 +7,17 @@ export interface IAutoMovieSequenceRenderAndSeeResult extends IAutoMovieSequence
   spec: IAutoMovieRenderSpec;
 
   /** Sequence identity and authored fps snapshot. */
-  sequence: {
+  sequence: IAutoMovieSequenceRenderAndSeeResult.ISequenceClock;
+}
+
+export namespace IAutoMovieSequenceRenderAndSeeResult {
+  export interface ISequenceClock {
     /** Rendered sequence identity. */
     id: string;
-    /** Authored editorial frames per second, independent of the render override. */
+    /**
+     * Authored editorial frames per second, independent of the render
+     * override.
+     */
     fps: number;
-  };
+  }
 }

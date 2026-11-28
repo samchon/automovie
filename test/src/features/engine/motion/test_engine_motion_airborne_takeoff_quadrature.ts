@@ -33,10 +33,10 @@ import { TestValidator } from "@nestia/e2e";
 export function test_engine_motion_airborne_takeoff_quadrature(): void {
   const BOUND: number = 4 * 1024 + 1;
   const exact: number = Math.sin(1);
-  const run = (
+  function run(
     tolerance: number,
     separable: boolean,
-  ): { value: number; reads: number } => {
+  ): { value: number; reads: number } {
     let reads: number = 0;
     const value: number[] = AutoMovieEngineMotionAirborneTakeoff.quadrature({
       t0: 0,
@@ -61,7 +61,7 @@ export function test_engine_motion_airborne_takeoff_quadrature(): void {
         : {}),
     });
     return { value: value[0]!, reads };
-  };
+  }
   const findings: string[] = [];
   const zero: Record<"general" | "separable", number> = {
     general: 0,

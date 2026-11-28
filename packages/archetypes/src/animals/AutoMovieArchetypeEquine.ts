@@ -1,22 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { EquinePack } from "./equine/EquinePack";
 import { EquineTack } from "./equine/EquineTack";
-import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
 import { selectEquineTack } from "./fittings/selectEquineTack";
+import { HorseRecipe } from "./horse/HorseRecipe";
 
 /**
  * The equid model `createHorse`, `createPony`, `createDonkey`, `createMule` and
@@ -295,7 +290,7 @@ export namespace AutoMovieArchetypeEquine {
    */
   export function rig(
     dimensions: Readonly<Partial<Record<Dimension, number>>>,
-    body: AutoMovieArchetypeQuadrupedBody.IBody = AutoMovieArchetypeHorse.BODY,
+    body: AutoMovieArchetypeQuadrupedBody.IBody = HorseRecipe.BODY,
   ): IRig {
     const rest: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(body, dimensions);
@@ -306,7 +301,11 @@ export namespace AutoMovieArchetypeEquine {
     );
     return {
       ...rest,
-      draft: AutoMovieEngineVector3.create(side, shoulder.y, rest.limbs.leftFore[1]!.z),
+      draft: AutoMovieEngineVector3.create(
+        side,
+        shoulder.y,
+        rest.limbs.leftFore[1]!.z,
+      ),
       hitch: AutoMovieEngineVector3.create(0, axis, rest.trunk / 2 - SADDLE),
     };
   }
@@ -323,21 +322,14 @@ export namespace AutoMovieArchetypeEquine {
    * @param draw The equid's draw session, opened with its name, the seed and
    *   the dimensions the author fixed; a pony's has already picked its breed.
    * @returns The equid.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
-   *   a tack that is not one of `TACKS`, or a seat or reins not among `SEATS`
-   *   and `REINS`.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function equid(
     profile: IProfile,
     params: IParams,
     draw: AutoMovieArchetypeDrawSession<Dimension>,
   ): AutoMovieArchetype<Affordance, Dimension> {
-    const tack: Tack = ArchetypeDraw.choice(
-      profile.archetype,
-      "tack",
-      params.tack ?? "saddle",
-      TACKS,
-    );
+    const tack: Tack = params.tack ?? "saddle";
     // A pack saddle draws its own dimension beside the equid's.
     const bands: Readonly<Partial<Record<Free, IAutoMovieArchetypeBand>>> =
       tack === "pack"
@@ -347,14 +339,14 @@ export namespace AutoMovieArchetypeEquine {
       ...draw.dimensions(bands),
       ...profile.figures,
     };
-    const need = (name: Free): number => {
+    function need(name: Free): number {
       const value: number | undefined = drawn[name];
       if (value === undefined)
         throw new Error(
           `${profile.archetype}: no band or figure gives ${name}`,
         );
       return value;
-    };
+    }
     const selected: EquineTack.Selection = selectEquineTack(
       tack,
       drawn.croupClearance,
@@ -456,11 +448,7 @@ export namespace AutoMovieArchetypeEquine {
    * The paper reports no relation between the measures, so the relation is
    * `mass`'s law.
    */
-  export const JENSEN: Readonly<IMeans> = {
-    withers: 1.72,
-    girth: 2.04,
-    mass: 640,
-  };
+  export const JENSEN: Readonly<IMeans> = HorseRecipe.JENSEN;
 
   /**
    * An equid's mass from its height at the withers and its heart girth, where

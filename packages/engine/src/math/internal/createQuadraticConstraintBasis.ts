@@ -33,12 +33,10 @@ export function createQuadraticConstraintBasis(
     particular: [],
     equivalentFreeRows: [],
   };
-  const fail: (reason: string) => IAutoMovieQuadraticConstraintBasis = (
-    reason: string,
-  ): IAutoMovieQuadraticConstraintBasis => {
+  function fail(reason: string): IAutoMovieQuadraticConstraintBasis {
     result.refusal = reason;
     return result;
-  };
+  }
   if (bounds.length !== rows.length || free.length !== rows.length)
     return fail("working-basis-endpoints-incomplete");
   if (variables < 0) return fail("working-basis-dimension-not-representable");
@@ -100,15 +98,12 @@ export function createQuadraticConstraintBasis(
     const count: number = columns.length;
     if (count > variables)
       return fail("working-basis-has-unresolved-dependent-rows");
-    const norm: (values: readonly number[], start: number) => number = (
-      values: readonly number[],
-      start: number,
-    ): number => {
+    function norm(values: readonly number[], start: number): number {
       let value: number = 0;
       for (let at: number = start; at < values.length; at++)
         value = Math.hypot(value, values[at]);
       return value;
-    };
+    }
     let originalMaximum: number = 0;
     for (const column of columns)
       originalMaximum = Math.max(originalMaximum, norm(column, 0));
@@ -125,7 +120,7 @@ export function createQuadraticConstraintBasis(
           magnitude = value;
         }
       }
-      if (!(magnitude > result.rankThreshold))
+      if (magnitude <= result.rankThreshold)
         return fail("working-basis-numerical-rank-unresolved");
       [columns[at], columns[selected]] = [columns[selected], columns[at]];
       [ordinals[at], ordinals[selected]] = [ordinals[selected], ordinals[at]];
@@ -149,9 +144,7 @@ export function createQuadraticConstraintBasis(
       reflectors.push(reflector);
       result.rank++;
     }
-    const apply: (values: number[]) => number[] = (
-      values: number[],
-    ): number[] => {
+    function apply(values: number[]): number[] {
       for (let at: number = count - 1; at >= 0; at--) {
         const reflector: number[] = reflectors[at];
         let dot: number = 0;
@@ -161,7 +154,7 @@ export function createQuadraticConstraintBasis(
           values[at + row] -= 2 * dot * reflector[row];
       }
       return values;
-    };
+    }
     result.order = ordinals;
     result.divisors = divisors;
     result.triangular = Array.from(

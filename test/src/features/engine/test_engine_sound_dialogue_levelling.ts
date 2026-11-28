@@ -1,5 +1,6 @@
 import { AutoMovieEngineSound } from "@automovie/engine";
 import type {
+  IAutoMovieLoudnessIntent,
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionSoundPlan,
   IAutoMovieRenderedProductionSound,
@@ -31,60 +32,53 @@ import { nclose, throwsError } from "../internal/predicates";
  */
 export function test_engine_sound_dialogue_levelling(): void {
   const rate: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-  const tone: (seconds: number, lufsAsPlaced: number) => Float32Array = (
-    seconds: number,
-    lufsAsPlaced: number,
-  ): Float32Array =>
-    Float32Array.from(
+  function tone(seconds: number, lufsAsPlaced: number): Float32Array {
+    return Float32Array.from(
       { length: Math.round(seconds * rate) },
       (_: unknown, index: number): number =>
         10 ** (lufsAsPlaced / 20) *
         Math.sin((2 * Math.PI * 1000 * index) / rate),
     );
-  const plan: (samples: number) => IAutoMovieProductionSoundPlan = (
-    samples: number,
-  ): IAutoMovieProductionSoundPlan => ({
-    version: 1,
-    inputFingerprint: "test_engine_sound_dialogue_levelling",
-    fps: 24,
-    totalFrames: Math.ceil((samples / rate) * 24) + 1,
-    sampleRate: rate,
-    channels: 2,
-    events: [],
-    cues: [],
-    dialogue: [
-      {
-        id: "line",
-        text: "line",
-        language: "en",
-        startFrame: 0,
-        endFrame: Math.ceil((samples / rate) * 24) + 1,
-      },
-    ],
-  });
-  const mix: (
+  }
+  function plan(samples: number): IAutoMovieProductionSoundPlan {
+    return {
+      version: 1,
+      inputFingerprint: "test_engine_sound_dialogue_levelling",
+      fps: 24,
+      totalFrames: Math.ceil((samples / rate) * 24) + 1,
+      sampleRate: rate,
+      channels: 2,
+      events: [],
+      cues: [],
+      dialogue: [
+        {
+          id: "line",
+          text: "line",
+          language: "en",
+          startFrame: 0,
+          endFrame: Math.ceil((samples / rate) * 24) + 1,
+        },
+      ],
+    };
+  }
+  function mix(
     line: Float32Array,
     loudness?: Parameters<
       typeof AutoMovieEngineSound.renderProductionSound
     >[0]["loudness"],
-  ) => IAutoMovieRenderedProductionSound = (
-    line: Float32Array,
-    loudness?: Parameters<
-      typeof AutoMovieEngineSound.renderProductionSound
-    >[0]["loudness"],
-  ): IAutoMovieRenderedProductionSound =>
-    AutoMovieEngineSound.renderProductionSound({
+  ): IAutoMovieRenderedProductionSound {
+    return AutoMovieEngineSound.renderProductionSound({
       plan: plan(line.length),
       dialogue: new Map([["line", line]]),
       ...(loudness === undefined ? {} : { loudness }),
     });
-  const placedLoudness: (pcm: Float32Array) => number | null = (
-    pcm: Float32Array,
-  ): number | null => {
-    const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(2);
+  }
+  function placedLoudness(pcm: Float32Array): number | null {
+    const meter: IAutoMovieLoudnessMeter =
+      AutoMovieEngineSound.createLoudnessMeter(2);
     meter.push(pcm);
     return meter.measure().integratedLufs;
-  };
+  }
 
   const quiet: IAutoMovieRenderedProductionSound = mix(tone(3, -31));
   const quietLevelled: number | null = placedLoudness(quiet.pcm);
@@ -105,7 +99,8 @@ export function test_engine_sound_dialogue_levelling(): void {
   );
 
   const mono: Float32Array = tone(3, -34 + 10 * Math.log10(2));
-  const monoMeter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(1);
+  const monoMeter: IAutoMovieLoudnessMeter =
+    AutoMovieEngineSound.createLoudnessMeter(1);
   monoMeter.push(mono);
   const monoLufs: number | null = monoMeter.measure().integratedLufs;
   const dual: IAutoMovieRenderedProductionSound = mix(mono);
@@ -130,17 +125,32 @@ export function test_engine_sound_dialogue_levelling(): void {
       ),
   );
 
-  const declared: IAutoMovieRenderedProductionSound = mix(tone(3, -31), {
+  const intent: IAutoMovieLoudnessIntent = {
     integratedLufs: -24,
     toleranceLu: 1,
     maximumTruePeakDbtp: -2,
     dialogueLufs: -27,
-  });
+  };
+  const declared: IAutoMovieRenderedProductionSound = mix(tone(3, -31), intent);
   TestValidator.predicate(
     "a declared dialogue target levels lines and is reported as declared",
     declared.loudness.source === "declared" &&
       declared.loudness.dialogueLufs === -27 &&
       nclose(declared.loudness.lines[0]!.gainDb, 4, 0.02) &&
       declared.loudness.ceilingDbtp === -3,
+  );
+  // Scenarios:
+  // 1. Default and declared targets still produce their requested gains.
+  // 2. A negative tolerance refuses before mixing.
+  TestValidator.predicate(
+    "loudness intent refuses a negative toleranceLu",
+    throwsError(
+      (): IAutoMovieRenderedProductionSound =>
+        AutoMovieEngineSound.renderProductionSound({
+          plan: { ...plan(1), dialogue: [] },
+          loudness: { ...intent, toleranceLu: -1 },
+        }),
+      ["loudness intent's toleranceLu", "nonnegative"],
+    ),
   );
 }

@@ -1,7 +1,6 @@
-import {
-  HumanKnot
-} from "../../../../../packages/motions/src/posture/internal/HumanKnot";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/HumanKnot";
 
 /**
  * `HumanKnot.pieces` splits a curve's knots into rest-to-rest pieces at every
@@ -19,7 +18,9 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The third knot divides index ranges 0–2 and 2–4. End holds add no pieces and one knot has no interval.
  */
 export function test_motions_posture_knot_pieces(): void {
-  const knot = (dwell: number): HumanKnot.IKnot => ({ position: [0], dwell });
+  function knot(dwell: number): HumanKnot.IKnot {
+    return { position: [0], dwell };
+  }
 
   // 1. An interior hold.
   TestValidator.equals(

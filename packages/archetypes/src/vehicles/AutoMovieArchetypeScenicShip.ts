@@ -1,15 +1,16 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { ScenicShipRecipe } from "./internal/ScenicShipRecipe";
 import { createScenicShip as createScenicShipImplementation } from "./internal/createScenicShip";
 
 /** Public operations for Auto Movie Archetype Scenic Ship. */
 export namespace AutoMovieArchetypeScenicShip {
   /**
-   * A rigid, fictional ship for people on deck. The root sits at the still-water
-   * line, with the bow toward +Z and +Y up. The boarding side and its passage are
-   * along +X. The deck and boarding frames lie on the deck top. Boarding faces
-   * inward along the frame's +Z. Each oared bench's seat frame points its +Z axis
-   * toward the ship's aft (−Z). Each kind has an unobstructed aft work area and
-   * helm standing position.
+   * A rigid, fictional ship for people on deck. The root sits at the
+   * still-water line, with the bow toward +Z and +Y up. The boarding side and
+   * its passage are along +X. The deck and boarding frames lie on the deck top.
+   * Boarding faces inward along the frame's +Z. Each oared bench's seat frame
+   * points its +Z axis toward the ship's aft (−Z). Each kind has an
+   * unobstructed aft work area and helm standing position.
    *
    * Pair the ship with AutoMovieArchetypeRide.along and optionally
    * AutoMovieArchetypeSea.float to carry the same contact frames through a turn
@@ -24,7 +25,13 @@ export namespace AutoMovieArchetypeScenicShip {
    * @throws {AutoMovieArchetypeRefusal} When the profile is unknown or a
    *   dimension falls outside its band.
    */
-  export function create(params: AutoMovieArchetypeScenicShip.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeScenicShip.Affordance, AutoMovieArchetypeScenicShip.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeScenicShip.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeScenicShip.Affordance,
+    AutoMovieArchetypeScenicShip.Dimension
+  > {
     return createScenicShipImplementation(params, seed);
   }
 
@@ -35,7 +42,7 @@ export namespace AutoMovieArchetypeScenicShip {
   export type Kind = "oared" | "squareSail" | "wheelhouse";
 
   /** Kind choices in historical sequence. */
-  export const KINDS: readonly Kind[] = ["oared", "squareSail", "wheelhouse"];
+  export const KINDS: readonly Kind[] = ScenicShipRecipe.KINDS;
 
   /**
    * Hull length, maximum beam, draft below still water and deck freeboard in
@@ -64,4 +71,5 @@ export namespace AutoMovieArchetypeScenicShip {
 
     /** The model's scene id. */
     id?: string;
-  }}
+  }
+}

@@ -34,11 +34,17 @@ export interface IAutoMovieSurfaceGraphicTrack {
    * zero. A key's graphic shows from its time until the next key's time; the
    * last shows until the shot ends.
    */
-  keys: readonly {
+  keys: readonly IAutoMovieSurfaceGraphicTrack.IKey[];
+}
+
+/** Named shapes of `IAutoMovieSurfaceGraphicTrack`. */
+export namespace IAutoMovieSurfaceGraphicTrack {
+  /** One element of `keys` of `IAutoMovieSurfaceGraphicTrack`. */
+  export interface IKey {
     /** Finite shot-local seconds in the half-open interval [0, duration). */
     time: number;
 
     /** The picture shown from this key on. */
     graphic: IAutoMovieSurfaceGraphic;
-  }[];
+  }
 }

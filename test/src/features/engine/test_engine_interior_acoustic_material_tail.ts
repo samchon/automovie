@@ -47,7 +47,7 @@ export function test_engine_interior_acoustic_material_tail(): void {
     profile,
   });
 
-  if (reflective.status !== "available" || absorptive.status !== "available")
+  if (!reflective.success || !absorptive.success)
     throw new Error("positive material twins unexpectedly lacked responses");
 
   const reflectivePcm: ReturnType<
@@ -68,15 +68,14 @@ export function test_engine_interior_acoustic_material_tail(): void {
     response: absorptive,
   });
 
-  const tailEnergy: (pcm: Float32Array) => number = (
-    pcm: Float32Array,
-  ): number =>
-    pcm
+  function tailEnergy(pcm: Float32Array): number {
+    return pcm
       .slice(1)
       .reduce(
         (sum: number, sample: number): number => sum + Math.abs(sample),
         0,
       );
+  }
 
   TestValidator.equals(
     "material absorption changes both the Sabine result and the audible bounded tail",

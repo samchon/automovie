@@ -19,8 +19,7 @@ export function blendVec(
     a,
     AutoMovieEngineVector3.scale(difference, t),
   );
-  if (!(t >= 0 && t <= 1) || AutoMovieEngineVector3.isFinite(difference))
-    return result;
+  if (t < 0 || t > 1) return result;
   return {
     x: recoverBlend(a.x, b.x, difference.x, result.x, t),
     y: recoverBlend(a.y, b.y, difference.y, result.y, t),
@@ -28,6 +27,12 @@ export function blendVec(
   };
 }
 
+/*
+ * The weighted form for one coordinate whose own subtraction overflowed while
+ * both endpoints are representable; the endpoints then have opposite signs, so
+ * weighting before adding keeps the convex blend in range. Infinite endpoints
+ * keep the usual IEEE result.
+ */
 function recoverBlend(
   from: number,
   to: number,
@@ -35,9 +40,9 @@ function recoverBlend(
   result: number,
   t: number,
 ): number {
-  return !Number.isFinite(difference) &&
-    Number.isFinite(from) &&
-    Number.isFinite(to)
+  return Math.abs(difference) === Infinity &&
+    Math.abs(from) !== Infinity &&
+    Math.abs(to) !== Infinity
     ? (1 - t) * from + t * to
     : result;
 }

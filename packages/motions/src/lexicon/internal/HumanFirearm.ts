@@ -5,9 +5,9 @@ import type {
 
 import { gesture } from "../../everyday/internal/gesture";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_FIREARM_REACH_HOLSTER } from "../../next/presets/HUMAN_FIREARM_REACH_HOLSTER";
-import { HUMAN_FIREARM_SURRENDER } from "../../next/presets/HUMAN_FIREARM_SURRENDER";
 import { touch } from "../../touch/internal/touch";
+import { HUMAN_FIREARM_REACH_HOLSTER } from "../presets/HUMAN_FIREARM_REACH_HOLSTER";
+import { HUMAN_FIREARM_SURRENDER } from "../presets/HUMAN_FIREARM_SURRENDER";
 import { HumanWeaponFirearm } from "./HumanWeaponFirearm";
 
 /*

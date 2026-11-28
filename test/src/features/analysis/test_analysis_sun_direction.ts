@@ -35,19 +35,16 @@ export function test_analysis_sun_direction(): void {
     north: { x: 0, y: 0, z: -1 },
     ground: { up: { x: 0, y: 1, z: 0 }, elevation: 0 },
   };
-  const toward: (
+  function toward(
     context: Pick<IAutoMovieEnvironmentContext, "north" | "ground">,
     azimuth: number,
     elevation: number,
-  ) => IAutoMovieVector3 = (
-    context: Pick<IAutoMovieEnvironmentContext, "north" | "ground">,
-    azimuth: number,
-    elevation: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineEnvironment.sunDirection({
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineEnvironment.sunDirection({
       context,
       position: { zenith: 90 - elevation, azimuth, elevation },
     });
+  }
 
   TestValidator.predicate(
     "east on the horizon is +X",
@@ -92,14 +89,15 @@ export function test_analysis_sun_direction(): void {
     north: { x: 1, y: 0.2, z: -1 },
     ground: { up: { x: 0.1, y: 1, z: 0.05 }, elevation: 0 },
   };
-  const position: IAutoMovieSunPosition = AutoMovieEngineEnvironment.solveSunPosition({
-    latitude: 39.742476,
-    longitude: -105.1786,
-    elevation: 1830.14,
-    pressure: 820,
-    temperature: 11,
-    utc: { year: 2003, month: 10, day: 17, hour: 19, minute: 30, second: 30 },
-  });
+  const position: IAutoMovieSunPosition =
+    AutoMovieEngineEnvironment.solveSunPosition({
+      latitude: 39.742476,
+      longitude: -105.1786,
+      elevation: 1830.14,
+      pressure: 820,
+      temperature: 11,
+      utc: { year: 2003, month: 10, day: 17, hour: 19, minute: 30, second: 30 },
+    });
   const direction: IAutoMovieVector3 = AutoMovieEngineEnvironment.sunDirection({
     context: tilted,
     position,

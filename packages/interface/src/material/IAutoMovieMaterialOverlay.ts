@@ -31,26 +31,18 @@ export interface IAutoMovieMaterialOverlay {
    * nonnegative, so one image serves surfaces of different colouring; omitted,
    * one.
    */
-  colorFactor?: {
-    /** Unitless nonnegative factor on the decoded linear red channel. */
-    r: number;
-
-    /** Unitless nonnegative factor on the decoded linear green channel. */
-    g: number;
-
-    /** Unitless nonnegative factor on the decoded linear blue channel. */
-    b: number;
-  };
+  colorFactor?: IAutoMovieMaterialOverlay.IColorFactor;
 
   /** Roughness where the layer covers, `[0, 1]`; omitted, the material's. */
   roughness?: number;
 
   /**
    * Optional tangent-space normal map. Multiply blends scale XY by `normalScale
-   * * strength`, add existing XY and multiply sampled Z, ignoring colour alpha.
-   * Replace blends scale XY by `normalScale` and interpolate normalized
-   * directions by coverage. Without an existing normal map, the viewer supplies
-   * a conventional flat map as the tangent-frame prerequisite.
+   *
+   * - Strength`, add existing XY and multiply sampled Z, ignoring colour alpha.
+   *   Replace blends scale XY by `normalScale` and interpolate normalized
+   *   directions by coverage. Without an existing normal map, the viewer
+   *   supplies a conventional flat map as the tangent-frame prerequisite.
    */
   normalTexture?: AutoMovieTextureBinding | null;
 
@@ -66,4 +58,18 @@ export interface IAutoMovieMaterialOverlay {
    * change an existing tilted normal; this is not a universal disable switch.
    */
   strength: number;
+}
+
+export namespace IAutoMovieMaterialOverlay {
+  /** Unitless nonnegative factors on the decoded linear colour channels. */
+  export interface IColorFactor {
+    /** Unitless nonnegative factor on the decoded linear red channel. */
+    r: number;
+
+    /** Unitless nonnegative factor on the decoded linear green channel. */
+    g: number;
+
+    /** Unitless nonnegative factor on the decoded linear blue channel. */
+    b: number;
+  }
 }

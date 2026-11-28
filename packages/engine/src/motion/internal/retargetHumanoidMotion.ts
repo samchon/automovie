@@ -112,53 +112,50 @@ export function retargetHumanoidMotion(
     props.targetJointAxes ?? AutoMovieEngineHumanoidJointAxes,
     collector,
   );
-  validateRestFrames(
-    "sourceRestFrames",
-    props.sourceRestFrames ?? AutoMovieEngineHumanoidRestFrame,
-    collector,
-  );
-  validateRestFrames(
-    "targetRestFrames",
-    props.targetRestFrames ?? AutoMovieEngineHumanoidRestFrame,
-    collector,
-  );
   validateRetargetContacts(props.contacts, props.motion.duration, collector);
 
-  const sourceSpan: { floor: number; height: number } | null = sourceAdmitted
+  const sourceSpan: IRetargetHumanoidMotionSourceSpan | null = sourceAdmitted
     ? restVerticalSpan(props.source)
     : null;
-  const targetSpan: { floor: number; height: number } | null = targetAdmitted
+  const targetSpan: IRetargetHumanoidMotionTargetSpan | null = targetAdmitted
     ? restVerticalSpan(props.target)
     : null;
-  const sourceHeight: number = sourceSpan?.height ?? Number.NaN;
-  const targetHeight: number = targetSpan?.height ?? Number.NaN;
-  if (!(sourceHeight > EPSILON))
+  // A skeleton that was not admitted has no rest height to scale by.
+  const sourceHeight: number | null = sourceSpan?.height ?? null;
+  const targetHeight: number | null = targetSpan?.height ?? null;
+  if (sourceHeight === null || sourceHeight <= EPSILON)
     collector.push(
       "range",
       "$input.source.scale",
-      "source skeleton rest height must be finite and > 0 to derive root scale",
+      "source skeleton rest height must be > 0 to derive root scale",
       sourceHeight,
     );
-  if (!(targetHeight > EPSILON))
+  if (targetHeight === null || targetHeight <= EPSILON)
     collector.push(
       "range",
       "$input.target.scale",
-      "target skeleton rest height must be finite and > 0 to derive root scale",
+      "target skeleton rest height must be > 0 to derive root scale",
       targetHeight,
     );
 
   const rootScale: number =
     props.rootScale ??
-    (sourceHeight > EPSILON ? targetHeight / sourceHeight : 0);
-  if (!(rootScale > 0))
+    (sourceHeight !== null && targetHeight !== null && sourceHeight > EPSILON
+      ? targetHeight / sourceHeight
+      : 0);
+  if (rootScale <= 0)
     collector.push(
       "range",
       "$input.rootScale",
-      "rootScale must be a finite number > 0",
+      "rootScale must be > 0",
       props.rootScale ?? rootScale,
     );
 
-  if (collector.items.length > 0)
+  if (
+    collector.items.length > 0 ||
+    sourceHeight === null ||
+    targetHeight === null
+  )
     return {
       validation: collector.toValidation(),
       motion: null,
@@ -243,29 +240,22 @@ export function retargetHumanoidMotion(
 
 const EPSILON: number = 1e-6;
 
-const collectRequiredBones: (
+function collectRequiredBones(
   props: IAutoMovieHumanoidRetargetProps,
-) => AutoMovieHumanoidBone[] = (
-  props: IAutoMovieHumanoidRetargetProps,
-): AutoMovieHumanoidBone[] => {
+): AutoMovieHumanoidBone[] {
   const bones: Set<AutoMovieHumanoidBone> = new Set(["hips"]);
   for (const kf of props.motion.keyframes)
     for (const joint of kf.pose.joints) bones.add(joint.bone);
   for (const bone of props.requiredBones ?? []) bones.add(bone);
   return [...bones].sort(AutoMovieEngineText.compareCodeUnits);
-};
+}
 
-const validateSkeleton: (
+function validateSkeleton(
   label: string,
   skeleton: IAutoMovieSkeleton,
   requiredBones: readonly AutoMovieHumanoidBone[],
   collector: IAutoMovieViolationCollector,
-) => boolean = (
-  label: string,
-  skeleton: IAutoMovieSkeleton,
-  requiredBones: readonly AutoMovieHumanoidBone[],
-  collector: IAutoMovieViolationCollector,
-): boolean => {
+): boolean {
   const previousFindings: number = collector.items.length;
   const path: string = `$input.${label}`;
   const byBone: Map<AutoMovieHumanoidBone, number> = new Map();
@@ -309,19 +299,14 @@ const validateSkeleton: (
         bone,
       );
   return collector.items.length === previousFindings;
-};
+}
 
-const validateBinding: (
+function validateBinding(
   label: "sourceBinding" | "targetBinding",
   binding: IAutoMovieProfileBinding | undefined,
   requiredBones: readonly AutoMovieHumanoidBone[],
   collector: IAutoMovieViolationCollector,
-) => void = (
-  label: "sourceBinding" | "targetBinding",
-  binding: IAutoMovieProfileBinding | undefined,
-  requiredBones: readonly AutoMovieHumanoidBone[],
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (binding === undefined) return;
   for (const bone of requiredBones) {
     const mapped: string | undefined = binding.boneMap[bone];
@@ -333,17 +318,13 @@ const validateBinding: (
         mapped,
       );
   }
-};
+}
 
-const validateAxes: (
+function validateAxes(
   label: "sourceJointAxes" | "targetJointAxes",
   axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  label: "sourceJointAxes" | "targetJointAxes",
-  axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   for (const [bone, table] of Object.entries(axes) as [
     AutoMovieHumanoidBone,
     IAutoMovieJointAxes,
@@ -353,33 +334,7 @@ const validateAxes: (
       `$input.${label}.${bone}`,
     ))
       collector.push("range", issue.path, issue.expected, issue.value);
-};
-
-const validateRestFrames: (
-  label: "sourceRestFrames" | "targetRestFrames",
-  frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  label: "sourceRestFrames" | "targetRestFrames",
-  frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  collector: IAutoMovieViolationCollector,
-): void => {
-  for (const [bone, frame] of Object.entries(frames) as [
-    AutoMovieHumanoidBone,
-    IAutoMovieRestFrame,
-  ][])
-    for (const axis of ["flexion", "abduction", "twist"] as const) {
-      const axisFrame: IAutoMovieRestFrame[typeof axis] = frame[axis];
-      if (axisFrame === undefined) continue;
-      if (axisFrame.sign !== 1 && axisFrame.sign !== -1)
-        collector.push(
-          "type",
-          `$input.${label}.${bone}.${axis}.sign`,
-          "rest-frame sign must be 1 or -1",
-          axisFrame.sign,
-        );
-    }
-};
+}
 
 /*
  * The rig's rest-pose vertical extent: `height` drives the root-motion scale,
@@ -387,10 +342,9 @@ const validateRestFrames: (
  * pass judges stance against, so a rig authored with its feet above the origin
  * is still detected as standing on something.
  */
-const restVerticalSpan: (skeleton: IAutoMovieSkeleton) => {
-  floor: number;
-  height: number;
-} = (skeleton: IAutoMovieSkeleton): { floor: number; height: number } => {
+function restVerticalSpan(
+  skeleton: IAutoMovieSkeleton,
+): IRestVerticalSpanResult {
   const resolved: IAutoMovieResolvedBone[] = resolvePose(
     { skeleton: skeleton.id, root: null, joints: [] },
     skeleton,
@@ -403,26 +357,11 @@ const restVerticalSpan: (skeleton: IAutoMovieSkeleton) => {
     maxY = Math.max(maxY, bone.worldPosition.y);
   }
   return { floor: minY, height: maxY - minY };
-};
+}
 
-const characterizeRig: (props: {
-  /*
-   * Rig whose unchanged topology and ROM constrain correction.
-   */ skeleton: IAutoMovieSkeleton;
-  binding: IAutoMovieProfileBinding | undefined;
-  height: number;
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-}) => IAutoMovieHumanoidRigCharacterization = (props: {
-  /*
-   * Rig whose unchanged topology and ROM constrain correction.
-   */
-  skeleton: IAutoMovieSkeleton;
-  binding: IAutoMovieProfileBinding | undefined;
-  height: number;
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-}): IAutoMovieHumanoidRigCharacterization => {
+function characterizeRig(
+  props: ICharacterizeRigProps,
+): IAutoMovieHumanoidRigCharacterization {
   const slots: Set<AutoMovieHumanoidBone> = new Set(
     props.skeleton.bones.map(
       (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
@@ -450,40 +389,63 @@ const characterizeRig: (props: {
     jointAxes,
     restFrames,
   };
-};
+}
 
-const retargetMotion: (
+function retargetMotion(
   motion: IAutoMovieMotion,
   targetSkeleton: string,
   rootScale: number,
   id: string | undefined,
-) => IAutoMovieMotion = (
-  motion: IAutoMovieMotion,
-  targetSkeleton: string,
-  rootScale: number,
-  id: string | undefined,
-): IAutoMovieMotion => ({
-  ...motion,
-  id: id ?? `${motion.id}:to:${targetSkeleton}`,
-  skeleton: targetSkeleton,
-  keyframes: motion.keyframes.map(
-    (kf: IAutoMovieKeyframe): IAutoMovieKeyframe => ({
-      ...kf,
-      pose: {
-        ...kf.pose,
-        skeleton: targetSkeleton,
-        root:
-          kf.pose.root === null
-            ? null
-            : {
-                ...kf.pose.root,
-                translation: {
-                  x: kf.pose.root.translation.x * rootScale,
-                  y: kf.pose.root.translation.y * rootScale,
-                  z: kf.pose.root.translation.z * rootScale,
+): IAutoMovieMotion {
+  return {
+    ...motion,
+    id: id ?? `${motion.id}:to:${targetSkeleton}`,
+    skeleton: targetSkeleton,
+    keyframes: motion.keyframes.map(
+      (kf: IAutoMovieKeyframe): IAutoMovieKeyframe => ({
+        ...kf,
+        pose: {
+          ...kf.pose,
+          skeleton: targetSkeleton,
+          root:
+            kf.pose.root === null
+              ? null
+              : {
+                  ...kf.pose.root,
+                  translation: {
+                    x: kf.pose.root.translation.x * rootScale,
+                    y: kf.pose.root.translation.y * rootScale,
+                    z: kf.pose.root.translation.z * rootScale,
+                  },
                 },
-              },
-      },
-    }),
-  ),
-});
+        },
+      }),
+    ),
+  };
+}
+
+interface IRetargetHumanoidMotionSourceSpan {
+  floor: number;
+  height: number;
+}
+
+interface IRetargetHumanoidMotionTargetSpan {
+  floor: number;
+  height: number;
+}
+
+interface IRestVerticalSpanResult {
+  floor: number;
+  height: number;
+}
+
+interface ICharacterizeRigProps {
+  /*
+   * Rig whose unchanged topology and ROM constrain correction.
+   */
+  skeleton: IAutoMovieSkeleton;
+  binding: IAutoMovieProfileBinding | undefined;
+  height: number;
+  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+}

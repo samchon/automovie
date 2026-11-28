@@ -44,14 +44,16 @@ export function handleInspectorKey(
   if (event.target !== null && event.target.closest(INTERACTIVE) !== null)
     return { handled: false, seconds: null };
 
-  const seek: (seconds: number) => number = (seconds: number): number => {
+  function seek(seconds: number): number {
     playhead.seek(seconds);
     return playhead.getSnapshot().seconds;
-  };
-  const step: (direction: -1 | 1) => number = (direction: -1 | 1): number => {
+  }
+  function step(direction: -1 | 1): number {
     playhead.pause();
-    const { seconds, durationSeconds }: AutoMovieViewerInspectorPlayhead.ISnapshot =
-      playhead.getSnapshot();
+    const {
+      seconds,
+      durationSeconds,
+    }: AutoMovieViewerInspectorPlayhead.ISnapshot = playhead.getSnapshot();
     if (fps === null) return seek(seconds + direction / 24);
 
     const last: number = AutoMovieRenderFrameGrid.last(durationSeconds, fps);
@@ -64,12 +66,12 @@ export function handleInspectorKey(
     return seek(
       AutoMovieRenderFrameGrid.time(frame + direction, durationSeconds, fps),
     );
-  };
-  const toggle: () => null = (): null => {
+  }
+  function toggle(): null {
     if (playhead.getSnapshot().playing) playhead.pause();
     else playhead.play();
     return null;
-  };
+  }
   const moves: Readonly<Record<string, () => number | null>> = {
     " ": toggle,
     k: toggle,

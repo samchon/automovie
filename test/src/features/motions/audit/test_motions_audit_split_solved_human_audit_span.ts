@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import {
-  splitSolvedHumanAuditSpan
-} from "../../../../../packages/motions/src/audit/internal/splitSolvedHumanAuditSpan";
 import { TestValidator } from "@nestia/e2e";
+
+import { splitSolvedHumanAuditSpan } from "../../../../../packages/motions/src/audit/internal/splitSolvedHumanAuditSpan";
 
 /**
  * `splitSolvedHumanAuditSpan` reads one action around the span a solved window
@@ -29,15 +28,17 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Intersecting solved contact 2 to 5 s with ownership 1 to 3 s yields 2 to 3 s. Dividing by the four-second action maps to shares 0.5 through 0.75. The left fit replaces its plant and the right plant remains.
  */
 export function test_motions_audit_split_solved_human_audit_span(): void {
-  const plant = (
+  function plant(
     part: "leftFoot" | "rightFoot",
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part,
-    kind: "plant",
-    from: 0,
-    to: 1,
-    support: { kind: "ground" },
-  });
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part,
+      kind: "plant",
+      from: 0,
+      to: 1,
+      support: { kind: "ground" },
+    };
+  }
   const span: IAutoMovieMotionHumanAuditMotion.ISpan = {
     name: "stand",
     start: 0,
@@ -48,8 +49,9 @@ export function test_motions_audit_split_solved_human_audit_span(): void {
   const solved: splitSolvedHumanAuditSpan.IContact[] = [
     { part: "leftFoot", support: { kind: "ground" }, from: 2, to: 5 },
   ];
-  const owns = (window: IAutoMovieMotionHumanContactWindow): boolean =>
-    window.part === "leftFoot";
+  function owns(window: IAutoMovieMotionHumanContactWindow): boolean {
+    return window.part === "leftFoot";
+  }
   const pieces: IAutoMovieMotionHumanAuditMotion.ISpan[] =
     splitSolvedHumanAuditSpan(
       span,

@@ -5,7 +5,7 @@ import type {
   IAutoMovieSpotLight,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, AutoMovieRenderSceneLayout } from "@automovie/render";
+import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import {
   type DirectionalLight,
@@ -14,6 +14,7 @@ import {
   Vector3,
 } from "three";
 
+import { buildLight } from "../../../../../packages/render/src/scene/internal/buildLight";
 import { nclose, vclose } from "../../internal/predicates";
 
 /** Eight arithmetic stages at magnitude at most four, including normalization. */
@@ -99,7 +100,7 @@ export function test_render_scene_build_light_aim(): void {
     ],
   ];
   for (const [rotation, expected] of cases) {
-    const light: Light = AutoMovieRenderSceneLayout.buildLight(directional(rotation));
+    const light: Light = buildLight(directional(rotation));
     if (!AutoMovieRenderThreeKind.isDirectionalLight(light))
       throw new Error("Expected a directional light");
     const shine: IAutoMovieVector3 = shineDirection(light);
@@ -129,7 +130,7 @@ export function test_render_scene_build_light_aim(): void {
     range: 0,
     coneAngle: 30,
   };
-  const spot: Light = AutoMovieRenderSceneLayout.buildLight(spotSpec);
+  const spot: Light = buildLight(spotSpec);
   if (!AutoMovieRenderThreeKind.isSpotLight(spot))
     throw new Error("Expected a spot light");
   TestValidator.predicate(
@@ -154,7 +155,7 @@ export function test_render_scene_build_light_aim(): void {
     intensity: 3,
     range: 8,
   };
-  const point: Light = AutoMovieRenderSceneLayout.buildLight(pointSpec);
+  const point: Light = buildLight(pointSpec);
   if (!AutoMovieRenderThreeKind.isPointLight(point))
     throw new Error("Expected a point light");
   TestValidator.predicate(

@@ -6,10 +6,10 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
 /**
  * A shot's surface graphics, built and mounted on their props.
  *
- * `prepareSurfaceGraphics` returns it. The caller owns it until
- * `dispose`. Each track's root is named `surface-graphic:<node>/<surface>` and
- * parented to its prop's model object at the surface frame, so a host finds it
- * by that name in the scene it mounted, as the semantic mask does.
+ * `prepareSurfaceGraphics` returns it. The caller owns it until `dispose`. Each
+ * track's root is named `surface-graphic:<node>/<surface>` and parented to its
+ * prop's model object at the surface frame, so a host finds it by that name in
+ * the scene it mounted, as the semantic mask does.
  */
 export interface IAutoMovieRenderSurfaceGraphicsObject {
   /**
@@ -39,13 +39,7 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
     renderer: IAutoMovieRenderFilmResponseRenderer,
     scene: THREE.Scene,
     camera: (id: string) => THREE.Camera | undefined,
-    response?: {
-      /** The film's camera response at the drawn second. */
-      optics: IAutoMovieFilmOptics;
-
-      /** The drawn second, which a refusal of `optics` names. */
-      seconds: number;
-    },
+    response?: IAutoMovieRenderSurfaceGraphicsObject.IResponsePass,
   ): void;
 
   /**
@@ -53,4 +47,13 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
    * render targets the graphics own. Calling it again does nothing.
    */
   dispose(): void;
+}
+
+export namespace IAutoMovieRenderSurfaceGraphicsObject {
+  export interface IResponsePass {
+    /** The film's camera response at the drawn second. */
+    optics: IAutoMovieFilmOptics;
+    /** The drawn second, which a refusal of `optics` names. */
+    seconds: number;
+  }
 }

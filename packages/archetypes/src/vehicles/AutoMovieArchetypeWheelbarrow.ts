@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 import { createWheelbarrow } from "./cart/createWheelbarrow";
 
@@ -7,15 +7,16 @@ export namespace AutoMovieArchetypeWheelbarrow {
   /**
    * Wheelbarrow.
    *
-   * A hand-pushed tray with a central wheel and distinct left and right grips. It
-   * rests on the floor with its handles at ?뭒.
+   * A hand-pushed tray with a central wheel and distinct left and right grips.
+   * It rests on the floor with its handles at −Z.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeWheelbarrow.IParams = {},

@@ -1,9 +1,14 @@
 import type {
   IAutoMovieComposition,
   IAutoMovieIntent,
-  IAutoMovieMotionHumanChain,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanStand,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanActionRow,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanStance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
@@ -15,25 +20,25 @@ import { throwsError } from "../../internal/throwsError";
  *
  * 1. Cut the last carrier intent, mark only the overlay and synchronize the
  *    parallel group to the event using latency on the carrier.
- * 2. Keep the original carrier. Refuse a second synchronization and a cut
- *    authored after synchronization.
+ * 2. Keep the original carrier. Refuse a second synchronization and a cut authored
+ *    after synchronization.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify the selected intent, cue, latency and invalid orderings.
  * @evidence contracts/development/testing.md#behavioral-verification The immutable composition builder's node structure is inspected before any action is planned.
  * @evidence contracts/development/testing.md#independent-expectations The expected sequence and timing fields are written directly from the requests and compared with the original carrier.
  */
 export function test_motions_chain_action_composition(): void {
-  const original: IAutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("lead").stand(
-    { hold: 2 },
-    "base",
-  );
-  const cut: IAutoMovieMotionHumanChain = original.until({
+  const original: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
+    "lead",
+  ).stand({ hold: 2 }, "base");
+  const preserved: AutoMovieMotionHumanChain = original;
+  const cut: AutoMovieMotionHumanChain = original.until({
     type: "share",
     share: 0.5,
   });
-  const composed: IAutoMovieMotionHumanChain = cut
+  const composed: AutoMovieMotionHumanChain = cut
     .over(
-      (overlay: IAutoMovieMotionHumanChain): IAutoMovieMotionHumanChain =>
+      (overlay: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
         overlay.gesture({ kind: "palmsTogether" }, "gesture"),
     )
     .sync({
@@ -78,9 +83,9 @@ export function test_motions_chain_action_composition(): void {
       gesture.intent.parameters.latency === undefined,
   );
   const earlier: IAutoMovieComposition | undefined =
-    original.node.type === "sequence"
-      ? original.node.parts.at(-1)
-      : original.node;
+    preserved.node.type === "sequence"
+      ? preserved.node.parts.at(-1)
+      : preserved.node;
   TestValidator.predicate(
     "the earlier intent remains uncut and sync is a one-time wrapper",
     earlier?.type === "intent" &&
@@ -93,5 +98,30 @@ export function test_motions_chain_action_composition(): void {
         (): unknown => composed.until({ type: "share", share: 0.75 }),
         "cut it first",
       ),
+  );
+
+  const quiet: IAutoMovieMotionHumanActionLaw<
+    Omit<IAutoMovieMotionHumanStand.IParams, "sway">
+  > = AutoMovieMotionHumanActionRow.of(
+    "quiet",
+    AutoMovieMotionHumanStance.stand,
+    { sway: 0 },
+  );
+  const Registered: AutoMovieMotionHumanChain.IExtension<
+    { quiet: typeof quiet },
+    AutoMovieMotionHumanChain
+  > = AutoMovieMotionHumanChain.extend({ quiet });
+  const extended: AutoMovieMotionHumanChain = Registered.subject("lead")
+    .quiet({ hold: 0.6 }, "still")
+    .stand({ hold: 0.4 }, "finish");
+  const legacy: AutoMovieMotionHumanChain = extended;
+  const authored: IAutoMovieComposition = legacy.node;
+  TestValidator.predicate(
+    "a typed row continues as the concrete chain with its registered name",
+    extended instanceof AutoMovieMotionHumanChain &&
+      authored.type === "sequence" &&
+      authored.parts[0]?.type === "intent" &&
+      authored.parts[0].intent.capability === "quiet" &&
+      authored.parts[0].intent.anchor === "still",
   );
 }

@@ -54,7 +54,7 @@ export function poleVaultGrip(
   const vy: number = speed * Math.sin(rise);
   const buckling: number =
     (rating ?? body.profile.mass) * poleVaultSwing.RATING;
-  const swings: (l: number) => boolean = (l: number): boolean => {
+  function swings(l: number): boolean {
     const at: walkPoleFrame.IPlant | undefined = walkPoleFrame.plant(
       shoulder,
       reach,
@@ -78,7 +78,7 @@ export function poleVaultGrip(
         run: speed,
       }).failure === null
     );
-  };
+  }
   if (swings(length)) return length;
   // The shortest grip that still plants: its end on the floor from the
   // hand hanging straight down, leaning `LEAN`.

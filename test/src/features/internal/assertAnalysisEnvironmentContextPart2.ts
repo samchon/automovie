@@ -76,24 +76,6 @@ export function assertAnalysisEnvironmentContextPart2(
     { beamBelow: true, darkBelow: true, unusableGround: false },
   );
 
-  for (const value of [NaN, Infinity, Number.NEGATIVE_INFINITY])
-    for (const [index, field] of [
-      [1, "time"],
-      [2, "directNormalIlluminance"],
-      [2, "diffuseHorizontalIlluminance"],
-    ] as const) {
-      const invalid: ReturnType<
-        typeof AutoMovieEngineEnvironment.validateContext
-      > = broken({ instants: instantOf(index, { [field]: value }) });
-      TestValidator.equals(
-        `only the nonfinite ${field} is reported for ${value}`,
-        invalid.success
-          ? []
-          : invalid.violations.map(({ path, kind }) => ({ path, kind })),
-        [{ path: `$input.instants[${index}].${field}`, kind: "range" }],
-      );
-    }
-
   TestValidator.equals(
     "no context id may collide with a building-owned id",
     {
@@ -252,21 +234,18 @@ export function assertAnalysisEnvironmentContextPart2(
     { x: 0, y: 0, z: 0 },
     { x: 1, y: 1, z: 1 },
   );
-  const shoot: (
-    origin: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-    maxDistance?: number,
-  ) => boolean = (
+  function shoot(
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     maxDistance: number = Infinity,
-  ): boolean =>
-    AutoMovieEngineEnvironment.solidBlocks({
+  ): boolean {
+    return AutoMovieEngineEnvironment.solidBlocks({
       origin,
       direction,
       planes: cube.planes,
       maxDistance,
     });
+  }
   TestValidator.equals(
     "the slab test answers hand geometry on every side of the interval",
     {

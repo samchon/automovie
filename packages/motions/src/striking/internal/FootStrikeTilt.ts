@@ -1,4 +1,9 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAngleRange,
@@ -34,12 +39,14 @@ export function FootStrikeTilt(
   shank: number,
 ): CloseStrikeLegs.ITilt | undefined {
   const excess: IExcess | undefined = over(side, yaw, hip, ankle, thigh, shank);
-  if (excess === undefined || !(excess.degrees > 0)) return undefined;
+  if (excess === undefined || excess.degrees <= 0) return undefined;
 
   // A positive turn about the horizontal axis across the leg carries the
   // body's up away from the leg.
   return {
-    axis: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(excess.across, FootStrikeForms.UP)),
+    axis: AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(excess.across, FootStrikeForms.UP),
+    ),
     degrees: Math.min(KickForm.LEAN_MOST, excess.degrees),
   };
 }
@@ -151,12 +158,14 @@ export namespace FootStrikeTilt {
     );
     if (excess === undefined) return folded;
     const turn: number = Math.min(excess.elevation, excess.degrees - tilted);
-    if (!(turn > 0)) return folded;
+    if (turn <= 0) return folded;
     return AutoMovieEngineVector3.add(
       hip,
       AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.fromAxisAngle(
-          AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(FootStrikeForms.UP, excess.across)),
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.cross(FootStrikeForms.UP, excess.across),
+          ),
           turn,
         ),
         AutoMovieEngineVector3.subtract(folded, hip),
@@ -184,10 +193,13 @@ export namespace FootStrikeTilt {
     thigh: number,
     length: number,
   ): IAutoMovieVector3 {
-    const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
+    const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      ankle,
+      hip,
+    );
     const d: number = AutoMovieEngineVector3.length(chord);
     const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(chord);
-    if (!(d < thigh + length) || d <= 1e-9) return u;
+    if (d >= thigh + length || d <= 1e-9) return u;
     const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hint, hip);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       off,
@@ -211,7 +223,9 @@ export namespace FootStrikeTilt {
         AutoMovieEngineVector3.scale(w, thigh * Math.sin(alpha)),
       ),
     );
-    return AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(ankle, knee));
+    return AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(ankle, knee),
+    );
   }
 
   /*
@@ -243,28 +257,46 @@ export namespace FootStrikeTilt {
     const leg: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(ankle, hip),
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(hip, ankle, 0.5);
-    const across = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(leg, AutoMovieEngineVector3.dot(v, leg)));
-    const offset: IAutoMovieVector3 = across(AutoMovieEngineVector3.subtract(asked, middle));
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      hip,
+      ankle,
+      0.5,
+    );
+    function across(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(leg, AutoMovieEngineVector3.dot(v, leg)),
+      );
+    }
+    const offset: IAutoMovieVector3 = across(
+      AutoMovieEngineVector3.subtract(asked, middle),
+    );
     if (AutoMovieEngineVector3.length(offset) < 1e-9) return asked;
-    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(pelvis, {
-      x: 0,
-      y: -1,
-      z: 0,
-    });
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(pelvis, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      pelvis,
+      {
+        x: 0,
+        y: -1,
+        z: 0,
+      },
+    );
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      pelvis,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(down, leg);
     const swing: IAutoMovieQuaternion =
       AutoMovieEngineVector3.length(axis) < 1e-9
         ? AutoMovieEngineQuaternion.identity()
         : AutoMovieEngineQuaternion.fromAxisAngle(
             axis,
-            (Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(down, leg)))) *
+            (Math.acos(
+              Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(down, leg))),
+            ) *
               180) /
               Math.PI,
           );
@@ -288,7 +320,10 @@ export namespace FootStrikeTilt {
       middle,
       AutoMovieEngineVector3.scale(
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(leg, Math.sign(turned) * limit),
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            leg,
+            Math.sign(turned) * limit,
+          ),
           from,
         ),
         AutoMovieEngineVector3.length(offset),
@@ -369,10 +404,11 @@ function over(
   // The range ellipse's reach at that azimuth, its abduction ceiling the
   // one the leg's flexion admits.
   const F: number = constraint.flexion.max;
-  const flexed: IAutoMovieAngleRange | null = AutoMovieEngineKinematics.abductionRange(
-    constraint,
-    Math.max(0, elevation * Math.cos(azimuth)),
-  );
+  const flexed: IAutoMovieAngleRange | null =
+    AutoMovieEngineKinematics.abductionRange(
+      constraint,
+      Math.max(0, elevation * Math.cos(azimuth)),
+    );
   const A: number = azimuth >= 0 ? flexed!.max : -constraint.abduction.min;
   const reach: number =
     1 /

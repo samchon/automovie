@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanLasso } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Admit a lasso's parameters: a whole number of swings from one, a flight of
@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function humanLassoAdmit(
   params: Pick<IAutoMovieMotionHumanLasso, "swings" | "flight" | "dally">,
 ): number {
-  if (!(params.swings >= 1))
+  if (params.swings < 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "swings",
@@ -26,7 +26,7 @@ export function humanLassoAdmit(
     });
   const flight: number = params.flight ?? 0.8;
   HumanBound.above("flight", flight, 0, "s");
-  if (params.dally !== undefined && !(params.dally.turns >= 1))
+  if (params.dally !== undefined && params.dally.turns < 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "dally.turns",

@@ -8,13 +8,13 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Exact boundary addresses and interval incidence share a finite unit domain.
+ * Exact boundary addresses and interval incidence share the unit domain.
  *
  * The midpoint below the smallest positive binary64 has distinct exact identity
  * even though it rounds to zero. A decreasing map retains authored anchors and
  * locates an interior target. Two reversed fine intervals oppose their coarse
- * neighbour. Gaps remain diagnostics. Invalid normalized coordinates, keys,
- * authority and use identities, and walks throw.
+ * neighbour. Gaps remain diagnostics. Coordinates outside [0, 1], invalid keys
+ * and empty or repeated identities throw.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the rounding tie, the descending map, directed coarse and fine incidence, an interior gap and the malformed input refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls phase, local, compare, inverse and partition through the public Engine owner with authored scalars, callback anchors and intervals. Checks exact keys, numbers and atom records.
@@ -39,8 +39,9 @@ export function test_engine_geometry_canonical_boundary_admission(): void {
     [{ value: 0, key: "d:1p-1075" }, 1, 0.5, 0.5],
   );
 
-  const decreasing = (local: number): IAutoMovieCanonicalBoundaryPhase64 =>
-    boundary.phase(1, 0, local);
+  function decreasing(local: number): IAutoMovieCanonicalBoundaryPhase64 {
+    return boundary.phase(1, 0, local);
+  }
   const anchors: IAutoMovieCanonicalBoundary64.IInverseAnchors = [
     0, 0.25, 1,
   ].map((local: number) => ({ local, phase: decreasing(local) }));
@@ -102,35 +103,20 @@ export function test_engine_geometry_canonical_boundary_admission(): void {
     value: 0.5,
     key: "d:1p-1",
   };
-  const invalidAnchors: IAutoMovieCanonicalBoundary64.IInverseAnchors = [
-    { local: 0, phase: anchors[2]!.phase },
-    { local: Number.NaN, phase: middle },
-    { local: 1, phase: anchors[0]!.phase },
-  ];
-  // This callback could otherwise legitimize the invalid authored coordinate
-  // by giving it a finite address that matches the target.
-  const forward = (local: number): IAutoMovieCanonicalBoundaryPhase64 =>
-    Number.isNaN(local) ? middle : boundary.phase(0, 1, local);
-
   const first = uses[0]!;
-  const unitDomain: string = "must be finite in [0,1]";
+  const unitDomain: string = "must lie in [0,1]";
   const invalid: [string, () => unknown, string][] = [
-    ["NaN phase fraction", () => boundary.phase(0, 1, Number.NaN), unitDomain],
-    ["NaN phase start", () => boundary.phase(Number.NaN, 1, 0.5), unitDomain],
-    ["infinite phase end", () => boundary.phase(0, Infinity, 0.5), unitDomain],
+    ["phase fraction above one", () => boundary.phase(0, 1, 1.5), unitDomain],
+    ["negative phase start", () => boundary.phase(-1, 1, 0.5), unitDomain],
+    ["phase end above one", () => boundary.phase(0, 2, 0.5), unitDomain],
     [
-      "NaN local interval",
-      () => boundary.local(0, Number.NaN, middle),
+      "local interval above one",
+      () => boundary.local(0, 2, middle),
       unitDomain,
     ],
     [
-      "NaN anchor",
-      () => boundary.inverse(forward, middle, invalidAnchors),
-      unitDomain,
-    ],
-    [
-      "NaN partition endpoint",
-      () => boundary.partition([{ ...first, start: Number.NaN }]),
+      "partition endpoint above one",
+      () => boundary.partition([{ ...first, start: 2 }]),
       unitDomain,
     ],
     [
@@ -142,11 +128,6 @@ export function test_engine_geometry_canonical_boundary_admission(): void {
       "empty authority",
       () => boundary.partition([{ ...first, authority: "" }]),
       "nonempty IDs",
-    ],
-    [
-      "zero walk",
-      () => boundary.partition([{ ...first, walk: 0 as unknown as 1 }]),
-      "walk of -1 or 1",
     ],
     [
       "duplicate use across authorities",

@@ -25,7 +25,7 @@ export type IAutoMovieLocalHermiteStream64Counts = {
 
   /**
    * Candidate triangles whose metre-space cross-product magnitude is exactly
-   * zero. Nonfinite area stops interval emission and is reported as an
+   * zero. Overflowing area stops interval emission and is reported as an
    * arithmetic failure instead.
    */
   omittedZeroAreaTriangles: number;

@@ -35,3 +35,4 @@ The accepted path sums the source phase widths and the refusal path writes zero 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The optional reason identifies a failed representation or sampled-rank check while preserving available construction.
+

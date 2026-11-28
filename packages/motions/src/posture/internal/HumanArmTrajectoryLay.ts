@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
@@ -37,14 +40,14 @@ export function HumanArmTrajectoryLay(
   shares[from] = 0;
   shares[to] = 1;
   const seconds: number = times[to]! - times[from]!;
-  if (!(seconds > 0)) return { shares, pace: known ?? 0, effector: false };
+  if (seconds <= 0) return { shares, pace: known ?? 0, effector: false };
   const ends: [readonly number[], readonly number[]][] = x.map(
     (arm: number[][]): [readonly number[], readonly number[]] => [
       arm[from]!,
       arm[to]!,
     ],
   );
-  const path = (a: number, share: number): number[] => {
+  function path(a: number, share: number): number[] {
     const out: number[] = mix(ends[a]![0], ends[a]![1], share);
     for (const detour of detours) {
       const w: number = Clear.bump(share, detour.share);
@@ -54,11 +57,9 @@ export function HumanArmTrajectoryLay(
         });
     }
     return out;
-  };
-  const placed = (
-    share: number,
-  ): IAutoMovieMotionHumanArmGeometry.IPlaced[] =>
-    ends.map(
+  }
+  function placed(share: number): IAutoMovieMotionHumanArmGeometry.IPlaced[] {
+    return ends.map(
       (
         _: [readonly number[], readonly number[]],
         a: number,
@@ -70,6 +71,7 @@ export function HumanArmTrajectoryLay(
           false,
         ),
     );
+  }
   const along: number[] = [0];
   let before: IAutoMovieMotionHumanArmGeometry.IPlaced[] = placed(0);
   for (let s: number = 1; s <= ARC; ++s) {
@@ -81,7 +83,10 @@ export function HumanArmTrajectoryLay(
           step = Math.max(
             step,
             AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(arm.probes[p]![0], before[a]!.probes[p]![0]),
+              AutoMovieEngineVector3.subtract(
+                arm.probes[p]![0],
+                before[a]!.probes[p]![0],
+              ),
             ),
           );
       },
@@ -100,23 +105,19 @@ export function HumanArmTrajectoryLay(
   // changes the path the arm itself takes. The joint arc retains the
   // original pace and is the alternative when the wrist path fails.
   if (known === undefined) {
-    const solvers: ReturnType<typeof HumanArmTrajectoryEffector>[] =
-      ends.map(
-        (
-          [p, q],
-          a: number,
-        ): ReturnType<typeof HumanArmTrajectoryEffector> =>
-          HumanArmTrajectoryEffector(
-            context.setups[a]!,
-            { frame: context.frames[a]![from]!, coordinates: p },
-            { frame: context.frames[a]![to]!, coordinates: q },
-            read.arms[a]!.sites[from]?.rotation !== undefined
-              ? read.arms[a]!.sites[from]!.contact
-              : read.arms[a]!.sites[to]?.rotation !== undefined
-                ? read.arms[a]!.sites[to]!.contact
-                : undefined,
-          ),
-      );
+    const solvers: ReturnType<typeof HumanArmTrajectoryEffector>[] = ends.map(
+      ([p, q], a: number): ReturnType<typeof HumanArmTrajectoryEffector> =>
+        HumanArmTrajectoryEffector(
+          context.setups[a]!,
+          { frame: context.frames[a]![from]!, coordinates: p },
+          { frame: context.frames[a]![to]!, coordinates: q },
+          read.arms[a]!.sites[from]?.rotation !== undefined
+            ? read.arms[a]!.sites[from]!.contact
+            : read.arms[a]!.sites[to]?.rotation !== undefined
+              ? read.arms[a]!.sites[to]!.contact
+              : undefined,
+        ),
+    );
     const tried: number[][][] | undefined = HumanArmTrajectoryBridge(
       times.slice(from, to + 1),
       ends,
@@ -125,7 +126,9 @@ export function HumanArmTrajectoryLay(
     );
     if (tried !== undefined) {
       for (let k: number = from + 1; k < to; ++k) {
-        shares[k] = AutoMovieEngineMotionSampling.minimumJerkShare((times[k]! - times[from]!) / seconds);
+        shares[k] = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (times[k]! - times[from]!) / seconds,
+        );
         x.forEach((arm: number[][], a: number): void => {
           arm[k] = M.ranged(context, a, tried[a]![k - from]!);
         });
@@ -144,7 +147,8 @@ export function HumanArmTrajectoryLay(
   let s: number = 1;
   for (let k: number = from + 1; k < to; ++k) {
     const w: number = (times[k]! - times[from]!) / seconds;
-    const reached: number = arc * AutoMovieEngineMotionSampling.minimumJerkShare(w);
+    const reached: number =
+      arc * AutoMovieEngineMotionSampling.minimumJerkShare(w);
     while (s < ARC && along[s]! < reached) ++s;
     const span: number = along[s]! - along[s - 1]!;
     const share: number =

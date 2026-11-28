@@ -1,14 +1,12 @@
-import type { AutoMovieArchetypeStageJacket } from "../AutoMovieArchetypeStageJacket";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeStageJacket } from "../AutoMovieArchetypeStageJacket";
 
 /*
  * An open-front short-sleeve stage jacket with two hollow sleeve passages.
@@ -45,7 +43,8 @@ export function createStageJacket(
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeStageJacket.Dimension, number> = draw.dimensions(BANDS);
+  const d: Record<AutoMovieArchetypeStageJacket.Dimension, number> =
+    draw.dimensions(BANDS);
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStageJacket.Affordance,

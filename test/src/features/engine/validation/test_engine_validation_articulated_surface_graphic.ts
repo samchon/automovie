@@ -35,7 +35,7 @@ export function test_engine_validation_articulated_surface_graphic(): void {
       },
     ],
   };
-  const assess = (model: IAutoMovieModel): readonly string[] => {
+  function assess(model: IAutoMovieModel): readonly string[] {
     const collector: AutoMovieEngineViolationCollector =
       new AutoMovieEngineViolationCollector();
     appendSurfaceGraphicsArtifact(
@@ -46,7 +46,7 @@ export function test_engine_validation_articulated_surface_graphic(): void {
       [model],
     );
     return collector.items.map(({ path }) => path);
-  };
+  }
   TestValidator.equals("moving paper has a rigid carrier", assess(map), []);
   TestValidator.equals(
     "a missing carrier reports its surface",
@@ -55,17 +55,19 @@ export function test_engine_validation_articulated_surface_graphic(): void {
   );
   const panel: string = map.affordance("fold").parts![0]!;
   const other: string = map.parts.find(({ id }) => id !== panel)!.id;
-  const twoParts = (named: boolean): IAutoMovieModel => ({
-    ...map,
-    affordances: (map.affordances ?? []).map(
-      (affordance: IAutoMovieAffordance): IAutoMovieAffordance =>
-        affordance.id === "fold"
-          ? { ...affordance, parts: [panel, other] }
-          : affordance.id === "face" && named
-            ? { ...affordance, materialPart: panel }
-            : affordance,
-    ),
-  });
+  function twoParts(named: boolean): IAutoMovieModel {
+    return {
+      ...map,
+      affordances: (map.affordances ?? []).map(
+        (affordance: IAutoMovieAffordance): IAutoMovieAffordance =>
+          affordance.id === "fold"
+            ? { ...affordance, parts: [panel, other] }
+            : affordance.id === "face" && named
+              ? { ...affordance, materialPart: panel }
+              : affordance,
+      ),
+    };
+  }
   TestValidator.equals("ambiguous carriers refuse", assess(twoParts(false)), [
     "$input.surfaceGraphics[0].surface",
   ]);

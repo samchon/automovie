@@ -1,5 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -31,9 +32,16 @@ const PLANT: number = 0.005;
 /**
  * An absorbed reaction keeps both feet on their actual bearing material.
  *
- * The fixture admits an ordinary rest body on still ground, a coasting surface
- * and an accelerating surface at the same displayed onset pose. An explicit
- * small impulse on fixed ground gives a separate directed response.
+ * Scenarios:
+ *
+ * 1. Still ground and a coasting surface give the same relative absorb at the same
+ *    onset pose, with both plants on the named bearing site.
+ * 2. An automatic outcome on the coasting surface absorbs instead of falling.
+ * 3. An accelerating surface gives a backward relative response.
+ * 4. A small explicit impulse on fixed ground moves the body forward.
+ * 5. An authored fall from a hard push on the coasting surface is the fixed-ground
+ *    fold carried by the surface, with every contact on it.
+ * 6. A fall without a cause refuses on fixed ground.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names fixed, coasting, accelerating, applied-impulse and unsupported-outcome cases.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the real response law on a stored pose, its entered feet and a named support site with a closed-form path. Reads the emitted events, contacts and displayed root.
@@ -46,8 +54,9 @@ export async function test_motions_reaction_support_relative(): Promise<void> {
   const floor: IAutoMovieMotionHumanActionPlan = perturb.plan(context);
   const floorPeak: number = peak(floor);
   const still: number = floor.posture(floorPeak).root.z;
-  const coasting = (): IAutoMovieMotionHumanActionPlan =>
-    perturb.plan(deck(context, 1.71, 0));
+  function coasting(): IAutoMovieMotionHumanActionPlan {
+    return perturb.plan(deck(context, 1.71, 0));
+  }
   const quiet: IAutoMovieMotionHumanActionPlan = coasting();
   const time: number = peak(quiet);
   for (const local of [time, 0, time, quiet.duration]) {
@@ -78,6 +87,18 @@ export async function test_motions_reaction_support_relative(): Promise<void> {
       ),
   );
 
+  // The reported take: an automatic outcome on the coasting deck stays a
+  // quiet absorb instead of rolling, sitting and lying down.
+  const automatic: IAutoMovieMotionHumanActionPlan = perturb.plan({
+    ...deck(context, 1.71, 0),
+    params: { outcome: "auto" },
+  });
+  TestValidator.equals(
+    "an unforced automatic outcome on uniform travel absorbs",
+    automatic.events.map((event: IAutoMovieMotionEvent): string => event.name),
+    floor.events.map((event: IAutoMovieMotionEvent): string => event.name),
+  );
+
   const accel: number = 0.25;
   const pushedByDeck: IAutoMovieMotionHumanActionPlan = perturb.plan(
     deck(context, 1.71, accel),
@@ -98,7 +119,7 @@ export async function test_motions_reaction_support_relative(): Promise<void> {
       {
         kind: "impulse",
         subject: context.subject,
-        at: "abdomen",
+        at: { type: "region", region: "abdomen" },
         seconds: START,
         impulse: { x: 0, y: 0, z: body.massModel.mass * 0.06 },
       },
@@ -108,6 +129,49 @@ export async function test_motions_reaction_support_relative(): Promise<void> {
     "an external push moves the fixed-ground body forward",
     pushed.posture(peak(pushed)).root.z > still + ROUNDING,
   );
+  // An authored fall from a hard push lands on the coasting deck: the same
+  // fold as on fixed ground, carried by the deck, every contact on the deck.
+  function shove(
+    base: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
+  ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams> {
+    return {
+      ...base,
+      params: { outcome: "fall" },
+      forces: () => [
+        {
+          kind: "impulse",
+          subject: context.subject,
+          at: { type: "region", region: "abdomen" },
+          seconds: START,
+          impulse: { x: 0, y: 0, z: body.massModel.mass * 3 },
+        },
+      ],
+    };
+  }
+  const fixedFall: IAutoMovieMotionHumanActionPlan = perturb.plan(
+    shove(context),
+  );
+  const deckFall: IAutoMovieMotionHumanActionPlan = perturb.plan(
+    shove(deck(context, 1.71, 0)),
+  );
+  for (const local of [0, fixedFall.duration / 2, fixedFall.duration])
+    TestValidator.predicate(
+      `the deck carries the authored fall at ${local}`,
+      Math.abs(
+        deckFall.posture(local).root.z -
+          fixedFall.posture(local).root.z -
+          1.71 * local,
+      ) <= PLANT,
+    );
+  TestValidator.predicate(
+    "the fall's seat, back and feet bear on the deck",
+    deckFall.contacts.length > 0 &&
+      deckFall.contacts.every(
+        (contact: IAutoMovieMotionHumanContactWindow): boolean =>
+          contact.support.kind === "prop" && contact.support.subject === "deck",
+      ),
+  );
+
   let refused: boolean = false;
   try {
     perturb.plan({ ...context, params: { outcome: "fall" } });

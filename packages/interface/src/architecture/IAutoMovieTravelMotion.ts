@@ -37,9 +37,9 @@ export namespace IAutoMovieTravelMotion {
     min: number;
 
     /**
-     * Highest travel in radians; finite, at least zero, greater than `min`, and
-     * at most `2 * Math.PI + 1e-6` above it under the shared full-turn
-     * admission slack.
+     * Highest travel in radians; at least zero, greater than `min`, and at most
+     * `2 * Math.PI + 1e-6` above it under the shared full-turn admission
+     * slack.
      */
     max: number;
   }

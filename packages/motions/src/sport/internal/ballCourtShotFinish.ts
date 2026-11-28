@@ -1,12 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
@@ -23,26 +26,56 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * candidate against the original material sites, wrist travel and active body
  * clearance at no more than a half arm-course waypoint step. Retain the admitted
  * source when those sites move or the candidate exceeds its bounds.
+ *
+ * This is a compensation awaiting a measurement. Between `strokeEnd` and
+ * `relax` the trunk, the look and the placed sites are constant. On an
+ * admitted course (`AutoMovieMotionHumanArmCourse.course`) each hold frame
+ * continues the previous swivel at the same goal, so the arms hold exactly
+ * and this candidate equals the source. The candidate can only differ when
+ * `HumanArmTrajectory.admitted` rejects the course and the optimiser's
+ * waypoint solution is played, which need not keep a constant site between
+ * waypoints. The suspected cause is that rejection for the receiver's
+ * two-hand overhead shot. To decide it, record the admission result for that
+ * arm group and sample the palm-to-site distance and the head clearance of
+ * the played arms over [`strokeEnd`, `relax`] at 120 Hz. If the course is
+ * admitted, delete this pass. If it is rejected, find which bound rejects it
+ * and fix that bound or the optimiser's hold constraint, then delete this
+ * pass.
  */
 export function ballCourtShotFinish(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanActionPlan["posture"],
   clock: IAutoMovieMotionClock,
-  site: ISiteReader,
+  site: SiteReader,
 ): IAutoMovieMotionHumanActionPlan["posture"] {
-  const from = clock.at("strokeEnd");
-  const to = clock.at("relax");
-  if (!(clock.at("stroke") < from && from < to)) return posture;
-  const window = motionClock.prepare(clock, "strokeEnd", "relax");
-  let finish: IEnds | null | undefined;
-  return (seconds, channels, resolution, projection) => {
-    const actual = posture(seconds, channels, resolution, projection);
+  const from: number = clock.at("strokeEnd");
+  const to: number = clock.at("relax");
+  if (clock.at("stroke") >= from || from >= to) return posture;
+  const progress: (seconds: number) => number = motionClock.prepare(
+    clock,
+    "strokeEnd",
+    "relax",
+  ).linear;
+  // Admission reads whole poses, so it runs once on the first finish read.
+  let finish: Ends | null | undefined;
+  return (
+    seconds: number,
+    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+  ): IAutoMovieMotionHumanPosture => {
+    const actual: IAutoMovieMotionHumanPosture = posture(
+      seconds,
+      channels,
+      resolution,
+      projection,
+    );
     if (seconds <= from || seconds >= to) return actual;
     if (finish === undefined)
-      finish = admitted(body, posture, from, to, site, window.linear);
+      finish = admitted(body, posture, from, to, site, progress);
     return finish === null
       ? actual
-      : placed(actual, finish, window.linear(seconds), channels);
+      : placed(actual, finish, progress(seconds), channels);
   };
 }
 
@@ -51,57 +84,58 @@ function admitted(
   posture: IAutoMovieMotionHumanActionPlan["posture"],
   from: number,
   to: number,
-  site: ISiteReader,
+  site: SiteReader,
   progress: (seconds: number) => number,
-): IEnds | null {
-  const first = posture(from);
-  const last = posture(to);
-
+): Ends | null {
+  const first: IAutoMovieMotionHumanPosture = posture(from);
+  const last: IAutoMovieMotionHumanPosture = posture(to);
   if (
     ARMS.some(
-      (bone) =>
-        first.joints[bone] === undefined ||
-        last.joints[bone] === undefined ||
-        !first.joints[bone]!.every(Number.isFinite) ||
-        !last.joints[bone]!.every(Number.isFinite),
+      (bone: Arm): boolean =>
+        first.joints[bone] === undefined || last.joints[bone] === undefined,
     )
   )
     return null;
-  const capture = (state: IAutoMovieMotionHumanPosture) =>
-    Object.fromEntries(
-      ARMS.map((bone) => {
-        const [x, y, z] = state.joints[bone]!;
-        return [bone, [x, y, z] as const];
-      }),
-    );
-  const endpoints: IEnds = [capture(first), capture(last)];
-  const sites = SIDES.map((side) => site(side, first, from));
-  const base = poseBones(body, resolveHumanPosture(body, first));
-  const references = SIDES.map(
-    (side) => base.get(`${side}Hand`)!.worldRotation,
+  const endpoints: Ends = [capture(first), capture(last)];
+  const sites: ReturnType<SiteReader>[] = SIDES.map(
+    (side: AutoMovieHumanSide): ReturnType<SiteReader> =>
+      site(side, first, from),
   );
-  const old: IEnvelope[] = SIDES.map(() => ({ point: 0, turn: 0, step: 0 }));
-  const next: IEnvelope[] = SIDES.map(() => ({ point: 0, turn: 0, step: 0 }));
-  const steps = Math.ceil(
+  const base: Bones = poseBones(body, resolveHumanPosture(body, first));
+  const references: IAutoMovieQuaternion[] = SIDES.map(
+    (side: AutoMovieHumanSide): IAutoMovieQuaternion =>
+      base.get(`${side}Hand`)!.worldRotation,
+  );
+  const old: IEnvelope[] = SIDES.map(
+    (): IEnvelope => ({ point: 0, turn: 0, step: 0 }),
+  );
+  const next: IEnvelope[] = SIDES.map(
+    (): IEnvelope => ({ point: 0, turn: 0, step: 0 }),
+  );
+  const steps: number = Math.ceil(
     (2 * (to - from)) / AutoMovieMotionHumanArmCourse.STEP,
   );
-  let previous = base;
-  let previousFinish = base;
-  for (let k = 0; k <= steps; ++k) {
-    const seconds = from + ((to - from) * k) / steps;
-    const source = k === 0 ? first : k === steps ? last : posture(seconds);
-    const goals = SIDES.map((side) => site(side, source, seconds));
+  let previous: Bones = base;
+  let previousFinish: Bones = base;
+  for (let k: number = 0; k <= steps; ++k) {
+    const seconds: number = from + ((to - from) * k) / steps;
+    const source: IAutoMovieMotionHumanPosture =
+      k === 0 ? first : k === steps ? last : posture(seconds);
+    const goals: ReturnType<SiteReader>[] = SIDES.map(
+      (side: AutoMovieHumanSide): ReturnType<SiteReader> =>
+        site(side, source, seconds),
+    );
     if (
       goals.some(
-        ({ point, facing }, i) =>
+        ({ point, facing }: ReturnType<SiteReader>, i: number): boolean =>
           AutoMovieEngineVector3.distance(point, sites[i]!.point) > 1e-9 ||
           AutoMovieEngineVector3.distance(facing, sites[i]!.facing) > 1e-9,
       )
     )
       return null;
-    const native =
+    const native: Bones =
       k === 0 ? base : poseBones(body, resolveHumanPosture(body, source));
-    let candidate: typeof native;
+    let candidate: Bones;
     try {
       candidate =
         k === 0 || k === steps
@@ -119,43 +153,36 @@ function admitted(
     }
     if (
       AutoMovieMotionHumanAuditTangle.pose(body, candidate).some(
-        ({ depth }) => depth > AutoMovieMotionHumanAuditTangle.BUILT,
+        ({ depth }: { depth: number }): boolean =>
+          depth > AutoMovieMotionHumanAuditTangle.BUILT,
       )
     )
       return null;
-    SIDES.forEach((side, i) => {
-      const observe = (
-        bounds: IEnvelope,
-        current: typeof native,
-        preceding: typeof native,
-      ) => {
-        const bone = `${side}Hand` as const;
-        const wrist = current.get(bone)!;
-        const palm = HumanHand.frame(body, current, side, "palm", "flat").point;
-        bounds.point = Math.max(
-          bounds.point,
-          AutoMovieEngineVector3.distance(palm, goals[i]!.point),
-        );
-        bounds.turn = Math.max(
-          bounds.turn,
-          turn(references[i]!, wrist.worldRotation),
-        );
-        bounds.step = Math.max(
-          bounds.step,
-          AutoMovieEngineVector3.distance(
-            wrist.worldPosition,
-            preceding.get(bone)!.worldPosition,
-          ),
-        );
-      };
-      observe(old[i]!, native, previous);
-      observe(next[i]!, candidate, previousFinish);
+    SIDES.forEach((side: AutoMovieHumanSide, i: number): void => {
+      observe(
+        body,
+        side,
+        goals[i]!.point,
+        references[i]!,
+        old[i]!,
+        native,
+        previous,
+      );
+      observe(
+        body,
+        side,
+        goals[i]!.point,
+        references[i]!,
+        next[i]!,
+        candidate,
+        previousFinish,
+      );
     });
     previous = native;
     previousFinish = candidate;
   }
   return next.every(
-    (candidate, i) =>
+    (candidate: IEnvelope, i: number): boolean =>
       candidate.point <= old[i]!.point &&
       candidate.turn <= old[i]!.turn &&
       candidate.step <= old[i]!.step,
@@ -164,13 +191,61 @@ function admitted(
     : null;
 }
 
+/*
+ * Widen one side's envelope by the palm's distance from its goal, the wrist's
+ * turn from the first finish frame and the wrist's travel since the preceding
+ * sample.
+ */
+function observe(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  goal: IAutoMovieVector3,
+  reference: IAutoMovieQuaternion,
+  bounds: IEnvelope,
+  current: Bones,
+  preceding: Bones,
+): void {
+  const bone: AutoMovieHumanoidBone = `${side}Hand`;
+  const wrist: IAutoMovieResolvedBone = current.get(bone)!;
+  const palm: IAutoMovieVector3 = HumanHand.frame(
+    body,
+    current,
+    side,
+    "palm",
+    "flat",
+  ).point;
+  bounds.point = Math.max(
+    bounds.point,
+    AutoMovieEngineVector3.distance(palm, goal),
+  );
+  bounds.turn = Math.max(bounds.turn, turn(reference, wrist.worldRotation));
+  bounds.step = Math.max(
+    bounds.step,
+    AutoMovieEngineVector3.distance(
+      wrist.worldPosition,
+      preceding.get(bone)!.worldPosition,
+    ),
+  );
+}
+
+function capture(
+  state: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanPosture["joints"] {
+  return Object.fromEntries(
+    ARMS.map((bone: Arm): [Arm, readonly [number, number, number]] => {
+      const [x, y, z]: readonly [number, number, number] = state.joints[bone]!;
+      return [bone, [x, y, z]];
+    }),
+  );
+}
+
 function placed(
   source: IAutoMovieMotionHumanPosture,
-  endpoints: IEnds,
+  endpoints: Ends,
   u: number,
   channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
 ): IAutoMovieMotionHumanPosture {
-  const share = u * u * (3 - 2 * u);
+  const share: number = u * u * (3 - 2 * u);
   let joints: IAutoMovieMotionHumanPosture["joints"] | undefined;
   for (const bone of ARMS) {
     if (
@@ -178,8 +253,8 @@ function placed(
       (channels !== undefined && !motionHumanChannel.covers(channels, bone))
     )
       continue;
-    const a = endpoints[0][bone]!;
-    const b = endpoints[1][bone]!;
+    const a: readonly [number, number, number] = endpoints[0][bone]!;
+    const b: readonly [number, number, number] = endpoints[1][bone]!;
     (joints ??= { ...source.joints })[bone] = [
       arc(a[0], b[0], share),
       arc(a[1], b[1], share),
@@ -199,7 +274,7 @@ function turn(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
   );
 }
 
-const SIDES = ["left", "right"] as const;
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const ARMS = [
   "leftUpperArm",
   "leftLowerArm",
@@ -208,15 +283,19 @@ const ARMS = [
   "rightLowerArm",
   "rightHand",
 ] as const;
-type ISiteReader = (
+
+type Arm = (typeof ARMS)[number];
+type Bones = ReturnType<typeof poseBones>;
+type SiteReader = (
   side: AutoMovieHumanSide,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
 ) => ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]>;
-type IEnds = readonly [
+type Ends = readonly [
   IAutoMovieMotionHumanPosture["joints"],
   IAutoMovieMotionHumanPosture["joints"],
 ];
+
 interface IEnvelope {
   point: number;
   turn: number;

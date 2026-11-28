@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -122,25 +126,31 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const spine: readonly [number, number, number] = local.joints.spine ?? [
     0, 0, 0,
   ];
-  const posed = (degrees: number): IAutoMovieMotionHumanPosture => ({
-    ...local,
-    root: AutoMovieEngineVector3.add(local.root, { x: 0, y: HumanPoloForm.RISE, z: 0 }),
-    pitch: local.pitch + HumanPoloForm.PITCH,
-    roll: local.roll - sign * degrees,
-    joints: {
-      ...local.joints,
-      chest: [
-        chest[0],
-        chest[1],
-        chest[2] + AutoMovieMotionHumanTrunk.CHEST * turn,
-      ],
-      spine: [
-        spine[0],
-        spine[1],
-        spine[2] + (1 - AutoMovieMotionHumanTrunk.CHEST) * turn,
-      ],
-    },
-  });
+  function posed(degrees: number): IAutoMovieMotionHumanPosture {
+    return {
+      ...local,
+      root: AutoMovieEngineVector3.add(local.root, {
+        x: 0,
+        y: HumanPoloForm.RISE,
+        z: 0,
+      }),
+      pitch: local.pitch + HumanPoloForm.PITCH,
+      roll: local.roll - sign * degrees,
+      joints: {
+        ...local.joints,
+        chest: [
+          chest[0],
+          chest[1],
+          chest[2] + AutoMovieMotionHumanTrunk.CHEST * turn,
+        ],
+        spine: [
+          spine[0],
+          spine[1],
+          spine[2] + (1 - AutoMovieMotionHumanTrunk.CHEST) * turn,
+        ],
+      },
+    };
+  }
   // The right shoulder joint where the upright, turned trunk places it: the posture resolved for the upper arm alone, its arms' goals left out. The lean tips the whole body about its root, so a leaned shoulder is that joint turned with it.
   const upright: IAutoMovieMotionHumanPosture = posed(0);
   const raisedShoulder: IAutoMovieVector3 = poseBones(
@@ -159,14 +169,18 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(upright),
   );
-  const shoulderAt = (degrees: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function shoulderAt(degrees: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       upright.root,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(humanPostureHeading(posed(degrees)), unturned),
+        AutoMovieEngineQuaternion.multiply(
+          humanPostureHeading(posed(degrees)),
+          unturned,
+        ),
         AutoMovieEngineVector3.subtract(raisedShoulder, upright.root),
       ),
     );
+  }
   // The hand's own frame at rest, the held mallet as the grip holds it, and the head from the wrist in that frame.
   const hand: HumanPoloHand.IHand = HumanPoloHand(context.body, "right", tool);
   // The wrist stands the arm's reach at the elbow's flexion from the shoulder; the swing's centre is set off the plane by the head's own offset across the hand, so the head turns in the plane through the ball.
@@ -182,20 +196,20 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     Math.max(0, reach * reach - hand.across * hand.across),
   );
   // The contact's deviation: the head as far from the shoulder as the ball, a closed form (`HumanPoloHand.deviation`).
-  const distanceAt = (deviation: number): number => {
+  function distanceAt(deviation: number): number {
     const p: HumanPoloHand.IPlanar = HumanPoloHand.planar(hand, d, deviation);
     return Math.hypot(p.outward, p.sideways);
-  };
+  }
   const radialEnd: number = (-HumanPoloForm.DEVIATION.radial * Math.PI) / 180;
   const ulnarEnd: number = (HumanPoloForm.DEVIATION.ulnar * Math.PI) / 180;
   // The shoulder's reach out over the side grows with the lean: bisect for the least lean whose shoulder meets the ball's line and brings the ball within the mallet head's longest reach, or take the most admitted.
-  const fits = (degrees: number): boolean => {
+  function fits(degrees: number): boolean {
     const at: IAutoMovieVector3 = shoulderAt(degrees);
     return (
       sign * (at.x - ball.x) >= 0 &&
       AutoMovieEngineVector3.distance(at, ball) <= distanceAt(radialEnd)
     );
-  };
+  }
   let low: number = 0;
   let high: number = lean;
   if (fits(high))
@@ -208,7 +222,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const shoulder: IAutoMovieVector3 = shoulderAt(leaning);
 
   // The swing's plane: through the leaned shoulder and the ball, holding the horse's level heading.
-  const toBall: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, shoulder);
+  const toBall: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    ball,
+    shoulder,
+  );
   const radius: number = AutoMovieEngineVector3.length(toBall);
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(toBall);
   const forward: IAutoMovieVector3 = {
@@ -217,12 +234,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     z: params.stroke === "forehand" ? 1 : -1,
   };
   const w: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(forward, AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(forward, u))),
+    AutoMovieEngineVector3.subtract(
+      forward,
+      AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(forward, u)),
+    ),
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, w);
 
-  const deviated: number = HumanPoloHand.deviation(hand, d, radius);
-  if (!(deviated >= radialEnd && deviated <= ulnarEnd))
+  const found: number | null = HumanPoloHand.deviation(hand, d, radius);
+  if (found === null || found < radialEnd || found > ulnarEnd)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "ball",
@@ -236,12 +256,16 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       reason: `the ball lies ${radius.toFixed(3)} m from the leaned shoulder, where the mallet's head reaches only ${distanceAt(ulnarEnd).toFixed(3)} to ${distanceAt(radialEnd).toFixed(3)} m within the wrist's deviation`,
       fix: "ride the horse closer to the ball, or lean further out",
     });
+  const deviated: number = found;
 
   // The instants, the head's angle and the wrist's deviation between them.
   const { takeAway, top, finish, duration } = timetable;
 
-  const share = (a: number, b: number, t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, (t - a) / (b - a))));
+  function share(a: number, b: number, t: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, (t - a) / (b - a))),
+    );
+  }
   // The arm's angle in the plane: still at the carry and the top, short of straight up along the upright trunk, then down through the contact, where the head meets the ball, on to the finish; the rider leans out over the downswing.
   const struckAt: HumanPoloHand.IPlanar = HumanPoloHand.planar(
     hand,
@@ -258,7 +282,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       Math.cos(tilt),
     ),
     AutoMovieEngineVector3.scale(
-      AutoMovieEngineQuaternion.rotateVector(raisedTurn, HumanPoloForm.AXES.ahead),
+      AutoMovieEngineQuaternion.rotateVector(
+        raisedTurn,
+        HumanPoloForm.AXES.ahead,
+      ),
       Math.sin(tilt),
     ),
   );
@@ -267,24 +294,26 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     AutoMovieEngineVector3.dot(raised, u),
   );
   const topArm: number = lifted > contactArm ? lifted - 2 * Math.PI : lifted;
-  const armAt = (t: number): number => {
+  function armAt(t: number): number {
     if (t < top) return topArm;
     if (t < contact)
       return topArm + (contactArm - topArm) * share(top, contact, t);
     return contactArm + (finishArm - contactArm) * share(contact, finish, t);
-  };
-  const rolled = (t: number): number => leaning * share(top, contact, t);
-  const deviation = (t: number): number => {
+  }
+  function rolled(t: number): number {
+    return leaning * share(top, contact, t);
+  }
+  function deviation(t: number): number {
     if (t < takeAway) return 0;
     if (t < top) return radialEnd * share(takeAway, top, t);
     if (t < contact)
       return radialEnd + (deviated - radialEnd) * share(top, contact, t);
     return deviated;
-  };
+  }
   // The arm and the mallet as one about the shoulder where the lean has carried it, the mallet at the angle the deviation leaves to the arm (`HumanPoloHand.place`).
   const plane: HumanPoloHand.IPlane = { u, w, normal };
-  const station = (t: number): HumanPoloHand.IStation =>
-    HumanPoloHand.place(
+  function station(t: number): HumanPoloHand.IStation {
+    return HumanPoloHand.place(
       hand,
       plane,
       shoulderAt(rolled(t)),
@@ -292,6 +321,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       armAt(t),
       deviation(t),
     );
+  }
 
   // The swing's head must stay clear of the horse: outside the straddle's half width wherever it is below the seat.
   const feet: number[] = (["left", "right"] as const)
@@ -314,9 +344,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       });
   }
 
-  const into = (t: number): number =>
-    share(takeAway - HumanPoloForm.PHASES.lean, takeAway, t) *
-    (1 - share(finish, finish + HumanPoloForm.PHASES.settle, t));
+  function into(t: number): number {
+    return (
+      share(takeAway - HumanPoloForm.PHASES.lean, takeAway, t) *
+      (1 - share(finish, finish + HumanPoloForm.PHASES.settle, t))
+    );
+  }
   const held = StrikingHeld.prepareGoal(context, tool, 0);
   const grip: IAutoMovieVector3 = HumanHand.offset(
     context.body,
@@ -355,7 +388,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         prop: params.ball,
         seconds: struck,
         point: ballWorld,
-        velocity: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize({ ...travel, y: 0 }), speed),
+        velocity: AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize({ ...travel, y: 0 }),
+          speed,
+        ),
       },
     ],
     posture: (time: number): IAutoMovieMotionHumanPosture => {
@@ -409,7 +445,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     const b: number = takeAway + ((finish - takeAway) * k) / 64;
     peak = Math.max(
       peak,
-      AutoMovieEngineVector3.distance(station(b).wrist, station(a).wrist) / (b - a),
+      AutoMovieEngineVector3.distance(station(b).wrist, station(a).wrist) /
+        (b - a),
     );
   }
   return HumanMountedFrame.coursed(

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -12,155 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanCarrierCustody } from "../../lexicon/internal/HumanCarrierCustody";
 import { drawFromCarrier } from "./drawFromCarrier";
 import { putDownAperture } from "./putDownAperture";
-
-/*
- * Seat a blade in a carrier and derive the draw line.
- * Parameter carrier: The carrier prop, worn or placed, declaring the mouth.
- * Parameter blade: The blade prop, declaring the tip and the handle; neither worn
- * nor mounted.
- * Parameter params: The affordance ids and the drawn clearance.
- * Returns: The carrier with the seat, entry, slider and slide, the blade
- * mounted on the seat and the staged record.
- * On `mouth`, `tip` or `handle` when the model lacks it,
- * on `tip` when it is off the blade's `+Y`, on `clearance` when it is not
- * positive and finite, and on `blade` when the blade already rides
- * something.
- */
-export function HumanSheath(
-  carrier: IAutoMovieMotionHumanProp,
-  blade: IAutoMovieMotionHumanProp,
-  params: IAutoMovieMotionHumanSheath.IParams,
-): IAutoMovieMotionHumanSheath.IStaging {
-  const mouth: IAutoMovieAffordance = find(carrier, params.mouth, "mouth");
-  const tip: IAutoMovieAffordance = find(blade, params.tip, "tip");
-  find(blade, params.handle, "handle");
-  if (!(params.clearance > 0))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "clearance",
-      value: params.clearance,
-      feasible: {
-        kind: "range",
-        unit: "m",
-        minimum: 0,
-        maximum: Number.MAX_VALUE,
-      },
-      reason: "the drawn tip must clear the mouth by a positive distance",
-      fix: "give a positive clearance in metres",
-    });
-  if (
-    blade.worn !== undefined ||
-    blade.mounted !== undefined ||
-    blade.motion !== undefined ||
-    blade.fixed === true
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "blade",
-      value: blade.subject,
-      feasible: { kind: "alternatives", values: ["a free rigid prop"] },
-      reason: "a sheathed blade rides its carrier from the start",
-      fix: "stage the blade without worn, mounted, motion or fixed",
-    });
-
-  // The tip must lie on the blade's own +Y for the seat's turn to aim it.
-  const reach: number = AutoMovieEngineVector3.length(tip.frame.translation);
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    tip.frame.translation,
-    1 / reach,
-  );
-  if (!(reach > 0) || Math.acos(Math.min(1, along.y)) > HumanSheath.AXIS)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "tip",
-      value: params.tip,
-      feasible: { kind: "alternatives", values: ["a tip on the blade's +Y"] },
-      reason:
-        "the blade slides along the mouth's axis only when its tip lies on its own +Y",
-      fix: "stage a blade modelled along +Y from its shoulder",
-    });
-
-  const withdrawal: number = reach + params.clearance;
-  const rest: IAutoMovieAffordance[] = sockets(mouth, withdrawal, 0);
-  const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    mouth.frame.rotation,
-    { x: 0, y: -1, z: 0 },
-  );
-
-  // The slide socket rides the slider's travel, and a carrier whose own
-  // parts move is read posed, so the derived sockets are derived again
-  // from each pose of its mouth.
-  const posed: (
-    state: Readonly<Record<string, number>>,
-  ) => IAutoMovieMotionHumanProp.IPosed = (
-    state: Readonly<Record<string, number>>,
-  ): IAutoMovieMotionHumanProp.IPosed => {
-    // The carrier's own model poses only its own articulations.
-    const own: Record<string, number> = { ...state };
-    delete own[HumanSheath.SLIDER];
-    const shown: IAutoMovieMotionHumanProp.IPosed =
-      carrier.articulate === undefined
-        ? { affordances: carrier.affordances ?? [] }
-        : carrier.articulate(own);
-    const opening: IAutoMovieAffordance =
-      shown.affordances.find(
-        (affordance: IAutoMovieAffordance): boolean =>
-          affordance.id === params.mouth,
-      ) ?? mouth;
-    const travel: number = Math.min(
-      withdrawal,
-      Math.max(0, state[HumanSheath.SLIDER] ?? 0),
-    );
-    return {
-      ...shown,
-      affordances: [
-        ...shown.affordances,
-        ...sockets(opening, withdrawal, travel),
-      ],
-    };
-  };
-  return {
-    carrier: {
-      ...carrier,
-      points: {
-        ...carrier.points,
-        ...Object.fromEntries(
-          rest.map((affordance: IAutoMovieAffordance): [string, Point] => [
-            affordance.id,
-            { point: affordance.frame.translation, normal: down },
-          ]),
-        ),
-      },
-      affordances: [...(carrier.affordances ?? []), ...rest],
-      hasArticulations: true,
-      articulate: posed,
-    },
-    blade: {
-      ...blade,
-      mounted: {
-        prop: carrier.subject,
-        point: HumanSheath.SEAT,
-        offset: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
-        },
-      },
-    },
-    sheath: {
-      blade: blade.subject,
-      carrier: carrier.subject,
-      handle: params.handle,
-      seat: HumanSheath.SEAT,
-      entry: HumanSheath.ENTRY,
-      slider: HumanSheath.SLIDER,
-      slide: HumanSheath.SLIDE,
-    },
-  };
-}
 
 /*
  * Stage a blade seated in its carrier, draw it out on screen and return it.
@@ -181,6 +40,149 @@ export function HumanSheath(
  * never binds or cuts the throat.
  */
 export namespace HumanSheath {
+  /*
+   * Seat a blade in a carrier and derive the draw line.
+   * Parameter carrier: The carrier prop, worn or placed, declaring the mouth.
+   * Parameter blade: The blade prop, declaring the tip and the handle; neither worn
+   * nor mounted.
+   * Parameter params: The affordance ids and the drawn clearance.
+   * Returns: The carrier with the seat, entry, slider and slide, the blade
+   * mounted on the seat and the staged record.
+   * On `mouth`, `tip` or `handle` when the model lacks it,
+   * on `tip` when it is off the blade's `+Y`, on `clearance` when it is not
+   * positive and finite, and on `blade` when the blade already rides
+   * something.
+   */
+  export function stage(
+    carrier: IAutoMovieMotionHumanProp,
+    blade: IAutoMovieMotionHumanProp,
+    params: IAutoMovieMotionHumanSheath.IParams,
+  ): IAutoMovieMotionHumanSheath.IStaging {
+    const mouth: IAutoMovieAffordance = find(carrier, params.mouth, "mouth");
+    const tip: IAutoMovieAffordance = find(blade, params.tip, "tip");
+    find(blade, params.handle, "handle");
+    if (params.clearance <= 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "clearance",
+        value: params.clearance,
+        feasible: {
+          kind: "range",
+          unit: "m",
+          minimum: 0,
+          maximum: null,
+        },
+        reason: "the drawn tip must clear the mouth by a positive distance",
+        fix: "give a positive clearance in metres",
+      });
+    if (
+      blade.worn !== undefined ||
+      blade.mounted !== undefined ||
+      blade.motion !== undefined ||
+      blade.fixed === true
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "blade",
+        value: blade.subject,
+        feasible: { kind: "alternatives", values: ["a free rigid prop"] },
+        reason: "a sheathed blade rides its carrier from the start",
+        fix: "stage the blade without worn, mounted, motion or fixed",
+      });
+
+    // The tip must lie on the blade's own +Y for the seat's turn to aim it.
+    const reach: number = AutoMovieEngineVector3.length(tip.frame.translation);
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      tip.frame.translation,
+      1 / reach,
+    );
+    if (reach <= 0 || Math.acos(Math.min(1, along.y)) > HumanSheath.AXIS)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "tip",
+        value: params.tip,
+        feasible: { kind: "alternatives", values: ["a tip on the blade's +Y"] },
+        reason:
+          "the blade slides along the mouth's axis only when its tip lies on its own +Y",
+        fix: "stage a blade modelled along +Y from its shoulder",
+      });
+
+    const withdrawal: number = reach + params.clearance;
+    const rest: IAutoMovieAffordance[] = sockets(mouth, withdrawal, 0);
+    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      mouth.frame.rotation,
+      { x: 0, y: -1, z: 0 },
+    );
+
+    // The slide socket rides the slider's travel, and a carrier whose own
+    // parts move is read posed, so the derived sockets are derived again
+    // from each pose of its mouth.
+    function posed(
+      state: Readonly<Record<string, number>>,
+    ): IAutoMovieMotionHumanProp.IPosed {
+      // The carrier's own model poses only its own articulations.
+      const own: Record<string, number> = { ...state };
+      delete own[HumanSheath.SLIDER];
+      const shown: IAutoMovieMotionHumanProp.IPosed =
+        carrier.articulate === undefined
+          ? { affordances: carrier.affordances ?? [] }
+          : carrier.articulate(own);
+      const opening: IAutoMovieAffordance =
+        shown.affordances.find(
+          (affordance: IAutoMovieAffordance): boolean =>
+            affordance.id === params.mouth,
+        ) ?? mouth;
+      const travel: number = Math.min(
+        withdrawal,
+        Math.max(0, state[HumanSheath.SLIDER] ?? 0),
+      );
+      return {
+        ...shown,
+        affordances: [
+          ...shown.affordances,
+          ...sockets(opening, withdrawal, travel),
+        ],
+      };
+    }
+    return {
+      carrier: {
+        ...carrier,
+        points: {
+          ...carrier.points,
+          ...Object.fromEntries(
+            rest.map((affordance: IAutoMovieAffordance): [string, Point] => [
+              affordance.id,
+              { point: affordance.frame.translation, normal: down },
+            ]),
+          ),
+        },
+        affordances: [...(carrier.affordances ?? []), ...rest],
+        hasArticulations: true,
+        articulate: posed,
+      },
+      blade: {
+        ...blade,
+        mounted: {
+          prop: carrier.subject,
+          point: HumanSheath.SEAT,
+          offset: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+        },
+      },
+      sheath: {
+        blade: blade.subject,
+        carrier: carrier.subject,
+        handle: params.handle,
+        seat: HumanSheath.SEAT,
+        entry: HumanSheath.ENTRY,
+        slider: HumanSheath.SLIDER,
+        slide: HumanSheath.SLIDE,
+      },
+    };
+  }
+
   /*
    * The derived seat socket's id on the carrier.
    */
@@ -219,14 +221,14 @@ export namespace HumanSheath {
    * Parameter pull: The other hand's pull on a worn carrier for a blade longer than
    * the arm draws alone; the carrier holds still when absent.
    * Parameter sync: The instant the manoeuvre starts at
-   * (`IAutoMovieMotionHumanChainCore.sync`), its first grip timed to it and
+   * (`AutoMovieMotionHumanChainCore.sync`), its first grip timed to it and
    * the draw following at grip closure; where the chain puts it when absent.
    * Returns: The chain with the grip and the draw appended, after the other
    * hand's grip on the carrier's throat when it pulls; the grip's
    * `gripClosed` marks closure and the draw's `unseated` and `drawn` the
    * start and end of the withdrawal.
    */
-  export function draw<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function draw<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     sheath: IAutoMovieMotionHumanSheath.IStaged,
     hand?: AutoMovieHumanSide,
@@ -236,8 +238,9 @@ export namespace HumanSheath {
   ): Chain {
     const other: AutoMovieHumanSide = hand === "left" ? "right" : "left";
     // The manoeuvre's first grip, cut at its closure and timed when asked.
-    const timed: (taken: Chain) => Chain = (taken: Chain): Chain =>
-      sync === undefined ? taken : taken.sync(sync);
+    function timed(taken: Chain): Chain {
+      return sync === undefined ? taken : taken.sync(sync);
+    }
     const grip: IAutoMovieMotionHumanPickUp.IParams = {
       prop: sheath.blade,
       handle: sheath.handle,
@@ -290,7 +293,7 @@ export namespace HumanSheath {
    * Returns: The chain with the return appended; its `aperture`, `placed` and
    * `release` events mark the entry, the seat and the opened hand.
    */
-  export function sheathe<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function sheathe<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     sheath: IAutoMovieMotionHumanSheath.IStaged,
     hand?: AutoMovieHumanSide,
@@ -332,15 +335,20 @@ function sockets(
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
     ),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(mouth.frame.rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-  const at: (distance: number) => IAutoMovieVector3 = (
-    distance: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(mouth.frame.translation, AutoMovieEngineVector3.scale(out, distance));
+  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    mouth.frame.rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
+  function at(distance: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      mouth.frame.translation,
+      AutoMovieEngineVector3.scale(out, distance),
+    );
+  }
   return [
     {
       id: HumanSheath.SEAT,

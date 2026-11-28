@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
@@ -41,11 +41,6 @@ export const stageBladeFootwork: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
   };
 
 /*
- * A stage foot selected in the leading or following path.
- */
-type Side = AutoMovieHumanSide;
-
-/*
  * Resolve the parameters once and transport the carried upper posture over the
  * same floor frame as the two foot paths.
  */
@@ -61,10 +56,16 @@ function plan(
   const schedule: stageBladeFootworkSchedule.ISchedule =
     stageBladeFootworkSchedule(params, body.measure, entry.yaw, feet);
   const { profile, duration, first, travel, clock } = schedule;
-  const firstPath: AutoMovieMotionInterval.IPrepared =
-    motionClock.prepare(clock, "firstLift", "firstSettle");
-  const followingPath: AutoMovieMotionInterval.IPrepared =
-    motionClock.prepare(clock, "followLift", "followSettle");
+  const firstPath: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+    clock,
+    "firstLift",
+    "firstSettle",
+  );
+  const followingPath: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+    clock,
+    "followLift",
+    "followSettle",
+  );
   return {
     duration,
     events: clock.events(),
@@ -74,7 +75,10 @@ function plan(
       const next: number = followingPath.progress(seconds);
       const left: number = first === "left" ? initial : next;
       const right: number = first === "right" ? initial : next;
-      const placed: Record<Side, IAutoMovieMotionHumanFoot.IPlacement> = {
+      const placed: Record<
+        AutoMovieHumanSide,
+        IAutoMovieMotionHumanFoot.IPlacement
+      > = {
         left: placement(feet.left, travel, left, profile.lift * stature),
         right: placement(feet.right, travel, right, profile.lift * stature),
       };

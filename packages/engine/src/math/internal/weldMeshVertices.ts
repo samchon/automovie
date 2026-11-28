@@ -4,8 +4,7 @@ import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMesh
 
 /*
  * Intern finite XYZ tuples in first-occurrence order using nanometre
- * topology-grid identity. Invalid tuple cardinality, holes and nonfinite
- * coordinates throw. Safe rounded grid indexes keep their integer labels and
+ * topology-grid identity. A buffer that is not whole tuples throws. Safe rounded grid indexes keep their integer labels and
  * signed-zero convention. Larger coordinates use an axis-local exact-coordinate
  * label: adjacent binary64 values there are farther apart than one grid cell,
  * so distinct coordinates cannot weld.
@@ -14,7 +13,7 @@ export function weldMeshVertices(
   positions: readonly number[],
 ): IAutoMovieWeldMeshVertices.IResult {
   if (positions.length % 3 !== 0)
-    throw new Error("Mesh welding requires complete finite XYZ tuples.");
+    throw new Error("Mesh welding requires complete XYZ tuples.");
   const labels: string[] = [];
   const welded: Map<string, number> = new Map();
   const vertices: number[] = new Array<number>(positions.length / 3);
@@ -35,13 +34,9 @@ export function weldMeshVertices(
   return { labels, vertices };
 }
 
-const axisLabel: (coordinate: number) => string = (
-  coordinate: number,
-): string => {
-  if (!Number.isFinite(coordinate))
-    throw new Error("Mesh welding requires complete finite XYZ tuples.");
+function axisLabel(coordinate: number): string {
   const rounded: number = Math.round(coordinate * AutoMovieEngineMeshWeldGrid);
   return Math.abs(rounded) <= Number.MAX_SAFE_INTEGER
     ? String(rounded || 0)
     : `=${coordinate}`;
-};
+}

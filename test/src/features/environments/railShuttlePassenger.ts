@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieModel,
@@ -11,16 +16,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanStance,
-  AutoMovieMotionHumanSupport,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanSupport,
 } from "@automovie/motions";
 
 import { motionHumanBody } from "../internal/motionHumanBody";
 
-/** Board the parked shuttle, ride on the aisle, and alight on the second platform. */
+/**
+ * Board the parked shuttle, ride on the aisle, and alight on the second
+ * platform.
+ */
 export function railShuttlePassenger(
   environment: IAutoMovieEnvironment,
   exitFrom: number,
@@ -29,28 +37,28 @@ export function railShuttlePassenger(
   const car: IAutoMovieModel = environment.runtime.props.find(
     (prop) => prop.node === carrier,
   )!.model;
-  const placement = (time: number): IAutoMovieRigidTransform => {
-    const frame: IAutoMovieTransform = AutoMovieEngineFilm.bakedTransformFromClipsAt(
-      environment.runtime.objectMotions,
-      carrier,
-      Math.max(0, time),
-    )!;
+  function placement(time: number): IAutoMovieRigidTransform {
+    const frame: IAutoMovieTransform =
+      AutoMovieEngineFilm.bakedTransformFromClipsAt(
+        environment.runtime.objectMotions,
+        carrier,
+        Math.max(0, time),
+      )!;
     return { position: frame.translation, rotation: frame.rotation };
-  };
-  const point = (
-    contact: string,
-    time: number,
-    x: number,
-  ): IAutoMovieVector3 => {
+  }
+  function point(contact: string, time: number, x: number): IAutoMovieVector3 {
     const local: IAutoMovieVector3 = car.affordances!.find(
       (item) => item.id === contact,
     )!.frame.translation;
     const frame = placement(time);
     return AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, { ...local, x: local.x + x }),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        ...local,
+        x: local.x + x,
+      }),
     );
-  };
+  }
   const origin = platform(environment, "origin");
   const destination = platform(environment, "destination");
   const facingDeg: number = -90;
@@ -79,59 +87,60 @@ export function railShuttlePassenger(
       }),
   };
   const threshold = { prop: carrier, surface: "threshold" };
-  const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "rail-passenger",
-    props: [
-      origin.prop,
-      destination.prop,
-      AutoMovieMotionHumanObject.prop(carrier, car, placement(0), placement),
-    ],
-    laws: [crossing, wait],
-    performers: [
-      {
-        subject: actor.node,
-        body: motionHumanBody("m-average"),
-        at: actor.position,
-        yaw: actor.facingDeg,
-        proficiency: { level: "trained" },
-      },
-    ],
-    composition: AutoMovieMotionHumanChain.subject(actor.node)
-      .stand({ hold: 0.8, sway: 0, on: { prop: origin.prop.subject } })
-      .registered(crossing.name, {
-        from: { prop: origin.prop.subject, surface: "floor" },
-        to: threshold,
-        landing: { x: 0.02, z: 0 },
-        lead: "left",
-        seconds: 2,
-      })
-      .walk({
-        to: point("aisle", 0, 0),
-        face: facingDeg,
-        pace: "normal",
-        on: { prop: carrier },
-      })
-      .registered(wait.name)
-      // Leave room for the outward-facing toes on the narrow step before crossing.
-      .walk({
-        to: point("threshold", exitFrom, -0.07),
-        face: -facingDeg,
-        pace: "normal",
-        on: { prop: carrier },
-      })
-      .registered(crossing.name, {
-        from: threshold,
-        to: { prop: destination.prop.subject, surface: "floor" },
-        landing: {
-          x: destination.innerEdge + 0.15 - destination.center.x,
-          z: 0,
+  const film: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "rail-passenger",
+      props: [
+        origin.prop,
+        destination.prop,
+        AutoMovieMotionHumanObject.prop(carrier, car, placement(0), placement),
+      ],
+      laws: [crossing, wait],
+      performers: [
+        {
+          subject: actor.node,
+          body: motionHumanBody("m-average"),
+          at: actor.position,
+          yaw: actor.facingDeg,
+          proficiency: { level: "trained" },
         },
-        lead: "right",
-        seconds: 2,
-      })
-      .stand({ hold: 0.8, sway: 0, on: { prop: destination.prop.subject } })
-      .node,
-  });
+      ],
+      composition: AutoMovieMotionHumanChain.subject(actor.node)
+        .stand({ hold: 0.8, sway: 0, on: { prop: origin.prop.subject } })
+        .registered(crossing.name, {
+          from: { prop: origin.prop.subject, surface: "floor" },
+          to: threshold,
+          landing: { x: 0.02, z: 0 },
+          lead: "left",
+          seconds: 2,
+        })
+        .walk({
+          to: point("aisle", 0, 0),
+          face: facingDeg,
+          pace: "normal",
+          on: { prop: carrier },
+        })
+        .registered(wait.name)
+        // Leave room for the outward-facing toes on the narrow step before crossing.
+        .walk({
+          to: point("threshold", exitFrom, -0.07),
+          face: -facingDeg,
+          pace: "normal",
+          on: { prop: carrier },
+        })
+        .registered(crossing.name, {
+          from: threshold,
+          to: { prop: destination.prop.subject, surface: "floor" },
+          landing: {
+            x: destination.innerEdge + 0.15 - destination.center.x,
+            z: 0,
+          },
+          lead: "right",
+          seconds: 2,
+        })
+        .stand({ hold: 0.8, sway: 0, on: { prop: destination.prop.subject } })
+        .node,
+    });
   return { film, actor };
 }
 
@@ -175,7 +184,11 @@ function platform(
         },
       ],
     },
-    { position: center, rotation: AutoMovieEngineQuaternion.identity(), fixed: true },
+    {
+      position: center,
+      rotation: AutoMovieEngineQuaternion.identity(),
+      fixed: true,
+    },
   );
   return { center, innerEdge: minX, prop };
 }

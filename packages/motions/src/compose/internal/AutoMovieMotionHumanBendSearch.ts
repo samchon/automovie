@@ -1,4 +1,8 @@
-import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { StandData } from "../../actions/internal/StandData";
 import { motionHumanBendChain } from "./motionHumanBendChain";
 import { motionHumanBendSide } from "./motionHumanBendSide";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
@@ -159,12 +163,11 @@ export namespace AutoMovieMotionHumanBendSearch {
         lowerWorld: IAutoMovieQuaternion,
       ) => number)
     | null {
-    const chain: motionHumanBendChain.IChain | null =
-      motionHumanBendChain(
-        body,
-        { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
-        side,
-      );
+    const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+      body,
+      { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
+      side,
+    );
     const neutral: IAngles | null = body.hanging[side];
     if (chain === null || neutral === null) return null;
     const upperBone: AutoMovieHumanoidBone = chain.prepared.chain.upper;
@@ -210,14 +213,18 @@ export namespace AutoMovieMotionHumanBendSearch {
   export function continued(
     props: Pick<IAutoMovieMotionHumanBend.ISolve, ContinuedProps>,
   ): (near?: IAutoMovieSwivelNear) => ContinuedResult {
-    const chain: motionHumanBendChain.IChain | null =
-      motionHumanBendChain(props.body, props.posture, props.side);
+    const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+      props.body,
+      props.posture,
+      props.side,
+    );
     const neutral: IAngles | null = props.body.hanging[props.side];
     return (near?: IAutoMovieSwivelNear): ContinuedResult2 => {
       if (chain === null || neutral === null) return "the rig has no arm chain";
       if (
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(props.point, chain.shoulder)) >
-        chain.span
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(props.point, chain.shoulder),
+        ) > chain.span
       )
         return "the wrist is beyond the arm's span";
       return (
@@ -239,7 +246,7 @@ export namespace AutoMovieMotionHumanBendSearch {
   /*
    * The shoulder angles of an unloaded hanging arm: the wrist straight below
    * the shoulder of an upright trunk, as far as the relaxed elbow
-   * (`stand.ELBOW`) leaves it, the elbow on the hint's side. The body reads it
+   * (`StandData.ELBOW`) leaves it, the elbow on the hint's side. The body reads it
    * once per side (`IAutoMovieMotionHumanBody.hanging`).
    * Parameter body: The body.
    * Parameter side: The arm.
@@ -251,20 +258,19 @@ export namespace AutoMovieMotionHumanBendSearch {
     side: AutoMovieHumanSide,
     hint: IAutoMovieVector3,
   ): IAngles | null {
-    const chain: motionHumanBendChain.IChain | null =
-      motionHumanBendChain(
-        body,
-        { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
-        side,
-      );
+    const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+      body,
+      { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
+      side,
+    );
     if (chain === null) return null;
 
     // The wrist under the elbow a standing posture relaxes the arm to
-    // (`stand.ELBOW`): the law of cosines on the two segments, as a share
+    // (`StandData.ELBOW`): the law of cosines on the two segments, as a share
     // of the straight arm.
     const upper: number = body.measure.upperArm;
     const fore: number = body.measure.forearm;
-    const flexion: number = (stand.ELBOW * Math.PI) / 180;
+    const flexion: number = (StandData.ELBOW * Math.PI) / 180;
     const share: number =
       Math.sqrt(
         upper * upper + fore * fore + 2 * upper * fore * Math.cos(flexion),
@@ -317,13 +323,12 @@ export namespace AutoMovieMotionHumanBendSearch {
     goal: Pick<IAutoMovieMotionHumanBend.ISolve, PrepareGoalResult>,
     rank: Parameters<typeof search>[1],
   ) => PrepareResult {
-    const chain: motionHumanBendChain.IChain | null =
-      motionHumanBendChain(
-        props.body,
-        props.posture,
-        props.side,
-        source,
-      );
+    const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+      props.body,
+      props.posture,
+      props.side,
+      source,
+    );
     const neutral: IAngles | null = props.body.hanging[props.side];
     return (
       goal: Pick<IAutoMovieMotionHumanBend.ISolve, PrepareGoal>,

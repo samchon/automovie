@@ -32,11 +32,7 @@ export async function runProductionCheck(
   const { options, root }: typeof props = props;
   const targets: Map<string, IAutoMovieProductionCheck> = new Map();
   for (const target of props.targets) {
-    if (
-      !target.id?.trim() ||
-      targets.has(target.id) ||
-      !Array.isArray(target.checks)
-    )
+    if (target.id.trim() === "" || targets.has(target.id))
       throw new Error(
         `check needs a unique ID and a check list for each target: ${target.id}.`,
       );
@@ -56,10 +52,7 @@ export async function runProductionCheck(
     );
   const only: Set<string> = new Set(options.only);
   const found: Set<string> = new Set();
-  const plans: {
-    readonly target: IAutoMovieProductionCheck;
-    readonly requirements: readonly string[] | undefined;
-  }[] = [];
+  const plans: IRunProductionCheckPlan[] = [];
   for (const id of selected) {
     const target: IAutoMovieProductionCheck | undefined = targets.get(id);
     if (target === undefined)
@@ -71,11 +64,9 @@ export async function runProductionCheck(
         : target.required?.[options.require];
     if (
       options.require !== null &&
-      (!Array.isArray(requirements) ||
+      (requirements === undefined ||
         requirements.length === 0 ||
-        requirements.some(
-          (name: unknown): boolean => typeof name !== "string" || !name.trim(),
-        ))
+        requirements.some((name: string): boolean => name.trim() === ""))
     )
       throw new Error(
         `Target ${id} needs named requirements for verification stage ${options.require}.`,
@@ -83,9 +74,9 @@ export async function runProductionCheck(
     const seen: Set<string> = new Set();
     for (const check of target.checks) {
       if (
-        !check.id?.trim() ||
-        !check.title?.trim() ||
-        !check.scope?.trim() ||
+        check.id.trim() === "" ||
+        check.title.trim() === "" ||
+        check.scope.trim() === "" ||
         seen.has(check.id)
       )
         throw new Error(
@@ -199,29 +190,18 @@ type AutoMovieProductionCheckInputScope = ReturnType<
 const DAMAGED_JSON: unique symbol = Symbol("damaged verification JSON");
 
 /*
- * Failed criterion admission or a nonfinite measured value.
+ * Failed criterion admission: a blank unit, no bound or reversed bounds.
  */
 const INVALID_MEASUREMENT_OUTCOME: IOutcome = {
   state: "failed",
-  message: "Provide a finite measurement, unit and ordered finite bounds.",
+  message:
+    "Provide a unit and at least one bound, with the minimum not above the maximum.",
 };
 
 /*
  * Read a check's owning evidence or produce an explicit local or capture run.
  */
-async function evaluate(props: {
-  readonly root: string;
-  readonly env: Readonly<Record<string, string | undefined>>;
-  readonly target: string;
-  readonly check: IAutoMovieProductionCheck.Check;
-  readonly execute: boolean;
-  readonly inputScope: AutoMovieProductionCheckInputScope;
-  readonly measurementSources?: (
-    file: string | undefined,
-  ) => ReadonlyMap<string, string>;
-  readonly hashMedia: (file: string) => Promise<string>;
-  readonly readRevision: () => string;
-}): Promise<IOutcome> {
+async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
   const { root, check }: typeof props = props;
   if (check.kind === "delivery")
     return inspectProductionCheckDelivery(check, root, props.hashMedia);
@@ -265,10 +245,7 @@ async function evaluate(props: {
           message:
             "The criterion or input bytes changed. Run the measurement again.",
         };
-      if (
-        typeof retained.measurement !== "number" ||
-        !Number.isFinite(retained.measurement)
-      )
+      if (typeof retained.measurement !== "number")
         return {
           state: "failed",
           message:
@@ -307,16 +284,10 @@ async function evaluate(props: {
     await writeReceipt(file, {
       signature,
       outcome,
-      ...(measurement !== undefined && Number.isFinite(measurement)
-        ? { measurement }
-        : {}),
+      ...(measurement === undefined ? {} : { measurement }),
     });
     return { ...outcome, evidence: path.relative(root, file) };
   }
-  const captureCheck: IAutoMovieProductionCheck.ICapture = {
-    ...check,
-    at: admitCaptureTime(check.at),
-  };
   const recordPath: string = path.resolve(root, check.record);
   if (props.execute && check.capture !== undefined) {
     const signature: string = await props.inputScope.identify(check);
@@ -353,7 +324,7 @@ async function evaluate(props: {
       .update(serializedRecord)
       .digest("hex");
     const outcome: IOutcome = await inspectProductionCheckCapture(
-      captureCheck,
+      check,
       JSON.parse(serializedRecord) as unknown,
       root,
       props.hashMedia,
@@ -412,63 +383,12 @@ async function evaluate(props: {
         evidence: check.record,
       };
   }
-  return inspectProductionCheckCapture(
-    captureCheck,
-    record,
-    root,
-    props.hashMedia,
-  );
+  return inspectProductionCheckCapture(check, record, root, props.hashMedia);
 }
 
 /*
- * Admit one exact time mode before reading evidence or executing a capture.
- */
-function admitCaptureTime(
-  value: unknown,
-): IAutoMovieProductionCheck.ICaptureTime {
-  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-    const fields: Partial<
-      Record<"type" | "second" | "fromFrame" | "endFrame", unknown>
-    > = value;
-    const second: boolean = Object.hasOwn(fields, "second");
-    const fromFrame: boolean = Object.hasOwn(fields, "fromFrame");
-    const endFrame: boolean = Object.hasOwn(fields, "endFrame");
-    const type: unknown = Object.hasOwn(fields, "type")
-      ? fields.type
-      : second
-        ? "second"
-        : "frames";
-    if (
-      type === "second" &&
-      second &&
-      !fromFrame &&
-      !endFrame &&
-      typeof fields.second === "number" &&
-      Number.isFinite(fields.second) &&
-      0 <= fields.second
-    )
-      return { type, second: fields.second };
-    if (
-      type === "frames" &&
-      !second &&
-      fromFrame &&
-      endFrame &&
-      typeof fields.fromFrame === "number" &&
-      typeof fields.endFrame === "number" &&
-      Number.isSafeInteger(fields.fromFrame) &&
-      Number.isSafeInteger(fields.endFrame) &&
-      0 <= fields.fromFrame &&
-      fields.fromFrame < fields.endFrame
-    )
-      return { type, fromFrame: fields.fromFrame, endFrame: fields.endFrame };
-  }
-  throw new Error(
-    "A capture check needs exactly one finite second or nonempty frame interval.",
-  );
-}
-
-/*
- * Admit the criterion independently of any observed value.
+ * Admit the criterion independently of any observed value. These are domain
+ * rules of a typed criterion: a unit to report and an interval to judge.
  */
 function validMeasurementCriterion(
   check: IAutoMovieProductionCheck.IMeasurement,
@@ -477,21 +397,18 @@ function validMeasurementCriterion(
   return (
     check.unit.trim().length !== 0 &&
     (minimum !== undefined || maximum !== undefined) &&
-    (minimum === undefined || Number.isFinite(minimum)) &&
-    (maximum === undefined || Number.isFinite(maximum)) &&
     (minimum ?? -Infinity) <= (maximum ?? Infinity)
   );
 }
 
 /*
- * Derive the status of an actual finite measurement under inclusive limits.
+ * Derive the status of a measurement under inclusive limits.
  */
 function measured(
   check: IAutoMovieProductionCheck.IMeasurement,
   value: number,
 ): IOutcome {
-  if (!Number.isFinite(value) || !validMeasurementCriterion(check))
-    return INVALID_MEASUREMENT_OUTCOME;
+  if (!validMeasurementCriterion(check)) return INVALID_MEASUREMENT_OUTCOME;
   const { minimum, maximum }: IAutoMovieProductionCheck.IMeasurement = check;
   return {
     state:
@@ -547,4 +464,23 @@ function writeReceipt(file: string, latest: IReceipt): Promise<void> {
     `${JSON.stringify(latest)}\n`,
     latest.outcome.state === "failed",
   );
+}
+
+interface IRunProductionCheckPlan {
+  readonly target: IAutoMovieProductionCheck;
+  readonly requirements: readonly string[] | undefined;
+}
+
+interface IEvaluateProps {
+  readonly root: string;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly target: string;
+  readonly check: IAutoMovieProductionCheck.Check;
+  readonly execute: boolean;
+  readonly inputScope: AutoMovieProductionCheckInputScope;
+  readonly measurementSources?: (
+    file: string | undefined,
+  ) => ReadonlyMap<string, string>;
+  readonly hashMedia: (file: string) => Promise<string>;
+  readonly readRevision: () => string;
 }

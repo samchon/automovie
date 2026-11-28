@@ -4,10 +4,9 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 import {
-  type IAutoMovieRenderDrawScene,
-
-  AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspection,
+  AutoMovieRenderInspectionCamera,
+  type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 
 import type { IFilmProduction } from "./IFilmProduction";
@@ -58,10 +57,10 @@ export function inspectFilmProduction(props: {
   sample: IAutoMovieRenderDrawScene.IPlacedSample;
 }): IAutoMovieInspectionDiagnostics {
   const { name, production, geometry, sample } = props;
-  const layersAt = (
+  function layersAt(
     seconds: number,
-  ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =>
-    (
+  ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] {
+    return (
       production.inspectionLayers?.({
         ...sample,
         time: { filmSeconds: seconds },
@@ -73,6 +72,7 @@ export function inspectFilmProduction(props: {
         ? layer
         : { ...layer, sweeps: [] },
     );
+  }
   const authored: IAutoMovieInspectionDiagnostics | undefined =
     production.inspectPlaced?.(sample);
   const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
@@ -99,8 +99,9 @@ export function inspectFilmProduction(props: {
   });
   const motion: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     observeMotion(props, layersAt);
-  const targets: Parameters<typeof AutoMovieRenderInspectionCamera.observePlaced>[0]["targets"] =
-    production.inspectionCamera?.(sample) ?? [];
+  const targets: Parameters<
+    typeof AutoMovieRenderInspectionCamera.observePlaced
+  >[0]["targets"] = production.inspectionCamera?.(sample) ?? [];
   const camera: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     AutoMovieRenderInspectionCamera.observePlaced({ sample, targets });
   const human: FilmVerdictPacket =
@@ -142,13 +143,12 @@ export function inspectFilmProduction(props: {
 }
 
 /** Work a capture or delivery may spend: never a reason to defer a check. */
-const SETTLED: AutoMovieRenderInspection.IPlacedSceneCollisionLimits =
-  {
-    comparisons: Number.MAX_SAFE_INTEGER,
-    posedVertices: Number.MAX_SAFE_INTEGER,
-    surfaceTriangles: Number.MAX_SAFE_INTEGER,
-    sweptCells: Number.MAX_SAFE_INTEGER,
-  };
+const SETTLED: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
+  comparisons: Number.MAX_SAFE_INTEGER,
+  posedVertices: Number.MAX_SAFE_INTEGER,
+  surfaceTriangles: Number.MAX_SAFE_INTEGER,
+  sweptCells: Number.MAX_SAFE_INTEGER,
+};
 
 /**
  * Collision work per placed sample. Interactive playback may defer a pair it
@@ -218,7 +218,7 @@ function observeMotion(
   ) => AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"],
 ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
   const { production, geometry, sample, fps } = props;
-  if (sample.place === undefined || fps === undefined || !(fps > 0))
+  if (sample.place === undefined || fps === undefined || fps <= 0)
     return { findings: [], coverage: [] };
   const seconds: number = sample.time.filmSeconds;
   // The output index at or after this second, from the delivery schedule when
@@ -227,9 +227,11 @@ function observeMotion(
     sample.time.outputFrame ?? Math.ceil(seconds * fps - 2 ** -20);
   const from: number = (index - 1) / fps;
   const playback: IFilmProduction["playback"] = production.playback;
-  const relation: string =
-    playback === undefined || !(from >= 0)
-      ? "continuous"
+  const classified: ReturnType<
+    typeof AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary
+  > | null =
+    playback === undefined || from < 0
+      ? null
       : AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
           sequence: playback.sequence,
           timeline: playback.timeline,
@@ -238,7 +240,13 @@ function observeMotion(
           ...(playback.discontinuities === undefined
             ? {}
             : { discontinuities: playback.discontinuities }),
-        }).boundary;
+        });
+  const relation: string =
+    classified === null
+      ? "continuous"
+      : classified.success
+        ? classified.boundary
+        : "unavailable";
   return AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
     time: sample.time,
     fromSeconds: Math.max(0, from),

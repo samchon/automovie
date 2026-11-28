@@ -15,7 +15,7 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  */
 export function createResourceRetirement(
   operations: readonly ((() => void) | (() => Promise<void>))[],
-  primary: { error: unknown },
+  primary: ICreateResourceRetirementPrimary,
 ): () => Promise<never>;
 /*
  * Create an idempotent retirement operation without a primary failure.
@@ -28,7 +28,7 @@ export function createResourceRetirement(
  */
 export function createResourceRetirement(
   operations: readonly ((() => void) | (() => Promise<void>))[],
-  primary?: { error: unknown },
+  primary?: ICreateResourceRetirementPrimaryShape,
 ): () => Promise<void> {
   let completion: Promise<void> | undefined;
   return (): Promise<void> => {
@@ -54,4 +54,12 @@ export function createResourceRetirement(
       });
     return completion;
   };
+}
+
+interface ICreateResourceRetirementPrimary {
+  error: unknown;
+}
+
+interface ICreateResourceRetirementPrimaryShape {
+  error: unknown;
 }

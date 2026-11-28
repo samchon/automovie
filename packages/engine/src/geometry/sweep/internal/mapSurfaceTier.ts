@@ -24,11 +24,9 @@ import { locateSurfaceCoordinate } from "./locateSurfaceCoordinate";
  * Error when the face is out of range, the local coordinates leave 0 to
  * 1, or the two cages have different patch lists.
  */
-export const mapSurfaceTier: (
+export function mapSurfaceTier(
   props: IAutoMovieMapSurfaceTier.IProps,
-) => IAutoMovieMapSurfaceTier.IResult = (
-  props: IAutoMovieMapSurfaceTier.IProps,
-): IAutoMovieMapSurfaceTier.IResult => {
+): IAutoMovieMapSurfaceTier.IResult {
   function names(c: IAutoMovieSurfaceCage): string {
     return c.patches
       .map((p: IAutoMovieSurfaceCage.IPatch): string => p.name)
@@ -41,7 +39,7 @@ export const mapSurfaceTier: (
   if (corners === undefined)
     throw new Error(`face ${props.at.face} is out of range`);
   const { u, v }: typeof props.at = props.at;
-  if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1))
+  if (u < 0 || u > 1 || v < 0 || v > 1)
     throw new Error("face coordinates must lie in 0 to 1");
   const w: number[] = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
   const coordinate: IAutoMovieSurfaceCoordinate = {
@@ -61,4 +59,4 @@ export const mapSurfaceTier: (
     at: locateSurfaceCoordinate({ cage: props.to, coordinate }),
     coordinate,
   };
-};
+}

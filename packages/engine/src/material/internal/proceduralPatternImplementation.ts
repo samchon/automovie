@@ -46,21 +46,19 @@ export function proceduralPatternImplementation(
   const s: number = surface.scale;
   const seed: number = surface.seed;
   const [x, y, z]: readonly [number, number, number] = point;
-  const noise: (qx: number, qy: number, qz: number) => number = (
-    qx: number,
-    qy: number,
-    qz: number,
-  ): number => 0.5 + 0.5 * proceduralFractalImplementation(seed, qx, qy, qz);
+  function noise(qx: number, qy: number, qz: number): number {
+    return 0.5 + 0.5 * proceduralFractalImplementation(seed, qx, qy, qz);
+  }
 
   // The axis frame, read only by the directional kinds.
-  const axes: () => [number, number, number] = (): [number, number, number] => {
+  function axes(): [number, number, number] {
     const frame: ReturnType<typeof proceduralFrameImplementation> =
       proceduralFrameImplementation(surface.axis!);
-    const dot: (v: [number, number, number]) => number = (
-      v: [number, number, number],
-    ): number => v[0] * x + v[1] * y + v[2] * z;
+    function dot(v: [number, number, number]): number {
+      return v[0] * x + v[1] * y + v[2] * z;
+    }
     return [dot(frame.along), dot(frame.across), dot(frame.normal)];
-  };
+  }
   switch (surface.kind) {
     case "plaster":
     case "clay":
@@ -102,12 +100,14 @@ export function proceduralPatternImplementation(
         Math.sin(Math.PI * (b - i)) ** 2 *
         (0.5 + 0.5 * warpSign * Math.sin(Math.PI * a)) *
         (0.8 +
-          (0.2 * proceduralHashImplementation(seed, 32, i, 0, 0)[0]) / 4294967296);
+          (0.2 * proceduralHashImplementation(seed, 32, i, 0, 0)[0]) /
+            4294967296);
       const weft: number =
         Math.sin(Math.PI * (a - j)) ** 2 *
         (0.5 - 0.5 * weftSign * Math.sin(Math.PI * b)) *
         (0.8 +
-          (0.2 * proceduralHashImplementation(seed, 33, j, 0, 0)[0]) / 4294967296);
+          (0.2 * proceduralHashImplementation(seed, 33, j, 0, 0)[0]) /
+            4294967296);
       return clamp01(Math.max(warp, weft));
     }
     case "brushedMetal": {

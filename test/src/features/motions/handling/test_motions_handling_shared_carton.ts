@@ -40,16 +40,15 @@ const SEED = "joint-approach-by-role";
  */
 export function test_motions_handling_shared_carton(): void {
   const { body } = FamilyCaseKit.body("m-average");
-  const actor = (
-    subject: string,
-    x: number,
-  ): IAutoMovieMotionHumanPerformer => ({
-    subject,
-    body,
-    at: { x, y: 0, z: 0 },
-    yaw: 0,
-    proficiency: { level: "trained" },
-  });
+  function actor(subject: string, x: number): IAutoMovieMotionHumanPerformer {
+    return {
+      subject,
+      body,
+      at: { x, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { level: "trained" },
+    };
+  }
   const first = actor("first", -0.57);
   const second = actor("second", 0.57);
   const carton = AutoMovieMotionHumanObject.prop(
@@ -106,11 +105,11 @@ export function test_motions_handling_shared_carton(): void {
       { prop: "carton", handle: "left", hand: "right", lift: 0.06 },
       "takeAgain",
     );
-  const rehearse = (
+  function rehearse(
     episodes: readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[],
     continuation = pickup.stand({ hold: 0.2 }),
-  ): AutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: SEED,
       performers: [first, second],
       props: [carton, bench],
@@ -118,6 +117,7 @@ export function test_motions_handling_shared_carton(): void {
       sharedCarry: episodes,
       composition: staged.chains[0].with(continuation).node,
     });
+  }
   const film = rehearse([staged.episode]);
   refuses(() => rehearse([staged.episode, staged.episode]));
   const firstGrip = film.instant({ of: "checkout/first", event: "gripClosed" });
@@ -128,7 +128,9 @@ export function test_motions_handling_shared_carton(): void {
   const settled = film.instant({ of: "checkout/first", event: "settled" });
   const firstOpen = film.instant({ of: "checkout/first", event: "release" });
   const finalOpen = film.instant({ of: "checkout/second", event: "release" });
-  const visible = (time: number) => film.prop("carton", time);
+  function visible(time: number) {
+    return film.prop("carton", time);
+  }
   const distance = AutoMovieEngineVector3.distance;
   TestValidator.predicate(
     "a late role takes its material grip before lift",
@@ -272,6 +274,53 @@ export function test_motions_handling_shared_carton(): void {
         launched.prop("carton", thrown).position,
         launched.prop("carton", thrown + 0.08).position,
       ) > 0.05,
+  );
+
+  // The carriers walk the carton around a shallow turn to a second bench.
+  const far = AutoMovieMotionHumanObject.prop(
+    "far",
+    AutoMovieArchetypeTable.create({ kind: "workbench", height: BENCH_HEIGHT }),
+    { at: { x: 0.3, y: 0, z: 1.27 }, yaw: 15, fixed: true },
+  );
+  const turnedRest: IAutoMovieRigidTransform = {
+    position: { x: 0.3, y: BENCH_HEIGHT, z: 1.27 },
+    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 15),
+  };
+  const walked = AutoMovieMotionHumanSharedCarry.stage({
+    ...input,
+    id: "turning",
+    end: { prop: far, point: "top" },
+    course: {
+      duration: 0.5,
+      rise: 0.05,
+      to: turnedRest,
+      via: [{ x: 0.08, y: 0, z: 0.8 }],
+    },
+  });
+  const carried = new AutoMovieMotionHumanPerformance({
+    seed: SEED,
+    performers: [first, second],
+    props: [carton, bench, far],
+    laws: [walked.law],
+    sharedCarry: [walked.episode],
+    composition: walked.chains[0].with(walked.chains[1]).node,
+  });
+  const lifted0 = carried.instant({ of: "turning/first", event: "lift" });
+  const landed = carried.instant({ of: "turning/first", event: "settled" });
+  const midway = carried.prop("carton", (lifted0 + landed) / 2);
+  TestValidator.predicate(
+    "both carriers walk the raised carton along the turn to the far bench",
+    midway.position.z - carton.frame.position.z > 0.25 &&
+      midway.position.y > BENCH_HEIGHT + 0.02 &&
+      distance(carried.prop("carton", landed).position, turnedRest.position) <
+        1e-7 &&
+      [first, second].every(
+        (performer: IAutoMovieMotionHumanPerformer): boolean =>
+          distance(
+            carried.posture(performer.subject, landed).root,
+            carried.posture(performer.subject, lifted0).root,
+          ) > 0.5,
+      ),
   );
 
   refuses(() =>

@@ -34,12 +34,13 @@ import { pathSweepTransport } from "./pathSweepTransport";
  * once more from the entry below it.
  * Parameter spine: The spine, only read.
  * Returns: The compiled path.
- * Error when the spine has fewer than two points, a point, the normal
- * or an end tangent is not finite or an end tangent is zero, two consecutive
+ * Error when the spine has fewer than two points,
+ * an end tangent is zero, two consecutive
  * points coincide, the path reverses at a point, the normal is parallel to
  * the first tangent, or the tangent vanishes somewhere on the path.
  */
-export const frameSweepSpine: (
+export function frameSweepSpine(
   spine: IAutoMovieSweepSpine,
-) => IAutoMovieSweepPath = (spine: IAutoMovieSweepSpine): IAutoMovieSweepPath =>
-  pathSweepTransport(loadSweepSpine(spine, true));
+): IAutoMovieSweepPath {
+  return pathSweepTransport(loadSweepSpine(spine, true));
+}

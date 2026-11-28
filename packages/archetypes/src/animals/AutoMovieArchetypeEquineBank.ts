@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
@@ -10,13 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../core";
+import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { QuadrupedRidePose } from "./quadruped/QuadrupedRidePose";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -135,7 +133,7 @@ export namespace AutoMovieArchetypeEquineBank {
    * @returns The window.
    * @throws {AutoMovieArchetypeRefusal} For a leg that is not a straight
    *   descent over footing with a run-out at its foot, a face its hooves hold
-   *   or one steeper than `STEEPEST`, and nonfinite or overlapping blends.
+   *   or one steeper than `STEEPEST`, and overlapping blends.
    */
   export function admit(
     archetype: string,
@@ -148,7 +146,7 @@ export namespace AutoMovieArchetypeEquineBank {
     behind: number,
     tail: ITail,
   ): IWindow {
-    const refuse = (reason: string): never => {
+    function refuse(reason: string): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -158,18 +156,18 @@ export namespace AutoMovieArchetypeEquineBank {
         reason,
         fix: "Slide a straight descent over authored footing, steeper than the face's friction holds and no steeper than the technique's bound, with a run-out leg at its foot.",
       });
-    };
-    if (leg.kind !== "straight" || leg.reverse || !((leg.rise ?? 0) < 0))
+    }
+    if (leg.kind !== "straight" || leg.reverse || (leg.rise ?? 0) >= 0)
       return refuse("A bank slide needs a straight forward descent");
     if (footing === undefined)
       return refuse("A bank slide needs the face as authored footing");
     if (index === legs - 1)
       return refuse("A bank slide needs a run-out leg at the face's foot");
     const { friction, entry, exit } = technique;
-    if (!(friction >= 0) || technique.source.length === 0)
+    if (friction < 0 || technique.source.length === 0)
       return refuse("A bank slide states the face's friction and its source");
     const grade: number = -leg.rise! / leg.length;
-    if (!(grade > friction))
+    if (grade <= friction)
       return refuse(
         `The face's grade ${grade} is held by its friction ${friction}: the hooves do not slide, so the horse walks down it`,
       );
@@ -183,7 +181,7 @@ export namespace AutoMovieArchetypeEquineBank {
       span.from + Math.min(span.span, REAR * Math.abs(behind)),
     );
     const to: number = plan.when(span.from + span.span);
-    if (!(entry > 0 && exit > 0 && entry + exit <= to - from))
+    if (entry <= 0 || exit <= 0 || entry + exit > to - from)
       return refuse(
         "A bank slide sits and rises over positive blends within the face, once the hindquarters are over it",
       );
@@ -262,7 +260,10 @@ export namespace AutoMovieArchetypeEquineBank {
       bar.transform.rotation,
       { x: 0, y: geometry.shape.height / 2, z: 0 },
     );
-    const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(bar.transform.translation, half);
+    const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      bar.transform.translation,
+      half,
+    );
     const bottom: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       bar.transform.translation,
       half,
@@ -311,7 +312,11 @@ export namespace AutoMovieArchetypeEquineBank {
       footing.landing(
         AutoMovieEngineVector3.add(
           placement.translation,
-          AutoMovieEngineQuaternion.rotateVector(placement.rotation, { x, y: neutral.y, z }),
+          AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+            x,
+            y: neutral.y,
+            z,
+          }),
         ),
         placement.rotation,
       );

@@ -10,19 +10,17 @@ import { namedFacts, nclose, qunit, vclose } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
 /** The same recipe wearing one foliage rule. */
-const leafed: (
-  foliage: IAutoMoviePlantingFoliage | null,
-  axis?: IAutoMovieVector3,
-) => IAutoMoviePlantingState = (
+function leafed(
   foliage: IAutoMoviePlantingFoliage | null,
   axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 },
-): IAutoMoviePlantingState =>
-  AutoMovieEnginePlanting.growPlanting(
+): IAutoMoviePlantingState {
+  return AutoMovieEnginePlanting.growPlanting(
     plantingRecipe({
       structure: { ...plantingRecipe().structure, axis },
       foliage,
     }),
   );
+}
 
 const PLAIN: IAutoMoviePlantingFoliage = {
   density: 4,

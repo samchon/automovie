@@ -91,12 +91,10 @@ export function compareDesignVariants(
 /*
  * One variant's changes keyed by subject and aspect.
  */
-const keyed: (
+function keyed(
   changes: readonly IAutoMovieDesignChange[],
-) => Map<string, IAutoMovieDesignChange> = (
-  changes: readonly IAutoMovieDesignChange[],
-): Map<string, IAutoMovieDesignChange> =>
-  new Map(
+): Map<string, IAutoMovieDesignChange> {
+  return new Map(
     changes.map(
       (change: IAutoMovieDesignChange): [string, IAutoMovieDesignChange] => [
         designLineageRecord(change.subject, change.aspect),
@@ -104,3 +102,4 @@ const keyed: (
       ],
     ),
   );
+}

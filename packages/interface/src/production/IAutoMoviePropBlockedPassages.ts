@@ -40,8 +40,8 @@ export namespace IAutoMoviePropBlockedPassages {
     environment: IAutoMovieBuiltEnvironment;
     /**
      * Borrowed world-axis-aligned volume in metres, normally prop occupancy or
-     * clearance. Finite ordered corners are a caller/placement-validation
-     * premise; touching alone does not block.
+     * clearance. Ordered corners are a caller/placement-validation premise;
+     * touching alone does not block.
      */
     bounds: IAutoMoviePropBox;
   };

@@ -33,11 +33,12 @@ export function prepareJointRotationCoefficientDots(
     if (!props.mobile.includes(axis)) {
       const direction: IAutoMovieJointAxes[ClinicalAxis] = props.basis[axis];
       const angle: number =
-        AutoMovieEngineRigAngle.toRigAngle(props.fixed[axis], props.frame?.[axis]) ?? 0;
-      const factor: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        direction,
-        angle,
-      );
+        AutoMovieEngineRigAngle.toRigAngle(
+          props.fixed[axis],
+          props.frame?.[axis],
+        ) ?? 0;
+      const factor: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(direction, angle);
       const mayRest: boolean = props.immobile.includes(axis);
       const bit: number =
         mayRest && !Object.is(angle, 0) ? 1 << nullable.length : 0;
@@ -57,12 +58,13 @@ export function prepareJointRotationCoefficientDots(
    * Original four coefficient masks, with only fixed rig representation
    * varying.
    */
-  const build: (mode: number) => IVariant = (mode: number): IVariant => {
+  function build(mode: number): IVariant {
     const coefficients: IAutoMovieQuaternion[] = [0, 1, 2, 3].map(
       (mask: number): IAutoMovieQuaternion => {
         if (props.mobile.length === 1 && mask >= 2)
           return { x: 0, y: 0, z: 0, w: 0 };
-        let product: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+        let product: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.identity();
         for (const axis of props.order) {
           const index: number = props.mobile.indexOf(axis);
           const row: IFixed | undefined = fixed[axis];
@@ -81,19 +83,17 @@ export function prepareJointRotationCoefficientDots(
     );
     const dots: readonly IDot[] = coefficients.map(prepareFiniteQuaternionDot);
     return { dots, cross: dots[1]!(coefficients[2]!) };
-  };
+  }
   for (let mode: number = 0; mode < 1 << nullable.length; ++mode)
     variants[mode] = build(mode);
   const canonical: IVariant = variants[0]!;
-  const read: (reference: IAutoMovieJointPose) => IVariant = (
-    reference: IAutoMovieJointPose,
-  ): IVariant => {
+  function read(reference: IAutoMovieJointPose): IVariant {
     if (nullable.length === 0) return canonical;
     let mode: number = 0;
     for (const row of nullable)
       if (reference[row.axis] === null) mode |= row.bit;
     return variants[mode]!;
-  };
+  }
   return Object.assign(
     (reference: IAutoMovieJointPose): readonly IDot[] => read(reference).dots,
     {

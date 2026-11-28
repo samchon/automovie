@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMaterialOverlay,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 /*
@@ -10,7 +10,7 @@ import type {
 export function validateMaterialOverlays(
   overlays: readonly IAutoMovieMaterialOverlay[] | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (overlays === undefined) return;
   if (overlays.length > MAXIMUM_OVERLAYS)

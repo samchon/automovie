@@ -6,14 +6,14 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { AutoMovieCliCommand } from "../AutoMovieCliCommand";
-import { readCommandArguments } from "./readCommandArguments";
 import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
-import { check } from "../../production/internal/check";
 import { AutoMovieCliInspect } from "../../inspect/AutoMovieCliInspect";
+import { check } from "../../production/internal/check";
 import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
+import type { AutoMovieCliCommand } from "../AutoMovieCliCommand";
+import { readCommandArguments } from "./readCommandArguments";
 
 /*
  * The `automovie` CLI entry. `argv` is the full process vector; its first two
@@ -144,6 +144,9 @@ Usage:
   pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
   automovie capture --module <file> [--props <json>] [--backend software|gpu] [--out <dir>] [<request>]
   automovie capture --file <video> [--out <dir>] [<request>]
+  automovie capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>
+                    (--projection-key <key> | --video-sha256 <hex> --stream <n>) [--view <v>] [--pass <p>] [--limit <n>]
+  automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]
   automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend software|gpu]
@@ -250,6 +253,7 @@ function completeCatalogs(file: string): void {
   const target: string = fs.realpathSync(file);
   const source: string = fs.readFileSync(target, "utf8");
   const next: string = AutoMovieTemplateScaffold.renderWorkspace({
+    type: "complete",
     directory: path.dirname(file),
     source,
   });

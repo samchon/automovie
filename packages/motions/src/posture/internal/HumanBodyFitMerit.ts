@@ -46,13 +46,11 @@ export function HumanBodyFitMerit(
   // support candidates within the bearing margin of the part's lowest,
   // with the bone each rides, so the base moves with them in the rows.
   const named: Set<string> = new Set(
-    typeof props.balance === "object"
+    props.balance?.type === "parts"
       ? props.balance.parts.map((p: RegExp): string => p.source)
       : [],
   );
-  const supports: (r: HumanFloorReading.IReading) => IOfSupports = (
-    r: HumanFloorReading.IReading,
-  ): IOfSupportsResult => {
+  function supports(r: HumanFloorReading.IReading): IOfSupports {
     const out: IAutoMovieVector3[] = [];
     const owners: AutoMovieHumanoidBone[] = [];
     bearing.forEach((part: RegExp, k: number): void => {
@@ -66,10 +64,8 @@ export function HumanBodyFitMerit(
       });
     });
     return { points: out, owners };
-  };
-  const read: (x: Float64Array) => HumanBodyFitRows.IReading = (
-    x: Float64Array,
-  ): HumanBodyFitRows.IReading => {
+  }
+  function read(x: Float64Array): HumanBodyFitRows.IReading {
     const written: IAutoMovieMotionHumanPosture = HumanFitVariables.written(
       variables,
       posture,
@@ -87,8 +83,8 @@ export function HumanBodyFitMerit(
       ...HumanFitGoals.read(body, r.bones, props.angles, props.centre),
       written,
     };
-    if (props.balance === undefined || props.balance === false) return measured;
-    if (props.balance === true)
+    if (props.balance === undefined) return measured;
+    if (props.balance.type === "feet")
       return {
         ...measured,
         balance: HumanFitBalance(body, r.bones, undefined, measured.centre),
@@ -104,21 +100,18 @@ export function HumanBodyFitMerit(
         bearers.owners,
       ),
     };
-  };
-  const beyond: (miss: number) => number = (miss: number): number =>
-    Math.max(0, miss - BAND);
+  }
+  function beyond(miss: number): number {
+    return Math.max(0, miss - BAND);
+  }
 
   // What a reading misses by, row by row: the merit's and the feasibility's
   // one reading of the rows the model linearises.
-  const misses: (
+  function misses(
     r: HumanBodyFitRows.IReading,
     lowest: ReadonlySet<number>,
     gaps: HumanFitPairs.IGap[],
-  ) => HumanBodyFitMerit.IMisses = (
-    r: HumanBodyFitRows.IReading,
-    lowest: ReadonlySet<number>,
-    gaps: HumanFitPairs.IGap[],
-  ): HumanBodyFitMerit.IMisses => {
+  ): HumanBodyFitMerit.IMisses {
     let centreDelta: IAutoMovieVector3 | undefined;
     const floor: number[] = r.heights.map((h: number, c: number): number =>
       lowest.has(c) ? Math.abs(h) : -h,
@@ -157,36 +150,35 @@ export function HumanBodyFitMerit(
         return -gap.distance;
       }),
     };
-  };
+  }
 
   /*
    * The original one-sided feasibility predicate, shared across its separate
    * row families.
    */
-  const inside: (d: number) => boolean = (d: number): boolean =>
-    d <= HumanBodyFitMerit.TOLERANCE;
+  function inside(d: number): boolean {
+    return d <= HumanBodyFitMerit.TOLERANCE;
+  }
 
   /*
    * The original two-sided feasibility predicate, with the same absolute
    * tolerance.
    */
-  const close: (d: number) => boolean = (d: number): boolean =>
-    Math.abs(d) <= HumanBodyFitMerit.TOLERANCE;
+  function close(d: number): boolean {
+    return Math.abs(d) <= HumanBodyFitMerit.TOLERANCE;
+  }
 
   /*
    * Visit array iterators in order, preserving the original spread's treatment
    * of sparse holes.
    */
-  const all: (
+  function all(
     values: readonly number[],
     test: (d: number) => boolean,
-  ) => boolean = (
-    values: readonly number[],
-    test: (d: number) => boolean,
-  ): boolean => {
+  ): boolean {
     for (const value of values) if (!test(value)) return false;
     return true;
-  };
+  }
   return {
     evaluate: (x: Float64Array): HumanBodyFitMerit.IEvaluation => {
       const r: HumanBodyFitRows.IReading = read(x);
@@ -203,10 +195,10 @@ export function HumanBodyFitMerit(
       // Each row's violation is one of sco's `cnt_viols`: the loop reads
       // their sum and their greatest.
       const summed: ISummed = { violation: 0, greatest: 0 };
-      const add: (term: number) => void = (term: number): void => {
+      function add(term: number): void {
         summed.violation += term;
         summed.greatest = Math.max(summed.greatest, term);
-      };
+      }
       for (const d of m.floor) add(beyond(d));
       for (const d of m.balance) add(beyond(d));
       for (const d of m.pairs) add(beyond(d));
@@ -369,6 +361,8 @@ export namespace HumanBodyFitMerit {
     IAutoMovieMotionHumanBodyFitTypes.IProps,
     Props
   > {
+    balance?: IAutoMovieMotionHumanBodyFitTypes.Balance;
+
     /*
      * The variables moved.
      */
@@ -431,14 +425,6 @@ type IOfReadBearers = {
 };
 
 /*
- * The record of `IOfSupportsResult`'s site.
- */
-type IOfSupportsResult = {
-  points: IAutoMovieVector3[];
-  owners: AutoMovieHumanoidBone[];
-};
-
-/*
  * The record of `IOfSupports`'s site.
  */
 type IOfSupports = {
@@ -462,7 +448,7 @@ type Of =
 /*
  * The alternatives of `Props`'s site.
  */
-type Props = "body" | "posture" | "balance" | "centre";
+type Props = "body" | "posture" | "centre";
 
 /*
  * The rows' violations as they are added: their sum and their greatest.

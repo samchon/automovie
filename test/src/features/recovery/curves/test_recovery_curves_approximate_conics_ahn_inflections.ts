@@ -30,11 +30,13 @@ export function test_recovery_curves_approximate_conics_ahn_inflections(): void 
     RecoveryConicSources.options();
 
   const cubic: IAutoMoviePlanarCurveSource = RecoveryConicSources.cubic;
-  const inflected: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    cubic,
-    options,
+  const inflected: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(cubic, options);
+  TestValidator.equals(
+    "inflection complete",
+    inflected.success ? inflected.type : "refused",
+    "complete",
   );
-  TestValidator.equals("inflection complete", inflected.status, "complete");
   TestValidator.predicate(
     "inflection separated",
     inflected.arcs.length >= 2 &&
@@ -49,11 +51,13 @@ export function test_recovery_curves_approximate_conics_ahn_inflections(): void 
       nclose(inflected.arcs.at(-1)!.domain[1], 1, 0),
   );
   const convex: IAutoMoviePlanarCurveSource = RecoveryConicSources.convex;
-  const fitted: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    convex,
-    options,
+  const fitted: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(convex, options);
+  TestValidator.equals(
+    "nonconic complete",
+    fitted.success ? fitted.type : "refused",
+    "complete",
   );
-  TestValidator.equals("nonconic complete", fitted.status, "complete");
   let previous: number = convex.domain.start;
   for (const arc of fitted.arcs) {
     TestValidator.predicate(

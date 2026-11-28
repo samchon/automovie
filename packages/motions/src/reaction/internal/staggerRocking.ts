@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -57,12 +61,10 @@ export function staggerRocking(
       ease,
     }: ReturnType<StaggerFeet["solve"]> = solved;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    const toe: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number => {
+    function toe(side: AutoMovieHumanSide): number {
       const angle: number = entry.joints[`${side}Toes`]?.[0] ?? 0;
       return angle + (reached[side].toes - angle) * reacting;
-    };
+    }
     for (const side of ["left", "right"] as const) {
       const key: AutoMovieHumanLimb = `${side}Leg`;
 
@@ -111,7 +113,10 @@ export function staggerRocking(
           ),
           AutoMovieEngineVector3.add(
             goal.point,
-            AutoMovieEngineQuaternion.rotateVector(reached[side].rotation, socket),
+            AutoMovieEngineQuaternion.rotateVector(
+              reached[side].rotation,
+              socket,
+            ),
           ),
           reacting,
         );

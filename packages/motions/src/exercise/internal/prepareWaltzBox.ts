@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanFoot,
@@ -39,9 +43,14 @@ export function prepareWaltzBox(
   const start: IAutoMovieVector3 = options.pivot ?? origin;
   const turn: number = options.turn ?? 0;
   const travel: IAutoMovieVector3 = options.travel ?? { x: 0, y: 0, z: 0 };
-  const progress = (seconds: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(seconds / Math.max(beatPeriod, lastBeat));
-  const yaw = (seconds: number): number => turn * progress(seconds);
+  function progress(seconds: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      seconds / Math.max(beatPeriod, lastBeat),
+    );
+  }
+  function yaw(seconds: number): number {
+    return turn * progress(seconds);
+  }
   return {
     yaw,
     depth: (seconds: number): number => {
@@ -49,7 +58,9 @@ export function prepareWaltzBox(
       const lowered: number = (1 - Math.cos((2 * Math.PI * beat) / 3)) / 2;
       const gate: number =
         AutoMovieEngineMotionSampling.minimumJerkShare(seconds / beatPeriod) *
-        AutoMovieEngineMotionSampling.minimumJerkShare((duration - seconds) / beatPeriod);
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (duration - seconds) / beatPeriod,
+        );
       return 0.012 * metre * lowered * gate;
     },
     rotate: (
@@ -57,7 +68,10 @@ export function prepareWaltzBox(
       seconds: number,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
       const angle: number = yaw(seconds);
-      const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(travel, progress(seconds));
+      const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        travel,
+        progress(seconds),
+      );
       return angle === 0 && AutoMovieEngineVector3.length(moved) === 0
         ? placement
         : {
@@ -69,7 +83,10 @@ export function prepareWaltzBox(
               moved,
             ),
             rotation: AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, angle),
+              AutoMovieEngineQuaternion.fromAxisAngle(
+                { x: 0, y: 1, z: 0 },
+                angle,
+              ),
               placement.rotation,
             ),
           };

@@ -24,15 +24,11 @@ import { createHash } from "node:crypto";
  * @evidence contracts/development/common.md#meaningful-documentation Selected image sizes exercise SHA-256 padding and multiple blocks. Decode and alpha controls, changed RGB and changed shape have separate results.
  */
 export async function test_capture_still_hash(): Promise<void> {
-  const picture: (
-    width: number,
-    height: number,
-    alpha?: number,
-  ) => IAutoMovieRasterImage = (
+  function picture(
     width: number,
     height: number,
     alpha: number = 255,
-  ): IAutoMovieRasterImage => {
+  ): IAutoMovieRasterImage {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
     for (let index: number = 0; index < width * height; index++)
       pixels.set(
@@ -40,10 +36,8 @@ export async function test_capture_still_hash(): Promise<void> {
         index * 4,
       );
     return { width, height, pixels };
-  };
-  const oracle: (image: IAutoMovieRasterImage) => string = (
-    image: IAutoMovieRasterImage,
-  ): string => {
+  }
+  function oracle(image: IAutoMovieRasterImage): string {
     const message: Buffer = Buffer.alloc(8 + image.width * image.height * 3);
     message.writeUInt32BE(image.width, 0);
     message.writeUInt32BE(image.height, 4);
@@ -53,7 +47,7 @@ export async function test_capture_still_hash(): Promise<void> {
         8 + index * 3,
       );
     return `sha256:${createHash("sha256").update(message).digest("hex")}`;
-  };
+  }
 
   // 1. Against Node's SHA-256: messages of 11, 62, 53, 6920 and 56 bytes; 56 is the first length whose padding needs a second block, 53 fits one.
   for (const [width, height] of [

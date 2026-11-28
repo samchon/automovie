@@ -1,16 +1,22 @@
-import { AutoMovieArchetypeBowl, AutoMovieArchetypeTableKnife, AutoMovieArchetypeChopsticks, AutoMovieArchetypeFoodPortion, AutoMovieArchetypeFork } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBowl,
+  AutoMovieArchetypeChopsticks,
+  AutoMovieArchetypeFoodPortion,
+  AutoMovieArchetypeFork,
+  AutoMovieArchetypeTableKnife,
+} from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  HUMAN_LEXICON
-} from "../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
+  type AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 
+import { HUMAN_LEXICON } from "../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
 import { diningTable } from "./diningTable";
 import { everydayTake } from "./everydayTake";
 
@@ -81,7 +87,10 @@ export namespace diningScene {
     const rice: IAutoMovieVector3 = diningTable.on(stage, sign * 0.15, 0.08);
     const models: Record<string, everydayTake.IPosable> = {
       rice: AutoMovieArchetypeFoodPortion.create({ id: "rice", kind: "steak" }),
-      morsel: AutoMovieArchetypeFoodPortion.create({ id: "morsel", kind: "morsel" }),
+      morsel: AutoMovieArchetypeFoodPortion.create({
+        id: "morsel",
+        kind: "morsel",
+      }),
       sticks: AutoMovieArchetypeChopsticks.create({ id: "sticks" }),
       bowl: AutoMovieArchetypeBowl.create({ id: "bowl" }),
     };
@@ -118,8 +127,14 @@ export namespace diningScene {
     const sign: number = side === "right" ? -1 : 1;
     const plate: IAutoMovieVector3 = diningTable.on(stage, sign * 0.04, 0.08);
     const models: Record<string, everydayTake.IPosable> = {
-      steak: AutoMovieArchetypeFoodPortion.create({ id: "steak", kind: "steak" }),
-      piece: AutoMovieArchetypeFoodPortion.create({ id: "piece", kind: "piece" }),
+      steak: AutoMovieArchetypeFoodPortion.create({
+        id: "steak",
+        kind: "steak",
+      }),
+      piece: AutoMovieArchetypeFoodPortion.create({
+        id: "piece",
+        kind: "piece",
+      }),
       knife: AutoMovieArchetypeTableKnife.create({ id: "knife" }),
       fork: AutoMovieArchetypeFork.create({ id: "fork" }),
     };
@@ -166,7 +181,7 @@ export namespace diningScene {
     seed: string,
     body: IAutoMovieMotionHumanBody,
     props: readonly IAutoMovieMotionHumanProp[],
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
   ): AutoMovieMotionHumanPerformance {
     return everydayTake.perform(
       `dining-${seed}`,

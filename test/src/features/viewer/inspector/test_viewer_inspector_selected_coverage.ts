@@ -47,7 +47,9 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
     surfaceTriangles: 1_000_000,
     sweptCells: 100,
   };
-  const point = (x: number): IAutoMovieVector3 => ({ x, y: 0, z: 0 });
+  function point(x: number): IAutoMovieVector3 {
+    return { x, y: 0, z: 0 };
+  }
   const transformed = AutoMovieRenderInspection.observePlacedScene({
     scene,
     camera: new THREE.PerspectiveCamera(),
@@ -70,7 +72,7 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
           },
         },
         observedContact: {
-          status: "unobservable",
+          success: false,
           seconds: first.filmSeconds,
           reason: "no solver receipt",
         },
@@ -152,14 +154,15 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
     { scope: "one", time: second, ...secondCollision },
   ];
   const audit = AutoMovieRenderInspectionMarks.reduceEpisodes(packets);
-  const select = (
+  function select(
     observations: Diagnostics.IObservations,
     roots: readonly string[],
-  ) =>
-    AutoMovieRenderInspectionMarks.selectDiagnostics({
+  ) {
+    return AutoMovieRenderInspectionMarks.selectDiagnostics({
       observations,
       paths: roots,
     });
+  }
   const live = select(audit, ["actor"]);
   assert.deepEqual(
     live.coverage.map(({ status, range }) => [
@@ -205,21 +208,24 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
         view: "film",
         pass: "beauty",
         time: { seconds: 0.5, frame: 12 },
-        state: "drawn",
+        success: true,
         file: "drawn.png",
       },
     ],
     diagnostics: audit,
   };
   const stored = AutoMovieRenderCaptureRecord.observe(journal);
-  assert.equal(stored.type, "observed");
+  assert.equal(stored.success, true);
   assert.deepEqual(select(stored, ["actor"]), live);
   assert.strictEqual(stored.coverage, journal.diagnostics.coverage);
   const reloaded = AutoMovieRenderCaptureRecord.observe(
     JSON.parse(JSON.stringify(journal)),
   );
-  assert.equal(reloaded.type, "observed");
-  assert.equal(JSON.stringify(select(reloaded, ["actor"])), JSON.stringify(live));
+  assert.equal(reloaded.success, true);
+  assert.equal(
+    JSON.stringify(select(reloaded, ["actor"])),
+    JSON.stringify(live),
+  );
   assert.deepEqual(
     AutoMovieRenderInspectionMarks.reduceEpisodes(packets),
     audit,
@@ -236,7 +242,7 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
     },
   };
   const legacy = AutoMovieRenderCaptureRecord.observe(legacyJournal);
-  assert.equal(legacy.type, "observed");
+  assert.equal(legacy.success, true);
   assert.equal(select(legacy, ["actor"]).coverage.length, 0);
   assert.equal(select(legacy, ["actor"]).episodes.length, 1);
   const sample = legacyJournal.diagnostics.coverage[0]!;
@@ -251,7 +257,7 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
       },
     };
     assert.deepEqual(AutoMovieRenderCaptureRecord.observe(invalid), {
-      type: "unobserved",
+      success: false,
       reason: "malformed",
     });
   }

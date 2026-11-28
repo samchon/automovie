@@ -193,17 +193,17 @@ export namespace sprintStartSetFit {
     /*
      * The front knee's included angle, degrees: a value or a range.
      */
-    knee: IAutoMovieMotionHumanFitGoals.IAngle["degrees"];
+    knee: IAutoMovieMotionHumanFitGoals.Degrees;
 
     /*
      * The rear knee's included angle range, degrees.
      */
-    rear: IAutoMovieMotionHumanFitGoals.IAngle["degrees"];
+    rear: IAutoMovieMotionHumanFitGoals.Degrees;
 
     /*
      * The front hip's included angle range, degrees.
      */
-    hip: IAutoMovieMotionHumanFitGoals.IAngle["degrees"];
+    hip: IAutoMovieMotionHumanFitGoals.Degrees;
 
     /*
      * The centre of mass row, absent on placed plates.
@@ -295,9 +295,7 @@ export namespace sprintStartSetFit {
         "rightFoot",
       ]),
     );
-    const palm: (side: AutoMovieHumanSide) => IPalm = (
-      side: AutoMovieHumanSide,
-    ): IPalm => {
+    function palm(side: AutoMovieHumanSide): IPalm {
       const at: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
         body,
         bones,
@@ -306,15 +304,15 @@ export namespace sprintStartSetFit {
         "bridge",
       );
       return { point: at.point, facing: at.normal, forward: at.forward };
-    };
-    const foot: (
+    }
+    function foot(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: bones.get(`${side}Foot`)!.worldPosition,
-      rotation: bones.get(`${side}Foot`)!.worldRotation,
-    });
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return {
+        ankle: bones.get(`${side}Foot`)!.worldPosition,
+        rotation: bones.get(`${side}Foot`)!.worldRotation,
+      };
+    }
     return {
       hips: bones.get("hips")!.worldPosition,
       pitch: posture.pitch,

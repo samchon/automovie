@@ -84,7 +84,7 @@ export function readPhysicalHullFacesPoint(
   let bz: number = 0;
   for (let f: number = 0; f < count; f++) {
     const d: number = distances[f]!;
-    if (!(d > 0)) continue;
+    if (d <= 0) continue;
     let within: boolean = true;
     for (let e: number = flat.starts[f]!; e < flat.starts[f + 1]!; e++) {
       const o: number = physicalHullFlat.EDGE * e;

@@ -10,18 +10,15 @@ import { requiredArray } from "./requiredArray";
  * positive weights.
  *
  * Matched VEC4 joints/weights and POSITION counts drive each vertex read.
- * Negative components throw before a finite positive sum establishes weighted
+ * Negative components throw before a positive sum establishes weighted
  * coverage. This pass reads only JOINTS_0/WEIGHTS_0; it does not enforce
  * weight-sum normalization, uniqueness of nonzero influences or complete
  * coverage of additional joint sets, and does not establish anatomical
  * validity.
  */
-export function validateHumanoidSkinning(props: {
-  nodes: unknown[];
-  meshes: unknown[];
-  skins: unknown[];
-  source: IAccessorSource;
-}): Set<number> {
+export function validateHumanoidSkinning(
+  props: IValidateHumanoidSkinningProps,
+): Set<number> {
   let skinnedPrimitiveCount: number = 0;
   const weightedNodes: Set<number> = new Set<number>();
   // Instanced characters bind the same mesh and skin on several nodes; the
@@ -122,13 +119,13 @@ export function validateHumanoidSkinning(props: {
             weightSum += weight;
             if (weight > 0 === false) continue;
             const joint: number = readJoint(vertex, component);
-            if (Number.isSafeInteger(joint) === false || joint >= joints.length)
+            if (joint >= joints.length)
               throw new Error(
                 `Skinned primitive ${meshIndex}:${primitiveIndex} vertex ${vertex} cites joint ${joint} outside skin ${skinIndex}.`,
               );
             weightedNodes.add(joints[joint] as number);
           }
-          if (Number.isFinite(weightSum) === false || weightSum <= 0)
+          if (weightSum <= 0)
             throw new Error(
               `Skinned primitive ${meshIndex}:${primitiveIndex} vertex ${vertex} has no positive skin weight.`,
             );
@@ -142,4 +139,11 @@ export function validateHumanoidSkinning(props: {
       "Humanoid profiles require at least one mesh node with a complete skin binding.",
     );
   return weightedNodes;
+}
+
+interface IValidateHumanoidSkinningProps {
+  nodes: unknown[];
+  meshes: unknown[];
+  skins: unknown[];
+  source: IAccessorSource;
 }

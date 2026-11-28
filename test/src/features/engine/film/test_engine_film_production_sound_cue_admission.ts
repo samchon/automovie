@@ -62,7 +62,7 @@ export function test_engine_film_production_sound_cue_admission(): void {
    * Mix the isolated cue patch and require the authored cue identity and
    * whole-frame-span refusal.
    */
-  const refused: (
+  function refused(
     cue: Parameters<
       (props: {
         sourceDurationFrames?: number;
@@ -72,12 +72,9 @@ export function test_engine_film_production_sound_cue_admission(): void {
         gain?: number;
       }) => IAutoMovieProductionSoundPlan
     >[0],
-    assets?: Float32Array,
-  ) => boolean = (
-    cue: Parameters<typeof plan>[0],
     assets: Float32Array = source,
-  ): boolean =>
-    throwsError(
+  ): boolean {
+    return throwsError(
       (): IAutoMovieRenderedProductionSound =>
         AutoMovieEngineSound.renderProductionSound({
           plan: plan(cue),
@@ -85,6 +82,7 @@ export function test_engine_film_production_sound_cue_admission(): void {
         }),
       ['cue "bed"', "positive whole-frame span"],
     );
+  }
 
   TestValidator.equals(
     "a cue that contradicts its source or its film is refused by name",

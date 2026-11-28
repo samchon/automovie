@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMeshPlaneCut,
-  IAutoMoviePlaneFrameConstruction,
-  IAutoMovieRecoveryMeshIncidencePreparationOperation,
+  IAutoMovieMeshPlaneContour,
+  IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySavedSection,
-  IAutoMovieRecoverySavedSectionCutsBindingOperation,
+  IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySlabs,
@@ -14,10 +14,10 @@ import type {
 
 import { AutoMovieRecoveryScalarIndex } from "../../geometry/AutoMovieRecoveryScalarIndex";
 import { bindRecoverySavedSectionCuts } from "../../geometry/internal/bindRecoverySavedSectionCuts";
-import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
-import { planeFrame } from "../../geometry/internal/planeFrame";
 import { observeRecoverySourceSlabs } from "../../geometry/internal/observeRecoverySourceSlabs";
+import { planeFrame } from "../../geometry/internal/planeFrame";
 import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
+import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
 
 /*
  * Observe exact source slabs without reading, converting or fitting
@@ -47,32 +47,32 @@ export function observeRecoverySlabs(
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "source-slabs-v1";
   let cancellationRequested: boolean = false;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     cancellationRequested = options.cancelled?.() === true;
     return cancellationRequested;
-  };
+  }
   try {
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before source slab observation"],
       };
 
-    const checkpoint: () => void = (): void => {
+    function checkpoint(): void {
       if (cancelled()) throw new Error("Source slab observation cancelled");
-    };
-    const progress: (phase: string, done: number, total: number) => void = (
-      phase: string,
-      done: number,
-      total: number,
-    ): void => {
+    }
+    function progress(phase: string, done: number, total: number): void {
       checkpoint();
       options.onProgress?.(phase, done, total);
       checkpoint();
-    };
-    const frame: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> =
-      planeFrame([0, 0, 0], input.axis, input.reference);
+    }
+    const frame: IAutoMoviePlaneFrame = planeFrame(
+      [0, 0, 0],
+      input.axis,
+      input.reference,
+    );
     if (
       ![frame.n, frame.u, frame.v].every(
         (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
@@ -80,7 +80,8 @@ export function observeRecoverySlabs(
     )
       return {
         operator,
-        status: "refused",
+        success: false,
+        type: "refused",
         diagnostics: ["Source slab frame is unresolved"],
       };
     const physicalFrame: IAutoMovieRecoverySlabs["frame"] = {
@@ -98,21 +99,27 @@ export function observeRecoverySlabs(
       )
         return {
           operator,
-          status: "refused",
+          success: false,
+          type: "refused",
           diagnostics: [
             `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           ],
         };
     progress("source-slab-cuts", 0, input.savedSections.length);
-    const prepared: ReturnType<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation> =
+    const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
       (point: [number, number, number]): number =>
         point[0] * frame.n[0] + point[1] * frame.n[1] + point[2] * frame.n[2],
     );
-    const index: ReturnType<IAutoMovieRecoveryScalarIndex.Create> =
+    const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       AutoMovieRecoveryScalarIndex.create(input.triangles, heights);
-    const cut: ReturnType<IAutoMovieMeshPlaneCut.Prepare> = prepareCutExact(
+    const cut: (
+      plane: IAutoMoviePlaneFrame,
+      level: number,
+      candidates?: readonly number[],
+      select?: (triangle: number) => boolean,
+    ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(
       prepared.mesh,
       heights,
       true,
@@ -125,15 +132,20 @@ export function observeRecoverySlabs(
         frame.n[1] * saved.coordinateMm,
         frame.n[2] * saved.coordinateMm,
       ];
-      const contours: ReturnType<typeof cut> = cut(
+      const contours: IAutoMovieMeshPlaneContour[] = cut(
         { ...frame, origin },
         saved.coordinateMm,
         index.cut(saved.coordinateMm),
       );
-      const bound: ReturnType<IAutoMovieRecoverySavedSectionCutsBindingOperation.Operation> =
+      const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
         bindRecoverySavedSectionCuts({ saved, contours, prepared, checkpoint });
-      if (bound.status === "refused")
-        return { operator, status: "refused", diagnostics: [bound.diagnostic] };
+      if (!bound.success)
+        return {
+          operator,
+          success: false,
+          type: "refused",
+          diagnostics: [bound.diagnostic],
+        };
       sections.push(bound.value);
       progress(
         "source-slab-cuts",
@@ -145,7 +157,7 @@ export function observeRecoverySlabs(
       (section: IAutoMovieRecoverySlabs["sections"][number]): boolean =>
         section.sourceLineage.some(
           (record: (typeof section.sourceLineage)[number]): boolean =>
-            record.publication.kind !== "closed",
+            !record.publication.success || record.publication.type !== "closed",
         ),
     );
     let completed: number = 0;
@@ -193,7 +205,8 @@ export function observeRecoverySlabs(
     checkpoint();
     return {
       operator,
-      status: partial ? "partial" : "complete",
+      success: true,
+      type: partial ? "partial" : "complete",
       value: {
         name: input.name,
         sourceIdentity: input.sourceIdentity,
@@ -216,7 +229,8 @@ export function observeRecoverySlabs(
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested ? "cancelled" : "failed",
+      success: false,
+      type: cancellationRequested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

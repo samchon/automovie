@@ -1,11 +1,7 @@
-import {
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core/index";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHandhold } from "../AutoMovieArchetypeHandhold";
-
-
 
 export namespace AutoMovieArchetypeHandholdData {
   /*
@@ -28,17 +24,20 @@ export namespace AutoMovieArchetypeHandholdData {
   /*
    * The bands every handhold shares.
    */
-  export const SHARED: Readonly<Partial<Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieArchetypeBand>>> =
-    {
-      height: AutoMovieArchetypeBand.metres(
-        70 * AutoMovieArchetypeUnits.INCH,
-        70 * AutoMovieArchetypeUnits.INCH,
-        `${DULUTH}; the model takes the least`,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        1.25 * AutoMovieArchetypeUnits.INCH,
-        1.5 * AutoMovieArchetypeUnits.INCH,
-        CFR,
-      ),
-    };
+  export const SHARED: Readonly<
+    Partial<
+      Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieArchetypeBand>
+    >
+  > = {
+    height: AutoMovieArchetypeBand.metres(
+      70 * AutoMovieArchetypeUnits.INCH,
+      70 * AutoMovieArchetypeUnits.INCH,
+      `${DULUTH}; the model takes the least`,
+    ),
+    diameter: AutoMovieArchetypeBand.metres(
+      1.25 * AutoMovieArchetypeUnits.INCH,
+      1.5 * AutoMovieArchetypeUnits.INCH,
+      CFR,
+    ),
+  };
 }

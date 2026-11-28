@@ -30,7 +30,31 @@ export interface IAutoMovieProductionAudioProbe {
   primingSamples: number;
 
   /** Raw movie and media integer clocks. */
-  timebase: {
+  timebase: IAutoMovieProductionAudioProbe.ITimebase;
+
+  /** The sample entry's AAC configuration, as its `esds` box declares it. */
+  sampleEntry: IAutoMovieProductionAacDescription;
+}
+
+/** Named shapes of `IAutoMovieProductionAudioProbe`. */
+export namespace IAutoMovieProductionAudioProbe {
+  /** The `edits` of `timebase` of `IAutoMovieProductionAudioProbe`. */
+  export interface ITimebaseEdit {
+    /** Presentation segment length in movie ticks. */
+    segmentDuration: number;
+
+    /** Media start in media ticks; minus one denotes an empty edit. */
+    mediaTime: number;
+
+    /** Integer part of the signed fixed-point media rate. */
+    mediaRateInteger: number;
+
+    /** Fractional part of the fixed-point media rate. */
+    mediaRateFraction: number;
+  }
+
+  /** The `timebase` of `IAutoMovieProductionAudioProbe`. */
+  export interface ITimebase {
     /** Movie presentation ticks per second. */
     movieTimescale: number;
 
@@ -44,21 +68,6 @@ export interface IAutoMovieProductionAudioProbe {
     mediaDuration: number;
 
     /** Parsed edit-list entries in their resident order. */
-    edits: Array<{
-      /** Presentation segment length in movie ticks. */
-      segmentDuration: number;
-
-      /** Media start in media ticks; minus one denotes an empty edit. */
-      mediaTime: number;
-
-      /** Integer part of the signed fixed-point media rate. */
-      mediaRateInteger: number;
-
-      /** Fractional part of the fixed-point media rate. */
-      mediaRateFraction: number;
-    }>;
-  };
-
-  /** The sample entry's AAC configuration, as its `esds` box declares it. */
-  sampleEntry: IAutoMovieProductionAacDescription;
+    edits: Array<IAutoMovieProductionAudioProbe.ITimebaseEdit>;
+  }
 }

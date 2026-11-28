@@ -4,7 +4,7 @@ import {
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
   IAutoMovieServiceSegment,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { propBoundsOverlap } from "../../film/internal/propBoundsOverlap";
@@ -19,7 +19,7 @@ import { serviceSegmentSpanBounds } from "./serviceSegmentSpanBounds";
 export function appendServiceNetworkInterference(
   network: IAutoMovieServiceNetwork,
   root: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   const segmentIndex: Map<string, number> = new Map(
     network.segments.map(

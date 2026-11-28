@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -21,9 +21,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { walk } from "../../gait/internal/walk";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -147,7 +147,7 @@ export namespace carry {
    * forward over a pushed handle.
    */
   export function tilt(
-    body: { measure: Pick<IAutoMovieMotionHumanBody["measure"], TiltMeasure> },
+    body: ITiltBody,
     how: IAutoMovieMotionHumanCarry.How,
     load: number,
   ): number {
@@ -186,10 +186,7 @@ export namespace carry {
    * Returns: The upper arm's and the elbow's angles.
    * When the range-of-motion table gives the elbow no flexion.
    */
-  export function hang(
-    body: { measure: Pick<IAutoMovieMotionHumanBody["measure"], HangMeasure> },
-    side: AutoMovieHumanSide,
-  ): IHangResult {
+  export function hang(body: IHangBody, side: AutoMovieHumanSide): IHangResult {
     const m: Pick<IAutoMovieMotionHumanBody["measure"], HangMeasure> =
       body.measure;
     const elbow: IAutoMovieAngleRange | null | undefined =
@@ -248,22 +245,22 @@ export namespace carry {
         }),
       ),
     );
-    const ramp: (seconds: number) => number = (seconds: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(seconds / RAMP);
+    function ramp(seconds: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(seconds / RAMP);
+    }
 
     // The trunk's lean: lateral away from a one-hand or hip load, back over a
     // front box, forward over a pushed handle; chest and spine share it.
     const degrees: number = tilt(body, how, load);
     // A positive lateral bend of the trunk leans it to the body's right.
     const away: number = loaded === "left" ? 1 : -1;
-    const lean: (share: number) => readonly [number, number, number] = (
-      share: number,
-    ): readonly [number, number, number] =>
-      how === "oneHand" || how === "hip"
+    function lean(share: number): readonly [number, number, number] {
+      return how === "oneHand" || how === "hip"
         ? [0, away * degrees * share * 0.5, 0]
         : how === "twoHands"
           ? [-degrees * share * 0.5, 0, 0]
           : [degrees * share * 0.5, 0, 0];
+    }
     const trunk: IAutoMovieMotionHumanPrimitive = {
       channels: ["trunk"],
       from: 0,
@@ -273,15 +270,15 @@ export namespace carry {
         seconds: number,
       ): IAutoMovieMotionHumanPosture => {
         const add: readonly [number, number, number] = lean(ramp(seconds));
-        const sum: (
+        function sum(
           held: readonly [number, number, number] | undefined,
-        ) => readonly [number, number, number] = (
-          held: readonly [number, number, number] | undefined,
-        ): readonly [number, number, number] => [
-          (held?.[0] ?? 0) + add[0],
-          (held?.[1] ?? 0) + add[1],
-          (held?.[2] ?? 0) + add[2],
-        ];
+        ): readonly [number, number, number] {
+          return [
+            (held?.[0] ?? 0) + add[0],
+            (held?.[1] ?? 0) + add[1],
+            (held?.[2] ?? 0) + add[2],
+          ];
+        }
         return {
           ...posture,
           joints: {
@@ -444,6 +441,16 @@ export namespace carry {
         ),
       ],
     };
+  }
+
+  /** The `body` argument of `tilt`. */
+  export interface ITiltBody {
+    measure: Pick<IAutoMovieMotionHumanBody["measure"], TiltMeasure>;
+  }
+
+  /** The `body` argument of `hang`. */
+  export interface IHangBody {
+    measure: Pick<IAutoMovieMotionHumanBody["measure"], HangMeasure>;
   }
 }
 

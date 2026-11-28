@@ -1,5 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieBodyMeasure, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupportCarry, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
@@ -25,9 +43,9 @@ export function climbStairsCarry(
   plan: IAutoMovieMotionHumanActionPlan,
   prop: string,
 ): IAutoMovieMotionHumanActionPlan {
-  const frame: (seconds: number) => IAutoMovieRigidTransform = (
-    seconds: number,
-  ): IAutoMovieRigidTransform => context.prop(prop).frame(seconds);
+  function frame(seconds: number): IAutoMovieRigidTransform {
+    return context.prop(prop).frame(seconds);
+  }
   const duration: number = plan.duration;
   const plants: Record<
     AutoMovieHumanSide,
@@ -36,49 +54,47 @@ export function climbStairsCarry(
     left: footPlants(plan.contacts, "leftFoot"),
     right: footPlants(plan.contacts, "rightFoot"),
   };
-  const closing = (
+  function closing(
     list: readonly IAutoMovieMotionHumanContactWindow[],
-  ): number[] => {
+  ): number[] {
     let last: number = -Infinity;
     return list.map((window: IAutoMovieMotionHumanContactWindow): number => {
       last = Math.max(last, window.to);
       return last;
     });
-  };
+  }
   const endings: Record<AutoMovieHumanSide, number[]> = {
     left: closing(plants.left),
     right: closing(plants.right),
   };
-  const onProp: (w: IAutoMovieMotionHumanContactWindow) => boolean = (
-    w: IAutoMovieMotionHumanContactWindow,
-  ): boolean => w.support.kind === "prop" && w.support.subject === prop;
+  function onProp(w: IAutoMovieMotionHumanContactWindow): boolean {
+    return w.support.kind === "prop" && w.support.subject === prop;
+  }
   // The prop's carry of a plan-start point to a second, from the later of
   // that second and a touchdown.
-  const carried: (
+  function carried(
     at: number,
     down: number,
-  ) => IAutoMovieMotionHumanSupportCarry.ICarry = (
-    at: number,
-    down: number,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry =>
-    HumanSupportCarry(frame, context.start, context.start + Math.max(at, down));
-  const borne: (
+  ): IAutoMovieMotionHumanSupportCarry.ICarry {
+    return HumanSupportCarry(
+      frame,
+      context.start,
+      context.start + Math.max(at, down),
+    );
+  }
+  function borne(
     w: IAutoMovieMotionHumanContactWindow,
     at: number,
-  ) => IAutoMovieMotionHumanSupportCarry.ICarry = (
-    w: IAutoMovieMotionHumanContactWindow,
-    at: number,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry =>
-    onProp(w) ? carried(at, w.from * duration) : ClimbStairsCarryData.STILL;
-  const footCarry: (
+  ): IAutoMovieMotionHumanSupportCarry.ICarry {
+    return onProp(w)
+      ? carried(at, w.from * duration)
+      : ClimbStairsCarryData.STILL;
+  }
+  function footCarry(
     side: AutoMovieHumanSide,
     at: number,
     anchor: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanSupportCarry.ICarry = (
-    side: AutoMovieHumanSide,
-    at: number,
-    anchor: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry => {
+  ): IAutoMovieMotionHumanSupportCarry.ICarry {
     const list: IAutoMovieMotionHumanContactWindow[] = plants[side];
     if (list.length === 0) return ClimbStairsCarryData.STILL;
     const share: number = at / duration;
@@ -96,9 +112,11 @@ export function climbStairsCarry(
       borne(before, at),
       borne(next, at),
       anchor,
-      AutoMovieEngineMotionSampling.minimumJerkShare((share - before.to) / (next.from - before.to)),
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        (share - before.to) / (next.from - before.to),
+      ),
     );
-  };
+  }
   // The weight passes onto the prop from the first tread touchdown to the
   // last floor print's lift.
   const all: IAutoMovieMotionHumanContactWindow[] = [
@@ -117,13 +135,10 @@ export function climbStairsCarry(
       .filter((w: IAutoMovieMotionHumanContactWindow): boolean => !onProp(w))
       .map((w: IAutoMovieMotionHumanContactWindow): number => w.to),
   );
-  const leg: (
+  function leg(
     goal: IAutoMovieHumanLimbGoal,
     carry: IAutoMovieMotionHumanSupportCarry.ICarry,
-  ) => IAutoMovieHumanLimbGoal = (
-    goal: IAutoMovieHumanLimbGoal,
-    carry: IAutoMovieMotionHumanSupportCarry.ICarry,
-  ): IAutoMovieHumanLimbGoal => {
+  ): IAutoMovieHumanLimbGoal {
     if (goal.on !== undefined) return goal;
     const rotation: IAutoMovieQuaternion | undefined = goal.rotation;
     return {
@@ -138,7 +153,7 @@ export function climbStairsCarry(
             ),
           }),
     };
-  };
+  }
   const { still: _still, legsStill: _legsStill, ...moving } = plan;
   return {
     ...moving,
@@ -172,9 +187,19 @@ export function climbStairsCarry(
       );
       const now: IAutoMovieMotionHumanSupportCarry.ICarry = carried(at, 0);
       const moved: IAutoMovieMotionHumanSupportCarry.ICarry =
-        HumanSupportCarry.blend(ClimbStairsCarryData.STILL, now, made.root, weight);
+        HumanSupportCarry.blend(
+          ClimbStairsCarryData.STILL,
+          now,
+          made.root,
+          weight,
+        );
       const turned: IAutoMovieMotionHumanSupportCarry.ICarry =
-        HumanSupportCarry.blend(ClimbStairsCarryData.STILL, now, made.root, turning);
+        HumanSupportCarry.blend(
+          ClimbStairsCarryData.STILL,
+          now,
+          made.root,
+          turning,
+        );
       const anchor: IAutoMovieVector3 = moved.point(made.root);
       const body: IAutoMovieMotionHumanSupportCarry.ICarry = {
         point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -241,20 +266,12 @@ export namespace climbStairsCarry {
     /*
      * The entry's feet.
      */
-    entry: {
-      /*
-       * Each foot's ankle.
-       */
-      feet: Record<
-        AutoMovieHumanSide,
-        Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle">
-      >;
-    };
+    entry: IBoardingEntry;
 
     /*
      * The body's ankle height.
      */
-    body: { measure: Pick<IAutoMovieBodyMeasure, "ankleHeight"> };
+    body: IBoardingBody;
   }
 
   /*
@@ -271,6 +288,22 @@ export namespace climbStairsCarry {
         context.entry.feet[side].ankle.y >
         context.body.measure.ankleHeight + FLOOR,
     );
+  }
+
+  /** The `entry` of `IBoarding`. */
+  export interface IBoardingEntry {
+    /*
+     * Each foot's ankle.
+     */
+    feet: Record<
+      AutoMovieHumanSide,
+      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle">
+    >;
+  }
+
+  /** The `body` of `IBoarding`. */
+  export interface IBoardingBody {
+    measure: Pick<IAutoMovieBodyMeasure, "ankleHeight">;
   }
 
   /*

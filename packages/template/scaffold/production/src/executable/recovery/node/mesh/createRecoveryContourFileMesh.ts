@@ -51,7 +51,7 @@ export function createRecoveryContourFileMesh(
   const pending: unknown[][] = [[], [], [], []];
   const sources: IAutoMovieJsonArraySource[][] = [[], [], [], []];
   const counts: number[] = [0, 0, 0, 0];
-  const flush: (channel: number) => void = (channel: number): void => {
+  function flush(channel: number): void {
     if (!pending[channel]!.length) return;
     const file: string = path.join(
       directory,
@@ -65,15 +65,12 @@ export function createRecoveryContourFileMesh(
       items: pending[channel]!.length,
     });
     pending[channel] = [];
-  };
-  const append: (channel: number, value: unknown) => void = (
-    channel: number,
-    value: unknown,
-  ): void => {
+  }
+  function append(channel: number, value: unknown): void {
     pending[channel]!.push(value);
     counts[channel]!++;
     if (channel === 3 || pending[channel]!.length === 8192) flush(channel);
-  };
+  }
   let vertices: number = 0,
     triangles: number = 0;
   let emission: IAutoMovieContourLoftEmission64;
@@ -84,12 +81,10 @@ export function createRecoveryContourFileMesh(
     descriptors.push(positions);
     const area: number = fs.openSync(areaPath, "wx+");
     descriptors.push(area);
-    const table: (
+    function table(
       descriptor: number,
-    ) => ReturnType<typeof createRecoveryFileVectorTable> = (
-      descriptor: number,
-    ): ReturnType<typeof createRecoveryFileVectorTable> =>
-      createRecoveryFileVectorTable({
+    ): ReturnType<typeof createRecoveryFileVectorTable> {
+      return createRecoveryFileVectorTable({
         maxRows: limits.maxVertices,
         read: (
           target: Buffer,
@@ -104,6 +99,7 @@ export function createRecoveryContourFileMesh(
           position: number,
         ): number => fs.writeSync(descriptor, source, offset, length, position),
       });
+    }
     const positionTable: ReturnType<typeof createRecoveryFileVectorTable> =
       table(positions);
     const areaTable: ReturnType<typeof createRecoveryFileVectorTable> =

@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageGrenadeProp as createStageGrenadePropImplementation } from "./internal/createStageGrenadeProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import { createStageGrenadeProp as createStageGrenadePropImplementation } from "./internal/createStageGrenadeProp";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
@@ -12,15 +12,19 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageGrenadeProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageGrenadeProp.Affordance,
-  AutoMovieArchetypeStageGrenadeProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageGrenadeProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageGrenadeProp.Affordance,
+    AutoMovieArchetypeStageGrenadeProp.Dimension
+  > {
     return createStageGrenadePropImplementation(params, seed);
   }
 
@@ -40,4 +44,5 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IParams,
     "id" | "diameter" | "length" | "mass"
-  >;}
+  >;
+}

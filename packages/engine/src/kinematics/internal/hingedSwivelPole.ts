@@ -41,10 +41,7 @@ export namespace hingedSwivelPole {
      * The branch's bone-local root and mid rotations at a swivel, degrees,
      * which the start reads.
      */
-    posed: (angle: number) => {
-      upper: IAutoMovieQuaternion;
-      lower: IAutoMovieQuaternion;
-    };
+    posed: (angle: number) => IBranchPosedResult;
 
     /*
      * Whether every swivel from `low` to `high` degrees certainly overshoots;
@@ -61,14 +58,7 @@ export namespace hingedSwivelPole {
    * Returns: The best branch result; null when a branch has no pole (a straight
    * limb), so the caller's general search decides.
    */
-  export function search<T>(props: {
-    branches: readonly IBranch<T>[];
-    pole: (posed: IBranch<T>["posed"]) => number | null;
-    better: (a: T, b: T) => boolean;
-    refine: (probe: (angle: number) => T, angle: number) => T;
-    step: number;
-    direct?: boolean;
-  }): T | null {
+  export function search<T>(props: ISearchProps<T>): T | null {
     let best: T | null = null;
     for (const branch of props.branches) {
       const peak: number | null = props.pole(branch.posed);
@@ -149,5 +139,21 @@ export namespace hingedSwivelPole {
       if (best === null || props.better(kept, best)) best = kept;
     }
     return best;
+  }
+
+  /** The result of `posed` of `IBranch`. */
+  export interface IBranchPosedResult {
+    upper: IAutoMovieQuaternion;
+    lower: IAutoMovieQuaternion;
+  }
+
+  /** The `props` argument of `search`. */
+  export interface ISearchProps<T> {
+    branches: readonly IBranch<T>[];
+    pole: (posed: IBranch<T>["posed"]) => number | null;
+    better: (a: T, b: T) => boolean;
+    refine: (probe: (angle: number) => T, angle: number) => T;
+    step: number;
+    direct?: boolean;
   }
 }

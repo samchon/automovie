@@ -126,39 +126,13 @@ export interface IAutoMovieMaterial {
    * derives that frame from the normal map's transformed coordinates. Omitted,
    * the specular lobe is isotropic.
    */
-  anisotropy?: {
-    /** Strength in `[0, 1]`; zero is isotropic. */
-    strength: number;
-
-    /**
-     * Finite direction in degrees, counterclockwise from the +u texture
-     * direction toward +v; 90 runs the highlight streak along +v.
-     */
-    rotationDeg: number;
-
-    /**
-     * Linear texture whose red and green channels encode a tangent-space
-     * direction mapped from `[0, 1]` to `[-1, 1]` and then rotated by
-     * `rotationDeg`, and whose blue channel multiplies `strength`; null, the
-     * direction is `rotationDeg` everywhere.
-     */
-    texture: AutoMovieTextureBinding | null;
-  };
+  anisotropy?: IAutoMovieMaterial.IAnisotropy;
 
   /**
    * Sheen lobe: a microfibre layer that adds back-scattered light at grazing
    * angles. Omitted, there is no sheen.
    */
-  sheen?: {
-    /** Linear sheen tint at full intensity; alpha is ignored. Black is no sheen. */
-    color: IAutoMovieColor;
-
-    /**
-     * Sheen roughness in `[0, 1]`, from a narrow grazing rim to a broad soft
-     * glow.
-     */
-    roughness: number;
-  };
+  sheen?: IAutoMovieMaterial.ISheen;
 
   /**
    * Strength of the dielectric specular reflection in `[0, 1]`, scaling the
@@ -175,16 +149,7 @@ export interface IAutoMovieMaterial {
    * appearance. Omission keeps the ordinary physical material response; glTF
    * has no counterpart.
    */
-  subsurfaceRadius?: {
-    /** Red-channel scattering radius parameter, nonnegative metres. */
-    r: number;
-
-    /** Green-channel scattering radius parameter, nonnegative metres. */
-    g: number;
-
-    /** Blue-channel scattering radius parameter, nonnegative metres. */
-    b: number;
-  };
+  subsurfaceRadius?: IAutoMovieMaterial.ISubsurfaceRadius;
 
   /**
    * Optional second tangent-space normal map, blended over `normalTexture`
@@ -225,4 +190,53 @@ export interface IAutoMovieMaterial {
    * uniform from edge to cavity.
    */
   wear?: IAutoMovieMaterialWear;
+}
+
+export namespace IAutoMovieMaterial {
+  /**
+   * Anisotropic specular lobe: strength, direction and an optional direction
+   * map.
+   */
+  export interface IAnisotropy {
+    /** Strength in `[0, 1]`; zero is isotropic. */
+    strength: number;
+
+    /**
+     * Finite direction in degrees, counterclockwise from the +u texture
+     * direction toward +v; 90 runs the highlight streak along +v.
+     */
+    rotationDeg: number;
+
+    /**
+     * Linear texture whose red and green channels encode a tangent-space
+     * direction mapped from `[0, 1]` to `[-1, 1]` and then rotated by
+     * `rotationDeg`, and whose blue channel multiplies `strength`; null, the
+     * direction is `rotationDeg` everywhere.
+     */
+    texture: AutoMovieTextureBinding | null;
+  }
+
+  /** Microfibre sheen lobe: tint and roughness. */
+  export interface ISheen {
+    /** Linear sheen tint at full intensity; alpha is ignored. Black is no sheen. */
+    color: IAutoMovieColor;
+
+    /**
+     * Sheen roughness in `[0, 1]`, from a narrow grazing rim to a broad soft
+     * glow.
+     */
+    roughness: number;
+  }
+
+  /** Per-channel subsurface scattering radius parameters in metres. */
+  export interface ISubsurfaceRadius {
+    /** Red-channel scattering radius parameter, nonnegative metres. */
+    r: number;
+
+    /** Green-channel scattering radius parameter, nonnegative metres. */
+    g: number;
+
+    /** Blue-channel scattering radius parameter, nonnegative metres. */
+    b: number;
+  }
 }

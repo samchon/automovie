@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineKinematics,
   AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -217,7 +217,7 @@ export namespace AutoMovieMotionHumanHighJump {
     /*
      * Bound the requested apex against the observed takeoff centre.
      */
-    const riseFrom: (height: number) => number = (height: number): number => {
+    function riseFrom(height: number): number {
       HumanBound.above("bar", bar, height - reserve, "m");
       const speed: number = Math.sqrt(
         2 * AutoMovieEngineGravity.STANDARD * (apex - height),
@@ -243,7 +243,7 @@ export namespace AutoMovieMotionHumanHighJump {
         });
       }
       return speed;
-    };
+    }
 
     // The centre's height lying on the back on the surface.
     const supine: IAutoMovieMotionHumanPosture = {
@@ -363,7 +363,11 @@ export namespace AutoMovieMotionHumanHighJump {
       body,
       model,
       from: flying(down),
-      velocity: { x: v.x, y: v.y - AutoMovieEngineGravity.STANDARD * down, z: v.z },
+      velocity: {
+        x: v.x,
+        y: v.y - AutoMovieEngineGravity.STANDARD * down,
+        z: v.z,
+      },
       height: surface,
     });
 
@@ -399,17 +403,24 @@ export namespace AutoMovieMotionHumanHighJump {
     };
     const speed: number = AutoMovieEngineVector3.dot(v, normal);
     if (cross.length !== undefined && Math.abs(speed) > 1e-6) {
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(cross.point, c0);
+      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        cross.point,
+        c0,
+      );
       const seconds: number = AutoMovieEngineVector3.dot(away, normal) / speed;
       const axis: IAutoMovieVector3 = { ...cross.axis, y: 0 };
       const along: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(v, seconds), away),
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.scale(v, seconds),
+          away,
+        ),
         axis,
       );
       if (
         seconds > 0 &&
         off + seconds < touchdown &&
-        Math.abs(along) <= (cross.length * AutoMovieEngineVector3.dot(axis, axis)) / 2
+        Math.abs(along) <=
+          (cross.length * AutoMovieEngineVector3.dot(axis, axis)) / 2
       ) {
         events.push({ name: "barCrossing", share: (off + seconds) / duration });
         events.sort(

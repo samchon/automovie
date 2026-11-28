@@ -1,18 +1,18 @@
 import type {
   IAutoMovieRetargetContactProps,
   IAutoMovieRetargetHandContact,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 /*
  * Append field-located errors for an enabled retarget contact policy before
  * source FK or IK. Disabled contact preservation ignores its unused numeric
- * policy; ground callback results are validated only when sampled.
+ * policy.
  */
 export function validateRetargetContacts(
   contacts: IAutoMovieRetargetContactProps | undefined,
   duration: number,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (contacts === undefined || contacts.enabled === false) return;
   if (contacts.tolerance !== undefined)
@@ -20,16 +20,8 @@ export function validateRetargetContacts(
       "$input.contacts.tolerance",
       contacts.tolerance,
       0,
-      Number.MAX_VALUE,
+      Infinity,
       "contact tolerance",
-    );
-  if (typeof contacts.groundY === "number")
-    collector.range(
-      "$input.contacts.groundY",
-      contacts.groundY,
-      -Number.MAX_VALUE,
-      Number.MAX_VALUE,
-      "source ground height",
     );
   (contacts.hands ?? []).forEach(
     (hand: IAutoMovieRetargetHandContact, index: number): void => {

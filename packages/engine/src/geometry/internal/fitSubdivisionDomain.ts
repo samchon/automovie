@@ -6,6 +6,7 @@ import type {
   IAutoMovieSubdivisionStencil,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { solveQuadraticProgram } from "../../math/internal/solveQuadraticProgram";
 import { stencilSubdivisionLimit } from "../sweep/internal/stencilSubdivisionLimit";
 import { admitSubdivisionCage } from "./admitSubdivisionCage";
@@ -44,29 +45,8 @@ export function fitSubdivisionDomain(
   const old: number = level.topology.vertexCount;
   if (props.controlPositions.length !== 3 * old)
     throw new Error("fitting control positions must be source vertex triples");
-  for (const coordinate of props.controlPositions)
-    if (!Number.isFinite(coordinate))
-      throw new Error("fitting control positions must be finite");
   if (props.anchors.length !== old || props.limitTargets.length !== old)
     throw new Error("fitting constraints must match the source vertex count");
-  for (let i: number = 0; i < old; i++)
-    if (
-      typeof props.anchors[i] !== "boolean" ||
-      props.limitTargets[i] === undefined
-    )
-      throw new Error(
-        "fitting constraints must be dense boolean anchors and target rows",
-      );
-  for (const target of props.limitTargets)
-    if (
-      target !== null &&
-      (!Array.isArray(target) ||
-        target.length !== 3 ||
-        !Number.isFinite(target[0]) ||
-        !Number.isFinite(target[1]) ||
-        !Number.isFinite(target[2]))
-    )
-      throw new Error("fitting limit target must be a finite metre triple");
   for (let e: number = 0; e < level.topology.edgeSharpness.length; e++) {
     if (
       level.topology.edgeSharpness[e] === 0 ||
@@ -82,11 +62,7 @@ export function fitSubdivisionDomain(
     }
   }
   for (const face of props.regionFaces)
-    if (
-      !Number.isSafeInteger(face) ||
-      face < 0 ||
-      face >= props.cage.faces.length
-    )
+    if (face < 0 || face >= props.cage.faces.length)
       throw new Error("fitting region face is out of range");
   const coarseStencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
     props.cage.faces,
@@ -113,24 +89,18 @@ export function fitSubdivisionDomain(
     fineFaces,
     count,
   );
-  const equalities: Array<{
-    terms: Map<number, number>;
-    target: readonly number[];
-  }> = [];
-  const stencil: (
+  const equalities: Array<IFitSubdivisionDomainEquality> = [];
+  function stencil(
     input: IAutoMovieSubdivisionStencil,
     i: number,
-  ) => Map<number, number> = (
-    input: IAutoMovieSubdivisionStencil,
-    i: number,
-  ): Map<number, number> => {
+  ): Map<number, number> {
     const terms: Map<number, number> = new Map();
     for (let k: number = input.offsets[i]!; k < input.offsets[i + 1]!; k++) {
       const j: number = input.indices[k]!;
       terms.set(j, (terms.get(j) ?? 0) + input.weights[k]!);
     }
     return terms;
-  };
+  }
   for (let i: number = 0; i < old; i++) {
     const target: readonly [number, number, number] | null =
       props.limitTargets[i]!;
@@ -157,7 +127,7 @@ export function fitSubdivisionDomain(
     );
     if (i >= old && pureAnchor)
       equalities.push({ terms: new Map([[i, 1]]), target: [0, 0, 0] });
-    else if (outside.has(i) && !(i < old && pureAnchor)) {
+    else if (outside.has(i) && (i >= old || !pureAnchor)) {
       const terms: Map<number, number> = new Map(row);
       if (i >= old) terms.set(i, 1);
       equalities.push({
@@ -226,7 +196,9 @@ export function fitSubdivisionDomain(
       solveQuadraticProgram({ diagonal, linear, rows });
     if (solved.status !== 1)
       throw new Error(`subdivision fitting solve incomplete: ${solved.status}`);
-    if (!Number.isFinite(solved.maximumViolation))
+    // This and the following infinity tests detect overflow of this code's own
+    // solve and limit evaluation, not an invalid input.
+    if (solved.maximumViolation === Infinity)
       throw new Error("Subdivision fitting residual must be finite");
     maximumEqualityError = Math.max(
       maximumEqualityError,
@@ -235,7 +207,7 @@ export function fitSubdivisionDomain(
     iterations.push(solved.iterations);
     for (let i: number = 0; i < count; i++) {
       const value: number = solved.primal[i]!;
-      if (!Number.isFinite(value))
+      if (overflowsBinary64(value))
         throw new Error("Subdivision fitted controls must be finite");
       coordinates[3 * i + axis] = value;
     }
@@ -244,14 +216,16 @@ export function fitSubdivisionDomain(
   refinement.forEach((row: Map<number, number>, i: number): void => {
     for (let axis: number = 0; axis < 3; axis++) {
       let value: number = i >= old ? coordinates[3 * i + axis]! : 0;
-      for (const [j, weight] of row)
+      for (const [j, weight] of row) {
         value += weight * coordinates[3 * j + axis]!;
-      if (!Number.isFinite(value))
-        throw new Error("Subdivision fitted positions must be finite");
+        // Tested at each step, before an opposite infinity can meet it.
+        if (overflowsBinary64(value))
+          throw new Error("Subdivision fitted positions must be finite");
+      }
       positions[3 * i + axis] = value;
     }
   });
-  if (level.uvs?.some((value: number): boolean => !Number.isFinite(value)))
+  if (level.uvs?.some(overflowsBinary64))
     throw new Error("Subdivision fitted UVs must be finite");
   return {
     level: { ...level, positions },
@@ -259,4 +233,9 @@ export function fitSubdivisionDomain(
     maximumEqualityError,
     iterations,
   };
+}
+
+interface IFitSubdivisionDomainEquality {
+  terms: Map<number, number>;
+  target: readonly number[];
 }

@@ -239,18 +239,14 @@ export namespace HumanArmTrajectoryLaid {
         ),
     );
     const scope: HumanArmTrajectoryLay.IScope = { context, read, x, times };
-    const lay: (
+    function lay(
       from: number,
       to: number,
       detours: readonly Clear.IDetour[],
       known?: number,
-    ) => HumanArmTrajectoryLay.ILaid = (
-      from: number,
-      to: number,
-      detours: readonly Clear.IDetour[],
-      known?: number,
-    ): HumanArmTrajectoryLay.ILaid =>
-      HumanArmTrajectoryLay(scope, from, to, detours, known);
+    ): HumanArmTrajectoryLay.ILaid {
+      return HumanArmTrajectoryLay(scope, from, to, detours, known);
+    }
 
     // The reach and the return laid on their blends, then each laid again
     // round the deepest waypoint the reading finds inside a shape past what
@@ -338,12 +334,12 @@ export namespace HumanArmTrajectoryLaid {
     // (`M.ENVELOPE`) where the law's own pace is slower, whether or not its
     // span stretches: stretching decides only what a refusal for speed
     // does (`HumanArmTrajectory.solve`), never what is fast enough.
-    const paced = (pace: number): number => {
+    function paced(pace: number): number {
       const own: number = pace > 0 ? pace : widest > 0 ? widest : Infinity;
       // Replanning gives this path more seconds, so the law's pace continues
       // to read the original seconds (current seconds / tempo).
       return Math.max(own * tempo, M.ENVELOPE);
-    };
+    }
     const onHold: number = paced(widest);
     const reachPace: number = paced(reach.laid.pace);
     const backPace: number = paced(back.laid.pace);
@@ -361,19 +357,18 @@ export namespace HumanArmTrajectoryLaid {
     // windows that use it.
     let kept: Parameters<typeof M.evaluate>[2] = undefined;
     if (earlier?.evaluation !== undefined) {
-      const laid: boolean[] = times.map(
-        (_: number, k: number): boolean =>
-          x.some((arm: number[][], a: number): boolean => {
-            const before: number[] = earlier.x[a]![k]!;
-            const after: number[] = arm[k]!;
-            return (
-              before.length !== after.length ||
-              after.some(
-                (value: number, d: number): boolean =>
-                  !Object.is(value, before[d]),
-              )
-            );
-          }),
+      const laid: boolean[] = times.map((_: number, k: number): boolean =>
+        x.some((arm: number[][], a: number): boolean => {
+          const before: number[] = earlier.x[a]![k]!;
+          const after: number[] = arm[k]!;
+          return (
+            before.length !== after.length ||
+            after.some(
+              (value: number, d: number): boolean =>
+                !Object.is(value, before[d]),
+            )
+          );
+        }),
       );
       if (laid.some((changed: boolean): boolean => !changed))
         kept = { reading: earlier.evaluation, laid };
@@ -402,10 +397,10 @@ export namespace HumanArmTrajectoryLaid {
       // other waypoint keeps its coordinates, so the round's reading reads
       // only these (`M.evaluate`'s `kept`).
       const laid: boolean[] = new Array<boolean>(n).fill(false);
-      const relay = (t: ITransport): void => {
+      function relay(t: ITransport): void {
         t.laid = lay(t.from, t.to, t.detours, t.laid.pace);
         for (let k: number = t.from + 1; k < t.to; ++k) laid[k] = true;
-      };
+      }
       for (const t of transports) {
         if (t.done) continue;
         // One detour per arm still inside; the transport's depth is the
@@ -423,7 +418,7 @@ export namespace HumanArmTrajectoryLaid {
           0,
           ...found.map((d: Clear.IDetour): number => d.depth),
         );
-        if (found.length > 0 && t.depth !== undefined && !(depth < t.depth)) {
+        if (found.length > 0 && t.depth !== undefined && depth >= t.depth) {
           t.detours.splice(t.detours.length - t.last, t.last);
           relay(t);
           t.done = true;

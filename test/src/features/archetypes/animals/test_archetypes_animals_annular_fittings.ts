@@ -1,5 +1,16 @@
-import { type AutoMovieArchetypeEquine, AutoMovieArchetypeEquineHobble, AutoMovieArchetypeFrame, AutoMovieArchetypeRide, AutoMovieArchetypeDog, AutoMovieArchetypeHobble, AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieArchetypeDog,
+  type AutoMovieArchetypeEquine,
+  AutoMovieArchetypeEquineHobble,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeHobble,
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypeRide,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
@@ -33,9 +44,10 @@ const IDENTITY: IAutoMovieRigidTransform = {
  * @evidence contracts/development/testing.md#independent-expectations The test's selected leg scale and measured bore surfaces determine inside, leather and outside probes. Applying the authored parent rotation to unchanged local attachments gives the expected moved frame.
  */
 export function test_archetypes_animals_annular_fittings(): void {
-  const hobble: ReturnType<typeof AutoMovieArchetypeHobble.create> = AutoMovieArchetypeHobble.create(0.04, {
-    strap: 0.4,
-  });
+  const hobble: ReturnType<typeof AutoMovieArchetypeHobble.create> =
+    AutoMovieArchetypeHobble.create(0.04, {
+      strap: 0.4,
+    });
   for (const side of ["leftCuff", "rightCuff"]) {
     const at: IAutoMovieTransform = hobble.parts.find(
       (part: IAutoMovieModelPart): boolean => part.id === side,
@@ -51,16 +63,17 @@ export function test_archetypes_animals_annular_fittings(): void {
       0.008,
     );
   }
-  const dog: ReturnType<typeof AutoMovieArchetypeDog.create> = AutoMovieArchetypeDog.create({
-    mass: 22,
-    cohort: "pet",
-    collar: {
-      width: 0.02,
-      thickness: 0.003,
-      leadLength: 0.6,
-      leadRadius: 0.004,
-    },
-  });
+  const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
+    AutoMovieArchetypeDog.create({
+      mass: 22,
+      cohort: "pet",
+      collar: {
+        width: 0.02,
+        thickness: 0.003,
+        leadLength: 0.6,
+        leadRadius: 0.004,
+      },
+    });
   const neck: IAutoMovieModelPart = dog.parts.find(
     (part: IAutoMovieModelPart): boolean => part.id === "neck",
   )!;
@@ -84,7 +97,8 @@ export function test_archetypes_animals_annular_fittings(): void {
     0.003,
   );
 
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create({ tack: "bare" });
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create({ tack: "bare" });
   const carrier: ReturnType<
     typeof AutoMovieArchetypeRide.along<
       AutoMovieArchetypeEquine.Affordance,
@@ -103,7 +117,10 @@ export function test_archetypes_animals_annular_fittings(): void {
       archetype: horse,
       placement: {
         ...state.placement,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 18 * seconds),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 1, y: 0, z: 0 },
+          18 * seconds,
+        ),
       },
     }),
   );
@@ -157,7 +174,7 @@ function probes(
         (cell: IAutoMoviePhysicalShape): boolean => cell.kind === "hull",
       ),
   );
-  const distance = (radial: number, angle: number = 0): number => {
+  function distance(radial: number, angle: number = 0): number {
     const point: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(frame, {
       x: radial * Math.cos(angle),
       y: 0,
@@ -165,10 +182,15 @@ function probes(
     });
     return Math.min(
       ...cells.map((cell: IAutoMoviePhysicalShape): number =>
-        AutoMovieEnginePhysics.physicalShapeSegmentDistance(IDENTITY, cell, point, point),
+        AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+          IDENTITY,
+          cell,
+          point,
+          point,
+        ),
       ),
     );
-  };
+  }
   TestValidator.predicate(
     "the central bore retains the actual inner radius",
     nclose(distance(0), inner, 1e-10),

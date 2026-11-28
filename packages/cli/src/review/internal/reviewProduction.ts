@@ -3,8 +3,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type * as Playwright from "playwright-core";
 
-import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
 import { loadProductionModule } from "../../production/internal/loadProductionModule";
+import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
 import { readReviewOptions } from "./readReviewOptions";
 import { recordPlaybackImplementation } from "./recordPlaybackImplementation";
 import { reviewFileImplementation } from "./reviewFileImplementation";
@@ -31,28 +31,37 @@ export async function reviewProduction(
     root,
     "@automovie/render",
   );
-  const options: ReturnType<typeof readReviewOptions> =
-    readReviewOptions(
-      render.AutoMovieRenderCapture.readArguments(props.args),
-    );
-  if (!("url" in options)) {
-    await reviewFileImplementation({ options, root, env: props.env });
-    return 0;
+  const options: ReturnType<typeof readReviewOptions> = readReviewOptions(
+    render.AutoMovieRenderCapture.readArguments(props.args),
+  );
+  switch (options.type) {
+    case "create":
+    case "rebind":
+    case "replay":
+      await reviewFileImplementation({ options, root, env: props.env });
+      return 0;
+    case "inspector":
+      return reviewInspector(options, root, props.env);
   }
+}
+
+async function reviewInspector(
+  options: AutoMovieCliReviewTypes.IInspectorOperation,
+  root: string,
+  env: AutoMovieCliReviewTypes.ReviewProps["env"],
+): Promise<number> {
   const out: string = path.resolve(
     root,
     options.out ?? path.join("media", "automovie", "review"),
   );
   const recorded: Awaited<ReturnType<typeof recordPlaybackImplementation>> =
     await recordPlaybackImplementation({
-      chromium: loadProductionModule<typeof Playwright>(
-        root,
-        "playwright-core",
-      ).chromium,
+      chromium: loadProductionModule<typeof Playwright>(root, "playwright-core")
+        .chromium,
       url: options.url,
       seconds: options.seconds,
       out,
-      env: props.env,
+      env,
     });
   await fs.writeFile(
     path.join(out, "playback.json"),

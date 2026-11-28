@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -18,8 +22,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
+import { personContactSupport } from "../../law/internal/personContactSupport";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
@@ -79,7 +84,7 @@ export namespace HumanCarriedLift {
       ? context.performer(context.params.partner!)
       : undefined;
     const hips: ReadonlySet<AutoMovieHumanoidBone> = new Set(["hips"]);
-    const carrierFrame = (at: number): IAutoMovieMotionHumanFrame => {
+    function carrierFrame(at: number): IAutoMovieMotionHumanFrame {
       const anchor: IAutoMovieResolvedBone = partner!
         .bones(context.start + at, hips)
         .get("hips")!;
@@ -87,7 +92,7 @@ export namespace HumanCarriedLift {
         origin: anchor.worldPosition,
         yaw: HumanFrame.heading(anchor.worldRotation),
       };
-    };
+    }
 
     // Each end of a blend is written by its solved joint angles alone
     // (`GymnasticsFlight.frozen`), so a limb a goal places at one end is
@@ -97,8 +102,9 @@ export namespace HumanCarriedLift {
       body,
       entry,
     );
-    const ease: (x: number) => number = (x: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    function ease(x: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    }
     const named: readonly AutoMovieHumanoidRegion[] = [
       "upperBack",
       "kneeRight",
@@ -111,9 +117,7 @@ export namespace HumanCarriedLift {
     );
     const centers: ReturnType<typeof HumanTrunk.prepareResolve> | undefined =
       cradle ? HumanTrunk.prepareResolve(body, selected) : undefined;
-    const center = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3 => {
+    function center(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         centers!(posture);
       return AutoMovieEngineVector3.scale(
@@ -123,7 +127,7 @@ export namespace HumanCarriedLift {
         ),
         0.5,
       );
-    };
+    }
     // The blend at a raw progress `x`. The root rises before it crosses and
     // crosses before it comes down, each on a minimum-jerk half of the
     // phase, so the body goes over the carrier, never through it, and the
@@ -131,11 +135,11 @@ export namespace HumanCarriedLift {
     // joints, the heading and the attitude go with the height: the body
     // takes the carry's shape (a straddle's legs open) as it rises, before
     // it crosses, and the stand's as it comes down, after it has crossed.
-    const mix = (
+    function mix(
       from: IAutoMovieMotionHumanPosture,
       to: IAutoMovieMotionHumanPosture,
       x: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const lead: number = ease(Math.min(1, 2 * x));
       const lag: number = ease(Math.max(0, 2 * x - 1));
       const a: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
@@ -213,7 +217,7 @@ export namespace HumanCarriedLift {
           about: AutoMovieEngineVector3.add(out.rotation!.about, correction),
         },
       };
-    };
+    }
     // The carry's frozen posture over each phase is kept on knots
     // (`HumanCarriedLiftKnots`): one whole-posture fit a knot, not one a
     // displayed second, the knots as dense as the blend's own error bound
@@ -232,13 +236,14 @@ export namespace HumanCarriedLift {
       HumanCarriedLiftKnots.course(plan.duration - setDown, land);
     // The frozen posture the knots are fitted on, read on the plan as it is
     // prepared.
-    const frozen = (seconds: number): IAutoMovieMotionHumanPosture =>
-      GymnasticsFlight.frozen(body, plan.posture(seconds));
+    function frozen(seconds: number): IAutoMovieMotionHumanPosture {
+      return GymnasticsFlight.frozen(body, plan.posture(seconds));
+    }
     let landed: IAutoMovieMotionHumanPosture | undefined;
     let pickup: IAutoMovieMotionHumanFrame | undefined;
-    const grounding = (
+    function grounding(
       reading: HumanCarriedLiftKnots.IReading,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       if (!cradle || lift === 0)
         return {
           ...stood,
@@ -266,7 +271,10 @@ export namespace HumanCarriedLift {
                   root,
                   AutoMovieEngineQuaternion.rotateVector(
                     HumanFrame.turn(degrees),
-                    AutoMovieEngineVector3.subtract(stood.rotation.about, stood.root),
+                    AutoMovieEngineVector3.subtract(
+                      stood.rotation.about,
+                      stood.root,
+                    ),
                   ),
                 ),
                 turn: AutoMovieEngineQuaternion.multiply(
@@ -279,7 +287,7 @@ export namespace HumanCarriedLift {
               },
             }),
       };
-    };
+    }
     const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.map(
       (
         window: IAutoMovieMotionHumanContactWindow,
@@ -315,13 +323,14 @@ export namespace HumanCarriedLift {
           support: ground,
         });
     }
-    const fold = (at: number): IAutoMovieMotionHumanPosture =>
-      mix(
+    function fold(at: number): IAutoMovieMotionHumanPosture {
+      return mix(
         stood,
         HumanCarriedLiftKnots.read(rising, at, frozen).posture,
         (at - take) / (lift - take),
       );
-    const unfold = (at: number): IAutoMovieMotionHumanPosture => {
+    }
+    function unfold(at: number): IAutoMovieMotionHumanPosture {
       const reading: HumanCarriedLiftKnots.IReading =
         HumanCarriedLiftKnots.read(lowering, at, frozen);
       return mix(
@@ -329,7 +338,7 @@ export namespace HumanCarriedLift {
         landed ?? grounding(reading),
         (at - unfolding.from) / (land - unfolding.from),
       );
-    };
+    }
     const result: IAutoMovieMotionHumanActionPlan = {
       ...plan,
       prepare: (): void => {
@@ -391,10 +400,10 @@ export namespace HumanCarriedLift {
           prepareHumanPoseResolution(source);
         // The carry's frozen posture at a second of a phase: its knot's own
         // where the phase keeps one, interpolated between knots elsewhere.
-        const carried = (
+        function carried(
           course: HumanCarriedLiftKnots.ICourse,
-        ): HumanCarriedLiftKnots.IReading =>
-          HumanCarriedLiftKnots.read(
+        ): HumanCarriedLiftKnots.IReading {
+          return HumanCarriedLiftKnots.read(
             course,
             at,
             (seconds: number): IAutoMovieMotionHumanPosture =>
@@ -405,6 +414,7 @@ export namespace HumanCarriedLift {
                 projection,
               ),
           );
+        }
         if (lift > 0 && at < lift) {
           if (cradle)
             return at <= take
@@ -502,12 +512,17 @@ function confirm(
     context.params.partner!,
   );
   const holds: IAutoMovieMotionHumanContactWindow[] = windows.filter(
-    (window: IAutoMovieMotionHumanContactWindow): boolean =>
-      window.kind === "bear" &&
-      window.support.kind === "person" &&
-      "region" in window.support &&
-      (window.support.region === "palmLeft" ||
-        window.support.region === "palmRight"),
+    (window: IAutoMovieMotionHumanContactWindow): boolean => {
+      if (window.kind !== "bear" || window.support.kind !== "person")
+        return false;
+      const destination: ReturnType<typeof personContactSupport> =
+        personContactSupport(window.support);
+      return (
+        destination.type === "region" &&
+        (destination.region === "palmLeft" ||
+          destination.region === "palmRight")
+      );
+    },
   );
   if (holds.length !== 2) throw cradleRefusal(context.params.partner!);
   const failures: string[] = [];
@@ -535,12 +550,14 @@ function confirm(
       if (
         !holds.includes(window) ||
         window.region === undefined ||
-        window.support.kind !== "person" ||
-        !("region" in window.support)
+        window.support.kind !== "person"
       )
         return window;
+      const destination: ReturnType<typeof personContactSupport> =
+        personContactSupport(window.support);
+      if (destination.type !== "region") return window;
       const region: AutoMovieHumanoidRegion = window.region;
-      const palm: AutoMovieHumanoidRegion = window.support.region;
+      const palm: AutoMovieHumanoidRegion = destination.region;
       const a: AutoMovieHumanoidBone =
         context.body.surfaces.regions[region].bone;
       const b: AutoMovieHumanoidBone = bearer.body.surfaces.regions[palm].bone;
@@ -550,9 +567,9 @@ function confirm(
       const selected: ReadonlySet<AutoMovieHumanoidBone> = new Set([a]);
       const pair: ReturnType<typeof HumanMaterialContact.preparePair> =
         HumanMaterialContact.preparePair(context.body, a, bearer.body, b);
-      const check = (
+      function check(
         seconds: number,
-      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
+      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const own: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
           context.start + seconds,
           selected,
@@ -571,7 +588,10 @@ function confirm(
         const material:
           | IAutoMovieMotionHumanContactWindow.IMaterial
           | undefined = fitted?.first;
-        const distance: number = AutoMovieEngineVector3.distance(outward.point, normal.point);
+        const distance: number = AutoMovieEngineVector3.distance(
+          outward.point,
+          normal.point,
+        );
         if (
           material !== undefined &&
           Math.abs(material.clearance) <= 2 * HumanFoot.BEARING
@@ -585,7 +605,7 @@ function confirm(
           `${palm} to ${region} at ${seconds.toFixed(3)} s: skin centers ${(distance * 1000).toFixed(1)} mm, shoulder range ${(reach * 1000).toFixed(1)} mm, normal alignment ${AutoMovieEngineVector3.dot(outward.normal, normal.normal).toFixed(2)}${material === undefined ? "" : `, clearance ${(material.clearance * 1000).toFixed(1)} mm`}`,
         );
         return undefined;
-      };
+      }
       const [material]: (
         | IAutoMovieMotionHumanContactWindow.IMaterial
         | undefined
@@ -601,7 +621,10 @@ function confirm(
 /*
  * Refuse a cradle transfer whose named limbs cannot bear the displayed body.
  */
-function cradleRefusal(subject: string, detail?: string): AutoMovieMotionHumanRefusal {
+function cradleRefusal(
+  subject: string,
+  detail?: string,
+): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "reach",
     axis: "partner",

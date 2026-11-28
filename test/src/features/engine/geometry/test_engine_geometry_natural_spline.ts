@@ -7,9 +7,9 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieEngineNaturalSpline` is the natural cubic spline through knots (zero end
- * curvature), read as value, first and second derivative and jerk, continued
- * beyond the ends along its end tangents; its `periodic` reader and
+ * `AutoMovieEngineNaturalSpline` is the natural cubic spline through knots
+ * (zero end curvature), read as value, first and second derivative and jerk,
+ * continued beyond the ends along its end tangents; its `periodic` reader and
  * `AutoMovieEnginePeriodicCubic` are the periodic cubic through equally spaced
  * phases, the latter also enclosing its range.
  *
@@ -34,8 +34,9 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The two stated linear curvature equations give −3.75 and 3.75. Those curvatures determine the closed midpoint derivatives and outside-end continuation independently.
  */
 export function test_engine_geometry_natural_spline(): void {
-  const near = (a: number, b: number, e: number = 1e-12): boolean =>
-    Math.abs(a - b) <= e;
+  function near(a: number, b: number, e: number = 1e-12): boolean {
+    return Math.abs(a - b) <= e;
+  }
   const xs: number[] = [0, 1, 3, 4];
   const ys: number[] = [0, 2, 1, 3];
   const spline = AutoMovieEngineNaturalSpline.create(xs, ys);

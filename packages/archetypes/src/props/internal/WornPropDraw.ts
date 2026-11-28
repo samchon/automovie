@@ -1,14 +1,13 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WornPropDrawData } from "./WornPropDrawData";
 
 /**
- * Admits four wearable measurement records and prepares their geometry builders.
+ * Admits four wearable measurement records and prepares their geometry
+ * builders.
  */
 export namespace WornPropDraw {
   /** Saved watch, hat, spectacles and cycling helmet selectors. */
@@ -26,7 +25,8 @@ export namespace WornPropDraw {
   export const SHELL: number = 0.02;
 
   /**
-   * Authored thickness of the watch strap, hat brim and spectacles front, 0.004 metres.
+   * Authored thickness of the watch strap, hat brim and spectacles front, 0.004
+   * metres.
    */
   export const THIN: number = 0.004;
 
@@ -34,14 +34,15 @@ export namespace WornPropDraw {
   export const STRAP: number = 0.02;
 
   /**
-   * A hold and wear site for all four props, and an upward dial face on the wristwatch.
+   * A hold and wear site for all four props, and an upward dial face on the
+   * wristwatch.
    */
   export type Affordance = "hold" | "wear" | "face";
 
   /**
-   * Width, depth and height describe each form's selected geometry in
-   * metres. Mass records kilograms. The band table specifies the physical
-   * meaning of each value for the kind.
+   * Width, depth and height describe each form's selected geometry in metres.
+   * Mass records kilograms. The band table specifies the physical meaning of
+   * each value for the kind.
    */
   export type Dimension = "width" | "depth" | "height" | "mass";
 
@@ -55,9 +56,7 @@ export namespace WornPropDraw {
     mass: "kg",
   };
 
-  /**
-   * Saved selector, optional scene ID and finite per-form measurement settings.
-   */
+  /** Saved selector, optional scene ID and finite per-form measurement settings. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Selects the physical wearable and its measurement ranges. */
     kind: Kind;
@@ -67,22 +66,35 @@ export namespace WornPropDraw {
   }
 
   /**
-   * Ranges for the watch case and strap, hat brim and crown, spectacle
-   * frame and temples, and helmet shell. Each kind also records its mass.
+   * Ranges for the watch case and strap, hat brim and crown, spectacle frame
+   * and temples, and helmet shell. Each kind also records its mass.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     watch: {
-      width: AutoMovieArchetypeBand.metres(0.0352, 0.0382, WornPropDrawData.CASIO),
+      width: AutoMovieArchetypeBand.metres(
+        0.0352,
+        0.0382,
+        WornPropDrawData.CASIO,
+      ),
       depth: AutoMovieArchetypeBand.metres(
         0.2,
         0.24,
         `the strap's length: ${WornPropDrawData.UNREAD}`,
         true,
       ),
-      height: AutoMovieArchetypeBand.metres(0.0085, 0.0085, WornPropDrawData.CASIO),
-      mass: AutoMovieArchetypeBand.of("kg", 0.021, 0.021, WornPropDrawData.CASIO),
+      height: AutoMovieArchetypeBand.metres(
+        0.0085,
+        0.0085,
+        WornPropDrawData.CASIO,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.021,
+        0.021,
+        WornPropDrawData.CASIO,
+      ),
     },
     hat: {
       width: AutoMovieArchetypeBand.metres(
@@ -117,7 +129,11 @@ export namespace WornPropDraw {
         `${WornPropDrawData.RAYBAN}: two lenses and the bridge; the rims' width outside them ${WornPropDrawData.UNREAD}`,
       ),
       depth: AutoMovieArchetypeBand.metres(0.15, 0.15, WornPropDrawData.RAYBAN),
-      height: AutoMovieArchetypeBand.metres(0.041, 0.041, WornPropDrawData.RAYBAN),
+      height: AutoMovieArchetypeBand.metres(
+        0.041,
+        0.041,
+        WornPropDrawData.RAYBAN,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.02,
@@ -127,25 +143,43 @@ export namespace WornPropDraw {
       ),
     },
     helmet: {
-      width: AutoMovieArchetypeBand.metres(0.2, 0.22, WornPropDrawData.HELMET, true),
-      depth: AutoMovieArchetypeBand.metres(0.26, 0.28, WornPropDrawData.HELMET, true),
-      height: AutoMovieArchetypeBand.metres(0.14, 0.16, WornPropDrawData.HELMET, true),
-      mass: AutoMovieArchetypeBand.of("kg", 0.22, 0.3, WornPropDrawData.HELMET, true),
+      width: AutoMovieArchetypeBand.metres(
+        0.2,
+        0.22,
+        WornPropDrawData.HELMET,
+        true,
+      ),
+      depth: AutoMovieArchetypeBand.metres(
+        0.26,
+        0.28,
+        WornPropDrawData.HELMET,
+        true,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        0.14,
+        0.16,
+        WornPropDrawData.HELMET,
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.22,
+        0.3,
+        WornPropDrawData.HELMET,
+        true,
+      ),
     },
   };
 
   /**
-   * Prepared geometry builder and complete admitted measure record from one draw.
+   * Prepared geometry builder and complete admitted measure record from one
+   * draw.
    */
   export interface IPrepareResult<Id extends Affordance> {
-    /**
-     * Empty wearable builder carrying the scene ID and shared draw provenance.
-     */
+    /** Empty wearable builder carrying the scene ID and shared draw provenance. */
     builder: AutoMovieArchetypeBuilder<Id, Dimension>;
 
-    /**
-     * Complete finite width, depth, height and mass used by the named producer.
-     */
+    /** Complete finite width, depth, height and mass used by the named producer. */
     d: Record<Dimension, number>;
   }
 

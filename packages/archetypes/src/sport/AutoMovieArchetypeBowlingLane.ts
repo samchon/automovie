@@ -1,19 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 /** Constructs the ten-pin bowling lane from its recipe. */
 export namespace AutoMovieArchetypeBowlingLane {
   /**
-   * A ten-pin lane with the foul line at Z=0, the approach along −Z and the first
-   * pin 60 ft along +Z.
+   * A ten-pin lane with the foul line at Z=0, the approach along −Z and the
+   * first pin 60 ft along +Z.
    *
    * @param params Optional lane id.
    * @param seed Seed for permitted lane width.
@@ -25,7 +23,12 @@ export namespace AutoMovieArchetypeBowlingLane {
   ): AutoMovieArchetype<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
     const inch: number = AutoMovieArchetypeUnits.INCH;
     const draw: AutoMovieArchetypeDrawSession<"width"> =
-      new AutoMovieArchetypeDrawSession("bowlingLane", { width: "m" }, seed, {});
+      new AutoMovieArchetypeDrawSession(
+        "bowlingLane",
+        { width: "m" },
+        seed,
+        {},
+      );
     const { width }: Record<"width", number> = draw.dimensions({
       width: AutoMovieArchetypeBand.metres(
         41 * inch,
@@ -42,7 +45,8 @@ export namespace AutoMovieArchetypeBowlingLane {
       name: "ten-pin bowling lane",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const spacing: number = 12 * inch;
     const head: number = 60 * spacing;
     const length: number = head + 34.1875 * inch;
@@ -110,7 +114,8 @@ export namespace AutoMovieArchetypeBowlingLane {
     for (let row: number = 0; row < 4; ++row)
       for (let column: number = 0; column <= row; ++column) {
         const index: number = (row * (row + 1)) / 2 + column;
-        const id: AutoMovieArchetypeBowlingLane.Pin = AutoMovieArchetypeBowlingLane.PINS[index]!;
+        const id: AutoMovieArchetypeBowlingLane.Pin =
+          AutoMovieArchetypeBowlingLane.PINS[index]!;
         const point: ReturnType<typeof v> = v(
           (row / 2 - column) * spacing,
           0,

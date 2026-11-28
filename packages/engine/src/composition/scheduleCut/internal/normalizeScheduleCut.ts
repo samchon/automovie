@@ -10,12 +10,12 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     throw new TypeError("Invalid schedule cut: expected an object");
   const record: Record<string, unknown> = value as Record<string, unknown>;
-  const hasKeys = (
+  function hasKeys(
     props: Record<string, unknown>,
     required: readonly string[],
     optional: readonly string[] = [],
     allowAdditional: boolean = false,
-  ): boolean => {
+  ): boolean {
     const allowed: ReadonlySet<string> = new Set([...required, ...optional]);
     return (
       required.every((key: string): boolean => Object.hasOwn(props, key)) &&
@@ -24,18 +24,23 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
           typeof key === "string" && (allowAdditional || allowed.has(key)),
       )
     );
-  };
-  const isRecord = (input: unknown): input is Record<string, unknown> =>
-    typeof input === "object" && input !== null && !Array.isArray(input);
-  const isVector = (input: unknown): boolean =>
-    isRecord(input) &&
-    hasKeys(input, ["x", "y", "z"], [], true) &&
-    typeof input.x === "number" &&
-    typeof input.y === "number" &&
-    typeof input.z === "number";
-  const isLine = (line: unknown): boolean =>
-    line === "low" || line === "middle" || line === "high";
-  const isTarget = (input: unknown): boolean => {
+  }
+  function isRecord(input: unknown): input is Record<string, unknown> {
+    return typeof input === "object" && input !== null && !Array.isArray(input);
+  }
+  function isVector(input: unknown): boolean {
+    return (
+      isRecord(input) &&
+      hasKeys(input, ["x", "y", "z"], [], true) &&
+      typeof input.x === "number" &&
+      typeof input.y === "number" &&
+      typeof input.z === "number"
+    );
+  }
+  function isLine(line: unknown): boolean {
+    return line === "low" || line === "middle" || line === "high";
+  }
+  function isTarget(input: unknown): boolean {
     if (!isRecord(input)) return false;
     switch (input.kind) {
       case "person":
@@ -46,8 +51,7 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
         );
       case "self":
         return (
-          hasKeys(input, ["kind", "region"]) &&
-          typeof input.region === "string"
+          hasKeys(input, ["kind", "region"]) && typeof input.region === "string"
         );
       case "prop":
         return (
@@ -73,8 +77,8 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
       default:
         return false;
     }
-  };
-  const isProximity = (input: unknown): boolean => {
+  }
+  function isProximity(input: unknown): boolean {
     if (!isRecord(input)) return false;
     return (
       hasKeys(input, ["distance", "effector", "target"]) &&
@@ -82,8 +86,10 @@ export function normalizeScheduleCut(value: unknown): IAutoMovieIntent.IUntil {
       typeof input.effector === "string" &&
       isTarget(input.target)
     );
-  };
-  const owns = (key: string): boolean => Object.hasOwn(record, key);
+  }
+  function owns(key: string): boolean {
+    return Object.hasOwn(record, key);
+  }
   const tagged: boolean = owns("type");
   let variant: string | undefined;
   if (tagged && typeof record.type === "string") variant = record.type;

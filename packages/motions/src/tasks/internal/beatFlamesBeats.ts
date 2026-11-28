@@ -20,7 +20,7 @@ export function beatFlamesBeats(
   region: beatFlamesBeats.IRegion,
 ): beatFlamesBeats.IBeats {
   const beats: number = Math.round(count ?? beatFlamesBeats.COUNT);
-  if (!(beats > 0))
+  if (beats <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "count",

@@ -149,7 +149,10 @@ export function distributePhysicalSupportWrench(
           indices.push(3 * index + axis);
           weights.push(
             AutoMovieEngineVector3.cross(
-              AutoMovieEngineVector3.subtract(input.points[index]!.point, centroid),
+              AutoMovieEngineVector3.subtract(
+                input.points[index]!.point,
+                centroid,
+              ),
               direction,
             )[coordinate] / length,
           );
@@ -167,8 +170,8 @@ export function distributePhysicalSupportWrench(
   // small explicit penalty on the forces and on each support's own moment to
   // select among redundant contact forces. Its resulting wrench bias remains
   // measured in the returned SI residual.
-  const result: IAutoMovieSolveQuadraticProgram.IResult =
-    solveQuadraticProgram({
+  const result: IAutoMovieSolveQuadraticProgram.IResult = solveQuadraticProgram(
+    {
       diagonal: [
         ...new Array<number>(size).fill(Math.sqrt(Number.EPSILON)),
         ...new Array<number>(6).fill(1),
@@ -178,17 +181,13 @@ export function distributePhysicalSupportWrench(
       ],
       linear: new Array<number>(size + 6 + 3 * supports.length).fill(0),
       rows,
-    });
+    },
+  );
   if (result.status !== 1 || result.maximumViolation > 1e-6)
     throw new Error(
       `Support wrench solve failed: ${result.status}/${result.maximumViolation}`,
     );
-  const forces: {
-    bone: string;
-    point: IAutoMovieVector3;
-    force: IAutoMovieVector3;
-    friction: number;
-  }[] = input.points.map(
+  const forces: IDistributePhysicalSupportWrenchForce[] = input.points.map(
     (
       point: (typeof input.points)[number],
       index: number,
@@ -221,7 +220,10 @@ export function distributePhysicalSupportWrench(
   );
   if (normal > input.maximumForce)
     for (const contact of forces)
-      contact.force = AutoMovieEngineVector3.scale(contact.force, input.maximumForce / normal);
+      contact.force = AutoMovieEngineVector3.scale(
+        contact.force,
+        input.maximumForce / normal,
+      );
   const force: IAutoMovieVector3 = forces.reduce(
     (
       sum: IAutoMovieVector3,
@@ -236,7 +238,10 @@ export function distributePhysicalSupportWrench(
     ): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(
         sum,
-        AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(point.point, input.origin), point.force),
+        AutoMovieEngineVector3.cross(
+          AutoMovieEngineVector3.subtract(point.point, input.origin),
+          point.force,
+        ),
       ),
     { ...zero },
   );
@@ -249,4 +254,11 @@ export function distributePhysicalSupportWrench(
       torque: AutoMovieEngineVector3.subtract(input.torque, torque),
     },
   };
+}
+
+interface IDistributePhysicalSupportWrenchForce {
+  bone: string;
+  point: IAutoMovieVector3;
+  force: IAutoMovieVector3;
+  friction: number;
 }

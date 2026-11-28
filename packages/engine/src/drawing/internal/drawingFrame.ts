@@ -20,23 +20,26 @@ import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon"
  * negation is the whole reflection: a coffer then lands on the same page point
  * as the column under it does in the floor plan, so the two sheets overlay.
  *
- * Throws an `Error` naming the view for a non-finite or zero direction or up,
+ * Throws an `Error` naming the view for a zero direction or up,
  * an up parallel to the direction, a non-finite origin, a scale that is not a
  * finite positive number, and a `depth` or `overhead` that is neither `null`
  * nor a finite non-negative number.
  * Parameter view: The authored view.
  * Returns: The page basis with unit `right`, `up` and `normal` axes.
  */
-export const drawingFrame = (
+export function drawingFrame(
   view: IAutoMovieDrawingView,
-): IAutoMovieDrawingFrame => {
-  if (AutoMovieEngineVector3.length(view.direction) <= AutoMovieEngineDrawingEpsilon)
+): IAutoMovieDrawingFrame {
+  if (
+    AutoMovieEngineVector3.length(view.direction) <=
+    AutoMovieEngineDrawingEpsilon
+  )
     throw new Error(`drawing view "${view.id}" direction must be non-zero`);
   if (AutoMovieEngineVector3.length(view.up) <= AutoMovieEngineDrawingEpsilon)
     throw new Error(`drawing view "${view.id}" up must be non-zero`);
   if (view.scale <= 0)
     throw new Error(
-      `drawing view "${view.id}" scale must be a finite number > 0, but was ${view.scale}`,
+      `drawing view "${view.id}" scale must be > 0, but was ${view.scale}`,
     );
   requireOptionalDepth(view.depth, `drawing view "${view.id}" depth`);
   requireOptionalDepth(view.overhead, `drawing view "${view.id}" overhead`);
@@ -60,14 +63,14 @@ export const drawingFrame = (
     up,
     normal,
   };
-};
+}
 
 /*
- * Throw unless `value` is `null` or a finite number at or above zero.
+ * Throw unless `value` is `null` or a number at or above zero.
  */
-const requireOptionalDepth = (value: number | null, label: string): void => {
+function requireOptionalDepth(value: number | null, label: string): void {
   if (value !== null && value < 0)
     throw new Error(
-      `${label} must be null or a finite number at or above zero, but was ${value}`,
+      `${label} must be null or at or above zero, but was ${value}`,
     );
-};
+}

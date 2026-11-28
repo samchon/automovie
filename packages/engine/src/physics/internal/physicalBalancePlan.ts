@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import type {
   IAutoMoviePhysicalBalance,
   IAutoMoviePhysicalRecoveryState,
@@ -6,11 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
+import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "../AutoMovieEnginePhysicalPlanarPolygon";
+import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "../AutoMovieEnginePhysicalSupportSpanContacts";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "../IAutoMovieEnginePhysicalBalanceTrace";
 import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
 import type { physicalBalanceStance } from "./physicalBalanceStance";
-import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "../AutoMovieEnginePhysicalPlanarPolygon";
-import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "../AutoMovieEnginePhysicalSupportSpanContacts";
 
 /*
  * The plan phase's result and pendulum rate.
@@ -96,12 +96,9 @@ export namespace physicalBalancePlan {
   }
 }
 
-function physicalBalancePlanImplementation(input: {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: physicalBalancePlan.ISense;
-  stance: Pick<physicalBalanceStance.IStance, "planted" | "plane" | "tilt">;
-  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
-}): physicalBalancePlan.IResult {
+function physicalBalancePlanImplementation(
+  input: IPhysicalBalancePlanImplementationInput,
+): physicalBalancePlan.IResult {
   const { sense, stance } = input;
   const state: IAutoMoviePhysicalRecoveryState = { ...input.state };
   const omega: number = (state.omega ??= physicalBalancePlan.omega(
@@ -165,4 +162,11 @@ function physicalBalancePlanImplementation(input: {
     goals: Object.create(null) as Record<string, IAutoMovieVector3>,
     assessment,
   };
+}
+
+interface IPhysicalBalancePlanImplementationInput {
+  state: Readonly<IAutoMoviePhysicalRecoveryState>;
+  sense: physicalBalancePlan.ISense;
+  stance: Pick<physicalBalanceStance.IStance, "planted" | "plane" | "tilt">;
+  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
 }

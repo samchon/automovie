@@ -1,27 +1,18 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMeasure, IAutoMovieMotionClock, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanTargetGrid
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTargetGrid";
-import {
-  motionManner
-} from "../../../../../packages/motions/src/compose/internal/motionManner";
-import {
-  MartialArtStanceForms
-} from "../../../../../packages/motions/src/sport/internal/MartialArtStanceForms";
-import {
-  martialArtGuardSite
-} from "../../../../../packages/motions/src/sport/internal/martialArtGuardSite";
-import {
-  martialArtStanceClock
-} from "../../../../../packages/motions/src/sport/internal/martialArtStanceClock";
-import {
-  martialArtStanceTurn
-} from "../../../../../packages/motions/src/sport/internal/martialArtStanceTurn";
-import {
-  prepareChokuZukiPath
-} from "../../../../../packages/motions/src/sport/internal/prepareChokuZukiPath";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionClock,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanTargetGrid } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTargetGrid";
+import { motionManner } from "../../../../../packages/motions/src/compose/internal/motionManner";
+import { MartialArtStanceForms } from "../../../../../packages/motions/src/sport/internal/MartialArtStanceForms";
+import { martialArtGuardSite } from "../../../../../packages/motions/src/sport/internal/martialArtGuardSite";
+import { martialArtStanceClock } from "../../../../../packages/motions/src/sport/internal/martialArtStanceClock";
+import { martialArtStanceTurn } from "../../../../../packages/motions/src/sport/internal/martialArtStanceTurn";
+import { prepareChokuZukiPath } from "../../../../../packages/motions/src/sport/internal/prepareChokuZukiPath";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -147,7 +138,9 @@ export async function test_motions_sport_martial_art(): Promise<void> {
   const at: number =
     (c * along) /
     (c * along + Math.hypot(chamber.x - shoulder.x, (1 - c) * along));
-  const share = (u: number): readonly number[] => path.position(u);
+  function share(u: number): readonly number[] {
+    return path.position(u);
+  }
   TestValidator.predicate(
     "the path through its knots",
     c > 0 &&

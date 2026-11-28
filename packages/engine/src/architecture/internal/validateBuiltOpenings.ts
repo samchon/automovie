@@ -5,7 +5,8 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
   IAutoMoviePlanarPoint,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendItemsSink,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds";
@@ -42,7 +43,7 @@ export function validateBuiltOpenings(
   boundaries: IAutoMovieBuiltBoundaryIndex,
   elementIds: ReadonlySet<string>,
   driven: Map<string, string>,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink.IPositiveTextItems,
 ): Map<number, IAutoMoviePlanarPoint[]> {
   collectDeclaredIds(
     environment.openings,
@@ -120,19 +121,13 @@ export function validateBuiltOpenings(
  * and that hull staying on the host face. Returns the hull when the void itself
  * is usable, or null.
  */
-const validateVoid: (
+function validateVoid(
   opening: IAutoMovieBuiltOpening,
   path: string,
   host: IAutoMovieBuiltBoundary | undefined,
   face: IAutoMovieBoundaryFace | undefined,
-  collector: IAutoMovieViolationCollector,
-) => IAutoMoviePlanarPoint[] | null = (
-  opening: IAutoMovieBuiltOpening,
-  path: string,
-  host: IAutoMovieBuiltBoundary | undefined,
-  face: IAutoMovieBoundaryFace | undefined,
-  collector: IAutoMovieViolationCollector,
-): IAutoMoviePlanarPoint[] | null => {
+  collector: IAutoMovieViolationAppendItemsSink,
+): IAutoMoviePlanarPoint[] | null {
   if (opening.profile === undefined) return null;
   const profilePath: string = `${path}.profile`;
   if (host !== undefined && host.face === undefined)
@@ -164,7 +159,7 @@ const validateVoid: (
         collector.push(
           "range",
           `${profilePath}.bulges[${bulgeIndex}]`,
-          `an edge bulge must be a finite number within [-1, 1], because an arc longer than a half turn is authored as two edges, but was ${bulge}`,
+          `an edge bulge must be within [-1, 1], because an arc longer than a half turn is authored as two edges, but was ${bulge}`,
           bulge,
         );
     });
@@ -190,4 +185,4 @@ const validateVoid: (
       opening.profile.outline,
     );
   return hull;
-};
+}

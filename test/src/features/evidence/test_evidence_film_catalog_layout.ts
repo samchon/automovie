@@ -26,18 +26,20 @@ import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture
 export function test_evidence_film_catalog_layout(): void {
   const root: string = ProductionWorkflowFixture.create();
   /** Configure composition and an optional catalog selection. */
-  const check = (catalog?: "evidence" | "disabled"): IEvidenceConfig =>
-    AutoMovieEvidenceConfig.create({
+  function check(catalog?: "evidence" | "disabled"): IEvidenceConfig {
+    return AutoMovieEvidenceConfig.create({
       location: root,
       development: { composition: "evidence", catalog },
     });
+  }
 
   /** Whether the factory activated the catalog checklist. */
-  const selected = (config: IEvidenceConfig): boolean =>
-    config.claims.some(
+  function selected(config: IEvidenceConfig): boolean {
+    return config.claims.some(
       (claim: IEvidenceConfig["claims"][number]): boolean =>
         claim.name === "review catalog",
     );
+  }
   try {
     fs.mkdirSync(path.join(root, "src/composition/scenes/empty.ts"), {
       recursive: true,

@@ -1,4 +1,8 @@
-import { AutoMovieEnginePlanarRegion, AutoMovieEngineQuaternion, AutoMovieEnginePlanarGeometry } from "@automovie/engine";
+import {
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEnginePlanarRegion,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMoviePlanarPoint,
@@ -24,7 +28,7 @@ import type {
 export function prepareTerrainGrades(
   context: IAutoMovieEnvironmentModule.IContext,
   recipe: IAutoMovieTerrainRecipe,
-  base: (point: { x: number; z: number }) => number,
+  base: (point: IPrepareTerrainGradesBasePoint) => number,
 ): ITerrainGrades {
   const origin: IAutoMovieVector3 = context.frame.translation;
   const pads: IPad[] = Object.entries(recipe.pads ?? {}).map(
@@ -40,7 +44,10 @@ export function prepareTerrainGrades(
     for (let second: number = first + 1; second < grades.length; second += 1) {
       const a: IPad = grades[first]!;
       const b: IPad = grades[second]!;
-      if (a.height !== b.height && AutoMovieEnginePlanarGeometry.polygonsOverlap(a.outline, b.outline))
+      if (
+        a.height !== b.height &&
+        AutoMovieEnginePlanarGeometry.polygonsOverlap(a.outline, b.outline)
+      )
         throw new Error(
           `Terrain grades "${a.id}" and "${b.id}" overlap at different heights.`,
         );
@@ -64,9 +71,14 @@ export function prepareTerrainGrades(
       preparePath(context, name, path, base, padAt),
   );
   const holes: IAutoMoviePlanarPoint[][] = (recipe.holes ?? []).map(
-    (ring: readonly IAutoMovieTerrainRecipe.IXzPoint[]): IAutoMoviePlanarPoint[] =>
+    (
+      ring: readonly IAutoMovieTerrainRecipe.IXzPoint[],
+    ): IAutoMoviePlanarPoint[] =>
       ring.map(
-        ({ x, z }: IAutoMovieTerrainRecipe.IXzPoint): IAutoMoviePlanarPoint => ({
+        ({
+          x,
+          z,
+        }: IAutoMovieTerrainRecipe.IXzPoint): IAutoMoviePlanarPoint => ({
           x: origin.x + x,
           y: origin.z + z,
         }),
@@ -103,7 +115,7 @@ export function prepareTerrainGrades(
           }),
         ),
       ),
-    height: ({ x, z }: { x: number; z: number }): number => {
+    height: ({ x, z }: IPrepareTerrainGradesHeightProps): number => {
       const point: IAutoMoviePlanarPoint = { x, y: z };
       const fixed: IPad | undefined = padAt(point);
       if (fixed !== undefined) return fixed.height;
@@ -257,7 +269,7 @@ interface ITerrainGrades {
   /*
    * One continuous blend away from the declared hard grade regions.
    */
-  height: (point: { x: number; z: number }) => number;
+  height: (point: ITerrainGrades.IHeightPoint) => number;
 
   /*
    * Closest paved, raised or deliberately cleared source within a trunk's
@@ -267,6 +279,14 @@ interface ITerrainGrades {
     center: IAutoMoviePlanarPoint,
     radius: number,
   ) => string | null;
+}
+
+/** Named shapes of `ITerrainGrades`. */
+namespace ITerrainGrades {
+  export interface IHeightPoint {
+    x: number;
+    z: number;
+  }
 }
 
 /*
@@ -287,11 +307,14 @@ function preparePad(
     throw new Error(`Terrain grade "${id}" requires an upright pad frame.`);
   const outline: IAutoMoviePlanarPoint[] = pad.outline.map(
     ({ x, z }: IAutoMovieTerrainRecipe.IXzPoint): IAutoMoviePlanarPoint => {
-      const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-        x,
-        y: 0,
-        z,
-      });
+      const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        {
+          x,
+          y: 0,
+          z,
+        },
+      );
       return {
         x: frame.translation.x + point.x,
         y: frame.translation.z + point.z,
@@ -321,11 +344,13 @@ function preparePad(
       ? frame.translation.y
       : typeof pad.height === "number"
         ? context.frame.translation.y + pad.height
-        : context.anchor(pad.height.anchor).translation.y;
+        : pad.height.type === "local"
+          ? context.frame.translation.y + pad.height.height
+          : context.anchor(pad.height.anchor).translation.y;
   const shoulder: number = pad.shoulder ?? 1;
   if (shoulder <= 0)
     throw new Error(
-      `Terrain grade "${id}" requires a finite height and positive finite shoulder.`,
+      `Terrain grade "${id}" requires a height and positive shoulder.`,
     );
   return { id, outline, height, shoulder, cut: pad.cut ?? false };
 }
@@ -338,7 +363,7 @@ function preparePath(
   context: IAutoMovieEnvironmentModule.IContext,
   name: string,
   recipe: IAutoMovieTerrainRecipe.IPath,
-  base: (point: { x: number; z: number }) => number,
+  base: (point: IPreparePathBasePoint) => number,
   padAt: (point: IAutoMoviePlanarPoint) => IPad | undefined,
 ): IPath {
   const id: string = `${context.id}/paths/${name}`;
@@ -352,21 +377,24 @@ function preparePath(
     (maxSlope !== undefined && maxSlope < 0)
   )
     throw new Error(
-      `Terrain path "${id}" requires at least two waypoints, positive widths and any slope limit to be finite and nonnegative.`,
+      `Terrain path "${id}" requires at least two waypoints, positive widths and any slope limit to be nonnegative.`,
     );
   const fixed: boolean[] = [];
   const points: IAutoMovieVector3[] = recipe.points.map(
     (
-      point: IAutoMovieTerrainRecipe.IXzPoint | { anchor: string },
+      point: IAutoMovieTerrainRecipe.PathPoint,
       index: number,
     ): IAutoMovieVector3 => {
       const origin: IAutoMovieVector3 = context.frame.translation;
+      // A tagged or saved untagged anchor waypoint names its anchor, which a local point never has.
       const anchored: IAutoMovieVector3 | undefined =
-        "anchor" in point
+        point.anchor !== undefined
           ? context.anchor(point.anchor).translation
           : undefined;
-      const x: number = "anchor" in point ? anchored!.x : origin.x + point.x;
-      const z: number = "anchor" in point ? anchored!.z : origin.z + point.z;
+      const x: number =
+        point.anchor !== undefined ? anchored!.x : origin.x + point.x;
+      const z: number =
+        point.anchor !== undefined ? anchored!.z : origin.z + point.z;
       const pad: IPad | undefined = padAt({ x, y: z });
       const y: number = anchored?.y ?? pad?.height ?? base({ x, z });
       if (pad !== undefined && anchored !== undefined && y !== pad.height)
@@ -384,7 +412,7 @@ function preparePath(
     const length: number = Math.hypot(to.x - from.x, to.z - from.z);
     if (length <= 0)
       throw new Error(
-        `Terrain path "${id}" segment ${index} has no finite run.`,
+        `Terrain path "${id}" segment ${index} has no horizontal run.`,
       );
     const landing: number = Math.min(radius, length / 4);
     const fromLanding: number = fixed[index] ? landing : 0;
@@ -487,4 +515,19 @@ function projection(
 function taper(progress: number): number {
   const t: number = Math.max(0, Math.min(1, progress));
   return 1 - t * t * (3 - 2 * t);
+}
+
+interface IPrepareTerrainGradesBasePoint {
+  x: number;
+  z: number;
+}
+
+interface IPrepareTerrainGradesHeightProps {
+  x: number;
+  z: number;
+}
+
+interface IPreparePathBasePoint {
+  x: number;
+  z: number;
 }

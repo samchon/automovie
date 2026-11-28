@@ -2,12 +2,12 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * Arm primitives: a hand surface carried to a target, kept on it and taken
@@ -182,12 +182,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The arm's segments that lie on a bone of the same body over the hold (a
      * self-hug's forearm on the other forearm); none when absent.
      */
-    rests?: readonly {
-      /** Arm segment resting on another bone of the same body. */
-      part: "upperArm" | "lowerArm";
-      /** Bone id of the same body on which the arm segment rests. */
-      on: string;
-    }[];
+    rests?: readonly ICarryRest[];
 
     /**
      * The arm's segments that hold one object with the other arm of its group
@@ -223,5 +218,13 @@ export namespace IAutoMovieMotionHumanArmCarry {
       end: IAutoMovieQuaternion,
       weight: number,
     ): IAutoMovieQuaternion;
+  }
+
+  /** One element of `rests` of `ICarry`. */
+  export interface ICarryRest {
+    /** Arm segment resting on another bone of the same body. */
+    part: "upperArm" | "lowerArm";
+    /** Bone id of the same body on which the arm segment rests. */
+    on: string;
   }
 }

@@ -28,33 +28,31 @@ export function lowerSoftFurnishing(
    * Create the explicit computation status and unsupported-case report for this
    * furnishing domain.
    */
-  const analysis: (
+  function analysis(
     status: AutoMovieSoftAnalysisStatus,
     reason: string | null,
-    unsupported?: string[],
-  ) => IAutoMovieSoftAnalysis = (
-    status: IAutoMovieSoftAnalysis["status"],
-    reason: string | null,
     unsupported: string[] = [],
-  ): IAutoMovieSoftAnalysis => ({
-    domain: domain.id,
-    kind: "soft-body",
-    status,
-    reason,
-    unsupported,
-  });
-  const frame: (
+  ): IAutoMovieSoftAnalysis {
+    return {
+      domain: domain.id,
+      kind: "soft-body",
+      status,
+      reason,
+      unsupported,
+    };
+  }
+  function frame(
     report: IAutoMovieSoftAnalysis,
     state: IAutoMovieSoftBodyState | null,
-  ) => IAutoMovieSoftFurnishingFrame = (
-    report: IAutoMovieSoftAnalysis,
-    state: IAutoMovieSoftBodyState | null,
-  ): IAutoMovieSoftFurnishingFrame => ({
-    furnishing: furnishing.id,
-    analysis: report,
-    state,
-    surface: state === null ? null : softBodySurfaceGeometry({ domain, state }),
-  });
+  ): IAutoMovieSoftFurnishingFrame {
+    return {
+      furnishing: furnishing.id,
+      analysis: report,
+      state,
+      surface:
+        state === null ? null : softBodySurfaceGeometry({ domain, state }),
+    };
+  }
 
   // The two records arrive separately, so the pairing is checked rather than
   // trusted: solving one panel under another furnishing's identity would
@@ -104,27 +102,7 @@ export function lowerSoftFurnishing(
       analysis("rest", null),
       simulateSoftBody(domain, 0, furnishing.state),
     );
-  // Every remaining mode is checked by name rather than assumed. Falling
-  // through to a solve would let a mode nobody recognises claim to have been
-  // simulated, which is the same silent success this whole record exists to
-  // refuse — and the one an `else` is cheapest to write.
-  if (furnishing.mode !== "simulated")
-    return frame(
-      analysis(
-        "not-run",
-        `soft furnishing "${furnishing.id}" asks for mode "${String(furnishing.mode)}", which is not a mode this tier evaluates`,
-      ),
-      null,
-    );
-  const step: number | null = softBodyStepAt(domain, props.time);
-  if (step === null)
-    return frame(
-      analysis(
-        "not-run",
-        `soft furnishing "${furnishing.id}" was asked for a shot second that is not a real number`,
-      ),
-      null,
-    );
+  const step: number = softBodyStepAt(domain, props.time);
   if (step > domain.solver.maxSteps)
     return frame(
       analysis(

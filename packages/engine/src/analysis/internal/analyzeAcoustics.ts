@@ -13,11 +13,11 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { assertAnalysisTargets } from "./assertAnalysisTargets";
-import { analysisMetric } from "./analysisMetric";
-import { analysisSettingsTargets } from "./analysisSettingsTargets";
 import { AutoMovieEngineAnalysisMaxSamples } from "../AutoMovieEngineAnalysisMaxSamples";
 import { AutoMovieEngineSabineConstant } from "../AutoMovieEngineSabineConstant";
+import { analysisMetric } from "./analysisMetric";
+import { analysisSettingsTargets } from "./analysisSettingsTargets";
+import { assertAnalysisTargets } from "./assertAnalysisTargets";
 import { sealAnalysisRun } from "./sealAnalysisRun";
 import { warnAnalysisTargetKeys } from "./warnAnalysisTargetKeys";
 
@@ -180,20 +180,10 @@ export function analyzeAcoustics(
           0,
         ) / transmissionArea;
 
-  const metric: (entry: {
-    key: string;
-    unit: string;
-    value: number | null;
-    gap?: IAutoMovieAnalysisMetricGap;
-    status?: "unsupported" | "not-run";
-  }) => IAutoMovieAnalysisMetric = (entry: {
-    key: string;
-    unit: string;
-    value: number | null;
-    gap?: IAutoMovieAnalysisMetricGap;
-    status?: "unsupported" | "not-run";
-  }): IAutoMovieAnalysisMetric =>
-    analysisMetric({
+  function metric(
+    entry: IAnalyzeAcousticsMetricEntry,
+  ): IAutoMovieAnalysisMetric {
+    return analysisMetric({
       key: entry.key,
       unit: entry.unit,
       value: entry.value,
@@ -202,6 +192,7 @@ export function analyzeAcoustics(
       gap: entry.gap,
       status: entry.status,
     });
+  }
 
   const metrics: IAutoMovieAnalysisMetric[] = [
     metric({ key: "room.absorptionArea", unit: "m2sab", value: absorption }),
@@ -270,7 +261,7 @@ export function analyzeAcoustics(
                 reason:
                   "every declared partition transmits nothing at all, so the composite loss is unbounded rather than large",
                 remedy:
-                  "declare the finite sound reduction index each partition actually achieves",
+                  "declare the bounded sound reduction index each partition actually achieves",
               }
             : undefined,
     }),
@@ -319,7 +310,7 @@ export function analyzeAcoustics(
         "Sabine A=sum(S*alpha), T60=0.161V/A, room constant R=A/(1-alpha_mean), Lp=10log10(sum 10^(Lw/10)*(Q/(4 pi r^2)+4/R)), composite tau-weighted transmission loss; no impulse response, so speech intelligibility is unsupported",
     },
     settings: acousticSettings(request),
-    outcome: { status: "solved", metrics, samples, warnings },
+    outcome: { success: true, metrics, samples, warnings },
   });
 }
 
@@ -338,15 +329,11 @@ const EPSILON: number = 1e-12;
  * accumulator; the caller owns the borrowed lists and handles nonfinite derived
  * levels.
  */
-const directField: (
+function directField(
   sources: readonly IAutoMovieAcousticSource[],
   powers: readonly number[],
   receiver: IAutoMovieAcousticReceiver,
-) => number = (
-  sources: readonly IAutoMovieAcousticSource[],
-  powers: readonly number[],
-  receiver: IAutoMovieAcousticReceiver,
-): number => {
+): number {
   let energy: number = 0;
   sources.forEach((source: IAutoMovieAcousticSource, index: number): void => {
     const distance: number = AutoMovieEngineVector3.length(
@@ -361,11 +348,11 @@ const directField: (
       (4 * Math.PI * distance * distance);
   });
   return energy;
-};
+}
 
 /*
  * Check headers, positive volume/surface areas, absorption fractions,
- * nonnegative transmission loss, finite source fields and receiver positions;
+ * nonnegative transmission loss and source fields and receiver positions;
  * per-list ids are unique and receiver count is capped. Throws the first defect
  * without modifying inputs; nested typed shape is assumed and derived energy is
  * unchecked.
@@ -373,9 +360,7 @@ const directField: (
  * Linear member/target scans use per-list id sets, released on return or throw;
  * no validation result persists across studies.
  */
-const validateAcousticRequest: (request: IAutoMovieAcousticRequest) => void = (
-  request: IAutoMovieAcousticRequest,
-): void => {
+function validateAcousticRequest(request: IAutoMovieAcousticRequest): void {
   for (const [label, value] of [
     ["subject", request.subject],
     ["input revision", request.inputRevision],
@@ -384,7 +369,7 @@ const validateAcousticRequest: (request: IAutoMovieAcousticRequest) => void = (
       throw new Error(`an acoustic study must state a non-blank ${label}`);
   if (request.volume <= 0)
     throw new Error(
-      `a room volume must be a finite number above zero, but was ${request.volume}`,
+      `a room volume must be above zero, but was ${request.volume}`,
     );
   if (request.surfaces.length === 0)
     throw new Error("an acoustic study needs at least one absorbing surface");
@@ -395,7 +380,7 @@ const validateAcousticRequest: (request: IAutoMovieAcousticRequest) => void = (
     surfaces.add(surface.id);
     if (surface.area <= 0)
       throw new Error(
-        `acoustic surface "${surface.id}" area must be a finite number above zero, but was ${surface.area}`,
+        `acoustic surface "${surface.id}" area must be above zero, but was ${surface.area}`,
       );
     if (surface.absorption < 0 || surface.absorption > 1)
       throw new Error(
@@ -409,7 +394,7 @@ const validateAcousticRequest: (request: IAutoMovieAcousticRequest) => void = (
     partitions.add(partition.id);
     if (partition.area <= 0)
       throw new Error(
-        `acoustic partition "${partition.id}" area must be a finite number above zero, but was ${partition.area}`,
+        `acoustic partition "${partition.id}" area must be above zero, but was ${partition.area}`,
       );
     if (partition.transmissionLoss < 0)
       throw new Error(
@@ -423,7 +408,7 @@ const validateAcousticRequest: (request: IAutoMovieAcousticRequest) => void = (
     sources.add(source.id);
     if (source.directivity <= 0)
       throw new Error(
-        `acoustic source "${source.id}" directivity must be a finite number above zero, but was ${source.directivity}`,
+        `acoustic source "${source.id}" directivity must be above zero, but was ${source.directivity}`,
       );
   }
   if (request.receivers.length > AutoMovieEngineAnalysisMaxSamples)
@@ -437,7 +422,7 @@ const validateAcousticRequest: (request: IAutoMovieAcousticRequest) => void = (
     receivers.add(receiver.id);
   }
   assertAnalysisTargets(request.targets);
-};
+}
 
 /*
  * Serialize the study's physical fields and projected targets in fixed
@@ -448,10 +433,8 @@ const validateAcousticRequest: (request: IAutoMovieAcousticRequest) => void = (
  * Linear encoded-entry/text work creates temporary mapped records and one
  * returned string, with no cache or retained request after hashing.
  */
-const acousticSettings: (request: IAutoMovieAcousticRequest) => string = (
-  request: IAutoMovieAcousticRequest,
-): string =>
-  JSON.stringify({
+function acousticSettings(request: IAutoMovieAcousticRequest): string {
+  return JSON.stringify({
     volume: request.volume,
     surfaces: request.surfaces.map(
       (surface: IAutoMovieAcousticSurface): IAutoMovieAcousticSurface => ({
@@ -485,3 +468,12 @@ const acousticSettings: (request: IAutoMovieAcousticRequest) => string = (
     ),
     targets: analysisSettingsTargets(request.targets),
   });
+}
+
+interface IAnalyzeAcousticsMetricEntry {
+  key: string;
+  unit: string;
+  value: number | null;
+  gap?: IAutoMovieAnalysisMetricGap;
+  status?: "unsupported" | "not-run";
+}

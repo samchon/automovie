@@ -3,7 +3,7 @@ import {
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstanceSetDesign,
   IAutoMovieQuaternion,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
@@ -33,7 +33,7 @@ import {
 export function validateBuiltPopulation(
   population: Pick<IAutoMovieBuiltPopulation, "set" | "prototypeBounds">,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   validatePrototypeBounds(
     population.prototypeBounds,
@@ -53,15 +53,11 @@ const UNIT_QUATERNION_EPSILON: number = 1e-6;
  */
 const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
 
-const validatePrototypeBounds: (
+function validatePrototypeBounds(
   bounds: IAutoMovieBuiltPopulation["prototypeBounds"],
   path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  bounds: IAutoMovieBuiltPopulation["prototypeBounds"],
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   for (const axis of AXES)
     ordered(
       bounds.min[axis],
@@ -70,17 +66,13 @@ const validatePrototypeBounds: (
       `population prototype ${axis} bounds`,
       collector,
     );
-};
+}
 
-const validateSet: (
+function validateSet(
   set: IAutoMovieInstanceSetDesign,
   path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  set: IAutoMovieInstanceSetDesign,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   positiveInteger(
     set.count,
     `${path}.count`,
@@ -89,17 +81,13 @@ const validateSet: (
   );
   validateVariation(set.variation, `${path}.variation`, collector);
   validateLayout(set, `${path}.layout`, collector);
-};
+}
 
-const validateVariation: (
+function validateVariation(
   variation: IAutoMovieInstanceSetDesign["variation"],
   path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  variation: IAutoMovieInstanceSetDesign["variation"],
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   positive(
     variation.scale.min,
     `${path}.scale.min`,
@@ -147,7 +135,7 @@ const validateVariation: (
     variation.rotationDeg;
   if (rotation !== undefined)
     for (const axis of AXES) {
-      const range: { min: number; max: number } = rotation[axis];
+      const range: IValidateVariationRange = rotation[axis];
       ordered(
         range.min,
         range.max,
@@ -156,17 +144,13 @@ const validateVariation: (
         collector,
       );
     }
-};
+}
 
-const validateLayout: (
+function validateLayout(
   set: IAutoMovieInstanceSetDesign,
   path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  set: IAutoMovieInstanceSetDesign,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   const layout: IAutoMovieInstanceSetDesign["layout"] = set.layout;
   if (layout.kind === "along-route") {
     collector.push(
@@ -270,19 +254,14 @@ const validateLayout: (
       `a ${layout.kind} population's own lattice holds ${capacity} slots, which cannot carry its ${set.count}`,
       capacity,
     );
-};
+}
 
-const positiveInteger: (
+function positiveInteger(
   value: number,
   path: string,
   label: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   if (value <= 0)
     collector.push(
       "range",
@@ -290,24 +269,18 @@ const positiveInteger: (
       `${label} must be an integer > 0, but was ${value}`,
       value,
     );
-};
+}
 
 /*
- * Report a range whose finite minimum lies above its finite maximum.
+ * Report a range whose minimum lies above its maximum.
  */
-const ordered: (
+function ordered(
   min: number,
   max: number,
   path: string,
   label: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  min: number,
-  max: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   if (min > max)
     collector.push(
       "range",
@@ -315,42 +288,32 @@ const ordered: (
       `${label} must be ordered, but ${min} is above ${max}`,
       { min, max },
     );
-};
+}
 
 /*
  * A missing value is reported like a non-positive one, for unvalidated JSON.
  */
-const positive: (
+function positive(
   value: number | undefined,
   path: string,
   label: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number | undefined,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   if (value === undefined || value <= 0)
     collector.push(
       "range",
       path,
-      `${label} must be a finite number > 0, but was ${value}`,
+      `${label} must be > 0, but was ${value}`,
       value ?? null,
     );
-};
+}
 
-const unitQuaternion: (
+function unitQuaternion(
   value: IAutoMovieQuaternion,
   path: string,
   label: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  value: IAutoMovieQuaternion,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   const norm: number = Math.hypot(value.x, value.y, value.z, value.w);
   if (Math.abs(norm - 1) > UNIT_QUATERNION_EPSILON)
     collector.push(
@@ -359,4 +322,9 @@ const unitQuaternion: (
       `${label} must be a unit quaternion, but its norm was ${norm}`,
       value,
     );
-};
+}
+
+interface IValidateVariationRange {
+  min: number;
+  max: number;
+}

@@ -31,16 +31,19 @@ import { applyTransform } from "./applyTransform";
  * time: a light nothing addresses is written back to where the scene staged it
  * rather than holding wherever the previous frame left it.
  */
-export const applyLightState: (
+export function applyLightState(
   target: THREE.Light,
   light: IAutoMovieLight,
-) => void = (target: THREE.Light, light: IAutoMovieLight): void => {
+): void {
   applyTransform(target, light.transform);
   target.color.setRGB(light.color.r, light.color.g, light.color.b);
   target.intensity = light.intensity;
   if (light.type === "point" && AutoMovieRenderThreeKind.isPointLight(target))
     target.distance = light.range;
-  else if (light.type === "spot" && AutoMovieRenderThreeKind.isSpotLight(target)) {
+  else if (
+    light.type === "spot" &&
+    AutoMovieRenderThreeKind.isSpotLight(target)
+  ) {
     target.distance = light.range;
     target.angle = (light.coneAngle * Math.PI) / 180;
   } else if (
@@ -54,4 +57,4 @@ export const applyLightState: (
     target.width = light.width;
     target.height = light.height;
   }
-};
+}

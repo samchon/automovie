@@ -27,38 +27,22 @@ export function compileRecoverySupportLoft(
     "image-support-loft-v1";
   try {
     if (
-      !recipe ||
-      recipe.family !== "finite-view-convex-support" ||
       !recipe.objectId.trim() ||
       !recipe.frame.trim() ||
-      !recipe.loft ||
       !recipe.loft.spans.length ||
-      !recipe.dimensions ||
       ![
         recipe.dimensions.widthScale,
         recipe.dimensions.depthScale,
         recipe.dimensions.heightScale,
       ].every((scale: number): boolean => scale >= 0.25 && scale <= 4) ||
-      recipe.coverage?.lateralSurface !==
-        "inferred-finite-view-convex-support" ||
-      recipe.coverage.endCaps !== "unobserved" ||
-      recipe.coverage.interior !== "unobserved" ||
-      recipe.coverage.hiddenConcavities !== "unobserved" ||
-      recipe.coverage.cameras !== "supplied" ||
-      recipe.coverage.enclosure !== "not-certified" ||
-      !budget ||
       budget.maxPlanes < 3 ||
       recipe.loft.planes.length > budget.maxPlanes
     )
       throw new Error(
-        "invalid-support-recipe: support coefficients, independent scales and explicit unknown coverage required",
+        "invalid-support-recipe: named object and frame, support spans, independent scales and a plane budget required",
       );
     for (const plane of recipe.loft.planes)
-      if (
-        !plane ||
-        plane.normal.length !== 2 ||
-        Math.abs(Math.hypot(...plane.normal) - 1) > 64 * Number.EPSILON
-      )
+      if (Math.abs(Math.hypot(...plane.normal) - 1) > 64 * Number.EPSILON)
         throw new Error(
           "invalid-support-recipe: original plane normals must already be unit vectors",
         );
@@ -111,7 +95,8 @@ export function compileRecoverySupportLoft(
       });
     return {
       operator,
-      status: "partial",
+      success: true,
+      type: "partial",
       diagnostics: [
         "Finite-view convex support approximation; physical concavity, end caps and interior remain unobserved, and enclosure is not certified",
       ],
@@ -149,7 +134,8 @@ export function compileRecoverySupportLoft(
   } catch (failure: unknown) {
     return {
       operator,
-      status: "refused",
+      success: false,
+      type: "refused",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

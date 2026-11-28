@@ -200,26 +200,30 @@ export namespace kiss {
     );
     const mouth: ReturnType<typeof HumanTrunk.preparePoint> =
       HumanTrunk.preparePoint(body, "mouth");
-    const miss = (s: Omit<IAutoMovieMotionHumanKiss.ISolved, "miss">): number =>
-      AutoMovieEngineVector3.distance(mouth(postureAt(s), resolution), at);
-    const least = (
+    function miss(s: Omit<IAutoMovieMotionHumanKiss.ISolved, "miss">): number {
+      return AutoMovieEngineVector3.distance(
+        mouth(postureAt(s), resolution),
+        at,
+      );
+    }
+    function least(
       candidates: Iterable<Omit<IAutoMovieMotionHumanKiss.ISolved, "miss">>,
-    ): IAutoMovieMotionHumanKiss.ISolved => {
+    ): IAutoMovieMotionHumanKiss.ISolved {
       let best: IAutoMovieMotionHumanKiss.ISolved | null = null;
       for (const c of candidates) {
         const m: number = miss(c);
         if (best === null || m < best.miss) best = { ...c, miss: m };
       }
       return best!;
-    };
-    const span = (from: number, to: number, step: number): number[] => {
+    }
+    function span(from: number, to: number, step: number): number[] {
       const out: number[] = [];
       for (let v: number = from; v <= to; v += step) out.push(v);
       return out;
-    };
-    const sagittal = (
+    }
+    function sagittal(
       s: IAutoMovieMotionHumanKiss.ISolved,
-    ): IAutoMovieMotionHumanKiss.ISolved => {
+    ): IAutoMovieMotionHumanKiss.ISolved {
       const coarse: IAutoMovieMotionHumanKiss.ISolved = least([
         s,
         ...span(-10, 45, 5).flatMap((pitch: number) =>
@@ -235,7 +239,7 @@ export namespace kiss {
             ),
         ),
       ]);
-    };
+    }
     const neutral: IAutoMovieMotionHumanKiss.ISolved = {
       pitch: 0,
       roll: 0,
@@ -365,14 +369,15 @@ export namespace kiss {
       Omit<IAutoMovieMotionHumanKiss.ISolved, "miss">
     > {
       yield lifted;
-      const nearby = (
+      function nearby(
         angle: number,
         minimum: number,
         maximum: number,
-      ): number[] =>
-        span(angle - 1, angle + 1, 0.5).filter(
+      ): number[] {
+        return span(angle - 1, angle + 1, 0.5).filter(
           (value: number): boolean => value >= minimum && value <= maximum,
         );
+      }
       const pitches: number[] = nearby(lifted.pitch, -10, 45);
       const rolls: number[] = nearby(lifted.roll, -ROLL, ROLL);
       const flexions: number[] = span(
@@ -464,12 +469,13 @@ export namespace kiss {
     // The body at a share of the kiss: risen, leaned from the hips and,
     // standing, lowered onto the planted legs: the one model the solve
     // scores (`kissBody`).
-    const written = (
+    function written(
       posture: IAutoMovieMotionHumanPosture,
       s: IAutoMovieMotionHumanKiss.ISolved,
       k: number,
-    ): IAutoMovieMotionHumanPosture =>
-      kissBody(body, posture, stance, s, k, seated);
+    ): IAutoMovieMotionHumanPosture {
+      return kissBody(body, posture, stance, s, k, seated);
+    }
     const clock: IAutoMovieMotionClock = shared ?? solo();
     const solved: IAutoMovieMotionHumanKiss.ISolved = solve(
       context,
@@ -513,8 +519,9 @@ export namespace kiss {
         ),
       );
     }
-    const share = (seconds: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+    function share(seconds: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+    }
     const head = AutoMovieMotionHumanHead.share(0, solved.flexion);
     const turn = AutoMovieMotionHumanHead.share(2, solved.twist ?? twist);
     return composeMotionHumanAction({

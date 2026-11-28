@@ -123,13 +123,12 @@ function gateCoverage(
           intent.camera,
         );
       else covered.set(intent.camera, index);
-      const usable: { framed: boolean; moved: boolean } =
-        validatePerformShotFraming(
-          context.out,
-          path,
-          intent.framing,
-          intent.move,
-        );
+      const usable: IGateCoverageUsable = validatePerformShotFraming(
+        context.out,
+        path,
+        intent.framing,
+        intent.move,
+      );
       const subject: IAutoMovieVector3 | null = resolvePerformShotTarget(
         context,
         {
@@ -163,11 +162,16 @@ function validateFramingCamera(
   camera: IAutoMovieCamera,
   path: string,
 ): void {
-  if (!(camera.fovY > 0 && camera.fovY < 180))
+  if (camera.fovY <= 0 || camera.fovY >= 180)
     context.out.push(
       "range",
       `${path}.fovY`,
       `a camera that frames must have a vertical field of view within (0, 180)°, but "${describeInvalidValue(camera.id)}" has ${describeInvalidValue(camera.fovY)}`,
       camera.fovY,
     );
+}
+
+interface IGateCoverageUsable {
+  framed: boolean;
+  moved: boolean;
 }

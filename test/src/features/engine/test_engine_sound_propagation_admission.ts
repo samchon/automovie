@@ -72,8 +72,8 @@ export function test_engine_sound_propagation_admission(): void {
     { assumptions: true, outside: true, coefficient: true },
   );
 
-  const propagate: (
-    values?: Partial<
+  function propagate(
+    values: Partial<
       Pick<
         Parameters<typeof AutoMovieEngineSound.deriveSoundPropagation>[0],
         | "distanceMeters"
@@ -82,19 +82,10 @@ export function test_engine_sound_propagation_admission(): void {
         | "fps"
         | "totalFrames"
       >
-    >,
-    selected?: IAutoMovieSoundPropagationProfile,
-  ) => ReturnType<typeof AutoMovieEngineSound.deriveSoundPropagation> = (
-    values: Partial<{
-      distanceMeters: number;
-      emissionFrame: number;
-      segmentEndFrame: number;
-      fps: number;
-      totalFrames: number;
-    }> = {},
+    > = {},
     selected: IAutoMovieSoundPropagationProfile = profile(),
-  ): ReturnType<typeof AutoMovieEngineSound.deriveSoundPropagation> =>
-    AutoMovieEngineSound.deriveSoundPropagation({
+  ): ReturnType<typeof AutoMovieEngineSound.deriveSoundPropagation> {
+    return AutoMovieEngineSound.deriveSoundPropagation({
       distanceMeters: 1,
       emissionFrame: 0,
       segmentEndFrame: 2,
@@ -103,6 +94,7 @@ export function test_engine_sound_propagation_admission(): void {
       profile: selected,
       ...values,
     });
+  }
 
   TestValidator.equals(
     "every numeric and profile precondition refuses its negative boundary",
@@ -139,7 +131,7 @@ export function test_engine_sound_propagation_admission(): void {
       speedZero: throwsError(
         (): ReturnType<typeof propagate> =>
           propagate({}, { ...profile(), speedOfSoundMetersPerSecond: 0 }),
-        "speed must be finite and positive",
+        "speed must be positive",
       ),
       blankAssumption: throwsError(
         (): ReturnType<typeof propagate> =>
@@ -158,7 +150,7 @@ export function test_engine_sound_propagation_admission(): void {
               },
             },
           ),
-        "absorption must be finite",
+        "absorption must be non-negative",
       ),
     },
     {

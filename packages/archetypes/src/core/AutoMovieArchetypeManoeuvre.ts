@@ -138,7 +138,7 @@ export namespace AutoMovieArchetypeManoeuvre {
     range: ISpeedRange,
     step: number,
   ): AutoMovieArchetypeCourse.ISample[][] {
-    if (!(wheel.files >= 1))
+    if (wheel.files < 1)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -247,7 +247,7 @@ export namespace AutoMovieArchetypeManoeuvre {
     to: number,
     step: number,
   ): IWindow[] {
-    const inside: (seconds: number) => boolean = (seconds: number): boolean => {
+    function inside(seconds: number): boolean {
       const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
       const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         state.placement.rotation,
@@ -262,7 +262,7 @@ export namespace AutoMovieArchetypeManoeuvre {
       return (
         Math.abs(((((bearing - heading) % 360) + 540) % 360) - 180) <= half
       );
-    };
+    }
     const times: number[] = [];
     for (let k: number = 0; from + k * step < to; ++k)
       times.push(from + k * step);
@@ -300,7 +300,7 @@ function rate(
   archetype: string,
   arc: AutoMovieArchetypeManoeuvre.IArc,
 ): number {
-  if (!(arc.end > arc.start && arc.radius > 0))
+  if (arc.end <= arc.start || arc.radius <= 0)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,
@@ -369,10 +369,10 @@ function sampled(
   at: (u: number) => IAutoMovieVector3,
 ): AutoMovieArchetypeCourse.ISample[] {
   const samples: AutoMovieArchetypeCourse.ISample[] = [];
-  const push: (seconds: number) => void = (seconds: number): void => {
+  function push(seconds: number): void {
     const point: IAutoMovieVector3 = at((seconds - from) / (to - from));
     samples.push({ seconds, x: point.x, y: point.y, z: point.z });
-  };
+  }
   for (let k: number = 0; from + k * step < to; ++k) push(from + k * step);
   push(to);
   return samples;

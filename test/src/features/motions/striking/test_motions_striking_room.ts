@@ -1,17 +1,17 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  StrikingRoom
-} from "../../../../../packages/motions/src/striking/internal/StrikingRoom";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingRoom } from "../../../../../packages/motions/src/striking/internal/StrikingRoom";
 import { nclose } from "../../internal/nclose";
 
 /** The clearance to a wall at z = 1 of a sample swept along +Z. */
-const WALL = (
+function WALL(
   point: IAutoMovieVector3,
   radius: number,
   distance: number,
-): number => 1 - (point.z + distance) - radius;
+): number {
+  return 1 - (point.z + distance) - radius;
+}
 
 /** A feint along +Z from (0, 1.5, 0) to 0.8 m, aimed at 1 m, declared 0.6. */
 const FEINT: StrikingRoom.IFeint = {

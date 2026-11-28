@@ -3,12 +3,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -52,7 +51,7 @@ export function baseballCases(
       "battingStance",
     ] as IAutoMovieMotionHumanBaseball.Kind[]) {
       const name: string = `baseball-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -67,7 +66,9 @@ export function baseballCases(
               proficiency: { level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("baseball", { kind }).node,
+          composition: AutoMovieMotionHumanChain.subject("a").act("baseball", {
+            kind,
+          }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -77,8 +78,9 @@ export function baseballCases(
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const mid: number = (ready + relax) / 2;
       const bones = performance.bones("a", mid);
-      const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        bones.get(bone)!.worldPosition;
+      function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bones.get(bone)!.worldPosition;
+      }
       const palm = { surface: "palm", shape: "flat" } as const;
       const off = everydayVerdicts.grounded(performance, "a", body);
       const verdicts: IMotionCaptureCase.IVerdict[] = [
@@ -121,7 +123,12 @@ export function baseballCases(
           verdicts.push(
             everydayVerdicts.within(
               "fists apart on the handle",
-              AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at("leftHand"), at("rightHand"))),
+              AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(
+                  at("leftHand"),
+                  at("rightHand"),
+                ),
+              ),
               m.hand,
               "mm",
             ),

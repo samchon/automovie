@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -120,26 +123,26 @@ export namespace HumanSwordLanding {
     props: IProps,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const { tool, back, target, reach, travel, posture }: IProps = props;
-    const leaning: (
+    function leaning(
       lean: number,
       turn: number,
-    ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = (
-      lean: number,
-      turn: number,
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-      StrikingHeld.hand(
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+      return StrikingHeld.hand(
         tool,
         back,
         target,
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.fromAxisAngle(travel, turn),
           AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(target, reach)),
+            AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.subtract(target, reach),
+            ),
             AutoMovieEngineVector3.scale(travel, lean),
           ),
         ),
         travel,
       );
+    }
     const turned: [number, number][] = TURNS.flatMap(
       (turn: number): [number, number][] =>
         LEANS.map((lean: number): [number, number] => [lean, turn]),
@@ -162,9 +165,9 @@ export namespace HumanSwordLanding {
       .map((c: [[number, number], number]): [number, number] => c[0]);
     // The line leaned further, `tilt` degrees inside `cone`
     // toward `around`, and an edgeless tool rolled `roll` degrees about it.
-    const free = (
+    function free(
       values: readonly number[],
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       const [lean, turn, roll, tilt, around] = values as readonly [
         number,
         number,
@@ -186,16 +189,22 @@ export namespace HumanSwordLanding {
       );
       const leant: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.fromAxisAngle(run, around),
-        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt), run),
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt),
+          run,
+        ),
       );
       return StrikingHeld.hand(
         tool,
         back,
         target,
         leant,
-        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(leant, roll), travel),
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.fromAxisAngle(leant, roll),
+          travel,
+        ),
       );
-    };
+    }
     // Off the line: the line leaned inside the cone and an edgeless tool
     // rolled, the least strained first (`StrikingRoll.strain`), the
     // `StrikingRoll.TRIED` best of them.

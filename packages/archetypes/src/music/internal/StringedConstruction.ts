@@ -1,10 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeInstrument } from "../AutoMovieArchetypeInstrument";
 
 /*
@@ -34,11 +32,7 @@ export namespace StringedConstruction {
    * soundboard's plane; `head`, its headstock's length; `scroll`, a violin's
    * pegbox and scroll length.
    */
-  export const ESTIMATES: Readonly<{
-    neck: number;
-    head: number;
-    scroll: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     neck: 0.022,
     head: 0.19,
     scroll: 0.09,
@@ -79,8 +73,9 @@ export namespace StringedConstruction {
     const saddleX: number = nutX - scale;
     const nutWidth: number = d.nut!;
     const saddleWidth: number = d.saddle!;
-    const boardWidth = (x: number): number =>
-      nutWidth + ((saddleWidth - nutWidth) * (nutX - x)) / scale;
+    function boardWidth(x: number): number {
+      return nutWidth + ((saddleWidth - nutWidth) * (nutX - x)) / scale;
+    }
     builder.box(
       "body",
       v(d.bodyLength!, top, d.bodyWidth!),
@@ -217,6 +212,13 @@ export namespace StringedConstruction {
       aperture: thick,
       length: nutX,
     });
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    neck: number;
+    head: number;
+    scroll: number;
   }
 }
 

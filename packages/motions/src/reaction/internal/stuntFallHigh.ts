@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStuntFall,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -58,10 +59,12 @@ export function stuntFallHigh(
 
   // The landing: a pad's top or the ground, and the hips' height on it.
   const top: string = p.top ?? "surface";
+  const reader: IAutoMovieMotionHumanPropReader | undefined =
+    p.pad === undefined ? undefined : context.prop(p.pad);
   const pad: HumanMaterialContact.ISite | undefined =
-    p.pad === undefined
+    reader === undefined
       ? undefined
-      : HumanMaterialContact.prepare(context.prop(p.pad), top, context.start);
+      : HumanMaterialContact.prepare(reader, top, context.start);
   if (p.pad !== undefined && pad === undefined)
     throw refusal("top", top, `${p.pad} has no dimensioned top ${top}`);
   if (
@@ -77,7 +80,7 @@ export function stuntFallHigh(
   const descend: boolean = p.descender !== undefined;
   const target: number = base + (descend ? body.measure.hipHeight : FLAT);
   const drop: number = hips0.y - target;
-  if (!(drop > 0))
+  if (drop <= 0)
     throw refusal(
       "pad",
       p.pad ?? "ground",
@@ -89,14 +92,20 @@ export function stuntFallHigh(
   const free: number = Math.min(drop, (cap * cap) / (2 * g));
   const nominal: number = Math.sqrt((2 * free) / g) + (drop - free) / cap;
   const capTime: number = cap / g;
-  const heightAt = (t: number): number =>
-    t <= capTime
+  function heightAt(t: number): number {
+    return t <= capTime
       ? hips0.y - 0.5 * g * t * t
       : hips0.y - (cap * cap) / (2 * g) - cap * (t - capTime);
-  const hipsAt = (time: number): IAutoMovieVector3 => ({
-    ...AutoMovieEngineVector3.add(hips0, AutoMovieEngineVector3.scale(v0, time)),
-    y: heightAt(time),
-  });
+  }
+  function hipsAt(time: number): IAutoMovieVector3 {
+    return {
+      ...AutoMovieEngineVector3.add(
+        hips0,
+        AutoMovieEngineVector3.scale(v0, time),
+      ),
+      y: heightAt(time),
+    };
+  }
   const lying: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
@@ -112,7 +121,7 @@ export function stuntFallHigh(
   };
   const uprightOffset: IAutoMovieVector3 = stuntFallPose.offset(body, upright);
 
-  const flying = (time: number): IAutoMovieMotionHumanPosture => {
+  function flying(time: number): IAutoMovieMotionHumanPosture {
     const hips: IAutoMovieVector3 = hipsAt(time);
     const a: IAutoMovieMotionHumanPosture = stuntFallPose.at(
       upright,
@@ -125,18 +134,29 @@ export function stuntFallHigh(
       stuntFallPose.at(lying, hips, flatOffset),
       AutoMovieEngineMotionSampling.minimumJerkShare(time / nominal),
     );
-  };
+  }
   const exterior:
     | ReturnType<typeof HumanMaterialContact.preparePosture>
     | undefined =
     pad === undefined ? undefined : HumanMaterialContact.preparePosture(body);
-  const observation = (
-    shape: IAutoMovieMotionHumanPosture,
-    time: number,
-  ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
+  // A pad proven at rest through the settle is read once.
+  const landing: HumanMaterialContact.ISite | undefined =
     pad === undefined
       ? undefined
-      : exterior!(shape, pad.at(context.start + time));
+      : HumanMaterialContact.still(
+          reader!,
+          pad,
+          context.start,
+          context.start + nominal + SETTLE,
+        );
+  function observation(
+    shape: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
+    return landing === undefined
+      ? undefined
+      : exterior!(shape, landing.at(context.start + time));
+  }
   const arrival: ReturnType<typeof HumanMaterialContact.arrival> =
     pad === undefined
       ? undefined
@@ -156,8 +176,13 @@ export function stuntFallHigh(
   const endpoint: IAutoMovieMotionHumanPosture = descend
     ? { ...stand.posture(body, { ...touch, y: base }, yaw), limbs: {} }
     : stuntFallPose.at(lying, touch, flatOffset);
-  const settled = (time: number): IAutoMovieMotionHumanPosture =>
-    stuntFallPose.blend(contacted, endpoint, AutoMovieEngineMotionSampling.minimumJerkShare(time / SETTLE));
+  function settled(time: number): IAutoMovieMotionHumanPosture {
+    return stuntFallPose.blend(
+      contacted,
+      endpoint,
+      AutoMovieEngineMotionSampling.minimumJerkShare(time / SETTLE),
+    );
+  }
   const fit: ((seconds: number) => number[]) | undefined =
     pad === undefined
       ? undefined
@@ -190,7 +215,11 @@ export function stuntFallHigh(
     if (fit === undefined) return shown;
     const sink: number = descend
       ? 0
-      : YIELD * Math.sin(Math.PI * AutoMovieEngineMotionSampling.minimumJerkShare(time / SETTLE));
+      : YIELD *
+        Math.sin(
+          Math.PI *
+            AutoMovieEngineMotionSampling.minimumJerkShare(time / SETTLE),
+        );
     shown.root.y -= fit(time)[0]! + sink;
     return shown;
   };
@@ -273,7 +302,11 @@ const SETTLE: number = 0.4;
 /*
  * The high fall's refusal.
  */
-function refusal(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
+function refusal(
+  axis: string,
+  value: unknown,
+  reason: string,
+): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "reach",
     axis,

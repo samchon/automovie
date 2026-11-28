@@ -1,5 +1,7 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -45,7 +47,8 @@ export namespace HumanLinkCertificate {
     for (const solid of solids) {
       least = Math.min(
         least,
-        AutoMovieEnginePhysics.physicalShapeGjk(solid, shape, floor + offset).lower - offset,
+        AutoMovieEnginePhysics.physicalShapeGjk(solid, shape, floor + offset)
+          .lower - offset,
       );
       if (least < floor) return least;
     }
@@ -74,20 +77,20 @@ export namespace HumanLinkCertificate {
     const theirs: AutoMovieEnginePhysicsGjkTypes.ISolid[] = b.shapes.map(
       (
         shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-      ): AutoMovieEnginePhysicsGjkTypes.ISolid => AutoMovieEnginePhysics.physicalShapeGjkSolid(b.pose, shape),
+      ): AutoMovieEnginePhysicsGjkTypes.ISolid =>
+        AutoMovieEnginePhysics.physicalShapeGjkSolid(b.pose, shape),
     );
     let least: number = Infinity;
     for (const shape of a.shapes) {
-      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-        a.pose,
-        shape,
-      );
+      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
+        AutoMovieEnginePhysics.physicalShapeGjkSolid(a.pose, shape);
       for (const other of theirs) {
         least = Math.min(
           least,
-          AutoMovieEnginePhysics.physicalShapeGjk(solid, other, offset).lower - offset,
+          AutoMovieEnginePhysics.physicalShapeGjk(solid, other, offset).lower -
+            offset,
         );
-        if (!(least > 0)) return least;
+        if (least <= 0) return least;
       }
     }
     return least;

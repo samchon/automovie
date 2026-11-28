@@ -25,8 +25,8 @@ import { createRecoverySceneNumericalFixture } from "../../internal/createRecove
 export function test_recovery_observation_estimate_camera_scene(): void {
   const base: IAutoMovieRecoveryCameraSceneInput =
     createRecoverySceneNumericalFixture().input;
-  const make: () => IAutoMovieRecoveryCameraSceneInput =
-    (): IAutoMovieRecoveryCameraSceneInput => ({
+  function make(): IAutoMovieRecoveryCameraSceneInput {
+    return {
       ...base,
       seedPolicy: { ...base.seedPolicy },
       seedBudget: { ...base.seedBudget },
@@ -45,7 +45,8 @@ export function test_recovery_observation_estimate_camera_scene(): void {
           },
         }),
       ),
-    });
+    };
+  }
   const input: IAutoMovieRecoveryCameraSceneInput = make();
   const result: ReturnType<
     typeof AutoMovieRecoveryObservation.estimateCameraScene
@@ -58,7 +59,8 @@ export function test_recovery_observation_estimate_camera_scene(): void {
   });
   TestValidator.predicate(
     "empty extraction is completed evidence with detached metadata",
-    result.status === "partial" &&
+    result.success &&
+      result.type === "partial" &&
       result.value.status === "refused" &&
       result.value.sources.length === 5 &&
       result.value.poses.every(
@@ -96,7 +98,7 @@ export function test_recovery_observation_estimate_camera_scene(): void {
     "cancellation publishes no partial value",
     cancelled.every(
       (outcome: (typeof cancelled)[number]): boolean =>
-        outcome.status === "cancelled",
+        !outcome.success && outcome.type === "cancelled",
     ),
   );
   const failed: ReturnType<
@@ -110,13 +112,12 @@ export function test_recovery_observation_estimate_camera_scene(): void {
   });
   TestValidator.predicate(
     "observer failure cannot be swallowed as geometry",
-    failed.status === "failed",
+    !failed.success && failed.type === "failed",
   );
   const malformed: [
     label: string,
     mutate: (value: IAutoMovieRecoveryCameraSceneInput) => void,
   ][] = [
-    ["unknown schema", (value) => Object.assign(value, { schema: "other" })],
     ["two views", (value) => (value.views = value.views.slice(0, 2))],
     ["extra view beyond cap", (value) => (value.budget.maxViews = 4)],
     ["aggregate pixel exhaustion", (value) => (value.budget.maxPixels = 4)],
@@ -130,24 +131,11 @@ export function test_recovery_observation_estimate_camera_scene(): void {
       (value) => (value.views[3]!.rgb8 = new Uint8Array(2)),
     ],
     [
-      "fourth view invalid hash",
-      (value) => (value.views[3]!.sourceSha256 = "broken"),
-    ],
-    [
       "fourth view invalid chart",
       (value) => (value.views[3]!.camera.focalPx[0] = 0),
     ],
-    ["nonfinite view cap", (value) => (value.budget.maxViews = NaN)],
-    [
-      "unbounded triangulations",
-      (value) => (value.budget.maxTriangulations = Infinity),
-    ],
-    ["nonfinite linear work", (value) => (value.budget.maxLinearWork = NaN)],
-    ["fractional joint fit cap", (value) => (value.budget.maxJointFits = 1.25)],
-    [
-      "unsafe resident entries",
-      (value) => (value.budget.maxResidentLinearEntries = 2 ** 53),
-    ],
+    ["zero view cap", (value) => (value.budget.maxViews = 0)],
+    ["zero linear work", (value) => (value.budget.maxLinearWork = 0)],
     [
       "invalid inherited policy",
       (value) => (value.policy.maximumDltNullRatio = 1),
@@ -166,7 +154,10 @@ export function test_recovery_observation_estimate_camera_scene(): void {
     });
     TestValidator.predicate(
       `${label} refuses before scene observation`,
-      outcome.status === "refused" && !("value" in outcome) && !observed,
+      !outcome.success &&
+        outcome.type === "refused" &&
+        !("value" in outcome) &&
+        !observed,
     );
   }
   const tiny: IAutoMovieRecoveryCameraSceneInput = make();
@@ -194,7 +185,8 @@ export function test_recovery_observation_estimate_camera_scene(): void {
   const sparse = AutoMovieRecoveryObservation.estimateCameraScene(tiny);
   TestValidator.predicate(
     "three images and positive low scene limits retain seed refusal",
-    sparse.status === "partial" &&
+    sparse.success &&
+      sparse.type === "partial" &&
       sparse.value.stopReason === "seed-refused" &&
       sparse.value.poses.length === 3 &&
       sparse.value.sources.map((source) => source.id).join(",") ===

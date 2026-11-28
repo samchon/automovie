@@ -7,19 +7,29 @@ import { FamilyConicProject as P } from "../../../reference-conics/FamilyConicPr
  * The projection of a relief net onto another grid of its window, on made nets.
  *
  * Scenarios:
- * 1. A net projected onto its own grid is itself: a made 10 by 12 net with heights of two decimals inside its three zero rings returns
- *    every height exactly, and its difference from itself and from its projection is 0.
- * 2. A net that is its own mirror image, projected with its symmetry held, onto its own 10 by 13 grid returns itself exactly, and onto a
- *    coarser 8 by 9 grid equals its own column reversal to the last bit.
- * 3. The three outer rings of every projection are exactly zero, on the own grid and on a coarser one.
- * 4. `symmetrised` gives each pair of mirror controls their mean, written here as a closed form, and the result is its own reversal.
- * 5. A grid under 7 controls a side and an even column count with symmetry held are refused.
- * 6. `fitSamples` fitted to a net's own surface, read by the engine at uneven stations and phases, returns the net exactly, plain and
- *    mirrored with its symmetry held; with samples only under the lower third of the window's stations it returns null.
+ *
+ * 1. A net projected onto its own grid is itself: a made 10 by 12 net with heights
+ *    of two decimals inside its three zero rings returns every height exactly,
+ *    and its difference from itself and from its projection is 0.
+ * 2. A net that is its own mirror image, projected with its symmetry held, onto
+ *    its own 10 by 13 grid returns itself exactly, and onto a coarser 8 by 9
+ *    grid equals its own column reversal to the last bit.
+ * 3. The three outer rings of every projection are exactly zero, on the own grid
+ *    and on a coarser one.
+ * 4. `symmetrised` gives each pair of mirror controls their mean, written here as
+ *    a closed form, and the result is its own reversal.
+ * 5. A grid under 7 controls a side and an even column count with symmetry held
+ *    are refused.
+ * 6. `fitSamples` fitted to a net's own surface, read by the engine at uneven
+ *    stations and phases, returns the net exactly, plain and mirrored with its
+ *    symmetry held; with samples only under the lower third of the window's
+ *    stations it returns null.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `project`, `difference`, `symmetrised`, `symmetric` and `fitSamples` of `FamilyConicProject`.
  * @evidence contracts/development/testing.md#independent-expectations A projection onto the space a net already lies in is the net, and so is a fit to samples of the net's own surface; a mirror pair's mean and the zero rings are closed forms written here.
- * @evidence contracts/development/common.md#meaningful-documentation Projection and fitted samples use identity, coarsening, mirrored controls and zero boundary rings. Low-count or even symmetric grids exercise refusal.
+ * @evidence contracts/development/testing.md#distinguishing-cases Heights that differ in every row and column tell a transposed or shifted solve from the right one; the symmetric net on its own grid fails when a mirror column's weight is left out of the solve.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on made numbers, reached by `--include human_conic_project`, with no reference body or figure.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists each scenario with what it is checked against.
  */
 export function test_human_conic_project(): void {
   const failures: string[] = [];

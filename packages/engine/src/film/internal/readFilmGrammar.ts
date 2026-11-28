@@ -10,8 +10,8 @@ import {
 } from "@automovie/interface";
 
 import { roundToThousandths } from "../../math/internal/roundToThousandths";
-import { assertGrammarPositive } from "./assertGrammarPositive";
 import { AutoMovieEngineGrammarStyleSuppression } from "../AutoMovieEngineGrammarStyleSuppression";
+import { assertGrammarPositive } from "./assertGrammarPositive";
 import { inspectGrammarCut } from "./inspectGrammarCut";
 import { measureGrammarShotSize } from "./measureGrammarShotSize";
 import { normalizeGrammarShot } from "./normalizeGrammarShot";
@@ -23,7 +23,7 @@ import { normalizeGrammarShot } from "./normalizeGrammarShot";
  *
  * Every shot is validated and canonicalized by `normalizeGrammarShot`, and the
  * read throws on the first malformed observation, on a duplicate shot id, or on
- * a threshold that is not finite and positive. It then files, in this order, a
+ * a threshold that is not positive. It then files, in this order, a
  * shot-size finding per shot whose measured size at either boundary differs
  * from its declared size; for each cut, an axis-crossing, an eyeline, a
  * jump-cut, a displacement re-establishing and a screen-direction finding, then
@@ -115,7 +115,8 @@ export function readFilmGrammar(
       const intent: AutoMovieGrammarStyleIntent | undefined =
         shot.styleIntent.find(
           (candidate: AutoMovieGrammarStyleIntent): boolean =>
-            AutoMovieEngineGrammarStyleSuppression[candidate] === diagnostic.code,
+            AutoMovieEngineGrammarStyleSuppression[candidate] ===
+            diagnostic.code,
         );
       if (intent === undefined) return true;
       exercised.add(claimKey(shot.id, intent));

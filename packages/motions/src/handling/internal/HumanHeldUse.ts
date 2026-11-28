@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -139,13 +142,12 @@ export namespace HumanHeldUse {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
     );
-    const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(point, hand?.worldPosition ?? point),
       );
+    }
     const digits: IKeyDigitsItem[] = [];
     for (const digit of DIGITS) {
       const chain: ReturnType<typeof HumanGrip.chain> = HumanGrip.chain(
@@ -170,7 +172,10 @@ export namespace HumanHeldUse {
           point: local(
             AutoMovieEngineVector3.add(
               distal.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(distal.worldRotation, chain.tip),
+              AutoMovieEngineQuaternion.rotateVector(
+                distal.worldRotation,
+                chain.tip,
+              ),
             ),
           ),
           radius: chain.radius,
@@ -184,9 +189,7 @@ export namespace HumanHeldUse {
       if (!holding.test(bone)) apart.set(bone, frame);
     const geometry: ReturnType<typeof HumanColliders.reading> =
       HumanColliders.reading(body, apart);
-    const clear: (wrist: IAutoMovieMotionHumanHand.IWrist) => number = (
-      wrist: IAutoMovieMotionHumanHand.IWrist,
-    ): number => {
+    function clear(wrist: IAutoMovieMotionHumanHand.IWrist): number {
       let least: number = Infinity;
       for (const digit of digits) {
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -199,7 +202,7 @@ export namespace HumanHeldUse {
         );
       }
       return least;
-    };
+    }
     const use: Parameters<typeof HumanGraspUse.presented>[0] = {
       context,
       prop,
@@ -255,12 +258,10 @@ export namespace HumanHeldUse {
       record,
       props.handle,
     );
-    const target: (
+    function target(
       wrist: IAutoMovieMotionHumanHand.IWrist,
-    ) => HumanGrasp.IFrame = (
-      wrist: IAutoMovieMotionHumanHand.IWrist,
-    ): HumanGrasp.IFrame =>
-      prepared.frame({
+    ): HumanGrasp.IFrame {
+      return prepared.frame({
         position: AutoMovieEngineVector3.add(
           wrist.point,
           AutoMovieEngineQuaternion.rotateVector(
@@ -269,9 +270,13 @@ export namespace HumanHeldUse {
           ),
         ),
         rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(wrist.rotation, held.frame.rotation),
+          AutoMovieEngineQuaternion.multiply(
+            wrist.rotation,
+            held.frame.rotation,
+          ),
         ),
       });
+    }
 
     // The turn about the handle the other arm reaches best with the tool
     // at its use, and the elbow the arm takes there, carried with the body

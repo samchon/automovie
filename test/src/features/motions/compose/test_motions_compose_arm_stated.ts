@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
-import {
-  motionHumanArmStated
-} from "../../../../../packages/motions/src/compose/internal/motionHumanArmStated";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionHumanArmStated } from "../../../../../packages/motions/src/compose/internal/motionHumanArmStated";
 import { nclose } from "../../internal/nclose";
 
 /** The bisection's bracket, seconds. */
@@ -21,19 +19,19 @@ function trapezoid(
 }
 
 /**
- * `motionHumanArmStated` reads the span a carry's weight states: the
- * last second at rest before it moves (`start`), the first at 1 (`ready`), the
- * first below 1 again (`relax`) and the first back at rest (`end`), each
- * bracketed on a 1/240 s grid and bisected to 1e-12 s; a weight that holds 1 to
- * the window's end relaxes and ends there. A weight that never moves, never
- * arrives, is moving at the window's start, or moves again after it returned,
- * states no span.
+ * `motionHumanArmStated` reads the span a carry's weight states: the last
+ * second at rest before it moves (`start`), the first at 1 (`ready`), the first
+ * below 1 again (`relax`) and the first back at rest (`end`), each bracketed on
+ * a 1/240 s grid and bisected to 1e-12 s; a weight that holds 1 to the window's
+ * end relaxes and ends there. A weight that never moves, never arrives, is
+ * moving at the window's start, or moves again after it returned, states no
+ * span.
  *
  * Scenarios, a 2 s window:
  *
  * 1. Rising over [0.3, 0.7] and falling over [1.2, 1.6]: the span is those four
- *    instants, within twice the bracket, with the start 0.3 + 1/300
- *    off the grid as well.
+ *    instants, within twice the bracket, with the start 0.3 + 1/300 off the
+ *    grid as well.
  * 2. Rising over [0.5, 1] and held: relax and end at 2.
  * 3. A zero weight, a weight peaking at ½, one already up at 0, and one that
  *    returns and moves again state none.
@@ -69,8 +67,9 @@ export function test_motions_compose_arm_stated(): void {
   );
 
   // 3. No span.
-  const twice = (t: number): number =>
-    trapezoid(0.2, 0.4, 0.6, 0.8)(t) + trapezoid(1.2, 1.4, 1.6, 1.8)(t);
+  function twice(t: number): number {
+    return trapezoid(0.2, 0.4, 0.6, 0.8)(t) + trapezoid(1.2, 1.4, 1.6, 1.8)(t);
+  }
   TestValidator.equals(
     "weights that state no span",
     [

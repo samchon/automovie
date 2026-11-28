@@ -7,9 +7,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -19,26 +21,30 @@ import {
   AutoMovieMotionHumanThrowCatch,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HumanPropHandback } from "../../../../../packages/motions/src/perform/internal/HumanPropHandback";
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
- * A stock character moves through two native court rebounds and takes a final
- * gather, or keeps dribbling for a third rebound.
+ * Verify a moving stock dribble and its physical ball custody.
  *
- * The holding elbow, wrist and finger remain continuous when the first push
- * begins on either gait. The moving gather keeps both palms on the carried
- * sphere as the thumbs open within the body-clearance bound and return during
- * the hold. A separate pass from that gather leads to a set shot with a
- * continuous detached finish.
+ * Scenarios:
  *
- * The same schedule refuses a physically blocked rebound, a displaced launch, a
- * same-valued copy of the wrong runtime owner, upward velocity and no gait.
+ * 1. Walking and running begin the first push from the held arm and preserve both
+ *    floor rebounds. A planted or obstructed push cannot take custody.
+ * 2. A moving two-hand gather presents both palms to the sphere and keeps all
+ *    digits outside it at capture. Both hands keep facing the ball during the
+ *    carry.
+ * 3. The same gather leads to a chest pass and a set shot. The held sphere clears
+ *    the trunk through each preparation and leaves at the named release. The
+ *    finish remains within the body's own limits after release.
+ * 4. A displaced rebound or an anchor from a different publication refuses the
+ *    same stock plan.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the actual moving ball, repeated touch and hold outcomes and the matched refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Uses the shipped law through the typed stock chain. Brackets the displayed elbow, wrist and finger at initial acquisition and reads native bounce, release, gait and gather records. Reads the gathered ball, both palms and stock thumb colliders through the timed carry, then checks the receiver's body across the detached shot finish.
@@ -50,11 +56,13 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
     id: "ball",
     kind: "basketball",
   });
-  const point = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
+  function point(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
   const ball: IAutoMovieMotionHumanProp = {
     subject: "ball",
@@ -101,7 +109,7 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
     | "upward"
     | "stationary";
   const law = AutoMovieMotionHumanThrowCatch.dribblePush;
-  const take = (variant: Variant): AutoMovieMotionHumanPerformance => {
+  function take(variant: Variant): AutoMovieMotionHumanPerformance {
     const dribblePush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSport.IDribblePush> =
       variant === "offset" || variant === "foreign" || variant === "missingPalm"
         ? {
@@ -147,9 +155,7 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
                       ...launched,
                       point: { ...launched.point, x: launched.point.x + 0.15 },
                     }
-                  : HumanPropHandback.tag(launched, {
-                      ...HumanPropHandback.predecessor(launched)!,
-                    });
+                  : { ...launched, continues: { ...launched.continues! } };
               return { ...planned, launches: [changed] };
             },
           }
@@ -321,7 +327,7 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
       composition: phrase.node,
       laws: [dribblePush],
     });
-  };
+  }
 
   const recurring = take("repeat");
   const flights = recurring.flights("ball");
@@ -336,14 +342,8 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
   assert.ok(nclose(secondTouch.launch - firstTouch.launch, 0.48, 1e-10));
   assert.equal(initial.supersededAt, firstTouch.launch);
   assert.equal(firstTouch.supersededAt, secondTouch.launch);
-  assert.equal(
-    HumanPropHandback.predecessor(firstTouch.published),
-    initial.published,
-  );
-  assert.equal(
-    HumanPropHandback.predecessor(secondTouch.published),
-    firstTouch.published,
-  );
+  assert.equal(firstTouch.published.continues, initial.published);
+  assert.equal(secondTouch.published.continues, firstTouch.published);
   for (const flight of flights) {
     assert.equal(flight.contact?.struck.kind, "ground");
     assert.equal(flight.contact?.outcome, "bounce");
@@ -367,10 +367,7 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
   assert.equal(jogPush.contact?.struck.kind, "ground");
   assert.equal(jogTouch.contact?.struck.kind, "ground");
   assert.ok(nclose(jogTouch.launch - jogPush.launch, 0.54, 1e-10));
-  assert.equal(
-    HumanPropHandback.predecessor(jogTouch.published),
-    jogPush.published,
-  );
+  assert.equal(jogTouch.published.continues, jogPush.published);
   const jogStart = jogging.pose("a", jogPush.launch).root;
   const jogEnd = jogging.pose("a", jogTouch.launch).root;
   assert.ok(jogStart !== null && jogEnd !== null);
@@ -421,13 +418,47 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
   const gather = gathering
     .overlays("a")
     .find((segment) => segment.id === "secure")!;
-  const event = (name: string) =>
-    gather.start +
-    gather.plan.duration *
-      gather.plan.events.find((entry) => entry.name === name)!.share;
+  function event(name: string) {
+    return (
+      gather.start +
+      gather.plan.duration *
+        gather.plan.events.find((entry) => entry.name === name)!.share
+    );
+  }
   const secured = event("secured");
   const carried = event("held");
   const sphere = finishing.published.sphere!;
+  const contact: number = event("contact");
+  const heldAt = gathering.prop("ball", contact);
+  const centred = AutoMovieEngineVector3.add(
+    heldAt.position,
+    AutoMovieEngineQuaternion.rotateVector(heldAt.rotation, sphere.centre),
+  );
+  const catchingBones = gathering.bones("a", contact);
+  for (const side of ["left", "right"] as const) {
+    const hand: AutoMovieHumanoidBone =
+      side === "left" ? "leftHand" : "rightHand";
+    const palm: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
+      [hand, catchingBones.get(hand)!],
+    ]);
+    const gap: number =
+      HumanColliders.distance(body, palm, centred).distance - sphere.radius;
+    TestValidator.predicate(
+      "each fitted palm is tangent at capture",
+      nclose(gap, 0, 1e-6),
+    );
+    const digits = new Map(
+      [...catchingBones].filter(
+        ([bone]) =>
+          bone.startsWith(side) && /Thumb|Index|Middle|Ring|Little/.test(bone),
+      ),
+    );
+    assert.ok(
+      HumanColliders.distance(body, digits, centred).distance >=
+        sphere.radius - 1e-6,
+      "the receiving digits stay outside the sphere",
+    );
+  }
   for (let sample = 0; sample <= 80; ++sample) {
     const seconds = secured + ((carried - secured) * sample) / 80;
     const bones = gathering.bones("a", seconds);
@@ -437,10 +468,16 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
       AutoMovieEngineQuaternion.rotateVector(ball.rotation, sphere.centre),
     );
     for (const side of ["left", "right"] as const) {
-      const palm = HumanHand.frame(body, bones, side, "palm", "relaxed").point;
+      const palm = HumanHand.frame(body, bones, side, "palm", "flat");
+      assert.ok(
+        AutoMovieEngineVector3.dot(
+          palm.normal,
+          AutoMovieEngineVector3.subtract(centre, palm.point),
+        ) > 0,
+      );
       assert.ok(
         Math.abs(
-          AutoMovieEngineVector3.distance(centre, palm) - sphere.radius,
+          AutoMovieEngineVector3.distance(centre, palm.point) - sphere.radius,
         ) < 0.007,
       );
     }
@@ -454,18 +491,50 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
           "the secured thumb stays within the spine-clearance bound",
         );
   }
-  const thumb = (seconds: number) =>
-    gathering
+  function thumb(seconds: number) {
+    return gathering
       .pose("a", seconds)
       .joints.find((joint) => joint.bone === "leftThumbDistal")!.flexion!;
-  assert.ok(nclose(thumb(secured), 25, 1e-6));
+  }
+  assert.ok(nclose(thumb(event("prepare")), 0, 1e-6));
+  assert.ok(nclose(thumb(secured), 0, 1e-6));
   assert.ok(nclose(thumb(carried), 0, 1e-6));
-  assert.ok(nclose(thumb(gather.end - 1e-6), 25, 1e-6));
+  assert.ok(nclose(thumb(gather.end - 1e-6), 0, 1e-6));
 
   const scored = take("shot");
   const scoreFlight = scored.flights("ball").at(-1)!;
   assert.ok(nclose(scoreFlight.launch, 8.107847042417557, 1e-10));
   assert.equal(scoreFlight.contact?.struck.kind, "ground");
+  for (const [subject, anchor] of [
+    ["a", "pass"],
+    ["receiver", "shot"],
+  ] as const) {
+    const segment = scored.segments(subject).find(({ id }) => id === anchor)!;
+    const release: number = segment.start + segment.plan.launches![0]!.seconds;
+    const probes: number = Math.ceil((release - segment.entryTime) * 120);
+    const sphere = segment.plan.launches![0]!.sphere!;
+    for (let probe = 0; probe <= probes; ++probe) {
+      const at: number =
+        segment.entryTime + ((release - segment.entryTime) * probe) / probes;
+      const held = scored.prop("ball", at);
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        held.position,
+        AutoMovieEngineQuaternion.rotateVector(held.rotation, sphere.centre),
+      );
+      const nonContact = new Map(
+        [...scored.bones(subject, at)].filter(
+          ([bone]): boolean => !isHand(bone),
+        ),
+      );
+      const gap: number =
+        HumanColliders.distance(body, nonContact, centre).distance -
+        sphere.radius;
+      TestValidator.predicate(
+        "the chamber clears all non-contact material through release",
+        gap >= 0 || nclose(gap, 0, 1e-6),
+      );
+    }
+  }
   const report = AutoMovieMotionHumanVerdicts.read(scored, 24, {
     from: 0.65,
     to: 10.65,
@@ -488,4 +557,8 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
         error.axis === axis &&
         error.message.includes(reason),
     );
+}
+
+function isHand(bone: AutoMovieHumanoidBone): boolean {
+  return /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/.test(bone);
 }

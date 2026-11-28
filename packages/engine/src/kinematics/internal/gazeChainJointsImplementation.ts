@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { getConstraint } from "../../rom/internal/getConstraint";
+
 /*
  * Shared gaze-chain implementation used by the Kinematics owner.
  */
@@ -117,7 +118,7 @@ function runGazeChainJoints(
 function prepareGazeChainJoints(
   rig: IAutoMovieSkeleton | null,
 ): (flexionDeg: number, twistDeg: number) => IAutoMovieJointPose[] {
-  let known: { head: Constraint; neck: Constraint } | null | undefined;
+  let known: IPrepareGazeChainJointsKnown | null | undefined;
   return (flexionDeg: number, twistDeg: number): IAutoMovieJointPose[] => {
     if (known === undefined) {
       const head: IAutoMovieBone | null = rig?.bones.find(isHead) ?? null;
@@ -285,4 +286,9 @@ function fixedRange(
       return maximum;
     },
   };
+}
+
+interface IPrepareGazeChainJointsKnown {
+  head: Constraint;
+  neck: Constraint;
 }

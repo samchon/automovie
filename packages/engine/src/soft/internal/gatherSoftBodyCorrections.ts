@@ -27,9 +27,15 @@ export function gatherSoftBodyCorrections(
         continue;
       }
       fold.fill(0);
-      for (let at: number = 0; at < AutoMovieEngineSoftBodyNeighbours.length; ++at) {
+      for (
+        let at: number = 0;
+        at < AutoMovieEngineSoftBodyNeighbours.length;
+        ++at
+      ) {
         const rest: number =
-          props.restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at];
+          props.restLength[
+            particle * AutoMovieEngineSoftBodyNeighbours.length + at
+          ];
         if (rest < 0) continue;
         const other: number = softBodyNeighbourOf(
           columns,
@@ -50,7 +56,8 @@ export function gatherSoftBodyCorrections(
             share *
             (length - rest)) /
           length;
-        const slot: number = 3 * foldSlot(AutoMovieEngineSoftBodyNeighbours[at]);
+        const slot: number =
+          3 * foldSlot(AutoMovieEngineSoftBodyNeighbours[at]);
         fold[slot] += factor * dx;
         fold[slot + 1] += factor * dy;
         fold[slot + 2] += factor * dz;
@@ -69,12 +76,10 @@ export function gatherSoftBodyCorrections(
 /*
  * Choose the fixed mirror-pair accumulator slot for one canonical offset.
  */
-const foldSlot: (
+function foldSlot(
   neighbour: readonly [column: number, row: number, family: 0 | 2 | 1],
-) => number = (
-  neighbour: readonly [column: number, row: number, family: 0 | 1 | 2],
-): number => {
+): number {
   if (neighbour[2] === 1) return neighbour[1] < 0 ? 2 : 3;
   const axis: number = neighbour[0] === 0 ? 1 : 0;
   return neighbour[2] === 0 ? axis : 4 + axis;
-};
+}

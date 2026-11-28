@@ -38,18 +38,15 @@ import { interpolateSpline } from "./interpolateSpline";
  * Returns: The shared course in domain coordinates and the displacement at `u`
  * and `angle`, given the local radius, spine length and pre-feature radius.
  */
-export const compileSweepFeature: (
+export function compileSweepFeature(
   feature: IAutoMovieSweep.IFeature,
   scale: IAutoMovieCompileSweepFeature.IScale,
-) => IAutoMovieCompileSweepFeatureOutput = (
-  feature: IAutoMovieSweep.IFeature,
-  scale: IAutoMovieCompileSweepFeature.IScale,
-): IAutoMovieCompileSweepFeatureOutput => {
+): IAutoMovieCompileSweepFeatureOutput {
   // unwrap the angles so consecutive points take the shorter way round, and drop repeats
   const relative: boolean = feature.points[0]!.offset !== undefined;
-  const points: Array<{ at: number; angle: number; value: number }> = [];
+  const points: Array<ICompileSweepFeaturePoint> = [];
   for (const p of feature.points) {
-    const last: { at: number; angle: number; value: number } | undefined =
+    const last: ICompileSweepFeatureLast | undefined =
       points[points.length - 1];
     const a: number =
       last === undefined
@@ -225,7 +222,7 @@ export const compileSweepFeature: (
         dx * dx +
         dy * dy -
         (ex * curve(xs, 0, s, 2) * length + ey * curve(ys, 1, s, 2) * local);
-      if (!(hessian > 0)) break;
+      if (hessian <= 0) break;
       s = Math.min(ceiling, Math.max(floor, s - gradient / hessian));
     }
     // keep the seed should the refinement wander off a nearer point
@@ -251,12 +248,12 @@ export const compileSweepFeature: (
   }
   return {
     displacement,
-    point: (t: number): { u: number; v: number } => {
+    point: (t: number): ICompileSweepFeaturePointResult => {
       const s: number = Math.min(1, Math.max(0, t)) * end;
       return { u: curve(xs, 0, s, 0), v: curve(ys, 1, s, 0) / (2 * Math.PI) };
     },
   };
-};
+}
 
 /*
  * Dense samples per curve segment that seed the nearest-point search.
@@ -267,3 +264,20 @@ const DENSITY: number = 16;
  * Newton steps that refine the nearest point on the curve.
  */
 const NEWTON: number = 4;
+
+interface ICompileSweepFeaturePoint {
+  at: number;
+  angle: number;
+  value: number;
+}
+
+interface ICompileSweepFeatureLast {
+  at: number;
+  angle: number;
+  value: number;
+}
+
+interface ICompileSweepFeaturePointResult {
+  u: number;
+  v: number;
+}

@@ -53,7 +53,13 @@ export interface IAutoMovieFont {
    * Descriptive `name` table records, each `null` when the font does not carry
    * it.
    */
-  names: {
+  names: IAutoMovieFont.INames;
+}
+
+/** Named shapes of `IAutoMovieFont`. */
+export namespace IAutoMovieFont {
+  /** The `names` of `IAutoMovieFont`. */
+  export interface INames {
     /** Name ID 1, the font family. */
     family: string | null;
 
@@ -62,5 +68,5 @@ export interface IAutoMovieFont {
 
     /** Name ID 14, the licence information URL. */
     licenseUrl: string | null;
-  };
+  }
 }

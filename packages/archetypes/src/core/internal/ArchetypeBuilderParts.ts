@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ArchetypeBuilderTypes } from "./ArchetypeBuilderTypes";
 import type { AutoMovieArchetypeConvexCell } from "../AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../AutoMovieArchetypeFriction";
+import type { ArchetypeBuilderTypes } from "./ArchetypeBuilderTypes";
 
 /*
  * One builder's parts and the shared material/mass records they use.
@@ -77,9 +77,9 @@ export class ArchetypeBuilderParts {
       options?.color ?? ArchetypeBuilderParts.NEUTRAL
     ).toLowerCase();
     const opacity: number = options?.opacity ?? 1;
-    if (!(Number.isFinite(opacity) && opacity >= 0 && opacity <= 1))
+    if (opacity < 0 || opacity > 1)
       throw new Error(
-        `Archetype ${this.archetype} part "${id}" opacity must be a finite number in [0, 1]`,
+        `Archetype ${this.archetype} part "${id}" opacity must lie in [0, 1]`,
       );
     const material: string = `flat-${hex.slice(1)}${
       opacity === 1 ? "" : opacity === 0 ? "-clear" : `-alpha${opacity}`

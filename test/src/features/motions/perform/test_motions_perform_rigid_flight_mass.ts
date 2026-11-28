@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,14 +9,10 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  prepareRigidFlightMass
-} from "../../../../../packages/motions/src/perform/internal/prepareRigidFlightMass";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareRigidFlightMass } from "../../../../../packages/motions/src/perform/internal/prepareRigidFlightMass";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -30,9 +29,9 @@ const SUM: number = 1e-9;
  * Scenarios, on a stored person's standing pose:
  *
  * 1. With every bone moving nothing folds, and nothing is prepared.
- * 2. With the hips alone moving, every segment folds into the hips: one segment
- *    of the whole mass, its centre the mass-weighted mean of the segments'
- *    world centres taken into the hips' frame.
+ * 2. With the hips alone moving, every segment folds into the hips: one segment of
+ *    the whole mass, its centre the mass-weighted mean of the segments' world
+ *    centres taken into the hips' frame.
  * 3. With the left hand and everything below it fixed, they fold into the left
  *    forearm: the other segments are kept as they were, the forearm's mass
  *    gains theirs, and the total is unchanged.
@@ -49,8 +48,10 @@ export async function test_motions_perform_rigid_flight_mass(): Promise<void> {
   const { context } = await standingPerformanceState();
   const body: IAutoMovieMotionHumanBody = context.body;
   const pose: IAutoMoviePose = context.entry.pose;
-  const frames: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, pose);
+  const frames: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    body,
+    pose,
+  );
   const bones: AutoMovieHumanoidBone[] = body.skeleton.bones.map(
     (bone) => bone.bone,
   );
@@ -81,7 +82,10 @@ export async function test_motions_perform_rigid_flight_mass(): Promise<void> {
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
           frame.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, segment.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.worldRotation,
+            segment.point,
+          ),
         ),
         segment.mass,
       ),
@@ -89,7 +93,10 @@ export async function test_motions_perform_rigid_flight_mass(): Promise<void> {
   }
   const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(carrier.worldRotation),
-    AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(weighted, 1 / total), carrier.worldPosition),
+    AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.scale(weighted, 1 / total),
+      carrier.worldPosition,
+    ),
   );
   const only = hips.model.segments[0]!;
   TestValidator.predicate(
@@ -104,7 +111,7 @@ export async function test_motions_perform_rigid_flight_mass(): Promise<void> {
   // 3. The left hand folds into the forearm.
   const parents: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
     new Map(body.skeleton.bones.map((bone) => [bone.bone, bone.parent]));
-  const below = (bone: AutoMovieHumanoidBone): boolean => {
+  function below(bone: AutoMovieHumanoidBone): boolean {
     for (
       let at: AutoMovieHumanoidBone | null | undefined = bone;
       at !== null && at !== undefined;
@@ -112,7 +119,7 @@ export async function test_motions_perform_rigid_flight_mass(): Promise<void> {
     )
       if (at === "leftHand") return true;
     return false;
-  };
+  }
   const hand: prepareRigidFlightMass.IPrepared = prepareRigidFlightMass(
     body,
     pose,
@@ -139,7 +146,10 @@ export async function test_motions_perform_rigid_flight_mass(): Promise<void> {
       Math.abs(
         combined.mass -
           forearm.mass -
-          folded.reduce((sum: number, segment): number => sum + segment.mass, 0),
+          folded.reduce(
+            (sum: number, segment): number => sum + segment.mass,
+            0,
+          ),
       ) <= SUM &&
       Math.abs(hand.model.mass - total) <= SUM,
   );
@@ -186,7 +196,9 @@ export async function test_motions_perform_rigid_flight_mass(): Promise<void> {
         hips.matches({
           ...pose,
           joints: pose.joints.map((joint, i) =>
-            i === movingAt ? { ...joint, twist: (joint.twist ?? 0) + 0.2 } : joint,
+            i === movingAt
+              ? { ...joint, twist: (joint.twist ?? 0) + 0.2 }
+              : joint,
           ),
         })),
   );

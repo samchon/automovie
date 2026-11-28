@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewAxis, AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadEarRidge,
@@ -72,9 +75,12 @@ export namespace AutoMovieHumanHeadEarRidgeAxis {
           },
         ),
       };
+      const preparedResult = AutoMovieEngineViewOutline.create(input);
       const prepared:
         | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(input);
+        | IAutoMovieViewOutline.IFailure = preparedResult.success
+        ? preparedResult.value
+        : preparedResult;
       if ("detail" in prepared)
         throw new Error(`Ear source course ${name}: ${prepared.detail}`);
       return prepared;
@@ -105,8 +111,9 @@ export namespace AutoMovieHumanHeadEarRidgeAxis {
           (
             outline: IAutoMovieViewOutline.IOutline,
           ): IAutoMovieViewOutline.IReading => {
+            const readResult = AutoMovieEngineViewOutline.at(outline, station);
             const read: IAutoMovieViewOutline.IReading | string =
-              AutoMovieEngineViewOutline.at(outline, station);
+              readResult.success ? readResult.value : readResult.reason;
             if (typeof read === "string" || read.stationJet === null)
               throw new Error(`Ear source ${name} has no regular course frame`);
             return read;

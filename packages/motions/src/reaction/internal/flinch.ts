@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
@@ -28,10 +27,11 @@ import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMoti
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -151,13 +151,10 @@ export namespace flinch {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
-    const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-      context,
-      {
-        ...(p.intensity === undefined ? {} : { intensity: p.intensity }),
-        ...p.manner,
-      },
-    );
+    const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(context, {
+      ...(p.intensity === undefined ? {} : { intensity: p.intensity }),
+      ...p.manner,
+    });
     const intensity: number = modifiers.extent;
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
@@ -169,13 +166,11 @@ export namespace flinch {
     const clock: IAutoMovieMotionClock = timetable(modifiers);
 
     const duration: number = clock.duration;
-    const rise: readonly [string, string] = [
-      motionClock.START,
-      "stroke",
-    ];
+    const rise: readonly [string, string] = [motionClock.START, "stroke"];
     const fall: readonly [string, string] = ["relax", motionClock.END];
-    const share: (seconds: number) => number = (seconds: number): number =>
-      intensity * clock.envelope(rise, fall, seconds);
+    function share(seconds: number): number {
+      return intensity * clock.envelope(rise, fall, seconds);
+    }
     const lean: number = AutoMovieMotionHumanRange.lean(LEAN);
     const shift: number = AutoMovieMotionHumanRange.shift(body, SHIFT);
     const duck: number = AutoMovieMotionHumanRange.degrees(
@@ -187,31 +182,31 @@ export namespace flinch {
     // Away from the threat in the performer's floor frame: `x` left, `z`
     // forward. The threat is read at the look before the start, solved once
     // the performance is placed (`prepare`); a read before reads it there.
-    const solved: motionPrepared.IValue<IAutoMovieVector3> =
-      motionPrepared(
-        (): IAutoMovieVector3 =>
-          HumanFrame.local(
-            { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-            AutoMovieMotionHumanTarget.away(
-              ReactionSource.at(
-                context,
-                p.target,
-                context.start - StrikingTarget.LOOK,
-                entry,
-                AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-              ),
-              StrikingBody.trunk(
-                body,
-                entry,
-                undefined,
-                HumanBoneGroups.HEAD,
-              ).get("head")!.worldPosition,
-              entry.yaw,
+    const solved: motionPrepared.IValue<IAutoMovieVector3> = motionPrepared(
+      (): IAutoMovieVector3 =>
+        HumanFrame.local(
+          { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
+          AutoMovieMotionHumanTarget.away(
+            ReactionSource.at(
+              context,
+              p.target,
+              context.start - StrikingTarget.LOOK,
+              entry,
+              AutoMovieMotionHumanTarget.DEFAULTS.ahead,
             ),
+            StrikingBody.trunk(
+              body,
+              entry,
+              undefined,
+              HumanBoneGroups.HEAD,
+            ).get("head")!.worldPosition,
+            entry.yaw,
           ),
-      );
-    const away: () => IAutoMovieVector3 = (): IAutoMovieVector3 =>
-      solved.read();
+        ),
+    );
+    function away(): IAutoMovieVector3 {
+      return solved.read();
+    }
 
     // A glove before the face on the trunk the action has placed so far.
     const faceBones: ReadonlySet<AutoMovieHumanoidBone> =
@@ -219,9 +214,7 @@ export namespace flinch {
     const faceAt: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, faceBones);
     const fist: number = StrikingQuality.fist(m.hand);
-    const cover: (
-      side: AutoMovieHumanSide,
-    ) => Parameters<typeof AutoMovieMotionHumanArm.carried>[0]["goal"] =
+    const cover =
       (
         side: AutoMovieHumanSide,
       ): Parameters<typeof AutoMovieMotionHumanArm.carried>[0]["goal"] =>
@@ -281,10 +274,8 @@ export namespace flinch {
       };
 
     // Each arm leaves the angles the entry held and comes back to them.
-    const arm: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanArm.carried({
+    function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+      return AutoMovieMotionHumanArm.carried({
         body,
         side,
         from: 0,
@@ -293,6 +284,7 @@ export namespace flinch {
         goal: cover(side),
         weight: share,
       });
+    }
 
     // The neck's duck and the fingers' closing into fists, each over what the
     // entry held: a body entered with closed fists adds nothing to them.

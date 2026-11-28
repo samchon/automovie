@@ -11,10 +11,10 @@ type Observation = Omit<
 >;
 
 /**
- * `tessellateContourStrip64(a, b, emit, identity?, observe?)` tiles
- * the strip between two contour boundaries with the fixed-seam path of least
- * unsigned area among those whose sheet incidence is admissible, qualifying it
- * by vertex identity.
+ * `tessellateContourStrip64(a, b, emit, identity?, observe?)` tiles the strip
+ * between two contour boundaries with the fixed-seam path of least unsigned
+ * area among those whose sheet incidence is admissible, qualifying it by vertex
+ * identity.
  *
  * Oracle: `contourStripOracle.minimum` enumerates every elementary path (C(n +
  * m, n)) and keeps the admissible least area. Area tolerance 512 epsilon (n +
@@ -35,7 +35,7 @@ type Observation = Omit<
  * 4. A boundary repeating a point at the same place: finite tiles remain, all of
  *    positive area, unqualified with a "zero-length physical edge" and a
  *    "Zero-area contour primitive count omitted" diagnostic.
- * 5. Empty, single, collinear and NaN boundaries, and a missing or contradictory
+ * 5. Empty, single and collinear boundaries, and a missing or contradictory
  *    identity ("identity"), refuse before emitting anything; unique declared
  *    identities keep the ordinary strip.
  *
@@ -44,11 +44,11 @@ type Observation = Omit<
  * @evidence contracts/development/testing.md#independent-expectations The oracle enumerates all elementary fixed-seam paths on the small fixtures. The independently admissible minimum fixes area, and n + m fixes triangle count for a nondegenerate full strip.
  */
 export function test_engine_geometry_contour_strip(): void {
-  const strip = (
+  function strip(
     a: O.V[],
     b: O.V[],
     identity?: (p: O.V) => string | undefined,
-  ) => {
+  ) {
     const tiles: O.Triangle[] = [];
     let record: Observation | undefined;
     AutoMovieEngineCurve.tessellateContourStrip64(
@@ -63,9 +63,10 @@ export function test_engine_geometry_contour_strip(): void {
       },
     );
     return { tiles, record };
-  };
-  const near = (x: number, y: number, e: number): boolean =>
-    Math.abs(x - y) <= e;
+  }
+  function near(x: number, y: number, e: number): boolean {
+    return Math.abs(x - y) <= e;
+  }
 
   // 1.
   for (const [n, m, height, count] of [
@@ -199,16 +200,13 @@ export function test_engine_geometry_contour_strip(): void {
   );
 
   // 5.
-  const silent = (
-    run: (emit: () => void) => void,
-    message?: string,
-  ): boolean => {
+  function silent(run: (emit: () => void) => void, message?: string): boolean {
     let calls: number = 0;
     return (
       throwsError((): void => run((): void => void calls++), message) &&
       calls === 0
     );
-  };
+  }
   for (const boundary of [
     [],
     [[0, 0, 0]],
@@ -217,15 +215,12 @@ export function test_engine_geometry_contour_strip(): void {
       [1, 0, 0],
       [2, 0, 0],
     ],
-    [
-      [NaN, 0, 0],
-      [1, 0, 0],
-      [0, 0, 1],
-    ],
   ] satisfies O.V[][])
     TestValidator.predicate(
       `boundary ${boundary.length}`,
-      silent((emit) => AutoMovieEngineCurve.tessellateContourStrip64(boundary, top, emit)),
+      silent((emit) =>
+        AutoMovieEngineCurve.tessellateContourStrip64(boundary, top, emit),
+      ),
     );
   for (const identity of [
     (): undefined => undefined,
@@ -234,7 +229,13 @@ export function test_engine_geometry_contour_strip(): void {
     TestValidator.predicate(
       "identity refused",
       silent(
-        (emit) => AutoMovieEngineCurve.tessellateContourStrip64(lower, top, emit, identity),
+        (emit) =>
+          AutoMovieEngineCurve.tessellateContourStrip64(
+            lower,
+            top,
+            emit,
+            identity,
+          ),
         "identity",
       ),
     );

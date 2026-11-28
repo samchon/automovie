@@ -41,49 +41,48 @@ export namespace IAutoMovieSweptCapsuleCollision {
   }
 
   /** A deterministic result for the supplied geometry and work budget. */
-  export type IResult =
-    | {
-        /**
-         * A bound proves the permitted depth holds over every elementary
-         * interval.
-         */
-        status: "clear";
-        /**
-         * Whether every participating capsule describes the actual displayed
-         * solid.
-         */
-        basis: "displayed" | "proxy";
-        /** Intervals examined. */
-        compared: number;
-      }
-    | {
-        /** One sampled violation within a checked interval. */
-        status: "confirmed" | "proxy";
-        /** Seconds of the actual sample, on the input clock. */
-        seconds: number;
-        /** Enclosing interval start on the input clock. */
-        startSeconds: number;
-        /** Enclosing interval end on the input clock. */
-        endSeconds: number;
-        /**
-         * Measured distance between the chosen axis points, less the two radii,
-         * in metres.
-         */
-        separation: number;
-        /**
-         * World-metre contact witness between the axis points, weighted by the
-         * two radii.
-         */
-        point: IAutoMovieVector3;
-        /** Intervals examined before finding the sample. */
-        compared: number;
-      }
-    | {
-        /** The complete interval lacks a proof. */
-        status: "deferred";
-        /** Why remaining coverage could not be established. */
-        reason: "unsupported-motion" | "budget" | "precision";
-        /** Intervals examined before deferral. */
-        compared: number;
-      };
+  export type IResult = IClear | ISampled | IDeferred;
+
+  export interface IClear {
+    /** A bound proves the permitted depth holds over every elementary interval. */
+    success: true;
+    type: "clear";
+    /** Whether every participating capsule describes the actual displayed solid. */
+    basis: "displayed" | "proxy";
+    /** Intervals examined. */
+    compared: number;
+  }
+
+  export interface ISampled {
+    /** One sampled violation within a checked interval. */
+    success: true;
+    type: "confirmed" | "proxy";
+    /** Seconds of the actual sample, on the input clock. */
+    seconds: number;
+    /** Enclosing interval start on the input clock. */
+    startSeconds: number;
+    /** Enclosing interval end on the input clock. */
+    endSeconds: number;
+    /**
+     * Measured distance between the chosen axis points, less the two radii, in
+     * metres.
+     */
+    separation: number;
+    /**
+     * World-metre contact witness between the axis points, weighted by the two
+     * radii.
+     */
+    point: IAutoMovieVector3;
+    /** Intervals examined before finding the sample. */
+    compared: number;
+  }
+
+  export interface IDeferred {
+    /** The complete interval lacks a proof. */
+    success: false;
+    /** Why remaining coverage could not be established. */
+    reason: "unsupported-motion" | "budget" | "precision";
+    /** Intervals examined before deferral. */
+    compared: number;
+  }
 }

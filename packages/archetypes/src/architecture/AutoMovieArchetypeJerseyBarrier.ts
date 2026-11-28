@@ -1,15 +1,16 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { JerseyBarrierRecipe } from "./internal/JerseyBarrierRecipe";
 import { createJerseyBarrier as createJerseyBarrierImplementation } from "./internal/createJerseyBarrier";
 
 /** Public operations for Auto Movie Archetype Jersey Barrier. */
 export namespace AutoMovieArchetypeJerseyBarrier {
   /**
-   * A concrete road barrier with its base, upper face and front edge retained for
-   * crossing checks.
+   * A concrete road barrier with its base, upper face and front edge retained
+   * for crossing checks.
    *
    * The documented section fixes the high top and projected footprint. The
-   * barrier keeps the three-box approximation of the original sloped section. The
-   * object stands on Y = 0 and is approached from +Z.
+   * barrier keeps the three-box approximation of the original sloped section.
+   * The object stands on Y = 0 and is approached from +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -18,10 +19,13 @@ export namespace AutoMovieArchetypeJerseyBarrier {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeJerseyBarrier.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeJerseyBarrier.Affordance,
-  AutoMovieArchetypeJerseyBarrier.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeJerseyBarrier.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeJerseyBarrier.Affordance,
+    AutoMovieArchetypeJerseyBarrier.Dimension
+  > {
     return createJerseyBarrierImplementation(params, seed);
   }
 
@@ -45,4 +49,5 @@ export namespace AutoMovieArchetypeJerseyBarrier {
   }
 
   /** Lower-face slope above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
-  export const LOWER_FACE: number = 55;}
+  export const LOWER_FACE: number = JerseyBarrierRecipe.LOWER_FACE;
+}

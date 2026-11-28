@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -72,7 +76,7 @@ export namespace wireFlightTouches {
     const plateau: number = window / 4;
     const admitted: readonly IAdmitted[] = touches.map(
       (touch: IAutoMovieMotionHumanWireFlight.ITouch, k: number): IAdmitted => {
-        if (!(touch.at >= 0 && touch.at <= 1))
+        if (touch.at < 0 || touch.at > 1)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `touches.${k}.at`,
@@ -159,8 +163,12 @@ export namespace wireFlightTouches {
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         humanPostureHeading(posture),
       );
-      const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(point, posture.root));
+      function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(point, posture.root),
+        );
+      }
       const own: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
       if (own !== undefined)
         return {
@@ -181,31 +189,36 @@ export namespace wireFlightTouches {
         bend: local(shown.get(middle)!.worldPosition),
       };
     }
-    const ramped = (
+    function ramped(
       ramp: IRampKeys,
       posture: IAutoMovieMotionHumanPosture,
       coming: boolean,
       w: number,
-    ): IAutoMovieHumanLimbGoal => {
+    ): IAutoMovieHumanLimbGoal {
       // The ramp's share of its way from one end to the other.
-      const [a, b]: readonly [IRampKey, IRampKey] = coming
-        ? ramp.in
-        : ramp.out;
+      const [a, b]: readonly [IRampKey, IRampKey] = coming ? ramp.in : ramp.out;
       const u: number = coming ? w : 1 - w;
       const turn: IAutoMovieQuaternion = humanPostureHeading(posture);
-      const world = (
+      function world(
         from: IAutoMovieVector3,
         to: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
           posture.root,
           AutoMovieEngineQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.add(from, AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(to, from), u)),
+            AutoMovieEngineVector3.add(
+              from,
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.subtract(to, from),
+                u,
+              ),
+            ),
           ),
         );
+      }
       return { point: world(a.point, b.point), bend: world(a.bend, b.bend) };
-    };
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       ...held.contacts,
       ...placed.flatMap((p: IPlaced): IAutoMovieMotionHumanContactWindow[] =>

@@ -28,22 +28,9 @@ import type {
  * rate the lines were admitted on.
  * Returns: The film's mouth track.
  */
-export function planDialogueMouths(props: {
-  /*
-   * The admitted lines, from `admitFilmDialogue`.
-   */
-  lines: readonly IAutoMovieMixFilmSound.ILine[];
-
-  /*
-   * The film's speaker-to-actor bindings.
-   */
-  speakers: readonly IAutoMovieDialogueSpeakerBinding[];
-
-  /*
-   * The film's exact frame rate the lines were admitted on.
-   */
-  frameRate: IAutoMovieProductionFrameRate;
-}): IAutoMovieDialogueMouthTrack {
+export function planDialogueMouths(
+  props: IPlanDialogueMouthsProps,
+): IAutoMovieDialogueMouthTrack {
   const fps: number = props.frameRate.numerator / props.frameRate.denominator;
   const clock: Pick<
     IAutoMovieProductionSoundPlan,
@@ -100,3 +87,20 @@ export function planDialogueMouths(props: {
  * The rate `admitFilmDialogue` decodes every line at.
  */
 const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
+
+interface IPlanDialogueMouthsProps {
+  /*
+   * The admitted lines, from `admitFilmDialogue`.
+   */
+  lines: readonly IAutoMovieMixFilmSound.ILine[];
+
+  /*
+   * The film's speaker-to-actor bindings.
+   */
+  speakers: readonly IAutoMovieDialogueSpeakerBinding[];
+
+  /*
+   * The film's exact frame rate the lines were admitted on.
+   */
+  frameRate: IAutoMovieProductionFrameRate;
+}

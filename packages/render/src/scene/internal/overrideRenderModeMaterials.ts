@@ -1,10 +1,10 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
-import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
 import { AutoMovieRenderDualQuaternionSkinning } from "../AutoMovieRenderDualQuaternionSkinning";
 import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
+import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
@@ -29,28 +29,18 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * such as the surface graphics the `graphics` pass shows as beauty draws them;
  * they are neither swapped nor restored.
  */
-export const overrideRenderModeMaterials: (
+export function overrideRenderModeMaterials(
   scene: THREE.Scene,
   mode: AutoMovieGuidePass,
   make: (
     original: THREE.Material | THREE.Material[],
   ) => THREE.Material | THREE.Material[],
   keep?: (mesh: THREE.Mesh) => boolean,
-) => IAutoMovieRenderModeHandle = (
-  scene: THREE.Scene,
-  mode: AutoMovieGuidePass,
-  make: (
-    original: THREE.Material | THREE.Material[],
-  ) => THREE.Material | THREE.Material[],
-  keep?: (mesh: THREE.Mesh) => boolean,
-): IAutoMovieRenderModeHandle => {
+): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
-  const swaps: {
-    mesh: ReturnType<typeof collectRenderModeMeshes>[number];
-    original: THREE.Material | THREE.Material[];
-  }[] = [];
+  const swaps: IOverrideRenderModeMaterialsSwap[] = [];
   const overrides: Set<THREE.Material> = new Set();
-  const restore: () => void = (): void => {
+  function restore(): void {
     restoreRenderModeState([
       ...swaps.map(
         ({ mesh, original }: (typeof swaps)[number]): (() => void) =>
@@ -65,7 +55,7 @@ export const overrideRenderModeMaterials: (
           },
       ),
     ]);
-  };
+  }
   try {
     for (const mesh of collectRenderModeMeshes(scene)) {
       if (keep?.(mesh) === true) continue;
@@ -76,10 +66,16 @@ export const overrideRenderModeMaterials: (
       // Every made material is owned before any patch can throw.
       for (const material of made) overrides.add(material);
       swaps.push({ mesh, original });
-      const cycle: ReturnType<typeof AutoMovieRenderFormationCycle.formationCycleOf> = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
+      const cycle: ReturnType<
+        typeof AutoMovieRenderFormationCycle.formationCycleOf
+      > = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
       const dual: boolean = AutoMovieRenderDualQuaternionSkinning.of(mesh);
       for (const material of made) {
-        if (cycle !== null) AutoMovieRenderFormationCycle.applyFormationCycleMaterial(material, cycle);
+        if (cycle !== null)
+          AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+            material,
+            cycle,
+          );
         if (dual) AutoMovieRenderDualQuaternionSkinning.apply(material);
       }
       mesh.material = override;
@@ -98,4 +94,9 @@ export const overrideRenderModeMaterials: (
       guardRenderModeRetirement(scene, { run: restore }),
     ),
   };
-};
+}
+
+interface IOverrideRenderModeMaterialsSwap {
+  mesh: ReturnType<typeof collectRenderModeMeshes>[number];
+  original: THREE.Material | THREE.Material[];
+}

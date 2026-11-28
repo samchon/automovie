@@ -11,7 +11,7 @@ import { buildSubdivisionTopology } from "./buildSubdivisionTopology";
  * Validate a subdivision cage and turn it into level zero.
  *
  * Refused, each with the offending index, before any refinement: positions that
- * are empty, not packed in threes or not finite; no faces; a face with fewer
+ * are empty or not packed in threes; no faces; a face with fewer
  * than three corners, a corner that indexes no vertex, or a repeated vertex; a
  * crease with an invalid end, equal ends, a sharpness outside 0 to 10, a
  * repeated edge, or no matching cage edge; UVs without UV faces or the reverse,
@@ -22,29 +22,26 @@ import { buildSubdivisionTopology } from "./buildSubdivisionTopology";
  * Returns: Level zero, with each quad corner at its parameter square corner and
  * each other corner at `(0, 0)` of its own sub-face.
  */
-export const admitSubdivisionCage = (
+export function admitSubdivisionCage(
   cage: IAutoMovieSubdivisionCage,
-): IAutoMovieSubdivisionLevel => {
+): IAutoMovieSubdivisionLevel {
   const positions: number[] = cage.positions.slice();
   if (positions.length === 0 || positions.length % 3 !== 0)
     throw new Error(
       "subdivision cage positions must hold x, y, z for at least one vertex",
     );
-  for (const [at, value] of positions.entries())
-    if (!Number.isFinite(value))
-      throw new Error(`subdivision cage positions[${at}] must be finite`);
   const vertexCount: number = positions.length / 3;
   if (cage.faces.length === 0)
     throw new Error("subdivision cage needs at least one face");
   const faceOffsets: number[] = [0];
   const faceVertices: number[] = [];
   for (const [f, face] of cage.faces.entries()) {
-    if (!Array.isArray(face) || face.length < 3)
+    if (face.length < 3)
       throw new Error(
         `subdivision cage face ${f} needs at least three corners`,
       );
     for (const [k, v] of face.entries()) {
-      if (!Number.isSafeInteger(v) || v < 0 || v >= vertexCount)
+      if (v < 0 || v >= vertexCount)
         throw new Error(
           `subdivision cage face ${f} corner ${k} must index a cage vertex`,
         );
@@ -55,17 +52,12 @@ export const admitSubdivisionCage = (
     faceOffsets.push(faceVertices.length);
   }
 
-  const key: (a: number, b: number) => number = (
-    a: number,
-    b: number,
-  ): number => Math.min(a, b) * vertexCount + Math.max(a, b);
+  function key(a: number, b: number): number {
+    return Math.min(a, b) * vertexCount + Math.max(a, b);
+  }
   const sharpness: Map<number, number> = new Map<number, number>();
   for (const [i, crease] of (cage.creases ?? []).entries()) {
     if (
-      crease === undefined ||
-      crease === null ||
-      !Number.isSafeInteger(crease.from) ||
-      !Number.isSafeInteger(crease.to) ||
       crease.from < 0 ||
       crease.from >= vertexCount ||
       crease.to < 0 ||
@@ -75,11 +67,7 @@ export const admitSubdivisionCage = (
       throw new Error(
         `subdivision cage crease ${i} must join two cage vertices`,
       );
-    if (
-      !Number.isFinite(crease.sharpness) ||
-      crease.sharpness < 0 ||
-      crease.sharpness > 10
-    )
+    if (crease.sharpness < 0 || crease.sharpness > 10)
       throw new Error(
         `subdivision cage crease ${i} sharpness must be from 0 to 10`,
       );
@@ -131,18 +119,15 @@ export const admitSubdivisionCage = (
     parameterU,
     parameterV,
   };
-};
+}
 
 /*
  * The cage's UVs and corner UV indices, or both `null`, after their checks.
  */
-const admitUvs: (
+function admitUvs(
   cage: IAutoMovieSubdivisionCage,
   faceVertices: readonly number[],
-) => { uvs: number[] | null; cornerUvs: number[] | null } = (
-  cage: IAutoMovieSubdivisionCage,
-  faceVertices: readonly number[],
-): { uvs: number[] | null; cornerUvs: number[] | null } => {
+): IAdmitUvsResult {
   if (cage.uvs === undefined && cage.uvFaces === undefined)
     return { uvs: null, cornerUvs: null };
   if (cage.uvs === undefined || cage.uvFaces === undefined)
@@ -150,20 +135,17 @@ const admitUvs: (
   const uvs: number[] = cage.uvs.slice();
   if (uvs.length % 2 !== 0)
     throw new Error("subdivision cage uvs must hold u, v pairs");
-  for (const [at, value] of uvs.entries())
-    if (!Number.isFinite(value))
-      throw new Error(`subdivision cage uvs[${at}] must be finite`);
   const uvCount: number = uvs.length / 2;
   if (cage.uvFaces.length !== cage.faces.length)
     throw new Error("subdivision cage uvFaces must hold one row per face");
   const cornerUvs: number[] = [];
   for (const [f, row] of cage.uvFaces.entries()) {
-    if (!Array.isArray(row) || row.length !== cage.faces[f]!.length)
+    if (row.length !== cage.faces[f]!.length)
       throw new Error(
         `subdivision cage uvFaces[${f}] must name one UV per corner`,
       );
     for (const [k, t] of row.entries()) {
-      if (!Number.isSafeInteger(t) || t < 0 || t >= uvCount)
+      if (t < 0 || t >= uvCount)
         throw new Error(
           `subdivision cage uvFaces[${f}][${k}] must index a cage UV`,
         );
@@ -183,4 +165,9 @@ const admitUvs: (
       throw new Error(`subdivision cage uv ${t} is used by no face corner`);
   });
   return { uvs, cornerUvs };
-};
+}
+
+interface IAdmitUvsResult {
+  uvs: number[] | null;
+  cornerUvs: number[] | null;
+}

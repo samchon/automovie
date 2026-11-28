@@ -24,6 +24,8 @@ import { recoveryPrismOracle } from "../../internal/recoveryPrismOracle";
  * 2. Omitting the saved interval refuses both planning and reconstruction.
  * 3. An unqualified slab preserves the same observed graph through both public
  *    preparation names.
+ * 4. An explicit reversal survives both graph preparations. A missing orientation
+ *    row fails the common saved graph boundary.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies a valid pair, missing complete incidence and an unqualified slab.
  * @evidence contracts/development/testing.md#behavioral-verification Calls both planners and source-free reconstruction on a typed two-station sidecar. The independent slab probe compares public preparation results.
@@ -127,6 +129,68 @@ export function test_recovery_reconstruction_open_continuation(): void {
       .map(([name]) => name),
     [],
   );
+
+  const interval: IAutoMovieRecoveryOpenContinuation["intervals"][number] =
+    graph.intervals[0]!;
+  const reversed: IAutoMovieRecoveryOpenContinuation = {
+    ...graph,
+    intervals: [
+      {
+        ...interval,
+        pairs: [{ ...interval.pairs[0]!, reverseAfter: true }],
+      },
+    ],
+  };
+  TestValidator.equals(
+    "the existing reversal flag remains part of the directed edge",
+    [
+      AutoMovieRecoveryOpenRun.prepareLocalContinuation(
+        bundle,
+        reversed,
+        analytic,
+      ).outgoing.get("0:0")?.reverse,
+      AutoMovieRecoveryOpenRun.prepareOpenRuns(
+        bundle,
+        reversed,
+        "ruled",
+      ).incoming.get("1:0")?.reverse,
+    ],
+    [true, true],
+  );
+  const missingOrientation: IAutoMovieRecoveryOpenContinuation = {
+    ...graph,
+    orientations: [[1]],
+  };
+  const malformedGraphs: [IAutoMovieRecoveryOpenContinuation, string][] = [
+    [missingOrientation, "A complete source-free open-continuation sidecar"],
+  ];
+  for (const [malformed, reason] of malformedGraphs)
+    TestValidator.predicate(
+      "all open continuation readers reject the incomplete sidecar",
+      throwsError(
+        (): unknown =>
+          AutoMovieRecoveryOpenRun.prepareLocalContinuation(
+            bundle,
+            malformed,
+            analytic,
+          ),
+        reason,
+      ) &&
+        throwsError(
+          (): unknown =>
+            AutoMovieRecoveryOpenRun.prepareOpenRuns(
+              bundle,
+              malformed,
+              "ruled",
+            ),
+          reason,
+        ) &&
+        throwsError(
+          (): unknown =>
+            AutoMovieRecoveryOpenRun.reconstructOpen(bundle, malformed),
+          reason,
+        ),
+    );
 
   const source: IAutoMovieRecoveryOpenSlabGraph.Source = {
     vertices: [

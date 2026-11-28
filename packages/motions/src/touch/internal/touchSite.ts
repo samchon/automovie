@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -8,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariationDraw } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Fix a site for one plan.
@@ -22,36 +25,37 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function touchSite(
   context: Pick<IAutoMovieMotionHumanActionContext, "series">,
-  site: IAutoMovieMotionHumanTouchSite.ISite,
+  site: IAutoMovieMotionHumanTouchSite.Site,
 ): (
   frame: IAutoMovieMotionHumanTouchSite.IFrame,
   shoulder: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanTouchSite.IFrame {
-  if ("draw" in site) HumanBound.least("site.draw", site.draw, 0, "m");
-  if ("rule" in site) HumanBound.least("site.within", site.within, 0, "m");
-  const drawn: [number, number] =
-    "draw" in site
-      ? (AutoMovieMotionHumanVariationDraw.uniforms(
-          context.series("site"),
-          2,
-        ) as [number, number])
-      : [0, 0];
   let polar: readonly [number, number] | undefined;
-  if ("draw" in site) {
-    const radius: number = site.draw * Math.sqrt(drawn[0]);
-    const angle: number = 2 * Math.PI * drawn[1];
+  if (site.type === "draw") {
+    HumanBound.least("site.draw", site.draw, 0, "m");
+    const drawn: readonly number[] = AutoMovieMotionHumanVariationDraw.uniforms(
+      context.series("site"),
+      2,
+    );
+    const radius: number = site.draw * Math.sqrt(drawn[0]!);
+    const angle: number = 2 * Math.PI * drawn[1]!;
     polar = [radius * Math.cos(angle), radius * Math.sin(angle)];
-  }
+  } else if (site.type === "reach")
+    HumanBound.least("site.within", site.within, 0, "m");
   return (
     frame: IAutoMovieMotionHumanTouchSite.IFrame,
     shoulder: IAutoMovieVector3,
   ): IAutoMovieMotionHumanTouchSite.IFrame => {
     const n: IAutoMovieVector3 = frame.normal;
-    const lay = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)));
+    function lay(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)),
+      );
+    }
     let offset: IAutoMovieVector3;
-    if ("along" in site) offset = { x: 0, y: 0, z: 0 };
-    else if ("rule" in site && !("draw" in site)) {
+    if (site.type === "along") offset = { x: 0, y: 0, z: 0 };
+    else if (site.type === "reach") {
       const toward: IAutoMovieVector3 = lay(
         AutoMovieEngineVector3.subtract(shoulder, frame.point),
       );
@@ -63,11 +67,13 @@ export function touchSite(
     } else {
       const raised: IAutoMovieVector3 = lay({ x: 0, y: 1, z: 0 });
       const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.length(raised) > 1e-6 ? raised : lay({ x: 0, y: 0, z: 1 }),
+        AutoMovieEngineVector3.length(raised) > 1e-6
+          ? raised
+          : lay({ x: 0, y: 0, z: 1 }),
       );
       const out: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, n);
       offset =
-        "draw" in site
+        site.type === "draw"
           ? AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.scale(up, polar![0]),
               AutoMovieEngineVector3.scale(out, polar![1]),
@@ -77,7 +83,10 @@ export function touchSite(
               AutoMovieEngineVector3.scale(out, site.out ?? 0),
             );
     }
-    return { point: AutoMovieEngineVector3.add(frame.point, offset), normal: n };
+    return {
+      point: AutoMovieEngineVector3.add(frame.point, offset),
+      normal: n,
+    };
   };
 }
 
@@ -93,6 +102,24 @@ export function touchSite(
  * no direction in it, `up` is the world's forward.
  */
 export namespace touchSite {
+  /*
+   * The tagged mode of a site. Untagged sites predate the tag and declare no
+   * exclusions, so the field each mode alone has tells them apart; an offset
+   * has none of those fields.
+   */
+  export function admit(
+    input: IAutoMovieMotionHumanTouchSite.ISite,
+  ): IAutoMovieMotionHumanTouchSite.Site {
+    if (input.type !== undefined) return input;
+    if ("draw" in input) return { type: "draw", draw: input.draw };
+    if ("within" in input) return { type: "reach", within: input.within };
+    if ("along" in input) return { type: "along", along: input.along };
+    return {
+      type: "offset",
+      ...(input.up === undefined ? {} : { up: input.up }),
+      ...(input.out === undefined ? {} : { out: input.out }),
+    };
+  }
   /*
    * The displacement of a site along a prop's contact, at a film second.
    * Parameter context: The action's context, which reads the prop.
@@ -138,6 +165,9 @@ export namespace touchSite {
       { x: share * found.length, y: 0, z: 0 },
     );
     return (seconds: number): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(read.frame(seconds).rotation, local);
+      AutoMovieEngineQuaternion.rotateVector(
+        read.frame(seconds).rotation,
+        local,
+      );
   }
 }

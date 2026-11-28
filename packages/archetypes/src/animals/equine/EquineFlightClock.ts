@@ -1,16 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
+import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
+import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
 import type { EquineFootwork } from "./EquineFootwork";
 import type { EquineJump } from "./EquineJump";
 import { EquinePitch } from "./EquinePitch";
-import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
-import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
 
 /*
  * A planned jump's events on one assembled ride's film clock, and the swings
@@ -129,11 +132,15 @@ export namespace EquineFlightClock {
     );
 
     // The ground the hoof left and the ground it lands on, blended in the world and seen from the current body.
-    const world = (
+    function world(
       state: AutoMovieArchetypeCourse.IState,
       local: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(state.placement.rotation, local);
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
+        state.placement.rotation,
+        local,
+      );
+    }
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       current.placement.rotation,
     );
@@ -141,8 +148,14 @@ export namespace EquineFlightClock {
       inverse,
       AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.lerp(
-          AutoMovieEngineVector3.add(lifted.placement.translation, world(lifted, from.point)),
-          AutoMovieEngineVector3.add(landed.placement.translation, world(landed, to.point)),
+          AutoMovieEngineVector3.add(
+            lifted.placement.translation,
+            world(lifted, from.point),
+          ),
+          AutoMovieEngineVector3.add(
+            landed.placement.translation,
+            world(landed, to.point),
+          ),
           along,
         ),
         current.placement.translation,
@@ -162,7 +175,13 @@ export namespace EquineFlightClock {
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       carried,
       normal,
-      Math.max(0, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(ground, carried), normal)),
+      Math.max(
+        0,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(ground, carried),
+          normal,
+        ),
+      ),
     );
     return {
       ...(ends[0].x === undefined || ends[1].x === undefined

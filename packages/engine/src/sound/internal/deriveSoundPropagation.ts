@@ -7,18 +7,9 @@ import {
  * Derive distance gain, one film-clock arrival and the selected
  * segment/spectral outcome.
  */
-export const deriveSoundPropagation: (
+export function deriveSoundPropagation(
   props: IAutoMovieDeriveSoundPropagation.IProps,
-) => {
-  profile: string;
-  arrivalFrame: number;
-  arrivalTimeSeconds: number;
-  distanceGain: number;
-  highFrequencyGain: number | null;
-  boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
-} = (
-  props: IAutoMovieDeriveSoundPropagation.IProps,
-): NonNullable<IAutoMovieProductionSoundEvent["propagation"]> => {
+): IDeriveSoundPropagationResult {
   assertFiniteNonnegative(props.distanceMeters, "sound propagation distance");
   assertInteger(props.emissionFrame, "sound propagation emission frame", 0);
   assertInteger(
@@ -101,39 +92,38 @@ export const deriveSoundPropagation: (
     highFrequencyGain,
     boundary,
   };
-};
+}
 
 /*
- * Refuse a non-finite or nonpositive speed/frame-rate scalar before delay
+ * Refuse a nonpositive speed/frame-rate scalar before delay
  * arithmetic; the caller supplies its diagnostic label.
  */
-const assertFinitePositive: (value: number, label: string) => void = (
-  value: number,
-  label: string,
-): void => {
-  if (value <= 0) throw new Error(`${label} must be finite and positive`);
-};
+function assertFinitePositive(value: number, label: string): void {
+  if (value <= 0) throw new Error(`${label} must be positive`);
+}
 
 /*
- * Refuse a non-finite or negative distance/absorption/coefficient scalar while
+ * Refuse a negative distance/absorption/coefficient scalar while
  * preserving admitted zero.
  */
-const assertFiniteNonnegative: (value: number, label: string) => void = (
-  value: number,
-  label: string,
-): void => {
-  if (value < 0) throw new Error(`${label} must be finite and non-negative`);
-};
+function assertFiniteNonnegative(value: number, label: string): void {
+  if (value < 0) throw new Error(`${label} must be non-negative`);
+}
 
 /*
  * Require a safe whole frame value at or above the caller's bound, without
  * rounding fractional or unsafe input.
  */
-const assertInteger: (value: number, label: string, minimum: number) => void = (
-  value: number,
-  label: string,
-  minimum: number,
-): void => {
+function assertInteger(value: number, label: string, minimum: number): void {
   if (value < minimum)
     throw new Error(`${label} must be an integer at least ${minimum}`);
-};
+}
+
+interface IDeriveSoundPropagationResult {
+  profile: string;
+  arrivalFrame: number;
+  arrivalTimeSeconds: number;
+  distanceGain: number;
+  highFrequencyGain: number | null;
+  boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
+}

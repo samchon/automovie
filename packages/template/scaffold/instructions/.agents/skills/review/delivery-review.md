@@ -63,11 +63,11 @@ Limit retake verdicts to the interval checked. Promote only a cut with current w
 
 ### Passage observations
 
-Start the acceptance record with the [first programming assignment](../production/director.md#first-programming-assignment). Name the subject or candidate, intended interval and view. After capture or playback, add the exact source or file, observed frames or seconds, viewing mode, witness and remaining questions. Mark planned, partial and complete coverage by their recorded extent.
+Open the acceptance record when the director assigns the first passage. Name the subject or candidate, intended interval and view. After capture or playback, add the exact source or file, observed frames or seconds, viewing mode, witness and remaining questions. Mark planned, partial and complete coverage by their recorded extent.
 
-A diagnostic view can locate a successful transfer whose cause the delivery camera hides. Record those physical and screen observations separately. Keep the pace judgment pending until the passage plays at speed. Give the independent viewer the exact complete cut and collect the first reading under [Video](#video).
+A diagnostic view can locate a successful transfer whose cause the delivery camera hides. Record those physical and screen observations separately. Withhold passage observations from the independent viewer until the first reading under [Video](#video) is recorded.
 
-Count the outcome of each commissioned first candidate once. Keep agreed-scope corrections, other requests, pending review and absent candidates visible separately. Include the number of candidates and requests, elapsed time and any recorded cost. Preserve the observation and decision for a replaced candidate as history.
+Record the outcome of the first candidate delivered for each commissioned output once. Classify it as a user correction within the agreed scope, another user revision request, pending review or no candidate. Add the number of requests, elapsed time and any recorded cost. Keep the record of a replaced candidate as history.
 
 ## Repairs
 

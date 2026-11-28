@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
@@ -139,10 +142,12 @@ export namespace HumanFirearmReady {
     const { tool, arm, chest, line, low, posture } = props;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const region: IReady = READY[low ? "lowReady" : "highReady"];
-    const sights: IAutoMovieVector3 = low ? line : AutoMovieEngineVector3.scale(line, -1);
-    const frame = (
+    const sights: IAutoMovieVector3 = low
+      ? line
+      : AutoMovieEngineVector3.scale(line, -1);
+    function frame(
       values: readonly number[],
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       const [elevation, roll, ahead, rise] = values as readonly [
         number,
         number,
@@ -169,11 +174,14 @@ export namespace HumanFirearmReady {
         roll === 0
           ? sights
           : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.fromAxisAngle(AutoMovieEngineVector3.normalize(bore), roll),
+              AutoMovieEngineQuaternion.fromAxisAngle(
+                AutoMovieEngineVector3.normalize(bore),
+                roll,
+              ),
               sights,
             ),
       );
-    };
+    }
     const nominal: number[] = [
       region.elevation[2],
       0,

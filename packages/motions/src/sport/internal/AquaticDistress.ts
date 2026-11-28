@@ -17,9 +17,7 @@ import { AquaticPosture } from "./AquaticPosture";
  * timing are staging estimates.
  */
 export namespace AquaticDistress {
-  /**
-   * Vertical amplitude in metres of the staged distress bob.
-   */
+  /** Vertical amplitude in metres of the staged distress bob. */
   export const BAND: number = 0.05;
 
   /**
@@ -32,10 +30,10 @@ export namespace AquaticDistress {
    *
    * @param context Entered body and posture, with an optional press duration.
    * @param water World height of the water plane in metres.
-   * @returns The elapsed-time posture, opening `distress` and `relax` cues,
-   *   the `submerge` cue at the end of the press, and the final `under` cue.
-   * @throws {AutoMovieMotionHumanRefusal} For a press duration outside 20 to
-   *   60 seconds.
+   * @returns The elapsed-time posture, opening `distress` and `relax` cues, the
+   *   `submerge` cue at the end of the press, and the final `under` cue.
+   * @throws {AutoMovieMotionHumanRefusal} For a press duration outside 20 to 60
+   *   seconds.
    */
   export function plan(
     context: AquaticPosture.Context,
@@ -45,8 +43,8 @@ export namespace AquaticDistress {
     const struggle: number = params.duration ?? STRUGGLE;
     HumanBound.within("seconds", struggle, 20, 60);
     const duration: number = struggle + SINK;
-    const key = (raise: number): IAutoMovieMotionHumanPosture =>
-      AquaticPosture.key(
+    function key(raise: number): IAutoMovieMotionHumanPosture {
+      return AquaticPosture.key(
         entry.posture,
         ExerciseKey.from(
           body,
@@ -54,6 +52,7 @@ export namespace AquaticDistress {
           { hip: 15, knee: 30, shoulder: 0, raise, elbow: 10 },
         ),
       );
+    }
     const high: IAutoMovieMotionHumanPosture = key(85);
     const press: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       high,

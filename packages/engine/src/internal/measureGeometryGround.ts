@@ -13,10 +13,12 @@ import { readGeometryGround } from "./readGeometryGround";
  */
 export function measureGeometryGround(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "ground" }>,
+  request: IAutoMovieGeometryQuery.IGround,
 ): IAutoMovieGeometryResult {
-  const sample: IAutoMovieReadGeometryGround.IResult =
-    readGeometryGround(props.design.world, request.point);
+  const sample: IAutoMovieReadGeometryGround.IResult = readGeometryGround(
+    props.design.world,
+    request.point,
+  );
 
   return {
     kind: "ground",

@@ -62,27 +62,29 @@ export function fairSolidMesh(
   for (const region of regions)
     if (
       region.vertices.length === 0 ||
-      region.vertices.some((v: number): boolean => !(v >= 0 && v < count)) ||
-      !(region.radius > 0)
+      region.vertices.some((v: number): boolean => v < 0 || v >= count) ||
+      region.radius <= 0
     )
       throw new Error(
-        `fairAutoMovieSolidMesh: a region of radius ${region.radius} has no sources, a source that is no vertex, or no positive finite radius`,
+        `fairAutoMovieSolidMesh: a region of radius ${region.radius} has no sources, a source that is no vertex, or no positive radius`,
       );
-  const at = (v: number): [number, number, number] => [
-    mesh.positions[3 * v]!,
-    mesh.positions[3 * v + 1]!,
-    mesh.positions[3 * v + 2]!,
-  ];
+  function at(v: number): [number, number, number] {
+    return [
+      mesh.positions[3 * v]!,
+      mesh.positions[3 * v + 1]!,
+      mesh.positions[3 * v + 2]!,
+    ];
+  }
 
   // Only vertices within a generous ball of some source matter: a path shorter than the radius stays inside the ball of that radius, and
   // the two fixed rings lie within two edges more, which the ball's margin of three radii covers on any mesh whose edges near a region
   // are shorter than a radius. The sources are hashed in cells as wide as the largest reach, so each vertex reads 27 cells.
   const cell: number =
     3 * Math.max(...regions.map((r: { radius: number }): number => r.radius));
-  const key = (p: readonly number[]): string =>
-    p.map((x: number): number => Math.floor(x / cell)).join(",");
-  const cells: Map<string, { p: [number, number, number]; reach: number }[]> =
-    new Map();
+  function key(p: readonly number[]): string {
+    return p.map((x: number): number => Math.floor(x / cell)).join(",");
+  }
+  const cells: Map<string, IFairSolidMeshCellsEntryItem[]> = new Map();
   for (const region of regions)
     for (const v of region.vertices) {
       const p: [number, number, number] = at(v);
@@ -90,7 +92,7 @@ export function fairSolidMesh(
       if (!cells.has(k)) cells.set(k, []);
       cells.get(k)!.push({ p, reach: 3 * region.radius });
     }
-  const near = (v: number): boolean => {
+  function near(v: number): boolean {
     const p: [number, number, number] = at(v);
     const c: number[] = p.map((x: number): number => Math.floor(x / cell));
     for (let i: number = -1; i <= 1; ++i)
@@ -103,7 +105,7 @@ export function fairSolidMesh(
             )
               return true;
     return false;
-  };
+  }
 
   // Coincident vertices read as one: each near vertex's representative is the first near vertex at its exact position.
   const representative: Map<number, number> = new Map();
@@ -144,17 +146,17 @@ export function fairSolidMesh(
       neighbours.get(q)!.add(p);
     }
   }
-  const length = (p: number, q: number): number => {
+  function length(p: number, q: number): number {
     const [x, y]: [number, number, number][] = [at(p), at(q)];
     return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
-  };
+  }
 
   // Each region by Dijkstra's search along the edges from all its sources at once, on a binary heap of `[distance, vertex]`.
   const free: Set<number> = new Set();
   for (const region of regions) {
     const distance: Map<number, number> = new Map();
     const heap: [number, number][] = [];
-    const push = (d: number, v: number): void => {
+    function push(d: number, v: number): void {
       heap.push([d, v]);
       for (let i: number = heap.length - 1; i > 0; ) {
         const parent: number = (i - 1) >> 1;
@@ -162,8 +164,8 @@ export function fairSolidMesh(
         [heap[parent], heap[i]] = [heap[i]!, heap[parent]!];
         i = parent;
       }
-    };
-    const pop = (): [number, number] => {
+    }
+    function pop(): [number, number] {
       const top: [number, number] = heap[0]!;
       const last: [number, number] = heap.pop()!;
       if (heap.length > 0) {
@@ -179,7 +181,7 @@ export function fairSolidMesh(
         }
       }
       return top;
-    };
+    }
     for (const v of region.vertices) {
       const source: number = representative.get(v)!;
       distance.set(source, 0);
@@ -200,12 +202,12 @@ export function fairSolidMesh(
   }
 
   // The two fixed rings: the first holds the fill's position at its rim, the second, with the first, its tangent plane there.
-  const ring = (inside: Set<number>): Set<number> => {
+  function ring(inside: Set<number>): Set<number> {
     const out: Set<number> = new Set();
     for (const v of inside)
       for (const w of neighbours.get(v) ?? []) if (!inside.has(w)) out.add(w);
     return out;
-  };
+  }
   const first: Set<number> = ring(free);
   const rows: Set<number> = new Set([...free, ...first]);
   const second: Set<number> = ring(rows);
@@ -237,16 +239,16 @@ export function fairSolidMesh(
   // The energy's operator on a displacement zero off the regions, `U^T U` at their vertices with `U` read at the rows, and its
   // diagonal for a Jacobi preconditioner: the valence squared plus one for every neighbour that is a row.
   const z: Float64Array = new Float64Array(nLocal);
-  const umbrella = (x: Float64Array, i: number): number => {
+  function umbrella(x: Float64Array, i: number): number {
     let sum: number = -(start[i + 1]! - start[i]!) * x[i]!;
     for (let k: number = start[i]!; k < start[i + 1]!; ++k)
       sum += x[column[k]!]!;
     return sum;
-  };
-  const apply = (x: Float64Array, out: Float64Array): void => {
+  }
+  function apply(x: Float64Array, out: Float64Array): void {
     for (let k: number = 0; k < nRows; ++k) z[k] = umbrella(x, k);
     for (let i: number = 0; i < nFree; ++i) out[i] = umbrella(z, i);
-  };
+  }
   const diagonal: Float64Array = new Float64Array(nFree);
   for (let i: number = 0; i < nFree; ++i) {
     let d: number = (start[i + 1]! - start[i]!) ** 2;
@@ -266,11 +268,11 @@ export function fairSolidMesh(
     { length: 5 },
     (): Float64Array => new Float64Array(nFree),
   );
-  const dot = (a: Float64Array, b: Float64Array): number => {
+  function dot(a: Float64Array, b: Float64Array): number {
     let sum: number = 0;
     for (let i: number = 0; i < nFree; ++i) sum += a[i]! * b[i]!;
     return sum;
-  };
+  }
   for (const x of positions) {
     apply(x, gradient);
     d.fill(0);
@@ -290,7 +292,7 @@ export function fairSolidMesh(
       full.set(p);
       apply(full, q);
       const pq: number = dot(p, q);
-      if (!(pq > 0)) break;
+      if (pq <= 0) break;
       const alpha: number = rs / pq;
       for (let i: number = 0; i < nFree; ++i) {
         d[i] = d[i]! + alpha * p[i]!;
@@ -311,4 +313,9 @@ export function fairSolidMesh(
       for (let axis: number = 0; axis < 3; ++axis)
         mesh.positions[3 * m + axis] = positions[axis]![i]!;
   return nFree;
+}
+
+interface IFairSolidMeshCellsEntryItem {
+  p: [number, number, number];
+  reach: number;
 }

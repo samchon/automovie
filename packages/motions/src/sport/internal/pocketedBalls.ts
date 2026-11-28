@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBilliards,
   IAutoMovieMotionHumanPrecisionDeck,
@@ -101,15 +104,7 @@ export namespace pocketedBalls {
     /*
      * Its profile, the first segment its sphere and centre of mass.
      */
-    profile: {
-      /*
-       * The profile's segments.
-       */
-      segments: readonly Pick<
-        IAutoMoviePhysicalSegment,
-        "shapes" | "centerOfMass"
-      >[];
-    };
+    profile: IBallProfile;
   }
 
   /*
@@ -135,6 +130,17 @@ export namespace pocketedBalls {
        */
       cache: Pick<IAutoMoviePhysicsCache, "at" | "duration" | "rate">;
     };
+  }
+
+  /** The `profile` of `IBall`. */
+  export interface IBallProfile {
+    /*
+     * The profile's segments.
+     */
+    segments: readonly Pick<
+      IAutoMoviePhysicalSegment,
+      "shapes" | "centerOfMass"
+    >[];
   }
 }
 

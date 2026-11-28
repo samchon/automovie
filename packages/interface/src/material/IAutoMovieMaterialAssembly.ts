@@ -42,14 +42,19 @@ export interface IAutoMovieMaterialAssembly {
    * single-layer stack, the same finish flag answers for both faces, including
    * one exposed and one concealed face.
    */
-  faces: {
+  faces: IAutoMovieMaterialAssembly.IFaceExposure;
+
+  /** Ordered layers, the first one at the reference face. Never empty. */
+  layers: IAutoMovieMaterialLayer[];
+}
+
+export namespace IAutoMovieMaterialAssembly {
+  /** Exposure of the two faces an assembly's layer stack presents. */
+  export interface IFaceExposure {
     /** Exposure of the face the first layer presents. */
     first: "exposed" | "concealed";
 
     /** Exposure of the face the last layer presents. */
     last: "exposed" | "concealed";
-  };
-
-  /** Ordered layers, the first one at the reference face. Never empty. */
-  layers: IAutoMovieMaterialLayer[];
+  }
 }

@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanBody,
@@ -69,7 +73,8 @@ export function kissPresentedHand(
         };
       }),
   );
-  const support: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(corners);
+  const support: IAutoMovieVector3[] =
+    AutoMovieEngineMath.convexHull2D(corners);
   const phases: Set<number> = new Set([1]);
   const clock: IAutoMovieMotionClock = heldHand.clock;
   // Include all contact-entry and release instants of the original film grid.
@@ -96,7 +101,7 @@ export function kissPresentedHand(
     },
   );
   const hipLimit: number = Math.min(...hipTurns);
-  const observe = (candidate: IAutoMovieMotionHumanKiss.ISolved): ISkin => {
+  function observe(candidate: IAutoMovieMotionHumanKiss.ISolved): ISkin {
     const posture: IAutoMovieMotionHumanPosture = postureAt(candidate);
     const depths: number[] = clearance(posture);
     for (const phase of phases) {
@@ -120,20 +125,27 @@ export function kissPresentedHand(
       );
     }
     return { point: mouth(posture, resolution), depths };
-  };
-  const supported = (x: number, z: number): boolean =>
-    AutoMovieEngineMath.pointInHull({ x, y: 0, z }, support);
+  }
+  function supported(x: number, z: number): boolean {
+    return AutoMovieEngineMath.pointInHull({ x, y: 0, z }, support);
+  }
   // Cervical and pelvic turns share the heading of the actual presented
   // surface. The lip offset determines the remaining translation over the feet.
-  const desired: IAutoMovieVector3 = AutoMovieEngineVector3.scale(heldHand.normal, -1);
+  const desired: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    heldHand.normal,
+    -1,
+  );
   const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, hip);
-  const localYaw = (v: IAutoMovieVector3): number =>
-    (Math.atan2(
-      Math.cos(yaw) * v.x - Math.sin(yaw) * v.z,
-      Math.sin(yaw) * v.x + Math.cos(yaw) * v.z,
-    ) *
-      180) /
-    Math.PI;
+  function localYaw(v: IAutoMovieVector3): number {
+    return (
+      (Math.atan2(
+        Math.cos(yaw) * v.x - Math.sin(yaw) * v.z,
+        Math.sin(yaw) * v.x + Math.cos(yaw) * v.z,
+      ) *
+        180) /
+      Math.PI
+    );
+  }
   const aim: number = localYaw(to);
   const face: number = localYaw(desired);
   const region: ReturnType<typeof HumanTrunk.prepareRegion> =
@@ -157,10 +169,10 @@ export function kissPresentedHand(
       shift: 0,
       advance: 0,
     };
-    const orient = (
+    function orient(
       pitch: number,
       roll: number,
-    ): IAutoMovieMotionHumanKiss.ISolved => {
+    ): IAutoMovieMotionHumanKiss.ISolved {
       const c: IAutoMovieMotionHumanKiss.ISolved = {
         ...turned,
         pitch,
@@ -190,10 +202,8 @@ export function kissPresentedHand(
           ),
         );
       return c;
-    };
-    const offset = (
-      c: IAutoMovieMotionHumanKiss.ISolved,
-    ): IAutoMovieVector3 => {
+    }
+    function offset(c: IAutoMovieMotionHumanKiss.ISolved): IAutoMovieVector3 {
       const p: IAutoMovieVector3 = mouth(postureAt(c), resolution);
       const dx: number = at.x - p.x,
         dz: number = at.z - p.z;
@@ -202,7 +212,7 @@ export function kissPresentedHand(
         y: at.y - p.y,
         z: dx * Math.sin(yaw) + dz * Math.cos(yaw),
       };
-    };
+    }
     let c: IAutoMovieMotionHumanKiss.ISolved = orient(
       turned.pitch,
       turned.roll,
@@ -215,11 +225,17 @@ export function kissPresentedHand(
         Math.cbrt(Number.EPSILON) *
         Math.max(1, Math.abs(c.pitch), Math.abs(c.roll));
       const dp: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(offset(orient(c.pitch + delta, c.roll)), d),
+        AutoMovieEngineVector3.subtract(
+          offset(orient(c.pitch + delta, c.roll)),
+          d,
+        ),
         1 / delta,
       );
       const dr: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(offset(orient(c.pitch, c.roll + delta)), d),
+        AutoMovieEngineVector3.subtract(
+          offset(orient(c.pitch, c.roll + delta)),
+          d,
+        ),
         1 / delta,
       );
       const det: number = dp.x * dr.y - dp.y * dr.x;

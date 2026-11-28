@@ -37,7 +37,7 @@ export function motionHumanArmCarryHung(
     handed,
   );
   const back: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-    member.back !== undefined || !(span.relax < span.end)
+    member.back !== undefined || span.relax >= span.end
       ? member.back
       : hanging(member, before(span.end), handed);
   if (rest === member.rest && (back === undefined || back === member.rest))

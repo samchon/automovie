@@ -1,13 +1,11 @@
-import type { AutoMovieArchetypeVolleyballNet } from "../AutoMovieArchetypeVolleyballNet";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import { GoalBuild } from "./GoalBuild";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeVolleyballNet } from "../AutoMovieArchetypeVolleyballNet";
+import { GoalBuild } from "./GoalBuild";
 
 /*
  * A volleyball net with class-specific height, side antennas and post grips.
@@ -32,8 +30,9 @@ export function createVolleyballNet(
   const {
     builder,
     d,
-  }: ReturnType<typeof GoalBuild.draw<AutoMovieArchetypeVolleyballNet.Affordance>> =
-    GoalBuild.draw("volleyballNet", params, seed);
+  }: ReturnType<
+    typeof GoalBuild.draw<AutoMovieArchetypeVolleyballNet.Affordance>
+  > = GoalBuild.draw("volleyballNet", params, seed);
   volleyball(builder, d);
   return builder.build(d.mass!);
 }

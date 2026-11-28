@@ -105,45 +105,14 @@ export interface IAutoMovieLoftChain {
    * callable axis and must be rebuilt from authored data after JSON
    * serialization.
    */
-  pole?: {
-    /** The chain's end the pole closes. */
-    end: "bottom" | "top";
-
-    /**
-     * The collapsed pole [x,y,z] in world millimetres, in the same frame as the
-     * chain's placed sections.
-     */
-    point: [number, number, number];
-
-    /**
-     * Actual original cap owner, retained only while this end and its adjacent
-     * boundary survive unchanged. Values and positive-section physical2 have
-     * separate admission; JSON cannot restore its callable axis.
-     */
-    source?: IAutoMovieLoftCapSource.ISource;
-  };
+  pole?: IAutoMovieLoftChain.IPole;
 
   /**
    * Second closed end of a chain with two caps, with the same world pole and
    * optional retained-source layout as pole. Omit it when the other end is
    * open.
    */
-  opposite?: {
-    /** The chain's end the pole closes, the other than `pole`'s. */
-    end: "bottom" | "top";
-
-    /**
-     * The collapsed pole [x,y,z] in world millimetres, in the same frame as the
-     * chain's placed sections.
-     */
-    point: [number, number, number];
-
-    /**
-     * Same explicit original-cap ownership as pole.source; removing this end
-     * removes its extra domain.
-     */
-    source?: IAutoMovieLoftCapSource.ISource;
-  };
+  opposite?: IAutoMovieLoftChain.IOpposite;
 }
 
 /**
@@ -287,4 +256,41 @@ export namespace IAutoMovieLoftChain {
    * The capability retains its station preparation while it is in use.
    */
   export type IPhaseSamplerResult = (t: number) => IAutoMovieLoftPhaseReading;
+
+  /** The `pole` of `IAutoMovieLoftChain`. */
+  export interface IPole {
+    /** The chain's end the pole closes. */
+    end: "bottom" | "top";
+
+    /**
+     * The collapsed pole [x,y,z] in world millimetres, in the same frame as the
+     * chain's placed sections.
+     */
+    point: [number, number, number];
+
+    /**
+     * Actual original cap owner, retained only while this end and its adjacent
+     * boundary survive unchanged. Values and positive-section physical2 have
+     * separate admission; JSON cannot restore its callable axis.
+     */
+    source?: IAutoMovieLoftCapSource.ISource;
+  }
+
+  /** The `opposite` of `IAutoMovieLoftChain`. */
+  export interface IOpposite {
+    /** The chain's end the pole closes, the other than `pole`'s. */
+    end: "bottom" | "top";
+
+    /**
+     * The collapsed pole [x,y,z] in world millimetres, in the same frame as the
+     * chain's placed sections.
+     */
+    point: [number, number, number];
+
+    /**
+     * Same explicit original-cap ownership as pole.source; removing this end
+     * removes its extra domain.
+     */
+    source?: IAutoMovieLoftCapSource.ISource;
+  }
 }

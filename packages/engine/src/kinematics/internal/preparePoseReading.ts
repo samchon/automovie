@@ -42,15 +42,13 @@ export function preparePoseReading(
     admitted.rootTranslation,
     composed,
   );
-  const frames: () => composePoseFrames.IFrames =
-    (): composePoseFrames.IFrames => composed;
-  const read: (
+  function frames(): composePoseFrames.IFrames {
+    return composed;
+  }
+  function read(
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
     demand?: readonly number[],
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    demand?: readonly number[],
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const rows: composePoseFrames.IFrames = frames();
     const demanded: readonly number[] | undefined =
       demand ??
@@ -69,7 +67,7 @@ export function preparePoseReading(
       result.set(frame.bone, frame);
     }
     return result;
-  };
+  }
   return Object.assign(read, { frames, names: tables.names, indices });
 }
 

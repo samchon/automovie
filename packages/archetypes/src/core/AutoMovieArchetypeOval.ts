@@ -159,7 +159,7 @@ export namespace AutoMovieArchetypeOval {
   ): AutoMovieArchetypeCourse.ISample[] {
     marks.forEach((mark: IMark, i: number): void => {
       const widest: number = (oval.radius + mark.offset) / oval.radius;
-      const refuse: (reason: string) => never = (reason: string): never => {
+      function refuse(reason: string): never {
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
           archetype,
@@ -174,14 +174,12 @@ export namespace AutoMovieArchetypeOval {
           reason,
           fix: "keep each mark after the one before, on or outside the rail, at a pace the gallop keeps",
         });
-      };
-      if (i > 0 && !(mark.distance > marks[i - 1]!.distance))
+      }
+      if (i > 0 && mark.distance <= marks[i - 1]!.distance)
         refuse(`mark ${i} at ${mark.distance} m is not after the one before`);
-      if (!(mark.offset >= 0))
+      if (mark.offset < 0)
         refuse(`an offset of ${mark.offset} m is inside the rail`);
-      if (
-        !(mark.speed >= range.minimum && mark.speed * widest <= range.maximum)
-      )
+      if (mark.speed < range.minimum || mark.speed * widest > range.maximum)
         refuse(
           `a pace of ${mark.speed} m/s at ${mark.offset} m out runs ${mark.speed * widest} m/s on a turn, outside the gallop's ${range.minimum} to ${range.maximum} m/s`,
         );
@@ -201,9 +199,7 @@ export namespace AutoMovieArchetypeOval {
       );
     }
     const end: number = reach[reach.length - 1]!;
-    const at: (seconds: number) => AutoMovieArchetypeCourse.ISample = (
-      seconds: number,
-    ): AutoMovieArchetypeCourse.ISample => {
+    function at(seconds: number): AutoMovieArchetypeCourse.ISample {
       let i: number = 0;
       while (i + 2 < reach.length && reach[i + 1]! <= seconds) ++i;
       const a: IMark = marks[i]!;
@@ -219,7 +215,7 @@ export namespace AutoMovieArchetypeOval {
         a.offset + (b.offset - a.offset) * u,
       );
       return { seconds, x: placed.x, y: placed.y, z: placed.z };
-    };
+    }
     const samples: AutoMovieArchetypeCourse.ISample[] = [];
     for (let k: number = 0; start + k * step < end; ++k)
       samples.push(at(start + k * step));

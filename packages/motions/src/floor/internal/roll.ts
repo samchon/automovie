@@ -56,7 +56,9 @@ export namespace roll {
    * Cancel table: a roll is left once it stands.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [{ window: { start: "risen", end: 1 }, kind: "inertialize", entry: 0 }],
+    any: [
+      { window: { start: "risen", end: 1 }, kind: "inertialize", entry: 0 },
+    ],
   };
 
   /*
@@ -128,23 +130,25 @@ export namespace roll {
     // the entry's joints the tuck leaves alone stay as they are.
     const joints: (share: number) => IAutoMovieMotionHumanPosture["joints"] =
       prepareHumanShapeBlend(entry.joints, { ...entry.joints, ...TUCK });
-    const posed = (
+    function posed(
       share: number,
       turn: number,
       blend: typeof joints = joints,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...entry,
-      root: { x: 0, y: 0, z: 0 },
-      pitch: entry.pitch + sign * turn,
-      joints: blend(share),
-      limbs: {},
-    });
-    const ankleMid = (
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        ...entry,
+        root: { x: 0, y: 0, z: 0 },
+        pitch: entry.pitch + sign * turn,
+        joints: blend(share),
+        limbs: {},
+      };
+    }
+    function ankleMid(
       posture: IAutoMovieMotionHumanPosture,
       observe: (
         pose: ReturnType<typeof resolveHumanPosture>,
       ) => ReturnType<typeof poseBones> = rawAnkles,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const pose: ReturnType<typeof resolveHumanPosture> = resolveHumanPosture(
         body,
         posture,
@@ -153,22 +157,22 @@ export namespace roll {
       const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;
       const r: IAutoMovieVector3 = bones.get("rightFoot")!.worldPosition;
       return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
-    };
+    }
 
     // The crouch: the ankles kept where they stood.
-    const crouched = (
+    function crouched(
       share: number,
       at: IAutoMovieVector3,
       blend?: typeof joints,
       observe?: Parameters<typeof ankleMid>[1],
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = posed(share, 0, blend);
       const local: IAutoMovieVector3 = ankleMid(posture, observe);
       return {
         ...posture,
         root: { x: at.x - local.x, y: at.y - local.y, z: at.z - local.z },
       };
-    };
+    }
 
     // The roll's table: the root's height above the lowest centre and its
     // travel along the floor, both by the turn.
@@ -183,16 +187,16 @@ export namespace roll {
       travels.push(
         travels[k - 1]! + ((heights[k - 1]! + heights[k]!) / 2) * step,
       );
-    const table = (values: number[], turn: number): number => {
+    function table(values: number[], turn: number): number {
       const at: number = (turn / 360) * SAMPLES;
       const k: number = Math.min(SAMPLES - 1, Math.floor(at));
       return values[k]! + (values[k + 1]! - values[k]!) * (at - k);
-    };
+    }
     const start: IAutoMovieVector3 = crouched(1, ankles).root;
-    const rolled = (
+    function rolled(
       turn: number,
       blend?: typeof joints,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = posed(1, turn, blend);
       const along: number = table(travels, turn);
       return {
@@ -203,7 +207,7 @@ export namespace roll {
           z: start.z + forward.z * along,
         },
       };
-    };
+    }
     const end: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
       const local: IAutoMovieVector3 = ankleMid(posed(1, 0));
       const root: IAutoMovieVector3 = rolled(360).root;
@@ -211,7 +215,9 @@ export namespace roll {
     })();
 
     const duration: number = 2 * CROUCH + TURN;
-    const share = (seconds: number): number => seconds / duration;
+    function share(seconds: number): number {
+      return seconds / duration;
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       ...(["leftFoot", "rightFoot"] as const).flatMap(
         (part: PlanContactsPart): IAutoMovieMotionHumanContactWindow[] => [
@@ -257,11 +263,23 @@ export namespace roll {
       contacts,
       posture: (seconds: number): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= CROUCH) return crouched(AutoMovieEngineMotionSampling.minimumJerkShare(t / CROUCH), ankles);
+        if (t <= CROUCH)
+          return crouched(
+            AutoMovieEngineMotionSampling.minimumJerkShare(t / CROUCH),
+            ankles,
+          );
         if (t <= CROUCH + TURN)
-          return rolled(360 * AutoMovieEngineMotionSampling.minimumJerkShare((t - CROUCH) / TURN));
+          return rolled(
+            360 *
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - CROUCH) / TURN,
+              ),
+          );
         return crouched(
-          1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - CROUCH - TURN) / CROUCH),
+          1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - CROUCH - TURN) / CROUCH,
+            ),
           end,
         );
       },
@@ -287,7 +305,9 @@ export namespace roll {
             entry.digits === undefined
               ? {
                   posture: crouched(
-                    AutoMovieEngineMotionSampling.minimumJerkShare(seconds / CROUCH),
+                    AutoMovieEngineMotionSampling.minimumJerkShare(
+                      seconds / CROUCH,
+                    ),
                     ankles,
                     blend,
                     observe,
@@ -300,7 +320,10 @@ export namespace roll {
           to: CROUCH + TURN,
           sample: (seconds) => ({
             posture: rolled(
-              360 * AutoMovieEngineMotionSampling.minimumJerkShare((seconds - CROUCH) / TURN),
+              360 *
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (seconds - CROUCH) / TURN,
+                ),
               blend,
             ),
           }),
@@ -312,7 +335,10 @@ export namespace roll {
             entry.digits === undefined
               ? {
                   posture: crouched(
-                    1 - AutoMovieEngineMotionSampling.minimumJerkShare((seconds - CROUCH - TURN) / CROUCH),
+                    1 -
+                      AutoMovieEngineMotionSampling.minimumJerkShare(
+                        (seconds - CROUCH - TURN) / CROUCH,
+                      ),
                     end,
                     blend,
                     observe,

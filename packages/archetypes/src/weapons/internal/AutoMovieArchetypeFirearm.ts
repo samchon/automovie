@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeBand,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /*
  * The firearm action model the handguns and the long guns share: the lock time,
@@ -84,21 +82,7 @@ export namespace AutoMovieArchetypeFirearm {
    *   Wolf, secondary).
    * - `open`: the frizzen's opening, degrees.
    */
-  export const FLINTLOCK: Readonly<{
-    side: number;
-    pan: number;
-    frizzen: number;
-    cock: number;
-    rise: number;
-    height: number;
-    plate: number;
-    depth: number;
-    steel: number;
-    jaw: number;
-    half: number;
-    full: number;
-    open: number;
-  }> = {
+  export const FLINTLOCK: Readonly<IFlintlock> = {
     side: 0.03,
     pan: 0.015,
     frizzen: 0.03,
@@ -144,16 +128,12 @@ export namespace AutoMovieArchetypeFirearm {
   >(
     builder: AutoMovieArchetypeBuilder<Affordance, Dimension>,
     hole: IAutoMovieVector3,
-    ids: Readonly<{
-      cock: Affordance;
-      spur: Affordance;
-      frizzen: Affordance;
-      pan: Affordance;
-    }>,
+    ids: Readonly<ILayFlintlockIds<Affordance>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof FLINTLOCK = FLINTLOCK;
-    const steel: { color: string } = { color: "#2c2f33" };
+    const steel: ILayFlintlockSteel = { color: "#2c2f33" };
     const x: number = hole.x - e.side;
     const pan: IAutoMovieVector3 = v(x, hole.y + e.rise, hole.z + e.pan);
     const frizzen: IAutoMovieVector3 = v(
@@ -176,7 +156,10 @@ export namespace AutoMovieArchetypeFirearm {
       steel,
     );
     // The cock at rest lies forward and up from its pivot, its jaw down on the frizzen's face; the thumb piece tops the jaw.
-    const jaw: IAutoMovieVector3 = AutoMovieEngineVector3.add(frizzen, v(0, e.height, 0));
+    const jaw: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frizzen,
+      v(0, e.height, 0),
+    );
     builder.rod("cock", e.jaw, cock, jaw, steel);
     builder.ball("spur", e.jaw, jaw, steel);
     builder.affordance({
@@ -208,7 +191,9 @@ export namespace AutoMovieArchetypeFirearm {
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         jaw,
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(jaw, cock)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(jaw, cock),
+        ),
         v(1, 0, 0),
       ),
       extent: null,
@@ -217,5 +202,34 @@ export namespace AutoMovieArchetypeFirearm {
       length: 2 * e.jaw,
       rides: ids.cock,
     });
+  }
+
+  /** The `FLINTLOCK`. */
+  export interface IFlintlock {
+    side: number;
+    pan: number;
+    frizzen: number;
+    cock: number;
+    rise: number;
+    height: number;
+    plate: number;
+    depth: number;
+    steel: number;
+    jaw: number;
+    half: number;
+    full: number;
+    open: number;
+  }
+
+  /** The `ids` argument of `layFlintlock`. */
+  export interface ILayFlintlockIds<Affordance extends string> {
+    cock: Affordance;
+    spur: Affordance;
+    frizzen: Affordance;
+    pan: Affordance;
+  }
+
+  interface ILayFlintlockSteel {
+    color: string;
   }
 }

@@ -30,11 +30,11 @@ import { roundDrawingPoint } from "./roundDrawingPoint";
  * Parameter opening: Opening to mark.
  * Returns: The opening's mark, carrying its identity, basis, outline and size.
  */
-export const drawingOpeningMark = (
+export function drawingOpeningMark(
   design: IAutoMovieDrawingDesignIndex,
   frame: IAutoMovieDrawingFrame,
   opening: IAutoMovieBuiltOpening,
-): IAutoMovieDrawingOpeningMark => {
+): IAutoMovieDrawingOpeningMark {
   const identity: Pick<
     IAutoMovieDrawingOpeningMark,
     "opening" | "boundary" | "kind" | "fill"
@@ -44,11 +44,10 @@ export const drawingOpeningMark = (
     kind: opening.kind,
     fill: opening.fill,
   };
-  const extent: {
-    basis: "profile" | "fill";
-    width: number;
-    height: number;
-  } | null = openingNominalExtent(design, opening);
+  const extent: IDrawingOpeningMarkExtent | null = openingNominalExtent(
+    design,
+    opening,
+  );
   if (extent === null)
     return {
       ...identity,
@@ -74,13 +73,16 @@ export const drawingOpeningMark = (
     polygon: openingOutlinePoints(opening.profile!).map(
       (point: IAutoMoviePlanarPoint): IAutoMovieDrawingPoint =>
         roundDrawingPoint(
-          projectDrawingPoint(
-            frame,
-            boundaryFacePoint(boundary.face!, point),
-          ),
+          projectDrawingPoint(frame, boundaryFacePoint(boundary.face!, point)),
         ),
     ),
     width: extent.width,
     height: extent.height,
   };
-};
+}
+
+interface IDrawingOpeningMarkExtent {
+  basis: "profile" | "fill";
+  width: number;
+  height: number;
+}

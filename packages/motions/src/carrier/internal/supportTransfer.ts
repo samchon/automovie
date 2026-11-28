@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -69,19 +72,21 @@ export function supportTransfer(
   const trailOff: number = 0.55;
   const trailOn: number = 0.82;
 
+  const dockEnd: number = trailOn * duration;
   const from: Surface = surface(
     context.prop(params.from.prop),
     params.from,
     "from",
     start,
+    start + dockEnd,
   );
   const to: Surface = surface(
     context.prop(params.to.prop),
     params.to,
     "to",
     start,
+    start + dockEnd,
   );
-  const dockEnd: number = trailOn * duration;
   const coMoving: boolean = params.docking === "co-moving";
   checkSupportTransferDock(from, to, start, dockEnd, coMoving);
   if (Math.abs(from.origin.y - to.origin.y) > 0.002)
@@ -115,8 +120,9 @@ export function supportTransfer(
   const anchors: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
   > = {};
-  const entryToes = (side: AutoMovieHumanSide): number =>
-    entry.posture.joints[`${side}Toes`]?.[0] ?? 0;
+  function entryToes(side: AutoMovieHumanSide): number {
+    return entry.posture.joints[`${side}Toes`]?.[0] ?? 0;
+  }
 
   for (const side of sides) {
     const support: IAutoMovieMotionHumanContactWindow.Support =
@@ -158,11 +164,14 @@ export function supportTransfer(
       feet.right.ankle,
       0.5,
     );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(feet[side].ankle, mean);
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      feet[side].ankle,
+      mean,
+    );
     const goal: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
       body,
       side,
-      "sole",
+      { type: "socket", socket: "sole" },
       AutoMovieEngineVector3.add(at, { ...d, y: 0 }),
       HumanFoot.heading(feet[side].rotation),
       0,
@@ -203,7 +212,7 @@ export function supportTransfer(
     ),
     0.5,
   );
-  const motion = (share: number): IAutoMovieMotionHumanPosture => {
+  function motion(share: number): IAutoMovieMotionHumanPosture {
     // Move from the old stance into split support, then finish over the deck.
     const moved: number =
       0.5 * progress(share, leadOff, trailOff) +
@@ -213,7 +222,10 @@ export function supportTransfer(
       2 * progress(share, leadOff, trailOff) +
       progress(share, trailOff, trailOn);
     const stagedRoot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(entry.posture.root, AutoMovieEngineVector3.scale(displacement, moved)),
+      AutoMovieEngineVector3.add(
+        entry.posture.root,
+        AutoMovieEngineVector3.scale(displacement, moved),
+      ),
       AutoMovieEngineVector3.scale(stanceShift, lateral),
     );
     const time: number = start + share * duration;
@@ -266,7 +278,10 @@ export function supportTransfer(
           },
         ),
         rotation: AutoMovieEngineQuaternion.slerp(
-          AutoMovieEngineQuaternion.multiply(sourceCarry.turn, feet[side].rotation),
+          AutoMovieEngineQuaternion.multiply(
+            sourceCarry.turn,
+            feet[side].rotation,
+          ),
           AutoMovieEngineQuaternion.multiply(deckCarry.turn, target.rotation),
           s,
         ),
@@ -297,7 +312,7 @@ export function supportTransfer(
       },
     });
     return { ...lowered, limbs };
-  };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = sides.flatMap(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => [
       plant(side, 0, side === lead ? leadOff : trailOff, params.from.prop),
@@ -344,7 +359,7 @@ export namespace supportTransfer {
    * Require a bounded two-step interval between distinct props.
    */
   export function admit(params: IAdmission): void {
-    if (!(params.seconds >= 1.2 && params.seconds <= 3))
+    if (params.seconds < 1.2 || params.seconds > 3)
       refuse(
         "seconds",
         params.seconds,
@@ -398,6 +413,10 @@ interface Surface {
    */
   propFrame: IAutoMovieRigidTransform;
   /*
+   * Whether the prop is proven to stay at that frame through touchdown.
+   */
+  rests: boolean;
+  /*
    * The surface's start origin in world metres.
    */
   origin: IAutoMovieVector3;
@@ -427,6 +446,7 @@ function surface(
   target: IAutoMovieMotionHumanSupportTransfer.ISurface,
   axis: SurfaceAxis2,
   start: number,
+  through: number,
 ): Surface {
   const found: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
     (item: IAutoMovieAffordance): boolean => item.id === target.surface,
@@ -440,8 +460,8 @@ function surface(
     found.frame.scale.z !== 1 ||
     found.width === undefined ||
     found.depth === undefined ||
-    !(found.width > 0) ||
-    !(found.depth > 0)
+    found.width <= 0 ||
+    found.depth <= 0
   )
     refuse(
       axis,
@@ -450,17 +470,22 @@ function surface(
       "Declare an unarticulated surface with positive width and depth",
     );
   const propFrame: IAutoMovieRigidTransform = reader.frame(start);
-  const rotation: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-    propFrame.rotation,
-    found.frame.rotation,
-  );
+  const rotation: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.multiply(
+      propFrame.rotation,
+      found.frame.rotation,
+    );
   return {
     axis,
     frame: (seconds: number): IAutoMovieRigidTransform => reader.frame(seconds),
     propFrame,
+    rests: reader.restsThrough?.(through) ?? false,
     origin: AutoMovieEngineVector3.add(
       propFrame.position,
-      AutoMovieEngineQuaternion.rotateVector(propFrame.rotation, found.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        propFrame.rotation,
+        found.frame.translation,
+      ),
     ),
     rotation,
     x: found.width / 2,
@@ -472,7 +497,10 @@ function surface(
  * Place a surface-local metre point in the dock's world frame.
  */
 function point(s: Surface, local: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(s.origin, AutoMovieEngineQuaternion.rotateVector(s.rotation, local));
+  return AutoMovieEngineVector3.add(
+    s.origin,
+    AutoMovieEngineQuaternion.rotateVector(s.rotation, local),
+  );
 }
 
 /*

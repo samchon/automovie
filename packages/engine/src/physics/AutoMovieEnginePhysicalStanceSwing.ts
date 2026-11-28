@@ -8,13 +8,13 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import { physicalBalanceAssessment } from "./internal/physicalBalanceAssessment";
 
 /**
- * The stance's swing terms (`AutoMovieEnginePhysicalStanceBalance`): the reach of a step, the
- * swinging leg's bound, mass and clearance, the body's momentum and spin, and
- * the swing's force.
+ * The stance's swing terms (`AutoMovieEnginePhysicalStanceBalance`): the reach
+ * of a step, the swinging leg's bound, mass and clearance, the body's momentum
+ * and spin, and the swing's force.
  */
 export namespace AutoMovieEnginePhysicalStanceSwing {
   /**
@@ -36,10 +36,10 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     direction: IAutoMovieVector3,
   ): number {
     const length: number = Math.hypot(direction.x, direction.z);
-    if (polygon.length < 3 || !(length > 0)) return 0;
+    if (polygon.length < 3 || length <= 0) return 0;
     const dx: number = direction.x / length;
     const dz: number = direction.z / length;
-    const mean: { x: number; z: number } = {
+    const mean: IReachMean = {
       x: polygon.reduce((sum, p) => sum + p.x, 0) / polygon.length,
       z: polygon.reduce((sum, p) => sum + p.z, 0) / polygon.length,
     };
@@ -48,7 +48,7 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       const a: IAutoMovieVector3 = polygon[i]!;
       const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
       const span: number = Math.hypot(b.x - a.x, b.z - a.z);
-      if (!(span > 1e-12)) continue;
+      if (span <= 1e-12) continue;
 
       // The edge's outward unit normal: away from the vertices' mean.
       let nx: number = (b.z - a.z) / span;
@@ -78,11 +78,7 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
    * reaction is left to the whole-body solve, whose centroidal angular momentum
    * row lets the trunk absorb it, with the tilt guard as the safety net.
    */
-  export function swingBound(input: {
-    effective: number;
-    length: number;
-    torque: number;
-  }): number {
+  export function swingBound(input: ISwingBoundInput): number {
     return input.torque / (input.effective * input.length);
   }
   /**
@@ -116,15 +112,15 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
     >,
     limb: Limb,
-  ): { mass: number; length: number; torque: number } {
-    const pose = (bone: string): IAutoMovieRigidTransform | undefined => {
+  ): ISwingLegResult {
+    function pose(bone: string): IAutoMovieRigidTransform | undefined {
       const rigid:
         | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
         | undefined = poses.get(bone);
       return rigid
         ? { position: rigid.translation(), rotation: rigid.rotation() }
         : undefined;
-    };
+    }
     const first = profile.joints.find(
       (joint): boolean => joint.child === limb.chain[0],
     );
@@ -134,7 +130,10 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     if (!first || !parent || !tip) return { mass: 0, length: 0, torque: 0 };
     const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       parent.position,
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, first.parentFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        parent.rotation,
+        first.parentFrame.position,
+      ),
     );
     const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       tip.position,
@@ -143,8 +142,10 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
         limb.localPoint ?? { x: 0, y: 0, z: 0 },
       ),
     );
-    const length: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(end, hip));
-    if (!(length > 0)) return { mass: 0, length: 0, torque: 0 };
+    const length: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(end, hip),
+    );
+    if (length <= 0) return { mass: 0, length: 0, torque: 0 };
     let moment: number = 0;
     for (const bone of new Set([...limb.chain, ...(limb.contacts ?? [])])) {
       const segment = profile.segments.find((s): boolean => s.bone === bone);
@@ -152,9 +153,16 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       if (!segment || !at) continue;
       const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         at.position,
-        AutoMovieEngineQuaternion.rotateVector(at.rotation, segment.centerOfMass),
+        AutoMovieEngineQuaternion.rotateVector(
+          at.rotation,
+          segment.centerOfMass,
+        ),
       );
-      moment += segment.mass * AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(center, hip));
+      moment +=
+        segment.mass *
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(center, hip),
+        );
     }
     return {
       mass: moment / length,
@@ -177,7 +185,7 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     return Math.min(
       height,
       (LIFT_SHARE * mass * gravity * duration * duration) /
-        (AutoMovieEnginePhysicalBalance.CLEARANCE * leg),
+        (physicalBalanceAssessment.CLEARANCE * leg),
     );
   }
 
@@ -193,7 +201,9 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
   ): IAutoMovieVector3 {
     let total: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const segment of profile.segments) {
-      const rigid: AutoMovieEngineXpbdBody | undefined = segments.get(segment.bone);
+      const rigid: AutoMovieEngineXpbdBody | undefined = segments.get(
+        segment.bone,
+      );
       if (!rigid) continue;
       const axes: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         rigid.rotation(),
@@ -204,17 +214,26 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
         AutoMovieEngineQuaternion.inverse(axes),
         spin,
       );
-      const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(axes, {
-        x: segment.inertia.x * local.x,
-        y: segment.inertia.y * local.y,
-        z: segment.inertia.z * local.z,
-      });
+      const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        axes,
+        {
+          x: segment.inertia.x * local.x,
+          y: segment.inertia.y * local.y,
+          z: segment.inertia.z * local.z,
+        },
+      );
       const at: IAutoMovieVector3 = rigid.worldCom();
       const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(at, center), rigid.linvel()),
+        AutoMovieEngineVector3.cross(
+          AutoMovieEngineVector3.subtract(at, center),
+          rigid.linvel(),
+        ),
         segment.mass,
       );
-      total = AutoMovieEngineVector3.add(total, AutoMovieEngineVector3.add(own, orbit));
+      total = AutoMovieEngineVector3.add(
+        total,
+        AutoMovieEngineVector3.add(own, orbit),
+      );
     }
     return total;
   }
@@ -247,16 +266,38 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
    *   path's acceleration, world m/s^2.
    * @returns The force, world newtons.
    */
-  export function swingForce(input: {
-    mass: number;
-    gravity: number;
-    acceleration: IAutoMovieVector3;
-  }): IAutoMovieVector3 {
+  export function swingForce(input: ISwingForceInput): IAutoMovieVector3 {
     return {
       x: input.mass * input.acceleration.x,
       y: input.mass * (input.gravity + input.acceleration.y),
       z: input.mass * input.acceleration.z,
     };
+  }
+
+  interface IReachMean {
+    x: number;
+    z: number;
+  }
+
+  /** The `input` argument of `swingBound`. */
+  export interface ISwingBoundInput {
+    effective: number;
+    length: number;
+    torque: number;
+  }
+
+  /** The result of `swingLeg`. */
+  export interface ISwingLegResult {
+    mass: number;
+    length: number;
+    torque: number;
+  }
+
+  /** The `input` argument of `swingForce`. */
+  export interface ISwingForceInput {
+    mass: number;
+    gravity: number;
+    acceleration: IAutoMovieVector3;
   }
 }
 

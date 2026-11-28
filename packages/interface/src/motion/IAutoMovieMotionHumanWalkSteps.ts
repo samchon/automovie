@@ -114,12 +114,7 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     lastLanding: Readonly<Record<AutoMovieHumanSide, number>>;
 
     /** Named instants in seconds. */
-    events: {
-      /** Event label used to synchronise this step with other actions. */
-      name: string;
-      /** Event instant in action-local seconds. */
-      seconds: number;
-    }[];
+    events: IPlanEvent[];
 
     /** Stance spans per foot, seconds. */
     stances: IStance[];
@@ -161,5 +156,13 @@ export namespace IAutoMovieMotionHumanWalkSteps {
      * when absent.
      */
     inPlace?: boolean;
+  }
+
+  /** One element of `events` of `IPlan`. */
+  export interface IPlanEvent {
+    /** Event label used to synchronise this step with other actions. */
+    name: string;
+    /** Event instant in action-local seconds. */
+    seconds: number;
   }
 }

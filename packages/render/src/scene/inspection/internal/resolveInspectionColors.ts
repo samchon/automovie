@@ -20,12 +20,12 @@ import { matchInspectionPath } from "./matchInspectionPath";
 export function resolveInspectionColors(
   props: IAutoMovieResolveInspectionColorsProps,
 ): Map<string, IAutoMovieInspectionKindStyle> {
-  const kinds: Map<string, { label: string; color: number }> = new Map<
+  const kinds: Map<string, IResolveInspectionColorsKindsEntry> = new Map<
     string,
     { label: string; color: number }
   >();
   for (const mark of props.marks) {
-    const known: { label: string; color: number } | undefined = kinds.get(
+    const known: IResolveInspectionColorsKnown | undefined = kinds.get(
       mark.kind,
     );
     if (known === undefined)
@@ -66,4 +66,14 @@ export function resolveInspectionColors(
  */
 function hex(color: number): string {
   return color.toString(16).padStart(6, "0");
+}
+
+interface IResolveInspectionColorsKindsEntry {
+  label: string;
+  color: number;
+}
+
+interface IResolveInspectionColorsKnown {
+  label: string;
+  color: number;
 }

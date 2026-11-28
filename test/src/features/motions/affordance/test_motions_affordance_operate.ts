@@ -1,15 +1,12 @@
-import type { IAutoMovieMotionHumanOperateState, IAutoMovieMotionTarget } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  operateLongInsertCourse
-} from "../../../../../packages/motions/src/affordance/internal/operateLongInsertCourse";
-import {
-  operateState
-} from "../../../../../packages/motions/src/affordance/internal/operateState";
+import type {
+  IAutoMovieMotionHumanOperateState,
+  IAutoMovieMotionTarget,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { operateLongInsertCourse } from "../../../../../packages/motions/src/affordance/internal/operateLongInsertCourse";
+import { operateState } from "../../../../../packages/motions/src/affordance/internal/operateState";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -53,18 +50,16 @@ namespace part_operate_long_insert_course {
       depth: 0.2,
       withdraw: false,
     };
-    const course: (
+    function course(
       asked: Partial<operateLongInsertCourse.IProps>,
-    ) => operateLongInsertCourse.IResult = (
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ): operateLongInsertCourse.IResult =>
-      operateLongInsertCourse({ ...props, ...asked });
-    const kinds: (result: operateLongInsertCourse.IResult) => string[] = (
-      result: operateLongInsertCourse.IResult,
-    ): string[] =>
-      result.segments.map(
+    ): operateLongInsertCourse.IResult {
+      return operateLongInsertCourse({ ...props, ...asked });
+    }
+    function kinds(result: operateLongInsertCourse.IResult): string[] {
+      return result.segments.map(
         (s: operateLongInsertCourse.ISegment): string => s.kind,
       );
+    }
     const shallow: operateLongInsertCourse.IResult = course({});
     TestValidator.predicate(
       "one push",
@@ -92,18 +87,16 @@ namespace part_operate_long_insert_course {
         nclose(drawn.segments[1]!.to.uA, 0.3, ROUNDING) &&
         nclose(drawn.segments[1]!.to.uB, 0.4, ROUNDING),
     );
-    const refused: (
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ) => boolean = (
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ): boolean => {
+    function refused(asked: Partial<operateLongInsertCourse.IProps>): boolean {
       try {
         course(asked);
       } catch (error: unknown) {
-        return error instanceof AutoMovieMotionHumanRefusal && error.axis === "kind";
+        return (
+          error instanceof AutoMovieMotionHumanRefusal && error.axis === "kind"
+        );
       }
       return false;
-    };
+    }
     TestValidator.predicate(
       "refusals",
       refused({ depth: 1.4 }) &&
@@ -195,16 +188,14 @@ namespace part_operate_state {
         Math.abs(Math.hypot(swung.normal.x, swung.normal.z) - 1) <= ROUNDING &&
         Math.abs(Math.abs(swung.normal.x) - r) <= ROUNDING,
     );
-    const insert: (withdraw: boolean, progress: number) => number = (
-      withdraw: boolean,
-      progress: number,
-    ): number =>
-      operateState.at(
+    function insert(withdraw: boolean, progress: number): number {
+      return operateState.at(
         { kind: "insert", prop: "rod", into: at, depth: 0.2, withdraw },
         place,
         undefined,
         progress,
       ).point.z;
+    }
     TestValidator.predicate(
       "an insertion",
       nclose(insert(false, 0.5), 0.4, ROUNDING) &&
@@ -220,11 +211,11 @@ namespace part_operate_state {
  *
  * Scenarios:
  *
- * 1. Read the midpoint of a button press, knob turn, slider translation and
- *    hinge sweep. Compare a one-way insert with a withdrawing insert.
- * 2. Drive a staff 0.2 m in one stroke or 0.6 m with a paired regrip, and
- *    return it when withdrawal is requested. Refuse depth beyond the
- *    available handle and shoulders outside reach.
+ * 1. Read the midpoint of a button press, knob turn, slider translation and hinge
+ *    sweep. Compare a one-way insert with a withdrawing insert.
+ * 2. Drive a staff 0.2 m in one stroke or 0.6 m with a paired regrip, and return
+ *    it when withdrawal is requested. Refuse depth beyond the available handle
+ *    and shoulders outside reach.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases distinguish operated-part movement, reach and successive hand transfers.
  * @evidence contracts/development/testing.md#behavioral-verification Typed part and bore fixtures exercise the operation-specific reads and inspect the planned segment sequence.

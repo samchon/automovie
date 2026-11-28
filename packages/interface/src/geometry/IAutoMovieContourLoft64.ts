@@ -140,7 +140,7 @@ export namespace IAutoMovieContourLoft64 {
      */
     interactionObservations?: IInteractionObservation[];
     /**
-     * Source-free strip qualification and work observations. A finite emitted
+     * Source-free strip qualification and work observations. An emitted
      * candidate remains displayable when topology/link/orientation
      * qualification fails; qualified does not certify injectivity, C1 or visual
      * quality. Timing is null unless observeWork was requested.
@@ -323,8 +323,8 @@ export namespace IAutoMovieContourLoft64 {
      */
     qualified: boolean;
     /**
-     * Local strip-search and qualification explanations; finite emitted
-     * candidates can coexist with failed qualification.
+     * Local strip-search and qualification explanations; emitted candidates can
+     * coexist with failed qualification.
      */
     diagnostics: string[];
   };

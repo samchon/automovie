@@ -29,3 +29,4 @@ Unit XYZ normals are numbered by vertex then by sector along the vertex fan.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Each zero-based index addresses the normal of the input corner's sector in the shared normal pool.
+

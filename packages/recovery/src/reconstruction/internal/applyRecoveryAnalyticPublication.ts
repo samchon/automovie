@@ -67,7 +67,7 @@ export function applyRecoveryAnalyticPublication(
       )
     )
       throw new Error(
-        "A named override requires unique finite millimetre cubics and its separate numerical data estimate",
+        "A named override requires unique millimetre cubics and its separate numerical data estimate",
       );
     for (let i: number = 0; i < curve.spans.length; i++)
       if (i > 0 || curve.closed) {

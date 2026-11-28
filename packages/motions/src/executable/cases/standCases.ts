@@ -1,8 +1,17 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanChain, IAutoMovieMotionHumanPerformance, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -33,29 +42,32 @@ export function standCases(
   const bodies: IAutoMovieMotionHumanBody[] = men.map((man) =>
     AutoMovieMotionHumanBody.create(man.body.skeleton, man.body.profile),
   );
-  let chain: IAutoMovieMotionHumanChain | undefined;
+  let chain: AutoMovieMotionHumanChain | undefined;
   names.forEach((_, i: number): void => {
-    const one: IAutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(`s${i}`).stand({
+    const one: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
+      `s${i}`,
+    ).stand({
       hold: 2,
     });
     chain = chain === undefined ? one : chain.with(one);
   });
-  const performance: IAutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "stand",
-    performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
-      subject: `s${i}`,
-      body,
-      // A diagonal lane, so the bodies part in the front and the side views alike.
-      at: {
-        x: (i - (names.length - 1) / 2) * 0.8,
-        y: 0,
-        z: (i - (names.length - 1) / 2) * 0.8,
-      },
-      yaw: 0,
-      proficiency: { level: "trained" as const },
-    })),
-    composition: chain!.node,
-  });
+  const performance: AutoMovieMotionHumanPerformance.IView =
+    new AutoMovieMotionHumanPerformance({
+      seed: "stand",
+      performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
+        subject: `s${i}`,
+        body,
+        // A diagonal lane, so the bodies part in the front and the side views alike.
+        at: {
+          x: (i - (names.length - 1) / 2) * 0.8,
+          y: 0,
+          z: (i - (names.length - 1) / 2) * 0.8,
+        },
+        yaw: 0,
+        proficiency: { level: "trained" as const },
+      })),
+      composition: chain!.node,
+    });
   const end: number = performance.duration;
   const plumb: string[] = [];
   const level: string[] = [];
@@ -69,8 +81,9 @@ export function standCases(
     const body: IAutoMovieMotionHumanBody = bodies[i]!;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       performance.bones(`s${i}`, end);
-    const z = (bone: AutoMovieHumanoidBone): number =>
-      bones.get(bone)!.worldPosition.z;
+    function z(bone: AutoMovieHumanoidBone): number {
+      return bones.get(bone)!.worldPosition.z;
+    }
     const hips: number = (z("leftUpperLeg") + z("rightUpperLeg")) / 2;
     const shoulders: number = (z("leftUpperArm") + z("rightUpperArm")) / 2;
     const ear: number = z("head");
@@ -86,10 +99,14 @@ export function standCases(
     const pitch: number = (Math.asin(forward.y) * 180) / Math.PI;
     level.push(`${name} ${pitch.toFixed(1)} deg`);
     if (Math.abs(pitch) > 2) levelOk = false;
-    const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile),
-      bones,
-    );
+    const com: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+          body.skeleton,
+          body.profile,
+        ),
+        bones,
+      );
     const ahead: number = com.z - (z("leftFoot") + z("rightFoot")) / 2;
     lean.push(`${name} ${(ahead * 100).toFixed(1)} cm`);
     if (ahead < 0.02 || ahead > 0.06) leanOk = false;

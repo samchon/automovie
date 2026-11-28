@@ -23,3 +23,4 @@ The new packed UV pool starts with parent values, then derived edge and face val
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The new index stream provides four references per parent corner in child vertex, out-edge, face and in-edge order.
+

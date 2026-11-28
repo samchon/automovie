@@ -58,12 +58,15 @@ export namespace HumanForceTrunk {
   ): number {
     let sum: number = 0;
     for (const bone of ["spine", "chest"] as const) {
-      const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> = AutoMovieEngineKinematics.getConstraint(
-        bone,
-        readHumanBone(body, bone)?.constraint ?? null,
-      );
+      const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+        AutoMovieEngineKinematics.getConstraint(
+          bone,
+          readHumanBone(body, bone)?.constraint ?? null,
+        );
       const abduction:
-        | NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstraint>>["abduction"]
+        | NonNullable<
+            ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+          >["abduction"]
         | null = limits?.abduction ?? null;
       if (abduction === null || abduction === undefined) continue;
       sum +=
@@ -79,7 +82,7 @@ export namespace HumanForceTrunk {
    * Returns: The share, in [0, 1].
    */
   export function share(torque: number, range: number): number {
-    if (!(torque > 0) || !(range > 0)) return 0;
+    if (torque <= 0 || range <= 0) return 0;
     const quarter: number = range / LATERAL.length;
     let left: number = torque;
     for (let q: number = 0; q < LATERAL.length; q++) {

@@ -1,4 +1,7 @@
-import { type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -39,14 +42,17 @@ export function test_render_scene_apply_inspection_mark_anchor_hidden(): void {
       { anchor: "hero" },
     ),
   ];
-  const drawn = (
-    changes: Parameters<typeof InspectionScene.ask>[0],
-  ): { drawn: number; selected: string[]; heroMask: number } => {
-    const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-      scene: stage,
-      request: InspectionScene.ask({ marks: ["contact"], ...changes }),
-      marks,
-    });
+  function drawn(changes: Parameters<typeof InspectionScene.ask>[0]): {
+    drawn: number;
+    selected: string[];
+    heroMask: number;
+  } {
+    const handle: IAutoMovieRenderInspectionHandle =
+      AutoMovieRenderInspection.apply({
+        scene: stage,
+        request: InspectionScene.ask({ marks: ["contact"], ...changes }),
+        marks,
+      });
     const out: { drawn: number; selected: string[]; heroMask: number } = {
       drawn: InspectionScene.dots(stage).length,
       selected: [...handle.selected],
@@ -54,7 +60,7 @@ export function test_render_scene_apply_inspection_mark_anchor_hidden(): void {
     };
     handle.restore();
     return out;
-  };
+  }
 
   // 1. Nothing hidden.
   TestValidator.equals("the mark is drawn", drawn({}), {

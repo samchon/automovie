@@ -30,9 +30,9 @@ export function wallClimbSupport(
       IAutoMovieMotionHumanWallClimb.Hold
     >
   > = { ...route.start };
-  const stance = (
+  function stance(
     move?: IAutoMovieMotionHumanWallClimb.IMove,
-  ): IAutoMovieMotionHumanSupport.IStance => {
+  ): IAutoMovieMotionHumanSupport.IStance {
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
     const occupied: Map<string, IAutoMovieMotionHumanClimbLadder.Limb> =
       new Map();
@@ -64,7 +64,7 @@ export function wallClimbSupport(
       ...(move?.event === undefined ? {} : { event: move.event }),
       ...(move?.turn === undefined ? {} : { turn: move.turn }),
     };
-  };
+  }
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [stance()];
   for (const move of route.moves) {
     if (move.to === null) {

@@ -4,8 +4,8 @@ import type {
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
 
-import { ffmpegArgs } from "../../internal/ffmpegArgs";
 import { framePattern } from "../../framePattern";
+import { ffmpegArgs } from "../../internal/ffmpegArgs";
 import { videoFrameRate } from "./videoFrameRate";
 
 /*
@@ -38,8 +38,8 @@ export function planVideoEncoding(
   // the clock exactly.
   const frameCount: number = Math.round(props.durationSeconds * fps);
   if (
-    !(fps > 0) ||
-    !(props.durationSeconds > 0) ||
+    fps <= 0 ||
+    props.durationSeconds <= 0 ||
     frameCount / fps !== props.durationSeconds ||
     frameCount < 1 ||
     frameCount > MAXIMUM_FRAMES

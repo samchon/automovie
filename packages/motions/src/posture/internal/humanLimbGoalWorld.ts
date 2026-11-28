@@ -1,10 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -44,45 +48,43 @@ export function humanLimbGoalWorld(
 ): IAutoMovieHumanLimbGoal {
   const on: AutoMovieHumanoidBone | undefined = goal.on;
   if (on === undefined) return goal;
-  const own: HumanLimbFit.IChain = HumanLimbFit.chain(limb);
+  const own: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
   if (on === own.upper || on === own.lower || on === own.effector)
     throw new Error(
       `A ${limb} goal cannot be attached to ${on}, a bone of its own chain`,
     );
-  const frame: IAutoMovieResolvedBone | undefined = (
+  const resolved: IAutoMovieResolvedBone | undefined = (
     readAuthored === undefined
       ? poseBones(body, pose, undefined, new Set([on]))
       : readAuthored()
   ).get(on);
-  if (frame === undefined)
-    throw new Error(
-      `A ${limb} goal is attached to ${on}, which the rig lacks`,
-    );
-  const place: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-    p: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  if (resolved === undefined)
+    throw new Error(`A ${limb} goal is attached to ${on}, which the rig lacks`);
+  // Bound after narrowing: the hoisted `place` and `collider` below read it.
+  const frame: IAutoMovieResolvedBone = resolved;
+  function place(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       frame.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, p),
     );
-  const {
-    on: _attached,
-    clearanceOn,
-    ...rest
-  }: IAutoMovieHumanLimbGoal = goal;
-  const collider: (
+  }
+  const { on: _attached, clearanceOn, ...rest }: IAutoMovieHumanLimbGoal = goal;
+  function collider(
     segment: IAutoMovieMotionHumanColliders.IPlaced,
-  ) => IAutoMovieMotionHumanColliders.IPlaced = (
-    segment: IAutoMovieMotionHumanColliders.IPlaced,
-  ): IAutoMovieMotionHumanColliders.IPlaced => ({
-    ...segment,
-    pose: {
-      position: place(segment.pose.position),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(frame.worldRotation, segment.pose.rotation),
-      ),
-    },
-  });
+  ): IAutoMovieMotionHumanColliders.IPlaced {
+    return {
+      ...segment,
+      pose: {
+        position: place(segment.pose.position),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            frame.worldRotation,
+            segment.pose.rotation,
+          ),
+        ),
+      },
+    };
+  }
   return {
     ...rest,
     point: place(goal.point),
@@ -97,7 +99,10 @@ export function humanLimbGoalWorld(
       ? {}
       : {
           rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(frame.worldRotation, goal.rotation),
+            AutoMovieEngineQuaternion.multiply(
+              frame.worldRotation,
+              goal.rotation,
+            ),
           ),
         }),
   };

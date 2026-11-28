@@ -72,11 +72,8 @@ export function lowerBuiltEnvironment(
         (element: IAutoMovieBuiltElement): boolean => element.model !== null,
       )
       .map((element: IAutoMovieBuiltElement): IAutoMovieStageSetPiece => {
-        const world: {
-          position: IAutoMovieVector3;
-          rotation: IAutoMovieQuaternion;
-          scale: IAutoMovieVector3;
-        } = AutoMovieEngineMatrix4.decompose(matrices.get(element.id)!);
+        const world: ILowerBuiltEnvironmentWorld =
+          AutoMovieEngineMatrix4.decompose(matrices.get(element.id)!);
         return {
           node: `${environment.id}/${element.id}`,
           model: element.model!,
@@ -102,11 +99,9 @@ export function lowerBuiltEnvironment(
 /*
  * One stage space per logical space, carrying its own support patches.
  */
-const stageSpaces: (
+function stageSpaces(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieSpace[] = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieSpace[] => {
+): IAutoMovieSpace[] {
   const surfaces: Map<string, IAutoMovieSurface[]> = new Map();
   const owner: Map<string, string> = new Map();
   for (const entry of environment.surfaces) {
@@ -130,4 +125,10 @@ const stageSpaces: (
       walkable: walkable.get(space.id) ?? [],
     }),
   );
-};
+}
+
+interface ILowerBuiltEnvironmentWorld {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}

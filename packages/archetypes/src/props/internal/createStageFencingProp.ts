@@ -1,14 +1,9 @@
-import { AutoMovieArchetypeStageFencingProp } from "../AutoMovieArchetypeStageFencingProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageFencingProp } from "../AutoMovieArchetypeStageFencingProp";
 import { StageBladeConstruction } from "./StageBladeConstruction";
-
+import { StageFencingPropRecipe } from "./StageFencingPropRecipe";
 
 /*
  * Padded fencing stage prop.
@@ -31,12 +26,7 @@ export function createStageFencingProp(
   AutoMovieArchetypeStageFencingProp.Affordance,
   AutoMovieArchetypeStageFencingProp.Dimension
 > {
-  const kind: AutoMovieArchetypeStageFencingProp.Kind = ArchetypeDraw.choice(
-    "stageBladeProp",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageFencingProp.KINDS,
-  );
+  const kind: AutoMovieArchetypeStageFencingProp.Kind = params.kind;
   return StageBladeConstruction(
     kind,
     params,
@@ -50,7 +40,8 @@ export function createStageFencingProp(
           guardRadius,
           guardDepth,
         }: StageBladeConstruction.IProfile = profile;
-        const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+        const v: typeof AutoMovieEngineVector3.create =
+          AutoMovieEngineVector3.create;
         builder.rod(
           "guardBow",
           guardDepth,
@@ -60,6 +51,6 @@ export function createStageFencingProp(
         );
       }
     },
-    kind === "sabre" ? AutoMovieArchetypeStageFencingProp.SABRE_EDGE : undefined,
+    kind === "sabre" ? StageFencingPropRecipe.SABRE_EDGE : undefined,
   );
 }

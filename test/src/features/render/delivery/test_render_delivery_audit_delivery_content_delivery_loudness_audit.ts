@@ -34,64 +34,61 @@ export function test_render_delivery_audit_delivery_content_delivery_loudness_au
     toleranceLu: 0.5,
     maximumTruePeakDbtp: -1,
   };
-  const props: (
-    loudness:
-      | { integratedLufs: number | null; truePeakDbtp: number | null }
-      | undefined,
-    expected?: Audit["expected"]["loudness"] | null,
-  ) => Audit = (
+  function props(
     loudness:
       | { integratedLufs: number | null; truePeakDbtp: number | null }
       | undefined,
     // Null states no targets; an omitted argument takes the default ones.
     expected: Audit["expected"]["loudness"] | null = targets,
-  ): Audit => ({
-    source: { file: "film.partial.mp4", sha256: "ad".repeat(32) },
-    expected: {
-      frameCount: 30,
-      frameRate: [30, 1],
-      audioRequired: true,
-      ...(expected === null ? {} : { loudness: expected }),
-    },
-    thresholds: {
-      black: {
-        minimumDuration: { ticks: 1, timeBase: [1, 5] },
-        minimumPictureRatio: 0.98,
-        maximumPixelThreshold: 0.1,
+  ): Audit {
+    return {
+      source: { file: "film.partial.mp4", sha256: "ad".repeat(32) },
+      expected: {
+        frameCount: 30,
+        frameRate: [30, 1],
+        audioRequired: true,
+        ...(expected === null ? {} : { loudness: expected }),
       },
-      frozen: {
-        minimumDuration: { ticks: 1, timeBase: [1, 2] },
-        maximumMeanDifference: 0.001,
+      thresholds: {
+        black: {
+          minimumDuration: { ticks: 1, timeBase: [1, 5] },
+          minimumPictureRatio: 0.98,
+          maximumPixelThreshold: 0.1,
+        },
+        frozen: {
+          minimumDuration: { ticks: 1, timeBase: [1, 2] },
+          maximumMeanDifference: 0.001,
+        },
+        silence: {
+          minimumDuration: { ticks: 1, timeBase: [1, 2] },
+          maximumAmplitude: 0.001,
+        },
       },
-      silence: {
-        minimumDuration: { ticks: 1, timeBase: [1, 2] },
-        maximumAmplitude: 0.001,
+      streams: {
+        video: {
+          success: true,
+          index: 0,
+          start: { ticks: 0, timeBase: [1, 30] },
+          end: { ticks: 30, timeBase: [1, 30] },
+          continuous: true,
+          observations: [],
+        },
+        audio: {
+          success: true,
+          index: 1,
+          start: { ticks: 0, timeBase: [1, 48_000] },
+          end: { ticks: 48_000, timeBase: [1, 48_000] },
+          sampleRate: 48_000,
+          continuous: true,
+          observations: [],
+          ...(loudness === undefined ? {} : { loudness }),
+        },
       },
-    },
-    streams: {
-      video: {
-        status: "decoded",
-        index: 0,
-        start: { ticks: 0, timeBase: [1, 30] },
-        end: { ticks: 30, timeBase: [1, 30] },
-        continuous: true,
-        observations: [],
-      },
-      audio: {
-        status: "decoded",
-        index: 1,
-        start: { ticks: 0, timeBase: [1, 48_000] },
-        end: { ticks: 48_000, timeBase: [1, 48_000] },
-        sampleRate: 48_000,
-        continuous: true,
-        observations: [],
-        ...(loudness === undefined ? {} : { loudness }),
-      },
-    },
-  });
-  const kinds: (findings: readonly Finding[]) => string[] = (
-    findings: readonly Finding[],
-  ): string[] => findings.map((finding: Finding): string => finding.kind);
+    };
+  }
+  function kinds(findings: readonly Finding[]): string[] {
+    return findings.map((finding: Finding): string => finding.kind);
+  }
 
   const quiet: IAutoMovieDeliveryContentAudit.IResult =
     AutoMovieRenderDelivery.auditContent(

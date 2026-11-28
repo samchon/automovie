@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -7,7 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame, type AutoMovieArchetypeRide } from "../core";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /**
@@ -35,24 +40,25 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
   export function layer<Id extends string, D extends string>(
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
   ): AutoMovieArchetypeRide.IRide<Id, D> {
-    const landings = (
+    function landings(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): readonly number[] =>
-      ride.instants
+    ): readonly number[] {
+      return ride.instants
         .filter((instant: Instant): boolean => instant.label === `${limb}On`)
         .map((instant: Instant): number => instant.seconds);
+    }
     const fore: Readonly<Record<Fore, readonly number[]>> = {
       leftFore: landings("leftFore"),
       rightFore: landings("rightFore"),
     };
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
       const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
       let parts: IAutoMovieModelPart[] | undefined;
       for (const limb of FORES) {
         const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
           AutoMovieArchetypeQuadrupedBody.BONES[limb];
         const terminal: IAutoMovieModelPart = part(base, bones[3]!);
-        if (!(sole(terminal, base.placement) > OFF)) continue;
+        if (sole(terminal, base.placement) <= OFF) continue;
         const next: number | undefined = fore[limb].find(
           (time: number): boolean => time > seconds,
         );
@@ -67,10 +73,11 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
           to === from
             ? 0
             : Math.max(0, Math.min(1, (now - from) / (to - from)));
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          -RAISE * Math.sin(Math.PI * progress),
-        );
+        const turn: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 1, y: 0, z: 0 },
+            -RAISE * Math.sin(Math.PI * progress),
+          );
         const shoulder: IAutoMovieVector3 = start(part(base, bones[0]!));
         parts ??= base.archetype.parts.map(
           (each: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...each }),
@@ -80,14 +87,15 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
         const forearm: IAutoMovieModelPart = part(base, bones[1]!);
         const cannon: IAutoMovieModelPart = part(base, bones[2]!);
         const carpus: IAutoMovieVector3 = start(cannon);
-        const straighten: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-          { x: 0, y: 0, z: 0, w: 1 },
-          AutoMovieEngineMath.rotationBetween(
-            AutoMovieEngineVector3.subtract(end(cannon), carpus),
-            AutoMovieEngineVector3.subtract(end(forearm), start(forearm)),
-          ),
-          Math.sin(Math.PI * progress),
-        );
+        const straighten: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.slerp(
+            { x: 0, y: 0, z: 0, w: 1 },
+            AutoMovieEngineMath.rotationBetween(
+              AutoMovieEngineVector3.subtract(end(cannon), carpus),
+              AutoMovieEngineVector3.subtract(end(forearm), start(forearm)),
+            ),
+            Math.sin(Math.PI * progress),
+          );
         for (const bone of bones.slice(2)) {
           const index: number = parts.findIndex(
             (each: IAutoMovieModelPart): boolean => each.id === bone,
@@ -140,7 +148,7 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
           ),
         ),
       };
-    };
+    }
     return {
       plan: ride.plan,
       duration: ride.duration,
@@ -204,7 +212,10 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
    * A bar's start, model space.
    */
   function start(part: IAutoMovieModelPart): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(part.transform!.translation, half(part));
+    return AutoMovieEngineVector3.subtract(
+      part.transform!.translation,
+      half(part),
+    );
   }
 
   /*

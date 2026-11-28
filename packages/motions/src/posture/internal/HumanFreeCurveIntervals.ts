@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -52,60 +56,72 @@ export function HumanFreeCurveIntervals(
   });
 
   // Each leg's swivel, unwrapped against the knot the solve continues.
-  const swivels = (
-    anchor: IAnchor,
+  function swivels(
+    anchor: HumanFreeCurveFit.IAnchor,
     near: readonly number[] | undefined,
-  ): number[] =>
-    limbs.map((limb: AutoMovieHumanLimb, c: number): number => {
+  ): number[] {
+    return limbs.map((limb: AutoMovieHumanLimb, c: number): number => {
       const swivel: number = anchor.seeds[limb]!.swivel;
       if (near === undefined) return swivel;
       const turn: number = swivel - near[c]!;
       return near[c]! + turn - 360 * Math.round(turn / 360);
     });
-  const knots: prepareHumanAdaptiveKnots.ISeededKnots<IAnchor | undefined> =
-    prepareHumanAdaptiveKnots.seeded<IAnchor | undefined>({
-      from: 0,
-      to: span,
-      evaluate: (
-        u: number,
-        near: prepareHumanAdaptiveKnots.IPoint<IAnchor | undefined> | undefined,
-      ): prepareHumanAdaptiveKnots.IPoint<IAnchor | undefined> => {
-        if (near === undefined)
-          return { values: swivels(origin, undefined), payload: origin };
-        const prior: IAnchor | undefined = near.payload;
-        if (prior === undefined)
-          return { values: near.values, payload: undefined };
-        const share: number = scope.from + sign * u;
-        const raw: IAutoMovieMotionHumanPosture = at(share);
-        if (excludesFootTurn(raw, prior))
-          return { values: near.values, payload: undefined };
-        const corrected: ICorrection = correct(
-          share,
-          prior,
-          resolution,
-          projection,
-          raw,
-        );
-        return corrected.kind === "accepted"
-          ? {
-              values: swivels(corrected.anchor, near.values),
-              payload: corrected.anchor,
-            }
-          : { values: near.values, payload: undefined };
-      },
-      // A sub-interval past the chain's end continues nothing, so only the
-      // one the chain ends in is halved toward where its fit fails.
-      accept: (
-        middle: prepareHumanAdaptiveKnots.IPoint<IAnchor | undefined>,
-        left: prepareHumanAdaptiveKnots.IPoint<IAnchor | undefined>,
-      ): boolean => middle.payload !== undefined || left.payload === undefined,
-      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-    });
+  }
+  const knots: prepareHumanAdaptiveKnots.ISeededKnots<
+    HumanFreeCurveFit.IAnchor | undefined
+  > = prepareHumanAdaptiveKnots.seeded<HumanFreeCurveFit.IAnchor | undefined>({
+    from: 0,
+    to: span,
+    evaluate: (
+      u: number,
+      near:
+        | prepareHumanAdaptiveKnots.IPoint<
+            HumanFreeCurveFit.IAnchor | undefined
+          >
+        | undefined,
+    ): prepareHumanAdaptiveKnots.IPoint<
+      HumanFreeCurveFit.IAnchor | undefined
+    > => {
+      if (near === undefined)
+        return { values: swivels(origin, undefined), payload: origin };
+      const prior: HumanFreeCurveFit.IAnchor | undefined = near.payload;
+      if (prior === undefined)
+        return { values: near.values, payload: undefined };
+      const share: number = scope.from + sign * u;
+      const raw: IAutoMovieMotionHumanPosture = at(share);
+      if (excludesFootTurn(raw, prior))
+        return { values: near.values, payload: undefined };
+      const corrected: HumanFreeCurveFit.ICorrection = correct(
+        share,
+        prior,
+        resolution,
+        projection,
+        raw,
+      );
+      return corrected.kind === "accepted"
+        ? {
+            values: swivels(corrected.anchor, near.values),
+            payload: corrected.anchor,
+          }
+        : { values: near.values, payload: undefined };
+    },
+    // A sub-interval past the chain's end continues nothing, so only the
+    // one the chain ends in is halved toward where its fit fails.
+    accept: (
+      middle: prepareHumanAdaptiveKnots.IPoint<
+        HumanFreeCurveFit.IAnchor | undefined
+      >,
+      left: prepareHumanAdaptiveKnots.IPoint<
+        HumanFreeCurveFit.IAnchor | undefined
+      >,
+    ): boolean => middle.payload !== undefined || left.payload === undefined,
+    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+  });
 
   // The chain from the origin outward, up to the first knot whose fit failed.
   const out: HumanFreeCurveIntervals.IKnot[] = [];
   for (let k: number = 1; k < knots.times.length; ++k) {
-    const anchor: IAnchor | undefined = knots.payloads[k];
+    const anchor: HumanFreeCurveFit.IAnchor | undefined = knots.payloads[k];
     if (anchor === undefined) break;
     out.push({ share: scope.from + sign * knots.times[k]!, anchor });
   }
@@ -144,7 +160,7 @@ export namespace HumanFreeCurveIntervals {
     /*
      * The anchor at `from`.
      */
-    origin: IAnchor;
+    origin: HumanFreeCurveFit.IAnchor;
 
     /*
      * The native forward-kinematics source the knots are solved with.
@@ -169,19 +185,9 @@ export namespace HumanFreeCurveIntervals {
     /*
      * The anchor at it.
      */
-    anchor: IAnchor;
+    anchor: HumanFreeCurveFit.IAnchor;
   }
 }
-
-/*
- * A curve's numeric anchor (`HumanFreeCurveFit.IAnchor`).
- */
-type IAnchor = HumanFreeCurveFit.IAnchor;
-
-/*
- * A curve's correction (`HumanFreeCurveFit.ICorrection`).
- */
-type ICorrection = HumanFreeCurveFit.ICorrection;
 
 /*
  * A validated previous foot and a current orientation goal bound an interval
@@ -192,7 +198,7 @@ type ICorrection = HumanFreeCurveFit.ICorrection;
  */
 function excludesFootTurn(
   raw: IAutoMovieMotionHumanPosture,
-  prior: IAnchor,
+  prior: HumanFreeCurveFit.IAnchor,
 ): boolean {
   if (raw.rotation !== undefined || !HumanPostureRaw.eligible(raw))
     return false;
@@ -203,10 +209,17 @@ function excludesFootTurn(
     if (goal === undefined) continue;
     const previous: IAutoMovieQuaternion = prior.rotations[3 * index + 2]!;
     const angle: number =
-      (AutoMovieEngineQuaternion.angleAfterNormalize(previous, AutoMovieEngineQuaternion.normalize(goal)) *
+      (AutoMovieEngineQuaternion.angleAfterNormalize(
+        previous,
+        AutoMovieEngineQuaternion.normalize(goal),
+      ) *
         180) /
       Math.PI;
-    if (angle > AutoMovieEngineHingedArmSwivel.STEP + 2 * AutoMovieEngineRomTolerance) return true;
+    if (
+      angle >
+      AutoMovieEngineHingedArmSwivel.STEP + 2 * AutoMovieEngineRomTolerance
+    )
+      return true;
   }
   return false;
 }

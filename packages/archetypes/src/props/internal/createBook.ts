@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeBook } from "../AutoMovieArchetypeBook";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeBook } from "../AutoMovieArchetypeBook";
 import { StationeryDraw } from "./StationeryDraw";
 
 /*
@@ -20,12 +21,20 @@ export function createBook(
     "id" | "width" | "length" | "thickness" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeBook.Affordance, AutoMovieArchetypeBook.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeBook.Affordance,
+  AutoMovieArchetypeBook.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof StationeryDraw.prepare<AutoMovieArchetypeBook.Affordance>> =
-    StationeryDraw.prepare<AutoMovieArchetypeBook.Affordance>("book", params, seed);
+  }: ReturnType<
+    typeof StationeryDraw.prepare<AutoMovieArchetypeBook.Affordance>
+  > = StationeryDraw.prepare<AutoMovieArchetypeBook.Affordance>(
+    "book",
+    params,
+    seed,
+  );
   const width: number = d.width!;
   const length: number = d.length!;
   const thick: number = d.thickness!;
@@ -109,7 +118,9 @@ export function createBook(
     id: "face",
     kind: "surface",
     direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, thick, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, thick, 0),
+    ),
     extent: null,
     width,
     depth: length,
@@ -120,7 +131,11 @@ export function createBook(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(width / 2, (3 * thick) / 4 + pageThickness / 2, 0),
+      AutoMovieEngineVector3.create(
+        width / 2,
+        (3 * thick) / 4 + pageThickness / 2,
+        0,
+      ),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),

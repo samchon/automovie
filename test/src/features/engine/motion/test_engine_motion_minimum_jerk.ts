@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
 import type {
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
@@ -49,14 +52,39 @@ export function test_engine_motion_minimum_jerk(): void {
           AutoMovieEngineMotionSampling.minimumJerkShare(t),
           u ** 3 * (10 - 15 * u + 6 * u * u),
           ROUNDING,
-        ) && nclose(AutoMovieEngineMotionSampling.minimumJerkRate(t), 30 * u * u * (1 - u) ** 2, ROUNDING)
+        ) &&
+        nclose(
+          AutoMovieEngineMotionSampling.minimumJerkRate(t),
+          30 * u * u * (1 - u) ** 2,
+          ROUNDING,
+        )
       );
     }),
   );
 
+  // The factor is exact in binary64 at these phases: 10 - 15 / 4 + 6 / 16 is
+  // 53 / 8, and 15 * 2^-400 vanishes beside 10.
+  const remainders: [number, number][] = [
+    [0, 10],
+    [2 ** -400, 10],
+    [0.25, 53 / 8],
+    [1, 1],
+  ];
+  TestValidator.predicate(
+    "the remaining factor stays representable before a tiny phase is cubed",
+    remainders.every(([phase, expected]: [number, number]): boolean =>
+      nclose(
+        AutoMovieEngineMotionSampling.minimumJerkRemainder(phase),
+        expected,
+        0,
+      ),
+    ),
+  );
+
   // 2. No unit.
   const origin: IAutoMovieVector3 = { x: 3, y: 2, z: 1 };
-  const empty: IAutoMovieVector3 = AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(origin, [], 0);
+  const empty: IAutoMovieVector3 =
+    AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(origin, [], 0);
   TestValidator.predicate(
     "no unit leaves the origin",
     empty !== origin && empty.x === 3 && empty.y === 2 && empty.z === 1,
@@ -67,8 +95,13 @@ export function test_engine_motion_minimum_jerk(): void {
     { start: 0, duration: 1, displacement: { x: 2, y: 0, z: 0 } },
     { start: 1, duration: 1, displacement: { x: 0, y: -1, z: 0 } },
   ];
-  const at = (t: number): IAutoMovieSuperposeMinimumJerk.IState =>
-    AutoMovieEngineMotionTrajectory.superposeMinimumJerk(origin, units, t);
+  function at(t: number): IAutoMovieSuperposeMinimumJerk.IState {
+    return AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
+      origin,
+      units,
+      t,
+    );
+  }
   TestValidator.predicate(
     "two units in turn",
     nclose(at(0.5).position.x, 4, ROUNDING) &&
@@ -84,20 +117,29 @@ export function test_engine_motion_minimum_jerk(): void {
     units[0]!,
     { ...units[1]!, start: 0.25 },
   ];
-  const point: IAutoMovieVector3 = AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-    origin,
-    overlapping,
-    0.5,
-  );
+  const point: IAutoMovieVector3 =
+    AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
+      origin,
+      overlapping,
+      0.5,
+    );
   TestValidator.predicate(
     "overlapping units add and carry across their seams",
     nclose(point.x, 4, ROUNDING) &&
       nclose(point.y, 2 - 53 / 512, ROUNDING) &&
       [0.25, 1, 1.25].every((seam: number): boolean => {
         const left: IAutoMovieSuperposeMinimumJerk.IState =
-          AutoMovieEngineMotionTrajectory.superposeMinimumJerk(origin, overlapping, seam - H);
+          AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
+            origin,
+            overlapping,
+            seam - H,
+          );
         const right: IAutoMovieSuperposeMinimumJerk.IState =
-          AutoMovieEngineMotionTrajectory.superposeMinimumJerk(origin, overlapping, seam + H);
+          AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
+            origin,
+            overlapping,
+            seam + H,
+          );
         return (["x", "y"] satisfies (keyof IAutoMovieVector3)[]).every(
           (axis: keyof IAutoMovieVector3): boolean =>
             Math.abs(left.position[axis] - right.position[axis]) <= 2 * H * 4 &&
@@ -114,7 +156,11 @@ export function test_engine_motion_minimum_jerk(): void {
     "a unit of no duration is refused",
     throwsError(
       (): IAutoMovieSuperposeMinimumJerk.IState =>
-        AutoMovieEngineMotionTrajectory.superposeMinimumJerk(origin, [{ ...units[1]!, duration: 0 }], 1),
+        AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
+          origin,
+          [{ ...units[1]!, duration: 0 }],
+          1,
+        ),
     ),
   );
 }

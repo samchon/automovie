@@ -1,8 +1,16 @@
-import { AutoMovieEngineCurveGrid64, AutoMovieEngineCurveParentContext, AutoMovieEnginePchip64, AutoMovieEnginePchipField64, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineCurveAssembly64,
+  AutoMovieEngineCurveGrid64,
+  AutoMovieEngineCurveParentContext,
+  AutoMovieEnginePchip64,
+  AutoMovieEnginePchipField64,
+} from "@automovie/engine";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieCurveBoundaryEdge64,
   IAutoMovieCurveBoundary64,
+  IAutoMovieCurveBoundaryEdge64,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -10,21 +18,22 @@ import { nclose } from "../../internal/predicates";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Engine curve owners admit finite data and preserve caller isolation.
+ * Engine curve owners admit in-domain data and preserve caller isolation.
  *
  * Scenarios:
  *
  * 1. Scalar supports are snapshotted and scalar queries reject extrapolation.
  * 2. Vector supports are cloned and frozen while finite extrapolation remains
  *    supported.
- * 3. Curve grid and parametric atlas guards reject invalid sampling budgets.
- * 4. Primitive coefficients and complete boundary fullJ fields reject NaN.
+ * 3. Curve grid and parametric atlas guards reject out-of-domain sampling budgets.
+ * 4. Primitive phase partitions and boundary fullJ fields reject mismatched
+ *    counts.
  * 5. A context clones and freezes its publication and rejects copied tokens.
  * 6. Large finite geometry never publishes NaN normals after overflowed crosses.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names snapshot ownership, extrapolation policy, numeric budget checks, boundary admission and finite output.
  * @evidence contracts/development/testing.md#behavioral-verification Calls PCHIP and curve owners before and after input mutation, then observes frozen copies, copied-token refusal and geometry under extreme finite input.
- * @evidence contracts/development/testing.md#independent-expectations The linear supports give independent exact samples and extrapolation. A copied boundary token has no owner identity. Nonfinite coefficients and invalid work limits violate their declared input domains.
+ * @evidence contracts/development/testing.md#independent-expectations The linear supports give independent exact samples and extrapolation. A copied boundary token has no owner identity. Mismatched counts and out-of-range work limits violate their declared input domains.
  */
 export function test_engine_geometry_curve_owners(): void {
   const xs: number[] = [0, 1, 2];
@@ -39,24 +48,73 @@ export function test_engine_geometry_curve_owners(): void {
   );
 
   const fieldX: number[] = [0, 1];
-  const fieldY: number[][] = [[0, 1, 2], [1, 2, 3]];
+  const fieldY: number[][] = [
+    [0, 1, 2],
+    [1, 2, 3],
+  ];
   const field: AutoMovieEnginePchipField64 = new AutoMovieEnginePchipField64(
     fieldX,
     fieldY,
+  );
+  const endpoints: AutoMovieEnginePchipField64 =
+    new AutoMovieEnginePchipField64([0, 1, 2], [[0], [1], [2]], {
+      type: "endpoints",
+      start: [0],
+      end: [2],
+    });
+  const rows: number[][] = [[2], [3], [4]];
+  const stations: AutoMovieEnginePchipField64 = new AutoMovieEnginePchipField64(
+    [0, 1, 2],
+    [[0], [1], [2]],
+    {
+      type: "stations",
+      rows,
+    },
+  );
+  rows[1]![0] = 900;
+  TestValidator.predicate(
+    "tagged endpoint and station modes preserve their distinct slope choices",
+    nclose(endpoints.at(0, 1)[0]!, 0, 1e-12) &&
+      nclose(endpoints.at(1, 1)[0]!, 1, 1e-12) &&
+      nclose(endpoints.at(2, 1)[0]!, 2, 1e-12) &&
+      nclose(stations.at(1, 1)[0]!, 3, 1e-12),
+  );
+  TestValidator.predicate(
+    "each derivative mode refuses mismatched rows at its owner",
+    throwsError(
+      (): AutoMovieEnginePchipField64 =>
+        new AutoMovieEnginePchipField64([0, 1], [[0], [1]], {
+          type: "endpoints",
+          start: [0, 0],
+        }),
+      "PCHIP derivative rows",
+    ) &&
+      throwsError(
+        (): AutoMovieEnginePchipField64 =>
+          new AutoMovieEnginePchipField64([0, 1], [[0], [1]], {
+            type: "stations",
+            rows: [[1], [1, 2]],
+          }),
+        "PCHIP derivative rows",
+      ),
   );
   fieldX[1] = 100;
   fieldY[1]![0] = 100;
   TestValidator.predicate(
     "field owns supports",
-    field.at(1).every((value: number, i: number): boolean =>
-      nclose(value, [1, 2, 3][i]!, 1e-12),
-    ),
+    field
+      .at(1)
+      .every((value: number, i: number): boolean =>
+        nclose(value, [1, 2, 3][i]!, 1e-12),
+      ),
   );
   TestValidator.predicate(
     "field extrapolates",
-    field.at(2).every((value: number, i: number): boolean =>
-      nclose(value, [2, 3, 4][i]!, 1e-12),
-    ),
+    field
+      .at(2)
+      .every((value: number, i: number): boolean =>
+        nclose(value, [2, 3, 4][i]!, 1e-12),
+      ),
   );
   TestValidator.predicate(
     "field snapshots are frozen copies",
@@ -66,16 +124,49 @@ export function test_engine_geometry_curve_owners(): void {
       !Object.isFrozen(fieldX) &&
       !Object.isFrozen(fieldY),
   );
+  TestValidator.predicate(
+    "the field refuses decreasing knots and mismatched sample lanes",
+    throwsError(
+      () => new AutoMovieEnginePchipField64([1, 0], [[0], [1]]),
+      "Increasing spline coordinates required",
+    ) &&
+      throwsError(
+        () => new AutoMovieEnginePchipField64([0, 1], [[0], [1, 2]]),
+        "Matching PCHIP supports required",
+      ),
+  );
+  const curved: AutoMovieEnginePchipField64 = new AutoMovieEnginePchipField64(
+    [0, 1],
+    [[0], [1]],
+    { type: "endpoints", start: [0], end: [0] },
+  );
+  TestValidator.predicate(
+    "valid cubic interpolation and unrepresentable finite extrapolation",
+    nclose(curved.at(0.25)[0]!, 0.15625, 1e-12) &&
+      throwsError(
+        () => curved.at(Number.MAX_VALUE),
+        "Spline evaluation must be finite",
+      ),
+  );
 
-  const course = (z: number): IAutoMovieCubicBezierCurve64 => ({
-    type: "cubicBezier",
-    name: `course-${z}`,
-    closed: false,
-    unit: "mm",
-    phaseUnit: "normalized",
-    phaseIntervals: [1],
-    spans: [[[0, 0, z], [1, 0, z], [2, 0, z], [3, 0, z]]],
-  });
+  function course(z: number): IAutoMovieCubicBezierCurve64 {
+    return {
+      type: "cubicBezier",
+      name: `course-${z}`,
+      closed: false,
+      unit: "mm",
+      phaseUnit: "normalized",
+      phaseIntervals: [1],
+      spans: [
+        [
+          [0, 0, z],
+          [1, 0, z],
+          [2, 0, z],
+          [3, 0, z],
+        ],
+      ],
+    };
+  }
   const input: Parameters<typeof AutoMovieEngineCurveGrid64.tessellate>[0] = {
     name: "curve-grid",
     topologyDomain: "curve-grid-instance",
@@ -88,54 +179,37 @@ export function test_engine_geometry_curve_owners(): void {
   const result = AutoMovieEngineCurveGrid64.tessellate(input);
   TestValidator.predicate("grid generated", result.counts.vertices > 0);
   TestValidator.predicate(
-    "grid rejects nonfinite sampling options",
+    "grid and atlas reject out-of-domain sampling options",
     throwsError((): unknown =>
-      AutoMovieEngineCurveGrid64.tessellate({ ...input, guides: [Number.NaN] }),
+      AutoMovieEngineCurveGrid64.tessellate({ ...input, guides: [2] }),
     ) &&
       throwsError((): unknown =>
-        AutoMovieEngineCurveGrid64.tessellate({
-          ...input,
-          resolutionMm: Number.POSITIVE_INFINITY,
-        }),
+        AutoMovieEngineCurveGrid64.tessellate({ ...input, resolutionMm: 0 }),
       ) &&
       throwsError((): unknown =>
-        AutoMovieEngineCurveGrid64.tessellate({ ...input, maxVertices: 4.5 }),
+        AutoMovieEngineCurveGrid64.tessellate({ ...input, maxVertices: 3 }),
       ) &&
       throwsError((): unknown =>
         AutoMovieEngineCurve.tessellateParametricAtlas64({
           domain: "empty-atlas",
           patches: [],
-          maxVertices: Number.NaN,
-        }),
-      ) &&
-      throwsError((): unknown =>
-        AutoMovieEngineCurve.tessellateParametricAtlas64({
-          domain: "empty-atlas",
-          patches: [],
-          maxVertices: Number.POSITIVE_INFINITY,
-        }),
-      ) &&
-      throwsError((): unknown =>
-        AutoMovieEngineCurve.tessellateParametricAtlas64({
-          domain: "empty-atlas",
-          patches: [],
-          maxVertices: 1.5,
-        }),
-      ) &&
-      throwsError((): unknown =>
-        AutoMovieEngineCurve.tessellateParametricAtlas64({
-          domain: "empty-atlas",
-          patches: [],
-          maxVertices: Number.MAX_SAFE_INTEGER + 1,
+          maxVertices: 0,
         }),
       ),
   );
-  const largeCourse = (z: number): IAutoMovieCubicBezierCurve64 => ({
-    ...course(z),
-    spans: [
-      [[0, 0, z], [1e200, 0, z], [2e200, 0, z], [3e200, 0, z]],
-    ],
-  });
+  function largeCourse(z: number): IAutoMovieCubicBezierCurve64 {
+    return {
+      ...course(z),
+      spans: [
+        [
+          [0, 0, z],
+          [1e200, 0, z],
+          [2e200, 0, z],
+          [3e200, 0, z],
+        ],
+      ],
+    };
+  }
   const large = AutoMovieEngineCurveGrid64.tessellate({
     ...input,
     courses: [largeCourse(0), largeCourse(1e200)],
@@ -150,11 +224,11 @@ export function test_engine_geometry_curve_owners(): void {
   const finite: IAutoMovieCubicBezierCurve64 = course(0);
   AutoMovieEngineCurve.assertCurve64(finite);
   TestValidator.predicate(
-    "primitive rejects nonfinite positions",
+    "primitive rejects a phase partition without one width per span",
     throwsError((): void =>
       AutoMovieEngineCurve.assertCurve64({
         ...finite,
-        spans: [[[0, 0, 0], [1, 0, 0], [2, Number.NaN, 0], [3, 0, 0]]],
+        phaseIntervals: [0.5, 0.5],
       }),
     ),
   );
@@ -166,17 +240,24 @@ export function test_engine_geometry_curve_owners(): void {
       closed: true,
       phaseUnit: "turn",
     },
-    fullJ: [[[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]],
+    fullJ: [
+      [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+    ],
     longitudinalUnit: "mm",
     longitudinalAxis: [0, 1, 0],
   };
   AutoMovieEngineCurve.assertCurveBoundary64(boundary);
   TestValidator.predicate(
-    "boundary rejects nonfinite fullJ",
+    "boundary rejects a fullJ field without one row per span",
     throwsError((): void =>
       AutoMovieEngineCurve.assertCurveBoundary64({
         ...boundary,
-        fullJ: [[[0, 0, 0], [0, Number.NaN, 0], [0, 0, 0], [0, 0, 0]]],
+        fullJ: [...boundary.fullJ, ...boundary.fullJ],
       }),
     ),
   );
@@ -186,14 +267,22 @@ export function test_engine_geometry_curve_owners(): void {
     {
       bone: "root",
       parent: null,
-      rotation: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+      rotation: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
       translationMm: [0, 0, 0],
     },
     {
       bone: "child",
       parent: "root",
-      rotation: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-      translationMm: [0, 0, 0],
+      rotation: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      translationMm: [2, -3, 4],
     },
   ];
   const edge: IAutoMovieCurveBoundaryEdge64 = {
@@ -205,6 +294,65 @@ export function test_engine_geometry_curve_owners(): void {
   };
   const context: AutoMovieEngineCurveParentContext =
     new AutoMovieEngineCurveParentContext(frames, [edge]);
+  const translated: Readonly<AutoMovieVector3Tuple> = context.point(
+    "child",
+    [1, 2, 3],
+  );
+  const back: Readonly<AutoMovieVector3Tuple> = context.inversePoint(
+    "child",
+    [3, -1, 7],
+  );
+  TestValidator.predicate(
+    "the point acquires the chart translation and the inverse removes it",
+    nclose(translated[0], 3) &&
+      nclose(translated[1], -1) &&
+      nclose(translated[2], 7) &&
+      nclose(back[0], 1) &&
+      nclose(back[1], 2) &&
+      nclose(back[2], 3),
+  );
+  TestValidator.predicate(
+    "a non-orthonormal frame is refused",
+    throwsError(
+      () =>
+        new AutoMovieEngineCurveParentContext(
+          [
+            {
+              ...frames[0]!,
+              rotation: [
+                [1, 0, 0],
+                [0, 2, 0],
+                [0, 0, 1],
+              ],
+            },
+          ],
+          [],
+        ),
+      "Proper orthonormal frame required",
+    ),
+  );
+  const extreme: AutoMovieEngineCurveParentContext =
+    new AutoMovieEngineCurveParentContext(
+      [{ ...frames[0]!, translationMm: [Number.MAX_VALUE, 0, 0] }],
+      [],
+    );
+  const extremeOrigin: Readonly<AutoMovieVector3Tuple> = extreme.point(
+    "root",
+    [0, 0, 0],
+  );
+  TestValidator.predicate(
+    "largest finite translation remains usable",
+    nclose(extremeOrigin[0], Number.MAX_VALUE) &&
+      nclose(extremeOrigin[1], 0) &&
+      nclose(extremeOrigin[2], 0),
+  );
+  TestValidator.predicate(
+    "finite point and finite frame can have an unrepresentable result",
+    throwsError(
+      () => extreme.point("root", [Number.MAX_VALUE, 0, 0]),
+      "Transformed curve point must remain finite",
+    ),
+  );
   const publication = context.publish("owner", "root", boundary);
   const bound: IAutoMovieCurveBoundary64 = context.bind(
     "consumer",
@@ -222,10 +370,83 @@ export function test_engine_geometry_curve_owners(): void {
       !Object.isFrozen(boundary.section) &&
       !Object.isFrozen(boundary.section.spans[0]),
   );
+  boundary.section.spans = course(9).spans;
+  const retained: Readonly<AutoMovieVector3Tuple> = context.bind(
+    "consumer",
+    "child",
+    publication,
+  ).section.spans[0]![0];
+  TestValidator.predicate(
+    "later caller edits do not alter a bound publication",
+    nclose(retained[0], 0) && nclose(retained[1], 0) && nclose(retained[2], 0),
+  );
   TestValidator.predicate(
     "copied publication rejected",
-    throwsError((): IAutoMovieCurveBoundary64 =>
-      context.bind("consumer", "child", { ...publication }),
+    throwsError(
+      (): IAutoMovieCurveBoundary64 =>
+        context.bind("consumer", "child", { ...publication }),
     ),
   );
+
+  const consumed: IAssemblyRegion = { boundaries: [], input: null };
+  const produced: IAssemblyRegion = {
+    boundaries: [{ bone: "root", value: boundary }],
+    input: null,
+  };
+  const order: string[] = [];
+  const seenContexts: AutoMovieEngineCurveParentContext[] = [];
+  const assembled: AutoMovieEngineCurveAssembly64.IResult<IAssemblyRegion> =
+    AutoMovieEngineCurveAssembly64.generate({
+      frames,
+      edges: [edge],
+      factories: [
+        {
+          region: "consumer",
+          construct(
+            owner: AutoMovieEngineCurveParentContext,
+            upstream: ReadonlyMap<string, IAutoMovieCurveBoundary64>,
+          ): IAssemblyRegion {
+            order.push("consumer");
+            seenContexts.push(owner);
+            consumed.input = upstream.get("boundary") ?? null;
+            return consumed;
+          },
+        },
+        {
+          region: "owner",
+          construct(owner: AutoMovieEngineCurveParentContext): IAssemblyRegion {
+            order.push("owner");
+            seenContexts.push(owner);
+            return produced;
+          },
+        },
+      ],
+    });
+  TestValidator.equals("edge determines factory execution order", order, [
+    "owner",
+    "consumer",
+  ]);
+  TestValidator.predicate(
+    "both factories see the exact concrete context and retain their own results",
+    assembled.context instanceof AutoMovieEngineCurveParentContext &&
+      seenContexts[0] === assembled.context &&
+      seenContexts[1] === assembled.context &&
+      assembled.regions.get("owner") === produced &&
+      assembled.regions.get("consumer") === consumed,
+  );
+  const token: AutoMovieEngineCurveParentContext.IPublication | undefined =
+    assembled.operators.get("boundary");
+  TestValidator.predicate(
+    "assembly passes an immutable boundary authenticated by its original token",
+    token !== undefined &&
+      consumed.input !== null &&
+      consumed.input !== boundary &&
+      Object.isFrozen(consumed.input.section.spans[0]![0]) &&
+      nclose(consumed.input.section.spans[0]![0][2], 9) &&
+      assembled.context.bind("consumer", "child", token) === consumed.input,
+  );
+}
+
+interface IAssemblyRegion extends AutoMovieEngineCurveAssembly64.IRegionResult {
+  input: IAutoMovieCurveBoundary64 | null;
 }

@@ -25,17 +25,12 @@ const SLID: IAutoMovieVector3 = { x: 2, y: 0, z: -1 };
 const RELEASE: number = 2.2;
 const CONTACT: number = 2.836250052458314;
 
-const drives: (
-  id: string,
-  times: number[],
-  points: IAutoMovieVector3[],
-  rotation?: boolean,
-) => IAutoMovieClip = (
+function drives(
   id: string,
   times: number[],
   points: IAutoMovieVector3[],
   rotation: boolean = true,
-): IAutoMovieClip => {
+): IAutoMovieClip {
   const translation: IAutoMovieTrack = {
     channel: { kind: "node", node: "stone", path: "translation" },
     times,
@@ -61,7 +56,7 @@ const drives: (
     loop: false,
     tracks: rotation ? [translation, upright] : [translation],
   };
-};
+}
 
 /** Authored attachment-shaped tracks holding the hand point until release. */
 const HELD: IAutoMovieClip = drives("attach:stone", [0, RELEASE], [HAND, HAND]);
@@ -116,31 +111,27 @@ const scene: IAutoMovieScene = {
   lights: [],
 };
 
-const shotOf: (
+function shotOf(
   duration: number,
   objectMotions: IAutoMovieClip[],
-) => IAutoMovieShot = (
-  duration: number,
-  objectMotions: IAutoMovieClip[],
-): IAutoMovieShot => ({
-  id: "shot:beat-1",
-  name: null,
-  scene: "scene",
-  camera: "cam",
-  cameraMotion: null,
-  performances: [],
-  objectMotions,
-  duration,
-});
+): IAutoMovieShot {
+  return {
+    id: "shot:beat-1",
+    name: null,
+    scene: "scene",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [],
+    objectMotions,
+    duration,
+  };
+}
 
-const stoneAt: (
+function stoneAt(
   duration: number,
   objectMotions: IAutoMovieClip[],
-) => IAutoMovieVector3 = (
-  duration: number,
-  objectMotions: IAutoMovieClip[],
-): IAutoMovieVector3 =>
-  AutoMovieEngineFilm.resolveBeatEnd({
+): IAutoMovieVector3 {
+  return AutoMovieEngineFilm.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: shotOf(duration, objectMotions),
@@ -148,6 +139,7 @@ const stoneAt: (
   }).actors.find(
     (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
   )!.transform.translation;
+}
 
 /**
  * A beat end reports a driven prop where the shot's own clips leave it.
@@ -196,14 +188,15 @@ export function test_engine_film_beat_end_launched_prop(): void {
     ...shotOf(3, [HELD, FLIGHT]),
     performances: [{ node: "stone", motion: null, startOffset: 1 }],
   };
-  const offsetEnd: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: offsetShot,
-    motions: [],
-  }).actors.find(
-    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
-  )!;
+  const offsetEnd: IAutoMovieBeatEndActorState =
+    AutoMovieEngineFilm.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: offsetShot,
+      motions: [],
+    }).actors.find(
+      (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
+    )!;
   TestValidator.predicate(
     "performer offset changes only the actor's pose-local clock",
     nclose(offsetEnd.localTime, 2, 1e-12),
@@ -248,14 +241,15 @@ export function test_engine_film_beat_end_launched_prop(): void {
   );
 
   // 6. the landed stone is not still flying.
-  const landed: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(5, [HELD, FLIGHT]),
-    motions: [],
-  }).actors.find(
-    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
-  )!;
+  const landed: IAutoMovieBeatEndActorState =
+    AutoMovieEngineFilm.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(5, [HELD, FLIGHT]),
+      motions: [],
+    }).actors.find(
+      (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
+    )!;
   TestValidator.equals(
     "a landed prop reports no residual velocity",
     namedFacts([
@@ -284,14 +278,15 @@ export function test_engine_film_beat_end_launched_prop(): void {
     vclose(stoneAt(5, [FLIGHT, HELD]), LANDED, 1e-9),
   );
 
-  const justStarted: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(5, [JUST_STARTED]),
-    motions: [],
-  }).actors.find(
-    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
-  )!;
+  const justStarted: IAutoMovieBeatEndActorState =
+    AutoMovieEngineFilm.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(5, [JUST_STARTED]),
+      motions: [],
+    }).actors.find(
+      (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
+    )!;
   TestValidator.equals(
     "an authority starting at beat end has no prior velocity sample",
     namedFacts([

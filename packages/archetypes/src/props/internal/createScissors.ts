@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeScissors } from "../AutoMovieArchetypeScissors";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeScissors } from "../AutoMovieArchetypeScissors";
 
 /*
  * A pair of scissors lying flat, its two blades on one pivot.
@@ -23,7 +21,10 @@ import {
  */
 export function createScissors(
   params: AutoMovieArchetypeScissors.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeScissors.Affordance, AutoMovieArchetypeScissors.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeScissors.Affordance,
+  AutoMovieArchetypeScissors.Dimension
+> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const handle: number = SIZE.length - SIZE.blade;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScissors.Dimension> =

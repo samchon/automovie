@@ -24,20 +24,17 @@ export async function inspectProductionCheckReview(
   const evidence: string = check.observation;
   const { fromFrame, endFrame }: IAutoMovieProductionCheck.IReview["frames"] =
     check.frames;
-  if (
-    !Number.isSafeInteger(fromFrame) ||
-    !Number.isSafeInteger(endFrame) ||
-    fromFrame < 0 ||
-    fromFrame >= endFrame
-  )
+  if (fromFrame < 0 || fromFrame >= endFrame)
     throw new Error(
       "A review check needs a nonempty zero-based frame interval.",
     );
-  const pending = (message: string) => ({
-    state: "awaiting-review" as const,
-    message,
-    evidence,
-  });
+  function pending(message: string) {
+    return {
+      state: "awaiting-review" as const,
+      message,
+      evidence,
+    };
+  }
   let source: string;
   try {
     source = await fs.readFile(path.resolve(root, evidence), "utf8");
@@ -92,7 +89,7 @@ export async function inspectProductionCheckReview(
     value.reviewer === null ||
     value.decision === null ||
     (check.occurrence !== undefined &&
-      (value.cut.state !== "resolved" ||
+      (!value.cut.success ||
         value.cut.entry !== check.occurrence.entry ||
         value.cut.shot !== check.occurrence.shot))
   )
@@ -111,8 +108,9 @@ export async function inspectProductionCheckReview(
       (observation.endFrame - observation.firstFrame);
     const [numerator, denominator]: typeof observation.start.timeBase =
       observation.start.timeBase;
-    const frameStart: (frame: number) => number = (frame: number): number =>
-      (frame * stride * numerator) / denominator;
+    function frameStart(frame: number): number {
+      return (frame * stride * numerator) / denominator;
+    }
     if (
       value.requested.to === null ||
       value.requested.from > frameStart(fromFrame) ||

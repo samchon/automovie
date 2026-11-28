@@ -5,8 +5,8 @@ import { AutoMovieArchetypeMaterialData } from "./internal/AutoMovieArchetypeMat
  * Resolves physical material names, measured friction and authored restitution.
  *
  * Friction is a property of an admitted pair. Normal restitution defaults to
- * unknown. An author can supply a finite ratio for the intended contact.
- * Use the separate restitution catalogue to inspect specimen measurements.
+ * unknown. An author can supply a finite ratio for the intended contact. Use
+ * the separate restitution catalogue to inspect specimen measurements.
  */
 export namespace AutoMovieArchetypeMaterial {
   /** Names the physical material declared by a model or surface. */
@@ -173,33 +173,30 @@ export namespace AutoMovieArchetypeMaterial {
     },
   };
 
-  // Freeze nested ranges and rows as well as the catalogue itself: these
-  // measured constants are borrowed by every producer and part query.
-  for (const row of Object.values(FRICTION)) {
-    // Freezing a bare number is a no-op, so only ranges are changed.
-    Object.freeze(row.static);
-    if (row.kinetic !== null) Object.freeze(row.kinetic);
-    Object.freeze(row);
-  }
-
-  Object.freeze(FRICTION);
-
   /**
    * Requires a recognized physical material name.
    *
    * @param material The producer's physical reference material.
    * @param archetype The producer named by a refusal.
    * @returns The admitted physical material.
-   * @throws {AutoMovieArchetypeRefusal} When the name is absent or unrecognized.
+   * @throws {AutoMovieArchetypeRefusal} When the name is absent or
+   *   unrecognized.
    */
   export function admit(material: Kind | undefined, archetype: string): Kind {
-    if (material !== undefined && AutoMovieArchetypeMaterialData.KINDS.includes(material)) return material;
+    if (
+      material !== undefined &&
+      AutoMovieArchetypeMaterialData.KINDS.includes(material)
+    )
+      return material;
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,
       axis: "material",
       value: material,
-      feasible: { kind: "alternatives", values: [...AutoMovieArchetypeMaterialData.KINDS] },
+      feasible: {
+        kind: "alternatives",
+        values: [...AutoMovieArchetypeMaterialData.KINDS],
+      },
       reason: "a body needs an explicitly declared physical material",
       fix: "declare the body's physical material; use composite for an actually mixed construction",
     });
@@ -215,8 +212,8 @@ export namespace AutoMovieArchetypeMaterial {
    * @param explicit An authored normal speed ratio; absence means unknown.
    * @param archetype The producer named by invalid-coefficient refusals.
    * @returns The declared ratio from zero through one, or null when absent.
-   * @throws {AutoMovieArchetypeRefusal} When an explicit ratio is not finite or
-   *   lies outside zero through one.
+   * @throws {AutoMovieArchetypeRefusal} When an explicit ratio lies outside
+   *   zero through one.
    */
   export function restitution(
     material: Kind,
@@ -224,15 +221,14 @@ export namespace AutoMovieArchetypeMaterial {
     archetype: string,
   ): number | null {
     if (explicit === undefined) return null;
-    if (Number.isFinite(explicit) && explicit >= 0 && explicit <= 1)
-      return explicit;
+    if (explicit >= 0 && explicit <= 1) return explicit;
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,
       axis: "restitution",
       value: explicit,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: `normal restitution for ${material} must be a finite ratio from zero through one`,
+      reason: `normal restitution for ${material} must be a ratio from zero through one`,
       fix: "give a measured or explicitly authored normal restitution in that interval",
     });
   }
@@ -260,4 +256,15 @@ export namespace AutoMovieArchetypeMaterial {
       fix: "declare surfaces whose pair a source measured, or read a source for this pair and add its row",
     });
   }
+
+  // Freeze nested ranges and rows as well as the catalogue itself: these
+  // measured constants are borrowed by every producer and part query.
+  for (const row of Object.values(FRICTION)) {
+    // Freezing a bare number is a no-op, so only ranges are changed.
+    Object.freeze(row.static);
+    if (row.kinetic !== null) Object.freeze(row.kinetic);
+    Object.freeze(row);
+  }
+
+  Object.freeze(FRICTION);
 }

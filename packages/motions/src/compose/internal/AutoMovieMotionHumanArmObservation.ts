@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -256,14 +260,14 @@ export namespace AutoMovieMotionHumanArmObservation {
       resolution,
       projection,
     );
-    const now: HumanArmTrajectory.ISite = site(
+    const now: HumanArmTrajectoryModel.ISite = site(
       body,
       pose,
       carry,
       goal,
       resolution,
     );
-    const then: HumanArmTrajectory.ISite = site(
+    const then: HumanArmTrajectoryModel.ISite = site(
       body,
       pose,
       carry,
@@ -310,8 +314,7 @@ export namespace AutoMovieMotionHumanArmObservation {
    * What the arms are read against at an instant
    * (`motionHumanArmBase`).
    */
-  export const based: typeof motionHumanArmBase =
-    motionHumanArmBase;
+  export const based: typeof motionHumanArmBase = motionHumanArmBase;
 
   /*
    * Convert an arm goal to its physical contact site on the actual pose.
@@ -322,7 +325,7 @@ export namespace AutoMovieMotionHumanArmObservation {
     carry: AutoMovieMotionHumanArmObservation.ISited,
     goal: IAutoMovieHumanLimbGoal,
     source?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): HumanArmTrajectory.ISite {
+  ): HumanArmTrajectoryModel.ISite {
     const world: IAutoMovieHumanLimbGoal = HumanLimbFit.world(
       body,
       pose,
@@ -395,7 +398,9 @@ function arcSamples(
   const shoulder: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
   const reach: number = Math.max(
     ...probes.map((bone: AutoMovieHumanoidBone): number =>
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(body.rest.get(bone)!, shoulder)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(body.rest.get(bone)!, shoulder),
+      ),
     ),
   );
   const tolerance: number = HumanArmTrajectoryModel.TOLERANCE / 1000;
@@ -414,7 +419,7 @@ function arcs(
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
   source?: Parameters<typeof prepareHumanPoseResolution>[0],
-  rate?: { peak: number },
+  rate?: IArcsRate,
 ): number[] {
   const probes: readonly AutoMovieHumanoidBone[] = [
     `${side}LowerArm`,
@@ -430,7 +435,7 @@ function arcs(
     blendHumanJoint.between(body, `${side}LowerArm`, from.lower, to.lower);
   const hand: ReturnType<typeof blendHumanJoint.between> =
     blendHumanJoint.between(body, `${side}Hand`, from.hand, to.hand);
-  const points = (w: number): IAutoMovieVector3[] => {
+  function points(w: number): IAutoMovieVector3[] {
     const arm: IAutoMovieMotionHumanArmClearance.IArm = {
       upper: upper(w),
       lower: lower(w),
@@ -446,17 +451,21 @@ function arcs(
       (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
         bones.get(bone)!.worldPosition,
     );
-  };
+  }
   const length: number[] = [0, 0, 0];
   const samples: number = arcSamples(body, side, probes);
   let last: IAutoMovieVector3[] = points(0);
   for (let i: number = 1; i <= samples; ++i) {
     const time: number = i / samples;
     const next: IAutoMovieVector3[] = points(
-      rate === undefined ? time : AutoMovieEngineMotionSampling.minimumJerkShare(time),
+      rate === undefined
+        ? time
+        : AutoMovieEngineMotionSampling.minimumJerkShare(time),
     );
     next.forEach((p: IAutoMovieVector3, j: number): void => {
-      const distance: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, last[j]!));
+      const distance: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(p, last[j]!),
+      );
       length[j]! += distance;
       if (rate !== undefined && j < 2)
         rate.peak = Math.max(rate.peak, distance * samples);
@@ -464,4 +473,8 @@ function arcs(
     last = next;
   }
   return length;
+}
+
+interface IArcsRate {
+  peak: number;
 }

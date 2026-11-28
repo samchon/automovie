@@ -3,11 +3,13 @@ import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortBand,
   IAutoMovieConstructionPortField,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionPortField as Field } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { invertConstructionRailPhase } from "./construction/internal/invertConstructionRailPhase";
 
 /**
  * A port's band with exact seams (`IAutoMovieConstructionPort`): at every
@@ -26,23 +28,23 @@ import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
  * `W` and `W(1 - s)` are the quintic Hermite value weights, a partition of
  * unity flat to second order at both ends, and `W sigma` is the Hermite weight
  * of the first derivative, so at a column the band leaves each seam with the
- * same ribbons as the column strip (`AutoMovieEngineSolidBlendChain.strip`). `A(t, c)
- * = H(x(c) + t e(c))` is the host itself, read from the port curve `x(c)` along
- * the band's inward chart direction `e(c) = g(c) d(c)`, inside the curve where
- * the host's surface runs on under the band. `B(t, c)` continues the part
- * across its rail `(rho(chi(c)), chi(c))` toward its end with the part's own
- * 2-jet at the rail, yet reads the part only on its rail and in its kept side:
- * `B = 6 P(r) - 8 P(r + t m / 2) + 3 P(r + t m)`, `m = into g(c)` along the
- * station, whose value, slope and bend in `t` at the rail are those of `P(r - t
- * m)` (`REFLECTED`). A part publishes little or nothing between its end and its
- * rail (a millimetre on a mound), so the band asks for none of it. The blend of
- * two surfaces by a weight flat to order n meets each Gn (E. Hartmann,
- * "Parametric Gn blending of curves and surfaces", The Visual Computer 17,
- * 2001); here the whole 2-jet of `S` at `s = 0` is that of `H(x(c) + s e(c))`,
- * the ribbon composition `AutoMovieEngineSolidRibbon` shows G2 to the host for any
- * smooth direction field, and likewise at `s = 1`. Every derivative of `S` is
- * the chain rule on the two sides' own 2-jets and on the clock fields, so no
- * side's third derivative is needed and none is invented.
+ * same ribbons as the column strip (`AutoMovieEngineSolidBlendChain.strip`).
+ * `A(t, c) = H(x(c) + t e(c))` is the host itself, read from the port curve
+ * `x(c)` along the band's inward chart direction `e(c) = g(c) d(c)`, inside the
+ * curve where the host's surface runs on under the band. `B(t, c)` continues
+ * the part across its rail `(rho(chi(c)), chi(c))` toward its end with the
+ * part's own 2-jet at the rail, yet reads the part only on its rail and in its
+ * kept side: `B = 6 P(r) - 8 P(r + t m / 2) + 3 P(r + t m)`, `m = into g(c)`
+ * along the station, whose value, slope and bend in `t` at the rail are those
+ * of `P(r - t m)` (`REFLECTED`). A part publishes little or nothing between its
+ * end and its rail (a millimetre on a mound), so the band asks for none of it.
+ * The blend of two surfaces by a weight flat to order n meets each Gn (E.
+ * Hartmann, "Parametric Gn blending of curves and surfaces", The Visual
+ * Computer 17, 2001); here the whole 2-jet of `S` at `s = 0` is that of `H(x(c)
+ * + s e(c))`, the ribbon composition `AutoMovieEngineSolidRibbon` shows G2 to
+ * the host for any smooth direction field, and likewise at `s = 1`. Every
+ * derivative of `S` is the chain rule on the two sides' own 2-jets and on the
+ * clock fields, so no side's third derivative is needed and none is invented.
  *
  * Why a strip is read and not the 2-jet at each seam alone: a band spanned from
  * the seams' 2-jets (the column strip's ribbons) has its own clock derivatives
@@ -78,7 +80,7 @@ export namespace AutoMovieEngineConstructionPortBand {
    */
   export function create(
     input: IAutoMovieConstructionPortBand.IInput,
-  ): IAutoMovieConstructionBandEdge | string {
+  ): IAutoMovieResult<IAutoMovieConstructionBandEdge> {
     const {
       host,
       curve,
@@ -89,9 +91,14 @@ export namespace AutoMovieEngineConstructionPortBand {
     }: IAutoMovieConstructionPortBand.IInput = input;
     const n: number = childPhases.length;
     const turn: number = 2 * Math.PI;
-    const clock: (k: number) => number = (k: number): number => (turn * k) / n;
+    function clock(k: number): number {
+      return (turn * k) / n;
+    }
     if (field.length !== n || curve.addresses.length !== n)
-      return `the band has ${n} columns, ${field.length} factors and ${curve.addresses.length} port points`;
+      return {
+        success: false,
+        reason: `the band has ${n} columns, ${field.length} factors and ${curve.addresses.length} port points`,
+      };
 
     // Each column's cross speeds, the column strip's own ribbons: factor times the column's chord over each side's speed along its direction.
     const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
@@ -125,23 +132,31 @@ export namespace AutoMovieEngineConstructionPortBand {
     );
 
     // Admission from the fields' own bounds: positive speeds and a monotone correspondence.
-    if (!(ga.bounds[0] > 0 && gb.bounds[0] > 0))
-      return "a side's cross speed between the band's columns is not positive";
+    if (ga.bounds[0] <= 0 || gb.bounds[0] <= 0)
+      return {
+        success: false,
+        reason:
+          "a side's cross speed between the band's columns is not positive",
+      };
     if (
       !(
         sense !== 0 &&
         (sense > 0 ? 1 + delta.slopes[0] > 0 : 1 - delta.slopes[1] > 0)
       )
     )
-      return "the part's phase between the band's columns does not advance with its clock";
+      return {
+        success: false,
+        reason:
+          "the part's phase between the band's columns does not advance with its clock",
+      };
 
     /*
      * The part's phase at a band clock with two derivatives.
      */
-    const phase = (c: number): [number, number, number] => {
+    function phase(c: number): [number, number, number] {
       const [x, x1, x2]: [number, number, number] = delta.at(c);
       return [sense * c + x, sense + x1, x2];
-    };
+    }
 
     // Every reading inside its side's domain, span by span: over the clocks of one column span each field lies within its controls
     // there (`IAutoMovieConstructionPortField.IField.range`). The host is read at the station `y0 + a cos c (r - t g)`, the part at `rho(chi) - into t g`, for
@@ -161,12 +176,13 @@ export namespace AutoMovieEngineConstructionPortBand {
           w * factors[1],
         ]);
         if (
-          !(
-            y0 + curve.semi * Math.min(...products) >= host.domain[0] &&
-            y0 + curve.semi * Math.max(...products) <= host.domain[1]
-          )
+          y0 + curve.semi * Math.min(...products) < host.domain[0] ||
+          y0 + curve.semi * Math.max(...products) > host.domain[1]
         )
-          return `the band reads the host past its domain inside the port curve between columns ${k} and ${k + 1}`;
+          return {
+            success: false,
+            reason: `the band reads the host past its domain inside the port curve between columns ${k} and ${k + 1}`,
+          };
       }
       if (child.surface.domain !== undefined) {
         const rho: [number, number] = child.rail.range(
@@ -175,20 +191,20 @@ export namespace AutoMovieEngineConstructionPortBand {
         );
         const reach: number = SIGMA_END * gb.range(from, to)[1];
         if (
-          !(
-            rho[0] - Math.max(0, -child.into * reach) >=
-              child.surface.domain[0] &&
-            rho[1] + Math.max(0, child.into * reach) <= child.surface.domain[1]
-          )
+          rho[0] - Math.max(0, -child.into * reach) < child.surface.domain[0] ||
+          rho[1] + Math.max(0, child.into * reach) > child.surface.domain[1]
         )
-          return `the band reads the part past its domain on its kept side of its rail between columns ${k} and ${k + 1}`;
+          return {
+            success: false,
+            reason: `the band reads the part past its domain on its kept side of its rail between columns ${k} and ${k + 1}`,
+          };
       }
     }
 
     /*
      * The rail's chart curve on the part at a band clock.
      */
-    const rail = (c: number): ICurve2 => {
+    function rail(c: number): ICurve2 {
       const [chi, chi1, chi2]: [number, number, number] = phase(c);
       const [r, r1, r2]: [number, number, number] = child.rail.at(chi);
       return {
@@ -196,12 +212,12 @@ export namespace AutoMovieEngineConstructionPortBand {
         d1: [r1 * chi1, chi1],
         d2: [r2 * chi1 * chi1 + r1 * chi2, chi2],
       };
-    };
+    }
 
     /*
      * The host's direction of reading, `g d`, into the port curve.
      */
-    const inside = (c: number): ICurve2 => {
+    function inside(c: number): ICurve2 {
       const [g, g1, g2]: [number, number, number] = ga.at(c);
       const { d, first, second }: { d: V2; first: V2; second: V2 } =
         curve.direction(c);
@@ -213,20 +229,20 @@ export namespace AutoMovieEngineConstructionPortBand {
           g2 * d[1] + 2 * g1 * first[1] + g * second[1],
         ],
       };
-    };
+    }
 
     /*
      * The part's direction of reading, `g (into, 0)`, from its rail into its
      * kept side.
      */
-    const kept = (c: number): ICurve2 => {
+    function kept(c: number): ICurve2 {
       const [g, g1, g2]: [number, number, number] = gb.at(c);
       return {
         p: [g * child.into, 0],
         d1: [g1 * child.into, 0],
         d2: [g2 * child.into, 0],
       };
-    };
+    }
 
     const surface: IAutoMovieSolidSurface = {
       name: input.name,
@@ -247,7 +263,7 @@ export namespace AutoMovieEngineConstructionPortBand {
 
         // Each side's term vanishes with its whole 2-jet at the other side's seam (`W(1) = W'(1) = W''(1) = 0`).
         if (s !== 1) {
-          const edge: { point: V2; first: V2; second: V2 } = curve.at(c);
+          const edge: ICreateEdge = curve.at(c);
           out = add(
             out,
             weigh(
@@ -282,27 +298,13 @@ export namespace AutoMovieEngineConstructionPortBand {
         };
       },
     };
-    return {
+    const value: IAutoMovieConstructionBandEdge = {
       surface,
       rail: (c: number): V2 => rail(c).p,
-      clock: (target: number): number => {
-        // The clock in [0, 2 pi) whose phase stands at the target's turn: phase(c) - phase(0) runs monotonically through one turn.
-        const base: number = phase(0)[0];
-        const x: number = sense * (target - base);
-        const goal: number = base + sense * (x - turn * Math.floor(x / turn));
-        let [lo, hi]: [number, number] = [0, turn];
-        for (let step: number = 0; step < 200; ++step) {
-          const mid: number = (lo + hi) / 2;
-          if (mid === lo || mid === hi) break;
-          if (sense * (phase(mid)[0] - goal) < 0) lo = mid;
-          else hi = mid;
-        }
-        return Math.abs(sense * (phase(lo)[0] - goal)) <=
-          Math.abs(sense * (phase(hi)[0] - goal))
-          ? lo
-          : hi % turn;
-      },
+      clock: (target: number): number =>
+        invertConstructionRailPhase(phase, sense, turn, target),
     };
+    return { success: true, value };
   }
 
   /**
@@ -330,12 +332,13 @@ export namespace AutoMovieEngineConstructionPortBand {
           IAutoMovieSolidSurface.IJet,
           IAutoMovieSolidSurface.IJet,
         ] = [band.jet(u, c), shaped.jet(u, c), plain.jet(u, c)];
-        const sum = (x: Vec3, y: Vec3, z: Vec3): Vec3 =>
-          combine([
+        function sum(x: Vec3, y: Vec3, z: Vec3): Vec3 {
+          return combine([
             [1, x],
             [1, y],
             [-1, z],
           ]);
+        }
         return {
           p: sum(a.p, b.p, e.p),
           u: sum(a.u, b.u, e.u),
@@ -473,17 +476,19 @@ export namespace AutoMovieEngineConstructionPortBand {
         x.p[0] + lambda * t * m.p[0],
         x.p[1] + lambda * t * m.p[1],
       );
-      const J = (a: V2): Vec3 =>
-        combine([
+      function J(a: V2): Vec3 {
+        return combine([
           [a[0], j.u],
           [a[1], j.v],
         ]);
-      const H = (a: V2, b: V2): Vec3 =>
-        combine([
+      }
+      function H(a: V2, b: V2): Vec3 {
+        return combine([
           [a[0] * b[0], j.uu],
           [a[0] * b[1] + a[1] * b[0], j.uv],
           [a[1] * b[1], j.vv],
         ]);
+      }
       out = add(out, {
         p: scale(j.p, kappa),
         s: scale(J(qt), kappa),
@@ -545,6 +550,12 @@ export namespace AutoMovieEngineConstructionPortBand {
    */
   function scale(a: Vec3, k: number): Vec3 {
     return [a[0] * k, a[1] * k, a[2] * k];
+  }
+
+  interface ICreateEdge {
+    point: V2;
+    first: V2;
+    second: V2;
   }
 }
 

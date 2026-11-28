@@ -1,8 +1,8 @@
-import type { AutoMovieArchetypeCourse } from "../../core/index";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import { EquineJump } from "./EquineJump";
-import type { EquineObstacle } from "./EquineObstacle";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
+import type { EquineJump } from "./EquineJump";
+import type { EquineObstacle } from "./EquineObstacle";
 import { leastEquineFlight } from "./leastEquineFlight";
 
 /*
@@ -35,19 +35,16 @@ export function spotEquineTakeoff(
   gait: AutoMovieArchetypeQuadrupedGait.Gait,
 ): EquineJump.ISpot | undefined {
   const unflown: EquineJump.ITrial = trial(candidate.moved, undefined);
-  const at = (phase: number): number => unflown.strides.secondsAt(phase);
+  function at(phase: number): number {
+    return unflown.strides.secondsAt(phase);
+  }
   // A takeoff at or past the first obstacle has nothing left to jump.
-  if (!(plan.at(at(candidate.takeoff)).distance < request.obstacles[0]!.from))
+  if (plan.at(at(candidate.takeoff)).distance >= request.obstacles[0]!.from)
     return undefined;
-  const nominal: EquineJump.IFlight = flown(
-    unflown,
-    candidate,
-    EquineJump.LONGEST,
+  const nominal: EquineJump.IFlight = flown(unflown, candidate, LONGEST);
+  const midair: EquineObstacle.ISample = trial(candidate.moved, nominal).sample(
+    nominal.hold.start + nominal.hold.duration / 2,
   );
-  const midair: EquineObstacle.ISample = trial(
-    candidate.moved,
-    nominal,
-  ).sample(nominal.hold.start + nominal.hold.duration / 2);
 
   // The adjustment's reach on each side, from the declared spread of stride time.
   const push: number = at(candidate.push);
@@ -63,8 +60,7 @@ export function spotEquineTakeoff(
       const reach: number =
         window *
         (1 - timing.stride / (timing.stride + sign * timing.deviation));
-      for (let k: number = 1; k <= EquineJump.SPOTS; k++)
-        shifts.push((reach * k) / EquineJump.SPOTS);
+      for (let k: number = 1; k <= SPOTS; k++) shifts.push((reach * k) / SPOTS);
     }
 
   // A gap's landing is read once, where the unheld ride lands its first fore.
@@ -105,7 +101,9 @@ function flown(
   shift: number = 0,
   window: number = 0,
 ): EquineJump.IFlight {
-  const at = (phase: number): number => unflown.strides.secondsAt(phase);
+  function at(phase: number): number {
+    return unflown.strides.secondsAt(phase);
+  }
   return {
     moved: candidate.moved,
     hold: {
@@ -130,3 +128,20 @@ function flown(
     absorb: candidate.absorb,
   };
 }
+
+/*
+ * The nominal flight whose middle posture a candidate's closed form reads,
+ * seconds: the longest aerial time Clayton, St George, Sinclair and Hobbs 2021
+ * (J Equine Vet Sci 104:103698, Table 1) measured over Olympic fences, 0.73 s
+ * over the 1.50 m by 1.80 m spread (verticals to 1.60 m, 0.54 to 0.69 s),
+ * fences near the jump's admitted height. Its middle shows the trunk level and
+ * the limbs tucked as a real flight's.
+ */
+const LONGEST: number = 0.73;
+
+/*
+ * Takeoff spots tried on each side of a candidate stride's own, evenly across
+ * the approach's admitted adjustment: authored, a resolution; the rounds then
+ * measure the chosen spot.
+ */
+const SPOTS: number = 10;

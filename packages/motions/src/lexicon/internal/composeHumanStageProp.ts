@@ -1,10 +1,10 @@
 import type {
   IAutoMovieChain,
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanStageFight,
   IAutoMovieMotionHumanStageProp,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import type { AutoMovieMotionHumanStageFight } from "../../next/AutoMovieMotionHumanStageFight";
 import { HumanStageProp } from "./HumanStageProp";
 
 /*
@@ -21,21 +21,21 @@ import { HumanStageProp } from "./HumanStageProp";
  * For a blank cue, a self-response or an invalid delay.
  */
 export function composeHumanStageProp(
-  performer: IAutoMovieMotionHumanChainCore,
+  performer: AutoMovieMotionHumanChainCore,
   beat: IAutoMovieMotionHumanStageProp,
   cue: string,
-  response?: IAutoMovieMotionHumanStageFight.IResponse,
+  response?: AutoMovieMotionHumanStageFight.IResponse,
 ): IAutoMovieChain {
   if (cue.trim() === "") throw new Error("Name the visual prop beat");
   if (response !== undefined) {
     if (performer.subject === response.performer.subject)
       throw new Error("A stage prop response needs a different performer");
     const delay: number = response.delay ?? 0;
-    if (!(delay >= 0))
-      throw new Error("Give the stage response a finite nonnegative delay");
+    if (delay < 0)
+      throw new Error("Give the stage response a nonnegative delay");
   }
 
-  const lead: IAutoMovieMotionHumanChainCore = performer.registered(
+  const lead: AutoMovieMotionHumanChainCore = performer.registered(
     HumanStageProp.name,
     beat,
     cue,

@@ -2,11 +2,11 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 /*
  * Evaluate the existing quadratic and exact soft-interval l1 objective.
- * Omitting x means the exact zero vector of an already admitted finite problem:
+ * Omitting x means the exact zero vector of an already admitted problem:
  * every curvature/linear term and ordered row product then adds only signed
  * zero to positive zero, leaving the same positive-zero sums. This origin entry
  * does not itself admit or certify any problem data.
- * Parameter problem: Compatible admitted finite curvature, q and row coefficients
+ * Parameter problem: Compatible admitted curvature, q and row coefficients
  * with valid, possibly unbounded ordered intervals.
  * Parameter x: Current finite variable values, or the exact origin when absent.
  * Parameter observe: Optional synchronous read-only consumer of each soft row's

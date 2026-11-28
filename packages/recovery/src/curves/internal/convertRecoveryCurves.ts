@@ -4,8 +4,8 @@ import type {
   IAutoMovieRecoveryCurveBundle,
 } from "@automovie/interface";
 
-import { rebindRecoveryCurveAuthorities } from "./rebindRecoveryCurveAuthorities";
 import { convertRecoveryCurve } from "./convertRecoveryCurve";
+import { rebindRecoveryCurveAuthorities } from "./rebindRecoveryCurveAuthorities";
 
 /*
  * Copy a saved recovery record into the selected cubic coefficient basis. Every
@@ -35,14 +35,15 @@ export function convertRecoveryCurves(
   format: AutoMovieRecoveryCurveFormat,
 ): IAutoMovieRecoveryCurveBundle {
   const owned: IAutoMovieRecoveryCurveBundle = structuredClone(input);
-  const curve = (
+  function curve(
     value: IAutoMovieRecoveryCurveBundle.Curve,
-  ): IAutoMovieRecoveryCurveBundle.Curve =>
-    convertRecoveryCurve(value, format);
-  const sections = (
+  ): IAutoMovieRecoveryCurveBundle.Curve {
+    return convertRecoveryCurve(value, format);
+  }
+  function sections(
     list: readonly IAutoMovieRecoveryCurveBundle.ISection[],
-  ): IAutoMovieRecoveryCurveBundle.ISection[] =>
-    list.map(
+  ): IAutoMovieRecoveryCurveBundle.ISection[] {
+    return list.map(
       (
         section: IAutoMovieRecoveryCurveBundle.ISection,
       ): IAutoMovieRecoveryCurveBundle.ISection => ({
@@ -55,6 +56,7 @@ export function convertRecoveryCurves(
         ),
       }),
     );
+  }
   const result: IAutoMovieRecoveryCurveBundle = {
     ...owned,
     ...(owned.curve === undefined ? {} : { curve: curve(owned.curve) }),

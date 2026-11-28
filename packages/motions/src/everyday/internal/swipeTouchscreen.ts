@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -17,8 +20,8 @@ import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
@@ -95,8 +98,14 @@ function planSwipeTouchscreen(
   ).point;
   const entryWrist: IAutoMovieVector3 = bones.get(`${side}Hand`)!.worldPosition;
   if (
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(tip, center), normal) <= 0 ||
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(entryWrist, center), normal) <= 0
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(tip, center),
+      normal,
+    ) <= 0 ||
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(entryWrist, center),
+      normal,
+    ) <= 0
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -164,7 +173,10 @@ function planSwipeTouchscreen(
   const shoulder: IAutoMovieVector3 = bones.get(
     `${side}UpperArm`,
   )!.worldPosition;
-  const nearStart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wrist, shoulder);
+  const nearStart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    wrist,
+    shoulder,
+  );
   const run: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(last, first);
   const length: number = AutoMovieEngineVector3.length(run);
   HumanBound.above("swipe distance", length, 0, "m");
@@ -174,7 +186,10 @@ function planSwipeTouchscreen(
     Math.min(length, -AutoMovieEngineVector3.dot(nearStart, axis)),
   );
   const closest: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.add(nearStart, AutoMovieEngineVector3.scale(axis, nearest)),
+    AutoMovieEngineVector3.add(
+      nearStart,
+      AutoMovieEngineVector3.scale(axis, nearest),
+    ),
   );
   const farthest: number = Math.max(
     AutoMovieEngineVector3.length(nearStart),
@@ -191,8 +206,9 @@ function planSwipeTouchscreen(
     });
 
   const elbow: IAutoMovieVector3 = bones.get(`${side}LowerArm`)!.worldPosition;
-  const weight = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  function weight(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
   const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.stroke({
     body,
     clock,
@@ -246,13 +262,12 @@ function planSwipeTouchscreen(
       return moved;
     },
   };
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      contact: "stroke",
-      primitives: [swipe],
-    });
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    contact: "stroke",
+    primitives: [swipe],
+  });
   return {
     ...plan,
     contacts: [

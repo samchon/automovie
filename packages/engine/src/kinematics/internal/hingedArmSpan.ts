@@ -68,10 +68,9 @@ export namespace hingedArmSpan {
    * Prepare the segment-length gate and the admitted chain's fixed span.
    */
   export function prepare(chain: IChain): ISpan {
-    const valid: boolean = !(
-      AutoMovieEngineVector3.length(chain.midOffset) < 1e-6 ||
-      AutoMovieEngineVector3.length(chain.endOffset) < 1e-6
-    );
+    const valid: boolean =
+      AutoMovieEngineVector3.length(chain.midOffset) >= 1e-6 &&
+      AutoMovieEngineVector3.length(chain.endOffset) >= 1e-6;
     return { valid, geometry: valid ? of(chain) : null };
   }
 
@@ -83,7 +82,9 @@ export namespace hingedArmSpan {
    */
   export function of(chain: IChain): IGeometry | null {
     if (AutoMovieEngineVector3.length(chain.hinge) < 1e-6) return null;
-    const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(chain.hinge);
+    const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      chain.hinge,
+    );
     const along: number = AutoMovieEngineVector3.dot(hinge, chain.endOffset);
     const swung: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       chain.endOffset,
@@ -102,7 +103,10 @@ export namespace hingedArmSpan {
     let alpha: number = 0;
     let beta: number = 0;
     if (radius >= SPAN_EPSILON) {
-      const unit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(swung, 1 / radius);
+      const unit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        swung,
+        1 / radius,
+      );
       alpha =
         2 *
         radius *
@@ -115,7 +119,10 @@ export namespace hingedArmSpan {
         radius *
         AutoMovieEngineVector3.dot(
           chain.midOffset,
-          AutoMovieEngineQuaternion.rotateVector(chain.midRest, AutoMovieEngineVector3.cross(hinge, unit)),
+          AutoMovieEngineQuaternion.rotateVector(
+            chain.midRest,
+            AutoMovieEngineVector3.cross(hinge, unit),
+          ),
         );
     }
     const span: number = Math.hypot(alpha, beta);

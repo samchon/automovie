@@ -4,15 +4,16 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
-import type { IAutoMovieCliReviewObservation } from "../IAutoMovieCliReviewObservation";
 import type { AutoMovieFfmpegStaticPath } from "../../ffmpeg/internal/AutoMovieFfmpegStaticPath";
-import { hashFileContents } from "../../file/internal/hashFileContents";
-import { loadProductionModule } from "../../production/internal/loadProductionModule";
-import { readErrorCode } from "../../file/internal/readErrorCode";
-import { readReviewObservation } from "./readReviewObservation";
 import { resolveFfmpeg } from "../../ffmpeg/internal/resolveFfmpeg";
 import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
+import { hashFileContents } from "../../file/internal/hashFileContents";
+import { readErrorCode } from "../../file/internal/readErrorCode";
+import { loadProductionModule } from "../../production/internal/loadProductionModule";
+import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
+import type { IAutoMovieCliReviewObservation } from "../IAutoMovieCliReviewObservation";
+import { readReviewObservation } from "./readReviewObservation";
+import { readReviewFileOperation } from "./readReviewOptions";
 import { sameReviewFile } from "./sameReviewFile";
 
 /*
@@ -24,45 +25,47 @@ import { sameReviewFile } from "./sameReviewFile";
 export async function reviewFileImplementation(
   props: AutoMovieCliReviewTypes.ReviewFileProps,
 ): Promise<IAutoMovieCliReviewObservation> {
-  const { options, root } = props;
-  const previous: IAutoMovieCliReviewObservation | null =
-    options.mark === null
-      ? null
-      : readReviewObservation(
-          await json(path.resolve(root, options.mark)),
-        );
-  const file: string = path.resolve(root, options.file ?? previous!.file);
-  const sha256: string = await hashFileContents(file).catch(
-    (cause: unknown) => {
-      if (previous === null || readErrorCode(cause) !== "ENOENT")
-        throw cause;
-      throw new Error(
-        `Original review file is unavailable at ${file}. ${originalAddress(previous, null)}\n` +
-          "Supply its archived copy with --file, or explicitly rebind using --file and --at or --from/--to.",
-        { cause },
-      );
-    },
-  );
+  const { root } = props;
+  const options: AutoMovieCliReviewTypes.FileOperation =
+    readReviewFileOperation(props.options);
   const out: string = path.resolve(
     root,
     options.out ?? path.join("media", "automovie", "review", randomUUID()),
   );
 
-  if (options.requested === null) {
-    if (sha256 !== previous!.sha256) {
+  if (options.type === "replay") {
+    const previous: IAutoMovieCliReviewObservation = readReviewObservation(
+      await json(path.resolve(root, options.mark)),
+    );
+    const file: string = path.resolve(root, options.file ?? previous.file);
+    const sha256: string = await hashReviewFile(file, previous);
+    if (sha256 !== previous.sha256) {
       const replacement = await readPublishedReview(file, sha256).catch(
         (): null => null,
       );
       throw new Error(
-        `Stale review file at ${file}. Expected SHA-256 ${previous!.sha256}. ` +
-          `${originalAddress(previous!, replacement)}\n` +
+        `Stale review file at ${file}. Expected SHA-256 ${previous.sha256}. ` +
+          `${originalAddress(previous, replacement)}\n` +
           "Supply the original with --file, or explicitly rebind using --file and --at or --from/--to.",
       );
     }
-    await replay({ ...props, out, file, mark: previous! });
-    return previous!;
+    await replay({ ...props, out, file, mark: previous });
+    return previous;
   }
 
+  let previous: IAutoMovieCliReviewObservation | null;
+  let note: string;
+  if (options.type === "rebind") {
+    previous = readReviewObservation(
+      await json(path.resolve(root, options.mark)),
+    );
+    note = options.note ?? previous.note;
+  } else {
+    previous = null;
+    note = options.note;
+  }
+  const file: string = path.resolve(root, options.file);
+  const sha256: string = await hashReviewFile(file, previous);
   const report = await readPublishedReview(file, sha256);
   if (previous !== null && previous.subject !== report.subject)
     throw new Error(
@@ -80,7 +83,7 @@ export async function reviewFileImplementation(
     subject: report.subject,
     file: relative(root, file),
     sha256,
-    note: options.note ?? previous!.note,
+    note,
     reviewer: options.reviewer,
     decision: options.decision,
     viewed: options.viewed,
@@ -92,9 +95,9 @@ export async function reviewFileImplementation(
         : null,
     cut: resolveCut(report.cut, clock, observed),
     previous:
-      options.mark === null
-        ? null
-        : relative(root, path.resolve(root, options.mark)),
+      options.type === "rebind"
+        ? relative(root, path.resolve(root, options.mark))
+        : null,
   };
   readReviewObservation(mark);
   await fs.mkdir(out, { recursive: true });
@@ -110,12 +113,28 @@ export async function reviewFileImplementation(
   await handle.close();
   process.stdout.write(
     `review mark: ${receipt}\n${address(mark)}\n` +
-      (mark.cut.state === "resolved"
+      (mark.cut.success
         ? `cut: entry ${mark.cut.entry} (${mark.cut.shot})\n`
         : `cut: ${mark.cut.reason}\n`) +
       (previous === null ? "" : `${originalAddress(previous, report)}\n`),
   );
   return mark;
+}
+
+async function hashReviewFile(
+  file: string,
+  previous: IAutoMovieCliReviewObservation | null,
+): Promise<string> {
+  try {
+    return await hashFileContents(file);
+  } catch (cause) {
+    if (previous === null || readErrorCode(cause) !== "ENOENT") throw cause;
+    throw new Error(
+      `Original review file is unavailable at ${file}. ${originalAddress(previous, null)}\n` +
+        "Supply its archived copy with --file, or explicitly rebind using --file and --at or --from/--to.",
+      { cause },
+    );
+  }
 }
 
 /*
@@ -133,7 +152,7 @@ interface IAutoMovieReviewClock {
 async function readPublishedReview(
   file: string,
   sha256: string,
-): Promise<{ subject: string; delivery: unknown; cut: unknown }> {
+): Promise<IReadPublishedReviewResult> {
   const report: unknown = await json(
     path.join(path.dirname(file), "render-report.json"),
   );
@@ -146,10 +165,7 @@ async function readPublishedReview(
     report.subject.trim() === "" ||
     !record(report.source) ||
     report.source.sha256 !== sha256 ||
-    !(await sameReviewFile(
-      path.join(path.dirname(file), report.video),
-      file,
-    ))
+    !(await sameReviewFile(path.join(path.dirname(file), report.video), file))
   )
     throw new Error(
       `Review needs a published render-report.json matching the video name and SHA-256 beside ${file}`,
@@ -182,7 +198,7 @@ async function readClock(
     return null;
   const video: Record<string, unknown> = delivery.streams.video;
   if (
-    video.status !== "decoded" ||
+    video.success !== true ||
     video.continuous !== true ||
     !record(video.start) ||
     !record(video.end) ||
@@ -295,12 +311,13 @@ function resolveCut(
     observed === null
   )
     return {
-      state: "unavailable",
+      success: false,
+      type: "unavailable",
       reason: "No verified cut for this review window",
     };
   const start: number = seconds(clock, observed.firstFrame);
   const end: number = seconds(clock, observed.endFrame);
-  let selected: { entry: number; shot: string } | null = null;
+  let selected: IResolveCutSelected | null = null;
   let nextFrame: number = 0;
   let touching: number = 0;
   for (const entry of cut as unknown[]) {
@@ -319,7 +336,8 @@ function resolveCut(
       entry.liveFrames[1] < nextFrame
     )
       return {
-        state: "unavailable",
+        success: false,
+        type: "unavailable",
         reason: "The published cut is incomplete",
       };
     nextFrame = entry.liveFrames[1];
@@ -332,28 +350,24 @@ function resolveCut(
   }
   if (nextFrame !== clock.frameCount)
     return {
-      state: "unavailable",
+      success: false,
+      type: "unavailable",
       reason: "The published cut does not cover the decoded frames",
     };
   return selected === null || touching !== 1
     ? {
-        state: "ambiguous",
+        success: false,
+        type: "ambiguous",
         reason: "The marked window crosses an edit or transition",
       }
-    : { state: "resolved", ...selected };
+    : { success: true, ...selected };
 }
 
 /*
  * Extracts a few adjacent stills from the verified original, using the file
  * capture planner.
  */
-async function replay(props: {
-  root: string;
-  env: Readonly<Record<string, string | undefined>>;
-  out: string;
-  file: string;
-  mark: IAutoMovieCliReviewObservation;
-}): Promise<void> {
+async function replay(props: IReplayProps): Promise<void> {
   const { mark, root, out, file } = props;
   process.stdout.write(`review source: ${file}\n${address(mark)}\n`);
   if (mark.observed === null) return;
@@ -380,7 +394,11 @@ async function replay(props: {
   try {
     await runFfmpeg(
       ffmpeg,
-      render.AutoMovieRenderCapture.planVideoFrames({ file, frames, directory }),
+      render.AutoMovieRenderCapture.planVideoFrames({
+        file,
+        frames,
+        directory,
+      }),
     );
     if ((await hashFileContents(file)) !== mark.sha256)
       throw new Error("The reviewed file changed during capture");
@@ -424,11 +442,10 @@ function address(mark: IAutoMovieCliReviewObservation): string {
  */
 function originalAddress(
   old: IAutoMovieCliReviewObservation,
-  replacement: { subject: string; cut: unknown } | null,
+  replacement: IOriginalAddressReplacement | null,
 ): string {
   const description = `Original ${old.file}. ${address(old)}.`;
-  if (old.cut.state !== "resolved")
-    return `${description} Cut: ${old.cut.reason}.`;
+  if (!old.cut.success) return `${description} Cut: ${old.cut.reason}.`;
   const { entry, shot } = old.cut;
   const occurrence = `${description} Cut: entry ${entry} (${shot}).`;
   return replacement?.subject === old.subject &&
@@ -485,8 +502,32 @@ function whole(value: unknown): value is number {
 }
 
 /*
- * A finite nonnegative film second.
+ * A nonnegative film second.
  */
 function nonnegative(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+  return typeof value === "number" && value >= 0;
+}
+
+interface IReadPublishedReviewResult {
+  subject: string;
+  delivery: unknown;
+  cut: unknown;
+}
+
+interface IResolveCutSelected {
+  entry: number;
+  shot: string;
+}
+
+interface IReplayProps {
+  root: string;
+  env: Readonly<Record<string, string | undefined>>;
+  out: string;
+  file: string;
+  mark: IAutoMovieCliReviewObservation;
+}
+
+interface IOriginalAddressReplacement {
+  subject: string;
+  cut: unknown;
 }

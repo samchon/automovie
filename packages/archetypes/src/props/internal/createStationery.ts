@@ -1,15 +1,11 @@
-import { AutoMovieArchetypeStationery } from "../AutoMovieArchetypeStationery";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
-import "./StationeryDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import "../AutoMovieArchetypeBook";
 import "../AutoMovieArchetypeClipboard";
 import { AutoMovieArchetypePaper } from "../AutoMovieArchetypePaper";
 import "../AutoMovieArchetypePen";
+import type { AutoMovieArchetypeStationery } from "../AutoMovieArchetypeStationery";
+import "./StationeryDraw";
+import { StationeryRecipe } from "./StationeryRecipe";
 
 /*
  * Read a saved stationery recipe and call the producer for its kind.
@@ -24,19 +20,17 @@ import "../AutoMovieArchetypePen";
 export function createStationery(
   params: AutoMovieArchetypeStationery.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeStationery.Affordance, AutoMovieArchetypeStationery.Dimension> {
-  const kind: AutoMovieArchetypeStationery.Kind = ArchetypeDraw.choice(
-    "stationery",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStationery.KINDS,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeStationery.Affordance,
+  AutoMovieArchetypeStationery.Dimension
+> {
+  const kind: AutoMovieArchetypeStationery.Kind = params.kind;
   if (kind === "paper" || kind === "map")
     return AutoMovieArchetypePaper.create(
-      { ...params, format: AutoMovieArchetypeStationery.PRODUCER_VARIANTS[kind] },
+      { ...params, format: StationeryRecipe.PRODUCER_VARIANTS[kind] },
       seed,
     );
 
   // The saved input spans every variant. The selected producer checks its original recipe.
-  return AutoMovieArchetypeStationery.PRODUCERS[kind](params, seed);
+  return StationeryRecipe.PRODUCERS[kind](params, seed);
 }

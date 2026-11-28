@@ -12,55 +12,19 @@ import type { IAutoMovieViewerInspectorScene } from "../../IAutoMovieViewerInspe
  *
  * A first visit offers its witness; a span offers its first and its worst witness and says whether consecutive frames or uninterrupted playback joined it. A button stops the playhead at the witness and locates the request there through `AutoMovieViewerInspector.showFinding`, so the picture, the address and the capture command name that second with the finding's drawn entities labelled. The checkbox shows or hides the witness cubes and the status line; checks and reports continue either way.
  */
-export function InspectorDiagnosticsPanel(props: {
-  /*
-   * Reported incidents, newest first.
-   */
-  incidents: readonly IAutoMovieViewerInspectorScene.IIncident[];
-
-  /* Current path text and original records matched by it. */
-  coveragePath: string;
-  selectedCoverage: AutoMovieRenderInspectionMarks.ISelectedDiagnostics | null;
-  onCoveragePath: (path: string) => void;
-
-  /*
-   * The identity paths the scene draws.
-   */
-  paths: readonly string[];
-
-  /*
-   * Whether the witness cubes and the status line are shown.
-   */
-  witnesses: boolean;
-
-  /*
-   * Show or hide the witnesses.
-   */
-  onWitnesses: (show: boolean) => void;
-
-  /*
-   * The playhead a located finding stops at.
-   */
-  playhead: AutoMovieViewerInspectorPlayhead;
-
-  /*
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-}): JSX.Element {
+export function InspectorDiagnosticsPanel(props: IInspectorDiagnosticsPanelProps): JSX.Element {
   const [expanded, setExpanded] = useState<boolean>(false);
   const maximum = expanded ? undefined : 12;
-  const show: (
+  function show(
     observation: IAutoMovieInspectionDiagnostics.IObservation,
-  ) => void = (
-    observation: IAutoMovieInspectionDiagnostics.IObservation,
-  ): void =>
-    AutoMovieViewerInspector.showFinding({
+  ): void {
+    return AutoMovieViewerInspector.showFinding({
       observation,
       paths: props.paths,
       playhead: props.playhead,
       dispatch: props.dispatch,
     });
+  }
   return (
     <div>
       <label style={{ display: "block", marginBottom: 6 }}>
@@ -109,7 +73,7 @@ export function InspectorDiagnosticsPanel(props: {
                     {" at "}
                     {clock(range.first)}
                     {range.samples === 1 ? "" : " to " + clock(range.last)}
-                    {range.coverage.status === "checked"
+                    {range.coverage.success
                       ? ""
                       : " (" + range.coverage.reason + ")"}
                   </li>
@@ -204,4 +168,41 @@ function clock(time: IAutoMovieInspectionDiagnostics.ITime): string {
   return time.outputFrame === undefined
     ? seconds
     : `${seconds} (frame ${time.outputFrame})`;
+}
+
+interface IInspectorDiagnosticsPanelProps {
+  /*
+   * Reported incidents, newest first.
+   */
+  incidents: readonly IAutoMovieViewerInspectorScene.IIncident[];
+
+  /* Current path text and original records matched by it. */
+  coveragePath: string;
+  selectedCoverage: AutoMovieRenderInspectionMarks.ISelectedDiagnostics | null;
+  onCoveragePath: (path: string) => void;
+
+  /*
+   * The identity paths the scene draws.
+   */
+  paths: readonly string[];
+
+  /*
+   * Whether the witness cubes and the status line are shown.
+   */
+  witnesses: boolean;
+
+  /*
+   * Show or hide the witnesses.
+   */
+  onWitnesses: (show: boolean) => void;
+
+  /*
+   * The playhead a located finding stops at.
+   */
+  playhead: AutoMovieViewerInspectorPlayhead;
+
+  /*
+   * Where edits go.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }

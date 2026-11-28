@@ -99,13 +99,11 @@ function layered(
  * @evidence contracts/development/testing.md#independent-expectations The authored one-second fade reaches black halfway and uses a single layer on each half. The dissolve's quarter has complementary 0.75 and 0.25 weights and its midpoint has two weights of 0.5. The cursor comparison separately checks placement across the full sweep.
  */
 export function test_engine_film_playback_layers(): void {
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
-    SEQUENCE,
-    SHOTS,
-  );
-  const at: (seconds: number) => IAutoMoviePlaybackLayer[] = (
-    seconds: number,
-  ): IAutoMoviePlaybackLayer[] => AutoMovieEngineFilm.playbackLayersAt(SEQUENCE, timeline, seconds);
+  const timeline: IAutoMoviePlaybackTimeline =
+    AutoMovieEngineFilm.sequenceTimeline(SEQUENCE, SHOTS);
+  function at(seconds: number): IAutoMoviePlaybackLayer[] {
+    return AutoMovieEngineFilm.playbackLayersAt(SEQUENCE, timeline, seconds);
+  }
 
   // 1. Direct.
   TestValidator.predicate(
@@ -159,10 +157,8 @@ export function test_engine_film_playback_layers(): void {
   );
 
   // 7. The layers sit on the cursor's samples.
-  const cursor: (seconds: number) => IAutoMoviePlaybackSample = AutoMovieEngineFilm.playbackCursor(
-    SEQUENCE,
-    timeline,
-  );
+  const cursor: (seconds: number) => IAutoMoviePlaybackSample =
+    AutoMovieEngineFilm.playbackCursor(SEQUENCE, timeline);
   let agreed: boolean = true;
   for (let frame: number = 0; frame < 400; ++frame) {
     const seconds: number = frame / 50;

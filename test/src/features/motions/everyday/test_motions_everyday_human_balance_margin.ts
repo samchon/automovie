@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanBalance
-} from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBalance } from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -110,17 +108,19 @@ export async function test_motions_everyday_human_balance_margin(): Promise<void
   );
 
   // 1. A polygon.
-  const inside = (p: IAutoMovieVector3): boolean =>
-    polygon.every(
+  function inside(p: IAutoMovieVector3): boolean {
+    return polygon.every(
       ([a, b]: [IAutoMovieVector3, IAutoMovieVector3]): boolean =>
         cross(a, b, p) > 0,
     );
-  const nearest = (p: IAutoMovieVector3): number =>
-    Math.min(
+  }
+  function nearest(p: IAutoMovieVector3): number {
+    return Math.min(
       ...polygon.map(([a, b]: [IAutoMovieVector3, IAutoMovieVector3]): number =>
         distance(p, a, b),
       ),
     );
+  }
   const middle: IAutoMovieVector3 = {
     x:
       support.points.reduce(

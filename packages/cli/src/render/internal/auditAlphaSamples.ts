@@ -22,18 +22,10 @@ import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/I
  * bytes differ, or `probe` when the boxes cannot be read.
  * @see https://www.iso.org/standard/85596.html
  */
-export async function auditAlphaSamples(props: {
-  /*
-   * The wrapped `.mov` file.
-   */
-  path: string;
-
-  /*
-   * The drawn frame files, in frame order.
-   */
-  frames: readonly string[];
-}): Promise<IAutoMovieDeliveryProfileFinding[]> {
-  let samples: { offset: number; size: number }[];
+export async function auditAlphaSamples(
+  props: IAuditAlphaSamplesProps,
+): Promise<IAutoMovieDeliveryProfileFinding[]> {
+  let samples: IAuditAlphaSamplesSample[];
   let audio: boolean;
   try {
     const file: AutoMovieMp4Boxes.IFile = await AutoMovieMp4Boxes.read(
@@ -128,7 +120,7 @@ const { children, field, handler, only }: typeof AutoMovieMp4Boxes =
 function sampleTable(
   movie: Buffer,
   track: AutoMovieMp4Boxes.IBox,
-): { offset: number; size: number }[] {
+): ISampleTableResultItem[] {
   const table: AutoMovieMp4Boxes.IBox = only(
     movie,
     only(movie, only(movie, track, "mdia"), "minf"),
@@ -181,7 +173,7 @@ function sampleTable(
     firsts.push(movie.readUInt32BE(field(stsc, 8 + index * 12, 4)));
     perChunk.push(movie.readUInt32BE(field(stsc, 12 + index * 12, 4)));
   }
-  const samples: { offset: number; size: number }[] = [];
+  const samples: ISampleTableSample[] = [];
   let run: number = 0;
   for (const [chunk, start] of chunks.entries()) {
     while (run + 1 < runs && firsts[run + 1]! <= chunk + 1) run++;
@@ -208,4 +200,31 @@ function sampleTable(
  */
 function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+interface IAuditAlphaSamplesProps {
+  /*
+   * The wrapped `.mov` file.
+   */
+  path: string;
+
+  /*
+   * The drawn frame files, in frame order.
+   */
+  frames: readonly string[];
+}
+
+interface IAuditAlphaSamplesSample {
+  offset: number;
+  size: number;
+}
+
+interface ISampleTableResultItem {
+  offset: number;
+  size: number;
+}
+
+interface ISampleTableSample {
+  offset: number;
+  size: number;
 }

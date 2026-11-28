@@ -8,6 +8,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { AutoMovieEngineConstructionProfileTopology } from "../../AutoMovieEngineConstructionProfileTopology";
 import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmissionError";
 import { loftWorldJet } from "./loftWorldJet";
@@ -40,13 +41,12 @@ export function constructionProfileSurface(
       : curve.period === undefined
         ? undefined
         : curve.period / (piece.clock[1] - piece.clock[0]);
-  if (period !== undefined && (!(period > 0) || !Number.isFinite(period)))
+  // The upper bound detects overflow of this code's own period quotient, not
+  // an invalid input.
+  if (period !== undefined && (period <= 0 || period === Infinity))
     fail("Original profile period is not representable in this piece clock.");
   const factor: number = piece.direction * (piece.clock[1] - piece.clock[0]);
-  const clock: (station: number, phase: number) => number = (
-    station: number,
-    phase: number,
-  ): number => {
+  function clock(station: number, phase: number): number {
     const value: number =
       piece.clock[piece.direction === 1 ? 0 : 1] + factor * phase;
     const outside: boolean =
@@ -54,14 +54,10 @@ export function constructionProfileSurface(
         ? period === undefined && (phase < 0 || phase > 1)
         : curve.period === undefined &&
           (value < curve.clock[0] || value > curve.clock[1]);
-    if (
-      !(station >= domain[0] && station <= domain[1]) ||
-      !Number.isFinite(value) ||
-      outside
-    )
+    if (station < domain[0] || station > domain[1] || outside)
       fail(`Original piece ${piece.id} query is outside its actual chart.`);
     return value;
-  };
+  }
   return {
     name: `${family}/${piece.id}`,
     domain,
@@ -72,14 +68,13 @@ export function constructionProfileSurface(
         station,
         clock(station, phase),
       );
-      pair(local);
       const frame: IAutoMovieLoftSectionFrame = source.plane.axis.at(station);
-      frameRow(frame);
       const point: [number, number, number] = [0, 1, 2].map(
         (k: number): number =>
           frame.origin[k]! + local[0] * frame.u[k]! + local[1] * frame.v[k]!,
       ) as [number, number, number];
-      if (!point.every(Number.isFinite))
+      // Detects overflow of this code's own placement, not an invalid input.
+      if (point.some(overflowsBinary64))
         fail(
           `Original piece ${piece.id} point is not representable in world millimetres.`,
         );
@@ -92,8 +87,6 @@ export function constructionProfileSurface(
       );
       if (local === null)
         fail(`Original piece ${piece.id} has unavailable physical total2.`);
-      for (const key of ["p", "s", "t", "ss", "st", "tt"] as const)
-        pair(local![key]);
       const frame: ReturnType<NonNullable<typeof source.plane.axis.jet>> =
         source.plane.axis.jet?.(station) ?? null;
       if (frame === null)
@@ -107,19 +100,16 @@ export function constructionProfileSurface(
         st: scale(local!.st, factor),
         tt: scale(local!.tt, factor * factor),
       };
-      const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(
-        scaled,
-        rows,
-      );
+      const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(scaled, rows);
       const normal: number[] = [
         world.s[1] * world.t[2] - world.s[2] * world.t[1],
         world.s[2] * world.t[0] - world.s[0] * world.t[2],
         world.s[0] * world.t[1] - world.s[1] * world.t[0],
       ];
       const size: number = Math.hypot(...normal);
-      if (!(size > 0))
+      if (size === 0)
         fail(
-          `Original piece ${piece.id} has no finite regular world chart at this query.`,
+          `Original piece ${piece.id} has no regular world chart at this query.`,
         );
       return {
         p: world.p,
@@ -134,32 +124,11 @@ export function constructionProfileSurface(
 }
 
 /*
- * Every supplied local value or derivative has two genuine finite components.
- */
-function pair(value: readonly number[]): void {
-  if (
-    value.length !== 2 ||
-    !Number.isFinite(value[0]) ||
-    !Number.isFinite(value[1])
-  )
-    fail("Original profile requires two finite local components.");
-}
-
-/*
  * Copy actual frame value/first/second operands without manufacturing absent
  * data.
  */
 function frameRow(frame: IAutoMovieLoftSectionFrame): number[] {
-  const row: number[] = [];
-  for (const key of ["origin", "u", "v"] as const) {
-    if (frame[key].length !== 3)
-      fail("Original profile has incomplete or nonfinite plane data.");
-    const [x, y, z] = frame[key];
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
-      fail("Original profile has incomplete or nonfinite plane data.");
-    row.push(x, y, z);
-  }
-  return row;
+  return [...frame.origin, ...frame.u, ...frame.v];
 }
 
 /*

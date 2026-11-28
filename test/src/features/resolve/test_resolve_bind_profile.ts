@@ -16,13 +16,13 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../internal/predicates";
 
-const nodeChannel: (id: string) => IAutoMovieChannel = (
-  id: string,
-): IAutoMovieChannel => ({
-  kind: "node",
-  node: id,
-  path: "rotation",
-});
+function nodeChannel(id: string): IAutoMovieChannel {
+  return {
+    kind: "node",
+    node: id,
+    path: "rotation",
+  };
+}
 
 const POINTER: IAutoMovieChannel = {
   kind: "pointer",
@@ -114,17 +114,17 @@ const DRIVERS: IAutoMovieDriver[] = [
   },
 ];
 
-const makeProfile: (drivers: IAutoMovieDriver[]) => IAutoMovieProfile = (
-  drivers: IAutoMovieDriver[],
-): IAutoMovieProfile => ({
-  id: "rig",
-  name: "rig",
-  drivers,
-  limits: [
-    { channel: nodeChannel("a"), min: [0, 0, 0, 0], max: [1, 1, 1, 1] },
-    { channel: POINTER, min: [10], max: [90] },
-  ],
-});
+function makeProfile(drivers: IAutoMovieDriver[]): IAutoMovieProfile {
+  return {
+    id: "rig",
+    name: "rig",
+    drivers,
+    limits: [
+      { channel: nodeChannel("a"), min: [0, 0, 0, 0], max: [1, 1, 1, 1] },
+      { channel: POINTER, min: [10], max: [90] },
+    ],
+  };
+}
 
 const MAP: Record<string, string> = {
   a: "A",
@@ -134,14 +134,14 @@ const MAP: Record<string, string> = {
   p: "P",
 };
 
-const makeBinding: (
+function makeBinding(
   boneMap: Record<string, string>,
-) => IAutoMovieProfileBinding = (
-  boneMap: Record<string, string>,
-): IAutoMovieProfileBinding => ({
-  profile: "rig",
-  boneMap,
-});
+): IAutoMovieProfileBinding {
+  return {
+    profile: "rig",
+    boneMap,
+  };
+}
 
 /**
  * `bindProfile` resolves every semantic node reference a profile's limits and

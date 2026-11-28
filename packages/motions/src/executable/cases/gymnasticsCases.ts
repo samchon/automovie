@@ -1,8 +1,16 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -36,7 +44,7 @@ export function gymnasticsCases(
       man.body.profile,
     );
     const name: string = `gymnastics-handstand${bodies.length === 1 ? "" : `-${id}`}`;
-    let performance: IAutoMovieMotionHumanPerformance;
+    let performance: AutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
     try {
@@ -51,7 +59,10 @@ export function gymnasticsCases(
             proficiency: { level: "trained" as const },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject("a").act("gymnastics", {}).node,
+        composition: AutoMovieMotionHumanChain.subject("a").act(
+          "gymnastics",
+          {},
+        ).node,
       });
     } catch (error) {
       out.push(FamilyCaseKit.refused(name, error));
@@ -61,13 +72,14 @@ export function gymnasticsCases(
     const inverted: number = TouchVerdicts.event(performance, "a", "inverted");
     const release: number = TouchVerdicts.event(performance, "a", "release");
     const palm = { surface: "palm", shape: "flat" } as const;
-    const palmAt = (t: number, side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      AutoMovieMotionHumanTouchEffector.point(
+    function palmAt(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return AutoMovieMotionHumanTouchEffector.point(
         body,
         performance.bones("a", t),
         side,
         palm,
       );
+    }
     const hold: number[] = [];
     for (let t: number = inverted; t <= release + 1e-9; t += 1 / 24)
       hold.push(t);
@@ -77,14 +89,19 @@ export function gymnasticsCases(
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
     ];
-    const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
+    const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      body.skeleton,
+      body.profile,
+    );
     for (const side of ["left", "right"] as const) {
       const first: IAutoMovieVector3 = palmAt(down, side);
       verdicts.push(
         TouchVerdicts.within(
           `${side} hand slip`,
           (t: number): number =>
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(palmAt(t, side), first)),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(palmAt(t, side), first),
+            ),
           contact,
           0.005,
         ),
@@ -140,14 +157,20 @@ export function gymnasticsCases(
       TouchVerdicts.within(
         "centre of mass over the hands",
         (t: number): number => {
-          const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-            model,
-            performance.bones("a", t),
-          );
+          const com: IAutoMovieVector3 =
+            AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+              model,
+              performance.bones("a", t),
+            );
           const a: IAutoMovieVector3 = { ...palmAt(t, "left"), y: 0 };
           const b: IAutoMovieVector3 = { ...palmAt(t, "right"), y: 0 };
           const floor: IAutoMovieVector3 = { ...com, y: 0 };
-          return AutoMovieEngineMath.closestPointsBetweenSegments(a, b, floor, floor).distance;
+          return AutoMovieEngineMath.closestPointsBetweenSegments(
+            a,
+            b,
+            floor,
+            floor,
+          ).distance;
         },
         hold,
         body.measure.hand / 2,

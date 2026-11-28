@@ -1,9 +1,8 @@
-import type { AutoMovieArchetypeCrosstie } from "../AutoMovieArchetypeCrosstie";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCrosstie } from "../AutoMovieArchetypeCrosstie";
 import { ObstacleDraw } from "./ObstacleDraw";
-
 
 /*
  * A timber railway crosstie with its upper face and forward edge available to a
@@ -21,8 +20,14 @@ import { ObstacleDraw } from "./ObstacleDraw";
 export function createCrosstie(
   params: AutoMovieArchetypeCrosstie.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCrosstie.Affordance, AutoMovieArchetypeCrosstie.Dimension> {
-  const { builder, d }: ObstacleDraw.IObstacle<AutoMovieArchetypeCrosstie.Affordance> =
+): AutoMovieArchetype<
+  AutoMovieArchetypeCrosstie.Affordance,
+  AutoMovieArchetypeCrosstie.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: ObstacleDraw.IObstacle<AutoMovieArchetypeCrosstie.Affordance> =
     ObstacleDraw.begin("crosstie", "railway crosstie", "wood", params, seed);
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;

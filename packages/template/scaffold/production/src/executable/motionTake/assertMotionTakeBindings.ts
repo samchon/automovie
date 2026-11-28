@@ -22,7 +22,7 @@ export function assertMotionTakeBindings(source: IMotionTakeSource): void {
   for (const input of Object.values(source.human))
     for (const performer of input.performers) visited.add(performer.body);
   /** Traverse runtime owner data without evaluating property getters. */
-  const visit = (value: unknown, field: string): void => {
+  function visit(value: unknown, field: string): void {
     if (typeof value === "function") {
       if (!bound.has(value))
         throw new Error(`take-provider: opaque provider at ${field}`);
@@ -51,7 +51,7 @@ export function assertMotionTakeBindings(source: IMotionTakeSource): void {
         );
       visit(descriptor.value, `${field}.${String(key)}`);
     }
-  };
+  }
   visit(source.human, "human");
   visit(source.branch?.suffix, "branch.suffix");
 }

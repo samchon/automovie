@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -79,14 +82,18 @@ export namespace AutoMovieMotionHumanTouchEffector {
     side: AutoMovieHumanSide,
     direction: IAutoMovieMotionHumanTouchEffector.Direction,
   ): IAutoMovieVector3 {
-    if (typeof direction === "string") return axis(side, direction);
+    const mode: IAutoMovieMotionHumanTouchEffector.DirectionChoice =
+      readDirection(direction);
+    if (mode.type === "axis") return axis(side, mode.axis);
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const name of ["fingers", "palm", "thumb"] as const)
+    for (const name of WEIGHT_AXES) {
+      const weight: number | undefined = mode.weights[name];
       sum = AutoMovieEngineVector3.add(
         sum,
-        AutoMovieEngineVector3.scale(axis(side, name), direction[name] ?? 0),
+        AutoMovieEngineVector3.scale(axis(side, name), weight ?? 0),
       );
-    if (!(AutoMovieEngineVector3.length(sum) > 1e-9))
+    }
+    if (AutoMovieEngineVector3.length(sum) <= 1e-9)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "direction",
@@ -128,7 +135,10 @@ export namespace AutoMovieMotionHumanTouchEffector {
       LocalItem,
       number,
     ][])
-      point = AutoMovieEngineVector3.add(point, AutoMovieEngineVector3.scale(axis(side, name), share * hand));
+      point = AutoMovieEngineVector3.add(
+        point,
+        AutoMovieEngineVector3.scale(axis(side, name), share * hand),
+      );
     return {
       point,
       normal:
@@ -320,9 +330,23 @@ export namespace AutoMovieMotionHumanTouchEffector {
       ),
       rotation,
       bend,
-      ...(AutoMovieEngineVector3.length(rest.point) < 1e-9 ? {} : { contact: rest.point }),
+      ...(AutoMovieEngineVector3.length(rest.point) < 1e-9
+        ? {}
+        : { contact: rest.point }),
     };
   }
+}
+
+/*
+ * The tagged choice of a direction. An axis name is the axis shorthand and
+ * flat weights predate the tag; weights declare no tag, so the tag's presence
+ * tells the tagged forms from them.
+ */
+function readDirection(
+  input: IAutoMovieMotionHumanTouchEffector.Direction,
+): IAutoMovieMotionHumanTouchEffector.DirectionChoice {
+  if (typeof input === "string") return { type: "axis", axis: input };
+  return "type" in input ? input : { type: "weights", weights: input };
 }
 
 /*
@@ -333,7 +357,9 @@ type PointBonesEntry = "worldPosition" | "worldRotation";
 /*
  * The alternatives of `LocalItem`'s site.
  */
-type LocalItem = "fingers" | "palm" | "thumb";
+type LocalItem = keyof IAutoMovieMotionHumanTouchEffector.IWeights;
+
+const WEIGHT_AXES: readonly LocalItem[] = ["fingers", "palm", "thumb"];
 
 /*
  * How far a held cylinder's axis leans from the thumb's toward the fingers,

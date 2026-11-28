@@ -109,7 +109,7 @@ export namespace AutoMovieHumanNeutralShoulder {
         const t: number = shoulder[1] - y;
         // A depth of zero (a skin point level with the shoulder) bounds no
         // angle: the arm's own skin starts below it.
-        if (!(t > 0) || t < profile.from || t > fore) continue;
+        if (t <= 0 || t < profile.from || t > fore) continue;
         widest = Math.max(
           widest,
           (s * z + profile.radius(t) - s * shoulder[2]) / t,

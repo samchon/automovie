@@ -46,7 +46,31 @@ export async function test_cli_render_video_delivery(): Promise<void> {
 
   try {
     await fs.mkdir(reservation, { recursive: true });
-    await AutoMovieCliRender.renderVideo(delivery.input, delivery.run);
+    const { render, session } = delivery.input.host;
+    const minimalHost: AutoMovieCliRender.IRenderVideoInputHost = {
+      session,
+      render: {
+        AutoMovieRenderMp4SrgbColour: render.AutoMovieRenderMp4SrgbColour,
+        AutoMovieRenderVideo: {
+          renderDrawnVideo: render.AutoMovieRenderVideo.renderDrawnVideo,
+        },
+        AutoMovieRenderDelivery: {
+          assertAacProfile: render.AutoMovieRenderDelivery.assertAacProfile,
+          assertVideoProfile: render.AutoMovieRenderDelivery.assertVideoProfile,
+          auditContent: render.AutoMovieRenderDelivery.auditContent,
+          isBlockingInspectionFinding:
+            render.AutoMovieRenderDelivery.isBlockingInspectionFinding,
+          isUnresolvedRequiredCoverage:
+            render.AutoMovieRenderDelivery.isUnresolvedRequiredCoverage,
+          resolveVideoProfile:
+            render.AutoMovieRenderDelivery.resolveVideoProfile,
+        },
+      },
+    };
+    await AutoMovieCliRender.renderVideo(
+      { ...delivery.input, host: minimalHost },
+      delivery.run,
+    );
     const first = await delivery.readReport();
     const originalDigest = sha256(silent());
     TestValidator.equals(

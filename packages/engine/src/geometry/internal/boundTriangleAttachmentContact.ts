@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { adjacentFloat64 as outward } from "../../math/internal/adjacentFloat64";
-import { measureProjectionIntervals } from "./measureProjectionIntervals";
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
+import { measureProjectionIntervals } from "./measureProjectionIntervals";
 
 /*
  * Bound how far from its root any contact of an anchored fan with one support
@@ -30,7 +30,7 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * or a collapsed support leaves the proof false. Neither the winding nor the
  * cap says anything about tissue volume or burial.
  *
- * Throws when either triangle is not three finite vertices, when the support's
+ * Throws when either triangle is not three vertices, when the support's
  * edge differences overflow, or, through the shared enclosure arithmetic, when
  * an enclosure step overflows.
  * Parameter fan: Root followed by the two row corners.
@@ -54,8 +54,14 @@ export function boundTriangleAttachmentContact(
     throw new Error(
       "Attachment contact needs complete fan and support triangles.",
     );
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(support[1]!, support[0]!);
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(support[2]!, support[0]!);
+  const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    support[1]!,
+    support[0]!,
+  );
+  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    support[2]!,
+    support[0]!,
+  );
   const scale: number = Math.max(
     Math.abs(u.x),
     Math.abs(u.y),
@@ -73,8 +79,11 @@ export function boundTriangleAttachmentContact(
     { x: u.x / scale, y: u.y / scale, z: u.z / scale },
     { x: v.x / scale, y: v.y / scale, z: v.z / scale },
   );
-  const measured: IAutoMovieProjectionIntervals =
-    measureProjectionIntervals(vertices, direction, support[0]);
+  const measured: IAutoMovieProjectionIntervals = measureProjectionIntervals(
+    vertices,
+    direction,
+    support[0],
+  );
   if (measured.normUpper === 0)
     return { proved: false, cap: 0, cornerGap: 0, rootDeficit: 0 };
   // Intervals follow `vertices`: three support corners, the root, two corners.
@@ -82,7 +91,7 @@ export function boundTriangleAttachmentContact(
   const top: number = Math.max(slab[0]![1], slab[1]![1], slab[2]![1]);
   const deficit: number = Math.max(0, outward(top - slab[3]![0], true));
   const gap: number = outward(Math.min(slab[4]![0], slab[5]![0]) - top, false);
-  if (!(gap > 0))
+  if (gap <= 0)
     return { proved: false, cap: 0, cornerGap: gap, rootDeficit: deficit };
   const fraction: number = Math.min(
     1,

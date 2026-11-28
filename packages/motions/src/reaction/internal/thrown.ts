@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionClock,
@@ -14,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
@@ -22,12 +24,14 @@ import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { KnockdownFloor } from "./KnockdownFloor";
 import { ReactionFeet } from "./ReactionFeet";
 import { ReactionSource } from "./ReactionSource";
+import { wrapReactionDegrees } from "./wrapReactionDegrees";
 
 /*
  * A struck body thrown clear of the floor by a blast or a jerk-back
@@ -78,7 +82,7 @@ export namespace thrown {
       ["height", height],
     ];
     for (const [axis, value] of sizes)
-      if (!(value > 0))
+      if (value <= 0)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
@@ -87,12 +91,12 @@ export namespace thrown {
             kind: "range",
             unit: "m",
             minimum: 0,
-            maximum: Number.MAX_VALUE,
+            maximum: null,
           },
           reason: "a throw rises and travels a positive distance",
           fix: `give a positive ${axis} in metres`,
         });
-    if (!(lie >= 0))
+    if (lie < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "hold",
@@ -101,7 +105,7 @@ export namespace thrown {
           kind: "range",
           unit: "s",
           minimum: 0,
-          maximum: Number.MAX_VALUE,
+          maximum: null,
         },
         reason: "a thrown body lies a non-negative time",
         fix: "give a non-negative lying time",
@@ -140,7 +144,7 @@ export namespace thrown {
     const travel: IAutoMovieVector3 =
       rig === "blast" ? away : AutoMovieEngineVector3.scale(away, -1);
     const heading: number = (Math.atan2(-travel.x, -travel.z) * 180) / Math.PI;
-    const turn: number = wrap(heading - entry.yaw);
+    const turn: number = wrapReactionDegrees(heading - entry.yaw);
 
     // The lie it lands into, and the height its root lies at.
     const fitted: KnockdownFloor.IFit = KnockdownFloor.fit(body, 1);
@@ -168,8 +172,10 @@ export namespace thrown {
     // the flight's pitch, the pitch it would have flown with.
     const back: number = body.measure.chestDepth / 2;
     const closing: number =
-      wall === undefined ? 0 : speed * AutoMovieEngineVector3.dot(travel, wall.normal);
-    const leading: (t: number) => number = (t: number): number => {
+      wall === undefined
+        ? 0
+        : speed * AutoMovieEngineVector3.dot(travel, wall.normal);
+    function leading(t: number): number {
       const pitch: number =
         shape.pitch + (lying.pitch - shape.pitch) * Math.min(1, t / flight);
       return (
@@ -178,15 +184,16 @@ export namespace thrown {
           body.measure.stature *
           Math.max(0, Math.sin((-pitch * Math.PI) / 180))
       );
-    };
+    }
     const reach: number = ((): number => {
-      if (wall === undefined || !(closing < 0)) return Infinity;
+      if (wall === undefined || closing >= 0) return Infinity;
       const d0: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(entry.root, wall.point),
         wall.normal,
       );
-      const gap: (t: number) => number = (t: number): number =>
-        d0 + closing * t - leading(t);
+      function gap(t: number): number {
+        return d0 + closing * t - leading(t);
+      }
       if (gap(0) <= 0) return 0;
       const steps: number = 200;
       for (let k: number = 1; k <= steps; ++k) {
@@ -221,9 +228,7 @@ export namespace thrown {
       { name: "stroke", seconds: struck ? impact : land },
     ]);
     const duration: number = clock.duration;
-    const blend: (seconds: number) => KnockdownFloor.IFold = (
-      seconds: number,
-    ): KnockdownFloor.IFold => {
+    function blend(seconds: number): KnockdownFloor.IFold {
       const a: number = Math.min(1, seconds / takeoff);
       const b: number = Math.min(
         1,
@@ -269,105 +274,107 @@ export namespace thrown {
         ];
       }
       return { pitch: at.pitch + (SITTING.pitch - at.pitch) * u, joints: out };
-    };
+    }
 
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: {
-          ...AutoMovieMotionHumanBase.still(
-            duration,
-            {
-              root: entry.root,
-              yaw: entry.yaw,
-              pitch: 0,
-              roll: 0,
-              joints: {},
-              limbs: {},
-            },
-            [
-              {
-                part: "leftFoot",
-                kind: "plant",
-                from: 0,
-                to: takeoff / duration,
-                support: { kind: "ground" },
-              },
-              {
-                part: "rightFoot",
-                kind: "plant",
-                from: 0,
-                to: takeoff / duration,
-                support: { kind: "ground" },
-              },
-              // The back lies on the floor, or bears on the wall it struck.
-              {
-                part: "back",
-                kind: "lie",
-                from: (struck ? impact : land) / duration,
-                to: 1,
-                support:
-                  struck && context.params.wall?.kind === "prop"
-                    ? { kind: "prop", subject: context.params.wall.subject }
-                    : { kind: "ground" },
-              },
-            ],
-          ),
-        },
-        clock,
-        primitives: [
-          // The root flies the projectile from take-off and lies where it lands.
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: {
+        ...AutoMovieMotionHumanBase.still(
+          duration,
           {
-            channels: ["root"],
-            reads: ["root"],
-            from: 0,
-            to: duration,
-            write: (
-              posture: IAutoMovieMotionHumanPosture,
-              seconds: number,
-              _before?: IAutoMovieMotionHumanPrimitive.Reader,
-            ): IAutoMovieMotionHumanPosture => {
-              const t: number = Math.min(flown, Math.max(0, seconds - takeoff));
-              const world: IAutoMovieVector3 = AutoMovieEngineVector3.scale(travel, speed * t);
-              const sliding: number = Math.min(
-                slide,
-                Math.max(0, seconds - impact),
-              );
-              const y: number =
-                struck && seconds > impact
-                  ? Math.max(
-                      sitting,
-                      contactHeight - 0.25 * g * sliding * sliding,
-                    )
-                  : start + rise * t - 0.5 * g * t * t;
-              return AutoMovieMotionHumanRoot.place(posture, {
-                point: {
-                  ...HumanFrame.local(
-                    { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-                    world,
-                  ),
-                  y: y - start,
-                },
-                yaw: turn * Math.min(1, seconds / takeoff),
-              });
-            },
+            root: entry.root,
+            yaw: entry.yaw,
+            pitch: 0,
+            roll: 0,
+            joints: {},
+            limbs: {},
           },
-          AutoMovieMotionHumanLean.tilt({
-            from: 0,
-            to: duration,
-            angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => ({
-              pitch: blend(seconds).pitch,
-              roll: 0,
-            }),
+          [
+            {
+              part: "leftFoot",
+              kind: "plant",
+              from: 0,
+              to: takeoff / duration,
+              support: { kind: "ground" },
+            },
+            {
+              part: "rightFoot",
+              kind: "plant",
+              from: 0,
+              to: takeoff / duration,
+              support: { kind: "ground" },
+            },
+            // The back lies on the floor, or bears on the wall it struck.
+            {
+              part: "back",
+              kind: "lie",
+              from: (struck ? impact : land) / duration,
+              to: 1,
+              support:
+                struck && context.params.wall?.kind === "prop"
+                  ? { kind: "prop", subject: context.params.wall.subject }
+                  : { kind: "ground" },
+            },
+          ],
+        ),
+      },
+      clock,
+      primitives: [
+        // The root flies the projectile from take-off and lies where it lands.
+        {
+          channels: ["root"],
+          reads: ["root"],
+          from: 0,
+          to: duration,
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+            seconds: number,
+            _before?: IAutoMovieMotionHumanPrimitive.Reader,
+          ): IAutoMovieMotionHumanPosture => {
+            const t: number = Math.min(flown, Math.max(0, seconds - takeoff));
+            const world: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+              travel,
+              speed * t,
+            );
+            const sliding: number = Math.min(
+              slide,
+              Math.max(0, seconds - impact),
+            );
+            const y: number =
+              struck && seconds > impact
+                ? Math.max(
+                    sitting,
+                    contactHeight - 0.25 * g * sliding * sliding,
+                  )
+                : start + rise * t - 0.5 * g * t * t;
+            return AutoMovieMotionHumanRoot.place(posture, {
+              point: {
+                ...HumanFrame.local(
+                  { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
+                  world,
+                ),
+                y: y - start,
+              },
+              yaw: turn * Math.min(1, seconds / takeoff),
+            });
+          },
+        },
+        AutoMovieMotionHumanLean.tilt({
+          from: 0,
+          to: duration,
+          angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => ({
+            pitch: blend(seconds).pitch,
+            roll: 0,
           }),
-          AutoMovieMotionHumanJoints.add({
-            channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
-            from: 0,
-            to: duration,
-            delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles =>
-              blend(seconds).joints,
-          }),
-        ],
-      });
+        }),
+        AutoMovieMotionHumanJoints.add({
+          channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
+          from: 0,
+          to: duration,
+          delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles =>
+            blend(seconds).joints,
+        }),
+      ],
+    });
     // The feet stay flat where they stood until they leave the floor.
     return {
       ...ReactionFeet.hold(
@@ -440,11 +447,4 @@ export namespace thrown {
       neck: [20, 0, 0],
     },
   };
-
-  /*
-   * A heading difference wrapped into (-180, 180].
-   */
-  function wrap(degrees: number): number {
-    return ((((degrees + 180) % 360) + 360) % 360) - 180;
-  }
 }

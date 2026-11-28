@@ -10,11 +10,9 @@ import { renderSequenceVideo } from "./renderSequenceVideo";
  * Build a sequence render manifest, execute it through host adapters, and
  * return an artifact an agent can inspect without recomputing the cut.
  */
-export const renderSequenceAndSee: (
+export async function renderSequenceAndSee(
   request: IAutoMovieSequenceRenderAndSeeRequest,
-) => Promise<IAutoMovieSequenceRenderAndSeeResult> = async (
-  request: IAutoMovieSequenceRenderAndSeeRequest,
-): Promise<IAutoMovieSequenceRenderAndSeeResult> => {
+): Promise<IAutoMovieSequenceRenderAndSeeResult> {
   const plan: ReturnType<typeof planSequenceRender> = planSequenceRender({
     sequence: request.sequence,
     shots: request.shots,
@@ -27,4 +25,4 @@ export const renderSequenceAndSee: (
     sequence: { id: request.sequence.id, fps: request.sequence.fps },
     ...(await renderSequenceVideo(plan, request.adapters)),
   };
-};
+}

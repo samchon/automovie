@@ -1,6 +1,6 @@
+import { HUMAN_BOWLING_DELIVERY } from "../lexicon/presets/HUMAN_BOWLING_DELIVERY";
 import { bowlingPinfall as bowlingPinfallLaw } from "../sport/internal/bowlingPinfall";
 import { bowlingSlide as bowlingSlideLaw } from "../sport/internal/bowlingSlide";
-import { HUMAN_BOWLING_DELIVERY } from "./presets/HUMAN_BOWLING_DELIVERY";
 
 /**
  * Ten-pin bowling: the final slide of the approach and the credit of the pins a

@@ -18,16 +18,14 @@ import type {
  * instead and are not accepted here.
  * Parameter section: The section, only read and retained by the returned closure.
  * Returns: The point at a parameter, and the number of segments.
- * Error when the section's numbers are not finite, a superellipse
+ * Error when a superellipse
  * half-axis is not positive or an exponent lies outside 1 to 20, or a
  * B-spline or polygon has fewer than three points, or a Bezier curve's point
  * count is not a positive multiple of three.
  */
-export const parameterizeSweepSection: (
+export function parameterizeSweepSection(
   section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSection.IRadial>,
-) => IAutoMovieParameterizeSweepSection.IResult = (
-  section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSection.IRadial>,
-): IAutoMovieParameterizeSweepSection.IResult => {
+): IAutoMovieParameterizeSweepSection.IResult {
   if (section.type === "superellipse") {
     const half: number[] = [
       section.right,
@@ -36,8 +34,7 @@ export const parameterizeSweepSection: (
       section.down,
     ];
     half.forEach((h: number): void => {
-      if (h <= 0)
-        throw new Error("superellipse half-axes must be positive and finite");
+      if (h <= 0) throw new Error("superellipse half-axes must be positive");
     });
     const exponents: number[] = [
       section.exponents.upperRight,
@@ -70,8 +67,9 @@ export const parameterizeSweepSection: (
   }
   const points: IAutoMovieSweepSection.IPoint[] = section.points;
   const m: number = points.length;
-  const at = (k: number): IAutoMovieSweepSection.IPoint =>
-    points[((k % m) + m) % m]!;
+  function at(k: number): IAutoMovieSweepSection.IPoint {
+    return points[((k % m) + m) % m]!;
+  }
   if (section.type === "polygon") {
     if (m < 3) throw new Error("polygon section needs at least three points");
     return {
@@ -151,4 +149,4 @@ export const parameterizeSweepSection: (
       };
     },
   };
-};
+}

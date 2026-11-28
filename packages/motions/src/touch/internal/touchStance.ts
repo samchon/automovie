@@ -126,17 +126,18 @@ function stepped(
       rotation: posture.limbs.rightLeg?.rotation ?? feet.right.rotation,
     },
   });
-  const candidate = (
+  function candidate(
     posture: IAutoMovieMotionHumanPosture,
     heels?: IAutoMovieMotionHumanTouchStance.IProps["heels"],
-  ): IAutoMovieMotionHumanTouchStance.IStance =>
-    AutoMovieMotionHumanTouchStance.solve({
+  ): IAutoMovieMotionHumanTouchStance.IStance {
+    return AutoMovieMotionHumanTouchStance.solve({
       ...props,
       standing: posture,
       feet: placements(posture),
       placements,
       ...(heels === undefined ? {} : { heels }),
     });
+  }
   const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
     { body },
     side,
@@ -174,8 +175,12 @@ function stepped(
         clock.at("start") + (ready - clock.at("start")) * landed;
       const flat: number = relax + (clock.at("end") - relax) * (1 - landed);
       return (
-        AutoMovieEngineMotionSampling.minimumJerkShare((seconds - up) / (ready - up)) -
-        AutoMovieEngineMotionSampling.minimumJerkShare((seconds - relax) / (flat - relax))
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (seconds - up) / (ready - up),
+        ) -
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (seconds - relax) / (flat - relax),
+        )
       );
     },
   );

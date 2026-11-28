@@ -2,7 +2,8 @@ import {
   IAutoMovieLight,
   type IAutoMovieLightShadow,
   IAutoMovieStageLight,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendRangeItemsSink,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
@@ -17,20 +18,20 @@ import { lightTypeOf } from "./lightTypeOf";
  * light that kind names without guessing.
  *
  * - Every light has nonnegative intensity.
- * - An aimed light (`directional`, `spot`, `area`) needs a finite non-zero
+ * - An aimed light (`directional`, `spot`, `area`) needs a non-zero
  *   `direction`, and a `point` light must not carry one, since it radiates
  *   every way.
- * - A positioned light (`point`, `spot`, `area`) needs a finite `position`, and a
+ * - A positioned light (`point`, `spot`, `area`) needs a `position`, and a
  *   `directional` light must not carry one, since it is infinitely distant.
- * - `range` belongs to the two punctual falloff kinds and must be finite and at
- *   least zero; `coneAngle` belongs to `spot` alone, within `(0, 90]`; `width`
+ * - `range` belongs to the two punctual falloff kinds and must be at least
+ *   zero; `coneAngle` belongs to `spot` alone, within `(0, 90]`; `width`
  *   and `height` belong to `area` alone and must be positive, and both are
  *   reported when both are wrong.
  * - `color`, when given, follows validateColor's canonical linear RGBA rule,
  *   including nullable alpha and an optional matching sRGB hex label.
  * - `castShadow` is refused on an `area` light, which renders no shadow map, and
  *   when `true` requires `shadow`; `shadow` requires `castShadow: true` and
- *   carries a positive safe-integer `mapSize`, a positive `near` and a `far`
+ *   carries a positive `mapSize`, a positive `near` and a `far`
  *   beyond it.
  *
  * A parameter that cannot act is refused rather than ignored, because silently
@@ -38,15 +39,15 @@ import { lightTypeOf } from "./lightTypeOf";
  * authored.
  */
 export function validateLightPlacementShape(
-  light: IAutoMovieStageLight,
+  light: IAutoMovieStageLight.IInput,
   path: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendRangeItemsSink,
 ): void {
   if (light.intensity < 0)
     out.push(
       "range",
       `${path}.intensity`,
-      `intensity must be a finite number >= 0, but was ${describeInvalidValue(light.intensity)}`,
+      `intensity must be >= 0, but was ${describeInvalidValue(light.intensity)}`,
       light.intensity,
     );
   const type: IAutoMovieLight["type"] = lightTypeOf(light);
@@ -108,7 +109,7 @@ export function validateLightPlacementShape(
       out.push(
         "range",
         `${path}.range`,
-        `light range must be a finite number >= 0 (0 = infinite), but was ${describeInvalidValue(light.range)}`,
+        `light range must be >= 0 (0 = infinite), but was ${describeInvalidValue(light.range)}`,
         light.range,
       );
   }
@@ -125,7 +126,7 @@ export function validateLightPlacementShape(
       out.push(
         "range",
         `${path}.coneAngle`,
-        `spot coneAngle must be a finite number within (0, 90], but was ${describeInvalidValue(light.coneAngle)}`,
+        `spot coneAngle must be within (0, 90], but was ${describeInvalidValue(light.coneAngle)}`,
         light.coneAngle,
       );
   }
@@ -143,17 +144,12 @@ export function validateLightPlacementShape(
  * neither is told both rather than being walked through the same placement one
  * recompile at a time.
  */
-const validateLightExtent: (
-  light: IAutoMovieStageLight,
+function validateLightExtent(
+  light: IAutoMovieStageLight.IInput,
   type: IAutoMovieLight["type"],
   path: string,
-  out: IAutoMovieViolationCollector,
-) => void = (
-  light: IAutoMovieStageLight,
-  type: IAutoMovieLight["type"],
-  path: string,
-  out: IAutoMovieViolationCollector,
-): void => {
+  out: IAutoMovieViolationAppendSink,
+): void {
   const axes: readonly ("width" | "height")[] = ["width", "height"];
   for (const axis of axes) {
     const value: number | undefined = light[axis];
@@ -180,24 +176,19 @@ const validateLightExtent: (
         value,
       );
   }
-};
+}
 
 /*
  * `castShadow` and `shadow`: a flag refused on an area light, and settings
  * present exactly when the flag is `true`, with a positive `near` and `far`
  * beyond it.
  */
-const validateLightShadow: (
-  light: IAutoMovieStageLight,
+function validateLightShadow(
+  light: IAutoMovieStageLight.IInput,
   type: IAutoMovieLight["type"],
   path: string,
-  out: IAutoMovieViolationCollector,
-) => void = (
-  light: IAutoMovieStageLight,
-  type: IAutoMovieLight["type"],
-  path: string,
-  out: IAutoMovieViolationCollector,
-): void => {
+  out: IAutoMovieViolationAppendSink,
+): void {
   // A rectangular area source is integrated analytically, so `three.js` renders
   // no shadow map for it. Accepting the flag would stage a light that says it
   // occludes and never does; the correction is a spot or directional key
@@ -236,7 +227,7 @@ const validateLightShadow: (
     out.push(
       "range",
       `${path}.shadow.mapSize`,
-      "shadow mapSize must be a positive safe integer",
+      "shadow mapSize must be positive",
       mapSize,
     );
   const near: number = shadow.near;
@@ -255,4 +246,4 @@ const validateLightShadow: (
       "shadow far must be greater than near",
       far,
     );
-};
+}

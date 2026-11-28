@@ -1,16 +1,17 @@
 import { AutoMovieEngineBernstein64 as S } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryChartLeafBoundaryPreparationOperation,
+  IAutoMovieRecoveryChartLeafControls,
+  IAutoMovieRecoveryChartLeafFit,
 } from "@automovie/interface";
 
 /*
  * Prepare fixed outer collar coefficients from the original boundary cubics.
  */
 export function prepareRecoveryChartLeafBoundary(
-  input: Parameters<IAutoMovieRecoveryChartLeafBoundaryPreparationOperation.Operation>[0],
-  registry: Parameters<IAutoMovieRecoveryChartLeafBoundaryPreparationOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryChartLeafBoundaryPreparationOperation.Operation> {
+  input: IAutoMovieRecoveryChartLeafFit.Input,
+  registry: IAutoMovieRecoveryChartLeafControls.Result,
+): (Readonly<AutoMovieVector3Tuple> | null)[] {
   const controls: (Readonly<AutoMovieVector3Tuple> | null)[] = new Array(
       registry.controls,
     ).fill(null),

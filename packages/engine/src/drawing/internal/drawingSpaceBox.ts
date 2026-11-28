@@ -22,9 +22,9 @@ import { roundDrawingVector } from "./roundDrawingVector";
  * Parameter space: The validated space.
  * Returns: The declared box in world metres, or `null`.
  */
-export const drawingSpaceBox = (
+export function drawingSpaceBox(
   space: IAutoMovieBuiltSpace,
-): IAutoMovieDrawingScheduleBox | null => {
+): IAutoMovieDrawingScheduleBox | null {
   if (space.shell !== undefined) return boxOf(space.shell.vertices);
   if (space.cells.length === 0) return null;
   const corners: IAutoMovieVector3[] = [];
@@ -36,7 +36,7 @@ export const drawingSpaceBox = (
     corners.push(box.min, box.max);
   }
   return boxOf(corners);
-};
+}
 
 /*
  * How far a plane normal's off-axis components may reach and still face one
@@ -53,9 +53,9 @@ const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
 /*
  * The box a cell's half-spaces close, when they are axis-aligned and closed.
  */
-const axisAlignedCellBox = (
+function axisAlignedCellBox(
   planes: readonly IAutoMovieHalfSpacePlane[],
-): IAutoMovieDrawingScheduleBox | null => {
+): IAutoMovieDrawingScheduleBox | null {
   const min: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   const max: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   for (const plane of planes) {
@@ -70,25 +70,25 @@ const axisAlignedCellBox = (
   return AXES.every((axis: "x" | "y" | "z"): boolean => max[axis] !== Infinity)
     ? { min, max }
     : null;
-};
+}
 
 /*
  * The one axis a normal faces, or `null` when it faces between axes.
  */
-const alignedAxis = (normal: IAutoMovieVector3): "x" | "y" | "z" | null => {
+function alignedAxis(normal: IAutoMovieVector3): "x" | "y" | "z" | null {
   const facing: ("x" | "y" | "z")[] = AXES.filter(
     (axis: "x" | "y" | "z"): boolean =>
       Math.abs(normal[axis]) > PLANE_AXIS_EPSILON,
   );
   return facing.length === 1 ? facing[0]! : null;
-};
+}
 
 /*
  * The rounded bounds of a non-empty point list, folded per axis.
  */
-const boxOf = (
+function boxOf(
   points: readonly IAutoMovieVector3[],
-): IAutoMovieDrawingScheduleBox => {
+): IAutoMovieDrawingScheduleBox {
   const x: { min: number; max: number } = drawingRange(
     coordinates(points, "x"),
   );
@@ -102,7 +102,7 @@ const boxOf = (
     min: roundDrawingVector({ x: x.min, y: y.min, z: z.min }),
     max: roundDrawingVector({ x: x.max, y: y.max, z: z.max }),
   };
-};
+}
 
 /*
  * One coordinate of every point, without building an array.

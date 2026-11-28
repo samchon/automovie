@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanContactWindow,
@@ -10,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { motionClock } from "./motionClock";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { motionClock } from "./motionClock";
 
 /*
  * Leg phrases: one foot leaving and rejoining its stance on one clock, a lift,
@@ -62,7 +66,10 @@ export namespace AutoMovieMotionHumanLegPhrase {
     return {
       ankle: AutoMovieEngineVector3.add(
         from.ankle,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(to.ankle, from.ankle), share),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(to.ankle, from.ankle),
+          share,
+        ),
       ),
       rotation: AutoMovieEngineQuaternion.slerp(
         from.rotation,
@@ -87,10 +94,8 @@ export namespace AutoMovieMotionHumanLegPhrase {
   ): (share: number) => IAutoMovieMotionHumanFoot.IPlacement {
     const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
       AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-    const ankle: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
-      from.ankle,
-      to.ankle,
-    );
+    const ankle: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
     return (share: number): IAutoMovieMotionHumanFoot.IPlacement => {
       return {
         ankle: ankle(share),
@@ -272,7 +277,7 @@ export namespace AutoMovieMotionHumanLegPhrase {
           return HumanFoot.pivot(
             props.body,
             props.side,
-            props.about,
+            { type: "socket", socket: props.about },
             at,
             heading + props.turn * w,
             pitch + props.pitch * w,
@@ -297,16 +302,16 @@ export namespace AutoMovieMotionHumanLegPhrase {
    * phrase states a contact, since a manner never moves a goal on a solid
    * place.
    */
-  const extended = (
+  function extended(
     props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, ExtendedProps>,
     about: IAutoMovieMotionHumanFoot.IPlacement,
     target: IAutoMovieMotionHumanFoot.IPlacement,
-  ): IAutoMovieMotionHumanFoot.IPlacement => {
+  ): IAutoMovieMotionHumanFoot.IPlacement {
     const extent: number = props.manner?.extent ?? 1;
     return props.contact !== undefined || extent === 1
       ? target
       : between(about, target, extent);
-  };
+  }
 
   /*
    * The lowest sole point's least height over the floor in mid-swing, metres:
@@ -322,7 +327,9 @@ export namespace AutoMovieMotionHumanLegPhrase {
    * the foot is already over its landing place and comes down onto it. On
    * leaving, the same third lifts it before it travels.
    */
-  const TERMINAL: number = AutoMovieEngineMotionSampling.minimumJerkShare(1 / 3);
+  const TERMINAL: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    1 / 3,
+  );
 
   /*
    * A foot in transit between its stance and a moving placement at a share of
@@ -333,11 +340,11 @@ export namespace AutoMovieMotionHumanLegPhrase {
    * share 1 it is the moving placement itself, so a target on the floor or on a
    * ball is reached exactly.
    */
-  const cleared = (
+  function cleared(
     props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, ClearedProps>,
     moving: IAutoMovieMotionHumanFoot.IPlacement,
     share: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement => {
+  ): IAutoMovieMotionHumanFoot.IPlacement {
     const stance: IAutoMovieMotionHumanFoot.IPlacement = props.stance;
     const lifted: number = Math.min(1, Math.max(0, share));
     const across: number = AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -349,15 +356,20 @@ export namespace AutoMovieMotionHumanLegPhrase {
         y: stance.ankle.y + (moving.ankle.y - stance.ankle.y) * share,
         z: stance.ankle.z + (moving.ankle.z - stance.ankle.z) * across,
       },
-      rotation: AutoMovieEngineQuaternion.slerp(stance.rotation, moving.rotation, lifted),
+      rotation: AutoMovieEngineQuaternion.slerp(
+        stance.rotation,
+        moving.rotation,
+        lifted,
+      ),
     };
-    const lowest = (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-      Math.min(
+    function lowest(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
+      return Math.min(
         ...(["heel", "ball", "toe"] as const).map(
           (point): number =>
             HumanFoot.point(props.body, props.side, point, foot).y,
         ),
       );
+    }
     const clearance: number =
       TOE_CLEARANCE * Math.min(1, lifted / TERMINAL, (1 - lifted) / TERMINAL);
     const under: number = lowest(stance) + clearance - lowest(placement);
@@ -367,7 +379,7 @@ export namespace AutoMovieMotionHumanLegPhrase {
           ankle: { ...placement.ankle, y: placement.ankle.y + under },
           rotation: placement.rotation,
         };
-  };
+  }
 
   /*
    * Whether a phrase's foot stands on its stance: only at the clock's two ends.

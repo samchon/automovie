@@ -1,4 +1,11 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineKinematics, AutoMovieEngineMatrix4, AutoMovieEngineMotionClip, AutoMovieEngineResolve, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineMotionClip,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type { IAutoMovieClip, IAutoMovieMotion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -11,18 +18,25 @@ import { makeStagingWrite } from "../internal/makeStagingWrite";
 import { qclose, vclose } from "../internal/predicates";
 
 /**
- * Per-actor clip prefixes resolve the same displayed bone frames as clinical FK through a shorter clip's final hold.
+ * Per-actor clip prefixes resolve the same displayed bone frames as clinical FK
+ * through a shorter clip's final hold.
  *
  * Scenarios:
- * 1. Two performers execute elbow clips of different lengths, sharing one endpoint-inclusive playback clock.
- * 2. Each placed bone agrees between graph and clinical resolution; the performers' hips remain distinct.
+ *
+ * 1. Two performers execute elbow clips of different lengths, sharing one
+ *    endpoint-inclusive playback clock.
+ * 2. Each placed bone agrees between graph and clinical resolution; the
+ *    performers' hips remain distinct.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Resolves authored clinical poses and reads independently lowered node matrices.
  * @evidence contracts/development/testing.md#independent-expectations Actor placement multiplies the specialized bone transform and the shorter clip holds at its endpoint.
  * @evidence contracts/development/common.md#meaningful-documentation Two performers with different clip lengths share the endpoint-inclusive clock. Bone transforms agree between graph and clinical resolution, with independent hip placements.
  */
 export function test_resolve_motion_clip_frames(): void {
-  const staged = AutoMovieEngineFilm.stageScene(makeScriptWrite(), makeStagingWrite());
+  const staged = AutoMovieEngineFilm.stageScene(
+    makeScriptWrite(),
+    makeStagingWrite(),
+  );
   if (!staged.success) throw new Error("stage admission failed");
   const skeleton = createSkeleton(),
     model = createModel(skeleton);
@@ -33,14 +47,15 @@ export function test_resolve_motion_clip_frames(): void {
       knightB: { ...model, id: "knightB" },
     },
   });
-  const move = (seconds: number): IAutoMovieMotion =>
-    makeMotion(
+  function move(seconds: number): IAutoMovieMotion {
+    return makeMotion(
       [
         keyframe(0, makePose([joint("leftLowerArm", { flexion: 0 })])),
         keyframe(seconds, makePose([joint("leftLowerArm", { flexion: 40 })])),
       ],
       seconds,
     );
+  }
   const players = [
     ["knightA", move(1)],
     ["knightB", move(2)],
@@ -52,13 +67,22 @@ export function test_resolve_motion_clip_frames(): void {
     loop: false,
     tracks: players.flatMap(
       ([actor, motion]) =>
-        AutoMovieEngineMotionClip.motionToClip({ motion, skeleton, nodePrefix: actor + "/" }).clip.tracks,
+        AutoMovieEngineMotionClip.motionToClip({
+          motion,
+          skeleton,
+          nodePrefix: actor + "/",
+        }).clip.tracks,
     ),
   };
   const times = bakeTimes(clip.duration);
   TestValidator.equals("endpoint included", times.at(-1), 2);
   for (const seconds of times) {
-    const world = AutoMovieEngineResolve.resolveFrame({ nodes, clip, limits: [], seconds }).world;
+    const world = AutoMovieEngineResolve.resolveFrame({
+      nodes,
+      clip,
+      limits: [],
+      seconds,
+    }).world;
     for (const [actor, motion] of players) {
       const placement = staged.scene.nodes.find(
         (node) => node.id === actor,
@@ -75,15 +99,23 @@ export function test_resolve_motion_clip_frames(): void {
         const actual = world.get(actor + "/" + joint.bone)!;
         const expected = AutoMovieEngineMatrix4.multiply(
           root,
-          AutoMovieEngineMatrix4.compose(joint.worldPosition, joint.worldRotation, {
-            x: 1,
-            y: 1,
-            z: 1,
-          }),
+          AutoMovieEngineMatrix4.compose(
+            joint.worldPosition,
+            joint.worldRotation,
+            {
+              x: 1,
+              y: 1,
+              z: 1,
+            },
+          ),
         );
         TestValidator.predicate(
           "bone frame " + actor + "/" + joint.bone,
-          vclose(AutoMovieEngineMatrix4.position(actual), AutoMovieEngineMatrix4.position(expected), 1e-6) &&
+          vclose(
+            AutoMovieEngineMatrix4.position(actual),
+            AutoMovieEngineMatrix4.position(expected),
+            1e-6,
+          ) &&
             qclose(
               AutoMovieEngineMatrix4.decompose(actual).rotation,
               AutoMovieEngineMatrix4.decompose(expected).rotation,

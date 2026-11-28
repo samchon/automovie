@@ -1,4 +1,11 @@
-import { AutoMovieArchetypeEquine, AutoMovieArchetypeQuadrupedDatumRide, type AutoMovieArchetypeQuadrupedFooting, type AutoMovieArchetypeRide, AutoMovieArchetypeHorseRide, AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeEquine,
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypeHorseRide,
+  AutoMovieArchetypeQuadrupedDatumRide,
+  type AutoMovieArchetypeQuadrupedFooting,
+  type AutoMovieArchetypeRide,
+} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
@@ -10,9 +17,16 @@ import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { equineFordRider } from "./equineFordRider";
 
 /**
- * Leading a horse on foot in the equestrian specs: where a handler stands at the horse's head, the trapezoidal course matched to a handler's rehearsed walk so that the horse's progress follows the handler's hips, and the far-bank exit of `test_motion_mount_equine_ford_leadout`, where a rider climbs out mounted, dismounts and leads the horse out.
+ * Leading a horse on foot in the equestrian specs: where a handler stands at
+ * the horse's head, the trapezoidal course matched to a handler's rehearsed
+ * walk so that the horse's progress follows the handler's hips, and the
+ * far-bank exit of `test_motion_mount_equine_ford_leadout`, where a rider
+ * climbs out mounted, dismounts and leads the horse out.
  *
- * A handler keeping station on the horse's moving lead would trail it by the cruise speed over the station gain (`walkStation`, 1.2 m/s over 1.87 per second, 0.64 m), beyond the arm's slack on the rope, so the led horse follows its handler instead, as a led horse does.
+ * A handler keeping station on the horse's moving lead would trail it by the
+ * cruise speed over the station gain (`walkStation`, 1.2 m/s over 1.87 per
+ * second, 0.64 m), beyond the arm's slack on the rope, so the led horse follows
+ * its handler instead, as a led horse does.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the stance, the matched walk and why the horse follows.
  * @evidence contracts/development/design.md#principled-representation A stance record and two builders.
@@ -20,20 +34,30 @@ import { equineFordRider } from "./equineFordRider";
  * @evidence contracts/development/design.md#prohibited-design-shortcuts None.
  */
 export namespace equineLeadOut {
-  /** Metres led on foot: long enough for the walk to reach a steady pace between its start and stop. */
+  /**
+   * Metres led on foot: long enough for the walk to reach a steady pace between
+   * its start and stop.
+   */
   export const LENGTH: number = 6;
 
-  /** Metres the handler's right shoulder walks outside the lead rope's held run: an authored staging choice. */
+  /**
+   * Metres the handler's right shoulder walks outside the lead rope's held run:
+   * an authored staging choice.
+   */
   export const CLEARANCE: number = 0.13;
 
-  /** Share of the arm's length from the shoulder to the held rope: an authored staging choice that leaves the elbow part flexed. */
+  /**
+   * Share of the arm's length from the shoulder to the held rope: an authored
+   * staging choice that leaves the elbow part flexed.
+   */
   export const REACH: number = 0.75;
 
   /** Samples of the rehearsed walk's progress a led course is matched to. */
   export const SAMPLES: number = 120;
 
   /**
-   * A straight horse course whose progress follows a walker's rehearsed progress.
+   * A straight horse course whose progress follows a walker's rehearsed
+   * progress.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States each member's unit.
    * @evidence contracts/development/design.md#principled-representation The length and the trapezoidal speed profile.
@@ -57,11 +81,11 @@ export namespace equineLeadOut {
   /**
    * Match a trapezoidal course to a walker's displayed progress.
    *
-   * @param progress The walker's progress from its start at each step, metres, `SAMPLES + 1` or any count of at least five.
+   * @param progress The walker's progress from its start at each step, metres,
+   *   `SAMPLES + 1` or any count of at least five.
    * @param step Seconds between the samples.
    * @returns The matched course.
    * @throws {Error} When the walk has no steady stretch.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs, the result and the failure.
    * @evidence contracts/development/implementation.md#principled-implementation A steady walk is the line `p(t) = v t - lag`, fitted over its middle half; a trapezoid reaching `v` at constant acceleration `a` lags its steady line by `v² / 2a`, so equal lags give equal steady progress, and the stop is matched the same way from the walk's end. The horse sets off and halts with the handler, as a led horse follows.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One least-squares pass and two closed forms.
@@ -104,7 +128,8 @@ export namespace equineLeadOut {
   }
 
   /**
-   * Where a handler stands relative to the lead rope's held run, world metres, the horse facing +Z.
+   * Where a handler stands relative to the lead rope's held run, world metres,
+   * the horse facing +Z.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States each member's axis.
    * @evidence contracts/development/design.md#principled-representation Two horizontal offsets.
@@ -115,17 +140,22 @@ export namespace equineLeadOut {
     /** Toward +X, the horse's left, from the rope to the handler's root. */
     lateral: number;
 
-    /** Toward +Z, the way led, from the rope to the handler's root; negative behind it. */
+    /**
+     * Toward +Z, the way led, from the rope to the handler's root; negative
+     * behind it.
+     */
     forward: number;
   }
 
   /**
-   * The handler's place at the horse's head: the right shoulder `CLEARANCE` outside the rope and far enough behind it that the rope lies `REACH` of the arm's length ahead of the shoulder, read from the body's rest skeleton standing on the ground.
+   * The handler's place at the horse's head: the right shoulder `CLEARANCE`
+   * outside the rope and far enough behind it that the rope lies `REACH` of the
+   * arm's length ahead of the shoulder, read from the body's rest skeleton
+   * standing on the ground.
    *
    * @param body The handler.
    * @param rope The held run's height above the ground, metres.
    * @returns The stance.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the stance and its inputs.
    * @evidence contracts/development/implementation.md#principled-implementation The rope's distance from the shoulder is the authored share of the rest arm.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One closed form.
@@ -142,7 +172,10 @@ export namespace equineLeadOut {
     const shoulder: IAutoMovieVector3 = rest.get("rightUpperArm")!;
     const arm: number =
       AutoMovieEngineVector3.distance(shoulder, rest.get("rightLowerArm")!) +
-      AutoMovieEngineVector3.distance(rest.get("rightLowerArm")!, rest.get("rightHand")!);
+      AutoMovieEngineVector3.distance(
+        rest.get("rightLowerArm")!,
+        rest.get("rightHand")!,
+      );
     const reach: number = REACH * arm;
     const drop: number = shoulder.y - rope;
     return {
@@ -154,7 +187,8 @@ export namespace equineLeadOut {
   }
 
   /**
-   * The lead-out's led walk, laid after the rider's rehearsed walk: the ride and the film second it starts.
+   * The lead-out's led walk, laid after the rider's rehearsed walk: the ride
+   * and the film second it starts.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States each member.
    * @evidence contracts/development/design.md#principled-representation The ride and its start.
@@ -169,24 +203,34 @@ export namespace equineLeadOut {
     start: number;
   }
 
-  /** The step at the exit's foot the rider mounts from, metres below the dry top at zero: a low far-bank landing. */
+  /**
+   * The step at the exit's foot the rider mounts from, metres below the dry top
+   * at zero: a low far-bank landing.
+   */
   const STEP: number = 0.3;
 
   /** Metres the horse walks on the step before the exit. */
   const FOOT: number = 1;
 
-  /** The exit's grade up to the dry top, authored: 0.15 put a climbing fore pastern into the top at the exit's convex crest, while the compact ford's convex crest passes at 0.1. */
+  /**
+   * The exit's grade up to the dry top, authored: 0.15 put a climbing fore
+   * pastern into the top at the exit's convex crest, while the compact ford's
+   * convex crest passes at 0.1.
+   */
   const GRADE: number = 0.08;
 
-  /** Metres the horse walks on the dry top before it halts: more than its braking distance. */
+  /**
+   * Metres the horse walks on the dry top before it halts: more than its
+   * braking distance.
+   */
   const TOP: number = 2;
 
   /**
-   * Stage the far bank's exit: the rider sits on at its foot, the horse climbs to the dry top and halts, and, when a led walk is given, walks on led.
+   * Stage the far bank's exit: the rider sits on at its foot, the horse climbs
+   * to the dry top and halts, and, when a led walk is given, walks on led.
    *
    * @param led The led walk after the halt, absent while it is rehearsed.
    * @returns The mount.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the stage and its input.
    * @evidence contracts/development/implementation.md#principled-implementation The climb rides the authored step, exit and top (`AutoMovieArchetypeQuadrupedDatumRide` lifts the course to the step's height); the led walk starts where the climb halts on the top at zero.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Footing, climb, clip, mount.
@@ -201,19 +245,21 @@ export namespace equineLeadOut {
       8,
     );
     const climb: number = STEP / GRADE;
-    const plane = (
+    function plane(
       id: string,
       y: number,
       from: number,
       to: number,
       slope: number,
-    ): AutoMovieArchetypeQuadrupedFooting.IPlane => ({
-      id,
-      origin: { x: 0, y, z: from },
-      x: [-6, 6],
-      z: [from, to],
-      slope: { x: 0, z: slope },
-    });
+    ): AutoMovieArchetypeQuadrupedFooting.IPlane {
+      return {
+        id,
+        origin: { x: 0, y, z: from },
+        x: [-6, 6],
+        z: [from, to],
+        slope: { x: 0, z: slope },
+      };
+    }
     const ride: AutoMovieArchetypeRide.IRide<
       AutoMovieArchetypeEquine.Affordance,
       AutoMovieArchetypeEquine.Dimension
@@ -257,13 +303,15 @@ export namespace equineLeadOut {
   }
 
   /**
-   * Lay the led walk from the halt after the rider's rehearsed walk: a straight trapezoidal course along +Z whose steady progress and start and stop lags equal the hips' displayed progress.
+   * Lay the led walk from the halt after the rider's rehearsed walk: a straight
+   * trapezoidal course along +Z whose steady progress and start and stop lags
+   * equal the hips' displayed progress.
    *
    * @param staged The halted horse.
-   * @param rehearsal The performance with the handler's walk and the horse halted.
+   * @param rehearsal The performance with the handler's walk and the horse
+   *   halted.
    * @param walking The handler's leading walk in it.
    * @returns The led walk.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs, the fit and the result.
    * @evidence contracts/development/implementation.md#principled-implementation The hips' progress along +Z, matched by `match`.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Sample, match, ride.
@@ -278,8 +326,9 @@ export namespace equineLeadOut {
     walking: IAutoMovieMotionHumanSegment,
   ): ILed {
     const step: number = (walking.end - walking.start) / SAMPLES;
-    const hips = (at: number): number =>
-      rehearsal.bones("rider", at).get("hips")!.worldPosition.z;
+    function hips(at: number): number {
+      return rehearsal.bones("rider", at).get("hips")!.worldPosition.z;
+    }
     const begin: number = hips(walking.start);
     const progress: readonly number[] = Array.from(
       { length: SAMPLES + 1 },

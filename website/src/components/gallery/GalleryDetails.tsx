@@ -312,12 +312,14 @@ export function GalleryDetails(props: {
  * A unit as the tables show it: the degree sign for degrees, any other unit
  * after a space.
  */
-const unit = (name: string): string =>
-  name === "degrees" ? "°" : name === "" ? "" : ` ${name}`;
+function unit(name: string): string {
+  return name === "degrees" ? "°" : name === "" ? "" : ` ${name}`;
+}
 
 /**
  * A number as the tables show it: at most four significant decimals, without
  * trailing zeros.
  */
-const format = (value: number): string =>
-  String(Number(value.toFixed(Math.abs(value) >= 100 ? 1 : 4)));
+function format(value: number): string {
+  return String(Number(value.toFixed(Math.abs(value) >= 100 ? 1 : 4)));
+}

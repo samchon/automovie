@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionClock,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -101,7 +102,7 @@ export namespace crawlWhole {
     /*
      * The `window` `crawl.plan` prepared.
      */
-    window: HumanPhysics.Window;
+    window: IAutoMovieMotionHumanBalance.Window;
 
     /*
      * The `crawling` `crawl.plan` prepared.

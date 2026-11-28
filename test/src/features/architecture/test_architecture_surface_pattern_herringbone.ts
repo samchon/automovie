@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineText, AutoMovieEngineArchitecture, AutoMovieEngineSurfaceMaterial } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSurfaceMaterial,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   AutoMovieSurfacePatternGenerator,
   IAutoMovieExplicitInstanceTransform,
@@ -77,12 +82,10 @@ const herringbone: AutoMovieSurfacePatternGenerator = ({
   return boards;
 };
 
-const floor: (
-  overrides?: Partial<IAutoMovieSurfacePattern>,
-) => IAutoMovieSurfacePattern = (
+function floor(
   overrides: Partial<IAutoMovieSurfacePattern> = {},
-): IAutoMovieSurfacePattern =>
-  pattern({
+): IAutoMovieSurfacePattern {
+  return pattern({
     id: "herringbone",
     zones: [
       zone({
@@ -98,13 +101,14 @@ const floor: (
     minimumPiece: 0.5,
     ...overrides,
   });
+}
 
 /**
  * Herringbone boards, laid, measured, and instanced.
  *
- * The authored boards are 0.3 x 0.15 m pieces, with horizontal and quarter-turned
- * candidates. The test observes their interlocking layout, room-boundary cuts,
- * grain contacts, and numerical instance transforms.
+ * The authored boards are 0.3 x 0.15 m pieces, with horizontal and
+ * quarter-turned candidates. The test observes their interlocking layout,
+ * room-boundary cuts, grain contacts, and numerical instance transforms.
  *
  * The room is one cell, 0.6 x 0.6 m, so its 0.36 m² is covered by the area of
  * exactly eight boards, and the ten pieces that reach into it are six whole and
@@ -128,17 +132,18 @@ const floor: (
  * 6. The six whole boards become six instance slots on the floor frame, each
  *    carrying its own board's long axis, and the four cut ones are named
  *    instead.
- * 7. The same declaration laid twice preserves record structure and exact
- *    numeric components.
+ * 7. The same declaration laid twice preserves record structure and exact numeric
+ *    components.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls generateSurfacePattern and patternInstanceTransforms for authored herringbone boards, checking exact occurrence/cut identities, quantities, neighbour findings, minimum-piece boundaries, whole-piece slots, and replay.
  * @evidence contracts/development/testing.md#independent-expectations The 0.6-square room has area 0.36; six whole and four half boards consume 0.45 and waste 0.09 square metres. Twelve explicitly enumerated cross-grain contacts, fixed half-coverage thresholds, slot ids, positions, long axes, and dimensions independently anchor the layout and instancing results.
  * @evidence contracts/development/common.md#meaningful-documentation Flat and upright boards tile the region, turn grain at their joints and obey the minimum piece size. Whole boards instance on the floor, and replay preserves the selected values.
  */
 export function test_architecture_surface_pattern_herringbone(): void {
-  const laid: IAutoMovieSurfacePatternResult = AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
-    pattern: floor(),
-  });
+  const laid: IAutoMovieSurfacePatternResult =
+    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+      pattern: floor(),
+    });
 
   TestValidator.equals(
     "every piece reaching the room is laid once, in lattice order",
@@ -379,11 +384,14 @@ export function test_architecture_surface_pattern_herringbone(): void {
             z: 0.15,
           }) &&
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(instanced.transforms[1]!.rotation, {
-              x: 1,
-              y: 0,
-              z: 0,
-            }),
+            AutoMovieEngineQuaternion.rotateVector(
+              instanced.transforms[1]!.rotation,
+              {
+                x: 1,
+                y: 0,
+                z: 0,
+              },
+            ),
             { x: 0, y: 0, z: 1 },
           ),
       ],
@@ -396,11 +404,14 @@ export function test_architecture_surface_pattern_herringbone(): void {
             z: 0.075,
           }) &&
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(instanced.transforms[2]!.rotation, {
-              x: 1,
-              y: 0,
-              z: 0,
-            }),
+            AutoMovieEngineQuaternion.rotateVector(
+              instanced.transforms[2]!.rotation,
+              {
+                x: 1,
+                y: 0,
+                z: 0,
+              },
+            ),
             { x: 1, y: 0, z: 0 },
           ),
       ],
@@ -421,7 +432,9 @@ export function test_architecture_surface_pattern_herringbone(): void {
   TestValidator.predicate(
     "the same herringbone laid twice preserves structure and numeric components",
     test12ValuesClose(
-      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({ pattern: floor() }),
+      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+        pattern: floor(),
+      }),
       laid,
     ),
   );

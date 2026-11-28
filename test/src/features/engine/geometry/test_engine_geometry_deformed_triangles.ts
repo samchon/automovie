@@ -9,9 +9,9 @@ import { nclose } from "../../internal/predicates";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * A deformation is admitted per triangle (`assertDeformedTriangles`):
- * endpoint Jacobians cannot certify the face between them, and orientation is
- * the transported one, not the source normal's.
+ * A deformation is admitted per triangle (`assertDeformedTriangles`): endpoint
+ * Jacobians cannot certify the face between them, and orientation is the
+ * transported one, not the source normal's.
  *
  * Fixture: the unit right triangle, +z normals; a field of radius 0.25 moving
  * only the origin by (d, d, 0). Every vertex Jacobian is the identity, yet the
@@ -21,8 +21,8 @@ import { throwsError } from "../../internal/throwsError";
  *
  * 1. Indexed, non-indexed, normal-free, reversed (winding and normals) and
  *    flipped-normal inputs: d = 0.2 keeps twice-area 0.6; d = 0.5 collapses
- *    ("finite nonzero source and output area"), d = 2 reverses ("opposes its
- *    transported surface orientation"); the input is unchanged.
+ *    ("nonzero source and output area without overflow"), d = 2 reverses
+ *    ("opposes its transported surface orientation"); the input is unchanged.
  * 2. Local scales (0, -2, -2) over radius 1000 turn the face through 180 degrees
  *    with positive determinant: y of vertex 2 is 1 - 2 (1 - 1e-6)^3 < 0 and the
  *    normal turns to -z, admitted.
@@ -48,12 +48,14 @@ export function test_engine_geometry_deformed_triangles(): void {
     uvs: null,
     skin: null,
   };
-  const field = (d: number): IAutoMovieMeshDeformationField => ({
-    center: { x: 0, y: 0, z: 0 },
-    radius: { x: 0.25, y: 0.25, z: 0.25 },
-    displacement: { x: d, y: d, z: 0 },
-    stretch: { x: 0, y: 0, z: 0 },
-  });
+  function field(d: number): IAutoMovieMeshDeformationField {
+    return {
+      center: { x: 0, y: 0, z: 0 },
+      radius: { x: 0.25, y: 0.25, z: 0.25 },
+      displacement: { x: d, y: d, z: 0 },
+      stretch: { x: 0, y: 0, z: 0 },
+    };
+  }
   const flipped: number[] = mesh.normals!.map((v: number): number => -v);
 
   // 1.
@@ -65,9 +67,9 @@ export function test_engine_geometry_deformed_triangles(): void {
     ["reversed", { ...mesh, indices: [2, 1, 0], normals: flipped }],
     ["flipped normals", { ...mesh, normals: flipped }],
   ] satisfies [string, IAutoMovieMesh][]) {
-    const p: number[] = AutoMovieEngineGeometry.createMeshDeformer([field(0.2)])(
-      variant,
-    ).positions;
+    const p: number[] = AutoMovieEngineGeometry.createMeshDeformer([
+      field(0.2),
+    ])(variant).positions;
     TestValidator.predicate(
       `${label} area`,
       nclose(
@@ -78,14 +80,16 @@ export function test_engine_geometry_deformed_triangles(): void {
     TestValidator.predicate(
       `${label} collapse`,
       throwsError(
-        (): unknown => AutoMovieEngineGeometry.createMeshDeformer([field(0.5)])(variant),
-        "finite nonzero source and output area",
+        (): unknown =>
+          AutoMovieEngineGeometry.createMeshDeformer([field(0.5)])(variant),
+        "nonzero source and output area without overflow",
       ),
     );
     TestValidator.predicate(
       `${label} reversal`,
       throwsError(
-        (): unknown => AutoMovieEngineGeometry.createMeshDeformer([field(2)])(variant),
+        (): unknown =>
+          AutoMovieEngineGeometry.createMeshDeformer([field(2)])(variant),
         "opposes its transported surface orientation",
       ),
     );
@@ -116,7 +120,10 @@ export function test_engine_geometry_deformed_triangles(): void {
   TestValidator.equals("tiny", identity(tiny).positions, tiny.positions);
   TestValidator.equals(
     "no faces",
-    AutoMovieEngineGeometry.createMeshDeformer([field(2)])({ ...mesh, indices: [] }).positions,
+    AutoMovieEngineGeometry.createMeshDeformer([field(2)])({
+      ...mesh,
+      indices: [],
+    }).positions,
     [2, 2, 0, 1, 0, 0, 0, 1, 0],
   );
   TestValidator.equals(
@@ -156,8 +163,9 @@ export function test_engine_geometry_deformed_triangles(): void {
   TestValidator.predicate(
     "area overflow",
     throwsError(
-      (): unknown => AutoMovieEngineGeometry.createMeshDeformer([field(1e308)])(mesh),
-      "finite nonzero source and output area",
+      (): unknown =>
+        AutoMovieEngineGeometry.createMeshDeformer([field(1e308)])(mesh),
+      "nonzero source and output area without overflow",
     ),
   );
 

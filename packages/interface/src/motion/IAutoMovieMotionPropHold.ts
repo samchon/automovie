@@ -36,6 +36,9 @@ export interface IAutoMovieMotionPropHold {
 
 /** Records consumed by placed holds and launched prop playback. */
 export namespace IAutoMovieMotionPropHold {
+  /** How a staged bare hand receives a sphere. */
+  export type Reception = "palms";
+
   /** The planned interception whose launch becomes this grip. */
   export interface ICapture {
     /** Launch identity in its placed action's publish list. */
@@ -47,6 +50,13 @@ export namespace IAutoMovieMotionPropHold {
      * physically meet the sphere at closure.
      */
     handContactFrom?: number;
+
+    /**
+     * How the hand must meet the sphere at `handContactFrom`. `palms` fits the
+     * palm material tangent to the sphere, facing its centre, with no hand part
+     * inside it. Absent, the hand only has to reach the sphere's surface.
+     */
+    reception?: IAutoMovieMotionPropHold.Reception;
 
     /**
      * Check the displayed world frame at grip closure against the planned

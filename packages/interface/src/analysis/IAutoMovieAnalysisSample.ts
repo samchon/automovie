@@ -19,6 +19,6 @@ export interface IAutoMovieAnalysisSample {
   /** World position in metres; every component finite. */
   position: IAutoMovieVector3;
 
-  /** Finite value at {@link position}, in the metric's unit. */
+  /** Value at {@link position}, in the metric's unit. */
   value: number;
 }

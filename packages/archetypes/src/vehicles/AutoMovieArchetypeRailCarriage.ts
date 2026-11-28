@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Constructs the rail carriage archetype from its recipe. */
 export namespace AutoMovieArchetypeRailCarriage {
@@ -63,40 +61,26 @@ export namespace AutoMovieArchetypeRailCarriage {
    * with AutoMovieArchetypeRailCarriage.createPlatform and move only the
    * carriage on a ride.
    *
-   * @param params Model id and floor-relative seat height. Also accepts a
-   *   positional id.
-   * @param options A gallery seed or, with a positional id, the seat height
-   *   options.
+   * @param params Model id and floor-relative seat height. An authored
+   *   `seatHeight` wins over the seed.
+   * @param seed Numeric seed that draws an omitted seat height inside the band.
+   *   Omit it for the 0.45 m default height.
    * @returns The carriage at rest with the door pairs closed.
-   * @throws {AutoMovieArchetypeRefusal} When the height is nonfinite or outside
-   *   the 17–19 inch scenic contact band.
+   * @throws {AutoMovieArchetypeRefusal} When the height is outside the 17–19
+   *   inch scenic contact band.
    */
   export function create(
-    params: AutoMovieArchetypeRailCarriage.IParams | string = {},
-    options?:
-      | number
-      | Pick<AutoMovieArchetypeRailCarriage.IParams, "seatHeight">,
+    params: AutoMovieArchetypeRailCarriage.IParams = {},
+    seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRailCarriage.Affordance,
     AutoMovieArchetypeRailCarriage.Dimension
   > {
-    const id: string =
-      (typeof params === "string" ? params : params.id) ?? "railCarriage";
-    const dimensionsInput: Pick<
-      AutoMovieArchetypeRailCarriage.IParams,
-      "seatHeight"
-    > =
-      typeof options === "object"
-        ? options
-        : typeof params === "object"
-          ? params
-          : {};
-    const seed: number | undefined =
-      typeof options === "object" ? undefined : options;
+    const id: string = params.id ?? "railCarriage";
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRailCarriage.Dimension> =
       new AutoMovieArchetypeDrawSession("railCarriage", UNITS, seed, {
         seatHeight:
-          dimensionsInput.seatHeight ?? (seed === undefined ? 0.45 : undefined),
+          params.seatHeight ?? (seed === undefined ? 0.45 : undefined),
       });
     const dimensions: Record<AutoMovieArchetypeRailCarriage.Dimension, number> =
       draw.dimensions(BANDS);
@@ -109,7 +93,8 @@ export namespace AutoMovieArchetypeRailCarriage {
       material: "steel",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const inch: number = AutoMovieArchetypeUnits.INCH;
     const foot: number = AutoMovieArchetypeUnits.FOOT;
     const half: number = AutoMovieArchetypeRailCarriage.REFERENCE.width / 2;
@@ -243,7 +228,9 @@ export namespace AutoMovieArchetypeRailCarriage {
             extent: null,
             travel: leaf,
             parts: [lower, glass, cap],
-            ...(direction === -1 ? { follows: { id: pair[0], ratio: 1 } } : {}),
+            ...(direction === -1
+              ? { follows: { type: "ratio" as const, id: pair[0], ratio: 1 } }
+              : {}),
           });
         }
         start = station + leaf;
@@ -417,7 +404,7 @@ export namespace AutoMovieArchetypeRailCarriage {
   }
 
   /** Outside width and floor height above rail in metres, reference §II.C.3. */
-  export const REFERENCE: Readonly<{ width: number; floor: number }> = {
+  export const REFERENCE: Readonly<IReference> = {
     width: 126 * AutoMovieArchetypeUnits.INCH,
     floor: 40 * AutoMovieArchetypeUnits.INCH,
   };
@@ -434,19 +421,18 @@ export namespace AutoMovieArchetypeRailCarriage {
    * The 75 mm gap is inside the three-inch level-boarding bound in §1192.53(d)
    * (https://www.access-board.gov/ada/vehicles/subpart-c/).
    *
-   * @param params The model id, supplied as an option or as a positional
-   *   string.
+   * @param params The scene id.
    * @returns The stationary platform, including the support top and its track
    *   edge.
    */
   export function createPlatform(
-    params: IPlatformParams | string = {},
+    params: IPlatformParams = {},
   ): AutoMovieArchetype<"platform" | "platformEdge", never> {
     const builder: AutoMovieArchetypeBuilder<
       "platform" | "platformEdge",
       never
     > = new AutoMovieArchetypeBuilder({
-      id: (typeof params === "string" ? params : params.id) ?? "railPlatform",
+      id: params.id ?? "railPlatform",
       name: "rail platform",
       material: "concrete",
       draw: new AutoMovieArchetypeDrawSession<never>(
@@ -455,7 +441,8 @@ export namespace AutoMovieArchetypeRailCarriage {
         undefined,
       ),
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const depth: number = 11 * AutoMovieArchetypeUnits.FOOT;
     const strip: number = AutoMovieArchetypeUnits.FOOT;
     const length: number = 75 * AutoMovieArchetypeUnits.FOOT;
@@ -498,6 +485,12 @@ export namespace AutoMovieArchetypeRailCarriage {
       length,
     });
     return builder.build(CONCRETE_DENSITY * depth * length * height);
+  }
+
+  /** The `REFERENCE`. */
+  export interface IReference {
+    width: number;
+    floor: number;
   }
 
   /*
@@ -545,14 +538,7 @@ export namespace AutoMovieArchetypeRailCarriage {
   /*
    * Provisional thicknesses and interior staging dimensions in metres.
    */
-  const ESTIMATES: Readonly<{
-    coupler: number;
-    doorHeight: number;
-    wall: number;
-    threshold: number;
-    seatDepth: number;
-    seatBack: number;
-  }> = {
+  const ESTIMATES: Readonly<IEstimates> = {
     coupler: 0.35,
     doorHeight: 2.03,
     wall: 0.04,
@@ -593,6 +579,15 @@ export namespace AutoMovieArchetypeRailCarriage {
 
   /** The six independently controlled pairs' leaf ids. */
   type DoorId = DoorPair[number];
+
+  interface IEstimates {
+    coupler: number;
+    doorHeight: number;
+    wall: number;
+    threshold: number;
+    seatDepth: number;
+    seatBack: number;
+  }
 }
 
 /*

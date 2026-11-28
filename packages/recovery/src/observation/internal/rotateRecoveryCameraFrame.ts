@@ -12,11 +12,17 @@ export function rotateRecoveryCameraFrame(
   frame: readonly number[],
   step: readonly number[],
 ): number[] {
-  const angle: number = Math.hypot(step[0]!, step[1]!, step[2]!);
+  const radians: number = Math.hypot(step[0]!, step[1]!, step[2]!);
+  // A finite angle past MAX_VALUE / 180 overflows when scaled before the
+  // division, so divide first for those angles.
+  const degrees: number =
+    radians > Number.MAX_VALUE / 180
+      ? (radians / Math.PI) * 180
+      : (radians * 180) / Math.PI;
   const increment: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.fromAxisAngle(
       { x: step[0]!, y: step[1]!, z: step[2]! },
-      (angle * 180) / Math.PI,
+      degrees,
     );
   const rotation: number[] = new Array<number>(9);
   for (let column: number = 0; column < 3; column++) {

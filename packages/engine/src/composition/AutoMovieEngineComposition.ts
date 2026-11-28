@@ -1,4 +1,7 @@
-import type { IAutoMovieComposition } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieIntent,
+} from "@automovie/interface";
 
 /**
  * Construct composition trees while preserving the supplied intent and node
@@ -13,8 +16,20 @@ export namespace AutoMovieEngineComposition {
    * a plain intent receives one intent wrapper. No schedule is resolved.
    */
   export function of(part: IAutoMovieComposition.Part): IAutoMovieComposition {
-    if ("type" in part) return part.type === "chain" ? part.node : part;
-    return { type: "intent", intent: part };
+    // A bare intent is the one untagged member of the part union.
+    if (!("type" in part)) return intent(part);
+    return part.type === "chain" ? part.node : part;
+  }
+
+  /**
+   * Wrap an intent in a composition leaf without copying it.
+   *
+   * Use it to build a leaf explicitly; `of` applies it to a bare intent part.
+   */
+  export function intent(
+    value: IAutoMovieIntent,
+  ): IAutoMovieComposition.IIntent {
+    return { type: "intent", intent: value };
   }
 
   /**
@@ -57,8 +72,18 @@ export namespace AutoMovieEngineComposition {
     anchor: string,
     part: IAutoMovieComposition.Part,
     offset: number = 0,
-    instant: Pick<IAutoMovieComposition.IAt, "event" | "index" | "align"> = {},
+    instant: IAutoMovieComposition.IAlignment = {},
   ): IAutoMovieComposition.IAt {
-    return { type: "at", anchor, offset, part: of(part), ...instant };
+    // Copy only the alignment fields, so a wider object cannot replace the
+    // tag, anchor, offset or part, and an absent field stays absent.
+    return {
+      type: "at",
+      anchor,
+      offset,
+      part: of(part),
+      ...(instant.event === undefined ? {} : { event: instant.event }),
+      ...(instant.index === undefined ? {} : { index: instant.index }),
+      ...(instant.align === undefined ? {} : { align: instant.align }),
+    };
   }
 }

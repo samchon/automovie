@@ -1,7 +1,11 @@
-import { AutoMovieArchetypeWeaponRack } from "../AutoMovieArchetypeWeaponRack";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeWeaponRack } from "../AutoMovieArchetypeWeaponRack";
+import { WeaponRackRecipe } from "./WeaponRackRecipe";
 
 /*
  * A floor weapon rack: a base with a row of slots and a top rail with a notch
@@ -24,24 +28,26 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createWeaponRack(
   params: AutoMovieArchetypeWeaponRack.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeWeaponRack.Affordance, AutoMovieArchetypeWeaponRack.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeWeaponRack.Affordance,
+  AutoMovieArchetypeWeaponRack.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension>(
       "weaponRack",
-      AutoMovieArchetypeWeaponRack.UNITS,
+      WeaponRackRecipe.UNITS,
       seed,
       params,
     );
   // The rack is one of the two read stands whole; only its unread mass is drawn.
-  const model: {
-    figures: Readonly<Partial<Record<AutoMovieArchetypeWeaponRack.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeWeaponRack.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeWeaponRack.MODELS,
-  );
+  const model: ICreateWeaponRackModel =
+    draw.model<AutoMovieArchetypeWeaponRack.Model>(
+      "model",
+      params.model,
+      WeaponRackRecipe.MODELS,
+    );
   const d: Partial<Record<AutoMovieArchetypeWeaponRack.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeWeaponRack.BANDS),
+    ...draw.dimensions(WeaponRackRecipe.BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -54,8 +60,8 @@ export function createWeaponRack(
     draw,
   });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const base: number = AutoMovieArchetypeWeaponRack.BASE;
-  const post: number = AutoMovieArchetypeWeaponRack.POST;
+  const base: number = WeaponRackRecipe.BASE;
+  const post: number = WeaponRackRecipe.POST;
   const half: number = d.width! / 2;
   builder.box("base", v(d.width!, base, d.depth!), v(0, base / 2, 0), {
     color: "#5a3e2b",
@@ -79,13 +85,13 @@ export function createWeaponRack(
     ["slot5", "rail5", 4],
     ["slot6", "rail6", 5],
   ] as const) {
-    const x: number = -inner / 2 + (inner * (k + 0.5)) / AutoMovieArchetypeWeaponRack.SLOTS;
+    const x: number = -inner / 2 + (inner * (k + 0.5)) / WeaponRackRecipe.SLOTS;
     builder.affordance({
       id: slot,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(v(x, base, 0)),
       extent: null,
-      width: inner / AutoMovieArchetypeWeaponRack.SLOTS,
+      width: inner / WeaponRackRecipe.SLOTS,
       depth: d.depth!,
     });
     builder.affordance({
@@ -100,4 +106,10 @@ export function createWeaponRack(
     });
   }
   return builder.build(d.mass!);
+}
+
+interface ICreateWeaponRackModel {
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeWeaponRack.Dimension, number>>
+  >;
 }

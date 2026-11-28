@@ -33,7 +33,9 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The square, duplicates, single point and collinear data have geometric vertex counts. Their axis-aligned edges give literal containment and distances. Segments clamp before or after their endpoints and collapse onto one point.
  */
 export function test_engine_math_convex_hull(): void {
-  const v = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });
+  function v(x: number, z: number): IAutoMovieVector3 {
+    return { x, y: 0, z };
+  }
   const square: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D([
     v(0, 0),
     v(2, 0),
@@ -52,7 +54,11 @@ export function test_engine_math_convex_hull(): void {
     AutoMovieEngineMath.convexHull2D([v(0, 0), v(1, 0), v(2, 0)]).length,
     2,
   );
-  TestValidator.equals("single", AutoMovieEngineMath.convexHull2D([v(5, 5)]).length, 1);
+  TestValidator.equals(
+    "single",
+    AutoMovieEngineMath.convexHull2D([v(5, 5)]).length,
+    1,
+  );
   TestValidator.equals("empty", AutoMovieEngineMath.convexHull2D([]).length, 0);
   TestValidator.equals(
     "equal x",
@@ -60,11 +66,22 @@ export function test_engine_math_convex_hull(): void {
     3,
   );
 
-  TestValidator.equals("inside", AutoMovieEngineMath.pointInHull(v(1, 1), square), true);
-  TestValidator.equals("outside", AutoMovieEngineMath.pointInHull(v(3, 1), square), false);
+  TestValidator.equals(
+    "inside",
+    AutoMovieEngineMath.pointInHull(v(1, 1), square),
+    true,
+  );
+  TestValidator.equals(
+    "outside",
+    AutoMovieEngineMath.pointInHull(v(3, 1), square),
+    false,
+  );
   TestValidator.equals(
     "segment hull",
-    AutoMovieEngineMath.pointInHull(v(0, 0), AutoMovieEngineMath.convexHull2D([v(0, 0), v(1, 0)])),
+    AutoMovieEngineMath.pointInHull(
+      v(0, 0),
+      AutoMovieEngineMath.convexHull2D([v(0, 0), v(1, 0)]),
+    ),
     false,
   );
 
@@ -94,14 +111,23 @@ export function test_engine_math_convex_hull(): void {
     1,
   );
 
-  const edge: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(v(3, 1), square);
+  const edge: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
+    v(3, 1),
+    square,
+  );
   TestValidator.equals("nearest edge distance", edge.distance, 1);
-  const single: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(v(3, 0), [v(0, 0)]);
+  const single: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
+    v(3, 0),
+    [v(0, 0)],
+  );
   TestValidator.equals("single vertex distance", single.distance, 3);
   TestValidator.equals("collapsed edge", single.start, single.end);
   TestValidator.predicate(
     "empty hull",
-    throwsError(() => AutoMovieEngineMath.nearestHullEdge(v(0, 0), []), ["nonempty hull"]),
+    throwsError(
+      () => AutoMovieEngineMath.nearestHullEdge(v(0, 0), []),
+      ["nonempty hull"],
+    ),
   );
 
   TestValidator.equals(

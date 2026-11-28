@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -15,8 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -90,8 +95,8 @@ export function wardrobeFoot(
     side === "left" ? "leftFoot" : "rightFoot";
   const own: IAutoMovieRigidTransform = footFrame(body, atWork, side);
   if (
-    !(opening.height! >= body.measure.footLength + AIR) ||
-    !(opening.width! >= body.measure.footBreadth + AIR / 2)
+    opening.height! < body.measure.footLength + AIR ||
+    opening.width! < body.measure.footBreadth + AIR / 2
   )
     throw wardrobeHands.refusal(
       "opening",
@@ -102,11 +107,14 @@ export function wardrobeFoot(
     own,
     wardrobeHands.frame(wear),
   );
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(seated.rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    seated.rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const depth: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(
       wardrobeHands.middle(opening).position,
@@ -114,7 +122,7 @@ export function wardrobeFoot(
     ),
     { x: 0, y: 1, z: 0 },
   );
-  if (!(depth > 0))
+  if (depth <= 0)
     throw wardrobeHands.refusal(
       "opening",
       opening.id,
@@ -149,8 +157,10 @@ export function wardrobeFoot(
     : seated;
   if (
     remove &&
-    (AutoMovieEngineVector3.distance(worn.position, seated.position) > wardrobeHands.MISS ||
-      AutoMovieEngineQuaternion.angle(worn.rotation, seated.rotation) > Math.PI / 12)
+    (AutoMovieEngineVector3.distance(worn.position, seated.position) >
+      wardrobeHands.MISS ||
+      AutoMovieEngineQuaternion.angle(worn.rotation, seated.rotation) >
+        Math.PI / 12)
   )
     throw wardrobeHands.refusal(
       "opening",
@@ -165,15 +175,13 @@ export function wardrobeFoot(
   );
   const offset: IAutoMovieRigidTransform =
     picked?.frame ?? HumanPropFrame.relative(caught, worn);
-  const fit: (goal: IAutoMovieRigidTransform) => IAutoMovieRigidTransform = (
-    goal: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform => HumanPropFrame.parent(goal, offset);
+  function fit(goal: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+    return HumanPropFrame.parent(goal, offset);
+  }
   const taking: IAutoMovieRigidTransform = remove ? removalGrip : fit(outside);
   const crossing: IAutoMovieRigidTransform = fit(aligned);
   const terminal: IAutoMovieRigidTransform = fit(remove ? outside : seated);
-  const target: (seconds: number) => IAutoMovieRigidTransform = (
-    seconds: number,
-  ): IAutoMovieRigidTransform => {
+  function target(seconds: number): IAutoMovieRigidTransform {
     if (seconds <= gripTime)
       return wardrobeHands.path(
         resting,
@@ -197,21 +205,18 @@ export function wardrobeFoot(
       resting,
       (seconds - finish) / (holdEnd - finish),
     );
-  };
+  }
   // A demand that leaves the arm out (`courseArmGoal`, the arm on its
   // course) takes no goal of it (`wardrobeHands.arm`).
-  const posture: (
+  function posture(
     seconds: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-  ) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const support: IAutoMovieMotionHumanPosture = base.posture(seconds);
     return seconds < holdStart || seconds > holdEnd
       ? support
       : wardrobeHands.arm(body, support, hand, target(seconds), channels);
-  };
+  }
   for (const at of [gripTime, passTime, finish])
     wardrobeHands.verify(
       context,
@@ -227,12 +232,11 @@ export function wardrobeFoot(
   // shell's custody reads that hand, so the shown shell lands on its target
   // whatever branch or swivel the course took. Set once the course is laid.
   const course: ICourse = {};
-  const held: (seconds: number) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture =>
-    course.shown === undefined
+  function held(seconds: number): IAutoMovieMotionHumanPosture {
+    return course.shown === undefined
       ? posture(seconds)
       : course.shown.posture(seconds);
+  }
   const contact: IAutoMovieMotionHumanContactWindow = {
     ...wardrobeHands.contact(
       params.prop,
@@ -254,7 +258,7 @@ export function wardrobeFoot(
       const rollStart: number = remove ? gripTime : holdStart;
       const rollEnd: number = remove ? passTime : gripTime;
       const fraction: number = (at - rollStart) / (rollEnd - rollStart);
-      if (!(fraction > 0))
+      if (fraction <= 0)
         return wardrobeHands.roll(
           body,
           entry.posture,
@@ -267,7 +271,8 @@ export function wardrobeFoot(
           wardrobeHands.grip(body, held(at), hand),
         target(at),
       );
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(fraction);
+      const u: number =
+        AutoMovieEngineMotionSampling.minimumJerkShare(fraction);
       return {
         position: AutoMovieEngineVector3.scale(full.position, u),
         rotation: AutoMovieEngineQuaternion.slerp(
@@ -378,7 +383,10 @@ function footFrame(
     AutoMovieEngineVector3.subtract(ball!.point, heel!.point),
   );
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(ankle, heel!.point), forward),
+    AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.subtract(ankle, heel!.point),
+      forward,
+    ),
   );
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.cross(forward, across);
   return {
@@ -400,16 +408,22 @@ function gripFrame(
     prop,
     wardrobeHands.frame(hold),
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
-    x: 0,
-    y: -1,
-    z: 0,
-  });
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    world.rotation,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    world.rotation,
+    {
+      x: 0,
+      y: -1,
+      z: 0,
+    },
+  );
   return {
     position: world.position,
     rotation: HumanHand.rotation(hand, { fingers: axis, palm: normal }),

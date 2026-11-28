@@ -32,9 +32,6 @@ export interface IAutoMovieCurveBoundary64 {
   /** Fixed millimetre denominator for the stored longitudinal first variation. */
   longitudinalUnit: "mm";
 
-  /**
-   * Caller-supplied world unit axis along increasing longitudinal distance.
-   * Boundary admission checks all three components are finite.
-   */
+  /** Caller-supplied world unit axis along increasing longitudinal distance. */
   longitudinalAxis: Readonly<AutoMovieVector3Tuple>;
 }

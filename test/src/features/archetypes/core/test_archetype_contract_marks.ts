@@ -1,5 +1,14 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeMarks, AutoMovieArchetypeDoor, AutoMovieArchetypeSeat, AutoMovieArchetypeStorage } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieArchetypeDoor,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeMarks,
+  AutoMovieArchetypeSeat,
+  AutoMovieArchetypeStorage,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMark,
@@ -10,7 +19,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/predicates";
 
-/** The places a mark draws, as points: an arrow's origin and tip, or an outline's points in order. */
+/**
+ * The places a mark draws, as points: an arrow's origin and tip, or an
+ * outline's points in order.
+ */
 function places(mark: IAutoMovieMark): IAutoMovieVector3[] {
   const shape: IAutoMovieMark["shape"] = mark.shape;
   let flat: number[] = [];
@@ -44,15 +56,26 @@ function same(
 }
 
 /**
- * An archetype's affordances are drawn as inspection marks: an arrow out of each contact and the outline of its extent, named and grouped so a request selects them.
+ * An archetype's affordances are drawn as inspection marks: an arrow out of
+ * each contact and the outline of its extent, named and grouped so a request
+ * selects them.
  *
  * Scenarios:
- * 1. A handle with a length (a chair back's grip) gives two marks: an arrow from the frame's origin along its `+Y`, as long as asked, and a segment between the grip's two end sites.
- * 2. A seat (the chair's) gives an arrow and a closed outline through its four corner sites: front left, front right, back right, back left.
- * 3. A slider with travel (a chest's drawer) gives an arrow and a segment from its frame to where that frame stands when the drawer is drawn out by its whole travel.
- * 4. A point contact (a door's hinge) gives the arrow alone, of the default length when none is asked.
- * 5. Every mark of an affordance is named `<path>/affordance/<id>` and grouped as `affordance/<kind>`, and the marks of a list come in the list's order.
- * 6. Under a placement every drawn place is the placement applied to the unplaced one.
+ *
+ * 1. A handle with a length (a chair back's grip) gives two marks: an arrow from
+ *    the frame's origin along its `+Y`, as long as asked, and a segment between
+ *    the grip's two end sites.
+ * 2. A seat (the chair's) gives an arrow and a closed outline through its four
+ *    corner sites: front left, front right, back right, back left.
+ * 3. A slider with travel (a chest's drawer) gives an arrow and a segment from its
+ *    frame to where that frame stands when the drawer is drawn out by its whole
+ *    travel.
+ * 4. A point contact (a door's hinge) gives the arrow alone, of the default length
+ *    when none is asked.
+ * 5. Every mark of an affordance is named `<path>/affordance/<id>` and grouped as
+ *    `affordance/<kind>`, and the marks of a list come in the list's order.
+ * 6. Under a placement every drawn place is the placement applied to the unplaced
+ *    one.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Reads generated marks from real affordances in memory. Compares mark shapes, coordinates, paths and groups before and after placement.
  * @evidence contracts/development/testing.md#independent-expectations Uses the actual site endpoints, seat corners and articulated drawer to set the outlines. The hinge supplies a point with no outline. Arrow direction, length and placement follow the contact frame and caller's request.
@@ -60,15 +83,12 @@ function same(
  */
 export function test_archetype_contract_marks(): void {
   const findings: string[] = [];
-  const chair: ReturnType<typeof AutoMovieArchetypeSeat.create> = AutoMovieArchetypeSeat.create(
-    { kind: "dining" },
-    4,
-  );
-  const chest: ReturnType<typeof AutoMovieArchetypeStorage.create> = AutoMovieArchetypeStorage.create(
-    { kind: "chest" },
-    4,
-  );
-  const door: ReturnType<typeof AutoMovieArchetypeDoor.create> = AutoMovieArchetypeDoor.create({}, 4);
+  const chair: ReturnType<typeof AutoMovieArchetypeSeat.create> =
+    AutoMovieArchetypeSeat.create({ kind: "dining" }, 4);
+  const chest: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+    AutoMovieArchetypeStorage.create({ kind: "chest" }, 4);
+  const door: ReturnType<typeof AutoMovieArchetypeDoor.create> =
+    AutoMovieArchetypeDoor.create({}, 4);
   const drawer: IAutoMovieAffordance = chest.affordance("drawer2");
 
   // What each affordance must draw after its arrow: the outline's shape and its points, from the archetype's sites and articulation.
@@ -112,11 +132,12 @@ export function test_archetype_contract_marks(): void {
     rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
     scale: { x: 1, y: 1, z: 1 },
   };
-  const placed = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function placed(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       placement.translation,
       AutoMovieEngineQuaternion.rotateVector(placement.rotation, p),
     );
+  }
   for (const [name, affordance, outline, points] of cases) {
     const marks: IAutoMovieMark[] = AutoMovieArchetypeMarks.of(
       "thing",
@@ -183,8 +204,9 @@ export function test_archetype_contract_marks(): void {
   );
   if (
     Math.abs(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(plain[1]!, plain[0]!)) -
-        AutoMovieArchetypeMarks.ARROW,
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(plain[1]!, plain[0]!),
+      ) - AutoMovieArchetypeMarks.ARROW,
     ) > 1e-9 ||
     !(AutoMovieArchetypeMarks.ARROW > 0)
   )

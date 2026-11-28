@@ -1,27 +1,31 @@
-import { AutoMovieArchetypeSeat, AutoMovieArchetypeTable } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeSeat,
+  AutoMovieArchetypeTable,
+} from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanObject, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  HUMAN_LEXICON
-} from "../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
+  type AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 
+import { HUMAN_LEXICON } from "../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
 import { everydayTake } from "./everydayTake";
 import { motionComplaints } from "./motionComplaints";
 import { motionHumanBody } from "./motionHumanBody";
 
 /**
- * The seated dining scene shared by the knife-and-fork, chopsticks and
- * serving specs: the chair and table, points on the top, the take, its
- * segments by law, the mouth and the two-body run.
+ * The seated dining scene shared by the knife-and-fork, chopsticks and serving
+ * specs: the chair and table, points on the top, the take, its segments by law,
+ * the mouth and the two-body run.
  */
 export namespace diningTable {
   /** A utensil's working point stays on the food within this, metres. */
@@ -36,9 +40,15 @@ export namespace diningTable {
 
   /** The seated scene at a table. */
   export function stage(): IStage {
-    const chair = AutoMovieArchetypeSeat.create({ id: "chair", kind: "dining" });
+    const chair = AutoMovieArchetypeSeat.create({
+      id: "chair",
+      kind: "dining",
+    });
     const placement = { at: CHAIR, yaw: 0, fixed: true } as const;
-    const table = AutoMovieArchetypeTable.create({ id: "table", kind: "dining" });
+    const table = AutoMovieArchetypeTable.create({
+      id: "table",
+      kind: "dining",
+    });
     const top: IAutoMovieAffordance = table.affordances!.find(
       (a: IAutoMovieAffordance): boolean => a.id === "top",
     )!;
@@ -69,7 +79,7 @@ export namespace diningTable {
     label: string,
     body: IAutoMovieMotionHumanBody,
     props: readonly IAutoMovieMotionHumanProp[],
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
   ): AutoMovieMotionHumanPerformance {
     const take: AutoMovieMotionHumanPerformance = everydayTake.perform(
       `dining-${label}`,
@@ -93,7 +103,10 @@ export namespace diningTable {
   }
 
   /** The mouth: the head bone's point carried a head's half depth forward. */
-  export function mouth(take: AutoMovieMotionHumanPerformance, t: number): IAutoMovieVector3 {
+  export function mouth(
+    take: AutoMovieMotionHumanPerformance,
+    t: number,
+  ): IAutoMovieVector3 {
     return take.bones("actor", t).get("head")!.worldPosition;
   }
 

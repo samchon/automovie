@@ -1,9 +1,7 @@
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../core";
-import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
  * A cutting horse's course from the cow it works: the horse mirrors the cow's
@@ -40,11 +38,11 @@ export namespace AutoMovieArchetypeEquineCutting {
     cow: readonly AutoMovieArchetypeCourse.ISample[],
     cut: ICut,
   ): AutoMovieArchetypeCourse.ISample[] {
-    if (!(cut.reaction > 0 && cut.offset > 0) || cow.length < 2)
+    if (cut.reaction <= 0 || cut.offset <= 0 || cow.length < 2)
       refuse(
         "cut",
         cut,
-        "a positive reaction and offset, a finite herd line and at least two cow marks",
+        "a positive reaction and offset, a herd line and at least two cow marks",
       );
     const side: number = Math.sign(cut.herd - cow[0]!.z);
     const fastest: number = Math.max(
@@ -58,7 +56,7 @@ export namespace AutoMovieArchetypeEquineCutting {
     const marks: AutoMovieArchetypeCourse.ISample[] = [];
     cow.forEach((mark: AutoMovieArchetypeCourse.ISample, k: number): void => {
       const z: number = mark.z + side * cut.offset;
-      if (!(side * (cut.herd - z) >= 0))
+      if (side * (cut.herd - z) < 0)
         refuse(
           "herd",
           mark.z,
@@ -69,7 +67,7 @@ export namespace AutoMovieArchetypeEquineCutting {
         const span: number = mark.seconds - before.seconds;
         const travel: number = mark.x - before.x;
         const speed: number = Math.hypot(travel, mark.z - before.z) / span;
-        if (!(speed <= fastest))
+        if (speed > fastest)
           refuse(
             "speed",
             speed,

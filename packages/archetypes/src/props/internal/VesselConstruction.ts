@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { ArchetypeShapes } from "../../core/internal/ArchetypeShapes";
-import { AutoMovieArchetypeVessel } from "../AutoMovieArchetypeVessel";
+import type { AutoMovieArchetypeVessel } from "../AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeVesselData } from "./AutoMovieArchetypeVesselData";
 
 /*
  * Shared floor and wall geometry with distinct food, ash and display grips.
@@ -105,9 +104,9 @@ export namespace VesselConstruction {
     const { builder, d }: ReturnType<typeof draw<CookingPotContact>> =
       draw<CookingPotContact>(kind, params, seed);
     const r: number = d.diameter / 2;
-    const grip: number = AutoMovieArchetypeVessel.GRIP;
+    const grip: number = AutoMovieArchetypeVesselData.GRIP;
     if (kind === "saucepan") {
-      const length: number = AutoMovieArchetypeVessel.HANDLE;
+      const length: number = AutoMovieArchetypeVesselData.HANDLE;
       builder.rod(
         "handle",
         grip / 2,
@@ -171,7 +170,11 @@ export namespace VesselConstruction {
         builder.rod(
           id,
           grip / 2,
-          v(side * (r - AutoMovieArchetypeVessel.WALL / 2), d.height - grip, z),
+          v(
+            side * (r - AutoMovieArchetypeVesselData.WALL / 2),
+            d.height - grip,
+            z,
+          ),
           v(side * (r + 0.03), d.height - grip, z),
           { color: "#2c2f33" },
         );
@@ -198,20 +201,17 @@ function draw<Id extends AutoMovieArchetypeVessel.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension>(
       "vessel",
-      AutoMovieArchetypeVessel.UNITS,
+      AutoMovieArchetypeVesselData.UNITS,
       seed,
       params,
     );
   const drawn: Partial<Record<AutoMovieArchetypeVessel.Dimension, number>> =
-    session.dimensions(AutoMovieArchetypeVessel.BANDS[kind]);
+    session.dimensions(AutoMovieArchetypeVesselData.BANDS[kind]);
   // A bowl or an ashtray is one of the read models whole.
-  const model: {
-    name: AutoMovieArchetypeVessel.Model | undefined;
-    figures: AutoMovieArchetypeVessel.Figures;
-  } = session.model<AutoMovieArchetypeVessel.Model>(
+  const model: IDrawModel = session.model<AutoMovieArchetypeVessel.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeVessel.MODELS[kind],
+    AutoMovieArchetypeVesselData.MODELS[kind],
   );
   const read: Partial<Record<AutoMovieArchetypeVessel.Dimension, number>> = {
     ...drawn,
@@ -233,9 +233,9 @@ function draw<Id extends AutoMovieArchetypeVessel.Affordance>(
     name: kind,
     draw: session,
   });
-  const wall: number = AutoMovieArchetypeVessel.WALL;
+  const wall: number = AutoMovieArchetypeVesselData.WALL;
   const r: number = d.diameter / 2;
-  const color: string = AutoMovieArchetypeVessel.COLORS[kind];
+  const color: string = AutoMovieArchetypeVesselData.COLORS[kind];
   builder.rod("floor", r, v(0, 0, 0), v(0, wall, 0), { color });
   for (const [id, size, at] of [
     [
@@ -288,13 +288,8 @@ function draw<Id extends AutoMovieArchetypeVessel.Affordance>(
 /*
  * Define a grip from below the bottom floor of a shallow vessel.
  */
-function dishGrip(
-  builder: {
-    affordance(contact: Parameters<Builder<"body">["affordance"]>[0]): void;
-  },
-  grip: DishGripGrip,
-): void {
-  const wall: number = AutoMovieArchetypeVessel.WALL;
+function dishGrip(builder: IDishGripBuilder, grip: DishGripGrip): void {
+  const wall: number = AutoMovieArchetypeVesselData.WALL;
   builder.affordance({
     id: "body",
     kind: "handle",
@@ -313,10 +308,8 @@ function dishGrip(
 /*
  * The model-space construction for the selected contact IDs.
  */
-type Builder<Id extends AutoMovieArchetypeVessel.Affordance> = AutoMovieArchetypeBuilder<
-  Id,
-  AutoMovieArchetypeVessel.Dimension
->;
+type Builder<Id extends AutoMovieArchetypeVessel.Affordance> =
+  AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeVessel.Dimension>;
 
 /*
  * The contact ids every vessel draw builds.
@@ -342,3 +335,12 @@ interface IDrawResult<Id extends AutoMovieArchetypeVessel.Affordance> {
  * The values dishGrip accepts at this place in its signature.
  */
 type DishGripGrip = "two-hand" | "precision";
+
+interface IDrawModel {
+  name: AutoMovieArchetypeVessel.Model | undefined;
+  figures: AutoMovieArchetypeVessel.Figures;
+}
+
+interface IDishGripBuilder {
+  affordance(contact: Parameters<Builder<"body">["affordance"]>[0]): void;
+}

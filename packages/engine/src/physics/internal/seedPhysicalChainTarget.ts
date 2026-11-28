@@ -24,8 +24,9 @@ export function seedPhysicalChainTarget(
   for (const bone of input.chain)
     if (
       !distinct.length ||
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point(bone), point(distinct.at(-1)!))) >
-        input.tolerance
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(point(bone), point(distinct.at(-1)!)),
+      ) > input.tolerance
     )
       distinct.push(bone);
   const endpoint: IAutoMovieVector3 = physicalSupportPoint(
@@ -34,8 +35,9 @@ export function seedPhysicalChainTarget(
   );
   const virtual: boolean =
     distinct.length === 2 &&
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(endpoint, point(distinct[1]!))) >
-      input.tolerance;
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(endpoint, point(distinct[1]!)),
+    ) > input.tolerance;
   if (distinct.length < 3 && !virtual) return;
   const first: string = distinct[0]!;
   const middle: string = distinct[1]!;
@@ -45,18 +47,25 @@ export function seedPhysicalChainTarget(
     point(middle),
     point(first),
   );
-  const lower: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tipPoint, point(middle));
-  if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(upper, lower)) > input.tolerance ** 2)
+  const lower: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    tipPoint,
+    point(middle),
+  );
+  if (
+    AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(upper, lower)) >
+    input.tolerance ** 2
+  )
     return;
   const joint: IAutoMoviePhysicalJoint | undefined = input.profile.joints.find(
     (candidate: (typeof input.profile.joints)[number]): boolean =>
       candidate.child === middle,
   );
   if (!joint?.axes.length) return;
-  const frame: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-    input.targets[joint.parent]!.rotation,
-    joint.parentFrame.rotation,
-  );
+  const frame: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.multiply(
+      input.targets[joint.parent]!.rotation,
+      joint.parentFrame.rotation,
+    );
   const goal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     input.goal,
     AutoMovieEngineVector3.subtract(endpoint, tipPoint),
@@ -65,11 +74,7 @@ export function seedPhysicalChainTarget(
     AutoMovieEngineVector3.subtract(goal, point(first)),
     upper,
   );
-  const axes: {
-    axis: IAutoMoviePhysicalJointAxis;
-    direction: IAutoMovieVector3;
-    score: number;
-  }[] = joint.axes
+  const axes: ISeedPhysicalChainTargetAx[] = joint.axes
     .map(
       (
         axis: (typeof joint.axes)[number],
@@ -78,11 +83,12 @@ export function seedPhysicalChainTarget(
         direction: IAutoMovieVector3;
         score: number;
       } => {
-        const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame, {
-          x: axis.axis === "x" ? 1 : 0,
-          y: axis.axis === "y" ? 1 : 0,
-          z: axis.axis === "z" ? 1 : 0,
-        });
+        const direction: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(frame, {
+            x: axis.axis === "x" ? 1 : 0,
+            y: axis.axis === "y" ? 1 : 0,
+            z: axis.axis === "z" ? 1 : 0,
+          });
         return {
           axis,
           direction,
@@ -129,14 +135,13 @@ export function seedPhysicalChainTarget(
       ),
     });
   if (!solution) return;
-  const upperWorld: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-    originalUpper,
-    solution.upper,
-  );
-  const delta: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-    upperWorld,
-    AutoMovieEngineQuaternion.inverse(originalUpper),
-  );
+  const upperWorld: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.multiply(originalUpper, solution.upper);
+  const delta: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.multiply(
+      upperWorld,
+      AutoMovieEngineQuaternion.inverse(originalUpper),
+    );
   fit(first, upperWorld);
   fit(
     middle,
@@ -188,7 +193,10 @@ export function seedPhysicalChainTarget(
         const desired: IAutoMovieRigidTransform["rotation"] =
           AutoMovieEngineQuaternion.multiply(
             inverse,
-            AutoMovieEngineQuaternion.multiply(world, targetJoint.childFrame.rotation),
+            AutoMovieEngineQuaternion.multiply(
+              world,
+              targetJoint.childFrame.rotation,
+            ),
           );
         const angle: number =
           2 * Math.atan2(desired[axis.axis], desired.w) -
@@ -200,4 +208,10 @@ export function seedPhysicalChainTarget(
         );
       }
   }
+}
+
+interface ISeedPhysicalChainTargetAx {
+  axis: IAutoMoviePhysicalJointAxis;
+  direction: IAutoMovieVector3;
+  score: number;
 }

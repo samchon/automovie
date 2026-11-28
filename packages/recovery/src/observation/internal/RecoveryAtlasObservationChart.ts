@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryAtlasObservationChart,
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryChartBatch,
-  IAutoMovieRecoveryChartBoundaryChordsRefinementOperation,
+  IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryChartInventory,
   IAutoMovieRecoveryDiskChart,
   IAutoMovieRecoveryEventRegion,
@@ -13,18 +13,18 @@ import type {
   IAutoMovieRecoverySourceComponent,
 } from "@automovie/interface";
 
+import { refineRecoveryChartBoundaryChords } from "../../geometry/internal/refineRecoveryChartBoundaryChords";
 import { RecoveryAnnularChart } from "./RecoveryAnnularChart";
 import { RecoveryDiskChart } from "./RecoveryDiskChart";
 import { RecoveryMultiBoundaryChart } from "./RecoveryMultiBoundaryChart";
-import { refineRecoveryChartBoundaryChords } from "../../geometry/internal/refineRecoveryChartBoundaryChords";
 
 /*
  * Prepare an annular, natural-side or general disk chart without changing its
  * declared correspondence.
  */
 export function RecoveryAtlasObservationChart(
-  context: Parameters<IAutoMovieRecoveryAtlasObservationChart.Operation>[0],
-): ReturnType<IAutoMovieRecoveryAtlasObservationChart.Operation> {
+  context: IAutoMovieRecoveryAtlasObservationChart.IContext,
+): void {
   let {
     positions,
     triangles,
@@ -90,42 +90,34 @@ export function RecoveryAtlasObservationChart(
   } = context;
   let sides: [number[], number[], number[], number[]],
     keys: string[] = vertexIds,
-    seam: { path: number[]; lengthMm: number } | null = null;
+    seam: IRecoveryAtlasObservationChartSeam | null = null;
   let insertions: Prepared["insertions"] = [];
-  let diskConstruction: {
-    cutEdges: number;
-    duplicatedFanVertices: number;
-    insertedBoundaryVertices: number;
-    subdividedFixedSideChords: number;
-    perimeterMm: number;
-    anchorTurningDegrees: number;
-    sourceAreaDifferenceMm2: number;
-  } | null = null;
+  let diskConstruction: IRecoveryAtlasObservationChartDiskConstruction | null =
+    null;
   if (annular) {
-    const cycles: { side: "before" | "after"; nodes: number[] }[] =
-      component.cycles.map(
-        (
-          cycle: (typeof component.cycles)[number],
-        ): { side: "before" | "after"; nodes: number[] } => {
-          const labels: Set<string> = new Set(
-            cycle.occurrences.map(
-              (row: (typeof cycle.occurrences)[number]): string =>
-                occurrences.get(row.id)!.side,
-            ),
+    const cycles: IRecoveryAtlasObservationChartCycle[] = component.cycles.map(
+      (
+        cycle: (typeof component.cycles)[number],
+      ): { side: "before" | "after"; nodes: number[] } => {
+        const labels: Set<string> = new Set(
+          cycle.occurrences.map(
+            (row: (typeof cycle.occurrences)[number]): string =>
+              occurrences.get(row.id)!.side,
+          ),
+        );
+        if (
+          labels.size !== 1 ||
+          (!labels.has("before") && !labels.has("after"))
+        )
+          throw new Error(
+            "An ordinary annulus requires one complete boundary on each cut plane",
           );
-          if (
-            labels.size !== 1 ||
-            (!labels.has("before") && !labels.has("after"))
-          )
-            throw new Error(
-              "An ordinary annulus requires one complete boundary on each cut plane",
-            );
-          return {
-            side: labels.has("before") ? "before" : "after",
-            nodes: cycle.nodes.map((id: string): number => slots.get(id)!),
-          };
-        },
-      );
+        return {
+          side: labels.has("before") ? "before" : "after",
+          nodes: cycle.nodes.map((id: string): number => slots.get(id)!),
+        };
+      },
+    );
     const before: (typeof cycles)[number] | undefined = cycles.find(
         (cycle: (typeof cycles)[number]): boolean => cycle.side === "before",
       ),
@@ -136,7 +128,7 @@ export function RecoveryAtlasObservationChart(
       throw new Error(
         "An annulus must join distinct lower and upper cut cycles",
       );
-    const cut: ReturnType<IAutoMovieRecoveryAnnularChartPreparation.Operation> =
+    const cut: IAutoMovieRecoveryAnnularChartPreparation.IResult =
       RecoveryAnnularChart({
         verticesMm: positions,
         triangles,
@@ -157,7 +149,7 @@ export function RecoveryAtlasObservationChart(
       duplicatedFanVertices: number = 0,
       sourceAreaDifferenceMm2: number = 0;
     if (component.cycles.length > 1) {
-      const cut: ReturnType<IAutoMovieRecoveryMultiBoundaryChart.Operation> =
+      const cut: IAutoMovieRecoveryMultiBoundaryChart.Result =
         RecoveryMultiBoundaryChart({
           verticesMm: positions,
           triangles,
@@ -175,17 +167,16 @@ export function RecoveryAtlasObservationChart(
       duplicatedFanVertices = cut.duplicatedFanVertices;
       sourceAreaDifferenceMm2 = cut.sourceAreaDifferenceMm2;
     }
-    const disk: ReturnType<IAutoMovieRecoveryDiskChart.Operation> =
-      RecoveryDiskChart({
-        verticesMm: positions,
-        triangles,
-        vertexKeys: keys,
-        boundaryCycle,
-        cornerDegrees: input.cornerDegrees,
-      });
+    const disk: IAutoMovieRecoveryDiskChart.Result = RecoveryDiskChart({
+      verticesMm: positions,
+      triangles,
+      vertexKeys: keys,
+      boundaryCycle,
+      cornerDegrees: input.cornerDegrees,
+    });
     sides = disk.sides;
     insertions = disk.insertedBoundaryVertices;
-    const refined: ReturnType<IAutoMovieRecoveryChartBoundaryChordsRefinementOperation.Operation> =
+    const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
       refineRecoveryChartBoundaryChords(disk);
     positions = refined.verticesMm;
     triangles = refined.triangles;
@@ -200,10 +191,11 @@ export function RecoveryAtlasObservationChart(
       sourceAreaDifferenceMm2,
     };
   } else {
-    const side = (i: 0 | 1 | 2 | 3): number[] =>
-      (i < 2 ? ordered[i]!.nodes : [...ordered[i]!.nodes].reverse()).map(
+    function side(i: 0 | 1 | 2 | 3): number[] {
+      return (i < 2 ? ordered[i]!.nodes : [...ordered[i]!.nodes].reverse()).map(
         (id: string): number => slots.get(id)!,
       );
+    }
     sides = [side(0), side(1), side(2), side(3)];
   }
   if (input.inventoryOnly) {
@@ -261,5 +253,24 @@ export function RecoveryAtlasObservationChart(
     outcomes,
   });
 }
-type Prepared =
-  IAutoMovieRecoveryChartBatch.IInput["charts"][number];
+type Prepared = IAutoMovieRecoveryChartBatch.IInput["charts"][number];
+
+interface IRecoveryAtlasObservationChartSeam {
+  path: number[];
+  lengthMm: number;
+}
+
+interface IRecoveryAtlasObservationChartDiskConstruction {
+  cutEdges: number;
+  duplicatedFanVertices: number;
+  insertedBoundaryVertices: number;
+  subdividedFixedSideChords: number;
+  perimeterMm: number;
+  anchorTurningDegrees: number;
+  sourceAreaDifferenceMm2: number;
+}
+
+interface IRecoveryAtlasObservationChartCycle {
+  side: "before" | "after";
+  nodes: number[];
+}

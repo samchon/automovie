@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -51,8 +54,8 @@ export function motionHumanHeld(
       fix: `pick ${prop} up with the ${side} hand first, or perform the action with the hand that holds it`,
     });
   // A body without that hand's bone has no frame to hold anything in.
-  const handless = (): IAutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
+  function handless(): IAutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
       kind: "participant",
       axis: "side",
       value: side,
@@ -66,6 +69,7 @@ export function motionHumanHeld(
       reason: `the body has no ${side}Hand bone to hold ${prop} in`,
       fix: "perform the action with a hand the body has, or with a body whose skeleton has that hand",
     });
+  }
   if (readHumanBone(context.body, `${side}Hand`) === undefined)
     throw handless();
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
@@ -80,7 +84,8 @@ export function motionHumanHeld(
     `${side}Hand`,
   )?.worldRotation;
   if (rotation === undefined) throw handless();
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(rotation);
+  const inverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(rotation);
   return {
     prop,
     side,
@@ -137,7 +142,9 @@ export namespace motionHumanHeld {
     affordances: readonly IAutoMovieAffordance[],
     wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
   ): IAutoMovieMotionHumanHeld.IHeld {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(wrist.rotation);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      wrist.rotation,
+    );
     const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       wrist.point,
       AutoMovieEngineQuaternion.rotateVector(
@@ -194,12 +201,19 @@ export namespace motionHumanHeld {
     return {
       point: AutoMovieEngineVector3.add(
         held.frame.position,
-        AutoMovieEngineQuaternion.rotateVector(held.frame.rotation, found.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          held.frame.rotation,
+          found.frame.translation,
+        ),
       ),
       direction: AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(
           held.frame.rotation,
-          AutoMovieEngineQuaternion.rotateVector(found.frame.rotation, { x: 0, y: 1, z: 0 }),
+          AutoMovieEngineQuaternion.rotateVector(found.frame.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }),
         ),
       ),
     };

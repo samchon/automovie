@@ -205,21 +205,23 @@ function assertPassShot(
     z: Math.cos(radians),
   };
   const right: IAutoMovieVector3 = { x: -forward.z, y: 0, z: forward.x };
-  const move = (
+  function move(
     from: IAutoMovieVector3,
     along: number,
     lateral: number,
     y: number = from.y,
-  ): IAutoMovieVector3 => ({
-    ...AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        from,
-        AutoMovieEngineVector3.scale(forward, along),
+  ): IAutoMovieVector3 {
+    return {
+      ...AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          from,
+          AutoMovieEngineVector3.scale(forward, along),
+        ),
+        AutoMovieEngineVector3.scale(right, lateral),
       ),
-      AutoMovieEngineVector3.scale(right, lateral),
-    ),
-    y,
-  });
+      y,
+    };
+  }
   const goalAt: IAutoMovieVector3 = move(RECEIVER_AT, 4, 0.65);
   const goalYaw: number = RECEIVER_YAW + 180;
   const goal: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(

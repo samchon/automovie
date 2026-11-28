@@ -1,7 +1,8 @@
 import type {
   IAutoMovieRecoveryDomainLedger,
-  IAutoMovieRecoveryDomainsDescriptionOperation,
-  IAutoMovieRecoveryNamedDomainsDescriptionOperation,
+  IAutoMovieRecoveryNamedDomainsDescription,
+  IAutoMovieRecoveryReconstruction,
+  IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
 
 import { describeRecoveryNamedDomains } from "./describeRecoveryNamedDomains";
@@ -15,11 +16,11 @@ import { describeRecoveryNamedDomains } from "./describeRecoveryNamedDomains";
  * by this record assembly.
  */
 export function describeRecoveryDomains(
-  input: Parameters<IAutoMovieRecoveryDomainsDescriptionOperation.Operation>[0],
-  result: Parameters<IAutoMovieRecoveryDomainsDescriptionOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryDomainsDescriptionOperation.Operation> {
+  input: IAutoMovieRecoveryTensorFamiliesInput,
+  result: IAutoMovieRecoveryReconstruction,
+): IAutoMovieRecoveryDomainLedger {
   type Member = IAutoMovieRecoveryDomainLedger["members"][number];
-  const named: ReturnType<IAutoMovieRecoveryNamedDomainsDescriptionOperation.Operation> =
+  const named: IAutoMovieRecoveryNamedDomainsDescription.IResult =
     describeRecoveryNamedDomains(input, result);
   const members: Member[] = named.members;
   const owners: Map<string, string> = named.owners;

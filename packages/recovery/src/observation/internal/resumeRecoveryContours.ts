@@ -1,29 +1,28 @@
 import type {
   AutoMovieRecoveryCurveFormat,
-  IAutoMovieMeshPlaneCut,
-  IAutoMovieMeshSectionOrientation,
-  IAutoMoviePlaneFrameConstruction,
+  IAutoMovieMeshPlaneContour,
+  IAutoMoviePlaneFrame,
   IAutoMoviePolylineFit,
   IAutoMovieRecoveryContourResume,
   IAutoMovieRecoveryContourResumeInput,
   IAutoMovieRecoveryContourResumePolicy,
-  IAutoMovieRecoveryMeshIncidencePreparationOperation,
+  IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySavedSection,
-  IAutoMovieRecoverySavedSectionCutsBindingOperation,
+  IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoveryScalarIndex,
-  IAutoMovieRecoverySectionObservationOperation,
+  IAutoMovieRecoverySectionObservation,
 } from "@automovie/interface";
 
 import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
 import { AutoMovieRecoveryScalarIndex } from "../../geometry/AutoMovieRecoveryScalarIndex";
 import { bindRecoverySavedSectionCuts } from "../../geometry/internal/bindRecoverySavedSectionCuts";
-import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
-import { planeFrame } from "../../geometry/internal/planeFrame";
-import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
 import { observeRecoverySection } from "../../geometry/internal/observeRecoverySection";
+import { planeFrame } from "../../geometry/internal/planeFrame";
 import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
+import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
+import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
 
 /*
  * Fit only explicitly failed, rebound raw source contours into a new patch.
@@ -59,32 +58,32 @@ export function resumeRecoveryContours<
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "contour-resume-v1";
   let cancellationRequested: boolean = false;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     cancellationRequested = options.cancelled?.() === true;
     return cancellationRequested;
-  };
+  }
   try {
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before contour resume"],
       };
 
-    const checkpoint: () => void = (): void => {
+    function checkpoint(): void {
       if (cancelled()) throw new Error("Contour resume cancelled");
-    };
-    const progress: (phase: string, done: number, total: number) => void = (
-      phase: string,
-      done: number,
-      total: number,
-    ): void => {
+    }
+    function progress(phase: string, done: number, total: number): void {
       checkpoint();
       options.onProgress?.(phase, done, total);
       checkpoint();
-    };
-    const frame: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> =
-      planeFrame([0, 0, 0], input.axis, input.reference);
+    }
+    const frame: IAutoMoviePlaneFrame = planeFrame(
+      [0, 0, 0],
+      input.axis,
+      input.reference,
+    );
     if (
       ![frame.n, frame.u, frame.v].every(
         (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
@@ -92,7 +91,8 @@ export function resumeRecoveryContours<
     )
       return {
         operator,
-        status: "refused",
+        success: false,
+        type: "refused",
         diagnostics: ["Contour resume frame is unresolved"],
       };
     const physicalFrame: IAutoMovieRecoveryContourResume["frame"] = {
@@ -110,26 +110,32 @@ export function resumeRecoveryContours<
       )
         return {
           operator,
-          status: "refused",
+          success: false,
+          type: "refused",
           diagnostics: [
             `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           ],
         };
     progress("contour-resume-cuts", 0, input.savedSections.length);
-    const prepared: ReturnType<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation> =
+    const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
       (point: [number, number, number]): number =>
         point[0] * frame.n[0] + point[1] * frame.n[1] + point[2] * frame.n[2],
     );
-    const index: ReturnType<IAutoMovieRecoveryScalarIndex.Create> =
+    const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       AutoMovieRecoveryScalarIndex.create(input.triangles, heights);
-    const cut: ReturnType<IAutoMovieMeshPlaneCut.Prepare> = prepareCutExact(
+    const cut: (
+      plane: IAutoMoviePlaneFrame,
+      level: number,
+      candidates?: readonly number[],
+      select?: (triangle: number) => boolean,
+    ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(
       prepared.mesh,
       heights,
       true,
     );
-    const cuts: Map<number, ReturnType<typeof cut>> = new Map();
+    const cuts: Map<number, IAutoMovieMeshPlaneContour[]> = new Map();
     const sections: IAutoMovieRecoveryContourResume["sections"] = [];
     for (const [sectionIndex, saved] of input.savedSections.entries()) {
       checkpoint();
@@ -138,15 +144,20 @@ export function resumeRecoveryContours<
         frame.n[1] * saved.coordinateMm,
         frame.n[2] * saved.coordinateMm,
       ];
-      const contours: ReturnType<typeof cut> = cut(
+      const contours: IAutoMovieMeshPlaneContour[] = cut(
         { ...frame, origin },
         saved.coordinateMm,
         index.cut(saved.coordinateMm),
       );
-      const bound: ReturnType<IAutoMovieRecoverySavedSectionCutsBindingOperation.Operation> =
+      const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
         bindRecoverySavedSectionCuts({ saved, contours, prepared, checkpoint });
-      if (bound.status === "refused")
-        return { operator, status: "refused", diagnostics: [bound.diagnostic] };
+      if (!bound.success)
+        return {
+          operator,
+          success: false,
+          type: "refused",
+          diagnostics: [bound.diagnostic],
+        };
       cuts.set(saved.coordinateMm, contours);
       sections.push(bound.value);
       progress(
@@ -184,10 +195,16 @@ export function resumeRecoveryContours<
       const lineage:
         | (typeof sections)[number]["sourceLineage"][number]
         | undefined = section?.sourceLineage[request.contourIndex];
-      if (!section || !lineage || lineage.publication.kind !== "failed")
+      if (
+        !section ||
+        !lineage ||
+        lineage.publication.success ||
+        lineage.publication.type !== "failed"
+      )
         return {
           operator,
-          status: "refused",
+          success: false,
+          type: "refused",
           diagnostics: [
             `Target ${request.coordinateMm}/${request.contourIndex} is not an original failed raw contour`,
           ],
@@ -197,14 +214,15 @@ export function resumeRecoveryContours<
       if (!policy)
         return {
           operator,
-          status: "refused",
+          success: false,
+          type: "refused",
           diagnostics: [
             `Target artifact ${section.observationIdentity} has no caller-bound actual original policy`,
           ],
         };
-      const raw: ReturnType<typeof cut>[number] = cuts.get(
-        request.coordinateMm,
-      )![request.contourIndex]!;
+      const raw: IAutoMovieMeshPlaneContour = cuts.get(request.coordinateMm)![
+        request.contourIndex
+      ]!;
       const edges: number = raw.closed
         ? raw.pts.length
         : Math.max(0, raw.pts.length - 1);
@@ -227,7 +245,7 @@ export function resumeRecoveryContours<
         plannedSpanUpperBound: upper,
         maxSpans: edges,
         outcome: {
-          kind: "failed",
+          success: false,
           diagnostic: "Target has not been fitted",
           diagnostics: [],
         },
@@ -238,7 +256,8 @@ export function resumeRecoveryContours<
     if (usedPolicies.size !== policies.size)
       return {
         operator,
-        status: "refused",
+        success: false,
+        type: "refused",
         diagnostics: ["Unused original artifact policies are not admitted"],
       };
     const preservedOriginals: IAutoMovieRecoveryContourResume["preservedOriginals"] =
@@ -267,17 +286,20 @@ export function resumeRecoveryContours<
     const fits: IAutoMovieRecoveryContourResume<Format>["fits"] = [];
     const orientations: Map<
       1 | -1,
-      ReturnType<IAutoMovieMeshSectionOrientation.Operation>
+      (
+        plane: IAutoMoviePlaneFrame,
+        polyline: IAutoMovieMeshPlaneContour,
+      ) => number
     > = new Map();
     progress("contour-resume-fit", 0, targets.length);
     for (const [targetIndex, target] of targets.entries()) {
       checkpoint();
-      const raw: ReturnType<typeof cut>[number] = cuts.get(
-        target.coordinateMm,
-      )![target.originalRawContourIndex]!;
+      const raw: IAutoMovieMeshPlaneContour = cuts.get(target.coordinateMm)![
+        target.originalRawContourIndex
+      ]!;
       if (raw.pts.length < (raw.closed ? 3 : 2)) {
         target.outcome = {
-          kind: "failed",
+          success: false,
           diagnostic:
             "Failed raw contour is a degenerate contact; fitting is unsupported",
           diagnostics: [],
@@ -286,7 +308,7 @@ export function resumeRecoveryContours<
         const sign: 1 | -1 = target.originalPolicy.sourceOrientationSign;
         if (!orientations.has(sign))
           orientations.set(sign, sourceOrientation(prepared.mesh, sign));
-        const observed: ReturnType<IAutoMovieRecoverySectionObservationOperation.Operation> =
+        const observed: IAutoMovieRecoverySectionObservation.IResult =
           observeRecoverySection({
             coordinateMm: target.coordinateMm,
             plane: {
@@ -319,18 +341,16 @@ export function resumeRecoveryContours<
             : observed.report.open[0];
         if (fitted) {
           const patchCurveIndex: number = fits.length;
-          fits.push(
-            convertRecoveryCurves(fitted, options.curveFormat),
-          );
+          fits.push(convertRecoveryCurves(fitted, options.curveFormat));
           target.outcome = {
-            kind: "fitted",
+            success: true,
             patchCurveIndex,
             ...(loop ? { winding: loop.winding } : {}),
             diagnostics: [...observed.report.diagnostics],
           };
         } else
           target.outcome = {
-            kind: "failed",
+            success: false,
             diagnostic:
               observed.report.diagnostics.join("; ") ||
               "Failed raw contour produced no fitted curve",
@@ -342,12 +362,13 @@ export function resumeRecoveryContours<
     checkpoint();
     const partial: boolean = targets.some(
       (target: (typeof targets)[number]): boolean =>
-        target.outcome.kind === "failed" ||
+        !target.outcome.success ||
         !fits[target.outcome.patchCurveIndex]!.toleranceMet,
     );
     return {
       operator,
-      status: partial ? "partial" : "complete",
+      success: true,
+      type: partial ? "partial" : "complete",
       value: {
         name: input.name,
         sourceIdentity: input.sourceIdentity,
@@ -373,7 +394,8 @@ export function resumeRecoveryContours<
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested ? "cancelled" : "failed",
+      success: false,
+      type: cancellationRequested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

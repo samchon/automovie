@@ -3,12 +3,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExercise,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { exercise } from "../../exercise/internal/exercise";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -57,7 +56,7 @@ export function exerciseCases(
       "jumpingJack",
     ] as IAutoMovieMotionHumanExercise.Kind[]) {
       const name: string = `exercise-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -84,9 +83,10 @@ export function exerciseCases(
       const bottoms: number[] = [1, 2, 3].map((i: number): number =>
         TouchVerdicts.event(performance, "a", `bottom${i}`),
       );
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
-      const thigh = (t: number, side: AutoMovieHumanSide): number => {
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return performance.bones("a", t).get(bone)!.worldPosition;
+      }
+      function thigh(t: number, side: AutoMovieHumanSide): number {
         const hip: IAutoMovieVector3 = at(t, `${side}UpperLeg`);
         const knee: IAutoMovieVector3 = at(t, `${side}LowerLeg`);
         const d: number = Math.hypot(
@@ -98,9 +98,9 @@ export function exerciseCases(
           (Math.asin(Math.max(-1, Math.min(1, (hip.y - knee.y) / d))) * 180) /
           Math.PI
         );
-      };
+      }
       // How many times a measure dips below its midpoint and comes back, on a 48 Hz grid.
-      const excursions = (measure: (t: number) => number): number => {
+      function excursions(measure: (t: number) => number): number {
         const values: number[] = [];
         for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 48)
           values.push(measure(t));
@@ -111,18 +111,18 @@ export function exerciseCases(
         for (let i: number = 1; i < values.length; i++)
           if (values[i - 1]! >= mid && values[i]! < mid) n++;
         return n;
-      };
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
-      const counted = (label: string, measure: (t: number) => number): void => {
+      function counted(label: string, measure: (t: number) => number): void {
         const n: number = excursions(measure);
         verdicts.push({
           name: `${label} 3 times`,
           passed: n === 3,
           detail: `${n} counted`,
         });
-      };
+      }
       switch (kind) {
         case "squat": {
           counted("hips go down", (t: number): number => at(t, "hips").y);

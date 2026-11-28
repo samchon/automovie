@@ -1,15 +1,10 @@
-import { AutoMovieArchetypeStageBladeCarrier } from "../AutoMovieArchetypeStageBladeCarrier";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageBladeCarrier } from "../AutoMovieArchetypeStageBladeCarrier";
+import { HolsterRecipe } from "./HolsterRecipe";
 import { StageCarrierConstruction } from "./StageCarrierConstruction";
-import { AutoMovieArchetypeHolster } from "../AutoMovieArchetypeHolster";
 
 /*
  * Worn blade carrier silhouette.
@@ -30,17 +25,13 @@ export function createStageBladeCarrier(
   AutoMovieArchetypeStageBladeCarrier.Affordance,
   AutoMovieArchetypeStageBladeCarrier.Dimension
 > {
-  const kind: AutoMovieArchetypeStageBladeCarrier.Kind = ArchetypeDraw.choice(
-    "holster",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageBladeCarrier.KINDS,
-  );
+  const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
   return StageCarrierConstruction(kind, params, seed, (builder, d) => {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const length: number = d.length!;
-    const throat: number = AutoMovieArchetypeHolster.THROAT;
-    const thick: number = d.thickness! + AutoMovieArchetypeHolster.THROAT_LIP;
+    const throat: number = HolsterRecipe.THROAT;
+    const thick: number = d.thickness! + HolsterRecipe.THROAT_LIP;
     builder.box(
       "body",
       v(d.thickness!, length - throat, d.width!),
@@ -49,7 +40,7 @@ export function createStageBladeCarrier(
     );
     builder.box(
       "throat",
-      v(thick, throat, d.width! + AutoMovieArchetypeHolster.THROAT_LIP),
+      v(thick, throat, d.width! + HolsterRecipe.THROAT_LIP),
       v(0, length - throat / 2, 0),
       { color: "#8a8d91" },
     );

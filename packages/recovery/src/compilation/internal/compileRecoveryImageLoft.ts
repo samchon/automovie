@@ -1,6 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   IAutoMovieBicubicAtlasGeometry,
+  IAutoMovieCreateEllipticLoftAtlas,
   IAutoMovieEllipticLoft,
   IAutoMoviePhysicalYInterval,
   IAutoMovieRecoveryImageLoft,
@@ -9,8 +10,6 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { isRecoveryPositiveFinite } from "../../internal/isRecoveryPositiveFinite";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /*
@@ -31,36 +30,21 @@ export function compileRecoveryImageLoft(
     "image-elliptic-loft-v1";
   try {
     if (
-      !recipe ||
-      recipe.family !== "aligned-elliptical-sections" ||
       !recipe.objectId.trim() ||
       !recipe.frame.trim() ||
-      !recipe.loft ||
       !recipe.loft.spans.length ||
-      !recipe.dimensions ||
       ![
         recipe.dimensions.widthScale,
         recipe.dimensions.depthScale,
         recipe.dimensions.heightScale,
-      ].every((value: number): boolean => value >= 0.25 && value <= 4) ||
-      recipe.coverage?.lateralSurface !==
-        "inferred-under-aligned-ellipse-prior" ||
-      recipe.coverage.endCaps !== "unobserved" ||
-      recipe.coverage.interior !== "unobserved" ||
-      recipe.coverage.cameras !== "supplied"
+      ].every((value: number): boolean => value >= 0.25 && value <= 4)
     )
       throw new Error(
-        "invalid-image-recipe: aligned-section coefficients, explicit coverage and admissible independent dimensions required",
+        "invalid-image-recipe: named object and frame, aligned-section spans and admissible independent dimensions required",
       );
-    if (
-      !budget ||
-      !isRecoveryPositiveFinite(budget.tolerance) ||
-      !isRecoveryPositiveSafeInteger(budget.maxCells) ||
-      !Number.isSafeInteger(budget.maxVertices) ||
-      budget.maxVertices < 3
-    )
+    if (budget.tolerance <= 0 || budget.maxCells < 1 || budget.maxVertices < 3)
       throw new Error(
-        "invalid-image-loft-budget: positive finite tolerance and safe cell and vertex caps required (at least three vertices)",
+        "invalid-image-loft-budget: positive tolerance, a cell cap and at least three vertices required",
       );
     const intervals: IAutoMoviePhysicalYInterval[] = scaleRecoveryLoftIntervals(
       recipe.loft.spans,
@@ -80,25 +64,20 @@ export function compileRecoveryImageLoft(
         }),
       ),
     };
-    const atlas: ReturnType<
-      typeof AutoMovieEngineGeometry.createEllipticLoftAtlas
-    > = AutoMovieEngineGeometry.createEllipticLoftAtlas({
-      loft: scaled,
-      topologyDomain: `image-loft:${recipe.objectId}`,
-      tolerance: budget.tolerance,
-      maxCells: budget.maxCells,
-      maxVertices: budget.maxVertices,
-    });
+    const atlas: IAutoMovieCreateEllipticLoftAtlas.IResult =
+      AutoMovieEngineGeometry.createEllipticLoftAtlas({
+        loft: scaled,
+        topologyDomain: `image-loft:${recipe.objectId}`,
+        tolerance: budget.tolerance,
+        maxCells: budget.maxCells,
+        maxVertices: budget.maxVertices,
+      });
     const geometry: IAutoMovieBicubicAtlasGeometry = atlas.geometry;
-    const point: (
+    function point(
       patch: number,
       u: number,
       v: number,
-    ) => [number, number, number] = (
-      patch: number,
-      u: number,
-      v: number,
-    ): [number, number, number] => {
+    ): [number, number, number] {
       const a: number[] = [
         (1 - u) ** 3,
         3 * u * (1 - u) ** 2,
@@ -124,12 +103,8 @@ export function compileRecoveryImageLoft(
           result[2] += weight * control.z;
         }
       return result;
-    };
-    const construction: {
-      id: string;
-      closed: boolean;
-      points: [number, number, number][];
-    }[] = [];
+    }
+    const construction: ICompileRecoveryImageLoftConstructionItem[] = [];
     for (let span: number = 0; span < scaled.spans.length; span++)
       for (let row: number = span === 0 ? 0 : 1; row <= 2; row++) {
         const points: [number, number, number][] = [];
@@ -157,7 +132,8 @@ export function compileRecoveryImageLoft(
     }
     return {
       operator,
-      status: "partial",
+      success: true,
+      type: "partial",
       diagnostics: [
         "Open lateral surface inferred under an aligned-ellipse prior; end caps and interior remain unobserved",
       ],
@@ -188,7 +164,8 @@ export function compileRecoveryImageLoft(
   } catch (failure: unknown) {
     return {
       operator,
-      status: "refused",
+      success: false,
+      type: "refused",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],
@@ -204,4 +181,10 @@ function scale4(
   factor: number,
 ): [number, number, number, number] {
   return [row[0] * factor, row[1] * factor, row[2] * factor, row[3] * factor];
+}
+
+interface ICompileRecoveryImageLoftConstructionItem {
+  id: string;
+  closed: boolean;
+  points: [number, number, number][];
 }

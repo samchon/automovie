@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
+import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 
 /*
  * A planned arm's site that rides another arm of the same plan
- * (`HumanArmTrajectory.ISite.on`), read off where the base and the lead arm's
+ * (`HumanArmTrajectoryModel.ISite.on`), read off where the base and the lead arm's
  * own site put it: a grip on an object both hands hold, in the lead hand's
  * frame, or a touch on a segment of the other arm, in that segment's frame.
  */
@@ -36,11 +36,12 @@ export namespace AutoMovieMotionHumanArmRide {
    * Returns: The ride, without the lead arm's index.
    */
   export function gripped(
-    lead: HumanArmTrajectory.ISite,
-    own: HumanArmTrajectory.ISite,
-  ): Omit<NonNullable<HumanArmTrajectory.ISite["on"]>, "arm"> {
+    lead: HumanArmTrajectoryModel.ISite,
+    own: HumanArmTrajectoryModel.ISite,
+  ): Omit<NonNullable<HumanArmTrajectoryModel.ISite["on"]>, "arm"> {
     const turn: IAutoMovieQuaternion = lead.rotation!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(turn);
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(turn);
     const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       lead.point,
       AutoMovieEngineQuaternion.rotateVector(turn, lead.contact),
@@ -53,7 +54,9 @@ export namespace AutoMovieMotionHumanArmRide {
       ),
       ...(own.rotation === undefined
         ? {}
-        : { rotation: AutoMovieEngineQuaternion.multiply(inverse, own.rotation) }),
+        : {
+            rotation: AutoMovieEngineQuaternion.multiply(inverse, own.rotation),
+          }),
     };
   }
 
@@ -76,7 +79,7 @@ export namespace AutoMovieMotionHumanArmRide {
     bone: AutoMovieHumanoidBone,
     point: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion | undefined,
-  ): Omit<NonNullable<HumanArmTrajectory.ISite["on"]>, "arm"> {
+  ): Omit<NonNullable<HumanArmTrajectoryModel.ISite["on"]>, "arm"> {
     const owner: RidingOwner = bone.endsWith("UpperArm")
       ? "upper"
       : bone.endsWith("LowerArm")
@@ -90,7 +93,9 @@ export namespace AutoMovieMotionHumanArmRide {
       new Set([carried]),
     );
     const by: IAutoMovieResolvedBone = bones.get(carried)!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(by.worldRotation);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      by.worldRotation,
+    );
     const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
       HumanColliders.placed(body, bones).find(
         (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
@@ -109,7 +114,12 @@ export namespace AutoMovieMotionHumanArmRide {
       );
       if (d < least) {
         least = d;
-        normal = AutoMovieEnginePhysics.physicalShapeNormal(segment!.pose, shape, point, normal);
+        normal = AutoMovieEnginePhysics.physicalShapeNormal(
+          segment!.pose,
+          shape,
+          point,
+          normal,
+        );
       }
     }
     return {

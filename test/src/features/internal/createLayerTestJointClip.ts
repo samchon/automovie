@@ -9,7 +9,12 @@ import { keyframe } from "./keyframe";
 import { makeMotion } from "./makeMotion";
 import { makePose } from "./makePose";
 
-/** Build the unchanged one-second layer fixture, including optional deliberate cross-region joint/root leakage. Values and null branches are preserved from test_perform_layer; product masking is observed by its caller, not admitted here. */
+/**
+ * Build the unchanged one-second layer fixture, including optional deliberate
+ * cross-region joint/root leakage. Values and null branches are preserved from
+ * test_perform_layer; product masking is observed by its caller, not admitted
+ * here.
+ */
 export function createLayerTestJointClip(
   bone: AutoMovieHumanoidBone,
   end: number,
@@ -43,11 +48,14 @@ export function createLayerTestJointClip(
   );
 }
 
-/** Allocate the original identity root at X, retaining every original coordinate. */
-const rootAt: (x: number) => IAutoMovieTransform = (
-  x: number,
-): IAutoMovieTransform => ({
-  translation: { x, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+/**
+ * Allocate the original identity root at X, retaining every original
+ * coordinate.
+ */
+function rootAt(x: number): IAutoMovieTransform {
+  return {
+    translation: { x, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}

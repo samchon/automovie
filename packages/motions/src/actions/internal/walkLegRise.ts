@@ -1,7 +1,7 @@
-import {AutoMovieEngineMotionSampling} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { walkLegLow } from "./walkLegLow";
 import { WalkLegRiseData } from "./WalkLegRiseData";
+import { walkLegLow } from "./walkLegLow";
 
 /*
  * The pitch a planted foot's heel rises to so that a room it must keep, which
@@ -63,7 +63,8 @@ export function walkLegRise(
   if (asked === -Infinity) {
     const unreachable =
       beyond ?? ((degrees: number): boolean => room(degrees) === -Infinity);
-    if (unreachable(-WalkLegRiseData.STEEPEST)) return -WalkLegRiseData.STEEPEST;
+    if (unreachable(-WalkLegRiseData.STEEPEST))
+      return -WalkLegRiseData.STEEPEST;
     pitch =
       boundary?.(-WalkLegRiseData.STEEPEST, pitch) ??
       reachBracket(-WalkLegRiseData.STEEPEST, pitch, unreachable);
@@ -71,7 +72,9 @@ export function walkLegRise(
   }
   if (asked >= width || pitch <= -WalkLegRiseData.STEEPEST) return pitch;
   const kept: number =
-    width > 0 ? -AutoMovieEngineMotionSampling.smoothMinimum(-asked, 0, width) : Math.max(asked, 0);
+    width > 0
+      ? -AutoMovieEngineMotionSampling.smoothMinimum(-asked, 0, width)
+      : Math.max(asked, 0);
   // The dip is the first low of the room as the heel rises from the asked
   // pitch: walked down in `SCAN` steps until the room grows again, so it is
   // the one the rise meets first. It is wanted only as an end of the kept
@@ -87,7 +90,11 @@ export function walkLegRise(
     let before: number = asked;
     let lowest: number = pitch;
     let grew: boolean = false;
-    for (let at: number = pitch - WalkLegRiseData.SCAN; at > -WalkLegRiseData.STEEPEST; at -= WalkLegRiseData.SCAN) {
+    for (
+      let at: number = pitch - WalkLegRiseData.SCAN;
+      at > -WalkLegRiseData.STEEPEST;
+      at -= WalkLegRiseData.SCAN
+    ) {
       const value: number = room(at);
       // Pitches the leg cannot stand on lie before the dip, not in it.
       if (value > before && before > -Infinity) {
@@ -116,13 +123,19 @@ export function walkLegRise(
   if (above >= 0) {
     let below: number = -Infinity;
     let stale: RiseStale = 0;
-    for (let k: number = 0; k < 2 * WalkLegRiseData.HALVINGS && high - low > WalkLegRiseData.RESOLVED; k++) {
-      const secant: number =
+    for (
+      let k: number = 0;
+      k < 2 * WalkLegRiseData.HALVINGS && high - low > WalkLegRiseData.RESOLVED;
+      k++
+    ) {
+      const secant: number | null =
         above < Infinity && below > -Infinity
           ? low + ((high - low) * above) / (above - below)
-          : NaN;
+          : null;
       const middle: number =
-        secant > low && secant < high ? secant : (low + high) / 2;
+        secant !== null && secant > low && secant < high
+          ? secant
+          : (low + high) / 2;
       const value: number = room(middle) - kept;
       if (value < 0) {
         high = middle;
@@ -138,7 +151,11 @@ export function walkLegRise(
     }
 
     // A room with a kink can hold one end still; halves close what is left.
-    for (let k: number = 0; k < WalkLegRiseData.HALVINGS && high - low > WalkLegRiseData.RESOLVED; k++) {
+    for (
+      let k: number = 0;
+      k < WalkLegRiseData.HALVINGS && high - low > WalkLegRiseData.RESOLVED;
+      k++
+    ) {
       const middle: number = (low + high) / 2;
       if (room(middle) < kept) high = middle;
       else low = middle;
@@ -147,7 +164,10 @@ export function walkLegRise(
   if (!folds) return low;
   const share: number =
     width > 0 ? Math.min(1, Math.max(0, (width - asked) / width)) : 1;
-  return pitch + (low - pitch) * AutoMovieEngineMotionSampling.minimumJerkShare(share);
+  return (
+    pitch +
+    (low - pitch) * AutoMovieEngineMotionSampling.minimumJerkShare(share)
+  );
 }
 
 /*

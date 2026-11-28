@@ -20,17 +20,15 @@ import { AutoMovieCliCapture, type IAutoMovieCliChromium } from "automovie";
  * @evidence contracts/development/testing.md#independent-expectations Supplies two independent Error instances and the missing-executable diagnostic text. Compares cause identity and requires the exact headless-shell install hint only for the missing-browser case.
  */
 export async function test_cli_capture_chromium_missing(): Promise<void> {
-  const failing: (message: string) => IAutoMovieCliChromium = (
-    message: string,
-  ): IAutoMovieCliChromium => ({
-    launch: async (): Promise<IAutoMovieCliChromium.IBrowser> => {
-      throw new Error(message);
-    },
-  });
-  const failure: (chromium: IAutoMovieCliChromium) => Promise<Error | null> = (
-    chromium: IAutoMovieCliChromium,
-  ): Promise<Error | null> =>
-    AutoMovieCliCapture.launchChromium({
+  function failing(message: string): IAutoMovieCliChromium {
+    return {
+      launch: async (): Promise<IAutoMovieCliChromium.IBrowser> => {
+        throw new Error(message);
+      },
+    };
+  }
+  function failure(chromium: IAutoMovieCliChromium): Promise<Error | null> {
+    return AutoMovieCliCapture.launchChromium({
       chromium,
       backend: "software",
       env: {},
@@ -39,6 +37,7 @@ export async function test_cli_capture_chromium_missing(): Promise<void> {
       .catch((error: unknown): Error | null =>
         error instanceof Error ? error : null,
       );
+  }
 
   // 1. No browser installed.
   const missing: Error | null = await failure(

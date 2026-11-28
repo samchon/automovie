@@ -131,10 +131,11 @@ export namespace lieTogetherDrape {
     partner: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IDrape {
-    const region = (
+    function region(
       name: AutoMovieHumanoidRegion,
-    ): IAutoMovieMotionHumanStrikingBody.IRegionResult =>
-      StrikingBody.region(partner, bones, name);
+    ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
+      return StrikingBody.region(partner, bones, name);
+    }
     // The partner's upper arm away from the floor.
     const top: AutoMovieHumanoidRegion =
       region("upperArmLeft").point.y >= region("upperArmRight").point.y
@@ -145,7 +146,11 @@ export namespace lieTogetherDrape {
       HumanColliders.cast(
         partner,
         bones,
-        AutoMovieEngineVector3.addScaled(on.point, on.normal, partner.measure.chestDepth),
+        AutoMovieEngineVector3.addScaled(
+          on.point,
+          on.normal,
+          partner.measure.chestDepth,
+        ),
         AutoMovieEngineVector3.scale(on.normal, -1),
         2 * partner.measure.chestDepth,
       );
@@ -153,7 +158,11 @@ export namespace lieTogetherDrape {
     // The fingers toward the partner's front, in the palm's plane.
     const front: IAutoMovieVector3 = region("sternum").normal;
     const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(front, normal, -AutoMovieEngineVector3.dot(front, normal)),
+      AutoMovieEngineVector3.addScaled(
+        front,
+        normal,
+        -AutoMovieEngineVector3.dot(front, normal),
+      ),
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.preparePlaced(
@@ -168,7 +177,11 @@ export namespace lieTogetherDrape {
       {
         surface: "palm",
         shape: "flat",
-        point: AutoMovieEngineVector3.addScaled(hit?.point ?? on.point, normal, REST),
+        point: AutoMovieEngineVector3.addScaled(
+          hit?.point ?? on.point,
+          normal,
+          REST,
+        ),
         rotation: HumanHand.align(
           HumanHand.offset(body, side, "palm", "flat"),
           {

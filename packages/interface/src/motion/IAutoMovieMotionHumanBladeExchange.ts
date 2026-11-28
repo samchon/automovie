@@ -34,10 +34,9 @@ export interface IAutoMovieMotionHumanBladeExchange {
    * Set-prop marker or fixed point where the opening motion would finish
    * without the staged block.
    */
-  readonly openingMark: Extract<
-    IAutoMovieMotionTarget,
-    { kind: "point" | "prop" }
-  >;
+  readonly openingMark:
+    | IAutoMovieMotionTarget.IProp
+    | IAutoMovieMotionTarget.IPoint;
 
   /**
    * Follow-through mark for the responding performer. Omit to end their chain

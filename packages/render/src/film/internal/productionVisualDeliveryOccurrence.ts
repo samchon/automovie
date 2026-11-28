@@ -10,11 +10,9 @@ import type { IAutoMovieFilmTimeline } from "@automovie/interface";
  * prepared for one edit no longer joins after a segment moves, changes length
  * or changes shot, and two occurrences of one shot stay distinct.
  */
-export const productionVisualDeliveryOccurrence: (
+export function productionVisualDeliveryOccurrence(
   segment: IAutoMovieFilmTimeline["segments"][number],
   index: number,
-) => string = (
-  segment: IAutoMovieFilmTimeline["segments"][number],
-  index: number,
-): string =>
-  `occurrence:${index}:${segment.startFrame}-${segment.endFrame}:${segment.shot}`;
+): string {
+  return `occurrence:${index}:${segment.startFrame}-${segment.endFrame}:${segment.shot}`;
+}

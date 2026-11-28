@@ -7,7 +7,7 @@ import {
  * The stance plant each foot holds at `localTime`, the contact the next beat
  * keeps that foot on.
  *
- * For admitted finite times and stance bounds, a plant is held when `start <=
+ * For admitted times and stance bounds, a plant is held when `start <=
  * localTime <= end`, both bounds inclusive. When one foot has several held
  * plants, the one with the latest `start` wins, and a later entry wins an
  * equal-start tie. Feet appear in the order their first held plant appears in

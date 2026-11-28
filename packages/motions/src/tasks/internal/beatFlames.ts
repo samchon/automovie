@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -15,17 +19,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanTrunkLean } from "../../handling/internal/HumanTrunkLean";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { beatFlamesBeats } from "./beatFlamesBeats";
 import { BeatFlamesData } from "./BeatFlamesData";
+import { beatFlamesBeats } from "./beatFlamesBeats";
 
 /*
  * Beat flames on a lying partner with a held cloth: a wet sack or a flapper
@@ -90,8 +94,10 @@ function plan(
       AutoMovieEngineQuaternion.inverse(held.frame.rotation),
     ),
   );
-  const working: IAutoMovieMotionHumanHeld.IPointResult =
-    motionHumanHeld.point(held, "face");
+  const working: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+    held,
+    "face",
+  );
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineMath.rotationBetween(
@@ -105,7 +111,10 @@ function plan(
     HumanHand.offset(context.body, side, "grip").point,
     working.point,
   );
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, contact);
+  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    contact,
+  );
   const beats: beatFlamesBeats.IBeats = beatFlamesBeats(p.count, region);
   const count: number = beats.count;
   const down: IAutoMovieVector3 = beats.down;
@@ -139,13 +148,10 @@ function plan(
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
   // Each beat starts raised, comes down to the region at its middle and rises.
-  const face: (seconds: number) => IAutoMovieVector3 = (
-    seconds: number,
-  ): IAutoMovieVector3 => beats.at((seconds - ready) / (done - ready));
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-    context,
-    held,
-  );
+  function face(seconds: number): IAutoMovieVector3 {
+    return beats.at((seconds - ready) / (done - ready));
+  }
+  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
     context.entry.posture,
@@ -160,52 +166,51 @@ function plan(
     context.entry.pose,
     side === "left" ? "right" : "left",
   );
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: {
-        ...HumanTrunkLean.moving(base, forward),
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = HumanTrunkLean.lean(
-            context.body,
-            base.posture(seconds),
-            forward *
-              clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-            // The free arm hangs plumb as the trunk leans over it.
-            [free],
-          );
-          return { ...posture, joints: { ...posture.joints, ...kept.fingers } };
-        },
-      },
-      clock,
-      primitives: [
-        AutoMovieMotionHumanArm.carried({
-          body: context.body,
-          side,
-          from: 0,
-          to: clock.duration,
-          span: { start: 0, ready, relax: done, end: clock.duration },
-          // The whole clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArm.together(
-            context.handover,
-            true,
-            context.tempo,
-          ),
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-          weight: (seconds: number): number =>
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      ...HumanTrunkLean.moving(base, forward),
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = HumanTrunkLean.lean(
+          context.body,
+          base.posture(seconds),
+          forward *
             clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-          goal: (
-            _posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieHumanLimbGoal => ({
-            point: AutoMovieEngineVector3.subtract(face(seconds), lever),
-            rotation,
-            contact,
-            bend,
-          }),
+          // The free arm hangs plumb as the trunk leans over it.
+          [free],
+        );
+        return { ...posture, joints: { ...posture.joints, ...kept.fingers } };
+      },
+    },
+    clock,
+    primitives: [
+      AutoMovieMotionHumanArm.carried({
+        body: context.body,
+        side,
+        from: 0,
+        to: clock.duration,
+        span: { start: 0, ready, relax: done, end: clock.duration },
+        // The whole clock is the law's own, lengthened by a slower tempo.
+        together: AutoMovieMotionHumanArm.together(
+          context.handover,
+          true,
+          context.tempo,
+        ),
+        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        weight: (seconds: number): number =>
+          clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        goal: (
+          _posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieHumanLimbGoal => ({
+          point: AutoMovieEngineVector3.subtract(face(seconds), lever),
+          rotation,
+          contact,
+          bend,
         }),
-      ],
-      contact: "strokeStart",
-    });
+      }),
+    ],
+    contact: "strokeStart",
+  });
   return {
     ...composed,
     hands: [side],

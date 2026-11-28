@@ -19,18 +19,19 @@ import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTo
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { windowSampleTimes } from "../../motion/internal/windowSampleTimes";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
-import { fkReachableBones } from "./fkReachableBones";
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
+import { fkReachableBones } from "./fkReachableBones";
 
 /*
  * Sample admitted contact windows, resolve FK and warn when adjacent foot XZ
  * displacement divided by elapsed seconds exceeds the declared speed. Rates
- * must be finite and positive and contact speed limits finite and nonnegative.
+ * must be positive and contact speed limits nonnegative.
  */
 export function validateFootSkate(
   props: IAutoMovieValidateFootSkate.IProps,
 ): IAutoMovieValidation {
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const suppressed: boolean = props.physicsIntent !== undefined;
   const sampleRate: number = props.sampleRate ?? DEFAULT_SAMPLE_RATE;
   const path: string = props.path ?? "$input";
@@ -58,13 +59,8 @@ export function validateFootSkate(
       const cp: string = `${path}.contacts[${contactIndex}]`;
       const maxHorizontalSpeed: number =
         contact.maxHorizontalSpeed ?? DEFAULT_MAX_HORIZONTAL_SPEED;
-      const speedInvalid: boolean =
-        !Number.isFinite(maxHorizontalSpeed) || maxHorizontalSpeed < 0;
-      const temporalInvalid: boolean = !(
-        contact.start > -Infinity &&
-        contact.end < Infinity &&
-        contact.end > contact.start
-      );
+      const speedInvalid: boolean = maxHorizontalSpeed < 0;
+      const temporalInvalid: boolean = contact.end <= contact.start;
 
       if (!skeletonBones.has(contact.bone))
         collector.push(
@@ -90,14 +86,14 @@ export function validateFootSkate(
         collector.push(
           "temporal",
           cp,
-          `contact window must have finite start/end with end > start, but was [${contact.start}, ${contact.end}]`,
+          `contact window must have end > start, but was [${contact.start}, ${contact.end}]`,
           { start: contact.start, end: contact.end },
         );
       if (speedInvalid)
         collector.push(
           "range",
           `${cp}.maxHorizontalSpeed`,
-          `maxHorizontalSpeed must be a finite number >= 0, but was ${maxHorizontalSpeed}`,
+          `maxHorizontalSpeed must be >= 0, but was ${maxHorizontalSpeed}`,
           maxHorizontalSpeed,
         );
       if (
@@ -109,21 +105,18 @@ export function validateFootSkate(
       )
         return;
 
-      const samples: { time: number; position: IAutoMovieVector3 }[] =
-        sampleWindow(
-          props.motion,
-          props.skeleton,
-          contact,
-          sampleRate,
-          props.jointAxes,
-          props.restFrames,
-          topology,
-        );
+      const samples: IValidateFootSkateSample[] = sampleWindow(
+        props.motion,
+        props.skeleton,
+        contact,
+        sampleRate,
+        props.jointAxes,
+        props.restFrames,
+        topology,
+      );
       for (let index: number = 1; index < samples.length; index++) {
-        const previous: { time: number; position: IAutoMovieVector3 } =
-          samples[index - 1]!;
-        const current: { time: number; position: IAutoMovieVector3 } =
-          samples[index]!;
+        const previous: IValidateFootSkatePrevious = samples[index - 1]!;
+        const current: IValidateFootSkateCurrent = samples[index]!;
         const speed: number = horizontalSpeed(previous, current);
         if (speed > maxHorizontalSpeed && !suppressed)
           collector.warn(
@@ -162,7 +155,7 @@ const DEFAULT_MAX_HORIZONTAL_SPEED: number = 0.02;
  * The caller owns sample wrappers/points; no sampling task or native rig
  * remains.
  */
-const sampleWindow: (
+function sampleWindow(
   motion: IAutoMovieMotion,
   skeleton: IAutoMovieSkeleton,
   contact: IAutoMovieFootContactWindow,
@@ -174,33 +167,23 @@ const sampleWindow: (
     | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     | undefined,
   topology: IAutoMovieSkeletonTopology,
-) => Array<{ time: number; position: IAutoMovieVector3 }> = (
-  motion: IAutoMovieMotion,
-  skeleton: IAutoMovieSkeleton,
-  contact: IAutoMovieFootContactWindow,
-  sampleRate: number,
-  jointAxes:
-    | Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
-    | undefined,
-  restFrames:
-    | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
-    | undefined,
-  topology: IAutoMovieSkeletonTopology,
-): Array<{ time: number; position: IAutoMovieVector3 }> =>
-  windowSampleTimes(contact.start, contact.end, sampleRate).map(
+): Array<ISampleWindowResultItem> {
+  return windowSampleTimes(contact.start, contact.end, sampleRate).map(
     (time: number): { time: number; position: IAutoMovieVector3 } => {
-      const resolved: IAutoMovieResolvedBone | undefined = AutoMovieEngineKinematics.resolvePose(
-        AutoMovieEngineMotionSampling.samplePose(motion, time),
-        skeleton,
-        jointAxes,
-        restFrames,
-        topology,
-      ).find(
-        (bone: IAutoMovieResolvedBone): boolean => bone.bone === contact.bone,
-      );
+      const resolved: IAutoMovieResolvedBone | undefined =
+        AutoMovieEngineKinematics.resolvePose(
+          AutoMovieEngineMotionSampling.samplePose(motion, time),
+          skeleton,
+          jointAxes,
+          restFrames,
+          topology,
+        ).find(
+          (bone: IAutoMovieResolvedBone): boolean => bone.bone === contact.bone,
+        );
       return { time, position: resolved!.worldPosition };
     },
   );
+}
 
 /*
  * Divide XZ displacement magnitude by the two samples' elapsed seconds.
@@ -218,17 +201,14 @@ const sampleWindow: (
  *
  * Only a speed scalar returns; sample rows are not retained.
  */
-const horizontalSpeed: (
-  previous: { time: number; position: IAutoMovieVector3 },
-  current: { time: number; position: IAutoMovieVector3 },
-) => number = (
-  previous: { time: number; position: IAutoMovieVector3 },
-  current: { time: number; position: IAutoMovieVector3 },
-): number => {
+function horizontalSpeed(
+  previous: IHorizontalSpeedPrevious,
+  current: IHorizontalSpeedCurrent,
+): number {
   const dx: number = current.position.x - previous.position.x;
   const dz: number = current.position.z - previous.position.z;
   return Math.hypot(dx, dz) / (current.time - previous.time);
-};
+}
 
 /*
  * Round a diagnostic quantity to three decimals with
@@ -250,5 +230,36 @@ const horizontalSpeed: (
  *
  * Only a number returns and no sampled state is retained.
  */
-const round: (value: number) => number = (value: number): number =>
-  Math.round(value * 1_000) / 1_000;
+function round(value: number): number {
+  return Math.round(value * 1_000) / 1_000;
+}
+
+interface IValidateFootSkateSample {
+  time: number;
+  position: IAutoMovieVector3;
+}
+
+interface IValidateFootSkatePrevious {
+  time: number;
+  position: IAutoMovieVector3;
+}
+
+interface IValidateFootSkateCurrent {
+  time: number;
+  position: IAutoMovieVector3;
+}
+
+interface ISampleWindowResultItem {
+  time: number;
+  position: IAutoMovieVector3;
+}
+
+interface IHorizontalSpeedPrevious {
+  time: number;
+  position: IAutoMovieVector3;
+}
+
+interface IHorizontalSpeedCurrent {
+  time: number;
+  position: IAutoMovieVector3;
+}

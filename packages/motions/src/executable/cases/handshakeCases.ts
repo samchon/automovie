@@ -1,8 +1,15 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { handshake } from "../../handling/internal/handshake";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -55,53 +62,59 @@ export function handshakeCases(): IMotionCaptureCase[] {
       handshake.gap(a, b) +
       handshake.stance(a).sternum +
       handshake.stance(b).sternum;
-    const performance: IAutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-      seed: `handling-handshake-${first}-${second}`,
-      performers: [
-        {
-          subject: "a",
-          body: a,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { level: "trained" },
-        },
-        {
-          subject: "b",
-          body: b,
-          at: { x: 0, y: 0, z: D },
-          yaw: 180,
-          proficiency: { level: "trained" },
-        },
-      ],
-      composition: AutoMovieMotionHumanChain.pair(
-        AutoMovieMotionHumanChain.subject("a").stand({ hold: 0.4 }),
-        AutoMovieMotionHumanChain.subject("b").stand({ hold: 0.4 }),
-      ).handshake().node,
-    });
+    const performance: AutoMovieMotionHumanPerformance.IView =
+      new AutoMovieMotionHumanPerformance({
+        seed: `handling-handshake-${first}-${second}`,
+        performers: [
+          {
+            subject: "a",
+            body: a,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { level: "trained" },
+          },
+          {
+            subject: "b",
+            body: b,
+            at: { x: 0, y: 0, z: D },
+            yaw: 180,
+            proficiency: { level: "trained" },
+          },
+        ],
+        composition: AutoMovieMotionHumanChain.pair(
+          AutoMovieMotionHumanChain.subject("a").stand({ hold: 0.4 }),
+          AutoMovieMotionHumanChain.subject("b").stand({ hold: 0.4 }),
+        ).handshake().node,
+      });
     const segment = performance
       .segments("a")
       .find((x) => x.name === "handshake")!;
-    const at = (event: string): number =>
-      segment.start +
-      segment.plan.events.find((e) => e.name === event)!.share *
-        segment.plan.duration;
+    function at(event: string): number {
+      return (
+        segment.start +
+        segment.plan.events.find((e) => e.name === event)!.share *
+          segment.plan.duration
+      );
+    }
     const clasp: number = at("clasp");
     const release: number = at("release");
     const pump: number = 1 / handshake.FREQUENCY;
-    const palm = (
+    function palm(
       subject: string,
       body: IAutoMovieMotionHumanBody,
       t: number,
-    ): IAutoMovieVector3 =>
-      HumanHand.frame(
+    ): IAutoMovieVector3 {
+      return HumanHand.frame(
         body,
         performance.bones(subject, t),
         "right",
         "palm",
         "flat",
       ).point;
-    const wrist = (subject: string, t: number): IAutoMovieVector3 =>
-      performance.bones(subject, t).get("rightHand")!.worldPosition;
+    }
+    function wrist(subject: string, t: number): IAutoMovieVector3 {
+      return performance.bones(subject, t).get("rightHand")!.worldPosition;
+    }
     const samples: number[] = [];
     for (
       let t: number = segment.entryTime;
@@ -126,7 +139,10 @@ export function handshakeCases(): IMotionCaptureCase[] {
           raised = Math.max(
             raised,
             (Math.acos(
-              Math.max(-1, Math.min(1, -upper.y / AutoMovieEngineVector3.length(upper))),
+              Math.max(
+                -1,
+                Math.min(1, -upper.y / AutoMovieEngineVector3.length(upper)),
+              ),
             ) *
               180) /
               Math.PI,
@@ -150,23 +166,27 @@ export function handshakeCases(): IMotionCaptureCase[] {
         for (const j of performance.pose(subject, t).joints) {
           const c = AutoMovieEngineDefaultHumanoidRom[j.bone];
           if (c !== undefined)
-            overshoot = Math.max(overshoot, AutoMovieEngineKinematics.jointRomOvershoot(j, c));
+            overshoot = Math.max(
+              overshoot,
+              AutoMovieEngineKinematics.jointRomOvershoot(j, c),
+            );
         }
     }
     const meet: number = AutoMovieEngineVector3.distance(
       palm("a", a, clasp),
       palm("b", b, clasp),
     );
-    const sternum = (
+    function sternum(
       subject: string,
       body: IAutoMovieMotionHumanBody,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.regions.sternum,
         performance
           .bones(subject, clasp)
           .get(body.surfaces.regions.sternum.bone)!,
       ).point;
+    }
     const chest: number = Math.hypot(
       sternum("a", a).x - sternum("b", b).x,
       sternum("a", a).z - sternum("b", b).z,

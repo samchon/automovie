@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraClearanceEnvelope,
@@ -26,44 +29,42 @@ import { assertFilmCameraClearanceEvaluation } from "../../internal/assertFilmCa
 import { createModel, createValidMotion } from "../../internal/fixtures";
 import { throwsError as throws } from "../../internal/throwsError";
 
-const identity: (x?: number, y?: number, z?: number) => IAutoMovieTransform = (
+function identity(
   x: number = 0,
   y: number = 0,
   z: number = 0,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const box: (
-  center: IAutoMovieVector3,
-  half?: number,
-) => IFilmCameraClearanceBox = (
+function box(
   center: IAutoMovieVector3,
   half: number = 0.1,
-): IFilmCameraClearanceBox => ({
-  min: { x: center.x - half, y: center.y - half, z: center.z - half },
-  max: { x: center.x + half, y: center.y + half, z: center.z + half },
-});
+): IFilmCameraClearanceBox {
+  return {
+    min: { x: center.x - half, y: center.y - half, z: center.z - half },
+    max: { x: center.x + half, y: center.y + half, z: center.z + half },
+  };
+}
 
-const envelope: (
-  body?: IAutoMovieCameraClearanceEnvelope["body"],
-  parentRig?: IAutoMovieCameraClearanceEnvelope["parentRig"],
-) => IAutoMovieCameraClearanceEnvelope = (
+function envelope(
   body: IAutoMovieCameraClearanceEnvelope["body"] = {
     center: { x: 0, y: 0, z: 0 },
     radius: 0.1,
   },
   parentRig: IAutoMovieCameraClearanceEnvelope["parentRig"] = null,
-): IAutoMovieCameraClearanceEnvelope => ({ body, parentRig });
+): IAutoMovieCameraClearanceEnvelope {
+  return { body, parentRig };
+}
 
-const evaluate: (
-  over?: IFilmCameraClearanceEvaluationOverrides,
-) => ReturnType<typeof AutoMovieEngineFilm.evaluateCameraClearance> = (
+function evaluate(
   over: IFilmCameraClearanceEvaluationOverrides = {},
-): ReturnType<typeof AutoMovieEngineFilm.evaluateCameraClearance> =>
-  AutoMovieEngineFilm.evaluateCameraClearance({
+): ReturnType<typeof AutoMovieEngineFilm.evaluateCameraClearance> {
+  return AutoMovieEngineFilm.evaluateCameraClearance({
     camera: "camera-main",
     envelope: over.envelope ?? envelope(),
     revision: over.revision ?? "revision-7",
@@ -80,11 +81,14 @@ const evaluate: (
         }),
       ),
   });
+}
 
-const runtimeModels: () => IAutoMovieModel[] = (): IAutoMovieModel[] => [
-  { ...createModel(), id: "stickman" },
-  { ...createModel(), id: "knightB" },
-];
+function runtimeModels(): IAutoMovieModel[] {
+  return [
+    { ...createModel(), id: "stickman" },
+    { ...createModel(), id: "knightB" },
+  ];
+}
 
 /**
  * Camera body and parent-rig clearance use sampled interval bounds and a
@@ -180,7 +184,9 @@ export function test_engine_film_camera_clearance(): void {
     "out" | "runtime"
   > & {
     runtime: NonNullable<
-      Parameters<typeof AutoMovieEngineFilm.compileCameraClearanceReports>[0]["runtime"]
+      Parameters<
+        typeof AutoMovieEngineFilm.compileCameraClearanceReports
+      >[0]["runtime"]
     >;
   } = {
     scene: clearStage.scene,
@@ -226,13 +232,15 @@ export function test_engine_film_camera_clearance(): void {
   function inspectAdapter(
     over: IFilmCameraClearanceAdapterOverrides = {},
   ): IFilmCameraClearanceAdapterResult {
-    const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
-    const reports: ReturnType<typeof AutoMovieEngineFilm.compileCameraClearanceReports> =
-      AutoMovieEngineFilm.compileCameraClearanceReports({
-        ...baseAdapterProps,
-        ...over,
-        out,
-      });
+    const out: IAutoMovieViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    const reports: ReturnType<
+      typeof AutoMovieEngineFilm.compileCameraClearanceReports
+    > = AutoMovieEngineFilm.compileCameraClearanceReports({
+      ...baseAdapterProps,
+      ...over,
+      out,
+    });
     return { reports, out };
   }
 

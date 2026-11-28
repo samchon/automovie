@@ -5,8 +5,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { drawingPlaneDistance } from "./drawingPlaneDistance";
 import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon";
+import { drawingPlaneDistance } from "./drawingPlaneDistance";
 
 /*
  * Keep only the part of a triangle soup beyond the cut plane, the side a cut
@@ -21,10 +21,10 @@ import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon"
  * Parameter triangles: World triangles of one drawable.
  * Returns: The kept triangles, in input order, in world metres.
  */
-export const clipDrawingTriangles = (
+export function clipDrawingTriangles(
   frame: IAutoMovieDrawingFrame,
   triangles: readonly IAutoMovieDrawingTriangle[],
-): IAutoMovieDrawingTriangle[] => {
+): IAutoMovieDrawingTriangle[] {
   const kept: IAutoMovieDrawingTriangle[] = [];
   for (const triangle of triangles) {
     const corners: IAutoMovieVector3[] = [triangle.a, triangle.b, triangle.c];
@@ -40,7 +40,11 @@ export const clipDrawingTriangles = (
       if (da <= AutoMovieEngineDrawingEpsilon) polygon.push(corners[index]!);
       if (da * db < 0)
         polygon.push(
-          AutoMovieEngineVector3.lerp(corners[index]!, corners[next]!, da / (da - db)),
+          AutoMovieEngineVector3.lerp(
+            corners[index]!,
+            corners[next]!,
+            da / (da - db),
+          ),
         );
     }
     for (let index: number = 1; index + 1 < polygon.length; ++index)
@@ -51,4 +55,4 @@ export const clipDrawingTriangles = (
       });
   }
   return kept;
-};
+}

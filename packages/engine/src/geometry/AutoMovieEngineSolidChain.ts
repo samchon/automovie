@@ -21,17 +21,18 @@ import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
  * The derivatives are the actual local generating field's total2 combined with
  * frame/lift/relief product rules (`AutoMovieEngineLoftJet.at`). Qualification
  * requires actual native local2 or complete legacy station/basis2, plus the
- * frame derivatives (`AutoMovieEngineLoftJet.carries`). Missing required physical
- * derivatives refuse the surface rather than turning a finite Point0 into a
- * different curve. An unframed layer's exact horizontal frame may be supplied
- * without changing its original scalar owner or compatibility binding.
+ * frame derivatives (`AutoMovieEngineLoftJet.carries`). Missing required
+ * physical derivatives refuse the surface rather than turning a finite Point0
+ * into a different curve. An unframed layer's exact horizontal frame may be
+ * supplied without changing its original scalar owner or compatibility
+ * binding.
  *
  * The producer's explicit orientation is authoritative, including an annulus
  * whose storage origin is not an interior tube axis. Without it, the middle
  * station at phase 0 compares `S_u x S_v` with the section's radial direction,
- * and `mirrored` turns that inferred tube side. Either path requires a finite
- * regular 2-jet at this anchor; this local check does not certify the entire
- * chain against folds or nonfinite values elsewhere.
+ * and `mirrored` turns that inferred tube side. Either path requires a regular
+ * 2-jet at this anchor; this local check does not certify the entire chain
+ * against folds or nonfinite values elsewhere.
  */
 export namespace AutoMovieEngineSolidChain {
   /**
@@ -40,12 +41,12 @@ export namespace AutoMovieEngineSolidChain {
    * as a solid surface.
    *
    * Each unframed layer takes its own plane, the level plane at its height
-   * (`AutoMovieEngineLoftFrame.horizontal`), which is where the chain already draws
-   * it. A chain whose layers all carry their coefficients' curvatures and are
-   * all unframed keeps every coefficient jet, and its planes take their exact
-   * station derivatives (the origin rising 1 mm per mm, the axes fixed), so the
-   * twin is the same surface. Native local2 also permits that exact frame
-   * supply without projection curvatures. Otherwise the source-aware
+   * (`AutoMovieEngineLoftFrame.horizontal`), which is where the chain already
+   * draws it. A chain whose layers all carry their coefficients' curvatures and
+   * are all unframed keeps every coefficient jet, and its planes take their
+   * exact station derivatives (the origin rising 1 mm per mm, the axes fixed),
+   * so the twin is the same surface. Native local2 also permits that exact
+   * frame supply without projection curvatures. Otherwise the source-aware
    * coordinator prepares ordinary fields by their natural spline, preserving
    * native compatibility rows, complete endpoint owners and actual frame
    * sources. This may declare ordinary between-layer interpolation, but never
@@ -114,9 +115,12 @@ export namespace AutoMovieEngineSolidChain {
       if (error instanceof AutoMovieEngineLoftAdmissionError) return null;
       throw error;
     }
-    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.s, j.t);
+    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      j.s,
+      j.t,
+    );
     const size: number = Math.hypot(...normal);
-    if (!(size > 0)) return null;
+    if (size <= 0) return null;
     let sign: 1 | -1;
     if (chain.orientation !== undefined) {
       if (chain.orientation !== 1 && chain.orientation !== -1) return null;
@@ -127,7 +131,7 @@ export namespace AutoMovieEngineSolidChain {
         AutoMovieEngineLoftChain.axis(chain, middle),
       );
       const facing: number = AutoMovieEngineSolidVector.dot(normal, out);
-      if (!(Math.abs(facing) > 0)) return null;
+      if (Math.abs(facing) <= 0) return null;
       sign = facing > 0 !== (chain.mirrored === true) ? 1 : -1;
     }
 
@@ -137,18 +141,22 @@ export namespace AutoMovieEngineSolidChain {
       domain,
       orientation: sign,
       point: (u: number, v: number): AutoMovieVector3Tuple => {
-        if (!(u >= domain[0] && u <= domain[1]))
+        if (u < domain[0] || u > domain[1])
           throw new AutoMovieEngineLoftAdmissionError(
             "The requested point is outside the loft's owned original domain.",
           );
         return AutoMovieEngineLoftChain.point(chain, u, v);
       },
       jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
-        if (!(u >= domain[0] && u <= domain[1]))
+        if (u < domain[0] || u > domain[1])
           throw new AutoMovieEngineLoftAdmissionError(
             "The requested jet is outside the loft's owned original domain.",
           );
-        const q: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(chain, u, v);
+        const q: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+          chain,
+          u,
+          v,
+        );
         return { p: q.p, u: q.s, v: q.t, uu: q.ss, uv: q.st, vv: q.tt };
       },
     };

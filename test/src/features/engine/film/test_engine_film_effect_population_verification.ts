@@ -33,19 +33,17 @@ export function test_engine_film_effect_population_verification(): void {
     IAutoMovieCompiledFilmEffect,
     IAutoMovieCompiledFilmEffect,
   ] = effects as [IAutoMovieCompiledFilmEffect, IAutoMovieCompiledFilmEffect];
-  const verify: (
-    candidate: readonly IAutoMovieCompiledFilmEffect[],
-    current?: IAutoMovieFilmTimeline,
-  ) => string = (
+  function verify(
     candidate: readonly IAutoMovieCompiledFilmEffect[],
     current: IAutoMovieFilmTimeline = timeline,
-  ): string =>
-    filmEffectRefusal((): void =>
+  ): string {
+    return filmEffectRefusal((): void =>
       AutoMovieEngineEffect.verifyProductionFilmEffectPopulation({
         timeline: current,
         effects: candidate,
       }),
     );
+  }
 
   TestValidator.equals(
     "the current population and its empty twin verify",

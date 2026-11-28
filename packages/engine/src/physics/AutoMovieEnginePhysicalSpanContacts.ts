@@ -6,23 +6,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysicalSpanPose } from "./AutoMovieEnginePhysicalSpanPose";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
+import { AutoMovieEnginePhysicalSpanPose } from "./AutoMovieEnginePhysicalSpanPose";
+import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
 import { recordPhysicalContact } from "./internal/recordPhysicalContact";
 
 /** Records the contacts imposed by the body?s disturbance response. */
 export namespace AutoMovieEnginePhysicalSpanContacts {
   /**
    * Record the floor's reaction on a body while its disturbance response plays
-   * (`AutoMovieEnginePhysicalSpanPose.play`), from the response's curves rather than the solver,
-   * the body being kinematic there: each planted foot's share of the pendulum's
-   * reaction (`AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample.reaction`, `loads`) as one
-   * floor contact sample over the substep, its normal impulse the share of the
-   * weight times the substep, at the foot's endpoint moved by the pivot's offset
-   * from the shares' weighted endpoint, so the shares' centre of pressure is the
-   * pivot; and the cache's support wrench at its instants, the reaction asked and
-   * borne whole, horizontal and vertical.
+   * (`AutoMovieEnginePhysicalSpanPose.play`), from the response's curves rather
+   * than the solver, the body being kinematic there: each planted foot's share
+   * of the pendulum's reaction
+   * (`AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample.reaction`,
+   * `loads`) as one floor contact sample over the substep, its normal impulse
+   * the share of the weight times the substep, at the foot's endpoint moved by
+   * the pivot's offset from the shares' weighted endpoint, so the shares'
+   * centre of pressure is the pivot; and the cache's support wrench at its
+   * instants, the reaction asked and borne whole, horizontal and vertical.
    *
    * @param input The simulation's input, the binding, the recovery states, the
    *   substep's time and its cache second, and the receipts with their open
@@ -40,13 +41,14 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     if (!floor) return;
     for (const body of settings.bodies) {
       if (body.mode.kind === "kinematic") continue;
-      const sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample | undefined =
-        AutoMovieEnginePhysicalSpanPose.play(
-          bound,
-          body,
-          input.recovery[body.id],
-          input.instant,
-        );
+      const sample:
+        | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
+        | undefined = AutoMovieEnginePhysicalSpanPose.play(
+        bound,
+        body,
+        input.recovery[body.id],
+        input.instant,
+      );
       if (!sample) continue;
       const bones: string[] = Object.keys(sample.loads);
       const pivot: IAutoMovieVector3 = sample.reaction.point;
@@ -57,11 +59,17 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
         (sum: IAutoMovieVector3, bone: string): IAutoMovieVector3 =>
           AutoMovieEngineVector3.add(
             sum,
-            AutoMovieEngineVector3.scale(sample.feet[bone]!, sample.loads[bone]!),
+            AutoMovieEngineVector3.scale(
+              sample.feet[bone]!,
+              sample.loads[bone]!,
+            ),
           ),
         { x: 0, y: 0, z: 0 },
       );
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pivot, mean);
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pivot,
+        mean,
+      );
       for (const bone of bones) {
         const share: number = sample.loads[bone]!;
         const collider: IAutoMovieContactReceipt["a"] | undefined = [
@@ -70,8 +78,11 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
           (candidate: IAutoMovieContactReceipt["a"]): boolean =>
             candidate.body === body.id && candidate.bone === bone,
         );
-        if (!collider || !(share > 0)) continue;
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(sample.feet[bone]!, offset);
+        if (!collider || share <= 0) continue;
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          sample.feet[bone]!,
+          offset,
+        );
         recordPhysicalContact({
           a: collider,
           b: floor,
@@ -109,7 +120,10 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
               sample.reaction.force,
             ),
           },
-          residual: { force: { x: 0, y: 0, z: 0 }, torque: { x: 0, y: 0, z: 0 } },
+          residual: {
+            force: { x: 0, y: 0, z: 0 },
+            torque: { x: 0, y: 0, z: 0 },
+          },
           pointCount: bones.length,
         });
     }

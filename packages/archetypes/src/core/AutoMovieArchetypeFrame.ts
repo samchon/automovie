@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSweepFrame,
@@ -60,8 +65,7 @@ export namespace AutoMovieArchetypeFrame {
    *   perpendicular to `out`. Absent, a perpendicular is chosen: the world
    *   `+X`, or the world `+Z` when the unit `out` axis has `|x| > 0.9`.
    * @returns The frame, with unit scale.
-   * @throws Error for nonfinite coordinates or zero or represented-parallel
-   *   directions.
+   * @throws Error for zero or represented-parallel directions.
    */
   export function facing(
     at: IAutoMovieVector3,
@@ -73,11 +77,12 @@ export namespace AutoMovieArchetypeFrame {
       (Math.abs(AutoMovieEngineVector3.normalize(out).x) > 0.9
         ? { x: 0, y: 0, z: 1 }
         : { x: 1, y: 0, z: 0 });
-    const basis: IAutoMovieSweepFrame = AutoMovieEngineGeometry.normalizeSurfaceFrame({
-      origin: at,
-      forward: hint,
-      normal: out,
-    });
+    const basis: IAutoMovieSweepFrame =
+      AutoMovieEngineGeometry.normalizeSurfaceFrame({
+        origin: at,
+        forward: hint,
+        normal: out,
+      });
 
     // Archetype +Y is the normal, so the surface side points along -Z.
     return {
@@ -155,7 +160,10 @@ export namespace AutoMovieArchetypeFrame {
   ): IAutoMovieTransform {
     return {
       translation: AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(motion.rotation, frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          motion.rotation,
+          frame.translation,
+        ),
         motion.translation,
       ),
       rotation: AutoMovieEngineQuaternion.normalize(
@@ -198,7 +206,10 @@ export namespace AutoMovieArchetypeFrame {
         AutoMovieEngineQuaternion.multiply(after.rotation, before.rotation),
       ),
       translation: AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(after.rotation, before.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          after.rotation,
+          before.translation,
+        ),
         after.translation,
       ),
     };
@@ -208,8 +219,8 @@ export namespace AutoMovieArchetypeFrame {
    * Rotates about a line fixed in the frame's parent space.
    *
    * @param through A point of the line, metres.
-   * @param direction The line's nonzero direction. Positive angles follow
-   *   the right-hand rule.
+   * @param direction The line's nonzero direction. Positive angles follow the
+   *   right-hand rule.
    * @param degrees The angle.
    * @returns The motion.
    */
@@ -218,10 +229,8 @@ export namespace AutoMovieArchetypeFrame {
     direction: IAutoMovieVector3,
     degrees: number,
   ): IMotion {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      direction,
-      degrees,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(direction, degrees);
     return {
       rotation,
       translation: AutoMovieEngineVector3.subtract(

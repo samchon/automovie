@@ -2,6 +2,8 @@ import type { IAutoMovieConstructionPortField } from "./IAutoMovieConstructionPo
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace IAutoMovieConstructionPortCurve {
+  export type IChart = Pick<ICurve, "addresses" | "inward">;
+
   /**
    * Continuous port boundary in the host chart, with station in millimetres and
    * phase in radians. Its original clock gives the boundary point, inward
@@ -40,22 +42,14 @@ export namespace IAutoMovieConstructionPortCurve {
      * Read the actual host chart point and its first and second derivatives per
      * port clock radian.
      */
-    at: (psi: number) => {
-      point: [number, number];
-      first: [number, number];
-      second: [number, number];
-    };
+    at: (psi: number) => ICurveAtResult;
 
     /**
      * Read the base ellipse's inward chart direction and its first two
      * port-clock derivatives. The station component is −a cos c and phase
      * component is −sense × b sin c.
      */
-    direction: (psi: number) => {
-      d: [number, number];
-      first: [number, number];
-      second: [number, number];
-    };
+    direction: (psi: number) => ICurveDirectionResult;
 
     /**
      * Read the radial foot's clock in [0, 2π) at a host chart station and
@@ -68,5 +62,19 @@ export namespace IAutoMovieConstructionPortCurve {
      * curve. The centre lies inside.
      */
     inside: (u: number, v: number) => boolean;
+  }
+
+  /** The result of `at` of `ICurve`. */
+  export interface ICurveAtResult {
+    point: [number, number];
+    first: [number, number];
+    second: [number, number];
+  }
+
+  /** The result of `direction` of `ICurve`. */
+  export interface ICurveDirectionResult {
+    d: [number, number];
+    first: [number, number];
+    second: [number, number];
   }
 }

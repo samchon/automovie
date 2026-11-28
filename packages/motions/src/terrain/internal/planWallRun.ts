@@ -1,5 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupport, IAutoMovieMotionHumanWallRun, IAutoMovieMotionTarget, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanWallRun,
+  IAutoMovieMotionTarget,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { support } from "../../actions/internal/support";
 import { coverWall } from "../../cover/internal/coverWall";
@@ -8,8 +24,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { planWallRunFlight } from "./planWallRunFlight";
 import { PlanWallRunData } from "./PlanWallRunData";
+import { planWallRunFlight } from "./planWallRunFlight";
 
 /*
  * Use a wall's face as a brief foot support: a wall step plants one foot on the
@@ -40,52 +56,58 @@ export function planWallRun(
     body,
     context.entry.pose,
   );
-  const toe = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-    entry.get(`${side}Toes`)!.worldPosition;
+  function toe(side: AutoMovieHumanSide): IAutoMovieVector3 {
+    return entry.get(`${side}Toes`)!.worldPosition;
+  }
 
   // Points of the face in front of each foot, at a height, a sole off it.
-  const onFace = (
-    side: AutoMovieHumanSide,
-    height: number,
-  ): IAutoMovieVector3 => {
+  function onFace(side: AutoMovieHumanSide, height: number): IAutoMovieVector3 {
     const along: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(toe(side), face.center),
       face.axis,
     );
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(face.center, AutoMovieEngineVector3.scale(face.axis, along)),
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(face.normal, PlanWallRunData.SOLE), { x: 0, y: height, z: 0 }),
+      AutoMovieEngineVector3.add(
+        face.center,
+        AutoMovieEngineVector3.scale(face.axis, along),
+      ),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(face.normal, PlanWallRunData.SOLE),
+        { x: 0, y: height, z: 0 },
+      ),
     );
-  };
+  }
   const staged: Map<string, IAutoMovieVector3> = new Map();
-  const target = (
+  function target(
     key: string,
     point: IAutoMovieVector3,
-  ): IAutoMovieMotionTarget => {
+  ): IAutoMovieMotionTarget {
     staged.set(key, point);
     return { kind: "prop", subject: p.wall, point: key };
-  };
+  }
   // The floor the performer stands on: a foot's target on it is a floor
   // contact, the toes over the point and the sole borne flat on the floor
   // rather than turning about its toes' joint as the body leans in.
   const floor: number = context.entry.posture.root.y;
   // A foot where it stands, or on the face at a height.
-  const foot = (
+  function foot(
     side: AutoMovieHumanSide,
     height?: number,
-  ): IAutoMovieMotionHumanSupport.IContact => ({
-    part: `${side}Foot`,
-    kind: "bear",
-    target:
-      height === undefined
-        ? {
-            kind: "point",
-            frame: "world",
-            at: { ...toe(side), y: floor },
-            normal: { x: 0, y: 1, z: 0 },
-          }
-        : target(`${side}Face${height!.toFixed(3)}`, onFace(side, height!)),
-  });
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part: `${side}Foot`,
+      kind: "bear",
+      target:
+        height === undefined
+          ? {
+              kind: "point",
+              frame: "world",
+              at: { ...toe(side), y: floor },
+              normal: { x: 0, y: 1, z: 0 },
+            }
+          : target(`${side}Face${height!.toFixed(3)}`, onFace(side, height!)),
+    };
+  }
   const takeOff: IAutoMovieMotionHumanSupport.IContact = {
     part: `${trail}Foot`,
     kind: "bear",
@@ -95,7 +117,10 @@ export function planWallRun(
       at: {
         ...AutoMovieEngineVector3.add(
           onFace(trail, 0),
-          AutoMovieEngineVector3.scale(face.normal, PlanWallRunData.STEP_IN * measure.hipHeight),
+          AutoMovieEngineVector3.scale(
+            face.normal,
+            PlanWallRunData.STEP_IN * measure.hipHeight,
+          ),
         ),
         y: floor,
       },
@@ -118,7 +143,10 @@ export function planWallRun(
       prefer: PlanWallRunData.STEPPING,
     },
     {
-      contacts: [foot(lead, PlanWallRunData.FIRST * measure.hipHeight), takeOff],
+      contacts: [
+        foot(lead, PlanWallRunData.FIRST * measure.hipHeight),
+        takeOff,
+      ],
       seconds: PlanWallRunData.BEAT,
       event: "wallStep",
       prefer: PlanWallRunData.STEPPING,
@@ -131,25 +159,30 @@ export function planWallRun(
     // the feet as they enter, whichever way the face's axis runs: a hand
     // sent to the other side crosses the forearms.
     const leftward: number =
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(toe("left"), toe("right")), face.axis) >= 0
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(toe("left"), toe("right")),
+        face.axis,
+      ) >= 0
         ? 1
         : -1;
-    const hand = (
+    function hand(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: `${side}Hand`,
-      kind: "grip",
-      target: target(
-        `${side}Top`,
-        AutoMovieEngineVector3.add(
-          top,
-          AutoMovieEngineVector3.scale(
-            face.axis,
-            (side === "left" ? 1 : -1) * leftward * measure.shoulderHalfWidth,
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: `${side}Hand`,
+        kind: "grip",
+        target: target(
+          `${side}Top`,
+          AutoMovieEngineVector3.add(
+            top,
+            AutoMovieEngineVector3.scale(
+              face.axis,
+              (side === "left" ? 1 : -1) * leftward * measure.shoulderHalfWidth,
+            ),
           ),
         ),
-      ),
-    });
+      };
+    }
     // The push off the wall step carries the body up until its hands catch
     // the top and it hangs from them; the feet then walk onto the face as far
     // below the top as the body hangs from its hands.
@@ -242,9 +275,12 @@ export function planWallRun(
     );
     const normal: number = AutoMovieEngineVector3.dot(line, face.normal);
     const tangent: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(line, AutoMovieEngineVector3.scale(face.normal, normal)),
+      AutoMovieEngineVector3.subtract(
+        line,
+        AutoMovieEngineVector3.scale(face.normal, normal),
+      ),
     );
-    if (!(normal > 0) || tangent / normal > PlanWallRunData.FRICTION)
+    if (normal <= 0 || tangent / normal > PlanWallRunData.FRICTION)
       throw coverWall.refusal(
         "face",
         p.face,
@@ -309,6 +345,9 @@ function topEdge(
   const world: IAutoMovieRigidTransform = reader.frame(context.start);
   return AutoMovieEngineVector3.add(
     world.position,
-    AutoMovieEngineQuaternion.rotateVector(world.rotation, ledge.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      world.rotation,
+      ledge.frame.translation,
+    ),
   );
 }

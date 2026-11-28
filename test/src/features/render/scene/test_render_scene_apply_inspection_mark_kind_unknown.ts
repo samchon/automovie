@@ -1,4 +1,7 @@
-import { type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -85,18 +88,19 @@ export function test_render_scene_apply_inspection_mark_kind_unknown(): void {
   }).restore();
 
   // 3. Bare names under the path grammar.
-  const drawnBy = (pattern: string): number => {
-    const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-      scene: stage,
-      request: InspectionScene.ask({ marks: [pattern] }),
-      marks,
-    });
+  function drawnBy(pattern: string): number {
+    const handle: IAutoMovieRenderInspectionHandle =
+      AutoMovieRenderInspection.apply({
+        scene: stage,
+        request: InspectionScene.ask({ marks: [pattern] }),
+        marks,
+      });
     const count: number =
       InspectionScene.strokes(stage).length +
       InspectionScene.dots(stage).length;
     handle.restore();
     return count;
-  };
+  }
   TestValidator.equals(
     "a bare curve and a bare section select the section curve; joint selects the joint",
     [drawnBy("curve"), drawnBy("section"), drawnBy("joint")],
@@ -104,11 +108,12 @@ export function test_render_scene_apply_inspection_mark_kind_unknown(): void {
   );
 
   // 4. No pattern.
-  const none: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({}),
-    marks,
-  });
+  const none: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({}),
+      marks,
+    });
   TestValidator.equals(
     "without marks patterns nothing is drawn",
     [

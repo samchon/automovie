@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionContext,
@@ -87,11 +90,11 @@ export namespace wireArrest {
           kind: "parameter",
           axis,
           value,
-          reason: `an arrested fall's ${axis} is a positive finite value`,
+          reason: `an arrested fall's ${axis} is a positive value`,
           fix: `give a positive ${axis}`,
         });
     const room: number = top - params.drop - params.stop;
-    if (!(room > 0))
+    if (room <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "stop",
@@ -147,15 +150,18 @@ export namespace wireArrest {
     const caught: number = fall + brake;
     const held: number = caught + HOLD;
     const duration: number = held + lower;
-    const height: (t: number) => number = (t: number): number => {
+    function height(t: number): number {
       if (t <= fall) return top - 0.5 * g * t * t;
       if (t <= caught) {
         const u: number = t - fall;
         return top - params.drop - (speed * u - 0.5 * needed * u * u);
       }
       if (t <= held) return params.stop;
-      return params.stop * (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - held) / lower));
-    };
+      return (
+        params.stop *
+        (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - held) / lower))
+      );
+    }
     return {
       duration,
       events: [

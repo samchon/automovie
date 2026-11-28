@@ -8,9 +8,10 @@
  * an extension without the dot; these premises are not checked here. The guide
  * passes add their pass tag to `ext`.
  */
-export const frameName: (
+export function frameName(
   index: number,
-  ext?: string,
-  pad?: number,
-) => string = (index: number, ext: string = "png", pad: number = 5): string =>
-  `frame_${String(index).padStart(pad, "0")}.${ext}`;
+  ext: string = "png",
+  pad: number = 5,
+): string {
+  return `frame_${String(index).padStart(pad, "0")}.${ext}`;
+}

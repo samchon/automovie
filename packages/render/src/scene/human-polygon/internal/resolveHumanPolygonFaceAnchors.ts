@@ -13,13 +13,15 @@ export function resolveHumanPolygonFaceAnchors(
   geometry: THREE.BufferGeometry,
   box: THREE.Box3,
 ): AutoMovieRenderHumanCartoon.IHeadAnchors | undefined {
-  const projection = (
+  function projection(
     bone: IAutoMovieHumanBindBone,
     head: IAutoMovieHumanBindBone,
-  ): [number, number] => [
-    bone.position[1] - head.position[1],
-    bone.position[2] - head.position[2],
-  ];
+  ): [number, number] {
+    return [
+      bone.position[1] - head.position[1],
+      bone.position[2] - head.position[2],
+    ];
+  }
   const head: IAutoMovieHumanBindBone | undefined = bones.get("head");
   const leftEye: IAutoMovieHumanBindBone | undefined = bones.get("leftEye");
   const rightEye: IAutoMovieHumanBindBone | undefined = bones.get("rightEye");

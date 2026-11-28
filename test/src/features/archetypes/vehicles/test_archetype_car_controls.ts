@@ -56,7 +56,9 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_archetype_car_controls(): void {
   const findings: string[] = [];
-  const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
+  function close(a: number, b: number): boolean {
+    return Math.abs(a - b) <= 1e-9;
+  }
   for (const kind of AutoMovieArchetypeCar.KINDS)
     for (const drive of ["left", "right"] as const)
       for (const seed of [0, 3, 7, 12]) {

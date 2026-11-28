@@ -1,10 +1,10 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
+import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
 import { admitNoiseCoordinate } from "./admitNoiseCoordinate";
 import { admitNoiseOctaves } from "./admitNoiseOctaves";
 import { createGradientNoise3Implementation } from "./createGradientNoise3Implementation";
 import { createRandomImplementation } from "./createRandomImplementation";
-import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
 
 /*
  * Seeded three-dimensional fractal noise in [-1, 1]: a sum of octaves of
@@ -22,7 +22,7 @@ import { AutoMovieEngineRandomBounds } from "./AutoMovieEngineRandomBounds";
  * Parameter octaves: Number of octaves, a positive integer.
  * Parameter roughness: Amplitude ratio between successive octaves, in (0, 1).
  * Returns: The noise, taking coordinates in first-octave lattice cells; it
- * throws naming `x`, `y` or `z` when a coordinate is not finite or its finest
+ * throws naming `x`, `y` or `z` when a coordinate's finest
  * octave coordinate exceeds the bound.
  * Naming `octaves` or `roughness` when either is outside its
  * range, or when `seed` is not sixteen hexadecimal digits.

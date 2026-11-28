@@ -3,14 +3,13 @@ import * as THREE from "three";
 /**
  * One WebGL renderer for every 3D view of a page.
  *
- * A browser keeps a few WebGL contexts at once (Chrome: 16 on a desktop, 8
- * on Android) and drops the oldest beyond that, so a page of cards cannot
- * give each card its own. Here one renderer draws each view in turn into
- * the corner of its own canvas and copies that corner into the view's 2D
- * canvas. Views out of the window are neither posed nor drawn, a view draws
- * only when it says it changed, and `near` and `visibility` let a view wait
- * to load until it comes near or into the window, so a page of cards costs
- * what it shows.
+ * A browser keeps a few WebGL contexts at once (Chrome: 16 on a desktop, 8 on
+ * Android) and drops the oldest beyond that, so a page of cards cannot give
+ * each card its own. Here one renderer draws each view in turn into the corner
+ * of its own canvas and copies that corner into the view's 2D canvas. Views out
+ * of the window are neither posed nor drawn, a view draws only when it says it
+ * changed, and `near` and `visibility` let a view wait to load until it comes
+ * near or into the window, so a page of cards costs what it shows.
  */
 export namespace SharedStage {
   /** One registered view. */
@@ -38,7 +37,10 @@ export namespace SharedStage {
     /** Stop drawing the view. */
     release(): void;
 
-    /** Ask for the view to be drawn on the next frame, as after a change outside `tick`. */
+    /**
+     * Ask for the view to be drawn on the next frame, as after a change outside
+     * `tick`.
+     */
     invalidate(): void;
   }
 
@@ -108,7 +110,8 @@ export namespace SharedStage {
    * costly work only while it is seen and abandons it when scrolled past.
    *
    * @param element The element, such as a view's canvas.
-   * @param changed Called with whether it is in the window, first when observation starts.
+   * @param changed Called with whether it is in the window, first when
+   *   observation starts.
    * @returns What stops watching.
    */
   export function visibility(
@@ -161,7 +164,7 @@ export namespace SharedStage {
   /** Draw every visible view that changed, then ask for the next frame. */
   function loop(): void {
     if (frame !== null) return;
-    const step: (now: number) => void = (now: number): void => {
+    function step(now: number): void {
       frame = null;
       let visible: boolean = false;
       for (const entry of entries.values()) {
@@ -175,13 +178,13 @@ export namespace SharedStage {
         entry.dirty = false;
       }
       if (visible) frame = requestAnimationFrame(step);
-    };
+    }
     frame = requestAnimationFrame(step);
   }
 
   /**
-   * Stop the frame loop and free the renderer when no view is left, its
-   * WebGL context with it, so a page that mounts views again never holds two.
+   * Stop the frame loop and free the renderer when no view is left, its WebGL
+   * context with it, so a page that mounts views again never holds two.
    */
   function stop(): void {
     if (frame !== null) cancelAnimationFrame(frame);

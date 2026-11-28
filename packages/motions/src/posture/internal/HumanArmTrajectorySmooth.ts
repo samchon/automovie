@@ -17,8 +17,9 @@ export function HumanArmTrajectorySmooth(
     (): Float64Array => new Float64Array(band + 1),
   );
   const terms: HumanArmTrajectorySmooth.ITerm[] = [];
-  const variable = (a: number, k: number, f: number): number =>
-    (k - 1) * c.width + c.offset[a]! + f;
+  function variable(a: number, k: number, f: number): number {
+    return (k - 1) * c.width + c.offset[a]! + f;
+  }
   c.free.forEach((free: number[], a: number): void => {
     // Accelerations; a still configuration's among its own waypoints.
     for (let k: number = c.still ? 2 : 0; k < (c.still ? n - 2 : n); ++k)

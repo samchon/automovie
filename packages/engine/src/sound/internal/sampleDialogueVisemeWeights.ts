@@ -29,34 +29,31 @@ export function sampleDialogueVisemeWeights(
     "timeline" | "frame" | "fps"
   >,
 ): IAutoMovieHumanVisemeWeights {
-  if (!(props.fps > 0))
-    throw new Error(
-      "dialogue viseme frame and rate must be finite and positive",
-    );
+  if (props.fps <= 0)
+    throw new Error("dialogue viseme frame and rate must be positive");
   const { ranges }: typeof props.timeline = props.timeline;
 
   // Time constants in frames, so distances in frames divide them directly.
-  const tau: (viseme: AutoMovieViseme) => number = (
-    viseme: AutoMovieViseme,
-  ): number =>
-    (AUTOMOVIE_COARTICULATION.timeConstantSeconds[viseme] ??
-      AUTOMOVIE_COARTICULATION.defaultTimeConstantSeconds) * props.fps;
-  const magnitude: (viseme: AutoMovieViseme) => number = (
-    viseme: AutoMovieViseme,
-  ): number =>
-    AUTOMOVIE_COARTICULATION.magnitude[viseme] ??
-    AUTOMOVIE_COARTICULATION.defaultMagnitude;
+  function tau(viseme: AutoMovieViseme): number {
+    return (
+      (AUTOMOVIE_COARTICULATION.timeConstantSeconds[viseme] ??
+        AUTOMOVIE_COARTICULATION.defaultTimeConstantSeconds) * props.fps
+    );
+  }
+  function magnitude(viseme: AutoMovieViseme): number {
+    return (
+      AUTOMOVIE_COARTICULATION.magnitude[viseme] ??
+      AUTOMOVIE_COARTICULATION.defaultMagnitude
+    );
+  }
   const dominance: Map<AutoMovieViseme, number> = new Map();
-  const add: (viseme: AutoMovieViseme, distance: number) => void = (
-    viseme: AutoMovieViseme,
-    distance: number,
-  ): void => {
+  function add(viseme: AutoMovieViseme, distance: number): void {
     dominance.set(
       viseme,
       (dominance.get(viseme) ?? 0) +
         magnitude(viseme) * Math.exp(-distance / tau(viseme)),
     );
-  };
+  }
 
   const first: IAutoMovieDialogueMouthRange | undefined = ranges[0];
   const last: IAutoMovieDialogueMouthRange | undefined = ranges.at(-1);

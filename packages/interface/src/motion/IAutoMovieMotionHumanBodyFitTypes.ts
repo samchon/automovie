@@ -236,16 +236,31 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
      * support candidate of theirs within the bearing margin of the part's
      * lowest; not when absent.
      */
-    balance?:
-      | boolean
-      | {
-          /**
-           * Patterns selecting which bearing parts contribute support
-           * candidates to the balance hull; matched against each bearing
-           * pattern's source.
-           */
-          parts: readonly RegExp[];
-        };
+    balance?: BalanceInput;
+  }
+
+  export type Balance = IBalanceFeet | IBalanceParts;
+
+  export type BalanceInput = Balance | boolean | ILegacyBalanceParts;
+
+  export interface IBalanceFeet {
+    type: "feet";
+    parts?: never;
+  }
+
+  export interface IBalanceParts {
+    type: "parts";
+
+    /**
+     * Patterns selecting which bearing parts contribute support candidates to
+     * the balance hull; matched against each bearing pattern's source.
+     */
+    parts: readonly RegExp[];
+  }
+
+  export interface ILegacyBalanceParts {
+    type?: never;
+    parts: readonly RegExp[];
   }
 
   /** A world goal or a goal in the current frame of a named bone. */
@@ -318,17 +333,19 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
      * surface it lies on), its turn about that normal left free. None when
      * absent.
      */
-    normal?: {
-      /**
-       * Contact normal direction in the constrained bone's local frame;
-       * HumanFitTargets normalises it before angular comparison.
-       */
-      local: IAutoMovieVector3;
-      /**
-       * Required normal direction in the goal's world, fixed or carried frame,
-       * normalised for comparison.
-       */
-      world: IAutoMovieVector3;
-    };
+    normal?: ITargetGoalNormal;
+  }
+
+  interface ITargetGoalNormal {
+    /**
+     * Contact normal direction in the constrained bone's local frame;
+     * HumanFitTargets normalises it before angular comparison.
+     */
+    local: IAutoMovieVector3;
+    /**
+     * Required normal direction in the goal's world, fixed or carried frame,
+     * normalised for comparison.
+     */
+    world: IAutoMovieVector3;
   }
 }

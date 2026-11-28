@@ -11,6 +11,7 @@ import type {
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
@@ -89,10 +90,10 @@ export function constructionPortRealize(
   /*
    * Keep the diagnostic while discarding every post-checkpoint effect.
    */
-  const fail: (detail: string) => void = (detail: string): void => {
+  function fail(detail: string): void {
     report(node.name, "port", detail);
     AutoMovieEngineConstructionState.restore(body, state, snapshot);
-  };
+  }
   try {
     walk(node.part);
     const index: number | undefined = state.faces.get(node.partFace);
@@ -129,8 +130,9 @@ export function constructionPortRealize(
       node.rails === undefined
         ? undefined
         : (psi: number): number => railField.at(psi)[0];
-    const railAt: (psi: number) => number = (psi: number): number =>
-      profile === undefined ? rail : profile(psi);
+    function railAt(psi: number): number {
+      return profile === undefined ? rail : profile(psi);
+    }
     const [first, last]: [number, number] = part.domain ?? [
       chain.layers[0]!.y,
       chain.layers[chain.layers.length - 1]!.y,
@@ -153,12 +155,16 @@ export function constructionPortRealize(
     const host: IAutoMovieSolidSurface = body.faces[hostIndex]!.surface;
     const n: number = node.count;
     const turn: number = 2 * Math.PI;
-    const clock: (k: number) => number = (k: number): number => (turn * k) / n;
+    function clock(k: number): number {
+      return (turn * k) / n;
+    }
     // The port curve, the one owner of the host's seam: its columns are its samples, the host's hole reads it between them, and the
     // exact band's start edge is the host on it (`AutoMovieEngineConstructionPortCurve.curve`).
-    const portCurve: IAutoMovieConstructionPortCurve.ICurve | string =
-      AutoMovieEngineConstructionPortCurve.curve(node.loop, n, host.period);
-    if (typeof portCurve === "string") return fail(portCurve);
+    const curveResult: ReturnType<
+      typeof AutoMovieEngineConstructionPortCurve.curve
+    > = AutoMovieEngineConstructionPortCurve.curve(node.loop, n, host.period);
+    if (!curveResult.success) return fail(curveResult.reason);
+    const portCurve: IAutoMovieConstructionPortCurve.ICurve = curveResult.value;
     const { addresses: chart, inward }: IAutoMovieConstructionPortCurve.ICurve =
       portCurve;
     const jets: IAutoMovieSolidSurface.IJet[] = chart.map(
@@ -168,10 +174,10 @@ export function constructionPortRealize(
     const loop: Vec3[] = jets.map(
       (j: IAutoMovieSolidSurface.IJet): Vec3 => [j.p[0], j.p[1], j.p[2]],
     );
-    const near: (k: number, L: number) => IAutoMovieBlendCrossJet | string = (
+    function near(
       k: number,
       L: number,
-    ): IAutoMovieBlendCrossJet | string => {
+    ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
       const j: IAutoMovieSolidSurface.IJet = jets[k]!;
       const [du, dv]: [number, number] = inward[k]!;
       const speed: number = AutoMovieEngineSolidVector.norm(
@@ -180,17 +186,23 @@ export function constructionPortRealize(
           [dv, j.v],
         ]),
       );
-      if (!(speed > 0))
-        return `column ${k}: the host's chart direction into the port has no speed`;
-      return AutoMovieEngineSolidRibbon.of(
-        host,
-        chart[k]![0],
-        chart[k]![1],
-        du,
-        dv,
-        L / speed,
-      );
-    };
+      if (speed <= 0)
+        return {
+          success: false,
+          reason: `column ${k}: the host's chart direction into the port has no speed`,
+        };
+      return {
+        success: true,
+        value: AutoMovieEngineSolidRibbon.of(
+          host,
+          chart[k]![0],
+          chart[k]![1],
+          du,
+          dv,
+          L / speed,
+        ),
+      };
+    }
     const outward: Vec3 | null = AutoMovieEngineSolidVector.unit(
       AutoMovieEngineSolidVector.scale(
         AutoMovieEngineSolidVector.cross(jets[0]!.u, jets[0]!.v),
@@ -201,27 +213,28 @@ export function constructionPortRealize(
       return fail(
         "the host's tangent plane at the port's clock origin is degenerate",
       );
-    const band: IAutoMovieConstructionSplitBand.IStrip | string =
-      AutoMovieEngineConstructionSplitBand.strip(
-        node.band,
-        loop,
-        near,
-        outward,
-        {
-          surface: part,
-          station: rail,
-          into,
-          ...(profile === undefined ? {} : { along: profile }),
-        },
-        undefined,
-        node.correspondence ?? "angle",
-        node.ribbons ?? "common",
-      );
-    if (typeof band === "string") return fail(`band ${node.band}: ${band}`);
+    const bandResult = AutoMovieEngineConstructionSplitBand.strip(
+      node.band,
+      loop,
+      near,
+      outward,
+      {
+        surface: part,
+        station: rail,
+        into,
+        ...(profile === undefined ? {} : { along: profile }),
+      },
+      undefined,
+      node.correspondence ?? "angle",
+      node.ribbons ?? "common",
+    );
+    if (!bandResult.success)
+      return fail(`band ${node.band}: ${bandResult.reason}`);
+    const band = bandResult.value;
 
     // The band's face: the exact band on both seams (`AutoMovieEngineConstructionPortBand`), the column strip's own values joined round the
     // loop.
-    const exact: IAutoMovieConstructionBandEdge | string =
+    const built: ReturnType<typeof AutoMovieEngineConstructionPortBand.create> =
       AutoMovieEngineConstructionPortBand.create({
         name: node.band,
         host,
@@ -232,14 +245,12 @@ export function constructionPortRealize(
         length: band.length,
         orientation: band.surface.orientation,
       });
-    if (typeof exact === "string") return fail(`band ${node.band}: ${exact}`);
+    if (!built.success) return fail(`band ${node.band}: ${built.reason}`);
+    const exact: IAutoMovieConstructionBandEdge = built.value;
 
     // A profiled band: the exact band carried in by the profiles' displacement, the profiled column strip less the plain one, its
     // cross sections laid along the exact band's normal. The seams and their readers stay the exact band's.
-    const shaped:
-      | { chain: IAutoMovieLoftChain; surface: IAutoMovieSolidSurface }
-      | string
-      | null =
+    const shapedResult =
       (node.profiles ?? []).length === 0
         ? null
         : AutoMovieEngineConstructionSplitBand.profiled(
@@ -259,7 +270,11 @@ export function constructionPortRealize(
             ),
             exact.surface,
           );
-    if (typeof shaped === "string") return fail(`band ${node.band}: ${shaped}`);
+    // A band without profiles has no profiled result to refuse.
+    if (shapedResult !== null && !shapedResult.success)
+      return fail(`band ${node.band}: ${shapedResult.reason}`);
+    const shaped: IAutoMovieConstructionSplitBand.IProfiled | null =
+      shapedResult === null ? null : shapedResult.value;
     const surface: IAutoMovieSolidSurface =
       shaped === null
         ? exact.surface

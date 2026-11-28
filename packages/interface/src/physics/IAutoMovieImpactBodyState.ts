@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * [0,1]. Material traits drive a deterministic qualitative heuristic.
  */
 export interface IAutoMovieImpactBodyState {
-  /** Finite strictly positive kilograms, admitted by resolveImpact. */
+  /** Strictly positive kilograms, admitted by resolveImpact. */
   mass: number;
 
   /** Borrowed finite world metres/second vector. */

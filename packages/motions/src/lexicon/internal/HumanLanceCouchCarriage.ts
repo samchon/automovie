@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
@@ -41,7 +44,10 @@ export function HumanLanceCouchCarriage(
   const seed: IAutoMovieVector3 =
     Math.abs(d.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
   const p: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(seed, AutoMovieEngineVector3.scale(d, AutoMovieEngineVector3.dot(seed, d))),
+    AutoMovieEngineVector3.subtract(
+      seed,
+      AutoMovieEngineVector3.scale(d, AutoMovieEngineVector3.dot(seed, d)),
+    ),
   );
   const q: IAutoMovieVector3 = AutoMovieEngineVector3.cross(d, p);
   // The forearm at the grasp's angle to the shaft about it, by an angle phi: the elbow one upper arm from the shoulder solves A cos(phi) + B sin(phi) = C.
@@ -50,8 +56,8 @@ export function HumanLanceCouchCarriage(
     AutoMovieEngineVector3.scale(d, fore * Math.cos(alpha)),
   );
   const s: number = fore * Math.sin(alpha);
-  const forearm = (phi: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function forearm(phi: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(d, Math.cos(alpha)),
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
@@ -61,12 +67,14 @@ export function HumanLanceCouchCarriage(
         Math.sin(alpha),
       ),
     );
+  }
   let f: IAutoMovieVector3;
   if (s < 1e-6) f = d;
   else {
     const A: number = AutoMovieEngineVector3.dot(w, p);
     const B: number = AutoMovieEngineVector3.dot(w, q);
-    const C: number = (AutoMovieEngineVector3.dot(w, w) + s * s - upper * upper) / (2 * s);
+    const C: number =
+      (AutoMovieEngineVector3.dot(w, w) + s * s - upper * upper) / (2 * s);
     const R: number = Math.hypot(A, B);
     if (R < 1e-9 || Math.abs(C) > R)
       throw new AutoMovieMotionHumanRefusal({
@@ -95,7 +103,10 @@ export function HumanLanceCouchCarriage(
   );
   // The hand's line onto the forearm, then turned about it until the shaft runs along `d`.
   const onto: IAutoMovieQuaternion = between(arm.line, f);
-  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(onto, shaft);
+  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    onto,
+    shaft,
+  );
   const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     turned,
     AutoMovieEngineVector3.scale(f, AutoMovieEngineVector3.dot(turned, f)),
@@ -105,9 +116,13 @@ export function HumanLanceCouchCarriage(
     AutoMovieEngineVector3.scale(f, AutoMovieEngineVector3.dot(d, f)),
   );
   const roll: number =
-    AutoMovieEngineVector3.length(a) < 1e-9 || AutoMovieEngineVector3.length(b) < 1e-9
+    AutoMovieEngineVector3.length(a) < 1e-9 ||
+    AutoMovieEngineVector3.length(b) < 1e-9
       ? 0
-      : Math.atan2(AutoMovieEngineVector3.dot(f, AutoMovieEngineVector3.cross(a, b)), AutoMovieEngineVector3.dot(a, b));
+      : Math.atan2(
+          AutoMovieEngineVector3.dot(f, AutoMovieEngineVector3.cross(a, b)),
+          AutoMovieEngineVector3.dot(a, b),
+        );
   return {
     hand: {
       point: grip,
@@ -174,7 +189,10 @@ function between(
 ): IAutoMovieQuaternion {
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(from);
   const v: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(to);
-  const dot: number = Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(u, v)));
+  const dot: number = Math.max(
+    -1,
+    Math.min(1, AutoMovieEngineVector3.dot(u, v)),
+  );
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, v);
   if (AutoMovieEngineVector3.length(axis) < 1e-9) {
     if (dot > 0) return AutoMovieEngineQuaternion.identity();

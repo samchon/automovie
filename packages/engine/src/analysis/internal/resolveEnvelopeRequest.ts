@@ -50,10 +50,8 @@ export function resolveEnvelopeRequest(
       `envelope study "${request.id}" names instant "${request.instant}", which the environment context does not declare`,
     );
   if (
-    !(
-      request.indoor.relativeHumidity >= 0 &&
-      request.indoor.relativeHumidity <= 1
-    )
+    request.indoor.relativeHumidity < 0 ||
+    request.indoor.relativeHumidity > 1
   )
     throw new Error(
       `indoor relative humidity must be a fraction within [0, 1], but was ${request.indoor.relativeHumidity}`,
@@ -70,9 +68,9 @@ export function resolveEnvelopeRequest(
       throw new Error(`envelope assembly "${assembly.id}" is declared twice`);
     assemblies.add(assembly.id);
     for (const key of ["interiorFilm", "exteriorFilm", "area"] as const)
-      if (!Number.isFinite(assembly[key]) || assembly[key] <= 0)
+      if (assembly[key] <= 0)
         throw new Error(
-          `envelope assembly "${assembly.id}" ${key} must be a finite number above zero, but was ${assembly[key]}`,
+          `envelope assembly "${assembly.id}" ${key} must be above zero, but was ${assembly[key]}`,
         );
     if (assembly.layers.length === 0)
       throw new Error(
@@ -86,9 +84,9 @@ export function resolveEnvelopeRequest(
         );
       layers.add(layer.id);
       for (const key of ["thickness", "conductivity"] as const)
-        if (!Number.isFinite(layer[key]) || layer[key] <= 0)
+        if (layer[key] <= 0)
           throw new Error(
-            `layer "${layer.id}" ${key} must be a finite number above zero, but was ${layer[key]}`,
+            `layer "${layer.id}" ${key} must be above zero, but was ${layer[key]}`,
           );
     }
   }
@@ -101,16 +99,13 @@ export function resolveEnvelopeRequest(
       throw new Error(
         `thermal bridge "${bridge.id}" runs along assembly "${bridge.assembly}", which the study does not declare`,
       );
-    if (
-      !Number.isFinite(bridge.linearTransmittance) ||
-      bridge.linearTransmittance < 0
-    )
+    if (bridge.linearTransmittance < 0)
       throw new Error(
-        `thermal bridge "${bridge.id}" linear transmittance must be a finite number at or above zero, but was ${bridge.linearTransmittance}`,
+        `thermal bridge "${bridge.id}" linear transmittance must be at or above zero, but was ${bridge.linearTransmittance}`,
       );
-    if (!Number.isFinite(bridge.length) || bridge.length <= 0)
+    if (bridge.length <= 0)
       throw new Error(
-        `thermal bridge "${bridge.id}" length must be a finite number above zero, but was ${bridge.length}`,
+        `thermal bridge "${bridge.id}" length must be above zero, but was ${bridge.length}`,
       );
   }
   assertAnalysisTargets(request.targets);

@@ -51,9 +51,12 @@ export namespace HumanArmTrajectoryPace {
   ): number {
     let most: number = 1;
     x.forEach((arm: readonly (readonly number[])[], a: number): void => {
-      const place = (k: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        placed?.[a]?.[k] ??
-        G.placed(c.setups[a]!, c.frames[a]![k]!, arm[k]!, false);
+      function place(k: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
+        return (
+          placed?.[a]?.[k] ??
+          G.placed(c.setups[a]!, c.frames[a]![k]!, arm[k]!, false)
+        );
+      }
       if (c.n < 2) return;
       let now: IAutoMovieMotionHumanArmGeometry.IPlaced = place(0);
       for (let k: number = 0; k + 1 < c.n; ++k) {

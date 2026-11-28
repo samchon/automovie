@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysicalGeometry as Geometry,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
+  AutoMovieEnginePhysicalGeometry as Geometry,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
@@ -53,7 +53,8 @@ const FIRST_ORDER: number = 2e-5;
  * @evidence contracts/development/testing.md#independent-expectations Clear pairs keep a zero row. A closed-form capsule-axis distance less radius resolves near tangency, and native signed distance gives the comparison for local derivatives.
  */
 export async function test_engine_physics_physical_separation_derivative(): Promise<void> {
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await Geometry.prepare();
   const shapes: IAutoMoviePhysicalShape[] = [
     {
       id: "surface",
@@ -73,7 +74,10 @@ export async function test_engine_physics_physical_separation_derivative(): Prom
       halfLength: 0.15,
       transform: {
         position: { x: 0, y: 0.02, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 30),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 0, z: 1 },
+          30,
+        ),
       },
     },
     {
@@ -83,41 +87,48 @@ export async function test_engine_physics_physical_separation_derivative(): Prom
       halfExtents: { x: 0.1, y: 0.12, z: 0.09 },
       transform: {
         position: { x: -0.02, y: 0, z: 0.01 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 25),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 1, y: 0, z: 0 },
+          25,
+        ),
       },
     },
   ];
   const approach: IAutoMovieVector3 = unit({ x: 1, y: 0.3, z: -0.2 });
   const first: IAutoMovieRigidTransform = {
     position: { x: 0, y: 1, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(unit({ x: 1, y: 2, z: 3 }), 23),
+    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      unit({ x: 1, y: 2, z: 3 }),
+      23,
+    ),
   };
   const findings: string[] = [];
   for (const [index, a] of shapes.entries())
     for (const b of shapes.slice(index)) {
       const label: string = `${a.kind}-${b.kind}`;
-      const place: (distance: number) => IAutoMovieRigidTransform = (
-        distance: number,
-      ): IAutoMovieRigidTransform => ({
-        position: AutoMovieEngineVector3.add(
-          first.position,
-          AutoMovieEngineVector3.scale(approach, distance),
-        ),
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(unit({ x: -2, y: 1, z: 1 }), 41),
-      });
-      const signed: (
+      function place(distance: number): IAutoMovieRigidTransform {
+        return {
+          position: AutoMovieEngineVector3.add(
+            first.position,
+            AutoMovieEngineVector3.scale(approach, distance),
+          ),
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            unit({ x: -2, y: 1, z: 1 }),
+            41,
+          ),
+        };
+      }
+      function signed(
         poseA: IAutoMovieRigidTransform,
         poseB: IAutoMovieRigidTransform,
-      ) => number = (
-        poseA: IAutoMovieRigidTransform,
-        poseB: IAutoMovieRigidTransform,
-      ): number =>
-        geometry.contact(
+      ): number {
+        return geometry.contact(
           collider("a", a, poseA),
           collider("b", b, poseB),
           0,
           10,
         )!.separation;
+      }
       let near: number = 0;
       let far: number = 1;
       for (let iteration: number = 0; iteration < 48; ++iteration) {
@@ -247,7 +258,10 @@ export async function test_engine_physics_physical_separation_derivative(): Prom
       const slid: IAutoMovieRigidTransform = {
         position: AutoMovieEngineVector3.add(
           deep.position,
-          AutoMovieEngineVector3.scale(unit(AutoMovieEngineVector3.cross(normal, { x: 0, y: 1, z: 0 })), 0.6),
+          AutoMovieEngineVector3.scale(
+            unit(AutoMovieEngineVector3.cross(normal, { x: 0, y: 1, z: 0 })),
+            0.6,
+          ),
         ),
         rotation: deep.rotation,
       };
@@ -302,6 +316,9 @@ export async function test_engine_physics_physical_separation_derivative(): Prom
 
   /** Normalize a nonzero direction. */
   function unit(vector: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(vector, 1 / AutoMovieEngineVector3.length(vector));
+    return AutoMovieEngineVector3.scale(
+      vector,
+      1 / AutoMovieEngineVector3.length(vector),
+    );
   }
 }

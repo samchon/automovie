@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "../../kinematics/AutoMovieEngineSwivelJointReadings";
+import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
@@ -53,17 +53,21 @@ import { prepareChainPlant } from "./prepareChainPlant";
 export function fitHingedClosedRoots(
   props: fitHingedClosedRoots.IProps,
 ): fitHingedClosedRoots.ISolved | null {
-  const constraint: IAutoMovieJointConstraint | null = props.end.constraint;
+  const declared: IAutoMovieJointConstraint | null = props.end.constraint;
   if (
     props.end.basis.rotationOrder !== undefined ||
-    constraint === null ||
-    (constraint.swingTwist !== undefined && constraint.swingTwist !== null) ||
-    (constraint.swingDeg !== undefined && constraint.swingDeg !== null)
+    declared === null ||
+    (declared.swingTwist !== undefined && declared.swingTwist !== null) ||
+    (declared.swingDeg !== undefined && declared.swingDeg !== null)
   )
     return null;
-  const immobile: AutoMovieEngineSwivelJointReadings.Axis[] = AutoMovieEngineSwivelJointReadings.AXES.filter(
-    (axis: AutoMovieEngineSwivelJointReadings.Axis): boolean => constraint[axis] === null,
-  );
+  // A hoisted function declaration does not see the narrowing above.
+  const constraint: IAutoMovieJointConstraint = declared;
+  const immobile: AutoMovieEngineSwivelJointReadings.Axis[] =
+    AutoMovieEngineSwivelJointReadings.AXES.filter(
+      (axis: AutoMovieEngineSwivelJointReadings.Axis): boolean =>
+        constraint[axis] === null,
+    );
   if (immobile.length !== 1) return null;
   const found: IAutoMovieHingedArmSwivel.IStop[] | null =
     props.geometry.branches();
@@ -72,7 +76,10 @@ export function fitHingedClosedRoots(
   const basis: IAutoMovieJointAxes = props.end.basis;
   const frame: IAutoMovieRestFrame | undefined = props.end.frame;
   const handed: 1 | -1 =
-    AutoMovieEngineVector3.dot(basis.twist, AutoMovieEngineVector3.cross(basis.flexion, basis.abduction)) >= 0
+    AutoMovieEngineVector3.dot(
+      basis.twist,
+      AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+    ) >= 0
       ? 1
       : -1;
   const axes: readonly IAutoMovieVector3[] = [
@@ -80,51 +87,76 @@ export function fitHingedClosedRoots(
     basis.abduction,
     AutoMovieEngineVector3.scale(basis.twist, handed),
   ];
-  const local = (
+  function local(
     above: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(
+  ): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         props.end.restInverse,
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.multiply(above, lower)),
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(above, lower),
+          ),
           props.rotation,
         ),
       ),
     );
-  const roots = (posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>): number[] => {
+  }
+  function roots(
+    posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+  ): number[] {
     const sampled: IAutoMovieQuaternion[] = SAMPLES.map(
       (swivel: number): IAutoMovieQuaternion => {
-        const at: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-          posed(swivel);
+        const at: ReturnType<
+          ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+        > = posed(swivel);
         return local(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(props.prepared.upper.worldRotation, at.upper),
+            AutoMovieEngineQuaternion.multiply(
+              props.prepared.upper.worldRotation,
+              at.upper,
+            ),
             props.prepared.lowerRotation,
           ),
           at.lower,
         );
       },
     );
-    const entry = (i: number, j: number): IAutoMovieSwivelArcs.ISinusoid =>
-      AutoMovieEngineSwivelArcs.fitted(
-        AutoMovieEngineVector3.dot(axes[i]!, AutoMovieEngineQuaternion.rotateVector(sampled[0]!, axes[j]!)),
-        AutoMovieEngineVector3.dot(axes[i]!, AutoMovieEngineQuaternion.rotateVector(sampled[1]!, axes[j]!)),
-        AutoMovieEngineVector3.dot(axes[i]!, AutoMovieEngineQuaternion.rotateVector(sampled[2]!, axes[j]!)),
+    function entry(i: number, j: number): IAutoMovieSwivelArcs.ISinusoid {
+      return AutoMovieEngineSwivelArcs.fitted(
+        AutoMovieEngineVector3.dot(
+          axes[i]!,
+          AutoMovieEngineQuaternion.rotateVector(sampled[0]!, axes[j]!),
+        ),
+        AutoMovieEngineVector3.dot(
+          axes[i]!,
+          AutoMovieEngineQuaternion.rotateVector(sampled[1]!, axes[j]!),
+        ),
+        AutoMovieEngineVector3.dot(
+          axes[i]!,
+          AutoMovieEngineQuaternion.rotateVector(sampled[2]!, axes[j]!),
+        ),
       );
+    }
     const axis: AutoMovieEngineSwivelJointReadings.Axis = immobile[0]!;
     const distal: boolean = basis.twistPlacement === "distal";
     const neutral: number =
-      AutoMovieEngineSwivelJointReadings.rig({ min: 0, max: 0 }, frame?.[axis])[0] *
-      AutoMovieEngineQuaternion.DEG2RAD;
+      AutoMovieEngineSwivelJointReadings.rig(
+        { min: 0, max: 0 },
+        frame?.[axis],
+      )[0] * AutoMovieEngineQuaternion.DEG2RAD;
     // The reading of each clinical axis, as `AutoMovieEngineSwivelJointReadings.of` gives it.
     if (axis === (distal ? "flexion" : "abduction")) {
-      const sine: IAutoMovieSwivelArcs.ISinusoid = AutoMovieEngineSwivelArcs.scaled(
-        distal ? entry(1, 2) : entry(2, 0),
-        -1,
-      );
-      return AutoMovieEngineSwivelArcs.roots({ ...sine, a: sine.a - Math.sin(neutral) });
+      const sine: IAutoMovieSwivelArcs.ISinusoid =
+        AutoMovieEngineSwivelArcs.scaled(
+          distal ? entry(1, 2) : entry(2, 0),
+          -1,
+        );
+      return AutoMovieEngineSwivelArcs.roots({
+        ...sine,
+        a: sine.a - Math.sin(neutral),
+      });
     }
     const y: IAutoMovieSwivelArcs.ISinusoid =
       axis === "twist" ? entry(1, 0) : distal ? entry(0, 2) : entry(2, 1);
@@ -139,28 +171,30 @@ export function fitHingedClosedRoots(
         -Math.sin(neutral * turn),
       ),
     );
-  };
+  }
 
   // The candidates, in the order the general search meets them.
   const candidates: ICandidate[] = [];
-  const probe = (
+  function probe(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     stop: IAutoMovieHingedArmSwivel.IStop,
     branch: number,
     swivel: number,
-  ): void => {
-    const at: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-      posed(swivel);
+  ): void {
+    const at: ReturnType<
+      ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+    > = posed(swivel);
     const scored: fitHingedClosedRoots.IScore | null = props.score(
       at.upper,
       at.lower,
     );
     if (scored === null || scored.overshoot !== 0) return;
-    const read: IAutoMovieResolvedJointAngles = decomposeJointRotationOnBasis.run(
-      local(scored.above, at.lower),
-      basis,
-      frame,
-    );
+    const read: IAutoMovieResolvedJointAngles =
+      decomposeJointRotationOnBasis.run(
+        local(scored.above, at.lower),
+        basis,
+        frame,
+      );
     const shown: boolean = AutoMovieEngineSwivelJointReadings.AXES.every(
       (axis: AutoMovieEngineSwivelJointReadings.Axis): boolean => {
         const range: IAutoMovieAngleRange | null = constraint[axis];
@@ -185,19 +219,18 @@ export function fitHingedClosedRoots(
         ? scored.deviation
         : scored.deviation + props.error(at.upper, at.lower, scored.above),
     });
-  };
+  }
   const near: IAutoMovieSwivelNear | undefined = props.near;
   if (near !== undefined) {
-    if (!(near.tolerance > 0)) return null;
+    if (near.tolerance <= 0) return null;
     const branch: number = Math.min(near.branch, found.length - 1);
     const stop: IAutoMovieHingedArmSwivel.IStop = found[branch]!;
-    const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> = props.geometry.pose(
-      stop.theta,
-    );
+    const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =
+      props.geometry.pose(stop.theta);
     for (const angle of roots(posed)) {
       const turn: number = angle - near.swivel;
       const delta: number = turn - 360 * Math.round(turn / 360);
-      if (!(Math.abs(delta) < AutoMovieEngineHingedArmSwivel.STEP)) continue;
+      if (Math.abs(delta) >= AutoMovieEngineHingedArmSwivel.STEP) continue;
       probe(
         posed,
         stop,
@@ -241,7 +274,7 @@ export function fitHingedClosedRoots(
     if (
       other !== best &&
       other.overshoot === 0 &&
-      !(other.least > best.deviation + AutoMovieEngineRomTolerance)
+      other.least <= best.deviation + AutoMovieEngineRomTolerance
     )
       return null;
   return {
@@ -291,12 +324,7 @@ export namespace fitHingedClosedRoots {
      * The effector joint: its clinical basis, rest frame, range and the inverse
      * of its rest rotation in the hinged bone's frame.
      */
-    end: {
-      basis: IAutoMovieJointAxes;
-      frame: IAutoMovieRestFrame | undefined;
-      constraint: IAutoMovieJointConstraint | null;
-      restInverse: IAutoMovieQuaternion;
-    };
+    end: IPropsEnd;
 
     /*
      * The candidate's reading by its bone-local upper and lower rotations.
@@ -377,6 +405,14 @@ export namespace fitHingedClosedRoots {
      * The reach's shortfall on that branch, metres.
      */
     shortfall: number;
+  }
+
+  /** The `end` of `IProps`. */
+  export interface IPropsEnd {
+    basis: IAutoMovieJointAxes;
+    frame: IAutoMovieRestFrame | undefined;
+    constraint: IAutoMovieJointConstraint | null;
+    restInverse: IAutoMovieQuaternion;
   }
 }
 

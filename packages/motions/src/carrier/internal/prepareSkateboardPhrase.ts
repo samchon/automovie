@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -19,7 +22,8 @@ import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanSupportCarry } from "./HumanSupportCarry";
-import { HumanSurfaceBoard } from "./HumanSurfaceBoard";
+import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
+import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSkateboardPhraseData } from "./PrepareSkateboardPhraseData";
 
 /*
@@ -51,22 +55,23 @@ export function prepareSkateboardPhrase(
   const pushFoot: IAutoMovieMotionHumanContactWindow["part"] =
     other === "left" ? "leftFoot" : "rightFoot";
   const ground: number = params.ground ?? 0;
-  const board: HumanSurfaceBoard.IDeck = HumanSurfaceBoard.deck(
+  const board: HumanSurfaceBoardContact.IDeck = HumanSurfaceBoardContact.deck(
     context,
     params.on,
   );
   if (lead !== "left" && lead !== "right")
-    HumanSurfaceBoard.refuseBoard(
+    HumanSurfaceBoardContact.refuseBoard(
       params.on,
-      "a finite floor elevation and a leading foot are required",
+      "a floor elevation and a leading foot are required",
     );
-  const phases: typeof prepareSkateboardPhrase.SHARES =
-    prepareSkateboardPhrase.SHARES;
-  const frame = (share: number): IAutoMovieRigidTransform =>
-    board.at(duration * share);
+  const phases: typeof HumanSurfaceBoardData.SKATEBOARD =
+    HumanSurfaceBoardData.SKATEBOARD;
+  function frame(share: number): IAutoMovieRigidTransform {
+    return board.at(duration * share);
+  }
   const initial: IAutoMovieRigidTransform = frame(0);
   const start: IAutoMovieMotionHumanPosture = entry.posture;
-  const entryFoot = (side: AutoMovieHumanSide): IAutoMovieVector3 => {
+  function entryFoot(side: AutoMovieHumanSide): IAutoMovieVector3 {
     if (
       !entry.supports.some(
         ({ part, support }: (typeof entry.supports)[number]): boolean =>
@@ -75,7 +80,7 @@ export function prepareSkateboardPhrase(
           support.subject === params.on,
       )
     )
-      return HumanSurfaceBoard.refuseBoard(
+      return HumanSurfaceBoardContact.refuseBoard(
         params.on,
         "each foot must start on the skateboard",
       );
@@ -87,17 +92,20 @@ export function prepareSkateboardPhrase(
         HumanFoot.offset(body, side, "sole"),
       ),
     );
-    const local: IAutoMovieVector3 = HumanSurfaceBoard.local(initial, contact);
+    const local: IAutoMovieVector3 = HumanSurfaceBoardContact.local(
+      initial,
+      contact,
+    );
     // A preceding prop support can bear at the ball or heel. Start from
     // the displayed sole, then settle the whole sole onto the deck.
     const footDepth: number = Math.abs(HumanFoot.offset(body, side, "sole").y);
     if (Math.abs(local.y - board.centre.y) > footDepth)
-      HumanSurfaceBoard.refuseBoard(
+      HumanSurfaceBoardContact.refuseBoard(
         side,
         "the entered foot is too far from the deck to settle",
       );
     return local;
-  };
+  }
   const enteredFront: IAutoMovieVector3 = entryFoot(lead);
   const enteredRear: IAutoMovieVector3 = entryFoot(other);
   const front: IAutoMovieVector3 = { ...enteredFront, y: board.centre.y };
@@ -107,30 +115,31 @@ export function prepareSkateboardPhrase(
   const rear: IAutoMovieVector3 = board.site("rearStance", "surface");
   const tail: IAutoMovieVector3 = board.site("tailStance", "surface");
   const strike: IAutoMovieVector3 = board.site("tailStrike", "ledge");
-  const wheels: readonly IAutoMovieVector3[] = PrepareSkateboardPhraseData.WHEELS.map(
-    (wheel: string): IAutoMovieVector3 => board.site(wheel, "ledge"),
-  );
+  const wheels: readonly IAutoMovieVector3[] =
+    PrepareSkateboardPhraseData.WHEELS.map(
+      (wheel: string): IAutoMovieVector3 => board.site(wheel, "ledge"),
+    );
   board.plant(rear, "rearStance");
   board.plant(tail, "tailStance");
 
-  const checkGround = (
+  function checkGround(
     share: number,
     sites: readonly IAutoMovieVector3[],
     name: string,
-  ): void => {
+  ): void {
     const placement: IAutoMovieRigidTransform = frame(share);
     if (
       sites.some(
         (site: IAutoMovieVector3): boolean =>
-          Math.abs(HumanSurfaceBoard.world(placement, site).y - ground) >
-          HumanSurfaceBoard.GAP,
+          Math.abs(HumanSurfaceBoardContact.world(placement, site).y - ground) >
+          HumanSurfaceBoardContact.GAP,
       )
     )
-      HumanSurfaceBoard.refuseBoard(
+      HumanSurfaceBoardContact.refuseBoard(
         name,
         "the authored board misses the named street plane",
       );
-  };
+  }
   for (const share of [0, phases.push, phases.recover, phases.stance])
     checkGround(share, wheels, "wheels");
   checkGround(phases.tail, [strike], "tailStrike");
@@ -139,10 +148,11 @@ export function prepareSkateboardPhrase(
   if (
     [...wheels, strike].some(
       (site: IAutoMovieVector3): boolean =>
-        HumanSurfaceBoard.world(top, site).y <= ground + HumanSurfaceBoard.GAP,
+        HumanSurfaceBoardContact.world(top, site).y <=
+        ground + HumanSurfaceBoardContact.GAP,
     )
   )
-    HumanSurfaceBoard.refuseBoard(
+    HumanSurfaceBoardContact.refuseBoard(
       params.on,
       "the board has no unsupported aerial phase",
     );
@@ -154,28 +164,33 @@ export function prepareSkateboardPhrase(
     HumanFoot.offset(body, other, "toe"),
   );
   const pushDeck: IAutoMovieVector3 = {
-    x: board.centre.x + outside * (board.width / 2 + PrepareSkateboardPhraseData.PUSH_MARGIN * footLength),
+    x:
+      board.centre.x +
+      outside *
+        (board.width / 2 +
+          PrepareSkateboardPhraseData.PUSH_MARGIN * footLength),
     y: rear.y,
     z: rear.z,
   };
   const pushFrame: IAutoMovieRigidTransform = frame(phases.push);
   const pushPoint: IAutoMovieVector3 = {
-    ...HumanSurfaceBoard.world(pushFrame, pushDeck),
+    ...HumanSurfaceBoardContact.world(pushFrame, pushDeck),
     y: ground,
   };
-  const boardRotation = (
+  function boardRotation(
     placement: IAutoMovieRigidTransform,
     side: AutoMovieHumanSide,
-  ): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(
+  ): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
         placement.rotation,
         AutoMovieEngineQuaternion.inverse(initial.rotation),
       ),
       entry.feet[side].rotation,
     );
+  }
   const pushRotation: IAutoMovieQuaternion = HumanFoot.rotation(
-    HumanSurfaceBoard.heading(boardRotation(pushFrame, other)),
+    HumanSurfaceBoardContact.heading(boardRotation(pushFrame, other)),
     0,
   );
   const support: IAutoMovieMotionHumanContactWindow.Support = {
@@ -183,27 +198,44 @@ export function prepareSkateboardPhrase(
     subject: params.on,
   };
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    HumanSurfaceBoard.plant(leadFoot, phases.settle, phases.lift, support),
-    HumanSurfaceBoard.plant(pushFoot, phases.settle, phases.step, support),
-    HumanSurfaceBoard.plant(pushFoot, phases.push, phases.recover, {
+    HumanSurfaceBoardContact.plant(
+      leadFoot,
+      phases.settle,
+      phases.lift,
+      support,
+    ),
+    HumanSurfaceBoardContact.plant(
+      pushFoot,
+      phases.settle,
+      phases.step,
+      support,
+    ),
+    HumanSurfaceBoardContact.plant(pushFoot, phases.push, phases.recover, {
       kind: "ground",
       height: ground,
     }),
-    HumanSurfaceBoard.plant(pushFoot, phases.stance, phases.load, support),
-    HumanSurfaceBoard.plant(pushFoot, phases.pop, phases.lift, support),
-    HumanSurfaceBoard.plant(leadFoot, phases.land, 1, support),
-    HumanSurfaceBoard.plant(pushFoot, phases.land, 1, support),
+    HumanSurfaceBoardContact.plant(
+      pushFoot,
+      phases.stance,
+      phases.load,
+      support,
+    ),
+    HumanSurfaceBoardContact.plant(pushFoot, phases.pop, phases.lift, support),
+    HumanSurfaceBoardContact.plant(leadFoot, phases.land, 1, support),
+    HumanSurfaceBoardContact.plant(pushFoot, phases.land, 1, support),
   ];
   const lowerForPush: ReturnType<typeof lowerHumanPosture.prepare> =
     lowerHumanPosture.prepare(body);
 
-  const posture = (seconds: number): IAutoMovieMotionHumanPosture => {
+  function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const share: number = Math.max(0, Math.min(1, seconds / duration));
     const placed: IAutoMovieRigidTransform = frame(share);
-    const at = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      HumanSurfaceBoard.world(placed, point);
-    const fade = (from: number, to: number): number =>
-      HumanSurfaceBoard.ease(share, from, to);
+    function at(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return HumanSurfaceBoardContact.world(placed, point);
+    }
+    function fade(from: number, to: number): number {
+      return HumanSurfaceBoardContact.ease(share, from, to);
+    }
     const moving: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
       HumanSupportCarry(
         (time: number): IAutoMovieRigidTransform =>
@@ -217,7 +249,8 @@ export function prepareSkateboardPhrase(
     const takeoff: number =
       fade(phases.lift, phases.apex) - fade(phases.apex, phases.land);
     const settled: number = fade(0, phases.settle);
-    const toeClearance: number = PrepareSkateboardPhraseData.TOE_CLEARANCE * footLength;
+    const toeClearance: number =
+      PrepareSkateboardPhraseData.TOE_CLEARANCE * footLength;
     const tailFoot: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       rear,
       tail,
@@ -294,14 +327,14 @@ export function prepareSkateboardPhrase(
       AutoMovieHumanSide,
       Omit<IAutoMovieHumanLimbGoal, "bend">
     > = {
-      left: HumanSurfaceBoard.ankle(
+      left: HumanSurfaceBoardContact.ankle(
         body,
         "left",
         feet.left,
         footRotations.left,
         false,
       ),
-      right: HumanSurfaceBoard.ankle(
+      right: HumanSurfaceBoardContact.ankle(
         body,
         "right",
         feet.right,
@@ -344,7 +377,7 @@ export function prepareSkateboardPhrase(
       };
     }
     return { ...moving, root, limbs: { ...moving.limbs, ...limbs } };
-  };
+  }
   return {
     duration,
     events: Object.entries(phases).map(
@@ -357,27 +390,4 @@ export function prepareSkateboardPhrase(
     physicalWindow: null,
     posture,
   };
-}
-
-/*
- * The staged skateboard cue shares, in story order.
- */
-export namespace prepareSkateboardPhrase {
-  /*
-   * Film-phase shares. Individual athletes retain the same contact order.
-   */
-  export const SHARES = {
-    settle: 0.04,
-    step: 0.06,
-    push: 0.14,
-    recover: 0.24,
-    stance: 0.37,
-    load: 0.44,
-    pop: 0.5,
-    tail: 0.54,
-    lift: 0.54,
-    apex: 0.65,
-    land: 0.79,
-    absorb: 0.87,
-  } as const;
 }

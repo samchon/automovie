@@ -1,4 +1,7 @@
-import { AutoMovieEngineSequence, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineSequence,
+} from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieCompileAttach,
@@ -52,18 +55,22 @@ export function test_engine_film_attachment_local_offset(): void {
     shotDuration: 2,
   };
   const clip: IAutoMovieClip = AutoMovieEngineFilm.compileAttach(input);
-  const matches = (
+  function matches(
     values: readonly number[],
     expected: readonly number[],
-  ): boolean =>
-    values.length === expected.length &&
-    values.every((value: number, index: number): boolean =>
-      nclose(value, expected[index]!, OFFSET_ROUNDING),
+  ): boolean {
+    return (
+      values.length === expected.length &&
+      values.every((value: number, index: number): boolean =>
+        nclose(value, expected[index]!, OFFSET_ROUNDING),
+      )
     );
+  }
   TestValidator.predicate(
     "the bone-local offset is already in the correct world frame at each end",
     [0.5, 1.5].every((seconds: number): boolean => {
-      const channels: ReturnType<typeof AutoMovieEngineSequence.sampleClip> = AutoMovieEngineSequence.sampleClip(clip, seconds);
+      const channels: ReturnType<typeof AutoMovieEngineSequence.sampleClip> =
+        AutoMovieEngineSequence.sampleClip(clip, seconds);
       return (
         matches(channels.get("node:lantern:translation")!.value, [3, 1, -1]) &&
         matches(
@@ -82,11 +89,15 @@ export function test_engine_film_attachment_local_offset(): void {
   TestValidator.predicate(
     "a ridden frame replaces the staged parent only where its reader supplies one",
     matches(
-      AutoMovieEngineSequence.sampleClip(ridden, 0.5).get("node:lantern:translation")!.value,
+      AutoMovieEngineSequence.sampleClip(ridden, 0.5).get(
+        "node:lantern:translation",
+      )!.value,
       [3, 1, -1],
     ) &&
       matches(
-        AutoMovieEngineSequence.sampleClip(ridden, 1.5).get("node:lantern:translation")!.value,
+        AutoMovieEngineSequence.sampleClip(ridden, 1.5).get(
+          "node:lantern:translation",
+        )!.value,
         [0, 3, -1],
       ),
   );

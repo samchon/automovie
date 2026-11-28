@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -116,14 +116,10 @@ export namespace step {
    * Parameter body: The body.
    * Returns: Seconds.
    */
-  export function period(body: {
-    measure: Pick<
-      IAutoMovieMotionHumanActionContext["body"]["measure"],
-      "hipHeight"
-    >;
-  }): number {
+  export function period(body: IPeriodBody): number {
     return (
-      PERIOD * Math.sqrt(body.measure.hipHeight / AutoMovieEngineGravity.STANDARD)
+      PERIOD *
+      Math.sqrt(body.measure.hipHeight / AutoMovieEngineGravity.STANDARD)
     );
   }
 
@@ -214,10 +210,10 @@ export namespace step {
     const planted: IPlants = supportWindows(first, count, support);
 
     // A foot's progress: whole steps done plus the current step's share.
-    const progress = (
+    function progress(
       side: AutoMovieHumanSide,
       t: number,
-    ): IPlanProgressResult => {
+    ): IPlanProgressResult {
       const k: number = Math.min(count - 1, Math.floor(t / stride));
       const local: number = (t - k * stride) / stride;
       const [a, b] = (k === 0 ? planted.opening : planted.windows)[side];
@@ -232,7 +228,7 @@ export namespace step {
         share: s,
         first: k === 0,
       };
-    };
+    }
     const events: IAutoMovieMotionEvent[] = Array.from(
       { length: count },
       (_: unknown, k: number): IAutoMovieMotionEvent => ({
@@ -279,7 +275,10 @@ export namespace step {
         const posture: IAutoMovieMotionHumanPosture = lowerHumanPosture(
           body,
           {
-            root: AutoMovieEngineVector3.add(entry.root, AutoMovieEngineVector3.scale(unit, carried)),
+            root: AutoMovieEngineVector3.add(
+              entry.root,
+              AutoMovieEngineVector3.scale(unit, carried),
+            ),
             yaw: entry.yaw,
             pitch: entry.pitch,
             roll: entry.roll,
@@ -386,6 +385,14 @@ export namespace step {
           });
       }
     return { windows, opening, contacts };
+  }
+
+  /** The `body` argument of `period`. */
+  export interface IPeriodBody {
+    measure: Pick<
+      IAutoMovieMotionHumanActionContext["body"]["measure"],
+      "hipHeight"
+    >;
   }
 }
 

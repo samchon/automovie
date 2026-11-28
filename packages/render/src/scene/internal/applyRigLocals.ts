@@ -14,7 +14,7 @@ import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
  * model in its parent's frame. Every written scale becomes one.
  *
  * The map must contain exactly the target's mapped bone slots. Before any
- * mutation, rejects missing or extra slots, nonfinite components, malformed
+ * mutation, rejects missing or extra slots, malformed
  * tuples and quaternions whose squared norm differs from one by over 1e-6. An
  * empty map is valid for a nonrigged target. No quaternion is normalized.
  *
@@ -55,7 +55,7 @@ export function applyRigLocals(
 /*
  * Refuse a malformed local before the adapter begins mutating its target.
  *
- * Principled implementation: Checks exact tuple lengths, finite components and
+ * Principled implementation: Checks exact tuple lengths and
  * squared quaternion norm with a 1e-6 admission tolerance, preserving rather
  * than normalizing admitted evaluator output. Clear and simple design: Shares
  * root and bone validation so one policy guards the complete update. Prohibited
@@ -76,7 +76,7 @@ function validateLocal(local: IAutoMovieRigLocalTransform, name: string): void {
     Math.abs(q[0] ** 2 + q[1] ** 2 + q[2] ** 2 + q[3] ** 2 - 1) > 1e-6
   )
     throw new Error(
-      `Invalid rig local "${name}": expected finite metric TR and a unit quaternion`,
+      `Invalid rig local "${name}": expected metric TR and a unit quaternion`,
     );
 }
 

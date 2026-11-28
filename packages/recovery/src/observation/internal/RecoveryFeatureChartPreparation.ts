@@ -18,20 +18,18 @@ import { RecoveryMultiBoundaryChart as M } from "./RecoveryMultiBoundaryChart";
  * stay unsupported.
  */
 export function RecoveryFeatureChartPreparation(
-  input: Parameters<IAutoMovieRecoveryFeatureChartPreparation.Operation>[0],
-): ReturnType<IAutoMovieRecoveryFeatureChartPreparation.Operation> {
+  input: IAutoMovieRecoveryFeatureChartPreparation.IInput,
+): IAutoMovieRecoveryFeatureChartPreparation.IResult {
   if (input.maxCharts < 0)
     throw new Error(
       "Feature preparation needs an explicit remaining chart budget",
     );
-  const cut: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation> =
-      F(input),
-    charts: ReturnType<IAutoMovieRecoveryFeatureChartPreparation.Operation>["charts"] =
-      [],
-    unsupported: ReturnType<IAutoMovieRecoveryFeatureChartPreparation.Operation>["unsupported"] =
+  const cut: IAutoMovieRecoveryFeatureChartCuts.IResult = F(input),
+    charts: IAutoMovieRecoveryFeatureChartPreparation.IResult["charts"] = [],
+    unsupported: IAutoMovieRecoveryFeatureChartPreparation.IResult["unsupported"] =
       [];
   for (let i: number = 0; i < cut.charts.length; i++) {
-    const chart: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["charts"][number] =
+    const chart: IAutoMovieRecoveryFeatureChartCuts.IResult["charts"][number] =
         cut.charts[i]!,
       name: string = `${input.name}.feature.${i}`;
     try {
@@ -54,13 +52,12 @@ export function RecoveryFeatureChartPreparation(
             ],
           ),
         );
-        const disk: ReturnType<IAutoMovieRecoveryMultiBoundaryChart.Operation> =
-          M({
-            verticesMm,
-            triangles,
-            vertexKeys: chart.occurrenceKeys,
-            cycles: chart.cycles,
-          });
+        const disk: IAutoMovieRecoveryMultiBoundaryChart.Result = M({
+          verticesMm,
+          triangles,
+          vertexKeys: chart.occurrenceKeys,
+          cycles: chart.cycles,
+        });
         verticesMm = disk.verticesMm;
         triangles = disk.triangles;
         physicalKeys = disk.vertexKeys.map(
@@ -70,7 +67,7 @@ export function RecoveryFeatureChartPreparation(
         if (physicalKeys.some((key: string): boolean => !key))
           throw new Error("An auxiliary cut lost original physical identity");
       }
-      const disk: ReturnType<IAutoMovieRecoveryDiskChart.Operation> = D({
+      const disk: IAutoMovieRecoveryDiskChart.Result = D({
         verticesMm,
         triangles,
         vertexKeys: physicalKeys,

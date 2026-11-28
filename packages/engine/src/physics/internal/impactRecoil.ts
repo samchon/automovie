@@ -25,17 +25,12 @@ import { getConstraint } from "../../rom/internal/getConstraint";
  * The caller maps an IAutoMovieImpact's impulse to the `push`
  * magnitude.
  */
-export const impactRecoil: (
-  push: IAutoMovieRecoilPush,
-  chain: AutoMovieHumanoidBone[],
-  skeleton: IAutoMovieSkeleton,
-  falloff?: number,
-) => IAutoMoviePose = (
+export function impactRecoil(
   push: IAutoMovieRecoilPush,
   chain: AutoMovieHumanoidBone[],
   skeleton: IAutoMovieSkeleton,
   falloff: number = 0.6,
-): IAutoMoviePose => {
+): IAutoMoviePose {
   if (falloff < 0 || falloff > 1)
     throw new RangeError(
       `impact recoil falloff must be within [0, 1], but was ${falloff}`,
@@ -65,7 +60,7 @@ export const impactRecoil: (
     },
   );
   return { skeleton: skeleton.id, root: null, joints };
-};
+}
 
 /*
  * Scale one input deflection down the recoil chain. An absent or zero push is

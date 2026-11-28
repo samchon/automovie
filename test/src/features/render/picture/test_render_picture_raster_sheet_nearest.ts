@@ -23,29 +23,22 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The final destination center lands on source 39,39. That gives white under nearest and 64 under area, while an adjacent unsampled highlight stays black.
  */
 export function test_render_picture_raster_sheet_nearest(): void {
-  const still: (
+  function still(
     size: number,
     white: [number, number][],
-  ) => IAutoMovieRasterImage = (
-    size: number,
-    white: [number, number][],
-  ): IAutoMovieRasterImage => {
+  ): IAutoMovieRasterImage {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(size * size * 4);
     for (let offset: number = 3; offset < pixels.length; offset += 4)
       pixels[offset] = 255;
     for (const [x, y] of white)
       pixels.set([255, 255, 255, 255], (y * size + x) * 4);
     return { width: size, height: size, pixels };
-  };
-  const reduce: (
+  }
+  function reduce(
     picture: IAutoMovieRasterImage,
     cell: number,
     reduction: "area" | "nearest",
-  ) => IAutoMovieRasterImage = (
-    picture: IAutoMovieRasterImage,
-    cell: number,
-    reduction: "area" | "nearest",
-  ): IAutoMovieRasterImage => {
+  ): IAutoMovieRasterImage {
     const sheet: AutoMovieRenderRasterSheet = new AutoMovieRenderRasterSheet(
       1,
       1,
@@ -55,16 +48,10 @@ export function test_render_picture_raster_sheet_nearest(): void {
     );
     sheet.add(picture, "");
     return sheet.finish();
-  };
-  const red: (
-    picture: IAutoMovieRasterImage,
-    x: number,
-    y: number,
-  ) => number = (
-    picture: IAutoMovieRasterImage,
-    x: number,
-    y: number,
-  ): number => picture.pixels[(y * picture.width + x) * 4]!;
+  }
+  function red(picture: IAutoMovieRasterImage, x: number, y: number): number {
+    return picture.pixels[(y * picture.width + x) * 4]!;
+  }
 
   // 1. A sampled detail; pixels are read at the bottom-right, away from the caption box.
   const detail: IAutoMovieRasterImage = still(40, [[39, 39]]);

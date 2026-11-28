@@ -1,6 +1,6 @@
+import { RectAreaLightUniformsLib } from "#three-addon/lights/RectAreaLightUniformsLib";
 import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
-import { RectAreaLightUniformsLib } from "#three-addon/lights/RectAreaLightUniformsLib";
 
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import { applyLightState } from "./applyLightState";
@@ -25,9 +25,7 @@ import { applyLightState } from "./applyLightState";
  * source of its own: a page that lights itself proves nothing about the film's
  * lighting, which is how the aim defect in #1356 survived every capture.
  */
-export const buildLight: (light: IAutoMovieLight) => THREE.Light = (
-  light: IAutoMovieLight,
-): THREE.Light => {
+export function buildLight(light: IAutoMovieLight): THREE.Light {
   if (light.type === "point") {
     const built: THREE.PointLight = new THREE.PointLight();
     applyLightState(built, light);
@@ -60,23 +58,20 @@ export const buildLight: (light: IAutoMovieLight) => THREE.Light = (
   applyLightState(built, light);
   applyShadow(built, light);
   return aimLight(built);
-};
+}
 
 let rectAreaLightUniformsInstalled: boolean = false;
 
 /*
  * Install the `RectAreaLight` BRDF lookup tables exactly once per process.
  */
-const initRectAreaLightUniforms: () => void = (): void => {
+function initRectAreaLightUniforms(): void {
   if (rectAreaLightUniformsInstalled) return;
   rectAreaLightUniformsInstalled = true;
   RectAreaLightUniformsLib.init();
-};
+}
 
-const applyShadow: (built: THREE.Light, light: IAutoMovieLight) => void = (
-  built: THREE.Light,
-  light: IAutoMovieLight,
-): void => {
+function applyShadow(built: THREE.Light, light: IAutoMovieLight): void {
   built.castShadow = light.castShadow ?? false;
   if (
     light.shadow === undefined ||
@@ -97,7 +92,7 @@ const applyShadow: (built: THREE.Light, light: IAutoMovieLight) => void = (
   shadow.camera.near = light.shadow.near;
   shadow.camera.far = light.shadow.far;
   shadow.camera.updateProjectionMatrix();
-};
+}
 
 /*
  * Point an aimed light along the direction its transform carries.
@@ -119,12 +114,10 @@ const applyShadow: (built: THREE.Light, light: IAutoMovieLight) => void = (
  * no second field can drift from it. `three.js` only reads a target that is in
  * the scene graph, and a child of the light always is.
  */
-const aimLight: <Light extends THREE.DirectionalLight | THREE.SpotLight>(
+function aimLight<Light extends THREE.DirectionalLight | THREE.SpotLight>(
   light: Light,
-) => Light = <Light extends THREE.DirectionalLight | THREE.SpotLight>(
-  light: Light,
-): Light => {
+): Light {
   light.target.position.set(0, 0, -1);
   light.add(light.target);
   return light;
-};
+}

@@ -10,23 +10,60 @@ import type {
  * The conic section model of the authored families, against closed forms.
  *
  * Scenarios:
- * 1. An ellipse: the plain limb layout on a centred box of half extents 40 and 25 with every shoulder `sqrt(2) - 1` is the ellipse `(u / 40)^2 + (v / 25)^2 = 1` at every phase.
- * 2. A median split with the values of rational subdivision leaves the curve unchanged: the split limb layout with every median fullness `rho` and every half shoulder `w' / (1 + w')`, `w' = sqrt((1 + w) / 2)`, `w = rho / (1 - rho)`, reads the same radius as the plain layout on an off-centre box with touch offsets and four different shoulders.
- * 3. A different median fullness moves the curve: raising one median's fullness by 0.1 changes the radius inside that quarter and leaves the opposite quarter's untouched.
- * 4. A mirror layout is symmetric in the median line: the radius at `phi` equals the radius at `-phi`, and its chain has the listed anchors and their reflections.
- * 5. A share outside (0, 1) is confined inside the model, and a shoulder past the fair bound is held at it: shoulders of 1.5 and 0.9 yield the chain with the shoulder at 0.85, and a shoulder of 0.8 is kept.
- * 6. A guide on its box corner is held back: with the forward extreme's touch offset equal to the side support, the chain is still admitted and the guide stands below the corner on its own support line.
- * 7. The bilateral helper reads the ellipse: `bilateral(0)` on the ellipse's half with the ellipse shoulder, and `bilateral(1)` with every median at that shoulder and every half shoulder from rational subdivision, are the ellipse at every phase; `bilateral(1)` has 10 fields where `limb(1)` has 20.
- * 8. `continuous` makes the curvature continuous at a median: on f1's trunk section over the hips the polar curve's one-sided curvatures at its first median differ more than twentyfold as stored and agree within 3 % after, with every anchor in place.
- * 9. A feature anchor (`f`) stands where its numbers put it with its own tangent: on the ellipse, at its point of parameter 45 degrees with the ellipse's tangent there, read on the chord of its frame (share, outward offset, turn from the chord), its fields are a share, mm and an angle, the chain is admitted and the resolved anchor is that point and direction.
- * 10. Feature anchors keep their order wherever their frame moves: two features after the forward extreme with fixed numbers stay admitted with rising phases while the side extreme stands at four places.
- * 11. The features of a run share one chord: moving the first off it, or turning it, leaves the second where it was.
- * 12. The lens layout reads an ellipse 6 by 40 mm, its length along `v`, from its faces' extremes on the median line and its ends' extremes, with its four guides in order.
- * 13. A least per arc holds only its own arc: on the ellipse's box with every stored shoulder 0.2, a layout listing least shoulders 0.3, 0, 0.25 and 0 reads its chain's shoulders as 0.3, 0.2, 0.25 and 0.2, and a layout with the one least 0.3 reads all four as 0.3; `continuous` at a side extreme keeps each of its two arcs at or above that arc's own least.
+ *
+ * 1. An ellipse: the plain limb layout on a centred box of half extents 40 and 25
+ *    with every shoulder `sqrt(2) - 1` is the ellipse `(u / 40)^2 + (v / 25)^2
+ *    = 1` at every phase.
+ * 2. A median split with the values of rational subdivision leaves the curve
+ *    unchanged: the split limb layout with every median fullness `rho` and
+ *    every half shoulder `w' / (1 + w')`, `w' = sqrt((1 + w) / 2)`, `w = rho /
+ *    (1 - rho)`, reads the same radius as the plain layout on an off-centre box
+ *    with touch offsets and four different shoulders.
+ * 3. A different median fullness moves the curve: raising one median's fullness by
+ *    0.1 changes the radius inside that quarter and leaves the opposite
+ *    quarter's untouched.
+ * 4. A mirror layout is symmetric in the median line: the radius at `phi` equals
+ *    the radius at `-phi`, and its chain has the listed anchors and their
+ *    reflections.
+ * 5. A share outside (0, 1) is confined inside the model, and a shoulder past the
+ *    fair bound is held at it: shoulders of 1.5 and 0.9 yield the chain with
+ *    the shoulder at 0.85, and a shoulder of 0.8 is kept.
+ * 6. A guide on its box corner is held back: with the forward extreme's touch
+ *    offset equal to the side support, the chain is still admitted and the
+ *    guide stands below the corner on its own support line.
+ * 7. The bilateral helper reads the ellipse: `bilateral(0)` on the ellipse's half
+ *    with the ellipse shoulder, and `bilateral(1)` with every median at that
+ *    shoulder and every half shoulder from rational subdivision, are the
+ *    ellipse at every phase; `bilateral(1)` has 10 fields where `limb(1)` has
+ *    20.
+ * 8. `continuous` makes the curvature continuous at a median: on f1's trunk
+ *    section over the hips the polar curve's one-sided curvatures at its first
+ *    median differ more than twentyfold as stored and agree within 3 % after,
+ *    with every anchor in place.
+ * 9. A feature anchor (`f`) stands where its numbers put it with its own tangent:
+ *    on the ellipse, at its point of parameter 45 degrees with the ellipse's
+ *    tangent there, read on the chord of its frame (share, outward offset, turn
+ *    from the chord), its fields are a share, mm and an angle, the chain is
+ *    admitted and the resolved anchor is that point and direction.
+ * 10. Feature anchors keep their order wherever their frame moves: two features
+ *     after the forward extreme with fixed numbers stay admitted with rising
+ *     phases while the side extreme stands at four places.
+ * 11. The features of a run share one chord: moving the first off it, or turning
+ *     it, leaves the second where it was.
+ * 12. The lens layout reads an ellipse 6 by 40 mm, its length along `v`, from its
+ *     faces' extremes on the median line and its ends' extremes, with its four
+ *     guides in order.
+ * 13. A least per arc holds only its own arc: on the ellipse's box with every
+ *     stored shoulder 0.2, a layout listing least shoulders 0.3, 0, 0.25 and 0
+ *     reads its chain's shoulders as 0.3, 0.2, 0.25 and 0.2, and a layout with
+ *     the one least 0.3 reads all four as 0.3; `continuous` at a side extreme
+ *     keeps each of its two arcs at or above that arc's own least.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieHumanConicSection.chain`, `resolve`, `limb`, `bilateral` and `units` and reads the resulting engine chain with `AutoMovieEngineViewChain.radius`.
  * @evidence contracts/development/testing.md#independent-expectations The ellipse's polar radius `1 / sqrt((cos / a)^2 + (sin / b)^2)` is a closed form; the subdivision weights are Farin's rational de Casteljau step at `t = 1/2` with end weights renormalised, a property of conics independent of this code; mirror symmetry is a geometric identity.
- * @evidence contracts/development/common.md#meaningful-documentation The sections cover analytic ellipses, subdivision identity, edited medians, guide limits, curvature continuity, feature order, lens geometry and per-arc shoulder floors.
+ * @evidence contracts/development/testing.md#distinguishing-cases A centred symmetric box, an off-centre box with touch offsets and unequal shoulders, a perturbed median that must change one quarter only, a bilateral layout, and an out-of-range share.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on made numbers, reached by `--include human_conic_section`, with no reference body, loft or figure.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists each scenario with the closed form or identity it is checked against.
  */
 export function test_human_conic_section(): void {
   const failures: string[] = [];
@@ -148,7 +185,8 @@ export function test_human_conic_section(): void {
   else if (
     !(
       Math.abs(
-        AutoMovieEngineViewChain.radius(chain, 0.7) - radius(bounded, S.limb(0), 0.7),
+        AutoMovieEngineViewChain.radius(chain, 0.7) -
+          radius(bounded, S.limb(0), 0.7),
       ) <= 1e-12
     )
   )

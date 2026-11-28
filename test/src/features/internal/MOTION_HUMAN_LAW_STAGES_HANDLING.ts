@@ -1,4 +1,9 @@
-import { AutoMovieArchetypeWearable, AutoMovieArchetypeBall, AutoMovieArchetypeTool, AutoMovieArchetypeVessel } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBall,
+  AutoMovieArchetypeTool,
+  AutoMovieArchetypeVessel,
+  AutoMovieArchetypeWearable,
+} from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -7,73 +12,78 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanHandover,
-  AutoMovieMotionHumanThrowCatch,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanHandover,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanThrowCatch,
 } from "@automovie/motions";
-import {
-  HumanFoot
-} from "../../../../packages/motions/src/posture/internal/HumanFoot";
 
+import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
 /** A power grip on the bottle's axis `y` up it, the palm from `toward`. */
-const grip = (id: string, y: number, toward: number): IAutoMovieAffordance => ({
-  id,
-  kind: "handle",
-  frame: {
-    translation: { x: 0, y, z: 0 },
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, toward > 0 ? 180 : 0),
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
+function grip(id: string, y: number, toward: number): IAutoMovieAffordance {
+  return {
+    id,
+    kind: "handle",
+    frame: {
+      translation: { x: 0, y, z: 0 },
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            toward > 0 ? 180 : 0,
+          ),
+          AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
+              AutoMovieEngineQuaternion.fromAxisAngle(
+                { x: 1, y: 0, z: 0 },
+                -90,
+              ),
+            ),
           ),
         ),
       ),
-    ),
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  extent: null,
-  grip: "power",
-  aperture: 0.07,
-});
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+    grip: "power",
+    aperture: 0.07,
+  };
+}
 
 /** An upright 70 by 190 mm bottle standing at a point. */
-const bottle = (at: IAutoMovieVector3): IAutoMovieMotionHumanProp => ({
-  subject: "bottle",
-  frame: { position: at, rotation: AutoMovieEngineQuaternion.identity() },
-  points: {},
-  shapes: [
-    {
-      id: "glass",
-      material: "glass",
-      transform: {
-        position: { x: 0, y: 0.095, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+function bottle(at: IAutoMovieVector3): IAutoMovieMotionHumanProp {
+  return {
+    subject: "bottle",
+    frame: { position: at, rotation: AutoMovieEngineQuaternion.identity() },
+    points: {},
+    shapes: [
+      {
+        id: "glass",
+        material: "glass",
+        transform: {
+          position: { x: 0, y: 0.095, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+        kind: "capsule",
+        radius: 0.035,
+        halfLength: 0.06,
       },
-      kind: "capsule",
-      radius: 0.035,
-      halfLength: 0.06,
-    },
-  ],
-  affordances: [grip("low", 0.06, -1), grip("high", 0.15, 1)],
-});
+    ],
+    affordances: [grip("low", 0.06, -1), grip("high", 0.15, 1)],
+  };
+}
 
 /**
  * Where the bottle stands for a hand: on a surface 0.15 m below the elbow
  * (Grandjean's band for light standing work), its low grip 85 % of the arm's
  * reach from that hand's resting shoulder.
  */
-const place = (
-  a: IAutoMovieMotionHumanBody,
-  hand: string,
-): IAutoMovieVector3 => {
+function place(a: IAutoMovieMotionHumanBody, hand: string): IAutoMovieVector3 {
   const shoulder: IAutoMovieVector3 = a.rest.get(
     hand === "left" ? "leftUpperArm" : "rightUpperArm",
   )!;
@@ -85,27 +95,30 @@ const place = (
     y: top,
     z: shoulder.z + Math.sqrt(reach * reach - drop * drop) + 0.035,
   };
-};
+}
 
 /** The distance two people shake hands and hand a thing over at. */
-const meeting = (
+function meeting(
   a: IAutoMovieMotionHumanBody,
   b: IAutoMovieMotionHumanBody,
-): number =>
-  AutoMovieMotionHumanHandover.handshake.gap(a, b) +
-  AutoMovieMotionHumanHandover.handshake.stance(a).sternum +
-  AutoMovieMotionHumanHandover.handshake.stance(b).sternum;
+): number {
+  return (
+    AutoMovieMotionHumanHandover.handshake.gap(a, b) +
+    AutoMovieMotionHumanHandover.handshake.stance(a).sternum +
+    AutoMovieMotionHumanHandover.handshake.stance(b).sternum
+  );
+}
 
 /**
- * `a` picks the bottle up and hands it to `b`. The receiver takes with the
- * hand of the giver's side unless the row names theirs, so a left row is the
+ * `a` picks the bottle up and hands it to `b`. The receiver takes with the hand
+ * of the giver's side unless the row names theirs, so a left row is the
  * mirrored scene for both people.
  */
-const handing = (
+function handing(
   pick: motionHumanLawSweep.Pick,
   a: IAutoMovieMotionHumanBody,
   b: IAutoMovieMotionHumanBody,
-): motionHumanLawSweep.IScene => {
+): motionHumanLawSweep.IScene {
   const hand: string = pick("hand") ?? "right";
   const shoulder: IAutoMovieVector3 = a.rest.get(
     hand === "left" ? "leftUpperArm" : "rightUpperArm",
@@ -129,19 +142,20 @@ const handing = (
     }).node,
     [bottle({ x: shoulder.x, y: a.measure.hipHeight, z: 0.3 })],
   );
-};
+}
 
 /** `a` throws to `b`, who catches, over a style's distance. */
-const throwing = (
+function throwing(
   a: IAutoMovieMotionHumanBody,
   b: IAutoMovieMotionHumanBody,
   style: string,
   thrower: object,
   catcher: object,
-): motionHumanLawSweep.IScene => {
+): motionHumanLawSweep.IScene {
   const distance: number =
     style === "overarm" ? 6 : style === "underarm" ? 4 : 2.5;
-  const ball: ReturnType<typeof AutoMovieArchetypeBall.create> = AutoMovieArchetypeBall.create({ kind: "handball" });
+  const ball: ReturnType<typeof AutoMovieArchetypeBall.create> =
+    AutoMovieArchetypeBall.create({ kind: "handball" });
   return S.duo(
     a,
     b,
@@ -175,15 +189,17 @@ const throwing = (
       }),
     ],
   );
-};
+}
 
 /** A point on a wall facing the performer, on a hand's side. */
-const wall = (
+function wall(
   hand: string | undefined,
   x: number,
   y: number,
   z: number,
-): object => S.point(-x * S.sign(hand), y, z, { x: 0, y: 0, z: -1 });
+): object {
+  return S.point(-x * S.sign(hand), y, z, { x: 0, y: 0, z: -1 });
+}
 
 /**
  * The stages of the laws that handle things: picking up and putting down a
@@ -191,19 +207,18 @@ const wall = (
  * catching, operating a mechanism, kicking a ball, using a tool, wiping and
  * dressing.
  *
- * The stagings are those of the capture cases, mirrored to the left for a
- * left hand: the bottle on a surface 0.15 m below the elbow at 85 % of the
- * arm's reach; two people at the handshake's own distance; an overarm throw
- * over 6 m, an underarm one over 4 m and a toss over 2.5 m at the catcher's
- * chest, short of it by the catching reach; a button at 1.1 m, a knob at
- * 0.95 m turned 90 degrees, a drawer at 0.85 m pulled 0.25 m and a door
- * handle at 1 m swung 35 degrees; a football (`createBall`) 0.15 m ahead of
- * the toes; each tool taken up from a bench 0.15 m below the elbow and
- * worked on its work point, a stir in a saucepan on the bench before the
- * body; and a table top 0.225 m below the
- * elbow wiped three times; a hat or spectacles (`createWearable`) taken up
- * from hip height before the right hand and put on; the bottle taken up and
- * let go of where the hand holds it (`release`).
+ * The stagings are those of the capture cases, mirrored to the left for a left
+ * hand: the bottle on a surface 0.15 m below the elbow at 85 % of the arm's
+ * reach; two people at the handshake's own distance; an overarm throw over 6 m,
+ * an underarm one over 4 m and a toss over 2.5 m at the catcher's chest, short
+ * of it by the catching reach; a button at 1.1 m, a knob at 0.95 m turned 90
+ * degrees, a drawer at 0.85 m pulled 0.25 m and a door handle at 1 m swung 35
+ * degrees; a football (`createBall`) 0.15 m ahead of the toes; each tool taken
+ * up from a bench 0.15 m below the elbow and worked on its work point, a stir
+ * in a saucepan on the bench before the body; and a table top 0.225 m below the
+ * elbow wiped three times; a hat or spectacles (`createWearable`) taken up from
+ * hip height before the right hand and put on; the bottle taken up and let go
+ * of where the hand holds it (`release`).
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the family and each staging with its numbers.
  * @evidence contracts/development/design.md#principled-representation One stage per law, keyed by the law's name, each asking the row for the parameters it can set.
@@ -318,9 +333,10 @@ export const MOTION_HUMAN_LAW_STAGES_HANDLING: Readonly<
   ): motionHumanLawSweep.IScene => {
     const foot: "left" | "right" = pick("foot") === "left" ? "left" : "right";
     const ankle: IAutoMovieVector3 = a.rest.get(`${foot}Foot`)!;
-    const football: ReturnType<typeof AutoMovieArchetypeBall.create> = AutoMovieArchetypeBall.create({
-      kind: "football",
-    });
+    const football: ReturnType<typeof AutoMovieArchetypeBall.create> =
+      AutoMovieArchetypeBall.create({
+        kind: "football",
+      });
     const radius: number = football.affordance("grip").aperture! / 2;
     return S.solo(
       a,
@@ -351,7 +367,8 @@ export const MOTION_HUMAN_LAW_STAGES_HANDLING: Readonly<
       AutoMovieMotionHumanObject.prop(
         "tool",
         AutoMovieArchetypeTool.create({
-          kind: tool === "stir" ? "spoon" : (tool as AutoMovieArchetypeTool.Kind),
+          kind:
+            tool === "stir" ? "spoon" : (tool as AutoMovieArchetypeTool.Kind),
         }),
         {
           position: {
@@ -360,16 +377,23 @@ export const MOTION_HUMAN_LAW_STAGES_HANDLING: Readonly<
             y: bench,
             z: 0.3,
           },
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 1, y: 0, z: 0 },
+            90,
+          ),
         },
       ),
     ];
     if (tool === "stir")
       props.push(
-        AutoMovieMotionHumanObject.prop("pot", AutoMovieArchetypeVessel.create({ kind: "saucepan" }), {
-          at: { x: 0, y: bench, z: 0.4 },
-          yaw: 0,
-        }),
+        AutoMovieMotionHumanObject.prop(
+          "pot",
+          AutoMovieArchetypeVessel.create({ kind: "saucepan" }),
+          {
+            at: { x: 0, y: bench, z: 0.4 },
+            yaw: 0,
+          },
+        ),
       );
     return S.solo(
       a,
@@ -442,7 +466,9 @@ export const MOTION_HUMAN_LAW_STAGES_HANDLING: Readonly<
       [
         AutoMovieMotionHumanObject.prop(
           "item",
-          AutoMovieArchetypeWearable.create({ kind: item === "hat" ? "hat" : "spectacles" }),
+          AutoMovieArchetypeWearable.create({
+            kind: item === "hat" ? "hat" : "spectacles",
+          }),
           {
             at: { x: -0.2, y: a.measure.hipHeight, z: 0.35 },
             yaw: item === "hat" ? 0 : 180,

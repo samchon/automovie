@@ -59,7 +59,7 @@ export function collectPhysicalContacts(
       impulse += point.impulse;
       separation = Math.min(separation, point.separation);
     }
-    if (!(impulse > 0) || separation > 0) continue;
+    if (impulse <= 0 || separation > 0) continue;
     const point: IAutoMovieVector3 = manifold.points[0]!.point;
     const normal: IAutoMovieVector3 = manifold.normal;
     recordPhysicalContact({
@@ -89,7 +89,10 @@ export function collectPhysicalContacts(
       const extra: number = sign * impulse * (policy.impulse - 1);
       bound.bodies
         .get(`${side.body}/${side.bone}`)!
-        .applyImpulseAtPoint(AutoMovieEngineVector3.scale(normal, extra), point);
+        .applyImpulseAtPoint(
+          AutoMovieEngineVector3.scale(normal, extra),
+          point,
+        );
     }
   }
 }

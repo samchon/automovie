@@ -1,4 +1,9 @@
-import { AutoMovieEngineMotionPlanting, AutoMovieEngineMotionTrajectory, AutoMovieEngineSpace, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionPlanting,
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineSpace,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import {
   IAutoMovieKeyframe,
   IAutoMovieMotion,
@@ -15,20 +20,16 @@ import {
   validationHasWarnings,
 } from "../internal/predicates";
 
-const t: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
-const v: (x: number, z: number, y?: number) => IAutoMovieVector3 = (
-  x: number,
-  z: number,
-  y: number = 0,
-): IAutoMovieVector3 => ({ x, y, z });
+function t(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** A ramp rising 0 → 0.4 over x=0..2, wide enough for the whole path. */
 const space: IAutoMovieSpace = {
@@ -73,21 +74,23 @@ const legSkeleton: IAutoMovieSkeleton = {
   ],
 };
 const KNEE_REST_FLEXION: number = (2 * Math.atan2(0.15, 0.4) * 180) / Math.PI;
-const REST_FRAMES: Parameters<typeof AutoMovieEngineMotionPlanting.plantStanceFeet>[0]["restFrames"] = {
+const REST_FRAMES: Parameters<
+  typeof AutoMovieEngineMotionPlanting.plantStanceFeet
+>[0]["restFrames"] = {
   leftLowerLeg: {
     flexion: { sign: 1 as const, neutral: KNEE_REST_FLEXION },
   },
 };
 
-const kf: (time: number) => IAutoMovieKeyframe = (
-  time: number,
-): IAutoMovieKeyframe => ({
-  time,
-  pose: { skeleton: "leg", root: null, joints: [] },
-  expression: null,
-  easing: "linear",
-  bezier: null,
-});
+function kf(time: number): IAutoMovieKeyframe {
+  return {
+    time,
+    pose: { skeleton: "leg", root: null, joints: [] },
+    expression: null,
+    easing: "linear",
+    bezier: null,
+  };
+}
 const gait: IAutoMovieMotion = {
   id: "stand",
   skeleton: "leg",
@@ -97,10 +100,12 @@ const gait: IAutoMovieMotion = {
 };
 
 /**
- * A bent leg plants against the same ramp as the path it follows.
- * Scenarios:
- * - The unplanted path skates; the planted stance holds and clears the same height plane.
+ * A bent leg plants against the same ramp as the path it follows. Scenarios:
+ *
+ * - The unplanted path skates; the planted stance holds and clears the same
+ *   height plane.
  * - A heightfield and two explicit ramp anchors describe the same rise.
+ *
  * @evidence contracts/development/testing.md#behavioral-verification Checks raw and corrected motion with the public skate and penetration validators.
  * @evidence contracts/development/testing.md#independent-expectations The authored incline gives midpoint elevation as half the horizontal travel times its slope. The two fixture representations specify that plane independently. Skate and penetration are evaluated by the public validators against the same synthetic leg.
  * @evidence contracts/development/common.md#meaningful-documentation Compares raw and planted motion against one inclined plane. Exercises a heightfield and an equivalent pair of ramp anchors and checks midpoint support height and contact motion.
@@ -122,7 +127,10 @@ export function test_motion_ground_stance_projection(): void {
       },
     })),
   };
-  for (const ground of [AutoMovieEngineSpace.spaceGround(space), AutoMovieEngineSpace.spaceGround(relief)]) {
+  for (const ground of [
+    AutoMovieEngineSpace.spaceGround(space),
+    AutoMovieEngineSpace.spaceGround(relief),
+  ]) {
     const path = AutoMovieEngineMotionTrajectory.followPathMotion({
       id: "climb",
       gait,
@@ -147,13 +155,14 @@ export function test_motion_ground_stance_projection(): void {
       ],
       restFrames: REST_FRAMES,
     });
-    const skate = (motion: IAutoMovieMotion) =>
-      AutoMovieEngineValidation.validateFootSkate({
+    function skate(motion: IAutoMovieMotion) {
+      return AutoMovieEngineValidation.validateFootSkate({
         motion,
         skeleton: legSkeleton,
         contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
         restFrames: REST_FRAMES,
       });
+    }
     TestValidator.predicate(
       "raw root travel skates",
       validationHasWarnings("raw ground skate", skate(path.motion)),

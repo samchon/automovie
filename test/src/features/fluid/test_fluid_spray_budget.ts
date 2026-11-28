@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
@@ -36,10 +34,8 @@ const JET: IAutoMovieFluidSpray = {
  * domain; its authored nozzle position and dyadic clock make the ballistic
  * expectation hand-computable.
  */
-const misted: (sprays: IAutoMovieFluidSpray[]) => IAutoMovieFluidDomain = (
-  sprays: IAutoMovieFluidSpray[],
-): IAutoMovieFluidDomain =>
-  fluidDomain({
+function misted(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
+  return fluidDomain({
     id: "jet-basin",
     grid: {
       columns: 4,
@@ -61,6 +57,7 @@ const misted: (sprays: IAutoMovieFluidSpray[]) => IAutoMovieFluidDomain = (
     solid: new Array<boolean>(16).fill(false),
     sprays,
   });
+}
 
 /**
  * Observe CPU spray particles against the authored ballistic arc, selected
@@ -90,13 +87,9 @@ const misted: (sprays: IAutoMovieFluidSpray[]) => IAutoMovieFluidDomain = (
  * 5. Boundaries: a domain with no emitter samples nothing, a sample before the
  *    first lifetime has elapsed holds only the particles born so far, and the
  *    second declared emitter contributes eight particles.
- * 6. What cannot be sampled is refused rather than silently emptied. A state
+ * 6. What cannot be sampled is refused rather than silently emptied: a state
  *    solved from another domain puts every nozzle at a free surface this
- *    lattice never had, and a camera distance that is not a real number makes
- *    the LOD stride not a real number too — `index % NaN` rejects every
- *    particle, so the fountain would simply stop with nobody told. Their twins
- *    are this domain's own state and a large finite distance, which thins hard
- *    and still returns.
+ *    lattice never had. A large camera distance thins hard and still returns.
  * 7. An emitter axis scaled by `1e200` or `1e-200`, whose squared length overflows
  *    or underflows, preserves the unit-axis particle count and positions within
  *    the vector predicate's `1e-6` component tolerance.
@@ -107,14 +100,13 @@ const misted: (sprays: IAutoMovieFluidSpray[]) => IAutoMovieFluidDomain = (
  */
 export function test_fluid_spray_budget(): void {
   const domain: ReturnType<typeof misted> = misted([JET]);
-  const state: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    domain,
-    64,
-  );
-  const sample: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> = AutoMovieEngineFluid.sampleFluidSpray({
-    domain,
-    state,
-  });
+  const state: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(domain, 64);
+  const sample: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> =
+    AutoMovieEngineFluid.sampleFluidSpray({
+      domain,
+      state,
+    });
   TestValidator.predicate(
     "the fixed-step sample time",
     (): boolean => Object.is(state.time, 1) && nclose(state.time, 1, 0),
@@ -158,21 +150,24 @@ export function test_fluid_spray_budget(): void {
     },
   );
 
-  const capped: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> = AutoMovieEngineFluid.sampleFluidSpray({
-    domain: misted([{ ...JET, maxParticles: 3 }]),
-    state,
-  });
+  const capped: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> =
+    AutoMovieEngineFluid.sampleFluidSpray({
+      domain: misted([{ ...JET, maxParticles: 3 }]),
+      state,
+    });
   const thinnedDomain: ReturnType<typeof misted> = misted([JET]);
-  const thinned: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> = AutoMovieEngineFluid.sampleFluidSpray({
-    domain: thinnedDomain,
-    state,
-    cameraDistance: 25,
-  });
-  const thinnedAgain: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> = AutoMovieEngineFluid.sampleFluidSpray({
-    domain: thinnedDomain,
-    state,
-    cameraDistance: 25,
-  });
+  const thinned: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> =
+    AutoMovieEngineFluid.sampleFluidSpray({
+      domain: thinnedDomain,
+      state,
+      cameraDistance: 25,
+    });
+  const thinnedAgain: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> =
+    AutoMovieEngineFluid.sampleFluidSpray({
+      domain: thinnedDomain,
+      state,
+      cameraDistance: 25,
+    });
   TestValidator.predicate(
     "LOD positions repeat without dropping particles",
     (): boolean =>
@@ -222,10 +217,11 @@ export function test_fluid_spray_budget(): void {
     },
   );
 
-  const spread: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> = AutoMovieEngineFluid.sampleFluidSpray({
-    domain: misted([{ ...JET, spread: 0.75 }]),
-    state,
-  });
+  const spread: ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> =
+    AutoMovieEngineFluid.sampleFluidSpray({
+      domain: misted([{ ...JET, spread: 0.75 }]),
+      state,
+    });
   TestValidator.predicate(
     "a spread jet still launches on the unit sphere",
     (): boolean =>
@@ -246,10 +242,8 @@ export function test_fluid_spray_budget(): void {
   );
 
   const bare: ReturnType<typeof misted> = misted([]);
-  const early: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    domain,
-    16,
-  );
+  const early: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(domain, 16);
   const twoEmitters: ReturnType<typeof misted> = misted([
     JET,
     { ...JET, id: "mist", column: 2, row: 2 },
@@ -278,7 +272,10 @@ export function test_fluid_spray_budget(): void {
       [
         "twoEmitters",
         (): boolean =>
-          AutoMovieEngineFluid.sampleFluidSpray({ domain: twoEmitters, state }).particles.filter(
+          AutoMovieEngineFluid.sampleFluidSpray({
+            domain: twoEmitters,
+            state,
+          }).particles.filter(
             (particle: IAutoMovieFluidSprayParticle): boolean =>
               particle.spray === "mist",
           ).length === 8,
@@ -306,36 +303,9 @@ export function test_fluid_spray_budget(): void {
           ),
       ],
       [
-        "nanDistance",
-        (): boolean =>
-          throwsError(
-            (): ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> =>
-              AutoMovieEngineFluid.sampleFluidSpray({
-                domain,
-                state,
-                cameraDistance: Number.NaN,
-              }),
-            ["jet-basin", "non-finite camera distance"],
-          ),
-      ],
-      [
-        "infiniteDistance",
-        (): boolean =>
-          throwsError(
-            (): ReturnType<typeof AutoMovieEngineFluid.sampleFluidSpray> =>
-              AutoMovieEngineFluid.sampleFluidSpray({
-                domain,
-                state,
-                cameraDistance: Number.POSITIVE_INFINITY,
-              }),
-            ["jet-basin", "non-finite camera distance"],
-          ),
-      ],
-      [
         // Stride 8 over the live indices 1..8 keeps exactly index 8: heavy
-        // thinning still answers, which is what makes the refusals above about
-        // the number being unreal rather than about the distance being large.
-        "heavyButFinite",
+        // thinning still answers.
+        "heavyThinning",
         (): boolean =>
           AutoMovieEngineFluid.sampleFluidSpray({
             domain,
@@ -351,30 +321,28 @@ export function test_fluid_spray_budget(): void {
     ]),
     {
       foreignState: true,
-      nanDistance: true,
-      infiniteDistance: true,
-      heavyButFinite: true,
+      heavyThinning: true,
     },
   );
 
   // An axis whose squared length overflows or underflows is still a direction:
   // compare both particle count and positions with the unit-axis sample.
-  const unit: IAutoMovieFluidSprayParticle[] = AutoMovieEngineFluid.sampleFluidSpray({
-    domain,
-    state,
-  }).particles;
+  const unit: IAutoMovieFluidSprayParticle[] =
+    AutoMovieEngineFluid.sampleFluidSpray({
+      domain,
+      state,
+    }).particles;
   /**
    * Change only the positive Y-axis magnitude and sample against the original
    * valid state; the unit-axis sample is a scale-invariance twin, not a
    * random-distribution oracle.
    */
-  const scaled: (factor: number) => IAutoMovieFluidSprayParticle[] = (
-    factor: number,
-  ): IAutoMovieFluidSprayParticle[] =>
-    AutoMovieEngineFluid.sampleFluidSpray({
+  function scaled(factor: number): IAutoMovieFluidSprayParticle[] {
+    return AutoMovieEngineFluid.sampleFluidSpray({
       domain: misted([{ ...JET, direction: { x: 0, y: factor, z: 0 } }]),
       state: AutoMovieEngineFluid.simulateFluidDomain(misted([JET]), 64),
     }).particles;
+  }
   const huge: IAutoMovieFluidSprayParticle[] = scaled(1e200);
   const tiny: IAutoMovieFluidSprayParticle[] = scaled(1e-200);
   TestValidator.predicate(

@@ -5,13 +5,13 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * A mesh depth sampler admits finite geometry and queries before indexing or
- * reading its copied triangle projection.
+ * A mesh depth sampler indexes its copied triangle projection and refuses only
+ * unrepresentable projected arithmetic.
  *
  * Oppositely wound affine sheets supply distinct depths at one point. Mutating
  * the original mesh leaves that answer intact. An uncovered finite query or
- * zero-area projection returns null. Malformed coordinates and projected
- * arithmetic receive explicit refusals.
+ * zero-area projection returns null. Overflowing projected arithmetic receives
+ * an explicit refusal.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the depth interval, snapshot, finite misses and the separate mesh, query and arithmetic refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Creates the public sampler with typed flat triangle arrays, mutates the original mesh and reads the actual envelope. Submits malformed coordinates and finite geometry with overflowing projections.
@@ -19,16 +19,18 @@ import { throwsError } from "../../internal/throwsError";
  */
 export function test_engine_geometry_depth_sampler_admission(): void {
   const create = AutoMovieEngineGeometry.createMeshDepthSampler;
-  const fixture = (
+  function fixture(
     positions: number[],
     indices: number[] | null = null,
-  ): IAutoMovieMesh => ({
-    positions,
-    indices,
-    normals: null,
-    uvs: null,
-    skin: null,
-  });
+  ): IAutoMovieMesh {
+    return {
+      positions,
+      indices,
+      normals: null,
+      uvs: null,
+      skin: null,
+    };
+  }
   const mesh = fixture(
     [0, 0, 0, 1, 0, 1, 0, 1, 2, 0, 0, 4, 0, 1, 6, 1, 0, 5],
     [0, 1, 2, 3, 4, 5],
@@ -60,41 +62,6 @@ export function test_engine_geometry_depth_sampler_admission(): void {
     maximum,
   });
   const invalid: [string, () => unknown, string][] = [
-    ["NaN u", () => sampler(NaN, 0), "query coordinates must be finite"],
-    [
-      "infinite v",
-      () => sampler(0, Infinity),
-      "query coordinates must be finite",
-    ],
-    [
-      "invalid empty query",
-      () => empty(-Infinity, 0),
-      "query coordinates must be finite",
-    ],
-    [
-      "invalid projected position",
-      () =>
-        create(
-          {
-            ...mesh,
-            positions: [NaN, ...mesh.positions.slice(1)],
-          },
-          "z",
-        ),
-      "finite mesh positions",
-    ],
-    [
-      "unreferenced invalid depth",
-      () =>
-        create(
-          {
-            ...mesh,
-            positions: [...mesh.positions, 0, 0, Infinity],
-          },
-          "z",
-        ),
-      "finite mesh positions",
-    ],
     [
       "unrepresentable projection",
       () =>

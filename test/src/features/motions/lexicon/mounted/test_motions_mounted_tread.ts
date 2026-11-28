@@ -1,5 +1,9 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -10,26 +14,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPropFrame
-} from "../../../../../../packages/motions/src/perform/internal/HumanPropFrame";
-import {
-  prepareMountTread
-} from "../../../../../../packages/motions/src/lexicon/internal/prepareMountTread";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareMountTread } from "../../../../../../packages/motions/src/lexicon/internal/prepareMountTread";
+import { HumanPropFrame } from "../../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { humanFixtureBody } from "../../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../../internal/nclose";
 
 /**
- * In the stored m-average profile the left foot and toes at neutral extend
- * from -33.152189578 to +90.803873460 mm laterally about the ball. In an
- * aperture with inner faces at ±70 mm and full foot height and depth, subtract
- * those two projections from the respective iron positions. The left and
- * right feet give mirrored lateral targets and keep their exact anatomical
- * ball and ankle relation. A 90 mm opening and an off-plate depth refuse.
- * The original 660 mm equine drop and measured classic iron profile also
- * admit the recorded material-local left ball interval in the actual iron.
+ * In the stored m-average profile the left foot and toes at neutral extend from
+ * -33.152189578 to +90.803873460 mm laterally about the ball. In an aperture
+ * with inner faces at ±70 mm and full foot height and depth, subtract those two
+ * projections from the respective iron positions. The left and right feet give
+ * mirrored lateral targets and keep their exact anatomical ball and ankle
+ * relation. A 90 mm opening and an off-plate depth refuse. The original 660 mm
+ * equine drop and measured classic iron profile also admit the recorded
+ * material-local left ball interval in the actual iron.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines support placement using the rig's body footprint, finite stirrup aperture and permitted heel overhang.
  * @evidence contracts/development/testing.md#behavioral-verification Derives candidates for synthetic widths, exact contact requests and the actual classic stirrup, including off-plate and penetrating geometry.
@@ -59,20 +59,23 @@ export async function test_motions_mounted_tread(): Promise<void> {
       transform: { ...origin, position: { x: 0, y: -0.005, z: 0 } },
     },
   };
-  const rails = (opening: number): prepareMountTread.IPlate[] =>
-    [-1, 1].map((sign: number): prepareMountTread.IPlate => ({
-      pose: origin,
-      shape: {
-        id: sign < 0 ? "inner" : "outer",
-        kind: "box",
-        material: "iron",
-        halfExtents: { x: 0.005, y: 0.08, z: 0.16 },
-        transform: {
-          ...origin,
-          position: { x: sign * (opening / 2 + 0.005), y: 0.08, z: -0.05 },
+  function rails(opening: number): prepareMountTread.IPlate[] {
+    return [-1, 1].map(
+      (sign: number): prepareMountTread.IPlate => ({
+        pose: origin,
+        shape: {
+          id: sign < 0 ? "inner" : "outer",
+          kind: "box",
+          material: "iron",
+          halfExtents: { x: 0.005, y: 0.08, z: 0.16 },
+          transform: {
+            ...origin,
+            position: { x: sign * (opening / 2 + 0.005), y: 0.08, z: -0.05 },
+          },
         },
-      },
-    }));
+      }),
+    );
+  }
   const input: prepareMountTread.IInput = {
     body,
     side: "left",
@@ -82,7 +85,8 @@ export async function test_motions_mounted_tread(): Promise<void> {
     rotation: origin.rotation,
     depth: 0,
   };
-  const left: readonly prepareMountTread.ICandidate[] = prepareMountTread(input);
+  const left: readonly prepareMountTread.ICandidate[] =
+    prepareMountTread(input);
   const right: readonly prepareMountTread.ICandidate[] = prepareMountTread({
     ...input,
     side: "right",
@@ -158,11 +162,16 @@ export async function test_motions_mounted_tread(): Promise<void> {
       prepareMountTread({ ...input, x: selected, y: -0.006 }).length === 0,
   );
 
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create(
-    { withersHeight: 1.65, stirrupDrop: 0.66, tempo: 0 },
-    1028,
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create(
+      { withersHeight: 1.65, stirrupDrop: 0.66, tempo: 0 },
+      1028,
+    );
+  const tack: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "horse",
+    horse,
+    origin,
   );
-  const tack: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("horse", horse, origin);
   const site: IAutoMovieAffordance = horse.affordance("leftStirrup");
   const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
     { position: site.frame.translation, rotation: site.frame.rotation },
@@ -192,7 +201,7 @@ export async function test_motions_mounted_tread(): Promise<void> {
       stock.some(
         (foot: prepareMountTread.ICandidate): boolean =>
           nclose(foot.range[0], -0.049634625008, observation) &&
-          nclose(foot.range[1], -0.021864660110, observation) &&
+          nclose(foot.range[1], -0.02186466011, observation) &&
           foot.range[0] < -0.036183395673 &&
           foot.range[1] > -0.036183395673 &&
           foot.ball.y === 0 &&

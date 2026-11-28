@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -32,8 +32,10 @@ export function HumanArmTrajectoryContactContinuation(
   course: HumanArmTrajectoryLaid.IAdmitted,
   tempo?: number,
 ): HumanArmTrajectoryLaid.IAdmitted {
-  const previous: M.IEvaluation | undefined = course.read.evaluation;
-  if (course.admitted || previous === undefined) return course;
+  const evaluated: M.IEvaluation | undefined = course.read.evaluation;
+  if (course.admitted || evaluated === undefined) return course;
+  // Bound after narrowing: the hoisted helpers below read it.
+  const previous: M.IEvaluation = evaluated;
   // Interior-only failures already have two fixed boundaries for the
   // trajectory owner's local splice. Reconstruct an endpoint branch only
   // when one of the held endpoints actually belongs to a failed interval.
@@ -57,28 +59,31 @@ export function HumanArmTrajectoryContactContinuation(
   const canonical: HumanArmTrajectory.IProblem = course.read.problem;
 
   // Retain the original geometry and allowances at each physical instant.
-  const subcontext = (frames: readonly number[], still: boolean): M.IContext =>
-    HumanArmTrajectoryContext.window(c, frames, still) ??
-    course.read.of(
-      {
-        ...canonical,
-        still,
-        times: frames.map((i: number): number => c.times[i]!),
-        bases: frames.map((i: number) => canonical.bases[i]!),
-        arms: canonical.arms.map(
-          (arm: HumanArmTrajectory.IArm): HumanArmTrajectory.IArm => ({
-            ...arm,
-            sites: frames.map((i: number) => arm.sites[i]),
-          }),
-        ),
-      },
-      c,
+  function subcontext(frames: readonly number[], still: boolean): M.IContext {
+    return (
+      HumanArmTrajectoryContext.window(c, frames, still) ??
+      course.read.of(
+        {
+          ...canonical,
+          still,
+          times: frames.map((i: number): number => c.times[i]!),
+          bases: frames.map((i: number) => canonical.bases[i]!),
+          arms: canonical.arms.map(
+            (arm: HumanArmTrajectory.IArm): HumanArmTrajectory.IArm => ({
+              ...arm,
+              sites: frames.map((i: number) => arm.sites[i]),
+            }),
+          ),
+        },
+        c,
+      )
     );
-  const follow = (
+  }
+  function follow(
     boundary: number,
     terminal: number,
     other: number,
-  ): number | undefined => {
+  ): number | undefined {
     if (boundary === terminal) return boundary;
     const direction: number = Math.sign(boundary - terminal);
     const point: M.IContext = subcontext(
@@ -274,7 +279,7 @@ export function HumanArmTrajectoryContactContinuation(
       }
     }
     return undefined;
-  };
+  }
   const last: number = first + length - 1;
   const joined: number | undefined = follow(first, held[0]!, last);
   if (

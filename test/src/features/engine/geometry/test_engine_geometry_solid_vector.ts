@@ -26,10 +26,13 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_geometry_solid_vector(): void {
   const V = AutoMovieEngineSolidVector;
-  const near = (a: readonly number[] | null, b: readonly number[]): boolean =>
-    a !== null &&
-    a.length === b.length &&
-    a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= 1e-12);
+  function near(a: readonly number[] | null, b: readonly number[]): boolean {
+    return (
+      a !== null &&
+      a.length === b.length &&
+      a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= 1e-12)
+    );
+  }
   const a: [number, number, number] = [1, 2, 3];
   const b: [number, number, number] = [4, -5, 6];
 

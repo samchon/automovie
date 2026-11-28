@@ -3,7 +3,7 @@ import {
   IAutoMovieAffordance,
   IAutoMoviePropRelationTarget,
   type IAutoMovieValidatePropAffordanceTarget,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
@@ -25,7 +25,7 @@ import {
  */
 export function validatePropAffordanceTarget(
   props: IAutoMovieValidatePropAffordanceTarget.IProps,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   const target: IAutoMoviePropRelationTarget.IPropAffordance = props.target;
   if (target.prop === props.node) {

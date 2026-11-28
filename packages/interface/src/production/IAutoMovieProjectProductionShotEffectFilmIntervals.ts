@@ -14,9 +14,9 @@ export namespace IAutoMovieProjectProductionShotEffectFilmIntervals {
    * trimmed to its segment and dropped when nothing remains, and a shot the
    * compiled set does not contain contributes no interval because the builder's
    * shot-availability diagnostics own that refusal. Intervals come out in
-   * segment order, then in the shot's effect order. A cue with a negative or
-   * non-finite start, an end not after its start, or an unrepresentable bound
-   * throws `AutoMovieEngineFilmEffectRuntimeError` with `film-effect-input-invalid`,
+   * segment order, then in the shot's effect order. A cue with a negative
+   * start, an end not after its start, or an unrepresentable bound throws
+   * `AutoMovieEngineFilmEffectRuntimeError` with `film-effect-input-invalid`,
    * as does an inconsistent clock.
    */
   export type IProps = {
@@ -31,16 +31,16 @@ export namespace IAutoMovieProjectProductionShotEffectFilmIntervals {
      * effect arrays are read only for this projection and are not retained by
      * the result.
      */
-    shots: ReadonlyMap<
-      string,
-      {
-        /**
-         * Shot-local effects in declaration order. Empty arrays contribute
-         * nothing; start and end must form a finite nonnegative
-         * positive-duration interval representable on the source-frame clock.
-         */
-        effects: readonly IAutoMovieShotEffect[];
-      }
-    >;
+    shots: ReadonlyMap<string, IPropsShotsEntry>;
   };
+
+  /** The `shots` of `IProps`. */
+  export interface IPropsShotsEntry {
+    /**
+     * Shot-local effects in declaration order. Empty arrays contribute nothing;
+     * start and end must form a finite nonnegative positive-duration interval
+     * representable on the source-frame clock.
+     */
+    effects: readonly IAutoMovieShotEffect[];
+  }
 }

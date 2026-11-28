@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,11 +9,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanMaterialContact
-} from "../../../../../packages/motions/src/posture/internal/HumanMaterialContact";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanMaterialContact } from "../../../../../packages/motions/src/posture/internal/HumanMaterialContact";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -20,12 +21,11 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. Two 0.125 m spheres separated by 0.25 m report zero clearance and their
- *    local exterior points. A stale frame displaced by 25 mm, a vertical
- *    offset and matching outward directions each remove bearing.
- * 2. A 2 mm overlap reports signed clearance and the same exterior points.
- *    When a tangent pair and a shallow intersection coexist, select the
- *    tangent pair.
+ * 1. Two 0.125 m spheres separated by 0.25 m report zero clearance and their local
+ *    exterior points. A stale frame displaced by 25 mm, a vertical offset and
+ *    matching outward directions each remove bearing.
+ * 2. A 2 mm overlap reports signed clearance and the same exterior points. When a
+ *    tangent pair and a shallow intersection coexist, select the tangent pair.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the collider size, observed local points, absent contact and overlap selection.
  * @evidence contracts/development/testing.md#behavioral-verification The prepared reader receives resolved bones and opposing directions for each geometry.
@@ -42,7 +42,10 @@ export async function test_motions_touch_head_rest_bearing(): Promise<void> {
     id: "cap",
     material: "fixture",
     radius,
-    transform: { position: zero, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: {
+      position: zero,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
   };
   const body: IAutoMovieMotionHumanBody = {
     ...fixture,
@@ -58,11 +61,11 @@ export async function test_motions_touch_head_rest_bearing(): Promise<void> {
       ],
     },
   };
-  const displayed = (
+  function displayed(
     x: number,
     y: number = 0,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map([
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return new Map([
       [
         bone,
         {
@@ -73,6 +76,7 @@ export async function test_motions_touch_head_rest_bearing(): Promise<void> {
         },
       ],
     ]);
+  }
   const forward: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const opposing: IAutoMovieVector3 = AutoMovieEngineVector3.scale(forward, -1);
   const measure: ReturnType<typeof HumanMaterialContact.preparePair> =

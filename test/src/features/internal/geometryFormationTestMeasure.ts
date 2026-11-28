@@ -10,10 +10,13 @@ const PRODUCTION: Pick<IAutoMovieProductionDesign, "frameFormat"> = {
   frameFormat: { width: 200, height: 100, fps: 24, colorSpace: "srgb" },
 };
 
-/** Measure the requested formation from the existing design and compiled shot records. */
-export const geometryFormationTestMeasure = (
+/**
+ * Measure the requested formation from the existing design and compiled shot
+ * records.
+ */
+export function geometryFormationTestMeasure(
   props: IGeometryFormationTestMeasureProps,
-): Record<string, number | string | boolean> => {
+): Record<string, number | string | boolean> {
   const result = AutoMovieEngineGeometryObservation.measure({
     request: {
       query: "formation",
@@ -39,4 +42,4 @@ export const geometryFormationTestMeasure = (
   if (result.kind !== "measurement")
     throw new Error("a measurement was expected");
   return result.values;
-};
+}

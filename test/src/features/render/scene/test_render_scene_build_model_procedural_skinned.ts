@@ -2,14 +2,14 @@ import { AutoMovieEngineMaterial } from "@automovie/engine";
 import type {
   IAutoMovieMaterial,
   IAutoMovieModel,
-  IAutoMovieProceduralSurface,
+  IAutoMovieSampleProceduralSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieRenderSceneLayout,
   AutoMovieRenderThreeKind,
-  type IAutoMovieRenderModelObject,
   type IAutoMovieRenderMaterialShaderSource,
+  type IAutoMovieRenderModelObject,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
@@ -37,7 +37,7 @@ import { createSkinnedTubeModel } from "../../internal/createSkinnedTubeModel";
  * @evidence contracts/development/testing.md#independent-expectations A quarter-turn of the spine visibly moves its upper vertices by over 0.1 m. The original bind position remains stable, and the procedural sample precedes the skinning and morph chunks that alter the presented vertex.
  */
 export function test_render_scene_build_model_procedural_skinned(): void {
-  const surface: IAutoMovieProceduralSurface = {
+  const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = {
     kind: "plaster",
     seed: 4,
     scale: 0.05,
@@ -64,9 +64,8 @@ export function test_render_scene_build_model_procedural_skinned(): void {
   const skinned: THREE.SkinnedMesh = mesh!;
 
   // 1. The sample point precedes deformation.
-  const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(
-    skinned.material,
-  );
+  const shader: IAutoMovieRenderMaterialShaderSource =
+    compileMaterialShaderSource(skinned.material);
   const assigned: number = shader.vertexShader.indexOf(
     "vAutoMovieProceduralPoint = position;",
   );
@@ -113,10 +112,16 @@ export function test_render_scene_build_model_procedural_skinned(): void {
       z: before[3 * index + 2]!,
     };
     same =
-      AutoMovieEngineMaterial.sampleProceduralSurface({ surface, point })
-        .value ===
-      AutoMovieEngineMaterial.sampleProceduralSurface({ surface, point: rest })
-        .value;
+      AutoMovieEngineMaterial.sampleProceduralSurface({
+        type: "object",
+        surface,
+        point,
+      }).value ===
+      AutoMovieEngineMaterial.sampleProceduralSurface({
+        type: "object",
+        surface,
+        point: rest,
+      }).value;
   }
   TestValidator.predicate(
     `the bend moves the skin (${moved.toFixed(3)} m) but not the sampled bind pose`,

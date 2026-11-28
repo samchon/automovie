@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
@@ -25,10 +26,11 @@ export namespace AutoMovieEngineLoftCapRead {
     const owner: IAutoMovieLoftCapSource.ISource | null =
       AutoMovieEngineLoftCapSource.at(chain, station);
     if (owner === null) return null;
-    const inputs: IAutoMovieLoftViewRead.IValues | string =
+    const result: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
       AutoMovieEngineLoftViewRead.values(chain.nativeSource!.data, station);
-    if (typeof inputs === "string")
-      throw new AutoMovieEngineLoftAdmissionError(inputs);
+    if (!result.success)
+      throw new AutoMovieEngineLoftAdmissionError(result.reason);
+    const inputs: IAutoMovieLoftViewRead.IValues = result.value;
     const frame: IAutoMovieLoftSectionFrame = owner.axis.at(station);
     const collapsed: boolean =
       station === owner.station &&
@@ -84,10 +86,10 @@ export namespace AutoMovieEngineLoftCapRead {
       throw new AutoMovieEngineLoftAdmissionError(
         "The collapsed original pole has no regular physical2 chart.",
       );
-    const inputs: IAutoMovieLoftViewRead.IJets | string =
+    const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
       AutoMovieEngineLoftViewRead.jets(chain.nativeSource!.data, station);
-    if (typeof inputs === "string")
-      throw new AutoMovieEngineLoftAdmissionError(inputs);
+    if (!inputs.success)
+      throw new AutoMovieEngineLoftAdmissionError(inputs.reason);
     if (owner.axis.jet === undefined)
       throw new AutoMovieEngineLoftAdmissionError(
         "The original cap axis has no physical2 owner.",
@@ -99,10 +101,10 @@ export namespace AutoMovieEngineLoftCapRead {
       ![frame.value, frame.first, frame.second].every(finite)
     )
       throw new AutoMovieEngineLoftAdmissionError(
-        "The original cap axis has no finite physical2 at this station.",
+        "The original cap axis has no physical2 at this station.",
       );
     return {
-      native: AutoMovieEngineLoftSectionNative.jet(inputs),
+      native: AutoMovieEngineLoftSectionNative.jet(inputs.value),
       f: [frame.value, frame.first, frame.second].map(
         (value: IAutoMovieLoftSectionFrame): number[] => [
           ...value.origin,
@@ -115,7 +117,7 @@ export namespace AutoMovieEngineLoftCapRead {
 }
 
 /*
- * Finite returned frame data is distinct from a callback throwing its own
+ * Returned frame data is distinct from a callback throwing its own
  * error.
  */
 function finite(frame: IAutoMovieLoftSectionFrame): boolean {

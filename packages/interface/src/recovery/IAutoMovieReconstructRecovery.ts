@@ -1,6 +1,6 @@
 import type {
+  AutoMovieRecoveryCurveData,
   IAutoMovieRecoveryAnalyticRealization,
-  IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "..";
 
@@ -10,28 +10,24 @@ import type {
  */
 
 export namespace IAutoMovieReconstructRecovery {
-  /**
-   * Realize the saved contour, tensor and analytic owners and assemble their
-   * retained parts and construction. Dispatch delegated groups only through
-   * their admitted owner. Preserve unresolved incidences and available quality
-   * diagnostics. Supply an existing analytic realization only to reuse that
-   * completed result.
-   */
+  export type IOptions = {
+    /**
+     * Collect available execution timing observations when true. Omission
+     * leaves timing disabled.
+     */
+    observeWork?: boolean;
 
-  export type Operation = (
-    bundle: IAutoMovieRecoveryTensorFamiliesInput,
-    options?: {
-      /**
-       * Collect available execution timing observations when true. Omission
-       * leaves timing disabled.
-       */
-      observeWork?: boolean;
+    /**
+     * Previously realized analytic result to reuse for this reconstruction
+     * call.
+     */
+    analytic?: IAutoMovieRecoveryAnalyticRealization;
+  };
 
-      /**
-       * Previously realized analytic result to reuse for this reconstruction
-       * call.
-       */
-      analytic?: IAutoMovieRecoveryAnalyticRealization;
-    },
-  ) => IAutoMovieRecoveryReconstruction;
+  export type ModelInput =
+    | IAutoMovieRecoveryTensorFamiliesInput
+    | AutoMovieRecoveryCurveData<
+        IAutoMovieRecoveryTensorFamiliesInput,
+        "hermite"
+      >;
 }

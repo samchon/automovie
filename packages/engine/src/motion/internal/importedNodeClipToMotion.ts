@@ -28,7 +28,7 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
  * Lower admitted imported node tracks into clinical keyframes at the sorted
  * union of source key times. Every mapped node needs a rotation track; only
  * hips translation is supported, all tracks share step or linear interpolation,
- * and unsupported/missing/duplicate/nonfinite content throws. Key orientations
+ * and unsupported/missing/duplicate content throws. Key orientations
  * are retained within clinical inversion tolerance; inter-key linear clinical
  * interpolation generally differs from quaternion slerp.
  */
@@ -199,10 +199,11 @@ export function importedNodeClipToMotion(
               );
               const rest: IAutoMovieQuaternion = sourceBones.get(entry.bone)!
                 .rest.rotation;
-              const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.inverse(rest),
-                quaternion,
-              );
+              const relative: IAutoMovieQuaternion =
+                AutoMovieEngineQuaternion.multiply(
+                  AutoMovieEngineQuaternion.inverse(rest),
+                  quaternion,
+                );
               const angles: IAutoMovieResolvedJointAngles =
                 decomposeJointRotation(
                   relative,
@@ -232,14 +233,11 @@ export function importedNodeClipToMotion(
   };
 }
 
-const rootTransform: (
+function rootTransform(
   value: readonly number[],
   rest: IAutoMovieVector3,
-) => IAutoMovieTransform = (
-  value: readonly number[],
-  rest: IAutoMovieVector3,
-): IAutoMovieTransform =>
-  AutoMovieEngineTransform.of(
+): IAutoMovieTransform {
+  return AutoMovieEngineTransform.of(
     {
       x: value[0]! - rest.x,
       y: value[1]! - rest.y,
@@ -247,16 +245,13 @@ const rootTransform: (
     },
     { x: 0, y: 0, z: 0, w: 1 },
   );
+}
 
-const finiteUnitQuaternion: (
+function finiteUnitQuaternion(
   value: readonly number[],
   node: string,
   time: number,
-) => IAutoMovieQuaternion = (
-  value: readonly number[],
-  node: string,
-  time: number,
-): IAutoMovieQuaternion => {
+): IAutoMovieQuaternion {
   const quaternion: IAutoMovieQuaternion = {
     x: value[0]!,
     y: value[1]!,
@@ -273,4 +268,4 @@ const finiteUnitQuaternion: (
       `imported motion node "${node}" quaternion at ${time} must be unit length`,
     );
   return quaternion;
-};
+}

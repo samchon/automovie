@@ -1,9 +1,11 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryMapObservation,
-  IAutoMovieRecoveryMapPointProjectionOperation,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryScenePointEvaluationOperation,
+  IAutoMovieRecoveryMapProjection,
+  IAutoMovieRecoveryScenePointEvaluation,
   IAutoMovieRecoverySceneRay,
 } from "@automovie/interface";
 
@@ -15,13 +17,16 @@ import { projectRecoveryMapPoint } from "./projectRecoveryMapPoint";
  * threshold. A point need not be visible in either original seed image.
  */
 export function evaluateRecoveryScenePoint(
-  point: Parameters<IAutoMovieRecoveryScenePointEvaluationOperation.Operation>[0],
-  observations: Parameters<IAutoMovieRecoveryScenePointEvaluationOperation.Operation>[1],
-  poses: Parameters<IAutoMovieRecoveryScenePointEvaluationOperation.Operation>[2],
-  charts: Parameters<IAutoMovieRecoveryScenePointEvaluationOperation.Operation>[3],
-  policy: Parameters<IAutoMovieRecoveryScenePointEvaluationOperation.Operation>[4],
-  observe?: Parameters<IAutoMovieRecoveryScenePointEvaluationOperation.Operation>[5],
-): ReturnType<IAutoMovieRecoveryScenePointEvaluationOperation.Operation> {
+  point: readonly [number, number, number],
+  observations: readonly IAutoMovieRecoveryMapObservation[],
+  poses: readonly (IAutoMovieRecoveryMapPose | null)[],
+  charts: readonly Pick<
+    IAutoMovieRecoveryCameraChartCreation.IResult,
+    "matrix"
+  >[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  observe?: ((norm: number) => void) | undefined,
+): IAutoMovieRecoveryScenePointEvaluation {
   const reasons: Set<string> = new Set();
   const directions: IAutoMovieRecoverySceneRay[] = [];
   let maximumReprojectionPx: number = 0;
@@ -45,7 +50,7 @@ export function evaluateRecoveryScenePoint(
       reasons.add("unregistered-observation");
       continue;
     }
-    const projected: ReturnType<IAutoMovieRecoveryMapPointProjectionOperation.Operation> =
+    const projected: IAutoMovieRecoveryMapProjection | null =
       projectRecoveryMapPoint(pose, point, chart.matrix);
     if (projected === null) {
       reasons.add("nonpositive-depth");
@@ -66,7 +71,7 @@ export function evaluateRecoveryScenePoint(
       (value: number, axis: number): number => value - centre[axis]!,
     );
     const norm: number = Math.hypot(...ray);
-    if (!(norm > 0)) {
+    if (norm <= 0) {
       reasons.add("unresolved-ray");
       continue;
     }
@@ -104,9 +109,9 @@ export function evaluateRecoveryScenePoint(
         supportingViews = [directions[first]!.view, directions[second]!.view];
       }
     }
-  if (!(maximumReprojectionPx <= policy.maximumReprojectionErrorPx))
+  if (maximumReprojectionPx > policy.maximumReprojectionErrorPx)
     reasons.add("reprojection-error");
-  if (!(angle >= policy.minimumPointParallaxDegrees))
+  if (angle < policy.minimumPointParallaxDegrees)
     reasons.add("low-point-parallax");
   return {
     accepted: reasons.size === 0,

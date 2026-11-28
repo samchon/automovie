@@ -47,14 +47,12 @@ export function readRecoveryMeshFrontier(
     input.maxFragmentBytes,
   ])
     if (budget < 1)
-      throw new Error("Positive finite frontier read budgets are required");
+      throw new Error("Positive frontier read budgets are required");
   const directory: string = fs.realpathSync(input.directory);
-  const validCount: (value: number) => boolean = (value: number): boolean =>
-    value >= 0;
-  const read: (receipt: Receipt, limit: number) => Buffer = (
-    receipt: Receipt,
-    limit: number,
-  ): Buffer => {
+  function validCount(value: number): boolean {
+    return value >= 0;
+  }
+  function read(receipt: Receipt, limit: number): Buffer {
     if (
       !receipt ||
       typeof receipt.path !== "string" ||
@@ -74,7 +72,7 @@ export function readRecoveryMeshFrontier(
     )
       throw new Error("An immutable frontier byte hash differs");
     return bytes;
-  };
+  }
   const journals: Journal[] = [];
   const visited: Set<string> = new Set();
   let next: Receipt | null = input.frontier;
@@ -184,7 +182,7 @@ export function readRecoveryMeshFrontier(
           (channel.name === "positions" || channel.name === "normals") &&
           typeof value !== "number"
         )
-          throw new Error("A committed numeric channel is not finite");
+          throw new Error("A committed numeric channel holds a non-number");
         if (
           channel.name === "indices" &&
           (typeof value !== "number" ||

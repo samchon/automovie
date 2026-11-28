@@ -1,4 +1,10 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -106,11 +112,13 @@ export namespace HumanFlatThumb {
     // (right) or -X (left), its Z the hand's +Z.
     const measured: Matrix = composed(composed(IDENTITY, TRAPEZIUM), EXTENSION);
     const sign: number = side === "right" ? 1 : -1;
-    const hand = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
-      x: sign * v.y,
-      y: -v.x,
-      z: v.z,
-    });
+    function hand(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return {
+        x: sign * v.y,
+        y: -v.x,
+        z: v.z,
+      };
+    }
     const target: IFrame = {
       x: hand(column(measured, 0)),
       y: hand(column(measured, 1)),
@@ -122,14 +130,21 @@ export namespace HumanFlatThumb {
     const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.scale(restOffset(body, proximal), -1),
     );
-    const flexing: IAutoMovieVector3 = AutoMovieEngineHumanoidJointAxes[proximal]!.flexion;
+    const flexing: IAutoMovieVector3 =
+      AutoMovieEngineHumanoidJointAxes[proximal]!.flexion;
     const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(flexing, AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(flexing, y))),
+      AutoMovieEngineVector3.subtract(
+        flexing,
+        AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(flexing, y)),
+      ),
     );
     // A right hand's ISB frame is right-handed, X = Y x Z; a left one's is
     // its mirror image, as is its measured frame.
     const rest: IFrame = {
-      x: side === "right" ? AutoMovieEngineVector3.cross(y, z) : AutoMovieEngineVector3.cross(z, y),
+      x:
+        side === "right"
+          ? AutoMovieEngineVector3.cross(y, z)
+          : AutoMovieEngineVector3.cross(z, y),
       y,
       z,
     };
@@ -141,11 +156,12 @@ export namespace HumanFlatThumb {
       carry(rest, target, { x: 0, y: 1, z: 0 }),
       carry(rest, target, { x: 0, y: 0, z: 1 }),
     );
-    const cmc: IAutoMovieResolvedJointAngles = AutoMovieEngineKinematics.decomposeJointRotation(
-      turn,
-      AutoMovieEngineHumanoidJointAxes[metacarpal],
-      AutoMovieEngineHumanoidRestFrame[metacarpal],
-    );
+    const cmc: IAutoMovieResolvedJointAngles =
+      AutoMovieEngineKinematics.decomposeJointRotation(
+        turn,
+        AutoMovieEngineHumanoidJointAxes[metacarpal],
+        AutoMovieEngineHumanoidRestFrame[metacarpal],
+      );
     return {
       [metacarpal]: [cmc.flexion ?? 0, cmc.abduction ?? 0, cmc.twist ?? 0],
       [proximal]: NEUTRAL,

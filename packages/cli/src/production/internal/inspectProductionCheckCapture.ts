@@ -31,14 +31,16 @@ export async function inspectProductionCheckCapture(
   Pick<IAutoMovieProductionCheck.IResult, "state" | "message" | "evidence">
 > {
   const evidence: string = check.record;
-  const absent = (message: string) => ({
-    state: "unobserved" as const,
-    message,
-    evidence,
-  });
+  function absent(message: string) {
+    return {
+      state: "unobserved" as const,
+      message,
+      evidence,
+    };
+  }
   const capture: IAutoMovieCaptureRecord.IObservation =
     AutoMovieEngineCaptureRecord.observe(record);
-  if (capture.type === "unobserved") {
+  if (!capture.success) {
     switch (capture.reason) {
       case "missing":
         return absent("Run the scoped capture to write its record.");
@@ -54,12 +56,13 @@ export async function inspectProductionCheckCapture(
     return absent("Capture the selected subject with its diagnostic enabled.");
 
   const at: IAutoMovieProductionCheck.ICaptureTime = check.at;
-  const atTime = (time: IAutoMovieInspectionDiagnostics.ITime): boolean =>
-    at.type === "second"
+  function atTime(time: IAutoMovieInspectionDiagnostics.ITime): boolean {
+    return at.type === "second"
       ? time.filmSeconds === at.second
       : time.outputFrame !== undefined &&
-        at.fromFrame <= time.outputFrame &&
-        time.outputFrame < at.endFrame;
+          at.fromFrame <= time.outputFrame &&
+          time.outputFrame < at.endFrame;
+  }
   const rows: IAutoMovieCaptureRecord.IObservationCell[] = capture.rows.filter(
     (row: IAutoMovieCaptureRecord.IObservationCell): boolean =>
       atTime({
@@ -80,8 +83,7 @@ export async function inspectProductionCheckCapture(
     return absent("The requested samples were not captured.");
   if (
     rows.some(
-      (row: IAutoMovieCaptureRecord.IObservationCell): boolean =>
-        row.type === "failed",
+      (row: IAutoMovieCaptureRecord.IObservationCell): boolean => !row.success,
     )
   )
     return {
@@ -104,15 +106,15 @@ export async function inspectProductionCheckCapture(
   let from: number = Infinity;
   let to: number = -Infinity;
   let render: Promise<typeof import("@automovie/render")> | undefined;
-  const hashPixels = async (bytes: Uint8Array): Promise<string> => {
+  async function hashPixels(bytes: Uint8Array): Promise<string> {
     const { AutoMovieRenderPicture }: typeof import("@automovie/render") =
       await (render ??= loadRender(root));
     return AutoMovieRenderPicture.hashRasterImage(
       await AutoMovieRenderPicture.decodeRasterPng(bytes),
     );
-  };
+  }
   for (const row of rows) {
-    if (row.type !== "drawn") continue;
+    if (!row.success) continue;
     const { frame, seconds } = row.time;
     const matching: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[] =
       coverage.filter(
@@ -131,7 +133,7 @@ export async function inspectProductionCheckCapture(
       matching.length !== 0 &&
       matching.every(
         (range: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>
-          range.coverage.status === "checked",
+          range.coverage.success,
       ) &&
       (await retainsStill(row, directory, hashFile, hashPixels))
     ) {
@@ -238,13 +240,11 @@ async function retainsStill(
   let bytes: Buffer;
   try {
     if (!(await fs.stat(file)).isFile()) return false;
+    // A recorded digest only matches the actual hash, so its spelling needs no
+    // separate test.
     if (row.fileSha256 !== undefined)
-      return (
-        /^[a-f\d]{64}$/u.test(row.fileSha256) &&
-        (await hashFile(file)) === row.fileSha256
-      );
-    if (typeof row.hash !== "string" || !/^sha256:[a-f\d]{64}$/u.test(row.hash))
-      return false;
+      return (await hashFile(file)) === row.fileSha256;
+    if (row.hash === undefined) return false;
     bytes = await fs.readFile(file);
   } catch (error) {
     const code: string | undefined = (error as NodeJS.ErrnoException).code;

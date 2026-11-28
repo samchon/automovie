@@ -8,21 +8,32 @@ import type {
 } from "@automovie/interface";
 
 /**
- * The exact conversion of a bilateral section into a featured layout (`AutoMovieHumanConicSection.featured`, `convert`).
+ * The exact conversion of a bilateral section into a featured layout
+ * (`AutoMovieHumanConicSection.featured`, `convert`).
  *
  * Scenarios:
- * 1. A bilateral(1) section of unequal shoulders, converted into the trunk's lined runs (five features after the front median line, two
- *    after the back median) with both medians freed, draws the same curve: every point of the converted chain lies within 0.01 mm of the
- *    base chain and every point of the base chain within 0.01 mm of the converted one, with the converted numbers rounded as stored
- *    (millimetres to 0.01, shares and angles to 1e-4), every share inside the model's bounds and every shoulder inside (0.03, 0.85].
- * 2. The same runs with the medians kept as medians do not draw the same curve: the converted median re-resolves on its new neighbours'
- *    triangle with its tangent along their chord, so the chain leaves the base by more than 0.01 mm next to it.
- * 3. Between knots: a two-knot family whose sections differ by a few millimetres, converted at its knots, draws within 0.01 mm of the base
- *    family at the stations between them.
+ *
+ * 1. A bilateral(1) section of unequal shoulders, converted into the trunk's lined
+ *    runs (five features after the front median line, two after the back
+ *    median) with both medians freed, draws the same curve: every point of the
+ *    converted chain lies within 0.01 mm of the base chain and every point of
+ *    the base chain within 0.01 mm of the converted one, with the converted
+ *    numbers rounded as stored (millimetres to 0.01, shares and angles to
+ *    1e-4), every share inside the model's bounds and every shoulder inside
+ *    (0.03, 0.85].
+ * 2. The same runs with the medians kept as medians do not draw the same curve:
+ *    the converted median re-resolves on its new neighbours' triangle with its
+ *    tangent along their chord, so the chain leaves the base by more than 0.01
+ *    mm next to it.
+ * 3. Between knots: a two-knot family whose sections differ by a few millimetres,
+ *    converted at its knots, draws within 0.01 mm of the base family at the
+ *    stations between them.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `featured`, `convert`, `resolve` and `AutoMovieHumanConicLoft.reader` and measures the drawn curves.
- * @evidence contracts/development/testing.md#independent-expectations The test samples the rational quadratic from its control points and computes nearest distances against the base curve. It checks both agreement within 0.01 mm and the retained median's distinct departure.
- * @evidence contracts/development/common.md#meaningful-documentation Featured conversion compares sampled curves for freed and retained medians at knots and intermediate stations. The 0.01 mm bound separates shape-preserving conversion from the visible kept-median change.
+ * @evidence contracts/development/testing.md#independent-expectations Distances between two sampled curves; the rational quadratic's points are evaluated here from its controls, not by the code under test.
+ * @evidence contracts/development/testing.md#distinguishing-cases Freed against kept medians; at a knot and between knots.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on made numbers, reached by `--include human_conic_featured`, with no reference body.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists each scenario with its measure and bound.
  */
 export function test_human_conic_featured(): void {
   type P = [number, number];

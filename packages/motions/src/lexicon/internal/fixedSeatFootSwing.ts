@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -40,7 +44,7 @@ export function fixedSeatFootSwing(
     HumanBoneGroups.FEET,
   );
   const leg: number = body.measure.thigh + body.measure.shank;
-  const supported = (degrees: number): boolean => {
+  function supported(degrees: number): boolean {
     const posture: IAutoMovieMotionHumanPosture = at(degrees);
     const legs: IAutoMovieMotionHumanPosture = {
       ...posture,
@@ -62,7 +66,10 @@ export function fixedSeatFootSwing(
       const sole: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         ankle,
         AutoMovieEngineVector3.subtract(
-          AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, goal.contact!),
+          AutoMovieEngineQuaternion.rotateVector(
+            foot.worldRotation,
+            goal.contact!,
+          ),
           AutoMovieEngineQuaternion.rotateVector(goal.rotation!, goal.contact!),
         ),
       );
@@ -73,11 +80,14 @@ export function fixedSeatFootSwing(
         (leg + AutoMovieEngineVector3.length(goal.contact!)) *
         AutoMovieEngineRomTolerance *
         AutoMovieEngineQuaternion.DEG2RAD;
-      if (AutoMovieEngineVector3.length(ankle) > precision || AutoMovieEngineVector3.length(sole) > precision)
+      if (
+        AutoMovieEngineVector3.length(ankle) > precision ||
+        AutoMovieEngineVector3.length(sole) > precision
+      )
         return false;
     }
     return true;
-  };
+  }
   if (!supported(0)) return undefined;
   if (supported(requested)) return requested;
   let near: number = 0;

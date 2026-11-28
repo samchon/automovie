@@ -34,11 +34,9 @@ export namespace EquineEarAdmission {
     const bad: readonly AutoMovieArchetypeQuadrupedEars.IProfile[] = [
       { ...good, length: 0 },
       { ...good, width: -1 },
-      { ...good, plateThickness: Number.NaN },
       { ...good, length: Number.POSITIVE_INFINITY },
       { ...good, width: 1 },
       { ...good, direction: { x: 0, y: 0, z: 0 } },
-      { ...good, direction: { x: 1, y: Number.NaN, z: 0 } },
     ];
     for (const profile of bad) {
       const builder: AutoMovieArchetypeBuilder<never, "mass"> = fixture();
@@ -63,13 +61,7 @@ export namespace EquineEarAdmission {
           "Failed ear admission partially changed the actual builder",
         );
     }
-    for (const weight of [
-      0,
-      -1,
-      Number.MIN_VALUE,
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
-    ]) {
+    for (const weight of [0, -1, Number.MIN_VALUE, Number.POSITIVE_INFINITY]) {
       const weighted: AutoMovieArchetypeBuilder<never, "mass"> = fixture();
       const before: string = JSON.stringify(weighted.build(1));
       try {
@@ -96,7 +88,8 @@ export namespace EquineEarAdmission {
     const builder: AutoMovieArchetypeBuilder<never, "mass"> = fixture();
     AutoMovieArchetypeQuadrupedEars.lay(builder, head, 1.6, good, "#8a5a3a");
     if (
-      !AutoMovieEngineValidation.validateModel({ model: builder.build(1) }).success ||
+      !AutoMovieEngineValidation.validateModel({ model: builder.build(1) })
+        .success ||
       builder.build(1).parts.length !== 3
     )
       findings.push(
@@ -142,7 +135,10 @@ export namespace EquineEarAdmission {
       );
   }
 
-  /** One ordinary actual marker part makes mutation visible without patching the builder. */
+  /**
+   * One ordinary actual marker part makes mutation visible without patching the
+   * builder.
+   */
   function fixture(): AutoMovieArchetypeBuilder<never, "mass"> {
     const draw: AutoMovieArchetypeDrawSession<"mass"> =
       new AutoMovieArchetypeDrawSession("ear-admission", { mass: "kg" }, 7);

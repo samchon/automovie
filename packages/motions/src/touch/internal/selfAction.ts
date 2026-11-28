@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
@@ -28,9 +27,10 @@ import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMoti
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
@@ -140,11 +140,11 @@ export namespace selfAction {
 
     // An arm's goal on a posture: the hand laid on its place, dropped by
     // `drop` metres below it.
-    const placed = (
+    function placed(
       posture: IAutoMovieMotionHumanPosture,
       r: IRaised,
       drop: number,
-    ): IAutoMovieHumanLimbGoal => {
+    ): IAutoMovieHumanLimbGoal {
       const place = AutoMovieMotionHumanTarget.fallback(
         body,
         posture,
@@ -177,7 +177,7 @@ export namespace selfAction {
           },
         ),
       );
-    };
+    }
 
     // The rise lasts the free-space transport of the hand's travel, and at
     // least as long as each raised arm's path needs to keep within the
@@ -240,7 +240,7 @@ export namespace selfAction {
         true,
         context.tempo,
       );
-    const raise = (r: IRaised): void => {
+    function raise(r: IRaised): void {
       const side: AutoMovieHumanSide = r.side;
       primitives.push(
         AutoMovieMotionHumanArm.carried({
@@ -290,10 +290,10 @@ export namespace selfAction {
           r.shape,
         ),
       );
-    };
-    const circle = (
+    }
+    function circle(
       angles: (cos: number, sin: number) => IAutoMovieMotionHumanJoints.Angles,
-    ): IAutoMovieMotionHumanPrimitive => {
+    ): IAutoMovieMotionHumanPrimitive {
       const probe: IAutoMovieMotionHumanJoints.Angles = angles(1, 1);
       return AutoMovieMotionHumanJoints.add({
         channels: AutoMovieMotionHumanJoints.channels(probe),
@@ -313,7 +313,7 @@ export namespace selfAction {
           return angles(w * Math.cos(phase), w * Math.sin(phase));
         },
       });
-    };
+    }
 
     switch (kind) {
       case "stretch":
@@ -340,12 +340,15 @@ export namespace selfAction {
         break;
       }
       case "shoulderRoll": {
-        const lift = (
+        function lift(
           bone: PlanLiftBone,
           motion: IAutoMovieMotionHumanRange.Motion,
-        ): number =>
-          AutoMovieMotionHumanRange.degrees(bone, motion, "light") *
-          modifiers.extent;
+        ): number {
+          return (
+            AutoMovieMotionHumanRange.degrees(bone, motion, "light") *
+            modifiers.extent
+          );
+        }
         primitives.push(
           circle((c: number, s: number) => ({
             leftShoulder: [

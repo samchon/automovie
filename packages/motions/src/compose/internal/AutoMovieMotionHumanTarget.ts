@@ -291,7 +291,14 @@ export namespace AutoMovieMotionHumanTarget {
     heading: number,
     pivot: FootPivot = "ball",
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    return HumanFoot.pivot(body, side, pivot, place.point, heading, 0);
+    return HumanFoot.pivot(
+      body,
+      side,
+      { type: "socket", socket: pivot },
+      place.point,
+      heading,
+      0,
+    );
   }
 }
 

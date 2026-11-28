@@ -1,17 +1,20 @@
 import type {
   IAutoMovieRecoveryCameraMapInput,
+  IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryImageFeaturesExtractionOperation,
 } from "@automovie/interface";
 
-
-/** Independently prescribed nonplanar coordinates, scalar pinhole projections and artificial uniquely separated feature identities for numerical seams, not detector or photographic truth. */
+/**
+ * Independently prescribed nonplanar coordinates, scalar pinhole projections
+ * and artificial uniquely separated feature identities for numerical seams, not
+ * detector or photographic truth.
+ */
 export function createRecoveryMapNumericalFixture(): {
   input: IAutoMovieRecoveryCameraMapInput;
   points: [number, number, number][];
   poses: IAutoMovieRecoveryMapPose[];
   pixels: [number, number][][];
-  features: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[];
+  features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[];
 } {
   const poses: IAutoMovieRecoveryMapPose[] = [0, 0.04, -0.08].map(
     (angle: number, at: number): IAutoMovieRecoveryMapPose => ({
@@ -153,11 +156,11 @@ export function createRecoveryMapNumericalFixture(): {
         ];
       }),
   );
-  const features: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[] =
+  const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] =
     pixels.map(
       (
         image: [number, number][],
-      ): ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation> => ({
+      ): IAutoMovieRecoveryImageFeaturesExtraction.IResult => ({
         rawCorners: 40,
         validCandidates: 40,
         selectedBeforeDescriptor: 40,
@@ -167,9 +170,7 @@ export function createRecoveryMapNumericalFixture(): {
           (
             point: [number, number],
             at: number,
-          ): ReturnType<
-            IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation
-          >["points"][number] => {
+          ): IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number] => {
             const descriptor: Float64Array = new Float64Array(128);
             descriptor[at] = 1;
             return {

@@ -1,20 +1,20 @@
 import { HumanPrecisionSport as HumanPrecisionSportSource } from "../lexicon/internal/HumanPrecisionSport";
 import { HumanSportSwing as HumanSportSwingSource } from "../lexicon/internal/HumanSportSwing";
 import { PrecisionStrokeForms as PrecisionStrokeFormsSource } from "../lexicon/internal/PrecisionStrokeForms";
+import { HUMAN_SWING_BACKHAND_DRIVE } from "../lexicon/presets/HUMAN_SWING_BACKHAND_DRIVE";
+import { HUMAN_SWING_BAT } from "../lexicon/presets/HUMAN_SWING_BAT";
+import { HUMAN_SWING_BUNT } from "../lexicon/presets/HUMAN_SWING_BUNT";
+import { HUMAN_SWING_CHECK } from "../lexicon/presets/HUMAN_SWING_CHECK";
+import { HUMAN_SWING_FOREHAND } from "../lexicon/presets/HUMAN_SWING_FOREHAND";
+import { HUMAN_SWING_GOLF_SWING } from "../lexicon/presets/HUMAN_SWING_GOLF_SWING";
+import { HUMAN_SWING_OVERHEAD_SMASH } from "../lexicon/presets/HUMAN_SWING_OVERHEAD_SMASH";
+import { HUMAN_SWING_PUTT } from "../lexicon/presets/HUMAN_SWING_PUTT";
+import { HUMAN_SWING_SPIKE } from "../lexicon/presets/HUMAN_SWING_SPIKE";
+import { HUMAN_SWING_TOPSPIN } from "../lexicon/presets/HUMAN_SWING_TOPSPIN";
+import { HUMAN_SWING_TWO_HAND_BACKHAND } from "../lexicon/presets/HUMAN_SWING_TWO_HAND_BACKHAND";
+import { HUMAN_SWING_VOLLEY } from "../lexicon/presets/HUMAN_SWING_VOLLEY";
 import { AutoMovieMotionHumanBaseball as baseballLaw } from "../sport/internal/AutoMovieMotionHumanBaseball";
 import { AutoMovieMotionHumanRacket as racketLaw } from "../sport/internal/AutoMovieMotionHumanRacket";
-import { HUMAN_SWING_BACKHAND_DRIVE } from "./presets/HUMAN_SWING_BACKHAND_DRIVE";
-import { HUMAN_SWING_BAT } from "./presets/HUMAN_SWING_BAT";
-import { HUMAN_SWING_BUNT } from "./presets/HUMAN_SWING_BUNT";
-import { HUMAN_SWING_CHECK } from "./presets/HUMAN_SWING_CHECK";
-import { HUMAN_SWING_FOREHAND } from "./presets/HUMAN_SWING_FOREHAND";
-import { HUMAN_SWING_GOLF_SWING } from "./presets/HUMAN_SWING_GOLF_SWING";
-import { HUMAN_SWING_OVERHEAD_SMASH } from "./presets/HUMAN_SWING_OVERHEAD_SMASH";
-import { HUMAN_SWING_PUTT } from "./presets/HUMAN_SWING_PUTT";
-import { HUMAN_SWING_SPIKE } from "./presets/HUMAN_SWING_SPIKE";
-import { HUMAN_SWING_TOPSPIN } from "./presets/HUMAN_SWING_TOPSPIN";
-import { HUMAN_SWING_TWO_HAND_BACKHAND } from "./presets/HUMAN_SWING_TWO_HAND_BACKHAND";
-import { HUMAN_SWING_VOLLEY } from "./presets/HUMAN_SWING_VOLLEY";
 
 /**
  * Swinging an implement at a ball: the bat and the racket share one cut timing
@@ -50,12 +50,12 @@ import { HUMAN_SWING_VOLLEY } from "./presets/HUMAN_SWING_VOLLEY";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanSportSwing`: Swings of a held implement under sport names, each a row
- *   of the cut that blade work plans: the implement's striking part is carried
- *   through the target on one of the eight lines, the edge leading, by the
- *   stroke planner.
- * - `HumanPrecisionSport`: Bound sporting strokes for baseball, cricket, tennis,
- *   golf, pool and volleyball.
+ * - `SportSwing`: Swings of a held implement under sport names, each a row of the
+ *   cut that blade work plans: the implement's striking part is carried through
+ *   the target on one of the eight lines, the edge leading, by the stroke
+ *   planner.
+ * - `PrecisionSport`: Bound sporting strokes for baseball, cricket, tennis, golf,
+ *   pool and volleyball.
  * - `PrecisionStrokeForms`: The precision stroke families: each row's fixed
  *   geometry, registered as the row is made (`createPrecisionSportStroke`), and
  *   the address each one is played from.
@@ -233,7 +233,7 @@ export namespace AutoMovieMotionHumanSwing {
    * at elite, and `manner.pace` stretches the whole clock
    * ({@link IAutoMovieMotionHumanSword}).
    */
-  export import HumanSportSwing = HumanSportSwingSource;
+  export import SportSwing = HumanSportSwingSource;
 
   /**
    * Bound sporting strokes for baseball, cricket, tennis, golf, pool and
@@ -247,7 +247,7 @@ export namespace AutoMovieMotionHumanSwing {
    * this first pass are provisional. Stance and approach are composed
    * separately.
    */
-  export import HumanPrecisionSport = HumanPrecisionSportSource;
+  export import PrecisionSport = HumanPrecisionSportSource;
 
   /**
    * The precision stroke families: each row's fixed geometry, registered as the

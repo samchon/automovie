@@ -34,7 +34,7 @@ export function measureMeshGap(
   first: measureMeshGap.ISurface,
   second: measureMeshGap.ISurface,
 ): number {
-  const best: { distance2: number } = { distance2: Infinity };
+  const best: IMeasureMeshGapBest = { distance2: Infinity };
   visit(first.root, second.root, best);
   return Math.sqrt(best.distance2);
 }
@@ -110,13 +110,10 @@ type INode = IAutoMovieMeshQueryHierarchy<measureMeshGap.ITriangle>;
 /*
  * Squared distance between two boxes, a lower bound for anything inside them.
  */
-const boxDistance2: (
+function boxDistance2(
   a: { low: number[]; high: number[] },
   b: { low: number[]; high: number[] },
-) => number = (
-  a: { low: number[]; high: number[] },
-  b: { low: number[]; high: number[] },
-): number => {
+): number {
   let total: number = 0;
   for (let axis: number = 0; axis < 3; ++axis) {
     const apart: number = Math.max(
@@ -127,7 +124,7 @@ const boxDistance2: (
     total += apart * apart;
   }
   return total;
-};
+}
 
 /*
  * Walk two hierarchies together. A pair of nodes no nearer than the running
@@ -136,20 +133,12 @@ const boxDistance2: (
  * and two leaves compare their triangles pair by pair, each pair first by its
  * boxes.
  */
-const visit: (
-  first: INode,
-  second: INode,
-  best: { distance2: number },
-) => void = (
-  first: INode,
-  second: INode,
-  best: { distance2: number },
-): void => {
+function visit(first: INode, second: INode, best: IVisitBest): void {
   if (best.distance2 === 0 || boxDistance2(first, second) >= best.distance2)
     return;
-  const firstLeaf: boolean = "triangles" in first;
-  const secondLeaf: boolean = "triangles" in second;
-  if ("triangles" in first && "triangles" in second) {
+  const firstLeaf: boolean = first.type === "leaf";
+  const secondLeaf: boolean = second.type === "leaf";
+  if (first.type === "leaf" && second.type === "leaf") {
     for (const here of first.triangles)
       for (const there of second.triangles)
         if (boxDistance2(here, there) < best.distance2)
@@ -161,7 +150,7 @@ const visit: (
   }
   const splitFirst: boolean =
     secondLeaf || (!firstLeaf && boxSpan(first) >= boxSpan(second));
-  if (splitFirst && "left" in first) {
+  if (splitFirst && first.type === "branch") {
     const left: number = boxDistance2(first.left, second);
     const right: number = boxDistance2(first.right, second);
     if (left <= right) {
@@ -173,7 +162,7 @@ const visit: (
     }
     return;
   }
-  if ("left" in second) {
+  if (second.type === "branch") {
     const left: number = boxDistance2(first, second.left);
     const right: number = boxDistance2(first, second.right);
     if (left <= right) {
@@ -184,26 +173,26 @@ const visit: (
       visit(first, second.left, best);
     }
   }
-};
+}
 
 /*
  * A box's extents summed over its axes, which decides which node to split.
  */
-const boxSpan: (node: INode) => number = (node: INode): number =>
-  node.high[0]! -
-  node.low[0]! +
-  node.high[1]! -
-  node.low[1]! +
-  node.high[2]! -
-  node.low[2]!;
+function boxSpan(node: INode): number {
+  return (
+    node.high[0]! -
+    node.low[0]! +
+    node.high[1]! -
+    node.low[1]! +
+    node.high[2]! -
+    node.low[2]!
+  );
+}
 
 /*
  * Squared distance between two triangles that do not cross.
  */
-const triangleDistance2: (a: Float64Array, b: Float64Array) => number = (
-  a: Float64Array,
-  b: Float64Array,
-): number => {
+function triangleDistance2(a: Float64Array, b: Float64Array): number {
   let least: number = Infinity;
   for (let i: number = 0; i < 3; ++i)
     for (let j: number = 0; j < 3; ++j)
@@ -223,18 +212,14 @@ const triangleDistance2: (a: Float64Array, b: Float64Array) => number = (
     least = Math.min(least, faceDistance2(b, corner * 3, a));
   }
   return least;
-};
+}
 
 /*
  * Squared distance from the point at `p[at..at+2]` to the interior of triangle
  * `t`, or Infinity when the point does not project inside it or the triangle
  * has no area; its edges answer those cases.
  */
-const faceDistance2: (
-  p: Float64Array,
-  at: number,
-  t: Float64Array,
-) => number = (p: Float64Array, at: number, t: Float64Array): number => {
+function faceDistance2(p: Float64Array, at: number, t: Float64Array): number {
   const abx: number = t[3]! - t[0]!;
   const aby: number = t[4]! - t[1]!;
   const abz: number = t[5]! - t[2]!;
@@ -266,28 +251,21 @@ const faceDistance2: (
     (p[at + 1]! - t[1]!) * ny +
     (p[at + 2]! - t[2]!) * nz;
   return (offset * offset) / nn;
-};
+}
 
 /*
  * Squared distance between segment `p[i]`-`p[j]` and segment `q[k]`-`q[l]`, by
  * Ericson's clamped closest-point parameters; a segment of zero length is read
  * as its point.
  */
-const segmentDistance2: (
+function segmentDistance2(
   p: Float64Array,
   i: number,
   j: number,
   q: Float64Array,
   k: number,
   l: number,
-) => number = (
-  p: Float64Array,
-  i: number,
-  j: number,
-  q: Float64Array,
-  k: number,
-  l: number,
-): number => {
+): number {
   const d1x: number = p[j]! - p[i]!;
   const d1y: number = p[j + 1]! - p[i + 1]!;
   const d1z: number = p[j + 2]! - p[i + 2]!;
@@ -327,10 +305,19 @@ const segmentDistance2: (
   const y: number = ry + d1y * s - d2y * t;
   const z: number = rz + d1z * s - d2z * t;
   return x * x + y * y + z * z;
-};
+}
 
 /*
  * A parameter held to the segment, [0, 1].
  */
-const clamp: (value: number) => number = (value: number): number =>
-  Math.min(1, Math.max(0, value));
+function clamp(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+interface IMeasureMeshGapBest {
+  distance2: number;
+}
+
+interface IVisitBest {
+  distance2: number;
+}

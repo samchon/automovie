@@ -1,9 +1,7 @@
-import {
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /** Evaluates normalized foot swing and the stride's authored head pitch. */
 export namespace AutoMovieArchetypeQuadrupedMotion {
@@ -15,8 +13,8 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
    *   one at mid-swing and returns to zero at landing.
    * @throws {RangeError} If `u` falls outside the closed interval.
    */
-  export function swing(u: number): { along: number; rise: number } {
-    if (!(u >= 0 && u <= 1))
+  export function swing(u: number): ISwingResult {
+    if (u < 0 || u > 1)
       throw new RangeError("A quadruped swing share must be within [0, 1]");
     return {
       along: progress(u),
@@ -27,9 +25,9 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
   /**
    * Evaluates head pitch in degrees, positive nose-down, around neutral.
    *
-   * Support timing peaks nose-up at lift-off. Bob timing peaks nose-up at
-   * left fore landing. Lead timing peaks nose-down at the selected fore's
-   * landing. Each travels within half of the gait's stated pitch range.
+   * Support timing peaks nose-up at lift-off. Bob timing peaks nose-up at left
+   * fore landing. Lead timing peaks nose-down at the selected fore's landing.
+   * Each travels within half of the gait's stated pitch range.
    *
    * @param species Gait table supplying pitch range and timing mode.
    * @param stride Gait and lead for the stride being evaluated.
@@ -57,11 +55,19 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
     );
     return half * Math.cos(2 * Math.PI * (phase - leading));
   }
+
+  /** The result of `swing`. */
+  export interface ISwingResult {
+    along: number;
+    rise: number;
+  }
 }
 
 /*
  * Sample the existing quintic by its first-half value and exact time symmetry.
  */
 function progress(u: number): number {
-  return u <= 0.5 ? AutoMovieEngineMotionSampling.minimumJerk(u).s : 1 - AutoMovieEngineMotionSampling.minimumJerk(1 - u).s;
+  return u <= 0.5
+    ? AutoMovieEngineMotionSampling.minimumJerk(u).s
+    : 1 - AutoMovieEngineMotionSampling.minimumJerk(1 - u).s;
 }

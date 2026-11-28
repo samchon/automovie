@@ -95,9 +95,9 @@ const TICKS: number = 5;
 /*
  * Whether a text names a shade, narrowing it to the shade it names.
  */
-const isShade: (text: string) => text is AutoMovieInspectionShade = (
-  text: string,
-): text is AutoMovieInspectionShade => SHADE_NAMES.has(text);
+function isShade(text: string): text is AutoMovieInspectionShade {
+  return SHADE_NAMES.has(text);
+}
 
 /*
  * Every shade, keyed so the compiler refuses a list that misses one.
@@ -164,7 +164,7 @@ function flag(
 function positive(key: string, text: string | null | undefined): number | null {
   if (text === null || text === undefined) return null;
   const value: number | null = readInspectionNumber(text);
-  if (value === null || !(value > 0))
+  if (value === null || value <= 0)
     throw new Error(`Inspection ${key} "${text}" is not a positive number`);
   return value;
 }
@@ -176,11 +176,11 @@ function section(
   text: string | null | undefined,
 ): IAutoMovieSectionPlane | null {
   if (text === null || text === undefined) return null;
-  const refuse: () => never = (): never => {
+  function refuse(): never {
     throw new Error(
       `Inspection section "${text}" is neither an axis cut such as y:1.2 or -x:0 nor px,py,pz:nx,ny,nz with a direction that is not zero`,
     );
-  };
+  }
   const halves: string[] = text.split(":");
   if (halves.length !== 2) return refuse();
 

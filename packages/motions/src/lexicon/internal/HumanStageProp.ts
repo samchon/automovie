@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -47,22 +50,21 @@ function plan(
   const hand: AutoMovieHumanSide = params.hand ?? "right";
   const other: AutoMovieHumanSide = hand === "left" ? "right" : "left";
   const seconds: number = params.duration ?? beat.seconds;
-  if (!(seconds > 0))
+  if (seconds <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
       value: seconds,
-      reason: "the stage beat needs a positive finite duration",
+      reason: "the stage beat needs a positive duration",
       fix: "give it a positive duration in seconds",
     });
   const at: IAutoMovieVector3 | undefined = params.at;
-  const clock: ReturnType<typeof motionClock.phrase> =
-    motionClock.phrase({
-      prepare: 0.19 * seconds,
-      attack: 0.57 * seconds,
-      hold: 0.06 * seconds,
-      retract: 0.18 * seconds,
-    });
+  const clock: ReturnType<typeof motionClock.phrase> = motionClock.phrase({
+    prepare: 0.19 * seconds,
+    attack: 0.57 * seconds,
+    hold: 0.06 * seconds,
+    retract: 0.18 * seconds,
+  });
   const mark: string = params.mark ?? beat.mark;
   const held: IAutoMovieMotionHumanHeld.IHeld = heldAtStroke(
     context,
@@ -80,7 +82,10 @@ function plan(
   const gripToMark: ReturnType<typeof motionHumanHeld.point> =
     motionHumanHeld.point(held, mark);
   const roll: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(held.frame.rotation, marker.frame.rotation),
+    AutoMovieEngineQuaternion.multiply(
+      held.frame.rotation,
+      marker.frame.rotation,
+    ),
     AutoMovieEngineVector3.create(1, 0, 0),
   );
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = {
@@ -95,8 +100,12 @@ function plan(
   const yaw: number = context.entry.posture.yaw;
   const sign: number = hand === "left" ? 1 : -1;
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
-  const world = ([x, y, z]: humanStagePropBeat.Vector): IAutoMovieVector3 =>
-    HumanFrame.point({ origin, yaw }, AutoMovieEngineVector3.create(sign * x, y, z));
+  function world([x, y, z]: humanStagePropBeat.Vector): IAutoMovieVector3 {
+    return HumanFrame.point(
+      { origin, yaw },
+      AutoMovieEngineVector3.create(sign * x, y, z),
+    );
+  }
   const line: IAutoMovieVector3 = world([0, 0, 1]);
   const advance: IAutoMovieMotionHumanStrikingAdvance.Advance =
     at === undefined ? beat.advance : "none";
@@ -144,7 +153,10 @@ function plan(
               ),
             );
       if (at === undefined) return { point: centred, rotation: frame.rotation };
-      const markGrip: IAutoMovieVector3 = AutoMovieEngineVector3.add(at, frame.point);
+      const markGrip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        at,
+        frame.point,
+      );
       return {
         point: AutoMovieEngineVector3.lerp(centred, markGrip, share * share),
         rotation: frame.rotation,
@@ -172,7 +184,10 @@ function supportPoint(
       AutoMovieEngineVector3.scale(tool.axis, support.offset.x),
       AutoMovieEngineVector3.scale(tool.edge, support.offset.y),
     ),
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(tool.axis, tool.edge), support.offset.z),
+    AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+      support.offset.z,
+    ),
   );
 }
 
@@ -238,15 +253,15 @@ function supportGrip(
       reason: "both hands hold the prop but no support site is declared",
       fix: "name the support hand's grip on the stage prop",
     });
-  const point: IAutoMovieVector3 = motionHumanHeld.point(
-    held,
-    site,
-  ).point;
+  const point: IAutoMovieVector3 = motionHumanHeld.point(held, site).point;
   return {
     offset: {
       x: AutoMovieEngineVector3.dot(point, tool.axis),
       y: AutoMovieEngineVector3.dot(point, tool.edge),
-      z: AutoMovieEngineVector3.dot(point, AutoMovieEngineVector3.cross(tool.axis, tool.edge)),
+      z: AutoMovieEngineVector3.dot(
+        point,
+        AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+      ),
     },
     handle: "axis",
   };

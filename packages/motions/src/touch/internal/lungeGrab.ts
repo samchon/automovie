@@ -1,9 +1,13 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -12,6 +16,7 @@ import type {
   IAutoMovieMotionHumanLungeGrab,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
+  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -124,8 +129,13 @@ export namespace lungeGrab {
         fix: "start the lunge closer to the victim",
       });
     const along: IAutoMovieVector3 =
-      apart > 1e-9 ? AutoMovieEngineVector3.scale(flat, 1 / apart) : { x: 0, y: 0, z: 1 };
-    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(along, length);
+      apart > 1e-9
+        ? AutoMovieEngineVector3.scale(flat, 1 / apart)
+        : { x: 0, y: 0, z: 1 };
+    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      along,
+      length,
+    );
 
     // The grab, planned from where the lunge leaves the body.
     const arrived: IAutoMovieMotionHumanPosture = {
@@ -183,14 +193,13 @@ export namespace lungeGrab {
         { x: stay.x, y: 0, z: stay.z },
       ) / 2;
     const sink: number = hip - Math.sqrt(Math.max(0, hip * hip - half * half));
-    const knee: (ankle: IAutoMovieVector3) => IAutoMovieVector3 = (
-      ankle: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(ankle, {
+    function knee(ankle: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(ankle, {
         x: along.x * 0.3,
         y: 0.45 * context.body.measure.hipHeight,
         z: along.z * 0.3,
       });
+    }
     const feet: IAutoMovieMotionHumanContactWindow["part"][] = [
       "leftFoot",
       "rightFoot",
@@ -227,9 +236,9 @@ export namespace lungeGrab {
       ],
       posture: (
         seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        resolution?: IAutoMoviePoseResolution.ISource,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         const shown: IAutoMovieMotionHumanPosture = grabbed.posture(
@@ -242,16 +251,22 @@ export namespace lungeGrab {
         const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
           Math.min(1, Math.max(0, (t - SHIFT) / lunge)),
         );
-        const lead: IAutoMovieVector3 = AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(from, to, s), {
-          x: 0,
-          y: Math.sin(Math.PI * s) * LIFT,
-          z: 0,
-        });
+        const lead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.lerp(from, to, s),
+          {
+            x: 0,
+            y: Math.sin(Math.PI * s) * LIFT,
+            z: 0,
+          },
+        );
         return {
           ...shown,
           // The hips sink as the feet part, so both legs reach the floor.
           root: AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.subtract(shown.root, AutoMovieEngineVector3.scale(travel, 1 - s)),
+            AutoMovieEngineVector3.subtract(
+              shown.root,
+              AutoMovieEngineVector3.scale(travel, 1 - s),
+            ),
             { x: 0, y: sink * s, z: 0 },
           ),
           limbs: {

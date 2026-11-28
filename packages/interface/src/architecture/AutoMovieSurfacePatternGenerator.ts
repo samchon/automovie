@@ -1,5 +1,6 @@
 import type { IAutoMoviePatternCandidate } from "./IAutoMoviePatternCandidate";
 import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
+import type { IAutoMovieSurfacePatternZone } from "./IAutoMovieSurfacePatternZone";
 
 /**
  * The author's own module program, run once per lattice cell.
@@ -14,29 +15,28 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
  * modules, or the determinism the rest of the pipeline is built on stops at
  * this boundary.
  *
- * `generateSurfacePattern` calls it rows outermost and columns
- * innermost over the zone's region bounds widened by the zone's `reach`, at
- * most `AutoMovieEngineMaxPatternCells` cells per zone. Each returned candidate is
- * checked (non-blank id unique in its zone, finite centre, rotation and grain,
- * positive size, every corner within `reach` of the cell origin) and the run
- * throws on the first one that fails.
+ * `generateSurfacePattern` calls it rows outermost and columns innermost over
+ * the zone's region bounds widened by the zone's `reach`, at most
+ * `AutoMovieEngineMaxPatternCells` cells per zone. Each returned candidate is
+ * checked (non-blank id unique in its zone, positive size, every corner within
+ * `reach` of the cell origin) and the run throws on the first one that fails.
  */
-export type AutoMovieSurfacePatternGenerator = (cell: {
-  /** Integer lattice column along the face's U axis. */
-  column: number;
+export type AutoMovieSurfacePatternGenerator = (
+  cell: AutoMovieSurfacePatternGenerator.ICell,
+) => readonly IAutoMoviePatternCandidate[];
 
-  /** Integer lattice row along the face's V axis. */
-  row: number;
+export namespace AutoMovieSurfacePatternGenerator {
+  export type ICell = {
+    /** Integer lattice column along the face's U axis. */
+    column: number;
 
-  /** The cell's own origin in face-local metres. */
-  origin: IAutoMoviePatternPoint;
+    /** Integer lattice row along the face's V axis. */
+    row: number;
 
-  /** The zone's lattice period in metres, a fresh copy per call. */
-  period: {
-    /** Cell pitch along U, in metres. */
-    u: number;
+    /** The cell's own origin in face-local metres. */
+    origin: IAutoMoviePatternPoint;
 
-    /** Cell pitch along V, in metres. */
-    v: number;
+    /** The zone's lattice period in metres, a fresh copy per call. */
+    period: IAutoMovieSurfacePatternZone.IPeriod;
   };
-}) => readonly IAutoMoviePatternCandidate[];
+}

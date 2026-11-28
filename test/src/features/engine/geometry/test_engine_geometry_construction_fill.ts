@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionFill,
@@ -27,10 +26,10 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations The filled skin may move only within three times the declared 5 mm radius. A point 0.1 metres from the skin exceeds that local region and leaves the baseline mesh intact.
  */
 export function test_engine_geometry_construction_fill(): void {
-  const realize = (
+  function realize(
     fills: IAutoMovieConstructionFill[],
-  ): IAutoMovieConstructionRealization.IRealization =>
-    AutoMovieEngineConstruction.realize(
+  ): IAutoMovieConstructionRealization.IRealization {
+    return AutoMovieEngineConstruction.realize(
       {
         name: "made.fill",
         root: ConstructionShapes.assembly(1, "left"),
@@ -38,6 +37,7 @@ export function test_engine_geometry_construction_fill(): void {
       },
       { chord: 1e-4 },
     );
+  }
   const plain: IAutoMovieConstructionRealization.IRealization = realize([]);
   const p: number[] = plain.mesh.positions;
   const v: number = Math.floor(p.length / 6);

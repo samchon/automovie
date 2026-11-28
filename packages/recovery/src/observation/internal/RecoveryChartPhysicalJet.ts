@@ -11,28 +11,28 @@ import type { IAutoMovieRecoveryChartPhysicalJet } from "@automovie/interface";
  * The original triangle may cross the leaf bounds. Its frame is reusable by
  * every clipped child and quadrature point. UV orientation must be positive. A
  * second physical edge unresolved at machine-relative angular precision,
- * nonrepresentable positive area or nonfinite arithmetic throws. The diagonal
+ * nonrepresentable positive area or overflowing arithmetic throws. The diagonal
  * scale ratio and edge reconstruction residual are diagnostics, not condition
  * numbers, rank certificates or continuous source-error bounds. Input arrays
  * are not mutated and no geometry or normal is published.
  */
 export function RecoveryChartPhysicalJet(
-  input: Parameters<IAutoMovieRecoveryChartPhysicalJet.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartPhysicalJet.Operation> {
+  input: IAutoMovieRecoveryChartPhysicalJet.IInput,
+): IAutoMovieRecoveryChartPhysicalJet.IResult {
   if (
     input.pointsMm.length !== 3 ||
     input.parameters.length !== 3 ||
     input.bounds.length !== 4 ||
     input.pointsMm.some((p: readonly number[]): boolean => p.length !== 3) ||
     input.parameters.some((p: readonly number[]): boolean => p.length !== 2) ||
-    !(input.lengthMm > 0)
+    input.lengthMm <= 0
   )
     throw new Error(
-      "Finite source triangle, UV addresses, leaf bounds and positive physical length are required",
+      "Source triangle, UV addresses, leaf bounds and positive physical length are required",
     );
   const hu: number = input.bounds[1] - input.bounds[0],
     hv: number = input.bounds[3] - input.bounds[2];
-  if (!(hu > 0 && hv > 0))
+  if (hu <= 0 || hv <= 0)
     throw new Error("A positive representable affine leaf is required");
   const a: number[] = input.pointsMm[1].map(
     (x: number, k: number): number => x - input.pointsMm[0][k]!,
@@ -47,8 +47,11 @@ export function RecoveryChartPhysicalJet(
   const determinantUv: number = ua * vb - va * ub;
   const r11: number = Math.hypot(...a),
     bLength: number = Math.hypot(...b);
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    !(determinantUv > 0 && r11 > 0 && bLength > 0) ||
+    determinantUv <= 0 ||
+    r11 <= 0 ||
+    bLength <= 0 ||
     determinantUv === Infinity ||
     r11 === Infinity ||
     bLength === Infinity
@@ -71,11 +74,11 @@ export function RecoveryChartPhysicalJet(
   r12 += correction;
   for (let k: number = 0; k < 3; k++) remainder[k] -= correction * q1[k]!;
   const r22: number = Math.hypot(...remainder);
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    !(r22 > Number.EPSILON * bLength) ||
+    r22 <= Number.EPSILON * bLength ||
     r22 === Infinity ||
-    r12 === Infinity ||
-    r12 === -Infinity
+    Math.abs(r12) === Infinity
   )
     throw new Error(
       "The physical tangent frame is unresolved at binary64 angular precision",
@@ -106,10 +109,7 @@ export function RecoveryChartPhysicalJet(
   )
     throw new Error("A nonzero UV-to-physical frame entry underflowed");
   // Equivalent product orders avoid a lost intermediate when the final row is representable.
-  const scaled: (value: number, width: number) => number = (
-    value: number,
-    width: number,
-  ): number => {
+  function scaled(value: number, width: number): number {
     if (value === 0) return 0;
     const candidates: number[] = [
       (input.lengthMm * value) / width,
@@ -124,37 +124,37 @@ export function RecoveryChartPhysicalJet(
         "A nonzero physical derivative weight is not representable",
       );
     return found;
-  };
-  const direction: (
+  }
+  function direction(
     u: number,
     v: number,
     q: readonly number[],
-  ) => { du: number; dv: number; targetMm: [number, number, number] } = (
-    u: number,
-    v: number,
-    q: readonly number[],
-  ): { du: number; dv: number; targetMm: [number, number, number] } => ({
-    du: scaled(u, hu),
-    dv: scaled(v, hv),
-    targetMm: [
-      input.lengthMm * q[0]!,
-      input.lengthMm * q[1]!,
-      input.lengthMm * q[2]!,
-    ],
-  });
+  ): IRecoveryChartPhysicalJetDirectionResult {
+    return {
+      du: scaled(u, hu),
+      dv: scaled(v, hv),
+      targetMm: [
+        input.lengthMm * q[0]!,
+        input.lengthMm * q[1]!,
+        input.lengthMm * q[2]!,
+      ],
+    };
+  }
   const directions: [
     { du: number; dv: number; targetMm: [number, number, number] },
     { du: number; dv: number; targetMm: [number, number, number] },
   ] = [direction(t00, t10, q1), direction(t01, t11, q2)];
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    !(sourceAreaMm2 > 0 && tangentScaleRatio > 0) ||
+    sourceAreaMm2 <= 0 ||
+    tangentScaleRatio <= 0 ||
     sourceAreaMm2 === Infinity ||
     reconstructionErrorMm === Infinity ||
     directions.some(
       (d: (typeof directions)[number]): boolean =>
         (d.du === 0 && d.dv === 0) ||
         [d.du, d.dv, ...d.targetMm].some(
-          (value: number): boolean => value === Infinity || value === -Infinity,
+          (value: number): boolean => Math.abs(value) === Infinity,
         ),
     )
   )
@@ -166,4 +166,10 @@ export function RecoveryChartPhysicalJet(
     tangentScaleRatio,
     reconstructionErrorMm,
   };
+}
+
+interface IRecoveryChartPhysicalJetDirectionResult {
+  du: number;
+  dv: number;
+  targetMm: [number, number, number];
 }

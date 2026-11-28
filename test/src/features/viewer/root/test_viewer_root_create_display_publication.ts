@@ -1,6 +1,8 @@
 import { AutoMovieViewerDisplay } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
+import { createViewerDisplayPublication } from "../../../../../packages/viewer/src/display/internal/createViewerDisplayPublication";
+
 /**
  * A staged candidate cannot start a newer-generation save before activation.
  * The publication lifecycle is exercised through supplied bitmap ports without
@@ -33,7 +35,7 @@ export function test_viewer_root_create_display_publication(): void {
     },
   };
   const candidate: AutoMovieViewerDisplay.IPublication =
-    AutoMovieViewerDisplay.createPublication(ports);
+    createViewerDisplayPublication(ports);
   TestValidator.equals("live lifecycle", candidate.active(), true);
   TestValidator.equals("uncommitted change", candidate.changed(), false);
   TestValidator.equals("refused prepare", candidate.prepare(), false);
@@ -77,7 +79,7 @@ export function test_viewer_root_create_display_publication(): void {
   );
   TestValidator.equals("direct identity", starts[2], ["page", 3]);
   const rejected: AutoMovieViewerDisplay.IPublication =
-    AutoMovieViewerDisplay.createPublication(ports);
+    createViewerDisplayPublication(ports);
   TestValidator.equals(
     "rejected candidate can first stage",
     rejected.prepare(),
@@ -115,7 +117,7 @@ export function test_viewer_root_create_display_publication(): void {
     ["page", 3],
   );
   const direct: AutoMovieViewerDisplay.IPublication =
-    AutoMovieViewerDisplay.createPublication(ports);
+    createViewerDisplayPublication(ports);
   TestValidator.equals(
     "direct active display preserves commit-copy behavior",
     direct.commit("direct", 1),
@@ -126,7 +128,7 @@ export function test_viewer_root_create_display_publication(): void {
     1,
   ]);
   const retainedStage: AutoMovieViewerDisplay.IPublication =
-    AutoMovieViewerDisplay.createPublication(ports);
+    createViewerDisplayPublication(ports);
   TestValidator.equals("valid staged snapshot", retainedStage.prepare(), true);
   accepts = false;
   TestValidator.equals(

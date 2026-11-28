@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -7,12 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /**
@@ -57,14 +58,14 @@ export namespace AutoMovieArchetypeEquineCare {
     );
     const bound: Map<string, string> = new Map();
     const affordances: IAutoMovieAffordance[] = [];
-    const add = (
+    function add(
       id: string,
       part: string,
       point: IAutoMovieVector3,
       normal: IAutoMovieVector3,
       along: IAutoMovieVector3,
       held: number | null,
-    ): void => {
+    ): void {
       bound.set(id, part);
       affordances.push({
         id,
@@ -75,11 +76,15 @@ export namespace AutoMovieArchetypeEquineCare {
           ? {}
           : { grip: "power", aperture: 2 * held, symmetry: "round" }),
       });
-    };
+    }
 
     // The barrel's sides at the middle of the trunk capsule, stroked backward.
     const trunk: IBar = bar(parts.get("trunk")!);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(trunk.from, trunk.to, 0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      trunk.from,
+      trunk.to,
+      0.5,
+    );
     const back: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(trunk.from, trunk.to),
     );
@@ -90,7 +95,11 @@ export namespace AutoMovieArchetypeEquineCare {
       add(
         id,
         "trunk",
-        AutoMovieEngineVector3.addScaled(middle, { x: sign, y: 0, z: 0 }, trunk.radius),
+        AutoMovieEngineVector3.addScaled(
+          middle,
+          { x: sign, y: 0, z: 0 },
+          trunk.radius,
+        ),
         { x: sign, y: 0, z: 0 },
         back,
         null,
@@ -126,7 +135,7 @@ export namespace AutoMovieArchetypeEquineCare {
       extent: null,
     });
 
-    // The saddle socket is the model's own frame carried by the trunk: a saddle prop made in that frame (`AutoMovieArchetypeEquineSaddleProp`) is laid on it.
+    // The saddle socket is the model's own frame carried by the trunk: a saddle prop made in that frame (`EquineSaddleProp`) is laid on it.
     bound.set("saddle", "trunk");
     affordances.push({
       id: "saddle",
@@ -145,7 +154,11 @@ export namespace AutoMovieArchetypeEquineCare {
       );
       const sign: number = limb.startsWith("left") ? 1 : -1;
       const outside: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.addScaled({ x: sign, y: 0, z: 0 }, axis, -sign * axis.x),
+        AutoMovieEngineVector3.addScaled(
+          { x: sign, y: 0, z: 0 },
+          axis,
+          -sign * axis.x,
+        ),
       );
       add(
         `${limb}Hoof`,

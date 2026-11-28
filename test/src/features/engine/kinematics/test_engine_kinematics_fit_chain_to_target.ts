@@ -1,4 +1,11 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -63,10 +70,10 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
     root: null,
     joints: [],
   };
-  const frames = (
+  function frames(
     pose: IAutoMoviePose,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map(
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return new Map(
       AutoMovieEngineKinematics.resolvePose(
         pose,
         body.skeleton,
@@ -78,13 +85,14 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
         ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
       ),
     );
-  const fit = (
+  }
+  function fit(
     side: AutoMovieHumanSide,
     pose: IAutoMoviePose,
     target: IAutoMovieVector3,
     rotation?: IAutoMovieQuaternion,
-  ): IAutoMoviePose =>
-    AutoMovieEngineMotionKinematics.fitChainToTarget({
+  ): IAutoMoviePose {
+    return AutoMovieEngineMotionKinematics.fitChainToTarget({
       skeleton: body.skeleton,
       pose,
       target,
@@ -98,25 +106,33 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
       jointAxes: AutoMovieEngineHumanoidJointAxes,
       restFrames: AutoMovieEngineHumanoidRestFrame,
     });
-  const mirror = (pose: IAutoMoviePose): IAutoMoviePose => ({
-    ...pose,
-    joints: pose.joints.map(
-      (j: IAutoMovieJointPose): IAutoMovieJointPose => ({
-        ...j,
-        bone: TWINS[j.bone] ?? j.bone,
-      }),
-    ),
-  });
-  const reflect = (q: IAutoMovieQuaternion): IAutoMovieQuaternion => ({
-    x: q.x,
-    y: -q.y,
-    z: -q.z,
-    w: q.w,
-  });
-  const twist = (pose: IAutoMoviePose): number =>
-    pose.joints.find(
-      (j: IAutoMovieJointPose): boolean => j.bone === "rightLowerArm",
-    )?.twist ?? 0;
+  }
+  function mirror(pose: IAutoMoviePose): IAutoMoviePose {
+    return {
+      ...pose,
+      joints: pose.joints.map(
+        (j: IAutoMovieJointPose): IAutoMovieJointPose => ({
+          ...j,
+          bone: TWINS[j.bone] ?? j.bone,
+        }),
+      ),
+    };
+  }
+  function reflect(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return {
+      x: q.x,
+      y: -q.y,
+      z: -q.z,
+      w: q.w,
+    };
+  }
+  function twist(pose: IAutoMoviePose): number {
+    return (
+      pose.joints.find(
+        (j: IAutoMovieJointPose): boolean => j.bone === "rightLowerArm",
+      )?.twist ?? 0
+    );
+  }
 
   const shoulder: IAutoMovieVector3 =
     frames(rest).get("rightUpperArm")!.worldPosition;
@@ -148,19 +164,25 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
   const demands: readonly (readonly [IAutoMovieVector3, number])[] = [
     [axis, -12],
     [across, 12],
-    [AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.add(axis, across)), 12],
+    [
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(axis, across),
+      ),
+      12,
+    ],
   ];
 
   TestValidator.predicate(
     "the wrist takes each demand, the twist its share, the fit mirrored",
     demands.every(
       ([direction, degrees]: readonly [IAutoMovieVector3, number]): boolean => {
-        const demand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(direction, degrees),
-            hand,
-          ),
-        );
+        const demand: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.fromAxisAngle(direction, degrees),
+              hand,
+            ),
+          );
         const solved: IAutoMoviePose = fit("right", entry, reach, demand);
         const moved: number = Math.abs(twist(solved) - twist(entry));
         const left: IAutoMoviePose = fit(
@@ -170,14 +192,17 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
           reflect(demand),
         );
         const expected: IAutoMoviePose = mirror(solved);
-        const angle = (
+        function angle(
           pose: IAutoMoviePose,
           bone: AutoMovieHumanoidBone,
           key: "flexion" | "abduction" | "twist",
-        ): number =>
-          pose.joints.find(
-            (j: IAutoMovieJointPose): boolean => j.bone === bone,
-          )?.[key] ?? 0;
+        ): number {
+          return (
+            pose.joints.find(
+              (j: IAutoMovieJointPose): boolean => j.bone === bone,
+            )?.[key] ?? 0
+          );
+        }
         return (
           (AutoMovieEngineQuaternion.angle(
             frames(solved).get("rightHand")!.worldRotation,
@@ -223,21 +248,27 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
       twist: { sign: 1, neutral: 15 } satisfies IAutoMovieAxisFrame,
     },
   };
-  const located = (
+  function located(
     pose: IAutoMoviePose,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map(
-      AutoMovieEngineKinematics.resolvePose(pose, body.skeleton, AutoMovieEngineHumanoidJointAxes, offset).map(
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return new Map(
+      AutoMovieEngineKinematics.resolvePose(
+        pose,
+        body.skeleton,
+        AutoMovieEngineHumanoidJointAxes,
+        offset,
+      ).map(
         (
           b: IAutoMovieResolvedBone,
         ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
       ),
     );
-  const fitOffset = (
+  }
+  function fitOffset(
     pose: IAutoMoviePose,
     rotation?: IAutoMovieQuaternion,
-  ): IAutoMoviePose =>
-    AutoMovieEngineMotionKinematics.fitChainToTarget({
+  ): IAutoMoviePose {
+    return AutoMovieEngineMotionKinematics.fitChainToTarget({
       skeleton: body.skeleton,
       pose,
       target: reach,
@@ -251,6 +282,7 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
       jointAxes: AutoMovieEngineHumanoidJointAxes,
       restFrames: offset,
     });
+  }
   const seated: IAutoMoviePose = fitOffset({
     ...rest,
     joints: [{ bone: "rightHand", flexion: -20, abduction: -10, twist: 0 }],
@@ -258,7 +290,10 @@ export async function test_engine_kinematics_fit_chain_to_target(): Promise<void
   const held: IAutoMovieQuaternion =
     located(seated).get("rightHand")!.worldRotation;
   const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.fromAxisAngle(axis, -12), held),
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.fromAxisAngle(axis, -12),
+      held,
+    ),
   );
   TestValidator.predicate(
     "an offset wrist zero still takes the demand",

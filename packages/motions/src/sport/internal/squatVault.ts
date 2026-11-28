@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -157,12 +157,16 @@ export namespace squatVault {
       (sign: number): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
           top,
-          AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: sign * half }),
+          AutoMovieEngineQuaternion.rotateVector(rotation, {
+            x: 0,
+            y: 0,
+            z: sign * half,
+          }),
         ),
     );
-    const along: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => AutoMovieEngineVector3.dot(p, heading);
+    function along(p: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(p, heading);
+    }
     const [near, far]: [IAutoMovieVector3, IAutoMovieVector3] = (
       along(ends[0]!) <= along(ends[1]!) ? ends : [ends[1]!, ends[0]!]
     ) as [IAutoMovieVector3, IAutoMovieVector3];
@@ -172,25 +176,25 @@ export namespace squatVault {
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 1, y: 0, z: 0 },
     );
-    const palm: (
+    function palm(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanSupport.IContact = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: `${side}Hand`,
-      kind: "bear",
-      target: {
-        kind: "point",
-        frame: "world",
-        at: AutoMovieEngineVector3.add(
-          near,
-          AutoMovieEngineVector3.scale(
-            left,
-            (side === "left" ? 1 : -1) * body.measure.shoulderHalfWidth,
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: `${side}Hand`,
+        kind: "bear",
+        target: {
+          kind: "point",
+          frame: "world",
+          at: AutoMovieEngineVector3.add(
+            near,
+            AutoMovieEngineVector3.scale(
+              left,
+              (side === "left" ? 1 : -1) * body.measure.shoulderHalfWidth,
+            ),
           ),
-        ),
-      } as IAutoMovieMotionTarget,
-    });
+        } as IAutoMovieMotionTarget,
+      };
+    }
     const feet: IAutoMovieMotionHumanSupport.IContact[] = [
       { part: "leftFoot", kind: "bear" },
       { part: "rightFoot", kind: "bear" },
@@ -246,7 +250,7 @@ export namespace squatVault {
     };
     const d: number = AutoMovieEngineVector3.length(run);
     const h: number = landing.root.y - tucked.root.y;
-    if (!(d > 0))
+    if (d <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "on",
@@ -255,12 +259,16 @@ export namespace squatVault {
         fix: "vault a box that lies ahead of the body",
       });
     const { flight, rise }: squatVault.IArc = arc(h, d);
-    const speed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(run, 1 / flight);
+    const speed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      run,
+      1 / flight,
+    );
     const hold: number = context.params.hold ?? 0.5;
     const touchdown: number = push + flight;
     const duration: number = touchdown + hold;
-    const share: (s: number) => number = (s: number): number =>
-      (s * push) / duration;
+    function share(s: number): number {
+      return (s * push) / duration;
+    }
     return {
       duration,
       prepare: (): void => held.prepare?.(),

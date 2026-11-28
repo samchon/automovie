@@ -29,8 +29,8 @@ export namespace AutoMovieEngineSchedulePlace {
    * @param intent The intent.
    * @param start Where it starts, film seconds.
    * @returns Where it ends, film seconds.
-   * @throws {AutoMovieEngineScheduleError} When its timing is invalid, its cut is, or
-   *   its anchor is already placed.
+   * @throws {AutoMovieEngineScheduleError} When its timing is invalid, its cut
+   *   is, or its anchor is already placed.
    */
   export function intent(
     walk: IAutoMovieScheduleWalk.IWalk,
@@ -53,14 +53,14 @@ export namespace AutoMovieEngineSchedulePlace {
         subject: intent.subject,
         capability: intent.capability,
       };
-    if (!(timing.duration >= 0))
+    if (timing.duration < 0)
       throw new AutoMovieEngineScheduleError(
         `Invalid duration of ${intent.subject}.${intent.capability}`,
         { ...who, code: "timing", value: timing.duration },
       );
     if (
       timing.contact !== undefined &&
-      !(timing.contact >= 0 && timing.contact <= timing.duration)
+      (timing.contact < 0 || timing.contact > timing.duration)
     )
       throw new AutoMovieEngineScheduleError(
         `Contact outside ${intent.subject}.${intent.capability}`,
@@ -140,15 +140,14 @@ export namespace AutoMovieEngineSchedulePlace {
    */
   export function at(
     walk: IAutoMovieScheduleWalk.IWalk,
-    node: Extract<IAutoMovieComposition, { type: "at" }>,
+    node: IAutoMovieComposition.IAt,
     start: number,
     place: (part: IAutoMovieComposition, from: number) => number,
   ): number {
     const events: readonly IAutoMovieScheduleCue[] | undefined =
       AutoMovieEngineScheduleWalk.instants(walk, node.anchor);
-    const first: IAutoMovieIntent | undefined = AutoMovieEngineScheduleWalk.leading(
-      node.part,
-    );
+    const first: IAutoMovieIntent | undefined =
+      AutoMovieEngineScheduleWalk.leading(node.part);
     // An index counts the occurrences of an event; with no event it would
     // be read as nothing and the part placed at the anchor's contact.
     if (node.event === undefined && node.index !== undefined)

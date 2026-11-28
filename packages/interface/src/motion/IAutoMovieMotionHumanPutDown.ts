@@ -22,19 +22,33 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  */
 export namespace IAutoMovieMotionHumanPutDown {
   /** Parameters. */
-  export interface IParams {
-    /** The held prop's subject id. */
-    prop: string;
+  export type IParams = Placement | ISavedWorld | ISavedBone | ISavedSocket;
 
+  export type Placement = IWorld | IBone | ISocket;
+
+  export interface IWorld extends IPlacementOptions {
+    type: "world";
     /**
      * Target prop origin in world metres. Required when `on` and `onto` are
      * both absent.
      */
-    to?: IAutoMovieVector3;
+    to: IAutoMovieVector3;
+    on?: never;
+    onto?: never;
+  }
 
+  export interface IBone extends IPlacementOptions {
+    type: "bone";
+    to?: never;
     /** A performer bone and local frame that carry the prop from `placed`. */
-    on?: IParamsOn;
+    on: IParamsOn;
+    onto?: never;
+  }
 
+  export interface ISocket extends IPlacementOptions {
+    type: "socket";
+    to?: never;
+    on?: never;
     /**
      * The other prop's socket the prop is set on, riding it from `placed` as
      * that prop's articulations pose it (an arrow nocked by its `nock` on a
@@ -49,24 +63,7 @@ export namespace IAutoMovieMotionHumanPutDown {
      * defers receiver fit to the placement action, whose film clock is known
      * when the action is planned.
      */
-    onto?: IParamsOnto;
-
-    /**
-     * Rest heading about world +Y in degrees. When absent, the planner tries
-     * headings around the currently held orientation to find a reachable fit.
-     */
-    yaw?: number;
-
-    /**
-     * Optional resting attitude for a world-point placement, as a unit
-     * quaternion. A supplied `yaw` keeps the quaternion as the fitting target.
-     * When `yaw` is absent, the target may turn about +Y to fit the arm. The
-     * task checks the origin and a point along the prop's up axis.
-     */
-    rotation?: IAutoMovieQuaternion;
-
-    /** The holding hand; `right` when absent. */
-    hand?: AutoMovieHumanSide;
+    onto: IParamsOnto;
   }
 
   /** The onto object of {@link IParams}. */
@@ -90,4 +87,38 @@ export namespace IAutoMovieMotionHumanPutDown {
     /** The prop's frame in the bone's posed frame, metres. */
     offset: IAutoMovieRigidTransform;
   };
+
+  interface ISavedWorld extends Omit<IWorld, "type"> {
+    type?: never;
+  }
+
+  interface ISavedBone extends Omit<IBone, "type"> {
+    type?: never;
+  }
+
+  interface ISavedSocket extends Omit<ISocket, "type"> {
+    type?: never;
+  }
+
+  interface IPlacementOptions {
+    /** The held prop's subject id. */
+    prop: string;
+
+    /**
+     * Rest heading about world +Y in degrees. When absent, the planner tries
+     * headings around the currently held orientation to find a reachable fit.
+     */
+    yaw?: number;
+
+    /**
+     * Optional resting attitude for a world-point placement, as a unit
+     * quaternion. A supplied `yaw` keeps the quaternion as the fitting target.
+     * When `yaw` is absent, the target may turn about +Y to fit the arm. The
+     * task checks the origin and a point along the prop's up axis.
+     */
+    rotation?: IAutoMovieQuaternion;
+
+    /** The holding hand; `right` when absent. */
+    hand?: AutoMovieHumanSide;
+  }
 }

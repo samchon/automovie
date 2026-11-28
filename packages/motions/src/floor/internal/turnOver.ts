@@ -1,22 +1,37 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanTurnOver, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanTurnOver,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { knockdown } from "../../reaction/internal/knockdown";
+import { TurnOverData } from "./TurnOverData";
 import "./lieDownPoses";
 import { lyingTurn } from "./lyingTurn";
 import { turnOverToward } from "./turnOverToward";
-import { TurnOverData } from "./TurnOverData";
 
 /*
  * Turn over while lying. The body turns about its own long axis (`lyingTurn`)
@@ -33,7 +48,9 @@ export const turnOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTurnO
   {
     name: "turnOver",
     interrupts: {
-      any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [
+        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
     },
     plan: planTurnOver,
   };
@@ -76,7 +93,10 @@ function planTurnOver(
   const support: number = height(context, p.on);
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     entry.root,
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), body.rest.get("hips")!),
+    AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(entry),
+      body.rest.get("hips")!,
+    ),
   );
   const clock: IAutoMovieMotionClock = motionManner.time(
     motionClock.sequence([
@@ -87,14 +107,16 @@ function planTurnOver(
     motionManner(context, p.manner),
     { holds: ["settled"] },
   );
-  const progress: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "turning", p.to);
+  const progress: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+    clock,
+    "turning",
+    p.to,
+  );
   // The limb key at a turn: the entry's joints blended into the quarter
   // keys on the way, so the body leaves exactly as it lay.
-  const key: (turn: number) => IAutoMovieMotionHumanPosture["joints"] = (
-    turn: number,
-  ): IAutoMovieMotionHumanPosture["joints"] =>
-    TurnOverData.KEYS[((Math.round(turn / 90) % 4) + 4) % 4]!.joints;
+  function key(turn: number): IAutoMovieMotionHumanPosture["joints"] {
+    return TurnOverData.KEYS[((Math.round(turn / 90) % 4) + 4) % 4]!.joints;
+  }
   const quarterTurn: number = Math.sign(delta) * 90;
   const blends: ReturnType<typeof prepareHumanShapeBlend>[] = Array.from(
     { length: quarters },
@@ -106,15 +128,11 @@ function planTurnOver(
   );
   const rest: ReturnType<typeof knockdown.prepareRest> =
     knockdown.prepareRest(body);
-  const at: (
+  function at(
     seconds: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const u: number = progress.progress(seconds);
     const turn: number = from.turn + delta * u;
     const step: number = u * quarters;
@@ -143,7 +161,7 @@ function planTurnOver(
         z: hips.z - offset.z,
       },
     };
-  };
+  }
   const duration: number = clock.duration;
   const turning: IAutoMovieMotionHumanPrimitive = {
     channels: [
@@ -179,13 +197,12 @@ function planTurnOver(
           : { kind: "prop", subject: p.on.prop },
     },
   ];
-  const planned: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
-      clock,
-      contact: "settled",
-      primitives: [turning],
-    });
+  const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+    clock,
+    contact: "settled",
+    primitives: [turning],
+  });
   return { ...planned, base: { kind: "lying" } };
 }
 

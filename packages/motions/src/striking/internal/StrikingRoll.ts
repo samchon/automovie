@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -154,7 +157,10 @@ export namespace StrikingRoll {
       const [tilt, around, turn] = values as readonly [number, number, number];
       const run: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.fromAxisAngle(along, around),
-        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt), along),
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt),
+          along,
+        ),
       );
       return StrikingHeld.hand(
         tool,
@@ -167,9 +173,7 @@ export namespace StrikingRoll {
         ),
       );
     };
-    const rank: (values: readonly number[]) => number = (
-      values: readonly number[],
-    ): number => {
+    function rank(values: readonly number[]): number {
       const posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(values);
       try {
         const actual: IAutoMovieVector3 =
@@ -188,7 +192,7 @@ export namespace StrikingRoll {
         if (error instanceof AutoMovieMotionHumanRefusal) return Infinity;
         throw error;
       }
-    };
+    }
     const candidates: IHandCandidatesItem[] = [];
     for (let tilt: number = 0; tilt <= cone + 1e-9; tilt += 10)
       for (let around: number = 0; around < 360; around += 45) {
@@ -403,24 +407,20 @@ export namespace StrikingRoll {
   /*
    * The holding arm's shoulder joint on a posture, world metres.
    */
-  const shoulder: (
+  function shoulder(
     context: Pick<IAutoMovieMotionHumanActionContext, "body">,
     side: AutoMovieHumanSide,
     posture: IAutoMovieMotionHumanPosture,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ) => IAutoMovieVector3 = (
-    context: Pick<IAutoMovieMotionHumanActionContext, "body">,
-    side: AutoMovieHumanSide,
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): IAutoMovieVector3 =>
-    HumanTrunk.resolve(
+  ): IAutoMovieVector3 {
+    return HumanTrunk.resolve(
       context.body,
       posture,
       undefined,
       resolution,
       SHOULDERS[side],
     ).get(`${side}UpperArm`)!.worldPosition;
+  }
 }
 
 /*

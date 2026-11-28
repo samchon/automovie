@@ -77,6 +77,15 @@ export const passageChecks: readonly IAutoMovieProductionCheck[] = [
     required: { passage: ["receiving-grip"] },
   },
   {
+    id: "installed-passage-hand",
+    checks: [
+      {
+        ...receipt,
+        measure: (): number => measureInstalledPassage("left-receiver"),
+      },
+    ],
+  },
+  {
     id: "installed-passage-layout",
     checks: [
       {

@@ -38,7 +38,7 @@ export function prepareHingedChainAt(
   const lowerBasis: IAutoMovieJointAxes =
     workspace.rig?.basis(props.chain.lower, "decomposeJointRotation axes") ??
     basisOf(axes);
-  const range: { min: number; max: number } | null = readHingeRange(
+  const range: IPrepareHingedChainAtRange | null = readHingeRange(
     props,
     prepared,
     axes,
@@ -97,4 +97,9 @@ export namespace prepareHingedChainAt {
      */
     branches: IAutoMovieHingedArmSwivel.IStop[];
   }
+}
+
+interface IPrepareHingedChainAtRange {
+  min: number;
+  max: number;
 }

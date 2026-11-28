@@ -2,7 +2,7 @@ import {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendTextSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -28,7 +28,7 @@ import { validateBuiltSpaceShell } from "./validateBuiltSpaceShell";
 export function validateBuiltSpaces(
   environment: IAutoMovieBuiltEnvironment,
   root: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendTextSink,
 ): Set<string> {
   const spaceIds: Set<string> = collectDeclaredIds(
     environment.spaces,
@@ -97,12 +97,14 @@ export function validateBuiltSpaces(
               planeIndex: number,
             ): void => {
               const planePath: string = `${cellPath}.planes[${planeIndex}]`;
-              const length: number = AutoMovieEngineVector3.length(plane.normal);
+              const length: number = AutoMovieEngineVector3.length(
+                plane.normal,
+              );
               if (length <= PLANE_NORMAL_EPSILON)
                 collector.push(
                   "range",
                   `${planePath}.normal`,
-                  "plane normal must have finite non-zero computed length",
+                  "plane normal must have non-zero computed length",
                   plane.normal,
                 );
             },

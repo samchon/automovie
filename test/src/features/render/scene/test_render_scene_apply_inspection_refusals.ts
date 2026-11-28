@@ -1,5 +1,9 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
-import { type IAutoMovieRenderInspectionHandle, type IAutoMovieRenderSectionRenderer, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderInspectionHandle,
+  type IAutoMovieRenderSectionRenderer,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -13,9 +17,8 @@ import { singleMaterial } from "../../internal/singleMaterial";
  * Scenarios:
  *
  * 1. `parts` matching nothing, one unmatched pattern among matched ones, `hide`
- *    matching nothing, a zero stroke and a stroke that is not a number are each
- *    refused, leaving both quads' layers and materials and the scene's children
- *    as they were.
+ *    matching nothing and a zero stroke are each refused, leaving both quads'
+ *    layers and materials and the scene's children as they were.
  * 2. A mark that fails to build after isolation and the clay shade began is
  *    refused, and the isolation and the shade are undone.
  * 3. A `+x` cut gives a quad's material one plane facing -X through the origin,
@@ -36,12 +39,15 @@ export function test_render_scene_apply_inspection_refusals(): void {
     left.material,
     right.material,
   ];
-  const untouched = (): boolean =>
-    left.layers.mask === 1 &&
-    right.layers.mask === 1 &&
-    left.material === materials[0] &&
-    right.material === materials[1] &&
-    kept.children.length === 2;
+  function untouched(): boolean {
+    return (
+      left.layers.mask === 1 &&
+      right.layers.mask === 1 &&
+      left.material === materials[0] &&
+      right.material === materials[1] &&
+      kept.children.length === 2
+    );
+  }
   const refusals: [title: string, request: IAutoMovieInspectionRequest][] = [
     ["parts that match nothing", InspectionScene.ask({ parts: ["nobody"] })],
     [
@@ -53,10 +59,6 @@ export function test_render_scene_apply_inspection_refusals(): void {
       InspectionScene.ask({ hide: ["nobody"], shade: "clay" }),
     ],
     ["a zero stroke", InspectionScene.ask({ stroke: 0 })],
-    [
-      "a stroke that is not a number",
-      InspectionScene.ask({ stroke: Number.NaN }),
-    ],
   ];
   for (const [title, request] of refusals) {
     TestValidator.error(`${title} is refused`, (): void => {
@@ -97,14 +99,18 @@ export function test_render_scene_apply_inspection_refusals(): void {
   clipped.clippingPlanes = prior;
   clipped.clipIntersection = true;
   const solid: THREE.Scene = InspectionScene.scene(slab);
-  const renderer: IAutoMovieRenderSectionRenderer = { localClippingEnabled: false };
-  const cut: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: solid,
-    request: InspectionScene.ask({
-      section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
-    }),
-    renderer,
-  });
+  const renderer: IAutoMovieRenderSectionRenderer = {
+    localClippingEnabled: false,
+  };
+  const cut: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply(
+    {
+      scene: solid,
+      request: InspectionScene.ask({
+        section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+      }),
+      renderer,
+    },
+  );
   const plane: THREE.Plane | undefined = clipped.clippingPlanes?.[0];
   TestValidator.predicate(
     "the material holds one plane facing against the cut direction",

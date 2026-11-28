@@ -1,5 +1,8 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
-import type { IAutoMovieRecoveryCameraChartCreationOperation } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPairInput,
+} from "@automovie/interface";
 
 /*
  * Build a supplied pinhole K and its analytic inverse in the resident pixel
@@ -9,8 +12,8 @@ import type { IAutoMovieRecoveryCameraChartCreationOperation } from "@automovie/
  * provenance.
  */
 export function createRecoveryCameraChart(
-  view: Parameters<IAutoMovieRecoveryCameraChartCreationOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoveryCameraChartCreationOperation.Operation> {
+  view: IAutoMovieRecoveryCameraPairInput["views"][number],
+): IAutoMovieRecoveryCameraChartCreation.IResult {
   const [fx, fy]: [number, number] = view.camera.focalPx;
   const [cx, cy]: [number, number] = view.camera.principalPointPx;
   const skew: number = view.camera.skewPx;
@@ -29,7 +32,7 @@ export function createRecoveryCameraChart(
     0,
     1,
   ];
-  if (!(fx > 0 && fy > 0))
+  if (fx <= 0 || fy <= 0)
     throw new Error(
       "camera-chart: pinhole calibration inverse is not representable",
     );
@@ -44,11 +47,14 @@ export function createRecoveryCameraChart(
   const tolerance: number =
     256 * Number.EPSILON * Math.max(1, view.width, view.height);
   for (const point of coordinates) {
-    const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(inverse, [
-      ...point,
-      1,
-    ]);
-    const back: [number, number, number] = AutoMovieEngineMatrix3.apply(matrix, ray);
+    const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(
+      inverse,
+      [...point, 1],
+    );
+    const back: [number, number, number] = AutoMovieEngineMatrix3.apply(
+      matrix,
+      ray,
+    );
     if (
       Math.abs(back[0] - point[0]) > tolerance ||
       Math.abs(back[1] - point[1]) > tolerance ||
@@ -59,7 +65,7 @@ export function createRecoveryCameraChart(
       );
     rays.push(ray);
   }
-  if (!(rays[1]![0] > rays[0]![0] && rays[2]![1] > rays[0]![1]))
+  if (rays[1]![0] <= rays[0]![0] || rays[2]![1] <= rays[0]![1])
     throw new Error(
       "camera-chart: distinct image-axis increments are not representable",
     );

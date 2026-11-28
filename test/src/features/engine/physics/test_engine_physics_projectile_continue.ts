@@ -23,11 +23,12 @@ function refusedOn(run: () => unknown, field: string): boolean {
 }
 
 /**
- * `AutoMovieEnginePhysicalProjectile.continueFlight` continues a flight after a hit: a bounce reflects the
- * normal velocity by the restitution and rolls instead when the rebound would
- * rise no higher than the roll radius under gravity pressing it into the
- * surface; a surface pushes, never pulls, so a rebound off a ceiling falls away
- * and a roll against outward gravity is refused.
+ * `AutoMovieEnginePhysicalProjectile.continueFlight` continues a flight after a
+ * hit: a bounce reflects the normal velocity by the restitution and rolls
+ * instead when the rebound would rise no higher than the roll radius under
+ * gravity pressing it into the surface; a surface pushes, never pulls, so a
+ * rebound off a ceiling falls away and a roll against outward gravity is
+ * refused.
  *
  * Scenarios:
  *
@@ -67,7 +68,11 @@ export function test_engine_physics_projectile_continue(): void {
     friction: 0,
     roll: { radius: 0.1, resistance: 0.1 },
   };
-  const away = AutoMovieEnginePhysicalProjectile.continueFlight(ceiling, hit, bounce);
+  const away = AutoMovieEnginePhysicalProjectile.continueFlight(
+    ceiling,
+    hit,
+    bounce,
+  );
   const floor = AutoMovieEnginePhysicalProjectile.continueFlight(
     { origin: zero, velocity: { x: 0, y: -0.1, z: 0 }, gravity },
     { ...hit, point: zero, normal: { x: 0, y: 1, z: 0 }, collider: "floor" },
@@ -100,7 +105,10 @@ export function test_engine_physics_projectile_continue(): void {
   );
   let refused: boolean = false;
   try {
-    AutoMovieEnginePhysicalProjectile.continueFlight(ceiling, hit, { kind: "roll", resistance: 0.1 });
+    AutoMovieEnginePhysicalProjectile.continueFlight(ceiling, hit, {
+      kind: "roll",
+      resistance: 0.1,
+    });
   } catch (error: unknown) {
     refused = error instanceof RangeError;
   }
@@ -117,19 +125,23 @@ export function test_engine_physics_projectile_continue(): void {
     point: zero,
     normal: { x: 0, y: 1, z: 0 },
   };
-  const under = (y: number): IAutoMovieProjectile => ({
-    ...flight,
-    gravity: { x: 0, y, z: 0 },
-  });
-  const outcome = (roll?: {
+  function under(y: number): IAutoMovieProjectile {
+    return {
+      ...flight,
+      gravity: { x: 0, y, z: 0 },
+    };
+  }
+  function outcome(roll?: {
     radius: number;
     resistance: number;
-  }): IAutoMovieProjectileContinue.Outcome => ({
-    kind: "bounce",
-    restitution: 1,
-    friction: 0,
-    ...(roll === undefined ? {} : { roll }),
-  });
+  }): IAutoMovieProjectileContinue.Outcome {
+    return {
+      kind: "bounce",
+      restitution: 1,
+      friction: 0,
+      ...(roll === undefined ? {} : { roll }),
+    };
+  }
   let admitted: boolean = true;
   for (const y of [-8, 0, 8]) {
     for (const field of ["radius", "resistance"] as const)

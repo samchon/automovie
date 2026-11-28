@@ -7,6 +7,7 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { AutoMovieEngineHingedArmSwivel } from "./AutoMovieEngineHingedArmSwivel";
 
 /** Independent, type-only contracts for AutoMovieEngineKinematics operations. */
@@ -74,12 +75,7 @@ export namespace AutoMovieEngineKinematicsTypes {
       lower: IAutoMovieQuaternion,
       swivel: number,
       posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-    ) => {
-      overshoot: number;
-      deviation: number;
-      exact?: () => number;
-      tiebreak?: () => number;
-    };
+    ) => IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult;
 
     /**
      * Given the root's bone-local rotation at a swivel on one bend branch,
@@ -103,7 +99,9 @@ export namespace AutoMovieEngineKinematicsTypes {
      * and returns a legal result that `met` accepts; otherwise the sweep
      * decides.
      */
-    pole?: (posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>) => number | null;
+    pole?: (
+      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+    ) => number | null;
 
     /**
      * Given a branch's poser, every swivel on it, degrees, at which a requested
@@ -142,7 +140,9 @@ export namespace AutoMovieEngineKinematicsTypes {
      * a cold fit skips the pole start, whose result `met` would refuse, and the
      * sweep decides at once; omitted, nothing is certified.
      */
-    unmet?: (posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>) => boolean;
+    unmet?: (
+      posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+    ) => boolean;
 
     /**
      * Given a branch's root rotation by swivel, degrees, the swivels at which
@@ -209,15 +209,21 @@ export namespace AutoMovieEngineKinematicsTypes {
     prepared?: AutoMovieEngineHingedArmSwivel.IPreparedTarget;
   }
 
-  /** The minimum object of {@link IAutoMovieEngineKinematicsHingedArmArticulationProps}. */
-  export type IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum = { overshoot: number; deviation: number };
+  /**
+   * The minimum object of
+   * {@link IAutoMovieEngineKinematicsHingedArmArticulationProps}.
+   */
+  export type IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum = {
+    overshoot: number;
+    deviation: number;
+  };
 
   /**
    * Velocity records exchanged by native FK derivatives and mass reduction.
    *
    * One rigid frame's velocity in the resolved bones' common coordinate frame.
    * Angular and linear rates are simultaneous, with explicit zero vectors for a
-   * producer-proven fixed frame. Finite admission belongs to propagation.
+   * producer-proven fixed frame. Admission belongs to propagation.
    */
   export interface IAutoMovieEngineKinematicsBoneRate {
     /** Velocity at the bone origin, common-frame metres per second. */
@@ -250,11 +256,12 @@ export namespace AutoMovieEngineKinematicsTypes {
   /** A named tagged refusal for invalid, singular, or unrepresentable systems. */
   export interface IAutoMovieEngineKinematicsSolveResolvedRateRefusal {
     /**
-     * Unsupported means invalid/non-square inputs; singular is the existing
-     * LU pivot gate; unrepresentable means arithmetic or diagnostics lost
+     * Unsupported means invalid/non-square inputs; singular is the existing LU
+     * pivot gate; unrepresentable means arithmetic or diagnostics lost
      * finite/nonzero data.
      */
-    status: "unsupported" | "singular" | "unrepresentable";
+    success: false;
+    type: "unsupported" | "singular" | "unrepresentable";
   }
   /**
    * All arrays are fresh; no returned diagnostic is a certified physical error
@@ -265,7 +272,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * Actual completed square numerical solve, subject to the measured
      * diagnostics.
      */
-    status: "solved";
+    success: true;
     /** Coordinate units/second, in the supplied Jacobian's column order. */
     velocity: number[];
     /** J*velocity-goalRate, in each original task row's units/second. */
@@ -288,5 +295,14 @@ export namespace AutoMovieEngineKinematicsTypes {
     normwiseBackwardError: number;
   }
 
-
+  /**
+   * The result of `score` of
+   * `IAutoMovieEngineKinematicsHingedArmArticulationProps`.
+   */
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult {
+    overshoot: number;
+    deviation: number;
+    exact?: () => number;
+    tiebreak?: () => number;
+  }
 }

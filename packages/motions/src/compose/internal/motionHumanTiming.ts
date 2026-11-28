@@ -125,25 +125,29 @@ export namespace motionHumanTiming {
 
   /*
    * The seconds of a span.
-   * Parameter span: The span, on any rung.
+   * Parameter input: The span, on any rung.
    * Returns: Seconds.
-   * When a scale lies outside [0.5, 1.5], explicit seconds are
-   * negative or not finite, or an explicit source is empty.
+   * When a scale lies outside [0.5, 1.5], explicit seconds are negative, or
+   * an explicit source is empty.
    */
-  export function seconds(span: IAutoMovieMotionHumanTiming.Span): number {
-    if (typeof span === "string") return PAUSES[span];
-    if ("distance" in span)
-      return span.width === undefined
-        ? transport(span.distance)
-        : aimed(span.distance, span.width);
-    if ("pause" in span) {
-      HumanBound.within("pause.scale", span.scale, 0.5, 1.5);
-      return PAUSES[span.pause] * span.scale;
+  export function seconds(input: IAutoMovieMotionHumanTiming.Span): number {
+    const span: IAutoMovieMotionHumanTiming.SpanSource = admitSpan(input);
+    switch (span.type) {
+      case "pause":
+        return PAUSES[span.pause];
+      case "travel":
+        return span.width === undefined
+          ? transport(span.distance)
+          : aimed(span.distance, span.width);
+      case "scaledPause":
+        HumanBound.within("pause.scale", span.scale, 0.5, 1.5);
+        return PAUSES[span.pause] * span.scale;
+      case "seconds":
+        if (span.source.trim() === "")
+          throw new Error("Explicit seconds state their source");
+        HumanBound.least("seconds", span.seconds, 0, "s");
+        return span.seconds;
     }
-    if (span.source.trim() === "")
-      throw new Error("Explicit seconds state their source");
-    HumanBound.least("seconds", span.seconds, 0, "s");
-    return span.seconds;
   }
 
   /*
@@ -164,4 +168,25 @@ export namespace motionHumanTiming {
       retract: seconds(roles.retract),
     };
   }
+}
+
+/*
+ * The tagged source of a span. A pause name is the pause shorthand, and the
+ * untagged spans predate the tag; the type gives each saved form the others'
+ * fields as `never`, so its own field tells them apart.
+ */
+function admitSpan(
+  input: IAutoMovieMotionHumanTiming.Span,
+): IAutoMovieMotionHumanTiming.SpanSource {
+  if (typeof input === "string") return { type: "pause", pause: input };
+  if (input.type !== undefined) return input;
+  if (input.pause !== undefined)
+    return { type: "scaledPause", pause: input.pause, scale: input.scale };
+  if (input.distance !== undefined)
+    return {
+      type: "travel",
+      distance: input.distance,
+      ...(input.width === undefined ? {} : { width: input.width }),
+    };
+  return { type: "seconds", seconds: input.seconds, source: input.source };
 }

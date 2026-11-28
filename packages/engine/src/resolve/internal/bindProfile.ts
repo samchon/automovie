@@ -22,7 +22,7 @@ export function bindProfile(
       `binding targets profile "${binding.profile}" but was applied to "${profile.id}"`,
     );
 
-  const mapNode: (key: string) => string = (key: string): string => {
+  function mapNode(key: string): string {
     const mapped: string | undefined = Object.hasOwn(binding.boneMap, key)
       ? binding.boneMap[key]
       : undefined;
@@ -31,14 +31,13 @@ export function bindProfile(
         `profile "${profile.id}" binding has no boneMap entry for "${key}"`,
       );
     return `${prefix}${mapped}`;
-  };
+  }
 
-  const mapChannel: (channel: IAutoMovieChannel) => IAutoMovieChannel = (
-    channel: IAutoMovieChannel,
-  ): IAutoMovieChannel =>
-    channel.kind === "node"
+  function mapChannel(channel: IAutoMovieChannel): IAutoMovieChannel {
+    return channel.kind === "node"
       ? { ...channel, node: mapNode(channel.node) }
       : channel;
+  }
 
   const limits: IAutoMovieChannelLimit[] = profile.limits.map(
     (limit: IAutoMovieChannelLimit): IAutoMovieChannelLimit => ({
@@ -56,15 +55,11 @@ export function bindProfile(
 /*
  * Remap every node reference one driver carries, exhaustively by type.
  */
-const mapDriver: (
+function mapDriver(
   driver: IAutoMovieDriver,
   mapNode: (key: string) => string,
   mapChannel: (channel: IAutoMovieChannel) => IAutoMovieChannel,
-) => IAutoMovieDriver = (
-  driver: IAutoMovieDriver,
-  mapNode: (key: string) => string,
-  mapChannel: (channel: IAutoMovieChannel) => IAutoMovieChannel,
-): IAutoMovieDriver => {
+): IAutoMovieDriver {
   switch (driver.type) {
     case "copy":
       return {
@@ -111,8 +106,12 @@ const mapDriver: (
         center: driver.center === null ? null : mapNode(driver.center),
       };
     default: {
-      const unknown: { type?: unknown } = driver as { type?: unknown };
+      const unknown: IMapDriverUnknown = driver as { type?: unknown };
       throw new Error(`unknown driver type "${String(unknown.type)}"`);
     }
   }
-};
+}
+
+interface IMapDriverUnknown {
+  type?: unknown;
+}

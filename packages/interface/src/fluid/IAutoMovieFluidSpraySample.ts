@@ -5,8 +5,7 @@ import type { IAutoMovieFluidSprayParticle } from "./IAutoMovieFluidSprayParticl
  *
  * Step and time are copied from the supplied state's snapped clock rather than
  * recalculated from a shot second. sampleFluidSpray rejects a mismatched domain
- * id or nonfinite camera distance; it does not independently validate every
- * state field.
+ * id; it does not independently validate every state field.
  */
 export interface IAutoMovieFluidSpraySample {
   /** Absolute integer step index sampled. */

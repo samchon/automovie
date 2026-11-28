@@ -1,22 +1,22 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core";
-import { StickBuild } from "./internal/StickBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
+import { StickBuild } from "./internal/StickBuild";
 
 /** Canonical producer and authoring contract for CricketBat. */
 export namespace AutoMovieArchetypeCricketBat {
   /**
    * A cricket bat with a flat blade and two-hand handle grip.
    *
-   * The bat stands on its toe with the handle along +Y and the blade face toward
-   * +Z.
+   * The bat stands on its toe with the handle along +Y and the blade face
+   * toward +Z.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
@@ -24,12 +24,16 @@ export namespace AutoMovieArchetypeCricketBat {
   export function create(
     params: AutoMovieArchetypeCricketBat.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeCricketBat.Affordance, AutoMovieArchetypeCricketBat.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCricketBat.Affordance,
+    AutoMovieArchetypeCricketBat.Dimension
+  > {
     const {
       builder,
       d,
-    }: ReturnType<typeof StickBuild.draw<AutoMovieArchetypeCricketBat.Affordance>> =
-      StickBuild.draw("cricketBat", params, seed);
+    }: ReturnType<
+      typeof StickBuild.draw<AutoMovieArchetypeCricketBat.Affordance>
+    > = StickBuild.draw("cricketBat", params, seed);
     const length: number = d.length!;
     const head: number = d.head!;
     const width: number = d.width!;

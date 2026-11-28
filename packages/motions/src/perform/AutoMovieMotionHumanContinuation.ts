@@ -57,8 +57,7 @@ export namespace AutoMovieMotionHumanContinuation {
       refuse(
         "choose complete leading groups of a source sequence with an existing tail",
       );
-    if (!(sourceSeconds >= 0))
-      refuse("the source second must be finite and nonnegative");
+    if (sourceSeconds < 0) refuse("the source second must be nonnegative");
     if (
       input.flight === "physical" ||
       input.props?.some((prop) => prop.soft !== undefined)
@@ -77,7 +76,8 @@ export namespace AutoMovieMotionHumanContinuation {
     if (retained === 0 || count(suffix, true) === 0)
       refuse("the retained groups and replacement must both place actions");
 
-    const source: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(input);
+    const source: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance(input);
     checkPhysicalFlights(source);
     const prefix: readonly IAutoMovieScheduleEntry[] =
       source.schedule.entries.filter(
@@ -94,10 +94,11 @@ export namespace AutoMovieMotionHumanContinuation {
       );
     checkTail(source, retained, branchStart);
 
-    const branch: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-      ...input,
-      composition: { type: "sequence", parts: [...parts, suffix] },
-    });
+    const branch: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        ...input,
+        composition: { type: "sequence", parts: [...parts, suffix] },
+      });
     checkPhysicalFlights(branch);
     checkTail(branch, retained, branchStart);
     const kept: readonly IAutoMovieScheduleEntry[] =
@@ -144,10 +145,13 @@ export namespace AutoMovieMotionHumanContinuation {
             `the replacement changed the preserved frame or articulation of ${prop.subject} at ${at} s`,
           );
     }
-    const retainedEvent = (event: IAutoMovieInteractionEvent): boolean =>
-      event.time < branchStart ||
-      (event.time === branchStart &&
-        (event.actionIndex === null || event.actionIndex < retained));
+    function retainedEvent(event: IAutoMovieInteractionEvent): boolean {
+      return (
+        event.time < branchStart ||
+        (event.time === branchStart &&
+          (event.actionIndex === null || event.actionIndex < retained))
+      );
+    }
     if (
       !same(
         source.hits().filter(retainedEvent),
@@ -207,7 +211,9 @@ function entryState(
 /*
  * Supplied momentum selects physical airborne rotation even in staged mode.
  */
-function checkPhysicalFlights(performance: AutoMovieMotionHumanPerformance): void {
+function checkPhysicalFlights(
+  performance: AutoMovieMotionHumanPerformance,
+): void {
   for (const person of performance.performers)
     for (const segment of performance.segments(person.subject))
       if (
@@ -287,8 +293,8 @@ function checkFlights(
   prop: IAutoMovieMotionHumanProp,
   join: number,
 ): void {
-  const prefix = (performance: AutoMovieMotionHumanPerformance): unknown[] =>
-    performance
+  function prefix(performance: AutoMovieMotionHumanPerformance): unknown[] {
+    return performance
       .flights(prop.subject)
       .filter(
         (flight: IAutoMovieMotionHumanPropFlight.IFlight): boolean =>
@@ -296,10 +302,8 @@ function checkFlights(
       )
       .map((flight: IAutoMovieMotionHumanPropFlight.IFlight): unknown => {
         if (
-          !(
-            (flight.capturedAt ?? Infinity) < join ||
-            (flight.end < join && !flight.legs?.length)
-          )
+          (flight.capturedAt ?? Infinity) >= join &&
+          (flight.end >= join || (flight.legs?.length ?? 0) > 0)
         )
           refuse(
             `flight of ${prop.subject} must settle or be captured before the join`,
@@ -312,6 +316,7 @@ function checkFlights(
           flight.contact,
         ];
       });
+  }
   if (!same(prefix(source), prefix(branch)))
     refuse(`the replacement changed a retained flight of ${prop.subject}`);
 }

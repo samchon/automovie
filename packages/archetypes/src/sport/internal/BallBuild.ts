@@ -1,17 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBall } from "../AutoMovieArchetypeBall";
 import { BallBuildData } from "./BallBuildData";
-
 
 /*
  * The ball and puck specifications, draw and local grip and top contacts.
@@ -112,24 +109,52 @@ export namespace BallBuild {
   export const BANDS: Readonly<
     Record<
       AutoMovieArchetypeBall.Kind,
-      Readonly<Partial<Record<AutoMovieArchetypeBall.Dimension, IAutoMovieArchetypeBand>>>
+      Readonly<
+        Partial<
+          Record<AutoMovieArchetypeBall.Dimension, IAutoMovieArchetypeBand>
+        >
+      >
     >
   > = {
     football: {
-      diameter: BallBuildData.round(0.68, 0.7, `${BallBuildData.IFAB}: circumference 68 to 70 cm`),
-      mass: BallBuildData.kg(0.41, 0.45, `${BallBuildData.IFAB}: 410 to 450 g at the start of the match`),
+      diameter: BallBuildData.round(
+        0.68,
+        0.7,
+        `${BallBuildData.IFAB}: circumference 68 to 70 cm`,
+      ),
+      mass: BallBuildData.kg(
+        0.41,
+        0.45,
+        `${BallBuildData.IFAB}: 410 to 450 g at the start of the match`,
+      ),
     },
     basketball: {
-      diameter: BallBuildData.round(0.75, 0.77, `${BallBuildData.FIBA}: circumference 750 to 770 mm`),
+      diameter: BallBuildData.round(
+        0.75,
+        0.77,
+        `${BallBuildData.FIBA}: circumference 750 to 770 mm`,
+      ),
       mass: BallBuildData.kg(0.58, 0.62, `${BallBuildData.FIBA}: 580 to 620 g`),
     },
     volleyball: {
-      diameter: BallBuildData.round(0.65, 0.67, `${BallBuildData.FIVB}: circumference 65 to 67 cm`),
+      diameter: BallBuildData.round(
+        0.65,
+        0.67,
+        `${BallBuildData.FIVB}: circumference 65 to 67 cm`,
+      ),
       mass: BallBuildData.kg(0.26, 0.28, `${BallBuildData.FIVB}: 260 to 280 g`),
     },
     handball: {
-      diameter: BallBuildData.round(0.58, 0.6, `${BallBuildData.IHF}: circumference 58 to 60 cm`),
-      mass: BallBuildData.kg(0.425, 0.475, `${BallBuildData.IHF}: 425 to 475 g`),
+      diameter: BallBuildData.round(
+        0.58,
+        0.6,
+        `${BallBuildData.IHF}: circumference 58 to 60 cm`,
+      ),
+      mass: BallBuildData.kg(
+        0.425,
+        0.475,
+        `${BallBuildData.IHF}: 425 to 475 g`,
+      ),
     },
     tennis: {
       diameter: AutoMovieArchetypeBand.metres(
@@ -137,7 +162,11 @@ export namespace BallBuild {
         0.0686,
         `${BallBuildData.ITF}: size 6.54 to 6.86 cm`,
       ),
-      mass: BallBuildData.kg(0.056, 0.0594, `${BallBuildData.ITF}: 56.0 to 59.4 g`),
+      mass: BallBuildData.kg(
+        0.056,
+        0.0594,
+        `${BallBuildData.ITF}: 56.0 to 59.4 g`,
+      ),
     },
     baseball: {
       diameter: BallBuildData.round(
@@ -169,8 +198,16 @@ export namespace BallBuild {
       ),
     },
     cricket: {
-      diameter: BallBuildData.round(0.224, 0.229, `${BallBuildData.MCC}: 22.4 to 22.9 cm round`),
-      mass: BallBuildData.kg(0.1559, 0.163, `${BallBuildData.MCC}: 155.9 to 163 g`),
+      diameter: BallBuildData.round(
+        0.224,
+        0.229,
+        `${BallBuildData.MCC}: 22.4 to 22.9 cm round`,
+      ),
+      mass: BallBuildData.kg(
+        0.1559,
+        0.163,
+        `${BallBuildData.MCC}: 155.9 to 163 g`,
+      ),
     },
     bowling: {
       diameter: AutoMovieArchetypeBand.metres(
@@ -215,11 +252,19 @@ export namespace BallBuild {
       mass: BallBuildData.kg(0.00267, 0.00277, BallBuildData.ITTF_MASS),
     },
     padel: {
-      diameter: AutoMovieArchetypeBand.metres(0.0635, 0.0677, BallBuildData.FIP),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.0635,
+        0.0677,
+        BallBuildData.FIP,
+      ),
       mass: BallBuildData.kg(0.056, 0.0594, BallBuildData.FIP),
     },
     squash: {
-      diameter: AutoMovieArchetypeBand.metres(0.0395, 0.0405, BallBuildData.WSF),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.0395,
+        0.0405,
+        BallBuildData.WSF,
+      ),
       mass: BallBuildData.kg(0.023, 0.025, BallBuildData.WSF),
     },
     pool: {
@@ -260,17 +305,17 @@ export namespace BallBuild {
   ): IDrawResult<Id> {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBall.Dimension> =
       new AutoMovieArchetypeDrawSession("ball", UNITS, seed, params);
-    const d: Partial<Record<AutoMovieArchetypeBall.Dimension, number>> = draw.dimensions(
-      BANDS[kind],
-      BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeBall.Dimension> =
-      new AutoMovieArchetypeBuilder({
-        material,
-        id: params.id,
-        name: kind === "puck" ? "puck" : `${kind} ball`,
-        draw,
-      });
+    const d: Partial<Record<AutoMovieArchetypeBall.Dimension, number>> =
+      draw.dimensions(BANDS[kind], BANDS);
+    const builder: AutoMovieArchetypeBuilder<
+      Id,
+      AutoMovieArchetypeBall.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material,
+      id: params.id,
+      name: kind === "puck" ? "puck" : `${kind} ball`,
+      draw,
+    });
     return { builder, d };
   }
 
@@ -290,7 +335,11 @@ export namespace BallBuild {
     diameter: number,
     high: number,
   ): void {
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, high / 2, 0);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      high / 2,
+      0,
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
@@ -307,7 +356,9 @@ export namespace BallBuild {
     builder.affordance({
       id: "top",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, high, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, high, 0),
+      ),
       extent: null,
     });
   }

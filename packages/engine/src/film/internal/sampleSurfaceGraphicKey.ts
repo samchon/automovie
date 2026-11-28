@@ -7,7 +7,7 @@ import type { IAutoMovieSurfaceGraphicTrack } from "@automovie/interface";
  *
  * The result depends on `seconds` alone, so a seek, a reverse seek and a
  * sequential run read the same key. Admission opens every track at zero, so a
- * key exists at every in-shot time; a time before zero or a non-finite one
+ * key exists at every in-shot time; a time before zero
  * throws a `RangeError`.
  */
 export function sampleSurfaceGraphicKey(

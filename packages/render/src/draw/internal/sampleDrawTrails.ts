@@ -13,8 +13,6 @@ import { placeDrawLayer } from "./placeDrawLayer";
 import { planDrawPicture } from "./planDrawPicture";
 import { readMotionTrailSample } from "./readMotionTrailSample";
 
-const MAXIMUM_PATTERNS: number = 16;
-
 /* Share the displayed entry at each grid time across the requested paths. */
 export async function sampleDrawTrails(
   name: string,
@@ -53,8 +51,12 @@ export async function sampleDrawTrails(
               before,
               after,
               discontinuities: trailDiscontinuities,
-            }).boundary;
-          return relation === "discontinuity" || relation === "cut";
+            });
+          return (
+            relation.success &&
+            (relation.boundary === "discontinuity" ||
+              relation.boundary === "cut")
+          );
         };
   const routes =
     producer === undefined
@@ -62,7 +64,7 @@ export async function sampleDrawTrails(
       : new WeakMap<IAutoMovieInspectionTrail.IAuthoredRoute, boolean>();
   let time: IAutoMovieInspectionDiagnostics.ITime;
   let entryIndex: number | null = null;
-  const seek = async (at: number): Promise<number | null> => {
+  async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
     await placeDrawLayer(name, scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
@@ -72,10 +74,7 @@ export async function sampleDrawTrails(
       const index: number = Math.round(at * scene.fps);
       time = {
         filmSeconds: at,
-        ...(Number.isSafeInteger(index) &&
-        index >= 0 &&
-        index / scene.fps === at &&
-        at < scene.durationSeconds
+        ...(index >= 0 && index / scene.fps === at && at < scene.durationSeconds
           ? { outputFrame: index }
           : {}),
         ...(entry === undefined
@@ -95,7 +94,7 @@ export async function sampleDrawTrails(
       scene.camera.updateWorldMatrix(true, false);
     }
     return entryIndex;
-  };
+  }
   await seek(seconds);
   if (current?.() === false) return [];
   return sampleInspectionTrails({
@@ -121,3 +120,5 @@ export async function sampleDrawTrails(
     ...(current === undefined ? {} : { current }),
   });
 }
+
+const MAXIMUM_PATTERNS: number = 16;

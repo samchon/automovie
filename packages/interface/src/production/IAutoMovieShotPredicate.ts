@@ -7,39 +7,51 @@ import type { IAutoMovieShotSpatialSelector } from "./IAutoMovieShotSpatialSelec
  * placement.
  */
 export type IAutoMovieShotPredicate =
-  | (IAutoMovieScalarPredicate & {
-      /** Sample one articulated joint angle in degrees. */
-      kind: "joint-angle";
+  | IAutoMovieShotPredicate.IJointAngle
+  | IAutoMovieShotPredicate.IPosition
+  | IAutoMovieShotPredicate.IDistance;
 
-      /** Performed scene-node id. */
-      actor: string;
+/** Named shapes of `IAutoMovieShotPredicate`. */
+export namespace IAutoMovieShotPredicate {
+  /** The `kind: "joint-angle"` variant of `IAutoMovieShotPredicate`. */
+  export interface IJointAngle extends IAutoMovieScalarPredicate {
+    /** Sample one articulated joint angle in degrees. */
+    kind: "joint-angle";
 
-      /** Normalized humanoid bone. */
-      bone: AutoMovieHumanoidBone;
+    /** Performed scene-node id. */
+    actor: string;
 
-      /** Semantic pose axis. */
-      axis: "flexion" | "abduction" | "twist";
-    })
-  | (IAutoMovieScalarPredicate & {
-      /** Sample one world-space coordinate in meters. */
-      kind: "position";
+    /** Normalized humanoid bone. */
+    bone: AutoMovieHumanoidBone;
 
-      /** Compiled spatial subject. */
-      subject: IAutoMovieShotSpatialSelector;
+    /** Semantic pose axis. */
+    axis: "flexion" | "abduction" | "twist";
+  }
 
-      /** World-space coordinate axis. */
-      axis: "x" | "y" | "z";
-    })
-  | (IAutoMovieScalarPredicate & {
-      /**
-       * Measure Euclidean distance in meters between two compiled spatial
-       * operands.
-       */
-      kind: "distance";
+  /** The `kind: "position"` variant of `IAutoMovieShotPredicate`. */
+  export interface IPosition extends IAutoMovieScalarPredicate {
+    /** Sample one world-space coordinate in meters. */
+    kind: "position";
 
-      /** First spatial operand. */
-      from: IAutoMovieShotSpatialSelector;
+    /** Compiled spatial subject. */
+    subject: IAutoMovieShotSpatialSelector;
 
-      /** Second spatial operand. */
-      to: IAutoMovieShotSpatialSelector;
-    });
+    /** World-space coordinate axis. */
+    axis: "x" | "y" | "z";
+  }
+
+  /** The `kind: "distance"` variant of `IAutoMovieShotPredicate`. */
+  export interface IDistance extends IAutoMovieScalarPredicate {
+    /**
+     * Measure Euclidean distance in meters between two compiled spatial
+     * operands.
+     */
+    kind: "distance";
+
+    /** First spatial operand. */
+    from: IAutoMovieShotSpatialSelector;
+
+    /** Second spatial operand. */
+    to: IAutoMovieShotSpatialSelector;
+  }
+}

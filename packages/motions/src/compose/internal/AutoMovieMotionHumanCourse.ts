@@ -1,5 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanCourse, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanCourse,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -62,20 +70,23 @@ export namespace AutoMovieMotionHumanCourse {
         prepareHumanPostureProjection(props.body);
       const mass: ReturnType<typeof HumanBalance.prepareCentre> =
         HumanBalance.prepareCentre(props.body);
-      const centre: (seconds: number, along: number) => number = (
-        seconds: number,
-        along: number,
-      ): number => {
+      function centre(seconds: number, along: number): number {
         const posture: IAutoMovieMotionHumanPosture = props.posture(
           seconds,
           along,
           resolution,
         );
-        return AutoMovieEngineVector3.dot(mass(posture, resolution, projection), forward);
-      };
-      const omega: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(props.body.measure.hipHeight),
-      );
+        return AutoMovieEngineVector3.dot(
+          mass(posture, resolution, projection),
+          forward,
+        );
+      }
+      const omega: number =
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+          AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+            props.body.measure.hipHeight,
+          ),
+        );
       const count: number = Math.max(
         1,
         Math.ceil((props.to - props.from) / STEP),
@@ -126,8 +137,9 @@ export namespace AutoMovieMotionHumanCourse {
     dt: number,
     from: number,
   ): (seconds: number) => number {
-    const knot: (i: number) => number = (i: number): number =>
-      knots[Math.min(count, Math.max(0, i))]!;
+    function knot(i: number): number {
+      return knots[Math.min(count, Math.max(0, i))]!;
+    }
     if (dt === 0) return (): number => knots[count]!;
     return (seconds: number): number => {
       const x: number = Math.min(count, Math.max(0, (seconds - from) / dt));

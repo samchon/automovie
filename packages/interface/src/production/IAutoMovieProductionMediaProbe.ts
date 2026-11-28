@@ -7,64 +7,82 @@ import type { IAutoMovieProductionWebVttCue } from "./IAutoMovieProductionWebVtt
 
 /** Parser-derived metadata for one renderer-owned output file. */
 export type IAutoMovieProductionMediaProbe =
-  | {
-      /** Decoded PNG raster. */
-      kind: "png";
-
-      /** Actual pixel width. */
-      width: number;
-
-      /** Actual pixel height. */
-      height: number;
-
-      /** Complete decoded picture identity. */
-      picture: IAutoMovieProductionPngPicture;
-    }
+  | IAutoMovieProductionMediaProbe.IPng
   | IAutoMovieProductionVideoProbe
   | IAutoMovieProductionAudioProbe
-  | {
-      /** Parsed feature delivery with both picture and sound tracks. */
-      kind: "feature";
+  | IAutoMovieProductionMediaProbe.IFeature
+  | IAutoMovieProductionMediaProbe.IWebvtt
+  | IAutoMovieProductionMediaProbe.ISoundEvidence
+  | IAutoMovieProductionMediaProbe.ISemanticMask;
 
-      /** Final video track facts. */
-      video: IAutoMovieProductionVideoProbe;
+/** Named shapes of `IAutoMovieProductionMediaProbe`. */
+export namespace IAutoMovieProductionMediaProbe {
+  /** The `kind: "png"` variant of `IAutoMovieProductionMediaProbe`. */
+  export interface IPng {
+    /** Decoded PNG raster. */
+    kind: "png";
 
-      /** Final audio track facts. */
-      audio: IAutoMovieProductionAudioProbe;
-    }
-  | {
-      /** Parsed WebVTT text. */
-      kind: "webvtt";
+    /** Actual pixel width. */
+    width: number;
 
-      /** Number of syntactically valid, non-empty cue timing lines. */
-      cueCount: number;
+    /** Actual pixel height. */
+    height: number;
 
-      /** Earliest parsed cue start in seconds. */
-      firstCueSeconds: number;
+    /** Complete decoded picture identity. */
+    picture: IAutoMovieProductionPngPicture;
+  }
 
-      /** Latest parsed cue end in seconds. */
-      lastCueSeconds: number;
+  /** The `kind: "feature"` variant of `IAutoMovieProductionMediaProbe`. */
+  export interface IFeature {
+    /** Parsed feature delivery with both picture and sound tracks. */
+    kind: "feature";
 
-      /** Canonical cue sequence in delivery order. */
-      cues: IAutoMovieProductionWebVttCue[];
+    /** Final video track facts. */
+    video: IAutoMovieProductionVideoProbe;
 
-      /** Strict UTF-8 canonical WebVTT presentation. */
-      text: string;
-    }
-  | {
-      /** Parsed deterministic sound evidence JSON. */
-      kind: "sound-evidence";
+    /** Final audio track facts. */
+    audio: IAutoMovieProductionAudioProbe;
+  }
 
-      /**
-       * Complete evidence bound to the current plan, PCM analysis, and audio
-       * bytes.
-       */
-      evidence: IAutoMovieProductionSoundEvidence;
-    }
-  | {
-      /** Parsed and self-verifying semantic-mask sidecar JSON. */
-      kind: "semantic-mask";
+  /** The `kind: "webvtt"` variant of `IAutoMovieProductionMediaProbe`. */
+  export interface IWebvtt {
+    /** Parsed WebVTT text. */
+    kind: "webvtt";
 
-      /** Complete canonical palette reopened from resident bytes. */
-      mask: IAutoMovieSemanticMask;
-    };
+    /** Number of syntactically valid, non-empty cue timing lines. */
+    cueCount: number;
+
+    /** Earliest parsed cue start in seconds. */
+    firstCueSeconds: number;
+
+    /** Latest parsed cue end in seconds. */
+    lastCueSeconds: number;
+
+    /** Canonical cue sequence in delivery order. */
+    cues: IAutoMovieProductionWebVttCue[];
+
+    /** Strict UTF-8 canonical WebVTT presentation. */
+    text: string;
+  }
+
+  /** The `kind: "sound-evidence"` variant of `IAutoMovieProductionMediaProbe`. */
+  export interface ISoundEvidence {
+    /** Parsed deterministic sound evidence JSON. */
+    kind: "sound-evidence";
+
+    /**
+     * Complete evidence bound to the current plan, PCM analysis, and audio
+     * bytes.
+     */
+    evidence: IAutoMovieProductionSoundEvidence;
+  }
+
+  /** The `kind: "semantic-mask"` variant of `IAutoMovieProductionMediaProbe`. */
+  export interface ISemanticMask {
+    /** Parsed and self-verifying semantic-mask sidecar JSON. */
+    kind: "semantic-mask";
+
+    /** Complete canonical palette reopened from resident bytes. */
+    mask: IAutoMovieSemanticMask;
+  }
+}

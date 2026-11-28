@@ -36,8 +36,8 @@ export function assertAnalysisEnvironmentContextPart3(
   cube: { id: string; planes: IAutoMovieHalfSpacePlane[] },
   rising: IAutoMovieVector3,
 ): void {
-  const slab: (scale: number) => boolean = (scale: number): boolean =>
-    AutoMovieEngineEnvironment.solidBlocks({
+  function slab(scale: number): boolean {
+    return AutoMovieEngineEnvironment.solidBlocks({
       origin: { x: 0, y: 0, z: 0 },
       direction: rising,
       planes: [
@@ -50,6 +50,7 @@ export function assertAnalysisEnvironmentContextPart3(
       ],
       maxDistance: Infinity,
     });
+  }
   TestValidator.equals(
     "the parallel test reads the slope against the unit normal, not the authored length",
     { unit: slab(1), short: slab(1e-6) },
@@ -98,10 +99,7 @@ export function assertAnalysisEnvironmentContextPart3(
     { up: true, down: false, grazing: false },
   );
 
-  const sampled: (normal: IAutoMovieVector3, count: number) => boolean = (
-    normal: IAutoMovieVector3,
-    count: number,
-  ): boolean => {
+  function sampled(normal: IAutoMovieVector3, count: number): boolean {
     const directions: IAutoMovieVector3[] =
       AutoMovieEngineEnvironment.hemisphereDirections({
         normal,
@@ -118,19 +116,7 @@ export function assertAnalysisEnvironmentContextPart3(
             0,
       )
     );
-  };
-  for (const value of [NaN, Infinity, Number.NEGATIVE_INFINITY])
-    TestValidator.predicate(
-      `nonfinite normal component ${value} is refused`,
-      throwsError(
-        (): IAutoMovieVector3[] =>
-          AutoMovieEngineEnvironment.hemisphereDirections({
-            normal: { x: value, y: 1, z: 0 },
-            count: 8,
-          }),
-        "finite, non-zero normal",
-      ),
-    );
+  }
   TestValidator.equals(
     "large finite components retain the direction of their unit-scale ray",
     AutoMovieEngineEnvironment.hemisphereDirections({

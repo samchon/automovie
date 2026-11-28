@@ -49,14 +49,12 @@ export namespace HumanArmMirror {
    */
   export function reflector(): IReflector {
     const images: Map<IShapes, IShapes> = new Map();
-    const shapesOf: (shapes: IShapes) => IShapes = (
-      shapes: IShapes,
-    ): IShapes => {
+    function shapesOf(shapes: IShapes): IShapes {
       let found: IShapes | undefined = images.get(shapes);
       if (found === undefined)
         images.set(shapes, (found = reflectShapes(shapes)));
       return found;
-    };
+    }
     const framedWith: IReflector["framed"] = <
       T extends IAutoMovieMotionHumanColliders.IFramed,
     >(
@@ -286,14 +284,21 @@ export namespace HumanArmMirror {
   /*
    * A hull shape's points mirrored with its hull, which is mirrored too.
    */
-  function reflectedHull(shape: Extract<IShapes[number], { kind: "hull" }>): {
-    points: IAutoMovieVector3[];
-    hull?: IAutoMoviePhysicalHullFaces.IHull;
-  } {
+  function reflectedHull(
+    shape: Extract<IShapes[number], { kind: "hull" }>,
+  ): IReflectedHullResult {
     const points: IAutoMovieVector3[] = flipped(shape.points);
     return shape.hull === undefined
       ? { points }
-      : { points, hull: AutoMovieEnginePhysicalHullFaces.mirrorHull(points, shape.hull) };
+      : {
+          points,
+          hull: AutoMovieEnginePhysicalHullFaces.mirrorHull(points, shape.hull),
+        };
+  }
+
+  interface IReflectedHullResult {
+    points: IAutoMovieVector3[];
+    hull?: IAutoMoviePhysicalHullFaces.IHull;
   }
 }
 

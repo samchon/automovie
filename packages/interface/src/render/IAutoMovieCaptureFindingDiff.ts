@@ -20,32 +20,8 @@ import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiag
  * and `lacking` names the records without them.
  */
 export type IAutoMovieCaptureFindingDiff =
-  | {
-      /** Both rounds recorded diagnostics and their findings were compared. */
-      state: "compared";
-
-      /**
-       * Whether this round's errors got worse, better or stayed the same
-       * against the earlier round's.
-       */
-      outcome: "worse" | "better" | "same";
-
-      /**
-       * One entry per finding identity of either round: this round's in first
-       * observation order, then those only the earlier round has.
-       */
-      entries: IAutoMovieCaptureFindingDiff.IEntry[];
-    }
-  | {
-      /** At least one record has no diagnostics, so no finding was compared. */
-      state: "omitted";
-
-      /**
-       * The records without diagnostics: the earlier round's, this round's, or
-       * both.
-       */
-      lacking: ("earlier" | "current")[];
-    };
+  | IAutoMovieCaptureFindingDiff.ICompared
+  | IAutoMovieCaptureFindingDiff.IOmitted;
 
 /** Entries of a finding diff. */
 export namespace IAutoMovieCaptureFindingDiff {
@@ -68,76 +44,10 @@ export namespace IAutoMovieCaptureFindingDiff {
    */
   export type IEntry = IIdentity &
     (
-      | {
-          /**
-           * Only the earlier round has it, and this round checked its
-           * obligation over all its intervals.
-           */
-          state: "fixed";
-
-          /** Its worst observation in the earlier round. */
-          earlier: IAutoMovieInspectionDiagnostics.IObservation;
-
-          /** This round has no observation. */
-          current: null;
-        }
-      | {
-          /**
-           * Only this round has it, and the earlier round checked its
-           * obligation over all its intervals.
-           */
-          state: "new";
-
-          /** The earlier round has no observation. */
-          earlier: null;
-
-          /** Its worst observation in this round. */
-          current: IAutoMovieInspectionDiagnostics.IObservation;
-        }
-      | {
-          /** Both rounds have it and checked every interval of both rounds. */
-          state: "carried";
-
-          /**
-           * This round's worst observation against the earlier round's, by the
-           * reducer's order.
-           */
-          change: "worse" | "better" | "same";
-
-          /** Its worst observation in the earlier round. */
-          earlier: IAutoMovieInspectionDiagnostics.IObservation;
-
-          /** Its worst observation in this round. */
-          current: IAutoMovieInspectionDiagnostics.IObservation;
-        }
-      | {
-          /**
-           * A round lacks checked coverage of at least one interval needed to
-           * decide the change.
-           */
-          state: "unmatched";
-
-          /**
-           * Open coverage over the first interval a round did not check, or a
-           * gap in its observations. For a shared identity, the current round's
-           * missing intervals take priority.
-           */
-          cause: Cause;
-
-          uncovered?: readonly IAutoMovieInspectionDiagnostics.IInterval[];
-
-          /**
-           * Its worst observation in the earlier round, or null when only this
-           * round has it.
-           */
-          earlier: IAutoMovieInspectionDiagnostics.IObservation | null;
-
-          /**
-           * Its worst observation in this round, or null when only the earlier
-           * round has it.
-           */
-          current: IAutoMovieInspectionDiagnostics.IObservation | null;
-        }
+      | IAutoMovieCaptureFindingDiff.IFixed
+      | IAutoMovieCaptureFindingDiff.INew
+      | IAutoMovieCaptureFindingDiff.ICarried
+      | IAutoMovieCaptureFindingDiff.IUnmatched
     );
 
   /** The identity of a finding and its category in the round outcome. */
@@ -165,5 +75,93 @@ export namespace IAutoMovieCaptureFindingDiff {
      * the entry count toward the outcome; `warning` otherwise.
      */
     category: "error" | "warning";
+  }
+
+  export interface ICompared {
+    /** Both rounds recorded diagnostics and their findings were compared. */
+    success: true;
+    /**
+     * Whether this round's errors got worse, better or stayed the same
+     * against the earlier round's.
+     */
+    outcome: "worse" | "better" | "same";
+    /**
+     * One entry per finding identity of either round: this round's in first
+     * observation order, then those only the earlier round has.
+     */
+    entries: IAutoMovieCaptureFindingDiff.IEntry[];
+  }
+
+  export interface IOmitted {
+    /** At least one record has no diagnostics, so no finding was compared. */
+    success: false;
+    /**
+     * The records without diagnostics: the earlier round's, this round's, or
+     * both.
+     */
+    lacking: ("earlier" | "current")[];
+  }
+
+  export interface IFixed {
+    /**
+     * Only the earlier round has it, and this round checked its obligation
+     * over all its intervals.
+     */
+    state: "fixed";
+    /** Its worst observation in the earlier round. */
+    earlier: IAutoMovieInspectionDiagnostics.IObservation;
+    /** This round has no observation. */
+    current: null;
+  }
+
+  export interface INew {
+    /**
+     * Only this round has it, and the earlier round checked its obligation
+     * over all its intervals.
+     */
+    state: "new";
+    /** The earlier round has no observation. */
+    earlier: null;
+    /** Its worst observation in this round. */
+    current: IAutoMovieInspectionDiagnostics.IObservation;
+  }
+
+  export interface ICarried {
+    /** Both rounds have it and checked every interval of both rounds. */
+    state: "carried";
+    /**
+     * This round's worst observation against the earlier round's, by the
+     * reducer's order.
+     */
+    change: "worse" | "better" | "same";
+    /** Its worst observation in the earlier round. */
+    earlier: IAutoMovieInspectionDiagnostics.IObservation;
+    /** Its worst observation in this round. */
+    current: IAutoMovieInspectionDiagnostics.IObservation;
+  }
+
+  export interface IUnmatched {
+    /**
+     * A round lacks checked coverage of at least one interval needed to
+     * decide the change.
+     */
+    state: "unmatched";
+    /**
+     * Open coverage over the first interval a round did not check, or a gap
+     * in its observations. For a shared identity, the current round's missing
+     * intervals take priority.
+     */
+    cause: Cause;
+    uncovered?: readonly IAutoMovieInspectionDiagnostics.IInterval[];
+    /**
+     * Its worst observation in the earlier round, or null when only this
+     * round has it.
+     */
+    earlier: IAutoMovieInspectionDiagnostics.IObservation | null;
+    /**
+     * Its worst observation in this round, or null when only the earlier
+     * round has it.
+     */
+    current: IAutoMovieInspectionDiagnostics.IObservation | null;
   }
 }

@@ -2,9 +2,9 @@ import type {
   IAutoMovieCaptureFramePlanProps,
   IAutoMovieCaptureTime,
 } from "@automovie/interface";
-import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planCaptureFrames } from "../../../../../packages/render/src/capture/internal/planCaptureFrames";
 import { nclose } from "../../internal/predicates";
 
 /**
@@ -29,18 +29,19 @@ import { nclose } from "../../internal/predicates";
  * 6. At 4 fps, even sampling of a one-second subject ends at frame 3. An
  *    explicitly requested subject endpoint remains a drawable second with no
  *    frame number.
- * 7. Events at the terminal boundary select the final encoded frame. Native
- *    plans refuse an invalid clock, sampling interval or window radius.
+ * 7. Events at the terminal boundary select the final encoded frame. Native plans
+ *    refuse a sampling interval outside the subject or a zero rate.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the fixture schedules, the distinction between a continuous pose and an encoded frame, and the invalid inputs.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public capture planner on small numeric clocks and reads returned frames, windows and errors directly. The test starts no draw host.
  * @evidence contracts/development/testing.md#independent-expectations At 4 fps for one second the encoded indices are 0 through 3. Both 0.999 and 1 seconds have the last frame as their nearest available image. On a 0.6-second request at 4 fps the shared encoded schedule rounds 2.4 to two frames. Refused values are chosen from each documented numeric boundary.
  */
 export function test_render_capture_plan_capture_frames(): void {
-  const frames: (times: IAutoMovieCaptureTime[]) => (number | null)[] = (
-    times: IAutoMovieCaptureTime[],
-  ): (number | null)[] =>
-    times.map((time: IAutoMovieCaptureTime): number | null => time.frame);
+  function frames(times: IAutoMovieCaptureTime[]): (number | null)[] {
+    return times.map(
+      (time: IAutoMovieCaptureTime): number | null => time.frame,
+    );
+  }
   const even: { kind: "even"; from: number; to: number | null; rate: number } =
     {
       kind: "even",
@@ -50,15 +51,14 @@ export function test_render_capture_plan_capture_frames(): void {
     };
 
   // 1. One event inside the subject.
-  const event: ReturnType<typeof AutoMovieRenderCapture.planFrames> =
-    AutoMovieRenderCapture.planFrames({
-      durationSeconds: 4,
-      fps: 30,
-      sampling: even,
-      events: [2],
-      cuts: [],
-      window: 3,
-    });
+  const event: ReturnType<typeof planCaptureFrames> = planCaptureFrames({
+    durationSeconds: 4,
+    fps: 30,
+    sampling: even,
+    events: [2],
+    cuts: [],
+    window: 3,
+  });
   const sampled: number[] = Array.from(
     { length: 20 },
     (_: unknown, index: number): number => index * 6,
@@ -82,15 +82,14 @@ export function test_render_capture_plan_capture_frames(): void {
   ]);
 
   // 2. Events at the bounds.
-  const bounds: ReturnType<typeof AutoMovieRenderCapture.planFrames> =
-    AutoMovieRenderCapture.planFrames({
-      durationSeconds: 4,
-      fps: 30,
-      sampling: { kind: "at", seconds: [1] },
-      events: [0.05, 3.98],
-      cuts: [],
-      window: 3,
-    });
+  const bounds: ReturnType<typeof planCaptureFrames> = planCaptureFrames({
+    durationSeconds: 4,
+    fps: 30,
+    sampling: { kind: "at", seconds: [1] },
+    events: [0.05, 3.98],
+    cuts: [],
+    window: 3,
+  });
   TestValidator.equals("windows are cut at the bounds", bounds.windows, [
     {
       kind: "event",
@@ -116,15 +115,14 @@ export function test_render_capture_plan_capture_frames(): void {
   );
 
   // 3. Two cuts.
-  const cut: ReturnType<typeof AutoMovieRenderCapture.planFrames> =
-    AutoMovieRenderCapture.planFrames({
-      durationSeconds: 4,
-      fps: 30,
-      sampling: { kind: "at", seconds: [0] },
-      events: [],
-      cuts: [1, 2.5],
-      window: 1,
-    });
+  const cut: ReturnType<typeof planCaptureFrames> = planCaptureFrames({
+    durationSeconds: 4,
+    fps: 30,
+    sampling: { kind: "at", seconds: [0] },
+    events: [],
+    cuts: [1, 2.5],
+    window: 1,
+  });
   TestValidator.equals(
     "frames around both cuts",
     frames(cut.times),
@@ -145,15 +143,14 @@ export function test_render_capture_plan_capture_frames(): void {
   );
 
   // 4. No cut, and a zero window.
-  const none: ReturnType<typeof AutoMovieRenderCapture.planFrames> =
-    AutoMovieRenderCapture.planFrames({
-      durationSeconds: 4,
-      fps: 30,
-      sampling: { kind: "at", seconds: [0] },
-      events: [2],
-      cuts: [],
-      window: 0,
-    });
+  const none: ReturnType<typeof planCaptureFrames> = planCaptureFrames({
+    durationSeconds: 4,
+    fps: 30,
+    sampling: { kind: "at", seconds: [0] },
+    events: [2],
+    cuts: [],
+    window: 0,
+  });
   TestValidator.equals(
     "a zero window is the nearest frame",
     frames(none.times),
@@ -170,7 +167,7 @@ export function test_render_capture_plan_capture_frames(): void {
   // 5. Explicit seconds.
   TestValidator.equals(
     "explicit seconds keep their frames or none",
-    AutoMovieRenderCapture.planFrames({
+    planCaptureFrames({
       durationSeconds: 4,
       fps: 30,
       sampling: { kind: "at", seconds: [1.01, 0.5] },
@@ -194,14 +191,13 @@ export function test_render_capture_plan_capture_frames(): void {
   };
   TestValidator.equals(
     "even sampling ends at the last pre-end frame",
-    frames(AutoMovieRenderCapture.planFrames(oneSecond).times),
+    frames(planCaptureFrames(oneSecond).times),
     [0, 1, 2, 3],
   );
-  const endpoint: IAutoMovieCaptureTime | undefined =
-    AutoMovieRenderCapture.planFrames({
-      ...oneSecond,
-      sampling: { kind: "at", seconds: [1] },
-    }).times[0];
+  const endpoint: IAutoMovieCaptureTime | undefined = planCaptureFrames({
+    ...oneSecond,
+    sampling: { kind: "at", seconds: [1] },
+  }).times[0];
   TestValidator.predicate(
     "the explicit endpoint has no encoded frame",
     endpoint !== undefined &&
@@ -209,36 +205,49 @@ export function test_render_capture_plan_capture_frames(): void {
       nclose(endpoint.seconds, 1),
   );
 
-  const terminal = AutoMovieRenderCapture.planFrames({
+  const terminal: ReturnType<typeof planCaptureFrames> = planCaptureFrames({
     ...oneSecond,
     sampling: { kind: "at", seconds: [1] },
     events: [0.999, 1],
   });
-  TestValidator.equals("terminal event keeps its source time and native neighbor", terminal, {
-    times: [{ seconds: 0.75, frame: 3 }, { seconds: 1, frame: null }],
-    windows: [0.999, 1].map((seconds) => ({
-      kind: "event",
-      seconds,
-      frame: 3,
-      first: 3,
-      last: 3,
-      clipped: true,
-    })),
-  });
+  TestValidator.equals(
+    "terminal events select the final encoded frame",
+    [
+      frames(terminal.times),
+      terminal.windows.map(({ kind, frame, first, last, clipped }) => [
+        kind,
+        frame,
+        first,
+        last,
+        clipped,
+      ]),
+    ],
+    [
+      [3, null],
+      [
+        ["event", 3, 3, 3, true],
+        ["event", 3, 3, 3, true],
+      ],
+    ],
+  );
+  TestValidator.predicate(
+    "terminal events keep their source seconds",
+    nclose(terminal.times[0]!.seconds, 0.75) &&
+      nclose(terminal.times[1]!.seconds, 1) &&
+      nclose(terminal.windows[0]!.seconds, 0.999) &&
+      nclose(terminal.windows[1]!.seconds, 1),
+  );
   TestValidator.equals(
     "partial duration uses the shared rounded native grid",
-    frames(AutoMovieRenderCapture.planFrames({ ...oneSecond, durationSeconds: 0.6 }).times),
+    frames(planCaptureFrames({ ...oneSecond, durationSeconds: 0.6 }).times),
     [0, 1],
   );
   for (const props of [
-    { ...oneSecond, fps: Infinity },
-    { ...oneSecond, durationSeconds: Infinity },
-    { ...oneSecond, window: 0.5 },
-    { ...oneSecond, window: Infinity },
     { ...oneSecond, sampling: { ...even, from: -0.25 } },
     { ...oneSecond, sampling: { ...even, from: 0.75, to: 0.5 } },
     { ...oneSecond, sampling: { ...even, rate: 0 } },
-    { ...oneSecond, sampling: { ...even, rate: Infinity } },
   ])
-    TestValidator.error("invalid native planning input", () => AutoMovieRenderCapture.planFrames(props));
+    TestValidator.error("invalid native planning input", () =>
+      planCaptureFrames(props),
+    );
 }

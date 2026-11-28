@@ -1,20 +1,12 @@
-import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createPackageContract
-} from "../../../../packages/evidence/src/narrative/internal/createPackageContract";
-import {
-  createPackagePopulationContract
-} from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import { AutoMovieTemplateScaffold } from "@automovie/template";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createPackageContract } from "../../../../packages/evidence/src/narrative/internal/createPackageContract";
+import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
+import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
@@ -98,7 +90,7 @@ export async function test_evidence_production_screenplay_expression(): Promise<
           ),
         );
       }
-      const check = async (...missing: string[]): Promise<void> => {
+      async function check(...missing: string[]): Promise<void> {
         await ProductionWorkflowFixture.certify(root, props);
         const { report } = await ProductionWorkflowFixture.evaluate(
           root,
@@ -113,7 +105,7 @@ export async function test_evidence_production_screenplay_expression(): Promise<
             messages.includes(item),
             `Missing diagnostic for ${item}: ${messages}`,
           );
-      };
+      }
 
       if (mode === "long") {
         const discovery: string = path.join(

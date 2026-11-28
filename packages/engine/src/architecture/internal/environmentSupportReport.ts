@@ -22,9 +22,9 @@ import { setPieceMatrix } from "../../film/staging/internal/setPieceMatrix";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { transformedBoxBounds } from "../../math/internal/transformedBoxBounds";
 import { AutoMovieEngineSpace } from "../../space/index";
+import { AutoMovieEngineSupportTolerance } from "../AutoMovieEngineSupportTolerance";
 import { builtEnvironmentSupportSweep } from "./builtEnvironmentSupportSweep";
 import { builtFootprintsOverlap } from "./builtFootprintsOverlap";
-import { AutoMovieEngineSupportTolerance } from "../AutoMovieEngineSupportTolerance";
 
 /*
  * Report the support of every staged set piece of a composed environment,
@@ -57,7 +57,7 @@ export function environmentSupportReport(
   const tolerance: number = props.tolerance ?? AutoMovieEngineSupportTolerance;
   if (tolerance < 0)
     throw new RangeError(
-      `environment support tolerance must be finite and non-negative, but was ${String(tolerance)}`,
+      `environment support tolerance must be non-negative, but was ${String(tolerance)}`,
     );
   const built: Map<string, IAutoMovieSetPieceSupport> = buildingFindings(
     props.buildings ?? [],
@@ -85,16 +85,17 @@ export function environmentSupportReport(
     ),
   );
   const walkable: Set<string> = new Set(props.space?.walkable ?? []);
-  const faces: { id: string; face: IAutoMoviePropSupportFace }[] = (
-    props.space?.surfaces ?? []
-  )
+  const faces: IEnvironmentSupportReportFace[] = (props.space?.surfaces ?? [])
     .filter((surface: IAutoMovieSurface): boolean => walkable.has(surface.id))
     .map(
       (
         surface: IAutoMovieSurface,
       ): { id: string; face: IAutoMoviePropSupportFace } => ({
         id: surface.id,
-        face: { polygon: AutoMovieEngineSpace.surfaceFootprint(surface), height: surface },
+        face: {
+          polygon: AutoMovieEngineSpace.surfaceFootprint(surface),
+          height: surface,
+        },
       }),
     );
 
@@ -110,7 +111,9 @@ export function environmentSupportReport(
     for (const x of [rest.min.x, rest.max.x])
       for (const y of [rest.min.y, rest.max.y])
         for (const z of [rest.min.z, rest.max.z])
-          corners.push(AutoMovieEngineMatrix4.transformPoint(matrix, { x, y, z }));
+          corners.push(
+            AutoMovieEngineMatrix4.transformPoint(matrix, { x, y, z }),
+          );
     measured.set(piece.node, {
       node: piece.node,
       box: transformedBoxBounds(rest, matrix),
@@ -285,4 +288,9 @@ function buildingFinding(
     gap: body.below?.clearance ?? null,
     support: body.below?.body.id ?? null,
   };
+}
+
+interface IEnvironmentSupportReportFace {
+  id: string;
+  face: IAutoMoviePropSupportFace;
 }

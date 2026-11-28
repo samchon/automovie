@@ -3,7 +3,7 @@ import type { IAutoMovieEvaluateSupportSection } from "@automovie/interface";
 import { createSupportSectionQuery } from "./createSupportSectionQuery";
 
 /*
- * Intersect oriented unit half-planes in an admitted finite XZ chart. Enumerate
+ * Intersect oriented unit half-planes in an admitted XZ chart. Enumerate
  * boundary pairs and retain intersections satisfying every inequality. Tight
  * constraints, rather than coordinate proximity, identify a common vertex. A
  * relative residual filter delegates uncertain signs to the exact-sign

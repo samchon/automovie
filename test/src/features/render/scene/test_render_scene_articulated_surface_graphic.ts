@@ -14,8 +14,16 @@ import {
   type IAutoMovieRenderSurfaceGraphicsObject,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import { Group, Object3D, Scene, Vector3 } from "three";
+import {
+  Group,
+  Object3D,
+  PerspectiveCamera,
+  Quaternion,
+  Scene,
+  Vector3,
+} from "three";
 
+import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
 /** Roundoff after a rotation and a model-to-world translation, metres. */
@@ -95,10 +103,10 @@ export async function test_render_scene_articulated_surface_graphic(): Promise<v
     background: { r: 0.9, g: 0.9, b: 0.8, a: null, hex: null },
     layers: [],
   };
-  const prepare = (
+  function prepare(
     change: number,
-  ): Promise<IAutoMovieRenderSurfaceGraphicsObject> =>
-    AutoMovieRenderSurfaceGraphic.prepare({
+  ): Promise<IAutoMovieRenderSurfaceGraphicsObject> {
+    return AutoMovieRenderSurfaceGraphic.prepare({
       shot: {
         duration: 1,
         surfaceGraphics: [
@@ -116,19 +124,23 @@ export async function test_render_scene_articulated_surface_graphic(): Promise<v
       models: [map],
       resolveNode: () => built,
     });
+  }
   const name: string = `surface-graphic:${nodeId}/face`;
-  const root = (): Object3D => group.getObjectByName(name)!;
-  const visible = (): boolean[] =>
-    root().children[0]!.children.map(
+  function root(): Object3D {
+    return group.getObjectByName(name)!;
+  }
+  function visible(): boolean[] {
+    return root().children[0]!.children.map(
       (child: Object3D): boolean => child.visible,
     );
-  const expected = (degrees: number): Vector3 => {
+  }
+  function expected(degrees: number): Vector3 {
     const face: IAutoMovieAffordance = map
       .articulate({ fold: degrees })
       .affordance("face");
     const { x, y, z } = face.frame.translation;
     return new Vector3(x, y, z).add(group.position);
-  };
+  }
   const first: IAutoMovieRenderSurfaceGraphicsObject = await prepare(0.5);
   try {
     TestValidator.predicate(
@@ -139,6 +151,51 @@ export async function test_render_scene_articulated_surface_graphic(): Promise<v
       "the built articulated part owns the graphic",
       root().parent === built.parts.get(fold.parts![0]!),
     );
+    // A delivery camera on the printed side reads the whole panel; the same
+    // camera behind the sheet does not.
+    const face: IAutoMovieAffordance = map.affordance("face");
+    const size: { width: number; depth: number } = {
+      width: face.width!,
+      depth: face.depth!,
+    };
+    const centre: Vector3 = root().getWorldPosition(new Vector3());
+    const normal: Vector3 = new Vector3(0, 1, 0)
+      .applyQuaternion(root().getWorldQuaternion(new Quaternion()))
+      .normalize();
+    function readFrom(
+      side: number,
+    ): ReturnType<typeof AutoMovieRenderSurfaceGraphic.legibility> {
+      const camera: PerspectiveCamera = new PerspectiveCamera(
+        40,
+        16 / 9,
+        0.05,
+        20,
+      );
+      camera.position.copy(centre).addScaledVector(normal, side * 1.2);
+      camera.lookAt(centre);
+      camera.updateMatrixWorld(true);
+      return AutoMovieRenderSurfaceGraphic.legibility(
+        stage,
+        camera,
+        nodeId,
+        "face",
+        size,
+        { width: 1280, height: 720 },
+      );
+    }
+    const front: ReturnType<typeof AutoMovieRenderSurfaceGraphic.legibility> =
+      readFrom(1);
+    const behind: ReturnType<typeof AutoMovieRenderSurfaceGraphic.legibility> =
+      readFrom(-1);
+    TestValidator.predicate(
+      "the delivery camera reads the printed panel squarely",
+      front.found &&
+        front.inFrame &&
+        front.facing > 0.999 &&
+        front.pixels.width > 100 &&
+        !behind.inFrame &&
+        behind.facing < -0.999,
+    );
     mover.rotateY(Math.PI / 2);
     stage.updateMatrixWorld(true);
     first.apply(0.6);
@@ -147,6 +204,16 @@ export async function test_render_scene_articulated_surface_graphic(): Promise<v
     TestValidator.predicate(
       `graphic follows the posed native fold: ${posed.toArray()} versus ${target.toArray()}`,
       vclose(posed, target, POSITION),
+    );
+    // The printed rectangle keeps the panel's reading frame, not only its
+    // centre: the root turns with the fold exactly as the face does.
+    TestValidator.predicate(
+      "graphic reading frame turns with the posed panel",
+      qclose(
+        root().getWorldQuaternion(new Quaternion()),
+        map.articulate({ fold: 90 }).affordance("face").frame.rotation,
+        POSITION,
+      ),
     );
     TestValidator.equals("first shot second key", visible(), [false, true]);
     const restore = AutoMovieRenderSurfaceGraphic.hide(stage);

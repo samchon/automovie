@@ -199,10 +199,14 @@ export namespace AutoMovieHumanTrunkNeckSeat {
         : { liftCurvatures: [...a.liftCurvatures] }),
     };
     if (AutoMovieEngineLoftSection.present(neck)) {
+      const fieldResult = AutoMovieEngineLoftSectionConnect.capture(neck, a.y);
       const field: IAutoMovieLoftSectionSource.IEndpoint["field"] | string =
-        AutoMovieEngineLoftSectionConnect.capture(neck, a.y);
+        fieldResult.success ? fieldResult.value : fieldResult.reason;
       if (typeof field === "string") throw new Error(field);
-      boundary.sectionSource = AutoMovieEngineLoftSectionSource.bind(boundary, field);
+      boundary.sectionSource = AutoMovieEngineLoftSectionSource.bind(
+        boundary,
+        field,
+      );
     }
     return boundary;
   }

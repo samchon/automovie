@@ -183,14 +183,14 @@ for (const [filename, symbols] of index.symbolsByFile) {
   if (file.parseDiagnostics.length) continue;
   const names = new Set([...symbols.values()].flatMap((set) => [...set]));
   const candidates = [];
-  const inspect = (node) => {
+  function inspect(node) {
     const one = node.members.length === 1 && ts.isPropertySignature(node.members[0]);
     const result = eligibility(node, file, relative);
     const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
     const item = { file: relative, line, one, reason: result.reason ?? "candidate" };
     inventory.push(item);
     if (!result.reason) candidates.push({ ...result, item });
-  };
+  }
   for (const node of file.statements) {
     if (ts.isVariableStatement(node)) {
       if (!hidden(node)) for (const declaration of node.declarationList.declarations) {
@@ -221,7 +221,9 @@ for (const [filename, symbols] of index.symbolsByFile) {
   let after = text;
   for (const edit of edits) after = after.slice(0, edit.start) + edit.text + after.slice(edit.end);
   const parsed = ts.createSourceFile(filename, after, ts.ScriptTarget.Latest, true);
-  const tags = (value) => value.match(/^.*@evidence.*$/gmu) ?? [];
+  function tags(value) {
+    return value.match(/^.*@evidence.*$/gmu) ?? [];
+  }
   if (parsed.parseDiagnostics.length || JSON.stringify(tags(text)) !== JSON.stringify(tags(after))) {
     for (const item of approved) item.item.reason = "postcondition-failed";
     continue;

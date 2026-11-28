@@ -1,20 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { HandheldDevice } from "./internal/HandheldDevice";
 
 /**
- * Constructs a compact camera with fixed body geometry and separate viewing and handling contacts.
+ * Constructs a compact camera with fixed body geometry and separate viewing and
+ * handling contacts.
  */
 export namespace AutoMovieArchetypeCamera {
   /**
    * Build an upright compact camera with the lens facing model `+Z`.
    *
-   * The grip bar and shutter sit on `-X`, and the `support` grasp faces
-   * down from the far `+X` edge. The rear `screen` faces `-Z`. The lens
-   * frame is 0.02 metres ahead of the front body plane.
+   * The grip bar and shutter sit on `-X`, and the `support` grasp faces down
+   * from the far `+X` edge. The rear `screen` faces `-Z`. The lens frame is
+   * 0.02 metres ahead of the front body plane.
    *
-   * @param params Optional catalogue model and scene ID. Defaults to ID `device`.
+   * @param params Optional catalogue model and scene ID. Defaults to ID
+   *   `device`.
    * @param seed Numeric seed for an omitted model. Omit it for `grIII`.
    * @returns The complete model and its named handling and viewing frames.
    * @throws {AutoMovieArchetypeRefusal} If the catalogue model is unavailable.
@@ -137,19 +140,22 @@ export namespace AutoMovieArchetypeCamera {
   export type Model = "grIII" | "x100vi";
 
   /**
-   * Catalogue body width, height and lens-free thickness in metres and mass in kilograms.
+   * Catalogue body width, height and lens-free thickness in metres and mass in
+   * kilograms.
    */
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
   /**
-   * Grip bar, underside support, front lens, rear screen and top shutter button.
+   * Grip bar, underside support, front lens, rear screen and top shutter
+   * button.
    */
   export type Affordance = "button" | "grip" | "lens" | "screen" | "support";
 
   /** Optional scene ID and a whole compact-camera catalogue entry. */
   export interface IParams extends Pick<HandheldDevice.IParams, "id"> {
     /**
-     * Selects the paired body dimensions and mass. Defaults to `grIII` without a seed.
+     * Selects the paired body dimensions and mass. Defaults to `grIII` without
+     * a seed.
      */
     model?: Model;
   }

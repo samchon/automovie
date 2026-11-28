@@ -8,32 +8,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  climbStairs
-} from "../../../../../packages/motions/src/terrain/internal/climbStairs";
-import {
-  climbStairsPelvis
-} from "../../../../../packages/motions/src/terrain/stairs/climbStairsPelvis";
-import {
-  climbStairsPlants
-} from "../../../../../packages/motions/src/terrain/stairs/climbStairsPlants";
-import {
-  climbStairsToes
-} from "../../../../../packages/motions/src/terrain/stairs/climbStairsToes";
-import {
-  crutchStairsFlight
-} from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
-import {
-  humanFootOffset
-} from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { climbStairs } from "../../../../../packages/motions/src/terrain/internal/climbStairs";
+import { climbStairsPelvis } from "../../../../../packages/motions/src/terrain/stairs/climbStairsPelvis";
+import { climbStairsPlants } from "../../../../../packages/motions/src/terrain/stairs/climbStairsPlants";
+import { climbStairsToes } from "../../../../../packages/motions/src/terrain/stairs/climbStairsToes";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -179,7 +163,9 @@ namespace part_climb_stairs_toes {
    *    course also at its toe-off and tread contact, 0.2 and 1 s, where it is
    *    split.
    */
-  export function verify(surfaces: IAutoMovieMotionHumanBody["surfaces"]): void {
+  export function verify(
+    surfaces: IAutoMovieMotionHumanBody["surfaces"],
+  ): void {
     const body: humanFootOffset.IBody = {
       rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
         ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
@@ -222,9 +208,9 @@ namespace part_climb_stairs_toes {
       joints: {},
       limbs: {},
     };
-    const at: (y: number) => IAutoMovieVector3 = (
-      y: number,
-    ): IAutoMovieVector3 => ({ x: 0, y, z: 0 });
+    function at(y: number): IAutoMovieVector3 {
+      return { x: 0, y, z: 0 };
+    }
     const reads: number[] = [];
     const toes: ReturnType<typeof climbStairsToes> = climbStairsToes({
       duration: 2,
@@ -279,13 +265,16 @@ namespace part_climb_stairs_flight {
    * A flight's last tread and the crutches' last move use the same count.
    *
    * Scenarios:
-   * 1. An authored 2.5 treads rounds to three, so 1/8 m risers put the
-   *    last tread at 3/8 m. Three two-second moves end at 6.5 s after
-   *    the opening half-second.
-   * 2. The half-tread rounding boundary and a one-tread control each
-   *    finish at 1/8 m and complete their only move at 2.5 s.
+   *
+   * 1. An authored 2.5 treads rounds to three, so 1/8 m risers put the last tread
+   *    at 3/8 m. Three two-second moves end at 6.5 s after the opening
+   *    half-second.
+   * 2. The half-tread rounding boundary and a one-tread control each finish at 1/8
+   *    m and complete their only move at 2.5 s.
    */
-  export function verify(surfaces: IAutoMovieMotionHumanBody["surfaces"]): void {
+  export function verify(
+    surfaces: IAutoMovieMotionHumanBody["surfaces"],
+  ): void {
     const left: IAutoMovieVector3 = { x: 0.125, y: 0, z: 0 };
     const right: IAutoMovieVector3 = { x: -0.125, y: 0, z: 0 };
     const body: Parameters<typeof climbStairs.flight>[0] = {

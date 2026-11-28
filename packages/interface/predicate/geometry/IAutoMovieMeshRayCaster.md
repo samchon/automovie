@@ -29,3 +29,4 @@ The query pairs the nearest travel with an original triangle ordinal and returns
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The query yields a boolean and may stop at the first admitted hit in traversal order.
+

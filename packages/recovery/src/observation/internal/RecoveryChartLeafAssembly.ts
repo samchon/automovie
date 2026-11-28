@@ -13,8 +13,8 @@ import type {
  * averages the transverse derivatives of a crease or claims G1 continuity.
  */
 export function RecoveryChartLeafAssembly(
-  charts: Parameters<IAutoMovieRecoveryChartLeafAssembly.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartLeafAssembly.Operation> {
+  charts: IAutoMovieRecoveryChartLeafAssembly.ICharts,
+): IAutoMovieRecoveryChartLeafAssembly.IResult {
   const controlsMm: Readonly<AutoMovieVector3Tuple>[] = [],
     patches: IAutoMovieBicubicAtlasGeometry["patches"] = [],
     boundaryAuthorities: NonNullable<
@@ -37,10 +37,7 @@ export function RecoveryChartLeafAssembly(
         id: patch.id,
         controlIds: patch.controlIds.map((id: number): number => offset + id),
       });
-    const local: Map<
-      string,
-      { authority: string; start: number; end: number; normalFan: string }
-    > = new Map();
+    const local: Map<string, IRecoveryChartLeafAssemblyLocalEntry> = new Map();
     for (const edge of chart.leafLayout.edges) {
       let authority: string = `${chart.name}.master.${edge.id}`,
         start: number = 0,
@@ -76,9 +73,7 @@ export function RecoveryChartLeafAssembly(
         const boundary: (typeof chart.boundaries)[number] =
           piece?.boundary ?? whole;
         normalFan = `${chart.name}.arc.${boundary.id}.walk.${(side < 2 ? 1 : -1) * (boundary.reversed ? -1 : 1)}`;
-        const parameter: (value: number) => number = (
-          value: number,
-        ): number => {
+        function parameter(value: number): number {
           const knot: number = (piece?.knots ?? boundary.knots).indexOf(value);
           const local: number = piece
             ? value === piece.start
@@ -94,7 +89,7 @@ export function RecoveryChartLeafAssembly(
             : boundary.reversed
               ? 1 - local
               : local;
-        };
+        }
         const a: number = parameter(edge.start),
           b: number = parameter(edge.end),
           lower: number = Math.min(a, b),
@@ -120,12 +115,17 @@ export function RecoveryChartLeafAssembly(
         if (existing) ids = existing.controlIds;
         else {
           const row = boundary.canonicalCurve.spans[span]!;
-          const append = (point: Readonly<AutoMovieVector3Tuple>): number => {
+          function append(point: Readonly<AutoMovieVector3Tuple>): number {
             const id: number = controlsMm.length;
             controlsMm.push(point);
             return id;
-          };
-          ids = [append(row[0]), append(row[1]), append(row[2]), append(row[3])];
+          }
+          ids = [
+            append(row[0]),
+            append(row[1]),
+            append(row[2]),
+            append(row[3]),
+          ];
         }
       }
       if (!authorities.has(authority)) {
@@ -154,12 +154,7 @@ export function RecoveryChartLeafAssembly(
       [0, 4, 8, 12],
     ];
     for (const binding of chart.leafLayout.bindings) {
-      const master: {
-        authority: string;
-        start: number;
-        end: number;
-        normalFan: string;
-      } = local.get(binding.edge)!;
+      const master: IRecoveryChartLeafAssemblyMaster = local.get(binding.edge)!;
       const start: number =
         binding.start === 0
           ? master.start
@@ -172,10 +167,11 @@ export function RecoveryChartLeafAssembly(
           : binding.end === 1
             ? master.end
             : (1 - binding.end) * master.start + binding.end * master.end;
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (
         start === end ||
         [start, end].some(
-          (value: number): boolean => value === Infinity || value === -Infinity,
+          (value: number): boolean => Math.abs(value) === Infinity,
         )
       )
         throw new Error(
@@ -233,4 +229,18 @@ export function RecoveryChartLeafAssembly(
       "Full-path boundary identity does not establish partial-path sharing across unrelated quarter charts; those external authorities remain unqualified.",
     ],
   };
+}
+
+interface IRecoveryChartLeafAssemblyLocalEntry {
+  authority: string;
+  start: number;
+  end: number;
+  normalFan: string;
+}
+
+interface IRecoveryChartLeafAssemblyMaster {
+  authority: string;
+  start: number;
+  end: number;
+  normalFan: string;
 }

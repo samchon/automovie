@@ -6,7 +6,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 export namespace IAutoMovieMotionHumanJump {
   /** A high-hands vertical contest driven from both feet on the court. */
   export interface IVerticalContest {
-    /** Positive finite rise of the centre of mass above take-off, in metres. */
+    /** Positive rise of the centre of mass above take-off, in metres. */
     apex: number;
 
     /** How the lowering and return are paced. Gravity fixes the flight clock. */

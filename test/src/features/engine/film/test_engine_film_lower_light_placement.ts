@@ -1,12 +1,10 @@
-import {
-  lowerLightPlacement
-} from "../../../../../packages/engine/src/film/staging/internal/lowerLightPlacement";
 import type {
   IAutoMovieLight,
   IAutoMovieStageLight,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { lowerLightPlacement } from "../../../../../packages/engine/src/film/staging/internal/lowerLightPlacement";
 import { qclose } from "../../internal/qclose";
 
 /**
@@ -60,6 +58,16 @@ export function test_engine_film_lower_light_placement(): void {
     range: 4,
     intensity: 1,
   });
+  const legacy: IAutoMovieStageLight.ILegacyDirectional = {
+    node: "sun",
+    intensity: 100,
+    direction: { x: 0, y: 0, z: -1 },
+  };
+  TestValidator.equals(
+    "legacy and tagged directional placements lower identically",
+    lowerLightPlacement(legacy),
+    lowerLightPlacement({ ...legacy, type: "directional" }),
+  );
   TestValidator.predicate(
     "the point has no aim and keeps its range",
     point.type === "point" && point.range === 4,

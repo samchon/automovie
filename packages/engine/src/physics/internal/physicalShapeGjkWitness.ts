@@ -1,6 +1,7 @@
-import { physicalShapeGjkImplementation as implementation } from "./physicalShapeGjkImplementation";
-import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
+import { physicalShapeGjkImplementation as implementation } from "./physicalShapeGjkImplementation";
 
 /*
  * Closest distance and a witness on the second support-mapped solid. Uses the
@@ -11,6 +12,11 @@ export function physicalShapeGjkWitness(
   a: AutoMovieEnginePhysicsGjkTypes.Support,
   b: AutoMovieEnginePhysicsGjkTypes.Support,
   tolerance: number,
-): { distance: number; point: IAutoMovieVector3 } {
+): IPhysicalShapeGjkWitnessResult {
   return implementation.physicalShapeGjkWitness(a, b, tolerance);
+}
+
+interface IPhysicalShapeGjkWitnessResult {
+  distance: number;
+  point: IAutoMovieVector3;
 }

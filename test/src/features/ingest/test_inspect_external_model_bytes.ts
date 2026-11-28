@@ -11,9 +11,11 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * Scenarios:
  *
  * 1. A JSON glTF resolves its exact inventory, sidecar bytes and static profile.
- * 2. A VRM accepts mandatory space padding while a GLB rejects NUL padding, pinning the glTF 2.0 JSON chunk boundary.
+ * 2. A VRM accepts mandatory space padding while a GLB rejects NUL padding,
+ *    pinning the glTF 2.0 JSON chunk boundary.
  * 3. A humanoid glTF resolves a weighted skin joint.
- * 4. Truncated containers, unknown profiles, absent rigs, short resources, missing BIN payloads and unweighted humanoid joints are refused.
+ * 4. Truncated containers, unknown profiles, absent rigs, short resources, missing
+ *    BIN payloads and unweighted humanoid joints are refused.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls resident byte inspection across glTF/GLB/VRM and profiles, observing inventory/resources/weighted hips or refusal; incorrect container padding, ignored sidecars or invented rigs fail.
  * @evidence contracts/development/testing.md#independent-expectations The authored buffer layout, exact resource lengths, scene inventory and weighted joint define observations; GLB 2.0 requires space-padded JSON, contrasting the explicit NUL twin.
@@ -74,12 +76,10 @@ export function test_inspect_external_model_bytes(): void {
             : null,
     }).format === "vrm",
   );
-  const inspectStaticGlb: (
+  function inspectStaticGlb(
     paddingByte: number,
-  ) => IAutoMovieExternalModelInspection = (
-    paddingByte: number,
-  ): IAutoMovieExternalModelInspection =>
-    AutoMovieIngestExternalModel.inspectBytes({
+  ): IAutoMovieExternalModelInspection {
+    return AutoMovieIngestExternalModel.inspectBytes({
       path: "public/models/actor.glb",
       bytes: glb(source, paddingByte),
       profile: "gltf-static-v1",
@@ -90,6 +90,7 @@ export function test_inspect_external_model_bytes(): void {
             ? Buffer.from([1])
             : null,
     });
+  }
   TestValidator.predicate(
     "GLB JSON chunks accept mandatory space padding",
     test12ValuesClose(inspectStaticGlb(0x20).format, "glb"),
@@ -237,7 +238,7 @@ export function test_inspect_external_model_bytes(): void {
   );
 }
 
-const modelDocument: () => {
+function modelDocument(): {
   asset: { version: string };
   buffers: { byteLength: number; uri: string }[];
   bufferViews: { buffer: number; byteOffset: number; byteLength: number }[];
@@ -269,89 +270,58 @@ const modelDocument: () => {
   )[];
   skins: { joints: number[] }[];
   scenes: { nodes: number[] }[];
-} = (): {
-  asset: { version: string };
-  buffers: { byteLength: number; uri: string }[];
-  bufferViews: { buffer: number; byteOffset: number; byteLength: number }[];
-  accessors: (
-    | {
-        bufferView: number;
-        componentType: number;
-        count: number;
-        type: string;
-        normalized?: undefined;
-      }
-    | {
-        bufferView: number;
-        componentType: number;
-        normalized: boolean;
-        count: number;
-        type: string;
-      }
-  )[];
-  images: { uri: string }[];
-  meshes: {
-    primitives: {
-      attributes: { POSITION: number; JOINTS_0: number; WEIGHTS_0: number };
-    }[];
-  }[];
-  nodes: (
-    | { mesh: number; skin: number; name: string }
-    | { name: string; mesh?: undefined; skin?: undefined }
-  )[];
-  skins: { joints: number[] }[];
-  scenes: { nodes: number[] }[];
-} => ({
-  asset: { version: "2.0" },
-  buffers: [{ byteLength: 60, uri: "actor.bin" }],
-  bufferViews: [
-    { buffer: 0, byteOffset: 0, byteLength: 36 },
-    { buffer: 0, byteOffset: 36, byteLength: 12 },
-    { buffer: 0, byteOffset: 48, byteLength: 12 },
-  ],
-  accessors: [
-    {
-      bufferView: 0,
-      componentType: 5126,
-      count: 3,
-      type: "VEC3",
-    },
-    {
-      bufferView: 1,
-      componentType: 5121,
-      count: 3,
-      type: "VEC4",
-    },
-    {
-      bufferView: 2,
-      componentType: 5121,
-      normalized: true,
-      count: 3,
-      type: "VEC4",
-    },
-  ],
-  images: [{ uri: "actor.png" }],
-  meshes: [
-    {
-      primitives: [{ attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } }],
-    },
-  ],
-  nodes: [{ mesh: 0, skin: 0, name: "Actor" }, { name: "Hips" }],
-  skins: [{ joints: [1] }],
-  scenes: [{ nodes: [0, 1] }],
-});
+} {
+  return {
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: 60, uri: "actor.bin" }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36 },
+      { buffer: 0, byteOffset: 36, byteLength: 12 },
+      { buffer: 0, byteOffset: 48, byteLength: 12 },
+    ],
+    accessors: [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: 3,
+        type: "VEC3",
+      },
+      {
+        bufferView: 1,
+        componentType: 5121,
+        count: 3,
+        type: "VEC4",
+      },
+      {
+        bufferView: 2,
+        componentType: 5121,
+        normalized: true,
+        count: 3,
+        type: "VEC4",
+      },
+    ],
+    images: [{ uri: "actor.png" }],
+    meshes: [
+      {
+        primitives: [
+          { attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } },
+        ],
+      },
+    ],
+    nodes: [{ mesh: 0, skin: 0, name: "Actor" }, { name: "Hips" }],
+    skins: [{ joints: [1] }],
+    scenes: [{ nodes: [0, 1] }],
+  };
+}
 
-const modelPayload: () => Buffer = (): Buffer => {
+function modelPayload(): Buffer {
   const bytes: Buffer<ArrayBuffer> = Buffer.alloc(60);
   for (let vertex: number = 0; vertex < 3; ++vertex)
     bytes[48 + vertex * 4] = 255;
   return bytes;
-};
+}
 
-const glb: (document: object, paddingByte?: number) => Buffer = (
-  document: object,
-  paddingByte: number = 0x20,
-): Buffer => {
+function glb(document: object, paddingByte: number = 0x20): Buffer {
   const source: Buffer<ArrayBuffer> = Buffer.from(
     JSON.stringify(document),
     "utf8",
@@ -369,4 +339,4 @@ const glb: (document: object, paddingByte?: number) => Buffer = (
   output.writeUInt32LE(0x4e4f534a, 16);
   json.copy(output, 20);
   return output;
-};
+}

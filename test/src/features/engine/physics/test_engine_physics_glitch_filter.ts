@@ -2,9 +2,9 @@ import { AutoMovieEnginePhysicalGlitchFilter } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEnginePhysicalGlitchFilter` takes a new value only after its input has held it for
- * a whole window of successive updates, as IHMC's `GlitchFilteredYoBoolean`
- * does.
+ * `AutoMovieEnginePhysicalGlitchFilter` takes a new value only after its input
+ * has held it for a whole window of successive updates, as IHMC's
+ * `GlitchFilteredYoBoolean` does.
  *
  * Scenarios:
  *
@@ -21,12 +21,17 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Two consecutive updates switch false to true and reset the count. A matching input clears the pending count and alternating singleton changes never switch it.
  */
 export function test_engine_physics_glitch_filter(): void {
-  const step = (
+  function step(
     state: AutoMovieEnginePhysicalGlitchFilter.IState,
     value: boolean,
     window: number,
-  ): AutoMovieEnginePhysicalGlitchFilter.IState =>
-    AutoMovieEnginePhysicalGlitchFilter.advance({ state, value, window });
+  ): AutoMovieEnginePhysicalGlitchFilter.IState {
+    return AutoMovieEnginePhysicalGlitchFilter.advance({
+      state,
+      value,
+      window,
+    });
+  }
   const once: AutoMovieEnginePhysicalGlitchFilter.IState = step(
     AutoMovieEnginePhysicalGlitchFilter.set(false),
     true,
@@ -37,7 +42,8 @@ export function test_engine_physics_glitch_filter(): void {
     value: true,
     count: 0,
   });
-  let glitch: AutoMovieEnginePhysicalGlitchFilter.IState = AutoMovieEnginePhysicalGlitchFilter.set(false);
+  let glitch: AutoMovieEnginePhysicalGlitchFilter.IState =
+    AutoMovieEnginePhysicalGlitchFilter.set(false);
   for (const value of [true, false, true, false, true])
     glitch = step(glitch, value, 2);
   TestValidator.equals("glitch", glitch.value, false);

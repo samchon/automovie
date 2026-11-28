@@ -3,11 +3,11 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEscalator } from "../AutoMovieArchetypeEscalator";
+
 /*
  * An escalator running at its rated speed in one direction, read on the ride's
  * clock: second 0 is when each named station holds its tread.
@@ -45,20 +45,18 @@ export function rideEscalator(
     station: number,
   ) => IAutoMovieVector3,
 ): AutoMovieArchetypeEscalator.IRideResult {
-  const profile: AutoMovieArchetypeEscalator.IProfile =
-    profileOf(escalator);
+  const profile: AutoMovieArchetypeEscalator.IProfile = profileOf(escalator);
   const sign: number = direction === "up" ? 1 : -1;
-  const at = (offset: IAutoMovieVector3): IAutoMovieTransform =>
-    AutoMovieArchetypeFrame.compose(placement, {
+  function at(offset: IAutoMovieVector3): IAutoMovieTransform {
+    return AutoMovieArchetypeFrame.compose(placement, {
       translation: offset,
       rotation: LEVEL,
       scale: ONE,
     });
-  const along = (station: number, seconds: number): IAutoMovieVector3 =>
-    stationAt(
-      profile,
-      station + sign * profile.speed * seconds,
-    );
+  }
+  function along(station: number, seconds: number): IAutoMovieVector3 {
+    return stationAt(profile, station + sign * profile.speed * seconds);
+  }
   return {
     profile,
     direction,

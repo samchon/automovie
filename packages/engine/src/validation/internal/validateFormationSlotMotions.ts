@@ -23,12 +23,9 @@ export function validateFormationSlotMotions(
   value: IAutoMovieValidateFormationSlotMotions.IValue,
 ): IAutoMovieDiagnostic[] {
   const diagnostics: IAutoMovieDiagnostic[] = [];
-  const fail: (field: string, expectation: string) => void = (
-    field: string,
-    expectation: string,
-  ): void => {
+  function fail(field: string, expectation: string): void {
     diagnostics.push(engineDiagnostic(contract.id, field, expectation));
-  };
+  }
   const cues: readonly IAutoMovieFormationSlotMotion[] =
     value.formationSlotMotions;
   if (cues.length > 256)
@@ -109,21 +106,16 @@ export function validateFormationSlotMotions(
         `must be one positive interval inside 0..${contract.durationSeconds}s`,
       );
     const slots: Set<number> = new Set(cue.slots);
-    let validSlots: boolean =
-      slots.size > 0 && slots.size === cue.slots.length;
+    let validSlots: boolean = slots.size > 0 && slots.size === cue.slots.length;
     for (const slot of slots)
-      if (
-        !Number.isSafeInteger(slot) ||
-        slot < 0 ||
-        (compiled !== undefined && slot >= compiled.count)
-      ) {
+      if (slot < 0 || (compiled !== undefined && slot >= compiled.count)) {
         validSlots = false;
         break;
       }
     if (!validSlots)
       fail(
         `formationSlotMotion:${cue.id}.slots`,
-        `must name at least one unique safe integer slot inside 0..${(compiled?.count ?? 0) - 1}`,
+        `must name at least one unique slot inside 0..${(compiled?.count ?? 0) - 1}`,
       );
     // A promoted hero is already an explicit scene node with a full authoring
     // surface of its own. Letting this channel move one too would give a member

@@ -10,8 +10,8 @@
  * it. Two beds where one ends on the frame the other starts meet with an
  * equal-power crossfade centred on that boundary; any other bed edge fades in
  * or out inside its interval. The mixer refuses a bed outside the film, an
- * empty or reversed interval, beds that overlap, a non-finite level or tilt and
- * a seed that is not a safe integer, naming the bed.
+ * empty or reversed interval, beds that overlap and a seed that is not a safe
+ * integer, naming the bed.
  */
 export interface IAutoMovieProductionRoomTone {
   /** Bed id, unique among the film's beds, for refusals. */

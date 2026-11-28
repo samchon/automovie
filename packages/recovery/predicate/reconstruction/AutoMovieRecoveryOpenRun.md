@@ -67,3 +67,4 @@ Optional reversal reverses span and within-span order together. Dividing each or
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 One pass obtains the total and one produces normalized widths. Reversal copies only the span rows it reverses. Geometry is never resampled.
+

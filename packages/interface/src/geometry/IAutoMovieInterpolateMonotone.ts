@@ -23,8 +23,8 @@ export namespace IAutoMovieInterpolateMonotone {
     values: readonly number[];
 
     /**
-     * Finite repeat length in knot units, requiring knots in [0, period).
-     * Omission holds endpoint values outside the open span.
+     * Repeat length in knot units, requiring knots in [0, period). Omission
+     * holds endpoint values outside the open span.
      */
     period?: number;
   };

@@ -42,22 +42,20 @@ import { readInspectionVector } from "./readInspectionVector";
  * const view = parseInspectionView("front@ortho");
  * ```
  */
-export function parseInspectionView(
-  text: string,
-): IAutoMovieInspectionView {
-  const refuse: (problem: string) => never = (problem: string): never => {
+export function parseInspectionView(text: string): IAutoMovieInspectionView {
+  function refuse(problem: string): never {
     throw new Error(`Inspection view "${text}" ${problem}; a view is ${FORMS}`);
-  };
+  }
   if (text.trim() === "") return refuse("is empty");
   if (text === "film") return { type: "film" };
   const [head, ...switches]: string[] = text.split("@");
   const seen: Set<string> = new Set<string>();
-  const once: (written: string) => string = (written: string): string => {
+  function once(written: string): string {
     const key: string = written.split("=")[0]!;
     if (seen.has(key)) return refuse(`repeats the switch @${key}`);
     seen.add(key);
     return key;
-  };
+  }
 
   // Fixed: two triples, then the scale and the up direction a recorded camera may need.
   if (head!.includes(":")) {
@@ -67,7 +65,7 @@ export function parseInspectionView(
     const target: IAutoMovieVector3 | null =
       halves.length === 2 ? readInspectionVector(halves[1]!) : null;
     if (position === null || target === null)
-      return refuse("is not two finite triples");
+      return refuse("is not two triples");
     const sight: IAutoMovieVector3 = {
       x: target.x - position.x,
       y: target.y - position.y,
@@ -86,7 +84,7 @@ export function parseInspectionView(
             "is a fixed camera, whose @ortho states its metres per pixel as @ortho=<m>",
           );
         const scale: number | null = readInspectionNumber(value);
-        if (scale === null || !(scale > 0))
+        if (scale === null || scale <= 0)
           return refuse(
             `has @ortho=${value}, which is not a positive number of metres per pixel`,
           );
@@ -94,7 +92,7 @@ export function parseInspectionView(
       } else if (key === "up" && written.startsWith("up=")) {
         const direction: IAutoMovieVector3 | null = readInspectionVector(value);
         if (direction === null)
-          return refuse(`has @up=${value}, which is not a finite triple`);
+          return refuse(`has @up=${value}, which is not a triple`);
         up = direction;
         const cross: number = Math.hypot(
           up.y * sight.z - up.z * sight.y,
@@ -102,12 +100,10 @@ export function parseInspectionView(
           up.x * sight.y - up.y * sight.x,
         );
         if (
-          !(
-            cross >
-            1e-12 *
-              Math.hypot(up.x, up.y, up.z) *
-              Math.hypot(sight.x, sight.y, sight.z)
-          )
+          cross <=
+          1e-12 *
+            Math.hypot(up.x, up.y, up.z) *
+            Math.hypot(sight.x, sight.y, sight.z)
         )
           return refuse(
             `has @up=${value}, which is zero or lies along the line of sight`,

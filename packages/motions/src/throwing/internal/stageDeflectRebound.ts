@@ -27,7 +27,7 @@ export function stageDeflectRebound(
     AutoMovieEngineVector3.subtract(object(contact), object(contact - span)),
     1 / span,
   );
-  if (!(AutoMovieEngineVector3.length(incoming) > 0))
+  if (AutoMovieEngineVector3.length(incoming) <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "intercept",

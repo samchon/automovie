@@ -1,25 +1,30 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageBallProp as createStageBallPropImplementation } from "./internal/createStageBallProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import { createStageBallProp as createStageBallPropImplementation } from "./internal/createStageBallProp";
 
 /** Public operations for Auto Movie Archetype Stage Ball Prop. */
 export namespace AutoMovieArchetypeStageBallProp {
   /**
    * Small round display token.
    *
-   * A sphere resting on the floor below a single precision handle at its centre.
+   * A sphere resting on the floor below a single precision handle at its
+   * centre.
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageBallProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageBallProp.Affordance,
-  AutoMovieArchetypeStageBallProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageBallProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageBallProp.Affordance,
+    AutoMovieArchetypeStageBallProp.Dimension
+  > {
     return createStageBallPropImplementation(params, seed);
   }
 
@@ -39,4 +44,5 @@ export namespace AutoMovieArchetypeStageBallProp {
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IParams,
     "id" | "diameter" | "mass"
-  >;}
+  >;
+}

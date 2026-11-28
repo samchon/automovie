@@ -3,9 +3,8 @@ import { AutoMovieMotionHumanGaitRows } from "./internal/AutoMovieMotionHumanGai
 
 /**
  * The gaits: walking and running to a floor point, travel relative to a person,
- * passing an opening and walking with a load, with the styled gaits
- * (`IAutoMovieMotionHumanGaitStyled`) and the aided walks
- * (`IAutoMovieMotionHumanGaitAided`), which run the walk's stepping plan.
+ * passing an opening and walking with a load, with the styled gaits and the
+ * aided walks, which run the walk's stepping plan.
  *
  * Every gait shares one speed model: a pace is a Froude number `Fr` and the
  * speed is `v = sqrt(Fr g l)` for the hip height `l` (`walk.FROUDE`,
@@ -89,24 +88,23 @@ import { AutoMovieMotionHumanGaitRows } from "./internal/AutoMovieMotionHumanGai
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanGait`: Named ways of going somewhere on foot; the composition gives the
+ * - `Lexicon`: Named ways of going somewhere on foot; the composition gives the
  *   destination.
- * - `HumanPursuit`: Travel relative to another person, each a row of `approach`:
- *   the composition gives the person as the target.
- * - `HumanTravelDoor`: Going through a doorway: travel that squares up before a
- *   named opening of one of the performance's obstacles, passes through its
- *   middle and comes out beyond it.
- * - `HumanFrailWalk`: The walk of a frail older person, graded by `severity` from
- *   the ordinary walk (0) to a shuffle (1): each feature is the ordinary walk's
- *   own value carried linearly toward its frail end.
- * - `HumanRaceGait`: The race walk: a walk driven to a run's speed without a
- *   flight.
- * - `HumanCrutchSit`: Sit down onto a chair with two crutches, or rise from it,
- *   in the prescribed order (Cornell Health and HealthLinkBC, Using crutches).
- * - `HumanCrutchStairs`: Climbing stairs on two crutches: "up with the good, down
- *   with the bad" (HealthLinkBC, Using crutches).
- * - `HumanProxemics`: Interpersonal distance: the gaps people keep, by
- *   relationship and purpose, as the chest-to-target gap an approach stops at.
+ * - `Pursuit`: Travel relative to another person, each a row of `approach`: the
+ *   composition gives the person as the target.
+ * - `TravelDoor`: Going through a doorway: travel that squares up before a named
+ *   opening of one of the performance's obstacles, passes through its middle
+ *   and comes out beyond it.
+ * - `FrailWalk`: The walk of a frail older person, graded by `severity` from the
+ *   ordinary walk (0) to a shuffle (1): each feature is the ordinary walk's own
+ *   value carried linearly toward its frail end.
+ * - `RaceGait`: The race walk: a walk driven to a run's speed without a flight.
+ * - `crutchSit`: Sit down onto a chair with two crutches, or rise from it, in the
+ *   prescribed order (Cornell Health and HealthLinkBC, Using crutches).
+ * - `crutchStairs`: Climbing stairs on two crutches: "up with the good, down with
+ *   the bad" (HealthLinkBC, Using crutches).
+ * - `Proxemics`: Interpersonal distance: the gaps people keep, by relationship
+ *   and purpose, as the chest-to-target gap an approach stops at.
  * - `HUMANOID_GAITS`: The five canonical humanoid gaits, the locomotion the
  *   `locomote` verb's `gait` enum names
  *   (`walk`/`run`/`sprint`/`sneak`/`march`), as ready {@link IAutoMovieGait}
@@ -166,45 +164,45 @@ export namespace AutoMovieMotionHumanGait {
    * Named ways of going somewhere on foot; the composition gives the
    * destination. See `AutoMovieMotionHumanGaitRows.HumanGait`.
    */
-  export import HumanGait = AutoMovieMotionHumanGaitRows.HumanGait;
+  export import Lexicon = AutoMovieMotionHumanGaitRows.HumanGait;
 
   /**
    * Travel relative to another person, each a row of `approach`. See
    * `AutoMovieMotionHumanGaitRows.HumanPursuit`.
    */
-  export import HumanPursuit = AutoMovieMotionHumanGaitRows.HumanPursuit;
+  export import Pursuit = AutoMovieMotionHumanGaitRows.HumanPursuit;
 
   /**
    * Going through a doorway. See
    * `AutoMovieMotionHumanGaitRows.HumanTravelDoor`.
    */
-  export import HumanTravelDoor = AutoMovieMotionHumanGaitRows.HumanTravelDoor;
+  export import TravelDoor = AutoMovieMotionHumanGaitRows.HumanTravelDoor;
 
   /**
    * The walk of a frail older person, graded by `severity` from the ordinary
    * walk (0) to a shuffle (1). See
    * `AutoMovieMotionHumanGaitRows.HumanFrailWalk`.
    */
-  export import HumanFrailWalk = AutoMovieMotionHumanGaitRows.HumanFrailWalk;
+  export import FrailWalk = AutoMovieMotionHumanGaitRows.HumanFrailWalk;
 
   /** The race walk. See `AutoMovieMotionHumanGaitRows.HumanRaceGait`. */
-  export import HumanRaceGait = AutoMovieMotionHumanGaitRows.HumanRaceGait;
+  export import RaceGait = AutoMovieMotionHumanGaitRows.HumanRaceGait;
 
   /**
    * Sit down onto a chair with two crutches, or rise from it, in the prescribed
    * order (Cornell Health and HealthLinkBC, Using crutches). See
    * `AutoMovieMotionHumanGaitRows.HumanCrutchSit`.
    */
-  export import HumanCrutchSit = AutoMovieMotionHumanGaitRows.HumanCrutchSit;
+  export import crutchSit = AutoMovieMotionHumanGaitRows.HumanCrutchSit;
 
   /**
    * Climbing stairs on two crutches. See
    * `AutoMovieMotionHumanGaitRows.HumanCrutchStairs`.
    */
-  export import HumanCrutchStairs = AutoMovieMotionHumanGaitRows.HumanCrutchStairs;
+  export import crutchStairs = AutoMovieMotionHumanGaitRows.HumanCrutchStairs;
 
   /** Interpersonal distance. See `AutoMovieMotionHumanGaitRows.HumanProxemics`. */
-  export import HumanProxemics = AutoMovieMotionHumanGaitRows.HumanProxemics;
+  export import Proxemics = AutoMovieMotionHumanGaitRows.HumanProxemics;
 
   /**
    * The five canonical humanoid gaits, the locomotion the `locomote` verb's

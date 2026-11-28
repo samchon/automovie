@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
@@ -26,28 +27,31 @@ export function witnessSolidChartTriangle(
   edge: IAutoMovieSolidMeshConstraints.ISegment,
   probe: Readonly<AutoMovieVector2Tuple>,
   period?: number,
-): boolean | string {
+): IAutoMovieResult<boolean> {
   const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(edge.a);
   const stored: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
     edge.b,
   );
   if (a === undefined || stored === undefined)
-    return "probe edge has an unavailable original endpoint";
+    return {
+      success: false,
+      reason: "probe edge has an unavailable original endpoint",
+    };
   const b: Readonly<AutoMovieVector2Tuple> = [
     stored[0],
     stored[1] + edge.turn * (period ?? 0),
   ];
   const side: number = orientSolidChart(a, b, probe);
-  if (side === 0) return false;
+  if (side === 0) return { success: true, value: false };
   const first: Readonly<AutoMovieVector2Tuple> = side > 0 ? a : b;
   const second: Readonly<AutoMovieVector2Tuple> = side > 0 ? b : a;
   const minimum: number = Math.min(a[1], b[1], probe[1]);
   const maximum: number = Math.max(a[1], b[1], probe[1]);
   if (
     period !== undefined &&
-    (!(period > 0) || maximum - minimum > period * (1 + 16 * Number.EPSILON))
+    (period <= 0 || maximum - minimum > period * (1 + 16 * Number.EPSILON))
   )
-    return false;
+    return { success: true, value: false };
   const middle: number =
     minimum === maximum ? minimum : minimum / 2 + maximum / 2;
   const incident: Set<number> = new Set(
@@ -61,8 +65,7 @@ export function witnessSolidChartTriangle(
   for (const entry of vertices) {
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
     if (!incident.has(id)) continue;
-    const shifts: number[] | string = images(point[1], middle, period);
-    if (typeof shifts === "string") return shifts;
+    const shifts: number[] = images(point[1], middle, period);
     for (const lift of shifts) {
       if (
         (id === edge.a && lift === 0) ||
@@ -78,7 +81,7 @@ export function witnessSolidChartTriangle(
         orientSolidChart(second, probe, lifted) >= 0 &&
         orientSolidChart(probe, first, lifted) >= 0
       )
-        return false;
+        return { success: true, value: false };
     }
   }
   for (const boundary of edges) {
@@ -89,14 +92,16 @@ export function witnessSolidChartTriangle(
       boundary.b,
     );
     if (c0 === undefined || storedD === undefined)
-      return "probe constraint has an unavailable original endpoint";
+      return {
+        success: false,
+        reason: "probe constraint has an unavailable original endpoint",
+      };
     const d0: Readonly<AutoMovieVector2Tuple> = [
       storedD[0],
       storedD[1] + boundary.turn * (period ?? 0),
     ];
     const centre: number = c0[1] === d0[1] ? c0[1] : c0[1] / 2 + d0[1] / 2;
-    const shifts: number[] | string = images(centre, middle, period);
-    if (typeof shifts === "string") return shifts;
+    const shifts: number[] = images(centre, middle, period);
     for (const lift of shifts) {
       const c: Readonly<AutoMovieVector2Tuple> = [
         c0[0],
@@ -111,10 +116,10 @@ export function witnessSolidChartTriangle(
         crosses(b, probe, c, d) ||
         isOnSolidChartSegment(c, d, probe)
       )
-        return false;
+        return { success: true, value: false };
     }
   }
-  return true;
+  return { success: true, value: true };
 }
 
 /*
@@ -125,7 +130,7 @@ function images(
   value: number,
   target: number,
   period: number | undefined,
-): number[] | string {
+): number[] {
   if (period === undefined) return [0];
   const nearest: number = Math.round((target - value) / period);
   return [nearest - 2, nearest - 1, nearest, nearest + 1, nearest + 2];

@@ -17,16 +17,66 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
  * these demands within their torque caps, rather than forcing tiny coordinate
  * carriers directly or adding external momentum to an unsupported assembly.
  */
-export function accumulatePhysicalMotorTorques(input: {
+export function accumulatePhysicalMotorTorques(
+  input: IAccumulatePhysicalMotorTorquesInput,
+): void {
+  const ancestors: Set<string> = new Set();
+  let carrier: string | undefined = input.carrier;
+  while (carrier) {
+    ancestors.add(carrier);
+    carrier = input.profile.joints.find(
+      (joint: IAutoMoviePhysicalJoint): boolean => joint.child === carrier,
+    )?.parent;
+  }
+  for (const bone of input.chain) {
+    if (!ancestors.has(bone)) continue;
+    const joint: IAutoMoviePhysicalJoint | undefined =
+      input.profile.joints.find(
+        (candidate: IAutoMoviePhysicalJoint): boolean =>
+          candidate.child === bone,
+      );
+    if (!joint) continue;
+    const parent: AutoMovieEngineXpbdBody = input.segments.get(joint.parent)!;
+    const frame: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(
+        parent.rotation(),
+        joint.parentFrame.rotation,
+      );
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      parent.translation(),
+      AutoMovieEngineQuaternion.rotateVector(
+        parent.rotation(),
+        joint.parentFrame.position,
+      ),
+    );
+    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(input.point, pivot),
+        input.force,
+      ),
+      input.torque,
+    );
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame),
+      AutoMovieEngineVector3.scale(moment, input.reverse ? -1 : 1),
+    );
+    input.torques.set(
+      joint.id,
+      AutoMovieEngineVector3.add(
+        input.torques.get(joint.id) ?? { x: 0, y: 0, z: 0 },
+        local,
+      ),
+    );
+  }
+}
+
+interface IAccumulatePhysicalMotorTorquesInput {
   /*
    * Admitted articulated geometry.
    */ profile: IAutoMoviePhysicalProfile;
   /*
    * Current actual native segments.
-   */ segments: ReadonlyMap<
-    string,
-    AutoMovieEngineXpbdBody
-  >;
+   */ segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
   /*
    * Actuator path from proximal to distal.
    */ chain: readonly string[];
@@ -48,47 +98,5 @@ export function accumulatePhysicalMotorTorques(input: {
    */ reverse: boolean;
   /*
    * Existing joint-frame feed-forward demands to accumulate.
-   */ torques: Map<
-    string,
-    IAutoMovieVector3
-  >;
-}): void {
-  const ancestors: Set<string> = new Set();
-  let carrier: string | undefined = input.carrier;
-  while (carrier) {
-    ancestors.add(carrier);
-    carrier = input.profile.joints.find(
-      (joint: IAutoMoviePhysicalJoint): boolean => joint.child === carrier,
-    )?.parent;
-  }
-  for (const bone of input.chain) {
-    if (!ancestors.has(bone)) continue;
-    const joint: IAutoMoviePhysicalJoint | undefined =
-      input.profile.joints.find(
-        (candidate: IAutoMoviePhysicalJoint): boolean =>
-          candidate.child === bone,
-      );
-    if (!joint) continue;
-    const parent: AutoMovieEngineXpbdBody = input.segments.get(joint.parent)!;
-    const frame: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      parent.rotation(),
-      joint.parentFrame.rotation,
-    );
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      parent.translation(),
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation(), joint.parentFrame.position),
-    );
-    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(input.point, pivot), input.force),
-      input.torque,
-    );
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame),
-      AutoMovieEngineVector3.scale(moment, input.reverse ? -1 : 1),
-    );
-    input.torques.set(
-      joint.id,
-      AutoMovieEngineVector3.add(input.torques.get(joint.id) ?? { x: 0, y: 0, z: 0 }, local),
-    );
-  }
+   */ torques: Map<string, IAutoMovieVector3>;
 }

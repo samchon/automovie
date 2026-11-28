@@ -49,11 +49,9 @@ export function kissPose(
     );
     const head: ReturnType<typeof AutoMovieMotionHumanHead.share> =
       AutoMovieMotionHumanHead.share(0, s.flexion);
-    const held: (
-      bone: KissPoseHeldBone,
-    ) => readonly [number, number, number] = (
-      bone: KissPoseHeldBone2,
-    ): readonly [number, number, number] => leaned.joints[bone] ?? [0, 0, 0];
+    function held(bone: KissPoseHeldBone): readonly [number, number, number] {
+      return leaned.joints[bone] ?? [0, 0, 0];
+    }
     return {
       ...leaned,
       joints: {
@@ -72,11 +70,6 @@ export function kissPose(
     };
   };
 }
-
-/*
- * The alternatives of `KissPoseHeldBone2`'s site.
- */
-type KissPoseHeldBone2 = "neck" | "head";
 
 /*
  * The alternatives of `KissPoseHeldBone`'s site.

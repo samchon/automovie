@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieCrowdAgent,
   IAutoMovieSolveHalfPlaneProgram,
   IAutoMovieVector3,
@@ -13,6 +13,24 @@
  * obstacle's footprint and velocity.
  */
 export namespace steerAutoMovieCrowdGeometry {
+  /* Every admitted destination has an ordered path with a final waypoint. */
+  export interface IAgent extends Omit<IAutoMovieCrowdAgent, "goal"> {
+    goal: readonly [IAutoMovieVector3, ...IAutoMovieVector3[]];
+  }
+
+  export function planAgent(
+    input: IAutoMovieCrowdAgent,
+    index: number,
+  ): IAgent {
+    const goal: IAutoMovieCrowdAgent["goal"] = input.goal;
+    const waypoints: readonly IAutoMovieVector3[] = isPath(goal)
+      ? goal
+      : [goal];
+    const [first, ...remaining] = waypoints;
+    if (first === undefined)
+      throw new Error(`steerAutoMovieCrowd: agent ${index} has no goal`);
+    return { ...input, goal: [first, ...remaining] };
+  }
   /*
    * A predicted collision: when, the contact normal toward the agent, and the
    * closing velocity.
@@ -63,10 +81,7 @@ export namespace steerAutoMovieCrowdGeometry {
    * Agents ordered by their own data: the canonical order the pass integrates
    * in, so the order given changes nothing.
    */
-  export function compare(
-    a: IAutoMovieCrowdAgent,
-    b: IAutoMovieCrowdAgent,
-  ): number {
+  export function compare(a: IAgent, b: IAgent): number {
     const ga: IAutoMovieVector3 = finalGoal(a);
     const gb: IAutoMovieVector3 = finalGoal(b);
     return (
@@ -84,26 +99,16 @@ export namespace steerAutoMovieCrowdGeometry {
   /*
    * An agent's destination: its last goal.
    */
-  export function finalGoal(agent: IAutoMovieCrowdAgent): IAutoMovieVector3 {
-    const list: readonly IAutoMovieVector3[] = goals(agent);
-    return list[list.length - 1]!;
-  }
-
-  /*
-   * An agent's goals as a list: one point or the points in order.
-   */
-  export function goals(
-    agent: IAutoMovieCrowdAgent,
-  ): readonly IAutoMovieVector3[] {
-    return "x" in agent.goal ? [agent.goal] : agent.goal;
+  export function finalGoal(agent: IAgent): IAutoMovieVector3 {
+    return agent.goal[agent.goal.length - 1]!;
   }
 
   /*
    * The polyline from an agent's start through its goals, with the arc distance
    * at each corner.
    */
-  export function pathOf(agent: IAutoMovieCrowdAgent): IPath {
-    const points: IAutoMovieVector3[] = [agent.at, ...goals(agent)];
+  export function pathOf(agent: IAgent): IPath {
+    const points: IAutoMovieVector3[] = [agent.at, ...agent.goal];
     const arcs: number[] = [0];
     for (let i: number = 1; i < points.length; ++i)
       arcs.push(
@@ -130,7 +135,7 @@ export namespace steerAutoMovieCrowdGeometry {
     tau: number,
     lookahead: number,
     arrival: number,
-  ): { x: number; z: number; speed: number } {
+  ): IFollowResult {
     const { points, arcs }: IPath = path;
     const total: number = arcs[arcs.length - 1]!;
 
@@ -279,7 +284,7 @@ export namespace steerAutoMovieCrowdGeometry {
     let sx: number = ux - inverse * rx;
     let sz: number = uz - inverse * rz;
     let s: number = Math.hypot(sx, sz);
-    const turns: boolean = !(s < 1e-12);
+    const turns: boolean = s >= 1e-12;
     if (!turns) {
       sx = 1;
       sz = 0;
@@ -354,7 +359,7 @@ export namespace steerAutoMovieCrowdGeometry {
     const disc: number = b * b - a * c;
     if (disc <= 0) return null;
     const time: number = (b - Math.sqrt(disc)) / a;
-    if (!(time > 0)) return null;
+    if (time <= 0) return null;
     const nx: number = -(dx - ux * time) / R;
     const nz: number = -(dz - uz * time) / R;
     return { time, nx, nz, ux, uz };
@@ -374,9 +379,9 @@ export namespace steerAutoMovieCrowdGeometry {
     r: number,
   ): IHit | null {
     let best: IHit | null = null;
-    const consider = (hit: IHit | null): void => {
+    function consider(hit: IHit | null): void {
       if (hit !== null && (best === null || hit.time < best.time)) best = hit;
-    };
+    }
     const m: number = corners.length;
     const cx: number =
       corners.reduce((s: number, c: IAutoMovieVector3): number => s + c.x, 0) /
@@ -470,7 +475,7 @@ export namespace steerAutoMovieCrowdGeometry {
     seconds: number,
   ): IAutoMovieVector3[] {
     if (obstacle.motion === undefined) return [...obstacle.footprint];
-    const { position, yaw }: { position: IAutoMovieVector3; yaw: number } =
+    const { position, yaw }: IAutoMovieCrowdAgent.IObstaclePlacement =
       obstacle.motion(seconds);
     const h: number = (yaw * Math.PI) / 180;
     const cos: number = Math.cos(h);
@@ -561,9 +566,9 @@ export namespace steerAutoMovieCrowdGeometry {
     top: number,
   ): IAutoMovieSolveHalfPlaneProgram.ILine | null {
     // The footprint counter-clockwise in (x, z), without repeated corners.
-    const ring: { x: number; z: number }[] = [];
+    const ring: IObstacleRingItem[] = [];
     for (const c of corners) {
-      const last: { x: number; z: number } | undefined = ring[ring.length - 1];
+      const last: IObstacleLast | undefined = ring[ring.length - 1];
       if (last === undefined || Math.hypot(c.x - last.x, c.z - last.z) > 1e-12)
         ring.push({ x: c.x, z: c.z });
     }
@@ -588,7 +593,7 @@ export namespace steerAutoMovieCrowdGeometry {
 
     // Each edge's outward unit normal, then the footprint grown by the radius
     // with mitred corners, seen from the agent.
-    const normals: { x: number; z: number }[] = ring.map(
+    const normals: IObstacleNormal[] = ring.map(
       (a: { x: number; z: number }, i: number): { x: number; z: number } => {
         const b: { x: number; z: number } = ring[(i + 1) % m]!;
         const length: number = Math.hypot(b.x - a.x, b.z - a.z);
@@ -606,15 +611,17 @@ export namespace steerAutoMovieCrowdGeometry {
         };
       },
     );
-    const line = (
+    function line(
       cx: number,
       cz: number,
       nx: number,
       nz: number,
-    ): IAutoMovieSolveHalfPlaneProgram.ILine => ({
-      point: { x: cx + wx, y: cz + wz },
-      direction: { x: nz, y: -nx },
-    });
+    ): IAutoMovieSolveHalfPlaneProgram.ILine {
+      return {
+        point: { x: cx + wx, y: cz + wz },
+        direction: { x: nz, y: -nx },
+      };
+    }
 
     // Already inside: out through the nearest side within one step.
     let outside: number = -Infinity;
@@ -649,15 +656,7 @@ export namespace steerAutoMovieCrowdGeometry {
       mx += (2 * s0 * c.x) / m;
       mz += (2 * s0 * c.z) / m;
     }
-    const pieces: {
-      ax: number;
-      az: number;
-      dx: number;
-      dz: number;
-      length: number;
-      nx: number;
-      nz: number;
-    }[] = [];
+    const pieces: IObstaclePiece[] = [];
     for (let e: number = 0; e < m; ++e) {
       const n: { x: number; z: number } = normals[e]!;
       const ax: number = s0 * q[e]!.x;
@@ -703,22 +702,8 @@ export namespace steerAutoMovieCrowdGeometry {
       (piece: (typeof pieces)[number]): boolean =>
         piece.nx * (ux - piece.ax) + piece.nz * (uz - piece.az) <= 0,
     );
-    const nearest = (
-      reachable: boolean,
-    ): {
-      x: number;
-      z: number;
-      nx: number;
-      nz: number;
-      distance: number;
-    } | null => {
-      let best: {
-        x: number;
-        z: number;
-        nx: number;
-        nz: number;
-        distance: number;
-      } | null = null;
+    function nearest(reachable: boolean): IObstacleNearestResult | null {
+      let best: IObstacleBest | null = null;
       for (const piece of pieces) {
         let lo: number = 0;
         let hi: number = piece.length;
@@ -744,15 +729,10 @@ export namespace steerAutoMovieCrowdGeometry {
           best = { x, z, nx: piece.nx, nz: piece.nz, distance };
       }
       return best;
-    };
+    }
     // The two legs always bound the velocity obstacle, so the unrestricted search finds a point.
-    const touched: {
-      x: number;
-      z: number;
-      nx: number;
-      nz: number;
-      distance: number;
-    } | null = (inside ? nearest(true) : null) ?? nearest(false);
+    const touched: IObstacleTouched | null =
+      (inside ? nearest(true) : null) ?? nearest(false);
     if (touched === null) return null;
     if (!inside && touched.distance > 1e-12)
       return line(
@@ -763,4 +743,66 @@ export namespace steerAutoMovieCrowdGeometry {
       );
     return line(touched.x, touched.z, touched.nx, touched.nz);
   }
+
+  /** The result of `follow`. */
+  export interface IFollowResult {
+    x: number;
+    z: number;
+    speed: number;
+  }
+
+  interface IObstacleRingItem {
+    x: number;
+    z: number;
+  }
+
+  interface IObstacleLast {
+    x: number;
+    z: number;
+  }
+
+  interface IObstacleNormal {
+    x: number;
+    z: number;
+  }
+
+  interface IObstaclePiece {
+    ax: number;
+    az: number;
+    dx: number;
+    dz: number;
+    length: number;
+    nx: number;
+    nz: number;
+  }
+
+  interface IObstacleNearestResult {
+    x: number;
+    z: number;
+    nx: number;
+    nz: number;
+    distance: number;
+  }
+
+  interface IObstacleBest {
+    x: number;
+    z: number;
+    nx: number;
+    nz: number;
+    distance: number;
+  }
+
+  interface IObstacleTouched {
+    x: number;
+    z: number;
+    nx: number;
+    nz: number;
+    distance: number;
+  }
+}
+
+function isPath(
+  goal: IAutoMovieCrowdAgent["goal"],
+): goal is readonly IAutoMovieVector3[] {
+  return Array.isArray(goal);
 }

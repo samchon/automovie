@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryImageFeaturesExtractionOperation } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryImageFeaturesExtraction,
+} from "@automovie/interface";
 
 import { filterRecoveryImageGaussian } from "./filterRecoveryImageGaussian";
 
@@ -15,16 +18,11 @@ import { filterRecoveryImageGaussian } from "./filterRecoveryImageGaussian";
  * coordinates; no point is a verified material identity.
  */
 export function extractRecoveryImageFeatures(
-  view: Parameters<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[0],
-  policy: Parameters<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[1],
-  budget: Parameters<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation> {
-  const pyramid: {
-    width: number;
-    height: number;
-    dx: Float64Array;
-    dy: Float64Array;
-  }[] = [];
+  view: IAutoMovieRecoveryCameraPairInput["views"][number],
+  policy: IAutoMovieRecoveryCameraPairInput["policy"],
+  budget: IAutoMovieRecoveryCameraPairInput["budget"],
+): IAutoMovieRecoveryImageFeaturesExtraction.IResult {
+  const pyramid: IExtractRecoveryImageFeaturesPyramidItem[] = [];
   let gray: Float64Array = new Float64Array(view.width * view.height);
   for (let pixel: number = 0; pixel < gray.length; pixel++)
     // Integer BT.601 grayscale, including Pillow's L24 rounding convention:
@@ -38,26 +36,9 @@ export function extractRecoveryImageFeatures(
     );
   let width: number = view.width,
     height: number = view.height;
-  const candidates: {
-    x: number;
-    y: number;
-    response: number;
-    level: number;
-    angle: number;
-    radiusSquared: number;
-  }[] = [];
+  const candidates: IExtractRecoveryImageFeaturesCandidate[] = [];
   let rawCorners: number = 0;
-  const sample: (
-    data: Float64Array,
-    w: number,
-    x: number,
-    y: number,
-  ) => number = (
-    data: Float64Array,
-    w: number,
-    x: number,
-    y: number,
-  ): number => {
+  function sample(data: Float64Array, w: number, x: number, y: number): number {
     const x0: number = Math.floor(x),
       y0: number = Math.floor(y);
     const x1: number = Math.min(w - 1, x0 + 1);
@@ -68,7 +49,7 @@ export function extractRecoveryImageFeatures(
       (1 - ty) * ((1 - tx) * data[y0 * w + x0]! + tx * data[y0 * w + x1]!) +
       ty * ((1 - tx) * data[y1 * w + x0]! + tx * data[y1 * w + x1]!)
     );
-  };
+  }
   for (
     let level: number = 0;
     level < budget.maxPyramidLevels && Math.min(width, height) >= 40;
@@ -124,7 +105,7 @@ export function extractRecoveryImageFeatures(
       for (let x: number = 2; x < width - 2; x++) {
         const at: number = y * width + x;
         const value: number = response[at]!;
-        if (!(value > policy.minimumCornerResponse)) continue;
+        if (value <= policy.minimumCornerResponse) continue;
         let maximum: boolean = true;
         for (let oyAt: number = -1; oyAt <= 1; oyAt++)
           for (let oxAt: number = -1; oxAt <= 1; oxAt++)
@@ -143,7 +124,7 @@ export function extractRecoveryImageFeatures(
             response[at - width - 1]!) /
           4;
         const determinant: number = hxx * hyy - hxy * hxy;
-        if (!(hxx < 0 && determinant > 0)) continue;
+        if (hxx >= 0 || determinant <= 0) continue;
         const rx: number = (hxy * gy - hyy * gx) / determinant;
         const ry: number = (hxy * gx - hxx * gy) / determinant;
         if (Math.max(Math.abs(rx), Math.abs(ry)) > 1) continue;
@@ -214,7 +195,7 @@ export function extractRecoveryImageFeatures(
       a.x - b.x,
   );
   const selected: typeof candidates = candidates.slice(0, budget.maxFeatures);
-  const points: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>["points"] =
+  const points: IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"] =
     [];
   let zeroDescriptors: number = 0;
   let invalidSupportDescriptors: number = 0;
@@ -232,14 +213,7 @@ export function extractRecoveryImageFeatures(
           v: number = (y - 7.5) * (35 / 15);
         const sx: number = px + cosine * u - sine * v;
         const sy: number = py + sine * u + cosine * v;
-        if (
-          !(
-            sx >= 0 &&
-            sy >= 0 &&
-            sx <= chart.width - 1 &&
-            sy <= chart.height - 1
-          )
-        ) {
+        if (sx < 0 || sy < 0 || sx > chart.width - 1 || sy > chart.height - 1) {
           validSupport = false;
           break descriptorSamples;
         }
@@ -283,7 +257,7 @@ export function extractRecoveryImageFeatures(
     }
     let norm: number = 0;
     for (const value of descriptor) norm = Math.hypot(norm, value);
-    if (!(norm > 1e-12)) {
+    if (norm <= 1e-12) {
       zeroDescriptors++;
       continue;
     }
@@ -309,4 +283,20 @@ export function extractRecoveryImageFeatures(
     zeroDescriptors,
     invalidSupportDescriptors,
   };
+}
+
+interface IExtractRecoveryImageFeaturesPyramidItem {
+  width: number;
+  height: number;
+  dx: Float64Array;
+  dy: Float64Array;
+}
+
+interface IExtractRecoveryImageFeaturesCandidate {
+  x: number;
+  y: number;
+  response: number;
+  level: number;
+  angle: number;
+  radiusSquared: number;
 }

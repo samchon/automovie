@@ -40,8 +40,12 @@ export function fitChainBend(
   props: IAutoMovieFitChainToTargetProps,
   workspace: prepareChainFit.IWorkspace,
 ): IAutoMovieSeededChainFit {
-  const prepared: prepareChainFit.IWorkspace["prepared"] = workspace.prepared;
-  if (prepared === null) return { pose: props.pose, seed: null };
+  const preparation: prepareChainFit.IWorkspace["prepared"] =
+    workspace.prepared;
+  if (preparation === null) return { pose: props.pose, seed: null };
+  // A hoisted function declaration does not see the narrowing above.
+  const prepared: NonNullable<prepareChainFit.IWorkspace["prepared"]> =
+    preparation;
   const solveProps: IAutoMovieSolvePreparedChainPlantProps = {
     prepared,
     target: props.target,
@@ -53,11 +57,9 @@ export function fitChainBend(
     | twoBoneChainArticulation.IPreparedTarget
     | null
     | undefined;
-  const solve: (
+  function solve(
     bendNormal?: IAutoMovieVector3,
-  ) => ReturnType<typeof solvePreparedChainPlant> = (
-    bendNormal?: IAutoMovieVector3,
-  ): ReturnType<typeof solvePreparedChainPlant> => {
+  ): ReturnType<typeof solvePreparedChainPlant> {
     if (targetPreparation === undefined) {
       const source: ReturnType<typeof workspace.articulation> =
         workspace.articulation();
@@ -70,7 +72,7 @@ export function fitChainBend(
       workspace.rig,
       targetPreparation,
     );
-  };
+  }
 
   // The analytic solve has an answer exactly where the source's triangle and
   // this target admit one (`twoBoneChainArticulation`: neither segment and
@@ -95,11 +97,9 @@ export function fitChainBend(
   let composeLower:
     | ReturnType<typeof jointToQuaternionOnBasis.prepare>
     | undefined;
-  const consider: (
+  function consider(
     solved: NonNullable<ReturnType<typeof solve>>,
-  ) => IPlantCandidateScore = (
-    solved: NonNullable<ReturnType<typeof solve>>,
-  ): IPlantCandidateScore => {
+  ): IPlantCandidateScore {
     const upper: IAutoMovieJointPose = workspace.clamp(solved.upper);
     const lower: IAutoMovieJointPose = workspace.clamp(solved.lower);
     const upperBasis: IAutoMovieJointAxes = workspace.rig.jointBasis(
@@ -136,13 +136,13 @@ export function fitChainBend(
       props.target,
     );
     let turned: number | undefined;
-    const continuity: () => number = (): number => {
+    function continuity(): number {
       if (turned === undefined)
         turned =
           workspace.continuity(upper.bone, upperRotation) +
           workspace.continuity(lower.bone, lowerRotation);
       return turned;
-    };
+    }
     const score: IPlantCandidateScore = {
       residual: candidateResidual,
       continuity,
@@ -156,7 +156,7 @@ export function fitChainBend(
         continuity,
       };
     return score;
-  };
+  }
 
   // A hinged mid joint (an elbow or a knee, whose abduction is immobile) can
   // bend only about its own flexion axis, while the free-swing candidates
@@ -203,7 +203,10 @@ export function fitChainBend(
   );
   let primary: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     pole.hinge,
-    AutoMovieEngineVector3.scale(reachAxis, AutoMovieEngineVector3.dot(pole.hinge, reachAxis)),
+    AutoMovieEngineVector3.scale(
+      reachAxis,
+      AutoMovieEngineVector3.dot(pole.hinge, reachAxis),
+    ),
   );
   if (AutoMovieEngineVector3.length(primary) < 1e-6)
     primary = AutoMovieEngineVector3.cross(reachAxis, { x: 0, y: -1, z: 0 });
@@ -213,9 +216,7 @@ export function fitChainBend(
   const secondary: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(reachAxis, primary),
   );
-  const normalAt: (angle: number) => IAutoMovieVector3 = (
-    angle: number,
-  ): IAutoMovieVector3 => {
+  function normalAt(angle: number): IAutoMovieVector3 {
     const cosine: number = Math.cos(angle);
     const sine: number = Math.sin(angle);
     return {
@@ -223,13 +224,16 @@ export function fitChainBend(
       y: primary.y * cosine + secondary.y * sine,
       z: primary.z * cosine + secondary.z * sine,
     };
-  };
+  }
 
   if (props.referencePose !== undefined) {
     const referenceLower: IAutoMovieResolvedBone = workspace.referenceLower();
     const referenceNormal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       reachAxis,
-      AutoMovieEngineVector3.subtract(referenceLower.worldPosition, upper.worldPosition),
+      AutoMovieEngineVector3.subtract(
+        referenceLower.worldPosition,
+        upper.worldPosition,
+      ),
     );
     if (AutoMovieEngineVector3.length(referenceNormal) >= 1e-6) {
       consider(solve(AutoMovieEngineVector3.normalize(referenceNormal))!);
@@ -325,11 +329,23 @@ interface IPlantCandidateScore {
  * Best actual source or clamped joint pair, without copying unused intermediate
  * pose arrays.
  */
-type IPlantCandidate = IPlantCandidateScore &
-  (
-    | { kind: "source" }
-    | { kind: "fitted"; upper: IAutoMovieJointPose; lower: IAutoMovieJointPose }
-  );
+type IPlantCandidate = IPlantSourceCandidate | IPlantFittedCandidate;
+
+/*
+ * The source pair itself.
+ */
+interface IPlantSourceCandidate extends IPlantCandidateScore {
+  kind: "source";
+}
+
+/*
+ * A clamped joint pair.
+ */
+interface IPlantFittedCandidate extends IPlantCandidateScore {
+  kind: "fitted";
+  upper: IAutoMovieJointPose;
+  lower: IAutoMovieJointPose;
+}
 
 /*
  * Only the final selected clamped pair needs the source's ordered
@@ -358,20 +374,17 @@ interface IPlantBendCandidate extends IPlantCandidateScore {
 /*
  * Place actual model-metre residual in the existing pin-accuracy bucket.
  */
-const plantResidualBucket: (residual: number) => number = (
-  residual: number,
-): number => Math.floor(residual / AutoMovieEnginePlantResidualEpsilon);
+function plantResidualBucket(residual: number): number {
+  return Math.floor(residual / AutoMovieEnginePlantResidualEpsilon);
+}
 
 /*
  * Residual buckets are ordered first; continuity breaks equivalent pins.
  */
-const comparePlantCandidate: (
+function comparePlantCandidate(
   left: IPlantCandidateScore,
   right: IPlantCandidateScore,
-) => number = (
-  left: IPlantCandidateScore,
-  right: IPlantCandidateScore,
-): number => {
+): number {
   const residualOrder: number =
     plantResidualBucket(left.residual) - plantResidualBucket(right.residual);
   if (residualOrder !== 0) return residualOrder;
@@ -379,7 +392,7 @@ const comparePlantCandidate: (
   return continuityOrder === 0
     ? left.residual - right.residual
     : continuityOrder;
-};
+}
 
 /*
  * The bend-plane normal that displaces the mid joint toward a hint: the hint's
@@ -402,8 +415,16 @@ function hintNormal(
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(bend, root);
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     toward,
-    AutoMovieEngineVector3.scale(unitAxis, AutoMovieEngineVector3.dot(toward, unitAxis)),
+    AutoMovieEngineVector3.scale(
+      unitAxis,
+      AutoMovieEngineVector3.dot(toward, unitAxis),
+    ),
   );
   if (AutoMovieEngineVector3.length(across) < 1e-9) return undefined;
-  return AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(unitAxis, AutoMovieEngineVector3.normalize(across)));
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(
+      unitAxis,
+      AutoMovieEngineVector3.normalize(across),
+    ),
+  );
 }

@@ -1,10 +1,11 @@
 import type {
-  IAutoMovieActionCall,
   IAutoMovieActionTarget,
   IAutoMovieActorContext,
   IAutoMovieActorWorldFrame,
+  IAutoMovieGestureAction,
   IAutoMovieMotion,
   IAutoMoviePose,
+  IAutoMovieReachAction,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -146,15 +147,21 @@ interface IContext {
 /*
  * Gesture duration is read before target resolution; reaches read it afterward.
  */
-type IProps = IContext &
-  (
-    | {
-        kind: "point" | "strike";
-        action: Extract<IAutoMovieActionCall, { verb: "gesture" }>;
-        duration: number;
-      }
-    | {
-        kind: "reach";
-        action: Extract<IAutoMovieActionCall, { verb: "reach" }>;
-      }
-  );
+type IProps = IGestureProps | IReachProps;
+
+/*
+ * A pointing or striking gesture, whose duration is already read.
+ */
+interface IGestureProps extends IContext {
+  kind: "point" | "strike";
+  action: IAutoMovieGestureAction;
+  duration: number;
+}
+
+/*
+ * A reach, whose duration is read after target resolution.
+ */
+interface IReachProps extends IContext {
+  kind: "reach";
+  action: IAutoMovieReachAction;
+}

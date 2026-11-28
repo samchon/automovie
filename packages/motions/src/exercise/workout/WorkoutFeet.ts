@@ -34,12 +34,10 @@ export namespace WorkoutFeet {
     kind: IAutoMovieMotionHumanWorkoutKind,
     yaw: number,
   ): (placed: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    const bearing: (
+    function bearing(
       how: IAutoMovieMotionHumanWorkoutKind.ISupport["kind"],
-    ) => readonly AutoMovieHumanSide[] = (
-      how: IAutoMovieMotionHumanWorkoutKind.ISupport["kind"],
-    ): readonly AutoMovieHumanSide[] =>
-      kind.anchor !== "stance"
+    ): readonly AutoMovieHumanSide[] {
+      return kind.anchor !== "stance"
         ? []
         : (["left", "right"] as const).filter(
             (side: AutoMovieHumanSide): boolean =>
@@ -48,6 +46,7 @@ export namespace WorkoutFeet {
                   support.part === `${side}Foot` && support.kind === how,
               ),
           );
+    }
     const planted: readonly AutoMovieHumanSide[] =
       kind.strides === true ? [] : bearing("plant");
     const pivots: readonly AutoMovieHumanSide[] = bearing("pivot");
@@ -93,7 +92,7 @@ export namespace WorkoutFeet {
                 HumanFoot.pivot(
                   context.body,
                   side,
-                  "mtp",
+                  { type: "socket", socket: "mtp" },
                   plan.at,
                   plan.heading + (placed.yaw - yaw),
                   0,
@@ -119,7 +118,7 @@ type Plan = IPlan3 | IPlan4;
 /*
  * The record of `IPlan4`'s site.
  */
-type IPlan4 = {
+interface IPlan4 {
   /*
    * A turn about the metatarsophalangeal contact.
    */
@@ -132,12 +131,12 @@ type IPlan4 = {
    * The entry heading in degrees.
    */
   heading: number;
-};
+}
 
 /*
  * The record of `IPlan3`'s site.
  */
-type IPlan3 = {
+interface IPlan3 {
   /*
    * An unturned plant.
    */
@@ -147,7 +146,7 @@ type IPlan3 = {
    * hint.
    */
   goal: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal>;
-};
+}
 
 /*
  * The record of `IPlan2`'s site.

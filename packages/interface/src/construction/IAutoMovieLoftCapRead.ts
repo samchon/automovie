@@ -15,7 +15,10 @@ export namespace IAutoMovieLoftCapRead {
    * missing or malformed axis jet cause LoftCapRead.jet to throw. The loft jet
    * cache retains the prepared callback and rows.
    */
-  export type IJetResult = {
+  export type IJetResult = IJetResultValue | null;
+
+  /** The `IJetResult`. */
+  export interface IJetResultValue {
     /**
      * Evaluate local [u,v] position and partials at finite polar phase phi in
      * radians; the closure retains its prepared scalar geometry and returns
@@ -30,5 +33,5 @@ export namespace IAutoMovieLoftCapRead {
      * while the station plan is cached.
      */
     f: number[][];
-  } | null;
+  }
 }

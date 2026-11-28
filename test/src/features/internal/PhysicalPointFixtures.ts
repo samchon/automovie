@@ -9,9 +9,15 @@ import type {
 
 import { PhysicalFixtures } from "./PhysicalFixtures";
 
-/** Analytic one-axis articulation with two rigid branches sharing the moving carrier. */
+/**
+ * Analytic one-axis articulation with two rigid branches sharing the moving
+ * carrier.
+ */
 export namespace PhysicalPointFixtures {
-  /** Four unit-mass spheres: a fixed root, rotating carrier and two unit-offset branches. */
+  /**
+   * Four unit-mass spheres: a fixed root, rotating carrier and two unit-offset
+   * branches.
+   */
   export function profile(): P {
     const source: P = PhysicalFixtures.sphere(0.01);
     const segments: IAutoMoviePhysicalSegment[] = [
@@ -28,25 +34,23 @@ export namespace PhysicalPointFixtures {
       if (bone === "reference") segment.neutral.position.y = 2;
       return segment;
     });
-    const joint: (
+    function joint(
       child: string,
       position: IAutoMovieRigidTransform["position"],
       axes: IAutoMoviePhysicalJointAxis[],
-    ) => IAutoMoviePhysicalJoint = (
-      child: string,
-      position: IAutoMovieRigidTransform["position"],
-      axes: IAutoMoviePhysicalJointAxis[],
-    ): IAutoMoviePhysicalJoint => ({
-      id: child,
-      parent: child === "carrier" ? "root" : "carrier",
-      child,
-      parentFrame: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      childFrame: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-      axes,
-    });
+    ): IAutoMoviePhysicalJoint {
+      return {
+        id: child,
+        parent: child === "carrier" ? "root" : "carrier",
+        child,
+        parentFrame: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        childFrame: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        axes,
+      };
+    }
     return {
       id: "shared-carrier",
       mass: 4,

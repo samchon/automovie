@@ -7,14 +7,16 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJointChart";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
+import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
 import { solveXpbdArticulationContacts } from "./solveXpbdArticulationContacts";
+import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
 import type { solveXpbdContacts } from "./solveXpbdContacts";
 import type { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
 
@@ -58,7 +60,10 @@ export namespace solveXpbdArticulation {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly solveXpbdContacts.IContact[],
-    tasks: ReadonlyMap<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld.IRootTask>,
+    tasks: ReadonlyMap<
+      AutoMovieEngineXpbdBody,
+      AutoMovieEngineXpbdWorld.IRootTask
+    >,
     warm: Map<AutoMovieEngineXpbdBody, solveXpbdSupportCascade.IWarm>,
   ): readonly AutoMovieEngineXpbdJoint[] {
     const kept: IForest = forest(joints);
@@ -109,17 +114,17 @@ export namespace solveXpbdArticulation {
     );
     // An instant's impulse: no motor's damping acts over it.
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-      AutoMovieEngineXpbdArticulation.factor(tree, 0);
+      Response.factor(tree, 0);
     if (factored === null)
       throw new Error("A struck articulation has a singular inertia");
     apply(
       tree,
-      AutoMovieEngineXpbdArticulation.propagate(tree, factored, false, {
+      Response.propagate(tree, factored, false, {
         state: tree.states.findIndex(
           (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
             state.body === body,
         ),
-        impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
+        impulse: Response.spatialImpulse(
           AutoMovieEngineVector3.subtract(point, tree.origin),
           impulse,
         ),
@@ -249,14 +254,17 @@ export namespace solveXpbdArticulation {
         const body: AutoMovieEngineXpbdBody = state.body;
         if (!body.dynamic) return;
         const change: number[] = response.change[i]!;
-        body.angularVelocity = AutoMovieEngineVector3.add(body.angularVelocity, {
-          x: change[0]!,
-          y: change[1]!,
-          z: change[2]!,
-        });
+        body.angularVelocity = AutoMovieEngineVector3.add(
+          body.angularVelocity,
+          {
+            x: change[0]!,
+            y: change[1]!,
+            z: change[2]!,
+          },
+        );
         body.velocity = AutoMovieEngineVector3.add(
           body.velocity,
-          AutoMovieEngineXpbdArticulation.pointChange(
+          Response.pointChange(
             change,
             AutoMovieEngineVector3.subtract(body.center, tree.origin),
           ),
@@ -312,12 +320,12 @@ export namespace solveXpbdArticulation {
     let held: solveXpbdArticulationContacts.IHeld;
     let factored: AutoMovieEngineXpbdArticulation.IFactor | null;
     do {
-      factored = AutoMovieEngineXpbdArticulation.factor(tree, h);
+      factored = Response.factor(tree, h);
       if (factored === null) return;
       held = solveXpbdArticulationContacts.solve(
         tree,
         factored,
-        AutoMovieEngineXpbdArticulation.propagate(tree, factored, true),
+        Response.propagate(tree, factored, true),
         contacts,
         h,
         task,
@@ -340,7 +348,7 @@ export namespace solveXpbdArticulation {
   ): AutoMovieEngineXpbdArticulation.IState {
     return {
       body,
-      own: AutoMovieEngineXpbdArticulation.spatialInertia(body, origin),
+      own: Response.spatialInertia(body, origin),
     };
   }
 
@@ -403,10 +411,12 @@ export namespace solveXpbdArticulation {
             ? UNIT[declared.axis]!
             : chart[order!.indexOf(declared.axis)]!,
         );
-        const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(anchor, e);
-        const motor: AutoMovieEngineXpbdJoint.IMotor | undefined = joint.motors.get(
-          declared.axis,
+        const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+          anchor,
+          e,
         );
+        const motor: AutoMovieEngineXpbdJoint.IMotor | undefined =
+          joint.motors.get(declared.axis);
         const axis: AutoMovieEngineXpbdArticulation.IAxis = {
           column: [e.x, e.y, e.z, moment.x, moment.y, moment.z],
           present: AutoMovieEngineVector3.dot(relative, e),
@@ -431,7 +441,8 @@ export namespace solveXpbdArticulation {
     let clamped: boolean = false;
     tree.edges.forEach(
       (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
-        const f: AutoMovieEngineXpbdArticulation.IEdgeFactor = factored.edges[e]!;
+        const f: AutoMovieEngineXpbdArticulation.IEdgeFactor =
+          factored.edges[e]!;
         edge.axes.forEach(
           (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
             if (
@@ -442,7 +453,7 @@ export namespace solveXpbdArticulation {
               return;
             const mu: number =
               f.impulse[k]! - f.damping[k]! * response.rates[e]![k]!;
-            const cap: number = AutoMovieEngineXpbdJoint.cap(axis.motor, mu, h);
+            const cap: number = readXpbdMotorImpulseCap(axis.motor, mu, h);
             if (Math.abs(mu) > cap) {
               axis.fixed = Math.sign(mu) * cap;
               clamped = true;

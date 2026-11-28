@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../AutoMovieArchetypeEnvironment";
 import type { liftStopHeights } from "./internal/liftStopHeights";
 import { liftLandingSpace } from "./liftLandingSpace";
@@ -113,30 +113,42 @@ export function buildLiftEnvironment(
       AutoMovieEngineVector3.create(0, 0, 0),
       walls.id,
     ),
-    element("cab", "cab", root, root, AutoMovieEngineVector3.create(0, minimum, 0), cab.id),
+    element(
+      "cab",
+      "cab",
+      root,
+      root,
+      AutoMovieEngineVector3.create(0, minimum, 0),
+      cab.id,
+    ),
   ];
   const spaces: IAutoMovieBuiltSpace[] = [
     { id: root, kind: "shaft", parent: null, cells: [] },
   ];
   const surfaces: IAutoMovieBuiltSurface[] = [];
   const anchors: Record<string, IAutoMovieTransform> = Object.create(null);
-  const world = (x: number, y: number, z: number): IAutoMovieVector3 =>
-    AutoMovieArchetypeFrame.point(context.frame, AutoMovieEngineVector3.create(x, y, z));
-  const anchorFrame = (x: number, y: number, z: number): IAutoMovieTransform =>
-    AutoMovieArchetypeFrame.compose(
+  function world(x: number, y: number, z: number): IAutoMovieVector3 {
+    return AutoMovieArchetypeFrame.point(
+      context.frame,
+      AutoMovieEngineVector3.create(x, y, z),
+    );
+  }
+  function anchorFrame(x: number, y: number, z: number): IAutoMovieTransform {
+    return AutoMovieArchetypeFrame.compose(
       context.frame,
       AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(x, y, z)),
     );
-  const leafOffset = (
+  }
+  function leafOffset(
     leaf: (typeof LEAVES)[number],
     opened: boolean,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const slider: IAutoMovieAffordance = car.affordance(leaf);
     return AutoMovieEngineVector3.scale(
       AutoMovieArchetypeFrame.axis(slider.frame, "x"),
       opened ? slider.travel! : 0,
     );
-  };
+  }
   for (const leaf of LEAVES) {
     const part: IAutoMovieModelPart = boxPart(car, `${leaf}-leaf`);
     const id: string = `cab/${leaf}`;
@@ -179,7 +191,11 @@ export function buildLiftEnvironment(
           shaftWidth,
           wallThickness,
           landingDepth,
-          AutoMovieEngineVector3.create(0, -wallThickness / 2, landingDepth / 2),
+          AutoMovieEngineVector3.create(
+            0,
+            -wallThickness / 2,
+            landingDepth / 2,
+          ),
         ),
       ],
       [landingFloor, { ...landingFloor, id: "sill", width: aperture }],
@@ -415,7 +431,6 @@ export namespace buildLiftEnvironment {
     anchors: Readonly<Record<string, IAutoMovieTransform>>;
   }
 }
-
 
 /*
  * The two leaf affordances and their corresponding existing panel parts.

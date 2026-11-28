@@ -39,7 +39,7 @@ export namespace IAutoMovieResolveContactEvents {
   }
 
   /** A physical certificate for the departure of one initially touching pair. */
-  export type Departure = IDepartureFields<IClearance | INoEntry>;
+  export type Departure = IClearance | INoEntry;
 
   /**
    * Certify a separated instant before any new entry of the pair.
@@ -82,9 +82,9 @@ export namespace IAutoMovieResolveContactEvents {
    * A bound on a search's grid, metres a second, between two of its seconds
    * `from` and `to`: for any two grid seconds a < b in [from, to], no point of
    * the weapon's sphere or capsule, or of the body's surface, moves more than
-   * the bound times b - a from a to b. Finite and not negative, or undefined
-   * where none is certified. Only the grid's seconds are bound, because the
-   * scan reads no other second where it advances.
+   * the bound times b - a from a to b. Not negative, or undefined where none is
+   * certified; Infinity certifies no advance. Only the grid's seconds are
+   * bound, because the scan reads no other second where it advances.
    *
    * @param from A grid second.
    * @param to A later second.
@@ -133,14 +133,14 @@ export namespace IAutoMovieResolveContactEvents {
     ): IAutoMovieResolveContactEvents.Speed;
 
     /**
-     * When the weapon starts to be live, seconds, finite; it meets nothing
-     * before, whatever its path says. The span's start when absent.
+     * When the weapon starts to be live, seconds; it meets nothing before,
+     * whatever its path says. The span's start when absent.
      */
     from?: number;
 
     /**
-     * When it stops being live, seconds, finite and not before `from`; it meets
-     * nothing after, whatever its path says. The span's end when absent.
+     * When it stops being live, seconds, not before `from`; it meets nothing
+     * after, whatever its path says. The span's end when absent.
      */
     to?: number;
 
@@ -314,8 +314,3 @@ export namespace IAutoMovieResolveContactEvents {
     seconds: number;
   }
 }
-
-// Preserve assignment of each public variant to an unknown-valued dictionary.
-type IDepartureFields<Certificate> = {
-  [Key in keyof Certificate]: Certificate[Key];
-};

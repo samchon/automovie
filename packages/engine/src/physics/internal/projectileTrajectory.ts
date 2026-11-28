@@ -20,17 +20,12 @@ import { projectileAt } from "./projectileAt";
  * Samples the closed-form solution, so there is no integration drift; the last
  * key lands exactly on `duration`.
  */
-export const projectileTrajectory: (
-  node: string,
-  p: IAutoMovieProjectile,
-  duration: number,
-  fps?: number,
-) => IAutoMovieClip = (
+export function projectileTrajectory(
   node: string,
   p: IAutoMovieProjectile,
   duration: number,
   fps: number = 30,
-): IAutoMovieClip => {
+): IAutoMovieClip {
   if (duration <= 0)
     throw new RangeError(
       `projectile trajectory duration must be > 0 seconds, but was ${duration}`,
@@ -53,7 +48,8 @@ export const projectileTrajectory: (
 
     // A stated attitude turns the body; without one the nose follows the arc.
     const q: IAutoMovieQuaternion =
-      rotation ?? AutoMovieEngineKinematics.aimRotation(PROJECTILE_FORWARD, velocity);
+      rotation ??
+      AutoMovieEngineKinematics.aimRotation(PROJECTILE_FORWARD, velocity);
     rot.push(q.x, q.y, q.z, q.w);
   }
   return {
@@ -76,7 +72,7 @@ export const projectileTrajectory: (
       },
     ],
   };
-};
+}
 
 /*
  * A projectile model faces +Z; its trajectory rotates that onto the flight.

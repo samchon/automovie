@@ -35,12 +35,10 @@ export async function test_render_draw_accumulate_film_samples(): Promise<void> 
     (stratum: number): number => 1 - ((1 / 48) * stratum) / 4,
   );
 
-  const record: (frame: IAutoMovieFilmOptics) => Promise<{
+  async function record(frame: IAutoMovieFilmOptics): Promise<{
     placed: number[];
     drawn: [number, number, number][];
-  }> = async (
-    frame: IAutoMovieFilmOptics,
-  ): Promise<{ placed: number[]; drawn: [number, number, number][] }> => {
+  }> {
     const placed: number[] = [];
     const drawn: [number, number, number][] = [];
     let resolved: number = -1;
@@ -81,7 +79,7 @@ export async function test_render_draw_accumulate_film_samples(): Promise<void> 
       scratch: new THREE.PerspectiveCamera(),
     });
     return { placed, drawn };
-  };
+  }
 
   const shutter: { placed: number[]; drawn: [number, number, number][] } =
     await record(optics);

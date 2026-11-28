@@ -33,13 +33,16 @@ export namespace AutoMovieTemplateScaffold {
    * Compatible linked SDK siblings supply missing scoped entries when no
    * override owns them. Return the original text when every entry exists.
    *
-   * @param workspace A new layout or the existing YAML and its directory.
+   * @param workspace A `create` request for a new layout or a `complete`
+   *   request with the existing YAML and its directory. The older bare
+   *   `production` or `workspace` string and an untagged completion request
+   *   keep their meaning.
    * @returns Workspace YAML. The caller writes any changes.
    * @throws If required package data or a linked manifest cannot be read, or
    *   the existing YAML or a required mapping is invalid.
    */
   export function renderWorkspace(
-    workspace: "production" | "workspace" | IAutoMovieTemplateWorkspaceRequest,
+    workspace: IAutoMovieTemplateWorkspaceRequest.Input,
   ): string {
     return renderWorkspaceInternal(workspace);
   }

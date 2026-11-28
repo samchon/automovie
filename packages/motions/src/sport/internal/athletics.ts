@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -17,16 +20,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
@@ -189,10 +192,11 @@ export namespace athletics {
     const gun: number = clock.at("gun");
     const end: number = clock.duration;
     const rearOff: number = gun + (end - gun) / 2;
-    const drive: (seconds: number) => number = (seconds: number): number =>
-      p.drive === undefined
+    function drive(seconds: number): number {
+      return p.drive === undefined
         ? 0
         : Math.max(0, Math.min(1, (seconds - gun) / (end - gun)));
+    }
     const ready: number = clock.at("ready");
     const into: (seconds: number) => number = motionClock.prepare(
       clock,
@@ -209,12 +213,13 @@ export namespace athletics {
     const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
     const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), hipsRest),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(entry),
+        hipsRest,
+      ),
     );
-    const hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
-      standingHips,
-      target.hips,
-    );
+    const hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(standingHips, target.hips);
     const ahead: IAutoMovieVector3 = HumanFrame.forward(entry.yaw);
     const push: IAutoMovieVector3 = {
       ...AutoMovieEngineVector3.scale(ahead, 0.12 * body.measure.stature),
@@ -225,18 +230,14 @@ export namespace athletics {
       chest: (target.joints.chest?.[0] ?? 0) - (entry.joints.chest?.[0] ?? 0),
     };
     const pitchDelta: number = target.pitch - entry.pitch;
-    const flexed: (
+    function flexed(
       joints: IAutoMovieMotionHumanPosture["joints"],
       bone: athleticsSetPrimitives.PlanFlexedBone,
       share: number,
-    ) => readonly [number, number, number] = (
-      joints: IAutoMovieMotionHumanPosture["joints"],
-      bone: PlanFlexedBone2,
-      share: number,
-    ): readonly [number, number, number] => {
+    ): readonly [number, number, number] {
       const was: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
       return [was[0] + flexions[bone] * share, was[1], was[2]];
-    };
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = athleticsSetPrimitives(
       {
         clock,
@@ -262,12 +263,8 @@ export namespace athletics {
       // The step back into the block leaves the floor before it travels and
       // sets down after it stops (`motionHumanFootSwing`): an arc
       // rising on the travel's own share slid the toes along the track.
-      const trajectory: (
-        share: number,
-      ) => IAutoMovieMotionHumanFoot.IPlacement = (
-        share: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement =>
-        motionHumanFootSwing(
+      function trajectory(share: number): IAutoMovieMotionHumanFoot.IPlacement {
+        return motionHumanFootSwing(
           body,
           side,
           stance,
@@ -275,6 +272,7 @@ export namespace athletics {
           0.05 * body.measure.stature,
           share,
         );
+      }
       const recovery:
         | ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc>
         | undefined =
@@ -284,7 +282,10 @@ export namespace athletics {
               block,
               {
                 ankle: AutoMovieEngineVector3.add(block.ankle, {
-                  ...AutoMovieEngineVector3.scale(ahead, 0.24 * body.measure.stature),
+                  ...AutoMovieEngineVector3.scale(
+                    ahead,
+                    0.24 * body.measure.stature,
+                  ),
                   y: 0.11 * body.measure.stature,
                 }),
                 rotation: stance.rotation,
@@ -294,9 +295,9 @@ export namespace athletics {
       const half: number = ready / 2;
       const a: number = from === "start" ? 0 : half;
       const b: number = to === "half" ? half : ready;
-      const share: (seconds: number) => number = (seconds: number): number => {
+      function share(seconds: number): number {
         return Math.min(1, Math.max(0, (seconds - a) / (b - a)));
-      };
+      }
       const leg: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place(
         {
           body,
@@ -449,11 +450,6 @@ export namespace athletics {
     });
   }
 }
-
-/*
- * The alternatives of `PlanFlexedBone2`'s site.
- */
-type PlanFlexedBone2 = "spine" | "chest";
 
 /*
  * The alternatives of `PlanFlexionsEntry`'s site.

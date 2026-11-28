@@ -1,26 +1,31 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageShaftToken as createStageShaftTokenImplementation } from "./internal/createStageShaftToken";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import { StageShaftTokenRecipe } from "./internal/StageShaftTokenRecipe";
+import { createStageShaftToken as createStageShaftTokenImplementation } from "./internal/createStageShaftToken";
 
 /** Public operations for Auto Movie Archetype Stage Shaft Token. */
 export namespace AutoMovieArchetypeStageShaftToken {
   /**
    * Slender shaft stage token.
    *
-   * The arrow and bolt silhouettes share a model-space handle, seat and tip mark
-   * along the shaft.
+   * The arrow and bolt silhouettes share a model-space handle, seat and tip
+   * mark along the shaft.
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params: AutoMovieArchetypeStageShaftToken.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageShaftToken.Affordance,
-  AutoMovieArchetypeStageShaftToken.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStageShaftToken.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageShaftToken.Affordance,
+    AutoMovieArchetypeStageShaftToken.Dimension
+  > {
     return createStageShaftTokenImplementation(params, seed);
   }
 
@@ -40,7 +45,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = ["arrow", "bolt"] as const;
+  export const KINDS = StageShaftTokenRecipe.KINDS;
 
   /** The selected profile within this form. */
   export type Kind = (typeof KINDS)[number];
@@ -54,4 +59,5 @@ export namespace AutoMovieArchetypeStageShaftToken {
     kind: Kind;
     /** A model from this form's catalogue. */
     model?: Model;
-  }}
+  }
+}

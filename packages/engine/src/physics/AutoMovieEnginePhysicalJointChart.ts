@@ -86,23 +86,24 @@ export namespace AutoMovieEnginePhysicalJointChart {
     if (joint.order === undefined)
       throw new Error("A joint without a chart has no chart angles");
     const order: readonly IAutoMoviePhysicalJointAxis["axis"][] = joint.order;
-    const excess = (value: number, at: number): number => {
+    function excess(value: number, at: number): number {
       const range: IRange | undefined = joint.axes.find(
         (candidate: IRange): boolean => candidate.axis === order[at],
       );
       const low: number = range?.minimum ?? 0;
       const high: number = range?.maximum ?? 0;
       return Math.max(0, low - value, value - high);
-    };
+    }
     const turn: number = 2 * Math.PI;
-    const nearestTurn = (values: readonly number[]): number[] =>
-      values.map((value: number, at: number): number =>
+    function nearestTurn(values: readonly number[]): number[] {
+      return values.map((value: number, at: number): number =>
         [value - turn, value + turn].reduce(
           (best: number, candidate: number): number =>
             excess(candidate, at) < excess(best, at) ? candidate : best,
           value,
         ),
       );
+    }
     const free: boolean[] = order.map(
       (axis: IAutoMoviePhysicalJointAxis["axis"]): boolean =>
         joint.axes.some((range: IRange): boolean => range.axis === axis),
@@ -119,12 +120,13 @@ export namespace AutoMovieEnginePhysicalJointChart {
       wrap(Math.PI - first[1]!),
       wrap(first[2]! + Math.PI),
     ]);
-    const distance = (values: readonly number[]): number =>
-      values.reduce(
+    function distance(values: readonly number[]): number {
+      return values.reduce(
         (sum: number, value: number, at: number): number =>
           sum + excess(value, at),
         0,
       );
+    }
     return distance(second) < distance(first) ? second : first;
   }
 

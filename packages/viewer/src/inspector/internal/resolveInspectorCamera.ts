@@ -1,5 +1,10 @@
 import type { IAutoMovieInspectionView } from "@automovie/interface";
-import { type IAutoMovieRenderDrawScene, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionRequest } from "@automovie/render";
+import {
+  AutoMovieRenderInspectionCamera,
+  AutoMovieRenderInspectionRequest,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import type * as THREE from "three";
 
 /*
@@ -12,7 +17,30 @@ import type * as THREE from "three";
  * the subject sets it, so a view frames what a capture of the same view frames
  * whatever the canvas's shape.
  */
-export function resolveInspectorCamera(props: {
+export function resolveInspectorCamera(
+  props: IResolveInspectorCameraProps,
+): THREE.Camera {
+  const { instance, text }: typeof props = props;
+  const aspect: number = instance.width / instance.height;
+  if (instance.camera.aspect !== aspect) {
+    instance.camera.aspect = aspect;
+    instance.camera.updateProjectionMatrix();
+  }
+  const view: IAutoMovieInspectionView =
+    AutoMovieRenderInspectionRequest.parseView(text);
+  return AutoMovieRenderInspectionCamera.resolveView({
+    view,
+    text,
+    bounds: view.type === "named" ? props.inspection.bounds(view.focus) : null,
+    camera: instance.camera,
+    ...(instance.views === undefined ? {} : { views: instance.views }),
+    seconds: props.seconds,
+    width: instance.width,
+    height: instance.height,
+  }).camera;
+}
+
+interface IResolveInspectorCameraProps {
   /*
    * The created subject, placed at `seconds`.
    */
@@ -32,22 +60,4 @@ export function resolveInspectorCamera(props: {
    * The placed second.
    */
   seconds: number;
-}): THREE.Camera {
-  const { instance, text }: typeof props = props;
-  const aspect: number = instance.width / instance.height;
-  if (instance.camera.aspect !== aspect) {
-    instance.camera.aspect = aspect;
-    instance.camera.updateProjectionMatrix();
-  }
-  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(text);
-  return AutoMovieRenderInspectionCamera.resolveView({
-    view,
-    text,
-    bounds: view.type === "named" ? props.inspection.bounds(view.focus) : null,
-    camera: instance.camera,
-    ...(instance.views === undefined ? {} : { views: instance.views }),
-    seconds: props.seconds,
-    width: instance.width,
-    height: instance.height,
-  }).camera;
 }

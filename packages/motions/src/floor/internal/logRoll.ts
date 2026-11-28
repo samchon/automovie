@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -12,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -23,10 +26,10 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { knockdown } from "../../reaction/internal/knockdown";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
+import { LogRollData } from "./LogRollData";
 import "./lieDownPoses";
 import { logRollTurns } from "./logRollTurns";
 import { lyingTurn } from "./lyingTurn";
-import { LogRollData } from "./LogRollData";
 
 /*
  * Log-roll across the floor. The lying body straightens into a log, legs
@@ -44,7 +47,9 @@ export const logRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLogRol
   {
     name: "logRoll",
     interrupts: {
-      any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [
+        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
     },
     plan: planLogRoll,
   };
@@ -64,24 +69,16 @@ export const logRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLogRol
 function planLogRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLogRoll>,
 ): IAutoMovieMotionHumanActionPlan {
-  const p: IAutoMovieMotionHumanLogRoll = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
   if (context.entry.base.kind !== "lying")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "toward",
-      value: p.toward,
+      value: context.params.toward,
       reason: "a log roll starts lying",
       fix: "lie down first",
     });
-  if ((p.halfTurns === undefined) === (p.to === undefined))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "halfTurns",
-      value: p.halfTurns ?? "none",
-      reason: `a log roll names ${p.to === undefined ? "neither" : "both"} a count of half turns and a place`,
-      fix: "give either the half turns or the place",
-    });
+  const p: IAutoMovieMotionHumanLogRoll = logRollTurns.admit(context.params);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const from: lyingTurn.ITurn = lyingTurn(entry);
   const sign: number = p.toward === "left" ? 1 : -1;
@@ -95,7 +92,10 @@ function planLogRoll(
   const step: number = logRollTurns.perimeter(body.measure) / 2;
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     entry.root,
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), body.rest.get("hips")!),
+    AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(entry),
+      body.rest.get("hips")!,
+    ),
   );
   const halves: number = logRollTurns.count(p, from.turn, step, hips, travel);
   const target: number = from.turn + sign * 180 * halves;
@@ -108,8 +108,11 @@ function planLogRoll(
     motionManner(context, p.manner),
     { holds: ["settled"] },
   );
-  const progress: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "rolling", "rolled");
+  const progress: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+    clock,
+    "rolling",
+    "rolled",
+  );
   const straighten: (w: number) => IAutoMovieMotionHumanPosture["joints"] =
     prepareHumanShapeBlend(entry.joints, LogRollData.LOG);
   const rest: ReturnType<typeof knockdown.prepareRest> =
@@ -124,15 +127,11 @@ function planLogRoll(
       joints: straight,
       limbs: {},
     });
-  const at: (
+  function at(
     seconds: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const u: number = progress.progress(seconds);
     const turn: number = from.turn + (target - from.turn) * u;
     const formed: boolean = u * halves >= 1;
@@ -151,7 +150,10 @@ function planLogRoll(
     );
     const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       hips,
-      AutoMovieEngineVector3.scale(travel, (step * Math.abs(turn - from.turn)) / 180),
+      AutoMovieEngineVector3.scale(
+        travel,
+        (step * Math.abs(turn - from.turn)) / 180,
+      ),
     );
     return {
       ...posture,
@@ -159,11 +161,14 @@ function planLogRoll(
         x: pelvis.x - offset.x,
         y: formed
           ? -rolledSupport(
-              AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(attitude), {
-                x: 0,
-                y: 1,
-                z: 0,
-              }),
+              AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieEngineQuaternion.inverse(attitude),
+                {
+                  x: 0,
+                  y: 1,
+                  z: 0,
+                },
+              ),
             )
           : rest(
               posture,
@@ -173,7 +178,7 @@ function planLogRoll(
         z: pelvis.z - offset.z,
       },
     };
-  };
+  }
   const duration: number = clock.duration;
   const rolling: IAutoMovieMotionHumanPrimitive = {
     channels: [
@@ -206,12 +211,11 @@ function planLogRoll(
       support: { kind: "ground" },
     },
   ];
-  const planned: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
-      clock,
-      contact: "settled",
-      primitives: [rolling],
-    });
+  const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+    clock,
+    contact: "settled",
+    primitives: [rolling],
+  });
   return { ...planned, base: { kind: "lying" } };
 }

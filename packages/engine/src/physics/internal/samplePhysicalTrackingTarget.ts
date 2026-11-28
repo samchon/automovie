@@ -16,21 +16,25 @@ export function samplePhysicalTrackingTarget(
   seconds: number,
   released: Set<string>,
 ): IAutoMoviePhysicalSimulationInput.ITarget {
-  const policy: IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"] =
+  const declared: IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"] =
     body.releaseOnContact;
-  if (!policy || body.mode.kind === "kinematic") return target;
+  if (declared === undefined || body.mode.kind === "kinematic") return target;
+  // A hoisted function declaration does not see the narrowing above.
+  const policy: NonNullable<
+    IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"]
+  > = declared;
   if (!released.has(body.id) && seconds >= policy.earliest) {
-    const matches: (
+    function matches(
       own: IAutoMovieContactReceipt["a"],
       other: IAutoMovieContactReceipt["a"],
-    ) => boolean = (
-      own: IAutoMovieContactReceipt["a"],
-      other: IAutoMovieContactReceipt["a"],
-    ): boolean =>
-      own.body === body.id &&
-      policy.shapes.includes(own.shape) &&
-      other.body === policy.otherBody &&
-      policy.otherShapes.includes(other.shape);
+    ): boolean {
+      return (
+        own.body === body.id &&
+        policy.shapes.includes(own.shape) &&
+        other.body === policy.otherBody &&
+        policy.otherShapes.includes(other.shape)
+      );
+    }
     if (
       contacts.some(
         (receipt: IAutoMovieContactReceipt): boolean =>

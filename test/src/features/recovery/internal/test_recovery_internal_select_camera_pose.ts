@@ -19,11 +19,11 @@ import { recoveryStereoChart as chart } from "./recoveryStereoChart";
  * @evidence contracts/development/testing.md#independent-expectations The stereo fixture prescribes the finite physical branch. Parallel rays lack a front-point parallax and cannot break the tie.
  */
 export function test_recovery_internal_select_camera_pose(): void {
-  const select = (
+  function select(
     first: [number, number][],
     second: [number, number][],
-  ): ReturnType<typeof AutoMovieRecoveryCameraGeometry.selectCameraPose> =>
-    AutoMovieRecoveryCameraGeometry.selectCameraPose(
+  ): ReturnType<typeof AutoMovieRecoveryCameraGeometry.selectCameraPose> {
+    return AutoMovieRecoveryCameraGeometry.selectCameraPose(
       chart.fundamental,
       first,
       second,
@@ -32,6 +32,7 @@ export function test_recovery_internal_select_camera_pose(): void {
       chart.minimumRatio,
       chart.budget.maxSingularSweeps,
     );
+  }
   const finite: ReturnType<typeof select> = select(
     [chart.firstPixel],
     [chart.secondPixel],

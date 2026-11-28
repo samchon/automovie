@@ -9,17 +9,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieSolidTraceObservation as Observation } from "./construction/AutoMovieSolidTraceObservation";
 import { solidTraceTrial } from "./construction/internal/solidTraceTrial";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /**
- * The meeting points of an intersection trace (`AutoMovieEngineSolidIntersection`):
- * Newton's method on the four equations `A(s, phi) = B(y, theta)` and the
- * parameter law, on one host face or across an atlas's faces where the host
- * point leaves one, each point's first and second rates in `t` by the implicit
- * function theorem, and the continuation step from one point to the next with
- * its halving.
+ * The meeting points of an intersection trace
+ * (`AutoMovieEngineSolidIntersection`): Newton's method on the four equations
+ * `A(s, phi) = B(y, theta)` and the parameter law, on one host face or across
+ * an atlas's faces where the host point leaves one, each point's first and
+ * second rates in `t` by the implicit function theorem, and the continuation
+ * step from one point to the next with its halving.
  */
 export namespace AutoMovieEngineSolidTraceSolve {
   /** Newton steps per solve. */
@@ -63,7 +63,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       guess[2],
       guess[3],
     ];
-    const budget: { left: number } = { left: SWITCHES };
+    const budget: ISolveBudget = { left: SWITCHES };
     for (let k: number = 0; k <= SWITCHES; k++) {
       const p: IAutoMovieSolidIntersection.IPoint | null = solveOn(
         part,
@@ -87,11 +87,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
           f,
           { budget: budget.left },
         );
-      const next: { face: number; u: number; v: number } | null = host.across(
-        f,
-        p.y,
-        p.theta,
-      );
+      const next: ISolveNext | null = host.across(f, p.y, p.theta);
       if (next === null)
         return Observation.fail(
           observation,
@@ -281,7 +277,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
     guess: Readonly<AutoMovieSolidChartVector4>,
     tolerance: number,
     face: number,
-    budget: { left: number },
+    budget: ISolveOnBudget,
     observation?: Observation.IState,
   ): IAutoMovieSolidIntersection.IPoint | null {
     if (observation !== undefined) {
@@ -295,20 +291,23 @@ export namespace AutoMovieEngineSolidTraceSolve {
       guess[2],
       guess[3],
     ];
-    const initialA: IJet | null = AutoMovieEngineSolidDomain.jet(part, x[0], x[1]);
+    const initialA: IJet | null = AutoMovieEngineSolidDomain.jet(
+      part,
+      x[0],
+      x[1],
+    );
     if (initialA === null)
       return Observation.fail(observation, "part-jet-unavailable", x, face, {
         budget: budget.left,
       });
-    const initialB: IAutoMovieSolidTraceTrialTrial | null =
-      solidTraceTrial(
-        host,
-        face,
-        x[2],
-        x[3],
-        budget.left > 0,
-        observation,
-      );
+    const initialB: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+      host,
+      face,
+      x[2],
+      x[3],
+      budget.left > 0,
+      observation,
+    );
     if (initialB === null)
       return Observation.fail(observation, "host-trial-unavailable", x, face, {
         part: initialA,
@@ -319,22 +318,21 @@ export namespace AutoMovieEngineSolidTraceSolve {
     x = [x[0], x[1], initialB.u, initialB.v];
     let a: IJet = initialA;
     let b: IJet = initialB.jet;
-    const residual: (
+    function residual(
       aj: IJet,
       bj: IJet,
       xs: AutoMovieSolidChartVector4,
-    ) => number[] = (
-      aj: IJet,
-      bj: IJet,
-      xs: AutoMovieSolidChartVector4,
-    ): number[] => [...sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
-    const size: (r: number[]) => number = (r: number[]): number =>
-      Math.hypot(...r);
+    ): number[] {
+      return [...sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
+    }
+    function size(r: number[]): number {
+      return Math.hypot(...r);
+    }
     let r: number[] = residual(a, b, x);
     let gap: number = size(r);
     Observation.hold(observation, gap, r, a, b, budget.left);
 
-    for (let step: number = 0; step < STEPS && !(gap <= tolerance); step++) {
+    for (let step: number = 0; step < STEPS && gap > tolerance; step++) {
       const J: number[][] = jacobian(a, b, law, t);
       if (observation?.meeting !== undefined && observation.meeting !== null)
         observation.meeting.jacobian = J;
@@ -360,7 +358,11 @@ export namespace AutoMovieEngineSolidTraceSolve {
           x[2] + k * dx[2]!,
           x[3] + k * dx[3]!,
         ];
-        const ay: IJet | null = AutoMovieEngineSolidDomain.jet(part, y[0], y[1]);
+        const ay: IJet | null = AutoMovieEngineSolidDomain.jet(
+          part,
+          y[0],
+          y[1],
+        );
         if (ay === null) {
           Observation.reject(
             observation,
@@ -370,15 +372,14 @@ export namespace AutoMovieEngineSolidTraceSolve {
           );
           continue;
         }
-        const by: IAutoMovieSolidTraceTrialTrial | null =
-          solidTraceTrial(
-            host,
-            currentFace,
-            y[2],
-            y[3],
-            budget.left > 0,
-            observation,
-          );
+        const by: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+          host,
+          currentFace,
+          y[2],
+          y[3],
+          budget.left > 0,
+          observation,
+        );
         if (by === null) continue;
         const mapped: AutoMovieSolidChartVector4 = [y[0], y[1], by.u, by.v];
         const ry: number[] = residual(ay, by.jet, mapped);
@@ -410,7 +411,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
           currentFace,
         );
     }
-    if (!(gap <= tolerance))
+    if (gap > tolerance)
       return Observation.fail(observation, "newton-iterations", x, currentFace);
 
     // One more Newton step past the tolerance, kept only if it does not
@@ -430,15 +431,14 @@ export namespace AutoMovieEngineSolidTraceSolve {
       ];
       const ay: IJet | null = AutoMovieEngineSolidDomain.jet(part, y[0], y[1]);
       if (ay !== null) {
-        const by: IAutoMovieSolidTraceTrialTrial | null =
-          solidTraceTrial(
-            host,
-            currentFace,
-            y[2],
-            y[3],
-            budget.left > 0,
-            observation,
-          );
+        const by: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+          host,
+          currentFace,
+          y[2],
+          y[3],
+          budget.left > 0,
+          observation,
+        );
         if (by !== null) {
           const mapped: AutoMovieSolidChartVector4 = [y[0], y[1], by.u, by.v];
           const polishedResidual: number[] = residual(ay, by.jet, mapped);
@@ -558,6 +558,20 @@ export namespace AutoMovieEngineSolidTraceSolve {
       rate2: rate2 as AutoMovieSolidChartVector4,
       angle: Math.asin(Math.min(1, sine)),
     };
+  }
+
+  interface ISolveBudget {
+    left: number;
+  }
+
+  interface ISolveNext {
+    face: number;
+    u: number;
+    v: number;
+  }
+
+  interface ISolveOnBudget {
+    left: number;
   }
 }
 

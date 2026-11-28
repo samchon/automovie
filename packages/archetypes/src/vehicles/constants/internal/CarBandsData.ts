@@ -1,8 +1,5 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../../core";
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCar } from "../../AutoMovieArchetypeCar";
 import { CAR_MODELS } from "../CAR_MODELS";
 
@@ -10,13 +7,20 @@ export namespace CarBandsData {
   /*
    * A band in degrees.
    */
-  export const deg = (
+  export function deg(
     minimum: number,
     maximum: number,
     source: string,
     provisional?: boolean,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("degrees", minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      "degrees",
+      minimum,
+      maximum,
+      source,
+      provisional,
+    );
+  }
 
   /*
    * Two hatchbacks read at their maker's specification pages.
@@ -131,7 +135,10 @@ export namespace CarBandsData {
    * The bands of the classes that are passenger cars.
    */
   export const CAR: Readonly<
-    Record<"seatHeight" | "steeringRatio" | "bootSwing", IAutoMovieArchetypeBand>
+    Record<
+      "seatHeight" | "steeringRatio" | "bootSwing",
+      IAutoMovieArchetypeBand
+    >
   > = {
     seatHeight: AutoMovieArchetypeBand.metres(
       0.127,
@@ -157,10 +164,11 @@ export namespace CarBandsData {
    * The seat height of the light commercial classes, read with the passenger-car
    * band.
    */
-  export const COMMERCIAL_SEAT: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
-    0.127,
-    0.405,
-    `${J1100}: class A seat height H30, 127 to 405 mm, applied to a light commercial vehicle until the standard's class B values are read`,
-    true,
-  );
+  export const COMMERCIAL_SEAT: IAutoMovieArchetypeBand =
+    AutoMovieArchetypeBand.metres(
+      0.127,
+      0.405,
+      `${J1100}: class A seat height H30, 127 to 405 mm, applied to a light commercial vehicle until the standard's class B values are read`,
+      true,
+    );
 }

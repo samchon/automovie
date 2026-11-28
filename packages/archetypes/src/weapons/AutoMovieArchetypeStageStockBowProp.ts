@@ -1,26 +1,30 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageStockBowProp as createStageStockBowPropImplementation } from "./internal/createStageStockBowProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
+import { createStageStockBowProp as createStageStockBowPropImplementation } from "./internal/createStageStockBowProp";
 
 /** Public operations for Auto Movie Archetype Stage Stock Bow Prop. */
 export namespace AutoMovieArchetypeStageStockBowProp {
   /**
    * Stock-mounted bow silhouette for screen staging.
    *
-   * A digital display model with a stock, visible spanning curve and posed actor
-   * contact marks.
+   * A digital display model with a stock, visible spanning curve and posed
+   * actor contact marks.
    *
    * @param params The scene identity and optional dimensions for the display
    *   silhouette.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageStockBowProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageStockBowProp.Affordance,
-  AutoMovieArchetypeStageStockBowProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageStockBowProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageStockBowProp.Affordance,
+    AutoMovieArchetypeStageStockBowProp.Dimension
+  > {
     return createStageStockBowPropImplementation(params, seed);
   }
 
@@ -52,4 +56,5 @@ export namespace AutoMovieArchetypeStageStockBowProp {
   export type IParams = Pick<
     AutoMovieArchetypeBow.IParams,
     "id" | "length" | "depth" | "brace" | "mass"
-  >;}
+  >;
+}

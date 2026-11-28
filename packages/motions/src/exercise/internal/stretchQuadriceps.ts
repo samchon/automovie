@@ -28,33 +28,31 @@ export function stretchQuadriceps(
 ): IAutoMovieVector3 {
   const m: IAutoMovieMotionHumanBody["measure"] = props.body.measure;
   // A segment hanging straight down, turned back by an angle.
-  const turned: (length: number, degrees: number) => IAutoMovieVector3 = (
-    length: number,
-    degrees: number,
-  ): IAutoMovieVector3 => {
+  function turned(length: number, degrees: number): IAutoMovieVector3 {
     const angle: number = (degrees * Math.PI) / 180;
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(props.forward, -Math.sin(angle) * length),
       { x: 0, y: -Math.cos(angle) * length, z: 0 },
     );
-  };
+  }
   const hanging: IAutoMovieVector3 = turned(m.thigh, 0);
   const reach: number = m.upperArm + m.forearm;
-  const ankle: (flexion: number, extension: number) => IAutoMovieVector3 = (
-    flexion: number,
-    extension: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function ankle(flexion: number, extension: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         props.hip,
         extension === 0 ? hanging : turned(m.thigh, extension),
       ),
       turned(m.shank, extension + flexion),
     );
-  const reached: (point: IAutoMovieVector3) => boolean = (
-    point: IAutoMovieVector3,
-  ): boolean =>
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, props.shoulder)) <= reach;
+  }
+  function reached(point: IAutoMovieVector3): boolean {
+    return (
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(point, props.shoulder),
+      ) <= reach
+    );
+  }
   const knee: number = Math.max(
     props.least,
     AutoMovieMotionHumanRange.limit(`${props.side}LowerLeg`, "flexion") ??

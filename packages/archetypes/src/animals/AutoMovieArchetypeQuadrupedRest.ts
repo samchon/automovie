@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
@@ -10,10 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedJoints } from "./AutoMovieArchetypeQuadrupedJoints";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
+import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
 import { QuadrupedPose } from "./quadruped/QuadrupedPose";
 import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
 import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
@@ -24,10 +25,10 @@ export namespace AutoMovieArchetypeQuadrupedRest {
   /**
    * Plans a symmetric sternal-rest cycle at fixed foot footprints.
    *
-   * Each terminal-bar cap keeps its source X/Z position and adjusts height
-   * for sole clearance as it rotates. The trunk determines the resting
-   * height. The declared carriers keep attached parts and contacts on their
-   * bones throughout the cycle. Descent reverses the authored rise geometry.
+   * Each terminal-bar cap keeps its source X/Z position and adjusts height for
+   * sole clearance as it rotates. The trunk determines the resting height. The
+   * declared carriers keep attached parts and contacts on their bones
+   * throughout the cycle. Descent reverses the authored rise geometry.
    *
    * @param animal Source rest model. Sample poses use independent records.
    * @param params Floor, clock, distal settings, phase windows and carriers.
@@ -36,33 +37,29 @@ export namespace AutoMovieArchetypeQuadrupedRest {
    * @throws {RangeError} If clock or geometry admission fails, or if a
    *   requested sample misses a foot goal or penetrates the floor.
    */
-  export function plan<
-    Id extends string,
-    Dimension extends string,
-  >(
+  export function plan<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,
     params: AutoMovieArchetypeQuadrupedRestPlan.IParams,
   ): AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension> {
     const floorY: number = params.floorY;
-    if (!Number.isFinite(floorY))
-      throw new RangeError("Rest floor height must be finite");
-    const lowering: number = positive(params.loweringSeconds, "loweringSeconds");
+    const lowering: number = positive(
+      params.loweringSeconds,
+      "loweringSeconds",
+    );
     const resting: number = params.restingSeconds;
     const rising: number = positive(params.risingSeconds, "risingSeconds");
     const pitch: number = params.restPitch;
     const tailAngle: number = params.tailDirection;
-    if (!(Math.abs(tailAngle) <= 180))
+    if (Math.abs(tailAngle) > 180)
       throw new RangeError(
         "Rest tail direction must be within [-180, 180] degrees",
       );
-    if (!Number.isFinite(resting) || resting < 0 || !(Math.abs(pitch) < 90))
+    if (resting < 0 || Math.abs(pitch) >= 90)
       throw new RangeError(
-        "Rest requires finite nonnegative hold time and |restPitch| < 90 degrees",
+        "Rest requires nonnegative hold time and |restPitch| < 90 degrees",
       );
     const riseStart: number = lowering + resting;
     const duration: number = riseStart + rising;
-    if (!Number.isFinite(duration))
-      throw new RangeError("Rest cycle duration must be finite");
     const windows: Record<
       "body" | "fore" | "hind",
       AutoMovieArchetypeQuadrupedRestPlan.IWindow
@@ -94,20 +91,20 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       AutoMovieArchetypeQuadrupedBody.Bone,
       IAutoMovieTransform
     > = prepared.read().frames;
-    const neutralTail: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      neutral.get("tail")!.rotation,
-      { x: 0, y: 1, z: 0 },
-    );
-    const tailTurn: IAutoMovieTransform["rotation"] = AutoMovieEngineMath.rotationBetween(
-      neutralTail,
-      {
+    const neutralTail: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(neutral.get("tail")!.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      });
+    const tailTurn: IAutoMovieTransform["rotation"] =
+      AutoMovieEngineMath.rotationBetween(neutralTail, {
         x: 0,
         y: -Math.cos((tailAngle * Math.PI) / 180),
         z: Math.sin((tailAngle * Math.PI) / 180),
-      },
-    );
-    const source: ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read> =
-      AutoMovieArchetypeQuadrupedJoints.read(animal.parts);
+      });
+    const source: ReturnType<typeof QuadrupedJoints.read> =
+      QuadrupedJoints.read(animal.parts);
     const parts: Map<string, IAutoMovieModelPart> = new Map(
       animal.parts.map(
         (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
@@ -119,10 +116,8 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
     for (const part of animal.parts) QuadrupedRestFloor(part, cells);
     const trunk: IAutoMovieModelPart = bar("trunk");
-    const restTurn: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
-      pitch,
-    );
+    const restTurn: IAutoMovieTransform["rotation"] =
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, pitch);
     const rotatedTrunk: IAutoMovieModelPart = {
       ...trunk,
       transform: AutoMovieArchetypeFrame.move(
@@ -145,7 +140,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
             ),
         ),
       );
-    if (!(lowRoot < highRoot))
+    if (lowRoot >= highRoot)
       throw new RangeError(
         "The actual trunk support does not lie below standing support",
       );
@@ -186,7 +181,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     function sample(
       seconds: number,
     ): AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, Dimension> {
-      if (!(seconds >= 0 && seconds <= duration))
+      if (seconds < 0 || seconds > duration)
         throw new RangeError(
           `Rest sample time must be in [0, ${duration}] seconds`,
         );
@@ -232,7 +227,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         const end: "fore" | "hind" = limb.endsWith("Fore") ? "fore" : "hind";
         const current: number = progress(u, windows[end]);
         const points: readonly IAutoMovieVector3[] = source.limbs[limb];
-        const angle: (index: 2 | 3) => number = (index: 2 | 3): number => {
+        function angle(index: 2 | 3): number {
           const vector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             points[index + 1]!,
             points[index]!,
@@ -244,7 +239,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
             Math.cos(neutralAngle - rest),
           );
           return rest + shortest * current;
-        };
+        }
         const distal: [number, number] = [angle(2), angle(3)];
         if (Math.cos(distal[1]) <= 0)
           throw new RangeError(`Rest requires a downward terminal ${limb} bar`);
@@ -276,13 +271,19 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         );
       }
       const tail: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.slerp(tailTurn, AutoMovieEngineQuaternion.identity(), body),
+        AutoMovieEngineQuaternion.slerp(
+          tailTurn,
+          AutoMovieEngineQuaternion.identity(),
+          body,
+        ),
         neutralTail,
       );
-      const axial: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal> =
-        new Map<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>([
-          ["tail", { kind: "direction", direction: tail }],
-        ]);
+      const axial: ReadonlyMap<
+        QuadrupedPosePlan.Axial,
+        QuadrupedPosePlan.Goal
+      > = new Map<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>([
+        ["tail", { kind: "direction", direction: tail }],
+      ]);
       const samplePose: QuadrupedPosePlan.ISample<Id, Dimension> =
         prepared.sample(limbs, root, axial);
       const joints: ReadonlyMap<
@@ -330,7 +331,9 @@ export namespace AutoMovieArchetypeQuadrupedRest {
           );
       }
       if (phase === "resting" && Math.abs(belly) > roundoff)
-        throw new RangeError(`Rest trunk misses its belly support by ${belly} m`);
+        throw new RangeError(
+          `Rest trunk misses its belly support by ${belly} m`,
+        );
       return {
         kind: "sternal",
         animal: posed,
@@ -353,7 +356,6 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       if (
         part === undefined ||
         part.transform === null ||
-        part.transform === undefined ||
         part.geometry.type !== "primitive" ||
         (part.geometry.shape.type !== "cylinder" &&
           part.geometry.shape.type !== "capsule")
@@ -368,8 +370,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
  * Admit a positive transition clock without supplying a biological duration.
  */
 function positive(value: number, name: string): number {
-  if (!Number.isFinite(value) || value <= 0)
-    throw new RangeError(`Rest ${name} must be finite and positive`);
+  if (value <= 0) throw new RangeError(`Rest ${name} must be positive`);
   return value;
 }
 
@@ -381,7 +382,7 @@ function window(
 ): AutoMovieArchetypeQuadrupedRestPlan.IWindow {
   const start: number = value.startShare;
   const end: number = value.endShare;
-  if (!(start >= 0 && end <= 1 && start < end))
+  if (start < 0 || end > 1 || start >= end)
     throw new RangeError("Rest movement windows require 0 <= start < end <= 1");
   return { startShare: start, endShare: end };
 }
@@ -395,7 +396,7 @@ function directions(
 ): readonly [number, number] {
   const a: number = value.thirdDegrees;
   const b: number = value.fourthDegrees;
-  if (!(Math.abs(a) <= 180 && Math.abs(b) < 90))
+  if (Math.abs(a) > 180 || Math.abs(b) >= 90)
     throw new RangeError(
       "Rest distal directions require |third| <= 180 and |fourth| < 90 degrees",
     );

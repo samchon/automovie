@@ -5,8 +5,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createFilmResponseRendererDouble } from "../../internal/createFilmResponseRendererDouble";
 import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
+import { createFilmResponseRendererDouble } from "../../internal/createFilmResponseRendererDouble";
 
 /**
  * Occlusion changes only indirect light: the patched lit materials multiply
@@ -52,9 +52,11 @@ export function test_render_scene_film_indirect_stage(): void {
       toneMapping: THREE.NoToneMapping,
       exposure: 1,
     });
-  const stage: AutoMovieRenderFilmIndirectStage = new AutoMovieRenderFilmIndirectStage();
-  const gate: () => number = (): number =>
-    stage.uniforms.uFilmOcclusionOn!.value;
+  const stage: AutoMovieRenderFilmIndirectStage =
+    new AutoMovieRenderFilmIndirectStage();
+  function gate(): number {
+    return stage.uniforms.uFilmOcclusionOn!.value;
+  }
   let inside: number = -1;
   stage.draw(
     {
@@ -81,7 +83,8 @@ export function test_render_scene_film_indirect_stage(): void {
   );
 
   // 2. After the occlusion chunk, indirect terms only.
-  const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(lit);
+  const shader: IAutoMovieRenderMaterialShaderSource =
+    compileMaterialShaderSource(lit);
   const at: number = shader.fragmentShader.indexOf("autoMovieFilmVisibility =");
   TestValidator.predicate(
     "visibility multiplies only indirect light, after the light loop and the occlusion map",

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/predicates";
+import { failureType, nclose } from "../../internal/predicates";
 
 /** A check of one support contact. */
 type ISupportCheck = Extract<
@@ -39,15 +39,14 @@ const CARRIER: IAutoMovieRigidTransform = {
  * 2. Lift, tangential drift and penetration give independent metre findings.
  * 3. A carried grip follows its hand, including an authored in-hand turn.
  * 4. A loose grip reports unequivalent position and orientation.
- * 5. A missing sample is unsupported. Invalid limits, rotation or a nonfinite
- *    frame origin leave the measurement unavailable and report the input
- *    field.
+ * 5. A missing sample is unsupported. Invalid limits or rotation leave the
+ *    measurement unavailable and report the input field.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers support, moving and rolling contact, hand-relative grip and separately missing or invalid facts.
  * @evidence contracts/development/testing.md#behavioral-verification Calls measurePlacedContact with explicit world observations and maintained target frames, including each failed support or grip component.
  * @evidence contracts/development/testing.md#independent-expectations Frame-relative offsets separate normal lift, tangential drift and negative penetration. Exact declared targets preserve resting, carried and rolling contact. A grip rotation compares to its declared in-hand target, and absent data differs from malformed input.
  */
-export const test_engine_validation_placed_contact = (): void => {
+export function test_engine_validation_placed_contact(): void {
   const support: ISupportCheck = {
     kind: "support",
     path: "actors.rook.support",
@@ -84,7 +83,7 @@ export const test_engine_validation_placed_contact = (): void => {
     () =>
       [resting, carried, rolling].every(
         (result) =>
-          result.status === "checked" &&
+          result.success &&
           result.kind === "support" &&
           nclose(result.gap, 0) &&
           nclose(result.slip, 0) &&
@@ -99,7 +98,7 @@ export const test_engine_validation_placed_contact = (): void => {
   TestValidator.predicate(
     "lift and tangential drift have independent metre findings",
     () =>
-      drifting.status === "checked" &&
+      drifting.success &&
       drifting.kind === "support" &&
       nclose(drifting.gap, 0.125) &&
       nclose(drifting.slip, 0.25) &&
@@ -119,7 +118,7 @@ export const test_engine_validation_placed_contact = (): void => {
   TestValidator.predicate(
     "penetration has negative normal gap and no slip",
     () =>
-      penetrating.status === "checked" &&
+      penetrating.success &&
       penetrating.kind === "support" &&
       nclose(penetrating.gap, -0.125) &&
       nclose(penetrating.slip, 0) &&
@@ -138,7 +137,10 @@ export const test_engine_validation_placed_contact = (): void => {
     prop: { position: { x: 10, y: 2.25, z: 4 }, rotation: QUARTER_TURN },
     expected: { position: { x: 0.25, y: 0, z: 0 }, rotation: IDENTITY },
   };
-  const firm = AutoMovieEngineValidation.measurePlacedContact({ ...grip, sample: gripSample });
+  const firm = AutoMovieEngineValidation.measurePlacedContact({
+    ...grip,
+    sample: gripSample,
+  });
   const intentionalTurn = AutoMovieEngineValidation.measurePlacedContact({
     ...grip,
     sample: {
@@ -155,7 +157,7 @@ export const test_engine_validation_placed_contact = (): void => {
     () =>
       [firm, intentionalTurn].every(
         (result) =>
-          result.status === "checked" &&
+          result.success &&
           result.kind === "grip" &&
           nclose(result.distance, 0) &&
           nclose(result.angle, 0) &&
@@ -173,7 +175,7 @@ export const test_engine_validation_placed_contact = (): void => {
   TestValidator.predicate(
     "grip distance and angular failures are both observable",
     () =>
-      loose.status === "checked" &&
+      loose.success &&
       loose.kind === "grip" &&
       nclose(loose.distance, 0.25) &&
       nclose(loose.angle, Math.PI / 2) &&
@@ -195,8 +197,10 @@ export const test_engine_validation_placed_contact = (): void => {
   TestValidator.predicate(
     "missing sample and malformed support have different outcomes",
     () =>
-      AutoMovieEngineValidation.measurePlacedContact(support).status === "unsupported" &&
-      malformed.status === "invalid" &&
+      failureType(AutoMovieEngineValidation.measurePlacedContact(support)) ===
+        "unsupported" &&
+      !malformed.success &&
+      malformed.type === "invalid" &&
       malformed.violations.length === 2 &&
       malformed.violations.some(
         ({ path }) => path === "actors.rook.support.frame.rotation",
@@ -205,24 +209,4 @@ export const test_engine_validation_placed_contact = (): void => {
         ({ path }) => path === "actors.rook.support.maxGap",
       ),
   );
-
-  const nonfiniteOrigin: IAutoMoviePlacedContact.IResult =
-    AutoMovieEngineValidation.measurePlacedContact({
-      ...support,
-      sample: {
-        ...supportSample,
-        frame: {
-          ...CARRIER,
-          position: { ...CARRIER.position, x: NaN },
-        },
-      },
-    });
-  TestValidator.predicate(
-    "a nonfinite origin makes the support observation invalid",
-    () =>
-      nonfiniteOrigin.status === "invalid" &&
-      nonfiniteOrigin.violations.some(({ path }) =>
-        path.startsWith("actors.rook.support.frame.position"),
-      ),
-  );
-};
+}

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { triangleIndicesOf } from "./triangleIndicesOf";
 
 /*
@@ -18,9 +19,9 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * a surface envelope and not a closed-volume test.
  *
  * The mesh is copied into the index at creation, so later caller mutations
- * never change an answer. Creation throws on an invalid axis, a malformed index
- * buffer, a non-finite position, or projected area or extent arithmetic that
- * overflows; a query throws on a non-finite coordinate or depth.
+ * never change an answer. Creation throws on a malformed index buffer or on
+ * projected area or extent arithmetic that overflows; a query throws on
+ * unrepresentable interpolation or depth.
  * Parameter mesh: Resident surface, snapshotted.
  * Parameter axis: Depth axis.
  * Returns: The depth query.
@@ -29,15 +30,10 @@ export function createMeshDepthSampler(
   mesh: IAutoMovieMesh,
   axis: "x" | "y" | "z",
 ): IAutoMovieCreateMeshDepthSampler.IResult {
-  if (axis !== "x" && axis !== "y" && axis !== "z")
-    throw new Error("A depth sampling axis must be X, Y or Z.");
   const axes: readonly number[] = { x: [1, 2, 0], y: [2, 0, 1], z: [0, 1, 2] }[
     axis
   ];
   const indices: number[] = triangleIndicesOf(mesh, "Depth sampling");
-  for (const value of mesh.positions)
-    if (!Number.isFinite(value))
-      throw new Error("Depth sampling needs finite mesh positions.");
   const triangles: IProjectedTriangle[] = [];
   let minU: number = Infinity;
   let minV: number = Infinity;
@@ -55,13 +51,22 @@ export function createMeshDepthSampler(
       c.push(mesh.positions[3 * indices[i + 2]! + component]!);
     }
     // Differences and products of finite corners can overflow binary64.
-    const first: number = (b[0]! - a[0]!) * (c[1]! - a[1]!);
-    const second: number = (b[1]! - a[1]!) * (c[0]! - a[0]!);
+    const edges: readonly number[] = [
+      b[0]! - a[0]!,
+      c[1]! - a[1]!,
+      b[1]! - a[1]!,
+      c[0]! - a[0]!,
+    ];
+    const first: number = edges[0]! * edges[1]!;
+    const second: number = edges[2]! * edges[3]!;
     const area: number = first - second;
+    // Detects overflow of this code's own projected area, not an invalid
+    // input, at each operation before infinities can meet.
     if (
-      !Number.isFinite(first) ||
-      !Number.isFinite(second) ||
-      !Number.isFinite(area)
+      edges.some(overflowsBinary64) ||
+      overflowsBinary64(first) ||
+      overflowsBinary64(second) ||
+      overflowsBinary64(area)
     )
       throw new Error("Projected triangle arithmetic must remain finite.");
     if (area === 0) continue;
@@ -71,22 +76,26 @@ export function createMeshDepthSampler(
     minV = Math.min(minV, a[1]!, b[1]!, c[1]!);
     maxV = Math.max(maxV, a[1]!, b[1]!, c[1]!);
   }
+  // Detects overflow of this code's own extent differences, not an invalid
+  // input.
   if (
     triangles.length !== 0 &&
-    (!Number.isFinite(maxU - minU) || !Number.isFinite(maxV - minV))
+    (maxU - minU === Infinity || maxV - minV === Infinity)
   )
     throw new Error("Projected mesh extent must remain finite.");
   const resolution: number = 32;
-  const cellU = (u: number): number =>
-    Math.min(
+  function cellU(u: number): number {
+    return Math.min(
       resolution - 1,
       Math.floor(resolution * ((u - minU) / (maxU - minU))),
     );
-  const cellV = (v: number): number =>
-    Math.min(
+  }
+  function cellV(v: number): number {
+    return Math.min(
       resolution - 1,
       Math.floor(resolution * ((v - minV) / (maxV - minV))),
     );
+  }
   const bins: Map<number, IProjectedTriangle[]> = new Map();
   for (const triangle of triangles) {
     const { a, b, c } = triangle;
@@ -110,25 +119,30 @@ export function createMeshDepthSampler(
     u: number,
     v: number,
   ): IAutoMovieCreateMeshDepthSampler.IDepthRange | null => {
-    if (!Number.isFinite(u) || !Number.isFinite(v))
-      throw new Error("Depth query coordinates must be finite.");
     if (u < minU || u > maxU || v < minV || v > maxV) return null;
     let minimum: number = Infinity;
     let maximum: number = -Infinity;
     for (const { a, b, c, area } of bins.get(
       cellU(u) * resolution + cellV(v),
     ) ?? []) {
-      const beta: number =
-        ((u - a[0]!) * (c[1]! - a[1]!) - (v - a[1]!) * (c[0]! - a[0]!)) / area;
-      const gamma: number =
-        ((b[0]! - a[0]!) * (v - a[1]!) - (b[1]! - a[1]!) * (u - a[0]!)) / area;
-      const sum: number = beta + gamma;
-      if (
-        !Number.isFinite(beta) ||
-        !Number.isFinite(gamma) ||
-        !Number.isFinite(sum)
-      )
+      // Coordinate differences stay inside the finite projected extent.
+      const products: readonly number[] = [
+        (u - a[0]!) * (c[1]! - a[1]!),
+        (v - a[1]!) * (c[0]! - a[0]!),
+        (b[0]! - a[0]!) * (v - a[1]!),
+        (b[1]! - a[1]!) * (u - a[0]!),
+      ];
+      // Detects overflow of this code's own barycentric products, not an
+      // invalid input, before opposite infinities can meet.
+      if (products.some(overflowsBinary64))
         throw new Error("Projected depth interpolation must remain finite.");
+      const beta: number = (products[0]! - products[1]!) / area;
+      const gamma: number = (products[2]! - products[3]!) / area;
+      // Detects overflow of this code's own barycentric weights, not an
+      // invalid input.
+      if (overflowsBinary64(beta) || overflowsBinary64(gamma))
+        throw new Error("Projected depth interpolation must remain finite.");
+      const sum: number = beta + gamma;
       if (beta < -1e-10 || gamma < -1e-10 || sum > 1 + 1e-10) continue;
       const terms: readonly number[] = [
         a[2]! * (1 - beta - gamma),
@@ -136,7 +150,9 @@ export function createMeshDepthSampler(
         c[2]! * gamma,
       ];
       const depth: number = terms[0]! + terms[1]! + terms[2]!;
-      if (!Number.isFinite(depth))
+      // Detects overflow of this code's own interpolation, not an invalid
+      // input, including a term that overflowed before the sum.
+      if (terms.some(overflowsBinary64) || overflowsBinary64(depth))
         throw new Error("Interpolated surface depth must remain finite.");
       minimum = Math.min(minimum, depth);
       maximum = Math.max(maximum, depth);

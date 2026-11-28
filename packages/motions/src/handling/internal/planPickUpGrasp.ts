@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -59,7 +62,7 @@ export function planPickUpGrasp(
     context.entry.holds[side === "left" ? "right" : "left"] ===
     context.params.prop;
   const lift: number = context.params.lift ?? (steadied ? 0 : 0.1);
-  if (!(lift >= 0)) throw new Error("A pick up lifts a non-negative height");
+  if (lift < 0) throw new Error("A pick up lifts a non-negative height");
   if (steadied && lift > 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -94,8 +97,16 @@ export function planPickUpGrasp(
   // entry lowered, turned or stepped, and how it carries the lift
   // (`pickUpStance`).
 
-  const original = pickUpStance(context, side, lift, authored, carried, interception?.frame);
-  const collider = authored.colliders.length === 1 ? authored.colliders[0] : undefined;
+  const original = pickUpStance(
+    context,
+    side,
+    lift,
+    authored,
+    carried,
+    interception?.frame,
+  );
+  const collider =
+    authored.colliders.length === 1 ? authored.colliders[0] : undefined;
   const fixable =
     interception === undefined &&
     !steadied &&
@@ -105,7 +116,13 @@ export function planPickUpGrasp(
     collider?.shape.kind === "capsule" &&
     Math.abs(authored.width - 2 * collider.shape.radius) < 1e-8;
   const first = fixable
-    ? HumanGrip.close(body, side, authored.grip, original.found.chosen.shown, authored.colliders)
+    ? HumanGrip.close(
+        body,
+        side,
+        authored.grip,
+        original.found.chosen.shown,
+        authored.colliders,
+      )
     : undefined;
   const aperture = HumanPrehension.aperture(authored.width);
   const candidate =
@@ -126,8 +143,18 @@ export function planPickUpGrasp(
       carried,
       interception?.frame,
     );
-    const held = HumanGrip.close(body, side, authored.grip, settled.found.chosen.shown, authored.colliders);
-    const corrected = candidate.close(settled.found.chosen.shown, held.joints, aperture);
+    const held = HumanGrip.close(
+      body,
+      side,
+      authored.grip,
+      settled.found.chosen.shown,
+      authored.colliders,
+    );
+    const corrected = candidate.close(
+      settled.found.chosen.shown,
+      held.joints,
+      aperture,
+    );
     if (corrected !== undefined) {
       chosenStance = settled;
       fingers = corrected;
@@ -152,8 +179,9 @@ export function planPickUpGrasp(
   // shows the hand, and the use's pose is built from that hand. Its key
   // follows the grasp's and the lift's (`pickUpSearch`); the next
   // action's demands after it are judged by that action's own plan.
-  const unmet: number = chosen.judged[lift > 0 ? 2 : 1] ?? Number.NaN;
-  if (context.params.use !== undefined && !(unmet <= StrikingRoll.MISS))
+  // A key the search never built leaves its demand wholly unmet.
+  const unmet: number = chosen.judged[lift > 0 ? 2 : 1] ?? Infinity;
+  if (context.params.use !== undefined && unmet > StrikingRoll.MISS)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "use",
@@ -185,7 +213,10 @@ export function planPickUpGrasp(
     way,
   );
 
-  const closed = fingers ?? HumanGrip.close(body, side, target.grip, chosen.shown, target.colliders).joints;
+  const closed =
+    fingers ??
+    HumanGrip.close(body, side, target.grip, chosen.shown, target.colliders)
+      .joints;
   const open: IAutoMovieMotionHumanPosture["joints"] = HumanPreshape.open(
     body,
     side,
@@ -205,7 +236,9 @@ export function planPickUpGrasp(
     HumanPrehension.duration(
       context.skill,
       context.random("reach"),
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(grasp.point, entry.worldPosition)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(grasp.point, entry.worldPosition),
+      ),
       target.width,
     );
   if (carried !== undefined)
@@ -236,10 +269,10 @@ export function planPickUpGrasp(
   /*
    * Add the support's remaining displacement as the fingers close, then brake.
    */
-  const interceptionOffset = (
+  function interceptionOffset(
     velocity: IAutoMovieVector3,
     at: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const elapsed: number = at - reach;
     const load: number = Math.min(pickUp.LOAD, elapsed);
     return AutoMovieEngineVector3.scale(
@@ -248,13 +281,15 @@ export function planPickUpGrasp(
         ? elapsed * AutoMovieMotionInterval.progress(peak, 1, at / reach)
         : load * (1 - load / (2 * pickUp.LOAD)),
     );
-  };
+  }
   const shapes: Parameters<typeof HumanPrehension.shape>[0] = {
     entry: HumanGrip.fingers(context.entry.pose, side),
     open,
     closed,
   };
-  let digitCourse: ((share: number) => IAutoMovieMotionHumanPosture["joints"]) | undefined;
+  let digitCourse:
+    | ((share: number) => IAutoMovieMotionHumanPosture["joints"])
+    | undefined;
   const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
     HumanPrehension.prepareShape(shapes, peak);
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
@@ -340,12 +375,15 @@ export function planPickUpGrasp(
       } else if (t <= end) {
         const k: number =
           rising && rise > 0
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, (t - liftOff) / rise)))
+            ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                Math.min(1, Math.max(0, (t - liftOff) / rise)),
+              )
             : 0;
         if (k > 0)
           base = raisedAt(1 - (1 - raise.share) * k, k, resolution, projection);
       } else {
-        const m: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / up);
+        const m: number =
+          1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / up);
         base = rising
           ? raisedAt(raise.share * m, m, resolution, projection)
           : lowered!.at(m, resolution, projection);
@@ -353,7 +391,7 @@ export function planPickUpGrasp(
       /*
        * The wrist's transport, lift and optional conveyor displacement.
        */
-      const point = (at: number): IAutoMovieVector3 => {
+      function point(at: number): IAutoMovieVector3 {
         const wrist: IAutoMovieVector3 =
           at < reach
             ? transport.wrist(at)
@@ -363,13 +401,18 @@ export function planPickUpGrasp(
                   grasp.point.y +
                   (rise > 0
                     ? lift *
-                      AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (at - liftOff) / rise))
+                      AutoMovieEngineMotionSampling.minimumJerkShare(
+                        Math.min(1, (at - liftOff) / rise),
+                      )
                     : 0),
               };
         return interception === undefined
           ? wrist
-          : AutoMovieEngineVector3.add(wrist, interceptionOffset(interception.velocity, at));
-      };
+          : AutoMovieEngineVector3.add(
+              wrist,
+              interceptionOffset(interception.velocity, at),
+            );
+      }
 
       // The posture with the fingers shaped as they are at the second, and
       // the arm's goal the transport's before the grip and the grip's after.
@@ -422,34 +465,53 @@ export function planPickUpGrasp(
     after: "angles",
   });
 
-
   if (preparedDigits === undefined) return coursed;
   const fit = preparedDigits;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds, channels, resolution, projection, evaluation,
+    seconds,
+    channels,
+    resolution,
+    projection,
+    evaluation,
   ) => {
-    const laid = coursed.posture(seconds, channels, resolution, projection, evaluation);
+    const laid = coursed.posture(
+      seconds,
+      channels,
+      resolution,
+      projection,
+      evaluation,
+    );
     const digits = digitCourse?.(seconds / reach);
-    return digits === undefined ? laid : {
-      ...laid,
-      joints: { ...laid.joints, ...digits },
-    };
+    return digits === undefined
+      ? laid
+      : {
+          ...laid,
+          joints: { ...laid.joints, ...digits },
+        };
   };
-  const cannotGrip = (): AutoMovieMotionHumanRefusal => new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "grip",
-    value: context.params.handle,
-    reason: "the displayed finger path cannot reach this power grip within the hand's clearance and aperture",
-    fix: "move the handle outside the hand's sweep or author its approach from a clearer side",
-  });
+  function cannotGrip(): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "grip",
+      value: context.params.handle,
+      reason:
+        "the displayed finger path cannot reach this power grip within the hand's clearance and aperture",
+      fix: "move the handle outside the hand's sweep or author its approach from a clearer side",
+    });
+  }
   return {
     ...coursed,
     posture,
     prepare: () => {
       coursed.prepare?.();
       digitCourse = undefined;
-      const world = (share: number) => poseBones(body, resolveHumanPosture(body, posture(share * reach)));
+      function world(share: number) {
+        return poseBones(
+          body,
+          resolveHumanPosture(body, posture(share * reach)),
+        );
+      }
       const cache = new Map<number, IAutoMovieMotionHumanHand.IWrist>();
       const frames = fit.course({
         closed,
@@ -460,7 +522,10 @@ export function planPickUpGrasp(
           const old = cache.get(share);
           if (old !== undefined) return old;
           const hand = world(share).get(handBone)!;
-          const at = { point: hand.worldPosition, rotation: hand.worldRotation };
+          const at = {
+            point: hand.worldPosition,
+            rotation: hand.worldRotation,
+          };
           cache.set(share, at);
           return at;
         },
@@ -477,5 +542,4 @@ export function planPickUpGrasp(
         throw cannotGrip();
     },
   };
-
 }

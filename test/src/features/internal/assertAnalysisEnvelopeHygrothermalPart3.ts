@@ -42,70 +42,6 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
     overrides?: Partial<IAutoMovieSpaceAirRequest>,
   ) => IAutoMovieAnalysisRun,
 ): void {
-  for (const value of [NaN, Infinity, Number.NEGATIVE_INFINITY]) {
-    TestValidator.predicate(
-      `nonfinite indoor humidity is refused for ${value}`,
-      throwsError(
-        (): ReturnType<typeof study> =>
-          study({ indoor: { airTemperature: 20, relativeHumidity: value } }),
-        "indoor relative humidity",
-      ),
-    );
-    for (const field of ["area", "interiorFilm", "exteriorFilm"] as const)
-      TestValidator.predicate(
-        `nonfinite assembly ${field} is refused for ${value}`,
-        throwsError(
-          (): ReturnType<typeof study> =>
-            study({ assemblies: [{ ...wall, [field]: value }] }),
-          `${field} must be a finite number`,
-        ),
-      );
-    for (const field of ["thickness", "conductivity"] as const)
-      TestValidator.predicate(
-        `nonfinite layer ${field} is refused for ${value}`,
-        throwsError(
-          (): ReturnType<typeof study> =>
-            study({
-              assemblies: [
-                {
-                  ...wall,
-                  layers: [
-                    {
-                      id: "core",
-                      thickness: 0.1,
-                      conductivity: 1,
-                      [field]: value,
-                    },
-                  ],
-                },
-              ],
-            }),
-          `${field} must be a finite number`,
-        ),
-      );
-    for (const [field, label] of [
-      ["length", "length"],
-      ["linearTransmittance", "linear transmittance"],
-    ] as const)
-      TestValidator.predicate(
-        `nonfinite bridge ${label} is refused for ${value}`,
-        throwsError(
-          (): ReturnType<typeof study> =>
-            study({
-              bridges: [
-                {
-                  id: "b",
-                  assembly: "wall",
-                  linearTransmittance: 0.1,
-                  length: 1,
-                  [field]: value,
-                },
-              ],
-            }),
-          `${label} must be a finite number`,
-        ),
-      );
-  }
   TestValidator.equals(
     "every malformed study is refused at its own message",
     namedFacts([
@@ -197,7 +133,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                 assemblies: [{ ...wall, interiorFilm: 0 }],
                 bridges: [],
               }),
-            "interiorFilm must be a finite number above zero",
+            "interiorFilm must be above zero",
           ),
       ],
       [
@@ -208,7 +144,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
               thermal: IAutoMovieAnalysisRun;
               moisture: IAutoMovieAnalysisRun;
             } => study({ assemblies: [{ ...wall, area: -1 }], bridges: [] }),
-            "area must be a finite number above zero",
+            "area must be above zero",
           ),
       ],
       [
@@ -262,7 +198,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                 ],
                 bridges: [],
               }),
-            "conductivity must be a finite number above zero",
+            "conductivity must be above zero",
           ),
       ],
       [
@@ -331,7 +267,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                   },
                 ],
               }),
-            "linear transmittance must be a finite number at or above zero",
+            "linear transmittance must be at or above zero",
           ),
       ],
       [
@@ -352,7 +288,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
                   },
                 ],
               }),
-            "length must be a finite number above zero",
+            "length must be above zero",
           ),
       ],
       [
@@ -395,7 +331,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
         (): boolean =>
           throwsError(
             (): IAutoMovieAnalysisRun => air({ volume: 0 }),
-            "space volume must be a finite number above zero",
+            "space volume must be above zero",
           ),
       ],
       [
@@ -403,7 +339,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
         (): boolean =>
           throwsError(
             (): IAutoMovieAnalysisRun => air({ supplyFlow: -1 }),
-            "supply flow must be null or a finite number",
+            "supply flow must be null or at or above zero",
           ),
       ],
       [
@@ -419,7 +355,7 @@ export function assertAnalysisEnvelopeHygrothermalPart3(
         (): boolean =>
           throwsError(
             (): IAutoMovieAnalysisRun => air({ occupantCarbonDioxide: -1 }),
-            "occupantCarbonDioxide must be a finite number at or above zero",
+            "occupantCarbonDioxide must be at or above zero",
           ),
       ],
       [

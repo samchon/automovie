@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type GroomingPropDraw } from "./internal/GroomingPropDraw";
 import { createLipstick as createLipstickImplementation } from "./internal/createLipstick";
 
@@ -7,30 +7,35 @@ export namespace AutoMovieArchetypeLipstick {
   /**
    * Build a horizontal lipstick case with its exposed bullet facing `+Z`.
    *
-   * The case starts at Z zero. The bullet extends the final 0.015 metres
-   * and its tip is the axial `face`.
+   * The case starts at Z zero. The bullet extends the final 0.015 metres and
+   * its tip is the axial `face`.
    *
-   * @param params Optional scene ID and finite length, case diameter as `width` or mass
-   *   admitted by the bands. The ID defaults to `careItem`.
-   * @param seed Numeric seed for omitted values. Omit it for
-   *   0.074 metres long, 0.021 metres in
-   *   case diameter and 0.02 kilograms.
+   * @param params Optional scene ID and length, case diameter as `width` or
+   *   mass admitted by the bands. The ID defaults to `careItem`.
+   * @param seed Numeric seed for omitted values. Omit it for 0.074 metres long,
+   *   0.021 metres in case diameter and 0.02 kilograms.
    * @returns The case's round precision grip and axial tip contact.
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
-  export function create(params?: Pick<
-    GroomingPropDraw.IParams,
-    "id" | "length" | "width" | "mass"
-  >, seed?: number): AutoMovieArchetype<AutoMovieArchetypeLipstick.Affordance, AutoMovieArchetypeLipstick.Dimension> {
+  export function create(
+    params?: Pick<GroomingPropDraw.IParams, "id" | "length" | "width" | "mass">,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeLipstick.Affordance,
+    AutoMovieArchetypeLipstick.Dimension
+  > {
     return createLipstickImplementation(params, seed);
   }
 
   /**
-   * Precision `grip` across the case and axial `face` at the exposed bullet tip.
+   * Precision `grip` across the case and axial `face` at the exposed bullet
+   * tip.
    */
   export type Affordance = "face" | "grip";
 
   /**
-   * Overall length and case diameter as `width` in metres. Mass is in kilograms.
+   * Overall length and case diameter as `width` in metres. Mass is in
+   * kilograms.
    */
-  export type Dimension = "length" | "mass" | "width";}
+  export type Dimension = "length" | "mass" | "width";
+}

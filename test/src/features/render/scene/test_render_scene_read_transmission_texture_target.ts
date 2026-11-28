@@ -20,17 +20,7 @@ export async function test_render_scene_read_transmission_texture_target(): Prom
   const THREE: typeof import("three") = await import("three");
   const camera: import("three").PerspectiveCamera =
     new THREE.PerspectiveCamera();
-  const facts: (
-    capabilities: string[],
-    samples?: number,
-  ) => {
-    getCurrentViewport: (
-      target: InstanceType<typeof import("three").Vector4>,
-    ) => import("three").Vector4;
-    transmissionResolutionScale: number;
-    capabilities: { samples: number };
-    extensions: { has: (name: string) => boolean };
-  } = (
+  function facts(
     capabilities: string[],
     samples: number = 0,
   ): {
@@ -40,26 +30,31 @@ export async function test_render_scene_read_transmission_texture_target(): Prom
     transmissionResolutionScale: number;
     capabilities: { samples: number };
     extensions: { has: (name: string) => boolean };
-  } => ({
-    getCurrentViewport: (
-      target: InstanceType<typeof THREE.Vector4>,
-    ): import("three").Vector4 => target.set(0, 0, 7, 5),
-    transmissionResolutionScale: 0.5,
-    capabilities: { samples },
-    extensions: { has: (name: string): boolean => capabilities.includes(name) },
-  });
-  const readTransmissionTarget = (
+  } {
+    return {
+      getCurrentViewport: (
+        target: InstanceType<typeof THREE.Vector4>,
+      ): import("three").Vector4 => target.set(0, 0, 7, 5),
+      transmissionResolutionScale: 0.5,
+      capabilities: { samples },
+      extensions: {
+        has: (name: string): boolean => capabilities.includes(name),
+      },
+    };
+  }
+  function readTransmissionTarget(
     owner: string,
     transmissionScope: string,
     renderer: ReturnType<typeof facts>,
     camera: import("three").Camera,
-  ): import("@automovie/interface").IAutoMovieRenderTextureTarget =>
-    AutoMovieRenderSceneTexture.readTransmissionTarget({
+  ): import("@automovie/interface").IAutoMovieRenderTextureTarget {
+    return AutoMovieRenderSceneTexture.readTransmissionTarget({
       owner,
       transmissionScope,
       renderer,
       camera,
     });
+  }
 
   TestValidator.equals(
     "byte capability fallback",
@@ -82,18 +77,13 @@ export async function test_render_scene_read_transmission_texture_target(): Prom
   ])
     TestValidator.equals(
       "either half-float capability",
-      readTransmissionTarget(
-        "view",
-        "shot",
-        facts([capability], 8),
-        camera,
-      ).formats,
+      readTransmissionTarget("view", "shot", facts([capability], 8), camera)
+        .formats,
       ["rgba16f"],
     );
   TestValidator.equals(
     "actual requested sample population",
-    readTransmissionTarget("view", "shot", facts([], 8), camera)
-      .samples,
+    readTransmissionTarget("view", "shot", facts([], 8), camera).samples,
     8,
   );
   TestValidator.equals(
@@ -122,18 +112,8 @@ export async function test_render_scene_read_transmission_texture_target(): Prom
   TestValidator.equals(
     "camera viewport overrides the renderer",
     [
-      readTransmissionTarget(
-        "view",
-        "shot",
-        facts([]),
-        cameraViewport,
-      ).width,
-      readTransmissionTarget(
-        "view",
-        "shot",
-        facts([]),
-        cameraViewport,
-      ).height,
+      readTransmissionTarget("view", "shot", facts([]), cameraViewport).width,
+      readTransmissionTarget("view", "shot", facts([]), cameraViewport).height,
     ],
     [6, 4],
   );

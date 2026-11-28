@@ -1,8 +1,7 @@
 import type * as THREE from "three";
+
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
 import { applyReliefWeights as applyReliefWeightsImplementation } from "./reliefWeightShading/internal/applyReliefWeights";
-import { reliefWeightVertex as reliefWeightVertexImplementation } from "./reliefWeightShading/internal/reliefWeightVertex";
-import { reliefWeightFragment as reliefWeightFragmentImplementation } from "./reliefWeightShading/internal/reliefWeightFragment";
 import { createReliefWeightShaderPatch as createReliefWeightShaderPatchImplementation } from "./reliefWeightShading/internal/createReliefWeightShaderPatch";
 
 /** Public operations for Auto Movie Render Relief Weight Shading. */
@@ -14,13 +13,20 @@ export namespace AutoMovieRenderReliefWeightShading {
     /** Adds relief interpolation and normal modulation to this shader. */
     apply: (
       /** The source and uniform cells this patch mutates in place. */
-      shader: Pick<IAutoMovieRenderMaterialShaderSource, "vertexShader" | "fragmentShader" | "uniforms">,
+      shader: Pick<
+        IAutoMovieRenderMaterialShaderSource,
+        "vertexShader" | "fragmentShader" | "uniforms"
+      >,
     ) => void;
   };
 
-  /** Create the compile-hook operation that applies relief-weight shader changes. */
-  export const createShaderPatch: () => IShaderPatch = (): IShaderPatch =>
-    createReliefWeightShaderPatchImplementation();
+  /**
+   * Create the compile-hook operation that applies relief-weight shader
+   * changes.
+   */
+  export function createShaderPatch(): IShaderPatch {
+    return createReliefWeightShaderPatchImplementation();
+  }
 
   /**
    * Scale a material's normal-map slopes by each vertex's relief weight (the
@@ -32,23 +38,5 @@ export namespace AutoMovieRenderReliefWeightShading {
    */
   export function apply(material: THREE.Material): void {
     applyReliefWeightsImplementation(material);
-  }
-
-  /**
-   * Interpolate the mesh's reliefWeight attribute into the fragment stage. The
-   * owning mesh supplies the attribute; this transformation adds no fallback
-   * value that could conceal an absent per-vertex input.
-   */
-  export function vertex(vertexShader: string): string {
-    return reliefWeightVertexImplementation(vertexShader);
-  }
-
-  /**
-   * Multiply base normal-map slopes by interpolated relief after their native
-   * scale. The native chunk is expanded only when still present; a shader with no
-   * scale boundary is refused rather than leaving the material unmodified.
-   */
-  export function fragment(fragmentShader: string): string {
-    return reliefWeightFragmentImplementation(fragmentShader);
   }
 }

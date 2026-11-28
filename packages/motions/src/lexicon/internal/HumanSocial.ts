@@ -9,12 +9,12 @@ import type {
 import { motionManner } from "../../compose/internal/motionManner";
 import { handToFace } from "../../daily/internal/handToFace";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_TOUCH_SOCIAL_COMFORT } from "../../next/presets/HUMAN_TOUCH_SOCIAL_COMFORT";
-import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "../../next/presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
-import { HUMAN_TOUCH_SOCIAL_SHOULDER_PAT } from "../../next/presets/HUMAN_TOUCH_SOCIAL_SHOULDER_PAT";
 import { highFive } from "../../touch/internal/highFive";
 import { kiss } from "../../touch/internal/kiss";
 import { touch } from "../../touch/internal/touch";
+import { HUMAN_TOUCH_SOCIAL_COMFORT } from "../presets/HUMAN_TOUCH_SOCIAL_COMFORT";
+import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "../presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
+import { HUMAN_TOUCH_SOCIAL_SHOULDER_PAT } from "../presets/HUMAN_TOUCH_SOCIAL_SHOULDER_PAT";
 
 /*
  * Things two people do together or to each other in company, as rows of shipped

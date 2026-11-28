@@ -1,25 +1,30 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageMaceProp as createStageMacePropImplementation } from "./internal/createStageMaceProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
+import { createStageMaceProp as createStageMacePropImplementation } from "./internal/createStageMaceProp";
 
 /** Public operations for Auto Movie Archetype Stage Mace Prop. */
 export namespace AutoMovieArchetypeStageMaceProp {
   /**
    * Padded round-headed stage prop.
    *
-   * A display form with a round ornament above a one-hand shaft grip. Its origin
-   * is at the shaft base.
+   * A display form with a round ornament above a one-hand shaft grip. Its
+   * origin is at the shaft base.
    *
-   * @param params The scene identity and optional total display height in metres.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene identity and optional total display height in
+   *   metres.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageMaceProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageMaceProp.Affordance,
-  AutoMovieArchetypeStageMaceProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageMaceProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageMaceProp.Affordance,
+    AutoMovieArchetypeStageMaceProp.Dimension
+  > {
     return createStageMacePropImplementation(params, seed);
   }
 
@@ -36,4 +41,8 @@ export namespace AutoMovieArchetypeStageMaceProp {
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** The model identity, dimensions. */
-  export type IParams = Pick<AutoMovieArchetypeStageWeaponProp.IParams, "id" | "height">;}
+  export type IParams = Pick<
+    AutoMovieArchetypeStageWeaponProp.IParams,
+    "id" | "height"
+  >;
+}

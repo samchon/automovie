@@ -126,11 +126,16 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
       return null;
     const basis: IAutoMovieJointAxes = props.basis;
     const handed: 1 | -1 =
-      AutoMovieEngineVector3.dot(basis.twist, AutoMovieEngineVector3.cross(basis.flexion, basis.abduction)) >=
-      0
+      AutoMovieEngineVector3.dot(
+        basis.twist,
+        AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+      ) >= 0
         ? 1
         : -1;
-    const twist: IAutoMovieVector3 = AutoMovieEngineVector3.scale(basis.twist, handed);
+    const twist: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      basis.twist,
+      handed,
+    );
 
     // The rest carries the mid segment's axis onto the joint's twist axis or
     // onto its opposite (a limb whose bones run against their own twist
@@ -138,24 +143,26 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
     // derivation reads where the twist axis itself is carried, so the
     // opposite sense reads the direction negated.
     const aligned: number = AutoMovieEngineVector3.dot(props.axis, twist);
-    if (!(Math.abs(aligned) > 1 - 1e-9)) return null;
+    if (Math.abs(aligned) <= 1 - 1e-9) return null;
     const sense: 1 | -1 = aligned > 0 ? 1 : -1;
 
     // The direction's three components on the basis, each a sinusoid of the swivel.
     const sampled: IAutoMovieVector3[] = [0, 90, 180].map(props.direction);
-    const along = (axis: IAutoMovieVector3): IAutoMovieSwivelArcs.ISinusoid => {
+    function along(axis: IAutoMovieVector3): IAutoMovieSwivelArcs.ISinusoid {
       const [zero, quarter, half] = sampled.map(
-        (d: IAutoMovieVector3): number => sense * AutoMovieEngineVector3.dot(d, axis),
+        (d: IAutoMovieVector3): number =>
+          sense * AutoMovieEngineVector3.dot(d, axis),
       ) as [number, number, number];
       return AutoMovieEngineSwivelArcs.fitted(zero, quarter, half);
-    };
-    const interval = (
+    }
+    function interval(
       range: IAutoMovieAngleRange | null,
       axis: "flexion" | "abduction",
-    ): readonly [number, number] | null =>
-      range === null
+    ): readonly [number, number] | null {
+      return range === null
         ? null
         : AutoMovieEngineSwivelJointReadings.rig(range, props.frame?.[axis]);
+    }
     const abduction: readonly [number, number] | null = interval(
       constraint.abduction,
       "abduction",

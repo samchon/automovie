@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -103,31 +107,36 @@ export namespace pickUpLift {
       );
     const resolution: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    const far: (posture: IAutoMovieMotionHumanPosture) => number = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): number =>
-      AutoMovieEngineVector3.length(
+    function far(posture: IAutoMovieMotionHumanPosture): number {
+      return AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           lifted,
           readShoulder(posture, resolution).get(`${side}UpperArm`)!
             .worldPosition,
         ),
       );
+    }
     // A foot that stepped stays where it landed: the stance straightens no
     // further than the share of the way at which it lands.
     const floor: number =
-      stance?.step === undefined ? 0 : AutoMovieEngineMotionSampling.minimumJerkShare(stance.step.on);
+      stance?.step === undefined
+        ? 0
+        : AutoMovieEngineMotionSampling.minimumJerkShare(stance.step.on);
 
     // A standing body lowered on its legs lifts with them: the least
     // straightening whose shoulder has risen by the lift. A seated body's
     // lean is no lift of the legs.
     if (stance !== null && context.entry.base.kind === "standing") {
-      const height = (posture: IAutoMovieMotionHumanPosture): number =>
-        readShoulder(posture, resolution).get(`${side}UpperArm`)!.worldPosition
-          .y;
+      function height(posture: IAutoMovieMotionHumanPosture): number {
+        return readShoulder(posture, resolution).get(`${side}UpperArm`)!
+          .worldPosition.y;
+      }
       const bottom: number = height(held);
-      const short = (share: number): boolean =>
-        height(stance.at(share)) - bottom < lift;
+      // Bound after narrowing: the hoisted `short` below reads it.
+      const lowered: pickUpPosture.IStance = stance;
+      function short(share: number): boolean {
+        return height(lowered.at(share)) - bottom < lift;
+      }
       if (!short(floor))
         return {
           trunk: null,
@@ -264,8 +273,8 @@ export namespace pickUpLift {
       body,
       requested,
     );
-    const wrist: (seconds: number) => number = (seconds: number): number =>
-      readHand(
+    function wrist(seconds: number): number {
+      return readHand(
         resolveHumanPosture.seeded(
           body,
           plan.posture(seconds, undefined, resolution),
@@ -275,6 +284,7 @@ export namespace pickUpLift {
         ).pose,
         resolution(),
       ).get(`${side}Hand`)!.worldPosition.y;
+    }
     const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
     if (short > HumanArmTrajectoryTerms.TOLERANCE)
       throw new AutoMovieMotionHumanRefusal({

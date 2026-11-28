@@ -9,25 +9,19 @@ import type { IAutoMovieGrammarSubjectObservation } from "./IAutoMovieGrammarSub
  *
  * The production film-grammar pass builds one per placed shot, sampling the
  * camera and subjects at the placement's first and last shown frame.
- * `readFilmGrammar` throws when the id is blank, the duration is not finite and
- * positive, `primarySubject` or an `actionAxis` endpoint is not an observed
- * subject, the axis names one subject twice, or `styleIntent` repeats a value.
+ * `readFilmGrammar` throws when the id repeats, the duration is not positive,
+ * `primarySubject` or an `actionAxis` endpoint is not an observed subject, the
+ * axis names one subject twice, or `styleIntent` repeats a value.
  */
 export interface IAutoMovieGrammarShotObservation {
   /** Shot id, non-blank and unique in the input. */
   id: string;
 
-  /** Edited duration in seconds; finite and positive. */
+  /** Edited duration in seconds; positive. */
   duration: number;
 
   /** Resolved camera at both edited shot boundaries. */
-  camera: {
-    /** Camera at the first shown frame. */
-    start: IAutoMovieGrammarCameraObservation;
-
-    /** Camera at the last shown frame. */
-    end: IAutoMovieGrammarCameraObservation;
-  };
+  camera: IAutoMovieGrammarShotObservation.ICamera;
 
   /** Subjects observed in this shot, ids unique; input order has no meaning. */
   subjects: IAutoMovieGrammarSubjectObservation[];
@@ -55,9 +49,21 @@ export interface IAutoMovieGrammarShotObservation {
 
   /**
    * Deliberate exceptions declared by the shot contract, each at most once.
-   * Each excepts the finding family `AutoMovieEngineGrammarStyleSuppression` maps it to when
-   * that finding is filed on this shot; `rhythmic-pacing` excepts the film-wide
-   * pacing finding from any shot. Absent means none.
+   * Each excepts the finding family `AutoMovieEngineGrammarStyleSuppression`
+   * maps it to when that finding is filed on this shot; `rhythmic-pacing`
+   * excepts the film-wide pacing finding from any shot. Absent means none.
    */
   styleIntent?: AutoMovieGrammarStyleIntent[];
+}
+
+/** Named shapes of `IAutoMovieGrammarShotObservation`. */
+export namespace IAutoMovieGrammarShotObservation {
+  /** The `camera` of `IAutoMovieGrammarShotObservation`. */
+  export interface ICamera {
+    /** Camera at the first shown frame. */
+    start: IAutoMovieGrammarCameraObservation;
+
+    /** Camera at the last shown frame. */
+    end: IAutoMovieGrammarCameraObservation;
+  }
 }

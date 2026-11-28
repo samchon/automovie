@@ -1,9 +1,7 @@
 import { ADA_RANGES } from "../../architecture/constants/ADA_RANGES";
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStorage } from "../AutoMovieArchetypeStorage";
 import { StorageBandsData } from "./internal/StorageBandsData";
 
@@ -14,7 +12,11 @@ import { StorageBandsData } from "./internal/StorageBandsData";
 export const STORAGE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeStorage.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeStorage.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<
+        Record<AutoMovieArchetypeStorage.Dimension, IAutoMovieArchetypeBand>
+      >
+    >
   >
 > = {
   wardrobe: {

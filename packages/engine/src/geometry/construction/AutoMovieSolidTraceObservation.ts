@@ -139,33 +139,37 @@ export namespace AutoMovieSolidTraceObservation {
      * Last accepted native meeting and its world point, distinct from the
      * attempted prediction.
      */
-    last: {
-      chart: readonly number[];
-      point: AutoMovieVector3Tuple;
-      face: number;
-    };
+    last: ILastMeeting;
     /**
      * Last attempted chord in mm and its actual prediction, or null when no
      * step was attempted.
      */
-    step: {
-      h: number;
-      predicted: AutoMovieVector3Tuple;
-      tangent: AutoMovieVector3Tuple;
-      guess: readonly number[];
-      halving: number;
-      /**
-       * Actual world correction distance and guard allowance; null before a
-       * corrected point exists.
-       */
-      distance: number | null;
-      allowance: number | null;
-    } | null;
+    step: IStepAttempt | null;
     /**
      * Actual terminal solver snapshot, or null when rejection occurred outside
      * that solver.
      */
     solve: IFailure | null;
+  }
+
+  export interface ILastMeeting {
+    chart: readonly number[];
+    point: AutoMovieVector3Tuple;
+    face: number;
+  }
+
+  export interface IStepAttempt {
+    h: number;
+    predicted: AutoMovieVector3Tuple;
+    tangent: AutoMovieVector3Tuple;
+    guess: readonly number[];
+    halving: number;
+    /**
+     * Actual world correction distance and guard allowance; null before a
+     * corrected point exists.
+     */
+    distance: number | null;
+    allowance: number | null;
   }
 
   /*

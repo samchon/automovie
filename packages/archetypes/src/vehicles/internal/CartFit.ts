@@ -1,18 +1,17 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { EquineHarness } from "../../animals/equine/EquineHarness";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-  type AutoMovieArchetypeSpan,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { EquineHarness } from "../../animals/equine/EquineHarness";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CART_MODELS } from "../constants/CART_MODELS";
-import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 
 /*
  * A horse's cart fitted to its horse: the read models made for the horse an
@@ -35,7 +34,9 @@ export namespace CartFit {
           Partial<
             Record<
               AutoMovieArchetypeCart.Model,
-              Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>
+              Readonly<
+                Partial<Record<AutoMovieArchetypeCart.Dimension, number>>
+              >
             >
           >
         >
@@ -80,8 +81,9 @@ export namespace CartFit {
   export function harness(
     draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>,
   ): void {
-    const drawn: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>> =
-      draw.values;
+    const drawn: Readonly<
+      Partial<Record<AutoMovieArchetypeCart.Dimension, number>>
+    > = draw.values;
     const girth: number = draw.derive(
       "girth",
       AutoMovieArchetypeHorse.PROFILE.girth(drawn.withersHeight!),
@@ -115,7 +117,10 @@ export namespace CartFit {
    * two-wheeled cart.
    */
   export function lines(
-    cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
+    cart: AutoMovieArchetype<
+      AutoMovieArchetypeCart.Affordance,
+      AutoMovieArchetypeCart.Dimension
+    >,
     held?: AutoMovieArchetypeCart.Held,
   ): AutoMovieArchetypeRide.ILine[] {
     if (
@@ -134,18 +139,20 @@ export namespace CartFit {
       });
     const spread: number = AutoMovieArchetypeEquine.rig(cart.dimensions).draft
       .x;
-    const ball = (part: string): AutoMovieArchetypeSpan.IEnd => ({
-      type: "part",
-      part,
-      at: { x: 0, y: 0, z: 0 },
-    });
+    function ball(part: string): AutoMovieArchetypeSpan.IEnd {
+      return {
+        type: "part",
+        part,
+        at: { x: 0, y: 0, z: 0 },
+      };
+    }
     const traces: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
       ([side, sign]: readonly [
         "left" | "right",
         number,
       ]): AutoMovieArchetypeRide.ILine => ({
         id: `trace-${side}`,
-        radius: AutoMovieArchetypeCart.TRACE,
+        radius: CartRecipe.TRACE,
         points: [
           { type: "leader", leader: ball(EquineHarness.ENDS.draft[side]) },
           {
@@ -165,7 +172,7 @@ export namespace CartFit {
         number,
       ]): AutoMovieArchetypeRide.ILine => ({
         id: `line-${side}`,
-        radius: AutoMovieArchetypeCart.LINE / 2,
+        radius: CartRecipe.LINE / 2,
         points: [
           { type: "leader", leader: ball(EquineHarness.ENDS.bit[side]) },
           { type: "leader", leader: ball(EquineHarness.ENDS.ring[side]) },

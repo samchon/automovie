@@ -8,26 +8,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  crutchHeldLeg
-} from "../../../../../packages/motions/src/lexicon/internal/crutchHeldLeg";
-import {
-  crutchHeldLegSweptDepth
-} from "../../../../../packages/motions/src/lexicon/internal/crutchHeldLegSweptDepth";
-import {
-  crutchSitKit
-} from "../../../../../packages/motions/src/lexicon/internal/crutchSitKit";
-import {
-  crutchSitPath
-} from "../../../../../packages/motions/src/lexicon/internal/crutchSitPath";
-import {
-  crutchStairsFlight
-} from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
-import {
-  crutchWalkCourse
-} from "../../../../../packages/motions/src/lexicon/internal/crutchWalkCourse";
 import { TestValidator } from "@nestia/e2e";
 
+import { crutchHeldLeg } from "../../../../../packages/motions/src/lexicon/internal/crutchHeldLeg";
+import { crutchHeldLegSweptDepth } from "../../../../../packages/motions/src/lexicon/internal/crutchHeldLegSweptDepth";
+import { crutchSitKit } from "../../../../../packages/motions/src/lexicon/internal/crutchSitKit";
+import { crutchSitPath } from "../../../../../packages/motions/src/lexicon/internal/crutchSitPath";
+import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
+import { crutchWalkCourse } from "../../../../../packages/motions/src/lexicon/internal/crutchWalkCourse";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -99,16 +87,18 @@ function scenario_test_motions_lexicon_crutch_sit_kit(): void {
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A contact at a point of the crutch. */
-const contact = (id: string, y: number): IAutoMovieAffordance => ({
-  id,
-  kind: id === "grip" ? "handle" : "surface",
-  frame: {
-    translation: { x: 0, y, z: 0 },
-    rotation: IDENTITY,
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  extent: null,
-});
+function contact(id: string, y: number): IAutoMovieAffordance {
+  return {
+    id,
+    kind: id === "grip" ? "handle" : "surface",
+    frame: {
+      translation: { x: 0, y, z: 0 },
+      rotation: IDENTITY,
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+  };
+}
 
 /** A crutch whose tip is at its origin and whose grip is 0.8 m up its shaft. */
 const CRUTCH: crutchSitPath.ICrutch = crutchSitPath.crutch("crutch", [
@@ -117,7 +107,9 @@ const CRUTCH: crutchSitPath.ICrutch = crutchSitPath.crutch("crutch", [
 ]);
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /**
  * `crutchSitPath` reads a crutch's grip and tip, stands it on its tip and
@@ -185,7 +177,9 @@ const STAGED: IAutoMovieRigidTransform = {
 };
 
 /** The minimum-jerk share, `10 s³ − 15 s⁴ + 6 s⁵`. */
-const share = (s: number): number => s * s * s * (10 - 15 * s + 6 * s * s);
+function share(s: number): number {
+  return s * s * s * (10 - 15 * s + 6 * s * s);
+}
 
 /**
  * `crutchStairsFlight` resolves a crutch stair climb's shape and clock and
@@ -250,8 +244,9 @@ function scenario_test_motions_lexicon_crutch_stairs_flight(): void {
   );
 
   const first: number = 0.05 + 0.7 * 0.28;
-  const position = (seconds: number): IAutoMovieVector3 =>
-    crutchStairsFlight.frameAt(climb, STAGED, seconds).position;
+  function position(seconds: number): IAutoMovieVector3 {
+    return crutchStairsFlight.frameAt(climb, STAGED, seconds).position;
+  }
   TestValidator.predicate(
     "the crutch's frames",
     vclose(position(1), { x: 0, y: 0, z: 0 }, 1e-12) &&
@@ -365,11 +360,13 @@ const WALK: IAutoMovieMotionHumanCrutchWalk = {
 };
 
 /** A point. */
-const P_CRUTCH_WALK_COURSE = (
+function P_CRUTCH_WALK_COURSE(
   x: number,
   y: number,
   z: number,
-): IAutoMovieVector3 => ({ x, y, z });
+): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /**
  * `crutchWalkCourse` times a crutch walk and moves each crutch from station to
@@ -445,9 +442,10 @@ function scenario_test_motions_lexicon_crutch_walk_course(): void {
     WALK,
     clock,
   );
-  const position = (seconds: number): IAutoMovieVector3 =>
-    crutchWalkCourse.frameAt(moves, STAGED_CRUTCH_WALK_COURSE, seconds)
+  function position(seconds: number): IAutoMovieVector3 {
+    return crutchWalkCourse.frameAt(moves, STAGED_CRUTCH_WALK_COURSE, seconds)
       .position;
+  }
   TestValidator.predicate(
     "the advances",
     moves.length === 2 &&

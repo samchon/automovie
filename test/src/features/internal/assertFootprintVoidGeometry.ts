@@ -1,4 +1,11 @@
-import { AutoMovieEngineSpace, AutoMovieEngineDrawing, AutoMovieEngineBuiltEnvironment, AutoMovieEngineFilm, AutoMovieEngineGeometry, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineDrawing,
+  AutoMovieEngineFilm,
+  AutoMovieEngineGeometry,
+  AutoMovieEngineSpace,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import {
   AutoMovieSurfaceKind,
   IAutoMovieBuiltEnvironment,
@@ -19,9 +26,9 @@ import { namedFacts, nclose } from "./predicates";
  * results for the owning test's authored regions; these are CPU consumer
  * observations rather than rendered appearance.
  */
-export const assertFootprintVoidGeometry: (
+export function assertFootprintVoidGeometry(
   props: IFootprintVoidGeometryProps,
-) => void = (props: IFootprintVoidGeometryProps): void => {
+): void {
   const {
     holed,
     holedSpace,
@@ -34,7 +41,8 @@ export const assertFootprintVoidGeometry: (
     spaceOf,
     pieceArea,
   }: typeof props = props;
-  const drawn: IAutoMovieTessellation = AutoMovieEngineGeometry.tessellateSurface(plate)!;
+  const drawn: IAutoMovieTessellation =
+    AutoMovieEngineGeometry.tessellateSurface(plate)!;
   TestValidator.equals(
     "the drawn plate has the void open, exactly where the query says it is",
     namedFacts([
@@ -63,7 +71,8 @@ export const assertFootprintVoidGeometry: (
               x += drawn.positions[at]! / 3;
               z += drawn.positions[at + 2]! / 3;
             }
-            if (AutoMovieEngineSpace.footprintContains(holed, x, z) === false) return false;
+            if (AutoMovieEngineSpace.footprintContains(holed, x, z) === false)
+              return false;
           }
           return true;
         },
@@ -83,7 +92,14 @@ export const assertFootprintVoidGeometry: (
         "collinearHoldsNothing",
         (): boolean =>
           AutoMovieEngineSpace.footprintContains(
-            { outer: AutoMovieEngineSpace.footprintRing([v(0, 0), v(1, 1), v(2, 2)]), holes: [] },
+            {
+              outer: AutoMovieEngineSpace.footprintRing([
+                v(0, 0),
+                v(1, 1),
+                v(2, 2),
+              ]),
+              holes: [],
+            },
             1,
             1,
           ) === false,
@@ -91,14 +107,21 @@ export const assertFootprintVoidGeometry: (
       [
         "twoPointsHoldNothing",
         (): boolean =>
-          AutoMovieEngineSpace.footprintRingPlacement(AutoMovieEngineSpace.footprintRing([v(0, 0), v(1, 0)]), 0.5, 0) ===
-          "outside",
+          AutoMovieEngineSpace.footprintRingPlacement(
+            AutoMovieEngineSpace.footprintRing([v(0, 0), v(1, 0)]),
+            0.5,
+            0,
+          ) === "outside",
       ],
       [
         "noPiecesFromNoArea",
         (): boolean =>
           AutoMovieEngineSpace.footprintConvexPieces({
-            outer: AutoMovieEngineSpace.footprintRing([v(0, 0), v(1, 1), v(2, 2)]),
+            outer: AutoMovieEngineSpace.footprintRing([
+              v(0, 0),
+              v(1, 1),
+              v(2, 2),
+            ]),
             holes: [],
           }).length === 0,
       ],
@@ -112,7 +135,9 @@ export const assertFootprintVoidGeometry: (
       ],
       [
         "theHoledPlateValidates",
-        (): boolean => AutoMovieEngineValidation.validateSpace({ space: holedSpace }).success,
+        (): boolean =>
+          AutoMovieEngineValidation.validateSpace({ space: holedSpace })
+            .success,
       ],
     ]),
     {
@@ -124,9 +149,10 @@ export const assertFootprintVoidGeometry: (
     },
   );
 
-  const diamondPieces: IAutoMovieVector3[][] = AutoMovieEngineSpace.footprintConvexPieces(
-    AutoMovieEngineSpace.surfaceFootprint(diamond),
-  );
+  const diamondPieces: IAutoMovieVector3[][] =
+    AutoMovieEngineSpace.footprintConvexPieces(
+      AutoMovieEngineSpace.surfaceFootprint(diamond),
+    );
   TestValidator.equals(
     "a band that closes to a point is the triangle it is",
     namedFacts([
@@ -192,7 +218,8 @@ export const assertFootprintVoidGeometry: (
     },
   );
 
-  const relieved: IAutoMovieTessellation = AutoMovieEngineGeometry.tessellateSurface(relief)!;
+  const relieved: IAutoMovieTessellation =
+    AutoMovieEngineGeometry.tessellateSurface(relief)!;
   TestValidator.equals(
     "relief over a holed plate keeps both the lattice and the void",
     namedFacts([
@@ -243,22 +270,18 @@ export const assertFootprintVoidGeometry: (
     target: { kind: "surface", environment: "gallery", surface: "plate" },
     environments: [environment],
   })!;
-  const crate: (
-    x: number,
-    z: number,
-  ) => {
-    min: { x: number; y: number; z: number };
-    max: { x: number; y: number; z: number };
-  } = (
+  function crate(
     x: number,
     z: number,
   ): {
     min: { x: number; y: number; z: number };
     max: { x: number; y: number; z: number };
-  } => ({
-    min: { x: x - 0.5, y: 3, z: z - 0.5 },
-    max: { x: x + 0.5, y: 4, z: z + 0.5 },
-  });
+  } {
+    return {
+      min: { x: x - 0.5, y: 3, z: z - 0.5 },
+      max: { x: x + 0.5, y: 4, z: z + 0.5 },
+    };
+  }
   TestValidator.equals(
     "what reads the patch reads its void too",
     namedFacts([
@@ -266,11 +289,18 @@ export const assertFootprintVoidGeometry: (
       [
         "aCrateOverAnArmBears",
         (): boolean =>
-          nclose(AutoMovieEngineFilm.propSupportGap({ face, bounds: crate(1, 4) }) ?? NaN, 0, 0),
+          nclose(
+            AutoMovieEngineFilm.propSupportGap({ face, bounds: crate(1, 4) }) ??
+              NaN,
+            0,
+            0,
+          ),
       ],
       [
         "aCrateOverTheAtriumBearsOnNothing",
-        (): boolean => AutoMovieEngineFilm.propSupportGap({ face, bounds: crate(4, 4) }) === null,
+        (): boolean =>
+          AutoMovieEngineFilm.propSupportGap({ face, bounds: crate(4, 4) }) ===
+          null,
       ],
       [
         "aPatchWithNoAreaIsNoFace",
@@ -311,7 +341,10 @@ export const assertFootprintVoidGeometry: (
       [
         "aPatchIsNotAVolume",
         (): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentSpaceFidelity(environment, "hall") === "unstated",
+          AutoMovieEngineBuiltEnvironment.environmentSpaceFidelity(
+            environment,
+            "hall",
+          ) === "unstated",
       ],
     ]),
     {
@@ -328,7 +361,8 @@ export const assertFootprintVoidGeometry: (
     ...ell,
     polygon: [v(0, 0), v(4, 0), v(4, 2), v(2, 2), v(2 + 1e-10, 4), v(0, 4)],
   });
-  const skewedPieces: IAutoMovieVector3[][] = AutoMovieEngineSpace.footprintConvexPieces(skewed);
+  const skewedPieces: IAutoMovieVector3[][] =
+    AutoMovieEngineSpace.footprintConvexPieces(skewed);
   TestValidator.equals(
     "an admitted thin band remains part of the exact region",
     namedFacts([
@@ -361,7 +395,8 @@ export const assertFootprintVoidGeometry: (
       ],
       [
         "theNotchIsStillOut",
-        (): boolean => AutoMovieEngineSpace.footprintContains(skewed, 3, 3) === false,
+        (): boolean =>
+          AutoMovieEngineSpace.footprintContains(skewed, 3, 3) === false,
       ],
     ]),
     {
@@ -386,11 +421,12 @@ export const assertFootprintVoidGeometry: (
       [
         "validationRefusesIt",
         (): boolean =>
-          AutoMovieEngineValidation.validateSpace({ space: spaceOf(crossing) }).success === false,
+          AutoMovieEngineValidation.validateSpace({ space: spaceOf(crossing) })
+            .success === false,
       ],
     ]),
     {
       validationRefusesIt: true,
     },
   );
-};
+}

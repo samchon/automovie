@@ -93,10 +93,8 @@ export function masterProductionSound(
  * Integrated loudness of an interleaved stereo buffer, or null below the
  * absolute gate.
  */
-const integrated: (pcm: Float32Array) => number | null = (
-  pcm: Float32Array,
-): number | null => {
+function integrated(pcm: Float32Array): number | null {
   const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
   meter.push(pcm);
   return meter.measure().integratedLufs;
-};
+}

@@ -1,9 +1,9 @@
 import type { IAutoMovieRasterImage } from "./IAutoMovieRasterImage";
 
 /**
- * What `AutoMovieRenderPicture.compareRasters` found between two pictures of one size: a
- * difference image to look at and the numbers that say how much changed and
- * where.
+ * What `AutoMovieRenderPicture.compareRasters` found between two pictures of
+ * one size: a difference image to look at and the numbers that say how much
+ * changed and where.
  */
 export interface IAutoMovieRasterComparison {
   /** The newer picture in dimmed grey with every changed pixel in magenta. */
@@ -22,14 +22,18 @@ export interface IAutoMovieRasterComparison {
    * Smallest box holding every changed pixel, in inclusive pixel coordinates
    * from the top-left corner, or null when no pixel changed.
    */
-  bounds: {
+  bounds: IAutoMovieRasterComparison.IBounds | null;
+}
+
+export namespace IAutoMovieRasterComparison {
+  export interface IBounds {
     /** Inclusive leftmost changed pixel column, from zero. */
     left: number;
     /** Inclusive topmost changed pixel row, from zero. */
     top: number;
-    /** Inclusive rightmost changed pixel column. */
+    /** Inclusive rightmost changed pixel column, from zero. */
     right: number;
     /** Inclusive bottommost changed pixel row. */
     bottom: number;
-  } | null;
+  }
 }

@@ -4,6 +4,7 @@ import {
   IAutoMovieQuaternion,
   IAutoMovieValidation,
   IAutoMovieVector3,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { describeInvalidValue } from "./internal/describeInvalidValue";
@@ -12,7 +13,7 @@ import { toValidation } from "./internal/toValidation";
 import { violation } from "./internal/violation";
 
 /** Mutable insertion-ordered finding storage shared by validation predicates. */
-export class AutoMovieEngineViolationCollector {
+export class AutoMovieEngineViolationCollector implements IAutoMovieViolationCollector {
   /** Violations accumulated in insertion order. */
   public readonly items: IAutoMovieConstraintViolation[] = [];
 
@@ -56,7 +57,7 @@ export class AutoMovieEngineViolationCollector {
     max: number,
     label: string = "value",
   ): void {
-    if (!(value >= min && value <= max))
+    if (value < min || value > max)
       this.push(
         "range",
         path,
@@ -79,8 +80,8 @@ export class AutoMovieEngineViolationCollector {
   }
 
   /**
-   * Report one range violation if the direction has no representable norm
-   * above the minimum.
+   * Report one range violation if the direction has no representable norm above
+   * the minimum.
    *
    * @param path Violation path of the checked vector.
    * @param value Direction to check. A representable norm above 1e-12 passes.
@@ -95,7 +96,7 @@ export class AutoMovieEngineViolationCollector {
       this.push(
         "range",
         path,
-        `${label} must have a finite length greater than ${directionLength.MINIMUM}`,
+        `${label} must have a normalizable length greater than ${directionLength.MINIMUM}`,
         value,
       );
   }
@@ -105,7 +106,7 @@ export class AutoMovieEngineViolationCollector {
    * strictly above zero; a missing value fails and is reported as `null`.
    *
    * @param path Violation path of the checked number.
-   * @param value Number that must be finite and positive, or undefined.
+   * @param value Number that must be positive, or undefined.
    * @param label Name of the number in the message.
    */
   public positive(
@@ -117,14 +118,14 @@ export class AutoMovieEngineViolationCollector {
       this.push(
         "range",
         path,
-        `${label} must be a finite number > 0, but was ${value}`,
+        `${label} must be > 0, but was ${value}`,
         value ?? null,
       );
   }
 
   /**
-   * Pushes a `range` violation at `path` when a quaternion's norm is not finite
-   * or differs from 1 by more than `1e-6`, reporting the norm.
+   * Pushes a `range` violation at `path` when a quaternion's norm differs from
+   * 1 by more than `1e-6`, reporting the norm.
    *
    * @param path Violation path of the checked rotation.
    * @param value Quaternion that must be a unit rotation.

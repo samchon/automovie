@@ -183,12 +183,7 @@ export namespace IAutoMovieHumanHeadPrior {
      * Burstone 1980: 3 (1), 2 (1)); section relief reuses them as explicit
      * shape priors, not achieved personal peaks or border directions.
      */
-    lips: {
-      /** Upper lip's clinical peak-protrusion prior, millimetres. */
-      upper: number;
-      /** Lower lip's clinical peak-protrusion prior, millimetres. */
-      lower: number;
-    };
+    lips: IProfileLips;
 
     /**
      * Sublabiale behind the li-pg line, millimetres: Legan and Burstone 1980's
@@ -218,6 +213,13 @@ export namespace IAutoMovieHumanHeadPrior {
      */
     bridge: number;
   }
+
+  export type IProfileLips = {
+    /** Upper lip's clinical peak-protrusion prior, millimetres. */
+    upper: number;
+    /** Lower lip's clinical peak-protrusion prior, millimetres. */
+    lower: number;
+  };
 
   /** The face's frame beside the midline, per its own measures. */
   export interface IFrame {

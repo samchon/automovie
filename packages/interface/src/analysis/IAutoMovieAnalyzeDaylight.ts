@@ -32,8 +32,9 @@ export namespace IAutoMovieAnalyzeDaylight {
    * The cosine-weighted sky estimate is exact only for an unobstructed plane
    * whose hemisphere lies wholly above the reference ground; a tilted or shaded
    * plane's sky term depends on `diffuseSamples`. This identity is
-   * mathematical: binary64 light products and summation can overflow, and
-   * nonfinite computed metrics throw even when scalar inputs were admitted.
+   * mathematical: a binary64 light product or ratio past the arithmetic range
+   * reads as an infinity, while the means divide first when their sums would
+   * overflow.
    */
   export type IProps = {
     /** Study to measure; validated in full before any ray is cast. */

@@ -1,4 +1,8 @@
-import { type IAutoMovieRenderModelObject, AutoMovieRenderSceneLayout } from "@automovie/render";
+import {
+  AutoMovieRenderSceneLayout,
+  AutoMovieRenderSceneResource,
+  type IAutoMovieRenderModelObject,
+} from "@automovie/render";
 import * as THREE from "three";
 
 import type { IGalleryCard } from "../structures/IGalleryCard";
@@ -25,7 +29,8 @@ export namespace GalleryCard {
       state: {},
       affordances: false,
     });
-    const model: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(built.archetype);
+    const model: IAutoMovieRenderModelObject =
+      AutoMovieRenderSceneLayout.buildModel(built.archetype);
     const scene: THREE.Scene = new THREE.Scene();
     const style: CSSStyleDeclaration = getComputedStyle(
       document.documentElement,
@@ -75,13 +80,9 @@ export namespace GalleryCard {
       turn: (radians: number): void => {
         pivot.rotation.y = radians;
       },
-      dispose: (): void =>
-        model.object.traverse((node: THREE.Object3D): void => {
-          if (!(node instanceof THREE.Mesh)) return;
-          node.geometry.dispose();
-          for (const material of [node.material].flat())
-            (material as THREE.Material).dispose();
-        }),
+      dispose: AutoMovieRenderSceneResource.createSubtreeRetirement(
+        model.object,
+      ),
     };
   }
 }

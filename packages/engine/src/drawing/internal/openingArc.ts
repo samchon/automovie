@@ -21,11 +21,11 @@ import { AutoMovieEngineOpeningBulgeEpsilon } from "../AutoMovieEngineOpeningBul
  * Parameter bulge: The edge's bulge; validation keeps it within `[-1, 1]`.
  * Returns: The arc's circle, start angle and signed sweep, or `null`.
  */
-export const openingArc = (
+export function openingArc(
   from: IAutoMoviePlanarPoint,
   to: IAutoMoviePlanarPoint,
   bulge: number,
-): IAutoMovieOpeningArc | null => {
+): IAutoMovieOpeningArc | null {
   if (Math.abs(bulge) <= AutoMovieEngineOpeningBulgeEpsilon) return null;
   const dx: number = to.x - from.x;
   const dy: number = to.y - from.y;
@@ -42,4 +42,4 @@ export const openingArc = (
     start: Math.atan2(from.y - center.y, from.x - center.x),
     sweep: -4 * Math.atan(bulge),
   };
-};
+}

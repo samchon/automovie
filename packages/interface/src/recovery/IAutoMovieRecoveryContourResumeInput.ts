@@ -26,7 +26,13 @@ export interface IAutoMovieRecoveryContourResumeInput extends Omit<
    * contourIndex is the original raw cutter ordinal, never a saved loop/report
    * or new patch index.
    */
-  targets: readonly {
+  targets: readonly IAutoMovieRecoveryContourResumeInput.ITarget[];
+}
+
+/** Named shapes of `IAutoMovieRecoveryContourResumeInput`. */
+export namespace IAutoMovieRecoveryContourResumeInput {
+  /** One element of `targets` of `IAutoMovieRecoveryContourResumeInput`. */
+  export interface ITarget {
     /**
      * Signed section-plane coordinate along the registered unit sweep axis, in
      * millimetres.
@@ -37,5 +43,5 @@ export interface IAutoMovieRecoveryContourResumeInput extends Omit<
      * rejection.
      */
     contourIndex: number;
-  }[];
+  }
 }

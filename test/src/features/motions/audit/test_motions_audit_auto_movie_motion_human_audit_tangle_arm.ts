@@ -1,24 +1,16 @@
-﻿import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditTangle
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** The forearm and the hand with its fingers, which move as one. */
@@ -71,7 +63,10 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
       ] => [
         name,
         FOREARM.test(name)
-          ? { ...bone, worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by) }
+          ? {
+              ...bone,
+              worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
+            }
           : bone,
       ],
     ),

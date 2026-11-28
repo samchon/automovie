@@ -41,37 +41,33 @@ export function motionHumanBendTrack(
   times.push(props.to);
   let knots: (IAutoMovieSwivelSeed | null)[] | undefined;
 
-  const request: (
+  function request(
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-  ) => IAutoMovieMotionHumanBend.ISolve = (
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ): IAutoMovieMotionHumanBend.ISolve => ({
-    body: props.body,
-    posture,
-    side: props.side,
-    ...props.goal(posture, seconds),
-    fallback: props.fallback,
-  });
+  ): IAutoMovieMotionHumanBend.ISolve {
+    return {
+      body: props.body,
+      posture,
+      side: props.side,
+      ...props.goal(posture, seconds),
+      fallback: props.fallback,
+    };
+  }
 
   // One allowed solve continued from a seed, and a knot's seed from the
   // knot before it, are the sequence's own steps (`AutoMovieMotionHumanBendWalk`).
-  const continued: (
+  function continued(
     solve: IAutoMovieMotionHumanBend.ISolve,
     seed: IAutoMovieSwivelSeed,
-  ) => ISolved | null = (
-    solve: IAutoMovieMotionHumanBend.ISolve,
-    seed: IAutoMovieSwivelSeed,
-  ): ISolved | null => AutoMovieMotionHumanBendWalk.walk(solve, seed);
-  const knot: (
-    solve: IAutoMovieMotionHumanBend.ISolve,
-    last: IAutoMovieSwivelSeed | null,
-  ) => IAutoMovieSwivelSeed | null = (
+  ): AutoMovieMotionHumanBendWalk.ISolved | null {
+    return AutoMovieMotionHumanBendWalk.walk(solve, seed);
+  }
+  function knot(
     solve: IAutoMovieMotionHumanBend.ISolve,
     last: IAutoMovieSwivelSeed | null,
-  ): IAutoMovieSwivelSeed | null =>
-    AutoMovieMotionHumanBendWalk.next(solve, last)?.seed ?? null;
+  ): IAutoMovieSwivelSeed | null {
+    return AutoMovieMotionHumanBendWalk.next(solve, last)?.seed ?? null;
+  }
   return {
     prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
       const solved: (IAutoMovieSwivelSeed | null)[] = [];
@@ -109,10 +105,13 @@ export function motionHumanBendTrack(
       const width: number = times[next]! - times[k]!;
       const share: number =
         width > 0 ? Math.min(1, Math.max(0, (seconds - times[k]!) / width)) : 0;
-      const found: ISolved | null = continued(solve, {
-        branch: a.branch,
-        swivel: a.swivel + (b.swivel - a.swivel) * share,
-      });
+      const found: AutoMovieMotionHumanBendWalk.ISolved | null = continued(
+        solve,
+        {
+          branch: a.branch,
+          swivel: a.swivel + (b.swivel - a.swivel) * share,
+        },
+      );
       return found === null
         ? AutoMovieMotionHumanBend.solve(solve)
         : found.candidate.elbow;
@@ -226,9 +225,3 @@ const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
 type PropsFallback =
   | IAutoMovieMotionHumanBend.Arm
   | IAutoMovieMotionHumanBend.IShares;
-
-/*
- * A search's candidate with the seed it was chosen at
- * (`AutoMovieMotionHumanBendSearch.continued`'s result when there is one).
- */
-type ISolved = AutoMovieMotionHumanBendWalk.ISolved;

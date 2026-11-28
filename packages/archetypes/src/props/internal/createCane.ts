@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCane } from "../AutoMovieArchetypeCane";
-import type { AutoMovieArchetype } from "../../core/index";
 import { MobilityAidConstruction } from "./MobilityAidConstruction";
-
 
 /*
  * An offset walking cane with a handle over its shaft and a downward floor tip.
@@ -15,6 +14,9 @@ import { MobilityAidConstruction } from "./MobilityAidConstruction";
 export function createCane(
   params: AutoMovieArchetypeCane.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCane.Affordance, AutoMovieArchetypeCane.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeCane.Affordance,
+  AutoMovieArchetypeCane.Dimension
+> {
   return MobilityAidConstruction.cane(params, seed);
 }

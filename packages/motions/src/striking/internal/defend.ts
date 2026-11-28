@@ -228,7 +228,9 @@ export namespace defend {
           defendGeometry.build(context, timing, support),
         (): Error => strikingReadBack("defend", context.subject),
       );
-    const geometry = (): defendGeometry.IGeometry => shape.read();
+    function geometry(): defendGeometry.IGeometry {
+      return shape.read();
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] =
       defendGeometry.windows(checking, timing, support);
     const waiting: IAutoMovieMotionHumanActionPlan["posture"] = idle(
@@ -236,9 +238,12 @@ export namespace defend {
       lead,
       support,
     );
-    const local = (seconds: number): number =>
-      Math.min(duration, Math.max(0, seconds));
-    const waits = (seconds: number): boolean => seconds <= begin + 1e-9;
+    function local(seconds: number): number {
+      return Math.min(duration, Math.max(0, seconds));
+    }
+    function waits(seconds: number): boolean {
+      return seconds <= begin + 1e-9;
+    }
     const out: IAutoMovieMotionHumanActionPlan = {
       duration,
       events,

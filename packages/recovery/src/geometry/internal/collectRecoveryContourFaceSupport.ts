@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryContourFaceSupportCollectionOperation } from "@automovie/interface";
+import type { IAutoMovieRecoveryContourFaceSupportCollection } from "@automovie/interface";
 
 /*
  * Union original triangle incidence at every sampled contour vertex or crossed
@@ -6,11 +6,11 @@ import type { IAutoMovieRecoveryContourFaceSupportCollectionOperation } from "@a
  * semantic region or an exact generating patch.
  */
 export function collectRecoveryContourFaceSupport(
-  points: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[0],
-  vertexFaces: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[1],
-  faceEdges: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[2],
-  edgeKey: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[3],
-): ReturnType<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation> {
+  points: IAutoMovieRecoveryContourFaceSupportCollection.IPoints,
+  vertexFaces: ReadonlyMap<number, ReadonlySet<number>>,
+  faceEdges: ReadonlyMap<string, ReadonlySet<number>>,
+  edgeKey: (a: number, b: number) => string,
+): Set<number> {
   const support: Set<number> = new Set();
   for (const point of points) {
     const incident: ReadonlySet<number> | undefined =

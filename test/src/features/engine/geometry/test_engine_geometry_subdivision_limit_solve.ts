@@ -3,14 +3,14 @@ import type { IAutoMovieSubdivisionStencil } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `solveSubdivisionLimit` inverts a limit stencil for the controls
- * whose limit points meet the targets, capped at 2 000 updates, and reports
- * the error of the controls it actually returns.
+ * `solveSubdivisionLimit` inverts a limit stencil for the controls whose limit
+ * points meet the targets, capped at 2 000 updates, and reports the error of
+ * the controls it actually returns.
  *
  * Fixture: two vertices whose limit is the symmetric average with weights
  * 0.50025 and 0.49975, targets (1, 2, -3) and (-1, -2, 3). The targets lie on
- * the slow eigenvector (eigenvalue 0.0005), so after the 2 001 Richardson
- * terms the controls are (1 - (1 - 0.0005)^2001) / 0.0005 times the targets.
+ * the slow eigenvector (eigenvalue 0.0005), so after the 2 001 Richardson terms
+ * the controls are (1 - (1 - 0.0005)^2001) / 0.0005 times the targets.
  *
  * Scenarios:
  *
@@ -33,14 +33,19 @@ export function test_engine_geometry_subdivision_limit_solve(): void {
   };
   const authored: number[] = [1, 2, -3, -1, -2, 3];
   const targets: Float64Array = Float64Array.from(authored);
-  const solve = (s: IAutoMovieSubdivisionStencil, free: number[], out: Float64Array): number =>
-    AutoMovieEngineSweep.solveSubdivisionLimit({
+  function solve(
+    s: IAutoMovieSubdivisionStencil,
+    free: number[],
+    out: Float64Array,
+  ): number {
+    return AutoMovieEngineSweep.solveSubdivisionLimit({
       stencil: s,
       targets,
       free: Uint8Array.from(free),
       positions: out,
       scratch: new Float64Array(6),
     });
+  }
 
   // 1.
   const positions: Float64Array = new Float64Array(6);
@@ -59,10 +64,16 @@ export function test_engine_geometry_subdivision_limit_solve(): void {
   );
   const factor: number = (1 - Math.pow(1 - 0.0005, 2001)) / 0.0005;
   TestValidator.predicate("unconverged", measured > 1e-4);
-  TestValidator.predicate("reported error", Math.abs(reported - measured) <= 1e-10);
+  TestValidator.predicate(
+    "reported error",
+    Math.abs(reported - measured) <= 1e-10,
+  );
   TestValidator.predicate(
     "closed form",
-    positions.every((p: number, i: number): boolean => Math.abs(p - factor * authored[i]!) <= 1e-7),
+    positions.every(
+      (p: number, i: number): boolean =>
+        Math.abs(p - factor * authored[i]!) <= 1e-7,
+    ),
   );
   TestValidator.equals("targets kept", [...targets], authored);
 

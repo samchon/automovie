@@ -10,8 +10,8 @@ import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
 /**
  * A solid built by merges and diffs, as trimmed faces that share their
  * boundaries: the base, every blend and every part, each a surface with its
- * trim cycles in its own chart (`AutoMovieEngineSolidCycle`), the shared boundary
- * vertices held once in the body's mesh.
+ * trim cycles in its own chart (`AutoMovieEngineSolidCycle`), the shared
+ * boundary vertices held once in the body's mesh.
  *
  * A merge ({@link merge}) traces its part against the body as an atlas
  * ({@link atlas}), so its curve and its host rail cross from face to face (the
@@ -21,10 +21,10 @@ import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
  * the part face its rail cycle (a part merged again at its other end keeps
  * both, a limb merged at its root and at its foot), and trims every host face
  * the host rail runs over: a rail on one face adds its loop, a rail that
- * crosses faces is clipped into each face it runs on (`AutoMovieEngineSolidClip`).
- * Where two blends meet (the perineum, the webs, the cleavage), the later
- * merge's rail simply runs over the earlier blend face, so no corner needs its
- * own patch.
+ * crosses faces is clipped into each face it runs on
+ * (`AutoMovieEngineSolidClip`). Where two blends meet (the perineum, the webs,
+ * the cleavage), the later merge's rail simply runs over the earlier blend
+ * face, so no corner needs its own patch.
  *
  * {@link draw} tessellates every face on its own grid trimmed by its cycles
  * (`AutoMovieEngineSolidMesh.face`), shared boundaries vertex for vertex.
@@ -144,7 +144,7 @@ export namespace AutoMovieEngineSolidBody {
      * Read the original owner/chart coordinates when a boundary index first
      * appears.
      */
-    const point: (v: number) => number = (v: number): number => {
+    function point(v: number): number {
       /*
        * Previously published identity for this same mesh vertex.
        */
@@ -161,23 +161,23 @@ export namespace AutoMovieEngineSolidBody {
       });
       index.set(v, points.length - 1);
       return points.length - 1;
-    };
+    }
     /*
      * Copy one boundary record while retaining the one shared point identity
      * across either role.
      */
-    const cycle: (
+    function cycle(
       c: IAutoMovieSolidMesh.ILoop,
-    ) => IAutoMovieSolidBody.IPublished["faces"][number]["cycles"][number] = (
-      c: IAutoMovieSolidMesh.ILoop,
-    ): IAutoMovieSolidBody.IPublished["faces"][number]["cycles"][number] => ({
-      kind: c.kind,
-      points: c.vertices.map(point),
-      chart: c.chart.map((p: [number, number]): [number, number] => [
-        p[0],
-        p[1],
-      ]),
-    });
+    ): IAutoMovieSolidBody.IPublished["faces"][number]["cycles"][number] {
+      return {
+        kind: c.kind,
+        points: c.vertices.map(point),
+        chart: c.chart.map((p: [number, number]): [number, number] => [
+          p[0],
+          p[1],
+        ]),
+      };
+    }
     return {
       name: body.name,
       points,

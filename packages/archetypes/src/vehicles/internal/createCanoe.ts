@@ -1,8 +1,9 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import type { AutoMovieArchetypeCanoe } from "../AutoMovieArchetypeCanoe";
-import { type AutoMovieArchetype } from "../../core/index";
-import { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import { BoatConstruction } from "./BoatConstruction";
 import { BoatHull } from "./BoatHull";
+import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * Tandem canoe.
@@ -19,11 +20,12 @@ import { BoatHull } from "./BoatHull";
 export function createCanoe(
   params: AutoMovieArchetypeCanoe.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCanoe.Affordance, AutoMovieArchetypeCanoe.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeCanoe.Affordance,
+  AutoMovieArchetypeCanoe.Dimension
+> {
   return BoatConstruction("canoe", params, seed, outfit);
 }
-
-
 
 /*
  * Record this hull's fixed seats.
@@ -32,14 +34,13 @@ function outfit(
   builder: Parameters<BoatConstruction.Outfit>[0],
   { d, beam, bottom }: BoatConstruction.IHull,
 ): void {
-  const e: typeof AutoMovieArchetypeBoat.ESTIMATES =
-    AutoMovieArchetypeBoat.ESTIMATES;
+  const e: typeof AutoMovieArchetypeBoat.ESTIMATES = BoatRecipe.ESTIMATES;
   const seat: number = bottom + d.seatHeight!;
   BoatHull.thwart(
     builder,
     "thwart0",
     seat,
-    AutoMovieArchetypeBoat.CANOE.bow,
+    BoatRecipe.CANOE.bow,
     beam * e.seats.canoeBow,
     1,
   );
@@ -47,7 +48,7 @@ function outfit(
     builder,
     "thwart1",
     seat,
-    -AutoMovieArchetypeBoat.CANOE.stern,
+    -BoatRecipe.CANOE.stern,
     beam * e.seats.canoeStern,
     1,
   );

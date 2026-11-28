@@ -13,14 +13,14 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { physicalInertiaFactor } from "../../physics/internal/physicalInertiaFactor";
+import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
+import { AutoMovieEngineMotionTrajectoryFailure } from "../AutoMovieEngineMotionTrajectoryFailure";
 import { AirborneConstantShapeHistory } from "./airborne/AirborneConstantShapeHistory";
 import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
 import { AirborneRotationFlight } from "./airborne/AirborneRotationFlight";
 import { AirborneShapeHistory } from "./airborne/AirborneShapeHistory";
 import { AirborneShapeStatistics } from "./airborne/AirborneShapeStatistics";
 import { AirborneTabulatedShapeHistory } from "./airborne/AirborneTabulatedShapeHistory";
-import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
-import { AutoMovieEngineMotionTrajectoryFailure } from "../AutoMovieEngineMotionTrajectoryFailure";
 import { solveAirborneInvariant } from "./solveAirborneInvariant";
 
 /*
@@ -98,21 +98,14 @@ export namespace IntegrateAirborneRotationImplementation {
     /*
      * The previous principal rotation's copied numeric key and inverse.
      */
-    let previous:
-      | {
-          rotation: IAutoMovieQuaternion;
-          back: IAutoMovieQuaternion;
-        }
-      | undefined;
+    let previous: IIntegrateAirborneRotationPrevious | undefined;
 
     /*
      * Reuse only exact component values, even when a history mutates a record.
      */
-    const principalInverse: (
+    function principalInverse(
       rotation: IAutoMovieQuaternion,
-    ) => IAutoMovieQuaternion = (
-      rotation: IAutoMovieQuaternion,
-    ): IAutoMovieQuaternion => {
+    ): IAutoMovieQuaternion {
       if (
         previous !== undefined &&
         Object.is(previous.rotation.x, rotation.x) &&
@@ -135,10 +128,11 @@ export namespace IntegrateAirborneRotationImplementation {
         z: rotation.z,
         w: rotation.w,
       };
-      const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(current);
+      const back: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.inverse(current);
       previous = { rotation: current, back };
       return back;
-    };
+    }
 
     // Sensitivities guide Newton but do not feed the physical orientation.
     // A same-unit matrix block controls their Frobenius error independently;
@@ -162,11 +156,11 @@ export namespace IntegrateAirborneRotationImplementation {
         ): IAutoMovieIntegrateMotionTrajectory.IRate => {
           const instant: IAutoMovieIntegrateAirborneRotation.IInstant =
             history(t);
-          const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(q!);
-          const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            back,
-            momentum,
+          const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+            q!,
           );
+          const carried: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(back, momentum);
 
           // Owned unobserved tensors need no principal axes. A public or foreign
           // instant keeps its original mutable-principal semantics.
@@ -177,10 +171,8 @@ export namespace IntegrateAirborneRotationImplementation {
               ? (AirborneShapeHistory.inverse(instant) ??
                 principalInverse(instant.inertia.rotation))
               : undefined;
-          const rootMomentum: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            carried,
-            instant.relative,
-          );
+          const rootMomentum: IAutoMovieVector3 =
+            AutoMovieEngineVector3.subtract(carried, instant.relative);
           const w: IAutoMovieVector3 =
             factor === undefined
               ? inverse(instant.inertia, rootMomentum, principalBack)
@@ -194,10 +186,8 @@ export namespace IntegrateAirborneRotationImplementation {
             const etaX: number = x[offset]!;
             const etaY: number = x[offset + 1]!;
             const etaZ: number = x[offset + 2]!;
-            const forcing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-              back,
-              variations[i]!,
-            );
+            const forcing: IAutoMovieVector3 =
+              AutoMovieEngineQuaternion.rotateVector(back, variations[i]!);
             const tangentMomentum: IAutoMovieVector3 = {
               x: carried.y * etaZ - carried.z * etaY + forcing.x,
               y: carried.z * etaX - carried.x * etaZ + forcing.y,
@@ -437,7 +427,7 @@ export namespace IntegrateAirborneRotationImplementation {
     shape: (
       seconds: number,
     ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    span: { from: number; to: number; step: number; turn?: number },
+    span: ITabulatedSpan,
     observer?: AirborneShapeStatistics.IObserver,
     uniformCentre?: (index: number, centre: IAutoMovieVector3) => void,
   ): ICachedHistory {
@@ -475,6 +465,14 @@ export namespace IntegrateAirborneRotationImplementation {
       : factor.solve(carried);
   }
 
+  /** The `span` argument of `tabulated`. */
+  export interface ITabulatedSpan {
+    from: number;
+    to: number;
+    step: number;
+    turn?: number;
+  }
+
   /*
    * Apply the inverse composite tensor through its principal frame. The first
    * rotation returns an exclusively owned local vector, so dividing it in place
@@ -483,12 +481,22 @@ export namespace IntegrateAirborneRotationImplementation {
   function inverse(
     frame: IAutoMoviePrincipalTensorFrame,
     vector: IAutoMovieVector3,
-    back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame.rotation),
+    back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
+    ),
   ): IAutoMovieVector3 {
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(back, vector);
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      back,
+      vector,
+    );
     local.x /= frame.moments.x;
     local.y /= frame.moments.y;
     local.z /= frame.moments.z;
     return AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
+  }
+
+  interface IIntegrateAirborneRotationPrevious {
+    rotation: IAutoMovieQuaternion;
+    back: IAutoMovieQuaternion;
   }
 }

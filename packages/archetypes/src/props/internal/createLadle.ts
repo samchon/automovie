@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeLadle } from "../AutoMovieArchetypeLadle";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeLadle } from "../AutoMovieArchetypeLadle";
 import { HandToolDraw } from "./HandToolDraw";
 
 /*
@@ -20,12 +21,20 @@ export function createLadle(
     "id" | "length" | "gripDiameter" | "mass" | "bowl"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLadle.Affordance, AutoMovieArchetypeLadle.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeLadle.Affordance,
+  AutoMovieArchetypeLadle.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>> =
-    HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>("ladle", params, seed);
+  }: ReturnType<
+    typeof HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>
+  > = HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>(
+    "ladle",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const radius: number = d.gripDiameter! / 2;
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;

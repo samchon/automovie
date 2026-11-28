@@ -14,32 +14,29 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
+import { AutoMovieEnginePhysicalIcpController } from "../AutoMovieEnginePhysicalIcpController";
+import { AutoMovieEnginePhysicalRootTracking } from "../AutoMovieEnginePhysicalRootTracking";
+import { AutoMovieEnginePhysicalSpanPose } from "../AutoMovieEnginePhysicalSpanPose";
+import { AutoMovieEnginePhysicalSupportCollector } from "../AutoMovieEnginePhysicalSupportCollector";
+import { AutoMovieEnginePhysicalSupportTracking } from "../AutoMovieEnginePhysicalSupportTracking";
+import { AutoMovieEnginePhysicalWorldBalanceTracking } from "../AutoMovieEnginePhysicalWorldBalanceTracking";
+import { AutoMovieEnginePhysicalWorldJointTracking } from "../AutoMovieEnginePhysicalWorldJointTracking";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { AutoMovieEnginePhysicalSupportCollector } from "../AutoMovieEnginePhysicalSupportCollector";
 import { copyPhysicalTarget } from "./copyPhysicalTarget";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { physicalGravityTorques } from "./physicalGravityTorques";
-import { AutoMovieEnginePhysicalIcpController } from "../AutoMovieEnginePhysicalIcpController";
 import { physicalRecoveryLifted } from "./physicalRecoveryLifted";
 import { physicalRecoveryRequested } from "./physicalRecoveryRequested";
-import { AutoMovieEnginePhysicalSpanPose } from "../AutoMovieEnginePhysicalSpanPose";
 import { physicalSupportPoint } from "./physicalSupportPoint";
 import { physicalTrackingWithdrawn } from "./physicalTrackingWithdrawn";
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { readPhysicalScene } from "./readPhysicalScene";
 import { releasePhysicalTracking } from "./releasePhysicalTracking";
 import { samplePhysicalAuthoredTargets } from "./samplePhysicalAuthoredTargets";
 import { samplePhysicalTrackingTarget } from "./samplePhysicalTrackingTarget";
-
-
-import { AutoMovieEnginePhysicalRootTracking } from "../AutoMovieEnginePhysicalRootTracking";
-
-import { AutoMovieEnginePhysicalSupportTracking } from "../AutoMovieEnginePhysicalSupportTracking";
-import { AutoMovieEnginePhysicalWorldBalanceTracking } from "../AutoMovieEnginePhysicalWorldBalanceTracking";
-import { AutoMovieEnginePhysicalWorldJointTracking } from "../AutoMovieEnginePhysicalWorldJointTracking";
 
 /*
  * Apply bounded PD forces and equal-opposite joint torques before the fixed
@@ -73,12 +70,22 @@ export function trackPhysicalWorld(
     // A biped's prepared disturbance response plays between its branch
     // points: the body is authored from it, every segment kinematic
     // (`preparePhysicalDisturbanceSpan`, `AutoMovieEnginePhysicalSpanPose`).
-    const played: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample | undefined =
+    const played:
+      | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
+      | undefined =
       body.mode.kind === "kinematic"
         ? undefined
-        : AutoMovieEnginePhysicalSpanPose.play(bound, body, recovery[body.id], seconds);
+        : AutoMovieEnginePhysicalSpanPose.play(
+            bound,
+            body,
+            recovery[body.id],
+            seconds,
+          );
     const target: IAutoMoviePhysicalSimulationInput.ITarget = played
-      ? { ...sampled, dynamicSegments: AutoMovieEnginePhysicalSpanPose.KINEMATIC }
+      ? {
+          ...sampled,
+          dynamicSegments: AutoMovieEnginePhysicalSpanPose.KINEMATIC,
+        }
       : sampled;
     // Fully dynamic withdrawal has no authored pose authority. Retain native
     // contacts, passive constraints and force cleanup without rebuilding goals.
@@ -118,7 +125,11 @@ export function trackPhysicalWorld(
       target.dynamicSegments !== undefined ||
       hasPhysicalHandoff(bound.handoffs.get(body.id));
     const goals: typeof authoredGoals = played
-      ? AutoMovieEnginePhysicalSpanPose.pose({ body, goals: authoredGoals, sample: played })
+      ? AutoMovieEnginePhysicalSpanPose.pose({
+          body,
+          goals: authoredGoals,
+          sample: played,
+        })
       : { ...authoredGoals };
     // The root's intent, an owned copy of its authored goal: the trackers
     // write into it.
@@ -148,14 +159,15 @@ export function trackPhysicalWorld(
         recovery[body.id],
         { contacts, recovery },
       );
-    const dynamic: Set<string> = AutoMovieEnginePhysics.advancePhysicalOwnership({
-      body,
-      target,
-      bound,
-      goals,
-      tick: Math.round(seconds * input.rate * input.substeps!),
-      nativeRate: input.rate * input.substeps!,
-    });
+    const dynamic: Set<string> =
+      AutoMovieEnginePhysics.advancePhysicalOwnership({
+        body,
+        target,
+        bound,
+        goals,
+        tick: Math.round(seconds * input.rate * input.substeps!),
+        nativeRate: input.rate * input.substeps!,
+      });
     const rootDynamic: boolean = dynamic.has(root.bone);
     if (scene) scene = readPhysicalScene(bound, scene, body.id);
     for (const segment of body.profile.segments) {
@@ -178,12 +190,10 @@ export function trackPhysicalWorld(
     }
     const actuation: Map<string, IAutoMovieVector3> | undefined =
       body.actuation === "internal" ? new Map() : undefined;
-    const supportsFor: (
+    function supportsFor(
       pattern: IAutoMovieFootfallPattern,
-    ) => IAutoMovieCollectPhysicalSupports.ISupport[] = (
-      pattern: IAutoMovieFootfallPattern,
-    ): IAutoMovieCollectPhysicalSupports.ISupport[] =>
-      (actuation || body.balance) && rootDynamic
+    ): IAutoMovieCollectPhysicalSupports.ISupport[] {
+      return (actuation || body.balance) && rootDynamic
         ? AutoMovieEnginePhysicalSupportCollector.collect({
             world,
             body: body.id,
@@ -196,6 +206,7 @@ export function trackPhysicalWorld(
             dt,
           })
         : [];
+    }
     const balanceSupports: ReturnType<typeof supportsFor> = body.balance
       ? supportsFor(body.balance.pattern)
       : [];
@@ -325,79 +336,80 @@ export function trackPhysicalWorld(
     const base: AutoMovieEngineXpbdBody = bound.bodies.get(
       `${body.id}/${root.bone}`,
     )!;
-    const rooted: AutoMovieEnginePhysicalRootTracking.IResult = AutoMovieEnginePhysicalRootTracking.track({
-      world,
-      goals,
-      settings: input,
-      body,
-      bound,
-      base,
-      rootDynamic,
-      rootIntent,
-      target: effort,
-      rootShift: assessment?.rootShift,
-      landed: !!assessment?.state.landings?.length,
-      planted: plantedPoses(body, authoredGoals, assessment?.state),
-      seating: assessment?.state.seating,
-      ...(assessment
-        ? {
-            integral: (assessment.state.pressure ??= {
-              bias: { x: 0, z: 0 },
-              acceleration: { x: 0, z: 0 },
-            }),
-          }
-        : {}),
+    const rooted: AutoMovieEnginePhysicalRootTracking.IResult =
+      AutoMovieEnginePhysicalRootTracking.track({
+        world,
+        goals,
+        settings: input,
+        body,
+        bound,
+        base,
+        rootDynamic,
+        rootIntent,
+        target: effort,
+        rootShift: assessment?.rootShift,
+        landed: !!assessment?.state.landings?.length,
+        planted: plantedPoses(body, authoredGoals, assessment?.state),
+        seating: assessment?.state.seating,
+        ...(assessment
+          ? {
+              integral: (assessment.state.pressure ??= {
+                bias: { x: 0, z: 0 },
+                acceleration: { x: 0, z: 0 },
+              }),
+            }
+          : {}),
 
-      // A balancing body, whatever its contacts, balances by IHMC's
-      // capture-point feedback controller on their hull, its state kept with
-      // the recovery's (`AutoMovieEnginePhysicalBipedPressure`).
-      ...(assessment
-        ? {
-            icp: (assessment.state.icp ??= {
-              ...AutoMovieEnginePhysicalIcpController.create(),
-              key: "",
-            }),
-          }
-        : {}),
-      ...(assessment?.state.desired
-        ? { desired: assessment.state.desired }
-        : {}),
-      ...(assessment?.state.omega !== undefined
-        ? { omega: assessment.state.omega }
-        : {}),
-      pushed: input.impulses.some(
-        (impulse: (typeof input.impulses)[number]): boolean =>
-          impulse.body === body.id && impulse.step === step,
-      ),
-      center: AutoMovieEngineVector3.add(
-        body.profile.segments.reduce(
-          (
-            sum: IAutoMovieVector3,
-            segment: (typeof body.profile.segments)[number],
-          ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
-              sum,
-              AutoMovieEngineVector3.scale(
-                physicalSupportPoint(
-                  authoredGoals[segment.bone]!.pose,
-                  segment.centerOfMass,
-                ),
-                segment.mass / body.profile.mass,
-              ),
-            ),
-          { x: 0, y: 0, z: 0 },
+        // A balancing body, whatever its contacts, balances by IHMC's
+        // capture-point feedback controller on their hull, its state kept with
+        // the recovery's (`AutoMovieEnginePhysicalBipedPressure`).
+        ...(assessment
+          ? {
+              icp: (assessment.state.icp ??= {
+                ...AutoMovieEnginePhysicalIcpController.create(),
+                key: "",
+              }),
+            }
+          : {}),
+        ...(assessment?.state.desired
+          ? { desired: assessment.state.desired }
+          : {}),
+        ...(assessment?.state.omega !== undefined
+          ? { omega: assessment.state.omega }
+          : {}),
+        pushed: input.impulses.some(
+          (impulse: (typeof input.impulses)[number]): boolean =>
+            impulse.body === body.id && impulse.step === step,
         ),
-        assessment?.state.rootOffset ?? { x: 0, y: 0, z: 0 },
-      ),
-      gravity: gravity.root,
-      actuation,
-      supports,
-      recoveryBones: physicalRecoveryLifted(recovery[body.id]),
-      requested: physicalRecoveryRequested(recovery[body.id]),
-      step,
-      seconds,
-      dt,
-    });
+        center: AutoMovieEngineVector3.add(
+          body.profile.segments.reduce(
+            (
+              sum: IAutoMovieVector3,
+              segment: (typeof body.profile.segments)[number],
+            ): IAutoMovieVector3 =>
+              AutoMovieEngineVector3.add(
+                sum,
+                AutoMovieEngineVector3.scale(
+                  physicalSupportPoint(
+                    authoredGoals[segment.bone]!.pose,
+                    segment.centerOfMass,
+                  ),
+                  segment.mass / body.profile.mass,
+                ),
+              ),
+            { x: 0, y: 0, z: 0 },
+          ),
+          assessment?.state.rootOffset ?? { x: 0, y: 0, z: 0 },
+        ),
+        gravity: gravity.root,
+        actuation,
+        supports,
+        recoveryBones: physicalRecoveryLifted(recovery[body.id]),
+        requested: physicalRecoveryRequested(recovery[body.id]),
+        step,
+        seconds,
+        dt,
+      });
     const posture: ReadonlySet<string> = assessment
       ? bound.posture.get(body.id)!
       : NO_POSTURE;

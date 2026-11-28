@@ -1,4 +1,19 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeBoard, AutoMovieArchetypeCamera, AutoMovieArchetypeClipboard, AutoMovieArchetypeLaptop, AutoMovieArchetypePaper, AutoMovieArchetypePhone, AutoMovieArchetypeTablet, AutoMovieArchetypeAtm, AutoMovieArchetypeSignPost, AutoMovieArchetypeWatch, AutoMovieArchetypeScenicParadeBanner, AutoMovieArchetypeScenicStandard, AutoMovieArchetypeMachine } from "@automovie/archetypes";
+import {
+  type AutoMovieArchetype,
+  AutoMovieArchetypeAtm,
+  AutoMovieArchetypeBoard,
+  AutoMovieArchetypeCamera,
+  AutoMovieArchetypeClipboard,
+  AutoMovieArchetypeLaptop,
+  AutoMovieArchetypeMachine,
+  AutoMovieArchetypePaper,
+  AutoMovieArchetypePhone,
+  AutoMovieArchetypeScenicParadeBanner,
+  AutoMovieArchetypeScenicStandard,
+  AutoMovieArchetypeSignPost,
+  AutoMovieArchetypeTablet,
+  AutoMovieArchetypeWatch,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModel,
@@ -48,11 +63,11 @@ interface IListed {
 const SEEDS: readonly number[] = [1, 2, 3];
 
 /** Build a producer at each seed. */
-const seeded: (
+function seeded(
   produce: (seed: number) => AutoMovieArchetype,
-) => AutoMovieArchetype[] = (
-  produce: (seed: number) => AutoMovieArchetype,
-): AutoMovieArchetype[] => SEEDS.map(produce);
+): AutoMovieArchetype[] {
+  return SEEDS.map(produce);
+}
 
 /** The model `-Z` a flat face's documented top points along. */
 const BACK: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
@@ -107,7 +122,9 @@ const LISTED: readonly IListed[] = [
     top: "upright",
     builds: () => [
       ...seeded((seed) => AutoMovieArchetypeAtm.create({}, seed)),
-      ...seeded((seed) => AutoMovieArchetypeMachine.create({ kind: "atm" }, seed)),
+      ...seeded((seed) =>
+        AutoMovieArchetypeMachine.create({ kind: "atm" }, seed),
+      ),
     ],
   },
   {
@@ -116,8 +133,19 @@ const LISTED: readonly IListed[] = [
     top: "upright",
     builds: () =>
       AutoMovieArchetypeBoard.KINDS.flatMap((kind) =>
-        (Object.keys(AutoMovieArchetypeBoard.SIZES[kind]) as AutoMovieArchetypeBoard.Size[]).flatMap(
-          (size) => seeded((seed) => AutoMovieArchetypeBoard.create({ kind, size }, seed)),
+        (
+          Object.keys(
+            AutoMovieArchetypeBoard.SIZES[kind],
+          ) as AutoMovieArchetypeBoard.Size[]
+        ).flatMap(
+          // The pair comes from the kind's own table entry, which the variant types follow.
+          (size) =>
+            seeded((seed) =>
+              AutoMovieArchetypeBoard.create(
+                { kind, size } as AutoMovieArchetypeBoard.IParams,
+                seed,
+              ),
+            ),
         ),
       ),
   },
@@ -127,14 +155,17 @@ const LISTED: readonly IListed[] = [
     top: "upright",
     builds: () =>
       AutoMovieArchetypeScenicStandard.KINDS.flatMap((kind) =>
-        seeded((seed) => AutoMovieArchetypeScenicStandard.create({ kind }, seed)),
+        seeded((seed) =>
+          AutoMovieArchetypeScenicStandard.create({ kind }, seed),
+        ),
       ),
   },
   {
     name: "createScenicParadeBanner",
     surface: "face",
     top: "upright",
-    builds: () => seeded((seed) => AutoMovieArchetypeScenicParadeBanner.create({}, seed)),
+    builds: () =>
+      seeded((seed) => AutoMovieArchetypeScenicParadeBanner.create({}, seed)),
   },
   {
     name: "createClipboard",
@@ -149,7 +180,10 @@ const LISTED: readonly IListed[] = [
     name: "createPaper",
     surface: "face",
     top: BACK,
-    builds: () => seeded((seed) => AutoMovieArchetypePaper.create({ format: "sheet" }, seed)),
+    builds: () =>
+      seeded((seed) =>
+        AutoMovieArchetypePaper.create({ format: "sheet" }, seed),
+      ),
   },
   {
     name: "createSignPost",
@@ -177,8 +211,8 @@ const LISTED: readonly IListed[] = [
  *    the measured face plane for an upright face or a laptop lid, and model
  *    `-Z` for a watch dial, a clipboard and a flat sheet as their producers
  *    document.
- * 4. The ATM's screen splits its 381 mm diagonal (width짼 + depth짼 = 381짼 mm짼
- *    within 0.5 mm짼) and lies on the cabinet's front face, z = 0.400 m.
+ * 4. The ATM's screen splits its 381 mm diagonal (width² + depth² = 381² mm²
+ *    within 0.5 mm²) and lies on the cabinet's front face, z = 0.400 m.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Lists the surface-bearing producers, expected ray orientation and ATM diagonal and contact conditions.
  * @evidence contracts/development/testing.md#behavioral-verification Builds each public model and casts CPU rays onto its geometry from the authored frame. It reads actual intersection distance and facing and catches hidden, inverted, mirrored or displaced contacts.
@@ -206,7 +240,10 @@ export function test_archetype_surface_extents(): void {
     [],
   );
 
-  const atm: IAutoMovieAffordance = AutoMovieArchetypeAtm.create({}, 1).affordance("screen");
+  const atm: IAutoMovieAffordance = AutoMovieArchetypeAtm.create(
+    {},
+    1,
+  ).affordance("screen");
   const width: number = atm.width! * 1000;
   const depth: number = atm.depth! * 1000;
   TestValidator.predicate(
@@ -245,7 +282,8 @@ function inspect(
     .transformDirection(frame)
     .normalize();
 
-  const built: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> = AutoMovieRenderSceneLayout.buildModel(model);
+  const built: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> =
+    AutoMovieRenderSceneLayout.buildModel(model);
   const meshes: THREE.Mesh[] = [...built.parts.values()].filter(
     (part: THREE.Object3D): part is THREE.Mesh => part instanceof THREE.Mesh,
   );

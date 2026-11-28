@@ -23,11 +23,13 @@ import {
   makePose,
 } from "./fixtures";
 
-const place = (
+function place(
   translation: IAutoMovieVector3,
   rotation = { x: 0, y: 0, z: 0, w: 1 },
   scale = { x: 1, y: 1, z: 1 },
-): IAutoMovieTransform => ({ translation, rotation, scale });
+): IAutoMovieTransform {
+  return { translation, rotation, scale };
+}
 
 /** A two-second clip whose every key holds the root one metre forward. */
 const WALK = {
@@ -62,21 +64,26 @@ const RIGGED: IAutoMovieModel = {
 
 const QUARTER_Y = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
 
-const node = (
+function node(
   id: string,
   model: string,
   transform: IAutoMovieTransform,
   extra: Partial<IAutoMovieSceneNode> = {},
-): IAutoMovieSceneNode => ({
-  id,
-  model,
-  transform,
-  motion: null,
-  pose: null,
-  ...extra,
-});
+): IAutoMovieSceneNode {
+  return {
+    id,
+    model,
+    transform,
+    motion: null,
+    pose: null,
+    ...extra,
+  };
+}
 
-/** Eight metres along +x over four seconds, under a fixed quarter turn and doubled scale. */
+/**
+ * Eight metres along +x over four seconds, under a fixed quarter turn and
+ * doubled scale.
+ */
 const CART_PATH: IAutoMovieClip = {
   id: "cart-path",
   name: null,
@@ -113,20 +120,22 @@ const CART_PATH: IAutoMovieClip = {
   ],
 };
 
-const shot = (
+function shot(
   id: string,
   overrides: Partial<IAutoMovieShot> = {},
-): IAutoMovieShot => ({
-  id,
-  name: null,
-  scene: `${id}-scene`,
-  camera: "cam",
-  cameraMotion: null,
-  performances: [],
-  objectMotions: [],
-  duration: 4,
-  ...overrides,
-});
+): IAutoMovieShot {
+  return {
+    id,
+    name: null,
+    scene: `${id}-scene`,
+    camera: "cam",
+    cameraMotion: null,
+    performances: [],
+    objectMotions: [],
+    duration: 4,
+    ...overrides,
+  };
+}
 
 const camera: IAutoMovieCamera = {
   id: "cam",
@@ -137,23 +146,31 @@ const camera: IAutoMovieCamera = {
   depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
 };
 
-const compiled = (
+function compiled(
   value: IAutoMovieShot,
   nodes: IAutoMovieSceneNode[],
   models: IAutoMovieModel[],
   motions: IAutoMovieCompiledShotSource["motions"] = [],
-): IAutoMovieCompiledShotSource => ({
-  eventSamples: [],
-  scene: { id: value.scene, name: null, nodes, cameras: [camera], lights: [] },
-  motions,
-  shot: value,
-  models,
-  formations: [],
-  instanceSets: [],
-  formationMotions: [],
-  formationSlotMotions: [],
-  effects: [],
-});
+): IAutoMovieCompiledShotSource {
+  return {
+    eventSamples: [],
+    scene: {
+      id: value.scene,
+      name: null,
+      nodes,
+      cameras: [camera],
+      lights: [],
+    },
+    motions,
+    shot: value,
+    models,
+    formations: [],
+    instanceSets: [],
+    formationMotions: [],
+    formationSlotMotions: [],
+    effects: [],
+  };
+}
 
 const SHOTS = new Map<string, IAutoMovieCompiledShotSource>([
   [
@@ -205,15 +222,18 @@ const SHOTS = new Map<string, IAutoMovieCompiledShotSource>([
   ],
 ]);
 
-/** Evaluate the existing geometry query against the shared compiled shot records. */
-export const geometrySelectorTestAsk = (
+/**
+ * Evaluate the existing geometry query against the shared compiled shot
+ * records.
+ */
+export function geometrySelectorTestAsk(
   request: IAutoMovieGeometryQuery,
   world: Pick<
     IAutoMovieWorldDesign,
     "landmarks" | "surfaces" | "routes"
   > | null = WORLD,
-): IAutoMovieGeometryResult =>
-  AutoMovieEngineGeometryObservation.measure({
+): IAutoMovieGeometryResult {
+  return AutoMovieEngineGeometryObservation.measure({
     request,
     design: {
       production: null,
@@ -224,3 +244,4 @@ export const geometrySelectorTestAsk = (
     compiled: SHOTS,
     timeline: null,
   });
+}

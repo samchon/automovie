@@ -13,7 +13,7 @@ import type { IAutoMovieColor } from "@automovie/interface";
  * nanometre from 360 to 830 nm. The tristimulus values are converted with the
  * IEC 61966-2-1 XYZ to linear sRGB matrix. A channel below zero, a chromaticity
  * outside the sRGB gamut, is clamped to zero before scaling.
- * When `kelvin` is not finite and positive.
+ * When `kelvin` is not positive.
  */
 export function blackbodyColor(kelvin: number): IAutoMovieColor {
   if (kelvin <= 0)

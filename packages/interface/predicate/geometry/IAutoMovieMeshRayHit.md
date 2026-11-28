@@ -23,3 +23,4 @@ The raw intersection travel is in metres along the normalized direction, inside 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The index is the original triangle triplet ordinal and chooses the lowest ordinal at equal travel.
+

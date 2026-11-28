@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieVector3,
@@ -18,47 +21,66 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * Parameter at: The located site and its touched convex shape.
  * Parameter contact: The hand's current contact point in world metres.
  * Returns: The clearance and linearisation direction, when there is a surface.
- * , Luo, Tai and Yang (2021), Theorem 3.1, signed-distance convexity. https://arxiv.org/abs/2003.09600
  * @see Li, Luo, Tai and Yang (2021), Theorem 3.1, signed-distance convexity. https://arxiv.org/abs/2003.09600
  */
 export function HumanArmSurfaceLift(
   at: P.ILocated,
   contact: IAutoMovieVector3,
 ): HumanArmSurfaceLift.IReading | undefined {
-  const { normal, shape }: P.ILocated = at;
-  if (normal === undefined || shape === undefined) return undefined;
+  if (at.normal === undefined || at.shape === undefined) return undefined;
+  // Bound after narrowing: the hoisted `point` below reads the normal.
+  const normal: IAutoMovieVector3 = at.normal;
+  const shape: NonNullable<P.ILocated["shape"]> = at.shape;
   const height: number = at.height ?? at.gap(at.point);
-  const nearest: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
-    shape.pose,
-    shape.shape,
-    contact,
-    contact,
-  );
-  const local = (): HumanArmSurfaceLift.IReading => ({
-    metres: nearest.distance - height,
-    normal: at.normalAt(contact),
-  });
+  const nearest: IAutoMoviePhysicalShapeNearest.IResult =
+    AutoMovieEnginePhysics.physicalShapeNearest(
+      shape.pose,
+      shape.shape,
+      contact,
+      contact,
+    );
+  function local(): HumanArmSurfaceLift.IReading {
+    return {
+      metres: nearest.distance - height,
+      normal: at.normalAt(contact),
+    };
+  }
   // A supporting normal is a subgradient of the convex signed distance.
   if (AutoMovieEngineVector3.dot(normal, nearest.normal) >= 0) return local();
   const resolution: number = T.TOLERANCE / 1000;
   let high: number =
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shape.centre, contact), normal) +
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(shape.centre, contact),
+      normal,
+    ) +
     shape.radius +
     Math.max(0, height) +
     resolution;
   if (high <= 0) return local();
-  const point = (distance: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(contact, AutoMovieEngineVector3.scale(normal, distance));
-  const deepest: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
+  function point(distance: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      contact,
+      AutoMovieEngineVector3.scale(normal, distance),
+    );
+  }
+  const deepest: IAutoMoviePhysicalShapeNearest.IResult =
+    AutoMovieEnginePhysics.physicalShapeNearest(
+      shape.pose,
+      shape.shape,
+      contact,
+      point(high),
+    );
+  if (deepest.distance >= height) return local();
+  let low: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(deepest.at, contact),
+    normal,
+  );
+  const gap: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
     shape.pose,
     shape.shape,
-    contact,
-    point(high),
   );
-  if (deepest.distance >= height) return local();
-  let low: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(deepest.at, contact), normal);
-  const gap: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> =
-    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.pose, shape.shape);
   // The signed distance is nondecreasing after the ray's minimum. Keep the
   // outward bracket so its reported correction reaches the admitted side.
   while (high - low > resolution) {

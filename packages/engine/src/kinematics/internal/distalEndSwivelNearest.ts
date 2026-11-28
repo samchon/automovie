@@ -34,28 +34,32 @@ export function distalEndSwivelNearest(
 ): number | null {
   const plain: number | null = AutoMovieEngineSwivelArcs.nearest(arcs, desired);
   if (plain === null || arcs === "all" || range === null) return plain;
+  // Hoisted function declarations do not see the narrowing above.
+  const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
+  const twist: AutoMovieEngineDistalTwistSwivelRange.IRange = range;
 
   // Strictly inside a refused arc; an arc's own end is the box's bound, kept
   // inside the box by the caller's margin.
-  const refused = (swivel: number): boolean => {
+  function refused(swivel: number): boolean {
     const at: number = swivel - 360 * Math.floor(swivel / 360);
-    return arcs.some(
+    return refusals.some(
       (arc: IAutoMovieSwivelArcs.IArc): boolean => arc.from < at && at < arc.to,
     );
-  };
-  const admitted = (swivel: number): boolean =>
-    !refused(swivel) && range.admits(swivel);
+  }
+  function admitted(swivel: number): boolean {
+    return !refused(swivel) && twist.admits(swivel);
+  }
   if (admitted(desired)) return desired;
-  const apart = (swivel: number): number => {
+  function apart(swivel: number): number {
     const turn: number = swivel - desired;
     return Math.abs(turn - 360 * Math.round(turn / 360));
-  };
+  }
   const candidates: number[] = [];
   for (const arc of arcs) candidates.push(arc.from, arc.to);
   for (const at of range.breaks) candidates.push(at - APART, at + APART);
   let nearest: number | null = null;
   for (const swivel of candidates) {
-    if (nearest !== null && !(apart(swivel) < apart(nearest))) continue;
+    if (nearest !== null && apart(swivel) >= apart(nearest)) continue;
     if (admitted(swivel)) nearest = swivel;
   }
   return nearest ?? plain;

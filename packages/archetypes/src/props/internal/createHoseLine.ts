@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeHoseLine } from "../AutoMovieArchetypeHoseLine";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeHoseLine } from "../AutoMovieArchetypeHoseLine";
 
 /*
  * A straight run of charged hose ending in a nozzle.
@@ -24,7 +22,10 @@ import {
  */
 export function createHoseLine(
   params: AutoMovieArchetypeHoseLine.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeHoseLine.Affordance, AutoMovieArchetypeHoseLine.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeHoseLine.Affordance,
+  AutoMovieArchetypeHoseLine.Dimension
+> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const tip: number = SIZE.length;
   const start: number = tip - SIZE.nozzle;

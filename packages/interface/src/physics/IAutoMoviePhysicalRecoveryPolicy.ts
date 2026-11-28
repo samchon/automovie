@@ -26,7 +26,13 @@ export interface IAutoMoviePhysicalRecoveryPolicy {
   /**
    * Retain bounded muscular effort after a missed step until measured recovery
    * geometry is lost.
-   */ bracing?: {
+   */ bracing?: IAutoMoviePhysicalRecoveryPolicy.IBracing;
+}
+
+/** Named shapes of `IAutoMoviePhysicalRecoveryPolicy`. */
+export namespace IAutoMoviePhysicalRecoveryPolicy {
+  /** The `bracing` of `IAutoMoviePhysicalRecoveryPolicy`. */
+  export interface IBracing {
     /**
      * Minimum actual COM height above the floor, metres; the provider declares
      * its standing-recovery envelope.
@@ -35,5 +41,5 @@ export interface IAutoMoviePhysicalRecoveryPolicy {
      * Maximum horizontal capture-point correction of the root motor target,
      * metres.
      */ maximumRootShift: number;
-  };
+  }
 }

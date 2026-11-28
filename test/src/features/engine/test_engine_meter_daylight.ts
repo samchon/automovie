@@ -1,4 +1,7 @@
-import { AutoMovieEngineAnalysis, AutoMovieEngineExposure } from "@automovie/engine";
+import {
+  AutoMovieEngineAnalysis,
+  AutoMovieEngineExposure,
+} from "@automovie/engine";
 import type {
   IAutoMovieAnalysisMetric,
   IAutoMovieAnalysisRun,
@@ -60,20 +63,21 @@ export function test_engine_meter_daylight(): void {
     instant,
     diffuseSamples: 64,
   };
-  const staged: IAutoMovieMeterIlluminance.IResult = AutoMovieEngineExposure.meterAutoMovieIlluminance({
-    lights: [
-      aimedLight({
-        id: "sun",
-        intensity: 80000,
-        position: point,
-        direction: { x: -sun.x, y: -sun.y, z: -sun.z },
-        kind: { type: "directional" },
-      }),
-    ],
-    point,
-    normal,
-    daylight,
-  });
+  const staged: IAutoMovieMeterIlluminance.IResult =
+    AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [
+        aimedLight({
+          id: "sun",
+          intensity: 80000,
+          position: point,
+          direction: { x: -sun.x, y: -sun.y, z: -sun.z },
+          kind: { type: "directional" },
+        }),
+      ],
+      point,
+      normal,
+      daylight,
+    });
   TestValidator.predicate(
     "the beam counts once, through the staged light",
     nclose(staged.lux, 40000, 1e-6),
@@ -102,13 +106,12 @@ export function test_engine_meter_daylight(): void {
       targets: [],
     },
   });
-  const studied: number | null =
-    run.outcome.status === "solved"
-      ? (run.outcome.metrics.find(
-          (metric: IAutoMovieAnalysisMetric): boolean =>
-            metric.key === "workplane.skyDiffuse.illuminance",
-        )?.value ?? null)
-      : null;
+  const studied: number | null = run.outcome.success
+    ? (run.outcome.metrics.find(
+        (metric: IAutoMovieAnalysisMetric): boolean =>
+          metric.key === "workplane.skyDiffuse.illuminance",
+      )?.value ?? null)
+    : null;
   const sky: IAutoMovieMeterIlluminance.IUnmetered | undefined =
     staged.unmetered[0];
   TestValidator.predicate(
@@ -122,12 +125,13 @@ export function test_engine_meter_daylight(): void {
       nclose(sky.lux, studied, 1e-9),
   );
 
-  const unlit: IAutoMovieMeterIlluminance.IResult = AutoMovieEngineExposure.meterAutoMovieIlluminance({
-    lights: [],
-    point,
-    normal,
-    daylight,
-  });
+  const unlit: IAutoMovieMeterIlluminance.IResult =
+    AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [],
+      point,
+      normal,
+      daylight,
+    });
   TestValidator.predicate(
     "without a staged sun nothing is metered, and the sky is still listed",
     unlit.lux === 0 &&

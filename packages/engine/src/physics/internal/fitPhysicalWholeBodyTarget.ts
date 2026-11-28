@@ -118,14 +118,17 @@ export function fitPhysicalWholeBodyTarget(
         inverted.has(joint.id) ? joint.parent : joint.child,
       ),
   ];
-  const measure = (
+  function measure(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ): number[] => {
+  ): number[] {
     const pose: IAutoMovieRigidTransform = poses[input.goal.bone]!;
     const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.add(
         pose.position,
-        AutoMovieEngineQuaternion.rotateVector(pose.rotation, input.goal.localPoint),
+        AutoMovieEngineQuaternion.rotateVector(
+          pose.rotation,
+          input.goal.localPoint,
+        ),
       ),
       input.goal.point,
     );
@@ -133,14 +136,17 @@ export function fitPhysicalWholeBodyTarget(
     const turned: IAutoMovieVector3 = approach
       ? AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
-            AutoMovieEngineQuaternion.rotateVector(pose.rotation, approach.localDirection),
+            AutoMovieEngineQuaternion.rotateVector(
+              pose.rotation,
+              approach.localDirection,
+            ),
             approach.direction,
           ),
           approach.weight,
         )
       : { x: 0, y: 0, z: 0 };
     return [error.x, error.y, error.z, turned.x, turned.y, turned.z];
-  };
+  }
   const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
     solvePhysicalArticulationTargets({
       profile,

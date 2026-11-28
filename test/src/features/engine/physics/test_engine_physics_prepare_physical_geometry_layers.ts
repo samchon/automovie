@@ -1,6 +1,6 @@
 import {
-  AutoMovieEnginePhysicalGeometry as Geometry,
   AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicalGeometry as Geometry,
 } from "@automovie/engine";
 import type {
   IAutoMovieAuditPhysicalOutcomes,
@@ -18,14 +18,17 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 const CLEARANCE: number = 1e-5;
 
 /**
- * Native geometry finds penetrations and reads a rotated box's clearance. Its contact receipts have no measured impulse and cannot satisfy an outcome that requires solver contact.
+ * Native geometry finds penetrations and reads a rotated box's clearance. Its
+ * contact receipts have no measured impulse and cannot satisfy an outcome that
+ * requires solver contact.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Checks that native geometry reads overlap and clearance without manufacturing solver impulse.
  * @evidence contracts/development/testing.md#behavioral-verification Queries spheres, a quarter-turned box and a floor, then feeds the sphere receipt to a solver-authority outcome audit.
  * @evidence contracts/development/testing.md#independent-expectations Radius 0.1 m gives overlap at separation 0.15 m and a miss at 0.25 m. The box's rotated vertical extent leaves 0.775 m clearance, and a geometric receipt cannot satisfy the solver promise.
  */
 export async function test_engine_physics_prepare_physical_geometry_layers(): Promise<void> {
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await Geometry.prepare();
   const sphere: IAutoMoviePhysicalShape = {
     kind: "sphere",
     id: "surface",
@@ -36,18 +39,20 @@ export async function test_engine_physics_prepare_physical_geometry_layers(): Pr
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
-  const collider: (
+  function collider(
     body: string,
     x: number,
-  ) => IAutoMoviePreparePhysicalGeometry.ICollider = (
-    body: string,
-    x: number,
-  ): IAutoMoviePreparePhysicalGeometry.ICollider => ({
-    body,
-    bone: "root",
-    shape: sphere,
-    pose: { position: { x, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-  });
+  ): IAutoMoviePreparePhysicalGeometry.ICollider {
+    return {
+      body,
+      bone: "root",
+      shape: sphere,
+      pose: {
+        position: { x, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+  }
   const hit: ReturnType<IAutoMoviePreparePhysicalGeometry.IQueries["contact"]> =
     geometry.contact(collider("a", 0), collider("b", 0.15), 1);
   TestValidator.predicate(

@@ -1,15 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { AutoMovieArchetypeQuadrupedMotion } from "../AutoMovieArchetypeQuadrupedMotion";
@@ -147,10 +148,10 @@ export namespace QuadrupedHoofTrack {
     plan: AutoMovieArchetypeCourse.IPlan,
     seconds: number,
   ): AutoMovieArchetypeCourse.IState {
-    if (!(seconds > plan.duration)) return plan.at(seconds);
+    if (seconds <= plan.duration) return plan.at(seconds);
     const last: AutoMovieArchetypeCourse.IState = plan.at(plan.duration);
     const over: number = (seconds - plan.duration) * last.speed;
-    if (!(over > 0)) return last;
+    if (over <= 0) return last;
     return {
       ...last,
       progress: last.progress + over,
@@ -275,7 +276,7 @@ export namespace QuadrupedHoofTrack {
     coming: number,
     current: IStance,
     standing: AutoMovieArchetypeCourse.IState | undefined,
-  ): { from: IStance; planted: boolean; along: number; rise: number } {
+  ): IStepResult {
     const initial: boolean = standing !== undefined && landed <= 0;
     const local: number = phase - landed;
     const liftOff: number = initial
@@ -324,12 +325,15 @@ export namespace QuadrupedHoofTrack {
   ): Pick<QuadrupedRidePose.IGoal, "x" | "z" | "orientation" | "surface"> {
     if (!worldAnchors && footing === undefined) {
       // Each stance's centre moves toward the attachment by at most half its travel, as the footprint places it.
-      const centre = (support: IStance): number =>
-        rest.z +
-        Math.max(
-          -Math.abs(support.travel) / 2,
-          Math.min(Math.abs(support.travel) / 2, (under ?? rest.z) - rest.z),
+      function centre(support: IStance): number {
+        return (
+          rest.z +
+          Math.max(
+            -Math.abs(support.travel) / 2,
+            Math.min(Math.abs(support.travel) / 2, (under ?? rest.z) - rest.z),
+          )
         );
+      }
       if (to === undefined)
         return {
           z:
@@ -352,10 +356,10 @@ export namespace QuadrupedHoofTrack {
         ),
       };
     }
-    const placed = (stance: IStance): IAutoMovieVector3 => {
+    function placed(stance: IStance): IAutoMovieVector3 {
       const point: IAutoMovieVector3 = footprint(rest, stance, under);
       return clear === undefined ? point : clear(point);
-    };
+    }
     const foot: IAutoMovieVector3 = placed(from);
     const landed: IAutoMovieQuaternion = from.landed.placement.rotation;
     const oldGround: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined =
@@ -399,11 +403,14 @@ export namespace QuadrupedHoofTrack {
       AutoMovieEngineVector3.subtract(world, state.placement.translation),
     );
     // A body pitched against the ground (a lean or a tilt) sees the level ground as a plane through the hoof's world point.
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     return {
       x: local.x,
       z: local.z,
@@ -441,6 +448,14 @@ export namespace QuadrupedHoofTrack {
             },
           }),
     };
+  }
+
+  /** The result of `step`. */
+  export interface IStepResult {
+    from: IStance;
+    planted: boolean;
+    along: number;
+    rise: number;
   }
 
   /*

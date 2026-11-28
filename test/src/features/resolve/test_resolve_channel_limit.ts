@@ -25,16 +25,16 @@ const CHANNEL: IAutoMovieChannel = {
   path: "translation",
 };
 
-const limit: (
+function limit(
   min: (number | null)[] | null,
   max: (number | null)[] | null,
-) => IAutoMovieChannelLimit = (
-  min: (number | null)[] | null,
-  max: (number | null)[] | null,
-): IAutoMovieChannelLimit => ({ channel: CHANNEL, min, max });
+): IAutoMovieChannelLimit {
+  return { channel: CHANNEL, min, max };
+}
 
 /**
- * Clamp sampled components to channel bounds and report each crossing, preserving null-side and null-component freedoms.
+ * Clamp sampled components to channel bounds and report each crossing,
+ * preserving null-side and null-component freedoms.
  *
  * Scenarios:
  *
@@ -73,10 +73,11 @@ export function test_resolve_channel_limit(): void {
   );
 
   // 2. mixed under/over/free
-  const mixed: IAutoMovieClampOutcome = AutoMovieEngineResolve.applyChannelLimit(
-    [-3, 99, 100],
-    limit([0, null, -5], [10, null, 50]),
-  );
+  const mixed: IAutoMovieClampOutcome =
+    AutoMovieEngineResolve.applyChannelLimit(
+      [-3, 99, 100],
+      limit([0, null, -5], [10, null, 50]),
+    );
   TestValidator.predicate(
     "mixed clamp value",
     sameValues(mixed.value, [0, 99, 50]),
@@ -117,10 +118,11 @@ export function test_resolve_channel_limit(): void {
   );
 
   // 3. within range → untouched, both comparisons take the "not crossed" side
-  const inside: IAutoMovieClampOutcome = AutoMovieEngineResolve.applyChannelLimit(
-    [5, 5, 5],
-    limit([0, 0, 0], [10, 10, 10]),
-  );
+  const inside: IAutoMovieClampOutcome =
+    AutoMovieEngineResolve.applyChannelLimit(
+      [5, 5, 5],
+      limit([0, 0, 0], [10, 10, 10]),
+    );
   TestValidator.predicate(
     "in-range keeps value",
     sameValues(inside.value, [5, 5, 5]),
@@ -135,7 +137,10 @@ export function test_resolve_channel_limit(): void {
     "inverted component range rejects",
     throwsError(
       (): IAutoMovieClampOutcome =>
-        AutoMovieEngineResolve.applyChannelLimit([7, 2, 3], limit([10, null, null], [5, null, null])),
+        AutoMovieEngineResolve.applyChannelLimit(
+          [7, 2, 3],
+          limit([10, null, null], [5, null, null]),
+        ),
       ["node:n:translation", "min[0]", "10", "max[0]", "5"],
     ),
   );

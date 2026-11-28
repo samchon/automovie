@@ -3,36 +3,34 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import {
-  DefenceOutcome
-} from "../../../../../packages/motions/src/striking/internal/DefenceOutcome";
-import {
-  StrikingSkill
-} from "../../../../../packages/motions/src/striking/internal/StrikingSkill";
 import { TestValidator } from "@nestia/e2e";
 
+import { DefenceOutcome } from "../../../../../packages/motions/src/striking/internal/DefenceOutcome";
+import { StrikingSkill } from "../../../../../packages/motions/src/striking/internal/StrikingSkill";
 import { throwsError } from "../../internal/throwsError";
 
 /** A skill at one proficiency on every axis. */
-const at = (x: number): IAutoMovieMotionHumanSkill => ({
-  p: x,
-  seed: "defence-outcome",
-  axes: {
-    timing: x,
-    path: x,
-    balance: x,
-    guard: x,
-    power: x,
-    speed: x,
-    recovery: x,
-    reaction: x,
-    anticipation: x,
-    sequencing: x,
-  },
-});
+function at(x: number): IAutoMovieMotionHumanSkill {
+  return {
+    p: x,
+    seed: "defence-outcome",
+    axes: {
+      timing: x,
+      path: x,
+      balance: x,
+      guard: x,
+      power: x,
+      speed: x,
+      recovery: x,
+      reaction: x,
+      anticipation: x,
+      sequencing: x,
+    },
+  };
+}
 
 /** A draw at a fixed share. */
-const draw = (share: number): IAutoMovieRandom => {
+function draw(share: number): IAutoMovieRandom {
   const random: IAutoMovieRandom = {
     seed: "0000000000000000",
     block: () => [0, 0, 0, 0],
@@ -41,7 +39,7 @@ const draw = (share: number): IAutoMovieRandom => {
     stream: () => random,
   };
   return random;
-};
+}
 
 /** A 0.4 s attack telegraphed half way, met by a 0.2 s defence. */
 const INPUT: IAutoMovieMotionHumanDefenceOutcome.IInput = {

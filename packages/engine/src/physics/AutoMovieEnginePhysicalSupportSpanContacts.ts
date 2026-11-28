@@ -5,13 +5,14 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 /**
  * The support pieces of a push response for a body of any number of planted
  * limbs: the support polygon, the support left while a limb swings, the
- * one-step capture region on a polygon, and the weight's split over the
- * planted contacts. None of them branches on a limb count or an anatomy; the
- * stepping limbs, their order and timing come from the body's authored
- * footfall pattern (`IAutoMovieFootfallPattern`), not from here.
+ * one-step capture region on a polygon, and the weight's split over the planted
+ * contacts. None of them branches on a limb count or an anatomy; the stepping
+ * limbs, their order and timing come from the body's authored footfall pattern
+ * (`IAutoMovieFootfallPattern`), not from here.
  *
  * Points are world floor points (x, z), metres; polygons are in
- * `AutoMovieEnginePhysicalPlanarPolygon`'s frame of the world-aligned {@link WORLD}.
+ * `AutoMovieEnginePhysicalPlanarPolygon`'s frame of the world-aligned
+ * {@link WORLD}.
  */
 export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   /** The world-aligned frame every polygon here is in. */
@@ -26,7 +27,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
     bone: string;
 
     /** Its floor witnesses, world x and z; one point for a point contact. */
-    points: readonly { x: number; z: number }[];
+    points: readonly IContactPoint[];
   }
 
   /** A planted contact's share of the weight. */
@@ -81,18 +82,18 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   }
 
   /**
-   * IHMC's one-step capture region on the support left while a limb swings,
-   * one rule for every body: the raw region of the remaining polygon
+   * IHMC's one-step capture region on the support left while a limb swings, one
+   * rule for every body: the raw region of the remaining polygon
    * (`AutoMovieEnginePhysicalOneStepCaptureRegion.raw`,
    * `OneStepCaptureRegionCalculator.calculateCaptureRegion` l.165-218, which
    * takes any convex support polygon) cut by every reach disc in place of the
    * biped's side fan (l.220-231), as the quadruped's step adjustment bounds an
-   * adjusted step about its nominal one
-   * (IHMC 201903 `QuadrupedStepAdjustmentController.computeStepAdjustment`
-   * l.143-150). Each disc is the polygon of its
-   * circle's `MAX_CAPTURE_REGION_POLYGON_POINTS - 1` points, as the reference
-   * samples its reachable fan (l.102-123). With the capture point inside the
-   * support the region is the discs' intersection alone.
+   * adjusted step about its nominal one (IHMC 201903
+   * `QuadrupedStepAdjustmentController.computeStepAdjustment` l.143-150). Each
+   * disc is the polygon of its circle's `MAX_CAPTURE_REGION_POLYGON_POINTS - 1`
+   * points, as the reference samples its reachable fan (l.102-123). With the
+   * capture point inside the support the region is the discs' intersection
+   * alone.
    *
    * @param input The remaining support polygon and the capture point, in the
    *   frame of {@link WORLD}, the pendulum's rate, per second, the swing time
@@ -100,32 +101,37 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
    * @returns The region, in the frame of {@link WORLD}; empty when there is
    *   none.
    */
-  export function captureRegion(input: {
-    polygon: readonly Polygon.IPoint[];
-    capture: Polygon.IPoint;
-    omega: number;
-    remaining: number;
-    reach: readonly IReach[];
-  }): Polygon.IPoint[] {
+  export function captureRegion(input: ICaptureRegionInput): Polygon.IPoint[] {
     if (input.reach.length === 0) return [];
     const count: number =
-      AutoMovieEnginePhysicalOneStepCaptureRegion.MAX_CAPTURE_REGION_POLYGON_POINTS - 1;
+      AutoMovieEnginePhysicalOneStepCaptureRegion.MAX_CAPTURE_REGION_POLYGON_POINTS -
+      1;
     const discs: Polygon.IPoint[][] = input.reach.map(
       (disc: IReach): Polygon.IPoint[] =>
         Polygon.hull(
-          Array.from({ length: count }, (_, i: number): Polygon.IPoint => ({
-            x: disc.center.x + disc.radius * Math.cos((2 * Math.PI * i) / count),
-            y: disc.center.y + disc.radius * Math.sin((2 * Math.PI * i) / count),
-          })),
+          Array.from(
+            { length: count },
+            (_, i: number): Polygon.IPoint => ({
+              x:
+                disc.center.x +
+                disc.radius * Math.cos((2 * Math.PI * i) / count),
+              y:
+                disc.center.y +
+                disc.radius * Math.sin((2 * Math.PI * i) / count),
+            }),
+          ),
         ),
     );
-    const raw: Polygon.IPoint[] | undefined = AutoMovieEnginePhysicalOneStepCaptureRegion.raw({
-      remaining: input.remaining,
-      capture: input.capture,
-      omega: input.omega,
-      foot: input.polygon,
-      range: Math.max(...input.reach.map((disc: IReach): number => disc.radius)),
-    });
+    const raw: Polygon.IPoint[] | undefined =
+      AutoMovieEnginePhysicalOneStepCaptureRegion.raw({
+        remaining: input.remaining,
+        capture: input.capture,
+        omega: input.omega,
+        foot: input.polygon,
+        range: Math.max(
+          ...input.reach.map((disc: IReach): number => disc.radius),
+        ),
+      });
     const first: Polygon.IPoint[] = discs[0]!;
     let region: Polygon.IPoint[] = raw ?? first;
     for (const disc of raw === undefined ? discs.slice(1) : discs) {
@@ -137,13 +143,13 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
 
   /**
    * The weight m g at the pivot split over the planted contacts, as IHMC
-   * distributes contact force over nonnegative basis magnitudes rho >= 0
-   * under a minimum rho weight (`WrenchMatrixCalculator`): the shares w of
-   * least norm, min |w|^2, with sum w_i = 1, sum w_i p_i = pivot over the
-   * contacts' centroids and w_i >= 0, solved by `solveDenseActiveSet`. A pivot
-   * outside the contacts' hull is projected onto it first; contacts on a line
-   * keep the line's coordinate only, so two share by the pivot's place between
-   * them; one takes everything.
+   * distributes contact force over nonnegative basis magnitudes rho >= 0 under
+   * a minimum rho weight (`WrenchMatrixCalculator`): the shares w of least
+   * norm, min |w|^2, with sum w_i = 1, sum w_i p_i = pivot over the contacts'
+   * centroids and w_i >= 0, solved by `solveDenseActiveSet`. A pivot outside
+   * the contacts' hull is projected onto it first; contacts on a line keep the
+   * line's coordinate only, so two share by the pivot's place between them; one
+   * takes everything.
    *
    * @param contacts The planted contacts.
    * @param pivot The pivot, world x and z.
@@ -153,7 +159,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
    */
   export function loads(
     contacts: readonly IContact[],
-    pivot: { x: number; z: number },
+    pivot: ILoadsPivot,
   ): ILoad[] {
     const shares: number[] = split(contacts.map(mean), pivot);
     return contacts.map(
@@ -163,15 +169,35 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
       }),
     );
   }
+
+  /** One element of `points` of `IContact`. */
+  export interface IContactPoint {
+    x: number;
+    z: number;
+  }
+
+  /** The `input` argument of `captureRegion`. */
+  export interface ICaptureRegionInput {
+    polygon: readonly Polygon.IPoint[];
+    capture: Polygon.IPoint;
+    omega: number;
+    remaining: number;
+    reach: readonly IReach[];
+  }
+
+  /** The `pivot` argument of `loads`. */
+  export interface ILoadsPivot {
+    x: number;
+    z: number;
+  }
 }
 
 /*
  * A contact's witnesses' centroid.
  */
-function mean(contact: AutoMovieEnginePhysicalSupportSpanContacts.IContact): {
-  x: number;
-  z: number;
-} {
+function mean(
+  contact: AutoMovieEnginePhysicalSupportSpanContacts.IContact,
+): IMeanResult {
   const n: number = Math.max(1, contact.points.length);
   return {
     x: contact.points.reduce((sum, p) => sum + p.x, 0) / n,
@@ -190,10 +216,7 @@ function mean(contact: AutoMovieEnginePhysicalSupportSpanContacts.IContact): {
  * edge the points on its line split as on a line. On a line the coordinate
  * along it alone, clamped to the points' span; at one point, one.
  */
-function split(
-  points: readonly { x: number; z: number }[],
-  pivot: { x: number; z: number },
-): number[] {
+function split(points: readonly ISplitPoint[], pivot: ISplitPivot): number[] {
   const n: number = points.length;
   if (n === 0) return [];
   if (n === 1) return [1];
@@ -206,41 +229,38 @@ function split(
   const sxz: number = dx.reduce((s, v, i) => s + v * dz[i]!, 0);
   const det: number = sxx * szz - sxz * sxz;
   const trace: number = sxx + szz;
-  if (!(trace > 0)) return points.map(() => 1 / n);
+  if (trace <= 0) return points.map(() => 1 / n);
   const tolerance: number = 1e-9 * Math.sqrt(trace);
 
   // The points at a place, sharing evenly.
-  const at = (place: { x: number; z: number }): number[] | undefined => {
+  function at(place: ISplitAtPlace): number[] | undefined {
     const near: boolean[] = points.map(
       (p) => Math.hypot(p.x - place.x, p.z - place.z) <= tolerance,
     );
     const count: number = near.filter(Boolean).length;
     return count > 0 ? near.map((v) => (v ? 1 / count : 0)) : undefined;
-  };
+  }
 
   // The equality rows and their values: the plane's two coordinates, or the
   // line's one.
-  const equalities: { a: number[]; b: number }[] = [
-    { a: points.map(() => 1), b: 1 },
-  ];
+  const equalities: ISplitEquality[] = [{ a: points.map(() => 1), b: 1 }];
   if (det > 1e-12 * trace * trace) {
     const frame = AutoMovieEnginePhysicalSupportSpanContacts.WORLD;
     const polygon: Polygon.IPoint[] = Polygon.hull(
       points.map((p) => Polygon.local(frame, p)),
     );
     const local: Polygon.IPoint = Polygon.local(frame, pivot);
-    const inside: { x: number; z: number } = Polygon.inside(polygon, local)
+    const inside: ISplitInside = Polygon.inside(polygon, local)
       ? pivot
       : Polygon.world(frame, Polygon.project(polygon, local));
 
     // On the boundary: the face's points alone.
     if (
-      Polygon.signedDistance(polygon, Polygon.local(frame, inside)) >
-      -tolerance
+      Polygon.signedDistance(polygon, Polygon.local(frame, inside)) > -tolerance
     ) {
       const vertex: number[] | undefined = at(inside);
       if (vertex) return vertex;
-      let edge: { a: Polygon.IPoint; b: Polygon.IPoint } | undefined;
+      let edge: ISplitEdge | undefined;
       let best: number = Number.POSITIVE_INFINITY;
       const q: Polygon.IPoint = Polygon.local(frame, inside);
       for (let i: number = 0; i < polygon.length; i++) {
@@ -320,4 +340,39 @@ function split(
       )} at ${JSON.stringify(pivot)}.`,
     );
   return solved;
+}
+
+interface IMeanResult {
+  x: number;
+  z: number;
+}
+
+interface ISplitPoint {
+  x: number;
+  z: number;
+}
+
+interface ISplitPivot {
+  x: number;
+  z: number;
+}
+
+interface ISplitAtPlace {
+  x: number;
+  z: number;
+}
+
+interface ISplitEquality {
+  a: number[];
+  b: number;
+}
+
+interface ISplitInside {
+  x: number;
+  z: number;
+}
+
+interface ISplitEdge {
+  a: Polygon.IPoint;
+  b: Polygon.IPoint;
 }

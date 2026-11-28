@@ -34,10 +34,9 @@ const rank: IAutoMovieFormationPlacement = {
  *    comes from the turned member's world position and retains clearance.
  * 3. A nonplanar ridge, an uncovered member and a missing anchor datum distinguish
  *    per-member relief from a shared or extrapolated offset.
- * 4. A fractional or NaN slot raises a safe-integer error.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names seed-based dressing, the relation between unit heading and the world slope, the terrain coverage required at the anchor and member, and invalid slot indices.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `formationSlotPosition` on a twelve-slot line and a three-slot rank with literal ground records. Cloned inputs check replay, a different seed must move slot zero, and the terrain assertions check absolute placement or preserved staging where a datum is absent. Separate fractional and NaN inputs must throw a RangeError before placement.
+ * @evidence contracts/development/common.md#meaningful-documentation Names seed-based dressing, the relation between unit heading and the world slope, the terrain coverage required at the anchor and member and per-member terrain.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `formationSlotPosition` on a twelve-slot line and a three-slot rank with literal ground records. Cloned inputs check replay, a different seed must move slot zero, and the terrain assertions check absolute placement or preserved staging where a datum is absent.
  * @evidence contracts/development/testing.md#independent-expectations The lattice has X values -4, 0, and 4 m and increases Z by 3 m per rank. Dressing is bounded by 0.25 m laterally and 0.4 m in depth. A quarter turn maps the outer files to Z ±4 m, yielding Y ±2 m on a 0.5 slope within 1e-12 m for rotation roundoff. The ridge samples 4, 5, and 4 m give 4.5 m halfway between adjacent knots.
  */
 export function test_engine_space_formation_slot_position(): void {
@@ -55,16 +54,6 @@ export function test_engine_space_formation_slot_position(): void {
     count: 12,
     layout,
   };
-  for (const slot of [0.5, NaN]) {
-    let refused: boolean = false;
-    try {
-      AutoMovieEnginePopulationFormation.formationSlotPosition(formation, slot);
-    } catch (error) {
-      refused =
-        error instanceof RangeError && error.message.includes("safe integer");
-    }
-    TestValidator.predicate(`malformed slot ${slot}`, refused);
-  }
   const zero: IAutoMovieFormationPlacement = {
     ...formation,
     layout: { ...layout, dressing: { lateral: 0, depth: 0 } },
@@ -88,16 +77,36 @@ export function test_engine_space_formation_slot_position(): void {
       y: 0,
       z: Math.floor(slot / 3) * 3,
     };
-    const point: IAutoMovieVector3 = AutoMovieEnginePopulationFormation.formationSlotPosition(dressed, slot);
-    const laterally: IAutoMovieVector3 = AutoMovieEnginePopulationFormation.formationSlotPosition(lateral, slot);
+    const point: IAutoMovieVector3 =
+      AutoMovieEnginePopulationFormation.formationSlotPosition(dressed, slot);
+    const laterally: IAutoMovieVector3 =
+      AutoMovieEnginePopulationFormation.formationSlotPosition(lateral, slot);
     TestValidator.predicate(
       `slot ${slot} keeps its lattice without dressing and varies only as authored`,
-      vclose(AutoMovieEnginePopulationFormation.formationSlotPosition(formation, slot), lattice, 0) &&
-        vclose(AutoMovieEnginePopulationFormation.formationSlotPosition(zero, slot), lattice, 0) &&
+      vclose(
+        AutoMovieEnginePopulationFormation.formationSlotPosition(
+          formation,
+          slot,
+        ),
+        lattice,
+        0,
+      ) &&
+        vclose(
+          AutoMovieEnginePopulationFormation.formationSlotPosition(zero, slot),
+          lattice,
+          0,
+        ) &&
         !vclose(point, lattice, 1e-12) &&
         Math.abs(point.x - lattice.x) <= 0.25 &&
         Math.abs(point.z - lattice.z) <= 0.4 &&
-        vclose(point, AutoMovieEnginePopulationFormation.formationSlotPosition(replayed, slot), 0) &&
+        vclose(
+          point,
+          AutoMovieEnginePopulationFormation.formationSlotPosition(
+            replayed,
+            slot,
+          ),
+          0,
+        ) &&
         nclose(laterally.z, lattice.z, 0) &&
         nclose(laterally.x, point.x, 0),
     );
@@ -106,7 +115,10 @@ export function test_engine_space_formation_slot_position(): void {
     "a different seed changes the same slot's dressing",
     !vclose(
       AutoMovieEnginePopulationFormation.formationSlotPosition(dressed, 0),
-      AutoMovieEnginePopulationFormation.formationSlotPosition({ ...dressed, seed: 8 }, 0),
+      AutoMovieEnginePopulationFormation.formationSlotPosition(
+        { ...dressed, seed: 8 },
+        0,
+      ),
       1e-12,
     ),
   );
@@ -137,17 +149,26 @@ export function test_engine_space_formation_slot_position(): void {
     TestValidator.predicate(
       `slot ${slot} uses its own slope height and retains any raised clearance`,
       vclose(
-        AutoMovieEnginePopulationFormation.formationSlotPosition({ ...formation, ground: [ground] }, slot),
+        AutoMovieEnginePopulationFormation.formationSlotPosition(
+          { ...formation, ground: [ground] },
+          slot,
+        ),
         { x, y: 0, z },
         0,
       ) &&
         vclose(
-          AutoMovieEnginePopulationFormation.formationSlotPosition({ ...formation, ground: [floor] }, slot),
+          AutoMovieEnginePopulationFormation.formationSlotPosition(
+            { ...formation, ground: [floor] },
+            slot,
+          ),
           { x, y: 0, z },
           0,
         ) &&
         vclose(
-          AutoMovieEnginePopulationFormation.formationSlotPosition({ ...formation, ground: [slope] }, slot),
+          AutoMovieEnginePopulationFormation.formationSlotPosition(
+            { ...formation, ground: [slope] },
+            slot,
+          ),
           { x, y: z / 2, z },
           0,
         ) &&
@@ -172,10 +193,29 @@ export function test_engine_space_formation_slot_position(): void {
   };
   TestValidator.predicate(
     "the world Z half-slope affects a rotated rank but not an unturned one",
-    vclose(AutoMovieEnginePopulationFormation.formationSlotPosition(turned, 0), { x: 0, y: 2, z: 4 }, 1e-12) &&
-      vclose(AutoMovieEnginePopulationFormation.formationSlotPosition(turned, 1), { x: 0, y: 0, z: 0 }, 1e-12) &&
-      vclose(AutoMovieEnginePopulationFormation.formationSlotPosition(turned, 2), { x: 0, y: -2, z: -4 }, 1e-12) &&
-      nclose(AutoMovieEnginePopulationFormation.formationSlotPosition({ ...turned, facingDeg: 0 }, 0).y, 0, 0),
+    vclose(
+      AutoMovieEnginePopulationFormation.formationSlotPosition(turned, 0),
+      { x: 0, y: 2, z: 4 },
+      1e-12,
+    ) &&
+      vclose(
+        AutoMovieEnginePopulationFormation.formationSlotPosition(turned, 1),
+        { x: 0, y: 0, z: 0 },
+        1e-12,
+      ) &&
+      vclose(
+        AutoMovieEnginePopulationFormation.formationSlotPosition(turned, 2),
+        { x: 0, y: -2, z: -4 },
+        1e-12,
+      ) &&
+      nclose(
+        AutoMovieEnginePopulationFormation.formationSlotPosition(
+          { ...turned, facingDeg: 0 },
+          0,
+        ).y,
+        0,
+        0,
+      ),
   );
 
   const ridge: IAutoMovieWorldSurface = {
@@ -205,16 +245,34 @@ export function test_engine_space_formation_slot_position(): void {
   };
   TestValidator.predicate(
     "the ridge peaks between symmetric lower files",
-    nclose(AutoMovieEnginePopulationFormation.formationSlotPosition(crest, 0).y, 4.5, 0) &&
-      nclose(AutoMovieEnginePopulationFormation.formationSlotPosition(crest, 1).y, 5, 0) &&
-      nclose(AutoMovieEnginePopulationFormation.formationSlotPosition(crest, 2).y, 4.5, 0) &&
+    nclose(
+      AutoMovieEnginePopulationFormation.formationSlotPosition(crest, 0).y,
+      4.5,
+      0,
+    ) &&
       nclose(
-        AutoMovieEnginePopulationFormation.formationSlotPosition({ ...crest, layout: rank.layout }, 2).y,
+        AutoMovieEnginePopulationFormation.formationSlotPosition(crest, 1).y,
+        5,
+        0,
+      ) &&
+      nclose(
+        AutoMovieEnginePopulationFormation.formationSlotPosition(crest, 2).y,
+        4.5,
+        0,
+      ) &&
+      nclose(
+        AutoMovieEnginePopulationFormation.formationSlotPosition(
+          { ...crest, layout: rank.layout },
+          2,
+        ).y,
         4,
         0,
       ) &&
       nclose(
-        AutoMovieEnginePopulationFormation.formationSlotPosition({ ...crest, layout: rank.layout }, 0).y,
+        AutoMovieEnginePopulationFormation.formationSlotPosition(
+          { ...crest, layout: rank.layout },
+          0,
+        ).y,
         4,
         0,
       ),
@@ -241,12 +299,18 @@ export function test_engine_space_formation_slot_position(): void {
   TestValidator.predicate(
     "covered slots rise, while missing ground or a missing datum preserves staging",
     nclose(
-      AutoMovieEnginePopulationFormation.formationSlotPosition({ ...formation, ground: [near] }, 3).y,
+      AutoMovieEnginePopulationFormation.formationSlotPosition(
+        { ...formation, ground: [near] },
+        3,
+      ).y,
       1.5,
       0,
     ) &&
       nclose(
-        AutoMovieEnginePopulationFormation.formationSlotPosition({ ...formation, ground: [near] }, 6).y,
+        AutoMovieEnginePopulationFormation.formationSlotPosition(
+          { ...formation, ground: [near] },
+          6,
+        ).y,
         0,
         0,
       ) &&

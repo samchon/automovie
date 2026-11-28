@@ -55,18 +55,18 @@ export function factorRecoveryMapCurvature(
       let value: number = point[axis]![axis]!;
       for (let previous: number = 0; previous < axis; previous++)
         value -= point[previous]![axis]! ** 2;
-      if (!(value > 0))
+      if (value <= 0)
         return { metric: null, rows: null, reason: "point-pivot" };
       const root: number = Math.sqrt(value);
-      if (!(root > 0))
-        return { metric: null, rows: null, reason: "point-pivot" };
+      if (root <= 0) return { metric: null, rows: null, reason: "point-pivot" };
       point[axis]![axis] = root;
       for (let column: number = axis + 1; column < cameraWidth + 3; column++) {
         value = point[axis]![column]!;
         for (let previous: number = 0; previous < axis; previous++)
           value -= point[previous]![axis]! * point[previous]![column]!;
         value /= root;
-        if (value === Infinity || value === -Infinity)
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+        if (Math.abs(value) === Infinity)
           return { metric: null, rows: null, reason: "point-pivot" };
         point[axis]![column] = value;
       }
@@ -77,7 +77,8 @@ export function factorRecoveryMapCurvature(
         for (let component: number = 0; component < 3; component++)
           value -=
             point[component]![3 + axis]! * point[component]![3 + column]!;
-        if (value === Infinity || value === -Infinity)
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+        if (Math.abs(value) === Infinity)
           return { metric: null, rows: null, reason: "camera-pivot" };
         blocks.camera[axis]![column] = value;
       }
@@ -86,11 +87,9 @@ export function factorRecoveryMapCurvature(
     let value: number = blocks.camera[axis]![axis]!;
     for (let previous: number = 0; previous < axis; previous++)
       value -= blocks.camera[previous]![axis]! ** 2;
-    if (!(value > 0))
-      return { metric: null, rows: null, reason: "camera-pivot" };
+    if (value <= 0) return { metric: null, rows: null, reason: "camera-pivot" };
     const root: number = Math.sqrt(value);
-    if (!(root > 0))
-      return { metric: null, rows: null, reason: "camera-pivot" };
+    if (root <= 0) return { metric: null, rows: null, reason: "camera-pivot" };
     blocks.camera[axis]![axis] = root;
     for (let column: number = axis + 1; column < cameraWidth; column++) {
       value = blocks.camera[axis]![column]!;
@@ -98,7 +97,8 @@ export function factorRecoveryMapCurvature(
         value -=
           blocks.camera[previous]![axis]! * blocks.camera[previous]![column]!;
       value /= root;
-      if (value === Infinity || value === -Infinity)
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+      if (Math.abs(value) === Infinity)
         return { metric: null, rows: null, reason: "camera-pivot" };
       blocks.camera[axis]![column] = value;
     }

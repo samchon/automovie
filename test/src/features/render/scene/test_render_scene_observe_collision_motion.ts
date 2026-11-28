@@ -28,7 +28,7 @@ import * as THREE from "three";
  */
 export async function test_render_scene_observe_collision_motion(): Promise<void> {
   const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
-  const run = (endX: number) => {
+  function run(endX: number) {
     const root: THREE.Scene = new THREE.Scene();
     const still: THREE.Mesh = new THREE.Mesh(
       new THREE.BoxGeometry(1, 1, 1),
@@ -41,10 +41,10 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
     still.name = "still";
     mover.name = "mover";
     root.add(still, mover);
-    const place = (seconds: number): void => {
+    function place(seconds: number): void {
       mover.position.x = 3 + (endX - 3) * seconds;
       root.updateMatrixWorld(true);
-    };
+    }
     // The drawn instant is the one already placed when the span is observed.
     place(1);
     const spent = {
@@ -73,7 +73,7 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
       spent,
     });
     return { count: result.findings.length, placements: spent.placements };
-  };
+  }
   TestValidator.equals("no motion", run(3), { count: 0, placements: 1 });
   TestValidator.predicate("motion through the other box", run(-3).count > 0);
   for (const skin of [false, true]) {
@@ -98,7 +98,9 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
   assert(
     exhausted.result.coverage.some(
       (row) =>
-        row.status === "deferred" && row.reason === "motion-placement-limit",
+        !row.success &&
+        row.type === "deferred" &&
+        row.reason === "motion-placement-limit",
     ),
   );
 
@@ -120,7 +122,7 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
     const sought: number[] = [];
     let root = new THREE.Scene();
     let finalX: number = NaN;
-    const place = (seconds: number): void => {
+    function place(seconds: number): void {
       sought.push(seconds);
       // Both the native scene and same-named mesh are replaced on every seek.
       root = new THREE.Scene();
@@ -144,7 +146,7 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
         mover.invalidatePose();
       } else mover.position.x = finalX;
       root.updateMatrixWorld(true);
-    };
+    }
     place(1);
     sought.length = 0;
     const spent = {

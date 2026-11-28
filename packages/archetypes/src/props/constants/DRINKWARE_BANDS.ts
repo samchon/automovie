@@ -1,14 +1,10 @@
 import "@automovie/engine";
 
-
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrinkware } from "../AutoMovieArchetypeDrinkware";
 import { DrinkwareBandsData } from "./internal/DrinkwareBandsData";
-
 
 /*
  * The band of each free dimension of createDrinkware, by kind, with the
@@ -22,7 +18,9 @@ export const DRINKWARE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDrinkware.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeDrinkware.Dimension, IAutoMovieArchetypeBand>>
+      Partial<
+        Record<AutoMovieArchetypeDrinkware.Dimension, IAutoMovieArchetypeBand>
+      >
     >
   >
 > = {
@@ -52,17 +50,57 @@ export const DRINKWARE_BANDS: Readonly<
     mass: DrinkwareBandsData.kg(0.18, 0.18, DrinkwareBandsData.CUP),
   },
   glass: {
-    height: AutoMovieArchetypeBand.metres(0.14, 0.15, DrinkwareBandsData.GLASS, true),
-    diameter: AutoMovieArchetypeBand.metres(0.083, 0.089, DrinkwareBandsData.GLASS, true),
-    mass: DrinkwareBandsData.kg(0.3, 0.45, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    height: AutoMovieArchetypeBand.metres(
+      0.14,
+      0.15,
+      DrinkwareBandsData.GLASS,
+      true,
+    ),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.083,
+      0.089,
+      DrinkwareBandsData.GLASS,
+      true,
+    ),
+    mass: DrinkwareBandsData.kg(
+      0.3,
+      0.45,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
   wineGlass: {
-    height: AutoMovieArchetypeBand.metres(0.15, 0.16, DrinkwareBandsData.ISO_3591),
-    diameter: AutoMovieArchetypeBand.metres(0.063, 0.067, DrinkwareBandsData.ISO_3591),
-    stemLength: AutoMovieArchetypeBand.metres(0.052, 0.058, DrinkwareBandsData.ISO_3591),
-    stemDiameter: AutoMovieArchetypeBand.metres(0.008, 0.01, DrinkwareBandsData.ISO_3591),
-    baseDiameter: AutoMovieArchetypeBand.metres(0.06, 0.07, DrinkwareBandsData.ISO_3591),
-    mass: DrinkwareBandsData.kg(0.1, 0.15, AutoMovieArchetypeBand.TYPICAL_MASS, true),
+    height: AutoMovieArchetypeBand.metres(
+      0.15,
+      0.16,
+      DrinkwareBandsData.ISO_3591,
+    ),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.063,
+      0.067,
+      DrinkwareBandsData.ISO_3591,
+    ),
+    stemLength: AutoMovieArchetypeBand.metres(
+      0.052,
+      0.058,
+      DrinkwareBandsData.ISO_3591,
+    ),
+    stemDiameter: AutoMovieArchetypeBand.metres(
+      0.008,
+      0.01,
+      DrinkwareBandsData.ISO_3591,
+    ),
+    baseDiameter: AutoMovieArchetypeBand.metres(
+      0.06,
+      0.07,
+      DrinkwareBandsData.ISO_3591,
+    ),
+    mass: DrinkwareBandsData.kg(
+      0.1,
+      0.15,
+      AutoMovieArchetypeBand.TYPICAL_MASS,
+      true,
+    ),
   },
   beerBottle: {
     neckDiameter: AutoMovieArchetypeBand.metres(
@@ -72,14 +110,37 @@ export const DRINKWARE_BANDS: Readonly<
     ),
   },
   waterBottle: {
-    height: AutoMovieArchetypeBand.metres(0.197, 0.229, DrinkwareBandsData.PET, true),
-    diameter: AutoMovieArchetypeBand.metres(0.065, 0.065, DrinkwareBandsData.PET),
-    neckDiameter: AutoMovieArchetypeBand.metres(0.028, 0.028, DrinkwareBandsData.PET),
+    height: AutoMovieArchetypeBand.metres(
+      0.197,
+      0.229,
+      DrinkwareBandsData.PET,
+      true,
+    ),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.065,
+      0.065,
+      DrinkwareBandsData.PET,
+    ),
+    neckDiameter: AutoMovieArchetypeBand.metres(
+      0.028,
+      0.028,
+      DrinkwareBandsData.PET,
+    ),
     mass: DrinkwareBandsData.kg(0.0225, 0.043, DrinkwareBandsData.PET, true),
   },
   wineBottle: {
-    height: AutoMovieArchetypeBand.metres(0.2895, 0.329, DrinkwareBandsData.BORDEAUX, true),
-    diameter: AutoMovieArchetypeBand.metres(0.0733, 0.086, DrinkwareBandsData.BORDEAUX, true),
+    height: AutoMovieArchetypeBand.metres(
+      0.2895,
+      0.329,
+      DrinkwareBandsData.BORDEAUX,
+      true,
+    ),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.0733,
+      0.086,
+      DrinkwareBandsData.BORDEAUX,
+      true,
+    ),
     neckDiameter: AutoMovieArchetypeBand.metres(
       0.029,
       0.031,

@@ -88,22 +88,29 @@ export function test_archetypes_core_held_span(): void {
     (): unknown =>
       AutoMovieArchetypeSpan.pose(
         "line",
-        [{ ...span, from: { type: "affordance", affordance: hand.id, overhang: 0.25 } }],
+        [
+          {
+            ...span,
+            from: { type: "affordance", affordance: hand.id, overhang: 0.25 },
+          },
+        ],
         [line],
         contacts,
       ),
   );
 
-  const anchors = (left: number, right: number): IAutoMovieAffordance[] => [
-    {
-      ...hand,
-      frame: AutoMovieArchetypeFrame.upright({ x: left, y: 0, z: 0 }),
-    },
-    {
-      ...pin,
-      frame: AutoMovieArchetypeFrame.upright({ x: right, y: 0, z: 0 }),
-    },
-  ];
+  function anchors(left: number, right: number): IAutoMovieAffordance[] {
+    return [
+      {
+        ...hand,
+        frame: AutoMovieArchetypeFrame.upright({ x: left, y: 0, z: 0 }),
+      },
+      {
+        ...pin,
+        frame: AutoMovieArchetypeFrame.upright({ x: right, y: 0, z: 0 }),
+      },
+    ];
+  }
   const maximum: number = Number.MAX_VALUE;
   const straight: AutoMovieArchetypeSpan.ISpan = {
     ...span,
@@ -123,7 +130,10 @@ export function test_archetypes_core_held_span(): void {
   for (const [declaration, at] of [
     [straight, anchors(-maximum, maximum)],
     [
-      { ...straight, from: { type: "affordance", affordance: hand.id, overhang: 2 ** 1023 } },
+      {
+        ...straight,
+        from: { type: "affordance", affordance: hand.id, overhang: 2 ** 1023 },
+      },
       anchors(0, 2 ** 1023),
     ],
   ] as const) {

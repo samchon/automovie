@@ -26,27 +26,23 @@ export function test_viewer_root_redraw_completed_frame(): void {
     AutoMovieViewerDisplay.createClock();
   clock.complete(3.4);
   let count: number = 1;
-  let current: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control"> | undefined = {
+  let current:
+    | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
+    | undefined = {
     scene,
     camera,
     pass: "beauty",
     elapsedSeconds: 3.4,
   };
-  const publish: (
-    frame: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">,
-    seconds: number,
-  ) => void = (
+  function publish(
     _frame: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">,
     seconds: number,
-  ): void => {
+  ): void {
     ++count;
     clock.complete(seconds);
-  };
-  const redraw: (
-    seconds: number,
-    produce: (seconds: number) => void,
-  ) => void = (seconds: number, produce: (seconds: number) => void): void =>
-    AutoMovieViewerDisplay.redrawCompletedFrame({
+  }
+  function redraw(seconds: number, produce: (seconds: number) => void): void {
+    return AutoMovieViewerDisplay.redrawCompletedFrame({
       seconds,
       options: {
         completedCount: (): number => count,
@@ -56,6 +52,7 @@ export function test_viewer_root_redraw_completed_frame(): void {
         publish,
       },
     });
+  }
   assert.throws((): void => redraw(0, (): void => {}));
   TestValidator.equals("stale frame was not published", count, 1);
   TestValidator.equals(

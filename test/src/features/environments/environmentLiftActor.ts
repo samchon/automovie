@@ -1,7 +1,8 @@
-import type {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineFilm, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieEnvironment,
@@ -14,12 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanStance,
-  AutoMovieMotionHumanSupport,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanSupport,
 } from "@automovie/motions";
 
+import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { motionHumanBody } from "../internal/motionHumanBody";
 
 /** A scripted transfer whose start will be read from the native schedule. */
@@ -58,7 +60,7 @@ export function environmentLiftActor(input: {
     const piece: IAutoMovieStageSetPiece = environment.stage.set!.find(
       (candidate): boolean => candidate.node === node,
     )!;
-    const frame = (time: number): IAutoMovieRigidTransform => {
+    function frame(time: number): IAutoMovieRigidTransform {
       const placed: IAutoMovieTransform | null =
         AutoMovieEngineFilm.bakedTransformFromClipsAt(
           environment.runtime.objectMotions,
@@ -67,9 +69,12 @@ export function environmentLiftActor(input: {
         );
       return {
         position: placed?.translation ?? piece.position,
-        rotation: placed?.rotation ?? piece.rotation ?? AutoMovieEngineQuaternion.identity(),
+        rotation:
+          placed?.rotation ??
+          piece.rotation ??
+          AutoMovieEngineQuaternion.identity(),
       };
-    };
+    }
     const affordances: IAutoMovieAffordance[] = model.affordances ?? [];
     return {
       subject: node,
@@ -91,11 +96,15 @@ export function environmentLiftActor(input: {
       ),
     };
   });
-  const local = (x: number, z: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function local(x: number, z: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       ground.translation,
-      AutoMovieEngineQuaternion.rotateVector(ground.rotation, AutoMovieEngineVector3.create(x, 0, z)),
+      AutoMovieEngineQuaternion.rotateVector(
+        ground.rotation,
+        AutoMovieEngineVector3.create(x, 0, z),
+      ),
     );
+  }
   const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     ground.rotation,
     AutoMovieEngineVector3.create(0, 0, 1),
@@ -141,7 +150,7 @@ export function environmentLiftActor(input: {
         },
       }),
   };
-  const depth = (prop: IAutoMovieMotionHumanProp): number => {
+  function depth(prop: IAutoMovieMotionHumanProp): number {
     const metres: number | undefined = prop.affordances?.find(
       (value: IAutoMovieAffordance): boolean => value.id === "sill",
     )?.depth;
@@ -150,7 +159,7 @@ export function environmentLiftActor(input: {
         `The lift fixture needs the sill depth for ${prop.subject}.`,
       );
     return metres;
-  };
+  }
   const cabDepth: number = depth(props[0]!);
   const landingDepth: number = depth(props[2]!);
   // The stock rider's heel projects 137 mm toward the sill from the
@@ -171,41 +180,42 @@ export function environmentLiftActor(input: {
     lead: "right",
     landing: { x: passageX, z: soleInset - landingDepth / 2 },
   };
-  const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "environment-lift",
-    props,
-    laws: [walkAcross, wait],
-    performers: [
-      {
-        subject: node,
-        body: motionHumanBody("m-average"),
-        at,
-        yaw: yaw + 180,
-        proficiency: { level: "trained" },
-      },
-    ],
-    composition: AutoMovieMotionHumanChain.subject(node)
-      .stand({ hold: 1.1, sway: 0, on: { prop: lowerPad } })
-      .over((onPad) =>
-        onPad.touch({
-          target: { kind: "prop", subject: call, point: "call" },
-          kind: "press",
-          hand: "right",
-          effector: "palm",
-          hold: 0.02,
-        }),
-      )
-      .registered(walkAcross.name, board)
-      .walk({
-        // Turn with both soles still inside the cab and within reach of the landing.
-        to: local(passageX, -0.26),
-        face: yaw,
-        pace: "normal",
-        on: { prop: cab },
-      })
-      .registered(wait.name)
-      .registered(walkAcross.name, exit)
-      .stand({ hold: 0.9, sway: 0, on: { prop: upperPad } }).node,
-  });
+  const film: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "environment-lift",
+      props,
+      laws: [walkAcross, wait],
+      performers: [
+        {
+          subject: node,
+          body: motionHumanBody("m-average"),
+          at,
+          yaw: yaw + 180,
+          proficiency: { level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject(node)
+        .stand({ hold: 1.1, sway: 0, on: { prop: lowerPad } })
+        .over((onPad) =>
+          onPad.touch({
+            target: { kind: "prop", subject: call, point: "call" },
+            kind: "press",
+            hand: "right",
+            effector: "palm",
+            hold: 0.02,
+          }),
+        )
+        .registered(walkAcross.name, board)
+        .walk({
+          // Turn with both soles still inside the cab and within reach of the landing.
+          to: local(passageX, -0.26),
+          face: yaw,
+          pace: "normal",
+          on: { prop: cab },
+        })
+        .registered(wait.name)
+        .registered(walkAcross.name, exit)
+        .stand({ hold: 0.9, sway: 0, on: { prop: upperPad } }).node,
+    });
   return { film, actor: { node, position: at, facingDeg: yaw + 180 } };
 }

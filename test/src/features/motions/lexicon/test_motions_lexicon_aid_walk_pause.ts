@@ -3,7 +3,6 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidSocket,
@@ -54,17 +53,19 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
       AutoMovieArchetypeMobilityAid.create({ kind, height: 0.9 }),
       { at: start, yaw: 0 },
     );
-    const route = (pause?: number): IAutoMovieMotionHumanAidWalk => ({
-      kind,
-      prop: "aid",
-      origin,
-      stations: [
-        { x: 0, z: 0.12, seconds: 0.84, pause },
-        { x: 0.018, z: 0.24, turn: 8, seconds: 0.9 },
-        { x: 0.049, z: 0.34, turn: 15, seconds: 1.05 },
-      ],
-    });
-    const play = (pause?: number): AutoMovieMotionHumanPerformance => {
+    function route(pause?: number): IAutoMovieMotionHumanAidWalk {
+      return {
+        kind,
+        prop: "aid",
+        origin,
+        stations: [
+          { x: 0, z: 0.12, seconds: 0.84, pause },
+          { x: 0.018, z: 0.24, turn: 8, seconds: 0.9 },
+          { x: 0.049, z: 0.34, turn: 15, seconds: 1.05 },
+        ],
+      };
+    }
+    function play(pause?: number): AutoMovieMotionHumanPerformance {
       const params: IAutoMovieMotionHumanAidWalk = route(pause);
       return new AutoMovieMotionHumanPerformance({
         seed: "stock-aid-pause",
@@ -85,12 +86,13 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
           "route",
         ).node,
       });
-    };
+    }
     const scene: AutoMovieMotionHumanPerformance = play(paused);
     const ordinary: AutoMovieMotionHumanPerformance = play();
     const zero: AutoMovieMotionHumanPerformance = play(0);
-    const at = (film: AutoMovieMotionHumanPerformance, event: string): number =>
-      film.instant({ of: "route", event });
+    function at(film: AutoMovieMotionHumanPerformance, event: string): number {
+      return film.instant({ of: "route", event });
+    }
     const stop: number = at(scene, "aidPause1");
     const resume: number = at(scene, "aidResume1");
     TestValidator.predicate(
@@ -104,14 +106,15 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
         scene.site("aid", "tip", resume + 0.15).position.y > 0.03,
     );
 
-    const point = (
+    function point(
       frame: IAutoMovieHumanoidSurfaces.IFrame,
       seconds: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
         frame,
         scene.bones("actor", seconds).get(frame.bone)!,
       );
+    }
     const parked = scene.prop("aid", stop);
     const originalTip = scene.site("aid", "tip", 0).position;
     const props = scene.segments("actor")[0]!.plan;
@@ -200,7 +203,7 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
           1e-9,
         ),
     );
-    for (const invalid of [-0.01, NaN, Infinity]) {
+    for (const invalid of [-0.01, Infinity]) {
       let refused: boolean = false;
       try {
         law.track(aid.frame, route(invalid));

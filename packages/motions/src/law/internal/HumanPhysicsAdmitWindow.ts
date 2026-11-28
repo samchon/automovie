@@ -9,7 +9,7 @@ export function HumanPhysicsAdmitWindow(
   active: HumanPhysics.IShift,
   from: number,
   to: number,
-): HumanPhysics.Window {
+): IAutoMovieMotionHumanBalance.Window {
   const span: number = to - from;
   const ramp: IAutoMovieMotionHumanBalance.IRamp = active.ramp;
   const longest: number = Math.max(ramp.in, ramp.out);

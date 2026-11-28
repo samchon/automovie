@@ -14,10 +14,11 @@ import { createGeometryActorReader } from "./createGeometryActorReader";
  */
 export function measureGeometryPose(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "pose" }>,
+  request: IAutoMovieGeometryQuery.IPose,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
 
   const sampled: ReturnType<typeof reader.pose> = reader.pose(
     request.actor,

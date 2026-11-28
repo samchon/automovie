@@ -12,13 +12,10 @@ import { formationCycleCadence } from "./formationCycleCadence";
  * describes cadence uniforms only; culling, instance transforms and draws
  * remain additional work, and final pixels also depend on host scene state.
  */
-export const applyFormationCycleCadence: (
+export function applyFormationCycleCadence(
   cycle: IAutoMovieRenderFormationCycle,
   segments: readonly IAutoMovieFormationCadenceSegment[],
-) => IAutoMovieRenderFormationCadence = (
-  cycle: IAutoMovieRenderFormationCycle,
-  segments: readonly IAutoMovieFormationCadenceSegment[],
-): IAutoMovieRenderFormationCadence => {
+): IAutoMovieRenderFormationCadence {
   const cadence: IAutoMovieRenderFormationCadence = formationCycleCadence(
     cycle,
     segments,
@@ -28,4 +25,4 @@ export const applyFormationCycleCadence: (
   cycle.uniforms.automovieCycleAdvance.value = cadence.advance;
   cycle.uniforms.automovieCycleTurn.value = cadence.turn;
   return cadence;
-};
+}

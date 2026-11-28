@@ -2,19 +2,19 @@ import {
   IAutoMovieAngleRange,
   IAutoMovieFlexedAbduction,
   IAutoMovieJointConstraint,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { swingConeAngle } from "../../rom/internal/swingConeAngle";
 
 /*
- * Check finite ordered degree intervals and whether the admitted
+ * Check ordered degree intervals and whether the admitted
  * flexion/abduction box reaches the declared swing cone.
  */
 export function validateJointConstraint(
   constraint: IAutoMovieJointConstraint,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   for (const axis of CONSTRAINT_AXES) {
     const range: IAutoMovieAngleRange | null = constraint[axis];
@@ -54,7 +54,7 @@ export function validateJointConstraint(
       collector.push(
         "range",
         `${path}.abductionFlexed`,
-        `a flexed abduction ceiling needs a moving abduction, a finite flexion above 0 and a ceiling at least the abduction's own max, but was flexion ${flexed.flexion}, max ${flexed.max}`,
+        `a flexed abduction ceiling needs a moving abduction, a flexion above 0 and a ceiling at least the abduction's own max, but was flexion ${flexed.flexion}, max ${flexed.max}`,
         flexed.max,
       );
   }
@@ -65,7 +65,7 @@ export function validateJointConstraint(
       collector.push(
         "range",
         `${path}.swingDeg`,
-        `swingDeg must be a finite number > 0, but was ${swingDeg}`,
+        `swingDeg must be > 0, but was ${swingDeg}`,
         swingDeg,
       );
     else {
@@ -120,11 +120,9 @@ const CONSTRAINT_AXES: readonly ["flexion", "abduction", "twist"] = [
  * Only a bounded candidate array transfers to the current validation call, with
  * no angle history or native joint retained.
  */
-const constraintSwingCandidates: (
+function constraintSwingCandidates(
   range: IAutoMovieAngleRange | null,
-) => number[] | null = (
-  range: IAutoMovieAngleRange | null,
-): number[] | null => {
+): number[] | null {
   if (range === null) return [0];
   if (range.min > range.max) return null;
   const candidates: number[] =
@@ -134,7 +132,7 @@ const constraintSwingCandidates: (
   if (fullTurn > range.min && fullTurn < range.max) candidates.push(fullTurn);
   if (halfTurn > range.min && halfTurn < range.max) candidates.push(halfTurn);
   return candidates;
-};
+}
 
 /*
  * Append finite-bound faults and a separate inverted-order fault for an axis
@@ -147,22 +145,18 @@ const constraintSwingCandidates: (
  *
  * Min/max paths and the inclusive finite ordered interval are explicit.
  *
- * Two finite tests and one ordering check take constant work.
+ * Two range tests and one ordering check take constant work.
  *
  * All three constraint axes share this exact admission rule.
  *
  * Only caller-owned fault rows remain; no angle table or pose cache is
  * retained.
  */
-const validateAngleRange: (
+function validateAngleRange(
   range: IAutoMovieAngleRange,
   path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  range: IAutoMovieAngleRange,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   if (range.min > range.max)
     collector.push(
       "range",
@@ -170,4 +164,4 @@ const validateAngleRange: (
       `range min must be <= max, but was [${range.min}, ${range.max}]`,
       range,
     );
-};
+}

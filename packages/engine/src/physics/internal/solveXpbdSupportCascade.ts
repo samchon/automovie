@@ -1,5 +1,5 @@
-import type { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
 import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import type { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
 import { solveXpbdSupportLevels as Levels } from "./solveXpbdSupportLevels";
 
 /*
@@ -231,15 +231,15 @@ function cascade(
   const equalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [];
   const inequalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [];
   const keys: string[] = [];
-  const inequality = (
+  function inequality(
     key: string,
     indices: number[],
     weights: number[],
     value: number,
-  ): void => {
+  ): void {
     keys.push(key);
     inequalities.push({ indices, weights, value });
-  };
+  }
   holds.forEach((r: number, h: number): void => {
     equalities.push({
       indices: [
@@ -362,7 +362,10 @@ function cascade(
     });
   // The motion's residual m = W x - w, one variable per motion row.
   const rates: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = motion.map(
-    (row: solveXpbdSupportCascade.IMotion, i: number): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
+    (
+      row: solveXpbdSupportCascade.IMotion,
+      i: number,
+    ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
       indices: [
         ...row.weights.map((_: number, s: number): number => s),
         moved + i,
@@ -371,24 +374,29 @@ function cascade(
       value: row.value,
     }),
   );
-  const weigh = (from: number, to: number): number[] =>
-    new Array<number>(count)
+  function weigh(from: number, to: number): number[] {
+    return new Array<number>(count)
       .fill(Levels.REGULARIZATION)
       .map((value: number, i: number): number =>
         i >= from && i < to ? 1 : value,
       );
-  const fix = (
+  }
+  function fix(
     solution: number[],
     from: number,
     to: number,
-  ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =>
-    solution.slice(from, to).map(
-      (value: number, i: number): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
+  ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] {
+    return solution.slice(from, to).map(
+      (
+        value: number,
+        i: number,
+      ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
         indices: [from + i],
         weights: [1],
         value,
       }),
     );
+  }
   const zero: number[] = new Array<number>(count).fill(0);
   let fixed: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [];
   if (relaxed) {

@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanLean,
@@ -72,7 +76,10 @@ export namespace AutoMovieMotionHumanLean {
     const hips: IAutoMovieVector3 = body.rest.get("hips")!;
     const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(posture),
+        hips,
+      ),
     );
     const tilted: IAutoMovieMotionHumanPosture = {
       ...posture,
@@ -83,7 +90,10 @@ export namespace AutoMovieMotionHumanLean {
       ...tilted,
       root: AutoMovieEngineVector3.subtract(
         held,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tilted), hips),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(tilted),
+          hips,
+        ),
       ),
     };
   }
@@ -117,7 +127,10 @@ export namespace AutoMovieMotionHumanLean {
       ...tilted,
       root: AutoMovieEngineVector3.subtract(
         point,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tilted), own),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(tilted),
+          own,
+        ),
       ),
     };
   }
@@ -218,21 +231,22 @@ export namespace AutoMovieMotionHumanLean {
    */
   export function bow(
     props: IAutoMovieMotionHumanLean.IBow,
-    window: HumanPhysics.Window = HumanPhysics.prepare(
+    window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       props,
       { balance: { by: "hips" } },
       0,
       { duration: props.to, events: [] },
     ),
   ): IAutoMovieMotionHumanPrimitive {
-    if (!(props.peak > 0)) throw new Error("A bow's peak pitch is positive");
+    if (props.peak <= 0) throw new Error("A bow's peak pitch is positive");
     if (window?.by === "trunk")
       HumanPhysics.unsupported(
         window.by,
         "the bow prescribes the trunk pitch and counterbalances with the hips",
       );
-    const sine = (degrees: number): number =>
-      Math.sin((degrees * Math.PI) / 180);
+    function sine(degrees: number): number {
+      return Math.sin((degrees * Math.PI) / 180);
+    }
     // Without the balance option the hips stay where they stand: no centre
     // of mass is read. With it, the hips' shift per unit of the pitch's sine
     // is solved once, at the peak, with the plan.

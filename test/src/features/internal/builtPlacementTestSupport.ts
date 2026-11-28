@@ -1,10 +1,10 @@
 import type { IAutoMovieBuiltPlacementSupportLocator } from "@automovie/interface";
 
 /** Construct the stated support locator without changing its kind. */
-export const builtPlacementTestSupport = (
+export function builtPlacementTestSupport(
   kind: IAutoMovieBuiltPlacementSupportLocator["kind"],
   id: string,
-): IAutoMovieBuiltPlacementSupportLocator => {
+): IAutoMovieBuiltPlacementSupportLocator {
   switch (kind) {
     case "element":
       return { kind, id };
@@ -13,4 +13,4 @@ export const builtPlacementTestSupport = (
     case "surface":
       return { kind, id };
   }
-};
+}

@@ -8,14 +8,20 @@ import {
 import { IAutoMovieStickmanProps } from "./IAutoMovieStickmanProps";
 
 /**
- * Produce the catalogue's articulated figure: one height-driven primitive model group.
+ * Produce the catalogue's articulated figure: one height-driven primitive model
+ * group.
  *
- * The group is thirteen bones and thirteen primitive parts in fixed order: a pelvis and torso box, a head sphere, and per side an upper arm, lower arm, hand, thigh and shin. Dimensions are conventional metre proportions for this schematic figure, not measured Human anatomy, and equal props produce equal models on every host.
+ * The group is thirteen bones and thirteen primitive parts in fixed order: a
+ * pelvis and torso box, a head sphere, and per side an upper arm, lower arm,
+ * hand, thigh and shin. Dimensions are conventional metre proportions for this
+ * schematic figure, not measured Human anatomy, and equal props produce equal
+ * models on every host.
  *
  * @param props Id, metre dimensions and the material every part wears.
- * @returns A fresh generated model whose skeleton id equals its model id and whose only material is `props.material`.
- * @throws Error naming the correction when the id is blank or a dimension is non-finite or outside its documented range.
- *
+ * @returns A fresh generated model whose skeleton id equals its model id and
+ *   whose only material is `props.material`.
+ * @throws Error naming the correction when the id is blank or a dimension is
+ *   non-finite or outside its documented range.
  * @evidence contracts/development/implementation.md#principled-implementation Height scales every bone offset and most part dimensions, while the head and limb radii set thickness and lower-bound the torso and limb lengths through `max`, so a thick limb never exceeds its own segment. The inclusive ranges are the ones the retired parameter schema admitted, checked before any geometry is built.
  * @evidence contracts/development/implementation.md#clear-and-simple-structure One producer returns the whole `IAutoMovieModel` group, the type films already reference, so no registry, parameter plan or materializer stands between an author and the figure; placement, LOD and profiles stay with their owners.
  * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Range refusals apply to every figure and throw before output instead of clamping, and no id or production is special-cased.
@@ -24,9 +30,9 @@ import { IAutoMovieStickmanProps } from "./IAutoMovieStickmanProps";
  * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work Each call must hand its caller an unshared mutable model, so equal props are rebuilt rather than served from a cache.
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The producer retains nothing; the returned model, which references the caller's material record, transfers to the caller at return.
  */
-export const createAutoMovieStickman: (
+export function createAutoMovieStickman(
   props: IAutoMovieStickmanProps,
-) => IAutoMovieModel = (props: IAutoMovieStickmanProps): IAutoMovieModel => {
+): IAutoMovieModel {
   if (props.id.trim().length === 0)
     throw new Error(
       "A stickman model id must contain non-whitespace text. Give the figure the id its scene nodes cite.",
@@ -44,37 +50,38 @@ export const createAutoMovieStickman: (
     materials: [props.material],
     asset: null,
   };
-};
+}
 
-/** Refuse one non-finite or out-of-range metre dimension with the inclusive range the figure supports. */
-const assertRange: (
+/**
+ * Refuse one non-finite or out-of-range metre dimension with the inclusive
+ * range the figure supports.
+ */
+function assertRange(
   id: string,
   field: string,
   value: number,
   minimum: number,
   maximum: number,
-) => void = (
-  id: string,
-  field: string,
-  value: number,
-  minimum: number,
-  maximum: number,
-): void => {
+): void {
   if (value < minimum || value > maximum)
     throw new Error(
       `Stickman "${id}" ${field} must be metres from ${minimum} through ${maximum}.`,
     );
-};
+}
 
-/** Assemble the thirteen conventional height-derived parts from admitted props; every fresh part references the props material by id. */
-const build: (props: IAutoMovieStickmanProps) => IAutoMovieModelPart[] = (
-  props: IAutoMovieStickmanProps,
-): IAutoMovieModelPart[] => {
+/**
+ * Assemble the thirteen conventional height-derived parts from admitted props;
+ * every fresh part references the props material by id.
+ */
+function build(props: IAutoMovieStickmanProps): IAutoMovieModelPart[] {
   const height: number = props.height;
   const headRadius: number = props.headRadius;
   const limbRadius: number = props.limbRadius;
-  /** One fresh material-bound primitive attached to its declared bone and local placement. */
-  const part: (
+  /**
+   * One fresh material-bound primitive attached to its declared bone and local
+   * placement.
+   */
+  function part(
     id: string,
     bone: IAutoMovieModelPart["attachedBone"],
     shape: Extract<
@@ -82,22 +89,16 @@ const build: (props: IAutoMovieStickmanProps) => IAutoMovieModelPart[] = (
       { type: "primitive" }
     >["shape"],
     local: IAutoMovieModelPart["transform"],
-  ) => IAutoMovieModelPart = (
-    id: string,
-    bone: IAutoMovieModelPart["attachedBone"],
-    shape: Extract<
-      IAutoMovieModelPart["geometry"],
-      { type: "primitive" }
-    >["shape"],
-    local: IAutoMovieModelPart["transform"],
-  ): IAutoMovieModelPart => ({
-    id,
-    name: id,
-    geometry: { type: "primitive", shape },
-    material: props.material.id,
-    attachedBone: bone,
-    transform: local,
-  });
+  ): IAutoMovieModelPart {
+    return {
+      id,
+      name: id,
+      geometry: { type: "primitive", shape },
+      material: props.material.id,
+      attachedBone: bone,
+      transform: local,
+    };
+  }
   const torsoHeight: number = Math.max(headRadius * 2, height * 0.3);
   const upperLimb: number = Math.max(limbRadius * 2, height * 0.15);
   const lowerLimb: number = Math.max(limbRadius * 2, height * 0.14);
@@ -179,35 +180,31 @@ const build: (props: IAutoMovieStickmanProps) => IAutoMovieModelPart[] = (
       },
     ),
   ];
-};
+}
 
-/** Construct the thirteen-bone conventional rest tree in metres, with symmetric X offsets and no ROM constraints; the caller owns every bone and transform. */
-const skeletonOf: (
+/**
+ * Construct the thirteen-bone conventional rest tree in metres, with symmetric
+ * X offsets and no ROM constraints; the caller owns every bone and transform.
+ */
+function skeletonOf(
   id: string,
   height: number,
-) => NonNullable<IAutoMovieModel["skeleton"]> = (
-  id: string,
-  height: number,
-): NonNullable<IAutoMovieModel["skeleton"]> => {
+): NonNullable<IAutoMovieModel["skeleton"]> {
   /** Copy one parent/name relation and metre rest offset into a new bone record. */
-  const bone: (
+  function bone(
     name: NonNullable<IAutoMovieModel["skeleton"]>["bones"][number]["bone"],
     parent: NonNullable<IAutoMovieModel["skeleton"]>["bones"][number]["parent"],
     x: number,
     y: number,
     z: number,
-  ) => NonNullable<IAutoMovieModel["skeleton"]>["bones"][number] = (
-    name: NonNullable<IAutoMovieModel["skeleton"]>["bones"][number]["bone"],
-    parent: NonNullable<IAutoMovieModel["skeleton"]>["bones"][number]["parent"],
-    x: number,
-    y: number,
-    z: number,
-  ): NonNullable<IAutoMovieModel["skeleton"]>["bones"][number] => ({
-    bone: name,
-    parent,
-    rest: transform(x, y, z),
-    constraint: null,
-  });
+  ): NonNullable<IAutoMovieModel["skeleton"]>["bones"][number] {
+    return {
+      bone: name,
+      parent,
+      rest: transform(x, y, z),
+      constraint: null,
+    };
+  }
   return {
     id,
     bones: [
@@ -226,40 +223,47 @@ const skeletonOf: (
       bone("rightLowerLeg", "rightUpperLeg", 0, -height * 0.22, 0),
     ],
   };
-};
+}
 
-/** Create a unit-scale placement with a fresh translation and scale; an explicitly supplied quaternion is retained by reference within this build. */
-const transform: (
-  x: number,
-  y: number,
-  z: number,
-  rotation?: IAutoMovieTransform["rotation"],
-) => IAutoMovieTransform = (
+/**
+ * Create a unit-scale placement with a fresh translation and scale; an
+ * explicitly supplied quaternion is retained by reference within this build.
+ */
+function transform(
   x: number,
   y: number,
   z: number,
   rotation: IAutoMovieTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 },
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation,
-  scale: { x: 1, y: 1, z: 1 },
-});
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-/** Place a capsule along its side's horizontal arm axis, selecting the signed quarter-turn from its X offset. */
-const horizontal: (x: number) => IAutoMovieTransform = (
-  x: number,
-): IAutoMovieTransform => rotateZ(x < 0 ? 90 : -90, x, 0, 0);
+/**
+ * Place a capsule along its side's horizontal arm axis, selecting the signed
+ * quarter-turn from its X offset.
+ */
+function horizontal(x: number): IAutoMovieTransform {
+  return rotateZ(x < 0 ? 90 : -90, x, 0, 0);
+}
 
-/** Construct a right-handed Z-axis degree turn and a translated unit-scale placement in constant space. */
-const rotateZ: (
+/**
+ * Construct a right-handed Z-axis degree turn and a translated unit-scale
+ * placement in constant space.
+ */
+function rotateZ(
   degrees: number,
   x: number,
   y: number,
   z: number,
-) => IAutoMovieTransform = (
-  degrees: number,
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform =>
-  transform(x, y, z, AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, degrees));
+): IAutoMovieTransform {
+  return transform(
+    x,
+    y,
+    z,
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, degrees),
+  );
+}

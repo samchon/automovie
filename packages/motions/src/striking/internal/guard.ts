@@ -141,9 +141,12 @@ export namespace guard {
     // The stance the plan solved when it was prepared, on a faced person as
     // the placed performance shows them; before that, each read builds it
     // cold on the performance as placed so far.
-    const shape: motionPrepared.IValue<IGeometry> =
-      motionPrepared((): IGeometry => build(context, duration));
-    const geometry = (): IGeometry => shape.read();
+    const shape: motionPrepared.IValue<IGeometry> = motionPrepared(
+      (): IGeometry => build(context, duration),
+    );
+    function geometry(): IGeometry {
+      return shape.read();
+    }
     const events: IAutoMovieMotionEvent[] = [
       { name: "set", share: SET / duration },
     ];
@@ -256,7 +259,14 @@ export namespace guard {
     );
     return back === null
       ? laid
-      : lay(context, duration, joints, stance, from, AutoMovieEngineVector3.add(centre, back));
+      : lay(
+          context,
+          duration,
+          joints,
+          stance,
+          from,
+          AutoMovieEngineVector3.add(centre, back),
+        );
   }
 
   /*
@@ -312,7 +322,8 @@ export namespace guard {
         AutoMovieEngineVector3.distance(from.left.ankle, to.left.ankle) > 0.01,
       right:
         support?.landings.right !== undefined ||
-        AutoMovieEngineVector3.distance(from.right.ankle, to.right.ankle) > 0.01,
+        AutoMovieEngineVector3.distance(from.right.ankle, to.right.ankle) >
+          0.01,
     };
     const first: readonly [number, number] = [0, 0.3];
     const second: readonly [number, number] = [
@@ -333,13 +344,19 @@ export namespace guard {
       AutoMovieHumanSide,
       ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp>
     > = {
-      left: AutoMovieEngineQuaternion.prepareSlerp(from.left.rotation, to.left.rotation),
-      right: AutoMovieEngineQuaternion.prepareSlerp(from.right.rotation, to.right.rotation),
+      left: AutoMovieEngineQuaternion.prepareSlerp(
+        from.left.rotation,
+        to.left.rotation,
+      ),
+      right: AutoMovieEngineQuaternion.prepareSlerp(
+        from.right.rotation,
+        to.right.rotation,
+      ),
     };
-    const foot = (
+    function foot(
       side: AutoMovieHumanSide,
       t: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement => {
+    ): IAutoMovieMotionHumanFoot.IPlacement {
       if (!moving[side]) return from[side];
       const [a, b] = window[side];
       // The foot clears the floor before it travels and travels before it
@@ -355,8 +372,9 @@ export namespace guard {
         to[side].ankle,
         s,
       );
-      const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-        rotations[side];
+      const rotation: ReturnType<
+        typeof AutoMovieEngineQuaternion.prepareSlerp
+      > = rotations[side];
       return StrikingFootPoint(
         body,
         side,
@@ -366,7 +384,7 @@ export namespace guard {
         },
         bump,
       );
-    };
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = (
       ["left", "right"] as const
     ).flatMap((side): IAutoMovieMotionHumanContactWindow[] => {
@@ -454,10 +472,13 @@ export namespace guard {
           left: foot("left", t),
           right: foot("right", t),
         };
-        const down = (side: AutoMovieHumanSide): boolean =>
-          !moving[side] ||
-          (support?.landings[side] === undefined && t <= window[side][0]) ||
-          t >= window[side][1];
+        function down(side: AutoMovieHumanSide): boolean {
+          return (
+            !moving[side] ||
+            (support?.landings[side] === undefined && t <= window[side][0]) ||
+            t >= window[side][1]
+          );
+        }
         // The root lowered until each leg reaches its foot, the stepping one
         // included, so the root does not drop when that foot lands, as the
         // stance turns and travels over feet that have not moved yet.
@@ -508,7 +529,13 @@ export namespace guard {
               point: AutoMovieEngineVector3.lerp(from.point, to.point, s),
               bend: AutoMovieEngineVector3.lerp(from.bend, to.bend, s),
               ...(from.rotation !== undefined && to.rotation !== undefined
-                ? { rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, s) }
+                ? {
+                    rotation: AutoMovieEngineQuaternion.slerp(
+                      from.rotation,
+                      to.rotation,
+                      s,
+                    ),
+                  }
                 : {}),
             };
     }

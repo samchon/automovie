@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadDome,
@@ -13,11 +16,11 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadDome } from "./AutoMovieHumanHeadDome";
 import { AutoMovieHumanHeadEarFrame } from "./AutoMovieHumanHeadEarFrame";
 import { AutoMovieHumanHeadEarPlate } from "./AutoMovieHumanHeadEarPlate";
 import { AutoMovieHumanHeadEarRidge } from "./AutoMovieHumanHeadEarRidge";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 
 /**
  * Each auricle and the parts inside it, in the ear's own frame
@@ -326,9 +329,7 @@ export namespace AutoMovieHumanHeadEarParts {
               ),
             ),
         );
-      const source:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create({
+      const sourceResult = AutoMovieEngineViewOutline.create({
         knots: course.map(
           (
             point: [number, number, number],
@@ -340,20 +341,26 @@ export namespace AutoMovieHumanHeadEarParts {
           }),
         ),
       });
+      const source:
+        | IAutoMovieViewOutline.IOutline
+        | IAutoMovieViewOutline.IFailure = sourceResult.success
+        ? sourceResult.value
+        : sourceResult;
       if ("detail" in source)
         throw new Error(`Helix height source: ${source.detail}`);
       return Math.max(
-        ...[...stations, ...AutoMovieEngineViewOutline.criticalStations(source)].map(
-          (station: number): number => {
-            const value: number | string = AutoMovieEngineViewOutline.value(
-              source,
-              station,
-            );
-            if (typeof value === "string")
-              throw new Error(`Helix height source: ${value}`);
-            return value;
-          },
-        ),
+        ...[
+          ...stations,
+          ...AutoMovieEngineViewOutline.criticalStations(source),
+        ].map((station: number): number => {
+          const valueResult = AutoMovieEngineViewOutline.value(source, station);
+          const value: number | string = valueResult.success
+            ? valueResult.value
+            : valueResult.reason;
+          if (typeof value === "string")
+            throw new Error(`Helix height source: ${value}`);
+          return value;
+        }),
       );
     }
     const limit: number = plate.top - radius;

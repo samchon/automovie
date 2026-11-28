@@ -16,48 +16,49 @@ import type {
  */
 export function resolveFraming(
   goal: IAutoMovieFramingGoal,
-  state: Readonly<
-    Record<string, { center: IAutoMovieVector3; radius: number }>
-  >,
+  state: IAutoMovieResolveFraming.State,
 ): IAutoMovieResolveFraming.ICamera {
   if (
     goal.subjects.length === 0 ||
-    !(goal.fill > 0 && goal.fill <= 1) ||
-    !(goal.fieldOfView > 0 && goal.fieldOfView < Math.PI) ||
-    !(Math.abs(goal.elevation) < Math.PI / 2)
+    goal.fill <= 0 ||
+    goal.fill > 1 ||
+    goal.fieldOfView <= 0 ||
+    goal.fieldOfView >= Math.PI ||
+    Math.abs(goal.elevation) >= Math.PI / 2
   )
     throw new Error("Invalid AutoMovie framing goal");
-  const spheres: { center: IAutoMovieVector3; radius: number }[] =
-    goal.subjects.map(
-      (id: string): { center: IAutoMovieVector3; radius: number } => {
-        const sphere:
-          | { center: IAutoMovieVector3; radius: number }
-          | undefined = state[id];
-        if (!sphere) throw new Error(`Unknown framed subject ${id}`);
-        return sphere;
-      },
-    );
+  const spheres: IAutoMovieResolveFraming.ISubjectBounds[] = goal.subjects.map(
+    (id: string): IAutoMovieResolveFraming.ISubjectBounds => {
+      const sphere: IAutoMovieResolveFraming.ISubjectBounds | undefined =
+        state[id];
+      if (!sphere) throw new Error(`Unknown framed subject ${id}`);
+      return sphere;
+    },
+  );
   const n: number = spheres.length;
   const target: IAutoMovieVector3 = {
     x:
       spheres.reduce(
-        (s: number, c: { center: IAutoMovieVector3 }): number => s + c.center.x,
+        (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+          s + c.center.x,
         0,
       ) / n,
     y:
       spheres.reduce(
-        (s: number, c: { center: IAutoMovieVector3 }): number => s + c.center.y,
+        (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+          s + c.center.y,
         0,
       ) / n,
     z:
       spheres.reduce(
-        (s: number, c: { center: IAutoMovieVector3 }): number => s + c.center.z,
+        (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+          s + c.center.z,
         0,
       ) / n,
   };
   const radius: number = Math.max(
     ...spheres.map(
-      (c: { center: IAutoMovieVector3; radius: number }): number =>
+      (c: IAutoMovieResolveFraming.ISubjectBounds): number =>
         Math.hypot(
           c.center.x - target.x,
           c.center.y - target.y,

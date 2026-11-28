@@ -14,14 +14,15 @@ import { transformDrawingPoint } from "./transformDrawingPoint";
  * Parameter triangles: Triangles in the matrix's source frame.
  * Returns: New triangles in the matrix's target frame, in input order.
  */
-export const transformDrawingTriangles = (
+export function transformDrawingTriangles(
   matrix: readonly number[],
   triangles: readonly IAutoMovieDrawingTriangle[],
-): IAutoMovieDrawingTriangle[] =>
-  triangles.map(
+): IAutoMovieDrawingTriangle[] {
+  return triangles.map(
     (triangle: IAutoMovieDrawingTriangle): IAutoMovieDrawingTriangle => ({
       a: transformDrawingPoint(matrix, triangle.a),
       b: transformDrawingPoint(matrix, triangle.b),
       c: transformDrawingPoint(matrix, triangle.c),
     }),
   );
+}

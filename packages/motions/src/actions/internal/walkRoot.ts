@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkSteps,
@@ -74,7 +78,8 @@ export function walkRoot(
     // The swing advances two steps in its swing time. Differentiate its
     // minimum-jerk path at mid-swing to account for distal mass momentum.
     const footSpeed: number =
-      (AutoMovieEngineMotionSampling.minimumJerkRate(0.5) * 2 * props.step) / props.swing;
+      (AutoMovieEngineMotionSampling.minimumJerkRate(0.5) * 2 * props.step) /
+      props.swing;
     const residual: number =
       speed - walkRoot.distalShare(props.body) * footSpeed;
 
@@ -83,14 +88,16 @@ export function walkRoot(
     if (residual > 0 && fast > residual)
       contrast = (fast - residual) / (fast + residual);
   }
-  const amount: (t: number) => number = (t: number): number => {
-    const up: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - props.lag) / gathers);
-    const down: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - props.stop) / sheds);
+  function amount(t: number): number {
+    const up: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - props.lag) / gathers,
+    );
+    const down: number =
+      1 -
+      AutoMovieEngineMotionSampling.minimumJerkShare((t - props.stop) / sheds);
     return Math.max(0, Math.min(1, Math.min(up, down)));
-  };
-  const planned: (t: number) => IAutoMovieVector3 = (
-    t: number,
-  ): IAutoMovieVector3 => {
+  }
+  function planned(t: number): IAutoMovieVector3 {
     const yaw: number = props.yaw(t);
     const centre: IAutoMovieVector3 = HumanFrame.point(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
@@ -127,7 +134,7 @@ export function walkRoot(
       { x: sway, y: 0, z: 0 },
     );
     return { x: point.x - centre.x, y: settle + bob, z: point.z - centre.z };
-  };
+  }
   const initial: IAutoMovieVector3 = planned(0);
   const offset: IAutoMovieVector3 = {
     x: props.start.x - initial.x,
@@ -137,7 +144,8 @@ export function walkRoot(
   return {
     amount,
     root: (t: number): IAutoMovieVector3 => {
-      const fade: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / walkRoot.FADE);
+      const fade: number =
+        1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / walkRoot.FADE);
       const point: IAutoMovieVector3 = planned(t);
       return {
         x: point.x + offset.x * fade,
@@ -167,8 +175,10 @@ export namespace walkRoot {
         continue;
       const centre: number =
         segment.neutral.position.y +
-        AutoMovieEngineQuaternion.rotateVector(segment.neutral.rotation, segment.centerOfMass)
-          .y;
+        AutoMovieEngineQuaternion.rotateVector(
+          segment.neutral.rotation,
+          segment.centerOfMass,
+        ).y;
       moment += segment.mass * (body.measure.hipHeight - centre);
     }
     return (

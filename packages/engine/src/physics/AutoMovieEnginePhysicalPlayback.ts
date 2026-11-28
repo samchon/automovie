@@ -1,5 +1,3 @@
-import { admitPhysicalPlaybackMetadata as admitPhysicalPlaybackMetadataImplementation } from "./internal/admitPhysicalPlaybackMetadata";
-
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieDecodePhysicalPlayback,
@@ -14,8 +12,9 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
+import { admitPhysicalPlaybackMetadata as admitPhysicalPlaybackMetadataImplementation } from "./internal/admitPhysicalPlaybackMetadata";
 import { encodePhysicalPlayback } from "./internal/encodePhysicalPlayback";
+import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
 import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
@@ -34,7 +33,9 @@ export class AutoMovieEnginePhysicalPlayback {
    * allocation residuals. Contact episodes must fit the archive's film duration
    * and name known segments or the floor. Invalid metadata throws.
    */
-  public static admitMetadata(header: IAutoMoviePhysicalPlayback.IHeader): void {
+  public static admitMetadata(
+    header: IAutoMoviePhysicalPlayback.IHeader,
+  ): void {
     admitPhysicalPlaybackMetadataImplementation(header);
   }
 
@@ -94,8 +95,8 @@ export class AutoMovieEnginePhysicalPlayback {
   /**
    * Read the segment's last recorded authority change at local film seconds.
    *
-   * Rejects nonfinite/out-of-film time and a body/bone without a preceding
-   * ownership event. Substep transitions retain their actual event times.
+   * Rejects out-of-film time and a body/bone without a preceding ownership
+   * event. Substep transitions retain their actual event times.
    */
   public ownershipAt(
     body: string,
@@ -116,8 +117,8 @@ export class AutoMovieEnginePhysicalPlayback {
    *
    * MaximumBytes caps the final archive, not the metadata serialization's
    * transient memory. Native/controller checkpoints remain in the live cache.
-   * The encoder rejects incomplete frames and nonfinite pose/velocity fields;
-   * WebCrypto supplies the integrity digest.
+   * The encoder rejects incomplete frames; WebCrypto supplies the integrity
+   * digest.
    */
   public static async encode(
     cache: IAutoMoviePhysicsCache,
@@ -137,11 +138,7 @@ export class AutoMovieEnginePhysicalPlayback {
   public static async decode(
     source: Uint8Array,
     expectedIdentity: string,
-    budget: {
-      maximumBytes: number;
-      maximumFrames: number;
-      maximumSegments: number;
-    },
+    budget: AutoMovieEnginePhysicalPlayback.IDecodeBudget,
   ): Promise<IAutoMoviePhysicalPlayback> {
     const decoded: Awaited<IAutoMovieDecodePhysicalPlayback.IResult> =
       await AutoMovieEnginePhysicalPlayback.decodeResult(
@@ -156,9 +153,7 @@ export class AutoMovieEnginePhysicalPlayback {
     );
   }
 
-  /**
-   * Decode admitted archive metadata without constructing a playback reader.
-   */
+  /** Decode admitted archive metadata without constructing a playback reader. */
   public static decodeResult(
     source: Uint8Array,
     expectedIdentity: string,
@@ -170,9 +165,9 @@ export class AutoMovieEnginePhysicalPlayback {
   /**
    * Sample stored world-space poses and velocities at local film seconds.
    *
-   * Rejects nonfinite time or time outside [0,duration]. Positions and linear/
-   * angular velocities interpolate linearly; rotations take the shortest
-   * quaternion arc. Returns a fresh frame without advancing a solver.
+   * Rejects time outside [0,duration]. Positions and linear/ angular velocities
+   * interpolate linearly; rotations take the shortest quaternion arc. Returns a
+   * fresh frame without advancing a solver.
    */
   public at(seconds: number): IAutoMoviePhysicalFrame {
     if (seconds < 0 || seconds > this.duration)
@@ -182,10 +177,7 @@ export class AutoMovieEnginePhysicalPlayback {
     const high: number = Math.ceil(step);
     const fraction: number = step - low;
     const view: DataView = new DataView(this.bytes.buffer);
-    const read: (
-      frame: number,
-      index: number,
-    ) => IAutoMoviePhysicalSegmentState = (
+    const read = (
       frame: number,
       index: number,
     ): IAutoMoviePhysicalSegmentState => {
@@ -193,8 +185,9 @@ export class AutoMovieEnginePhysicalPlayback {
         this.offset +
         (frame * this.header.segments.length + index) *
           AutoMovieEnginePhysicalPlayback.stride;
-      const number: (field: number) => number = (field: number): number =>
-        view.getFloat64(offset + field * 8, true);
+      function number(field: number): number {
+        return view.getFloat64(offset + field * 8, true);
+      }
       return {
         position: { x: number(0), y: number(1), z: number(2) },
         rotation: { x: number(3), y: number(4), z: number(5), w: number(6) },
@@ -209,22 +202,45 @@ export class AutoMovieEnginePhysicalPlayback {
       (bodies[body] ??= Object.create(null))[bone] = {
         position: AutoMovieEngineVector3.add(
           a.position,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b.position, a.position), fraction),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(b.position, a.position),
+            fraction,
+          ),
         ),
-        rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, fraction),
+        rotation: AutoMovieEngineQuaternion.slerp(
+          a.rotation,
+          b.rotation,
+          fraction,
+        ),
         velocity: AutoMovieEngineVector3.add(
           a.velocity,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b.velocity, a.velocity), fraction),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(b.velocity, a.velocity),
+            fraction,
+          ),
         ),
         angularVelocity: AutoMovieEngineVector3.add(
           a.angularVelocity,
           AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(b.angularVelocity, a.angularVelocity),
+            AutoMovieEngineVector3.subtract(
+              b.angularVelocity,
+              a.angularVelocity,
+            ),
             fraction,
           ),
         ),
       };
     }
     return { seconds, bodies };
+  }
+}
+
+/** Named shapes of `AutoMovieEnginePhysicalPlayback`. */
+export namespace AutoMovieEnginePhysicalPlayback {
+  /** The `budget` argument of `AutoMovieEnginePhysicalPlayback.decode`. */
+  export interface IDecodeBudget {
+    maximumBytes: number;
+    maximumFrames: number;
+    maximumSegments: number;
   }
 }

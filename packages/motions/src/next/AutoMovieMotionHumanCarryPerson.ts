@@ -24,39 +24,39 @@ import { HumanHoldMesh as HumanHoldMeshSource } from "../lexicon/internal/HumanH
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanCarriedCoupling`: The coupling of a named carry: the meeting kind whose
+ * - `CarriedCoupling`: The coupling of a named carry: the meeting kind whose
  *   borne role rests on the bearer by several contacts with load shares, whose
  *   borne mass and centre enter the bearer's balance, and the per-instant solve
  *   that puts the borne body on the bearer's displayed regions.
- * - `HumanCarriedCouplingFit`: The key pose of a coupled carry placed on its
- *   bearer: the bearer's stance and the borne legs changed least from the
- *   upright bearer and the carry's own legs so every hold's wrist goal lies
- *   within its arm, the borne resting region exactly on the bearer's, its turn
- *   about that point fitted to the row's hold places.
- * - `HumanCarriedCouplingLoad`: The weight a coupled carry puts on its bearers:
- *   the bearing contacts' shares of the borne weight, each bearer's load for a
+ * - `CarriedCouplingFit`: The key pose of a coupled carry placed on its bearer:
+ *   the bearer's stance and the borne legs changed least from the upright
+ *   bearer and the carry's own legs so every hold's wrist goal lies within its
+ *   arm, the borne resting region exactly on the bearer's, its turn about that
+ *   point fitted to the row's hold places.
+ * - `CarriedCouplingLoad`: The weight a coupled carry puts on its bearers: the
+ *   bearing contacts' shares of the borne weight, each bearer's load for a
  *   layer's lean (`HumanLoad.lean`), the tip that balances a bearer the borne
  *   body rides, and the capacity a bearer's moment balance bounds.
- * - `HumanCarriedCouplingPose`: The borne body of a coupled carry placed on its
+ * - `CarriedCouplingPose`: The borne body of a coupled carry placed on its
  *   bearer: the carry's key posture, the region places both bodies are read at,
  *   the anchor bone the borne body rides, its posture carried by that bone at
  *   each instant and the bearer's hold places.
- * - `HumanCarriedLean`: The carrier's lean against the load of a carried person:
- *   a load on the back brings the trunk forward, a load before the chest or
+ * - `CarriedLean`: The carrier's lean against the load of a carried person: a
+ *   load on the back brings the trunk forward, a load before the chest or
  *   pulled from ahead brings it back, so the carrier's and the load's common
  *   centre of mass stays over the feet.
- * - `HumanCoupled`: The two-body compositions: carries with their lift and
- *   set-down, a supported walk, and throws and takedowns, each a mutual record
- *   over shipped laws, with no law per hold.
- * - `HumanHoldMesh`: A two-person hold's key pose adapted to any pair of bodies:
- *   the joints of both bodies at the key pose, the target bodies' bone lengths
- *   and the hold's contacts go through the interaction mesh
+ * - `Coupled`: The two-body compositions: carries with their lift and set-down, a
+ *   supported walk, and throws and takedowns, each a mutual record over shipped
+ *   laws, with no law per hold.
+ * - `HoldMesh`: A two-person hold's key pose adapted to any pair of bodies: the
+ *   joints of both bodies at the key pose, the target bodies' bone lengths and
+ *   the hold's contacts go through the interaction mesh
  *   (`HumanInteractionMesh`, Ho, Komura and Tai 2010), and each body's adapted
  *   joints become its limb goals (each wrist and ankle on its adapted joint,
  *   bent toward its adapted elbow or knee) and its root's shift, which the
  *   existing limb fits (`resolveHumanPosture`) resolve.
- * - `HumanAssistedTransfer`: Stage one actor's role in a paired
- *   chair-to-care-seat transfer.
+ * - `assistedTransfer`: Stage one actor's role in a paired chair-to-care-seat
+ *   transfer.
  *
  * Use `IAutoMovieMotionHumanCarried.IParams` for the carry and
  * `IAutoMovieMotionHumanCarriedLift.IParams` for the lift and set-down timing.
@@ -161,7 +161,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * (`HumanCarriedCouplingLoad.lean`); the capacity reads the moment along the
    * facing alone (`HumanLoad.lean`).
    */
-  export import HumanCarriedCoupling = HumanCarriedCouplingSource;
+  export import CarriedCoupling = HumanCarriedCouplingSource;
 
   /**
    * The key pose of a coupled carry placed on its bearer: the bearer's stance
@@ -170,7 +170,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * region exactly on the bearer's, its turn about that point fitted to the
    * row's hold places. `HumanCarriedCoupling` builds the coupling on it.
    */
-  export import HumanCarriedCouplingFit = HumanCarriedCouplingFitSource;
+  export import CarriedCouplingFit = HumanCarriedCouplingFitSource;
 
   /**
    * The weight a coupled carry puts on its bearers: the bearing contacts'
@@ -179,7 +179,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * and the capacity a bearer's moment balance bounds. `HumanCarriedCoupling`
    * states the coupling these read.
    */
-  export import HumanCarriedCouplingLoad = HumanCarriedCouplingLoadSource;
+  export import CarriedCouplingLoad = HumanCarriedCouplingLoadSource;
 
   /**
    * The borne body of a coupled carry placed on its bearer: the carry's key
@@ -188,7 +188,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * bearer's hold places. `HumanCarriedCoupling` states the coupling these
    * read.
    */
-  export import HumanCarriedCouplingPose = HumanCarriedCouplingPoseSource;
+  export import CarriedCouplingPose = HumanCarriedCouplingPoseSource;
 
   /**
    * The carrier's lean against the load of a carried person: a load on the back
@@ -225,7 +225,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * First pass: the layer's lean is a constant of the carry, coming in over the
    * window's fade; it does not follow the carrier's stride.
    */
-  export import HumanCarriedLean = HumanCarriedLeanSource;
+  export import CarriedLean = HumanCarriedLeanSource;
 
   /**
    * The two-body compositions: carries with their lift and set-down, a
@@ -242,7 +242,8 @@ export namespace AutoMovieMotionHumanCarryPerson {
    *   (`clinch` with `under`, tsukuri), and the thrown person answers the pull
    *   through it (`perturb`) with the author's outcome, turning over the
    *   throw's fulcrum on the thrower when thrown. The pull itself is the
-   *   performance's force input (`AutoMovieMotionHumanPerformance.IInput.forces`, sized by
+   *   performance's force input
+   *   (`AutoMovieMotionHumanPerformance.IInput.forces`, sized by
    *   `HumanForceExchange.breaking` or `pull`), since a force starts no
    *   action.
    *
@@ -267,7 +268,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * loser's trunk turn the winner's torque gives is not planned. A tug of war
    * has no law.
    */
-  export import HumanCoupled = HumanCoupledSource;
+  export import Coupled = HumanCoupledSource;
 
   /**
    * A two-person hold's key pose adapted to any pair of bodies: the joints of
@@ -287,7 +288,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * to the target bodies' surfaces; the trunk's joint angles are not refitted
    * to the adapted spine, only shifted with the hips.
    */
-  export import HumanHoldMesh = HumanHoldMeshSource;
+  export import HoldMesh = HumanHoldMeshSource;
 
   /**
    * Stage one actor's role in a paired chair-to-care-seat transfer.
@@ -298,6 +299,6 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * [Riccoboni et al.](https://pubmed.ncbi.nlm.nih.gov/33070065/) motivate
    * observing the helper and occupant separately over the same motion.
    */
-  export const HumanAssistedTransfer: typeof HumanAssistedTransferSource =
+  export const assistedTransfer: typeof HumanAssistedTransferSource =
     HumanAssistedTransferSource;
 }

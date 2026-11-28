@@ -1,11 +1,19 @@
 /**
- * Intersect a ray with one triangle by scalar triple products and barycentric admission, using the caller's unit direction and predecoded corner/edge vectors. The original 1e-18 parallel threshold and closed [0,maximum] travel interval are preserved without reading production hierarchy or cached triangle records.
+ * Intersect a ray with one triangle by scalar triple products and barycentric
+ * admission, using the caller's unit direction and predecoded corner/edge
+ * vectors. The original 1e-18 parallel threshold and closed [0,maximum] travel
+ * interval are preserved without reading production hierarchy or cached
+ * triangle records.
  *
- * This uncached observer shares the production Moller-Trumbore formula family and cutoff, so common algebraic or threshold errors can escape parity. It assumes finite, complete inputs and does not validate them or certify visible geometry.
+ * This uncached observer shares the production Moller-Trumbore formula family
+ * and cutoff, so common algebraic or threshold errors can escape parity. It
+ * assumes finite, complete inputs and does not validate them or certify visible
+ * geometry.
  *
- * Constant work/storage borrows the arrays read-only and returns a scalar/null, with no retained measurement, host or persistent resource.
+ * Constant work/storage borrows the arrays read-only and returns a scalar/null,
+ * with no retained measurement, host or persistent resource.
  */
-export const rayTriangleTravelOracle: (
+export function rayTriangleTravelOracle(
   origin: readonly number[],
   direction: readonly number[],
   triangle: {
@@ -14,16 +22,7 @@ export const rayTriangleTravelOracle: (
     ac: readonly number[];
   },
   maximum: number,
-) => number | null = (
-  origin: readonly number[],
-  direction: readonly number[],
-  triangle: {
-    a: readonly number[];
-    ab: readonly number[];
-    ac: readonly number[];
-  },
-  maximum: number,
-): number | null => {
+): number | null {
   const [nx, ny, nz]: readonly number[] = direction;
   const [e1x, e1y, e1z]: readonly number[] = triangle.ab;
   const [e2x, e2y, e2z]: readonly number[] = triangle.ac;
@@ -44,4 +43,4 @@ export const rayTriangleTravelOracle: (
   if (v < 0 || u + v > 1) return null;
   const hit: number = (e2x * qx + e2y * qy + e2z * qz) / det;
   return hit >= 0 && hit <= maximum ? hit : null;
-};
+}

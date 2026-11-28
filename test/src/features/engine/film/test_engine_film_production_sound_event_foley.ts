@@ -149,6 +149,21 @@ export function test_engine_film_production_sound_event_foley(): void {
       '"public/missing.wav"',
     ],
     ["trim exceeds the asset", { sourceOffsetFrame: 5 }, "whole-frame trim"],
+    // Scenarios:
+    // 1. Reject non-integer source spans and picture offsets.
+    // 2. Reject out-of-range gains and non-integer fades even for trimmed cues.
+    ["fractional cue duration", { durationFrames: 4.5 }, "whole-frame trim"],
+    [
+      "fractional source offset",
+      { sourceOffsetFrame: 0.5 },
+      "whole-frame trim",
+    ],
+    [
+      "unsafe source duration",
+      { sourceDurationFrames: Number.MAX_SAFE_INTEGER + 1 },
+      "whole-frame trim",
+    ],
+    ["fractional picture offset", { offsetFrames: 0.25 }, "frame offset"],
     [
       "placement exceeds the film",
       { offsetFrames: 41 },
@@ -157,10 +172,11 @@ export function test_engine_film_production_sound_event_foley(): void {
     [
       "negative gain on a trimmed cue",
       { event: "trimmed", gain: -1 },
-      "finite gain",
+      "gain in [0, 4]",
     ],
-    ["gain above the ceiling", { gain: 4.01 }, "finite gain"],
+    ["gain above the ceiling", { gain: 4.01 }, "gain in [0, 4]"],
     ["negative fade-in", { fadeInFrames: -1 }, "whole-frame fades"],
+    ["fractional fade-out", { fadeOutFrames: 0.5 }, "whole-frame fades"],
     [
       "combined fades exceed the span on a trimmed cue",
       { event: "trimmed", fadeInFrames: 2 },

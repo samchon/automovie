@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
-import {
-  HumanPerformanceObject
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
 
 /**
  * `HumanPerformanceObject.travel` gives one input per coupled degree of freedom
@@ -42,8 +41,9 @@ export function test_motions_perform_object_state(): void {
       travel: (seconds: number): number => 100 + seconds,
     },
   ];
-  const at = (seconds: number): Record<string, number> =>
-    HumanPerformanceObject.travel(writers, seconds);
+  function at(seconds: number): Record<string, number> {
+    return HumanPerformanceObject.travel(writers, seconds);
+  }
 
   TestValidator.equals("before any writer", at(-1), {});
   TestValidator.equals("inside the first", at(0.5), { hinge: 5 });

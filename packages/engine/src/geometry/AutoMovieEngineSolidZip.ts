@@ -35,10 +35,12 @@ export namespace AutoMovieEngineSolidZip {
     const out: [number, number, number][] = [];
     let i: number = 0;
     let j: number = 0;
-    const ax = (k: number): number =>
-      x.angles[k % n]! + Math.floor(k / n) * TWO_PI;
-    const ay = (k: number): number =>
-      y.angles[k % m]! + Math.floor(k / m) * TWO_PI;
+    function ax(k: number): number {
+      return x.angles[k % n]! + Math.floor(k / n) * TWO_PI;
+    }
+    function ay(k: number): number {
+      return y.angles[k % m]! + Math.floor(k / m) * TWO_PI;
+    }
     while (i < n || j < m) {
       const advanceX: boolean =
         j >= m || (i < n && ax(i + 1) - ay(j) <= ay(j + 1) - ax(i));

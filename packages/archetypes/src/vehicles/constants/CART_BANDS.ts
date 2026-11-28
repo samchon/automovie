@@ -1,11 +1,9 @@
 import { HORSE_BANDS } from "../../animals/equine/HORSE_BANDS";
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
-import { CART_MODELS } from "./CART_MODELS";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CART_MODELS } from "./CART_MODELS";
 import { CartBandsData } from "./internal/CartBandsData";
 
 /*
@@ -19,19 +17,36 @@ import { CartBandsData } from "./internal/CartBandsData";
 export const CART_BANDS: Readonly<
   Record<
     AutoMovieArchetypeCart.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeCart.Dimension, IAutoMovieArchetypeBand>>
+    >
   >
 > = {
   trolley: {
-    length: AutoMovieArchetypeBand.metres(1.15, 1.15, CartBandsData.TROLLEY, true),
-    width: AutoMovieArchetypeBand.metres(0.61, 0.61, CartBandsData.TROLLEY, true),
+    length: AutoMovieArchetypeBand.metres(
+      1.15,
+      1.15,
+      CartBandsData.TROLLEY,
+      true,
+    ),
+    width: AutoMovieArchetypeBand.metres(
+      0.61,
+      0.61,
+      CartBandsData.TROLLEY,
+      true,
+    ),
     handleHeight: AutoMovieArchetypeBand.metres(
       35 * AutoMovieArchetypeUnits.INCH,
       1.03,
       `the 35 and 37 in middle push hand heights of the Liberty Mutual tables after Snook and Ciriello 1991 (https://www.gorbel.com/resources/blog/LibertyMutualTables manual materials handling guidelines.pdf) up to the trolley's 1030 mm height (${CartBandsData.TROLLEY})`,
       true,
     ),
-    handleSpacing: AutoMovieArchetypeBand.metres(0.61, 0.61, CartBandsData.TROLLEY, true),
+    handleSpacing: AutoMovieArchetypeBand.metres(
+      0.61,
+      0.61,
+      CartBandsData.TROLLEY,
+      true,
+    ),
     gripDiameter: AutoMovieArchetypeBand.metres(
       0.025,
       0.032,
@@ -67,7 +82,11 @@ export const CART_BANDS: Readonly<
       `${CartBandsData.BARROW}: handgrip 38 mm, the column's label being ambiguous`,
       true,
     ),
-    wheelDiameter: AutoMovieArchetypeBand.metres(0.4, 0.4, CartBandsData.BARROW),
+    wheelDiameter: AutoMovieArchetypeBand.metres(
+      0.4,
+      0.4,
+      CartBandsData.BARROW,
+    ),
     mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, CartBandsData.BARROW),
   },
   cart: {
@@ -104,7 +123,11 @@ export const CART_BANDS: Readonly<
       `${CartBandsData.RICKSHAW}: the 1882 rule's and the Edo rickshaw's wheels, borrowed by the records that give none`,
       true,
     ),
-    gripHeight: AutoMovieArchetypeBand.metres(0.793, 0.846, CartBandsData.WRIST),
+    gripHeight: AutoMovieArchetypeBand.metres(
+      0.793,
+      0.846,
+      CartBandsData.WRIST,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       40,
@@ -114,10 +137,22 @@ export const CART_BANDS: Readonly<
     ),
   },
   chariot: {
-    wheelDiameter: AutoMovieArchetypeBand.metres(0.9, 0.97, CartBandsData.CHARIOT),
+    wheelDiameter: AutoMovieArchetypeBand.metres(
+      0.9,
+      0.97,
+      CartBandsData.CHARIOT,
+    ),
     track: AutoMovieArchetypeBand.metres(1.57, 1.8, CartBandsData.CHARIOT),
-    floorWidth: AutoMovieArchetypeBand.metres(0.92, 1.11, CartBandsData.CHARIOT),
-    floorDepth: AutoMovieArchetypeBand.metres(0.39, 0.54, CartBandsData.CHARIOT),
+    floorWidth: AutoMovieArchetypeBand.metres(
+      0.92,
+      1.11,
+      CartBandsData.CHARIOT,
+    ),
+    floorDepth: AutoMovieArchetypeBand.metres(
+      0.39,
+      0.54,
+      CartBandsData.CHARIOT,
+    ),
     railHeight: AutoMovieArchetypeBand.metres(
       ...spread("chariot", "railHeight"),
       `${CartBandsData.CHARIOT}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,

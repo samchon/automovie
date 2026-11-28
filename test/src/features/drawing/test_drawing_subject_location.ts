@@ -15,18 +15,19 @@ import { namedFacts, throwsError } from "../internal/predicates";
  * Schedule subjects retain their distinct declared graph locations.
  *
  * Opening places name their host boundary and spaces; connector places name
- * stops; space places retain their own discriminant and content/relation fields.
- * The fixture has distinct opening/connector types, so each tested row represents
- * one occurrence rather than the first place of a grouped multi-member row.
+ * stops; space places retain their own discriminant and content/relation
+ * fields. The fixture has distinct opening/connector types, so each tested row
+ * represents one occurrence rather than the first place of a grouped
+ * multi-member row.
  *
  * Scenarios:
  *
  * 1. An opening states its host boundary and the regions that boundary joins,
  *    under `kind: "opening"`, and the building those regions belong to.
  * 2. Each authored two-ended connector states both declared endpoint spaces.
- * 3. Neither subject owes a location gap any more. Asserted as an absence,
- *    because relabelling a gap and retiring it look identical to a reader who
- *    only checks that the status is no longer wrong.
+ * 3. Neither subject owes a location gap any more. Asserted as an absence, because
+ *    relabelling a gap and retiring it look identical to a reader who only
+ *    checks that the status is no longer wrong.
  * 4. Room places carry the `space` discriminant and their building and
  *    content/adjacency/connector collection fields.
  * 5. A boundary citing no region is still refused by validation, which is why
@@ -40,15 +41,14 @@ import { namedFacts, throwsError } from "../internal/predicates";
  */
 export function test_drawing_subject_location(): void {
   const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
-  const scheduleOf: (
+  function scheduleOf(
     subject: "space" | "opening" | "connector",
-  ) => IAutoMovieDrawingSchedule = (
-    subject: "space" | "opening" | "connector",
-  ): IAutoMovieDrawingSchedule =>
-    AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule({
+  ): IAutoMovieDrawingSchedule {
+    return AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule({
       environment,
       subject,
     });
+  }
 
   const openings: IAutoMovieDrawingSchedule = scheduleOf("opening");
   const connectors: IAutoMovieDrawingSchedule = scheduleOf("connector");

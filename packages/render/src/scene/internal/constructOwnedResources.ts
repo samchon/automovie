@@ -18,7 +18,9 @@ export function constructOwnedResources<Value>(
     own: <Resource extends { dispose(): void }>(resource: Resource) => Resource,
   ) => Value,
 ): Value {
-  const owned: Set<{ dispose(): void }> = new Set<{ dispose(): void }>();
+  const owned: Set<IConstructOwnedResourcesOwnedItem> = new Set<{
+    dispose(): void;
+  }>();
   try {
     return construct(
       <Resource extends { dispose(): void }>(resource: Resource): Resource => {
@@ -36,4 +38,8 @@ export function constructOwnedResources<Value>(
       { error },
     );
   }
+}
+
+interface IConstructOwnedResourcesOwnedItem {
+  dispose(): void;
 }

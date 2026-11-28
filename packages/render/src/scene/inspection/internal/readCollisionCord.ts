@@ -25,7 +25,7 @@ export function readCollisionCord(
   mesh: THREE.Mesh,
   identity: string,
   cord: AutoMovieRenderCollisionSource.ICord,
-  budget: { posedVertices: number; parts?: number },
+  budget: IReadCollisionCordBudget,
   add: readCollisionMesh.IAdd,
 ): void {
   const group: Collision.IGroup = { id: identity, kind: "deformable-body" };
@@ -53,7 +53,7 @@ export function readCollisionCord(
         cord.points[i + 2],
       ).applyMatrix4(mesh.matrixWorld),
     );
-  if (!(radius > 0) || points.length < 2) {
+  if (radius <= 0 || points.length < 2) {
     add({ id: identity, geometry: null }, undefined, "no-displayed-geometry");
     return;
   }
@@ -102,10 +102,7 @@ export function readCollisionCord(
 /*
  * Identity pose of a shape placed directly by its collider pose.
  */
-const IDENTITY: {
-  position: { x: number; y: number; z: number };
-  rotation: { x: number; y: number; z: number; w: number };
-} = {
+const IDENTITY: IIdentity = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
@@ -128,7 +125,7 @@ function capsule(
 ): Collision.IPart | null {
   const axis: THREE.Vector3 = new THREE.Vector3().subVectors(b, a);
   const length: number = axis.length();
-  if (!(length > 0)) return null;
+  if (length <= 0) return null;
   const rotation: THREE.Quaternion = new THREE.Quaternion().setFromUnitVectors(
     UP,
     axis.divideScalar(length),
@@ -165,4 +162,27 @@ function capsule(
       },
     },
   };
+}
+
+interface IReadCollisionCordBudget {
+  posedVertices: number;
+  parts?: number;
+}
+
+interface IIdentityPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IIdentityRotation {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
+interface IIdentity {
+  position: IIdentityPosition;
+  rotation: IIdentityRotation;
 }

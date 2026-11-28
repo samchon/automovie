@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieMotion, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -43,14 +46,15 @@ export function test_engine_motion_locomote_motion(): void {
   TestValidator.predicate(
     "whole cycles closed at the travel's end, heading along it",
     cases.every(([distance, seconds]: readonly [number, number]): boolean => {
-      const clip: IAutoMovieMotion = AutoMovieEngineMotionTrajectory.locomoteMotion(
-        "walk",
-        gait,
-        distance,
-        1,
-        DIRECTION,
-        true,
-      );
+      const clip: IAutoMovieMotion =
+        AutoMovieEngineMotionTrajectory.locomoteMotion(
+          "walk",
+          gait,
+          distance,
+          1,
+          DIRECTION,
+          true,
+        );
       const end: NonNullable<
         IAutoMovieMotion["keyframes"][number]["pose"]["root"]
       > = clip.keyframes.at(-1)!.pose.root!;
@@ -62,11 +66,18 @@ export function test_engine_motion_locomote_motion(): void {
           y: 0,
           z: 0.8 * distance,
         }) &&
-        vclose(AutoMovieEngineQuaternion.rotateVector(end.rotation, { x: 0, y: 0, z: 1 }), {
-          x: 0.6,
-          y: 0,
-          z: 0.8,
-        })
+        vclose(
+          AutoMovieEngineQuaternion.rotateVector(end.rotation, {
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
+          {
+            x: 0.6,
+            y: 0,
+            z: 0.8,
+          },
+        )
       );
     }),
   );
@@ -74,18 +85,30 @@ export function test_engine_motion_locomote_motion(): void {
   // 2. Not facing the travel.
   TestValidator.equals(
     "the rest rotation without facing",
-    AutoMovieEngineMotionTrajectory.locomoteMotion("walk", gait, 1, 1, DIRECTION).keyframes.at(-1)!.pose.root!
-      .rotation,
+    AutoMovieEngineMotionTrajectory.locomoteMotion(
+      "walk",
+      gait,
+      1,
+      1,
+      DIRECTION,
+    ).keyframes.at(-1)!.pose.root!.rotation,
     { x: 0, y: 0, z: 0, w: 1 },
   );
 
   // 3. Refusals.
-  const walk = (
+  function walk(
     distance: number,
     speed: number,
     direction: IAutoMovieVector3,
-  ): IAutoMovieMotion =>
-    AutoMovieEngineMotionTrajectory.locomoteMotion("walk", gait, distance, speed, direction);
+  ): IAutoMovieMotion {
+    return AutoMovieEngineMotionTrajectory.locomoteMotion(
+      "walk",
+      gait,
+      distance,
+      speed,
+      direction,
+    );
+  }
   TestValidator.predicate(
     "non-positive sizes and a zero direction are refused",
     [0, -1].every(

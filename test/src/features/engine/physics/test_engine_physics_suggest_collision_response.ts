@@ -24,13 +24,15 @@ import { createSkeleton } from "../../internal/fixtures";
  * @evidence contracts/development/testing.md#independent-expectations Closing speed 1 divided by combined inverse mass 1 gives impulse (1, 0, 0). Gain 10 gives a 10-degree push and head flinch, and no chain yields null recoil.
  */
 export function test_engine_physics_suggest_collision_response(): void {
-  const bodyAt = (mass: number, vx: number): IAutoMovieImpactBodyState => ({
-    mass,
-    velocity: { x: vx, y: 0, z: 0 },
-    restitution: 0,
-    hardness: 0.5,
-    penetrability: 0,
-  });
+  function bodyAt(mass: number, vx: number): IAutoMovieImpactBodyState {
+    return {
+      mass,
+      velocity: { x: vx, y: 0, z: 0 },
+      restitution: 0,
+      hardness: 0.5,
+      penetrability: 0,
+    };
+  }
   const withChain = AutoMovieEnginePhysics.suggestCollisionResponse({
     a: bodyAt(2, 0),
     b: bodyAt(2, -1),

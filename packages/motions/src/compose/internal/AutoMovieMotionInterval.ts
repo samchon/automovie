@@ -22,7 +22,9 @@ export namespace AutoMovieMotionInterval {
    * after it.
    */
   export function progress(from: number, to: number, seconds: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(linear(from, to, seconds));
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      linear(from, to, seconds),
+    );
   }
 
   /*
@@ -41,11 +43,13 @@ export namespace AutoMovieMotionInterval {
   ): IPrepared {
     const opening: number = clock.at(from);
     const closing: number = clock.at(to);
-    const read: (seconds: number) => number = (seconds: number): number =>
-      linear(opening, closing, seconds);
+    function read(seconds: number): number {
+      return linear(opening, closing, seconds);
+    }
     return {
       linear: read,
-      progress: (seconds: number): number => AutoMovieEngineMotionSampling.minimumJerkShare(read(seconds)),
+      progress: (seconds: number): number =>
+        AutoMovieEngineMotionSampling.minimumJerkShare(read(seconds)),
     };
   }
 

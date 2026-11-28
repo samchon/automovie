@@ -1,4 +1,7 @@
-import { AutoMovieEngineSpace, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineSpace,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import {
   IAutoMovieSpace,
   IAutoMovieSurface,
@@ -8,11 +11,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, nclose } from "../internal/predicates";
 
-const v: (x: number, z: number, y?: number) => IAutoMovieVector3 = (
-  x: number,
-  z: number,
-  y: number = 0,
-): IAutoMovieVector3 => ({ x, y, z });
+function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 const floor: IAutoMovieSurface = {
   id: "floor",
@@ -99,25 +100,43 @@ export function test_space_height_queries(): void {
     "floor",
   );
 
-  TestValidator.predicate("ramp mid height", nclose(AutoMovieEngineSpace.heightAt(space, 8, 2)!, 2));
+  TestValidator.predicate(
+    "ramp mid height",
+    nclose(AutoMovieEngineSpace.heightAt(space, 8, 2)!, 2),
+  );
   TestValidator.predicate(
     "ramp quarter height",
     nclose(AutoMovieEngineSpace.heightAt(space, 7, 1)!, 1.5),
   );
   TestValidator.predicate(
     "ramp constant across z",
-    nclose(AutoMovieEngineSpace.heightAt(space, 8, 0.5)!, AutoMovieEngineSpace.heightAt(space, 8, 3.5)!),
+    nclose(
+      AutoMovieEngineSpace.heightAt(space, 8, 0.5)!,
+      AutoMovieEngineSpace.heightAt(space, 8, 3.5)!,
+    ),
   );
 
-  TestValidator.equals("over nothing surface", AutoMovieEngineSpace.surfaceAt(space, 50, 50), null);
-  TestValidator.equals("over nothing height", AutoMovieEngineSpace.heightAt(space, 50, 50), null);
+  TestValidator.equals(
+    "over nothing surface",
+    AutoMovieEngineSpace.surfaceAt(space, 50, 50),
+    null,
+  );
+  TestValidator.equals(
+    "over nothing height",
+    AutoMovieEngineSpace.heightAt(space, 50, 50),
+    null,
+  );
   TestValidator.equals(
     "over nothing walkable",
     AutoMovieEngineSpace.isWalkable(space, 50, 50),
     false,
   );
 
-  TestValidator.equals("topmost wins", AutoMovieEngineSpace.surfaceAt(space, 3, 3)!.id, "deck");
+  TestValidator.equals(
+    "topmost wins",
+    AutoMovieEngineSpace.surfaceAt(space, 3, 3)!.id,
+    "deck",
+  );
   TestValidator.equals(
     "no-go top blocks standing",
     AutoMovieEngineSpace.heightAt(space, 3, 3),
@@ -134,9 +153,14 @@ export function test_space_height_queries(): void {
     AutoMovieEngineSpace.surfaceAt(space, 20, 20)!.id,
     "tieA",
   );
-  TestValidator.equals("walkable on floor", AutoMovieEngineSpace.isWalkable(space, 1, 1), true);
+  TestValidator.equals(
+    "walkable on floor",
+    AutoMovieEngineSpace.isWalkable(space, 1, 1),
+    true,
+  );
 
-  const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> = AutoMovieEngineSpace.prepareSpace(space);
+  const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> =
+    AutoMovieEngineSpace.prepareSpace(space);
   TestValidator.equals(
     "prepared surfaceAt reuses the same topmost decision",
     AutoMovieEngineSpace.surfaceAt(space, 3, 3, prepared)!.id,
@@ -172,18 +196,25 @@ export function test_space_height_queries(): void {
   );
   TestValidator.equals(
     "prepared reading of the same ring agrees",
-    AutoMovieEngineSpace.preparedSurfaceContains(AutoMovieEngineSpace.prepareSurface(bowtie), 5, 5),
+    AutoMovieEngineSpace.preparedSurfaceContains(
+      AutoMovieEngineSpace.prepareSurface(bowtie),
+      5,
+      5,
+    ),
     false,
   );
   TestValidator.equals(
     "and validation refuses it rather than leaving it to the query",
-    AutoMovieEngineValidation.validateSpace({ space: { ...space, surfaces: [bowtie] } }).success,
+    AutoMovieEngineValidation.validateSpace({
+      space: { ...space, surfaces: [bowtie] },
+    }).success,
     false,
   );
 
   const snapshot: IAutoMovieSurface = { ...floor };
-  const preparedSnapshot: ReturnType<typeof AutoMovieEngineSpace.prepareSurface> =
-    AutoMovieEngineSpace.prepareSurface(snapshot);
+  const preparedSnapshot: ReturnType<
+    typeof AutoMovieEngineSpace.prepareSurface
+  > = AutoMovieEngineSpace.prepareSurface(snapshot);
   snapshot.polygon = [v(0, 0), v(1, 0), v(1, 1), v(0, 1)];
   TestValidator.equals(
     "default surfaceContains rebuilds after surface mutation",
@@ -216,17 +247,20 @@ export function test_space_height_queries(): void {
     namedFacts([
       [
         "theStoredSample",
-        (): boolean => nclose(AutoMovieEngineSpace.surfaceHeightAt(short, 0, 0), 1, 0),
+        (): boolean =>
+          nclose(AutoMovieEngineSpace.surfaceHeightAt(short, 0, 0), 1, 0),
       ],
       [
         "theMissingOnes",
-        (): boolean => nclose(AutoMovieEngineSpace.surfaceHeightAt(short, 10, 10), 0, 0),
+        (): boolean =>
+          nclose(AutoMovieEngineSpace.surfaceHeightAt(short, 10, 10), 0, 0),
       ],
       [
         "andTheValidatorRefusesIt",
         (): boolean =>
-          AutoMovieEngineValidation.validateSpace({ space: { ...space, surfaces: [short] } }).success ===
-          false,
+          AutoMovieEngineValidation.validateSpace({
+            space: { ...space, surfaces: [short] },
+          }).success === false,
       ],
     ]),
     {

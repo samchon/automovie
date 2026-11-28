@@ -1,5 +1,14 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -51,10 +60,10 @@ export function addressPrecisionStroke(
 ) => IAutoMovieMotionHumanPosture {
   // The incline bends the spine in the joints and returns the pelvis's
   // share as a pitch the posture carries.
-  const tip = (
+  function tip(
     posture: IAutoMovieMotionHumanPosture,
     angle: number,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const bent: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
       posture.joints,
       angle,
@@ -65,9 +74,10 @@ export function addressPrecisionStroke(
       pitch: posture.pitch + bent.pitch,
       joints: bent.joints,
     };
-  };
-  const inclined = (angle: number): IAutoMovieMotionHumanPosture =>
-    tip(entry, angle);
+  }
+  function inclined(angle: number): IAutoMovieMotionHumanPosture {
+    return tip(entry, angle);
+  }
   const standing: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
     body,
     entry,
@@ -75,39 +85,43 @@ export function addressPrecisionStroke(
 
   // The pelvis moves back by the shoulders' forward travel, so the
   // shoulders stay over the standing base as the trunk tips.
-  const back = (angle: number): IAutoMovieVector3 => {
+  function back(angle: number): IAutoMovieVector3 {
     const tipped: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
       body,
       inclined(angle),
     );
     return { x: standing.x - tipped.x, y: 0, z: standing.z - tipped.z };
-  };
+  }
   const reach: number = ARM * (body.measure.upperArm + body.measure.forearm);
-  const short = (
+  function short(
     angle: number,
     hand: AutoMovieHumanSide,
     point: IAutoMovieVector3,
-  ): number =>
-    AutoMovieEngineVector3.distance(
-      AutoMovieEngineVector3.add(
-        AutoMovieMotionHumanPlaced.joint(
-          body,
-          inclined(angle),
-          `${hand}UpperArm`,
+  ): number {
+    return (
+      AutoMovieEngineVector3.distance(
+        AutoMovieEngineVector3.add(
+          AutoMovieMotionHumanPlaced.joint(
+            body,
+            inclined(angle),
+            `${hand}UpperArm`,
+          ),
+          back(angle),
         ),
-        back(angle),
-      ),
-      point,
-    ) - reach;
+        point,
+      ) - reach
+    );
+  }
 
   // A bridged stroke needs both hands in reach: the grip and the bridge.
-  const gap = (angle: number): number =>
-    bridge === undefined
+  function gap(angle: number): number {
+    return bridge === undefined
       ? short(angle, side, grip)
       : Math.max(
           short(angle, side, grip),
           short(angle, side === "right" ? "left" : "right", bridge),
         );
+  }
   // A forward hinge lowers the shoulders, so it helps only a grip below the
   // striking shoulder; an overhead contact keeps the standing trunk.
   const low: boolean =
@@ -138,11 +152,12 @@ export function addressPrecisionStroke(
   // the centre of mass stays over the base it balanced on standing (the hip
   // strategy: the pelvis shifts against the trunk's lean, Horak and Nashner
   // 1986).
-  const centre = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+  function centre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       body.massModel,
       poseBones(body, resolveHumanPosture(body, posture)),
     );
+  }
   const kept: IAutoMovieVector3 = back(hinge);
   const stood: IAutoMovieVector3 = centre(entry);
   const leaned: IAutoMovieVector3 = centre({
@@ -180,7 +195,10 @@ export function addressPrecisionStroke(
     tip(
       {
         ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.scale(move, share)),
+        root: AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineVector3.scale(move, share),
+        ),
       },
       hinge * share,
     );

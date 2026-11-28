@@ -4,26 +4,22 @@ import type {
   IAutoMovieFluidSurface,
 } from "@automovie/interface";
 import type * as THREE from "three";
+
 import type { IAutoMovieRenderFluidSprayObject } from "./IAutoMovieRenderFluidSprayObject";
 import type { IAutoMovieRenderFluidSurfaceObject } from "./IAutoMovieRenderFluidSurfaceObject";
-import {
-  buildFluidSprayObject as buildFluidSprayObjectImplementation,
-} from "./internal/buildFluidSprayObject";
-import {
-  buildFluidSurfaceObject as buildFluidSurfaceObjectImplementation,
-} from "./internal/buildFluidSurfaceObject";
+import { buildFluidSprayObject as buildFluidSprayObjectImplementation } from "./internal/buildFluidSprayObject";
+import { buildFluidSurfaceObject as buildFluidSurfaceObjectImplementation } from "./internal/buildFluidSurfaceObject";
 
 /** Public operations for Auto Movie Render Fluid Surface. */
 export namespace AutoMovieRenderFluidSurface {
   /**
    * Project one engine-derived spray sample into a point cloud. The Engine
-   * supplies the bounded particle population. A default material is owned
-   * when the caller does not provide one.
+   * supplies the bounded particle population. A default material is owned when
+   * the caller does not provide one.
    */
-  export function buildSprayObject(props: {
-    sample: IAutoMovieFluidSpraySample;
-    material?: THREE.PointsMaterial;
-  }): IAutoMovieRenderFluidSprayObject {
+  export function buildSprayObject(
+    props: AutoMovieRenderFluidSurface.IBuildSprayProps,
+  ): IAutoMovieRenderFluidSprayObject {
     return buildFluidSprayObjectImplementation(props);
   }
 
@@ -36,19 +32,28 @@ export namespace AutoMovieRenderFluidSurface {
    * ripples.
    *
    * Structural passes swap this ordinary mesh's material. Its bounding sphere
-   * uses the supplied wet bounds; copied Float32 positions do not establish pixel
-   * equality with the numerical depth field.
+   * uses the supplied wet bounds; copied Float32 positions do not establish
+   * pixel equality with the numerical depth field.
    */
-  export function buildFluidSurfaceObject(props: {
+  export function buildFluidSurfaceObject(
+    props: AutoMovieRenderFluidSurface.IBuildSurfaceProps,
+  ): IAutoMovieRenderFluidSurfaceObject {
+    return buildFluidSurfaceObjectImplementation(props);
+  }
+
+  export interface IBuildSprayProps {
+    sample: IAutoMovieFluidSpraySample;
+    material?: THREE.PointsMaterial;
+  }
+
+  export interface IBuildSurfaceProps {
     surface: IAutoMovieFluidSurface;
     /** Water material; a translucent default is created when absent. */
     material?: THREE.Material;
     /**
-     * Feature mode recorded as flowing metadata; a supplied shader may consume
-     * it.
+     * Feature mode recorded as flowing metadata; a supplied shader may
+     * consume it.
      */
     mode?: AutoMovieWaterFeatureMode;
-  }): IAutoMovieRenderFluidSurfaceObject {
-    return buildFluidSurfaceObjectImplementation(props);
   }
 }

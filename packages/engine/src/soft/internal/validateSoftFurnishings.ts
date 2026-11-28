@@ -13,8 +13,8 @@ import { builtEnvironmentContainsPoint } from "../../architecture/internal/built
 import { builtSpaceStatesVolume } from "../../architecture/internal/builtSpaceStatesVolume";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { softBodyRestConfiguration } from "./softBodyRestConfiguration";
-import { validateSoftFurnishingDomainOwnership } from "./validateSoftFurnishingDomainOwnership";
 import { validateSoftBodyDomain } from "./validateSoftBodyDomain";
+import { validateSoftFurnishingDomainOwnership } from "./validateSoftFurnishingDomainOwnership";
 
 /*
  * Join typed furnishings to domains, supports and room volumes, then inspect
@@ -24,7 +24,8 @@ export function validateSoftFurnishings(
   props: IAutoMovieValidateSoftFurnishings.IProps,
 ): IAutoMovieValidation {
   const { environment, furnishings, domains }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (props.domainOwnership !== "prevalidated") {
@@ -167,7 +168,7 @@ export function validateSoftFurnishings(
         holds ? furnishing.state : null,
       );
       for (let particle: number = 0; particle < particles; ++particle) {
-        const point: { x: number; y: number; z: number } = {
+        const point: IValidateSoftFurnishingsPoint = {
           x: configuration[particle * 3],
           y: configuration[particle * 3 + 1],
           z: configuration[particle * 3 + 2],
@@ -192,4 +193,10 @@ export function validateSoftFurnishings(
   );
 
   return out.toValidation();
+}
+
+interface IValidateSoftFurnishingsPoint {
+  x: number;
+  y: number;
+  z: number;
 }

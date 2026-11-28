@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  StrikingBladeOnPath
-} from "../../../../../packages/motions/src/striking/internal/StrikingBladeOnPath";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingBladeOnPath } from "../../../../../packages/motions/src/striking/internal/StrikingBladeOnPath";
 import { vclose } from "../../internal/vclose";
 
 /** Standing at the origin. */
@@ -21,12 +19,12 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
 };
 
 /** The laid path: along +X by the progress. */
-const path = (
-  progress: number,
-): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-  point: { x: progress, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-});
+function path(progress: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+  return {
+    point: { x: progress, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+}
 
 /**
  * A blade stroke on its path (`StrikingBladeOnPath`): the laid path, held at
@@ -47,11 +45,15 @@ const path = (
  * @evidence contracts/development/testing.md#independent-expectations A 0.5 path stop holds (0.5, 0, 0). At progress 0.25 the actual-minus-borne shoulder adds exactly 0.1 m in z.
  */
 export function test_motions_striking_blade_on_path(): void {
-  const shoulderOf = (): IAutoMovieVector3 => ({ x: 0, y: 1.5, z: 0.3 });
-  const borne = (): readonly [IAutoMovieVector3, IAutoMovieVector3] => [
-    { x: 0, y: 1.5, z: 0 },
-    { x: 0, y: 1.5, z: 0.4 },
-  ];
+  function shoulderOf(): IAutoMovieVector3 {
+    return { x: 0, y: 1.5, z: 0.3 };
+  }
+  function borne(): readonly [IAutoMovieVector3, IAutoMovieVector3] {
+    return [
+      { x: 0, y: 1.5, z: 0 },
+      { x: 0, y: 1.5, z: 0.4 },
+    ];
+  }
   const held = StrikingBladeOnPath({
     stroke: {
       path,

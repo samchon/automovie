@@ -1,5 +1,6 @@
-import { AutoMovieRenderMedia } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { guidePassFramePattern } from "../../../../../packages/render/src/internal/guidePassFramePattern";
 
 /**
  * `guidePassFramePattern` is the printf input pattern matching
@@ -17,12 +18,12 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_root_guide_pass_frame_pattern(): void {
   TestValidator.equals(
     "beauty",
-    AutoMovieRenderMedia.guidePassFramePattern("beauty"),
+    guidePassFramePattern("beauty"),
     "frame_%05d.png",
   );
   TestValidator.equals(
     "mask as webp",
-    AutoMovieRenderMedia.guidePassFramePattern("mask", "webp", 3),
+    guidePassFramePattern("mask", "webp", 3),
     "frame_%03d.mask.webp",
   );
 }

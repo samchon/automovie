@@ -1,27 +1,32 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStagePracticeSwordProp as createStagePracticeSwordPropImplementation } from "./internal/createStagePracticeSwordProp";
-import { StageBladeConstruction } from "./internal/StageBladeConstruction";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
+import { StageBladeConstruction } from "./internal/StageBladeConstruction";
+import { StagePracticeSwordPropRecipe } from "./internal/StagePracticeSwordPropRecipe";
+import { createStagePracticeSwordProp as createStagePracticeSwordPropImplementation } from "./internal/createStagePracticeSwordProp";
 
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
 export namespace AutoMovieArchetypeStagePracticeSwordProp {
   /**
    * Padded practice sword silhouette.
    *
-   * A digital training-sword silhouette with a padded cap, visible binding and a
-   * long two-hand grip along +Y. It declares its point and the edge of its
+   * A digital training-sword silhouette with a padded cap, visible binding and
+   * a long two-hand grip along +Y. It declares its point and the edge of its
    * monouchi, the striking part.
    *
    * @param params The scene identity and optional display length in metres.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStagePracticeSwordProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStagePracticeSwordProp.Affordance,
-  AutoMovieArchetypeStagePracticeSwordProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStagePracticeSwordProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStagePracticeSwordProp.Affordance,
+    AutoMovieArchetypeStagePracticeSwordProp.Dimension
+  > {
     return createStagePracticeSwordPropImplementation(params, seed);
   }
 
@@ -40,7 +45,12 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * of Kendo Shiai and Shinpan, 2023 revision, Article 13: the datotsu-bu is
    * the jin-bu of the monouchi).
    */
-  export const EDGE: StageBladeConstruction.Span = [0.77, 1];
+  export const EDGE: StageBladeConstruction.Span =
+    StagePracticeSwordPropRecipe.EDGE;
 
   /** The model identity, dimensions. */
-  export type IParams = Pick<AutoMovieArchetypeStageBladeProp.IParams, "id" | "length">;}
+  export type IParams = Pick<
+    AutoMovieArchetypeStageBladeProp.IParams,
+    "id" | "length"
+  >;
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -20,12 +23,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
@@ -33,11 +36,11 @@ import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { LieOnSurfaceData } from "./LieOnSurfaceData";
 import { lieDownPoses } from "./lieDownPoses";
 import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSeat } from "./lieOnSurfaceSeat";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
-import { LieOnSurfaceData } from "./LieOnSurfaceData";
 
 /*
  * Lie on a raised support. Entered seated on a bed's or a sofa's long edge, the
@@ -57,7 +60,9 @@ export const lieOnSurface: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanL
   {
     name: "lieOnSurface",
     interrupts: {
-      any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [
+        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
     },
     plan: planLieOnSurface,
   };
@@ -103,16 +108,18 @@ function planLieOnSurface(
     "surface",
   );
   const edge: IAutoMovieAffordance = lieOnSurfaceSite(reader, p.edge, "seat");
-  const material: HumanMaterialContact.ISite | undefined =
+  const prepared: HumanMaterialContact.ISite | undefined =
     HumanMaterialContact.prepare(reader, surface.id, context.start);
-  if (material === undefined)
+  if (prepared === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "surface",
       value: surface.id,
-      reason: "the site does not declare a finite lying face",
+      reason: "the site does not declare a lying face",
       fix: "use a dimensioned bed or bench surface",
     });
+  // Bound after narrowing: the hoisted `materialContacts` below reads it.
+  const material: HumanMaterialContact.ISite = prepared;
   const face: HumanMaterialContact.IFace = material.at(context.start);
   const bed: IAutoMovieRigidTransform = face.frame;
   const seat: IAutoMovieRigidTransform = HumanPropFrame.compose(
@@ -122,16 +129,22 @@ function planLieOnSurface(
   lieOnSurfaceFits(body, surface, LieOnSurfaceData.MARGIN);
 
   // The head end lies along the surface's -Z; the body lies onto the side that turns toward it.
-  const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(bed.rotation, {
-    x: 0,
-    y: 0,
-    z: -1,
-  });
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(seat.rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    bed.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: -1,
+    },
+  );
+  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    seat.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   const yaw: number = (Math.atan2(out.x, out.z) * 180) / Math.PI;
   const left: IAutoMovieVector3 = {
     x: Math.cos((yaw * Math.PI) / 180),
@@ -141,28 +154,42 @@ function planLieOnSurface(
   const side: AutoMovieHumanSide =
     AutoMovieEngineVector3.dot(left, head) >= 0 ? "left" : "right";
   const roll: number = side === "left" ? -90 : 90;
-  const offset: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  function offset(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
       body.rest.get("hips")!,
     );
+  }
   const reach: number = body.measure.stature - body.rest.get("hips")!.y;
   const lyingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     bed.position,
-    AutoMovieEngineVector3.scale(head, surface.depth! / 2 - LieOnSurfaceData.MARGIN - reach),
+    AutoMovieEngineVector3.scale(
+      head,
+      surface.depth! / 2 - LieOnSurfaceData.MARGIN - reach,
+    ),
   );
-  const entryHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(entry.root, offset(entry));
+  const entryHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    entry.root,
+    offset(entry),
+  );
   const along: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(rise ? entryHips : lyingHips, seat.position),
+    AutoMovieEngineVector3.subtract(
+      rise ? entryHips : lyingHips,
+      seat.position,
+    ),
     head,
   );
   const seatedHips: IAutoMovieVector3 = rise
-    ? AutoMovieEngineVector3.add(AutoMovieEngineVector3.add(seat.position, AutoMovieEngineVector3.scale(head, along)), {
-        ...AutoMovieEngineVector3.scale(out, -LieOnSurfaceData.BEHIND),
-        y: entryHips.y - bed.position.y,
-      })
+    ? AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          seat.position,
+          AutoMovieEngineVector3.scale(head, along),
+        ),
+        {
+          ...AutoMovieEngineVector3.scale(out, -LieOnSurfaceData.BEHIND),
+          y: entryHips.y - bed.position.y,
+        },
+      )
     : entryHips;
   const perched: lieOnSurfaceSeat.IKey = lieOnSurfaceSeat.key(
     body,
@@ -238,11 +265,7 @@ function planLieOnSurface(
     .slice(1)
     .map(
       (_k: IKey, i: number): ReturnType<typeof motionClock.prepare> =>
-        motionClock.prepare(
-          clock,
-          phases[i]!.name,
-          phases[i + 1]!.name,
-        ),
+        motionClock.prepare(clock, phases[i]!.name, phases[i + 1]!.name),
     );
   const blends: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] =
     keys
@@ -278,10 +301,7 @@ function planLieOnSurface(
       reason: "the lying route requires a level receiving face",
       fix: "place the lying surface level",
     });
-  const posed: (index: number, u: number) => IAutoMovieMotionHumanPosture = (
-    index: number,
-    u: number,
-  ): IAutoMovieMotionHumanPosture => {
+  function posed(index: number, u: number): IAutoMovieMotionHumanPosture {
     const a: IKey = keys[index]!;
     const b: IKey = keys[index + 1]!;
     // The whole body turns on the shortest rotation between the keys' own tilts, whatever chart each was written in.
@@ -305,10 +325,10 @@ function planLieOnSurface(
       joints: blends[index]!(u),
       limbs: {},
     };
-  };
+  }
   // Set the body against actual material within the face. A limb hanging
   // beyond its perimeter cannot raise the torso.
-  const height = (posture: IAutoMovieMotionHumanPosture): number => {
+  function height(posture: IAutoMovieMotionHumanPosture): number {
     const held: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
       torso(posture, face);
     const low: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
@@ -318,19 +338,21 @@ function planLieOnSurface(
         kind: "reach",
         axis: "surface",
         value: surface.id,
-        reason: "the lying torso misses the finite surface",
+        reason: "the lying torso misses the surface",
         fix: "move closer to the center of a wider bed",
       });
     return posture.root.y - low.clearance;
-  };
-  const positioned = (
+  }
+  function positioned(
     posture: IAutoMovieMotionHumanPosture,
     hips: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...posture,
-    root: AutoMovieEngineVector3.subtract(hips, offset(posture)),
-  });
-  const atKey = (index: number, u: number): number => {
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      ...posture,
+      root: AutoMovieEngineVector3.subtract(hips, offset(posture)),
+    };
+  }
+  function atKey(index: number, u: number): number {
     const key: IKey = keys[index + u]!;
     const posture: IAutoMovieMotionHumanPosture = positioned(
       posed(index, u),
@@ -339,15 +361,16 @@ function planLieOnSurface(
     return key.lying && !(rise && index === 0 && u === 0)
       ? height(posture)
       : posture.root.y;
-  };
+  }
   const heights: readonly [number, number][] = progress.map(
     (_, index: number): [number, number] => [atKey(index, 0), atKey(index, 1)],
   );
-  const placed = (index: number, u: number): IAutoMovieMotionHumanPosture =>
-    positioned(
+  function placed(index: number, u: number): IAutoMovieMotionHumanPosture {
+    return positioned(
       posed(index, u),
       AutoMovieEngineVector3.lerp(keys[index]!.hips, keys[index + 1]!.hips, u),
     );
+  }
   const risingHeight: readonly (((share: number) => number[]) | undefined)[] =
     progress.map(
       (_, index: number): ((share: number) => number[]) | undefined =>
@@ -365,7 +388,7 @@ function planLieOnSurface(
             })
           : undefined,
     );
-  const staged = (seconds: number): IAutoMovieMotionHumanPosture => {
+  function staged(seconds: number): IAutoMovieMotionHumanPosture {
     let index: number = 0;
     let u: number = progress[0]!.progress(seconds);
     for (let i: number = 1; i < progress.length; ++i)
@@ -377,7 +400,7 @@ function planLieOnSurface(
     const [a, b]: readonly [number, number] = heights[index]!;
     posture.root.y = risingHeight[index]?.(u)[0] ?? a + (b - a) * u;
     return posture;
-  };
+  }
   const duration: number = clock.duration;
   const lying: IAutoMovieMotionHumanPrimitive = {
     channels: [
@@ -411,22 +434,26 @@ function planLieOnSurface(
   const lateralRegion: AutoMovieHumanoidRegion =
     side === "left" ? "ribsLeft" : "ribsRight";
   const holdAt: number = clock.at(keys.at(-1)!.event) / duration;
-  const materialContacts = (
+  function materialContacts(
     from: number,
     to: number,
     region: AutoMovieHumanoidRegion,
     exact: boolean,
-  ): IAutoMovieMotionHumanContactWindow[] => {
+  ): IAutoMovieMotionHumanContactWindow[] {
     const value: IAutoMovieMotionHumanPosture = staged(from * duration);
     const hull: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
       torso(value, face);
     const cap: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = exact
       ? headContact(value, face)
       : undefined;
-    const near = (
+    function near(
       bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-    ): bearing is IAutoMovieMotionHumanContactWindow.IMaterial =>
-      bearing !== undefined && Math.abs(bearing.clearance) <= HumanFoot.BEARING;
+    ): bearing is IAutoMovieMotionHumanContactWindow.IMaterial {
+      return (
+        bearing !== undefined &&
+        Math.abs(bearing.clearance) <= HumanFoot.BEARING
+      );
+    }
     return [
       ...(near(hull)
         ? [
@@ -456,7 +483,7 @@ function planLieOnSurface(
           ]
         : []),
     ];
-  };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = rise
     ? [
         ...materialContacts(
@@ -490,13 +517,12 @@ function planLieOnSurface(
           true,
         ),
       ];
-  const planned: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
-      clock,
-      contact: "settled",
-      primitives: [lying],
-    });
+  const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+    clock,
+    contact: "settled",
+    primitives: [lying],
+  });
   return {
     ...planned,
     base: rise ? { kind: "seated" } : { kind: "lying" },

@@ -17,3 +17,4 @@ One callable owns the copied resident snapshot and returns independent result or
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The method documents equivalent certification with earlier termination and no additional work relative to a full measurement on the same initial budget.
+

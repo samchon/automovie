@@ -9,7 +9,7 @@ import { AutoMovieEnginePhysicalIcpPlannerCmps as Cmps } from "./AutoMovieEngine
 import type { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysicalPushRecovery as Recovery } from "./AutoMovieEnginePhysicalPushRecovery";
-import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
+import { disturbanceSupport } from "./internal/disturbanceSupport";
 
 /**
  * A disturbance response while it is laid (`preparePhysicalDisturbanceSpan`):
@@ -80,7 +80,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     swings: AutoMovieEnginePhysicalDisturbanceFollow.ISwing[];
 
     /** Which limbs stand on the floor from when. */
-    contacts: { start: number; bones: string[] }[];
+    contacts: IResponseContact[];
 
     /**
      * The two sides a plan rides on after a step: the stance, its planted limbs
@@ -114,9 +114,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     step: IStep | undefined;
 
     /** The transfer to standing's plan and its exit. */
-    hold:
-      | IResponseHold
-      | undefined;
+    hold: IResponseHold | undefined;
 
     /** The standing cubic's end, local seconds. */
     standingEnd: number | undefined;
@@ -211,14 +209,15 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   /** The support the feet's outlines span. */
   export function supportOf(feet: readonly Foot[]): Polygon.IPoint[] {
-    return Contacts.hull(feet.map(contact));
+    return disturbanceSupport(feet);
   }
 
   /**
    * The stance while a limb swings, any number of planted limbs merged into one
    * support the planner reads as a foot: their outline's hull in a frame at its
    * centroid, facing as the swinging limb faces, on the side opposite it
-   * (`AutoMovieEnginePhysicalSupportSpanContacts.remaining`); a single limb is itself.
+   * (`AutoMovieEnginePhysicalSupportSpanContacts.remaining`); a single limb is
+   * itself.
    */
   export function merge(stance: readonly Foot[], swing: Foot): Foot {
     if (stance.length === 1) return stance[0]!;
@@ -242,13 +241,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   /**
    * The swinging limb: of the planted limbs, from the farthest from the capture
    * point to the nearest, the last of equals first, as the push recovery keeps
-   * the closest limb and swings the other (`AutoMovieEnginePhysicalPushRecovery.doubleSupport`
-   * l.169-182, PushRecoveryControlModule l.169-182), the first whose sole can
-   * hold its own trial's capture point at touchdown (`attempt`); else the first
-   * that can capture; else the farthest.
+   * the closest limb and swings the other
+   * (`AutoMovieEnginePhysicalPushRecovery.doubleSupport` l.169-182,
+   * PushRecoveryControlModule l.169-182), the first whose sole can hold its own
+   * trial's capture point at touchdown (`attempt`); else the first that can
+   * capture; else the farthest.
    */
   export function choose(scope: IResponse, feet: readonly Foot[]): string {
-    const ranked: { foot: Foot; distance: number }[] = feet
+    const ranked: IChooseRankedItem[] = feet
       .map((foot: Foot, index: number) => {
         const at: Tools.IFloor = toWorld(Polygon.centroid(supportOf([foot])));
         return {
@@ -280,23 +280,23 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   /**
    * One candidate's step laid once in closed form: its preferred swing time and
    * region (`computePreferredSwingTimeForRecovering` l.197-220), its footstep
-   * projected into the region (`AutoMovieEnginePhysicalFootstepAdjustor`), the single-support
-   * response toward it, and whether its sole can hold the response's capture
-   * point at touchdown within the region, the footstep check the swing makes
-   * (`WalkingSingleSupportState` l.136-163).
+   * projected into the region (`AutoMovieEnginePhysicalFootstepAdjustor`), the
+   * single-support response toward it, and whether its sole can hold the
+   * response's capture point at touchdown within the region, the footstep check
+   * the swing makes (`WalkingSingleSupportState` l.136-163).
    */
   export function attempt(
     scope: IResponse,
     stance: readonly Foot[],
     swing: Foot,
-  ): { holds: boolean; capturable: boolean } {
+  ): IAttemptResult {
     const time: number = Placement.preferred(
       scope,
       stance,
       swing,
       ZULU.swingTime,
     );
-    if (!(time > 0)) return { holds: false, capturable: false };
+    if (time <= 0) return { holds: false, capturable: false };
     const duration: number = Math.max(
       ZULU.minimumSwingTime,
       Math.min(ZULU.swingTime, time),
@@ -352,7 +352,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   /** The soles of the pair a plan rides on after a step. */
-  export function soles(scope: IResponse): AutoMovieEnginePhysicalIcpPlanner.ISoles {
+  export function soles(
+    scope: IResponse,
+  ): AutoMovieEnginePhysicalIcpPlanner.ISoles {
     return {
       left: scope.pair!.left.frame,
       right: scope.pair!.right.frame,
@@ -362,9 +364,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   /**
    * The standing target: the authored capture point while the feet stand as
    * authored; after a step, the reference's own, the final pivot between the
-   * feet at rest, the right foot first (`AutoMovieEnginePhysicalIcpPlannerCmps.between`
-   * l.345-350, l.399-401), as the authored stance no longer says where the body
-   * stands.
+   * feet at rest, the right foot first
+   * (`AutoMovieEnginePhysicalIcpPlannerCmps.between` l.345-350, l.399-401), as
+   * the authored stance no longer says where the body stands.
    */
   export function target(scope: IResponse): Tools.IState {
     if (scope.pair === undefined) return scope.authored;
@@ -382,21 +384,20 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   export function test(scope: IResponse): void {
     if (scope.mode === "single") return;
     const feet: Foot[] = planted(scope);
-    const fall: { state: Recovery.IState; swing?: string } =
-      Recovery.doubleSupport({
-        state: scope.recovery,
-        capture: toLocal(scope.state.xi),
-        desired: toLocal(
-          evaluate(scope.reference, scope.t, scope.omega).position,
-        ),
-        support: supportOf(feet),
-        feet: feet.map((foot: Foot) => ({
-          bone: foot.bone,
-          centroid: Polygon.centroid(supportOf([foot])),
-        })),
-        dt: ZULU.controlDt,
-        period: ZULU.controlDt,
-      });
+    const fall: ITestFall = Recovery.doubleSupport({
+      state: scope.recovery,
+      capture: toLocal(scope.state.xi),
+      desired: toLocal(
+        evaluate(scope.reference, scope.t, scope.omega).position,
+      ),
+      support: supportOf(feet),
+      feet: feet.map((foot: Foot) => ({
+        bone: foot.bone,
+        centroid: Polygon.centroid(supportOf([foot])),
+      })),
+      dt: ZULU.controlDt,
+      period: ZULU.controlDt,
+    });
     scope.recovery = fall.state;
     if (fall.swing === undefined) {
       scope.outside = undefined;
@@ -409,8 +410,29 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       swing: choose(scope, feet),
     };
   }
-}
 
+  /** One element of `contacts` of `IResponse`. */
+  export interface IResponseContact {
+    start: number;
+    bones: string[];
+  }
+
+  interface IChooseRankedItem {
+    foot: Foot;
+    distance: number;
+  }
+
+  /** The result of `attempt`. */
+  export interface IAttemptResult {
+    holds: boolean;
+    capturable: boolean;
+  }
+
+  interface ITestFall {
+    state: Recovery.IState;
+    swing?: string;
+  }
+}
 
 /*
  * The closed forms the response is laid with.
@@ -419,13 +441,13 @@ const {
   ZULU,
   add,
   constant,
-  contact,
   evaluate,
   outline,
   segmented,
   toLocal,
   toWorld,
-}: typeof AutoMovieEnginePhysicalDisturbanceForm = AutoMovieEnginePhysicalDisturbanceForm;
+}: typeof AutoMovieEnginePhysicalDisturbanceForm =
+  AutoMovieEnginePhysicalDisturbanceForm;
 
 /** A planted foot. */
 type Foot = AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;

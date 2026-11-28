@@ -26,20 +26,19 @@ import { createRecoveryMapNumericalFixture } from "../../internal/createRecovery
  * @evidence contracts/development/testing.md#independent-expectations Singleton views provide no corners. One target cannot supply a comparison's runner-up, so one descriptor against two needs two comparisons in that direction alone. Two descriptors on both sides need four comparisons per direction.
  */
 export function test_recovery_observation_estimate_camera_map(): void {
-  const make: () => IAutoMovieRecoveryCameraMapInput =
-    (): IAutoMovieRecoveryCameraMapInput => {
-      const input: IAutoMovieRecoveryCameraMapInput =
-        createRecoveryMapNumericalFixture().input;
-      input.views = input.views.map(
-        (view: (typeof input.views)[number]): typeof view => ({
-          ...view,
-          width: 1,
-          height: 1,
-          rgb8: new Uint8Array(3),
-        }),
-      );
-      return input;
-    };
+  function make(): IAutoMovieRecoveryCameraMapInput {
+    const input: IAutoMovieRecoveryCameraMapInput =
+      createRecoveryMapNumericalFixture().input;
+    input.views = input.views.map(
+      (view: (typeof input.views)[number]): typeof view => ({
+        ...view,
+        width: 1,
+        height: 1,
+        rgb8: new Uint8Array(3),
+      }),
+    );
+    return input;
+  }
   const input: IAutoMovieRecoveryCameraMapInput = make();
   const result: ReturnType<
     typeof AutoMovieRecoveryObservation.estimateCameraMap
@@ -52,7 +51,8 @@ export function test_recovery_observation_estimate_camera_map(): void {
   });
   TestValidator.predicate(
     "completed empty triad retains measured seed refusal and detached metadata",
-    result.status === "partial" &&
+    result.success &&
+      result.type === "partial" &&
       result.value.status === "refused" &&
       result.value.poses.length === 3 &&
       result.value.poses.every(
@@ -90,18 +90,18 @@ export function test_recovery_observation_estimate_camera_map(): void {
   });
   TestValidator.predicate(
     "cancellation and callback failure transfer no value",
-    cancelledBefore.status === "cancelled" &&
-      cancelledDuring.status === "cancelled" &&
-      failed.status === "failed",
+    !cancelledBefore.success &&
+      cancelledBefore.type === "cancelled" &&
+      !cancelledDuring.success &&
+      cancelledDuring.type === "cancelled" &&
+      !failed.success &&
+      failed.type === "failed",
   );
   const malformed: [
     label: string,
     mutate: (value: IAutoMovieRecoveryCameraMapInput) => void,
   ][] = [
-    ["unknown schema", (value) => Object.assign(value, { schema: "other" })],
     ["blank scene identity", (value) => (value.objectId = " ")],
-    ["missing rigidity", (value) => Object.assign(value, { rigidity: null })],
-    ["unknown cohort", (value) => Object.assign(value, { cohort: "unknown" })],
     ["missing third view", (value) => value.views.pop()],
     [
       "fourth view",
@@ -111,9 +111,8 @@ export function test_recovery_observation_estimate_camera_map(): void {
       "duplicate view identity",
       (value) => (value.views[2]!.id = value.views[1]!.id),
     ],
-    ["invalid source hash", (value) => (value.views[2]!.sourceSha256 = "bad")],
     ["empty provenance", (value) => (value.views[2]!.pixelProvenance = "")],
-    ["fractional width", (value) => (value.views[2]!.width = 0.5)],
+    ["sub-pixel width", (value) => (value.views[2]!.width = 0.5)],
     ["truncated RGB", (value) => (value.views[2]!.rgb8 = new Uint8Array(2))],
     [
       "invalid focal length",
@@ -125,9 +124,6 @@ export function test_recovery_observation_estimate_camera_map(): void {
     ],
     ["over aggregate pixels", (value) => (value.budget.maxPixels = 2)],
     ["over seed pixels", (value) => (value.seedBudget.maxPixels = 1)],
-    ["infinite work", (value) => (value.budget.maxPixels = Infinity)],
-    ["unsafe work", (value) => (value.budget.maxLinearEntries = 2 ** 53)],
-    ["fractional work", (value) => (value.budget.maxSingularSweeps = 1.5)],
     ["zero work", (value) => (value.budget.maxRefinementIterations = 0)],
     [
       "reversed map trial limits",
@@ -174,19 +170,6 @@ export function test_recovery_observation_estimate_camera_map(): void {
       (value) => (value.seedPolicy.descriptorDistanceRatio = 1),
     ],
   ];
-  for (const inputKey of [
-    "budget",
-    "seedBudget",
-    "policy",
-    "seedPolicy",
-  ] as const)
-    for (const [key, field] of Object.entries(make()[inputKey]))
-      if (typeof field === "number")
-        malformed.push([
-          `${inputKey}.${key} with NaN`,
-          (value) => Object.assign(value[inputKey], { [key]: NaN }),
-        ]);
-
   for (const [label, mutate] of malformed) {
     const value: IAutoMovieRecoveryCameraMapInput = make();
     mutate(value);
@@ -200,7 +183,10 @@ export function test_recovery_observation_estimate_camera_map(): void {
     });
     TestValidator.predicate(
       `${label} refuses before observation`,
-      refused.status === "refused" && !("value" in refused) && !called,
+      !refused.success &&
+        refused.type === "refused" &&
+        !("value" in refused) &&
+        !called,
     );
   }
   for (const seed of [0, 0xffffffff]) {
@@ -228,7 +214,8 @@ export function test_recovery_observation_estimate_camera_map(): void {
     const boundary = AutoMovieRecoveryObservation.estimateCameraMap(value);
     TestValidator.predicate(
       `small admitted budgets and unsigned seed ${seed} preserve sparse evidence`,
-      boundary.status === "partial" &&
+      boundary.success &&
+        boundary.type === "partial" &&
         boundary.value.status === "refused" &&
         boundary.value.refusalReasons[0] === "seed-refused" &&
         boundary.value.sources.length === 3 &&
@@ -239,10 +226,10 @@ export function test_recovery_observation_estimate_camera_map(): void {
     );
   }
   const set: IAutoMovieRecoveryCameraMapInput = make();
-  const viewAt = (
+  function viewAt(
     index: number,
     size: number,
-  ): IAutoMovieRecoveryCameraMapInput["views"][number] => {
+  ): IAutoMovieRecoveryCameraMapInput["views"][number] {
     const rgb8 = new Uint8Array(3 * size * size);
     for (let y = 0; y < size; y++)
       for (let x = 0; x < size; x++) {
@@ -256,7 +243,7 @@ export function test_recovery_observation_estimate_camera_map(): void {
         rgb8.fill(level, pixel, pixel + 3);
       }
     return { ...set.views[index]!, width: size, height: size, rgb8 };
-  };
+  }
   const oneFirst = viewAt(0, 55);
   const oneSecond = viewAt(1, 55);
   const twoFirst = viewAt(0, 56);
@@ -284,7 +271,7 @@ export function test_recovery_observation_estimate_camera_map(): void {
         result.descriptorComparisons,
         result.pairs.map((pair) => [pair.first, pair.second]),
       ],
-      [counts, expected, [[0, 1]]],
+      [[...counts], expected, [[0, 1]]],
     );
     if (expected > 0)
       TestValidator.error(

@@ -6,7 +6,7 @@ export interface IAutoMovieMotionHumanQueueAdvance {
    * The track, event and optional zero-based occurrence of the absolute film
    * cue that releases the head.
    */
-  on: { of: string; event: string; index?: number };
+  on: IAutoMovieMotionHumanQueueAdvance.IOn;
 
   /**
    * A floor mark ahead of the head at which that performer finishes walking, in
@@ -19,4 +19,14 @@ export interface IAutoMovieMotionHumanQueueAdvance {
    * and nonnegative, default 0.
    */
   wait?: number;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanQueueAdvance`. */
+export namespace IAutoMovieMotionHumanQueueAdvance {
+  /** The `on` of `IAutoMovieMotionHumanQueueAdvance`. */
+  export interface IOn {
+    of: string;
+    event: string;
+    index?: number;
+  }
 }

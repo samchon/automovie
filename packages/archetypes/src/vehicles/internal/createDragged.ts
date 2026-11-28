@@ -1,13 +1,12 @@
-import { AutoMovieArchetypeDragged } from "../AutoMovieArchetypeDragged";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeDragged } from "../AutoMovieArchetypeDragged";
+import { DraggedRecipe } from "./DraggedRecipe";
 
 /*
  * A load drawn along the ground by a horse's traces rather than rolled on
@@ -30,40 +29,41 @@ import {
  */
 export function createDragged(
   params: AutoMovieArchetypeDragged.IParams,
-): AutoMovieArchetype<AutoMovieArchetypeDragged.Affordance, AutoMovieArchetypeDragged.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeDragged.Affordance,
+  AutoMovieArchetypeDragged.Dimension
+> {
   const d: Record<AutoMovieArchetypeDragged.Dimension, number> = {
-    ...AutoMovieArchetypeDragged.SIZES[params.kind],
+    ...DraggedRecipe.SIZES[params.kind],
   };
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension>(
       "dragged",
-      AutoMovieArchetypeDragged.UNITS,
+      DraggedRecipe.UNITS,
       undefined,
     );
-  for (const key of AutoMovieArchetypeDragged.DIMENSIONS) {
+  for (const key of DraggedRecipe.DIMENSIONS) {
     const value: number = params[key] ?? d[key];
     d[key] = value;
-    if (!(value > 0))
+    if (value <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "dragged",
         axis: key,
         value,
         feasible: null,
-        reason: "must be finite and positive",
+        reason: "must be positive",
         fix: "give the load positive sizes and mass",
       });
     draw.derive(key, value);
   }
-  const v: (x: number, y: number, z: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
+  function v(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeDragged.Affordance,
     AutoMovieArchetypeDragged.Dimension
@@ -166,8 +166,6 @@ export function createDragged(
   });
   return builder.build(d.mass);
 }
-
-
 
 /*
  * A side of the load.

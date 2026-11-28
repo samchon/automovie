@@ -114,10 +114,9 @@ export namespace look {
   ): IAutoMovieMotionHumanActionPlan {
     const recruit: IAutoMovieMotionHumanGaze.Recruit =
       context.params.recruit ?? "auto";
-    const at: (seconds: number) => IAutoMovieVector3 = (
-      seconds: number,
-    ): IAutoMovieVector3 =>
-      context.aim(context.params.target, context.start + seconds).point;
+    function at(seconds: number): IAutoMovieVector3 {
+      return context.aim(context.params.target, context.start + seconds).point;
+    }
     const first: IPlanFirst = HumanGaze.direction(
       context.body,
       context.entry.posture,
@@ -154,30 +153,26 @@ export namespace look {
       context.carrier === undefined
         ? stand.plan({ ...context, params: { hold: duration } })
         : AutoMovieMotionHumanBase.under(context, duration);
-    const weight: (seconds: number, span: number) => number = (
-      seconds: number,
-      span: number,
-    ): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare((seconds - delay) / span);
+    function weight(seconds: number, span: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - delay) / span,
+      );
+    }
     // The target's direction from a posture, on the side the look chose
     // when it began: a target straight behind, whose yaw crosses from +180
     // to -180 as the body sways, keeps the turn on that side.
-    const towards: (
+    function towards(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       read?: ReturnType<typeof prepareHumanPoseResolution>,
-    ) => IAutoMovieMotionHumanGaze.IDirectionResult = (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      read?: ReturnType<typeof prepareHumanPoseResolution>,
-    ): IAutoMovieMotionHumanGaze.IDirectionResult => {
+    ): IAutoMovieMotionHumanGaze.IDirectionResult {
       const now: IAutoMovieMotionHumanGaze.IDirectionResult =
         HumanGaze.direction(context.body, posture, at(seconds), read);
       return {
         ...now,
         yaw: now.yaw + 360 * Math.round((first.yaw - now.yaw) / 360),
       };
-    };
+    }
     return {
       duration,
       events: [

@@ -1,5 +1,6 @@
-import { AutoMovieRenderFilm } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { equalOrderedScalarRows } from "../../../../../packages/render/src/film/internal/equalOrderedScalarRows";
 
 /**
  * `equalOrderedScalarRows` compares lists of scalar rows: as many rows, each
@@ -18,18 +19,18 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_film_equal_ordered_scalar_rows(): void {
   TestValidator.predicate(
     "equal rows",
-    AutoMovieRenderFilm.equalOrderedScalarRows([[0.5, 0.5]], [[0.5, 0.5]]),
+    equalOrderedScalarRows([[0.5, 0.5]], [[0.5, 0.5]]),
   );
   TestValidator.predicate(
     "a shorter row",
-    !AutoMovieRenderFilm.equalOrderedScalarRows([[0.5, 0.5]], [[0.5]]),
+    !equalOrderedScalarRows([[0.5, 0.5]], [[0.5]]),
   );
   TestValidator.predicate(
     "another row count",
-    !AutoMovieRenderFilm.equalOrderedScalarRows([[1]], [[1], [1]]),
+    !equalOrderedScalarRows([[1]], [[1], [1]]),
   );
   TestValidator.predicate(
     "reordered entries",
-    !AutoMovieRenderFilm.equalOrderedScalarRows([[1, 0]], [[0, 1]]),
+    !equalOrderedScalarRows([[1, 0]], [[0, 1]]),
   );
 }

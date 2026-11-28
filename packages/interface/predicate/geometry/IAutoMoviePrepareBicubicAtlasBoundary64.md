@@ -53,3 +53,4 @@ The set records disagreeing assignments by equivalence root even if the point ca
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The map records patch-local qualifications when complete-edge peers bind different named intervals.
+

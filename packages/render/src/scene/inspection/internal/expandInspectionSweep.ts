@@ -26,8 +26,8 @@ import { matchInspectionPath } from "./matchInspectionPath";
  * within the margin has an empty `neighbours`, so its neighbour cell equals its
  * alone cell and a planner need not draw it twice.
  *
- * It throws for a margin that is negative or not finite, a box whose corners
- * are not finite or not ordered, and a pattern that matches no object.
+ * It throws for a negative margin, a box whose corners are not ordered and
+ * a pattern that matches no object.
  *
  * ```ts
  * expandInspectionSweep({
@@ -40,15 +40,13 @@ import { matchInspectionPath } from "./matchInspectionPath";
 export function expandInspectionSweep(
   props: IAutoMovieInspectionSweepProps,
 ): IAutoMovieInspectionSweepUnit[] {
-  if (!(props.margin >= 0))
-    throw new Error(
-      `Sweep margin ${props.margin} is not a finite distance of zero or more`,
-    );
+  if (props.margin < 0)
+    throw new Error(`Sweep margin ${props.margin} is negative`);
   for (const object of props.objects)
     for (const axis of AXES)
       if (object.min[axis] > object.max[axis])
         throw new Error(
-          `Sweep object "${object.path}" has no finite ordered box along ${axis}`,
+          `Sweep object "${object.path}" has no ordered box along ${axis}`,
         );
 
   // A unit is a matched path whose parents are not matched.
@@ -71,8 +69,9 @@ export function expandInspectionSweep(
 
   return units.map(
     (unit: string): { unit: string; alone: string[]; neighbours: string[] } => {
-      const inside: (path: string) => boolean = (path: string): boolean =>
-        unit === "" || path === unit || path.startsWith(`${unit}/`);
+      function inside(path: string): boolean {
+        return unit === "" || path === unit || path.startsWith(`${unit}/`);
+      }
       const members: typeof props.objects = props.objects.filter(
         (object: (typeof props.objects)[number]): boolean =>
           inside(object.path),
@@ -104,7 +103,7 @@ const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
  * The lowest `min` or the highest `max` corner of a set of boxes.
  */
 function corner(
-  boxes: readonly { min: IAutoMovieVector3; max: IAutoMovieVector3 }[],
+  boxes: readonly ICornerBox[],
   side: "min" | "max",
 ): IAutoMovieVector3 {
   const pick: (values: number[]) => number =
@@ -131,4 +130,9 @@ function corner(
       ),
     ),
   };
+}
+
+interface ICornerBox {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
 }

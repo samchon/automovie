@@ -7,8 +7,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { createScriptTree } from "../../internal/createScriptTree";
 
-const sample: () => IAutoMovieConstraintViolation[] =
-  (): IAutoMovieConstraintViolation[] => [
+function sample(): IAutoMovieConstraintViolation[] {
+  return [
     {
       kind: "physics",
       severity: "warning",
@@ -24,6 +24,7 @@ const sample: () => IAutoMovieConstraintViolation[] =
       value: null,
     },
   ];
+}
 
 /**
  * Beat location preserves feedback fields and leaves original violations
@@ -43,11 +44,8 @@ const sample: () => IAutoMovieConstraintViolation[] =
 export function test_engine_film_locate_on_beat(): void {
   const tree: IAutoMovieScriptNode[] = createScriptTree();
   const violations: IAutoMovieConstraintViolation[] = sample();
-  const located: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
-    violations,
-    tree,
-    "beat-1",
-  );
+  const located: IAutoMovieConstraintViolation[] =
+    AutoMovieEngineFilm.locateOnBeat(violations, tree, "beat-1");
   TestValidator.equals(
     "every violation gains the beat node",
     located.map(
@@ -73,11 +71,8 @@ export function test_engine_film_locate_on_beat(): void {
     true,
   );
 
-  const treeless: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
-    sample(),
-    null,
-    "beat-1",
-  );
+  const treeless: IAutoMovieConstraintViolation[] =
+    AutoMovieEngineFilm.locateOnBeat(sample(), null, "beat-1");
   TestValidator.equals(
     "treeless call passes through unstamped",
     treeless.length === violations.length &&
@@ -87,11 +82,8 @@ export function test_engine_film_locate_on_beat(): void {
       ),
     true,
   );
-  const unclaimed: IAutoMovieConstraintViolation[] = AutoMovieEngineFilm.locateOnBeat(
-    sample(),
-    tree,
-    "beat-99",
-  );
+  const unclaimed: IAutoMovieConstraintViolation[] =
+    AutoMovieEngineFilm.locateOnBeat(sample(), tree, "beat-99");
   TestValidator.equals(
     "unclaimed beat passes through unstamped",
     unclaimed.length === violations.length &&

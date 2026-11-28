@@ -47,17 +47,21 @@ export function projectPhysicalJointRotation(
       z: rotation.z / norm,
       w: rotation.w / norm,
     };
-    const own: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(gate.basis, unit),
-      AutoMovieEngineQuaternion.inverse(gate.basis),
-    );
+    const own: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(gate.basis, unit),
+        AutoMovieEngineQuaternion.inverse(gate.basis),
+      );
     const admitted: IAutoMovieRigidTransform["rotation"] =
       AutoMovieEngineSwingTwistRange.project(own, gate.constraint, gate.frame);
     return admitted === own
       ? unit
       : AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(gate.basis), admitted),
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.inverse(gate.basis),
+              admitted,
+            ),
             gate.basis,
           ),
         );
@@ -87,7 +91,7 @@ export function projectPhysicalJointRotation(
   }
   const sign: number = rotation.w < 0 ? -1 : 1;
   const denominator: number = Math.max(Math.abs(rotation.w) / norm, 1e-12);
-  const coordinates: { x: number; y: number; z: number; w: number } = {
+  const coordinates: IProjectPhysicalJointRotationCoordinates = {
     x: 0,
     y: 0,
     z: 0,
@@ -122,4 +126,11 @@ export function projectPhysicalJointRotation(
     z: coordinates.z / length,
     w: 1 / length,
   };
+}
+
+interface IProjectPhysicalJointRotationCoordinates {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
 }

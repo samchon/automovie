@@ -1,3 +1,4 @@
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 import { HumanStageFight as HumanStageFightSource } from "../lexicon/internal/HumanStageFight";
 import { HumanStagePiste as HumanStagePisteSource } from "../lexicon/internal/HumanStagePiste";
 import { HumanStageProp as HumanStagePropSource } from "../lexicon/internal/HumanStageProp";
@@ -6,28 +7,28 @@ import { composeHumanStageProp as composeHumanStagePropLaw } from "../lexicon/in
 import { readHumanBladeExchangeCues as readHumanBladeExchangeCuesLaw } from "../lexicon/internal/readHumanBladeExchangeCues";
 import { stageBladeFootwork as stageBladeFootworkLaw } from "../lexicon/internal/stageBladeFootwork";
 import { withHumanStagePropLink as withHumanStagePropLinkLaw } from "../lexicon/internal/withHumanStagePropLink";
-import { HUMAN_STAGE_FIGHT_BACKHAND } from "./presets/HUMAN_STAGE_FIGHT_BACKHAND";
-import { HUMAN_STAGE_FIGHT_CHOKE } from "./presets/HUMAN_STAGE_FIGHT_CHOKE";
-import { HUMAN_STAGE_FIGHT_DIVE_FOR_COVER } from "./presets/HUMAN_STAGE_FIGHT_DIVE_FOR_COVER";
-import { HUMAN_STAGE_FIGHT_DODGE } from "./presets/HUMAN_STAGE_FIGHT_DODGE";
-import { HUMAN_STAGE_FIGHT_DUCK } from "./presets/HUMAN_STAGE_FIGHT_DUCK";
-import { HUMAN_STAGE_FIGHT_ESQUIVA } from "./presets/HUMAN_STAGE_FIGHT_ESQUIVA";
-import { HUMAN_STAGE_FIGHT_GRAB } from "./presets/HUMAN_STAGE_FIGHT_GRAB";
-import { HUMAN_STAGE_FIGHT_GRABBED } from "./presets/HUMAN_STAGE_FIGHT_GRABBED";
-import { HUMAN_STAGE_FIGHT_HAIR_PULL } from "./presets/HUMAN_STAGE_FIGHT_HAIR_PULL";
-import { HUMAN_STAGE_FIGHT_HEADLOCK } from "./presets/HUMAN_STAGE_FIGHT_HEADLOCK";
-import { HUMAN_STAGE_FIGHT_LEAN_BACK } from "./presets/HUMAN_STAGE_FIGHT_LEAN_BACK";
-import { HUMAN_STAGE_FIGHT_POKE } from "./presets/HUMAN_STAGE_FIGHT_POKE";
-import { HUMAN_STAGE_FIGHT_PUSHED } from "./presets/HUMAN_STAGE_FIGHT_PUSHED";
-import { HUMAN_STAGE_FIGHT_RESTRAIN } from "./presets/HUMAN_STAGE_FIGHT_RESTRAIN";
-import { HUMAN_STAGE_FIGHT_SHOVE } from "./presets/HUMAN_STAGE_FIGHT_SHOVE";
-import { HUMAN_STAGE_FIGHT_SHOVED } from "./presets/HUMAN_STAGE_FIGHT_SHOVED";
-import { HUMAN_STAGE_FIGHT_SLAP } from "./presets/HUMAN_STAGE_FIGHT_SLAP";
-import { HUMAN_STAGE_FIGHT_SLAPPED } from "./presets/HUMAN_STAGE_FIGHT_SLAPPED";
-import { HUMAN_STAGE_FIGHT_STAGE_HEADBUTT } from "./presets/HUMAN_STAGE_FIGHT_STAGE_HEADBUTT";
-import { HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE } from "./presets/HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE";
-import { HUMAN_STAGE_FIGHT_STAGE_SLAP } from "./presets/HUMAN_STAGE_FIGHT_STAGE_SLAP";
-import { HUMAN_STAGE_FIGHT_STRUGGLE } from "./presets/HUMAN_STAGE_FIGHT_STRUGGLE";
+import { HUMAN_STAGE_FIGHT_BACKHAND } from "../lexicon/presets/HUMAN_STAGE_FIGHT_BACKHAND";
+import { HUMAN_STAGE_FIGHT_CHOKE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_CHOKE";
+import { HUMAN_STAGE_FIGHT_DIVE_FOR_COVER } from "../lexicon/presets/HUMAN_STAGE_FIGHT_DIVE_FOR_COVER";
+import { HUMAN_STAGE_FIGHT_DODGE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_DODGE";
+import { HUMAN_STAGE_FIGHT_DUCK } from "../lexicon/presets/HUMAN_STAGE_FIGHT_DUCK";
+import { HUMAN_STAGE_FIGHT_ESQUIVA } from "../lexicon/presets/HUMAN_STAGE_FIGHT_ESQUIVA";
+import { HUMAN_STAGE_FIGHT_GRAB } from "../lexicon/presets/HUMAN_STAGE_FIGHT_GRAB";
+import { HUMAN_STAGE_FIGHT_GRABBED } from "../lexicon/presets/HUMAN_STAGE_FIGHT_GRABBED";
+import { HUMAN_STAGE_FIGHT_HAIR_PULL } from "../lexicon/presets/HUMAN_STAGE_FIGHT_HAIR_PULL";
+import { HUMAN_STAGE_FIGHT_HEADLOCK } from "../lexicon/presets/HUMAN_STAGE_FIGHT_HEADLOCK";
+import { HUMAN_STAGE_FIGHT_LEAN_BACK } from "../lexicon/presets/HUMAN_STAGE_FIGHT_LEAN_BACK";
+import { HUMAN_STAGE_FIGHT_POKE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_POKE";
+import { HUMAN_STAGE_FIGHT_PUSHED } from "../lexicon/presets/HUMAN_STAGE_FIGHT_PUSHED";
+import { HUMAN_STAGE_FIGHT_RESTRAIN } from "../lexicon/presets/HUMAN_STAGE_FIGHT_RESTRAIN";
+import { HUMAN_STAGE_FIGHT_SHOVE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_SHOVE";
+import { HUMAN_STAGE_FIGHT_SHOVED } from "../lexicon/presets/HUMAN_STAGE_FIGHT_SHOVED";
+import { HUMAN_STAGE_FIGHT_SLAP } from "../lexicon/presets/HUMAN_STAGE_FIGHT_SLAP";
+import { HUMAN_STAGE_FIGHT_SLAPPED } from "../lexicon/presets/HUMAN_STAGE_FIGHT_SLAPPED";
+import { HUMAN_STAGE_FIGHT_STAGE_HEADBUTT } from "../lexicon/presets/HUMAN_STAGE_FIGHT_STAGE_HEADBUTT";
+import { HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE";
+import { HUMAN_STAGE_FIGHT_STAGE_SLAP } from "../lexicon/presets/HUMAN_STAGE_FIGHT_STAGE_SLAP";
+import { HUMAN_STAGE_FIGHT_STRUGGLE } from "../lexicon/presets/HUMAN_STAGE_FIGHT_STRUGGLE";
 
 /**
  * Stage fighting: a staged blade exchange between two performers, a visual prop
@@ -98,11 +99,11 @@ import { HUMAN_STAGE_FIGHT_STRUGGLE } from "./presets/HUMAN_STAGE_FIGHT_STRUGGLE
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanStageFight`: Stage fighting short of a strike: slaps, grabs and holds,
- *   each a row of a shipped action on a partner the composition names (the row
- *   leaves the target or the partner open).
- * - `HumanStageProp`: A held digital prop display law.
- * - `HumanStagePiste`: A two-performer bout on a piste or a kendo court.
+ * - `Lexicon`: Stage fighting short of a strike: slaps, grabs and holds, each a
+ *   row of a shipped action on a partner the composition names (the row leaves
+ *   the target or the partner open).
+ * - `propDisplay`: A held digital prop display law.
+ * - `StagePiste`: A two-performer bout on a piste or a kendo court.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -119,15 +120,14 @@ export namespace AutoMovieMotionHumanStageFight {
    * syncs to the attacker's contact: `b.registered("slapped", { from }).sync({
    * of: "slap" })`. Register the ones a film uses.
    */
-  export import HumanStageFight = HumanStageFightSource;
+  export import Lexicon = HumanStageFightSource;
 
   /**
    * A held digital prop display law. `stroke` is the authored screen beat,
    * available to another performance chain as a synchronization anchor. The
    * existing body and arm planners own support and grip fitting.
    */
-  export const HumanStageProp: typeof HumanStagePropSource =
-    HumanStagePropSource;
+  export const propDisplay: typeof HumanStagePropSource = HumanStagePropSource;
 
   /**
    * A two-performer bout on a piste or a kendo court. The opening distance is
@@ -156,7 +156,7 @@ export namespace AutoMovieMotionHumanStageFight {
    * touch. Register stageBladeFootwork and the HumanBlade rows when playing the
    * take; the blade actions refuse a target out of reach.
    */
-  export import HumanStagePiste = HumanStagePisteSource;
+  export import StagePiste = HumanStagePisteSource;
 
   /**
    * Shift a performer's stance between two floor marks on a blade set. A fenced
@@ -207,13 +207,13 @@ export namespace AutoMovieMotionHumanStageFight {
   /**
    * Compose a blocked opening and an optional reply for a staged blade
    * exchange. Register the cut and parry rows of HumanBlade with
-   * AutoMovieMotionHumanPerformance, and bind, riposte, taken and enGarde when the exchange
-   * has a reply. Each chain prepares its performer and prop. The block starts
-   * at the authored lead before the opening's decisive cue, and a reply starts
-   * when the block ends. The block's stroke cue comes from the resolved action
-   * timing. Answered, the opening is `taken`: the block is a bind that carries
-   * its blade aside, the opener keeps the blade there until the reply ends and
-   * then returns to guard.
+   * AutoMovieMotionHumanPerformance, and bind, riposte, taken and enGarde when
+   * the exchange has a reply. Each chain prepares its performer and prop. The
+   * block starts at the authored lead before the opening's decisive cue, and a
+   * reply starts when the block ends. The block's stroke cue comes from the
+   * resolved action timing. Answered, the opening is `taken`: the block is a
+   * bind that carries its blade aside, the opener keeps the blade there until
+   * the reply ends and then returns to guard.
    *
    * @param opening Entry chain of the opening performer.
    * @param responding Entry chain of the responding performer.
@@ -404,4 +404,13 @@ export namespace AutoMovieMotionHumanStageFight {
    * `HumanStageFight` reads it, so the row and the preset share one value.
    */
   export const DODGE: typeof HUMAN_STAGE_FIGHT_DODGE = HUMAN_STAGE_FIGHT_DODGE;
+
+  /** The optional authored partner response of a prop beat. */
+  export interface IResponse {
+    /** The other performer's chain. */
+    performer: AutoMovieMotionHumanChainCore;
+
+    /** Seconds after the visual cue. Defaults to zero. */
+    delay?: number;
+  }
 }

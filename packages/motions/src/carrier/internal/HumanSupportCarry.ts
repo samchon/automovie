@@ -27,6 +27,9 @@ import { HumanSupportFrame } from "./HumanSupportFrame";
 
 /*
  * The carry from a start to a second of a support whose frame a function gives.
+ * A carried rider's travel is the support's, so a ride takes no pace or skill
+ * of its own: the vehicle or animal owns the clock, and only the rider's own
+ * free limbs and stance follow the laws that perform them.
  * Parameter frame: The support's world frame at a film second.
  * Parameter start: The film second the posture was planned at.
  * Parameter seconds: The film second carried to.
@@ -187,19 +190,21 @@ export namespace HumanSupportCarry {
           })
         : bearing;
     const entered: IAutoMovieMotionHumanEntryState = context.entry;
-    const foot = (
+    function foot(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanEntryState.IFoot => ({
-      ...entered.feet[side],
-      velocity: AutoMovieEngineVector3.subtract(
-        entered.feet[side].velocity,
-        support.velocity,
-      ),
-      acceleration: AutoMovieEngineVector3.subtract(
-        entered.feet[side].acceleration,
-        support.acceleration,
-      ),
-    });
+    ): IAutoMovieMotionHumanEntryState.IFoot {
+      return {
+        ...entered.feet[side],
+        velocity: AutoMovieEngineVector3.subtract(
+          entered.feet[side].velocity,
+          support.velocity,
+        ),
+        acceleration: AutoMovieEngineVector3.subtract(
+          entered.feet[side].acceleration,
+          support.acceleration,
+        ),
+      };
+    }
     return {
       ...entered,
       velocity: {
@@ -239,12 +244,12 @@ export namespace HumanSupportCarry {
       subject: prop,
       ...(site === undefined ? {} : { point: site }),
     };
-    const frame = (seconds: number): IAutoMovieRigidTransform => {
+    function frame(seconds: number): IAutoMovieRigidTransform {
       const reader: ReturnType<typeof context.prop> = context.prop(prop);
       return site === undefined
         ? reader.frame(seconds)
         : (reader.site?.(site, seconds) ?? reader.frame(seconds));
-    };
+    }
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
     return {
       ...moving,
@@ -297,25 +302,26 @@ export namespace HumanSupportCarry {
     // On the ground there is nothing to carry: the plan is kept as made.
     if (HumanSupportFrame(context).kind === "ground")
       return { ...plan, channels };
-    const frame = (seconds: number): IAutoMovieRigidTransform => {
+    function frame(seconds: number): IAutoMovieRigidTransform {
       const at: IAutoMovieMotionHumanSupportFrame.IFrame = HumanSupportFrame.at(
         context,
         seconds,
       );
       return { position: at.position, rotation: at.rotation };
-    };
-    const carryAt = (
+    }
+    function carryAt(
       seconds: number,
-    ): IAutoMovieMotionHumanSupportCarry.ICarry =>
-      HumanSupportCarry(frame, context.start, context.start + seconds);
+    ): IAutoMovieMotionHumanSupportCarry.ICarry {
+      return HumanSupportCarry(frame, context.start, context.start + seconds);
+    }
     // The root and the heading are the carrier's, which its own plan has
     // already carried; only the goals this plan made at its start ride on.
-    const made = (
+    function made(
       seconds: number,
       requested?: readonly AutoMovieMotionHumanChannel[],
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const own: IAutoMovieMotionHumanPosture = plan.posture(
         seconds,
         aim === undefined ? requested : undefined,
@@ -327,20 +333,21 @@ export namespace HumanSupportCarry {
         root: own.root,
         yaw: own.yaw,
       };
-    };
-    const carried = (
+    }
+    function carried(
       seconds: number,
       requested?: readonly AutoMovieMotionHumanChannel[],
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture =>
-      aim === undefined
+    ): IAutoMovieMotionHumanPosture {
+      return aim === undefined
         ? made(seconds, requested, resolution, projection)
         : HumanSupportAim.posture(
             carryAt(seconds),
             made(seconds, requested, resolution, projection),
             aim,
           );
+    }
     if (aim !== undefined)
       HumanSupportAim.check(made, carryAt, aim, plan.duration);
     const { still: _still, legsStill: _legsStill, ...moving } = plan;

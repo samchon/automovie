@@ -9,8 +9,8 @@ import type {
 import { stand } from "../../actions/internal/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { ExerciseKey } from "../internal/ExerciseKey";
-import { WorkoutKind } from "./WorkoutKind";
 import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";
+import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutFloorData } from "./internal/WorkoutFloorData";
 
 /*
@@ -65,7 +65,7 @@ export namespace WorkoutFloor {
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     const read: ReturnType<typeof prepareWorkoutKeyFrames> =
       prepareWorkoutKeyFrames(body, WorkoutFloorData.PITCHED);
-    const above = (pitch: number): number => {
+    function above(pitch: number): number {
       const {
         posture: posed,
         bones,
@@ -76,7 +76,7 @@ export namespace WorkoutFloor {
         ExerciseKey.mean(body, posed, ["leftUpperArm", "rightUpperArm"], bones)
           .y - ExerciseKey.mean(body, posed, ["leftToes", "rightToes"], bones).y
       );
-    };
+    }
     let steep: number = 10;
     let level: number = 150;
     for (let i: number = 0; i < 20; i++) {
@@ -121,10 +121,10 @@ export namespace WorkoutFloor {
           ),
         ),
       ]);
-    const above: (roll: number) => number = (roll: number): number => {
+    function above(roll: number): number {
       const [bearing, feet]: number[] = minima(read(key(roll)).bones);
       return bearing! - feet!;
-    };
+    }
     let upright: number = 0;
     let side: number = -90;
     for (let i: number = 0; i < 20; i++) {
@@ -369,11 +369,11 @@ export namespace WorkoutFloor {
    * the hands `raise` degrees out, the relaxed arm's abduction when unstated
    * (`stand.abduction`).
    */
-  const top = (
+  function top(
     body: IAutoMovieMotionHumanBody,
     raise: number = stand.abduction(body),
-  ): IAutoMovieMotionHumanExerciseKey.IKey =>
-    pitched(
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    return pitched(
       body,
       REACH * (body.measure.upperArm + body.measure.forearm),
       (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
@@ -383,6 +383,7 @@ export namespace WorkoutFloor {
           { toes: 70, shoulder: pitch, raise, elbow: 5, wrist: -90 },
         ),
     );
+  }
 
   /*
    * The bottom of a push-up: the same line lowered until the upper arms are
@@ -390,11 +391,11 @@ export namespace WorkoutFloor {
    * description of the bottom position); the hands `raise` degrees out as at
    * the top.
    */
-  const bottom = (
+  function bottom(
     body: IAutoMovieMotionHumanBody,
     raise: number = stand.abduction(body),
-  ): IAutoMovieMotionHumanExerciseKey.IKey =>
-    pitched(
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    return pitched(
       body,
       body.measure.forearm,
       (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey =>
@@ -404,4 +405,5 @@ export namespace WorkoutFloor {
           { toes: 70, shoulder: pitch - 60, raise, elbow: 100, wrist: -90 },
         ),
     );
+  }
 }

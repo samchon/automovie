@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicalPlayback as Playback, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEnginePhysics, AutoMovieEngineCompositionContact } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionContact,
+  AutoMovieEnginePhysics,
+  AutoMovieEnginePhysicalPlayback as Playback,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieDistributePhysicalSupportWrench,
@@ -10,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  type IAutoMovieRenderInspectionHandle,
   AutoMovieRenderDrawPlacement,
+  type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
@@ -65,12 +70,13 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
   const rigid: IAutoMoviePhysicalSimulationInput.IInput = drop(0, null);
   const playback: IAutoMoviePhysicalPlayback = await replay(rigid);
   const step: Step = firstActingStep(playback.contacts);
-  const contacts = (seconds: number): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({
+  function contacts(seconds: number): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.markContacts({
       receipts: playback.contacts,
       seconds,
       metresPerNewton,
     });
+  }
   const touching: IAutoMovieMark[] = contacts(step.seconds);
   const [lifted, pressed] = ["ball/", "floor/"].map(
     (prefix: string): IAutoMovieMark.IArrows =>
@@ -102,13 +108,14 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
   );
 
   // The impact arrests about 4.2 m/s of a 1 kg ball within one 1/120 s step: hundreds of newtons against a 9.81 N weight.
-  const clamped = (seconds: number): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({
+  function clamped(seconds: number): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.markContacts({
       receipts: playback.contacts,
       seconds,
       metresPerNewton,
       maximumLength: 0.1,
     });
+  }
   const impact: IAutoMovieMark[] = clamped(step.seconds);
   TestValidator.equals(
     "the impact is clamped to 0.1 m and labelled, the following resting step is not",
@@ -222,15 +229,14 @@ export async function test_render_draw_replace_draw_inspection_physical_force_ma
     { x: 0, y: 100, z: 0 },
     0,
   );
-  const supports = (
-    wrench: IAutoMoviePhysicalSupportWrench,
-  ): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markSupportWrenches({
+  function supports(wrench: IAutoMoviePhysicalSupportWrench): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.markSupportWrenches({
       wrenches: [wrench],
       seconds: wrench.seconds,
       interval: 1 / 120,
       metresPerNewton,
     });
+  }
   const strained: IAutoMovieMark[] = supports(infeasible);
   const [carried, missing] = strained.map(
     (mark: IAutoMovieMark): IAutoMovieMark.IArrows => readMarkArrows(mark),
@@ -420,14 +426,15 @@ function allocate(
           friction: 0.5,
         }));
   const torque: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const result: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> =
-    AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-      origin,
-      force,
-      torque,
-      maximumForce: 1000,
-      points,
-    });
+  const result: ReturnType<
+    typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench
+  > = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
+    origin,
+    force,
+    torque,
+    maximumForce: 1000,
+    points,
+  });
   return {
     body: "ball",
     seconds: 0.5,

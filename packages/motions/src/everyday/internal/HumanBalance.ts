@@ -1,5 +1,14 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -73,11 +82,10 @@ export namespace HumanBalance {
     let frames: ReturnType<typeof poseBones.prepare> | undefined;
     const model: AutoMovieEngineKinematics.IPreparedMassModel =
       AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
-    const mass: () => AutoMovieEngineKinematics.IPreparedMassModel =
-      (): AutoMovieEngineKinematics.IPreparedMassModel => model;
-    const at: (back: number) => HumanBalanceReading.IReading = (
-      back: number,
-    ): HumanBalanceReading.IReading => {
+    function mass(): AutoMovieEngineKinematics.IPreparedMassModel {
+      return model;
+    }
+    function at(back: number): HumanBalanceReading.IReading {
       let r: HumanBalanceReading.IReading | undefined = read0.get(back);
       if (r === undefined) {
         r = HumanBalanceReading.read(
@@ -97,12 +105,12 @@ export namespace HumanBalance {
         read0.set(back, r);
       }
       return r;
-    };
+    }
     try {
       const start: HumanBalanceReading.IReading = at(0);
       const span: number = range * body.measure.hipHeight;
       if (target === undefined && start.margin >= 0) return 0;
-      const nearest: (back: number) => number = (back: number): number => {
+      function nearest(back: number): number {
         if (target !== undefined || at(back).margin <= 0) return back;
         let supported: number = back;
         AutoMovieEngineMath.bracketedBisection(
@@ -116,7 +124,7 @@ export namespace HumanBalance {
           TOLERANCE,
         );
         return supported;
-      };
+      }
       if (start.candidate !== undefined && Math.abs(start.candidate) <= span) {
         const landed: HumanBalanceReading.IReading = at(start.candidate);
         if (landed.margin >= 0 && landed.flat === start.flat)
@@ -131,17 +139,12 @@ export namespace HumanBalance {
       // the planted legs at their range, costs steps and no divergence) and by
       // the engine's bisection (`bracketedBisection`) for a yes-or-no one. With no crossing in the range, the end
       // that comes nearer is returned.
-      const first: (
+      function first(
         from: number,
         sign: number,
         error: (r: HumanBalanceReading.IReading) => number,
         smooth: boolean,
-      ) => IShiftFirst = (
-        from: number,
-        sign: number,
-        error: (r: HumanBalanceReading.IReading) => number,
-        smooth: boolean,
-      ): IShiftFirstResult => {
+      ): IShiftFirst {
         const near: number = error(at(from));
         if (near <= 0) return { found: true, back: from };
         const end: number = from + sign * span;
@@ -163,10 +166,10 @@ export namespace HumanBalance {
                 TOLERANCE,
               ),
         };
-      };
-      const ahead: (r: HumanBalanceReading.IReading) => number = (
-        r: HumanBalanceReading.IReading,
-      ): number => r.offset - (target ?? 0);
+      }
+      function ahead(r: HumanBalanceReading.IReading): number {
+        return r.offset - (target ?? 0);
+      }
       // Flat feet first: a heel the planted leg lifted is brought down by
       // moving the hips back; on flat feet a centre ahead of the target is
       // brought back to it, and one behind it is left while it lies inside.
@@ -195,7 +198,8 @@ export namespace HumanBalance {
         ).back,
       );
     } finally {
-      if (model !== undefined) AutoMovieEngineKinematics.releaseAutoMovieMassModel(model);
+      if (model !== undefined)
+        AutoMovieEngineKinematics.releaseAutoMovieMassModel(model);
     }
   }
 
@@ -216,7 +220,10 @@ export namespace HumanBalance {
       body,
       posture,
     );
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(placed.centre, placed.base);
+    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
+      placed.centre,
+      placed.base,
+    );
   }
 
   /*
@@ -396,11 +403,6 @@ export namespace HumanBalance {
  * The record of `IShiftDown`'s site.
  */
 type IShiftDown = { found: boolean; back: number };
-
-/*
- * The record of `IShiftFirstResult`'s site.
- */
-type IShiftFirstResult = { found: boolean; back: number };
 
 /*
  * The record of `IShiftFirst`'s site.

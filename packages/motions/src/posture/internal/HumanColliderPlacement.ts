@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -55,9 +55,11 @@ export namespace HumanColliderPlacement {
   ) => IPlaced[] {
     const names: Set<string> = new Set();
     for (const bone of requested) names.add(bone);
-    const selected: ISided[] = body.colliders.segments.filter(
-      (segment: ISided): boolean => names.has(segment.bone),
-    );
+    const selected: IAutoMovieMotionHumanColliders.ISegment[] =
+      body.colliders.segments.filter(
+        (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+          names.has(segment.bone),
+      );
     return (
       bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     ): IPlaced[] => place(selected, bones);
@@ -99,9 +101,11 @@ export namespace HumanColliderPlacement {
         entries.push(index);
       }
     }
-    const selected: ISided[] = body.colliders.segments.filter(
-      (segment: ISided): boolean => membership.has(segment.bone),
-    );
+    const selected: IAutoMovieMotionHumanColliders.ISegment[] =
+      body.colliders.segments.filter(
+        (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+          membership.has(segment.bone),
+      );
     return bindMinima(selected, { count, membership });
   }
 
@@ -113,7 +117,7 @@ export namespace HumanColliderPlacement {
    */
   export function neutral(
     body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
-  ): INeutral {
+  ): IAutoMovieMotionHumanColliders.INeutral {
     return sided(body);
   }
 
@@ -132,7 +136,7 @@ export namespace HumanColliderPlacement {
  * Keep the returned reader outside any source-body or caller-set lexical scope.
  */
 function bindMinima(
-  segments: readonly ISided[],
+  segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
   selection?: IMinimaSelection,
 ): (
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
@@ -147,7 +151,7 @@ function bindMinima(
  * bounds.
  */
 function minima(
-  segments: readonly ISided[],
+  segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   selection?: IMinimaSelection,
 ): number[] {
@@ -166,10 +170,8 @@ function minima(
       segment.offset,
     );
     const position: number = origin.y + offset;
-    const rotation: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      posed.worldRotation,
-      segment.rotation,
-    );
+    const rotation: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(posed.worldRotation, segment.rotation);
     names.push(name);
     positions.push(position);
     rotations.push(rotation);
@@ -184,11 +186,12 @@ function minima(
     );
     if (selection !== undefined && groups === undefined) continue;
     for (const shape of shapes[i]!) {
-      const low: number = AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
-        positions[i]!,
-        rotations[i]!,
-        shape,
-      );
+      const low: number =
+        AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
+          positions[i]!,
+          rotations[i]!,
+          shape,
+        );
       if (groups === undefined) result[0] = Math.min(result[0]!, low);
       else
         for (const group of groups)
@@ -202,7 +205,7 @@ function minima(
  * One ordered numerical placement serves both full and fixed-demand readers.
  */
 function place(
-  segments: readonly ISided[],
+  segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ): HumanColliderPlacement.IPlaced[] {
   const byName: ReadonlyMap<string, IAutoMovieResolvedBone> = bones;
@@ -226,7 +229,10 @@ function place(
       bone,
       pose: {
         position,
-        rotation: AutoMovieEngineQuaternion.multiply(posed.worldRotation, segment.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          posed.worldRotation,
+          segment.rotation,
+        ),
       },
       shapes: segment.shapes,
     });
@@ -240,26 +246,27 @@ function place(
  */
 function sided(
   body: Pick<IAutoMovieMotionHumanBody, HumanColliderRig>,
-): INeutral {
+): IAutoMovieMotionHumanColliders.INeutral {
   const rests: ReadonlyMap<string, IAutoMovieVector3> = body.rest;
-  const own: (segment: IAutoMoviePhysicalSegment) => ISided | null = (
+  function own(
     segment: IAutoMoviePhysicalSegment,
-  ): ISided | null => {
+  ): IAutoMovieMotionHumanColliders.ISegment | null {
     const rest: IAutoMovieVector3 | undefined = rests.get(segment.bone);
     return rest === undefined
       ? null
       : {
           bone: segment.bone,
-          offset: AutoMovieEngineVector3.subtract(segment.neutral.position, rest),
+          offset: AutoMovieEngineVector3.subtract(
+            segment.neutral.position,
+            rest,
+          ),
           rotation: segment.neutral.rotation,
           shapes: segment.shapes,
         };
-  };
+  }
   const first: Map<string, IAutoMoviePhysicalSegment> = new Map();
   let scanned: number = 0;
-  const twin: (name: string) => IAutoMoviePhysicalSegment | undefined = (
-    name: string,
-  ): IAutoMoviePhysicalSegment | undefined => {
+  function twin(name: string): IAutoMoviePhysicalSegment | undefined {
     const found: IAutoMoviePhysicalSegment | undefined = first.get(name);
     if (found !== undefined) return found;
     while (scanned < body.profile.segments.length) {
@@ -270,14 +277,16 @@ function sided(
       if (bone === name) return segment;
     }
     return undefined;
-  };
-  const out: ISided[] = [];
+  }
+  const out: IAutoMovieMotionHumanColliders.ISegment[] = [];
   for (const segment of body.profile.segments) {
     const mirroredFrom: IAutoMoviePhysicalSegment | undefined =
       segment.bone.startsWith("left")
         ? twin(`right${segment.bone.slice(4)}`)
         : undefined;
-    const read: ISided | null = own(mirroredFrom ?? segment);
+    const read: IAutoMovieMotionHumanColliders.ISegment | null = own(
+      mirroredFrom ?? segment,
+    );
     if (read === null) continue;
     out.push(mirroredFrom === undefined ? read : mirrored(read, segment.bone));
   }
@@ -294,7 +303,10 @@ function sided(
 /*
  * A neutral row reflected in the median plane: its offset, turn and shapes.
  */
-function mirrored(segment: ISided, bone: string): ISided {
+function mirrored(
+  segment: IAutoMovieMotionHumanColliders.ISegment,
+  bone: string,
+): IAutoMovieMotionHumanColliders.ISegment {
   return {
     bone,
     offset: mirrorPoint(segment.offset),
@@ -306,16 +318,20 @@ function mirrored(segment: ISided, bone: string): ISided {
           rotation: mirrorTurn(shape.transform.rotation),
         };
         if (shape.kind !== "hull") return { ...shape, transform };
-        const points: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(
-          shape.points,
-        );
+        const points: IAutoMovieVector3[] =
+          AutoMovieEnginePhysicalHullFaces.mirrorX(shape.points);
         return {
           ...shape,
           transform,
           points,
           ...(shape.hull === undefined
             ? {}
-            : { hull: AutoMovieEnginePhysicalHullFaces.mirrorHull(points, shape.hull) }),
+            : {
+                hull: AutoMovieEnginePhysicalHullFaces.mirrorHull(
+                  points,
+                  shape.hull,
+                ),
+              }),
         };
       },
     ),
@@ -359,13 +375,3 @@ interface IMinimaSelection {
    */
   membership: ReadonlyMap<string, readonly number[]>;
 }
-
-/*
- * Fixed neutral segment data, before current bone placement.
- */
-type ISided = IAutoMovieMotionHumanColliders.ISegment;
-
-/*
- * The neutral records and the canonical names their placement consumes.
- */
-type INeutral = IAutoMovieMotionHumanColliders.INeutral;

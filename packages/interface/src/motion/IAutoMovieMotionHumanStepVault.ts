@@ -30,10 +30,9 @@ export namespace IAutoMovieMotionHumanStepVault {
    * A fixed prop's named contact or a fixed point in metres in the indicated
    * frame. The support action resolves it at entry.
    */
-  export type Target = Extract<
-    IAutoMovieMotionTarget,
-    { kind: "prop" | "point" }
-  >;
+  export type Target =
+    | IAutoMovieMotionTarget.IProp
+    | IAutoMovieMotionTarget.IPoint;
 
   /** The pair of places where the feet bear at one end of the crossing. */
   export interface IFeet {

@@ -51,11 +51,9 @@ export function summarizeAnalysis(
     );
   const bound: number = props.maxGaps ?? AutoMovieEngineAnalysisReportMaxGaps;
   if (
-    !(
-      bound >= 1 &&
-      bound <= Number.MAX_SAFE_INTEGER &&
-      Math.floor(bound) === bound
-    )
+    bound < 1 ||
+    bound > Number.MAX_SAFE_INTEGER ||
+    Math.floor(bound) !== bound
   )
     throw new Error(
       `analysis report gap bound must be a positive safe integer, but was ${bound}`,
@@ -93,12 +91,10 @@ export function summarizeAnalysis(
     );
   const listed: IAutoMovieAnalysisGap[] = [];
   let total: number = 0;
-  const gap: (entry: IAutoMovieAnalysisGap) => void = (
-    entry: IAutoMovieAnalysisGap,
-  ): void => {
+  function gap(entry: IAutoMovieAnalysisGap): void {
     ++total;
     if (listed.length < bound) listed.push(entry);
-  };
+  }
   const seen: Set<string> = new Set<string>();
   for (const run of props.runs) {
     const validated: IAutoMovieValidation = validateAnalysisRun({
@@ -127,14 +123,14 @@ export function summarizeAnalysis(
       });
       continue;
     }
-    if (run.outcome.status !== "solved") {
-      if (run.outcome.status === "unsupported") ++rollup.unsupported;
+    if (!run.outcome.success) {
+      if (run.outcome.type === "unsupported") ++rollup.unsupported;
       else ++rollup.notRun;
       gap({
         run: run.id,
         domain: run.domain,
         metric: null,
-        status: run.outcome.status,
+        status: run.outcome.type,
         reason: run.outcome.reason,
         remedy: run.outcome.remedy,
       });

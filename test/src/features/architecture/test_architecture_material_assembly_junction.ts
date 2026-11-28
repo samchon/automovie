@@ -12,19 +12,16 @@ import { TestValidator } from "@nestia/e2e";
 import { assembly, layer } from "../internal/materialFixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-const resolve: (
-  one: IAutoMovieMaterialAssembly,
-) => IAutoMovieResolvedAssembly = (
-  one: IAutoMovieMaterialAssembly,
-): IAutoMovieResolvedAssembly =>
-  AutoMovieEngineArchitectureAssembly.resolveAutoMovieMaterialAssembly({ assembly: one });
+function resolve(one: IAutoMovieMaterialAssembly): IAutoMovieResolvedAssembly {
+  return AutoMovieEngineArchitectureAssembly.resolveAutoMovieMaterialAssembly({
+    assembly: one,
+  });
+}
 
-const wet: (
-  overrides?: Partial<IAutoMovieMaterialAssembly>,
-) => IAutoMovieMaterialAssembly = (
+function wet(
   overrides: Partial<IAutoMovieMaterialAssembly> = {},
-): IAutoMovieMaterialAssembly =>
-  assembly(
+): IAutoMovieMaterialAssembly {
+  return assembly(
     [
       layer("render", 0.02, { finish: true, wrapsOpening: true }),
       layer("block", 0.1),
@@ -38,13 +35,20 @@ const wet: (
       ...overrides,
     },
   );
+}
 
 /**
- * Measure finished opening dimensions and compare role spans across two resolved build-ups.
+ * Measure finished opening dimensions and compare role spans across two
+ * resolved build-ups.
  *
- * Face-reachable lining reduces each structural dimension by twice its thickness. Junction output reports shared role hulls and one-sided roles on a caller-supplied common measuring line; neither these arithmetic cases nor role labels establish thermal performance or leak tightness.
+ * Face-reachable lining reduces each structural dimension by twice its
+ * thickness. Junction output reports shared role hulls and one-sided roles on a
+ * caller-supplied common measuring line; neither these arithmetic cases nor
+ * role labels establish thermal performance or leak tightness.
  *
- * The wet-wall fixture totals 0.1825 metres from render 0.02, block 0.10, cavity 0.05, membrane 0 and board 0.0125; only render and board wrap the jamb.
+ * The wet-wall fixture totals 0.1825 metres from render 0.02, block 0.10,
+ * cavity 0.05, membrane 0 and board 0.0125; only render and board wrap the
+ * jamb.
  *
  * Scenarios:
  *
@@ -77,11 +81,12 @@ const wet: (
  */
 export function test_architecture_material_assembly_junction(): void {
   const resolved: IAutoMovieResolvedAssembly = resolve(wet());
-  const reveal: IAutoMovieAssemblyReveal = AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
-    resolved,
-    width: 1.2,
-    height: 2.1,
-  });
+  const reveal: IAutoMovieAssemblyReveal =
+    AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
+      resolved,
+      width: 1.2,
+      height: 2.1,
+    });
   TestValidator.equals(
     "the wrapping layers line both jambs and shrink the finished opening",
     namedFacts([
@@ -107,20 +112,21 @@ export function test_architecture_material_assembly_junction(): void {
     ["render", "board"],
   );
 
-  const bare: IAutoMovieAssemblyReveal = AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
-    resolved: resolve(
-      assembly(
-        [
-          layer("render", 0.02, { finish: true }),
-          layer("block", 0.1),
-          layer("board", 0.0125, { finish: true }),
-        ],
-        { id: "unlined", faces: { first: "exposed", last: "exposed" } },
+  const bare: IAutoMovieAssemblyReveal =
+    AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
+      resolved: resolve(
+        assembly(
+          [
+            layer("render", 0.02, { finish: true }),
+            layer("block", 0.1),
+            layer("board", 0.0125, { finish: true }),
+          ],
+          { id: "unlined", faces: { first: "exposed", last: "exposed" } },
+        ),
       ),
-    ),
-    width: 1.2,
-    height: 2.1,
-  });
+      width: 1.2,
+      height: 2.1,
+    });
   TestValidator.equals(
     "a build-up that stops at the jamb finishes the opening at its structural size",
     namedFacts([
@@ -143,16 +149,17 @@ export function test_architecture_material_assembly_junction(): void {
     },
   );
 
-  const solo: IAutoMovieAssemblyReveal = AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
-    resolved: resolve(
-      assembly([layer("slab", 0.2, { finish: true, wrapsOpening: true })], {
-        id: "solo",
-        faces: { first: "exposed", last: "exposed" },
-      }),
-    ),
-    width: 1,
-    height: 1,
-  });
+  const solo: IAutoMovieAssemblyReveal =
+    AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
+      resolved: resolve(
+        assembly([layer("slab", 0.2, { finish: true, wrapsOpening: true })], {
+          id: "solo",
+          faces: { first: "exposed", last: "exposed" },
+        }),
+      ),
+      width: 1,
+      height: 1,
+    });
   TestValidator.equals(
     "one wrapping layer is counted from the first face only",
     namedFacts([
@@ -171,23 +178,24 @@ export function test_architecture_material_assembly_junction(): void {
     },
   );
 
-  const buriedWrap: IAutoMovieAssemblyReveal = AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
-    resolved: {
-      id: "hand-built",
-      axis: "z",
-      total: 0.17,
-      start: 0,
-      end: 0.17,
-      extent: { min: 0, max: 0.17 },
-      layers: [
-        { ...resolve(wet()).layers[1]!, id: "outer", wrapsOpening: false },
-        { ...resolve(wet()).layers[1]!, id: "middle", wrapsOpening: true },
-        { ...resolve(wet()).layers[0]!, id: "inner", wrapsOpening: false },
-      ],
-    },
-    width: 1.2,
-    height: 2.1,
-  });
+  const buriedWrap: IAutoMovieAssemblyReveal =
+    AutoMovieEngineArchitectureAssembly.AssemblyOpeningReveal({
+      resolved: {
+        id: "hand-built",
+        axis: "z",
+        total: 0.17,
+        start: 0,
+        end: 0.17,
+        extent: { min: 0, max: 0.17 },
+        layers: [
+          { ...resolve(wet()).layers[1]!, id: "outer", wrapsOpening: false },
+          { ...resolve(wet()).layers[1]!, id: "middle", wrapsOpening: true },
+          { ...resolve(wet()).layers[0]!, id: "inner", wrapsOpening: false },
+        ],
+      },
+      width: 1.2,
+      height: 2.1,
+    });
   TestValidator.equals(
     "a wrap no face can reach lines nothing, so it narrows nothing",
     namedFacts([
@@ -213,7 +221,7 @@ export function test_architecture_material_assembly_junction(): void {
                 width: 0,
                 height: 2.1,
               }),
-            "opening width must be a finite number > 0",
+            "opening width must be > 0",
           ),
       ],
       [
@@ -266,11 +274,12 @@ export function test_architecture_material_assembly_junction(): void {
       },
     ),
   );
-  const junction: IAutoMovieAssemblyJunction = AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction({
-    left: resolved,
-    right: neighbour,
-    tolerance: 0.001,
-  });
+  const junction: IAutoMovieAssemblyJunction =
+    AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction({
+      left: resolved,
+      right: neighbour,
+      tolerance: 0.001,
+    });
   TestValidator.equals(
     "every shared role is reported with both spans and its own alignment",
     junction.continuous.map(
@@ -366,11 +375,12 @@ export function test_architecture_material_assembly_junction(): void {
       id: "single-insulation",
     }),
   );
-  const spanned: IAutoMovieAssemblyJunction = AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction({
-    left: split,
-    right: single,
-    tolerance: 0,
-  });
+  const spanned: IAutoMovieAssemblyJunction =
+    AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction({
+      left: split,
+      right: single,
+      tolerance: 0,
+    });
   TestValidator.equals(
     "a role spread over several layers is spanned and summed as one role",
     namedFacts([
@@ -435,12 +445,14 @@ export function test_architecture_material_assembly_junction(): void {
         (): boolean =>
           throwsError(
             (): IAutoMovieAssemblyJunction =>
-              AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction({
-                left: split,
-                right: single,
-                tolerance: -1e-9,
-              }),
-            "junction tolerance must be a finite number >= 0",
+              AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction(
+                {
+                  left: split,
+                  right: single,
+                  tolerance: -1e-9,
+                },
+              ),
+            "junction tolerance must be >= 0",
           ),
       ],
     ]),

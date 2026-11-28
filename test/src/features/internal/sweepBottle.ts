@@ -34,24 +34,29 @@ const ROWS: IAutoMovieSurfaceNetwork.ICounts = {
   high: 16,
 };
 
-/** A section with equal half-axes along `x` and `y` of its plane and one exponent, metres. */
-const rounded = (
+/**
+ * A section with equal half-axes along `x` and `y` of its plane and one
+ * exponent, metres.
+ */
+function rounded(
   x: number,
   y: number,
   exponent: number,
-): IAutoMovieSweepSection => ({
-  type: "superellipse",
-  right: x,
-  up: y,
-  left: x,
-  down: y,
-  exponents: {
-    upperRight: exponent,
-    upperLeft: exponent,
-    lowerLeft: exponent,
-    lowerRight: exponent,
-  },
-});
+): IAutoMovieSweepSection {
+  return {
+    type: "superellipse",
+    right: x,
+    up: y,
+    left: x,
+    down: y,
+    exponents: {
+      upperRight: exponent,
+      upperLeft: exponent,
+      lowerLeft: exponent,
+      lowerRight: exponent,
+    },
+  };
+}
 
 /**
  * A rigid product-like test body: a flask-shaped bottle lofted from six
@@ -60,17 +65,16 @@ const rounded = (
  * ring. The heel turns the wall inward before the base, as a moulded bottle's
  * does; the base continues it as a band of four Coons patches from the bottom
  * loop to a smaller inner loop below it, closed by one Coons patch, so every
- * vertex of the bottom loop joins two wall faces and two band faces. Each
- * spoke from the loop is a quadratic arc that continues the wall down and
- * arrives level at the inner loop, which lies at the least depth every spoke
- * can turn within half its run.
+ * vertex of the bottom loop joins two wall faces and two band faces. Each spoke
+ * from the loop is a quadratic arc that continues the wall down and arrives
+ * level at the inner loop, which lies at the least depth every spoke can turn
+ * within half its run.
  *
- * The spine runs up `+Y`; the body is wider along the section's `x` axis
- * (`+Z`) than along `y` (`-X`), and two guides hold the body's depth flat
- * between the base and shoulder stations, so the flat faces come from the
- * guides rather than from extra stations. The four tube patches are the
- * quarters of the turn, so the band's outer sides weld onto their bottom
- * rows.
+ * The spine runs up `+Y`; the body is wider along the section's `x` axis (`+Z`)
+ * than along `y` (`-X`), and two guides hold the body's depth flat between the
+ * base and shoulder stations, so the flat faces come from the guides rather
+ * than from extra stations. The four tube patches are the quarters of the turn,
+ * so the band's outer sides weld onto their bottom rows.
  *
  * `shape` changes the sizes without touching the layout, so every value gives
  * the same topology at a tier.
@@ -133,32 +137,39 @@ export function sweepBottle(
       columns: QUARTER,
     }),
   );
-  const bottom = (
+  function bottom(
     from: number,
     to: number,
-  ): IAutoMovieSurfaceNetwork.ISweepEdge => ({
-    type: "sweep",
-    sweep: "bottle",
-    from: { u: 0, v: from },
-    to: { u: 0, v: to },
-    segments: QUARTER,
-  });
+  ): IAutoMovieSurfaceNetwork.ISweepEdge {
+    return {
+      type: "sweep",
+      sweep: "bottle",
+      from: { u: 0, v: from },
+      to: { u: 0, v: to },
+      segments: QUARTER,
+    };
+  }
   // the base as a heel band of four patches round an inner patch, so every rim vertex has valence four
   const nodes: Record<string, IAutoMovieSurfaceNetwork.INode> = {};
   const curves: Record<string, IAutoMovieSurfaceNetwork.ICurve> = {};
-  const surface: IAutoMovieSweepSurface = AutoMovieEngineSweep.compileSweep(bottle);
-  const rim = (v: number): IAutoMovieVector3 => surface.point(0, v);
+  const surface: IAutoMovieSweepSurface =
+    AutoMovieEngineSweep.compileSweep(bottle);
+  function rim(v: number): IAutoMovieVector3 {
+    return surface.point(0, v);
+  }
   // the wall continued below the rim, a unit vector down its u lines
-  const down = (v: number): IAutoMovieVector3 => {
+  function down(v: number): IAutoMovieVector3 {
     const a: IAutoMovieVector3 = surface.along(0, v);
     const size: number = Math.hypot(a.x, a.y, a.z);
     return { x: -a.x / size, y: -a.y / size, z: -a.z / size };
-  };
-  const shrink = (p: IAutoMovieVector3, y: number): IAutoMovieVector3 => ({
-    x: INSET * p.x,
-    y,
-    z: INSET * p.z,
-  });
+  }
+  function shrink(p: IAutoMovieVector3, y: number): IAutoMovieVector3 {
+    return {
+      x: INSET * p.x,
+      y,
+      z: INSET * p.z,
+    };
+  }
   // the inner loop lies where every spoke can turn from the wall to level within half its run: the least such drop
   const drop: number = Math.min(
     ...[0, 0.25, 0.5, 0.75].map((v: number): number => {
@@ -167,8 +178,9 @@ export function sweepBottle(
       return (0.5 * run * -d.y) / Math.hypot(d.x, d.z);
     }),
   );
-  const inner = (v: number): IAutoMovieVector3 =>
-    shrink(rim(v), rim(v).y - drop);
+  function inner(v: number): IAutoMovieVector3 {
+    return shrink(rim(v), rim(v).y - drop);
+  }
   for (let k: number = 0; k < 4; ++k) {
     const v: number = k / 4;
     // a quadratic arc from the rim down the wall to level at the inner loop, through its middle

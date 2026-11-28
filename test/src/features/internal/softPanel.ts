@@ -3,16 +3,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Build the original row-major cloth panel from supplied metre origin, axis vectors and lattice spacing, using the original 1/64-second gravity-eight solver defaults. Fresh rest/mass arrays retain expression order, final overrides are shallow, and supplied axes or dimensions are not admitted or normalized here. */
-export const softPanel: (props: {
-  columns: number;
-  rows: number;
-  spacing?: { u: number; v: number };
-  origin?: IAutoMovieVector3;
-  axisU?: IAutoMovieVector3;
-  axisV?: IAutoMovieVector3;
-  overrides?: Partial<IAutoMovieSoftBodyDomain>;
-}) => IAutoMovieSoftBodyDomain = (props: {
+/**
+ * Build the original row-major cloth panel from supplied metre origin, axis
+ * vectors and lattice spacing, using the original 1/64-second gravity-eight
+ * solver defaults. Fresh rest/mass arrays retain expression order, final
+ * overrides are shallow, and supplied axes or dimensions are not admitted or
+ * normalized here.
+ */
+export function softPanel(props: {
   columns: number;
   rows: number;
   /** Lattice spacing along the panel's two axes. */
@@ -24,7 +22,7 @@ export const softPanel: (props: {
   /** Direction the row index advances along; defaults to `-y` (a curtain). */
   axisV?: IAutoMovieVector3;
   overrides?: Partial<IAutoMovieSoftBodyDomain>;
-}): IAutoMovieSoftBodyDomain => {
+}): IAutoMovieSoftBodyDomain {
   const spacing: { u: number; v: number } = props.spacing ?? {
     u: 0.25,
     v: 0.25,
@@ -63,4 +61,4 @@ export const softPanel: (props: {
     selfCollision: false,
     ...props.overrides,
   };
-};
+}

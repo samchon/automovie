@@ -36,21 +36,15 @@ import { solveSoftBodyCompliantSweep } from "./solveSoftBodyCompliantSweep";
  * boundary. An observer reads every completed step, with the force each held
  * particle bears when the solve is compliant.
  */
-export const simulateSoftBodyCore: (
-  domain: IAutoMovieSoftBodyDomain,
-  step: number,
-  state: string | null,
-  boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
-  observer?: IAutoMovieSoftBodyObserver | null,
-) => IAutoMovieSoftBodyState = (
+export function simulateSoftBodyCore(
   domain: IAutoMovieSoftBodyDomain,
   step: number,
   state: string | null,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
   observer: IAutoMovieSoftBodyObserver | null = null,
-): IAutoMovieSoftBodyState => {
+): IAutoMovieSoftBodyState {
   const ticks: number = Math.floor(step);
-  if (!(ticks >= 0 && ticks < Infinity && ticks === step))
+  if (ticks < 0 || ticks !== step)
     throw new Error(
       `soft body "${domain.id}" cannot be seeked to step ${step}: an absolute step must be a non-negative integer`,
     );
@@ -94,7 +88,11 @@ export const simulateSoftBodyCore: (
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const particle: number = row * columns + column;
-      for (let at: number = 0; at < AutoMovieEngineSoftBodyNeighbours.length; ++at) {
+      for (
+        let at: number = 0;
+        at < AutoMovieEngineSoftBodyNeighbours.length;
+        ++at
+      ) {
         const other: number = softBodyNeighbourOf(
           columns,
           rows,
@@ -103,7 +101,8 @@ export const simulateSoftBodyCore: (
           at,
         );
         if (other < 0) {
-          restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at] = -1;
+          restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at] =
+            -1;
           continue;
         }
         restLength[particle * AutoMovieEngineSoftBodyNeighbours.length + at] =
@@ -261,9 +260,11 @@ export const simulateSoftBodyCore: (
         const coordinate: number = base + axis;
         const next: number = predicted[coordinate];
         const rate: number = held ? 0 : (next - position[coordinate]) / dt;
-        if (!(Math.max(Math.abs(next), Math.abs(rate)) < Infinity))
+        // A diverging solve overflows binary64, and that state cannot seed the
+        // next tick.
+        if (Math.abs(next) === Infinity || Math.abs(rate) === Infinity)
           throw new Error(
-            `soft body "${domain.id}" produced a non-finite state at step ${index + 1}`,
+            `soft body "${domain.id}" overflowed binary64 at step ${index + 1}`,
           );
         velocity[coordinate] = rate;
         position[coordinate] = next;
@@ -335,7 +336,7 @@ export const simulateSoftBodyCore: (
     maxStrain,
     contacts,
   };
-};
+}
 
 /*
  * The loads of a solve with no multipliers to read them from.
@@ -346,28 +347,23 @@ const EMPTY: ReadonlyMap<number, IAutoMovieVector3> = new Map();
  * Overwrite each resolved hard target in the working position buffer, leaving
  * unrelated particles untouched.
  */
-const applyResolvedAnchors: (
+function applyResolvedAnchors(
   position: Float64Array<ArrayBufferLike>,
   anchors: readonly IAutoMovieSoftBodyResolvedAnchor[],
-) => void = (
-  position: Float64Array,
-  anchors: readonly IAutoMovieSoftBodyResolvedAnchor[],
-): void => {
+): void {
   for (const anchor of anchors) {
     const base: number = anchor.particle * 3;
     position[base] = anchor.position.x;
     position[base + 1] = anchor.position.y;
     position[base + 2] = anchor.position.z;
   }
-};
+}
 
 /*
  * Normalize the admitted draught direction with the existing square-root
  * expression, or return zero for no wind.
  */
-const windAxis: (domain: IAutoMovieSoftBodyDomain) => IAutoMovieVector3 = (
-  domain: IAutoMovieSoftBodyDomain,
-): IAutoMovieVector3 => {
+function windAxis(domain: IAutoMovieSoftBodyDomain): IAutoMovieVector3 {
   const wind: IAutoMovieSoftWind | null = domain.wind;
   if (wind === null) return { x: 0, y: 0, z: 0 };
   const length: number = Math.sqrt(
@@ -380,16 +376,16 @@ const windAxis: (domain: IAutoMovieSoftBodyDomain) => IAutoMovieVector3 = (
     y: wind.direction.y / length,
     z: wind.direction.z / length,
   };
-};
+}
 
 /*
  * Evaluate the declared triangle gust at a fixed-clock time with the existing
  * binary64 phase arithmetic.
  */
-const windAcceleration: (
+function windAcceleration(
   domain: IAutoMovieSoftBodyDomain,
   time: number,
-) => number = (domain: IAutoMovieSoftBodyDomain, time: number): number => {
+): number {
   const wind: IAutoMovieSoftWind | null = domain.wind;
   if (wind === null) return 0;
   const cycles: number = wind.gustHz * time;
@@ -397,4 +393,4 @@ const windAcceleration: (
   return (
     wind.acceleration + wind.gustAcceleration * (4 * Math.abs(phase - 0.5) - 1)
   );
-};
+}

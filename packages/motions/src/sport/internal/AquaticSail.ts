@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -46,7 +50,7 @@ export namespace AquaticSail {
     // the other named grips are placed points the crew law already tracks.
     const controls: readonly AquaticSailBounds.IControl[] = (
       ["left", "right"] as const
-    ).flatMap((side: AquaticCrew.Side): AquaticSailBounds.IControl[] => {
+    ).flatMap((side: AutoMovieHumanSide): AquaticSailBounds.IControl[] => {
       const handle: string | undefined =
         side === "left" ? params.leftGrip : params.rightGrip;
       return handle !== undefined &&
@@ -71,8 +75,8 @@ export namespace AquaticSail {
       (site: IAutoMovieAffordance): boolean =>
         site.id === (helm ? "helmDeck" : "crewDeck") && site.kind === "surface",
     );
-    const lead: AquaticCrew.Side = params.side ?? "left";
-    const trail: AquaticCrew.Side = lead === "left" ? "right" : "left";
+    const lead: AutoMovieHumanSide = params.side ?? "left";
+    const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
     const enteredHips: IAutoMovieVector3 = poseBones(
       body,
       entry.pose,
@@ -108,7 +112,10 @@ export namespace AquaticSail {
       y: 0,
       z: 1,
     });
-    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ ...facing, y: 0 });
+    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      ...facing,
+      y: 0,
+    });
     const passing: number =
       2 * body.measure.shankRadius + AutoMovieMotionHumanAuditSkin.BUILT;
 
@@ -139,9 +146,9 @@ export namespace AquaticSail {
     // On a deck a foot rolls on its forefoot for `EASE` before it lifts and
     // after it lands, the heel off and the toes flat (below): it bears there
     // as a pivot, not a flat plant.
-    const rocker = (
+    function rocker(
       window: IAutoMovieMotionHumanContactWindow,
-    ): IAutoMovieMotionHumanContactWindow[] => {
+    ): IAutoMovieMotionHumanContactWindow[] {
       // A short plant (an aborted step's) rolls over at most a third of it
       // at each end, so its flat bearing keeps a third.
       const roll: number = Math.min(
@@ -159,7 +166,7 @@ export namespace AquaticSail {
           ? [{ ...window, kind: "pivot" as const, from: to }]
           : []),
       ];
-    };
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       // A deck foot bears on its held ball (`socket`), which the slip and
       // lift audits read, while its heel rises about it.
@@ -248,17 +255,22 @@ export namespace AquaticSail {
     // radius raises the line upright over it, so it never points into the
     // sailor.
     for (const control of controls) {
-      const find = (id: string | undefined): IAutoMovieAffordance | undefined =>
-        affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
+      function find(id: string | undefined): IAutoMovieAffordance | undefined {
+        return affordances.find(
+          (a: IAutoMovieAffordance): boolean => a.id === id,
+        );
+      }
       const handle: IAutoMovieAffordance | undefined = find(control.handle);
       const lift: IAutoMovieAffordance | undefined = find(handle?.rides);
-      const swing: IAutoMovieAffordance | undefined = find(lift?.rides);
+      const wheel: IAutoMovieAffordance | undefined = find(lift?.rides);
       if (
         lift?.kind !== "hinge" ||
-        swing?.kind !== "wheel" ||
+        wheel?.kind !== "wheel" ||
         carrier.prop.articulate === undefined
       )
         continue;
+      // Bound after narrowing: the hoisted `from` and `aim` below read it.
+      const swing: IAutoMovieAffordance = wheel;
       const parent: IAutoMovieMotionPropDrive | undefined = drives.find(
         (drive: IAutoMovieMotionPropDrive): boolean =>
           drive.articulation === swing.rides,
@@ -272,24 +284,28 @@ export namespace AquaticSail {
         y: AquaticSailBounds.HAND_UP * size,
         z: AquaticSailBounds.HAND_FORE * size,
       });
-      const posed = (
+      function posed(
         state: Readonly<Record<string, number>>,
         id: string,
-      ): IAutoMovieTransform =>
-        carrier.prop.articulate!(state).affordances.find(
+      ): IAutoMovieTransform {
+        return carrier.prop.articulate!(state).affordances.find(
           (a: IAutoMovieAffordance): boolean => a.id === id,
         )!.frame;
-      const heading = (d: IAutoMovieVector3): number =>
-        (Math.atan2(d.x, d.z) * 180) / Math.PI;
-      const elevation = (d: IAutoMovieVector3): number =>
-        (Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI;
-      const from = (
+      }
+      function heading(d: IAutoMovieVector3): number {
+        return (Math.atan2(d.x, d.z) * 180) / Math.PI;
+      }
+      function elevation(d: IAutoMovieVector3): number {
+        return (Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI;
+      }
+      function from(
         state: Readonly<Record<string, number>>,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.subtract(
           posed(state, control.handle).translation,
           posed(state, swing.id).translation,
         );
+      }
 
       // The rest line, the handle's radius and the articulations' senses
       // are read from the model's own posing.
@@ -300,7 +316,7 @@ export namespace AquaticSail {
       const liftSign: number =
         Math.sign(elevation(from({ [lift.id]: 10 })) - elevation(rest)) || 1;
       const restSwing: IAutoMovieTransform = posed({}, swing.id);
-      const aim = (t: number): IAutoMovieVector3 => {
+      function aim(t: number): IAutoMovieVector3 {
         const u: number = t / duration;
         const stride: number = aborted
           ? AquaticCrew.span(u, leadStart, leadEnd) -
@@ -335,7 +351,7 @@ export namespace AquaticSail {
         );
         const level: number = radius ** 2 - d.x ** 2 - d.z ** 2;
         return level > d.y ** 2 ? { ...d, y: Math.sqrt(level) } : d;
-      };
+      }
       drives.push(
         {
           prop: hull.id,

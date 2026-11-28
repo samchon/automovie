@@ -15,8 +15,8 @@ import { RecoveryFeatureChartPreparation } from "./RecoveryFeatureChartPreparati
  * Register feature-prepared charts and their original shared outcome records.
  */
 export function RecoveryAtlasObservationFeatures(
-  context: Parameters<IAutoMovieRecoveryAtlasObservationFeatures.Operation>[0],
-): ReturnType<IAutoMovieRecoveryAtlasObservationFeatures.Operation> {
+  context: IAutoMovieRecoveryAtlasObservationFeatures.IContext,
+): void {
   const {
     input,
     name,
@@ -54,7 +54,7 @@ export function RecoveryAtlasObservationFeatures(
     failedSelectedComponents: Set<string>;
     incrementUnsupported: () => void;
   } = context;
-  const prepared: ReturnType<IAutoMovieRecoveryFeatureChartPreparation.Operation> =
+  const prepared: IAutoMovieRecoveryFeatureChartPreparation.IResult =
     RecoveryFeatureChartPreparation({
       name,
       verticesMm: positions,
@@ -67,7 +67,7 @@ export function RecoveryAtlasObservationFeatures(
       featureEdges: featureEdges.map(
         (
           edge: (typeof featureEdges)[number],
-        ): Parameters<IAutoMovieRecoveryFeatureChartPreparation.Operation>[0]["featureEdges"][number] => ({
+        ): IAutoMovieRecoveryFeatureChartPreparation.IInput["featureEdges"][number] => ({
           a: slots.get(edge.from)!,
           b: slots.get(edge.to)!,
           sourceEdge: edge.sourceEdge,

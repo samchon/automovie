@@ -18,9 +18,9 @@ import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 export function readVideoSceneCuts(
   report: string,
 ): IAutoMovieCaptureVideoSource["cuts"] {
-  const cuts: { seconds: number; score: number }[] = [];
-  let frame: { header: string; values: Map<string, string> } | null = null;
-  const close: () => void = (): void => {
+  const cuts: IReadVideoSceneCutsCut[] = [];
+  let frame: IReadVideoSceneCutsFrame | null = null;
+  function close(): void {
     if (frame === null) return;
     const header: RegExpExecArray | null = /pts_time:(\S+)/u.exec(frame.header);
     const time: string | undefined =
@@ -36,7 +36,7 @@ export function readVideoSceneCuts(
         `The scene-cut report's frame "${frame.header}" has no readable time and score`,
       );
     cuts.push({ seconds: Number(time), score: Number(scored) });
-  };
+  }
   for (const line of report.split(/\r?\n/u)) {
     const text: string = line.trim();
     if (text.startsWith("frame:")) {
@@ -56,3 +56,13 @@ export function readVideoSceneCuts(
  * A decimal number as the `metadata` filter prints one.
  */
 const DECIMAL: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
+
+interface IReadVideoSceneCutsCut {
+  seconds: number;
+  score: number;
+}
+
+interface IReadVideoSceneCutsFrame {
+  header: string;
+  values: Map<string, string>;
+}

@@ -92,11 +92,7 @@ export function HumanQuadraticPolish(
   /*
    * Keep the original subtraction order in both fixed-row right-hand sides.
    */
-  const subtract: (out: Float64Array, r: number, multiplier: number) => void = (
-    out: Float64Array,
-    r: number,
-    multiplier: number,
-  ): void => {
+  function subtract(out: Float64Array, r: number, multiplier: number): void {
     const single: number = s.singleton[r]!;
     if (single >= 0)
       out[s.cols[single]!] =
@@ -106,17 +102,14 @@ export function HumanQuadraticPolish(
       for (let a: number = s.start[r]!; a < end; ++a)
         out[s.cols[a]!] = out[s.cols[a]!]! - s.vals[a]! * multiplier;
     }
-  };
+  }
 
   // The right-hand side: -q̄ less the fixed multipliers' rows.
   const rhs: Float64Array = work.transpose;
   for (let i: number = 0; i < s.n; ++i) rhs[i] = -s.q[i]!;
   for (let r: number = 0; r < s.m; ++r)
     if (fixed[r] !== 0) subtract(rhs, r, fixed[r]!);
-  const dot: (r: number, v: Float64Array) => number = (
-    r: number,
-    v: Float64Array,
-  ): number => {
+  function dot(r: number, v: Float64Array): number {
     let out: number = 0;
     const single: number = s.singleton[r]!;
     if (single >= 0) return 0 + s.vals[single]! * v[s.cols[single]!]!;
@@ -124,7 +117,7 @@ export function HumanQuadraticPolish(
     for (let a: number = s.start[r]!; a < end; ++a)
       out += s.vals[a]! * v[s.cols[a]!]!;
     return out;
-  };
+  }
 
   // The regularised KKT system [P̄ + δI, Āᵀ; Ā, -δI] [Δx; Δy] = [r₁; r₂],
   // reduced: Δy = (Ā Δx - r₂) / δ.
@@ -134,7 +127,7 @@ export function HumanQuadraticPolish(
   const r2: Float64Array = work.rows;
   for (let j: number = 0; j < bound.length; ++j) r2[j] = bound[j]!;
   const dx: Float64Array = work.curvature;
-  const step: () => void = (): void => {
+  function step(): void {
     active.forEach((r: number, j: number): void => {
       const residual: number = r2[j]!;
       const single: number = s.singleton[r]!;
@@ -152,7 +145,7 @@ export function HumanQuadraticPolish(
     active.forEach((r: number, j: number): void => {
       fixed[r] = fixed[r]! + (dot(r, dx) - r2[j]!) / delta;
     });
-  };
+  }
   step();
 
   // Iterative refinement toward the unregularised system.
@@ -171,23 +164,7 @@ export function HumanQuadraticPolish(
   const aty: Float64Array = work.transpose;
   aty.fill(0);
   for (let r: number = 0; r < s.m; ++r) {
-    let v: number = 0;
-    const multiplier: number = fixed[r]!;
-    const single: number = s.singleton[r]!;
-    if (single >= 0) {
-      const index: number = s.cols[single]!;
-      const coefficient: number = s.vals[single]!;
-      v += coefficient * xs[index]!;
-      aty[index] = aty[index]! + coefficient * multiplier;
-    } else {
-      const end: number = s.start[r + 1]!;
-      for (let a: number = s.start[r]!; a < end; ++a) {
-        const index: number = s.cols[a]!;
-        const coefficient: number = s.vals[a]!;
-        v += coefficient * xs[index]!;
-        aty[index] = aty[index]! + coefficient * multiplier;
-      }
-    }
+    const v: number = Work.constraintProductRow(s, r, xs, fixed[r]!, aty);
     work.rows[r] = v;
     zs[r] = s.weight[r]! < 0 ? Math.min(s.hi[r]!, Math.max(s.lo[r]!, v)) : v;
   }

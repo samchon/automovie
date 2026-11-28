@@ -1,14 +1,12 @@
-import type { AutoMovieArchetypeAtm } from "../AutoMovieArchetypeAtm";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core/index";
-import { ServiceCabinet } from "./ServiceCabinet";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeAtm } from "../AutoMovieArchetypeAtm";
 import type { AutoMovieArchetypeMachine } from "../AutoMovieArchetypeMachine";
+import { ServiceCabinet } from "./ServiceCabinet";
 
 /*
  * A cash machine with a shelf, keypad button, card, cash and receipt sockets
@@ -29,7 +27,10 @@ import type { AutoMovieArchetypeMachine } from "../AutoMovieArchetypeMachine";
 export function createAtm(
   params: AutoMovieArchetypeAtm.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeAtm.Affordance, AutoMovieArchetypeAtm.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeAtm.Affordance,
+  AutoMovieArchetypeAtm.Dimension
+> {
   const cabinet: ServiceCabinet.ICabinet<AutoMovieArchetypeAtm.Affordance> =
     ServiceCabinet.begin("atm", "cash machine", "#b3202a", params, seed);
   fascia(cabinet.builder, cabinet.width, cabinet.depth);

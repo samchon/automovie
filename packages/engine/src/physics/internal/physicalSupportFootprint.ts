@@ -7,9 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
+import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
+import { physicalShapeGjkSolid } from "./physicalShapeGjkSolid";
 import { physicalSupportPoint } from "./physicalSupportPoint";
 
 /*
@@ -30,9 +32,7 @@ import { physicalSupportPoint } from "./physicalSupportPoint";
  */
 export function physicalSupportFootprint(
   profile: IAutoMoviePhysicalProfile,
-  poses:
-    | ReadonlyMap<string, AutoMovieEngineXpbdBody>
-    | Readonly<Record<string, IAutoMovieRigidTransform>>,
+  poses: physicalSupportFootprint.PoseLookup,
   limb: IAutoMovieFootfallPattern["limbs"][number],
   floor: number,
 ): IAutoMovieVector3[] {
@@ -45,13 +45,10 @@ export function physicalSupportFootprint(
   const heights: number[] = [];
   for (const segment of profile.segments) {
     if (!carriers.includes(segment.bone)) continue;
-    const pose: IAutoMovieRigidTransform | undefined = poseOf(
-      poses,
-      segment.bone,
-    );
+    const pose: IAutoMovieRigidTransform | undefined = poses(segment.bone);
     if (!pose) continue;
     for (const shape of physicalSupportFootprint.colliders(segment)) {
-      const corners: IAutoMovieVector3[] | undefined =
+      const corners: readonly IAutoMovieVector3[] | undefined =
         physicalSupportFootprint.corners(shape);
       if (corners)
         for (const point of corners) {
@@ -60,10 +57,9 @@ export function physicalSupportFootprint(
           heights.push(world.y);
         }
       else {
-        const box: ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> = physicalShapeBoundsImplementation.physicalShapeBounds(
-          pose,
-          shape,
-        );
+        const box: ReturnType<
+          typeof physicalShapeBoundsImplementation.physicalShapeBounds
+        > = physicalShapeBoundsImplementation.physicalShapeBounds(pose, shape);
         for (const x of [box.min.x, box.max.x])
           for (const z of [box.min.z, box.max.z]) {
             out.push({ x, y: floor, z });
@@ -84,6 +80,39 @@ export function physicalSupportFootprint(
  */
 export namespace physicalSupportFootprint {
   /*
+   * The public pose contracts live on their published owner so public
+   * signatures never name this private module.
+   */
+  export type PoseLookup = AutoMovieEnginePhysicalBalanceTypes.PoseLookup;
+
+  export type PoseSource = AutoMovieEnginePhysicalBalanceTypes.PoseSource;
+
+  /*
+   * Old complete records and native body maps are admitted at the public
+   * boundary. A readonly map may be a structural adapter, so it is recognized by
+   * its callable `get` rather than by `instanceof Map`.
+   */
+  export function lookup(source: PoseSource): PoseLookup {
+    if (typeof source === "function") return source;
+    if (isMap(source)) return native(source);
+    return (bone: string): IAutoMovieRigidTransform | undefined => source[bone];
+  }
+
+  export function native(
+    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
+  ): PoseLookup {
+    return (bone: string): IAutoMovieRigidTransform | undefined => {
+      const body: AutoMovieEngineXpbdBody | undefined = segments.get(bone);
+      return body === undefined
+        ? undefined
+        : {
+            position: body.translation(),
+            rotation: body.rotation(),
+          };
+    };
+  }
+
+  /*
    * Whether a limb is grounded: a point of one of its contact carriers'
    * colliders lies within the contact skin of the floor, `LIFT` above it
    * (`AutoMovieEnginePhysicalStanceBalance.LIFT`). A foot rolled onto an edge is grounded; a
@@ -97,24 +126,22 @@ export namespace physicalSupportFootprint {
    */
   export function grounded(
     profile: IAutoMoviePhysicalProfile,
-    poses:
-      | ReadonlyMap<string, AutoMovieEngineXpbdBody>
-      | Readonly<Record<string, IAutoMovieRigidTransform>>,
+    poses: physicalSupportFootprint.PoseLookup,
     limb: IAutoMovieFootfallPattern["limbs"][number],
     floor: number,
   ): boolean {
     const carriers: readonly string[] = limb.contacts ?? [limb.bone];
     return profile.segments.some((segment: IAutoMoviePhysicalSegment) => {
       if (!carriers.includes(segment.bone)) return false;
-      const pose: IAutoMovieRigidTransform | undefined = poseOf(
-        poses,
-        segment.bone,
-      );
+      const pose: IAutoMovieRigidTransform | undefined = poses(segment.bone);
       return (
         pose !== undefined &&
         colliders(segment).some(
           (shape: IAutoMoviePhysicalShape): boolean =>
-            physicalShapeBoundsImplementation.physicalShapeBoundsLowest(pose, shape) <=
+            physicalShapeBoundsImplementation.physicalShapeBoundsLowest(
+              pose,
+              shape,
+            ) <=
             floor + AutoMovieEnginePhysicalStanceBalance.LIFT,
         )
       );
@@ -142,48 +169,23 @@ export namespace physicalSupportFootprint {
    */
   export function corners(
     shape: IAutoMoviePhysicalShape,
-  ): IAutoMovieVector3[] | undefined {
-    if (shape.kind === "hull")
-      return shape.points.map(
-        (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          physicalSupportPoint(shape.transform, point),
-      );
-    if (shape.kind === "box")
-      return [-1, 1].flatMap((x: number): IAutoMovieVector3[] =>
-        [-1, 1].flatMap((y: number): IAutoMovieVector3[] =>
-          [-1, 1].map(
-            (z: number): IAutoMovieVector3 =>
-              physicalSupportPoint(shape.transform, {
-                x: x * shape.halfExtents.x,
-                y: y * shape.halfExtents.y,
-                z: z * shape.halfExtents.z,
-              }),
-          ),
-        ),
-      );
+  ): readonly IAutoMovieVector3[] | undefined {
+    if (shape.kind === "box" || shape.kind === "hull")
+      return physicalShapeGjkSolid(LOCAL, shape).points;
     return undefined;
   }
 }
 
-/*
- * A segment's pose from native bodies or fixed transforms.
- */
-function poseOf(
-  poses:
-    | ReadonlyMap<string, AutoMovieEngineXpbdBody>
-    | Readonly<Record<string, IAutoMovieRigidTransform>>,
-  bone: string,
-): IAutoMovieRigidTransform | undefined {
-  if (poses instanceof Map) {
-    const rigid: AutoMovieEngineXpbdBody | undefined = (
-      poses as ReadonlyMap<string, AutoMovieEngineXpbdBody>
-    ).get(bone);
-    return rigid
-      ? {
-          position: rigid.translation(),
-          rotation: rigid.rotation(),
-        }
-      : undefined;
-  }
-  return (poses as Readonly<Record<string, IAutoMovieRigidTransform>>)[bone];
+function isMap(
+  source: Exclude<
+    physicalSupportFootprint.PoseSource,
+    physicalSupportFootprint.PoseLookup
+  >,
+): source is ReadonlyMap<string, AutoMovieEngineXpbdBody> {
+  return typeof source.get === "function";
 }
+
+const LOCAL: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};

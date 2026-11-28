@@ -1,22 +1,32 @@
 import { AutoMovieArchetypeKeyboard } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanSeat, AutoMovieMotionHumanObject } from "@automovie/motions";
+import {
+  type AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanSeat,
+} from "@automovie/motions";
 
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
-/** A keyboard whose home row stands at standing elbow height a forearm and half a hand ahead of the shoulders, its typist's side toward the body. */
-const keyboard = (a: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanProp => {
-  const board: ReturnType<typeof AutoMovieArchetypeKeyboard.create> = AutoMovieArchetypeKeyboard.create({
-    kind: "keyboard",
-  });
+/**
+ * A keyboard whose home row stands at standing elbow height a forearm and half
+ * a hand ahead of the shoulders, its typist's side toward the body.
+ */
+function keyboard(a: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanProp {
+  const board: ReturnType<typeof AutoMovieArchetypeKeyboard.create> =
+    AutoMovieArchetypeKeyboard.create({
+      kind: "keyboard",
+    });
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     { x: 0, y: 1, z: 0 },
     180,
@@ -38,40 +48,44 @@ const keyboard = (a: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanProp => {
     ),
     rotation: turn,
   });
-};
+}
 
 /** A chair under the body: its popliteal height, 0.1 m behind the heels. */
-const seat = (a: IAutoMovieMotionHumanBody): object => ({
-  at: {
-    x: 0,
-    y: AutoMovieMotionHumanSeat.seated.popliteal(a),
-    z: a.rest.get("leftFoot")!.z - 0.1,
-  },
-  yaw: 0,
-  depth: 0.45,
-});
+function seat(a: IAutoMovieMotionHumanBody): object {
+  return {
+    at: {
+      x: 0,
+      y: AutoMovieMotionHumanSeat.seated.popliteal(a),
+      z: a.rest.get("leftFoot")!.z - 0.1,
+    },
+    yaw: 0,
+    depth: 0.45,
+  };
+}
 
 /** Sitting down on the chair for half a second. */
-const sitting = (
+function sitting(
   a: IAutoMovieMotionHumanBody,
   params: object = {},
-): IAutoMovieMotionHumanChain =>
-  S.chain().act("sit", { seat: seat(a), hold: 0.5, ...params });
+): AutoMovieMotionHumanChain {
+  return S.chain().act("sit", { seat: seat(a), hold: 0.5, ...params });
+}
 
 /**
  * The stages of the laws that reshape the body where it stands: looking,
  * gesturing, resting the hands, bracing, bending, crouching, kneeling, lying
- * down, moving across supports, getting up from the floor, sitting,
- * shifting on a seat, rising and typing.
+ * down, moving across supports, getting up from the floor, sitting, shifting on
+ * a seat, rising and typing.
  *
- * A look and a pointing gesture aim at a point 1 m to the side and 2 m ahead
- * at shoulder height. A bend reaches for a point 0.15 m to the hand's side,
- * at the heights and distances of the everyday captures: 0.6 shanks above
- * the ankle 0.45 m ahead for a stoop, 0.2 shanks 0.3 m ahead for a semi
- * squat, and the floor 0.3 m ahead for a squat. The chair is as high as the
- * body's popliteal height, with a 0.5 m backrest for the row that leans back
- * (a backless seat gives nothing to lean on, and the law refuses it). The keyboard stands at standing elbow height a
- * forearm and half a hand ahead of the shoulders (ANSI/HFES 100-2007).
+ * A look and a pointing gesture aim at a point 1 m to the side and 2 m ahead at
+ * shoulder height. A bend reaches for a point 0.15 m to the hand's side, at the
+ * heights and distances of the everyday captures: 0.6 shanks above the ankle
+ * 0.45 m ahead for a stoop, 0.2 shanks 0.3 m ahead for a semi squat, and the
+ * floor 0.3 m ahead for a squat. The chair is as high as the body's popliteal
+ * height, with a 0.5 m backrest for the row that leans back (a backless seat
+ * gives nothing to lean on, and the law refuses it). The keyboard stands at
+ * standing elbow height a forearm and half a hand ahead of the shoulders
+ * (ANSI/HFES 100-2007).
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the family and every staging choice with its source.
  * @evidence contracts/development/design.md#principled-representation One stage per law, keyed by the law's name, each asking the row for the parameters it can set.

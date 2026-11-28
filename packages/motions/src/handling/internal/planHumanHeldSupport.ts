@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -32,10 +32,10 @@ import type {
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -115,7 +115,10 @@ export function planHumanHeldSupport(
     { x: 0, y: 0, z: 0 },
     AutoMovieEngineVector3.add(
       palm.point,
-      AutoMovieEngineVector3.scale(palm.forward, AutoMovieEngineVector3.length(palm.point)),
+      AutoMovieEngineVector3.scale(
+        palm.forward,
+        AutoMovieEngineVector3.length(palm.point),
+      ),
     ),
   ].map(
     (contact: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
@@ -123,18 +126,23 @@ export function planHumanHeldSupport(
       bound: AutoMovieMotionHumanAuditSkin.BUILT,
     }),
   );
-  const tool = (hand: IAutoMovieResolvedBone): IAutoMovieRigidTransform => ({
-    position: AutoMovieEngineVector3.add(
-      hand.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        hand.worldRotation,
-        AutoMovieEngineVector3.add(socket, held.frame.position),
+  function tool(hand: IAutoMovieResolvedBone): IAutoMovieRigidTransform {
+    return {
+      position: AutoMovieEngineVector3.add(
+        hand.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          hand.worldRotation,
+          AutoMovieEngineVector3.add(socket, held.frame.position),
+        ),
       ),
-    ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(hand.worldRotation, held.frame.rotation),
-    ),
-  });
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          hand.worldRotation,
+          held.frame.rotation,
+        ),
+      ),
+    };
+  }
   const at: IAutoMovieMotionHumanPosture = lead.posture(span.ready);
   const presented: IAutoMoviePose = resolveHumanPosture(body, at);
   const visible: ReturnType<typeof poseBones> = poseBones(body, presented);
@@ -154,16 +162,13 @@ export function planHumanHeldSupport(
     at,
     other,
   );
-  const goal: (
+  function goal(
     used: IAutoMovieMotionHumanGrasp.ITarget,
     turn: number,
     tilt: number,
-  ) => IAutoMovieMotionHumanHand.IWrist = (
-    used: IAutoMovieMotionHumanGrasp.ITarget,
-    turn: number,
-    tilt: number,
-  ): IAutoMovieMotionHumanHand.IWrist =>
-    placed(HumanGrasp.around(used, turn), tilt);
+  ): IAutoMovieMotionHumanHand.IWrist {
+    return placed(HumanGrasp.around(used, turn), tilt);
+  }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
   const supportBone: AutoMovieHumanoidBone = `${other}Hand`;
   const supportArm: ReadonlySet<string> = new Set([
@@ -176,10 +181,14 @@ export function planHumanHeldSupport(
     body,
     demand,
   );
-  const palmPoint = (
+  function palmPoint(
     hand: IAutoMovieMotionHumanHand.IWrist,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(hand.point, AutoMovieEngineQuaternion.rotateVector(hand.rotation, palm.point));
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      hand.point,
+      AutoMovieEngineQuaternion.rotateVector(hand.rotation, palm.point),
+    );
+  }
   let selected: IPlanHumanHeldSupportSelected | undefined;
   for (const { grip, station, tilt, turns } of heldSupportGrip.stations(
     used,
@@ -207,7 +216,8 @@ export function planHumanHeldSupport(
       if (gap > AutoMovieMotionHumanAuditSkin.BUILT) continue;
       const miss: number =
         AutoMovieEngineVector3.distance(reached.point, target.point) +
-        ((AutoMovieEngineQuaternion.angle(reached.rotation, target.rotation) * Math.PI) /
+        ((AutoMovieEngineQuaternion.angle(reached.rotation, target.rotation) *
+          Math.PI) /
           180) *
           body.measure.hand;
 
@@ -238,14 +248,24 @@ export function planHumanHeldSupport(
       const separation: number = Math.min(
         ...support.flatMap((a: heldSupportGrip.IMaterial): number[] =>
           holding.map((b: heldSupportGrip.IMaterial): number =>
-            AutoMovieEnginePhysics.physicalShapePairDistance(a.pose, a.shape, b.pose, b.shape),
+            AutoMovieEnginePhysics.physicalShapePairDistance(
+              a.pose,
+              a.shape,
+              b.pose,
+              b.shape,
+            ),
           ),
         ),
       );
       const toolGap: number = Math.min(
         ...support.flatMap((a: heldSupportGrip.IMaterial): number[] =>
           used.colliders.map((b): number =>
-            AutoMovieEnginePhysics.physicalShapePairDistance(a.pose, a.shape, b.frame, b.shape),
+            AutoMovieEnginePhysics.physicalShapePairDistance(
+              a.pose,
+              a.shape,
+              b.frame,
+              b.shape,
+            ),
           ),
         ),
       );
@@ -318,9 +338,15 @@ export function planHumanHeldSupport(
   const relative: IAutoMovieMotionHumanHand.IWrist = {
     point: AutoMovieEngineQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(chosen.wrist.point, presentedTool.position),
+      AutoMovieEngineVector3.subtract(
+        chosen.wrist.point,
+        presentedTool.position,
+      ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, chosen.wrist.rotation),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      inverse,
+      chosen.wrist.rotation,
+    ),
   };
   const fingers: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(
@@ -337,12 +363,13 @@ export function planHumanHeldSupport(
     { name: "supportRelax", seconds: span.relax },
     { name: "supportEnd", seconds: span.end },
   ]);
-  const weight = (seconds: number): number =>
-    gesture.envelope(
+  function weight(seconds: number): number {
+    return gesture.envelope(
       ["supportStart", "supportReady"],
       ["supportRelax", "supportEnd"],
       seconds,
     );
+  }
   const digits: IAutoMovieMotionHumanPrimitive = {
     channels: [`${other}Hand`],
     reads: [`${other}Hand`],
@@ -397,9 +424,15 @@ export function planHumanHeldSupport(
       return {
         point: AutoMovieEngineVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, relative.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            relative.point,
+          ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, relative.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          relative.rotation,
+        ),
         contact: palm.point,
         limits,
         bend: HumanFrame.point(

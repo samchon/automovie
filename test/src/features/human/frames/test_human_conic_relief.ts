@@ -8,19 +8,26 @@ import type {
  * The compact relief forms against closed forms, on made nets.
  *
  * Scenarios:
- * 1. A half of 3 rows by 4 stored columns whose height is `100 a + b` expands to 3 by 7 with `100 a + min(b, 6 - b)` at row `a`,
- *    column `b`: the middle column once, the others on both sides, rows in place.
+ *
+ * 1. A half of 3 rows by 4 stored columns whose height is `100 a + b` expands to 3
+ *    by 7 with `100 a + min(b, 6 - b)` at row `a`, column `b`: the middle
+ *    column once, the others on both sides, rows in place.
  * 2. `mirrored` refuses an even column count and a half of the wrong length.
- * 3. A twin of a 5 by 6 net whose height is `100 a + b` holds `100 a + (5 - b)`: columns reversed, rows kept; it carries its own name,
- *    window and directions and the original's stations, rows and columns.
- * 4. Reflection is an involution and fixes a mirrored net: the twin's twin is the original, and a mirrored net's twin holds the net's
- *    own heights.
- * 5. `list` resolves a twin by the name of a net before it and refuses one that names a later net; `stored` gives the half's length for
- *    a mirrored net, none for a twin and every height for a net written whole. A twin of a fixed cast given a turning direction is refused.
+ * 3. A twin of a 5 by 6 net whose height is `100 a + b` holds `100 a + (5 - b)`:
+ *    columns reversed, rows kept; it carries its own name, window and
+ *    directions and the original's stations, rows and columns.
+ * 4. Reflection is an involution and fixes a mirrored net: the twin's twin is the
+ *    original, and a mirrored net's twin holds the net's own heights.
+ * 5. `list` resolves a twin by the name of a net before it and refuses one that
+ *    names a later net; `stored` gives the half's length for a mirrored net,
+ *    none for a twin and every height for a net written whole. A twin of a
+ *    fixed cast given a turning direction is refused.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `mirrored`, `twin`, `list` and `stored` of `AutoMovieHumanConicRelief`.
  * @evidence contracts/development/testing.md#independent-expectations Every expected height is the closed form of its row and column, written here and not computed by the helper.
- * @evidence contracts/development/common.md#meaningful-documentation A half net expands symmetrically, a twin reverses columns, two reflections restore the net, and unresolved or malformed references are refused.
+ * @evidence contracts/development/testing.md#distinguishing-cases Heights that differ in every row and column tell a column reversal from a row reversal and the middle column from its neighbours; an asymmetric 5 by 6 net tells a twin from its original.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on made numbers, reached by `--include human_conic_relief`, with no reference body or figure.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists each scenario with the closed form it is checked against.
  */
 export function test_human_conic_relief(): void {
   const failures: string[] = [];
@@ -141,8 +148,11 @@ export function test_human_conic_relief(): void {
   };
   same(
     "twin of a mirrored net",
-    R.twin(median, { name: "median.twin", phases: { start: -1, end: 1 }, axis: [1, 0, 0] })
-      .heights,
+    R.twin(median, {
+      name: "median.twin",
+      phases: { start: -1, end: 1 },
+      axis: [1, 0, 0],
+    }).heights,
     full,
   );
 

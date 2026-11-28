@@ -10,11 +10,14 @@ import {
  * A narrow test request never degrades into the default full selection.
  *
  * Scenarios:
+ *
  * 1. Empty argv, repeated groups, multiple terms, and equals forms preserve the
- *    complete request; every blank, valueless, unknown, or positional token fails.
+ *    complete request; every blank, valueless, unknown, or positional token
+ *    fails.
  * 2. Include and exclude terms each match a synthetic basename, and their final
  *    intersection must retain a scenario without changing substring semantics.
- *    Default candidates apply before sharding and yield to an explicit include.
+ *    Default candidates apply before sharding and yield to an explicit
+ *    include.
  * 3. Invalid argv never reaches discovery; valid discovery admits no module and
  *    returns an execution filter for exactly the frozen selected basenames.
  * 4. Empty discovery and discovery failure cannot produce an execution filter.
@@ -110,7 +113,9 @@ export async function test_workspace_scenario_selection(): Promise<void> {
     ],
     [names[0]],
   );
-  const defaultCandidate = (name: string): boolean => name === names[1];
+  function defaultCandidate(name: string): boolean {
+    return name === names[1];
+  }
   TestValidator.equals(
     "default candidates precede sharding and accept exclusions of other names",
     [
@@ -217,7 +222,11 @@ export async function test_workspace_scenario_selection(): Promise<void> {
       pool,
     ),
   ]);
-  TestValidator.equals("first slice of two", slices[0], ["a.ts", "c.ts", "e.ts"]);
+  TestValidator.equals("first slice of two", slices[0], [
+    "a.ts",
+    "c.ts",
+    "e.ts",
+  ]);
   TestValidator.equals("second slice of two", slices[1], ["b.ts", "d.ts"]);
   TestValidator.equals(
     "one slice keeps the whole selection",

@@ -1,5 +1,5 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageAtlatl } from "../AutoMovieArchetypeStageAtlatl";
-import { type AutoMovieArchetype } from "../../core/index";
 import { LongImplementDraw } from "./LongImplementDraw";
 import { Throwers } from "./Throwers";
 

@@ -11,10 +11,10 @@ import {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
-import { renderDigest } from "./renderDigest";
-import { compareRenderIds } from "./compareRenderIds";
 import { AutoMovieEngineRenderMetrics } from "../AutoMovieEngineRenderMetrics";
 import { AutoMovieEngineRenderReportMaxContributors } from "../AutoMovieEngineRenderReportMaxContributors";
+import { compareRenderIds } from "./compareRenderIds";
+import { renderDigest } from "./renderDigest";
 
 /*
  * Check one inventory against one declared budget and produce the bounded
@@ -36,7 +36,7 @@ import { AutoMovieEngineRenderReportMaxContributors } from "../AutoMovieEngineRe
  * fluid cost, and a report that said `within` would be the exact false
  * capability claim this evidence exists to prevent.
  *
- * A budget limit that is negative, fractional or non-finite is an authoring
+ * A budget limit that is negative or fractional is an authoring
  * mistake and throws, rather than becoming a budget that can never be met.
  *
  * An `over` finding names somewhere the author can actually go. The limit is
@@ -66,12 +66,12 @@ export function evaluateRenderBudget(
     props.maxContributors ?? AutoMovieEngineRenderReportMaxContributors;
   if (limit < 1)
     throw new Error(
-      `render report contributor bound must be a positive safe integer, but was ${limit}`,
+      `render report contributor bound must be at least 1, but was ${limit}`,
     );
   for (const [metric, value] of Object.entries(budget?.limits ?? {}))
     if (value < 0)
       throw new Error(
-        `render budget limit for "${metric}" must be a safe integer at or above zero, but was ${value}`,
+        `render budget limit for "${metric}" must be at or above zero, but was ${value}`,
       );
 
   const gaps: Map<AutoMovieRenderMetric, IAutoMovieRenderAnalysisGap> = new Map(
@@ -154,19 +154,7 @@ export function evaluateRenderBudget(
   };
 }
 
-const evaluate: (props: {
-  metric: AutoMovieRenderMetric;
-  inventory: IAutoMovieRenderInventory;
-  budget: IAutoMovieRenderBudget | null;
-  gap: IAutoMovieRenderInventory["gaps"][number] | undefined;
-  limit: number;
-}) => IAutoMovieRenderFinding = (props: {
-  metric: AutoMovieRenderMetric;
-  inventory: IAutoMovieRenderInventory;
-  budget: IAutoMovieRenderBudget | null;
-  gap: IAutoMovieRenderInventory["gaps"][number] | undefined;
-  limit: number;
-}): IAutoMovieRenderFinding => {
+function evaluate(props: IEvaluateProps): IAutoMovieRenderFinding {
   const {
     metric,
     inventory,
@@ -255,7 +243,7 @@ const evaluate: (props: {
         ? `"${metric}" measures ${measured} against a limit of ${declared}; the inventory attributed none of it to an editable owner, so raise the limit deliberately or reduce the whole scene${passed}`
         : `"${metric}" measures ${measured} against a limit of ${declared}, ${measured - declared} over; the largest owner is "${dominant.owner}" at ${dominant.cost}, edited at ${dominant.source}${passed}`,
   };
-};
+}
 
 /*
  * The dominant owners of one metric, what the report leaves unnamed, and what
@@ -281,25 +269,11 @@ const evaluate: (props: {
  * not change: a resident cost is allocated once and reused by every pass, so no
  * pass row exists to outrank the drawable that owns it.
  */
-const rank: (
+function rank(
   inventory: IAutoMovieRenderInventory,
   metric: AutoMovieRenderMetric,
   limit: number,
-) => {
-  contributors: IAutoMovieRenderContributor[];
-  omittedContributors: number;
-  omittedCost: number;
-  passes: { cost: number; dominant: IAutoMovieRenderContributor } | null;
-} = (
-  inventory: IAutoMovieRenderInventory,
-  metric: AutoMovieRenderMetric,
-  limit: number,
-): {
-  contributors: IAutoMovieRenderContributor[];
-  omittedContributors: number;
-  omittedCost: number;
-  passes: { cost: number; dominant: IAutoMovieRenderContributor } | null;
-} => {
+): IRankResult {
   const totals: Map<string, IAutoMovieRenderContributor> = new Map<
     string,
     IAutoMovieRenderContributor
@@ -331,15 +305,12 @@ const rank: (
       });
     else current.cost += entry.cost;
   }
-  const order: (
+  function order(
     left: IAutoMovieRenderContributor,
     right: IAutoMovieRenderContributor,
-  ) => number = (
-    left: IAutoMovieRenderContributor,
-    right: IAutoMovieRenderContributor,
-  ): number =>
-    right.cost - left.cost ||
-    compareRenderIds(left.owner, right.owner);
+  ): number {
+    return right.cost - left.cost || compareRenderIds(left.owner, right.owner);
+  }
   const ordered: IAutoMovieRenderContributor[] = [...totals.values()].sort(
     order,
   );
@@ -373,4 +344,24 @@ const rank: (
     passes:
       passCost === 0 ? null : { cost: passCost, dominant: orderedPasses[0]! },
   };
-};
+}
+
+interface IEvaluateProps {
+  metric: AutoMovieRenderMetric;
+  inventory: IAutoMovieRenderInventory;
+  budget: IAutoMovieRenderBudget | null;
+  gap: IAutoMovieRenderInventory["gaps"][number] | undefined;
+  limit: number;
+}
+
+interface IRankResultPasses {
+  cost: number;
+  dominant: IAutoMovieRenderContributor;
+}
+
+interface IRankResult {
+  contributors: IAutoMovieRenderContributor[];
+  omittedContributors: number;
+  omittedCost: number;
+  passes: IRankResultPasses | null;
+}

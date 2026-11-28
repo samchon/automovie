@@ -4,7 +4,6 @@ import {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   type IAutoMovieValidatePose,
-  type IAutoMovieViolationCollector,
   type IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
@@ -17,14 +16,18 @@ import { validateTransformScalars } from "./validateTransformScalars";
  * Admit skeleton identity, optional root transform, duplicate/undeclared joint
  * bones and effective rig/default ROM.
  */
-export function validatePose<Sink extends IAutoMovieViolationAppendRotationSink>(
-  props: IAutoMovieValidatePose.IInjectedProps<Sink>,
-): Sink;
+export function validatePose<
+  Sink extends IAutoMovieViolationAppendRotationSink,
+>(props: IAutoMovieValidatePose.IInjectedProps<Sink>): Sink;
 export function validatePose(
-  props: IAutoMovieValidatePose.IProps,
-): IAutoMovieViolationCollector;
+  props: IAutoMovieValidatePose.IInput & {
+    collector?: AutoMovieEngineViolationCollector;
+  },
+): AutoMovieEngineViolationCollector;
 export function validatePose(
-  props: IAutoMovieValidatePose.IInjectedProps<IAutoMovieViolationAppendRotationSink> | IAutoMovieValidatePose.IProps,
+  props: IAutoMovieValidatePose.IInput & {
+    collector?: IAutoMovieViolationAppendRotationSink;
+  },
 ): IAutoMovieViolationAppendRotationSink {
   const path: string = props.path ?? "$input";
   const collector: IAutoMovieViolationAppendRotationSink =

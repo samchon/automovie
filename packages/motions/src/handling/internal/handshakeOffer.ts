@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -120,19 +120,24 @@ export namespace handshakeOffer {
     drop: number,
     pump: number,
   ): IShape {
-    const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+    function radians(degrees: number): number {
+      return (degrees * Math.PI) / 180;
+    }
     const slope: number = radians(90 - SHOULDER - ELBOW);
     const offered: number = radians(SHOULDER);
     const limit: number = reach(upper, higher);
 
     // The shared turn with the higher upper arm lowered by `lowered`.
-    const turn = (lowered: number): number => {
+    function turn(lowered: number): number {
       const left: number =
         drop - upper * (Math.cos(offered - lowered) - Math.cos(offered));
-      const excess = (turned: number): number =>
-        higher * Math.sin(slope + turned) -
-        lower * Math.sin(slope - turned) -
-        left;
+      function excess(turned: number): number {
+        return (
+          higher * Math.sin(slope + turned) -
+          lower * Math.sin(slope - turned) -
+          left
+        );
+      }
       if (excess(0) >= 0) return 0;
       const steepest: number = Math.PI / 2 - slope;
       return AutoMovieEngineMath.bracketedBisection(
@@ -141,9 +146,9 @@ export namespace handshakeOffer {
         steepest,
         steepest / 2 ** 50,
       );
-    };
+    }
     // Whether the higher palm stays within reach at the bottom of the pump.
-    const fits = (lowered: number): boolean => {
+    function fits(lowered: number): boolean {
       const turned: number = turn(lowered);
       return (
         Math.hypot(
@@ -154,7 +159,7 @@ export namespace handshakeOffer {
             pump,
         ) <= limit
       );
-    };
+    }
     const lowered: number = fits(0)
       ? 0
       : !fits(offered)
@@ -223,7 +228,7 @@ export namespace handshakeOffer {
       side,
       pump,
     );
-    if (tried.kind === "met") return tried.meeting;
+    if (tried.success) return tried.meeting;
     throw handshakeReach.refusal(
       a,
       b,

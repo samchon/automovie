@@ -7,9 +7,12 @@ import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanc
 const COUNT: number = 2_000;
 
 /**
- * Visibility admission and omission retain their exact laws over the original two-thousand-member population; probability zero and one are deterministic endpoints.
+ * Visibility admission and omission retain their exact laws over the original
+ * two-thousand-member population; probability zero and one are deterministic
+ * endpoints.
  *
  * Scenarios:
+ *
  * 1. Zero hides all and one shows all; omission shows every enhanced member.
  * 2. Probability .3 stays within the original four percentage point bound.
  *
@@ -19,9 +22,7 @@ const COUNT: number = 2_000;
  */
 export function test_engine_instance_visibility_probability(): void {
   // 6. Visibility.
-  const visibleShare: (visibleProbability?: number) => number = (
-    visibleProbability?: number,
-  ): number => {
+  function visibleShare(visibleProbability?: number): number {
     const shown: ReturnType<typeof slots> = slots(
       crowd({
         variation: {
@@ -38,7 +39,7 @@ export function test_engine_instance_visibility_probability(): void {
         (member: (typeof shown)[number]): boolean => member.visible === true,
       ).length / COUNT
     );
-  };
+  }
   TestValidator.equals(
     "a visibility probability is the share of members shown",
     namedFacts([

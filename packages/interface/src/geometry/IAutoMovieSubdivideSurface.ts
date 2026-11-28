@@ -33,8 +33,8 @@ export namespace IAutoMovieSubdivideSurface {
    * Supply a whole refinement count from 1 to 6 and an admissible control cage.
    * After the first subdivision of each polygon, each step turns one quad into
    * four, for at most 1,024 quads per original cage corner. Invalid counts
-   * throw before refinement. Evaluation refuses a vanishing limit normal or
-   * nonfinite represented surface.
+   * throw before refinement. Evaluation refuses a vanishing limit normal or an
+   * overflowed represented surface.
    */
   export type IProps = {
     /** The control cage, only read. */

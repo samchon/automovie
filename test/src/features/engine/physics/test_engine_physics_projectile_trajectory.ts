@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSequence, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSequence,
+} from "@automovie/engine";
 import type {
   IAutoMovieProjectile,
   IAutoMovieTrack,
@@ -70,13 +74,15 @@ export function test_engine_physics_projectile_trajectory(): void {
     );
   }
   TestValidator.predicate("the keys", keyed);
-  const nose = (t: number): IAutoMovieVector3 => {
-    const v: number[] = AutoMovieEngineSequence.sampleClip(clip, t).get("node:arrow:rotation")!.value;
+  function nose(t: number): IAutoMovieVector3 {
+    const v: number[] = AutoMovieEngineSequence.sampleClip(clip, t).get(
+      "node:arrow:rotation",
+    )!.value;
     return AutoMovieEngineQuaternion.rotateVector(
       { x: v[0]!, y: v[1]!, z: v[2]!, w: v[3]! },
       { x: 0, y: 0, z: 1 },
     );
-  };
+  }
   TestValidator.predicate(
     "the nose",
     nclose(nose(8 / 9.81).y, 0, LEVEL) && nose(1).y < 0,
@@ -105,8 +111,12 @@ export function test_engine_physics_projectile_trajectory(): void {
   TestValidator.equals(
     "refusals",
     [
-      throwsError(() => AutoMovieEngineAir.projectileTrajectory("arrow", p, 0, 30)),
-      throwsError(() => AutoMovieEngineAir.projectileTrajectory("arrow", p, 1, 0)),
+      throwsError(() =>
+        AutoMovieEngineAir.projectileTrajectory("arrow", p, 0, 30),
+      ),
+      throwsError(() =>
+        AutoMovieEngineAir.projectileTrajectory("arrow", p, 1, 0),
+      ),
     ],
     [true, true],
   );

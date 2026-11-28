@@ -23,3 +23,4 @@ Each copied event retains its input position. Recognized unusable terminal shape
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The aligned entry reports collected local reasons. An absent value means this admission stage recorded no reason.
+

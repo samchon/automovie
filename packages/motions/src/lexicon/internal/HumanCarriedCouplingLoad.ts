@@ -1,5 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionCoupling, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarriedCouplingLoad, IAutoMovieMotionHumanLoad, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarriedCouplingLoad,
+  IAutoMovieMotionHumanLoad,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
@@ -168,13 +181,13 @@ export namespace HumanCarriedCouplingLoad {
    * The bearer standing still with its share of the coupled load, read once for
    * the lean and the capacity.
    */
-  const standing = (
+  function standing(
     bearer: IAutoMovieMotionHumanBody,
     coupling: IAutoMovieMotionCoupling,
     role: string,
     key?: Bones,
     massCentre?: IAutoMovieVector3,
-  ): IStanding => {
+  ): IStanding {
     // This bearer's share of the borne weight, and where it presses: each
     // contact's share at the contact (the reactions the bearer bears), which
     // is the borne centre only where the contacts' line passes under it.
@@ -198,15 +211,18 @@ export namespace HumanCarriedCouplingLoad {
                 s: IAutoMovieVector3,
                 c: IAutoMovieMotionCoupling.IContact,
               ): IAutoMovieVector3 =>
-                c.load === 0 ? s : AutoMovieEngineVector3.add(s, AutoMovieEngineVector3.scale(c.at!, c.load)),
+                c.load === 0
+                  ? s
+                  : AutoMovieEngineVector3.add(
+                      s,
+                      AutoMovieEngineVector3.scale(c.at!, c.load),
+                    ),
               { x: 0, y: 0, z: 0 },
             ),
             1 / share,
           )
         : coupling.centre);
-    const frame:
-      | NonNullable<IAutoMovieMotionCoupling["bearers"]>[string]
-      | undefined =
+    const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
       role === coupling.bearer ? undefined : coupling.bearers?.[role];
     const centre: IAutoMovieVector3 =
       frame === undefined
@@ -232,7 +248,10 @@ export namespace HumanCarriedCouplingLoad {
     )!;
     return {
       mass: model.mass,
-      own: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones),
+      own: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+        model,
+        bones,
+      ),
       load: coupling.mass * share,
       borne: AutoMovieEngineVector3.add(
         anchor.worldPosition,
@@ -248,16 +267,16 @@ export namespace HumanCarriedCouplingLoad {
         );
       },
     };
-  };
+  }
 
   /*
    * The least-norm shares of points, summing to one, whose weighted centre lies
    * under a centre in plan (`shares` states the method); one point bears all.
    */
-  const leastNorm = (
+  function leastNorm(
     points: readonly IAutoMovieVector3[],
     centre: IAutoMovieVector3,
-  ): number[] => {
+  ): number[] {
     const n: number = points.length;
     if (n <= 1) return points.map((): number => 1);
 
@@ -293,18 +312,20 @@ export namespace HumanCarriedCouplingLoad {
     }
 
     // Collinear: the lever rule along the principal line; coincident: equal.
-    if (!(trace > 0)) return points.map((): number => 1 / n);
+    if (trace <= 0) return points.map((): number => 1 / n);
     const angle: number = Math.atan2(2 * sxz, sxx - szz) / 2;
     const ux: number = Math.cos(angle);
     const uz: number = Math.sin(angle);
-    const along = (x: number, z: number): number => x * ux + z * uz;
+    function along(x: number, z: number): number {
+      return x * ux + z * uz;
+    }
     let sss: number = 0;
     for (const p of points) sss += along(p.x - mx, p.z - mz) ** 2;
     const ls: number = along(cx, cz) / sss;
     return points.map(
       (p: IAutoMovieVector3): number => 1 / n + ls * along(p.x - mx, p.z - mz),
     );
-  };
+  }
 
   /*
    * A bearer at the origin facing +Z in the coupling's stance, upright for a

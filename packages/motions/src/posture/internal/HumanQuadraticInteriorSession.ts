@@ -184,19 +184,19 @@ export namespace HumanQuadraticInteriorSession {
     let product: number = 0;
     let slacks: number = 0;
     let multipliers: number = 0;
-    const each = (apply: (slack: number, multiplier: number) => void): void => {
+    function each(apply: (slack: number, multiplier: number) => void): void {
       for (let j: number = 0; j < t.length; ++j) {
         if (live[j] === 0 || free[j] === 1) continue;
         apply(t[j]! + primal, lambda[j]! + dual);
         if (soft[j] === 1) apply(e[j]! + primal, nu[j]! + dual);
       }
-    };
+    }
     each((slack: number, multiplier: number): void => {
       product += slack * multiplier;
       slacks += slack;
       multipliers += multiplier;
     });
-    if (!(slacks > 0) || !(multipliers > 0)) return false;
+    if (slacks <= 0 || multipliers <= 0) return false;
     const towardSlack: number = primal + (0.5 * product) / multipliers;
     const towardMultiplier: number = dual + (0.5 * product) / slacks;
     let interior: boolean = true;
@@ -204,11 +204,11 @@ export namespace HumanQuadraticInteriorSession {
       if (live[j] === 0 || free[j] === 1) continue;
       t[j] = t[j]! + towardSlack;
       lambda[j] = lambda[j]! + towardMultiplier;
-      if (!(t[j]! > 0) || !(lambda[j]! > 0)) interior = false;
+      if (t[j]! <= 0 || lambda[j]! <= 0) interior = false;
       if (soft[j] === 0) continue;
       e[j] = e[j]! + towardSlack;
       nu[j] = nu[j]! + towardMultiplier;
-      if (!(e[j]! > 0) || !(nu[j]! > 0)) interior = false;
+      if (e[j]! <= 0 || nu[j]! <= 0) interior = false;
     }
     return interior;
   }

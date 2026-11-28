@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core";
-import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 
 /*
  * The trunk's pitch across a steep face's edge: a course pitches its root with
@@ -58,10 +58,13 @@ export namespace EquineEdge {
   ): IEdge[] {
     const ahead: number = hooves.leftFore.z;
     const behind: number = -hooves.leftHind.z;
-    const pitch = (leg: AutoMovieArchetypeQuadruped.IRideLeg | undefined): number =>
-      leg === undefined || leg.kind !== "straight"
+    function pitch(
+      leg: AutoMovieArchetypeQuadruped.IRideLeg | undefined,
+    ): number {
+      return leg === undefined || leg.kind !== "straight"
         ? 0
         : (-Math.atan((leg.rise ?? 0) / leg.length) * 180) / Math.PI;
+    }
     const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
     const here: number = pitch(legs[index]);
     return [

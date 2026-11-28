@@ -7,12 +7,10 @@ import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormatio
  * metadata is an internal typed handoff; arbitrary foreign userData values are
  * not structurally admitted by this lookup.
  */
-export const formationCycleOf: (
+export function formationCycleOf(
   object: THREE.Object3D,
-) => IAutoMovieRenderFormationCycle | null = (
-  object: THREE.Object3D,
-): IAutoMovieRenderFormationCycle | null => {
+): IAutoMovieRenderFormationCycle | null {
   const cycle: IAutoMovieRenderFormationCycle | undefined =
     object.userData.automovieFormationCycle;
   return cycle ?? null;
-};
+}

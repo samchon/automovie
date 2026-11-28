@@ -31,17 +31,16 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * minus 2 pi at a point on its line.
  *
  * The mesh is snapshotted, so changing it later needs a new query. Coordinates
- * are metres in the mesh's frame. Admission throws on a malformed index buffer,
- * a non-finite position and a mesh without triangles. A query throws on a point
- * that is not three finite coordinates.
+ * are metres in the mesh's frame; the closed form needs the cube of each
+ * corner offset from the point to stay inside binary64. Admission throws on a
+ * malformed index buffer and a mesh without triangles. A query throws on a
+ * point that is not three coordinates.
  * Parameter mesh: Surface to snapshot; only read.
  * Returns: The query for one XYZ point in metres.
  */
-export const createMeshWindingQuery: (
+export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,
-) => (point: readonly number[]) => IAutoMovieMeshWinding = (
-  mesh: IAutoMovieMesh,
-): ((point: readonly number[]) => IAutoMovieMeshWinding) => {
+): (point: readonly number[]) => IAutoMovieMeshWinding {
   const indices: number[] = triangleIndicesOf(mesh, "Mesh winding queries");
   if (indices.length === 0)
     throw new Error("Mesh winding queries need at least one triangle.");
@@ -49,9 +48,6 @@ export const createMeshWindingQuery: (
   // Each kept triangle stores its corners and its unnormalized normal, so the
   // query loop reads one flat array and allocates nothing.
   const p: number[] = mesh.positions;
-  for (let i: number = 0; i < p.length; i++)
-    if (!Number.isFinite(p[i]))
-      throw new Error("Mesh winding queries require finite mesh positions.");
   const kept: number[] = [];
   for (let at: number = 0; at < indices.length; at += 3) {
     const a: number = indices[at]! * 3;
@@ -75,13 +71,8 @@ export const createMeshWindingQuery: (
   const triangles: Float64Array = Float64Array.from(kept);
 
   return (point: readonly number[]): IAutoMovieMeshWinding => {
-    if (
-      point.length !== 3 ||
-      !Number.isFinite(point[0]) ||
-      !Number.isFinite(point[1]) ||
-      !Number.isFinite(point[2])
-    )
-      throw new Error("Mesh winding queries require finite XYZ coordinates.");
+    if (point.length !== 3)
+      throw new Error("Mesh winding queries require XYZ coordinates.");
     const px: number = point[0]!;
     const py: number = point[1]!;
     const pz: number = point[2]!;
@@ -133,16 +124,15 @@ export const createMeshWindingQuery: (
         (vx * wx + vy * wy + vz * wz) * lu;
       angles += 2 * Math.atan2(triple, denominator);
     }
+    // Each half-angle lies in [-pi, pi], so the sum itself cannot overflow.
     const winding: number = angles / (4 * Math.PI);
-    if (!Number.isFinite(winding))
-      throw new Error("Mesh winding arithmetic must remain finite.");
     return {
       winding,
       surface,
       inside: !surface && Math.abs(winding) >= 0.5,
     };
   };
-};
+}
 
 /*
  * Numbers stored per kept triangle: three corners, then the normal.
@@ -170,7 +160,7 @@ const SURFACE_EPSILON: number = 1e-9;
  * triangle's doubled area, all by one slack of `SURFACE_EPSILON` times the
  * doubled area, the test `builtSpaceContainsPoint` has always applied.
  */
-const onTriangle: (
+function onTriangle(
   ux: number,
   uy: number,
   uz: number,
@@ -183,20 +173,7 @@ const onTriangle: (
   nx: number,
   ny: number,
   nz: number,
-) => boolean = (
-  ux: number,
-  uy: number,
-  uz: number,
-  vx: number,
-  vy: number,
-  vz: number,
-  wx: number,
-  wy: number,
-  wz: number,
-  nx: number,
-  ny: number,
-  nz: number,
-): boolean => {
+): boolean {
   const area: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
   const slack: number = SURFACE_EPSILON * area;
 
@@ -207,14 +184,14 @@ const onTriangle: (
     edgeSide(vx, vy, vz, wx, wy, wz, nx, ny, nz) >= -slack &&
     edgeSide(wx, wy, wz, ux, uy, uz, nx, ny, nz) >= -slack
   );
-};
+}
 
 /*
  * The side of the point on the directed edge from corner `s` to corner `e`,
  * both seen from the point: ((e - s) x (p - s)) . n, which is (e - s) x (-s)
  * dotted with the normal, positive inside a counter-clockwise triangle.
  */
-const edgeSide: (
+function edgeSide(
   sx: number,
   sy: number,
   sz: number,
@@ -224,17 +201,7 @@ const edgeSide: (
   nx: number,
   ny: number,
   nz: number,
-) => number = (
-  sx: number,
-  sy: number,
-  sz: number,
-  ex: number,
-  ey: number,
-  ez: number,
-  nx: number,
-  ny: number,
-  nz: number,
-): number => {
+): number {
   const dx: number = ex - sx;
   const dy: number = ey - sy;
   const dz: number = ez - sz;
@@ -243,4 +210,4 @@ const edgeSide: (
     (dz * -sx - dx * -sz) * ny +
     (dx * -sy - dy * -sx) * nz
   );
-};
+}

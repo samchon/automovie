@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPrimitive,
@@ -22,7 +23,7 @@ import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
  */
 export function prepareBearingTrunkBalance(
   body: IAutoMovieMotionHumanBody,
-  window: HumanPhysics.Window,
+  window: IAutoMovieMotionHumanBalance.Window,
   duration: number,
   contacts: readonly IAutoMovieMotionHumanContactWindow[],
 ): IAutoMovieMotionHumanPrimitive["write"] {

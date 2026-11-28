@@ -56,16 +56,14 @@ export namespace HumanSegmentCarry {
     for (const held of person.holds) {
       const captured: number = Math.max(held.from, held.source.end);
       if (
-        !(
-          held.source !== segment &&
-          (captured < seconds ||
-            (captured === seconds && held.source.end < segment.end)) &&
-          held.from <= seconds &&
-          (seconds < held.until ||
-            (held.riding === true
-              ? seconds < held.until + HumanSegment.FADE
-              : segment.entryTime < held.until))
-        )
+        held.source === segment ||
+        (captured >= seconds &&
+          (captured !== seconds || held.source.end >= segment.end)) ||
+        held.from > seconds ||
+        (seconds >= held.until &&
+          !(held.riding === true
+            ? seconds < held.until + HumanSegment.FADE
+            : segment.entryTime < held.until))
       )
         continue;
       const driven: boolean =
@@ -256,13 +254,12 @@ export namespace HumanSegmentCarry {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       anchor.worldRotation,
     );
-    const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(point, anchor.worldPosition),
       );
+    }
     return {
       frame,
       position: local(hand.worldPosition),

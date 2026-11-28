@@ -6,7 +6,11 @@ import type {
   IAutoMovieCaptureRecord,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { createCaptureMemory } from "./createCaptureMemory";
@@ -51,26 +55,21 @@ export async function test_capture_run_failed_cell(): Promise<void> {
     },
     cuts: [],
   });
-  const fill: (width: number, height: number) => IAutoMovieRasterImage = (
-    width: number,
-    height: number,
-  ): IAutoMovieRasterImage => {
+  function fill(width: number, height: number): IAutoMovieRasterImage {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
     for (let offset: number = 0; offset < pixels.length; offset += 4)
       pixels.set([10, 220, 30, 255], offset);
     return { width, height, pixels };
-  };
-  const draw: (
+  }
+  async function draw(
     cell: IAutoMovieCaptureCell,
-  ) => Promise<IAutoMovieCaptureDrawing> = async (
-    cell: IAutoMovieCaptureCell,
-  ): Promise<IAutoMovieCaptureDrawing> => {
+  ): Promise<IAutoMovieCaptureDrawing> {
     if (cell.index === 1) throw new Error("the lamp is missing");
     return {
       picture: cell.index === 2 ? fill(32, 18) : fill(64, 36),
       labels: [],
     };
-  };
+  }
 
   // 1. The run continues past both failures.
   const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
@@ -98,10 +97,10 @@ export async function test_capture_run_failed_cell(): Promise<void> {
   TestValidator.equals(
     "every cell has a row",
     record.rows.map((row: IAutoMovieCaptureCellRecord): unknown[] => [
-      row.state,
-      row.state === "failed" ? row.cause : row.file,
+      row.success ? "drawn" : "failed",
+      !row.success ? row.cause : row.file,
       row.column,
-      row.state === "drawn" ? row.backend : "no backend",
+      row.success ? row.backend : "no backend",
     ]),
     [
       ["drawn", "t000.500-film-beauty.png", 0, null],
@@ -120,16 +119,14 @@ export async function test_capture_run_failed_cell(): Promise<void> {
     await AutoMovieRenderPicture.decodeRasterPng(
       memory.files.get("out/sheet-001.png")!,
     );
-  const at: (x: number, y: number) => number[] = (
-    x: number,
-    y: number,
-  ): number[] =>
-    Array.from(
+  function at(x: number, y: number): number[] {
+    return Array.from(
       sheet.pixels.subarray(
         (y * sheet.width + x) * 4,
         (y * sheet.width + x) * 4 + 3,
       ),
     );
+  }
   TestValidator.equals(
     "failed cells are marked and the drawn one shown",
     [sheet.width, sheet.height, at(60, 30), at(124, 30), at(188, 30)],

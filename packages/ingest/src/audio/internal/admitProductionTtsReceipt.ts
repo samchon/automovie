@@ -43,11 +43,8 @@ export function admitProductionTtsReceipt(
       `Dialogue receipt "${props.receiptPath}" [${field}] ${message}`,
     );
   }
-  if (!Number.isSafeInteger(props.sampleRate) || props.sampleRate <= 0)
-    fail(
-      "sampleRate",
-      "the output rate must be a positive safe integer in Hz.",
-    );
+  if (props.sampleRate <= 0)
+    fail("sampleRate", "the output rate must be positive in Hz.");
   const receipt: IAutoMovieProductionTtsReceipt = parseReceipt(
     props.receipt,
     fail,
@@ -135,10 +132,12 @@ export function admitProductionTtsReceipt(
     receipt,
     audio: {
       ...native,
+      // Admission above refused every non-mono source, so this is a mono copy.
       processing: {
-        ...native.processing,
         kind: resampling ? "resample" : "copy",
+        outputChannels: 1,
         outputSampleRate: props.sampleRate,
+        matrix: [[1]],
       },
       samples: resampling
         ? resampleProductionAudio(
@@ -217,12 +216,12 @@ function parseReceipt(
       (argument: unknown): boolean =>
         typeof argument !== "string" &&
         typeof argument !== "boolean" &&
-        (typeof argument !== "number" || Number.isFinite(argument) === false),
+        typeof argument !== "number",
     )
   )
     fail(
       "inferenceArguments",
-      "must be an object of string, finite number and boolean values.",
+      "must be an object of string, number and boolean values.",
     );
   if (
     typeof record.generatorProvenance !== "object" ||

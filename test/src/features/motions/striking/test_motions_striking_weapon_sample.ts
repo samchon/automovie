@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionWeaponPath,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  StrikingWeaponSample
-} from "../../../../../packages/motions/src/striking/internal/StrikingWeaponSample";
 import { TestValidator } from "@nestia/e2e";
+
+import { StrikingWeaponSample } from "../../../../../packages/motions/src/striking/internal/StrikingWeaponSample";
 
 /**
  * Sampling striking weapons (`StrikingWeaponSample`): a weapon without a chain
@@ -22,14 +21,14 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_striking_weapon_sample(): void {
   let posed: number = 0;
-  const ends = (seconds: number): readonly IAutoMovieVector3[] => {
+  function ends(seconds: number): readonly IAutoMovieVector3[] {
     ++posed;
     return [
       { x: 0, y: seconds, z: 0 },
       { x: 1, y: seconds, z: 0 },
       { x: 2, y: seconds, z: 0 },
     ];
-  };
+  }
   const base: Omit<IAutoMovieMotionWeaponPath, "id" | "path" | "chain"> = {
     limb: "rightLeg",
     radius: 0.05,

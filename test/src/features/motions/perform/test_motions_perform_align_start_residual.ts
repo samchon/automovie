@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanPerformance,
@@ -30,10 +29,10 @@ import { nclose } from "../../internal/nclose";
 export async function test_motions_perform_align_start_residual(): Promise<void> {
   const { state } = await standingPerformanceState();
   const performer = state.performers[0]!;
-  const play = (
+  function play(
     lead: (start: number) => number,
     target: number = 2,
-  ): IAutoMovieMotionHumanPerformance => {
+  ): AutoMovieMotionHumanPerformance.IView {
     const law: IAutoMovieMotionHumanActionLaw = {
       name: "measureLead",
       interrupts: {},
@@ -67,9 +66,9 @@ export async function test_motions_perform_align_start_residual(): Promise<void>
         },
       },
     });
-  };
+  }
 
-  const verify = (label: string, lead: (start: number) => number): void => {
+  function verify(label: string, lead: (start: number) => number): void {
     const placed = play(lead).segments(performer.subject)[0]!;
     const arrive = placed.plan.events.find((event) => event.name === "arrive")!;
     TestValidator.predicate(
@@ -81,14 +80,14 @@ export async function test_motions_perform_align_start_residual(): Promise<void>
           HumanPerformanceSchedule.CUT,
         ),
     );
-  };
+  }
   verify("contracting alignment", (start) => 0.5 + 0.25 * (start - 1.5));
   verify("continuous oscillation", (start) => Math.max(0, start - 1));
 
-  const refused = (
+  function refused(
     lead: (start: number) => number,
     target?: number,
-  ): AutoMovieMotionHumanRefusal => {
+  ): AutoMovieMotionHumanRefusal {
     try {
       play(lead, target);
     } catch (error) {
@@ -101,7 +100,7 @@ export async function test_motions_perform_align_start_residual(): Promise<void>
       throw error;
     }
     throw new Error("The cue should have been refused");
-  };
+  }
   TestValidator.equals(
     "a discontinuity with opposite signs has no matching event",
     refused((start) => (start < 1.5 ? 0.25 : 0.75)).feasible,

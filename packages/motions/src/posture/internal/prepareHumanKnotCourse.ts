@@ -31,7 +31,7 @@ export function prepareHumanKnotCourse(
   const pieces: HumanKnot.IPiece[] = HumanKnot.pieces(knots);
   const zero: number[] = knots[0]!.position.map((): number => 0);
   let clock: number = timing.kind === "fixed" ? timing.times[0]! : 0;
-  const hold: (k: number) => void = (k: number): void => {
+  function hold(k: number): void {
     const knot: HumanKnot.IKnot = knots[k]!;
     if (knot.dwell > 0) {
       spans.push({
@@ -41,7 +41,7 @@ export function prepareHumanKnotCourse(
       });
       clock += knot.dwell;
     }
-  };
+  }
   hold(0);
   for (const piece of pieces) {
     const positions: (readonly number[])[] = knots
@@ -99,19 +99,19 @@ export function prepareHumanKnotCourse(
   const start: number = timing.kind === "fixed" ? timing.times[0]! : 0;
   const first: readonly number[] = knots[0]!.position;
   const last: readonly number[] = knots[knots.length - 1]!.position;
-  const rest: (position: readonly number[]) => HumanQuinticSegment.IState = (
-    position: readonly number[],
-  ): HumanQuinticSegment.IState => ({
-    position: [...position],
-    velocity: [...zero],
-    acceleration: [...zero],
-    jerk: [...zero],
-  });
+  function rest(position: readonly number[]): HumanQuinticSegment.IState {
+    return {
+      position: [...position],
+      velocity: [...zero],
+      acceleration: [...zero],
+      jerk: [...zero],
+    };
+  }
 
   /*
    * The span holding an instant inside the curve, by binary search.
    */
-  const find: (seconds: number) => ISpan = (seconds: number): ISpan => {
+  function find(seconds: number): ISpan {
     let low: number = 0;
     let high: number = spans.length - 1;
     while (low < high) {
@@ -120,7 +120,7 @@ export function prepareHumanKnotCourse(
       else high = middle - 1;
     }
     return spans[low]!;
-  };
+  }
   return {
     start,
     end: clock,

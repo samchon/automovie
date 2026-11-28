@@ -1,36 +1,41 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace BallBuildData {
   /*
    * A diameter band from a rule's circumference limits, metres.
    */
-  export const round = (
+  export function round(
     minimum: number,
     maximum: number,
     source: string,
     provisional: boolean = false,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.metres(
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.metres(
       minimum / Math.PI,
       maximum / Math.PI,
       source,
       provisional,
     );
+  }
 
   /*
    * A mass band, kilograms.
    */
-  export const kg = (
+  export function kg(
     minimum: number,
     maximum: number,
     source: string,
     provisional: boolean = false,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("kg", minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      "kg",
+      minimum,
+      maximum,
+      source,
+      provisional,
+    );
+  }
 
   /*
    * IFAB, Laws of the Game, Law 2, the ball.

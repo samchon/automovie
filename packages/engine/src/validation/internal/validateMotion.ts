@@ -21,7 +21,8 @@ export function validateMotion(
   props: IAutoMovieValidateMotion.IProps,
 ): IAutoMovieValidation {
   const path: string = "$input";
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const {
     motion,
     skeleton,
@@ -34,11 +35,11 @@ export function validateMotion(
       `motion skeleton "${motion.skeleton}" does not match target skeleton "${skeleton.id}"`,
       motion.skeleton,
     );
-  if (!(motion.duration > 0))
+  if (motion.duration <= 0)
     collector.push(
       "temporal",
       `${path}.duration`,
-      `motion duration must be a finite number > 0 seconds, but was ${motion.duration}`,
+      `motion duration must be > 0 seconds, but was ${motion.duration}`,
       motion.duration,
     );
   if (motion.keyframes.length < 2)
@@ -106,17 +107,12 @@ const MAX_ANGULAR_SPEED_DEG_PER_S: number = 900;
  *
  * The map releases after one pair and only collector rows remain.
  */
-const checkAngularSpeed: (
+function checkAngularSpeed(
   motion: IAutoMovieMotion,
   i: number,
   kp: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  motion: IAutoMovieMotion,
-  i: number,
-  kp: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   const prev: IAutoMovieKeyframe = motion.keyframes[i - 1]!;
   const cur: IAutoMovieKeyframe = motion.keyframes[i]!;
   const dt: number = cur.time - prev.time;
@@ -144,15 +140,15 @@ const checkAngularSpeed: (
         collector.push(
           "temporal",
           `${kp}.pose`,
-          `${j.bone} ${axis} changes ${delta.toFixed(0)}吏?in ${dt.toFixed(2)}s (${speed.toFixed(0)}吏?s), exceeding ${MAX_ANGULAR_SPEED_DEG_PER_S}吏?s`,
+          `${j.bone} ${axis} changes ${delta.toFixed(0)}° in ${dt.toFixed(2)}s (${speed.toFixed(0)}°/s), exceeding ${MAX_ANGULAR_SPEED_DEG_PER_S}°/s`,
           speed,
         );
     }
   }
-};
+}
 
 /*
- * Require four finite controls only for cubicBezier and restrict X controls to
+ * Require four controls only for cubicBezier and restrict X controls to
  * inclusive[0,1].
  *
  * IsFiniteBezierTuple owns shape/finite admission before destructuring.
@@ -169,15 +165,11 @@ const checkAngularSpeed: (
  * Only diagnostic rows escape; no easing curve cache or sampler task is
  * retained.
  */
-const validateKeyframeBezier: (
+function validateKeyframeBezier(
   kf: IAutoMovieKeyframe,
   kp: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  kf: IAutoMovieKeyframe,
-  kp: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (kf.easing !== "cubicBezier") {
     if (kf.bezier !== null)
       collector.push(
@@ -193,7 +185,7 @@ const validateKeyframeBezier: (
     collector.push(
       "type",
       `${kp}.bezier`,
-      "cubicBezier keyframes must carry four finite bezier control values",
+      "cubicBezier keyframes must carry four bezier control values",
       kf.bezier,
     );
     return;
@@ -201,7 +193,7 @@ const validateKeyframeBezier: (
 
   // Control x's must lie in [0, 1], the CSS cubic-bezier constraint the easing
   // solver relies on (`cubicBezierEasing` documents that CSS-legal x's keep
-  // x(s) monotone, so its Newton?萸뷼section root-find is well-posed). An x
+  // x(s) monotone, so its Newton–bisection root-find is well-posed). An x
   // outside [0, 1] makes x(s) non-monotone: the solver returns whichever root
   // basin it lands in, a finite but wrong eased value the finiteness check
   // alone never catches (#1159). (y is unconstrained.)
@@ -213,4 +205,4 @@ const validateKeyframeBezier: (
       `cubicBezier control x's (x1, x2) must be within [0, 1] to keep the eased curve monotone, but were x1=${x1}, x2=${x2}`,
       kf.bezier,
     );
-};
+}

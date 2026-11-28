@@ -1,9 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieMeshCriticalPoints,
-  IAutoMovieMeshPlaneCut,
-  IAutoMoviePlaneFrameConstruction,
+  IAutoMovieMeshCriticalVertex,
+  IAutoMovieMeshPlaneContour,
+  IAutoMoviePlaneFrame,
   IAutoMovieRecoveryIndexedMesh,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
@@ -61,34 +61,38 @@ export namespace AutoMovieRecoveryOpenContinuation {
       triangles: input.triangles,
       canon,
     };
-    const frame: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> =
-      planeFrame([0, 0, 0], input.axis, input.reference);
+    const frame: IAutoMoviePlaneFrame = planeFrame(
+      [0, 0, 0],
+      input.axis,
+      input.reference,
+    );
     const heights: number[] = vertices.map(
       (p: Readonly<AutoMovieVector3Tuple>): number =>
         p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2],
     );
-    const index: ReturnType<IAutoMovieRecoveryScalarIndex.Create> = S.create(
+    const index: IAutoMovieRecoveryScalarIndex.ICreateResult = S.create(
       mesh.triangles,
       heights,
     );
-    const slice: ReturnType<IAutoMovieMeshPlaneCut.Prepare> = prepareCutExact(
-      mesh,
+    const slice: (
+      plane: IAutoMoviePlaneFrame,
+      level: number,
+      candidates?: readonly number[],
+      select?: (triangle: number) => boolean,
+    ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, heights);
+    const open: (
+      input: IAutoMovieRecoveryOpenSlabGraph.Query,
+    ) => IAutoMovieRecoveryOpenSlabGraph.Result = O.prepare({
+      vertices,
+      triangles: mesh.triangles,
+      canon,
       heights,
-    );
-    const open: ReturnType<IAutoMovieRecoveryOpenSlabGraph.Prepare> = O.prepare(
-      {
-        vertices,
-        triangles: mesh.triangles,
-        canon,
-        heights,
-      },
-    );
+    });
     const edgeFaces: Map<string, Set<number>> = new Map(),
       vertexFaces: Map<number, Set<number>> = new Map();
-    const edgeKey: (a: number, b: number) => string = (
-      a: number,
-      b: number,
-    ): string => (a < b ? `${a},${b}` : `${b},${a}`);
+    function edgeKey(a: number, b: number): string {
+      return a < b ? `${a},${b}` : `${b},${a}`;
+    }
     mesh.triangles.forEach(
       (
         triangle: IAutoMovieRecoveryInput["triangles"][number],
@@ -105,7 +109,7 @@ export namespace AutoMovieRecoveryOpenContinuation {
         }
       },
     );
-    const events: ReturnType<IAutoMovieMeshCriticalPoints.Operation> = critical(
+    const events: IAutoMovieMeshCriticalVertex[] = critical(
       mesh,
       frame.n,
       heights,
@@ -127,14 +131,14 @@ export namespace AutoMovieRecoveryOpenContinuation {
       const level: number = bundle.loft.sections[i]!.coordinateMm;
       if (
         bundle.reports[i]!.coordinateMm !== level ||
-        (i > 0 && !(level > bundle.loft.sections[i - 1]!.coordinateMm))
+        (i > 0 && level <= bundle.loft.sections[i - 1]!.coordinateMm)
       )
         throw new Error("Increasing aligned saved stations required");
-      const plane: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> = {
+      const plane: IAutoMoviePlaneFrame = {
         ...frame,
         origin: [frame.n[0] * level, frame.n[1] * level, frame.n[2] * level],
       };
-      const contours: ReturnType<IAutoMovieMeshPlaneCut.Operation> = slice(
+      const contours: IAutoMovieMeshPlaneContour[] = slice(
         plane,
         level,
         index.cut(level),
@@ -234,8 +238,8 @@ export namespace AutoMovieRecoveryOpenContinuation {
               0,
             ) * input.sourceOrientationSign;
           // Only a resolved side, positive or negative, orients the arc.
-          if (sense > 0 && sense !== Infinity) signs[ordinal] = 1;
-          else if (sense < 0 && sense !== -Infinity) signs[ordinal] = -1;
+          if (sense > 0) signs[ordinal] = 1;
+          else if (sense < 0) signs[ordinal] = -1;
         }
       }
       for (let j: number = 0; j < bundle.reports[i]!.open.length; j++)
@@ -311,7 +315,9 @@ export namespace AutoMovieRecoveryOpenContinuation {
    */
   export function prepareSlabGraph(
     source: IAutoMovieRecoveryOpenSlabGraph.Source,
-  ): ReturnType<IAutoMovieRecoveryOpenSlabGraph.Prepare> {
+  ): (
+    input: IAutoMovieRecoveryOpenSlabGraph.Query,
+  ) => IAutoMovieRecoveryOpenSlabGraph.Result {
     return O.prepare(source);
   }
 }

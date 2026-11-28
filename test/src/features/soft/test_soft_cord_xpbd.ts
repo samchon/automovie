@@ -11,16 +11,23 @@ import { softPanel } from "../internal/softPanel";
 /** Standard gravity, m/s^2 (CGPM 1901). */
 const G: number = 9.80665;
 
-/** The sag bound, a share of the sag: #3450's first two acceptance lines (the catenary within 2 % of its sag; the sag at 4 and at 16 iterations within 2 %). */
+/**
+ * The sag bound, a share of the sag: #3450's first two acceptance lines (the
+ * catenary within 2 % of its sag; the sag at 4 and at 16 iterations within 2
+ * %).
+ */
 const SAG: number = 0.02;
 
-/** A straight cord of `links` segments and `length` metres along +X from the origin, its ends free. */
-const cord = (
+/**
+ * A straight cord of `links` segments and `length` metres along +X from the
+ * origin, its ends free.
+ */
+function cord(
   links: number,
   length: number,
   overrides: Partial<IAutoMovieSoftBodyDomain>,
-): IAutoMovieSoftBodyDomain =>
-  softPanel({
+): IAutoMovieSoftBodyDomain {
+  return softPanel({
     columns: 1,
     rows: links + 1,
     spacing: { u: 0, v: length / links },
@@ -40,22 +47,23 @@ const cord = (
       ...overrides,
     },
   });
+}
 
 /** The sag of a hanging cord: the anchors' height less the lowest particle's. */
-const sag = (state: IAutoMovieSoftBodyState, top: number): number => {
+function sag(state: IAutoMovieSoftBodyState, top: number): number {
   let low: number = Infinity;
   for (let i: number = 1; i < state.positions.length; i += 3)
     low = Math.min(low, state.positions[i]!);
   return top - low;
-};
+}
 
 /**
- * The sag of a uniform inextensible cord of length `l` hung between two
- * points `s` apart at one height: the catenary y = a cosh(x / a) with
- * l = 2 a sinh(s / 2a), sag = a (cosh(s / 2a) - 1), `a` found by bisection
- * (l / s grows monotonically as a falls).
+ * The sag of a uniform inextensible cord of length `l` hung between two points
+ * `s` apart at one height: the catenary y = a cosh(x / a) with l = 2 a sinh(s /
+ * 2a), sag = a (cosh(s / 2a) - 1), `a` found by bisection (l / s grows
+ * monotonically as a falls).
  */
-const catenary = (l: number, s: number): number => {
+function catenary(l: number, s: number): number {
   let lo: number = 1e-6;
   let hi: number = 1e6;
   for (let k: number = 0; k < 200; k++) {
@@ -65,30 +73,32 @@ const catenary = (l: number, s: number): number => {
   }
   const a: number = Math.sqrt(lo * hi);
   return a * (Math.cosh(s / (2 * a)) - 1);
-};
+}
 
 /**
  * The sag of a chain of `links` equal rigid links of total length `l` hung
- * between two points `s` apart at one height, with equal weights at its
- * joints, as the solver models a cord: the horizontal tension H is the same
- * in every link, and the vertical one falls by a joint's weight w at each
- * joint from half the joints' weight at an anchor, so link i rises at
- * tan = (links / 2 - i + 1/2) / (H / w); H / w is found by bisection on the
- * span (the span grows as H rises), and the sag is the rise of the first
- * half of the links. An even number of links.
+ * between two points `s` apart at one height, with equal weights at its joints,
+ * as the solver models a cord: the horizontal tension H is the same in every
+ * link, and the vertical one falls by a joint's weight w at each joint from
+ * half the joints' weight at an anchor, so link i rises at tan = (links / 2 - i
+ * + 1/2) / (H / w); H / w is found by bisection on the span (the span grows as
+ * H rises), and the sag is the rise of the first half of the links. An even
+ * number of links.
  */
-const chain = (links: number, l: number, s: number): number => {
+function chain(links: number, l: number, s: number): number {
   const link: number = l / links;
-  const slopes = (a: number): number[] =>
-    Array.from(
+  function slopes(a: number): number[] {
+    return Array.from(
       { length: links },
       (_: unknown, i: number): number => (links / 2 - (i + 1) + 1 / 2) / a,
     );
-  const reach = (a: number): number =>
-    slopes(a).reduce(
+  }
+  function reach(a: number): number {
+    return slopes(a).reduce(
       (sum: number, t: number): number => sum + link / Math.hypot(1, t),
       0,
     );
+  }
   let lo: number = 1e-6;
   let hi: number = 1e6;
   for (let k: number = 0; k < 200; k++) {
@@ -102,23 +112,31 @@ const chain = (links: number, l: number, s: number): number => {
       (sum: number, t: number): number => sum + (link * t) / Math.hypot(1, t),
       0,
     );
-};
+}
 
-/** The least distance between two segments, by Ericson's clamped closed form (Real-Time Collision Detection, 5.1.9). */
-const segments = (p: readonly number[], i: number, j: number): number => {
-  const v = (k: number): number[] => [p[k * 3]!, p[k * 3 + 1]!, p[k * 3 + 2]!];
+/**
+ * The least distance between two segments, by Ericson's clamped closed form
+ * (Real-Time Collision Detection, 5.1.9).
+ */
+function segments(p: readonly number[], i: number, j: number): number {
+  function v(k: number): number[] {
+    return [p[k * 3]!, p[k * 3 + 1]!, p[k * 3 + 2]!];
+  }
   const [a0, a1, b0, b1] = [v(i), v(i + 1), v(j), v(j + 1)];
   const d1: number[] = a1.map((x: number, k: number): number => x - a0[k]!);
   const d2: number[] = b1.map((x: number, k: number): number => x - b0[k]!);
   const r: number[] = a0.map((x: number, k: number): number => x - b0[k]!);
-  const dot = (u: number[], w: number[]): number =>
-    u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!;
+  function dot(u: number[], w: number[]): number {
+    return u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!;
+  }
   const a: number = dot(d1, d1);
   const e: number = dot(d2, d2);
   const f: number = dot(d2, r);
   const c: number = dot(d1, r);
   const b: number = dot(d1, d2);
-  const clamp = (x: number): number => Math.max(0, Math.min(1, x));
+  function clamp(x: number): number {
+    return Math.max(0, Math.min(1, x));
+  }
   const denom: number = a * e - b * b;
   let s: number = denom !== 0 ? clamp((b * f - c * e) / denom) : 0;
   let t: number = (b * s + f) / e;
@@ -134,36 +152,36 @@ const segments = (p: readonly number[], i: number, j: number): number => {
       (k: number): number => a0[k]! + d1[k]! * s - (b0[k]! + d2[k]! * t),
     ),
   );
-};
+}
 
 /**
- * The compliant cord: XPBD's constraints, a cord's self-contact and
- * Coulomb friction (#3450).
+ * The compliant cord: XPBD's constraints, a cord's self-contact and Coulomb
+ * friction (#3450).
  *
  * Scenarios:
  *
- * 1. An inextensible cord of 1 m and 40 links hung between two anchors
- *    0.8 m apart, solved at its step and at half of it, extrapolated by
- *    Richardson to the converged solver (its residual stretch falls with the
- *    step squared): the chain's own equilibrium (closed form) is the
- *    continuous catenary's sag within 2 % (#3450's bound, `SAG`), the
- *    converged sag is the catenary's within the same bound, and the error
- *    against the chain's equilibrium falls from the step to its half and
- *    again to the extrapolation, as the step-squared law has it.
- * 2. An elastic cord's settled sag is the same at 4 and at 16 sweeps within
- *    2 %, XPBD's independence of the iteration count (Macklin, Müller and
- *    Chentanez 2016, section 4).
- * 3. A coil dropped on the floor never brings two segments that share no
- *    particle closer than twice the cord's radius less the step's travel
- *    bound, at any step.
- * 4. A cord over a fixed round bar with unequal end masses holds while the
- *    ratio stays under the capstan bound exp(mu theta) (theta = pi) and
- *    slides above it: its slip over the bar (half the difference of the two
- *    ends' drops, since a slip lowers one end as far as it raises the other
- *    while settling lowers both) stays under the cord's thickness below the
- *    bound and passes ten thicknesses above it.
- * 5. The observer's every step is the state an absolute seek to that step
- *    gives, to the bit, and the budget counts the cord's segment pairs.
+ * 1. An inextensible cord of 1 m and 40 links hung between two anchors 0.8 m
+ *    apart, solved at its step and at half of it, extrapolated by Richardson to
+ *    the converged solver (its residual stretch falls with the step squared):
+ *    the chain's own equilibrium (closed form) is the continuous catenary's sag
+ *    within 2 % (#3450's bound, `SAG`), the converged sag is the catenary's
+ *    within the same bound, and the error against the chain's equilibrium falls
+ *    from the step to its half and again to the extrapolation, as the
+ *    step-squared law has it.
+ * 2. An elastic cord's settled sag is the same at 4 and at 16 sweeps within 2 %,
+ *    XPBD's independence of the iteration count (Macklin, Müller and Chentanez
+ *    2016, section 4).
+ * 3. A coil dropped on the floor never brings two segments that share no particle
+ *    closer than twice the cord's radius less the step's travel bound, at any
+ *    step.
+ * 4. A cord over a fixed round bar with unequal end masses holds while the ratio
+ *    stays under the capstan bound exp(mu theta) (theta = pi) and slides above
+ *    it: its slip over the bar (half the difference of the two ends' drops,
+ *    since a slip lowers one end as far as it raises the other while settling
+ *    lowers both) stays under the cord's thickness below the bound and passes
+ *    ten thicknesses above it.
+ * 5. The observer's every step is the state an absolute seek to that step gives,
+ *    to the bit, and the budget counts the cord's segment pairs.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Solves cords through the engine's core and asserts the settled sag, the iteration independence, the least segment separation at every step, the capstan threshold and the observer's agreement with seeks.
  * @evidence contracts/development/testing.md#independent-expectations The catenary's and the discrete chain's closed forms, Richardson's extrapolation under the step-squared law of a fixed-sweep solve, XPBD's stated property, the capsule radius with the admitted travel bound, the capstan equation and absolute replay are independent of the solver; the 2 % is #3450's.
@@ -171,9 +189,9 @@ const segments = (p: readonly number[], i: number, j: number): number => {
  */
 export function test_soft_cord_xpbd(): void {
   const complaints: string[] = [];
-  const check = (label: string, ok: boolean): void => {
+  function check(label: string, ok: boolean): void {
     if (!ok) complaints.push(label);
-  };
+  }
   // 1. The catenary. A zero-compliance chain swept a fixed number of times
   // per step keeps a residual stretch that falls with the square of the
   // step (Macklin et al. 2019, "Small steps in physics simulation", SCA),
@@ -189,8 +207,8 @@ export function test_soft_cord_xpbd(): void {
       { id: "b", particle: links, position: { x: span / 2, y: 1, z: 0 } },
     ],
   });
-  const solved = (refine: number): number =>
-    sag(
+  function solved(refine: number): number {
+    return sag(
       AutoMovieEngineSoftBody.simulateSoftBodyCore(
         {
           ...hung,
@@ -206,6 +224,7 @@ export function test_soft_cord_xpbd(): void {
       ),
       1,
     );
+  }
   const coarse: number = solved(1);
   const fine: number = solved(2);
   const converged: number = (4 * fine - coarse) / 3;
@@ -229,8 +248,8 @@ export function test_soft_cord_xpbd(): void {
   );
 
   // 2. Iteration independence of an elastic cord.
-  const elastic = (iterations: number): number =>
-    sag(
+  function elastic(iterations: number): number {
+    return sag(
       AutoMovieEngineSoftBody.simulateSoftBodyCore(
         {
           ...hung,
@@ -246,6 +265,7 @@ export function test_soft_cord_xpbd(): void {
       ),
       1,
     );
+  }
   const few: number = elastic(4);
   const many: number = elastic(16);
   check(
@@ -286,7 +306,13 @@ export function test_soft_cord_xpbd(): void {
           least = Math.min(least, segments(p, i, j));
     },
   };
-  AutoMovieEngineSoftBody.simulateSoftBodyCore(coil, coil.solver.maxSteps, null, null, watch);
+  AutoMovieEngineSoftBody.simulateSoftBodyCore(
+    coil,
+    coil.solver.maxSteps,
+    null,
+    null,
+    watch,
+  );
   const travel: number =
     coil.solver.fixedStepSeconds * coil.solver.referenceSpeed;
   check(
@@ -306,7 +332,7 @@ export function test_soft_cord_xpbd(): void {
       0,
     );
   }
-  const slid = (ratio: number, mu: number): number => {
+  function slid(ratio: number, mu: number): number {
     const mass: number[] = new Array(2 * half + 1).fill(0.002);
     mass[0] = 0.05 * ratio;
     mass[2 * half] = 0.05;
@@ -326,12 +352,8 @@ export function test_soft_cord_xpbd(): void {
       contact: { thickness: radius, friction: mu },
     };
     domain.solver = { ...domain.solver, maxSteps: 480 };
-    const end: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBodyCore(
-      domain,
-      480,
-      null,
-      null,
-    );
+    const end: IAutoMovieSoftBodyState =
+      AutoMovieEngineSoftBody.simulateSoftBodyCore(domain, 480, null, null);
     // A slip carries the heavy end down and the light end up by the same
     // length, while the cord's settling and stretch lower both: half the
     // difference of the two ends' drops is the slip alone.
@@ -340,7 +362,7 @@ export function test_soft_cord_xpbd(): void {
       (drape[1]! - end.positions[1]! - (drape[last]! - end.positions[last]!)) /
       2
     );
-  };
+  }
   const mu: number = 0.3;
   const bound: number = Math.exp(mu * Math.PI);
   const held: number = slid(0.8 * bound, mu);

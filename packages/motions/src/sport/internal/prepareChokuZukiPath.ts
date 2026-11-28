@@ -54,7 +54,7 @@ export function prepareChokuZukiPath(
   const along: number = Math.hypot(up, forward);
   const first: number = crossing * along;
   const second: number = Math.hypot(across, (1 - crossing) * along);
-  if (!(first > 0 && second > 0))
+  if (first <= 0 || second <= 0)
     return prepareHumanKnotCourse(
       [
         { position: [0, 0], dwell: 0 },

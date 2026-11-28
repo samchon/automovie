@@ -1,9 +1,13 @@
-import type { IAutoMovieMark } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
-import { TestValidator } from "@nestia/e2e";
-import * as THREE from "three";
 import type { LineMaterial } from "#three-addon/lines/LineMaterial";
 import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
+import type { IAutoMovieMark } from "@automovie/interface";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
+import { TestValidator } from "@nestia/e2e";
+import * as THREE from "three";
 
 import { InspectionScene } from "../../internal/InspectionScene";
 import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
@@ -65,14 +69,15 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
   const stage: THREE.Scene = InspectionScene.scene(
     InspectionScene.quad("panel"),
   );
-  const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      marks: ["trace", "ring", "pieces", "push", "places"],
-      stroke: 4,
-    }),
-    marks,
-  });
+  const handle: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        marks: ["trace", "ring", "pieces", "push", "places"],
+        stroke: 4,
+      }),
+      marks,
+    });
   const lines: LineSegments2[] = InspectionScene.strokes(stage);
   TestValidator.equals("one line object", lines.length, 1);
   const ends: number[] = InspectionScene.segments(lines[0]!).flat();
@@ -164,13 +169,14 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
   }
 
   // 3. Depth lead.
-  const compiled: (xray: boolean) => string[] = (xray: boolean): string[] => {
+  function compiled(xray: boolean): string[] {
     const scene: THREE.Scene = InspectionScene.scene();
-    const applied: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-      scene,
-      request: InspectionScene.ask({ marks: ["**"], xray }),
-      marks: [marks[0]!, marks[4]!],
-    });
+    const applied: IAutoMovieRenderInspectionHandle =
+      AutoMovieRenderInspection.apply({
+        scene,
+        request: InspectionScene.ask({ marks: ["**"], xray }),
+        marks: [marks[0]!, marks[4]!],
+      });
     const line: LineMaterial = InspectionScene.strokes(scene)[0]!.material;
     const out: string[] = [
       compileMaterialShaderSource(line, line).vertexShader,
@@ -181,7 +187,7 @@ export function test_render_scene_apply_inspection_mark_shapes(): void {
     ];
     applied.restore();
     return out;
-  };
+  }
   const [line, points]: string[] = compiled(false);
   TestValidator.predicate(
     "the line shader leads both ends toward the eye",

@@ -5,10 +5,10 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
@@ -16,7 +16,10 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSharedCarry,
   IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
@@ -32,25 +35,35 @@ import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 
 /**
  * A stock episode stages two grounded actors taking the opposite round handles
- * of a rigid carton, carrying it on a short course, then setting it down and
- * opening their hands at separate authored times.
+ * of a rigid carton, lifting it together, walking it along a shallow course,
+ * lowering it onto a receiver and opening their hands at separate authored
+ * times.
  */
 export namespace AutoMovieMotionHumanSharedCarry {
   /**
-   * Prepare the independent pickups, the common rigid course, and both release
-   * poses on the same film clock. Start both returned chains at film zero.
-   * Append ordinary follow-up actions to either chain.
+   * Prepare the independent approaches and pickups, the shared lift, carried
+   * walk and lowering, and both release poses on the same film clock. Start
+   * both returned chains at film zero and append ordinary follow-up actions,
+   * such as each actor's departure, to either chain.
+   *
+   * Each actor walks the carton's course carried rigidly from where that actor
+   * stands at its grip, so both walks turn with the carton. The carton follows
+   * the line between the two walking pelvises, so an actor who arrives first
+   * stands while the other finishes and the carton pivots with them. A late
+   * actor's `wait` delays only that actor's approach; the lift waits for the
+   * later grip.
    *
    * @param input The carton, both actors, supporting faces and course.
    * @returns Two role chains, their law, and the episode to register with the
    *   performance's `sharedCarry` input.
    * @throws {AutoMovieMotionHumanRefusal} When a role, material fit, reach,
-   *   duration, or placed grip cannot support the authored course.
+   *   arrival, carried span or placed grip cannot support the authored course.
    */
   export function stage(
     input: IAutoMovieMotionHumanSharedCarry.IStage,
-  ): IAutoMovieMotionHumanSharedCarry.IStaged {
-    const { prop, carriers, course } = input;
+  ): AutoMovieMotionHumanSharedCarry.IStaged {
+    const { prop, carriers, course }: IAutoMovieMotionHumanSharedCarry.IStage =
+      input;
     if (input.id.length === 0)
       throw refusal("id", "name the shared carry episode");
     if (
@@ -59,73 +72,158 @@ export namespace AutoMovieMotionHumanSharedCarry {
     ) {
       throw refusal("carriers", "use two actors on distinct named handles");
     }
-    const box = prop.shapes?.find((shape) => shape.kind === "box");
+    const box: Box | undefined = boxOf(prop);
     if (box === undefined)
       throw refusal("prop", "the carried prop needs a rigid box collider");
-    for (const [role, value] of [
-      ["duration", course.duration],
-      ["rise", course.rise],
-    ] as const)
-      if (!Number.isFinite(value) || value <= 0)
-        throw refusal(
-          role,
-          "give a positive finite value for the carry course",
-        );
-    if (course.duration > 5)
+    if (course.duration <= 0 || course.rise <= 0)
       throw refusal(
-        "duration",
-        "the prepared carry spans at most five seconds",
+        course.duration <= 0 ? "duration" : "rise",
+        "give a positive value for the carry course",
       );
-    const home = staticSupport(input.start);
-    const receiver = staticSupport(input.end);
+    const home: IAutoMovieMotionHumanPropReader = staticSupport(input.start);
+    const receiver: IAutoMovieMotionHumanPropReader = staticSupport(input.end);
     fit(box, prop.frame, home, input.start.point, 0);
     fit(box, course.to, receiver, input.end.point, 0);
 
-    const first = acquire(input.seed, input.id, prop, carriers[0]);
-    const second = acquire(input.seed, input.id, prop, carriers[1]);
-    const actors: readonly [IAcquisition, IAcquisition] = [first, second];
-    const from = Math.min(first.closed, second.closed);
-    const lift = Math.max(first.closed, second.closed);
-    const settled = lift + course.duration;
-    const path = (seconds: number): IAutoMovieRigidTransform => {
-      if (seconds <= lift) return prop.frame;
-      if (seconds >= settled) return course.to;
-      const share = (seconds - lift) / course.duration;
-      const position = AutoMovieEngineVector3.lerp(
-        prop.frame.position,
-        course.to.position,
-        share,
+    // First pass: each actor's own approach and grip closure.
+    const closures: readonly [IAcquisition, IAcquisition] = [
+      acquire(input.seed, input.id, prop, carriers[0]),
+      acquire(input.seed, input.id, prop, carriers[1]),
+    ];
+    const from: number = Math.min(closures[0].closed, closures[1].closed);
+    // The carton leaves its support only once the later actor has closed.
+    const lift: number = Math.max(closures[0].closed, closures[1].closed);
+    const travelStart: number = lift + course.duration;
+
+    // Second pass: each actor holds until the shared lift ends, then walks
+    // the course carried from its own grip stance.
+    const turn: number =
+      heading(course.to.rotation) - heading(prop.frame.rotation);
+    const actors: readonly [IAcquisition, IAcquisition] = [
+      travel(input.seed, prop, closures[0], course, turn, travelStart),
+      travel(input.seed, prop, closures[1], course, turn, travelStart),
+    ];
+    const travelEnd: number = Math.max(actors[0].arrived, actors[1].arrived);
+    const settled: number = travelEnd + course.duration;
+    // The arm planner refines at most five seconds of shared trajectory.
+    if (settled - lift > SPAN)
+      throw refusal(
+        "course",
+        `the lift, carried walk and lowering take ${(settled - lift).toFixed(2)} s, more than the ${SPAN} s a shared carry spans`,
+      );
+
+    const raised: IAutoMovieVector3 = {
+      ...prop.frame.position,
+      y: prop.frame.position.y + course.rise,
+    };
+    function roots(
+      seconds: number,
+    ): readonly [IAutoMovieVector3, IAutoMovieVector3] {
+      return [root(actors[0], seconds), root(actors[1], seconds)];
+    }
+    const [first0, second0]: readonly [IAutoMovieVector3, IAutoMovieVector3] =
+      roots(travelStart);
+    const middle0: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      first0,
+      second0,
+      0.5,
+    );
+    const line0: number = Math.atan2(
+      second0.x - first0.x,
+      second0.z - first0.z,
+    );
+    // The carried frame rides the two pelvises: their midpoint carries the
+    // carton and the line between them turns it about the vertical.
+    function carriedAt(seconds: number): IAutoMovieRigidTransform {
+      const [first, second]: readonly [IAutoMovieVector3, IAutoMovieVector3] =
+        roots(seconds);
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        first,
+        second,
+        0.5,
+      );
+      const yaw: number =
+        Math.atan2(second.x - first.x, second.z - first.z) - line0;
+      const spin: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(UP, (yaw * 180) / Math.PI);
+      const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        spin,
+        AutoMovieEngineVector3.subtract(raised, middle0),
       );
       return {
         position: {
-          ...position,
-          y: position.y + course.rise * Math.sin(Math.PI * share),
+          x: middle.x + offset.x,
+          y: raised.y,
+          z: middle.z + offset.z,
         },
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(spin, prop.frame.rotation),
+        ),
+      };
+    }
+    const arrival: IAutoMovieRigidTransform = carriedAt(travelEnd);
+    const miss: number = Math.hypot(
+      arrival.position.x - course.to.position.x,
+      arrival.position.z - course.to.position.z,
+    );
+    if (miss > ARRIVAL)
+      throw refusal(
+        "course",
+        `the carriers' arrival leaves the carton ${miss.toFixed(3)} m from its receiving mark`,
+      );
+    function path(seconds: number): IAutoMovieRigidTransform {
+      if (seconds <= lift) return prop.frame;
+      if (seconds <= travelStart) {
+        const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (seconds - lift) / course.duration,
+        );
+        return {
+          position: AutoMovieEngineVector3.lerp(
+            prop.frame.position,
+            raised,
+            share,
+          ),
+          rotation: prop.frame.rotation,
+        };
+      }
+      if (seconds <= travelEnd) return carriedAt(seconds);
+      if (seconds >= settled) return course.to;
+      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - travelEnd) / course.duration,
+      );
+      return {
+        position: AutoMovieEngineVector3.lerp(
+          arrival.position,
+          course.to.position,
+          share,
+        ),
         rotation: AutoMovieEngineQuaternion.slerp(
-          prop.frame.rotation,
+          arrival.rotation,
           course.to.rotation,
           share,
         ),
       };
-    };
+    }
     // The solver uses each actual grip socket in the prop frame. The
     // original model's named contact remains the centre of its material rail.
-    const points = { ...prop.points };
+    const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {
+      ...prop.points,
+    };
     for (const actor of actors)
       points[actor.role.handle] = {
         ...points[actor.role.handle]!,
         point: actor.grip.position,
       };
-    const carried = prepareCourse({
+    const carried: IAutoMovieMotionHumanSharedCarry.IPrepared = prepareCourse({
       prop: { ...prop, points },
-      carriers: [carrier(first), carrier(second)],
+      carriers: [carrier(actors[0]), carrier(actors[1])],
       from: lift,
       to: settled,
       path,
     });
     const roles: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode["roles"] = [
-      placed(first, settled),
-      placed(second, settled),
+      placed(actors[0], settled),
+      placed(actors[1], settled),
     ];
     const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode = {
       prop: prop.subject,
@@ -135,12 +233,14 @@ export namespace AutoMovieMotionHumanSharedCarry {
       frame: path,
       roles,
     };
-    const name = "sharedCarry/" + input.id;
+    const name: string = "sharedCarry/" + input.id;
     const law: IAutoMovieMotionHumanActionLaw = {
       name,
       interrupts: {},
-      plan: (context) => {
-        const i =
+      plan: (
+        context: IAutoMovieMotionHumanActionContext,
+      ): IAutoMovieMotionHumanActionPlan => {
+        const i: 0 | 1 | undefined =
           context.subject === roles[0].subject
             ? 0
             : context.subject === roles[1].subject
@@ -151,10 +251,12 @@ export namespace AutoMovieMotionHumanSharedCarry {
             "carriers",
             "assign the law to one of the prepared actors",
           );
+        // The prepared course assumed the staged supports; the first role
+        // checks them against the placed scene once.
         if (i === 0) {
-          const actual = context
-            .prop(prop.subject)
-            .prop.shapes?.find((shape) => shape.kind === "box");
+          const actual: Box | undefined = boxOf(
+            context.prop(prop.subject).prop,
+          );
           if (actual === undefined)
             throw refusal(
               "prop",
@@ -202,68 +304,134 @@ export namespace AutoMovieMotionHumanSharedCarry {
       ],
     };
   }
+
+  /** Both role chains prepared at film zero on the same registering performance. */
+  export interface IStaged {
+    /** Episode record for the performance input's shared carry list. */
+    episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode;
+
+    /** The common registered law of the two role chains. */
+    law: IAutoMovieMotionHumanActionLaw;
+
+    /** The two roles in input order. Each can take normal following actions. */
+    chains: readonly [AutoMovieMotionHumanChain, AutoMovieMotionHumanChain];
+  }
 }
 
-type Capsule = Extract<IAutoMoviePhysicalShape, { kind: "capsule" }>;
-type Box = Extract<IAutoMoviePhysicalShape, { kind: "box" }>;
+type Capsule = IAutoMoviePhysicalShape.ICapsule;
+type Box = IAutoMoviePhysicalShape.IBox;
+type Bones = ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>;
+type VerifyDisplayed = NonNullable<
+  IAutoMovieMotionHumanActionPlan["verifyDisplayed"]
+>;
+
+/** One actor's private take: approach, grip closure and, later, the walk. */
 interface IAcquisition {
   role: IAutoMovieMotionHumanSharedCarry.IStageRole;
   film: AutoMovieMotionHumanPerformance;
   anchor: string;
   closed: number;
-  base: IAutoMovieMotionHumanPosture;
+  arrived: number;
   grip: IAutoMovieRigidTransform;
 }
 
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const SPAN: number = 5;
+const PAD_LIMIT: number = 0.004;
+const WITHDRAW: number = 0.28;
+const EPSILON: number = 1e-6;
+/*
+ * How far the carriers' arrival may leave the carton from its receiving mark
+ * before the lowering, metres: the lowering absorbs it (provisional).
+ */
+const ARRIVAL: number = 0.05;
+/*
+ * The longest an actor stands after arriving, seconds; the role plan reads
+ * only up to its release and withdrawal.
+ */
+const AFTER: number = 30;
+
+// The prop's single rigid box collider.
+function boxOf(prop: IAutoMovieMotionHumanProp): Box | undefined {
+  return prop.shapes?.find(
+    (shape: IAutoMoviePhysicalShape): shape is Box => shape.kind === "box",
+  );
+}
+
+// A rotation's heading about +Y, radians: where it turns +Z.
+function heading(rotation: IAutoMovieQuaternion): number {
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    { x: 0, y: 0, z: 1 },
+  );
+  return Math.atan2(forward.x, forward.z);
+}
+
+// A horizontal point turned about +Y by `yaw` radians.
+function turned(point: IAutoMovieVector3, yaw: number): IAutoMovieVector3 {
+  const c: number = Math.cos(yaw);
+  const s: number = Math.sin(yaw);
+  return { x: c * point.x + s * point.z, y: 0, z: -s * point.x + c * point.z };
+}
+
+// An actor's displayed pelvis in its private take.
+function root(actor: IAcquisition, seconds: number): IAutoMovieVector3 {
+  return actor.film.posture(actor.role.performer.subject, seconds).root;
+}
+
+/*
+ * Plan one actor's ordinary pickup of the resting carton in a private take,
+ * so the shared course starts from the grip that actor actually closes. The
+ * displayed finger pads must sit on the handle's rail and both soles on the
+ * actor's floor at closure.
+ */
 function acquire(
   seed: string,
   id: string,
   prop: IAutoMovieMotionHumanProp,
   role: IAutoMovieMotionHumanSharedCarry.IStageRole,
 ): IAcquisition {
-  const { performer, hand, handle } = role;
-  const wait = role.wait ?? 0;
-  const releaseAfter = role.releaseAfter ?? 0.08;
-  if (
-    !Number.isFinite(wait) ||
-    wait < 0 ||
-    !Number.isFinite(releaseAfter) ||
-    releaseAfter < 0
-  )
-    throw refusal("clock", "give non-negative finite waits and release times");
-  const rail = materialRail(prop, handle);
+  const {
+    performer,
+    hand,
+    handle,
+  }: IAutoMovieMotionHumanSharedCarry.IStageRole = role;
+  const wait: number = role.wait ?? 0;
+  const releaseAfter: number = role.releaseAfter ?? 0.08;
+  if (wait < 0 || releaseAfter < 0)
+    throw refusal("clock", "give non-negative waits and release times");
+  const rail: Capsule | undefined = materialRail(prop, handle);
   if (rail === undefined)
     throw refusal(
       "handle",
       "name a round handle centred on its material collider",
     );
-  let action: IAutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
-    performer.subject,
-  );
-  if (wait > 0) action = action.stand({ hold: wait });
-  const film = new AutoMovieMotionHumanPerformance({
+  const film: AutoMovieMotionHumanPerformance = take(
     seed,
-    performers: [performer],
-    props: [{ ...prop, motion: () => prop.frame }],
-    composition: action
-      .pickUp({ prop: prop.subject, handle, hand, lift: 0 }, "acquire")
-      .stand({ hold: 0.2 }).node,
-  });
-  const closed = film.instant({ of: "acquire", event: "gripClosed" });
-  const bones = film.bones(performer.subject, closed);
+    prop,
+    role,
+    (chain: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
+      chain.stand({ hold: 0.2 }),
+  );
+  const closed: number = film.instant({ of: "acquire", event: "gripClosed" });
+  const bones: Bones = film.bones(performer.subject, closed);
   requirePads(role, rail, prop.frame, bones);
   for (const side of ["left", "right"] as const) {
-    const ankle = bones.get(side === "left" ? "leftFoot" : "rightFoot")!;
-    const sole = HumanFoot.sole(performer.body, side, {
-      ankle: ankle.worldPosition,
-      rotation: ankle.worldRotation,
-    });
-    if (
-      Math.abs(Math.min(...sole.map(({ y }) => y)) - performer.at.y) > PAD_LIMIT
-    )
+    const ankle: IAutoMovieResolvedBone = bones.get(
+      side === "left" ? "leftFoot" : "rightFoot",
+    )!;
+    const sole: readonly IAutoMovieVector3[] = HumanFoot.sole(
+      performer.body,
+      side,
+      { ankle: ankle.worldPosition, rotation: ankle.worldRotation },
+    );
+    const lowest: number = Math.min(
+      ...sole.map((point: IAutoMovieVector3): number => point.y),
+    );
+    if (Math.abs(lowest - performer.at.y) > PAD_LIMIT)
       throw refusal("support", "both carriers need settled feet at closure");
   }
-  const grip = HumanPropFrame.relative(prop.frame, {
+  const grip: IAutoMovieRigidTransform = HumanPropFrame.relative(prop.frame, {
     position: HumanHand.frame(performer.body, bones, hand, "grip").point,
     rotation: bones.get(hand === "left" ? "leftHand" : "rightHand")!
       .worldRotation,
@@ -273,17 +441,100 @@ function acquire(
     film,
     anchor: id + "/" + performer.subject,
     closed,
-    base: displayed(film, performer.subject, closed),
+    arrived: closed,
     grip,
   };
 }
 
+/*
+ * Replan an actor's private take with the shared carry's walk: hold the grip
+ * until the lift ends, then walk the carton's course carried rigidly from the
+ * actor's own grip stance, turning with the carton, and stand.
+ */
+function travel(
+  seed: string,
+  prop: IAutoMovieMotionHumanProp,
+  acquired: IAcquisition,
+  course: IAutoMovieMotionHumanSharedCarry.IStageCourse,
+  turn: number,
+  start: number,
+): IAcquisition {
+  const subject: string = acquired.role.performer.subject;
+  const stance: IAutoMovieMotionHumanPosture = acquired.film.posture(
+    subject,
+    acquired.closed,
+  );
+  const floor: number = acquired.role.performer.at.y;
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    stance.root,
+    prop.frame.position,
+  );
+  const waypoints: readonly IAutoMovieVector3[] = course.via ?? [];
+  function carried(point: IAutoMovieVector3, yaw: number): IAutoMovieVector3 {
+    const moved: IAutoMovieVector3 = turned(offset, yaw);
+    return { x: point.x + moved.x, y: floor, z: point.z + moved.z };
+  }
+  const film: AutoMovieMotionHumanPerformance = take(
+    seed,
+    prop,
+    acquired.role,
+    (chain: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
+      chain
+        .stand({ hold: start - acquired.closed, sway: 0 })
+        .walk(
+          {
+            to: carried(course.to.position, turn),
+            via: waypoints.map(
+              (point: IAutoMovieVector3, k: number): IAutoMovieVector3 =>
+                carried(point, (turn * (k + 1)) / (waypoints.length + 1)),
+            ),
+            face: stance.yaw + (turn * 180) / Math.PI,
+            ...(course.pace === undefined ? {} : { pace: course.pace }),
+          },
+          "travel",
+        )
+        .stand({ hold: AFTER, sway: 0 }),
+  );
+  return {
+    ...acquired,
+    film,
+    arrived: film.instant({ of: "travel", event: "end" }),
+  };
+}
+
+// One actor's private take: an optional wait, the pickup and what follows.
+function take(
+  seed: string,
+  prop: IAutoMovieMotionHumanProp,
+  role: IAutoMovieMotionHumanSharedCarry.IStageRole,
+  after: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain,
+): AutoMovieMotionHumanPerformance {
+  let action: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
+    role.performer.subject,
+  );
+  if ((role.wait ?? 0) > 0) action = action.stand({ hold: role.wait! });
+  return new AutoMovieMotionHumanPerformance({
+    seed,
+    performers: [role.performer],
+    props: [{ ...prop, motion: (): IAutoMovieRigidTransform => prop.frame }],
+    composition: after(
+      action.pickUp(
+        { prop: prop.subject, handle: role.handle, hand: role.hand, lift: 0 },
+        "acquire",
+      ),
+    ).node,
+  });
+}
+
+// The capsule collider a round handle's aperture and centre name.
 function materialRail(
   prop: IAutoMovieMotionHumanProp,
   handle: string,
 ): Capsule | undefined {
-  const point = prop.points[handle]?.point;
-  const contact = prop.affordances?.find((item) => item.id === handle);
+  const point: IAutoMovieVector3 | undefined = prop.points[handle]?.point;
+  const contact: IAutoMovieAffordance | undefined = prop.affordances?.find(
+    (item: IAutoMovieAffordance): boolean => item.id === handle,
+  );
   if (
     point === undefined ||
     contact?.kind !== "handle" ||
@@ -291,7 +542,7 @@ function materialRail(
   )
     return undefined;
   return prop.shapes?.find(
-    (shape): shape is Capsule =>
+    (shape: IAutoMoviePhysicalShape): shape is Capsule =>
       shape.kind === "capsule" &&
       Math.abs((contact.aperture ?? 0) - shape.radius * 2) < EPSILON &&
       AutoMovieEngineVector3.distance(point, shape.transform.position) <
@@ -299,6 +550,7 @@ function materialRail(
   );
 }
 
+// The planner reports an infeasible course as a range error.
 function prepareCourse(
   input: IAutoMovieMotionHumanSharedCarry.IInput,
 ): IAutoMovieMotionHumanSharedCarry.IPrepared {
@@ -310,12 +562,13 @@ function prepareCourse(
   }
 }
 
+// The displayed joints of a private take, with its limb goals already solved.
 function displayed(
   film: AutoMovieMotionHumanPerformance,
   subject: string,
   seconds: number,
 ): IAutoMovieMotionHumanPosture {
-  const raw = film.posture(subject, seconds);
+  const raw: IAutoMovieMotionHumanPosture = film.posture(subject, seconds);
   return {
     ...raw,
     limbs: {},
@@ -323,6 +576,7 @@ function displayed(
   };
 }
 
+// The carried arm rides the actor's own walking body from its private take.
 function carrier(
   actor: IAcquisition,
 ): IAutoMovieMotionHumanSharedCarry.ICarrier {
@@ -331,7 +585,8 @@ function carrier(
     side: actor.role.hand,
     site: actor.role.handle,
     rotation: actor.grip.rotation,
-    posture: () => actor.base,
+    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+      displayed(actor.film, actor.role.performer.subject, seconds),
   };
 }
 
@@ -349,6 +604,14 @@ function placed(
   };
 }
 
+/*
+ * One role's plan on the shared film clock: its private approach until its
+ * grip closes, a still hold until the later actor closes, the shared lift,
+ * carried walk and lowering, the placed hold until its own release and a
+ * relaxing withdrawal. The feet keep the private take's plants throughout,
+ * stepping with the walk. Displayed pads and the registered carton frame are
+ * checked over the whole grip.
+ */
 function rolePlan(
   context: IAutoMovieMotionHumanActionContext,
   actor: IAcquisition,
@@ -365,13 +628,15 @@ function rolePlan(
       "clock",
       "start each staged chain at film zero with its prepared body",
     );
-  const duration = role.to + WITHDRAW;
-  const prop = context.prop(episode.prop);
-  const rail = materialRail(prop.prop, role.handle);
+  const duration: number = role.to + WITHDRAW;
+  const prop: IAutoMovieMotionHumanPropReader = context.prop(episode.prop);
+  const rail: Capsule | undefined = materialRail(prop.prop, role.handle);
   if (rail === undefined)
     throw refusal("handle", "use the named material rail in the placed scene");
-  const placedPose = carried(episode.settled);
-  const joints = { ...placedPose.joints };
+  const placedPose: IAutoMovieMotionHumanPosture = carried(episode.settled);
+  const joints: IAutoMovieMotionHumanPosture["joints"] = {
+    ...placedPose.joints,
+  };
   for (const [bone, angles] of Object.entries(
     ExerciseKey.standing(context.body).joints,
   )) {
@@ -383,31 +648,39 @@ function rolePlan(
     )
       joints[bone as AutoMovieHumanoidBone] = angles;
   }
-  const loose = { ...placedPose, joints };
+  const loose: IAutoMovieMotionHumanPosture = { ...placedPose, joints };
   const feet: IAutoMovieMotionHumanContactWindow[] = [];
   for (const segment of actor.film.segments(role.subject))
     for (const contact of segment.plan.contacts) {
       if (contact.kind !== "plant") continue;
-      const from = Math.max(
+      const from: number = Math.max(
         segment.entryTime,
         segment.start + contact.from * segment.plan.duration,
       );
-      const to = Math.min(
-        role.from,
+      const to: number = Math.min(
+        duration,
         segment.end,
         segment.start + contact.to * segment.plan.duration,
       );
       if (from < to)
         feet.push({ ...contact, from: from / duration, to: to / duration });
     }
-  for (const part of ["leftFoot", "rightFoot"] as const)
-    feet.push({
-      part,
-      kind: "plant",
-      from: role.from / duration,
-      to: 1,
-      support: { kind: "ground" },
-    });
+  function check(bones: Parameters<VerifyDisplayed>[0], seconds: number): void {
+    const actual: IAutoMovieRigidTransform = prop.frame(seconds);
+    const expected: IAutoMovieRigidTransform = episode.frame(seconds);
+    if (
+      AutoMovieEngineVector3.distance(actual.position, expected.position) >
+        EPSILON ||
+      AutoMovieEngineQuaternion.angle(actual.rotation, expected.rotation) >
+        0.001
+    ) {
+      throw refusal(
+        "prop",
+        "register the staged frame for the whole played grip interval",
+      );
+    }
+    requirePads(actor.role, rail!, actual, bones(seconds));
+  }
   return {
     duration,
     contacts: [
@@ -423,14 +696,13 @@ function rolePlan(
     events: [
       { name: "gripClosed", share: role.from / duration },
       { name: "lift", share: lift / duration },
+      { name: "arrived", share: actor.arrived / duration },
       { name: "settled", share: episode.settled / duration },
       { name: "release", share: role.to / duration },
       { name: "relax", share: 1 },
     ],
-    posture: (seconds) => {
-      if (seconds < role.from)
-        return displayed(actor.film, role.subject, seconds);
-      if (seconds <= lift) return actor.base;
+    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+      if (seconds < lift) return displayed(actor.film, role.subject, seconds);
       if (seconds <= episode.settled) return carried(seconds);
       if (seconds <= role.to) return placedPose;
       return mixHumanPosture(
@@ -441,7 +713,10 @@ function rolePlan(
         ),
       );
     },
-    verifyDisplayed: (bones, span) => {
+    verifyDisplayed: (
+      bones: Parameters<VerifyDisplayed>[0],
+      span: Parameters<VerifyDisplayed>[1],
+    ): void => {
       if (
         span !== undefined &&
         (span.entryTime > role.from + EPSILON || span.end < role.to - EPSILON)
@@ -450,28 +725,12 @@ function rolePlan(
           "clock",
           "keep both staged grip and release cues in their realized spans",
         );
-      const check = (seconds: number): void => {
-        const actual = prop.frame(seconds);
-        const expected = episode.frame(seconds);
-        if (
-          AutoMovieEngineVector3.distance(actual.position, expected.position) >
-            EPSILON ||
-          AutoMovieEngineQuaternion.angle(actual.rotation, expected.rotation) >
-            0.001
-        ) {
-          throw refusal(
-            "prop",
-            "register the staged frame for the whole played grip interval",
-          );
-        }
-        requirePads(actor.role, rail, actual, bones(seconds));
-      };
-      check(role.from);
-      check(role.to);
-      const spanSeconds = episode.settled - lift;
-      const samples = Math.ceil(spanSeconds * 24);
-      for (let i = 0; i <= samples; ++i)
-        check(lift + (spanSeconds * i) / samples);
+      check(bones, role.from);
+      check(bones, role.to);
+      const spanSeconds: number = episode.settled - lift;
+      const samples: number = Math.ceil(spanSeconds * 24);
+      for (let i: number = 0; i <= samples; ++i)
+        check(bones, lift + (spanSeconds * i) / samples);
     },
   };
 }
@@ -479,9 +738,13 @@ function rolePlan(
 function staticSupport(
   contact: IAutoMovieMotionHumanSharedCarry.IStageSupport,
 ): IAutoMovieMotionHumanPropReader {
-  return { prop: contact.prop, frame: () => contact.prop.frame };
+  return {
+    prop: contact.prop,
+    frame: (): IAutoMovieRigidTransform => contact.prop.frame,
+  };
 }
 
+// All four bottom corners of the carton's box must rest on the named face.
 function fit(
   box: Box,
   frame: IAutoMovieRigidTransform,
@@ -489,19 +752,19 @@ function fit(
   point: string,
   seconds: number,
 ): void {
-  const face =
+  const face: HumanMaterialContact.IFace | undefined =
     support.prop.fixed === true
       ? HumanMaterialContact.prepare(support, point, seconds)?.at(seconds)
       : undefined;
   if (face === undefined)
-    throw refusal(
-      "support",
-      "name a fixed receiver with a finite material face",
-    );
-  const posed = HumanPropFrame.compose(frame, box.transform);
+    throw refusal("support", "name a fixed receiver with a material face");
+  const posed: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    frame,
+    box.transform,
+  );
   for (const x of [-box.halfExtents.x, box.halfExtents.x])
     for (const z of [-box.halfExtents.z, box.halfExtents.z]) {
-      const corner = AutoMovieEngineVector3.add(
+      const corner: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         posed.position,
         AutoMovieEngineQuaternion.rotateVector(posed.rotation, {
           x,
@@ -509,35 +772,42 @@ function fit(
           z,
         }),
       );
-      const result = HumanMaterialContact.point(face, corner);
+      const result: ReturnType<typeof HumanMaterialContact.point> =
+        HumanMaterialContact.point(face, corner);
       if (result === undefined || Math.abs(result.clearance) > PAD_LIMIT)
         throw refusal(
           "support",
-          "land all four bottom corners on the finite receiving face",
+          "land all four bottom corners on the receiving face",
         );
     }
 }
 
+// The displayed index and middle pads must touch the handle's capsule.
 function requirePads(
   role: IAutoMovieMotionHumanSharedCarry.IStageRole,
   rail: Capsule,
   frame: IAutoMovieRigidTransform,
-  bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
+  bones: Bones,
 ): void {
-  const posed = HumanPropFrame.compose(frame, rail.transform);
-  const inverse = AutoMovieEngineQuaternion.inverse(posed.rotation);
+  const posed: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    frame,
+    rail.transform,
+  );
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    posed.rotation,
+  );
   for (const pad of ["indexPad", "middlePad"] as const) {
-    const point = HumanHand.frame(
+    const point: IAutoMovieVector3 = HumanHand.frame(
       role.performer.body,
       bones,
       role.hand,
       pad,
     ).point;
-    const local = AutoMovieEngineQuaternion.rotateVector(
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       inverse,
       AutoMovieEngineVector3.subtract(point, posed.position),
     );
-    const gap =
+    const gap: number =
       Math.hypot(
         local.x,
         local.z,
@@ -560,7 +830,3 @@ function refusal(axis: string, reason: string): AutoMovieMotionHumanRefusal {
     fix: "adjust the authored participants, material contact or course",
   });
 }
-
-const PAD_LIMIT = 0.004;
-const WITHDRAW = 0.28;
-const EPSILON = 1e-6;

@@ -12,8 +12,9 @@ const COLUMNS: number = 5;
 const ROWS: number = 5;
 
 /** The authored pre-fold: alternate columns stand one sixteenth of a metre out. */
-const pleat: (column: number) => number = (column: number): number =>
-  column % 2 === 0 ? 0.0625 : 0;
+function pleat(column: number): number {
+  return column % 2 === 0 ? 0.0625 : 0;
+}
 
 /**
  * A curtain on a track: five rings across the top, a floor it may not pass
@@ -29,76 +30,72 @@ const pleat: (column: number) => number = (column: number): number =>
  * position at all; `open` gathers the same five rings into the left quarter of
  * the track, which is what a curtain being drawn actually is.
  */
-const curtain: () => IAutoMovieSoftBodyDomain =
-  (): IAutoMovieSoftBodyDomain => {
-    const flat: IAutoMovieSoftBodyDomain = softPanel({
-      columns: COLUMNS,
-      rows: ROWS,
-      origin: { x: -0.5, y: 0, z: 0 },
-    });
-    const rest: number[] = flat.rest.slice();
-    for (let row: number = 0; row < ROWS; ++row)
-      for (let column: number = 0; column < COLUMNS; ++column)
-        rest[(row * COLUMNS + column) * 3 + 2] = pleat(column);
-    return softPanel({
-      columns: COLUMNS,
-      rows: ROWS,
-      origin: { x: -0.5, y: 0, z: 0 },
-      overrides: {
-        id: "curtain",
-        rest,
-        solver: {
-          fixedStepSeconds: 0.015625,
-          gravity: { x: 0, y: -8, z: 0 },
-          drag: 1,
-          iterations: 4,
-          stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
-          referenceSpeed: 4,
-          maxSteps: 512,
-        },
-        anchors: Array.from(
-          { length: COLUMNS },
-          (
-            _: unknown,
-            column: number,
-          ): IAutoMovieSoftBodyDomain["anchors"][number] => ({
-            id: `ring-${column}`,
-            particle: column,
-            position: null,
-          }),
-        ),
-        states: [
-          {
-            id: "open",
-            anchors: Array.from(
-              { length: COLUMNS },
-              (
-                _: unknown,
-                column: number,
-              ): IAutoMovieSoftBodyDomain["states"][number]["anchors"][number] => ({
-                anchor: `ring-${column}`,
-                position: { x: -0.5 + column * 0.0625, y: 0, z: pleat(column) },
-              }),
-            ),
-          },
-        ],
-        colliders: [
-          {
-            kind: "plane",
-            id: "floor",
-            normal: { x: 0, y: 1, z: 0 },
-            offset: -0.9375,
-          },
-        ],
+function curtain(): IAutoMovieSoftBodyDomain {
+  const flat: IAutoMovieSoftBodyDomain = softPanel({
+    columns: COLUMNS,
+    rows: ROWS,
+    origin: { x: -0.5, y: 0, z: 0 },
+  });
+  const rest: number[] = flat.rest.slice();
+  for (let row: number = 0; row < ROWS; ++row)
+    for (let column: number = 0; column < COLUMNS; ++column)
+      rest[(row * COLUMNS + column) * 3 + 2] = pleat(column);
+  return softPanel({
+    columns: COLUMNS,
+    rows: ROWS,
+    origin: { x: -0.5, y: 0, z: 0 },
+    overrides: {
+      id: "curtain",
+      rest,
+      solver: {
+        fixedStepSeconds: 0.015625,
+        gravity: { x: 0, y: -8, z: 0 },
+        drag: 1,
+        iterations: 4,
+        stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
+        referenceSpeed: 4,
+        maxSteps: 512,
       },
-    });
-  };
+      anchors: Array.from(
+        { length: COLUMNS },
+        (
+          _: unknown,
+          column: number,
+        ): IAutoMovieSoftBodyDomain["anchors"][number] => ({
+          id: `ring-${column}`,
+          particle: column,
+          position: null,
+        }),
+      ),
+      states: [
+        {
+          id: "open",
+          anchors: Array.from(
+            { length: COLUMNS },
+            (
+              _: unknown,
+              column: number,
+            ): IAutoMovieSoftBodyDomain["states"][number]["anchors"][number] => ({
+              anchor: `ring-${column}`,
+              position: { x: -0.5 + column * 0.0625, y: 0, z: pleat(column) },
+            }),
+          ),
+        },
+      ],
+      colliders: [
+        {
+          kind: "plane",
+          id: "floor",
+          normal: { x: 0, y: 1, z: 0 },
+          offset: -0.9375,
+        },
+      ],
+    },
+  });
+}
 
 /** Extent of the panel's hem along one axis. */
-const hemSpan: (positions: number[], axis: 0 | 1 | 2) => number = (
-  positions: number[],
-  axis: 0 | 1 | 2,
-): number => {
+function hemSpan(positions: number[], axis: 0 | 1 | 2): number {
   let low: number = Infinity;
   let high: number = -Infinity;
   for (let column: number = 0; column < COLUMNS; ++column) {
@@ -107,7 +104,7 @@ const hemSpan: (positions: number[], axis: 0 | 1 | 2) => number = (
     high = Math.max(high, value);
   }
   return high - low;
-};
+}
 
 /**
  * Opening and closing a curtain is a boundary condition on its anchors, and the
@@ -147,8 +144,10 @@ const hemSpan: (positions: number[], axis: 0 | 1 | 2) => number = (
  */
 export function test_soft_body_curtain_states(): void {
   const domain: IAutoMovieSoftBodyDomain = curtain();
-  const closed: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(domain, 256);
-  const open: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(domain, 256, "open");
+  const closed: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.simulateSoftBody(domain, 256);
+  const open: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.simulateSoftBody(domain, 256, "open");
   const columns: number[] = Array.from(
     { length: COLUMNS },
     (_: unknown, column: number): number => column,
@@ -228,7 +227,10 @@ export function test_soft_body_curtain_states(): void {
       [
         "withoutFloorItDrops",
         () =>
-          AutoMovieEngineSoftBody.simulateSoftBody({ ...domain, colliders: [] }, 256).positions.some(
+          AutoMovieEngineSoftBody.simulateSoftBody(
+            { ...domain, colliders: [] },
+            256,
+          ).positions.some(
             (value: number, index: number): boolean =>
               index % 3 === 1 && -0.9375 > value,
           ),
@@ -247,9 +249,12 @@ export function test_soft_body_curtain_states(): void {
       [
         "reproducible",
         () =>
-          AutoMovieEngineSoftBody.simulateSoftBody(domain, 256, "open").positions.every(
-            (value: number, index: number): boolean =>
-              Object.is(value, open.positions[index]),
+          AutoMovieEngineSoftBody.simulateSoftBody(
+            domain,
+            256,
+            "open",
+          ).positions.every((value: number, index: number): boolean =>
+            Object.is(value, open.positions[index]),
           ),
       ],
     ]),

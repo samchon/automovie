@@ -2,6 +2,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
@@ -21,7 +22,7 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
   context: IAutoMovieMotionHumanActionContext<P>,
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
-  const window: HumanPhysics.Window = HumanPhysics.prepare(
+  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     context.params,
     {},
     context.start,

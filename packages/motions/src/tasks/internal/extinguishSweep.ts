@@ -24,7 +24,7 @@ export function extinguishSweep(
 ): extinguishSweep.ISweep {
   const count: number = Math.round(sweeps ?? extinguishSweep.SWEEPS);
   const angle: number = span ?? extinguishSweep.SPAN;
-  if (!(count > 0 && angle > 0 && angle < 180))
+  if (count <= 0 || angle <= 0 || angle >= 180)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "sweeps",

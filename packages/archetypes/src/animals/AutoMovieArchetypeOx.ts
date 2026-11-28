@@ -1,28 +1,33 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { createOx as createOxImplementation } from "./ox/createOx";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
+import { OxRecipe } from "./internal/OxRecipe";
+import { createOx as createOxImplementation } from "./ox/createOx";
+import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Ox. */
 export namespace AutoMovieArchetypeOx {
   /**
    * A coarse Kathani working-ox reference with horns and authored equipment,
-   * declaring the roper's targets: `head` at the poll, `horns` between the horns'
-   * bases and `hind` between the hocks.
+   * declaring the roper's targets: `head` at the poll, `horns` between the
+   * horns' bases and `hind` between the hocks.
    *
    * @param params Authored whole-model kilograms, optional lead and yoke/pack
    *   dimensions.
    * @param seed Independent construction seed and declared timing-spread
    *   coordinate.
-   * @returns The shared quadruped model; mass/foot coefficients are not inferred.
+   * @returns The shared quadruped model; mass/foot coefficients are not
+   *   inferred.
    * @throws {AutoMovieArchetypeRefusal} For invalid mass, tempo or equipment
    *   dimensions.
    */
-  export function create(params: AutoMovieArchetypeOx.IParams, seed?: number): AutoMovieArchetype<
-  createCohortQuadruped.Affordance,
-  AutoMovieArchetypeQuadrupedBody.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeOx.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    createCohortQuadruped.Affordance,
+    AutoMovieArchetypeQuadrupedBody.Dimension
+  > {
     return createOxImplementation(params, seed);
   }
 
@@ -48,7 +53,11 @@ export namespace AutoMovieArchetypeOx {
    * Radius/length ratios of coarse identifying rods; not anatomical
    * measurements.
    */
-  export const CONSTRUCTION: Readonly<{
+  export const CONSTRUCTION: Readonly<IConstruction> = OxRecipe.CONSTRUCTION;
+
+  /** The `CONSTRUCTION`. */
+  export interface IConstruction {
     hornRadius: number;
     earRadius: number;
-  }> = { hornRadius: 0.06, earRadius: 0.07 };}
+  }
+}

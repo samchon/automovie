@@ -4,7 +4,10 @@ import {
   AutoMovieArchetypeQuadrupedBody,
   type AutoMovieArchetypeQuadrupedFooting,
 } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -12,11 +15,12 @@ import type {
 } from "@automovie/interface";
 
 /**
- * The shared authored crossing of the ford and swim specs and their independent geometric readers.
+ * The shared authored crossing of the ford and swim specs and their independent
+ * geometric readers.
  *
- * A ford descends along +Z from Y=0 at a grade of 0.07, which the wading
- * course follows with its rise, to a deep channel at Y=-3; the far bank is a
- * flat shelf at a chosen height. The water stands so that the floating 1.72 m
+ * A ford descends along +Z from Y=0 at a grade of 0.07, which the wading course
+ * follows with its rise, to a deep channel at Y=-3; the far bank is a flat
+ * shelf at a chosen height. The water stands so that the floating 1.72 m
  * horse's standing sole level, the water less the immersion and the back's
  * height (0.95 of the withers height, `createHorse.BACK`), is `LEVEL`. The
  * specs read these heights back only through the planes.
@@ -25,13 +29,23 @@ export namespace equineFordScene {
   /** The horse's back below the water while floating, metres. */
   export const IMMERSION: number = 0.1;
 
-  /** The floating 1.72 m horse's standing sole level, metres: just above the ford's bed under the last wading hooves. */
+  /**
+   * The floating 1.72 m horse's standing sole level, metres: just above the
+   * ford's bed under the last wading hooves.
+   */
   export const LEVEL: number = -1.85;
 
-  /** The water's surface height, metres: the standing sole level raised by the immersion and the back's height. */
+  /**
+   * The water's surface height, metres: the standing sole level raised by the
+   * immersion and the back's height.
+   */
   export const WATER: number = LEVEL + IMMERSION + 0.95 * 1.72;
 
-  /** The swimming speed, metres per second: inside the forelimb study's Table 1 1.1 ± 0.2 m/s and above the horse's slowest declared walk, which the wading's end and the climbing's start share. */
+  /**
+   * The swimming speed, metres per second: inside the forelimb study's Table 1
+   * 1.1 ± 0.2 m/s and above the horse's slowest declared walk, which the
+   * wading's end and the climbing's start share.
+   */
   export const SPEED: number = 1.2;
 
   /** One stroke cycle, seconds: the forelimb study's Table 1 mean. */
@@ -136,7 +150,8 @@ export namespace equineFordScene {
   }
 
   /**
-   * The two ends of an emitted bar along its own axis, in model space: its upper joint first.
+   * The two ends of an emitted bar along its own axis, in model space: its
+   * upper joint first.
    *
    * @param part The bar.
    * @returns The two ends.
@@ -161,7 +176,8 @@ export namespace equineFordScene {
   }
 
   /**
-   * The included side-view angle at a joint between two emitted bars, measured on the front of the joint, degrees in [0, 360).
+   * The included side-view angle at a joint between two emitted bars, measured
+   * on the front of the joint, degrees in [0, 360).
    *
    * @param upper The bar above the joint.
    * @param lower The bar below it.
@@ -173,14 +189,16 @@ export namespace equineFordScene {
   ): number {
     const [top, joint] = ends(upper);
     const [, bottom] = ends(lower);
-    const polar = (to: IAutoMovieVector3): number =>
-      (Math.atan2(to.y - joint.y, to.z - joint.z) * 180) / Math.PI;
+    function polar(to: IAutoMovieVector3): number {
+      return (Math.atan2(to.y - joint.y, to.z - joint.z) * 180) / Math.PI;
+    }
     const angle: number = polar(top) - polar(bottom);
     return angle - 360 * Math.floor(angle / 360);
   }
 
   /**
-   * The lowest world surface of an emitted solid along a plane's normal, as signed separation from that plane.
+   * The lowest world surface of an emitted solid along a plane's normal, as
+   * signed separation from that plane.
    *
    * @param part The emitted part.
    * @param placement Its model's placement.
@@ -208,10 +226,14 @@ export namespace equineFordScene {
       AutoMovieEngineVector3.subtract(world.translation, plane.origin),
       normal,
     );
-    const axis = (local: IAutoMovieVector3): number =>
-      Math.abs(
-        AutoMovieEngineVector3.dot(AutoMovieEngineQuaternion.rotateVector(world.rotation, local), normal),
+    function axis(local: IAutoMovieVector3): number {
+      return Math.abs(
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineQuaternion.rotateVector(world.rotation, local),
+          normal,
+        ),
       );
+    }
     if (shape.type === "sphere") return centre - shape.radius;
     if (shape.type === "box")
       return (

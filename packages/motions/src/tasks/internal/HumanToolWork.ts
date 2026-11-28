@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -40,7 +43,7 @@ export function HumanToolWork(
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const affordances: readonly IAutoMovieAffordance[] =
     read.prop.affordances ?? [];
-  const declared = (id: string): IAutoMovieAffordance => {
+  function declared(id: string): IAutoMovieAffordance {
     const found: IAutoMovieAffordance | undefined = affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
@@ -57,7 +60,7 @@ export function HumanToolWork(
         fix: `stir a vessel that declares an inside and a rim, as createVessel does`,
       });
     return found;
-  };
+  }
   const inside: IAutoMovieAffordance = declared("inside");
   const rim: IAutoMovieAffordance = declared("rim");
   return HumanToolWork.stir({
@@ -151,7 +154,7 @@ export namespace HumanToolWork {
    */
   export function stir(stir: IStir): IWork {
     const { subject, inside, rim, frame } = stir;
-    if (!((inside.width ?? 0) > 0))
+    if ((inside.width ?? 0) <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "on",
@@ -159,15 +162,19 @@ export namespace HumanToolWork {
         reason: `${subject}'s inside declares no width to stir in`,
         fix: "give the vessel's inside its width, as createVessel does",
       });
-    const world = (a: Pick<IAutoMovieAffordance, "frame">): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function world(a: Pick<IAutoMovieAffordance, "frame">): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, a.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          a.frame.translation,
+        ),
       );
+    }
     const floor: IAutoMovieVector3 = world(inside);
     const top: number = world(rim).y;
     const depth: number = (top - floor.y) / 2;
-    if (!(stir.length > depth))
+    if (stir.length <= depth)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "prop",

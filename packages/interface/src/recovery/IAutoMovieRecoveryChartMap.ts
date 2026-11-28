@@ -19,14 +19,7 @@ export namespace IAutoMovieRecoveryChartMap {
     triangles: readonly (readonly [number, number, number])[];
 
     /** Fixed normalized [u, v] anchors at unique vertex indices. */
-    fixed: readonly {
-      /** Original observation vertex selected as a fixed chart anchor. */
-      vertex: number;
-      /** Fixed U coordinate in [0, 1]. */
-      u: number;
-      /** Fixed V coordinate in [0, 1]. */
-      v: number;
-    }[];
+    fixed: readonly IInputFixedItem[];
 
     /**
      * Positive absolute residual tolerance for the reconstructed normalized
@@ -69,5 +62,15 @@ export namespace IAutoMovieRecoveryChartMap {
 
     /** Available solver, range and parameter orientation findings. */
     diagnostics: string[];
+  }
+
+  /** One element of `fixed` of `Input`. */
+  export interface IInputFixedItem {
+    /** Original observation vertex selected as a fixed chart anchor. */
+    vertex: number;
+    /** Fixed U coordinate in [0, 1]. */
+    u: number;
+    /** Fixed V coordinate in [0, 1]. */
+    v: number;
   }
 }

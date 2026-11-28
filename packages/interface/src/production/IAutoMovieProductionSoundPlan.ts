@@ -51,18 +51,7 @@ export interface IAutoMovieProductionSoundPlan {
    * lowest gain. Only the part inside the film is applied. Omission preserves
    * the existing mix.
    */
-  scoreDucking?:
-    | {
-        /** Finite linear music gain during dialogue, in [0, 1]. */
-        gain: number;
-
-        /** Nonnegative safe-integer film frames for the pre-dialogue ramp. */
-        attackFrames: number;
-
-        /** Nonnegative safe-integer film frames for the post-dialogue ramp. */
-        releaseFrames: number;
-      }
-    | undefined;
+  scoreDucking?: IAutoMovieProductionSoundPlan.IScoreDucking | undefined;
 
   /** Ordered semantic sound occurrences. */
   events: IAutoMovieProductionSoundEvent[];
@@ -75,4 +64,19 @@ export interface IAutoMovieProductionSoundPlan {
 
   /** Optional room-tone beds on the ambience bus; omission adds none. */
   roomTone?: IAutoMovieProductionRoomTone[];
+}
+
+/** Named shapes of `IAutoMovieProductionSoundPlan`. */
+export namespace IAutoMovieProductionSoundPlan {
+  /** The `scoreDucking` of `IAutoMovieProductionSoundPlan`. */
+  export interface IScoreDucking {
+    /** Finite linear music gain during dialogue, in [0, 1]. */
+    gain: number;
+
+    /** Nonnegative safe-integer film frames for the pre-dialogue ramp. */
+    attackFrames: number;
+
+    /** Nonnegative safe-integer film frames for the post-dialogue ramp. */
+    releaseFrames: number;
+  }
 }

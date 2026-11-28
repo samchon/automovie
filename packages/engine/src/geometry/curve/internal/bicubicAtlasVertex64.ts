@@ -9,9 +9,10 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath64";
-import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
+
 /*
  * Create the current patch vertex owner while reading the live generator chunk
  * for each allocation.
@@ -41,11 +42,9 @@ export function bicubicAtlasVertex64(
     occurrences,
     summary,
   }: IAutoMovieBicubicAtlasRegistry64.IResult = registered;
-  const vertex: (
+  function vertex(
     sample: IAutoMovieBicubicAtlas64.Sample,
-  ) => IAutoMovieBicubicAtlas64.Vertex = (
-    sample: IAutoMovieBicubicAtlas64.Sample,
-  ): IAutoMovieBicubicAtlas64.Vertex => {
+  ): IAutoMovieBicubicAtlas64.Vertex {
     const chunk: IAutoMovieBicubicAtlasTessellation64.Chunk = currentChunk();
     const { u, v }: IAutoMovieBicubicAtlas64.Sample = sample;
     const key: string = `${u}:${v}:${sample.phase?.key ?? "interior"}`,
@@ -82,7 +81,9 @@ export function bicubicAtlasVertex64(
       side >= 0 &&
       (requested === undefined || overflowsBinary64(requested.value))
     )
-      throw new Error("canonical edge phase is not representable in this chart");
+      throw new Error(
+        "canonical edge phase is not representable in this chart",
+      );
     const q: number = requested?.value ?? 0;
     const declared: Occurrence["binding"] =
       side >= 0 ? occurrences[p]![side]?.binding : undefined;
@@ -132,7 +133,7 @@ export function bicubicAtlasVertex64(
       local.set(key, shared);
       return shared;
     }
-    let owner: { patch: number; u: number; v: number } = { patch: p, u, v };
+    let owner: IBicubicAtlasVertex64Owner = { patch: p, u, v };
     let identity: string = `${input.topologyDomain}:patch:${patch.id}:u:${u}:v:${v}`;
     let position: AutoMovieVector3Tuple | undefined;
     if (corner) {
@@ -155,7 +156,7 @@ export function bicubicAtlasVertex64(
     const value: ReturnType<typeof jet> = jet(owner.patch, owner.u, owner.v);
     position ??= value.position;
     if (position.some(overflowsBinary64))
-      throw new Error("nonfinite generated position");
+      throw new Error("overflowed generated position");
     if (cursor.nextIndex + 1 > Number.MAX_SAFE_INTEGER)
       throw new Error("resource-unprocessed: global vertex index exhausted");
     const result: IAutoMovieBicubicAtlas64.Vertex = {
@@ -172,7 +173,7 @@ export function bicubicAtlasVertex64(
     if (corner) corner.vertex = result;
     else if (edge) edge.vertices.set(q, result);
     return result;
-  };
+  }
 
   return vertex;
 }
@@ -180,3 +181,9 @@ export function bicubicAtlasVertex64(
 type Occurrence = IAutoMovieBicubicAtlas64.Occurrence;
 type Edge = IAutoMovieBicubicAtlas64.Edge;
 type Corner = IAutoMovieBicubicAtlas64.Corner;
+
+interface IBicubicAtlasVertex64Owner {
+  patch: number;
+  u: number;
+  v: number;
+}

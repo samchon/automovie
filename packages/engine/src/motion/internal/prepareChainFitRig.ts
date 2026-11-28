@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
-  IAutoMoviePreparedChainPlant,
   IAutoMoviePrepareChainRigConstants,
+  IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
@@ -65,7 +65,8 @@ export function prepareChainFitRig(
       props.restFrames?.[props.chain.effector],
     ),
   );
-  const heldInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(heldRotation);
+  const heldInverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(heldRotation);
   const hingeGeometry: AutoMovieEngineHingedArmSwivel.IPrepared | null =
     prepared === null
       ? null
@@ -75,8 +76,10 @@ export function prepareChainFitRig(
             midOffset: prepared.lowerOffset,
             midRest: prepared.lowerRotation,
             endOffset: prepared.effectorOffset,
-            hinge: (props.jointAxes?.[props.chain.lower] ?? AutoMovieEngineDefaultJointAxes)
-              .flexion,
+            hinge: (
+              props.jointAxes?.[props.chain.lower] ??
+              AutoMovieEngineDefaultJointAxes
+            ).flexion,
           },
           constant.span,
         );
@@ -100,7 +103,8 @@ export function prepareChainFitRig(
     reference: (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion | null =>
       reference.rotation(bone, rig),
     referenceWeight: reference.weight,
-    hingedGeometry: (): AutoMovieEngineHingedArmSwivel.IPrepared | null => hingeGeometry,
+    hingedGeometry: (): AutoMovieEngineHingedArmSwivel.IPrepared | null =>
+      hingeGeometry,
   };
   return rig;
 }
@@ -111,13 +115,7 @@ export function prepareChainFitRig(
  */
 function prepareReferences(
   props: Omit<IAutoMovieFitChainToTargetProps, "target">,
-): {
-  rotation: (
-    bone: AutoMovieHumanoidBone,
-    rig: prepareChainFit.IRig,
-  ) => IAutoMovieQuaternion | null;
-  weight: () => number;
-} {
+): IPrepareReferencesResult {
   const references: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion | null> =
     new Map();
   let weight: number | undefined;
@@ -153,11 +151,19 @@ function prepareReferences(
         const value: number = props.referenceWeight ?? 1;
         if (value < 0)
           throw new Error(
-            `fitChainToTarget referenceWeight must be finite and non-negative, but was ${value}`,
+            `fitChainToTarget referenceWeight must be non-negative, but was ${value}`,
           );
         weight = value;
       }
       return weight;
     },
   };
+}
+
+interface IPrepareReferencesResult {
+  rotation: (
+    bone: AutoMovieHumanoidBone,
+    rig: prepareChainFit.IRig,
+  ) => IAutoMovieQuaternion | null;
+  weight: () => number;
 }

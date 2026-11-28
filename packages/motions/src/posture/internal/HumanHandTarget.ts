@@ -157,8 +157,9 @@ export namespace HumanHandTarget {
     const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(
       HumanHand.offset(body, side, surface, shape),
     );
-    const offset: () => IAutoMovieMotionHumanHand.IFrame =
-      (): IAutoMovieMotionHumanHand.IFrame => local;
+    function offset(): IAutoMovieMotionHumanHand.IFrame {
+      return local;
+    }
     const align: ReturnType<typeof HumanHand.prepareAlignment> =
       fixedAlignment(offset);
     if (fixed.forward !== undefined) {
@@ -218,8 +219,9 @@ export namespace HumanHandTarget {
     const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(
       HumanHand.offset(body, side, surface, shape),
     );
-    const offset: () => IAutoMovieMotionHumanHand.IFrame =
-      (): IAutoMovieMotionHumanHand.IFrame => local;
+    function offset(): IAutoMovieMotionHumanHand.IFrame {
+      return local;
+    }
     const align: ReturnType<typeof HumanHand.prepareAlignment> =
       fixedAlignment(offset);
     const emit: ITargetEmitter = targetEmitter(body, side, surface, shape);
@@ -230,7 +232,10 @@ export namespace HumanHandTarget {
     ): ReturnType<ReturnType<typeof prepareMoving>["frame"]> => {
       const rotation: IAutoMovieQuaternion = oriented(
         posture,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(normal), -1),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(normal),
+          -1,
+        ),
         forward ?? fixed.forward,
         offset,
         align,
@@ -310,8 +315,9 @@ export namespace HumanHandTarget {
     const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(
       HumanHand.offset(body, side, surface, shape),
     );
-    const offset: () => IAutoMovieMotionHumanHand.IFrame =
-      (): IAutoMovieMotionHumanHand.IFrame => local;
+    function offset(): IAutoMovieMotionHumanHand.IFrame {
+      return local;
+    }
     const align: ReturnType<typeof HumanHand.prepareAlignment> =
       fixedAlignment(offset);
     return (
@@ -334,15 +340,10 @@ export namespace HumanHandTarget {
         align,
       );
       let placed: IAutoMovieMotionHumanHand.IWrist | undefined;
-      const wrist: () => IAutoMovieMotionHumanHand.IWrist =
-        (): IAutoMovieMotionHumanHand.IWrist => {
-          placed ??= placeHumanHandSurface(
-            offset().point,
-            place.point,
-            rotation,
-          );
-          return placed;
-        };
+      function wrist(): IAutoMovieMotionHumanHand.IWrist {
+        placed ??= placeHumanHandSurface(offset().point, place.point, rotation);
+        return placed;
+      }
       const current: IAutoMovieMotionHumanArmTarget.ITarget =
         assembleHumanHandTarget(
           body,

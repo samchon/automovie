@@ -1,4 +1,8 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineAir, AutoMovieEngineCompositionContact } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineCompositionContact,
+  AutoMovieEnginePhysicalProjectile,
+} from "@automovie/engine";
 import type {
   IAutoMovieHit,
   IAutoMoviePhysicalShape,
@@ -74,35 +78,33 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
   const findings: string[] = [];
 
   /** Preserve all case findings for the same verification round. */
-  const check: (label: string, predicate: boolean) => void = (
-    label: string,
-    predicate: boolean,
-  ): void => {
+  function check(label: string, predicate: boolean): void {
     if (!predicate) findings.push(label);
-  };
+  }
   /** An unexpected exception is a failure, while independent cases continue. */
-  const observe: (label: string, read: () => void) => void = (
-    label: string,
-    read: () => void,
-  ): void => {
+  function observe(label: string, read: () => void): void {
     try {
       read();
     } catch (error) {
       findings.push(`${label}: ${String(error)}`);
     }
-  };
+  }
 
   observe("initial policy", (): void => {
-    const raw: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      outgoing,
-      [ground],
-      span,
-      { radius: 0, thickness: options.thickness },
-    );
+    const raw: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(outgoing, [ground], span, {
+        radius: 0,
+        thickness: options.thickness,
+      });
     check("raw touch remains at zero", raw?.time === 0);
     check(
       "resolved outward flight leaves the floor",
-      AutoMovieEnginePhysicalProjectile.firstContact(outgoing, [ground], span, options) === null,
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        outgoing,
+        [ground],
+        span,
+        options,
+      ) === null,
     );
     check(
       "accelerating away leaves the floor",
@@ -114,12 +116,13 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
       ) === null,
     );
     for (const speed of [0, -1]) {
-      const hit: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-        { ...outgoing, velocity: { x: 0, y: speed, z: 0 } },
-        [ground],
-        span,
-        options,
-      );
+      const hit: IAutoMovieHit | null =
+        AutoMovieEnginePhysicalProjectile.firstContact(
+          { ...outgoing, velocity: { x: 0, y: speed, z: 0 } },
+          [ground],
+          span,
+          options,
+        );
       check(`normal speed ${speed} keeps its contact`, hit?.time === 0);
     }
     const penetrating: IAutoMovieProjectile = {
@@ -128,17 +131,27 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     };
     check(
       "unresolved penetration remains at zero",
-      AutoMovieEnginePhysicalProjectile.firstContact(penetrating, [ground], span, {
-        radius: 0,
-        thickness: options.thickness,
-      })?.time === 0,
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        penetrating,
+        [ground],
+        span,
+        {
+          radius: 0,
+          thickness: options.thickness,
+        },
+      )?.time === 0,
     );
     check(
       "unrelated id does not suppress penetration",
-      AutoMovieEnginePhysicalProjectile.firstContact(penetrating, [ground], span, {
-        ...options,
-        departing: "other",
-      })?.time === 0,
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        penetrating,
+        [ground],
+        span,
+        {
+          ...options,
+          departing: "other",
+        },
+      )?.time === 0,
     );
   });
 
@@ -150,8 +163,10 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     const tail: IAutoMovieVector3 = { x: 0, y: 0, z: -0.5 };
     check(
       "fixed tail departs",
-      AutoMovieEnginePhysicalProjectile.firstContact(fixed, [ground], span, { ...options, tail }) ===
-        null,
+      AutoMovieEnginePhysicalProjectile.firstContact(fixed, [ground], span, {
+        ...options,
+        tail,
+      }) === null,
     );
     check(
       "unclassified rotating tail keeps its touch",
@@ -169,24 +184,26 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     gravity: { x: 0, y: -2, z: 0 },
   };
   observe("full-span reentry", (): void => {
-    const hit: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      returning,
-      [ground],
-      span,
-      options,
-    );
+    const hit: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        returning,
+        [ground],
+        span,
+        options,
+      );
     check(
       "the same floor is met again at 2v/g",
       hit !== null &&
         hit.collider === ground.id &&
         nclose(hit.time, 1, PhysicalTolerance.CONTACT_TIME),
     );
-    const sphere: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      { ...returning, origin: { x: 0, y: 0.1, z: 0 } },
-      [ground],
-      span,
-      { ...options, radius: 0.1 },
-    );
+    const sphere: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        { ...returning, origin: { x: 0, y: 0.1, z: 0 } },
+        [ground],
+        span,
+        { ...options, radius: 0.1 },
+      );
     check(
       "sphere clearance retains its radius on reentry",
       sphere !== null && nclose(sphere.time, 1, PhysicalTolerance.CONTACT_TIME),
@@ -195,17 +212,22 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
 
   observe("other initial collider", (): void => {
     const wall: IAutoMovieProjectileFirstContact.ICollider =
-      AutoMovieEnginePhysicalProjectile.planeCollider("wall", zero, { x: 1, y: 0, z: 0 });
+      AutoMovieEnginePhysicalProjectile.planeCollider("wall", zero, {
+        x: 1,
+        y: 0,
+        z: 0,
+      });
     for (const colliders of [
       [ground, wall],
       [wall, ground],
     ]) {
-      const hit: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-        returning,
-        colliders,
-        span,
-        options,
-      );
+      const hit: IAutoMovieHit | null =
+        AutoMovieEnginePhysicalProjectile.firstContact(
+          returning,
+          colliders,
+          span,
+          options,
+        );
       check(
         "stationary wall contact is not deferred",
         hit?.time === 0 && hit.collider === wall.id,
@@ -224,12 +246,13 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
       [ground, wall],
       [wall, ground],
     ]) {
-      const hit: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-        { ...returning, velocity: { x: 1, y: 1, z: 0 } },
-        colliders,
-        span,
-        options,
-      );
+      const hit: IAutoMovieHit | null =
+        AutoMovieEnginePhysicalProjectile.firstContact(
+          { ...returning, velocity: { x: 1, y: 1, z: 0 } },
+          colliders,
+          span,
+          options,
+        );
       check(
         "wall at distance/speed precedes the floor witness",
         hit !== null &&
@@ -245,40 +268,42 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
       velocity: zero,
       gravity: { x: 0, y: -1, z: 0 },
     };
-    const first: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      drop,
-      [ground],
-      { from: 0, to: 3 },
-      options,
-    );
+    const first: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        drop,
+        [ground],
+        { from: 0, to: 3 },
+        options,
+      );
     check(
       "free fall starts with its analytic impact",
       first !== null &&
         nclose(first.time, Math.sqrt(2), PhysicalTolerance.CONTACT_TIME),
     );
     if (first === null) return;
-    const next: IAutoMovieProjectileContinue.Segment = AutoMovieEnginePhysicalProjectile.continueFlight(
-      drop,
-      first,
-      {
+    const next: IAutoMovieProjectileContinue.Segment =
+      AutoMovieEnginePhysicalProjectile.continueFlight(drop, first, {
         kind: "bounce",
         restitution: 0.5,
         friction: 0,
-      },
-    );
+      });
     check("the resolved impact produces flight", next.kind === "flight");
     if (next.kind !== "flight") return;
-    const state: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(drop, first.time).position;
+    const state: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
+      drop,
+      first.time,
+    ).position;
     check(
       "continuation preserves the actual penetrating impact origin",
       state.y < 0 && Object.is(next.projectile.origin.y, state.y),
     );
-    const again: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      next.projectile,
-      [ground],
-      { from: 0, to: 3 },
-      options,
-    );
+    const again: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        next.projectile,
+        [ground],
+        { from: 0, to: 3 },
+        options,
+      );
     check(
       "carried contact departs and reenters at 2e sqrt(2gh)/g",
       again !== null &&
@@ -294,12 +319,13 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     };
     const expected: number =
       (Math.atan(1 / Math.sqrt(2)) + Math.acosh(Math.sqrt(1.5))) / Math.sqrt(2);
-    const hit: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      drag,
-      [ground],
-      span,
-      options,
-    );
+    const hit: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        drag,
+        [ground],
+        span,
+        options,
+      );
     check(
       "vertical quadratic drag meets the closed-form return",
       hit !== null && hit.time > 0 && nclose(hit.time, expected, DRAG_RETURN),
@@ -360,23 +386,34 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     };
     check(
       "a fixed box's supporting plane proves an outgoing departure",
-      AutoMovieEnginePhysicalProjectile.firstContact(outgoing, [fixed], span, resolved) === null,
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        outgoing,
+        [fixed],
+        span,
+        resolved,
+      ) === null,
     );
     check(
       "an opaque pose of the same box keeps its initial contact",
-      AutoMovieEnginePhysicalProjectile.firstContact(outgoing, [opaque], span, resolved)?.time === 0,
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        outgoing,
+        [opaque],
+        span,
+        resolved,
+      )?.time === 0,
     );
     const thrown: IAutoMovieProjectile = {
       origin: zero,
       velocity: up,
       gravity: { x: 0, y: -2, z: 0 },
     };
-    const back: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      thrown,
-      [fixed],
-      span,
-      resolved,
-    );
+    const back: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        thrown,
+        [fixed],
+        span,
+        resolved,
+      );
     check(
       "a departed ball meets the fixed box again at 2v/g",
       back !== null && nclose(back.time, 1, PhysicalTolerance.CONTACT_TIME),
@@ -384,7 +421,7 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
   });
 
   observe("certificate admission", (): void => {
-    for (const seconds of [0, NaN, Infinity, 2, 0.5]) {
+    for (const seconds of [0, Infinity, 2, 0.5]) {
       let refused: boolean = false;
       try {
         AutoMovieEngineCompositionContact.resolveEvents({

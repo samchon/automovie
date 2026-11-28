@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionKnot,
@@ -38,28 +37,28 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  */
 export function test_engine_geometry_construction_top(): void {
   const r: number = 0.02;
-  const realize = (
-    shoulder: number,
-  ): {
+  function realize(shoulder: number): {
     real: IAutoMovieConstructionRealization.IWithoutSkin;
     tube: IAutoMovieConstructionView;
     worst: number;
-  } => {
+  } {
     const tube: IAutoMovieConstructionView = ConstructionShapes.cylinder(
       "tube",
       ConstructionShapes.DOWN,
       r,
       0.1,
     );
-    const flat = (): IAutoMovieConstructionOutline => ({
-      knots: [0, 0.1].map(
-        (station: number, i: number): IAutoMovieConstructionKnot => ({
-          site: `top ${i}`,
-          station,
-          value: shoulder,
-        }),
-      ),
-    });
+    function flat(): IAutoMovieConstructionOutline {
+      return {
+        knots: [0, 0.1].map(
+          (station: number, i: number): IAutoMovieConstructionKnot => ({
+            site: `top ${i}`,
+            station,
+            value: shoulder,
+          }),
+        ),
+      };
+    }
     tube.fullness = {
       type: "top",
       shoulders: [flat(), flat(), flat(), flat()],
@@ -79,7 +78,7 @@ export function test_engine_geometry_construction_top(): void {
         worst = Math.max(worst, Math.abs(Math.hypot(p[0]!, p[1]!) - r));
       }
     return { real, tube, worst };
-  };
+  }
 
   // 1.
   const ellipse = realize(ConstructionShapes.ELLIPSE);

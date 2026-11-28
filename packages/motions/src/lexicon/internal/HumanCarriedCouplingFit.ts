@@ -125,9 +125,10 @@ export namespace HumanCarriedCouplingFit {
       ] as const
     ).map(
       ([bone, axis]: LegCoordinate, k: number): IAutoMovieAngleRange =>
-        AutoMovieEngineKinematics.getConstraint(bone, readHumanBone(borne, bone)?.constraint ?? null)?.[
-          axis
-        ] ?? { min: row.legs[k]!, max: row.legs[k]! },
+        AutoMovieEngineKinematics.getConstraint(
+          bone,
+          readHumanBone(borne, bone)?.constraint ?? null,
+        )?.[axis] ?? { min: row.legs[k]!, max: row.legs[k]! },
     );
     const start: number[] = [...row.legs, 0, 0, 0];
     const sides: AutoMovieHumanSide[] = SIDES.filter(
@@ -219,9 +220,7 @@ export namespace HumanCarriedCouplingFit {
       (_: unknown, k: number): number => k,
     );
     const origin: Float64Array = Float64Array.from(start);
-    const evaluate: (x: Float64Array) => IReading = (
-      x: Float64Array,
-    ): IReading => {
+    function evaluate(x: Float64Array): IReading {
       const read: IRead =
         x === origin ? keyed : at([...x], undefined, keyBones);
       const g: number[] = x === origin ? keyGaps : gaps(read);
@@ -239,7 +238,7 @@ export namespace HumanCarriedCouplingFit {
         greatest: Math.max(0, ...g),
         gaps: g,
       };
-    };
+    }
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
       Float64Array,
       IReading
@@ -265,7 +264,7 @@ export namespace HumanCarriedCouplingFit {
             const down: number[] = [...x];
             up[k] = Math.min(ranges[k]!.max, x[k]! + h);
             down[k] = Math.max(ranges[k]!.min, x[k]! - h);
-            if (!(up[k]! > down[k]!)) return e.gaps.map((): number => 0);
+            if (up[k]! <= down[k]!) return e.gaps.map((): number => 0);
             const sameStance: Bones | undefined =
               k < legRanges.length || k === 5 ? e.read.theirs : undefined;
             const a: number[] =

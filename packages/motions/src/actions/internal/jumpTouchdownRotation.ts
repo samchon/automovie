@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanBody,
@@ -29,9 +32,11 @@ export function jumpTouchdownRotation(
   centre: IAutoMovieVector3,
   headingChange: number,
   subject: string,
-): jumpTouchdownRotation.IRequirement {
+): IAutoMovieMotionHumanFlight.ITouchdown {
   const turn: IAutoMovieQuaternion = HumanFrame.turn(headingChange);
-  let radius: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(centre, landed.touched));
+  let radius: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(centre, landed.touched),
+  );
   for (const side of ["left", "right"] as const)
     for (const point of ["heel", "ball", "toe"] as const)
       radius = Math.max(
@@ -64,7 +69,7 @@ export function jumpTouchdownRotation(
       );
       const displacement: number =
         pivotDrift + 2 * radius * Math.sin(angle / 2);
-      if (!(displacement <= limit))
+      if (displacement > limit)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "turns",
@@ -82,9 +87,4 @@ export function jumpTouchdownRotation(
 /*
  * Geometry and read-back for a planted touchdown on the native jump's clock.
  */
-export namespace jumpTouchdownRotation {
-  /*
-   * Native jump ending at a planted stance.
-   */
-  export type IRequirement = IAutoMovieMotionHumanFlight.ITouchdown;
-}
+export namespace jumpTouchdownRotation {}

@@ -32,9 +32,7 @@ export function evaluateDrivenCurve(
   return points[points.length - 1]!.output;
 }
 
-const validateDrivenCurve: (curve: IAutoMovieDrivenCurve) => void = (
-  curve: IAutoMovieDrivenCurve,
-): void => {
+function validateDrivenCurve(curve: IAutoMovieDrivenCurve): void {
   if (curve.points.length === 0)
     throw new Error(
       "driven driver curve.points must contain at least one point",
@@ -49,4 +47,4 @@ const validateDrivenCurve: (curve: IAutoMovieDrivenCurve) => void = (
       );
     previousSource = point.source;
   }
-};
+}

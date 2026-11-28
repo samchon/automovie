@@ -1,4 +1,8 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -156,7 +160,10 @@ export namespace KickChain {
    * Returns: The foot's world rotation from its rest.
    */
   export function sole(line: IAutoMovieVector3): IAutoMovieQuaternion {
-    return StrikingBody.foot({ x: 0, y: 1, z: 0 }, AutoMovieEngineVector3.scale(line, -1));
+    return StrikingBody.foot(
+      { x: 0, y: 1, z: 0 },
+      AutoMovieEngineVector3.scale(line, -1),
+    );
   }
 
   /*
@@ -183,21 +190,30 @@ export namespace KickChain {
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(knee, ankle),
     );
-    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(flat, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      flat,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const bent: number =
       90 -
-      Math.acos(Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(toes, up)))) /
+      Math.acos(
+        Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(toes, up))),
+      ) /
         AutoMovieEngineQuaternion.DEG2RAD;
-    const excess: number = bent - (AutoMovieEngineAnkleDorsiflexion.unloaded - DORSAL_MARGIN);
+    const excess: number =
+      bent - (AutoMovieEngineAnkleDorsiflexion.unloaded - DORSAL_MARGIN);
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, toes);
     if (excess <= 0 || AutoMovieEngineVector3.length(axis) < 1e-9) return flat;
     return AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(AutoMovieEngineVector3.normalize(axis), excess),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineVector3.normalize(axis),
+          excess,
+        ),
         flat,
       ),
     );
@@ -328,19 +344,19 @@ export namespace KickChain {
       body.measure.shank,
       KickForm.FLEXION[props.technique][0],
     );
-    const pointed: (
+    function pointed(
       knee: IAutoMovieVector3,
       ankle: IAutoMovieVector3,
-    ) => IAutoMovieQuaternion = (
-      knee: IAutoMovieVector3,
-      ankle: IAutoMovieVector3,
-    ): IAutoMovieQuaternion =>
-      round
+    ): IAutoMovieQuaternion {
+      return round
         ? StrikingBody.foot(
-            AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(ankle, knee)),
+            AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.subtract(ankle, knee),
+            ),
             props.direction,
           )
         : unloaded(flat!, knee, ankle);
+    }
     return (
       base: IAutoMovieMotionHumanPosture,
       solved: IAutoMovieMotionHumanStrikingReach.ISolution,
@@ -374,18 +390,25 @@ export namespace KickChain {
       // technique's least flexion, so no refit opens the knee past the band:
       // what the weapon then still lacks is the kick's honest shortfall, which
       // the carriage answers with a step, not the knee with a lock.
-      const within: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 => {
-        const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, hip);
+      function within(point: IAutoMovieVector3): IAutoMovieVector3 {
+        const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          point,
+          hip,
+        );
         const distance: number = AutoMovieEngineVector3.length(from);
         return distance <= longest
           ? point
-          : AutoMovieEngineVector3.add(hip, AutoMovieEngineVector3.scale(from, longest / distance));
-      };
+          : AutoMovieEngineVector3.add(
+              hip,
+              AutoMovieEngineVector3.scale(from, longest / distance),
+            );
+      }
       for (let i: number = 1; i < REFITS && last.residual > 1e-6; i++) {
         goal = within(
-          AutoMovieEngineVector3.add(goal, AutoMovieEngineVector3.subtract(props.planned, last.reached)),
+          AutoMovieEngineVector3.add(
+            goal,
+            AutoMovieEngineVector3.subtract(props.planned, last.reached),
+          ),
         );
         hint = last.knee;
         asked = pointed(last.knee, last.ankle);
@@ -415,7 +438,10 @@ export namespace KickChain {
   ): IAutoMovieVector3 {
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     return props.technique === "round"
-      ? AutoMovieEngineVector3.add(props.direction, AutoMovieEngineVector3.scale(up, KickForm.BEND_RISE))
+      ? AutoMovieEngineVector3.add(
+          props.direction,
+          AutoMovieEngineVector3.scale(up, KickForm.BEND_RISE),
+        )
       : AutoMovieEngineVector3.add(up, props.line);
   }
 

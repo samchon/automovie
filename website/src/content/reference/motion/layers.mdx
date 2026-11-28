@@ -21,7 +21,7 @@ new AutoMovieMotionHumanPerformance({
     a: [
       AutoMovieMotionHumanExpression.breath(), // the whole film
       {
-        layer: AutoMovieMotionHumanGaze.HumanGaze.layer([
+        layer: AutoMovieMotionHumanGaze.Model.layer([
           { from: 2, target: { kind: "point", at: { x: 1, y: 1.6, z: 2 }, frame: "world" } },
         ]),
         from: 2,
@@ -34,7 +34,7 @@ new AutoMovieMotionHumanPerformance({
 });
 ```
 
-`AutoMovieMotionHumanExpression.breath` gives breathing. `AutoMovieMotionHumanGaze.HumanGaze` brings the line of sight onto a target, recruiting the head and neck and then the trunk as the target lies farther from where the body faces. `AutoMovieMotionHumanExpression.affect` gives short displays such as a laugh, a sigh, a yawn, a cough, a sneeze or a shiver, as patterns of trunk, shoulder, head and jaw angles that leave contacts and held objects where they are.
+`AutoMovieMotionHumanExpression.breath` gives breathing. `AutoMovieMotionHumanGaze.Model` brings the line of sight onto a target, recruiting the head and neck and then the trunk as the target lies farther from where the body faces. `AutoMovieMotionHumanExpression.affect` gives short displays such as a laugh, a sigh, a yawn, a cough, a sneeze or a shiver, as patterns of trunk, shoulder, head and jaw angles that leave contacts and held objects where they are.
 
 ## Instants and windows
 

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -136,7 +139,7 @@ export namespace HumanTrunkLean {
     base: IAutoMovieMotionHumanActionPlan,
     degrees: number,
   ): IAutoMovieMotionHumanActionPlan {
-    if (!(degrees > 0)) return base;
+    if (degrees <= 0) return base;
     const { still: _still, legsStill: _legsStill, ...hinged } = base;
     return hinged;
   }
@@ -169,12 +172,24 @@ export namespace HumanTrunkLean {
         hip.axis,
         AutoMovieEngineVector3.dot(s, hip.axis),
       );
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(s, along);
-      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(w.point, hip.point);
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        s,
+        along,
+      );
+      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        w.point,
+        hip.point,
+      );
       const a: number = AutoMovieEngineVector3.dot(d, across);
-      const b: number = AutoMovieEngineVector3.dot(d, AutoMovieEngineVector3.cross(hip.axis, across));
+      const b: number = AutoMovieEngineVector3.dot(
+        d,
+        AutoMovieEngineVector3.cross(hip.axis, across),
+      );
       const k: number =
-        (AutoMovieEngineVector3.dot(s, s) + AutoMovieEngineVector3.dot(d, d) - arm * arm) / 2 -
+        (AutoMovieEngineVector3.dot(s, s) +
+          AutoMovieEngineVector3.dot(d, d) -
+          arm * arm) /
+          2 -
         AutoMovieEngineVector3.dot(d, along);
       const r: number = Math.hypot(a, b);
 
@@ -184,7 +199,7 @@ export namespace HumanTrunkLean {
       const half: number = k > r ? -1 : Math.acos(k / r);
       low = Math.max(low, centre - half);
       high = Math.min(high, centre + half);
-      if (!(low <= high)) {
+      if (low > high) {
         const nearest: number = Math.min(range, Math.max(0, centre));
         const gap: number = Math.sqrt(
           Math.max(
@@ -272,11 +287,16 @@ export namespace HumanTrunkLean {
     return {
       point: AutoMovieEngineVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, AutoMovieEngineVector3.lerp(left, right, 0.5)),
+        AutoMovieEngineQuaternion.rotateVector(
+          heading,
+          AutoMovieEngineVector3.lerp(left, right, 0.5),
+        ),
       ),
       axis: AutoMovieEngineQuaternion.rotateVector(
         heading,
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(left, right)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(left, right),
+        ),
       ),
     };
   }
@@ -300,7 +320,10 @@ export namespace HumanTrunkLean {
     const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(posture),
+          hips,
+        ),
       ),
       HumanFrame.point(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },

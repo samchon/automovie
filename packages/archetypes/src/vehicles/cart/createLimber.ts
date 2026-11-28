@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLimber } from "../AutoMovieArchetypeLimber";
 import { CartConstruction } from "../internal/CartConstruction";
 import { CartLimber } from "../internal/CartLimber";
-import type { AutoMovieArchetypeLimber } from "../AutoMovieArchetypeLimber";
 
 /*
  * Two-wheeled towing limber.
@@ -18,6 +18,9 @@ import type { AutoMovieArchetypeLimber } from "../AutoMovieArchetypeLimber";
 export function createLimber(
   params: AutoMovieArchetypeLimber.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLimber.Affordance, AutoMovieArchetypeLimber.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeLimber.Affordance,
+  AutoMovieArchetypeLimber.Dimension
+> {
   return CartConstruction("limber", params, seed, CartLimber.build);
 }

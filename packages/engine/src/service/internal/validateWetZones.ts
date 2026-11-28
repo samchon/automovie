@@ -37,7 +37,8 @@ export function validateWetZones(
   props: IAutoMovieValidateWetZones.IProps,
 ): IAutoMovieValidation {
   const { network, environment }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   const spaceIds: Set<string> = new Set(
@@ -78,7 +79,7 @@ export function validateWetZones(
   for (const zone of network.zones)
     if (!zoneOf.has(zone.space)) {
       zoneOf.set(zone.space, zone.id);
-      if (GRADE_ORDER.has(zone.grade)) gradeOf.set(zone.space, zone.grade);
+      gradeOf.set(zone.space, zone.grade);
     }
 
   const seen: Set<string> = new Set<string>();
@@ -93,27 +94,19 @@ export function validateWetZones(
       );
     seen.add(zone.id);
 
-    const order: number | undefined = GRADE_ORDER.get(zone.grade);
-    if (order === undefined)
-      out.push(
-        "type",
-        `${path}.grade`,
-        `unknown wet grade "${String(zone.grade)}"`,
-        zone.grade,
-      );
-    if (!Number.isFinite(zone.upturn) || zone.upturn < 0)
+    const order: number = GRADE_ORDER.get(zone.grade)!;
+    if (zone.upturn < 0)
       out.push(
         "range",
         `${path}.upturn`,
-        `membrane upturn must be a finite number >= 0, but was ${zone.upturn}`,
+        `membrane upturn must be >= 0, but was ${zone.upturn}`,
         zone.upturn,
       );
-    const slopeAdmitted: boolean = Number.isFinite(zone.slope) && zone.slope >= 0;
-    if (!slopeAdmitted)
+    if (zone.slope < 0)
       out.push(
         "range",
         `${path}.slope`,
-        `floor slope must be a finite number >= 0, but was ${zone.slope}`,
+        `floor slope must be >= 0, but was ${zone.slope}`,
         zone.slope,
       );
 
@@ -182,7 +175,7 @@ export function validateWetZones(
         const otherOrder: number = GRADE_ORDER.get(
           gradeOf.get(other) ?? "dry",
         )!;
-        if (otherOrder >= (order ?? 0)) continue;
+        if (otherOrder >= order) continue;
         if (thresholds.has(boundary.id)) continue;
         out.push(
           "coverage",
@@ -238,7 +231,7 @@ export function validateWetZones(
         `a "${zone.grade}" zone must fall to at least one drain`,
         zone.drains,
       );
-    if (slopeAdmitted && zone.slope === 0)
+    if (zone.slope === 0)
       out.push(
         "range",
         `${path}.slope`,
@@ -276,14 +269,11 @@ const WASTE_MEDIUM: string = "waste-water";
 /*
  * The outgoing waste-water ports a node carries, in declaration order.
  */
-const wastePortsOf: (
+function wastePortsOf(
   node: IAutoMovieServiceNode,
   systems: ReadonlyMap<string, IAutoMovieServiceSystem>,
-) => IAutoMovieServicePort[] = (
-  node: IAutoMovieServiceNode,
-  systems: ReadonlyMap<string, IAutoMovieServiceSystem>,
-): IAutoMovieServiceNode["ports"] =>
-  node.ports.filter((port: IAutoMovieServicePort): boolean => {
+): IAutoMovieServicePort[] {
+  return node.ports.filter((port: IAutoMovieServicePort): boolean => {
     const system: IAutoMovieServiceSystem | undefined = systems.get(
       port.system,
     );
@@ -294,25 +284,12 @@ const wastePortsOf: (
       system.medium === WASTE_MEDIUM
     );
   });
+}
 
 /*
  * Resolve cited boundary ids, reporting unknown, duplicated and foreign ones.
  */
-const citedBoundaries: (props: {
-  cited: readonly string[];
-  zoneSpace: string;
-  boundaries: ReadonlyMap<string, IAutoMovieBuiltBoundary>;
-  path: string;
-  label: string;
-  out: IAutoMovieViolationCollector;
-}) => Set<string> = (props: {
-  cited: readonly string[];
-  zoneSpace: string;
-  boundaries: ReadonlyMap<string, IAutoMovieBuiltBoundary>;
-  path: string;
-  label: string;
-  out: IAutoMovieViolationCollector;
-}): Set<string> => {
+function citedBoundaries(props: ICitedBoundariesProps): Set<string> {
   const resolved: Set<string> = new Set<string>();
   props.cited.forEach((id: string, at: number): void => {
     const where: string = `${props.path}[${at}]`;
@@ -344,4 +321,13 @@ const citedBoundaries: (props: {
       );
   });
   return resolved;
-};
+}
+
+interface ICitedBoundariesProps {
+  cited: readonly string[];
+  zoneSpace: string;
+  boundaries: ReadonlyMap<string, IAutoMovieBuiltBoundary>;
+  path: string;
+  label: string;
+  out: IAutoMovieViolationCollector;
+}

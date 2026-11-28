@@ -6,11 +6,15 @@ import type {
 
 /* Saved recipes used two endpoints before the SDK introduced named Y fields. */
 export function scaleRecoveryLoftIntervals(
-  spans: readonly (IAutoMovieConvexSupportLoftSpan | IAutoMovieEllipticLoftSpan)[],
+  spans: readonly (
+    | IAutoMovieConvexSupportLoftSpan
+    | IAutoMovieEllipticLoftSpan
+  )[],
   scale: number,
 ): IAutoMoviePhysicalYInterval[] {
   const intervals: IAutoMoviePhysicalYInterval[] = spans.map(
     ({ interval }): IAutoMoviePhysicalYInterval => {
+      // Boundary decoding of persisted recipes saved with two-endpoint arrays.
       if (!Array.isArray(interval))
         return checkedInterval(interval?.lowerY, interval?.upperY);
       if (interval.length !== 2)
@@ -29,16 +33,10 @@ export function scaleRecoveryLoftIntervals(
 }
 
 function checkedInterval(
-  lowerY: unknown,
-  upperY: unknown,
+  lowerY: number,
+  upperY: number,
 ): IAutoMoviePhysicalYInterval {
-  if (
-    typeof lowerY !== "number" ||
-    typeof upperY !== "number" ||
-    !Number.isFinite(lowerY) ||
-    !Number.isFinite(upperY) ||
-    lowerY >= upperY
-  )
-    throw new Error("A saved loft span requires finite, increasing Y endpoints");
+  if (lowerY >= upperY)
+    throw new Error("A saved loft span requires increasing Y endpoints");
   return { lowerY, upperY };
 }

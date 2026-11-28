@@ -17,11 +17,9 @@ import { normalizeGuidePasses } from "./normalizeGuidePasses";
  * `frameCount` is not a positive integer. Paths use the default `png` extension
  * and five-digit numbering.
  */
-export const planGuidePassOutputs: (
+export function planGuidePassOutputs(
   props: IAutoMoviePlanGuidePassOutputsProps,
-) => IAutoMovieGuidePassOutput[] = (
-  props: IAutoMoviePlanGuidePassOutputsProps,
-): IAutoMovieGuidePassOutput[] => {
+): IAutoMovieGuidePassOutput[] {
   if (props.frameCount <= 0)
     throw new Error(
       `guide pass frameCount must be a positive integer, but was ${props.frameCount}`,
@@ -34,4 +32,4 @@ export const planGuidePassOutputs: (
       inputPattern: `${props.frameDir}/${guidePassFramePattern(pass)}`,
     }),
   );
-};
+}

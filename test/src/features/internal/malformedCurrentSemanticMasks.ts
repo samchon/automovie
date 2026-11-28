@@ -9,12 +9,14 @@ import { renameSemanticMaskKey } from "./renameSemanticMaskKey";
 import { renderSemanticMaskPayload } from "./renderSemanticMaskPayload";
 import { sealSemanticMaskUnchecked } from "./sealSemanticMaskUnchecked";
 
-/** Return the original eight unknown or missing v2 key cases at mask, entry, slot and gap boundaries with their original addressed refusal substrings and production-projected digests. */
-export const malformedCurrentSemanticMasks: (
+/**
+ * Return the original eight unknown or missing v2 key cases at mask, entry,
+ * slot and gap boundaries with their original addressed refusal substrings and
+ * production-projected digests.
+ */
+export function malformedCurrentSemanticMasks(
   mask: IAutoMovieSemanticMask,
-) => readonly (readonly [string, IAutoMovieSemanticMask, string])[] = (
-  mask: IAutoMovieSemanticMask,
-): ReadonlyArray<readonly [string, IAutoMovieSemanticMask, string]> => {
+): readonly (readonly [string, IAutoMovieSemanticMask, string])[] {
   const entry: IAutoMovieSemanticMaskEntry = mask.entries[1]!;
   const slot: IAutoMovieSemanticMaskSlot = entry.slot!;
   const gap: IAutoMovieSemanticMaskGap = mask.unaddressed[0]!;
@@ -99,4 +101,4 @@ export const malformedCurrentSemanticMasks: (
       "gap 0 keys",
     ],
   ];
-};
+}

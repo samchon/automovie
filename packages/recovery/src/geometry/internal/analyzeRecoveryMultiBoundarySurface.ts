@@ -1,21 +1,24 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
-  IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation,
+  IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
 } from "@automovie/interface";
 
-import type { measureRecoveryChartFace } from "./measureRecoveryChartFace";
-import { prepareRecoveryChartIncidence } from "./prepareRecoveryChartIncidence";
+import type { IRecoveryMeasuredChartFace } from "./measureRecoveryChartFace";
+import {
+  type IRecoveryChartIncidence,
+  prepareRecoveryChartIncidence,
+} from "./prepareRecoveryChartIncidence";
 
 /*
  * Analyze coherent private surface incidence and complete boundary cycles.
  */
 export function analyzeRecoveryMultiBoundarySurface(
-  vertices: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[0],
-  triangles: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[1],
-  fail: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[2],
-  edgeKey: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[3],
-): ReturnType<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation> {
+  vertices: readonly Readonly<AutoMovieVector3Tuple>[],
+  triangles: readonly (readonly [number, number, number])[],
+  fail: (reason: string) => never,
+  edgeKey: (a: number, b: number) => string,
+): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
   const adjacency: Map<number, number>[] = Array.from(
     vertices,
     (): Map<number, number> => new Map(),
@@ -23,22 +26,20 @@ export function analyzeRecoveryMultiBoundarySurface(
   const incident: number[][] = Array.from(vertices, (): number[] => []),
     faceAdjacent: number[][] = Array.from(triangles, (): number[] => []);
   let areaMm2: number = 0;
-  const { edges, links }: ReturnType<typeof prepareRecoveryChartIncidence> =
+  const { edges, links }: IRecoveryChartIncidence =
     prepareRecoveryChartIncidence({
       vertices,
       triangles,
       edgeKey,
       fail,
-      invalidArea: "a triangle area is collapsed or unrepresentable",
+      invalidArea: "a triangle area is collapsed",
       duplicate: "duplicate triangles are unsupported",
       onFace: (
         face: number,
         triangle: readonly [number, number, number],
-        measured: ReturnType<typeof measureRecoveryChartFace>,
+        measured: IRecoveryMeasuredChartFace,
       ): void => {
         areaMm2 += measured.areaMm2;
-        if (!Number.isFinite(areaMm2))
-          fail("the surface area is unrepresentable");
         for (const vertex of triangle) incident[vertex]!.push(face);
       },
     });
@@ -51,8 +52,7 @@ export function analyzeRecoveryMultiBoundarySurface(
     const p: Readonly<AutoMovieVector3Tuple> = vertices[row.a]!,
       q: Readonly<AutoMovieVector3Tuple> = vertices[row.b]!,
       length: number = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-    if (!(length > 0) || !Number.isFinite(length))
-      fail("an edge length is collapsed or unrepresentable");
+    if (length <= 0) fail("an edge length is collapsed");
     adjacency[row.a]!.set(row.b, length);
     adjacency[row.b]!.set(row.a, length);
     if (rows.length === 1) {

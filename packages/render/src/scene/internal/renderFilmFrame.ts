@@ -2,10 +2,10 @@ import { AutoMovieEngineFilm } from "@automovie/engine";
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { AutoMovieRenderFilmResponseStage } from "../AutoMovieRenderFilmResponseStage";
 import type { IRenderAutoMovieFilmFrameCompositors } from "./IRenderAutoMovieFilmFrameCompositors";
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 import { renderFadeToBlackFrame } from "./renderFadeToBlackFrame";
-import { AutoMovieRenderFilmResponseStage } from "../AutoMovieRenderFilmResponseStage";
 
 /*
  * Render already sampled film layers through one beauty/guide boundary.
@@ -26,18 +26,7 @@ import { AutoMovieRenderFilmResponseStage } from "../AutoMovieRenderFilmResponse
  *
  * The caller owns the fade and dissolve compositors a beauty frame mixes in.
  */
-export const renderFilmFrame: <Layer extends { weight: number }>(
-  renderer: THREE.WebGLRenderer,
-  compositors: IRenderAutoMovieFilmFrameCompositors,
-  layers: readonly Layer[],
-  pass: AutoMovieGuidePass,
-  renderLayer: (
-    layer: Omit<Layer, "weight"> & { weight: number },
-    pass: AutoMovieGuidePass,
-  ) => void,
-  prepareLayer?: (layer: Omit<Layer, "weight"> & { weight: number }) => void,
-  transparent?: boolean,
-) => void = <Layer extends { weight: number }>(
+export function renderFilmFrame<Layer extends { weight: number }>(
   renderer: THREE.WebGLRenderer,
   compositors: IRenderAutoMovieFilmFrameCompositors,
   layers: readonly Layer[],
@@ -48,17 +37,18 @@ export const renderFilmFrame: <Layer extends { weight: number }>(
   ) => void,
   prepareLayer?: (layer: Omit<Layer, "weight"> & { weight: number }) => void,
   transparent: boolean = false,
-): void => {
+): void {
   const composition: ReturnType<
     typeof AutoMovieRenderFilmResponseStage.resolveBeautyComposition<Layer>
   > = AutoMovieRenderFilmResponseStage.resolveBeautyComposition(layers);
-  const draw = (layer: Omit<Layer, "weight"> & { weight: number }): void => {
+  function draw(layer: Omit<Layer, "weight"> & { weight: number }): void {
     prepareLayer?.(layer);
     renderLayer(layer, pass);
-  };
+  }
   if (pass !== "beauty") {
-    const selected: ReturnType<typeof AutoMovieEngineFilm.productionRenderLayersForPass<Layer>> =
-      AutoMovieEngineFilm.productionRenderLayersForPass({ layers }, pass);
+    const selected: ReturnType<
+      typeof AutoMovieEngineFilm.productionRenderLayersForPass<Layer>
+    > = AutoMovieEngineFilm.productionRenderLayersForPass({ layers }, pass);
     draw(selected[0]!);
   } else if (composition.kind === "direct") draw(composition.layer);
   else if (composition.kind === "fade")
@@ -77,4 +67,4 @@ export const renderFilmFrame: <Layer extends { weight: number }>(
       (): void => draw(composition.incoming),
       composition.alpha,
     );
-};
+}

@@ -40,10 +40,7 @@ export function orderValueDrivers(
   return order;
 }
 
-function trsKeys(
-  node: string,
-  flags: { translation: boolean; rotation: boolean; scale: boolean },
-): string[] {
+function trsKeys(node: string, flags: ITrsKeysFlags): string[] {
   const keys: string[] = [];
   if (flags.translation) keys.push(`node:${node}:translation`);
   if (flags.rotation) keys.push(`node:${node}:rotation`);
@@ -61,4 +58,10 @@ function inputsOf(driver: IAutoMovieValueDriver): string[] {
   return driver.type === "copy"
     ? trsKeys(driver.source, driver)
     : [channelKey(driver.source)];
+}
+
+interface ITrsKeysFlags {
+  translation: boolean;
+  rotation: boolean;
+  scale: boolean;
 }

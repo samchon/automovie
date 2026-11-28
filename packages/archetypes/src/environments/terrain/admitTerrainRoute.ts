@@ -1,4 +1,8 @@
-import { AutoMovieEngineSpace, AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import type {
   IAutoMovieFootprint,
   IAutoMovieFootprintRing,
@@ -32,7 +36,11 @@ export function admitTerrainRoute(
       throw new Error(
         `Terrain path "${path.id}" waypoint ${index} is outside parcel land.`,
       );
-    const value: number = AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, point.x, point.z);
+    const value: number = AutoMovieEngineSpace.surfaceHeightAt(
+      { height: rule },
+      point.x,
+      point.z,
+    );
     if (
       path.fixed[index] &&
       Math.abs(value - point.y) >
@@ -114,10 +122,8 @@ function stripFits(
         return [x * alongX + z * alongZ, x * acrossX + z * acrossZ];
       },
     );
-    const intersection: [number, number][] = AutoMovieEngineGeometry.intersectConvexPolygons(
-      local,
-      strip,
-    );
+    const intersection: [number, number][] =
+      AutoMovieEngineGeometry.intersectConvexPolygons(local, strip);
     const area: number = Math.abs(
       AutoMovieEngineGeometry.signedArea(
         intersection.map(
@@ -141,11 +147,12 @@ function distanceToRim(
 ): number {
   let distance: number = Infinity;
   for (let edge: number = 0; edge < ring.points.length; edge += 1) {
-    const closest: IAutoMovieVector3 = AutoMovieEngineMath.closestPointOnSegmentXZ(
-      point,
-      ring.points[edge]!,
-      ring.points[(edge + 1) % ring.points.length]!,
-    );
+    const closest: IAutoMovieVector3 =
+      AutoMovieEngineMath.closestPointOnSegmentXZ(
+        point,
+        ring.points[edge]!,
+        ring.points[(edge + 1) % ring.points.length]!,
+      );
     distance = Math.min(
       distance,
       Math.hypot(point.x - closest.x, point.z - closest.z),
@@ -173,8 +180,13 @@ function routeGrade(
   const times: number[] = [...cuts].sort(
     (a: number, b: number): number => a - b,
   );
-  const evaluate: (t: number) => number = (t: number): number =>
-    AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, from.x + dx * t, from.z + dz * t);
+  function evaluate(t: number): number {
+    return AutoMovieEngineSpace.surfaceHeightAt(
+      { height: rule },
+      from.x + dx * t,
+      from.z + dz * t,
+    );
+  }
   let max: number = 0;
   for (let index: number = 0; index + 1 < times.length; index += 1) {
     const start: number = times[index]!;

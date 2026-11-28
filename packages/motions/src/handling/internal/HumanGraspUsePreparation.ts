@@ -1,10 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieAffordance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanGraspUse, IAutoMovieMotionHumanPropReader, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGraspUse,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGraspUse } from "./HumanGraspUse";
+import { graspUseRegion } from "./graspUseRegion";
 
 /*
  * Read the use's contacts, lines, region and laid hand.
@@ -16,18 +32,17 @@ import { HumanGraspUse } from "./HumanGraspUse";
  * `along` or `worn` line with no region of the performer's own.
  */
 export function HumanGraspUsePreparation(
-  props: HumanGraspUsePreparation.IInput,
+  props: IAutoMovieMotionHumanGraspUse.IPresentedProps,
   closure?: IAutoMovieRigidTransform,
 ): HumanGraspUsePreparation.IPrepared {
   const context: (typeof props)["context"] = props.context;
   const held: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const world: IAutoMovieRigidTransform = closure ?? held.frame(context.start);
-  const contact: (id: string) => IAutoMovieAffordance | undefined = (
-    id: string,
-  ): IAutoMovieAffordance | undefined =>
-    (held.prop.affordances ?? []).find(
+  function contact(id: string): IAutoMovieAffordance | undefined {
+    return (held.prop.affordances ?? []).find(
       (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
     );
+  }
   const handle: IAutoMovieAffordance | undefined = contact(props.handle);
   const tip: IAutoMovieAffordance | undefined = contact(props.use.tip);
   if (handle === undefined || tip === undefined)
@@ -50,7 +65,10 @@ export function HumanGraspUsePreparation(
   const lying: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
       world.rotation,
-      AutoMovieEngineVector3.subtract(tip.frame.translation, handle.frame.translation),
+      AutoMovieEngineVector3.subtract(
+        tip.frame.translation,
+        handle.frame.translation,
+      ),
     ),
   );
   const yaw: number = (context.entry.posture.yaw * Math.PI) / 180;
@@ -65,12 +83,7 @@ export function HumanGraspUsePreparation(
   // a region it runs back into the body, from the hand before it to the
   // working point there: a line that ran forward would put the handle
   // inside the head.
-  const at: AutoMovieHumanoidRegion | undefined =
-    props.use.at === "mouth"
-      ? "mouth"
-      : typeof props.use.at === "object"
-        ? props.use.at.region
-        : undefined;
+  const at: AutoMovieHumanoidRegion | undefined = graspUseRegion(props.use.at);
   const level: number = at === undefined ? 1 : -1;
 
   // At the mouth or a region, the tool's working point goes there and
@@ -97,7 +110,10 @@ export function HumanGraspUsePreparation(
     region === undefined ? undefined : bones.get(region.bone);
   const placed: IOfPlaced | undefined =
     region !== undefined && bearer !== undefined
-      ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(region, bearer)
+      ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          region,
+          bearer,
+        )
       : undefined;
   const site: IAutoMovieVector3 | undefined = placed?.point;
   if (
@@ -125,13 +141,20 @@ export function HumanGraspUsePreparation(
   const face: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
       world.rotation,
-      AutoMovieEngineQuaternion.rotateVector(tip.frame.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(tip.frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
     ),
   );
   const from: IAutoMovieVector3 = props.use.line === "along" ? face : lying;
   const asked: IAutoMovieVector3 =
     props.use.line === "along"
-      ? AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(placed!.normal), -1)
+      ? AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(placed!.normal),
+          -1,
+        )
       : props.use.line === "across"
         ? {
             x: (props.side === "right" ? 1 : -1) * Math.cos(yaw),
@@ -155,7 +178,10 @@ export function HumanGraspUsePreparation(
   const laid: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.fromAxisAngle(
       axis,
-      (Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, asked)))) * 180) /
+      (Math.acos(
+        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, asked))),
+      ) *
+        180) /
         Math.PI,
     ),
     props.wrist.rotation,
@@ -195,18 +221,13 @@ export function HumanGraspUsePreparation(
  */
 export namespace HumanGraspUsePreparation {
   /*
-   * The request: `HumanGraspUse.presented`'s props.
-   */
-  export type IInput = IAutoMovieMotionHumanGraspUse.IPresentedProps;
-
-  /*
    * The setup a presented key is built from.
    */
   export interface IPrepared {
     /*
      * The request's context.
      */
-    context: IInput["context"];
+    context: IAutoMovieMotionHumanGraspUse.IPresentedProps["context"];
 
     /*
      * The held prop's reader.

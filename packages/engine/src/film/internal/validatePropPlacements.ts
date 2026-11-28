@@ -57,7 +57,8 @@ import { validatePropSupportCycles } from "./validatePropSupportCycles";
 export function validatePropPlacements(
   props: IAutoMovieValidatePropPlacements.IProps,
 ): IAutoMovieValidation {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const byNode: Props = indexBy(
     props.props,
     (prop: IAutoMoviePropSpec): string => prop.node,
@@ -250,35 +251,26 @@ const BUILDING_TARGET_LABELS: Readonly<Record<BuildingTarget["kind"], string>> =
  * The environment a prop's `in-space` relation names, when declared exactly
  * once.
  */
-const locatedEnvironment: (
+function locatedEnvironment(
   prop: IAutoMoviePropSpec,
   unique: ReadonlyMap<string, IAutoMovieBuiltEnvironment>,
-) => IAutoMovieBuiltEnvironment | null = (
-  prop: IAutoMoviePropSpec,
-  unique: ReadonlyMap<string, IAutoMovieBuiltEnvironment>,
-): IAutoMovieBuiltEnvironment | null => {
+): IAutoMovieBuiltEnvironment | null {
   for (const relation of prop.placement?.relations ?? [])
     if (relation.kind === "in-space" && relation.target.kind === "space")
       return unique.get(relation.target.environment) ?? null;
   return null;
-};
+}
 
 /*
  * The relation, box and clearance-id rules of one placement.
  */
-const validatePlacement: (
+function validatePlacement(
   entry: IIndexed<IAutoMoviePropSpec>,
   environments: Environments,
   unique: ReadonlyMap<string, IAutoMovieBuiltEnvironment>,
   props: Props,
   out: IAutoMovieViolationCollector,
-) => void = (
-  entry: IIndexed<IAutoMoviePropSpec>,
-  environments: Environments,
-  unique: ReadonlyMap<string, IAutoMovieBuiltEnvironment>,
-  props: Props,
-  out: IAutoMovieViolationCollector,
-): void => {
+): void {
   const prop: IAutoMoviePropSpec = entry.value;
   const path: string = `$input.props[${entry.index}]`;
   const placement: NonNullable<IAutoMoviePropSpec["placement"]> =
@@ -376,22 +368,17 @@ const validatePlacement: (
       validateBox(clearance, cp, out);
     },
   );
-};
+}
 
 /*
  * Gate a relation that cites the architecture graph.
  */
-const validateBuildingTarget: (
+function validateBuildingTarget(
   target: BuildingTarget,
   rp: string,
   environments: Environments,
   out: IAutoMovieViolationCollector,
-) => void = (
-  target: BuildingTarget,
-  rp: string,
-  environments: Environments,
-  out: IAutoMovieViolationCollector,
-): void => {
+): void {
   const matches: readonly IIndexed<IAutoMovieBuiltEnvironment>[] =
     environments.get(target.environment) ?? [];
   if (matches.length !== 1) {
@@ -442,26 +429,22 @@ const validateBuildingTarget: (
       `${BUILDING_TARGET_LABELS[target.kind]} "${id}" does not resolve`,
       id,
     );
-};
+}
 
 /*
  * JSON-encode the relation kind and its closed target fields without delimiter
  * ambiguity in authored string identities.
  */
-const relationKey: (relation: IAutoMoviePropRelation) => string = (
-  relation: IAutoMoviePropRelation,
-): string => {
+function relationKey(relation: IAutoMoviePropRelation): string {
   const target: IAutoMoviePropRelationTarget = relation.target;
   return JSON.stringify(
     target.kind === "prop-affordance"
       ? [relation.kind, target.kind, target.prop, target.affordance]
       : [relation.kind, target.kind, target.environment, targetId(target)],
   );
-};
+}
 
-const targetId: (target: BuildingTarget) => string = (
-  target: BuildingTarget,
-): string => {
+function targetId(target: BuildingTarget): string {
   switch (target.kind) {
     case "space":
       return target.space;
@@ -474,40 +457,33 @@ const targetId: (target: BuildingTarget) => string = (
     case "surface":
       return target.surface;
   }
-};
+}
 
 /*
- * Report every axis of a declared box that is not a finite positive extent.
+ * Report every axis of a declared box that is not a positive extent.
  */
-const validateBox: (
+function validateBox(
   box: IAutoMoviePropBox,
   path: string,
   out: IAutoMovieViolationCollector,
-) => void = (
-  box: IAutoMoviePropBox,
-  path: string,
-  out: IAutoMovieViolationCollector,
-): void => {
+): void {
   for (const axis of ["x", "y", "z"] as const)
     if (!propBoxAxisIsSound(box, axis))
       out.push(
         "range",
         `${path}.${axis}`,
-        `${axis} bounds must be finite and min < max`,
+        `${axis} bounds must have min < max`,
         { min: box.min[axis], max: box.max[axis] },
       );
-};
+}
 
 /*
  * Group values by key, keeping each value's declaration index.
  */
-const indexBy: <Value>(
+function indexBy<Value>(
   values: readonly Value[],
   key: (value: Value) => string,
-) => Map<string, IIndexed<Value>[]> = <Value>(
-  values: readonly Value[],
-  key: (value: Value) => string,
-): Map<string, IIndexed<Value>[]> => {
+): Map<string, IIndexed<Value>[]> {
   const indexed: Map<string, IIndexed<Value>[]> = new Map();
   values.forEach((value: Value, index: number): void => {
     const id: string = key(value);
@@ -516,24 +492,18 @@ const indexBy: <Value>(
     else matches.push({ value, index });
   });
   return indexed;
-};
+}
 
 /*
  * Report every declaration of an id after its first.
  */
-const reportDuplicates: <Value>(
+function reportDuplicates<Value>(
   indexed: ReadonlyMap<string, readonly IIndexed<Value>[]>,
   path: string,
   field: string,
   label: string,
   out: IAutoMovieViolationCollector,
-) => void = <Value>(
-  indexed: ReadonlyMap<string, readonly IIndexed<Value>[]>,
-  path: string,
-  field: string,
-  label: string,
-  out: IAutoMovieViolationCollector,
-): void => {
+): void {
   for (const [id, matches] of indexed)
     for (const match of matches.slice(1))
       out.push(
@@ -542,4 +512,4 @@ const reportDuplicates: <Value>(
         `${label} "${id}" is duplicated`,
         id,
       );
-};
+}

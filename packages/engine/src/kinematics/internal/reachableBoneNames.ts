@@ -21,10 +21,9 @@ import { indexSkeletonTopology } from "./indexSkeletonTopology";
  * AutoMovieEngineKinematics.indexSkeletonTopology; omitted, one is built for this call.
  * Returns: A new set the caller may modify without affecting `topology`.
  */
-export const reachableBoneNames: (
-  skeleton: IAutoMovieSkeleton,
-  topology?: IAutoMovieSkeletonTopology,
-) => Set<AutoMovieHumanoidBone> = (
+export function reachableBoneNames(
   skeleton: IAutoMovieSkeleton,
   topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(skeleton),
-): Set<AutoMovieHumanoidBone> => new Set(topology.reachableBones);
+): Set<AutoMovieHumanoidBone> {
+  return new Set(topology.reachableBones);
+}

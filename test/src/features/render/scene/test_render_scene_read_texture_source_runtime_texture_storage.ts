@@ -41,42 +41,37 @@ export async function test_render_scene_read_texture_source_runtime_texture_stor
   );
   const { asset: _asset, ...texture }: IAutoMovieRenderTextureSource =
     AutoMovieRenderSceneTexture.readSource("table", table);
-  const profile: (
+  function profile(
     runtimeTextures: NonNullable<
       IAutoMovieRenderTextureResidency["runtimeTextures"]
     >,
-  ) => IAutoMovieRenderTextureResidency = (
-    runtimeTextures: NonNullable<
-      IAutoMovieRenderTextureResidency["runtimeTextures"]
-    >,
-  ): IAutoMovieRenderTextureResidency => ({
-    owner: "shot",
-    residents: [],
-    dfgRetained: false,
-    pmremRetained: null,
-    runtimeTextures,
-  });
+  ): IAutoMovieRenderTextureResidency {
+    return {
+      owner: "shot",
+      residents: [],
+      dfgRetained: false,
+      pmremRetained: null,
+      runtimeTextures,
+    };
+  }
   const first: NonNullable<
     IAutoMovieRenderTextureResidency["runtimeTextures"]
   >[number] = { owner: "formation:a/gait:walk", texture };
   const second: NonNullable<
     IAutoMovieRenderTextureResidency["runtimeTextures"]
   >[number] = { owner: "formation:a/gait:run", texture: { ...texture } };
-  const close: (
-    runtimeTextures?: NonNullable<
-      IAutoMovieRenderTextureResidency["runtimeTextures"]
-    >,
-  ) => IAutoMovieRenderTextureCost[] = (
+  function close(
     runtimeTextures: NonNullable<
       IAutoMovieRenderTextureResidency["runtimeTextures"]
     > = [first, second],
-  ): IAutoMovieRenderTextureCost[] =>
-    AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+  ): IAutoMovieRenderTextureCost[] {
+    return AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
       materials: [],
       sources: [],
       environment: null,
       residency: profile(runtimeTextures),
     });
+  }
   TestValidator.equals(
     "shared actual table storage",
     close().map(
@@ -144,10 +139,11 @@ export async function test_render_scene_read_texture_source_runtime_texture_stor
       "contradictory resident",
     ),
   );
-  const digest: string = AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
-    [],
-    profile([first, second]),
-  );
+  const digest: string =
+    AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
+      [],
+      profile([first, second]),
+    );
   TestValidator.equals(
     "runtime object token spelling is irrelevant",
     AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
@@ -196,7 +192,11 @@ export async function test_render_scene_read_texture_source_runtime_texture_stor
   TestValidator.predicate(
     "runtime digest owner refusal",
     throwsError(
-      (): string => AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest([], profile([first, first])),
+      (): string =>
+        AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
+          [],
+          profile([first, first]),
+        ),
       "Runtime texture owner",
     ),
   );

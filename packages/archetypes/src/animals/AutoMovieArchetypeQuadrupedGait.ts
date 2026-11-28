@@ -1,16 +1,16 @@
-import { AutoMovieArchetypeRefusal } from "../core";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { QuadrupedChange } from "./quadruped/QuadrupedChange";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
- * Reads stride periods, stance fractions and touchdown phases from
- * species tables.
+ * Reads stride periods, stance fractions and touchdown phases from species
+ * tables.
  */
 export namespace AutoMovieArchetypeQuadrupedGait {
   /**
-   * Closed names for gait clocks, from walking to leaded, ambling and
-   * collected gaits. A species supplies only the clocks it supports.
+   * Closed names for gait clocks, from walking to leaded, ambling and collected
+   * gaits. A species supplies only the clocks it supports.
    */
   export type Gait =
     | "walk"
@@ -31,8 +31,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
   export const LEADED: readonly Gait[] = ["canter", "gallop"];
 
   /**
-   * Trunk oscillation cycles per stride. Canter and gallop use one cycle.
-   * Every other declared gait uses two.
+   * Trunk oscillation cycles per stride. Canter and gallop use one cycle. Every
+   * other declared gait uses two.
    */
   export const BEATS: Readonly<Record<Gait, number>> = {
     walk: 2,
@@ -63,8 +63,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
   }
 
   /**
-   * Clock measurements at one speed. The table owner records whether each
-   * value is observed, derived or authored.
+   * Clock measurements at one speed. The table owner records whether each value
+   * is observed, derived or authored.
    */
   export interface IRow {
     /** Speed at this clock point in metres per second. */
@@ -89,8 +89,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
   /** Clock rows, touchdown phases, transition and pose inputs for one gait. */
   export interface IGait {
     /**
-     * Nonempty clock points in strictly increasing speed order. One row
-     * defines one admitted speed.
+     * Nonempty clock points in strictly increasing speed order. One row defines
+     * one admitted speed.
      */
     rows: readonly IRow[];
 
@@ -101,8 +101,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>;
 
     /**
-     * Rule for entry from the preceding automatic gait. Omit it for the
-     * slowest automatic gait and for explicit-only gaits.
+     * Rule for entry from the preceding automatic gait. Omit it for the slowest
+     * automatic gait and for explicit-only gaits.
      */
     change?: QuadrupedChange.Rule;
 
@@ -111,18 +111,16 @@ export namespace AutoMovieArchetypeQuadrupedGait {
 
     /**
      * Head pitch range in degrees. `support` makes the head highest on fore
-     * lift-off, `bob` links it to the trunk cycle and `lead` makes it lowest
-     * at the leading fore foot's landing.
+     * lift-off, `bob` links it to the trunk cycle and `lead` makes it lowest at
+     * the leading fore foot's landing.
      */
-    nod: Readonly<{ range: number; timing: "support" | "bob" | "lead" }>;
+    nod: Readonly<IGaitNod>;
 
     /** Peak carpus and hock fold during fore and hind swing, in degrees. */
-    fold: Readonly<{ fore: number; hind: number }>;
+    fold: Readonly<IGaitFold>;
 
-    /**
-     * Mid-swing clearance as a fraction of withers height for each foot pair.
-     */
-    lift: Readonly<{ fore: number; hind: number }>;
+    /** Mid-swing clearance as a fraction of withers height for each foot pair. */
+    lift: Readonly<IGaitLift>;
 
     /**
      * Optional swing targets along the supporting cannons. When present these
@@ -131,10 +129,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     elevation?: IElevation;
   }
 
-  /**
-   * Swing height targets measured along the supporting fore and hind
-   * cannons.
-   */
+  /** Swing height targets measured along the supporting fore and hind cannons. */
   export interface IElevation {
     /** Fore toe target from 0 at the fetlock to 1 at the carpus. */
     fore: number;
@@ -155,9 +150,9 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     explicit?: readonly Gait[];
 
     /**
-     * Maps a named collected gait to its automatic parent. When the course
-     * is above the collected range but still within the parent range, the
-     * ride uses the collected gait's fastest clock row.
+     * Maps a named collected gait to its automatic parent. When the course is
+     * above the collected range but still within the parent range, the ride
+     * uses the collected gait's fastest clock row.
      */
     collected?: Readonly<Partial<Record<Gait, Gait>>>;
 
@@ -171,8 +166,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     reference: number;
 
     /**
-     * Use `absolute` to keep recorded speeds and times. Omit it to scale
-     * speeds and times by the square root of the height ratio.
+     * Use `absolute` to keep recorded speeds and times. Omit it to scale speeds
+     * and times by the square root of the height ratio.
      */
     scaling?: "absolute";
 
@@ -183,7 +178,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     hysteresis: number;
 
     /** Fractions of fore and hind foot travel followed by each top joint. */
-    follow: Readonly<{ fore: number; hind: number }>;
+    follow: Readonly<ITableFollow>;
   }
 
   /**
@@ -195,23 +190,15 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     "archetype" | "table"
   >;
 
-  /**
-   * Stride period, timing spread and planted fractions at a requested
-   * speed.
-   */
+  /** Stride period, timing spread and planted fractions at a requested speed. */
   export interface ITiming {
-    /**
-     * Stride duration in seconds, after tempo displacement and height
-     * scaling.
-     */
+    /** Stride duration in seconds, after tempo displacement and height scaling. */
     stride: number;
 
     /** Height-scaled stride-time spread in seconds. */
     deviation: number;
 
-    /**
-     * Fore-foot stance time divided by the interpolated period before tempo.
-     */
+    /** Fore-foot stance time divided by the interpolated period before tempo. */
     duty: number;
 
     /**
@@ -250,9 +237,9 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *
    * @param species Clock source with its declared scaling and reference height.
    * @param withers Withers height in metres.
-   * @returns One for absolute scaling. Otherwise the square root of the
-   *   query height divided by reference height. This is a provisional
-   *   similarity based on withers height.
+   * @returns One for absolute scaling. Otherwise the square root of the query
+   *   height divided by reference height. This is a provisional similarity
+   *   based on withers height.
    */
   export function scale(species: ClockSource, withers: number): number {
     if (species.table.scaling === "absolute") return 1;
@@ -265,15 +252,15 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param species Species identity and admitted clock table.
    * @param gait Name of the gait to query.
    * @param withers Withers height in metres. Defaults to the table reference.
-   * @returns Minimum and maximum metres per second. Both are the same for
-   *   a single-point clock.
+   * @returns Minimum and maximum metres per second. Both are the same for a
+   *   single-point clock.
    * @throws {AutoMovieArchetypeRefusal} If the gait is absent.
    */
   export function range(
     species: ClockSource,
     gait: Gait,
     withers: number = species.table.reference,
-  ): { minimum: number; maximum: number } {
+  ): IRangeResult {
     const rows: readonly IRow[] = of(species, gait).rows;
     const by: number = scale(species, withers);
     return {
@@ -294,12 +281,12 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param speed Speed in metres per second within the height-scaled range.
    * @param tempo Displacement from −1 to 1 through the declared timing spread.
    *   Defaults to zero.
-   * @param withers Positive finite withers height in metres. Defaults to the
-   *   table's reference height.
+   * @param withers Positive withers height in metres. Defaults to the table's
+   *   reference height.
    * @returns The clock and planted fractions. A bracket without hind contact
    *   readings omits the separate hind duty.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown gait, invalid speed,
-   *   tempo or height, or a period or spread outside the finite clock range.
+   * @throws {AutoMovieArchetypeRefusal} For an unknown gait, or a speed, tempo
+   *   or height outside its range.
    */
   export function timing(
     species: ClockSource,
@@ -329,16 +316,9 @@ export namespace AutoMovieArchetypeQuadrupedGait {
         fix: `give a ${axis} inside its range`,
       });
     }
-    if (!Number.isFinite(withers) || withers <= 0)
-      refuse(
-        "withers",
-        withers,
-        0,
-        null,
-        "m",
-        "a height is finite and positive",
-      );
-    if (!(tempo >= -1 && tempo <= 1))
+    if (withers <= 0)
+      refuse("withers", withers, 0, null, "m", "a height is positive");
+    if (tempo < -1 || tempo > 1)
       refuse(
         "tempo",
         tempo,
@@ -354,7 +334,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
       gait,
       withers,
     );
-    if (!Number.isFinite(speed) || !(speed >= minimum && speed <= maximum))
+    if (speed < minimum || speed > maximum)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: species.archetype,
@@ -384,29 +364,9 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     }
     const deviation: number = mix(low.deviation, high.deviation);
     const stride: number = mix(low.stride, high.stride);
-    const period: number = (stride + tempo * deviation) * by;
-    const spread: number = deviation * by;
-    if (!Number.isFinite(period) || period <= 0)
-      refuse(
-        "stride",
-        period,
-        0,
-        null,
-        "s",
-        "the adjusted stride must be finite and positive",
-      );
-    if (!Number.isFinite(spread))
-      refuse(
-        "deviation",
-        spread,
-        0,
-        null,
-        "s",
-        "the scaled timing spread must be finite",
-      );
     return {
-      stride: period,
-      deviation: spread,
+      stride: (stride + tempo * deviation) * by,
+      deviation: deviation * by,
       duty: mix(low.stance, high.stance) / stride,
       ...(low.hindStance === undefined && high.hindStance === undefined
         ? {}
@@ -423,8 +383,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
   /**
    * Reads a foot's touchdown as a fraction of the stride.
    *
-   * Right lead mirrors the four leaded offsets, then restarts the clock at
-   * left fore touchdown. Other gaits use the stored offsets for both leads.
+   * Right lead mirrors the four leaded offsets, then restarts the clock at left
+   * fore touchdown. Other gaits use the stored offsets for both leads.
    *
    * @param species Species identity and admitted timing table.
    * @param stride Gait and lead being evaluated.
@@ -452,5 +412,35 @@ export namespace AutoMovieArchetypeQuadrupedGait {
             : "leftHind";
     const shifted: number = phases[mirror] - phases.rightFore;
     return shifted < 0 ? shifted + 1 : shifted;
+  }
+
+  /** The `nod` of `IGait`. */
+  export interface IGaitNod {
+    range: number;
+    timing: "support" | "bob" | "lead";
+  }
+
+  /** The `fold` of `IGait`. */
+  export interface IGaitFold {
+    fore: number;
+    hind: number;
+  }
+
+  /** The `lift` of `IGait`. */
+  export interface IGaitLift {
+    fore: number;
+    hind: number;
+  }
+
+  /** The `follow` of `ITable`. */
+  export interface ITableFollow {
+    fore: number;
+    hind: number;
+  }
+
+  /** The result of `range`. */
+  export interface IRangeResult {
+    minimum: number;
+    maximum: number;
   }
 }

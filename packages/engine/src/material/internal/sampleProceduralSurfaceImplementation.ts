@@ -21,17 +21,14 @@ import { proceduralPieceOffsetImplementation } from "./proceduralPieceOffsetImpl
  *
  * Every step is a fixed function of the surface and the sample, so the same
  * input gives bitwise-equal output on every run. The surface is taken as
- * admitted by engine model admission. Throws when the sample form does not
- * match the surface (a point for a piece, or a UV for a surface without one) or
- * when a sample coordinate is not finite.
+ * admitted by engine model admission, and the tagged sample type pairs each
+ * sample form with its matching surface.
  */
 export function sampleProceduralSurfaceImplementation(
   props: IAutoMovieSampleProceduralSurface.IProps,
 ): IAutoMovieSampleProceduralSurface.IResult {
   const surface: IAutoMovieProceduralSurface = props.surface;
   const point: [number, number, number] = samplePoint(props);
-  if (!point.every((value: number): boolean => Number.isFinite(value)))
-    throw new Error("procedural sample coordinates must be finite");
   const value: number = proceduralPatternImplementation(surface, point);
   const [low, high]: [IAutoMovieColor, IAutoMovieColor] = surface.colors;
   const color: IAutoMovieColor = {
@@ -57,19 +54,9 @@ export function sampleProceduralSurfaceImplementation(
 function samplePoint(
   props: IAutoMovieSampleProceduralSurface.IProps,
 ): [number, number, number] {
-  const piece: IAutoMovieProceduralSurface.IPiece | undefined =
-    props.surface.piece;
-  if ("point" in props) {
-    if (piece !== undefined)
-      throw new Error(
-        "a procedural surface with a piece samples a piece UV and normal offset, not a point",
-      );
+  if (props.type === "object")
     return [props.point.x, props.point.y, props.point.z];
-  }
-  if (piece === undefined)
-    throw new Error(
-      "a procedural surface without a piece samples an object-space point, not a UV",
-    );
+  const piece: IAutoMovieProceduralSurface.IPiece = props.surface.piece;
   const {
     offset,
     scale,

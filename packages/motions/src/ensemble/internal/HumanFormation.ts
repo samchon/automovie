@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath, AutoMovieEnginePopulationFormation } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePopulationFormation,
+} from "@automovie/engine";
 import type {
   IAutoMovieFormationLayout,
   IAutoMovieMotionHumanActionContext,
@@ -9,55 +12,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormationPath } from "./HumanFormationPath";
 import { formationCourseFrame } from "./formationCourseFrame";
-
-/*
- * A formation checked: every block's count within its layout's capacity, every
- * size finite and positive.
- * Parameter formation: The formation.
- * Returns: The same formation.
- * A `parameter` refusal naming the block and the value
- * at fault.
- */
-export function HumanFormation(
-  formation: IAutoMovieMotionHumanFormation,
-): IAutoMovieMotionHumanFormation {
-  if (formation.blocks.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "blocks",
-      value: 0,
-      reason: "a formation has no block",
-      fix: "give the formation at least one block",
-    });
-  formation.blocks.forEach(
-    (block: IAutoMovieMotionHumanFormation.IBlock, b: number): void => {
-      const capacity: number = HumanFormation.capacity(block.layout);
-      if (
-        !(
-          block.count > 0 &&
-          block.count <= capacity
-        )
-      )
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: `blocks[${b}].count`,
-          value: block.count,
-          feasible: {
-            kind: "range",
-            minimum: 1,
-            maximum: capacity === Infinity ? null : capacity,
-            unit: "",
-          },
-          reason: `block ${b} holds ${block.count} members, which its ${block.layout.kind} layout cannot place`,
-          fix: "give the block a whole number of members its layout holds",
-        });
-    },
-  );
-
-  // A path frame that cannot be laid is refused here, as the formation is checked.
-  if (formation.frame.kind === "path") HumanFormation.prepare(formation);
-  return formation;
-}
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -73,6 +27,50 @@ export function HumanFormation(
  * speed matching (`walkStation`).
  */
 export namespace HumanFormation {
+  /*
+   * A formation checked: every block's count within its layout's capacity, every
+   * size positive.
+   * Parameter formation: The formation.
+   * Returns: The same formation.
+   * A `parameter` refusal naming the block and the value
+   * at fault.
+   */
+  export function create(
+    formation: IAutoMovieMotionHumanFormation,
+  ): IAutoMovieMotionHumanFormation {
+    if (formation.blocks.length === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "blocks",
+        value: 0,
+        reason: "a formation has no block",
+        fix: "give the formation at least one block",
+      });
+    formation.blocks.forEach(
+      (block: IAutoMovieMotionHumanFormation.IBlock, b: number): void => {
+        const capacity: number = HumanFormation.capacity(block.layout);
+        if (block.count <= 0 || block.count > capacity)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `blocks[${b}].count`,
+            value: block.count,
+            feasible: {
+              kind: "range",
+              minimum: 1,
+              maximum: capacity === Infinity ? null : capacity,
+              unit: "",
+            },
+            reason: `block ${b} holds ${block.count} members, which its ${block.layout.kind} layout cannot place`,
+            fix: "give the block a whole number of members its layout holds",
+          });
+      },
+    );
+
+    // A path frame that cannot be laid is refused here, as the formation is checked.
+    if (formation.frame.kind === "path") HumanFormation.prepare(formation);
+    return formation;
+  }
+
   /*
    * A path frame's acceleration and braking when it states none, metres per
    * second squared: a pedestrian's normal desired speed over the relaxation
@@ -141,27 +139,25 @@ export namespace HumanFormation {
       within -= formation.blocks[b]!.count;
       ++b;
     }
-    if (
-      !(index >= 0) ||
-      b === formation.blocks.length
-    )
+    if (index < 0 || b === formation.blocks.length)
       throw new RangeError(
         `Slot ${index} lies outside a formation of ${count(formation)}`,
       );
     const block: IAutoMovieMotionHumanFormation.IBlock = formation.blocks[b]!;
 
     // The block's own point: the engine's x is lateral, and its z, which grows rank by rank, is read as the depth toward the rear, so rank 0 is the front.
-    const point: IAutoMovieVector3 = AutoMovieEnginePopulationFormation.formationSlotPosition(
-      {
-        id: `block${b}`,
-        count: block.count,
-        layout: block.layout,
-        anchor: { x: 0, y: 0, z: 0 },
-        facingDeg: 0,
-        seed: block.seed ?? 0,
-      },
-      within,
-    );
+    const point: IAutoMovieVector3 =
+      AutoMovieEnginePopulationFormation.formationSlotPosition(
+        {
+          id: `block${b}`,
+          count: block.count,
+          layout: block.layout,
+          anchor: { x: 0, y: 0, z: 0 },
+          facingDeg: 0,
+          seed: block.seed ?? 0,
+        },
+        within,
+      );
     const facing: number = block.facing ?? 0;
     const radians: number = (facing * Math.PI) / 180;
     const cosine: number = Math.cos(radians);
@@ -371,7 +367,7 @@ export namespace HumanFormation {
       step: number = SAMPLE,
       read?: IAutoMovieMotionHumanFormation.Reader,
     ): IAutoMovieMotionHumanFormation.ISample[] => {
-      if (!(to > from && step > 0))
+      if (to <= from || step <= 0)
         throw new RangeError(
           `A slot's way runs forward in positive steps: ${from} to ${to} by ${step}`,
         );

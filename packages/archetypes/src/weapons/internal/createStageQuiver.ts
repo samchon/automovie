@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeStageQuiver } from "../AutoMovieArchetypeStageQuiver";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageQuiver } from "../AutoMovieArchetypeStageQuiver";
 import { StageCarrierConstruction } from "./StageCarrierConstruction";
-
 
 /*
  * Worn quiver silhouette.
@@ -29,7 +29,8 @@ export function createStageQuiver(
     params,
     seed,
     (builder, d, slots) => {
-      const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+      const v: typeof AutoMovieEngineVector3.create =
+        AutoMovieEngineVector3.create;
       // A quiver: a tube standing on its bottom, open at the top.
       const length: number = d.length!;
       const r: number = d.diameter! / 2;

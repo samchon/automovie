@@ -1,6 +1,6 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
 import { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
@@ -15,34 +15,22 @@ import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "./AutoMo
 export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   /**
    * The response over an interval tracking a reference on a support, piece by
-   * piece: at each form's start the error is split again; while the unconstrained
-   * pivot lies outside the support the pivot is held there. Pushes its pieces and
-   * returns the state at the interval's end.
+   * piece: at each form's start the error is split again; while the
+   * unconstrained pivot lies outside the support the pivot is held there.
+   * Pushes its pieces and returns the state at the interval's end.
    */
-  export function follow(
-    pieces: IPiece[],
-    input: {
-      phase: IPiece["phase"];
-      reference: IReference;
-      support: readonly Polygon.IPoint[];
-      start: number;
-      end: number;
-      xi: Tools.IFloor;
-      c: Tools.IFloor;
-      omega: number;
-    },
-  ): IState {
+  export function follow(pieces: IPiece[], input: IFollowInput): IState {
     const { omega } = input;
     let t: number = input.start;
     let state: IState = { xi: input.xi, c: input.c };
-    const push = (piece: IPiece): void => {
+    function push(piece: IPiece): void {
       pieces.push(piece);
       if (piece.end !== Infinity)
         state = {
           xi: capture(piece, piece.end, omega).position,
           c: center(piece, piece.end, omega),
         };
-    };
+    }
     for (let guard: number = 0; guard < 65536 && t < input.end; ++guard) {
       const form: IForm = formAt(input.reference, t);
       const next: number | undefined = input.reference.find(
@@ -53,8 +41,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         next ?? Number.POSITIVE_INFINITY,
       );
       const desired: Tools.IState = value(form, t, omega);
-      const split: { b: Tools.IFloor; rate: number; gain: number }[] =
-        decompose(desired.velocity, add(state.xi, desired.position, -1), omega);
+      const split: IFollowSplitItem[] = decompose(
+        desired.velocity,
+        add(state.xi, desired.position, -1),
+        omega,
+      );
       const unconstrained: Tools.IFloor = split.reduce(
         (sum: Tools.IFloor, term): Tools.IFloor =>
           add(sum, term.b, 1 + term.gain),
@@ -116,18 +107,18 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   }
 
   /**
-   * When the unconstrained pivot comes back inside the support while the pivot is
-   * held over a cubic reference: its path, the cubic's pivot xi_d - xi_d' / omega
-   * plus the gain on xi - xi_d with xi = cmp + d e^(omega u), mixes a polynomial
-   * and an exponential, so its first entry is bracketed on a grid of the interval
-   * and refined by bisection, once as the response is prepared. The interval's
-   * end, when it stays outside.
+   * When the unconstrained pivot comes back inside the support while the pivot
+   * is held over a cubic reference: its path, the cubic's pivot xi_d - xi_d' /
+   * omega plus the gain on xi - xi_d with xi = cmp + d e^(omega u), mixes a
+   * polynomial and an exponential, so its first entry is bracketed on a grid of
+   * the interval and refined by bisection, once as the response is prepared.
+   * The interval's end, when it stays outside.
    */
   export function crossing(
     form: IForm,
     held: Tools.IFloor,
     d: Tools.IFloor,
-    split: readonly { b: Tools.IFloor; gain: number }[],
+    split: readonly ICrossingSplitItem[],
     support: readonly Polygon.IPoint[],
     start: number,
     until: number,
@@ -135,7 +126,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   ): number {
     if (until === Infinity) return until;
     const gain: number = 1 + (split[0]?.gain ?? 0);
-    const inside = (time: number): boolean => {
+    function inside(time: number): boolean {
       const desired: Tools.IState = value(form, time, omega);
       const xi: Tools.IFloor = add(held, d, Math.exp(omega * (time - start)));
       const pivot: Tools.IFloor = add(
@@ -144,7 +135,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         gain,
       );
       return Polygon.inside(support, toLocal(pivot));
-    };
+    }
     const grid: number = 64;
     let before: number = start;
     for (let i: number = 1; i <= grid; ++i) {
@@ -165,9 +156,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   }
 
   /**
-   * When the unconstrained pivot comes back inside the support while the pivot is
-   * held, over a reference form with a constant pivot q from the same start: with
-   * xi = cmp + d s and xi_d = q + r s, s = e^(omega u), the pivot q + K (cmp
+   * When the unconstrained pivot comes back inside the support while the pivot
+   * is held, over a reference form with a constant pivot q from the same start:
+   * with xi = cmp + d s and xi_d = q + r s, s = e^(omega u), the pivot q + K
+   * (cmp
    *
    * - Q + (d - r) s) moves along a line in s, inside a convex polygon over an
    *   interval of s found edge by edge. Never, when it stays outside.
@@ -176,26 +168,27 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     form: Extract<IForm, { kind: "exp" }>,
     held: Tools.IFloor,
     d: Tools.IFloor,
-    split: readonly { b: Tools.IFloor; gain: number }[],
+    split: readonly IReentrySplitItem[],
     support: readonly Polygon.IPoint[],
     omega: number,
   ): number {
     // The gain operator of the split: K v = sum (1 + k_i) (v . u_i) u_i over
     // its unit directions, or (1 + k) v for a single gain.
-    const units: { u: Tools.IFloor; k: number }[] = split
+    const units: IReentryUnit[] = split
       .filter((term) => Math.hypot(term.b.x, term.b.z) > 0)
       .map((term) => ({
         u: scaled(term.b, 1 / Math.hypot(term.b.x, term.b.z)),
         k: 1 + term.gain,
       }));
-    const gain = (v: Tools.IFloor): Tools.IFloor =>
-      split.length === 1 || units.length < 2
+    function gain(v: Tools.IFloor): Tools.IFloor {
+      return split.length === 1 || units.length < 2
         ? scaled(v, 1 + (split[0]?.gain ?? 0))
         : units.reduce(
             (sum: Tools.IFloor, unit): Tools.IFloor =>
               add(sum, unit.u, unit.k * (v.x * unit.u.x + v.z * unit.u.z)),
             { x: 0, z: 0 },
           );
+    }
     const base: Tools.IFloor = add(form.q, gain(add(held, form.q, -1)));
     const slope: Tools.IFloor = gain(add(d, form.r, -1));
     const b0: Polygon.IPoint = toLocal(base);
@@ -207,8 +200,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     for (let i: number = 0; i < support.length; ++i) {
       const a: Polygon.IPoint = support[i]!;
       const b: Polygon.IPoint = support[(i + 1) % support.length]!;
-      const cross = (p: Polygon.IPoint): number =>
-        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+      function cross(p: Polygon.IPoint): number {
+        return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+      }
       const sign: number = cross(centre) >= 0 ? 1 : -1;
       const alpha: number = sign * cross(b0);
       const beta: number =
@@ -265,23 +259,18 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   }
 
   /** The span from its pieces. */
-  export function span(input: {
-    pieces: readonly IPiece[];
-    branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[];
-    footstep: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult["footstep"];
-    input: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanInput;
-    until: number;
-    feet: (seconds: number) => Record<string, Tools.IFloor>;
-    contacts: (seconds: number) => string[];
-    outline: (bone: string, at: Tools.IFloor) => Tools.IFloor[];
-  }): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult {
+  export function span(
+    input: ISpanInput,
+  ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult {
     const { pieces } = input;
     const { omega, mass, gravity, floor } = input.input;
     return {
       branches: input.branches,
       ...(input.footstep ? { footstep: input.footstep } : {}),
       until: input.until,
-      sample: (seconds: number): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample => {
+      sample: (
+        seconds: number,
+      ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample => {
         const piece: IPiece | undefined =
           pieces.find((p: IPiece): boolean => seconds < p.end) ??
           pieces[pieces.length - 1];
@@ -351,8 +340,54 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
       },
     };
   }
-}
 
+  /** The `input` argument of `follow`. */
+  export interface IFollowInput {
+    phase: IPiece["phase"];
+    reference: IReference;
+    support: readonly Polygon.IPoint[];
+    start: number;
+    end: number;
+    xi: Tools.IFloor;
+    c: Tools.IFloor;
+    omega: number;
+  }
+
+  interface IFollowSplitItem {
+    b: Tools.IFloor;
+    rate: number;
+    gain: number;
+  }
+
+  /** One element of the `split` argument of `crossing`. */
+  export interface ICrossingSplitItem {
+    b: Tools.IFloor;
+    gain: number;
+  }
+
+  /** One element of the `split` argument of `reentry`. */
+  export interface IReentrySplitItem {
+    b: Tools.IFloor;
+    gain: number;
+  }
+
+  interface IReentryUnit {
+    u: Tools.IFloor;
+    k: number;
+  }
+
+  /** The `input` argument of `span`. */
+  export interface ISpanInput {
+    pieces: readonly IPiece[];
+    branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[];
+    footstep: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult["footstep"];
+    input: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanInput;
+    until: number;
+    feet: (seconds: number) => Record<string, Tools.IFloor>;
+    contacts: (seconds: number) => string[];
+    outline: (bone: string, at: Tools.IFloor) => Tools.IFloor[];
+  }
+}
 
 /*
  * The closed forms the response follows and samples.
@@ -369,9 +404,13 @@ const {
   toLocal,
   toWorld,
   value,
-}: typeof AutoMovieEnginePhysicalDisturbanceForm = AutoMovieEnginePhysicalDisturbanceForm;
+}: typeof AutoMovieEnginePhysicalDisturbanceForm =
+  AutoMovieEnginePhysicalDisturbanceForm;
 
-/** One closed form of a plan's capture point (`AutoMovieEnginePhysicalDisturbanceForm`). */
+/**
+ * One closed form of a plan's capture point
+ * (`AutoMovieEnginePhysicalDisturbanceForm`).
+ */
 type IForm = AutoMovieEnginePhysicalDisturbanceForm.IForm;
 
 /** A plan's capture point as consecutive closed forms. */

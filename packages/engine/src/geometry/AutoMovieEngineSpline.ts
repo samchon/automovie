@@ -138,7 +138,7 @@ export namespace AutoMovieEngineSpline {
     period: number,
     tension: number,
     m: { [index: number]: number },
-    scratch: { [index: number]: number },
+    scratch: IAdmitsScratch,
   ): boolean {
     solve(xs, ys, n, period, tension, m, scratch);
     return within(xs, ys, m, n, period, tension, scratch);
@@ -224,7 +224,7 @@ export namespace AutoMovieEngineSpline {
     period: number,
     tension: number,
     m: { [index: number]: number },
-    scratch: { [index: number]: number },
+    scratch: ISolveScratch,
   ): void {
     const segments: number = period === 0 ? n - 1 : n;
     // knot i's row joins segments i - 1 and i
@@ -286,8 +286,8 @@ export namespace AutoMovieEngineSpline {
     count: number,
     n: number,
     rhs: number,
-    scratch: { [index: number]: number },
-    out: { [index: number]: number },
+    scratch: IEliminateScratch,
+    out: IEliminateOut,
     offset: number,
   ): void {
     if (count <= 0) return;
@@ -319,7 +319,7 @@ export namespace AutoMovieEngineSpline {
     n: number,
     period: number,
     tension: number,
-    scratch: { [index: number]: number },
+    scratch: IWithinScratch,
   ): boolean {
     const segments: number = period === 0 ? n - 1 : n;
     // the sample fractions are shared by every segment, so their hyperbolic weights are too
@@ -373,6 +373,26 @@ export namespace AutoMovieEngineSpline {
     return period === 0 && (k < 0 || k >= segments)
       ? 0
       : Math.abs(ys[(((k + 1) % n) + n) % n]! - ys[((k % n) + n) % n]!);
+  }
+
+  interface IAdmitsScratch {
+    [index: number]: number;
+  }
+
+  interface ISolveScratch {
+    [index: number]: number;
+  }
+
+  interface IEliminateScratch {
+    [index: number]: number;
+  }
+
+  interface IEliminateOut {
+    [index: number]: number;
+  }
+
+  interface IWithinScratch {
+    [index: number]: number;
   }
 }
 

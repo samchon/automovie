@@ -1,14 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieRenderDualQuaternionSkinning,
-  AutoMovieRenderMaterial,
-  AutoMovieRenderSurfaceAppearance,
   AutoMovieRenderSkinnedMesh,
+  AutoMovieRenderSurfaceAppearance,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
+import { readMaterialShaderPatches } from "../../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
 import { singleMaterial } from "../../internal/singleMaterial";
 
 /**
@@ -90,8 +90,8 @@ export function test_render_scene_create_surface_appearance(): void {
       ownedMaterial.onBeforeCompile !== material.onBeforeCompile ||
       ownedMaterial.customProgramCacheKey() !==
         material.customProgramCacheKey() ||
-      AutoMovieRenderMaterial.readShaderPatches(ownedMaterial).length !==
-        AutoMovieRenderMaterial.readShaderPatches(material).length
+      readMaterialShaderPatches(ownedMaterial).length !==
+        readMaterialShaderPatches(material).length
     )
       findings.push("dual-quaternion shader patch ownership");
     appearance.update(0);

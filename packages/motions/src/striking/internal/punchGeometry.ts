@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -94,12 +94,22 @@ export namespace punchGeometry {
    * Returns: The shares.
    */
   export function phases(shown: number, recoil: number, drop: number): IPhases {
-    const back = (t: number): number => AutoMovieEngineMotionSampling.minimumJerkShare((t - shown) / recoil);
+    function back(t: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        (t - shown) / recoil,
+      );
+    }
     return {
-      out: (t: number): number => AutoMovieEngineMotionSampling.minimumJerkShare(t / shown),
+      out: (t: number): number =>
+        AutoMovieEngineMotionSampling.minimumJerkShare(t / shown),
       back,
       sag: (t: number): number =>
-        drop > 0 ? back(t) - AutoMovieEngineMotionSampling.minimumJerkShare((t - shown - recoil) / drop) : 0,
+        drop > 0
+          ? back(t) -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - shown - recoil) / drop,
+            )
+          : 0,
     };
   }
 
@@ -255,17 +265,19 @@ export namespace punchGeometry {
     // carried into the step, the wrist at contact and the elbow's hint on
     // its own minimum-jerk window, so the punch is planned on the launch and
     // corrected only as each correction arrives. A feint tracks nothing.
-    const corrections = (t: number): readonly punchReach.ICorrection[] =>
-      p.feint === undefined ? contact.corrected(t0 + t) : [];
+    function corrections(t: number): readonly punchReach.ICorrection[] {
+      return p.feint === undefined ? contact.corrected(t0 + t) : [];
+    }
     const prepared: readonly punchReach.ICorrection[] = corrections(Infinity);
-    const unitsOf = (
+    function unitsOf(
       displacement: (correction: punchReach.ICorrection) => IAutoMovieVector3,
-    ): IAutoMovieSuperposeMinimumJerk.IUnit[] =>
-      prepared.map((correction: punchReach.ICorrection) => ({
+    ): IAutoMovieSuperposeMinimumJerk.IUnit[] {
+      return prepared.map((correction: punchReach.ICorrection) => ({
         displacement: displacement(correction),
         start: correction.start,
         duration: correction.duration,
       }));
+    }
     const advanceUnits: IAutoMovieSuperposeMinimumJerk.IUnit[] = unitsOf(
       (c: punchReach.ICorrection): IAutoMovieVector3 => ({
         x: c.advance,
@@ -277,10 +289,20 @@ export namespace punchGeometry {
       (c: punchReach.ICorrection): IAutoMovieVector3 => c.hint,
     );
     const advanced: IAutoMovieVector3 = { x: contact.advance, y: 0, z: 0 };
-    const step = (t: number): number =>
-      AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(advanced, advanceUnits, t0 + t).x;
-    const hint = (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(contact.hint, hints, t0 + t);
+    function step(t: number): number {
+      return AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
+        advanced,
+        advanceUnits,
+        t0 + t,
+      ).x;
+    }
+    function hint(t: number): IAutoMovieVector3 {
+      return AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
+        contact.hint,
+        hints,
+        t0 + t,
+      );
+    }
 
     const origin: IAutoMovieVector3 = bones.get(
       `${side}Hand` as AutoMovieHumanoidBone,
@@ -298,8 +320,8 @@ export namespace punchGeometry {
       recoil,
       drop.seconds,
     );
-    const walk = (advance: (t: number) => number): punchFootwork.IFootwork =>
-      punchFootwork.create({
+    function walk(advance: (t: number) => number): punchFootwork.IFootwork {
+      return punchFootwork.create({
         context,
         timing,
         line,
@@ -310,6 +332,7 @@ export namespace punchGeometry {
         out,
         back,
       });
+    }
     const footwork: punchFootwork.IFootwork = walk(step);
 
     // The guard the hand returns to, and the stroke from the launch through
@@ -319,13 +342,16 @@ export namespace punchGeometry {
     const ended: IAutoMovieHumanLimbGoal = guardAt(footwork.base(duration))[
       arm
     ]!;
-    const guardEnd = (): IAutoMovieHumanLimbGoal => ended;
-    const rotationAt = (t: number): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.slerp(
+    function guardEnd(): IAutoMovieHumanLimbGoal {
+      return ended;
+    }
+    function rotationAt(t: number): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.slerp(
         AutoMovieEngineQuaternion.slerp(startRotation, rotation, out(t)),
         startRotation,
         back(t),
       );
+    }
     const lag: number = StrikingSkill.lag(context.skill) * shown;
 
     // A feint is shown to its declared share, never into a person's guard.
@@ -395,9 +421,7 @@ export namespace punchGeometry {
     );
     // Each reach's arm anchor is fitted once when the geometry is built
     // (`anchors`, below `compose`); a read only looks it up.
-    const fitAnchor = (
-      reach: punchReach.IReach,
-    ): IAutoMovieHumanLimbReference => {
+    function fitAnchor(reach: punchReach.IReach): IAutoMovieHumanLimbReference {
       const fixedStep: punchFootwork.IFootwork = walk(
         (): number => reach.advance,
       );
@@ -411,29 +435,37 @@ export namespace punchGeometry {
         ),
         arm,
       );
-    };
-    const anchor = (reach: punchReach.IReach): IAutoMovieHumanLimbReference =>
-      anchors.get(reach)!;
+    }
+    function anchor(reach: punchReach.IReach): IAutoMovieHumanLimbReference {
+      return anchors.get(reach)!;
+    }
     const anchored: (clock: number) => IAutoMovieHumanLimbReference =
       punchAnchored({ anchor, contact, corrections, t0, body, side });
     // The wrist's share of its way from the guard to where the arm lands on
     // the launch plan, on its free path at a clock: the delivery's own reach
     // of the hand, through the contact and held there after.
-    const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(landed, origin);
+    const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      landed,
+      origin,
+    );
     const span: number = AutoMovieEngineVector3.dot(way, way);
-    const travelled = (clock: number): number =>
-      clock >= shown || !(span > 0)
+    function travelled(clock: number): number {
+      return clock >= shown || span <= 0
         ? 1
         : Math.max(
             0,
             Math.min(
               1,
               AutoMovieEngineVector3.dot(
-                AutoMovieEngineVector3.subtract(stroke.free(t0 + clock), origin),
+                AutoMovieEngineVector3.subtract(
+                  stroke.free(t0 + clock),
+                  origin,
+                ),
                 way,
               ) / span,
             ),
           );
+    }
     // The other hand comes up to its guard from where the entry held it
     // over the delivery: a punch thrown from a guard keeps it, one thrown
     // from a stand raises it, instead of the guard's goal being taken at the
@@ -459,10 +491,10 @@ export namespace punchGeometry {
       bend: shownOff!.get(`${offSide}LowerArm`)!.worldPosition,
       rotation: shownOff!.get(`${offSide}Hand`)!.worldRotation,
     };
-    const raised = (
+    function raised(
       guard: ReturnType<typeof StrikingStance.guard>,
       clock: number,
-    ): ReturnType<typeof StrikingStance.guard> => {
+    ): ReturnType<typeof StrikingStance.guard> {
       const to: IAutoMovieHumanLimbGoal | undefined = guard[off];
       const w: number = out(clock);
       if (to === undefined || w >= 1) return guard;
@@ -473,11 +505,17 @@ export namespace punchGeometry {
           point: AutoMovieEngineVector3.lerp(entryOff.point, to.point, w),
           bend: AutoMovieEngineVector3.lerp(entryOff.bend, to.bend, w),
           ...(entryOff.rotation !== undefined && to.rotation !== undefined
-            ? { rotation: AutoMovieEngineQuaternion.slerp(entryOff.rotation, to.rotation, w) }
+            ? {
+                rotation: AutoMovieEngineQuaternion.slerp(
+                  entryOff.rotation,
+                  to.rotation,
+                  w,
+                ),
+              }
             : {}),
         },
       };
-    };
+    }
     const compose: (
       t: number,
       end: IAutoMovieVector3,
@@ -567,7 +605,10 @@ export namespace punchGeometry {
           t,
           AutoMovieEngineVector3.add(
             stroke.free(t0 + clock),
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(guardEnd().point, origin), w),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(guardEnd().point, origin),
+              w,
+            ),
           ),
           clock,
           undefined,

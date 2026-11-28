@@ -1,6 +1,6 @@
 import {
   IAutoMoviePlanarPoint,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBuiltPlanarEpsilon } from "../AutoMovieEngineBuiltPlanarEpsilon";
@@ -11,8 +11,8 @@ import { polygonIsSimple } from "./polygonIsSimple";
  * Report a closed region an inside test cannot be run against.
  *
  * The authored contract requires non-negligible area and a simple ring; an
- * even-odd interpretation of self-crossing rings is outside it. Non-finite
- * doubled signed area or magnitude at most `AutoMovieEngineBuiltPlanarEpsilon` (1e-9) gets
+ * even-odd interpretation of self-crossing rings is outside it. A
+ * doubled signed area of magnitude at most `AutoMovieEngineBuiltPlanarEpsilon` (1e-9) gets
  * one `range` finding. Otherwise a self-crossing/touching ring gets one `type`
  * finding, at `path`.
  * Parameter region: Closed ring to judge; for an opening, its arc-bounding hull.
@@ -24,16 +24,11 @@ export function appendBuiltRegionDefects(
   region: readonly IAutoMoviePlanarPoint[],
   path: string,
   label: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const area: number = polygonDoubleArea(region);
   if (Math.abs(area) <= AutoMovieEngineBuiltPlanarEpsilon)
-    collector.push(
-      "range",
-      path,
-      `${label} needs finite non-negligible area`,
-      region,
-    );
+    collector.push("range", path, `${label} needs non-negligible area`, region);
   else if (polygonIsSimple(region) === false)
     collector.push("type", path, `${label} must not cross itself`, region);
 }

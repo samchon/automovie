@@ -1,17 +1,17 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import {
-  tapDanceFlights
-} from "../../../../../packages/motions/src/exercise/internal/tapDanceFlights";
 import { TestValidator } from "@nestia/e2e";
 
+import { tapDanceFlights } from "../../../../../packages/motions/src/exercise/internal/tapDanceFlights";
 import { nclose } from "../../internal/nclose";
 
 /** A key bearing from one second to another, or one that does not bear. */
-const key = (
+function key(
   at: number,
   leave: number,
   bears: boolean = true,
-): tapDanceFlights.IKey => ({ at, leave, bears });
+): tapDanceFlights.IKey {
+  return { at, leave, bears };
+}
 
 /**
  * `tapDanceFlights` finds where neither foot bears, and `hop` lifts the hips on

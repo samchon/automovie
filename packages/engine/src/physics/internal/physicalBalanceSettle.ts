@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { physicalBalanceBracing } from "./physicalBalanceBracing";
 import { physicalBalanceExhaustion } from "./physicalBalanceExhaustion";
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { physicalRecoveryLimbSwing } from "./physicalRecoveryLimbSwing";
 
 /*
@@ -64,12 +64,9 @@ export namespace physicalBalanceSettle {
   }
 }
 
-function physicalBalanceSettleImplementation(input: {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
-  goals: Readonly<Record<string, IAutoMovieVector3>>;
-  assessment: IAutoMoviePhysicalBalance.IResult;
-}): physicalBalanceSettle.IResult {
+function physicalBalanceSettleImplementation(
+  input: IPhysicalBalanceSettleImplementationInput,
+): physicalBalanceSettle.IResult {
   const { sense } = input;
   const goals: Record<string, IAutoMovieVector3> = Object.assign(
     Object.create(null) as Record<string, IAutoMovieVector3>,
@@ -112,4 +109,11 @@ function physicalBalanceSettleImplementation(input: {
     rootStrength: effort.rootStrength,
     ...(effort.shift ? { rootShift: effort.shift } : {}),
   };
+}
+
+interface IPhysicalBalanceSettleImplementationInput {
+  state: Readonly<IAutoMoviePhysicalRecoveryState>;
+  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+  goals: Readonly<Record<string, IAutoMovieVector3>>;
+  assessment: IAutoMoviePhysicalBalance.IResult;
 }

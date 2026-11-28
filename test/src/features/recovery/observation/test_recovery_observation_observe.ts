@@ -1,7 +1,5 @@
 import type { IAutoMovieRecoverySourceLineage } from "@automovie/interface";
-import {
-  AutoMovieRecoveryObservation,
-} from "@automovie/recovery";
+import { AutoMovieRecoveryObservation } from "@automovie/recovery";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -23,30 +21,31 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The tetrahedron cut intersects three authored side faces and the triangle contributes one original face. Those known IDs determine expected lineage.
  */
 export function test_recovery_observation_observe(): void {
-  const input: Parameters<typeof AutoMovieRecoveryObservation.observeMesh>[0] = {
-    verticesMm: [
-      [0, 0, 0],
-      [3, 0, 0],
-      [0, 0, 3],
-      [0, 3, 0],
-    ],
-    triangles: [
-      [0, 3, 1],
-      [0, 2, 3],
-      [0, 1, 2],
-      [1, 3, 2],
-    ],
-    axis: [0, 1, 0],
-    reference: [1, 0, 0],
-    stepMm: 1,
-    toleranceMm: 0.01,
-    chordToleranceMm: 0.01,
-    maxSections: 32,
-    maxSpans: 32,
-    exactCoordinateAliases: false,
-    sourceOrientationSign: 1,
-    cornerDegrees: 45,
-  };
+  const input: Parameters<typeof AutoMovieRecoveryObservation.observeMesh>[0] =
+    {
+      verticesMm: [
+        [0, 0, 0],
+        [3, 0, 0],
+        [0, 0, 3],
+        [0, 3, 0],
+      ],
+      triangles: [
+        [0, 3, 1],
+        [0, 2, 3],
+        [0, 1, 2],
+        [1, 3, 2],
+      ],
+      axis: [0, 1, 0],
+      reference: [1, 0, 0],
+      stepMm: 1,
+      toleranceMm: 0.01,
+      chordToleranceMm: 0.01,
+      maxSections: 32,
+      maxSpans: 32,
+      exactCoordinateAliases: false,
+      sourceOrientationSign: 1,
+      cornerDegrees: 45,
+    };
   const before: string = JSON.stringify(input);
   const baseline: ReturnType<typeof AutoMovieRecoveryObservation.observeMesh> =
     AutoMovieRecoveryObservation.observeMesh(input);
@@ -61,8 +60,10 @@ export function test_recovery_observation_observe(): void {
       },
     });
   if (
-    (baseline.status !== "complete" && baseline.status !== "partial") ||
-    (observed.status !== "complete" && observed.status !== "partial")
+    ((!baseline.success || baseline.type !== "complete") &&
+      (!baseline.success || baseline.type !== "partial")) ||
+    ((!observed.success || observed.type !== "complete") &&
+      (!observed.success || observed.type !== "partial"))
   )
     throw new Error(
       "Generic tetrahedron observation must publish coefficients",
@@ -92,10 +93,12 @@ export function test_recovery_observation_observe(): void {
     );
     TestValidator.equals(
       "interior cut is closed",
-      record.publication.kind,
+      record.publication.success
+        ? record.publication.type
+        : record.publication.type,
       "closed",
     );
-    if (record.publication.kind !== "closed")
+    if (!record.publication.success || record.publication.type !== "closed")
       throw new Error("Closed tetrahedron cut expected");
     const section: (typeof observed.value.loft.sections)[number] | undefined =
       observed.value.loft.sections.find(
@@ -124,17 +127,21 @@ export function test_recovery_observation_observe(): void {
         openRecords.push(record);
       },
     });
-  if (opened.status !== "complete" && opened.status !== "partial")
+  if (
+    (!opened.success || opened.type !== "complete") &&
+    (!opened.success || opened.type !== "partial")
+  )
     throw new Error("Open triangle must retain its partial observation");
   TestValidator.predicate(
     "open contours deliver lineage",
     openRecords.some(
       (record: IAutoMovieRecoverySourceLineage): boolean =>
-        record.publication.kind === "open",
+        record.publication.success && record.publication.type === "open",
     ),
   );
   for (const record of openRecords) {
-    if (record.publication.kind !== "open") continue;
+    if (!record.publication.success || record.publication.type !== "open")
+      continue;
     TestValidator.equals(
       "open source face ordinal",
       record.sourceTriangleIds,
@@ -164,7 +171,8 @@ export function test_recovery_observation_observe(): void {
     "local fitting failure retains lineage",
     failedRecords.some(
       (record: IAutoMovieRecoverySourceLineage): boolean =>
-        record.publication.kind === "failed" &&
+        !record.publication.success &&
+        record.publication.type === "failed" &&
         record.publication.diagnostic.length > 0,
     ),
   );
@@ -178,7 +186,7 @@ export function test_recovery_observation_observe(): void {
     });
   TestValidator.equals(
     "callback exception fails observation",
-    failed.status,
+    failed.success ? failed.type : failed.type,
     "failed",
   );
   TestValidator.equals(
@@ -189,7 +197,8 @@ export function test_recovery_observation_observe(): void {
   TestValidator.equals("failed callback stops delivery", delivered, 1);
   TestValidator.predicate(
     "failed observer publishes no value",
-    failed.status !== "complete" && failed.status !== "partial",
+    (!failed.success || failed.type !== "complete") &&
+      (!failed.success || failed.type !== "partial"),
   );
   const during: AbortController = new AbortController();
   const cancelled: ReturnType<typeof AutoMovieRecoveryObservation.observeMesh> =
@@ -202,24 +211,26 @@ export function test_recovery_observation_observe(): void {
     });
   TestValidator.equals(
     "callback abort cancels observation",
-    cancelled.status,
+    cancelled.success ? cancelled.type : cancelled.type,
     "cancelled",
   );
   TestValidator.equals("abort stops further delivery", delivered, 2);
   TestValidator.predicate(
     "cancelled observation publishes no value",
-    cancelled.status !== "complete" && cancelled.status !== "partial",
+    (!cancelled.success || cancelled.type !== "complete") &&
+      (!cancelled.success || cancelled.type !== "partial"),
   );
-  const preaborted: ReturnType<typeof AutoMovieRecoveryObservation.observeMesh> =
-    AutoMovieRecoveryObservation.observeMesh(input, {
-      cancelled: (): boolean => during.signal.aborted,
-      onSourceLineage: (): void => {
-        delivered++;
-      },
-    });
+  const preaborted: ReturnType<
+    typeof AutoMovieRecoveryObservation.observeMesh
+  > = AutoMovieRecoveryObservation.observeMesh(input, {
+    cancelled: (): boolean => during.signal.aborted,
+    onSourceLineage: (): void => {
+      delivered++;
+    },
+  });
   TestValidator.equals(
     "pre-abort preserves cancellation",
-    preaborted.status,
+    preaborted.success ? preaborted.type : preaborted.type,
     "cancelled",
   );
   TestValidator.equals("pre-abort delivers no lineage", delivered, 2);

@@ -22,9 +22,9 @@ export namespace IAutoMovieRigSurfaceBridge {
    * corner alone. This local construction does not certify that columns never
    * cross or that the resulting patch is free of self-intersection.
    * Nondegenerate loop lengths and direction vectors are caller premises; this
-   * kernel can write nonfinite controls for a degenerate tangent, which the
-   * owning network rejects after evaluating all writers. No rollback of earlier
-   * interior writes is provided.
+   * kernel can write unusable controls for a degenerate tangent, which the
+   * owning network does not reject. No rollback of earlier interior writes is
+   * provided.
    */
   export type IProps = {
     /**
@@ -74,8 +74,8 @@ export namespace IAutoMovieRigSurfaceBridge {
      */
     rows: number;
     /**
-     * Positive finite dimensionless tangent-length/chord-length ratio, admitted
-     * by parent patch planning. Each Hermite endpoint tangent is scaled by this
+     * Positive dimensionless tangent-length/chord-length ratio, admitted by
+     * parent patch planning. Each Hermite endpoint tangent is scaled by this
      * ratio times the current endpoint separation.
      */
     tension: number;

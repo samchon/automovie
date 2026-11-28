@@ -1,15 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -70,7 +71,10 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
           return (
             nclose(off.toes, toes, ROUNDING) &&
             vclose(
-              AutoMovieEngineVector3.add(off.ankle, AutoMovieEngineQuaternion.rotateVector(actual, BALL)),
+              AutoMovieEngineVector3.add(
+                off.ankle,
+                AutoMovieEngineQuaternion.rotateVector(actual, BALL),
+              ),
               ANCHOR,
               ROUNDING,
             )
@@ -84,7 +88,7 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
   const flat: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
     body,
     "left",
-    "ball",
+    { type: "socket", socket: "ball" },
     ANCHOR,
     0,
     0,
@@ -92,7 +96,7 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
   const rocked: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
     body,
     "left",
-    "ball",
+    { type: "socket", socket: "ball" },
     ANCHOR,
     0,
     -20,

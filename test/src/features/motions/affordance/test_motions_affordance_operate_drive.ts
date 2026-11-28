@@ -10,11 +10,9 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  operateDrive
-} from "../../../../../packages/motions/src/affordance/internal/operateDrive";
 import { TestValidator } from "@nestia/e2e";
 
+import { operateDrive } from "../../../../../packages/motions/src/affordance/internal/operateDrive";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -27,13 +25,13 @@ const ROUNDING: number = 64 * Number.EPSILON * 7;
  *
  * Scenarios:
  *
- * 1. Find the slider under the handle. At three quarter progress add 0.375 m
- *    to the 0.25 m starting slide, keeping other joints fixed and reading the
+ * 1. Find the slider under the handle. At three quarter progress add 0.375 m to
+ *    the 0.25 m starting slide, keeping other joints fixed and reading the
  *    handle at each requesting film second.
- * 2. Publish the slider's start, end and midpoint drive. Reject driving
- *    another kind of joint through the same chain.
- * 3. Read a latch grip below a hinged ancestor at the current second, even
- *    after the latch reaches its own final travel.
+ * 2. Publish the slider's start, end and midpoint drive. Reject driving another
+ *    kind of joint through the same chain.
+ * 3. Read a latch grip below a hinged ancestor at the current second, even after
+ *    the latch reaches its own final travel.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the joint, stroke values and film-time ownership of carried contact.
  * @evidence contracts/development/testing.md#behavioral-verification The real operated-part and drive readers consume typed articulated hierarchies with exact joint and frame callbacks.
@@ -65,10 +63,12 @@ export function test_motions_affordance_operate_drive(): void {
     rides: "drawer",
   };
   const unrelated: IAutoMovieAffordance = { ...slider, id: "other" };
-  const frameAt = (seconds: number): IAutoMovieRigidTransform => ({
-    position: { x: seconds, y: 2, z: 4 },
-    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-  });
+  function frameAt(seconds: number): IAutoMovieRigidTransform {
+    return {
+      position: { x: seconds, y: 2, z: 4 },
+      rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    };
+  }
   const reader: IAutoMovieMotionHumanPropReader = {
     frame: frameAt,
     state: (seconds: number): Readonly<Record<string, number>> => {
@@ -181,9 +181,9 @@ function nested(): void {
     parts: [],
     affordances,
   });
-  const articulate = (
+  function articulate(
     state: Readonly<Record<string, number>>,
-  ): IAutoMovieMotionHumanProp.IPosed => {
+  ): IAutoMovieMotionHumanProp.IPosed {
     const frames = project(new Map(Object.entries(state)));
     return {
       affordances: affordances.map(
@@ -193,7 +193,7 @@ function nested(): void {
         }),
       ),
     };
-  };
+  }
   const reader: IAutoMovieMotionHumanPropReader = {
     prop: {
       subject: "door",

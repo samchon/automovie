@@ -25,13 +25,10 @@ export function descendDigitTasks(
     step,
   }: IAutoMovieFitDigitDescent.IProps = props;
   const n: number = props.start.length;
-  const jacobian: (
+  function jacobian(
     f: (x: readonly number[]) => number[],
     x: readonly number[],
-  ) => number[][] = (
-    f: (x: readonly number[]) => number[],
-    x: readonly number[],
-  ): number[][] => {
+  ): number[][] {
     const columns: number[][] = x.map((_v: number, i: number): number[] => {
       const up: number[] = [...x];
       const down: number[] = [...x];
@@ -65,18 +62,15 @@ export function descendDigitTasks(
     return columns[0]!.map((_r: number, k: number): number[] =>
       columns.map((c: number[]): number => c[k]!),
     );
-  };
-  const squared: (r: readonly number[]) => number = (
-    r: readonly number[],
-  ): number => r.reduce((sum: number, v: number): number => sum + v * v, 0);
-  const gram: (
+  }
+  function squared(r: readonly number[]): number {
+    return r.reduce((sum: number, v: number): number => sum + v * v, 0);
+  }
+  function gram(
     J: readonly (readonly number[])[],
     at: readonly number[],
-  ) => number[][] = (
-    J: readonly (readonly number[])[],
-    at: readonly number[],
-  ): number[][] =>
-    at.map((i: number): number[] =>
+  ): number[][] {
+    return at.map((i: number): number[] =>
       at.map((j: number): number =>
         J.reduce(
           (s: number, row: readonly number[]): number => s + row[i]! * row[j]!,
@@ -84,29 +78,25 @@ export function descendDigitTasks(
         ),
       ),
     );
-  const times: (
+  }
+  function times(
     J: readonly (readonly number[])[],
     at: readonly number[],
     r: readonly number[],
-  ) => number[] = (
-    J: readonly (readonly number[])[],
-    at: readonly number[],
-    r: readonly number[],
-  ): number[] =>
-    at.map((i: number): number =>
+  ): number[] {
+    return at.map((i: number): number =>
       J.reduce(
         (s: number, row: readonly number[], k: number): number =>
           s + row[i]! * r[k]!,
         0,
       ),
     );
-  const damped: (A: number[][], mu: number) => number[][] = (
-    A: number[][],
-    mu: number,
-  ): number[][] =>
-    A.map((row: number[], i: number): number[] =>
+  }
+  function damped(A: number[][], mu: number): number[][] {
+    return A.map((row: number[], i: number): number[] =>
       row.map((v: number, j: number): number => (i === j ? v + mu : v)),
     );
+  }
 
   let x: number[] = [...project(props.start)];
   let r1: number[] = [...primary(x)];
@@ -117,10 +107,11 @@ export function descendDigitTasks(
       primary: r1,
       primaryJacobian: r1.map((): number[] => []),
     };
-  const together: (at: readonly number[]) => number[] = (
-    at: readonly number[],
-  ): number[] =>
-    r2.length === 0 ? [...primary(at)] : [...primary(at), ...secondary(at)];
+  function together(at: readonly number[]): number[] {
+    return r2.length === 0
+      ? [...primary(at)]
+      : [...primary(at), ...secondary(at)];
+  }
   let J: number[][] = jacobian(together, x);
   let J1: number[][] = J.slice(0, r1.length);
   let J2: number[][] = J.slice(r1.length);
@@ -266,8 +257,7 @@ export function descendDigitTasks(
       accepted = !served
         ? squared(t1) < squared(r1)
         : Math.sqrt(squared(t1)) <= met && squared(t2) < squared(r2);
-      if (accepted || !served || J2.length === 0 || !(maximum / 2 > step))
-        break;
+      if (accepted || !served || J2.length === 0 || maximum / 2 <= step) break;
       scale /= 2;
       maximum /= 2;
     }

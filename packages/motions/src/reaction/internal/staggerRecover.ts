@@ -242,11 +242,12 @@ export namespace staggerRecover {
     // the unloaded leg, which lifts much sooner but swings a longer and more
     // complex path (Maki, McIlroy and Perry 1996, J Biomech 29:343); the
     // loaded leg's side-step is the other order of as many steps.
-    const ankle: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number =>
-      (entered[side].ankle.x - root.x) * push.x +
-      (entered[side].ankle.z - root.z) * push.z;
+    function ankle(side: AutoMovieHumanSide): number {
+      return (
+        (entered[side].ankle.x - root.x) * push.x +
+        (entered[side].ankle.z - root.z) * push.z
+      );
+    }
     const along: AutoMovieHumanSide =
       ankle("left") > ankle("right") ? "left" : "right";
     const sideways: boolean =
@@ -257,9 +258,9 @@ export namespace staggerRecover {
         ? "right"
         : "left"
       : along;
-    const other: (side: AutoMovieHumanSide) => AutoMovieHumanSide = (
-      side: AutoMovieHumanSide,
-    ): AutoMovieHumanSide => (side === "left" ? "right" : "left");
+    function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
+      return side === "left" ? "right" : "left";
+    }
     const orders: AutoMovieHumanSide[][] = [];
     for (let n: number = 1; n <= STEPS; n++)
       for (let code: number = 0; code < 1 << n; code++) {

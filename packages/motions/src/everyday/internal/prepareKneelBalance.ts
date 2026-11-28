@@ -23,7 +23,7 @@ export function prepareKneelBalance(props: IInputs): Solver {
   // goes from where the body stands to the step's end as the foot travels;
   // coming up it is back over the standing foot while the knee leaves the
   // floor, before the foot behind lifts.
-  const share: (seconds: number) => number = (seconds: number): number => {
+  function share(seconds: number): number {
     const { phase, u }: ReturnType<typeof at> = at(seconds);
     return phase.from < phase.to
       ? phase.from === 0
@@ -32,11 +32,14 @@ export function prepareKneelBalance(props: IInputs): Solver {
       : phase.from === 2
         ? 1 - u
         : 0;
-  };
+  }
 
-  const centre: (posture: IAutoMovieMotionHumanPosture) => number = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): number => AutoMovieEngineVector3.dot(HumanBalance.centre(body, posture), forward);
+  function centre(posture: IAutoMovieMotionHumanPosture): number {
+    return AutoMovieEngineVector3.dot(
+      HumanBalance.centre(body, posture),
+      forward,
+    );
+  }
   const stood: number = centre(standing);
   const middle: number =
     (["left", "right"] as const)
@@ -50,7 +53,7 @@ export function prepareKneelBalance(props: IInputs): Solver {
             HumanFoot.pivot(
               body,
               side,
-              "mtp",
+              { type: "socket", socket: "mtp" },
               foot.at,
               foot.heading,
               foot.pitch,

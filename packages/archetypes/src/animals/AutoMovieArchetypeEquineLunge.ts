@@ -1,22 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeEquineStance } from "./AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * An equid lunged on a circle round its handler: each rein a ride round the
@@ -31,12 +32,13 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
  * its gait and speed (the middle of the gait's admitted speeds when unstated),
  * changes speed between works over the distance its acceleration needs, and
  * brakes to a halt the same way. Its body leans into the circle by the ride's
- * own steady-turn balance (`AutoMovieArchetypeQuadruped.ride`). At the halt the stance turns it on
- * the centre toward the handler (`AutoMovieArchetypeEquineStance`, a spin
- * `about` the centre), holds it facing for `face` seconds, and, between reins,
- * turns it on to the opposite heading, the centre now on its other side, where
- * the next rein moves off. Two turns on the centre carry its root to the far
- * side of the hooves' middle, so each rein starts from where the turns put it.
+ * own steady-turn balance (`AutoMovieArchetypeQuadruped.ride`). At the halt the
+ * stance turns it on the centre toward the handler
+ * (`AutoMovieArchetypeEquineStance`, a spin `about` the centre), holds it
+ * facing for `face` seconds, and, between reins, turns it on to the opposite
+ * heading, the centre now on its other side, where the next rein moves off. Two
+ * turns on the centre carry its root to the far side of the hooves' middle, so
+ * each rein starts from where the turns put it.
  *
  * A circle is refused when it is tighter than a work's gait admits: on a circle
  * of radius r at speed v the hooves `d` either side of the path's line travel
@@ -45,8 +47,8 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
  * d·v/(v_max − v)), the bound a team horse's turn is held to. Two consecutive
  * reins on the same side, which no change of rein joins, are refused.
  *
- * `AutoMovieArchetypeEquineLungeLine` lays the equid's lead out as the lunge
- * line to the handler's line hand at the centre.
+ * `EquineLungeLine` lays the equid's lead out as the lunge line to the
+ * handler's line hand at the centre.
  */
 export namespace AutoMovieArchetypeEquineLunge {
   /** A point on the floor. */
@@ -141,7 +143,10 @@ export namespace AutoMovieArchetypeEquineLunge {
     >;
     const { centre, radius, bearing, reins, acceleration, turn, face } = params;
     if (
-      !(radius > 0 && acceleration > 0 && turn > 0 && face >= 0) ||
+      radius <= 0 ||
+      acceleration <= 0 ||
+      turn <= 0 ||
+      face < 0 ||
       reins.length === 0 ||
       reins.some((rein: IRein): boolean => rein.work.length === 0)
     )
@@ -160,7 +165,8 @@ export namespace AutoMovieArchetypeEquineLunge {
           "consecutive reins change sides",
         );
     });
-    const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(animal);
+    const species: AutoMovieArchetypeQuadruped.ISpecies =
+      AutoMovieArchetypeQuadruped.species(animal);
     const withers: number | undefined = animal.dimensions.withersHeight;
     const half: number = halfTrack(animal);
 
@@ -170,10 +176,7 @@ export namespace AutoMovieArchetypeEquineLunge {
         const range: ReturnType<typeof AutoMovieArchetypeQuadrupedGait.range> =
           AutoMovieArchetypeQuadrupedGait.range(species, work.gait, withers);
         const speed: number = work.speed ?? (range.minimum + range.maximum) / 2;
-        if (
-          !(work.laps > 0) ||
-          !(speed >= range.minimum && speed <= range.maximum)
-        )
+        if (work.laps <= 0 || speed < range.minimum || speed > range.maximum)
           refuse(
             animal.archetype,
             `reins[${k}].work[${w}]`,
@@ -188,7 +191,7 @@ export namespace AutoMovieArchetypeEquineLunge {
             ? (half * speed) / (range.maximum - speed)
             : Infinity,
         );
-        if (!(radius >= least))
+        if (radius < least)
           throw new AutoMovieArchetypeRefusal({
             kind: "parameter",
             archetype: animal.archetype,
@@ -220,12 +223,13 @@ export namespace AutoMovieArchetypeEquineLunge {
     const faces: Instant[] = [];
     reins.forEach((rein: IRein, k: number): void => {
       const sign: number = rein.side === "left" ? 1 : -1;
-      const arc = (length: number): number =>
-        (sign * length * 180) / (Math.PI * radius);
+      function arc(length: number): number {
+        return (sign * length * 180) / (Math.PI * radius);
+      }
       const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [];
       const marks: number[] = [];
       let speed: number = 0;
-      const shift = (to: number): void => {
+      function shift(to: number): void {
         if (to === speed) return;
         legs.push({
           kind: "turn",
@@ -234,7 +238,7 @@ export namespace AutoMovieArchetypeEquineLunge {
         });
         marks.push(to);
         speed = to;
-      };
+      }
       rein.work.forEach((work: IWork, w: number): void => {
         shift(speeds[k]![w]!);
         legs.push({
@@ -301,7 +305,10 @@ export namespace AutoMovieArchetypeEquineLunge {
             sum: IAutoMovieVector3,
             limb: AutoMovieArchetypeQuadrupedBody.Limb,
           ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(sum, endpoint(stopped.archetype.parts, limb)),
+            AutoMovieEngineVector3.add(
+              sum,
+              endpoint(stopped.archetype.parts, limb),
+            ),
           { x: 0, y: 0, z: 0 },
         ),
         1 / AutoMovieArchetypeQuadrupedBody.LIMBS.length,
@@ -322,17 +329,19 @@ export namespace AutoMovieArchetypeEquineLunge {
     });
 
     const total: number = film;
-    const find = (seconds: number): Ride => {
+    function find(seconds: number): Ride {
       for (let k: number = segments.length - 1; k > 0; --k)
         if (seconds >= segments[k]!.from) return segments[k]!.ride;
       return segments[0]!.ride;
-    };
-    const at = (
+    }
+    function at(
       seconds: number,
     ): AutoMovieArchetypeRide.ISample<
       Id,
       D | AutoMovieArchetypeQuadrupedBody.Dimension
-    > => find(seconds).at(Math.min(seconds, total));
+    > {
+      return find(seconds).at(Math.min(seconds, total));
+    }
     const instants: Instant[] = segments
       .flatMap(
         (
@@ -406,15 +415,22 @@ export namespace AutoMovieArchetypeEquineLunge {
         part.id === AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
     )!;
     const frame: IAutoMovieTransform = pastern.transform!;
-    const height: number =
-      pastern.geometry.type === "primitive" &&
-      (pastern.geometry.shape.type === "capsule" ||
-        pastern.geometry.shape.type === "cylinder")
-        ? pastern.geometry.shape.height
-        : NaN;
+    if (
+      pastern.geometry.type !== "primitive" ||
+      (pastern.geometry.shape.type !== "capsule" &&
+        pastern.geometry.shape.type !== "cylinder")
+    )
+      throw new Error(
+        `equine part ${pastern.id} is not a capsule or cylinder bar`,
+      );
+    const height: number = pastern.geometry.shape.height;
     return AutoMovieEngineVector3.add(
       frame.translation,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: height / 2, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: height / 2,
+        z: 0,
+      }),
     );
   }
 

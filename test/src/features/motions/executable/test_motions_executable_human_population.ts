@@ -1,27 +1,26 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import {
-  HumanPopulationBuild
-} from "../../../../../packages/motions/src/executable/population/HumanPopulationBuild";
-import {
-  HumanPopulationConditional
-} from "../../../../../packages/motions/src/executable/population/HumanPopulationConditional";
-import {
-  HumanPopulationEnds
-} from "../../../../../packages/motions/src/executable/population/HumanPopulationEnds";
-import {
-  HumanPopulationSurvey
-} from "../../../../../packages/motions/src/executable/population/HumanPopulationSurvey";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPopulationBuild } from "../../../../../packages/motions/src/executable/population/HumanPopulationBuild";
+import { HumanPopulationConditional } from "../../../../../packages/motions/src/executable/population/HumanPopulationConditional";
+import { HumanPopulationEnds } from "../../../../../packages/motions/src/executable/population/HumanPopulationEnds";
+import { HumanPopulationSurvey } from "../../../../../packages/motions/src/executable/population/HumanPopulationSurvey";
 import { nclose } from "../../internal/nclose";
 
 /** How near a closed form comes, mm, kg or a share: rounding only. */
 const EXACT: number = 1e-6;
 
 /**
- * Exercise the stock capture population from its survey model through the Human input fields. Condition female mass on stature, read the declared and surveyed bounds, then compare the tall and average cases with their independent formulas.
+ * Exercise the stock capture population from its survey model through the Human
+ * input fields. Condition female mass on stature, read the declared and
+ * surveyed bounds, then compare the tall and average cases with their
+ * independent formulas.
  *
- * The conditional case uses the ANSUR 1988 female means of 1629.37 mm and 62.01 kg, their standard deviations of 63.604 mm and 8.351 kg, and correlation 0.5287. The tall case fixes stature at 2.326 deviations above its mean. The average case checks body fat percentage, cephalic index and left palm length in the published Human input.
+ * The conditional case uses the ANSUR 1988 female means of 1629.37 mm and 62.01
+ * kg, their standard deviations of 63.604 mm and 8.351 kg, and correlation
+ * 0.5287. The tall case fixes stature at 2.326 deviations above its mean. The
+ * average case checks body fat percentage, cephalic index and left palm length
+ * in the published Human input.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the conditioning, bounds, tall measure and average parameter cases exercised by this runner entry.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the conditioning, end-limit, end-measure and parameter-build owners directly using a female stature deviation and the f-tall and f-average stock ends. Reads the resulting anatomy, head and left palm inputs from IAutoMovieHumanParameters.
@@ -58,10 +57,11 @@ export function test_motions_executable_human_population(): void {
   );
 
   // 3. An end's measures.
-  const find = (name: string): HumanPopulationEnds.IEnd =>
-    HumanPopulationEnds.ENDS.find(
+  function find(name: string): HumanPopulationEnds.IEnd {
+    return HumanPopulationEnds.ENDS.find(
       (end: HumanPopulationEnds.IEnd): boolean => end.name === name,
     )!;
+  }
   const tall: Record<HumanPopulationSurvey.Variable, number> =
     HumanPopulationEnds.measures(find("f-tall"));
   TestValidator.predicate(

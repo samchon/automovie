@@ -8,7 +8,7 @@ import {
   type IAutoMovieMatrix4,
   IAutoMovieMovablePanel,
   IAutoMovieOperationState,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
@@ -38,8 +38,8 @@ import { builtEnvironmentWorldMatrices } from "./builtEnvironmentWorldMatrices";
  * their named states. Independent branches do not interact. A matrix is sheared
  * when recomposing its decomposition differs in the linear basis by more than
  * 1e-8 times max(1, that basis's largest absolute entry). The unit floor gives
- * tiny bases an absolute tolerance; translation cannot enlarge it. Non-finite
- * compositions are refused by the same gate.
+ * tiny bases an absolute tolerance; translation cannot enlarge it. Compositions that cannot be represented
+ * are refused by the same gate.
  * Parameter environment: Building already free of validation errors.
  * Parameter root: Violation path of the building record, `$input`.
  * Parameter collector: Sink that receives the violations.
@@ -47,7 +47,7 @@ import { builtEnvironmentWorldMatrices } from "./builtEnvironmentWorldMatrices";
 export function validateBuiltStagedConfigurations(
   environment: IAutoMovieBuiltEnvironment,
   root: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const base: Map<string, number[]> =
     builtEnvironmentWorldMatrices(environment);
@@ -57,7 +57,7 @@ export function validateBuiltStagedConfigurations(
         collector.push(
           "type",
           `${root}.elements[${index}].transform`,
-          `the composed hierarchy contains shear or non-finite coordinates, ${SHEAR_ADVICE}`,
+          `the composed hierarchy contains shear or coordinates that overflow binary64, ${SHEAR_ADVICE}`,
           element.transform,
         );
     },
@@ -65,17 +65,12 @@ export function validateBuiltStagedConfigurations(
   /*
    * Report the first element one alternative state shears, if any.
    */
-  const alternative: (
+  function alternative(
     member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
     state: string,
     moved: readonly string[],
     path: string,
-  ) => void = (
-    member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
-    state: string,
-    moved: readonly string[],
-    path: string,
-  ): void => {
+  ): void {
     const matrices: Map<string, number[]> = builtEnvironmentWorldMatrices(
       environment,
       (other: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector): string =>
@@ -91,7 +86,7 @@ export function validateBuiltStagedConfigurations(
         );
         return;
       }
-  };
+  }
   environment.openings.forEach(
     (opening: IAutoMovieBuiltOpening, index: number): void => {
       const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
@@ -146,22 +141,12 @@ const SHEAR_ADVICE: string =
 /*
  * Operations affecting an element share exactly one combination search.
  */
-const appendCombinedStateDefects: (
+function appendCombinedStateDefects(
   environment: IAutoMovieBuiltEnvironment,
   root: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  environment: IAutoMovieBuiltEnvironment,
-  root: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
-  const operations: {
-    member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector;
-    states: readonly { id: string }[];
-    current: string;
-    path: string;
-    affected: Set<string>;
-  }[] = [];
+  collector: IAutoMovieViolationAppendSink,
+): void {
+  const operations: IAppendCombinedStateDefectsOperation[] = [];
   environment.openings.forEach(
     (member: IAutoMovieBuiltOpening, index: number): void => {
       if (member.operation === undefined) return;
@@ -196,8 +181,7 @@ const appendCombinedStateDefects: (
       });
     },
   );
-  const groups: Map<string, { indexes: number[]; elements: string[] }> =
-    new Map();
+  const groups: Map<string, IAppendCombinedStateDefectsGroupsEntry> = new Map();
   for (const element of environment.elements) {
     const indexes: number[] = [];
     operations.forEach(
@@ -207,8 +191,7 @@ const appendCombinedStateDefects: (
     );
     if (indexes.length < 2) continue;
     const key: string = JSON.stringify(indexes);
-    const group: { indexes: number[]; elements: string[] } | undefined =
-      groups.get(key);
+    const group: IAppendCombinedStateDefectsGroup | undefined = groups.get(key);
     if (group === undefined)
       groups.set(key, { indexes, elements: [element.id] });
     else group.elements.push(element.id);
@@ -218,10 +201,7 @@ const appendCombinedStateDefects: (
       IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
       string
     > = new Map();
-    const visit: (depth: number, changed: number) => void = (
-      depth: number,
-      changed: number,
-    ): void => {
+    function visit(depth: number, changed: number): void {
       if (depth < group.indexes.length) {
         const operation: (typeof operations)[number] =
           operations[group.indexes[depth]!]!;
@@ -240,7 +220,7 @@ const appendCombinedStateDefects: (
       );
       for (const element of group.elements)
         if (cannotRepresentWorldTrs(matrices.get(element)!)) {
-          const assignment: { member: string; state: string }[] =
+          const assignment: IAppendCombinedStateDefectsAssignmentItem[] =
             group.indexes.map(
               (index: number): { member: string; state: string } => ({
                 member: operations[index]!.member.id,
@@ -255,17 +235,15 @@ const appendCombinedStateDefects: (
           );
           break;
         }
-    };
+    }
     visit(0, 0);
   }
-};
+}
 
 /*
  * Whether a world matrix carries more than a position, rotation, and scale.
  */
-const cannotRepresentWorldTrs: (world: number[]) => boolean = (
-  world: number[],
-): boolean => {
+function cannotRepresentWorldTrs(world: number[]): boolean {
   // Composing finite local scales can overflow binary64.
   if (world.some(overflowsBinary64)) return true;
   const decomposed: IAutoMovieMatrix4.IDecomposeResult =
@@ -288,4 +266,31 @@ const cannotRepresentWorldTrs: (world: number[]) => boolean = (
       );
     }
   return difference > magnitude * MATRIX_ROUND_TRIP_EPSILON;
-};
+}
+
+interface IAppendCombinedStateDefectsOperationState {
+  id: string;
+}
+
+interface IAppendCombinedStateDefectsGroupsEntry {
+  indexes: number[];
+  elements: string[];
+}
+
+interface IAppendCombinedStateDefectsGroup {
+  indexes: number[];
+  elements: string[];
+}
+
+interface IAppendCombinedStateDefectsAssignmentItem {
+  member: string;
+  state: string;
+}
+
+interface IAppendCombinedStateDefectsOperation {
+  member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector;
+  states: readonly IAppendCombinedStateDefectsOperationState[];
+  current: string;
+  path: string;
+  affected: Set<string>;
+}

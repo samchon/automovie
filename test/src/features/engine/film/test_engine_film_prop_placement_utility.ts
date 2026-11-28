@@ -1,4 +1,4 @@
-import { AutoMovieEngineSpace, AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFilm, AutoMovieEngineSpace } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMoviePropBox,
@@ -36,34 +36,27 @@ import {
  * Construct a literal axis-aligned box for independently authored geometric
  * expectations.
  */
-const box: (
+function box(
   minX: number,
   minY: number,
   minZ: number,
   maxX: number,
   maxY: number,
   maxZ: number,
-) => IAutoMoviePropBox = (
-  minX: number,
-  minY: number,
-  minZ: number,
-  maxX: number,
-  maxY: number,
-  maxZ: number,
-): IAutoMoviePropBox => ({
-  min: { x: minX, y: minY, z: minZ },
-  max: { x: maxX, y: maxY, z: maxZ },
-});
+): IAutoMoviePropBox {
+  return {
+    min: { x: minX, y: minY, z: minZ },
+    max: { x: maxX, y: maxY, z: maxZ },
+  };
+}
 
 /** Compare both bound vectors through the shared numerical predicate. */
-const boxClose: (
+function boxClose(
   actual: IAutoMoviePropBox,
   expected: IAutoMoviePropBox,
-) => boolean = (
-  actual: IAutoMoviePropBox,
-  expected: IAutoMoviePropBox,
-): boolean =>
-  vclose(actual.min, expected.min) && vclose(actual.max, expected.max);
+): boolean {
+  return vclose(actual.min, expected.min) && vclose(actual.max, expected.max);
+}
 
 const UNIT: IAutoMovieStageSetPiece = {
   node: "probe",
@@ -72,9 +65,7 @@ const UNIT: IAutoMovieStageSetPiece = {
 };
 
 /** A square support face whose height changes by `slopeZ` metres per metre of Z. */
-const patch: (props: IFilmPropPatchInput) => IAutoMoviePropSupportFace = (
-  props: IFilmPropPatchInput,
-): IAutoMoviePropSupportFace => {
+function patch(props: IFilmPropPatchInput): IAutoMoviePropSupportFace {
   const centre: number = props.atX ?? 0;
   return {
     polygon: {
@@ -95,36 +86,34 @@ const patch: (props: IFilmPropPatchInput) => IAutoMoviePropSupportFace = (
       },
     },
   };
-};
+}
 
 /** The table's own top face, read off the registry the room is staged with. */
-const tableTop: (
-  piece?: IAutoMovieStageSetPiece,
-) => IAutoMoviePropSupportFace | null = (
+function tableTop(
   piece: IAutoMovieStageSetPiece = propSet()[0]!,
-): IAutoMoviePropSupportFace | null =>
-  AutoMovieEngineFilm.propSupportFace({
+): IAutoMoviePropSupportFace | null {
+  return AutoMovieEngineFilm.propSupportFace({
     target: { kind: "prop-affordance", prop: "table", affordance: "top" },
     environments: [],
     props: propRegistry(),
     set: [piece],
   });
+}
 
 /** A measured bearing that landed on the face and reads as `expected`. */
-const bearing: (gap: number | null, expected: number) => boolean = (
-  gap: number | null,
-  expected: number,
-): boolean => gap !== null && nclose(gap, expected);
+function bearing(gap: number | null, expected: number): boolean {
+  return gap !== null && nclose(gap, expected);
+}
 
 /** A quaternion turning `deg` about `+X`, the axis that tips a top over. */
-const tipped: (deg: number) => IAutoMovieStageSetPiece["rotation"] = (
-  deg: number,
-): IAutoMovieStageSetPiece["rotation"] => ({
-  x: Math.sin((deg * Math.PI) / 360),
-  y: 0,
-  z: 0,
-  w: Math.cos((deg * Math.PI) / 360),
-});
+function tipped(deg: number): IAutoMovieStageSetPiece["rotation"] {
+  return {
+    x: Math.sin((deg * Math.PI) / 360),
+    y: 0,
+    z: 0,
+    w: Math.cos((deg * Math.PI) / 360),
+  };
+}
 
 /**
  * A ring of chairs authored the way a production would: one loop, one anchor, a
@@ -135,9 +124,7 @@ const tipped: (deg: number) => IAutoMovieStageSetPiece["rotation"] = (
  * inputs alone: the same seed and the same count reproduce byte for byte
  * regardless of the order the slots are evaluated in.
  */
-const chairRing: (props: IFilmChairRingInput) => IFilmChairRing = (
-  props: IFilmChairRingInput,
-): IFilmChairRing => {
+function chairRing(props: IFilmChairRingInput): IFilmChairRing {
   const environment: IAutoMovieBuiltEnvironment = propEnvironment();
   const anchor: IAutoMovieTransform = AutoMovieEngineFilm.propAnchorFrame({
     target: { kind: "surface", environment: "house", surface: "floor" },
@@ -177,7 +164,7 @@ const chairRing: (props: IFilmChairRingInput) => IFilmChairRing = (
     });
   }
   return { specs, set };
-};
+}
 
 /**
  * The pure placement predicates answer the questions the validator asks, so a
@@ -322,8 +309,10 @@ export function test_engine_film_prop_placement_utility(): void {
         [
           "placementlessPropDeclaresNoClearance",
           (): boolean =>
-            AutoMovieEngineFilm.propClearanceBounds({ prop: sculpture(), piece: UNIT }).length ===
-            0,
+            AutoMovieEngineFilm.propClearanceBounds({
+              prop: sculpture(),
+              piece: UNIT,
+            }).length === 0,
         ],
         [
           "overlapIsTrueWhenVolumesIntersect",
@@ -345,7 +334,10 @@ export function test_engine_film_prop_placement_utility(): void {
               box(0, 0, -2, 1, 1, -1),
             ].every(
               (other: IAutoMoviePropBox): boolean =>
-                AutoMovieEngineFilm.propBoundsOverlap(box(0, 0, 0, 1, 1, 1), other) === false,
+                AutoMovieEngineFilm.propBoundsOverlap(
+                  box(0, 0, 0, 1, 1, 1),
+                  other,
+                ) === false,
             ),
         ],
         [

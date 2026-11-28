@@ -12,9 +12,9 @@ import {
 import { unionSubjectBoxes } from "../../film/internal/unionSubjectBoxes";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineFullTurnEpsilon } from "../AutoMovieEngineFullTurnEpsilon";
 import { builtEnvironmentWorldMatrices } from "./builtEnvironmentWorldMatrices";
 import { builtPointBounds } from "./builtPointBounds";
-import { AutoMovieEngineFullTurnEpsilon } from "../AutoMovieEngineFullTurnEpsilon";
 import { requireBuiltOpening } from "./requireBuiltOpening";
 
 /*
@@ -101,17 +101,12 @@ export function builtOpeningSweepEnvelope(
  * nothing above it, so its parent's staged matrix times its rest transform is
  * exactly the staging with that one joint removed.
  */
-const restingFrame: (
+function restingFrame(
   environment: IAutoMovieBuiltEnvironment,
   elements: ReadonlyMap<string, IAutoMovieBuiltElement>,
   staged: ReadonlyMap<string, number[]>,
   panel: IAutoMovieMovablePanel,
-) => number[] = (
-  environment: IAutoMovieBuiltEnvironment,
-  elements: ReadonlyMap<string, IAutoMovieBuiltElement>,
-  staged: ReadonlyMap<string, number[]>,
-  panel: IAutoMovieMovablePanel,
-): number[] => {
+): number[] {
   const element: IAutoMovieBuiltElement | undefined = elements.get(
     panel.element,
   );
@@ -127,24 +122,21 @@ const restingFrame: (
   return element.parent === null
     ? rest
     : AutoMovieEngineMatrix4.multiply(staged.get(element.parent)!, rest);
-};
+}
 
 /*
  * Refuse a panel whose travel the swept envelope could not enumerate.
  *
- * Travel must be finite, ordered, nonempty and contain rest at zero, as
+ * Travel must be ordered, nonempty and contain rest at zero, as
  * `validateBuiltEnvironment` requires. Together with the revolute full-turn cap
  * this bounds the absolute critical-angle indices, so incrementing an index
  * cannot stall at a large finite floating-point value. Direct callers receive a
  * named refusal instead of entering an enumeration outside those premises.
  */
-const requireEnumerableTravel: (
+function requireEnumerableTravel(
   environment: IAutoMovieBuiltEnvironment,
   panel: IAutoMovieMovablePanel,
-) => void = (
-  environment: IAutoMovieBuiltEnvironment,
-  panel: IAutoMovieMovablePanel,
-): void => {
+): void {
   const { min, max }: IAutoMovieTravelMotion = panel.motion;
   if (
     min > 0 ||
@@ -156,7 +148,7 @@ const requireEnumerableTravel: (
     throw new Error(
       `panel "${panel.id}" of built environment "${environment.id}" travels [${min}, ${max}], which no swept envelope can enumerate`,
     );
-};
+}
 
 /*
  * Apply a column-major matrix to a point.
@@ -176,39 +168,43 @@ function applyMatrix(
 /*
  * Apply a column-major matrix's linear part to a direction.
  */
-const applyDirection: (
+function applyDirection(
   matrix: readonly number[],
   vector: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  matrix: readonly number[],
-  vector: IAutoMovieVector3,
-): IAutoMovieVector3 => ({
-  x: matrix[0]! * vector.x + matrix[4]! * vector.y + matrix[8]! * vector.z,
-  y: matrix[1]! * vector.x + matrix[5]! * vector.y + matrix[9]! * vector.z,
-  z: matrix[2]! * vector.x + matrix[6]! * vector.y + matrix[10]! * vector.z,
-});
+): IAutoMovieVector3 {
+  return {
+    x: matrix[0]! * vector.x + matrix[4]! * vector.y + matrix[8]! * vector.z,
+    y: matrix[1]! * vector.x + matrix[5]! * vector.y + matrix[9]! * vector.z,
+    z: matrix[2]! * vector.x + matrix[6]! * vector.y + matrix[10]! * vector.z,
+  };
+}
 
 /*
  * The world bounds one leaf corner reaches across a panel's whole travel.
  */
-const sweptCornerBounds: (
+function sweptCornerBounds(
   base: readonly number[],
   motion: IAutoMovieTravelMotion,
   corner: IAutoMovieVector3,
-) => IAutoMovieSubjectBox = (
-  base: readonly number[],
-  motion: IAutoMovieTravelMotion,
-  corner: IAutoMovieVector3,
-): IAutoMovieSubjectBox => {
+): IAutoMovieSubjectBox {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(motion.axis);
   if (motion.kind === "prismatic")
     return builtPointBounds(
       [motion.min, motion.max].map(
         (value: number): IAutoMovieVector3 =>
-          applyMatrix(base, AutoMovieEngineVector3.add(corner, AutoMovieEngineVector3.scale(axis, value))),
+          applyMatrix(
+            base,
+            AutoMovieEngineVector3.add(
+              corner,
+              AutoMovieEngineVector3.scale(axis, value),
+            ),
+          ),
       ),
     )!;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(corner, motion.pivot);
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    corner,
+    motion.pivot,
+  );
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     axis,
     AutoMovieEngineVector3.dot(axis, offset),
@@ -225,9 +221,7 @@ const sweptCornerBounds: (
     base,
     AutoMovieEngineVector3.cross(axis, offset),
   );
-  const reach: (component: "x" | "y" | "z") => { low: number; high: number } = (
-    component: "x" | "y" | "z",
-  ): { low: number; high: number } => {
+  function reach(component: "x" | "y" | "z"): ISweptCornerBoundsReachResult {
     const phase: number = Math.atan2(sine[component], cosine[component]);
     const angles: number[] = [motion.min, motion.max];
     const first: number = Math.ceil((motion.min - phase) / Math.PI);
@@ -241,7 +235,7 @@ const sweptCornerBounds: (
         sine[component] * Math.sin(angle),
     );
     return { low: Math.min(...values), high: Math.max(...values) };
-  };
+  }
   const x: { low: number; high: number } = reach("x");
   const y: { low: number; high: number } = reach("y");
   const z: { low: number; high: number } = reach("z");
@@ -249,4 +243,9 @@ const sweptCornerBounds: (
     min: { x: x.low, y: y.low, z: z.low },
     max: { x: x.high, y: y.high, z: z.high },
   };
-};
+}
+
+interface ISweptCornerBoundsReachResult {
+  low: number;
+  high: number;
+}

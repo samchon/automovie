@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -49,29 +53,28 @@ export function HumanLungeStance(
   // The horse's bearing from the centre, read on a grid of half swings and unwrapped from the entry's heading.
   const swing: number = step.period(body);
   const dt: number = swing / 2;
-  const raw: (time: number) => number = (time: number): number => {
+  function raw(time: number): number {
     const frame: IAutoMovieRigidTransform = support.frame(context.start + time);
     return (
       (Math.atan2(frame.position.x - centre.x, frame.position.z - centre.z) *
         180) /
       Math.PI
     );
-  };
-  const unwrap: (angle: number, near: number) => number = (
-    angle: number,
-    near: number,
-  ): number => angle + 360 * Math.round((near - angle) / 360);
+  }
+  function unwrap(angle: number, near: number): number {
+    return angle + 360 * Math.round((near - angle) / 360);
+  }
   const grid: number[] = [];
   for (let k: number = 0; k * dt <= seconds + dt; ++k)
     grid.push(unwrap(raw(k * dt), k === 0 ? entry.yaw : grid[k - 1]!));
-  const bearing: (time: number) => number = (time: number): number => {
+  function bearing(time: number): number {
     const k: number = Math.max(
       0,
       Math.min(grid.length - 2, Math.floor(time / dt)),
     );
     const u: number = time / dt - k;
     return grid[k]! + (grid[k + 1]! - grid[k]!) * u;
-  };
+  }
   const schedule: HumanLungePivot.ISchedule = HumanLungePivot.plan(
     bearing,
     seconds,
@@ -85,12 +88,12 @@ export function HumanLungeStance(
     ...entry.joints,
   };
   // The stance: the pelvis on the live bearing, the feet on the schedule.
-  const stance: (time: number) => IAutoMovieMotionHumanPosture = (
-    time: number,
-  ): IAutoMovieMotionHumanPosture => {
+  function stance(time: number): IAutoMovieMotionHumanPosture {
     const facing: number =
       entry.yaw +
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, time / transition)) *
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, time / transition),
+      ) *
         (unwrap(raw(time), bearing(time)) - entry.yaw);
     const placed = {} as Record<
       AutoMovieHumanSide,
@@ -103,10 +106,11 @@ export function HumanLungeStance(
         side,
         time,
       );
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        UP,
-        foot.heading - schedule.heading,
-      );
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          UP,
+          foot.heading - schedule.heading,
+        );
       placed[side] = {
         ankle: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
@@ -148,7 +152,7 @@ export function HumanLungeStance(
       },
       lowerHumanPosture.KNEE,
     );
-  };
+  }
   return { centre, schedule, at: stance };
 }
 

@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { run } from "../../gait/internal/run";
 import { walk } from "../../gait/internal/walk";
-import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -58,7 +58,7 @@ export function* locomotionCases(
     const names = [who] as const;
     // The bodies are prepared on the first case the filter keeps.
     let prepared: ILocomotionCasesPrepared | undefined;
-    const prepare = (): NonNullable<typeof prepared> => {
+    function prepare(): NonNullable<typeof prepared> {
       if (prepared === undefined) {
         const men: humanPolygonMan.IPolygonMan[] = names.map((name) =>
           MotionBodies.population(name),
@@ -74,7 +74,7 @@ export function* locomotionCases(
         };
       }
       return prepared;
-    };
+    }
     const all: ILocomotionCasesAllItem[] = [
       ...(["slow", "normal", "fast"] as const).map((pace) => ({
         gait: { law: "walk", pace } satisfies locomotionCase.IGait,

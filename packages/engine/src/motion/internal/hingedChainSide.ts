@@ -37,8 +37,9 @@ export namespace hingedChainSide {
     if (circle === null) return (): number => 0;
     const { off, reach, phase }: ICircle = circle;
     const weight: number = 2 * Math.min(1, off / SIDED);
-    const cos = (degrees: number): number =>
-      Math.cos((degrees * Math.PI) / 180);
+    function cos(degrees: number): number {
+      return Math.cos((degrees * Math.PI) / 180);
+    }
     return (low: number, high: number): number => {
       const next: number = phase + 360 * Math.ceil((low - phase) / 360);
       const top: number =
@@ -106,7 +107,7 @@ function read(
   const quarter: IAutoMovieVector3 = offset(90);
   const off: number = AutoMovieEngineVector3.length(zero);
   const across: number = AutoMovieEngineVector3.length(quarter);
-  if (!(off >= 1e-9 && across >= 1e-9)) return null;
+  if (off < 1e-9 || across < 1e-9) return null;
   const a: number = AutoMovieEngineVector3.dot(zero, side) / off;
   const b: number = AutoMovieEngineVector3.dot(quarter, side) / across;
   return {

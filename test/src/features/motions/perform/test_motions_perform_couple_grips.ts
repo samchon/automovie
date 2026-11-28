@@ -1,15 +1,16 @@
-import {
-  coupleHumanSimulationGrips
-} from "../../../../../packages/motions/src/perform/internal/coupleHumanSimulationGrips";
 import { TestValidator } from "@nestia/e2e";
 
+import { coupleHumanSimulationGrips } from "../../../../../packages/motions/src/perform/internal/coupleHumanSimulationGrips";
+
 /** A grip of one performer on another over steps. */
-const grip = (
+function grip(
   subject: string,
   partner: string,
   from: number,
   to: number,
-): coupleHumanSimulationGrips.IGrip => ({ subject, partner, from, to });
+): coupleHumanSimulationGrips.IGrip {
+  return { subject, partner, from, to };
+}
 
 /**
  * `coupleHumanSimulationGrips` groups performers gripping each other while both

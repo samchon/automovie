@@ -5,17 +5,17 @@ import type { AutoMovieViewerDisplay } from "../AutoMovieViewerDisplay";
  * completion inherits its synchronous producer's time; an out-of-loop guide
  * redraw preserves the displayed time unless its producer supplies a new one.
  * Nested redraws restore the enclosing request after completion or refusal.
- * Seconds must be finite and nonnegative before clock state changes.
+ * Seconds must be nonnegative before clock state changes.
  */
 export function createViewerDisplayClock(): AutoMovieViewerDisplay.IClock {
   let displayed: number = 0;
   let producing: number | undefined;
-  const validate: (seconds: number) => void = (seconds: number): void => {
+  function validate(seconds: number): void {
     if (seconds < 0)
       throw new Error(
         "A completed display clock requires nonnegative seconds.",
       );
-  };
+  }
   return {
     current: (): number => displayed,
     run: (seconds: number, produce: () => void): void => {

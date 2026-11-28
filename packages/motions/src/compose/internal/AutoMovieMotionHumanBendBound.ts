@@ -1,4 +1,8 @@
-import { AutoMovieEngineSwivelJointReadings, type AutoMovieEngineKinematicsTypes, AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematicsJointRotation,
+  type AutoMovieEngineKinematicsTypes,
+  AutoMovieEngineSwivelJointReadings,
+} from "@automovie/engine";
 import type {
   IAutoMovieAxisFrame,
   IAutoMovieJointAxes,
@@ -10,8 +14,8 @@ import type {
 
 import { AutoMovieMotionHumanBendEnclosure } from "./AutoMovieMotionHumanBendEnclosure";
 import type { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
-import { motionHumanBendStrain } from "./motionHumanBendStrain";
 import { AutoMovieMotionHumanBendUnmadeBound } from "./AutoMovieMotionHumanBendUnmadeBound";
+import { motionHumanBendStrain } from "./motionHumanBendStrain";
 
 /*
  * A certified lower bound of the elbow search's strain over an interval of
@@ -114,7 +118,9 @@ export namespace AutoMovieMotionHumanBendBound {
    */
   export function prepare(
     props: IProps,
-  ): NonNullable<AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]> {
+  ): NonNullable<
+    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+  > {
     const halves: motionHumanBendStrain.IHalves =
       motionHumanBendStrain.halvesOf(props.range);
     const unmade: ReturnType<
@@ -125,7 +131,11 @@ export namespace AutoMovieMotionHumanBendBound {
         : AutoMovieMotionHumanBendUnmadeBound.prepare(props.hand);
     return (
       upper: (swivel: number) => IAutoMovieQuaternion,
-      posed: Parameters<NonNullable<AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]>>[1],
+      posed: Parameters<
+        NonNullable<
+          AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+        >
+      >[1],
     ): ((low: number, high: number) => number) => {
       const shoulder: (low: number, high: number) => number = shoulderOf(
         props,
@@ -142,10 +152,7 @@ export namespace AutoMovieMotionHumanBendBound {
         const left: number = excess === null ? 0 : excess(low, high);
         return left > 0
           ? motionHumanBendStrain.UNMADE + left
-          : Math.min(
-              shoulder(low, high),
-              motionHumanBendStrain.UNMADE,
-            );
+          : Math.min(shoulder(low, high), motionHumanBendStrain.UNMADE);
       };
     };
   }
@@ -160,16 +167,19 @@ function shoulderOf(
   halves: motionHumanBendStrain.IHalves,
   upper: (swivel: number) => IAutoMovieQuaternion,
 ): (low: number, high: number) => number {
-  const readings: Record<AutoMovieEngineSwivelJointReadings.Axis, AutoMovieEngineSwivelJointReadings.IRead> =
-    AutoMovieEngineSwivelJointReadings.of(props.basis, upper);
+  const readings: Record<
+    AutoMovieEngineSwivelJointReadings.Axis,
+    AutoMovieEngineSwivelJointReadings.IRead
+  > = AutoMovieEngineSwivelJointReadings.of(props.basis, upper);
   if (!premised(props.basis, upper, readings)) return NONE;
   return (low: number, high: number): number => {
     let sum: number = 0;
     for (let i: number = 0; i < 3; ++i) {
-      const axis: AutoMovieEngineSwivelJointReadings.Axis = AutoMovieEngineSwivelJointReadings.AXES[i]!;
+      const axis: AutoMovieEngineSwivelJointReadings.Axis =
+        AutoMovieEngineSwivelJointReadings.AXES[i]!;
       const read: AutoMovieEngineSwivelJointReadings.IRead = readings[axis];
       const enclosed: AutoMovieMotionHumanBendEnclosure.IInterval | null =
-        "sine" in read
+        read.type === "middle"
           ? AutoMovieMotionHumanBendEnclosure.middle(read.sine, low, high)
           : AutoMovieMotionHumanBendEnclosure.outer(
               read.y,
@@ -185,7 +195,7 @@ function shoulderOf(
         distance(
           props.neutral[axis],
           enclosed,
-          "sine" in read,
+          read.type === "middle",
           props.frame?.[axis],
         ),
         half,
@@ -198,7 +208,9 @@ function shoulderOf(
 /*
  * The reader of a branch no bound is certified on: the strain's own floor.
  */
-const NONE: (low: number, high: number) => number = (): number => 0;
+function NONE(): number {
+  return 0;
+}
 
 /*
  * Degrees per radian.
@@ -253,35 +265,39 @@ function lifted(
 function premised(
   basis: IAutoMovieJointAxes,
   upper: (swivel: number) => IAutoMovieQuaternion,
-  readings: Record<AutoMovieEngineSwivelJointReadings.Axis, AutoMovieEngineSwivelJointReadings.IRead>,
+  readings: Record<
+    AutoMovieEngineSwivelJointReadings.Axis,
+    AutoMovieEngineSwivelJointReadings.IRead
+  >,
 ): boolean {
   for (const swivel of [45, 225]) {
-    const actual: IAutoMovieResolvedJointAngles = AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-      upper(swivel),
-      basis,
-    );
+    const actual: IAutoMovieResolvedJointAngles =
+      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+        upper(swivel),
+        basis,
+      );
     for (const axis of AutoMovieEngineSwivelJointReadings.AXES) {
       const read: AutoMovieEngineSwivelJointReadings.IRead = readings[axis];
       let fitted: number;
-      if ("sine" in read) {
+      if (read.type === "middle") {
         const s: number = AutoMovieMotionHumanBendEnclosure.at(
           read.sine,
           swivel,
         );
-        if (!(Math.abs(s) <= 1 - AutoMovieMotionHumanBendEnclosure.FLOOR))
+        if (Math.abs(s) > 1 - AutoMovieMotionHumanBendEnclosure.FLOOR)
           return false;
         fitted = Math.asin(s) * DEGREES;
       } else {
         const x: number = AutoMovieMotionHumanBendEnclosure.at(read.x, swivel);
         const y: number = AutoMovieMotionHumanBendEnclosure.at(read.y, swivel);
-        if (!(Math.hypot(x, y) >= AutoMovieMotionHumanBendEnclosure.FLOOR))
+        if (Math.hypot(x, y) < AutoMovieMotionHumanBendEnclosure.FLOOR)
           return false;
         fitted = read.turn * Math.atan2(y, x) * DEGREES;
       }
       const gap: number = Math.abs(
         ((((fitted - actual[axis]) % 360) + 540) % 360) - 180,
       );
-      if (!(gap <= AutoMovieMotionHumanBendEnclosure.SLACK / 100)) return false;
+      if (gap > AutoMovieMotionHumanBendEnclosure.SLACK / 100) return false;
     }
   }
   return true;

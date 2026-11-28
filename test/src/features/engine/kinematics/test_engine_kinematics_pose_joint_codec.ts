@@ -7,9 +7,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineKinematics.poseJointCodec(rig?)` maps a joint's clinical angles to its bone-local
- * rotation and back on one rig, and says whether a joint is free about all
- * three axes; `AutoMovieEngineKinematics.indexPoseJoints(pose)` indexes a pose's angle triples.
+ * `AutoMovieEngineKinematics.poseJointCodec(rig?)` maps a joint's clinical
+ * angles to its bone-local rotation and back on one rig, and says whether a
+ * joint is free about all three axes;
+ * `AutoMovieEngineKinematics.indexPoseJoints(pose)` indexes a pose's angle
+ * triples.
  *
  * Scenarios:
  *
@@ -40,24 +42,28 @@ export function test_engine_kinematics_pose_joint_codec(): void {
   TestValidator.equals("ball", plain.ball("leftLowerLeg"), true);
 
   // 2.
-  const box = (twist: number): IAutoMovieJointConstraint => ({
-    flexion: { min: -40, max: 40 },
-    abduction: { min: -30, max: 30 },
-    twist: { min: -twist, max: twist },
-  });
-  const bone = (
+  function box(twist: number): IAutoMovieJointConstraint {
+    return {
+      flexion: { min: -40, max: 40 },
+      abduction: { min: -30, max: 30 },
+      twist: { min: -twist, max: twist },
+    };
+  }
+  function bone(
     name: "hips" | "spine",
     constraint: IAutoMovieJointConstraint,
-  ): IAutoMovieBone => ({
-    bone: name,
-    parent: name === "hips" ? null : "hips",
-    rest: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    constraint,
-  });
+  ): IAutoMovieBone {
+    return {
+      bone: name,
+      parent: name === "hips" ? null : "hips",
+      rest: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      constraint,
+    };
+  }
   const rig: IAutoMoviePoseRig = {
     skeleton: {
       id: "rig",

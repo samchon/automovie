@@ -17,16 +17,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerception } from "../../law/internal/HumanPerception";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchHold } from "../../touch/internal/touchHold";
 import { clinch } from "./clinch";
@@ -84,8 +84,9 @@ export function grappleArms(
         partner.body.surfaces.regions[regions[side]!].bone,
     ),
   );
-  const shoulder = (side: AutoMovieHumanSide): boolean =>
-    regions[side]!.startsWith("shoulder");
+  function shoulder(side: AutoMovieHumanSide): boolean {
+    return regions[side]!.startsWith("shoulder");
+  }
   const forms: IAutoMovieMotionHumanPrimitive[] = sides.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
       AutoMovieMotionHumanHand.form(
@@ -108,10 +109,10 @@ export function grappleArms(
   // The partner as the performer has them at a second since the start:
   // a feedback delay behind on the hold, its ends included so the held
   // goal starts where the hold does, a reaction time behind elsewhere.
-  const seen = (
+  function seen(
     seconds: number,
-  ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =>
-    partner.bones(
+  ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
+    return partner.bones(
       Math.max(
         0,
         context.start +
@@ -122,23 +123,25 @@ export function grappleArms(
       ),
       needed,
     );
+  }
   // The horizontal tangent of a thigh at its normal, the way a hand's
   // fingers wrap it with the thumb up: one way for each hand.
-  const around = (
+  function around(
     side: AutoMovieHumanSide,
     normal: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.normalize(
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, normal),
         side === "left" ? 1 : -1,
       ),
     );
-  const goal = (
+  }
+  function goal(
     side: AutoMovieHumanSide,
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-  ): IAutoMovieHumanLimbGoal => {
+  ): IAutoMovieHumanLimbGoal {
     const region: AutoMovieHumanoidRegion = regions[side]!;
     const contact: IAutoMovieMotionHumanClinch.IPlaceResult = clinch.place(
       partner.body,
@@ -188,7 +191,10 @@ export function grappleArms(
         undefined,
         new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
       ).get(`${side}UpperArm`)!.worldPosition;
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(laid.point, at);
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        laid.point,
+        at,
+      );
       const distance: number = AutoMovieEngineVector3.length(offset);
       if (distance > reachable)
         throw new AutoMovieMotionHumanRefusal({
@@ -200,7 +206,7 @@ export function grappleArms(
         });
     }
     return { ...laid, ...others[side]!(posture, seconds) };
-  };
+  }
 
   // The floor with the fingers shaped: the course is laid on it.
   const base: IAutoMovieMotionHumanActionPlan = {
@@ -254,8 +260,10 @@ export function grappleArms(
   // The arms leave the floor's own arms as the reach starts, the angles
   // shown before it; the entry's were not, and the reach jumped from them.
   const begun: IAutoMoviePose = resolveHumanPosture(body, base.posture(reach));
-  const start = (): IAutoMoviePose => begun;
-  const lay = (end: number): IAutoMovieMotionHumanActionPlan => {
+  function start(): IAutoMoviePose {
+    return begun;
+  }
+  function lay(end: number): IAutoMovieMotionHumanActionPlan {
     // Composition prepares the constrained course before returning it.
     return courseArmGoal({
       context,
@@ -277,13 +285,13 @@ export function grappleArms(
             ],
           }),
     });
-  };
+  }
   // The return takes the time the course's own path back around the two
   // bodies needs: where the planner finds the authored return too fast, it
   // states the least seconds the action needs at its pace, and the return,
   // the one phase no partner's beat fixes, is stretched by that ratio within
   // the scene.
-  const laid = (): IAutoMovieMotionHumanActionPlan => {
+  function laid(): IAutoMovieMotionHumanActionPlan {
     try {
       return lay(rest);
     } catch (error: unknown) {
@@ -296,7 +304,7 @@ export function grappleArms(
       if (end === undefined) throw error;
       return lay(end);
     }
-  };
+  }
   // The course is laid when the plan is prepared; a read before lays it
   // afresh and keeps nothing.
   const coursed: motionPrepared.IValue<IAutoMovieMotionHumanActionPlan> =
@@ -339,14 +347,17 @@ export namespace grappleArms {
     release: number,
     rest: number,
   ): number | undefined {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.axis !== "duration")
+    if (
+      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      error.axis !== "duration"
+    )
       return undefined;
     const feasible: AutoMovieMotionHumanRefusal["feasible"] = error.feasible;
     if (
       feasible === null ||
       feasible.kind !== "range" ||
       feasible.minimum === null ||
-      !(feasible.minimum > duration)
+      feasible.minimum <= duration
     )
       return undefined;
     const end: number =

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
@@ -64,9 +65,9 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Read one captured face without consulting later body edits.
      */
-    const face: (i: number) => IAutoMovieSolidBody.IFace = (
-      i: number,
-    ): IAutoMovieSolidBody.IFace => frozen[i]!;
+    function face(i: number): IAutoMovieSolidBody.IFace {
+      return frozen[i]!;
+    }
     return {
       index,
       atlas: {
@@ -79,7 +80,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
           i: number,
           u: number,
           v: number,
-        ): { face: number; u: number; v: number } | null => {
+        ): IAtlasAcrossResult | null => {
           // The nearest segment of a cycle the point lies past.
 
           /*
@@ -106,22 +107,16 @@ export namespace AutoMovieEngineSolidBodyMerge {
           /*
            * Nearest violated-cycle chart foot encountered so far.
            */
-          let best: {
-            cycle: IAutoMovieSolidCycle.ICycle;
-            foot: IAutoMovieSolidCycle.IFoot;
-          } | null = null;
+          let best: IAtlasBest | null = null;
           for (const c of f.cycles) {
-            if (AutoMovieEngineSolidCycle.held(c, u, v, f.surface.period)) continue;
+            if (AutoMovieEngineSolidCycle.held(c, u, v, f.surface.period))
+              continue;
 
             /*
              * The original polygon reader's chart-space foot.
              */
-            const foot: IAutoMovieSolidCycle.IFoot = AutoMovieEngineSolidCycle.foot(
-              c,
-              u,
-              v,
-              f.surface.period,
-            );
+            const foot: IAutoMovieSolidCycle.IFoot =
+              AutoMovieEngineSolidCycle.foot(c, u, v, f.surface.period);
             if (best === null || foot.distance < best.foot.distance)
               best = { cycle: c, foot };
           }
@@ -143,8 +138,8 @@ export namespace AutoMovieEngineSolidBodyMerge {
           // as well as at them (`AutoMovieEngineSolidCycle.piece`), so the point reached lies on the same physical boundary point as the
           // foot; a segment a clip made maps by its chord's share.
           const exact: IAutoMovieSolidCycle.IExact | null =
-            AutoMovieEngineSolidCycle.piece(best.cycle, best.foot.segment)?.exact ??
-            null;
+            AutoMovieEngineSolidCycle.piece(best.cycle, best.foot.segment)
+              ?.exact ?? null;
           if (exact !== null) {
             const [eu, ev]: [number, number] = exact.across(u, v);
             return { face: to, u: eu, v: ev };
@@ -209,13 +204,10 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Restore exactly the original checkpoint and return its diagnostic.
      */
-    const fail: (
+    function fail(
       contract: string,
       detail: string,
-    ) => IAutoMovieSolidBody.IMerged = (
-      contract: string,
-      detail: string,
-    ): IAutoMovieSolidBody.IMerged => {
+    ): IAutoMovieSolidBody.IMerged {
       diagnostics.push({
         producer: `solid.body.${body.name}.${input.name}`,
         level: 6,
@@ -234,22 +226,36 @@ export namespace AutoMovieEngineSolidBodyMerge {
         body.mesh.owners.length,
       ] = lengths;
       return { blend: null, join: null, diagnostics };
-    };
+    }
 
     // The part's face, and the host as the atlas of every other face.
 
     /*
      * Existing part index, or the original new-part sentinel.
      */
-    const known: number = typeof input.part === "number" ? input.part : -1;
+    const selected: IAutoMovieSolidBody.IMergePart =
+      typeof input.part === "number"
+        ? { type: "index", index: input.part }
+        : input.part.type === undefined
+          ? { type: "face", face: input.part }
+          : input.part;
+    if (
+      selected.type === "index" &&
+      (selected.index < 0 || selected.index >= body.faces.length)
+    )
+      return fail(
+        "part",
+        `face index ${selected.index} does not identify an existing face`,
+      );
+    const known: number = selected.type === "index" ? selected.index : -1;
 
     /*
      * Original part surface reference supplied to the join.
      */
     const partSurface: IAutoMovieSolidSurface =
-      typeof input.part === "number"
-        ? body.faces[input.part]!.surface
-        : input.part.surface;
+      selected.type === "index"
+        ? body.faces[selected.index]!.surface
+        : selected.face.surface;
 
     /*
      * Frozen host atlas paired with its body-face identifiers.
@@ -263,8 +269,14 @@ export namespace AutoMovieEngineSolidBodyMerge {
      * Existing merge/diff result before a new body face is appended.
      */
     const created: IAutoMovieSolidJoin.IResult = (
-      input.kind === "merge" ? AutoMovieEngineSolidMerge : AutoMovieEngineSolidDiff
-    ).create({ ...input.join, part: partSurface, host });
+      input.kind === "merge"
+        ? AutoMovieEngineSolidMerge
+        : AutoMovieEngineSolidDiff
+    ).create({
+      ...input.join,
+      part: partSurface,
+      host: { type: "atlas", atlas: host },
+    });
     diagnostics.push(...created.diagnostics);
     if (created.join === null) return { blend: null, join: null, diagnostics };
 
@@ -295,10 +307,10 @@ export namespace AutoMovieEngineSolidBodyMerge {
      * Reuse the existing face or append the new part in order.
      */
     const part: number =
-      known >= 0
-        ? known
+      selected.type === "index"
+        ? selected.index
         : body.faces.push({
-            ...(input.part as IFaceInput),
+            ...selected.face,
             cycles: [],
             inverted: input.kind === "diff",
           }) - 1;
@@ -325,18 +337,22 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Host rail including existing cross-face bisection observations.
      */
-    const rail: IAutoMovieSolidClip.IRailPoint[] | string =
+    const railResult: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
       AutoMovieEngineSolidClip.rail(body, join, blend, index, input.count);
-    if (typeof rail === "string")
+    if (!railResult.success)
       return fail(
         "rails",
-        `the host rail's crossing between two faces could not be placed: ${rail}`,
+        `the host rail's crossing between two faces could not be placed: ${railResult.reason}`,
       );
+    const rail: IAutoMovieSolidClip.IRailPoint[] = railResult.value;
 
     /*
      * Existing unique-name mesh owner, registered on first use.
      */
-    const partOwner: number = AutoMovieEngineSolidMesh.owner(body.mesh, partSurface);
+    const partOwner: number = AutoMovieEngineSolidMesh.owner(
+      body.mesh,
+      partSurface,
+    );
 
     /*
      * One evaluated part-rail vertex for each original column.
@@ -355,8 +371,9 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Original uniform column phase, radians.
      */
-    const phase: (k: number) => number = (k: number): number =>
-      (2 * Math.PI * k) / input.count;
+    function phase(k: number): number {
+      return (2 * Math.PI * k) / input.count;
+    }
 
     // The blend face's two station-end cycles.
     body.faces[blendFace]!.cycles.push(
@@ -437,13 +454,13 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Existing clipping reason that triggers the returned-failure rollback.
      */
-    const clipped: string | null = AutoMovieEngineSolidClip.trim(
+    const clipped: IAutoMovieResult<void> = AutoMovieEngineSolidClip.trim(
       body,
       rail,
       blendFace,
       blend.host.kind,
     );
-    if (clipped !== null) return fail("trim", clipped);
+    if (!clipped.success) return fail("trim", clipped.reason);
     body.blends.push(blend);
     return { blend, join, diagnostics };
   }
@@ -471,8 +488,18 @@ export namespace AutoMovieEngineSolidBodyMerge {
     );
   }
 
+  interface IAtlasAcrossResult {
+    face: number;
+    u: number;
+    v: number;
+  }
+
+  interface IAtlasBest {
+    cycle: IAutoMovieSolidCycle.ICycle;
+    foot: IAutoMovieSolidCycle.IFoot;
+  }
+
   /*
    * A surface/grid descriptor before body assembly adds cycles.
    */
-  type IFaceInput = IAutoMovieSolidBody.IFaceInput;
 }

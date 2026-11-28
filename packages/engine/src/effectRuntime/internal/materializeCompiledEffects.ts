@@ -62,7 +62,7 @@ export function materializeCompiledEffects(
       admitEffectTransport(recipe);
       const seedDigest: string = renderDigest(
         AutoMovieEngineCanonicalJson.canonicalize(
-          props.seedOwner === undefined
+          props.type === "shot"
             ? {
                 protocol: "automovie.effect-stream.v1",
                 shot: props.contract.id,
@@ -96,9 +96,7 @@ export function materializeCompiledEffects(
       return [
         {
           ...core,
-          digest: renderDigest(
-            AutoMovieEngineCanonicalJson.canonicalize(core),
-          ),
+          digest: renderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
         },
       ];
     });

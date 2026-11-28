@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -29,15 +33,15 @@ export function verifyCarExitSill(
     context.params;
   const name: string =
     sill === undefined ? through.id : `${sill.subject}/${sill.point}`;
-  const refuse = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "sill",
       value: name,
       reason,
-      fix: "raise or reposition the swing through the finite sill opening",
+      fix: "raise or reposition the swing through the sill opening",
     });
-  };
+  }
   const prepared: HumanMaterialContact.ISite | undefined =
     sill === undefined
       ? undefined
@@ -47,11 +51,14 @@ export function verifyCarExitSill(
           context.start,
         );
   if (sill !== undefined && prepared === undefined)
-    return refuse(name + " declares no finite sill surface");
+    return refuse(name + " declares no sill surface");
   const initial: HumanMaterialContact.IFace | undefined = prepared?.at(
     context.start,
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(through.across, UP);
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    through.across,
+    UP,
+  );
   if (initial !== undefined) {
     const positions: IAutoMovieVector3[] = initial.outline.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -67,7 +74,8 @@ export function verifyCarExitSill(
       AutoMovieEngineVector3.dot(p, through.across),
     );
     if (
-      AutoMovieEngineQuaternion.rotateVectorY(initial.frame.rotation, UP) < 1 - 1e-8 ||
+      AutoMovieEngineQuaternion.rotateVectorY(initial.frame.rotation, UP) <
+        1 - 1e-8 ||
       Math.abs(initial.frame.position.y - through.at.y) > ALLOWANCE ||
       Math.min(...depth) > ALLOWANCE ||
       Math.max(...depth) < -ALLOWANCE ||
@@ -86,7 +94,11 @@ export function verifyCarExitSill(
   const fallback: HumanMaterialContact.IFace = {
     frame: {
       position: through.at,
-      rotation: AutoMovieEngineMath.quaternionFromBasis(through.across, UP, normal),
+      rotation: AutoMovieEngineMath.quaternionFromBasis(
+        through.across,
+        UP,
+        normal,
+      ),
     },
     outline: [
       { x: -through.width / 2, y: 0, z: -ALLOWANCE / 2 },

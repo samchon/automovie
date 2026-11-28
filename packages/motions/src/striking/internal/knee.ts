@@ -1,5 +1,29 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanActionName, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanKnee, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStrikingRecord, IAutoMovieMotionWeaponContact, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanKnee,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStrikingRecord,
+  IAutoMovieMotionWeaponContact,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { HumanPerception } from "../../law/internal/HumanPerception";
@@ -105,13 +129,13 @@ export namespace knee {
 
     // The pelvis travels by drive and squares/leans by whole; the support
     // foot pivots with it and lowering preserves its planted reach.
-    const carriage = (
+    function carriage(
       thrust: IAutoMovieVector3,
       turn: number,
       whole: number,
       drive: number,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const supportFoot: IAutoMovieMotionHumanFoot.IPlacement =
         StrikingTarget.pivot(
           body,
@@ -123,7 +147,10 @@ export namespace knee {
       return lowerHumanPosture(
         body,
         {
-          root: AutoMovieEngineVector3.add(entry.root, AutoMovieEngineVector3.scale(thrust, drive)),
+          root: AutoMovieEngineVector3.add(
+            entry.root,
+            AutoMovieEngineVector3.scale(thrust, drive),
+          ),
           yaw: entry.yaw + turn * whole,
           pitch: entry.pitch - KneeForm.LEAN * whole,
           roll: entry.roll,
@@ -139,7 +166,7 @@ export namespace knee {
         lowerHumanPosture.KNEE,
         resolution,
       );
-    };
+    }
 
     // The solve from the hip as the squared, travelled and lowered pelvis
     // carries it: the hips turn to the thigh's heading (a bladed stance turns
@@ -156,12 +183,13 @@ export namespace knee {
     let shown: object = {};
     const partner: IAutoMovieMotionHumanPerformerReader | undefined =
       p.at.kind === "person" ? context.performer(p.at.subject) : undefined;
-    const key: motionPrepared.IValue<KneeGeometry.IGeometry> =
-      motionPrepared(
-        (): KneeGeometry.IGeometry =>
-          KneeGeometry.solve(context, side, feet, carriage),
-      );
-    const geometry = (): KneeGeometry.IGeometry => key.read();
+    const key: motionPrepared.IValue<KneeGeometry.IGeometry> = motionPrepared(
+      (): KneeGeometry.IGeometry =>
+        KneeGeometry.solve(context, side, feet, carriage),
+    );
+    function geometry(): KneeGeometry.IGeometry {
+      return key.read();
+    }
     const events: IAutoMovieMotionEvent[] = [
       { name: "launch", share: prep / duration },
       { name: "impact", share: impact / duration },
@@ -193,13 +221,13 @@ export namespace knee {
 
     // The knee on its free course at a clock second (as if it met nothing),
     // the clinching hands reading the other's nape at the film second.
-    const free = (
+    function free(
       clock: number,
       seconds: number,
       arms: boolean = true,
       source?: Parameters<typeof prepareHumanPoseResolution>[0],
       projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const resolution: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution(source);
       const t: number = Math.min(duration, Math.max(0, clock));
@@ -214,9 +242,13 @@ export namespace knee {
         AutoMovieEngineMotionSampling.minimumJerkShare((t - impact) / recoil);
       const rise: number =
         AutoMovieEngineMotionSampling.minimumJerkShare((t - prep) / lift) -
-        AutoMovieEngineMotionSampling.minimumJerkShare((t - (duration - lower)) / lower);
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - (duration - lower)) / lower,
+        );
       const drive: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare((t - (impact - lift)) / lift) -
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - (impact - lift)) / lift,
+        ) -
         AutoMovieEngineMotionSampling.minimumJerkShare((t - impact) / lower);
       const posture: IAutoMovieMotionHumanPosture = carriage(
         g.thrust,
@@ -230,7 +262,10 @@ export namespace knee {
       // under it, and the stance's slack given back as the leg lifts.
       const joint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         KickCarriage.hip(body, posture, side, resolution, projection),
-        AutoMovieEngineVector3.scale(KneeReach.swing(g.from.thigh, g.to.thigh, rise), m.thigh),
+        AutoMovieEngineVector3.scale(
+          KneeReach.swing(g.from.thigh, g.to.thigh, rise),
+          m.thigh,
+        ),
       );
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
@@ -252,19 +287,32 @@ export namespace knee {
           // a held limb's feedback delay behind (`HumanPerception.HELD`).
           .bones(seconds - HumanPerception.HELD, NECK)
           .get("neck")!.worldPosition;
-        const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, g.heading);
+        const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+          up,
+          g.heading,
+        );
         const aside: number =
           KneeForm.CLINCH_SHARE * other.body.measure.shoulderHalfWidth;
         for (const arm of ["leftArm", "rightArm"] as const) {
           const g0: IAutoMovieHumanLimbGoal | undefined = hands[arm];
           if (g0 === undefined) continue;
           const hold: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(nape, AutoMovieEngineVector3.scale(g.heading, KneeForm.CLINCH_DEPTH)),
-            AutoMovieEngineVector3.scale(lateral, arm === "leftArm" ? aside : -aside),
+            AutoMovieEngineVector3.add(
+              nape,
+              AutoMovieEngineVector3.scale(g.heading, KneeForm.CLINCH_DEPTH),
+            ),
+            AutoMovieEngineVector3.scale(
+              lateral,
+              arm === "leftArm" ? aside : -aside,
+            ),
           );
           hands[arm] = {
             ...g0,
-            point: AutoMovieEngineVector3.lerp(g0.point, hold, Math.min(1, 2 * whole)),
+            point: AutoMovieEngineVector3.lerp(
+              g0.point,
+              hold,
+              Math.min(1, 2 * whole),
+            ),
           };
         }
       }
@@ -275,20 +323,28 @@ export namespace knee {
           ...hands,
           [leg]: {
             point: ankle,
-            bend: AutoMovieEngineVector3.add(joint, AutoMovieEngineVector3.scale(g.heading, 0.1)),
-            rotation: AutoMovieEngineQuaternion.slerp(feet[side].rotation, g.foot, rise),
+            bend: AutoMovieEngineVector3.add(
+              joint,
+              AutoMovieEngineVector3.scale(g.heading, 0.1),
+            ),
+            rotation: AutoMovieEngineQuaternion.slerp(
+              feet[side].rotation,
+              g.foot,
+              rise,
+            ),
             ...(t <= prep || t >= duration - 1e-9 ? { planted: true } : {}),
           },
         },
       };
-    };
+    }
 
     // The knee's contact is the performance's joint resolution of the leg's
     // capsules (null: it met nothing); until it is committed the knee is shown
     // on its free course, as the resolution assumes.
     let fixed: number | null = null;
-    const stop = (seconds: number): number | undefined =>
-      fixed !== null && fixed <= seconds ? fixed : undefined;
+    function stop(seconds: number): number | undefined {
+      return fixed !== null && fixed <= seconds ? fixed : undefined;
+    }
 
     // The shown leg as capsules tapered between the girths at its joints,
     // fitted on the knee's free course (`StrikingWeapon.leg`): the thigh, the
@@ -362,50 +418,54 @@ export namespace knee {
             StrikingWeapon.axis(chain, event.weapon, at),
         }),
     );
-    const carried = (
+    function carried(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-    ): IAutoMovieMotionHumanPosture => stops.carry(posture, leg, t0 + seconds);
+    ): IAutoMovieMotionHumanPosture {
+      return stops.carry(posture, leg, t0 + seconds);
+    }
     // What the knee decided, built on demand (`StrikingRecord`): its front
     // where the leg's free course puts it at the planned impact, with the
     // solve's own status; the performer's own displayed bones read the
     // entry's (`StrikingWeapon`).
-    const record: () => IAutoMovieMotionHumanStrikingRecord.IRecord =
-      (): IAutoMovieMotionHumanStrikingRecord.IRecord => {
-        const g: KneeGeometry.IGeometry = geometry();
-        const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-          prepareHumanPoseResolution();
-        const projection: ReturnType<typeof prepareHumanPostureProjection> =
-          prepareHumanPostureProjection(body);
-        const frame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
+    function record(): IAutoMovieMotionHumanStrikingRecord.IRecord {
+      const g: KneeGeometry.IGeometry = geometry();
+      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
+        prepareHumanPoseResolution();
+      const projection: ReturnType<typeof prepareHumanPostureProjection> =
+        prepareHumanPostureProjection(body);
+      const frame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
+        body,
+        side === "left" ? "kneeLeft" : "kneeRight",
+      );
+      const bones: ReturnType<typeof poseBones> = poseBones(
+        body,
+        resolveHumanPosture.seeded(
           body,
-          side === "left" ? "kneeLeft" : "kneeRight",
+          free(impact, t0 + impact, true, resolution, projection),
+          undefined,
+          undefined,
+          resolution,
+          undefined,
+          projection,
+        ).pose,
+        resolution(),
+        new Set<AutoMovieHumanoidBone>([frame.bone]),
+      );
+      const reached: IAutoMovieVector3 =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+          frame,
+          bones.get(frame.bone)!,
         );
-        const bones: ReturnType<typeof poseBones> = poseBones(
-          body,
-          resolveHumanPosture.seeded(
-            body,
-            free(impact, t0 + impact, true, resolution, projection),
-            undefined,
-            undefined,
-            resolution,
-            undefined,
-            projection,
-          ).pose,
-          resolution(),
-          new Set<AutoMovieHumanoidBone>([frame.bone]),
-        );
-        const reached: IAutoMovieVector3 =
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(frame, bones.get(frame.bone)!);
-        return {
-          limb: side === "left" ? "leftFoot" : "rightFoot",
-          offset: { x: 0, y: 0, z: 0 },
-          planned: g.target,
-          reached,
-          status: g.status,
-          stop,
-        };
+      return {
+        limb: side === "left" ? "leftFoot" : "rightFoot",
+        offset: { x: 0, y: 0, z: 0 },
+        planned: g.target,
+        reached,
+        status: g.status,
+        stop,
       };
+    }
     return {
       duration,
       events,

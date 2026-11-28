@@ -5,12 +5,12 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * A direct subdivision fit admits finite source control and limit constraints
- * and whole source-face ordinals.
+ * A direct subdivision fit admits matching source constraints and in-range
+ * source-face ordinals.
  *
  * An anchored unit quad keeps its four original controls and sixteen refined
- * quads. Invalid face ordinals, coordinates and optional target payloads are
- * refused at their owning fields before the solve.
+ * quads. An out-of-range face and an unmatched constraint count are refused at
+ * their owning fields before the solve.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the fully anchored control, finite metre and integer domain, and explicit constraint refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls public Geometry.fitSubdivisionDomain on a typed unit quad and invalid variations. Reads both generated topology and finite equality receipt.
@@ -39,29 +39,9 @@ export function test_engine_geometry_fit_subdivision_domain_admission(): void {
 
   const invalid: [string, IAutoMovieFitSubdivisionDomain.IProps, string][] = [
     [
-      "fractional face",
-      { ...props, regionFaces: new Set([0.5]) },
+      "out-of-range face",
+      { ...props, regionFaces: new Set([1]) },
       "face is out of range",
-    ],
-    [
-      "nonfinite face",
-      { ...props, regionFaces: new Set([NaN]) },
-      "face is out of range",
-    ],
-    [
-      "NaN control",
-      { ...props, controlPositions: [NaN, ...positions.slice(1)] },
-      "control positions must be finite",
-    ],
-    [
-      "sparse control",
-      { ...props, controlPositions: new Array<number>(12) },
-      "control positions must be finite",
-    ],
-    [
-      "infinite limit target",
-      { ...props, limitTargets: [[0, Infinity, 0], null, null, null] },
-      "finite metre triple",
     ],
     [
       "incomplete limits",

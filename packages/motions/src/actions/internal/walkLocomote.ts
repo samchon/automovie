@@ -5,17 +5,20 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { motionManner } from "../../compose/internal/motionManner";
+import { walk } from "../../gait/internal/walk";
+import { walkStation } from "../../gait/internal/walkStation";
+import { walkSteps } from "../../gait/internal/walkSteps";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { walk } from "../../gait/internal/walk";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
 import { walkClock } from "./walkClock";
@@ -29,8 +32,6 @@ import { walkPlayback } from "./walkPlayback";
 import { walkPoleCarriage } from "./walkPoleCarriage";
 import { walkPosture } from "./walkPosture";
 import { walkReach } from "./walkReach";
-import { walkStation } from "../../gait/internal/walkStation";
-import { walkSteps } from "../../gait/internal/walkSteps";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { walkWindows } from "./walkWindows";
@@ -57,6 +58,8 @@ export function walkLocomote(
   const l: number = m.hipHeight;
   const froude: number = gait.froude;
   const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
+  const facing: IAutoMovieMotionHumanWalkFacing.Selection | undefined =
+    walkFacing.admit(p.facing);
   // The manner's gait factors: its step and swing scale the authored step
   // and arm swing, and its tempo divides the speed at that step, so a weary
   // walk is slower in cadence as well as shorter in step.
@@ -99,9 +102,9 @@ export function walkLocomote(
   // A walk that does not face its way keeps the share of its speed and
   // step its direction allows, at the same cadence.
   const share: number =
-    p.facing === undefined
+    facing === undefined
       ? 1
-      : walkFacing.share(body, context.entry, p, p.facing, forward);
+      : walkFacing.share(body, context.entry, p, facing, forward);
   const longest: number = forward * share;
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
   const weary: number = walkClock.weary(context, gait);
@@ -112,7 +115,7 @@ export function walkLocomote(
       to: p.to,
       ...(p.via === undefined ? {} : { via: p.via }),
       ...(p.face === undefined ? {} : { face: p.face }),
-      ...(p.facing === undefined ? {} : { facing: p.facing }),
+      ...(facing === undefined ? {} : { facing }),
       speed: speed * share * weary,
       longest,
       period: (seconds: number): number =>
@@ -127,21 +130,17 @@ export function walkLocomote(
   const claim: ReturnType<typeof walkReach.prepareShort> =
     walkReach.prepareShort(body);
 
-  const pelvis: (
-    t: number,
-    phase?: number,
-    amount?: number,
-  ) => readonly [number, number, number] = (
+  function pelvis(
     t: number,
     phase: number = steps.phase(t),
     amount: number = steps.amount(t),
-  ): readonly [number, number, number] => {
+  ): readonly [number, number, number] {
     return [
       0,
       walkPosture.PELVIS * Math.cos(2 * Math.PI * phase) * amount,
       walkPosture.PELVIS * Math.sin(2 * Math.PI * phase) * amount,
     ];
-  };
+  }
   const { events, contacts }: ReturnType<typeof walkWindows> =
     walkWindows(steps);
   // Every swing of the schedule, so each swing's constants are prepared as

@@ -1,11 +1,9 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLongGun } from "../AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeFirearm } from "../internal/AutoMovieArchetypeFirearm";
 import { LONG_GUN_MODELS } from "./LONG_GUN_MODELS";
-import type { AutoMovieArchetypeLongGun } from "../AutoMovieArchetypeLongGun";
 import { LongGunBandsData } from "./internal/LongGunBandsData";
 
 /*
@@ -16,7 +14,11 @@ import { LongGunBandsData } from "./internal/LongGunBandsData";
 export const LONG_GUN_BANDS: Readonly<
   Record<
     AutoMovieArchetypeLongGun.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeLongGun.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<
+        Record<AutoMovieArchetypeLongGun.Dimension, IAutoMovieArchetypeBand>
+      >
+    >
   >
 > = {
   carbine: {

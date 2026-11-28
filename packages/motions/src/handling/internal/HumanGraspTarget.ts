@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
@@ -29,10 +33,10 @@ export function HumanGraspTarget(
   id: string,
 ): IHumanGraspTargetResult {
   const subject: string = prop.subject;
-  const affordance: IAutoMovieAffordance | undefined = prop.affordances?.find(
+  const found: IAutoMovieAffordance | undefined = prop.affordances?.find(
     (value: IAutoMovieAffordance): boolean => value.id === id,
   );
-  if (affordance === undefined)
+  if (found === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "handle",
@@ -46,6 +50,8 @@ export function HumanGraspTarget(
       reason: `Prop ${subject} has no affordance ${id}; it has ${(prop.affordances ?? []).map((value: IAutoMovieAffordance): string => value.id).join(", ") || "none"}`,
       fix: "name one of the prop's affordances, or declare this one on the prop",
     });
+  // Bound after narrowing: the hoisted `pointAt` and `read` below read it.
+  const affordance: IAutoMovieAffordance = found;
   const shapes: readonly IAutoMoviePhysicalShape[] = prop.shapes ?? [];
   if (shapes.length === 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -55,13 +61,15 @@ export function HumanGraspTarget(
       reason: `Prop ${subject} declares no colliders; a grasp closes the fingers on them`,
       fix: "give the prop the shapes the fingers close on",
     });
-  const pointAt: (frame: IAutoMovieRigidTransform) => IAutoMovieVector3 = (
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function pointAt(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, affordance.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        affordance.frame.translation,
+      ),
     );
+  }
 
   // The handle's width is the prop's own: the authored aperture, or the
   // span along the approach of the collider whose centre lies nearest the
@@ -90,34 +98,37 @@ export function HumanGraspTarget(
           nearestDistance = candidate;
         }
       }
-      const [low, high]: readonly [number, number] = AutoMovieEnginePhysics.physicalShapeSpan(
-        {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-        nearest,
-        AutoMovieEngineQuaternion.rotateVector(affordance.frame.rotation, {
-          x: 0,
-          y: -1,
-          z: 0,
-        }),
-      );
+      const [low, high]: readonly [number, number] =
+        AutoMovieEnginePhysics.physicalShapeSpan(
+          {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+          nearest,
+          AutoMovieEngineQuaternion.rotateVector(affordance.frame.rotation, {
+            x: 0,
+            y: -1,
+            z: 0,
+          }),
+        );
       return high - low;
     })();
-  const read: (frame: IAutoMovieRigidTransform) => HumanGrasp.IFrame = (
-    frame: IAutoMovieRigidTransform,
-  ): HumanGrasp.IFrame => {
+  function read(frame: IAutoMovieRigidTransform): HumanGrasp.IFrame {
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       frame.rotation,
       affordance.frame.rotation,
     );
     return {
       point: pointAt(frame),
-      approach: AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: -1, z: 0 }),
+      approach: AutoMovieEngineQuaternion.rotateVector(turn, {
+        x: 0,
+        y: -1,
+        z: 0,
+      }),
       axis: AutoMovieEngineQuaternion.rotateVector(turn, { x: 1, y: 0, z: 0 }),
       width,
     };
-  };
+  }
   return {
     point: pointAt,
     frame: read,

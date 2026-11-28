@@ -8,7 +8,6 @@ import type {
   IAutoMovieScheduleWalk,
 } from "@automovie/interface";
 
-import { AutoMovieEngineScheduleCut } from "../AutoMovieEngineScheduleCut";
 import { AutoMovieEngineSchedulePlace } from "../AutoMovieEngineSchedulePlace";
 import { AutoMovieEngineScheduleWalk } from "../AutoMovieEngineScheduleWalk";
 
@@ -32,8 +31,7 @@ import { AutoMovieEngineScheduleWalk } from "../AutoMovieEngineScheduleWalk";
  * records it as `interruptedBy`. For each intent the production's `timing`
  * gives its duration and optional contact offset, then `outcome` and `state`
  * read the entries placed so far, so an outcome may depend on earlier state.
- * Legacy untagged cuts are normalized before the walk. Canonical intents are
- * retained by reference, and legacy intents are copied once for the walk.
+ * Intents are retained by reference; cuts are read as their tagged variants.
  * Callers keep shared intent and state records stable. Pure laws and unchanged
  * inputs give the same schedule.
  * Parameter composition: The composition.
@@ -44,7 +42,8 @@ export function resolveSchedule(
   composition: IAutoMovieComposition,
   laws: IAutoMovieScheduleLaws,
 ): IAutoMovieSchedule {
-  const walk: IAutoMovieScheduleWalk.IWalk = AutoMovieEngineScheduleWalk.create(laws);
+  const walk: IAutoMovieScheduleWalk.IWalk =
+    AutoMovieEngineScheduleWalk.create(laws);
   // A parallel group's parts are placed in declaration order. A law reading
   // a subject another part of its own group holds reads them as placed at
   // the group's start (`IAutoMovieScheduleContext.meeting`); a law reading a
@@ -60,7 +59,7 @@ export function resolveSchedule(
   let demanding: number = 0;
   // A sequence part is placed from where a demand's prefix left it
   // (`IAutoMovieScheduleProgress`), any other part whole.
-  const placePart = (part: IAutoMovieSchedulePart): number => {
+  function placePart(part: IAutoMovieSchedulePart): number {
     part.status = "placing";
     placing.push(part);
     try {
@@ -75,17 +74,17 @@ export function resolveSchedule(
     part.status = "placed";
     waiting.splice(waiting.indexOf(part), 1);
     return part.end;
-  };
+  }
   // A sequence part waiting on an anchor a part being placed declares has
   // its leading actions that do not wait on it placed now, up to the first
   // that does: a person's actions before the one that answers the anchored
   // action are read as placed (a pick-up before the disarm that answers the
   // take), never as the entry they started from. Returns whether any action
   // was placed.
-  const placePrefix = (
+  function placePrefix(
     part: IAutoMovieSchedulePart,
     readers: readonly IAutoMovieSchedulePart[],
-  ): boolean => {
+  ): boolean {
     if (part.node.type !== "sequence") return false;
     const progress: IAutoMovieScheduleProgress = (part.progress ??= fresh(
       part.start,
@@ -112,21 +111,22 @@ export function resolveSchedule(
       waiting.splice(waiting.indexOf(part), 1);
     }
     return progress.next > from;
-  };
+  }
   // Whether a composition names an anchor a part being placed declares and
   // has not yet placed (in an `at`, a cut's `of` or its intents' parameters,
   // where a law names the action it answers): placing it now would read an
   // anchor not yet there.
-  const waits = (
+  function waits(
     named: ReadonlySet<string>,
     readers: readonly IAutoMovieSchedulePart[],
-  ): boolean =>
-    readers.some((reader: IAutoMovieSchedulePart): boolean =>
+  ): boolean {
+    return readers.some((reader: IAutoMovieSchedulePart): boolean =>
       [...reader.anchors].some(
         (anchor: string): boolean =>
           !walk.anchors.has(anchor) && named.has(anchor),
       ),
     );
+  }
   // Within one parallel group each actor reads the other as placed at the
   // group's start, for both roles alike: the innermost part being placed
   // whose group has another part holding the subject names that start.
@@ -204,11 +204,11 @@ export function resolveSchedule(
   // an intent's cut interrupts is the first one the next part places, found
   // by that part's leading intent: a demand may place another part's entries
   // among them.
-  const advance = (
+  function advance(
     parts: readonly IAutoMovieComposition[],
     progress: IAutoMovieScheduleProgress,
     until?: (part: IAutoMovieComposition) => boolean,
-  ): void => {
+  ): void {
     for (; progress.next < parts.length; ++progress.next) {
       const part: IAutoMovieComposition = parts[progress.next]!;
       if (until !== undefined && until(part)) return;
@@ -230,8 +230,8 @@ export function resolveSchedule(
           ? walk.last
           : undefined;
     }
-  };
-  const place = (node: IAutoMovieComposition, start: number): number => {
+  }
+  function place(node: IAutoMovieComposition, start: number): number {
     if (node.type === "intent")
       return AutoMovieEngineSchedulePlace.intent(walk, node.intent, start);
     if (node.type === "sequence") {
@@ -262,8 +262,8 @@ export function resolveSchedule(
       );
     }
     return AutoMovieEngineSchedulePlace.at(walk, node, start, place);
-  };
-  const end: number = place(normalizeCuts(composition, new WeakMap()), 0);
+  }
+  const end: number = place(composition, 0);
   const sorted: IAutoMovieScheduleEntry[] = [...walk.entries].sort(
     (a: IAutoMovieScheduleEntry, b: IAutoMovieScheduleEntry): number =>
       a.start - b.start || a.index - b.index,
@@ -279,41 +279,6 @@ export function resolveSchedule(
     ),
     duration,
   };
-}
-
-/*
- * Share authored nodes and intents wherever their cuts are already tagged.
- */
-function normalizeCuts(
-  node: IAutoMovieComposition,
-  normalized: WeakMap<IAutoMovieIntent, IAutoMovieIntent>,
-): IAutoMovieComposition {
-  if (node.type === "intent") {
-    const intent: IAutoMovieIntent = node.intent;
-    const authored: IAutoMovieIntent.IUntil | undefined = intent.until;
-    if (authored === undefined) return node;
-    const known: IAutoMovieIntent | undefined = normalized.get(intent);
-    if (known !== undefined) return { ...node, intent: known };
-    const until: IAutoMovieIntent.IUntil =
-      AutoMovieEngineScheduleCut.normalize(authored);
-    if (until === authored) return node;
-    const canonical: IAutoMovieIntent = { ...intent, until };
-    normalized.set(intent, canonical);
-    return { ...node, intent: canonical };
-  }
-  if (node.type === "at") {
-    const part: IAutoMovieComposition = normalizeCuts(node.part, normalized);
-    return part === node.part ? node : { ...node, part };
-  }
-  let parts: IAutoMovieComposition[] | undefined;
-  for (const [index, part] of node.parts.entries()) {
-    const canonical: IAutoMovieComposition = normalizeCuts(part, normalized);
-    if (canonical !== part) {
-      parts ??= [...node.parts];
-      parts[index] = canonical;
-    }
-  }
-  return parts === undefined ? node : { ...node, parts };
 }
 
 /*
@@ -407,11 +372,11 @@ type AutoMovieSchedulePartStatus = "pending" | "placing" | "placed";
  */
 function subjects(node: IAutoMovieComposition): Set<string> {
   const out: Set<string> = new Set();
-  const visit = (n: IAutoMovieComposition): void => {
+  function visit(n: IAutoMovieComposition): void {
     if (n.type === "intent") out.add(n.intent.subject);
     else if (n.type === "at") visit(n.part);
     else n.parts.forEach(visit);
-  };
+  }
   visit(node);
   return out;
 }
@@ -425,13 +390,13 @@ function subjects(node: IAutoMovieComposition): Set<string> {
  */
 function references(node: IAutoMovieComposition): Set<string> {
   const out: Set<string> = new Set();
-  const strings = (value: unknown): void => {
+  function strings(value: unknown): void {
     if (typeof value === "string") out.add(value);
     else if (Array.isArray(value)) value.forEach(strings);
     else if (typeof value === "object" && value !== null)
       Object.values(value).forEach(strings);
-  };
-  const visit = (n: IAutoMovieComposition): void => {
+  }
+  function visit(n: IAutoMovieComposition): void {
     if (n.type === "intent") {
       strings(n.intent.parameters);
       if (n.intent.until?.type === "anchor-event") out.add(n.intent.until.of);
@@ -439,7 +404,7 @@ function references(node: IAutoMovieComposition): Set<string> {
       out.add(n.anchor);
       visit(n.part);
     } else n.parts.forEach(visit);
-  };
+  }
   visit(node);
   return out;
 }
@@ -449,12 +414,12 @@ function references(node: IAutoMovieComposition): Set<string> {
  */
 function anchors(node: IAutoMovieComposition): Set<string> {
   const out: Set<string> = new Set();
-  const visit = (n: IAutoMovieComposition): void => {
+  function visit(n: IAutoMovieComposition): void {
     if (n.type === "intent") {
       if (n.intent.anchor !== undefined) out.add(n.intent.anchor);
     } else if (n.type === "at") visit(n.part);
     else n.parts.forEach(visit);
-  };
+  }
   visit(node);
   return out;
 }

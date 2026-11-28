@@ -1,8 +1,6 @@
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  type AutoMovieArchetypeDrawSession,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 
 /*

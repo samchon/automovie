@@ -1,11 +1,11 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import type {
   IAutoMovieMark,
   IAutoMovieMeshDefect,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderInspectionKinds } from "../../AutoMovieRenderInspectionKinds";
 import type { IAutoMovieRenderInspectionMeasured } from "../../IAutoMovieRenderInspectionMeasured";
 
@@ -74,7 +74,7 @@ export function measureInspectionDefectsImplementation(
   }
 
   const posed: THREE.Vector3 = new THREE.Vector3();
-  const refresh: () => void = (): void => {
+  function refresh(): void {
     marks.forEach((mark: IAutoMovieMark, m: number): void => {
       if (mark.shape.type !== "segments" && mark.shape.type !== "polyline")
         return;
@@ -86,7 +86,7 @@ export function measureInspectionDefectsImplementation(
         points[k * 3 + 2] = posed.z;
       });
     });
-  };
+  }
   refresh();
   return { anchor: mesh, marks, refresh };
 }

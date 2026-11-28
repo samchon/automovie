@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPosture,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchEffectors,
   IAutoMovieMotionHumanTouchForm,
+  IAutoMovieMotionHumanTouchSite,
   IAutoMovieMotionHumanTouchStance,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
@@ -51,6 +53,7 @@ import { touchLayouts } from "./touchLayouts";
 import { touchPresented } from "./touchPresented";
 import { touchRegion } from "./touchRegion";
 import { touchSide } from "./touchSide";
+import { touchSite } from "./touchSite";
 import { touchStance } from "./touchStance";
 
 /*
@@ -206,10 +209,11 @@ export namespace touch {
       });
     // A person naming the performer is the performer's own body, touched as
     // a `self` target is: its regions ride the posture being solved.
-    const own = (t: IAutoMovieMotionTarget): IAutoMovieMotionTarget =>
-      t.kind === "person" && t.subject === context.subject
+    function own(t: IAutoMovieMotionTarget): IAutoMovieMotionTarget {
+      return t.kind === "person" && t.subject === context.subject
         ? { kind: "self", region: t.region }
         : t;
+    }
     if (
       own(p.target) !== p.target ||
       (p.other !== undefined && own(p.other) !== p.other)
@@ -242,7 +246,9 @@ export namespace touch {
         EFFECTORS[p.effector ?? "palm"],
         kind,
       );
-    const first: AutoMovieHumanSide = touchSide(context, touching);
+    const site: IAutoMovieMotionHumanTouchSite.Site | undefined =
+      p.site === undefined ? undefined : touchSite.admit(p.site);
+    const first: AutoMovieHumanSide = touchSide(context, touching, site);
     const resting = AutoMovieMotionHumanTouchContacts.sided(
       p.rests,
       first,
@@ -296,7 +302,7 @@ export namespace touch {
       bones,
       first,
       p.target,
-      p.site,
+      site,
     );
 
     // The rise and the lean for a region beyond the standing arm, measured to
@@ -339,9 +345,9 @@ export namespace touch {
             placed(p.target, false)(entry, 0).point,
             placed(p.other, false)(entry, 0).point,
           );
-    const fit = (
+    function fit(
       hand: IAutoMovieMotionHumanTouchEffector.IEffector,
-    ): AutoMovieTouchFit => {
+    ): AutoMovieTouchFit {
       const layout: touchHold.Lay = touchLayouts(
         hands,
         touchHold.lay(context, bones, hand, placed),
@@ -374,7 +380,7 @@ export namespace touch {
           grounded && p.target.kind !== "self",
         ),
       ];
-    };
+    }
     const [effector, [laid, adjusted]]: ReturnType<
       typeof touchFingerStance<AutoMovieTouchFit>
     > = touchFingerStance(
@@ -386,7 +392,9 @@ export namespace touch {
     );
     const stance: IAutoMovieMotionHumanTouchStance.IStance = adjusted.stance;
     const leaning: boolean = stance.leaning;
-    const region = (target: IAutoMovieMotionTarget) => placed(target, leaning);
+    function region(target: IAutoMovieMotionTarget) {
+      return placed(target, leaning);
+    }
 
     // While the hand lies on a person it rides them: read as they are.
     const felt: ReturnType<typeof touchRegion.reader> = touchRegion.reader(
@@ -394,7 +402,7 @@ export namespace touch {
       bones,
       first,
       p.target,
-      p.site,
+      site,
     );
 
     // The posture the stroke is entered from (the entry, risen), and the one
@@ -419,7 +427,7 @@ export namespace touch {
       modifiers,
     });
 
-    const window: HumanPhysics.Window = HumanPhysics.fromClock(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
       p,
       {},
       context.start,
@@ -476,6 +484,7 @@ export namespace touch {
     const hand: touchHand.IPrepared = {
       context,
       first,
+      site,
       region,
       unsited,
       felt,
@@ -534,7 +543,7 @@ export namespace touch {
           effector,
         );
         const miss = AutoMovieEngineVector3.distance(actual, expected);
-        if (!(miss <= OBSERVED_CONTACT))
+        if (miss > OBSERVED_CONTACT)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             performer: context.subject,

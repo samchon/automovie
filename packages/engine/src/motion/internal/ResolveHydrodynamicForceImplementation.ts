@@ -46,7 +46,7 @@ export namespace ResolveHydrodynamicForceImplementation {
   ): IAutoMovieResolveHydrodynamicForce.IForce {
     const density: number = props.density ?? WATER;
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-    if (!(props.volume > 0 && density > 0))
+    if (props.volume <= 0 || density <= 0)
       throw new Error("The water's force needs a positive volume and density");
     const r: number = Math.cbrt((3 * props.volume) / (4 * Math.PI));
     const depth: number = Math.max(
@@ -60,7 +60,10 @@ export namespace ResolveHydrodynamicForceImplementation {
     return {
       submerged,
       buoyancy: { x: 0, y: density * gravity * submerged, z: 0 },
-      drag: AutoMovieEngineVector3.scale(props.velocity, -0.5 * density * DRAG * area * speed),
+      drag: AutoMovieEngineVector3.scale(
+        props.velocity,
+        -0.5 * density * DRAG * area * speed,
+      ),
     };
   }
 

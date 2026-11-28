@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import {
   type IAutoMovieBeatEndActorState,
   type IAutoMovieBeatEndState,
@@ -18,26 +21,26 @@ import {
 } from "../../internal/fixtures";
 import { nclose, throwsError, vclose } from "../../internal/predicates";
 
-const transform: (
-  translation: IAutoMovieTransform["translation"],
-  rotation?: IAutoMovieTransform["rotation"],
-) => IAutoMovieTransform = (
+function transform(
   translation: IAutoMovieTransform["translation"],
   rotation: IAutoMovieTransform["rotation"] = IDENTITY_TRANSFORM.rotation,
-): IAutoMovieTransform => ({
-  translation,
-  rotation,
-  scale: { x: 1, y: 1, z: 1 },
-});
+): IAutoMovieTransform {
+  return {
+    translation,
+    rotation,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const rootAt: (
-  translation: IAutoMovieTransform["translation"],
-  yaw?: number,
-) => IAutoMovieTransform = (
+function rootAt(
   translation: IAutoMovieTransform["translation"],
   yaw: number = 0,
-): IAutoMovieTransform =>
-  transform(translation, AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw));
+): IAutoMovieTransform {
+  return transform(
+    translation,
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+  );
+}
 
 const walkingMotion: IAutoMovieMotion = {
   ...makeMotion(
@@ -221,7 +224,12 @@ export function test_engine_film_beat_end(): void {
     "missing motion throws",
     throwsError(
       (): IAutoMovieBeatEndState =>
-        AutoMovieEngineFilm.resolveBeatEnd({ beat: "beat-1", scene, shot, motions: [idleMotion] }),
+        AutoMovieEngineFilm.resolveBeatEnd({
+          beat: "beat-1",
+          scene,
+          shot,
+          motions: [idleMotion],
+        }),
       'motion "walk" was not provided',
     ),
   );

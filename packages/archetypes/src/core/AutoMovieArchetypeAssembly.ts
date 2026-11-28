@@ -6,7 +6,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
@@ -16,6 +15,7 @@ import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
 
 /**
@@ -87,12 +87,12 @@ export class AutoMovieArchetypeAssembly<
     M extends Readonly<Record<string, AutoMovieArchetypeAssembly.IMember>>,
   >(id: string, name: string, members: M): AutoMovieArchetypeAssembly<M> {
     const keys: (keyof M & string)[] = ownArchetypeRecordKeys(members);
-    const refuse = (
+    function refuse(
       axis: string,
       value: unknown,
       reason: string,
       fix: string,
-    ): never => {
+    ): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: AutoMovieArchetypeAssembly.ARCHETYPE,
@@ -102,7 +102,7 @@ export class AutoMovieArchetypeAssembly<
         reason,
         fix,
       });
-    };
+    }
     if (keys.length === 0)
       refuse("members", 0, "an assembly needs a member", "give it a member");
 
@@ -123,7 +123,7 @@ export class AutoMovieArchetypeAssembly<
     const surfaces: Record<string, AutoMovieArchetypeFriction.Material> = {};
     // One member at a time, through its own key, so the key and its ids stay
     // correlated in `Ids<M>`.
-    const absorb = <K extends keyof M & string>(key: K): void => {
+    function absorb<K extends keyof M & string>(key: K): void {
       const member: M[K] = members[key];
       const placement: IAutoMovieTransform = member.placement;
       if (key.length === 0 || key.includes("/"))
@@ -148,14 +148,16 @@ export class AutoMovieArchetypeAssembly<
       // The member at rest, every id prefixed and every frame placed.
       const rest: AutoMovieArchetype = member.archetype.articulate({});
       const memberCells: AutoMovieArchetypeConvexCell.Table = rest.convexCells;
-      const prefix = <Own extends string>(own: Own): `${K}/${Own}` =>
-        `${key}/${own}`;
-      const end = (
+      function prefix<Own extends string>(own: Own): `${K}/${Own}` {
+        return `${key}/${own}`;
+      }
+      function end(
         e: AutoMovieArchetypeSpan.IEnd,
-      ): AutoMovieArchetypeSpan.IEnd =>
-        e.affordance !== undefined
+      ): AutoMovieArchetypeSpan.IEnd {
+        return e.affordance !== undefined
           ? { type: "affordance", affordance: prefix(e.affordance) }
           : { type: "part", part: prefix(e.part), at: e.at };
+      }
       for (const part of rest.parts) {
         const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
           memberCells.get(part.id);
@@ -232,7 +234,7 @@ export class AutoMovieArchetypeAssembly<
         const travel: number | undefined = member.archetype.state[named.id];
         if (travel !== undefined) state[prefix(named.id)] = travel;
       }
-    };
+    }
     for (const key of keys) absorb(key);
     const properties: AutoMovieArchetypeMass.IProperties =
       AutoMovieArchetypeMass.combine(placed);

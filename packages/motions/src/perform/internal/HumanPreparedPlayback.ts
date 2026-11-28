@@ -19,21 +19,6 @@ import { PreparedHumanIntervals } from "./PreparedHumanIntervals";
  */
 export namespace HumanPreparedPlayback {
   /*
-   * The native source follows the common interface contract.
-   */
-  export type ISource = IAutoMovieMotionHumanPlayback;
-
-  /*
-   * The human specialization of a time-local motion evaluator.
-   */
-  export type IPhase = IAutoMovieMotionHumanPlayback.IPhase;
-
-  /*
-   * Human posture data returned from the same leaf evaluation.
-   */
-  export type ISample = IAutoMovieMotionHumanPlayback.ISample;
-
-  /*
    * The type a binding keeps a body as: it reads only the body's identity, so
    * callers pass their whole body and a test a small record.
    */
@@ -45,9 +30,15 @@ export namespace HumanPreparedPlayback {
    * Parameter body: The body they were authored for, kept as passed.
    * Parameter source: The phases.
    */
-  export function attach(plan: Plan, body: IBody, source: ISource): void {
-    const phases: IPhase[] = source.phases.map(
-      (phase: IPhase): IPhase => ({ ...phase }),
+  export function attach(
+    plan: IAutoMovieMotionHumanActionPlan,
+    body: IBody,
+    source: IAutoMovieMotionHumanPlayback,
+  ): void {
+    const phases: IAutoMovieMotionHumanPlayback.IPhase[] = source.phases.map(
+      (
+        phase: IAutoMovieMotionHumanPlayback.IPhase,
+      ): IAutoMovieMotionHumanPlayback.IPhase => ({ ...phase }),
     );
     PHASE_READERS.set(phases, PreparedHumanIntervals.first(phases));
     plan.playback = {
@@ -67,19 +58,22 @@ export namespace HumanPreparedPlayback {
    * reuse a fit resolved against the predecessor alone.
    */
   export function rebindPosture(
-    plan: Plan,
-    predecessor: Plan,
+    plan: IAutoMovieMotionHumanActionPlan,
+    predecessor: IAutoMovieMotionHumanActionPlan,
     body: IBody,
-  ): Plan {
+  ): IAutoMovieMotionHumanActionPlan {
     const posture: Reader = plan.posture;
-    const prepare: ISource["prepare"] = predecessor.playback?.source.prepare;
+    const prepare: IAutoMovieMotionHumanPlayback["prepare"] =
+      predecessor.playback?.source.prepare;
     attach(plan, body, {
       mode: "posture",
       phases: [
         {
           from: 0,
           to: plan.duration,
-          sample: (...args: Parameters<Reader>): ISample => ({
+          sample: (
+            ...args: Parameters<Reader>
+          ): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: posture(...args),
           }),
         },
@@ -93,7 +87,10 @@ export namespace HumanPreparedPlayback {
    * Record a native ground stand's exact writer and body. The writer only
    * sets arm joint angles and planted leg goals throughout its span.
    */
-  export function groundedStand(plan: Plan, body: IBody): void {
+  export function groundedStand(
+    plan: IAutoMovieMotionHumanActionPlan,
+    body: IBody,
+  ): void {
     GROUND_STANDS.set(plan.posture, body);
   }
 
@@ -101,7 +98,10 @@ export namespace HumanPreparedPlayback {
    * Read that declaration through plan copies and the placement's forwarding
    * wrapper. An opaque replacement reader has no declared limb coverage.
    */
-  export function isGroundedStand(plan: Plan, body: IBody): boolean {
+  export function isGroundedStand(
+    plan: IAutoMovieMotionHumanActionPlan,
+    body: IBody,
+  ): boolean {
     return GROUND_STANDS.get(plan.posture) === body;
   }
 
@@ -110,13 +110,13 @@ export namespace HumanPreparedPlayback {
    * Parameter plan: The placed plan.
    * Parameter original: The reader placement wrapped.
    * Parameter installed: The wrapper placement installed.
-   * Parameter where: Where placement put the plan.
+   * Parameter where: IAutoMovieMotionHumanRefusal.IWhere placement put the plan.
    */
   export function locate(
-    plan: Plan,
+    plan: IAutoMovieMotionHumanActionPlan,
     original: Reader,
     installed: Reader,
-    where: Where,
+    where: IAutoMovieMotionHumanRefusal.IWhere,
   ): void {
     const standing: IBody | undefined = GROUND_STANDS.get(original);
     if (standing !== undefined) GROUND_STANDS.set(installed, standing);
@@ -131,7 +131,7 @@ export namespace HumanPreparedPlayback {
    * Run an event-dependent setup once the performance is prepared.
    * Parameter plan: The placed plan.
    */
-  export function prepare(plan: Plan): void {
+  export function prepare(plan: IAutoMovieMotionHumanActionPlan): void {
     const binding: IAutoMovieMotionHumanPlayback.IBinding | undefined =
       plan.playback;
     if (
@@ -151,7 +151,10 @@ export namespace HumanPreparedPlayback {
    * Parameter reader: The reader.
    * Returns: Whether the plan's playback stands for it.
    */
-  export function owns(plan: Plan, reader: Reader): boolean {
+  export function owns(
+    plan: IAutoMovieMotionHumanActionPlan,
+    reader: Reader,
+  ): boolean {
     const binding: IAutoMovieMotionHumanPlayback.IBinding | undefined =
       plan.playback;
     return (
@@ -172,13 +175,13 @@ export namespace HumanPreparedPlayback {
    * Returns: The sample, or none where the phases do not stand for the read.
    */
   export function read(
-    plan: Plan,
+    plan: IAutoMovieMotionHumanActionPlan,
     body: IBody,
     reader: Reader,
     bare: boolean,
     full: boolean,
     ...args: Parameters<Reader>
-  ): ISample | undefined {
+  ): IAutoMovieMotionHumanPlayback.ISample | undefined {
     const binding: IAutoMovieMotionHumanPlayback.IBinding | undefined =
       plan.playback;
     if (binding === undefined || !binding.ready || binding.body !== body)
@@ -191,20 +194,24 @@ export namespace HumanPreparedPlayback {
       return undefined;
 
     const local: number = args[0];
-    const phases: readonly IPhase[] = binding.source.phases;
-    const prepared: ((second: number) => IPhase | undefined) | undefined =
-      PHASE_READERS.get(phases);
-    const phase: IPhase | undefined =
+    const phases: readonly IAutoMovieMotionHumanPlayback.IPhase[] =
+      binding.source.phases;
+    const prepared:
+      | ((second: number) => IAutoMovieMotionHumanPlayback.IPhase | undefined)
+      | undefined = PHASE_READERS.get(phases);
+    const phase: IAutoMovieMotionHumanPlayback.IPhase | undefined =
       prepared === undefined
         ? phases.find(
-            (entry: IPhase): boolean =>
+            (entry: IAutoMovieMotionHumanPlayback.IPhase): boolean =>
               local >= entry.from && local <= entry.to,
           )
         : prepared(local);
     if (phase === undefined) return undefined;
     return placed && binding.where !== undefined
-      ? AutoMovieMotionHumanRefusal.located(binding.where, (): ISample | undefined =>
-          phase.sample(...args),
+      ? AutoMovieMotionHumanRefusal.located(
+          binding.where,
+          (): IAutoMovieMotionHumanPlayback.ISample | undefined =>
+            phase.sample(...args),
         )
       : phase.sample(...args);
   }
@@ -214,7 +221,8 @@ export namespace HumanPreparedPlayback {
  * The grounded stand declaration lasts as long as the exact native writer
  * or the wrapper placement installed for it.
  */
-const GROUND_STANDS: WeakMap<Reader, HumanPreparedPlayback.IBody> = new WeakMap();
+const GROUND_STANDS: WeakMap<Reader, HumanPreparedPlayback.IBody> =
+  new WeakMap();
 
 /*
  * The prepared interval index belongs to the attached phase records.
@@ -225,16 +233,6 @@ const PHASE_READERS: WeakMap<
 > = new WeakMap();
 
 /*
- * The plan a playback is bound to.
- */
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-/*
  * The plan's posture reader.
  */
-type Reader = Plan["posture"];
-
-/*
- * Where placement put a plan.
- */
-type Where = IAutoMovieMotionHumanRefusal.IWhere;
+type Reader = IAutoMovieMotionHumanActionPlan["posture"];

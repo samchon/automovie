@@ -45,24 +45,18 @@ type ValueDriver = IAutoMovieCopyDriver | IAutoMovieDrivenDriver;
 
 // copy
 
-const applyCopy: (
+function applyCopy(
   d: IAutoMovieCopyDriver,
   sampled: Map<string, IAutoMovieSampledChannel>,
   nodesById: Map<string, IAutoMovieNode>,
-) => void = (
-  d: IAutoMovieCopyDriver,
-  sampled: Map<string, IAutoMovieSampledChannel>,
-  nodesById: Map<string, IAutoMovieNode>,
-): void => {
+): void {
   validateCopyInfluence(d.influence);
   if (d.translation) writeBlend(d, "translation", false, sampled, nodesById);
   if (d.rotation) writeBlend(d, "rotation", true, sampled, nodesById);
   if (d.scale) writeBlend(d, "scale", false, sampled, nodesById);
-};
+}
 
-const validateCopyInfluence: (influence: number) => void = (
-  influence: number,
-): void => {
+function validateCopyInfluence(influence: number): void {
   if (influence < 0)
     throw new Error(
       `copy driver influence must be between 0 and 1, but was ${influence}`,
@@ -71,21 +65,15 @@ const validateCopyInfluence: (influence: number) => void = (
     throw new Error(
       `copy driver influence must be between 0 and 1, but was ${influence}`,
     );
-};
+}
 
-const writeBlend: (
+function writeBlend(
   d: IAutoMovieCopyDriver,
   path: "translation" | "rotation" | "scale",
   isRotation: boolean,
   sampled: Map<string, IAutoMovieSampledChannel>,
   nodesById: Map<string, IAutoMovieNode>,
-) => void = (
-  d: IAutoMovieCopyDriver,
-  path: "translation" | "rotation" | "scale",
-  isRotation: boolean,
-  sampled: Map<string, IAutoMovieSampledChannel>,
-  nodesById: Map<string, IAutoMovieNode>,
-): void => {
+): void {
   const owner: number[] = readTRS(d.owner, "owner", path, sampled, nodesById);
   const source: number[] = readTRS(
     d.source,
@@ -103,24 +91,18 @@ const writeBlend: (
     { kind: "node", node: d.owner, path },
     result,
   );
-};
+}
 
 /*
  * Current value of a node TRS channel: the sampled override, else rest pose.
  */
-const readTRS: (
+function readTRS(
   node: string,
   role: "owner" | "source",
   path: "translation" | "rotation" | "scale",
   sampled: Map<string, IAutoMovieSampledChannel>,
   nodesById: Map<string, IAutoMovieNode>,
-) => number[] = (
-  node: string,
-  role: "owner" | "source",
-  path: "translation" | "rotation" | "scale",
-  sampled: Map<string, IAutoMovieSampledChannel>,
-  nodesById: Map<string, IAutoMovieNode>,
-): number[] => {
+): number[] {
   const nodeDef: IAutoMovieNode | undefined = nodesById.get(node);
   if (nodeDef === undefined)
     throw new Error(`copy driver ${role} node "${node}" was not provided`);
@@ -137,29 +119,21 @@ const readTRS: (
   if (path === "rotation")
     return [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w];
   return [t.scale.x, t.scale.y, t.scale.z];
-};
+}
 
-const validateCopySampledValue: (
+function validateCopySampledValue(
   role: "owner" | "source",
   path: "translation" | "rotation" | "scale",
   value: number[],
-) => void = (
-  role: "owner" | "source",
-  path: "translation" | "rotation" | "scale",
-  value: number[],
-): void => {
+): void {
   const expected: 3 | 4 = COPY_SAMPLE_WIDTHS[path];
   if (value.length !== expected)
     throw new Error(
       `copy driver ${role} ${path} value must contain exactly ${expected} entries, but had ${value.length}`,
     );
-};
+}
 
-const COPY_SAMPLE_WIDTHS: {
-  readonly translation: 3;
-  readonly rotation: 4;
-  readonly scale: 3;
-} = {
+const COPY_SAMPLE_WIDTHS: ICopySampleWidths = {
   translation: 3,
   rotation: 4,
   scale: 3,
@@ -167,13 +141,10 @@ const COPY_SAMPLE_WIDTHS: {
 
 // driven
 
-const applyDriven: (
+function applyDriven(
   d: IAutoMovieDrivenDriver,
   sampled: Map<string, IAutoMovieSampledChannel>,
-) => void = (
-  d: IAutoMovieDrivenDriver,
-  sampled: Map<string, IAutoMovieSampledChannel>,
-): void => {
+): void {
   validateDrivenOutputChannel(d.output, sampled);
   const src: IAutoMovieSampledChannel | undefined = sampled.get(
     channelKey(d.source),
@@ -185,7 +156,7 @@ const applyDriven: (
       ? evaluateDrivenCurve(source, d.curve)
       : remapDriven(d, source);
   setChannel(sampled, channelKey(d.output), d.output, [y]);
-};
+}
 
 /*
  * A driven driver computes ONE scalar (the interface contract: "one scalar
@@ -201,13 +172,10 @@ const applyDriven: (
  * never fold into node outputs.) Mirrors the width gate `readDrivenSourceValue`
  * applies to the source.
  */
-const validateDrivenOutputChannel: (
+function validateDrivenOutputChannel(
   output: IAutoMovieChannel,
   sampled: Map<string, IAutoMovieSampledChannel>,
-) => void = (
-  output: IAutoMovieChannel,
-  sampled: Map<string, IAutoMovieSampledChannel>,
-): void => {
+): void {
   if (output.kind === "node") {
     if (output.path !== "weights")
       throw new Error(
@@ -226,88 +194,63 @@ const validateDrivenOutputChannel: (
     throw new Error(
       `driven driver output must be a scalar channel, but pointer "${output.pointer}" has valueType "${output.valueType}"`,
     );
-};
+}
 
-const readDrivenSourceValue: (value: number[]) => number = (
-  value: number[],
-): number => {
+function readDrivenSourceValue(value: number[]): number {
   validateDrivenSourceValue(value);
   return value[0]!;
-};
+}
 
-const validateDrivenSourceValue: (value: number[]) => void = (
-  value: number[],
-): void => {
+function validateDrivenSourceValue(value: number[]): void {
   if (value.length !== 1)
     throw new Error(
       `driven driver source value must contain exactly 1 entry, but had ${value.length}`,
     );
-};
+}
 
-const remapDriven: (
+function remapDriven(
   d: IAutoMovieDrivenDriver,
   source: number | undefined,
-) => number = (
-  d: IAutoMovieDrivenDriver,
-  source: number | undefined,
-): number => {
+): number {
   const { inRange, outRange }: IAutoMovieDrivenDriver = d;
   if (inRange === undefined || outRange === undefined)
     throw new Error(
       "driven driver without a curve requires inRange and outRange",
     );
-  validateDrivenRange("inRange", inRange);
-  validateDrivenRange("outRange", outRange);
   return remap(
     source ?? inRange.from,
     [inRange.from, inRange.to],
     [outRange.from, outRange.to],
     d.clamp ?? false,
   );
-};
-
-function validateDrivenRange(
-  label: "inRange" | "outRange",
-  range:
-    | IAutoMovieDrivenDriver.IInputRange
-    | IAutoMovieDrivenDriver.IOutputRange,
-): void {
-  if (!Number.isFinite(range.from) || !Number.isFinite(range.to))
-    throw new Error(
-      `driven driver ${label} endpoints must be finite numeric values`,
-    );
 }
 
-const remap: (
+function remap(
   x: number,
   [i0, i1]: [number, number],
   [o0, o1]: [number, number],
   clamp: boolean,
-) => number = (
-  x: number,
-  [i0, i1]: [number, number],
-  [o0, o1]: [number, number],
-  clamp: boolean,
-): number => {
+): number {
   const t: number = i1 === i0 ? 0 : (x - i0) / (i1 - i0);
   const tc: number = clamp ? Math.min(1, Math.max(0, t)) : t;
   return o0 + (o1 - o0) * tc;
-};
+}
 
 // shared
 
-const setChannel: (
+function setChannel(
   sampled: Map<string, IAutoMovieSampledChannel>,
   key: string,
   channel: IAutoMovieSampledChannel["channel"],
   value: number[],
-) => void = (
-  sampled: Map<string, IAutoMovieSampledChannel>,
-  key: string,
-  channel: IAutoMovieSampledChannel["channel"],
-  value: number[],
-): void => {
+): void {
   const existing: IAutoMovieSampledChannel | undefined = sampled.get(key);
   if (existing !== undefined) existing.value = value;
   else sampled.set(key, { channel, value });
-};
+}
+
+interface ICopySampleWidths {
+  readonly translation: 3;
+  readonly rotation: 4;
+  readonly scale: 3;
+}

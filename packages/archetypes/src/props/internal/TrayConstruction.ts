@@ -1,12 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { AutoMovieArchetypeTray } from "../AutoMovieArchetypeTray";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTray } from "../AutoMovieArchetypeTray";
+import { TrayRecipe } from "./TrayRecipe";
 
 /*
  * Open hand carriers with shared floor and wall geometry and separate gripping
@@ -33,7 +32,7 @@ export namespace TrayConstruction {
   ): AutoMovieArchetype<ServingTrayContact, AutoMovieArchetypeTray.Dimension> {
     const { builder, d }: ReturnType<typeof draw<ServingTrayContact>> =
       draw<ServingTrayContact>("tray", params, seed);
-    const wall: number = AutoMovieArchetypeTray.WALL;
+    const wall: number = TrayRecipe.WALL;
     const hx: number = d.width / 2;
     const up: number = (d.height + wall) / 2;
     for (const [id, sign] of [
@@ -93,10 +92,10 @@ export namespace TrayConstruction {
   ): AutoMovieArchetype<BasketContact, AutoMovieArchetypeTray.Dimension> {
     const { builder, d }: ReturnType<typeof draw<BasketContact>> =
       draw<BasketContact>("basket", params, seed);
-    const wall: number = AutoMovieArchetypeTray.WALL;
+    const wall: number = TrayRecipe.WALL;
     const hz: number = d.depth / 2;
-    const grip: number = AutoMovieArchetypeTray.GRIP;
-    const bar: number = d.height + AutoMovieArchetypeTray.CLEARANCE;
+    const grip: number = TrayRecipe.GRIP;
+    const bar: number = d.height + TrayRecipe.CLEARANCE;
     for (const [id, sign] of [
       ["frontPost", 1],
       ["backPost", -1],
@@ -149,20 +148,17 @@ function draw<Id extends AutoMovieArchetypeTray.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTray.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTray.Dimension>(
       "tray",
-      AutoMovieArchetypeTray.UNITS,
+      TrayRecipe.UNITS,
       seed,
       params,
     );
   const drawn: Partial<Record<AutoMovieArchetypeTray.Dimension, number>> =
-    session.dimensions(AutoMovieArchetypeTray.BANDS[kind]);
+    session.dimensions(TrayRecipe.BANDS[kind]);
   // A tray or a basket is one of IKEA's read models whole.
-  const model: {
-    name: AutoMovieArchetypeTray.Model | undefined;
-    figures: AutoMovieArchetypeTray.Figures;
-  } = session.model<AutoMovieArchetypeTray.Model>(
+  const model: IDrawModel = session.model<AutoMovieArchetypeTray.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeTray.MODELS[kind],
+    TrayRecipe.MODELS[kind],
   );
   const read: Partial<Record<AutoMovieArchetypeTray.Dimension, number>> = {
     ...drawn,
@@ -180,7 +176,7 @@ function draw<Id extends AutoMovieArchetypeTray.Affordance>(
     name: kind,
     draw: session,
   });
-  const wall: number = AutoMovieArchetypeTray.WALL;
+  const wall: number = TrayRecipe.WALL;
   const color: string = kind === "tray" ? "#6b4a2f" : "#b08d57";
   const hx: number = d.width / 2;
   const hz: number = d.depth / 2;
@@ -208,10 +204,8 @@ function draw<Id extends AutoMovieArchetypeTray.Affordance>(
 /*
  * The model-space construction for the selected contact IDs.
  */
-type Builder<Id extends AutoMovieArchetypeTray.Affordance> = AutoMovieArchetypeBuilder<
-  Id,
-  AutoMovieArchetypeTray.Dimension
->;
+type Builder<Id extends AutoMovieArchetypeTray.Affordance> =
+  AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeTray.Dimension>;
 
 /*
  * What draw prepares for its caller.
@@ -226,4 +220,9 @@ interface IDrawResult<Id extends AutoMovieArchetypeTray.Affordance> {
    * The prepared `d` this call returns.
    */
   d: Record<AutoMovieArchetypeTray.Dimension, number>;
+}
+
+interface IDrawModel {
+  name: AutoMovieArchetypeTray.Model | undefined;
+  figures: AutoMovieArchetypeTray.Figures;
 }

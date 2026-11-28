@@ -3,10 +3,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanPropFrame
-} from "../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanPropFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 
 /**
  * How far a composed or inverted frame may stand from its hand-computed value:
@@ -16,7 +15,9 @@ import { TestValidator } from "@nestia/e2e";
 const FRAME: number = 1e-12;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** A quarter turn about `+Y`, taking `+X` to `-Z`. */
 const QUARTER: IAutoMovieQuaternion = {
@@ -48,8 +49,8 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  *    undoing its turn.
  * 3. `parent` of the composed frame and the local frame returns the parent, and
  *    composing it with the local frame lands back on the world frame.
- * 4. A local frame with an offset and no turn under a parent with no turn adds
- *    the offset.
+ * 4. A local frame with an offset and no turn under a parent with no turn adds the
+ *    offset.
  * 5. `bone` keeps a bone's world place and turn.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names composition, relative frame, solved parent including a rotated offset, unturned translation, and world bone frames.

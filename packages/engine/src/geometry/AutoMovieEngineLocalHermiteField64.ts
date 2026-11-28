@@ -47,11 +47,11 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       count < 2 ||
       stations.length !== count ||
       stations.some(
-        (s: number, i: number): boolean => i > 0 && !(s > stations[i - 1]!),
+        (s: number, i: number): boolean => i > 0 && s <= stations[i - 1]!,
       )
     )
       throw new Error(
-        "Increasing finite physical stations and corresponding courses required",
+        "Increasing physical stations and corresponding courses required",
       );
     const knots: number[][] = courses.map(
       (course: IAutoMovieCubicBezierCurve64): number[] => {
@@ -83,7 +83,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
     const h: number[] = stations
       .slice(1)
       .map((s: number, i: number): number => s - stations[i]!);
-    const stencils: { interval: number; factor: number }[][] = stations.map(
+    const stencils: IPrepareStencilItem[][] = stations.map(
       (_: number, j: number): { interval: number; factor: number }[] => {
         if (count === 2) return [{ interval: 0, factor: 1 }];
         const left: number = j === 0 ? 0 : j === count - 1 ? j - 2 : j - 1;
@@ -110,10 +110,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
               ];
       },
     );
-    const locate: (j: number, u: number) => number = (
-      j: number,
-      u: number,
-    ): number => {
+    function locate(j: number, u: number): number {
       let lo: number = 0,
         hi: number = knots[j]!.length - 2;
       while (lo < hi) {
@@ -122,28 +119,23 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         else hi = m - 1;
       }
       return lo;
-    };
-    const coefficients: (
+    }
+    function coefficients(
       j: number,
       k: number,
-    ) => AutoMovieBernsteinPolynomial64 = (
-      j: number,
-      k: number,
-    ): AutoMovieBernsteinPolynomial64 =>
-      courses[j]!.spans[k]!.map(
+    ): AutoMovieBernsteinPolynomial64 {
+      return courses[j]!.spans[k]!.map(
         (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
           p[0],
           p[1],
           p[2],
         ],
       );
-    const combine: (
+    }
+    function combine(
       j: number,
       values: Map<number, AutoMovieBernsteinPolynomial64>,
-    ) => AutoMovieBernsteinPolynomial64 = (
-      j: number,
-      values: Map<number, AutoMovieBernsteinPolynomial64>,
-    ): AutoMovieBernsteinPolynomial64 => {
+    ): AutoMovieBernsteinPolynomial64 {
       const out: AutoMovieBernsteinPolynomial64 = Array.from(
         { length: 4 },
         (): AutoMovieVector3Tuple => [0, 0, 0],
@@ -158,7 +150,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
                 values.get(interval)![k]![axis]!) /
                 h[interval]!);
       return out;
-    };
+    }
     return {
       interval: (index: number): IAutoMovieLocalHermiteField64.Cell[] => {
         if (index < 0 || index >= count - 1)
@@ -235,13 +227,11 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       ): IAutoMovieLocalHermiteField64.Jet => {
         if (index < 0 || index >= count || u < 0 || u > 1)
           throw new Error("Station jet outside admitted chart");
-        const point: (j: number) => AutoMovieVector3Tuple = (
-          j: number,
-        ): AutoMovieVector3Tuple => {
+        function point(j: number): AutoMovieVector3Tuple {
           const k: number = locate(j, u),
             width: number = knots[j]![k + 1]! - knots[j]![k]!;
           return B.value(coefficients(j, k), (u - knots[j]![k]!) / width);
-        };
+        }
         const k: number = locate(index, u),
           width: number = knots[index]![k + 1]! - knots[index]![k]!,
           stationPartial: AutoMovieVector3Tuple = [0, 0, 0];
@@ -280,5 +270,10 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         };
       },
     };
+  }
+
+  interface IPrepareStencilItem {
+    interval: number;
+    factor: number;
   }
 }

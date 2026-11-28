@@ -22,8 +22,8 @@ import { RecoveryChartPhysicalJet as P } from "./RecoveryChartPhysicalJet";
  * at most ten, within the same Gauss rule.
  */
 export function RecoveryChartAreaObservations(
-  input: Parameters<IAutoMovieRecoveryChartAreaObservations.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartAreaObservations.Operation> {
+  input: IAutoMovieRecoveryChartAreaObservations.IInput,
+): IAutoMovieRecoveryChartAreaObservations.IResult {
   if (
     input.maxObservations < 49 ||
     input.parameters.length !== input.verticesMm.length
@@ -33,10 +33,10 @@ export function RecoveryChartAreaObservations(
     );
   if (
     input.physicalGradientLengthMm !== undefined &&
-    !(input.physicalGradientLengthMm >= 0)
+    input.physicalGradientLengthMm < 0
   )
     throw new Error(
-      "The physical-gradient exchange length must be finite and nonnegative",
+      "The physical-gradient exchange length must be nonnegative",
     );
   for (const knots of [input.u, input.v])
     if (
@@ -65,14 +65,12 @@ export function RecoveryChartAreaObservations(
     rectangles.some(
       (r: readonly number[]): boolean =>
         r.length !== 4 ||
-        !(
-          0 <= r[0]! &&
-          r[0]! < r[1]! &&
-          r[1]! <= 1 &&
-          0 <= r[2]! &&
-          r[2]! < r[3]! &&
-          r[3]! <= 1
-        ),
+        0 > r[0]! ||
+        r[0]! >= r[1]! ||
+        r[1]! > 1 ||
+        0 > r[2]! ||
+        r[2]! >= r[3]! ||
+        r[3]! > 1,
     )
   )
     throw new Error("Positive unit-chart rectangles are required");
@@ -115,15 +113,11 @@ export function RecoveryChartAreaObservations(
     0.2089795918367347, 0.19091502525255946, 0.1398526957446383,
     0.06474248308443485,
   ];
-  const area: (
+  function area(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
     c: Readonly<AutoMovieVector3Tuple>,
-  ) => number = (
-    a: Readonly<AutoMovieVector3Tuple>,
-    b: Readonly<AutoMovieVector3Tuple>,
-    c: Readonly<AutoMovieVector3Tuple>,
-  ): number => {
+  ): number {
     const x: number[] = b.map(
         (value: number, k: number): number => value - a[k]!,
       ),
@@ -135,18 +129,13 @@ export function RecoveryChartAreaObservations(
         x[0]! * y[1]! - x[1]! * y[0]!,
       ) / 2
     );
-  };
-  const clip: (
+  }
+  function clip(
     polygon: Vertex[],
     axis: number,
     bound: number,
     greater: boolean,
-  ) => Vertex[] = (
-    polygon: Vertex[],
-    axis: number,
-    bound: number,
-    greater: boolean,
-  ): Vertex[] => {
+  ): Vertex[] {
     const output: Vertex[] = [];
     for (let i: number = 0; i < polygon.length; i++) {
       const a: Vertex = polygon[i]!,
@@ -176,7 +165,7 @@ export function RecoveryChartAreaObservations(
       }
     }
     return output;
-  };
+  }
   const observations: IAutoMovieRecoveryChartFit.Input["observations"][number][] =
     [];
   let sourceAreaMm2: number = 0,
@@ -190,7 +179,7 @@ export function RecoveryChartAreaObservations(
       const uv: readonly number[] = input.parameters[id]!,
         point: Readonly<AutoMovieVector3Tuple> = input.verticesMm[id]!;
       if (uv.length !== 2 || uv.some((x: number): boolean => x < 0 || x > 1))
-        throw new Error("Finite unit-chart source observations are required");
+        throw new Error("Unit-chart source observations are required");
       return { uv: [uv[0]!, uv[1]!], point };
     });
     const determinant: number =
@@ -203,7 +192,7 @@ export function RecoveryChartAreaObservations(
       source[1]!.point,
       source[2]!.point,
     );
-    if (!(determinant > 0 && sourceArea > 0))
+    if (determinant <= 0 || sourceArea <= 0)
       throw new Error(
         "Positive private UV and physical source triangles are required for area fitting",
       );
@@ -227,7 +216,7 @@ export function RecoveryChartAreaObservations(
       )
         continue;
       const physicalJet:
-        | ReturnType<IAutoMovieRecoveryChartPhysicalJet.Operation>
+        | IAutoMovieRecoveryChartPhysicalJet.IResult
         | undefined = input.physicalGradientLengthMm
         ? P({
             pointsMm: [source[0]!.point, source[1]!.point, source[2]!.point],
@@ -246,7 +235,7 @@ export function RecoveryChartAreaObservations(
           c: Vertex = polygon[k + 1]!;
         const childArea: number = area(a.point, b.point, c.point);
         if (childArea === 0) continue;
-        if (!(childArea > 0))
+        if (childArea <= 0)
           throw new Error("Clipped observation area is not representable");
         if (observations.length + 49 > input.maxObservations)
           throw new Error(
@@ -281,7 +270,7 @@ export function RecoveryChartAreaObservations(
             ];
             const weight: number =
               2 * childArea * x * weights[r]! * weights[s]!;
-            if (!(weight > 0))
+            if (weight <= 0)
               throw new Error(
                 "A positive source-area quadrature weight is not representable",
               );
@@ -305,12 +294,13 @@ export function RecoveryChartAreaObservations(
       Math.abs(retainedArea - sourceArea) / sourceArea,
     );
   }
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     !observations.length ||
     sourceAreaMm2 === Infinity ||
     integratedAreaMm2 === Infinity
   )
-    throw new Error("Finite positive source-area coverage is required");
+    throw new Error("Positive source-area coverage is required");
   return {
     observations,
     sourceAreaMm2,

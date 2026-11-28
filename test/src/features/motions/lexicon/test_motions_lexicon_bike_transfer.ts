@@ -3,18 +3,19 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  humanBikeTransferLine
-} from "../../../../../packages/motions/src/lexicon/internal/humanBikeTransferLine";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanBikeTransferLine } from "../../../../../packages/motions/src/lexicon/internal/humanBikeTransferLine";
+
 /** A sole's four corners on the floor around a point along +Z. */
-const sole = (z: number, y: number = 0): IAutoMovieVector3[] => [
-  { x: -0.05, y, z: z - 0.1 },
-  { x: 0.05, y, z: z - 0.1 },
-  { x: -0.05, y, z: z + 0.1 },
-  { x: 0.05, y, z: z + 0.1 },
-];
+function sole(z: number, y: number = 0): IAutoMovieVector3[] {
+  return [
+    { x: -0.05, y, z: z - 0.1 },
+    { x: 0.05, y, z: z - 0.1 },
+    { x: -0.05, y, z: z + 0.1 },
+    { x: 0.05, y, z: z + 0.1 },
+  ];
+}
 
 /** The bicycle stopped at the origin, unturned. */
 const STOPPED: IAutoMovieRigidTransform = {

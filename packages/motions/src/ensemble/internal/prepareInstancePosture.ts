@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationFormation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -19,22 +23,25 @@ export function prepareInstancePosture<Body extends object>(
 ): (seconds: number) => IAutoMovieMotionHumanPosture {
   const { name, template, entered, start, duration, lag, turnLimit, rate } =
     props;
-  const read: prepareInstancePosture.Reader | undefined =
+  const readable: prepareInstancePosture.Reader | undefined =
     template.posture?.bind(template);
-  if (read === undefined || template.body !== props.body)
+  if (readable === undefined || template.body !== props.body)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
       axis: "of",
       value: name,
       reason:
-        read === undefined
+        readable === undefined
           ? `${name}'s placed posture cannot be read here`
           : `${name} is on another body, whose limbs the instance would carry`,
       fix: "instance a template of the same body from the same pool",
     });
+  // Bound after narrowing: the hoisted `at` below reads it.
+  const read: prepareInstancePosture.Reader = readable;
 
-  const at = (seconds: number): IAutoMovieMotionHumanPosture =>
-    read(start + seconds - lag);
+  function at(seconds: number): IAutoMovieMotionHumanPosture {
+    return read(start + seconds - lag);
+  }
   const first: IAutoMovieMotionHumanPosture = at(0);
   for (let k: number = 1; k <= Math.ceil(duration * rate); ++k) {
     const yaw: number = at(Math.min(duration, k / rate)).yaw;
@@ -58,14 +65,15 @@ export function prepareInstancePosture<Body extends object>(
   }
 
   const turn: number = entered.yaw - first.yaw;
-  const offset: IAutoMovieVector3 = rotate(
-    {
-      x: entered.root.x - first.root.x,
-      y: 0,
-      z: entered.root.z - first.root.z,
-    },
-    -first.yaw,
-  );
+  const offset: IAutoMovieVector3 =
+    AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
+      {
+        x: entered.root.x - first.root.x,
+        y: 0,
+        z: entered.root.z - first.root.z,
+      },
+      -first.yaw,
+    );
   const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     { x: 0, y: 1, z: 0 },
     turn,
@@ -76,10 +84,20 @@ export function prepareInstancePosture<Body extends object>(
     );
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       source.root,
-      rotate(offset, source.yaw),
+      AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
+        offset,
+        source.yaw,
+      ),
     );
-    const move = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(root, rotate(AutoMovieEngineVector3.subtract(point, source.root), turn));
+    function move(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        root,
+        AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
+          AutoMovieEngineVector3.subtract(point, source.root),
+          turn,
+        ),
+      );
+    }
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const limb of LIMBS) {
       const goal: IAutoMovieHumanLimbGoal | undefined = source.limbs[limb];
@@ -101,7 +119,12 @@ export function prepareInstancePosture<Body extends object>(
               bend: move(goal.bend),
               ...(goal.rotation === undefined
                 ? {}
-                : { rotation: AutoMovieEngineQuaternion.multiply(spin, goal.rotation) }),
+                : {
+                    rotation: AutoMovieEngineQuaternion.multiply(
+                      spin,
+                      goal.rotation,
+                    ),
+                  }),
             };
     }
     return { ...source, root, yaw: source.yaw + turn, limbs };
@@ -192,17 +215,3 @@ const LIMBS: readonly AutoMovieHumanLimb[] = [
   "leftLeg",
   "rightLeg",
 ];
-
-/*
- * A floor-plan vector turned by a heading, degrees.
- */
-function rotate(vector: IAutoMovieVector3, degrees: number): IAutoMovieVector3 {
-  const radians: number = (degrees * Math.PI) / 180;
-  const cosine: number = Math.cos(radians);
-  const sine: number = Math.sin(radians);
-  return {
-    x: vector.x * cosine + vector.z * sine,
-    y: vector.y,
-    z: -vector.x * sine + vector.z * cosine,
-  };
-}

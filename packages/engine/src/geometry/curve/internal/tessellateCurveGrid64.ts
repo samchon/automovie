@@ -8,6 +8,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { AutoMovieEngineBernstein64 as B } from "../../AutoMovieEngineBernstein64";
 import { AutoMovieEngineBernsteinGrid64 as G } from "../../AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
@@ -15,7 +16,6 @@ import { AutoMovieEngineCurveMath64 as V } from "../../AutoMovieEngineCurveMath6
 import { AutoMovieEnginePchipField64 } from "../../AutoMovieEnginePchipField64";
 import { assertCurve64 } from "./assertCurve64";
 import { compileNormalizedPhases64 } from "./compileNormalizedPhases64";
-import { isDenseFinite } from "./isDenseFinite";
 
 /*
  * Generate a metre mesh from complete corresponding cubic courses. Exact
@@ -45,40 +45,26 @@ export function tessellateCurveGrid64(
     throw new Error("Named grid and physical instance domain required");
   if (count < (periodic ? 3 : 2) || stations.length !== count)
     throw new Error("Corresponding station courses required");
+  if (input.resolutionMm <= 0 || input.maxVertices < 4)
+    throw new Error("Positive spacing and vertex budget required");
   if (
-    !(input.resolutionMm > 0) ||
-    !Number.isFinite(input.resolutionMm) ||
-    !Number.isSafeInteger(input.maxVertices) ||
-    input.maxVertices < 4
-  )
-    throw new Error("Positive finite spacing and safe vertex budget required");
-  if (
-    !isDenseFinite(stations) ||
     stations.some(
       (x: number, i: number): boolean => i > 0 && x <= stations[i - 1]!,
     )
   )
-    throw new Error("Increasing finite station coordinates required");
+    throw new Error("Increasing station coordinates required");
   const period: number = input.period ?? 0;
   if (
     periodic &&
-    (!(period > 0) ||
-      !Number.isFinite(period) ||
-      !Number.isFinite(stations[0]! + period) ||
-      period <= stations[count - 1]! - stations[0]!)
+    (period <= 0 || period <= stations[count - 1]! - stations[0]!)
   )
     throw new Error("Explicit complete station period required");
-  if (
-    !isDenseFinite(input.guides) ||
-    input.guides.some((u: number): boolean => u < 0 || u > 1)
-  )
+  if (input.guides.some((u: number): boolean => u < 0 || u > 1))
     throw new Error("Normalized guide coordinates required");
   const stationEnd: number = periodic
     ? stations[0]! + period
     : stations.at(-1)!;
   if (
-    (input.stationSamples !== undefined &&
-      !isDenseFinite(input.stationSamples)) ||
     input.stationSamples?.some(
       (x: number): boolean => x < stations[0]! || x > stationEnd,
     )
@@ -89,12 +75,7 @@ export function tessellateCurveGrid64(
   const partitions: number[][] = courses.map(
     (course: IAutoMovieCubicBezierCurve64): number[] => {
       assertCurve64(course);
-      if (
-        course.type !== "cubicBezier" ||
-        course.closed ||
-        course.unit !== "mm" ||
-        course.phaseUnit !== "normalized"
-      )
+      if (course.closed || course.phaseUnit !== "normalized")
         throw new Error("Open normalized millimetre cubic courses required");
       return compileNormalizedPhases64(
         course.phaseIntervals,
@@ -112,10 +93,7 @@ export function tessellateCurveGrid64(
           span.map(V.clone),
       ),
   );
-  const locate: (knots: readonly number[], value: number) => number = (
-    knots: readonly number[],
-    value: number,
-  ): number => {
+  function locate(knots: readonly number[], value: number): number {
     let lo: number = 0;
     let hi: number = knots.length - 2;
     while (lo < hi) {
@@ -124,21 +102,40 @@ export function tessellateCurveGrid64(
       else hi = middle - 1;
     }
     return lo;
-  };
-  const norm: (p: readonly number[]) => number = (
-    p: readonly number[],
-  ): number => Math.hypot(p[0]!, p[1]!, p[2]!);
-  const cross: (
+  }
+  function norm(p: readonly number[]): number {
+    return Math.hypot(p[0]!, p[1]!, p[2]!);
+  }
+  /*
+   * Cross product of two generated edges, or null once an edge or one of its
+   * products overflows, before opposite infinities can meet.
+   */
+  function cross(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
-  ) => AutoMovieVector3Tuple = (
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
+  ): AutoMovieVector3Tuple | null {
+    const products: number[] = [
+      a[1] * b[2],
+      a[2] * b[1],
+      a[2] * b[0],
+      a[0] * b[2],
+      a[0] * b[1],
+      a[1] * b[0],
+    ];
+    // Detects overflow of this code's own edges and products, not an invalid
+    // input.
+    if (
+      a.some(overflowsBinary64) ||
+      b.some(overflowsBinary64) ||
+      products.some(overflowsBinary64)
+    )
+      return null;
+    return [
+      products[0]! - products[1]!,
+      products[2]! - products[3]!,
+      products[4]! - products[5]!,
+    ];
+  }
   const courseLength: number = Math.max(
     ...courses.map((course: IAutoMovieCubicBezierCurve64): number =>
       course.spans.reduce(
@@ -181,18 +178,16 @@ export function tessellateCurveGrid64(
     throw new Error("Requested station sampling exceeds vertex budget");
   const guides: Set<number> = new Set(input.guides);
   const intervalCount: number = count - (periodic ? 0 : 1);
-  const stationAt: (index: number) => number = (index: number): number =>
-    stations[index % count]! + Math.floor(index / count) * period;
-  const sourceAt: (index: number, u: number) => AutoMovieVector3Tuple = (
-    index: number,
-    u: number,
-  ): AutoMovieVector3Tuple => {
+  function stationAt(index: number): number {
+    return stations[index % count]! + Math.floor(index / count) * period;
+  }
+  function sourceAt(index: number, u: number): AutoMovieVector3Tuple {
     const j: number = index % count;
     const k: number = locate(partitions[j]!, u);
     const t: number =
       (u - partitions[j]![k]!) / (partitions[j]![k + 1]! - partitions[j]![k]!);
     return B.value(nets[j]![k]!, t);
-  };
+  }
   const rows: Row[] = [];
   for (let j: number = 0; j < intervalCount; j++) {
     let displacement: number = 0;
@@ -237,6 +232,7 @@ export function tessellateCurveGrid64(
   const positions: number[] = new Array<number>(vertexCount * 3);
   const normalSums: number[] = new Array<number>(vertexCount * 3).fill(0);
   const incidences: Uint32Array = new Uint32Array(vertexCount);
+  const overflowedNormalSums: Uint8Array = new Uint8Array(vertexCount);
   const indices: number[] = [];
   const boundaries: IAutoMovieCurveGrid64.Result["boundaries"] = {
     courseStart: { positions: [], coursePartials: [], stationPartials: [] },
@@ -257,9 +253,7 @@ export function tessellateCurveGrid64(
   let activeSpan: number = -1;
   let family: SpanFamily = { grids: [] };
   let evaluatedSpans: number = 0;
-  const buildSpan: (index: number) => SpanFamily = (
-    index: number,
-  ): SpanFamily => {
+  function buildSpan(index: number): SpanFamily {
     const a: number = common[index]!;
     const b: number = common[index + 1]!;
     const controls: AutoMovieBernsteinPolynomial64[] = courses.map(
@@ -317,7 +311,7 @@ export function tessellateCurveGrid64(
         ),
     );
     return { grids };
-  };
+  }
   for (let i: number = 0; i < us.length; i++) {
     const u: number = us[i]!;
     const span: number = locate(common, u);
@@ -389,11 +383,7 @@ export function tessellateCurveGrid64(
   }
   let omittedZeroAreaTriangles: number = 0;
   let minimumTriangleAreaMm2: number = Number.MAX_VALUE;
-  const emit: (a: number, b: number, c: number) => void = (
-    a: number,
-    b: number,
-    c: number,
-  ): void => {
+  function emit(a: number, b: number, c: number): void {
     const pa: AutoMovieVector3Tuple = V.clone(
       positions.slice(a * 3, a * 3 + 3),
     );
@@ -403,23 +393,31 @@ export function tessellateCurveGrid64(
     const pc: AutoMovieVector3Tuple = V.clone(
       positions.slice(c * 3, c * 3 + 3),
     );
-    const n: AutoMovieVector3Tuple = cross(V.sub(pb, pa), V.sub(pc, pa));
-    const magnitude: number = norm(n);
-    if (!(magnitude > 0) || !Number.isFinite(magnitude)) {
+    const n: AutoMovieVector3Tuple | null = cross(V.sub(pb, pa), V.sub(pc, pa));
+    const magnitude: number = n === null ? Infinity : norm(n);
+    // The upper test detects overflow of this code's own cross product, not
+    // an invalid input.
+    if (n === null || magnitude === 0 || magnitude === Infinity) {
       omittedZeroAreaTriangles++;
       return;
     }
     const area: number = magnitude * 500000;
-    if (!Number.isFinite(area))
+    // Detects overflow of this code's own area scaling, not an invalid input.
+    if (area === Infinity)
       throw new Error("Generated triangle area must remain finite");
     minimumTriangleAreaMm2 = Math.min(minimumTriangleAreaMm2, area);
     indices.push(a, b, c);
     for (const index of [a, b, c]) {
       incidences[index] = incidences[index]! + 1;
-      for (let axis: number = 0; axis < 3; axis++)
+      for (let axis: number = 0; axis < 3; axis++) {
         normalSums[index * 3 + axis]! += n[axis]!;
+        // Detects overflow of this code's own normal sum, not an invalid
+        // input, before an opposite infinity can meet it.
+        if (overflowsBinary64(normalSums[index * 3 + axis]!))
+          overflowedNormalSums[index] = 1;
+      }
     }
-  };
+  }
   for (let r: number = 0; r < rows.length - (periodic ? 0 : 1); r++)
     for (let i: number = 0; i < us.length - 1; i++) {
       const a: number = r * us.length + i;
@@ -430,17 +428,19 @@ export function tessellateCurveGrid64(
   const normals: number[] = new Array<number>(positions.length);
   let unresolvedVertexNormals: number = 0;
   let isolatedVertices: number = 0;
-  let nonfiniteNormalSums: number = 0;
+  let overflowedNormalSumCount: number = 0;
   for (let i: number = 0; i < vertexCount; i++) {
     const n: AutoMovieVector3Tuple = V.clone(
       normalSums.slice(i * 3, i * 3 + 3),
     );
-    const finite: boolean = n.every(Number.isFinite);
-    const length: number = finite ? norm(n) : Number.NaN;
-    const regular: boolean = finite && Number.isFinite(length) && length > 0;
+    // Overflow of this code's own normal sums or norms, never an invalid
+    // input, leaves such vertices a zero normal.
+    const finite: boolean = overflowedNormalSums[i] === 0;
+    const length: number = finite ? norm(n) : Infinity;
+    const regular: boolean = length > 0 && length !== Infinity;
     if (!regular) {
       unresolvedVertexNormals++;
-      if (!finite || !Number.isFinite(length)) nonfiniteNormalSums++;
+      if (length === Infinity) overflowedNormalSumCount++;
       if (incidences[i] === 0) isolatedVertices++;
     }
     for (let axis: number = 0; axis < 3; axis++)
@@ -494,7 +494,7 @@ export function tessellateCurveGrid64(
       omittedZeroAreaTriangles,
       unresolvedVertexNormals,
       isolatedVertices,
-      nonfiniteNormalSums,
+      overflowedNormalSums: overflowedNormalSumCount,
       minimumTriangleAreaMm2,
     },
   };

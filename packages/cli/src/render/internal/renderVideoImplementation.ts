@@ -1,27 +1,31 @@
+import { AutoMovieEngineSound } from "@automovie/engine";
 import type {
+  IAutoMovieCaptureSubject,
   IAutoMovieControlRecord,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawnVideoResult,
 } from "@automovie/interface";
-import { AutoMovieEngineSound } from "@automovie/engine";
-import type * as Render from "@automovie/render";
+import type {
+  IAutoMovieRenderDrawActivity,
+  IAutoMovieRenderDrawnVideoProps,
+} from "@automovie/render";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
+import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/IAutoMovieDeliveryProfileFinding";
+import { auditDeliveryProfile } from "../../delivery/internal/auditDeliveryProfile";
+import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
+import { readRevisionImplementation } from "../../production/internal/readRevisionImplementation";
 import type { AutoMovieCliRender } from "../AutoMovieCliRender";
 import { AutoMovieRenderOutputReservation } from "./AutoMovieRenderOutputReservation";
-import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/IAutoMovieDeliveryProfileFinding";
 import { auditAlphaSamples } from "./auditAlphaSamples";
-import { auditDeliveryProfile } from "../../delivery/internal/auditDeliveryProfile";
-import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
-import { readRevisionImplementation } from "../../production/internal/readRevisionImplementation";
-import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 
 /*
  * Renders one subject and publishes an approved film beside its shared report.
@@ -59,7 +63,7 @@ import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
  */
 export async function renderVideoImplementation(
   props: AutoMovieCliRender.IRenderVideoInput,
-  run: typeof runFfmpeg = runFfmpeg,
+  run: AutoMovieCliRender.RunFfmpeg = runFfmpeg,
 ): Promise<AutoMovieCliRender.IRenderVideoResult> {
   const started: number = performance.now();
   const progress: IRenderProgress = {
@@ -70,60 +74,79 @@ export async function renderVideoImplementation(
   };
   let accepting: boolean = true;
   let frame: number | undefined;
-  const observe = (activity: Render.IAutoMovieRenderDrawActivity): void => {
+  function observe(activity: IAutoMovieRenderDrawActivity): void {
     if (!accepting) return;
     if (activity.frame !== undefined) frame = activity.frame;
     if (activity.frameCount !== undefined)
       progress.frameCount = activity.frameCount;
-    const receipt: Render.IAutoMovieRenderDrawActivity =
+    const receipt: IAutoMovieRenderDrawActivity =
       activity.stage === "draw-pass" && frame !== undefined
         ? { ...activity, frame }
         : activity;
     if (receipt.type === "requested") progress.requested = receipt;
     else progress.acknowledged = receipt;
     props.observe?.(receipt);
-  };
+  }
   let operationStarted: number = started;
-  const request = (stage: Render.IAutoMovieRenderDrawActivity["stage"]): void => {
+  function request(stage: IAutoMovieRenderDrawActivity["stage"]): void {
     operationStarted = performance.now();
     observe({ type: "requested", stage });
-  };
-  const acknowledge = (
-    stage: Render.IAutoMovieRenderDrawActivity["stage"],
-  ): void =>
-    observe({
+  }
+  function acknowledge(stage: IAutoMovieRenderDrawActivity["stage"]): void {
+    return observe({
       type: "acknowledged",
       stage,
       elapsedMilliseconds: performance.now() - operationStarted,
     });
+  }
 
-  let session: Awaited<ReturnType<typeof props.host.session>> | undefined;
+  let session: AutoMovieCliRender.IRenderVideoSession | undefined;
   let mountFailure: unknown;
   let checkpoint: Awaited<ReturnType<typeof openRenderCheckpoint>> | undefined;
+  function open(): Promise<AutoMovieCliRender.IRenderVideoSession> {
+    return props.host.session({
+      subject: props.subject,
+      props: props.props,
+      observe,
+    });
+  }
   request("mount");
   try {
-    const open = (): ReturnType<typeof props.host.session> =>
-      props.host.session({ subject: props.subject, props: props.props, observe });
     if (props.checkpoint !== undefined)
-      checkpoint = await openRenderCheckpoint(props, props.checkpoint, SPEC, open);
+      checkpoint = await openRenderCheckpoint(
+        props,
+        props.checkpoint,
+        SPEC,
+        open,
+      );
     session = checkpoint?.session ?? (await open());
     acknowledge("mount");
   } catch (cause) {
     accepting = false;
     mountFailure = cause;
-    const opened = session;
+    const opened: AutoMovieCliRender.IRenderVideoSession | undefined = session;
     session = undefined;
     if (opened !== undefined)
       await opened.close().catch((closeFailure: unknown): void => {
-        mountFailure = new AggregateError([cause, closeFailure], "Draw session failed while reporting its mount");
+        mountFailure = new AggregateError(
+          [cause, closeFailure],
+          "Draw session failed while reporting its mount",
+        );
       });
   }
   const name: string | null = session?.subject.name ?? props.subject;
-  const intent = session?.subject.delivery;
+  const intent: IAutoMovieCaptureSubject["delivery"] =
+    session?.subject.delivery;
+  // A failed mount reports beside the output only when that folder is known:
+  // given, or named by a requested subject name that is one path segment.
   if (
     session === undefined &&
     props.out === undefined &&
-    (name === null || name === "" || name === "." || name === ".." || /[\\/:]/u.test(name))
+    (name === null ||
+      name === "" ||
+      name === "." ||
+      name === ".." ||
+      /[\\/:]/u.test(name))
   )
     throw mountFailure;
 
@@ -131,19 +154,21 @@ export async function renderVideoImplementation(
   // report of the film in `videos/`.
   const transparent: boolean = props.background === "transparent";
   const file: "film.mp4" | "film.mov" = transparent ? "film.mov" : "film.mp4";
-  const out = path.resolve(
-    props.root,
-    props.out ??
-      path.join(
-        "media",
-        "automovie",
-        name!,
-        transparent ? "transparent" : "videos",
-      ),
-  );
-  const video = path.join(out, file);
-  const report = path.join(out, "render-report.json");
-  const reservation = path.join(out, ".render-publish");
+  let folder: string;
+  if (props.out !== undefined) folder = props.out;
+  else if (name !== null)
+    folder = path.join(
+      "media",
+      "automovie",
+      name,
+      transparent ? "transparent" : "videos",
+    );
+  // Only a mounted session or a requested name supplies a default folder.
+  else throw mountFailure;
+  const out: string = path.resolve(props.root, folder);
+  const video: string = path.join(out, file);
+  const report: string = path.join(out, "render-report.json");
+  const reservation: string = path.join(out, ".render-publish");
   let reservationTicket: string | undefined;
   let staging: string | undefined;
   let scratch: string | undefined;
@@ -181,10 +206,13 @@ export async function renderVideoImplementation(
           }
         : {}),
     };
-    const writeReport = async (): Promise<void> => {
+    async function writeReport(): Promise<void> {
       progress.elapsedMilliseconds = performance.now() - started;
-      await fs.writeFile(pendingReport, JSON.stringify(attempt, null, 2) + "\n");
-    };
+      await fs.writeFile(
+        pendingReport,
+        JSON.stringify(attempt, null, 2) + "\n",
+      );
+    }
     let phase: string = "mount";
     const soundtrack: string | null = transparent
       ? null
@@ -207,52 +235,56 @@ export async function renderVideoImplementation(
               installed: path.join(out, "controls"),
             };
       if (controls !== null) await fs.mkdir(controls.staged);
-      const result = await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
-        session,
-        spec: SPEC,
-        frameDir: scratch.split(path.sep).join("/"),
-        outputPath: candidate,
-        ...(transparent ? { background: "transparent" as const } : {}),
-        ...(controls === null
-          ? {}
-          : {
-              controls: {
-                passes: props.passes ?? [],
-                frameDir: controls.staged.split(path.sep).join("/"),
-              },
-            }),
-        audio:
-          soundtrack === null ? null : path.resolve(props.root, soundtrack),
-        write: (file, data) => fs.writeFile(file, data),
-        read: async (file) => fs.readFile(path.resolve(props.root, file)),
-        observe,
-        frameWritten: ({ index, seconds, hash }): void => {
-          attempt.frames.push({ index, seconds, hash });
-        },
-        incompleteAudit: (audit): void => {
-          attempt.diagnostics = audit;
-        },
-        encode: async (args, drawn) => {
-          attempt.args = args;
-          // The soundtrack lives in the frame scratch, which is released, so
-          // the report names it by file name beside its digest.
-          attempt.sound =
-            drawn.sound === undefined
-              ? null
-              : { ...drawn.sound, file: path.posix.basename(drawn.sound.file) };
-          attempt.frames = drawn.frames.map(({ index, seconds, hash }) => ({
-            index,
-            seconds,
-            hash,
-          }));
-          attempt.diagnostics = drawn.diagnostics ?? null;
-          if (drawn.cut !== undefined) attempt.cut = drawn.cut;
-          phase = "encode";
-          request("encode");
-          await run(props.ffmpeg, args);
-          acknowledge("encode");
-        },
-      });
+      const result =
+        await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
+          session,
+          spec: SPEC,
+          frameDir: scratch.split(path.sep).join("/"),
+          outputPath: candidate,
+          ...(transparent ? { background: "transparent" as const } : {}),
+          ...(controls === null
+            ? {}
+            : {
+                controls: {
+                  passes: props.passes ?? [],
+                  frameDir: controls.staged.split(path.sep).join("/"),
+                },
+              }),
+          audio:
+            soundtrack === null ? null : path.resolve(props.root, soundtrack),
+          write: (file, data) => fs.writeFile(file, data),
+          read: async (file) => fs.readFile(path.resolve(props.root, file)),
+          observe,
+          frameWritten: ({ index, seconds, hash }): void => {
+            attempt.frames.push({ index, seconds, hash });
+          },
+          incompleteAudit: (audit): void => {
+            attempt.diagnostics = audit;
+          },
+          encode: async (args, drawn) => {
+            attempt.args = args;
+            // The soundtrack lives in the frame scratch, which is released, so
+            // the report names it by file name beside its digest.
+            attempt.sound =
+              drawn.sound === undefined
+                ? null
+                : {
+                    ...drawn.sound,
+                    file: path.posix.basename(drawn.sound.file),
+                  };
+            attempt.frames = drawn.frames.map(({ index, seconds, hash }) => ({
+              index,
+              seconds,
+              hash,
+            }));
+            attempt.diagnostics = drawn.diagnostics ?? null;
+            if (drawn.cut !== undefined) attempt.cut = drawn.cut;
+            phase = "encode";
+            request("encode");
+            await run(props.ffmpeg, args);
+            acknowledge("encode");
+          },
+        });
 
       phase = "audit";
       request("audit");
@@ -297,13 +329,15 @@ export async function renderVideoImplementation(
         thresholds,
         run,
       );
-      attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent({
-        source: attempt.source,
-        expected,
-        thresholds,
-        streams,
-        reference,
-      });
+      attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
+        {
+          source: attempt.source,
+          expected,
+          thresholds,
+          streams,
+          reference,
+        },
+      );
 
       // The file must carry the picture and sound profiles its types declare;
       // the encoder muxed a soundtrack exactly when it had a second input.
@@ -325,6 +359,7 @@ export async function renderVideoImplementation(
 
       const failures = [
         ...listReleaseFindings(
+          props.host.render.AutoMovieRenderDelivery,
           attempt.diagnostics,
           attempt.delivery,
           transparent ? ["black"] : [],
@@ -474,7 +509,7 @@ interface IDeliveryReport {
    * alpha and writes no audio track, because the film it is composited into
    * keeps the soundtrack.
    */
-  layer?: { background: "transparent"; audio: "none" };
+  layer?: IDeliveryReport.ILayer;
 
   /*
    * The FFmpeg arguments of the encode; empty until drawing finished.
@@ -527,12 +562,25 @@ interface IDeliveryReport {
   /*
    * The phase that blocked or failed and its message; absent when published.
    */
-  failure?: { phase: string; message: string };
+  failure?: IDeliveryReport.IFailure;
+}
+
+/** Named shapes of `IDeliveryReport`. */
+namespace IDeliveryReport {
+  export interface ILayer {
+    background: "transparent";
+    audio: "none";
+  }
+
+  export interface IFailure {
+    phase: string;
+    message: string;
+  }
 }
 
 interface IRenderProgress {
-  requested: Render.IAutoMovieRenderDrawActivity.IRequested | null;
-  acknowledged: Render.IAutoMovieRenderDrawActivity.IAcknowledged | null;
+  requested: IAutoMovieRenderDrawActivity.IRequested | null;
+  acknowledged: IAutoMovieRenderDrawActivity.IAcknowledged | null;
   frameCount: number | null;
   elapsedMilliseconds: number;
 }
@@ -540,7 +588,7 @@ interface IRenderProgress {
 /*
  * Delivery encoding uses the drawn subject's own clock and raster.
  */
-const SPEC: Parameters<typeof Render.AutoMovieRenderVideo.renderDrawnVideo>[0]["spec"] = {
+const SPEC: IAutoMovieRenderDrawnVideoProps["spec"] = {
   target: "production",
   toneMapping: "none",
   codec: "h264",

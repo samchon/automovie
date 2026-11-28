@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -18,20 +21,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { pullCoverWay } from "./pullCoverWay";
 import { PullCoverData } from "./PullCoverData";
+import { pullCoverWay } from "./pullCoverWay";
 
 /*
  * Pull a cover up while lying, or push it off. Each hand's way runs over its
@@ -115,10 +118,16 @@ function planPullCover(
         return AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
+            AutoMovieEngineQuaternion.rotateVector(
+              bone.worldRotation,
+              frame.point,
+            ),
           ),
           AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.normal),
+            AutoMovieEngineQuaternion.rotateVector(
+              bone.worldRotation,
+              frame.normal,
+            ),
             PullCoverData.OVER,
           ),
         );
@@ -127,7 +136,10 @@ function planPullCover(
     return p.off === true ? placed.reverse() : placed;
   }
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(HumanTrunk.region(body, entry, "groin").point, sternum),
+    AutoMovieEngineVector3.subtract(
+      HumanTrunk.region(body, entry, "groin").point,
+      sternum,
+    ),
   );
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(sternum, back),
@@ -135,8 +147,11 @@ function planPullCover(
   // Each hand's fingers point across the body toward its midline, so
   // the forearm comes in from the side, clear of the trunk, as hands
   // drawing a cover's edge hold it.
-  const medial = (side: AutoMovieHumanSide): IAutoMovieVector3 => {
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(sternum, ways[side][0]!);
+  function medial(side: AutoMovieHumanSide): IAutoMovieVector3 {
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      sternum,
+      ways[side][0]!,
+    );
     const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       across,
       AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(across, up)),
@@ -144,15 +159,18 @@ function planPullCover(
     return AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         level,
-        AutoMovieEngineVector3.scale(toward, AutoMovieEngineVector3.dot(level, toward)),
+        AutoMovieEngineVector3.scale(
+          toward,
+          AutoMovieEngineVector3.dot(level, toward),
+        ),
       ),
     );
-  };
-  const target = (
+  }
+  function target(
     side: AutoMovieHumanSide,
     at: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanArmTarget.ITarget =>
-    AutoMovieMotionHumanArmTarget.prepareTarget(
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
+    return AutoMovieMotionHumanArmTarget.prepareTarget(
       body,
       side,
       "grip",
@@ -165,14 +183,16 @@ function planPullCover(
       }),
       bend: AutoMovieMotionHumanBend.hang(body, entry, side, 0.2),
     });
-  const length = (way: readonly IAutoMovieVector3[]): number =>
-    way
+  }
+  function length(way: readonly IAutoMovieVector3[]): number {
+    return way
       .slice(1)
       .reduce(
         (sum: number, q: IAutoMovieVector3, i: number): number =>
           sum + AutoMovieEngineVector3.distance(way[i]!, q),
         0,
       );
+  }
 
   const frame: IAutoMovieMotionHumanFrame = {
     origin: entry.root,
@@ -197,11 +217,12 @@ function planPullCover(
       "grip",
     ),
   };
-  const reach = (side: AutoMovieHumanSide, at: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.distance(
+  function reach(side: AutoMovieHumanSide, at: IAutoMovieVector3): number {
+    return AutoMovieEngineVector3.distance(
       AutoMovieMotionHumanArmTarget.point(entry, origins[side]),
       at,
     );
+  }
   const clock: IAutoMovieMotionClock = motionClock.phrase({
     prepare: motionHumanTiming.transport(
       Math.max(reach("left", ways.left[0]!), reach("right", ways.right[0]!)),
@@ -217,30 +238,29 @@ function planPullCover(
       ),
     ),
   });
-  const stroke = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPrimitive => ({
-    ...AutoMovieMotionHumanArmPhrase.stroke({
-      body,
-      clock,
-      side,
-      origin: origins[side],
-      path: (
-        _posture: IAutoMovieMotionHumanPosture,
-        _seconds: number,
-        progress: number,
-      ): IAutoMovieMotionHumanArmTarget.ITarget =>
-        target(side, pullCoverWay(ways[side], progress)),
-    }),
-    reads: ["root", `${side}Arm`, `${side}Hand`],
+  function stroke(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    return {
+      ...AutoMovieMotionHumanArmPhrase.stroke({
+        body,
+        clock,
+        side,
+        origin: origins[side],
+        path: (
+          _posture: IAutoMovieMotionHumanPosture,
+          _seconds: number,
+          progress: number,
+        ): IAutoMovieMotionHumanArmTarget.ITarget =>
+          target(side, pullCoverWay(ways[side], progress)),
+      }),
+      reads: ["root", `${side}Arm`, `${side}Hand`],
+    };
+  }
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.under(context, clock.duration),
+    clock,
+    primitives: [stroke("left"), stroke("right")],
+    contact: "strokeEnd",
   });
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
-      clock,
-      primitives: [stroke("left"), stroke("right")],
-      contact: "strokeEnd",
-    });
   const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
     context,
     plan,

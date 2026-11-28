@@ -20,22 +20,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { BackToBackData } from "./BackToBackData";
 import { backToBackLoad } from "./backToBackLoad";
 import { backToBackTogether } from "./backToBackTogether";
 import { kissBody } from "./kissBody";
-import { BackToBackData } from "./BackToBackData";
 
 /*
  * Lean back against a seated partner's back. Each of the two reads its own and
@@ -121,8 +121,9 @@ function planBackToBack(
     prepareHumanPoseResolution();
   const own: ReturnType<typeof HumanTrunk.preparePoint> =
     HumanTrunk.preparePoint(body, "upperBack");
-  const leaned = (pitch: number): IAutoMovieMotionHumanPosture =>
-    kissBody(body, entry, stance, { pitch, roll: 0, raise: 0 }, 1, true);
+  function leaned(pitch: number): IAutoMovieMotionHumanPosture {
+    return kissBody(body, entry, stance, { pitch, roll: 0, raise: 0 }, 1, true);
+  }
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context
     .performer(p.partner)
     .bones(context.start);
@@ -150,19 +151,26 @@ function planBackToBack(
     z: theirs.z - mine.z,
   };
   const half: number = AutoMovieEngineVector3.length(across) / 2;
-  const meet: IAutoMovieVector3 = AutoMovieEngineVector3.add(mine, AutoMovieEngineVector3.scale(across, 0.5));
+  const meet: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    mine,
+    AutoMovieEngineVector3.scale(across, 0.5),
+  );
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
-  const gap = (pitch: number): number =>
-    AutoMovieEngineVector3.dot(
+  function gap(pitch: number): number {
+    return AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(
         meet,
         AutoMovieEngineVector3.add(
           mine,
-          AutoMovieEngineVector3.subtract(own(leaned(pitch), resolution), upright),
+          AutoMovieEngineVector3.subtract(
+            own(leaned(pitch), resolution),
+            upright,
+          ),
         ),
       ),
       toward,
     );
+  }
 
   // The least backward lean that reaches the halfway point.
   if (gap(-BackToBackData.BACK) > BackToBackData.NEAR)
@@ -213,12 +221,15 @@ function planBackToBack(
   // Leaning and sitting up together with the partner's own lean.
   if (p.with !== undefined) {
     const other: IAutoMovieMotionHumanPlacedAction = context.action(p.with);
-    const at = (name: string): number =>
-      other.start +
-      other.plan.duration *
-        (other.plan.events.find(
-          (e: IAutoMovieMotionEvent): boolean => e.name === name,
-        )?.share ?? 1);
+    function at(name: string): number {
+      return (
+        other.start +
+        other.plan.duration *
+          (other.plan.events.find(
+            (e: IAutoMovieMotionEvent): boolean => e.name === name,
+          )?.share ?? 1)
+      );
+    }
     backToBackTogether(
       {
         ready: context.start + clock.at("ready"),
@@ -230,65 +241,65 @@ function planBackToBack(
     );
   }
 
-  const share = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, duration),
-      clock,
-      primitives: [
-        {
-          channels: ["root", "trunk"],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture =>
-            kissBody(
-              body,
-              posture,
-              stance,
-              { pitch, roll: 0, raise: 0 },
-              share(seconds),
-              true,
-            ),
+  function share(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.under(context, duration),
+    clock,
+    primitives: [
+      {
+        channels: ["root", "trunk"],
+        from: 0,
+        to: duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanPosture =>
+          kissBody(
+            body,
+            posture,
+            stance,
+            { pitch, roll: 0, raise: 0 },
+            share(seconds),
+            true,
+          ),
+      },
+      // The head stays upright over the leaning trunk, the neck flexing
+      // forward by the lean: leaning back, the head held with the trunk
+      // passes the plane the two backs meet on before the backs do, so
+      // two heads of a height met behind them.
+      {
+        channels: ["head"],
+        from: 0,
+        to: duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanPosture => {
+          const upright: IAutoMovieMotionHumanJoints.Angles =
+            AutoMovieMotionHumanHead.share(0, -pitch * share(seconds));
+          function added(
+            bone: PlanAddedBone,
+          ): readonly [number, number, number] {
+            const held: readonly [number, number, number] = posture.joints[
+              bone
+            ] ?? [0, 0, 0];
+            return [held[0] + upright[bone]![0], held[1], held[2]];
+          }
+          return {
+            ...posture,
+            joints: {
+              ...posture.joints,
+              neck: added("neck"),
+              head: added("head"),
+            },
+          };
         },
-        // The head stays upright over the leaning trunk, the neck flexing
-        // forward by the lean: leaning back, the head held with the trunk
-        // passes the plane the two backs meet on before the backs do, so
-        // two heads of a height met behind them.
-        {
-          channels: ["head"],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture => {
-            const upright: IAutoMovieMotionHumanJoints.Angles =
-              AutoMovieMotionHumanHead.share(0, -pitch * share(seconds));
-            const added = (
-              bone: PlanAddedBone,
-            ): readonly [number, number, number] => {
-              const held: readonly [number, number, number] = posture.joints[
-                bone
-              ] ?? [0, 0, 0];
-              return [held[0] + upright[bone]![0], held[1], held[2]];
-            };
-            return {
-              ...posture,
-              joints: {
-                ...posture.joints,
-                neck: added("neck"),
-                head: added("head"),
-              },
-            };
-          },
-        },
-      ],
-      contact: "stroke",
-    });
+      },
+    ],
+    contact: "stroke",
+  });
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
@@ -311,9 +322,9 @@ function planBackToBack(
       plan.prepare?.();
       const ready: number = clock.at("ready");
       const relax: number = clock.at("relax");
-      const bearing = (
+      function bearing(
         seconds: number,
-      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
+      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = ownBones(
           plan.posture(seconds),
           resolution,
@@ -327,7 +338,7 @@ function planBackToBack(
           StrikingBody.region(partner.body, b, "upperBack").normal,
           BackToBackData.NEAR,
         )?.first;
-      };
+      }
       const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
         bearing(ready);
       result.contacts =

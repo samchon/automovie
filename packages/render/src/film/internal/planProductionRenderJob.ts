@@ -1,4 +1,11 @@
-import { AutoMovieEngineFilmEffectRuntimeError, AutoMovieEngineCanonicalJson, AutoMovieEngineText, AutoMovieEngineRenderTarget, AutoMovieEngineFilm, AutoMovieEngineEffect } from "@automovie/engine";
+import {
+  AutoMovieEngineCanonicalJson,
+  AutoMovieEngineEffect,
+  AutoMovieEngineFilm,
+  AutoMovieEngineFilmEffectRuntimeError,
+  AutoMovieEngineRenderTarget,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
   IAutoMovieCompiledFilmEffect,
@@ -46,11 +53,9 @@ import { validDigest } from "./validDigest";
  * a render, authenticate supplied runtime or source digests, or establish
  * stored-plan currentness for an application scheduler.
  */
-export const planProductionRenderJob: (
+export function planProductionRenderJob(
   props: IAutoMoviePlanProductionRenderJobProps,
-) => IAutoMovieProductionRenderJobPlan = (
-  props: IAutoMoviePlanProductionRenderJobProps,
-): IAutoMovieProductionRenderJobPlan => {
+): IAutoMovieProductionRenderJobPlan {
   if (props.chunkFrames <= 0)
     throw new Error(
       `chunkFrames must be a positive safe integer, but was ${props.chunkFrames}.`,
@@ -78,12 +83,17 @@ export const planProductionRenderJob: (
   const timelineRate: IAutoMovieProductionFrameRate =
     AutoMovieEngineFilm.resolveProductionFrameRate(props.timeline);
   const productionRate: IAutoMovieProductionFrameRate =
-    AutoMovieEngineFilm.resolveProductionFrameRate(props.production.frameFormat);
+    AutoMovieEngineFilm.resolveProductionFrameRate(
+      props.production.frameFormat,
+    );
   if (
     props.production.id.trim().length === 0 ||
     props.timeline.id !== props.production.id ||
     validDigest(props.timeline.inputFingerprint) === false ||
-    AutoMovieEngineFilm.equalProductionFrameRates(timelineRate, productionRate) === false ||
+    AutoMovieEngineFilm.equalProductionFrameRates(
+      timelineRate,
+      productionRate,
+    ) === false ||
     props.production.targetRuntimeSeconds !==
       (props.timeline.totalFrames * productionRate.denominator) /
         productionRate.numerator
@@ -130,9 +140,8 @@ export const planProductionRenderJob: (
   }
   const legacyGuidePass: Exclude<AutoMovieGuidePass, "beauty"> =
     assertSingleGuidePass(props.guidePasses ?? ["pose"]);
-  const editFingerprint: string = AutoMovieEngineEffect.productionFilmEffectEditFingerprint(
-    props.timeline,
-  );
+  const editFingerprint: string =
+    AutoMovieEngineEffect.productionFilmEffectEditFingerprint(props.timeline);
   AutoMovieEngineEffect.verifyProductionFilmEffectPopulation({
     timeline: props.timeline,
     effects: props.effects,
@@ -151,7 +160,10 @@ export const planProductionRenderJob: (
     (_: unknown, outputFrame: number): IAutoMovieProductionRenderFrame => {
       const timelineFrame: number = outputFrame * tier.frameStep;
       return {
-        ...AutoMovieEngineFilm.sampleProductionRenderFrame(props.timeline, timelineFrame),
+        ...AutoMovieEngineFilm.sampleProductionRenderFrame(
+          props.timeline,
+          timelineFrame,
+        ),
         globalFrame: outputFrame,
         timelineFrame,
         timeSeconds:
@@ -217,7 +229,9 @@ export const planProductionRenderJob: (
     chunkFrames: props.chunkFrames,
     chunks,
     tracks: {
-      captions: AutoMovieRenderCaption.canonicalProductionWebVtt(props.timeline),
+      captions: AutoMovieRenderCaption.canonicalProductionWebVtt(
+        props.timeline,
+      ),
       audio: structuredClone(props.timeline.tracks.audio),
       audioAssets,
       effects: props.effects.map(
@@ -226,7 +240,7 @@ export const planProductionRenderJob: (
       ),
     },
   };
-};
+}
 
 /*
  * A deliverable that renders moving images, the only kind with chunks.
@@ -242,7 +256,15 @@ interface IRange {
   frameStart: number;
   frameEndExclusive: number;
   frames: IAutoMovieProductionRenderFrame[];
-  sources: Array<{ shot: string; digest: string }>;
+  sources: Array<IRange.ISource>;
+}
+
+/** Named shapes of `IRange`. */
+namespace IRange {
+  export interface ISource {
+    shot: string;
+    digest: string;
+  }
 }
 
 /*
@@ -250,19 +272,10 @@ interface IRange {
  * attach the code-unit-sorted source digest of every shot each range shows,
  * throwing for a shot without a valid digest.
  */
-const partition: (
+function partition(
   frames: IAutoMovieProductionRenderFrame[],
-  props: {
-    chunkFrames: number;
-    sourceFingerprints: Readonly<Record<string, string>>;
-  },
-) => IRange[] = (
-  frames: IAutoMovieProductionRenderFrame[],
-  props: {
-    chunkFrames: number;
-    sourceFingerprints: Readonly<Record<string, string>>;
-  },
-): IRange[] => {
+  props: IPartitionProps,
+): IRange[] {
   const ranges: IRange[] = [];
   for (
     let frameStart: number = 0;
@@ -297,4 +310,9 @@ const partition: (
     });
   }
   return ranges;
-};
+}
+
+interface IPartitionProps {
+  chunkFrames: number;
+  sourceFingerprints: Readonly<Record<string, string>>;
+}

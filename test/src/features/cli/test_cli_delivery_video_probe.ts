@@ -1,6 +1,6 @@
 import {
-  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderDelivery,
+  AutoMovieRenderMp4SrgbColour,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import {
@@ -61,37 +61,32 @@ export async function test_cli_delivery_video_probe(): Promise<void> {
     height: 48,
     colour,
   };
-  const write: (name: string, bytes: Buffer) => Promise<string> = async (
-    name: string,
-    bytes: Buffer,
-  ): Promise<string> => {
+  async function write(name: string, bytes: Buffer): Promise<string> {
     const file: string = path.join(root, name);
     await fs.writeFile(file, bytes);
     return file;
-  };
-  const probe: (bytes: Buffer) => Promise<Probed> = async (
-    bytes: Buffer,
-  ): Promise<Probed> =>
-    AutoMovieCliDelivery.readProbe(
+  }
+  async function probe(bytes: Buffer): Promise<Probed> {
+    return AutoMovieCliDelivery.readProbe(
       await write("probe.mp4", bytes),
       AutoMovieRenderMp4SrgbColour,
     );
-  const profile: ReturnType<typeof AutoMovieRenderDelivery.resolveVideoProfile> =
-    AutoMovieRenderDelivery.resolveVideoProfile({
-      width: 64,
-      height: 48,
-      frameRate: { numerator: 24, denominator: 1 },
-    });
-  const refusal: (actual: Probed["video"]) => string = (
-    actual: Probed["video"],
-  ): string => {
+  }
+  const profile: ReturnType<
+    typeof AutoMovieRenderDelivery.resolveVideoProfile
+  > = AutoMovieRenderDelivery.resolveVideoProfile({
+    width: 64,
+    height: 48,
+    frameRate: { numerator: 24, denominator: 1 },
+  });
+  function refusal(actual: Probed["video"]): string {
     try {
       AutoMovieRenderDelivery.assertVideoProfile({ expected: profile, actual });
       return "";
     } catch (error) {
       return error instanceof Error ? error.message.split(":")[0]! : "";
     }
-  };
+  }
 
   try {
     // 1. A conforming file.

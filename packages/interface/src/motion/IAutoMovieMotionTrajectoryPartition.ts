@@ -22,7 +22,7 @@ export namespace IAutoMovieMotionTrajectoryPartition {
 
     /**
      * Bisect the rejected start leaf until its duration meets the controller's
-     * finite positive maximumStep, or once when omitted. False means an invalid
+     * positive maximumStep, or once when omitted. False means an invalid
      * reduction or exhausted strict midpoint.
      */
     split(start: number, maximumStep?: number): boolean;

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -11,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { walkPaced } from "../../actions/internal/walkPaced";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { walk } from "../../gait/internal/walk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
@@ -82,21 +86,22 @@ export namespace HumanTravelLeafWalk {
       y: 0,
       z: (entry.feet.left.ankle.z + entry.feet.right.ankle.z) / 2,
     };
-    const heading: (v: IAutoMovieVector3) => number = (
-      v: IAutoMovieVector3,
-    ): number => (Math.atan2(v.x, v.z) * 180) / Math.PI;
-    const turned: (from: number, to: number) => number = (
-      from: number,
-      to: number,
-    ): number => ((((to - from) % 360) + 540) % 360) - 180;
+    function heading(v: IAutoMovieVector3): number {
+      return (Math.atan2(v.x, v.z) * 180) / Math.PI;
+    }
+    function turned(from: number, to: number): number {
+      return ((((to - from) % 360) + 540) % 360) - 180;
+    }
     const yaw: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-    const yawY: (v: IAutoMovieVector3, degrees: number) => IAutoMovieVector3 = (
-      v: IAutoMovieVector3,
-      degrees: number,
-    ): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(yaw(degrees), v);
+    function yawY(v: IAutoMovieVector3, degrees: number): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(yaw(degrees), v);
+    }
     const taken: IPlanTaken = props.handle(take);
-    const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(taken.point, mid0);
+    const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      taken.point,
+      mid0,
+    );
     const takenHeading: number = heading(taken.normal);
 
     // The feet's midpoint and the turn the take relation asks at a second.
@@ -115,7 +120,12 @@ export namespace HumanTravelLeafWalk {
     let before: IAutoMovieVector3 = asked(take).mid;
     for (let t: number = take + TICK; t <= seconds + 1e-9; t += TICK) {
       const now: IAutoMovieVector3 = asked(t).mid;
-      if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(now, before)) > 1e-4) rests = t;
+      if (
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(now, before),
+        ) > 1e-4
+      )
+        rests = t;
       before = now;
     }
     const last: IPlanLast = asked(rests);
@@ -126,7 +136,12 @@ export namespace HumanTravelLeafWalk {
     for (let t: number = take + SPACING; t < rests; t += SPACING) {
       const p: IAutoMovieVector3 = asked(t).mid;
       const prior: IAutoMovieVector3 = way.at(-1) ?? mid0;
-      if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, prior)) > 0.02) way.push(p);
+      if (
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(p, prior),
+        ) > 0.02
+      )
+        way.push(p);
     }
 
     // The hinge: the centre the stance turns about, from the first and the
@@ -145,7 +160,8 @@ export namespace HumanTravelLeafWalk {
       y: 0,
       z: (-s * bx + (1 - c) * bz) / det,
     };
-    const facing: IAutoMovieMotionHumanWalkFacing.IFacing = {
+    const facing: IAutoMovieMotionHumanWalkFacing.IToward = {
+      type: "toward",
       toward: hinge,
       turn: turned(heading(AutoMovieEngineVector3.subtract(hinge, mid0)), yaw0),
     };
@@ -159,13 +175,10 @@ export namespace HumanTravelLeafWalk {
     // behind it: at each second the body has gone the share of its way the
     // stance it asks has gone of its own, and once the leaf rests the walk
     // closes at its own pace.
-    const travelled: (
+    function travelled(
       at: (t: number) => IAutoMovieVector3,
       to: number,
-    ) => number[] = (
-      at: (t: number) => IAutoMovieVector3,
-      to: number,
-    ): number[] => {
+    ): number[] {
       const lengths: number[] = [0];
       let prior: IAutoMovieVector3 = at(0);
       for (let i: number = 1; i * TICK <= to + 1e-9; i++) {
@@ -176,7 +189,7 @@ export namespace HumanTravelLeafWalk {
         prior = p;
       }
       return lengths;
-    };
+    }
     const stance: number[] = travelled(
       (t: number): IAutoMovieVector3 => asked(Math.max(take, t)).mid,
       rests,
@@ -189,7 +202,7 @@ export namespace HumanTravelLeafWalk {
       walked.duration,
     );
     const total: number = went.at(-1)!;
-    const reached: (length: number) => number = (length: number): number => {
+    function reached(length: number): number {
       let i: number = 0;
       let end: number = went.length - 1;
       while (i < end) {
@@ -203,7 +216,7 @@ export namespace HumanTravelLeafWalk {
         walked.duration,
         (i + (span > 1e-12 ? (length - went[i]!) / span : 0)) * TICK,
       );
-    };
+    }
     // No faster than the walk's fastest cadence: a leaf swung faster leaves
     // the walk behind, and the hand loses the handle.
     const span: number = Math.max(1e-9, stance.at(-1)!);
@@ -265,7 +278,8 @@ export namespace HumanTravelLeafWalk {
       ...lower,
       point: frame.point,
     };
-    const root: IAutoMovieTransform = entry.pose.root ?? AutoMovieEngineTransform.identity();
+    const root: IAutoMovieTransform =
+      entry.pose.root ?? AutoMovieEngineTransform.identity();
     const walked: IAutoMovieMotionHumanActionPlan = walk.plan({
       ...context,
       params,

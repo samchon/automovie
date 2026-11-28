@@ -1,6 +1,18 @@
 import { kickBall as kickBallLaw } from "../ballStrike/internal/kickBall";
 import { juggle as juggleLaw } from "../exercise/internal/juggle";
 import { HumanSportThrow as HumanSportThrowSource } from "../lexicon/internal/HumanSportThrow";
+import { HUMAN_THROWCATCH_CRICKET_BOWL } from "../lexicon/presets/HUMAN_THROWCATCH_CRICKET_BOWL";
+import { HUMAN_THROWCATCH_GLOVE_CATCH } from "../lexicon/presets/HUMAN_THROWCATCH_GLOVE_CATCH";
+import { HUMAN_THROWCATCH_GRIDIRON_PASS } from "../lexicon/presets/HUMAN_THROWCATCH_GRIDIRON_PASS";
+import { HUMAN_THROWCATCH_GRIDIRON_SNAP } from "../lexicon/presets/HUMAN_THROWCATCH_GRIDIRON_SNAP";
+import { HUMAN_THROWCATCH_KICK_LEFT } from "../lexicon/presets/HUMAN_THROWCATCH_KICK_LEFT";
+import { HUMAN_THROWCATCH_KICK_RIGHT } from "../lexicon/presets/HUMAN_THROWCATCH_KICK_RIGHT";
+import { HUMAN_THROWCATCH_PITCH } from "../lexicon/presets/HUMAN_THROWCATCH_PITCH";
+import { HUMAN_THROWCATCH_PUSH_PASS } from "../lexicon/presets/HUMAN_THROWCATCH_PUSH_PASS";
+import { HUMAN_THROWCATCH_RUGBY_PASS } from "../lexicon/presets/HUMAN_THROWCATCH_RUGBY_PASS";
+import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "../lexicon/presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
+import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "../lexicon/presets/HUMAN_THROWCATCH_TWO_HAND_CATCH";
+import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../lexicon/presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
 import { HumanBallPlay as HumanBallPlaySource } from "../sport/internal/HumanBallPlay";
 import { ballSport as ballSportLaw } from "../sport/internal/ballSport";
 import { dribblePush as dribblePushLaw } from "../sport/internal/dribblePush";
@@ -12,18 +24,6 @@ import { release as releaseLaw } from "../throwing/internal/release";
 import { stageCatch as stageCatchLaw } from "../throwing/internal/stageCatch";
 import { stageDeflect as stageDeflectLaw } from "../throwing/internal/stageDeflect";
 import { throwObject as throwObjectLaw } from "../throwing/internal/throwObject";
-import { HUMAN_THROWCATCH_CRICKET_BOWL } from "./presets/HUMAN_THROWCATCH_CRICKET_BOWL";
-import { HUMAN_THROWCATCH_GLOVE_CATCH } from "./presets/HUMAN_THROWCATCH_GLOVE_CATCH";
-import { HUMAN_THROWCATCH_GRIDIRON_PASS } from "./presets/HUMAN_THROWCATCH_GRIDIRON_PASS";
-import { HUMAN_THROWCATCH_GRIDIRON_SNAP } from "./presets/HUMAN_THROWCATCH_GRIDIRON_SNAP";
-import { HUMAN_THROWCATCH_KICK_LEFT } from "./presets/HUMAN_THROWCATCH_KICK_LEFT";
-import { HUMAN_THROWCATCH_KICK_RIGHT } from "./presets/HUMAN_THROWCATCH_KICK_RIGHT";
-import { HUMAN_THROWCATCH_PITCH } from "./presets/HUMAN_THROWCATCH_PITCH";
-import { HUMAN_THROWCATCH_PUSH_PASS } from "./presets/HUMAN_THROWCATCH_PUSH_PASS";
-import { HUMAN_THROWCATCH_RUGBY_PASS } from "./presets/HUMAN_THROWCATCH_RUGBY_PASS";
-import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "./presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
-import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "./presets/HUMAN_THROWCATCH_TWO_HAND_CATCH";
-import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "./presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
 
 /**
  * Throwing, catching and kicking an object or a ball, and juggling.
@@ -79,10 +79,10 @@ import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "./presets/HUMAN_THROWCATCH_UNDE
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanBallPlay`: Read one ball's play from a placed performance and test it
+ * - `BallPlay`: Read one ball's play from a placed performance and test it
  *   against the gates a sport credits (a hoop, a goal mouth, a cup).
- * - `HumanSportThrow`: Throws, catches, kicks, jumps and runs of sport under
- *   their names, each a row of the shipped law that plans it.
+ * - `SportThrow`: Throws, catches, kicks, jumps and runs of sport under their
+ *   names, each a row of the shipped law that plans it.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -297,7 +297,7 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * The field push uses the FIH playing face and the ice push reads the puck's
    * radial dimension as well as the blade. The lacrosse scoop seats the ball in
    * the crosse, and the pass declares release on the same clock. The teaching
-   * sources are FIH 2026 짠2, IIHF 2026??7 짠짠10 and 13, and USA Lacrosse's Learn
+   * sources are FIH 2026 §2, IIHF 2026–27 §§10 and 13, and USA Lacrosse's Learn
    * the Basics. Phase shares, shaft inclination and default speed are
    * provisional film-staging values.
    */
@@ -482,9 +482,27 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * its engine flights, so the same prop's custody and travel are one
    * film-ordered log. `crossing` scans the displayed ball, the frame every
    * consumer renders, for the first passage through a gate toward its credited
-   * side.
+   * side. `opening` turns a placed prop's published `circular-aperture` (a
+   * hoop's `rimOpening`) into the gate a whole ball's centre crosses, the clear
+   * radius less the ball's; a grasp site such as the hoop's `rim`, a cup or a
+   * ball too wide for the opening is refused.
+   *
+   * @example
+   *   const gate = AutoMovieMotionHumanThrowCatch.BallPlay.opening(
+   *     hoop.affordance("rimOpening"),
+   *     hoopFrame,
+   *     ballRadius,
+   *   );
+   *   AutoMovieMotionHumanThrowCatch.BallPlay.crossing(
+   *     take,
+   *     "ball",
+   *     gate,
+   *     shotStart,
+   *     shotStart + 2,
+   *     sphereCentre,
+   *   );
    */
-  export import HumanBallPlay = HumanBallPlaySource;
+  export import BallPlay = HumanBallPlaySource;
 
   /**
    * Throws, catches, kicks, jumps and runs of sport under their names, each a
@@ -500,5 +518,5 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * planned, and the row says so; a high jump's arch over the bar is
    * `HumanGymnastics.fosburyFlop`.
    */
-  export import HumanSportThrow = HumanSportThrowSource;
+  export import SportThrow = HumanSportThrowSource;
 }

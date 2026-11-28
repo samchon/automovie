@@ -42,18 +42,20 @@ export function test_archetype_handsaw_handle_connection(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const gap = (
+  function gap(
     left: IAutoMoviePhysicalShape,
     right: IAutoMoviePhysicalShape,
-  ): number =>
-    AutoMovieEnginePhysics.physicalShapePairDistance(
+  ): number {
+    return AutoMovieEnginePhysics.physicalShapePairDistance(
       identity,
       left,
       identity,
       right,
     );
-  const near = (label: string, actual: number, expected: number): void =>
-    TestValidator.predicate(label, Math.abs(actual - expected) < 1e-9);
+  }
+  function near(label: string, actual: number, expected: number): void {
+    return TestValidator.predicate(label, Math.abs(actual - expected) < 1e-9);
+  }
   const vector = AutoMovieEngineVector3.create;
 
   for (const { params, seed } of cases) {
@@ -69,11 +71,11 @@ export function test_archetype_handsaw_handle_connection(): void {
     );
 
     const shapes = saw.shapes();
-    const shape = (id: string): IAutoMoviePhysicalShape => {
+    function shape(id: string): IAutoMoviePhysicalShape {
       const physical = shapes.find((candidate) => candidate.id === id);
       if (physical === undefined) throw new Error("Missing saw collider " + id);
       return physical;
-    };
+    }
     const handle = shape("handle");
     const blade = shape("blade");
     for (const id of ["heelFront", "heelBack"]) {

@@ -30,34 +30,34 @@ export namespace AutoMovieMotionHumanAuditTiming {
     const eps: number = 1e-9;
     spans.forEach(
       (span: IAutoMovieMotionHumanAuditTiming.ISpan, index: number): void => {
-        const say = (what: string): void => {
+        function say(what: string): void {
           out.push(`${index} ${span.name}: ${what}`);
-        };
+        }
         const D: number = span.plan.duration;
-        if (!(D > 0)) say(`duration ${D}`);
-        if (!(span.start <= span.entryTime + eps))
+        if (D <= 0) say(`duration ${D}`);
+        if (span.start > span.entryTime + eps)
           say(`entered at ${span.entryTime} before its start ${span.start}`);
-        if (!(span.entryTime <= span.end + eps))
+        if (span.entryTime > span.end + eps)
           say(`ends at ${span.end} before its entry ${span.entryTime}`);
-        if (!(span.end <= span.start + D + eps))
+        if (span.end > span.start + D + eps)
           say(`ends at ${span.end}, after its plan's ${span.start + D}`);
         const previous: IAutoMovieMotionHumanAuditTiming.ISpan | undefined =
           spans[index - 1];
-        if (previous !== undefined && !(previous.end <= span.entryTime + eps))
+        if (previous !== undefined && previous.end > span.entryTime + eps)
           say(`entered at ${span.entryTime} before ${previous.name} ends`);
         const names: Set<string> = new Set();
         for (const event of span.plan.events) {
-          if (!(event.share >= 0 && event.share <= 1))
+          if (event.share < 0 || event.share > 1)
             say(`event ${event.name} at share ${event.share}`);
           if (names.has(event.name)) say(`event ${event.name} twice`);
           names.add(event.name);
         }
         for (const c of span.plan.contacts)
-          if (!(c.from >= 0 && c.from <= c.to && c.to <= 1))
+          if (c.from < 0 || c.from > c.to || c.to > 1)
             say(`${c.kind} of ${c.part} from ${c.from} to ${c.to}`);
         for (const key of ["contact", "feigned"] as const) {
           const at: number | undefined = span.plan[key];
-          if (at !== undefined && !(at >= 0 && at <= D + eps))
+          if (at !== undefined && (at < 0 || at > D + eps))
             say(`${key} at ${at} s of ${D}`);
         }
         if (span.plan.contact !== undefined && span.plan.feigned !== undefined)
@@ -110,7 +110,7 @@ export namespace AutoMovieMotionHumanAuditTiming {
         out.push(`${span.name}: no event ${name}`);
         continue;
       }
-      if (last !== undefined && !(found.share >= last.share))
+      if (last !== undefined && found.share < last.share)
         out.push(
           `${span.name}: ${name} at share ${found.share} before ${last.name} at ${last.share}`,
         );

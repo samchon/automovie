@@ -25,3 +25,4 @@ Each measured interval yields one support inequality in its camera direction and
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The routine prepares one shared station chart and one support-pair query outside the trial loop. Its coordinate scratch is bounded by the admitted plane count and reused across station evaluations. Each cubic candidate is bounded by the Recovery span limit and the number of common rows. No generation mesh transfers on refusal.
+

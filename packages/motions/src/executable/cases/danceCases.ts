@@ -2,12 +2,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDance,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -52,7 +51,7 @@ export function danceCases(
       "boxStep",
     ] as IAutoMovieMotionHumanDance.Kind[]) {
       const name: string = `dance-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -80,33 +79,28 @@ export function danceCases(
       const beats: number[] = [];
       for (let k: number = 1; k <= 8; k++)
         beats.push(TouchVerdicts.event(performance, "a", `beat${k}`));
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return performance.bones("a", t).get(bone)!.worldPosition;
+      }
       const grid: number[] = [];
       for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 96)
         grid.push(t);
       // The film seconds where a measure has a strict local extreme.
-      const extremes = (
+      function extremes(
         measure: (t: number) => number,
         sign: DanceCasesExtremesSign,
-      ): number[] => {
+      ): number[] {
         const v: number[] = grid.map((t: number): number => sign * measure(t));
         const found: number[] = [];
         for (let i: number = 1; i + 1 < v.length; i++)
           if (v[i]! < v[i - 1]! && v[i]! <= v[i + 1]!) found.push(grid[i]!);
         return found;
-      };
+      }
       // The worst distance from each instant of `of` to its nearest found
       // instant; with nothing to place, none is near, so the reading is
       // infinite rather than the empty maximum's -Infinity.
-      const worst: (
-        found: readonly number[],
-        of: readonly number[],
-      ) => number = (
-        found: readonly number[],
-        of: readonly number[],
-      ): number =>
-        of.length === 0
+      function worst(found: readonly number[], of: readonly number[]): number {
+        return of.length === 0
           ? Infinity
           : Math.max(
               ...of.map((b: number): number =>
@@ -116,16 +110,17 @@ export function danceCases(
                 ),
               ),
             );
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
-      const timed = (label: string, value: number): void => {
+      function timed(label: string, value: number): void {
         verdicts.push({
           name: label,
           passed: value <= frame + 1e-9,
           detail: `${(value * 1000).toFixed(1)} ms (limit ${(frame * 1000).toFixed(1)} ms)`,
         });
-      };
+      }
       switch (kind) {
         case "bounce":
           timed(
@@ -137,7 +132,9 @@ export function danceCases(
           );
           break;
         case "sway": {
-          const x = (t: number): number => at(t, "hips").x;
+          function x(t: number): number {
+            return at(t, "hips").x;
+          }
           const found: number[] = [...extremes(x, 1), ...extremes(x, -1)];
           timed(
             "hips at a side within one frame of a beat",

@@ -1,9 +1,9 @@
 import type {
   AutoMovieRecoveryOperator,
-  IAutoMovieRecoveryCameraMapAdmissionOperation,
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapEstimate,
   IAutoMovieRecoveryCameraMapInput,
-  IAutoMovieRecoveryCameraSetObservationOperation,
+  IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
@@ -39,14 +39,14 @@ export function estimateRecoveryCameraMap(
   try {
     const probe: typeof options.cancelled = options.cancelled,
       observer: typeof options.onProgress = options.onProgress;
-    const cancelled: () => boolean = (): boolean => {
+    function cancelled(): boolean {
       callback = true;
       const requested: boolean = probe?.() === true;
       callback = false;
       return requested;
-    };
+    }
     if (cancelled()) throw cancellation;
-    const charts: ReturnType<IAutoMovieRecoveryCameraMapAdmissionOperation.Operation> =
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
       admitRecoveryCameraMap(input);
     const stable: IAutoMovieRecoveryCameraMapInput = {
       ...input,
@@ -66,18 +66,14 @@ export function estimateRecoveryCameraMap(
       ),
     };
     admitted = true;
-    const checkpoint: (
-      phase: string,
-      completed: number,
-      total: number,
-    ) => void = (phase: string, completed: number, total: number): void => {
+    function checkpoint(phase: string, completed: number, total: number): void {
       if (cancelled()) throw cancellation;
       callback = true;
       observer?.(phase, completed, total);
       callback = false;
       if (cancelled()) throw cancellation;
-    };
-    const observed: ReturnType<IAutoMovieRecoveryCameraSetObservationOperation.Operation> =
+    }
+    const observed: IAutoMovieRecoveryCameraSetObservation =
       observeRecoveryCameraSet(
         stable.views,
         stable.seedPolicy,
@@ -97,7 +93,8 @@ export function estimateRecoveryCameraMap(
     checkpoint("camera-map-ready", 1, 1);
     return {
       operator,
-      status: "partial",
+      success: true,
+      type: "partial",
       value,
       diagnostics: [
         value.status === "accepted-sparse-map"
@@ -111,12 +108,14 @@ export function estimateRecoveryCameraMap(
     if (error === cancellation && !callback)
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: [cancellation.message],
       };
     return {
       operator,
-      status: admitted || callback ? "failed" : "refused",
+      success: false,
+      type: admitted || callback ? "failed" : "refused",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

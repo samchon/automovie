@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -100,9 +103,12 @@ export function planEnvironmentRecovery(
     const impact: IAutoMovieMotionHumanImpulse = {
       kind: "impulse",
       subject: context.subject,
-      at: { bone: part, point: { x: 0, y: 0, z: 0 } },
+      at: { type: "bone", bone: part, point: { x: 0, y: 0, z: 0 } },
       seconds: context.start,
-      impulse: AutoMovieEngineVector3.scale(cue.direction, body.massModel.mass * cue.severity),
+      impulse: AutoMovieEngineVector3.scale(
+        cue.direction,
+        body.massModel.mass * cue.severity,
+      ),
     };
     reacted = perturb.plan({
       ...local,
@@ -210,7 +216,8 @@ function trip(
   const nearest: number = Math.min(
     ...reader.prop.shapes.map(
       (shape: IAutoMoviePhysicalShape): number =>
-        AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, ball, toe).distance,
+        AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, ball, toe)
+          .distance,
     ),
   );
   const heading: IAutoMovieVector3 = HumanFrame.forward(
@@ -237,7 +244,7 @@ function slip(
     HumanSupportFrame.contact(context, `${asked.foot}Foot`);
   if (
     !foot.planted ||
-    !(asked.coefficient >= 0) ||
+    asked.coefficient < 0 ||
     (asked.support === undefined
       ? surface.kind !== "ground"
       : surface.kind !== "prop" || surface.subject !== asked.support)

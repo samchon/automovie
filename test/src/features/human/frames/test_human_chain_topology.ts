@@ -9,12 +9,17 @@ import type { IAutoMovieHumanSegmentJoint } from "@automovie/interface";
  * different logical graph before an assembly can use stored course owners.
  *
  * Scenarios:
- * 1. A made three-joint graph retains its candidate by identity after offsets change.
- * 2. Missing, additional, duplicate and reparented joints are refused against that same made graph.
+ *
+ * 1. A made three-joint graph retains its candidate by identity after offsets
+ *    change.
+ * 2. Missing, additional, duplicate and reparented joints are refused against that
+ *    same made graph.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual boundary owner and observes returned identity and refusals for every malformed graph, without building a person.
  * @evidence contracts/development/testing.md#independent-expectations Three literal name/parent pairs define the graph; changing membership or one parent is a graph mismatch by definition.
- * @evidence contracts/development/common.md#meaningful-documentation Changing offsets retains the supplied topology object. Missing, extra, duplicate and reparented joints fail against the same three-joint reference graph.
+ * @evidence contracts/development/testing.md#distinguishing-cases Retains the valid offset change beside four independent malformed inputs and collects every finding before failing.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on three made records; it reads no reference, loft or whole figure and launches no process.
+ * @evidence contracts/development/common.md#meaningful-documentation States the accepted variation and the numbered graph admission scenarios.
  */
 export function test_human_chain_topology(): void {
   const reference: IAutoMovieHumanSegmentJoint[] = [
@@ -28,12 +33,19 @@ export function test_human_chain_topology(): void {
     },
   ];
   const candidate: IAutoMovieHumanSegmentJoint[] = reference.map(
-    (joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => ({ ...joint, offset: [2, 3, 4] }),
+    (joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => ({
+      ...joint,
+      offset: [2, 3, 4],
+    }),
   );
   const failures: string[] = [];
   if (AutoMovieHumanChainTopology.admit(reference, candidate) !== candidate)
     failures.push("valid graph did not retain its candidate");
-  const cases: { name: string; chain: IAutoMovieHumanSegmentJoint[]; message: string }[] = [
+  const cases: {
+    name: string;
+    chain: IAutoMovieHumanSegmentJoint[];
+    message: string;
+  }[] = [
     { name: "missing", chain: candidate.slice(0, 2), message: "missing child" },
     {
       name: "additional",

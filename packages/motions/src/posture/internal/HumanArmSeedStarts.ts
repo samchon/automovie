@@ -19,9 +19,9 @@ export function HumanArmSeedStarts(
   guesses: readonly (readonly number[])[] | undefined,
   rest: readonly (readonly number[])[],
 ): number[][][] {
-  const copy: (q: readonly (readonly number[])[]) => number[][] = (
-    q: readonly (readonly number[])[],
-  ): number[][] => q.map((v: readonly number[]): number[] => [...v]);
+  function copy(q: readonly (readonly number[])[]): number[][] {
+    return q.map((v: readonly number[]): number[] => [...v]);
+  }
   return [
     ...(given === undefined ? [] : [copy(given)]),
     ...(guesses === undefined ? [] : [copy(guesses)]),

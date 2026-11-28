@@ -49,14 +49,18 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
   const fade: number = HumanSegment.FADE;
   const cut: number = 1;
   const epsilon: number = 1e-5;
-  const read = (seconds: number): IAutoMoviePose =>
-    HumanSegmentOverlay.overlaid(person, base, seconds).pose;
-  const angle = (pose: IAutoMoviePose, bone: AutoMovieHumanoidBone): number =>
-    pose.joints.find((joint) => joint.bone === bone)?.flexion ?? 0;
-  const index = (pose: IAutoMoviePose): number =>
-    angle(pose, "rightIndexProximal");
-  const ring = (pose: IAutoMoviePose): number =>
-    angle(pose, "rightRingProximal");
+  function read(seconds: number): IAutoMoviePose {
+    return HumanSegmentOverlay.overlaid(person, base, seconds).pose;
+  }
+  function angle(pose: IAutoMoviePose, bone: AutoMovieHumanoidBone): number {
+    return pose.joints.find((joint) => joint.bone === bone)?.flexion ?? 0;
+  }
+  function index(pose: IAutoMoviePose): number {
+    return angle(pose, "rightIndexProximal");
+  }
+  function ring(pose: IAutoMoviePose): number {
+    return angle(pose, "rightRingProximal");
+  }
 
   function overlay(
     ordinal: number,

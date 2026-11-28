@@ -24,11 +24,7 @@ export function measureCubicCurveLength64(
   subdivisions: number = 1,
 ): IAutoMovieCurveLengthMeasurement64 {
   assertCurve64(curve);
-  if (
-    !Number.isSafeInteger(subdivisions) ||
-    subdivisions < 1 ||
-    subdivisions > 1024
-  )
+  if (subdivisions < 1 || subdivisions > 1024)
     throw new Error("Cubic length subdivisions must be an integer in [1,1024]");
   const measured: IAutoMovieCurveLengthQuadrature64.IMeasureResult =
     AutoMovieEngineCurveLengthQuadrature64.measure(
@@ -38,7 +34,7 @@ export function measureCubicCurveLength64(
         ): [
           readonly {
             /*
-             * Original finite closed parameter interval, admitted by the
+             * Original closed parameter interval, admitted by the
              * caller.
              */
             domain: IAutoMovieMeasureCurveLength64.IPieces[number]["domain"];
@@ -59,13 +55,14 @@ export function measureCubicCurveLength64(
             /*
              * The unchanged original Bernstein derivative component in local t.
              */
-            const component: (axis: number) => number = (
-              axis: number,
-            ): number =>
-              3 *
-              (s * s * (p[1][axis]! - p[0][axis]!) +
-                2 * s * t * (p[2][axis]! - p[1][axis]!) +
-                t * t * (p[3][axis]! - p[2][axis]!));
+            function component(axis: number): number {
+              return (
+                3 *
+                (s * s * (p[1][axis]! - p[0][axis]!) +
+                  2 * s * t * (p[2][axis]! - p[1][axis]!) +
+                  t * t * (p[3][axis]! - p[2][axis]!))
+              );
+            }
             return [component(0), component(1), component(2)];
           },
         }),
@@ -73,7 +70,8 @@ export function measureCubicCurveLength64(
       subdivisions,
       false,
     );
-  if (!Number.isFinite(measured.fineMm) || !Number.isFinite(measured.coarseMm))
+  // Detects overflow of this code's own integration, not an invalid input.
+  if (measured.fineMm === Infinity || measured.coarseMm === Infinity)
     throw new Error("Cubic speed integration overflow");
   return {
     lengthMm: measured.fineMm,

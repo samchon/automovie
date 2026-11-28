@@ -1,18 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  staggerCaptureDistance
-} from "../../../../../packages/motions/src/reaction/internal/staggerCaptureDistance";
-import {
-  staggerNearest
-} from "../../../../../packages/motions/src/reaction/internal/staggerNearest";
-import {
-  staggerShift
-} from "../../../../../packages/motions/src/reaction/internal/staggerShift";
-import {
-  staggerSwingBow
-} from "../../../../../packages/motions/src/reaction/internal/staggerSwingBow";
 import { TestValidator } from "@nestia/e2e";
 
+import { staggerCaptureDistance } from "../../../../../packages/motions/src/reaction/internal/staggerCaptureDistance";
+import { staggerNearest } from "../../../../../packages/motions/src/reaction/internal/staggerNearest";
+import { staggerShift } from "../../../../../packages/motions/src/reaction/internal/staggerShift";
+import { staggerSwingBow } from "../../../../../packages/motions/src/reaction/internal/staggerSwingBow";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -128,15 +120,17 @@ function scenario_test_motions_reaction_stagger_capture_distance(): void {
 }
 
 /** A rectangle on the floor, its x and z ranges. */
-const rectangle = (
+function rectangle(
   x: readonly [number, number],
   z: readonly [number, number],
-): IAutoMovieVector3[] => [
-  { x: x[0], y: 0, z: z[0] },
-  { x: x[1], y: 0, z: z[0] },
-  { x: x[1], y: 0, z: z[1] },
-  { x: x[0], y: 0, z: z[1] },
-];
+): IAutoMovieVector3[] {
+  return [
+    { x: x[0], y: 0, z: z[0] },
+    { x: x[1], y: 0, z: z[0] },
+    { x: x[1], y: 0, z: z[1] },
+    { x: x[0], y: 0, z: z[1] },
+  ];
+}
 
 /** The standing sole, a unit square. */
 const STANDING: IAutoMovieVector3[] = rectangle([0, 1], [0, 1]);
@@ -210,13 +204,12 @@ function scenario_test_motions_reaction_stagger_swing_bow(): void {
  *
  * Scenarios:
  *
- * 1. Compare the residual series and its additive fallbacks. Preserve an
- *    interior point and project exterior points to the nearest square edge or
- *    corner.
+ * 1. Compare the residual series and its additive fallbacks. Preserve an interior
+ *    point and project exterior points to the nearest square edge or corner.
  * 2. Compare zero, one, two and many capture steps for a fixed pendulum. Each
  *    successive step contributes less.
- * 3. Calculate the swing bow at half and quarter progress. Check separated
- *    soles, zero bow profile, the smaller side and the cap.
+ * 3. Calculate the swing bow at half and quarter progress. Check separated soles,
+ *    zero bow profile, the smaller side and the cap.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish balance, step capture and foot clearance.
  * @evidence contracts/development/testing.md#behavioral-verification Three fixtures test residual accumulation, the support polygon, the capture model and the swing bow selector.

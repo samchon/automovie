@@ -1,8 +1,10 @@
-import { AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieMotionHumanThrowObjectLaunch,
@@ -10,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { catchObject } from "../../throwing/internal/catchObject";
 import { readThrowObjectLaunch } from "../../throwing/internal/readThrowObjectLaunch";
 import { throwObject } from "../../throwing/internal/throwObject";
@@ -92,7 +95,7 @@ export function throwCases(
           }).node,
         ],
       };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "throw",
           [
@@ -116,8 +119,15 @@ export function throwCases(
       const held: number = FamilyCaseKit.event(performance, "held", "b");
 
       // The displayed launch: the grip socket and its velocity at release.
-      const grip = (seconds: number): IAutoMovieVector3 =>
-        motionCaseSocket(who.body, performance, "a", seconds, "gripRight");
+      function grip(seconds: number): IAutoMovieVector3 {
+        return motionCaseSocket(
+          who.body,
+          performance,
+          "a",
+          seconds,
+          "gripRight",
+        );
+      }
       const h: number = 1 / 240;
       const from: IAutoMovieVector3 = grip(release);
       const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -143,10 +153,11 @@ export function throwCases(
         caught.plan.offers;
       if (offer?.family !== "catchObject")
         throw new Error("The catch's plan offers no object path");
-      const object = (seconds: number): IAutoMovieVector3 =>
-        offer.object(seconds - caught.start);
-      const palmGap = (seconds: number): number =>
-        Math.max(
+      function object(seconds: number): IAutoMovieVector3 {
+        return offer.object(seconds - caught.start);
+      }
+      function palmGap(seconds: number): number {
+        return Math.max(
           ...(["palmLeft", "palmRight"] as const).map((name) =>
             Math.abs(
               AutoMovieEngineVector3.length(
@@ -158,6 +169,7 @@ export function throwCases(
             ),
           ),
         );
+      }
       let kept: number = 0;
       for (let t: number = contact; t <= held + 1e-9; t += 1 / 24)
         kept = Math.max(kept, palmGap(t));

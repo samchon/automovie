@@ -25,7 +25,7 @@ import { resolvePerformShotTarget } from "./resolvePerformShotTarget";
  *   and a non-relative destination that resolves at the action's start and
  *   leaves each staged actor horizontal travel, since a vertical-only move is
  *   not a walk.
- * - `launch`: a positive finite speed, an `onHit` force in `[0, 1]`, a staged
+ * - `launch`: a positive speed, an `onHit` force in `[0, 1]`, a staged
  *   projectile that is not one of the launching actors, an aim that resolves
  *   and is not the projectile itself; `onHit` needs a node or bone aim naming a
  *   staged scene node, because a point or group identifies no struck actor and
@@ -111,16 +111,16 @@ export function gatePerformShotStageAction(
       return;
     }
     case "launch": {
-      if (!(action.speed > 0))
+      if (action.speed <= 0)
         out.push(
           "range",
           `${path}.speed`,
-          `a launch speed must be a finite number > 0 m/s, but was ${describeInvalidValue(action.speed)}`,
+          `a launch speed must be > 0 m/s, but was ${describeInvalidValue(action.speed)}`,
           action.speed,
         );
       if (
         action.onHit !== undefined &&
-        !(action.onHit.force >= 0 && action.onHit.force <= 1)
+        (action.onHit.force < 0 || action.onHit.force > 1)
       )
         out.push(
           "range",
@@ -200,7 +200,7 @@ export function gatePerformShotStageAction(
       out.nonEmpty(`${path}.clip`, action.clip, "enact clip id");
       return;
     case "react":
-      if (!(action.force >= 0 && action.force <= 1))
+      if (action.force < 0 || action.force > 1)
         out.push(
           "range",
           `${path}.force`,
@@ -217,7 +217,7 @@ export function gatePerformShotStageAction(
       });
       return;
     case "emote":
-      if (!(action.intensity >= 0 && action.intensity <= 1))
+      if (action.intensity < 0 || action.intensity > 1)
         out.push(
           "range",
           `${path}.intensity`,

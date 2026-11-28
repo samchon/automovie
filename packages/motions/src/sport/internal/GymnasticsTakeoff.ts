@@ -13,8 +13,8 @@ import type {
 import { jump } from "../../actions/internal/jump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "./GymnasticsFlight";
-import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 import { GymnasticsTakeoffData } from "./GymnasticsTakeoffData";
+import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 
 /*
  * Plan a take-off at the velocity a law asks for.
@@ -46,10 +46,8 @@ export function GymnasticsTakeoff(
     y: root.y + 0.55 * context.body.measure.stature,
     z: root.z,
   });
-  const apexOf: (velocity: IAutoMovieVector3) => number = (
-    velocity: IAutoMovieVector3,
-  ): number => {
-    if (!(velocity.y > 0))
+  function apexOf(velocity: IAutoMovieVector3): number {
+    if (velocity.y <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "launch",
@@ -58,7 +56,7 @@ export function GymnasticsTakeoff(
         fix: "aim the flight higher",
       });
     return (velocity.y * velocity.y) / (2 * AutoMovieEngineGravity.STANDARD);
-  };
+  }
   let apex: number = apexOf(first);
   const guess: number = (2 * first.y) / AutoMovieEngineGravity.STANDARD;
   let to: IAutoMovieVector3 = {
@@ -66,12 +64,12 @@ export function GymnasticsTakeoff(
     y: 0,
     z: root.z + first.z * guess,
   };
-  const at: (plan: IAutoMovieMotionHumanActionPlan, event: string) => number = (
-    plan: IAutoMovieMotionHumanActionPlan,
-    event: string,
-  ): number =>
-    (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === event)
-      ?.share ?? 0) * plan.duration;
+  function at(plan: IAutoMovieMotionHumanActionPlan, event: string): number {
+    return (
+      (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === event)
+        ?.share ?? 0) * plan.duration
+    );
+  }
 
   let taken: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff | undefined;
   for (let pass: number = 0; pass <= GymnasticsTakeoffData.PASSES; pass++) {

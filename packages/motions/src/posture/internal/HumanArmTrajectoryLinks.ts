@@ -1,5 +1,8 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -65,8 +68,14 @@ export function HumanArmTrajectoryLinks(
       HumanArmTrajectoryLinks.origins(placed)[link.owner];
     for (const probe of link.probes) {
       const p: IAutoMovieVector3 = placed.probes[probe]![0];
-      link.radius = Math.max(link.radius, AutoMovieEngineVector3.distance(p, link.centre));
-      link.reach = Math.max(link.reach, AutoMovieEngineVector3.distance(p, origin));
+      link.radius = Math.max(
+        link.radius,
+        AutoMovieEngineVector3.distance(p, link.centre),
+      );
+      link.reach = Math.max(
+        link.reach,
+        AutoMovieEngineVector3.distance(p, origin),
+      );
     }
     for (const solid of link.solids)
       for (const p of solid.points)
@@ -154,9 +163,13 @@ export namespace HumanArmTrajectoryLinks {
   ): Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> {
     const out: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> = new Map();
     for (const shape of S.colliders(frame, placed)) {
-      let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = out.get(shape.part);
+      let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = out.get(
+        shape.part,
+      );
       if (list === undefined) out.set(shape.part, (list = []));
-      list.push(AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape));
+      list.push(
+        AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape),
+      );
     }
     return out;
   }
@@ -202,7 +215,10 @@ export namespace HumanArmTrajectoryLinks {
     const first: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
       steps[0]?.solids.get(part) ?? [];
     return first.map(
-      (_: AutoMovieEnginePhysicsGjkTypes.ISolid, i: number): AutoMovieEnginePhysicsGjkTypes.ISolid => {
+      (
+        _: AutoMovieEnginePhysicsGjkTypes.ISolid,
+        i: number,
+      ): AutoMovieEnginePhysicsGjkTypes.ISolid => {
         const points: IAutoMovieVector3[] = [];
         let radius: number = 0;
         for (const step of steps) {
@@ -259,12 +275,13 @@ export namespace HumanArmTrajectoryLinks {
         reach = Math.max(reach, AutoMovieEngineVector3.distance(point, pivot));
       const radius: number =
         solid.radius + ((reach + first.radius) * angle * angle) / 8;
-      const bound: AutoMovieEnginePhysicsGjkTypes.IBound = AutoMovieEnginePhysics.physicalShapeGjk(
-        { points: solid.points, radius },
-        obstacle,
-        margin > -(radius + obstacle.radius) ? margin : undefined,
-      );
-      if (!(bound.lower >= margin)) return false;
+      const bound: AutoMovieEnginePhysicsGjkTypes.IBound =
+        AutoMovieEnginePhysics.physicalShapeGjk(
+          { points: solid.points, radius },
+          obstacle,
+          margin > -(radius + obstacle.radius) ? margin : undefined,
+        );
+      if (bound.lower < margin) return false;
     }
     return true;
   }

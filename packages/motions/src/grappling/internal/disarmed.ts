@@ -79,9 +79,9 @@ export namespace disarmed {
     const placed: IAutoMovieMotionHumanPlacedAction = context.action(
       context.params.of,
     );
-    const instant: (name: string) => number | undefined = (
-      name: string,
-    ): number | undefined => disarmed.instant(placed, name);
+    function instant(name: string): number | undefined {
+      return disarmed.instant(placed, name);
+    }
     const taken: number | undefined = instant("taken");
     const gripped: number | undefined = instant("gripped");
     if (

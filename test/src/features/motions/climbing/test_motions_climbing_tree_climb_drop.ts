@@ -3,20 +3,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
-import {
-  treeClimbDrop
-} from "../../../../../packages/motions/src/climbing/treeClimb/treeClimbDrop";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { treeClimbDrop } from "../../../../../packages/motions/src/climbing/treeClimb/treeClimbDrop";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -84,9 +76,12 @@ export async function test_motions_climbing_tree_climb_drop(): Promise<void> {
     source,
     0,
   );
-  const seconds = (name: string): number =>
-    plan.events.find((event): boolean => event.name === name)!.share *
-    plan.duration;
+  function seconds(name: string): number {
+    return (
+      plan.events.find((event): boolean => event.name === name)!.share *
+      plan.duration
+    );
+  }
   const release: number = seconds("release");
   const touchdown: number = seconds("touchdown");
   plan.prepare?.();

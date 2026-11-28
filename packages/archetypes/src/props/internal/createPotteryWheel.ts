@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypePotteryWheel } from "../AutoMovieArchetypePotteryWheel";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypePotteryWheel } from "../AutoMovieArchetypePotteryWheel";
 
 /*
  * A potter's wheel: a wheel head turning on a stand, with a form of clay thrown

@@ -29,16 +29,19 @@ export function measureSurfaceGlide(
     surface.normal,
     1 / normalLength,
   );
-  const tangent = (forward: IAutoMovieVector3): IAutoMovieVector3 => {
+  function tangent(forward: IAutoMovieVector3): IAutoMovieVector3 {
     const projected: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       forward,
-      AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(forward, normal)),
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(forward, normal),
+      ),
     );
     const length: number = AutoMovieEngineVector3.length(projected);
-    if (!(length > 1e-9))
+    if (length <= 1e-9)
       throw new RangeError("the equipment must point along the glide plane");
     return AutoMovieEngineVector3.scale(projected, 1 / length);
-  };
+  }
   const bisector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     tangent(before.forward),
     tangent(after.forward),
@@ -50,7 +53,10 @@ export function measureSurfaceGlide(
     bisector,
     1 / bisectorLength,
   );
-  const right: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, forward);
+  const right: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    normal,
+    forward,
+  );
   const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     after.point,
     before.point,
@@ -58,6 +64,9 @@ export function measureSurfaceGlide(
   return {
     along: AutoMovieEngineVector3.dot(displacement, forward),
     across: AutoMovieEngineVector3.dot(displacement, right),
-    gap: AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(after.point, surface.point), normal),
+    gap: AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(after.point, surface.point),
+      normal,
+    ),
   };
 }

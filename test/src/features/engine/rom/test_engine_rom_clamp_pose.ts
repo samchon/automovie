@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import {
   IAutoMovieAngleRange,
   IAutoMovieBone,
@@ -24,13 +22,12 @@ const REST: IAutoMovieTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: { x: 1, y: 1, z: 1 },
 };
-const bone: (
+function bone(
   name: IAutoMovieBone["bone"],
   constraint: IAutoMovieJointConstraint | null,
-) => IAutoMovieBone = (
-  name: IAutoMovieBone["bone"],
-  constraint: IAutoMovieJointConstraint | null,
-): IAutoMovieBone => ({ bone: name, parent: null, rest: REST, constraint });
+): IAutoMovieBone {
+  return { bone: name, parent: null, rest: REST, constraint };
+}
 
 // leftLowerArm carries an explicit override; leftHand falls back to the
 // default table; hips has no constraint anywhere (pass-through).
@@ -101,11 +98,13 @@ export function test_engine_rom_clamp_pose(): void {
       { bone: "hips", flexion: 999, abduction: null, twist: null },
     ],
   };
-  const out: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(pose, SKELETON);
-  const byBone: (b: string) => IAutoMovieJointPose = (
-    b: string,
-  ): IAutoMovieJointPose =>
-    out.joints.find((j: IAutoMovieJointPose): boolean => j.bone === b)!;
+  const out: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(
+    pose,
+    SKELETON,
+  );
+  function byBone(b: string): IAutoMovieJointPose {
+    return out.joints.find((j: IAutoMovieJointPose): boolean => j.bone === b)!;
+  }
 
   // 1. override
   TestValidator.predicate(
@@ -175,9 +174,13 @@ export function test_engine_rom_clamp_pose(): void {
         }),
       ),
     };
-    const once: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(wild, SKELETON);
+    const once: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(
+      wild,
+      SKELETON,
+    );
     fixed &&=
-      JSON.stringify(AutoMovieEngineKinematics.clampPose(once, SKELETON)) === JSON.stringify(once);
+      JSON.stringify(AutoMovieEngineKinematics.clampPose(once, SKELETON)) ===
+      JSON.stringify(once);
     changed &&= JSON.stringify(once.joints) !== JSON.stringify(wild.joints);
   }
   TestValidator.predicate("clamping is idempotent", fixed);
@@ -185,18 +188,17 @@ export function test_engine_rom_clamp_pose(): void {
 }
 
 /** The angles of a joint, in the order flexion, abduction, twist. */
-const angles: (joint: IAutoMovieJointPose) => (number | null)[] = (
-  joint: IAutoMovieJointPose,
-): (number | null)[] => [joint.flexion, joint.abduction, joint.twist];
+function angles(joint: IAutoMovieJointPose): (number | null)[] {
+  return [joint.flexion, joint.abduction, joint.twist];
+}
 
 /** A pose of the rig "current-rig" with the given root and joints. */
-const pose: (
-  joints: IAutoMovieJointPose[],
-  root?: IAutoMovieTransform | null,
-) => IAutoMoviePose = (
+function pose(
   joints: IAutoMovieJointPose[],
   root: IAutoMovieTransform | null = REST,
-): IAutoMoviePose => ({ skeleton: "current-rig", root, joints });
+): IAutoMoviePose {
+  return { skeleton: "current-rig", root, joints };
+}
 
 /**
  * Scenarios 6 and 7: the first duplicate wins and the prepared clamp is
@@ -229,7 +231,10 @@ function duplicates(): void {
     { bone: "leftLowerArm", flexion: -40, abduction: -3, twist: 10 },
     { bone: "leftLowerArm", flexion: 4, abduction: null, twist: null },
   ]);
-  const out: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(input, skeleton);
+  const out: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(
+    input,
+    skeleton,
+  );
   TestValidator.equals(
     "the first constraint, record by record",
     [0, 2, 3].map((index: number): (number | null)[] =>
@@ -303,10 +308,11 @@ function boundsRead(): void {
     { bone: "leftLowerArm", flexion: 35, abduction: null, twist: null },
     { bone: "leftLowerArm", flexion: -40, abduction: null, twist: null },
   ]);
-  const read: () => (number | null)[] = (): (number | null)[] =>
-    AutoMovieEngineKinematics.clampPose(input, skeleton).joints.map(
+  function read(): (number | null)[] {
+    return AutoMovieEngineKinematics.clampPose(input, skeleton).joints.map(
       (joint: IAutoMovieJointPose): number | null => joint.flexion,
     );
+  }
   const before: (number | null)[] = read();
   range.min = -4;
   range.max = 7;
@@ -333,15 +339,13 @@ function axesOrder(): void {
     twist: { min: -90, max: 90 },
     swingTwist: { twist: { min: -15, max: 15 } },
   };
-  const withAxes: (
+  function withAxes(
     name: IAutoMovieBone["bone"],
     constraint: IAutoMovieJointConstraint | null,
     axes: IAutoMovieJointAxes,
-  ) => IAutoMovieBone = (
-    name: IAutoMovieBone["bone"],
-    constraint: IAutoMovieJointConstraint | null,
-    axes: IAutoMovieJointAxes,
-  ): IAutoMovieBone => ({ ...bone(name, constraint), axes });
+  ): IAutoMovieBone {
+    return { ...bone(name, constraint), axes };
+  }
   const ordered: IAutoMovieSkeleton = {
     id: "current-rig",
     bones: [
@@ -359,11 +363,13 @@ function axesOrder(): void {
   TestValidator.predicate(
     "malformed axes fail in input order",
     throwsError(
-      (): IAutoMoviePose => AutoMovieEngineKinematics.clampPose(pose([spine, chest]), ordered),
+      (): IAutoMoviePose =>
+        AutoMovieEngineKinematics.clampPose(pose([spine, chest]), ordered),
       "axes.flexion",
     ) &&
       throwsError(
-        (): IAutoMoviePose => AutoMovieEngineKinematics.clampPose(pose([chest, spine]), ordered),
+        (): IAutoMoviePose =>
+          AutoMovieEngineKinematics.clampPose(pose([chest, spine]), ordered),
         "axes.abduction",
       ),
   );
@@ -383,6 +389,7 @@ function axesOrder(): void {
       ],
     }).joints[0] === hips &&
       AutoMovieEngineKinematics.clampPose(empty, ordered).root === empty.root &&
-      AutoMovieEngineKinematics.clampPose(pose([], null), ordered).root === null,
+      AutoMovieEngineKinematics.clampPose(pose([], null), ordered).root ===
+        null,
   );
 }

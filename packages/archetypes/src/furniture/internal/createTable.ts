@@ -1,16 +1,12 @@
-import { AutoMovieArchetypeTable } from "../AutoMovieArchetypeTable";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTable } from "../AutoMovieArchetypeTable";
 import "../constants/TABLE_BANDS";
+import { TableRecipe } from "./TableRecipe";
 
 /*
  * A table: a dining table, a desk, a counter, a coffee table, a raised bar
@@ -32,28 +28,26 @@ import "../constants/TABLE_BANDS";
 export function createTable(
   params: AutoMovieArchetypeTable.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTable.Affordance, AutoMovieArchetypeTable.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeTable.Affordance,
+  AutoMovieArchetypeTable.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension>(
       "table",
-      AutoMovieArchetypeTable.UNITS,
+      TableRecipe.UNITS,
       seed,
       params,
     );
-  const kind: AutoMovieArchetypeTable.Kind = ArchetypeDraw.choice(
-    "table",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeTable.KINDS,
-  );
-  const d: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> = draw.dimensions(
-    AutoMovieArchetypeTable.BANDS[kind],
-    AutoMovieArchetypeTable.BANDS,
-  );
+  const kind: AutoMovieArchetypeTable.Kind = params.kind;
+  const d: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> =
+    draw.dimensions(TableRecipe.BANDS[kind], TableRecipe.BANDS);
   // A service counter's length and a pupil desk's height are one of the sizes their sheets list, never a value between two.
-  const size: {
-    figures: Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>;
-  } = draw.model("size", params.size, AutoMovieArchetypeTable.SIZES[kind]);
+  const size: ICreateTableSize = draw.model(
+    "size",
+    params.size,
+    TableRecipe.SIZES[kind],
+  );
   const sized: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> = {
     ...d,
     ...size.figures,
@@ -70,7 +64,7 @@ export function createTable(
     name: NAMES[kind],
     draw,
   });
-  const slab: number = kind === "pupilDesk" ? AutoMovieArchetypeTable.PUPIL_TOP : 0.04;
+  const slab: number = kind === "pupilDesk" ? TableRecipe.PUPIL_TOP : 0.04;
   builder.box(
     "top",
     AutoMovieEngineVector3.create(length, slab, depth),
@@ -79,8 +73,8 @@ export function createTable(
   );
   if (kind === "altar") {
     // Two pedestals under the top's ends, each standing the legs' inset in from its end.
-    const wide: number = length * AutoMovieArchetypeTable.ALTAR_PEDESTAL.width;
-    const deep: number = depth * AutoMovieArchetypeTable.ALTAR_PEDESTAL.depth;
+    const wide: number = length * TableRecipe.ALTAR_PEDESTAL.width;
+    const deep: number = depth * TableRecipe.ALTAR_PEDESTAL.depth;
     for (const [name, sx] of [
       ["pedestal-left", 1],
       ["pedestal-right", -1],
@@ -89,7 +83,7 @@ export function createTable(
         name,
         AutoMovieEngineVector3.create(wide, height - slab, deep),
         AutoMovieEngineVector3.create(
-          sx * (length / 2 - AutoMovieArchetypeTable.LEG_INSET - wide / 2),
+          sx * (length / 2 - TableRecipe.LEG_INSET - wide / 2),
           (height - slab) / 2,
           0,
         ),
@@ -101,7 +95,7 @@ export function createTable(
     kind === "serviceCounter"
   ) {
     const overhang: number =
-      kind === "bar" ? KNEE : AutoMovieArchetypeTable.COUNTER_OVERHANG;
+      kind === "bar" ? KNEE : TableRecipe.COUNTER_OVERHANG;
     builder.box(
       "base",
       AutoMovieEngineVector3.create(length, height - slab, depth - overhang),
@@ -117,16 +111,16 @@ export function createTable(
     ] as const)
       builder.rod(
         name,
-        AutoMovieArchetypeTable.LEG_RADIUS,
+        TableRecipe.LEG_RADIUS,
         AutoMovieEngineVector3.create(
-          sx * (length / 2 - AutoMovieArchetypeTable.LEG_INSET),
+          sx * (length / 2 - TableRecipe.LEG_INSET),
           0,
-          sz * (depth / 2 - AutoMovieArchetypeTable.LEG_INSET),
+          sz * (depth / 2 - TableRecipe.LEG_INSET),
         ),
         AutoMovieEngineVector3.create(
-          sx * (length / 2 - AutoMovieArchetypeTable.LEG_INSET),
+          sx * (length / 2 - TableRecipe.LEG_INSET),
           height - slab,
-          sz * (depth / 2 - AutoMovieArchetypeTable.LEG_INSET),
+          sz * (depth / 2 - TableRecipe.LEG_INSET),
         ),
         { color: "#a9825a" },
       );
@@ -134,7 +128,9 @@ export function createTable(
   builder.affordance({
     id: "top",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, height, 0),
+    ),
     extent: null,
     width: length,
     depth,
@@ -142,7 +138,9 @@ export function createTable(
   builder.affordance({
     id: "stack",
     kind: "stack-top",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, height, 0),
+    ),
     extent: [
       AutoMovieEngineVector3.create(-length / 2, 0, -depth / 2),
       AutoMovieEngineVector3.create(length / 2, 0, -depth / 2),
@@ -162,7 +160,11 @@ export function createTable(
       id,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((x * length) / 2, height, (z * depth) / 2),
+        AutoMovieEngineVector3.create(
+          (x * length) / 2,
+          height,
+          (z * depth) / 2,
+        ),
         AutoMovieEngineVector3.create(0, 1, 0),
         AutoMovieEngineVector3.create(z, 0, -x),
       ),
@@ -192,3 +194,7 @@ const NAMES: Readonly<Record<AutoMovieArchetypeTable.Kind, string>> = {
  * 12 in (305 mm) for a 42 in counter.
  */
 const KNEE: number = 0.305;
+
+interface ICreateTableSize {
+  figures: Readonly<Partial<Record<AutoMovieArchetypeTable.Dimension, number>>>;
+}

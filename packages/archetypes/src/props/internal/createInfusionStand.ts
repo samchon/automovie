@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeInfusionStand } from "../AutoMovieArchetypeInfusionStand";
-import type { AutoMovieArchetype } from "../../core/index";
 import { MobilityAidConstruction } from "./MobilityAidConstruction";
-
 
 /*
  * A mobile infusion stand with a tube grip and a top bag hook.

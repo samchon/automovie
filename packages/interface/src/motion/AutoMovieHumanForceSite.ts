@@ -7,10 +7,33 @@ import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegio
  * a named bone's local frame, measured in metres.
  */
 export type AutoMovieHumanForceSite =
-  | AutoMovieHumanoidRegion
-  | {
-      /** Bone carrying the force application point. */
-      bone: AutoMovieHumanoidBone;
-      /** Force application point in that bone's local frame, metres. */
-      point: IAutoMovieVector3;
-    };
+  | AutoMovieHumanForceSite.IRegion
+  | AutoMovieHumanForceSite.IBonePoint;
+
+export namespace AutoMovieHumanForceSite {
+  export type Input =
+    | AutoMovieHumanForceSite
+    | AutoMovieHumanoidRegion
+    | ILegacyBonePoint;
+
+  export interface IRegion {
+    type: "region";
+    region: AutoMovieHumanoidRegion;
+    bone?: never;
+    point?: never;
+  }
+
+  export interface IBonePoint {
+    type: "bone";
+    bone: AutoMovieHumanoidBone;
+    point: IAutoMovieVector3;
+    region?: never;
+  }
+
+  export interface ILegacyBonePoint {
+    type?: never;
+    bone: AutoMovieHumanoidBone;
+    point: IAutoMovieVector3;
+    region?: never;
+  }
+}

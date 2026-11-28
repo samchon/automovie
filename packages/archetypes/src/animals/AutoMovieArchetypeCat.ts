@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { type createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { createCat as createCatImplementation } from "./cat/createCat";
+import { type createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Cat. */
 export namespace AutoMovieArchetypeCat {
@@ -18,10 +18,13 @@ export namespace AutoMovieArchetypeCat {
    * @returns The independent untacked quadruped model.
    * @throws {AutoMovieArchetypeRefusal} For unsupported mass or timing values.
    */
-  export function create(params?: AutoMovieArchetypeCat.IParams, seed?: number): AutoMovieArchetype<
-  createCohortQuadruped.Affordance,
-  AutoMovieArchetypeQuadrupedBody.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeCat.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    createCohortQuadruped.Affordance,
+    AutoMovieArchetypeQuadrupedBody.Dimension
+  > {
     return createCatImplementation(params, seed);
   }
 
@@ -41,4 +44,5 @@ export namespace AutoMovieArchetypeCat {
      * defaults to zero.
      */
     tempo?: number;
-  }}
+  }
+}

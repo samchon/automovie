@@ -18,22 +18,18 @@ export function ArchetypeMassPrimitive(
   shape: IAutoMoviePrimitiveShape,
 ): ILocal | null {
   for (const [name, value] of Object.entries(shape))
-    if (name !== "type" && !(value > 0))
-      throw new Error(
-        `Mass primitive ${shape.type} needs finite positive ${name}`,
-      );
+    if (name !== "type" && value <= 0)
+      throw new Error(`Mass primitive ${shape.type} needs positive ${name}`);
   const result: ILocal | null = evaluate(shape);
   if (
     result !== null &&
-    !(
-      result.volume > 0 &&
-      result.unit.x > 0 &&
-      result.unit.y > 0 &&
-      result.unit.z > 0
-    )
+    (result.volume <= 0 ||
+      result.unit.x <= 0 ||
+      result.unit.y <= 0 ||
+      result.unit.z <= 0)
   )
     throw new Error(
-      `Mass primitive ${shape.type} needs representable finite volume and principal moments`,
+      `Mass primitive ${shape.type} needs representable volume and principal moments`,
     );
   return result;
 }
@@ -181,7 +177,7 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
  */
 function transverse(a: number, b: number): number {
   const ordinary: number = (a * a + b * b) / 12;
-  return ordinary !== Infinity
+  return Math.abs(ordinary) !== Infinity
     ? ordinary
     : ArchetypeMassArithmetic.sum([
         ArchetypeMassArithmetic.product(1 / 12, a, a),

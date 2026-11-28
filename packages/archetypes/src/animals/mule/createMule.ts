@@ -1,9 +1,11 @@
-import { AutoMovieArchetypeMule } from "../AutoMovieArchetypeMule";
-import { type AutoMovieArchetype, AutoMovieArchetypeDrawSession } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
-import "../AutoMovieArchetypeEquineEarProfiles";
+import type { AutoMovieArchetypeMule } from "../AutoMovieArchetypeMule";
+import "../equine/EquineEarProfiles";
 import "../equine/HORSE_BANDS";
 import "../horse/createHorse";
+import { MuleRecipe } from "../internal/MuleRecipe";
 
 /*
  * A mule with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`) at
@@ -18,16 +20,15 @@ import "../horse/createHorse";
  * the height, provisional: no study measures a mule's segments. It rides the
  * horse's measured gaits scaled to its height (`createQuadruped.SPECIES`). The
  * added ear plates transfer a separate same-sex Araucan donor's paired
- * ear-length/breadth/height means, as AutoMovieArchetypeEquineEarProfiles
+ * ear-length/breadth/height means, as EquineEarProfiles
  * documents. Their thickness and diagonal neutral pose are authored rectangular
  * proxies, not anatomy.
  * Parameter params: The sex, the tack and any dimension the author fixes.
  * Parameter seed: The seed that draws the sex and every dimension left free inside
  * its band; absent, the female, and each dimension the middle of its band.
  * Returns: The mule.
- * For a sex not in `MEASURES`, a fixed
- * dimension outside its band (the height is the sex's own, so fixing it is
- * refused), or a tack that is not one of `AutoMovieArchetypeEquine.TACKS`.
+ * For a fixed dimension outside its band (the height is the sex's own, so
+ * fixing it is refused).
  */
 export function createMule(
   params: AutoMovieArchetypeMule.IParams = {},
@@ -38,7 +39,7 @@ export function createMule(
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-      AutoMovieArchetypeMule.ARCHETYPE,
+      MuleRecipe.ARCHETYPE,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,
@@ -46,9 +47,13 @@ export function createMule(
   const sex: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeMule.Sex,
     AutoMovieArchetypeEquine.Dimension
-  > = draw.model<AutoMovieArchetypeMule.Sex>("sex", params.sex, AutoMovieArchetypeMule.MEASURES);
+  > = draw.model<AutoMovieArchetypeMule.Sex>(
+    "sex",
+    params.sex,
+    MuleRecipe.MEASURES,
+  );
   return AutoMovieArchetypeEquine.equid(
-    AutoMovieArchetypeMule.profile(sex.figures, sex.name!),
+    MuleRecipe.profile(sex.figures, sex.name!),
     params,
     draw,
   );

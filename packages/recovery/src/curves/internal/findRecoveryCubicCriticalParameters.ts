@@ -78,13 +78,12 @@ export function findRecoveryCubicCriticalParameters(
     3 * edges[0]![0],
     3 * edges[0]![1],
   ];
-  const determinant: (
+  function determinant(
     x: Readonly<AutoMovieVector2Tuple>,
     y: Readonly<AutoMovieVector2Tuple>,
-  ) => number = (
-    x: Readonly<AutoMovieVector2Tuple>,
-    y: Readonly<AutoMovieVector2Tuple>,
-  ): number => x[0] * y[1] - x[1] * y[0];
+  ): number {
+    return x[0] * y[1] - x[1] * y[0];
+  }
   const d0: number = 2 * determinant(c, b);
   const e0: number = 6 * determinant(c, a);
   const f: number = 12 * determinant(b, a);
@@ -110,20 +109,21 @@ export function findRecoveryCubicCriticalParameters(
   const vx: number[] = [c[0], 2 * b[0], 3 * a[0]];
   const vy: number[] = [c[1], 2 * b[1], 3 * a[1]];
   const primary: number[] = vx.some((v: number): boolean => v !== 0) ? vx : vy;
-  const residual: (coefficients: number[], t: number) => number = (
-    coefficients: number[],
-    t: number,
-  ): number => coefficients[0]! + t * (coefficients[1]! + t * coefficients[2]!);
-  const allowance: (coefficients: number[], t: number) => number = (
-    coefficients: number[],
-    t: number,
-  ): number =>
-    64 *
-    Number.EPSILON *
-    (Math.abs(coefficients[0]!) +
-      Math.abs(t * coefficients[1]!) +
-      Math.abs(t * t * coefficients[2]!));
-  const stationary: number[] = AutoMovieEngineConstruction.rootsViewPolynomial(primary).filter(
+  function residual(coefficients: number[], t: number): number {
+    return coefficients[0]! + t * (coefficients[1]! + t * coefficients[2]!);
+  }
+  function allowance(coefficients: number[], t: number): number {
+    return (
+      64 *
+      Number.EPSILON *
+      (Math.abs(coefficients[0]!) +
+        Math.abs(t * coefficients[1]!) +
+        Math.abs(t * t * coefficients[2]!))
+    );
+  }
+  const stationary: number[] = AutoMovieEngineConstruction.rootsViewPolynomial(
+    primary,
+  ).filter(
     (t: number): boolean =>
       Math.abs(residual(vx, t)) <= allowance(vx, t) &&
       Math.abs(residual(vy, t)) <= allowance(vy, t),

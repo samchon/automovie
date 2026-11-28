@@ -16,13 +16,10 @@ import type { IAutoMovieRendererFrameCounters } from "../../IAutoMovieRendererFr
  * count for the rest; a scene traversal would be an estimate, not an
  * observation.
  */
-export const observeRendererFrameImplementation: <Output>(
+export function observeRendererFrameImplementation<Output>(
   renderer: IAutoMovieRendererFrameCounters,
   draw: () => Output,
-) => IAutoMovieObservedRenderResult<Output> = <Output>(
-  renderer: IAutoMovieRendererFrameCounters,
-  draw: () => Output,
-): IAutoMovieObservedRenderResult<Output> => {
+): IAutoMovieObservedRenderResult<Output> {
   const previousAutoReset: boolean = renderer.info.autoReset;
   renderer.info.autoReset = false;
   try {
@@ -44,4 +41,4 @@ export const observeRendererFrameImplementation: <Output>(
   } finally {
     renderer.info.autoReset = previousAutoReset;
   }
-};
+}

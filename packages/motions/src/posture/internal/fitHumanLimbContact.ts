@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -53,7 +57,10 @@ export function fitHumanLimbContact(
   const seed: IAutoMovieSwivelNear | undefined =
     fitted.seed === null
       ? undefined
-      : { ...fitted.seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+      : {
+          ...fitted.seed,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        };
   let point: IAutoMovieVector3 = goal.point;
   const history: IReaimIteration[] = [];
   let nearestRotation: IAutoMovieQuaternion | undefined;
@@ -103,9 +110,15 @@ export function fitHumanLimbContact(
             };
       const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         achieved.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(achieved.worldRotation, goal.contact),
+        AutoMovieEngineQuaternion.rotateVector(
+          achieved.worldRotation,
+          goal.contact,
+        ),
       );
-      const residual: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(anchor, contact);
+      const residual: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        anchor,
+        contact,
+      );
       const error: number = AutoMovieEngineVector3.length(residual);
       if (error >= nearestMiss) break;
       nearest = fitted;
@@ -181,16 +194,22 @@ function mixed(
       image: AutoMovieEngineVector3.subtract(aim, kept.image),
     }),
   );
-  const single = (): IAutoMovieVector3 => {
+  function single(): IAutoMovieVector3 {
     const first: IReaimDifference = differences[0]!;
-    const size: number = AutoMovieEngineVector3.dot(first.residual, first.residual);
-    if (!(size > 1e-18)) return aim;
+    const size: number = AutoMovieEngineVector3.dot(
+      first.residual,
+      first.residual,
+    );
+    if (size <= 1e-18) return aim;
     const mixing: number = Math.max(
       -MIXING,
       Math.min(MIXING, AutoMovieEngineVector3.dot(first.residual, miss) / size),
     );
-    return AutoMovieEngineVector3.subtract(aim, AutoMovieEngineVector3.scale(first.image, mixing));
-  };
+    return AutoMovieEngineVector3.subtract(
+      aim,
+      AutoMovieEngineVector3.scale(first.image, mixing),
+    );
+  }
   if (differences.length === 1) return single();
 
   // Modified Gram-Schmidt on the residual differences: q_k orthonormal, r the
@@ -204,10 +223,16 @@ function mixed(
     for (const q of basis) {
       const c: number = AutoMovieEngineVector3.dot(q, v);
       column.push(c);
-      v = AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(q, c));
+      v = AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(q, c),
+      );
     }
     const norm: number = AutoMovieEngineVector3.length(v);
-    if (!(norm > 1e-9 * Math.max(1e-12, AutoMovieEngineVector3.length(difference.residual))))
+    if (
+      norm <=
+      1e-9 * Math.max(1e-12, AutoMovieEngineVector3.length(difference.residual))
+    )
       continue;
     column.push(norm);
     basis.push(AutoMovieEngineVector3.scale(v, 1 / norm));
@@ -224,15 +249,13 @@ function mixed(
     for (let j: number = k + 1; j < n; ++j) s -= r[j]![k]! * gamma[j]!;
     gamma[k] = s / r[k]![k]!;
   }
-  if (
-    gamma.some(
-      (g: number): boolean => Math.abs(g) > MIXING,
-    )
-  )
-    return single();
+  if (gamma.some((g: number): boolean => Math.abs(g) > MIXING)) return single();
   let next: IAutoMovieVector3 = aim;
   kept.forEach((difference: IReaimDifference, k: number): void => {
-    next = AutoMovieEngineVector3.subtract(next, AutoMovieEngineVector3.scale(difference.image, gamma[k]!));
+    next = AutoMovieEngineVector3.subtract(
+      next,
+      AutoMovieEngineVector3.scale(difference.image, gamma[k]!),
+    );
   });
   return next;
 }

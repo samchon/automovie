@@ -1,10 +1,7 @@
-import {
-  HumanLanceCouchPick
-} from "../../../../../packages/motions/src/lexicon/internal/HumanLanceCouchPick";
-import {
-  StrikingRoll
-} from "../../../../../packages/motions/src/striking/internal/StrikingRoll";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanLanceCouchPick } from "../../../../../packages/motions/src/lexicon/internal/HumanLanceCouchPick";
+import { StrikingRoll } from "../../../../../packages/motions/src/striking/internal/StrikingRoll";
 
 /**
  * The `HumanLanceCouch` law's carriage choice (`HumanLanceCouchPick`): the laid
@@ -25,7 +22,9 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_lexicon_lance_couch(): void {
   const miss: Record<string, number> = { a: 0.2, b: 0.05, c: 0 };
-  const reaches = (laid: string): number => miss[laid]!;
+  function reaches(laid: string): number {
+    return miss[laid]!;
+  }
   TestValidator.predicate("a 5 cm miss is a miss", StrikingRoll.MISS < 0.05);
   TestValidator.equals(
     "the least turn that reaches",

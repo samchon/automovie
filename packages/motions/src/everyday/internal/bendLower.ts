@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
@@ -84,12 +87,7 @@ export namespace bendLower {
    * Parameter strategy: The strategy.
    * Returns: The share, in (0, 1].
    */
-  export function hipShare(
-    body: {
-      measure: Pick<IAutoMovieBodyMeasure, "ankleHeight" | "shank" | "thigh">;
-    },
-    strategy: Strategy,
-  ): number {
+  export function hipShare(body: IHipShareBody, strategy: Strategy): number {
     const m: Pick<IAutoMovieBodyMeasure, "ankleHeight" | "shank" | "thigh"> =
       body.measure;
     const knee: number = KNEE[strategy];
@@ -230,6 +228,11 @@ export namespace bendLower {
    */
   export const REACH: number = 0.89;
 
+  /** The `body` argument of `hipShare`. */
+  export interface IHipShareBody {
+    measure: Pick<IAutoMovieBodyMeasure, "ankleHeight" | "shank" | "thigh">;
+  }
+
   /*
    * A named bend strategy after resolving the automatic choice.
    */
@@ -328,7 +331,7 @@ export namespace bendLower {
         const lifted: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
           body,
           side,
-          "mtp",
+          { type: "socket", socket: "mtp" },
           HumanFoot.point(body, side, "mtp", flat),
           HumanFoot.heading(goal0.rotation),
           -heel,
@@ -382,7 +385,10 @@ export namespace bendLower {
       limbs,
       root: AutoMovieEngineVector3.subtract(
         goal,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tipped), hips),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(tipped),
+          hips,
+        ),
       ),
     };
     if (strategy === "stoop" && share > 0) {

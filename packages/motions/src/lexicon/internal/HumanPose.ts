@@ -8,17 +8,17 @@ import { crouch } from "../../everyday/internal/crouch";
 import { kneel } from "../../everyday/internal/kneel";
 import { lieDown } from "../../floor/internal/lieDown";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_FLOOR_LIE_STILL } from "../../next/presets/HUMAN_FLOOR_LIE_STILL";
-import { HUMAN_FLOOR_SIT_CROSS_LEGGED } from "../../next/presets/HUMAN_FLOOR_SIT_CROSS_LEGGED";
-import { HUMAN_FLOOR_SIT_ON_FLOOR } from "../../next/presets/HUMAN_FLOOR_SIT_ON_FLOOR";
-import { HUMAN_FLOOR_SIT_SIDEWAYS } from "../../next/presets/HUMAN_FLOOR_SIT_SIDEWAYS";
-import { HUMAN_SEAT_KNEEL_BRIEFLY } from "../../next/presets/HUMAN_SEAT_KNEEL_BRIEFLY";
-import { HUMAN_SEAT_KNEEL_SIT } from "../../next/presets/HUMAN_SEAT_KNEEL_SIT";
-import { HUMAN_SEAT_TAKE_A_KNEE } from "../../next/presets/HUMAN_SEAT_TAKE_A_KNEE";
-import { HUMAN_STANCE_SQUAT_SIT } from "../../next/presets/HUMAN_STANCE_SQUAT_SIT";
-import { HUMAN_STANCE_TAKE_COVER } from "../../next/presets/HUMAN_STANCE_TAKE_COVER";
 import { flinch } from "../../reaction/internal/flinch";
 import { stagger } from "../../reaction/internal/stagger";
+import { HUMAN_FLOOR_LIE_STILL } from "../presets/HUMAN_FLOOR_LIE_STILL";
+import { HUMAN_FLOOR_SIT_CROSS_LEGGED } from "../presets/HUMAN_FLOOR_SIT_CROSS_LEGGED";
+import { HUMAN_FLOOR_SIT_ON_FLOOR } from "../presets/HUMAN_FLOOR_SIT_ON_FLOOR";
+import { HUMAN_FLOOR_SIT_SIDEWAYS } from "../presets/HUMAN_FLOOR_SIT_SIDEWAYS";
+import { HUMAN_SEAT_KNEEL_BRIEFLY } from "../presets/HUMAN_SEAT_KNEEL_BRIEFLY";
+import { HUMAN_SEAT_KNEEL_SIT } from "../presets/HUMAN_SEAT_KNEEL_SIT";
+import { HUMAN_SEAT_TAKE_A_KNEE } from "../presets/HUMAN_SEAT_TAKE_A_KNEE";
+import { HUMAN_STANCE_SQUAT_SIT } from "../presets/HUMAN_STANCE_SQUAT_SIT";
+import { HUMAN_STANCE_TAKE_COVER } from "../presets/HUMAN_STANCE_TAKE_COVER";
 
 /*
  * Whole-body postures and reactions under film names, each a row of a shipped

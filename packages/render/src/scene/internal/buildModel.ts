@@ -7,19 +7,19 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
+import { AutoMovieRenderDualQuaternionSkinning } from "../AutoMovieRenderDualQuaternionSkinning";
+import { AutoMovieRenderMaterial } from "../AutoMovieRenderMaterial";
+import { AutoMovieRenderReliefWeightShading } from "../AutoMovieRenderReliefWeightShading";
 import { AutoMovieRenderSkinnedMesh } from "../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
+import { AutoMovieRenderWearShading } from "../AutoMovieRenderWearShading";
 import type { IAutoMovieRenderModelObject } from "../IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderTextureResolver } from "../IAutoMovieRenderTextureResolver";
 import { applyTransform } from "./applyTransform";
 import { buildGeometry } from "./buildGeometry";
-import { AutoMovieRenderMaterial } from "../AutoMovieRenderMaterial";
 import { constructOwnedResources } from "./constructOwnedResources";
 import { defaultMaterial } from "./defaultMaterial";
-import { AutoMovieRenderDualQuaternionSkinning } from "../AutoMovieRenderDualQuaternionSkinning";
-import { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
-import { AutoMovieRenderReliefWeightShading } from "../AutoMovieRenderReliefWeightShading";
-import { AutoMovieRenderWearShading } from "../AutoMovieRenderWearShading";
 
 /*
  * Build a renderable `three.js` object from an IAutoMovieModel.
@@ -76,13 +76,10 @@ import { AutoMovieRenderWearShading } from "../AutoMovieRenderWearShading";
  * non-indexed with its bind-pose feature edges, by `AutoMovieRenderWearShading.apply`;
  * disposing that material also disposes its edge texture.
  */
-export const buildModel: (
+export function buildModel(
   model: IAutoMovieModel,
   resolveTexture?: IAutoMovieRenderTextureResolver,
-) => IAutoMovieRenderModelObject = (
-  model: IAutoMovieModel,
-  resolveTexture?: IAutoMovieRenderTextureResolver,
-): IAutoMovieRenderModelObject => {
+): IAutoMovieRenderModelObject {
   return constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
@@ -173,12 +170,14 @@ export const buildModel: (
           // part gets its own material and its non-indexed geometry.
           mat = own(AutoMovieRenderMaterial.build(definition, resolveTexture));
           mat.vertexColors = colored;
-          if (weighted && mat.normalMap !== null) AutoMovieRenderReliefWeightShading.apply(mat);
+          if (weighted && mat.normalMap !== null)
+            AutoMovieRenderReliefWeightShading.apply(mat);
           if (dualQuaternion) AutoMovieRenderDualQuaternionSkinning.apply(mat);
-          const worn: {
-            geometry: THREE.BufferGeometry;
-            texture: THREE.DataTexture;
-          } = AutoMovieRenderWearShading.apply(geo, mat, definition.wear);
+          const worn: IBuildModelWorn = AutoMovieRenderWearShading.apply(
+            geo,
+            mat,
+            definition.wear,
+          );
           geo = own(worn.geometry);
           own(worn.texture);
 
@@ -196,10 +195,14 @@ export const buildModel: (
           const cached: THREE.MeshStandardMaterial | undefined =
             variants.get(key);
           if (cached === undefined) {
-            mat = own(AutoMovieRenderMaterial.build(definition, resolveTexture));
+            mat = own(
+              AutoMovieRenderMaterial.build(definition, resolveTexture),
+            );
             mat.vertexColors = colored;
-            if (weighted && mat.normalMap !== null) AutoMovieRenderReliefWeightShading.apply(mat);
-            if (dualQuaternion) AutoMovieRenderDualQuaternionSkinning.apply(mat);
+            if (weighted && mat.normalMap !== null)
+              AutoMovieRenderReliefWeightShading.apply(mat);
+            if (dualQuaternion)
+              AutoMovieRenderDualQuaternionSkinning.apply(mat);
             variants.set(key, mat);
           } else mat = cached;
         }
@@ -348,4 +351,9 @@ export const buildModel: (
       };
     },
   );
-};
+}
+
+interface IBuildModelWorn {
+  geometry: THREE.BufferGeometry;
+  texture: THREE.DataTexture;
+}

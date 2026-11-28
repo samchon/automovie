@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
@@ -15,67 +13,78 @@ const SIDE: number = 7;
 /** Middle row and column of the seven-cell channel. */
 const MID: number = 3;
 
-/** Build the original symmetric channel around a dry 3x3 island, with west feed and east sill-gated return; no validator or solver executes during record construction. */
-const courtyardChannel: () => IAutoMovieFluidDomain =
-  (): IAutoMovieFluidDomain => {
-    const cells: number = SIDE * SIDE;
-    const solid: boolean[] = new Array<boolean>(cells).fill(false);
-    const depth: number[] = new Array<number>(cells).fill(0.25);
-    for (let row: number = 2; row <= 4; ++row)
-      for (let column: number = 2; column <= 4; ++column) {
-        solid[row * SIDE + column] = true;
-        depth[row * SIDE + column] = 0;
-      }
-    return flatBasin({
-      columns: SIDE,
-      rows: SIDE,
-      depth: 0.25,
-      overrides: {
-        id: "courtyard-channel",
-        solid,
-        depth,
-        solver: {
-          fixedStepSeconds: 0.015625,
-          gravity: 8,
-          drag: 0.25,
-          dryDepth: 0,
-          referenceDepth: 0.5,
-          maxSteps: 5_000,
-        },
-        sources: [
-          {
-            id: "feed",
-            column: 0,
-            row: MID,
-            flowRate: 0.04,
-            start: 0,
-            end: null,
-          },
-        ],
-        drains: [
-          {
-            id: "return",
-            column: SIDE - 1,
-            row: MID,
-            flowRate: 0.04,
-            sillLevel: 0.25,
-            start: 0,
-            end: null,
-          },
-        ],
+/**
+ * Build the original symmetric channel around a dry 3x3 island, with west feed
+ * and east sill-gated return; no validator or solver executes during record
+ * construction.
+ */
+function courtyardChannel(): IAutoMovieFluidDomain {
+  const cells: number = SIDE * SIDE;
+  const solid: boolean[] = new Array<boolean>(cells).fill(false);
+  const depth: number[] = new Array<number>(cells).fill(0.25);
+  for (let row: number = 2; row <= 4; ++row)
+    for (let column: number = 2; column <= 4; ++column) {
+      solid[row * SIDE + column] = true;
+      depth[row * SIDE + column] = 0;
+    }
+  return flatBasin({
+    columns: SIDE,
+    rows: SIDE,
+    depth: 0.25,
+    overrides: {
+      id: "courtyard-channel",
+      solid,
+      depth,
+      solver: {
+        fixedStepSeconds: 0.015625,
+        gravity: 8,
+        drag: 0.25,
+        dryDepth: 0,
+        referenceDepth: 0.5,
+        maxSteps: 5_000,
       },
-    });
-  };
+      sources: [
+        {
+          id: "feed",
+          column: 0,
+          row: MID,
+          flowRate: 0.04,
+          start: 0,
+          end: null,
+        },
+      ],
+      drains: [
+        {
+          id: "return",
+          column: SIDE - 1,
+          row: MID,
+          flowRate: 0.04,
+          sillLevel: 0.25,
+          start: 0,
+          end: null,
+        },
+      ],
+    },
+  });
+}
 
 /**
- * A source and return separated by a solid island produce far-side depth change, nonzero X/Z velocities and sampled depth symmetry in a two-dimensional channel.
+ * A source and return separated by a solid island produce far-side depth
+ * change, nonzero X/Z velocities and sampled depth symmetry in a
+ * two-dimensional channel.
  *
- * The island, source and return are symmetric about the middle row, giving an independent reflection oracle. An asymmetric update that changes the selected depth fields fails their exact comparison; separate velocity symmetry and transport in each arm are not independently measured.
+ * The island, source and return are symmetric about the middle row, giving an
+ * independent reflection oracle. An asymmetric update that changes the selected
+ * depth fields fails their exact comparison; separate velocity symmetry and
+ * transport in each arm are not independently measured.
  *
  * Scenarios:
  *
- * 1. At step 800 the cell beside the far return has risen above 0.25 m, the return has booked positive removal and the island's central cell remains exactly dry.
- * 2. Both velocity axes have at least one nonzero face at step 800; this does not independently measure transport in each channel arm.
+ * 1. At step 800 the cell beside the far return has risen above 0.25 m, the return
+ *    has booked positive removal and the island's central cell remains exactly
+ *    dry.
+ * 2. Both velocity axes have at least one nonzero face at step 800; this does not
+ *    independently measure transport in each channel arm.
  * 3. The depth field is exactly mirror symmetric about the middle row at every
  *    sampled step.
  * 4. The books close: `volume = authored + source − drain`, with outflow exactly
@@ -92,14 +101,17 @@ export function test_fluid_channel_circulation(): void {
     0,
   );
   const states: IAutoMovieFluidState[] = [40, 200, 800].map(
-    (step: number): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
+    (
+      step: number,
+    ): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
       AutoMovieEngineFluid.simulateFluidDomain(domain, step),
   );
   const last: IAutoMovieFluidState = states[states.length - 1];
-  /** Compare the sampled dense depth field with its authored row reflection, retaining signed-zero identity and zero-tolerance numeric agreement. */
-  const mirror: (state: (typeof states)[number]) => boolean = (
-    state: (typeof states)[number],
-  ): boolean => {
+  /**
+   * Compare the sampled dense depth field with its authored row reflection,
+   * retaining signed-zero identity and zero-tolerance numeric agreement.
+   */
+  function mirror(state: (typeof states)[number]): boolean {
     for (let row: number = 0; row < SIDE; ++row)
       for (let column: number = 0; column < SIDE; ++column)
         if (
@@ -117,7 +129,7 @@ export function test_fluid_channel_circulation(): void {
         )
           return false;
     return true;
-  };
+  }
 
   TestValidator.predicate(
     "water raises the far-side cell",

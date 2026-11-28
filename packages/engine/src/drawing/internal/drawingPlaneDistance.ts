@@ -15,7 +15,12 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * Parameter point: World point in metres.
  * Returns: `(point - origin) . normal`, in metres.
  */
-export const drawingPlaneDistance = (
+export function drawingPlaneDistance(
   frame: IAutoMovieDrawingFrame,
   point: IAutoMovieVector3,
-): number => AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, frame.origin), frame.normal);
+): number {
+  return AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(point, frame.origin),
+    frame.normal,
+  );
+}

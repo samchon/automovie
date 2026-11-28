@@ -1,7 +1,7 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 import {
-  type IAutoMovieRenderDepthPrecisionRenderer,
   AutoMovieRenderViewerCameraDepthPrecision,
+  type IAutoMovieRenderDepthPrecisionRenderer,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
@@ -11,11 +11,9 @@ import { namedFacts, nclose, throwsError } from "../../internal/predicates";
 /** The camera constructor and report preserve the given exact clip endpoints. */
 const CLIP_TOLERANCE: number = 0;
 
-const sourceCamera: (
-  overrides?: Partial<IAutoMovieCamera>,
-) => IAutoMovieCamera = (
+function sourceCamera(
   overrides: Partial<IAutoMovieCamera> = {},
-): IAutoMovieCamera => {
+): IAutoMovieCamera {
   const camera: IAutoMovieCamera = {
     id: "camera-main",
     transform: {
@@ -31,22 +29,19 @@ const sourceCamera: (
   };
   camera.depthPrecision = overrides.depthPrecision ?? camera.depthPrecision;
   return camera;
-};
+}
 
-const realizedCamera: (source?: IAutoMovieCamera) => THREE.PerspectiveCamera = (
+function realizedCamera(
   source: IAutoMovieCamera = sourceCamera(),
-): THREE.PerspectiveCamera =>
-  new THREE.PerspectiveCamera(source.fovY, 1, source.near, source.far);
+): THREE.PerspectiveCamera {
+  return new THREE.PerspectiveCamera(source.fovY, 1, source.near, source.far);
+}
 
-const renderer: (
-  bits: unknown,
-  logarithmic?: boolean,
-  reversed?: boolean,
-) => IAutoMovieRenderDepthPrecisionRenderer = (
+function renderer(
   bits: unknown,
   logarithmic: boolean = false,
   reversed: boolean = false,
-): IAutoMovieRenderDepthPrecisionRenderer => {
+): IAutoMovieRenderDepthPrecisionRenderer {
   const depthBits: WebGLRenderingContext["DEPTH_BITS"] = 0x0d56;
   return {
     capabilities: {
@@ -62,7 +57,7 @@ const renderer: (
         parameter === depthBits ? bits : null,
     }),
   };
-};
+}
 
 /**
  * Local authored camera and capability operands for the portable observation
@@ -75,18 +70,16 @@ type EvaluateProps = {
   logarithmic?: boolean;
   reversed?: boolean;
 };
-const evaluate: (
+function evaluate(
   props: EvaluateProps,
-) => ReturnType<typeof AutoMovieRenderViewerCameraDepthPrecision.evaluate> = (
-  props: EvaluateProps,
-): ReturnType<typeof AutoMovieRenderViewerCameraDepthPrecision.evaluate> => {
+): ReturnType<typeof AutoMovieRenderViewerCameraDepthPrecision.evaluate> {
   const source: IAutoMovieCamera = props.source ?? sourceCamera();
   return AutoMovieRenderViewerCameraDepthPrecision.evaluate({
     renderer: renderer(props.bits ?? 24, props.logarithmic, props.reversed),
     source,
     realized: props.realized ?? realizedCamera(source),
   });
-};
+}
 
 /**
  * Three camera clips and supplied capability operands retain addressed
@@ -98,12 +91,12 @@ const evaluate: (
  *    capability; changed far clip and 23 bits refuse distinctly.
  * 2. Logarithmic/reversed modes retain their projection classification; invalid
  *    source or capability operands retain their addressed refusal status.
- * 3. Nonfinite observations serialize as null, while the assertion wrapper returns
- *    the supported report and throws for insufficient bits.
+ * 3. An infinite far plane is reported as infinity, while the assertion wrapper
+ *    returns the supported report and throws for insufficient bits.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names exact clip matching, bit threshold, alternate projections, numeric refusal and assertion behavior.
  * @evidence contracts/development/testing.md#behavioral-verification Feeds typed authored and native camera fields and depth capability to the public evaluator. Reads the report's addressed statuses and exercises its assertion wrapper on the admitted and refused cases.
- * @evidence contracts/development/testing.md#independent-expectations The fixture supplies equal clips and 24 bits, then mismatches the far clip and supplies 23 bits as independent failures. Explicit logarithmic and reversed modes retain distinct classifications. Nonfinite inputs serialize as null observations.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture supplies equal clips and 24 bits, then mismatches the far clip and supplies 23 bits as independent failures. Explicit logarithmic and reversed modes retain distinct classifications. An infinite far plane is reported unchanged.
  */
 export function test_render_scene_evaluate_viewer_camera_depth_precision(): void {
   const accepted: ReturnType<typeof evaluate> = evaluate({});
@@ -194,10 +187,9 @@ export function test_render_scene_evaluate_viewer_camera_depth_precision(): void
   const serializable: ReturnType<typeof evaluate> = evaluate({
     realized: infiniteRealized,
   });
-  TestValidator.equals(
-    "an infinite far plane serializes as null",
-    serializable.realizedFar,
-    null,
+  TestValidator.predicate(
+    "an infinite far plane is reported as unbounded",
+    serializable.realizedFar === Number.POSITIVE_INFINITY,
   );
 
   TestValidator.equals(
@@ -216,7 +208,9 @@ export function test_render_scene_evaluate_viewer_camera_depth_precision(): void
         "refuse",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieRenderViewerCameraDepthPrecision.assert> =>
+            (): ReturnType<
+              typeof AutoMovieRenderViewerCameraDepthPrecision.assert
+            > =>
               AutoMovieRenderViewerCameraDepthPrecision.assert({
                 renderer: renderer(16),
                 source: sourceCamera(),

@@ -12,7 +12,7 @@ import { AUTOMOVIE_DIALOGUE_ENVELOPE_JAW } from "../constants/AUTOMOVIE_DIALOGUE
  * Returns: The jaw opening in millimetres at the incisors.
  */
 export function dialogueEnvelopeJaw(level: number): number {
-  if (!(level > 0)) return 0;
+  if (level <= 0) return 0;
   const {
     floorDbfs,
     fullDbfs,

@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 
 /*
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):
@@ -26,8 +26,8 @@ export function readRideHandles(
   on: string,
   support: IAutoMovieMotionHumanPropReader,
   hands: Partial<Record<AutoMovieHumanSide, string>> | undefined,
-): Partial<Record<AutoMovieHumanSide, HumanRideHands.IHandle>> {
-  const handles: Partial<Record<AutoMovieHumanSide, HumanRideHands.IHandle>> =
+): Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> {
+  const handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> =
     {};
   for (const side of ["left", "right"] as const) {
     const id: string | undefined = hands?.[side];

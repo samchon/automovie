@@ -14,14 +14,7 @@ export interface IAutoMovieRenderTextureTarget {
   transmissionScope?: string;
 
   /** Shadow attachment's stable scope, light and native map/filtering role. */
-  shadow?: {
-    /** Live resident owner whose shadow allocation this target satisfies. */
-    scope: string;
-    /** Light id within that scope, not a globally unique renderer object id. */
-    light: string;
-    /** Primary shadow map or retained VSM filtering target. */
-    role: "map" | "blur";
-  };
+  shadow?: IAutoMovieRenderTextureTarget.IShadowAddress;
 
   /**
    * Color and depth face population: one for a 2D target, six for a cube.
@@ -62,4 +55,15 @@ export interface IAutoMovieRenderTextureTarget {
    * both contribute to the renderer's allocation count.
    */
   depthTexture?: boolean;
+}
+
+export namespace IAutoMovieRenderTextureTarget {
+  export interface IShadowAddress {
+    /** Live resident owner whose shadow allocation this target satisfies. */
+    scope: string;
+    /** Light id within that scope, not a globally unique renderer object id. */
+    light: string;
+    /** Primary shadow map or retained VSM filtering target. */
+    role: "map" | "blur";
+  }
 }

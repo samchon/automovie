@@ -1,15 +1,15 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { EquineBodyPose } from "./EquineBodyPose";
-import { EquineStanceRows } from "./EquineStanceRows";
+import type { EquineStanceRows } from "./EquineStanceRows";
 import { EquineStanceSupport } from "./EquineStanceSupport";
 
 /*
@@ -23,6 +23,16 @@ import { EquineStanceSupport } from "./EquineStanceSupport";
  * standing as they began.
  */
 export namespace EquineStanceMoves {
+  /*
+   * Plans one stance response from a state. The row dispatcher passes itself,
+   * so a repeating response plans its unit without importing the dispatcher.
+   */
+  export type Planner = <Id extends string, D extends string>(
+    body: EquineBodyPose.IPrepared<Id, D>,
+    start: EquineStanceRows.IState,
+    cue: AutoMovieArchetypeEquineStanceCue.Cue,
+  ) => EquineStanceRows.IPlan;
+
   /*
    * The most a spin turns per increment, degrees: authored.
    */
@@ -68,24 +78,30 @@ export namespace EquineStanceMoves {
       cue.about === "centre"
         ? AutoMovieEngineVector3.lerp(
             hinds,
-            AutoMovieEngineVector3.lerp(start.anchors.leftFore, start.anchors.rightFore, 0.5),
+            AutoMovieEngineVector3.lerp(
+              start.anchors.leftFore,
+              start.anchors.rightFore,
+              0.5,
+            ),
             0.5,
           )
         : hinds;
-    const turned = (k: number): AutoMovieArchetypeFrame.IMotion =>
-      AutoMovieArchetypeFrame.turn(
+    function turned(k: number): AutoMovieArchetypeFrame.IMotion {
+      return AutoMovieArchetypeFrame.turn(
         pivot,
         { x: 0, y: 1, z: 0 },
         (cue.degrees * k) / increments,
       );
-    const apply = (
+    }
+    function apply(
       motion: AutoMovieArchetypeFrame.IMotion,
       point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         motion.translation,
         AutoMovieEngineQuaternion.rotateVector(motion.rotation, point),
       );
+    }
 
     // A turn to the left (positive about up) steps the right side first, the outside of the turn.
     const outside: "left" | "right" = cue.degrees > 0 ? "right" : "left";
@@ -135,7 +151,9 @@ export namespace EquineStanceMoves {
         {
           label: `${limb}Off`,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime((s + LOAD) * piece),
+          time: AutoMovieEngineMotionSampling.minimumJerkTime(
+            (s + LOAD) * piece,
+          ),
         },
         {
           label: `${limb}On`,
@@ -177,14 +195,14 @@ export namespace EquineStanceMoves {
             ),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
-        const swing: number = AutoMovieEngineMotionSampling.minimumJerkShare((local - LOAD) / (1 - LOAD));
-        const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.lerp(
-            before.anchors[limb],
-            states[s + 1]!.anchors[limb],
-            swing,
-          ),
-          { x: 0, y: LIFT * Math.sin(Math.PI * swing), z: 0 },
+        const swing: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (local - LOAD) / (1 - LOAD),
+        );
+        const anchor: IAutoMovieVector3 = EquineStanceSupport.swingAnchor(
+          before.anchors[limb],
+          states[s + 1]!.anchors[limb],
+          swing,
+          LIFT,
         );
         return {
           trunk: EquineStanceSupport.blend(
@@ -209,14 +227,17 @@ export namespace EquineStanceMoves {
    * Parameter body: The prepared solver.
    * Parameter start: The state it starts from.
    * Parameter cue: The crow hops.
+   * Parameter plan: The row dispatcher, which plans the single buck a hop
+   * repeats.
    * Returns: Its plan.
    */
   export function crowHops<Id extends string, D extends string>(
     body: EquineBodyPose.IPrepared<Id, D>,
     start: EquineStanceRows.IState,
     cue: AutoMovieArchetypeEquineStanceCue.ICrowHops,
+    plan: Planner,
   ): EquineStanceRows.IPlan {
-    const hop: EquineStanceRows.IPlan = EquineStanceRows.plan(body, start, {
+    const hop: EquineStanceRows.IPlan = plan(body, start, {
       ...cue,
       kind: "buck",
     });
@@ -225,7 +246,11 @@ export namespace EquineStanceMoves {
     for (let k: number = 0; k < cue.count; ++k)
       for (const event of hop.events) {
         const rise: number =
-          Math.asin(Math.sqrt(AutoMovieEngineMotionSampling.minimumJerkShare(event.time))) / Math.PI;
+          Math.asin(
+            Math.sqrt(
+              AutoMovieEngineMotionSampling.minimumJerkShare(event.time),
+            ),
+          ) / Math.PI;
         events.push({
           label: event.label,
           entry: true,
@@ -248,7 +273,7 @@ export namespace EquineStanceMoves {
       events,
       goal: (share: number): EquineBodyPose.IGoal =>
         share >= 1
-          ? EquineStanceRows.still(end)
+          ? EquineStanceSupport.still(end)
           : hop.goal(Math.sin(Math.PI * share * cue.count) ** 2),
     };
   }
@@ -268,7 +293,10 @@ export namespace EquineStanceMoves {
     cue: AutoMovieArchetypeEquineStanceCue.ISetBack,
   ): EquineStanceRows.IPlan {
     const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(body.chains.leftFore[0]!, body.chains.rightFore[0]!),
+      AutoMovieEngineVector3.add(
+        body.chains.leftFore[0]!,
+        body.chains.rightFore[0]!,
+      ),
       0.5,
     );
     const sat: AutoMovieArchetypeFrame.IMotion = AutoMovieArchetypeFrame.chain(

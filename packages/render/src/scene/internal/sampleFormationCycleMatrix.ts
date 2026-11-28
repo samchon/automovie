@@ -1,7 +1,8 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../IAutoMovieRenderFormationCycleTake";
+import { readFormationCycleMatrix } from "./readFormationCycleMatrix";
 
 /*
  * Read and linearly mix two neighboring canonical baked samples into a CPU
@@ -11,17 +12,12 @@ import type { IAutoMovieRenderFormationCycleTake } from "../IAutoMovieRenderForm
  * shader law without claiming bit-identical native GLSL or observed
  * appearance.
  */
-export const sampleFormationCycleMatrix: (
-  cycle: IAutoMovieRenderFormationCycle,
-  part: number,
-  position: number,
-  take?: IAutoMovieRenderFormationCycleTake,
-) => THREE.Matrix4 = (
+export function sampleFormationCycleMatrix(
   cycle: IAutoMovieRenderFormationCycle,
   part: number,
   position: number,
   take: IAutoMovieRenderFormationCycleTake = cycle.active,
-): THREE.Matrix4 => {
+): THREE.Matrix4 {
   if (part < 0 || part >= cycle.names.length)
     throw new RangeError(
       `Formation cycle part ${part} is outside 0..${cycle.names.length - 1}.`,
@@ -31,33 +27,11 @@ export const sampleFormationCycleMatrix: (
   const first: number = Math.floor(scaled);
   const blend: number = scaled - first;
   const second: number = (first + 1) % cycle.samples;
-  const read: (sample: number, row: number, column: number) => number = (
-    sample: number,
-    row: number,
-    column: number,
-  ): number =>
-    take.matrices[((part * 3 + row) * cycle.samples + sample) * 4 + column]!;
-  const mix: (row: number, column: number) => number = (
-    row: number,
-    column: number,
-  ): number =>
-    read(first, row, column) * (1 - blend) + read(second, row, column) * blend;
-  return new THREE.Matrix4().set(
-    mix(0, 0),
-    mix(0, 1),
-    mix(0, 2),
-    mix(0, 3),
-    mix(1, 0),
-    mix(1, 1),
-    mix(1, 2),
-    mix(1, 3),
-    mix(2, 0),
-    mix(2, 1),
-    mix(2, 2),
-    mix(2, 3),
-    0,
-    0,
-    0,
-    1,
-  );
-};
+  return readFormationCycleMatrix({
+    matrices: take.matrices,
+    part,
+    samples: cycle.samples,
+    sample: first,
+    blend: { second, share: blend },
+  });
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -48,8 +51,9 @@ export namespace handshakeMeeting {
    * point plus the first ordered partner's finger direction, a unit vector).
    */
   export function kind(props: IKindProps): IAutoMovieMotionMeetingKind {
-    const shoulder = (role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-      role.bones.get(`${props.side}UpperArm`)!.worldPosition;
+    function shoulder(role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
+      return role.bones.get(`${props.side}UpperArm`)!.worldPosition;
+    }
     return {
       name: `handshake-${props.side}`,
       roles: [ROLE, ROLE],
@@ -75,7 +79,10 @@ export namespace handshakeMeeting {
           ): handshakeOffer.IMeeting =>
             handshakeOffer.point(a, b, props.side, props.pump),
         );
-        return { meet: met.point, along: AutoMovieEngineVector3.add(met.point, met.fingers) };
+        return {
+          meet: met.point,
+          along: AutoMovieEngineVector3.add(met.point, met.fingers),
+        };
       },
       timing: (
         role: IAutoMovieMotionMeetingRole,
@@ -219,7 +226,13 @@ export namespace handshakeMeeting {
             ? AutoMovieEngineMotionSampling.minimumJerkShare(t / reach)
             : t <= reach + shake
               ? 1
-              : Math.max(0, 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - reach - shake) / back));
+              : Math.max(
+                  0,
+                  1 -
+                    AutoMovieEngineMotionSampling.minimumJerkShare(
+                      (t - reach - shake) / back,
+                    ),
+                );
         return HumanSeatedReach.posed(
           body,
           base.posture(seconds, undefined, resolution, projection),

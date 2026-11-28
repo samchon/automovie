@@ -2,15 +2,16 @@ import { AutoMovieEngineChain } from "@automovie/engine";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanChainCore,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHandoverAction,
   IAutoMovieMotionHumanHandshake,
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanMutual } from "../actions/AutoMovieMotionHumanMutual";
+import type { AutoMovieMotionHumanChainCore } from "./AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanChainSport } from "./AutoMovieMotionHumanChainSport";
 
 /**
@@ -18,18 +19,22 @@ import { AutoMovieMotionHumanChainSport } from "./AutoMovieMotionHumanChainSport
  * action of the vocabulary, `act` for the same action by its name, `registered`
  * for a production's own law by its name, `until` to cut the last one, `sync`
  * to time it to another action or a cue, `over` to perform other actions on it
- * at once (`AutoMovieMotionHumanChainCore`), and `next` and `with` (from `AutoMovieEngineChain`) to
- * sequence and parallel whole chains, people with people. Its statics start a
- * chain (`subject`), give registered laws typed methods (`extend`) and join
- * people in a mutual action (`mutual`, and `pair` for a handshake and a
- * handover).
+ * at once (`AutoMovieMotionHumanChainCore`), and `next` and `with` (from
+ * `AutoMovieEngineChain`) to sequence and parallel whole chains, people with
+ * people. Its statics start a chain (`subject`), give registered laws typed
+ * methods (`extend`) and join people in a mutual action (`mutual`, and `pair`
+ * for a handshake and a handover).
  *
  * ```ts
  * const a = AutoMovieMotionHumanChain.subject("a")
  *   .stand({ hold: 1 })
  *   .until({ type: "share", share: 0.5 })
  *   .stand();
- * new AutoMovieMotionHumanPerformance({ seed: "film", performers, composition: a.node });
+ * new AutoMovieMotionHumanPerformance({
+ *   seed: "film",
+ *   performers,
+ *   composition: a.node,
+ * });
  * ```
  *
  * A chain is immutable; every method returns a new chain. The chain only names
@@ -49,8 +54,11 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
    * @param subject The person.
    * @returns The chain.
    */
-  public static subject(subject: string): IAutoMovieMotionHumanChain {
-    return new AutoMovieMotionHumanChain(subject, { type: "sequence", parts: [] });
+  public static subject(subject: string): AutoMovieMotionHumanChain {
+    return new AutoMovieMotionHumanChain(subject, {
+      type: "sequence",
+      parts: [],
+    });
   }
 
   /**
@@ -77,7 +85,9 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
     Laws extends Readonly<
       Record<string, IAutoMovieMotionHumanActionLaw<never>>
     >,
-  >(laws: Laws): IAutoMovieMotionHumanChain.IExtension<Laws> {
+  >(
+    laws: Laws,
+  ): AutoMovieMotionHumanChain.IExtension<Laws, AutoMovieMotionHumanChain> {
     class Extended extends AutoMovieMotionHumanChain {}
     for (const [key, law] of Object.entries(laws)) {
       if (key !== law.name)
@@ -93,16 +103,16 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
       const methods: Record<
         string,
         (
-          this: IAutoMovieMotionHumanChain,
+          this: AutoMovieMotionHumanChain,
           params?: object,
           anchor?: string,
-        ) => IAutoMovieMotionHumanChain
+        ) => AutoMovieMotionHumanChain
       > = {
         [key](
-          this: IAutoMovieMotionHumanChain,
+          this: AutoMovieMotionHumanChain,
           params: object = {},
           anchor?: string,
-        ): IAutoMovieMotionHumanChain {
+        ): AutoMovieMotionHumanChain {
           return this.registered(law.name, params, anchor);
         },
       };
@@ -112,11 +122,16 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
       });
     }
     return {
-      subject: (subject: string): IAutoMovieMotionHumanChain.Extended<Laws> =>
+      subject: (
+        subject: string,
+      ): AutoMovieMotionHumanChain.Extended<Laws, AutoMovieMotionHumanChain> =>
         new Extended(subject, {
           type: "sequence",
           parts: [],
-        }) as IAutoMovieMotionHumanChain.Extended<Laws>,
+        }) as AutoMovieMotionHumanChain.Extended<
+          Laws,
+          AutoMovieMotionHumanChain
+        >,
     };
   }
 
@@ -126,9 +141,9 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
    *
    * Every chain of the cast plays first, side by side, and then every role
    * performs its part of the mutual action at once, so each person's earlier
-   * actions are placed before any role plans the meeting. `AutoMovieMotionHumanMutual` holds
-   * the vocabulary's mutual actions; a production states its own as an
-   * `IHumanMutual` over its registered laws.
+   * actions are placed before any role plans the meeting.
+   * `AutoMovieMotionHumanMutual` holds the vocabulary's mutual actions; a
+   * production states its own as an `IHumanMutual` over its registered laws.
    *
    * ```ts
    * AutoMovieMotionHumanChain.mutual(
@@ -147,7 +162,7 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
    */
   public static mutual<Params extends object, Role extends string>(
     mutual: IAutoMovieMotionHumanMutual<Params, Role>,
-    cast: Readonly<Record<Role, IAutoMovieMotionHumanChainCore>>,
+    cast: Readonly<Record<Role, AutoMovieMotionHumanChainCore>>,
     ...args: {} extends Params
       ? [params?: Params, anchor?: string]
       : [params: Params, anchor?: string]
@@ -201,8 +216,8 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
    * @returns The mutual actions, each returning the joined composition.
    */
   public static pair(
-    a: IAutoMovieMotionHumanChain,
-    b: IAutoMovieMotionHumanChain,
+    a: AutoMovieMotionHumanChain,
+    b: AutoMovieMotionHumanChain,
   ): IPairResult {
     return {
       handOver: (
@@ -216,8 +231,60 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
       handshake: (
         params: Omit<IAutoMovieMotionHumanHandshake.IParams, "partner"> = {},
       ): IAutoMovieChain =>
-        AutoMovieMotionHumanChain.mutual(AutoMovieMotionHumanMutual.handshake, { one: a, other: b }, params),
+        AutoMovieMotionHumanChain.mutual(
+          AutoMovieMotionHumanMutual.handshake,
+          { one: a, other: b },
+          params,
+        ),
     };
+  }
+}
+
+/** The typing of chains extended with registered laws. */
+export namespace AutoMovieMotionHumanChain {
+  /** The parameters a law plans from. */
+  export type Parameters<Law> = Law extends {
+    /**
+     * Planning capability whose action-context parameter is extracted by this
+     * conditional type; it is not invoked by the type utility.
+     */
+    plan(
+      context: IAutoMovieMotionHumanActionContext<infer P>,
+    ): IAutoMovieMotionHumanActionPlan;
+  }
+    ? P
+    : never;
+
+  /** A chain with a typed method for each registered law. */
+  export type Extended<
+    Laws,
+    Chain extends AutoMovieMotionHumanChain = AutoMovieMotionHumanChain,
+  > = Chain & {
+    [Key in keyof Laws]: (
+      ...args: {} extends AutoMovieMotionHumanChain.Parameters<Laws[Key]>
+        ? [
+            params?: AutoMovieMotionHumanChain.Parameters<Laws[Key]>,
+            anchor?: string,
+          ]
+        : [
+            params: AutoMovieMotionHumanChain.Parameters<Laws[Key]>,
+            anchor?: string,
+          ]
+    ) => AutoMovieMotionHumanChain.Extended<Laws, Chain>;
+  };
+
+  /** What starts a chain of an extended kind. */
+  export interface IExtension<
+    Laws,
+    Chain extends AutoMovieMotionHumanChain = AutoMovieMotionHumanChain,
+  > {
+    /**
+     * An empty chain of a person.
+     *
+     * @param subject The person.
+     * @returns The chain.
+     */
+    subject(subject: string): AutoMovieMotionHumanChain.Extended<Laws, Chain>;
   }
 }
 

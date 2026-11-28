@@ -10,8 +10,8 @@ import type {
  * normals.
  */
 export function RecoveryAtlasObservationCreases(
-  context: Parameters<IAutoMovieRecoveryAtlasObservationCreases.Operation>[0],
-): ReturnType<IAutoMovieRecoveryAtlasObservationCreases.Operation> {
+  context: IAutoMovieRecoveryAtlasObservationCreases.IContext,
+): IAutoMovieRecoveryAtlasObservationCreases.IResult {
   const {
     input,
     observed,
@@ -30,13 +30,7 @@ export function RecoveryAtlasObservationCreases(
     reason: string | null;
   } = context;
   const creaseFaces: number[] = [];
-  const featureEdges: {
-    from: string;
-    to: string;
-    sourceEdge: string;
-    sourceFaces: [number, number];
-    angleDegrees: number;
-  }[] = [];
+  const featureEdges: IRecoveryAtlasObservationCreasesFeatureEdge[] = [];
   if (!reason) {
     const byEdge: Map<string, (typeof observed.occurrences)[number]> =
       new Map();
@@ -65,7 +59,8 @@ export function RecoveryAtlasObservationCreases(
               )) /
             denominator;
         // An overflowing length product leaves the cosine unresolved.
-        if (!(denominator > 0) || denominator === Infinity) {
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+        if (denominator <= 0 || denominator === Infinity) {
           mark("source-crease-test-arithmetic-is-unresolved");
           continue;
         }
@@ -85,4 +80,12 @@ export function RecoveryAtlasObservationCreases(
   }
 
   return { creaseFaces, featureEdges };
+}
+
+interface IRecoveryAtlasObservationCreasesFeatureEdge {
+  from: string;
+  to: string;
+  sourceEdge: string;
+  sourceFaces: [number, number];
+  angleDegrees: number;
 }

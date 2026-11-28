@@ -2,8 +2,11 @@ import type { IAutoMovieHumanAtlantoOccipitalPose } from "@automovie/interface";
 import type { tags } from "typia";
 
 /**
- * Skull-to-atlas nod and tilt in degrees from neutral. Positive flexion brings
- * the chin inward. Positive lateral flexion tilts toward the person's left.
+ * Typia admission/schema metadata for IAutoMovieHumanAtlantoOccipitalPose. The
+ * canonical shape belongs to interface; this refinement adds its existing
+ * ranges and nested schema metadata. Import this schema type when generating
+ * validators or schemas: the plain canonical type intentionally carries no
+ * typia dependency.
  */
 export type IAutoMovieHumanAtlantoOccipitalPoseSchema =
   IAutoMovieHumanAtlantoOccipitalPose & {

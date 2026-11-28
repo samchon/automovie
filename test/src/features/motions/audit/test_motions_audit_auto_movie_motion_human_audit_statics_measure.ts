@@ -1,12 +1,10 @@
-﻿import type {
+import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditStatics
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditStatics";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditStatics } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditStatics";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
@@ -36,15 +34,16 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 export async function test_motions_audit_auto_movie_motion_human_audit_statics_measure(): Promise<void> {
   // Reads the whole-body centre of mass (`body.massModel`, every segment's mass) and the soles.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const read = (
+  function read(
     contacts: ReturnType<typeof auditStanceMotion.plants>,
-  ): IAutoMovieMotionHumanAuditMeasure =>
-    AutoMovieMotionHumanAuditStatics.measure(
+  ): IAutoMovieMotionHumanAuditMeasure {
+    return AutoMovieMotionHumanAuditStatics.measure(
       auditStanceMotion(body, { contacts }),
       "a",
       body,
       4,
     );
+  }
   TestValidator.equals(
     "shared",
     read(auditStanceMotion.plants({ kind: "ground" }, [0.5, 0.5])).value,

@@ -55,21 +55,17 @@ import { settleSweepVolume } from "./settleSweepVolume";
  * Error when the binding does not align with the sweep, a bone is
  * missing, or the rest sweep is refused by `compileSweep`.
  */
-export const poseSweep: (
-  props: IAutoMoviePoseSweep.IProps,
-) => IAutoMovieSweep = (props: IAutoMoviePoseSweep.IProps): IAutoMovieSweep => {
+export function poseSweep(props: IAutoMoviePoseSweep.IProps): IAutoMovieSweep {
   const { sweep, binding }: typeof props = props;
   if (binding.points.length !== sweep.spine.points.length)
     throw new Error("sweep binding needs one bone per spine point");
   if (binding.stations.length !== sweep.stations.length)
     throw new Error("sweep binding needs one bone or joint per station");
-  const motion: (bone: AutoMovieHumanoidBone) => {
-    rotation: IAutoMovieQuaternion;
-    apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
-  } = createBoneMotion({
-    rest: props.rest,
-    posed: props.posed,
-  });
+  const motion: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult =
+    createBoneMotion({
+      rest: props.rest,
+      posed: props.posed,
+    });
   // declared end tangents turn with the bones of the first and last points
   function turnTangents(
     t: NonNullable<IAutoMovieSweepSpine["tangents"]>,
@@ -187,4 +183,9 @@ export const poseSweep: (
     return measureSweepVolume(compileSweep(scaled(factor)));
   }
   return scaled(settleSweepVolume(target, volume));
-};
+}
+
+interface IPoseSweepMotionResult {
+  rotation: IAutoMovieQuaternion;
+  apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
+}

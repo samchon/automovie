@@ -1,15 +1,16 @@
-import { AutoMovieRenderInspectionCamera } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { listCameraSubjectMeshes } from "../../../../../packages/render/src/scene/inspection/internal/listCameraSubjectMeshes";
+
 /**
- * `listCameraSubjectMeshes` lists the meshes a camera-edge measurement
- * can read exactly, or reports that it cannot.
+ * `listCameraSubjectMeshes` lists the meshes a camera-edge measurement can read
+ * exactly, or reports that it cannot.
  *
  * Scenarios:
  *
- * 1. Visible plain meshes are listed in traversal order, an invisible one and
- *    one on a layer the camera does not see are skipped.
+ * 1. Visible plain meshes are listed in traversal order, an invisible one and one
+ *    on a layer the camera does not see are skipped.
  * 2. A line, a shader material, a displacement map and a morph target each make
  *    the subject unsupported.
  *
@@ -19,8 +20,11 @@ import * as THREE from "three";
  */
 export function test_render_scene_list_camera_subject_meshes(): void {
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
-  const mesh = (material: THREE.Material = new THREE.MeshBasicMaterial()): THREE.Mesh =>
-    new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+  function mesh(
+    material: THREE.Material = new THREE.MeshBasicMaterial(),
+  ): THREE.Mesh {
+    return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+  }
   const first: THREE.Mesh = mesh();
   const second: THREE.Mesh = mesh();
   const hidden: THREE.Mesh = mesh();
@@ -32,7 +36,10 @@ export function test_render_scene_list_camera_subject_meshes(): void {
   const nested: THREE.Group = new THREE.Group();
   nested.add(second);
   root.add(nested);
-  const listed: THREE.Mesh[] | undefined = AutoMovieRenderInspectionCamera.listSubjectMeshes(root, camera);
+  const listed: THREE.Mesh[] | undefined = listCameraSubjectMeshes(
+    root,
+    camera,
+  );
   TestValidator.predicate(
     "listed",
     listed !== undefined &&
@@ -41,13 +48,17 @@ export function test_render_scene_list_camera_subject_meshes(): void {
       listed[1] === second,
   );
 
-  const unsupported = (object: THREE.Object3D): boolean => {
+  function unsupported(object: THREE.Object3D): boolean {
     const group: THREE.Group = new THREE.Group();
     group.add(object);
-    return AutoMovieRenderInspectionCamera.listSubjectMeshes(group, camera) === undefined;
-  };
+    return listCameraSubjectMeshes(group, camera) === undefined;
+  }
   TestValidator.equals("line", unsupported(new THREE.Line()), true);
-  TestValidator.equals("shader", unsupported(mesh(new THREE.ShaderMaterial())), true);
+  TestValidator.equals(
+    "shader",
+    unsupported(mesh(new THREE.ShaderMaterial())),
+    true,
+  );
   const displaced: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
     displacementMap: new THREE.Texture(),
   });

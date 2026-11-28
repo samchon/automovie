@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionProfilePhase } from "./AutoMovieEngineConstructionProfilePhase";
-import { constructionProfileSurface } from "./construction/internal/constructionProfileSurface";
 import { AutoMovieEngineConstructionProfileTopology } from "./AutoMovieEngineConstructionProfileTopology";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
+import { constructionProfileSurface } from "./construction/internal/constructionProfileSurface";
 
 /**
  * Evaluate original piecewise sections through the existing surface/atlas
@@ -56,7 +56,7 @@ export namespace AutoMovieEngineConstructionProfile {
       !definition.revisions.topology
     )
       fail(
-        "The original profile has no finite retained domain or matching plane owner.",
+        "The original profile has no retained domain or matching plane owner.",
       );
     AutoMovieEngineConstructionProfileTopology.admit(definition, source);
     const records: Piece[] = [];
@@ -134,10 +134,8 @@ export namespace AutoMovieEngineConstructionProfile {
         !guide.id ||
         guideIds.has(guide.id) ||
         record === undefined ||
-        !(
-          guide.clock >= record.piece.clock[0] &&
-          guide.clock <= record.piece.clock[1]
-        )
+        guide.clock < record.piece.clock[0] ||
+        guide.clock > record.piece.clock[1]
       )
         fail(`Original guide ${guide.id} has no valid piece/clock address.`);
       guideIds.add(guide.id);
@@ -205,7 +203,6 @@ export namespace AutoMovieEngineConstructionProfile {
           current !== undefined &&
           u >= current.surface.domain![0] &&
           u <= current.surface.domain![1] &&
-          Number.isFinite(v) &&
           (current.surface.period !== undefined || (v >= 0 && v <= 1))
         );
       },
@@ -213,15 +210,13 @@ export namespace AutoMovieEngineConstructionProfile {
         face: number,
         u: number,
         v: number,
-      ): { face: number; u: number; v: number } | null => {
+      ): ICreateAcrossResult | null => {
         const current: Piece | undefined = records[face];
         if (
           current === undefined ||
           current.surface.period !== undefined ||
-          !(
-            u >= current.surface.domain![0] && u <= current.surface.domain![1]
-          ) ||
-          !Number.isFinite(v) ||
+          u < current.surface.domain![0] ||
+          u > current.surface.domain![1] ||
           (v >= 0 && v <= 1)
         )
           return null;
@@ -243,10 +238,8 @@ export namespace AutoMovieEngineConstructionProfile {
       phase: AutoMovieEngineConstructionProfilePhase.create(source, definition),
       section: (station: number): readonly string[] => {
         if (
-          !(
-            station >= 1000 * definition.domain[0] &&
-            station <= 1000 * definition.domain[1]
-          )
+          station < 1000 * definition.domain[0] ||
+          station > 1000 * definition.domain[1]
         )
           fail("Original section query is outside its retained domain.");
         const active: string[] = [];
@@ -287,7 +280,8 @@ export namespace AutoMovieEngineConstructionProfile {
         const domain: readonly [number, number] =
           region!.domain ?? definition.domain;
         if (
-          !(coordinate >= 0 && coordinate <= 1) ||
+          coordinate < 0 ||
+          coordinate > 1 ||
           !regionPieces.get(regionId)!.has(pieceId) ||
           !atlas.kept(record!.index, station, coordinate) ||
           station < 1000 * domain[0] ||
@@ -304,6 +298,12 @@ export namespace AutoMovieEngineConstructionProfile {
           : source.regions!.get(region!.trim)!.contains(station, original);
       },
     };
+  }
+
+  interface ICreateAcrossResult {
+    face: number;
+    u: number;
+    v: number;
   }
 }
 
@@ -342,12 +342,13 @@ interface Piece {
 }
 
 /*
- * Finite increasing owned intervals reject overflow as well as collapsed
+ * Increasing owned intervals reject overflow as well as collapsed
  * clocks.
  */
 function interval(value: readonly [number, number]): boolean {
   const width: number = value[1] - value[0];
-  return width > 0 && Number.isFinite(width);
+  // Detects overflow of this code's own subtraction, not an invalid input.
+  return width > 0 && width !== Infinity;
 }
 
 /*

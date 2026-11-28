@@ -1,13 +1,46 @@
+import {
+  type AutoMovieLightProperty,
+  type IAutoMovieBoundProfile,
+  type IAutoMovieChannel,
+  type IAutoMovieChannelLimit,
+  type IAutoMovieClampOutcome,
+  type IAutoMovieDrivenCurve,
+  type IAutoMovieDriver,
+  type IAutoMovieIKDriver,
+  type IAutoMovieLight,
+  type IAutoMovieLightOverride,
+  type IAutoMovieLightPointer,
+  type IAutoMovieLowerSkeletonNodes,
+  type IAutoMovieNode,
+  type IAutoMovieProfile,
+  type IAutoMovieProfileApplication,
+  type IAutoMovieResolveInput,
+  type IAutoMovieResolveOutput,
+  type IAutoMovieSampledChannel,
+  type IAutoMovieSceneToNodes,
+  type IAutoMovieShotLightingInput,
+  type IAutoMovieSphere,
+  type IAutoMovieSpringDriver,
+  type IAutoMovieSpringState,
+  type IAutoMovieTransform,
+  type IAutoMovieValueDriver,
+  type IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { applyChannelLimit as applyChannelLimitImplementation } from "./internal/applyChannelLimit";
+import { applyIterativeIK as applyIterativeIKImplementation } from "./internal/applyIterativeIK";
 import { applyLightOverride as applyLightOverrideImplementation } from "./internal/applyLightOverride";
 import { bindProfile as bindProfileImplementation } from "./internal/bindProfile";
 import { blendVec as blendVecImplementation } from "./internal/blendVec";
 import { channelIsRotation as channelIsRotationImplementation } from "./internal/channelIsRotation";
 import { channelKey as channelKeyImplementation } from "./internal/channelKey";
 import { childrenIndex as childrenIndexImplementation } from "./internal/childrenIndex";
+import { composeScene as composeSceneImplementation } from "./internal/composeScene";
+import { createSpringState as createSpringStateImplementation } from "./internal/createSpringState";
 import { evaluateDrivenCurve as evaluateDrivenCurveImplementation } from "./internal/evaluateDrivenCurve";
 import { formatLightPointer as formatLightPointerImplementation } from "./internal/formatLightPointer";
 import { isLightProperty as isLightPropertyImplementation } from "./internal/isLightProperty";
+import { lowerSkeletonNodes as lowerSkeletonNodesImplementation } from "./internal/lowerSkeletonNodes";
 import { orderValueDrivers as orderValueDriversImplementation } from "./internal/orderValueDrivers";
 import { parseLightPointer as parseLightPointerImplementation } from "./internal/parseLightPointer";
 import { placementChildNode as placementChildNodeImplementation } from "./internal/placementChildNode";
@@ -16,20 +49,13 @@ import { profileSemanticKeys as profileSemanticKeysImplementation } from "./inte
 import { readLocal as readLocalImplementation } from "./internal/readLocal";
 import { readWorld as readWorldImplementation } from "./internal/readWorld";
 import { recompose as recomposeImplementation } from "./internal/recompose";
-import { validateInfluence as validateInfluenceImplementation } from "./internal/validateInfluence";
-
-import { stepSpring as stepSpringImplementation } from "./internal/stepSpring";
-
-import { type IAutoMovieIKDriver, type IAutoMovieTransform, type IAutoMovieNode, type IAutoMovieSpringState, type IAutoMovieLowerSkeletonNodes, type IAutoMovieDriver, type IAutoMovieSampledChannel, type IAutoMovieResolveOutput, type IAutoMovieResolveInput, type IAutoMovieLight, type IAutoMovieShotLightingInput, type IAutoMovieSceneToNodes, type IAutoMovieSpringDriver, type IAutoMovieSphere, type IAutoMovieClampOutcome, type IAutoMovieChannelLimit, type IAutoMovieLightOverride, type IAutoMovieBoundProfile, type IAutoMovieProfileApplication, type IAutoMovieVector3, type IAutoMovieChannel, type IAutoMovieDrivenCurve, type AutoMovieLightProperty, type IAutoMovieValueDriver, type IAutoMovieLightPointer, type IAutoMovieProfile } from "@automovie/interface";
-import { applyIterativeIK as applyIterativeIKImplementation } from "./internal/applyIterativeIK";
-import { composeScene as composeSceneImplementation } from "./internal/composeScene";
-import { createSpringState as createSpringStateImplementation } from "./internal/createSpringState";
-import { lowerSkeletonNodes as lowerSkeletonNodesImplementation } from "./internal/lowerSkeletonNodes";
 import { resolveDrivers as resolveDriversImplementation } from "./internal/resolveDrivers";
 import { resolveFrame as resolveFrameImplementation } from "./internal/resolveFrame";
 import { resolveShotLighting as resolveShotLightingImplementation } from "./internal/resolveShotLighting";
 import { resolveWorldDrivers as resolveWorldDriversImplementation } from "./internal/resolveWorldDrivers";
 import { sceneToNodes as sceneToNodesImplementation } from "./internal/sceneToNodes";
+import { stepSpring as stepSpringImplementation } from "./internal/stepSpring";
+import { validateInfluence as validateInfluenceImplementation } from "./internal/validateInfluence";
 
 /** Public operations for Auto Movie Engine Resolve. */
 export namespace AutoMovieEngineResolve {
@@ -147,7 +173,7 @@ export namespace AutoMovieEngineResolve {
    *
    * Producer order determines which updates later drivers read. Changed
    * descendants are recomposed in the supplied child index. Springs and
-   * unsupported descriptors remain deferred. Aim and IK expect admitted finite,
+   * unsupported descriptors remain deferred. Aim and IK expect admitted
    * nondegenerate geometry and use solver tolerances.
    */
   export function resolveWorldDrivers(
@@ -208,9 +234,9 @@ export namespace AutoMovieEngineResolve {
    * bound.
    *
    * A null bound or omitted trailing bound leaves its side free. A missing
-   * slot, nonfinite bound, bound beyond the value width, or minimum above its
-   * maximum throws. The result is a fresh values array with violations in
-   * component order.
+   * slot, a bound beyond the value width, or a minimum above its maximum
+   * throws. The result is a fresh values array with violations in component
+   * order.
    */
   export function applyChannelLimit(
     value: number[],
@@ -250,8 +276,8 @@ export namespace AutoMovieEngineResolve {
    * Linearly blend two vectors by the supplied influence.
    *
    * Each coordinate ordinarily adds the first value to the scaled endpoint
-   * difference. For progress from zero through one, a difference that
-   * overflows between finite endpoints uses their weighted sum instead.
+   * difference. For progress from zero through one, a difference that overflows
+   * between finite endpoints uses their weighted sum instead.
    */
   export function blendVec(
     a: IAutoMovieVector3,
@@ -432,8 +458,8 @@ export namespace AutoMovieEngineResolve {
   /**
    * Check the numeric range of a world-driver influence.
    *
-   * Zero and one are admitted. Nonfinite values and values outside that
-   * interval throw with the supplied driver label.
+   * Zero and one are admitted. Values outside that interval throw with the
+   * supplied driver label.
    */
   export function validateInfluence(label: string, influence: number): void {
     validateInfluenceImplementation(label, influence);

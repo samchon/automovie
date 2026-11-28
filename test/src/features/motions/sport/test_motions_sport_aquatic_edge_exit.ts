@@ -36,8 +36,8 @@ export function test_motions_sport_aquatic_edge_exit(): void {
       AutoMovieArchetypePoolEdge.create({ kind: "deckEdge" }, 1),
       { at: { x: 0, y: height, z: 0 }, yaw: 0, fixed: true },
     );
-    const take = (water: number): AutoMovieMotionHumanPerformance =>
-      new AutoMovieMotionHumanPerformance({
+    function take(water: number): AutoMovieMotionHumanPerformance {
+      return new AutoMovieMotionHumanPerformance({
         seed: "edge-exit",
         laws: [AutoMovieMotionHumanSwim.aquatic],
         props: [edge],
@@ -59,12 +59,16 @@ export function test_motions_sport_aquatic_edge_exit(): void {
           },
         ).node,
       });
+    }
     const film: AutoMovieMotionHumanPerformance = take(0);
     const segment: IAutoMovieMotionHumanSegment = film.segments(swimmer)[0]!;
-    const at = (name: string): number =>
-      segment.start +
-      segment.plan.duration *
-        segment.plan.events.find((event) => event.name === name)!.share;
+    function at(name: string): number {
+      return (
+        segment.start +
+        segment.plan.duration *
+          segment.plan.events.find((event) => event.name === name)!.share
+      );
+    }
     const ready = film.bones(swimmer, at("hands"));
     const first = film.bones(swimmer, 0);
     TestValidator.predicate(

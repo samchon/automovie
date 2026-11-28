@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -104,11 +107,7 @@ export namespace precisionThrow {
               affordance.id === "grip",
           );
         const diameter: number | undefined = grip?.aperture;
-        if (
-          diameter === undefined ||
-          !(diameter > 0)
-        )
-          return launch;
+        if (diameter === undefined || diameter <= 0) return launch;
         return {
           ...launch,
           sphere: { radius: diameter / 2, centre: grip!.frame.translation },

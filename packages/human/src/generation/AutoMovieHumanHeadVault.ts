@@ -12,12 +12,12 @@ import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
 import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 
 /**
- * Retained analytic cranial templates and section-gauge helpers: front and
- * back median profiles, cranial half width and a bounded horizontal Lame
- * tape proxy. The production mass declares its original curves separately;
- * HeadCaliper closes their posterior maximum distance. Neither this proxy
- * exponent nor the older radial gauge closes the actual oblique head tape.
- * Skull centre, vertex and the generating landmarks are the inputs.
+ * Retained analytic cranial templates and section-gauge helpers: front and back
+ * median profiles, cranial half width and a bounded horizontal Lame tape proxy.
+ * The production mass declares its original curves separately; HeadCaliper
+ * closes their posterior maximum distance. Neither this proxy exponent nor the
+ * older radial gauge closes the actual oblique head tape. Skull centre, vertex
+ * and the generating landmarks are the inputs.
  */
 export namespace AutoMovieHumanHeadVault {
   /**
@@ -30,9 +30,9 @@ export namespace AutoMovieHumanHeadVault {
    * boundary Z (`AutoMovieHumanHeadSection.brow`), so its front apex only
    * shapes its own flank behind the temple sector. A front that fell from the
    * glabella's place to the zygion's within 33 mm of height (2.3 mm per mm)
-   * swept its wide flank across each forward place within a few millimetres
-   * of height and cut a 15 mm cliff along the temple, the groove from the eye
-   * to the ear.
+   * swept its wide flank across each forward place within a few millimetres of
+   * height and cut a 15 mm cliff along the temple, the groove from the eye to
+   * the ear.
    */
   export function cranialFront(
     plan: IAutoMovieHumanHeadLayout,
@@ -57,8 +57,10 @@ export namespace AutoMovieHumanHeadVault {
    * curvature at `u = 0` untouched, so E's jet is the symmetric vault's.
    *
    * @param plan The landmark skeleton: glabella and frontotemporale places, the
-   *   skull's centre, length and breadth, the vault exponent and the frontal width.
-   * @returns `k`, held so the front half's width stays at least a fifth of the vault's.
+   *   skull's centre, length and breadth, the vault exponent and the frontal
+   *   width.
+   * @returns `k`, held so the front half's width stays at least a fifth of the
+   *   vault's.
    */
   export function frontTaper(plan: IAutoMovieHumanHeadLayout): number {
     const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
@@ -109,9 +111,9 @@ export namespace AutoMovieHumanHeadVault {
 
   /**
    * The cranium's back apex behind its centre at a height: the median back
-   * template from the neck ring over its horizontal-tangent reference.
-   * The production caliper closes the actual emitted source's maximum
-   * chord, rather than requiring its maximizer to stand at that reference.
+   * template from the neck ring over its horizontal-tangent reference. The
+   * production caliper closes the actual emitted source's maximum chord, rather
+   * than requiring its maximizer to stand at that reference.
    */
   export function cranialBack(
     plan: IAutoMovieHumanHeadLayout,
@@ -131,17 +133,21 @@ export namespace AutoMovieHumanHeadVault {
     };
     if (plan.neck.curves !== undefined) {
       const neck: NonNullable<typeof plan.neck.curves> = plan.neck.curves;
+      const sourceResult = AutoMovieEngineViewOutline.create(neck.centre);
       const source:
         | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-        neck.centre,
-      );
+        | IAutoMovieViewOutline.IFailure = sourceResult.success
+        ? sourceResult.value
+        : sourceResult;
       if ("detail" in source)
         throw new Error(`Neck posterior origin: ${source.detail}`);
-      const value: number | string = AutoMovieEngineViewOutline.value(
+      const valueResult = AutoMovieEngineViewOutline.value(
         source,
         neck.band[1],
       );
+      const value: number | string = valueResult.success
+        ? valueResult.value
+        : valueResult.reason;
       if (typeof value === "string")
         throw new Error(`Neck posterior origin: ${value}`);
       ring = { y: neck.band[1], x: value - neck.extents[2], slope: neck.slope };
@@ -208,8 +214,8 @@ export namespace AutoMovieHumanHeadVault {
 
   /**
    * Bounded exponent of the horizontal super-ellipse proxy for a tape.
-   * Bisection stays in [1.6,6]; an unattainable target approaches an end.
-   * This does not close the actual conic or the anatomical oblique course.
+   * Bisection stays in [1.6,6]; an unattainable target approaches an end. This
+   * does not close the actual conic or the anatomical oblique course.
    */
   export function vaultPower(
     length: number,

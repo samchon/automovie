@@ -19,7 +19,7 @@ export interface IAutoMovieAnalysisMetric {
   /** Unit symbol the value is stated in; non-blank even when there is no value. */
   unit: string;
 
-  /** Finite measured value in {@link unit}, or `null` when none was produced. */
+  /** Measured value in {@link unit}, or `null` when none was produced. */
   value: number | null;
 
   /**

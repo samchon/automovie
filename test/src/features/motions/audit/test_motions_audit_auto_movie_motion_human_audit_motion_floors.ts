@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditMotion
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 
 /**
  * `AutoMovieMotionHumanAuditMotion.floors` reads the floor under a person from
@@ -83,12 +82,14 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_floors()
     [0.1, 0.4, 0.75, 1.5, 2.5, 3.5].map(floor),
     [0, 0.3, 0.1, 0.3, null, null],
   );
-  const bare = (water: boolean): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 1,
-    bones: () => new Map(),
-    segments: () => [],
-    water: () => water,
-  });
+  function bare(water: boolean): IAutoMovieMotionHumanAuditMotion {
+    return {
+      duration: 1,
+      bones: () => new Map(),
+      segments: () => [],
+      water: () => water,
+    };
+  }
   TestValidator.equals(
     "water without a ground contact",
     [

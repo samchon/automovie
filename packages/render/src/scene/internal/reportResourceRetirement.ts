@@ -11,7 +11,7 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  */
 export function reportResourceRetirement(
   reporting: readonly (() => void)[],
-  primary?: { error: unknown },
+  primary?: IReportResourceRetirementPrimary,
 ): void {
   try {
     if (primary === undefined) restoreRenderModeState(reporting);
@@ -41,4 +41,8 @@ function describeCause(cause: unknown): string {
   } catch {
     return "Unprintable retirement cause";
   }
+}
+
+interface IReportResourceRetirementPrimary {
+  error: unknown;
 }

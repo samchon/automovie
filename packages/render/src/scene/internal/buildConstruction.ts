@@ -14,8 +14,8 @@ import { createResourceRetirement } from "./createResourceRetirement";
  */
 export function buildConstruction(
   lines: readonly IAutoMovieConstructionPolyline[],
-  options: { color: number; maxPoints: number },
-): { object: THREE.Group; dispose: () => Promise<void> } {
+  options: IBuildConstructionOptions,
+): IBuildConstructionResult {
   if (options.color < 0 || options.color > 0xffffff || options.maxPoints < 1)
     throw new Error(
       "Construction needs an explicit colour and positive point budget",
@@ -56,7 +56,7 @@ export function buildConstruction(
       const material: THREE.LineBasicMaterial = own(
         new THREE.LineBasicMaterial({ color: options.color }),
       );
-      const resources: { dispose(): void }[] = [material];
+      const resources: IBuildConstructionResource[] = [material];
       for (const line of lines) {
         const geometry: THREE.BufferGeometry = own(new THREE.BufferGeometry());
         resources.push(geometry);
@@ -82,4 +82,18 @@ export function buildConstruction(
       };
     },
   );
+}
+
+interface IBuildConstructionOptions {
+  color: number;
+  maxPoints: number;
+}
+
+interface IBuildConstructionResult {
+  object: THREE.Group;
+  dispose: () => Promise<void>;
+}
+
+interface IBuildConstructionResource {
+  dispose(): void;
 }

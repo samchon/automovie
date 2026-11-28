@@ -38,9 +38,9 @@ export interface IAutoMovieDecodedProductionAudioAsset {
 
   /**
    * Mono samples at processing.outputSampleRate in a new mutable buffer the
-   * caller owns. PCM values lie in [-1, 1); float input is only checked finite
-   * before conversion. Resampling rounds the output length and can yield an
-   * empty buffer for a short source and low rate.
+   * caller owns. PCM values lie in [-1, 1); float input is only checked before
+   * conversion. Resampling rounds the output length and can yield an empty
+   * buffer for a short source and low rate.
    */
   samples: Float32Array;
 }

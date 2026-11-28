@@ -7,16 +7,15 @@ import type {
 
 import { rootShiftClip } from "./rootShiftClip";
 
-/** Add copies of the original authored joint records to every existing root-shift frame, so contact correction must replace only its own chain. */
-export const posedRootShiftClip: (
+/**
+ * Add copies of the original authored joint records to every existing
+ * root-shift frame, so contact correction must replace only its own chain.
+ */
+export function posedRootShiftClip(
   skeleton: string,
   shift: IAutoMovieVector3,
   joints: readonly IAutoMovieJointPose[],
-) => IAutoMovieMotion = (
-  skeleton: string,
-  shift: IAutoMovieVector3,
-  joints: readonly IAutoMovieJointPose[],
-): IAutoMovieMotion => {
+): IAutoMovieMotion {
   const base: IAutoMovieMotion = rootShiftClip(skeleton, shift);
   return {
     ...base,
@@ -32,4 +31,4 @@ export const posedRootShiftClip: (
       }),
     ),
   };
-};
+}

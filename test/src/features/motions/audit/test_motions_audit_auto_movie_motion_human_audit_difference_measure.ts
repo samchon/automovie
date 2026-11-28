@@ -6,11 +6,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditDifference
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditDifference";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditDifference } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditDifference";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -30,8 +28,8 @@ const ROUNDING: number = 1e-12;
  * 1. Against itself the distance is 0.
  * 2. Against a 1.5 s copy whose left hand stands 0.1 m higher, the distance is 0.1
  *    on the left hand, first at 0 s, and the lengths differ by 0.5 s.
- * 3. Against its mirror image about x = 0.5, read with `mirror: 0.5`, it is 0;
- *    the ordinary comparison gives a maximum distance of 1 m.
+ * 3. Against its mirror image about x = 0.5, read with `mirror: 0.5`, it is 0; the
+ *    ordinary comparison gives a maximum distance of 1 m.
  * 4. A second motion without a hand is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names self-comparison, a raised hand and shorter motion, lateral reflection, comparison without reflection and a missing joint.
@@ -39,48 +37,54 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations The 0.1 m hand offset and 2 minus 1.5 s lengths determine two independent results. Reflection around x = 0.5 and a side swap restore the base; the ordinary comparison has a largest joint offset of 1 m.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_difference_measure(): void {
-  const place = (
+  function place(
     name: AutoMovieHumanoidBone,
     at: IAutoMovieVector3,
-  ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-    name,
-    {
-      bone: name,
-      localRotation: AutoMovieEngineQuaternion.identity(),
-      worldPosition: at,
-      worldRotation: AutoMovieEngineQuaternion.identity(),
-    },
-  ];
-  const person = (
+  ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] {
+    return [
+      name,
+      {
+        bone: name,
+        localRotation: AutoMovieEngineQuaternion.identity(),
+        worldPosition: at,
+        worldRotation: AutoMovieEngineQuaternion.identity(),
+      },
+    ];
+  }
+  function person(
     duration: number,
     lift: number,
     mirror: number | null,
     hands: boolean = true,
-  ): IAutoMovieMotionHumanAuditMotion => ({
-    duration,
-    segments: () => [],
-    bones: (_subject: string, t: number) => {
-      const x = (v: number): number => (mirror === null ? v : 2 * mirror - v);
-      const y: number = 1 + 0.1 * t;
-      return new Map([
-        place("hips", { x: x(0), y: 1, z: 0 }),
-        ...(hands
-          ? [
-              place(mirror === null ? "leftHand" : "rightHand", {
-                x: x(0.2),
-                y: y + lift,
-                z: 0,
-              }),
-              place(mirror === null ? "rightHand" : "leftHand", {
-                x: x(-0.2),
-                y,
-                z: 0,
-              }),
-            ]
-          : []),
-      ]);
-    },
-  });
+  ): IAutoMovieMotionHumanAuditMotion {
+    return {
+      duration,
+      segments: () => [],
+      bones: (_subject: string, t: number) => {
+        function x(v: number): number {
+          return mirror === null ? v : 2 * mirror - v;
+        }
+        const y: number = 1 + 0.1 * t;
+        return new Map([
+          place("hips", { x: x(0), y: 1, z: 0 }),
+          ...(hands
+            ? [
+                place(mirror === null ? "leftHand" : "rightHand", {
+                  x: x(0.2),
+                  y: y + lift,
+                  z: 0,
+                }),
+                place(mirror === null ? "rightHand" : "leftHand", {
+                  x: x(-0.2),
+                  y,
+                  z: 0,
+                }),
+              ]
+            : []),
+        ]);
+      },
+    };
+  }
   const first: IAutoMovieMotionHumanAuditMotion = person(2, 0, null);
   const same: IAutoMovieMotionHumanAuditDifference.IResult =
     AutoMovieMotionHumanAuditDifference.measure(first, first, "a");

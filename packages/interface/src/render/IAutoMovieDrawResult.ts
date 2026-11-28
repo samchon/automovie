@@ -1,11 +1,12 @@
-import type { IAutoMovieSemanticMask } from "./IAutoMovieSemanticMask";
 import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution";
+import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 import type { IAutoMovieInspectionCamera } from "./IAutoMovieInspectionCamera";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
-import type { IAutoMovieInspectionTrail } from "./IAutoMovieInspectionTrail";
+import type { IAutoMovieInspectionDroppedLabel } from "./IAutoMovieInspectionDroppedLabel";
 import type { IAutoMovieInspectionLegendEntry } from "./IAutoMovieInspectionLegendEntry";
+import type { IAutoMovieInspectionTrail } from "./IAutoMovieInspectionTrail";
 import type { IAutoMovieRasterLabel } from "./IAutoMovieRasterLabel";
-import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
+import type { IAutoMovieSemanticMask } from "./IAutoMovieSemanticMask";
 
 /**
  * What a draw page returns for one `IAutoMovieDrawCall`: the picture as base64
@@ -13,9 +14,8 @@ import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
  * the camera the view resolved to, and the paths each pattern resolved to.
  *
  * It crosses out of the page as JSON, so the picture is text;
- * `decodeDrawPixels` turns it back into a raster on the host. A
- * production scene can attach its findings and coverage from the same evaluated
- * sample.
+ * `decodeDrawPixels` turns it back into a raster on the host. A production
+ * scene can attach its findings and coverage from the same evaluated sample.
  */
 export interface IAutoMovieDrawResult {
   /** Base64 of `width * height * 4` RGBA bytes, rows from the top. */
@@ -33,6 +33,11 @@ export interface IAutoMovieDrawResult {
    */
   labels: IAutoMovieRasterLabel[];
 
+  /**
+   * Requested labels left off the picture, each with its reason. Absent when
+   * the request labels nothing or every label was painted.
+   */
+  readonly droppedLabels?: readonly IAutoMovieInspectionDroppedLabel[];
   /**
    * One entry per colour of the marks in the picture with its count, then the
    * surface colours of the faces shade, as the applied inspection lists them.

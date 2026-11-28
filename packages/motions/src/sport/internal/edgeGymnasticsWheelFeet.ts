@@ -35,7 +35,8 @@ export function edgeGymnasticsWheelFeet(
   duration: number,
   carried: (seconds: number) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const range: number = AutoMovieEngineDefaultHumanoidRom.leftFoot!.abduction!.max;
+  const range: number =
+    AutoMovieEngineDefaultHumanoidRom.leftFoot!.abduction!.max;
   return contacts.map(
     (
       c: IAutoMovieMotionHumanContactWindow,
@@ -44,12 +45,10 @@ export function edgeGymnasticsWheelFeet(
       const bone: AutoMovieHumanoidBone = c.part;
       const side: AutoMovieHumanSide = c.part === "leftFoot" ? "left" : "right";
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
-      const shown: (
+      function shown(
         share: number,
-      ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-        share: number,
-      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-        poseBones(
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+        return poseBones(
           body,
           resolveHumanPosture(body, {
             ...carried(share * duration),
@@ -58,6 +57,7 @@ export function edgeGymnasticsWheelFeet(
           undefined,
           new Set<AutoMovieHumanoidBone>([bone, toes]),
         );
+      }
       const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = shown(
         c.from,
       );
@@ -67,7 +67,7 @@ export function edgeGymnasticsWheelFeet(
       const rolled: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         Math.abs(rollA) > Math.abs(rollB) ? a : b;
       const most: number = Math.abs(rollA) > Math.abs(rollB) ? rollA : rollB;
-      if (!(Math.abs(most) > range)) return c;
+      if (Math.abs(most) <= range) return c;
       // The edge lies where the foot's own shape reaches when so rolled: the
       // drop of its lowest collider below the ball's sole point, over the
       // roll's sine, is the edge's distance from the midline; at least half

@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import type {
   IAutoMoviePhysicalBalance,
   IAutoMoviePhysicalRecoveryState,
@@ -9,12 +8,13 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalBalance as Balance } from "../AutoMovieEnginePhysicalBalance";
-import { physicalRecoveryLifted } from "./physicalRecoveryLifted";
-import { physicalRecoveryLimbSwing } from "./physicalRecoveryLimbSwing";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalStanceHip } from "../AutoMovieEnginePhysicalStanceHip";
 import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
+import { assessPhysicalBalance } from "./assessPhysicalBalance";
+import { physicalRecoveryLifted } from "./physicalRecoveryLifted";
+import { physicalRecoveryLimbSwing } from "./physicalRecoveryLimbSwing";
 
 /*
  * The stance physicalBalanceStance reads, and its constant.
@@ -124,7 +124,7 @@ export namespace physicalBalanceStance {
     /*
      * The last commanded centre of pressure, if any (`trackPhysicalRoot`).
      */
-    command?: { x: number; z: number };
+    command?: IStanceCommand;
     /*
      * The assessment of a support for a step: the supports, the limbs that may
      * not step, whether a step is asked for regardless, the swing's timing and
@@ -138,12 +138,17 @@ export namespace physicalBalanceStance {
       pair?: readonly [string, string],
     ): IAutoMoviePhysicalBalance.IResult;
   }
+
+  /** The `command` of `IStance`. */
+  export interface IStanceCommand {
+    x: number;
+    z: number;
+  }
 }
 
-function physicalBalanceStanceImplementation(input: {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
-}): physicalBalanceStance.IStance {
+function physicalBalanceStanceImplementation(
+  input: IPhysicalBalanceStanceImplementationInput,
+): physicalBalanceStance.IStance {
   const { state, sense } = input;
   const lifted: string[] = physicalRecoveryLifted(state);
   const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs
@@ -152,8 +157,9 @@ function physicalBalanceStanceImplementation(input: {
         !lifted.includes(limb.bone),
     )
     .map(
-      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): IAutoMoviePhysicalSupportPatch =>
-        sense.footprint(limb, state),
+      (
+        limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,
+      ): IAutoMoviePhysicalSupportPatch => sense.footprint(limb, state),
     );
   const plane: number =
     planted.length > 0
@@ -169,14 +175,20 @@ function physicalBalanceStanceImplementation(input: {
   // The swing's peak acceleration: the hip's declared torque at the endpoint
   // (`AutoMovieEnginePhysicalStanceSwing.swingBound`), under the policy's force bound over
   // the heaviest leg less its weight; the swing lasts at least
-  // `Balance.MINIMUM_SWING`.
+  // `AutoMovieEnginePhysicalBalance.MINIMUM_SWING`.
   const heaviest: number = Math.max(
-    ...sense.limbs.map((limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): number =>
-      sense.legMass(limb),
+    ...sense.limbs.map(
+      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): number =>
+        sense.legMass(limb),
     ),
   );
-  const legs = sense.limbs.map((limb: AutoMovieEnginePhysicalBalanceTypes.ILimb) =>
-    AutoMovieEnginePhysicalStanceSwing.swingLeg(sense.profile, sense.segments, limb),
+  const legs = sense.limbs.map(
+    (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb) =>
+      AutoMovieEnginePhysicalStanceSwing.swingLeg(
+        sense.profile,
+        sense.segments,
+        limb,
+      ),
   );
   const leg = legs.reduce((a, b) => (b.mass > a.mass ? b : a));
   const omega: number = Math.sqrt(
@@ -185,11 +197,12 @@ function physicalBalanceStanceImplementation(input: {
 
   // The body's rotation counts in its capture point (`AutoMovieEnginePhysicalStanceBalance`
   // `.momentum`, `.spin`).
-  const angular: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.momentum(
-    sense.profile,
-    sense.segments,
-    sense.center,
-  );
+  const angular: IAutoMovieVector3 =
+    AutoMovieEnginePhysicalStanceSwing.momentum(
+      sense.profile,
+      sense.segments,
+      sense.center,
+    );
   const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.spin(
     angular,
     omega,
@@ -277,7 +290,9 @@ function physicalBalanceStanceImplementation(input: {
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(
         sense.root.body.rotation(),
-        AutoMovieEngineQuaternion.inverse(sense.targets[sense.root.segment.bone]!.rotation),
+        AutoMovieEngineQuaternion.inverse(
+          sense.targets[sense.root.segment.bone]!.rotation,
+        ),
       ),
       { x: 0, y: 0, z: 1 },
     );
@@ -298,7 +313,8 @@ function physicalBalanceStanceImplementation(input: {
           landing: AutoMovieEnginePhysicalStanceBalance.FADE,
         }
       : undefined;
-  const command: { x: number; z: number } | undefined = state.pressure?.command;
+  const command: IPhysicalBalanceStanceImplementationCommand | undefined =
+    state.pressure?.command;
   return {
     lifted,
     planted,
@@ -318,7 +334,7 @@ function physicalBalanceStanceImplementation(input: {
       swing: IAutoMoviePhysicalBalance.IAssessInput["swing"],
       pair?: readonly [string, string],
     ): IAutoMoviePhysicalBalance.IResult =>
-      Balance.assess({
+      assessPhysicalBalance({
         center: sense.center,
         velocity: sense.velocity,
         gravity: sense.gravity,
@@ -345,4 +361,14 @@ function physicalBalanceStanceImplementation(input: {
         ...(pair ? { pair } : {}),
       }),
   };
+}
+
+interface IPhysicalBalanceStanceImplementationInput {
+  state: Readonly<IAutoMoviePhysicalRecoveryState>;
+  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+}
+
+interface IPhysicalBalanceStanceImplementationCommand {
+  x: number;
+  z: number;
 }

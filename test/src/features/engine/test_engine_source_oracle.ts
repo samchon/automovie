@@ -1,4 +1,7 @@
-import { AutoMovieEngineWorld, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import type { IAutoMovieWorldSurface } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -18,50 +21,52 @@ const slope: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
   walkable: true,
 });
 
-const formation: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompiledFormation> =
-  AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-    formation: {
-      id: "unit",
-      model: "member",
-      count: 12,
-      layout: {
-        kind: "line",
-        files: 4,
-        ranks: 3,
-        spacing: { lateral: 1, depth: 1 },
-      },
-      anchor: { x: 0, y: 1, z: 1 },
-      facingDeg: 0,
-      seed: 5,
-      capabilities: [],
-      heroOverrides: [{ slot: 2, actor: "leader" }],
+const formation: ReturnType<
+  typeof AutoMovieEnginePopulationRuntime.materializeCompiledFormation
+> = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+  formation: {
+    id: "unit",
+    model: "member",
+    count: 12,
+    layout: {
+      kind: "line",
+      files: 4,
+      ranks: 3,
+      spacing: { lateral: 1, depth: 1 },
     },
-    surfaces: [slope],
-  });
+    anchor: { x: 0, y: 1, z: 1 },
+    facingDeg: 0,
+    seed: 5,
+    capabilities: [],
+    heroOverrides: [{ slot: 2, actor: "leader" }],
+  },
+  surfaces: [slope],
+});
 
 /** A crowd whose design table, default excluded, is tall 2 and short 1. */
-const crowd: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet> =
-  AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
-    instanceSet: {
-      id: "crowd",
-      model: "body",
-      prototypes: [
-        { id: "tall", model: "tall-body", weight: 2 },
-        { id: "short", model: "short-body", weight: 1 },
-      ],
-      count: COUNT,
-      layout: { kind: "grid", rows: 50, columns: 40, spacing: { x: 1, z: 1 } },
-      anchor: { x: 0, y: 0, z: 0 },
-      facingDeg: 0,
-      seed: 99,
-      variation: {
-        scale: { min: 1, max: 1 },
-        palette: ["#ffffff"],
-        traits: [],
-      },
+const crowd: ReturnType<
+  typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet
+> = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
+  instanceSet: {
+    id: "crowd",
+    model: "body",
+    prototypes: [
+      { id: "tall", model: "tall-body", weight: 2 },
+      { id: "short", model: "short-body", weight: 1 },
+    ],
+    count: COUNT,
+    layout: { kind: "grid", rows: 50, columns: 40, spacing: { x: 1, z: 1 } },
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 99,
+    variation: {
+      scale: { min: 1, max: 1 },
+      palette: ["#ffffff"],
+      traits: [],
     },
-    world: { routes: [] },
-  });
+  },
+  world: { routes: [] },
+});
 
 /**
  * A shot source's deterministic helpers answer from the compiled runtime the
@@ -92,35 +97,59 @@ const crowd: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompi
  * @evidence contracts/development/common.md#meaningful-documentation Distance and ground height have literal geometric witnesses. Compiled formation and instance records provide identity and weighted prototypes, and absent records refuse by name.
  */
 export function test_engine_source_oracle(): void {
-  const oracle: ReturnType<typeof AutoMovieEnginePopulationRuntime.createAutoMovieSourceOracle> =
-    AutoMovieEnginePopulationRuntime.createAutoMovieSourceOracle({
-      world: { surfaces: [slope] },
-      formationRuntime: { unit: formation },
-      instanceSetRuntime: { crowd },
-    });
-  const members: ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot>[] = Array.from(
+  const oracle: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.createAutoMovieSourceOracle
+  > = AutoMovieEnginePopulationRuntime.createAutoMovieSourceOracle({
+    world: { surfaces: [slope] },
+    formationRuntime: { unit: formation },
+    instanceSetRuntime: { crowd },
+  });
+  const members: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.instanceSlot
+  >[] = Array.from(
     { length: COUNT },
-    (_: unknown, slot: number): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
+    (
+      _: unknown,
+      slot: number,
+    ): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
       oracle.instanceSlot("crowd", slot),
   );
-  const share: (prototype: string) => number = (prototype: string): number =>
-    members.filter(
-      (member: ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot>): boolean =>
-        member.prototype === prototype,
-    ).length / COUNT;
+  function share(prototype: string): number {
+    return (
+      members.filter(
+        (
+          member: ReturnType<
+            typeof AutoMovieEnginePopulationRuntime.instanceSlot
+          >,
+        ): boolean => member.prototype === prototype,
+      ).length / COUNT
+    );
+  }
 
   TestValidator.predicate(
     "the source oracle's formation members are the compiled record's",
     test12ValuesClose(
       Array.from(
         { length: 12 },
-        (_: unknown, slot: number): ReturnType<typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot> =>
-          oracle.formationSlot("unit", slot),
+        (
+          _: unknown,
+          slot: number,
+        ): ReturnType<
+          typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot
+        > => oracle.formationSlot("unit", slot),
       ),
       Array.from(
         { length: 12 },
-        (_: unknown, slot: number): ReturnType<typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot> =>
-          AutoMovieEnginePopulationRuntime.compiledFormationSlot(formation, slot),
+        (
+          _: unknown,
+          slot: number,
+        ): ReturnType<
+          typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot
+        > =>
+          AutoMovieEnginePopulationRuntime.compiledFormationSlot(
+            formation,
+            slot,
+          ),
       ),
     ),
   );
@@ -130,7 +159,10 @@ export function test_engine_source_oracle(): void {
       members,
       Array.from(
         { length: COUNT },
-        (_: unknown, slot: number): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
+        (
+          _: unknown,
+          slot: number,
+        ): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
           AutoMovieEnginePopulationRuntime.instanceSlot(crowd, slot),
       ),
     ),
@@ -168,11 +200,15 @@ export function test_engine_source_oracle(): void {
             (
               _: unknown,
               slot: number,
-            ): ReturnType<typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot> =>
-              oracle.formationSlot("unit", slot),
+            ): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot
+            > => oracle.formationSlot("unit", slot),
           ).some(
-            (member: ReturnType<typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot>): boolean =>
-              Math.abs(member.position.y - 1) > 0.3,
+            (
+              member: ReturnType<
+                typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot
+              >,
+            ): boolean => Math.abs(member.position.y - 1) > 0.3,
           ),
       ],
       [
@@ -200,8 +236,9 @@ export function test_engine_source_oracle(): void {
         "unknownFormation",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot> =>
-              oracle.formationSlot("missing", 0),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot
+            > => oracle.formationSlot("missing", 0),
             'Formation "missing" is unavailable.',
           ),
       ],
@@ -209,8 +246,9 @@ export function test_engine_source_oracle(): void {
         "inheritedFormation",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot> =>
-              oracle.formationSlot("toString", 0),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.compiledFormationSlot
+            > => oracle.formationSlot("toString", 0),
             'Formation "toString" is unavailable.',
           ),
       ],
@@ -218,8 +256,9 @@ export function test_engine_source_oracle(): void {
         "unknownInstanceSet",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
-              oracle.instanceSlot("missing", 0),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > => oracle.instanceSlot("missing", 0),
             'Instance set "missing" is unavailable.',
           ),
       ],
@@ -227,8 +266,9 @@ export function test_engine_source_oracle(): void {
         "inheritedInstanceSet",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
-              oracle.instanceSlot("constructor", 0),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > => oracle.instanceSlot("constructor", 0),
             'Instance set "constructor" is unavailable.',
           ),
       ],

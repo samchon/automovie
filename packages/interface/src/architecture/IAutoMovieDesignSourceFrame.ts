@@ -42,22 +42,10 @@ export interface IAutoMovieDesignSourceFrame {
    * measurement is available; this record and the Engine frame check do not
    * inspect its bytes.
    */
-  bounds: {
-    /** Finite, strictly positive width in source units. */
-    width: number;
-
-    /** Finite, strictly positive height in source units. */
-    height: number;
-  };
+  bounds: IAutoMovieDesignSourceFrame.IBounds;
 
   /** Source-space point that maps onto {@link origin}. */
-  anchor: {
-    /** Finite source-space x, inside `[0, bounds.width]`. */
-    x: number;
-
-    /** Finite source-space y, inside `[0, bounds.height]`. */
-    y: number;
-  };
+  anchor: IAutoMovieDesignSourceFrame.IAnchor;
 
   /**
    * Every scale reading recorded for this frame. Several may coexist; only the
@@ -92,4 +80,22 @@ export interface IAutoMovieDesignSourceFrame {
    * translated, all about the world origin.
    */
   transform: IAutoMovieTransform | null;
+}
+
+export namespace IAutoMovieDesignSourceFrame {
+  export type IBounds = {
+    /** Finite, strictly positive width in source units. */
+    width: number;
+
+    /** Finite, strictly positive height in source units. */
+    height: number;
+  };
+
+  export type IAnchor = {
+    /** Finite source-space x, inside `[0, bounds.width]`. */
+    x: number;
+
+    /** Finite source-space y, inside `[0, bounds.height]`. */
+    y: number;
+  };
 }

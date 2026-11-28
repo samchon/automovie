@@ -1,12 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { StationeryDraw } from "./internal/StationeryDraw";
 
 /** Constructs a loose sheet or a map with a hinged panel. */
@@ -18,23 +13,28 @@ export namespace AutoMovieArchetypePaper {
    * from the `+Z` edge. The writing frame lies on the upper face.
    *
    * @param params Optional scene ID and finite sheet dimensions in their bands.
-   * @param seed Numeric seed for omitted values. Omit it for the band midpoints.
+   * @param seed Numeric seed for omitted values. Omit it for the band
+   *   midpoints.
    * @returns The sheet with `grip` and `face`.
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
     params?: AutoMovieArchetypePaper.ISheetParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypePaper.SheetAffordance, AutoMovieArchetypePaper.Dimension>;
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePaper.SheetAffordance,
+    AutoMovieArchetypePaper.Dimension
+  >;
 
   /**
    * Build a folded map with a stationary layer and one moving panel.
    *
-   * The `fold` axis follows `-Z` at the `+X` crease and carries `face`
-   * and `fold-edge` through 180 degrees. The face follows the panel's
-   * orientation, including a downward normal at full opening.
+   * The `fold` axis follows `-Z` at the `+X` crease and carries `face` and
+   * `fold-edge` through 180 degrees. The face follows the panel's orientation,
+   * including a downward normal at full opening.
    *
-   * @param params The `foldedMap` format, optional ID and applicable band dimensions.
+   * @param params The `foldedMap` format, optional ID and applicable band
+   *   dimensions.
    * @param seed Numeric seed for omitted values. Omit it for a 0.11 by 0.25
    *   metre map with total folded thickness of 0.007 metres.
    * @returns The map with moving panel and stationary support contacts.
@@ -43,35 +43,42 @@ export namespace AutoMovieArchetypePaper {
   export function create(
     params: AutoMovieArchetypePaper.IFoldedMapParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypePaper.Affordance, AutoMovieArchetypePaper.Dimension>;
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePaper.Affordance,
+    AutoMovieArchetypePaper.Dimension
+  >;
 
   /**
    * Build a sheet or folded map from a caller-selected format.
    *
-   * @param params Format plus the selected shape's optional ID and fixed values.
+   * @param params Format plus the selected shape's optional ID and fixed
+   *   values.
    * @param seed Numeric seed for the selected format's free dimensions.
    * @returns The chosen shape with the contact names applicable to that format.
-   * @throws {AutoMovieArchetypeRefusal} If the format or a fixed value is inadmissible.
+   * @throws {AutoMovieArchetypeRefusal} If the format or a fixed value is
+   *   inadmissible.
    */
   export function create(
     params: AutoMovieArchetypePaper.IParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypePaper.Affordance, AutoMovieArchetypePaper.Dimension>;
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePaper.Affordance,
+    AutoMovieArchetypePaper.Dimension
+  >;
 
   /**
-   * Build the selected paper format. The default sheet and folded map use
-   * their own dimension bands and contact geometry.
+   * Build the selected paper format. The default sheet and folded map use their
+   * own dimension bands and contact geometry.
    */
   export function create(
     params: AutoMovieArchetypePaper.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypePaper.Affordance, AutoMovieArchetypePaper.Dimension> {
-    const format: AutoMovieArchetypePaper.Format = ArchetypeDraw.choice(
-      "stationery",
-      "format",
-      params.format === undefined ? "sheet" : params.format,
-      AutoMovieArchetypePaper.FORMATS,
-    );
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePaper.Affordance,
+    AutoMovieArchetypePaper.Dimension
+  > {
+    const format: AutoMovieArchetypePaper.Format =
+      params.format === undefined ? "sheet" : params.format;
 
     const {
       builder,
@@ -159,16 +166,15 @@ export namespace AutoMovieArchetypePaper {
   export type Format = "sheet" | "foldedMap";
 
   /**
-   * Optional object ID and format with finite dimensions in its applicable bands.
+   * Optional object ID and format with finite dimensions in its applicable
+   * bands.
    */
   export interface IParams {
     /** Scene object ID, defaulting to `stationery` for both formats. */
     id?: string;
     /** Width along model X, in metres within the selected format's band. */
     width?: number;
-    /**
-     * Head-to-foot extent along model Z, in metres within the selected band.
-     */
+    /** Head-to-foot extent along model Z, in metres within the selected band. */
     length?: number;
     /** Closed thickness in metres, including both layers for a folded map. */
     thickness?: number;
@@ -194,12 +200,14 @@ export namespace AutoMovieArchetypePaper {
   export type SheetAffordance = "grip" | "face";
 
   /**
-   * Width, length and closed thickness in metres. Whole prop mass is in kilograms.
+   * Width, length and closed thickness in metres. Whole prop mass is in
+   * kilograms.
    */
   export type Dimension = "length" | "mass" | "thickness" | "width";
 
   /**
-   * Common near `grip` and `face`, plus the map's `fold`, moving `fold-edge` and fixed `support-grip`.
+   * Common near `grip` and `face`, plus the map's `fold`, moving `fold-edge`
+   * and fixed `support-grip`.
    */
   export type Affordance =
     | "grip"

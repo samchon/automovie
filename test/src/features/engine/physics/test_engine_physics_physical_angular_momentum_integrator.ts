@@ -38,25 +38,34 @@ export function test_engine_physics_physical_angular_momentum_integrator(): void
   const slow = { x: 0.03, y: 0.02 };
   const fast = { x: 0.1, y: 0 };
   const error = { x: 0.02, y: -0.01 };
-  const step = (
+  function step(
     state: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState,
     desiredVelocity: { x: number; y: number },
     velocity: { x: number; y: number },
     e: { x: number; y: number } = error,
     gains: Partial<AutoMovieEnginePhysicalAngularMomentumIntegrator.IGains> = {},
     dt: number = 0.01,
-  ): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState =>
-    integrator.advance({ state, desiredVelocity, velocity, error: e, dt, gains });
-  const close = (
+  ): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState {
+    return integrator.advance({
+      state,
+      desiredVelocity,
+      velocity,
+      error: e,
+      dt,
+      gains,
+    });
+  }
+  function close(
     title: string,
     actual: { x: number; y: number },
     expected: { x: number; y: number },
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       `${title}: ${JSON.stringify(actual)} vs ${JSON.stringify(expected)}`,
       Math.abs(actual.x - expected.x) < INTEGRAL_ROUNDING &&
         Math.abs(actual.y - expected.y) < INTEGRAL_ROUNDING,
     );
+  }
 
   // 1. A moving plan clears everything.
   const held: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState = {

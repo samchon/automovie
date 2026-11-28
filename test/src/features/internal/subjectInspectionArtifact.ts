@@ -13,13 +13,7 @@ import { subjectInspectionModel } from "./subjectInspectionModel";
  * Compiled artifact with the three #1902 coordinate oracles and one declared
  * room whose occupied content is intentionally smaller than its volume.
  */
-export const subjectInspectionArtifact: (props?: {
-  revision?: string;
-  models?: IAutoMovieModel[];
-  nodes?: IAutoMovieCompiledShotSource["scene"]["nodes"];
-  instanceSets?: IAutoMovieCompiledInstanceSet[];
-  environment?: IAutoMovieBuiltEnvironment | null;
-}) => IAutoMovieSubjectArtifact = (
+export function subjectInspectionArtifact(
   props: {
     revision?: string;
     models?: IAutoMovieModel[];
@@ -27,7 +21,7 @@ export const subjectInspectionArtifact: (props?: {
     instanceSets?: IAutoMovieCompiledInstanceSet[];
     environment?: IAutoMovieBuiltEnvironment | null;
   } = {},
-): IAutoMovieSubjectArtifact => {
+): IAutoMovieSubjectArtifact {
   const models: IAutoMovieModel[] = props.models ?? [
     subjectInspectionModel({
       id: "guard-rack-west-pole-0-model",
@@ -84,14 +78,12 @@ export const subjectInspectionArtifact: (props?: {
       ...(environment === null ? {} : { builtEnvironments: [environment] }),
     } as unknown as IAutoMovieCompiledShotSource,
   };
-};
+}
 
-const subjectInspectionEnvironment: (
+function subjectInspectionEnvironment(
   models: IAutoMovieModel[],
-) => IAutoMovieBuiltEnvironment = (
-  models: IAutoMovieModel[],
-): IAutoMovieBuiltEnvironment =>
-  ({
+): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "castle",
     units: "meter",
@@ -141,4 +133,5 @@ const subjectInspectionEnvironment: (
     connectors: [],
     surfaces: [],
     walkable: [],
-  }) as unknown as IAutoMovieBuiltEnvironment;
+  } as unknown as IAutoMovieBuiltEnvironment;
+}

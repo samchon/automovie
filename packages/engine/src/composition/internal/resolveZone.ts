@@ -29,7 +29,7 @@ export function resolveZone(
     if (!landmark) throw new Error(`Unknown landmark ${id}.${where}`);
     return { ...landmark };
   }
-  if (!(where.share >= 0 && where.share <= 1))
+  if (where.share < 0 || where.share > 1)
     throw new Error(`Zone share outside [0, 1]: ${where.share}`);
   return {
     x: zone.center.x + zone.radius * where.share * Math.sin(where.bearing),

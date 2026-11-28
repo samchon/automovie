@@ -4,10 +4,8 @@ import type {
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditDifference
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditDifference";
 
+import { AutoMovieMotionHumanAuditDifference } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditDifference";
 import { motionHumanJointText } from "./motionHumanJointText";
 import { motionHumanLaw } from "./motionHumanLaw";
 
@@ -44,14 +42,15 @@ export function motionHumanLawTouchMirror(
   ) => motionHumanLaw.IFilm,
 ): string[] {
   if (params.other !== undefined) return [];
-  const flip = (target: IAutoMovieMotionTarget): IAutoMovieMotionTarget =>
-    ({
+  function flip(target: IAutoMovieMotionTarget): IAutoMovieMotionTarget {
+    return {
       ...target,
       region: (target as { region: string }).region.replace(
         /Left|Right/,
         (found: string): string => (found === "Left" ? "Right" : "Left"),
       ),
-    }) as IAutoMovieMotionTarget;
+    } as IAutoMovieMotionTarget;
+  }
   const film: motionHumanLaw.IFilm = right ?? perform(params, true);
   const left: motionHumanLaw.IFilm = perform(
     {
@@ -69,8 +68,8 @@ export function motionHumanLawTouchMirror(
 
   // Each film's acting arm and trunk at the second, as clinical triples
   // that a mirror keeps equal, so a miss says which joint differs.
-  const acting = (shown: motionHumanLaw.IFilm, side: string): string =>
-    motionHumanJointText(
+  function acting(shown: motionHumanLaw.IFilm, side: string): string {
+    return motionHumanJointText(
       shown,
       mirrored.distance.seconds,
       [
@@ -85,6 +84,7 @@ export function motionHumanLawTouchMirror(
         `${joint.bone.replace(side, "")} ${(joint.flexion ?? 0).toFixed(1)}/${(joint.abduction ?? 0).toFixed(1)}/${(joint.twist ?? 0).toFixed(1)}`,
       ", ",
     );
+  }
   return motionHumanLaw.expect(
     (): string =>
       `${label}: the left-hand touch is ${(mirrored.distance.value * 1000).toFixed(1)} mm off the right-hand touch's mirror at ${mirrored.distance.seconds.toFixed(2)} s on ${mirrored.distance.where} (limit 5.0; right ${acting(film, "right")}; left ${acting(left, "left")})`,

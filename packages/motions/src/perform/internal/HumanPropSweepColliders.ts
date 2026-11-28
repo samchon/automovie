@@ -1,4 +1,10 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMoviePhysicalShape,
@@ -39,7 +45,10 @@ export namespace HumanPropSweepColliders {
                     AutoMovieEngineVector3.length(point),
                   ),
                 );
-      far = Math.max(far, AutoMovieEngineVector3.length(shape.transform.position) + own);
+      far = Math.max(
+        far,
+        AutoMovieEngineVector3.length(shape.transform.position) + own,
+      );
     }
     return far;
   }
@@ -104,14 +113,17 @@ export namespace HumanPropSweepColliders {
         ? state.position
         : AutoMovieEngineVector3.add(
             state.position,
-            AutoMovieEngineQuaternion.rotateVector(state.rotation, options.tail),
+            AutoMovieEngineQuaternion.rotateVector(
+              state.rotation,
+              options.tail,
+            ),
           );
     const at: ISurface = surface(state.position, end, contact.from);
     if (
-      !(
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(state.velocity, at.velocity), at.normal) >
-        0
-      )
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(state.velocity, at.velocity),
+        at.normal,
+      ) <= 0
     )
       return undefined;
     const seconds: number =
@@ -121,7 +133,7 @@ export namespace HumanPropSweepColliders {
         { from: contact.from, to: contact.to },
         options,
       );
-    if (!(seconds > contact.from && seconds <= contact.to)) return undefined;
+    if (seconds <= contact.from || seconds > contact.to) return undefined;
     const gap: number = contact.at(seconds);
     return gap > 0 && gap < Infinity
       ? { kind: "clearance", seconds }
@@ -143,15 +155,13 @@ export namespace HumanPropSweepColliders {
       AutoMovieEngineQuaternion.inverse(now.rotation),
       AutoMovieEngineVector3.subtract(point, now.position),
     );
-    const placed: (at: number) => IAutoMovieVector3 = (
-      at: number,
-    ): IAutoMovieVector3 => {
+    function placed(at: number): IAutoMovieVector3 {
       const carried: IAutoMovieRigidTransform = frame(at);
       return AutoMovieEngineVector3.add(
         carried.position,
         AutoMovieEngineQuaternion.rotateVector(carried.rotation, local),
       );
-    };
+    }
     const h: number = HumanPropOutcome.CONTACT_SECOND;
     return AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(placed(seconds + h), placed(seconds - h)),
@@ -214,7 +224,8 @@ export namespace HumanPropSweepColliders {
     let found: number = Infinity;
     if (shape.kind === "hull" && shape.points.length !== 0) {
       let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      for (const point of shape.points) sum = AutoMovieEngineVector3.add(sum, point);
+      for (const point of shape.points)
+        sum = AutoMovieEngineVector3.add(sum, point);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         shape.transform.position,
         AutoMovieEngineQuaternion.rotateVector(
@@ -222,8 +233,12 @@ export namespace HumanPropSweepColliders {
           AutoMovieEngineVector3.scale(sum, 1 / shape.points.length),
         ),
       );
-      const depth: number = -AutoMovieEnginePhysics.physicalShapeNearest(ORIGIN, shape, centre, centre)
-        .distance;
+      const depth: number = -AutoMovieEnginePhysics.physicalShapeNearest(
+        ORIGIN,
+        shape,
+        centre,
+        centre,
+      ).distance;
       if (depth > 0) found = 2 * depth;
     }
     return found;

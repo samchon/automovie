@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
-import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
 import { AutoMovieRenderInspectionDepthLead } from "../../AutoMovieRenderInspectionDepthLead";
+import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 
 /*
  * Make the points object inspection marks draw their places with: one
@@ -23,7 +23,7 @@ import { AutoMovieRenderInspectionDepthLead } from "../../AutoMovieRenderInspect
 export function createInspectionDotsImplementation(
   positions: Float32Array,
   colors: Float32Array,
-  options: { stroke: number; xray: boolean },
+  options: ICreateInspectionDotsImplementationOptions,
 ): THREE.Points {
   if (positions.length !== colors.length || positions.length % 3 !== 0)
     throw new Error(
@@ -65,4 +65,9 @@ export function createInspectionDotsImplementation(
   dots.frustumCulled = false;
   if (options.xray) dots.renderOrder = Number.MAX_SAFE_INTEGER;
   return dots;
+}
+
+interface ICreateInspectionDotsImplementationOptions {
+  stroke: number;
+  xray: boolean;
 }

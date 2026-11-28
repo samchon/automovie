@@ -1,16 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanToolTurn
-} from "../../../../../packages/motions/src/tasks/internal/HumanToolTurn";
-import {
-  useToolCycle
-} from "../../../../../packages/motions/src/tasks/internal/useToolCycle";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanToolTurn } from "../../../../../packages/motions/src/tasks/internal/HumanToolTurn";
+import { useToolCycle } from "../../../../../packages/motions/src/tasks/internal/useToolCycle";
 import { vclose } from "../../internal/vclose";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -20,9 +19,9 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ROUNDING: number = 1e-12;
 
 /**
- * Evaluate the four tool cycles from a fixed grip and a known local face.
- * Check their face at contact, the saw's excursion, the hammer's windup,
- * the screwdriver's axis, and the spoon's path halfway up the vessel.
+ * Evaluate the four tool cycles from a fixed grip and a known local face. Check
+ * their face at contact, the saw's excursion, the hammer's windup, the
+ * screwdriver's axis, and the spoon's path halfway up the vessel.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines fixed-grip tool pose cycles and the resulting world working point or orientation.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared cycle for hammer, saw, screwdriver and spoon, reading lead-in, contact, directional extrema and the vessel circle.
@@ -34,11 +33,11 @@ export function test_motions_tasks_tool_cycle(): void {
     rotation: IDENTITY,
     axis: FORWARD,
   };
-  const prepare = (
+  function prepare(
     kind: Exclude<useToolCycle.IPrepared["kind"], "stir">,
     turn?: useToolCycle.IPrepared["turn"],
-  ): ReturnType<typeof useToolCycle> =>
-    useToolCycle({
+  ): ReturnType<typeof useToolCycle> {
+    return useToolCycle({
       kind,
       turn,
       pose: held,
@@ -47,11 +46,16 @@ export function test_motions_tasks_tool_cycle(): void {
       forward: FORWARD,
       left: LEFT,
     });
-  const face = (
+  }
+  function face(
     hand: Pick<typeof held, "grip" | "rotation">,
     local: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(hand.grip, AutoMovieEngineQuaternion.rotateVector(hand.rotation, local));
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      hand.grip,
+      AutoMovieEngineQuaternion.rotateVector(hand.rotation, local),
+    );
+  }
 
   const hammer = prepare("hammer", HumanToolTurn(held, LEFT, ORIGIN));
   const angle: number = (70 * Math.PI) / 180;
@@ -110,7 +114,8 @@ export function test_motions_tasks_tool_cycle(): void {
   ];
   TestValidator.predicate(
     "the spoon keeps the face on the horizontal circle inside the vessel",
-    circle.every((point, i) => vclose(face(stir(i / 4), spoon), point, ROUNDING)) &&
-      vclose(face(stir(1), spoon), circle[0]!, ROUNDING),
+    circle.every((point, i) =>
+      vclose(face(stir(i / 4), spoon), point, ROUNDING),
+    ) && vclose(face(stir(1), spoon), circle[0]!, ROUNDING),
   );
 }

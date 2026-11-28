@@ -4,44 +4,46 @@ import type {
   IAutoMoviePhysicalSegmentState,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  pocketedBalls
-} from "../../../../../packages/motions/src/sport/internal/pocketedBalls";
 import { TestValidator } from "@nestia/e2e";
 
+import { pocketedBalls } from "../../../../../packages/motions/src/sport/internal/pocketedBalls";
 import { throwsError } from "../../internal/throwsError";
 
 /** A 3 cm ball, its centre of mass at its centre. */
-const ball = (id: string): pocketedBalls.IBall => ({
-  id,
-  profile: {
-    segments: [
-      {
-        centerOfMass: { x: 0, y: 0, z: 0 },
-        shapes: [
-          {
-            id: "ball",
-            material: "resin",
-            transform: {
-              position: { x: 0, y: 0, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
+function ball(id: string): pocketedBalls.IBall {
+  return {
+    id,
+    profile: {
+      segments: [
+        {
+          centerOfMass: { x: 0, y: 0, z: 0 },
+          shapes: [
+            {
+              id: "ball",
+              material: "resin",
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              kind: "sphere",
+              radius: 0.03,
             },
-            kind: "sphere",
-            radius: 0.03,
-          },
-        ],
-      },
-    ],
-  },
-});
+          ],
+        },
+      ],
+    },
+  };
+}
 
 /** A body's root at a point, unturned and at rest. */
-const at = (position: IAutoMovieVector3): IAutoMoviePhysicalSegmentState => ({
-  position,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  velocity: { x: 0, y: 0, z: 0 },
-  angularVelocity: { x: 0, y: 0, z: 0 },
-});
+function at(position: IAutoMovieVector3): IAutoMoviePhysicalSegmentState {
+  return {
+    position,
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    velocity: { x: 0, y: 0, z: 0 },
+    angularVelocity: { x: 0, y: 0, z: 0 },
+  };
+}
 
 /**
  * `pocketedBalls` credits a ball to a pocket at the first cache frame its
@@ -69,37 +71,39 @@ export function test_motions_sport_pocketed_balls(): void {
     point: { x: 0, y: 0.8, z: 0 },
     reach: 0.06,
   };
-  const result = (ids: string[]): pocketedBalls.IRead["result"] => ({
-    release: 1,
-    cache: {
-      duration: 1,
-      rate: 10,
-      at: (seconds: number): IAutoMoviePhysicalFrame => {
-        const sunk: number = 0.835 - 0.1 * seconds;
-        const bodies: Record<
-          string,
-          Record<string, IAutoMoviePhysicalSegmentState>
-        > = {
-          a: { root: at({ x: 0.02, y: sunk, z: 0 }) },
-          b: { root: at({ x: 1, y: sunk, z: 0 }) },
-          c: { root: at({ x: 0.5, y: 0.83, z: 0 }) },
-        };
-        return {
-          seconds,
-          bodies: Object.fromEntries(
-            ids.map(
-              (
-                id: string,
-              ): [string, Record<string, IAutoMoviePhysicalSegmentState>] => [
-                id,
-                bodies[id]!,
-              ],
+  function result(ids: string[]): pocketedBalls.IRead["result"] {
+    return {
+      release: 1,
+      cache: {
+        duration: 1,
+        rate: 10,
+        at: (seconds: number): IAutoMoviePhysicalFrame => {
+          const sunk: number = 0.835 - 0.1 * seconds;
+          const bodies: Record<
+            string,
+            Record<string, IAutoMoviePhysicalSegmentState>
+          > = {
+            a: { root: at({ x: 0.02, y: sunk, z: 0 }) },
+            b: { root: at({ x: 1, y: sunk, z: 0 }) },
+            c: { root: at({ x: 0.5, y: 0.83, z: 0 }) },
+          };
+          return {
+            seconds,
+            bodies: Object.fromEntries(
+              ids.map(
+                (
+                  id: string,
+                ): [string, Record<string, IAutoMoviePhysicalSegmentState>] => [
+                  id,
+                  bodies[id]!,
+                ],
+              ),
             ),
-          ),
-        };
+          };
+        },
       },
-    },
-  });
+    };
+  }
   const balls: pocketedBalls.IBall[] = [ball("a"), ball("b"), ball("c")];
   TestValidator.equals(
     "the pocketed ball",

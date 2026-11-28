@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePolylineFit,
-  IAutoMovieRecoveryOpenRunDescriptionOperation,
+  IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryOpenRunDescription,
 } from "@automovie/interface";
 
 /*
@@ -9,9 +10,9 @@ import type {
  * negative estimate counts as unqualified and leaves no maximum.
  */
 export function describeRecoveryOpenRun(
-  bundle: Parameters<IAutoMovieRecoveryOpenRunDescriptionOperation.Operation>[0],
-  nodes: Parameters<IAutoMovieRecoveryOpenRunDescriptionOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryOpenRunDescriptionOperation.Operation> {
+  bundle: IAutoMovieRecoveryMeshSections,
+  nodes: IAutoMovieRecoveryOpenRunDescription.INodes,
+): IAutoMovieRecoveryOpenRunDescription.IResult {
   const curves: string[] = [];
   const diagnostics: string[] = [];
   let fitTargetMisses: number = 0;

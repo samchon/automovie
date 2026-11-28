@@ -29,3 +29,4 @@ The signed material orientation groups rings only when their winding values comp
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The field keeps the refused sampled ring's source slot but excludes it from ordinary correspondence.
+

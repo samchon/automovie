@@ -40,7 +40,7 @@ import { normalizeJointAxes } from "./normalizeJointAxes";
  * principal chart on a tie. Every candidate is the same rotation, so a pose no
  * chart can hold keeps its overshoot instead of being clamped.
  *
- * Throws on a non-finite quaternion component or an invalid axis basis (see
+ * Throws on an invalid axis basis (see
  * normalizeJointAxes). A non-unit quaternion is read as its rotation
  * matrix, which is only a rotation for a unit quaternion.
  * Parameter q: Bone-local articulation rotation; unit length expected.

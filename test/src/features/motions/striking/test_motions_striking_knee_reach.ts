@@ -1,21 +1,18 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  KneeForm
-} from "../../../../../packages/motions/src/striking/internal/KneeForm";
-import {
-  KneeReach
-} from "../../../../../packages/motions/src/striking/internal/KneeReach";
 import { TestValidator } from "@nestia/e2e";
 
+import { KneeForm } from "../../../../../packages/motions/src/striking/internal/KneeForm";
+import { KneeReach } from "../../../../../packages/motions/src/striking/internal/KneeReach";
 import { vclose } from "../../internal/vclose";
 
 /** A hip 1 m up, a 0.45 m thigh, a 0.05 m patella, a 0.4 m shank. */
-const solve = (target: IAutoMovieVector3): ReturnType<typeof KneeReach.solve> =>
-  KneeReach.solve({ x: 0, y: 1, z: 0 }, target, 0.45, 0.05, 0.4, 0.1, {
+function solve(target: IAutoMovieVector3): ReturnType<typeof KneeReach.solve> {
+  return KneeReach.solve({ x: 0, y: 1, z: 0 }, target, 0.45, 0.05, 0.4, 0.1, {
     x: 0,
     y: 0,
     z: 1,
   });
+}
 
 /**
  * A knee strike's reach (`KneeReach.solve`, `swing`, `foot`): the thigh rises

@@ -1,5 +1,6 @@
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { AutoMovieEnginePlanarArea } from "../AutoMovieEnginePlanarArea";
 
 /*
@@ -27,49 +28,29 @@ import { AutoMovieEnginePlanarArea } from "../AutoMovieEnginePlanarArea";
 export function integrateRadialField(
   props: IAutoMovieIntegrateRadialField.IProps,
 ): IAutoMovieIntegrateRadialField.IOutput {
-  if (
-    !Number.isFinite(props.radius) ||
-    props.radius <= 0 ||
-    props.sites.length > 512
-  )
+  if (props.radius <= 0 || props.sites.length > 512)
     throw new Error(
       "Radial footprint needs a positive radius and at most 512 sites",
     );
-  if (props.power !== 2 && props.power !== 3)
-    throw new Error("Radial footprint power must be 2 or 3");
   const radiusSquared: number = props.radius * props.radius;
-  // A finite radius can underflow or overflow its square.
-  if (radiusSquared === 0 || !Number.isFinite(radiusSquared))
+  // Detects underflow or overflow of this code's own squared radius, not an
+  // invalid input.
+  if (radiusSquared === 0 || radiusSquared === Infinity)
     throw new Error(
       "Radial support radius exceeds the squared-coordinate range",
     );
-  const polygon: Point[] = [];
-  for (const point of props.polygon) {
-    if (
-      !Array.isArray(point) ||
-      point.length !== 2 ||
-      !Number.isFinite(point[0]) ||
-      !Number.isFinite(point[1])
-    )
-      throw new Error("Radial footprint needs finite planar points");
-    polygon.push([point[0], point[1]]);
-  }
+  const polygon: Point[] = props.polygon.map(
+    (point: readonly [number, number]): Point => [point[0], point[1]],
+  );
   const sites: IAutoMovieIntegrateRadialField.ISite[] = [];
   for (const site of props.sites) {
-    if (
-      site === undefined ||
-      site === null ||
-      !Number.isFinite(site.x) ||
-      !Number.isFinite(site.y) ||
-      !Number.isFinite(site.z)
-    )
-      throw new Error("Radial footprint needs finite site centres");
     // A sphere that does not reach the plane contributes no positive field
     // and cannot take a point from the support of a sphere that does.
     if (Math.abs(site.z) < props.radius) sites.push(site);
   }
   const signed: number = AutoMovieEnginePlanarArea.measureTuples(polygon);
-  if (!Number.isFinite(signed))
+  // Detects overflow of this code's own area sum, not an invalid input.
+  if (signed === Infinity)
     throw new Error("Radial footprint area exceeds finite arithmetic");
   if (signed < 0) polygon.reverse();
   const extent: number = Math.abs(signed);
@@ -84,17 +65,28 @@ export function integrateRadialField(
       if (i === j) continue;
       const other: IAutoMovieIntegrateRadialField.ISite = sites[j]!;
       const normal: Point = [2 * (other.x - site.x), 2 * (other.y - site.y)];
+      const squares: readonly number[] = [
+        other.x * other.x,
+        other.y * other.y,
+        other.z * other.z,
+        site.x * site.x,
+        site.y * site.y,
+        site.z * site.z,
+      ];
       const constant: number =
-        other.x * other.x +
-        other.y * other.y +
-        other.z * other.z -
-        site.x * site.x -
-        site.y * site.y -
-        site.z * site.z;
+        squares[0]! +
+        squares[1]! +
+        squares[2]! -
+        squares[3]! -
+        squares[4]! -
+        squares[5]!;
+      // Detects overflow of this code's own bisector, not an invalid input,
+      // with each square tested before the differences can meet it.
       if (
-        !Number.isFinite(normal[0]) ||
-        !Number.isFinite(normal[1]) ||
-        !Number.isFinite(constant)
+        overflowsBinary64(normal[0]) ||
+        overflowsBinary64(normal[1]) ||
+        squares.some(overflowsBinary64) ||
+        overflowsBinary64(constant)
       )
         throw new Error("Radial site partition exceeds finite arithmetic");
       if (normal[0] === 0 && normal[1] === 0 && constant === 0) {
@@ -113,10 +105,8 @@ export function integrateRadialField(
     gradient[0] += result.gradient[0];
     gradient[1] += result.gradient[1];
   }
-  if (
-    !Number.isFinite(integral) ||
-    gradient.some((value: number): boolean => !Number.isFinite(value))
-  )
+  // Detects overflow of this code's own integration, not an invalid input.
+  if (overflowsBinary64(integral) || gradient.some(overflowsBinary64))
     throw new Error("Radial footprint integration exceeded finite arithmetic");
   return {
     integral: Math.max(0, Math.min(extent, integral)),
@@ -151,7 +141,9 @@ function clip(polygon: Point[], normal: Point, constant: number): Point[] {
     const b: Point = polygon[(i + 1) % polygon.length]!;
     const da: number = normal[0] * a[0] + normal[1] * a[1] - constant;
     const db: number = normal[0] * b[0] + normal[1] * b[1] - constant;
-    if (!Number.isFinite(da) || !Number.isFinite(db))
+    // Detects overflow of this code's own signed distances, not an invalid
+    // input.
+    if (overflowsBinary64(da) || overflowsBinary64(db))
       throw new Error("Radial site clipping exceeds finite arithmetic");
     if (da <= 0) result.push(a);
     if ((da < 0 && db > 0) || (db < 0 && da > 0)) {
@@ -163,7 +155,8 @@ function clip(polygon: Point[], normal: Point, constant: number): Point[] {
         (1 - t) * a[0] + t * b[0],
         (1 - t) * a[1] + t * b[1],
       ];
-      if (!Number.isFinite(point[0]) || !Number.isFinite(point[1]))
+      // Detects overflow of this code's own crossing, not an invalid input.
+      if (overflowsBinary64(point[0]) || overflowsBinary64(point[1]))
         throw new Error("Radial site clipping exceeds finite arithmetic");
       result.push(point);
     }
@@ -227,7 +220,9 @@ function integrate(
     const bb: number = 2 * (a[0] * edge[0] + a[1] * edge[1]);
     const cc: number = a[0] * a[0] + a[1] * a[1] - support2;
     const scale: number = Math.max(aa, Math.abs(bb), Math.abs(cc));
-    if (!Number.isFinite(scale))
+    // Detects overflow of this code's own quadratic coefficients, not an
+    // invalid input.
+    if (scale === Infinity)
       throw new Error("Radial support intersection exceeds finite arithmetic");
     // Coefficients have squared coordinate units. Dividing all three by one
     // scale preserves the edge roots without squaring that unit scale again.
@@ -245,13 +240,15 @@ function integrate(
         if (t > 0 && t < 1) cuts.push(t);
     }
     cuts.sort((a: number, b: number): number => a - b);
-    const square: (t: number) => number = (t: number): number =>
-      (a[0] + t * edge[0]) ** 2 + (a[1] + t * edge[1]) ** 2;
+    function square(t: number): number {
+      return (a[0] + t * edge[0]) ** 2 + (a[1] + t * edge[1]) ** 2;
+    }
     for (let k: number = 0; k + 1 < cuts.length; ++k) {
       const lo: number = cuts[k]!;
       const hi: number = cuts[k + 1]!;
       const middleSquare: number = square((lo + hi) / 2);
-      if (!Number.isFinite(middleSquare))
+      // Detects overflow of this code's own distance, not an invalid input.
+      if (middleSquare === Infinity)
         throw new Error("Radial support distance exceeds finite arithmetic");
       if (middleSquare <= support2) {
         result.integral +=
@@ -273,7 +270,9 @@ function integrate(
         const last: Point = [a[0] + hi * edge[0], a[1] + hi * edge[1]];
         const numerator: number = cross(first, last);
         const denominator: number = first[0] * last[0] + first[1] * last[1];
-        if (!Number.isFinite(numerator) || !Number.isFinite(denominator))
+        // Detects overflow of this code's own flux terms, not an invalid
+        // input.
+        if (overflowsBinary64(numerator) || overflowsBinary64(denominator))
           throw new Error("Radial exterior flux exceeds finite arithmetic");
         result.integral += exterior * Math.atan2(numerator, denominator);
       }

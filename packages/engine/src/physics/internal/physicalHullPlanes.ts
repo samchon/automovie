@@ -213,11 +213,16 @@ function supporting(
   tolerance: number,
 ): IPlane | null {
   const raw: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  AutoMovieEngineVector3.crossDifferenceInto(raw, points[i]!, points[j]!, points[k]!);
+  AutoMovieEngineVector3.crossDifferenceInto(
+    raw,
+    points[i]!,
+    points[j]!,
+    points[k]!,
+  );
   const area: number = AutoMovieEngineVector3.length(raw);
 
   // Collinear or coincident triples span no plane.
-  if (!(area > tolerance * extent)) return null;
+  if (area <= tolerance * extent) return null;
   const reciprocal: number = 1 / area;
   const normal: IAutoMovieVector3 = {
     x: raw.x * reciprocal,
@@ -245,7 +250,8 @@ function supporting(
   let covering: boolean = false;
   const member: boolean[] = points.map(
     (p: IAutoMovieVector3, index: number): boolean => {
-      const included: boolean = AutoMovieEngineVector3.dot(normal, p) - offset >= -tolerance;
+      const included: boolean =
+        AutoMovieEngineVector3.dot(normal, p) - offset >= -tolerance;
       if (included && index !== i && index !== j && index !== k)
         covering = true;
       return included;

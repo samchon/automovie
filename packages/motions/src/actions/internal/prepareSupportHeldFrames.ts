@@ -1,5 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbReference, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbReference,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -54,9 +71,9 @@ export function prepareSupportHeldFrames(
     );
 
   // A held foot's heel and ball sockets, which ride the foot bone itself.
-  const soles = (
+  function soles(
     limb: prepareSupportHeldFrames.IHeld,
-  ): IAutoMovieHumanoidSurfaces.IFrame[] => {
+  ): IAutoMovieHumanoidSurfaces.IFrame[] {
     const side: Capitalize<AutoMovieHumanSide> = limb.end.startsWith("left")
       ? "Left"
       : "Right";
@@ -64,17 +81,15 @@ export function prepareSupportHeldFrames(
       body.surfaces.sockets[`heel${side}`],
       body.surfaces.sockets[`ball${side}`],
     ];
-  };
+  }
   const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
     body,
     requested,
   );
-  const at: (
+  function at(
     posture: IAutoMovieMotionHumanPosture,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    frames(
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return frames(
       resolveHumanPosture.seeded(
         body,
         posture,
@@ -86,23 +101,27 @@ export function prepareSupportHeldFrames(
       ).pose,
       read(),
     );
+  }
   const before: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = at(a);
   const after: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = at(b);
   /*
    * Resolve the same anatomical datum the key's support fit constrained.
    */
-  const world = (
+  function world(
     target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const pose: IAutoMovieResolvedBone = bones.get(target.bone)!;
     return target.point === undefined
       ? { ...pose.worldPosition }
       : AutoMovieEngineVector3.add(
           pose.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(pose.worldRotation, target.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            pose.worldRotation,
+            target.point,
+          ),
         );
-  };
+  }
   return limbs.map(
     (
       limb: prepareSupportHeldFrames.IHeld,
@@ -132,7 +151,10 @@ export function prepareSupportHeldFrames(
       else {
         const [heel, ball]: IAutoMovieVector3[] = soles(limb).map(
           (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
-            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(frame, a0),
+            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+              frame,
+              a0,
+            ),
         );
         // The socket the foot holds through its whole window, so every
         // interval of the window turns it about the same point.
@@ -161,7 +183,10 @@ export function prepareSupportHeldFrames(
             target === undefined
               ? AutoMovieEngineVector3.add(
                   b0.worldPosition,
-                  AutoMovieEngineQuaternion.rotateVector(b0.worldRotation, local),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    b0.worldRotation,
+                    local,
+                  ),
                 )
               : world(target, after),
           ],

@@ -1,13 +1,9 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  walkReach
-} from "../../../../../packages/motions/src/actions/internal/walkReach";
 import { TestValidator } from "@nestia/e2e";
 
+import { walkReach } from "../../../../../packages/motions/src/actions/internal/walkReach";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few angle sums, degrees. */
@@ -36,20 +32,19 @@ const ROUNDING: number = 1e-9;
  * @evidence contracts/development/testing.md#independent-expectations Minimum jerk yields half claim at the two tested half-fade points and zero at midswing. The specified twist and 30-degree heel lift determine the allowed turn and toe pivot.
  */
 export function test_motions_actions_walk_reach_turn(): void {
-  const foot: (
+  function foot(
     pitch: number,
     swing?: number,
-  ) => IAutoMovieMotionHumanWalkFoot.IScheduled = (
-    pitch: number,
-    swing?: number,
-  ): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
-    placement: {
-      ankle: { x: 0, y: 0.08, z: 0 },
-      rotation: HumanFoot.rotation(0, pitch),
-    },
-    toes: 0,
-    ...(swing === undefined ? {} : { swing: { u: swing, off: 0, on: 1 } }),
-  });
+  ): IAutoMovieMotionHumanWalkFoot.IScheduled {
+    return {
+      placement: {
+        ankle: { x: 0, y: 0.08, z: 0 },
+        rotation: HumanFoot.rotation(0, pitch),
+      },
+      toes: 0,
+      ...(swing === undefined ? {} : { swing: { u: swing, off: 0, on: 1 } }),
+    };
+  }
   TestValidator.predicate(
     "the claims",
     walkReach.weight(foot(0)) === 1 &&

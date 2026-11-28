@@ -27,101 +27,100 @@ import { truePeakBetween } from "./truePeakBetween";
  * Parameter channels: 1 for mono, 2 for interleaved stereo.
  * Returns: A meter that accepts samples in any chunking.
  */
-export function createLoudnessMeter(
-  channels: 1 | 2,
-): IAutoMovieLoudnessMeter {
-  if (channels !== 1 && channels !== 2)
-    throw new Error(
-      `A loudness meter measures 1 or 2 channels, not ${String(channels)}.`,
-    );
+export function createLoudnessMeter(channels: 1 | 2): IAutoMovieLoudnessMeter {
+  return new LoudnessMeter(channels);
+}
 
-  // K-weighting state per channel: the two biquads' last two inputs and
-  // outputs.
-  const filter: Float64Array = new Float64Array(channels * 8);
+class LoudnessMeter implements IAutoMovieLoudnessMeter {
+  readonly #channels: 1 | 2;
+  readonly #filter: Float64Array;
+  readonly #history: Float64Array;
+  readonly #cursor: Int32Array;
+  readonly #subBlocks: number[] = [];
+  #subBlockEnergy: number = 0;
+  #subBlockFrames: number = 0;
+  #totalEnergy: number = 0;
+  #frames: number = 0;
+  #channel: number = 0;
+  #peak: number = 0;
 
-  // Interpolator history per channel: a ring of the last 24 samples written
-  // twice, so the window ending at the newest sample is always contiguous.
-  const history: Float64Array = new Float64Array(channels * TAPS * 2);
-  const cursor: Int32Array = new Int32Array(channels);
-  const subBlocks: number[] = [];
-  let subBlockEnergy: number = 0;
-  let subBlockFrames: number = 0;
-  let totalEnergy: number = 0;
-  let frames: number = 0;
-  let channel: number = 0;
-  let peak: number = 0;
+  public constructor(channels: 1 | 2) {
+    if (channels !== 1 && channels !== 2)
+      throw new Error(
+        `A loudness meter measures 1 or 2 channels, not ${String(channels)}.`,
+      );
+    this.#channels = channels;
+    this.#filter = new Float64Array(channels * 8);
+    // A doubled ring keeps every interpolator window contiguous.
+    this.#history = new Float64Array(channels * TAPS * 2);
+    this.#cursor = new Int32Array(channels);
+    this.push = this.push.bind(this);
+    this.measure = this.measure.bind(this);
+  }
 
-  // Shift one sample into a channel's ring and return the largest absolute
-  // interpolant between the sample twelve back and the one after it.
-  const advance: (
-    ring: Float64Array,
-    at: Int32Array,
-    c: number,
-    sample: number,
-  ) => number = (
-    ring: Float64Array,
-    at: Int32Array,
-    c: number,
-    sample: number,
-  ): number => {
-    const base: number = c * TAPS * 2;
-    const write: number = at[c]!;
-    ring[base + write] = sample;
-    ring[base + write + TAPS] = sample;
-    at[c] = (write + 1) % TAPS;
-    return truePeakBetween(ring, base + at[c]!, 1);
-  };
-
-  return {
-    push: (samples: ArrayLike<number>): void => {
-      for (let index: number = 0; index < samples.length; ++index) {
-        const x: number = samples[index]!;
-        const weighted: number = weigh(filter, channel, x);
-        subBlockEnergy += weighted * weighted;
-        totalEnergy += weighted * weighted;
-        peak = Math.max(
-          peak,
-          Math.abs(x),
-          advance(history, cursor, channel, x),
-        );
-        if (++channel < channels) continue;
-        channel = 0;
-        ++frames;
-        if (++subBlockFrames === SUB_BLOCK) {
-          subBlocks.push(subBlockEnergy / SUB_BLOCK);
-          subBlockEnergy = 0;
-          subBlockFrames = 0;
-        }
+  public push(samples: ArrayLike<number>): void {
+    for (let index: number = 0; index < samples.length; ++index) {
+      const x: number = samples[index]!;
+      const weighted: number = weigh(this.#filter, this.#channel, x);
+      this.#subBlockEnergy += weighted * weighted;
+      this.#totalEnergy += weighted * weighted;
+      this.#peak = Math.max(
+        this.#peak,
+        Math.abs(x),
+        advance(this.#history, this.#cursor, this.#channel, x),
+      );
+      if (++this.#channel < this.#channels) continue;
+      this.#channel = 0;
+      ++this.#frames;
+      if (++this.#subBlockFrames === SUB_BLOCK) {
+        this.#subBlocks.push(this.#subBlockEnergy / SUB_BLOCK);
+        this.#subBlockEnergy = 0;
+        this.#subBlockFrames = 0;
       }
-    },
-    measure: (): IAutoMovieLoudnessMeter.IMeasurement => {
-      // Flush the interpolator with zeros on a copy of its rings.
-      const ring: Float64Array = history.slice();
-      const at: Int32Array = cursor.slice();
-      let truePeak: number = peak;
-      for (let step: number = 0; step < TAPS / 2; ++step)
-        for (let c: number = 0; c < channels; ++c)
-          truePeak = Math.max(truePeak, advance(ring, at, c, 0));
+    }
+  }
 
-      const blocks: number[] = [];
-      if (frames < SUB_BLOCK * 4) {
-        if (frames > 0) blocks.push(totalEnergy / frames);
-      } else
-        for (let index: number = 0; index + 4 <= subBlocks.length; ++index)
-          blocks.push(
-            (subBlocks[index]! +
-              subBlocks[index + 1]! +
-              subBlocks[index + 2]! +
-              subBlocks[index + 3]!) /
-              4,
-          );
-      return {
-        integratedLufs: gatedLoudness(blocks),
-        truePeakDbtp: truePeak === 0 ? null : 20 * Math.log10(truePeak),
-        sampleFrames: frames,
-      };
-    },
-  };
+  public measure(): IAutoMovieLoudnessMeter.IMeasurement {
+    // Measuring a prefix must leave a partial frame and its ring intact.
+    const ring: Float64Array = this.#history.slice();
+    const at: Int32Array = this.#cursor.slice();
+    let truePeak: number = this.#peak;
+    for (let step: number = 0; step < TAPS / 2; ++step)
+      for (let c: number = 0; c < this.#channels; ++c)
+        truePeak = Math.max(truePeak, advance(ring, at, c, 0));
+
+    const blocks: number[] = [];
+    if (this.#frames < SUB_BLOCK * 4) {
+      if (this.#frames > 0) blocks.push(this.#totalEnergy / this.#frames);
+    } else
+      for (let index: number = 0; index + 4 <= this.#subBlocks.length; ++index)
+        blocks.push(
+          (this.#subBlocks[index]! +
+            this.#subBlocks[index + 1]! +
+            this.#subBlocks[index + 2]! +
+            this.#subBlocks[index + 3]!) /
+            4,
+        );
+    return {
+      integratedLufs: gatedLoudness(blocks),
+      truePeakDbtp: truePeak === 0 ? null : 20 * Math.log10(truePeak),
+      sampleFrames: this.#frames,
+    };
+  }
+}
+
+function advance(
+  ring: Float64Array,
+  at: Int32Array,
+  channel: number,
+  sample: number,
+): number {
+  const base: number = channel * TAPS * 2;
+  const write: number = at[channel]!;
+  ring[base + write] = sample;
+  ring[base + write + TAPS] = sample;
+  at[channel] = (write + 1) % TAPS;
+  return truePeakBetween(ring, base + at[channel]!, 1);
 }
 
 /*
@@ -161,11 +160,7 @@ const STAGE2_A: readonly [number, number, number] = [
  * Run one sample of one channel through both K-weighting stages, in direct form
  * I, updating that channel's state.
  */
-const weigh: (filter: Float64Array, channel: number, x: number) => number = (
-  filter: Float64Array,
-  channel: number,
-  x: number,
-): number => {
+function weigh(filter: Float64Array, channel: number, x: number): number {
   const s: number = channel * 8;
   const y1: number =
     STAGE1_B[0] * x +
@@ -188,22 +183,24 @@ const weigh: (filter: Float64Array, channel: number, x: number) => number = (
   filter[s + 7] = filter[s + 6]!;
   filter[s + 6] = y2;
   return y2;
-};
+}
 
 /*
  * BS.1770-5 gating: absolute at −70 LUFS, then relative 10 LU below the
  * loudness of the blocks that passed; null when none passes.
  */
-const gatedLoudness: (blocks: readonly number[]) => number | null = (
-  blocks: readonly number[],
-): number | null => {
-  const loudness: (energy: number) => number = (energy: number): number =>
-    energy <= 0 ? -Infinity : -0.691 + 10 * Math.log10(energy);
-  const mean: (energies: readonly number[]) => number = (
-    energies: readonly number[],
-  ): number =>
-    energies.reduce((sum: number, energy: number): number => sum + energy, 0) /
-    energies.length;
+function gatedLoudness(blocks: readonly number[]): number | null {
+  function loudness(energy: number): number {
+    return energy <= 0 ? -Infinity : -0.691 + 10 * Math.log10(energy);
+  }
+  function mean(energies: readonly number[]): number {
+    return (
+      energies.reduce(
+        (sum: number, energy: number): number => sum + energy,
+        0,
+      ) / energies.length
+    );
+  }
   const absolute: number[] = blocks.filter(
     (energy: number): boolean => loudness(energy) >= -70,
   );
@@ -216,4 +213,4 @@ const gatedLoudness: (blocks: readonly number[]) => number | null = (
       ),
     ),
   );
-};
+}

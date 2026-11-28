@@ -1,14 +1,16 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanPropHold
-} from "../../../../../packages/motions/src/perform/internal/HumanPropHold";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPropHold } from "../../../../../packages/motions/src/perform/internal/HumanPropHold";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -18,7 +20,9 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
 const FIT: number = 1e-9;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** No turn. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -33,8 +37,8 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  *
  * 1. Hands at (∓0.3, 1, 0) hold the bar level at (0, 1, 0), unturned.
  * 2. Hands at (0, 1, ∓0.3) turn it a quarter about `-Y`: its `+X` to `+Z`.
- * 3. Hands swapped, (±0.3, 1, 0), give it a half turn about its up, `+Y`: its
- *    `+X` to `-X`, its up kept.
+ * 3. Hands swapped, (±0.3, 1, 0), give it a half turn about its up, `+Y`: its `+X`
+ *    to `-X`, its up kept.
  * 4. One hand rolled a quarter about the bar's line rolls it an eighth.
  * 5. Grip points at 0.1 and 0.7 m on the bar, hands at ∓0.3, put its origin at
  *    -0.4.
@@ -47,14 +51,16 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  * @evidence contracts/development/testing.md#independent-expectations Centered grips at ±0.3 m put the origin at the socket midpoint. Swapping sockets reverses +X while keeping +Y. Sharing a quarter roll gives an eighth turn with up components (0, √½, √½). An off-center grip midpoint at X 0.4 needs origin X -0.4.
  */
 export async function test_motions_perform_prop_hold(): Promise<void> {
-  const hand = (
+  function hand(
     at: IAutoMovieVector3,
     grip: number,
     rotation: IAutoMovieQuaternion = IDENTITY,
-  ): HumanPropHold.IHand => ({
-    hand: { position: at, rotation },
-    offset: { position: P(-grip, 0, 0), rotation: IDENTITY },
-  });
+  ): HumanPropHold.IHand {
+    return {
+      hand: { position: at, rotation },
+      offset: { position: P(-grip, 0, 0), rotation: IDENTITY },
+    };
+  }
 
   // 1. Level.
   const level: IAutoMovieRigidTransform = HumanPropHold.fit(
@@ -130,8 +136,10 @@ export async function test_motions_perform_prop_hold(): Promise<void> {
   // 7. Frames on bones.
   const { context } = await standingPerformanceState();
   const body: IAutoMovieMotionHumanBody = context.body;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, context.entry.pose);
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    body,
+    context.entry.pose,
+  );
   const head: IAutoMovieResolvedBone = bones.get("head")!;
   const worn: IAutoMovieRigidTransform = HumanPropHold.frame(body, bones, {
     side: "right",
@@ -150,8 +158,10 @@ export async function test_motions_perform_prop_hold(): Promise<void> {
       worn.rotation === head.worldRotation &&
       near(
         left.position,
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(socket, bones.get(socket.bone)!)
-          .point,
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          socket,
+          bones.get(socket.bone)!,
+        ).point,
       ) &&
       left.rotation === bones.get(socket.bone)!.worldRotation &&
       left.position.x * right.position.x < 0,
@@ -159,7 +169,10 @@ export async function test_motions_perform_prop_hold(): Promise<void> {
 }
 
 /** A vector turned. */
-function turn(q: IAutoMovieQuaternion, v: IAutoMovieVector3): IAutoMovieVector3 {
+function turn(
+  q: IAutoMovieQuaternion,
+  v: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const tx: number = 2 * (q.y * v.z - q.z * v.y);
   const ty: number = 2 * (q.z * v.x - q.x * v.z);
   const tz: number = 2 * (q.x * v.y - q.y * v.x);

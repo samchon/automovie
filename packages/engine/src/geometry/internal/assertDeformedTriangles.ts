@@ -52,7 +52,7 @@ export function assertDeformedTriangles(
       overflowsBinary64(afterLength)
     )
       throw new Error(
-        `Mesh deformation triangle ${triangle} needs finite nonzero source and output area.`,
+        `Mesh deformation triangle ${triangle} needs nonzero source and output area without overflow.`,
       );
     const nx: number = before[0]! / beforeLength;
     const ny: number = before[1]! / beforeLength;
@@ -67,6 +67,8 @@ export function assertDeformedTriangles(
       let ty: number = matrix[3]! * nx + matrix[4]! * ny + matrix[5]! * nz;
       let tz: number = matrix[6]! * nx + matrix[7]! * ny + matrix[8]! * nz;
       let length: number = Math.hypot(tx, ty, tz);
+      // Detects overflow of this code's own transported norm, not an invalid
+      // input, and selects the rescaled direction.
       if (length === Infinity) {
         // Finite components whose norm overflows still carry a direction;
         // dividing by the largest one keeps that corner's equal weight.
@@ -80,7 +82,7 @@ export function assertDeformedTriangles(
         tz /= scale;
         length = Math.hypot(tx, ty, tz);
       }
-      if (!(length > 0))
+      if (length <= 0)
         throw new Error(
           `Mesh deformation triangle ${triangle} cannot transport its source orientation through vertex ${vertex}.`,
         );
@@ -92,7 +94,7 @@ export function assertDeformedTriangles(
       (after[0]! / afterLength) * ex +
       (after[1]! / afterLength) * ey +
       (after[2]! / afterLength) * ez;
-    if (!(agreement > 0))
+    if (agreement <= 0)
       throw new Error(
         `Mesh deformation triangle ${triangle} opposes its transported surface orientation.`,
       );
@@ -105,13 +107,13 @@ export function assertDeformedTriangles(
  * Returns: False when an edge difference or cross product of the finite
  * vertices overflows binary64.
  */
-const writeAreaVector = (
+function writeAreaVector(
   positions: readonly number[],
   a: number,
   b: number,
   c: number,
   out: Float64Array,
-): boolean => {
+): boolean {
   const ux: number = positions[3 * b]! - positions[3 * a]!;
   const uy: number = positions[3 * b + 1]! - positions[3 * a + 1]!;
   const uz: number = positions[3 * b + 2]! - positions[3 * a + 2]!;
@@ -132,4 +134,4 @@ const writeAreaVector = (
   return ![ux, uy, uz, vx, vy, vz, ...products, out[0], out[1], out[2]].some(
     overflowsBinary64,
   );
-};
+}

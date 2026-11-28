@@ -1,4 +1,11 @@
-import { AutoMovieEngineConstructionProfile, AutoMovieEngineConstructionProfileBody, AutoMovieEngineSolidBody, AutoMovieEngineSolidMesh, AutoMovieEngineViewAxis, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineConstructionProfile,
+  AutoMovieEngineConstructionProfileBody,
+  AutoMovieEngineSolidBody,
+  AutoMovieEngineSolidMesh,
+  AutoMovieEngineViewAxis,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
@@ -13,7 +20,8 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Exact original L-prism and cone function owners for actual profile realization.
+ * Exact original L-prism and cone function owners for actual profile
+ * realization.
  *
  * @evidence contracts/development/implementation.md#principled-implementation Straight L edges and elementary cone sin/cos equations provide independent original fields with explicit domains, clocks and derivatives.
  * @evidence contracts/development/implementation.md#clear-and-simple-structure Synthetic function ownership stays separate from the test entry that observes actual Body/skin behavior.
@@ -33,7 +41,10 @@ export namespace ConstructionProfileRealization {
     [1, 2],
     [0, 2],
   ];
-  /** Pure common metadata names actual test-owned source/material/binding dependencies. */
+  /**
+   * Pure common metadata names actual test-owned source/material/binding
+   * dependencies.
+   */
   function definition(
     name: string,
     pieces: IAutoMovieConstructionProfilePiece[],
@@ -72,7 +83,10 @@ export namespace ConstructionProfileRealization {
     };
   }
 
-  /** Exact straight original intervals, each with a wider real station/clock neighborhood. */
+  /**
+   * Exact straight original intervals, each with a wider real station/clock
+   * neighborhood.
+   */
   export function prism(): IAutoMovieConstructionProfileSource {
     const curves: Map<string, IAutoMovieConstructionProfileSource.ICurve> =
       new Map();
@@ -84,13 +98,12 @@ export namespace ConstructionProfileRealization {
         const to: readonly [number, number] =
           corners[(i + 1) % corners.length]!;
         const delta: [number, number] = [to[0] - from[0], to[1] - from[1]];
-        const point: (s: number, t: number) => [number, number] = (
-          _station: number,
-          t: number,
-        ): [number, number] => [
-          from[0] + ((t - 2) * delta[0]) / 3,
-          from[1] + ((t - 2) * delta[1]) / 3,
-        ];
+        function point(_station: number, t: number): [number, number] {
+          return [
+            from[0] + ((t - 2) * delta[0]) / 3,
+            from[1] + ((t - 2) * delta[1]) / 3,
+          ];
+        }
         curves.set("source." + i, {
           domain: [-1, 2],
           clock: [1, 6],
@@ -123,20 +136,22 @@ export namespace ConstructionProfileRealization {
     };
   }
 
-  /** A cone is exact in its same original clock; only the true bottom point lacks physical2. */
+  /**
+   * A cone is exact in its same original clock; only the true bottom point
+   * lacks physical2.
+   */
   export function cone(
     count: number,
     direction: 1 | -1,
     both: boolean = false,
   ): IAutoMovieConstructionProfileSource {
     const k: number = (2 * Math.PI) / 3;
-    const point: (s: number, t: number) => [number, number] = (
-      s: number,
-      t: number,
-    ): [number, number] => [
-      (both ? s * (1 - s) : s) * Math.cos(k * (t - 2)),
-      (both ? s * (1 - s) : s) * Math.sin(k * (t - 2)),
-    ];
+    function point(s: number, t: number): [number, number] {
+      return [
+        (both ? s * (1 - s) : s) * Math.cos(k * (t - 2)),
+        (both ? s * (1 - s) : s) * Math.sin(k * (t - 2)),
+      ];
+    }
     const curve: IAutoMovieConstructionProfileSource.ICurve = {
       domain: [0, 1],
       clock: [2, 5],
@@ -188,42 +203,42 @@ export namespace ConstructionProfileRealization {
       curves: new Map([["cone", curve]]),
     };
   }
-  /** A missing native part makes both nested joins refuse before any geometry solve, so the outer checkpoint must also release the profile subtree. */
+  /**
+   * A missing native part makes both nested joins refuse before any geometry
+   * solve, so the outer checkpoint must also release the profile subtree.
+   */
   export function rollbackTree(
     profile: IAutoMovieConstructionProfile,
   ): IAutoMovieConstructionJoin {
-    const join: (
+    function join(
       name: string,
       host: IAutoMovieConstructionNode,
       part: IAutoMovieConstructionNode,
       hostFace: string,
-    ) => IAutoMovieConstructionJoin = (
-      name: string,
-      host: IAutoMovieConstructionNode,
-      part: IAutoMovieConstructionNode,
-      hostFace: string,
-    ): IAutoMovieConstructionJoin => ({
-      type: "join",
-      name,
-      kind: "merge",
-      host,
-      part,
-      seed: {
-        type: "point",
-        partFace: "missing",
-        hostFace,
-        part: { station: 0.0005, phase: 0 },
-        host: { station: 0.0005, phase: 0 },
-      },
-      parameter: { type: "phase" },
-      partWidth: { type: "chord", value: 0.0001 },
-      hostWidth: { type: "chord", value: 0.0001 },
-      continuity: "G2",
-      count: 8,
-      rows: 1,
-      tolerance: 0.000001,
-      grazing: 0.001,
-    });
+    ): IAutoMovieConstructionJoin {
+      return {
+        type: "join",
+        name,
+        kind: "merge",
+        host,
+        part,
+        seed: {
+          type: "point",
+          partFace: "missing",
+          hostFace,
+          part: { station: 0.0005, phase: 0 },
+          host: { station: 0.0005, phase: 0 },
+        },
+        parameter: { type: "phase" },
+        partWidth: { type: "chord", value: 0.0001 },
+        hostWidth: { type: "chord", value: 0.0001 },
+        continuity: "G2",
+        count: 8,
+        rows: 1,
+        tolerance: 0.000001,
+        grazing: 0.001,
+      };
+    }
     return join(
       "outer",
       { type: "source", name: "outer.host", source: "outer.host" },
@@ -277,7 +292,10 @@ export namespace ConstructionProfileRealization {
       },
     };
   }
-  /** Every uncut original fixture face publishes one real domain perimeter and no cutting cycle. */
+  /**
+   * Every uncut original fixture face publishes one real domain perimeter and
+   * no cutting cycle.
+   */
   export function wholeProfileDomains(
     body: IAutoMovieSolidBody.IPublished,
   ): boolean {
@@ -286,7 +304,10 @@ export namespace ConstructionProfileRealization {
         face.cycles.length === 0 && face.domainLoops?.length === 1,
     );
   }
-  /** An actual hole inside the original tip strip must receive a named refusal, never a whole-ring fan that covers it. */
+  /**
+   * An actual hole inside the original tip strip must receive a named refusal,
+   * never a whole-ring fan that covers it.
+   */
   export function cutCap(failures: string[]): void {
     const prepared: IAutoMoviePreparedConstructionProfile.IPrepared =
       AutoMovieEngineConstructionProfile.create(cone(1, 1, true));
@@ -317,7 +338,13 @@ export namespace ConstructionProfileRealization {
       kind: "hole",
       chart,
       vertices: chart.map(([u, v]: [number, number]): number =>
-        AutoMovieEngineSolidMesh.vertex(body.mesh, surface.point!(u, v), owner, u, v),
+        AutoMovieEngineSolidMesh.vertex(
+          body.mesh,
+          surface.point!(u, v),
+          owner,
+          u,
+          v,
+        ),
       ),
       neighbours: [],
     });
@@ -329,10 +356,11 @@ export namespace ConstructionProfileRealization {
         diagnostics.push({ contract, detail });
       },
     );
-    const tip: (station: number) => boolean = (station: number): boolean =>
-      body.mesh.coordinates.some(
+    function tip(station: number): boolean {
+      return body.mesh.coordinates.some(
         (value: number, i: number): boolean => i % 3 === 1 && value === station,
       );
+    }
     if (
       !diagnostics.some(
         (d: (typeof diagnostics)[number]): boolean =>

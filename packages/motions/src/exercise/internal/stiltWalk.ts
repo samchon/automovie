@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
@@ -20,8 +23,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
 
@@ -163,7 +166,10 @@ export namespace stiltWalk {
       length > 1e-6
         ? AutoMovieEngineVector3.normalize(way)
         : AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw),
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              entry.yaw,
+            ),
             {
               x: 0,
               y: 0,
@@ -199,7 +205,10 @@ export namespace stiltWalk {
         at,
         leave: Infinity,
         place: {
-          ankle: AutoMovieEngineVector3.add(from.ankle, AutoMovieEngineVector3.scale(along, reach)),
+          ankle: AutoMovieEngineVector3.add(
+            from.ankle,
+            AutoMovieEngineVector3.scale(along, reach),
+          ),
           rotation: from.rotation,
         },
         bears: true,
@@ -273,9 +282,7 @@ export namespace stiltWalk {
   ): number {
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const placed: IAutoMovieRigidTransform = read.frame(context.start);
-    const find: (id: string) => IAutoMovieVector3 = (
-      id: string,
-    ): IAutoMovieVector3 => {
+    function find(id: string): IAutoMovieVector3 {
       const found: IAutoMovieAffordance | undefined = (
         read.prop.affordances ?? []
       ).find((a: IAutoMovieAffordance): boolean => a.id === id);
@@ -289,9 +296,12 @@ export namespace stiltWalk {
         });
       return AutoMovieEngineVector3.add(
         placed.position,
-        AutoMovieEngineQuaternion.rotateVector(placed.rotation, found.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          placed.rotation,
+          found.frame.translation,
+        ),
       );
-    };
+    }
     const foot: IAutoMovieVector3 = find("foot");
     find("tip");
     const at: IAutoMovieVector3 = context.entry.feet[side].ankle;

@@ -1,15 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import { BOAT_MODELS } from "../constants/BOAT_MODELS";
 import { BoatHull } from "./BoatHull";
 import { BoatOars } from "./BoatOars";
+import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * Assemble a boat with its fixed, positive-Z bow.
@@ -36,46 +35,36 @@ export function BoatConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoat.Dimension>(
       "boat",
-      AutoMovieArchetypeBoat.UNITS,
+      BoatRecipe.UNITS,
       seed,
       params,
     );
   // One read hull whole and, for a canoe, one of its layups; a rowboat's blades are the oar its span calls for.
-  const hull: {
-    name: AutoMovieArchetypeBoat.Model | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>
-    >;
-  } = draw.model<AutoMovieArchetypeBoat.Model>(
+  const hull: IBoatConstructionHull = draw.model<AutoMovieArchetypeBoat.Model>(
     "model",
     params.model,
     BOAT_MODELS.hulls[kind],
   );
-  const layup: {
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>
-    >;
-  } = draw.model<AutoMovieArchetypeBoat.Layup>(
-    "layup",
-    params.layup,
-    hull.name === undefined ? undefined : BOAT_MODELS.layups[hull.name],
-  );
+  const layup: IBoatConstructionLayup =
+    draw.model<AutoMovieArchetypeBoat.Layup>(
+      "layup",
+      params.layup,
+      hull.name === undefined ? undefined : BOAT_MODELS.layups[hull.name],
+    );
   const drawn: Partial<Record<AutoMovieArchetypeBoat.Dimension, number>> = {
-    ...draw.dimensions(
-      AutoMovieArchetypeBoat.BANDS[kind],
-      AutoMovieArchetypeBoat.BANDS,
-    ),
+    ...draw.dimensions(BoatRecipe.BANDS[kind], BoatRecipe.BANDS),
     ...hull.figures,
     ...layup.figures,
   };
   // A rowboat's blades follow its beam, by the oar its span calls for: derived, not drawn.
-  const derived = (blade: {
-    bladeLength: number;
-    bladeWidth: number;
-  }): Partial<Record<AutoMovieArchetypeBoat.Dimension, number>> => ({
-    bladeLength: draw.derive("bladeLength", blade.bladeLength),
-    bladeWidth: draw.derive("bladeWidth", blade.bladeWidth),
-  });
+  function derived(
+    blade: IBoatConstructionDerivedBlade,
+  ): Partial<Record<AutoMovieArchetypeBoat.Dimension, number>> {
+    return {
+      bladeLength: draw.derive("bladeLength", blade.bladeLength),
+      bladeWidth: draw.derive("bladeWidth", blade.bladeWidth),
+    };
+  }
   const d: Partial<Record<AutoMovieArchetypeBoat.Dimension, number>> =
     kind === "rowboat"
       ? { ...drawn, ...derived(BoatOars.blade(drawn.beam!)) }
@@ -92,15 +81,13 @@ export function BoatConstruction(
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const beam: number = d.beam!;
-  const draft: number = d.draft ?? AutoMovieArchetypeBoat.DRAFT[kind];
+  const draft: number = d.draft ?? BoatRecipe.DRAFT[kind];
   const bottom: number = -draft;
   const gunwale: number = d.depth! - draft;
-  const stern: number =
-    kind === "canoe" ? 0 : (AutoMovieArchetypeBoat.TRANSOM * beam) / 2;
+  const stern: number = kind === "canoe" ? 0 : (BoatRecipe.TRANSOM * beam) / 2;
   const ends: number = kind === "canoe" ? bottom + d.endHeight! : gunwale;
 
-  const e: typeof AutoMovieArchetypeBoat.ESTIMATES =
-    AutoMovieArchetypeBoat.ESTIMATES;
+  const e: typeof AutoMovieArchetypeBoat.ESTIMATES = BoatRecipe.ESTIMATES;
 
   // The hull: a bottom, and each side in two flat panels, aft from the transom's corner (a canoe's stern post) to the widest beam amidships, and forward to the stem.
   builder.box(
@@ -169,7 +156,7 @@ export function BoatConstruction(
   });
   builder.rod(
     "gunwale",
-    AutoMovieArchetypeBoat.RAIL / 2,
+    BoatRecipe.RAIL / 2,
     v(beam / 2, gunwale, -length / 8),
     v(beam / 2, gunwale, length / 8),
     { color: BoatHull.WOOD, surface: "wood" },
@@ -185,7 +172,7 @@ export function BoatConstruction(
     ),
     extent: null,
     grip: "power",
-    aperture: AutoMovieArchetypeBoat.RAIL,
+    aperture: BoatRecipe.RAIL,
     length: length / 4,
   });
   builder.affordance({
@@ -255,4 +242,18 @@ export namespace BoatConstruction {
     >,
     hull: IHull,
   ) => void;
+}
+
+interface IBoatConstructionHull {
+  name: AutoMovieArchetypeBoat.Model | undefined;
+  figures: Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>;
+}
+
+interface IBoatConstructionLayup {
+  figures: Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>;
+}
+
+interface IBoatConstructionDerivedBlade {
+  bladeLength: number;
+  bladeWidth: number;
 }

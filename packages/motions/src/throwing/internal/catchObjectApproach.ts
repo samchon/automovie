@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCatchObject,
@@ -33,9 +36,9 @@ export function catchObjectApproach(
   const placed: IAutoMovieMotionHumanPlacedAction = context.action(
     context.params.partner,
   );
-  const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch | undefined =
+  const read: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch | undefined =
     readThrowObjectLaunch(placed.plan);
-  if (launch === undefined)
+  if (read === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
       axis: "partner",
@@ -47,6 +50,8 @@ export function catchObjectApproach(
       reason: `${context.params.partner} is a ${placed.name}, not a throw`,
       fix: "give the throw an anchor and name that anchor in from",
     });
+  // Bound after narrowing: the hoisted `centre` below reads it.
+  const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch = read;
   const ahead: number =
     HumanFrame.local(frame, launch.point).z - catchObjectApproach.REACH * arm;
   const closing: number = -HumanFrame.local(
@@ -63,11 +68,12 @@ export function catchObjectApproach(
     HumanBall(context, context.params.ball, leaving, "ball").centre,
     context.prop(context.params.ball).frame(leaving).position,
   );
-  const centre = (seconds: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function centre(seconds: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       throwObject.path(launch, Math.max(0, seconds - released)),
       offset,
     );
+  }
   // A toss of the catcher's own is met as it falls to the chest
   // (`TOSS` of the stature), within the arms wherever it rises.
   if (placed.subject === context.subject) {
@@ -134,7 +140,7 @@ export namespace catchObjectApproach {
     fall: number,
   ): number {
     const g: number = AutoMovieEngineGravity.STANDARD;
-    if (!(vy * vy + 2 * g * fall >= 0) || !(vy > 0))
+    if (vy * vy + 2 * g * fall < 0 || vy <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "partner",
@@ -159,7 +165,7 @@ export namespace catchObjectApproach {
     ahead: number,
     closing: number,
   ): number {
-    if (ahead <= 0 || !(closing > 0))
+    if (ahead <= 0 || closing <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "partner",

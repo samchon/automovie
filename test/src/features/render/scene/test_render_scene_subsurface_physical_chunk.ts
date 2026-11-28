@@ -1,5 +1,7 @@
-import { AutoMovieRenderSubsurfaceTarget, AutoMovieRenderSubsurfaceShading } from "@automovie/render";
+import { AutoMovieRenderSubsurfaceTarget } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { subsurfacePhysicalChunk } from "../../../../../packages/render/src/scene/subsurfaceShading/internal/subsurfacePhysicalChunk";
 
 /**
  * `subsurfacePhysicalChunk` splices the subsurface lookup over the physical
@@ -18,7 +20,7 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_scene_subsurface_physical_chunk(): void {
   const before: string = "reflectedLight.directSpecular += specular;\n";
   const after: string = "\nreflectedLight.indirectDiffuse += indirect;";
-  const patched: string = AutoMovieRenderSubsurfaceShading.physicalChunk(
+  const patched: string = subsurfacePhysicalChunk(
     before + AutoMovieRenderSubsurfaceTarget + after,
   );
   TestValidator.predicate(
@@ -40,6 +42,6 @@ export function test_render_scene_subsurface_physical_chunk(): void {
   );
   for (const input of ["", before + after])
     TestValidator.error("incompatible chunk", (): void => {
-      AutoMovieRenderSubsurfaceShading.physicalChunk(input);
+      subsurfacePhysicalChunk(input);
     });
 }

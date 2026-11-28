@@ -4,11 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPropDynamics
-} from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPropDynamics } from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
@@ -56,7 +54,10 @@ export function test_motions_perform_prop_dynamics_drives(): void {
     ],
   };
   const door: IAutoMovieMotionHumanProp = {
-    ...AutoMovieMotionHumanObject.prop("door", model, { at: { x: 0, y: 0, z: 0 }, yaw: 0 }),
+    ...AutoMovieMotionHumanObject.prop("door", model, {
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+    }),
     articulate: () => ({ affordances: model.affordances ?? [] }),
     tracks: [
       {
@@ -136,10 +137,10 @@ export function test_motions_perform_prop_dynamics_drives(): void {
     push,
   );
   const a: number = (60 - 0.3 * 10 * G) / 10;
-  const along = (seconds: number): IAutoMovieVector3 => {
+  function along(seconds: number): IAutoMovieVector3 {
     const d: number = (a * seconds * seconds) / 2;
     return { x: 1 + 0.6 * d, y: 0, z: 2 + 0.8 * d };
-  };
+  }
   TestValidator.predicate(
     "a pushed slide",
     near(slid.motion!(1.5).position, along(0.5)) &&
@@ -172,7 +173,10 @@ export function test_motions_perform_prop_dynamics_drives(): void {
         }),
       ) &&
       throws(() =>
-        HumanPropDynamics.slideProp(crate, { ...push, force: (): number => -1 }),
+        HumanPropDynamics.slideProp(crate, {
+          ...push,
+          force: (): number => -1,
+        }),
       ),
   );
 }

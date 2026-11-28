@@ -34,16 +34,14 @@ import { AutoMovieEngineDrawingSvgMargin } from "../AutoMovieEngineDrawingSvgMar
  * sequence.
  *
  * Throws an `Error` when the view is not the one the drawing was derived from,
- * or its pen has a weight, dash or text height that is not a finite positive
+ * or its pen has a weight, dash or text height that is not a positive
  * number.
  * Parameter props.drawing: Drawing to serialize.
  * Parameter props.view: View the drawing was derived from; supplies the pen.
  * Returns: The SVG document, lines separated by `\n`, without a trailing
  * newline.
  */
-export const drawingToSvg = (
-  props: IAutoMovieDrawingToSvg.IProps,
-): string => {
+export function drawingToSvg(props: IAutoMovieDrawingToSvg.IProps): string {
   const { drawing, view } = props;
   if (view.id !== drawing.view)
     throw new Error(
@@ -53,17 +51,17 @@ export const drawingToSvg = (
     const weight: number = view.style.weights[role];
     if (weight <= 0)
       throw new Error(
-        `drawing view "${view.id}" ${role} stroke weight must be a finite number > 0, but was ${weight}`,
+        `drawing view "${view.id}" ${role} stroke weight must be > 0, but was ${weight}`,
       );
     for (const dash of view.style.dashes[role])
       if (dash <= 0)
         throw new Error(
-          `drawing view "${view.id}" ${role} dash pattern must hold only finite numbers > 0, but held ${dash}`,
+          `drawing view "${view.id}" ${role} dash pattern must hold only numbers > 0, but held ${dash}`,
         );
   }
   if (view.style.textHeight <= 0)
     throw new Error(
-      `drawing view "${view.id}" text height must be a finite number > 0, but was ${view.style.textHeight}`,
+      `drawing view "${view.id}" text height must be > 0, but was ${view.style.textHeight}`,
     );
 
   const perMetre: number = 1000 / drawing.scale;
@@ -72,26 +70,32 @@ export const drawingToSvg = (
     max: { x: 0, y: 0 },
   };
   const width: number =
-    (extent.max.x - extent.min.x) * perMetre + AutoMovieEngineDrawingSvgMargin * 2;
+    (extent.max.x - extent.min.x) * perMetre +
+    AutoMovieEngineDrawingSvgMargin * 2;
   const height: number =
-    (extent.max.y - extent.min.y) * perMetre + AutoMovieEngineDrawingSvgMargin * 2;
-  const at = (point: IAutoMovieDrawingPoint): { x: string; y: string } => ({
-    x: number(
-      (point.x - extent.min.x) * perMetre + AutoMovieEngineDrawingSvgMargin,
-    ),
-    y: number(
-      (extent.max.y - point.y) * perMetre + AutoMovieEngineDrawingSvgMargin,
-    ),
-  });
-  const points = (polygon: readonly IAutoMovieDrawingPoint[]): string =>
-    polygon
+    (extent.max.y - extent.min.y) * perMetre +
+    AutoMovieEngineDrawingSvgMargin * 2;
+  function at(point: IAutoMovieDrawingPoint): IDrawingToSvgAtResult {
+    return {
+      x: number(
+        (point.x - extent.min.x) * perMetre + AutoMovieEngineDrawingSvgMargin,
+      ),
+      y: number(
+        (extent.max.y - point.y) * perMetre + AutoMovieEngineDrawingSvgMargin,
+      ),
+    };
+  }
+  function points(polygon: readonly IAutoMovieDrawingPoint[]): string {
+    return polygon
       .map((point: IAutoMovieDrawingPoint): string => {
-        const placed: { x: string; y: string } = at(point);
+        const placed: IDrawingToSvgPlaced = at(point);
         return `${placed.x},${placed.y}`;
       })
       .join(" ");
-  const stroke = (role: AutoMovieDrawingRole): string =>
-    number(view.style.weights[role]);
+  }
+  function stroke(role: AutoMovieDrawingRole): string {
+    return number(view.style.weights[role]);
+  }
 
   const body: string[] = [
     ...drawing.regions.map((region: IAutoMovieDrawingRegion): string =>
@@ -109,7 +113,7 @@ export const drawingToSvg = (
       ]),
     ),
     ...drawing.lines.map((line: IAutoMovieDrawingLine): string => {
-      const from: { x: string; y: string } = at(line.from);
+      const from: IDrawingToSvgFrom = at(line.from);
       const to: { x: string; y: string } = at(line.to);
       const dashes: readonly number[] = view.style.dashes[line.role];
       return tag("line", [
@@ -161,7 +165,7 @@ export const drawingToSvg = (
             ["data-status", "stale"],
             ["data-reason", dimension.reason ?? ""],
           ]);
-        const from: { x: string; y: string } = at(dimension.from!);
+        const from: IDrawingToSvgFromShape = at(dimension.from!);
         const to: { x: string; y: string } = at(dimension.to!);
         return tag("line", [
           ["class", "automovie-dimension"],
@@ -187,7 +191,7 @@ export const drawingToSvg = (
             ["data-status", "stale"],
             ["data-reason", annotation.reason ?? ""],
           ]);
-        const placed: { x: string; y: string } = at(annotation.at!);
+        const placed: IDrawingToSvgPlacedShape = at(annotation.at!);
         return `  ${tag(
           "text",
           [
@@ -235,7 +239,7 @@ export const drawingToSvg = (
     ...body,
     "</svg>",
   ].join("\n");
-};
+}
 
 /*
  * One SVG attribute as a name and its unescaped value.
@@ -245,16 +249,16 @@ type Attribute = [string, string];
 /*
  * One element: indented and self-closing, or an unindented opening tag.
  */
-const tag = (
+function tag(
   name: string,
   attributes: readonly Attribute[],
   selfClosing: boolean = true,
-): string => {
+): string {
   const written: string = attributes
     .map(([key, value]: Attribute): string => `${key}="${xml(value)}"`)
     .join(" ");
   return selfClosing ? `  <${name} ${written} />` : `<${name} ${written}>`;
-};
+}
 
 /*
  * Format one page millimetre value to three fixed decimals.
@@ -262,16 +266,43 @@ const tag = (
  * Rounding first keeps a value a whisker below zero from printing a sign: it
  * rounds to negative zero, which `toFixed` writes as `0.000`.
  */
-const number = (value: number): string =>
-  (Math.round(value * 1000) / 1000).toFixed(3);
+function number(value: number): string {
+  return (Math.round(value * 1000) / 1000).toFixed(3);
+}
 
 /*
  * Escape the five XML special characters.
  */
-const xml = (text: string): string =>
-  text
+function xml(text: string): string {
+  return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
+}
+
+interface IDrawingToSvgAtResult {
+  x: string;
+  y: string;
+}
+
+interface IDrawingToSvgPlaced {
+  x: string;
+  y: string;
+}
+
+interface IDrawingToSvgFrom {
+  x: string;
+  y: string;
+}
+
+interface IDrawingToSvgFromShape {
+  x: string;
+  y: string;
+}
+
+interface IDrawingToSvgPlacedShape {
+  x: string;
+  y: string;
+}

@@ -67,14 +67,13 @@ export function throwObjectAim(
       shoulderBones,
     ).get(`${side}UpperArm`)!.worldPosition,
   );
-  const place: (share: IAutoMovieVector3) => IAutoMovieVector3 = (
-    share: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    HumanFrame.point(frame, {
+  function place(share: IAutoMovieVector3): IAutoMovieVector3 {
+    return HumanFrame.point(frame, {
       x: shoulder.x + outward * share.x * arm,
       y: shoulder.y + share.y * arm,
       z: shoulder.z + share.z * arm,
     });
+  }
   const chamber: IAutoMovieVector3 = place(
     throwObjectForm.PLACES[style].chamber,
   );
@@ -111,7 +110,10 @@ export function throwObjectAim(
 
   // The launch velocity by the range equation at the style's angle, from
   // the lever's end; the hand carries its share (`throwObjectLever`).
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, release);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target,
+    release,
+  );
   const d: number = Math.hypot(delta.x, delta.z);
   const degrees: number = context.params.angle ?? throwObjectForm.ANGLE[style];
   const implement:
@@ -152,7 +154,11 @@ export function throwObjectAim(
 
   const accelerate: number =
     throwObjectForm.CARRY +
-    (2 * AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(before, chamber))) / speed;
+    (2 *
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(before, chamber),
+      )) /
+      speed;
 
   return {
     frame,

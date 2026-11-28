@@ -1,3 +1,4 @@
+import type { IAutoMovieFilmBeautyLayer } from "@automovie/interface";
 import {
   AutoMovieGuidePass,
   type IAutoMovieProductionRenderLayersForPass,
@@ -18,10 +19,12 @@ import {
  * Parameter pass: The render pass being drawn.
  * Returns: New layers for the pass: all of them for beauty, one otherwise.
  */
-export function productionRenderLayersForPass<Layer extends { weight: number }>(
+export function productionRenderLayersForPass<
+  Layer extends IAutoMovieFilmBeautyLayer,
+>(
   frame: IAutoMovieProductionRenderLayersForPass.IFrame<Layer>,
   pass: AutoMovieGuidePass,
-): Array<Omit<Layer, "weight"> & { weight: number }> {
+): Array<Omit<Layer, "weight"> & IAutoMovieFilmBeautyLayer> {
   if (pass === "beauty")
     return frame.layers.map((layer: Layer): Layer => structuredClone(layer));
   const selected: Layer = frame.layers.reduce(

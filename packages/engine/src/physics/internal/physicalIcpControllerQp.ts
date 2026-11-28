@@ -6,6 +6,7 @@
 // l.35-206 and l.216-280; ICPControllerQPConstraintCalculator.java l.29-176;
 // qpInput/ConstraintToConvexRegion.java formulateConstraint() l.167-172 and
 // getInequalityConstraintSize() l.179-198.
+import { AutoMovieEngineMatrix2 } from "../../math/AutoMovieEngineMatrix2";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "../AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
@@ -68,7 +69,8 @@ export function physicalIcpControllerQp(
 
   // Dynamics (l.748-752; InputCalculator l.107-137, l.271-280): J x = e with
   // J = [K^-1, K^-1], weighted by w I: J^T w J into H and J^T w e into h.
-  const inverse: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix = invert(input.gains);
+  const inverse: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+    AutoMovieEngineMatrix2.inverse(input.gains);
   const jacobian: number[][] = [0, 1].map((r: number): number[] => [
     inverse[r]![0],
     inverse[r]![1],
@@ -136,7 +138,6 @@ export function physicalIcpControllerQp(
     : null;
 }
 
-
 /*
  * The centre of pressure on the support's hull shrunk by the safe distance, as
  * rows on dCoP offset by the feed-forward: A (dCoP + o) <= b, so A dCoP <= b -
@@ -150,7 +151,10 @@ function copRows(
   const hull: Polygon.IPoint[] = Polygon.hull(input.support);
   if (hull.length === 0) return [];
   return Polygon.rows(Polygon.shrink(hull, input.safeDistance)).map(
-    (row: { a: [number, number]; b: number }): AutoMovieEnginePhysics.ISolveDenseActiveSetRow => ({
+    (row: {
+      a: [number, number];
+      b: number;
+    }): AutoMovieEnginePhysics.ISolveDenseActiveSetRow => ({
       a: [row.a[0], row.a[1], 0, 0],
       b:
         row.b -
@@ -172,13 +176,17 @@ function magnitudeRows(
   const x: number = Math.abs(maximum.x);
   const y: number = Math.abs(maximum.y);
   if (x === Infinity && y === Infinity) return [];
-  const t: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix = maximum.transform;
+  const t: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+    maximum.transform;
   return [
     { a: [t[0][0], t[0][1], t[0][0], t[0][1]], b: x },
     { a: [t[1][0], t[1][1], t[1][0], t[1][1]], b: y },
     { a: [-t[0][0], -t[0][1], -t[0][0], -t[0][1]], b: x },
     { a: [-t[1][0], -t[1][1], -t[1][0], -t[1][1]], b: y },
-  ].filter((row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow): boolean => row.b !== Infinity);
+  ].filter(
+    (row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow): boolean =>
+      row.b !== Infinity,
+  );
 }
 
 /*
@@ -201,22 +209,11 @@ function rateRows(
 }
 
 /*
- * A 2 x 2 matrix's inverse (`UnrolledInverseFromMinor_DDRM.inv`, l.113).
- */
-function invert(
-  m: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix,
-): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix {
-  const det: number = m[0][0] * m[1][1] - m[0][1] * m[1][0];
-  return [
-    [m[1][1] / det, -m[0][1] / det],
-    [-m[1][0] / det, m[0][0] / det],
-  ];
-}
-
-/*
  * A scalar times the 2 x 2 identity (`MatrixTools.setDiagonal`).
  */
-function diagonal(value: number): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix {
+function diagonal(
+  value: number,
+): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix {
   return [
     [value, 0],
     [0, value],

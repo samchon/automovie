@@ -49,50 +49,50 @@ export namespace IAutoMovieResolveShadowProfile {
    * fallback.
    */
   export type IResult =
-    | {
-        /** Enabled point-light VSM was refused; inspect source-path violations. */
-        success: false;
-        /**
-         * New violations in input order, pointing to each unsupported light's
-         * castShadow.
-         */
-        violations: IAutoMovieConstraintViolation[];
-        /** No supported enabled-state result is emitted on refusal. */
-        enabled?: undefined;
-        /** No supported normalized filter result is emitted on refusal. */
-        type?: undefined;
-        /** No costable caster list is emitted on refusal. */
-        casters?: undefined;
-      }
-    | {
-        /**
-         * Policy is supported; does not independently validate all light scalar
-         * fields.
-         */
-        success: true;
-        /**
-         * Effective global shadow enablement, including the legacy true
-         * default.
-         */
-        enabled: boolean;
-        /** Effective filtering mode after the pcfSoft-to-pcf fallback. */
-        type: "pcf" | "vsm";
-        /**
-         * New list in light order; empty when disabled, excluding
-         * area/noncasting lights.
-         */
-        casters: {
-          /** Authored light id, scoped by the caller's scene or resident. */
-          light: string;
-          /**
-           * Depth raster faces: six for a point light, one for directional or
-           * spot.
-           */
-          depthFaces: number;
-          /** Fullscreen filtering submissions: two for VSM and zero for PCF. */
-          filterDraws: number;
-        }[];
-        /** Successful resolution emits no policy-violation array. */
-        violations?: undefined;
-      };
+    | IAutoMovieResolveShadowProfile.IRefused
+    | IAutoMovieResolveShadowProfile.IResolved;
+
+  export interface IRefused {
+    /** Enabled point-light VSM was refused; inspect source-path violations. */
+    success: false;
+    /**
+     * New violations in input order, pointing to each unsupported light's
+     * castShadow.
+     */
+    violations: IAutoMovieConstraintViolation[];
+    /** No supported enabled-state result is emitted on refusal. */
+    enabled?: undefined;
+    /** No supported normalized filter result is emitted on refusal. */
+    type?: undefined;
+    /** No costable caster list is emitted on refusal. */
+    casters?: undefined;
+  }
+
+  export interface IResolved {
+    /**
+     * Policy is supported; does not independently validate all light scalar
+     * fields.
+     */
+    success: true;
+    /** Effective global shadow enablement, including the legacy true default. */
+    enabled: boolean;
+    /** Effective filtering mode after the pcfSoft-to-pcf fallback. */
+    type: "pcf" | "vsm";
+    /**
+     * New list in light order; empty when disabled, excluding area/noncasting
+     * lights.
+     */
+    casters: IAutoMovieResolveShadowProfile.ICaster[];
+    /** Successful resolution emits no policy-violation array. */
+    violations?: undefined;
+  }
+
+  export interface ICaster {
+    /** Authored light id, scoped by the caller's scene or resident. */
+    light: string;
+    /** Depth raster faces: six for a point light, one for directional or spot. */
+    depthFaces: number;
+    /** Fullscreen filtering submissions: two for VSM and zero for PCF. */
+    filterDraws: number;
+  }
 }

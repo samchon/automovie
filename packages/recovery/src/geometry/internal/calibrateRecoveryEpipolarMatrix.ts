@@ -1,6 +1,12 @@
-import { AutoMovieEngineMatrix3, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMatrix3,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryEpipolarMatrixCalibrateOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryEpipolarMatrixCalibrate,
+  IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,23 +19,23 @@ import type {
  * https://www.robots.ox.ac.uk/~vgg/hzbook/hzbook2/HZepipolar.pdf
  */
 export function calibrateRecoveryEpipolarMatrix(
-  fundamental: Parameters<IAutoMovieRecoveryEpipolarMatrixCalibrateOperation.Operation>[0],
-  first: Parameters<IAutoMovieRecoveryEpipolarMatrixCalibrateOperation.Operation>[1],
-  second: Parameters<IAutoMovieRecoveryEpipolarMatrixCalibrateOperation.Operation>[2],
-  maxSweeps: Parameters<IAutoMovieRecoveryEpipolarMatrixCalibrateOperation.Operation>[3],
-): ReturnType<IAutoMovieRecoveryEpipolarMatrixCalibrateOperation.Operation> {
+  fundamental: readonly number[],
+  first: IAutoMovieRecoveryCameraChartCreation.IResult,
+  second: IAutoMovieRecoveryCameraChartCreation.IResult,
+  maxSweeps: number,
+): IAutoMovieRecoveryEpipolarMatrixCalibrate.IResult {
   const raw: number[] = AutoMovieEngineMatrix3.multiply(
     AutoMovieEngineMatrix3.transpose(second.matrix),
     AutoMovieEngineMatrix3.multiply(fundamental, first.matrix),
   );
-  const factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const factors: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(
       [raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)],
       { maxEntries: 9, maxSweeps, orthogonalityTolerance: 1e-12 },
     );
   const largest: number = factors.singularValues[0]!;
   const ratio: number = factors.singularValues[1]! / largest;
-  if (largest === 0 || !(ratio > factors.relativeNullCutoff))
+  if (largest === 0 || ratio <= factors.relativeNullCutoff)
     throw new Error("camera-essential: two resolved directions required");
   const frames: number[][] = [];
   for (const columns of [factors.leftColumns, factors.rightColumns]) {
@@ -40,7 +46,7 @@ export function calibrateRecoveryEpipolarMatrix(
       { x: b[0]!, y: b[1]!, z: b[2]! },
     );
     const length: number = Math.hypot(cross.x, cross.y, cross.z);
-    if (!(length > 0))
+    if (length <= 0)
       throw new Error("camera-essential: unresolved orientation frame");
     frames.push([
       a[0]!,
@@ -65,7 +71,7 @@ export function calibrateRecoveryEpipolarMatrix(
     AutoMovieEngineMatrix3.multiply(essential, first.inverse),
   );
   const pixelNorm: number = Math.hypot(...pixel);
-  if (!(pixelNorm > 0))
+  if (pixelNorm <= 0)
     throw new Error(
       "camera-essential: nonrepresentable calibrated pixel matrix",
     );
@@ -74,8 +80,7 @@ export function calibrateRecoveryEpipolarMatrix(
   const relativeProjectionDiscrepancy: number =
     Math.hypot(1 - meanRatio, ratio - meanRatio, thirdRatio) /
     Math.hypot(1, ratio, thirdRatio);
-  const poses: { rotation: number[]; translation: [number, number, number] }[] =
-    [];
+  const poses: ICalibrateRecoveryEpipolarMatrixPose[] = [];
   const w: number[] = [0, -1, 0, 1, 0, 0, 0, 0, 1];
   for (const quarterTurn of [w, AutoMovieEngineMatrix3.transpose(w)]) {
     const rotation: number[] = AutoMovieEngineMatrix3.multiply(
@@ -94,4 +99,9 @@ export function calibrateRecoveryEpipolarMatrix(
     relativeProjectionDiscrepancy,
     poses,
   };
+}
+
+interface ICalibrateRecoveryEpipolarMatrixPose {
+  rotation: number[];
+  translation: [number, number, number];
 }

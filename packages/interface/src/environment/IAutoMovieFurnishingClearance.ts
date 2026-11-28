@@ -5,7 +5,7 @@
  * turned rest box and runs `width` metres along that face, centred on it. Every
  * other piece, every `keepClear` rectangle and every grid group of the room
  * stays out of it, and it lies inside the room. The furnishing producer checks
- * that `depth` and `width` are finite and positive.
+ * that `depth` and `width` are positive.
  */
 export interface IAutoMovieFurnishingClearance {
   /**

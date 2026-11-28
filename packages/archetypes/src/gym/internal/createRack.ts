@@ -1,15 +1,11 @@
-import { AutoMovieArchetypeRack } from "../AutoMovieArchetypeRack";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRack } from "../AutoMovieArchetypeRack";
+import { RackRecipe } from "./RackRecipe";
 
 /*
  * A squat rack: two uprights, each with a hook a barbell rests on.
@@ -27,24 +23,20 @@ import {
 export function createRack(
   params: AutoMovieArchetypeRack.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRack.Affordance, AutoMovieArchetypeRack.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeRack.Affordance,
+  AutoMovieArchetypeRack.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension>(
       "rack",
-      AutoMovieArchetypeRack.UNITS,
+      RackRecipe.UNITS,
       seed,
       params,
     );
-  const kind: AutoMovieArchetypeRack.Kind = ArchetypeDraw.choice(
-    "rack",
-    "kind",
-    params.kind ?? "squat",
-    AutoMovieArchetypeRack.KINDS,
-  );
-  const d: Partial<Record<AutoMovieArchetypeRack.Dimension, number>> = draw.dimensions(
-    AutoMovieArchetypeRack.BANDS[kind],
-    AutoMovieArchetypeRack.BANDS,
-  );
+  const kind: AutoMovieArchetypeRack.Kind = params.kind ?? "squat";
+  const d: Partial<Record<AutoMovieArchetypeRack.Dimension, number>> =
+    draw.dimensions(RackRecipe.BANDS[kind], RackRecipe.BANDS);
   const half: number = d.width! / 2;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRack.Affordance,
@@ -59,17 +51,25 @@ export function createRack(
     const name: string = side === 1 ? "left" : "right";
     builder.box(
       `upright-${name}`,
-      AutoMovieEngineVector3.create(AutoMovieArchetypeRack.POST, d.height!, AutoMovieArchetypeRack.POST),
+      AutoMovieEngineVector3.create(
+        RackRecipe.POST,
+        d.height!,
+        RackRecipe.POST,
+      ),
       AutoMovieEngineVector3.create(side * half, d.height! / 2, 0),
       { color: "#5a5f66" },
     );
     builder.box(
       `hook-${name}`,
-      AutoMovieEngineVector3.create(AutoMovieArchetypeRack.POST, AutoMovieArchetypeRack.LIP, AutoMovieArchetypeRack.HOOK),
+      AutoMovieEngineVector3.create(
+        RackRecipe.POST,
+        RackRecipe.LIP,
+        RackRecipe.HOOK,
+      ),
       AutoMovieEngineVector3.create(
         side * half,
-        d.rest! - AutoMovieArchetypeRack.SEAT - AutoMovieArchetypeRack.LIP / 2,
-        -(AutoMovieArchetypeRack.POST + AutoMovieArchetypeRack.HOOK) / 2,
+        d.rest! - RackRecipe.SEAT - RackRecipe.LIP / 2,
+        -(RackRecipe.POST + RackRecipe.HOOK) / 2,
       ),
       { color: "#b8bcc2" },
     );
@@ -78,11 +78,15 @@ export function createRack(
     id: "rest",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.rest!, -(AutoMovieArchetypeRack.POST + AutoMovieArchetypeRack.HOOK) / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        d.rest!,
+        -(RackRecipe.POST + RackRecipe.HOOK) / 2,
+      ),
     ),
     extent: null,
     width: d.width!,
-    depth: AutoMovieArchetypeRack.HOOK,
+    depth: RackRecipe.HOOK,
   });
   return builder.build(d.mass!);
 }

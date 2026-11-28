@@ -39,8 +39,8 @@ export function test_engine_geometry_split_compose_nested(): void {
     0,
     -0.03 - 0.06 * Math.cos(b),
   ];
-  const twig = (name: string, side: number): IAutoMovieConstructionNode =>
-    ConstructionShapes.part(
+  function twig(name: string, side: number): IAutoMovieConstructionNode {
+    return ConstructionShapes.part(
       name,
       {
         origin: {
@@ -55,6 +55,7 @@ export function test_engine_geometry_split_compose_nested(): void {
       (): [number, number, number, number] => [0.007, 0.007, 0.007, 0.007],
       "open",
     );
+  }
   const outer: IAutoMovieConstructionSplit = C.split({
     lean: b,
     two: true,
@@ -113,8 +114,9 @@ export function test_engine_geometry_split_compose_nested(): void {
     "trunk",
   ])
     TestValidator.predicate(`nested face ${name}`, faces.includes(name));
-  const fork = (band: string, clock: number): readonly number[] =>
-    ConstructionRead.surface(nested, band).jet(0, clock).p;
+  function fork(band: string, clock: number): readonly number[] {
+    return ConstructionRead.surface(nested, band).jet(0, clock).p;
+  }
   for (const clock of [0, Math.PI]) {
     TestValidator.predicate(
       `outer fork ${clock}`,

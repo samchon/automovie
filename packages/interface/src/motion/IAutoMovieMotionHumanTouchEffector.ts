@@ -52,9 +52,27 @@ export namespace IAutoMovieMotionHumanTouchEffector {
    * axis lies wherever the grip put it. Weights name anatomical axes, so a left
    * and a right hand state the same direction.
    */
-  export type Direction =
-    | IAutoMovieMotionHumanTouchEffector.Axis
-    | Partial<Record<"fingers" | "palm" | "thumb", number>>;
+  export type Direction = DirectionChoice | Axis | IWeights;
+
+  export type DirectionChoice = IAxisDirection | IWeightedDirection;
+
+  export interface IAxisDirection {
+    readonly type: "axis";
+    readonly axis: Axis;
+    readonly weights?: never;
+  }
+
+  export interface IWeightedDirection {
+    readonly type: "weights";
+    readonly weights: IWeights;
+    readonly axis?: never;
+  }
+
+  export interface IWeights {
+    readonly fingers?: number;
+    readonly palm?: number;
+    readonly thumb?: number;
+  }
 
   /**
    * A hand axis at rest: the fingers' direction, the palm's facing, the

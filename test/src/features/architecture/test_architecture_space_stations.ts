@@ -14,28 +14,32 @@ import {
 import { namedFacts, throwsError, vclose } from "../internal/predicates";
 
 /**
- * Derive the ordered interior-station population from a room's volume and openings.
+ * Derive the ordered interior-station population from a room's volume and
+ * openings.
  *
- * The contract supplies four outward centre stations, four inward corner stations and one threshold per opening. Extra openings add membership; an unplaceable station remains in the population with a null pose.
+ * The contract supplies four outward centre stations, four inward corner
+ * stations and one threshold per opening. Extra openings add membership; an
+ * unplaceable station remains in the population with a null pose.
  *
- * Literal box coordinates independently check eye/target placement. The additional product containment call checks consistency with the shared volume reader rather than serving as an independent oracle for that reader.
+ * Literal box coordinates independently check eye/target placement. The
+ * additional product containment call checks consistency with the shared volume
+ * reader rather than serving as an independent oracle for that reader.
  *
  * Scenarios:
  *
- * 1. The rectangular hall owes exactly nine stations, in one deterministic
- *    order: four from its centre, four from its corners, one at its door.
- * 2. Every one of those positions equals the metres typed by hand from the
- *    room's own extent, and each is inside the room's own stated volume.
- * 3. Selected centre stations look along horizontal axes, and selected corner
- *    and threshold directions point back toward the centre.
+ * 1. The rectangular hall owes exactly nine stations, in one deterministic order:
+ *    four from its centre, four from its corners, one at its door.
+ * 2. Every one of those positions equals the metres typed by hand from the room's
+ *    own extent, and each is inside the room's own stated volume.
+ * 3. Selected centre stations look along horizontal axes, and selected corner and
+ *    threshold directions point back toward the centre.
  * 4. A second opening on the same room adds a tenth station, so the population
  *    follows the topology rather than a fixed count. An uncut opening is placed
  *    from its host face, since a passage with no void still has an arrival.
- * 5. The L-shaped wing owes eight stations and no threshold, and the corner of
- *    its bounding box that falls in the notch is present with no pose, because
- *    no point on the ladder toward the centre is inside the room.
- * 6. A space that states no volume is a name rather than a room and owes
- *    nothing.
+ * 5. The L-shaped wing owes eight stations and no threshold, and the corner of its
+ *    bounding box that falls in the notch is present with no pose, because no
+ *    point on the ladder toward the centre is inside the room.
+ * 6. A space that states no volume is a name rather than a room and owes nothing.
  * 7. A space the record does not hold is refused by name.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual station derivation and observes ordered identities, literal metre positions, outward/inward aim, added threshold membership, a retained unplaced notch corner, empty semantic population and unknown-space Error. It catches fixed counts, wrong role order and off-shape extent assumptions.
@@ -101,7 +105,10 @@ export function test_architecture_space_stations(): void {
     stations.every(
       (station: IAutoMovieSpaceObservationStation): boolean =>
         station.pose !== null &&
-        AutoMovieEngineBuiltEnvironment.spaceContainsPoint(hall, station.pose.position),
+        AutoMovieEngineBuiltEnvironment.spaceContainsPoint(
+          hall,
+          station.pose.position,
+        ),
     ),
     true,
   );
@@ -145,7 +152,10 @@ export function test_architecture_space_stations(): void {
   );
 
   const sideStations: IAutoMovieSpaceObservationStation[] =
-    AutoMovieEngineBuiltEnvironment.spaceObservationStations(withSideHatch(), "hall");
+    AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+      withSideHatch(),
+      "hall",
+    );
   TestValidator.equals(
     "a second opening adds one station to the full population",
     sideStations.length,
@@ -173,16 +183,19 @@ export function test_architecture_space_stations(): void {
 
   TestValidator.equals(
     "the notch corner keeps its identity and reports no place to stand",
-    placedAt(AutoMovieEngineBuiltEnvironment.spaceObservationStations(wing, "hall"), [
-      { x: 2, y: 1.5, z: 2 },
-      { x: 2, y: 1.5, z: 2 },
-      { x: 2, y: 1.5, z: 2 },
-      { x: 2, y: 1.5, z: 2 },
-      { x: 0.1, y: 1.5, z: 0.1 },
-      { x: 0.1, y: 1.5, z: 3.9 },
-      { x: 3.9, y: 1.5, z: 0.1 },
-      null,
-    ]),
+    placedAt(
+      AutoMovieEngineBuiltEnvironment.spaceObservationStations(wing, "hall"),
+      [
+        { x: 2, y: 1.5, z: 2 },
+        { x: 2, y: 1.5, z: 2 },
+        { x: 2, y: 1.5, z: 2 },
+        { x: 2, y: 1.5, z: 2 },
+        { x: 0.1, y: 1.5, z: 0.1 },
+        { x: 0.1, y: 1.5, z: 3.9 },
+        { x: 3.9, y: 1.5, z: 0.1 },
+        null,
+      ],
+    ),
     {
       "center-x-minus": true,
       "center-x-plus": true,
@@ -201,15 +214,20 @@ export function test_architecture_space_stations(): void {
       [
         "a purely semantic container has no interior population",
         (): boolean =>
-          AutoMovieEngineBuiltEnvironment.spaceObservationStations(withNamedWing(), "west-wing").length ===
-          0,
+          AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+            withNamedWing(),
+            "west-wing",
+          ).length === 0,
       ],
       [
         "and a space the record does not hold is named in the refusal",
         (): boolean =>
           throwsError(
             (): IAutoMovieSpaceObservationStation[] =>
-              AutoMovieEngineBuiltEnvironment.spaceObservationStations(record, "cellar"),
+              AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+                record,
+                "cellar",
+              ),
             ["hall-house", "cellar"],
           ),
       ],
@@ -224,22 +242,19 @@ export function test_architecture_space_stations(): void {
 /**
  * Whether each station in order stands at its expected metre, by station id.
  *
- * Positions are building metres and use the shared vector comparison. Null expects a station present with no pose; the owning entry separately requires the full named population, so a missing station cannot pass by an empty iteration.
+ * Positions are building metres and use the shared vector comparison. Null
+ * expects a station present with no pose; the owning entry separately requires
+ * the full named population, so a missing station cannot pass by an empty
+ * iteration.
  */
-const placedAt: (
+function placedAt(
   stations: ReadonlyArray<{
     id: string;
     pose: { position: IAutoMovieVector3 } | null;
   }>,
   expected: ReadonlyArray<IAutoMovieVector3 | null>,
-) => Record<string, boolean> = (
-  stations: ReadonlyArray<{
-    id: string;
-    pose: { position: IAutoMovieVector3 } | null;
-  }>,
-  expected: ReadonlyArray<IAutoMovieVector3 | null>,
-): Record<string, boolean> =>
-  namedFacts(
+): Record<string, boolean> {
+  return namedFacts(
     stations.map(
       (
         station: { id: string; pose: { position: IAutoMovieVector3 } | null },
@@ -259,34 +274,33 @@ const placedAt: (
         ] as const,
     ),
   );
+}
 
 /** The hall with one uncut passage added through its east wall. */
-const withSideHatch: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => {
-    const record: IAutoMovieBuiltEnvironment = rectangularBuilding();
-    return {
-      ...record,
-      openings: [
-        ...record.openings,
-        {
-          id: "hatch-east",
-          kind: "passage",
-          boundary: "wall-east",
-          fill: null,
-        },
-      ],
-    };
+function withSideHatch(): IAutoMovieBuiltEnvironment {
+  const record: IAutoMovieBuiltEnvironment = rectangularBuilding();
+  return {
+    ...record,
+    openings: [
+      ...record.openings,
+      {
+        id: "hatch-east",
+        kind: "passage",
+        boundary: "wall-east",
+        fill: null,
+      },
+    ],
   };
+}
 
 /** The hall with one child space that carries a name and no volume. */
-const withNamedWing: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => {
-    const record: IAutoMovieBuiltEnvironment = rectangularBuilding();
-    return {
-      ...record,
-      spaces: [
-        ...record.spaces,
-        { id: "west-wing", kind: "zone", parent: "hall", cells: [] },
-      ],
-    };
+function withNamedWing(): IAutoMovieBuiltEnvironment {
+  const record: IAutoMovieBuiltEnvironment = rectangularBuilding();
+  return {
+    ...record,
+    spaces: [
+      ...record.spaces,
+      { id: "west-wing", kind: "zone", parent: "hall", cells: [] },
+    ],
   };
+}

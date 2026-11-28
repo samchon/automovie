@@ -1,5 +1,7 @@
-import { AutoMovieEngineRandom, AutoMovieEngineMotionSampling } from "@automovie/engine";
-
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
@@ -9,8 +11,8 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { affectHeldHands } from "./affectHeldHands";
 
@@ -118,7 +120,7 @@ export namespace HumanAffect {
     seed: string = kind,
   ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
     admit(kind, seconds);
-    if (!(t > 0 && t < seconds)) return {};
+    if (t <= 0 || t >= seconds) return {};
     return pattern(kind, t, seconds, intensity, seed);
   }
 
@@ -152,7 +154,7 @@ export namespace HumanAffect {
           const kind: IAutoMovieMotionHumanAffect.Kind = d.kind;
           const elapsed: number = seconds - d.at;
           const intensity: number = d.amplitude ?? 1;
-          if (!(elapsed > 0 && elapsed < length)) continue;
+          if (elapsed <= 0 || elapsed >= length) continue;
           active = true;
           pattern(
             kind,
@@ -220,7 +222,8 @@ export namespace HumanAffect {
       case "sigh": {
         const inhale: number = INHALE.progress(u);
         const exhale: number = EXHALE.progress(u);
-        const close: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare((u - 0.85) / 0.15);
+        const close: number =
+          1 - AutoMovieEngineMotionSampling.minimumJerkShare((u - 0.85) / 0.15);
         const shoulders: number = k * (6 * inhale - 8 * exhale) * close;
         write(joints, additive, "leftShoulder", 0, shoulders, 0);
         write(joints, additive, "rightShoulder", 0, shoulders, 0);
@@ -248,13 +251,19 @@ export namespace HumanAffect {
         break;
       }
       case "sneeze": {
-        const build: number = AutoMovieEngineMotionSampling.minimumJerkShare(u / SNEEZE_BUILD);
+        const build: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          u / SNEEZE_BUILD,
+        );
         const burst: number = pulse(
           t - SNEEZE_BUILD * seconds,
           SNEEZE_BURST,
           (1 - SNEEZE_BUILD) * seconds - SNEEZE_BURST,
         );
-        const end: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare((u - SNEEZE_BUILD) / 0.05);
+        const end: number =
+          1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (u - SNEEZE_BUILD) / 0.05,
+          );
         write(
           joints,
           additive,
@@ -437,7 +446,9 @@ const COUGHS: readonly number[] = [1, 28.5 / 53.2, 18.8 / 53.2];
  * The seeded draw stream of one display's irregular timing.
  */
 function stream(seed: string): IAutoMovieRandom {
-  return AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("affect", seed));
+  return AutoMovieEngineRandom.createRandom(
+    AutoMovieEngineRandom.deriveSeed("affect", seed),
+  );
 }
 
 /*

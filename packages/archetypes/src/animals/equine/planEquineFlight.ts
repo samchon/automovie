@@ -1,7 +1,7 @@
-import type { AutoMovieArchetypeCourse } from "../../core/index";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
 import { EquineJump } from "./EquineJump";
 import { EquineObstacle } from "./EquineObstacle";
-import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
 
 /*
  * Plan a jump's flight and confirm it on the flown body: the closed-form plan
@@ -55,7 +55,7 @@ export function planEquineFlight(
     // A shortfall extends the hold by its whole request; a surplus shortens it by half, so the flight approaches the least clearing one from the clear side.
     const duration: number =
       flight.hold.duration + (extra > 0 ? extra : extra / 2);
-    if (!(duration > 0)) return flight;
+    if (duration <= 0) return flight;
     flight = { ...flight, hold: { ...flight.hold, duration } };
   }
 }

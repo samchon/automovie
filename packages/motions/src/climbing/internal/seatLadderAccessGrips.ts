@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -50,13 +54,14 @@ export function seatLadderAccessGrips(
     body,
     normal,
   );
-  const rail = (
+  function rail(
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof HumanHandTarget.prepareFrame> =>
-    HumanHandTarget.prepareFrame(body, side, normal, {
+  ): ReturnType<typeof HumanHandTarget.prepareFrame> {
+    return HumanHandTarget.prepareFrame(body, side, normal, {
       surface: "grip",
       forward: { x: 0, y: side === "left" ? 1 : -1, z: 0 },
     });
+  }
   const rails: Record<
     AutoMovieHumanSide,
     ReturnType<typeof HumanHandTarget.prepareFrame>
@@ -73,15 +78,17 @@ export function seatLadderAccessGrips(
   // wrist's rotation is taken in the hemisphere of its rotation at the
   // window's start, so its components stay continuous whatever order the
   // knots are solved in.
-  const hand = (
+  function hand(
     side: AutoMovieHumanSide,
     from: number,
     to: number,
-  ): ((seconds: number) => number[]) => {
-    const bonesAt: (t: number) => ReturnType<typeof poseBones> = (
-      t: number,
-    ): ReturnType<typeof poseBones> =>
-      poseBones(body, resolveHumanPosture.seeded(body, plan.posture(t)).pose);
+  ): (seconds: number) => number[] {
+    function bonesAt(t: number): ReturnType<typeof poseBones> {
+      return poseBones(
+        body,
+        resolveHumanPosture.seeded(body, plan.posture(t)).pose,
+      );
+    }
     const start: IAutoMovieQuaternion = bonesAt(from).get(
       `${side}Hand`,
     )!.worldRotation;
@@ -116,8 +123,8 @@ export function seatLadderAccessGrips(
       },
       step: AutoMovieMotionHumanArmCourse.STEP,
     });
-  };
-  const schedule = (side: AutoMovieHumanSide): ISeat[] => {
+  }
+  function schedule(side: AutoMovieHumanSide): ISeat[] {
     const own: ILadderAccessGrip[] = grips.filter(
       (grip: ILadderAccessGrip): boolean => grip.side === side,
     );
@@ -165,14 +172,14 @@ export function seatLadderAccessGrips(
               ),
       };
     });
-  };
+  }
   const tracks: Record<AutoMovieHumanSide, ISeat[]> = {
     left: schedule("left"),
     right: schedule("right"),
   };
-  const index = (
+  function index(
     side: AutoMovieHumanSide,
-  ): ((seconds: number) => ISeat | undefined) => {
+  ): (seconds: number) => ISeat | undefined {
     const lookup = PreparedHumanIntervals.first(
       tracks[side].map(
         (seat: ISeat): { from: number; to: number; seat: ISeat } => ({
@@ -183,7 +190,7 @@ export function seatLadderAccessGrips(
       ),
     );
     return (seconds: number): ISeat | undefined => lookup(seconds)?.seat;
-  };
+  }
   const activeTrack: Record<AutoMovieHumanSide, ReturnType<typeof index>> = {
     left: index("left"),
     right: index("right"),
@@ -235,7 +242,11 @@ export function seatLadderAccessGrips(
       limbs[arm] = {
         ...target,
         point: AutoMovieEngineVector3.lerp(wrist, target.point, weight),
-        rotation: AutoMovieEngineQuaternion.slerp(turned, target.rotation!, weight),
+        rotation: AutoMovieEngineQuaternion.slerp(
+          turned,
+          target.rotation!,
+          weight,
+        ),
         bend: AutoMovieEngineVector3.lerp(elbow, target.bend!, weight),
       };
     }

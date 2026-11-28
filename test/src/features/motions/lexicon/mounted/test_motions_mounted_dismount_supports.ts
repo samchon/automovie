@@ -1,15 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanMountOffSupports
-} from "../../../../../../packages/motions/src/lexicon/internal/HumanMountOffSupports";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanMountOffSupports } from "../../../../../../packages/motions/src/lexicon/internal/HumanMountOffSupports";
 import { vclose } from "../../../internal/vclose";
 
 /**
@@ -17,6 +19,7 @@ import { vclose } from "../../../internal/vclose";
  * until their own release seconds.
  *
  * Scenarios:
+ *
  * 1. A translating, banking support carries the root and the foot's knee and
  *    actual rotation; the ball and hinge seed stay in the foot's coordinates.
  * 2. The foot leaves from its exact world pose while the seat keeps moving.
@@ -30,14 +33,17 @@ import { vclose } from "../../../internal/vclose";
 export function test_motions_mounted_dismount_supports(): void {
   const start: number = 10;
   const reads: number[] = [];
-  const material = (film: number): IAutoMovieRigidTransform => {
+  function material(film: number): IAutoMovieRigidTransform {
     reads.push(film);
     const t: number = film - start;
     return {
       position: { x: t, y: 0, z: 2 * t },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90 * t),
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 0, z: 1 },
+        90 * t,
+      ),
     };
-  };
+  }
   const root: IAutoMovieRigidTransform = {
     position: { x: 0, y: 1, z: 2 },
     rotation: AutoMovieEngineQuaternion.identity(),
@@ -49,10 +55,8 @@ export function test_motions_mounted_dismount_supports(): void {
     root,
   );
   const ankle: IAutoMovieVector3 = { x: 1, y: 2, z: 0 };
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    30,
-  );
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 30);
   const contact: IAutoMovieVector3 = { x: 0, y: 0, z: 0.1 };
   const seed: IAutoMovieSwivelSeed = { swivel: 17, branch: 1 };
   const foot: HumanMountOffSupports.IFoot = HumanMountOffSupports.foot(
@@ -80,7 +84,10 @@ export function test_motions_mounted_dismount_supports(): void {
       vclose(seat.at(1).position, { x: 0, y: 0, z: 4 }) &&
       vclose(halfway.point, { x: -1, y: 1, z: 2 }) &&
       vclose(halfway.bend, { x: -1.5, y: 1, z: 2 }) &&
-      vclose(AutoMovieEngineQuaternion.rotateVector(halfway.rotation, toe), toeDirection) &&
+      vclose(
+        AutoMovieEngineQuaternion.rotateVector(halfway.rotation, toe),
+        toeDirection,
+      ) &&
       vclose(
         AutoMovieEngineVector3.add(
           halfway.point,
@@ -88,15 +95,18 @@ export function test_motions_mounted_dismount_supports(): void {
         ),
         { x: -0.95, y: 1, z: 2 + 0.05 * Math.sqrt(3) },
       ) &&
-      halfway.contact === contact && halfway.seed === seed,
+      halfway.contact === contact &&
+      halfway.seed === seed,
   );
   const count: number = reads.length;
   TestValidator.predicate(
     "the 180-degree bank is captured only at the real foot departure",
     vclose(foot.end.point, { x: 1, y: -2, z: 4 }) &&
       vclose(seat.end.position, { x: 4, y: 0, z: 8 }) &&
-      foot.at(2) === foot.end && foot.at(3) === foot.end &&
-      seat.at(3) === seat.end && seat.at(4) === seat.end &&
+      foot.at(2) === foot.end &&
+      foot.at(3) === foot.end &&
+      seat.at(3) === seat.end &&
+      seat.at(4) === seat.end &&
       reads.length === count,
   );
 
@@ -106,7 +116,10 @@ export function test_motions_mounted_dismount_supports(): void {
   const angular: number = Math.PI / 2;
   const velocity: IAutoMovieVector3 = { x: 1 + 2 * angular, y: -angular, z: 2 };
   const error: number =
-    (angular ** 3 * Math.sqrt(5) * AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2) / 3;
+    (angular ** 3 *
+      Math.sqrt(5) *
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2) /
+    3;
   TestValidator.predicate(
     "departure reads the incoming linear and angular movement",
     vclose(foot.velocity, velocity, error) &&
@@ -120,14 +133,21 @@ export function test_motions_mounted_dismount_supports(): void {
   const forward: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   TestValidator.predicate(
     "the Hermite departure sends its motion forward and leaves the landing fixed",
-    vclose(middle.position, AutoMovieEngineVector3.scale(velocity, 5 / 32), error) &&
+    vclose(
+      middle.position,
+      AutoMovieEngineVector3.scale(velocity, 5 / 32),
+      error,
+    ) &&
       vclose(AutoMovieEngineQuaternion.rotateVector(middle.rotation, forward), {
         x: Math.cos(turn),
         y: Math.sin(turn),
         z: 0,
       }) &&
       vclose(airborne(1).position, { x: 0, y: 0, z: 0 }) &&
-      vclose(AutoMovieEngineQuaternion.rotateVector(airborne(1).rotation, forward), forward) &&
+      vclose(
+        AutoMovieEngineQuaternion.rotateVector(airborne(1).rotation, forward),
+        forward,
+      ) &&
       reads.length === count,
   );
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieActionTarget,
   IAutoMovieEnginePerformShotActionPlan,
@@ -26,7 +29,8 @@ import { createSkeleton } from "../../internal/createSkeleton";
  * @evidence contracts/development/testing.md#independent-expectations The staged origin makes the unchanged ground point and one-metre horizontal move admissible, while a pure one-metre drop does not produce horizontal travel. A bone is read at the action's authored start. A relative heading has no required world point but still uses the actor's gait options.
  */
 export function test_engine_film_gate_locomote_stage_action(): void {
-  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const start: IAutoMovieVector3 = { x: 3, y: 2, z: 1 };
   const reads: number[] = [];
   const context: IAutoMovieEnginePerformShotGateContext = {
@@ -72,18 +76,19 @@ export function test_engine_film_gate_locomote_stage_action(): void {
     launches: [],
     attachments: [],
   };
-  const admit = (
+  function admit(
     to: IAutoMovieActionTarget,
     index: number,
     gait: string = "walk",
-  ): void =>
-    AutoMovieEngineFilm.gatePerformShotStageAction(
+  ): void {
+    return AutoMovieEngineFilm.gatePerformShotStageAction(
       context,
       plan,
       { verb: "locomote", actor: "actor", start: 0.75, duration: 1, gait, to },
       ["actor"],
       index,
     );
+  }
   admit({ kind: "point", point: start }, 0);
   admit({ kind: "point", point: { x: 3, y: 1, z: 1 } }, 1);
   admit({ kind: "bone", node: "mark", bone: "leftHand" }, 2);

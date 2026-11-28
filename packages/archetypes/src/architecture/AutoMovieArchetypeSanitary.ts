@@ -1,43 +1,35 @@
-import {
-  type AutoMovieArchetype,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { SanitaryConstruction } from "./internal/SanitaryConstruction";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
+import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import { SanitaryConstruction } from "./internal/SanitaryConstruction";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
-/**
- * Read a saved sanitary recipe and call the corresponding fixed producer.
- *
- * @param params The saved kind and its recorded model, dimensions or
- *   identifier.
- * @param seed The seed used by the selected producer under the original draw
- *   key.
- * @returns The selected fixture in its original frame.
- * @throws {AutoMovieArchetypeRefusal} For an unknown kind or a rejected model
- *   or dimension.
- */
-export function create(
-  params: AutoMovieArchetypeSanitary.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSanitary.Affordance, AutoMovieArchetypeSanitary.Dimension> {
-  const kind: AutoMovieArchetypeSanitary.Kind = ArchetypeDraw.choice(
-    "sanitary",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeSanitary.KINDS,
-  );
-  return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
-}
+  /**
+   * Read a saved sanitary recipe and call the corresponding fixed producer.
+   *
+   * @param params The saved kind and its recorded model, dimensions or
+   *   identifier.
+   * @param seed The seed used by the selected producer under the original draw
+   *   key.
+   * @returns The selected fixture in its original frame.
+   * @throws {AutoMovieArchetypeRefusal} For a rejected model or dimension.
+   */
+  export function create(
+    params: AutoMovieArchetypeSanitary.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeSanitary.Affordance,
+    AutoMovieArchetypeSanitary.Dimension
+  > {
+    const kind: AutoMovieArchetypeSanitary.Kind = params.kind;
+    return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
+  }
 
   /** The kinds of fixture. */
   export type Kind = "washbasin" | "toilet" | "bathtub" | "shower";

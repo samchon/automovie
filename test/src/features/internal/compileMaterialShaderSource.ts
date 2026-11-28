@@ -1,8 +1,10 @@
 import {
-  type IAutoMovieRenderMaterialShaderSource,
   AutoMovieRenderMaterial,
+  type IAutoMovieRenderMaterialShaderSource,
 } from "@automovie/render";
 import * as THREE from "three";
+
+import { readMaterialShaderPatches } from "../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
 
 /**
  * The shader source a material will compile: the patches registered on it, run
@@ -10,8 +12,10 @@ import * as THREE from "three";
  */
 export function compileMaterialShaderSource(
   material: THREE.Material | readonly THREE.Material[],
-  base: Pick<IAutoMovieRenderMaterialShaderSource, "vertexShader" | "fragmentShader"> = THREE
-    .ShaderLib.physical,
+  base: Pick<
+    IAutoMovieRenderMaterialShaderSource,
+    "vertexShader" | "fragmentShader"
+  > = THREE.ShaderLib.physical,
 ): IAutoMovieRenderMaterialShaderSource {
   const shader: IAutoMovieRenderMaterialShaderSource = {
     vertexShader: base.vertexShader,
@@ -19,6 +23,9 @@ export function compileMaterialShaderSource(
     uniforms: {},
   };
   for (const one of [material].flat())
-    AutoMovieRenderMaterial.applyShaderPatches(AutoMovieRenderMaterial.readShaderPatches(one), shader);
+    AutoMovieRenderMaterial.applyShaderPatches(
+      readMaterialShaderPatches(one),
+      shader,
+    );
   return shader;
 }

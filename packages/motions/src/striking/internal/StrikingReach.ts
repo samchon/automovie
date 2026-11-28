@@ -60,16 +60,25 @@ export namespace StrikingReach {
   ): IAutoMovieMotionHumanStrikingReach.ISolution {
     const { root, upper, lower } = input;
     let along: number = input.along;
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(input.point, root);
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      input.point,
+      root,
+    );
     const distance: number = AutoMovieEngineVector3.length(toward);
-    if (!(distance > 1e-9))
+    if (distance <= 1e-9)
       throw new Error("A strike's target coincides with the limb's root");
-    const e1: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / distance);
+    const e1: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      toward,
+      1 / distance,
+    );
     const side: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       input.bend,
-      AutoMovieEngineVector3.scale(e1, AutoMovieEngineVector3.dot(input.bend, e1)),
+      AutoMovieEngineVector3.scale(
+        e1,
+        AutoMovieEngineVector3.dot(input.bend, e1),
+      ),
     );
-    if (!(AutoMovieEngineVector3.length(side) > 1e-9))
+    if (AutoMovieEngineVector3.length(side) <= 1e-9)
       throw new Error("A limb's bend direction is parallel to its reach");
     const e2: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(side);
     const [least, most] = input.flexion;
@@ -123,11 +132,18 @@ export namespace StrikingReach {
         AutoMovieEngineVector3.scale(e2, upper * sinAlpha),
       ),
     );
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(root, AutoMovieEngineVector3.scale(e1, span));
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      root,
+      AutoMovieEngineVector3.scale(e1, span),
+    );
     const distal: IAutoMovieVector3 =
       along > 1e-9
-        ? AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point, middle))
-        : AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(middle, root));
+        ? AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(point, middle),
+          )
+        : AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(middle, root),
+          );
     const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       middle,
       AutoMovieEngineVector3.scale(distal, lower),
@@ -136,7 +152,10 @@ export namespace StrikingReach {
       AutoMovieEngineVector3.subtract(middle, root),
     );
     const flexion: number =
-      (Math.acos(Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(thigh, distal)))) * 180) /
+      (Math.acos(
+        Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(thigh, distal))),
+      ) *
+        180) /
       Math.PI;
     return { middle, end, point, flexion, along, status, gap };
   }
@@ -161,9 +180,15 @@ export namespace StrikingReach {
       AutoMovieEngineVector3.subtract(solution.end, root),
     );
     const side: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(bend, AutoMovieEngineVector3.scale(e1, AutoMovieEngineVector3.dot(bend, e1))),
+      AutoMovieEngineVector3.subtract(
+        bend,
+        AutoMovieEngineVector3.scale(e1, AutoMovieEngineVector3.dot(bend, e1)),
+      ),
     );
-    return AutoMovieEngineVector3.add(solution.middle, AutoMovieEngineVector3.scale(side, distance));
+    return AutoMovieEngineVector3.add(
+      solution.middle,
+      AutoMovieEngineVector3.scale(side, distance),
+    );
   }
 
   /*

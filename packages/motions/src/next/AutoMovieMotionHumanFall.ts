@@ -2,6 +2,8 @@ import { HumanEnvironmentRecovery as HumanEnvironmentRecoverySource } from "../l
 import { HumanFloorFall as HumanFloorFallSource } from "../lexicon/internal/HumanFloorFall";
 import { HumanStuntFall as HumanStuntFallSource } from "../lexicon/internal/HumanStuntFall";
 import { HumanVehicleHit as HumanVehicleHitLaw } from "../lexicon/internal/HumanVehicleHit";
+import { HUMAN_FALL_GOALKEEPER_DIVE_LEFT } from "../lexicon/presets/HUMAN_FALL_GOALKEEPER_DIVE_LEFT";
+import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "../lexicon/presets/HUMAN_FALL_GOALKEEPER_DIVE_RIGHT";
 import { CollapseFold as CollapseFoldSource } from "../reaction/internal/CollapseFold";
 import { collapse as collapseLaw } from "../reaction/internal/collapse";
 import { knockdown as knockdownLaw } from "../reaction/internal/knockdown";
@@ -10,8 +12,6 @@ import { stagger as staggerLaw } from "../reaction/internal/stagger";
 import { thrown as thrownLaw } from "../reaction/internal/thrown";
 import { wireArrest as wireArrestLaw } from "../reaction/internal/wireArrest";
 import { wireFlight as wireFlightLaw } from "../reaction/internal/wireFlight";
-import { HUMAN_FALL_GOALKEEPER_DIVE_LEFT } from "./presets/HUMAN_FALL_GOALKEEPER_DIVE_LEFT";
-import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "./presets/HUMAN_FALL_GOALKEEPER_DIVE_RIGHT";
 
 /**
  * The falls and the balance reactions: a collapse, a stagger, a knockdown, a
@@ -38,8 +38,8 @@ import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "./presets/HUMAN_FALL_GOALKEEPE
  * - `perturb`: One perturbation law whose response follows from the forces on its
  *   performer: the body absorbs an impulse within its base, catches it with
  *   capture steps, or falls, as the engine's balance outcome decides from the
- *   impulse, the body's mass and its support
- *   (`resolveBalanceOutcome`), or as the author fixes the outcome.
+ *   impulse, the body's mass and its support (`resolveBalanceOutcome`), or as
+ *   the author fixes the outcome.
  * - `wireFlight`: A wire flight along an authored path
  *   (`IAutoMovieMotionHumanWireFlight`).
  * - `vehicleHit`: A pedestrian and a moving car: struck and thrown along one of
@@ -58,13 +58,12 @@ import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "./presets/HUMAN_FALL_GOALKEEPE
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanStuntFall`: Staged stunt falls: a tumble or seat slide down a staircase
- *   and a high fall onto a pad or the ground (`planStuntFall`).
- * - `HumanEnvironmentRecovery`: Resolving a walk's staged trip or slip: the walk
- *   is cut at the measured cue and continues into a capture step, a fall or a
+ * - `StuntFall`: Staged stunt falls: a tumble or seat slide down a staircase and
+ *   a high fall onto a pad or the ground (`planStuntFall`).
+ * - `EnvironmentRecovery`: Resolving a walk's staged trip or slip: the walk is
+ *   cut at the measured cue and continues into a capture step, a fall or a
  *   braced rail catch (`planEnvironmentRecovery`).
- * - `HumanFloorFall`: Falls onto the floor on purpose, each a row of the dive
- *   law.
+ * - `FloorFall`: Falls onto the floor on purpose, each a row of the dive law.
  * - `CollapseFold`: The trunk lean and clinical joint angles of a collapse at its
  *   sag, drop and lay shares, degrees.
  *
@@ -229,8 +228,8 @@ export namespace AutoMovieMotionHumanFall {
    * One perturbation law whose response follows from the forces on its
    * performer: the body absorbs an impulse within its base, catches it with
    * capture steps, or falls, as the engine's balance outcome decides from the
-   * impulse, the body's mass and its support
-   * (`resolveBalanceOutcome`), or as the author fixes the outcome.
+   * impulse, the body's mass and its support (`resolveBalanceOutcome`), or as
+   * the author fixes the outcome.
    *
    * The impulse is the sum of the impulses on the performer
    * (`IHumanActionContext.forces`) from one pendulum time constant `1 / ω0`
@@ -262,20 +261,41 @@ export namespace AutoMovieMotionHumanFall {
   export import perturb = perturbLaw;
 
   /**
-   * A wire flight along an authored path (`IAutoMovieMotionHumanWireFlight`).
-   * The root moves along the polyline from the entry root through the waypoints
-   * to the end by arc length on one minimum-jerk profile (Flash and Hogan
-   * 1985), so it starts and ends at rest; the feet stay planted over `LIFT`, a
-   * heel rising about its ball once its leg has straightened under the rising
-   * body, and the shape blends in over the first quarter of the flight and out
-   * over the last, from and back to the quiet stance's joints: the column
-   * upright and the arms hanging relaxed with their digits clear of the thighs
-   * (`stand.relaxed`), so a flight lands in the stance the stand law holds. The
-   * heading turns the body's front-back line onto the horizontal travel of the
-   * whole path by the shorter turn (a travel behind is flown backward), once
-   * the wire has taken the weight and the feet have left the floor, by the end
-   * of the first quarter: planted feet hold the heading, which the hips cannot
-   * turn far. No gravity is checked: the flight is staged on wires.
+   * Fly a body on wires along an authored route
+   * (`IAutoMovieMotionHumanWireFlight`).
+   *
+   * The root moves from the entry root through the waypoints to the end by arc
+   * length on one minimum-jerk profile (Flash and Hogan 1985), so it starts and
+   * ends at rest. `route: "curve"` passes every point on one centripetal
+   * Catmull-Rom curve; the default polyline may turn abruptly at a waypoint.
+   * Planted entry feet stay planted over `LIFT` until the `release` cue; an
+   * entry already in the air plants nothing. The shape blends in over the first
+   * quarter of the flight and out over the last, from and back to the quiet
+   * stance's joints (`stand.relaxed`). The heading turns the body's front-back
+   * line onto the horizontal travel by the shorter turn, once the feet have
+   * left the floor, by the end of the first quarter.
+   *
+   * An end within the quiet stance's drop of its standing height over the level
+   * floor lands: the route arrives at the `land` cue, a `LIFT` share before the
+   * end, and both feet stand planted on the ground to the end. Any other end
+   * arrives in the air at `arrive` with no support, and a following `stand` is
+   * refused; continue with another flight or a `wireArrest`. `hold: true`
+   * hovers in place from an airborne entry. Each of `steps` pushes a foot off a
+   * virtual support, lifting the root over `AIR_STEP` seconds and naming the
+   * interval `step<n>` to `step<n>End`. Hovers and steps create no world
+   * geometry, and no gravity is checked: the flight is staged on wires.
+   *
+   * @example
+   *   AutoMovieMotionHumanChain.subject("hero")
+   *     .stand({ hold: 0.5 })
+   *     .registered("wireFlight", {
+   *       to: { x: 0, y: 2.9, z: 3 },
+   *       via: [{ x: 0, y: 2.6, z: 1.5 }],
+   *       duration: 3,
+   *       route: "curve",
+   *       steps: [{ foot: "leftFoot", at: 0.5, rise: 0.25 }],
+   *     })
+   *     .registered("wireArrest", { drop: 0.4, stop: 1 });
    */
   export import wireFlight = wireFlightLaw;
 
@@ -305,7 +325,7 @@ export namespace AutoMovieMotionHumanFall {
    * onto a pad or the ground (`planStuntFall`). Register
    * `HumanStuntFall.stuntFall` to use it.
    */
-  export import HumanStuntFall = HumanStuntFallSource;
+  export import StuntFall = HumanStuntFallSource;
 
   /**
    * Resolving a walk's staged trip or slip: the walk is cut at the measured cue
@@ -319,13 +339,13 @@ export namespace AutoMovieMotionHumanFall {
    * or fall take the perturbation law's own times, on the same clock. A trip or
    * a slip on an ordinary walk; a stumble over a kerb, a slip on a wet floor.
    */
-  export import HumanEnvironmentRecovery = HumanEnvironmentRecoverySource;
+  export import EnvironmentRecovery = HumanEnvironmentRecoverySource;
 
   /**
    * Falls onto the floor on purpose, each a row of the dive law. Register the
    * rows a film uses.
    */
-  export import HumanFloorFall = HumanFloorFallSource;
+  export import FloorFall = HumanFloorFallSource;
 
   /**
    * The trunk lean and clinical joint angles of a collapse at its sag, drop and

@@ -32,7 +32,8 @@ export function buildMeshQueryHierarchy<
       low[axis] = Math.min(low[axis]!, entry.low[axis]!);
       high[axis] = Math.max(high[axis]!, entry.high[axis]!);
     }
-  if (entries.length <= 12) return { low, high, triangles: entries };
+  if (entries.length <= 12)
+    return { type: "leaf", low, high, triangles: entries };
   let axis: number = 0;
   for (let candidate: number = 1; candidate < 3; candidate++)
     if (high[candidate]! - low[candidate]! > high[axis]! - low[axis]!)
@@ -40,6 +41,7 @@ export function buildMeshQueryHierarchy<
   entries.sort((a: T, b: T): number => a.centre[axis]! - b.centre[axis]!);
   const middle: number = Math.floor(entries.length / 2);
   return {
+    type: "branch",
     low,
     high,
     left: buildMeshQueryHierarchy(entries.slice(0, middle)),

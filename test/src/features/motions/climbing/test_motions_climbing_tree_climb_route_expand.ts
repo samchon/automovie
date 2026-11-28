@@ -1,17 +1,10 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import type {
-  treeClimbRoute
-} from "../../../../../packages/motions/src/climbing/treeClimb/treeClimbRoute";
-import {
-  treeClimbRouteExpand
-} from "../../../../../packages/motions/src/climbing/treeClimb/treeClimbRouteExpand";
-import type {
-  treeLimbs
-} from "../../../../../packages/motions/src/climbing/treeClimb/treeLimbs";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import type { treeClimbRoute } from "../../../../../packages/motions/src/climbing/treeClimb/treeClimbRoute";
+import { treeClimbRouteExpand } from "../../../../../packages/motions/src/climbing/treeClimb/treeClimbRouteExpand";
+import type { treeLimbs } from "../../../../../packages/motions/src/climbing/treeClimb/treeLimbs";
 
 /**
  * `treeClimbRouteExpand` expands a tree climb's stances so the holds change a
@@ -35,39 +28,37 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The exact contact counts are 4, 5, 5 and 4. A quarter of 70g is about 171.6 N, above the first branch's 100 N capacity and below the stronger one.
  */
 export function test_motions_climbing_tree_climb_route_expand(): void {
-  const hold: (
+  function hold(
     part: IAutoMovieMotionHumanSupport.Part,
     key: string,
     branch?: { index: number; out: number },
-  ) => treeClimbRoute.IHold = (
-    part: IAutoMovieMotionHumanSupport.Part,
-    key: string,
-    branch?: { index: number; out: number },
-  ): treeClimbRoute.IHold => ({
-    part,
-    kind: part.endsWith("Hand") ? "grip" : "bear",
-    key,
-    point: { x: 0, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-    ...(branch === undefined ? {} : { branch }),
-  });
-  const tree: (load: number) => treeLimbs.ITree = (
-    load: number,
-  ): treeLimbs.ITree => ({
-    subject: "oak",
-    bole: { foot: { x: 0, y: 0, z: 0 }, radius: 0.3 },
-    branches: [
-      {
-        index: 0,
-        root: { x: 0, y: 2, z: 0 },
-        direction: { x: 1, y: 0, z: 0 },
-        length: 2,
-        radius: 0.1,
-        load,
-        seat: { x: 0.5, y: 2.1, z: 0 },
-      },
-    ],
-  });
+  ): treeClimbRoute.IHold {
+    return {
+      part,
+      kind: part.endsWith("Hand") ? "grip" : "bear",
+      key,
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      ...(branch === undefined ? {} : { branch }),
+    };
+  }
+  function tree(load: number): treeLimbs.ITree {
+    return {
+      subject: "oak",
+      bole: { foot: { x: 0, y: 0, z: 0 }, radius: 0.3 },
+      branches: [
+        {
+          index: 0,
+          root: { x: 0, y: 2, z: 0 },
+          direction: { x: 1, y: 0, z: 0 },
+          length: 2,
+          radius: 0.1,
+          load,
+          seat: { x: 0.5, y: 2.1, z: 0 },
+        },
+      ],
+    };
+  }
   const body: Parameters<typeof treeClimbRouteExpand>[0] = {
     massModel: { mass: 70 },
   };

@@ -29,11 +29,12 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The input square needs reversal by its signed winding. The outer 4 by 4 square minus the unit hole yields area 15. Translation preserves the signed area and required order.
  */
 export function test_engine_geometry_canonical_region(): void {
-  const ring = (...xy: number[]): IAutoMovieProfilePoint[] =>
-    Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
+  function ring(...xy: number[]): IAutoMovieProfilePoint[] {
+    return Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
       x: xy[2 * i]!,
       y: xy[2 * i + 1]!,
     }));
+  }
 
   // 1.
   const { points, sourceIndices, rings, area } =

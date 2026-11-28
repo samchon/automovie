@@ -7,7 +7,7 @@ import { IAutoMovieLight, IAutoMovieStageLight } from "@automovie/interface";
  * Returns: The declared kind or the directional default.
  */
 export function lightTypeOf(
-  light: IAutoMovieStageLight,
+  light: IAutoMovieStageLight.IInput,
 ): IAutoMovieLight["type"] {
-  return light.type ?? "directional";
+  return light.type === undefined ? "directional" : light.type;
 }

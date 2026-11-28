@@ -5,6 +5,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { hashFileContents } from "../../file/internal/hashFileContents";
+import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
 /*
  * Resolve explicitly named verification inputs to files in the production or
@@ -14,42 +15,25 @@ import { hashFileContents } from "../../file/internal/hashFileContents";
  * Parameter root: The production directory.
  * Returns: Lazy production and checkout directories and an input resolver.
  */
-export function createProductionCheckInputScope(root: string): {
-  /*
-   * Canonical production directory.
-   */
-  readonly project: () => Promise<string>;
-  /*
-   * Canonical Git worktree containing the project, when there is one.
-   */
-  readonly checkout: () => Promise<string | null>;
-  /*
-   * The normalized input name and its admitted filesystem location.
-   */
-  readonly verifySources: (
-    sources: ReadonlyMap<string, string>,
-  ) => Promise<void>;
-  readonly identify: (
-    check:
-      | IAutoMovieProductionCheck.IMeasurement
-      | IAutoMovieProductionCheck.ICapture,
-    sources?: (file: string | undefined) => ReadonlyMap<string, string>,
-  ) => Promise<string>;
-} {
+export function createProductionCheckInputScope(
+  root: string,
+): ICreateProductionCheckInputScopeResult {
   let projectDirectory: Promise<string> | undefined;
   let checkoutDirectory: Promise<string | null> | undefined;
-  const project = (): Promise<string> =>
-    (projectDirectory ??= fs.realpath(root));
-  const checkout = (): Promise<string | null> =>
-    (checkoutDirectory ??= project().then(findCheckout));
-  const admits = async (directory: string, file: string): Promise<boolean> => {
-    if (contains(directory, file)) return true;
+  function project(): Promise<string> {
+    return (projectDirectory ??= fs.realpath(root));
+  }
+  function checkout(): Promise<string | null> {
+    return (checkoutDirectory ??= project().then(findCheckout));
+  }
+  async function admits(directory: string, file: string): Promise<boolean> {
+    if (isProductionCheckPathWithin(directory, file)) return true;
     const worktree: string | null = await checkout();
-    return worktree !== null && contains(worktree, file);
-  };
-  const resolve = async (
+    return worktree !== null && isProductionCheckPathWithin(worktree, file);
+  }
+  async function resolve(
     name: string,
-  ): Promise<readonly [relative: string, actual: string]> => {
+  ): Promise<readonly [relative: string, actual: string]> {
     if (path.isAbsolute(name) || path.win32.parse(name).root !== "")
       throw new Error(`Verification input must be project-relative: ${name}.`);
     const directory: string = await project();
@@ -64,7 +48,7 @@ export function createProductionCheckInputScope(root: string): {
         `Verification input resolves outside the project and its Git checkout: ${name}.`,
       );
     return [path.relative(directory, file), actual];
-  };
+  }
   return {
     project,
     checkout,
@@ -91,10 +75,7 @@ export function createProductionCheckInputScope(root: string): {
               source === undefined ? undefined : (await resolve(source))[1],
             )
           : undefined;
-      if (
-        !Array.isArray(names) ||
-        (names.length === 0 && source === undefined && graph === undefined)
-      )
+      if (names.length === 0 && source === undefined && graph === undefined)
         throw new Error(
           "Declare the scoped input files to establish result currentness.",
         );
@@ -146,20 +127,31 @@ async function findCheckout(project: string): Promise<string | null> {
     ).replace(/\r?\n$/u, "");
     if (!path.isAbsolute(top)) return null;
     const directory: string = await fs.realpath(top);
-    return contains(directory, project) ? directory : null;
+    return isProductionCheckPathWithin(directory, project) ? directory : null;
   } catch {
     return null;
   }
 }
 
-/*
- * Resolve native case, separator and drive semantics through relative paths.
- */
-function contains(directory: string, candidate: string): boolean {
-  const relative: string = path.relative(directory, candidate);
-  return (
-    !path.isAbsolute(relative) &&
-    relative !== ".." &&
-    !relative.startsWith(`..${path.sep}`)
-  );
+interface ICreateProductionCheckInputScopeResult {
+  /*
+   * Canonical production directory.
+   */
+  readonly project: () => Promise<string>;
+  /*
+   * Canonical Git worktree containing the project, when there is one.
+   */
+  readonly checkout: () => Promise<string | null>;
+  /*
+   * The normalized input name and its admitted filesystem location.
+   */
+  readonly verifySources: (
+    sources: ReadonlyMap<string, string>,
+  ) => Promise<void>;
+  readonly identify: (
+    check:
+      | IAutoMovieProductionCheck.IMeasurement
+      | IAutoMovieProductionCheck.ICapture,
+    sources?: (file: string | undefined) => ReadonlyMap<string, string>,
+  ) => Promise<string>;
 }

@@ -36,19 +36,10 @@ export function resolveSubjectReviewUnit(
     deliveryEvidenceEligible: false,
   };
 }
-const formationDescription: (
+function formationDescription(
   artifact: IAutoMovieSubjectArtifact,
   subject: string,
-) => Extract<
-  IAutoMovieSubjectReviewUnit["description"],
-  { kind: "formation" }
-> = (
-  artifact: IAutoMovieSubjectArtifact,
-  subject: string,
-): Extract<
-  IAutoMovieSubjectReviewUnit["description"],
-  { kind: "formation" }
-> => {
+): Extract<IAutoMovieSubjectReviewUnit["description"], { kind: "formation" }> {
   const id: string = subject.slice("formation:".length);
   const formation: IAutoMovieCompiledFormation | undefined =
     artifact.compiled.formations.find(
@@ -76,4 +67,4 @@ const formationDescription: (
       omitted: formation.count - heroes.length,
     },
   };
-};
+}

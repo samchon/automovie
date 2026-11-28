@@ -13,9 +13,9 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
    * a dimensionless explicit response multiplier. The native binding builds
    * this borrowed surface record; solvePhysicalCompliantContacts combines
    * material pairs and applies their response gains separately.
-   * Material/profile admission owns finite nonnegative values and permitted
-   * gains. Zero compliance alone does not initiate a soft pair; body identity
-   * prevents duplicate same-owner soft response.
+   * Material/profile admission owns nonnegative values and permitted gains.
+   * Zero compliance alone does not initiate a soft pair; body identity prevents
+   * duplicate same-owner soft response.
    */
   export interface ISurface {
     /** Scene owner; self-contact policy remains owned by the profile adapter. */

@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypeBanknote } from "../AutoMovieArchetypeBanknote";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeBanknote } from "../AutoMovieArchetypeBanknote";
 import { TabletopStack } from "./TabletopStack";
 
 /*
@@ -20,7 +18,10 @@ import { TabletopStack } from "./TabletopStack";
  */
 export function createBanknote(
   params: AutoMovieArchetypeBanknote.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeBanknote.Affordance, AutoMovieArchetypeBanknote.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeBanknote.Affordance,
+  AutoMovieArchetypeBanknote.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBanknote.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "banknote",

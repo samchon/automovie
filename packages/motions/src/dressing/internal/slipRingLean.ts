@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -70,24 +73,27 @@ export function slipRingLean(
     wrists.length === 0 ? 0 : HumanTrunkLean.least(context, wrists);
   // The hinge comes in with the steadying hand's reach and goes out with
   // its return, the first and last arm to move.
-  const hinge: (seconds: number) => number = (seconds: number): number =>
-    forward *
-    (seconds <= grasping.relax
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(
-          grasping.ready > 0
-            ? Math.min(1, Math.max(0, seconds / grasping.ready))
-            : 1,
-        )
-      : 1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(
-            1,
-            Math.max(
-              0,
-              (seconds - grasping.relax) / (grasping.end - grasping.relax),
+  function hinge(seconds: number): number {
+    return (
+      forward *
+      (seconds <= grasping.relax
+        ? AutoMovieEngineMotionSampling.minimumJerkShare(
+            grasping.ready > 0
+              ? Math.min(1, Math.max(0, seconds / grasping.ready))
+              : 1,
+          )
+        : 1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(
+              1,
+              Math.max(
+                0,
+                (seconds - grasping.relax) / (grasping.end - grasping.relax),
+              ),
             ),
-          ),
-        ));
+          ))
+    );
+  }
   const leaned: IAutoMovieMotionHumanActionPlan =
     forward > 0
       ? {
@@ -115,12 +121,13 @@ export function slipRingLean(
   // except the presented hand, its fingers and its forearm, which the
   // ring goes onto and the steadying palm lies under: those are the
   // steadying arm's rests and no obstacle to the ring hand.
-  const presented: (bone: AutoMovieHumanoidBone) => boolean = (
-    bone: AutoMovieHumanoidBone,
-  ): boolean =>
-    bone === `${hand}Hand` ||
-    bone === `${hand}LowerArm` ||
-    (bone.startsWith(hand) && /(Thumb|Index|Middle|Ring|Little)/.test(bone));
+  function presented(bone: AutoMovieHumanoidBone): boolean {
+    return (
+      bone === `${hand}Hand` ||
+      bone === `${hand}LowerArm` ||
+      (bone.startsWith(hand) && /(Thumb|Index|Middle|Ring|Little)/.test(bone))
+    );
+  }
   const cleared: IAutoMovieMotionHumanActionPlan = {
     ...leaned,
     posture: (

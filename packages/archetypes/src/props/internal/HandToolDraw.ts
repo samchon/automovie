@@ -1,18 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { TOOL_BANDS } from "../constants/TOOL_BANDS";
 
 /** Admits shared hand-tool measurements and prepares their straight grips. */
 export namespace HandToolDraw {
-  /**
-   * Saved tool selectors for hand tools, cutlery and the stage priming wire.
-   */
+  /** Saved tool selectors for hand tools, cutlery and the stage priming wire. */
   export type Kind =
     | "hammer"
     | "saw"
@@ -39,7 +35,8 @@ export namespace HandToolDraw {
   export const KNIFE_THICKNESS: number = 0.1;
 
   /**
-   * Metric width and axial length of the single plate representing the fork tines.
+   * Metric width and axial length of the single plate representing the fork
+   * tines.
    */
   export interface ITines {
     /** Span of the tines plate across model X, in metres. */
@@ -49,22 +46,18 @@ export namespace HandToolDraw {
     length: number;
   }
 
-  /**
-   * Estimated tines plate size, 0.025 metres across X and 0.045 metres along Y.
-   */
+  /** Estimated tines plate size, 0.025 metres across X and 0.045 metres along Y. */
   export const TINES: Readonly<ITines> = {
     width: 0.025,
     length: 0.045,
   };
 
-  /**
-   * Estimated hand-saw blade depth from back to tooth edge along Z, in metres.
-   */
+  /** Estimated hand-saw blade depth from back to tooth edge along Z, in metres. */
   export const BLADE_DEPTH: number = 0.1;
 
   /**
-   * Upper gripping length limited to 0.12 metres. Shorter handles
-   * use their own length.
+   * Upper gripping length limited to 0.12 metres. Shorter handles use their own
+   * length.
    *
    * @see https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html
    */
@@ -74,13 +67,14 @@ export namespace HandToolDraw {
   export const BOWL: number = 0.02;
 
   /**
-   * A tool's hand `grip` and its working `face`, each placed by the chosen builder.
+   * A tool's hand `grip` and its working `face`, each placed by the chosen
+   * builder.
    */
   export type Affordance = "grip" | "face";
 
   /**
-   * Overall length, handle diameter, blade or shank length, knife blade
-   * width and ladle bowl diameter in metres. Mass is in kilograms.
+   * Overall length, handle diameter, blade or shank length, knife blade width
+   * and ladle bowl diameter in metres. Mass is in kilograms.
    */
   export type Dimension =
     | "length"
@@ -90,9 +84,7 @@ export namespace HandToolDraw {
     | "bowl"
     | "mass";
 
-  /**
-   * Units shared by the hand-tool bands and whole table-knife model records.
-   */
+  /** Units shared by the hand-tool bands and whole table-knife model records. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
   > = {
@@ -105,39 +97,61 @@ export namespace HandToolDraw {
   };
 
   /**
-   * Saved selector, optional scene ID, applicable finite measurements and table-knife model.
+   * Saved selector, optional scene ID, applicable finite measurements and
+   * table-knife model.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Selects the tool's measurement table, model admission and body. */
-    kind: Kind;
+    kind: K;
 
     /** Catalogue choice for a table knife. Omit it to draw the model. */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** Scene object ID, defaulting to `tool`. */
     id?: string;
   }
 
   /**
-   * Correlated overall length, blade length and width, and mass of one table knife.
+   * Correlated overall length, blade length and width, and mass of one table
+   * knife.
    */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
   /**
-   * Catalogue IDs `eichenlaub` for Altdeutsch and `robertWelch` for Malvern.
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
    */
-  export type Model = "eichenlaub" | "robertWelch";
+  export interface IKindModels {
+    hammer: never;
+    saw: never;
+    screwdriver: never;
+    spoon: never;
+    fork: never;
+    ladle: never;
+    knife: "eichenlaub" | "robertWelch";
+    primingWire: never;
+  }
+
+  /** Catalogue IDs `eichenlaub` for Altdeutsch and `robertWelch` for Malvern. */
+  export type Model = IKindModels[Kind];
 
   /**
-   * Whole table-knife records. The first row provides the seedless
-   * Eichenlaub option. Both record dimensions with each knife's own mass.
+   * Whole table-knife records. The first row provides the seedless Eichenlaub
+   * option. Both record dimensions with each knife's own mass.
    *
    * @see https://www.scharferladen.de/en/eichenlaub-series-altdeutsch-table-knife-houndwood
    * @see https://www.johnlewis.com/robert-welch-malvern-stainless-steel-table-knife-12cm/p707599
    */
-  export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Record<Model, Figures>>>>
-  > = {
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
     knife: {
       eichenlaub: {
         length: 0.225,
@@ -155,24 +169,19 @@ export namespace HandToolDraw {
   };
 
   /**
-   * Finite applicable hand-tool measurements by kind. Knife shape and mass come from a model row.
+   * Finite applicable hand-tool measurements by kind. Knife shape and mass come
+   * from a model row.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = TOOL_BANDS;
 
-  /**
-   * Admitted measurements and ready builder carrying the same draw provenance.
-   */
+  /** Admitted measurements and ready builder carrying the same draw provenance. */
   export interface IPrepareResult<Id extends Affordance> {
-    /**
-     * Empty tool builder with scene identity, material and the adopted draw.
-     */
+    /** Empty tool builder with scene identity, material and the adopted draw. */
     builder: AutoMovieArchetypeBuilder<Id, Dimension>;
 
-    /**
-     * Dimensions supplied by applicable bands and the selected catalogue row.
-     */
+    /** Dimensions supplied by applicable bands and the selected catalogue row. */
     d: Partial<Record<Dimension, number>>;
   }
 
@@ -182,8 +191,9 @@ export namespace HandToolDraw {
    * @param kind Saved selector for the applicable bands and model tables.
    * @param params Optional ID, compatible fixed values and table-knife model.
    * @param seed Numeric seed for omitted measurements and model choice.
-   * @returns The admitted finite dimensions and a builder from the same draw.
-   * @throws {AutoMovieArchetypeRefusal} If a model or fixed setting is inadmissible.
+   * @returns The admitted dimensions and a builder from the same draw.
+   * @throws {AutoMovieArchetypeRefusal} If a model or fixed setting is
+   *   inadmissible.
    */
   export function prepare<Id extends Affordance>(
     kind: Kind,
@@ -197,10 +207,11 @@ export namespace HandToolDraw {
       BANDS,
     );
     // A table knife is one of the two read knives whole.
-    const model: {
-      name: Model | undefined;
-      figures: Figures;
-    } = draw.model<Model>("model", params.model, MODELS[kind]);
+    const model: IPrepareModel = draw.model<Model>(
+      "model",
+      params.model,
+      MODELS[kind],
+    );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,
       ...model.figures,
@@ -215,33 +226,26 @@ export namespace HandToolDraw {
     return { builder, d };
   }
 
-  /**
-   * The common grip and work IDs on the straight-handle builder's input model.
-   */
+  /** The common grip and work IDs on the straight-handle builder's input model. */
   export type HandleContact = "grip" | "face";
 
   /**
    * Build a straight Y-axis handle and register its local grasp.
    *
-   * The grasp faces `-Z`, spans up to 0.12 metres and uses the full
-   * diameter for its aperture. The built cylinder starts at the origin.
+   * The grasp faces `-Z`, spans up to 0.12 metres and uses the full diameter
+   * for its aperture. The built cylinder starts at the origin.
    *
    * @param builder The tool model under construction.
    * @param length Handle length in metres.
    * @param radius Handle radius in metres.
-   * @param options Optional steel finish, precision grip, round symmetry
-   *   and butt-end placement. The other placement is near the working end.
+   * @param options Optional steel finish, precision grip, round symmetry and
+   *   butt-end placement. The other placement is near the working end.
    */
   export function handle(
     builder: AutoMovieArchetypeBuilder<HandleContact, Dimension>,
     length: number,
     radius: number,
-    options: {
-      steel?: boolean;
-      precision?: boolean;
-      round?: boolean;
-      atButt?: boolean;
-    } = {},
+    options: IHandleOptions = {},
   ): void {
     builder.rod(
       "handle",
@@ -271,5 +275,18 @@ export namespace HandToolDraw {
       aperture: 2 * radius,
       length: held,
     });
+  }
+
+  interface IPrepareModel {
+    name: Model | undefined;
+    figures: Figures;
+  }
+
+  /** The `options` argument of `handle`. */
+  export interface IHandleOptions {
+    steel?: boolean;
+    precision?: boolean;
+    round?: boolean;
+    atButt?: boolean;
   }
 }

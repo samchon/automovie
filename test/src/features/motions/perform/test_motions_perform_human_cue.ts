@@ -10,9 +10,9 @@ import { throwsError } from "../../internal/throwsError";
 const ROUNDING: number = 1e-12;
 
 /**
- * `AutoMovieMotionHumanCue.beats` writes a beat track: a `beat` every 60 / BPM seconds from
- * the first beat, and a `downbeat` at the first beat of every bar of `meter`
- * beats, listed before the beat it shares a second with.
+ * `AutoMovieMotionHumanCue.beats` writes a beat track: a `beat` every 60 / BPM
+ * seconds from the first beat, and a `downbeat` at the first beat of every bar
+ * of `meter` beats, listed before the beat it shares a second with.
  *
  * Scenarios:
  *
@@ -21,37 +21,40 @@ const ROUNDING: number = 1e-12;
  * 2. Without `from` and `meter` the track starts at 0 s in four.
  * 3. A meter of one makes every beat a downbeat.
  * 4. A single beat is one downbeat and one beat at the first second.
- * 5. Fractional tempo is valid. Count and meter must be positive safe integers.
- * 6. Invalid seconds and tracks that exceed array capacity refuse before emission.
+ * 5. Fractional tempo is valid. Tempo, count and meter must be positive.
+ * 6. Tracks that exceed array capacity refuse before emission.
  */
 function scenario_test_motions_perform_human_cue_beats(): void {
-  const matches: (
+  function matches(
     track: readonly IAutoMovieScheduleCue[],
     expected: readonly IAutoMovieScheduleCue[],
-  ) => boolean = (
-    track: readonly IAutoMovieScheduleCue[],
-    expected: readonly IAutoMovieScheduleCue[],
-  ): boolean =>
-    track.length === expected.length &&
-    track.every(
-      (cue: IAutoMovieScheduleCue, i: number): boolean =>
-        cue.name === expected[i]!.name &&
-        nclose(cue.seconds, expected[i]!.seconds, ROUNDING),
+  ): boolean {
+    return (
+      track.length === expected.length &&
+      track.every(
+        (cue: IAutoMovieScheduleCue, i: number): boolean =>
+          cue.name === expected[i]!.name &&
+          nclose(cue.seconds, expected[i]!.seconds, ROUNDING),
+      )
     );
+  }
 
   // 1. 90 BPM from 1 s.
   const step: number = 60 / 90;
   TestValidator.predicate(
     "five beats at 90 BPM in four",
-    matches(AutoMovieMotionHumanCue.beats({ bpm: 90, count: 5, from: 1, meter: 4 }), [
-      { name: "downbeat", seconds: 1 },
-      { name: "beat", seconds: 1 },
-      { name: "beat", seconds: 1 + step },
-      { name: "beat", seconds: 1 + 2 * step },
-      { name: "beat", seconds: 1 + 3 * step },
-      { name: "downbeat", seconds: 1 + 4 * step },
-      { name: "beat", seconds: 1 + 4 * step },
-    ]),
+    matches(
+      AutoMovieMotionHumanCue.beats({ bpm: 90, count: 5, from: 1, meter: 4 }),
+      [
+        { name: "downbeat", seconds: 1 },
+        { name: "beat", seconds: 1 },
+        { name: "beat", seconds: 1 + step },
+        { name: "beat", seconds: 1 + 2 * step },
+        { name: "beat", seconds: 1 + 3 * step },
+        { name: "downbeat", seconds: 1 + 4 * step },
+        { name: "beat", seconds: 1 + 4 * step },
+      ],
+    ),
   );
 
   // 2. The defaults.
@@ -91,8 +94,14 @@ function scenario_test_motions_perform_human_cue_beats(): void {
   // 5. Refusals.
   for (const [label, task] of [
     ["a tempo of 0", () => AutoMovieMotionHumanCue.beats({ bpm: 0, count: 4 })],
-    ["a count of 0", () => AutoMovieMotionHumanCue.beats({ bpm: 90, count: 0 })],
-    ["a meter of 0", () => AutoMovieMotionHumanCue.beats({ bpm: 90, count: 4, meter: 0 })],
+    [
+      "a count of 0",
+      () => AutoMovieMotionHumanCue.beats({ bpm: 90, count: 0 }),
+    ],
+    [
+      "a meter of 0",
+      () => AutoMovieMotionHumanCue.beats({ bpm: 90, count: 4, meter: 0 }),
+    ],
   ] as const)
     TestValidator.predicate(`${label} is refused`, throwsError(task));
 
@@ -103,7 +112,7 @@ function scenario_test_motions_perform_human_cue_beats(): void {
     meter: 2,
   });
   TestValidator.equals(
-    "a finite fractional tempo keeps phase and cue order",
+    "a fractional tempo keeps phase and cue order",
     shifted,
     [
       { name: "downbeat", seconds: -1 },
@@ -116,8 +125,20 @@ function scenario_test_motions_perform_human_cue_beats(): void {
   TestValidator.equals(
     "indexed beat and downbeat readers consume the emitted track",
     [
-      AutoMovieEngineScheduleWalk.instant("pulse", shifted, "beat", 1, undefined),
-      AutoMovieEngineScheduleWalk.instant("pulse", shifted, "downbeat", 1, undefined),
+      AutoMovieEngineScheduleWalk.instant(
+        "pulse",
+        shifted,
+        "beat",
+        1,
+        undefined,
+      ),
+      AutoMovieEngineScheduleWalk.instant(
+        "pulse",
+        shifted,
+        "downbeat",
+        1,
+        undefined,
+      ),
     ],
     [7, 15],
   );
@@ -129,28 +150,26 @@ function scenario_test_motions_perform_human_cue_beats(): void {
       { name: "beat", seconds: 3 },
     ],
   );
-  for (const [input, field] of [
-    [{ bpm: Infinity, count: 3 }, "tempo"],
-    [{ bpm: NaN, count: 3 }, "tempo"],
-    [{ bpm: 60, count: 1.5 }, "count"],
-    [{ bpm: 60, count: 3, meter: 2.5 }, "meter"],
-    [{ bpm: 60, count: Infinity }, "count"],
-    [{ bpm: 60, count: 3, meter: Infinity }, "meter"],
-    [{ bpm: 60, count: 2 ** 32 - 1, meter: Number.MAX_SAFE_INTEGER }, "array capacity"],
-    [{ bpm: 60, count: 3, from: NaN }, "first second"],
-    [{ bpm: Number.MIN_VALUE, count: 2 }, "last second"],
-  ] as const)
-    TestValidator.predicate(
-      `the beat track refuses invalid ${field}`,
-      throwsError(() => AutoMovieMotionHumanCue.beats(input), field),
-    );
+  TestValidator.predicate(
+    "the beat track refuses a cue count beyond array capacity",
+    throwsError(
+      () =>
+        AutoMovieMotionHumanCue.beats({
+          bpm: 60,
+          count: 2 ** 32 - 1,
+          meter: Number.MAX_SAFE_INTEGER,
+        }),
+      "array capacity",
+    ),
+  );
 }
 
 /** The cues' names and seconds, in order. */
-const listed = (cues: readonly IAutoMovieScheduleCue[]): string =>
-  cues
+function listed(cues: readonly IAutoMovieScheduleCue[]): string {
+  return cues
     .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.seconds}`)
     .join(" ");
+}
 
 /**
  * `HumanCue` writes cue tracks: a section wave's cue per section, a drill's
@@ -172,13 +191,39 @@ const listed = (cues: readonly IAutoMovieScheduleCue[]): string =>
 function scenario_test_motions_perform_human_cue_tracks(): void {
   TestValidator.equals(
     "a travelling wave",
-    listed(AutoMovieMotionHumanCue.sectionWave({ distances: [0, 3, 10], from: 2, speed: 2 })),
+    listed(
+      AutoMovieMotionHumanCue.sectionWave({
+        type: "metres",
+        distances: [0, 3, 10],
+        from: 2,
+        speed: 2,
+      }),
+    ),
     "section@2 section@3.5 section@7",
   );
   TestValidator.equals(
     "authored seconds",
-    listed(AutoMovieMotionHumanCue.sectionWave({ seconds: [1, 1, 4] })),
+    listed(
+      AutoMovieMotionHumanCue.sectionWave({
+        type: "seconds",
+        seconds: [1, 1, 4],
+      }),
+    ),
     "section@1 section@1 section@4",
+  );
+  TestValidator.equals(
+    "saved distances and film seconds keep both clocks",
+    [
+      listed(
+        AutoMovieMotionHumanCue.sectionWave({
+          distances: [0, 2],
+          from: 1,
+          speed: 2,
+        }),
+      ),
+      listed(AutoMovieMotionHumanCue.sectionWave({ seconds: [1, 2] })),
+    ],
+    ["section@1 section@2", "section@1 section@2"],
   );
   TestValidator.error("out of order", () =>
     AutoMovieMotionHumanCue.sectionWave({ seconds: [2, 1] }),
@@ -222,7 +267,9 @@ function scenario_test_motions_perform_human_cue_tracks(): void {
   TestValidator.equals(
     "a line",
     listed(
-      AutoMovieMotionHumanCue.dialogue([{ from: 1, to: 3, accents: [2], phrases: [2.5] }]),
+      AutoMovieMotionHumanCue.dialogue([
+        { from: 1, to: 3, accents: [2], phrases: [2.5] },
+      ]),
     ),
     "lineStart@1 accent@2 phraseEnd@2.5 lineEnd@3",
   );

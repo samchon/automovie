@@ -124,8 +124,9 @@ export namespace KickContact {
       prepareHumanPoseResolution();
     const projection: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(props.body);
-    const rom = (): ReturnType<typeof prepareHumanPostureProjection> =>
-      projection;
+    function rom(): ReturnType<typeof prepareHumanPostureProjection> {
+      return projection;
+    }
     const fitLeg: ReturnType<typeof KickChain.prepareFit> =
       KickChain.prepareFit(chain, projection);
     const leans: number[] = KickContact.leans(chain.technique, prefer);
@@ -133,13 +134,10 @@ export namespace KickContact {
     const limit: number =
       KickForm.STEP_SHARE * StrikingStance.length(props.body);
     const back: number = KickForm.STEP_BACK_SHARE * m.stature;
-    const under: (
+    function under(
       carriage: IAutoMovieMotionHumanKickGeometry.ICarriage,
       source?: ISource,
-    ) => ITrial = (
-      carriage: IAutoMovieMotionHumanKickGeometry.ICarriage,
-      source?: ISource,
-    ): ITrial => {
+    ): ITrial {
       const base: IAutoMovieMotionHumanPosture =
         source?.base ??
         KickCarriage.posture(
@@ -166,7 +164,7 @@ export namespace KickContact {
           ),
         },
       };
-    };
+    }
     let best: IContact | undefined;
     let least: number = Number.POSITIVE_INFINITY;
     let landed: boolean = false;
@@ -200,14 +198,21 @@ export namespace KickContact {
         const solved: IAutoMovieMotionHumanStrikingReach.ISolution =
           KickChain.solve(chain, base, hip);
         source = { base, hip, solved };
-        const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(solved.point, hip);
+        const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          solved.point,
+          hip,
+        );
         const span: number = AutoMovieEngineVector3.length(reach);
-        const ahead: number = AutoMovieEngineVector3.dot(reach, props.line) / span;
+        const ahead: number =
+          AutoMovieEngineVector3.dot(reach, props.line) / span;
         forward = Math.max(
           0,
           Math.min(
             limit,
-            AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(chain.planned, hip), props.line) -
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(chain.planned, hip),
+              props.line,
+            ) -
               KickForm.STEP_ROOM_SHARE * m.thigh,
           ),
         );
@@ -321,7 +326,7 @@ export namespace KickContact {
                 ) - AutoMovieEngineVector3.distance(hip, fit.ankle),
               )
             : 0;
-        if (!(ahead > 1e-3)) break;
+        if (ahead <= 1e-3) break;
         const next: number = Math.max(
           -back,
           Math.min(

@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanLayer,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
@@ -25,13 +24,15 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
  * reader its layers are written by.
  * Parameter self: The performance's state the person's layer reader reads.
  * Parameter performer: The performer.
- * Parameter input: The performance's input, whose seed and layers the person takes.
+ * Parameter seed: The performance seed.
+ * Parameter layers: The subject's admitted layer sources.
  * Returns: The person.
  */
 export function createHumanPerformancePerson(
   self: IAutoMovieMotionHumanPerformanceState,
   performer: IAutoMovieMotionHumanPerformer,
-  input: IAutoMovieMotionHumanPerformance.IInput,
+  seed: string,
+  layers: readonly IAutoMovieMotionHumanLayer.Source[],
 ): IAutoMovieMotionHumanSegment.IPerson {
   const initial: IAutoMovieMotionHumanPosture = stand.posture(
     performer.body,
@@ -40,7 +41,7 @@ export function createHumanPerformancePerson(
   );
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
     performer.proficiency,
-    input.seed,
+    seed,
   );
   const body = performer.body;
   return {
@@ -52,12 +53,12 @@ export function createHumanPerformancePerson(
     holds: [],
     stops: new Map(),
     // A windowed layer waits until the schedule gives its instants.
-    layers: (input.layers?.[performer.subject] ?? []).flatMap(
+    layers: layers.flatMap(
       (
-        layer: HumanPerformanceStateLayer,
+        source: IAutoMovieMotionHumanLayer.Source,
       ): IAutoMovieMotionHumanSegment.ILayered[] =>
-        "apply" in layer
-          ? [{ layer, from: -Infinity, to: Infinity, fade: 0 }]
+        source.type === "wholeFilm"
+          ? [{ layer: source.layer, from: -Infinity, to: Infinity, fade: 0 }]
           : [],
     ),
     layer: {
@@ -116,10 +117,3 @@ export function createHumanPerformancePerson(
     },
   };
 }
-
-/*
- * The alternatives of `HumanPerformanceStateLayer`'s site.
- */
-type HumanPerformanceStateLayer =
-  | IAutoMovieMotionHumanLayer
-  | IAutoMovieMotionHumanLayer.IScheduled;

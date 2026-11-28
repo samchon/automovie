@@ -4,17 +4,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
 import { limitPhysicalSwingTwist } from "./limitPhysicalSwingTwist";
 import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
+import { solveXpbdArticulation as Articulation } from "./solveXpbdArticulation";
 import type { solveXpbdContacts } from "./solveXpbdContacts";
 import { solveXpbdJointTree } from "./solveXpbdJointTree";
 import type { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
@@ -52,7 +54,7 @@ export namespace solveXpbdJoints {
     h: number,
   ): void {
     const kept: AutoMovieEngineXpbdArticulation.IForest =
-      AutoMovieEngineXpbdArticulation.forest(joints);
+      Articulation.forest(joints);
     for (const node of kept.nodes.values())
       if (node.parent === undefined && node.children.length !== 0)
         solveXpbdJointTree.project(node, h);
@@ -88,12 +90,16 @@ export namespace solveXpbdJoints {
       );
       if (joint.joint.swingTwist !== undefined)
         admitted = limitPhysicalSwingTwist(joint.joint.swingTwist, admitted);
-      const correction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        base,
-        AutoMovieEnginePhysicalRotationVector.log(
-          AutoMovieEngineQuaternion.multiply(admitted, AutoMovieEngineQuaternion.inverse(relative)),
-        ),
-      );
+      const correction: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(
+          base,
+          AutoMovieEnginePhysicalRotationVector.log(
+            AutoMovieEngineQuaternion.multiply(
+              admitted,
+              AutoMovieEngineQuaternion.inverse(relative),
+            ),
+          ),
+        );
       if (AutoMovieEngineVector3.length(correction) > 0)
         AutoMovieEngineXpbdMath.rotation(child, parent, correction);
     }
@@ -121,16 +127,13 @@ export namespace solveXpbdJoints {
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
     contacts: readonly solveXpbdContacts.IContact[],
-    tasks: ReadonlyMap<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld.IRootTask>,
+    tasks: ReadonlyMap<
+      AutoMovieEngineXpbdBody,
+      AutoMovieEngineXpbdWorld.IRootTask
+    >,
     warm: Map<AutoMovieEngineXpbdBody, solveXpbdSupportCascade.IWarm>,
   ): void {
-    for (const joint of AutoMovieEngineXpbdArticulation.motors(
-      joints,
-      h,
-      contacts,
-      tasks,
-      warm,
-    )) {
+    for (const joint of Articulation.motors(joints, h, contacts, tasks, warm)) {
       const parent: AutoMovieEngineXpbdBody = joint.parent;
       const child: AutoMovieEngineXpbdBody = joint.child;
       if (!parent.dynamic && !child.dynamic) continue;
@@ -186,7 +189,7 @@ export namespace solveXpbdJoints {
     let clamped: boolean = false;
     rows.forEach((row: IMotorRow, index: number): void => {
       const mu: number = solution[3 + index]!;
-      const cap: number = AutoMovieEngineXpbdJoint.cap(row.motor, mu, h);
+      const cap: number = readXpbdMotorImpulseCap(row.motor, mu, h);
       if (row.fixed === null && Math.abs(mu) > cap) {
         row.fixed = Math.sign(mu) * cap;
         clamped = true;
@@ -231,8 +234,12 @@ export namespace solveXpbdJoints {
    */
   function measure(pair: IPair, rows: readonly IMotorRow[]): number[] {
     const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      pair.child.velocityAtPoint(AutoMovieEngineVector3.add(pair.child.center, pair.armC)),
-      pair.parent.velocityAtPoint(AutoMovieEngineVector3.add(pair.parent.center, pair.armP)),
+      pair.child.velocityAtPoint(
+        AutoMovieEngineVector3.add(pair.child.center, pair.armC),
+      ),
+      pair.parent.velocityAtPoint(
+        AutoMovieEngineVector3.add(pair.parent.center, pair.armP),
+      ),
     );
     const omega: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       pair.child.angularVelocity,
@@ -242,7 +249,9 @@ export namespace solveXpbdJoints {
       u.x,
       u.y,
       u.z,
-      ...rows.map((row: IMotorRow): number => AutoMovieEngineVector3.dot(omega, row.axis)),
+      ...rows.map((row: IMotorRow): number =>
+        AutoMovieEngineVector3.dot(omega, row.axis),
+      ),
     ];
   }
 
@@ -265,7 +274,10 @@ export namespace solveXpbdJoints {
   ): IImpulse {
     let angular: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     rows.forEach((row: IMotorRow, index: number): void => {
-      angular = AutoMovieEngineVector3.add(angular, AutoMovieEngineVector3.scale(row.axis, x[3 + index]!));
+      angular = AutoMovieEngineVector3.add(
+        angular,
+        AutoMovieEngineVector3.scale(row.axis, x[3 + index]!),
+      );
     });
     return { point: { x: x[0]!, y: x[1]!, z: x[2]! }, angular };
   }
@@ -283,13 +295,21 @@ export namespace solveXpbdJoints {
     const impulse: IImpulse = impulses(rows, x);
     const c: IChange = change(pair.child, pair.armC, impulse, 1);
     const q: IChange = change(pair.parent, pair.armP, impulse, -1);
-    const du: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c.linear, q.linear);
-    const dw: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c.angular, q.angular);
+    const du: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      c.linear,
+      q.linear,
+    );
+    const dw: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      c.angular,
+      q.angular,
+    );
     return [
       du.x,
       du.y,
       du.z,
-      ...rows.map((row: IMotorRow): number => AutoMovieEngineVector3.dot(dw, row.axis)),
+      ...rows.map((row: IMotorRow): number =>
+        AutoMovieEngineVector3.dot(dw, row.axis),
+      ),
     ];
   }
 
@@ -315,7 +335,10 @@ export namespace solveXpbdJoints {
       return { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
     const spin: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       body.frozenInverseInertia(
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.cross(arm, impulse.point), impulse.angular),
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.cross(arm, impulse.point),
+          impulse.angular,
+        ),
       ),
       sign,
     );

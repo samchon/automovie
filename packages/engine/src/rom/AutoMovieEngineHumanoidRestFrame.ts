@@ -3,8 +3,8 @@ import {
   type IAutoMovieAxisFrame,
   type IAutoMovieRestFrame,
 } from "@automovie/interface";
-import { HumanoidRestFrameData } from "./internal/HumanoidRestFrameData";
 
+import { HumanoidRestFrameData } from "./internal/HumanoidRestFrameData";
 
 /**
  * Rest frames for the **canonical T-pose humanoid**: one clinical convention on
@@ -58,14 +58,14 @@ export const AutoMovieEngineHumanoidRestFrame: Partial<
   Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
 > = ((): Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> => {
   const table: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {};
-  const set = (
+  function set(
     bone: string,
     axis: keyof IAutoMovieRestFrame,
     frame: IAutoMovieAxisFrame,
-  ): void => {
+  ): void {
     const key: AutoMovieHumanoidBone = bone as AutoMovieHumanoidBone;
     table[key] = { ...table[key], [axis]: frame };
-  };
+  }
   // arms: flexion about Y and abduction about Z, except on the hand's basis
   for (const bone of ["Shoulder", "UpperArm", "LowerArm"]) {
     set(`left${bone}`, "flexion", HumanoidRestFrameData.REVERSED);

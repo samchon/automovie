@@ -18,23 +18,22 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-const node: (id: string, parent?: string | null) => IAutoMovieNode = (
-  id: string,
-  parent: string | null = null,
-): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent,
-  kind: "group",
-  transform:
-    id === "hinge"
-      ? { ...IDENTITY, translation: { x: 0, y: 1, z: 0 } }
-      : IDENTITY,
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+function node(id: string, parent: string | null = null): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent,
+    kind: "group",
+    transform:
+      id === "hinge"
+        ? { ...IDENTITY, translation: { x: 0, y: 1, z: 0 } }
+        : IDENTITY,
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
 const DOOR_NODES: IAutoMovieNode[] = [
   node("door"),
@@ -43,35 +42,36 @@ const DOOR_NODES: IAutoMovieNode[] = [
 ];
 
 /** Quat for a rotation of `deg` about +Y. */
-const yQuat: (deg: number) => [number, number, number, number] = (
-  deg: number,
-): [number, number, number, number] => {
+function yQuat(deg: number): [number, number, number, number] {
   const half: number = (deg * Math.PI) / 360;
   return [0, Math.sin(half), 0, Math.cos(half)];
-};
+}
 
-const doorClip: (deg: number) => IAutoMovieClip = (
-  deg: number,
-): IAutoMovieClip => ({
-  id: "swing",
-  name: null,
-  duration: 1,
-  loop: false,
-  tracks: [
-    {
-      channel: { kind: "node", node: "hinge", path: "rotation" },
-      times: [0],
-      values: [...yQuat(deg)],
-      interpolation: "linear",
-    },
-  ],
-});
+function doorClip(deg: number): IAutoMovieClip {
+  return {
+    id: "swing",
+    name: null,
+    duration: 1,
+    loop: false,
+    tracks: [
+      {
+        channel: { kind: "node", node: "hinge", path: "rotation" },
+        times: [0],
+        values: [...yQuat(deg)],
+        interpolation: "linear",
+      },
+    ],
+  };
+}
 
 const SIN55: number = Math.sin((55 * Math.PI) / 180);
 const COS55: number = Math.cos((55 * Math.PI) / 180);
 
 /**
- * A conventional +Y hinge profile caps the tested swing at the 110-degree quaternion corner: x/z are zero, y lies in [0,sin55] and w in [cos55,1]. A copy driver mirrors the sampled hinge rotation onto another node before limits run.
+ * A conventional +Y hinge profile caps the tested swing at the 110-degree
+ * quaternion corner: x/z are zero, y lies in [0,sin55] and w in [cos55,1]. A
+ * copy driver mirrors the sampled hinge rotation onto another node before
+ * limits run.
  */
 const DOOR_PROFILE: IAutoMovieProfile = {
   id: "door-profile",
@@ -101,12 +101,14 @@ const DOOR_BINDING: IAutoMovieProfileBinding = {
   boneMap: { pivot: "hinge", mirror: "handleMirror" },
 };
 
-const basisX: (m: number[]) => [number, number, number] = (
-  m: number[],
-): [number, number, number] => [m[0]!, m[1]!, m[2]!];
+function basisX(m: number[]): [number, number, number] {
+  return [m[0]!, m[1]!, m[2]!];
+}
 
 /**
- * Resolve a conventional door profile's admitted and excessive swings, checking bound remapping, profile diagnostics and the copy driver's in-range result. This does not prove that the copied node receives the hinge's later clamp.
+ * Resolve a conventional door profile's admitted and excessive swings, checking
+ * bound remapping, profile diagnostics and the copy driver's in-range result.
+ * This does not prove that the copied node receives the hinge's later clamp.
  *
  * Scenarios:
  *

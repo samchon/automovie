@@ -14,7 +14,10 @@ import type { IFilmFacadeSubject } from "./IFilmFacadeSubject";
 import { createFilmFacadeContract } from "./createFilmFacadeContract";
 import { createFilmFacadeTransform as transform } from "./createFilmFacadeTransform";
 
-/** The existing width scenario's numerical producers, sharing its authored constants without introducing additional cases or expected values. */
+/**
+ * The existing width scenario's numerical producers, sharing its authored
+ * constants without introducing additional cases or expected values.
+ */
 interface IWidthFixture {
   facade: (id: string, offset: number) => IAutoMovieModel;
   meshFacade: (id: string, offset: number) => IAutoMovieModel;
@@ -32,7 +35,12 @@ interface IWidthFixture {
   solvedDistance: (motion: IAutoMovieClip, aim: IAutoMovieVector3) => number;
 }
 
-/** Reuse the width test's original model, camera, compilation and numerical-readability arrangement. All original values arrive from that scenario and every invocation creates its original fresh operands; assertions remain in the discoverable test. */
+/**
+ * Reuse the width test's original model, camera, compilation and
+ * numerical-readability arrangement. All original values arrive from that
+ * scenario and every invocation creates its original fresh operands; assertions
+ * remain in the discoverable test.
+ */
 export function createFilmCameraWidthFixture(props: {
   node: string;
   width: number;
@@ -100,14 +108,16 @@ export function createFilmCameraWidthFixture(props: {
       ],
     };
   };
-  const camera: () => IAutoMovieCamera = (): IAutoMovieCamera => ({
-    id: "cam",
-    transform: transform(0, 2, 200),
-    fovY: props.fovY,
-    near: 0.1,
-    far: 1000,
-    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-  });
+  function camera(): IAutoMovieCamera {
+    return {
+      id: "cam",
+      transform: transform(0, 2, 200),
+      fovY: props.fovY,
+      near: 0.1,
+      far: 1000,
+      depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+    };
+  }
   const action: IAutoMovieCameraAction = {
     verb: "frame",
     actor: "cam",
@@ -123,7 +133,10 @@ export function createFilmCameraWidthFixture(props: {
   ): ReturnType<typeof AutoMovieEngineFilm.nodeSubjectBox> =>
     AutoMovieEngineFilm.nodeSubjectBox(
       placement,
-      AutoMovieEngineFilm.nodeSubjectExtent(AutoMovieEngineFilm.computeModelRestExtent(model), null),
+      AutoMovieEngineFilm.nodeSubjectExtent(
+        AutoMovieEngineFilm.computeModelRestExtent(model),
+        null,
+      ),
     );
   const solve: IWidthFixture["solve"] = (
     subject: IFilmFacadeSubject,
@@ -140,44 +153,45 @@ export function createFilmCameraWidthFixture(props: {
     placement: IAutoMovieTransform,
     cameraMotion: IAutoMovieClip,
   ): IFilmFacadeGrade => {
-    const result: ReturnType<typeof AutoMovieEngineFilm.realizeShotContract> = AutoMovieEngineFilm.realizeShotContract({
-      contract: createFilmFacadeContract(props.node),
-      production: null,
-      frameFormat: { width: 1920, height: 1080 },
-      world: null,
-      formations: new Map<string, IAutoMovieFormationDesign>(),
-      compiled: {
-        eventSamples: [],
-        scene: {
-          id: "scene",
-          name: null,
-          nodes: [
-            {
-              id: props.node,
-              model: model.id,
-              transform: placement,
-              pose: null,
-              motion: null,
-            },
-          ],
-          cameras: [camera()],
-          lights: [],
+    const result: ReturnType<typeof AutoMovieEngineFilm.realizeShotContract> =
+      AutoMovieEngineFilm.realizeShotContract({
+        contract: createFilmFacadeContract(props.node),
+        production: null,
+        frameFormat: { width: 1920, height: 1080 },
+        world: null,
+        formations: new Map<string, IAutoMovieFormationDesign>(),
+        compiled: {
+          eventSamples: [],
+          scene: {
+            id: "scene",
+            name: null,
+            nodes: [
+              {
+                id: props.node,
+                model: model.id,
+                transform: placement,
+                pose: null,
+                motion: null,
+              },
+            ],
+            cameras: [camera()],
+            lights: [],
+          },
+          motions: [],
+          shot: {
+            id: "shot-facade",
+            name: null,
+            scene: "scene",
+            camera: "cam",
+            duration: 2,
+            performances: [],
+            objectMotions: [],
+            cameraMotion,
+          },
+          models: [model],
         },
-        motions: [],
-        shot: {
-          id: "shot-facade",
-          name: null,
-          scene: "scene",
-          camera: "cam",
-          duration: 2,
-          performances: [],
-          objectMotions: [],
-          cameraMotion,
-        },
-        models: [model],
-      },
-      collisions: [],
-    });
+        collisions: [],
+      });
     return {
       readable: result.realization.camera.map(
         (entry: (typeof result.realization.camera)[number]): number =>
@@ -191,7 +205,12 @@ export function createFilmCameraWidthFixture(props: {
     point: IAutoMovieVector3,
   ): boolean =>
     AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
-      camera: AutoMovieEngineFilm.resolveCameraAt(camera().transform, cameraMotion, "cam", 0),
+      camera: AutoMovieEngineFilm.resolveCameraAt(
+        camera().transform,
+        cameraMotion,
+        "cam",
+        0,
+      ),
       min: { x: point.x - 0.05, y: point.y - 0.05, z: point.z - 0.05 },
       max: { x: point.x + 0.05, y: point.y + 0.05, z: point.z + 0.05 },
       near: camera().near,

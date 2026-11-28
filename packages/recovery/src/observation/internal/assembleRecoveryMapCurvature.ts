@@ -27,7 +27,7 @@ export function assembleRecoveryMapCurvature(
     cameraWidth !== 6 * state.poses.length - 7 ||
     scales.pointScales.length !== state.landmarks.length ||
     seed.width !== cameraWidth + 3 * state.landmarks.length ||
-    !(damping >= 0)
+    damping < 0
   )
     throw new Error(
       "camera-curvature: matching current scales and original population required",
@@ -88,6 +88,7 @@ export function assembleRecoveryMapCurvature(
         policy.maximumReprojectionErrorPx;
       const robust: number =
         (inverse / policy.lossScalePx / policy.lossScalePx) * inverse * inverse;
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (h === Infinity || disk === Infinity || robust === Infinity)
         return null;
       for (let axis: number = 0; axis < count + 3; axis++)
@@ -116,14 +117,16 @@ export function assembleRecoveryMapCurvature(
               ? scales.cameraScales[start + other]!
               : scales.pointScales[point]![other - count]!;
           value = value / firstScale / secondScale;
-          if (value === Infinity || value === -Infinity) return null;
+          // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+          if (Math.abs(value) === Infinity) return null;
           let total: number;
           if (other < count)
             total = camera[start + axis]![start + other]! += value;
           else if (axis < count)
             total = points[point]![other - count]![3 + start + axis]! += value;
           else total = points[point]![axis - count]![other - count]! += value;
-          if (total === Infinity || total === -Infinity) return null;
+          // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+          if (Math.abs(total) === Infinity) return null;
         }
     }
   }

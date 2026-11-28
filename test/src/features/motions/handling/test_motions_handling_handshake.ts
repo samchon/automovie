@@ -4,32 +4,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanClasp
-} from "../../../../../packages/motions/src/handling/internal/HumanClasp";
-import {
-  HumanClaspClearance
-} from "../../../../../packages/motions/src/handling/internal/HumanClaspClearance";
-import {
-  HumanGrip
-} from "../../../../../packages/motions/src/handling/internal/HumanGrip";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  handshakeOffer
-} from "../../../../../packages/motions/src/handling/internal/handshakeOffer";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { HumanClasp } from "../../../../../packages/motions/src/handling/internal/HumanClasp";
+import { HumanClaspClearance } from "../../../../../packages/motions/src/handling/internal/HumanClaspClearance";
+import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { handshakeOffer } from "../../../../../packages/motions/src/handling/internal/handshakeOffer";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -124,11 +108,13 @@ export async function test_motions_handling_handshake(): Promise<void> {
   // 3. The meeting.
   // Reads the palm socket of the hand (`HumanHand.offset`) and fits the clasp on the whole body.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const posture = (z: number, yaw: number): IAutoMovieMotionHumanPosture =>
-    stand.posture(body, { x: 0, y: 0, z }, yaw);
-  const shoulder = (of: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    poseBones(body, resolveHumanPosture(body, of)).get("rightUpperArm")!
+  function posture(z: number, yaw: number): IAutoMovieMotionHumanPosture {
+    return stand.posture(body, { x: 0, y: 0, z }, yaw);
+  }
+  function shoulder(of: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return poseBones(body, resolveHumanPosture(body, of)).get("rightUpperArm")!
       .worldPosition;
+  }
   const mine: IAutoMovieMotionHumanPosture = posture(0, 0);
   const theirs: IAutoMovieMotionHumanPosture = posture(0.9, 180);
   const a: handshakeOffer.ISide = { body, shoulder: shoulder(mine) };
@@ -151,7 +137,8 @@ export async function test_motions_handling_handshake(): Promise<void> {
       0,
     );
   } catch (error: unknown) {
-    refused = error instanceof AutoMovieMotionHumanRefusal && error.axis === "partner";
+    refused =
+      error instanceof AutoMovieMotionHumanRefusal && error.axis === "partner";
   }
   TestValidator.predicate("too far apart", refused);
 

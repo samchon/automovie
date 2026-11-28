@@ -6,20 +6,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  prepareWalkSwingSeams
-} from "../../../../../packages/motions/src/actions/internal/prepareWalkSwingSeams";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareWalkSwingSeams } from "../../../../../packages/motions/src/actions/internal/prepareWalkSwingSeams";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -65,10 +57,12 @@ export function test_motions_actions_walk_swing_seams(): void {
   };
   const tOff: number = 1;
   const tOn: number = 2;
-  const at = (seconds: number): IAutoMovieMotionHumanPosture => ({
-    ...base,
-    limbs: { leftLeg: seconds < tOff || seconds >= tOn ? plant : goal },
-  });
+  function at(seconds: number): IAutoMovieMotionHumanPosture {
+    return {
+      ...base,
+      limbs: { leftLeg: seconds < tOff || seconds >= tOn ? plant : goal },
+    };
+  }
   const resolved: IAutoMoviePose = resolveHumanPosture(body, at(tOn));
   const held: ReturnType<typeof poseBones> = poseBones(
     body,
@@ -108,8 +102,16 @@ export function test_motions_actions_walk_swing_seams(): void {
         vclose(flight.bend, held.get("leftLowerLeg")!.worldPosition, 1e-9) &&
         nclose(joints.leftToes![0], toe, 1e-9) &&
         vclose(
-          AutoMovieEngineQuaternion.rotateVector(flight.rotation!, { x: 0, y: 0, z: 1 }),
-          AutoMovieEngineQuaternion.rotateVector(actual.worldRotation, { x: 0, y: 0, z: 1 }),
+          AutoMovieEngineQuaternion.rotateVector(flight.rotation!, {
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
+          AutoMovieEngineQuaternion.rotateVector(actual.worldRotation, {
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
           1e-9,
         ),
     );

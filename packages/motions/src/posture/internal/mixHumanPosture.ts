@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanDigitGoal,
@@ -38,12 +41,18 @@ export function mixHumanPosture(
 ): IAutoMovieMotionHumanPosture {
   if (weight <= 0) return from;
   if (weight >= 1) return to;
-  const lerp = (a: number, b: number): number => a + (b - a) * weight;
-  const move = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b, a), weight));
+  function lerp(a: number, b: number): number {
+    return a + (b - a) * weight;
+  }
+  function move(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      a,
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(b, a),
+        weight,
+      ),
+    );
+  }
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const bone of new Set([
     ...Object.keys(from.joints),

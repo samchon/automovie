@@ -1,19 +1,11 @@
-const WORK_FAMILIES = [
-  "principles",
-  "naturalness",
-  "obligations",
-  "discovery",
-  "targets",
-] as const;
-
-interface IWorkContractAddress {
-  path: string;
-  family: (typeof WORK_FAMILIES)[number] | undefined;
-}
-
 /*
  * Canonicalizes separator spelling before checking one exact local address.
  * Each claim builder decides which of the recognized families it can own.
+ *
+ * An exact address has at least a family and a file below `work/`, no empty,
+ * `.` or `..` segment, no glob or fragment character, a Markdown extension and
+ * no skill entry. Any other path keeps its canonical spelling for the caller's
+ * diagnostic and has no family.
  */
 export function workContractAddress(document: string): IWorkContractAddress {
   const path: string = document.replaceAll("\\", "/");
@@ -30,7 +22,42 @@ export function workContractAddress(document: string): IWorkContractAddress {
   return {
     path,
     family: exact
-      ? WORK_FAMILIES.find((family) => family === parts[1])
+      ? WORK_FAMILIES.find(
+          (family: WorkContractFamily): boolean => family === parts[1],
+        )
       : undefined,
   };
 }
+
+/*
+ * One work document address with its forward-slash spelling.
+ */
+export interface IWorkContractAddress {
+  /*
+   * The supplied path with backslashes replaced by forward slashes.
+   */
+  path: string;
+
+  /*
+   * The recognized work family of an exact address, otherwise undefined.
+   */
+  family: WorkContractFamily | undefined;
+}
+
+/*
+ * The production-owned work contract families under `docs/contracts/work`.
+ */
+const WORK_FAMILIES: readonly WorkContractFamily[] = [
+  "principles",
+  "naturalness",
+  "obligations",
+  "discovery",
+  "targets",
+];
+
+type WorkContractFamily =
+  | "principles"
+  | "naturalness"
+  | "obligations"
+  | "discovery"
+  | "targets";

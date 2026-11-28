@@ -1,24 +1,29 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  StanceVerdicts
-} from "../../../../../packages/motions/src/executable/cases/StanceVerdicts";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { StanceVerdicts } from "../../../../../packages/motions/src/executable/cases/StanceVerdicts";
 import { nclose } from "../../internal/nclose";
 
 /** A resolved bone at a world point, unturned. */
-const at = (
+function at(
   bone: AutoMovieHumanoidBone,
   worldPosition: IAutoMovieVector3,
-): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-  bone,
-  {
+): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] {
+  return [
     bone,
-    localRotation: { x: 0, y: 0, z: 0, w: 1 },
-    worldPosition,
-    worldRotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-];
+    {
+      bone,
+      localRotation: { x: 0, y: 0, z: 0, w: 1 },
+      worldPosition,
+      worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  ];
+}
 
 /**
  * The stance captures' verdicts: a joint's displayed clinical angles and the

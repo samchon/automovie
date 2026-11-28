@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -173,10 +177,10 @@ function solved(
   let authoredBones:
     | Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
     | undefined;
-  const readAuthored: () => ReadonlyMap<
+  function readAuthored(): ReadonlyMap<
     AutoMovieHumanoidBone,
     IAutoMovieResolvedBone
-  > = (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+  > {
     if (authoredBones === undefined) {
       const requested: Set<AutoMovieHumanoidBone> = new Set();
       if (goals.left.on !== undefined) requested.add(goals.left.on);
@@ -184,7 +188,7 @@ function solved(
       authoredBones = poseBones(body, pose, resolution(), requested);
     }
     return authoredBones;
-  };
+  }
   const world: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
     left: HumanLimbFit.world(body, pose, "leftArm", goals.left, readAuthored),
     right: HumanLimbFit.world(
@@ -225,29 +229,24 @@ function solved(
     left: own.left.seed,
     right: own.right.seed,
   };
-  const arm: (
+  function arm(
     p: IAutoMoviePose,
     side: AutoMovieHumanSide,
-  ) => IAutoMovieMotionHumanArmClearance.IArm = (
-    p: IAutoMoviePose,
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmClearance.IArm => {
-    const read: (
+  ): IAutoMovieMotionHumanArmClearance.IArm {
+    function read(
       bone: AutoMovieHumanoidBone,
-    ) => readonly [number, number, number] = (
-      bone: AutoMovieHumanoidBone,
-    ): readonly [number, number, number] => {
+    ): readonly [number, number, number] {
       const j: IAutoMovieJointPose | undefined = p.joints.find(
         (x: IAutoMovieJointPose): boolean => x.bone === bone,
       );
       return [j?.flexion ?? 0, j?.abduction ?? 0, j?.twist ?? 0];
-    };
+    }
     return {
       upper: read(`${side}UpperArm`),
       lower: read(`${side}LowerArm`),
       hand: read(`${side}Hand`),
     };
-  };
+  }
   const fits: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmClearance.IArm
@@ -284,9 +283,7 @@ function solved(
     resolution(),
     HumanBoneGroups.ARMS,
   );
-  const meets: (side: AutoMovieHumanSide) => boolean = (
-    side: AutoMovieHumanSide,
-  ): boolean => {
+  function meets(side: AutoMovieHumanSide): boolean {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const shapes: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanArmClearance.obstacles(body, bones, [other]).filter(
@@ -302,7 +299,7 @@ function solved(
         side,
       ) > 0
     );
-  };
+  }
   const independent: boolean = !meets("left") && !meets("right");
   if (independent && assess === undefined)
     return {
@@ -313,9 +310,7 @@ function solved(
 
   // The arms meet: one still configuration of both, drawn to their fits,
   // each hand on its goal, the two arms' probes clear of each other.
-  const site: (side: AutoMovieHumanSide) => M.ISite = (
-    side: AutoMovieHumanSide,
-  ): M.ISite => {
+  function site(side: AutoMovieHumanSide): M.ISite {
     const goal: IAutoMovieHumanLimbGoal = world[side];
     const contact: IAutoMovieVector3 = goal.contact ?? { x: 0, y: 0, z: 0 };
     return {
@@ -330,7 +325,7 @@ function solved(
       disc: M.TOLERANCE / 1000,
       ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
     };
-  };
+  }
   const others: IAutoMovieMotionHumanColliders.IPlaced[] = (
     ["left", "right"] as const
   ).flatMap(
@@ -401,7 +396,10 @@ function solved(
       world[other].point,
       own[side].seed === null
         ? near[side]
-        : { ...own[side].seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION },
+        : {
+            ...own[side].seed,
+            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          },
       resolution,
     );
     const candidate: number[][][] = start.map(

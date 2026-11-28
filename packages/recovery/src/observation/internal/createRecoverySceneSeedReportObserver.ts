@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieRecoveryCameraSceneBudget,
+  IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryMapJointFit,
-  IAutoMovieRecoverySceneSeedReportObserverCreationOperation,
+  IAutoMovieRecoverySceneWork,
 } from "@automovie/interface";
 
 import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
@@ -12,10 +14,10 @@ import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
  * private target transfers diagnostics only when the seed is refused.
  */
 export function createRecoverySceneSeedReportObserver(
-  target: Parameters<IAutoMovieRecoverySceneSeedReportObserverCreationOperation.Operation>[0],
-  work: Parameters<IAutoMovieRecoverySceneSeedReportObserverCreationOperation.Operation>[1],
-  budget: Parameters<IAutoMovieRecoverySceneSeedReportObserverCreationOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoverySceneSeedReportObserverCreationOperation.Operation> {
+  target: Pick<IAutoMovieRecoveryCameraSceneEstimate, "refusedSeedJoint">,
+  work: IAutoMovieRecoverySceneWork,
+  budget: IAutoMovieRecoveryCameraSceneBudget,
+): RecoverySceneSeedReportObserver {
   spendRecoverySceneWork(work, budget, "linearWork", 32);
   let pending: boolean = false;
   return (
@@ -34,3 +36,9 @@ export function createRecoverySceneSeedReportObserver(
     pending = false;
   };
 }
+
+type RecoverySceneSeedReportObserver = (
+  points: number,
+  observations: number,
+  report: IAutoMovieRecoveryMapJointFit | null,
+) => void;

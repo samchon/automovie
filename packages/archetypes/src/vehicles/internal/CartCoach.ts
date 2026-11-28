@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeFriction,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
+import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 import { CartWheel } from "./CartWheel";
-import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 
 /*
  * The drawn carriers on two axles: a wagon and a closed carriage, each with its
@@ -27,16 +26,17 @@ export namespace CartCoach {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     gear(builder, d, {
       track: d.track!,
       pole: d.poleLength!,
-      tip: AutoMovieArchetypeCart.WAGON.drop,
-      lock: AutoMovieArchetypeCart.WAGON.lock,
+      tip: CartRecipe.WAGON.drop,
+      lock: CartRecipe.WAGON.lock,
       spokes: [12, 14],
       surface: "steel",
     });
-    const floor: number = d.wheelDiameter! / 2 + AutoMovieArchetypeCart.WAGON.bed;
+    const floor: number = d.wheelDiameter! / 2 + CartRecipe.WAGON.bed;
     const length: number = d.length!;
     const width: number = d.width!;
     const depth: number = d.bedDepth!;
@@ -94,8 +94,9 @@ export namespace CartCoach {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-    const c: typeof AutoMovieArchetypeCart.CARRIAGE = AutoMovieArchetypeCart.CARRIAGE;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const c: typeof AutoMovieArchetypeCart.CARRIAGE = CartRecipe.CARRIAGE;
     const track: number = d.width! - c.hubs;
     const wheelbase: number = d.wheelbase!;
     const front: number = d.frontWheelDiameter! / 2;
@@ -229,7 +230,7 @@ export namespace CartCoach {
         frame: AutoMovieArchetypeFrame.facing(
           v(
             (sign * BOX_HANDS.apart) / 2,
-            c.box + AutoMovieArchetypeCart.REST.elbow,
+            c.box + CartRecipe.REST.elbow,
             wheelbase + 0.225 + BOX_HANDS.ahead,
           ),
           v(0, 1, 0),
@@ -237,7 +238,7 @@ export namespace CartCoach {
         ),
         extent: null,
         grip: "power",
-        aperture: AutoMovieArchetypeCart.LINE,
+        aperture: CartRecipe.LINE,
       });
   }
 }
@@ -291,14 +292,7 @@ function gear(
     AutoMovieArchetypeCart.Dimension
   >,
   d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
-  gear: {
-    track: number;
-    pole: number;
-    tip: number;
-    lock: number;
-    spokes: readonly [number, number];
-    surface?: AutoMovieArchetypeFriction.Material;
-  },
+  gear: IGear,
 ): void {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const wheelbase: number = d.wheelbase!;
@@ -358,4 +352,13 @@ function gear(
     extent: null,
     rides: "drawbarPitch",
   });
+}
+
+interface IGear {
+  track: number;
+  pole: number;
+  tip: number;
+  lock: number;
+  spokes: readonly [number, number];
+  surface?: AutoMovieArchetypeFriction.Material;
 }

@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineKinematics,
-  AutoMovieEngineValidation,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import {
   AutoMovieExpressionPreset,
@@ -45,8 +45,8 @@ const DEGREE: number = Math.PI / 180;
  * 1. `lookLeft` at full intensity turns the left eye 30 degrees outward and the
  *    right eye 20 degrees inward, both toward +X, the model's left.
  * 2. `lookRight` at half intensity turns the left eye 10 degrees inward and the
- *    right eye 15 degrees outward, both toward ?뭎.
- * 3. `lookDown` turns both eyes 25 degrees down (?뭑), `lookUp` 15 up.
+ *    right eye 15 degrees outward, both toward −X.
+ * 3. `lookDown` turns both eyes 25 degrees down (−Y), `lookUp` 15 up.
  * 4. A listed `eyeLookOutLeft` 0.5 replaces the preset's left-eye weight while the
  *    right eye keeps it; the gaze preset becomes `neutral`, the eye channels
  *    leave the list and `jawOpen` stays.
@@ -81,7 +81,7 @@ export function test_engine_kinematics_resolve_look_at(): void {
     rightEye: [0, -15],
   });
   TestValidator.predicate(
-    "look right points both eyes to ?뭎",
+    "look right points both eyes to −X",
     nclose(yaw(right, "leftEye"), -10, 1e-9) &&
       nclose(yaw(right, "rightEye"), -15, 1e-9),
   );
@@ -121,13 +121,14 @@ export function test_engine_kinematics_resolve_look_at(): void {
   });
 
   // 5. adds to authored eye angles
-  const authored: IAutoMovieMotionSample = AutoMovieEngineKinematics.resolveLookAt(
-    {
-      pose: makePose([joint("leftEye", { flexion: 5, abduction: 2 })]),
-      expression: expression("lookDown", 1),
-    },
-    LOOK_AT,
-  );
+  const authored: IAutoMovieMotionSample =
+    AutoMovieEngineKinematics.resolveLookAt(
+      {
+        pose: makePose([joint("leftEye", { flexion: 5, abduction: 2 })]),
+        expression: expression("lookDown", 1),
+      },
+      LOOK_AT,
+    );
   TestValidator.equals(
     "authored eye angles carry the gaze",
     authored.pose.joints.find(
@@ -153,7 +154,8 @@ export function test_engine_kinematics_resolve_look_at(): void {
     "no bone gaze returns the sample itself",
     [
       AutoMovieEngineKinematics.resolveLookAt(plain, undefined) === plain,
-      AutoMovieEngineKinematics.resolveLookAt(plain, { type: "expression" }) === plain,
+      AutoMovieEngineKinematics.resolveLookAt(plain, { type: "expression" }) ===
+        plain,
       AutoMovieEngineKinematics.resolveLookAt(silent, LOOK_AT) === silent,
       AutoMovieEngineKinematics.resolveLookAt(happy, LOOK_AT) === happy,
     ],
@@ -240,14 +242,12 @@ function gaze(
 function turns(
   sample: IAutoMovieMotionSample,
 ): Record<"leftEye" | "rightEye", [number, number]> {
-  const of: (bone: AutoMovieHumanoidBone) => [number, number] = (
-    bone: AutoMovieHumanoidBone,
-  ): [number, number] => {
+  function of(bone: AutoMovieHumanoidBone): [number, number] {
     const found: IAutoMovieJointPose | undefined = sample.pose.joints.find(
       (j: IAutoMovieJointPose): boolean => j.bone === bone,
     );
     return [found?.flexion ?? 0, found?.twist ?? 0];
-  };
+  }
   return { leftEye: of("leftEye"), rightEye: of("rightEye") };
 }
 
@@ -256,10 +256,15 @@ function look(
   sample: IAutoMovieMotionSample,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieVector3 {
-  const resolved: IAutoMovieResolvedBone = AutoMovieEngineKinematics.resolvePose(sample.pose, RIG).find(
-    (b: IAutoMovieResolvedBone): boolean => b.bone === bone,
-  )!;
-  return AutoMovieEngineQuaternion.rotateVector(resolved.worldRotation, { x: 0, y: 0, z: 1 });
+  const resolved: IAutoMovieResolvedBone =
+    AutoMovieEngineKinematics.resolvePose(sample.pose, RIG).find(
+      (b: IAutoMovieResolvedBone): boolean => b.bone === bone,
+    )!;
+  return AutoMovieEngineQuaternion.rotateVector(resolved.worldRotation, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
 }
 
 /** Degrees the gaze turns toward +X from +Z. */

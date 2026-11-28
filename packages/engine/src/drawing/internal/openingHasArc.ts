@@ -12,10 +12,9 @@ import { AutoMovieEngineOpeningBulgeEpsilon } from "../AutoMovieEngineOpeningBul
  * Parameter profile: Opening profile to inspect.
  * Returns: `true` when at least one bulge exceeds the straight-edge threshold.
  */
-export const openingHasArc = (
-  profile: IAutoMovieOpeningProfile,
-): boolean =>
-  (profile.bulges ?? []).some(
+export function openingHasArc(profile: IAutoMovieOpeningProfile): boolean {
+  return (profile.bulges ?? []).some(
     (bulge: number): boolean =>
       Math.abs(bulge) > AutoMovieEngineOpeningBulgeEpsilon,
   );
+}

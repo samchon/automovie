@@ -19,7 +19,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 export function physicalAuthoredCenter(
   profile: IAutoMoviePhysicalProfile,
   goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
-): { center: IAutoMovieVector3; velocity: IAutoMovieVector3 } {
+): IPhysicalAuthoredCenterResult {
   let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const segment of profile.segments) {
@@ -31,15 +31,26 @@ export function physicalAuthoredCenter(
     const share: number = segment.mass / profile.mass;
     center = AutoMovieEngineVector3.add(
       center,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(goal.pose.position, arm), share),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(goal.pose.position, arm),
+        share,
+      ),
     );
     velocity = AutoMovieEngineVector3.add(
       velocity,
       AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(goal.velocity, AutoMovieEngineVector3.cross(goal.angularVelocity, arm)),
+        AutoMovieEngineVector3.add(
+          goal.velocity,
+          AutoMovieEngineVector3.cross(goal.angularVelocity, arm),
+        ),
         share,
       ),
     );
   }
   return { center, velocity };
+}
+
+interface IPhysicalAuthoredCenterResult {
+  center: IAutoMovieVector3;
+  velocity: IAutoMovieVector3;
 }

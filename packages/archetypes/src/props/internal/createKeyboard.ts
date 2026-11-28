@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { ArchetypeDraw } from "../../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeDesktopKeyboard } from "../AutoMovieArchetypeDesktopKeyboard";
-import { AutoMovieArchetypeKeyboard } from "../AutoMovieArchetypeKeyboard";
+import type { AutoMovieArchetypeKeyboard } from "../AutoMovieArchetypeKeyboard";
 import "./KeyboardHardware";
 import { createLaptop } from "./createLaptop";
 
@@ -10,8 +10,8 @@ import { createLaptop } from "./createLaptop";
  * Parameter params: The saved kind, model and optional identifier.
  * Parameter seed: The seed used by the selected producer.
  * Returns: An input device with its original contact frames.
- * For an unsupported kind or model, or any
- * dimension override.
+ * For an unsupported model or any dimension
+ * override.
  */
 export function createKeyboard(
   params: AutoMovieArchetypeKeyboard.IParams,
@@ -20,12 +20,7 @@ export function createKeyboard(
   AutoMovieArchetypeKeyboard.Affordance,
   AutoMovieArchetypeKeyboard.Dimension
 > {
-  const kind: AutoMovieArchetypeKeyboard.Kind = ArchetypeDraw.choice(
-    "keyboard",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeKeyboard.KINDS,
-  );
+  const kind: AutoMovieArchetypeKeyboard.Kind = params.kind;
 
   // The saved model union is wider than each producer's model table.
   // The saved input spans every variant, so each variant narrows its own kind

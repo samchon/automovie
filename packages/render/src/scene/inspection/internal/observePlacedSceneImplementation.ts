@@ -1,6 +1,3 @@
-import type { IAutoMovieRenderObservePlacedSceneResult } from "../../IAutoMovieRenderObservePlacedSceneResult";
-import type { IAutoMovieRenderObservePlacedSceneProps } from "../../IAutoMovieRenderObservePlacedSceneProps";
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
 import { AutoMovieEngineValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
@@ -9,6 +6,9 @@ import type {
 } from "@automovie/interface";
 import type { Matrix4, Object3D } from "three";
 
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderObservePlacedSceneProps } from "../../IAutoMovieRenderObservePlacedSceneProps";
+import type { IAutoMovieRenderObservePlacedSceneResult } from "../../IAutoMovieRenderObservePlacedSceneResult";
 import type { IAutoMoviePlacedObligation } from "../IAutoMoviePlacedObligation";
 import { inspectNativePlacement } from "./inspectNativePlacement";
 import { measurePlacedObligation } from "./measurePlacedObligation";
@@ -30,7 +30,7 @@ export function observePlacedSceneImplementation(
   const { scene, camera, physicalFrame, checks, time } = props;
   const findings: IFinding[] = [];
   const coverage: ICoverage[] = [
-    { check: NATIVE_CHECK, key: "scene", required: true, status: "checked" },
+    { check: NATIVE_CHECK, key: "scene", required: true, success: true },
   ];
   inspectNativePlacement(scene, camera, findings);
   if (physicalFrame !== undefined)
@@ -49,7 +49,7 @@ export function observePlacedSceneImplementation(
               },
             },
           });
-        if (result.status === "checked")
+        if (result.success)
           appendViolations(
             findings,
             NATIVE_CHECK,
@@ -73,17 +73,21 @@ export function observePlacedSceneImplementation(
     };
     const evidence: ICoverage | undefined = receivedCoverage(rule, check, time);
     if (evidence !== undefined) coverage.push(evidence);
-    const observed: IAutoMoviePlacedObligation =
-      measurePlacedObligation(scene, matrices, rule.input);
-    if (observed.status !== "checked") {
+    const observed: IAutoMoviePlacedObligation = measurePlacedObligation(
+      scene,
+      matrices,
+      rule.input,
+    );
+    if (!observed.success) {
       coverage.push({
         ...identity,
-        status: observed.status,
+        success: false,
+        type: observed.type,
         reason: observed.reason,
       });
       continue;
     }
-    coverage.push({ ...identity, status: "checked" });
+    coverage.push({ ...identity, success: true });
     if (observed.violations.length === 0) continue;
     const located: IWitness =
       time !== undefined &&
@@ -105,7 +109,8 @@ export function observePlacedSceneImplementation(
         check,
         key: "source",
         required: false,
-        status: "unsupported",
+        success: false,
+        type: "unsupported",
         reason:
           "This placed occurrence supplies no authored observation or expectation for this check.",
       });
@@ -182,9 +187,9 @@ function receivedCoverage(
     required: false,
     ...(rule.paths === undefined ? {} : { paths: rule.paths }),
   };
-  return touch.status === "unobservable"
-    ? { ...identity, status: "unsupported", reason: touch.reason }
-    : { ...identity, status: "checked" };
+  return !touch.success
+    ? { ...identity, success: false, type: "unsupported", reason: touch.reason }
+    : { ...identity, success: true };
 }
 
 /*
@@ -201,7 +206,7 @@ function withReceivedContact(
     rule.observedContact;
   if (touch === undefined || touch.seconds !== time?.filmSeconds)
     return witness;
-  if (touch.status === "absent")
+  if (touch.success && touch.type === "absent")
     return {
       ...witness,
       measurements: [
@@ -209,7 +214,7 @@ function withReceivedContact(
         { name: "received-contacts", value: 0, unit: "count" },
       ],
     };
-  if (touch.status !== "measured") return witness;
+  if (!touch.success || touch.type !== "measured") return witness;
   const received: IMeasurement[] = [
     { name: "received-separation", value: touch.separation, unit: "m" },
   ];

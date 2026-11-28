@@ -21,15 +21,13 @@ import { createModel } from "../internal/createModel";
 import { createSkeleton } from "../internal/createSkeleton";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-const place: (
-  translation: { x: number; y: number; z: number },
-  rotation?: IAutoMovieQuaternion,
-  scale?: IAutoMovieVector3,
-) => IAutoMovieTransform = (
+function place(
   translation: { x: number; y: number; z: number },
   rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
   scale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
-): IAutoMovieTransform => ({ translation, rotation, scale });
+): IAutoMovieTransform {
+  return { translation, rotation, scale };
+}
 
 const QUARTER_Y: IAutoMovieQuaternion = {
   x: 0,
@@ -39,64 +37,62 @@ const QUARTER_Y: IAutoMovieQuaternion = {
 };
 
 /** The shared humanoid with its left lower arm collapsed onto the upper arm. */
-const collapsedLeftSkeleton: () => IAutoMovieSkeleton =
-  (): IAutoMovieSkeleton => {
-    const skeleton: IAutoMovieSkeleton = createSkeleton();
-    return {
-      id: "collapsed-left",
-      bones: [
-        ...skeleton.bones.map(
-          (bone: IAutoMovieBone): IAutoMovieBone =>
-            bone.bone === "leftLowerArm"
-              ? { ...bone, rest: place({ x: 0, y: 0, z: 0 }) }
-              : bone,
-        ),
-        {
-          bone: "rightHand",
-          parent: "rightLowerArm",
-          rest: place({ x: -0.25, y: 0, z: 0 }),
-          constraint: null,
-        },
-      ],
-    };
+function collapsedLeftSkeleton(): IAutoMovieSkeleton {
+  const skeleton: IAutoMovieSkeleton = createSkeleton();
+  return {
+    id: "collapsed-left",
+    bones: [
+      ...skeleton.bones.map(
+        (bone: IAutoMovieBone): IAutoMovieBone =>
+          bone.bone === "leftLowerArm"
+            ? { ...bone, rest: place({ x: 0, y: 0, z: 0 }) }
+            : bone,
+      ),
+      {
+        bone: "rightHand",
+        parent: "rightLowerArm",
+        rest: place({ x: -0.25, y: 0, z: 0 }),
+        constraint: null,
+      },
+    ],
   };
+}
 
 /** A spine and head with no arms at all. */
-const armlessSkeleton: () => IAutoMovieSkeleton = (): IAutoMovieSkeleton => ({
-  id: "armless",
-  bones: createSkeleton().bones.filter(
-    (bone: IAutoMovieBone): boolean =>
-      bone.bone.includes("Arm") === false &&
-      bone.bone.includes("Hand") === false,
-  ),
-});
+function armlessSkeleton(): IAutoMovieSkeleton {
+  return {
+    id: "armless",
+    bones: createSkeleton().bones.filter(
+      (bone: IAutoMovieBone): boolean =>
+        bone.bone.includes("Arm") === false &&
+        bone.bone.includes("Hand") === false,
+    ),
+  };
+}
 
-const model: (
+function model(
   id: string,
   skeleton: IAutoMovieSkeleton | null,
-) => IAutoMovieModel = (
-  id: string,
-  skeleton: IAutoMovieSkeleton | null,
-): IAutoMovieModel => ({
-  ...createModel(skeleton),
-  id,
-});
+): IAutoMovieModel {
+  return {
+    ...createModel(skeleton),
+    id,
+  };
+}
 
-const node: (
-  id: string,
-  modelId: string,
-  transform?: IAutoMovieTransform,
-) => IAutoMovieSceneNode = (
+function node(
   id: string,
   modelId: string,
   transform: IAutoMovieTransform = place({ x: 0, y: 0, z: 0 }),
-): IAutoMovieSceneNode => ({
-  id,
-  model: modelId,
-  transform,
-  motion: null,
-  pose: null,
-});
+): IAutoMovieSceneNode {
+  return {
+    id,
+    model: modelId,
+    transform,
+    motion: null,
+    pose: null,
+  };
+}
 
 const camera: IAutoMovieCamera = {
   id: "cam",
@@ -161,15 +157,11 @@ const shot: IAutoMovieCompiledShotSource = {
   effects: [],
 };
 
-const measure: (
+function measure(
   actor: string,
   target: { x: number; y: number; z: number },
   time?: number,
-) => Record<string, number | string | boolean> = (
-  actor: string,
-  target: { x: number; y: number; z: number },
-  time?: number,
-): Record<string, number | string | boolean> => {
+): Record<string, number | string | boolean> {
   const request: IAutoMovieGeometryQuery = {
     query: "reach",
     actor,
@@ -192,24 +184,24 @@ const measure: (
   if (result.kind !== "measurement")
     throw new Error("reach answers a measurement");
   return result.values;
-};
+}
 
 /**
  * A reach query answers each arm's gap from its own rest chain, in the actor's
  * model space, and refuses an actor that has no arm to measure.
  *
- * The shared humanoid's left arm starts at the chest's side, 0.2 m out and
- * 1.4 m up, with a 0.3 m upper arm and a 0.25 m forearm, so its chain reaches
- * 0.55 m. Its right arm has no hand, so it is not a measurable chain. Every gap
+ * The shared humanoid's left arm starts at the chest's side, 0.2 m out and 1.4
+ * m up, with a 0.3 m upper arm and a 0.25 m forearm, so its chain reaches 0.55
+ * m. Its right arm has no hand, so it is not a measurable chain. Every gap
  * below is that hand arithmetic; whether a solved reach stays inside the rig's
  * range is the engine's reach solver and pose validator, which this query
  * reports rather than decides.
  *
  * Scenarios:
  *
- * 1. A target 0.3 m from the left shoulder is reachable with no gap at the
- *    default time zero; the handless right arm is reported unmeasurable with no
- *    gap and no pose.
+ * 1. A target 0.3 m from the left shoulder is reachable with no gap at the default
+ *    time zero; the handless right arm is reported unmeasurable with no gap and
+ *    no pose.
  * 2. A target 2 m from the shoulder leaves a 1.45 m gap and is unreachable at the
  *    asked time.
  * 3. The same reachable target expressed in the world for an actor turned a
@@ -230,18 +222,16 @@ const measure: (
 export function test_engine_geometry_query_reach(): void {
   const skeleton: IAutoMovieSkeleton = createSkeleton();
   const near: IAutoMovieVector3 = { x: 0.5, y: 1.4, z: 0 };
-  const expectedLeftRom: (target: IAutoMovieVector3) => boolean = (
-    target: IAutoMovieVector3,
-  ): boolean => {
-    const pose: ReturnType<typeof AutoMovieEngineKinematics.reachPose> = AutoMovieEngineKinematics.reachPose(
-      skeleton,
-      "left",
-      target,
-    );
+  function expectedLeftRom(target: IAutoMovieVector3): boolean {
+    const pose: ReturnType<typeof AutoMovieEngineKinematics.reachPose> =
+      AutoMovieEngineKinematics.reachPose(skeleton, "left", target);
     if (pose === null) return false;
-    const validation = AutoMovieEngineValidation.validatePoseResult(pose, skeleton);
+    const validation = AutoMovieEngineValidation.validatePoseResult(
+      pose,
+      skeleton,
+    );
     return validation.success && (validation.warnings?.length ?? 0) === 0;
-  };
+  }
 
   const reachable: ReturnType<typeof measure> = measure("hero", near);
   const far: ReturnType<typeof measure> = measure(
@@ -279,12 +269,10 @@ export function test_engine_geometry_query_reach(): void {
       ],
     },
   };
-  const affineAsk: (
+  function affineAsk(
     request: IAutoMovieGeometryQuery,
-  ) => ReturnType<typeof AutoMovieEngineGeometryObservation.measure> = (
-    request: IAutoMovieGeometryQuery,
-  ): ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =>
-    AutoMovieEngineGeometryObservation.measure({
+  ): ReturnType<typeof AutoMovieEngineGeometryObservation.measure> {
+    return AutoMovieEngineGeometryObservation.measure({
       request,
       design: {
         production: null,
@@ -295,6 +283,7 @@ export function test_engine_geometry_query_reach(): void {
       compiled: new Map([[shot.shot.id, affineShot]]),
       timeline: null,
     });
+  }
   const affineReach: ReturnType<typeof affineAsk> = affineAsk({
     query: "reach",
     actor: "affine",

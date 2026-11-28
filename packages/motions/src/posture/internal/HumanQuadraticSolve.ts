@@ -52,10 +52,7 @@ export function HumanQuadraticSolve(
 
   // Adaptation supplies both vectors so its new rho emits the next rhs
   // product and soft cuts; initial row-state production emits them later.
-  const steps: (currentZ?: Float64Array, currentY?: Float64Array) => void = (
-    currentZ?: Float64Array,
-    currentY?: Float64Array,
-  ): void => {
+  function steps(currentZ?: Float64Array, currentY?: Float64Array): void {
     for (let r: number = 0; r < m; ++r) {
       const step: number =
         lo[r] === -Infinity && hi[r] === Infinity
@@ -74,7 +71,7 @@ export function HumanQuadraticSolve(
         }
       }
     }
-  };
+  }
   if (memory === undefined || memory.resetSteps) {
     steps();
     if (memory !== undefined) memory.resetSteps = false;

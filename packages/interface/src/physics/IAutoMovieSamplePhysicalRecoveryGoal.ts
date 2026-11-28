@@ -11,9 +11,9 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
    * velocity world m/s and height nonnegative metres.
    * samplePhysicalRecoveryGoal borrows input and uses the swing's X/Z endpoints
    * with the authored point.y and velocity.y; it allocates the sampled point
-   * and velocity. The caller supplies a finite positive swing duration and
-   * admitted placements. Progress clamps to [0,1]; horizontal authored
-   * point/velocity components do not drive this trajectory.
+   * and velocity. The caller supplies a positive swing duration and admitted
+   * placements. Progress clamps to [0,1]; horizontal authored point/velocity
+   * components do not drive this trajectory.
    */
   export type IInput = {
     /** Existing support swing, with explicit start and end. */

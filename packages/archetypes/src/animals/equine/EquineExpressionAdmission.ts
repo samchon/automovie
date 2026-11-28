@@ -1,17 +1,15 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../../core";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
 
 /*
@@ -47,7 +45,7 @@ export namespace EquineExpressionAdmission {
    * Returns: The share, 0 to 1.
    */
   export function envelope(cue: Held, seconds: number): number {
-    if (!(seconds > cue.from && seconds < cue.to)) return 0;
+    if (seconds <= cue.from || seconds >= cue.to) return 0;
     return AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(
         1,
@@ -89,7 +87,7 @@ export namespace EquineExpressionAdmission {
   }
 
   /*
-   * Admit the cues: finite windows, one cue at a time per channel, and
+   * Admit the cues: ordered windows, one cue at a time per channel, and
    * clearances that agree with their acts.
    * Parameter archetype: The animal's producer name, for a refusal.
    * Parameter cues: The cues.
@@ -101,7 +99,7 @@ export namespace EquineExpressionAdmission {
     archetype: string,
     cues: readonly AutoMovieArchetypeEquineExpressionCue.Cue[],
   ): readonly Held[] {
-    const refuse = (axis: string, value: unknown, reason: string): never => {
+    function refuse(axis: string, value: unknown, reason: string): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -109,19 +107,19 @@ export namespace EquineExpressionAdmission {
         value,
         feasible: null,
         reason,
-        fix: "Give each cue a finite window longer than twice its ease, one cue at a time per channel, and a clearance its act allows.",
+        fix: "Give each cue a window longer than twice its ease, one cue at a time per channel, and a clearance its act allows.",
       });
-    };
+    }
     const held: Held[] = [];
     for (const cue of cues) {
       if (cue.kind === "vocalize" || cue.kind === "twitch") {
         continue;
       }
-      if (!(cue.ease > 0 && 2 * cue.ease <= cue.to - cue.from))
+      if (cue.ease <= 0 || 2 * cue.ease > cue.to - cue.from)
         refuse("ease", cue.ease, `a ${cue.kind} cue needs from + 2 ease <= to`);
       if (cue.kind === "reach") {
         const touching: boolean = TOUCHING.has(cue.act);
-        if (!(touching ? cue.gap === 0 : cue.gap > 0))
+        if (touching ? cue.gap !== 0 : cue.gap <= 0)
           refuse(
             "gap",
             cue.gap,
@@ -132,12 +130,15 @@ export namespace EquineExpressionAdmission {
       }
       held.push(cue);
     }
-    const channel = (cue: Held): string =>
-      cue.kind === "attend" || cue.kind === "reach" || cue.kind === "carriage"
+    function channel(cue: Held): string {
+      return cue.kind === "attend" ||
+        cue.kind === "reach" ||
+        cue.kind === "carriage"
         ? "head"
         : cue.kind === "ear"
           ? `${cue.side}Ear`
           : cue.kind;
+    }
     const ordered: Held[] = [...held].sort(
       (p: Held, q: Held): number => p.from - q.from,
     );
@@ -155,7 +156,6 @@ export namespace EquineExpressionAdmission {
     return held;
   }
 }
-
 
 /*
  * Acts whose muzzle touches its target.

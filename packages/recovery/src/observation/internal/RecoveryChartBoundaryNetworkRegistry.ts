@@ -10,45 +10,33 @@ import type {
  * augmentation.
  */
 export function RecoveryChartBoundaryNetworkRegistry(
-  input: Parameters<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation> {
-  const pair: (a: string, b: string) => string = (
-    a: string,
-    b: string,
-  ): string => JSON.stringify(a < b ? [a, b] : [b, a]);
-  const indexed: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
-  const compare: (a: string, b: string) => number = (
-    a: string,
-    b: string,
-  ): number => (a < b ? -1 : a > b ? 1 : 0);
-  const finite: (p: readonly number[]) => boolean = (
-    p: readonly number[],
-  ): boolean => p.length === 3;
-  const blend: (
+  input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+): IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult {
+  function pair(a: string, b: string): string {
+    return JSON.stringify(a < b ? [a, b] : [b, a]);
+  }
+  function indexed(a: number, b: number): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
+  function compare(a: string, b: string): number {
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+  function blend(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
     t: number,
-  ) => Readonly<AutoMovieVector3Tuple> = (
-    a: Readonly<AutoMovieVector3Tuple>,
-    b: Readonly<AutoMovieVector3Tuple>,
-    t: number,
-  ): Readonly<AutoMovieVector3Tuple> => [
-    a[0] + t * (b[0] - a[0]),
-    a[1] + t * (b[1] - a[1]),
-    a[2] + t * (b[2] - a[2]),
-  ];
-  const normal: (
-    a: Readonly<AutoMovieVector3Tuple>,
-    b: Readonly<AutoMovieVector3Tuple>,
-    c: Readonly<AutoMovieVector3Tuple>,
-  ) => Readonly<AutoMovieVector3Tuple> = (
+  ): Readonly<AutoMovieVector3Tuple> {
+    return [
+      a[0] + t * (b[0] - a[0]),
+      a[1] + t * (b[1] - a[1]),
+      a[2] + t * (b[2] - a[2]),
+    ];
+  }
+  function normal(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
     c: Readonly<AutoMovieVector3Tuple>,
-  ): Readonly<AutoMovieVector3Tuple> => {
+  ): Readonly<AutoMovieVector3Tuple> {
     const x: number[] = b.map((v: number, k: number): number => v - a[k]!),
       y: number[] = c.map((v: number, k: number): number => v - a[k]!);
     return [
@@ -56,16 +44,13 @@ export function RecoveryChartBoundaryNetworkRegistry(
       x[2]! * y[0]! - x[0]! * y[2]!,
       x[0]! * y[1]! - x[1]! * y[0]!,
     ];
-  };
-  const cuts: Map<
-    string,
-    {
-      endpoints: [string, string];
-      values: Map<number, IAutoMovieRecoveryBoundaryCut>;
-    }
-  > = new Map();
-  const insertionKeys: Map<string, { base: string; fraction: number }> =
+  }
+  const cuts: Map<string, IRecoveryChartBoundaryNetworkRegistryCutsEntry> =
     new Map();
+  const insertionKeys: Map<
+    string,
+    IRecoveryChartBoundaryNetworkRegistryInsertionKeysEntry
+  > = new Map();
   const declaredPoints: Map<string, Readonly<AutoMovieVector3Tuple>[]> =
     new Map();
   for (const chart of input.charts) {
@@ -80,8 +65,8 @@ export function RecoveryChartBoundaryNetworkRegistry(
         !cut.edgeKeys.every((key: string): boolean => key.length > 0) ||
         cut.edgeKeys[0] === cut.edgeKeys[1] ||
         !cut.key ||
-        !finite(cut.pointMm) ||
-        !(cut.fractionFromFirst > 0 && cut.fractionFromFirst < 1)
+        cut.fractionFromFirst <= 0 ||
+        cut.fractionFromFirst >= 1
       )
         throw new Error(
           "Complete noncollapsed base-edge insertion provenance is required",
@@ -95,9 +80,9 @@ export function RecoveryChartBoundaryNetworkRegistry(
           cut.edgeKeys[0] === endpoints[0]
             ? cut.fractionFromFirst
             : 1 - cut.fractionFromFirst;
-      if (!(fraction > 0 && fraction < 1))
+      if (fraction <= 0 || fraction >= 1)
         throw new Error("Canonical insertion reflection collapsed its phase");
-      const old: { base: string; fraction: number } | undefined =
+      const old: IRecoveryChartBoundaryNetworkRegistryOld | undefined =
         insertionKeys.get(cut.key);
       if (old && (old.base !== base || old.fraction !== fraction))
         throw new Error(
@@ -126,8 +111,7 @@ export function RecoveryChartBoundaryNetworkRegistry(
   const points: Map<string, Readonly<AutoMovieVector3Tuple>> = new Map(),
     names: Set<string> = new Set(),
     breaks: Set<string> = new Set();
-  const charts: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation>["charts"] =
-    [];
+  const charts: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"] = [];
   for (const chart of input.charts) {
     if (
       !chart.name ||
@@ -142,10 +126,7 @@ export function RecoveryChartBoundaryNetworkRegistry(
     for (let i: number = 0; i < chart.verticesMm.length; i++) {
       const key: string = chart.physicalKeys[i]!,
         point: Readonly<AutoMovieVector3Tuple> = chart.verticesMm[i]!;
-      if (!key || !finite(point))
-        throw new Error(
-          "Private physical observations must be finite and named",
-        );
+      if (!key) throw new Error("Private physical observations must be named");
       const old: Readonly<AutoMovieVector3Tuple> | undefined = points.get(key);
       if (
         old &&
@@ -228,11 +209,10 @@ export function RecoveryChartBoundaryNetworkRegistry(
     for (const cut of orderedCuts.get(base)!) {
       const point: Readonly<AutoMovieVector3Tuple> = blend(a, b, cut.fraction);
       if (
-        !finite(point) ||
         point.every((v: number, k: number): boolean => v === previous[k]) ||
         point.every((v: number, k: number): boolean => v === b[k])
       )
-        throw new Error("A canonical cut point is collapsed or nonfinite");
+        throw new Error("A canonical cut point is collapsed");
       for (const key of cut.aliases) {
         aliases.set(key, cut.key);
         const old: Readonly<AutoMovieVector3Tuple> | undefined =
@@ -252,9 +232,8 @@ export function RecoveryChartBoundaryNetworkRegistry(
   }
   for (const chart of input.charts)
     for (const cut of chart.insertions) {
-      const ancestry: { base: string; fraction: number } = insertionKeys.get(
-        cut.key,
-      )!;
+      const ancestry: IRecoveryChartBoundaryNetworkRegistryAncestry =
+        insertionKeys.get(cut.key)!;
       const expected: Readonly<AutoMovieVector3Tuple> = blend(
         points.get(cut.edgeKeys[0])!,
         points.get(cut.edgeKeys[1])!,
@@ -264,7 +243,6 @@ export function RecoveryChartBoundaryNetworkRegistry(
         .get(ancestry.base)!
         .values.get(ancestry.fraction)!.point;
       if (
-        !finite(expected) ||
         ![expected, canonical].some(
           (point: Readonly<AutoMovieVector3Tuple>): boolean =>
             point.every(
@@ -303,8 +281,27 @@ export function RecoveryChartBoundaryNetworkRegistry(
     pair,
     indexed,
     compare,
-    finite,
     blend,
     normal,
   };
+}
+
+interface IRecoveryChartBoundaryNetworkRegistryCutsEntry {
+  endpoints: [string, string];
+  values: Map<number, IAutoMovieRecoveryBoundaryCut>;
+}
+
+interface IRecoveryChartBoundaryNetworkRegistryInsertionKeysEntry {
+  base: string;
+  fraction: number;
+}
+
+interface IRecoveryChartBoundaryNetworkRegistryOld {
+  base: string;
+  fraction: number;
+}
+
+interface IRecoveryChartBoundaryNetworkRegistryAncestry {
+  base: string;
+  fraction: number;
 }

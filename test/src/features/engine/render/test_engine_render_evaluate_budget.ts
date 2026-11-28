@@ -20,20 +20,18 @@ import { throwsError } from "../../internal/throwsError";
 const TRIANGLES: number = 2 * (5 * BOX_TRIANGLES + 12 * BOX_TRIANGLES);
 
 /** The finding of a metric. */
-const finding: (
+function finding(
   report: IAutoMovieRenderReport,
   metric: IAutoMovieRenderFinding["metric"],
-) => IAutoMovieRenderFinding = (
-  report: IAutoMovieRenderReport,
-  metric: IAutoMovieRenderFinding["metric"],
-): IAutoMovieRenderFinding =>
-  report.findings.find(
+): IAutoMovieRenderFinding {
+  return report.findings.find(
     (entry: IAutoMovieRenderFinding): boolean => entry.metric === metric,
   )!;
+}
 
 /**
- * `evaluateRenderBudget` sets a measured inventory against a budget's
- * limits, one finding for each metric.
+ * `evaluateRenderBudget` sets a measured inventory against a budget's limits,
+ * one finding for each metric.
  *
  * Scenarios, on the staged tower (five boxes, twelve instanced windows, one
  * shadow-casting light, so 2 x (5 + 12) x 12 = 408 triangles):

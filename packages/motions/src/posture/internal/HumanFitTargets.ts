@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -81,21 +84,17 @@ export namespace HumanFitTargets {
               relative(target, current, k, motion, at),
           );
         const axes: readonly RowsAxesItem[] = target.axes ?? ["x", "y", "z"];
-        const scaled: (
+        function scaled(
           f: (
             motion: IAutoMovieMotionHumanJacobian.ITwist,
             i: number,
           ) => number,
-        ) => number[] = (
-          f: (
-            motion: IAutoMovieMotionHumanJacobian.ITwist,
-            i: number,
-          ) => number,
-        ): number[] =>
-          motions.map(
+        ): number[] {
+          return motions.map(
             (motion: IAutoMovieMotionHumanJacobian.ITwist, i: number): number =>
               f(motion, i) * step.units[i]! * mm,
           );
+        }
         const price: number | undefined =
           target.required === true ? undefined : (target.price ?? step.price);
         if (target.bound === undefined) {
@@ -134,12 +133,13 @@ export namespace HumanFitTargets {
         } else {
           const delta: IAutoMovieVector3 = error(target, at.point);
           const distance: number = AutoMovieEngineVector3.length(delta);
-          const f: (r: HumanFitTargets.IReading) => number = (
-            r: HumanFitTargets.IReading,
-          ): number =>
-            r === current
+          function f(r: HumanFitTargets.IReading): number {
+            return r === current
               ? distance
-              : AutoMovieEngineVector3.length(error(target, frame(target, r, k).point));
+              : AutoMovieEngineVector3.length(
+                  error(target, frame(target, r, k).point),
+                );
+          }
           rows.push({
             row: {
               key: `point-ball:${k}`,
@@ -148,7 +148,8 @@ export namespace HumanFitTargets {
                 (motion: IAutoMovieMotionHumanJacobian.ITwist): number =>
                   distance === 0
                     ? 0
-                    : AutoMovieEngineVector3.dot(delta, motion.linear) / distance,
+                    : AutoMovieEngineVector3.dot(delta, motion.linear) /
+                      distance,
               ),
               l: -Infinity,
               u: (target.bound - distance) * mm,
@@ -297,7 +298,10 @@ export namespace HumanFitTargets {
     const sine: number = AutoMovieEngineVector3.length(v);
     return sine < 1e-12
       ? { ...ZERO }
-      : AutoMovieEngineVector3.scale(v, (2 * Math.atan2(sine, Math.abs(q.w))) / sine);
+      : AutoMovieEngineVector3.scale(
+          v,
+          (2 * Math.atan2(sine, Math.abs(q.w))) / sine,
+        );
   }
 
   /*
@@ -307,7 +311,9 @@ export namespace HumanFitTargets {
     target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(target.normal!.world);
+    const w: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      target.normal!.world,
+    );
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(rotation, target.normal!.local),
     );
@@ -335,7 +341,9 @@ export namespace HumanFitTargets {
         : b <= c
           ? { x: 0, y: 1, z: 0 }
           : { x: 0, y: 0, z: 1 };
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(n, basis));
+    const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(n, basis),
+    );
     return [u, AutoMovieEngineVector3.cross(n, u)];
   }
 }
@@ -404,13 +412,7 @@ function frame(
   const anchor: IAutoMovieResolvedBone | undefined = r.bones.get(target.on);
   if (anchor === undefined)
     throw new Error(`Target anchor ${target.on} is absent`);
-  return expressed(
-    r,
-    k,
-    anchor.worldPosition,
-    anchor.worldRotation,
-    target.on,
-  );
+  return expressed(r, k, anchor.worldPosition, anchor.worldRotation, target.on);
 }
 
 /*
@@ -423,7 +425,8 @@ function expressed(
   rotation: IAutoMovieQuaternion,
   bone?: AutoMovieHumanoidBone,
 ): IFrame {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(rotation);
+  const inverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(rotation);
   return {
     point: AutoMovieEngineQuaternion.rotateVector(
       inverse,
@@ -461,11 +464,15 @@ function relative(
   return {
     linear: AutoMovieEngineQuaternion.rotateVector(
       inverse,
-      on === undefined ? own.linear : AutoMovieEngineVector3.subtract(own.linear, on.linear),
+      on === undefined
+        ? own.linear
+        : AutoMovieEngineVector3.subtract(own.linear, on.linear),
     ),
     angular: AutoMovieEngineQuaternion.rotateVector(
       inverse,
-      on === undefined ? own.angular : AutoMovieEngineVector3.subtract(own.angular, on.angular),
+      on === undefined
+        ? own.angular
+        : AutoMovieEngineVector3.subtract(own.angular, on.angular),
     ),
   };
 }
@@ -481,8 +488,8 @@ function error(
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  if (target.bound !== undefined && !(target.bound >= 0))
-    throw new Error("A point bound must be finite nonnegative metres");
+  if (target.bound !== undefined && target.bound < 0)
+    throw new Error("A point bound must be nonnegative metres");
   const axes: readonly ErrorAxesItem[] = target.axes ?? ["x", "y", "z"];
   return {
     x: axes.includes("x") ? point.x - target.goal.x : 0,

@@ -19,7 +19,26 @@ export interface IAutoMovieMotionHumanPutDownAperture {
   hand?: AutoMovieHumanSide;
 
   /** The receptacle and its ordered placement sites. */
-  onto: {
+  onto: IAutoMovieMotionHumanPutDownAperture.IOnto;
+}
+export namespace IAutoMovieMotionHumanPutDownAperture {
+  /**
+   * A slider on the receptacle running from the seat toward the opening, in
+   * metres, and the socket that rides it. The object rides the socket from the
+   * opening to the seat while the placement drives the slider from the
+   * opening's distance back to 0, as `IAutoMovieMotionHumanDrawFromCarrier`
+   * drives it out.
+   */
+  export interface IGuide {
+    /** The receptacle's slider articulation id. */
+    slider: string;
+
+    /** The receptacle's socket riding the slider. */
+    slide: string;
+  }
+
+  /** The `onto` of `IAutoMovieMotionHumanPutDownAperture`. */
+  export interface IOnto {
     /** The receptacle's scene subject id. */
     prop: string;
 
@@ -44,21 +63,5 @@ export interface IAutoMovieMotionHumanPutDownAperture {
      * absent.
      */
     guide?: IAutoMovieMotionHumanPutDownAperture.IGuide;
-  };
-}
-export namespace IAutoMovieMotionHumanPutDownAperture {
-  /**
-   * A slider on the receptacle running from the seat toward the opening, in
-   * metres, and the socket that rides it. The object rides the socket from the
-   * opening to the seat while the placement drives the slider from the
-   * opening's distance back to 0, as `IAutoMovieMotionHumanDrawFromCarrier`
-   * drives it out.
-   */
-  export interface IGuide {
-    /** The receptacle's slider articulation id. */
-    slider: string;
-
-    /** The receptacle's socket riding the slider. */
-    slide: string;
   }
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieLoftSectionSourceFamily,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
@@ -23,9 +24,9 @@ export namespace AutoMovieEngineLoftSectionSource {
       (
         layer: IAutoMovieLoftChain.ILayer,
       ): IAutoMovieLoftSectionSourceBinding => {
-        const jets: IAutoMovieLoftViewRead.IJets | string =
+        const jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
           AutoMovieEngineLoftViewRead.jets(data, layer.y);
-        return remember(layer, typeof jets === "string" ? jets : null);
+        return remember(layer, !jets.success ? jets.reason : null);
       },
     );
     return { ...chain, nativeSource: { kind: "view", data, rows } };
@@ -147,21 +148,15 @@ function remember(
 }
 
 /*
- * Compare ordinary rows in their original getter order; every row must be dense
- * finite data at the same output width.
+ * Compare ordinary rows in their original getter order; every row must share
+ * the same output width.
  */
 function fits(
   layer: IAutoMovieLoftChain.ILayer,
   binding: IAutoMovieLoftSectionSourceBinding,
   expectedWidth?: number,
 ): boolean {
-  if (
-    binding === null ||
-    binding === undefined ||
-    !Number.isFinite(binding.station) ||
-    binding.station !== layer.y
-  )
-    return false;
+  if (binding.station !== layer.y) return false;
   const value: number[] = layer.coefficients;
   const valueSnapshot: unknown = binding.value;
   if (
@@ -205,16 +200,12 @@ function find(
  * basis2 rows.
  */
 function family(value: IAutoMovieLoftSectionSourceFamily): boolean {
-  if (value === null || value === undefined) return false;
   if (value.kind === "basis")
     return (
-      Number.isInteger(value.order) &&
       value.order > 0 &&
       value.rows.length === 3 &&
-      [0, 1, 2].every(
-        (q: number): boolean =>
-          Object.hasOwn(value.rows, q) &&
-          finiteRow(value.rows[q]!, 2 * value.order),
+      value.rows.every(
+        (row: readonly number[]): boolean => row.length === 2 * value.order,
       )
     );
   return (
@@ -222,27 +213,11 @@ function family(value: IAutoMovieLoftSectionSourceFamily): boolean {
     value.inputs !== null &&
     value.inputs.extents.length === 4 &&
     value.inputs.shoulders.length === 4 &&
-    [0, 1, 2, 3].every(
-      (q: number): boolean =>
-        Object.hasOwn(value.inputs.extents, q) &&
-        Object.hasOwn(value.inputs.shoulders, q),
-    ) &&
     [...value.inputs.extents, ...value.inputs.shoulders].every(
       (jet: readonly number[], q: number): boolean =>
-        finiteRow(jet, 3) && jet[0]! > 0 && (q < 4 || jet[0]! < 1),
+        jet.length === 3 && jet[0]! > 0 && (q < 4 || jet[0]! < 1),
     )
   );
-}
-
-/*
- * Native/basis family vectors require own finite numeric entries; sparse arrays
- * never become complete jets.
- */
-function finiteRow(value: readonly number[], width: number): boolean {
-  if (!Array.isArray(value) || value.length !== width) return false;
-  for (let q: number = 0; q < width; q++)
-    if (!Object.hasOwn(value, q) || !Number.isFinite(value[q])) return false;
-  return true;
 }
 
 /*
@@ -257,11 +232,10 @@ function same(a: unknown, b: unknown, numeric: boolean = false): boolean {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
       return false;
     for (let q: number = 0; q < a.length; q++) {
-      if (!Object.hasOwn(a, q) || !Object.hasOwn(b, q)) return false;
       const left: unknown = a[q];
       const right: unknown = b[q];
       if (typeof left === "number") {
-        if (left !== right || (numeric && !Number.isFinite(left))) return false;
+        if (left !== right) return false;
       } else if (
         numeric ||
         !Array.isArray(left) ||

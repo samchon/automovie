@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
@@ -25,15 +28,18 @@ export function planWallRunFlight(
   body: IAutoMovieMotionHumanBody,
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
-  const at: (name: string) => number = (name: string): number =>
-    plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
-      .share * plan.duration;
+  function at(name: string): number {
+    return (
+      plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
+        .share * plan.duration
+    );
+  }
   const t0: number = at("wallStep");
   const t1: number = at("catch");
   const span: number = t1 - t0;
   const g: number = AutoMovieEngineGravity.STANDARD;
 
-  const capture = (): IFlight => {
+  function capture(): IFlight {
     const from: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
       body,
       plan.posture(t0),
@@ -61,7 +67,7 @@ export function planWallRunFlight(
       z: (to.root.z - from.root.z) / span,
     };
     return { from, to, bones, arms, v };
-  };
+  }
   let flight: IFlight = capture();
   // Nothing bears in the air: a contact still declared into the flight (the
   // feet leaving the wall and the floor) ends at the take-off, and one
@@ -93,7 +99,7 @@ export function planWallRunFlight(
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
       evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
     ): IAutoMovieMotionHumanPosture => {
-      if (!(seconds > t0 && seconds < t1))
+      if (seconds <= t0 || seconds >= t1)
         return plan.posture(
           seconds,
           channels,
@@ -105,7 +111,9 @@ export function planWallRunFlight(
       const tau: number = seconds - t0;
       const s: number = tau / span;
       const shaped: number = AutoMovieEngineMotionSampling.minimumJerkShare(s);
-      const reached: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, 2 * s));
+      const reached: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, 2 * s),
+      );
       const joints: IAutoMovieMotionHumanPosture["joints"] = {};
       for (let k: number = 0; k < bones.length; ++k) {
         const bone: keyof IAutoMovieMotionHumanPosture["joints"] = bones[k]!;

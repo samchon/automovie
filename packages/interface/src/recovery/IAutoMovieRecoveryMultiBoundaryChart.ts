@@ -75,11 +75,4 @@ export namespace IAutoMovieRecoveryMultiBoundaryChart {
     /** Measured returned minus input triangle area in square millimetres. */
     sourceAreaDifferenceMm2: number;
   };
-  /**
-   * Cut a qualified genus-zero observation into a disk while preserving
-   * original physical vertices and area. Invalid boundary cycles, unsupported
-   * topology or nonrepresentable cuts throw; inputs remain borrowed and the
-   * returned disk owns its duplicated fans.
-   */
-  export type Operation = (input: Input) => Result;
 }

@@ -1,8 +1,6 @@
-import {
-  CloseStrikeNeck
-} from "../../../../../packages/motions/src/striking/internal/CloseStrikeNeck";
 import { TestValidator } from "@nestia/e2e";
 
+import { CloseStrikeNeck } from "../../../../../packages/motions/src/striking/internal/CloseStrikeNeck";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -18,7 +16,9 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The symmetric minimum-jerk halves give weight 0.5 at 0.1 and 0.8 s. Weight stays 1 from 0.2 through 0.6 s and is zero at 1 s.
  */
 export function test_motions_striking_close_strike_neck(): void {
-  const w = (t: number): number => CloseStrikeNeck.weight(t, 0.2, 0.6, 1);
+  function w(t: number): number {
+    return CloseStrikeNeck.weight(t, 0.2, 0.6, 1);
+  }
   TestValidator.predicate(
     "the hold",
     nclose(w(0), 0, 1e-12) &&

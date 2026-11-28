@@ -1,12 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  HumanGaze
-} from "../../../../../packages/motions/src/everyday/internal/HumanGaze";
-import {
-  blendGazeJoint
-} from "../../../../../packages/motions/src/everyday/internal/blendGazeJoint";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanGaze } from "../../../../../packages/motions/src/everyday/internal/HumanGaze";
+import { blendGazeJoint } from "../../../../../packages/motions/src/everyday/internal/blendGazeJoint";
 import { nclose } from "../../internal/nclose";
 
 namespace part_blend_gaze_joint {
@@ -30,14 +26,17 @@ namespace part_blend_gaze_joint {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       neck: [10, -4, 20],
     };
-    const close = (
+    function close(
       angles: readonly [number, number, number] | undefined,
       expected: readonly [number, number, number],
-    ): boolean =>
-      angles !== undefined &&
-      angles.every((v: number, i: number): boolean =>
-        nclose(v, expected[i]!, ROUNDING),
+    ): boolean {
+      return (
+        angles !== undefined &&
+        angles.every((v: number, i: number): boolean =>
+          nclose(v, expected[i]!, ROUNDING),
+        )
       );
+    }
 
     // 1. A quarter of the way.
     blendGazeJoint(joints, "neck", 30, 4, -20, 0.25);

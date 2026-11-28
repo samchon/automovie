@@ -16,15 +16,15 @@ import { productionFilmEffectTimelineFrameRate } from "./productionFilmEffectTim
  * frame whose exact boundary time is at or before it; film-owned state at that
  * second exists only when the edit realizes that source frame of the shot
  * exactly once, so an absent or repeated occurrence answers `null` rather than
- * choosing one occurrence. A negative, non-finite or unrepresentable time also
+ * choosing one occurrence. A negative or unrepresentable time also
  * answers `null`, while an inconsistent clock throws
  * `AutoMovieEngineFilmEffectRuntimeError` with `film-effect-input-invalid`. The
  * answer depends only on the compiled timeline, never on whether a render has
  * prepared any other runtime.
  */
-export const productionFilmFrameForShotTime = (
+export function productionFilmFrameForShotTime(
   props: IAutoMovieProductionFilmFrameForShotTime.IProps,
-): number | null => {
+): number | null {
   const frameRate: IAutoMovieProductionFrameRate =
     productionFilmEffectTimelineFrameRate(props.timeline);
   if (props.time < 0) return null;
@@ -40,16 +40,16 @@ export const productionFilmFrameForShotTime = (
   if (candidates.length !== 1) return null;
   const segment: IAutoMovieFilmTimelineSegment = candidates[0]!;
   return segment.startFrame + sourceFrame - segment.sourceInFrame;
-};
+}
 
 /*
  * The largest frame whose exact boundary time is at or before a nonnegative
  * finite `seconds`, or `null` when no safe-integer frame can own it.
  */
-const lastFrameAtOrBefore = (
+function lastFrameAtOrBefore(
   seconds: number,
   frameRate: IAutoMovieProductionFrameRate,
-): number | null => {
+): number | null {
   let frame: number | null = estimateProductionFilmFrame(
     seconds,
     frameRate,
@@ -66,4 +66,4 @@ const lastFrameAtOrBefore = (
   )
     frame += 1;
   return frame;
-};
+}

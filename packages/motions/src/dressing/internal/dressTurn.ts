@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -52,7 +55,7 @@ export function dressTurn(props: IDressTurnProps): number {
   );
   const gripAt: ReturnType<typeof HumanHand.preparePoint> =
     HumanHand.preparePoint(props.body, props.side, "grip");
-  const missed: (degrees: number) => number = (degrees: number): number => {
+  function missed(degrees: number): number {
     const known: number | undefined = fitted.get(degrees);
     if (known !== undefined) return known;
     const at: ReturnType<typeof dressTurn.carried> = dressTurn.carried(
@@ -107,7 +110,7 @@ export function dressTurn(props: IDressTurnProps): number {
     );
     fitted.set(degrees, miss);
     return miss;
-  };
+  }
 
   // The hand's own order of turns, and its refinement's first sense with it.
   const seeds: number[] = HumanFreedomChoice.turns(props.step, props.side);

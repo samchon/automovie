@@ -61,9 +61,7 @@ export namespace staggerKnots {
       projection,
     );
     const sine: number = Math.sin((staggerBounds.REFERENCE * Math.PI) / 180);
-    const shift: (more: IBendingShiftMore) => IAutoMovieVector3 = (
-      more: IBendingShiftMore2,
-    ): IAutoMovieVector3 => {
+    function shift(more: IBendingShiftMore): IAutoMovieVector3 {
       const tilted: IAutoMovieMotionHumanPosture =
         AutoMovieMotionHumanLean.pivot(body, standing, more);
       const centre: IAutoMovieVector3 = centreOf(
@@ -84,7 +82,7 @@ export namespace staggerKnots {
         y: 0,
         z: (centre.z - upright.z) / sine,
       };
-    };
+    }
     return {
       pitch: shift({ pitch: staggerBounds.REFERENCE, roll: 0 }),
       roll: shift({ pitch: 0, roll: staggerBounds.REFERENCE }),
@@ -140,14 +138,6 @@ export namespace staggerKnots {
     );
   }
 }
-
-/*
- * The record of `IBendingShiftMore2`'s site.
- */
-type IBendingShiftMore2 = {
-  pitch: number;
-  roll: number;
-};
 
 /*
  * The record of `IBendingShiftMore`'s site.

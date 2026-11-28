@@ -15,7 +15,7 @@ export namespace IAutoMovieSampleProductionFilmEffects {
    * re-validates each persisted runtime and compares it with `identity`; all
    * refusals throw `AutoMovieEngineFilmEffectRuntimeError`:
    * `film-effect-input-invalid` for a malformed identity, a frame that is not a
-   * nonnegative safe integer or a negative or non-finite distance,
+   * nonnegative safe integer or a negative distance,
    * `film-effect-runtime-invalid` for a runtime that is not what the
    * materializer writes, and `film-effect-runtime-stale` for one written under
    * a different production, film, compile or edit identity.
@@ -41,7 +41,7 @@ export namespace IAutoMovieSampleProductionFilmEffects {
     timelineFrame: number;
     /**
      * Distance in metres passed to every effect sampler for detail selection.
-     * Omitted means zero; negative or nonfinite values throw.
+     * Omitted means zero; negative values throw.
      */
     cameraDistance?: number;
   };

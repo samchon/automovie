@@ -1,13 +1,11 @@
 import type {
   IAutoMovieMotionHumanBallPlay,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  HumanBallPlay
-} from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -19,12 +17,16 @@ import { vclose } from "../../internal/vclose";
 const BISECTION: number = 1 / 240 / 2 ** 40;
 
 /** A ball flying along +Z at 2 m/s, 1 m up, `x` metres aside. */
-const flying = (x: number): Pick<IAutoMovieMotionHumanPerformance, "prop"> => ({
-  prop: (_subject: string, seconds: number): IAutoMovieRigidTransform => ({
-    position: { x, y: 1, z: 2 * seconds },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  }),
-});
+function flying(
+  x: number,
+): Pick<AutoMovieMotionHumanPerformance.IView, "prop"> {
+  return {
+    prop: (_subject: string, seconds: number): IAutoMovieRigidTransform => ({
+      position: { x, y: 1, z: 2 * seconds },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }),
+  };
+}
 
 /**
  * `HumanBallPlay.crossing` finds when a ball passes a scoring gate: a sign

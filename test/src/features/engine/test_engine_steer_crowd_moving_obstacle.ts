@@ -89,38 +89,39 @@ export function test_engine_steer_crowd_moving_obstacle(): void {
             start: ramp + (approach.length - 2 * rampDistance) / cruise,
             length: approach.length,
           };
-    const place = (seconds: number): IAutoMovieVector3 => {
+    function place(seconds: number): IAutoMovieVector3 {
       const s: number = travelled(seconds, terminal);
       return {
         x: approach.start.x + heading.x * s,
         y: 0,
         z: approach.start.z + heading.z * s,
       };
-    };
-    const result: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-      agents: lanes.map(
-        (x: number, k: number): IAutoMovieCrowdAgent => ({
-          at: { x, y: 0, z: 2 * k },
-          goal: { x, y: 0, z: 2 * k + 30 },
-          radius: PERSON,
-          speed: 1,
-          start: 0,
-        }),
-      ),
-      obstacles: [
-        {
-          footprint: grown,
-          motion: (
-            seconds: number,
-          ): { position: IAutoMovieVector3; yaw: number } => ({
-            position: place(seconds),
-            yaw: approach.yaw,
+    }
+    const result: IAutoMovieSteerCrowd.IResult =
+      AutoMovieEngineMotionCrowd.steer({
+        agents: lanes.map(
+          (x: number, k: number): IAutoMovieCrowdAgent => ({
+            at: { x, y: 0, z: 2 * k },
+            goal: { x, y: 0, z: 2 * k + 30 },
+            radius: PERSON,
+            speed: 1,
+            start: 0,
           }),
-        },
-      ],
-      from: 0,
-      to: 30,
-    });
+        ),
+        obstacles: [
+          {
+            footprint: grown,
+            motion: (
+              seconds: number,
+            ): { position: IAutoMovieVector3; yaw: number } => ({
+              position: place(seconds),
+              yaw: approach.yaw,
+            }),
+          },
+        ],
+        from: 0,
+        to: 30,
+      });
 
     let least: number = Infinity;
     result.courses.forEach(

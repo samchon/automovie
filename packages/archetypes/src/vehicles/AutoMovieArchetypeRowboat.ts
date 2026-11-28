@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createRowboat as createRowboatImplementation } from "./internal/createRowboat";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { createRowboat as createRowboatImplementation } from "./internal/createRowboat";
 
 /** Public operations for Auto Movie Archetype Rowboat. */
 export namespace AutoMovieArchetypeRowboat {
@@ -12,12 +12,19 @@ export namespace AutoMovieArchetypeRowboat {
    *
    * @param params The scene identity and this hull's accepted dimensions and
    *   catalogue choices.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeRowboat.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeRowboat.Affordance, AutoMovieArchetypeRowboat.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeRowboat.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeRowboat.Affordance,
+    AutoMovieArchetypeRowboat.Dimension
+  > {
     return createRowboatImplementation(params, seed);
   }
 
@@ -45,4 +52,5 @@ export namespace AutoMovieArchetypeRowboat {
   > {
     /** A model from this form's catalogue. */
     model?: Model;
-  }}
+  }
+}

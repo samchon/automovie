@@ -1,14 +1,32 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSurface, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { lieDown } from "../../floor/internal/lieDown";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanSurfaceBoard } from "./HumanSurfaceBoard";
-import { prepareSurfboardPosture } from "./prepareSurfboardPosture";
+import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
+import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSurfboardPhraseData } from "./PrepareSurfboardPhraseData";
+import { prepareSurfboardPosture } from "./prepareSurfboardPosture";
 
 /*
  * Mount a staged surfboard, paddle and transfer from the palms to the feet.
@@ -37,18 +55,19 @@ export function prepareSurfboardPhrase(
     (lead !== "left" && lead !== "right") ||
     (params.transfer !== "overlap" && params.transfer !== "flight")
   )
-    HumanSurfaceBoard.refuseBoard(
+    HumanSurfaceBoardContact.refuseBoard(
       params.on,
-      "a finite water elevation and a valid stance transfer are required",
+      "a water elevation and a valid stance transfer are required",
     );
-  const board: HumanSurfaceBoard.IDeck = HumanSurfaceBoard.deck(
+  const board: HumanSurfaceBoardContact.IDeck = HumanSurfaceBoardContact.deck(
     context,
     params.on,
   );
-  const phases: typeof prepareSurfboardPhrase.SHARES =
-    prepareSurfboardPhrase.SHARES;
-  const at = (share: number): IAutoMovieRigidTransform =>
-    board.at(share * duration);
+  const phases: typeof HumanSurfaceBoardData.SURFBOARD =
+    HumanSurfaceBoardData.SURFBOARD;
+  function at(share: number): IAutoMovieRigidTransform {
+    return board.at(share * duration);
+  }
   const prone: IAutoMovieVector3 = board.site("prone", "surface");
   const front: IAutoMovieVector3 = board.site("frontStance", "surface");
   const rear: IAutoMovieVector3 = board.site("rearStance", "surface");
@@ -59,7 +78,8 @@ export function prepareSurfboardPhrase(
   board.plant(prone, "prone");
   board.plant(front, "frontStance");
   board.plant(rear, "rearStance");
-  for (const side of PrepareSurfboardPhraseData.SIDES) board.plant(palms[side], side + "Palm");
+  for (const side of PrepareSurfboardPhraseData.SIDES)
+    board.plant(palms[side], side + "Palm");
 
   const hips: IAutoMovieVector3 = body.rest.get("hips")!;
   const leg: number = body.measure.thigh + body.measure.shank;
@@ -68,25 +88,29 @@ export function prepareSurfboardPhrase(
   const entryHip: IAutoMovieVector3 = poseBones(body, entry.pose).get(
     "hips",
   )!.worldPosition;
-  const localHip: IAutoMovieVector3 = HumanSurfaceBoard.local(origin, entryHip);
+  const localHip: IAutoMovieVector3 = HumanSurfaceBoardContact.local(
+    origin,
+    entryHip,
+  );
   if (
     start.pitch < PrepareSurfboardPhraseData.PRONE_ENTRY_PITCH ||
-    Math.abs(entryHip.y - water) > PrepareSurfboardPhraseData.PRONE_ENTRY_DEPTH * leg ||
+    Math.abs(entryHip.y - water) >
+      PrepareSurfboardPhraseData.PRONE_ENTRY_DEPTH * leg ||
     AutoMovieEngineVector3.distance(localHip, prone) > leg
   )
-    HumanSurfaceBoard.refuseBoard(
+    HumanSurfaceBoardContact.refuseBoard(
       params.on,
       "start prone in the water within one leg length of the board",
     );
-  const deckAtMount: number = HumanSurfaceBoard.world(
+  const deckAtMount: number = HumanSurfaceBoardContact.world(
     at(phases.mount),
     prone,
   ).y;
   if (
-    deckAtMount < water - HumanSurfaceBoard.GAP ||
+    deckAtMount < water - HumanSurfaceBoardContact.GAP ||
     deckAtMount > water + PrepareSurfboardPhraseData.MOUNT_REACH * leg
   )
-    HumanSurfaceBoard.refuseBoard(
+    HumanSurfaceBoardContact.refuseBoard(
       params.on,
       "the deck at mount is outside the water-entry reach",
     );
@@ -106,14 +130,19 @@ export function prepareSurfboardPhrase(
   const proneBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(body, resolveHumanPosture(body, pronePose));
   const proneTurn: IAutoMovieQuaternion = humanPostureHeading(pronePose);
-  const inverseProne: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(proneTurn);
+  const inverseProne: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(proneTurn);
   const proneHeight: number =
     AutoMovieEngineQuaternion.rotateVector(proneTurn, hips).y -
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       sternum,
       proneBones.get(sternum.bone)!,
     ).point.y;
-  const stanceMid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(front, rear, 0.5);
+  const stanceMid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    front,
+    rear,
+    0.5,
+  );
   const entryJoints: readonly AutoMovieHumanoidBone[] = Object.keys({
     ...start.joints,
     ...pronePose.joints,
@@ -128,7 +157,7 @@ export function prepareSurfboardPhrase(
   };
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
-      ...HumanSurfaceBoard.plant(
+      ...HumanSurfaceBoardContact.plant(
         "back",
         phases.mount,
         phases.paddleEnd,
@@ -138,7 +167,7 @@ export function prepareSurfboardPhrase(
       region: "sternum",
     },
     {
-      ...HumanSurfaceBoard.plant(
+      ...HumanSurfaceBoardContact.plant(
         "leftHand",
         phases.palms,
         phases.release,
@@ -148,7 +177,7 @@ export function prepareSurfboardPhrase(
       region: "palmLeft",
     },
     {
-      ...HumanSurfaceBoard.plant(
+      ...HumanSurfaceBoardContact.plant(
         "rightHand",
         phases.palms,
         phases.release,
@@ -157,8 +186,8 @@ export function prepareSurfboardPhrase(
       ),
       region: "palmRight",
     },
-    HumanSurfaceBoard.plant(leadFoot, firstFoot, 1, support),
-    HumanSurfaceBoard.plant(trailFoot, phases.feet, 1, support),
+    HumanSurfaceBoardContact.plant(leadFoot, firstFoot, 1, support),
+    HumanSurfaceBoardContact.plant(trailFoot, phases.feet, 1, support),
   ];
 
   const posture: (seconds: number) => IAutoMovieMotionHumanPosture =
@@ -204,24 +233,4 @@ export function prepareSurfboardPhrase(
     physicalWindow: null,
     posture,
   };
-}
-
-/*
- * The staged water mount, paddle and hand-to-foot cue intervals.
- */
-export namespace prepareSurfboardPhrase {
-  /*
-   * The lab describes the order. These shares leave room for a paddle and a
-   * bank.
-   */
-  export const SHARES = {
-    mount: 0.18,
-    paddleEnd: 0.32,
-    palms: 0.38,
-    overlap: 0.62,
-    release: 0.66,
-    flight: 0.71,
-    feet: 0.77,
-    settle: 0.91,
-  } as const;
 }

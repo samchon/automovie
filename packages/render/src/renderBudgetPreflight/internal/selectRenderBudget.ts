@@ -9,13 +9,13 @@ import { IAutoMovieRenderBudget } from "@automovie/interface";
  * metric `unbudgeted`, and a job that treated that as a clearance would be
  * reporting that nobody's limits were met.
  */
-export const selectRenderBudget: (
+export function selectRenderBudget(
   budgets: readonly IAutoMovieRenderBudget[] | undefined,
   tier: string,
-) => IAutoMovieRenderBudget | null = (
-  budgets: readonly IAutoMovieRenderBudget[] | undefined,
-  tier: string,
-): IAutoMovieRenderBudget | null =>
-  (budgets ?? []).find(
-    (budget: IAutoMovieRenderBudget): boolean => budget.tier === tier,
-  ) ?? null;
+): IAutoMovieRenderBudget | null {
+  return (
+    (budgets ?? []).find(
+      (budget: IAutoMovieRenderBudget): boolean => budget.tier === tier,
+    ) ?? null
+  );
+}

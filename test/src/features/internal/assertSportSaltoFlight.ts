@@ -1,21 +1,20 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 /**
- * Read an admitted salto from its displayed root: its complete somersaults
- * and its upright landing, independently of the shooting solver's residual.
+ * Read an admitted salto from its displayed root: its complete somersaults and
+ * its upright landing, independently of the shooting solver's residual.
  *
  * @param performance The actual performed salto, its last segment the jump.
  * @param subject The performer's subject id.
  * @param turns The requested forward somersaults.
  * @returns Every observed turn-count or landing defect.
- *
  * @evidence contracts/development/common.md#meaningful-documentation States the displayed observations and the requested turns.
  * @evidence contracts/development/implementation.md#principled-implementation The root's long axis projected onto the take-off frame's YZ plane defines its somersault angle; nearest-branch changes sampled at 60 Hz accumulate complete revolutions. As with the flight solver's angle reading, this presumes fewer than half a revolution between samples. The 0.02-revolution bound is the existing airborne-signature acceptance, not a fitted flight rate.
  * @evidence contracts/development/implementation.md#clear-and-simple-structure Read the flight events, accumulate its observed rotation, then compare its landing attitude.
@@ -25,7 +24,7 @@ import type {
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Only diagnostic strings escape; no process or cache is owned here.
  */
 export function assertSportSaltoFlight(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   subject: string,
   turns: number,
 ): string[] {
@@ -33,12 +32,15 @@ export function assertSportSaltoFlight(
   const segment: IAutoMovieMotionHumanSegment = performance
     .segments(subject)
     .at(-1)!;
-  const at = (name: string): number =>
-    segment.start +
-    segment.plan.events.find(
-      (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )!.share *
-      segment.plan.duration;
+  function at(name: string): number {
+    return (
+      segment.start +
+      segment.plan.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === name,
+      )!.share *
+        segment.plan.duration
+    );
+  }
   const from: number = at("takeoff");
   const to: number = at("touchdown");
   const start: IAutoMovieQuaternion = performance.pose(subject, from).root!
@@ -64,7 +66,8 @@ export function assertSportSaltoFlight(
     previous = angle;
   }
   const observed: number = accumulated / (2 * Math.PI);
-  const landing: number = AutoMovieEngineQuaternion.angle(start, end) / (2 * Math.PI);
+  const landing: number =
+    AutoMovieEngineQuaternion.angle(start, end) / (2 * Math.PI);
   if (Math.abs(observed - turns) > 0.02)
     findings.push(
       `displayed ${observed.toFixed(4)} somersaults, requested ${turns}`,

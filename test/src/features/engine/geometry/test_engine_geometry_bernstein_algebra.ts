@@ -5,9 +5,9 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose, throwsError } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineBernsteinAlgebra64` is Bernstein coefficient algebra: evaluation,
- * differentiation, degree elevation, product, sum and scaling, each equal to
- * the algebraic polynomial it stands for.
+ * `AutoMovieEngineBernsteinAlgebra64` is Bernstein coefficient algebra:
+ * evaluation, differentiation, degree elevation, product, sum and scaling, each
+ * equal to the algebraic polynomial it stands for.
  *
  * Scenarios:
  *
@@ -33,11 +33,9 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The standard Bernstein basis gives the constant through quartic values. Multiplying a degree-one polynomial by 2 and taking adjacent derivative differences give expected coefficients without invoking the implementation.
  */
 export function test_engine_geometry_bernstein_algebra(): void {
-  const p = (x: number, y: number, z: number): AutoMovieVector3Tuple => [
-    x,
-    y,
-    z,
-  ];
+  function p(x: number, y: number, z: number): AutoMovieVector3Tuple {
+    return [x, y, z];
+  }
 
   // 1.
   TestValidator.equals("C(5,2)", B.choose(5, 2), 10);

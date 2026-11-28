@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
@@ -161,8 +164,9 @@ export namespace handspring {
       .plan({ ...context, params: { hold: 1 } })
       .posture(0);
     const yaw: number = standing.yaw;
-    const ease: (x: number) => number = (x: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    function ease(x: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    }
     const reached: IAutoMovieMotionHumanExerciseKey.IKey = left
       ? lunged(body)
       : ExerciseKey.mirror(lunged(body));
@@ -177,17 +181,17 @@ export namespace handspring {
       ExerciseKey.prepareBlend(line, stood);
 
     // The shape at an angle of forward tip.
-    const shaped: (angle: number) => IAutoMovieMotionHumanPosture = (
-      angle: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...ExerciseKey.posed(
-        angle <= REACH
-          ? entering(ease(angle / REACH))
-          : arching(ease((angle - REACH) / (RELEASE - REACH))),
-        yaw,
-      ),
-      pitch: angle,
-    });
+    function shaped(angle: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...ExerciseKey.posed(
+          angle <= REACH
+            ? entering(ease(angle / REACH))
+            : arching(ease((angle - REACH) / (RELEASE - REACH))),
+          yaw,
+        ),
+        pitch: angle,
+      };
+    }
 
     // The spokes: both feet, the leading foot, the other, both hands.
     const footBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
@@ -235,12 +239,12 @@ export namespace handspring {
         until: RELEASE,
         step: STEP,
       });
-    const placedAt: (angle: number) => IAutoMovieMotionHumanPosture = (
-      angle: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...shaped(angle),
-      root: wheel.root(angle),
-    });
+    function placedAt(angle: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...shaped(angle),
+        root: wheel.root(angle),
+      };
+    }
 
     // The hands must bear by the release, on the surface.
     const down: IAutoMovieMotionHumanGymnasticsWheel.IRow | undefined =
@@ -320,14 +324,14 @@ export namespace handspring {
     // The rate, degrees a second, whose turn over the fall time reaches the
     // landing tip.
     const turn: number = LAND - RELEASE;
-    const miss: (rate: number) => number = (rate: number): number => {
+    function miss(rate: number): number {
       const t: number | null = GymnasticsFlight.fall(
         cr.y,
         slope.y * rate,
         height,
       );
       return t === null ? -turn : rate * t - turn;
-    };
+    }
     // No rate the body can turn at (the salto's bound) lands it: the turn it
     // makes at the bound falls short. A higher top to push from gives the
     // flight more time; the floor has no other surface, so a floor
@@ -364,7 +368,10 @@ export namespace handspring {
       else high = middle;
     }
     const rate: number = high;
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(slope, rate);
+    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      slope,
+      rate,
+    );
     const flight: number = GymnasticsFlight.fall(cr.y, velocity.y, height)!;
 
     // Timing: constant angular acceleration from rest to the release's rate.
@@ -372,21 +379,22 @@ export namespace handspring {
     const touchdown: number = support + flight;
     const settled: number = touchdown + jump.ABSORB;
     const duration: number = settled + jump.RISE;
-    const angleAt: (t: number) => number = (t: number): number =>
-      RELEASE * Math.min(1, t / support) ** 2;
-    const share: (angle: number) => number = (angle: number): number =>
-      (support * Math.sqrt(angle / RELEASE)) / duration;
+    function angleAt(t: number): number {
+      return RELEASE * Math.min(1, t / support) ** 2;
+    }
+    function share(angle: number): number {
+      return (support * Math.sqrt(angle / RELEASE)) / duration;
+    }
 
     // The flight posture at seconds since the release.
     const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
       prepareGymnasticsPlacement(body, model, ExerciseKey.posed(line, yaw));
-    const flying: (t: number) => IAutoMovieMotionHumanPosture = (
-      t: number,
-    ): IAutoMovieMotionHumanPosture =>
-      placeFlight(
+    function flying(t: number): IAutoMovieMotionHumanPosture {
+      return placeFlight(
         { yaw: yaw + line.yaw, pitch: RELEASE + rate * t, roll: line.roll },
         GymnasticsFlight.at(cr, velocity, t),
       );
+    }
 
     const after: ReturnType<typeof handspringLanding> = handspringLanding({
       body,

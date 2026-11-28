@@ -1,5 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHandrimStroke, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanHandrimStroke,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { seated } from "../../everyday/internal/seated";
@@ -8,14 +29,13 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HandrimMaterialTransfer } from "./HandrimMaterialTransfer";
+import { HumanHandrimStrokeData } from "./HumanHandrimStrokeData";
 import { HumanHandrimStrokeForm } from "./HumanHandrimStrokeForm";
 import { HumanHandrimStrokeRefuseRim } from "./HumanHandrimStrokeRefuseRim";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRide } from "./HumanRide";
 import type { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
 import { humanHandrimStrokePhases } from "./humanHandrimStrokePhases";
-import { HumanHandrimStrokeData } from "./HumanHandrimStrokeData";
-
 
 /*
  * One single-handed or bilateral handrim engagement over a seated ride.
@@ -111,15 +131,16 @@ function planHumanHandrimStroke(
         (part: IAutoMovieAffordance): boolean =>
           part.id === rim && part.kind === "wheel",
       );
-    if (geometry === undefined || !(geometry.radius! > 0))
+    if (geometry === undefined || geometry.radius! <= 0)
       return HumanHandrimStrokeRefuseRim(on, rim, side);
     return { side, rim, geometry };
   });
 
-  const chairSeat: ReturnType<typeof AutoMovieMotionHumanObject.seat> = AutoMovieMotionHumanObject.seat(
-    { affordances: chair.prop.affordances ?? [] },
-    chair.frame(context.start),
-  );
+  const chairSeat: ReturnType<typeof AutoMovieMotionHumanObject.seat> =
+    AutoMovieMotionHumanObject.seat(
+      { affordances: chair.prop.affordances ?? [] },
+      chair.frame(context.start),
+    );
   const support: IAutoMovieMotionHumanContactWindow.Support | undefined =
     context.entry.supports.find(
       (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -131,22 +152,24 @@ function planHumanHandrimStroke(
     context.body,
     context.entry.pose,
   ).get(seatBone.bone)!;
-  const socket: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    seatBone,
-    hips,
-  ).point;
+  const socket: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      seatBone,
+      hips,
+    ).point;
   const seatGap: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(socket, seated.point(context.body, chairSeat)),
+    AutoMovieEngineVector3.subtract(
+      socket,
+      seated.point(context.body, chairSeat),
+    ),
   );
   const yawGap: number = context.entry.posture.yaw - chairSeat.yaw;
   if (
     (support?.kind === "prop" && support.subject !== on) ||
     support?.kind === "person" ||
-    !(seatGap <= HumanHandrimStrokeForm.CONTACT_GAP) ||
-    !(
-      Math.abs(yawGap - 360 * Math.round(yawGap / 360)) <=
+    seatGap > HumanHandrimStrokeForm.CONTACT_GAP ||
+    Math.abs(yawGap - 360 * Math.round(yawGap / 360)) >
       HumanHandrimStrokeForm.SEAT_HEADING_GAP
-    )
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -157,8 +180,9 @@ function planHumanHandrimStroke(
       fix: "sit on the named chair before beginning the stroke",
     });
 
-  const frameAt = (at: number): IAutoMovieRigidTransform =>
-    chair.frame(context.start + at);
+  function frameAt(at: number): IAutoMovieRigidTransform {
+    return chair.frame(context.start + at);
+  }
   const {
     posture: catchPosture,
     frame: catchFrame,
@@ -178,33 +202,46 @@ function planHumanHandrimStroke(
   const hands: IHand[] = wheels.map(({ side, rim, geometry }: IRim): IHand => {
     const sideOffset: number =
       (side === "left" ? 1 : -1) * (geometry.frame.translation.x - seatCentre);
-    if (!(sideOffset > 0)) return HumanHandrimStrokeRefuseRim(on, rim, side);
+    if (sideOffset <= 0) return HumanHandrimStrokeRefuseRim(on, rim, side);
     const radius: number = geometry.radius!;
 
     /*
      * Read the point supplied by the rotating part and its tangent in world
      * metres.
      */
-    const gripAt = (at: number, frame: IAutoMovieRigidTransform): HumanHandrimStrokeData.Grip => {
+    function gripAt(
+      at: number,
+      frame: IAutoMovieRigidTransform,
+    ): HumanHandrimStrokeData.Grip {
       const hit: ReturnType<NonNullable<typeof chair.prop.point>> =
         chair.prop.point?.(rim, context.start + at);
       if (hit === undefined) return HumanHandrimStrokeRefuseRim(on, rim, side);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, geometry.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          geometry.frame.translation,
+        ),
       );
       const axle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(frame.rotation, geometry.frame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          geometry.frame.rotation,
+        ),
         { x: 0, y: 1, z: 0 },
       );
-      const spoke: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hit.point, centre);
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(spoke, 1 / radius);
+      const spoke: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        hit.point,
+        centre,
+      );
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        spoke,
+        1 / radius,
+      );
       const tolerance: number = radius * Math.sqrt(Number.EPSILON);
       if (
-        !(
-          Math.abs(AutoMovieEngineVector3.length(spoke) - radius) <= tolerance &&
-          Math.abs(AutoMovieEngineVector3.dot(axle, spoke)) <= tolerance
-        )
+        Math.abs(AutoMovieEngineVector3.length(spoke) - radius) > tolerance ||
+        Math.abs(AutoMovieEngineVector3.dot(axle, spoke)) > tolerance
       )
         return HumanHandrimStrokeRefuseRim(on, rim, side);
       return {
@@ -213,13 +250,17 @@ function planHumanHandrimStroke(
         axis: AutoMovieEngineVector3.cross(axle, normal),
         across: -1,
       };
-    };
+    }
     const caught: HumanHandrimStrokeData.Grip = gripAt(approach, catchFrame);
     const released: HumanHandrimStrokeData.Grip = gripAt(release, releaseFrame);
     const rates: IHand["rates"] = {
       catch: HandrimMaterialTransfer.rate(
         caught,
-        HumanHandrimStrokeData.carry(gripAt(catchProbe, catchProbeFrame), catchProbeFrame, catchFrame),
+        HumanHandrimStrokeData.carry(
+          gripAt(catchProbe, catchProbeFrame),
+          catchProbeFrame,
+          catchFrame,
+        ),
         catchProbe - approach,
       ),
       release: HandrimMaterialTransfer.rate(
@@ -256,7 +297,7 @@ function planHumanHandrimStroke(
   /*
    * Compose the carried seated posture and the selected wrist targets.
    */
-  const posture = (seconds: number): IAutoMovieMotionHumanPosture => {
+  function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const at: number = Math.max(0, Math.min(duration, seconds));
     if (at === 0 || at === duration) return base.posture(at);
     const { posture: seated, frame: chairFrame }: WorkingSeatRidePlan.IWritten =
@@ -285,7 +326,11 @@ function planHumanHandrimStroke(
           : at <= release
             ? hand.gripAt(at, chairFrame)
             : HandrimMaterialTransfer.advance(
-                HumanHandrimStrokeData.carry(hand.released, releaseFrame, chairFrame),
+                HumanHandrimStrokeData.carry(
+                  hand.released,
+                  releaseFrame,
+                  chairFrame,
+                ),
                 hand.radius,
                 hand.rates.release,
                 at - release,
@@ -293,14 +338,12 @@ function planHumanHandrimStroke(
               );
       if (recovering > 0) {
         // Disengage outboard before returning to the rest arm pose.
-        const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          chairFrame.rotation,
-          {
+        const outward: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(chairFrame.rotation, {
             x: hand.side === "left" ? 1 : -1,
             y: 0,
             z: 0,
-          },
-        );
+          });
         grip.point = AutoMovieEngineVector3.add(
           grip.point,
           AutoMovieEngineVector3.scale(
@@ -325,7 +368,7 @@ function planHumanHandrimStroke(
       Object.assign(joints, held.fingers);
     }
     return { ...seated, limbs, joints };
-  };
+  }
 
   // The existing fit can clamp a goal. Verify the resulting wrists before
   // publishing grip ownership at any point in this staged push.
@@ -346,8 +389,10 @@ function planHumanHandrimStroke(
     for (const side of active) {
       const wrist: IAutoMovieVector3 = bones.get(`${side}Hand`)!.worldPosition;
       const goal: IAutoMovieVector3 = posed.limbs[`${side}Arm`]!.point;
-      const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, goal));
-      if (!(gap <= HumanHandrimStrokeForm.CONTACT_GAP))
+      const gap: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(wrist, goal),
+      );
+      if (gap > HumanHandrimStrokeForm.CONTACT_GAP)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: `rims.${side}`,
@@ -384,7 +429,10 @@ interface IHand {
   /*
    * Read the rim's material point at an action second.
    */
-  gripAt: (at: number, frame: IAutoMovieRigidTransform) => HumanHandrimStrokeData.Grip;
+  gripAt: (
+    at: number,
+    frame: IAutoMovieRigidTransform,
+  ) => HumanHandrimStrokeData.Grip;
   /*
    * The catch grip in the chair's catch placement, solved with the plan.
    */

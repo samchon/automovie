@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -46,30 +49,37 @@ export function ankleRidePedalFoot(
     goal.point,
     AutoMovieEngineQuaternion.rotateVector(rotation, contact),
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(across);
-  const placement: (degrees: number) => Placement = (
-    degrees: number,
-  ): Placement => {
+  function placement(degrees: number): Placement {
     const pitched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       turn(degrees),
       rotation,
     );
     return {
       rotation: pitched,
-      point: AutoMovieEngineVector3.subtract(ball, AutoMovieEngineQuaternion.rotateVector(pitched, contact)),
+      point: AutoMovieEngineVector3.subtract(
+        ball,
+        AutoMovieEngineQuaternion.rotateVector(pitched, contact),
+      ),
     };
-  };
-  const turnedBy: (degrees: number) => IAutoMovieHumanLimbGoal = (
-    degrees: number,
-  ): IAutoMovieHumanLimbGoal => ({ ...goal, contact, ...placement(degrees) });
-  const far: (degrees: number) => number = (degrees: number): number =>
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(placement(degrees).point, hip));
+  }
+  function turnedBy(degrees: number): IAutoMovieHumanLimbGoal {
+    return { ...goal, contact, ...placement(degrees) };
+  }
+  function far(degrees: number): number {
+    return AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(placement(degrees).point, hip),
+    );
+  }
   if (far(0) <= reach) return goal;
   const sign: number = far(1) < far(-1) ? 1 : -1;
   if (far(sign * ankling) > reach) return turnedBy(sign * ankling);

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieFog,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendRangeItemsSink,
 } from "@automovie/interface";
 
 import { describeInvalidValue } from "../../../validation/internal/describeInvalidValue";
@@ -23,7 +23,7 @@ import { validateColor } from "../../../validation/internal/validateColor";
 export function validateFogPlacement(
   fog: IAutoMovieFog,
   path: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendRangeItemsSink,
 ): void {
   if (fog.density < 0)
     out.push(

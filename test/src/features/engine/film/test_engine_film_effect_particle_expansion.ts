@@ -29,13 +29,10 @@ import { nclose, throwsError } from "../../internal/predicates";
  */
 export function test_engine_film_effect_particle_expansion(): void {
   const origin: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0 };
-  const compile: (
-    end?: number,
-    ballistic?: boolean,
-  ) => IAutoMovieCompiledEffect = (
+  function compile(
     end?: number,
     ballistic: boolean = false,
-  ): IAutoMovieCompiledEffect => {
+  ): IAutoMovieCompiledEffect {
     const recipe: IAutoMovieEffectRecipe = filmEffectRecipe();
     recipe.emission = { rate: 2, burst: 1, duration: 1 };
     recipe.particle.lifetime = { min: 1, max: 1 };
@@ -59,32 +56,34 @@ export function test_engine_film_effect_particle_expansion(): void {
           }
         : {}),
     };
-    const [effect]: IAutoMovieCompiledEffect[] = AutoMovieEngineEffect.materializeCompiledEffects({
-      world: {
-        effectRecipes: [recipe],
-        effectZones: [
+    const [effect]: IAutoMovieCompiledEffect[] =
+      AutoMovieEngineEffect.materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [recipe],
+          effectZones: [
+            {
+              id: "outlet",
+              recipe: recipe.id,
+              seed: 11,
+              bounds: { min: origin, max: origin },
+            },
+          ],
+        },
+        seedOwner: { production: "production", film: "film" },
+        fixedStepSeconds: 0.25,
+        cues: [
           {
-            id: "outlet",
-            recipe: recipe.id,
-            seed: 11,
-            bounds: { min: origin, max: origin },
+            id: "release",
+            zone: "outlet",
+            start: 1,
+            end: 3,
+            intensity: { from: 1, to: 1 },
           },
         ],
-      },
-      seedOwner: { production: "production", film: "film" },
-      fixedStepSeconds: 0.25,
-      cues: [
-        {
-          id: "release",
-          zone: "outlet",
-          start: 1,
-          end: 3,
-          intensity: { from: 1, to: 1 },
-        },
-      ],
-    });
+      });
     return effect;
-  };
+  }
 
   const expanding: IAutoMovieCompiledEffect = compile(0.3);
   const older: IAutoMovieEffectSample = AutoMovieEngineEffect.sample(
@@ -126,7 +125,7 @@ export function test_engine_film_effect_particle_expansion(): void {
         halfwaySize,
       ),
     );
-  for (const invalid of [0.09, 20.01, NaN, Infinity])
+  for (const invalid of [0.09, 20.01, Infinity])
     TestValidator.predicate(
       `final extent ${invalid} fails materialization`,
       throwsError((): void => {

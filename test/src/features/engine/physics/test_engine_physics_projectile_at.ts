@@ -1,4 +1,9 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieProjectile,
   IAutoMovieVector3,
@@ -86,7 +91,10 @@ export function test_engine_physics_projectile_at(): void {
     matched &&= vclose(
       AutoMovieEngineAir.projectileAt(zero, t).position,
       AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(origin, AutoMovieEngineVector3.scale(velocity, t)),
+        AutoMovieEngineVector3.add(
+          origin,
+          AutoMovieEngineVector3.scale(velocity, t),
+        ),
         AutoMovieEngineVector3.scale(AutoMovieEngineGravity.DOWN, 0.5 * t * t),
       ),
       ROUNDING,
@@ -95,20 +103,22 @@ export function test_engine_physics_projectile_at(): void {
   TestValidator.predicate("no drag is the closed form", matched);
   const radius: number = 0.093 / 2;
   const angle: number = (5 * Math.PI) / 180;
-  const shot = (drag: boolean): IAutoMovieProjectile => ({
-    origin,
-    velocity: { x: 0, y: 439 * Math.sin(angle), z: 439 * Math.cos(angle) },
-    gravity: AutoMovieEngineGravity.DOWN,
-    ...(drag
-      ? {
-          drag: {
-            coefficient: 0.47,
-            area: Math.PI * radius * radius,
-            mass: 2.72,
-          },
-        }
-      : {}),
-  });
+  function shot(drag: boolean): IAutoMovieProjectile {
+    return {
+      origin,
+      velocity: { x: 0, y: 439 * Math.sin(angle), z: 439 * Math.cos(angle) },
+      gravity: AutoMovieEngineGravity.DOWN,
+      ...(drag
+        ? {
+            drag: {
+              coefficient: 0.47,
+              area: Math.PI * radius * radius,
+              mass: 2.72,
+            },
+          }
+        : {}),
+    };
+  }
   const dragged: IAutoMovieProjectile = shot(true);
   let previous: number = Infinity;
   let slowing: boolean = true;
@@ -119,13 +129,20 @@ export function test_engine_physics_projectile_at(): void {
     slowing &&= speed < previous;
     previous = speed;
   }
-  const range = (p: IAutoMovieProjectile): number => {
+  function range(p: IAutoMovieProjectile): number {
     let t: number = 0.01;
-    while (AutoMovieEngineAir.projectileAt(p, t).position.y > 1 && t < 60) t += 0.01;
+    while (AutoMovieEngineAir.projectileAt(p, t).position.y > 1 && t < 60)
+      t += 0.01;
     return AutoMovieEngineAir.projectileAt(p, t).position.z;
-  };
-  const a: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(dragged, 1.37).position;
-  const b: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(shot(true), 1.37).position;
+  }
+  const a: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
+    dragged,
+    1.37,
+  ).position;
+  const b: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
+    shot(true),
+    1.37,
+  ).position;
   TestValidator.predicate(
     "drag slows and shortens, the same every read",
     slowing &&
@@ -150,19 +167,23 @@ export function test_engine_physics_projectile_at(): void {
     attitude: { kind: "velocity" },
   };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const turned = (t: number): number =>
-    Math.acos(
+  function turned(t: number): number {
+    return Math.acos(
       Math.max(
         -1,
         Math.min(
           1,
           AutoMovieEngineVector3.dot(
-            AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineAir.projectileAt(spun, t).rotation!, up),
+            AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineAir.projectileAt(spun, t).rotation!,
+              up,
+            ),
             up,
           ),
         ),
       ),
     );
+  }
   let sameCentre: boolean = true;
   for (let k: number = 0; k < 10; k++)
     sameCentre &&=
@@ -179,7 +200,11 @@ export function test_engine_physics_projectile_at(): void {
       Math.abs(turned(0.125) - Math.PI / 2) <= ROUNDING &&
       sameCentre &&
       AutoMovieEngineVector3.dot(
-        AutoMovieEngineQuaternion.rotateVector(state.rotation!, { x: 0, y: 0, z: 1 }),
+        AutoMovieEngineQuaternion.rotateVector(state.rotation!, {
+          x: 0,
+          y: 0,
+          z: 1,
+        }),
         AutoMovieEngineVector3.normalize(state.velocity),
       ) >=
         1 - ROUNDING,

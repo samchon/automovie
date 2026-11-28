@@ -7,8 +7,8 @@ import type { IAutoMovieMeshRayQueryOptions } from "./IAutoMovieMeshRayQueryOpti
  *
  * Supply finite three-component origin and nonzero direction in the mesh-local
  * frame. Travel is in metres along the normalized direction. The interval
- * includes both endpoints and requires a finite nonnegative minimum, defaulting
- * to zero, and a maximum at least as large. Positive infinity makes the maximum
+ * includes both endpoints and requires a nonnegative minimum, defaulting to
+ * zero, and a maximum at least as large. Positive infinity makes the maximum
  * unbounded. Exclusions address original triangle ordinals. A null answer
  * indicates no unexcluded intersection in that interval. Invalid vectors,
  * travel bounds and triangle ordinals throw before traversal. Unrepresentable

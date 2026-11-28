@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,9 +22,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -130,11 +133,11 @@ export namespace carryHang {
     // The carry's inputs at a second, which the knot course is solved from
     // once the performance is prepared (`motionHumanArmJointCourse`).
     let course: motionHumanArmJointCourse.Course | undefined;
-    const inputs = (
+    function inputs(
       t: number,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): motionHumanArmJointCourse.IInput => {
+    ): motionHumanArmJointCourse.IInput {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
         t,
         undefined,
@@ -154,10 +157,8 @@ export namespace carryHang {
 
       // The hand keeps the turn it held the prop at relative to the body,
       // so a walk that turns carries it round with the trunk.
-      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        UP,
-        posture.yaw - entryYaw,
-      );
+      const turned: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(UP, posture.yaw - entryYaw);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...posture.limbs,
       };
@@ -196,7 +197,7 @@ export namespace carryHang {
       // at the course's knots, and at every second before it is solved.
       if (course !== undefined)
         return { posture: carrying, sides, held: {}, share };
-      const swung = (): Held => {
+      function swung(): Held {
         const walked: ReturnType<typeof resolveHumanPosture> =
           resolveHumanPosture.seeded(
             body,
@@ -217,9 +218,9 @@ export namespace carryHang {
             ],
           ),
         );
-      };
+      }
       return { posture: carrying, sides, held: swung(), share };
-    };
+    }
     return {
       duration,
       events: [{ name: "settled", share: Math.min(1, SETTLE / duration) }],

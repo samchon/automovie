@@ -6,9 +6,9 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
+import { AutoMovieRenderProceduralNoiseGlsl } from "../../AutoMovieRenderProceduralNoiseGlsl";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 import { readBufferAttribute } from "../../internal/readBufferAttribute";
-import { AutoMovieRenderProceduralNoiseGlsl } from "../../AutoMovieRenderProceduralNoiseGlsl";
 
 /*
  * Wear one geometry and material pair: measure the geometry's feature edges at
@@ -37,15 +37,11 @@ import { AutoMovieRenderProceduralNoiseGlsl } from "../../AutoMovieRenderProcedu
  * Returns: The non-indexed worn geometry and the edge texture; the caller owns
  * both and disposes them with the part.
  */
-export const applyMaterialWear: (
+export function applyMaterialWear(
   geometry: THREE.BufferGeometry,
   material: THREE.MeshStandardMaterial,
   wear: IAutoMovieMaterialWear,
-) => { geometry: THREE.BufferGeometry; texture: THREE.DataTexture } = (
-  geometry: THREE.BufferGeometry,
-  material: THREE.MeshStandardMaterial,
-  wear: IAutoMovieMaterialWear,
-): { geometry: THREE.BufferGeometry; texture: THREE.DataTexture } => {
+): IApplyMaterialWearResult {
   const position: THREE.BufferAttribute = readBufferAttribute(
     geometry,
     "position",
@@ -124,15 +120,13 @@ export const applyMaterialWear: (
     uniforms[`${prefix}Width`] = { value: layer.width };
     uniforms[`${prefix}Amount`] = { value: layer.amount };
   }
-  const weight: (name: "edge" | "grime") => string = (
-    name: "edge" | "grime",
-  ): string => {
+  function weight(name: "edge" | "grime"): string {
     const prefix: string = name === "edge" ? "uWearEdge" : "uWearGrime";
     const distance: string = name === "edge" ? "d.x" : "d.y";
     return wear[name] === undefined
       ? "0.0"
       : `smoothstep( 1.0 - ${prefix}Amount, 1.0, clamp( 1.0 - ${distance} / ${prefix}Width, 0.0, 1.0 ) ) * ( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, vWearPoint / ${prefix}Width ) )`;
-  };
+  }
   material.userData.wear = wear;
   AutoMovieRenderMaterial.addShaderPatch(material, {
     key: `automovie-wear-${wear.edge === undefined ? "" : "e"}${wear.grime === undefined ? "" : "g"}`,
@@ -246,9 +240,14 @@ export const applyMaterialWear: (
     },
   });
   return { geometry: worn, texture };
-};
+}
 
 /*
  * Texels per row of the feature edge texture.
  */
 const ROW: number = 1024;
+
+interface IApplyMaterialWearResult {
+  geometry: THREE.BufferGeometry;
+  texture: THREE.DataTexture;
+}

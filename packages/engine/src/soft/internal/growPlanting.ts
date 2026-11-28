@@ -37,12 +37,12 @@ export function growPlanting(
    * Clamp this admitted level growth law to the normalized extension interval
    * using the recipe-wide positive span.
    */
-  const extension: (level: number) => number = (level: number): number => {
+  function extension(level: number): number {
     const raw: number =
       (domain.growth.stage - domain.growth.onset * level) / span;
     if (raw <= 0) return 0;
     return raw >= 1 ? 1 : raw;
-  };
+  }
 
   /*
    * Emit one recipe-local branch, its leaf occurrences and surviving children
@@ -50,30 +50,12 @@ export function growPlanting(
    * publication.
    */
 
-  const emit: (props: {
-    id: string;
-    parent: string | null;
-    level: number;
-    key: number;
-    base: IAutoMovieVector3;
-    axis: IAutoMovieVector3;
-    fullLength: number;
-    radiusStart: number;
-  }) => void = (props: {
-    id: string;
-    parent: string | null;
-    level: number;
-    key: number;
-    base: IAutoMovieVector3;
-    axis: IAutoMovieVector3;
-    fullLength: number;
-    radiusStart: number;
-  }): void => {
+  function emit(props: IGrowPlantingEmitProps): void {
     const reach: number = extension(props.level);
     if (reach === 0) return;
     if (plantingContainsPoint(domain.pruning, props.base) === false) return;
     const length: number = props.fullLength * reach;
-    const tip: { x: number; y: number; z: number } = {
+    const tip: IGrowPlantingTip = {
       x: props.base.x + props.axis.x * length,
       y: props.base.y + props.axis.y * length,
       z: props.base.z + props.axis.z * length,
@@ -84,7 +66,7 @@ export function growPlanting(
       props.axis,
       length,
     );
-    const end: { x: number; y: number; z: number } =
+    const end: IGrowPlantingEnd =
       cut === null
         ? tip
         : {
@@ -144,7 +126,7 @@ export function growPlanting(
         });
       },
     );
-  };
+  }
 
   const trunkKey: number = mixSeed(domain.seed, SALT_TRUNK);
   emit({
@@ -188,25 +170,7 @@ const SALT_LEAF_ROLL: number = 0x726f6c6c;
  * for more blades than the recipe allows, and a cap only checked afterwards
  * would be a cap the machine has to exhaust itself reaching.
  */
-const bearLeaves: (props: {
-  domain: IAutoMoviePlantingDomain;
-  branch: string;
-  level: number;
-  key: number;
-  base: IAutoMovieVector3;
-  axis: IAutoMovieVector3;
-  length: number;
-  leaves: IAutoMoviePlantingLeaf[];
-}) => void = (props: {
-  domain: IAutoMoviePlantingDomain;
-  branch: string;
-  level: number;
-  key: number;
-  base: IAutoMovieVector3;
-  axis: IAutoMovieVector3;
-  length: number;
-  leaves: IAutoMoviePlantingLeaf[];
-}): void => {
+function bearLeaves(props: IBearLeavesProps): void {
   const foliage: IAutoMoviePlantingFoliage | null = props.domain.foliage;
   if (foliage === null || props.level < foliage.minLevel) return;
   const count: number = Math.floor(foliage.density * props.length);
@@ -247,24 +211,18 @@ const bearLeaves: (props: {
       },
     });
   }
-};
+}
 
 /*
  * The world axis one child grows along.
  */
-const childAxis: (
+function childAxis(
   domain: IAutoMoviePlantingDomain,
   parent: IAutoMovieVector3,
   local: IAutoMovieVector3,
   key: number,
-) => IAutoMovieVector3 = (
-  domain: IAutoMoviePlantingDomain,
-  parent: IAutoMovieVector3,
-  local: IAutoMovieVector3,
-  key: number,
-): IAutoMovieVector3 => {
-  const frame: { u: IAutoMovieVector3; v: IAutoMovieVector3 } =
-    perpendicularFrame(parent);
+): IAutoMovieVector3 {
+  const frame: IChildAxisFrame = perpendicularFrame(parent);
   const directed: IAutoMovieVector3 = unitOr(
     {
       x: frame.u.x * local.x + parent.x * local.y + frame.v.x * local.z,
@@ -299,7 +257,7 @@ const childAxis: (
     },
     bent,
   );
-};
+}
 
 /*
  * A deterministic orthonormal pair perpendicular to one unit axis.
@@ -309,12 +267,9 @@ const childAxis: (
  * the signed frame remains deterministic across all unit directions; its sign
  * branch is not globally continuous.
  */
-const perpendicularFrame: (axis: IAutoMovieVector3) => {
-  u: IAutoMovieVector3;
-  v: IAutoMovieVector3;
-} = (
+function perpendicularFrame(
   axis: IAutoMovieVector3,
-): { u: IAutoMovieVector3; v: IAutoMovieVector3 } => {
+): IPerpendicularFrameResult {
   const sign: number = axis.z >= 0 ? 1 : -1;
   const a: number = -1 / (sign + axis.z);
   const b: number = axis.x * axis.y * a;
@@ -326,16 +281,12 @@ const perpendicularFrame: (axis: IAutoMovieVector3) => {
     },
     v: { x: b, y: sign + axis.y * axis.y * a, z: -axis.y },
   };
-};
+}
 
 /*
  * The shortest-arc rotation carrying `+y` onto one unit direction.
  */
-const shortestArcFromUp: (
-  direction: IAutoMovieVector3,
-) => IAutoMovieQuaternion = (
-  direction: IAutoMovieVector3,
-): IAutoMovieQuaternion => {
+function shortestArcFromUp(direction: IAutoMovieVector3): IAutoMovieQuaternion {
   const x: number = direction.z;
   const z: number = -direction.x;
   const w: number = 1 + direction.y;
@@ -345,38 +296,75 @@ const shortestArcFromUp: (
   // happened to produce.
   if (length === 0) return { x: 1, y: 0, z: 0, w: 0 };
   return { x: x / length, y: 0, z: z / length, w: w / length };
-};
+}
 
 /*
  * One symmetric multiplicative jitter in `[1 − amount, 1 + amount)`.
  */
-const jitter: (
-  seed: number,
-  key: number,
-  salt: number,
-  amount: number,
-  index?: number,
-) => number = (
+function jitter(
   seed: number,
   key: number,
   salt: number,
   amount: number,
   index: number = 0,
-): number => 1 + amount * (2 * seededValue(seed, key, salt, index) - 1);
+): number {
+  return 1 + amount * (2 * seededValue(seed, key, salt, index) - 1);
+}
 
 /*
  * A unit vector, or the stated fallback when the input has no length.
  */
-const unitOr: (
+function unitOr(
   value: IAutoMovieVector3,
   fallback: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  value: IAutoMovieVector3,
-  fallback: IAutoMovieVector3,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   const length: number = Math.sqrt(
     value.x * value.x + value.y * value.y + value.z * value.z,
   );
   if (length === 0) return fallback;
   return { x: value.x / length, y: value.y / length, z: value.z / length };
-};
+}
+
+interface IGrowPlantingEmitProps {
+  id: string;
+  parent: string | null;
+  level: number;
+  key: number;
+  base: IAutoMovieVector3;
+  axis: IAutoMovieVector3;
+  fullLength: number;
+  radiusStart: number;
+}
+
+interface IGrowPlantingTip {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IGrowPlantingEnd {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IBearLeavesProps {
+  domain: IAutoMoviePlantingDomain;
+  branch: string;
+  level: number;
+  key: number;
+  base: IAutoMovieVector3;
+  axis: IAutoMovieVector3;
+  length: number;
+  leaves: IAutoMoviePlantingLeaf[];
+}
+
+interface IChildAxisFrame {
+  u: IAutoMovieVector3;
+  v: IAutoMovieVector3;
+}
+
+interface IPerpendicularFrameResult {
+  u: IAutoMovieVector3;
+  v: IAutoMovieVector3;
+}

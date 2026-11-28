@@ -5,8 +5,9 @@
 // captureRegion/CaptureRegionMathTools.java l.17-102.
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
-
-/** The capture region's reachable region and constants.
+/**
+ * The capture region's reachable region and constants.
+ *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/captureRegion/OneStepCaptureRegionCalculator.java
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/captureRegion/CaptureRegionMathTools.java
  */
@@ -14,16 +15,16 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   /**
    * The one-step capture region of a support foot: where a swing foot can land
    * within its reach so that the capture point, diverging about the support
-   * foot's centre of pressure for the swing time left, lies inside it (Koolen et
-   * al. 2012, "Capturability-based analysis and control of legged locomotion,
-   * Part 2"; IHMC 201903).
+   * foot's centre of pressure for the swing time left, lies inside it (Koolen
+   * et al. 2012, "Capturability-based analysis and control of legged
+   * locomotion, Part 2"; IHMC 201903).
    *
-   * Everything is in the support sole's horizontal frame, x forward and y to the
-   * left (`AutoMovieEnginePhysicalPlanarPolygon`):
+   * Everything is in the support sole's horizontal frame, x forward and y to
+   * the left (`AutoMovieEnginePhysicalPlanarPolygon`):
    *
-   * 1. The support foot's vertices the capture point sees are the extreme centres of
-   *    pressure; with the capture point inside the foot the region is the whole
-   *    reachable region.
+   * 1. The support foot's vertices the capture point sees are the extreme centres
+   *    of pressure; with the capture point inside the foot the region is the
+   *    whole reachable region.
    * 2. From each extreme the capture point is predicted after the time left, cop +
    *    (xi - cop) e^(omega t), and the ray on from it away from that extreme is
    *    cut by a circle about the foot's centroid of `APPROXIMATION_MULTIPLIER`
@@ -58,8 +59,8 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
 
   /**
    * The capture region before the reachable cut (l.165-218): the hull of each
-   * visible support vertex's predicted capture point and its ray's point on
-   * the far circle, with the circle's points between the first and last rays.
+   * visible support vertex's predicted capture point and its ray's point on the
+   * far circle, with the circle's points between the first and last rays.
    *
    * @param input The swing time left, seconds, the capture point, the
    *   pendulum's rate, per second, the support's clockwise outline, and the
@@ -68,13 +69,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    *   support, so every reachable point captures; empty when a ray misses the
    *   circle.
    */
-  export function raw(input: {
-    remaining: number;
-    capture: Polygon.IPoint;
-    omega: number;
-    foot: readonly Polygon.IPoint[];
-    range: number;
-  }): Polygon.IPoint[] | undefined {
+  export function raw(input: IRawInput): Polygon.IPoint[] | undefined {
     return rawRegion(input);
   }
 
@@ -109,25 +104,26 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     points.push({ x: 0, y: (sign * footWidth) / 2 });
     return Polygon.hull(points);
   }
+
+  /** The `input` argument of `raw`. */
+  export interface IRawInput {
+    remaining: number;
+    capture: Polygon.IPoint;
+    omega: number;
+    foot: readonly Polygon.IPoint[];
+    range: number;
+  }
 }
 
-function computeRegion(input: {
-  support: "left" | "right";
-  remaining: number;
-  capture: Polygon.IPoint;
-  omega: number;
-  foot: readonly Polygon.IPoint[];
-  footWidth: number;
-  range: number;
-}): Polygon.IPoint[] {
-  const reachable: Polygon.IPoint[] = AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
-    input.support,
-    input.footWidth,
-    input.range,
-  );
-  const raw: Polygon.IPoint[] | undefined = AutoMovieEnginePhysicalOneStepCaptureRegion.raw(
-    input,
-  );
+function computeRegion(input: IComputeRegionInput): Polygon.IPoint[] {
+  const reachable: Polygon.IPoint[] =
+    AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
+      input.support,
+      input.footWidth,
+      input.range,
+    );
+  const raw: Polygon.IPoint[] | undefined =
+    AutoMovieEnginePhysicalOneStepCaptureRegion.raw(input);
   if (raw === undefined) return reachable;
   if (raw.length === 0) return [];
 
@@ -141,13 +137,7 @@ function computeRegion(input: {
  * capture point lies inside the support (l.165-175), empty when a ray misses
  * the circle.
  */
-function rawRegion(input: {
-  remaining: number;
-  capture: Polygon.IPoint;
-  omega: number;
-  foot: readonly Polygon.IPoint[];
-  range: number;
-}): Polygon.IPoint[] | undefined {
+function rawRegion(input: IRawRegionInput): Polygon.IPoint[] | undefined {
   // 1. The capture point inside the support foot: the whole reachable region
   // (l.165-175).
   const remaining: number = Math.max(0, input.remaining);
@@ -161,7 +151,8 @@ function rawRegion(input: {
   // 2. Each extreme's predicted capture point and its ray's point on the
   // far circle (l.177-209; CaptureRegionMathTools l.17-71).
   const radius: number =
-    AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER * input.range;
+    AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER *
+    input.range;
   const raw: Polygon.IPoint[] = [];
   let first: Polygon.IPoint = { x: 0, y: 0 };
   let last: Polygon.IPoint = { x: 0, y: 0 };
@@ -205,7 +196,8 @@ function rawRegion(input: {
     i++
   ) {
     const alpha: number =
-      (i + 1) / (AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS + 1);
+      (i + 1) /
+      (AutoMovieEnginePhysicalOneStepCaptureRegion.KINEMATIC_LIMIT_POINTS + 1);
     const angle: number = between * alpha;
     const cos: number = Math.cos(angle);
     const sin: number = Math.sin(angle);
@@ -237,4 +229,22 @@ function ray(
   if (discriminant < 0) return undefined;
   const l: number = (-qb + Math.sqrt(discriminant)) / (2 * qa);
   return { x: b.x + l * v.x, y: b.y + l * v.y };
+}
+
+interface IComputeRegionInput {
+  support: "left" | "right";
+  remaining: number;
+  capture: Polygon.IPoint;
+  omega: number;
+  foot: readonly Polygon.IPoint[];
+  footWidth: number;
+  range: number;
+}
+
+interface IRawRegionInput {
+  remaining: number;
+  capture: Polygon.IPoint;
+  omega: number;
+  foot: readonly Polygon.IPoint[];
+  range: number;
 }

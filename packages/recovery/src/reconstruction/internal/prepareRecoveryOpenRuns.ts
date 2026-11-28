@@ -1,4 +1,8 @@
-import type { IAutoMovieRecoveryOpenRunsPreparationOperation } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryLocalContinuationPreparation,
+  IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryOpenContinuation,
+} from "@automovie/interface";
 
 import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinuation";
 
@@ -7,13 +11,13 @@ import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinua
  * to the public ordinary-run result.
  */
 export function prepareRecoveryOpenRuns(
-  bundle: Parameters<IAutoMovieRecoveryOpenRunsPreparationOperation.Operation>[0],
-  graph: Parameters<IAutoMovieRecoveryOpenRunsPreparationOperation.Operation>[1],
-  operator: Parameters<IAutoMovieRecoveryOpenRunsPreparationOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryOpenRunsPreparationOperation.Operation> {
+  bundle: IAutoMovieRecoveryMeshSections,
+  graph: IAutoMovieRecoveryOpenContinuation,
+  operator: "quadratic" | "ruled",
+): IRecoveryOpenRuns {
   if (
     (operator !== "quadratic" && operator !== "ruled") ||
-    !(bundle.policy.toleranceMm > 0)
+    bundle.policy.toleranceMm <= 0
   )
     throw new Error(
       "Explicit interpolation and a positive physical approximation budget required",
@@ -24,7 +28,7 @@ export function prepareRecoveryOpenRuns(
     pairs,
     unsupportedGroups,
     unsupportedGroupsWithOpenArcs,
-  }: ReturnType<typeof prepareRecoveryLocalContinuation> =
+  }: IAutoMovieRecoveryLocalContinuationPreparation.IResult =
     prepareRecoveryLocalContinuation(bundle, graph);
   return {
     outgoing,
@@ -34,3 +38,8 @@ export function prepareRecoveryOpenRuns(
     unsupportedGroupsWithOpenArcs,
   };
 }
+
+type IRecoveryOpenRuns = Omit<
+  IAutoMovieRecoveryLocalContinuationPreparation.IResult,
+  "key"
+>;

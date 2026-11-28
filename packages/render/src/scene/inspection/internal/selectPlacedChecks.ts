@@ -1,19 +1,23 @@
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../IAutoMovieRenderSelectPlacedChecksProps";
-import type { IAutoMovieRenderSelectPlacedChecksRule } from "../../IAutoMovieRenderSelectPlacedChecksRule";
-import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../IAutoMovieRenderSelectPlacedChecksSupportPhase";
-import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../IAutoMovieRenderSelectPlacedChecksGripWindow";
-import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../IAutoMovieRenderSelectPlacedChecksCustody";
-import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../IAutoMovieRenderSelectPlacedChecksContinuity";
-import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../IAutoMovieRenderSelectPlacedChecksTrack";
-import { AutoMovieEngineFilm, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMoviePlacedContinuity,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import type { Object3D } from "three";
 
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../IAutoMovieRenderSelectPlacedChecksCustody";
+import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../IAutoMovieRenderSelectPlacedChecksGripWindow";
+import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../IAutoMovieRenderSelectPlacedChecksProps";
+import type { IAutoMovieRenderSelectPlacedChecksRule } from "../../IAutoMovieRenderSelectPlacedChecksRule";
+import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../IAutoMovieRenderSelectPlacedChecksSupportPhase";
+import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../IAutoMovieRenderSelectPlacedChecksTrack";
 
 /*
  * Select the production's declared checks active at one placed sample, for
@@ -80,10 +84,7 @@ export function selectPlacedChecks(
         sample: {
           hand: window.hand,
           prop: window.prop,
-          expected:
-            typeof window.expected === "function"
-              ? window.expected(seconds)
-              : window.expected,
+          expected: readGripExpected(window.expected, seconds),
         },
       },
     });
@@ -118,23 +119,29 @@ export function selectPlacedChecks(
 }
 type ICheck = IAutoMovieRenderObservePlacedSceneCheck;
 type IObservation = Exclude<
-  Extract<
-    IAutoMoviePlacedContinuity.IProps,
-    { kind: "transform" }
-  >["observation"],
+  IAutoMoviePlacedContinuity.ITransformProps["observation"],
   undefined
 >;
-type IScheduleEntry = IAutoMovieRenderSelectPlacedChecksCustody["schedule"][number];
+type IScheduleEntry =
+  IAutoMovieRenderSelectPlacedChecksCustody["schedule"][number];
 
 type IEnvelope = Pick<ICheck, "key" | "required" | "paths" | "observedContact">;
 
 /*
+ * The expected hand-relative frame at one film second; a sampled law is read
+ * only for the second actually checked.
+ */
+function readGripExpected(
+  value: IAutoMovieRenderSelectPlacedChecksGripWindow.Expected,
+  seconds: number,
+): IAutoMovieRigidTransform {
+  return value.type === "static" ? value.transform : value.sample(seconds);
+}
+
+/*
  * Whether a half-open window owns the film second.
  */
-function contains(
-  window: { readonly from: number; readonly to: number },
-  seconds: number,
-): boolean {
+function contains(window: IContainsWindow, seconds: number): boolean {
   return window.from <= seconds && seconds < window.to;
 }
 
@@ -194,8 +201,8 @@ function trackChecks(
   const frame: number | undefined = props.time.outputFrame;
   const before: number =
     frame === undefined ? after - 1 / props.fps : (frame - 1) / props.fps;
-  const classify = (from: number): IAutoMovieClassifyPlaybackBoundary.IResult =>
-    AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
+  function classify(from: number): IAutoMovieClassifyPlaybackBoundary.IResult {
+    return AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
       sequence: continuity.sequence,
       timeline: continuity.timeline,
       before: from,
@@ -204,12 +211,12 @@ function trackChecks(
         ? {}
         : { discontinuities: continuity.discontinuities }),
     });
+  }
   const base: IEnvelope = envelope(track, after);
   const live: IAutoMovieClassifyPlaybackBoundary.IResult = classify(after);
-  const current: IObservation | null | undefined =
-    live.boundary === "unavailable"
-      ? undefined
-      : track.observe(live.after.shot, live.after.seconds);
+  const current: IObservation | null | undefined = !live.success
+    ? undefined
+    : track.observe(live.after.shot, live.after.seconds);
   if (current === null) return [];
   const checks: ICheck[] = [
     {
@@ -225,17 +232,23 @@ function trackChecks(
     current,
     track.path,
   );
-  if (!(before >= 0) || incoming === undefined) return checks;
+  if (before < 0 || incoming === undefined) return checks;
 
   const edge: IAutoMovieClassifyPlaybackBoundary.IResult = classify(before);
-  const step: { readonly kind: "step"; readonly path: string } = {
+  const step: ITrackChecksStep = {
     kind: "step",
     path: track.path,
   };
-  if (edge.boundary !== "continuous")
+  if (!edge.success || edge.boundary !== "continuous")
     return [
       ...checks,
-      { ...base, input: { ...step, boundary: edge.boundary } },
+      {
+        ...base,
+        input: {
+          ...step,
+          boundary: edge.success ? edge.boundary : "unavailable",
+        },
+      },
     ];
   const previous: IObservation | null | undefined = track.observe(
     edge.before.shot,
@@ -248,8 +261,10 @@ function trackChecks(
   );
   if (previous !== undefined && outgoing === undefined) return checks;
   const elapsed: number = Math.abs(edge.after.seconds - edge.before.seconds);
-  const tolerance: { readonly distance: number; readonly angle: number } =
-    track.tolerance ?? { distance: 0, angle: 0 };
+  const tolerance: ITrackChecksTolerance = track.tolerance ?? {
+    distance: 0,
+    angle: 0,
+  };
   return [
     ...checks,
     {
@@ -292,7 +307,22 @@ function admitted(
       path,
       observation,
     });
-  return result.status === "checked" && result.violations.length === 0
+  return result.success && result.violations.length === 0
     ? observation.transform
     : undefined;
+}
+
+interface IContainsWindow {
+  readonly from: number;
+  readonly to: number;
+}
+
+interface ITrackChecksStep {
+  readonly kind: "step";
+  readonly path: string;
+}
+
+interface ITrackChecksTolerance {
+  readonly distance: number;
+  readonly angle: number;
 }

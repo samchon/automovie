@@ -22,7 +22,7 @@ import { overflowsBinary64 } from "./overflowsBinary64";
  * Rotation admission uses the engine's existing 1e-6 unit-norm rule. Admitted
  * rotations are normalized into private copies for the logarithm. A computed
  * relative quaternion with exactly zero scalar component refuses because its
- * half-turn has two equally short axes. Nonpositive/nonfinite time, invalid
+ * half-turn has two equally short axes. Nonpositive time, invalid
  * components or unrepresentable arithmetic throw RangeError without changing
  * either input. Scale is outside this rigid frame observation; a deforming
  * point needs its own actual point samples.
@@ -33,15 +33,16 @@ export function rigidTransformVelocity(
   elapsedSeconds: number,
 ): IAutoMovieRigidTransformVelocity.IResult {
   if (elapsedSeconds <= 0)
-    throw new RangeError("Rigid velocity requires positive finite seconds");
+    throw new RangeError("Rigid velocity requires positive seconds");
 
-  const admission: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const admission: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   for (const frame of [previous, current]) {
     admission.unitQuaternion("rotation", frame.rotation, "WORLD rotation");
   }
   if (admission.items.length !== 0)
     throw new RangeError(
-      "Rigid velocity requires finite translations and unit rotations",
+      "Rigid velocity requires translations and unit rotations",
     );
 
   // Left composition expresses the logarithm about WORLD axes, not old local axes.

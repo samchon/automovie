@@ -83,15 +83,7 @@ export interface IAutoMovieMotionHumanContactWindow {
   inHand?(
     share: number,
     grip?: IAutoMovieRigidTransform,
-  ): {
-    /** Prop displacement in the holding hand's frame, metres; zero at share 0. */
-    position: IAutoMovieVector3;
-    /**
-     * Prop rotation in the holding hand's frame, unit quaternion; identity at
-     * share 0.
-     */
-    rotation: IAutoMovieQuaternion;
-  };
+  ): IAutoMovieMotionHumanContactWindow.IInHandResult;
 
   /**
    * The surface region of the body that touches, when the window names it more
@@ -153,7 +145,24 @@ export namespace IAutoMovieMotionHumanContactWindow {
    * foot's rest frame relative to its ankle joint, metres, as a leg goal's
    * `contact` names it (`IAutoMovieHumanLimbGoal.contact`).
    */
-  export type Socket = IAutoMovieMotionHumanFoot.Socket | IAutoMovieVector3;
+  export type Socket =
+    | SocketSelection
+    | IAutoMovieMotionHumanFoot.Socket
+    | ISavedSocketPoint;
+
+  export type SocketSelection = INamedSocket | ISocketPoint;
+
+  export interface INamedSocket extends ISocketSelection {
+    type: "named";
+    name: IAutoMovieMotionHumanFoot.Socket;
+    point?: never;
+  }
+
+  export interface ISocketPoint extends ISocketSelection {
+    type: "point";
+    point: IAutoMovieVector3;
+    name?: never;
+  }
 
   /**
    * The frame a contact bears on: the ground, a prop subject, a person's
@@ -161,41 +170,40 @@ export namespace IAutoMovieMotionHumanContactWindow {
    * self-hug's forearm on the other forearm), where a region's point and frame
    * would not say which part of the segment it lies on.
    */
-  export type Support =
-    | IGround
-    | {
-        /** Support discriminant: ground, prop or another person. */
-        kind: "prop";
-        /** Whether this grip transports the whole prop. Defaults to true. */
-        carries?: boolean;
-        /** Scene subject id of the supporting prop or person. */
-        subject: string;
-        /**
-         * The prop's named point whose frame bears the contact, for a contact
-         * on a moving part (a pedal on its crank, a tread's plate); the whole
-         * prop's frame when absent.
-         */
-        point?: string;
-      }
-    | {
-        /** Support discriminant: ground, prop or another person. */
-        kind: "person";
-        /** Scene subject id of the supporting prop or person. */
-        subject: string;
-        /** Supporting person's named body region. */
-        region: AutoMovieHumanoidRegion;
-      }
-    | {
-        /** Support discriminant: ground, prop or another person. */
-        kind: "person";
-        /** Scene subject id of the supporting prop or person. */
-        subject: string;
-        /**
-         * Supporting person's bone when the contact is specified by bone rather
-         * than region.
-         */
-        bone: AutoMovieHumanoidBone;
-      };
+  export type Support = IGround | IPropSupport | PersonSupport;
+
+  export interface IPropSupport {
+    /** Support discriminant: ground, prop or another person. */
+    kind: "prop";
+    /** Whether this grip transports the whole prop. Defaults to true. */
+    carries?: boolean;
+    /** Scene subject id of the supporting prop. */
+    subject: string;
+    /**
+     * The prop's named point whose frame bears the contact, for a contact on a
+     * moving part (a pedal on its crank, a tread's plate); the whole prop's
+     * frame when absent.
+     */
+    point?: string;
+  }
+
+  export type PersonSupport =
+    | IPersonBone
+    | IPersonRegion
+    | ISavedPersonBone
+    | ISavedPersonRegion;
+
+  export interface IPersonBone extends IPersonSupport {
+    type: "bone";
+    bone: AutoMovieHumanoidBone;
+    region?: never;
+  }
+
+  export interface IPersonRegion extends IPersonSupport {
+    type: "region";
+    region: AutoMovieHumanoidRegion;
+    bone?: never;
+  }
 
   /** A stationary horizontal surface, such as the floor or a stair tread. */
   export interface IGround {
@@ -203,5 +211,41 @@ export namespace IAutoMovieMotionHumanContactWindow {
     kind: "ground";
     /** The surface's world height in metres. Defaults to the world floor. */
     height?: number;
+  }
+
+  /** The result of `IAutoMovieMotionHumanContactWindow.inHand`. */
+  export interface IInHandResult {
+    /** Prop displacement in the holding hand's frame, metres; zero at share 0. */
+    position: IAutoMovieVector3;
+    /**
+     * Prop rotation in the holding hand's frame, unit quaternion; identity at
+     * share 0.
+     */
+    rotation: IAutoMovieQuaternion;
+  }
+
+  interface ISocketSelection {
+    x?: never;
+    y?: never;
+    z?: never;
+  }
+
+  interface ISavedSocketPoint extends IAutoMovieVector3 {
+    type?: never;
+    name?: never;
+    point?: never;
+  }
+
+  interface IPersonSupport {
+    kind: "person";
+    subject: string;
+  }
+
+  interface ISavedPersonBone extends Omit<IPersonBone, "type"> {
+    type?: never;
+  }
+
+  interface ISavedPersonRegion extends Omit<IPersonRegion, "type"> {
+    type?: never;
   }
 }

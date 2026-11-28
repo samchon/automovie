@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { PrepareQuadrupedPose } from "./PrepareQuadrupedPose";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";

@@ -64,7 +64,7 @@ export interface IAutoMovieSweepSurface {
    * @param loop Outer loop 0 or a hole index; omitted, 0
    * @returns Unscaled section-plane coordinates in metres; parameter
    *   correspondence may pass through its origin
-   * @throws Error for an unknown loop or a non-finite generated shape
+   * @throws Error for an unknown loop or a generated shape that overflows
    */
   shape(u: number, v: number, loop?: number): IAutoMovieSweepSection.IPoint;
 
@@ -76,7 +76,7 @@ export interface IAutoMovieSweepSurface {
    * @param v Round the loop
    * @param loop 0 for the section, `k` for hole `k - 1`; omitted, 0
    * @returns Metres along the plane's first and second axes
-   * @throws Error for a non-finite scaled result or a nonzero section point
+   * @throws Error for a scaled result that overflows or a nonzero section point
    *   lost to arithmetic underflow
    */
   section(u: number, v: number, loop?: number): IAutoMovieSweepSection.IPoint;

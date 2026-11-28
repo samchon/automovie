@@ -5,19 +5,19 @@ import { TestValidator } from "@nestia/e2e";
 import { createDialogueReceiptFixture } from "../../internal/createDialogueReceiptFixture";
 
 /**
- * `AutoMovieRenderAudio.mixFilmSound` mixes a line and a cue into a WAVE master, binding
- * every input into its fingerprint.
+ * `AutoMovieRenderAudio.mixFilmSound` mixes a line and a cue into a WAVE
+ * master, binding every input into its fingerprint.
  *
  * Scenarios:
  *
- * 1. One spoken line of half a second at frame 0 and one effects cue of a
- *    second at frame 24, in a film of 48 frames at 24 per second, mix into a
- *    plan of that line, ending at frame 12, and that cue, and a 16-bit stereo
- *    WAVE of two seconds that is not silent.
- * 2. Mixing the same inputs again gives the same fingerprint and digest; a
- *    changed cue asset changes the fingerprint.
- * 3. A line id declared twice, a line that speaks past the film's end and an
- *    asset that cannot be read are refused.
+ * 1. One spoken line of half a second at frame 0 and one effects cue of a second
+ *    at frame 24, in a film of 48 frames at 24 per second, mix into a plan of
+ *    that line, ending at frame 12, and that cue, and a 16-bit stereo WAVE of
+ *    two seconds that is not silent.
+ * 2. Mixing the same inputs again gives the same fingerprint and digest; a changed
+ *    cue asset changes the fingerprint.
+ * 3. A line id declared twice, a line that speaks past the film's end and an asset
+ *    that cannot be read are refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Combines dialogue and an effects cue in two seconds of stereo WAVE and binds asset bytes into the fingerprint.
  * @evidence contracts/development/testing.md#behavioral-verification Calls sound mixing with one line and one cue, repeats with the same and changed bytes, and supplies duplicate, late and unreadable inputs.
@@ -49,22 +49,24 @@ export async function test_render_audio_mix_film_sound_line_and_cue(): Promise<v
     ["cue.wav", cue.pcm],
     ["line.wav", line.pcm],
   ]);
-  const read = async (path: string): Promise<Uint8Array> => {
+  async function read(path: string): Promise<Uint8Array> {
     const bytes: Uint8Array | undefined = files.get(path);
     if (bytes === undefined) throw new Error(`no ${path}`);
     return bytes;
-  };
-  const dialogue = (
+  }
+  function dialogue(
     id: string,
     startFrame: number,
-  ): IAutoMovieFilmSound["lines"][number] => ({
-    id,
-    text: "hello",
-    language: "en",
-    startFrame,
-    pcm: "l1.pcm",
-    receipt: "l1.json",
-  });
+  ): IAutoMovieFilmSound["lines"][number] {
+    return {
+      id,
+      text: "hello",
+      language: "en",
+      startFrame,
+      pcm: "l1.pcm",
+      receipt: "l1.json",
+    };
+  }
   const effect: IAutoMovieFilmSound["cues"][number] = {
     id: "door",
     asset: "cue.wav",
@@ -77,11 +79,11 @@ export async function test_render_audio_mix_film_sound_line_and_cue(): Promise<v
     fadeOutFrames: 0,
     bus: "effects",
   };
-  const mix = (
+  function mix(
     patch: Partial<IAutoMovieFilmSound> = {},
     reader: (path: string) => Promise<Uint8Array> = read,
-  ) =>
-    AutoMovieRenderAudio.mixFilmSound({
+  ) {
+    return AutoMovieRenderAudio.mixFilmSound({
       sound: {
         lines: [dialogue("l1", 0)],
         cues: [effect],
@@ -92,6 +94,7 @@ export async function test_render_audio_mix_film_sound_line_and_cue(): Promise<v
       totalFrames: 48,
       read: reader,
     });
+  }
 
   const first = await mix();
   TestValidator.equals(

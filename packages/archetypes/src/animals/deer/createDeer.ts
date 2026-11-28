@@ -1,16 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeRefusal,
-} from "../../core/index";
-import { AutoMovieArchetypeDeer } from "../AutoMovieArchetypeDeer";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeDeer } from "../AutoMovieArchetypeDeer";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../AutoMovieArchetypeQuadrupedHeadAttachment";
+import { DeerRecipe } from "../internal/DeerRecipe";
+import { createCohortQuadruped } from "../quadruped/createCohortQuadruped";
 import { DeerCohorts } from "./DeerCohorts";
 import { buildDeerBody } from "./buildDeerBody";
-import { createCohortQuadruped } from "../quadruped/createCohortQuadruped";
 
 /*
  * A coarse adult Boso sika reference with sex-matched controls and male
@@ -83,8 +82,7 @@ export function createDeer(
         return;
       }
       if (params.antlers === false) return;
-      const a: typeof AutoMovieArchetypeDeer.ANTLERS =
-        AutoMovieArchetypeDeer.ANTLERS;
+      const a: typeof AutoMovieArchetypeDeer.ANTLERS = DeerRecipe.ANTLERS;
       const radius: number = (a.baseLong + a.baseShort) / 4;
       const base: IAutoMovieVector3 =
         AutoMovieArchetypeQuadrupedHeadAttachment.attach(
@@ -98,11 +96,13 @@ export function createDeer(
         );
       const root: number = base.x - rig.poll.x;
       const lateral: number = a.tipWidth / 2 - root;
-      const rise: number = Math.sqrt(a.curve * a.curve - lateral * lateral);
-      if (!(rise > 0))
+      // A tip spacing wider than the beam leaves it no rise.
+      const riseSquared: number = a.curve * a.curve - lateral * lateral;
+      if (riseSquared <= 0)
         throw new RangeError(
           "The seated antler must preserve a positive beam rise at its declared length and tip spacing",
         );
+      const rise: number = Math.sqrt(riseSquared);
       return (
         builder: AutoMovieArchetypeBuilder<
           createCohortQuadruped.Affordance,
@@ -124,20 +124,14 @@ export function createDeer(
             },
             { color: "#b2a184" },
           );
-          for (
-            let i: number = 1;
-            i <= AutoMovieArchetypeDeer.CONSTRUCTION.tines;
-            i++
-          ) {
-            const share: number =
-              i / (AutoMovieArchetypeDeer.CONSTRUCTION.tines + 1);
+          for (let i: number = 1; i <= DeerRecipe.CONSTRUCTION.tines; i++) {
+            const share: number = i / (DeerRecipe.CONSTRUCTION.tines + 1);
             const startX: number = rig.poll.x + sign * (root + lateral * share);
             const startY: number = base.y + rise * share;
-            const length: number =
-              a.curve * AutoMovieArchetypeDeer.CONSTRUCTION.tineLength;
+            const length: number = a.curve * DeerRecipe.CONSTRUCTION.tineLength;
             builder.rod(
               `${side}AntlerTine${i}`,
-              radius * AutoMovieArchetypeDeer.CONSTRUCTION.tineRadius,
+              radius * DeerRecipe.CONSTRUCTION.tineRadius,
               { x: startX, y: startY, z: base.z },
               {
                 x: startX,

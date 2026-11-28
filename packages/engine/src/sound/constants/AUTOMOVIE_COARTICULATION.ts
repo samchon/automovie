@@ -35,7 +35,14 @@ import type { AutoMovieViseme } from "@automovie/interface";
  * These are the sampler's chosen defaults, derived from the one-half rule, not
  * values fitted to recorded speech.
  */
-export const AUTOMOVIE_COARTICULATION: Readonly<{
+export const AUTOMOVIE_COARTICULATION: Readonly<IAutomovieCoarticulation> = {
+  defaultTimeConstantSeconds: 0.05,
+  timeConstantSeconds: { PP: 0.04, FF: 0.04 },
+  magnitude: { PP: 5, FF: 5 },
+  defaultMagnitude: 1,
+};
+
+interface IAutomovieCoarticulation {
   /*
    * Time constant of a viseme `timeConstantSeconds` does not list, seconds.
    */
@@ -55,9 +62,4 @@ export const AUTOMOVIE_COARTICULATION: Readonly<{
    * Dominance magnitude of a viseme `magnitude` does not list.
    */
   defaultMagnitude: number;
-}> = {
-  defaultTimeConstantSeconds: 0.05,
-  timeConstantSeconds: { PP: 0.04, FF: 0.04 },
-  magnitude: { PP: 5, FF: 5 },
-  defaultMagnitude: 1,
-};
+}

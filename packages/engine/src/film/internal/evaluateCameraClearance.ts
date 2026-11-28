@@ -13,6 +13,7 @@ import {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { clipAxisAlignedInterval } from "../../math/internal/clipAxisAlignedInterval";
 import { sampleTimes } from "../../motion/internal/sampleTimes";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 
@@ -43,16 +44,17 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
  * contact's part, obstacle and inclusive interval, or `stale`.
  * Error when the sample rate or duration is invalid, when the samples
  * omit a fixed-clock instant, leave `[0, duration]` or are not strictly
- * increasing, or when a box is non-finite or inverted, an obstacle id repeats
+ * increasing, or when a box is inverted, an obstacle id repeats
  * within a sample, or the obstacle id set changes between samples.
  */
 export function evaluateCameraClearance(
   input: IAutoMovieCameraClearanceEvaluation,
 ): IAutoMovieCameraClearanceReport {
-  if (!(input.sampleRate > 0 && input.sampleRate < Infinity))
-    throw new Error("$input.sampleRate must be finite and greater than zero");
-  if (!(input.duration >= 0 && input.duration < Infinity))
-    throw new Error("$input.duration must be finite and non-negative");
+  // An unbounded rate or duration would never finish sampling, so it stays refused.
+  if (input.sampleRate <= 0 || input.sampleRate === Infinity)
+    throw new Error("$input.sampleRate must be greater than zero and bounded");
+  if (input.duration < 0 || input.duration === Infinity)
+    throw new Error("$input.duration must be non-negative and bounded");
 
   if (input.revision !== input.currentRevision)
     return {
@@ -229,22 +231,15 @@ function segmentIntersectsBox(
   end: IAutoMovieVector3,
   box: IAutoMovieEvaluateCameraClearanceBox,
 ): boolean {
-  let lower: number = 0;
-  let upper: number = 1;
-  for (const axis of ["x", "y", "z"] as const) {
-    const delta: number = end[axis] - start[axis];
-    if (delta === 0) {
-      if (start[axis] < box.min[axis] || start[axis] > box.max[axis])
-        return false;
-      continue;
-    }
-    const first: number = (box.min[axis] - start[axis]) / delta;
-    const second: number = (box.max[axis] - start[axis]) / delta;
-    lower = Math.max(lower, Math.min(first, second));
-    upper = Math.min(upper, Math.max(first, second));
-    if (lower > upper) return false;
-  }
-  return true;
+  return (
+    clipAxisAlignedInterval(["x", "y", "z"], start, end, box, {
+      vector: "endpoint",
+      limit: 1,
+      parallelTolerance: 0,
+      parallelEquality: true,
+      acceptsTouch: true,
+    }) !== null
+  );
 }
 
 /*
@@ -275,8 +270,12 @@ function rotationArcMargin(
   second: IAutoMovieTransform,
   center: IAutoMovieVector3,
 ): number {
-  const a: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(first.rotation);
-  const b: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(second.rotation);
+  const a: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    first.rotation,
+  );
+  const b: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    second.rotation,
+  );
   const dot: number = Math.min(
     1,
     Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w),

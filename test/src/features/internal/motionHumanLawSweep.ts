@@ -1,10 +1,10 @@
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanChain } from "@automovie/motions";
 
 import { MotionHumanSweepChain } from "./MotionHumanSweepChain";
 import { motionHumanBody } from "./motionHumanBody";
@@ -231,7 +231,7 @@ export namespace motionHumanLawSweep {
    */
   export function solo(
     a: IAutoMovieMotionHumanBody,
-    acts: IAutoMovieMotionHumanChain,
+    acts: AutoMovieMotionHumanChain,
     props: IAutoMovieMotionHumanProp[] = [],
   ): IScene {
     return {
@@ -255,7 +255,7 @@ export namespace motionHumanLawSweep {
     gap: number,
     composition:
       | IAutoMovieComposition
-      | [IAutoMovieMotionHumanChain, IAutoMovieMotionHumanChain],
+      | [AutoMovieMotionHumanChain, AutoMovieMotionHumanChain],
     props: IAutoMovieMotionHumanProp[] = [],
     facing: boolean = true,
   ): IScene {
@@ -367,12 +367,9 @@ export namespace motionHumanLawSweep {
     const started: number = Date.now();
     const head: string = `${law} | ${row} | ${bodies[0]}+${bodies[1]} | ${seed}`;
     const complaints: string[] = [];
-    const say: (subject: string, what: string) => void = (
-      subject: string,
-      what: string,
-    ): void => {
+    function say(subject: string, what: string): void {
       complaints.push(`${head} | ${subject} | ${what}`);
-    };
+    }
     try {
       const scene: IScene = staged(row, stage, bodies, (param: string): void =>
         say("a", `stage: the parameter ${param} is not staged`),

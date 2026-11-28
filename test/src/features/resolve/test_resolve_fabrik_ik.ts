@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import { IAutoMovieIKDriver, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -6,46 +9,48 @@ import { namedFacts } from "../internal/namedFacts";
 import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";
 
-const W: (p: IAutoMovieVector3) => number[] = (
-  p: IAutoMovieVector3,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(p, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
 
-const fabrik: (over: Partial<IAutoMovieIKDriver>) => IAutoMovieIKDriver = (
-  over: Partial<IAutoMovieIKDriver>,
-): IAutoMovieIKDriver => ({
-  type: "ik",
-  chain: ["r", "m", "t"],
-  goal: "g",
-  pole: null,
-  solver: "fabrik",
-  iterations: 50,
-  influence: 1,
-  ...over,
-});
+function fabrik(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["r", "m", "t"],
+    goal: "g",
+    pole: null,
+    solver: "fabrik",
+    iterations: 50,
+    influence: 1,
+    ...over,
+  };
+}
 
-const bentWorld: (goal: IAutoMovieVector3) => Map<string, number[]> = (
-  goal: IAutoMovieVector3,
-): Map<string, number[]> =>
-  new Map([
+function bentWorld(goal: IAutoMovieVector3): Map<string, number[]> {
+  return new Map([
     ["r", W({ x: 0, y: 0, z: 0 })],
     ["m", W({ x: 1, y: 0, z: 0 })],
     ["t", W({ x: 1, y: 1, z: 0 })],
     ["g", W(goal)],
   ]);
+}
 
-const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(world.get(id)!);
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
+}
 
-const dist: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 
 /**
- * FABRIK uses backward/forward position passes within a fixed iteration budget, preserving segment lengths at full influence and fully extending toward unreachable goals.
+ * FABRIK uses backward/forward position passes within a fixed iteration budget,
+ * preserving segment lengths at full influence and fully extending toward
+ * unreachable goals.
  *
  * Scenarios:
  *
@@ -69,7 +74,12 @@ const dist: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
 export function test_resolve_fabrik_ik(): void {
   // 1. reachable goal, exact lengths
   const w1: Map<string, number[]> = bentWorld({ x: 1.2, y: 0.5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([fabrik({})], w1, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [fabrik({})],
+    w1,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "tip converges onto the goal",
     dist(at(w1, "t"), { x: 1.2, y: 0.5, z: 0 }) <= 1e-3,
@@ -91,7 +101,12 @@ export function test_resolve_fabrik_ik(): void {
 
   // 2. unreachable goal → closed-form full extension along the ray
   const w2: Map<string, number[]> = bentWorld({ x: 0, y: 5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([fabrik({})], w2, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [fabrik({})],
+    w2,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "mid on the ray at its cumulative length",
     vclose(at(w2, "m"), { x: 0, y: 1, z: 0 }, 1e-9),
@@ -145,7 +160,12 @@ export function test_resolve_fabrik_ik(): void {
     ["t", W({ x: 2, y: 0, z: 0 })],
     ["g", W({ x: 1, y: 0, z: 0 })],
   ]);
-  AutoMovieEngineResolve.resolveWorldDrivers([fabrik({})], w4, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [fabrik({})],
+    w4,
+    new Map(),
+    new Map(),
+  );
   TestValidator.equals(
     "degenerate fold terminates with exact lengths",
     namedFacts([
@@ -163,7 +183,12 @@ export function test_resolve_fabrik_ik(): void {
 
   // 5. determinism
   const w5: Map<string, number[]> = bentWorld({ x: 1.2, y: 0.5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([fabrik({})], w5, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [fabrik({})],
+    w5,
+    new Map(),
+    new Map(),
+  );
   TestValidator.equals(
     "deterministic replay",
     namedFacts([
@@ -175,7 +200,12 @@ export function test_resolve_fabrik_ik(): void {
 
   // 6. influence blend
   const w6: Map<string, number[]> = bentWorld({ x: 1.2, y: 0.5, z: 0 });
-  AutoMovieEngineResolve.resolveWorldDrivers([fabrik({ influence: 0.5 })], w6, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [fabrik({ influence: 0.5 })],
+    w6,
+    new Map(),
+    new Map(),
+  );
   const solvedTip: IAutoMovieVector3 = at(w1, "t");
   TestValidator.predicate(
     "half influence blends the tip linearly",

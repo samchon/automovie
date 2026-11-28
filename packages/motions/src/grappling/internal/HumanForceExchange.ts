@@ -1,6 +1,18 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineMotionTrajectory, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanForceSite, IAutoMovieIntegrateMotionTrajectory, IAutoMovieMotionHumanForceExchange, IAutoMovieMotionHumanSustainedForce, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanForceSite,
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionHumanForceExchange,
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { HumanForce } from "../../perform/internal/HumanForce";
 import { HumanForceDrawn } from "./HumanForceDrawn";
 
 /*
@@ -91,7 +103,7 @@ export namespace HumanForceExchange {
     props: IAutoMovieMotionHumanForceExchange.IBreakingProps,
   ): number {
     const { mass, frequency, edge, seconds } = props;
-    if (!(mass > 0 && frequency > 0 && edge > 0 && seconds > 0))
+    if (mass <= 0 || frequency <= 0 || edge <= 0 || seconds <= 0)
       throw new Error(
         "A pull breaks a base of positive extent at a positive instant",
       );
@@ -110,7 +122,7 @@ export namespace HumanForceExchange {
     props: IAutoMovieMotionHumanForceExchange.IBrokenProps,
   ): number {
     const { mass, frequency, edge, force } = props;
-    if (!(force > 0)) return Number.POSITIVE_INFINITY;
+    if (force <= 0) return Number.POSITIVE_INFINITY;
     return (
       Math.log1p((edge * mass * frequency * frequency) / force) / frequency
     );
@@ -165,12 +177,14 @@ export namespace HumanForceExchange {
     const span: number = 1 / Math.sqrt(k);
     const until: number = props.until ?? 0;
     const drive: number = (props.torque ?? 0) / moment;
-    const rate = (
+    function rate(
       t: number,
       x: readonly number[],
-    ): IAutoMovieIntegrateMotionTrajectory.IRate => ({
-      dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
-    });
+    ): IAutoMovieIntegrateMotionTrajectory.IRate {
+      return {
+        dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
+      };
+    }
     const spans: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
     let state: readonly number[] = [props.angle, props.rate];
     let t0: number = 0;
@@ -189,17 +203,17 @@ export namespace HumanForceExchange {
       // While the pull still drives it, a body carried the other way by the
       // momentum it broke with is turned back; with the pull gone, a rate
       // fallen to none is a swing that has stopped.
-      if (!(end[1]! > 0) && t0 + span >= until) return null;
+      if (end[1]! <= 0 && t0 + span >= until) return null;
       state = end;
       t0 += span;
     }
-    const at = (seconds: number): readonly number[] => {
+    function at(seconds: number): readonly number[] {
       const index: number = Math.min(
         spans.length - 1,
         Math.max(0, Math.floor(seconds / span)),
       );
       return spans[index]!.at(seconds).x;
-    };
+    }
     const last: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       spans[spans.length - 1]!;
     const release: number = AutoMovieEngineMath.bracketedBisection(
@@ -232,13 +246,18 @@ export namespace HumanForceExchange {
     const each: number =
       props.sites.length === 0 ? 0 : props.force / props.sites.length;
     return props.sites.map(
-      (at: AutoMovieHumanForceSite): IAutoMovieMotionHumanSustainedForce => ({
+      (
+        site: AutoMovieHumanForceSite.Input,
+      ): IAutoMovieMotionHumanSustainedForce => ({
         kind: "sustained",
         subject: props.subject,
-        at,
+        at: HumanForce.prepareSite(site),
         from: props.from,
         to: props.to,
-        force: AutoMovieEngineVector3.scale(props.direction, each),
+        force: {
+          type: "constant",
+          value: AutoMovieEngineVector3.scale(props.direction, each),
+        },
       }),
     );
   }

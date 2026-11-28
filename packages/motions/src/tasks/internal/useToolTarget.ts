@@ -36,6 +36,7 @@ export function useToolTarget(
 ) => IAutoMovieMotionHumanArmTarget.ITarget {
   const {
     cycle,
+    amplitude,
     ready,
     recover,
     edge,
@@ -84,12 +85,12 @@ export function useToolTarget(
     _posture: IAutoMovieMotionHumanPosture,
     seconds: number,
   ): IAutoMovieMotionHumanArmTarget.ITarget => {
-    const working: boolean = !(seconds <= ready || seconds >= recover);
+    const working: boolean = seconds > ready && seconds < recover;
     const phase: number = working
       ? ((seconds - ready) / strokePeriod + 0.5) % 1
       : 0.5;
     const at: ReturnType<useToolTarget.IPrepared["cycle"]> = working
-      ? cycle(phase)
+      ? cycle(phase, amplitude(seconds))
       : edge;
     return {
       surface: "grip",
@@ -110,9 +111,18 @@ export namespace useToolTarget {
    */
   export interface IPrepared {
     /*
-     * The work's hand at a phase, 0 at a contact and periodic in 1.
+     * The work's hand at a phase, 0 at a contact and periodic in 1, its free
+     * excursion scaled by an amplitude.
      */
-    cycle: (phase: number) => Pick<useTool.IWork, useToolCycle.PlanCycle>;
+    cycle: (
+      phase: number,
+      amplitude?: number,
+    ) => Pick<useTool.IWork, useToolCycle.PlanCycle>;
+
+    /*
+     * The stroke amplitude at a second of the work, 1 at its two ends.
+     */
+    amplitude: (seconds: number) => number;
 
     /*
      * Seconds at which the work begins.

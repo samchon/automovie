@@ -18,12 +18,7 @@ import { createInspectorAddressWriter } from "./createInspectorAddressWriter";
  */
 export function mountInspectorPage(
   props: AutoMovieViewerInspector.IPageProps,
-): {
-  /*
-   * Unmount the page and release everything it holds.
-   */
-  unmount: () => void;
-} {
+): IMountInspectorPageResult {
   const onRequestChange: (text: string) => void =
     createInspectorAddressWriter({
       location: props.location,
@@ -41,4 +36,11 @@ export function mountInspectorPage(
     </StrictMode>,
   );
   return { unmount: (): void => root.unmount() };
+}
+
+interface IMountInspectorPageResult {
+  /*
+   * Unmount the page and release everything it holds.
+   */
+  unmount: () => void;
 }

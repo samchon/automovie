@@ -155,10 +155,11 @@ export function test_motions_handling_receive_hook_continuity(): void {
       );
     }
     const continuation = segments.find((part) => part.id === "result")!;
-    const playedThumb = (time: number) =>
-      performance
+    function playedThumb(time: number) {
+      return performance
         .pose("receiver", time)
         .joints.find((joint) => joint.bone === "rightThumbDistal");
+    }
     assert.deepEqual(
       playedThumb(continuation.entryTime - 0.0000005),
       playedThumb(continuation.entryTime + 0.0000005),

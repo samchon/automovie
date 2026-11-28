@@ -5,6 +5,7 @@
   IAutoMovieScheduleCut,
   IAutoMovieScheduleWalk,
 } from "@automovie/interface";
+
 import { normalizeScheduleCut as normalizeImplementation } from "./scheduleCut/internal/normalizeScheduleCut";
 import { resolveScheduleCut as resolveImplementation } from "./scheduleCut/internal/resolveScheduleCut";
 
@@ -30,9 +31,8 @@ export namespace AutoMovieEngineScheduleCut {
    * @param start Where it starts, film seconds.
    * @param context What the laws see while it is placed.
    * @returns The cut, or undefined when nothing cuts it.
-   * @throws {AutoMovieEngineScheduleError} When the law, anchor, event or share is
-   *   invalid.
-   * @throws {TypeError} When its cut is malformed or ambiguous.
+   * @throws {AutoMovieEngineScheduleError} When the law, anchor, event or share
+   *   is invalid.
    */
   export function of(
     walk: IAutoMovieScheduleWalk.IWalk,

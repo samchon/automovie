@@ -3,7 +3,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 
@@ -14,8 +14,8 @@ export namespace QuadrupedRidePoseGoals {
   /** A terminal footprint and positive surface clearance above its local floor. */
   export interface IGoal {
     /**
-     * Terminal endpoint's lateral coordinate in model space, metres. Defaults to
-     * its attachment's sagittal plane.
+     * Terminal endpoint's lateral coordinate in model space, metres. Defaults
+     * to its attachment's sagittal plane.
      */
     x?: number;
     /** Terminal endpoint's forward coordinate in model space, metres. */
@@ -36,8 +36,7 @@ export namespace QuadrupedRidePoseGoals {
     fold: number;
     /**
      * The share of a stance's load the hoof bears, 0 to 1
-     * (`AutoMovieArchetypeQuadrupedRootRange.IConstraint.load`); one, planted,
-     * when absent.
+     * (`QuadrupedRootRange.IConstraint.load`); one, planted, when absent.
      */
     load?: number;
   }

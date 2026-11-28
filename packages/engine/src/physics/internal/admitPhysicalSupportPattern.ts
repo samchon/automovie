@@ -19,9 +19,12 @@ export function admitPhysicalSupportPattern(
       (segment: IAutoMoviePhysicalSegment): string => segment.bone,
     ),
   );
-  const names: (values: string[]) => boolean = (values: string[]): boolean =>
-    new Set(values).size === values.length &&
-    values.every((bone: string): boolean => known.has(bone));
+  function names(values: string[]): boolean {
+    return (
+      new Set(values).size === values.length &&
+      values.every((bone: string): boolean => known.has(bone))
+    );
+  }
   if (
     !pattern.id.trim() ||
     !pattern.limbs.length ||

@@ -1,4 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalStanceBalance, AutoMovieEnginePhysicalStanceSupport, AutoMovieEnginePhysicalStanceSwing, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalStanceBalance,
+  AutoMovieEnginePhysicalStanceSupport,
+  AutoMovieEnginePhysicalStanceSwing,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineXpbdBody,
+} from "@automovie/engine";
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalProfile,
@@ -10,6 +18,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
+import { vclose } from "../../internal/vclose";
 
 /** The sole's half-width along x, half-length along z and height, metres. */
 const [WIDTH, LENGTH, HEIGHT] = [0.05, 0.08, 0.02];
@@ -20,18 +29,21 @@ const [WIDTH, LENGTH, HEIGHT] = [0.05, 0.08, 0.02];
  * the patch's lowest bear on the floor.
  *
  * 1. A flat box-shaped sole hull projects its four bottom corners; its top
- *    corners, 20 mm up, are left out.
+ *    corners, 20 mm up, are left out. A pose lookup callback, a structural
+ *    `ReadonlyMap` adapter that is not a JavaScript `Map`, and a native body
+ *    `Map` each yield those same corners.
  * 2. The same sole rolled 10 degrees about its length bears on its low edge alone:
  *    the two corners there, the far edge 17 mm up left out.
- * 3. The shared support polygon (`AutoMovieEnginePhysicalStanceSupport.polygon`) is the flat face
- *    shrunk by the margin, and a ray from its centre meets it the half-width
- *    less the margin away.
- * 4. A leg's effective swing mass (`AutoMovieEnginePhysicalStanceSwing.swingMass`) is its first
- *    moment about the hip over the endpoint's distance, within the leg's mass.
- * 5. `AutoMovieEnginePhysicalStanceSupport.shrink` takes a 0.2 m square in by 0.02 m on every
- *    side; `support` keeps a narrow foot's own three vertices, bears a lifted
- *    foot at its ankle and an unseated one on its edge, shrinks the feet's
- *    union by the margin from every hull edge, and keeps area for two
+ * 3. The shared support polygon (`AutoMovieEnginePhysicalStanceSupport.polygon`)
+ *    is the flat face shrunk by the margin, and a ray from its centre meets it
+ *    the half-width less the margin away.
+ * 4. A leg's effective swing mass (`AutoMovieEnginePhysicalStanceSwing.swingMass`)
+ *    is its first moment about the hip over the endpoint's distance, within the
+ *    leg's mass.
+ * 5. `AutoMovieEnginePhysicalStanceSupport.shrink` takes a 0.2 m square in by 0.02
+ *    m on every side; `support` keeps a narrow foot's own three vertices, bears
+ *    a lifted foot at its ankle and an unseated one on its edge, shrinks the
+ *    feet's union by the margin from every hull edge, and keeps area for two
  *    edge-borne feet and for a seated tripod with a rear toe edge; `shorten`
  *    takes the margin off an edge along its length only.
  *
@@ -77,8 +89,14 @@ export function test_engine_physics_physical_stance_support(): void {
     offset: { forward: 0, left: 0 },
     stride: [{ speed: 0, length: 0 }],
   };
-  const at = (pose: IAutoMovieRigidTransform): IAutoMovieVector3[] =>
-    AutoMovieEnginePhysics.supportFootprint(profile, { [bone]: pose }, limb, 0);
+  function at(pose: IAutoMovieRigidTransform): IAutoMovieVector3[] {
+    return AutoMovieEnginePhysics.supportFootprint(
+      profile,
+      { [bone]: pose },
+      limb,
+      0,
+    );
+  }
 
   const flat: IAutoMovieVector3[] = at({
     position: { x: 0, y: 0, z: 0 },
@@ -89,27 +107,73 @@ export function test_engine_physics_physical_stance_support(): void {
       `a flat sole projects ${flat.length} points, not its four bottom corners`,
     );
 
+  const origin: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+  const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
+    0,
+    false,
+    origin.position,
+    origin.rotation,
+  );
+  const backing: ReadonlyMap<string, AutoMovieEngineXpbdBody> = new Map([
+    [bone, body],
+  ]);
+  const adapter: ReadonlyMap<string, AutoMovieEngineXpbdBody> = {
+    size: backing.size,
+    get: backing.get.bind(backing),
+    has: backing.has.bind(backing),
+    entries: backing.entries.bind(backing),
+    keys: backing.keys.bind(backing),
+    values: backing.values.bind(backing),
+    forEach: backing.forEach.bind(backing),
+    [Symbol.iterator]: backing[Symbol.iterator].bind(backing),
+  };
+  function lookup(name: string): IAutoMovieRigidTransform | undefined {
+    return name === bone ? origin : undefined;
+  }
+  for (const reader of [lookup, adapter, backing]) {
+    const posed: IAutoMovieVector3[] = AutoMovieEnginePhysics.supportFootprint(
+      profile,
+      reader,
+      limb,
+      0,
+    );
+    TestValidator.predicate(
+      "each pose source exposes the same four bearing vertices",
+      posed.length === flat.length &&
+        posed.every((point, index): boolean =>
+          vclose(point, flat[index]!, 1e-10),
+        ),
+    );
+  }
+
   // 3. The shared support polygon is that face shrunk by the margin, and its
   // ray from the centre along +x meets it WIDTH - MARGIN away.
-  const polygon: IAutoMovieVector3[] = AutoMovieEnginePhysicalStanceSupport.polygon(
-    profile,
-    {
-      [bone]: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+  const polygon: IAutoMovieVector3[] =
+    AutoMovieEnginePhysicalStanceSupport.polygon(
+      profile,
+      {
+        [bone]: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
       },
-    },
-    [limb],
-    0,
-  );
+      [limb],
+      0,
+    );
   if (
     polygon.length !== 4 ||
     !polygon.every(
       (p) =>
-        Math.abs(Math.abs(p.x) - (WIDTH - AutoMovieEnginePhysicalStanceBalance.MARGIN)) <
-          PhysicalTolerance.ACCUMULATED &&
-        Math.abs(Math.abs(p.z) - (LENGTH - AutoMovieEnginePhysicalStanceBalance.MARGIN)) <
-          PhysicalTolerance.ACCUMULATED,
+        Math.abs(
+          Math.abs(p.x) - (WIDTH - AutoMovieEnginePhysicalStanceBalance.MARGIN),
+        ) < PhysicalTolerance.ACCUMULATED &&
+        Math.abs(
+          Math.abs(p.z) -
+            (LENGTH - AutoMovieEnginePhysicalStanceBalance.MARGIN),
+        ) < PhysicalTolerance.ACCUMULATED,
     )
   )
     failures.push(`the shared polygon is ${JSON.stringify(polygon)}`);
@@ -150,9 +214,16 @@ export function test_engine_physics_physical_stance_support(): void {
     const segment = base.segments.find((s) => s.bone === name)!;
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       neutral[name]!.position,
-      AutoMovieEngineQuaternion.rotateVector(neutral[name]!.rotation, segment.centerOfMass),
+      AutoMovieEngineQuaternion.rotateVector(
+        neutral[name]!.rotation,
+        segment.centerOfMass,
+      ),
     );
-    moment += segment.mass * AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(center, hip));
+    moment +=
+      segment.mass *
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(center, hip),
+      );
     mass += segment.mass;
   }
   const effective: number = AutoMovieEnginePhysicalStanceSwing.swingMass(
@@ -171,7 +242,9 @@ export function test_engine_physics_physical_stance_support(): void {
     ),
     leg,
   );
-  const expected: number = moment / AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(end, hip));
+  const expected: number =
+    moment /
+    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(end, hip));
   if (
     !(Math.abs(effective - expected) < PhysicalTolerance.ACCUMULATED) ||
     !(effective > 0 && effective <= mass)
@@ -196,7 +269,7 @@ export function test_engine_physics_physical_stance_support(): void {
       `a rolled sole bears on ${JSON.stringify(rolled)}, not its low edge at x ${low}`,
     );
   // 5. Shrinking, bearing and shortening.
-  const near = (name: string, actual: number, expected: number): void => {
+  function near(name: string, actual: number, expected: number): void {
     if (
       !(
         Math.abs(actual - expected) <=
@@ -204,17 +277,15 @@ export function test_engine_physics_physical_stance_support(): void {
       )
     )
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
+  }
   const square: IAutoMovieVector3[] = [
     { x: -0.1, y: 0, z: -0.1 },
     { x: 0.1, y: 0, z: -0.1 },
     { x: 0.1, y: 0, z: 0.1 },
     { x: -0.1, y: 0, z: 0.1 },
   ];
-  const shrunk: IAutoMovieVector3[] = AutoMovieEnginePhysicalStanceSupport.shrink(
-    square,
-    0.02,
-  );
+  const shrunk: IAutoMovieVector3[] =
+    AutoMovieEnginePhysicalStanceSupport.shrink(square, 0.02);
   near("shrunk vertices", shrunk.length, 4);
   for (const vertex of shrunk) {
     near("shrunk |x|", Math.abs(vertex.x), 0.08);
@@ -267,7 +338,8 @@ export function test_engine_physics_physical_stance_support(): void {
       if (
         !(
           Math.abs(depth) >=
-          AutoMovieEnginePhysicalStanceBalance.MARGIN - PhysicalTolerance.ACCUMULATED
+          AutoMovieEnginePhysicalStanceBalance.MARGIN -
+            PhysicalTolerance.ACCUMULATED
         )
       )
         failures.push(
@@ -347,8 +419,16 @@ export function test_engine_physics_physical_stance_support(): void {
     ],
     AutoMovieEnginePhysicalStanceBalance.MARGIN,
   );
-  near("shortened start", shortened[0]!.x, AutoMovieEnginePhysicalStanceBalance.MARGIN);
-  near("shortened end", shortened[1]!.x, 0.2 - AutoMovieEnginePhysicalStanceBalance.MARGIN);
+  near(
+    "shortened start",
+    shortened[0]!.x,
+    AutoMovieEnginePhysicalStanceBalance.MARGIN,
+  );
+  near(
+    "shortened end",
+    shortened[1]!.x,
+    0.2 - AutoMovieEnginePhysicalStanceBalance.MARGIN,
+  );
   near("shortened across", shortened[0]!.z, 0);
   TestValidator.equals("support footprint bearing face", failures, []);
 }

@@ -15,15 +15,15 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
+import { AutoMovieEngineClampJointToSkeleton } from "../../rom/internal/AutoMovieEngineClampJointToSkeleton";
 import { getConstraint } from "../../rom/internal/getConstraint";
+import { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
 import { descendDigitTasks } from "./descendDigitTasks";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
-import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import { preparePoseResolution } from "./preparePoseResolution";
 import type { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 import { resolvePose } from "./resolvePose";
-import { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
 
 /*
  * Put a point of a digit (its tip or its pad, a frame on its distal phalanx) on
@@ -82,19 +82,19 @@ import { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRang
  * Returns: The digit's fitted joints, the effector's world point and the
  * residual.
  * When the digit names no joint, a bone cannot be resolved, or
- * `rate` is not finite and positive.
+ * `rate` is not positive.
  */
 export function fitDigitToTarget(
   input: IAutoMovieFitDigitToTarget.IInput,
 ): IAutoMovieFitDigitToTarget.IResult {
   if (input.bones.length === 0)
     throw new Error("A digit fit needs the digit's joints");
-  if (input.rate !== undefined && !(input.rate > 0))
-    throw new Error("A digit fit's rate must be finite and positive");
+  if (input.rate !== undefined && input.rate <= 0)
+    throw new Error("A digit fit's rate must be positive");
   const topology: IAutoMovieSkeletonTopology =
     input.topology ?? indexSkeletonTopology(input.skeleton);
-  const prepared: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-    input.prepared ?? AutoMovieEngineKinematics.preparePoseResolution();
+  const prepared: ReturnType<typeof preparePoseResolution> =
+    input.prepared ?? preparePoseResolution();
   let fixedPose:
     | ReturnType<prepareSkeletonPoseResolution.IRig["preparePose"]>
     | undefined;
@@ -104,14 +104,11 @@ export function fitDigitToTarget(
 
   // A rate's first source FK also owns the later probe baseline. Complete
   // candidate edits override every claimed bone by the same last-record law.
-  const readBones: (
+  function readBones(
     pose: IAutoMoviePose,
     demand: ReadonlySet<AutoMovieHumanoidBone>,
-  ) => IAutoMovieResolvedBone[] = (
-    pose: IAutoMoviePose,
-    demand: ReadonlySet<AutoMovieHumanoidBone>,
-  ): IAutoMovieResolvedBone[] =>
-    input.rig === undefined
+  ): IAutoMovieResolvedBone[] {
+    return input.rig === undefined
       ? resolvePose(
           pose,
           input.skeleton,
@@ -127,6 +124,7 @@ export function fitDigitToTarget(
             requested,
             prepared,
           )).resolve([], demand);
+  }
   const coupling: number | null = input.coupling ?? null;
   const target: IAutoMovieVector3 = softTarget(input, readBones);
 
@@ -139,7 +137,7 @@ export function fitDigitToTarget(
       records.set(record.bone, record);
 
   // The digit's free axes, in the order of its joints, and each joint's
-  // clamp under the same record (`AutoMovieEngineKinematics.clampJointToSkeletonOf`'s own
+  // clamp under the same record (`AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonOf`'s own
   // preparation, given the record it would scan for).
   const variables: IVariable[] = [];
   const clamps: Map<
@@ -157,7 +155,7 @@ export function fitDigitToTarget(
         variables.push({ bone, axis, range: constraint?.[axis] ?? null });
     clamps.set(
       bone,
-      AutoMovieEngineKinematics.clampJointToSkeletonResolved(
+      AutoMovieEngineClampJointToSkeleton.clampJointToSkeletonResolved(
         bone,
         found,
         (): IAutoMovieJointRotationFrame | undefined =>
@@ -179,35 +177,33 @@ export function fitDigitToTarget(
       : [];
 
   // The digit's joints for a vector of variables, projected into the range.
-  const joints: (x: readonly number[]) => IAutoMovieJointPose[] = (
-    x: readonly number[],
-  ): IAutoMovieJointPose[] =>
-    input.bones.map((bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-      const joint: IAutoMovieJointPose = {
-        bone,
-        flexion: null,
-        abduction: null,
-        twist: null,
-      };
-      variables.forEach((v: IVariable, i: number): void => {
-        if (v.bone === bone) joint[v.axis] = x[i]!;
-      });
-      return clamps.get(bone)!(joint);
-    });
-  const read: (list: readonly IAutoMovieJointPose[]) => number[] = (
-    list: readonly IAutoMovieJointPose[],
-  ): number[] =>
-    variables.map((v: IVariable): number => {
+  function joints(x: readonly number[]): IAutoMovieJointPose[] {
+    return input.bones.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
+        const joint: IAutoMovieJointPose = {
+          bone,
+          flexion: null,
+          abduction: null,
+          twist: null,
+        };
+        variables.forEach((v: IVariable, i: number): void => {
+          if (v.bone === bone) joint[v.axis] = x[i]!;
+        });
+        return clamps.get(bone)!(joint);
+      },
+    );
+  }
+  function read(list: readonly IAutoMovieJointPose[]): number[] {
+    return variables.map((v: IVariable): number => {
       const joint: IAutoMovieJointPose | undefined = list.find(
         (j: IAutoMovieJointPose): boolean => j.bone === v.bone,
       );
       return joint?.[v.axis] ?? 0;
     });
+  }
 
   // The effector's world frame under the digit's joints.
-  const place: (list: readonly IAutoMovieJointPose[]) => IFrame = (
-    list: readonly IAutoMovieJointPose[],
-  ): IFrame => {
+  function place(list: readonly IAutoMovieJointPose[]): IFrame {
     const resolved: IAutoMovieResolvedBone | undefined = (
       input.rig === undefined
         ? readBones({ ...input.pose, joints: [...others, ...list] }, requested)
@@ -224,21 +220,22 @@ export function fitDigitToTarget(
     return {
       point: AutoMovieEngineVector3.add(
         resolved.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(resolved.worldRotation, input.effector.point),
+        AutoMovieEngineQuaternion.rotateVector(
+          resolved.worldRotation,
+          input.effector.point,
+        ),
       ),
       normal: AutoMovieEngineQuaternion.rotateVector(
         resolved.worldRotation,
         input.effector.normal,
       ),
     };
-  };
+  }
 
   // Both tasks read one exact candidate before the next finite-difference
   // probe. Copy its scalars so even a reused input array cannot go stale.
   let previous: IReading | undefined;
-  const reading: (x: readonly number[]) => IReading = (
-    x: readonly number[],
-  ): IReading => {
+  function reading(x: readonly number[]): IReading {
     if (
       previous !== undefined &&
       previous.values.length === x.length &&
@@ -254,27 +251,25 @@ export function fitDigitToTarget(
         : place(list);
     previous = { values: [...x], joints: list, frame };
     return previous;
-  };
+  }
 
   // The primary residual, metres: where the effector is less the target.
   // The secondary, metres: the normal's misalignment and the coupling, each
   // as an arc length on the distal phalanx.
   const length: number = AutoMovieEngineVector3.length(input.effector.point);
-  const primary: (x: readonly number[]) => number[] = (
-    x: readonly number[],
-  ): number[] => {
+  function primary(x: readonly number[]): number[] {
     const at: IFrame = reading(x).frame;
     return [
       at.point.x - target.x,
       at.point.y - target.y,
       at.point.z - target.z,
     ];
-  };
+  }
   const targetNormal: IAutoMovieVector3 | undefined =
-    input.normal === undefined ? undefined : AutoMovieEngineVector3.normalize(input.normal);
-  const secondary: (x: readonly number[]) => number[] = (
-    x: readonly number[],
-  ): number[] => {
+    input.normal === undefined
+      ? undefined
+      : AutoMovieEngineVector3.normalize(input.normal);
+  function secondary(x: readonly number[]): number[] {
     const candidate: IReading = reading(x);
     const list: IAutoMovieJointPose[] = candidate.joints;
     const r: number[] = [];
@@ -291,7 +286,7 @@ export function fitDigitToTarget(
       r.push(((distal - coupling * middle) * Math.PI * length) / 180);
     }
     return r;
-  };
+  }
 
   // The effector's motion for one resolution step of every joint: the
   // nearest the point can be put, so the primary counts as met within it.
@@ -301,14 +296,14 @@ export function fitDigitToTarget(
   ): number =>
     variables.reduce(
       (sum: number, _v: IVariable, i: number): number =>
-        sum + Math.hypot(J1[0]![i]!, J1[1]![i]!, J1[2]![i]!) * AutoMovieEngineRomTolerance,
+        sum +
+        Math.hypot(J1[0]![i]!, J1[1]![i]!, J1[2]![i]!) *
+          AutoMovieEngineRomTolerance,
       0,
     );
   const seed: number[] = read(input.pose.joints);
-  const descend: (start: readonly number[]) => descendDigitTasks.IResult = (
-    start: readonly number[],
-  ): descendDigitTasks.IResult =>
-    descendDigitTasks({
+  function descend(start: readonly number[]): descendDigitTasks.IResult {
+    return descendDigitTasks({
       start,
       primary,
       secondary,
@@ -316,6 +311,7 @@ export function fitDigitToTarget(
       step: AutoMovieEngineRomTolerance,
       tolerance,
     });
+  }
 
   // Continuation: the descent starts from the pose's own angles, so a
   // caller that seeds each fit from the one before follows the target
@@ -342,7 +338,9 @@ export function fitDigitToTarget(
     joints: fitted,
     point: at.point,
     normal: at.normal,
-    residual: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at.point, input.target)),
+    residual: AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(at.point, input.target),
+    ),
   };
 }
 
@@ -359,19 +357,13 @@ export function fitDigitToTarget(
  * Link lengths are invariant under the pose; only the base's world place
  * follows it.
  */
-const softTarget: (
+function softTarget(
   input: IAutoMovieFitDigitToTarget.IInput,
   read: (
     pose: IAutoMoviePose,
     requested: ReadonlySet<AutoMovieHumanoidBone>,
   ) => IAutoMovieResolvedBone[],
-) => IAutoMovieVector3 = (
-  input: IAutoMovieFitDigitToTarget.IInput,
-  read: (
-    pose: IAutoMoviePose,
-    requested: ReadonlySet<AutoMovieHumanoidBone>,
-  ) => IAutoMovieResolvedBone[],
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   if (input.rate === undefined) return input.target;
   const posed: IAutoMovieResolvedBone[] = read(
     input.pose,
@@ -390,7 +382,9 @@ const softTarget: (
   const links: number[] = points
     .slice(1)
     .map((point: IAutoMovieVector3, i: number): number =>
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, points[i]!)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(point, points[i]!),
+      ),
     );
   links.push(AutoMovieEngineVector3.length(input.effector.point));
   const reach: number = links.reduce(
@@ -410,13 +404,19 @@ const softTarget: (
     reach,
     1 / (4 * Math.min(...curvatures) * input.rate ** 2),
   );
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(input.target, points[0]!);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    input.target,
+    points[0]!,
+  );
   const distance: number = AutoMovieEngineVector3.length(delta);
   if (distance === 0 || distance <= reach - width) return input.target;
   const eased: number =
     reach - width * Math.exp(-(distance - (reach - width)) / width);
-  return AutoMovieEngineVector3.add(points[0]!, AutoMovieEngineVector3.scale(delta, eased / distance));
-};
+  return AutoMovieEngineVector3.add(
+    points[0]!,
+    AutoMovieEngineVector3.scale(delta, eased / distance),
+  );
+}
 
 /*
  * A variable of the fit: one free axis of one joint.

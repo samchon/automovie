@@ -15,48 +15,33 @@ import type { IAutoMovieRecoveryChartControlRelations } from "@automovie/interfa
  * even when a declared dependency has zero weight or later cancels. Weight
  * diagnostics describe flattened fixed and independent source weights before
  * fixed-position folding. They do not certify a dependent enclosure. Invalid
- * identities, conflicts, budget exhaustion or nonfinite arithmetic throw
+ * identities, conflicts, budget exhaustion or overflowing arithmetic throw
  * without mutating input or returning a partial relation system.
  */
 export function RecoveryChartControlRelations(
-  input: Parameters<IAutoMovieRecoveryChartControlRelations.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartControlRelations.Operation> {
+  input: IAutoMovieRecoveryChartControlRelations.IInput,
+): IAutoMovieRecoveryChartControlRelations.IResult {
   if (
-    !Number.isSafeInteger(input.controls) ||
     input.controls < 0 ||
     input.controls > 0xffffffff ||
-    !Number.isSafeInteger(input.maxTerms) ||
     input.maxTerms < 1 ||
-    !Number.isSafeInteger(input.maxDepth) ||
     input.maxDepth < 0
   )
     throw new Error(
-      "A representable control count and finite sparse/depth budgets are required",
+      "A representable control count and sparse/depth budgets are required",
     );
   const fixed: Map<number, readonly [number, number, number]> = new Map();
-  const relations: Map<number, readonly { id: number; weight: number }[]> =
-    new Map();
+  const relations: Map<
+    number,
+    readonly IRecoveryChartControlRelationsEntryItem[]
+  > = new Map();
   for (const entry of input.fixed) {
-    if (
-      !entry ||
-      !Number.isSafeInteger(entry.id) ||
-      entry.id < 0 ||
-      entry.id >= input.controls ||
-      fixed.has(entry.id) ||
-      entry.pointMm?.length !== 3 ||
-      !Number.isFinite(entry.pointMm[0]) ||
-      !Number.isFinite(entry.pointMm[1]) ||
-      !Number.isFinite(entry.pointMm[2])
-    )
-      throw new Error(
-        "Fixed controls require unique valid IDs and finite millimetre positions",
-      );
+    if (entry.id < 0 || entry.id >= input.controls || fixed.has(entry.id))
+      throw new Error("Fixed controls require unique valid IDs");
     fixed.set(entry.id, entry.pointMm);
   }
   for (const entry of input.relations) {
     if (
-      !entry ||
-      !Number.isSafeInteger(entry.id) ||
       entry.id < 0 ||
       entry.id >= input.controls ||
       fixed.has(entry.id) ||
@@ -66,16 +51,8 @@ export function RecoveryChartControlRelations(
         "A control may have one fixed owner or one valid affine relation",
       );
     for (const term of entry.terms)
-      if (
-        !term ||
-        !Number.isSafeInteger(term.id) ||
-        term.id < 0 ||
-        term.id >= input.controls ||
-        !Number.isFinite(term.weight)
-      )
-        throw new Error(
-          "Affine terms require valid original control IDs and finite weights",
-        );
+      if (term.id < 0 || term.id >= input.controls)
+        throw new Error("Affine terms require valid original control IDs");
     relations.set(entry.id, entry.terms);
   }
   const independent: number[] = [],
@@ -93,13 +70,12 @@ export function RecoveryChartControlRelations(
     if (states[id] === 2) continue;
     if (input.maxDepth === 0)
       throw new Error("An affine relation exceeds maxDepth");
-    const stack: { id: number; next: number }[] = [{ id, next: 0 }];
+    const stack: IRecoveryChartControlRelationsStackItem[] = [{ id, next: 0 }];
     states[id] = 1;
     while (stack.length) {
-      const frame: { id: number; next: number } = stack.at(-1)!;
-      const terms: readonly { id: number; weight: number }[] = relations.get(
-        frame.id,
-      )!;
+      const frame: IRecoveryChartControlRelationsFrame = stack.at(-1)!;
+      const terms: readonly IRecoveryChartControlRelationsTerm[] =
+        relations.get(frame.id)!;
       if (frame.next < terms.length) {
         const target: number = terms[frame.next++]!.id;
         if (states[target] === 1)
@@ -123,8 +99,13 @@ export function RecoveryChartControlRelations(
         for (const [source, weight] of flattened[term.id]!) {
           const product: number = term.weight * weight,
             combined: number = (result.get(source) ?? 0) + product;
-          if (!Number.isFinite(product) || !Number.isFinite(combined))
-            throw new Error("Affine coefficient composition became nonfinite");
+          // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+          if (
+            [product, combined].some(
+              (value: number): boolean => Math.abs(value) === Infinity,
+            )
+          )
+            throw new Error("Affine coefficient composition overflowed");
           if (combined === 0) result.delete(source);
           else result.set(source, combined);
           if (result.size > input.maxTerms)
@@ -138,7 +119,7 @@ export function RecoveryChartControlRelations(
       stack.pop();
     }
   }
-  const expressions: ReturnType<IAutoMovieRecoveryChartControlRelations.Operation>["expressions"] =
+  const expressions: IAutoMovieRecoveryChartControlRelations.IResult["expressions"] =
     [];
   let maximumTerms: number = 0,
     minimumWeight: number = Infinity,
@@ -148,22 +129,28 @@ export function RecoveryChartControlRelations(
       (a: [number, number], b: [number, number]): number => a[0] - b[0],
     );
     const constant: [number, number, number] = [0, 0, 0],
-      terms: { id: number; weight: number }[] = [];
+      terms: IRecoveryChartControlRelationsTermsTerm[] = [];
     let weightSum: number = 0;
     if (!sources.length) minimumWeight = Math.min(minimumWeight, 0);
     for (const [source, weight] of sources) {
       minimumWeight = Math.min(minimumWeight, weight);
       weightSum += weight;
-      if (!Number.isFinite(weightSum))
-        throw new Error("An affine source-weight sum became nonfinite");
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+      if (Math.abs(weightSum) === Infinity)
+        throw new Error("An affine source-weight sum overflowed");
       const point: readonly [number, number, number] | undefined =
         fixed.get(source);
       if (point)
         for (let axis: number = 0; axis < 3; axis++) {
           const product: number = weight * point[axis]!,
             sum: number = constant[axis]! + product;
-          if (!Number.isFinite(product) || !Number.isFinite(sum))
-            throw new Error("A folded affine position became nonfinite");
+          // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+          if (
+            [product, sum].some(
+              (value: number): boolean => Math.abs(value) === Infinity,
+            )
+          )
+            throw new Error("A folded affine position overflowed");
           constant[axis] = sum;
         }
       else terms.push({ id: source, weight });
@@ -185,4 +172,29 @@ export function RecoveryChartControlRelations(
     minimumWeight: minimumWeight === Infinity ? 0 : minimumWeight,
     maximumWeightSumError,
   };
+}
+
+interface IRecoveryChartControlRelationsEntryItem {
+  id: number;
+  weight: number;
+}
+
+interface IRecoveryChartControlRelationsStackItem {
+  id: number;
+  next: number;
+}
+
+interface IRecoveryChartControlRelationsFrame {
+  id: number;
+  next: number;
+}
+
+interface IRecoveryChartControlRelationsTerm {
+  id: number;
+  weight: number;
+}
+
+interface IRecoveryChartControlRelationsTermsTerm {
+  id: number;
+  weight: number;
 }

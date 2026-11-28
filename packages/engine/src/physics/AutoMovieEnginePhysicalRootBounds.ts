@@ -1,5 +1,3 @@
-
-
 /** The bounds {@link physicalRootBounds} sets. */
 export namespace AutoMovieEnginePhysicalRootBounds {
   /**
@@ -12,32 +10,35 @@ export namespace AutoMovieEnginePhysicalRootBounds {
    * lift-off (design-4017-qp3, Section 3, rule 3). A foot fully in has none.
    *
    * @param input The vertical force the stance is asked for, newtons, positive;
-   *   the limbs asked to step that have not lifted, in request order; the stance
-   *   limbs, in pattern order; and each foot's seating shares.
+   *   the limbs asked to step that have not lifted, in request order; the
+   *   stance limbs, in pattern order; and each foot's seating shares.
    * @returns The bounds by limb: the leaving limbs' first, then the entering
    *   ones'.
    */
-  export function set(input: IInput): AutoMovieEnginePhysicalRootBounds.IBound[] {
-    const leaving: AutoMovieEnginePhysicalRootBounds.IBound[] = input.requested.map(
-      (bone: string): AutoMovieEnginePhysicalRootBounds.IBound => ({
-        bone,
-        force:
-          Math.max(0, Math.min(1, input.seating?.[bone]?.bearing ?? 1)) *
-          input.force,
-      }),
-    );
-    const entering: AutoMovieEnginePhysicalRootBounds.IBound[] = input.stance.flatMap(
-      (bone: string): AutoMovieEnginePhysicalRootBounds.IBound[] => {
-        if (input.requested.includes(bone)) return [];
-        const seat: { bearing?: number; entry?: number } | undefined =
-          input.seating?.[bone];
-        const ramp: number = Math.max(
-          0,
-          Math.min(1, seat?.bearing ?? 1, seat?.entry ?? 1),
-        );
-        return ramp < 1 ? [{ bone, force: ramp * input.force }] : [];
-      },
-    );
+  export function set(
+    input: IInput,
+  ): AutoMovieEnginePhysicalRootBounds.IBound[] {
+    const leaving: AutoMovieEnginePhysicalRootBounds.IBound[] =
+      input.requested.map(
+        (bone: string): AutoMovieEnginePhysicalRootBounds.IBound => ({
+          bone,
+          force:
+            Math.max(0, Math.min(1, input.seating?.[bone]?.bearing ?? 1)) *
+            input.force,
+        }),
+      );
+    const entering: AutoMovieEnginePhysicalRootBounds.IBound[] =
+      input.stance.flatMap(
+        (bone: string): AutoMovieEnginePhysicalRootBounds.IBound[] => {
+          if (input.requested.includes(bone)) return [];
+          const seat: ISetSeat | undefined = input.seating?.[bone];
+          const ramp: number = Math.max(
+            0,
+            Math.min(1, seat?.bearing ?? 1, seat?.entry ?? 1),
+          );
+          return ramp < 1 ? [{ bone, force: ramp * input.force }] : [];
+        },
+      );
     return [...leaving, ...entering];
   }
 
@@ -50,7 +51,7 @@ export namespace AutoMovieEnginePhysicalRootBounds {
     /** Endpoint bones in stance order. */
     stance: readonly string[];
     /** Each foot?s bearing and entry shares by bone. */
-    seating?: Readonly<Record<string, { bearing?: number; entry?: number }>>;
+    seating?: Readonly<Record<string, IInputSeatingEntry>>;
   }
 
   /** One limb's bound on its contacts' total normal force. */
@@ -59,5 +60,16 @@ export namespace AutoMovieEnginePhysicalRootBounds {
     bone: string;
     /** The bound, newtons. */
     force: number;
+  }
+
+  interface ISetSeat {
+    bearing?: number;
+    entry?: number;
+  }
+
+  /** The `seating` of `IInput`. */
+  export interface IInputSeatingEntry {
+    bearing?: number;
+    entry?: number;
   }
 }

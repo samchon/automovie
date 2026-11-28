@@ -1,10 +1,7 @@
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  throwPotteryRise
-} from "../../../../../packages/motions/src/handling/internal/throwPotteryRise";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { throwPotteryRise } from "../../../../../packages/motions/src/handling/internal/throwPotteryRise";
 
 /** The wheel's `raise` travel, metres (dyadic, so every difference is exact). */
 const TRAVEL: number = 0.375;
@@ -36,17 +33,19 @@ export function test_motions_handling_throw_pottery(): void {
     ],
     [0.25, 0.125],
   );
-  const refused = (
+  function refused(
     rise: number | undefined,
     start: number,
-  ): AutoMovieMotionHumanRefusal["axis"] | undefined => {
+  ): AutoMovieMotionHumanRefusal["axis"] | undefined {
     try {
       throwPotteryRise(rise, TRAVEL, start);
       return undefined;
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal ? error.axis : undefined;
+      return error instanceof AutoMovieMotionHumanRefusal
+        ? error.axis
+        : undefined;
     }
-  };
+  }
   TestValidator.equals(
     "a rise past the travel, a zero rise and a full slider are refused",
     [refused(0.375, 0.125), refused(0, 0.125), refused(undefined, TRAVEL)],

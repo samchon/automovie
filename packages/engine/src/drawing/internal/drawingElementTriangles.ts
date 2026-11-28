@@ -21,16 +21,17 @@ import { transformDrawingTriangles } from "./transformDrawingTriangles";
  * Parameter parts: Parts to include; every part of the model when omitted.
  * Returns: New world triangles in metres, part by part in the given order.
  */
-export const drawingElementTriangles = (
+export function drawingElementTriangles(
   design: IAutoMovieDrawingDesignIndex,
   element: IAutoMovieBuiltElement,
   model: IAutoMovieModel,
   parts: readonly IAutoMovieModelPart[] = model.parts,
-): IAutoMovieDrawingTriangle[] =>
-  transformDrawingTriangles(
+): IAutoMovieDrawingTriangle[] {
+  return transformDrawingTriangles(
     design.matrices.get(element.id)!,
     parts.flatMap(
       (part: IAutoMovieModelPart): readonly IAutoMovieDrawingTriangle[] =>
         design.partTriangles(model, part),
     ),
   );
+}

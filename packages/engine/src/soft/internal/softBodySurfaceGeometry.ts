@@ -64,12 +64,12 @@ export function softBodySurfaceGeometry(
     else normals.push(nx / length, ny / length, nz / length);
   }
 
-  const low: { x: number; y: number; z: number } = {
+  const low: ISoftBodySurfaceGeometryLow = {
     x: Infinity,
     y: Infinity,
     z: Infinity,
   };
-  const high: { x: number; y: number; z: number } = {
+  const high: ISoftBodySurfaceGeometryHigh = {
     x: -Infinity,
     y: -Infinity,
     z: -Infinity,
@@ -92,4 +92,16 @@ export function softBodySurfaceGeometry(
     mesh: { positions, normals, uvs, indices, skin: null },
     bounds: indices.length === 0 ? null : { min: low, max: high },
   };
+}
+
+interface ISoftBodySurfaceGeometryLow {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISoftBodySurfaceGeometryHigh {
+  x: number;
+  y: number;
+  z: number;
 }

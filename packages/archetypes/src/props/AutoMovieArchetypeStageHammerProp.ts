@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageHammerProp as createStageHammerPropImplementation } from "./internal/createStageHammerProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
+import { createStageHammerProp as createStageHammerPropImplementation } from "./internal/createStageHammerProp";
 
 /** Public operations for Auto Movie Archetype Stage Hammer Prop. */
 export namespace AutoMovieArchetypeStageHammerProp {
@@ -10,16 +10,21 @@ export namespace AutoMovieArchetypeStageHammerProp {
    * A digital asymmetrical block marks the visible face above one hand contact.
    * Display height is along +Y.
    *
-   * @param params The scene identity and optional total display height in metres.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene identity and optional total display height in
+   *   metres.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageHammerProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageHammerProp.Affordance,
-  AutoMovieArchetypeStageHammerProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageHammerProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageHammerProp.Affordance,
+    AutoMovieArchetypeStageHammerProp.Dimension
+  > {
     return createStageHammerPropImplementation(params, seed);
   }
 
@@ -36,4 +41,8 @@ export namespace AutoMovieArchetypeStageHammerProp {
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** The model identity, dimensions. */
-  export type IParams = Pick<AutoMovieArchetypeStageWeaponProp.IParams, "id" | "height">;}
+  export type IParams = Pick<
+    AutoMovieArchetypeStageWeaponProp.IParams,
+    "id" | "height"
+  >;
+}

@@ -28,49 +28,43 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Intent starts at zero and two seconds select the authored f/2.8 and f/4 respectively. A normalized forward dot product gives depth, so one metre of forward camera motion reduces a three-metre depth to two and a side offset leaves that depth unchanged.
  */
 export function test_engine_film_camera_lens_resolve(): void {
-  const intent: (
+  function intent(
     start: number,
     depth: number | null,
     fNumber?: number,
-  ) => IAutoMovieCameraIntent = (
-    start: number,
-    depth: number | null,
-    fNumber?: number,
-  ): IAutoMovieCameraIntent => ({
-    start,
-    framing: "medium",
-    move: "static",
-    focus: depth === null ? null : { x: 0, y: 0, z: -depth },
-    focalLength: null,
-    ...(fNumber === undefined ? {} : { fNumber }),
-  });
-  const at: (
-    intents: IAutoMovieCameraIntent[],
-    seconds: number,
-    z?: number,
-  ) => IAutoMovieFilmOptics.ILens | null = (
+  ): IAutoMovieCameraIntent {
+    return {
+      start,
+      framing: "medium",
+      move: "static",
+      focus: depth === null ? null : { x: 0, y: 0, z: -depth },
+      focalLength: null,
+      ...(fNumber === undefined ? {} : { fNumber }),
+    };
+  }
+  function at(
     intents: IAutoMovieCameraIntent[],
     seconds: number,
     z: number = 0,
-  ): IAutoMovieFilmOptics.ILens | null =>
-    AutoMovieEngineFilm.resolveAutoMovieLensAt({
+  ): IAutoMovieFilmOptics.ILens | null {
+    return AutoMovieEngineFilm.resolveAutoMovieLensAt({
       intents,
       seconds,
       position: { x: 0, y: 0, z },
       forward: { x: 0, y: 0, z: -3 },
     });
-  const close: (
+  }
+  function close(
     lens: IAutoMovieFilmOptics.ILens | null,
     fNumber: number,
     depth: number,
-  ) => boolean = (
-    lens: IAutoMovieFilmOptics.ILens | null,
-    fNumber: number,
-    depth: number,
-  ): boolean =>
-    lens !== null &&
-    lens.fNumber === fNumber &&
-    nclose(lens.focusDistance, depth, 1e-12);
+  ): boolean {
+    return (
+      lens !== null &&
+      lens.fNumber === fNumber &&
+      nclose(lens.focusDistance, depth, 1e-12)
+    );
+  }
 
   // 1. The active intent, listed out of order.
   const both: IAutoMovieCameraIntent[] = [intent(2, 5, 4), intent(0, 3, 2.8)];

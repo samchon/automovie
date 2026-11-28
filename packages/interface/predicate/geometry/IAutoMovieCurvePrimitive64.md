@@ -11,3 +11,4 @@ Validation dispatches by type. It checks the stored partition for cubic and Bern
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 Each variant owns its own coefficients or analytic parameters within one public position primitive.
+

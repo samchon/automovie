@@ -12,7 +12,6 @@ import type {
 
 import { AutoMovieRenderAudio } from "../../audio/AutoMovieRenderAudio";
 import { AutoMovieControlChannelWriter } from "../../delivery/controlChannel/AutoMovieControlChannelWriter";
-import { AutoMovieRenderDraw } from "../AutoMovieRenderDraw";
 import { planAlphaWrap } from "../../delivery/internal/planAlphaWrap";
 import { planDeliveredCut } from "../../delivery/internal/planDeliveredCut";
 import { planVideoEncoding } from "../../delivery/internal/planVideoEncoding";
@@ -20,6 +19,7 @@ import { frameName } from "../../frameName";
 import { frameTimes } from "../../internal/frameTimes";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import { reduceInspectionEpisodes } from "../../scene/inspection/internal/reduceInspectionEpisodes";
+import { AutoMovieRenderDraw } from "../AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawnVideoProps } from "../IAutoMovieRenderDrawnVideoProps";
 import { observeDrawActivity } from "./observeDrawActivity";
 
@@ -81,7 +81,9 @@ import { observeDrawActivity } from "./observeDrawActivity";
  * its arguments, so they survive an encoder failure. A draw, write or encode
  * failure rejects at once and leaves the files written so far to the host.
  */
-export async function renderDrawnVideo(props: IAutoMovieRenderDrawnVideoProps): Promise<IAutoMovieDrawnVideoResult> {
+export async function renderDrawnVideo(
+  props: IAutoMovieRenderDrawnVideoProps,
+): Promise<IAutoMovieDrawnVideoResult> {
   const { subject } = props.session;
   const spec: IAutoMovieRenderSpec = {
     ...props.spec,
@@ -106,14 +108,13 @@ export async function renderDrawnVideo(props: IAutoMovieRenderDrawnVideoProps): 
     : subject.sound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
-  const plan: ReturnType<typeof planVideoEncoding> =
-    planVideoEncoding({
-      spec,
-      durationSeconds: subject.durationSeconds,
-      frameDir: props.frameDir,
-      outputPath: props.outputPath,
-      audio: soundtrack,
-    });
+  const plan: ReturnType<typeof planVideoEncoding> = planVideoEncoding({
+    spec,
+    durationSeconds: subject.durationSeconds,
+    frameDir: props.frameDir,
+    outputPath: props.outputPath,
+    audio: soundtrack,
+  });
 
   // The sound list is mixed before any frame is drawn, so a refused receipt
   // or a missing file costs no drawing. A transparent layer writes no
@@ -176,12 +177,7 @@ export async function renderDrawnVideo(props: IAutoMovieRenderDrawnVideoProps): 
         });
 
   // Every frame of the clock, drawn and written in order.
-  const frames: {
-    index: number;
-    seconds: number;
-    file: string;
-    hash: string;
-  }[] = [];
+  const frames: IRenderDrawnVideoFrame[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
   try {
@@ -319,4 +315,11 @@ interface ISpeech {
    * The mouth track handed to the subject.
    */
   track: IAutoMovieDialogueMouthTrack;
+}
+
+interface IRenderDrawnVideoFrame {
+  index: number;
+  seconds: number;
+  file: string;
+  hash: string;
 }

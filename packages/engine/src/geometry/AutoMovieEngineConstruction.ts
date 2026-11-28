@@ -28,6 +28,7 @@ import {
   type IAutoMovieMark,
   type IAutoMovieOpenSolidMeshResult,
   type IAutoMoviePreparedConstructionKnownPort,
+  type IAutoMovieResult,
   type IAutoMovieSampleConstructionCurves,
   type IAutoMovieSolidAtlas,
   type IAutoMovieSolidBody,
@@ -57,11 +58,6 @@ import { constructionProfileRealize as constructionProfileRealizeImplementation 
 import { constructionProfileSkin as constructionProfileSkinImplementation } from "./construction/internal/constructionProfileSkin";
 import { constructionProfileSurface as constructionProfileSurfaceImplementation } from "./construction/internal/constructionProfileSurface";
 import { constructionSplitRealize as constructionSplitRealizeImplementation } from "./construction/internal/constructionSplitRealize";
-import { loftViewWorldJet as loftViewWorldJetImplementation } from "./construction/internal/loftViewWorldJet";
-import { loftWorldJet as loftWorldJetImplementation } from "./construction/internal/loftWorldJet";
-import { solidTraceTrial as solidTraceTrialImplementation } from "./construction/internal/solidTraceTrial";
-import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "./construction/internal/viewHermiteDerivativeRange";
-import { viewLoftInputs as viewLoftInputsImplementation } from "./construction/internal/viewLoftInputs";
 import { distanceViewOutline as distanceViewOutlineImplementation } from "./construction/internal/distanceViewOutline";
 import { domainSolidMesh as domainSolidMeshImplementation } from "./construction/internal/domainSolidMesh";
 import { faceSolidMesh as faceSolidMeshImplementation } from "./construction/internal/faceSolidMesh";
@@ -70,6 +66,8 @@ import { gridSolidMesh as gridSolidMeshImplementation } from "./construction/int
 import { incircleSolidChart as incircleSolidChartImplementation } from "./construction/internal/incircleSolidChart";
 import { insertSolidMeshPoints as insertSolidMeshPointsImplementation } from "./construction/internal/insertSolidMeshPoints";
 import { legalizeSolidMesh as legalizeSolidMeshImplementation } from "./construction/internal/legalizeSolidMesh";
+import { loftViewWorldJet as loftViewWorldJetImplementation } from "./construction/internal/loftViewWorldJet";
+import { loftWorldJet as loftWorldJetImplementation } from "./construction/internal/loftWorldJet";
 import { markConstructionCurves as markConstructionCurvesImplementation } from "./construction/internal/markConstructionCurves";
 import { openSolidMesh as openSolidMeshImplementation } from "./construction/internal/openSolidMesh";
 import { orientSolidChart as orientSolidChartImplementation } from "./construction/internal/orientSolidChart";
@@ -79,8 +77,11 @@ import { rollViewAxis as rollViewAxisImplementation } from "./construction/inter
 import { rootsViewPolynomial as rootsViewPolynomialImplementation } from "./construction/internal/rootsViewPolynomial";
 import { rootsViewSinPolynomial as rootsViewSinPolynomialImplementation } from "./construction/internal/rootsViewSinPolynomial";
 import { sampleConstructionCurves as sampleConstructionCurvesImplementation } from "./construction/internal/sampleConstructionCurves";
+import { solidTraceTrial as solidTraceTrialImplementation } from "./construction/internal/solidTraceTrial";
 import { supportViewOutline as supportViewOutlineImplementation } from "./construction/internal/supportViewOutline";
 import { triangulateSolidBoundary as triangulateSolidBoundaryImplementation } from "./construction/internal/triangulateSolidBoundary";
+import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "./construction/internal/viewHermiteDerivativeRange";
+import { viewLoftInputs as viewLoftInputsImplementation } from "./construction/internal/viewLoftInputs";
 import { witnessSolidChartTriangle as witnessSolidChartTriangleImplementation } from "./construction/internal/witnessSolidChartTriangle";
 
 /** Public operations for Auto Movie Engine Construction. */
@@ -88,11 +89,11 @@ export namespace AutoMovieEngineConstruction {
   /** Realize an admitted construction tree with the requested skin behavior. */
   export function realize(
     construction: IAutoMovieConstruction,
-    props: IAutoMovieConstructionRealization.IProps & { skin: false },
+    props: IAutoMovieConstructionRealization.IWithoutSkinProps,
   ): IAutoMovieConstructionRealization.IWithoutSkin;
   export function realize(
     construction: IAutoMovieConstruction,
-    props: IAutoMovieConstructionRealization.IProps & { skin?: true },
+    props: IAutoMovieConstructionRealization.IWithSkinProps,
   ): IAutoMovieConstructionRealization.IRealization;
   export function realize(
     construction: IAutoMovieConstruction,
@@ -151,9 +152,9 @@ export namespace AutoMovieEngineConstruction {
    * the other's.
    *
    * The band is a split's band with one stretch, the host's whole end ring, and
-   * no seam (`AutoMovieEngineConstructionSplitBand.fan`): its start ribbon is the
-   * host's own 2-jet along its station line out of its end, its end ribbon the
-   * part's own 2-jet at the rail toward its kept side, both scaled by the
+   * no seam (`AutoMovieEngineConstructionSplitBand.fan`): its start ribbon is
+   * the host's own 2-jet along its station line out of its end, its end ribbon
+   * the part's own 2-jet at the rail toward its kept side, both scaled by the
    * strip's one factor, so the band is G2 to both. The ring's vertices are the
    * host's end cycle and the band's start cycle, the rail's vertices the band's
    * end cycle and the part's rail cycle, each segment naming the face across
@@ -181,13 +182,7 @@ export namespace AutoMovieEngineConstruction {
     walk: (node: IAutoMovieConstructionNode) => void,
     report: (node: string, contract: string, detail: string) => void,
   ): void {
-    constructionBridgeRealizeImplementation(
-      node,
-      body,
-      state,
-      walk,
-      report,
-    );
+    constructionBridgeRealizeImplementation(node, body, state, walk, report);
   }
 
   /**
@@ -236,7 +231,7 @@ export namespace AutoMovieEngineConstruction {
    * preserves the authored tangential-cross-transverse orientation.
    *
    * This returns a surface reader, not a final skin or a global topology proof.
-   * Each actual jet query refuses nonfinite or rank-zero output; whole-domain
+   * Each actual jet query refuses overflowing or rank-zero output; whole-domain
    * fold/self-intersection and sewn-rail atlas publication remain separate
    * realization obligations. Supplied neighboring fields/maps must be C2 on the
    * rectangle, including their explicit actual validity domains.
@@ -299,10 +294,9 @@ export namespace AutoMovieEngineConstruction {
    * product order.
    *
    * This is a conservative inner endpoint, not the largest representable Q.
-   * Nonfinite or unrepresentable inverse steps and failed literal certificates
-   * refuse. A level root only at the omitted boundary need not remain
-   * bracketed; no claim of complete finite-input support or root-branch
-   * uniqueness is made.
+   * Unrepresentable inverse steps and failed literal certificates refuse. A
+   * level root only at the omitted boundary need not remain bracketed; no claim
+   * of complete finite-input support or root-branch uniqueness is made.
    */
   export function constructionPortRadialRange(
     loop: IAutoMovieConstructionPortLoop,
@@ -323,8 +317,8 @@ export namespace AutoMovieEngineConstruction {
   /**
    * Realize a port (`IAutoMovieConstructionPort`): the host's port curve cut
    * out of its face as a hole, a band from that curve to the part's rail
-   * (`AutoMovieEngineConstructionSplitBand.strip`, the split's own strip with the
-   * monotone ribbon scale), all sharing their boundary vertices.
+   * (`AutoMovieEngineConstructionSplitBand.strip`, the split's own strip with
+   * the monotone ribbon scale), all sharing their boundary vertices.
    *
    * Steps: walk the host and admit its face; take the checkpoint; walk the part
    * and admit its face and rail (realized after the checkpoint, the rail inside
@@ -343,23 +337,23 @@ export namespace AutoMovieEngineConstruction {
    * the port's name; a foreign error restores it and propagates unchanged.
    *
    * One owner per seam, read between the columns as well as at them: the port
-   * curve (`AutoMovieEngineConstructionPortCurve.curve`, the loop's ellipse with its
-   * shares joined by the periodic cubic) is the host's seam, and the rail field
-   * (one station, or the periodic cubic through `rails`) the part's. The host's
-   * hole keeps the outside of that curve and maps a point inside it to the band
-   * at its radial foot's clock; the band's face is the exact band
-   * (`AutoMovieEngineConstructionPortBand`), whose start edge is the host on that
-   * curve and whose end edge is the part on its rail, each with the side's own
-   * cross 2-jet; the band's start and end cycles and the part's rail cycle map
-   * across by the same curve and correspondence
+   * curve (`AutoMovieEngineConstructionPortCurve.curve`, the loop's ellipse
+   * with its shares joined by the periodic cubic) is the host's seam, and the
+   * rail field (one station, or the periodic cubic through `rails`) the part's.
+   * The host's hole keeps the outside of that curve and maps a point inside it
+   * to the band at its radial foot's clock; the band's face is the exact band
+   * (`AutoMovieEngineConstructionPortBand`), whose start edge is the host on
+   * that curve and whose end edge is the part on its rail, each with the side's
+   * own cross 2-jet; the band's start and end cycles and the part's rail cycle
+   * map across by the same curve and correspondence
    * (`IAutoMovieSolidCycle.IExact`). No second interpolation of either seam
    * exists. The column strip still admits the columns, finds their ribbon
    * factors and publishes its chain as the band's column record. A profiled
    * band is the exact band carried in by its profiles' displacement
    * (`AutoMovieEngineConstructionSplitBand.profiled`,
-   * `AutoMovieEngineConstructionPortBand.carried`), laid along the exact band's own
-   * normal, so it keeps the same seams and readers; its published chain is the
-   * profiled column strip.
+   * `AutoMovieEngineConstructionPortBand.carried`), laid along the exact band's
+   * own normal, so it keeps the same seams and readers; its published chain is
+   * the profiled column strip.
    */
   export function constructionPortRealize(
     node: IAutoMovieConstructionPort,
@@ -368,13 +362,7 @@ export namespace AutoMovieEngineConstruction {
     walk: (node: IAutoMovieConstructionNode) => void,
     report: (node: string, contract: string, detail: string) => void,
   ): void {
-    constructionPortRealizeImplementation(
-      node,
-      body,
-      state,
-      walk,
-      report,
-    );
+    constructionPortRealizeImplementation(node, body, state, walk, report);
   }
 
   /**
@@ -456,20 +444,20 @@ export namespace AutoMovieEngineConstruction {
   /**
    * Realize a split (`IAutoMovieConstructionSplit`): the host's open end
    * divided by the seam chord into both children's loops, each spanned to its
-   * child's rail by a band (`AutoMovieEngineConstructionSplitBand`), all sharing
-   * their boundary vertices.
+   * child's rail by a band (`AutoMovieEngineConstructionSplitBand`), all
+   * sharing their boundary vertices.
    *
    * Steps: walk the host and admit its end (realized, no pole there, not
    * already cut); take the checkpoint; build the curved seam once when a
-   * profile is declared (`AutoMovieEngineConstructionSplitSeam`, refused with the
-   * split's diagnostic before either child is lofted); walk both children and
-   * admit each face and rail (realized after the checkpoint, the rail inside
-   * its domain, the rail's side not already cut); build both bands; then add to
-   * the body, in one step, the ring vertices on the host's end (both arcs, the
-   * seam's two corners shared), the chord's inner vertices (evaluated on band
-   * 0, shared by band 1), each child's rail vertices, both band faces with
-   * their two station-end cycles, the host's end cycle and each child's rail
-   * cycle, every segment naming the face across it. The bands' chains and
+   * profile is declared (`AutoMovieEngineConstructionSplitSeam`, refused with
+   * the split's diagnostic before either child is lofted); walk both children
+   * and admit each face and rail (realized after the checkpoint, the rail
+   * inside its domain, the rail's side not already cut); build both bands; then
+   * add to the body, in one step, the ring vertices on the host's end (both
+   * arcs, the seam's two corners shared), the chord's inner vertices (evaluated
+   * on band 0, shared by band 1), each child's rail vertices, both band faces
+   * with their two station-end cycles, the host's end cycle and each child's
+   * rail cycle, every segment naming the face across it. The bands' chains and
    * surfaces join the realization's chains and surfaces, so every consumer of a
    * chain (the skin, a later join or trim naming a band) reads them as any
    * face.
@@ -486,13 +474,7 @@ export namespace AutoMovieEngineConstruction {
     walk: (node: IAutoMovieConstructionNode) => void,
     report: (node: string, contract: string, detail: string) => void,
   ): void {
-    constructionSplitRealizeImplementation(
-      node,
-      body,
-      state,
-      walk,
-      report,
-    );
+    constructionSplitRealizeImplementation(node, body, state, walk, report);
   }
 
   /**
@@ -511,13 +493,8 @@ export namespace AutoMovieEngineConstruction {
     axis: IAutoMovieAxis,
     station: number,
     phase: number,
-  ): IAutoMovieSolidSurface.IJet | string {
-    return loftViewWorldJetImplementation(
-      source,
-      axis,
-      station,
-      phase,
-    );
+  ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
+    return loftViewWorldJetImplementation(source, axis, station, phase);
   }
 
   /**
@@ -527,8 +504,8 @@ export namespace AutoMovieEngineConstruction {
    * frame rows: origin/u/v value, first and second station derivatives. Station
    * derivatives share physical millimetres; phase units stay with the caller's
    * original or exactly mapped clock. Missing input is not zero. Input getters
-   * and malformed-array exceptions propagate; a nonfinite computed world
-   * reading raises the existing numeric admission error.
+   * and malformed-array exceptions propagate; a computed world reading that
+   * overflows raises the existing numeric admission error.
    */
   export function loftWorldJet(
     local: IAutoMovieLoftWorldJetLocal,
@@ -598,7 +575,7 @@ export namespace AutoMovieEngineConstruction {
    */
   export function viewHermiteDerivativeRange(
     curve: IAutoMovieViewHermite.ICurve,
-  ): readonly [number, number] | string {
+  ): IAutoMovieResult<readonly [number, number]> {
     return viewHermiteDerivativeRangeImplementation(curve);
   }
 
@@ -632,7 +609,7 @@ export namespace AutoMovieEngineConstruction {
     targetStation: number,
     targetValue: number,
     domain: readonly [number, number],
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     return distanceViewOutlineImplementation(
       outline,
       targetStation,
@@ -658,7 +635,7 @@ export namespace AutoMovieEngineConstruction {
     phases: readonly number[],
     at: (i: number, j: number) => number,
     period?: number,
-  ): IAutoMovieSolidMeshConstraints.ISegment[] | string {
+  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
     return domainSolidMeshImplementation(
       vertices,
       trim,
@@ -770,7 +747,7 @@ export namespace AutoMovieEngineConstruction {
   export function gridSolidMesh(
     mesh: IAutoMovieSolidMesh.IMesh,
     input: IAutoMovieSolidMesh.IFace,
-  ): IAutoMovieGridSolidMeshGrid | null | string {
+  ): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null> {
     return gridSolidMeshImplementation(mesh, input);
   }
 
@@ -778,8 +755,10 @@ export namespace AutoMovieEngineConstruction {
    * Compute the exact in-circle sign for four finite XY chart points.
    *
    * The determinant is Lawson's and Guibas–Stolfi's lifted test, `| a-d,
+   *
    * |a-d|^2 ; b-d, |b-d|^2 ; c-d, |c-d|^2 |`, positive when `d` lies strictly
-   * inside the circle through a counter-clockwise `(a, b, c)`. A conservative
+   *
+   * Inside the circle through a counter-clockwise `(a, b, c)`. A conservative
    * floating filter (Shewchuk 1997's first-stage bound, here widened to `16
    * eps` times the permanent) accepts a determinant separated from its rounding
    * error; every other case, including inputs near the underflow range, is
@@ -792,9 +771,8 @@ export namespace AutoMovieEngineConstruction {
    * @param c Third point on the circle.
    * @param d Query point in the same chart frame and units.
    * @returns For counterclockwise `(a, b, c)`, +1 inside, -1 outside and 0 on
-   * the circle. Clockwise winding reverses the sign. Collinear triples give
-   * the sign of the lifted determinant.
-   * @throws RangeError for a nonfinite input coordinate.
+   *   the circle. Clockwise winding reverses the sign. Collinear triples give
+   *   the sign of the lifted determinant.
    */
   export function incircleSolidChart(
     a: Readonly<AutoMovieVector2Tuple>,
@@ -860,7 +838,7 @@ export namespace AutoMovieEngineConstruction {
     keeps: (u: number, v: number) => boolean,
     period?: number,
     indexed?: boolean,
-  ): IAutoMovieSolidMeshPlan.ITriangle[] | string {
+  ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
     return insertSolidMeshPointsImplementation(
       vertices,
       constraints,
@@ -956,7 +934,7 @@ export namespace AutoMovieEngineConstruction {
       ids: readonly number[],
       charts: readonly [number, number][],
     ) => [number, number],
-  ): IAutoMovieSolidMeshPlan.ITriangle[] | string {
+  ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
     return legalizeSolidMeshImplementation(
       vertices,
       constraints,
@@ -994,8 +972,8 @@ export namespace AutoMovieEngineConstruction {
    * );
    * ```
    *
-   * @param curves The curves of one form, as
-   *   `sampleConstructionCurves` returns them.
+   * @param curves The curves of one form, as `sampleConstructionCurves` returns
+   *   them.
    * @param anchor Path of the scene object the form was built into, or the
    *   empty string for the scene root.
    * @returns One mark per curve, in the curves' order.
@@ -1017,7 +995,7 @@ export namespace AutoMovieEngineConstruction {
     first: number,
     last: number,
     period?: number,
-  ): IAutoMovieOpenSolidMeshResult | string {
+  ): IAutoMovieResult<IAutoMovieOpenSolidMeshResult> {
     return openSolidMeshImplementation(
       chart,
       triangles,
@@ -1045,7 +1023,6 @@ export namespace AutoMovieEngineConstruction {
    * @param c Third point in the same chart frame and units.
    * @returns +1 for counterclockwise, -1 for clockwise and 0 for exact
    *   collinearity.
-   * @throws RangeError for a nonfinite input coordinate.
    */
   export function orientSolidChart(
     a: Readonly<AutoMovieVector2Tuple>,
@@ -1073,7 +1050,7 @@ export namespace AutoMovieEngineConstruction {
     edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     walk: IAutoMovieSolidMeshIncidence.IWalk,
     period: number | undefined,
-  ): Readonly<AutoMovieVector2Tuple> | string {
+  ): IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> {
     return probeSolidMeshImplementation(vertices, edges, walk, period);
   }
 
@@ -1091,8 +1068,8 @@ export namespace AutoMovieEngineConstruction {
    *
    * Direction admission reuses the jointed initial-up policy: relative normal
    * projection must exceed 1e-9, limiting projection condition number to below
-   * 1e9. This rejects some finite nonparallel directions. For endpoint
-   * components (c,s), their first-order angle perturbation is bounded by
+   * 1e9. This rejects some nonparallel directions. For endpoint components
+   * (c,s), their first-order angle perturbation is bounded by
    * hypot(dc,ds)/hypot(c,s); a small projected norm amplifies input, frame and
    * dot-product error. This numerical conditioning policy is not an anatomical
    * tolerance, an exact-zero test or a universal absolute angle-accuracy
@@ -1112,7 +1089,7 @@ export namespace AutoMovieEngineConstruction {
     from: number,
     to: number,
     up: AutoMovieVector3Tuple,
-  ): IAutoMovieViewAxis.IAxis | string {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
     return rollViewAxisImplementation(base, from, to, up);
   }
 
@@ -1165,7 +1142,7 @@ export namespace AutoMovieEngineConstruction {
     span: number,
     amplitude: number,
     interval?: readonly [number, number],
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     return rootsViewSinPolynomialImplementation(
       coefficients,
       offset,
@@ -1213,8 +1190,8 @@ export namespace AutoMovieEngineConstruction {
    *
    * It throws an `Error` unless `phases` is a safe integer of at least 8 that
    * four divides and `steps` is a positive safe integer. It also throws for a
-   * missing named surface or a nonfinite or unordered station range. Errors
-   * from the original surface propagate.
+   * missing named surface or an unordered station range. Errors from the
+   * original surface propagate.
    *
    * @param realization The chains, their surfaces and the diagnostics of one
    *   realization. It is read and not changed.
@@ -1230,10 +1207,7 @@ export namespace AutoMovieEngineConstruction {
     >,
     options?: IAutoMovieSampleConstructionCurves.IOptions,
   ): IAutoMovieConstructionCurve[] {
-    return sampleConstructionCurvesImplementation(
-      realization,
-      options,
-    );
+    return sampleConstructionCurvesImplementation(realization, options);
   }
 
   /**
@@ -1263,13 +1237,8 @@ export namespace AutoMovieEngineConstruction {
     slope: number,
     valueScale: number,
     domain: readonly [number, number],
-  ): number[] | string {
-    return supportViewOutlineImplementation(
-      outline,
-      slope,
-      valueScale,
-      domain,
-    );
+  ): IAutoMovieResult<number[]> {
+    return supportViewOutlineImplementation(outline, slope, valueScale, domain);
   }
 
   /**
@@ -1313,7 +1282,7 @@ export namespace AutoMovieEngineConstruction {
     period?: number,
     indexed?: boolean,
     occupied?: ReadonlySet<string>,
-  ): IAutoMovieSolidMeshPlan.ITriangle[] | string {
+  ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
     return triangulateSolidBoundaryImplementation(
       vertices,
       walk,
@@ -1345,7 +1314,7 @@ export namespace AutoMovieEngineConstruction {
     edge: IAutoMovieSolidMeshConstraints.ISegment,
     probe: Readonly<AutoMovieVector2Tuple>,
     period?: number,
-  ): boolean | string {
+  ): IAutoMovieResult<boolean> {
     return witnessSolidChartTriangleImplementation(
       vertices,
       edges,

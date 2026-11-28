@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 /*
  * The included joint angles of one horse limb at a phase of its swimming
@@ -31,7 +29,6 @@ import {
  * 1).
  * Returns: The three included angles of that end's measured joints and the
  * slope of its upper bone, degrees.
- * For a nonfinite phase.
  */
 export function EquineSwimStroke(
   end: EquineSwimStroke.End,
@@ -205,10 +202,17 @@ function cycle(joint: EquineSwimStroke.IJoint, phase: number): number {
   const toFlexion: number = wrap(flexed - extended);
   const since: number = wrap(phase - extended);
   if (since <= toFlexion)
-    return extension + (flexion - extension) * AutoMovieEngineMotionSampling.minimumJerk(since / toFlexion).s;
+    return (
+      extension +
+      (flexion - extension) *
+        AutoMovieEngineMotionSampling.minimumJerk(since / toFlexion).s
+    );
   return (
     flexion +
-    (extension - flexion) * AutoMovieEngineMotionSampling.minimumJerk((since - toFlexion) / (1 - toFlexion)).s
+    (extension - flexion) *
+      AutoMovieEngineMotionSampling.minimumJerk(
+        (since - toFlexion) / (1 - toFlexion),
+      ).s
   );
 }
 

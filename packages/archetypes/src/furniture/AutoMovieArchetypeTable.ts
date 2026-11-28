@@ -1,7 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { TableRecipe } from "./internal/TableRecipe";
 import { createTable as createTableImplementation } from "./internal/createTable";
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand } from "../core";
-import { TABLE_BANDS } from "./constants/TABLE_BANDS";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -9,21 +10,31 @@ export namespace AutoMovieArchetypeTable {
    * Creates a table or counter with its physical top and contact frames.
    *
    * The top sits above the floor origin, with length along `+X` and front
-   * toward `+Z`. Use `top` for surface contact and `stack` to support a
-   * placed prop on the same area. The named edges give their respective
-   * ledges. A bar counter sets its base back by 0.305 m under the front.
+   * toward `+Z`. Use `top` for surface contact and `stack` to support a placed
+   * prop on the same area. The named edges give their respective ledges. A bar
+   * counter sets its base back by 0.305 m under the front.
+   *
+   * @example
+   *   const counter = AutoMovieArchetypeTable.create({
+   *     kind: "serviceCounter",
+   *     size: "length36",
+   *   });
+   *   const stack = counter.affordance("stack");
    *
    * @param params The kind, optional catalogue size and fixed band dimensions.
    * @param seed Finite numeric seed for omitted band and catalogue choices.
    *   Omit it for the first applicable record and each band's midpoint.
    * @returns The generated top, supports and affordances.
-   * @throws {AutoMovieArchetypeRefusal} For an unsupported kind, size or fixed
+   * @throws {AutoMovieArchetypeRefusal} For an unsupported size or fixed
    *   dimension. Select catalogue-owned height or length via `size`.
-   * @example
-   * const counter = AutoMovieArchetypeTable.create({ kind: "serviceCounter", size: "length36" });
-   * const stack = counter.affordance("stack");
    */
-  export function create(params: AutoMovieArchetypeTable.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeTable.Affordance, AutoMovieArchetypeTable.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeTable.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTable.Affordance,
+    AutoMovieArchetypeTable.Dimension
+  > {
     return createTableImplementation(params, seed);
   }
 
@@ -40,17 +51,36 @@ export namespace AutoMovieArchetypeTable {
     | "altar";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = [
-    "dining",
-    "desk",
-    "counter",
-    "coffee",
-    "bar",
-    "serviceCounter",
-    "workbench",
-    "pupilDesk",
-    "altar",
-  ];
+  export const KINDS: readonly Kind[] = TableRecipe.KINDS;
+
+  /**
+   * The read size names each kind selects from in `SIZES`, `never` for a kind
+   * without read sizes.
+   */
+  export interface IKindSizes {
+    dining: never;
+    desk: never;
+    counter: never;
+    coffee: never;
+    bar: never;
+    serviceCounter: "length30" | "length36" | "length50";
+    workbench: never;
+    pupilDesk:
+      | "height19"
+      | "height20"
+      | "height21"
+      | "height22"
+      | "height23"
+      | "height24"
+      | "height25"
+      | "height26"
+      | "height27"
+      | "height28"
+      | "height29"
+      | "height30"
+      | "height31";
+    altar: never;
+  }
 
   /**
    * The sizes a sheet lists in steps: a service counter's lengths (`length30`,
@@ -58,87 +88,43 @@ export namespace AutoMovieArchetypeTable {
    * heights (`height19` to `height31`, Smith System's 19 to 31 in in 1 in
    * steps).
    */
-  export type Size =
-    | "length30"
-    | "length36"
-    | "length50"
-    | "height19"
-    | "height20"
-    | "height21"
-    | "height22"
-    | "height23"
-    | "height24"
-    | "height25"
-    | "height26"
-    | "height27"
-    | "height28"
-    | "height29"
-    | "height30"
-    | "height31";
+  export type Size = IKindSizes[Kind];
 
   /**
    * Each kind's listed sizes, the default first, each with the dimension it
    * fixes, metres; a kind not listed has none.
    */
-  export const SIZES: Readonly<
-    Partial<
-      Record<
-        Kind,
-        Readonly<
-          Partial<Record<Size, Readonly<Partial<Record<Dimension, number>>>>>
-        >
-      >
-    >
-  > = {
-    serviceCounter: {
-      length30: { length: 30 * AutoMovieArchetypeUnits.INCH },
-      length36: { length: 36 * AutoMovieArchetypeUnits.INCH },
-      length50: { length: 50 * AutoMovieArchetypeUnits.INCH },
-    },
-    pupilDesk: {
-      height19: { height: 19 * AutoMovieArchetypeUnits.INCH },
-      height20: { height: 20 * AutoMovieArchetypeUnits.INCH },
-      height21: { height: 21 * AutoMovieArchetypeUnits.INCH },
-      height22: { height: 22 * AutoMovieArchetypeUnits.INCH },
-      height23: { height: 23 * AutoMovieArchetypeUnits.INCH },
-      height24: { height: 24 * AutoMovieArchetypeUnits.INCH },
-      height25: { height: 25 * AutoMovieArchetypeUnits.INCH },
-      height26: { height: 26 * AutoMovieArchetypeUnits.INCH },
-      height27: { height: 27 * AutoMovieArchetypeUnits.INCH },
-      height28: { height: 28 * AutoMovieArchetypeUnits.INCH },
-      height29: { height: 29 * AutoMovieArchetypeUnits.INCH },
-      height30: { height: 30 * AutoMovieArchetypeUnits.INCH },
-      height31: { height: 31 * AutoMovieArchetypeUnits.INCH },
-    },
-  };
+  export const SIZES: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
+    >;
+  }> = TableRecipe.SIZES;
 
   /**
    * How far in from the top's edges the legs' centres stand, metres: a
    * construction estimate no act reads.
    */
-  export const LEG_INSET: number = 0.05;
+  export const LEG_INSET: number = TableRecipe.LEG_INSET;
 
   /** A leg's radius, metres: a construction estimate no act reads. */
-  export const LEG_RADIUS: number = 0.025;
+  export const LEG_RADIUS: number = TableRecipe.LEG_RADIUS;
 
   /**
    * How far a counter's and a service counter's top reaches past its base at
    * the front, metres: a construction estimate no act reads.
    */
-  export const COUNTER_OVERHANG: number = 0.05;
+  export const COUNTER_OVERHANG: number = TableRecipe.COUNTER_OVERHANG;
 
   /** A pupil desk's top thickness, metres: its sheet's 5/8 in. */
-  export const PUPIL_TOP: number = (5 / 8) * AutoMovieArchetypeUnits.INCH;
+  export const PUPIL_TOP: number = TableRecipe.PUPIL_TOP;
 
   /**
    * An altar's two pedestals as shares of its top's length and depth:
    * construction estimates no act reads, since the catalog draws but does not
    * size them.
    */
-  export const ALTAR_PEDESTAL: Readonly<{ width: number; depth: number }> = {
-    width: 0.2,
-    depth: 0.7,
-  };
+  export const ALTAR_PEDESTAL: Readonly<IAltarPedestal> =
+    TableRecipe.ALTAR_PEDESTAL;
 
   /**
    * The affordance ids:
@@ -169,26 +155,28 @@ export namespace AutoMovieArchetypeTable {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    length: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = TableRecipe.UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Table or counter kind. */
-    kind: Kind;
+    kind: K;
 
     /**
-     * A service counter's nominal length or a pupil desk's height.
-     * Unseeded defaults are 30 inches and 19 inches respectively.
+     * A service counter's nominal length or a pupil desk's height. Unseeded
+     * defaults are 30 inches and 19 inches respectively.
      */
-    size?: Size;
+    size?: IKindSizes[K];
 
     /** Scene ID, defaulting to `table`. */
     id?: string;
@@ -211,4 +199,11 @@ export namespace AutoMovieArchetypeTable {
         Record<Exclude<Dimension, "height">, IAutoMovieArchetypeBand>
       >;
     }
-  > = TABLE_BANDS;}
+  > = TableRecipe.BANDS;
+
+  /** The `ALTAR_PEDESTAL`. */
+  export interface IAltarPedestal {
+    width: number;
+    depth: number;
+  }
+}

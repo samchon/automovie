@@ -1,10 +1,10 @@
 import type * as THREE from "three";
 
+import { AutoMovieRenderSceneShadow } from "../AutoMovieRenderSceneShadow";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFramebufferRenderer } from "../IAutoMovieRenderFramebufferRenderer";
 import type { IAutoMovieRenderShadowRetirementHost } from "../IAutoMovieRenderShadowRetirementHost";
 import { guardSceneShadowRetirement } from "./guardSceneShadowRetirement";
-import { AutoMovieRenderSceneShadow } from "../AutoMovieRenderSceneShadow";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -26,13 +26,11 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * of GPU residency; all other queried cubes must be actual retained draws in
  * this context, not manually assigned CPU-only maps dirtied with needsUpdate.
  */
-export const resetSceneShadowTargets: (
+export function resetSceneShadowTargets(
   scene: THREE.Scene,
-  renderer: IAutoMovieRenderFramebufferRenderer & IAutoMovieRenderShadowRetirementHost,
-) => void = (
-  scene: THREE.Scene,
-  renderer: IAutoMovieRenderFramebufferRenderer & IAutoMovieRenderShadowRetirementHost,
-): void => {
+  renderer: IAutoMovieRenderFramebufferRenderer &
+    IAutoMovieRenderShadowRetirementHost,
+): void {
   guardSceneShadowRetirement(scene, renderer);
   const resources: Set<THREE.RenderTarget | THREE.Texture> = new Set<
     THREE.RenderTarget | THREE.Texture
@@ -76,10 +74,8 @@ export const resetSceneShadowTargets: (
       target.depthTexture.version !== 0
     ) {
       try {
-        const handle: WebGLTexture | null = AutoMovieRenderSceneShadow.readCubeDepth(
-          renderer,
-          target,
-        );
+        const handle: WebGLTexture | null =
+          AutoMovieRenderSceneShadow.readCubeDepth(renderer, target);
         if (handle !== null) nativeDepth.add(handle);
       } catch (error) {
         failures.push(error);
@@ -116,4 +112,4 @@ export const resetSceneShadowTargets: (
         ),
       ]),
   });
-};
+}

@@ -65,7 +65,15 @@ export function resolveProductionSoundEventCues(
       throw new Error(
         `Event sound cue "${id}" references undeclared adopted asset "${source.asset}".`,
       );
+    // A cut can remove all occurrences without making the authored cue valid.
+    if (!Number.isSafeInteger(offsetFrames))
+      throw new Error(
+        `Event sound cue "${id}" requires a signed safe-integer frame offset.`,
+      );
     if (
+      !Number.isSafeInteger(source.durationFrames) ||
+      !Number.isSafeInteger(source.sourceDurationFrames) ||
+      !Number.isSafeInteger(source.sourceOffsetFrame) ||
       source.durationFrames <= 0 ||
       source.sourceDurationFrames <= 0 ||
       source.sourceOffsetFrame < 0 ||
@@ -77,10 +85,10 @@ export function resolveProductionSoundEventCues(
       );
 
     if (source.gain < 0 || source.gain > 4)
-      throw new Error(
-        `Event sound cue "${id}" requires finite gain in [0, 4].`,
-      );
+      throw new Error(`Event sound cue "${id}" requires gain in [0, 4].`);
     if (
+      !Number.isSafeInteger(source.fadeInFrames) ||
+      !Number.isSafeInteger(source.fadeOutFrames) ||
       source.fadeInFrames < 0 ||
       source.fadeOutFrames < 0 ||
       source.fadeInFrames + source.fadeOutFrames > source.durationFrames
@@ -94,7 +102,12 @@ export function resolveProductionSoundEventCues(
     for (const occurrence of occurrences) {
       const startFrame: number = occurrence.frame + offsetFrames;
       const endFrame: number = startFrame + source.durationFrames;
-      if (startFrame < 0 || endFrame > props.timeline.totalFrames)
+      if (
+        !Number.isSafeInteger(startFrame) ||
+        !Number.isSafeInteger(endFrame) ||
+        startFrame < 0 ||
+        endFrame > props.timeline.totalFrames
+      )
         throw new Error(
           `Event sound cue "${id}" at "${occurrence.id}" must fit inside the film.`,
         );

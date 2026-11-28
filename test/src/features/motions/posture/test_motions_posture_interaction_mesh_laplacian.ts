@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanInteractionMeshLaplacian
-} from "../../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacian";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanInteractionMeshLaplacian } from "../../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacian";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a weight's quotient. */
@@ -34,8 +32,12 @@ export function test_motions_posture_interaction_mesh_laplacian(): void {
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 2, z: 0 },
   ];
-  const sum = (row: HumanInteractionMeshLaplacian.Row): number =>
-    row.reduce((t: number, e: { value: number }): number => t + e.value, 0);
+  function sum(row: HumanInteractionMeshLaplacian.Row): number {
+    return row.reduce(
+      (t: number, e: { value: number }): number => t + e.value,
+      0,
+    );
+  }
 
   // 1. Inverse-distance weights.
   const rows: HumanInteractionMeshLaplacian.Row[] =

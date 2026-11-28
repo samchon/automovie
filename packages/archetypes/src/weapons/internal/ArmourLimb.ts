@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeConvexCell } from "../../core";
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ArmourCell } from "./ArmourCell";
 import type { ArmourProfile } from "./ArmourProfile";
 
@@ -53,10 +53,11 @@ export function ArmourLimb(
     : ArmourCell.minimumDistance(lattice.values(), centre);
   for (let index: number = 0; index < count; index++) {
     const canonical: number = profile.fitted ? 0 : index % (count / 2);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      (-360 * (index - canonical)) / count,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        (-360 * (index - canonical)) / count,
+      );
     if (!prepared.has(canonical)) {
       const cell: ArmourProfile.ICell = ArmourCell.radial(
         prefix,

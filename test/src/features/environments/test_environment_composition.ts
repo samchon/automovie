@@ -1,7 +1,9 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineGeometry, AutoMovieEngineSpace } from "@automovie/engine";
+  AutoMovieEngineGeometry,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSpace,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContribution,
@@ -15,6 +17,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { createModel } from "../internal/createModel";
 import { nclose, throwsError, vclose } from "../internal/predicates";
 
@@ -59,7 +62,10 @@ export function test_environment_composition(): void {
       ],
     },
     anchors: {
-      entry: AutoMovieEngineTransform.of({ x: 1, y: 0.5, z: 2 }, AutoMovieEngineQuaternion.identity()),
+      entry: AutoMovieEngineTransform.of(
+        { x: 1, y: 0.5, z: 2 },
+        AutoMovieEngineQuaternion.identity(),
+      ),
     },
     space: {
       id: "level",
@@ -75,7 +81,8 @@ export function test_environment_composition(): void {
       walkable: ["floor"],
     },
   };
-  const landmark: IAutoMovieEnvironmentModule = AutoMovieArchetypeEnvironment.model(landmarkInput);
+  const landmark: IAutoMovieEnvironmentModule =
+    AutoMovieArchetypeEnvironment.model(landmarkInput);
   /**
    * Store the module's actual seed in a model label so the scenario can compare
    * it after composition.
@@ -94,27 +101,34 @@ export function test_environment_composition(): void {
       ),
     };
   };
-  const prop: IAutoMovieEnvironmentModule = AutoMovieArchetypeEnvironment.model({
-    model: base,
-    prop: { articulation: null },
-  });
+  const prop: IAutoMovieEnvironmentModule = AutoMovieArchetypeEnvironment.model(
+    {
+      model: base,
+      prop: { articulation: null },
+    },
+  );
   const items: Readonly<Record<string, IAutoMovieEnvironmentItem>> = {
     marker: {
       use: prop,
-      at: { anchor: "right/entry", offset: { x: 0, y: 1, z: 1 } },
+      at: {
+        type: "anchor",
+        anchor: "right/entry",
+        offset: { x: 0, y: 1, z: 1 },
+      },
     },
     right: {
       use: seededLandmark,
-      at: { x: 10, y: 3, z: 5 },
+      at: { type: "absolute", x: 10, y: 3, z: 5 },
       rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
     },
     left: { use: seededLandmark, at: { x: -20, y: 2, z: 0 } },
   };
-  const environment: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-    id: "estate",
-    seed: 4,
-    items,
-  });
+  const environment: IAutoMovieEnvironment =
+    AutoMovieArchetypeEnvironment.create({
+      id: "estate",
+      seed: 4,
+      items,
+    });
   TestValidator.equals(
     "forward attachment preserves stage order",
     environment.stage.set.map(
@@ -141,20 +155,27 @@ export function test_environment_composition(): void {
       z: 4,
     }) &&
       vclose(environment.stage.set[0]!.position, { x: 13, y: 4.5, z: 4 }) &&
-      nclose(AutoMovieEngineSpace.heightAt(environment.stage.space!, 12, 4) ?? NaN, 3.5) &&
+      nclose(
+        AutoMovieEngineSpace.heightAt(environment.stage.space!, 12, 4) ?? NaN,
+        3.5,
+      ) &&
       AutoMovieEngineSpace.heightAt(environment.stage.space!, 10, 5) === null,
   );
-  const replacement: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-    id: "estate",
-    seed: 4,
-    items: {
-      ...items,
-      right: {
-        ...items.right!,
-        use: AutoMovieArchetypeEnvironment.model({ ...landmarkInput, model: base }),
+  const replacement: IAutoMovieEnvironment =
+    AutoMovieArchetypeEnvironment.create({
+      id: "estate",
+      seed: 4,
+      items: {
+        ...items,
+        right: {
+          ...items.right!,
+          use: AutoMovieArchetypeEnvironment.model({
+            ...landmarkInput,
+            model: base,
+          }),
+        },
       },
-    },
-  });
+    });
   TestValidator.predicate(
     "replacing landmark geometry preserves the named entrance and its attached node",
     replacement.runtime.models[1]!.parts[0]!.geometry.type === "primitive" &&
@@ -166,11 +187,12 @@ export function test_environment_composition(): void {
       replacement.stage.set[0]!.node === "estate/marker" &&
       vclose(replacement.stage.set[0]!.position, { x: 13, y: 4.5, z: 4 }),
   );
-  const withSibling: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-    id: "estate",
-    seed: 4,
-    items: { sign: { use: prop }, ...items },
-  });
+  const withSibling: IAutoMovieEnvironment =
+    AutoMovieArchetypeEnvironment.create({
+      id: "estate",
+      seed: 4,
+      items: { sign: { use: prop }, ...items },
+    });
   TestValidator.predicate(
     "unrelated siblings preserve seeds, while distinct placements use distinct streams",
     environment.runtime.models[1]!.name !==
@@ -180,19 +202,20 @@ export function test_environment_composition(): void {
       environment.runtime.models[2]!.name ===
         withSibling.runtime.models[3]!.name,
   );
-  const mutualOrigins: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-    id: "survey",
-    items: {
-      a: {
-        use: (context) => ({ anchors: { other: context.anchor("b") } }),
-        at: { x: 1, y: 0, z: 0 },
+  const mutualOrigins: IAutoMovieEnvironment =
+    AutoMovieArchetypeEnvironment.create({
+      id: "survey",
+      items: {
+        a: {
+          use: (context) => ({ anchors: { other: context.anchor("b") } }),
+          at: { x: 1, y: 0, z: 0 },
+        },
+        b: {
+          use: (context) => ({ anchors: { other: context.anchor("a") } }),
+          at: { x: 2, y: 0, z: 0 },
+        },
       },
-      b: {
-        use: (context) => ({ anchors: { other: context.anchor("a") } }),
-        at: { x: 2, y: 0, z: 0 },
-      },
-    },
-  });
+    });
   TestValidator.predicate(
     "references to precomputable origins do not introduce definition cycles",
     vclose(mutualOrigins.anchors["a/other"]!.translation, {

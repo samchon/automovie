@@ -33,7 +33,7 @@ export function physicalHullFacesSegment(
 ): number {
   if (!hull.faces.length) throw new Error("A hull must span a volume");
   const vertices: readonly IAutoMovieVector3[] = hull.vertices;
-  const support = (d: IAutoMovieVector3): IVertex => {
+  function support(d: IAutoMovieVector3): IVertex {
     let vertex: number = 0;
     let most: number = -Infinity;
     for (let i: number = 0; i < vertices.length; ++i) {
@@ -46,7 +46,7 @@ export function physicalHullFacesSegment(
     }
     const end: number = dot(d, a) <= dot(d, b) ? 0 : 1;
     return { w: minus(hull.vertices[vertex]!, end === 0 ? a : b), vertex, end };
-  };
+  }
   const first: IVertex = support(minus(a, hull.centre));
   let simplex: IWeighted[] = alone(first);
   let v: IAutoMovieVector3 = first.w;
@@ -71,7 +71,7 @@ export function physicalHullFacesSegment(
     if (reduced === null)
       return deepest(hull, a, b) ?? enclosing(grown) ?? parameter;
     const u: IAutoMovieVector3 = combined(reduced);
-    if (!(dot(u, u) < vv)) break;
+    if (dot(u, u) >= vv) break;
     simplex = reduced;
     v = u;
     parameter = reduced.reduce(
@@ -107,25 +107,24 @@ interface IWeighted extends IVertex {
    */ weight: number;
 }
 
-const dot = (p: IAutoMovieVector3, q: IAutoMovieVector3): number =>
-  p.x * q.x + p.y * q.y + p.z * q.z;
+function dot(p: IAutoMovieVector3, q: IAutoMovieVector3): number {
+  return p.x * q.x + p.y * q.y + p.z * q.z;
+}
 
-const minus = (
-  p: IAutoMovieVector3,
-  q: IAutoMovieVector3,
-): IAutoMovieVector3 => ({ x: p.x - q.x, y: p.y - q.y, z: p.z - q.z });
+function minus(p: IAutoMovieVector3, q: IAutoMovieVector3): IAutoMovieVector3 {
+  return { x: p.x - q.x, y: p.y - q.y, z: p.z - q.z };
+}
 
-const cross = (
-  p: IAutoMovieVector3,
-  q: IAutoMovieVector3,
-): IAutoMovieVector3 => ({
-  x: p.y * q.z - p.z * q.y,
-  y: p.z * q.x - p.x * q.z,
-  z: p.x * q.y - p.y * q.x,
-});
+function cross(p: IAutoMovieVector3, q: IAutoMovieVector3): IAutoMovieVector3 {
+  return {
+    x: p.y * q.z - p.z * q.y,
+    y: p.z * q.x - p.x * q.z,
+    z: p.x * q.y - p.y * q.x,
+  };
+}
 
-const combined = (simplex: readonly IWeighted[]): IAutoMovieVector3 =>
-  simplex.reduce(
+function combined(simplex: readonly IWeighted[]): IAutoMovieVector3 {
+  return simplex.reduce(
     (sum: IAutoMovieVector3, s: IWeighted): IAutoMovieVector3 => ({
       x: sum.x + s.weight * s.w.x,
       y: sum.y + s.weight * s.w.y,
@@ -133,11 +132,10 @@ const combined = (simplex: readonly IWeighted[]): IAutoMovieVector3 =>
     }),
     { x: 0, y: 0, z: 0 },
   );
+}
 
-const weighted = (
-  pairs: readonly (readonly [IVertex, number])[],
-): IWeighted[] =>
-  pairs
+function weighted(pairs: readonly (readonly [IVertex, number])[]): IWeighted[] {
+  return pairs
     .filter(([, weight]: readonly [IVertex, number]): boolean => weight > 0)
     .map(
       ([s, weight]: readonly [IVertex, number]): IWeighted => ({
@@ -147,16 +145,17 @@ const weighted = (
         weight,
       }),
     );
+}
 
-const alone = (s: IVertex): IWeighted[] => [
-  { w: s.w, vertex: s.vertex, end: s.end, weight: 1 },
-];
+function alone(s: IVertex): IWeighted[] {
+  return [{ w: s.w, vertex: s.vertex, end: s.end, weight: 1 }];
+}
 
 /*
  * The smallest face of a simplex holding its point nearest the origin, with
  * that point's weights; null when the origin lies inside a tetrahedron.
  */
-const nearest = (simplex: readonly IVertex[]): IWeighted[] | null => {
+function nearest(simplex: readonly IVertex[]): IWeighted[] | null {
   if (simplex.length === 1) return alone(simplex[0]!);
   if (simplex.length === 2) return edge(simplex[0]!, simplex[1]!);
   if (simplex.length === 3)
@@ -177,7 +176,7 @@ const nearest = (simplex: readonly IVertex[]): IWeighted[] | null => {
   ] as const) {
     const n: IAutoMovieVector3 = cross(minus(j.w, i.w), minus(k.w, i.w));
     const side: number = dot(minus(opposite.w, i.w), n);
-    if (!(-dot(i.w, n) * side < 0) && side !== 0) continue;
+    if (-dot(i.w, n) * side >= 0 && side !== 0) continue;
     const face: IWeighted[] = triangle(i, j, k);
     const u: IAutoMovieVector3 = combined(face);
     if (dot(u, u) < least) {
@@ -186,20 +185,22 @@ const nearest = (simplex: readonly IVertex[]): IWeighted[] | null => {
     }
   }
   return best;
-};
+}
 
 /*
  * The segment parameter of the origin's barycentric mix in a tetrahedron of the
  * difference that holds it, by its signed sub-volumes; null for a flat
  * tetrahedron.
  */
-const enclosing = (simplex: readonly IVertex[]): number | null => {
-  const volume = (
+function enclosing(simplex: readonly IVertex[]): number | null {
+  function volume(
     p: IAutoMovieVector3,
     q: IAutoMovieVector3,
     r: IAutoMovieVector3,
     s: IAutoMovieVector3,
-  ): number => dot(minus(q, p), cross(minus(r, p), minus(s, p)));
+  ): number {
+    return dot(minus(q, p), cross(minus(r, p), minus(s, p)));
+  }
   const p: IAutoMovieVector3 = simplex[0]!.w;
   const q: IAutoMovieVector3 = simplex[1]!.w;
   const r: IAutoMovieVector3 = simplex[2]!.w;
@@ -224,12 +225,12 @@ const enclosing = (simplex: readonly IVertex[]): number | null => {
       ),
     ),
   );
-};
+}
 
 /*
  * The point of a segment of the difference nearest the origin.
  */
-const edge = (p: IVertex, q: IVertex): IWeighted[] => {
+function edge(p: IVertex, q: IVertex): IWeighted[] {
   const e: IAutoMovieVector3 = minus(q.w, p.w);
   const ee: number = dot(e, e);
   const t: number = ee > 0 ? -dot(p.w, e) / ee : 0;
@@ -239,12 +240,12 @@ const edge = (p: IVertex, q: IVertex): IWeighted[] => {
     [p, 1 - t],
     [q, t],
   ]);
-};
+}
 
 /*
  * The point of a triangle of the difference nearest the origin (Ericson 5.1.5).
  */
-const triangle = (p: IVertex, q: IVertex, r: IVertex): IWeighted[] => {
+function triangle(p: IVertex, q: IVertex, r: IVertex): IWeighted[] {
   const ab: IAutoMovieVector3 = minus(q.w, p.w);
   const ac: IAutoMovieVector3 = minus(r.w, p.w);
   const d1: number = -dot(ab, p.w);
@@ -282,7 +283,7 @@ const triangle = (p: IVertex, q: IVertex, r: IVertex): IWeighted[] => {
   }
   const total: number = va + vb + vc;
   // A triangle of no area: the nearest of its edges.
-  if (!(total > 0)) {
+  if (total <= 0) {
     let best: IWeighted[] = edge(p, q);
     for (const candidate of [edge(q, r), edge(p, r)]) {
       const u: IAutoMovieVector3 = combined(candidate);
@@ -296,18 +297,18 @@ const triangle = (p: IVertex, q: IVertex, r: IVertex): IWeighted[] => {
     [q, vb / total],
     [r, vc / total],
   ]);
-};
+}
 
 /*
  * The parameter minimising the greatest face plane distance along the segment,
  * when that least value is not positive; null when the segment stays outside
  * every face plane's reach, so it does not enter the hull.
  */
-const deepest = (
+function deepest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-): number | null => {
+): number | null {
   const e: IAutoMovieVector3 = minus(b, a);
   const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
   const level: Float64Array = new Float64Array(faces.length);
@@ -331,7 +332,7 @@ const deepest = (
     let meet: number = 1;
     let after: number = -1;
     for (let f: number = 0; f < level.length; f++) {
-      if (!(slope[f]! > slope[current]!)) continue;
+      if (slope[f]! <= slope[current]!) continue;
       const s: number =
         (level[current]! - level[f]!) / (slope[f]! - slope[current]!);
       if (s < meet || (s === meet && after >= 0 && slope[f]! > slope[after]!)) {
@@ -347,4 +348,4 @@ const deepest = (
     current = after;
   }
   return level[current]! + slope[current]! * t > 0 ? null : t;
-};
+}

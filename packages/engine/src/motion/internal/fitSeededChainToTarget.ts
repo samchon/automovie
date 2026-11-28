@@ -14,12 +14,12 @@ import type {
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import type { IAutoMovieChainContinuationObserver } from "../IAutoMovieChainContinuationObserver";
+import type { IAutoMovieEngineMotionChainEffectorReading } from "./IAutoMovieEngineMotionChainEffectorReading";
 import { continueHingedOrientation } from "./continueHingedOrientation";
 import { fitChainBend } from "./fitChainBend";
 import { fitHingedChainAt } from "./fitHingedChainAt";
 import { fitHingedChainBend } from "./fitHingedChainBend";
 import { orientChainEffector } from "./orientChainEffector";
-import type { IAutoMovieEngineMotionChainEffectorReading } from "./IAutoMovieEngineMotionChainEffectorReading";
 import { prepareChainFit } from "./prepareChainFit";
 import { resolveBoneMap } from "./resolveBoneMap";
 import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
@@ -369,18 +369,16 @@ function twisted(
  */
 function preparedWorkspace(
   workspace: prepareChainFit.IWorkspace,
-  resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  resolution: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  >,
   poseResolution?: AutoMovieEngineSkeletonPose.IRig,
 ): fitSeededChainToTarget.IWorkspace {
-  const finish: (
+  function finish(
     props: IAutoMovieFitChainToTargetProps,
     bend: IAutoMovieSeededChainFit,
     capture?: IAutoMovieEngineMotionChainEffectorReading,
-  ) => IAutoMovieSeededChainFit = (
-    props: IAutoMovieFitChainToTargetProps,
-    bend: IAutoMovieSeededChainFit,
-    capture?: IAutoMovieEngineMotionChainEffectorReading,
-  ): IAutoMovieSeededChainFit => {
+  ): IAutoMovieSeededChainFit {
     const pose: IAutoMoviePose = orientChainEffector(
       props,
       bend.pose,
@@ -393,7 +391,7 @@ function preparedWorkspace(
       seed: twisted(bend.seed, pose, props.chain.lower),
       ...(bend.value === undefined ? {} : { value: bend.value }),
     };
-  };
+  }
   return {
     fit: (
       target: IAutoMovieVector3,
@@ -455,7 +453,9 @@ function preparedWorkspace(
           swivel: prescribed.swivel,
           branch: prescribed.branch,
           tolerance: prescribed.tolerance,
-          ...(prescribed.twist === undefined ? {} : { twist: prescribed.twist }),
+          ...(prescribed.twist === undefined
+            ? {}
+            : { twist: prescribed.twist }),
           ...(feasible === undefined ? {} : { feasible }),
         };
         const props: IAutoMovieFitChainToTargetProps = {

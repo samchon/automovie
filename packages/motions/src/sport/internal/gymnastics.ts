@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionClock,
@@ -17,15 +20,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -166,7 +169,10 @@ export namespace gymnastics {
     const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
     const standing: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), hipsRest),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(entry),
+        hipsRest,
+      ),
     );
     // The hips from the shoulders at the hands' touchdown, in the entry's frame.
     const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -206,10 +212,12 @@ export namespace gymnastics {
     // first half and the swing over its second, then the swing undone over
     // the exit's first half and the fold over its second, so at every
     // instant the hands or the feet bear.
-    const fold: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "handsDown"], ["release", "end"], s);
-    const swing: (s: number) => number = (s: number): number =>
-      clock.envelope(["handsDown", "inverted"], ["relax", "release"], s);
+    function fold(s: number): number {
+      return clock.envelope(["start", "handsDown"], ["release", "end"], s);
+    }
+    function swing(s: number): number {
+      return clock.envelope(["handsDown", "inverted"], ["relax", "release"], s);
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
         channels: ["root", "trunk"],

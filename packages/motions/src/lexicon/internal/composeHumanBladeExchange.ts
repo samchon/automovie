@@ -1,10 +1,10 @@
 import type {
   IAutoMovieChain,
   IAutoMovieMotionHumanBladeExchange,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanLexiconBladeParams,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { HumanBlade } from "./HumanBlade";
 
 /*
@@ -26,8 +26,8 @@ import { HumanBlade } from "./HumanBlade";
  * invalid.
  */
 export function composeHumanBladeExchange(
-  opening: IAutoMovieMotionHumanChainCore,
-  responding: IAutoMovieMotionHumanChainCore,
+  opening: AutoMovieMotionHumanChainCore,
+  responding: AutoMovieMotionHumanChainCore,
   exchange: IAutoMovieMotionHumanBladeExchange,
 ): IAutoMovieChain {
   if (opening.subject === responding.subject)
@@ -40,12 +40,8 @@ export function composeHumanBladeExchange(
     throw new Error("Give each performer a distinct stage prop");
   if (exchange.cue.trim() === "")
     throw new Error("Name the staged blade exchange with a nonblank cue");
-  if (
-    !(exchange.blockLeadSeconds >= 0)
-  )
-    throw new Error(
-      "Give the staged block a finite nonnegative lead in seconds",
-    );
+  if (exchange.blockLeadSeconds < 0)
+    throw new Error("Give the staged block a nonnegative lead in seconds");
 
   const openingCue: string = `${exchange.cue}.opening`;
   const blockCue: string = `${exchange.cue}.block`;
@@ -61,12 +57,12 @@ export function composeHumanBladeExchange(
     blade: exchange.respondingProp,
     against: openingCue,
   };
-  const lead: IAutoMovieMotionHumanChainCore = opening.registered(
+  const lead: AutoMovieMotionHumanChainCore = opening.registered(
     HumanBlade.cut.name,
     cue,
     openingCue,
   );
-  const answer: IAutoMovieMotionHumanChainCore = responding
+  const answer: AutoMovieMotionHumanChainCore = responding
     .registered(
       replied ? HumanBlade.bind.name : HumanBlade.parry.name,
       blocked,

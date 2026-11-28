@@ -5,8 +5,8 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
-import { boundProjectionSeparation } from "./boundProjectionSeparation";
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
+import { boundProjectionSeparation } from "./boundProjectionSeparation";
 
 /*
  * A conservative separation of the convex hulls of nonempty finite XYZ vertex
@@ -21,9 +21,9 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * subtraction, product, sum, square root and division is enclosed outward by
  * adjacent binary64 numbers. The direction's norm uses an upper enclosure. No
  * fixed spatial tolerance or approximate closest distance can create PASS.
- * Input coordinates and differences must admit finite enclosing arithmetic;
+ * Input coordinates and differences must admit enclosing arithmetic;
  * overflow throws instead of returning an unqualified separation, as do an
- * empty run, a non-finite coordinate and a negative or NaN `sufficient`.
+ * empty run and a negative `sufficient`.
  *
  * Candidate directions are every vertex-triple normal, `b`'s first, then the
  * displacement between the two first vertices, then the closest-point
@@ -50,16 +50,16 @@ export function boundConvexSeparation(
   sufficient: number = Infinity,
   spend?: () => void,
 ): number {
-  if (a.length < 1 || b.length < 1 || !(sufficient >= 0))
+  if (a.length < 1 || b.length < 1 || sufficient < 0)
     throw new Error(
-      "Convex separation requires nonempty finite vertex runs and a nonnegative target.",
+      "Convex separation requires nonempty vertex runs and a nonnegative target.",
     );
   let best: number = 0;
-  const offer = (raw: IAutoMovieVector3): boolean => {
+  function offer(raw: IAutoMovieVector3): boolean {
     spend?.();
     best = Math.max(best, boundProjectionSeparation(a, b, raw));
     return best >= sufficient;
-  };
+  }
   // Cross products only propose stored directions; their rounding is never a
   // bound on geometry. Scaling their operands prevents gratuitous overflow.
   // Resident queries pass their triangle as b; its one face normal is the
@@ -87,12 +87,15 @@ export function boundConvexSeparation(
           );
           // Face differences of finite vertices can overflow binary64.
           if (overflowsBinary64(scale))
-            throw new Error(
-              "Convex separation requires finite face differences.",
-            );
+            throw new Error("Convex separation face differences overflow.");
           if (
             scale > 0 &&
-            offer(AutoMovieEngineVector3.cross(divideVector(u, scale), divideVector(v, scale)))
+            offer(
+              AutoMovieEngineVector3.cross(
+                divideVector(u, scale),
+                divideVector(v, scale),
+              ),
+            )
           )
             return best;
         }
@@ -108,7 +111,8 @@ export function boundConvexSeparation(
         b[r]!,
         b[s]!,
       );
-      if (offer(AutoMovieEngineVector3.subtract(hit.pointA, hit.pointB))) return best;
+      if (offer(AutoMovieEngineVector3.subtract(hit.pointA, hit.pointB)))
+        return best;
     }
   return best;
 }
@@ -116,23 +120,25 @@ export function boundConvexSeparation(
 /*
  * A vector divided componentwise by a positive scalar.
  */
-const divideVector = (
+function divideVector(
   vector: IAutoMovieVector3,
   scale: number,
-): IAutoMovieVector3 => ({
-  x: vector.x / scale,
-  y: vector.y / scale,
-  z: vector.z / scale,
-});
+): IAutoMovieVector3 {
+  return {
+    x: vector.x / scale,
+    y: vector.y / scale,
+    z: vector.z / scale,
+  };
+}
 
 /*
  * Every vertex pair `(i, j)` with `i < j` of a run of `count` vertices, in
  * nested-loop order; a one-vertex run is its own zero-length pair `(0, 0)`.
  */
-const vertexPairs = (count: number): [number, number][] => {
+function vertexPairs(count: number): [number, number][] {
   if (count === 1) return [[0, 0]];
   const pairs: [number, number][] = [];
   for (let i: number = 0; i < count - 1; i++)
     for (let j: number = i + 1; j < count; j++) pairs.push([i, j]);
   return pairs;
-};
+}

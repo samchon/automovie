@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import { ProjectileRecipe } from "./ProjectileRecipe";
 
 /*
  * A projectile's flight data for its body, which `createProjectile.flight`
@@ -15,12 +16,9 @@ export function projectileFlight(
   kind: Exclude<AutoMovieArchetypeProjectile.Kind, "cartridge">,
   model: AutoMovieArchetypeProjectile.Model | undefined,
   radius: number,
-): {
-  drag?: { coefficient: number; area: number };
-  restitution?: number;
-  outcome?: { embed?: number };
-} {
-  const flight: typeof AutoMovieArchetypeProjectile.FLIGHT = AutoMovieArchetypeProjectile.FLIGHT;
+): IProjectileFlightResult {
+  const flight: typeof AutoMovieArchetypeProjectile.FLIGHT =
+    ProjectileRecipe.FLIGHT;
   const area: number = Math.PI * radius * radius;
   const embed: number | undefined =
     kind === "ball"
@@ -39,9 +37,24 @@ export function projectileFlight(
             area,
           },
         }),
-    ...(AutoMovieArchetypeProjectile.OUTCOME[kind] === "stick"
+    ...(ProjectileRecipe.OUTCOME[kind] === "stick"
       ? {}
       : { restitution: flight.ground }),
     ...(embed === undefined ? {} : { outcome: { embed } }),
   };
+}
+
+interface IProjectileFlightResultDrag {
+  coefficient: number;
+  area: number;
+}
+
+interface IProjectileFlightResultOutcome {
+  embed?: number;
+}
+
+interface IProjectileFlightResult {
+  drag?: IProjectileFlightResultDrag;
+  restitution?: number;
+  outcome?: IProjectileFlightResultOutcome;
 }

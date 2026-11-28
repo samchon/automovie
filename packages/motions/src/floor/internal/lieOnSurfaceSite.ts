@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * A named affordance of a kind on the prop, or a refusal.
  */
 export function lieOnSurfaceSite(
-  reader: { prop: Pick<IAutoMovieMotionHumanProp, "affordances"> },
+  reader: ILieOnSurfaceSiteReader,
   id: string,
   kind: IAutoMovieAffordance["kind"],
 ): IAutoMovieAffordance {
@@ -28,4 +28,8 @@ export function lieOnSurfaceSite(
           : "name the bed's lying surface",
     });
   return found;
+}
+
+interface ILieOnSurfaceSiteReader {
+  prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
 }

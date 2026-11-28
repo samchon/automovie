@@ -15,20 +15,20 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/common.md#meaningful-documentation The bent route measures consecutive pieces, while the singleton supplies the zero-length case.
  */
 export function test_engine_service_route_length(): void {
-  const segment: (
+  function segment(
     route: IAutoMovieServiceSegment["route"],
-  ) => IAutoMovieServiceSegment = (
-    route: IAutoMovieServiceSegment["route"],
-  ): IAutoMovieServiceSegment => ({
-    id: "s",
-    system: "water",
-    from: "a",
-    to: "b",
-    route,
-    radius: 0.01,
-    section: 0.02,
-    penetrations: [],
-  });
+  ): IAutoMovieServiceSegment {
+    return {
+      id: "s",
+      system: "water",
+      from: "a",
+      to: "b",
+      route,
+      radius: 0.01,
+      section: 0.02,
+      penetrations: [],
+    };
+  }
   TestValidator.equals(
     "two pieces",
     AutoMovieEngineService.routeLength(

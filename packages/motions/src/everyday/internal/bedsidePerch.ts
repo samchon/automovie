@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanSeated,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 
 /*
@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
  * rise can also refuse unreachable supports at planning time.
  */
 export function bedsidePerch(
-  chain: IAutoMovieMotionHumanChain,
+  chain: AutoMovieMotionHumanChain,
   bed: IAutoMovieMotionHumanObject.IModel,
   placement: Extract<
     IAutoMovieMotionHumanObject.Placement,
@@ -32,12 +32,13 @@ export function bedsidePerch(
   >,
   side: AutoMovieHumanSide,
   seconds: number = 1,
-): IAutoMovieMotionHumanChain {
-  const edge: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.seat(
-    bed,
-    placement,
-    side === "left" ? "leftSide" : "rightSide",
-  );
+): AutoMovieMotionHumanChain {
+  const edge: IAutoMovieMotionHumanSeated.ISeat =
+    AutoMovieMotionHumanObject.seat(
+      bed,
+      placement,
+      side === "left" ? "leftSide" : "rightSide",
+    );
   return chain.sit({ seat: edge, hold: seconds }).rise();
 }
 

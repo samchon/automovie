@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,13 +25,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -232,9 +236,13 @@ export namespace trampolineBounce {
 
     // The feet's height above the bed's rest at a second.
     const final: IPhase = phases[phases.length - 1]!;
-    const phaseAt: (s: number) => IPhase = (s: number): IPhase =>
-      phases.find((ph: IPhase): boolean => s >= ph.from && s <= ph.to) ?? final;
-    const feet: (s: number) => number = (s: number): number => {
+    function phaseAt(s: number): IPhase {
+      return (
+        phases.find((ph: IPhase): boolean => s >= ph.from && s <= ph.to) ??
+        final
+      );
+    }
+    function feet(s: number): number {
       const ph: IPhase = phaseAt(s);
       const u: number = Math.max(0, Math.min(ph.to - ph.from, s - ph.from));
       if (s > final.to) return 0;
@@ -251,21 +259,21 @@ export namespace trampolineBounce {
         return -ph.depth * 0.5 * (1 + Math.cos(Math.PI * w));
       }
       return -ph.depth * Math.cos((v * ph.outSpeed) / ph.depth);
-    };
+    }
     // How far through a flight, 0 off the bed's contact and its apex at 1.
-    const shaped: (s: number) => number = (s: number): number => {
+    function shaped(s: number): number {
       const ph: IPhase = phaseAt(s);
       return ph.kind === "flight"
         ? Math.sin((Math.PI * (s - ph.from)) / (ph.to - ph.from))
         : 0;
-    };
+    }
     // How deep the bed is, a share of its deflection, for the knees' give.
-    const sunk: (s: number) => number = (s: number): number => {
+    function sunk(s: number): number {
       const ph: IPhase = phaseAt(s);
       return ph.kind === "flight" || s > final.to
         ? 0
         : Math.min(1, -feet(s) / Math.max(1e-9, ph.depth));
-    };
+    }
 
     const rest: IAutoMovieVector3 = body.rest.get("hips")!;
     const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -320,7 +328,10 @@ export namespace trampolineBounce {
         };
         const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           hips,
-          AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(turned), rest),
+          AutoMovieEngineQuaternion.rotateVector(
+            humanPostureHeading(turned),
+            rest,
+          ),
         );
         const onBed: boolean = phaseAt(s).kind !== "flight";
         // The feet ride the bed on it; in the air each foot leaves the bed's
@@ -379,7 +390,11 @@ export namespace trampolineBounce {
     ).get(bone)!;
     return {
       ankle: AutoMovieEngineVector3.lerp(bed.ankle, free.worldPosition, air),
-      rotation: AutoMovieEngineQuaternion.slerp(bed.rotation, free.worldRotation, air),
+      rotation: AutoMovieEngineQuaternion.slerp(
+        bed.rotation,
+        free.worldRotation,
+        air,
+      ),
     };
   }
   /*
@@ -441,7 +456,10 @@ export namespace trampolineBounce {
       });
     const top: number = AutoMovieEngineVector3.add(
       placed.position,
-      AutoMovieEngineQuaternion.rotateVector(placed.rotation, found.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        placed.rotation,
+        found.frame.translation,
+      ),
     ).y;
     const ankle: number = context.body.rest.get("leftFoot")!.y;
     const off: number = Math.abs(context.entry.feet.left.ankle.y - ankle - top);

@@ -49,12 +49,10 @@ export function test_engine_physics_audit_physical_outcomes(): void {
     expected: "contact",
     source: "solver",
   };
-  const inspect: (
+  function inspect(
     promise: IAutoMovieAuditPhysicalOutcomes.IAction,
-  ) => IAutoMovieAuditPhysicalOutcomes.IFinding[] = (
-    promise: IAutoMovieAuditPhysicalOutcomes.IAction,
-  ): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
-    AutoMovieEnginePhysicalSimulation.auditOutcomes({
+  ): IAutoMovieAuditPhysicalOutcomes.IFinding[] {
+    return AutoMovieEnginePhysicalSimulation.auditOutcomes({
       actions: [promise],
       contacts: [receipt],
       falls: [],
@@ -62,6 +60,7 @@ export function test_engine_physics_audit_physical_outcomes(): void {
       missDistance: (): number => 0.001,
       allowUnplanned: (): boolean => true,
     });
+  }
   TestValidator.equals(
     "future positive impulse does not fulfill an earlier contact",
     inspect(action).map(

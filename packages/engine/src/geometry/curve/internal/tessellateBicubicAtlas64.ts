@@ -37,7 +37,7 @@ import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
  * MaxCells bounds allocated leaf slots across the atlas. A cell needing
  * refinement after the budget is exhausted follows cellBudgetPolicy: the strict
  * default leaves an explicit gap, while retain-coarse emits that existing
- * finite leaf once with its actual error estimate and
+ * leaf once with its actual error estimate and
  * approximationQualified=false. A split parent is never retained with its
  * children. All retained leaves enter the same edge-request union, so coarse
  * budget retention does not bypass boundary conformity. Legacy four-ID edges
@@ -72,8 +72,11 @@ export function* tessellateBicubicAtlas64(
   IAutoMovieBicubicAtlasTessellation64.Summary,
   void
 > {
-  const prepared: IAutoMovieBicubicAtlasPlan64.IResult =
-    bicubicAtlasPlan64(input, SIDES, CORNERS);
+  const prepared: IAutoMovieBicubicAtlasPlan64.IResult = bicubicAtlasPlan64(
+    input,
+    SIDES,
+    CORNERS,
+  );
   const registered: IAutoMovieBicubicAtlasRegistry64.IResult =
     bicubicAtlasRegistry64(input, prepared, SIDES, CORNERS);
   const summary: IAutoMovieBicubicAtlasTessellation64.Summary =

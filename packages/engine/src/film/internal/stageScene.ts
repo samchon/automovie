@@ -23,7 +23,6 @@ import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { validateSceneEnvironment } from "../../validation/internal/validateSceneEnvironment";
 import { validateSpace } from "../../validation/internal/validateSpace";
-import { lookRotation } from "./lookRotation";
 import { admitStageCast } from "../staging/internal/admitStageCast";
 import { admitStageSupport } from "../staging/internal/admitStageSupport";
 import { lightTypeOf } from "../staging/internal/lightTypeOf";
@@ -36,6 +35,7 @@ import { setPieceScale } from "../staging/internal/setPieceScale";
 import { setPieceTransform } from "../staging/internal/setPieceTransform";
 import { validateLightPlacementShape } from "../staging/internal/validateLightPlacementShape";
 import { validateStageCamera } from "../staging/internal/validateStageCamera";
+import { lookRotation } from "./lookRotation";
 
 /*
  * The STAGING consumer: fold the script's cast and the staging write's
@@ -80,7 +80,8 @@ export function stageScene(
   script: IAutoMovieScript,
   staging: IAutoMovieStage,
 ): IAutoMovieStagedSet {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const set: IAutoMovieStageSetPiece[] = staging.set ?? [];
   const claim: ReturnType<typeof prepareStageNodeClaim> =
     prepareStageNodeClaim(out);
@@ -139,7 +140,7 @@ export function stageScene(
         out.push(
           "range",
           `${path}.rotation`,
-          `set rotation must be a finite unit quaternion, but length was ${length}`,
+          `set rotation must be a unit quaternion, but length was ${length}`,
           piece.rotation,
         );
     }
@@ -153,7 +154,7 @@ export function stageScene(
         out.push(
           "range",
           `${path}.scale`,
-          "set scale must be finite and greater than zero on every axis",
+          "set scale must be greater than zero on every axis",
           piece.scale,
         );
     }
@@ -185,7 +186,7 @@ export function stageScene(
       environment: staging.environment,
       lights: staging.lights.map(
         (
-          light: IAutoMovieStageLight,
+          light: IAutoMovieStageLight.IInput,
         ): Pick<IAutoMovieLight, "id" | "type" | "castShadow"> => ({
           id: light.node,
           type: lightTypeOf(light),
@@ -217,11 +218,13 @@ export function stageScene(
     if (direction !== undefined) cameraDirections.set(camera, direction);
   });
 
-  staging.lights.forEach((light: IAutoMovieStageLight, i: number): void => {
-    const path: string = `$input.lights[${i}]`;
-    claim(light.node, `${path}.node`);
-    validateLightPlacementShape(light, path, out);
-  });
+  staging.lights.forEach(
+    (light: IAutoMovieStageLight.IInput, i: number): void => {
+      const path: string = `$input.lights[${i}]`;
+      claim(light.node, `${path}.node`);
+      validateLightPlacementShape(light, path, out);
+    },
+  );
 
   if (out.items.length > 0) return { success: false, violations: out.items };
 

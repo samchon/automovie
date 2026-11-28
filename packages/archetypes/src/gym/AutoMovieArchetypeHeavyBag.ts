@@ -1,86 +1,87 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeHeavyBagData } from "./internal/AutoMovieArchetypeHeavyBagData";
 
 /** Constructs the heavy bag archetype from its recipe. */
 export namespace AutoMovieArchetypeHeavyBag {
-/**
- * A hanging heavy bag: a cylinder of the drawn height and diameter hanging from
- * its hook.
- *
- * It hangs from its `hook` at the origin, the middle of its top, the bag below
- * it along `-Y`; the chain is the placement's, since no listing read gives its
- * length; the side struck faces `+Z`. `target` is the bag's face at its middle
- * height, a surface along `+Z` a punch or a kick lands on, `+X` across the bag
- * and its depth the bag's height; `hook` is the hanging point, `+Y` up. Where
- * the hook hangs, a ceiling's or a stand's, is the placement's.
- *
- * A bag swinging after a hit is the force law of #3417, not this archetype's.
- *
- * @param params Any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The heavy bag.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeHeavyBag.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeHeavyBag.Affordance, AutoMovieArchetypeHeavyBag.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHeavyBag.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHeavyBag.Dimension>(
-      "heavyBag",
-      AutoMovieArchetypeHeavyBag.UNITS,
-      seed,
-      params,
-    );
-  const d: Record<AutoMovieArchetypeHeavyBag.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeHeavyBag.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A hanging heavy bag: a cylinder of the drawn height and diameter hanging from
+   * its hook.
+   *
+   * It hangs from its `hook` at the origin, the middle of its top, the bag below
+   * it along `-Y`; the chain is the placement's, since no listing read gives its
+   * length; the side struck faces `+Z`. `target` is the bag's face at its middle
+   * height, a surface along `+Z` a punch or a kick lands on, `+X` across the bag
+   * and its depth the bag's height; `hook` is the hanging point, `+Y` up. Where
+   * the hook hangs, a ceiling's or a stand's, is the placement's.
+   *
+   * A bag swinging after a hit is the force law of #3417, not this archetype's.
+   *
+   * @param params Any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The heavy bag.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeHeavyBag.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeHeavyBag.Affordance,
     AutoMovieArchetypeHeavyBag.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: "heavy bag",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const top: number = 0;
-  const radius: number = d.diameter / 2;
-  builder.rod("bag", radius, v(0, top, 0), v(0, top - d.height, 0), {
-    color: "#2b2b2e",
-  });
-  builder.affordance({
-    id: "target",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(0, top - d.height / 2, radius),
-      v(0, 0, 1),
-      v(1, 0, 0),
-    ),
-    extent: null,
-    width: d.diameter,
-    depth: d.height,
-  });
-  builder.affordance({
-    id: "hook",
-    kind: "hook",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
-    extent: null,
-  });
-  return builder.build(d.mass);
-}
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHeavyBag.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHeavyBag.Dimension>(
+        "heavyBag",
+        AutoMovieArchetypeHeavyBag.UNITS,
+        seed,
+        params,
+      );
+    const d: Record<AutoMovieArchetypeHeavyBag.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeHeavyBag.BANDS);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeHeavyBag.Affordance,
+      AutoMovieArchetypeHeavyBag.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: "heavy bag",
+      draw,
+    });
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const top: number = 0;
+    const radius: number = d.diameter / 2;
+    builder.rod("bag", radius, v(0, top, 0), v(0, top - d.height, 0), {
+      color: "#2b2b2e",
+    });
+    builder.affordance({
+      id: "target",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.facing(
+        v(0, top - d.height / 2, radius),
+        v(0, 0, 1),
+        v(1, 0, 0),
+      ),
+      extent: null,
+      width: d.diameter,
+      depth: d.height,
+    });
+    builder.affordance({
+      id: "hook",
+      kind: "hook",
+      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      extent: null,
+    });
+    return builder.build(d.mass);
+  }
 
   /**
    * The affordance ids:

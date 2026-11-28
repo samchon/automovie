@@ -12,6 +12,7 @@ import type {
   IAutoMovieGait,
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
+  IAutoMovieLookAtAction,
   IAutoMovieMotion,
   IAutoMoviePose,
   IAutoMovieRecoilPush,
@@ -64,30 +65,29 @@ export function makeActorSynthesizer(
     actor: string,
     previous?: IAutoMovieBeatEndState | null,
   ): IAutoMovieMotion | null => {
-    const live: {
-      contexts: Map<string, IAutoMovieActorContext>;
-      nodes: Map<string, IAutoMovieVector3>;
-    } = resumeActorSynthesisRuntime(contexts, placements, previous);
+    const live: IMakeActorSynthesizerLive = resumeActorSynthesisRuntime(
+      contexts,
+      placements,
+      previous,
+    );
     const nodes: Map<string, IAutoMovieVector3> = live.nodes;
-    const ctx: IAutoMovieActorContext | undefined = live.contexts.get(actor);
-    if (ctx === undefined) return null;
+    const known: IAutoMovieActorContext | undefined = live.contexts.get(actor);
+    if (known === undefined) return null;
+    // Hoisted function declarations below do not see the narrowing above.
+    const ctx: IAutoMovieActorContext = known;
     const staticFrame: IAutoMovieActorWorldFrame = actorContextWorldFrame(ctx);
-    const frameAt: (seconds: number) => IAutoMovieActorWorldFrame = (
-      seconds: number,
-    ): IAutoMovieActorWorldFrame =>
-      actorFrameAt?.(actor, seconds) ?? staticFrame;
-    const resolveTarget: (
+    function frameAt(seconds: number): IAutoMovieActorWorldFrame {
+      return actorFrameAt?.(actor, seconds) ?? staticFrame;
+    }
+    function resolveTarget(
       target: IAutoMovieActionTarget,
       table: Map<string, IAutoMovieVector3>,
       seconds: number,
-    ) => IAutoMovieVector3 | null = (
-      target: IAutoMovieActionTarget,
-      table: Map<string, IAutoMovieVector3>,
-      seconds: number,
-    ): IAutoMovieVector3 | null =>
-      target.kind === "bone"
+    ): IAutoMovieVector3 | null {
+      return target.kind === "bone"
         ? (boneTargetAt?.(target, seconds) ?? null)
         : resolveTargetPoint(target, table);
+    }
     if (action.verb === "locomote") {
       const gait: IAutoMovieGait | undefined = ctx.gaits.find(
         (g: IAutoMovieGait): boolean => g.name === action.gait,
@@ -103,7 +103,6 @@ export function makeActorSynthesizer(
           GAIT_SAMPLES,
           previousPeriod !== undefined &&
             previousPeriod > 0 &&
-            Number.isFinite(previousPeriod) &&
             previousPeriod !== gait.period
             ? (phase / previousPeriod) * gait.period
             : phase,
@@ -122,12 +121,8 @@ export function makeActorSynthesizer(
         dest,
         staticFrame,
       );
-      const displacement: {
-        groundDistance: number;
-        travelDistance: number;
-        alreadyThere: boolean;
-        verticalOnly: boolean;
-      } = classifyLocomoteGroundDisplacement(local);
+      const displacement: IMakeActorSynthesizerDisplacement =
+        classifyLocomoteGroundDisplacement(local);
       if (displacement.alreadyThere)
         return fitDeclaredSpan(cycle, action.duration); // already there → step in place
 
@@ -155,6 +150,7 @@ export function makeActorSynthesizer(
         action.duration,
       );
     if (action.verb === "lookAt") {
+      const look: IAutoMovieLookAtAction = action;
       const aimPoints: Map<string, IAutoMovieVector3> = actorAimPoints(
         live.contexts,
         nodes,
@@ -162,10 +158,8 @@ export function makeActorSynthesizer(
 
       const duration: number = action.duration === "auto" ? 1 : action.duration;
 
-      const poseAt: (time: number) => IAutoMoviePose | null = (
-        time: number,
-      ): IAutoMoviePose | null => {
-        const frame: IAutoMovieActorWorldFrame = frameAt(action.start + time);
+      function poseAt(time: number): IAutoMoviePose | null {
+        const frame: IAutoMovieActorWorldFrame = frameAt(look.start + time);
         const eye: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           frame.position,
           AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
@@ -175,9 +169,9 @@ export function makeActorSynthesizer(
           }),
         );
         const target: IAutoMovieVector3 | null = resolveTarget(
-          action.to,
+          look.to,
           aimPoints,
-          action.start + time,
+          look.start + time,
         );
         if (target === null) return null;
         const { yawDeg, pitchDeg }: IAutoMovieYawPitch = aimYawPitch(
@@ -194,7 +188,7 @@ export function makeActorSynthesizer(
             twistDeg: yawDeg,
           }),
         };
-      };
+      }
       if (
         action.to.kind === "bone" ||
         (actorFrameAt?.(actor, action.start) ?? null) !== null
@@ -233,24 +227,20 @@ export function makeActorSynthesizer(
     }
     if (action.verb === "emote") {
       const duration: number = action.duration === "auto" ? 1 : action.duration;
-      const expression: {
-        preset: AutoMovieExpressionPreset;
-        intensity: number;
-        blendshapes: null;
-      } = {
+      const expression: IMakeActorSynthesizerExpression = {
         preset: action.preset,
         intensity: action.intensity,
         blendshapes: null,
       };
-      const frame: (time: number) => IAutoMovieKeyframe = (
-        time: number,
-      ): IAutoMovieKeyframe => ({
-        time,
-        pose: { skeleton: ctx.skeleton, root: null, joints: [] },
-        expression,
-        easing: "linear",
-        bezier: null,
-      });
+      function frame(time: number): IAutoMovieKeyframe {
+        return {
+          time,
+          pose: { skeleton: ctx.skeleton, root: null, joints: [] },
+          expression,
+          easing: "linear",
+          bezier: null,
+        };
+      }
       return {
         id: `${actor}:emote`,
         skeleton: ctx.skeleton,
@@ -327,13 +317,13 @@ export function makeActorSynthesizer(
         action.start,
       );
       const facing: number = (ctx.facingDeg * Math.PI) / 180;
-      const forward: { x: number; y: number; z: number } = {
+      const forward: IMakeActorSynthesizerForward = {
         x: Math.sin(facing),
         y: 0,
         z: Math.cos(facing),
       };
 
-      const right: { x: number; y: number; z: number } = {
+      const right: IMakeActorSynthesizerRight = {
         x: -Math.cos(facing),
         y: 0,
         z: Math.sin(facing),
@@ -342,13 +332,15 @@ export function makeActorSynthesizer(
       if (source === null)
         push = { flexion: -magnitude }; // unknown → snap back
       else {
-        const away: { x: number; y: number; z: number } = {
+        const away: IMakeActorSynthesizerAway = {
           x: ctx.position.x - source.x,
           y: 0,
           z: ctx.position.z - source.z,
         };
         const dir: IAutoMovieVector3 =
-          AutoMovieEngineVector3.length(away) < 1e-6 ? forward : AutoMovieEngineVector3.normalize(away);
+          AutoMovieEngineVector3.length(away) < 1e-6
+            ? forward
+            : AutoMovieEngineVector3.normalize(away);
         push = {
           flexion: AutoMovieEngineVector3.dot(dir, forward) * magnitude,
           abduction: AutoMovieEngineVector3.dot(dir, right) * magnitude,
@@ -452,4 +444,40 @@ function seedRestArticulation(
       },
     ),
   };
+}
+
+interface IMakeActorSynthesizerLive {
+  contexts: Map<string, IAutoMovieActorContext>;
+  nodes: Map<string, IAutoMovieVector3>;
+}
+
+interface IMakeActorSynthesizerDisplacement {
+  groundDistance: number;
+  travelDistance: number;
+  alreadyThere: boolean;
+  verticalOnly: boolean;
+}
+
+interface IMakeActorSynthesizerExpression {
+  preset: AutoMovieExpressionPreset;
+  intensity: number;
+  blendshapes: null;
+}
+
+interface IMakeActorSynthesizerForward {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IMakeActorSynthesizerRight {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IMakeActorSynthesizerAway {
+  x: number;
+  y: number;
+  z: number;
 }

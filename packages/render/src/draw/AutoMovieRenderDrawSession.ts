@@ -15,6 +15,7 @@ import type {
 
 import { formatInspectionCameraView } from "../scene/inspection/internal/formatInspectionCameraView";
 import { parseInspectionRequest } from "../scene/inspection/internal/parseInspectionRequest";
+import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
 import type { IAutoMovieRenderDrawPage } from "./IAutoMovieRenderDrawPage";
@@ -22,7 +23,6 @@ import type { IAutoMovieRenderDrawPageRequest } from "./IAutoMovieRenderDrawPage
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
 import { decodeDrawPixels } from "./internal/decodeDrawPixels";
 import { observeDrawActivity } from "./internal/observeDrawActivity";
-import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import { stampDrawLegend } from "./internal/stampDrawLegend";
 
 /**
@@ -72,7 +72,9 @@ export class AutoMovieRenderDrawSession {
    */
   private readonly timeout: number;
 
-  private readonly observe: ((activity: IAutoMovieRenderDrawActivity) => void) | undefined;
+  private readonly observe:
+    | ((activity: IAutoMovieRenderDrawActivity) => void)
+    | undefined;
 
   /** The subject the page created, as a capture plans against it. */
   public readonly subject: IAutoMovieCaptureSubject;
@@ -89,13 +91,7 @@ export class AutoMovieRenderDrawSession {
   /*
    * Hold an opened page; `open` prepares it.
    */
-  private constructor(props: {
-    page: IAutoMovieRenderDrawPage;
-    timeout: number;
-    description: IAutoMovieDrawDescription;
-    backend: string;
-    observe: ((activity: IAutoMovieRenderDrawActivity) => void) | undefined;
-  }) {
+  private constructor(props: IConstructProps) {
     this.page = props.page;
     this.timeout = props.timeout;
     this.observe = props.observe;
@@ -109,9 +105,9 @@ export class AutoMovieRenderDrawSession {
    * describe its subject.
    *
    * Each bounded page operation gets the session timeout. When requested,
-   * report host requests and their successful completions. When the page
-   * stops responding, the last receipt identifies the pending host operation.
-   * A rejected open leaves page cleanup with the caller.
+   * report host requests and their successful completions. When the page stops
+   * responding, the last receipt identifies the pending host operation. A
+   * rejected open leaves page cleanup with the caller.
    */
   public static async open(
     props: AutoMovieRenderDrawSession.IOpenProps,
@@ -215,7 +211,9 @@ export class AutoMovieRenderDrawSession {
           this.timeout,
           what,
           this.page.evaluate(
-            (arg: IAutoMovieRenderDrawPageRequest.IDraw): Promise<IAutoMovieDrawResult> =>
+            (
+              arg: IAutoMovieRenderDrawPageRequest.IDraw,
+            ): Promise<IAutoMovieDrawResult> =>
               globalThis[arg.name]!.draw(arg.call),
             { kind: "draw", name: AutoMovieRenderDrawGlobals.draw, call },
           ),
@@ -227,8 +225,8 @@ export class AutoMovieRenderDrawSession {
 
   /**
    * The capture run's draw function: draw one planned cell through
-   * `AutoMovieRenderDraw.planCall`, returning its picture with the legend of its marks
-   * in the top-left corner by `stampDrawLegend`, the legend texts and
+   * `AutoMovieRenderDraw.planCall`, returning its picture with the legend of
+   * its marks in the top-left corner by `stampDrawLegend`, the legend texts and
    * the inspection's labels for the run to stamp, the session's backend, the
    * resolved camera as JSON with the fixed view text that draws it again, and
    * the paths each pattern resolved to. Source-backed trail segments keep the
@@ -256,6 +254,9 @@ export class AutoMovieRenderDrawSession {
       ...(result.motionTrails === undefined
         ? {}
         : { motionTrails: result.motionTrails }),
+      ...(result.droppedLabels === undefined
+        ? {}
+        : { droppedLabels: result.droppedLabels }),
     };
   }
 
@@ -362,4 +363,12 @@ function bounded<T>(
         .finally((): void => clearTimeout(timer));
     },
   );
+}
+
+interface IConstructProps {
+  page: IAutoMovieRenderDrawPage;
+  timeout: number;
+  description: IAutoMovieDrawDescription;
+  backend: string;
+  observe: ((activity: IAutoMovieRenderDrawActivity) => void) | undefined;
 }

@@ -1,17 +1,3 @@
-# src/math/AutoMovieEngineVector3.ts#AutoMovieEngineVector3.isFinite
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The JSDoc states the component-wise decision and the accepted and refused numeric classes.
-
-## @evidence contracts/development/implementation.md#principled-implementation
-
-The three Number.isFinite checks match the finite binary64 coordinate premise used by vector consumers. Each sign of infinity and NaN fails independently.
-
-## @evidence contracts/development/implementation.md#efficient-algorithms
-
-At most three scalar checks are needed. The conjunction stops at the first nonfinite component.
-
 # src/math/AutoMovieEngineVector3.ts#AutoMovieEngineVector3.create
 
 ## @evidence contracts/development/common.md#meaningful-documentation

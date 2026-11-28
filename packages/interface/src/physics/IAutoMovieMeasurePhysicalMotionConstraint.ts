@@ -14,59 +14,45 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    * distance are metres, while blend weight is dimensionless in [0,1].
    * measurePhysicalMotionConstraint resolves witnesses from the supplied body's
    * frame without modifying it; an omitted localPoint uses the bone origin.
-   * Motion-audit admission checks bone references and finite parameters;
-   * measurement rejects missing poses or coincident ray origins instead of
-   * inventing a witness.
+   * Motion-audit admission checks bone references and parameters; measurement
+   * rejects missing poses or coincident ray origins instead of inventing a
+   * witness.
    */
-  export type IAnchor = {
-    /** Endpoint bone id. */
+  export type IAnchor = ILocalAnchor | IRayAnchor | IBlendAnchor;
 
-    /** Bone or admitted witness id within the audited body's frame. */
+  export interface ILocalAnchor {
+    type?: "local";
     bone: string;
-  } & (
-    | {
-        /** Bone-local metres. */
-        localPoint?: IAutoMovieVector3;
+    localPoint?: IAutoMovieVector3;
+    ray?: never;
+    blend?: never;
+  }
 
-        /** Mutually exclusive with a rigid offset. */
-        ray?: never;
+  export interface IRayAnchor {
+    type?: "ray";
+    bone: string;
+    ray: IRay;
+    localPoint?: never;
+    blend?: never;
+  }
 
-        /** Mutually exclusive with a rigid offset. */
-        blend?: never;
-      }
-    | {
-        /** Extension beyond bone along from -> bone, metres. */
-        ray: {
-          /** Ray origin bone. */
-          from: string;
+  export interface IBlendAnchor {
+    type?: "blend";
+    bone: string;
+    blend: IBlend;
+    localPoint?: never;
+    ray?: never;
+  }
 
-          /** Nonnegative extension. */
-          distance: number;
-        };
+  export interface IRay {
+    from: string;
+    distance: number;
+  }
 
-        /** A ray already defines the point. */
-        localPoint?: never;
-
-        /** A ray already defines the point. */
-        blend?: never;
-      }
-    | {
-        /** Interpolation between actual segment origins. */
-        blend: {
-          /** Other actual segment. */
-          other: string;
-
-          /** Share toward other, in [0,1]. */
-          weight: number;
-        };
-
-        /** A blend already defines the point. */
-        localPoint?: never;
-
-        /** A blend already defines the point. */
-        ray?: never;
-      }
-  );
+  export interface IBlend {
+    other: string;
+    weight: number;
+  }
 
   /**
    * A time-windowed goal, distance or bend promise evaluated against displayed
@@ -74,13 +60,20 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    *
    * Kind chooses required witnesses; limits use metres for goal/distance and
    * radians for bend, where straight is zero. The inclusive window uses film
-   * seconds. AutoMovieEngineMotionAudit invokes optional enabled before measuring and
-   * target only for enabled goal samples; callbacks are synchronous, borrowed
-   * for the run and must not mutate poses. Admission requires a nonblank label,
-   * finite ordered window and at least one finite bound; disabled samples are
-   * skipped. Callback failures and degenerate angle geometry reject the audit.
+   * seconds. AutoMovieEngineMotionAudit invokes optional enabled before
+   * measuring and target only for enabled goal samples; callbacks are
+   * synchronous, borrowed for the run and must not mutate poses. Admission
+   * requires a nonblank label, an ordered window and at least one bound;
+   * disabled samples are skipped. Callback failures and degenerate angle
+   * geometry reject the audit.
    */
-  export type IConstraint = {
+  export type IConstraint =
+    | IGoalConstraint
+    | IDistanceConstraint
+    | IAngleConstraint;
+
+  /** The identity, window, limits and phase predicate every constraint carries. */
+  export interface IConstraintBase {
     /** Caller-owned measurement identity. */
     label: string;
 
@@ -102,63 +95,71 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
      * exceptions reject the audit.
      */
     enabled?: (seconds: number) => boolean;
-  } & (
-    | {
-        /** Euclidean endpoint error. */
-        kind: "goal";
+  }
 
-        /** Actual displayed witness. */
-        point: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+  /** A Euclidean endpoint error against a desired point. */
+  export interface IGoalConstraint extends IConstraintBase {
+    /** Euclidean endpoint error. */
+    kind: "goal";
 
-        /**
-         * Synchronous desired world point in metres at the sampled film second;
-         * must be finite and stable for that time. The audit neither retains
-         * nor mutates the returned point.
-         */
-        target: (seconds: number) => IAutoMovieVector3;
-      }
-    | {
-        /** Pairwise separation, including support-to-root spread. */
-        kind: "distance";
+    /** Actual displayed witness. */
+    point: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
 
-        /** First witness. */
-        from: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+    /**
+     * Synchronous desired world point in metres at the sampled film second;
+     * must be finite and stable for that time. The audit neither retains nor
+     * mutates the returned point.
+     */
+    target: (seconds: number) => IAutoMovieVector3;
+  }
 
-        /** Second witness. */
-        to: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+  /** A pairwise separation, including support-to-root spread. */
+  export interface IDistanceConstraint extends IConstraintBase {
+    /** Pairwise separation, including support-to-root spread. */
+    kind: "distance";
 
-        /**
-         * When true, measure world X/Z separation only; omitted or false
-         * includes world Y.
-         */
-        horizontal?: boolean;
-      }
-    | {
-        /** Bend from a straight three-point chain. */
-        kind: "angle";
+    /** First witness. */
+    from: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
 
-        /** Proximal witness. */
-        from: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+    /** Second witness. */
+    to: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
 
-        /** Joint centre. */
-        pivot: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+    /**
+     * When true, measure world X/Z separation only; omitted or false includes
+     * world Y.
+     */
+    horizontal?: boolean;
+  }
 
-        /** Distal witness. */
-        to: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
-      }
-  );
+  /** A bend from a straight three-point chain. */
+  export interface IAngleConstraint extends IConstraintBase {
+    /** Bend from a straight three-point chain. */
+    kind: "angle";
+
+    /** Proximal witness. */
+    from: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+
+    /** Joint centre. */
+    pivot: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+
+    /** Distal witness. */
+    to: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor;
+  }
 
   /**
    * Promise of the complete finite-sample motion audit.
    *
    * Samples counts all sampled instants including both endpoints; findings
    * retains every measured bound violation, with units selected by its kind.
-   * AutoMovieEngineMotionAudit.run allocates the result and finding records; callers
-   * may edit them after the promise resolves. Invalid policies, missing frames,
-   * nonfinite measurements or callback failures reject instead of returning a
-   * partial passing result; no findings certifies only sampled instants.
+   * AutoMovieEngineMotionAudit.run allocates the result and finding records;
+   * callers may edit them after the promise resolves. Invalid policies, missing
+   * frames or callback failures reject instead of returning a partial passing
+   * result; no findings certifies only sampled instants.
    */
-  export type IRunResult = Promise<{
+  export type IRunResult = Promise<IRunResultValue>;
+
+  /** The `IRunResult`. */
+  export interface IRunResultValue {
     /**
      * Number of sampled instants: ceil((end-start)*rate)+1, including a final
      * sample clamped to end.
@@ -170,5 +171,5 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
      * checks passed at the sampled instants.
      */
     findings: IAutoMovieMotionAudit.IFinding[];
-  }>;
+  }
 }

@@ -1,4 +1,9 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineHingedArmSwivel, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -72,15 +77,15 @@ export namespace HumanSwungLeg {
     plan: IAutoMovieMotionHumanActionPlan,
     swingOf: (side: AutoMovieHumanSide) => Swing | null,
   ): IAutoMovieMotionHumanActionPlan {
-    const keys = (side: AutoMovieHumanSide): IKeys | null => {
+    function keys(side: AutoMovieHumanSide): IKeys | null {
       const swing: Swing | null = swingOf(side);
       if (
         swing === null ||
-        !(Math.max(0, swing[0]) < Math.min(plan.duration, swing[1]))
+        Math.max(0, swing[0]) >= Math.min(plan.duration, swing[1])
       )
         return null;
       return window(body, side, plan.posture, swing);
-    };
+    }
     const prepared: Record<AutoMovieHumanSide, IKeys | null> = {
       left: keys("left"),
       right: keys("right"),
@@ -102,7 +107,7 @@ export namespace HumanSwungLeg {
         );
         for (const side of ["left", "right"] as const) {
           const found: IKeys | null = prepared[side];
-          if (found === null || !(t > found.start && t < found.end)) continue;
+          if (found === null || t <= found.start || t >= found.end) continue;
           const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
             ...out.limbs,
           };
@@ -176,14 +181,15 @@ export namespace HumanSwungLeg {
     middle: IAutoMovieMotionHumanPosture,
   ): IKeys {
     const limb: AutoMovieHumanLimb = `${side}Leg`;
-    const fitted = (posture: IAutoMovieMotionHumanPosture): Joints =>
-      angles(
+    function fitted(posture: IAutoMovieMotionHumanPosture): Joints {
+      return angles(
         side,
         resolveHumanPosture(body, {
           ...posture,
           limbs: { [limb]: posture.limbs[limb] },
         }),
       );
+    }
     return {
       start,
       end,
@@ -222,7 +228,7 @@ export namespace HumanSwungLeg {
     let seeds: Fitted = undefined;
     // The lowest of each fitted frame's sole sockets, world metres.
     const lows: number[] = [];
-    const fitted = (seconds: number): Joints => {
+    function fitted(seconds: number): Joints {
       // Every limb continues the frame before's fit of it; on the first frame
       // the other limbs are placed at the swivels their written joints give
       // (`writtenHumanSeeds`) and the swung leg is fitted cold, so no frame
@@ -245,7 +251,10 @@ export namespace HumanSwungLeg {
           IAutoMovieSwivelSeed | null | undefined,
         ][])
           if (seed !== undefined && seed !== null)
-            near[other] = { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+            near[other] = {
+              ...seed,
+              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            };
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolveHumanPosture.seeded(body, posture, undefined, near);
       seeds = solved.seeds;
@@ -258,7 +267,7 @@ export namespace HumanSwungLeg {
         ),
       );
       return angles(side, solved.pose);
-    };
+    }
     const times: number[] = [];
     for (let t: number = swing[0]; t < swing[1]; t += STEP) times.push(t);
     times.push(swing[1]);
@@ -275,7 +284,7 @@ export namespace HumanSwungLeg {
           );
           // An immobile axis holds no range to leave, and a straight knee
           // is the leg at its reach, not past its range.
-          if (!(high > low)) return false;
+          if (high <= low) return false;
           return (
             (value <= low + EDGE && !bone.endsWith("LowerLeg")) ||
             value >= high - EDGE
@@ -300,7 +309,7 @@ export namespace HumanSwungLeg {
     );
     const start: number = times[open]!;
     const end: number = swing[1];
-    if (!(end > start)) return null;
+    if (end <= start) return null;
     // A leg landing on a plant or a contact keeps its own fit there, as a
     // display shows it; a leg landing free continues its chain.
     const landed: IAutoMovieHumanLimbGoal | undefined = asked(end).limbs[limb];
@@ -308,8 +317,9 @@ export namespace HumanSwungLeg {
       landed?.planted === true || landed?.contact !== undefined;
     // The middle and the landing fit the swung leg on its own, the other
     // limbs continuing their fits.
-    const unswung = (): Fitted =>
-      seeds === undefined ? undefined : { ...seeds, [limb]: undefined };
+    function unswung(): Fitted {
+      return seeds === undefined ? undefined : { ...seeds, [limb]: undefined };
+    }
     seeds = unswung();
     const apex: Joints = fitted((start + end) / 2);
     seeds = unswung();
@@ -350,11 +360,15 @@ export namespace HumanSwungLeg {
         keys.apex[bone];
       if (from === undefined || to === undefined || apex === undefined)
         continue;
-      const angle = (axis: AtAngleAxis): number => {
+      // Bound after narrowing: the hoisted `angle` below reads the three keys.
+      const first: readonly [number, number, number] = from;
+      const last: readonly [number, number, number] = to;
+      const peak: readonly [number, number, number] = apex;
+      function angle(axis: AtAngleAxis): number {
         const value: number =
-          from[axis] +
-          (to[axis] - from[axis]) * s +
-          4 * s * (1 - s) * (apex[axis] - (from[axis] + to[axis]) / 2);
+          first[axis] +
+          (last[axis] - first[axis]) * s +
+          4 * s * (1 - s) * (peak[axis] - (first[axis] + last[axis]) / 2);
         const [low, bound]: readonly [number, number] = bounds(
           body,
           bone,
@@ -362,10 +376,13 @@ export namespace HumanSwungLeg {
         );
         const high: number =
           axis === 0 && HumanBoneGroups.FEET.has(bone)
-            ? Math.min(bound, Math.max(HumanMountPush.DORSAL, from[0], to[0]))
+            ? Math.min(
+                bound,
+                Math.max(HumanMountPush.DORSAL, first[0], last[0]),
+              )
             : bound;
         return Math.min(high, Math.max(low, value));
-      };
+      }
       out[bone] = [angle(0), angle(1), angle(2)];
     }
     return out;
@@ -395,10 +412,11 @@ export namespace HumanSwungLeg {
     bone: AutoMovieHumanoidBone,
     axis: number,
   ): readonly [number, number] {
-    const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-      bone,
-      readHumanBone(body, bone)?.constraint ?? null,
-    );
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(
+        bone,
+        readHumanBone(body, bone)?.constraint ?? null,
+      );
     const range: IAutoMovieAngleRange | null | undefined =
       constraint === null ? undefined : constraint[AXES[axis]!];
     if (range === null) return [0, 0];

@@ -51,10 +51,11 @@ export function cameraClearanceSampleTimes(
   }
   for (const clip of props.objectMotions)
     assertClipBoundable(clip, false, "its node translation and scale channels");
-  if (!(props.sampleRate > 0 && props.sampleRate < Infinity))
-    throw new Error("$input.sampleRate must be finite and greater than zero");
-  if (!(props.duration >= 0 && props.duration < Infinity))
-    throw new Error("$input.duration must be finite and non-negative");
+  // An unbounded rate or duration would never finish sampling, so it stays refused.
+  if (props.sampleRate <= 0 || props.sampleRate === Infinity)
+    throw new Error("$input.sampleRate must be greater than zero and bounded");
+  if (props.duration < 0 || props.duration === Infinity)
+    throw new Error("$input.duration must be non-negative and bounded");
 
   const shared: Set<number> = new Set(
     sampleTimes(props.duration, props.sampleRate),
@@ -146,9 +147,9 @@ function addSequenceBoundaries(
   shotDuration: number,
   sequence: ISequence,
 ): void {
-  if (!(sequence.duration > 0))
+  if (sequence.duration <= 0)
     throw new Error(
-      "camera clearance cannot sample a motion sequence without a finite positive duration",
+      "camera clearance cannot sample a motion sequence without a positive duration",
     );
   const cycles: number = sequence.loop
     ? Math.ceil(shotDuration / sequence.duration)
@@ -182,7 +183,7 @@ function sameComponents(
 /*
  * Largest absolute component of a scale, the factor a sphere grows by.
  */
-function maximumScale(scale: { x: number; y: number; z: number }): number {
+function maximumScale(scale: IMaximumScale): number {
   return Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
 }
 
@@ -222,7 +223,7 @@ function clipLoopIsClosed(
     )
       return true;
     const width: number = track.values.length / track.times.length;
-    if (!(width > 0)) return false;
+    if (width <= 0) return false;
     const first: number[] = track.values.slice(0, width);
     const last: number[] = track.values.slice(track.values.length - width);
     if (track.channel.path !== "rotation") return sameComponents(first, last);
@@ -234,4 +235,10 @@ function clipLoopIsClosed(
       )
     );
   });
+}
+
+interface IMaximumScale {
+  x: number;
+  y: number;
+  z: number;
 }

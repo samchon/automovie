@@ -26,7 +26,7 @@ import { motionHumanLawCovering } from "../features/internal/motionHumanLawCover
  * @evidence contracts/development/implementation.md#reuse-equivalent-work The covering design and the cut are `motionHumanLawCovering`'s.
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources A one-shot script.
  */
-const main = async (): Promise<void> => {
+async function main(): Promise<void> {
   const args: string[] = process.argv.slice(2);
   const cells: number = args[0] === undefined ? 4 : Number(args[0]);
   if (cells < 1)
@@ -82,7 +82,7 @@ const main = async (): Promise<void> => {
     }
     console.log(`${family}: ${n} parts of at most ${cells} cells a body`);
   }
-};
+}
 
 /** What each family's sweep claims, naming its laws. */
 const CLAIMS: Record<string, string> = {
@@ -97,7 +97,7 @@ const CLAIMS: Record<string, string> = {
 };
 
 /** One part's spec. */
-const spec = (
+function spec(
   name: string,
   family: string,
   claim: string,
@@ -106,8 +106,8 @@ const spec = (
   i: number,
   n: number,
   k: number,
-): string =>
-  [
+): string {
+  return [
     `import { TestValidator } from "@nestia/e2e";`,
     ``,
     `import { ${constant} } from "../internal/${constant}";`,
@@ -161,6 +161,7 @@ const spec = (
     `}`,
     ``,
   ].join("\n");
+}
 
 main().catch((error: unknown): void => {
   console.error(error);

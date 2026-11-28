@@ -1,8 +1,6 @@
-import type {
-  AutoMovieArchetype,
-  AutoMovieArchetypeDrawSession,
-  IAutoMovieArchetypeBand,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import type { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import type { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
@@ -10,20 +8,22 @@ import type { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicB
 import { createScenicContainer as implementation } from "./internal/createScenicContainer";
 
 /**
- * Replays the saved scenic container shapes and their supported placement sites.
+ * Replays the saved scenic container shapes and their supported placement
+ * sites.
  */
 export namespace AutoMovieArchetypeScenicContainer {
   /**
    * Build the scenic container selected by a saved recipe.
    *
-   * @param params Saved kind, optional scene ID and finite dimensions
-   *   admitted by that form's bands. The default ID is `scenicContainer`.
-   * @param seed Numeric seed for omitted values. Omission uses the
-   *   midpoint of each selected measurement band.
+   * @param params Saved kind, optional scene ID and dimensions admitted by that
+   *   form's bands. The default ID is `scenicContainer`.
+   * @param seed Numeric seed for omitted values. Omission uses the midpoint of
+   *   each selected measurement band.
    * @returns The named shape with its supported lid `top` or open floor
-   *   `inside`. The saved cargo pod exposes its cap `top`. The named
-   *   CargoPod factory also supplies a bottom mounting socket.
-   * @throws {AutoMovieArchetypeRefusal} If the kind or fixed value is inadmissible.
+   *   `inside`. The saved cargo pod exposes its cap `top`. The named CargoPod
+   *   factory also supplies a bottom mounting socket.
+   * @throws {AutoMovieArchetypeRefusal} If the kind or fixed value is
+   *   inadmissible.
    */
   export function create(
     params: AutoMovieArchetypeScenicContainer.IParams,
@@ -50,12 +50,14 @@ export namespace AutoMovieArchetypeScenicContainer {
   }
 
   /**
-   * The named factory lookup used for authoring and gallery previews, including the mounted cargo pod.
+   * The named factory lookup used for authoring and gallery previews, including
+   * the mounted cargo pod.
    */
   export const PRODUCERS: Readonly<IProducers> = implementation.PRODUCERS;
 
   /**
-   * Saved selectors for two basket forms, a plank coffer, molded crate and fictional cargo pod.
+   * Saved selectors for two basket forms, a plank coffer, molded crate and
+   * fictional cargo pod.
    */
   export type Kind =
     | "coilBasket"
@@ -68,12 +70,14 @@ export namespace AutoMovieArchetypeScenicContainer {
   export const KINDS: readonly Kind[] = implementation.KINDS;
 
   /**
-   * Supported `top` on a lid or cap, or supported `inside` at the floor of an open form.
+   * Supported `top` on a lid or cap, or supported `inside` at the floor of an
+   * open form.
    */
   export type Affordance = "top" | "inside";
 
   /**
-   * Exterior width along X, depth along Z and height along Y in metres, and estimated mass in kilograms.
+   * Exterior width along X, depth along Z and height along Y in metres, and
+   * estimated mass in kilograms.
    */
   export type Dimension = "width" | "depth" | "height" | "mass";
 
@@ -83,7 +87,8 @@ export namespace AutoMovieArchetypeScenicContainer {
   > = implementation.UNITS;
 
   /**
-   * Saved shape, optional scene ID and applicable finite dimensions in the shape's bands.
+   * Saved shape, optional scene ID and applicable finite dimensions in the
+   * shape's bands.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Selects the body shape, measurements and applicable support site. */

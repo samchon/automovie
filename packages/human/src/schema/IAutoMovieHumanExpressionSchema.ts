@@ -4,14 +4,19 @@ import type { IAutoMovieHumanActionUnitActivationSchema } from "./IAutoMovieHuma
 import type { IAutoMovieHumanMouthExpressionSchema } from "./IAutoMovieHumanMouthExpressionSchema";
 
 /**
- * One instant of facial action for a typia validator or schema. List action
- * units with their side and intensity, and optionally supply mouth controls.
- * Consumers check action overlap and determine which channels they render.
+ * Typia admission/schema metadata for IAutoMovieHumanExpression. The canonical
+ * shape belongs to interface; this refinement adds its existing ranges and
+ * nested schema metadata. Import this schema type when generating validators or
+ * schemas: the plain canonical type intentionally carries no typia dependency.
  */
 export type IAutoMovieHumanExpressionSchema = IAutoMovieHumanExpression & {
   /** Acting units with their intensity and side. */
   units: IAutoMovieHumanActionUnitActivationSchema[];
 
-  /** Optional mouth controls. Use either the action list or a named lip field for the same action and side. */
+  /**
+   * Lips, tongue and visemes as named fields for speech. Mouth units in `units`
+   * and here are resolved together; units of the brows and eyes are not
+   * consumed yet.
+   */
   mouth?: IAutoMovieHumanMouthExpressionSchema;
 };

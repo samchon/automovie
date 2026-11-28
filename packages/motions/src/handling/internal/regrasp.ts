@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -133,13 +133,12 @@ export namespace regrasp {
 
     // A twist's time is in proportion to its angle, so a twist of none has
     // no time to turn in.
-    if (!(Math.abs(angle) > 0))
+    if (Math.abs(angle) <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "angle",
         value: angle,
-        reason:
-          "a twist turns the held object by a finite angle other than none",
+        reason: "a twist turns the held object by an angle other than none",
         fix: "give the twist's angle in degrees, positive or negative",
       });
     const duration: number = (QUARTER * Math.abs(angle)) / 90;
@@ -153,8 +152,11 @@ export namespace regrasp {
         ? {}
         : { inHand: inHand(context, read.prop, frame, hand) }),
     };
-    const profile: (seconds: number) => number = (seconds: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, seconds / duration)));
+    function profile(seconds: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, seconds / duration)),
+      );
+    }
 
     // A twist turns the hand rigidly about the object's axis line.
     const axis: OptionalAxis =
@@ -169,9 +171,15 @@ export namespace regrasp {
             AutoMovieEngineVector3.subtract(axis.pivot, hand.position),
           );
     const orbit: IAutoMovieVector3 | undefined =
-      axis === null ? undefined : AutoMovieEngineVector3.subtract(hand.position, axis.pivot);
-    const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> | undefined =
-      axis === null ? undefined : AutoMovieEngineQuaternion.prepareAxisAngle(axis.direction);
+      axis === null
+        ? undefined
+        : AutoMovieEngineVector3.subtract(hand.position, axis.pivot);
+    const turning:
+      | ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>
+      | undefined =
+      axis === null
+        ? undefined
+        : AutoMovieEngineQuaternion.prepareAxisAngle(axis.direction);
     return {
       duration,
       events: [{ name: "done", share: 1 }],
@@ -222,7 +230,9 @@ export namespace regrasp {
     hand: IAutoMovieRigidTransform,
   ): NonNullable<IAutoMovieMotionHumanContactWindow["inHand"]> {
     const { hand: side, kind } = context.params;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.rotation);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      hand.rotation,
+    );
     const socket: IAutoMovieVector3 = HumanHand.offset(
       context.body,
       side,
@@ -249,7 +259,9 @@ export namespace regrasp {
         side,
         HumanGrasp.at(prop, need(context.params.to, "to"), frame),
       );
-      const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(wrist.rotation);
+      const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        wrist.rotation,
+      );
       end = {
         position: AutoMovieEngineVector3.subtract(
           AutoMovieEngineQuaternion.rotateVector(
@@ -280,27 +292,39 @@ export namespace regrasp {
         "littlePad",
         "relaxed",
       ).point;
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        to,
+        from,
+      );
       const palm: IAutoMovieVector3 =
         context.body.surfaces.sockets[
           side === "left" ? "palmLeft" : "palmRight"
         ].normal;
-      const roll: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        palm,
-        (AutoMovieEngineVector3.length(across) / radius) * (180 / Math.PI),
-      );
+      const roll: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          palm,
+          (AutoMovieEngineVector3.length(across) / radius) * (180 / Math.PI),
+        );
       end = {
         position: AutoMovieEngineVector3.add(start.position, across),
         rotation: AutoMovieEngineQuaternion.multiply(roll, start.rotation),
       };
     }
     const arc: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(end.rotation, AutoMovieEngineQuaternion.inverse(start.rotation)),
+      AutoMovieEngineQuaternion.multiply(
+        end.rotation,
+        AutoMovieEngineQuaternion.inverse(start.rotation),
+      ),
     );
     const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-      AutoMovieEngineQuaternion.prepareSlerp(AutoMovieEngineQuaternion.identity(), arc);
+      AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieEngineQuaternion.identity(),
+        arc,
+      );
     return (share: number): IAutoMovieRigidTransform => {
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share)));
+      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, share)),
+      );
       const rotation: IAutoMovieQuaternion = turning(s);
       const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         start.position,
@@ -328,10 +352,7 @@ const QUARTER: number = 0.6;
 /*
  * A required input, refused when absent.
  */
-const need: <T>(value: T | undefined, axis: string) => T = <T>(
-  value: T | undefined,
-  axis: string,
-): T => {
+function need<T>(value: T | undefined, axis: string): T {
   if (value === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -341,18 +362,15 @@ const need: <T>(value: T | undefined, axis: string) => T = <T>(
       fix: `give ${axis}`,
     });
   return value;
-};
+}
 
 /*
  * An affordance of the object, refused with its alternatives when absent.
  */
-const site: (
+function site(
   prop: IAutoMovieMotionHumanProp,
   id: string,
-) => IAutoMovieAffordance = (
-  prop: IAutoMovieMotionHumanProp,
-  id: string,
-): IAutoMovieAffordance => {
+): IAutoMovieAffordance {
   const found: IAutoMovieAffordance | undefined = (prop.affordances ?? []).find(
     (a: IAutoMovieAffordance): boolean => a.id === id,
   );
@@ -371,7 +389,7 @@ const site: (
       fix: "name an affordance of the object",
     });
   return found;
-};
+}
 
 /*
  * The pivot on the affordance's axis and that axis's world direction.
@@ -392,25 +410,24 @@ type OptionalAxis = IAxis | null;
  * the prop and its affordance so any orientation error has the shortest
  * possible maximum lever arm to either end of that extent.
  */
-const line: (
+function line(
   prop: IAutoMovieMotionHumanProp,
   frame: IAutoMovieRigidTransform,
   id: string,
-) => IAxis = (
-  prop: IAutoMovieMotionHumanProp,
-  frame: IAutoMovieRigidTransform,
-  id: string,
-): IAxis => {
+): IAxis {
   const affordance: IAutoMovieAffordance = site(prop, id);
   const oriented: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     frame.rotation,
     affordance.frame.rotation,
   );
-  const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(oriented, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    oriented,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   let low: number = 0;
   let high: number = 0;
   if (prop.shapes !== undefined && prop.shapes.length !== 0) {
@@ -425,8 +442,9 @@ const line: (
       rotation: inverse,
     };
     for (const shape of prop.shapes) {
-      const bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-        AutoMovieEnginePhysics.physicalShapeBounds(relative, shape);
+      const bounds: ReturnType<
+        typeof AutoMovieEnginePhysics.physicalShapeBounds
+      > = AutoMovieEnginePhysics.physicalShapeBounds(relative, shape);
       low = Math.min(low, bounds.min.x);
       high = Math.max(high, bounds.max.x);
     }
@@ -435,10 +453,13 @@ const line: (
     pivot: AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, affordance.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          affordance.frame.translation,
+        ),
       ),
       AutoMovieEngineVector3.scale(direction, (low + high) / 2),
     ),
     direction,
   };
-};
+}

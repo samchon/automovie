@@ -5,18 +5,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
 import { limitPhysicalSwingTwist } from "./limitPhysicalSwingTwist";
 import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointDirections } from "./readXpbdJointDirections";
-import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 
 /*
  * The joints' position pass over one articulation at once: every joint's anchor
@@ -61,7 +61,10 @@ export namespace solveXpbdJointTree {
    * Parameter top: The tree's root node (`AutoMovieEngineXpbdArticulation.forest`).
    * Parameter h: The substep, seconds.
    */
-  export function project(top: AutoMovieEngineXpbdArticulation.INode, h: number): void {
+  export function project(
+    top: AutoMovieEngineXpbdArticulation.INode,
+    h: number,
+  ): void {
     const order: IVisit[] = visit(top);
     if (order.length === 0) return;
     for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
@@ -131,7 +134,9 @@ export namespace solveXpbdJointTree {
 /*
  * The tree's joints, parents before children.
  */
-function visit(top: AutoMovieEngineXpbdArticulation.INode): solveXpbdJointTree.IVisit[] {
+function visit(
+  top: AutoMovieEngineXpbdArticulation.INode,
+): solveXpbdJointTree.IVisit[] {
   const out: solveXpbdJointTree.IVisit[] = [];
   const stack: AutoMovieEngineXpbdArticulation.INode[] = [top];
   while (stack.length !== 0) {
@@ -189,21 +194,24 @@ function rowsOf(v: solveXpbdJointTree.IVisit): solveXpbdJointTree.IJointRows {
   );
   // A row on the relative turn: n . (dtheta_c - dtheta_p) = value, with n
   // given in the parent's anchor frame.
-  const push: (local: IAutoMovieVector3, value: number) => void = (
-    local: IAutoMovieVector3,
-    value: number,
-  ): void => {
-    const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(base, local);
+  function push(local: IAutoMovieVector3, value: number): void {
+    const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      base,
+      local,
+    );
     parentRows.push([0, 0, 0, -n.x, -n.y, -n.z]);
     childRows.push([0, 0, 0, n.x, n.y, n.z]);
     right.push(value);
-  };
+  }
   const boxed: IAutoMovieQuaternion = projectPhysicalJointRotation(
     joint.joint,
     relative,
   );
   const e: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
-    AutoMovieEngineQuaternion.multiply(boxed, AutoMovieEngineQuaternion.inverse(relative)),
+    AutoMovieEngineQuaternion.multiply(
+      boxed,
+      AutoMovieEngineQuaternion.inverse(relative),
+    ),
   );
   if (joint.joint.range !== undefined) {
     const turn: number = AutoMovieEngineVector3.length(e);
@@ -224,7 +232,7 @@ function rowsOf(v: solveXpbdJointTree.IVisit): solveXpbdJointTree.IJointRows {
             relative,
             declared,
           );
-          if (q === null || !(q < declared.minimum || q > declared.maximum))
+          if (q === null || (q >= declared.minimum && q <= declared.maximum))
             return;
         }
         push(dual[i]!, AutoMovieEngineVector3.dot(dual[i]!, e));
@@ -281,7 +289,7 @@ function solve(
   // parent body when that is dynamic, else none (the fixed base).
   const nodes: INode[] = [];
   const bodies: Map<AutoMovieEngineXpbdBody, number> = new Map();
-  const bodyNode = (body: AutoMovieEngineXpbdBody, parent: number): number => {
+  function bodyNode(body: AutoMovieEngineXpbdBody, parent: number): number {
     const index: number = nodes.length;
     const block: number[][] = mass(body);
     nodes.push({
@@ -294,7 +302,7 @@ function solve(
     });
     bodies.set(body, index);
     return index;
-  };
+  }
   if (top.body.dynamic) bodyNode(top.body, -1);
   order.forEach((v: solveXpbdJointTree.IVisit, j: number): void => {
     const r: solveXpbdJointTree.IJointRows = rows[j]!;

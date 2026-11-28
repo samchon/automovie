@@ -1,21 +1,18 @@
 import type {
   IAutoMovieEllipticLoft,
-  IAutoMovieRecoveryImageDirectionSolverCreationOperation,
+  IAutoMovieRecoveryImageDirectionSolverCreation,
   IAutoMovieRecoveryImageFit,
   IAutoMovieRecoveryImageFitPolicy,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryImageProfileSample,
-  IAutoMovieRecoveryImageProfilesFittingOperation,
+  IAutoMovieRecoveryImageProfilesFitting,
   IAutoMovieRecoveryImageSource,
-  IAutoMovieRecoveryImageSupportsPreparationOperation,
+  IAutoMovieRecoveryImageSupportsPreparation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
 import { prepareRecoveryImageSupports } from "../../geometry/internal/prepareRecoveryImageSupports";
-import { isRecoveryPositiveFinite } from "../../internal/isRecoveryPositiveFinite";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
-import { isRecoveryUnitInterval } from "../../internal/isRecoveryUnitInterval";
 import { createRecoveryImageDirectionSolver } from "../../observation/internal/createRecoveryImageDirectionSolver";
 import { AutoMovieRecoveryProfileFitting } from "../AutoMovieRecoveryProfileFitting";
 
@@ -44,20 +41,21 @@ export function fitRecoveryImageLoft(
   let cancellationCallback: boolean = false;
   let callback: boolean = false;
   let probe: (() => boolean) | undefined;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     cancellationCallback = true;
     const requested: boolean | undefined = probe?.();
     cancellationCallback = false;
     cancellationRequested = requested === true;
     return cancellationRequested;
-  };
+  }
   try {
     probe = options.cancelled;
 
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before image fitting"],
       };
 
@@ -66,22 +64,19 @@ export function fitRecoveryImageLoft(
       observation.method !== "fixed-background-channel-distance-v1" ||
       !observation.objectId.trim() ||
       !observation.frame.trim() ||
-      !["analytic", "photograph", "inconsistent-stress"].includes(
-        observation.cohort,
-      ) ||
-      !policy ||
-      policy.family !== "aligned-elliptical-sections" ||
-      !isRecoveryPositiveSafeInteger(policy.maxViews) ||
-      !isRecoveryPositiveSafeInteger(policy.maxRows) ||
-      !isRecoveryPositiveSafeInteger(policy.maxSpans) ||
-      !isRecoveryPositiveFinite(policy.maximumResidualPx) ||
-      !isRecoveryUnitInterval(policy.minimumDirectionRatio) ||
-      !isRecoveryUnitInterval(policy.minimumSplineRatio) ||
+      policy.maxViews < 1 ||
+      policy.maxRows < 1 ||
+      policy.maxSpans < 1 ||
+      policy.maximumResidualPx <= 0 ||
+      policy.minimumDirectionRatio <= 0 ||
+      policy.minimumDirectionRatio >= 1 ||
+      policy.minimumSplineRatio <= 0 ||
+      policy.minimumSplineRatio >= 1 ||
       observation.views.length < 3 ||
       observation.views.length > policy.maxViews
     )
       throw new Error(
-        "invalid-image-fit: explicit family, observations, residual/rank thresholds and finite budgets required",
+        "invalid-image-fit: a named frame, three to maxViews observations, residual/rank thresholds and positive budgets required",
       );
     const {
       lower,
@@ -89,7 +84,7 @@ export function fitRecoveryImageLoft(
       directions,
       stations,
       supports,
-    }: ReturnType<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation> =
+    }: IAutoMovieRecoveryImageSupportsPreparation.IResult =
       prepareRecoveryImageSupports(observation, policy);
     const unique: number[] = [];
     for (const direction of directions) {
@@ -106,7 +101,7 @@ export function fitRecoveryImageLoft(
       throw new Error(
         "insufficient-directions: three separated squared-support directions are needed to test the family",
       );
-    const radiiSolver: ReturnType<IAutoMovieRecoveryImageDirectionSolverCreationOperation.Operation> =
+    const radiiSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
       createRecoveryImageDirectionSolver(
         directions.map(
           (direction: (typeof directions)[number]): [number, number] => [
@@ -116,7 +111,7 @@ export function fitRecoveryImageLoft(
         ),
         policy.minimumDirectionRatio,
       );
-    const centreSolver: ReturnType<IAutoMovieRecoveryImageDirectionSolverCreationOperation.Operation> =
+    const centreSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
       createRecoveryImageDirectionSolver(
         directions.map(
           (direction: (typeof directions)[number]): [number, number] => [
@@ -149,9 +144,9 @@ export function fitRecoveryImageLoft(
         const [rx2, rz2]: [number, number] = radiiSolver.solve(squaredWidths);
         const [centreX, centreZ]: [number, number] =
           centreSolver.solve(midpoints);
-        if (!(rx2 > 0) || !(rz2 > 0))
+        if (rx2 <= 0 || rz2 <= 0)
           throw new Error(
-            "inconsistent-support: section equations do not admit finite positive ellipse axes",
+            "inconsistent-support: section equations do not admit positive ellipse axes",
           );
         const values: [number, number, number, number] = [
           Math.sqrt(rx2),
@@ -175,20 +170,17 @@ export function fitRecoveryImageLoft(
               observation.views[view].camera.pixelPitchMm,
           );
         }
-        if (!(familyResidual <= policy.maximumResidualPx))
+        if (familyResidual > policy.maximumResidualPx)
           throw new Error(
             `unsupported-family: section support residual at least ${familyResidual} px exceeds ${policy.maximumResidualPx} px`,
           );
         return { yMm, values };
       },
     );
-    const evaluate: (
+    function evaluate(
       loft: IAutoMovieEllipticLoft,
       yMm: number,
-    ) => [number, number, number, number] = (
-      loft: IAutoMovieEllipticLoft,
-      yMm: number,
-    ): [number, number, number, number] => {
+    ): [number, number, number, number] {
       const y: number = yMm * 0.001;
       const span: IAutoMovieEllipticLoft["spans"][number] =
         loft.spans.find(
@@ -204,22 +196,25 @@ export function fitRecoveryImageLoft(
         3 * t * t * (1 - t),
         t ** 3,
       ];
-      const evaluate = (
+      function evaluate(
         field: "radiusX" | "radiusZ" | "centreX" | "centreZ",
-      ): number =>
-        1000 *
-        span[field].reduce(
-          (sum: number, control: number, index: number): number =>
-            sum + weights[index] * control,
-          0,
+      ): number {
+        return (
+          1000 *
+          span[field].reduce(
+            (sum: number, control: number, index: number): number =>
+              sum + weights[index] * control,
+            0,
+          )
         );
+      }
       return [
         evaluate("radiusX"),
         evaluate("radiusZ"),
         evaluate("centreX"),
         evaluate("centreZ"),
       ];
-    };
+    }
     let last: string = "maximum span count exhausted";
     for (
       let spans: number = 1;
@@ -229,10 +224,11 @@ export function fitRecoveryImageLoft(
       if (cancelled())
         return {
           operator,
-          status: "cancelled",
+          success: false,
+          type: "cancelled",
           diagnostics: ["Cancelled between profile candidates"],
         };
-      let candidate: ReturnType<IAutoMovieRecoveryImageProfilesFittingOperation.Operation>;
+      let candidate: IAutoMovieRecoveryImageProfilesFitting.IResult;
       try {
         candidate = AutoMovieRecoveryProfileFitting.fitImageProfiles(
           samples,
@@ -277,10 +273,11 @@ export function fitRecoveryImageLoft(
       if (cancelled())
         return {
           operator,
-          status: "cancelled",
+          success: false,
+          type: "cancelled",
           diagnostics: ["Cancelled before fit transfer"],
         };
-      if (!(residual <= policy.maximumResidualPx)) {
+      if (residual > policy.maximumResidualPx) {
         last = `support residual ${residual} px`;
         continue;
       }
@@ -292,7 +289,8 @@ export function fitRecoveryImageLoft(
       ];
       return {
         operator,
-        status: "partial",
+        success: true,
+        type: "partial",
         diagnostics,
         value: {
           recipe: {
@@ -340,7 +338,8 @@ export function fitRecoveryImageLoft(
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested
+      success: false,
+      type: cancellationRequested
         ? "cancelled"
         : cancellationCallback || callback
           ? "failed"

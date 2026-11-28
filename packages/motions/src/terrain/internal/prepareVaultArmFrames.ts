@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -55,15 +59,19 @@ export function prepareVaultArmFrames(
         ).pose,
         resolution(),
       );
-      const frame = (side: AutoMovieHumanSide): number[] => {
+      function frame(side: AutoMovieHumanSide): number[] {
         const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
         return [
           ...components(wrist.worldPosition),
           ...components(bones.get(`${side}LowerArm`)!.worldPosition),
-          ...components(AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, X)),
-          ...components(AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, Y)),
+          ...components(
+            AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, X),
+          ),
+          ...components(
+            AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, Y),
+          ),
         ];
-      };
+      }
       return [...frame("left"), ...frame("right")];
     },
     step: AutoMovieMotionHumanArmCourse.STEP,
@@ -75,7 +83,9 @@ export function prepareVaultArmFrames(
     const sample: number[] = read(seconds);
     return (side: AutoMovieHumanSide): prepareVaultArmFrames.IFrame => {
       const index: number = side === "left" ? 0 : 12;
-      const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(at(sample, index + 6));
+      const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        at(sample, index + 6),
+      );
       const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.cross(x, at(sample, index + 9)),
       );

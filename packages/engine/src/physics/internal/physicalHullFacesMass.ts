@@ -37,7 +37,10 @@ export function physicalHullFacesMass(
   ];
   for (const face of hull.faces)
     for (let index: number = 1; index + 1 < face.loop.length; index++) {
-      const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(face.loop[0]!, hull.centre);
+      const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        face.loop[0]!,
+        hull.centre,
+      );
       const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         face.loop[index]!,
         hull.centre,
@@ -46,10 +49,17 @@ export function physicalHullFacesMass(
         face.loop[index + 1]!,
         hull.centre,
       );
-      const v: number = AutoMovieEngineVector3.dot(a, AutoMovieEngineVector3.cross(b, c)) / 6;
-      const s: IAutoMovieVector3 = AutoMovieEngineVector3.add(AutoMovieEngineVector3.add(a, b), c);
+      const v: number =
+        AutoMovieEngineVector3.dot(a, AutoMovieEngineVector3.cross(b, c)) / 6;
+      const s: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(a, b),
+        c,
+      );
       volume += v;
-      moment = AutoMovieEngineVector3.add(moment, AutoMovieEngineVector3.scale(s, v / 4));
+      moment = AutoMovieEngineVector3.add(
+        moment,
+        AutoMovieEngineVector3.scale(s, v / 4),
+      );
       for (let row: number = 0; row < 3; row++)
         for (let column: number = 0; column < 3; column++)
           second[row]![column]! +=
@@ -59,8 +69,11 @@ export function physicalHullFacesMass(
               c[axes[row]!] * c[axes[column]!] +
               s[axes[row]!] * s[axes[column]!]);
     }
-  if (!(volume > 0)) throw new Error("A hull must span a volume");
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(moment, 1 / volume);
+  if (volume <= 0) throw new Error("A hull must span a volume");
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    moment,
+    1 / volume,
+  );
   // Second moments about the centroid per unit mass, then the inertia tensor
   // as their trace on the diagonal less the moments themselves.
   for (let row: number = 0; row < 3; row++)

@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createTennisNet as createTennisNetImplementation } from "./internal/createTennisNet";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
+import { createTennisNet as createTennisNetImplementation } from "./internal/createTennisNet";
 
 /** Public operations for Auto Movie Archetype Tennis Net. */
 export namespace AutoMovieArchetypeTennisNet {
@@ -12,13 +12,19 @@ export namespace AutoMovieArchetypeTennisNet {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypeTennisNet.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeTennisNet.Affordance, AutoMovieArchetypeTennisNet.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeTennisNet.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTennisNet.Affordance,
+    AutoMovieArchetypeTennisNet.Dimension
+  > {
     return createTennisNetImplementation(params, seed);
   }
 
@@ -41,4 +47,5 @@ export namespace AutoMovieArchetypeTennisNet {
   export type IParams = Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "post" | "offset" | "bar" | "mass"
-  >;}
+  >;
+}

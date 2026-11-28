@@ -1,22 +1,20 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanPerception
-} from "../../../../../packages/motions/src/law/internal/HumanPerception";
-import {
-  HumanPerformanceAim
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceAim";
-import {
-  HumanPerformanceRead
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerception } from "../../../../../packages/motions/src/law/internal/HumanPerception";
+import { HumanPerformanceAim } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceAim";
+import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -30,8 +28,8 @@ const AIM: number = 1e-12;
  * `HumanPerformanceAim.frame` builds a performer's aiming frame, and `aim`
  * places a target: a world point, a point in the performer's frame or in
  * statures, no target at all on a virtual opponent's line, a prop's point, the
- * performer's own region, or another person's region where they were a
- * reaction time earlier.
+ * performer's own region, or another person's region where they were a reaction
+ * time earlier.
  *
  * Scenarios, for the standing man aiming from (10, 0, 0) facing yaw 90, `+X`:
  *
@@ -41,14 +39,14 @@ const AIM: number = 1e-12;
  *    normal.
  * 3. A performer point (0.5 left, 1 up, 2 forward) is at (12, 1, -0.5), facing
  *    back; one stated in statures is scaled by the stature.
- * 4. An unspecified target lies on the middle line an arm's length ahead.
- *    An explicit low line and range replace those defaults.
+ * 4. An unspecified target lies on the middle line an arm's length ahead. An
+ *    explicit low line and range replace those defaults.
  * 5. A cup's rim at (0, 0.1, 0) on the cup at (1, 0, 0) is at (1, 0.1, 0) facing
  *    up.
- * 6. The performer's own region is placed on their own bones; another person's
- *    on that person's bones a reaction time earlier.
- * 7. An unknown prop, a point missing from an existing prop, and an unknown
- *    person each produce the specified refusal axis.
+ * 6. The performer's own region is placed on their own bones; another person's on
+ *    that person's bones a reaction time earlier.
+ * 7. An unknown prop, a point missing from an existing prop, and an unknown person
+ *    each produce the specified refusal axis.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names world, performer, stature, virtual line, prop, and body-region targets plus the three refused references.
  * @evidence contracts/development/testing.md#behavioral-verification Builds an aiming frame from the standing fixture and calls the aim owner for each target kind. It compares literal positions and normals and checks the refusal axes for an unknown prop, its missing named point, and an unknown person.
@@ -65,8 +63,9 @@ export async function test_motions_perform_aim(): Promise<void> {
     state.people.get("actor")!;
   const body = person.performer.body;
   const m = body.measure;
-  const bones = (requested?: ReadonlySet<AutoMovieHumanoidBone>) =>
-    HumanPerformanceRead.bones(state, "actor", 0.5, requested);
+  function bones(requested?: ReadonlySet<AutoMovieHumanoidBone>) {
+    return HumanPerformanceRead.bones(state, "actor", 0.5, requested);
+  }
   const frame: IAutoMovieMotionHumanPerformanceAim.IFrame =
     HumanPerformanceAim.frame(
       body,
@@ -85,11 +84,16 @@ export async function test_motions_perform_aim(): Promise<void> {
       HumanPerformanceAim.frame(body, frame, bones, "actor").subject ===
         "actor",
   );
-  const aim = (target: Parameters<typeof HumanPerformanceAim.aim>[1]) =>
-    HumanPerformanceAim.aim(state, target, 0.5, frame);
+  function aim(target: Parameters<typeof HumanPerformanceAim.aim>[1]) {
+    return HumanPerformanceAim.aim(state, target, 0.5, frame);
+  }
 
   // 2. World points.
-  const world = aim({ kind: "point", frame: "world", at: { x: 1, y: 2, z: 3 } });
+  const world = aim({
+    kind: "point",
+    frame: "world",
+    at: { x: 1, y: 2, z: 3 },
+  });
   TestValidator.predicate(
     "a world point",
     near(world.point, { x: 1, y: 2, z: 3 }) &&
@@ -166,14 +170,15 @@ export async function test_motions_perform_aim(): Promise<void> {
     0.5,
     frame,
   );
-  const earlier = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    surface,
-    HumanPerformanceRead.bones(
-      other,
-      "other",
-      0.5 - HumanPerception.REACTION,
-    ).get(surface.bone)!,
-  );
+  const earlier =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      surface,
+      HumanPerformanceRead.bones(
+        other,
+        "other",
+        0.5 - HumanPerception.REACTION,
+      ).get(surface.bone)!,
+    );
   const selfNamed = HumanPerformanceAim.aim(
     other,
     { kind: "person", subject: "actor", region: "chin" },
@@ -192,7 +197,10 @@ export async function test_motions_perform_aim(): Promise<void> {
   // 7. Refusals.
   TestValidator.predicate(
     "refused targets",
-    refused(() => aim({ kind: "prop", subject: "mug", point: "rim" }), "prop") &&
+    refused(
+      () => aim({ kind: "prop", subject: "mug", point: "rim" }),
+      "prop",
+    ) &&
       refused(
         () => aim({ kind: "prop", subject: "cup", point: "lid" }),
         "target",

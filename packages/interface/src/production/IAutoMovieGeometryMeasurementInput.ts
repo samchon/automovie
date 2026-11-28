@@ -16,7 +16,22 @@ export interface IAutoMovieGeometryMeasurementInput {
   request: IAutoMovieGeometryQuery;
 
   /** Current design the question is asked of. */
-  design: {
+  design: IAutoMovieGeometryMeasurementInput.IDesign;
+
+  /** Current compiled shots keyed by shot id. */
+  compiled: ReadonlyMap<string, IAutoMovieCompiledShotSource>;
+
+  /** Canonical film timeline of the current compile, or null without one. */
+  timeline: Pick<
+    IAutoMovieFilmTimeline,
+    "id" | "fps" | "totalFrames" | "segments"
+  > | null;
+}
+
+/** Named shapes of `IAutoMovieGeometryMeasurementInput`. */
+export namespace IAutoMovieGeometryMeasurementInput {
+  /** The `design` of `IAutoMovieGeometryMeasurementInput`. */
+  export interface IDesign {
     /** Active production design, or null before one exists. */
     production: Pick<IAutoMovieProductionDesign, "frameFormat"> | null;
 
@@ -37,14 +52,5 @@ export interface IAutoMovieGeometryMeasurementInput {
       string,
       Pick<IAutoMovieShotContract, "participants" | "camera">
     >;
-  };
-
-  /** Current compiled shots keyed by shot id. */
-  compiled: ReadonlyMap<string, IAutoMovieCompiledShotSource>;
-
-  /** Canonical film timeline of the current compile, or null without one. */
-  timeline: Pick<
-    IAutoMovieFilmTimeline,
-    "id" | "fps" | "totalFrames" | "segments"
-  > | null;
+  }
 }

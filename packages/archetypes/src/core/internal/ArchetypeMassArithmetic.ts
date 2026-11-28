@@ -1,6 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { ArchetypeBinary64 } from "./ArchetypeBinary64";
+import { AutoMovieEngineMath } from "@automovie/engine";
+import type {
+  IAutoMovieBinary64Dyadic,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Scalar arithmetic shared by archetype mass allocation and weighted centres.
@@ -20,9 +22,9 @@ export namespace ArchetypeMassArithmetic {
    * For invalid scalar premises.
    */
   export function ratio(a: number, b: number, c: number, d: number): number {
-    if (!(a >= 0 && b >= 0 && c > 0 && d > 0))
+    if (a < 0 || b < 0 || c <= 0 || d <= 0)
       throw new Error(
-        "Mass ratios need finite nonnegative numerators and positive denominators",
+        "Mass ratios need nonnegative numerators and positive denominators",
       );
     if (a === 0 || b === 0) return 0;
     const numerator: number = a * b;
@@ -35,7 +37,6 @@ export namespace ArchetypeMassArithmetic {
       ordinary < HIGH
     )
       return ordinary;
-    const read: Reader = ArchetypeBinary64();
     return quotient(multiply([a, b], read), multiply([c, d], read));
   }
 
@@ -46,20 +47,19 @@ export namespace ArchetypeMassArithmetic {
    * Returns: The ordinary normal product or an exact positive subnormal
    * product; null for zero, overflow or inexact subnormal local
    * representation.
-   * For nonpositive or non-finite factors.
+   * For nonpositive factors.
    */
   export function localProduct(a: number, b: number): number | null {
-    if (!(a > 0 && b > 0))
-      throw new Error("Local mass products need finite positive factors");
+    if (a <= 0 || b <= 0)
+      throw new Error("Local mass products need positive factors");
     const result: number = product(a, b);
-    if (!(result > 0)) return null;
+    if (result <= 0) return null;
     if (result >= NORMAL) return result;
-    const read: Reader = ArchetypeBinary64();
     const represented: IDyadic = read(result);
     return add([
       multiply([a, b], read),
-      { integer: -represented.integer, exponent: represented.exponent },
-    ]).integer === 0n
+      { significand: -represented.significand, exponent: represented.exponent },
+    ]).significand === 0n
       ? result
       : null;
   }
@@ -72,8 +72,7 @@ export namespace ArchetypeMassArithmetic {
    * Returns: A call-local reader of up to three finite signed geometric
    * factors; absent factors are one. Each result is
    * mass_weight_a_b_c/(scale*total).
-   * For invalid allocation premises or a non-finite geometric
-   * factor.
+   * For invalid allocation premises.
    */
   export function weightedProduct(
     mass: number,
@@ -85,7 +84,6 @@ export namespace ArchetypeMassArithmetic {
     if (allocated >= NORMAL && allocated < HIGH)
       return (a: number, b: number = 1, c: number = 1): number =>
         product(allocated, a, b, c);
-    const read: Reader = ArchetypeBinary64();
     const numerator: IDyadic = multiply([mass, weight], read);
     const denominator: IDyadic = multiply([scale, total], read);
     return (a: number, b: number = 1, c: number = 1): number => {
@@ -93,7 +91,7 @@ export namespace ArchetypeMassArithmetic {
       const geometric: IDyadic = multiply([a, b, c], read);
       return quotient(
         {
-          integer: numerator.integer * geometric.integer,
+          significand: numerator.significand * geometric.significand,
           exponent: numerator.exponent + geometric.exponent,
         },
         denominator,
@@ -109,7 +107,6 @@ export namespace ArchetypeMassArithmetic {
    * Parameter c: Third factor, one when unused.
    * Parameter d: Fourth factor, one when unused.
    * Returns: The product, including final zero/infinity when not representable.
-   * For non-finite inputs.
    */
   export function product(
     a: number,
@@ -126,10 +123,7 @@ export namespace ArchetypeMassArithmetic {
       Math.abs(result) >= NORMAL &&
       Math.abs(result) < HIGH
       ? result
-      : quotient(multiply([a, b, c, d], ArchetypeBinary64()), {
-          integer: 1n,
-          exponent: 0,
-        });
+      : quotient(multiply([a, b, c, d], read), ONE);
   }
 
   /*
@@ -137,7 +131,6 @@ export namespace ArchetypeMassArithmetic {
    * boundary.
    * Parameter values: Contributions in their physical accumulation order.
    * Returns: Their sum; true final overflow is infinite.
-   * For a non-finite contribution.
    */
   export function sum(values: readonly number[]): number {
     let result: number = 0;
@@ -146,10 +139,7 @@ export namespace ArchetypeMassArithmetic {
     }
     return Math.abs(result) < HIGH
       ? result
-      : quotient(add(values.map(ArchetypeBinary64())), {
-          integer: 1n,
-          exponent: 0,
-        });
+      : quotient(add(values.map((value: number): IDyadic => read(value))), ONE);
   }
 
   /*
@@ -177,14 +167,14 @@ export namespace ArchetypeMassArithmetic {
     for (let i: number = 0; i < weights.length; i++) {
       const coordinate: number = coordinates[i]!;
       const weight: number = weights[i]!;
-      if (!(weight >= 0))
+      if (weight < 0)
         throw new Error(
-          "A mass mean needs finite coordinates and nonnegative finite weights",
+          "A mass mean needs coordinates and nonnegative weights",
         );
       coordinateScale = Math.max(coordinateScale, Math.abs(coordinate));
       weightScale = Math.max(weightScale, weight);
     }
-    if (!(weightScale > 0))
+    if (weightScale <= 0)
       throw new Error("A mass mean needs positive total weight");
     if (coordinateScale === 0) return 0;
     if (!exact) {
@@ -204,7 +194,6 @@ export namespace ArchetypeMassArithmetic {
       }
       if (!lost) return coordinateScale * (numerator / denominator);
     }
-    const read: Reader = ArchetypeBinary64();
     const products: IDyadic[] = coordinates.map(
       (coordinate: number, i: number): IDyadic =>
         multiply([coordinate, weights[i]!], read),
@@ -218,17 +207,15 @@ export namespace ArchetypeMassArithmetic {
    * Returns: Maximum weight scale and the dimensionless sum of weights/scale.
    * For invalid or all-zero weights.
    */
-  export function normalization(weights: readonly number[]): {
-    scale: number;
-    total: number;
-  } {
+  export function normalization(
+    weights: readonly number[],
+  ): INormalizationResult {
     let scale: number = 0;
     for (const weight of weights) {
-      if (!(weight >= 0))
-        throw new Error("Mass weights must be finite and nonnegative");
+      if (weight < 0) throw new Error("Mass weights must be nonnegative");
       scale = Math.max(scale, weight);
     }
-    if (!(scale > 0))
+    if (scale <= 0)
       throw new Error(
         "Mass properties need a positive solid volume or mass share",
       );
@@ -264,6 +251,12 @@ export namespace ArchetypeMassArithmetic {
       ),
     };
   }
+
+  /** The result of `normalization`. */
+  export interface INormalizationResult {
+    scale: number;
+    total: number;
+  }
 }
 
 /*
@@ -286,10 +279,10 @@ function multiply(values: readonly number[], read: Reader): IDyadic {
   let exponent: number = 0;
   for (const value of values) {
     const term: IDyadic = read(value);
-    integer *= term.integer;
+    integer *= term.significand;
     exponent += term.exponent;
   }
-  return { integer, exponent };
+  return { significand: integer, exponent };
 }
 
 /*
@@ -297,15 +290,15 @@ function multiply(values: readonly number[], read: Reader): IDyadic {
  */
 function add(terms: readonly IDyadic[]): IDyadic {
   const nonzero: IDyadic[] = terms.filter(
-    (term: IDyadic): boolean => term.integer !== 0n,
+    (term: IDyadic): boolean => term.significand !== 0n,
   );
-  if (nonzero.length === 0) return { integer: 0n, exponent: 0 };
+  if (nonzero.length === 0) return { significand: 0n, exponent: 0 };
   let exponent: number = nonzero[0]!.exponent;
   for (const term of nonzero) exponent = Math.min(exponent, term.exponent);
   let integer: bigint = 0n;
   for (const term of nonzero)
-    integer += term.integer << BigInt(term.exponent - exponent);
-  return { integer, exponent };
+    integer += term.significand << BigInt(term.exponent - exponent);
+  return { significand: integer, exponent };
 }
 
 /*
@@ -313,12 +306,15 @@ function add(terms: readonly IDyadic[]): IDyadic {
  * subnormals.
  */
 function quotient(numerator: IDyadic, denominator: IDyadic): number {
-  if (numerator.integer === 0n) return 0;
-  const negative: boolean = numerator.integer < 0n !== denominator.integer < 0n;
+  if (numerator.significand === 0n) return 0;
+  const negative: boolean =
+    numerator.significand < 0n !== denominator.significand < 0n;
   const n: bigint =
-    numerator.integer < 0n ? -numerator.integer : numerator.integer;
+    numerator.significand < 0n ? -numerator.significand : numerator.significand;
   const d: bigint =
-    denominator.integer < 0n ? -denominator.integer : denominator.integer;
+    denominator.significand < 0n
+      ? -denominator.significand
+      : denominator.significand;
   const bitDifference: number = n.toString(2).length - d.toString(2).length;
   let exponent: number =
     bitDifference + numerator.exponent - denominator.exponent;
@@ -346,11 +342,18 @@ function quotient(numerator: IDyadic, denominator: IDyadic): number {
 }
 
 /*
- * An exact signed binary64 value, integer times a power of two.
+ * An exact signed binary64 value, significand times a power of two.
  */
-type IDyadic = ReturnType<ReturnType<typeof ArchetypeBinary64>>;
+type IDyadic = IAutoMovieBinary64Dyadic;
 
 /*
- * One call-local reader reused across all terms of an exceptional calculation.
+ * The exact binary64 reader every exceptional calculation shares.
  */
-type Reader = ReturnType<typeof ArchetypeBinary64>;
+type Reader = (value: number) => IDyadic;
+
+const read: Reader = AutoMovieEngineMath.decomposeFiniteBinary64;
+
+/*
+ * The exact dyadic one, the denominator that rounds a dyadic once.
+ */
+const ONE: IDyadic = { significand: 1n, exponent: 0 };

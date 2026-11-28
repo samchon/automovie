@@ -43,12 +43,12 @@ export function measureSchedule(
     let lateral: number = 0;
     let linear: number = 0;
     for (const e of own) {
-      const d: { lateral: number; linear: number } | undefined =
+      const d: IAutoMovieMeasureSchedule.IDisplacement | undefined =
         classify.displacement?.(e);
       lateral += Math.abs(d?.lateral ?? 0);
       linear += Math.abs(d?.linear ?? 0);
     }
-    const presence: { start: number; end: number } = classify.presence?.(
+    const presence: IAutoMovieMeasureSchedule.IPresence = classify.presence?.(
       subject,
     ) ?? { start: 0, end: schedule.duration };
     const busy: number = union(

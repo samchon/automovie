@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicsContactTypes } from "../AutoMovieEnginePhysicsContactTypes";
 import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapePairContact,
@@ -8,6 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicsContactTypes } from "../AutoMovieEnginePhysicsContactTypes";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
@@ -181,8 +181,11 @@ export namespace solveXpbdContacts {
           !filter(a, b)
         )
           continue;
-        const measured: IAutoMoviePhysicalShapePairContact | null = measure(a, b);
-        if (measured === null || !(measured.distance <= 0)) continue;
+        const measured: IAutoMoviePhysicalShapePairContact | null = measure(
+          a,
+          b,
+        );
+        if (measured === null || measured.distance > 0) continue;
         const patch: AutoMovieEnginePhysicsContactTypes.IPoint[] =
           a.sensor || b.sensor
             ? []
@@ -261,8 +264,11 @@ export namespace solveXpbdContacts {
           contact.normal,
         );
         contact.separation = -depth;
-        if (!(depth > allowed)) continue;
-        const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(contact.normal, -1);
+        if (depth <= allowed) continue;
+        const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          contact.normal,
+          -1,
+        );
         contact.normalLambda += correctXpbdContactRow(
           trees,
           first,
@@ -286,7 +292,7 @@ export namespace solveXpbdContacts {
         (sum: number, contact: IContact): number => sum + contact.normalLambda,
         0,
       );
-      if (!(pressed > 0)) continue;
+      if (pressed <= 0) continue;
       const first: AutoMovieEngineXpbdBody = head.a.body;
       const second: AutoMovieEngineXpbdBody = head.b.body;
       const localA: IAutoMovieVector3 = centroid(
@@ -310,7 +316,10 @@ export namespace solveXpbdContacts {
       );
       const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         slip,
-        AutoMovieEngineVector3.scale(head.normal, AutoMovieEngineVector3.dot(slip, head.normal)),
+        AutoMovieEngineVector3.scale(
+          head.normal,
+          AutoMovieEngineVector3.dot(slip, head.normal),
+        ),
       );
       const length: number = AutoMovieEngineVector3.length(tangent);
       if (length > 0) {
@@ -328,7 +337,7 @@ export namespace solveXpbdContacts {
             armA,
             armB,
           );
-          if (!(along.weight > 0)) break;
+          if (along.weight <= 0) break;
           const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             head.tangentLambda,
             AutoMovieEngineVector3.scale(back, length / along.weight),
@@ -336,7 +345,9 @@ export namespace solveXpbdContacts {
           const bound: number = head.friction * pressed;
           const size: number = AutoMovieEngineVector3.length(wanted);
           const next: IAutoMovieVector3 =
-            size > bound ? AutoMovieEngineVector3.scale(wanted, bound / size) : wanted;
+            size > bound
+              ? AutoMovieEngineVector3.scale(wanted, bound / size)
+              : wanted;
           const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             next,
             head.tangentLambda,
@@ -419,8 +430,11 @@ export namespace solveXpbdContacts {
     a: AutoMovieEngineXpbdCollider,
     b: AutoMovieEngineXpbdCollider,
   ): IAutoMoviePhysicalShapePairContact | null {
-    const round = (collider: AutoMovieEngineXpbdCollider): boolean =>
-      collider.shape.kind === "sphere" || collider.shape.kind === "capsule";
+    function round(collider: AutoMovieEngineXpbdCollider): boolean {
+      return (
+        collider.shape.kind === "sphere" || collider.shape.kind === "capsule"
+      );
+    }
     if (round(a) || round(b))
       return physicalShapePairContact(
         a.bodyPose(),

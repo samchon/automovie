@@ -16,20 +16,21 @@ import { test12MotionSkeleton } from "../internal/test12Motion/test12MotionSkele
 
 /**
  * A walk to a bone's nearest mapped ancestor ends at a parent cycle: a glTF
- * node hierarchy is a set of disjoint strict trees (glTF 2.0, section 3.5),
- * so a walk that meets an ancestor twice has left that contract, and both
- * mappers refuse it where they used to circle it without end.
+ * node hierarchy is a set of disjoint strict trees (glTF 2.0, section 3.5), so
+ * a walk that meets an ancestor twice has left that contract, and both mappers
+ * refuse it where they used to circle it without end.
  *
  * Scenarios:
- * 1. A glTF-transform document whose unmapped helpers parent each other,
- *    `Hips` under `HelperA` under `HelperB` under `HelperA`, both helpers
- *    outside the skin: `AutoMovieIngestDocument.humanoidSkeleton` throws naming the cycle. Before
- *    the walk refused a revisit, it circled the two helpers forever.
- * 2. The same document without the loop, `HelperB` a root, still maps
- *    `Hips` to the parentless hips with its own rest.
- * 3. The motion fixture's inspection with its unmapped helper `node_1`
- *    edited to be its own parent: native adoption throws naming the cycle,
- *    where the walk from the mapped chest circled `node_1` forever.
+ *
+ * 1. A glTF-transform document whose unmapped helpers parent each other, `Hips`
+ *    under `HelperA` under `HelperB` under `HelperA`, both helpers outside the
+ *    skin: `AutoMovieIngestDocument.humanoidSkeleton` throws naming the cycle.
+ *    Before the walk refused a revisit, it circled the two helpers forever.
+ * 2. The same document without the loop, `HelperB` a root, still maps `Hips` to
+ *    the parentless hips with its own rest.
+ * 3. The motion fixture's inspection with its unmapped helper `node_1` edited to
+ *    be its own parent: native adoption throws naming the cycle, where the walk
+ *    from the mapped chest circled `node_1` forever.
  * 4. The unedited inspection still adopts, the chest's parent the hips.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public naming mapper and motion adoption on in-memory hierarchies and observes their refusals and results; a walk that loops on the cycle never returns, and one that refuses an acyclic hierarchy fails scenarios 2 and 4.
@@ -38,17 +39,17 @@ import { test12MotionSkeleton } from "../internal/test12Motion/test12MotionSkele
  */
 export function test_ingest_parent_cycle_refusal(): void {
   const findings: string[] = [];
-  const refusal = (run: () => unknown): string | null => {
+  function refusal(run: () => unknown): string | null {
     try {
       run();
       return null;
     } catch (error) {
       return error instanceof Error ? error.message : String(error);
     }
-  };
+  }
 
   // 1-2. The naming mapper over a helper cycle and over its acyclic twin.
-  const helpers = (looped: boolean): Document => {
+  function helpers(looped: boolean): Document {
     const doc: Document = new Document();
     const hips: GLTFNode = doc.createNode("mixamorig:Hips");
     const a: GLTFNode = doc.createNode("HelperA");
@@ -59,11 +60,14 @@ export function test_ingest_parent_cycle_refusal(): void {
     else doc.createScene().addChild(b);
     doc.createSkin("body").addJoint(hips);
     return doc;
-  };
-  const cycled: string | null = refusal(() => AutoMovieIngestDocument.humanoidSkeleton(helpers(true)));
+  }
+  const cycled: string | null = refusal(() =>
+    AutoMovieIngestDocument.humanoidSkeleton(helpers(true)),
+  );
   if (cycled === null || !cycled.includes("ancestor cycle"))
     findings.push(`helper cycle: ${cycled ?? "returned"}`);
-  const tree: IAutoMovieSkeleton | null = AutoMovieIngestDocument.humanoidSkeleton(helpers(false));
+  const tree: IAutoMovieSkeleton | null =
+    AutoMovieIngestDocument.humanoidSkeleton(helpers(false));
   if (
     tree === null ||
     tree.bones.length !== 1 ||
@@ -76,10 +80,10 @@ export function test_ingest_parent_cycle_refusal(): void {
   const fixture: ReturnType<typeof test12MotionFixture> = test12MotionFixture();
   const inspection: IAutoMovieExternalModelInspection =
     test12MotionInspect(fixture);
-  const adopt = (
+  function adopt(
     of: IAutoMovieExternalModelInspection,
-  ): ReturnType<typeof AutoMovieIngestExternalModel.adoptMotion> =>
-    AutoMovieIngestExternalModel.adoptMotion({
+  ): ReturnType<typeof AutoMovieIngestExternalModel.adoptMotion> {
+    return AutoMovieIngestExternalModel.adoptMotion({
       inspection: of,
       source: {
         path: "public/motion/walk.gltf",
@@ -96,6 +100,7 @@ export function test_ingest_parent_cycle_refusal(): void {
         ],
       },
     });
+  }
   const edited: IAutoMovieExternalModelInspection = structuredClone(inspection);
   const helper: IAutoMovieExternalMotionNodeInspection | undefined =
     edited.motion?.nodes.find(

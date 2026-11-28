@@ -1,5 +1,6 @@
 import { AutoMovieEngineSolidMeshPlan } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
@@ -8,8 +9,8 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineSolidMeshPlan.triangulate` bridges a periodic band's two winding
- * cycles where they stand closest, whatever their vertex numbering.
+ * `AutoMovieEngineSolidMeshPlan.triangulate` bridges a periodic band's two
+ * winding cycles where they stand closest, whatever their vertex numbering.
  *
  * Fixture: the band 0 < u < 1 of a chart with phase period 2 pi, bounded by two
  * winding cycles of eight vertices at the phases 2 pi k / 8: cycle A at u = 0
@@ -48,7 +49,7 @@ export function test_engine_geometry_solid_mesh_bridge(): void {
             turn: Math.round((points.get(a)![1] - points.get(b)![1]) / period),
           });
         }
-      const plan: IAutoMovieSolidMeshPlan.IPlan | string =
+      const result: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> =
         AutoMovieEngineSolidMeshPlan.triangulate(
           points,
           constraints,
@@ -58,10 +59,8 @@ export function test_engine_geometry_solid_mesh_bridge(): void {
           undefined,
           scale,
         );
-      if (typeof plan === "string") {
-        TestValidator.equals(`${label} refused`, plan, "");
-        continue;
-      }
+      if (!result.success) throw new Error(`${label}: ${result.reason}`);
+      const plan: IAutoMovieSolidMeshPlan.IPlan = result.value;
       TestValidator.equals(`${label} triangles`, plan.triangles.length, 2 * n);
       let total: number = 0;
       for (const triangle of plan.triangles) {
@@ -93,4 +92,17 @@ export function test_engine_geometry_solid_mesh_bridge(): void {
         nclose(total, period, 1e-12 * period),
       );
     }
+
+  const invalid: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> =
+    AutoMovieEngineSolidMeshPlan.triangulate(
+      new Map<number, readonly [number, number]>([[0, [0, 0]]]),
+      [{ a: 0, b: 1, turn: 0 }],
+      (): boolean => true,
+    );
+  TestValidator.predicate(
+    "missing original endpoint retains the specific planning refusal",
+    !invalid.success &&
+      invalid.reason ===
+        "constraint 0 has an unavailable endpoint or invalid turn",
+  );
 }

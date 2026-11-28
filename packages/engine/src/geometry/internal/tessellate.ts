@@ -5,21 +5,26 @@ import type {
 
 import { AutoMovieEnginePrimitiveRadialSegments } from "../AutoMovieEnginePrimitiveRadialSegments";
 import { AutoMovieEnginePrimitiveSphereRings } from "../AutoMovieEnginePrimitiveSphereRings";
-import { invalidPrimitiveExtents } from "./invalidPrimitiveExtents";
 
 /*
- * Apply the model's dimension rule before allocating the standalone mesh.
+ * Tessellate a AutoMoviePrimitiveShape into a triangle mesh.
+ *
+ * Lets the LLM-authored "named dimensions" path (a 0.4 m sphere, a capsule)
+ * become concrete geometry a renderer can draw, without the model ever emitting
+ * vertices. The engine owns this fixed primitive recipe independently of the
+ * rendering host; renderer precision and appearance are separate observations.
+ *
+ * Coordinates are local metres, centred on the origin, and faces wind
+ * counter-clockwise from outside. Dimensions must already have passed model
+ * validation. Sphere, cylinder and cone use sixteen angular segments; the
+ * sphere has twelve latitude rings. Planes retain the zero-height box topology.
+ * Capsules share the sphere's latitude lattice, with two equator rings joined
+ * by the authored cylindrical body height and hemispheres centred at its ends.
+ * Each call returns fresh indexed position and normal arrays, without UVs.
  */
 export function tessellate(
   shape: IAutoMoviePrimitiveShape,
 ): IAutoMovieTessellation {
-  const invalid = invalidPrimitiveExtents(shape)[0];
-  if (invalid !== undefined) {
-    const [name, value] = invalid;
-    throw new RangeError(
-      `${name} must be a finite number > 0, but was ${value}`,
-    );
-  }
   switch (shape.type) {
     case "box":
       return box(shape.width, shape.height, shape.depth);
@@ -55,11 +60,7 @@ export function tessellate(
   }
 }
 
-const box: (w: number, h: number, d: number) => IAutoMovieTessellation = (
-  w: number,
-  h: number,
-  d: number,
-): IAutoMovieTessellation => {
+function box(w: number, h: number, d: number): IAutoMovieTessellation {
   const x: number = w / 2;
   const y: number = h / 2;
   const z: number = d / 2;
@@ -101,19 +102,14 @@ const box: (w: number, h: number, d: number) => IAutoMovieTessellation = (
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   return { positions, normals, indices };
-};
+}
 
-const sphere: (
-  radius: number,
-  segments: number,
-  rings: number,
-  bodyHeight?: number,
-) => IAutoMovieTessellation = (
+function sphere(
   radius: number,
   segments: number,
   rings: number,
   bodyHeight: number = 0,
-): IAutoMovieTessellation => {
+): IAutoMovieTessellation {
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
@@ -143,19 +139,14 @@ const sphere: (
       indices.push(a, a + 1, b, a + 1, b + 1, b);
     }
   return { positions, normals, indices };
-};
+}
 
-const cylinder: (
+function cylinder(
   radiusTop: number,
   radiusBottom: number,
   height: number,
   segments: number,
-) => IAutoMovieTessellation = (
-  radiusTop: number,
-  radiusBottom: number,
-  height: number,
-  segments: number,
-): IAutoMovieTessellation => {
+): IAutoMovieTessellation {
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
@@ -184,11 +175,7 @@ const cylinder: (
   // Cap disks close the solid (#1143): a fan per non-degenerate end, flat ±Y
   // normals, wound counter-clockwise seen from outside like everything else.
   // Without them the tube is open and a top-down framing sees through the prop.
-  const cap: (radius: number, y: number, up: 1 | -1) => void = (
-    radius: number,
-    y: number,
-    up: 1 | -1,
-  ): void => {
+  function cap(radius: number, y: number, up: 1 | -1): void {
     if (radius <= 0) return; // a cone's apex end is a point, not a disk
     const center: number = positions.length / 3;
     positions.push(0, y, 0);
@@ -203,8 +190,8 @@ const cylinder: (
       if (up === 1) indices.push(center, a + 1, a);
       else indices.push(center, a, a + 1);
     }
-  };
+  }
   cap(radiusTop, halfH, 1);
   cap(radiusBottom, -halfH, -1);
   return { positions, normals, indices };
-};
+}

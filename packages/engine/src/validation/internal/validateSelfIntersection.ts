@@ -17,19 +17,20 @@ import { segmentSegmentDistance } from "../../math/internal/segmentSegmentDistan
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { sampleTimes } from "../../motion/internal/sampleTimes";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
-import { fkReachableBones } from "./fkReachableBones";
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
+import { fkReachableBones } from "./fkReachableBones";
 import { validateCapsule } from "./validateCapsule";
 
 /*
  * Sample valid capsule pairs through FK and warn when segment distance is less
- * than summed radii. A nonfinite or nonpositive rate yields a range finding
+ * than summed radii. A nonpositive rate yields a range finding
  * before the pose sweep.
  */
 export function validateSelfIntersection(
   props: IAutoMovieValidateSelfIntersection.IProps,
 ): IAutoMovieValidation {
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const suppressed: boolean = props.physicsIntent !== undefined;
   const sampleRate: number =
     props.sampleRate === undefined ? DEFAULT_SAMPLE_RATE : props.sampleRate;
@@ -88,10 +89,14 @@ export function validateSelfIntersection(
                   ],
                 ),
               );
-            const first: { from: IAutoMovieVector3; to: IAutoMovieVector3 } =
-              resolveCapsule(pair.first, resolved);
-            const second: { from: IAutoMovieVector3; to: IAutoMovieVector3 } =
-              resolveCapsule(pair.second, resolved);
+            const first: IValidateSelfIntersectionFirst = resolveCapsule(
+              pair.first,
+              resolved,
+            );
+            const second: IValidateSelfIntersectionSecond = resolveCapsule(
+              pair.second,
+              resolved,
+            );
             const distance: number = segmentSegmentDistance(
               first.from,
               first.to,
@@ -133,16 +138,15 @@ const DEFAULT_SAMPLE_RATE: number = 24;
  *
  * The wrapper is sample-local and no resolved map/body handle is retained.
  */
-const resolveCapsule: (
+function resolveCapsule(
   capsule: IAutoMovieCapsuleProxy,
   resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>,
-) => { from: IAutoMovieVector3; to: IAutoMovieVector3 } = (
-  capsule: IAutoMovieCapsuleProxy,
-  resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>,
-): { from: IAutoMovieVector3; to: IAutoMovieVector3 } => ({
-  from: resolved.get(capsule.from)!,
-  to: resolved.get(capsule.to)!,
-});
+): IResolveCapsuleResult {
+  return {
+    from: resolved.get(capsule.from)!,
+    to: resolved.get(capsule.to)!,
+  };
+}
 
 /*
  * Round a diagnostic quantity to three decimals with
@@ -164,5 +168,21 @@ const resolveCapsule: (
  *
  * Only a number returns and no sampled state is retained.
  */
-const round: (value: number) => number = (value: number): number =>
-  Math.round(value * 1_000) / 1_000;
+function round(value: number): number {
+  return Math.round(value * 1_000) / 1_000;
+}
+
+interface IValidateSelfIntersectionFirst {
+  from: IAutoMovieVector3;
+  to: IAutoMovieVector3;
+}
+
+interface IValidateSelfIntersectionSecond {
+  from: IAutoMovieVector3;
+  to: IAutoMovieVector3;
+}
+
+interface IResolveCapsuleResult {
+  from: IAutoMovieVector3;
+  to: IAutoMovieVector3;
+}

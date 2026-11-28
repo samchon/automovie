@@ -26,6 +26,6 @@ export function parseLightPointer(
 /*
  * RFC-6901: `~1` becomes `/` and `~0` becomes `~`, in that order.
  */
-const unescapePointerSegment: (segment: string) => string = (
-  segment: string,
-): string => segment.replaceAll("~1", "/").replaceAll("~0", "~");
+function unescapePointerSegment(segment: string): string {
+  return segment.replaceAll("~1", "/").replaceAll("~0", "~");
+}

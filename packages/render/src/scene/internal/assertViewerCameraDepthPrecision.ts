@@ -9,11 +9,9 @@ import { evaluateViewerCameraDepthPrecision } from "./evaluateViewerCameraDepthP
  * shader behavior. Failure includes the status, clips, mode and requested
  * bits.
  */
-export const assertViewerCameraDepthPrecision: (
+export function assertViewerCameraDepthPrecision(
   props: Parameters<typeof evaluateViewerCameraDepthPrecision>[0],
-) => IAutoMovieRenderViewerCameraDepthPrecisionReport = (
-  props: Parameters<typeof evaluateViewerCameraDepthPrecision>[0],
-): IAutoMovieRenderViewerCameraDepthPrecisionReport => {
+): IAutoMovieRenderViewerCameraDepthPrecisionReport {
   const report: IAutoMovieRenderViewerCameraDepthPrecisionReport =
     evaluateViewerCameraDepthPrecision(props);
   if (report.passed === false)
@@ -25,4 +23,4 @@ export const assertViewerCameraDepthPrecision: (
         `(minimum ${String(report.minimumDepthBits)}).`,
     );
   return report;
-};
+}

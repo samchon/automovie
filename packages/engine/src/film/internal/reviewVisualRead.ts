@@ -146,7 +146,10 @@ export function reviewVisualRead(
       performance === undefined ? null : performerOf(performance);
     if (performer === null) continue;
     const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(worldRootAt(performer, event.time), event.point),
+      AutoMovieEngineVector3.subtract(
+        worldRootAt(performer, event.time),
+        event.point,
+      ),
     );
     if (distance > contactRadius)
       notes.push(missNote(props.beat, event, distance, contactRadius));
@@ -202,15 +205,7 @@ interface IPerformer {
 /*
  * The framing and silhouette notes, from one table of cameras and roots.
  */
-function cameraNotes(props: {
-  beat: string;
-  shot: IAutoMovieShot;
-  camera: IAutoMovieCamera;
-  performers: readonly IPerformer[];
-  times: readonly number[];
-  aspect: number;
-  silhouetteRadius: number;
-}): IAutoMovieReviewNote[] {
+function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
   const notes: IAutoMovieReviewNote[] = [];
   const camera: IAutoMovieCamera = props.camera;
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
@@ -249,8 +244,14 @@ function cameraNotes(props: {
       const merge: number = props.times.findIndex(
         (_time: number, t: number): boolean => {
           const lens: IAutoMovieVector3 = cameras[t]!.position;
-          const va: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(roots[i]![t]!, lens);
-          const vb: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(roots[j]![t]!, lens);
+          const va: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            roots[i]![t]!,
+            lens,
+          );
+          const vb: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            roots[j]![t]!,
+            lens,
+          );
           const da: number = AutoMovieEngineVector3.length(va);
           const db: number = AutoMovieEngineVector3.length(vb);
           // Too close to the lens is the framing metric's concern and makes
@@ -304,7 +305,10 @@ function missNote(
 function worldRootAt(performer: IPerformer, t: number): IAutoMovieVector3 {
   return foldRoot(
     performer.node.transform,
-    AutoMovieEngineMotionSampling.sampleRoot(performer.motion, Math.max(0, t - performer.offset)),
+    AutoMovieEngineMotionSampling.sampleRoot(
+      performer.motion,
+      Math.max(0, t - performer.offset),
+    ),
   ).translation;
 }
 
@@ -318,7 +322,7 @@ function inFrame(
   halfY: number,
   aspect: number,
 ): boolean {
-  const projected: { ndcX: number; ndcY: number; depth: number } = projectToNdc(
+  const projected: IInFrameProjected = projectToNdc(
     resolved,
     point,
     halfY,
@@ -327,4 +331,20 @@ function inFrame(
   if (projected.depth < camera.near || projected.depth > camera.far)
     return false;
   return Math.abs(projected.ndcX) <= 1 && Math.abs(projected.ndcY) <= 1;
+}
+
+interface ICameraNotesProps {
+  beat: string;
+  shot: IAutoMovieShot;
+  camera: IAutoMovieCamera;
+  performers: readonly IPerformer[];
+  times: readonly number[];
+  aspect: number;
+  silhouetteRadius: number;
+}
+
+interface IInFrameProjected {
+  ndcX: number;
+  ndcY: number;
+  depth: number;
 }

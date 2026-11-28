@@ -44,7 +44,7 @@ import { puffingFrequency } from "./puffingFrequency";
 export function sampleFlame(
   cue: Pick<IAutoMovieFlameCue, "id" | "seed" | "size">,
   seconds: number,
-): { mesh: IAutoMovieMesh; area: number } {
+): ISampleFlameResult {
   const noise: (x: number, y: number, z: number) => number =
     createGradientNoise3Implementation(
       deriveSeedValue(String(cue.seed), "flame"),
@@ -173,3 +173,8 @@ const EMBER_GLOW: number = 0.1;
  * Noise lattice cells per flame height, so features are a few per flame.
  */
 const CELLS_PER_HEIGHT: number = 3;
+
+interface ISampleFlameResult {
+  mesh: IAutoMovieMesh;
+  area: number;
+}

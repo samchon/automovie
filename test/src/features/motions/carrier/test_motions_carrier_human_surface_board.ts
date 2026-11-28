@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -6,17 +9,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSurfaceBoard
-} from "../../../../../packages/motions/src/carrier/internal/HumanSurfaceBoard";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSurfaceBoardContact } from "../../../../../packages/motions/src/carrier/internal/HumanSurfaceBoardContact";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -29,13 +26,13 @@ const ROUNDING: number = 1e-9;
  *
  * Scenarios:
  *
- * 1. Read the named deck and tail at film second 6 for a one-second local
- *    read of an action starting at 5. Admit its centre and refuse off-plane,
- *    off-deck, missing and tilted material on `on` .
+ * 1. Read the named deck and tail at film second 6 for a one-second local read of
+ *    an action starting at 5. Admit its centre and refuse off-plane, off-deck,
+ *    missing and tilted material on `on` .
  * 2. Round-trip a local point through the rotated board, then reconstruct the
  *    requested sole point from the ankle goal and the turned sole offset.
- * 3. Read 90 degrees of heading, the endpoint and midpoint ease values, and
- *    the authored plant window.
+ * 3. Read 90 degrees of heading, the endpoint and midpoint ease values, and the
+ *    authored plant window.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the timed board, admitted deck, sole goal and plant window.
  * @evidence contracts/development/testing.md#behavioral-verification The fixtures check frame timing, deck admission and the displayed sole and contact window.
@@ -50,33 +47,37 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
     position: { x: 2, y: 0.1, z: 0 },
     rotation: quarter,
   };
-  const affordance = (
+  function affordance(
     id: string,
     kind: IAutoMovieAffordance["kind"],
     translation: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
-  ): IAutoMovieAffordance => ({
-    id,
-    kind,
-    frame: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
-    extent: null,
-    width: 0.2,
-    depth: 0.8,
-  });
+  ): IAutoMovieAffordance {
+    return {
+      id,
+      kind,
+      frame: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
+      extent: null,
+      width: 0.2,
+      depth: 0.8,
+    };
+  }
   const read: number[] = [];
-  const context = (
+  function context(
     affordances: IAutoMovieAffordance[],
-  ): HumanSurfaceBoard.IDeckContext => ({
-    start: 5,
-    prop: () => ({
-      prop: { affordances },
-      frame: (seconds: number): IAutoMovieRigidTransform => {
-        read.push(seconds);
-        return frame;
-      },
-    }),
-  });
-  const deck: HumanSurfaceBoard.IDeck = HumanSurfaceBoard.deck(
+  ): HumanSurfaceBoardContact.IDeckContext {
+    return {
+      start: 5,
+      prop: () => ({
+        prop: { affordances },
+        frame: (seconds: number): IAutoMovieRigidTransform => {
+          read.push(seconds);
+          return frame;
+        },
+      }),
+    };
+  }
+  const deck: HumanSurfaceBoardContact.IDeck = HumanSurfaceBoardContact.deck(
     context([
       affordance("deck", "surface", { x: 0, y: 0.08, z: 0 }),
       affordance("tail", "surface", { x: 0, y: 0.08, z: -0.35 }),
@@ -96,14 +97,14 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
         ROUNDING,
       ),
   );
-  const refused = (run: () => unknown): string | undefined => {
+  function refused(run: () => unknown): string | undefined {
     try {
       run();
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
     }
     return undefined;
-  };
+  }
   TestValidator.equals(
     "refusals",
     [
@@ -112,7 +113,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
       refused(() => deck.plant({ x: 0, y: 0.08, z: 0.5 }, "left")),
       refused(() => deck.site("nose", "surface")),
       refused(() =>
-        HumanSurfaceBoard.deck(
+        HumanSurfaceBoardContact.deck(
           context([
             affordance(
               "deck",
@@ -124,7 +125,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
           "board",
         ),
       ),
-      refused(() => HumanSurfaceBoard.deck(context([]), "board")),
+      refused(() => HumanSurfaceBoardContact.deck(context([]), "board")),
     ],
     [undefined, "on", "on", "on", "on", "on"],
   );
@@ -132,19 +133,28 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
   TestValidator.predicate(
     "the board's frame",
     vclose(
-      HumanSurfaceBoard.local(frame, HumanSurfaceBoard.world(frame, point)),
+      HumanSurfaceBoardContact.local(
+        frame,
+        HumanSurfaceBoardContact.world(frame, point),
+      ),
       point,
       ROUNDING,
     ) &&
       vclose(
-        HumanSurfaceBoard.world(frame, { x: 0, y: 0, z: 1 }),
+        HumanSurfaceBoardContact.world(frame, { x: 0, y: 0, z: 1 }),
         { x: 3, y: 0.1, z: 0 },
         ROUNDING,
       ),
   );
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const sole: IAutoMovieVector3 = { x: 2, y: 0.18, z: 0.1 };
-  const goal = HumanSurfaceBoard.ankle(body, "left", sole, quarter, true);
+  const goal = HumanSurfaceBoardContact.ankle(
+    body,
+    "left",
+    sole,
+    quarter,
+    true,
+  );
   TestValidator.predicate(
     "a sole goal",
     vclose(
@@ -161,14 +171,14 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
   );
   TestValidator.predicate(
     "the heading and ease",
-    nclose(HumanSurfaceBoard.heading(quarter), 90, ROUNDING) &&
-      HumanSurfaceBoard.ease(0.1, 0.2, 0.6) === 0 &&
-      nclose(HumanSurfaceBoard.ease(0.4, 0.2, 0.6), 0.5, ROUNDING) &&
-      HumanSurfaceBoard.ease(0.7, 0.2, 0.6) === 1,
+    nclose(HumanSurfaceBoardContact.heading(quarter), 90, ROUNDING) &&
+      HumanSurfaceBoardContact.ease(0.1, 0.2, 0.6) === 0 &&
+      nclose(HumanSurfaceBoardContact.ease(0.4, 0.2, 0.6), 0.5, ROUNDING) &&
+      HumanSurfaceBoardContact.ease(0.7, 0.2, 0.6) === 1,
   );
   TestValidator.equals(
     "a plant",
-    HumanSurfaceBoard.plant("leftFoot", 0.1, 0.4, { kind: "ground" }),
+    HumanSurfaceBoardContact.plant("leftFoot", 0.1, 0.4, { kind: "ground" }),
     {
       part: "leftFoot",
       from: 0.1,

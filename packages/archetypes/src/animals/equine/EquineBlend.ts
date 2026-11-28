@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -7,7 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
@@ -37,23 +41,33 @@ export function EquineBlend<Id extends string, D extends string>(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     toPlacement.rotation,
   );
-  const local = (frame: IAutoMovieTransform): IAutoMovieTransform => ({
-    ...frame,
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-    translation: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(frame.translation, toPlacement.translation),
-    ),
-  });
-  const mix = (
+  function local(frame: IAutoMovieTransform): IAutoMovieTransform {
+    return {
+      ...frame,
+      rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+      translation: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(
+          frame.translation,
+          toPlacement.translation,
+        ),
+      ),
+    };
+  }
+  function mix(
     a: IAutoMovieTransform,
     b: IAutoMovieTransform,
-  ): IAutoMovieTransform =>
-    local({
+  ): IAutoMovieTransform {
+    return local({
       ...b,
       rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, share),
-      translation: AutoMovieEngineVector3.lerp(a.translation, b.translation, share),
+      translation: AutoMovieEngineVector3.lerp(
+        a.translation,
+        b.translation,
+        share,
+      ),
     });
+  }
   const source: ReadonlyMap<string, IAutoMovieModelPart> = new Map(
     from.parts.map(
       (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
@@ -68,7 +82,6 @@ export function EquineBlend<Id extends string, D extends string>(
       if (
         was?.transform === undefined ||
         was.transform === null ||
-        part.transform === undefined ||
         part.transform === null
       )
         return part;
@@ -86,10 +99,7 @@ export function EquineBlend<Id extends string, D extends string>(
   const cells: AutoMovieArchetype["convexCells"] = to.convexCells;
   const lowest: number = Math.min(
     ...parts
-      .filter(
-        (part: IAutoMovieModelPart): boolean =>
-          part.transform !== undefined && part.transform !== null,
-      )
+      .filter((part: IAutoMovieModelPart): boolean => part.transform !== null)
       .map((part: IAutoMovieModelPart): number =>
         QuadrupedRestFloor(
           {
@@ -103,20 +113,26 @@ export function EquineBlend<Id extends string, D extends string>(
         ),
       ),
   );
-  const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, {
-    x: 0,
-    y: Math.max(0, -lowest),
-    z: 0,
-  });
+  const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    inverse,
+    {
+      x: 0,
+      y: Math.max(0, -lowest),
+      z: 0,
+    },
+  );
   parts = parts.map(
     (part: IAutoMovieModelPart): IAutoMovieModelPart =>
-      part.transform === undefined || part.transform === null
+      part.transform === null
         ? part
         : {
             ...part,
             transform: {
               ...part.transform,
-              translation: AutoMovieEngineVector3.add(part.transform.translation, lift),
+              translation: AutoMovieEngineVector3.add(
+                part.transform.translation,
+                lift,
+              ),
             },
           },
   );

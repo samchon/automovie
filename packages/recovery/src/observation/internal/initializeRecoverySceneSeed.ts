@@ -1,7 +1,12 @@
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryCameraSceneInput,
+  IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapObservation,
-  IAutoMovieRecoverySceneSeedInitializationOperation,
+  IAutoMovieRecoveryTrackLinkage,
+  IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
@@ -13,13 +18,13 @@ import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
  * cameras.
  */
 export function initializeRecoverySceneSeed(
-  input: Parameters<IAutoMovieRecoverySceneSeedInitializationOperation.Operation>[0],
-  features: Parameters<IAutoMovieRecoverySceneSeedInitializationOperation.Operation>[1],
-  charts: Parameters<IAutoMovieRecoverySceneSeedInitializationOperation.Operation>[2],
-  pairs: Parameters<IAutoMovieRecoverySceneSeedInitializationOperation.Operation>[3],
-  tracks: Parameters<IAutoMovieRecoverySceneSeedInitializationOperation.Operation>[4],
-  checkpoint: Parameters<IAutoMovieRecoverySceneSeedInitializationOperation.Operation>[5],
-): ReturnType<IAutoMovieRecoverySceneSeedInitializationOperation.Operation> {
+  input: IAutoMovieRecoveryCameraSceneInput,
+  features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
+  charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
+  pairs: readonly IAutoMovieRecoveryTrackPair[],
+  tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
+  checkpoint: (phase: string, completed: number, total: number) => void,
+): IAutoMovieRecoveryCameraPairEstimate {
   const seedKeys: Set<string> = new Set();
   for (const track of tracks) {
     const first: IAutoMovieRecoveryMapObservation | undefined =

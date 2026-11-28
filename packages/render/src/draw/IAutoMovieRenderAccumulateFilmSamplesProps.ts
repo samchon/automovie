@@ -35,7 +35,15 @@ export interface IAutoMovieRenderAccumulateFilmSamplesProps {
   alpha?: AutoMovieRenderFilmAlpha;
   /** Wrap each sample's draw to measure its occlusion, when required. */
   around?: (
-    sample: { camera: THREE.Camera; seconds: number; index: number },
+    sample: IAutoMovieRenderAccumulateFilmSamplesProps.IPreparedFilmSample,
     draw: () => void,
   ) => void;
+}
+
+export namespace IAutoMovieRenderAccumulateFilmSamplesProps {
+  export interface IPreparedFilmSample {
+    camera: THREE.Camera;
+    seconds: number;
+    index: number;
+  }
 }

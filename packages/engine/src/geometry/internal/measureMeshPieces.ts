@@ -36,14 +36,13 @@ import { weldMeshCorners } from "./weldMeshCorners";
  * Parameter mesh: Mesh to measure.
  * Returns: One record per piece, in first-triangle order.
  */
-export const measureMeshPieces: (
-  mesh: IAutoMovieMesh,
-) => IAutoMovieMeshPiece[] = (mesh: IAutoMovieMesh): IAutoMovieMeshPiece[] => {
+export function measureMeshPieces(mesh: IAutoMovieMesh): IAutoMovieMeshPiece[] {
   const { indices, corners, identities }: weldMeshCorners.IResult =
     weldMeshCorners(mesh, "mesh topology");
   const triangles: number = indices.length / 3;
-  const live: (triangle: number) => boolean = (triangle: number): boolean =>
-    corners[triangle * 3]! >= 0;
+  function live(triangle: number): boolean {
+    return corners[triangle * 3]! >= 0;
+  }
 
   // Every undirected edge with the triangles that use it, in ordinal order.
   const edgeKey: (from: number, to: number) => number | string =
@@ -71,15 +70,12 @@ export const measureMeshPieces: (
   // triangle, joined through an edge at their vertex are one fan of it.
   const piece: UnionFind = new UnionFind(triangles);
   const fan: UnionFind = new UnionFind(triangles * 3);
-  const slot: (triangle: number, vertex: number) => number = (
-    triangle: number,
-    vertex: number,
-  ): number => {
+  function slot(triangle: number, vertex: number): number {
     for (let corner: number = 0; corner < 3; ++corner)
       if (corners[triangle * 3 + corner] === vertex)
         return triangle * 3 + corner;
     throw new Error("A mesh piece edge must name its triangle's corners.");
-  };
+  }
   for (const edge of edges.values())
     for (let use: number = 1; use < edge.uses.length; ++use) {
       const before: number = edge.uses[use - 1]!;
@@ -121,7 +117,7 @@ export const measureMeshPieces: (
   for (const edge of edges.values())
     pieces[order.get(piece.find(edge.uses[0]!))!]!.edges.push(edge);
   return pieces.map(summarize);
-};
+}
 
 /*
  * One undirected welded edge: its lower and higher vertex identities, the
@@ -200,9 +196,7 @@ interface IPieceTally {
 /*
  * The record of one gathered piece.
  */
-const summarize: (tally: IPieceTally) => IAutoMovieMeshPiece = (
-  tally: IPieceTally,
-): IAutoMovieMeshPiece => {
+function summarize(tally: IPieceTally): IAutoMovieMeshPiece {
   // Boundary loops are the components of the edges one triangle uses.
   const loops: UnionFind = new UnionFind(tally.vertices.size);
   const rims: Set<number> = new Set();
@@ -239,7 +233,7 @@ const summarize: (tally: IPieceTally) => IAutoMovieMeshPiece = (
     consistentlyWound,
     genus: orientable === true ? (2 - euler - boundaryLoops) / 2 : null,
   };
-};
+}
 
 /*
  * Whether a manifold piece's triangles can be flipped so every two-triangle
@@ -247,19 +241,13 @@ const summarize: (tally: IPieceTally) => IAutoMovieMeshPiece = (
  * triangle keeps its neighbour's flip across an edge they traverse oppositely
  * and takes the other flip across one they traverse alike.
  */
-const orientableOf: (tally: IPieceTally) => boolean = (
-  tally: IPieceTally,
-): boolean => {
+function orientableOf(tally: IPieceTally): boolean {
   const neighbours: Map<number, INeighbour[]> = new Map();
-  const link: (here: number, other: number, alike: boolean) => void = (
-    here: number,
-    other: number,
-    alike: boolean,
-  ): void => {
+  function link(here: number, other: number, alike: boolean): void {
     const list: INeighbour[] = neighbours.get(here) ?? [];
     list.push({ other, alike });
     neighbours.set(here, list);
-  };
+  }
   for (const edge of tally.edges) {
     if (edge.uses.length !== 2) continue;
     const alike: boolean = edge.forward[0] === edge.forward[1];
@@ -281,7 +269,7 @@ const orientableOf: (tally: IPieceTally) => boolean = (
     }
   }
   return true;
-};
+}
 
 /*
  * A triangle across a two-triangle edge, and whether both traverse that edge

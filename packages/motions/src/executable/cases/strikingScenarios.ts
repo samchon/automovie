@@ -1,8 +1,6 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
@@ -57,18 +55,29 @@ export function strikingScenarios(
     subject: "a",
     region: "face",
   };
-  const guardA = (): IAutoMovieMotionHumanChain =>
-    AutoMovieMotionHumanChain.subject("a").act("guard", { duration: 0.8, facing: faceB });
-  const guardB = (seconds: number = 0.8): IAutoMovieMotionHumanChain =>
-    AutoMovieMotionHumanChain.subject("b").act("guard", { duration: seconds, facing: faceA });
-  const jab = (): IAutoMovieMotionHumanChain =>
-    guardA().act("punch", { technique: "straight", at: faceB }, "jab");
-  const arm = (body: IAutoMovieMotionHumanBody): number =>
-    StrikingLimb.length(body, "leftHand", false);
-  const leg = (body: IAutoMovieMotionHumanBody): number =>
-    StrikingLimb.length(body, "leftFoot", false);
-  const middle = (): IAutoMovieMotionHumanChain =>
-    guardA().act(
+  function guardA(): AutoMovieMotionHumanChain {
+    return AutoMovieMotionHumanChain.subject("a").act("guard", {
+      duration: 0.8,
+      facing: faceB,
+    });
+  }
+  function guardB(seconds: number = 0.8): AutoMovieMotionHumanChain {
+    return AutoMovieMotionHumanChain.subject("b").act("guard", {
+      duration: seconds,
+      facing: faceA,
+    });
+  }
+  function jab(): AutoMovieMotionHumanChain {
+    return guardA().act("punch", { technique: "straight", at: faceB }, "jab");
+  }
+  function arm(body: IAutoMovieMotionHumanBody): number {
+    return StrikingLimb.length(body, "leftHand", false);
+  }
+  function leg(body: IAutoMovieMotionHumanBody): number {
+    return StrikingLimb.length(body, "leftFoot", false);
+  }
+  function middle(): AutoMovieMotionHumanChain {
+    return guardA().act(
       "kick",
       {
         technique: "round",
@@ -76,8 +85,9 @@ export function strikingScenarios(
       },
       "middle",
     );
-  const redirect = (share: number): IAutoMovieMotionHumanChain =>
-    middle()
+  }
+  function redirect(share: number): AutoMovieMotionHumanChain {
+    return middle()
       .until({ type: "share", share })
       .act(
         "kick",
@@ -87,6 +97,7 @@ export function strikingScenarios(
         },
         "high",
       );
+  }
   return {
     "striking-jab-cover": (): strikingScenarios.IScenario => ({
       a: jab(),
@@ -219,12 +230,12 @@ export namespace strikingScenarios {
     /*
      * Subject `a`'s chain.
      */
-    a: IAutoMovieMotionHumanChain;
+    a: AutoMovieMotionHumanChain;
 
     /*
      * Subject `b`'s chain; undefined when `a` strikes at no one.
      */
-    b: IAutoMovieMotionHumanChain | undefined;
+    b: AutoMovieMotionHumanChain | undefined;
 
     /*
      * The gap between the two roots along +Z, metres.
@@ -235,12 +246,12 @@ export namespace strikingScenarios {
      * A chain of `a` drawn as a translucent figure, the uninterrupted source of
      * a redirect.
      */
-    ghost: IAutoMovieMotionHumanChain | undefined;
+    ghost: AutoMovieMotionHumanChain | undefined;
 
     /*
      * A chain of `a` whose planning must be refused as an illegal cut.
      */
-    late: IAutoMovieMotionHumanChain | undefined;
+    late: AutoMovieMotionHumanChain | undefined;
 
     /*
      * The part classes each strike is declared to meet, by its segment id; a
@@ -251,7 +262,7 @@ export namespace strikingScenarios {
     /*
      * The comparison seed and strike for an observed cover after contact.
      */
-    coverAfterContact?: { seed: string; strike: string };
+    coverAfterContact?: IScenarioCoverAfterContact;
   }
 
   /*
@@ -291,6 +302,12 @@ export namespace strikingScenarios {
    * provisional, the tall man's 1.0 m.
    */
   export const REDIRECT_RANGE: number = 0.85;
+
+  /** The `coverAfterContact` of `IScenario`. */
+  export interface IScenarioCoverAfterContact {
+    seed: string;
+    strike: string;
+  }
 }
 /*
  * The alternatives of `TouchingExtentSign`'s site.
@@ -307,35 +324,36 @@ type TouchingExtentSign = 1 | -1;
 function touching(
   A: IAutoMovieMotionHumanBody,
   B: IAutoMovieMotionHumanBody,
-  a: IAutoMovieMotionHumanChain,
-  b: IAutoMovieMotionHumanChain,
+  a: AutoMovieMotionHumanChain,
+  b: AutoMovieMotionHumanChain,
 ): number {
   const apart: number = 2;
-  const performance: IAutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "touching",
-    performers: [
-      {
-        subject: "a",
-        body: A,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { level: "trained" },
-      },
-      {
-        subject: "b",
-        body: B,
-        at: { x: 0, y: 0, z: apart },
-        yaw: 180,
-        proficiency: { level: "trained" },
-      },
-    ],
-    composition: a.with(b).node,
-  });
-  const extent = (
+  const performance: AutoMovieMotionHumanPerformance.IView =
+    new AutoMovieMotionHumanPerformance({
+      seed: "touching",
+      performers: [
+        {
+          subject: "a",
+          body: A,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+        {
+          subject: "b",
+          body: B,
+          at: { x: 0, y: 0, z: apart },
+          yaw: 180,
+          proficiency: { level: "trained" },
+        },
+      ],
+      composition: a.with(b).node,
+    });
+  function extent(
     body: IAutoMovieMotionHumanBody,
     subject: string,
     sign: TouchingExtentSign,
-  ): number => {
+  ): number {
     const seconds: number = performance.segments(subject).at(-1)!.end;
     let most: number = -Infinity;
     for (const { pose, shapes } of HumanColliders.placed(
@@ -343,12 +361,13 @@ function touching(
       performance.bones(subject, seconds),
     ))
       for (const shape of shapes) {
-        const bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
+        const bounds: ReturnType<
+          typeof AutoMovieEnginePhysics.physicalShapeBounds
+        > = AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
         most = Math.max(most, sign === 1 ? bounds.max.z : -bounds.min.z);
       }
     return most;
-  };
+  }
   const front: number = extent(A, "a", 1);
   const rear: number = -extent(B, "b", -1);
   return apart - (rear - front);

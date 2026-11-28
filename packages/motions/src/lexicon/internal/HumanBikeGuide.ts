@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -20,20 +24,20 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
+import { HumanBikeGuideData } from "./HumanBikeGuideData";
 import { HumanBikeGuideHeading } from "./HumanBikeGuideHeading";
 import { HumanBikeGuidePath } from "./HumanBikeGuidePath";
 import { HumanBikeGuidePlace } from "./HumanBikeGuidePlace";
 import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
-import { HumanBikeGuideData } from "./HumanBikeGuideData";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
@@ -84,7 +88,7 @@ function planHumanBikeGuide(
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params, start }: typeof context = context;
   const duration: number = params.duration;
-  if (!(duration > HumanBikeGuideData.REACH))
+  if (duration <= HumanBikeGuideData.REACH)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
@@ -115,7 +119,9 @@ function planHumanBikeGuide(
 
   // The entered root, held in the bicycle's frame, rides along its path.
   const origin: IAutoMovieRigidTransform = bicycle.frame(start);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(origin.rotation);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    origin.rotation,
+  );
   const entered: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     inverse,
     AutoMovieEngineVector3.subtract(entry.posture.root, origin.position),
@@ -128,12 +134,22 @@ function planHumanBikeGuide(
     (a: IAutoMovieAffordance): boolean => a.id === grip,
   )!.frame.translation;
   const station: IAutoMovieVector3 = {
-    x: handle.x + Math.sign(handle.x || (side === "left" ? 1 : -1)) * HumanBikeGuideData.STATION,
+    x:
+      handle.x +
+      Math.sign(handle.x || (side === "left" ? 1 : -1)) *
+        HumanBikeGuideData.STATION,
     y: entered.y,
     z: handle.z - HumanBikeGuideData.BEHIND,
   };
-  const held = (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.lerp(entered, station, AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / HumanBikeGuideData.ADJUST)));
+  function held(t: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.lerp(
+      entered,
+      station,
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, t / HumanBikeGuideData.ADJUST),
+      ),
+    );
+  }
   const heading0: number = HumanBikeGuideHeading(origin.rotation);
   const path: HumanBikeGuidePath.IPath = {
     times: [],
@@ -270,26 +286,28 @@ function planHumanBikeGuide(
   // pelvis frame, so the hand goes with the walk without reading the
   // bicycle at a later second. It is solved when the plan is prepared, on
   // the bicycle as the placed performance shows it.
-  const taken: motionPrepared.IValue<IAutoMovieHumanLimbGoal> =
-    motionPrepared((): IAutoMovieHumanLimbGoal => {
+  const taken: motionPrepared.IValue<IAutoMovieHumanLimbGoal> = motionPrepared(
+    (): IAutoMovieHumanLimbGoal => {
       const at: IAutoMovieMotionHumanPosture = bodyAt(HumanBikeGuideData.REACH);
       const world: IAutoMovieHumanLimbGoal = AquaticProp.hold(
         body,
         at,
         side,
-        AquaticProp.at(bicycle, start + HumanBikeGuideData.REACH).require(grip, "handle").world,
+        AquaticProp.at(bicycle, start + HumanBikeGuideData.REACH).require(
+          grip,
+          "handle",
+        ).world,
       );
       const pelvis: IAutoMovieResolvedBone = pelvisAt(at).get("hips")!;
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         pelvis.worldRotation,
       );
-      const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(
+      function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineQuaternion.rotateVector(
           inverse,
           AutoMovieEngineVector3.subtract(point, pelvis.worldPosition),
         );
+      }
       return {
         ...world,
         on: "hips",
@@ -297,11 +315,10 @@ function planHumanBikeGuide(
         bend: local(world.bend!),
         rotation: AutoMovieEngineQuaternion.multiply(inverse, world.rotation!),
       };
-    });
+    },
+  );
   // The body at a second, without the near arm's goal.
-  const bodyAt: (seconds: number) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture => {
+  function bodyAt(seconds: number): IAutoMovieMotionHumanPosture {
     const t: number = Math.max(0, Math.min(duration, seconds));
     const frame: IAutoMovieRigidTransform = bicycle.frame(start + t);
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -317,14 +334,20 @@ function planHumanBikeGuide(
     // Lower the pelvis only as far as a leg must to reach a foot that
     // has left its place under the hip, no farther than it stood.
     let drop: number = 0;
-    const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(UP, turn);
+    const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      UP,
+      turn,
+    );
     for (const foot of ["left", "right"] as const) {
       const ankle: IAutoMovieVector3 = feet[foot].ankle;
       const under: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         along,
         AutoMovieEngineQuaternion.rotateVector(
           spin,
-          AutoMovieEngineVector3.subtract(entry.feet[foot].ankle, entry.posture.root),
+          AutoMovieEngineVector3.subtract(
+            entry.feet[foot].ankle,
+            entry.posture.root,
+          ),
         ),
       );
       const across: number = Math.hypot(ankle.x - under.x, ankle.z - under.z);
@@ -355,7 +378,7 @@ function planHumanBikeGuide(
     }
 
     return posture;
-  };
+  }
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
     events,
@@ -367,17 +390,16 @@ function planHumanBikeGuide(
     },
     prepare: (): void => void taken.prepare(),
   };
-  const pelvisAt: (
+  function pelvisAt(
     posture: IAutoMovieMotionHumanPosture,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return poseBones(
       body,
       resolveHumanPosture(body, posture),
       undefined,
       HumanBoneGroups.HIPS,
     );
+  }
 
   // The near arm reaches from the entered arm to the grip by `REACH`
   // and holds it as one admitted course (`courseArmGoal`).
@@ -386,7 +408,12 @@ function planHumanBikeGuide(
     plan,
     side,
     rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
-    span: { start: 0, ready: HumanBikeGuideData.REACH, relax: duration, end: duration },
+    span: {
+      start: 0,
+      ready: HumanBikeGuideData.REACH,
+      relax: duration,
+      end: duration,
+    },
   });
 }
 

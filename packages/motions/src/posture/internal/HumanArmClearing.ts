@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
+
 import { HumanArmClearingData } from "./HumanArmClearingData";
 
 /*
@@ -14,14 +15,24 @@ export function HumanArmClearing(
 ): IAutoMovieMotionHumanArmClearance.IArm {
   const arm: IAutoMovieMotionHumanArmClearance.IArm = props.arm;
   if (props.over(arm) <= HumanArmClearingData.TOLERANCE) return arm;
-  const turned = (
+  function turned(
     direction: readonly [number, number],
     degrees: number,
-  ): IAutoMovieMotionHumanArmClearance.IArm => ({
-    upper: [arm.upper[0], arm.upper[1] + direction[0] * degrees, arm.upper[2]],
-    lower: [arm.lower[0] + direction[1] * degrees, arm.lower[1], arm.lower[2]],
-    hand: arm.hand,
-  });
+  ): IAutoMovieMotionHumanArmClearance.IArm {
+    return {
+      upper: [
+        arm.upper[0],
+        arm.upper[1] + direction[0] * degrees,
+        arm.upper[2],
+      ],
+      lower: [
+        arm.lower[0] + direction[1] * degrees,
+        arm.lower[1],
+        arm.lower[2],
+      ],
+      hand: arm.hand,
+    };
+  }
   const limit: number = props.range(arm) + 1e-9;
   let best: IAutoMovieMotionHumanArmClearance.IArm = arm;
   let least: number = props.over(arm);
@@ -31,7 +42,8 @@ export function HumanArmClearing(
     // `SPAN` turned each freedom only 28 degrees, and an arm a turn of 40
     // out and 40 unfolded clears was left 3 degrees short of its room.
     const reach: number =
-      HumanArmClearingData.SPAN / Math.max(Math.abs(direction[0]), Math.abs(direction[1]));
+      HumanArmClearingData.SPAN /
+      Math.max(Math.abs(direction[0]), Math.abs(direction[1]));
     let near: number = 0;
     while (near < reach - 1e-9) {
       const far: number = Math.min(near + HumanArmClearingData.STEP, reach);
@@ -47,7 +59,10 @@ export function HumanArmClearing(
         let hi: number = far;
         for (let i: number = 0; i < HumanArmClearingData.HALVINGS; i++) {
           const mid: number = (lo + hi) / 2;
-          if (props.over(turned(direction, mid)) <= HumanArmClearingData.TOLERANCE) hi = mid;
+          if (
+            props.over(turned(direction, mid)) <= HumanArmClearingData.TOLERANCE
+          )
+            hi = mid;
           else lo = mid;
         }
         return turned(direction, hi);

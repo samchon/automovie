@@ -1,15 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import { EquineSwimStroke } from "./EquineSwimStroke";
 import { QuadrupedScapula } from "../quadruped/QuadrupedScapula";
 import type { QuadrupedWorldPose } from "../quadruped/QuadrupedWorldPose";
+import { EquineSwimStroke } from "./EquineSwimStroke";
 
 /*
  * A floating horse's world pose at one second: the trunk carried level under a
@@ -35,7 +38,6 @@ import type { QuadrupedWorldPose } from "../quadruped/QuadrupedWorldPose";
  * Parameter neck: The neck's raise above its neutral carriage about its root,
  * degrees, positive up.
  * Returns: The world pose.
- * For a nonfinite phase or raise.
  */
 export function EquineSwimPose(
   neutral: ReadonlyMap<
@@ -50,7 +52,10 @@ export function EquineSwimPose(
     new Map(neutral);
 
   // The neck turns about its root and the head rides it.
-  const raise: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(LATERAL, -neck);
+  const raise: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    LATERAL,
+    -neck,
+  );
   const root: IAutoMovieVector3 = neutral.get("neck")!.translation;
   for (const bone of ["neck", "head"] as const) {
     const frame: IAutoMovieTransform = neutral.get(bone)!;
@@ -84,14 +89,17 @@ export function EquineSwimPose(
     let origin: IAutoMovieVector3 = neutral.get(chain[0]!)!.translation;
     for (let k: number = 0; k < chain.length; k++) {
       const frame: IAutoMovieTransform = neutral.get(chain[k]!)!;
-      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        { x: 0, y: 1, z: 0 },
-      );
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        LATERAL,
-        (Math.atan2(direction.y, direction.z) * 180) / Math.PI - polar,
-      );
+      const direction: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        });
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          LATERAL,
+          (Math.atan2(direction.y, direction.z) * 180) / Math.PI - polar,
+        );
       frames.set(chain[k]!, {
         translation: origin,
         rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
@@ -103,7 +111,10 @@ export function EquineSwimPose(
           origin,
           AutoMovieEngineQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(next.translation, frame.translation),
+            AutoMovieEngineVector3.subtract(
+              next.translation,
+              frame.translation,
+            ),
           ),
         );
         polar += 180 - fronts[k]!;

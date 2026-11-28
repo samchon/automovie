@@ -1,8 +1,13 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
-import { AutoMovieRenderSceneRenderMode, AutoMovieRenderSceneEnvironment, AutoMovieRenderSceneLayout } from "@automovie/render";
+import {
+  AutoMovieRenderSceneEnvironment,
+  AutoMovieRenderSceneRenderMode,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { applyRendererEnvironment } from "../../../../packages/render/src/scene/internal/applyRendererEnvironment";
+import { buildLight } from "../../../../packages/render/src/scene/internal/buildLight";
 import { namedFacts, nclose } from "./predicates";
 
 /**
@@ -20,14 +25,18 @@ import { namedFacts, nclose } from "./predicates";
  * and legacy light defaults; sharing and failed texture handoffs belong to the
  * ownership helper.
  */
-export const assertViewerEnvironmentState: (
+export function assertViewerEnvironmentState(
   ENVIRONMENT: IAutoMovieSceneEnvironment,
-) => void = (ENVIRONMENT: IAutoMovieSceneEnvironment): void => {
+): void {
   const scene: THREE.Scene<THREE.Object3DEventMap> = new THREE.Scene();
   const texture: THREE.Texture<unknown, THREE.TextureEventMap> =
     new THREE.Texture();
   const ldrVersion: number = texture.version;
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(scene, ENVIRONMENT, texture);
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(
+    scene,
+    ENVIRONMENT,
+    texture,
+  );
   TestValidator.equals(
     "IBL image configures scene environment and background",
     namedFacts([
@@ -61,7 +70,11 @@ export const assertViewerEnvironmentState: (
     THREE.HalfFloatType,
   );
   const hdrVersion: number = hdr.version;
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(scene, ENVIRONMENT, hdr);
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(
+    scene,
+    ENVIRONMENT,
+    hdr,
+  );
   TestValidator.equals(
     "environment decoding follows the image's own storage",
     namedFacts([
@@ -82,11 +95,13 @@ export const assertViewerEnvironmentState: (
       hdrMounted: true,
     },
   );
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(scene, ENVIRONMENT, texture);
-  const normalPass: ReturnType<typeof AutoMovieRenderSceneRenderMode.apply> = AutoMovieRenderSceneRenderMode.apply(
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(
     scene,
-    "normal",
+    ENVIRONMENT,
+    texture,
   );
+  const normalPass: ReturnType<typeof AutoMovieRenderSceneRenderMode.apply> =
+    AutoMovieRenderSceneRenderMode.apply(scene, "normal");
   TestValidator.equals(
     "structural mode suspends and restores image lighting independently",
     namedFacts([
@@ -131,7 +146,10 @@ export const assertViewerEnvironmentState: (
     },
     { environmentCleared: true, backgroundIsColor: true },
   );
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(scene, { ...ENVIRONMENT, image: "missing.hdr" });
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(scene, {
+    ...ENVIRONMENT,
+    image: "missing.hdr",
+  });
   TestValidator.equals(
     "unresolved environment image is explicit transparent no-IBL",
     {
@@ -165,27 +183,24 @@ export const assertViewerEnvironmentState: (
     },
   };
   /** Read the four renderer policy fields written by the product. */
-  const policy: () => {
+  function policy(): {
     toneMapping: THREE.ToneMapping;
     exposure: number;
     shadows: boolean;
     shadowType: THREE.ShadowMapType;
-  } = (): {
-    toneMapping: THREE.ToneMapping;
-    exposure: number;
-    shadows: boolean;
-    shadowType: THREE.ShadowMapType;
-  } => ({
-    toneMapping: renderer.toneMapping,
-    exposure: renderer.toneMappingExposure,
-    shadows: renderer.shadowMap.enabled,
-    shadowType: renderer.shadowMap.type,
-  });
+  } {
+    return {
+      toneMapping: renderer.toneMapping,
+      exposure: renderer.toneMappingExposure,
+      shadows: renderer.shadowMap.enabled,
+      shadowType: renderer.shadowMap.type,
+    };
+  }
   /** Compare policy enums and exposure against the caller's authored values. */
-  const assertPolicy: (
+  function assertPolicy(
     message: string,
     expected: ReturnType<typeof policy>,
-  ) => void = (message: string, expected: ReturnType<typeof policy>): void => {
+  ): void {
     const current: ReturnType<typeof policy> = policy();
     TestValidator.predicate(
       message,
@@ -194,9 +209,9 @@ export const assertViewerEnvironmentState: (
         current.shadows === expected.shadows &&
         current.shadowType === expected.shadowType,
     );
-  };
-  const beauty: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(renderer, ENVIRONMENT, "beauty");
+  }
+  const beauty: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(renderer, ENVIRONMENT, "beauty");
   assertPolicy("beauty applies tone, exposure and shadows", {
     toneMapping: THREE.ACESFilmicToneMapping,
     exposure: 1.25,
@@ -211,8 +226,8 @@ export const assertViewerEnvironmentState: (
     shadows: false,
     shadowType: THREE.BasicShadowMap,
   });
-  const structural: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(renderer, ENVIRONMENT, "mask");
+  const structural: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(renderer, ENVIRONMENT, "mask");
   TestValidator.predicate(
     "structural pass bypasses photographic settings",
     renderer.toneMapping === THREE.NoToneMapping &&
@@ -220,8 +235,8 @@ export const assertViewerEnvironmentState: (
       renderer.shadowMap.enabled === false,
   );
   structural.restore();
-  const legacyBeauty: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(renderer, null, "beauty");
+  const legacyBeauty: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(renderer, null, "beauty");
   assertPolicy("legacy beauty leaves host renderer policy unchanged", {
     toneMapping: THREE.LinearToneMapping,
     exposure: 3,
@@ -229,8 +244,8 @@ export const assertViewerEnvironmentState: (
     shadowType: THREE.BasicShadowMap,
   });
   legacyBeauty.restore();
-  const legacyStructural: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(renderer, null, "normal");
+  const legacyStructural: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(renderer, null, "normal");
   TestValidator.predicate(
     "legacy structural pass still bypasses photographic renderer state",
     renderer.toneMapping === THREE.NoToneMapping &&
@@ -239,16 +254,16 @@ export const assertViewerEnvironmentState: (
   );
   legacyStructural.restore();
   // The delivery curve applies only when the scene environment supplies none.
-  const delivered: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(renderer, null, "beauty", "acesFilmic");
+  const delivered: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(renderer, null, "beauty", "acesFilmic");
   TestValidator.predicate(
     "the render spec curve applies only to an environment-less scene",
     renderer.toneMapping === THREE.ACESFilmicToneMapping &&
       nclose(renderer.toneMappingExposure, 3, 0),
   );
   delivered.restore();
-  const overridden: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(
+  const overridden: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(
       renderer,
       { ...ENVIRONMENT, toneMapping: "none" },
       "beauty",
@@ -260,16 +275,16 @@ export const assertViewerEnvironmentState: (
     THREE.NoToneMapping,
   );
   overridden.restore();
-  const deliveredStructural: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(renderer, null, "depth", "acesFilmic");
+  const deliveredStructural: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(renderer, null, "depth", "acesFilmic");
   TestValidator.equals(
     "a structural pass ignores the delivery curve too",
     renderer.toneMapping,
     THREE.NoToneMapping,
   );
   deliveredStructural.restore();
-  const none: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(
+  const none: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(
       renderer,
       {
         ...ENVIRONMENT,
@@ -284,8 +299,8 @@ export const assertViewerEnvironmentState: (
     { toneMapping: THREE.NoToneMapping, shadowType: THREE.PCFShadowMap },
   );
   none.restore();
-  const vsm: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(
+  const vsm: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(
       renderer,
       { ...ENVIRONMENT, shadows: { enabled: true, type: "vsm" } },
       "beauty",
@@ -299,8 +314,8 @@ export const assertViewerEnvironmentState: (
   // A disabled scene shadow policy must suspend an already enabled host policy before restoring it.
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const shadowless: ReturnType<typeof AutoMovieRenderSceneEnvironment.applyRendererEnvironment> =
-    AutoMovieRenderSceneEnvironment.applyRendererEnvironment(
+  const shadowless: ReturnType<typeof applyRendererEnvironment> =
+    applyRendererEnvironment(
       renderer,
       { ...ENVIRONMENT, shadows: { enabled: false, type: "vsm" } },
       "beauty",
@@ -315,7 +330,7 @@ export const assertViewerEnvironmentState: (
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.BasicShadowMap;
 
-  const shadowed: THREE.DirectionalLight = AutoMovieRenderSceneLayout.buildLight({
+  const shadowed: THREE.DirectionalLight = buildLight({
     id: "sun",
     type: "directional",
     transform: {
@@ -339,7 +354,7 @@ export const assertViewerEnvironmentState: (
   );
   TestValidator.predicate(
     "light without shadow stays legacy",
-    AutoMovieRenderSceneLayout.buildLight({
+    buildLight({
       id: "point",
       type: "point",
       transform: {
@@ -352,4 +367,4 @@ export const assertViewerEnvironmentState: (
       range: 0,
     }).castShadow === false,
   );
-};
+}

@@ -1,23 +1,25 @@
-import { AutoMovieArchetypeBowl, AutoMovieArchetypeServingTray, AutoMovieArchetypeBag } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBag,
+  AutoMovieArchetypeBowl,
+  AutoMovieArchetypeServingTray,
+} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  HUMAN_LEXICON
-} from "../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
-import {
-  HumanPropFrame
-} from "../../../../packages/motions/src/perform/internal/HumanPropFrame";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 
+import { HUMAN_LEXICON } from "../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
+import { HumanPropFrame } from "../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { everydayTake } from "./everydayTake";
 
 /**
@@ -48,7 +50,7 @@ export namespace carriageScene {
     label: string,
     body: IAutoMovieMotionHumanBody,
     props: readonly IAutoMovieMotionHumanProp[],
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     others: readonly everydayTake.IOther[] = [],
   ): AutoMovieMotionHumanPerformance {
     return everydayTake.perform(
@@ -144,7 +146,11 @@ export namespace carriageScene {
         body,
         "chest",
         (b: IAutoMovieResolvedBone): IAutoMovieRigidTransform => ({
-          position: AutoMovieEngineVector3.add(b.worldPosition, { x: 0, y: -0.35, z: -0.2 }),
+          position: AutoMovieEngineVector3.add(b.worldPosition, {
+            x: 0,
+            y: -0.35,
+            z: -0.2,
+          }),
           rotation: BEHIND,
         }),
       ),
@@ -171,9 +177,9 @@ export namespace carriageScene {
    * @returns The chain with the pickUp and the putDown appended.
    */
   export function don(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     a: IArrival,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     return chain
       .pickUp({ prop: "pack", handle: "rightStrap", hand: "right", lift: 0 })
       .putDown({
@@ -192,9 +198,9 @@ export namespace carriageScene {
    * @returns The chain with the operation appended.
    */
   export function draw(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     a: IArrival,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     return chain.operate({
       hand: "left",
       kind: {
@@ -212,8 +218,8 @@ export namespace carriageScene {
    * @returns The chain with the pickUp appended.
    */
   export function pull(
-    chain: IAutoMovieMotionHumanChain,
-  ): IAutoMovieMotionHumanChain {
+    chain: AutoMovieMotionHumanChain,
+  ): AutoMovieMotionHumanChain {
     return chain.pickUp({
       prop: "case",
       handle: "pull",
@@ -231,9 +237,9 @@ export namespace carriageScene {
    * @returns The chain with the pickUp and the workHeld appended.
    */
   export function doff(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     body: IAutoMovieMotionHumanBody,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     return chain
       .pickUp({ prop: "pack", handle: "rightStrap", hand: "right", lift: 0 })
       .registered("workHeld", {
@@ -255,17 +261,25 @@ export namespace carriageScene {
    */
   export function trayProps(): IAutoMovieMotionHumanProp[] {
     return [
-      everydayTake.prop("tray", AutoMovieArchetypeServingTray.create({ id: "tray" }), {
-        x: -0.3,
-        y: 1.0,
-        z: 0.3,
-      }),
-      {
-        ...everydayTake.prop("bowl", AutoMovieArchetypeBowl.create({ id: "bowl" }), {
+      everydayTake.prop(
+        "tray",
+        AutoMovieArchetypeServingTray.create({ id: "tray" }),
+        {
           x: -0.3,
-          y: 1.01,
+          y: 1.0,
           z: 0.3,
-        }),
+        },
+      ),
+      {
+        ...everydayTake.prop(
+          "bowl",
+          AutoMovieArchetypeBowl.create({ id: "bowl" }),
+          {
+            x: -0.3,
+            y: 1.01,
+            z: 0.3,
+          },
+        ),
         mounted: {
           prop: "tray",
           point: "rest",
@@ -285,8 +299,8 @@ export namespace carriageScene {
    * @returns The chain with the pickUp appended.
    */
   export function lift(
-    chain: IAutoMovieMotionHumanChain,
-  ): IAutoMovieMotionHumanChain {
+    chain: AutoMovieMotionHumanChain,
+  ): AutoMovieMotionHumanChain {
     return chain.pickUp({
       prop: "tray",
       handle: "palm",
@@ -318,14 +332,20 @@ export namespace carriageScene {
    */
   export function headLoad(body: IAutoMovieMotionHumanBody): IHeadLoad {
     // A porter's flat tray, the bundle's base, lifted by its end grip.
-    const basket: everydayTake.IPosable = AutoMovieArchetypeServingTray.create({ id: "basket" });
+    const basket: everydayTake.IPosable = AutoMovieArchetypeServingTray.create({
+      id: "basket",
+    });
     return {
       basket,
       crown: offsetOn(
         body,
         "head",
         (b: IAutoMovieResolvedBone): IAutoMovieRigidTransform => ({
-          position: AutoMovieEngineVector3.add(b.worldPosition, { x: 0, y: 0.18, z: 0 }),
+          position: AutoMovieEngineVector3.add(b.worldPosition, {
+            x: 0,
+            y: 0.18,
+            z: 0,
+          }),
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         }),
       ),
@@ -341,9 +361,9 @@ export namespace carriageScene {
    * @returns The chain with the pickUp and the putDown appended.
    */
   export function place(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     h: IHeadLoad,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     return chain
       .pickUp({ prop: "basket", handle: "rightHandle", hand: "right", lift: 0 })
       .putDown({

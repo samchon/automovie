@@ -16,103 +16,92 @@ export namespace AutoMovieEngineCurveMath64 {
    * Copy the first three components into a fresh vector; the caller supplies a
    * valid three-component value.
    */
-  export const clone: (a: readonly number[]) => AutoMovieVector3Tuple = (
-    a: readonly number[],
-  ): AutoMovieVector3Tuple => [a[0]!, a[1]!, a[2]!];
+  export function clone(a: readonly number[]): AutoMovieVector3Tuple {
+    return [a[0]!, a[1]!, a[2]!];
+  }
 
   /**
    * Add two vectors in the same chart and units; no placement or derivative
    * conversion is performed.
    */
-  export const add: (
+  export function add(
     a: readonly number[],
     b: readonly number[],
-  ) => AutoMovieVector3Tuple = (
-    a: readonly number[],
-    b: readonly number[],
-  ): AutoMovieVector3Tuple => [a[0]! + b[0]!, a[1]! + b[1]!, a[2]! + b[2]!];
+  ): AutoMovieVector3Tuple {
+    return [a[0]! + b[0]!, a[1]! + b[1]!, a[2]! + b[2]!];
+  }
 
   /**
    * Subtract two vectors in the same chart and units; no placement or
    * derivative conversion is performed.
    */
-  export const sub: (
+  export function sub(
     a: readonly number[],
     b: readonly number[],
-  ) => AutoMovieVector3Tuple = (
-    a: readonly number[],
-    b: readonly number[],
-  ): AutoMovieVector3Tuple => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  ): AutoMovieVector3Tuple {
+    return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  }
 
   /**
    * Multiply every component by the supplied scalar; callers own the scalar's
    * physical or parameter meaning.
    */
-  export const scale: (
+  export function scale(
     a: readonly number[],
     n: number,
-  ) => AutoMovieVector3Tuple = (
-    a: readonly number[],
-    n: number,
-  ): AutoMovieVector3Tuple => [a[0]! * n, a[1]! * n, a[2]! * n];
+  ): AutoMovieVector3Tuple {
+    return [a[0]! * n, a[1]! * n, a[2]! * n];
+  }
 
   /**
    * Affine interpolation a + (b - a)t in binary64; t is dimensionless and
    * extrapolation is not clamped.
    */
-  export const mix: (
+  export function mix(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
     t: number,
-  ) => AutoMovieVector3Tuple = (
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-    t: number,
-  ): AutoMovieVector3Tuple => add(a, scale(sub(b, a), t));
+  ): AutoMovieVector3Tuple {
+    return add(a, scale(sub(b, a), t));
+  }
 
   /**
    * Convert endpoint values and derivatives to cubic Bernstein coefficients
    * using the supplied positive physical or phase interval dy. Derivatives are
    * with respect to that interval's chart, not the unit cubic parameter.
    */
-  export const hermite: (
+  export function hermite(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
     da: AutoMovieVector3Tuple,
     db: AutoMovieVector3Tuple,
     dy: number,
-  ) => IAutoMovieCurveMath64.Span = (
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-    da: AutoMovieVector3Tuple,
-    db: AutoMovieVector3Tuple,
-    dy: number,
-  ): IAutoMovieCurveMath64.Span => [
-    clone(a),
-    add(a, scale(da, dy / 3)),
-    sub(b, scale(db, dy / 3)),
-    clone(b),
-  ];
+  ): IAutoMovieCurveMath64.Span {
+    return [
+      clone(a),
+      add(a, scale(da, dy / 3)),
+      sub(b, scale(db, dy / 3)),
+      clone(b),
+    ];
+  }
 
   /**
    * Convert exactly four cubic Bernstein controls to endpoint Hermite data on a
    * positive finite chart width. Derivatives are dP/ds, not unit directions or
    * unit-parameter derivatives. Endpoints and derivatives own fresh triples.
    * The inverse is algebraic in real arithmetic; finite evaluation does not
-   * promise bitwise round trips or recover handles already lost to rounding.
-   * Nonfinite input, a noncubic net and unresolved binary64 derivatives throw.
-   * Existing endpoint evaluation is tried first, then fixed equivalent quotient
-   * orders for unresolved components. This is not an arbitrary-precision
-   * guarantee for every mathematically representable derivative.
+   * promise bitwise round trips or recover handles already lost to rounding. A
+   * noncubic net and unresolved binary64 derivatives throw. Existing endpoint
+   * evaluation is tried first, then fixed equivalent quotient orders for
+   * unresolved components. This is not an arbitrary-precision guarantee for
+   * every mathematically representable derivative.
    */
   export function toHermite(
     span: readonly (readonly number[])[],
     dy: number,
   ): IAutoMovieCurveMath64.IToHermiteResult {
-    if (!(dy > 0))
-      throw new Error(
-        "A positive finite cubic Hermite chart width is required",
-      );
+    if (dy <= 0)
+      throw new Error("A positive cubic Hermite chart width is required");
     if (
       span.length !== 4 ||
       !span.every((control: readonly number[]): boolean => control.length === 3)
@@ -140,20 +129,18 @@ export namespace AutoMovieEngineCurveMath64 {
    * Evaluate the four-coefficient cubic Bernstein formula at dimensionless t;
    * the caller owns range checks and the coefficient units.
    */
-  export const cubic: (
+  export function cubic(
     a: readonly AutoMovieVector3Tuple[],
     t: number,
-  ) => AutoMovieVector3Tuple = (
-    a: readonly AutoMovieVector3Tuple[],
-    t: number,
-  ): AutoMovieVector3Tuple =>
-    [0, 1, 2].map(
+  ): AutoMovieVector3Tuple {
+    return [0, 1, 2].map(
       (k: number): number =>
         (1 - t) ** 3 * a[0]![k]! +
         3 * (1 - t) ** 2 * t * a[1]![k]! +
         3 * (1 - t) * t * t * a[2]![k]! +
         t ** 3 * a[3]![k]!,
     ) as AutoMovieVector3Tuple;
+  }
 
   /**
    * Evaluate the cubic derivative divided by dy, yielding derivative per
@@ -162,22 +149,19 @@ export namespace AutoMovieEngineCurveMath64 {
    * arithmetic. This evaluator adds no admission or finite-result exception;
    * inverse conversion separately admits its stricter endpoint record.
    */
-  export const derivative: (
+  export function derivative(
     a: readonly AutoMovieVector3Tuple[],
     t: number,
     dy: number,
-  ) => AutoMovieVector3Tuple = (
-    a: readonly AutoMovieVector3Tuple[],
-    t: number,
-    dy: number,
-  ): AutoMovieVector3Tuple =>
-    [0, 1, 2].map(
+  ): AutoMovieVector3Tuple {
+    return [0, 1, 2].map(
       (k: number): number =>
         (3 / dy) *
         ((1 - t) ** 2 * (a[1]![k]! - a[0]![k]!) +
           2 * (1 - t) * t * (a[2]![k]! - a[1]![k]!) +
           t * t * (a[3]![k]! - a[2]![k]!)),
     ) as AutoMovieVector3Tuple;
+  }
 
   /**
    * De Casteljau subdivision at dimensionless t. The affine flag preserves the
@@ -189,14 +173,12 @@ export namespace AutoMovieEngineCurveMath64 {
     t: number,
     affine: boolean = false,
   ): [IAutoMovieCurveMath64.Span, IAutoMovieCurveMath64.Span] {
-    const blend: (
+    function blend(
       p: AutoMovieVector3Tuple,
       q: AutoMovieVector3Tuple,
-    ) => AutoMovieVector3Tuple = (
-      p: AutoMovieVector3Tuple,
-      q: AutoMovieVector3Tuple,
-    ): AutoMovieVector3Tuple =>
-      affine ? mix(p, q, t) : add(scale(p, 1 - t), scale(q, t));
+    ): AutoMovieVector3Tuple {
+      return affine ? mix(p, q, t) : add(scale(p, 1 - t), scale(q, t));
+    }
     const b: AutoMovieVector3Tuple[] = [
       blend(a[0]!, a[1]!),
       blend(a[1]!, a[2]!),
@@ -223,7 +205,7 @@ export namespace AutoMovieEngineCurveMath64 {
     widths: readonly number[],
     affine: boolean = false,
   ): IAutoMovieCurveMath64.Span[] {
-    if (widths.some((w: number): boolean => !(w > 0)))
+    if (widths.some((w: number): boolean => w <= 0))
       throw new Error("Positive actual phase widths required");
     let remaining: number = widths.reduce(
       (s: number, w: number): number => s + w,
@@ -244,16 +226,17 @@ export namespace AutoMovieEngineCurveMath64 {
   }
 
   /**
-   * Delegates to the engine slope owner AutoMovieEnginePchip64.slopes with the same
-   * station ordering and derivative units; that selected public operation
-   * documents admission, arithmetic, cost and ownership.
-   */
-  export const slopes: typeof AutoMovieEnginePchip64.slopes = AutoMovieEnginePchip64.slopes;
-
-  /**
-   * Delegates to the engine slope owner AutoMovieEnginePchip64.fieldSlopes with the
+   * Delegates to the engine slope owner AutoMovieEnginePchip64.slopes with the
    * same station ordering and derivative units; that selected public operation
    * documents admission, arithmetic, cost and ownership.
+   */
+  export const slopes: typeof AutoMovieEnginePchip64.slopes =
+    AutoMovieEnginePchip64.slopes;
+
+  /**
+   * Delegates to the engine slope owner AutoMovieEnginePchip64.fieldSlopes with
+   * the same station ordering and derivative units; that selected public
+   * operation documents admission, arithmetic, cost and ownership.
    */
   export const fieldSlopes: typeof AutoMovieEnginePchip64.fieldSlopes =
     AutoMovieEnginePchip64.fieldSlopes;
@@ -322,7 +305,7 @@ export namespace AutoMovieEngineCurveMath64 {
    * Reuse ordinary endpoint evaluation on an already admitted cubic, then try
    * endpoint-specific quotient orders only for unresolved components. Inactive
    * zero-times-overflow terms in the old polynomial formula therefore do not
-   * reject a finite endpoint difference. A remaining nonfinite result or loss
+   * reject a finite endpoint difference. A remaining overflowed result or loss
    * of a nonzero difference to zero refuses conversion. These fixed binary64
    * orders are not an arbitrary-precision representability decision procedure.
    * The public conversion comment owns this private helper's Evidence answers.
@@ -351,10 +334,14 @@ export namespace AutoMovieEngineCurveMath64 {
       // An intermediate difference or quotient can overflow to Infinity, or
       // a tiny width underflow a nonzero difference to zero; each later form
       // reorders the same arithmetic to avoid that rounding.
-      const unresolved = (candidate: number): boolean =>
-        Math.abs(candidate) === Infinity ||
-        (candidate === 0 && a[axis] !== b[axis]);
-      let value: number = ordinary === null ? (3 * delta) / dy : ordinary[axis]!;
+      function unresolved(candidate: number): boolean {
+        return (
+          Math.abs(candidate) === Infinity ||
+          (candidate === 0 && a[axis] !== b[axis])
+        );
+      }
+      let value: number =
+        ordinary === null ? (3 * delta) / dy : ordinary[axis]!;
       if (unresolved(value)) value = (3 * delta) / dy;
       if (unresolved(value)) value = 3 * (delta / dy);
       if (unresolved(value)) value = 3 * (b[axis]! / dy - a[axis]! / dy);

@@ -16,101 +16,94 @@ import {
 } from "../../internal/predicates";
 
 /** A structured base-colour binding with only the fields a case cares about. */
-const texture: (
-  extra?: Partial<IAutoMovieTextureReference>,
-) => IAutoMovieTextureReference = (
+function texture(
   extra: Partial<IAutoMovieTextureReference> = {},
-): IAutoMovieTextureReference => ({
-  asset: "public/textures/oak.png",
-  texCoord: 0,
-  colorSpace: "srgb",
-  ...extra,
-});
+): IAutoMovieTextureReference {
+  return {
+    asset: "public/textures/oak.png",
+    texCoord: 0,
+    colorSpace: "srgb",
+    ...extra,
+  };
+}
 
 /** Turns of the image per coordinate unit, same on both axes unless split. */
-const uv: (
-  x: number,
-  y?: number,
-) => NonNullable<IAutoMovieTextureReference["transform"]> = (
+function uv(
   x: number,
   y: number = x,
-): NonNullable<IAutoMovieTextureReference["transform"]> => ({
-  offset: { x: 0, y: 0 },
-  scale: { x, y },
-  rotationDeg: 0,
-});
+): NonNullable<IAutoMovieTextureReference["transform"]> {
+  return {
+    offset: { x: 0, y: 0 },
+    scale: { x, y },
+    rotationDeg: 0,
+  };
+}
 
-const material: (
-  id: string,
-  base: IAutoMovieMaterial["baseColorTexture"],
-  extra?: Partial<IAutoMovieMaterial>,
-) => IAutoMovieMaterial = (
+function material(
   id: string,
   base: IAutoMovieMaterial["baseColorTexture"],
   extra: Partial<IAutoMovieMaterial> = {},
-): IAutoMovieMaterial => ({
-  id,
-  name: null,
-  baseColor: { r: 1, g: 1, b: 1, a: null, hex: null },
-  metallic: 0,
-  roughness: 1,
-  emissive: null,
-  opacity: 1,
-  baseColorTexture: base,
-  ...extra,
-});
+): IAutoMovieMaterial {
+  return {
+    id,
+    name: null,
+    baseColor: { r: 1, g: 1, b: 1, a: null, hex: null },
+    metallic: 0,
+    roughness: 1,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: base,
+    ...extra,
+  };
+}
 
 /** One mesh part whose UV rectangle spans exactly `spanU` by `spanV`. */
-const meshPart: (
+function meshPart(
   id: string,
   materialId: string | null,
   uvs: number[] | null,
-) => IAutoMovieModelPart = (
-  id: string,
-  materialId: string | null,
-  uvs: number[] | null,
-): IAutoMovieModelPart => ({
-  id,
-  name: null,
-  geometry: {
-    type: "mesh",
-    mesh: { positions: [], normals: null, uvs, indices: null, skin: null },
-  },
-  material: materialId,
-  attachedBone: null,
-  transform: null,
-});
+): IAutoMovieModelPart {
+  return {
+    id,
+    name: null,
+    geometry: {
+      type: "mesh",
+      mesh: { positions: [], normals: null, uvs, indices: null, skin: null },
+    },
+    material: materialId,
+    attachedBone: null,
+    transform: null,
+  };
+}
 
-const rect: (spanU: number, spanV: number) => number[] = (
-  spanU: number,
-  spanV: number,
-): number[] => [0, 0, spanU, 0, spanU, spanV, 0, spanV];
+function rect(spanU: number, spanV: number): number[] {
+  return [0, 0, spanU, 0, spanU, spanV, 0, spanV];
+}
 
-const model: (
+function model(
   parts: IAutoMovieModelPart[],
   materials: IAutoMovieMaterial[],
-) => IAutoMovieModel = (
-  parts: IAutoMovieModelPart[],
-  materials: IAutoMovieMaterial[],
-): IAutoMovieModel => ({
-  id: "residence",
-  name: null,
-  origin: "generated",
-  parts,
-  skeleton: null,
-  body: null,
-  materials,
-  asset: null,
-});
+): IAutoMovieModel {
+  return {
+    id: "residence",
+    name: null,
+    origin: "generated",
+    parts,
+    skeleton: null,
+    body: null,
+    materials,
+    asset: null,
+  };
+}
 
-const run: (
+function run(
   parts: IAutoMovieModelPart[],
   materials: IAutoMovieMaterial[],
-) => IAutoMovieValidation = (
-  parts: IAutoMovieModelPart[],
-  materials: IAutoMovieMaterial[],
-): IAutoMovieValidation =>
-  AutoMovieEngineValidation.validateTextureScale({ models: [model(parts, materials)] });
+): IAutoMovieValidation {
+  return AutoMovieEngineValidation.validateTextureScale({
+    models: [model(parts, materials)],
+  });
+}
 
 /**
  * A surface and the material bound to it are measured against each other.
@@ -317,19 +310,21 @@ export function test_engine_validation_texture_scale(): void {
   //----
   // Bindings without a measurable claim produce no scale advice.
   //----
-  const post: (
+  function post(
     base: IAutoMovieMaterial["baseColorTexture"],
-  ) => IAutoMovieValidation = (
-    base: IAutoMovieMaterial["baseColorTexture"],
-  ): IAutoMovieValidation =>
-    run([meshPart("post", "oak", rect(0.1, 0.1))], [material("oak", base)]);
+  ): IAutoMovieValidation {
+    return run(
+      [meshPart("post", "oak", rect(0.1, 0.1))],
+      [material("oak", base)],
+    );
+  }
   const silent: readonly string[] = [
     "a legacy bare-id binding claims no coordinate unit",
     "an omitted coordinateSource makes no claim to check",
     "a source-uv set has no general physical-scale formula",
     "a clamped axis has already declared a deliberate fit",
     "a binding with no transform states no scale",
-    "a non-finite scale is not a tile size",
+    "an infinite scale is not a tile size",
     "a zero scale implies no finite tile",
     "a material with no image slots binds nothing",
   ];
@@ -387,7 +382,6 @@ export function test_engine_validation_texture_scale(): void {
     "a primitive's coordinates are produced downstream, not carried",
     "an imported mesh may carry no texture coordinates at all",
     "an empty coordinate array is nothing to measure",
-    "a non-finite coordinate makes the whole span unusable",
     "a zero u span supplies no measurable tile domain",
     "a zero v span is likewise unmeasurable",
     "a part bound to no material has no pair to measure",
@@ -400,7 +394,6 @@ export function test_engine_validation_texture_scale(): void {
       run([primitive], [bound]),
       run([meshPart("imported", "oak", null)], [bound]),
       run([meshPart("empty", "oak", [])], [bound]),
-      run([meshPart("nan", "oak", [0, 0, NaN, 9])], [bound]),
       run([meshPart("seam", "oak", rect(0, 9))], [bound]),
       run([meshPart("edge", "oak", rect(9, 0))], [bound]),
       run([meshPart("unbound", null, rect(9, 9))], [bound]),

@@ -65,9 +65,9 @@ export namespace superposeMinimumJerk {
    */
   type IReading = IAutoMovieSuperposeMinimumJerk.IState | IAutoMovieVector3;
 
-    /*
-     * One original accumulation, computing derivatives only for complete state.
-     */
+  /*
+   * One original accumulation, computing derivatives only for complete state.
+   */
   function evaluate(
     origin: IAutoMovieVector3,
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
@@ -82,13 +82,14 @@ export namespace superposeMinimumJerk {
       ? { x: 0, y: 0, z: 0 }
       : undefined;
     for (const unit of units) {
-      if (!(unit.duration > 0))
+      if (unit.duration <= 0)
         throw new Error("A minimum-jerk unit's duration is positive");
       const u: number = (seconds - unit.start) / unit.duration;
       const p: IAutoMovieMinimumJerk.IProfile | undefined = derivatives
         ? minimumJerkImplementation.profile(u)
         : undefined;
-      const s: number = p === undefined ? minimumJerkImplementation.share(u) : p.s;
+      const s: number =
+        p === undefined ? minimumJerkImplementation.share(u) : p.s;
       for (const k of COMPONENTS) {
         position[k] += unit.displacement[k] * s;
         if (p !== undefined) {

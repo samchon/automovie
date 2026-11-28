@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+} from "@automovie/interface";
 
 export namespace CrossAnkleOverKneeData {
   /*
@@ -15,7 +18,9 @@ export namespace CrossAnkleOverKneeData {
    * Make a full-length contact window from the support already under the
    * performer.
    */
-  export const continueContact = (
+  export function continueContact(
     contact: IAutoMovieMotionHumanEntryState.ISupport,
-  ): IAutoMovieMotionHumanContactWindow => ({ ...contact, from: 0, to: 1 });
+  ): IAutoMovieMotionHumanContactWindow {
+    return { ...contact, from: 0, to: 1 };
+  }
 }

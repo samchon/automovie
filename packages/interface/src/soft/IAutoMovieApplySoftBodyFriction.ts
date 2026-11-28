@@ -50,8 +50,8 @@ export namespace IAutoMovieApplySoftBodyFriction {
     before: readonly [number, number, number];
 
     /**
-     * Finite nonnegative Coulomb coefficient admitted by
-     * validateSoftBodyDomain; zero leaves predicted unchanged.
+     * Nonnegative Coulomb coefficient admitted by validateSoftBodyDomain; zero
+     * leaves predicted unchanged.
      */
     friction: number;
   };

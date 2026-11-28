@@ -26,16 +26,18 @@ import { selectRenderBudget } from "./selectRenderBudget";
  * while every finding describes something else. The caller supplies one
  * assessment per shot id; sorting alone does not validate that denominator.
  */
-export const renderBudgetEvidence: (
+export function renderBudgetEvidence(
   props: IAutoMovieRenderBudgetEvidenceProps,
-) => IAutoMovieRenderBudgetEvidence = (
-  props: IAutoMovieRenderBudgetEvidenceProps,
-): IAutoMovieRenderBudgetEvidence => {
+): IAutoMovieRenderBudgetEvidence {
   const shots: IAutoMovieRenderBudgetAssessment[] = [...props.assessments].sort(
     (
       left: IAutoMovieRenderBudgetAssessment,
       right: IAutoMovieRenderBudgetAssessment,
-    ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.shot, right.shot),
+    ): number =>
+      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(
+        left.shot,
+        right.shot,
+      ),
   );
   const status: IAutoMovieRenderBudgetAssessment["status"] =
     shots.length === 0
@@ -89,7 +91,7 @@ export const renderBudgetEvidence: (
       }),
     ),
   };
-};
+}
 
 const STATUS_ORDER: Readonly<
   Record<IAutoMovieRenderBudgetAssessment["status"], number>

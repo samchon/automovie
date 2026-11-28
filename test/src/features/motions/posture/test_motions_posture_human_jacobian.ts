@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -8,17 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanStance } from "@automovie/motions";
-import {
-  HumanJacobian
-} from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanJacobian } from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -59,29 +56,34 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const standing: IAutoMovieMotionHumanPosture =
     AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
-  const posed = (
+  function posed(
     bone: AutoMovieHumanoidBone,
     angles: readonly [number, number, number],
-  ): IAutoMovieMotionHumanPosture => ({
-    ...standing,
-    limbs: {},
-    joints: { ...standing.joints, [bone]: angles },
-  });
-  const bones = (
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      ...standing,
+      limbs: {},
+      joints: { ...standing.joints, [bone]: angles },
+    };
+  }
+  function bones(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
-  const difference = (
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return poseBones(body, resolveHumanPosture(body, posture));
+  }
+  function difference(
     read: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,
     bone: AutoMovieHumanoidBone,
     angles: readonly [number, number, number],
     axis: number,
-  ): IAutoMovieVector3 => {
-    const shift = (d: number): [number, number, number] => [
-      angles[0] + (axis === 0 ? d : 0),
-      angles[1] + (axis === 1 ? d : 0),
-      angles[2] + (axis === 2 ? d : 0),
-    ];
+  ): IAutoMovieVector3 {
+    function shift(d: number): [number, number, number] {
+      return [
+        angles[0] + (axis === 0 ? d : 0),
+        angles[1] + (axis === 1 ? d : 0),
+        angles[2] + (axis === 2 ? d : 0),
+      ];
+    }
     return AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(
         read(posed(bone, shift(H))),
@@ -89,7 +91,7 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
       ),
       1 / (2 * H),
     );
-  };
+  }
 
   // 1. The elbow.
   const elbowAngles: [number, number, number] = [30, 0, 0];
@@ -118,7 +120,10 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
     vclose(turn.linear, { x: 0, y: 0, z: 0 }, DIFFERENCE) &&
       vclose(
         moved,
-        AutoMovieEngineVector3.cross(turn.angular, AutoMovieEngineVector3.subtract(hand, elbow)),
+        AutoMovieEngineVector3.cross(
+          turn.angular,
+          AutoMovieEngineVector3.subtract(hand, elbow),
+        ),
         DIFFERENCE,
       ) &&
       vclose(
@@ -142,11 +147,12 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
   );
   const hipShown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     bones(hipped);
-  const point = (bone: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function point(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, LOCAL),
     );
+  }
   const motions: IAutoMovieMotionHumanJacobian.IMotion[] = HumanJacobian(
     body,
     hipped,

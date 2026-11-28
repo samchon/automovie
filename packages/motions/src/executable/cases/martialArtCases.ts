@@ -4,12 +4,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMartialArt,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -55,7 +54,7 @@ export function martialArtCases(
       "taiChiPush",
     ] as const satisfies readonly IAutoMovieMotionHumanMartialArt.Kind[]) {
       const name: string = `martial-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -70,7 +69,10 @@ export function martialArtCases(
               proficiency: { level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("martialArt", { kind }).node,
+          composition: AutoMovieMotionHumanChain.subject("a").act(
+            "martialArt",
+            { kind },
+          ).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -79,8 +81,9 @@ export function martialArtCases(
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const mid: number = (ready + relax) / 2;
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return performance.bones("a", t).get(bone)!.worldPosition;
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
@@ -117,8 +120,8 @@ export function martialArtCases(
         }
         case "chokuZuki": {
           const fist = { surface: "fist", shape: "fist" } as const;
-          const reach = (t: number, side: AutoMovieHumanSide): number =>
-            AutoMovieEngineVector3.length(
+          function reach(t: number, side: AutoMovieHumanSide): number {
+            return AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
                 AutoMovieMotionHumanTouchEffector.point(
                   body,
@@ -129,6 +132,7 @@ export function martialArtCases(
                 at(t, `${side}UpperArm`),
               ),
             );
+          }
           const peaks: IMartialArtCasesPeaksItem[] = [];
           for (const side of ["left", "right"] as const) {
             const grid: number[] = [];
@@ -208,7 +212,9 @@ export function martialArtCases(
               );
               fastest = Math.max(
                 fastest,
-                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(b, a)) * 24,
+                AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.subtract(b, a),
+                ) * 24,
               );
             }
           verdicts.push({

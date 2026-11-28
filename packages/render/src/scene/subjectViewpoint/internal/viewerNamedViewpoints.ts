@@ -20,14 +20,14 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../IAutoMovieRenderView
  *
  * `distanceFactor` multiplies the distance at which the subject fills the
  * frame, 1.25 when omitted as in the turntable plan. It throws when the factor
- * is not positive and finite.
+ * is not positive.
  */
 export function viewerNamedViewpoints(
   distanceFactor: number = 1.25,
 ): IAutoMovieRenderViewerViewpoint[] {
-  if (!(distanceFactor > 0))
+  if (distanceFactor <= 0)
     throw new RangeError(
-      `named viewpoint distance factor must be positive and finite, not ${distanceFactor}`,
+      `named viewpoint distance factor must be positive, not ${distanceFactor}`,
     );
   const views: [id: string, azimuthDeg: number, elevationDeg: number][] = [
     ["front", 0, 0],

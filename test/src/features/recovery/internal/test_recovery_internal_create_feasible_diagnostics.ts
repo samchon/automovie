@@ -188,10 +188,9 @@ export function test_recovery_internal_create_feasible_diagnostics(): void {
     serialized === JSON.stringify(expected) &&
       JSON.stringify(JSON.parse(serialized)) === JSON.stringify(expected),
   );
-  const distinct: (a: object | null, b: object | null) => boolean = (
-    a: object | null,
-    b: object | null,
-  ): boolean => a !== b;
+  function distinct(a: object | null, b: object | null): boolean {
+    return a !== b;
+  }
   TestValidator.predicate(
     "encoded records own their fields without state or raw aliases",
     distinct(actual, fit) &&

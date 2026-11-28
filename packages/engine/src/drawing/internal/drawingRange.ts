@@ -15,9 +15,9 @@ import type { IAutoMovieDrawingRange } from "@automovie/interface";
  * Parameter values: Numbers to fold.
  * Returns: The smallest and largest value seen.
  */
-export const drawingRange = (
+export function drawingRange(
   values: Iterable<number>,
-): IAutoMovieDrawingRange.IResult => {
+): IAutoMovieDrawingRange.IResult {
   let min: number = Number.POSITIVE_INFINITY;
   let max: number = Number.NEGATIVE_INFINITY;
   for (const value of values) {
@@ -25,4 +25,4 @@ export const drawingRange = (
     if (value > max) max = value;
   }
   return { min, max };
-};
+}

@@ -9,17 +9,15 @@ import { namedFacts, nclose } from "../internal/predicates";
 import { exactValues, softPanel } from "../internal/softFixtures";
 
 /** A flat rug lying in the world `xz` plane. */
-const rug: (columns: number, rows: number) => IAutoMovieSoftBodyDomain = (
-  columns: number,
-  rows: number,
-): IAutoMovieSoftBodyDomain =>
-  softPanel({
+function rug(columns: number, rows: number): IAutoMovieSoftBodyDomain {
+  return softPanel({
     columns,
     rows,
     axisU: { x: 1, y: 0, z: 0 },
     axisV: { x: 0, y: 0, z: 1 },
     overrides: { id: "rug" },
   });
+}
 
 /**
  * The drawable panel is derived from the solved particles alone, and its
@@ -60,10 +58,11 @@ const rug: (columns: number, rows: number) => IAutoMovieSoftBodyDomain = (
  */
 export function test_soft_body_surface_geometry(): void {
   const flat: IAutoMovieSoftBodyDomain = rug(3, 3);
-  const surface: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: flat,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(flat, 0),
-  });
+  const surface: IAutoMovieSoftBodySurface =
+    AutoMovieEngineSoftBody.softBodySurfaceGeometry({
+      domain: flat,
+      state: AutoMovieEngineSoftBody.simulateSoftBody(flat, 0),
+    });
   TestValidator.equals(
     "one vertex per particle and two triangles per quad",
     namedFacts([
@@ -118,10 +117,11 @@ export function test_soft_body_surface_geometry(): void {
     rows: 3,
     overrides: { id: "drape" },
   });
-  const hanging: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: curtain,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(curtain, 0),
-  });
+  const hanging: IAutoMovieSoftBodySurface =
+    AutoMovieEngineSoftBody.softBodySurfaceGeometry({
+      domain: curtain,
+      state: AutoMovieEngineSoftBody.simulateSoftBody(curtain, 0),
+    });
   TestValidator.equals(
     "bounds are the world extent, and a hanging panel faces +z",
     namedFacts([
@@ -147,10 +147,11 @@ export function test_soft_body_surface_geometry(): void {
     rows: 4,
     overrides: { id: "cord" },
   });
-  const thread: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: cord,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(cord, 0),
-  });
+  const thread: IAutoMovieSoftBodySurface =
+    AutoMovieEngineSoftBody.softBodySurfaceGeometry({
+      domain: cord,
+      state: AutoMovieEngineSoftBody.simulateSoftBody(cord, 0),
+    });
   TestValidator.equals(
     "a one-particle-wide lattice is a cord, not a surface",
     namedFacts([
@@ -176,10 +177,11 @@ export function test_soft_body_surface_geometry(): void {
     rows: 1,
     overrides: { id: "batten" },
   });
-  const rail: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: batten,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(batten, 0),
-  });
+  const rail: IAutoMovieSoftBodySurface =
+    AutoMovieEngineSoftBody.softBodySurfaceGeometry({
+      domain: batten,
+      state: AutoMovieEngineSoftBody.simulateSoftBody(batten, 0),
+    });
   TestValidator.equals(
     "a one-particle-deep lattice is the mirror boundary of the cord",
     namedFacts([

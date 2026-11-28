@@ -1,63 +1,56 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 
 /** Constructs the stage blade prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageBladeProp {
-/**
- * A digital padded blade silhouette for sport or theatrical staging. The handle
- * starts at the origin and the broad rounded end points along +Y. The color
- * bands identify the visual ends of the inert shaft. The point and, on the
- * cutting silhouettes, the edge of the striking part are the contact regions a
- * touch or a strike reads.
- *
- * @param params The silhouette, scene id, and optional overall length in
- *   metres.
- * @param seed The optional draw seed.
- * @returns The padded model, its named grip approached from -Z, its point and
- *   any edge.
- * @throws {AutoMovieArchetypeRefusal} When the silhouette or length is
- *   inadmissible.
- */
-export function create(
-  params: AutoMovieArchetypeStageBladeProp.IParams,
-  seed?: number,
-): AutoMovieArchetype<
-  AutoMovieArchetypeStageBladeProp.Affordance,
-  AutoMovieArchetypeStageBladeProp.Dimension
-> {
-  const kind: AutoMovieArchetypeStageBladeProp.Kind = ArchetypeDraw.choice(
-    "stageBladeProp",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageBladeProp.KINDS,
-  );
-  // Each variant admits the saved parameters with its own draw, so the table
-  // holds its producers as dispatch methods.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeStageBladeProp.Kind,
-      IArchetypeDispatch<
-        Omit<AutoMovieArchetypeStageBladeProp.IParams, "kind">,
-        AutoMovieArchetype<AutoMovieArchetypeStageBladeProp.Affordance, AutoMovieArchetypeStageBladeProp.Dimension>
+  /**
+   * A digital padded blade silhouette for sport or theatrical staging. The handle
+   * starts at the origin and the broad rounded end points along +Y. The color
+   * bands identify the visual ends of the inert shaft. The point and, on the
+   * cutting silhouettes, the edge of the striking part are the contact regions a
+   * touch or a strike reads.
+   *
+   * @param params The silhouette, scene id, and optional overall length in
+   *   metres.
+   * @param seed The optional draw seed.
+   * @returns The padded model, its named grip approached from -Z, its point and
+   *   any edge.
+   * @throws {AutoMovieArchetypeRefusal} When the silhouette or length is
+   *   inadmissible.
+   */
+  export function create(
+    params: AutoMovieArchetypeStageBladeProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageBladeProp.Affordance,
+    AutoMovieArchetypeStageBladeProp.Dimension
+  > {
+    const kind: AutoMovieArchetypeStageBladeProp.Kind = params.kind;
+    // Each variant admits the saved parameters with its own draw, so the table
+    // holds its producers as dispatch methods.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeStageBladeProp.Kind,
+        IArchetypeDispatch<
+          Omit<AutoMovieArchetypeStageBladeProp.IParams, "kind">,
+          AutoMovieArchetype<
+            AutoMovieArchetypeStageBladeProp.Affordance,
+            AutoMovieArchetypeStageBladeProp.Dimension
+          >
+        >
       >
-    >
-  > = {
-    foil: { build: AutoMovieArchetypeStageFencingProp.create },
-    epee: { build: AutoMovieArchetypeStageFencingProp.create },
-    sabre: { build: AutoMovieArchetypeStageFencingProp.create },
-    shinai: { build: AutoMovieArchetypeStagePracticeSwordProp.create },
-    longsword: { build: AutoMovieArchetypeStageTwoHandedSwordProp.create },
-  };
-  return variants[kind].build(params, seed);
-}
+    > = {
+      foil: { build: AutoMovieArchetypeStageFencingProp.create },
+      epee: { build: AutoMovieArchetypeStageFencingProp.create },
+      sabre: { build: AutoMovieArchetypeStageFencingProp.create },
+      shinai: { build: AutoMovieArchetypeStagePracticeSwordProp.create },
+      longsword: { build: AutoMovieArchetypeStageTwoHandedSwordProp.create },
+    };
+    return variants[kind].build(params, seed);
+  }
 
   /* Authoring controls for the padded blade silhouette. */
   /** The canonical factories for saved kinds, read after the catalogue loads. */

@@ -37,7 +37,8 @@ export function checkCutPropContinuity(
   for (let index: number = 0; index < requirements.length; index++) {
     const requirement: PropRequirement = requirements[index]!;
     const path: string = `$input.requiredPropContinuity[${index}]`;
-    const findings: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+    const findings: IAutoMovieViolationCollector =
+      new AutoMovieEngineViolationCollector();
     const demand: IBoundaryDemand | undefined = compileBoundaryDemand(
       sequence,
       requirement,
@@ -45,10 +46,11 @@ export function checkCutPropContinuity(
       shotById,
       findings,
     );
-    if (demand === undefined) checks.push({ violations: findings.items });
+    if (demand === undefined)
+      checks.push({ type: "violations", violations: findings.items });
     else {
       demands.set(requirement.entry, demand);
-      checks.push({ path, requirement });
+      checks.push({ type: "compare", path, requirement });
     }
   }
 
@@ -62,7 +64,7 @@ export function checkCutPropContinuity(
     });
 
   for (const check of checks) {
-    if ("violations" in check) {
+    if (check.type === "violations") {
       out.items.push(...check.violations);
       continue;
     }
@@ -118,12 +120,18 @@ type PropRequirement = NonNullable<
 /*
  * One boundary sample, or the sampling fault that prevented it.
  */
-type Boundary =
-  | {
-      channels: Map<string, IAutoMovieSampledChannel>;
-      discontinuities: Set<string>;
-    }
-  | { fault: string };
+type Boundary = IBoundarySample | IBoundaryFault;
+
+interface IBoundarySample {
+  success: true;
+  channels: Map<string, IAutoMovieSampledChannel>;
+  discontinuities: Set<string>;
+}
+
+interface IBoundaryFault {
+  success: false;
+  fault: string;
+}
 
 /*
  * A hard cut's two shot-local reads, shared by every valid requirement on it.
@@ -170,9 +178,18 @@ interface IBoundaryPair {
 /*
  * One plan item in original order, ready to compare or report.
  */
-type Check =
-  | { path: string; requirement: PropRequirement }
-  | { violations: IAutoMovieConstraintViolation[] };
+type Check = ICompareCheck | IViolationsCheck;
+
+interface ICompareCheck {
+  type: "compare";
+  path: string;
+  requirement: PropRequirement;
+}
+
+interface IViolationsCheck {
+  type: "violations";
+  violations: IAutoMovieConstraintViolation[];
+}
 
 /*
  * Validate one requirement and bind the two source times and clip lists it asks
@@ -273,9 +290,12 @@ function sampleBoundary(
         }
       }
     }
-    return { channels, discontinuities };
+    return { success: true, channels, discontinuities };
   } catch (error) {
-    return { fault: error instanceof Error ? error.message : String(error) };
+    return {
+      success: false,
+      fault: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 
@@ -291,7 +311,7 @@ function stepsAt(track: IAutoMovieTrack, time: number): boolean {
 }
 
 /*
- * Refuse absent, unreadable or non-finite values at the addressed boundary.
+ * Refuse absent or unreadable values at the addressed boundary.
  */
 function readBoundary(
   boundary: Boundary,
@@ -300,7 +320,7 @@ function readBoundary(
   path: string,
   out: IAutoMovieViolationCollector,
 ): number[] | undefined {
-  if ("fault" in boundary) {
+  if (!boundary.success) {
     out.push(
       "type",
       path,

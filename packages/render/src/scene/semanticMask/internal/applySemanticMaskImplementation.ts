@@ -1,18 +1,18 @@
 import type { IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { AutoMovieRenderDualQuaternionSkinning } from "../../AutoMovieRenderDualQuaternionSkinning";
-import type { IAutoMovieRenderFormationCycle } from "../../IAutoMovieRenderFormationCycle";
 import { AutoMovieRenderFormationCycle } from "../../AutoMovieRenderFormationCycle";
+import type { AutoMovieRenderSemanticMask } from "../../AutoMovieRenderSemanticMask";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
+import type { IAutoMovieRenderFormationCycle } from "../../IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderSemanticMaskHandle } from "../../IAutoMovieRenderSemanticMaskHandle";
 import { guardRenderModeRetirement } from "../../internal/guardRenderModeRetirement";
 import { restoreRenderModeOnce } from "../../internal/restoreRenderModeOnce";
 import { restoreRenderModeState } from "../../internal/restoreRenderModeState";
-import type { IAutoMovieRenderSemanticMaskHandle } from "../../IAutoMovieRenderSemanticMaskHandle";
 import { maskRoots } from "./maskRoots";
 import { nearest } from "./nearest";
 import { unresolvedOf } from "./unresolvedOf";
-import type { AutoMovieRenderSemanticMask } from "../../AutoMovieRenderSemanticMask";
 
 /*
  * Paint a built scene with its stable semantic palette.
@@ -40,9 +40,10 @@ import type { AutoMovieRenderSemanticMask } from "../../AutoMovieRenderSemanticM
  * deformation route; actual shader compilation, frame correspondence and
  * delivered pixels remain rendering observations.
  */
-export function applySemanticMaskImplementation(props: AutoMovieRenderSemanticMask.IApplyProps): IAutoMovieRenderSemanticMaskHandle {
-  const { scene, mask }: AutoMovieRenderSemanticMask.IApplyProps =
-    props;
+export function applySemanticMaskImplementation(
+  props: AutoMovieRenderSemanticMask.IApplyProps,
+): IAutoMovieRenderSemanticMaskHandle {
+  const { scene, mask }: AutoMovieRenderSemanticMask.IApplyProps = props;
   guardRenderModeRetirement(scene);
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> =
     maskRoots(props);
@@ -60,30 +61,22 @@ export function applySemanticMaskImplementation(props: AutoMovieRenderSemanticMa
   const environment: THREE.Scene["environment"] = scene.environment;
   const background: THREE.Scene["background"] = scene.background;
   const hidden: THREE.Object3D[] = [];
-  const swaps: Array<{
-    mesh: THREE.Mesh;
-    material: THREE.Material | THREE.Material[];
-  }> = [];
-  const colors: Array<{
-    mesh: THREE.InstancedMesh;
-    values: Float32Array | null;
-    attribute: THREE.InstancedBufferAttribute | null;
-  }> = [];
+  const swaps: Array<IApplySemanticMaskImplementationSwap> = [];
+  const colors: Array<IApplySemanticMaskImplementationColor> = [];
   const created: THREE.Material[] = [];
   // One material per colour/cycle identity shares the same configured hook within this installation; native program compilation remains the renderer's responsibility.
   const materials: Map<
     string,
     Map<IAutoMovieRenderFormationCycle | null, THREE.Material>
-  > = new Map<string, Map<IAutoMovieRenderFormationCycle | null, THREE.Material>>();
-  const materialOf: (
+  > = new Map<
+    string,
+    Map<IAutoMovieRenderFormationCycle | null, THREE.Material>
+  >();
+  function materialOf(
     color: string,
     cycle: IAutoMovieRenderFormationCycle | null,
     dual: boolean,
-  ) => THREE.Material = (
-    color: string,
-    cycle: IAutoMovieRenderFormationCycle | null,
-    dual: boolean,
-  ): THREE.Material => {
+  ): THREE.Material {
     // a dual-quaternion skin deforms in its own vertex stage, so it keys apart
     const key: string = `${dual}:${color}`;
     let byCycle:
@@ -99,13 +92,17 @@ export function applySemanticMaskImplementation(props: AutoMovieRenderSemanticMa
       color,
     });
     created.push(material);
-    if (cycle !== null) AutoMovieRenderFormationCycle.applyFormationCycleMaterial(material, cycle);
+    if (cycle !== null)
+      AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+        material,
+        cycle,
+      );
     if (dual) AutoMovieRenderDualQuaternionSkinning.apply(material);
     byCycle.set(cycle, material);
     return material;
-  };
+  }
 
-  const restoreState: () => void = (): void => {
+  function restoreState(): void {
     restoreRenderModeState([
       ...swaps.map(
         (swap: {
@@ -146,7 +143,7 @@ export function applySemanticMaskImplementation(props: AutoMovieRenderSemanticMa
         scene.fog = fog;
       },
     ]);
-  };
+  }
   const restore: () => void = restoreRenderModeOnce((): void =>
     guardRenderModeRetirement(scene, { run: restoreState }),
   );
@@ -186,7 +183,8 @@ export function applySemanticMaskImplementation(props: AutoMovieRenderSemanticMa
         return;
       }
       ++painted;
-      const cycle: IAutoMovieRenderFormationCycle | null = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
+      const cycle: IAutoMovieRenderFormationCycle | null =
+        AutoMovieRenderFormationCycle.formationCycleOf(mesh);
       if (entry.kind !== "instance-set") {
         mesh.material = materialOf(entry.color, cycle, dual);
         return;
@@ -236,3 +234,14 @@ export function applySemanticMaskImplementation(props: AutoMovieRenderSemanticMa
  * Prefix of the viewer group name a compiled instance set is built under.
  */
 const INSTANCE_SET_PREFIX: string = "instance-set:";
+
+interface IApplySemanticMaskImplementationSwap {
+  mesh: THREE.Mesh;
+  material: THREE.Material | THREE.Material[];
+}
+
+interface IApplySemanticMaskImplementationColor {
+  mesh: THREE.InstancedMesh;
+  values: Float32Array | null;
+  attribute: THREE.InstancedBufferAttribute | null;
+}

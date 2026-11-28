@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionPlanting } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionPlanting,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -38,17 +41,11 @@ import { solveHumanLimbFit } from "./solveHumanLimbFit";
  */
 export namespace HumanLimbFit {
   /*
-   * The engine's three required mutable bone identities: upper, lower and
-   * effector. `chain` chooses their Human names from the limb's side and kind.
-   */
-  export type IChain = IAutoMoviePlantChain;
-
-  /*
    * The chain of a limb.
    * Parameter limb: The limb.
    * Returns: Its three bones.
    */
-  export function chain(limb: AutoMovieHumanLimb): IChain {
+  export function chain(limb: AutoMovieHumanLimb): IAutoMoviePlantChain {
     const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
     return limb.endsWith("Arm")
       ? {
@@ -298,10 +295,10 @@ export namespace HumanLimbFit {
     // These consumers all read the unchanged source pose. Keep the reader
     // lazy so attachment refusals and degenerate leg fits keep their original
     // admission order, and never let a fitted pose replace this source.
-    const readAuthored: () => ReadonlyMap<
+    function readAuthored(): ReadonlyMap<
       AutoMovieHumanoidBone,
       IAutoMovieResolvedBone
-    > = (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+    > {
       if (authoredBones === undefined) {
         // The body's bound demand of these bones (`IHumanBody.reads`) for a
         // goal on no bone, or on one the demand already holds; another
@@ -336,7 +333,7 @@ export namespace HumanLimbFit {
         }
       }
       return authoredBones;
-    };
+    }
     const goal: IAutoMovieHumanLimbGoal = world(
       body,
       pose,
@@ -383,7 +380,9 @@ export namespace HumanLimbFit {
       readResolution(),
       constants === undefined
         ? undefined
-        : (): ReturnType<typeof AutoMovieEngineMotionPlanting.placeChainPlant> | null => {
+        : (): ReturnType<
+            typeof AutoMovieEngineMotionPlanting.placeChainPlant
+          > | null => {
             const parent:
               | Pick<IAutoMovieResolvedBone, SolvedFitterParent>
               | undefined =
@@ -394,12 +393,17 @@ export namespace HumanLimbFit {
                       y: 0,
                       z: 0,
                     },
-                    worldRotation: pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+                    worldRotation:
+                      pose.root?.rotation ??
+                      AutoMovieEngineQuaternion.identity(),
                   }
                 : readAuthored().get(constants.parent);
             return parent === undefined
               ? null
-              : AutoMovieEngineMotionPlanting.placeChainPlant(constants, parent);
+              : AutoMovieEngineMotionPlanting.placeChainPlant(
+                  constants,
+                  parent,
+                );
           },
     );
     const fitted: IAutoMovieSeededChainFit = fitHumanLimbContact(

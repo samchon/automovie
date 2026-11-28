@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { FindAutoMovieCollisionWitnessData } from "./FindAutoMovieCollisionWitnessData";
+import type { collectCollisionParts } from "./collectCollisionParts";
 
 /*
  * Search the drawn surface of each part of a candidate pair for a point inside
@@ -33,44 +34,44 @@ export function findCollisionWitness(
   ] as const) {
     const source: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
       surfaces.get(mover);
-    const solid: findCollisionWitness.ISolid | null | "budget" =
-      solidOf(holder);
-    if (source === undefined || solid === null) {
+    const holderSolid: findCollisionWitness.ISolidResult = solidOf(holder);
+    if (
+      source === undefined ||
+      (!holderSolid.success && holderSolid.type === "incomplete")
+    ) {
       complete = false;
       continue;
     }
-    if (solid === "budget") {
+    if (!holderSolid.success && holderSolid.type === "budget") {
       limited = true;
       continue;
     }
-    const posed: AutoMovieRenderInspectionGeometry.ISurface | null | "budget" =
-      source.read();
-    if (posed === "budget") {
+    const posed: collectCollisionParts.ISurfaceRead = source.read();
+    if (!posed.success && posed.type === "budget") {
       limited = true;
       continue;
     }
-    if (posed === null) {
+    if (!posed.success && posed.type === "incomplete") {
       complete = false;
       continue;
     }
-    const found: findCollisionWitness.IOutcome | null =
-      searchDirection({
-        mover,
-        holder,
-        source,
-        posed,
-        solid,
-        allowance,
-        budget,
-      });
-    if (found?.kind === "witness") return found;
-    if (found?.kind === "budget") limited = true;
+    const found: findCollisionWitness.IOutcome = searchDirection({
+      mover,
+      holder,
+      source,
+      posed: posed.surface,
+      solid: holderSolid.solid,
+      allowance,
+      budget,
+    });
+    if (found.success && found.type === "witness") return found;
+    if (!found.success && found.type === "budget") limited = true;
   }
   return limited
-    ? { kind: "budget" }
+    ? { success: false, type: "budget" }
     : complete
-      ? { kind: "clear" }
-      : { kind: "incomplete" };
+      ? { success: true, type: "clear" }
+      : { success: false, type: "incomplete" };
 }
 
 /*
@@ -92,7 +93,7 @@ export namespace findCollisionWitness {
     /*
      * Memoized solid of a part.
      */
-    readonly solidOf: (id: string) => ISolid | null | "budget";
+    readonly solidOf: (id: string) => ISolidResult;
     /*
      * Allowed depth for a witness on the mover's surface labelled `moverJoint`
      * inside the holder near `holderJoint`.
@@ -105,20 +106,43 @@ export namespace findCollisionWitness {
     /*
      * Comparisons and triangle visits the frame may still spend.
      */
-    readonly budget: { comparisons: number; surfaceTriangles: number };
+    readonly budget: IPropsBudget;
   }
 
   /*
    * A witness point with its depth, proven clearance, exhausted work, or an
    * incomplete search.
    */
-  export type IOutcome =
-    | {
-        readonly kind: "witness";
-        readonly point: IAutoMovieVector3;
-        readonly separation: number;
-      }
-    | { readonly kind: "clear" | "budget" | "incomplete" };
+  export type IOutcome = IWitness | IClear | IBudget | IIncomplete;
+
+  export interface IWitness {
+    readonly success: true;
+    readonly type: "witness";
+    readonly point: IAutoMovieVector3;
+    readonly separation: number;
+  }
+
+  export interface IClear {
+    readonly success: true;
+    readonly type: "clear";
+  }
+
+  export interface IBudget {
+    readonly success: false;
+    readonly type: "budget";
+  }
+
+  export interface IIncomplete {
+    readonly success: false;
+    readonly type: "incomplete";
+  }
+
+  export type ISolidResult = IAvailableSolid | IBudget | IIncomplete;
+
+  export interface IAvailableSolid {
+    readonly success: true;
+    readonly solid: ISolid;
+  }
 
   /*
    * A solid a drawn surface vertex or edge can be tested against.
@@ -169,16 +193,35 @@ export namespace findCollisionWitness {
   }
 
   /*
-   * Build the solid of an exact displayed shape or a closed drawn surface.
-   * Parameter part: The part.
-   * Parameter surface: Its lazy drawn surface, when collected.
-   * Returns: The solid, null when the part bounds no solid, or "budget" when
-   * its surface exceeds the vertex allowance.
+   * Memoize each part's solid: an exact displayed shape or a closed drawn
+   * surface, an incomplete outcome when the part bounds no solid, or exhausted
+   * work when its surface exceeds the vertex allowance.
    */
-  export function solid(
+  export function createSolidLookup(
+    parts: ReadonlyMap<string, Collision.IPart>,
+    surfaces: AutoMovieRenderInspectionGeometry.IResult["surfaces"],
+  ): IProps["solidOf"] {
+    // Each evaluated layer and placement owns its memo, including misses.
+    const cache: Map<string, ISolidResult> = new Map();
+    return (id: string): ISolidResult => {
+      const previous: ISolidResult | undefined = cache.get(id);
+      if (previous !== undefined) return previous;
+      const result: ISolidResult = solid(parts.get(id), surfaces.get(id));
+      cache.set(id, result);
+      return result;
+    };
+  }
+
+  /** The `budget` of `IProps`. */
+  export interface IPropsBudget {
+    comparisons: number;
+    surfaceTriangles: number;
+  }
+
+  function solid(
     part: Collision.IPart | undefined,
     surface: AutoMovieRenderInspectionGeometry.IPartSurface | undefined,
-  ): ISolid | null | "budget" {
+  ): ISolidResult {
     const geometry: Collision.IPart["geometry"] | undefined = part?.geometry;
     if (geometry?.kind === "shape" && geometry.basis === "displayed") {
       const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number =
@@ -187,28 +230,36 @@ export namespace findCollisionWitness {
           geometry.collider.shape,
         );
       return {
-        bounds: null,
-        error: 0,
-        cost: 0,
-        distance: (point: THREE.Vector3): IDepth => ({
-          separation: distance(point, point),
-        }),
-        deepest: (a: THREE.Vector3, b: THREE.Vector3, limit: number) =>
-          convexDeepest(distance, a, b, limit),
+        success: true,
+        solid: {
+          bounds: null,
+          error: 0,
+          cost: 0,
+          distance: (point: THREE.Vector3): IDepth => ({
+            separation: distance(point, point),
+          }),
+          deepest: (a: THREE.Vector3, b: THREE.Vector3, limit: number) =>
+            convexDeepest(distance, a, b, limit),
+        },
       };
     }
-    if (surface === undefined || surface.owns !== undefined) return null;
-    const posed: AutoMovieRenderInspectionGeometry.ISurface | null | "budget" =
-      surface.read();
-    if (posed === null || posed === "budget") return posed;
-    if (!posed.closed) return null;
+    if (surface === undefined || surface.owns !== undefined)
+      return { success: false, type: "incomplete" };
+    const posed: collectCollisionParts.ISurfaceRead = surface.read();
+    if (!posed.success) return posed;
+    if (!posed.surface.closed) return { success: false, type: "incomplete" };
+    const native: AutoMovieRenderInspectionGeometry.ISurface = posed.surface;
     return {
-      bounds: posed.bounds,
-      error: posed.error,
-      cost: posed.triangles.length / 3,
-      distance: (point: THREE.Vector3): IDepth => closedDistance(posed, point),
-      deepest: (a: THREE.Vector3, b: THREE.Vector3) =>
-        closedDeepest(posed, a, b),
+      success: true,
+      solid: {
+        bounds: native.bounds,
+        error: native.error,
+        cost: native.triangles.length / 3,
+        distance: (point: THREE.Vector3): IDepth =>
+          closedDistance(native, point),
+        deepest: (a: THREE.Vector3, b: THREE.Vector3) =>
+          closedDeepest(native, a, b),
+      },
     };
   }
 }
@@ -217,32 +268,26 @@ export namespace findCollisionWitness {
  * Test one part's drawn vertices, then its drawn edges, against the other's
  * solid.
  */
-function searchDirection(direction: {
-  mover: string;
-  holder: string;
-  source: AutoMovieRenderInspectionGeometry.IPartSurface;
-  posed: AutoMovieRenderInspectionGeometry.ISurface;
-  solid: findCollisionWitness.ISolid;
-  allowance: findCollisionWitness.IProps["allowance"];
-  budget: findCollisionWitness.IProps["budget"];
-}): findCollisionWitness.IOutcome | null {
+function searchDirection(
+  direction: ISearchDirection,
+): findCollisionWitness.IOutcome {
   const { mover, source, posed, solid, allowance, budget } = direction;
   const reach: THREE.Box3 | null =
     solid.bounds === null
       ? null
       : solid.bounds.clone().expandByScalar(solid.error + posed.error);
-  const spend = (cost: number): boolean => {
+  function spend(cost: number): boolean {
     if (budget.comparisons === 0 || budget.surfaceTriangles < cost)
       return false;
     --budget.comparisons;
     budget.surfaceTriangles -= cost;
     return true;
-  };
+  }
   for (const vertex of posed.drawn) {
     const point: THREE.Vector3 = posed.values[vertex]!;
     if (reach !== null && !reach.containsPoint(point)) continue;
     if (source.owns !== undefined && !source.owns(point)) continue;
-    if (!spend(solid.cost)) return { kind: "budget" };
+    if (!spend(solid.cost)) return { success: false, type: "budget" };
     const depth: findCollisionWitness.IDepth = solid.distance(point);
     const limit: number =
       -allowance(mover, posed.label?.(vertex), depth.joint) -
@@ -257,7 +302,7 @@ function searchDirection(direction: {
       continue;
     if (source.owns !== undefined && !source.owns(start) && !source.owns(end))
       continue;
-    if (!spend(0)) return { kind: "budget" };
+    if (!spend(0)) return { success: false, type: "budget" };
     // Before the deepest point and its joints are known, only the bare
     // tolerance can reject the edge: no window can be tighter than zero.
     const deepest:
@@ -289,7 +334,7 @@ function searchDirection(direction: {
     )
       return witness(deepest.point, deepest.separation);
   }
-  return null;
+  return { success: true, type: "clear" };
 }
 
 /*
@@ -300,7 +345,8 @@ function witness(
   separation: number,
 ): findCollisionWitness.IOutcome {
   return {
-    kind: "witness",
+    success: true,
+    type: "witness",
     point: { x: point.x, y: point.y, z: point.z },
     separation,
   };
@@ -354,14 +400,15 @@ function convexDeepest(
   a: THREE.Vector3,
   b: THREE.Vector3,
   limit: number,
-): { point: THREE.Vector3; separation: number; cost: number } | null {
-  if (!(distance(a, b) < limit)) return null;
-  const at = (t: number): THREE.Vector3 =>
-    new THREE.Vector3().lerpVectors(a, b, t);
-  const value = (t: number): number => {
+): IConvexDeepestResult | null {
+  if (distance(a, b) >= limit) return null;
+  function at(t: number): THREE.Vector3 {
+    return new THREE.Vector3().lerpVectors(a, b, t);
+  }
+  function value(t: number): number {
     const point: THREE.Vector3 = at(t);
     return distance(point, point);
-  };
+  }
   let low: number = 0;
   let high: number = 1;
   for (let step: number = 0; step < 48; ++step) {
@@ -391,7 +438,7 @@ function closedDeepest(
   | null {
   const ray: THREE.Ray = new THREE.Ray(a, new THREE.Vector3().subVectors(b, a));
   const length: number = ray.direction.length();
-  if (!(length > 0)) return null;
+  if (length <= 0) return null;
   ray.direction.divideScalar(length);
   const crossings: number[] = [0, 1];
   const hit: THREE.Vector3 = new THREE.Vector3();
@@ -410,9 +457,8 @@ function closedDeepest(
       if (t > 0 && t < 1) crossings.push(t);
     }
   crossings.sort((x: number, y: number): number => x - y);
-  let best:
-    | (findCollisionWitness.IDepth & { point: THREE.Vector3 })
-    | null = null;
+  let best: (findCollisionWitness.IDepth & { point: THREE.Vector3 }) | null =
+    null;
   for (let i: number = 0; i + 1 < crossings.length; ++i) {
     if (crossings[i + 1]! - crossings[i]! <= 0) continue;
     const point: THREE.Vector3 = new THREE.Vector3().lerpVectors(
@@ -420,10 +466,7 @@ function closedDeepest(
       b,
       (crossings[i]! + crossings[i + 1]!) / 2,
     );
-    const depth: findCollisionWitness.IDepth = closedDistance(
-      surface,
-      point,
-    );
+    const depth: findCollisionWitness.IDepth = closedDistance(surface, point);
     if (best === null || depth.separation < best.separation)
       best = { ...depth, point };
   }
@@ -476,7 +519,26 @@ function closedDistance(
   const joint: string | undefined =
     owner < 0 ? undefined : surface.label?.(owner);
   return {
-    separation: Math.abs(solidAngle / FindAutoMovieCollisionWitnessData.FOUR_PI) > 0.5 ? -nearest : nearest,
+    separation:
+      Math.abs(solidAngle / FindAutoMovieCollisionWitnessData.FOUR_PI) > 0.5
+        ? -nearest
+        : nearest,
     ...(joint === undefined ? {} : { joint }),
   };
+}
+
+interface ISearchDirection {
+  mover: string;
+  holder: string;
+  source: AutoMovieRenderInspectionGeometry.IPartSurface;
+  posed: AutoMovieRenderInspectionGeometry.ISurface;
+  solid: findCollisionWitness.ISolid;
+  allowance: findCollisionWitness.IProps["allowance"];
+  budget: findCollisionWitness.IProps["budget"];
+}
+
+interface IConvexDeepestResult {
+  point: THREE.Vector3;
+  separation: number;
+  cost: number;
 }

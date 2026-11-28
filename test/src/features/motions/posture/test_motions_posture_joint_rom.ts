@@ -4,14 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  prepareHumanJointRom
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanJointRom";
-import {
-  prepareHumanPostureProjection
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureProjection";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanJointRom } from "../../../../../packages/motions/src/posture/internal/prepareHumanJointRom";
+import { prepareHumanPostureProjection } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureProjection";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -100,11 +96,14 @@ export async function test_motions_posture_joint_rom(): Promise<void> {
 
   // 2. Into range.
   const projected: IAutoMoviePose = project(pose(body, WILD));
-  const joint = (
+  function joint(
     of: IAutoMoviePose,
     bone: AutoMovieHumanoidBone,
-  ): IAutoMovieJointPose =>
-    of.joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone)!;
+  ): IAutoMovieJointPose {
+    return of.joints.find(
+      (j: IAutoMovieJointPose): boolean => j.bone === bone,
+    )!;
+  }
   TestValidator.predicate(
     "every projected joint within its range",
     BONES.every((bone: AutoMovieHumanoidBone): boolean =>
@@ -114,14 +113,15 @@ export async function test_motions_posture_joint_rom(): Promise<void> {
 
   // 3. Idempotent.
   const twice: IAutoMoviePose = project(projected);
-  const same = (a: IAutoMoviePose, b: IAutoMoviePose): boolean =>
-    BONES.every((bone: AutoMovieHumanoidBone): boolean => {
+  function same(a: IAutoMoviePose, b: IAutoMoviePose): boolean {
+    return BONES.every((bone: AutoMovieHumanoidBone): boolean => {
       const x: number[] = angles(joint(a, bone));
       const y: number[] = angles(joint(b, bone));
       return x.every((v: number, i: number): boolean =>
         nclose(v, y[i]!, ROUNDING),
       );
     });
+  }
   TestValidator.predicate("projecting twice is once", same(twice, projected));
 
   // 4. Inside, unchanged.

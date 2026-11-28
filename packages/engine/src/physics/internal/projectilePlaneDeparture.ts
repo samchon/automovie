@@ -40,8 +40,7 @@ export function projectilePlaneDeparture(
   options: IAutoMovieProjectileFirstContact.IOptions,
   contact: IAutoMovieResolveContactEvents.IInitialContact,
 ): IAutoMovieResolveContactEvents.Departure | undefined {
-  if (options.departing !== id || !(contact.to > contact.from))
-    return undefined;
+  if (options.departing !== id || contact.to <= contact.from) return undefined;
   if (options.tail !== undefined && projectile.attitude?.kind !== "fixed")
     return undefined;
   if (projectile.drag !== undefined && contact.from < 0) return undefined;
@@ -53,7 +52,10 @@ export function projectilePlaneDeparture(
     projectileAt(projectile, contact.from).velocity,
     normal,
   );
-  const acceleration: number = AutoMovieEngineVector3.dot(projectile.gravity, normal);
+  const acceleration: number = AutoMovieEngineVector3.dot(
+    projectile.gravity,
+    normal,
+  );
   if (speed < 0 || (speed === 0 && acceleration <= 0)) return undefined;
   if (acceleration >= 0) return { kind: "no-entry" };
 
@@ -75,7 +77,7 @@ export function projectilePlaneDeparture(
   let hi: number = end;
   for (;;) {
     const seconds: number = lo + (hi - lo) / 2;
-    if (!(seconds > lo && seconds < hi)) return undefined;
+    if (seconds <= lo || seconds >= hi) return undefined;
     const gap: number = contact.at(seconds);
     if (gap !== Infinity && gap > 0) return { kind: "clearance", seconds };
     const velocity: number = AutoMovieEngineVector3.dot(

@@ -1,11 +1,8 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  headTiltClock
-} from "../../../../../packages/motions/src/everyday/internal/headTiltClock";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { headTiltClock } from "../../../../../packages/motions/src/everyday/internal/headTiltClock";
 
 /**
  * `headTiltClock` times a head tilt in thirds of its phrase, 0.9 s when
@@ -23,9 +20,9 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Duration divided into thirds gives the event times directly. The 0.6-second boundary supplies the distinct refusal.
  */
 export async function test_motions_everyday_head_tilt(): Promise<void> {
-  const read: (clock: IAutoMovieMotionClock) => number[] = (
-    clock: IAutoMovieMotionClock,
-  ): number[] => [clock.duration, clock.at("stroke"), clock.at("relax")];
+  function read(clock: IAutoMovieMotionClock): number[] {
+    return [clock.duration, clock.at("stroke"), clock.at("relax")];
+  }
   TestValidator.equals(
     "the phrases",
     [read(headTiltClock({})), read(headTiltClock({ duration: 1.5 }))],

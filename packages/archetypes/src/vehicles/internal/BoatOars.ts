@@ -1,13 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
-import { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import { BOAT_MODELS } from "../constants/BOAT_MODELS";
+import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * A rowboat's oars: their sizes from the oarlocks' span, their places in the
@@ -47,10 +49,7 @@ export namespace BoatOars {
    * Parameter span: The span between the oarlocks, metres, the boat's beam.
    * Returns: The blade's length and width, metres.
    */
-  export function blade(span: number): {
-    bladeLength: number;
-    bladeWidth: number;
-  } {
+  export function blade(span: number): IBladeResult {
     const length: number = (span / 2 + INBOARD) * RATIO;
     const oar: (typeof BOAT_MODELS.oars)[number] = BOAT_MODELS.oars.reduce(
       (
@@ -100,7 +99,7 @@ export namespace BoatOars {
    * fixed-seat rowing geometry (Small Craft Advisor, 6 February 2023) gives the
    * rig, not the arc.
    */
-  export const ARC: Readonly<{ catch: number; finish: number }> = {
+  export const ARC: Readonly<IArc> = {
     catch: 62,
     finish: 43.5,
   };
@@ -167,24 +166,28 @@ export namespace BoatOars {
     d: Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>,
   ): IGeometry {
     const span: number = d.beam!;
-    const pivot: number = d.depth! - d.draft! + AutoMovieArchetypeBoat.LOCK;
+    const pivot: number = d.depth! - d.draft! + BoatRecipe.LOCK;
     const inboard: number = span / 2 + INBOARD;
     const outboard: number = inboard * RATIO - inboard;
     const half: number = d.bladeWidth! / 2;
     const root: number = outboard - d.bladeLength!;
-    const degrees = (radians: number): number =>
-      radians / AutoMovieArchetypeUnits.DEGREE;
+    function degrees(radians: number): number {
+      return radians / AutoMovieArchetypeUnits.DEGREE;
+    }
 
     // At rest the blade's upper root corner meets the water; lifted, its lower tip corner stands at a height above it.
     const rest: number = degrees(
       Math.asin(pivot / Math.hypot(root, half)) + Math.atan2(half, root),
     );
-    const lifted = (height: number): number =>
-      rest -
-      degrees(
-        Math.asin((pivot - height) / Math.hypot(outboard, half)) -
-          Math.atan2(half, outboard),
+    function lifted(height: number): number {
+      return (
+        rest -
+        degrees(
+          Math.asin((pivot - height) / Math.hypot(outboard, half)) -
+            Math.atan2(half, outboard),
+        )
       );
+    }
     return {
       span,
       pivot,
@@ -209,7 +212,8 @@ export namespace BoatOars {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const g: IGeometry = geometry(d);
     const rest: number = g.rest * AutoMovieArchetypeUnits.DEGREE;
     for (const [side, sign] of [
@@ -222,8 +226,12 @@ export namespace BoatOars {
         -Math.sin(rest),
         0,
       );
-      const at = (s: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(pivot, AutoMovieEngineVector3.scale(out, s));
+      function at(s: number): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          pivot,
+          AutoMovieEngineVector3.scale(out, s),
+        );
+      }
       const loom: string = `oar-${side}`;
       const blade: string = `blade-${side}`;
       const grip: string = `grip-${side}`;
@@ -290,6 +298,18 @@ export namespace BoatOars {
         rides: `${side}Oar`,
       });
     }
+  }
+
+  /** The result of `blade`. */
+  export interface IBladeResult {
+    bladeLength: number;
+    bladeWidth: number;
+  }
+
+  /** The `ARC`. */
+  export interface IArc {
+    catch: number;
+    finish: number;
   }
 }
 

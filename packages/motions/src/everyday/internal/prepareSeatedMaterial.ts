@@ -137,18 +137,7 @@ export namespace prepareSeatedMaterial {
     /*
      * The separate finite backrest when the seat declares one.
      */
-    back?: {
-      /*
-       * Named receiving backrest.
-       */
-      support: IAutoMovieMotionHumanContactWindow.Support;
-      /*
-       * Signed upper-back clearance at the entry's backrest.
-       */
-      bearing(
-        posture: IAutoMovieMotionHumanPosture,
-      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
-    };
+    back?: ISeatBack;
   }
 
   /*
@@ -173,5 +162,19 @@ export namespace prepareSeatedMaterial {
           ? "use a level seat under both sides of the body"
           : "move the backrest into reach or sit upright",
     });
+  }
+
+  /** The `back` of `ISeat`. */
+  export interface ISeatBack {
+    /*
+     * Named receiving backrest.
+     */
+    support: IAutoMovieMotionHumanContactWindow.Support;
+    /*
+     * Signed upper-back clearance at the entry's backrest.
+     */
+    bearing(
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   }
 }

@@ -1,11 +1,11 @@
 import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineXpbdArticulation,
   AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdCollider,
   AutoMovieEngineXpbdJoint,
-  AutoMovieEngineXpbdWorld,
-  AutoMovieEngineXpbdArticulation,
   AutoMovieEngineXpbdSupportRows,
-  AutoMovieEnginePhysics,
+  AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
@@ -94,7 +94,9 @@ export function test_engine_physics_xpbd_directional_motor_caps(): void {
     [10, 2, 5],
     [2, 2, 2],
   ] as const) {
-    const x: number[] | null = AutoMovieEngineXpbdSupportRows.cascade(program(cap, reverse));
+    const x: number[] | null = AutoMovieEngineXpbdSupportRows.cascade(
+      program(cap, reverse),
+    );
     if (x === null) findings.push(`cascade ${cap}/${reverse} has no solution`);
     else if (
       !(Math.abs(x[3]! - expected) < PhysicalTolerance.CONVERGED) ||
@@ -112,7 +114,9 @@ export function test_engine_physics_xpbd_directional_motor_caps(): void {
    * off.
    */
   function hang(forward: number, backward: number): ILink {
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(origin());
+    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+      origin(),
+    );
     world.timestep = h;
     const base: AutoMovieEngineXpbdBody = world.createBody(false, {
       position: origin(),
@@ -163,7 +167,9 @@ export function test_engine_physics_xpbd_directional_motor_caps(): void {
     cap: number,
     reverse: number,
   ): AutoMovieEngineXpbdSupportRows.IInput {
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(origin());
+    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+      origin(),
+    );
     const floor: AutoMovieEngineXpbdCollider = world.createCollider(
       world.createBody(false, { position: origin(), rotation: identity() }),
       {
@@ -195,17 +201,19 @@ export function test_engine_physics_xpbd_directional_motor_caps(): void {
       detected: 0,
       velocityImpulse: 0,
     };
-    const row = (
+    function row(
       direction: IAutoMovieVector3,
       lower?: number,
-    ): AutoMovieEngineXpbdArticulation.IRow => ({
-      state: 1,
-      point: origin(),
-      direction,
-      ...(lower !== undefined ? { lower } : {}),
-      velocity: 0,
-      contact,
-    });
+    ): AutoMovieEngineXpbdArticulation.IRow {
+      return {
+        state: 1,
+        point: origin(),
+        direction,
+        ...(lower !== undefined ? { lower } : {}),
+        velocity: 0,
+        contact,
+      };
+    }
     return {
       k: [
         [1, 0, 0, -1],

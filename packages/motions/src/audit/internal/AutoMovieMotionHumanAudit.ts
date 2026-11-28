@@ -175,11 +175,11 @@ export namespace AutoMovieMotionHumanAudit {
  * checks' shared grid evaluated once, before any check reads them, and passed
  * to each; any other read evaluates the source directly.
  */
-const prepareFrames = (
+function prepareFrames(
   source: IAutoMovieMotionHumanAuditMotion,
   subject: string,
   rate: number,
-): IAutoMovieMotionHumanAuditMotion => {
+): IAutoMovieMotionHumanAuditMotion {
   const frames: Map<
     number,
     Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
@@ -207,4 +207,4 @@ const prepareFrames = (
       (who === subject ? frames.get(seconds) : undefined) ??
       source.bones(who, seconds),
   };
-};
+}

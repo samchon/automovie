@@ -24,6 +24,24 @@ export namespace walkFacing {
   export const BACKWARD: number = 1.58 / 1.99;
 
   /*
+   * The tagged selection of a facing, where it enters either gait route.
+   * Untagged facings predate the tag; the type gives each the other's fields
+   * as `never`, so its `yaw` tells them apart.
+   */
+  export function admit(
+    facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined,
+  ): IAutoMovieMotionHumanWalkFacing.Selection | undefined {
+    if (facing === undefined || facing.type !== undefined) return facing;
+    return facing.yaw === undefined
+      ? {
+          type: "toward",
+          toward: facing.toward,
+          ...(facing.turn === undefined ? {} : { turn: facing.turn }),
+        }
+      : { type: "yaw", yaw: facing.yaw };
+  }
+
+  /*
    * The share of its walking speed and step a walk keeps going a way it does
    * not face.
    * Parameter body: The body.
@@ -38,7 +56,7 @@ export namespace walkFacing {
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMovieMotionHumanEntryState,
     way: IShareWay,
-    facing: IAutoMovieMotionHumanWalkFacing.IFacing,
+    facing: IAutoMovieMotionHumanWalkFacing.Selection,
     longest: number,
   ): number {
     const from: IAutoMovieVector3 = {
@@ -50,7 +68,7 @@ export namespace walkFacing {
     if (Math.hypot(first.x - from.x, first.z - from.z) < 1e-6) return 1;
     const goes: number = Math.atan2(first.x - from.x, first.z - from.z);
     const faces: number =
-      "yaw" in facing
+      facing.type === "yaw"
         ? (facing.yaw * Math.PI) / 180
         : Math.atan2(facing.toward.x - from.x, facing.toward.z - from.z) +
           ((facing.turn ?? 0) * Math.PI) / 180;

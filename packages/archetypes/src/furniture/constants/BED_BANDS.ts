@@ -1,8 +1,6 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBed } from "../AutoMovieArchetypeBed";
 import { BedBandsData } from "./internal/BedBandsData";
 
@@ -12,14 +10,21 @@ import { BedBandsData } from "./internal/BedBandsData";
 export const BED_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBed.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieArchetypeBand>>
+    >
   >
 > = {
   single: {
     width: AutoMovieArchetypeBand.metres(0.9, 0.9, BedBandsData.SIZES),
     length: AutoMovieArchetypeBand.metres(1.9, 1.9, BedBandsData.SIZES),
     height: AutoMovieArchetypeBand.metres(0.39, 0.63, BedBandsData.HEIGHT),
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BedBandsData.MATTRESS, true),
+    thickness: AutoMovieArchetypeBand.metres(
+      0.15,
+      0.25,
+      BedBandsData.MATTRESS,
+      true,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       30,
@@ -32,7 +37,12 @@ export const BED_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(1.35, 1.35, BedBandsData.SIZES),
     length: AutoMovieArchetypeBand.metres(1.9, 1.9, BedBandsData.SIZES),
     height: AutoMovieArchetypeBand.metres(0.39, 0.63, BedBandsData.HEIGHT),
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BedBandsData.MATTRESS, true),
+    thickness: AutoMovieArchetypeBand.metres(
+      0.15,
+      0.25,
+      BedBandsData.MATTRESS,
+      true,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       45,
@@ -42,7 +52,12 @@ export const BED_BANDS: Readonly<
     ),
   },
   mattress: {
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BedBandsData.MATTRESS, true),
+    thickness: AutoMovieArchetypeBand.metres(
+      0.15,
+      0.25,
+      BedBandsData.MATTRESS,
+      true,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10,
@@ -62,14 +77,27 @@ export const BED_BANDS: Readonly<
       2.13,
       `${BedBandsData.GOBED}: the patient surface`,
     ),
-    overallLength: AutoMovieArchetypeBand.metres(2.394, 2.394, BedBandsData.GOBED),
-    overallWidth: AutoMovieArchetypeBand.metres(1.016, 1.016, BedBandsData.GOBED),
+    overallLength: AutoMovieArchetypeBand.metres(
+      2.394,
+      2.394,
+      BedBandsData.GOBED,
+    ),
+    overallWidth: AutoMovieArchetypeBand.metres(
+      1.016,
+      1.016,
+      BedBandsData.GOBED,
+    ),
     litter: AutoMovieArchetypeBand.metres(
       0.368,
       0.737,
       `${BedBandsData.GOBED}: the litter top's range`,
     ),
-    thickness: AutoMovieArchetypeBand.metres(0.15, 0.15, BedBandsData.ISOFLEX, true),
+    thickness: AutoMovieArchetypeBand.metres(
+      0.15,
+      0.15,
+      BedBandsData.ISOFLEX,
+      true,
+    ),
     rail: AutoMovieArchetypeBand.metres(0.22, 0.22, BedBandsData.SIDERAIL),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -149,9 +177,21 @@ export const BED_BANDS: Readonly<
     ),
   },
   bunk: {
-    width: AutoMovieArchetypeBand.metres(0.9, 0.9, `${BedBandsData.MYDAL}: the mattress`),
-    length: AutoMovieArchetypeBand.metres(2, 2, `${BedBandsData.MYDAL}: the mattress`),
-    overallLength: AutoMovieArchetypeBand.metres(2.06, 2.06, BedBandsData.MYDAL),
+    width: AutoMovieArchetypeBand.metres(
+      0.9,
+      0.9,
+      `${BedBandsData.MYDAL}: the mattress`,
+    ),
+    length: AutoMovieArchetypeBand.metres(
+      2,
+      2,
+      `${BedBandsData.MYDAL}: the mattress`,
+    ),
+    overallLength: AutoMovieArchetypeBand.metres(
+      2.06,
+      2.06,
+      BedBandsData.MYDAL,
+    ),
     overallWidth: AutoMovieArchetypeBand.metres(0.97, 0.97, BedBandsData.MYDAL),
     height: AutoMovieArchetypeBand.metres(1.57, 1.57, BedBandsData.MYDAL),
     gap: AutoMovieArchetypeBand.metres(0.91, 0.91, BedBandsData.MYDAL),

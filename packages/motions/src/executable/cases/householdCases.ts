@@ -1,9 +1,13 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanChain, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanWipe, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanWipe,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { wipe } from "../../tasks/internal/wipe";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -52,34 +56,39 @@ export function householdCases(
         travel: 0.15,
       },
     };
-    const chains: [string, IAutoMovieMotionHumanChain][] = [
+    const chains: [string, AutoMovieMotionHumanChain][] = [
       ["wipe", AutoMovieMotionHumanChain.subject("a").act("wipe", wiping)],
       [
         "drawer-wipe",
-        AutoMovieMotionHumanChain.subject("a").act("operate", drawer).act("wipe", wiping),
+        AutoMovieMotionHumanChain.subject("a")
+          .act("operate", drawer)
+          .act("wipe", wiping),
       ],
     ];
     for (const [label, chain] of chains) {
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "household",
           [{ subject: "a", body: who.body }],
           chain.node,
         );
       const segment = performance.segments("a").at(-1)!;
-      const at = (name: string): number =>
-        segment.start +
-        segment.plan.events.find((e) => e.name === name)!.share *
-          segment.plan.duration;
+      function at(name: string): number {
+        return (
+          segment.start +
+          segment.plan.events.find((e) => e.name === name)!.share *
+            segment.plan.duration
+        );
+      }
       const from: number = at("strokeStart");
       const to: number = at("strokeEnd");
-      const palm = (t: number): IAutoMovieVector3 => {
+      function palm(t: number): IAutoMovieVector3 {
         const frame = who.body.surfaces.sockets.palmRight;
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
           performance.bones("a", t).get(frame.bone)!,
         ).point;
-      };
+      }
       let height: IHouseholdCasesHeight = {
         low: Infinity,
         high: -Infinity,

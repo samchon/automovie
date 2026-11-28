@@ -4,28 +4,31 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryCameraPointTriangulationOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPointTriangulation,
+  IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { isRecoveryCameraNumericalRefusal } from "../../observation/internal/isRecoveryCameraNumericalRefusal";
 
 /*
  * Triangulate one observation pair in the first-camera, unit-baseline gauge.
  * Original 4-by-4 DLT uses calibrated rays and P1=[I|0], P2=[R|t]. An
  * unresolved third design direction, parallel ray pair, point at infinity or
- * nonfinite divided coordinate returns null. A finite point behind a camera
- * remains explicitly nonpositive. Invalid or overflowing matrix actions and SVD
- * nonconvergence throw. This algebraic point is fitting evidence, not an
- * independently observed surface.
+ * infinite divided coordinate returns null. A finite point behind a camera
+ * remains explicitly nonpositive. Inverse calibration, pose and SVD retain
+ * their own errors. An overflowing forward projection transfers no point.
  */
 export function triangulateRecoveryCameraPoint(
-  firstPoint: Parameters<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[0],
-  secondPoint: Parameters<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[1],
-  first: Parameters<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[2],
-  second: Parameters<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[3],
-  pose: Parameters<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[4],
-  minimumDesignRatio: Parameters<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[5],
-  maxSweeps: Parameters<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[6],
-): ReturnType<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation> {
+  firstPoint: readonly [number, number],
+  secondPoint: readonly [number, number],
+  first: IAutoMovieRecoveryCameraChartCreation.IResult,
+  second: IAutoMovieRecoveryCameraChartCreation.IResult,
+  pose: IAutoMovieRecoveryCameraPointTriangulation.IPose,
+  minimumDesignRatio: number,
+  maxSweeps: number,
+): IAutoMovieRecoveryCameraPointTriangulation.IResult {
   const ray1: [number, number, number] = AutoMovieEngineMatrix3.apply(
     first.inverse,
     [...firstPoint, 1],
@@ -58,13 +61,12 @@ export function triangulateRecoveryCameraPoint(
       ray2[1] * t[2]! - t[1]!,
     ],
   ];
-  const factors: ReturnType<
-    typeof AutoMovieEngineMath.decomposeSingularMatrix
-  > = AutoMovieEngineMath.decomposeSingularMatrix(rows, {
-    maxEntries: 16,
-    maxSweeps,
-    orthogonalityTolerance: 1e-12,
-  });
+  const factors: IAutoMovieSingularDecomposition =
+    AutoMovieEngineMath.decomposeSingularMatrix(rows, {
+      maxEntries: 16,
+      maxSweeps,
+      orthogonalityTolerance: 1e-12,
+    });
   const ratio: number = factors.singularValues[2]! / factors.singularValues[0]!;
   if (factors.singularValues[0] === 0 || ratio < minimumDesignRatio)
     return null;
@@ -75,6 +77,9 @@ export function triangulateRecoveryCameraPoint(
     homogeneous[1]! / homogeneous[3]!,
     homogeneous[2]! / homogeneous[3]!,
   ];
+  // A near-zero homogeneous weight overflows the point it divides. Test it
+  // before the rotation, whose Engine action refuses an infinite product.
+  if (point.some(isInfinite) || point[2] === 0) return null;
   const rotated: [number, number, number] = AutoMovieEngineMatrix3.apply(
     r,
     point,
@@ -84,22 +89,16 @@ export function triangulateRecoveryCameraPoint(
     rotated[1] + t[1]!,
     rotated[2] + t[2]!,
   ];
-  // A near-zero homogeneous weight overflows the point it divides.
-  if (
-    !point.every(Number.isFinite) ||
-    !inSecond.every(Number.isFinite) ||
-    point[2] === 0 ||
-    inSecond[2] === 0
-  )
-    return null;
-  const projection1: [number, number, number] = AutoMovieEngineMatrix3.apply(
+  if (inSecond.some(isInfinite) || inSecond[2] === 0) return null;
+  const projection1: [number, number, number] | null = projectCalibratedPoint(
     first.matrix,
     [point[0] / point[2], point[1] / point[2], 1],
   );
-  const projection2: [number, number, number] = AutoMovieEngineMatrix3.apply(
+  const projection2: [number, number, number] | null = projectCalibratedPoint(
     second.matrix,
     [inSecond[0] / inSecond[2], inSecond[1] / inSecond[2], 1],
   );
+  if (projection1 === null || projection2 === null) return null;
   const firstReprojectionPx: number = Math.hypot(
     projection1[0] - firstPoint[0],
     projection1[1] - firstPoint[1],
@@ -108,10 +107,8 @@ export function triangulateRecoveryCameraPoint(
     projection2[0] - secondPoint[0],
     projection2[1] - secondPoint[1],
   );
-  if (
-    !Number.isFinite(firstReprojectionPx) ||
-    !Number.isFinite(secondReprojectionPx)
-  )
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+  if (firstReprojectionPx === Infinity || secondReprojectionPx === Infinity)
     return null;
   return {
     point,
@@ -122,6 +119,25 @@ export function triangulateRecoveryCameraPoint(
     firstReprojectionPx,
     secondReprojectionPx,
   };
+}
+
+/* A point at infinity has no triangulated position. */
+// Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+function isInfinite(value: number): boolean {
+  return Math.abs(value) === Infinity;
+}
+
+/* Finite calibration can overflow the forward action, which leaves no image evidence. */
+function projectCalibratedPoint(
+  matrix: readonly number[],
+  vector: readonly number[],
+): [number, number, number] | null {
+  try {
+    return AutoMovieEngineMatrix3.apply(matrix, vector);
+  } catch (error: unknown) {
+    if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+    return null;
+  }
 }
 
 /*
@@ -146,7 +162,8 @@ function measureParallax(
   );
   const norm1: number = Math.hypot(...first);
   const norm2: number = Math.hypot(...backward);
-  if (!(norm1 > 0) || !(norm2 > 0) || norm1 === Infinity || norm2 === Infinity)
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+  if (norm1 <= 0 || norm2 <= 0 || norm1 === Infinity || norm2 === Infinity)
     return null;
   const unit1: IAutoMovieVector3 = {
     x: first[0] / norm1,
@@ -160,6 +177,6 @@ function measureParallax(
   };
   const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(unit1, unit2);
   const sine: number = Math.hypot(cross.x, cross.y, cross.z);
-  if (!(sine > PARALLEL_RAY_RESOLUTION)) return null;
+  if (sine <= PARALLEL_RAY_RESOLUTION) return null;
   return Math.atan2(sine, AutoMovieEngineVector3.dot(unit1, unit2));
 }

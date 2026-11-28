@@ -30,23 +30,18 @@ export namespace AutoMovieRecoveryChartSurface {
    * Fit one observed orientable disk with four ordered boundary paths in
    * millimetres. Paths include shared endpoint indices, in bottom, right, top
    * and left order with increasing chart parameters. Supply a complete shared
-   * boundary authority or let the owner fit each path. Report numerical fit
-   * and map qualifications independently.
+   * boundary authority or let the owner fit each path. Report numerical fit and
+   * map qualifications independently.
    */
   export function fit(
-    input: Parameters<IAutoMovieRecoveryChartSurface.Fit>[0],
-  ): ReturnType<IAutoMovieRecoveryChartSurface.Fit> {
+    input: IAutoMovieRecoveryChartSurface.IFitInput,
+  ): IAutoMovieRecoveryChartSurface.IFitResult {
     const curves: IAutoMoviePolylineFit[] = [],
       registrations: number[][] = [],
       partitions: number[][] = [];
     for (let side: number = 0; side < 4; side++) {
       const ids: readonly number[] = input.sides[side]!,
-        accepted: {
-          span: number;
-          first: number;
-          last: number;
-          parameters: readonly number[];
-        }[] = [];
+        accepted: IFitAcceptedItem[] = [];
       if (
         ids.length < 2 ||
         ids.some(
@@ -86,7 +81,7 @@ export namespace AutoMovieRecoveryChartSurface {
             (x: number, k: number): number => x - points[i]![k]!,
           );
         const denominator: number = Math.hypot(...a) * Math.hypot(...b);
-        if (!(denominator > 0))
+        if (denominator <= 0)
           throw new Error(
             "A private boundary path has a collapsed observation edge",
           );
@@ -150,8 +145,7 @@ export namespace AutoMovieRecoveryChartSurface {
       registrations.push(values);
       partitions.push(knots);
     }
-    const fixed: Map<number, { vertex: number; u: number; v: number }> =
-      new Map();
+    const fixed: Map<number, IFitFixedEntry> = new Map();
     input.sides.forEach((ids: readonly number[], side: number): void =>
       ids.forEach((vertex: number, i: number): void => {
         const value: number = registrations[side]![i]!,
@@ -163,8 +157,7 @@ export namespace AutoMovieRecoveryChartSurface {
                 : side === 2
                   ? [value, 1]
                   : [0, value];
-        const previous: { vertex: number; u: number; v: number } | undefined =
-          fixed.get(vertex);
+        const previous: IFitPrevious | undefined = fixed.get(vertex);
         if (previous && (previous.u !== pair[0] || previous.v !== pair[1]))
           throw new Error("Boundary paths disagree at a private chart corner");
         fixed.set(vertex, { vertex, u: pair[0], v: pair[1] });
@@ -184,10 +177,8 @@ export namespace AutoMovieRecoveryChartSurface {
     const maximumRows: number = input.maxObservationRows ?? 250_000,
       maximumRefinements: number = input.maxRefinements ?? 4;
     if (maximumRows < 49 || maximumRefinements < 0)
-      throw new Error(
-        "Finite area-observation and refinement budgets are required",
-      );
-    const fitted: ReturnType<IAutoMovieRecoveryChartLeafFit.Operation> = L({
+      throw new Error("Area-observation and refinement budgets are required");
+    const fitted: IAutoMovieRecoveryChartLeafFit.Result = L({
       name: input.name,
       verticesMm: input.verticesMm,
       triangles: input.triangles,
@@ -215,5 +206,24 @@ export namespace AutoMovieRecoveryChartSurface {
       },
       continuity: "C0-only",
     };
+  }
+
+  interface IFitAcceptedItem {
+    span: number;
+    first: number;
+    last: number;
+    parameters: readonly number[];
+  }
+
+  interface IFitFixedEntry {
+    vertex: number;
+    u: number;
+    v: number;
+  }
+
+  interface IFitPrevious {
+    vertex: number;
+    u: number;
+    v: number;
   }
 }

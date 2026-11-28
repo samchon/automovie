@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { interpolateTrianglePoint } from "../../math/internal/interpolateTrianglePoint";
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { boundConvexSeparation } from "./boundConvexSeparation";
 import { boundProjectionSeparation } from "./boundProjectionSeparation";
 import { boundTriangleAttachmentContact } from "./boundTriangleAttachmentContact";
@@ -56,8 +57,8 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * that combined proof and not positive separation. Without metadata a fan
  * touching its root is simply unproved.
  *
- * Compilation throws for a malformed or empty index buffer, a nonfinite
- * position or an unrepresentable Float32 coordinate. Every
+ * Compilation throws for a malformed or empty index buffer or an
+ * unrepresentable Float32 coordinate. Every
  * visited box, with its up to three axis projections, spends one budget unit,
  * and every tested support, triangle, normal triple, projection axis and edge
  * pair spends one more before its work. Exhaustion and malformed input throw by
@@ -76,18 +77,12 @@ export function createMeshSeparationQuery(
 ): IAutoMovieMeshSeparationQuery {
   const indices: number[] = triangleIndicesOf(mesh, "Mesh separation");
   if (indices.length === 0)
-    throw new Error(
-      "Mesh separation requires a nonempty finite resident surface.",
-    );
-  for (const value of mesh.positions)
-    if (!Number.isFinite(value))
-      throw new Error(
-        "Mesh separation needs finite represented resident vertices.",
-      );
-  const represent = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    representation === "float32"
+    throw new Error("Mesh separation requires a nonempty resident surface.");
+  function represent(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return representation === "float32"
       ? { x: Math.fround(p.x), y: Math.fround(p.y), z: Math.fround(p.z) }
       : { ...p };
+  }
   const triangles: IResidentTriangle[] = [];
   for (let at: number = 0; at < indices.length; at += 3) {
     // A loop, not a callback, so the query's closure never captures `mesh`.
@@ -101,9 +96,7 @@ export function createMeshSeparationQuery(
     const vertices: IAutoMovieVector3[] = reference.map(represent);
     // Float32 rounding of a finite binary64 coordinate can overflow.
     if (representation === "float32" && !vertices.every(finiteVertex))
-      throw new Error(
-        "Mesh separation needs finite represented resident vertices.",
-      );
+      throw new Error("Mesh separation needs represented resident vertices.");
     const low: number[] = AXES.map((axis: "x" | "y" | "z"): number =>
       Math.min(vertices[0]![axis], vertices[1]![axis], vertices[2]![axis]),
     );
@@ -131,52 +124,34 @@ export function createMeshSeparationQuery(
     buildMeshQueryHierarchy(triangles);
   // One walk serves both operations; `refute` only ends it once the decision
   // is settled, so the two never compute certification differently.
-  const walk = (
+  function walk(
     vertices: readonly IAutoMovieVector3[],
     options: IAutoMovieMeshSeparationOptions,
     refute: boolean,
-  ): IAutoMovieMeshSeparationResult => {
-    let finiteRun: boolean = vertices.length >= 1;
-    for (let index: number = 0; finiteRun && index < vertices.length; index++)
-      finiteRun = finiteVertex(vertices[index]);
-    if (!finiteRun)
+  ): IAutoMovieMeshSeparationResult {
+    if (vertices.length === 0)
+      throw new Error("Mesh separation needs a nonempty query vertex run.");
+    const clearance: number = options.clearance;
+    if (clearance < 0)
       throw new Error(
-        "Mesh separation needs a nonempty finite query vertex run.",
+        "Mesh separation needs a nonnegative requested clearance.",
       );
-    const clearance: number | undefined = options?.clearance;
-    if (
-      options === undefined ||
-      options === null ||
-      clearance === undefined ||
-      !Number.isFinite(clearance) ||
-      clearance < 0
-    )
-      throw new Error(
-        "Mesh separation needs a nonnegative finite requested clearance.",
-      );
-    if (
-      options.budget === undefined ||
-      options.budget === null ||
-      !Number.isSafeInteger(options.budget.remaining) ||
-      options.budget.remaining < 0
-    )
-      throw new Error(
-        "Mesh separation needs a nonnegative safe-integer shared budget.",
-      );
+    if (options.budget.remaining < 0)
+      throw new Error("Mesh separation needs a nonnegative shared budget.");
     // Any positive represented lower bound suffices for strict-zero admission.
     // MIN_VALUE is the first such value, not a spatial tolerance or gap reduction.
     const sufficient: number = clearance === 0 ? Number.MIN_VALUE : clearance;
     let lowerBound: number = sufficient;
     let triangle: number = -1;
     let examined: number = 0;
-    const spend = (): void => {
+    function spend(): void {
       if (options.budget.remaining === 0)
         throw new Error(
           "Mesh separation exhausted its shared geometry budget.",
         );
       options.budget.remaining--;
       examined++;
-    };
+    }
     const allowed: Set<number> = new Set();
     const attachmentCaps: IAutoMovieMeshAttachmentCap[] = [];
     if (options.attachment !== undefined) {
@@ -241,9 +216,9 @@ export function createMeshSeparationQuery(
         attachmentCaps.push({ triangle: id, cap: proof.cap });
       }
     }
-    const visit = (
+    function visit(
       node: IAutoMovieMeshQueryHierarchy<IResidentTriangle>,
-    ): void => {
+    ): void {
       if (refute && lowerBound < sufficient) return;
       spend();
       // Along a coordinate axis the two opposite corners give the complete
@@ -261,7 +236,7 @@ export function createMeshSeparationQuery(
         // already proves the captured target cannot lower that global minimum.
         if (gap > 0 && gap >= clearance) return;
       }
-      if ("triangles" in node) {
+      if (node.type === "leaf") {
         for (const t of node.triangles) {
           if (allowed.has(t.id)) continue;
           spend();
@@ -284,7 +259,7 @@ export function createMeshSeparationQuery(
         visit(node.left);
         visit(node.right);
       }
-    };
+    }
     visit(root);
     return {
       certified: lowerBound > 0 && lowerBound >= clearance,
@@ -293,7 +268,7 @@ export function createMeshSeparationQuery(
       examined,
       attachmentCaps,
     };
-  };
+  }
   return Object.assign(
     (
       vertices: readonly IAutoMovieVector3[],
@@ -353,11 +328,13 @@ const UNIT_AXES: readonly IAutoMovieVector3[] = [
 ];
 
 /*
- * Whether a run slot holds a vector with three finite coordinates.
+ * Whether a Float32-represented vertex stays finite. Detects overflow of this
+ * code's own rounding, not an invalid input.
  */
-const finiteVertex = (p: IAutoMovieVector3 | undefined | null): boolean =>
-  p !== undefined &&
-  p !== null &&
-  Number.isFinite(p.x) &&
-  Number.isFinite(p.y) &&
-  Number.isFinite(p.z);
+function finiteVertex(p: IAutoMovieVector3): boolean {
+  return !(
+    overflowsBinary64(p.x) ||
+    overflowsBinary64(p.y) ||
+    overflowsBinary64(p.z)
+  );
+}

@@ -1,12 +1,15 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryCameraEstimateCreationOperation,
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairEstimate,
-  IAutoMovieRecoveryCameraPoseSelectionOperation,
-  IAutoMovieRecoveryCameraResidualsScoreOperation,
-  IAutoMovieRecoveryEpipolarConsensusFittingOperation,
-  IAutoMovieRecoveryEpipolarErrorsMeasurementOperation,
-  IAutoMovieRecoveryHomographyConsensusFittingOperation,
+  IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryCameraPoseSelection,
+  IAutoMovieRecoveryCameraResidualsScore,
+  IAutoMovieRecoveryEpipolarConsensusFitting,
+  IAutoMovieRecoveryEpipolarErrorsMeasurement,
+  IAutoMovieRecoveryHomographyConsensusFitting,
+  IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,12 +29,15 @@ import { isRecoveryCameraNumericalRefusal } from "./isRecoveryCameraNumericalRef
  * performed.
  */
 export function createRecoveryCameraEstimate(
-  input: Parameters<IAutoMovieRecoveryCameraEstimateCreationOperation.Operation>[0],
-  features: Parameters<IAutoMovieRecoveryCameraEstimateCreationOperation.Operation>[1],
-  matches: Parameters<IAutoMovieRecoveryCameraEstimateCreationOperation.Operation>[2],
-  charts: Parameters<IAutoMovieRecoveryCameraEstimateCreationOperation.Operation>[3],
-  checkpoint: Parameters<IAutoMovieRecoveryCameraEstimateCreationOperation.Operation>[4],
-): ReturnType<IAutoMovieRecoveryCameraEstimateCreationOperation.Operation> {
+  input: IAutoMovieRecoveryCameraPairInput,
+  features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
+  matches: IAutoMovieRecoveryImageFeaturesMatching.IResult,
+  charts: [
+    IAutoMovieRecoveryCameraChartCreation.IResult,
+    IAutoMovieRecoveryCameraChartCreation.IResult,
+  ],
+  checkpoint: (phase: string, completed: number, total: number) => void,
+): IAutoMovieRecoveryCameraPairEstimate {
   const identity: Pick<
     IAutoMovieRecoveryCameraPairEstimate.IObservations,
     "schema" | "objectId" | "cohort"
@@ -94,7 +100,7 @@ export function createRecoveryCameraEstimate(
   if (matches.length < 8)
     return {
       ...identity,
-      status: "refused",
+      success: false,
       refusalReasons: ["insufficient-appearance-matches"],
       ...observations,
       consensus: null,
@@ -109,7 +115,7 @@ export function createRecoveryCameraEstimate(
   );
   const p: typeof input.policy = input.policy,
     b: typeof input.budget = input.budget;
-  const epipolar: ReturnType<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation> =
+  const epipolar: IAutoMovieRecoveryEpipolarConsensusFitting.IResult =
     fitRecoveryEpipolarConsensus(
       first,
       second,
@@ -174,8 +180,7 @@ export function createRecoveryCameraEstimate(
   const inlierSecond: [number, number][] = indices.map(
     (at: number): [number, number] => second[at]!,
   );
-  let pose: ReturnType<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation> | null =
-    null;
+  let pose: IAutoMovieRecoveryCameraPoseSelection.IResult | null = null;
   checkpoint("camera-qualification", 0, 1);
   if (epipolar.matrix !== null && indices.length >= 8) {
     try {
@@ -210,9 +215,9 @@ export function createRecoveryCameraEstimate(
         pose.medianParallaxRadians < p.minimumParallaxRadians
       )
         refusalReasons.push("low-parallax");
-      const allErrors: ReturnType<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation> =
+      const allErrors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
         measureRecoveryEpipolarErrors(pose.fundamental, first, second);
-      const actualScore: ReturnType<IAutoMovieRecoveryCameraResidualsScoreOperation.Operation> =
+      const actualScore: IAutoMovieRecoveryCameraResidualsScore.IResult =
         scoreRecoveryCameraResiduals(
           allErrors.map(
             (error: (typeof allErrors)[number]): number | null =>
@@ -233,7 +238,7 @@ export function createRecoveryCameraEstimate(
         refusalReasons.push("undefined-final-epipolar-lines");
       // Retain every finite final inlier error, including errors above the policy
       // limits. Applying those limits here would conceal the failing tail.
-      const statistics: ReturnType<IAutoMovieRecoveryCameraResidualsScoreOperation.Operation> =
+      const statistics: IAutoMovieRecoveryCameraResidualsScore.IResult =
         scoreRecoveryCameraResiduals(
           indices.map(
             (at: number): number | null =>
@@ -279,7 +284,7 @@ export function createRecoveryCameraEstimate(
     consensus.inlierImageHullFractions = [fractions[0]!, fractions[1]!];
   } else refusalReasons.push("insufficient-calibrated-support");
   if (indices.length >= 4) {
-    const homography: ReturnType<IAutoMovieRecoveryHomographyConsensusFittingOperation.Operation> =
+    const homography: IAutoMovieRecoveryHomographyConsensusFitting.IResult =
       fitRecoveryHomographyConsensus(
         inlierFirst,
         inlierSecond,
@@ -312,7 +317,7 @@ export function createRecoveryCameraEstimate(
   if (firstRefusal === undefined && pose !== null)
     result = {
       ...identity,
-      status: "accepted-relative-pose",
+      success: true,
       refusalReasons: [],
       ...observations,
       consensus,
@@ -327,7 +332,7 @@ export function createRecoveryCameraEstimate(
   else
     result = {
       ...identity,
-      status: "refused",
+      success: false,
       refusalReasons: [
         firstRefusal ?? "unresolved-final-pose",
         ...otherRefusals,

@@ -3,9 +3,10 @@ import type {
   IAutoMovieCaptureLayout,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderRasterSheet, AutoMovieRenderCapture } from "@automovie/render";
+import { AutoMovieRenderRasterSheet } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planCaptureLayout } from "../../../../packages/render/src/capture/internal/planCaptureLayout";
 import { throwsError } from "../internal/throwsError";
 
 /**
@@ -50,18 +51,13 @@ const READER: IAutoMovieCaptureBudget = {
  * @evidence contracts/development/common.md#meaningful-documentation Landscape, portrait, grouped, elongated and small stills check sheet capacity and scale. Filled-sheet pixels and long captions exercise the layout's actual output sizes.
  */
 export function test_capture_layout_budget(): void {
-  const layout: (
-    width: number,
-    height: number,
-    count: number,
-    group?: number,
-  ) => IAutoMovieCaptureLayout = (
+  function layout(
     width: number,
     height: number,
     count: number,
     group: number = 1,
-  ): IAutoMovieCaptureLayout =>
-    AutoMovieRenderCapture.planLayout({
+  ): IAutoMovieCaptureLayout {
+    return planCaptureLayout({
       width,
       height,
       count,
@@ -69,10 +65,8 @@ export function test_capture_layout_budget(): void {
       budget: READER,
       captions: [],
     });
-  const within: (title: string, sheet: IAutoMovieCaptureLayout) => void = (
-    title: string,
-    sheet: IAutoMovieCaptureLayout,
-  ): void => {
+  }
+  function within(title: string, sheet: IAutoMovieCaptureLayout): void {
     TestValidator.predicate(
       `${title}: the sheet is within the longest edge`,
       sheet.columns * sheet.cell.width <= READER.longest &&
@@ -86,7 +80,7 @@ export function test_capture_layout_budget(): void {
       `${title}: a sheet holds its cells`,
       sheet.columns * sheet.rows >= sheet.perSheet,
     );
-  };
+  }
 
   // 1. Landscape.
   const wide: IAutoMovieCaptureLayout = layout(1280, 720, 50);
@@ -175,10 +169,9 @@ export function test_capture_layout_budget(): void {
   for (let index: number = 0; index < wide.perSheet; index++)
     sheet.add(still, "f30 1.000s");
   const filled: IAutoMovieRasterImage = sheet.finish();
-  const red: (x: number, y: number) => number = (
-    x: number,
-    y: number,
-  ): number => filled.pixels[(y * filled.width + x) * 4]!;
+  function red(x: number, y: number): number {
+    return filled.pixels[(y * filled.width + x) * 4]!;
+  }
   TestValidator.equals(
     "the filled sheet stays within the longest edge",
     [
@@ -197,7 +190,7 @@ export function test_capture_layout_budget(): void {
   // 9. Long captions wrap and the strip grows, still within the budget.
   const long: string =
     "f8 0.250s r toeoff1 three-quarter-back@ortho@follow depth neighbours hero_arm not drawn";
-  const captioned: IAutoMovieCaptureLayout = AutoMovieRenderCapture.planLayout({
+  const captioned: IAutoMovieCaptureLayout = planCaptureLayout({
     width: 1280,
     height: 720,
     count: 50,

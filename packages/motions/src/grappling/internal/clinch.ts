@@ -25,13 +25,13 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -159,7 +159,10 @@ export namespace clinch {
     return {
       point: AutoMovieEngineVector3.add(
         placed.point,
-        AutoMovieEngineVector3.scale(left, across * body.measure.shoulderHalfWidth),
+        AutoMovieEngineVector3.scale(
+          left,
+          across * body.measure.shoulderHalfWidth,
+        ),
       ),
       normal: placed.normal,
     };
@@ -198,10 +201,11 @@ export namespace clinch {
     /*
      * The partner's bones at an action second, read as the partner is shown.
      */
-    const partnerAt = (
+    function partnerAt(
       seconds: number,
-    ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =>
-      partner.bones(context.start + seconds, requested);
+    ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
+      return partner.bones(context.start + seconds, requested);
+    }
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       context.params.manner,
@@ -237,8 +241,8 @@ export namespace clinch {
       partner.body,
       requested,
     );
-    const arm = (side: AutoMovieHumanSide) =>
-      AutoMovieMotionHumanArm.visit({
+    function arm(side: AutoMovieHumanSide) {
+      return AutoMovieMotionHumanArm.visit({
         body,
         clock,
         side,
@@ -305,6 +309,7 @@ export namespace clinch {
           );
         },
       });
+    }
     const under = context.params.under;
     function entryBase(): IAutoMovieMotionHumanActionPlan {
       // The entry (tsukuri): the fulcrum brought under the partner's region,
@@ -313,11 +318,11 @@ export namespace clinch {
       // only (a fulcrum already below the region is not raised) and across
       // the floor, so the fulcrum stands under the body it turns.
       if (under === undefined) return base;
-      const point = (
+      function point(
         who: IAutoMovieMotionHumanBody,
         posture: IAutoMovieMotionHumanPosture,
         region: AutoMovieHumanoidRegion,
-      ): IAutoMovieVector3 => {
+      ): IAutoMovieVector3 {
         const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
           who.surfaces.regions[region];
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
@@ -330,7 +335,7 @@ export namespace clinch {
             new Set<AutoMovieHumanoidBone>([frame.bone]),
           ).get(frame.bone)!,
         );
-      };
+      }
       // The fulcrum goes across to the region and down to the partner's centre
       // of mass, under it, as the thrower's hips go below the thrown body's
       // in a hip or shoulder throw (Kano, Kodokan Judo, 1986).
@@ -386,13 +391,12 @@ export namespace clinch {
         },
       };
     }
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: entryBase(),
-        clock,
-        contact: "stroke",
-        primitives: [arm("left"), arm("right")],
-      });
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: entryBase(),
+      clock,
+      contact: "stroke",
+      primitives: [arm("left"), arm("right")],
+    });
     return composed;
   }
 }

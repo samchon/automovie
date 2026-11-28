@@ -81,3 +81,4 @@ The caller retains the supplied output buffer and the kernel returns only numeri
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Capacity is at least three scalars per stencil vertex so final XYZ controls all fit.
+

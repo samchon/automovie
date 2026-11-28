@@ -168,8 +168,9 @@ export namespace HumanContactWindow {
       throw new Error(
         `A plan of ${props.duration} s holds fewer than the four samples a toe's velocity is extrapolated from`,
       );
-    const seconds = (sample: number): number =>
-      Math.min(props.duration, sample / RATE);
+    function seconds(sample: number): number {
+      return Math.min(props.duration, sample / RATE);
+    }
     const kept: IAutoMovieMotionHumanContactWindow[] = props.windows.filter(
       (w: IAutoMovieMotionHumanContactWindow): boolean =>
         !(
@@ -466,16 +467,23 @@ export namespace HumanContactWindow {
       );
       const eydt: number = negexp(y * dt);
       offsetX = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(offsetX, AutoMovieEngineVector3.scale(j1, dt)),
+        AutoMovieEngineVector3.add(
+          offsetX,
+          AutoMovieEngineVector3.scale(j1, dt),
+        ),
         eydt,
       );
       offsetV = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(offsetV, AutoMovieEngineVector3.scale(j1, y * dt)),
+        AutoMovieEngineVector3.subtract(
+          offsetV,
+          AutoMovieEngineVector3.scale(j1, y * dt),
+        ),
         eydt,
       );
       position = AutoMovieEngineVector3.add(lock ? point : input, offsetX);
 
-      const unlock: boolean = lock && AutoMovieEngineVector3.distance(point, input) > UNLOCK;
+      const unlock: boolean =
+        lock && AutoMovieEngineVector3.distance(point, input) > UNLOCK;
       if (!state && inputState) {
         lock = true;
         // contact_point.y = foot_height: the floor beneath the lock.
@@ -483,11 +491,17 @@ export namespace HumanContactWindow {
           ...position,
           y: floor === undefined ? input.y : floor(position),
         };
-        offsetX = AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.add(input, offsetX), point);
+        offsetX = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(input, offsetX),
+          point,
+        );
         offsetV = AutoMovieEngineVector3.add(inputVelocity, offsetV);
       } else if ((lock && state && !inputState) || unlock) {
         lock = false;
-        offsetX = AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.add(point, offsetX), input);
+        offsetX = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(point, offsetX),
+          input,
+        );
         offsetV = AutoMovieEngineVector3.subtract(offsetV, inputVelocity);
       }
       state = inputState;

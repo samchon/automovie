@@ -14,9 +14,6 @@ import { IAutoMovieVector3, IAutoMovieYawPitch } from "@automovie/interface";
  * is periodic modulo 360 degrees. Finite coordinates are uniformly rescaled
  * when differences overflow or heading rotation risks overflow or subnormal
  * precision loss; angles depend on direction rather than distance.
- *
- * A non-finite coordinate or facing throws an error naming the field, such as
- * `aimYawPitch to.z must be finite, but was Infinity`.
  * Parameter from: Eye or lens position in world metres.
  * Parameter to: Target position in world metres.
  * Parameter facingDeg: Actor heading about +Y in degrees; 0 faces +Z and 90 faces

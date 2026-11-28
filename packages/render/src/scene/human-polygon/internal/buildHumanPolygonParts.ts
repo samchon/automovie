@@ -26,11 +26,14 @@ export function buildHumanPolygonParts(
     breadth?: THREE.Vector3,
     topPole?: [number, number, number],
   ) => THREE.Group,
-): { headObject: THREE.Group; headMesh: THREE.Mesh; headBox: THREE.Box3 } {
-  const three = (value: IAutoMovieVector3): THREE.Vector3 =>
-    new THREE.Vector3(value.x, value.y, value.z);
+): IBuildHumanPolygonPartsResult {
+  function three(value: IAutoMovieVector3): THREE.Vector3 {
+    return new THREE.Vector3(value.x, value.y, value.z);
+  }
   let headObject: THREE.Group | undefined;
-  for (const module of AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(output.bones)) {
+  for (const module of AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(
+    output.bones,
+  )) {
     const group: THREE.Group = add(
       boneAt(module.bone),
       module.rings.map(
@@ -60,4 +63,10 @@ export function buildHumanPolygonParts(
   headMesh.geometry.computeBoundingBox();
   const headBox: THREE.Box3 = headMesh.geometry.boundingBox!;
   return { headObject, headMesh, headBox };
+}
+
+interface IBuildHumanPolygonPartsResult {
+  headObject: THREE.Group;
+  headMesh: THREE.Mesh;
+  headBox: THREE.Box3;
 }

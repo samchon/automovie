@@ -1,10 +1,10 @@
-import type { AutoMovieArchetypeLacrosseCrosse } from "../AutoMovieArchetypeLacrosseCrosse";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeLacrosseCrosse } from "../AutoMovieArchetypeLacrosseCrosse";
 import { StickBuild } from "./StickBuild";
-
 
 /*
  * A lacrosse crosse with a mesh pocket, scoop and shaft grip.
@@ -29,8 +29,9 @@ export function createLacrosseCrosse(
   const {
     builder,
     d,
-  }: ReturnType<typeof StickBuild.draw<AutoMovieArchetypeLacrosseCrosse.Affordance>> =
-    StickBuild.draw("lacrosse", params, seed);
+  }: ReturnType<
+    typeof StickBuild.draw<AutoMovieArchetypeLacrosseCrosse.Affordance>
+  > = StickBuild.draw("lacrosse", params, seed);
   const length: number = d.length!;
   const head: number = d.head!;
   const width: number = d.width!;
@@ -39,14 +40,14 @@ export function createLacrosseCrosse(
   const section: number = 0.007;
   const pocketDepth: number = 0.045;
   const net: IAutoMovieVector3 = v(0, head / 2, -pocketDepth);
-  const rim = (step: number): IAutoMovieVector3 => {
+  function rim(step: number): IAutoMovieVector3 {
     const angle: number = (2 * Math.PI * step) / 12;
     return v(
       (width / 2 + section) * Math.sin(angle),
       section + ((head - section) * (1 + Math.cos(angle))) / 2,
       0,
     );
-  };
+  }
   builder.rod("shaft", depth / 2, v(0, head, 0), v(0, length, 0), {
     color: "#28323d",
   });

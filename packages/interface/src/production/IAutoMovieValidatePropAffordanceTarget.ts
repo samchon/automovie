@@ -38,13 +38,15 @@ export namespace IAutoMovieValidatePropAffordanceTarget {
      * Exactly one is required; the validator does not rebuild or filter this
      * caller-supplied match set.
      */
-    matches: readonly {
-      /**
-       * Borrowed matched prop specification whose model affordances are
-       * searched by id; the wrapper preserves the caller's registry-match
-       * representation.
-       */
-      value: IAutoMoviePropSpec;
-    }[];
+    matches: readonly IPropsMatch[];
   };
+
+  /** One element of `matches` of `IProps`. */
+  export interface IPropsMatch {
+    /**
+     * Borrowed matched prop specification whose model affordances are searched
+     * by id; the wrapper preserves the caller's registry-match representation.
+     */
+    value: IAutoMoviePropSpec;
+  }
 }

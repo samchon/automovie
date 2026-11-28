@@ -66,8 +66,9 @@ export namespace AquaticEdgeExit {
 
     // The swimmer faces into the deck from the water. Their left hand is on
     // the negative side of the edge's transverse axis.
-    const on = (back: number, side: number): IAutoMovieVector3 =>
-      AquaticEdge.at(edge, -back, side, 0);
+    function on(back: number, side: number): IAutoMovieVector3 {
+      return AquaticEdge.at(edge, -back, side, 0);
+    }
     const palms: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: on(PALM_BACK, -PALM_SIDE),
       right: on(PALM_BACK, PALM_SIDE),
@@ -127,30 +128,30 @@ export namespace AquaticEdgeExit {
       y: 0.05,
       z: 0,
     });
-    const kneesOf = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3 => {
+    function kneesOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const posed = markers(posture);
       return AutoMovieEngineVector3.lerp(
         posed.get("leftLowerLeg")!.worldPosition,
         posed.get("rightLowerLeg")!.worldPosition,
         0.5,
       );
-    };
-    const shift = (
+    }
+    function shift(
       posture: IAutoMovieMotionHumanPosture,
       point: IAutoMovieVector3,
       to: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanPosture =>
-      AquaticPosture.translate(
+    ): IAutoMovieMotionHumanPosture {
+      return AquaticPosture.translate(
         posture,
         AutoMovieEngineVector3.add(
           posture.root,
           AutoMovieEngineVector3.subtract(to, point),
         ),
       );
-    const hipsOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      markers(posture).get("hips")!.worldPosition;
+    }
+    function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+      return markers(posture).get("hips")!.worldPosition;
+    }
     const firstKnee: IAutoMovieVector3 = kneesOf(
       shift(press, hipsOf(press), pressed),
     );
@@ -251,10 +252,10 @@ export namespace AquaticEdgeExit {
 
     // The feet arrive at their standing sockets before the plant opens and
     // retain those places as the hips finish rising.
-    const landFeet = (
+    function landFeet(
       posture: IAutoMovieMotionHumanPosture,
       progress: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const shown = feet(posture);
       const settled: boolean = progress >= 1;
       const transfer: number =
@@ -284,16 +285,16 @@ export namespace AquaticEdgeExit {
           );
       }
       return { ...posture, limbs };
-    };
-    const arms = (
+    }
+    function arms(
       u: number,
       posture?: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanPosture["limbs"] => {
+    ): IAutoMovieMotionHumanPosture["limbs"] {
       const reach: number = Math.min(1, u / PLACE);
-      const aim = (
+      function aim(
         side: AutoMovieHumanSide,
         target: IAutoMovieHumanLimbGoal,
-      ): IAutoMovieHumanLimbGoal => {
+      ): IAutoMovieHumanLimbGoal {
         // The hand can roll about its palm once the body transfers forward
         // toward the raised knees. Keep the wider pad contact during the press.
         const frame = u > PRESS ? { ...target, limits: undefined } : target;
@@ -308,12 +309,12 @@ export namespace AquaticEdgeExit {
                 ),
               ),
             );
-      };
+      }
       return {
         leftArm: aim("left", left(reach)),
         rightArm: aim("right", right(reach)),
       };
-    };
+    }
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration: DURATION,
       contacts,
@@ -325,31 +326,34 @@ export namespace AquaticEdgeExit {
       ],
       posture: (seconds: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, seconds / DURATION));
-        const plant = (
+        function plant(
           posture: IAutoMovieMotionHumanPosture,
-        ): IAutoMovieMotionHumanPosture =>
-          u < STANCE_PREP
+        ): IAutoMovieMotionHumanPosture {
+          return u < STANCE_PREP
             ? posture
             : landFeet(
                 posture,
                 Math.min(1, (u - STANCE_PREP) / (STANCE - STANCE_PREP)),
               );
+        }
         if (u >= KNEE) {
           const shaped = rise((u - KNEE) / (1 - KNEE));
           if (seconds > LET_GO * DURATION) return plant(shaped);
           if (seconds === LET_GO * DURATION) {
             const shown = armRest(shaped);
-            const neutral = (
+            function neutral(
               side: AutoMovieHumanSide,
-            ): IAutoMovieHumanLimbGoal => ({
-              point: shown.get(side === "left" ? "leftHand" : "rightHand")!
-                .worldPosition,
-              rotation: shown.get(side === "left" ? "leftHand" : "rightHand")!
-                .worldRotation,
-              bend: shown.get(
-                side === "left" ? "leftLowerArm" : "rightLowerArm",
-              )!.worldPosition,
-            });
+            ): IAutoMovieHumanLimbGoal {
+              return {
+                point: shown.get(side === "left" ? "leftHand" : "rightHand")!
+                  .worldPosition,
+                rotation: shown.get(side === "left" ? "leftHand" : "rightHand")!
+                  .worldRotation,
+                bend: shown.get(
+                  side === "left" ? "leftLowerArm" : "rightLowerArm",
+                )!.worldPosition,
+              };
+            }
             return plant({
               ...shaped,
               limbs: { leftArm: neutral("left"), rightArm: neutral("right") },
@@ -482,10 +486,12 @@ export namespace AquaticEdgeExit {
         lateral,
       ),
     );
-    const pad = (region: "thumbPad" | "indexPad" | "littlePad") => ({
-      contact: HumanHand.offset(body, side, region, "flat").point,
-      bound: 0.01,
-    });
+    function pad(region: "thumbPad" | "indexPad" | "littlePad") {
+      return {
+        contact: HumanHand.offset(body, side, region, "flat").point,
+        bound: 0.01,
+      };
+    }
     const limits = [pad("thumbPad"), pad("indexPad"), pad("littlePad")];
     return (reach: number): IAutoMovieHumanLimbGoal => {
       const lift: number = LIFT * (1 - reach);

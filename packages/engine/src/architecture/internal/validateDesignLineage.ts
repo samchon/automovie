@@ -12,10 +12,10 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { appendGraphCycles } from "../../validation/internal/appendGraphCycles";
 import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
 import { validateDeclaredReferences } from "../../validation/internal/validateDeclaredReferences";
 import { validateDesignLineageDerived } from "./validateDesignLineageDerived";
 
@@ -61,7 +61,8 @@ export function validateDesignLineage(
   props: IAutoMovieValidateDesignLineage.IProps,
 ): IAutoMovieValidation {
   const lineage: IAutoMovieDesignLineage = props.lineage;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (lineage.version !== 1)
@@ -398,13 +399,10 @@ export function validateDesignLineage(
  * repeat that one defect as an ordering complaint. A cycle terminates because
  * each phase is entered once.
  */
-const phasesBefore: (
+function phasesBefore(
   phasesById: ReadonlyMap<string, IAutoMovieDesignPhase>,
   phase: string,
-) => Set<string> = (
-  phasesById: ReadonlyMap<string, IAutoMovieDesignPhase>,
-  phase: string,
-): Set<string> => {
+): Set<string> {
   const before: Set<string> = new Set();
   const queue: string[] = [...(phasesById.get(phase)?.requires ?? [])];
   for (let index: number = 0; index < queue.length; ++index) {
@@ -415,4 +413,4 @@ const phasesBefore: (
     if (next !== undefined) queue.push(...next.requires);
   }
   return before;
-};
+}

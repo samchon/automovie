@@ -71,15 +71,24 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
 
     const released: number = source.start + launch.seconds;
     const specified: number | undefined = context.params.intercept;
+    const sphereHands: boolean =
+      specified !== undefined &&
+      launch.sphere !== undefined &&
+      context.params.glove === undefined &&
+      context.params.hands !== "one";
     const model: IAutoMovieMotionHumanPropReader["prop"] = reader.prop;
-    const centre = (frame: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-      HumanBall.placed(model, (): IAutoMovieRigidTransform => frame, "ball")
-        .centre;
+    function centre(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
+      return HumanBall.placed(
+        model,
+        (): IAutoMovieRigidTransform => frame,
+        "ball",
+      ).centre;
+    }
     let interception: catchObject.IInterception | undefined;
     let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
     if (specified !== undefined) {
       const at: number = released + specified;
-      if (!(specified > 0) || !(at > context.start))
+      if (specified <= 0 || at <= context.start)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "intercept",
@@ -103,7 +112,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
         expected,
         centre(approach.before),
       );
-      if (!(AutoMovieEngineVector3.length(movement) > 0))
+      if (AutoMovieEngineVector3.length(movement) <= 0)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "intercept",
@@ -113,6 +122,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
         });
       interception = {
         contact: at - context.start,
+        ...(sphereHands ? { sphereHands: true } : {}),
         speed: AutoMovieEngineVector3.scale(movement, 1 / (at - previous)),
         before: (seconds: number): IAutoMovieVector3 =>
           seconds >= at - context.start
@@ -128,7 +138,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     if (
       contact === undefined ||
       released < source.entryTime ||
-      !(context.start + contact > released)
+      context.start + contact <= released
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -166,14 +176,24 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
       context.params.glove === undefined
         ? plan.events.find((event): boolean => event.name === "prepare")?.share
         : undefined;
+    // The fitted sphere hands are tangent at contact, so closure checks the
+    // palms and every digit at that instant.
+    const reception: IAutoMovieMotionPropHold.Reception | undefined =
+      sphereHands ? "palms" : undefined;
     const capture: NonNullable<IAutoMovieMotionPropHold["capture"]> = {
       launch,
       ...(prepare === undefined
         ? {}
-        : { handContactFrom: context.start + prepare * plan.duration }),
+        : {
+            handContactFrom: sphereHands
+              ? placedAt
+              : context.start + prepare * plan.duration,
+          }),
+      ...(reception === undefined ? {} : { reception }),
       matches: (frame: IAutoMovieRigidTransform): boolean =>
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(centre(frame), expected)) <=
-        flightParity,
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(centre(frame), expected),
+        ) <= flightParity,
     };
     if (!capture.matches(approached?.frame ?? reader.frame(placedAt)))
       throw new AutoMovieMotionHumanRefusal({

@@ -27,9 +27,9 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * non-zero, which validation enforces, and need not be unit length.
  * Returns: The cell's volume in cubic metres, or `null`.
  */
-export const drawingCellVolume = (
+export function drawingCellVolume(
   planes: readonly IAutoMovieHalfSpacePlane[],
-): number | null => {
+): number | null {
   // Normalized so a plane's offset is a true distance, and deduplicated
   // because a repeated half-space would stand a second cone on a face that
   // exists once and inflate the solid by that whole face.
@@ -87,13 +87,13 @@ export const drawingCellVolume = (
   let closure: IAutoMovieVector3 = AutoMovieEngineVector3.create();
   let facing: number = 0;
   for (const plane of scaled) {
-    const basis: { right: IAutoMovieVector3; up: IAutoMovieVector3 } =
-      faceBasis(plane.normal);
+    const basis: IDrawingCellVolumeBasis = faceBasis(plane.normal);
     const flattened: IAutoMovieVector3[] = vertices
       .filter(
         (vertex: IAutoMovieVector3): boolean =>
-          Math.abs(AutoMovieEngineVector3.dot(plane.normal, vertex) - plane.offset) <=
-          ON_PLANE_TOLERANCE,
+          Math.abs(
+            AutoMovieEngineVector3.dot(plane.normal, vertex) - plane.offset,
+          ) <= ON_PLANE_TOLERANCE,
       )
       .map(
         (vertex: IAutoMovieVector3): IAutoMovieVector3 => ({
@@ -118,12 +118,16 @@ export const drawingCellVolume = (
       AutoMovieEngineVector3.dot(plane.normal, center) - plane.offset,
     );
     volume += (area * height) / 3;
-    closure = AutoMovieEngineVector3.add(closure, AutoMovieEngineVector3.scale(plane.normal, area));
+    closure = AutoMovieEngineVector3.add(
+      closure,
+      AutoMovieEngineVector3.scale(plane.normal, area),
+    );
     facing += area;
   }
-  if (AutoMovieEngineVector3.length(closure) > facing * ON_PLANE_TOLERANCE) return null;
+  if (AutoMovieEngineVector3.length(closure) > facing * ON_PLANE_TOLERANCE)
+    return null;
   return volume;
-};
+}
 
 /*
  * Distance in metres within which a corner counts as on or inside a plane.
@@ -138,9 +142,7 @@ const SINGULAR_DETERMINANT: number = 1e-9;
 /*
  * Two unit axes spanning the plane whose unit normal is given.
  */
-const faceBasis = (
-  normal: IAutoMovieVector3,
-): { right: IAutoMovieVector3; up: IAutoMovieVector3 } => {
+function faceBasis(normal: IAutoMovieVector3): IFaceBasisResult {
   const seed: IAutoMovieVector3 =
     Math.abs(normal.x) < 0.9
       ? AutoMovieEngineVector3.create(1, 0, 0)
@@ -149,21 +151,30 @@ const faceBasis = (
     AutoMovieEngineVector3.cross(seed, normal),
   );
   return { right, up: AutoMovieEngineVector3.cross(normal, right) };
-};
+}
 
 /*
  * The one point three planes share, or `null` when two are parallel.
  */
-const intersectPlanes = (
+function intersectPlanes(
   first: IUnitPlane,
   second: IUnitPlane,
   third: IUnitPlane,
-): IAutoMovieVector3 | null => {
-  const cross23: IAutoMovieVector3 = AutoMovieEngineVector3.cross(second.normal, third.normal);
+): IAutoMovieVector3 | null {
+  const cross23: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    second.normal,
+    third.normal,
+  );
   const determinant: number = AutoMovieEngineVector3.dot(first.normal, cross23);
   if (Math.abs(determinant) <= SINGULAR_DETERMINANT) return null;
-  const cross31: IAutoMovieVector3 = AutoMovieEngineVector3.cross(third.normal, first.normal);
-  const cross12: IAutoMovieVector3 = AutoMovieEngineVector3.cross(first.normal, second.normal);
+  const cross31: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    third.normal,
+    first.normal,
+  );
+  const cross12: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    first.normal,
+    second.normal,
+  );
   return AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -174,7 +185,7 @@ const intersectPlanes = (
     ),
     1 / determinant,
   );
-};
+}
 
 /*
  * A half-space restated with a unit normal, so its offset is a distance.
@@ -182,4 +193,14 @@ const intersectPlanes = (
 interface IUnitPlane {
   normal: IAutoMovieVector3;
   offset: number;
+}
+
+interface IDrawingCellVolumeBasis {
+  right: IAutoMovieVector3;
+  up: IAutoMovieVector3;
+}
+
+interface IFaceBasisResult {
+  right: IAutoMovieVector3;
+  up: IAutoMovieVector3;
 }

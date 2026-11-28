@@ -16,10 +16,10 @@ export function tapDanceFlights(
   keys: Record<AutoMovieHumanSide, readonly tapDanceFlights.IKey[]>,
   end: number,
 ): tapDanceFlights.IFlight[] {
-  const spans = (
+  function spans(
     list: readonly tapDanceFlights.IKey[],
-  ): tapDanceFlights.IFlight[] =>
-    list
+  ): tapDanceFlights.IFlight[] {
+    return list
       .filter((k: tapDanceFlights.IKey): boolean => k.bears)
       .map(
         (k: tapDanceFlights.IKey): tapDanceFlights.IFlight => ({
@@ -27,6 +27,7 @@ export function tapDanceFlights(
           to: Math.min(end, k.leave),
         }),
       );
+  }
   const borne: tapDanceFlights.IFlight[] = [
     ...spans(keys.left),
     ...spans(keys.right),
@@ -84,7 +85,10 @@ export namespace tapDanceFlights {
         const u: number = (t - f.from) / (f.to - f.from);
         const span: number = f.to - f.from;
         return (
-          4 * ((AutoMovieEngineGravity.STANDARD * span * span) / 8) * u * (1 - u)
+          4 *
+          ((AutoMovieEngineGravity.STANDARD * span * span) / 8) *
+          u *
+          (1 - u)
         );
       }
     return 0;

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -199,10 +202,14 @@ export namespace handOver {
       shared.giverAt.point,
       handshake.arm(body, side, shoulder).limit,
     );
-    const leaned: (share: number) => IAutoMovieMotionHumanPosture = (
-      share: number,
-    ): IAutoMovieMotionHumanPosture =>
-      HumanSeatedReach.posed(body, held, lean.joints, lean.share * share);
+    function leaned(share: number): IAutoMovieMotionHumanPosture {
+      return HumanSeatedReach.posed(
+        body,
+        held,
+        lean.joints,
+        lean.share * share,
+      );
+    }
 
     // The giver's path: out to the offer, a hold, then home or back.
     const out: IAutoMovieMotionHumanPrehension.ITransport =
@@ -287,12 +294,12 @@ export namespace handOver {
         carried.lower,
         offered.lower,
       );
-    const between: (share: number) => IAutoMovieHumanLimbReference = (
-      share: number,
-    ): IAutoMovieHumanLimbReference => ({
-      upper: upper(share),
-      lower: lower(share),
-    });
+    function between(share: number): IAutoMovieHumanLimbReference {
+      return {
+        upper: upper(share),
+        lower: lower(share),
+      };
+    }
     const openAt: ReturnType<typeof HumanPrehension.prepareShape> | undefined =
       opens
         ? HumanPrehension.prepareShape(
@@ -315,9 +322,7 @@ export namespace handOver {
     // turn between them its arm meets with the prop upright
     // (`HumanHandoverUpright`). Every original yaw callback re-reads its raw
     // transport, digits, direct body and all complete other goals.
-    const frameAt: (seconds: number) => HumanHandoverUpright.IFrame = (
-      seconds: number,
-    ): HumanHandoverUpright.IFrame => {
+    function frameAt(seconds: number): HumanHandoverUpright.IFrame {
       const t: number = Math.min(duration, Math.max(0, seconds));
       let wrist: IAutoMovieVector3;
       let rotation: IAutoMovieQuaternion;
@@ -364,12 +369,15 @@ export namespace handOver {
         rotation: (yaw: number): IAutoMovieQuaternion =>
           t <= shared.offer
             ? AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+                AutoMovieEngineQuaternion.fromAxisAngle(
+                  { x: 0, y: 1, z: 0 },
+                  yaw,
+                ),
                 rotation,
               )
             : rotation,
       };
-    };
+    }
     const turn: (seconds: number) => number = HumanHandover.upright(
       body,
       side,

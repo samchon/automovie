@@ -10,8 +10,9 @@ import { TestValidator } from "@nestia/e2e";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieRecoveryCurveConversion.convertCurve` changes a cubic's basis over each span's
- * phase width h: the Hermite derivatives are 3(B1 − B0)/h and 3(B3 − B2)/h.
+ * `AutoMovieRecoveryCurveConversion.convertCurve` changes a cubic's basis over
+ * each span's phase width h: the Hermite derivatives are 3(B1 − B0)/h and 3(B3
+ * − B2)/h.
  *
  * The oracle is the polynomial p(s) = (s², s³, 2s) on s ∈ [0, 2], one span of
  * width 2. Its Bernstein controls in t = s/2 are B0 = (0,0,0), B1 = (0,0,4/3),
@@ -45,13 +46,13 @@ export function test_recovery_curves_convert_curve(): void {
       ],
     ],
   };
-  const v: (p: readonly number[]) => IAutoMovieVector3 = (
-    p: readonly number[],
-  ): IAutoMovieVector3 => ({
-    x: p[0]!,
-    y: p[1]!,
-    z: p[2]!,
-  });
+  function v(p: readonly number[]): IAutoMovieVector3 {
+    return {
+      x: p[0]!,
+      y: p[1]!,
+      z: p[2]!,
+    };
+  }
   const hermite: IAutoMovieRecoveryHermiteCurve =
     AutoMovieRecoveryCurveConversion.convertCurve(bezier, "hermite");
   const span: IAutoMovieRecoveryHermiteSpan = hermite.spans[0]!;

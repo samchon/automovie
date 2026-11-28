@@ -1,132 +1,128 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMirrorData } from "./internal/AutoMovieArchetypeMirrorData";
 
 /** Constructs the mirror archetype from its recipe. */
 export namespace AutoMovieArchetypeMirror {
-/**
- * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the
- * floor.
- *
- * A wall mirror is one of Bobrick's standard sizes, given or drawn from the
- * seed; it hangs in the `XY` plane with the wall at `z = 0` behind it and its
- * face toward `+Z`, the bottom of its reflecting surface at the standard's
- * height. A standing mirror stands on the floor at the origin, its panel
- * upright facing `+Z` on two feet running front to back. `face` is the
- * reflecting surface, a surface a person stands before and looks into, its `+Y`
- * out of the glass.
- *
- * @param params The kind, a wall mirror's size and any dimension the author
- *   fixes.
- * @param seed The seed that draws a wall mirror's size when it is not given and
- *   every dimension left free inside its band; absent, the first size and the
- *   middle of each band.
- * @returns The mirror.
- * @throws {AutoMovieArchetypeRefusal} For a size Bobrick does not list or one
- *   named for a standing mirror, a fixed dimension outside its band, or one
- *   only another kind has.
- */
-export function create(
-  params: AutoMovieArchetypeMirror.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeMirror.Affordance, AutoMovieArchetypeMirror.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension>(
-      "mirror",
-      AutoMovieArchetypeMirror.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypeMirror.Kind = ArchetypeDraw.choice(
-    "mirror",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeMirror.KINDS,
-  );
-  const size: {
-    name: AutoMovieArchetypeMirror.Size | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeMirror.Size>(
-    "size",
-    params.size,
-    AutoMovieArchetypeMirror.SIZES[kind],
-  );
-  const d: Partial<Record<AutoMovieArchetypeMirror.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeMirror.BANDS[kind], AutoMovieArchetypeMirror.BANDS),
-    ...size.figures,
-  };
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the
+   * floor.
+   *
+   * A wall mirror is one of Bobrick's standard sizes, given or drawn from the
+   * seed; it hangs in the `XY` plane with the wall at `z = 0` behind it and its
+   * face toward `+Z`, the bottom of its reflecting surface at the standard's
+   * height. A standing mirror stands on the floor at the origin, its panel
+   * upright facing `+Z` on two feet running front to back. `face` is the
+   * reflecting surface, a surface a person stands before and looks into, its `+Y`
+   * out of the glass.
+   *
+   * @param params The kind, a wall mirror's size and any dimension the author
+   *   fixes.
+   * @param seed The seed that draws a wall mirror's size when it is not given and
+   *   every dimension left free inside its band; absent, the first size and the
+   *   middle of each band.
+   * @returns The mirror.
+   * @throws {AutoMovieArchetypeRefusal} For a size Bobrick does not list or one
+   *   named for a standing mirror, a fixed dimension outside its band, or one
+   *   only another kind has.
+   */
+  export function create(
+    params: AutoMovieArchetypeMirror.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeMirror.Affordance,
     AutoMovieArchetypeMirror.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name:
-      size.name === undefined ? "standing mirror" : `wall mirror ${size.name}`,
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const width: number = d.width!;
-  const height: number = d.height!;
-  let centre: ReturnType<typeof v>;
-  if (kind === "wall") {
-    const frame: number = d.frame!;
-    const offset: number = d.offset!;
-    const bottom: number = d.bottom!;
-    centre = v(0, bottom + height / 2, offset);
-    builder.box(
-      "frame",
-      v(width + 2 * frame, height + 2 * frame, offset),
-      v(0, bottom + height / 2, offset / 2),
-      { color: "#b9bec4" },
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension>(
+        "mirror",
+        AutoMovieArchetypeMirror.UNITS,
+        seed,
+        params,
+      );
+    const kind: AutoMovieArchetypeMirror.Kind = params.kind;
+    const size: ICreateSize = draw.model<AutoMovieArchetypeMirror.Size>(
+      "size",
+      params.size,
+      AutoMovieArchetypeMirror.SIZES[kind],
     );
-  } else {
-    const E: typeof ESTIMATES = ESTIMATES;
-    const panel: number = height - E.foot;
-    centre = v(0, E.foot + panel / 2, E.panel / 2);
-    builder.box(
-      "panel",
-      v(width, panel, E.panel),
-      v(0, E.foot + panel / 2, 0),
-      {
-        color: "#a9825a",
-      },
-    );
-    for (const [id, sign] of [
-      ["foot-left", 1],
-      ["foot-right", -1],
-    ] as const)
+    const d: Partial<Record<AutoMovieArchetypeMirror.Dimension, number>> = {
+      ...draw.dimensions(
+        AutoMovieArchetypeMirror.BANDS[kind],
+        AutoMovieArchetypeMirror.BANDS,
+      ),
+      ...size.figures,
+    };
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeMirror.Affordance,
+      AutoMovieArchetypeMirror.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name:
+        size.name === undefined
+          ? "standing mirror"
+          : `wall mirror ${size.name}`,
+      draw,
+    });
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const width: number = d.width!;
+    const height: number = d.height!;
+    let centre: ReturnType<typeof v>;
+    if (kind === "wall") {
+      const frame: number = d.frame!;
+      const offset: number = d.offset!;
+      const bottom: number = d.bottom!;
+      centre = v(0, bottom + height / 2, offset);
       builder.box(
-        id,
-        v(E.panel, E.foot, d.depth!),
-        v((sign * (width - E.panel)) / 2, E.foot / 2, 0),
+        "frame",
+        v(width + 2 * frame, height + 2 * frame, offset),
+        v(0, bottom + height / 2, offset / 2),
+        { color: "#b9bec4" },
+      );
+    } else {
+      const E: typeof ESTIMATES = ESTIMATES;
+      const panel: number = height - E.foot;
+      centre = v(0, E.foot + panel / 2, E.panel / 2);
+      builder.box(
+        "panel",
+        v(width, panel, E.panel),
+        v(0, E.foot + panel / 2, 0),
         {
           color: "#a9825a",
         },
       );
+      for (const [id, sign] of [
+        ["foot-left", 1],
+        ["foot-right", -1],
+      ] as const)
+        builder.box(
+          id,
+          v(E.panel, E.foot, d.depth!),
+          v((sign * (width - E.panel)) / 2, E.foot / 2, 0),
+          {
+            color: "#a9825a",
+          },
+        );
+    }
+    builder.affordance({
+      id: "face",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.facing(centre, v(0, 0, 1), v(1, 0, 0)),
+      extent: null,
+      width,
+      depth: kind === "wall" ? height : height - ESTIMATES.foot,
+    });
+    return builder.build(d.mass!);
   }
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(centre, v(0, 0, 1), v(1, 0, 0)),
-    extent: null,
-    width,
-    depth: kind === "wall" ? height : height - ESTIMATES.foot,
-  });
-  return builder.build(d.mass!);
-}
 
   /** The kinds of mirror. */
   export type Kind = "wall" | "cheval";
@@ -134,31 +130,28 @@ export function create(
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["wall", "cheval"];
 
+  /**
+   * The read size names each kind selects from in `SIZES`, `never` for a kind
+   * without read sizes.
+   */
+  export interface IKindSizes {
+    wall: "18x30" | "18x36" | "24x30" | "24x36" | "24x48" | "24x60" | "24x72";
+    cheval: never;
+  }
+
   /** A wall mirror's standard sizes, inches width by height: Bobrick B-290's. */
-  export type Size =
-    | "18x30"
-    | "18x36"
-    | "24x30"
-    | "24x36"
-    | "24x48"
-    | "24x60"
-    | "24x72";
+  export type Size = IKindSizes[Kind];
 
   /**
    * Each kind's standard sizes with the reflecting surface's width and height
    * each gives, metres, the default first: Bobrick B-290's for a wall mirror; a
    * standing mirror has one read model.
    */
-  export const SIZES: Readonly<
-    Partial<
-      Record<
-        Kind,
-        Readonly<
-          Partial<Record<Size, Readonly<Partial<Record<Dimension, number>>>>>
-        >
-      >
-    >
-  > = {
+  export const SIZES: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
+    >;
+  }> = {
     wall: {
       "18x30": {
         width: 18 * AutoMovieArchetypeUnits.INCH,
@@ -234,15 +227,22 @@ export function create(
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which mirror. */
-    kind: Kind;
+    kind: K;
 
     /**
      * A wall mirror's standard size; drawn from the seed when absent. A
      * standing mirror has none.
      */
-    size?: Size;
+    size?: IKindSizes[K];
 
     /** The model's id, unique in a scene; `mirror` when absent. */
     id?: string;
@@ -301,6 +301,13 @@ export function create(
       ),
     },
   };
+
+  interface ICreateSize {
+    name: AutoMovieArchetypeMirror.Size | undefined;
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>
+    >;
+  }
 }
 
 /*
@@ -308,7 +315,12 @@ export function create(
  * reads and no band declares: `panel`, a standing mirror's frame thickness;
  * `foot`, its feet's height.
  */
-const ESTIMATES: Readonly<{ panel: number; foot: number }> = {
+const ESTIMATES: Readonly<IEstimates> = {
   panel: 0.03,
   foot: 0.04,
 };
+
+interface IEstimates {
+  panel: number;
+  foot: number;
+}

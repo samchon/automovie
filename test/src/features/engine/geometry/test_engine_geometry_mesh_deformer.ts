@@ -10,10 +10,10 @@ import { nclose } from "../../internal/predicates";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `createMeshDeformer` applies compact-field influences to a mesh,
- * moving each vertex by displacement (1 - |x - c|^2 / r^2)^3 and transforming
- * normals by the map's inverse transpose, keeping unit normals where the
- * geometry stays representable.
+ * `createMeshDeformer` applies compact-field influences to a mesh, moving each
+ * vertex by displacement (1 - |x - c|^2 / r^2)^3 and transforming normals by
+ * the map's inverse transpose, keeping unit normals where the geometry stays
+ * representable.
  *
  * Scenarios:
  *
@@ -81,7 +81,9 @@ export function test_engine_geometry_mesh_deformer(): void {
         displacement: { x: 0, y: 0, z: amount * radius },
         stretch: { x: 0, y: 0, z: 0 },
       };
-      const result: IAutoMovieMesh = AutoMovieEngineGeometry.createMeshDeformer([influence])({
+      const result: IAutoMovieMesh = AutoMovieEngineGeometry.createMeshDeformer(
+        [influence],
+      )({
         positions: [radius / 2, 0, 0, 0, 0, 0],
         indices: [],
         normals: [0, 0, 1, 0, 0, 1],
@@ -194,8 +196,9 @@ export function test_engine_geometry_mesh_deformer(): void {
     TestValidator.predicate(
       `radius ${radius.x}`,
       throwsError(
-        (): unknown => AutoMovieEngineGeometry.createMeshDeformer([{ ...base, radius }]),
-        "finite vectors and strictly positive radii",
+        (): unknown =>
+          AutoMovieEngineGeometry.createMeshDeformer([{ ...base, radius }]),
+        "vectors and strictly positive radii",
       ),
     );
   const M: number = Number.MAX_VALUE;

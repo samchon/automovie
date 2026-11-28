@@ -37,3 +37,4 @@ The value is the smallest axial depth in the shared metre frame among covering p
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The value is the greatest axial depth in the same frame. The difference from minimum gives the envelope span.
+

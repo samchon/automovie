@@ -23,8 +23,7 @@ export function travelMotion(
 ): IAutoMovieMotion {
   if (cycles < 1) throw new Error("travel cycles must be a positive integer");
   const duration: number = cycles * base.duration;
-  if (duration <= 0)
-    throw new Error("travel duration must be finite and positive");
+  if (duration <= 0) throw new Error("travel duration must be positive");
 
   const keyframes: IAutoMovieKeyframe[] = [];
   for (let c: number = 0; c < cycles; ++c) {
@@ -47,7 +46,7 @@ export function travelMotion(
         keyframes.length > 0 &&
         globalT <= keyframes[keyframes.length - 1]!.time
       )
-        throw new Error("travel keyframe times must advance finitely");
+        throw new Error("travel keyframe times must advance");
       const baseRoot: IAutoMovieTransform | null = k.pose.root;
       // The base root (a bob or sway) lives in the model frame; under a
       // facing turn it must rotate with the body before the world travel is
@@ -55,7 +54,10 @@ export function travelMotion(
       const baseTranslation: IAutoMovieVector3 | undefined =
         facing === undefined || baseRoot === null
           ? baseRoot?.translation
-          : AutoMovieEngineQuaternion.rotateVector(facing, baseRoot.translation);
+          : AutoMovieEngineQuaternion.rotateVector(
+              facing,
+              baseRoot.translation,
+            );
       const translation: IAutoMovieVector3 = {
         x: (baseTranslation?.x ?? 0) + velocity.x * globalT,
         y: (baseTranslation?.y ?? 0) + velocity.y * globalT,

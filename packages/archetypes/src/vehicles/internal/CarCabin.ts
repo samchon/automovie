@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
-import { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
 import { CarBody } from "./CarBody";
+import { CarRecipe } from "./CarRecipe";
 
 /*
  * A car's cabin: its doors with their windows and openings, its seats with
@@ -39,7 +38,8 @@ export namespace CarCabin {
     }
 
     // The van's sliding door, behind the bulkhead on the kerb side.
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const kerb: number = -l.side;
     const width: number = l.d.sideDoorWidth!;
     const height: number = l.d.sideDoorHeight!;
@@ -120,9 +120,7 @@ export namespace CarCabin {
         AutoMovieEngineVector3.create(
           0,
           l.surface,
-          l.door -
-            AutoMovieArchetypeCar.REAR_DOOR +
-            AutoMovieArchetypeCar.REAR_SGRP,
+          l.door - CarRecipe.REAR_DOOR + CarRecipe.REAR_SGRP,
         ),
         l.d.width! - 0.3,
       );
@@ -142,7 +140,8 @@ export namespace CarCabin {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const d: Readonly<
       Partial<Record<AutoMovieArchetypeCar.Dimension, number>>
     > = l.d;
@@ -153,14 +152,23 @@ export namespace CarCabin {
     builder.rod(
       "steering-rim",
       d.steeringDiameter! / 2,
-      AutoMovieEngineVector3.subtract(hub, AutoMovieEngineVector3.scale(axis, 0.015)),
-      AutoMovieEngineVector3.add(hub, AutoMovieEngineVector3.scale(axis, 0.015)),
+      AutoMovieEngineVector3.subtract(
+        hub,
+        AutoMovieEngineVector3.scale(axis, 0.015),
+      ),
+      AutoMovieEngineVector3.add(
+        hub,
+        AutoMovieEngineVector3.scale(axis, 0.015),
+      ),
       { color: DARK },
     );
     builder.rod(
       "steering-column",
       0.02,
-      AutoMovieEngineVector3.subtract(hub, AutoMovieEngineVector3.scale(axis, 0.3)),
+      AutoMovieEngineVector3.subtract(
+        hub,
+        AutoMovieEngineVector3.scale(axis, 0.3),
+      ),
       hub,
       { color: GREY },
     );
@@ -220,9 +228,9 @@ export namespace CarCabin {
     // Share the accelerator heel's longitudinal station in the front row.
     // The floor never travels, so these points bind no part.
     for (const [id, x] of [
-      ["driverLeftRest", sx + AutoMovieArchetypeCar.FOOT],
-      ["passengerLeftRest", -sx + AutoMovieArchetypeCar.FOOT],
-      ["passengerRightRest", -sx - AutoMovieArchetypeCar.FOOT],
+      ["driverLeftRest", sx + CarRecipe.FOOT],
+      ["passengerLeftRest", -sx + CarRecipe.FOOT],
+      ["passengerRightRest", -sx - CarRecipe.FOOT],
     ] as const)
       builder.affordance({
         id,
@@ -234,11 +242,7 @@ export namespace CarCabin {
     // The accelerator on the pedal plane at the ball of foot under the right foot; its plate faces the sole, out of the plane toward the seat.
     const slope: number = l.pedal * AutoMovieArchetypeUnits.DEGREE;
     const sole: IAutoMovieVector3 = v(0, Math.cos(slope), -Math.sin(slope));
-    const at: IAutoMovieVector3 = v(
-      sx - AutoMovieArchetypeCar.FOOT,
-      l.ball.y,
-      l.ball.z,
-    );
+    const at: IAutoMovieVector3 = v(sx - CarRecipe.FOOT, l.ball.y, l.ball.z);
     builder.box("pedal-accelerator", v(0.05, 0.01, 0.08), at, {
       color: DARK,
       rotation: AutoMovieArchetypeFrame.facing(at, sole, v(1, 0, 0)).rotation,
@@ -247,7 +251,10 @@ export namespace CarCabin {
       id: "accelerator",
       kind: "pedal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(sole, 0.005)),
+        AutoMovieEngineVector3.add(
+          at,
+          AutoMovieEngineVector3.scale(sole, 0.005),
+        ),
         sole,
         v(1, 0, 0),
       ),
@@ -330,14 +337,14 @@ function door(
   );
   const handle: IAutoMovieVector3 = v(
     x + sign * 0.03,
-    l.belt - AutoMovieArchetypeCar.HANDLE.drop,
-    end + AutoMovieArchetypeCar.HANDLE.aft,
+    l.belt - CarRecipe.HANDLE.drop,
+    end + CarRecipe.HANDLE.aft,
   );
   builder.rod(
     `door-handle-${PART[role]}`,
     0.01,
-    v(handle.x, handle.y, handle.z + AutoMovieArchetypeCar.HANDLE.length / 2),
-    v(handle.x, handle.y, handle.z - AutoMovieArchetypeCar.HANDLE.length / 2),
+    v(handle.x, handle.y, handle.z + CarRecipe.HANDLE.length / 2),
+    v(handle.x, handle.y, handle.z - CarRecipe.HANDLE.length / 2),
     { color: METAL },
   );
   if (pillar)
@@ -368,7 +375,7 @@ function door(
     extent: null,
     grip: "hook",
     aperture: 0.02,
-    length: AutoMovieArchetypeCar.HANDLE.length,
+    length: CarRecipe.HANDLE.length,
     rides: `${role}Door`,
   });
   builder.affordance({
@@ -466,7 +473,11 @@ function seat(
   builder.box(
     `cushion-${name}`,
     AutoMovieEngineVector3.create(width, 0.12, depth),
-    AutoMovieEngineVector3.create(reference.x, reference.y - 0.06, rear + depth / 2),
+    AutoMovieEngineVector3.create(
+      reference.x,
+      reference.y - 0.06,
+      rear + depth / 2,
+    ),
     { color: CLOTH, density: 0.2 },
   );
   builder.box(

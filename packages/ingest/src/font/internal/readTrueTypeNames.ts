@@ -23,7 +23,7 @@ export function readTrueTypeNames(
   const count: number = reader.u16(2, "name header");
   const strings: number = reader.u16(4, "name header");
   reader.require(6, count * 12, "name records");
-  const best: Map<number, { rank: number; text: string }> = new Map();
+  const best: Map<number, IReadTrueTypeNamesBestEntry> = new Map();
   for (let index: number = 0; index < count; ++index) {
     const record: number = 6 + index * 12;
     const platform: number = reader.u16(record, "name record");
@@ -52,7 +52,7 @@ export function readTrueTypeNames(
         text = String.fromCharCode(...codes);
     } else continue;
     if (text === null) continue;
-    const previous: { rank: number; text: string } | undefined = best.get(id);
+    const previous: IReadTrueTypeNamesPrevious | undefined = best.get(id);
     if (previous === undefined || rank < previous.rank)
       best.set(id, { rank, text });
   }
@@ -71,4 +71,14 @@ function utf16(reader: TrueTypeByteReader, at: number, length: number): string {
   for (let unit: number = 0; unit + 1 < length; unit += 2)
     units.push(reader.u16(at + unit, "name string"));
   return String.fromCharCode(...units);
+}
+
+interface IReadTrueTypeNamesBestEntry {
+  rank: number;
+  text: string;
+}
+
+interface IReadTrueTypeNamesPrevious {
+  rank: number;
+  text: string;
 }

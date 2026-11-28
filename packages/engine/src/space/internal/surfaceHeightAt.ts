@@ -10,28 +10,24 @@ import { lerp } from "../../math/internal/lerp";
  * Evaluate the canonical surface height at XZ without checking footprint
  * membership.
  */
-export const surfaceHeightAt: (
+export function surfaceHeightAt(
   surface: IAutoMovieHeightSurface,
   x: number,
   z: number,
-) => number = (
-  surface: IAutoMovieHeightSurface,
-  x: number,
-  z: number,
-): number => {
+): number {
   const rule: IAutoMovieHeightRule | undefined = surface.height;
   if (rule === undefined) return anchoredHeightAt(surface, x, z);
   if (rule.kind === "constant") return rule.value;
   if (rule.kind === "plane")
     return rule.originHeight + rule.slopeX * x + rule.slopeZ * z;
   // Bilinear over the cell that contains the point's represented coordinates.
-  const column: { index: number; fraction: number } = latticeCell(
+  const column: ISurfaceHeightAtColumn = latticeCell(
     x,
     rule.originX,
     rule.spacingX,
     rule.columns,
   );
-  const row: { index: number; fraction: number } = latticeCell(
+  const row: ISurfaceHeightAtRow = latticeCell(
     z,
     rule.originZ,
     rule.spacingZ,
@@ -48,7 +44,7 @@ export const surfaceHeightAt: (
     column.fraction,
   );
   return mix(near, far, row.fraction);
-};
+}
 
 /*
  * Squared XZ ramp span below this square-metre threshold reads as flat.
@@ -58,15 +54,11 @@ const MIN_RAMP_AXIS: number = 1e-9;
 /*
  * The two-anchor spelling of a level or single-plane patch.
  */
-const anchoredHeightAt: (
+function anchoredHeightAt(
   surface: IAutoMovieHeightSurface,
   x: number,
   z: number,
-) => number = (
-  surface: IAutoMovieHeightSurface,
-  x: number,
-  z: number,
-): number => {
+): number {
   const anchor: IAutoMovieVector3 | undefined = surface.anchor;
   if (anchor === undefined) return 0;
   const rampTo: IAutoMovieVector3 | null = surface.rampTo ?? null;
@@ -77,7 +69,7 @@ const anchoredHeightAt: (
   if (span < MIN_RAMP_AXIS) return anchor.y;
   const t: number = ((x - anchor.x) * ax + (z - anchor.z) * az) / span;
   return anchor.y + t * (rampTo.y - anchor.y);
-};
+}
 
 /*
  * Which cell of a lattice a coordinate falls in, and how far across it.
@@ -91,7 +83,7 @@ function latticeCell(
   origin: number,
   spacing: number,
   count: number,
-): { index: number; fraction: number } {
+): ILatticeCellResult {
   const coordinate: number = (point - origin) / spacing;
   const last: number = Math.max(0, count - 2);
   const clamped: number = Math.min(
@@ -102,7 +94,7 @@ function latticeCell(
   let index: number = estimate;
   let from: number = origin + index * spacing;
   let to: number = origin + (index + 1) * spacing;
-  if (!(count > 1 && from < to)) return { index, fraction: clamped - index };
+  if (count <= 1 || from >= to) return { index, fraction: clamped - index };
 
   if (point < from || point > to) {
     if (index === 0 && point < from) return { index, fraction: 0 };
@@ -158,15 +150,26 @@ function heightfieldSample(
 /*
  * Read an exact endpoint or interpolate two heights across a clamped fraction.
  */
-const mix: (from: number, to: number, progress: number) => number = (
-  from: number,
-  to: number,
-  progress: number,
-): number => {
+function mix(from: number, to: number, progress: number): number {
   if (progress === 0) return from;
   if (progress === 1) return to;
   const difference: number = to - from;
   return Math.abs(difference) < Infinity
     ? from + difference * progress
     : lerp(from, to, progress);
-};
+}
+
+interface ISurfaceHeightAtColumn {
+  index: number;
+  fraction: number;
+}
+
+interface ISurfaceHeightAtRow {
+  index: number;
+  fraction: number;
+}
+
+interface ILatticeCellResult {
+  index: number;
+  fraction: number;
+}

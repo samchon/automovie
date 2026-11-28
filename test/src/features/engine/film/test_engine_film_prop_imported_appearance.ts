@@ -99,7 +99,9 @@ function tolerated(mutate: (spec: IAutoMoviePropSpec) => void): boolean {
  * @evidence contracts/development/testing.md#independent-expectations The registered chair's rigid profile and sealed paths/digests establish its byte and level identity. Empty or repeated paths and invalid digest syntax break independent prerequisites. Imported bytes change only appearance, so the same generated-prop authorship and physical proxy requirements still determine ordinary model and joint results.
  */
 export function test_engine_film_prop_imported_appearance(): void {
-  const forged: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(createImportedPropSpec());
+  const forged: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(
+    createImportedPropSpec(),
+  );
   TestValidator.predicate(
     "an imported chair forges",
     forged.success === true &&
@@ -117,14 +119,16 @@ export function test_engine_film_prop_imported_appearance(): void {
     namedFacts([
       [
         "generatedDoorStillForges",
-        (): boolean => AutoMovieEngineFilm.forgeProp(createDoorPropSpec()).success,
+        (): boolean =>
+          AutoMovieEngineFilm.forgeProp(createDoorPropSpec()).success,
       ],
       [
         "importedWithoutReferenceIsRefusedVerbatim",
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           delete spec.modelRef;
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineFilm.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.some(
@@ -141,7 +145,8 @@ export function test_engine_film_prop_imported_appearance(): void {
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           spec.modelRef = null;
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineFilm.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.some(
@@ -157,7 +162,8 @@ export function test_engine_film_prop_imported_appearance(): void {
         "aGeneratedPropNamingNoReferenceIsNotJudgedAsImported",
         (): boolean => {
           const spec: IAutoMoviePropSpec = createDoorPropSpec();
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineFilm.forgeProp(spec);
           return result.success === true && (spec.modelRef ?? null) === null;
         },
       ],
@@ -206,7 +212,8 @@ export function test_engine_film_prop_imported_appearance(): void {
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           delete spec.model.imported;
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineFilm.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(
@@ -297,7 +304,8 @@ export function test_engine_film_prop_imported_appearance(): void {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           spec.model.imported!.assets[0]!.path = "";
           spec.model.imported!.assets[1]!.path = "";
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineFilm.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(
@@ -391,7 +399,7 @@ export function test_engine_film_prop_imported_appearance(): void {
                 shape: { type: "box", width: 0, height: 0.9, depth: 0.5 },
               }),
             "$input.model.parts[0].geometry.shape.width",
-            "must be a finite number > 0",
+            "must be > 0",
           ),
       ],
       [

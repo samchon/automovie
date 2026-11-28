@@ -1,6 +1,9 @@
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type { IAutoMovieMark } from "@automovie/interface";
-import { type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -27,28 +30,33 @@ import { InspectionScene } from "../../internal/InspectionScene";
 export function test_render_scene_apply_inspection_select(): void {
   const hero: THREE.Mesh = InspectionScene.quad("hero");
   const stage: THREE.Scene = InspectionScene.scene(hero);
-  const ring = (n: number, z: number) => ({
-    id: `torso/section/${n}`,
-    kind: "section" as const,
-    part: "torso",
-    closed: true,
-    points: [0, 0, z, 1, 0, z, 0, 1, z],
-    flagged: false,
-  });
-  const marks: IAutoMovieMark[] = AutoMovieEngineConstruction.markConstructionCurves(
-    [ring(0, 0), ring(1, 1), ring(2, 2)],
-    "hero",
-  );
+  function ring(n: number, z: number) {
+    return {
+      id: `torso/section/${n}`,
+      kind: "section" as const,
+      part: "torso",
+      closed: true,
+      points: [0, 0, z, 1, 0, z, 0, 1, z],
+      flagged: false,
+    };
+  }
+  const marks: IAutoMovieMark[] =
+    AutoMovieEngineConstruction.markConstructionCurves(
+      [ring(0, 0), ring(1, 1), ring(2, 2)],
+      "hero",
+    );
 
   // 1. One curve.
-  const one: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      parts: ["hero/torso/section/1"],
-      marks: ["curve"],
-    }),
-    marks,
-  });
+  const one: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply(
+    {
+      scene: stage,
+      request: InspectionScene.ask({
+        parts: ["hero/torso/section/1"],
+        marks: ["curve"],
+      }),
+      marks,
+    },
+  );
   TestValidator.equals(
     "one curve alone",
     [
@@ -63,11 +71,12 @@ export function test_render_scene_apply_inspection_select(): void {
   one.restore();
 
   // 2. The object and its marks.
-  const whole: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({ parts: ["hero"], marks: ["curve"] }),
-    marks,
-  });
+  const whole: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({ parts: ["hero"], marks: ["curve"] }),
+      marks,
+    });
   TestValidator.equals(
     "the object brings its marks",
     [

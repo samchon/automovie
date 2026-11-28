@@ -50,7 +50,13 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     const t: number = width > 0 ? (target - c.cumulative[lo]) / width : 0;
     return AutoMovieContourLoftCurves64Data.add(
       c.points[lo],
-      AutoMovieContourLoftCurves64Data.mul(AutoMovieContourLoftCurves64Data.sub(c.points[(lo + 1) % c.points.length], c.points[lo]), t),
+      AutoMovieContourLoftCurves64Data.mul(
+        AutoMovieContourLoftCurves64Data.sub(
+          c.points[(lo + 1) % c.points.length],
+          c.points[lo],
+        ),
+        t,
+      ),
     );
   }
 
@@ -129,13 +135,13 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     toleranceMm: number,
   ): IAutoMovieContourLoftCurves64.Leaf[] {
     if (
-      !(toleranceMm > 0) ||
-      !(leaf.end > leaf.start) ||
+      toleranceMm <= 0 ||
+      leaf.end <= leaf.start ||
       leaf.depth < 0 ||
       (leaf.depth > 30 && leaf.original !== undefined)
     )
       throw new Error(
-        "A finite increasing source restriction and positive chord tolerance are required",
+        "An increasing source restriction and positive chord tolerance are required",
       );
     if (
       leaf.original !== undefined &&
@@ -143,13 +149,13 @@ export namespace AutoMovieEngineContourLoftCurves64 {
     )
       throw new Error("Source half-path metadata is unresolved");
     const result: IAutoMovieContourLoftCurves64.Leaf[] = [];
-    const visit: (current: IAutoMovieContourLoftCurves64.Leaf) => void = (
-      current: IAutoMovieContourLoftCurves64.Leaf,
-    ): void => {
+    function visit(current: IAutoMovieContourLoftCurves64.Leaf): void {
       const p: AutoMovieVector3Tuple[] = controls(current);
       const error: number = Math.max(
-        AutoMovieContourLoftCurves64Data.closestPoint(p[1], p[0], p[3]).distance,
-        AutoMovieContourLoftCurves64Data.closestPoint(p[2], p[0], p[3]).distance,
+        AutoMovieContourLoftCurves64Data.closestPoint(p[1], p[0], p[3])
+          .distance,
+        AutoMovieContourLoftCurves64Data.closestPoint(p[2], p[0], p[3])
+          .distance,
       );
       const constant: boolean = p.every((q: AutoMovieVector3Tuple): boolean =>
         q.every((x: number, k: number): boolean => x === p[0][k]),
@@ -161,7 +167,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       if (current.depth >= 30)
         throw new Error("Cubic tessellation reached numeric subdivision limit");
       const mid: number = (current.start + current.end) / 2;
-      if (!(mid > current.start && mid < current.end))
+      if (mid <= current.start || mid >= current.end)
         throw new Error("Cubic subdivision phase is unresolved");
       const halves: [
         AutoMovieBernsteinPolynomial64,
@@ -185,7 +191,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
           ? {}
           : { original: current.original, path: current.path! * 2 + 1 }),
       });
-    };
+    }
     visit(leaf);
     return result;
   }
@@ -205,9 +211,15 @@ export namespace AutoMovieEngineContourLoftCurves64 {
         p.some((x: number, k: number): boolean => x !== origin[k]),
     );
     if (endpoint === undefined) return false;
-    const axis: AutoMovieVector3Tuple = AutoMovieContourLoftCurves64Data.sub(endpoint, origin);
+    const axis: AutoMovieVector3Tuple = AutoMovieContourLoftCurves64Data.sub(
+      endpoint,
+      origin,
+    );
     return points.some((p: AutoMovieVector3Tuple): boolean => {
-      const q: AutoMovieVector3Tuple = AutoMovieContourLoftCurves64Data.sub(p, origin);
+      const q: AutoMovieVector3Tuple = AutoMovieContourLoftCurves64Data.sub(
+        p,
+        origin,
+      );
       const normal: AutoMovieVector3Tuple = [
         axis[1] * q[2] - axis[2] * q[1],
         axis[2] * q[0] - axis[0] * q[2],
@@ -292,13 +304,16 @@ export namespace AutoMovieEngineContourLoftCurves64 {
           p.some((x: number, k: number): boolean => x !== origin[k]),
         );
       const axis: AutoMovieVector3Tuple | undefined =
-        endpoint === undefined ? undefined : AutoMovieContourLoftCurves64Data.sub(endpoint, origin);
+        endpoint === undefined
+          ? undefined
+          : AutoMovieContourLoftCurves64Data.sub(endpoint, origin);
       const at: number = leaves.findIndex(
         (leaf: IAutoMovieContourLoftCurves64.Leaf): boolean =>
           controls(leaf).some((p: AutoMovieVector3Tuple): boolean => {
             if (axis === undefined)
               return p.some((x: number, k: number): boolean => x !== origin[k]);
-            const q: AutoMovieVector3Tuple = AutoMovieContourLoftCurves64Data.sub(p, origin);
+            const q: AutoMovieVector3Tuple =
+              AutoMovieContourLoftCurves64Data.sub(p, origin);
             return [
               axis[1] * q[2] - axis[2] * q[1],
               axis[2] * q[0] - axis[0] * q[2],
@@ -309,7 +324,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
       if (at < 0) break; // The source control hull itself has no transverse extent.
       const leaf: (typeof leaves)[number] = leaves[at];
       const mid: number = (leaf.start + leaf.end) / 2;
-      if (leaf.depth >= 30 || !(mid > leaf.start && mid < leaf.end))
+      if (leaf.depth >= 30 || mid <= leaf.start || mid >= leaf.end)
         throw new Error(
           "Closed boundary representation reached numeric subdivision limit",
         );
@@ -387,7 +402,6 @@ export namespace AutoMovieEngineContourLoftCurves64 {
   }
 }
 
-const dist: (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple) => number = (
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function dist(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}

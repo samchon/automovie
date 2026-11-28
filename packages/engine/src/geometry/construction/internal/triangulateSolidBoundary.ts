@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
@@ -45,15 +46,22 @@ export function triangulateSolidBoundary(
   period?: number,
   indexed: boolean = false,
   occupied?: ReadonlySet<string>,
-): IAutoMovieSolidMeshPlan.ITriangle[] | string {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
   if (
     walk.winding !== 0 ||
     walk.vertices.length < 3 ||
     walk.vertices.length !== walk.lifts.length
   )
-    return "kept boundary needs a zero-winding polygon with at least three occurrences";
-  if (period !== undefined && !(period > 0))
-    return "kept boundary needs a finite positive period";
+    return {
+      success: false,
+      reason:
+        "kept boundary needs a zero-winding polygon with at least three occurrences",
+    };
+  if (period !== undefined && period <= 0)
+    return {
+      success: false,
+      reason: "kept boundary needs a positive period",
+    };
   const corners: Corner[] = [];
   for (let k: number = 0; k < walk.vertices.length; k++) {
     const id: number = walk.vertices[k]!;
@@ -61,7 +69,11 @@ export function triangulateSolidBoundary(
     const stored: Readonly<AutoMovieVector2Tuple> | undefined =
       vertices.get(id);
     if (stored === undefined || (period === undefined && lift !== 0))
-      return "kept boundary has an unavailable endpoint or invalid cover occurrence";
+      return {
+        success: false,
+        reason:
+          "kept boundary has an unavailable endpoint or invalid cover occurrence",
+      };
     const point: Readonly<AutoMovieVector2Tuple> = [
       stored[0],
       stored[1] + lift * (period ?? 0),
@@ -84,7 +96,11 @@ export function triangulateSolidBoundary(
     );
     const known: number | undefined = links.get(key);
     if (known !== undefined && known !== turn)
-      return "kept boundary projects distinct cover edges onto the same global pair";
+      return {
+        success: false,
+        reason:
+          "kept boundary projects distinct cover edges onto the same global pair",
+      };
     links.set(key, turn);
   }
   while (working.length >= 3) {
@@ -116,27 +132,30 @@ export function triangulateSolidBoundary(
       best = score;
     }
     if (at < 0)
-      return `kept boundary has no admitted native-chart ear; state ${JSON.stringify(
-        {
-          remaining: working.map(
-            (
-              index: number,
-            ): {
-              occurrence: number;
-              id: number;
-              lift: number;
-              point: Readonly<AutoMovieVector2Tuple>;
-            } => ({
-              occurrence: index,
-              id: corners[index]!.id,
-              lift: corners[index]!.lift,
-              point: corners[index]!.point,
-            }),
-          ),
-          links: [...links],
-          period,
-        },
-      )}`;
+      return {
+        success: false,
+        reason: `kept boundary has no admitted native-chart ear; state ${JSON.stringify(
+          {
+            remaining: working.map(
+              (
+                index: number,
+              ): {
+                occurrence: number;
+                id: number;
+                lift: number;
+                point: Readonly<AutoMovieVector2Tuple>;
+              } => ({
+                occurrence: index,
+                id: corners[index]!.id,
+                lift: corners[index]!.lift,
+                point: corners[index]!.point,
+              }),
+            ),
+            links: [...links],
+            period,
+          },
+        )}`,
+      };
     const a: Corner =
       corners[working[(at + working.length - 1) % working.length]!]!;
     const b: Corner = corners[working[at]!]!;
@@ -158,7 +177,7 @@ export function triangulateSolidBoundary(
     working.splice(at, 1);
     if (working.length < 3) break;
   }
-  return triangles;
+  return { success: true, value: triangles };
 }
 
 /*

@@ -1,30 +1,27 @@
-import type { IAutoMovieHumanCanonicalBody, IAutoMovieMark, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
-import type {
-  IMotionCaptureProps
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureProps";
-import {
-  planMotionCaptureProps
-} from "../../../../../packages/motions/src/executable/internal/planMotionCaptureProps";
-import {
-  markMotionCaptureCase
-} from "../../../../../packages/motions/src/capture/internal/markMotionCaptureCase";
-import {
-  planMotionCaptureInstants
-} from "../../../../../packages/motions/src/capture/internal/planMotionCaptureInstants";
+  IAutoMovieHumanCanonicalBody,
+  IAutoMovieMark,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { markMotionCaptureCase } from "../../../../../packages/motions/src/capture/internal/markMotionCaptureCase";
+import { planMotionCaptureInstants } from "../../../../../packages/motions/src/capture/internal/planMotionCaptureInstants";
+import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
+import type { IMotionCaptureProps } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureProps";
+import { planMotionCaptureProps } from "../../../../../packages/motions/src/executable/internal/planMotionCaptureProps";
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 
 /** A point. */
-const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-  x,
-  y,
-  z,
-});
+function at(x: number, y: number, z: number): IAutoMovieVector3 {
+  return {
+    x,
+    y,
+    z,
+  };
+}
 
 /**
  * The motion capture harness: a case's playback props, its drawn instants and
@@ -53,11 +50,13 @@ export async function test_motions_executable_motion_capture(): Promise<void> {
     profile: fixture.profile,
     joints: [],
   };
-  const pose = (): IAutoMoviePose => ({
-    skeleton: fixture.skeleton.id,
-    root: null,
-    joints: [],
-  });
+  function pose(): IAutoMoviePose {
+    return {
+      skeleton: fixture.skeleton.id,
+      root: null,
+      joints: [],
+    };
+  }
   const capture: IMotionCaptureCase = {
     name: "probe",
     times: [

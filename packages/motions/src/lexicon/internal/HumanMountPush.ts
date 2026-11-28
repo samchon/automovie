@@ -1,4 +1,8 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -102,15 +106,26 @@ export namespace HumanMountPush {
     const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.cross(down, out),
     );
-    const flat = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(hinge, AutoMovieEngineVector3.dot(hinge, v)));
-    const lean: IAutoMovieVector3 = flat(AutoMovieEngineVector3.subtract(knee, ankle));
+    function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(
+          hinge,
+          AutoMovieEngineVector3.dot(hinge, v),
+        ),
+      );
+    }
+    const lean: IAutoMovieVector3 = flat(
+      AutoMovieEngineVector3.subtract(knee, ankle),
+    );
     // The foot's normal and its toes, in that plane: the dorsiflexion is the
     // lean from the normal toward the toes, and the turn that lessens it tips
     // the normal toward the toes, about their cross product, both read off
     // the foot itself so neither flips as the leg swings.
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      flat(AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 })),
+      flat(
+        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+      ),
     );
     const forward: IAutoMovieVector3 = flat(
       AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
@@ -118,14 +133,21 @@ export namespace HumanMountPush {
     const toes: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         forward,
-        AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(normal, forward)),
+        AutoMovieEngineVector3.scale(
+          normal,
+          AutoMovieEngineVector3.dot(normal, forward),
+        ),
       ),
     );
     return {
       dorsiflexion:
-        Math.atan2(AutoMovieEngineVector3.dot(lean, toes), AutoMovieEngineVector3.dot(lean, normal)) /
-        AutoMovieEngineQuaternion.DEG2RAD,
-      axis: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(normal, toes)),
+        Math.atan2(
+          AutoMovieEngineVector3.dot(lean, toes),
+          AutoMovieEngineVector3.dot(lean, normal),
+        ) / AutoMovieEngineQuaternion.DEG2RAD,
+      axis: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(normal, toes),
+      ),
     };
   }
 
@@ -184,7 +206,9 @@ export namespace HumanMountPush {
         contact: HumanFoot.offset(body, side, "mtp"),
       },
       roll: turn === null ? 0 : Math.max(0, turn.down),
-      reach: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(rolled.point, hip)),
+      reach: AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(rolled.point, hip),
+      ),
     };
   }
 
@@ -333,7 +357,10 @@ export namespace HumanMountPush {
       goal.bend,
     );
     if (knee === null) return null;
-    const leg: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(knee, goal.point);
+    const leg: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      knee,
+      goal.point,
+    );
     if (AutoMovieEngineVector3.length(leg) < 1e-9) return null;
     const shank: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(leg);
     // The knee's hinge, signed as the foot's own lateral axis lies in a
@@ -350,14 +377,21 @@ export namespace HumanMountPush {
       shank,
     );
     const lateral: IAutoMovieVector3 | null = HumanMountPushSquare(
-      AutoMovieEngineQuaternion.rotateVector(goal.rotation, { x: 1, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
       shank,
     );
     if (hinge === null || lateral === null) return null;
     return {
       degrees:
         Math.atan2(
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(hinge, lateral), shank),
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.cross(hinge, lateral),
+            shank,
+          ),
           AutoMovieEngineVector3.dot(hinge, lateral),
         ) / AutoMovieEngineQuaternion.DEG2RAD,
       shank,
@@ -387,7 +421,10 @@ export namespace HumanMountPush {
       ...goal,
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(now.shank, degrees - now.degrees),
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            now.shank,
+            degrees - now.degrees,
+          ),
           goal.rotation,
         ),
       ),
@@ -439,10 +476,16 @@ export namespace HumanMountPush {
   ): IAutoMovieVector3 | null {
     const thigh: number = body.measure.thigh;
     const shank: number = body.measure.shank;
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      ankle,
+      hip,
+    );
     const distance: number = AutoMovieEngineVector3.length(reach);
     if (distance < 1e-9) return null;
-    const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / distance);
+    const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      reach,
+      1 / distance,
+    );
     const out: IAutoMovieVector3 | null = HumanMountPushSquare(
       AutoMovieEngineVector3.subtract(pole, hip),
       down,

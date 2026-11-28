@@ -10,14 +10,19 @@ type FfmpegLoad = Parameters<typeof AutoMovieCliFfmpeg.resolve>[0]["load"];
 type FfmpegExport = ReturnType<FfmpegLoad> | undefined;
 
 /**
- * A capture that plans a video finds FFmpeg in `FFMPEG_PATH`, else in the production's `ffmpeg-static`; an installed `ffmpeg-static` without a binary fails with an error naming both, and a missing one fails with the loader's own error.
+ * A capture that plans a video finds FFmpeg in `FFMPEG_PATH`, else in the
+ * production's `ffmpeg-static`; an installed `ffmpeg-static` without a binary
+ * fails with an error naming both, and a missing one fails with the loader's
+ * own error.
  *
  * Scenarios:
  *
  * 1. `FFMPEG_PATH` set to a path is used without loading `ffmpeg-static`.
  * 2. Without it, the path `ffmpeg-static` exports is used.
- * 3. With no `ffmpeg-static` installed, the loader's error, which names `ffmpeg-static`, reaches the caller.
- * 4. An installed `ffmpeg-static` that has no binary for the platform (it exports null) throws naming `FFMPEG_PATH` and `ffmpeg-static`.
+ * 3. With no `ffmpeg-static` installed, the loader's error, which names
+ *    `ffmpeg-static`, reaches the caller.
+ * 4. An installed `ffmpeg-static` that has no binary for the platform (it exports
+ *    null) throws naming `FFMPEG_PATH` and `ffmpeg-static`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names environment precedence, a packaged binary, a missing dependency and a package with no platform binary.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the resolver with an explicit, blank or absent environment path and a recording package loader. Checks the chosen path, verifies that an override skips the loader, and checks the names carried by both failure messages.
@@ -25,7 +30,7 @@ type FfmpegExport = ReturnType<FfmpegLoad> | undefined;
  */
 export function test_cli_capture_ffmpeg_missing(): void {
   const loaded: string[] = [];
-  const load: (binary: FfmpegExport) => FfmpegLoad =
+  const load =
     (binary: FfmpegExport): FfmpegLoad =>
     (id: "ffmpeg-static"): ReturnType<FfmpegLoad> => {
       loaded.push(id);
@@ -69,7 +74,10 @@ export function test_cli_capture_ffmpeg_missing(): void {
     "no binary for the platform: names FFMPEG_PATH",
     throwsError(
       (): string =>
-        AutoMovieCliFfmpeg.resolve({ env: { FFMPEG_PATH: " " }, load: load(null) }),
+        AutoMovieCliFfmpeg.resolve({
+          env: { FFMPEG_PATH: " " },
+          load: load(null),
+        }),
       "FFMPEG_PATH",
     ),
   );

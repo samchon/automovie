@@ -28,13 +28,7 @@ export interface IAutoMovieSurfacePatternZone {
    * Lattice pitch in metres; the generator runs once per cell, over at most
    * `AutoMovieEngineMaxPatternCells` cells.
    */
-  period: {
-    /** Cell pitch along U, strictly above zero. */
-    u: number;
-
-    /** Cell pitch along V, strictly above zero. */
-    v: number;
-  };
+  period: IAutoMovieSurfacePatternZone.IPeriod;
 
   /**
    * How far in metres a generated module may reach from its cell origin.
@@ -44,13 +38,7 @@ export interface IAutoMovieSurfacePatternZone {
    * the reach. A module with a corner beyond it is refused with a throw rather
    * than silently dropped at the region's edge.
    */
-  reach: {
-    /** Greatest reach along U, strictly above zero. */
-    u: number;
-
-    /** Greatest reach along V, strictly above zero. */
-    v: number;
-  };
+  reach: IAutoMovieSurfacePatternZone.IReach;
 
   /**
    * {@link IAutoMovieMaterial} id this zone's modules carry, or `null` when its
@@ -60,4 +48,22 @@ export interface IAutoMovieSurfacePatternZone {
 
   /** The author's pure module program for this zone. */
   generate: AutoMovieSurfacePatternGenerator;
+}
+
+export namespace IAutoMovieSurfacePatternZone {
+  export type IPeriod = {
+    /** Cell pitch along U, strictly above zero. */
+    u: number;
+
+    /** Cell pitch along V, strictly above zero. */
+    v: number;
+  };
+
+  export type IReach = {
+    /** Greatest reach along U, strictly above zero. */
+    u: number;
+
+    /** Greatest reach along V, strictly above zero. */
+    v: number;
+  };
 }

@@ -15,10 +15,10 @@ import {
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { emptyMeshTarget } from "../../internal/emptyMeshTarget";
 import { meshOf } from "../../internal/meshOf";
-import { canonicalRegion } from "../../planar-region/internal/canonicalRegion";
-import { trianglesOf } from "../../planar-region/internal/trianglesOf";
 import { pushFlatTriangle } from "../../internal/pushFlatTriangle";
 import { signedArea } from "../../internal/signedArea";
+import { canonicalRegion } from "../../planar-region/internal/canonicalRegion";
+import { trianglesOf } from "../../planar-region/internal/trianglesOf";
 import { compileSweep } from "./compileSweep";
 
 /*
@@ -60,9 +60,7 @@ import { compileSweep } from "./compileSweep";
  * columns are invalid, a ring is not a valid planar region, or a ring winds
  * the other way from the first.
  */
-export const meshSweep: (
-  props: IAutoMovieMeshSweep.IProps,
-) => IAutoMovieMesh = (props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh => {
+export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
   const surface: IAutoMovieSweepSurface = compileSweep(props.sweep);
   const spine: IAutoMovieVector3[] = props.sweep.spine.points;
   const rows: number[] =
@@ -76,10 +74,8 @@ export const meshSweep: (
       "sweep mesh rows must run from 0 to 1 with at least two rings",
     );
   rows.forEach((u: number, k: number): void => {
-    if (k > 0 && !(u > rows[k - 1]!))
-      throw new Error(
-        `sweep mesh row ${k} must be finite and follow row ${k - 1}`,
-      );
+    if (k > 0 && u <= rows[k - 1]!)
+      throw new Error(`sweep mesh row ${k} must follow row ${k - 1}`);
   });
   const columns: number = props.columns ?? COLUMNS;
   if (columns < 3)
@@ -173,7 +169,7 @@ export const meshSweep: (
       );
   }
   return { ...target, skin: null };
-};
+}
 
 /*
  * Points per loop of a curved section when the caller gives no count.
@@ -183,7 +179,7 @@ const COLUMNS: number = 32;
 /*
  * Chord-length share of spine point `k`.
  */
-const chordShare = (points: IAutoMovieVector3[], k: number): number => {
+function chordShare(points: IAutoMovieVector3[], k: number): number {
   let before: number = 0;
   let total: number = 0;
   for (let i: number = 1; i < points.length; ++i) {
@@ -194,12 +190,12 @@ const chordShare = (points: IAutoMovieVector3[], k: number): number => {
     if (i <= k) before += d;
   }
   return before / total;
-};
+}
 
 /*
  * Walls whose triangles own their corners and plane normals.
  */
-const flatWalls = (rings: IRing[]): IAutoMovieMesh => {
+function flatWalls(rings: IRing[]): IAutoMovieMesh {
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
   for (const span of rings[0]!.plan.rings)
     for (let leg: number = 0; leg + 1 < rings.length; ++leg) {
@@ -227,12 +223,12 @@ const flatWalls = (rings: IRing[]): IAutoMovieMesh => {
       }
     }
   return { ...target, skin: null };
-};
+}
 
 /*
  * Walls sharing each ring point, with a repeated seam point per ring and loop.
  */
-const smoothWalls = (rings: IRing[]): IAutoMovieMesh => {
+function smoothWalls(rings: IRing[]): IAutoMovieMesh {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -268,16 +264,17 @@ const smoothWalls = (rings: IRing[]): IAutoMovieMesh => {
       }
   }
   return meshOf(positions, indices, uvs, groups);
-};
+}
 
 /*
  * Distance between two points of a ring in its section plane.
  */
-const gap = (ring: IRing, a: number, b: number): number =>
-  Math.hypot(
+function gap(ring: IRing, a: number, b: number): number {
+  return Math.hypot(
     ring.plan.points[b]!.x - ring.plan.points[a]!.x,
     ring.plan.points[b]!.y - ring.plan.points[a]!.y,
   );
+}
 
 /*
  * One ring of the mesh: its plane, its distance along the spine, and its

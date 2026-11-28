@@ -1,8 +1,8 @@
 import { lerp } from "../../math/internal/lerp";
 
 /*
- * Interpolate between two finite coupling knots with the same arithmetic in
- * either direction. The input knots may descend and the query is interior.
+ * Interpolate between two coupling knots with the same arithmetic in either
+ * direction. The input knots may descend and the query is interior.
  */
 export function interpolateAffordanceTravel(
   inputFrom: number,
@@ -21,15 +21,15 @@ export function interpolateAffordanceTravel(
   // IEEE 754 binary64 loses relative precision below the least normal
   // magnitude, even when dividing later would recover a normal result.
   if (
-    widthMagnitude < Infinity &&
+    widthMagnitude !== Infinity &&
     (span === 0 ||
-      (productMagnitude >= LEAST_NORMAL && productMagnitude < Infinity))
+      (productMagnitude >= LEAST_NORMAL && productMagnitude !== Infinity))
   )
     return outputFrom + product / width;
 
   // An overflowing signed width is representable at half scale.
   const fraction: number =
-    widthMagnitude < Infinity
+    widthMagnitude !== Infinity
       ? distance / width
       : (query * 0.5 - inputFrom * 0.5) / (inputTo * 0.5 - inputFrom * 0.5);
   if (Math.abs(span) === Infinity) return lerp(outputFrom, outputTo, fraction);

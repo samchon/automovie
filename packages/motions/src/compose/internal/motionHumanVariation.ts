@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBound } from "../../law/internal/HumanBound";
-import { motionHumanTiming } from "./motionHumanTiming";
 import { AutoMovieMotionHumanVariationDraw } from "./AutoMovieMotionHumanVariationDraw";
+import { motionHumanTiming } from "./motionHumanTiming";
 
 /*
  * The source of an action's variation.
@@ -168,7 +168,7 @@ export namespace motionHumanVariation {
     key: string,
     props: IAutoMovieMotionHumanVariation.IStrike,
   ): IAutoMovieMotionHumanVariation.ITangent {
-    if (source === undefined || !(props.radius > 0)) return CENTRE;
+    if (source === undefined || props.radius <= 0) return CENTRE;
     const intent: number =
       AutoMovieMotionHumanVariationDraw.quantity(
         source,
@@ -225,7 +225,7 @@ export namespace motionHumanVariation {
   ): IAutoMovieVector3 {
     if (source === undefined) return vector;
     const length: number = AutoMovieEngineVector3.length(vector);
-    if (!(length > 1e-9)) return vector;
+    if (length <= 1e-9) return vector;
     const spread: number =
       source.variation *
       AutoMovieMotionHumanVariationDraw.quantity(

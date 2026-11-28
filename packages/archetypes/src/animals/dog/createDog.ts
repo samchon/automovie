@@ -1,21 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-} from "../../core";
-import { AutoMovieArchetypeDog } from "../AutoMovieArchetypeDog";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeDog } from "../AutoMovieArchetypeDog";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../AutoMovieArchetypeQuadrupedHeadAttachment";
-import "../AutoMovieArchetypeQuadrupedLead";
 import { QuadrupedAnimal } from "../quadruped/QuadrupedAnimal";
+import { DogRecipe } from "./DogRecipe";
 import { buildDogBody } from "./buildDogBody";
 import { DOG_BODY_MEASURES } from "./constants/DOG_BODY_MEASURES";
-import "./dogModelDimensions";
-import "./measureDogNeckLength";
 import type { IDogBodyMeasures } from "./structures/IDogBodyMeasures";
 import type { DogCohort } from "./typings/DogCohort";
 
@@ -45,35 +41,30 @@ export function createDog(
   AutoMovieArchetypeDog.Affordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  AutoMovieArchetypeDog.positive("mass", params.mass, "kg");
+  DogRecipe.positive("mass", params.mass, "kg");
   if (params.collar !== undefined)
-    for (const key of AutoMovieArchetypeDog.COLLAR_DIMENSIONS)
-      AutoMovieArchetypeDog.positive(`collar.${key}`, params.collar[key], "m");
+    for (const key of DogRecipe.COLLAR_DIMENSIONS)
+      DogRecipe.positive(`collar.${key}`, params.collar[key], "m");
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "dog",
-      AutoMovieArchetypeDog.UNITS,
-      seed,
-      params,
-    );
+    new AutoMovieArchetypeDrawSession("dog", DogRecipe.UNITS, seed, params);
   const model: AutoMovieArchetypeDrawSession.IModel<
     DogCohort,
     AutoMovieArchetypeQuadrupedBody.Dimension
-  > = draw.model("cohort", params.cohort, AutoMovieArchetypeDog.MODELS);
+  > = draw.model("cohort", params.cohort, DogRecipe.MODELS);
 
   // The nonempty model catalogue guarantees a named cohort.
   const cohort: DogCohort = model.name!;
   const measures: Readonly<IDogBodyMeasures> = DOG_BODY_MEASURES[cohort];
   if (params.collar !== undefined)
-    AutoMovieArchetypeDog.positive(
+    DogRecipe.positive(
       "collar.width",
       params.collar.width,
       "m",
       params.cohort === undefined
-        ? Math.min(...Object.values(AutoMovieArchetypeDog.NECK_LENGTHS))
-        : AutoMovieArchetypeDog.NECK_LENGTHS[cohort],
+        ? Math.min(...Object.values(DogRecipe.NECK_LENGTHS))
+        : DogRecipe.NECK_LENGTHS[cohort],
     );
-  draw.dimensions({ tempo: AutoMovieArchetypeDog.TEMPO });
+  draw.dimensions({ tempo: DogRecipe.TEMPO });
   draw.derive("mass", params.mass);
   return QuadrupedAnimal({
     id: params.id,
@@ -116,7 +107,7 @@ export function createDog(
         );
       }
       if (params.collar !== undefined)
-        AutoMovieArchetypeDog.collar(builder, rig, params.collar);
+        DogRecipe.collar(builder, rig, params.collar);
     },
   });
 }

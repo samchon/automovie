@@ -1,4 +1,7 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
@@ -16,102 +19,110 @@ import { TestValidator } from "@nestia/e2e";
 import { makeProp, primitivePart } from "../internal/fixtures";
 import { namedFacts, nclose } from "../internal/predicates";
 
-const place: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function place(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
  * A shelf: a back panel standing 1.8 m and two boards at 0.75 m and 1.4 m.
  *
- * The union of those three parts spans the floor to the panel's top and is mostly air, which is the whole of the defect being pinned.
+ * The union of those three parts spans the floor to the panel's top and is
+ * mostly air, which is the whole of the defect being pinned.
  */
-const shelfModel: () => IAutoMovieModel = (): IAutoMovieModel => ({
-  ...makeProp([
-    {
-      ...primitivePart("panel", {
-        type: "box",
-        width: 2,
-        height: 1.8,
-        depth: 0.05,
-      }),
-      transform: place(0, 0.9, -0.475),
-    },
-    {
-      ...primitivePart("lower", {
-        type: "box",
-        width: 2,
-        height: 0.05,
-        depth: 1,
-      }),
-      transform: place(0, 0.75, 0),
-    },
-    {
-      ...primitivePart("upper", {
-        type: "box",
-        width: 2,
-        height: 0.05,
-        depth: 1,
-      }),
-      transform: place(0, 1.4, 0),
-    },
-  ]),
-  id: "shelf-model",
-});
+function shelfModel(): IAutoMovieModel {
+  return {
+    ...makeProp([
+      {
+        ...primitivePart("panel", {
+          type: "box",
+          width: 2,
+          height: 1.8,
+          depth: 0.05,
+        }),
+        transform: place(0, 0.9, -0.475),
+      },
+      {
+        ...primitivePart("lower", {
+          type: "box",
+          width: 2,
+          height: 0.05,
+          depth: 1,
+        }),
+        transform: place(0, 0.75, 0),
+      },
+      {
+        ...primitivePart("upper", {
+          type: "box",
+          width: 2,
+          height: 0.05,
+          depth: 1,
+        }),
+        transform: place(0, 1.4, 0),
+      },
+    ]),
+    id: "shelf-model",
+  };
+}
 
-const caseModel: () => IAutoMovieModel = (): IAutoMovieModel => ({
-  ...makeProp([
-    primitivePart("case-box", {
-      type: "box",
-      width: 0.2,
-      height: 0.28,
-      depth: 0.2,
-    }),
-  ]),
-  id: "case-model",
-});
+function caseModel(): IAutoMovieModel {
+  return {
+    ...makeProp([
+      primitivePart("case-box", {
+        type: "box",
+        width: 0.2,
+        height: 0.28,
+        depth: 0.2,
+      }),
+    ]),
+    id: "case-model",
+  };
+}
 
 /**
  * An L-shaped bench: two boards meeting at a corner, leaving a quarter open.
  *
- * The union of the two spans the whole square including the open quarter, which is the notch a subject can stand in while standing over neither board.
+ * The union of the two spans the whole square including the open quarter, which
+ * is the notch a subject can stand in while standing over neither board.
  */
-const benchModel: () => IAutoMovieModel = (): IAutoMovieModel => ({
-  ...makeProp([
-    {
-      ...primitivePart("arm-x", {
-        type: "box",
-        width: 2,
-        height: 0.1,
-        depth: 0.5,
-      }),
-      transform: place(0, 0.5, -0.75),
-    },
-    {
-      ...primitivePart("arm-z", {
-        type: "box",
-        width: 0.5,
-        height: 0.1,
-        depth: 1.5,
-      }),
-      transform: place(-0.75, 0.5, 0.25),
-    },
-  ]),
-  id: "bench-model",
-});
+function benchModel(): IAutoMovieModel {
+  return {
+    ...makeProp([
+      {
+        ...primitivePart("arm-x", {
+          type: "box",
+          width: 2,
+          height: 0.1,
+          depth: 0.5,
+        }),
+        transform: place(0, 0.5, -0.75),
+      },
+      {
+        ...primitivePart("arm-z", {
+          type: "box",
+          width: 0.5,
+          height: 0.1,
+          depth: 1.5,
+        }),
+        transform: place(-0.75, 0.5, 0.25),
+      },
+    ]),
+    id: "bench-model",
+  };
+}
 
 /**
  * The same case standing in that open quarter.
  *
- * Its underside is exactly the boards' top, so a probe that reads the union box answers `resting` with a zero gap — a confident yes about a body standing over nothing at all.
+ * Its underside is exactly the boards' top, so a probe that reads the union box
+ * answers `resting` with a zero gap — a confident yes about a body standing
+ * over nothing at all.
  */
-const notchEnvironment: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function notchEnvironment(): IAutoMovieBuiltEnvironment {
+  return {
     ...environment(),
     id: "bench-room",
     models: [benchModel(), caseModel()],
@@ -141,15 +152,18 @@ const notchEnvironment: () => IAutoMovieBuiltEnvironment =
         space: "whole",
       },
     ],
-  });
+  };
+}
 
 /**
  * One shelf and a case resting exactly on its lower board.
  *
- * `0.775` is the board's top: `0.75 + 0.05 / 2`. The case's own box is 0.28 high about its origin, so an origin at `0.915` puts its underside at `0.775` — zero gap, zero interpenetration.
+ * `0.775` is the board's top: `0.75 + 0.05 / 2`. The case's own box is 0.28
+ * high about its origin, so an origin at `0.915` puts its underside at `0.775`
+ * — zero gap, zero interpenetration.
  */
-const environment: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function environment(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "records-room",
     units: "meter",
@@ -189,20 +203,38 @@ const environment: () => IAutoMovieBuiltEnvironment =
     surfaces: [],
     populations: [],
     walkable: [],
-  });
+  };
+}
 
 /**
- * Probe support and overlap using part boxes, retaining the union box for extent reporting.
+ * Probe support and overlap using part boxes, retaining the union box for
+ * extent reporting.
  *
  * Scenarios:
- * 1. The union box is still what `builtEnvironmentPlacementBounds` reports, and it is still mostly air — the defect is what was read from it, not the box.
+ *
+ * 1. The union box is still what `builtEnvironmentPlacementBounds` reports, and it
+ *    is still mostly air — the defect is what was read from it, not the box.
  * 2. The parts resolve separately, one box per drawn part.
- * 3. A case seated on the lower board is `resting`, because the bearing face is the board it is over rather than the panel behind it.
- * 4. The same case does not overlap the shelf, because no part of the shelf shares volume with it.
- * 5. A case pushed into the board still reports `sunk`, so tightening the boxes did not cost the answers that were already right.
- * 6. The whole-building sweeps agree with the named queries. The support sweep finds nothing floating, because the case is borne by the board; the overlap sweep finds no pair, because no part of the shelf shares volume with it.
- * 7. The sweeps still report the case that is genuinely wrong: pushed into the board, it comes back as an intersecting pair.
- * 8. A case standing in the open quarter of an L-shaped bench is over no part of it, and says so. Falling back to the union where a subject is over none of the parts would answer `resting` with a zero gap here, which is the same box-for-a-body mistake in the one place the notch makes it visible. The sweeps are the surface the defect was reported from. They take the environment and nothing else, so they are what an author runs over a finished building, and a named-pair fix that left them reading union boxes would have fixed the query nobody ran.
+ * 3. A case seated on the lower board is `resting`, because the bearing face is
+ *    the board it is over rather than the panel behind it.
+ * 4. The same case does not overlap the shelf, because no part of the shelf shares
+ *    volume with it.
+ * 5. A case pushed into the board still reports `sunk`, so tightening the boxes
+ *    did not cost the answers that were already right.
+ * 6. The whole-building sweeps agree with the named queries. The support sweep
+ *    finds nothing floating, because the case is borne by the board; the
+ *    overlap sweep finds no pair, because no part of the shelf shares volume
+ *    with it.
+ * 7. The sweeps still report the case that is genuinely wrong: pushed into the
+ *    board, it comes back as an intersecting pair.
+ * 8. A case standing in the open quarter of an L-shaped bench is over no part of
+ *    it, and says so. Falling back to the union where a subject is over none of
+ *    the parts would answer `resting` with a zero gap here, which is the same
+ *    box-for-a-body mistake in the one place the notch makes it visible. The
+ *    sweeps are the surface the defect was reported from. They take the
+ *    environment and nothing else, so they are what an author runs over a
+ *    finished building, and a named-pair fix that left them reading union boxes
+ *    would have fixed the query nobody ran.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls placement/part bounds, named support/overlap and whole-building sweeps, observing shelf union Y, three part boxes, lower-board top, seated/sunk/not-over-support states, signed gap and pair counts/positive volume. Reading the shelf union as occupied material would falsely float or overlap the seated case; reading the bench union as support would fill the notch.
  * @evidence contracts/development/testing.md#independent-expectations Authored board top 0.75+0.05/2=0.775 and case underside 0.915-0.28/2 coincide under the original nclose tolerance. Lowering the case origin to 0.85 penetrates that board, while the L-bench's missing quarter leaves the case over neither part. Literal states/counts and positive overlap volume are independent of returned sweep output; calling validateBuiltEnvironment here does not assert its returned success.
@@ -218,15 +250,19 @@ export function test_architecture_built_environment_multipart_support(): void {
       target: { kind: "element", id: "shelf" },
     });
   const parts: IAutoMovieSubjectBox[] | null =
-    AutoMovieEngineBuiltEnvironment.environmentElementPartBounds(world, "shelf");
-  const support: IAutoMovieBuiltSupportResult = AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
-    environment: world,
-    query: {
-      kind: "bearing",
-      subject: { kind: "element", id: "case" },
-      support: { kind: "element", id: "shelf" },
-    },
-  });
+    AutoMovieEngineBuiltEnvironment.environmentElementPartBounds(
+      world,
+      "shelf",
+    );
+  const support: IAutoMovieBuiltSupportResult =
+    AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      environment: world,
+      query: {
+        kind: "bearing",
+        subject: { kind: "element", id: "case" },
+        support: { kind: "element", id: "shelf" },
+      },
+    });
   const overlap: IAutoMovieBuiltPlacementOverlapResult =
     AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap({
       environment: world,
@@ -241,9 +277,10 @@ export function test_architecture_built_environment_multipart_support(): void {
         ? { ...element, transform: place(0, 0.85, 0) }
         : element,
   );
-  const sweep: IAutoMovieBuiltSupportSweepReport = AutoMovieEngineBuiltEnvironment.environmentSupportSweep(
-    { environment: world },
-  );
+  const sweep: IAutoMovieBuiltSupportSweepReport =
+    AutoMovieEngineBuiltEnvironment.environmentSupportSweep({
+      environment: world,
+    });
   const overlaps: IAutoMovieBuiltPlacementOverlapReport =
     AutoMovieEngineBuiltEnvironment.environmentPlacementOverlapSweep({
       environment: world,
@@ -252,22 +289,24 @@ export function test_architecture_built_environment_multipart_support(): void {
     AutoMovieEngineBuiltEnvironment.environmentPlacementOverlapSweep({
       environment: sunkWorld,
     });
-  const notch: IAutoMovieBuiltSupportResult = AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
-    environment: notchEnvironment(),
-    query: {
-      kind: "bearing",
-      subject: { kind: "element", id: "case" },
-      support: { kind: "element", id: "bench" },
-    },
-  });
-  const sunk: IAutoMovieBuiltSupportResult = AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
-    environment: sunkWorld,
-    query: {
-      kind: "bearing",
-      subject: { kind: "element", id: "case" },
-      support: { kind: "element", id: "shelf" },
-    },
-  });
+  const notch: IAutoMovieBuiltSupportResult =
+    AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      environment: notchEnvironment(),
+      query: {
+        kind: "bearing",
+        subject: { kind: "element", id: "case" },
+        support: { kind: "element", id: "bench" },
+      },
+    });
+  const sunk: IAutoMovieBuiltSupportResult =
+    AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      environment: sunkWorld,
+      query: {
+        kind: "bearing",
+        subject: { kind: "element", id: "case" },
+        support: { kind: "element", id: "shelf" },
+      },
+    });
 
   TestValidator.equals(
     "a placement probe reads a multi-part support by its parts",

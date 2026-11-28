@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AUTOMOVIE_EXPRESSION_PRESET_CHANNELS } from "./AUTOMOVIE_EXPRESSION_PRESET_CHANNELS";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModelObject } from "../IAutoMovieRenderModelObject";
-import { visemeChannelWeights } from "./visemeChannelWeights";
+import { AUTOMOVIE_EXPRESSION_PRESET_CHANNELS } from "./AUTOMOVIE_EXPRESSION_PRESET_CHANNELS";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
+import { visemeChannelWeights } from "./visemeChannelWeights";
 
 /*
  * Apply a sampled automovie expression to a viewer model.
@@ -29,15 +29,11 @@ import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
  * 0.5 × 1 + 0.5 × 0.6 = 0.8. The mouth layer's channels replace the authored
  * values of the same channels.
  */
-export const applyExpression: (
+export function applyExpression(
   target: IAutoMovieRenderModelObject,
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
-) => void = (
-  target: IAutoMovieRenderModelObject,
-  expression: IAutoMovieExpression | null,
-  visemes?: IAutoMovieHumanVisemeWeights,
-): void => {
+): void {
   const weights: Map<string, number> = expressionWeights(expression);
   if (visemes !== undefined) layerVisemes(weights, visemes);
   applyMorphTargets(target.object, weights);
@@ -48,7 +44,7 @@ export const applyExpression: (
     for (const name of EXPRESSION_RESET_NAMES) sink.setExpressionValue(name, 0);
     for (const [name, weight] of weights) sink.setExpressionValue(name, weight);
   }
-};
+}
 
 // One list with engine admission, which refuses a pose-driven morph target
 // under any of these names because this reset would overwrite it.
@@ -61,25 +57,20 @@ const EXPRESSION_RESET_NAMES: readonly string[] = [
  * Layer viseme weights over an expression's channels: the mouth layer's sums
  * replace the authored values of every channel it sets.
  */
-const layerVisemes: (
+function layerVisemes(
   weights: Map<string, number>,
   visemes: IAutoMovieHumanVisemeWeights,
-) => void = (
-  weights: Map<string, number>,
-  visemes: IAutoMovieHumanVisemeWeights,
-): void => {
+): void {
   for (const [name, weight] of visemeChannelWeights(visemes))
     weights.set(name, clamp01(weight));
-};
+}
 
 /*
  * Convert a semantic expression into direct channel weights.
  */
-const expressionWeights: (
+function expressionWeights(
   expression: IAutoMovieExpression | null,
-) => Map<string, number> = (
-  expression: IAutoMovieExpression | null,
-): Map<string, number> => {
+): Map<string, number> {
   const weights: Map<string, number> = new Map<string, number>();
   if (expression === null) return weights;
 
@@ -94,15 +85,12 @@ const expressionWeights: (
   for (const blendshape of expression.blendshapes ?? [])
     weights.set(blendshape.channel, clamp01(blendshape.weight));
   return weights;
-};
+}
 
-const applyMorphTargets: (
+function applyMorphTargets(
   root: THREE.Object3D,
   weights: ReadonlyMap<string, number>,
-) => void = (
-  root: THREE.Object3D,
-  weights: ReadonlyMap<string, number>,
-): void => {
+): void {
   root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
     if (!AutoMovieRenderThreeKind.isMesh(object)) return;
     const mesh: THREE.Mesh = object;
@@ -112,7 +100,7 @@ const applyMorphTargets: (
     )
       return;
 
-    const dictionary: { [key: string]: number } = mesh.morphTargetDictionary;
+    const dictionary: IApplyMorphTargetsDictionary = mesh.morphTargetDictionary;
     const influences: number[] = mesh.morphTargetInfluences;
     const folded: Map<string, number> = new Map(
       Object.entries(dictionary).map(
@@ -122,32 +110,30 @@ const applyMorphTargets: (
         ],
       ),
     );
-    const setInfluence: (name: string, weight: number) => void = (
-      name: string,
-      weight: number,
-    ): void => {
+    function setInfluence(name: string, weight: number): void {
       const index: number | undefined =
         dictionary[name] ?? folded.get(name.toLowerCase());
       if (index !== undefined && index < influences.length)
         influences[index] = weight;
-    };
+    }
 
     for (const name of EXPRESSION_RESET_NAMES) setInfluence(name, 0);
     for (const [name, weight] of weights) setInfluence(name, weight);
   });
-};
+}
 
-const setMax: (
+function setMax(
   weights: Map<string, number>,
   name: string,
   weight: number,
-) => void = (
-  weights: Map<string, number>,
-  name: string,
-  weight: number,
-): void => {
+): void {
   weights.set(name, Math.max(weights.get(name) ?? 0, clamp01(weight)));
-};
+}
 
-const clamp01: (value: number) => number = (value: number): number =>
-  Math.max(0, Math.min(1, value));
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+interface IApplyMorphTargetsDictionary {
+  [key: string]: number;
+}

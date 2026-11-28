@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -96,13 +99,13 @@ function planDressPartner(
   // The phrase writes the hand's goal at each second; the arm is laid as
   // one course on it (`courseArmGoal`), so no instant's fit takes another
   // branch. The partner's region is read where it stands at the start.
-  const at: (name: string, otherwise: number) => number = (
-    name: string,
-    otherwise: number,
-  ): number =>
-    (phrase.events.find(
-      (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )?.share ?? otherwise / phrase.duration) * phrase.duration;
+  function at(name: string, otherwise: number): number {
+    return (
+      (phrase.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === name,
+      )?.share ?? otherwise / phrase.duration) * phrase.duration
+    );
+  }
   // A region beyond the standing arm, a kneeling partner's crown, is
   // reached by hinging at the hips rather than stepping in, so the
   // dresser keeps the standoff that clears the partner's body: the least
@@ -125,19 +128,22 @@ function planDressPartner(
         ]);
   const ready: number = at("ready", 0);
   const relax: number = at("relax", phrase.duration);
-  const hinge: (seconds: number) => number = (seconds: number): number =>
-    forward *
-    (seconds <= relax
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(
-          ready > 0 ? Math.min(1, Math.max(0, seconds / ready)) : 1,
-        )
-      : 1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(
-            1,
-            Math.max(0, (seconds - relax) / (phrase.duration - relax)),
-          ),
-        ));
+  function hinge(seconds: number): number {
+    return (
+      forward *
+      (seconds <= relax
+        ? AutoMovieEngineMotionSampling.minimumJerkShare(
+            ready > 0 ? Math.min(1, Math.max(0, seconds / ready)) : 1,
+          )
+        : 1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(
+              1,
+              Math.max(0, (seconds - relax) / (phrase.duration - relax)),
+            ),
+          ))
+    );
+  }
   const leaned: IAutoMovieMotionHumanActionPlan =
     forward > 0
       ? {

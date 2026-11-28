@@ -24,13 +24,10 @@ import * as THREE from "three";
  * fog-capable materials stop receiving the fog term. That omission says nothing
  * about other render state or byte-for-byte frame equality.
  */
-export const applySceneFog: (
+export function applySceneFog(
   scene: THREE.Scene,
   fog: IAutoMovieFog | null | undefined,
-) => void = (
-  scene: THREE.Scene,
-  fog: IAutoMovieFog | null | undefined,
-): void => {
+): void {
   if (fog === null || fog === undefined) {
     scene.fog = null;
     return;
@@ -38,4 +35,4 @@ export const applySceneFog: (
   const built: THREE.FogExp2 = new THREE.FogExp2(0x000000, fog.density);
   built.color.setRGB(fog.color.r, fog.color.g, fog.color.b);
   scene.fog = built;
-};
+}

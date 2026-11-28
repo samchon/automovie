@@ -8,53 +8,80 @@
  * and mapped by a consumer.
  */
 export type IAutoMovieAcousticResponseProfile =
-  | {
-      /** Use the shared bounded room analysis. */
-      kind: "derived-room-analysis";
+  | IAutoMovieAcousticResponseProfile.IDerivedRoomAnalysis
+  | IAutoMovieAcousticResponseProfile.IAdoptedResponse;
 
-      /** Stable profile identity within the production. */
-      id: string;
+/** Named shapes of `IAutoMovieAcousticResponseProfile`. */
+export namespace IAutoMovieAcousticResponseProfile {
+  /**
+   * The `kind: "derived-room-analysis"` variant of
+   * `IAutoMovieAcousticResponseProfile`.
+   */
+  export interface IDerivedRoomAnalysis {
+    /** Use the shared bounded room analysis. */
+    kind: "derived-room-analysis";
 
-      /** Closed calculation tier shared with architectural analysis. */
-      solver: "sabine-broadband-v1";
-    }
-  | {
-      /** Use a response artifact the production adopted. */
-      kind: "adopted-response";
+    /** Stable profile identity within the production. */
+    id: string;
 
-      /** Stable profile identity within the production. */
-      id: string;
+    /** Closed calculation tier shared with architectural analysis. */
+    solver: "sabine-broadband-v1";
+  }
 
-      /** Manifest-owned response asset path. */
-      asset: string;
+  /**
+   * The `roomMappings` of the `kind: "adopted-response"` variant of
+   * `IAutoMovieAcousticResponseProfile`.
+   */
+  export interface IAdoptedResponseRoomMapping {
+    /** Source interior-space id. */
+    source: string;
 
-      /** Digest of the exact adopted bytes. */
-      digest: string;
+    /** Listener interior-space id. */
+    listener: string;
 
-      /** Positive sample rate of an impulse-response asset. */
-      sampleRate: number;
+    /** Stable response member inside the adopted asset. */
+    response: string;
+  }
 
-      /** Explicit source-room and listener-room mapping identities. */
-      roomMappings: Array<{
-        /** Source interior-space id. */
-        source: string;
+  /**
+   * The `provider` of the `kind: "adopted-response"` variant of
+   * `IAutoMovieAcousticResponseProfile`.
+   */
+  export interface IAdoptedResponseProvider {
+    /** External provider name retained from the adoption receipt. */
+    name: string;
 
-        /** Listener interior-space id. */
-        listener: string;
+    /** Optional provider model identity. */
+    model?: string;
 
-        /** Stable response member inside the adopted asset. */
-        response: string;
-      }>;
+    /** Optional provider model or service revision. */
+    version?: string;
+  }
 
-      /** Optional provider metadata retained as provenance, never authority. */
-      provider?: {
-        /** External provider name retained from the adoption receipt. */
-        name: string;
+  /**
+   * The `kind: "adopted-response"` variant of
+   * `IAutoMovieAcousticResponseProfile`.
+   */
+  export interface IAdoptedResponse {
+    /** Use a response artifact the production adopted. */
+    kind: "adopted-response";
 
-        /** Optional provider model identity. */
-        model?: string;
+    /** Stable profile identity within the production. */
+    id: string;
 
-        /** Optional provider model or service revision. */
-        version?: string;
-      };
-    };
+    /** Manifest-owned response asset path. */
+    asset: string;
+
+    /** Digest of the exact adopted bytes. */
+    digest: string;
+
+    /** Positive sample rate of an impulse-response asset. */
+    sampleRate: number;
+
+    /** Explicit source-room and listener-room mapping identities. */
+    roomMappings: Array<IAutoMovieAcousticResponseProfile.IAdoptedResponseRoomMapping>;
+
+    /** Optional provider metadata retained as provenance, never authority. */
+    provider?: IAutoMovieAcousticResponseProfile.IAdoptedResponseProvider;
+  }
+}

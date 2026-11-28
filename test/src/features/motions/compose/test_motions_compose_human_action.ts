@@ -1,23 +1,22 @@
 import type {
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  composeMotionHumanAction
-} from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { TestValidator } from "@nestia/e2e";
 
+import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `composeMotionHumanAction` writes each primitive whose window holds
- * a second onto the base's posture in channel order, plans each once when the
- * action is composed (`prepare`, in writing order), and solves what each reads
- * of other performers when the composed plan is prepared (`ready`, after the
- * base's own `prepare`).
+ * `composeMotionHumanAction` writes each primitive whose window holds a second
+ * onto the base's posture in channel order, plans each once when the action is
+ * composed (`prepare`, in writing order), and solves what each reads of other
+ * performers when the composed plan is prepared (`ready`, after the base's own
+ * `prepare`).
  *
  * A neck nod over 0 to 1 s and a left elbow bend over 0.5 to 2 s on a 2 s still
  * base.
@@ -45,40 +44,41 @@ export function test_motions_compose_human_action(): void {
       calls.push("base");
     },
   };
-  const primitive = (
+  function primitive(
     name: string,
     channel: "head" | "leftArm",
     from: number,
     to: number,
     bone: "neck" | "leftLowerArm",
-  ): IAutoMovieMotionHumanPrimitive => ({
-    channels: [channel],
-    from,
-    to,
-    write: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...posture,
-      joints: { ...posture.joints, [bone]: [seconds * 10, 0, 0] },
-    }),
-    prepare: (): void => {
-      calls.push(`plan ${name}`);
-    },
-    ready: (): void => {
-      calls.push(`ready ${name}`);
-    },
-  });
+  ): IAutoMovieMotionHumanPrimitive {
+    return {
+      channels: [channel],
+      from,
+      to,
+      write: (
+        posture: IAutoMovieMotionHumanPosture,
+        seconds: number,
+      ): IAutoMovieMotionHumanPosture => ({
+        ...posture,
+        joints: { ...posture.joints, [bone]: [seconds * 10, 0, 0] },
+      }),
+      prepare: (): void => {
+        calls.push(`plan ${name}`);
+      },
+      ready: (): void => {
+        calls.push(`ready ${name}`);
+      },
+    };
+  }
   // Given arm first: the composer writes in channel order.
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock: linearMotionClock(2, []),
-      primitives: [
-        primitive("elbow", "leftArm", 0.5, 2, "leftLowerArm"),
-        primitive("nod", "head", 0, 1, "neck"),
-      ],
-    });
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: linearMotionClock(2, []),
+    primitives: [
+      primitive("elbow", "leftArm", 0.5, 2, "leftLowerArm"),
+      primitive("nod", "head", 0, 1, "neck"),
+    ],
+  });
 
   // 1. Planned once, in writing order.
   TestValidator.equals("planned when composed", calls, [
@@ -133,5 +133,57 @@ export function test_motions_compose_human_action(): void {
             primitives: [primitive("c", "head", 1, 3, "neck")],
           }),
       ),
+  );
+
+  const demands: (readonly AutoMovieMotionHumanChannel[] | undefined)[] = [];
+  const counted: IAutoMovieMotionHumanActionPlan = {
+    ...base,
+    posture: (
+      seconds: number,
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanPosture => {
+      demands.push(channels);
+      return base.posture(seconds, channels);
+    },
+  };
+  const sampled: number[] = [];
+  const source: IAutoMovieMotionHumanPrimitive.ReadChannels = (
+    second: number,
+  ): readonly AutoMovieMotionHumanChannel[] => {
+    sampled.push(second);
+    return ["head"];
+  };
+  function read(
+    reads: IAutoMovieMotionHumanPrimitive.ReadInput,
+  ): IAutoMovieMotionHumanActionPlan {
+    return composeMotionHumanAction({
+      base: counted,
+      clock: linearMotionClock(2, []),
+      primitives: [
+        { ...primitive("elbow", "leftArm", 0.5, 2, "leftLowerArm"), reads },
+      ],
+    });
+  }
+  const plans: readonly IAutoMovieMotionHumanActionPlan[] = [
+    read(["root"]),
+    read({ type: "fixed", channels: ["root"] }),
+    read(source),
+    read({ type: "sampled", sample: source }),
+  ];
+  TestValidator.equals(
+    "sampled dependencies remain idle during composition",
+    sampled,
+    [],
+  );
+  for (const selected of plans) selected.posture(0.75, ["leftArm"]);
+  TestValidator.equals(
+    "fixed and sampled dependencies keep their declared demand",
+    demands,
+    [["root"], ["root"], ["head"], ["head"]],
+  );
+  TestValidator.equals(
+    "sampled dependencies own the evaluated second",
+    sampled,
+    [0.75, 0.75],
   );
 }

@@ -29,3 +29,4 @@ The callback receives three existing indices in the generator's face and corner 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The callback borrows one generating ring and its phase reader. Pass the original supplied point object to obtain its phase during delivery.
+

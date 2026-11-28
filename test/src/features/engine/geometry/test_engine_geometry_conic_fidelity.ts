@@ -8,14 +8,14 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineViewSection` keeps a generic thin ellipse's source section: the
- * ellipse shoulder (the circle's, sqrt 2 - 1) does not turn concave in a fixed
- * polar approximation.
+ * `AutoMovieEngineViewSection` keeps a generic thin ellipse's source section:
+ * the ellipse shoulder (the circle's, sqrt 2 - 1) does not turn concave in a
+ * fixed polar approximation.
  *
  * Scenarios:
  *
  * 1. Boxes of half extents a and b with aspect 1, 2, 4, 8, 16, 32 and 64, both
- *    orientations and scales 0.001, 1 and 1000: 512 interior angles all finite;
+ *    orientations and scales 0.001, 1 and 1000: all 512 interior angles read;
  *    the radius equals the exact ellipse's 1 / hypot(cos / a, sin / b) within
  *    1e-7 of the short half extent, satisfies the implicit equation (r cos /
  *    a)^2 + (r sin / b)^2 = 1 within 3e-7, and its polar curvature numerator
@@ -47,25 +47,16 @@ export function test_engine_geometry_conic_fidelity(): void {
         const a: number = scale * (swap ? aspect : 1);
         const b: number = scale * (swap ? 1 : aspect);
         const label: string = `aspect ${aspect} swap ${swap} scale ${scale}`;
-        const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.of(
-          { extents: [a, b, a, b] },
-          shoulder,
-        );
+        const section: IAutoMovieViewSection.ISection =
+          AutoMovieEngineViewSection.of({ extents: [a, b, a, b] }, shoulder);
         let radiusError: number = 0;
         let implicitError: number = 0;
         let inverted: number = 0;
-        let nonfinite: number = 0;
         for (let i: number = 0; i < 512; i++) {
           const phi: number = (2 * Math.PI * (i + 0.37)) / 512;
-          const jet: IAutoMoviePolarSector.Jet = AutoMovieEngineViewSection.radius(
-            section,
-            phi,
-          );
-          if (jet.length !== 3) {
-            nonfinite++;
-            continue;
-          }
-          const [r, first, second]: IAutoMoviePolarSector.Jet = jet;
+          // The reader refuses a phase it cannot read, so every angle reads.
+          const [r, first, second]: IAutoMoviePolarSector.Jet =
+            AutoMovieEngineViewSection.radius(section, phi);
           const cosine: number = Math.cos(phi);
           const sine: number = Math.sin(phi);
           radiusError = Math.max(
@@ -85,7 +76,6 @@ export function test_engine_geometry_conic_fidelity(): void {
           )
             inverted++;
         }
-        TestValidator.equals(`${label} nonfinite`, nonfinite, 0);
         TestValidator.predicate(
           `${label} radius`,
           nclose(radiusError, 0, 1e-7 * Math.min(a, b)),
@@ -121,17 +111,18 @@ export function test_engine_geometry_conic_fidelity(): void {
       }
 
   const angle: number = Math.PI / 16;
-  const correctionAt = (station: number): number => {
-    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-      { extents: [1, 1 + station, 1, 1] },
-      shoulder,
-    );
+  function correctionAt(station: number): number {
+    const section: IAutoMovieViewSection.ISection =
+      AutoMovieEngineViewSection.bare(
+        { extents: [1, 1 + station, 1, 1] },
+        shoulder,
+      );
     TestValidator.equals(`admission ${station}`, section.conics.failure, null);
     return (
       AutoMovieEngineViewSection.radius(section, angle)[0] -
       1 / Math.hypot(Math.cos(angle), Math.sin(angle) / (1 + station))
     );
-  };
+  }
   for (const step of [1e-7, 5e-8, 2.5e-8]) {
     const middle: number = correctionAt(0);
     const left: number =
@@ -147,10 +138,11 @@ export function test_engine_geometry_conic_fidelity(): void {
     );
   }
 
-  const asymmetric: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-    { extents: [20, 20, 20, 20] },
-    [0.55, 0.4, 0.35, 0.25],
-  );
+  const asymmetric: IAutoMovieViewSection.ISection =
+    AutoMovieEngineViewSection.bare(
+      { extents: [20, 20, 20, 20] },
+      [0.55, 0.4, 0.35, 0.25],
+    );
   const kappa: number = Math.min(
     1 / (40 * (0.55 / (1 - 0.55)) ** 2),
     1 / (40 * (0.25 / (1 - 0.25)) ** 2),

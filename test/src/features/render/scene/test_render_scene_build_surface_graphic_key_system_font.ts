@@ -3,14 +3,11 @@ import type {
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicLayer,
 } from "@automovie/interface";
-import {
-  buildSurfaceGraphicKey
-} from "../../../../../packages/render/src/scene/surfaceGraphic/internal/buildSurfaceGraphicKey";
-import {
-  createSystemTextTexture
-} from "../../../../../packages/render/src/scene/surfaceGraphic/internal/createSystemTextTexture";
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
+
+import { buildSurfaceGraphicKey } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/buildSurfaceGraphicKey";
+import { createSystemTextTexture } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/createSystemTextTexture";
 
 /** The 2D context the system-font texture draws with, as the host offers it. */
 class FakeContext {
@@ -57,7 +54,7 @@ class FakeCanvas {
 }
 
 /** Run a body while the host offers the fake canvas, then take it away. */
-const withCanvas: (body: () => void) => void = (body: () => void): void => {
+function withCanvas(body: () => void): void {
   Object.defineProperty(globalThis, "OffscreenCanvas", {
     value: FakeCanvas,
     configurable: true,
@@ -67,23 +64,21 @@ const withCanvas: (body: () => void) => void = (body: () => void): void => {
   } finally {
     Reflect.deleteProperty(globalThis, "OffscreenCanvas");
   }
-};
+}
 
-const text: (
-  font: string | undefined,
-) => IAutoMovieSurfaceGraphicLayer.IText = (
-  font: string | undefined,
-): IAutoMovieSurfaceGraphicLayer.IText => ({
-  kind: "text",
-  ...(font === undefined ? {} : { font }),
-  text: "Hi",
-  x: 0,
-  y: 0,
-  width: 0.5,
-  height: 0.5,
-  size: 0.125,
-  color: { r: 1, g: 1, b: 1, a: null, hex: null },
-});
+function text(font: string | undefined): IAutoMovieSurfaceGraphicLayer.IText {
+  return {
+    kind: "text",
+    ...(font === undefined ? {} : { font }),
+    text: "Hi",
+    x: 0,
+    y: 0,
+    width: 0.5,
+    height: 0.5,
+    size: 0.125,
+    color: { r: 1, g: 1, b: 1, a: null, hex: null },
+  };
+}
 
 /**
  * An unnamed text layer is drawn with a system-font coverage texture and a
@@ -91,8 +86,8 @@ const text: (
  *
  * Scenarios:
  *
- * 1. A 2 by 1 metre face, a box half its width and height and an em of 0.125
- *    of the depth: the canvas is 96 / 0.125 = 768 by 384 pixels.
+ * 1. A 2 by 1 metre face, a box half its width and height and an em of 0.125 of
+ *    the depth: the canvas is 96 / 0.125 = 768 by 384 pixels.
  * 2. A zero-width box is refused, and so is a host without a canvas.
  * 3. The key builder never asks for a font for an unnamed layer, takes the
  *    texture, the quad's geometry and material and the seal's material into
@@ -109,9 +104,11 @@ export function test_render_scene_build_surface_graphic_key_system_font(): void 
   withCanvas((): void => {
     const texture: THREE.CanvasTexture<OffscreenCanvas> =
       createSystemTextTexture(2, 1, text(undefined));
-    TestValidator.equals("canvas size", [texture.image.width, texture.image.height], [
-      768, 384,
-    ]);
+    TestValidator.equals(
+      "canvas size",
+      [texture.image.width, texture.image.height],
+      [768, 384],
+    );
     TestValidator.equals("first row on top", texture.flipY, false);
     TestValidator.error("zero-width box", (): void => {
       createSystemTextTexture(2, 1, { ...text(undefined), width: 0 });
@@ -123,7 +120,7 @@ export function test_render_scene_build_surface_graphic_key_system_font(): void 
       background: null,
       layers: [text(undefined)],
     };
-    const build = (): { orders: number[]; owned: number } => {
+    function build(): { orders: number[]; owned: number } {
       const owned: { dispose(): void }[] = [];
       const group: THREE.Group = buildSurfaceGraphicKey({
         graphic,
@@ -147,12 +144,14 @@ export function test_render_scene_build_surface_graphic_key_system_font(): void 
         ),
         owned: owned.length,
       };
-    };
+    }
     const first: { orders: number[]; owned: number } = build();
     TestValidator.equals("equal input is stable", build(), first);
-    TestValidator.equals("face, text and seal", first.orders, [
-      -1_000_000, -999_999, -999_998,
-    ]);
+    TestValidator.equals(
+      "face, text and seal",
+      first.orders,
+      [-1_000_000, -999_999, -999_998],
+    );
     TestValidator.equals("owned resources", first.owned, 6);
     TestValidator.equals("no font asked", asked, []);
 

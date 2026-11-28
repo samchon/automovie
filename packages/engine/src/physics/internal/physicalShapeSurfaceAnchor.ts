@@ -25,16 +25,15 @@ export function physicalShapeSurfaceAnchor(
     pose.rotation,
     AutoMovieEngineVector3.normalize(normal),
   );
-  const rotation: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-    pose.rotation,
-    shape.transform.rotation,
-  );
+  const rotation: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.multiply(pose.rotation, shape.transform.rotation);
   const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(rotation),
     world,
   );
-  const sign: (value: number) => number = (value: number): number =>
-    Math.abs(value) < 1e-12 ? 0 : Math.sign(value);
+  function sign(value: number): number {
+    return Math.abs(value) < 1e-12 ? 0 : Math.sign(value);
+  }
   let point: IAutoMovieVector3;
   if (shape.kind === "box")
     point = {
@@ -43,11 +42,14 @@ export function physicalShapeSurfaceAnchor(
       z: sign(direction.z) * shape.halfExtents.z,
     };
   else if (shape.kind === "sphere" || shape.kind === "capsule")
-    point = AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(direction, shape.radius), {
-      x: 0,
-      y: shape.kind === "capsule" ? sign(direction.y) * shape.halfLength : 0,
-      z: 0,
-    });
+    point = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(direction, shape.radius),
+      {
+        x: 0,
+        y: shape.kind === "capsule" ? sign(direction.y) * shape.halfLength : 0,
+        z: 0,
+      },
+    );
   else if (shape.kind === "hull") {
     // The support feature: the mean of the vertices farthest along the
     // direction, a vertex, an edge midpoint or a face's vertex mean.
@@ -61,7 +63,10 @@ export function physicalShapeSurfaceAnchor(
     );
     point = { x: 0, y: 0, z: 0 };
     for (const vertex of support)
-      point = AutoMovieEngineVector3.add(point, AutoMovieEngineVector3.scale(vertex, 1 / support.length));
+      point = AutoMovieEngineVector3.add(
+        point,
+        AutoMovieEngineVector3.scale(vertex, 1 / support.length),
+      );
   } else {
     shape satisfies never;
     throw new Error("Unknown physical shape kind");
@@ -70,7 +75,10 @@ export function physicalShapeSurfaceAnchor(
     point: AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         pose.position,
-        AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          pose.rotation,
+          shape.transform.position,
+        ),
       ),
       AutoMovieEngineQuaternion.rotateVector(rotation, point),
     ),

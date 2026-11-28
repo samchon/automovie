@@ -5,6 +5,7 @@ import type {
 
 import { affordanceFollowedTravel } from "./affordanceFollowedTravel";
 import { interpolateAffordanceTravel } from "./interpolateAffordanceTravel";
+import { readAffordanceCoupling } from "./readAffordanceCoupling";
 
 /*
  * The unique leader travel that gives a requested follower travel.
@@ -13,19 +14,18 @@ import { interpolateAffordanceTravel } from "./interpolateAffordanceTravel";
  * Parameter domain: The leader's legal range, when known. Its forward images admit
  * and recover the exact endpoints before inverse arithmetic can round outside
  * them.
- * Returns: The leader travel, or null for a non-finite value, a zero ratio, a
- * malformed or non-monotone table, or a request outside the table's image.
+ * Returns: The leader travel, or null for a zero ratio, a non-monotone table,
+ * an unrepresentable inverse, or a request outside the table's image.
  * This does not grant permission to drive a follower; `reversible` grants
  * that at the state boundary.
  */
 export function affordanceLeadingTravel(
-  follows: IAutoMovieAffordanceCoupling,
+  input: IAutoMovieAffordanceCoupling.IInput,
   follower: number,
   domain?: IAutoMovieAffordanceTravelRange.IResult,
 ): number | null {
-  if ((follows.ratio === undefined) === (follows.table === undefined))
-    return null;
-  if (follows.table === undefined) {
+  const follows: IAutoMovieAffordanceCoupling = readAffordanceCoupling(input);
+  if (follows.type === "ratio") {
     if (follows.ratio === 0) return null;
     if (domain !== undefined) {
       const end: number | null | undefined = endpoint(
@@ -38,7 +38,9 @@ export function affordanceLeadingTravel(
     }
     const leader: number = follower / follows.ratio;
     const image: number = affordanceFollowedTravel(follows, leader);
-    return Math.abs(image) < Infinity ? leader : null;
+    // A quotient whose forward image overflows binary64 does not invert the
+    // requested travel.
+    return Math.abs(image) !== Infinity ? leader : null;
   }
   const table: IAutoMovieAffordanceCoupling.IPoint[] = follows.table;
   if (table.length < 2) return null;
@@ -50,14 +52,15 @@ export function affordanceLeadingTravel(
     const previous = table[k - 1]!;
     const row = table[k]!;
     const inputSpan: number = usableSpan(previous.leader, row.leader);
-    const outputSpan: number = direction * usableSpan(previous.follower, row.follower);
+    const outputSpan: number =
+      direction * usableSpan(previous.follower, row.follower);
+    // Interpolation divides by both spans, so each must be positive and
+    // bounded for the strictly monotone segment to invert.
     if (
-      !(
-        inputSpan > 0 &&
-        inputSpan < Infinity &&
-        outputSpan > 0 &&
-        outputSpan < Infinity
-      )
+      inputSpan <= 0 ||
+      inputSpan === Infinity ||
+      outputSpan <= 0 ||
+      outputSpan === Infinity
     )
       return null;
   }
@@ -91,7 +94,8 @@ export function affordanceLeadingTravel(
   if (follower === y0) return x0;
   if (follower === y1) return x1;
   const leader: number = interpolateAffordanceTravel(y0, y1, x0, x1, follower);
-  return Math.abs(leader) < Infinity ? leader : null;
+  // An interpolated leader that overflowed binary64 is not a travel.
+  return Math.abs(leader) !== Infinity ? leader : null;
 }
 
 /*
@@ -99,7 +103,7 @@ export function affordanceLeadingTravel(
  */
 function usableSpan(from: number, to: number): number {
   const width: number = to - from;
-  return Math.abs(width) < Infinity ? width : to * 0.5 - from * 0.5;
+  return Math.abs(width) !== Infinity ? width : to * 0.5 - from * 0.5;
 }
 
 /*
@@ -109,7 +113,7 @@ function usableSpan(from: number, to: number): number {
 function endpoint(
   follows: IAutoMovieAffordanceCoupling,
   follower: number,
-  domain: { minimum: number | null; maximum: number | null },
+  domain: IEndpointDomain,
   direction: number,
 ): number | null | undefined {
   for (const [bound, sign] of [
@@ -118,9 +122,15 @@ function endpoint(
   ] as const) {
     if (bound === null) continue;
     const image: number = affordanceFollowedTravel(follows, bound);
-    if (!(Math.abs(image) < Infinity)) return null;
+    // A bound whose forward image overflowed binary64 cannot bracket a request.
+    if (Math.abs(image) === Infinity) return null;
     if (direction * sign * (follower - image) > 0) return null;
     if (follower === image) return bound;
   }
   return undefined;
+}
+
+interface IEndpointDomain {
+  minimum: number | null;
+  maximum: number | null;
 }

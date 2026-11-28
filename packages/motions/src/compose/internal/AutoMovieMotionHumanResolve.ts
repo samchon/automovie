@@ -91,13 +91,15 @@ export namespace AutoMovieMotionHumanResolve {
    */
   export function bend(
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
-    preset: BendPreset,
+    preset: IAutoMovieMotionHumanResolve.BendPresetInput,
     out: number = 0,
   ): IAutoMovieMotionHumanResolve.IBend {
+    const choice: IAutoMovieMotionHumanResolve.BendPreset =
+      readBendPreset(preset);
     const base: IAutoMovieMotionHumanBend.IShares =
-      typeof preset === "string"
-        ? AutoMovieMotionHumanBend.ARM[preset]
-        : preset;
+      choice.type === "preset"
+        ? AutoMovieMotionHumanBend.ARM[choice.name]
+        : choice.shares;
     const shares: IAutoMovieMotionHumanBend.IShares = {
       ...base,
       out: base.out + out,
@@ -150,10 +152,10 @@ export namespace AutoMovieMotionHumanResolve {
     bodies: readonly IAutoMovieMotionHumanResolve.IBody[],
   ): string {
     const lines: string[] = [];
-    const row = (
+    function row(
       label: string,
       cell: (body: Pick<IAutoMovieMotionHumanBody, "measure">) => string,
-    ): void => {
+    ): void {
       lines.push(
         [
           label,
@@ -162,10 +164,13 @@ export namespace AutoMovieMotionHumanResolve {
           ),
         ].join("\t"),
       );
-    };
-    const f = (value: number): string => value.toFixed(3);
-    const point = (v: IAutoMovieVector3): string =>
-      `${f(v.x)},${f(v.y)},${f(v.z)}`;
+    }
+    function f(value: number): string {
+      return value.toFixed(3);
+    }
+    function point(v: IAutoMovieVector3): string {
+      return `${f(v.x)},${f(v.y)},${f(v.z)}`;
+    }
     lines.push(
       [
         "name",
@@ -211,7 +216,7 @@ export namespace AutoMovieMotionHumanResolve {
       AutoMovieMotionHumanBend.ARM,
     ) as IAutoMovieMotionHumanBend.Arm[])
       row(`bend ${name} (out,up,forward m)`, (body): string =>
-        point(bend(body, name).metres),
+        point(bend(body, { type: "preset", name }).metres),
       );
 
     const levels: IAutoMovieMotionHumanRange.Level[] = Object.keys(
@@ -266,10 +271,10 @@ export namespace AutoMovieMotionHumanResolve {
         ],
       ),
     ];
-    const cell = (
+    function cell(
       body: IAutoMovieMotionHumanBody,
       place: IAutoMovieMotionHumanTargetGrid.Place,
-    ): string => {
+    ): string {
       const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
       const shoulder: IAutoMovieVector3 = body.rest.get("leftUpperArm")!;
       const props: IAutoMovieMotionHumanBend.ISolve = {
@@ -300,17 +305,29 @@ export namespace AutoMovieMotionHumanResolve {
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(props.point, shoulder),
       );
-      const across = (p: IAutoMovieVector3): IAutoMovieVector3 => {
-        const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, shoulder);
-        return AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis))),
+      function across(p: IAutoMovieVector3): IAutoMovieVector3 {
+        const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          p,
+          shoulder,
         );
-      };
+        return AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(
+            v,
+            AutoMovieEngineVector3.scale(
+              axis,
+              AutoMovieEngineVector3.dot(v, axis),
+            ),
+          ),
+        );
+      }
       const angle: number =
         (Math.acos(
           Math.max(
             -1,
-            Math.min(1, AutoMovieEngineVector3.dot(across(solved), across(preset))),
+            Math.min(
+              1,
+              AutoMovieEngineVector3.dot(across(solved), across(preset)),
+            ),
           ),
         ) *
           180) /
@@ -321,7 +338,7 @@ export namespace AutoMovieMotionHumanResolve {
       ).toFixed(
         3,
       )} / ${AutoMovieMotionHumanBend.strain(props, preset).toFixed(3)}`;
-    };
+    }
     return [
       [
         "place (swivel from hang, strain solved / hang)",
@@ -335,11 +352,16 @@ export namespace AutoMovieMotionHumanResolve {
 }
 
 /*
- * The alternatives of `BendPreset`'s site.
+ * The tagged bend of an authored preset. A preset name is the named shorthand
+ * and flat shares predate the tag; shares declare no tag, so the tag's
+ * presence tells the tagged forms from them.
  */
-type BendPreset =
-  | IAutoMovieMotionHumanBend.Arm
-  | IAutoMovieMotionHumanBend.IShares;
+function readBendPreset(
+  input: IAutoMovieMotionHumanResolve.BendPresetInput,
+): IAutoMovieMotionHumanResolve.BendPreset {
+  if (typeof input === "string") return { type: "preset", name: input };
+  return "type" in input ? input : { type: "shares", shares: input };
+}
 
 /*
  * The grid places the swivel table lists beside the named ones: the places of

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineSchedule } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSchedule,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,6 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { personContactSupport } from "../../law/internal/personContactSupport";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditSkin } from "./AutoMovieMotionHumanAuditSkin";
@@ -288,22 +293,17 @@ export namespace AutoMovieMotionHumanAuditTangle {
     // world placements, never depth or score results.
     const centres: IAutoMovieVector3[] = [];
     const points: IAutoMovieVector3[][] = [];
-    const centre: (part: number) => IAutoMovieVector3 = (
-      part: number,
-    ): IAutoMovieVector3 => {
+    function centre(part: number): IAutoMovieVector3 {
       let point: IAutoMovieVector3 | undefined = centres[part];
       if (point === undefined) {
         point = M.centre(placed[part]!, m.parts[part]!);
         centres[part] = point;
       }
       return point;
-    };
+    }
 
     // A positive depth still measures and clamps its lever on every query.
-    const lever: (part: number, corner: number) => number = (
-      part: number,
-      corner: number,
-    ): number => {
+    function lever(part: number, corner: number): number {
       let list: IAutoMovieVector3[] | undefined = points[part];
       if (list === undefined) {
         list = [];
@@ -321,7 +321,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
         list[corner] = point;
       }
       return Math.max(1e-3, AutoMovieEngineVector3.distance(point, shoulder));
-    };
+    }
 
     let worst: number = 0;
     for (let i: number = 0; i < placed.length; i++) {
@@ -333,7 +333,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
         if (AutoMovieEngineVector3.distance(a, centre(j)) >= reach) continue;
         const over: Float64Array = M.beyond(m, placed, i, j, targets);
         for (let k: number = 0; k < over.length; k++) {
-          if (!(over[k]! > 0)) continue;
+          if (over[k]! <= 0) continue;
           const radius: number = lever(i, k);
           worst = Math.max(worst, ((over[k]! / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
@@ -345,7 +345,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
         // only when neither direction reads a depth.
         const under: Float64Array = M.beyond(m, placed, j, i, targets);
         for (let k: number = 0; k < under.length; k++) {
-          if (!(under[k]! > 0)) continue;
+          if (under[k]! <= 0) continue;
           const radius: number = lever(j, k);
           worst = Math.max(worst, ((under[k]! / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
@@ -373,15 +373,11 @@ export namespace AutoMovieMotionHumanAuditTangle {
  * The declared contacts of a person with their own body, as pair keys and
  * spans.
  */
-const exemptions: (
+function exemptions(
   motion: IAutoMovieMotionHumanAuditMotion,
   subject: string,
   body: IAutoMovieMotionHumanBody,
-) => IExemption[] = (
-  motion: IAutoMovieMotionHumanAuditMotion,
-  subject: string,
-  body: IAutoMovieMotionHumanBody,
-): IExemption[] => {
+): IExemption[] {
   const out: IExemption[] = [];
   for (const window of HumanAuditMotion.windows(motion, subject)) {
     const support: typeof window.contact.support = window.contact.support;
@@ -389,14 +385,16 @@ const exemptions: (
 
     // An arm's segment declared lying on a segment of the same person: read
     // only beyond the skin's give (`BUILT`).
-    if ("bone" in support) {
+    const destination: ReturnType<typeof personContactSupport> =
+      personContactSupport(support);
+    if (destination.type === "bone") {
       out.push({
         from: window.from,
         to: window.to,
         pairs: [
           AutoMovieMotionHumanAuditTangle.unordered(
             window.contact.part as AutoMovieHumanoidBone,
-            support.bone,
+            destination.bone,
           ),
         ],
         depth: AutoMovieMotionHumanAuditTangle.BUILT,
@@ -406,7 +404,7 @@ const exemptions: (
     const part: string = window.contact.part;
     if (part !== "leftHand" && part !== "rightHand") continue;
     const touched: AutoMovieHumanoidBone =
-      body.surfaces.regions[support.region].bone;
+      body.surfaces.regions[destination.region].bone;
     const pairs: string[] = [];
     for (const bone of body.skeleton.bones as IAutoMovieBone[])
       if (M.group(bone.bone) === part)
@@ -416,4 +414,4 @@ const exemptions: (
     out.push({ from: window.from, to: window.to, pairs });
   }
   return out;
-};
+}

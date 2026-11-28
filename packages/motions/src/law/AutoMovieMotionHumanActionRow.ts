@@ -19,10 +19,10 @@ export namespace AutoMovieMotionHumanActionRow {
     law: IAutoMovieMotionHumanActionLaw<P>,
     fixed: Pick<P, Fixed>,
   ): IAutoMovieMotionHumanActionLaw<Omit<P, Fixed>> {
-    const resolve = (given: object): object => {
+    function resolve(given: object): object {
       const merged: object = { ...given, ...fixed };
       return law.resolve?.(merged) ?? merged;
-    };
+    }
     return {
       name,
       family: law.family ?? law.name,

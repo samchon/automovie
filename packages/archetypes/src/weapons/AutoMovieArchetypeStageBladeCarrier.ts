@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageBladeCarrier as createStageBladeCarrierImplementation } from "./internal/createStageBladeCarrier";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import { StageBladeCarrierRecipe } from "./internal/StageBladeCarrierRecipe";
+import { createStageBladeCarrier as createStageBladeCarrierImplementation } from "./internal/createStageBladeCarrier";
 
 /** Public operations for Auto Movie Archetype Stage Blade Carrier. */
 export namespace AutoMovieArchetypeStageBladeCarrier {
@@ -8,19 +9,24 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
    * Worn blade carrier silhouette.
    *
    * The classic digitized sheath forms stand upright from the base, with a
-   * visible throat and wearer-facing hook. Both share legacy opening placement.
+   * visible throat and wearer-facing hook. Both share legacy opening
+   * placement.
    *
    * @param params The scene id, optional display dimensions and this carrier's
    *   own fit options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params: AutoMovieArchetypeStageBladeCarrier.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageBladeCarrier.Affordance,
-  AutoMovieArchetypeStageBladeCarrier.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStageBladeCarrier.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageBladeCarrier.Affordance,
+    AutoMovieArchetypeStageBladeCarrier.Dimension
+  > {
     return createStageBladeCarrierImplementation(params, seed);
   }
 
@@ -37,7 +43,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = ["scabbard", "sheath"] as const;
+  export const KINDS = StageBladeCarrierRecipe.KINDS;
 
   /** The selected profile within this form. */
   export type Kind = (typeof KINDS)[number];
@@ -51,4 +57,5 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
     kind: Kind;
     /** A compatible historical display profile identifier. */
     blade?: AutoMovieArchetypeHolster.Blade;
-  }}
+  }
+}

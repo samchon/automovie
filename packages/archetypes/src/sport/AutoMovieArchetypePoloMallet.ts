@@ -1,7 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { PoloMalletRecipe } from "./internal/PoloMalletRecipe";
 import { createPoloMallet as createPoloMalletImplementation } from "./internal/createPoloMallet";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeBand, AutoMovieArchetypeUnits } from "../core";
-import { AutoMovieArchetypePoloMalletData } from "./internal/AutoMovieArchetypePoloMalletData";
 
 /** Public operations for Auto Movie Archetype Polo Mallet. */
 export namespace AutoMovieArchetypePoloMallet {
@@ -40,16 +41,16 @@ export namespace AutoMovieArchetypePoloMallet {
 
   /**
    * A polo mallet: a cane shaft with a rubber-wrapped grip and a wrist sling at
-   * its top, and a cigar-shaped head set across its foot, struck with the head's
-   * long side.
+   * its top, and a cigar-shaped head set across its foot, struck with the
+   * head's long side.
    *
-   * It stands on its head at the origin, the shaft straight up along `+Y` to the
-   * grip's end, the head lying along `X`. `grip` is the grip the hand closes on;
-   * `sling` the loop at the grip's end the wrist passes through; `head` the
-   * head's centre, its `+Y` running out of the mallet down the shaft's line, the
-   * working point a swing carries through the ball (`tip`); `face` the head's
-   * side toward `+Z`, its `+Y` out of it, the striking side of a forehand (a
-   * backhand strikes with the other side).
+   * It stands on its head at the origin, the shaft straight up along `+Y` to
+   * the grip's end, the head lying along `X`. `grip` is the grip the hand
+   * closes on; `sling` the loop at the grip's end the wrist passes through;
+   * `head` the head's centre, its `+Y` running out of the mallet down the
+   * shaft's line, the working point a swing carries through the ball (`tip`);
+   * `face` the head's side toward `+Z`, its `+Y` out of it, the striking side
+   * of a forehand (a backhand strikes with the other side).
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -57,40 +58,31 @@ export namespace AutoMovieArchetypePoloMallet {
    * @returns The mallet.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
-  export function create(params?: AutoMovieArchetypePoloMallet.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypePoloMallet.Affordance, AutoMovieArchetypePoloMallet.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypePoloMallet.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePoloMallet.Affordance,
+    AutoMovieArchetypePoloMallet.Dimension
+  > {
     return createPoloMalletImplementation(params, seed);
   }
 
   /** The cane shaft's diameter, metres: an estimate. */
-  export const CANE: number = 0.014;
+  export const CANE: number = PoloMalletRecipe.CANE;
 
   /** The grip's length, metres: an estimate. */
-  export const GRIP_LENGTH: number = 0.2;
+  export const GRIP_LENGTH: number = PoloMalletRecipe.GRIP_LENGTH;
 
   /** The sling loop's height, metres: an estimate, wide enough for a wrist. */
-  export const SLING: number = 0.12;
+  export const SLING: number = PoloMalletRecipe.SLING;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    headLength: "m",
-    headDiameter: "m",
-    gripDiameter: "m",
-    mass: "kg",
-  };
+  > = PoloMalletRecipe.UNITS;
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      48 * AutoMovieArchetypeUnits.INCH,
-      54 * AutoMovieArchetypeUnits.INCH,
-      `polo mallets are sold from 48 to 54 in by the pony's height; ${AutoMovieArchetypePoloMalletData.UNREAD}`,
-      true,
-    ),
-    headLength: AutoMovieArchetypeBand.metres(0.21, 0.24, AutoMovieArchetypePoloMalletData.UNREAD, true),
-    headDiameter: AutoMovieArchetypeBand.metres(0.045, 0.055, AutoMovieArchetypePoloMalletData.UNREAD, true),
-    gripDiameter: AutoMovieArchetypeBand.metres(0.025, 0.03, AutoMovieArchetypePoloMalletData.UNREAD, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.45, 0.6, AutoMovieArchetypePoloMalletData.UNREAD, true),
-  };}
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    PoloMalletRecipe.BANDS;
+}

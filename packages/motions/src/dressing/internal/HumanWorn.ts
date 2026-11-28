@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
@@ -68,11 +71,9 @@ export namespace HumanWorn {
       region,
     );
     const aligned: IAutoMovieQuaternion = alignment(wear)(at, posture.yaw);
-    const frame: (turn: number) => IAutoMovieRigidTransform = (
-      turn: number,
-    ): IAutoMovieRigidTransform => {
+    function frame(turn: number): IAutoMovieRigidTransform {
       return placed(at, aligned, wear, turn);
-    };
+    }
     return { frame, point: (): IAutoMovieVector3 => ({ ...at.point }) };
   }
 
@@ -140,8 +141,7 @@ function socketOf(prop: IAutoMovieMotionHumanProp): IAutoMovieAffordance {
         values: affordances.map((a: IAutoMovieAffordance): string => a.id),
       },
       reason: `${prop.subject} declares no wear socket to put on by`,
-      fix:
-        "dress in a wearable that declares where it is worn, as AutoMovieArchetypeWearable.create does",
+      fix: "dress in a wearable that declares where it is worn, as AutoMovieArchetypeWearable.create does",
     });
   return wear;
 }
@@ -159,11 +159,14 @@ function alignment(
   at: ReturnType<typeof HumanTrunk.region>,
   yaw: number,
 ) => IAutoMovieQuaternion {
-  const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    wear.frame.rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const along: boolean = Math.abs(into.z) > 0.9;
   const align: ReturnType<typeof HumanHand.prepareAlignment> =
     HumanHand.prepareAlignment({
@@ -196,7 +199,10 @@ function placed(
   turn: number,
 ): IAutoMovieRigidTransform {
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.fromAxisAngle(at.normal, turn), aligned),
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.fromAxisAngle(at.normal, turn),
+      aligned,
+    ),
   );
   return {
     position: AutoMovieEngineVector3.subtract(

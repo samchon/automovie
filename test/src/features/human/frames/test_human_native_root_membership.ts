@@ -1,7 +1,6 @@
-import { nclose } from "../../internal/nclose";
 import {
-  AutoMovieEngineLoftViewFullSource as Full,
   AutoMovieEngineViewAxis,
+  AutoMovieEngineLoftViewFullSource as Full,
 } from "@automovie/engine";
 import { AutoMovieHumanF1NativeRootLaw as Root } from "@automovie/human";
 import type {
@@ -14,23 +13,29 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../../internal/nclose";
+
 /**
- * A parent root cut belongs to the actual curved source, with independent calipers.
+ * A parent root cut belongs to the actual curved source, with independent
+ * calipers.
  *
  * Scenarios:
+ *
  * 1. Zero change borrows original loop/rail/clock controls on complete native
  *    cylinder and ellipse definitions, without another identity admission.
- * 2. Doubling only the child's breadth retains its literal depth and doubles
- *    the actual source breadth, measured on the declared section axes.
- * 3. On the radius-10 cylinder, at the breadth-facing root column the original
- *    z is -10 sin(.3). Preserving the original normalized elliptic radius
- *    after breadth doubles requires z=-20 sin(.3), y=0 and the positive-x
- *    cylinder branch x=sqrt(100-z²). A raw angle of an off-cylinder target
- *    does not solve that geometric intersection.
+ * 2. Doubling only the child's breadth retains its literal depth and doubles the
+ *    actual source breadth, measured on the declared section axes.
+ * 3. On the radius-10 cylinder, at the breadth-facing root column the original z
+ *    is -10 sin(.3). Preserving the original normalized elliptic radius after
+ *    breadth doubles requires z=-20 sin(.3), y=0 and the positive-x cylinder
+ *    branch x=sqrt(100-z²). A raw angle of an off-cylinder target does not
+ *    solve that geometric intersection.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the existing calibrate/prepare/resolve public source law and the complete native Point0 reader on small made definitions; no person, loft, mesh or reference is built.
  * @evidence contracts/development/testing.md#independent-expectations The cylinder equation x²+z²=100 and the normalized ellipse equation give the changed boundary point in closed form. Literal controls are checked with Object.is; source calipers come from independent opposite guide readings.
- * @evidence contracts/development/common.md#meaningful-documentation Zero change retains root controls, breadth-only edits keep depth, and the radius-ten host fixes the expected nonlinear boundary point.
+ * @evidence contracts/development/testing.md#distinguishing-cases Includes unit-input identity, an actual anisotropic ellipse, a curved parent that rejects off-surface affine projection, and positive-hemisphere branch/clock counterparts. The old world-target and a correct source intersection give different z and x here.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU source unit discovered as human_native_root_membership. The supervisor runs the combined RED after its one type-check watch; this test starts no process and consumes no saved body.
+ * @evidence contracts/development/common.md#meaningful-documentation States the three scenarios, source mm/radian units, literal-control scope and the independent curved-surface oracle. This is an engineering root-law contract, not clinical measurement evidence.
  */
 export function test_human_native_root_membership(): void {
   const failures: string[] = [];
@@ -57,7 +62,9 @@ export function test_human_native_root_membership(): void {
     try {
       work();
     } catch (error: unknown) {
-      failures.push(name + ": " + (error instanceof Error ? error.message : String(error)));
+      failures.push(
+        name + ": " + (error instanceof Error ? error.message : String(error)),
+      );
     }
   };
 
@@ -95,21 +102,43 @@ export function test_human_native_root_membership(): void {
   });
 
   scenario("unchanged original controls and clock", (): void => {
-    const same: IAutoMovieHumanF1NativeRoot.IRootSpec = Root.prepare(original, parent, [1, 1]).resolve(child);
+    const same: IAutoMovieHumanF1NativeRoot.IRootSpec = Root.prepare(
+      original,
+      parent,
+      [1, 1],
+    ).resolve(child);
     if (same.loop !== loop) failures.push("unchanged loop was replaced");
     exact("unchanged rail length", same.railStations.length, 1);
     exact("unchanged rail station", same.railStations[0]!, 1);
-    same.rows.forEach((row: IAutoMovieHumanF1NativeRoot.IRootRow, k: number): void => {
-      exact("original clock " + k, row.sourceClock, (2 * Math.PI * k) / count);
-      exact("original child phase " + k, row.targetChildAddress[1], original.childPhases[k]!);
-      row.actualParent.forEach((value: number, axis: number): void =>
-        exact("original parent control " + k + "/" + axis, value, original.parent[k]![axis]!),
-      );
-    });
+    same.rows.forEach(
+      (row: IAutoMovieHumanF1NativeRoot.IRootRow, k: number): void => {
+        exact(
+          "original clock " + k,
+          row.sourceClock,
+          (2 * Math.PI * k) / count,
+        );
+        exact(
+          "original child phase " + k,
+          row.targetChildAddress[1],
+          original.childPhases[k]!,
+        );
+        row.actualParent.forEach((value: number, axis: number): void =>
+          exact(
+            "original parent control " + k + "/" + axis,
+            value,
+            original.parent[k]![axis]!,
+          ),
+        );
+      },
+    );
   });
 
   scenario("actual calipers and curved parent membership", (): void => {
-    const prepared: IAutoMovieHumanF1NativeRoot.IPrepared = Root.prepare(original, parent, [1, 2]);
+    const prepared: IAutoMovieHumanF1NativeRoot.IPrepared = Root.prepare(
+      original,
+      parent,
+      [1, 2],
+    );
     const candidate: IAutoMovieViewPart = ellipse(
       "made-child",
       1,
@@ -125,11 +154,16 @@ export function test_human_native_root_membership(): void {
     close("independent source depth", up[1] - down[1], 2);
     close("independent source breadth", twin[2] - side[2], 12);
 
-    const made: IAutoMovieHumanF1NativeRoot.IRootSpec = prepared.resolve(candidate);
+    const made: IAutoMovieHumanF1NativeRoot.IRootSpec =
+      prepared.resolve(candidate);
     const row: IAutoMovieHumanF1NativeRoot.IRootRow = made.rows[count / 4]!;
     const z: number = -20 * Math.sin(0.3);
     const x: number = Math.sqrt(100 - z * z);
-    close("actual parent stays on cylinder", row.actualParent[0] ** 2 + row.actualParent[2] ** 2, 100);
+    close(
+      "actual parent stays on cylinder",
+      row.actualParent[0] ** 2 + row.actualParent[2] ** 2,
+      100,
+    );
     close("breadth-facing source clock", row.sourceClock, Math.PI / 2);
     close("source cut x", row.actualParent[0], x);
     close("source cut y", row.actualParent[1], 0);
@@ -139,8 +173,12 @@ export function test_human_native_root_membership(): void {
     // source's mm/radian physical2 or an operator's normalized cross jet.
     const actualLevel: number =
       row.actualParent[1] ** 2 + (row.actualParent[2] / 6) ** 2;
-    const originalLevel: number = (10 * Math.sin(0.3) / 3) ** 2;
-    close("actual source preserves original root level", actualLevel, originalLevel);
+    const originalLevel: number = ((10 * Math.sin(0.3)) / 3) ** 2;
+    close(
+      "actual source preserves original root level",
+      actualLevel,
+      originalLevel,
+    );
   });
 
   TestValidator.predicate(
@@ -149,7 +187,10 @@ export function test_human_native_root_membership(): void {
   );
 }
 
-/** Complete constant ellipse originals; the four rational conic quarters have ellipse fullness. */
+/**
+ * Complete constant ellipse originals; the four rational conic quarters have
+ * ellipse fullness.
+ */
 function ellipse(
   name: string,
   depth: number,
@@ -174,6 +215,9 @@ function ellipse(
     samples: 8,
     front: { positive: outline(depth), negative: outline(-depth) },
     side: { positive: outline(breadth), negative: outline(-breadth) },
-    fullness: { kind: "top", shoulders: [shoulder, shoulder, shoulder, shoulder] },
+    fullness: {
+      kind: "top",
+      shoulders: [shoulder, shoulder, shoulder, shoulder],
+    },
   };
 }

@@ -13,6 +13,7 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceRest } from "./HumanPerformanceRest";
 import { HumanPerformanceSite } from "./HumanPerformanceSite";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanSegmentShown } from "./HumanSegmentShown";
@@ -41,18 +42,21 @@ export function HumanPerformancePlaceProp(
   named: (id: string, otherwise: string) => string,
 ): (subject: string) => IAutoMovieMotionHumanPropReader {
   return (subject: string): IAutoMovieMotionHumanPropReader => {
-    const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
-    if (prop === undefined)
+    const found: IAutoMovieMotionHumanProp | undefined =
+      self.props.get(subject);
+    if (found === undefined)
       throw HumanPerformanceRead.missing(
         "prop",
         subject,
         [...self.props.keys()],
         named(subject, "prop"),
       );
+    // Bound after narrowing: the hoisted `driven` below reads it.
+    const prop: IAutoMovieMotionHumanProp = found;
     // Read a carried prop on the overlay's base pose for the prop frame and
     // every named contact on it.
-    const frame = (seconds: number): IAutoMovieRigidTransform =>
-      HumanPerformanceRead.prop(
+    function frame(seconds: number): IAutoMovieRigidTransform {
+      return HumanPerformanceRead.prop(
         self,
         subject,
         seconds,
@@ -71,13 +75,12 @@ export function HumanPerformancePlaceProp(
             }
           : undefined,
       );
-    const driven = (
+    }
+    function driven(
       seconds: number,
-    ): IAutoMovieMotionHumanProp.IPosed | undefined =>
-      prop.articulate !== undefined &&
-      HumanPerformanceObject.writers(self, prop).length > 0
-        ? HumanPerformanceObject.pose(self, prop, seconds)
-        : undefined;
+    ): IAutoMovieMotionHumanProp.IPosed | undefined {
+      return HumanPerformanceObject.driven(self, prop, seconds);
+    }
     return {
       prop,
       frame,
@@ -85,6 +88,8 @@ export function HumanPerformancePlaceProp(
         HumanPerformancePropSnapshot(prop, seconds, frame, driven),
       site: (id: string, seconds: number): IAutoMovieRigidTransform =>
         HumanPerformanceSite(self, subject, id, seconds, frame),
+      restsThrough: (seconds: number): boolean =>
+        HumanPerformanceRest(self, subject, seconds),
       launchAt: (seconds: number): IAutoMovieMotionPropLaunch | undefined =>
         HumanPropFlight.active(self, subject, seconds)?.published,
       flightApproach: (

@@ -20,8 +20,7 @@ import { simulateFluidDomain } from "./simulateFluidDomain";
  * consume that flag or flow vectors for animation.
  *
  * Throws for a feature/domain id mismatch and propagates child failures.
- * Non-finite time is refused only for nonstatic modes; non-finite camera
- * distance is refused for every mode. The caller must run domain/binding
+ * The caller must run domain/binding
  * admission, whose documented arithmetic and containment gaps remain; lowering
  * does not revalidate them.
  */

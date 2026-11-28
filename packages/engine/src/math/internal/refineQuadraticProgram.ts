@@ -45,23 +45,19 @@ export function refineQuadraticProgram(
   admitQuadraticProgram(input);
   const count: number = input.diagonal.length;
   if (
-    !(options.tolerance > 0) ||
+    options.tolerance <= 0 ||
     options.maximumRefinements < 0 ||
     initial.primal.length !== count ||
     initial.dual.length !== input.rows.length
   )
     throw new Error(
-      "QP refinement needs complete values and an explicit finite work budget.",
+      "QP refinement needs complete values and an explicit work budget.",
     );
   const primal: number[] = initial.primal.slice(),
     dual: number[] = initial.dual.slice();
 
   const groups: IAutoMovieQuadraticRefinementInterval[] = intervals(input);
-  const first: {
-    maximumViolation: number;
-    stationarityResidual: number;
-    complementarityResidual: number;
-  } = residuals(input, primal, dual);
+  const first: IRefineQuadraticProgramFirst = residuals(input, primal, dual);
   const nativeCalls: IAutoMovieQuadraticRefinementNativeCall[] = [
     {
       status: initial.status,
@@ -89,56 +85,50 @@ export function refineQuadraticProgram(
     ),
     nativeCalls,
   };
-  const admits: (reading: {
-    maximumViolation: number;
-    stationarityResidual: number;
-    complementarityResidual: number;
-  }) => boolean = (reading: {
-    maximumViolation: number;
-    stationarityResidual: number;
-    complementarityResidual: number;
-  }): boolean =>
-    reading.maximumViolation <= options.tolerance &&
-    reading.stationarityResidual <= options.tolerance &&
-    reading.complementarityResidual <= options.tolerance;
+  function admits(reading: IRefineQuadraticProgramAdmitsReading): boolean {
+    return (
+      reading.maximumViolation <= options.tolerance &&
+      reading.stationarityResidual <= options.tolerance &&
+      reading.complementarityResidual <= options.tolerance
+    );
+  }
   if (initial.status !== 1 || options.maximumRefinements === 0 || admits(first))
     return base;
-  const polishing: IAutoMovieQuadraticPolishingResult =
-    polishQuadraticProgram(
-      input,
-      initial,
-      options,
-      groups,
-      (
-        candidatePrimal: readonly number[],
-        candidateDual: readonly number[],
-      ): number => {
-        const reading: {
-          maximumViolation: number;
-          stationarityResidual: number;
-          complementarityResidual: number;
-        } = residuals(input, candidatePrimal, candidateDual);
-        return Math.max(
-          reading.maximumViolation,
-          reading.stationarityResidual,
-          reading.complementarityResidual,
-        );
-      },
-      (
-        candidatePrimal: readonly number[],
-        candidateDual: readonly number[],
-      ): number[] => gradientOf(input, candidatePrimal, candidateDual),
-      (row: number, value: number, multiplier: number): number =>
-        complementarityOf(input.rows[row], value, multiplier),
-      first.maximumViolation <= options.tolerance &&
-        first.complementarityResidual <= options.tolerance,
-    );
+  const polishing: IAutoMovieQuadraticPolishingResult = polishQuadraticProgram(
+    input,
+    initial,
+    options,
+    groups,
+    (
+      candidatePrimal: readonly number[],
+      candidateDual: readonly number[],
+    ): number => {
+      const reading: IRefineQuadraticProgramReading = residuals(
+        input,
+        candidatePrimal,
+        candidateDual,
+      );
+      return Math.max(
+        reading.maximumViolation,
+        reading.stationarityResidual,
+        reading.complementarityResidual,
+      );
+    },
+    (
+      candidatePrimal: readonly number[],
+      candidateDual: readonly number[],
+    ): number[] => gradientOf(input, candidatePrimal, candidateDual),
+    (row: number, value: number, multiplier: number): number =>
+      complementarityOf(input.rows[row], value, multiplier),
+    first.maximumViolation <= options.tolerance &&
+      first.complementarityResidual <= options.tolerance,
+  );
   base.refinements = polishing.iterations;
-  const measured: {
-    maximumViolation: number;
-    stationarityResidual: number;
-    complementarityResidual: number;
-  } = residuals(input, polishing.primal, polishing.dual);
+  const measured: IRefineQuadraticProgramMeasured = residuals(
+    input,
+    polishing.primal,
+    polishing.dual,
+  );
   if (admits(measured)) {
     polishing.accepted = true;
     polishing.reason = "Every original numerical KKT condition passed.";
@@ -152,7 +142,6 @@ export function refineQuadraticProgram(
   }
   return { ...base, polishing };
 }
-
 
 /*
  * Exact interval metadata; original rows and caller arrays remain unchanged.
@@ -224,11 +213,7 @@ function residuals(
   input: IAutoMovieSolveQuadraticProgram.IInput,
   primal: readonly number[],
   dual: readonly number[],
-): {
-  maximumViolation: number;
-  stationarityResidual: number;
-  complementarityResidual: number;
-} {
+): IResidualsResult {
   const gradient: number[] = gradientOf(input, primal, dual);
   let maximumViolation: number = 0,
     complementarityResidual: number = 0;
@@ -289,4 +274,34 @@ function complementarityOf(
   return bound === null
     ? Math.abs(multiplier)
     : Math.abs(multiplier * (value - bound));
+}
+
+interface IRefineQuadraticProgramFirst {
+  maximumViolation: number;
+  stationarityResidual: number;
+  complementarityResidual: number;
+}
+
+interface IRefineQuadraticProgramAdmitsReading {
+  maximumViolation: number;
+  stationarityResidual: number;
+  complementarityResidual: number;
+}
+
+interface IRefineQuadraticProgramReading {
+  maximumViolation: number;
+  stationarityResidual: number;
+  complementarityResidual: number;
+}
+
+interface IRefineQuadraticProgramMeasured {
+  maximumViolation: number;
+  stationarityResidual: number;
+  complementarityResidual: number;
+}
+
+interface IResidualsResult {
+  maximumViolation: number;
+  stationarityResidual: number;
+  complementarityResidual: number;
 }

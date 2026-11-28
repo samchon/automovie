@@ -1,4 +1,8 @@
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -22,24 +26,25 @@ import { singleMaterial } from "../../internal/singleMaterial";
  * @evidence contracts/development/testing.md#independent-expectations The x-ray pair should use false depth-test and depth-write flags, true transparency and the maximum render order. The ordinary pair should reverse those flags and use order zero.
  */
 export function test_render_scene_apply_inspection_mark_xray(): void {
-  const read = (xray: boolean): (boolean | number)[][] => {
+  function read(xray: boolean): (boolean | number)[][] {
     const stage: THREE.Scene = InspectionScene.scene(
       InspectionScene.quad("panel"),
     );
-    const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-      scene: stage,
-      request: InspectionScene.ask({ marks: ["probe"], xray }),
-      marks: [
-        InspectionScene.mark("panel/line", "probe", 0x00aa00, {
-          type: "segments",
-          points: [0, 0, 0, 1, 0, 0],
-        }),
-        InspectionScene.mark("panel/dot", "probe", 0x00aa00, {
-          type: "points",
-          points: [0, 0, 0],
-        }),
-      ],
-    });
+    const handle: IAutoMovieRenderInspectionHandle =
+      AutoMovieRenderInspection.apply({
+        scene: stage,
+        request: InspectionScene.ask({ marks: ["probe"], xray }),
+        marks: [
+          InspectionScene.mark("panel/line", "probe", 0x00aa00, {
+            type: "segments",
+            points: [0, 0, 0, 1, 0, 0],
+          }),
+          InspectionScene.mark("panel/dot", "probe", 0x00aa00, {
+            type: "points",
+            points: [0, 0, 0],
+          }),
+        ],
+      });
     const objects: THREE.Object3D[] = [
       InspectionScene.strokes(stage)[0]!,
       InspectionScene.dots(stage)[0]!,
@@ -62,7 +67,7 @@ export function test_render_scene_apply_inspection_mark_xray(): void {
     );
     handle.restore();
     return out;
-  };
+  }
 
   // 1. X-ray.
   TestValidator.equals("x-ray marks ignore depth and draw last", read(true), [

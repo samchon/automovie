@@ -18,10 +18,10 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -186,7 +186,10 @@ export namespace kneel {
     );
     const aside: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       { ...keys[2]!.root, y: standing.root.y },
-      AutoMovieEngineVector3.add(standing.root, AutoMovieEngineVector3.scale(solved.forward, kneeling)),
+      AutoMovieEngineVector3.add(
+        standing.root,
+        AutoMovieEngineVector3.scale(solved.forward, kneeling),
+      ),
     );
 
     // Phases: down through the keys, a hold, and back up when rising.
@@ -196,7 +199,7 @@ export namespace kneel {
         : kind === "both"
           ? ["secondKnee"]
           : ["seatOnHeels"];
-    const phases: IPhase[] = kneelPhaseTable(
+    const phases: kneelPhaseTable.IPhase[] = kneelPhaseTable(
       m,
       keys.length,
       kind,
@@ -207,7 +210,7 @@ export namespace kneel {
     const display: IAutoMovieMotionClock = motionManner.time(
       motionClock.sequence(
         phases.map(
-          (p: IPhase): IPlanDisplayResult => ({
+          (p: kneelPhaseTable.IPhase): IPlanDisplayResult => ({
             name: p.name,
             seconds: p.seconds,
           }),
@@ -216,7 +219,7 @@ export namespace kneel {
       modifiers,
       { holds: ["settled"] },
     );
-    const window: HumanPhysics.Window = HumanPhysics.prepare(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
       kneel,
       context.start,
@@ -232,18 +235,19 @@ export namespace kneel {
         fix: "give hips for balance.by",
       });
     const settled: number = display.at("settled");
-    const next: IPhase | undefined =
+    const next: kneelPhaseTable.IPhase | undefined =
       phases[
-        phases.findIndex((phase: IPhase): boolean => phase.name === "settled") +
-          1
+        phases.findIndex(
+          (phase: kneelPhaseTable.IPhase): boolean => phase.name === "settled",
+        ) + 1
       ];
     const release: number =
       next === undefined ? display.duration : display.at(next.name);
     const stationary: number = release - settled;
     const duration: number = display.duration - stationary;
-    const movingSecond: (seconds: number) => number = (
-      seconds: number,
-    ): number => Math.min(settled, seconds) + Math.max(0, seconds - release);
+    function movingSecond(seconds: number): number {
+      return Math.min(settled, seconds) + Math.max(0, seconds - release);
+    }
     // Lay the changing body and arms only on the travel clock. The settled
     // interval has one geometry regardless of its duration after mannering.
     const clock: IAutoMovieMotionClock =
@@ -252,16 +256,16 @@ export namespace kneel {
         : motionClock(
             duration,
             phases.map(
-              (phase: IPhase): IAutoMovieMotionClockInstant => ({
+              (
+                phase: kneelPhaseTable.IPhase,
+              ): IAutoMovieMotionClockInstant => ({
                 name: phase.name,
                 seconds: movingSecond(display.at(phase.name)),
               }),
             ),
           );
-    const at: ReturnType<typeof prepareKneelClock<IPhase>> = prepareKneelClock(
-      clock,
-      phases,
-    );
+    const at: ReturnType<typeof prepareKneelClock<kneelPhaseTable.IPhase>> =
+      prepareKneelClock(clock, phases);
 
     // A foot between two keys: pivoting on its toes' joint when that stays,
     // swinging on an arc when it moves.
@@ -283,11 +287,12 @@ export namespace kneel {
     const courses: Course[] = [];
     let landedKey: number | undefined;
     let landedBalance: number | undefined;
-    const weightAt: (second: number) => number = (second: number): number =>
-      HumanPhysics.weightAt(
+    function weightAt(second: number): number {
+      return HumanPhysics.weightAt(
         window,
         second > settled ? second + stationary : second,
       );
+    }
     const write: kneelWrite.Write = kneelWrite({
       body,
       standing,
@@ -313,8 +318,8 @@ export namespace kneel {
     // the middle between the feet (`AutoMovieMotionHumanCourse`); the
     // landing height is read from the step's own course first.
     const landing: number = clock.at(phases[1]!.name);
-    const off: IPhase | undefined = phases.find(
-      (p: IPhase): boolean => p.from === 2 && p.to === 1,
+    const off: kneelPhaseTable.IPhase | undefined = phases.find(
+      (p: kneelPhaseTable.IPhase): boolean => p.from === 2 && p.to === 1,
     );
     {
       const stepped: number = AutoMovieEngineVector3.dot(
@@ -323,10 +328,10 @@ export namespace kneel {
       );
       // The step key's place from the moment the foot lands; the way down
       // to the knee and back up to standing blend from it (`write`).
-      const keyed: (seconds: number) => number = (seconds: number): number => {
+      function keyed(seconds: number): number {
         const { phase, u }: ReturnType<typeof at> = at(seconds);
         return stepped * (phase.from === 0 && phase.to === 1 ? u : 1);
-      };
+      }
       landedKey = write(standing, landing, keyed(landing)).root.y;
       courses[0] = keyed;
       if (off !== undefined) courses[1] = keyed;
@@ -350,7 +355,7 @@ export namespace kneel {
           landing,
           course(0, landing, 0, landing)(landing),
         ).root.y;
-      const blend: (keyed: Course, balanced: Course) => Course =
+      const blend =
         (keyed: Course, balanced: Course): Course =>
         (second: number): number => {
           const key: number = keyed(second);
@@ -409,19 +414,18 @@ export namespace kneel {
     // A kneel that rises leaves the body standing; one that stays down
     // leaves it kneeling (a base transition declares the base it
     // ends in).
-    const course: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: { ...base, contacts },
-        clock,
-        contact: marks[0]!,
-        primitives: [
-          kneelBody,
-          hand("left"),
-          hand("right"),
-          open("left"),
-          open("right"),
-        ],
-      });
+    const course: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: { ...base, contacts },
+      clock,
+      contact: marks[0]!,
+      primitives: [
+        kneelBody,
+        hand("left"),
+        hand("right"),
+        open("left"),
+        open("right"),
+      ],
+    });
     // The settled kneel is prepared once and holds through the rest.
     const held: IAutoMovieMotionHumanPosture = course.posture(settled);
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
@@ -455,11 +459,6 @@ export namespace kneel {
    * its plants (provisional, as the medium walk's).
    */
   const EASE: number = 0.1;
-
-  /*
-   * A phase between two key states.
-   */
-  type IPhase = kneelPhaseTable.IPhase;
 }
 
 /*

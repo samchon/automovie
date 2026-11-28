@@ -1,47 +1,55 @@
-import { AutoMovieArchetype } from "../core/index";
-import { createSiegeEngine as createSiegeEngineImplementation } from "./internal/createSiegeEngine";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeTrack, AutoMovieArchetypeUnits } from "../core";
-import { SIEGE_BANDS } from "./constants/SIEGE_BANDS";
 import { type IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeTrack } from "../core/AutoMovieArchetypeTrack";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SiegeArm } from "./internal/SiegeArm";
+import { SiegeEngineRecipe } from "./internal/SiegeEngineRecipe";
+import { createSiegeEngine as createSiegeEngineImplementation } from "./internal/createSiegeEngine";
 
 /** Public operations for Auto Movie Archetype Siege Engine. */
 export namespace AutoMovieArchetypeSiegeEngine {
   /**
-   * A siege engine that throws a stone: a counterweight trebuchet, its arm swung
-   * up by a box hanging from its short end, or a mangonel, a traction trebuchet
-   * whose short end the crew hauls down, its pull taken as the weight that would
-   * pull as hard.
+   * A siege engine that throws a stone: a counterweight trebuchet, its arm
+   * swung up by a box hanging from its short end, or a mangonel, a traction
+   * trebuchet whose short end the crew hauls down, its pull taken as the weight
+   * that would pull as hard.
    *
    * The engine stands on its base at the origin, its arm across its posts'
-   * crossshaft, the long end toward `+Z` and level at rest. `arm` is the throwing
-   * arm's hinge, a positive travel raising the long end; it is cocked by its
-   * reverse, the long end down. The unsourced arm/cradle section is designed
-   * together to clear model floor zero over every declared angle; fixed
-   * base/control stock stays separate. A trebuchet's `counterweight` hangs from
-   * the short end on a hinge that turns against the arm, so it stays plumb.
-   * `pouch` is the inner floor of the real-section arm-tip cradle, joined to the
-   * arm by two folded sling spans, with no independent sling swing. `pin` is the
-   * real release rod, its cocked-tip drawbar and fixed guide/trestle. `winch` is
-   * the cross-post windlass with its radial crank and axial grip, turning by its
-   * ratio as the arm is wound. `frame` is the base the crew stands on. `throwAt`
-   * uses the same source launch law and the current pouch origin. Solid composite
-   * mass distribution under the drawn total is separate from that law's
-   * provisional armMass/counterweight controls.
+   * crossshaft, the long end toward `+Z` and level at rest. `arm` is the
+   * throwing arm's hinge, a positive travel raising the long end; it is cocked
+   * by its reverse, the long end down. The unsourced arm/cradle section is
+   * designed together to clear model floor zero over every declared angle;
+   * fixed base/control stock stays separate. A trebuchet's `counterweight`
+   * hangs from the short end on a hinge that turns against the arm, so it stays
+   * plumb. `pouch` is the inner floor of the real-section arm-tip cradle,
+   * joined to the arm by two folded sling spans, with no independent sling
+   * swing. `pin` is the real release rod, its cocked-tip drawbar and fixed
+   * guide/trestle. `winch` is the cross-post windlass with its radial crank and
+   * axial grip, turning by its ratio as the arm is wound. `frame` is the base
+   * the crew stands on. `throwAt` uses the same source launch law and the
+   * current pouch origin. Solid composite mass distribution under the drawn
+   * total is separate from that law's provisional armMass/counterweight
+   * controls.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, the middle of each band.
    * @returns The engine.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band or
-   *   one the kind lacks.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
+   *   or one the kind lacks.
    * @throws {RangeError} If no positive representable moving section or fitting
    *   clears its complete declared angular floor domain.
    */
-  export function create(params: AutoMovieArchetypeSiegeEngine.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeSiegeEngine.Affordance,
-  AutoMovieArchetypeSiegeEngine.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeSiegeEngine.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeSiegeEngine.Affordance,
+    AutoMovieArchetypeSiegeEngine.Dimension
+  > {
     return createSiegeEngineImplementation(params, seed);
   }
 
@@ -49,7 +57,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   export type Kind = "trebuchet" | "mangonel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["trebuchet", "mangonel"];
+  export const KINDS: readonly Kind[] = SiegeEngineRecipe.KINDS;
 
   /**
    * The affordance ids:
@@ -106,21 +114,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    armLength: "m",
-    shortArm: "m",
-    armMass: "kg",
-    counterweight: "kg",
-    projectile: "kg",
-    axleHeight: "m",
-    frameWidth: "m",
-    cocked: "degrees",
-    reach: "degrees",
-    release: "degrees",
-    winchRadius: "m",
-    winchRatio: "",
-    mass: "kg",
-  };
+  > = SiegeEngineRecipe.UNITS;
 
   /**
    * The parameters: the kind, and any dimension fixed to a value inside its
@@ -137,7 +131,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   /** The band of each dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = SIEGE_BANDS;
+  > = SiegeEngineRecipe.BANDS;
 
   /** A throw: the arm's swing and the stone's launch from the pouch. */
   export interface IThrow {
@@ -209,4 +203,5 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * How long a throw's swing is followed, seconds: long enough for any release;
    * a construction bound, no act reads it.
    */
-  export const SWING: number = 10;}
+  export const SWING: number = 10;
+}

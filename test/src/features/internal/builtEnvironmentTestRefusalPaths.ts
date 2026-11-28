@@ -7,13 +7,15 @@ import { builtEnvironmentTestBuilding as building } from "./builtEnvironmentTest
  * The exact violation paths one mutation produces, so a refusal is pinned to
  * the field the author wrote rather than to "something failed".
  */
-export const builtEnvironmentTestRefusalPaths = (
+export function builtEnvironmentTestRefusalPaths(
   mutate: (value: IAutoMovieBuiltEnvironment) => void,
-): string[] => {
+): string[] {
   const value = building();
   mutate(value);
-  const validation = AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: value });
+  const validation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
+    environment: value,
+  });
   return validation.success === true
     ? []
     : validation.violations.map((violation) => violation.path);
-};
+}

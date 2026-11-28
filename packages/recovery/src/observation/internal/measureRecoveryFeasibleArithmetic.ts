@@ -15,27 +15,26 @@ export function measureRecoveryFeasibleArithmetic(
   rows: readonly IAutoMovieSimplexAtom[],
   solution: IAutoMovieSimplexMinimum,
 ): IAutoMovieRecoveryFeasibleArithmetic {
-  const up: (value: number) => number = (value: number): number =>
-    AutoMovieEngineMath.adjacentFloat64(value, true);
-  const down: (value: number) => number = (value: number): number =>
-    AutoMovieEngineMath.adjacentFloat64(value, false);
-  const gamma: (operations: number) => number = (
-    operations: number,
-  ): number => {
+  function up(value: number): number {
+    return AutoMovieEngineMath.adjacentFloat64(value, true);
+  }
+  function down(value: number): number {
+    return AutoMovieEngineMath.adjacentFloat64(value, false);
+  }
+  function gamma(operations: number): number {
     const product: number = up(operations * (Number.EPSILON / 2));
-    if (!(product < 0.5))
+    if (product >= 0.5)
       throw new Error(
         "camera-feasible: bounded arithmetic operation count required",
       );
     return up(product / down(1 - product));
-  };
-  const underflow: (operations: number) => number = (
-    operations: number,
-  ): number =>
-    up(
+  }
+  function underflow(operations: number): number {
+    return up(
       up(operations * Number.MIN_VALUE) /
         down(1 - up(operations * (Number.EPSILON / 2))),
     );
+  }
   let lowerMass: number = 0,
     upperMass: number = 0,
     absolute: number = 0;
@@ -48,7 +47,7 @@ export function measureRecoveryFeasibleArithmetic(
       maximum = Math.max(maximum, Math.abs(value));
     absolute = up(absolute + up(weight * maximum));
   }
-  if (!(lowerMass > 0))
+  if (lowerMass <= 0)
     throw new Error("camera-feasible: positive exact simplex mass required");
   const formation: number = up(
     up(gamma(2 * rows.length) * absolute) + underflow(2 * rows.length),

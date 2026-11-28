@@ -42,14 +42,14 @@ import { stencilSubdivisionLimit } from "./stencilSubdivisionLimit";
  * Error when a face is not a quad, an index is out of range, a vertex
  * belongs to no face, or a vertex has other than zero or two boundary edges.
  */
-export const fitSubdivisionLimit: (
+export function fitSubdivisionLimit(
   props: IAutoMovieFitSubdivisionLimit.IProps,
-) => IAutoMovieFitSubdivisionLimit.IResult = (
-  props: IAutoMovieFitSubdivisionLimit.IProps,
-): IAutoMovieFitSubdivisionLimit.IResult => {
+): IAutoMovieFitSubdivisionLimit.IResult {
   const count: number = props.targets.length / 3;
-  const stencil: IAutoMovieSubdivisionStencil =
-    stencilSubdivisionLimit(props.faces, count);
+  const stencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
+    props.faces,
+    count,
+  );
   const free: Uint8Array = Uint8Array.from(
     { length: count },
     (_: unknown, i: number): number => ((props.pinned?.[i] ?? false) ? 0 : 1),
@@ -63,4 +63,4 @@ export const fitSubdivisionLimit: (
     scratch: new Float64Array(3 * count),
   });
   return { positions, residual };
-};
+}

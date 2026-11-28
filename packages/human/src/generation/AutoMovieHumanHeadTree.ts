@@ -25,10 +25,9 @@ import { AutoMovieHumanSeamUnion } from "../lofting/AutoMovieHumanSeamUnion";
 
 /**
  * The composed head as a construction tree (`IAutoMovieConstruction`), which
- * the engine realizes (`realizeConstruction`): every part a source
- * node, every merge and diff a join node, an inner part joined to its parent
- * nested inside that parent's join, all joined in build order onto the head
- * mass.
+ * the engine realizes (`realizeConstruction`): every part a source node, every
+ * merge and diff a join node, an inner part joined to its parent nested inside
+ * that parent's join, all joined in build order onto the head mass.
  *
  * Each source leaf borrows the composer's actual millimetre part through the
  * invocation-owned source map. Its scalar and frame callbacks reach engine
@@ -201,8 +200,10 @@ export namespace AutoMovieHumanHeadTree {
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanHeadTree.ISourceResult {
     const declaration: IAutoMovieConstructionView = view(part);
-    const evaluated: IAutoMovieViewPart | string =
-      AutoMovieEngineConstructionViews.part(declaration);
+    const evaluatedResult = AutoMovieEngineConstructionViews.part(declaration);
+    const evaluated: IAutoMovieViewPart | string = evaluatedResult.success
+      ? evaluatedResult.value
+      : evaluatedResult.reason;
     if (typeof evaluated === "string")
       throw new Error(`Head source ${part.name}: ${evaluated}`);
     return { part: evaluated, view: declaration };
@@ -282,8 +283,7 @@ export namespace AutoMovieHumanHeadTree {
         AutoMovieHumanSeamUnion.width(
           feature.size.height,
           feature.size.halfExtent,
-        ) *
-        METRES,
+        ) * METRES,
       end: END,
     };
     return {

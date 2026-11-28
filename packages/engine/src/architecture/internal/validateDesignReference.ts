@@ -11,9 +11,9 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
 import { validateDeclaredReferences } from "../../validation/internal/validateDeclaredReferences";
 import { validateDesignSourceFrame } from "./validateDesignSourceFrame";
 
@@ -42,11 +42,11 @@ import { validateDesignSourceFrame } from "./validateDesignSourceFrame";
  * may cite any candidate of any document.
  *
  * Observed points are in frame units and must lie within the frame's `bounds`
- * (0 to width, 0 to height); each primitive family has its own point-count
- * bounds, and only `text` and `level-marker` carry literal text. Frames are
- * judged by validateDesignSourceFrame. Every id is unique, the digest is
- * a lowercase `sha256:` hex digest, and the media is a supported type. Findings
- * are returned with `$input` paths and nothing throws; the asset bytes behind
+ * (0 to width, 0 to height); the tagged primitive type fixes each family's
+ * point count, and the literal text a `text` or `level-marker` mark carries
+ * must be non-blank. Frames are judged by validateDesignSourceFrame. Every id
+ * is unique and the digest is a lowercase `sha256:` hex digest. Findings are
+ * returned with `$input` paths and nothing throws; the asset bytes behind
  * `digest` are not read here.
  * Parameter props.reference: Observed design reference to validate.
  * Returns: Success, or every violation found.
@@ -55,34 +55,17 @@ export function validateDesignReference(
   props: IAutoMovieValidateDesignReference.IProps,
 ): IAutoMovieValidation {
   const reference: IAutoMovieDesignReference = props.reference;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
-  if (reference.version !== 1)
-    out.push(
-      "type",
-      `${root}.version`,
-      `design reference schema version must be 1, but was ${reference.version}`,
-      reference.version,
-    );
   out.nonEmpty(`${root}.asset`, reference.asset, "design reference asset");
   if (!AutoMovieEngineSha256DigestPattern.test(reference.digest))
     out.push(
       "type",
       `${root}.digest`,
-      `design reference digest must be a lowercase "sha256:" hex digest, but was ${String(reference.digest)}`,
+      `design reference digest must be a lowercase "sha256:" hex digest, but was ${reference.digest}`,
       reference.digest,
-    );
-  const media: unknown = reference.media;
-  if (
-    typeof media !== "string" ||
-    !Object.hasOwn(DESIGN_REFERENCE_MEDIA, media)
-  )
-    out.push(
-      "type",
-      `${root}.media`,
-      "design reference media must be a supported media string",
-      media,
     );
 
   if (reference.frames.length === 0)
@@ -112,7 +95,7 @@ export function validateDesignReference(
   );
   const frameOfPrimitive: Map<string, string> = new Map(
     reference.primitives.map(
-      (primitive: IAutoMovieObservedPrimitive): [string, string] => [
+      (primitive: IAutoMovieObservedPrimitive.IInput): [string, string] => [
         primitive.id,
         primitive.frame,
       ],
@@ -125,7 +108,7 @@ export function validateDesignReference(
     out,
   );
   reference.primitives.forEach(
-    (primitive: IAutoMovieObservedPrimitive, index: number): void =>
+    (primitive: IAutoMovieObservedPrimitive.IInput, index: number): void =>
       validatePrimitive(
         primitive,
         framesById.get(primitive.frame),
@@ -255,7 +238,7 @@ export function validateDesignReference(
           analysis.frame,
         );
       const outcome: IAutoMovieDesignAnalysis["outcome"] = analysis.outcome;
-      if (outcome.status === "observed") {
+      if (outcome.success) {
         if (outcome.candidates.length === 0)
           out.push(
             "range",
@@ -313,24 +296,12 @@ export function validateDesignReference(
             else claimed.set(candidate, analysis.id);
           },
         );
-      } else if (
-        outcome.status === "unsupported" ||
-        outcome.status === "not-run"
-      )
+      } else
         out.nonEmpty(
           `${path}.outcome.reason`,
           outcome.reason,
-          `a "${outcome.status}" analysis reason`,
+          `a "${outcome.type}" analysis reason`,
         );
-      else {
-        const status: unknown = (outcome as { status: unknown }).status;
-        out.push(
-          "type",
-          `${path}.outcome.status`,
-          `unknown design analysis status "${String(status)}"`,
-          status,
-        );
-      }
     },
   );
 
@@ -338,66 +309,12 @@ export function validateDesignReference(
 }
 
 /*
- * Media declared by an observation, without inspecting the asset bytes.
- */
-const DESIGN_REFERENCE_MEDIA: Readonly<
-  Record<IAutoMovieDesignReference["media"], true>
-> = {
-  "image/png": true,
-  "image/jpeg": true,
-  "image/svg+xml": true,
-  "application/pdf": true,
-  "image/vnd.dxf": true,
-};
-
-/*
- * Inclusive point-count bounds for an observed primitive.
- */
-interface IPointCountRange {
-  /*
-   * Fewest points the primitive can carry.
-   */
-  readonly min: number;
-
-  /*
-   * Most points the primitive can carry, or Infinity without an upper bound.
-   */
-  readonly max: number;
-}
-
-/*
- * Every raw mark family an observation may record, and the point count each one
- * carries. A Map excludes inherited names such as `toString` from lookup.
- */
-const PRIMITIVE_POINTS: ReadonlyMap<string, IPointCountRange> = new Map([
-  ["line", { min: 2, max: 2 }],
-  ["arc", { min: 3, max: 3 }],
-  ["polyline", { min: 2, max: Infinity }],
-  ["region", { min: 3, max: Infinity }],
-  ["text", { min: 1, max: 1 }],
-  ["level-marker", { min: 1, max: 1 }],
-]);
-
-/*
- * Issue kinds recognized in raw observations, checked against the authoring
- * contract.
- */
-const DESIGN_ISSUE_KINDS: Readonly<
-  Record<IAutoMovieDesignIssue["kind"], true>
-> = {
-  "unknown-scale": true,
-  "ambiguous-geometry": true,
-  occluded: true,
-  illegible: true,
-  "conflicting-dimension": true,
-  other: true,
-};
-
-/*
- * One primitive: its frame, family, point count, points and literal text.
+ * One primitive: its frame, and its points inside that frame's extent, and
+ * non-blank literal text where its type carries text. The tagged type already
+ * fixes each family's point count and whether it carries text.
  */
 function validatePrimitive(
-  primitive: IAutoMovieObservedPrimitive,
+  primitive: IAutoMovieObservedPrimitive.IInput,
   owner: IAutoMovieDesignSourceFrame | undefined,
   path: string,
   out: IAutoMovieViolationCollector,
@@ -409,65 +326,39 @@ function validatePrimitive(
       `observed primitive frame "${primitive.frame}" does not resolve`,
       primitive.frame,
     );
-  const shape: IPointCountRange | undefined = PRIMITIVE_POINTS.get(
-    primitive.kind,
-  );
-  if (shape === undefined)
-    out.push(
-      "type",
-      `${path}.kind`,
-      `unknown observed primitive kind "${String(primitive.kind)}"`,
-      primitive.kind,
+  else
+    primitive.points.forEach(
+      (point: IAutoMovieDesignPoint, pointIndex: number): void => {
+        for (const axis of ["x", "y"] as const) {
+          // A mark outside the sheet it was read from was not on the sheet.
+          // The check is here rather than in the frame because the frame
+          // states its own extent honestly; it is the reading that has to stay
+          // inside it.
+          const coordinate: number = point[axis];
+          const limit: number =
+            axis === "x" ? owner.bounds.width : owner.bounds.height;
+          if (coordinate < 0 || coordinate > limit)
+            out.push(
+              "range",
+              `${path}.points[${pointIndex}].${axis}`,
+              `observed point ${axis} must lie inside the ${owner.bounds.width}x${owner.bounds.height} extent of frame "${owner.id}", but was ${coordinate}`,
+              coordinate,
+            );
+        }
+      },
     );
-  else if (
-    primitive.points.length < shape.min ||
-    primitive.points.length > shape.max
-  )
-    out.push(
-      "range",
-      `${path}.points`,
-      `a "${primitive.kind}" primitive carries ${shape.min === shape.max ? `exactly ${shape.min}` : `at least ${shape.min}`} points, but had ${primitive.points.length}`,
-      primitive.points.length,
-    );
-  primitive.points.forEach(
-    (point: IAutoMovieDesignPoint, pointIndex: number): void => {
-      for (const axis of ["x", "y"] as const) {
-        // A mark outside the sheet it was read from was not on the sheet. The
-        // check is here rather than in the frame because the frame states its
-        // own extent honestly; it is the reading that has to stay inside it.
-        if (owner === undefined) continue;
-        const limit: number =
-          axis === "x" ? owner.bounds.width : owner.bounds.height;
-        if (point[axis] < 0 || point[axis] > limit)
-          out.push(
-            "range",
-            `${path}.points[${pointIndex}].${axis}`,
-            `observed point ${axis} must lie inside the ${owner.bounds.width}x${owner.bounds.height} extent of frame "${owner.id}", but was ${point[axis]}`,
-            point[axis],
-          );
-      }
-    },
-  );
-  const literal: boolean =
-    primitive.kind === "text" || primitive.kind === "level-marker";
-  if (literal && (primitive.text === null || primitive.text.trim() === ""))
+  const type: IAutoMovieObservedPrimitive.Type =
+    primitive.type === undefined ? primitive.kind : primitive.type;
+  if (primitive.text !== null && primitive.text.trim() === "")
     out.push(
       "type",
       `${path}.text`,
-      `a "${primitive.kind}" primitive must carry the literal text it read`,
-      primitive.text,
-    );
-  if (!literal && primitive.text !== null)
-    out.push(
-      "type",
-      `${path}.text`,
-      `a "${String(primitive.kind)}" primitive carries no literal text`,
+      `a "${type}" primitive must carry the literal text it read`,
       primitive.text,
     );
 }
-
 /*
- * One issue: a known kind, a detail, and subjects that resolve once each.
+ * One issue: a detail, and subjects that resolve once each.
  */
 function validateIssue(
   issue: IAutoMovieDesignIssue,
@@ -476,14 +367,6 @@ function validateIssue(
   path: string,
   out: IAutoMovieViolationCollector,
 ): void {
-  const kind: unknown = issue.kind;
-  if (typeof kind !== "string" || !Object.hasOwn(DESIGN_ISSUE_KINDS, kind))
-    out.push(
-      "type",
-      `${path}.kind`,
-      `unknown design issue kind "${String(kind)}"`,
-      kind,
-    );
   out.nonEmpty(`${path}.detail`, issue.detail, "design issue detail");
   if (issue.subjects.length === 0)
     out.push(

@@ -1,13 +1,17 @@
-import { AutoMovieEngineChain, AutoMovieEngineComposition } from "@automovie/engine";
+import {
+  AutoMovieEngineChain,
+  AutoMovieEngineComposition,
+} from "@automovie/engine";
 import type {
+  IAutoMovieChain,
   IAutoMovieComposition,
   IAutoMovieIntent,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineComposition` builds composition nodes from parts: an intent is
- * wrapped, a node is kept, and a chain contributes its node.
+ * `AutoMovieEngineComposition` builds composition nodes from parts: an intent
+ * is wrapped, a node is kept, and a chain contributes its node.
  *
  * Scenarios:
  *
@@ -15,6 +19,8 @@ import { TestValidator } from "@nestia/e2e";
  * 2. `sequence` and `parallel` turn every part into a node, in order.
  * 3. `at` anchors a part with a zero offset by default and carries the given
  *    offset, event and occurrence index.
+ * 4. Extra intent and alignment fields cannot supply a node or overwrite an
+ *    anchor, and `intent` wraps an intent explicitly.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the accepted input forms, stable ordering and explicit or default event alignment fields.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public of, sequence, parallel and at builders with an intent, a composition node and a chain, then compares the returned records.
@@ -49,7 +55,10 @@ export function test_engine_composition_composition(): void {
     "at anchors a part, offset zero by default",
     [
       AutoMovieEngineComposition.at("k", act),
-      AutoMovieEngineComposition.at("k", act, -0.5, { event: "impact", index: 1 }),
+      AutoMovieEngineComposition.at("k", act, -0.5, {
+        event: "impact",
+        index: 1,
+      }),
     ],
     [
       { type: "at", anchor: "k", offset: 0, part: wrapped },
@@ -63,4 +72,48 @@ export function test_engine_composition_composition(): void {
       },
     ],
   );
+
+  const extended: IExtendedIntent = { ...act, node: undefined, kind: "other" };
+  const realChain: IAutoMovieChain = AutoMovieEngineChain.of(nested);
+  TestValidator.predicate(
+    "the part's tag decides construction and keeps node identity",
+    AutoMovieEngineComposition.of(extended).type === "intent" &&
+      AutoMovieEngineComposition.intent(act).intent === act &&
+      AutoMovieEngineComposition.of(nested) === nested &&
+      AutoMovieEngineComposition.of(realChain) === nested,
+  );
+  const colliding: ICollidingAlignment = {
+    type: "parallel",
+    anchor: "replacement",
+    offset: 100,
+    part: nested,
+    event: "impact",
+    index: 2,
+    align: "hit",
+  };
+  TestValidator.equals(
+    "alignment contributes only its declared options",
+    AutoMovieEngineComposition.at("earlier", act, -0.25, colliding),
+    {
+      type: "at",
+      anchor: "earlier",
+      offset: -0.25,
+      part: wrapped,
+      event: "impact",
+      index: 2,
+      align: "hit",
+    },
+  );
+}
+
+interface IExtendedIntent extends IAutoMovieIntent {
+  node: undefined;
+  kind: string;
+}
+
+interface ICollidingAlignment extends IAutoMovieComposition.IAlignment {
+  type: "parallel";
+  anchor: string;
+  offset: number;
+  part: IAutoMovieComposition;
 }

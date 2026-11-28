@@ -6,9 +6,10 @@ import type { IAutoMovieHumanHeadIdentitySchema } from "./IAutoMovieHumanHeadIde
 import type { IAutoMovieHumanPigmentationSchema } from "./IAutoMovieHumanPigmentationSchema";
 
 /**
- * Detailed Human identity for typia validation. Supply body and head
- * measurements, body composition and constitutive pigmentation. Nested fields
- * retain their documented units and left and right measurements.
+ * Typia admission/schema metadata for IAutoMovieHumanIdentity. The canonical
+ * shape belongs to interface; this refinement adds its existing ranges and
+ * nested schema metadata. Import this schema type when generating validators or
+ * schemas: the plain canonical type intentionally carries no typia dependency.
  */
 export type IAutoMovieHumanIdentitySchema = IAutoMovieHumanIdentity & {
   /** Trunk, limbs and body landmarks. */
@@ -17,7 +18,7 @@ export type IAutoMovieHumanIdentitySchema = IAutoMovieHumanIdentity & {
   /** Cranial vault and face frame. */
   head: IAutoMovieHumanHeadIdentitySchema;
 
-  /** Whole-body fat, limb lean mass index and regional subcutaneous thickness. */
+  /** Fat and lean mass, which decide surface relief and where volume sits. */
   composition: IAutoMovieHumanCompositionSchema;
 
   /** Skin and iris pigmentation. */

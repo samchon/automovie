@@ -1,6 +1,7 @@
 import type {
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -29,17 +30,35 @@ export namespace AutoMovieEngineViewCurves {
   ): IAutoMovieViewCurves.IResult {
     const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
     const ends: IAutoMovieViewOutline.IEnds = {};
-    if (part.pole === "bottom" || part.pole === "both")
-      ends.bottom = part.stations[0] ?? NaN;
-    if (part.pole === "top" || part.pole === "both")
-      ends.top = part.stations[part.stations.length - 1] ?? NaN;
+    const first: number | undefined = part.stations[0];
+    const last: number | undefined = part.stations[part.stations.length - 1];
+    const bottom: boolean = part.pole === "bottom" || part.pole === "both";
+    const top: boolean = part.pole === "top" || part.pole === "both";
+    // A declared pole stands at a principal station; without one no edge has
+    // its pole, and each edge is reported as unprepared.
+    const unplaced: boolean = (bottom || top) && first === undefined;
+    if (unplaced)
+      diagnostics.push({
+        producer: `view.${part.name}`,
+        level: 2,
+        contract: "stations",
+        detail: `pole ${part.pole} has no principal station to stand at`,
+      });
+    if (bottom && first !== undefined) ends.bottom = first;
+    if (top && last !== undefined) ends.top = last;
     const curves: IAutoMovieViewCurves.ICurve[] = [];
     for (const view of ["front", "side"] as const)
       for (const sign of ["positive", "negative"] as const) {
         const name: IAutoMovieViewCurves.ICurve["name"] = `${view}.${sign}`;
+        const direction: IAutoMovieViewCurves.ICurve["direction"] =
+          view === "front" ? "u" : "v";
+        if (unplaced) {
+          curves.push({ name, direction, outline: null });
+          continue;
+        }
         const prepared: IAutoMovieViewOutline.IResult =
           AutoMovieEngineViewOutline.create(part[view][sign], ends);
-        if ("detail" in prepared)
+        if (!prepared.success)
           diagnostics.push({
             producer: `view.${part.name}`,
             level: 2,
@@ -48,8 +67,8 @@ export namespace AutoMovieEngineViewCurves {
           });
         curves.push({
           name,
-          direction: view === "front" ? "u" : "v",
-          outline: "detail" in prepared ? null : prepared,
+          direction,
+          outline: !prepared.success ? null : prepared.value,
         });
       }
     return { curves, diagnostics };
@@ -63,22 +82,30 @@ export namespace AutoMovieEngineViewCurves {
     curve: IAutoMovieViewCurves.ICurve,
     axis: IAutoMovieViewPart["axis"],
     station: number,
-  ): IAutoMovieViewCurves.IReading | string {
+  ): IAutoMovieResult<IAutoMovieViewCurves.IReading> {
     if (curve.outline === null)
-      return `${curve.name} has no admitted source outline`;
-    const scalar: IAutoMovieViewOutline.IReading | string =
+      return {
+        success: false,
+        reason: `${curve.name} has no admitted source outline`,
+      };
+    const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
       AutoMovieEngineViewOutline.at(curve.outline, station);
-    if (typeof scalar === "string") return `${curve.name}: ${scalar}`;
+    if (!result.success)
+      return { success: false, reason: `${curve.name}: ${result.reason}` };
+    const scalar: IAutoMovieViewOutline.IReading = result.value;
     let frame: IAutoMovieLoftSectionFrame;
     try {
       frame = axis.at(station);
     } catch (error: unknown) {
-      return `${curve.name} at ${station}: the actual source axis failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`;
+      return {
+        success: false,
+        reason: `${curve.name} at ${station}: the actual source axis failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+      };
     }
     const direction: readonly number[] = frame[curve.direction];
     const point: [number, number, number] = [0, 1, 2].map(
       (c: number): number => frame.origin[c]! + scalar.value * direction[c]!,
     ) as [number, number, number];
-    return { scalar, frame, point };
+    return { success: true, value: { scalar, frame, point } };
   }
 }

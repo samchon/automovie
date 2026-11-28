@@ -1,4 +1,7 @@
-import { AutoMovieRenderFormation, AutoMovieRenderThreeKind } from "@automovie/render";
+import {
+  AutoMovieRenderFormation,
+  AutoMovieRenderThreeKind,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Matrix4, type Object3D, PerspectiveCamera } from "three";
 
@@ -25,8 +28,9 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The untouched neighbors follow the literal line-to-column interpolation. The middle assignment adds only its own sparse displacement. Two short frusta are positioned over the displaced locations rather than the original lattice. A later cue at equal progress uses its newly supplied origin.
  */
 export function test_render_scene_build_instanced_formation(): void {
-  const input: Parameters<typeof AutoMovieRenderFormation.buildInstancedFormation>[0] =
-    createFormationShadowInputs(3, false);
+  const input: Parameters<
+    typeof AutoMovieRenderFormation.buildInstancedFormation
+  >[0] = createFormationShadowInputs(3, false);
   input.motions = [
     {
       id: "column-reform",
@@ -82,22 +86,19 @@ export function test_render_scene_build_instanced_formation(): void {
       easing: "linear",
     },
   ];
-  const runtime: ReturnType<typeof AutoMovieRenderFormation.buildInstancedFormation> =
-    AutoMovieRenderFormation.buildInstancedFormation(input);
+  const runtime: ReturnType<
+    typeof AutoMovieRenderFormation.buildInstancedFormation
+  > = AutoMovieRenderFormation.buildInstancedFormation(input);
   const mesh: Object3D | undefined = runtime.object.children[0];
   if (mesh === undefined || !AutoMovieRenderThreeKind.isInstancedMesh(mesh))
     throw new Error("Expected one batch");
   const camera: PerspectiveCamera = new PerspectiveCamera(40, 1, 0.1, 20);
   const matrix: Matrix4 = new Matrix4();
-  const sample: (seconds: number, x: number, z: number) => void = (
-    seconds: number,
-    x: number,
-    z: number,
-  ): void => {
+  function sample(seconds: number, x: number, z: number): void {
     camera.position.set(x, 0, z + 10);
     camera.lookAt(x, 0, z);
     runtime.update(camera, 720, seconds);
-  };
+  }
   try {
     sample(0, 0, 100);
     TestValidator.equals(

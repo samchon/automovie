@@ -22,30 +22,25 @@ export interface IAutoMovieFilmTimelineSegment {
   tailHandleFrames: number;
 
   /** Normalized incoming transition. */
-  transitionIn:
-    | {
-        /** Zero-duration boundary. */
-        kind: "cut";
-      }
-    | {
-        /** Overlap or in-segment fade, respectively. */
-        kind: "dissolve" | "fade";
-
-        /** Admitted transition length in production frames. */
-        durationFrames: number;
-      };
+  transitionIn: IAutoMovieFilmTimelineSegment.Transition;
 
   /** Normalized outgoing transition. */
-  transitionOut:
-    | {
-        /** Zero-duration boundary. */
-        kind: "cut";
-      }
-    | {
-        /** Overlap or in-segment fade, respectively. */
-        kind: "dissolve" | "fade";
+  transitionOut: IAutoMovieFilmTimelineSegment.Transition;
+}
 
-        /** Admitted transition length in production frames. */
-        durationFrames: number;
-      };
+export namespace IAutoMovieFilmTimelineSegment {
+  export type Transition = ICut | ITimedTransition;
+
+  export interface ICut {
+    /** Zero-duration boundary. */
+    kind: "cut";
+  }
+
+  export interface ITimedTransition {
+    /** Overlap or in-segment fade, respectively. */
+    kind: "dissolve" | "fade";
+
+    /** Admitted transition length in production frames. */
+    durationFrames: number;
+  }
 }

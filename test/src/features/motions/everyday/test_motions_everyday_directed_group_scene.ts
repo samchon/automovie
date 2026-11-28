@@ -35,23 +35,27 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_everyday_directed_group_scene(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const point = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
-  const actor = (
+  function point(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
+  function actor(
     subject: string,
     x: number,
     z: number,
     yaw: number,
-  ): IAutoMovieMotionHumanPerformer => ({
-    subject,
-    body,
-    at: point(x, 0, z),
-    yaw,
-    proficiency: { level: "trained" },
-  });
+  ): IAutoMovieMotionHumanPerformer {
+    return {
+      subject,
+      body,
+      at: point(x, 0, z),
+      yaw,
+      proficiency: { level: "trained" },
+    };
+  }
   const worker = actor("worker", -0.32, 0, 0);
   const visitor = actor("visitor", 0.23, 1.1, 180);
   const observer = actor("observer", -1.13, 1.05, 180);
@@ -68,23 +72,24 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
     .stand({ hold: 0.4 })
     .with(subject(visitor.subject).stand({ hold: 5, sway: 0 }))
     .with(subject(observer.subject).stand({ hold: 5, sway: 0 })).node;
-  const forward = (
+  function forward(
     take: AutoMovieMotionHumanPerformance,
     subject: string,
     seconds: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       take.bones(subject, seconds).get("head")!.worldRotation,
       point(0, 0, 1),
     );
-  const carried = (take: AutoMovieMotionHumanPerformance, seconds: number) => {
+  }
+  function carried(take: AutoMovieMotionHumanPerformance, seconds: number) {
     const hand = take.bones(worker.subject, seconds).get("leftHand")!;
     const carton = take.prop("carton", seconds);
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(hand.worldRotation),
       AutoMovieEngineVector3.subtract(carton.position, hand.worldPosition),
     );
-  };
+  }
 
   for (const seed of ["stock-room-a", "stock-room-b"]) {
     const base = {
@@ -99,7 +104,7 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
     const offer = start + 0.07;
     const redirect = (start + end) / 2;
     const finish = end - 0.02;
-    const workerGaze = AutoMovieMotionHumanGaze.HumanGaze.layer(
+    const workerGaze = AutoMovieMotionHumanGaze.Model.layer(
       AutoMovieMotionHumanConversation.groupGaze({
         subject: worker.subject,
         participants: [worker.subject, visitor.subject, observer.subject],
@@ -122,8 +127,8 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
       }).map((request) => ({ ...request, with: "head" as const })),
     );
     const cue = { of: "dialogue", event: "redirect" };
-    const take = (respond: boolean): AutoMovieMotionHumanPerformance =>
-      new AutoMovieMotionHumanPerformance({
+    function take(respond: boolean): AutoMovieMotionHumanPerformance {
+      return new AutoMovieMotionHumanPerformance({
         ...base,
         cues: {
           dialogue: [
@@ -142,7 +147,7 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
                     anchor: "ack",
                     fade: 0.035,
                     layer: ({ from, to }) =>
-                      AutoMovieMotionHumanGaze.HumanGaze.layer([
+                      AutoMovieMotionHumanGaze.Model.layer([
                         {
                           from,
                           to,
@@ -160,6 +165,7 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
             : {}),
         },
       });
+    }
     const active = take(true);
     const silent = take(false);
     const first = offer + (redirect - offer) * 0.38;
@@ -208,7 +214,9 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
 }
 
 function verifyPassage(body: IAutoMovieMotionHumanBody): void {
-  const at = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });
+  function at(x: number, z: number): IAutoMovieVector3 {
+    return { x, y: 0, z };
+  }
   const boxes = [-0.62, 0.62].map((x, i) =>
     AutoMovieMotionHumanObject.prop(
       `aisle-${i}`,
@@ -261,12 +269,13 @@ function verifyPassage(body: IAutoMovieMotionHumanBody): void {
       .stand({ hold: 4, sway: 0 });
     const take = new AutoMovieMotionHumanPerformance({
       seed: "stock-room-passage",
-      performers,
+      performers: [...performers],
       props: boxes,
       composition: bay.with(through).node,
     });
-    const time = (of: string, event: "start" | "end"): number =>
-      take.instant({ of, event });
+    function time(of: string, event: "start" | "end"): number {
+      return take.instant({ of, event });
+    }
     const hold = time("held", "start");
     const pass = time("pass", "start");
     const clear = time("pass", "end");
@@ -286,10 +295,12 @@ function verifyPassage(body: IAutoMovieMotionHumanBody): void {
         take.posture(priority, clear).root.z * direction > 1.25 &&
         take.posture(yields, depart).root.z * direction < reverseExitMark,
     );
-    const roots = (seconds: number): readonly IAutoMovieVector3[] => [
-      take.posture(priority, seconds).root,
-      take.posture(yields, seconds).root,
-    ];
+    function roots(seconds: number): readonly IAutoMovieVector3[] {
+      return [
+        take.posture(priority, seconds).root,
+        take.posture(yields, seconds).root,
+      ];
+    }
     const held = take.posture(yields, hold).root;
     let previous = roots(0);
     let closest = Infinity;

@@ -10,31 +10,23 @@ import { timeScaleMotion } from "./timeScaleMotion";
 import { travelMotion } from "./travelMotion";
 
 /*
- * Carry an admitted gait over a positive metre distance in a finite nonzero
+ * Carry an admitted gait over a positive metre distance in a nonzero
  * direction at a requested positive speed. Whole cycles determine duration; a
  * trip shorter than half a nominal stride compresses one cycle, and optional
  * faceTravel aligns model +Z with the horizontal heading.
  */
-export const locomoteMotion: (
-  id: string,
-  gait: IAutoMovieMotion,
-  distance: number,
-  speed: number,
-  direction: IAutoMovieVector3,
-  faceTravel?: boolean,
-) => IAutoMovieMotion = (
+export function locomoteMotion(
   id: string,
   gait: IAutoMovieMotion,
   distance: number,
   speed: number,
   direction: IAutoMovieVector3,
   faceTravel: boolean = false,
-): IAutoMovieMotion => {
-  if (distance <= 0)
-    throw new Error("locomote distance must be finite and positive");
-  if (speed <= 0) throw new Error("locomote speed must be finite and positive");
+): IAutoMovieMotion {
+  if (distance <= 0) throw new Error("locomote distance must be positive");
+  if (speed <= 0) throw new Error("locomote speed must be positive");
   if (gait.duration <= 0)
-    throw new Error("locomote gait duration must be finite and positive");
+    throw new Error("locomote gait duration must be positive");
   const directionLength: number = AutoMovieEngineVector3.length(direction);
   if (directionLength === 0)
     throw new Error("locomote direction must be non-zero");
@@ -65,10 +57,11 @@ export const locomoteMotion: (
     ? yawRotation((Math.atan2(heading.x, heading.z) * 180) / Math.PI)
     : undefined;
   return travelMotion(id, base, cycles, velocity, facing);
-};
+}
 
 /*
  * Rotations about the fixed world-up axis.
  */
-const yawRotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yawRotation: ReturnType<
+  typeof AutoMovieEngineQuaternion.prepareAxisAngle
+> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

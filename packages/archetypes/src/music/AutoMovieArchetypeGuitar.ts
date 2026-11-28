@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createGuitar as createGuitarImplementation } from "./internal/createGuitar";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import { createGuitar as createGuitarImplementation } from "./internal/createGuitar";
 
 /** Public operations for Auto Movie Archetype Guitar. */
 export namespace AutoMovieArchetypeGuitar {
@@ -13,13 +13,19 @@ export namespace AutoMovieArchetypeGuitar {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypeGuitar.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeGuitar.Affordance, AutoMovieArchetypeGuitar.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeGuitar.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeGuitar.Affordance,
+    AutoMovieArchetypeGuitar.Dimension
+  > {
     return createGuitarImplementation(params, seed);
   }
 
@@ -54,4 +60,5 @@ export namespace AutoMovieArchetypeGuitar {
     | "bodyWidth"
     | "bodyDepth"
     | "mass"
-  >;}
+  >;
+}

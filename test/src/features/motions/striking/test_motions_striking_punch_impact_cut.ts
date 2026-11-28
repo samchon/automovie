@@ -10,11 +10,9 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
-import {
-  HUMAN_LEXICON
-} from "../../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
 import { TestValidator } from "@nestia/e2e";
 
+import { HUMAN_LEXICON } from "../../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { motionActionUnit } from "../../internal/motionActionUnit";
 import { nclose } from "../../internal/nclose";
@@ -47,26 +45,27 @@ export async function test_motions_striking_punch_impact_cut(): Promise<void> {
     frame: "world",
     at: { x: 0, y: 1.56, z: 0.62 },
   };
-  const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "straight cut",
-    laws: HUMAN_LEXICON.strike!.filter(
-      (law) => law.name === "jab" || law.name === "cross",
-    ),
-    performers: [
-      {
-        subject: "a",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { level: "trained" },
-      },
-    ],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .guard({ style: "boxing", duration: 0.5 })
-      .registered("jab", { at: target }, "lead")
-      .until({ type: "event", event: "impact" })
-      .registered("cross", { at: target }, "rear").node,
-  });
+  const performance: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "straight cut",
+      laws: HUMAN_LEXICON.strike!.filter(
+        (law) => law.name === "jab" || law.name === "cross",
+      ),
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .guard({ style: "boxing", duration: 0.5 })
+        .registered("jab", { at: target }, "lead")
+        .until({ type: "event", event: "impact" })
+        .registered("cross", { at: target }, "rear").node,
+    });
   const [, lead, rear]: readonly IAutoMovieMotionHumanSegment[] =
     performance.segments("a");
   const cut: number = motionActionUnit.event(lead!, "impact");
@@ -87,10 +86,11 @@ export async function test_motions_striking_punch_impact_cut(): Promise<void> {
         (contact) => contact.part !== "leftFoot" || contact.from > 0,
       ),
   );
-  const read = (
+  function read(
     seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    performance.bones("a", seconds);
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return performance.bones("a", seconds);
+  }
   const step: number = 1e-7;
   const after: ReturnType<typeof read> = read(cut + step);
   const before: ReturnType<typeof read> = read(cut - step);

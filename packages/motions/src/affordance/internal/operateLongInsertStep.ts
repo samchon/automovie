@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
+import { walk } from "../../gait/internal/walk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
 /*
@@ -43,18 +43,16 @@ export function operateLongInsertStep(
     operateLongInsertStep.stance(toward, from);
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   // Each foot where the previous walk put it down, else the entry's carried.
-  const foot: (
+  function foot(
     side: AutoMovieHumanSide,
-  ) => IAutoMovieMotionHumanEntryState.IFoot = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanEntryState.IFoot => {
+  ): IAutoMovieMotionHumanEntryState.IFoot {
     const leg: IAutoMovieHumanLimbGoal | undefined = ended?.limbs[`${side}Leg`];
     return {
       ...entry.feet[side],
       ankle: leg?.point ?? carry.point(entry.feet[side].ankle),
       rotation: leg?.rotation ?? entry.feet[side].rotation,
     };
-  };
+  }
   const moved: IAutoMovieMotionHumanEntryState = {
     ...entry,
     velocity: { ...entry.velocity, linear: { x: 0, y: 0, z: 0 } },

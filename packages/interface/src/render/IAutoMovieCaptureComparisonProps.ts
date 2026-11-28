@@ -1,7 +1,7 @@
-import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureFolder } from "./IAutoMovieCaptureFolder";
+import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 
 /**
  * Current rows and an already opened reference round for pixel comparison.
@@ -12,7 +12,7 @@ import type { IAutoMovieCaptureFolder } from "./IAutoMovieCaptureFolder";
  */
 export interface IAutoMovieCaptureComparisonProps {
   /** The capture's folder, opened with the earlier round to compare against. */
-  folder: IAutoMovieCaptureFolder;
+  folder: IAutoMovieCaptureFolder.IComparison;
 
   /** Name of the earlier round. */
   round: string;
@@ -36,10 +36,16 @@ export interface IAutoMovieCaptureComparisonProps {
   budget: IAutoMovieCaptureBudget;
 
   /** This capture's still raster in pixels, which sizes the sheet cells. */
-  raster: {
+  raster: IAutoMovieCaptureComparisonProps.IRaster;
+}
+
+export namespace IAutoMovieCaptureComparisonProps {
+  /** Pixel size of this capture's stills, which sizes the comparison cells. */
+  export interface IRaster {
     /** Current still width in pixels used to plan comparison cells. */
     width: number;
+
     /** Current still height in pixels used to plan comparison cells. */
     height: number;
-  };
+  }
 }

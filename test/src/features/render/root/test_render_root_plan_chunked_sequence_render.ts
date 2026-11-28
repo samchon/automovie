@@ -3,19 +3,22 @@ import type {
   IAutoMovieSequence,
   IAutoMovieSequenceRenderPlan,
   IAutoMovieShot,
-} from "@automovie/interface";import { AutoMovieRenderSequence } from "@automovie/render";;
+} from "@automovie/interface";
+import { AutoMovieRenderSequence } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-const shot = (id: string, duration: number): IAutoMovieShot => ({
-  id,
-  name: null,
-  scene: "scene-duel",
-  camera: "cam-main",
-  cameraMotion: null,
-  performances: [],
-  objectMotions: [],
-  duration,
-});
+function shot(id: string, duration: number): IAutoMovieShot {
+  return {
+    id,
+    name: null,
+    scene: "scene-duel",
+    camera: "cam-main",
+    cameraMotion: null,
+    performances: [],
+    objectMotions: [],
+    duration,
+  };
+}
 
 const SEQUENCE: IAutoMovieSequence = {
   id: "seq:duel",
@@ -41,13 +44,13 @@ const SPEC: IAutoMovieRenderSpec = {
  *
  * Scenarios:
  *
- * 1. A 2.5 s plan at 4 fps has 10 frames; chunks of 4 give 3 chunks over
- *    frames [0, 4), [4, 8) and [8, 10), numbered chunk_0 to chunk_2.
- * 2. Each chunk renumbers its frames from 0 into its own directory, with first
- *    and last frame names to match.
+ * 1. A 2.5 s plan at 4 fps has 10 frames; chunks of 4 give 3 chunks over frames
+ *    [0, 4), [4, 8) and [8, 10), numbered chunk_0 to chunk_2.
+ * 2. Each chunk renumbers its frames from 0 into its own directory, with first and
+ *    last frame names to match.
  * 3. The reassembly lists every chunk output in order by base name.
- * 4. With passes, each chunk gets pass outputs and each pass a manifest of
- *    every chunk directory.
+ * 4. With passes, each chunk gets pass outputs and each pass a manifest of every
+ *    chunk directory.
  * 5. A chunk size of 0 is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Cuts a sequence into locally numbered chunks and plans ordered reassembly and pass manifests.
@@ -61,7 +64,11 @@ export function test_render_root_plan_chunked_sequence_render(): void {
     spec: SPEC,
   });
   TestValidator.equals("frames", plan.frames.length, 10);
-  const chunked = AutoMovieRenderSequence.planChunked({ plan, spec: SPEC, chunkFrames: 4 });
+  const chunked = AutoMovieRenderSequence.planChunked({
+    plan,
+    spec: SPEC,
+    chunkFrames: 4,
+  });
   TestValidator.equals("chunk count", chunked.chunkCount, 3);
   TestValidator.equals(
     "ranges",
@@ -83,8 +90,16 @@ export function test_render_root_plan_chunked_sequence_render(): void {
     last.frames.map((frame): number => frame.index),
     [0, 1],
   );
-  TestValidator.equals("first", last.firstFrame, `${last.frameDir}/frame_00000.png`);
-  TestValidator.equals("last", last.lastFrame, `${last.frameDir}/frame_00001.png`);
+  TestValidator.equals(
+    "first",
+    last.firstFrame,
+    `${last.frameDir}/frame_00000.png`,
+  );
+  TestValidator.equals(
+    "last",
+    last.lastFrame,
+    `${last.frameDir}/frame_00001.png`,
+  );
   TestValidator.equals(
     "chunk 1 starts at the plan's frame 4",
     chunked.chunks[1]!.startSeconds,
@@ -105,7 +120,11 @@ export function test_render_root_plan_chunked_sequence_render(): void {
         !line.includes("\\"),
     ),
   );
-  TestValidator.equals("no passes by default", chunked.passManifests, undefined);
+  TestValidator.equals(
+    "no passes by default",
+    chunked.passManifests,
+    undefined,
+  );
 
   const passes = AutoMovieRenderSequence.planChunked({
     plan,
@@ -127,6 +146,6 @@ export function test_render_root_plan_chunked_sequence_render(): void {
     true,
   );
   TestValidator.error("zero chunk", (): void => {
-   AutoMovieRenderSequence.planChunked({ plan, spec: SPEC, chunkFrames: 0 });
+    AutoMovieRenderSequence.planChunked({ plan, spec: SPEC, chunkFrames: 0 });
   });
 }

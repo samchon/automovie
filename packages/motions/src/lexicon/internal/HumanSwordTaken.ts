@@ -67,7 +67,7 @@ export namespace HumanSwordTaken {
           p.until === undefined ? parry : context.action(p.until);
         const duration: number =
           until.start + until.plan.duration - context.start;
-        if (!(duration > 0))
+        if (duration <= 0)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
             axis: "until",
@@ -95,7 +95,7 @@ export namespace HumanSwordTaken {
             reader.frame(left).position,
           ],
         );
-        const carried = (seconds: number): IAutoMovieVector3 => {
+        function carried(seconds: number): IAutoMovieVector3 {
           const [origin, release]: readonly [
             IAutoMovieVector3,
             IAutoMovieVector3,
@@ -105,7 +105,7 @@ export namespace HumanSwordTaken {
             at < left ? reader.frame(at).position : release,
             origin,
           );
-        };
+        }
 
         const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           HumanSword.held(context, s.tool.side);

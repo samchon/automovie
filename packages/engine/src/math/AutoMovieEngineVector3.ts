@@ -13,38 +13,22 @@ import type {
  */
 export namespace AutoMovieEngineVector3 {
   /**
-   * Check whether all three coordinates are finite numbers.
-   *
-   * Zero and signed zero pass. A coordinate that is NaN or either infinity
-   * makes the result false.
-   */
-  export function isFinite(value: Readonly<IAutoMovieVector3>): boolean {
-    return (
-      Number.isFinite(value.x) &&
-      Number.isFinite(value.y) &&
-      Number.isFinite(value.z)
-    );
-  }
-
-  /**
    * Create a mutable Cartesian vector from its X, Y and Z components.
    *
    * Each omitted component defaults to zero. Supplied numbers are stored
    * directly, and the result is a fresh record.
    */
-  export const create: (
-    x?: number,
-    y?: number,
-    z?: number,
-  ) => IAutoMovieVector3 = (
+  export function create(
     x: number = 0,
     y: number = 0,
     z: number = 0,
-  ): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
+  ): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
 
   /**
    * Add two Cartesian vectors component by component.
@@ -52,17 +36,12 @@ export namespace AutoMovieEngineVector3 {
    * Use the same coordinate frame and units for both operands. The operation
    * returns a fresh vector with ordinary binary64 addition.
    */
-  export const add: (
+  export function add(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ) => IAutoMovieVector3 = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): IAutoMovieVector3 => ({
-    x: a.x + b.x,
-    y: a.y + b.y,
-    z: a.z + b.z,
-  });
+  ): IAutoMovieVector3 {
+    return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
+  }
 
   /**
    * Return the displacement from the second vector to the first.
@@ -70,13 +49,12 @@ export namespace AutoMovieEngineVector3 {
    * Subtract corresponding coordinates in the same frame and unit. The
    * operation returns a fresh vector.
    */
-  export const subtract: (
+  export function subtract(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ) => IAutoMovieVector3 = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): IAutoMovieVector3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+  ): IAutoMovieVector3 {
+    return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+  }
 
   /**
    * Multiply each Cartesian coordinate by the supplied scalar.
@@ -84,14 +62,9 @@ export namespace AutoMovieEngineVector3 {
    * The result is a fresh vector. Each multiplication follows ordinary binary64
    * rounding and overflow.
    */
-  export const scale: (a: IAutoMovieVector3, s: number) => IAutoMovieVector3 = (
-    a: IAutoMovieVector3,
-    s: number,
-  ): IAutoMovieVector3 => ({
-    x: a.x * s,
-    y: a.y * s,
-    z: a.z * s,
-  });
+  export function scale(a: IAutoMovieVector3, s: number): IAutoMovieVector3 {
+    return { x: a.x * s, y: a.y * s, z: a.z * s };
+  }
 
   /**
    * Return a fresh point formed by adding a scaled direction to a base point.
@@ -117,10 +90,9 @@ export namespace AutoMovieEngineVector3 {
    * Multiply corresponding coordinates and add the three products. For unit
    * vectors the mathematical result is the cosine of their angle.
    */
-  export const dot: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): number => a.x * b.x + a.y * b.y + a.z * b.z;
+  export function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+  }
 
   /**
    * Return the right-handed cross product of two Cartesian vectors.
@@ -128,17 +100,16 @@ export namespace AutoMovieEngineVector3 {
    * The first cross the second establishes orientation, so X cross Y gives
    * positive Z. The result is a fresh vector.
    */
-  export const cross: (
+  export function cross(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ) => IAutoMovieVector3 = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): IAutoMovieVector3 => ({
-    x: a.y * b.z - a.z * b.y,
-    y: a.z * b.x - a.x * b.z,
-    z: a.x * b.y - a.y * b.x,
-  });
+  ): IAutoMovieVector3 {
+    return {
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x,
+    };
+  }
 
   /**
    * Write the right-handed cross product of two edges sharing an origin into a
@@ -148,12 +119,12 @@ export namespace AutoMovieEngineVector3 {
    * origin or either endpoint. Edge order determines orientation, and all
    * operands share a coordinate frame.
    */
-  export const crossDifferenceInto = (
+  export function crossDifferenceInto(
     target: IAutoMovieVector3,
     origin: IAutoMovieVector3,
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ): void => {
+  ): void {
     const ax: number = a.x - origin.x;
     const ay: number = a.y - origin.y;
     const az: number = a.z - origin.z;
@@ -166,7 +137,7 @@ export namespace AutoMovieEngineVector3 {
     target.x = x;
     target.y = y;
     target.z = z;
-  };
+  }
 
   /**
    * Measure the Euclidean length of a Cartesian vector in its coordinate unit.
@@ -175,12 +146,11 @@ export namespace AutoMovieEngineVector3 {
    * Extreme finite values use a scaled norm to preserve a representable length.
    * The mathematical length itself can exceed the finite numeric range.
    */
-  export const length: (a: IAutoMovieVector3) => number = (
-    a: IAutoMovieVector3,
-  ): number =>
-    normalizationScale(a) === 0
+  export function length(a: IAutoMovieVector3): number {
+    return normalizationScale(a) === 0
       ? Math.sqrt(dot(a, a))
       : Math.hypot(a.x, a.y, a.z);
+  }
 
   /**
    * Measure Euclidean distance between two positions in the same frame and
@@ -209,12 +179,10 @@ export namespace AutoMovieEngineVector3 {
    *
    * For an extreme finite magnitude, divide coordinates by the largest absolute
    * component before measuring the norm. This retains direction when the
-   * original norm is subnormal or too large to represent. Callers admit finite
+   * original norm is subnormal or too large to represent. Callers admit
    * coordinates where their model requires them.
    */
-  export const normalize: (a: IAutoMovieVector3) => IAutoMovieVector3 = (
-    a: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
+  export function normalize(a: IAutoMovieVector3): IAutoMovieVector3 {
     const divisor: number = normalizationScale(a);
     const value: IAutoMovieVector3 =
       divisor === 0
@@ -222,7 +190,7 @@ export namespace AutoMovieEngineVector3 {
         : { x: a.x / divisor, y: a.y / divisor, z: a.z / divisor };
     const len: number = length(value);
     return len === 0 ? create(0, 0, 0) : scale(value, 1 / len);
-  };
+  }
 
   /**
    * Normalize a Cartesian tuple in X, Y, Z order.
@@ -249,19 +217,17 @@ export namespace AutoMovieEngineVector3 {
    * extrapolate. Ordinary binary64 operations apply, including overflow in the
    * difference.
    */
-  export const lerp: (
+  export function lerp(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     t: number,
-  ) => IAutoMovieVector3 = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-    t: number,
-  ): IAutoMovieVector3 => ({
-    x: a.x + (b.x - a.x) * t,
-    y: a.y + (b.y - a.y) * t,
-    z: a.z + (b.z - a.z) * t,
-  });
+  ): IAutoMovieVector3 {
+    return {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      z: a.z + (b.z - a.z) * t,
+    };
+  }
 
   /**
    * Snapshot a vector segment and return a function that evaluates its affine
@@ -295,23 +261,22 @@ export namespace AutoMovieEngineVector3 {
    * number and the sum of three squares cannot overflow, so the plain formula
    * is safe; zero and non-finite vectors also return zero and take it.
    */
-  const normalizationScale: (a: IAutoMovieVector3) => number = (
-    a: IAutoMovieVector3,
-  ): number => {
+  function normalizationScale(a: IAutoMovieVector3): number {
     const largest: number = Math.max(
       Math.abs(a.x),
       Math.abs(a.y),
       Math.abs(a.z),
     );
     return extremeScale(largest);
-  };
+  }
 
   /*
    * Shared binary64 magnitude gate; zero and nonfinite inputs retain the
    * ordinary norm path.
    */
-  const extremeScale: (largest: number) => number = (
-    largest: number,
-  ): number =>
-    largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511) ? largest : 0;
+  function extremeScale(largest: number): number {
+    return largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511)
+      ? largest
+      : 0;
+  }
 }

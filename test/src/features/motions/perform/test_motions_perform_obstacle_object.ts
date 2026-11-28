@@ -5,11 +5,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanObstacle
-} from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
+import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanObstacle } from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
@@ -19,25 +18,27 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
 const PLACE: number = 1e-12;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** No turn. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
- * `HumanObstacle.apertures` places an object's openings, and `object` makes a
- * placed object an obstacle from its colliders: the floor-plan hull of their
- * outlines, their least and greatest heights, and its openings.
+ * `AutoMovieMotionHumanObject.apertures` places an object's openings, and
+ * `object` makes a placed object an obstacle from its colliders: the floor-plan
+ * hull of their outlines, their least and greatest heights, and its openings.
  *
  * Scenarios:
  *
  * 1. An `aperture` 0.9 m wide and 2 m high at (0, 1, 0) on an object at (1, 0, 0)
  *    turned 90 degrees opens at (1, 1, 0) across `-Z`; an aperture without a
- *    width or a height, another kind of affordance, and an aperture whose
- *    width runs straight up are not openings.
- * 2. A 1 × 0.8 × 0.5 m box standing on the floor at (2, 0, 0) covers the
- *    rectangle from (1.5, -0.25) to (2.5, 0.25), from 0 to 0.8 m; turned 90
- *    degrees it covers (1.75, -0.5) to (2.25, 0.5).
+ *    width or a height, another kind of affordance, and an aperture whose width
+ *    runs straight up are not openings.
+ * 2. A 1 × 0.8 × 0.5 m box standing on the floor at (2, 0, 0) covers the rectangle
+ *    from (1.5, -0.25) to (2.5, 0.25), from 0 to 0.8 m; turned 90 degrees it
+ *    covers (1.75, -0.5) to (2.25, 0.5).
  * 3. A ball of 0.1 m covers the regular 23-gon whose edges touch its disc: every
  *    corner lies between 0.1 and 0.101 m from its centre, the most sides need
  *    for corners within `ROUND`, π / acos(0.1 / 0.101) rounded up.
@@ -73,7 +74,10 @@ export function test_motions_perform_obstacle_object(): void {
       ),
     ],
   };
-  const openings = HumanObstacle.apertures(wall, { at: P(1, 0, 0), yaw: 90 });
+  const openings = AutoMovieMotionHumanObject.apertures(wall, {
+    at: P(1, 0, 0),
+    yaw: 90,
+  });
   TestValidator.predicate(
     "placed openings",
     openings.length === 1 &&
@@ -92,11 +96,16 @@ export function test_motions_perform_obstacle_object(): void {
     halfExtents: P(0.5, 0.4, 0.25),
     transform: { position: P(0, 0.4, 0), rotation: IDENTITY },
   };
-  const crate = (yaw: number): IAutoMovieMotionHumanObstacle =>
-    HumanObstacle.object("crate", { shapes: () => [box] }, {
-      at: P(2, 0, 0),
-      yaw,
-    });
+  function crate(yaw: number): IAutoMovieMotionHumanObstacle {
+    return HumanObstacle.object(
+      "crate",
+      { shapes: () => [box] },
+      {
+        at: P(2, 0, 0),
+        yaw,
+      },
+    );
+  }
   TestValidator.predicate(
     "a box's footprint",
     rectangle(crate(0), 1.5, 2.5, -0.25, 0.25) &&
@@ -186,16 +195,24 @@ export function test_motions_perform_obstacle_object(): void {
   TestValidator.predicate(
     "objects that stand nowhere",
     throws(() =>
-      HumanObstacle.object("ghost", { shapes: () => [] }, {
-        at: P(0, 0, 0),
-        yaw: 0,
-      }),
-    ) &&
-      throws(() =>
-        HumanObstacle.object("sheet", { shapes: () => [flat] }, {
+      HumanObstacle.object(
+        "ghost",
+        { shapes: () => [] },
+        {
           at: P(0, 0, 0),
           yaw: 0,
-        }),
+        },
+      ),
+    ) &&
+      throws(() =>
+        HumanObstacle.object(
+          "sheet",
+          { shapes: () => [flat] },
+          {
+            at: P(0, 0, 0),
+            yaw: 0,
+          },
+        ),
       ),
   );
 }

@@ -53,53 +53,9 @@ import { createSystemTextTexture } from "./createSystemTextTexture";
  * Every geometry, material and system-font texture is pushed to `owned` as it
  * is made, so the caller releases them even when a later layer throws.
  */
-export function buildSurfaceGraphicKey(props: {
-  /*
-   * The key's graphic.
-   */
-  graphic: IAutoMovieSurfaceGraphic;
-
-  /*
-   * Face width along the frame's `+X`, metres.
-   */
-  width: number;
-
-  /*
-   * Face depth along the frame's `Z`, metres.
-   */
-  depth: number;
-
-  /*
-   * The surface's outline in the frame's XZ plane, metres; absent, the whole
-   * face rectangle.
-   */
-  outline?: readonly { x: number; z: number }[];
-
-  /*
-   * The decoded texture for an image layer's asset.
-   */
-  image: (asset: string) => THREE.Texture;
-
-  /*
-   * The decoded font for a text layer's explicit font id.
-   */
-  font: (id: string) => IAutoMovieFont;
-
-  /*
-   * The colour texture of a feed layer's own render target.
-   */
-  feed: (layer: IAutoMovieSurfaceGraphicLayer.IFeed) => THREE.Texture;
-
-  /*
-   * Receives each feed layer's mesh, in layer order.
-   */
-  feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
-
-  /*
-   * Receives every geometry, material and system-font texture made.
-   */
-  owned: { dispose(): void }[];
-}): THREE.Group {
+export function buildSurfaceGraphicKey(
+  props: IBuildSurfaceGraphicKeyProps,
+): THREE.Group {
   const { graphic, width, depth, owned }: typeof props = props;
   const group: THREE.Group = new THREE.Group();
   const fed: Set<THREE.Mesh> = new Set();
@@ -112,10 +68,7 @@ export function buildSurfaceGraphicKey(props: {
           depthWrite: false,
           transparent: true,
         })
-      : createSurfaceGraphicMaterial(
-          graphic.emission,
-          graphic.background,
-        ),
+      : createSurfaceGraphicMaterial(graphic.emission, graphic.background),
     owned,
   );
   face.renderOrder = GRAPHIC_ORDER;
@@ -128,10 +81,7 @@ export function buildSurfaceGraphicKey(props: {
         layer.kind === "rect"
           ? mesh(
               createSurfaceGraphicQuad(width, depth, layer),
-              createSurfaceGraphicMaterial(
-                graphic.emission,
-                layer.color,
-              ),
+              createSurfaceGraphicMaterial(graphic.emission, layer.color),
               owned,
             )
           : layer.kind === "text"
@@ -212,26 +162,20 @@ function textMesh(
   const { width, depth, graphic, owned }: typeof props = props;
   if (layer.font !== undefined)
     return mesh(
-      createSurfaceGraphicText(
-        width,
-        depth,
-        layer,
-        props.font(layer.font),
-      ),
+      createSurfaceGraphicText(width, depth, layer, props.font(layer.font)),
       createSurfaceGraphicMaterial(graphic.emission, layer.color),
       owned,
     );
 
-  const texture: THREE.CanvasTexture<OffscreenCanvas> =
-    createSystemTextTexture(width, depth, layer);
+  const texture: THREE.CanvasTexture<OffscreenCanvas> = createSystemTextTexture(
+    width,
+    depth,
+    layer,
+  );
   owned.push(texture);
   return mesh(
     createSurfaceGraphicQuad(width, depth, layer),
-    createSurfaceGraphicMaterial(
-      graphic.emission,
-      layer.color,
-      texture,
-    ),
+    createSurfaceGraphicMaterial(graphic.emission, layer.color, texture),
     owned,
   );
 }
@@ -265,12 +209,13 @@ const FULL: IAutoMovieSurfaceGraphicLayer.IBox = {
 function mesh(
   geometry: THREE.BufferGeometry,
   material: THREE.MeshBasicMaterial | THREE.MeshLambertMaterial,
-  owned: { dispose(): void }[],
+  owned: IMeshOwnedItem[],
 ): GraphicMesh {
   owned.push(geometry, material);
   const result: GraphicMesh = new THREE.Mesh(geometry, material);
   result.castShadow = false;
-  result.receiveShadow = AutoMovieRenderThreeKind.isMeshLambertMaterial(material);
+  result.receiveShadow =
+    AutoMovieRenderThreeKind.isMeshLambertMaterial(material);
   return result;
 }
 
@@ -282,7 +227,7 @@ function imageMesh(
   props: Parameters<typeof buildSurfaceGraphicKey>[0],
 ): GraphicMesh {
   const texture: THREE.Texture = props.image(layer.asset);
-  const pixels: { width: number; height: number } = {
+  const pixels: IImageMeshPixels = {
     width: texture.width,
     height: texture.height,
   };
@@ -336,3 +281,69 @@ type GraphicMesh = THREE.Mesh<
   THREE.BufferGeometry,
   THREE.MeshBasicMaterial | THREE.MeshLambertMaterial
 >;
+
+interface IBuildSurfaceGraphicKeyPropsOutlineItem {
+  x: number;
+  z: number;
+}
+
+interface IBuildSurfaceGraphicKeyPropsOwnedItem {
+  dispose(): void;
+}
+
+interface IMeshOwnedItem {
+  dispose(): void;
+}
+
+interface IImageMeshPixels {
+  width: number;
+  height: number;
+}
+
+interface IBuildSurfaceGraphicKeyProps {
+  /*
+   * The key's graphic.
+   */
+  graphic: IAutoMovieSurfaceGraphic;
+
+  /*
+   * Face width along the frame's `+X`, metres.
+   */
+  width: number;
+
+  /*
+   * Face depth along the frame's `Z`, metres.
+   */
+  depth: number;
+
+  /*
+   * The surface's outline in the frame's XZ plane, metres; absent, the whole
+   * face rectangle.
+   */
+  outline?: readonly IBuildSurfaceGraphicKeyPropsOutlineItem[];
+
+  /*
+   * The decoded texture for an image layer's asset.
+   */
+  image: (asset: string) => THREE.Texture;
+
+  /*
+   * The decoded font for a text layer's explicit font id.
+   */
+  font: (id: string) => IAutoMovieFont;
+
+  /*
+   * The colour texture of a feed layer's own render target.
+   */
+  feed: (layer: IAutoMovieSurfaceGraphicLayer.IFeed) => THREE.Texture;
+
+  /*
+   * Receives each feed layer's mesh, in layer order.
+   */
+  feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
+
+  /*
+   * Receives every geometry, material and system-font texture made.
+   */
+  owned: IBuildSurfaceGraphicKeyPropsOwnedItem[];
+}

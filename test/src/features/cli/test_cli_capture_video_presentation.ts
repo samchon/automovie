@@ -19,7 +19,7 @@ export function test_cli_capture_video_presentation(): void {
   ].join("\n");
   const source: string = "a".repeat(64);
   assert.deepEqual(readVideoPresentation(log, 2, source, [3, 4]), {
-    type: "decoded",
+    success: true,
     fileSha256: source,
     streamIndex: 2,
     timeBase: [1, 1000],
@@ -28,17 +28,12 @@ export function test_cli_capture_video_presentation(): void {
       { frame: 4, ticks: 800 },
     ],
   });
+  assert.equal(readVideoPresentation(log, 0, source, [3, 4]).success, false);
+  assert.equal(readVideoPresentation(log, 2, source, [3, 4, 5]).success, false);
   assert.equal(
-    readVideoPresentation(log, 0, source, [3, 4]).type,
-    "unavailable",
-  );
-  assert.equal(
-    readVideoPresentation(log, 2, source, [3, 4, 5]).type,
-    "unavailable",
-  );
-  assert.equal(
-    readVideoPresentation(log.replace("n: 1", "n: 3"), 2, source, [3, 4]).type,
-    "unavailable",
+    readVideoPresentation(log.replace("n: 1", "n: 3"), 2, source, [3, 4])
+      .success,
+    false,
   );
   assert.equal(
     readVideoPresentation(
@@ -46,7 +41,7 @@ export function test_cli_capture_video_presentation(): void {
       2,
       source,
       [3, 4],
-    ).type,
-    "unavailable",
+    ).success,
+    false,
   );
 }

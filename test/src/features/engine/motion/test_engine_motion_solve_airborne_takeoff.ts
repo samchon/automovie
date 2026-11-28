@@ -1,5 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionAirborneRotation, AutoMovieEngineKinematics, AutoMovieEngineMotionAirborneTakeoff } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieIntegrateAirborneRotation, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieSolveAirborneTakeoff, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionAirborneRotation,
+  AutoMovieEngineMotionAirborneTakeoff,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieSolveAirborneTakeoff,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { AIRBORNE_CORE } from "../../internal/AIRBORNE_CORE";
@@ -32,9 +46,9 @@ import { throwsError } from "../../internal/throwsError";
  *    full-turn momentum, orientation and residual.
  * 6. A mid-flight tuck changes planar inertia. Midpoint integration of its
  *    reciprocal gives the momentum needed for one somersault.
- * 7. The archived average layout lands a somersault with 0, 1, or 2 twists
- *    within 0.02 revolution per axis. A third of the flight under 1.5 times
- *    the no-twist momentum cannot land the request.
+ * 7. The archived average layout lands a somersault with 0, 1, or 2 twists within
+ *    0.02 revolution per axis. A third of the flight under 1.5 times the
+ *    no-twist momentum cannot land the request.
  *
  * An isotropic body with I=2 kg m², no relative shape momentum and one second
  * in flight has q(t)=Rx(Lx t/2), so one somersault requires Lx=4 pi. Half that
@@ -116,11 +130,19 @@ function isotropic(complaints: string[]): void {
       );
     for (let k: number = 0; k <= 10; k++) {
       const t: number = k / 10;
-      const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 1, y: 0, z: 0 },
-        (result.momentum.x * t * 90) / Math.PI,
-      );
-      if (!(AutoMovieEngineQuaternion.angle(result.flight.orientation(t), expected) <= 1e-6))
+      const expected: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 1, y: 0, z: 0 },
+          (result.momentum.x * t * 90) / Math.PI,
+        );
+      if (
+        !(
+          AutoMovieEngineQuaternion.angle(
+            result.flight.orientation(t),
+            expected,
+          ) <= 1e-6
+        )
+      )
         complaints.push(
           `ceiling ${maximum}: actual attitude off its isotropic closed form at ${t}`,
         );
@@ -137,7 +159,9 @@ function isotropic(complaints: string[]): void {
       );
     if (maximum === 0) {
       const stages: number = Math.ceil(
-        Math.log2((2 * Math.PI) / AutoMovieEngineMotionAirborneTakeoff.TOLERANCE),
+        Math.log2(
+          (2 * Math.PI) / AutoMovieEngineMotionAirborneTakeoff.TOLERANCE,
+        ),
       );
       if (!(work > 0 && work <= stages + 1))
         complaints.push(
@@ -159,15 +183,16 @@ function tilted(complaints: string[]): void {
   const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const moments: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
-  const principal: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    20,
+  const principal: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 20);
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    principal,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(principal, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
   const history: IAutoMovieIntegrateAirborneRotation.IHistory =
     (): IAutoMovieIntegrateAirborneRotation.IInstant => ({
       inertia: { moments, rotation: principal },
@@ -242,8 +267,12 @@ function tilted(complaints: string[]): void {
           ["solved", solved.flight],
         ] as const) {
           const winding: number = airborneWinding(flight, q0);
-          const landing: number = AutoMovieEngineQuaternion.angle(q0, flight.orientation(1));
-          const tolerance: number = AutoMovieEngineMotionAirborneTakeoff.TOLERANCE;
+          const landing: number = AutoMovieEngineQuaternion.angle(
+            q0,
+            flight.orientation(1),
+          );
+          const tolerance: number =
+            AutoMovieEngineMotionAirborneTakeoff.TOLERANCE;
           if (
             !(
               Math.abs(winding - 2 * Math.PI) <= tolerance &&
@@ -278,12 +307,10 @@ function admissions(complaints: string[]): void {
       relative: origin,
     };
   };
-  const shoot: (
+  function shoot(
     change: Partial<IAutoMovieSolveAirborneTakeoff.IProps>,
-  ) => IAutoMovieSolveAirborneTakeoff.ISolution = (
-    change: Partial<IAutoMovieSolveAirborneTakeoff.IProps>,
-  ): IAutoMovieSolveAirborneTakeoff.ISolution =>
-    AutoMovieEngineMotionAirborneTakeoff.solve({
+  ): IAutoMovieSolveAirborneTakeoff.ISolution {
+    return AutoMovieEngineMotionAirborneTakeoff.solve({
       history,
       t0: 0,
       t1: 1,
@@ -293,6 +320,7 @@ function admissions(complaints: string[]): void {
       h: 1 / 60,
       ...change,
     });
+  }
   if (!throwsError((): unknown => shoot({ tolerance: 0 })))
     complaints.push("a zero tolerance was shot");
   if (!throwsError((): unknown => shoot({ h: 0 })))
@@ -358,11 +386,14 @@ function ringPair(complaints: string[]): void {
       )
     )
       complaints.push(`the ring attitude misses its closed form at ${t}`);
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(actual, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      actual,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     const angle: number = Math.atan2(up.z, up.y);
     if (step > 0)
       winding += Math.atan2(
@@ -371,7 +402,12 @@ function ringPair(complaints: string[]): void {
       );
     previous = angle;
   }
-  if (!(Math.abs(winding - 2 * Math.PI) <= AutoMovieEngineMotionAirborneTakeoff.TOLERANCE))
+  if (
+    !(
+      Math.abs(winding - 2 * Math.PI) <=
+      AutoMovieEngineMotionAirborneTakeoff.TOLERANCE
+    )
+  )
     complaints.push(`the ring flight winds ${winding / (2 * Math.PI)} turns`);
   const miss: number = (solution.momentum.x - 1) / (8 * Math.PI) - 1;
   if (!(Math.abs(solution.residual.somersault - miss) <= 1e-6 / (2 * Math.PI)))
@@ -382,20 +418,22 @@ function ringPair(complaints: string[]): void {
 
 /** Scenario 6: the planar closed form of a tuck between laid-out ends. */
 function tuckBetweenEnds(complaints: string[]): void {
-  const smooth: (u: number) => number = (u: number): number => {
+  function smooth(u: number): number {
     const c: number = Math.max(0, Math.min(1, u));
     return 10 * c ** 3 - 15 * c ** 4 + 6 * c ** 5;
-  };
-  const reach: (t: number) => number = (t: number): number =>
-    0.6 - 0.35 * (smooth((t - 0.05) / 0.1) - smooth((t - 0.51) / 0.1));
-  const inertia: (t: number) => number = (t: number): number =>
-    1.2 + 2 * (0.02 + AIRBORNE_CORE_END_MASS * reach(t) ** 2);
+  }
+  function reach(t: number): number {
+    return 0.6 - 0.35 * (smooth((t - 0.05) / 0.1) - smooth((t - 0.51) / 0.1));
+  }
+  function inertia(t: number): number {
+    return 1.2 + 2 * (0.02 + AIRBORNE_CORE_END_MASS * reach(t) ** 2);
+  }
   let inverse: number = 0;
   for (let index: number = 0; index < 20000; ++index)
     inverse += 0.66 / 20000 / inertia((0.66 * (index + 0.5)) / 20000);
   const planar: number = (2 * Math.PI) / inverse;
-  const tucked: IAutoMovieSolveAirborneTakeoff.ISolution = AutoMovieEngineMotionAirborneTakeoff.solve(
-    {
+  const tucked: IAutoMovieSolveAirborneTakeoff.ISolution =
+    AutoMovieEngineMotionAirborneTakeoff.solve({
       history: AutoMovieEngineMotionAirborneRotation.history(
         AIRBORNE_CORE,
         (
@@ -412,11 +450,11 @@ function tuckBetweenEnds(complaints: string[]): void {
       q0: AutoMovieEngineQuaternion.identity(),
       somersault: 1,
       twist: 0,
-    },
-  );
+    });
   // The somersault angle is L times the integral, linear in L, so a residual
   // within the solver's tolerance bounds L's relative error by that many turns.
-  const within: number = AutoMovieEngineMotionAirborneTakeoff.TOLERANCE / (2 * Math.PI);
+  const within: number =
+    AutoMovieEngineMotionAirborneTakeoff.TOLERANCE / (2 * Math.PI);
   if (
     !tucked.met ||
     !(Math.abs(tucked.momentum.x - planar) <= within * planar) ||
@@ -431,21 +469,20 @@ function tuckBetweenEnds(complaints: string[]): void {
 async function layout(complaints: string[]): Promise<void> {
   const person: IHumanFixture = await humanFixture("m-average");
   const model: IAutoMovieResolveCenterOfMass.IModel =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(person.skeleton, person.profile);
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      person.skeleton,
+      person.profile,
+    );
   const shape: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     airborneHumanLayout(person)(0, 0);
   const history: IAutoMovieIntegrateAirborneRotation.IHistory =
     AutoMovieEngineMotionAirborneRotation.history(model, () => shape);
-  const request: (
+  function request(
     flight: number,
     twist: number,
     maximum?: number,
-  ) => IAutoMovieSolveAirborneTakeoff.ISolution = (
-    flight: number,
-    twist: number,
-    maximum?: number,
-  ): IAutoMovieSolveAirborneTakeoff.ISolution =>
-    AutoMovieEngineMotionAirborneTakeoff.solve({
+  ): IAutoMovieSolveAirborneTakeoff.ISolution {
+    return AutoMovieEngineMotionAirborneTakeoff.solve({
       history,
       t0: 0,
       t1: flight,
@@ -454,6 +491,7 @@ async function layout(complaints: string[]): Promise<void> {
       twist,
       ...(maximum === undefined ? {} : { maximum }),
     });
+  }
   let plain: number = 0;
   for (const twist of [0, 1, 2]) {
     const solved: IAutoMovieSolveAirborneTakeoff.ISolution = request(1, twist);

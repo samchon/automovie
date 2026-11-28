@@ -28,11 +28,9 @@ import { compiledLodModelDigest } from "./compiledLodModelDigest";
  * drops the `hero` tier, which is drawn by named nodes, while an instance set
  * has no heroes and keeps every tier. Shared by both kernels; package-private.
  */
-export const compiledPopulationRepresentation: (
+export function compiledPopulationRepresentation(
   props: IAutoMovieCompiledPopulationRepresentation.IProps,
-) => IAutoMovieCompiledPopulationRepresentation.IResult = (
-  props: IAutoMovieCompiledPopulationRepresentation.IProps,
-): IAutoMovieCompiledPopulationRepresentation.IResult => {
+): IAutoMovieCompiledPopulationRepresentation.IResult {
   const lod: IAutoMovieCompiledFormationLod[] = (
     props.tiers.length === 0
       ? [
@@ -62,4 +60,4 @@ export const compiledPopulationRepresentation: (
       ),
     ),
   };
-};
+}

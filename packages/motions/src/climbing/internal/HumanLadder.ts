@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -9,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 
 /*
@@ -56,10 +59,12 @@ export function HumanLadder(
       reason: `${subject} declares ${rungs.length} rungs; a ladder climbed has at least two, named rung1 upward`,
       fix: "give the ladder rungs named rung1, rung2 and up",
     });
-  const world: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(frame.position, AutoMovieEngineQuaternion.rotateVector(frame.rotation, local));
+  function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+    );
+  }
   const first: IAutoMovieVector3 = world(rungs[0]!.frame.translation);
   const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     world(rungs[1]!.frame.translation),
@@ -71,7 +76,10 @@ export function HumanLadder(
     (Math.acos(Math.min(1, Math.max(-1, rise.y / spacing))) * 180) / Math.PI;
   HumanBound.within("lean", lean, 0, HumanLadder.UPRIGHT, "degrees");
   const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(frame.rotation, rungs[0]!.frame.rotation),
+    AutoMovieEngineQuaternion.multiply(
+      frame.rotation,
+      rungs[0]!.frame.rotation,
+    ),
     { x: 0, y: 1, z: 0 },
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
@@ -89,27 +97,33 @@ export function HumanLadder(
         frame.rotation,
         rung.frame.rotation,
       );
-      const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      });
+      const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        {
+          x: 1,
+          y: 0,
+          z: 0,
+        },
+      );
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         along,
         AutoMovieEngineVector3.dot(along, lateral) < 0 ? -1 : 1,
       );
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      });
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        {
+          x: 0,
+          y: 1,
+          z: 0,
+        },
+      );
       const radius: number = (rung.aperture ?? 2 * HumanLadder.RUNG) / 2;
       const width: number = rung.length ?? Infinity;
       if (
         rung.id !== `rung${index + 1}` ||
         Math.abs(axis.y) > 0.5 ||
-        !(radius > 0) ||
-        !(width > 0)
+        radius <= 0 ||
+        width <= 0
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -121,7 +135,10 @@ export function HumanLadder(
         });
       const crown: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract({ x: 0, y: 1, z: 0 }, AutoMovieEngineVector3.scale(axis, axis.y)),
+          AutoMovieEngineVector3.subtract(
+            { x: 0, y: 1, z: 0 },
+            AutoMovieEngineVector3.scale(axis, axis.y),
+          ),
         ),
         radius,
       );
@@ -230,7 +247,9 @@ export namespace HumanLadder {
         rung.axis,
         lane,
       );
-      return surface === "crown" ? AutoMovieEngineVector3.add(center, rung.crown) : center;
+      return surface === "crown"
+        ? AutoMovieEngineVector3.add(center, rung.crown)
+        : center;
     };
   }
 }

@@ -90,11 +90,11 @@ export namespace HumanQuadraticPreparation {
     rho: Float64Array,
     sigma: number,
   ): Work.IFactor {
-    if (!(sigma > 0) || rho.length !== s.m)
+    if (sigma <= 0 || rho.length !== s.m)
       throw new RangeError("Quadratic step sizes must be positive");
     for (let r: number = 0; r < rho.length; ++r) {
       const value: number = rho[r]!;
-      if (!(value > 0))
+      if (value <= 0)
         throw new RangeError("Quadratic step sizes must be positive");
     }
     const out: Work.IFactor = B.factor(s, rho, sigma);

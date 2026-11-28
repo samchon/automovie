@@ -13,10 +13,10 @@ export namespace IAutoMovieCreateQuadraticFactor {
    */
   export type IResult = {
     /**
-     * Borrow m diagonal values and refactor. Returns false for a nonfinite/zero
-     * pivot, invalidating solve; no explicit length or sign gate exists here. A
-     * successful update is required before solving. H is not retained or
-     * changed.
+     * Borrow m diagonal values and refactor. Returns false for a zero or
+     * overflowing pivot, invalidating solve; no explicit length or sign gate
+     * exists here. A successful update is required before solving. H is not
+     * retained or changed.
      */
     update(h: Float64Array): boolean;
 

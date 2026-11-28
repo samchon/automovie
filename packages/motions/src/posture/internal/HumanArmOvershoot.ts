@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -79,7 +79,12 @@ export namespace HumanArmOvershoot {
     hint?: IAutoMovieVector3,
     rests: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
   ): (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3) => number {
-    const room: IRoom = HumanArmOvershootRoom(shapes, others, rests, side);
+    const room: HumanArmOvershootRoom.IRoom = HumanArmOvershootRoom(
+      shapes,
+      others,
+      rests,
+      side,
+    );
     const shared: IQueries = {};
     return (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3): number =>
       evaluate(body, room, elbow, wrist, goal, rival, hint, shared);
@@ -87,19 +92,11 @@ export namespace HumanArmOvershoot {
 }
 
 /*
- * A framed shape of a reading's room (HumanArmOvershootRoom.IShape).
- */
-type IShape = HumanArmOvershootRoom.IShape;
-
-/*
- * A reading's room (HumanArmOvershootRoom.IRoom).
- */
-type IRoom = HumanArmOvershootRoom.IRoom;
-
-/*
  * An opaque fixed-geometry reader with no retained point or distance.
  */
-type IDistanceReader = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
+type IDistanceReader = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+>;
 
 /*
  * Operation-local holder, populated only when a candidate needs exact geometry.
@@ -108,7 +105,7 @@ interface IQueries {
   /*
    * Readers for unchanged shapes, without queried points or results.
    */
-  readers?: Map<IShape, IDistanceReader>;
+  readers?: Map<HumanArmOvershootRoom.IShape, IDistanceReader>;
 }
 
 /*
@@ -119,7 +116,7 @@ interface IQueries {
  */
 function evaluate(
   body: IAutoMovieMotionHumanBody,
-  room: IRoom,
+  room: HumanArmOvershootRoom.IRoom,
   elbow: IAutoMovieVector3,
   wrist: IAutoMovieVector3,
   goal: boolean,
@@ -164,7 +161,7 @@ function evaluate(
 
   // A shape whose bounding sphere the forearm's axis stays a radius from
   // cannot be within a radius of any axis point, so it is not sampled.
-  const near: IShape[] = [];
+  const near: HumanArmOvershootRoom.IShape[] = [];
   let count: number = 0;
   for (const shape of room.shapes) {
     const bound: HumanShapeFraming.IFramed = shape.framed;
@@ -175,9 +172,13 @@ function evaluate(
         along(elbow, wrist, bound.centre) - bound.radius - radius;
       if (gap > MARGIN) continue;
       if (
-        !(gap < -MARGIN) &&
-        AutoMovieEngineMath.closestPointsBetweenSegments(elbow, wrist, bound.centre, bound.centre)
-          .distance -
+        gap >= -MARGIN &&
+        AutoMovieEngineMath.closestPointsBetweenSegments(
+          elbow,
+          wrist,
+          bound.centre,
+          bound.centre,
+        ).distance -
           bound.radius >=
           radius
       )
@@ -196,7 +197,7 @@ function evaluate(
   // runs its actual signed-distance query.
   let grazing: number = 0;
   for (let n: number = 0; n < count; n++) {
-    const shape: IShape = near[n]!;
+    const shape: HumanArmOvershootRoom.IShape = near[n]!;
     if (
       goal &&
       !shape.free &&
@@ -209,7 +210,7 @@ function evaluate(
   // lays the hand on: the goal puts the hand on its surface.
   let resting: number = 0;
   for (let n: number = 0; n < count; n++) {
-    const shape: IShape = near[n]!;
+    const shape: HumanArmOvershootRoom.IShape = near[n]!;
     if (
       goal &&
       shape.rest &&
@@ -233,7 +234,7 @@ function evaluate(
     // forearm, as the contact verdicts allow, and no deeper.
     const needed: number = Math.max(radius * (1 - s), radius - TISSUE);
     for (let n: number = 0; n < count; n++) {
-      const shape: IShape = near[n]!;
+      const shape: HumanArmOvershootRoom.IShape = near[n]!;
       // A shape that cannot ask more than the depth already found leaves
       // the greatest as it is: the needed clearance less the least the
       // distance can be, `grazing` only lowering it.
@@ -278,14 +279,18 @@ function degrees(metres: number, upperArm: number): number {
  * operation.
  */
 function distance(
-  shape: IShape,
+  shape: HumanArmOvershootRoom.IShape,
   point: IAutoMovieVector3,
   shared: IQueries,
 ): number {
-  const queries: Map<IShape, IDistanceReader> = (shared.readers ??= new Map());
+  const queries: Map<HumanArmOvershootRoom.IShape, IDistanceReader> =
+    (shared.readers ??= new Map());
   let query: IDistanceReader | undefined = queries.get(shape);
   if (query === undefined) {
-    query = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.pose, shape.shape);
+    query = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+      shape.pose,
+      shape.shape,
+    );
     queries.set(shape, query);
   }
   return query(point, point);

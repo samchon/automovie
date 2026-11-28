@@ -38,10 +38,12 @@ export function test_engine_physics_floor_bounds(): void {
     max: { x: 2, z: 2 },
     thickness: 1,
   };
-  const at = (x: number, z: number): IAutoMovieRigidTransform => ({
-    position: { x, y: 0, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  });
+  function at(x: number, z: number): IAutoMovieRigidTransform {
+    return {
+      position: { x, y: 0, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
   TestValidator.equals(
     "origin",
     AutoMovieEnginePhysics.inPhysicalFloorBounds(at(0, 0), shape, floor),

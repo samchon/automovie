@@ -45,11 +45,9 @@ export function lowerServiceNetwork(
   const { network, environment }: typeof props = props;
   const sides: number = props.sides ?? DEFAULT_SIDES;
   if (
-    !(
-      sides >= 3 &&
-      sides <= Number.MAX_SAFE_INTEGER &&
-      Math.floor(sides) === sides
-    )
+    sides < 3 ||
+    sides > Number.MAX_SAFE_INTEGER ||
+    Math.floor(sides) !== sides
   )
     throw new Error(
       `a swept service run needs at least 3 sides, but ${sides} was requested`,
@@ -115,43 +113,38 @@ const DEFAULT_SIDES: number = 8;
  * A direction across a route's first leg for the section plane's first axis:
  * the leg crossed with `+Y`, or with `+X` when the leg is nearly vertical.
  */
-const across: (route: readonly IAutoMovieVector3[]) => IAutoMovieVector3 = (
-  route: readonly IAutoMovieVector3[],
-): IAutoMovieVector3 => {
+function across(route: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
   const leg: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(route[1]!, route[0]!),
   );
   return AutoMovieEngineVector3.cross(
-    Math.abs(leg.y) < 0.9 ? AutoMovieEngineVector3.create(0, 1, 0) : AutoMovieEngineVector3.create(1, 0, 0),
+    Math.abs(leg.y) < 0.9
+      ? AutoMovieEngineVector3.create(0, 1, 0)
+      : AutoMovieEngineVector3.create(1, 0, 0),
     leg,
   );
-};
+}
 
 /*
  * A regular section of the given radius, in the sweep's own profile plane.
  */
-const section: (radius: number, sides: number) => IAutoMovieProfilePoint[] = (
-  radius: number,
-  sides: number,
-): IAutoMovieProfilePoint[] =>
-  Array.from(
+function section(radius: number, sides: number): IAutoMovieProfilePoint[] {
+  return Array.from(
     { length: sides },
     (_unused: unknown, index: number): { x: number; y: number } => {
       const angle: number = (2 * Math.PI * index) / sides;
       return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
     },
   );
+}
 
-const refuse: (
+function refuse(
   network: IAutoMovieServiceNetwork,
   validation: IAutoMovieValidation,
-) => void = (
-  network: IAutoMovieServiceNetwork,
-  validation: IAutoMovieValidation,
-): void => {
+): void {
   if (validation.success === true) return;
   const first: IAutoMovieConstraintViolation = validation.violations[0]!;
   throw new Error(
     `service network "${network.id}" is invalid at ${first.path}: ${first.expected}`,
   );
-};
+}

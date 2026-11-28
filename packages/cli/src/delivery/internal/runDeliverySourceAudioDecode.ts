@@ -1,7 +1,7 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
+import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
 /*
  * Audits a soundtrack exactly as the delivery encoder feeds it: resampled to 48
@@ -27,9 +27,10 @@ export async function runDeliverySourceAudioDecode(
   run: typeof runFfmpeg,
 ): Promise<IAutoMovieDeliveryContentAudit.Stream> {
   const samples = Math.round(Number(seconds) * SOURCE_SAMPLE_RATE);
-  if (!Number.isSafeInteger(samples) || samples < 1)
+  if (samples < 1)
     return {
-      status: "uncovered",
+      success: false,
+      type: "uncovered",
       reason:
         "The encoder's soundtrack duration is not a positive sample count",
     };

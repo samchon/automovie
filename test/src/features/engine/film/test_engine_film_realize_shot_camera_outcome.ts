@@ -1,6 +1,3 @@
-import {
-  realizeShotCameraOutcome
-} from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
 import type {
   IAutoMovieCamera,
   IAutoMovieClip,
@@ -10,11 +7,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { realizeShotCameraOutcome } from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-/** Integer clip positions at the midpoint and identity projection give exact binary64 depths. */
+/**
+ * Integer clip positions at the midpoint and identity projection give exact
+ * binary64 depths.
+ */
 const EXACT_PLACEMENT_TOLERANCE: number = 0;
 
 /** The staged camera: at (0, 0, 10) looking down -Z, a 50° vertical field. */
@@ -53,18 +54,20 @@ const CAMERA: IAutoMovieCamera = {
  * 5. A missing camera, or no raster, fails with no subject resolved.
  * 6. The box also fails when its far side clips or the depth grid is too coarse,
  *    though some of the box remains within the frustum in either case.
- * 7. A boxing failure between two readable subjects leaves their combined
- *    depth range intact and counts its resolved placement.
+ * 7. A boxing failure between two readable subjects leaves their combined depth
+ *    range intact and counts its resolved placement.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify live versus locked camera geometry, required-subject placement, frustum and depth outcomes and the remaining combined range after a box failure.
  * @evidence contracts/development/testing.md#behavioral-verification The test evaluates the shot camera outcome at prepared instants, then compares measured placement, counts and addressed failed conditions across models, depth windows and absent inputs.
  * @evidence contracts/development/testing.md#independent-expectations The crate's two-metre depth radius spans eight through twelve metres from the staged camera and thirteen through seventeen when the camera reaches z = 15. The canopy's authored height is outside the level view and the ghost has no placement. The supplied clip and bit limits independently refuse inadequate depth.
  */
 export function test_engine_film_realize_shot_camera_outcome(): void {
-  const box = (lift: number): IAutoMovieSubjectBox => ({
-    min: { x: -0.5, y: -0.5 + lift, z: -2 },
-    max: { x: 0.5, y: 0.5 + lift, z: 2 },
-  });
+  function box(lift: number): IAutoMovieSubjectBox {
+    return {
+      min: { x: -0.5, y: -0.5 + lift, z: -2 },
+      max: { x: 0.5, y: 0.5 + lift, z: 2 },
+    };
+  }
   const reader: Pick<
     IAutoMovieShotContractSubjectReader,
     "placementAt" | "subjectBox"
@@ -103,12 +106,12 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
       },
     ],
   };
-  const grade = (
+  function grade(
     subjects: string[],
     input: Partial<realizeShotCameraOutcome.IInput> = {},
     time: number = 1,
-  ): realizeShotCameraOutcome.IOutcome =>
-    realizeShotCameraOutcome(
+  ): realizeShotCameraOutcome.IOutcome {
+    return realizeShotCameraOutcome(
       {
         requiredSubjects: subjects,
         cameras: [CAMERA],
@@ -120,6 +123,7 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
       reader,
       time,
     );
+  }
 
   const still: realizeShotCameraOutcome.IOutcome = grade(["crate"]);
   TestValidator.predicate(
@@ -128,8 +132,16 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
       still.placement === undefined &&
       still.resolvedSubjects === 1 &&
       still.readableSubjects === 1 &&
-      nclose(still.depthPrecision.requiredNear ?? Number.NaN, 8, EXACT_PLACEMENT_TOLERANCE) &&
-      nclose(still.depthPrecision.requiredFar ?? Number.NaN, 12, EXACT_PLACEMENT_TOLERANCE),
+      nclose(
+        still.depthPrecision.requiredNear ?? Number.NaN,
+        8,
+        EXACT_PLACEMENT_TOLERANCE,
+      ) &&
+      nclose(
+        still.depthPrecision.requiredFar ?? Number.NaN,
+        12,
+        EXACT_PLACEMENT_TOLERANCE,
+      ),
   );
 
   const moving: realizeShotCameraOutcome.IOutcome = grade(["crate"], {
@@ -139,10 +151,26 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
     "a moving camera records where it measured from",
     moving.passed &&
       moving.placement !== undefined &&
-      vclose(moving.placement.position, { x: 0, y: 0, z: 15 }, EXACT_PLACEMENT_TOLERANCE) &&
-      qclose(moving.placement.rotation, CAMERA.transform.rotation, EXACT_PLACEMENT_TOLERANCE) &&
-      nclose(moving.depthPrecision.requiredNear ?? Number.NaN, 13, EXACT_PLACEMENT_TOLERANCE) &&
-      nclose(moving.depthPrecision.requiredFar ?? Number.NaN, 17, EXACT_PLACEMENT_TOLERANCE),
+      vclose(
+        moving.placement.position,
+        { x: 0, y: 0, z: 15 },
+        EXACT_PLACEMENT_TOLERANCE,
+      ) &&
+      qclose(
+        moving.placement.rotation,
+        CAMERA.transform.rotation,
+        EXACT_PLACEMENT_TOLERANCE,
+      ) &&
+      nclose(
+        moving.depthPrecision.requiredNear ?? Number.NaN,
+        13,
+        EXACT_PLACEMENT_TOLERANCE,
+      ) &&
+      nclose(
+        moving.depthPrecision.requiredFar ?? Number.NaN,
+        17,
+        EXACT_PLACEMENT_TOLERANCE,
+      ),
   );
 
   TestValidator.equals(
@@ -169,10 +197,12 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
     cameras: [{ ...CAMERA, far: 10 }],
   });
   const coarse: realizeShotCameraOutcome.IOutcome = grade(["crate"], {
-    cameras: [{
-      ...CAMERA,
-      depthPrecision: { minimumDepthBits: 8, maximumStepMeters: 0.01 },
-    }],
+    cameras: [
+      {
+        ...CAMERA,
+        depthPrecision: { minimumDepthBits: 8, maximumStepMeters: 0.01 },
+      },
+    ],
   });
   TestValidator.equals(
     "each readable box still needs its full depth range and precision",
@@ -181,7 +211,10 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
       outcome.depthPrecision.status,
       outcome.passed,
     ]),
-    [[1, "outside-clipping-range", false], [1, "insufficient-precision", false]],
+    [
+      [1, "outside-clipping-range", false],
+      [1, "insufficient-precision", false],
+    ],
   );
   const mixture: realizeShotCameraOutcome.IOutcome = grade([
     "near",

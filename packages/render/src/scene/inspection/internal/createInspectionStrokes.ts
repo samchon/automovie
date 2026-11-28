@@ -2,9 +2,9 @@ import { LineMaterial } from "#three-addon/lines/LineMaterial";
 import { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import { LineSegmentsGeometry } from "#three-addon/lines/LineSegmentsGeometry";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
-import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
 import { AutoMovieRenderInspectionDepthLead } from "../../AutoMovieRenderInspectionDepthLead";
+import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 
 /*
  * Make the line object inspection marks are drawn with: segments taken in
@@ -33,7 +33,7 @@ import { AutoMovieRenderInspectionDepthLead } from "../../AutoMovieRenderInspect
 export function createInspectionStrokes(
   positions: Float32Array,
   colors: Float32Array,
-  options: { stroke: number; xray: boolean },
+  options: ICreateInspectionStrokesOptions,
 ): LineSegments2 {
   if (positions.length !== colors.length || positions.length % 6 !== 0)
     throw new Error(
@@ -81,3 +81,8 @@ export function createInspectionStrokes(
  */
 const VIEW_SPACE_ENDS: string =
   "vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );";
+
+interface ICreateInspectionStrokesOptions {
+  stroke: number;
+  xray: boolean;
+}

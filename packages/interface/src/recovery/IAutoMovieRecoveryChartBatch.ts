@@ -9,19 +9,13 @@ import type {
  * network fails. Read each receipt's type and continuity qualification.
  */
 export namespace IAutoMovieRecoveryChartBatch {
-  /**
-   * Lazily yields the local result for each selected chart. Keep the source
-   * arrays and the common boundary owner available until iteration ends.
-   */
-  export type Operation = (input: IInput) => Generator<IResult, void, void>;
-
   /** The selected observations, shared boundary owner and fit policy. */
   export interface IInput {
     /** Source charts with millimetre positions and declared boundary ancestry. */
-    charts: Parameters<IAutoMovieRecoveryChartBoundaryNetwork.Operation>[0]["charts"];
+    charts: IAutoMovieRecoveryChartBoundaryNetwork.IInput["charts"];
 
     /** Shared boundary registry used during this observation pass. */
-    owner: Parameters<IAutoMovieRecoveryChartBoundaryNetwork.Operation>[0]["owner"];
+    owner: IAutoMovieRecoveryChartBoundaryNetwork.IInput["owner"];
 
     /** Fit policy applied to each chart after boundary registration. */
     fit: IFitPolicy;
@@ -84,6 +78,7 @@ export namespace IAutoMovieRecoveryChartBatch {
   /** The chart could not bind to a boundary network, even independently. */
   export interface INetworkRefusal extends IBoundaryEvidence {
     /** The boundary network never produced a chart. */
+    success: false;
     type: "boundary-network-refused";
 
     /** There is no registered chart. */
@@ -105,10 +100,11 @@ export namespace IAutoMovieRecoveryChartBatch {
   /** The registered chart could not complete its local map or fit. */
   export interface IFitRefusal extends IBoundaryEvidence {
     /** The chart reached the local map and fit stage. */
+    success: false;
     type: "chart-fit-refused";
 
     /** The boundary network's chart before local chord refinement. */
-    chart: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation>["charts"][number];
+    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
 
     /** No fit is available. */
     fit: null;
@@ -120,13 +116,13 @@ export namespace IAutoMovieRecoveryChartBatch {
   /** The registered chart returned its computed fit. */
   export interface IFitted extends IBoundaryEvidence {
     /** Local chord refinement, mapping and fitting produced a receipt. */
-    type: "fitted";
+    success: true;
 
     /** The chart with refined boundary chords and physical vertex keys. */
-    chart: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation>["charts"][number];
+    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
 
     /** Read the fit's own qualification and the boundary receipt independently. */
-    fit: ReturnType<IAutoMovieRecoveryChartSurface.Fit>;
+    fit: IAutoMovieRecoveryChartSurface.IFitResult;
 
     /** No local failure prevented this fit receipt. */
     reason: null;

@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -15,7 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { standRelaxed } from "../../actions/internal/standRelaxed";
+import { standStance } from "../../actions/internal/standStance";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -95,7 +96,10 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             probes.push(
               AutoMovieEngineVector3.add(
                 shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, corner),
+                AutoMovieEngineQuaternion.rotateVector(
+                  shape.transform.rotation,
+                  corner,
+                ),
               ),
             );
         const surface: number = probes.length;
@@ -112,7 +116,10 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
                   AutoMovieEngineVector3.add(
                     joint,
                     AutoMovieEngineVector3.scale(
-                      AutoMovieEngineVector3.subtract(body.rest.get(child)!, joint),
+                      AutoMovieEngineVector3.subtract(
+                        body.rest.get(child)!,
+                        joint,
+                      ),
                       share,
                     ),
                   ),
@@ -122,12 +129,17 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             );
         let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
         for (const probe of probes)
-          centre = AutoMovieEngineVector3.add(centre, AutoMovieEngineVector3.scale(probe, 1 / probes.length));
+          centre = AutoMovieEngineVector3.add(
+            centre,
+            AutoMovieEngineVector3.scale(probe, 1 / probes.length),
+          );
         let radius: number = 0;
         for (const probe of probes)
           radius = Math.max(
             radius,
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(probe, centre)),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(probe, centre),
+            ),
           );
 
         // The farthest a probe, or a shape's bounding sphere as the depth
@@ -143,7 +155,10 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.add(
                 shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, ball.centre),
+                AutoMovieEngineQuaternion.rotateVector(
+                  shape.transform.rotation,
+                  ball.centre,
+                ),
               ),
             ) + ball.radius,
           );
@@ -156,7 +171,12 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
           for (const shape of p.shapes)
             near = Math.min(
               near,
-              AutoMovieEnginePhysics.physicalShapeSegmentDistance(ORIGIN, shape, probe, probe),
+              AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+                ORIGIN,
+                shape,
+                probe,
+                probe,
+              ),
             );
           if (near < Infinity) offset = Math.max(offset, near);
         }
@@ -182,27 +202,20 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         ): AutoMovieHumanoidBone => p.bone,
       ),
     );
-    const above: (
-      bone: AutoMovieHumanoidBone,
-    ) => AutoMovieHumanoidBone | null = (
-      bone: AutoMovieHumanoidBone,
-    ): AutoMovieHumanoidBone | null => {
+    function above(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone | null {
       let up: AutoMovieHumanoidBone | null = parent.get(bone) ?? null;
       while (up !== null && !collided.has(up)) up = parent.get(up) ?? null;
       return up;
-    };
+    }
     // A digit hung directly on the hand (the thumb's metacarpal at the
     // carpometacarpal joint, the fingers' proximal phalanges) rides the
     // carpus the wrist joins to the forearm: a flat hand on a flexed wrist
     // brings the thumb's metacarpal base into the forearm's distal end, so
     // such a digit shares the wrist with the forearm as the hand does.
-    const wrist: (
+    function wrist(
       digit: IAutoMovieMotionHumanAuditTangleModel.IPart,
       forearm: IAutoMovieMotionHumanAuditTangleModel.IPart,
-    ) => boolean = (
-      digit: IAutoMovieMotionHumanAuditTangleModel.IPart,
-      forearm: IAutoMovieMotionHumanAuditTangleModel.IPart,
-    ): boolean => {
+    ): boolean {
       const hand: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
         parts.find(
           (p: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
@@ -214,7 +227,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         above(digit.bone) === hand.bone &&
         above(hand.bone) === forearm.bone
       );
-    };
+    }
     const related: boolean[][] = parts.map(
       (a: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean[] =>
         parts.map(
@@ -234,19 +247,20 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
           body,
           resolveHumanPosture(
             body,
-            stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
+            // `stand.posture`'s quiet stance, read from its lower owners: the
+            // stand law prepares its arm swing through this audit (#4191).
+            standStance(body, { x: 0, y: 0, z: 0 }, 0, standRelaxed(body)),
           ),
         ),
       );
-    const arm: (side: AutoMovieHumanSide) => boolean[] = (
-      side: AutoMovieHumanSide,
-    ): boolean[] =>
-      parts.map(
+    function arm(side: AutoMovieHumanSide): boolean[] {
+      return parts.map(
         (p: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
           p.bone === `${side}UpperArm` ||
           p.bone === `${side}LowerArm` ||
           group(p.bone) === `${side}Hand`,
       );
+    }
     return {
       parts,
       related,
@@ -327,17 +341,13 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     i: number,
     j: number,
-    targets?: (
-      | ReturnType<typeof prepareMotionHumanAuditDepths>
-      | undefined
-    )[],
+    targets?: (ReturnType<typeof prepareMotionHumanAuditDepths> | undefined)[],
     room?: Float64Array,
   ): Float64Array {
     const probes: IAutoMovieVector3[] = m.parts[i]!.probes;
     const baseline: Float64Array = reference(m, i, j);
-    const known:
-      | ReturnType<typeof prepareMotionHumanAuditDepths>
-      | undefined = targets?.[j];
+    const known: ReturnType<typeof prepareMotionHumanAuditDepths> | undefined =
+      targets?.[j];
     const depths: ReturnType<typeof prepareMotionHumanAuditDepths> =
       known ?? prepareMotionHumanAuditDepths(placed[j]!);
     if (targets !== undefined && known === undefined) targets[j] = depths;

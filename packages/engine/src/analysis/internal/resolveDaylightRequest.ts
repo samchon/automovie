@@ -60,18 +60,16 @@ export function resolveDaylightRequest(
     );
   const workplane: IAutoMovieAnalysisWorkplane = request.workplane;
   for (const axis of ["sizeU", "sizeV"] as const)
-    if (!Number.isFinite(workplane[axis]) || workplane[axis] <= 0)
+    if (workplane[axis] <= 0)
       throw new Error(
-        `workplane ${axis} must be a finite number above zero, but was ${workplane[axis]}`,
+        `workplane ${axis} must be above zero, but was ${workplane[axis]}`,
       );
   for (const axis of ["countU", "countV"] as const) {
     const count: number = workplane[axis];
     if (
-      !(
-        count >= 1 &&
-        count <= Number.MAX_SAFE_INTEGER &&
-        Math.floor(count) === count
-      )
+      count < 1 ||
+      count > Number.MAX_SAFE_INTEGER ||
+      Math.floor(count) !== count
     )
       throw new Error(
         `workplane ${axis} must be a whole number at or above one, but was ${count}`,
@@ -83,13 +81,8 @@ export function resolveDaylightRequest(
       `a workplane grid of ${cells} cells exceeds the ${AutoMovieEngineAnalysisMaxSamples}-sample bound one run may carry; measure a coarser grid or split the plane`,
     );
   for (const key of ["axisU", "axisV"] as const) {
-    if (
-      !AutoMovieEngineVector3.isFinite(workplane[key]) ||
-      AutoMovieEngineVector3.length(workplane[key]) <= EPSILON
-    )
-      throw new Error(
-        `workplane ${key} must be a finite non-zero in-plane direction`,
-      );
+    if (AutoMovieEngineVector3.length(workplane[key]) <= EPSILON)
+      throw new Error(`workplane ${key} must be a non-zero in-plane direction`);
   }
   const axisU: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     workplane.axisU,
@@ -104,11 +97,9 @@ export function resolveDaylightRequest(
     );
   const diffuseSamples: number = request.diffuseSamples;
   if (
-    !(
-      diffuseSamples >= 1 &&
-      diffuseSamples <= Number.MAX_SAFE_INTEGER &&
-      Math.floor(diffuseSamples) === diffuseSamples
-    )
+    diffuseSamples < 1 ||
+    diffuseSamples > Number.MAX_SAFE_INTEGER ||
+    Math.floor(diffuseSamples) !== diffuseSamples
   )
     throw new Error(
       `a daylight study needs a positive whole sky sample count, but was ${diffuseSamples}`,
@@ -118,9 +109,9 @@ export function resolveDaylightRequest(
     if (luminaires.has(luminaire.id))
       throw new Error(`luminaire id "${luminaire.id}" is declared twice`);
     luminaires.add(luminaire.id);
-    if (!Number.isFinite(luminaire.intensity) || luminaire.intensity < 0)
+    if (luminaire.intensity < 0)
       throw new Error(
-        `luminaire "${luminaire.id}" intensity must be a finite number at or above zero, but was ${luminaire.intensity}`,
+        `luminaire "${luminaire.id}" intensity must be at or above zero, but was ${luminaire.intensity}`,
       );
   }
   assertAnalysisSolids(request.shades, "shading solid");

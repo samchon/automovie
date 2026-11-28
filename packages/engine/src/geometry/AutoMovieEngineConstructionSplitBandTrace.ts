@@ -63,14 +63,13 @@ export namespace AutoMovieEngineConstructionSplitBandTrace {
     } else if (event.kind === "minorant") {
       sink({
         kind: "minorant",
-        result:
-          event.result.kind === "accepted"
-            ? {
-                ...event.result,
-                field: [...event.result.field],
-                limitingIndices: [...event.result.limitingIndices],
-              }
-            : { ...event.result },
+        result: event.result.success
+          ? {
+              ...event.result,
+              field: [...event.result.field],
+              limitingIndices: [...event.result.limitingIndices],
+            }
+          : { ...event.result },
       });
     } else sink({ ...event });
   }

@@ -24,19 +24,17 @@ export function guitarChordTimes(
   const { duration, stopAt, sweepStartAt, sweepEndAt, releaseAt, direction } =
     params;
   if (
-    !(
-      0 < stopAt &&
-      stopAt < sweepStartAt &&
-      sweepStartAt < sweepEndAt &&
-      sweepEndAt < releaseAt &&
-      releaseAt < duration
-    )
+    0 >= stopAt ||
+    stopAt >= sweepStartAt ||
+    sweepStartAt >= sweepEndAt ||
+    sweepEndAt >= releaseAt ||
+    releaseAt >= duration
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "stopAt",
       value: [stopAt, sweepStartAt, sweepEndAt, releaseAt, duration],
-      reason: "the fretting, sweep and release need ordered finite times",
+      reason: "the fretting, sweep and release need ordered times",
       fix: "give 0 < stopAt < sweepStartAt < sweepEndAt < releaseAt < duration",
     });
   const prep: number = stopAt / 2;
@@ -44,15 +42,13 @@ export function guitarChordTimes(
   const firstAt: number = sweepStartAt + sweepDuration / 3;
   const secondAt: number = sweepEndAt - sweepDuration / 3;
   if (
-    !(
-      prep > 0 &&
-      sweepStartAt < firstAt &&
-      firstAt < secondAt &&
-      secondAt < sweepEndAt &&
-      sweepStartAt / duration < firstAt / duration &&
-      firstAt / duration < secondAt / duration &&
-      secondAt / duration < sweepEndAt / duration
-    )
+    prep <= 0 ||
+    sweepStartAt >= firstAt ||
+    firstAt >= secondAt ||
+    secondAt >= sweepEndAt ||
+    sweepStartAt / duration >= firstAt / duration ||
+    firstAt / duration >= secondAt / duration ||
+    secondAt / duration >= sweepEndAt / duration
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

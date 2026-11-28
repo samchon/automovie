@@ -12,42 +12,48 @@ const staticAnchor: IAutoMovieSoftBodyDomain["anchors"][number] = {
   position: { x: 0, y: 1, z: 0 },
 };
 
-const bound: (id: string) => Boundary = (id: string): Boundary => ({
-  id,
-  anchors: [
-    {
-      id: "shoulder",
-      particle: 0,
-      position: null,
-      binding: {
-        kind: "actor-bone",
-        actor: "actor",
-        bone: "leftShoulder",
-        offset: { x: 0, y: 0, z: 0 },
+function bound(id: string): Boundary {
+  return {
+    id,
+    anchors: [
+      {
+        id: "shoulder",
+        particle: 0,
+        position: null,
+        binding: {
+          kind: "actor-bone",
+          actor: "actor",
+          bone: "leftShoulder",
+          offset: { x: 0, y: 0, z: 0 },
+        },
       },
-    },
-  ],
-  colliders: [],
-});
+    ],
+    colliders: [],
+  };
+}
 
-const capsule: (id: string) => Boundary = (id: string): Boundary => ({
-  id,
-  anchors: [staticAnchor],
-  colliders: [
-    {
-      kind: "body-capsule",
-      id: "torso",
-      actor: "actor",
-      capsule: { from: "hips", to: "head", radius: 0.25 },
-    },
-  ],
-});
+function capsule(id: string): Boundary {
+  return {
+    id,
+    anchors: [staticAnchor],
+    colliders: [
+      {
+        kind: "body-capsule",
+        id: "torso",
+        actor: "actor",
+        capsule: { from: "hips", to: "head", radius: 0.25 },
+      },
+    ],
+  };
+}
 
-const still: (id: string) => Boundary = (id: string): Boundary => ({
-  id,
-  anchors: [staticAnchor],
-  colliders: [],
-});
+function still(id: string): Boundary {
+  return {
+    id,
+    anchors: [staticAnchor],
+    colliders: [],
+  };
+}
 
 /**
  * Portable selection admission preserves authored live-soft slots without
@@ -55,13 +61,13 @@ const still: (id: string) => Boundary = (id: string): Boundary => ({
  *
  * Scenarios:
  *
- * 1. A bound anchor and a body capsule are moving boundaries; a static anchor
- *    with no collider is not.
+ * 1. A bound anchor and a body capsule are moving boundaries; a static anchor with
+ *    no collider is not.
  * 2. The authored list is returned in its own order, and an empty list is
  *    accepted; a repeated id is refused with its exact message.
- * 3. A shot receives its selected moving domains with their authored slot and
- *    the production ceiling, skipping a selected id the shot does not carry;
- *    an empty selection over static domains yields nothing.
+ * 3. A shot receives its selected moving domains with their authored slot and the
+ *    production ceiling, skipping a selected id the shot does not carry; an
+ *    empty selection over static domains yields nothing.
  * 4. A repeated domain id, an unselected moving domain, and a selected static
  *    domain are refused.
  *
@@ -94,10 +100,17 @@ export function test_soft_body_live_wearable_selection(): void {
   TestValidator.equals(
     "the authored list is read in order and refused when malformed",
     {
-      ordered: AutoMovieEngineSoftBody.readProductionLiveWearableSoftBodies(["coat", "cape"]),
+      ordered: AutoMovieEngineSoftBody.readProductionLiveWearableSoftBodies([
+        "coat",
+        "cape",
+      ]),
       empty: AutoMovieEngineSoftBody.readProductionLiveWearableSoftBodies([]),
       repeated: throwsError(
-        (): string[] => AutoMovieEngineSoftBody.readProductionLiveWearableSoftBodies(["coat", "coat"]),
+        (): string[] =>
+          AutoMovieEngineSoftBody.readProductionLiveWearableSoftBodies([
+            "coat",
+            "coat",
+          ]),
         'simulation.liveWearableSoftBodies repeats domain id "coat".',
       ),
     },
@@ -112,11 +125,10 @@ export function test_soft_body_live_wearable_selection(): void {
   TestValidator.equals(
     "a shot receives its selected moving domains with authored slots",
     {
-      selected: AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies(domains, [
-        "coat",
-        "ghost",
-        "cape",
-      ]).map(
+      selected: AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies(
+        domains,
+        ["coat", "ghost", "cape"],
+      ).map(
         (item: {
           domain: Boundary;
           subjectIndex: number;
@@ -127,7 +139,10 @@ export function test_soft_body_live_wearable_selection(): void {
           item.maxSubjects,
         ],
       ),
-      none: AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies([still("flag")], []),
+      none: AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies(
+        [still("flag")],
+        [],
+      ),
     },
     {
       selected: [
@@ -150,16 +165,18 @@ export function test_soft_body_live_wearable_selection(): void {
       ),
       unselectedMoving: throwsError(
         (): { domain: Boundary; subjectIndex: number; maxSubjects: number }[] =>
-          AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies(domains, ["coat"]),
+          AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies(
+            domains,
+            ["coat"],
+          ),
         'Live wearable soft body "cape" declares a moving boundary but simulation.liveWearableSoftBodies does not select it.',
       ),
       selectedStatic: throwsError(
         (): { domain: Boundary; subjectIndex: number; maxSubjects: number }[] =>
-          AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies(domains, [
-            "coat",
-            "cape",
-            "flag",
-          ]),
+          AutoMovieEngineSoftBody.selectProductionLiveWearableSoftBodies(
+            domains,
+            ["coat", "cape", "flag"],
+          ),
         'Live wearable soft body "flag" is selected for a live solve but declares no moving boundary.',
       ),
     },

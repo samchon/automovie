@@ -14,10 +14,13 @@ import { IAutoMoviePlanarPoint } from "@automovie/interface";
  * Parameter to: End of the second edge.
  * Returns: `(from - origin) x (to - origin)`.
  */
-export const planarCross = (
+export function planarCross(
   origin: IAutoMoviePlanarPoint,
   from: IAutoMoviePlanarPoint,
   to: IAutoMoviePlanarPoint,
-): number =>
-  (from.x - origin.x) * (to.y - origin.y) -
-  (from.y - origin.y) * (to.x - origin.x);
+): number {
+  return (
+    (from.x - origin.x) * (to.y - origin.y) -
+    (from.y - origin.y) * (to.x - origin.x)
+  );
+}

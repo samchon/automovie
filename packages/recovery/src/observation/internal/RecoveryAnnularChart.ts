@@ -12,8 +12,8 @@ import type {
  * than changing topology.
  */
 export function RecoveryAnnularChart(
-  input: Parameters<IAutoMovieRecoveryAnnularChartPreparation.Operation>[0],
-): ReturnType<IAutoMovieRecoveryAnnularChartPreparation.Operation> {
+  input: IAutoMovieRecoveryAnnularChartPreparation.IInput,
+): IAutoMovieRecoveryAnnularChartPreparation.IResult {
   if (
     input.verticesMm.length !== input.vertexKeys.length ||
     input.before.length < 3 ||
@@ -22,10 +22,9 @@ export function RecoveryAnnularChart(
     throw new Error(
       "A private annulus needs two nonempty complete boundary cycles",
     );
-  const edgeKey: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  function edgeKey(a: number, b: number): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
   const incident: number[][] = Array.from(
       { length: input.verticesMm.length },
       (): number[] => [],
@@ -34,8 +33,7 @@ export function RecoveryAnnularChart(
       { length: input.verticesMm.length },
       (): Map<number, number> => new Map(),
     );
-  const edges: Map<string, { face: number; a: number; b: number }[]> =
-    new Map();
+  const edges: Map<string, IRecoveryAnnularChartEdgesEntryItem[]> = new Map();
   input.triangles.forEach(
     (triangle: readonly [number, number, number], face: number): void => {
       if (
@@ -57,12 +55,12 @@ export function RecoveryAnnularChart(
           p[1] - q[1],
           p[2] - q[2],
         );
-        if (!(distance > 0) || distance === Infinity)
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+        if (distance <= 0 || distance === Infinity)
           throw new Error("A private annular chart edge is collapsed");
         adjacency[a]!.set(b, distance);
         adjacency[b]!.set(a, distance);
-        const rows: { face: number; a: number; b: number }[] =
-          edges.get(key) ?? [];
+        const rows: IRecoveryAnnularChartRow[] = edges.get(key) ?? [];
         rows.push({ face, a, b });
         edges.set(key, rows);
       }
@@ -80,7 +78,7 @@ export function RecoveryAnnularChart(
     for (let i: number = 0; i < cycle.length; i++) {
       const a: number = cycle[i]!,
         b: number = cycle[(i + 1) % cycle.length]!,
-        rows: { face: number; a: number; b: number }[] | undefined = edges.get(
+        rows: IRecoveryAnnularChartRowsRow[] | undefined = edges.get(
           edgeKey(a, b),
         );
       if (rows?.length !== 1 || rows[0]!.a !== a || rows[0]!.b !== b)
@@ -88,14 +86,13 @@ export function RecoveryAnnularChart(
           "An annular boundary cycle disagrees with oriented source triangles",
         );
     }
-  const anchor: (cycle: readonly number[]) => number = (
-    cycle: readonly number[],
-  ): number =>
-    cycle.reduce(
+  function anchor(cycle: readonly number[]): number {
+    return cycle.reduce(
       (best: number, id: number): number =>
         input.vertexKeys[id]! < input.vertexKeys[best]! ? id : best,
       cycle[0]!,
     );
+  }
   const start: number = anchor(input.before),
     target: number = anchor(input.after),
     distance: Float64Array = new Float64Array(input.verticesMm.length).fill(
@@ -104,14 +101,14 @@ export function RecoveryAnnularChart(
     previous: Int32Array = new Int32Array(input.verticesMm.length).fill(-1);
   type Entry = { vertex: number; distance: number };
   const heap: Entry[] = [];
-  const earlier: (a: Entry, b: Entry) => boolean = (
-    a: Entry,
-    b: Entry,
-  ): boolean =>
-    a.distance < b.distance ||
-    (a.distance === b.distance &&
-      input.vertexKeys[a.vertex]! < input.vertexKeys[b.vertex]!);
-  const push: (entry: Entry) => void = (entry: Entry): void => {
+  function earlier(a: Entry, b: Entry): boolean {
+    return (
+      a.distance < b.distance ||
+      (a.distance === b.distance &&
+        input.vertexKeys[a.vertex]! < input.vertexKeys[b.vertex]!)
+    );
+  }
+  function push(entry: Entry): void {
     heap.push(entry);
     let i: number = heap.length - 1;
     while (i > 0) {
@@ -120,8 +117,8 @@ export function RecoveryAnnularChart(
       [heap[i], heap[parent]] = [heap[parent]!, heap[i]!];
       i = parent;
     }
-  };
-  const pop: () => Entry = (): Entry => {
+  }
+  function pop(): Entry {
     const result: Entry = heap[0]!,
       last: Entry = heap.pop()!;
     if (heap.length) {
@@ -138,7 +135,7 @@ export function RecoveryAnnularChart(
       }
     }
     return result;
-  };
+  }
   distance[start] = 0;
   push({ vertex: start, distance: 0 });
   while (heap.length) {
@@ -186,7 +183,7 @@ export function RecoveryAnnularChart(
       seeds: Map<number, 0 | 1> = new Map();
     for (const neighbor of adjacency[vertex]!.keys()) {
       const key: string = edgeKey(vertex, neighbor),
-        rows: { face: number; a: number; b: number }[] = edges.get(key)!;
+        rows: IRecoveryAnnularChartRowsRow[] = edges.get(key)!;
       if (!seamEdges.has(key)) {
         if (rows.length === 2) {
           neighbors.get(rows[0]!.face)!.add(rows[1]!.face);
@@ -226,13 +223,10 @@ export function RecoveryAnnularChart(
       );
     labels.set(vertex, values);
   }
-  const rotate: (cycle: readonly number[], first: number) => number[] = (
-    cycle: readonly number[],
-    first: number,
-  ): number[] => {
+  function rotate(cycle: readonly number[], first: number): number[] {
     const at: number = cycle.indexOf(first);
     return [...cycle.slice(at), ...cycle.slice(0, at)];
-  };
+  }
   const bottom: number[] = rotate(input.before, start),
     top: number[] = [target, ...rotate(input.after, target).slice(1).reverse()];
   const firstFace: number = edges.get(edgeKey(bottom[0]!, bottom[1]!))![0]!
@@ -246,20 +240,20 @@ export function RecoveryAnnularChart(
     verticesMm.push(input.verticesMm[vertex]!);
     vertexKeys.push(input.vertexKeys[vertex]!);
   }
-  const relabel = (vertex: number, face: number): number =>
-    labels.has(vertex) && labels.get(vertex)!.get(face) !== left
+  function relabel(vertex: number, face: number): number {
+    return labels.has(vertex) && labels.get(vertex)!.get(face) !== left
       ? duplicate.get(vertex)!
       : vertex;
+  }
   const triangles: [number, number, number][] = input.triangles.map(
     (
       triangle: readonly [number, number, number],
       face: number,
-    ): [number, number, number] =>
-      [
-        relabel(triangle[0], face),
-        relabel(triangle[1], face),
-        relabel(triangle[2], face),
-      ],
+    ): [number, number, number] => [
+      relabel(triangle[0], face),
+      relabel(triangle[1], face),
+      relabel(triangle[2], face),
+    ],
   );
   const sides: [number[], number[], number[], number[]] = [
     [...bottom, duplicate.get(start)!],
@@ -288,4 +282,22 @@ export function RecoveryAnnularChart(
     seam,
     seamLengthMm: distance[target]!,
   };
+}
+
+interface IRecoveryAnnularChartEdgesEntryItem {
+  face: number;
+  a: number;
+  b: number;
+}
+
+interface IRecoveryAnnularChartRow {
+  face: number;
+  a: number;
+  b: number;
+}
+
+interface IRecoveryAnnularChartRowsRow {
+  face: number;
+  a: number;
+  b: number;
 }

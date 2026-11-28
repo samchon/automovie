@@ -6,7 +6,7 @@ export namespace IAutoMovieEvaluateBernstein64 {
    * Position and derivative at a finite normalized t from 0 through 1. De
    * Casteljau evaluation uses the admitted piece's degree. Rational coordinates
    * apply the quotient rule. Hybrid Y evaluates its own independent polynomial.
-   * Evaluation refuses nonfinite inputs or unresolved output arithmetic.
+   * Evaluation refuses output arithmetic that is unresolved or overflows.
    */
   export type IResult = {
     /** Millimetre position after any rational and hybrid-Y evaluation. */

@@ -18,7 +18,7 @@ import { AutoMovieEngineGazePresetChannels } from "../AutoMovieEngineGazePresetC
  * Each eye channel's weight is its gaze preset's expansion
  * (AutoMovieEngineGazePresetChannels) times the preset intensity, replaced by the
  * expression's own blendshape for that channel when it lists one, and clamped
- * to `[0, 1]` with a non-finite value read as `0`, the rules the viewer's morph
+ * to `[0, 1]`, the rules the viewer's morph
  * expansion applies. A weight scales the declared range in its direction
  * linearly. Each eye's flexion, positive down, is `down · verticalDown − up ·
  * verticalUp`; its twist, positive toward the model's own left, is `out ·
@@ -46,6 +46,8 @@ export function resolveLookAt(
 ): IAutoMovieMotionSample {
   const expression: IAutoMovieExpression | null = sample.expression;
   if (lookAt?.type !== "bone" || expression === null) return sample;
+  // A hoisted function declaration does not see the narrowing above.
+  const range: IAutoMovieLookAt.IBone = lookAt;
 
   const preset: readonly (readonly [AutoMovieArkitChannel, number])[] | null =
     (
@@ -72,23 +74,23 @@ export function resolveLookAt(
     );
   for (const channel of listed)
     weights.set(channel.channel, unit(channel.weight));
-  const weight: (channel: AutoMovieArkitChannel) => number = (
-    channel: AutoMovieArkitChannel,
-  ): number => weights.get(channel) ?? 0;
+  function weight(channel: AutoMovieArkitChannel): number {
+    return weights.get(channel) ?? 0;
+  }
 
-  const flexion: (eye: IEyeChannels) => number = (eye: IEyeChannels): number =>
-    weight(eye.down) * lookAt.verticalDown - weight(eye.up) * lookAt.verticalUp;
-  const turns: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    { flexion: number; twist: number }
-  > = new Map([
+  function flexion(eye: IEyeChannels): number {
+    return (
+      weight(eye.down) * range.verticalDown - weight(eye.up) * range.verticalUp
+    );
+  }
+  const turns: ReadonlyMap<AutoMovieHumanoidBone, ITurn> = new Map([
     [
       "leftEye",
       {
         flexion: flexion(LEFT),
         twist:
-          weight(LEFT.out) * lookAt.horizontalOuter -
-          weight(LEFT.in) * lookAt.horizontalInner,
+          weight(LEFT.out) * range.horizontalOuter -
+          weight(LEFT.in) * range.horizontalInner,
       },
     ],
     [
@@ -96,17 +98,15 @@ export function resolveLookAt(
       {
         flexion: flexion(RIGHT),
         twist:
-          weight(RIGHT.in) * lookAt.horizontalInner -
-          weight(RIGHT.out) * lookAt.horizontalOuter,
+          weight(RIGHT.in) * range.horizontalInner -
+          weight(RIGHT.out) * range.horizontalOuter,
       },
     ],
   ]);
 
   const joints: IAutoMovieJointPose[] = sample.pose.joints.map(
     (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-      const turn: { flexion: number; twist: number } | undefined = turns.get(
-        joint.bone,
-      );
+      const turn: ITurn | undefined = turns.get(joint.bone);
       return turn === undefined
         ? joint
         : {
@@ -193,13 +193,22 @@ const GAZE_CHANNELS: ReadonlySet<AutoMovieArkitChannel> = new Set([
 /*
  * Add a turn to an authored angle, keeping `null` (at rest) for no turn.
  */
-const add: (angle: number | null, turn: number) => number | null = (
-  angle: number | null,
-  turn: number,
-): number | null => (angle === null && turn === 0 ? null : (angle ?? 0) + turn);
+function add(angle: number | null, turn: number): number | null {
+  return angle === null && turn === 0 ? null : (angle ?? 0) + turn;
+}
 
 /*
  * Clamp a weight to `[0, 1]`.
  */
-const unit: (value: number) => number = (value: number): number =>
-  Math.max(0, Math.min(1, value));
+function unit(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+/*
+ * One eye's gaze turn in clinical degrees: flexion positive down, twist
+ * positive toward the model's own left.
+ */
+interface ITurn {
+  flexion: number;
+  twist: number;
+}

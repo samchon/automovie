@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanForceSite } from "./AutoMovieHumanForceSite";
 import type { IAutoMovieMotionHumanImpulse } from "./IAutoMovieMotionHumanImpulse";
 import type { IAutoMovieMotionHumanSustainedForce } from "./IAutoMovieMotionHumanSustainedForce";
 
@@ -13,6 +14,23 @@ export type IAutoMovieMotionHumanForce =
 
 /** Operation-local contracts supporting IAutoMovieMotionHumanForce. */
 export namespace IAutoMovieMotionHumanForce {
+  export type Input = IImpulseInput | ISustainedInput;
+
+  export interface IImpulseInput extends Omit<
+    IAutoMovieMotionHumanImpulse,
+    "at"
+  > {
+    at: AutoMovieHumanForceSite.Input;
+  }
+
+  export interface ISustainedInput extends Omit<
+    IAutoMovieMotionHumanSustainedForce,
+    "at" | "force"
+  > {
+    at: AutoMovieHumanForceSite.Input;
+    force: IAutoMovieMotionHumanSustainedForce.ValueInput;
+  }
+
   /** The receiver of a hit: its mass and its velocity at the struck point. */
   export interface IReceiver {
     /** Kilograms. */

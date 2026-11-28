@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineSweep } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSweep,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSweepFrame,
@@ -32,7 +37,7 @@ export function createTrackedCourse(
       ? points.map((): number => 0)
       : Array.from(input.banks);
   if (banks.length !== points.length)
-    throw new Error("Track banks must contain one finite angle per waypoint");
+    throw new Error("Track banks must contain one angle per waypoint");
   if (closed) {
     points.push({ ...points[0]! });
     banks.push(banks[0]!);
@@ -40,7 +45,10 @@ export function createTrackedCourse(
 
   const chords: number[] = [0];
   for (let i: number = 1; i < points.length; ++i) {
-    const distance: number = AutoMovieEngineVector3.distance(points[i - 1]!, points[i]!);
+    const distance: number = AutoMovieEngineVector3.distance(
+      points[i - 1]!,
+      points[i]!,
+    );
     const total: number = chords[i - 1]! + distance;
     if (total <= chords[i - 1]!)
       throw new Error(`Track chord at waypoint ${i} must increase finitely`);
@@ -57,14 +65,20 @@ export function createTrackedCourse(
         AutoMovieEngineVector3.add(
           firstDirection,
           AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.subtract(points[0]!, points[points.length - 2]!),
+            AutoMovieEngineVector3.subtract(
+              points[0]!,
+              points[points.length - 2]!,
+            ),
           ),
         ),
       )
     : firstDirection;
   if (AutoMovieEngineVector3.length(direction) < 1e-9)
     throw new Error("Closed track reverses at the seam");
-  const defaultLateral: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, direction);
+  const defaultLateral: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    UP,
+    direction,
+  );
   const path: IAutoMovieSweepPath = AutoMovieEngineSweep.frameSweepSpine({
     points,
     normal:
@@ -80,7 +94,10 @@ export function createTrackedCourse(
   // Transport around a loop need not return the first lateral axis. Distribute the measured correction along the loop.
   const correction: number = closed
     ? Math.atan2(
-        AutoMovieEngineVector3.dot(first.normal, AutoMovieEngineVector3.cross(last.x, first.x)),
+        AutoMovieEngineVector3.dot(
+          first.normal,
+          AutoMovieEngineVector3.cross(last.x, first.x),
+        ),
         AutoMovieEngineVector3.dot(last.x, first.x),
       ) / AutoMovieArchetypeUnits.DEGREE
     : 0;
@@ -96,7 +113,8 @@ export function createTrackedCourse(
         ((1 - fraction) * chords[i - 1]! + fraction * chords[i]!) / chordLength;
       const point: IAutoMovieVector3 = path.point(u);
       const total: number =
-        stations[stations.length - 1]! + AutoMovieEngineVector3.distance(previous, point);
+        stations[stations.length - 1]! +
+        AutoMovieEngineVector3.distance(previous, point);
       if (total <= stations[stations.length - 1]!)
         throw new Error(
           `Track spline interval at waypoint ${i} must increase finitely`,
@@ -115,9 +133,7 @@ export function createTrackedCourse(
     closed,
     frame: (distance: number): IAutoMovieTransform => {
       if (distance < 0 || distance > length)
-        throw new Error(
-          "Track frame distance must be finite and within the course",
-        );
+        throw new Error("Track frame distance must be within the course");
       if (closed && distance === length) distance = 0;
 
       let left: number = 0;
@@ -136,11 +152,8 @@ export function createTrackedCourse(
         (1 - fraction) * sectionBanks[left]! +
         fraction * sectionBanks[right]! +
         correction * (distance / length);
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
-        frame.x,
-        frame.y,
-        frame.normal,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineMath.quaternionFromBasis(frame.x, frame.y, frame.normal);
       return {
         translation: frame.origin,
         rotation: AutoMovieEngineQuaternion.normalize(

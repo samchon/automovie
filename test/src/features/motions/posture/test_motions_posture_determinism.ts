@@ -1,22 +1,11 @@
-import {
-  HumanKnot
-} from "../../../../../packages/motions/src/posture/internal/HumanKnot";
-import {
-  HumanPathParameterization
-} from "../../../../../packages/motions/src/posture/internal/HumanPathParameterization";
-import {
-  minimizeHumanBrent
-} from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
-import {
-  prepareHumanAdaptiveKnots
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
-import {
-  prepareHumanKnotCourse
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotCourse";
-import {
-  prepareHumanSampledCourse
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledCourse";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/HumanKnot";
+import { HumanPathParameterization } from "../../../../../packages/motions/src/posture/internal/HumanPathParameterization";
+import { minimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
+import { prepareHumanKnotCourse } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotCourse";
+import { prepareHumanSampledCourse } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledCourse";
 
 /** The instants read, in ascending order. */
 const ASCENDING: readonly number[] = Array.from(
@@ -133,19 +122,20 @@ export function test_motions_posture_determinism(): void {
   );
 
   // 3. The solvers.
-  const knots = (): prepareHumanAdaptiveKnots.IKnots =>
-    prepareHumanAdaptiveKnots({
+  function knots(): prepareHumanAdaptiveKnots.IKnots {
+    return prepareHumanAdaptiveKnots({
       from: 0,
       to: 2,
       evaluate: (t: number): number[] => [Math.exp(-t) * Math.sin(5 * t)],
       tolerance: { kind: "absolute", absolute: 1e-4 },
     });
+  }
   const grid: number[] = Array.from(
     { length: 21 },
     (_: unknown, i: number): number => i / 20,
   );
-  const topp = (): number[] =>
-    HumanPathParameterization.parametrize({
+  function topp(): number[] {
+    return HumanPathParameterization.parametrize({
       path: {
         gridpoints: grid,
         first: grid.map((s: number): number[] => [Math.cos(s), Math.sin(s)]),
@@ -156,16 +146,21 @@ export function test_motions_posture_determinism(): void {
       start: 0,
       end: 0,
     }).parametrization;
-  const brent = (): minimizeHumanBrent.IMinimum =>
-    minimizeHumanBrent(
+  }
+  function brent(): minimizeHumanBrent.IMinimum {
+    return minimizeHumanBrent(
       (x: number): number => Math.cosh(x - 0.4) + 0.1 * x * x * x,
       -1,
       2,
       1e-8,
     );
-  const equal = (a: readonly number[], b: readonly number[]): boolean =>
-    a.length === b.length &&
-    a.every((x: number, i: number): boolean => Object.is(x, b[i]));
+  }
+  function equal(a: readonly number[], b: readonly number[]): boolean {
+    return (
+      a.length === b.length &&
+      a.every((x: number, i: number): boolean => Object.is(x, b[i]))
+    );
+  }
   TestValidator.predicate(
     "the solvers repeat bitwise",
     equal(knots().times, knots().times) &&

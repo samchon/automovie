@@ -24,8 +24,7 @@ import { nclose } from "../../internal/nclose";
  *    step's duration, and a geometric receipt draw nothing; a step with a
  *    positive separation draws nothing.
  * 3. Of two steps, the later one at or before the drawn second is read.
- * 4. A nonpositive scale and an acting step with no duration are
- *    refused.
+ * 4. A nonpositive scale and an acting step with no duration are refused.
  * 5. With the hand dynamic and the wall without ownership history, a stated zero
  *    flags only the hand, a transfer the hand received flags nothing, the
  *    wall's stated zero never flags, and an unstated transfer flags nothing;
@@ -42,42 +41,51 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Dividing 0.5 N s by 0.01 s and scaling by 0.002 m/N gives opposed 0.1 m arrows. The later 1 N s sample doubles them. A 0.05 m cap means 25 N, and only explicitly zero transfers to dynamic sides qualify for the ownership flag.
  */
 export function test_engine_composition_mark_contacts(): void {
-  const step = (
+  function step(
     seconds: number,
     impulse: number,
     duration: number,
     separation: number = 0,
-  ) => ({
-    seconds,
-    duration,
-    impulse,
-    point: { x: 1, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-    separation,
-    compression: 0,
-  });
-  const receipt = (
+  ) {
+    return {
+      seconds,
+      duration,
+      impulse,
+      point: { x: 1, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      separation,
+      compression: 0,
+    };
+  }
+  function receipt(
     source: "solver" | "geometric",
     samples: ReturnType<typeof step>[],
-  ): IAutoMovieContactReceipt => ({
-    id: "c1",
-    source,
-    seconds: 1,
-    endSeconds: 1.1,
-    a: { body: "hero", bone: "leftHand", shape: "palm", material: "skin" },
-    b: { body: "wall", bone: "root", shape: "slab", material: "stone" },
-    point: { x: 1, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-    impulse: 0.5,
-    separation: 0,
-    compression: 0,
-    samples,
-  });
-  const mark = (
+  ): IAutoMovieContactReceipt {
+    return {
+      id: "c1",
+      source,
+      seconds: 1,
+      endSeconds: 1.1,
+      a: { body: "hero", bone: "leftHand", shape: "palm", material: "skin" },
+      b: { body: "wall", bone: "root", shape: "slab", material: "stone" },
+      point: { x: 1, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      impulse: 0.5,
+      separation: 0,
+      compression: 0,
+      samples,
+    };
+  }
+  function mark(
     receipts: IAutoMovieContactReceipt[],
     seconds: number,
-  ): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({ receipts, seconds, metresPerNewton: 0.002 });
+  ): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.markContacts({
+      receipts,
+      seconds,
+      metresPerNewton: 0.002,
+    });
+  }
 
   // 1. One acting contact.
   const acting: IAutoMovieMark[] = mark(
@@ -144,20 +152,22 @@ export function test_engine_composition_mark_contacts(): void {
   );
 
   // 5. A solved impulse that a dynamic side did not receive.
-  const event = (
+  function event(
     body: string,
     bone: string,
     seconds: number,
     kind: IAutoMoviePhysicalOwnershipEvent["kind"],
-  ): IAutoMoviePhysicalOwnershipEvent => ({ body, bone, seconds, kind });
+  ): IAutoMoviePhysicalOwnershipEvent {
+    return { body, bone, seconds, kind };
+  }
   const handDynamic: IAutoMoviePhysicalOwnershipEvent[] = [
     event("hero", "leftHand", 0, "dynamic"),
   ];
-  const transferred = (
+  function transferred(
     appliedImpulse: { a: number; b: number } | undefined,
     ownership: IAutoMoviePhysicalOwnershipEvent[] | undefined,
-  ): boolean[] =>
-    AutoMovieEngineCompositionContact.markContacts({
+  ): boolean[] {
+    return AutoMovieEngineCompositionContact.markContacts({
       receipts: [
         receipt("solver", [
           {
@@ -170,6 +180,7 @@ export function test_engine_composition_mark_contacts(): void {
       metresPerNewton: 0.002,
       ...(ownership === undefined ? {} : { ownership }),
     }).map((m: IAutoMovieMark): boolean => m.flagged);
+  }
   TestValidator.equals(
     "only a dynamic side's stated zero is flagged",
     [
@@ -206,13 +217,14 @@ export function test_engine_composition_mark_contacts(): void {
   );
 
   // 6. A clamp keeps the direction, shortens the arrow and declares itself.
-  const clamp = (maximumLength: number): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({
+  function clamp(maximumLength: number): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.markContacts({
       receipts: [receipt("solver", [step(1, 0.5, 0.01)])],
       seconds: 1.005,
       metresPerNewton: 0.002,
       maximumLength,
     });
+  }
   const short: IAutoMovieMark[] = clamp(0.05);
   TestValidator.equals(
     "a 0.1 m arrow under a 0.05 m maximum is clamped and labelled",

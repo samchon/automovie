@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanDance,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanDance } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { shiftStandingWeight } from "../../everyday/internal/shiftStandingWeight";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -20,9 +18,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When the count is not a whole number of one or more.
  */
 export function composeHumanSlowDanceSway<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(chain: Chain, params: IAutoMovieMotionHumanDance.ISlowDanceSway): Chain {
-  if (!(params.count >= 1))
+  if (params.count < 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "count",

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { materialTextureSlots } from "../../validation/internal/materialTextureSlots";
-import { renderDigest } from "./renderDigest";
 import { compareRenderIds } from "./compareRenderIds";
+import { renderDigest } from "./renderDigest";
 
 /*
  * Fingerprint upload facts and their actual object-sharing relation. Runtime
@@ -28,11 +28,7 @@ export function renderTextureDigest(
   sources: readonly IAutoMovieRenderTextureSource[],
   residency?: IAutoMovieRenderTextureResidency,
 ): string {
-  const scopes: {
-    owner: string;
-    sources: readonly IAutoMovieRenderTextureSource[];
-    environmentTexture: IAutoMovieRenderTextureSource | undefined;
-  }[] = [
+  const scopes: IRenderTextureDigestScope[] = [
     {
       owner: residency?.owner ?? "current",
       sources,
@@ -51,10 +47,7 @@ export function renderTextureDigest(
             materialTextureSlots(material).map(
               (
                 slot: IAutoMovieMaterialTextureSlotsMaterialTextureSlot[][number],
-              ): string =>
-                typeof slot.binding === "string"
-                  ? slot.binding
-                  : slot.binding.asset,
+              ): string => slot.reference.asset,
             ),
           ),
         );
@@ -77,29 +70,16 @@ export function renderTextureDigest(
     Set<string>
   >();
   const owners: Set<string> = new Set<string>();
-  const scoped: Map<string, { record: string; identity: string | undefined }> =
-    new Map<string, { record: string; identity: string | undefined }>();
-  const record: (
+  const scoped: Map<string, IRenderTextureDigestScopedEntry> = new Map<
+    string,
+    { record: string; identity: string | undefined }
+  >();
+  function record(
     owner: string,
     source: IAutoMovieRenderTextureSource,
     role: "source" | "environment" | "runtime",
-  ) => void = (
-    owner: string,
-    source: IAutoMovieRenderTextureSource,
-    role: "source" | "environment" | "runtime",
-  ): void => {
-    const sampler:
-      | {
-          wrapS: "clamp" | "repeat" | "mirror";
-          wrapT: "clamp" | "repeat" | "mirror";
-          minFilter:
-            | "nearest"
-            | "linear"
-            | "nearestMipmapLinear"
-            | "linearMipmapLinear";
-          magFilter: "nearest" | "linear";
-        }
-      | undefined = source.sampler;
+  ): void {
+    const sampler: IRenderTextureDigestSampler | undefined = source.sampler;
     const facts: string = JSON.stringify([
       source.asset,
       String(source.width),
@@ -134,9 +114,8 @@ export function renderTextureDigest(
         : [sampler.wrapS, sampler.wrapT, sampler.minFilter, sampler.magFilter],
     ]);
     const position: string = JSON.stringify([owner, role, source.asset]);
-    const previous:
-      | { record: string; identity: string | undefined }
-      | undefined = scoped.get(position);
+    const previous: IRenderTextureDigestPrevious | undefined =
+      scoped.get(position);
     if (
       previous !== undefined &&
       (previous.record !== facts || previous.identity !== source.sourceIdentity)
@@ -165,7 +144,7 @@ export function renderTextureDigest(
         ]),
         position,
       );
-  };
+  }
   for (const scope of scopes) {
     if (owners.has(scope.owner))
       throw new Error(
@@ -189,16 +168,15 @@ export function renderTextureDigest(
       "runtime",
     );
   }
-  const canonicalGroups: (groups: Map<string, Set<string>>) => string[][] = (
-    groups: Map<string, Set<string>>,
-  ): string[][] =>
-    [...groups.values()]
+  function canonicalGroups(groups: Map<string, Set<string>>): string[][] {
+    return [...groups.values()]
       .map((positions: Set<string>): string[] =>
         [...positions].sort(compareRenderIds),
       )
       .sort((a: string[], b: string[]): number =>
         compareRenderIds(JSON.stringify(a), JSON.stringify(b)),
       );
+  }
   return renderDigest(
     JSON.stringify([
       "automovie.texture-upload.v3",
@@ -224,10 +202,7 @@ export function renderTextureDigest(
                   )
                   .sort(
                     (a: (string | number)[], b: (string | number)[]): number =>
-                      compareRenderIds(
-                        JSON.stringify(a),
-                        JSON.stringify(b),
-                      ),
+                      compareRenderIds(JSON.stringify(a), JSON.stringify(b)),
                   ),
           ]),
         )
@@ -299,19 +274,42 @@ export function renderTextureDigest(
 /*
  * Collect object equivalence without serializing the host's equality token.
  */
-const addGroup: (
+function addGroup(
   groups: Map<string, Set<string>>,
   identity: string,
   position: string,
-) => void = (
-  groups: Map<string, Set<string>>,
-  identity: string,
-  position: string,
-): void => {
+): void {
   let positions: Set<string> | undefined = groups.get(identity);
   if (positions === undefined) {
     positions = new Set();
     groups.set(identity, positions);
   }
   positions.add(position);
-};
+}
+
+interface IRenderTextureDigestScope {
+  owner: string;
+  sources: readonly IAutoMovieRenderTextureSource[];
+  environmentTexture: IAutoMovieRenderTextureSource | undefined;
+}
+
+interface IRenderTextureDigestScopedEntry {
+  record: string;
+  identity: string | undefined;
+}
+
+interface IRenderTextureDigestSampler {
+  wrapS: "clamp" | "repeat" | "mirror";
+  wrapT: "clamp" | "repeat" | "mirror";
+  minFilter:
+    | "nearest"
+    | "linear"
+    | "nearestMipmapLinear"
+    | "linearMipmapLinear";
+  magFilter: "nearest" | "linear";
+}
+
+interface IRenderTextureDigestPrevious {
+  record: string;
+  identity: string | undefined;
+}

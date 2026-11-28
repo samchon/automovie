@@ -40,7 +40,7 @@ export function detectSupportToppling(
     collector.push(
       "range",
       `${path}.margin`,
-      `margin must be a finite number >= 0, but was ${margin}`,
+      `margin must be >= 0, but was ${margin}`,
       margin,
     );
     return { validation: collector.toValidation(), events: [], toppling: null };
@@ -104,5 +104,6 @@ export function detectSupportToppling(
 
 const DEFAULT_MARGIN: number = 0.02;
 
-const round: (value: number) => number = (value: number): number =>
-  Math.round(value * 1_000) / 1_000;
+function round(value: number): number {
+  return Math.round(value * 1_000) / 1_000;
+}

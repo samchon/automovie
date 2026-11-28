@@ -23,37 +23,40 @@ export function physicalGravityTorques(
   segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
   gravity: IAutoMovieVector3,
 ): IAutoMoviePhysicalGravityTorques.IResult {
-  const loads: Map<string, { mass: number; moment: IAutoMovieVector3 }> =
-    new Map(
-      profile.segments.map(
-        (
-          segment: (typeof profile.segments)[number],
-        ): [string, { mass: number; moment: IAutoMovieVector3 }] => [
-          segment.bone,
-          {
-            mass: segment.mass,
-            moment: AutoMovieEngineVector3.scale(
-              segments.get(segment.bone)!.worldCom(),
-              segment.mass,
-            ),
-          },
-        ],
-      ),
-    );
+  const loads: Map<string, IPhysicalGravityTorquesLoadsEntry> = new Map(
+    profile.segments.map(
+      (
+        segment: (typeof profile.segments)[number],
+      ): [string, { mass: number; moment: IAutoMovieVector3 }] => [
+        segment.bone,
+        {
+          mass: segment.mass,
+          moment: AutoMovieEngineVector3.scale(
+            segments.get(segment.bone)!.worldCom(),
+            segment.mass,
+          ),
+        },
+      ],
+    ),
+  );
   const result: Map<string, IAutoMovieVector3> = new Map();
   for (const joint of order) {
     const child: AutoMovieEngineXpbdBody = segments.get(joint.child)!;
     const parent: AutoMovieEngineXpbdBody = segments.get(joint.parent)!;
-    const load: { mass: number; moment: IAutoMovieVector3 } = loads.get(
-      joint.child,
-    )!;
+    const load: IPhysicalGravityTorquesLoad = loads.get(joint.child)!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       child.translation(),
-      AutoMovieEngineQuaternion.rotateVector(child.rotation(), joint.childFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        child.rotation(),
+        joint.childFrame.position,
+      ),
     );
     const torque: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(load.moment, AutoMovieEngineVector3.scale(point, load.mass)),
+        AutoMovieEngineVector3.subtract(
+          load.moment,
+          AutoMovieEngineVector3.scale(point, load.mass),
+        ),
         gravity,
       ),
       -1,
@@ -62,14 +65,15 @@ export function physicalGravityTorques(
       joint.id,
       AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(parent.rotation(), joint.parentFrame.rotation),
+          AutoMovieEngineQuaternion.multiply(
+            parent.rotation(),
+            joint.parentFrame.rotation,
+          ),
         ),
         torque,
       ),
     );
-    const ancestor: { mass: number; moment: IAutoMovieVector3 } = loads.get(
-      joint.parent,
-    )!;
+    const ancestor: IPhysicalGravityTorquesAncestor = loads.get(joint.parent)!;
     ancestor.mass += load.mass;
     ancestor.moment = AutoMovieEngineVector3.add(ancestor.moment, load.moment);
   }
@@ -80,15 +84,39 @@ export function physicalGravityTorques(
           joint.child === segment.bone,
       ),
   )!;
-  const load: { mass: number; moment: IAutoMovieVector3 } = loads.get(
-    root.bone,
-  )!;
+  const load: IPhysicalGravityTorquesLoadShape = loads.get(root.bone)!;
   const moment: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     load.moment,
-    AutoMovieEngineVector3.scale(segments.get(root.bone)!.worldCom(), load.mass),
+    AutoMovieEngineVector3.scale(
+      segments.get(root.bone)!.worldCom(),
+      load.mass,
+    ),
   );
   return {
     joints: result,
-    root: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(moment, gravity), -1),
+    root: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.cross(moment, gravity),
+      -1,
+    ),
   };
+}
+
+interface IPhysicalGravityTorquesLoadsEntry {
+  mass: number;
+  moment: IAutoMovieVector3;
+}
+
+interface IPhysicalGravityTorquesLoad {
+  mass: number;
+  moment: IAutoMovieVector3;
+}
+
+interface IPhysicalGravityTorquesAncestor {
+  mass: number;
+  moment: IAutoMovieVector3;
+}
+
+interface IPhysicalGravityTorquesLoadShape {
+  mass: number;
+  moment: IAutoMovieVector3;
 }

@@ -14,22 +14,19 @@ import { type Browser, type Page, chromium } from "playwright-core";
 const argv: string[] = process.argv.slice(2);
 
 /** The value after a named option, removed from the arguments, or the fallback. */
-const option: (name: string, fallback: string) => string = (
-  name: string,
-  fallback: string,
-): string => {
+function option(name: string, fallback: string): string {
   const at: number = argv.indexOf(name);
   if (at === -1) return fallback;
   const value: string = argv[at + 1]!;
   argv.splice(at, 2);
   return value;
-};
+}
 const kind: string = option("--kind", "scenes");
 const columns: number = Number(option("--columns", "6"));
 const width: number = Number(option("--width", "1800"));
 
 /** Draw the contact sheet. */
-const main: () => Promise<void> = async (): Promise<void> => {
+async function main(): Promise<void> {
   const folder: string = path.resolve(__dirname, "..", "public", "baked", kind);
   const ids: string[] =
     argv.length !== 0
@@ -63,5 +60,5 @@ const main: () => Promise<void> = async (): Promise<void> => {
   } finally {
     await browser.close();
   }
-};
+}
 void main();

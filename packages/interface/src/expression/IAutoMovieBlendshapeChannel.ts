@@ -3,7 +3,7 @@ import type { AutoMovieArkitChannel } from "./AutoMovieArkitChannel";
 /**
  * One ARKit blendshape channel set to a weight.
  *
- * ValidateExpression checks the closed 52-name channel vocabulary, finite
+ * ValidateExpression checks the closed 52-name channel vocabulary,
  * unit-interval weights and duplicate channels in an expression list. The
  * record declares a coefficient; it does not create a mesh target or prove a
  * visible deformation.

@@ -1,12 +1,8 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
-import {
-  HumanSegment
-} from "../../../../../packages/motions/src/perform/internal/HumanSegment";
-import {
-  prepareHumanSegment
-} from "../../../../../packages/motions/src/perform/internal/prepareHumanSegment";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSegment } from "../../../../../packages/motions/src/perform/internal/HumanSegment";
+import { prepareHumanSegment } from "../../../../../packages/motions/src/perform/internal/prepareHumanSegment";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { throwsError } from "../../internal/throwsError";
 
@@ -115,10 +111,12 @@ function scenario_test_motions_perform_segment_ridden(): void {
   );
 
   // 3. The fade.
-  const hold = (until: number): prepareHumanSegment.IRiders => ({
-    holds: [{ source: BEFORE, from: 0.5, until }],
-    overlays: [],
-  });
+  function hold(until: number): prepareHumanSegment.IRiders {
+    return {
+      holds: [{ source: BEFORE, from: 0.5, until }],
+      overlays: [],
+    };
+  }
   TestValidator.predicate(
     "a hold rides through its fade only",
     prepareHumanSegment.ridden(hold(2 - HumanSegment.FADE / 2), ACTION) &&

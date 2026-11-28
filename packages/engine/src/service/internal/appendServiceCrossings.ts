@@ -56,16 +56,15 @@ export function appendServiceCrossings(
     if (boundary === undefined) continue;
     for (const space of boundary.spaces) covered.add(space);
   }
-  const at: (point: IAutoMovieVector3) => Set<string> = (
-    point: IAutoMovieVector3,
-  ): Set<string> =>
-    new Set(
+  function at(point: IAutoMovieVector3): Set<string> {
+    return new Set(
       located
         .filter((space: IAutoMovieBuiltSpace): boolean =>
           builtEnvironmentContainsPoint(environment, space.id, point),
         )
         .map((space: IAutoMovieBuiltSpace): string => space.id),
     );
+  }
   for (let index: number = 0; index + 1 < segment.route.length; ++index) {
     const before: Set<string> = at(segment.route[index]!);
     const after: Set<string> = at(segment.route[index + 1]!);

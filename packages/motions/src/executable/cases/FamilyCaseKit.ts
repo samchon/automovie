@@ -4,7 +4,6 @@ import type {
   IAutoMovieComposition,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
@@ -78,7 +77,7 @@ export namespace FamilyCaseKit {
     performers: readonly IPerformPerformersItem[],
     composition: IAutoMovieComposition,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance {
+  ): AutoMovieMotionHumanPerformance.IView {
     return new AutoMovieMotionHumanPerformance({
       seed,
       performers: performers.map((p) => ({
@@ -101,7 +100,7 @@ export namespace FamilyCaseKit {
    * Returns: The figure.
    */
   export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "pose">,
     man: Pick<humanPolygonMan.IPolygonMan, "body">,
     id: string = "a",
   ): IMotionCaptureCase.IPerformer {
@@ -141,7 +140,7 @@ export namespace FamilyCaseKit {
    * Returns: The instants.
    */
   export function times(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "duration">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "duration">,
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
@@ -168,7 +167,7 @@ export namespace FamilyCaseKit {
    * Returns: Degrees; 0 for a joint the pose leaves neutral.
    */
   export function angle(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     seconds: number,
     bone: string,
@@ -243,7 +242,7 @@ export namespace FamilyCaseKit {
    * Returns: World height, metres; `Infinity` when no bone is selected.
    */
   export function lowest(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     body: IAutoMovieMotionHumanBody,
     subject: string,
     seconds: number,
@@ -265,7 +264,7 @@ export namespace FamilyCaseKit {
    * Returns: The least margin, metres, and its second.
    */
   export function stability(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     from: number,
@@ -304,12 +303,13 @@ export namespace FamilyCaseKit {
     hi: number,
     unit: BandUnit,
   ): IMotionCaptureCase.IVerdict {
-    const show = (v: number): string =>
-      unit === "mm"
+    function show(v: number): string {
+      return unit === "mm"
         ? `${(v * 1000).toFixed(1)} mm`
         : unit === "deg"
           ? `${v.toFixed(2)} deg`
           : `${v.toFixed(3)} s`;
+    }
     return {
       name,
       passed: value >= lo && value <= hi,
@@ -329,7 +329,7 @@ export namespace FamilyCaseKit {
    * Returns: Metres.
    */
   export function drift(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "bones">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "bones">,
     subject: string,
     bone: AutoMovieHumanoidBone,
     point: (seconds: number) => IAutoMovieVector3,
@@ -342,7 +342,12 @@ export namespace FamilyCaseKit {
         .bones(subject, t)
         .get(bone)!.worldPosition;
       const goal: IAutoMovieVector3 = point(t);
-      worst = Math.max(worst, AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at, goal)));
+      worst = Math.max(
+        worst,
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(at, goal),
+        ),
+      );
     }
     return worst;
   }

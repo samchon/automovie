@@ -5,6 +5,7 @@ import type {
   IAutoMovieSurfaceCoordinate,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { readSurfaceFaceCoordinates } from "./readSurfaceFaceCoordinates";
 
 /*
@@ -28,31 +29,21 @@ import { readSurfaceFaceCoordinates } from "./readSurfaceFaceCoordinates";
  * Error when the patch index is out of range or `s` or `t` lies outside
  * 0 to 1, or a coordinate of a non-grid patch lies on none of its faces.
  */
-export const locateSurfaceCoordinate: (
+export function locateSurfaceCoordinate(
   props: IAutoMovieLocateSurfaceCoordinate.IProps,
-) => IAutoMovieSubdivisionParameter = (
-  props: IAutoMovieLocateSurfaceCoordinate.IProps,
-): IAutoMovieSubdivisionParameter => {
+): IAutoMovieSubdivisionParameter {
   const { patch, s, t }: typeof props.coordinate = props.coordinate;
   const grid: IAutoMovieSurfaceCage.IPatch | undefined =
-    Number.isSafeInteger(patch) && patch >= 0
-      ? props.cage.patches[patch]
-      : undefined;
+    props.cage.patches[patch];
   if (grid === undefined)
     throw new Error(
       `surface coordinate names patch ${patch}, which the cage lacks`,
     );
-  if (
-    !Number.isFinite(s) ||
-    !Number.isFinite(t) ||
-    !(s >= 0 && s <= 1 && t >= 0 && t <= 1)
-  )
+  if (s < 0 || s > 1 || t < 0 || t > 1)
     throw new Error("surface coordinate s and t must lie in 0 to 1");
   if (!grid.grid) return within(props.cage, patch, grid, s, t);
   if (
-    !Number.isSafeInteger(grid.columns) ||
     grid.columns <= 0 ||
-    !Number.isSafeInteger(grid.rows) ||
     grid.rows <= 0 ||
     grid.faces.length !== grid.columns * grid.rows
   )
@@ -71,7 +62,7 @@ export const locateSurfaceCoordinate: (
     u: s * grid.columns - i,
     v: t * grid.rows - j,
   };
-};
+}
 /*
  * Newton steps that invert one face's bilinear map; each roughly squares the
  * error of a convex quad.
@@ -167,7 +158,7 @@ function invert(
   t: number,
   width: number,
   height: number,
-): { u: number; v: number } | null {
+): IInvertResult | null {
   const bottomS: number = c[1]!.s - c[0]!.s,
     bottomT: number = c[1]!.t - c[0]!.t,
     topS: number = c[2]!.s - c[3]!.s,
@@ -196,10 +187,12 @@ function invert(
       sb: number = (1 - a) * leftS + a * rightS,
       tb: number = (1 - a) * leftT + a * rightT;
     const det: number = sa * tb - sb * ta;
-    if (!Number.isFinite(det) || det === 0) return null;
+    // Chart coordinates lie in the unit square, so only the division by a
+    // tiny determinant can overflow this code's own Newton step.
+    if (det === 0) return null;
     const nextA: number = a - (fs * tb - sb * ft) / det,
       nextB: number = b - (sa * ft - fs * ta) / det;
-    if (!Number.isFinite(nextA) || !Number.isFinite(nextB)) return null;
+    if (overflowsBinary64(nextA) || overflowsBinary64(nextB)) return null;
     if (nextA === a && nextB === b) break;
     a = nextA;
     b = nextB;
@@ -235,4 +228,9 @@ function sample(
     u * v * c[2]![axis] +
     (1 - u) * v * c[3]![axis]
   );
+}
+
+interface IInvertResult {
+  u: number;
+  v: number;
 }

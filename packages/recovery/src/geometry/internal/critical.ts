@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieMeshCriticalPoints,
   IAutoMovieMeshCriticalVertex,
+  IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
 import { dot } from "../../internal/mesh-observations/dot";
@@ -22,11 +22,13 @@ import { norm } from "../../internal/mesh-observations/norm";
  * Morgan 2024, Definition 4.6: https://doi.org/10.1007/s41468-024-00175-8
  */
 export function critical(
-  skin: Parameters<IAutoMovieMeshCriticalPoints.Operation>[0],
-  axis: Parameters<IAutoMovieMeshCriticalPoints.Operation>[1] = [0, 1, 0],
-  scalarHeights?: Parameters<IAutoMovieMeshCriticalPoints.Operation>[2],
-  policy: Parameters<IAutoMovieMeshCriticalPoints.Operation>[3] = "legacy-link-cycle-v1",
-): ReturnType<IAutoMovieMeshCriticalPoints.Operation> {
+  skin: IAutoMovieRecoveryIndexedMesh,
+  axis: AutoMovieVector3Tuple | undefined = [0, 1, 0],
+  scalarHeights?: readonly number[] | undefined,
+  policy:
+    | ("legacy-link-cycle-v1" | "boundary-regular-path-v1")
+    | undefined = "legacy-link-cycle-v1",
+): IAutoMovieMeshCriticalVertex[] {
   if (
     policy !== "legacy-link-cycle-v1" &&
     policy !== "boundary-regular-path-v1"
@@ -46,12 +48,10 @@ export function critical(
   const invalidStars: Set<number> = new Set();
   const invalidAliases: Set<number> = new Set();
   const faces: Set<string> = new Set();
-  const radialEdges: Map<string, { uses: number; orientation: number }> =
-    new Map();
-  const edgeKey: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a},${b}` : `${b},${a}`);
+  const radialEdges: Map<string, ICriticalRadialEdgesEntry> = new Map();
+  function edgeKey(a: number, b: number): string {
+    return a < b ? `${a},${b}` : `${b},${a}`;
+  }
   if (boundaryPolicy) {
     if (skin.canon.length !== skin.vertices.length)
       throw new Error(
@@ -65,7 +65,7 @@ export function critical(
         canonical >= skin.vertices.length
       )
         throw new Error(
-          "Boundary classification needs finite positions and scalar heights",
+          "Boundary classification needs positions and scalar heights",
         );
       if (
         skin.canon[canonical] !== canonical ||
@@ -78,18 +78,14 @@ export function critical(
     }
   }
   const links: Map<number, Map<number, Set<number>>> = new Map();
-  const edge: (vertex: number, a: number, b: number) => void = (
-    vertex: number,
-    a: number,
-    b: number,
-  ): void => {
+  function edge(vertex: number, a: number, b: number): void {
     if (!links.has(vertex)) links.set(vertex, new Map());
     const link: Map<number, Set<number>> = links.get(vertex)!;
     if (!link.has(a)) link.set(a, new Set());
     if (!link.has(b)) link.set(b, new Set());
     link.get(a)!.add(b);
     link.get(b)!.add(a);
-  };
+  }
   for (const triangle of skin.triangles) {
     if (
       boundaryPolicy &&
@@ -116,10 +112,11 @@ export function critical(
         u[2]! * v[0]! - u[0]! * v[2]!,
         u[0]! * v[1]! - u[1]! * v[0]!,
       );
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (
         new Set(t).size !== 3 ||
         faces.has(id) ||
-        !(area > 0) ||
+        area <= 0 ||
         area === Infinity
       )
         for (const vertex of t) invalidStars.add(vertex);
@@ -131,8 +128,7 @@ export function critical(
         const key: string = edgeKey(p, q);
         if (!radialEdges.has(key))
           radialEdges.set(key, { uses: 0, orientation: 0 });
-        const incident: { uses: number; orientation: number } =
-          radialEdges.get(key)!;
+        const incident: ICriticalIncident = radialEdges.get(key)!;
         incident.uses++;
         incident.orientation += p < q ? 1 : p > q ? -1 : 0;
       }
@@ -144,9 +140,12 @@ export function critical(
   const events: IAutoMovieMeshCriticalVertex[] = [];
   for (const [vertex, link] of links) {
     const level: number = heights[vertex];
-    const below: (other: number) => boolean = (other: number): boolean =>
-      heights[other] < level || (heights[other] === level && other < vertex);
-    const components: (lower: boolean) => number = (lower: boolean): number => {
+    function below(other: number): boolean {
+      return (
+        heights[other] < level || (heights[other] === level && other < vertex)
+      );
+    }
+    function components(lower: boolean): number {
       const seen: Set<number> = new Set();
       let count: number = 0;
       for (const start of link.keys()) {
@@ -162,7 +161,7 @@ export function critical(
             }
       }
       return count;
-    };
+    }
     const lower: number = components(true),
       upper: number = components(false);
     const first: number = link.keys().next().value!;
@@ -207,8 +206,9 @@ export function critical(
       const incidence: boolean =
         opposite &&
         [...link.keys()].every((other: number): boolean => {
-          const radial: { uses: number; orientation: number } | undefined =
-            radialEdges.get(edgeKey(vertex, other));
+          const radial: ICriticalRadial | undefined = radialEdges.get(
+            edgeKey(vertex, other),
+          );
           return (
             !invalidAliases.has(other) &&
             radial !== undefined &&
@@ -239,4 +239,19 @@ export function critical(
       b: IAutoMovieMeshCriticalVertex,
     ): number => a.level - b.level || a.vertex - b.vertex,
   );
+}
+
+interface ICriticalRadialEdgesEntry {
+  uses: number;
+  orientation: number;
+}
+
+interface ICriticalIncident {
+  uses: number;
+  orientation: number;
+}
+
+interface ICriticalRadial {
+  uses: number;
+  orientation: number;
 }

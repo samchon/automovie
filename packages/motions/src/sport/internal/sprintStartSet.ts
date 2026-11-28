@@ -83,20 +83,24 @@ export function sprintStartSet(
     left: bridges.left.wrist,
     right: bridges.right.wrist,
   };
-  const wrists: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(wrist.left, wrist.right, 0.5);
+  const wrists: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    wrist.left,
+    wrist.right,
+    0.5,
+  );
   const arm: number = sprintStartSet.REACH * (m.upperArm + m.forearm);
 
   // A world point in the run's vertical plane: along the heading from the
   // frame's origin, and up.
-  const plane: (p: IAutoMovieVector3) => sprintStartSetChain.IPoint = (
-    p: IAutoMovieVector3,
-  ): sprintStartSetChain.IPoint => ({
-    u: AutoMovieEngineVector3.dot(
-      { x: p.x - frame.origin.x, y: 0, z: p.z - frame.origin.z },
-      forward,
-    ),
-    v: p.y,
-  });
+  function plane(p: IAutoMovieVector3): sprintStartSetChain.IPoint {
+    return {
+      u: AutoMovieEngineVector3.dot(
+        { x: p.x - frame.origin.x, y: 0, z: p.z - frame.origin.z },
+        forward,
+      ),
+      v: p.y,
+    };
+  }
 
   // The front foot in its block, the ball on the floor and the sole on
   // the block's face, its ball behind the line by the anthropometry-driven
@@ -131,7 +135,7 @@ export function sprintStartSet(
           ).ankle,
         )
       : undefined;
-  const solve: (trunk: number) => ISolved = (trunk: number): ISolved => {
+  function solve(trunk: number): ISolved {
     const chain: sprintStartSetChain.ISet | undefined = sprintStartSetChain({
       ankle: plane(ahead.ankle),
       wrist: plane(wrists),
@@ -178,22 +182,18 @@ export function sprintStartSet(
         ),
       } as Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
     };
-  };
+  }
 
   // The trunk inclined by a total tilt shared by the lumbopelvic rhythm,
   // the pelvis taking no more than the planted legs' hip range leaves it
   // and the spine the rest (`HumanTrunk.incline`), its root placed so the
   // shoulders stand at `shoulders`.
-  const posed: (
+  function posed(
     q: number,
     shoulders: IAutoMovieVector3,
     feet: ISolved["feet"],
-  ) => IStance = (
-    q: number,
-    shoulders: IAutoMovieVector3,
-    feet: ISolved["feet"],
-  ): IStance => {
-    const at: (limit: number) => IStance = (limit: number): IStance => {
+  ): IStance {
+    function at(limit: number): IStance {
       const tilt: IPosedAtTilt = HumanTrunk.incline(entry.joints, q, limit);
       const turned: IAutoMovieMotionHumanPosture = {
         ...entry,
@@ -218,18 +218,16 @@ export function sprintStartSet(
         resolution(),
         trunkBones,
       );
-      const mid: (
+      function mid(
         a: AutoMovieHumanoidBone,
         b: AutoMovieHumanoidBone,
-      ) => IAutoMovieVector3 = (
-        a: AutoMovieHumanoidBone,
-        b: AutoMovieHumanoidBone,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.lerp(
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.lerp(
           bones.get(a)!.worldPosition,
           bones.get(b)!.worldPosition,
           0.5,
         );
+      }
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         shoulders,
         mid("leftUpperArm", "rightUpperArm"),
@@ -237,11 +235,17 @@ export function sprintStartSet(
       return {
         pitch: tilt.pitch,
         joints: tilt.joints,
-        hips: AutoMovieEngineVector3.add(root, bones.get("hips")!.worldPosition),
-        pelvis: AutoMovieEngineVector3.add(root, mid("leftUpperLeg", "rightUpperLeg")),
+        hips: AutoMovieEngineVector3.add(
+          root,
+          bones.get("hips")!.worldPosition,
+        ),
+        pelvis: AutoMovieEngineVector3.add(
+          root,
+          mid("leftUpperLeg", "rightUpperLeg"),
+        ),
         root,
       };
-    };
+    }
     const free: IStance = at(Infinity);
     return at(
       HumanTrunk.pelvisLimit(
@@ -251,24 +255,25 @@ export function sprintStartSet(
         { left: feet.left.ankle, right: feet.right.ankle },
       ),
     );
-  };
+  }
 
   // The trunk's total tilt from the vertical along a hip-to-shoulders
   // direction, and the chain's shoulders in the world.
-  const tilt: (
+  function tilt(
     from: sprintStartSetChain.IPoint,
     to: sprintStartSetChain.IPoint,
-  ) => number = (
-    from: sprintStartSetChain.IPoint,
-    to: sprintStartSetChain.IPoint,
-  ): number => 90 + (Math.atan2(from.v - to.v, to.u - from.u) * 180) / Math.PI;
-  const placed: (chain: sprintStartSetChain.ISet) => IAutoMovieVector3 = (
-    chain: sprintStartSetChain.ISet,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  ): number {
+    return 90 + (Math.atan2(from.v - to.v, to.u - from.u) * 180) / Math.PI;
+  }
+  function placed(chain: sprintStartSetChain.ISet): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       { ...wrists, y: chain.shoulders.v },
-      AutoMovieEngineVector3.scale(forward, chain.shoulders.u - plane(wrists).u),
+      AutoMovieEngineVector3.scale(
+        forward,
+        chain.shoulders.u - plane(wrists).u,
+      ),
     );
+  }
 
   // The chain on the rest trunk first. The posed trunk bends along the
   // spine, so its hip-to-shoulders length and direction at that tilt are
@@ -353,16 +358,19 @@ export function sprintStartSet(
     // spread, 90 +/- 8 (Cavedon et al. 2019), not its mean.
     knee:
       placedFeet === undefined
-        ? sprintStartSet.FRONT
+        ? { type: "exact", value: sprintStartSet.FRONT }
         : {
+            type: "range",
             minimum: sprintStartSet.FRONT - sprintStartSet.FRONT_SD,
             maximum: sprintStartSet.FRONT + sprintStartSet.FRONT_SD,
           },
     rear: {
+      type: "range",
       minimum: sprintStartSet.REAR[0],
       maximum: sprintStartSet.REAR[1],
     },
     hip: {
+      type: "range",
       minimum: sprintStartSet.HIP[0],
       maximum: sprintStartSet.HIP[1],
     },
@@ -376,7 +384,7 @@ export function sprintStartSet(
               y: 0,
               z: m.footLength - sprintStartSet.CENTRE[sex],
             }),
-            axes: [forward],
+            axes: [{ type: "direction", direction: forward }],
           }
         : undefined,
   });

@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeUprightPiano } from "../AutoMovieArchetypeUprightPiano";
-import type { AutoMovieArchetype } from "../../core/index";
 import { InstrumentBuild } from "./InstrumentBuild";
 import { KeyboardConstruction } from "./KeyboardConstruction";
-
 
 /*
  * An upright piano with articulating keys, fallboard and damper pedal.

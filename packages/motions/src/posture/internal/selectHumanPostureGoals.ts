@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePlantChain,
 } from "@automovie/interface";
 
 import { HumanLimbFit } from "./HumanLimbFit";
@@ -44,7 +45,7 @@ export function selectHumanPostureGoals(
   for (const limb of HumanPosture.LIMBS) {
     const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
     if (goal === undefined) continue;
-    const chain: HumanLimbFit.IChain = HumanLimbFit.chain(limb);
+    const chain: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
     const changed: AutoMovieHumanoidBone[] = [
       chain.upper,
       chain.lower,

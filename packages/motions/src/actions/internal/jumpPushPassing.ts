@@ -30,15 +30,17 @@ export function jumpPushPassing(
     { x: 0, y: 0, z: 1 },
   );
   const aside: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, forward)),
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, forward),
+    ),
     reaching === "left" ? 1 : -1,
   );
   const clearance: number = 2 * body.measure.shankRadius;
-  const passing = (
+  function passing(
     from: IAutoMovieVector3,
     into: IAutoMovieVector3,
     s: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const g0: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(from, support.ankle),
       forward,
@@ -49,11 +51,14 @@ export function jumpPushPassing(
     );
     // A pass is a sign change of two real gaps (`PASS_GAP`), strictly
     // inside the path.
-    if (!(g0 * g1 < 0) || !(Math.min(Math.abs(g0), Math.abs(g1)) > PASS_GAP))
+    if (g0 * g1 >= 0 || Math.min(Math.abs(g0), Math.abs(g1)) <= PASS_GAP)
       return { x: 0, y: 0, z: 0 };
     const at: number = g0 / (g0 - g1);
     const gap: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.lerp(from, into, at), support.ankle),
+      AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.lerp(from, into, at),
+        support.ankle,
+      ),
       aside,
     );
     const bump: number = Math.max(0, clearance - gap);
@@ -63,7 +68,7 @@ export function jumpPushPassing(
       aside,
       bump * Math.min(1, (s * (1 - s)) / (at * (1 - at))),
     );
-  };
+  }
 
   return passing;
 }

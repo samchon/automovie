@@ -3,7 +3,7 @@ import type {
   IAutoMovieFootprintRing,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
+import { footprintRingPlacement } from "./footprintRingPlacement";
 
 /*
  * Is `(x, z)` on the surface the footprint describes?
@@ -17,19 +17,15 @@ import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
  * than three points; this function does not validate arbitrary topology or
  * catch the shared segment query's finite-arithmetic admission failures.
  */
-export const footprintContains: (
+export function footprintContains(
   footprint: IAutoMovieFootprint,
   x: number,
   z: number,
-) => boolean = (
-  footprint: IAutoMovieFootprint,
-  x: number,
-  z: number,
-): boolean => {
+): boolean {
   if (footprint.outer.doubleArea === 0) return false;
-  if (AutoMovieEngineSpace.footprintRingPlacement(footprint.outer, x, z) === "outside") return false;
+  if (footprintRingPlacement(footprint.outer, x, z) === "outside") return false;
   return footprint.holes.every(
     (hole: IAutoMovieFootprintRing): boolean =>
-      AutoMovieEngineSpace.footprintRingPlacement(hole, x, z) !== "inside",
+      footprintRingPlacement(hole, x, z) !== "inside",
   );
-};
+}

@@ -9,12 +9,13 @@
  * caller's object and later operations do not run; composition owns no rollback
  * or copy of a native program.
  */
-export const applyMaterialShaderPatches: <Shader>(
-  patches: readonly { apply: (shader: Shader) => void }[],
+export function applyMaterialShaderPatches<Shader>(
+  patches: readonly IApplyMaterialShaderPatchesPatch<Shader>[],
   shader: Shader,
-) => void = <Shader>(
-  patches: readonly { apply: (shader: Shader) => void }[],
-  shader: Shader,
-): void => {
+): void {
   for (const patch of patches) patch.apply(shader);
-};
+}
+
+interface IApplyMaterialShaderPatchesPatch<Shader> {
+  apply: (shader: Shader) => void;
+}

@@ -68,7 +68,7 @@ export function appendCameraClearanceArtifact(
             violations,
             "range",
             `${reportPath}.sampleTimes[${at}]`,
-            `clearance sample time must be finite and within [0, ${duration}]`,
+            `clearance sample time must be within [0, ${duration}]`,
             time,
           );
         if (at > 0 && time <= reportedSampleTimes[at - 1]!)

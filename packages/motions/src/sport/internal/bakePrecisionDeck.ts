@@ -30,17 +30,11 @@ export async function bakePrecisionDeck(
   input: IAutoMovieMotionHumanPrecisionDeck,
 ): Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> {
   const steps: number = Math.round(input.duration * RATE);
-  if (
-    steps < 1 ||
-    input.maximumSteps < steps ||
-    steps > 0xffffffff - 1
-  )
+  if (steps < 1 || input.maximumSteps < steps || steps > 0xffffffff - 1)
     throw new RangeError(
       "Deck duration must contain whole 120 Hz intervals inside its step budget",
     );
-  if (
-    !(input.release >= 0)
-  )
+  if (input.release < 0)
     throw new RangeError("Deck release must be a nonnegative film second");
 
   const bodies: IAutoMoviePhysicalSimulationInput.IBody[] = [

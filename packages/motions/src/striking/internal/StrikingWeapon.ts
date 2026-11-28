@@ -1,5 +1,19 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionWeaponContact, IAutoMovieMotionWeaponPath, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionWeaponContact,
+  IAutoMovieMotionWeaponPath,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -115,10 +129,11 @@ export namespace StrikingWeapon {
     side: AutoMovieHumanSide,
   ): IAutoMovieVector3[] {
     const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-    const knuckles: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"],
-      hand,
-    ).point;
+    const knuckles: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"],
+        hand,
+      ).point;
     const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       knuckles,
       hand.worldPosition,
@@ -131,7 +146,10 @@ export namespace StrikingWeapon {
       hand.worldPosition,
       AutoMovieEngineVector3.add(
         hand.worldPosition,
-        AutoMovieEngineVector3.scale(reach, Math.max(0, length - r) / Math.max(1e-9, length)),
+        AutoMovieEngineVector3.scale(
+          reach,
+          Math.max(0, length - r) / Math.max(1e-9, length),
+        ),
       ),
     ];
   }
@@ -245,8 +263,11 @@ export namespace StrikingWeapon {
     // several capsules of the chain reads them together (`IChain` of
     // `IAutoMovieMotionWeaponPath`, `StrikingWeaponSample.sample`), so the
     // limb is posed once a second for all of them.
-    const ends = (seconds: number): readonly IAutoMovieVector3[] =>
-      chain.read === undefined ? chain.ends(seconds) : chain.read(seconds).ends;
+    function ends(seconds: number): readonly IAutoMovieVector3[] {
+      return chain.read === undefined
+        ? chain.ends(seconds)
+        : chain.read(seconds).ends;
+    }
     return chain.ids.map(
       (id: string, i: number): IAutoMovieMotionWeaponPath => ({
         id,

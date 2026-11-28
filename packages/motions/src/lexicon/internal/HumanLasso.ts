@@ -1,10 +1,23 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanLasso, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanStrikingHeld, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanLasso,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
@@ -15,9 +28,9 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { HumanLassoData } from "./HumanLassoData";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { humanLassoAdmit } from "./humanLassoAdmit";
-import { HumanLassoData } from "./HumanLassoData";
 
 /*
  * Rope from the saddle (`IAutoMovieMotionHumanLasso`): carried on the saddle,
@@ -105,10 +118,16 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   });
   const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(left, -HumanLassoData.SWING.radius)),
+    AutoMovieEngineVector3.add(
+      shoulder,
+      AutoMovieEngineVector3.scale(left, -HumanLassoData.SWING.radius),
+    ),
     {
       x: 0,
-      y: Math.sqrt(wristReach * wristReach - 4 * HumanLassoData.SWING.radius * HumanLassoData.SWING.radius),
+      y: Math.sqrt(
+        wristReach * wristReach -
+          4 * HumanLassoData.SWING.radius * HumanLassoData.SWING.radius,
+      ),
       z: 0,
     },
   );
@@ -117,8 +136,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     AutoMovieEngineVector3.scale(forward, HumanLassoData.SWING.radius),
   );
   // The hand turned so the lariat runs out level along a direction, its edge along the circle's way round; the loop's centre from the wrist under that turn.
-  const attitude = (axis: IAutoMovieVector3): IAutoMovieQuaternion =>
-    StrikingHeld.hand(tool, 0, centre, axis, AutoMovieEngineVector3.cross(HumanLassoData.UP, axis)).rotation;
+  function attitude(axis: IAutoMovieVector3): IAutoMovieQuaternion {
+    return StrikingHeld.hand(
+      tool,
+      0,
+      centre,
+      axis,
+      AutoMovieEngineVector3.cross(HumanLassoData.UP, axis),
+    ).rotation;
+  }
   const gripToLoop: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     HumanHand.offset(context.body, "right", "grip").point,
     tool.tip,
@@ -172,12 +198,13 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const duration: number = caught + turns * HumanLassoData.SWING.turn + 0.5;
 
   // The throw: from the circle toward where the target's contact will be at the catch, read in the carrier's frame at the release.
-  const target = (film: number): IAutoMovieVector3 =>
-    HumanMountedFrame.contact(
+  function target(film: number): IAutoMovieVector3 {
+    return HumanMountedFrame.contact(
       context.prop(params.target.subject),
       params.target.contact,
       film,
     );
+  }
   const at: IAutoMovieVector3 = target(context.start + caught);
   const released: IAutoMovieRigidTransform = carrier(context.start + release);
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -189,7 +216,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       centre,
     ),
   );
-  const level: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ ...toward, y: 0 });
+  const level: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    ...toward,
+    y: 0,
+  });
   const thrown: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     centre,
     AutoMovieEngineVector3.scale(toward, HumanLassoData.SWING.radius),
@@ -198,7 +228,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     released.position,
     AutoMovieEngineQuaternion.rotateVector(
       released.rotation,
-      AutoMovieEngineVector3.add(thrown, AutoMovieEngineQuaternion.rotateVector(attitude(level), gripToLoop)),
+      AutoMovieEngineVector3.add(
+        thrown,
+        AutoMovieEngineQuaternion.rotateVector(attitude(level), gripToLoop),
+      ),
     ),
   );
   const distance: number = AutoMovieEngineVector3.distance(out, at);
@@ -207,7 +240,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       kind: "reach",
       axis: "target",
       value: distance,
-      feasible: { kind: "range", minimum: 0, maximum: HumanLassoData.REACH, unit: "m" },
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: HumanLassoData.REACH,
+        unit: "m",
+      },
       reason: `the target lies ${distance.toFixed(3)} m from the release, beyond a loop's ${HumanLassoData.REACH} m`,
       fix: "ride closer to the animal before the throw",
     });
@@ -219,18 +257,24 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   };
 
   // The wrist at the circle's front until the swing begins, round the circle, then reaching out to the throw's point.
-  const circled = (t: number): IAutoMovieVector3 => {
+  function circled(t: number): IAutoMovieVector3 {
     const angle: number = (2 * Math.PI * (t - phase0)) / period;
     return AutoMovieEngineVector3.add(
       centre,
       AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(forward, HumanLassoData.SWING.radius * Math.cos(angle)),
-        AutoMovieEngineVector3.scale(left, HumanLassoData.SWING.radius * Math.sin(angle)),
+        AutoMovieEngineVector3.scale(
+          forward,
+          HumanLassoData.SWING.radius * Math.cos(angle),
+        ),
+        AutoMovieEngineVector3.scale(
+          left,
+          HumanLassoData.SWING.radius * Math.sin(angle),
+        ),
       ),
     );
-  };
-  const wrist = (t: number): IAutoMovieVector3 =>
-    t <= phase0
+  }
+  function wrist(t: number): IAutoMovieVector3 {
+    return t <= phase0
       ? arrival
       : t <= reach
         ? circled(t)
@@ -239,6 +283,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             thrown,
             Math.min(1, (t - reach) / HumanLassoData.SWING.throw),
           );
+  }
   const windows: IAutoMovieMotionHumanContactWindow[] = StrikingHeld.grips(
     tool,
   ).map(
@@ -314,7 +359,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
           ),
         );
         const angle: number =
-          2 * Math.PI * Math.min(turns, Math.max(0, t - caught) / HumanLassoData.SWING.turn);
+          2 *
+          Math.PI *
+          Math.min(turns, Math.max(0, t - caught) / HumanLassoData.SWING.turn);
         const wrap: IAutoMovieVector3 = AutoMovieEngineVector3.add(horn, {
           x: HumanLassoData.SWING.wrap * Math.cos(angle),
           y: 0.02,
@@ -325,7 +372,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             ? AutoMovieEngineVector3.lerp(
                 thrown,
                 wrap,
-                AutoMovieEngineMotionSampling.minimumJerkShare((t - release) / flight),
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (t - release) / flight,
+                ),
               )
             : wrap;
       }
@@ -345,11 +394,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   };
   // The swinging arm is laid as a planned course on the wrist's circle, paced at the swing's own peak speed: the wrist's, or a hand point's a hand's length out as the hand turns once a turn of the circle; the reach into the swing, the swing held to the release; after it the plan's own goal carries the arm on from the throw to the horn and round it.
   let peak: number =
-    (2 * Math.PI * (HumanLassoData.SWING.radius + context.body.measure.hand)) / period;
+    (2 * Math.PI * (HumanLassoData.SWING.radius + context.body.measure.hand)) /
+    period;
   for (let k: number = 1; k <= 64; ++k) {
     const a: number = (release * (k - 1)) / 64;
     const b: number = (release * k) / 64;
-    peak = Math.max(peak, AutoMovieEngineVector3.distance(wrist(b), wrist(a)) / (b - a));
+    peak = Math.max(
+      peak,
+      AutoMovieEngineVector3.distance(wrist(b), wrist(a)) / (b - a),
+    );
   }
   return HumanMountedFrame.coursed(
     goals,

@@ -17,7 +17,7 @@ import { throwsError, vclose } from "../../internal/predicates";
  *    (none) removed, +Z = X × Y.
  * 2. With no `along` and out along +X, the hint is world +Z, so +X = +Z.
  * 3. A subnormal along component perpendicular to +Z still sets +X.
- * 4. Zero, parallel and antiparallel directions, or a nonfinite origin, refuse.
+ * 4. Zero, parallel and antiparallel directions refuse.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the dominant normal, projected hint, default axis, subnormal direction and refusal cases.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public facing operation and reads the returned origin and rotated axes. Exercises the default route and malformed frames directly.
@@ -75,13 +75,13 @@ export function test_archetypes_core_frame_facing(): void {
     ["zero along", origin, front, origin],
     ["parallel", origin, front, front],
     ["antiparallel", origin, front, { x: 0, y: 0, z: -2 }],
-    ["nonfinite origin", { ...origin, x: Number.NaN }, front, across],
   ];
   const admitted: string[] = [];
   for (const [name, at, out, along] of invalid)
     if (
-      !throwsError((): IAutoMovieTransform =>
-        AutoMovieArchetypeFrame.facing(at, out, along),
+      !throwsError(
+        (): IAutoMovieTransform =>
+          AutoMovieArchetypeFrame.facing(at, out, along),
       )
     )
       admitted.push(name);

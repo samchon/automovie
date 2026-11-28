@@ -13,6 +13,8 @@ import { AutoMovieEngineLoftRelief } from "./AutoMovieEngineLoftRelief";
  * shift and phase-turn evaluation remain owned by AutoMovieEngineLoftRelief.
  */
 export namespace AutoMovieEngineLoftReliefCompose {
+  export type IPhaseValue = Pick<IAutoMovieLoftSurfaceJet, "p" | "t">;
+
   /**
    * Add relief values to a fresh Point0; collapsed selects the existing pole
    * refusal.
@@ -40,7 +42,7 @@ export namespace AutoMovieEngineLoftReliefCompose {
 
   /** Add relief value/phase data to fresh p/t vectors without station2. */
   export function phase(
-    value: { p: V; t: V },
+    value: IPhaseValue,
     reliefs: readonly IAutoMovieLoftRelief[],
     s: number,
     t: number,
@@ -74,7 +76,10 @@ export namespace AutoMovieEngineLoftReliefCompose {
     for (const relief of reliefs) {
       const h: number[] = AutoMovieEngineLoftRelief.jet(relief, s, t);
       if (h.every((x: number): boolean => x === 0)) continue;
-      const [e, e1, e2]: [V, V, V] = AutoMovieEngineLoftRelief.direction(relief, t);
+      const [e, e1, e2]: [V, V, V] = AutoMovieEngineLoftRelief.direction(
+        relief,
+        t,
+      );
       value.p = sum(value.p, scale(e, h[0]!));
       value.s = sum(value.s, scale(e, h[1]!));
       value.t = sum(sum(value.t, scale(e, h[2]!)), scale(e1, h[0]!));

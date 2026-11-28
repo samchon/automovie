@@ -2,7 +2,12 @@ import type { IAutoMovieCaptureResolution } from "@automovie/interface";
 import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-/** Object paths of a small scene, then the paths of the marks it draws, in scene order. */
+import { resolveCapturePatterns } from "../../../../packages/render/src/capture/internal/resolveCapturePatterns";
+
+/**
+ * Object paths of a small scene, then the paths of the marks it draws, in scene
+ * order.
+ */
 const PATHS: readonly string[] = [
   "hero",
   "hero/arm",
@@ -14,33 +19,37 @@ const PATHS: readonly string[] = [
 ];
 
 /**
- * A drawn cell's record lists what each of its patterns resolved to, so a reader confirms every selection, label, colour and focus matched what was meant without reading geometry.
+ * A drawn cell's record lists what each of its patterns resolved to, so a
+ * reader confirms every selection, label, colour and focus matched what was
+ * meant without reading geometry.
  *
  * Scenarios:
  *
- * 1. `parts=hero/arm,lamp`, `hide=hero/torso`, `label=hand`, `color=hero=ff8800` and the view `front@focus=hero/torso` resolve in that order, each to its topmost matched paths with the count of every matched path; a mark path under a matched object is counted, not listed.
- * 2. A pattern that matches nothing is listed with no path and a count of zero, so the record shows it.
+ * 1. `parts=hero/arm,lamp`, `hide=hero/torso`, `label=hand`, `color=hero=ff8800`
+ *    and the view `front@focus=hero/torso` resolve in that order, each to its
+ *    topmost matched paths with the count of every matched path; a mark path
+ *    under a matched object is counted, not listed.
+ * 2. A pattern that matches nothing is listed with no path and a count of zero, so
+ *    the record shows it.
  * 3. A request with no pattern and a view without a focus resolve to nothing.
- * 4. `parts=**` over the scene lists only the two topmost paths, `hero` and `lamp`, with all six distinct paths counted, so a broad pattern costs one entry per subtree rather than one per object.
+ * 4. `parts=**` over the scene lists only the two topmost paths, `hero` and
+ *    `lamp`, with all six distinct paths counted, so a broad pattern costs one
+ *    entry per subtree rather than one per object.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Resolves requests parsed by the public grammar against a hand-made path list and reads roles, patterns, listed paths and counts; a resolver that listed every descendant, dropped an empty match, matched by another rule than the inspection's or reordered the roles fails.
  * @evidence contracts/development/testing.md#independent-expectations The matches follow the documented path grammar worked by hand: a pattern with `/` is anchored and takes its subtree, a bare name matches any name on the path; the repeated `hero/arm` counts once.
  * @evidence contracts/development/common.md#meaningful-documentation A hand-authored object list checks anchored and bare patterns, all inspection roles, descendant counts, empty matches, and subtree collapse for the broad pattern.
  */
 export function test_capture_pattern_resolution(): void {
-  const resolve: (
-    text: string,
-    view: string,
-  ) => IAutoMovieCaptureResolution[] = (
-    text: string,
-    view: string,
-  ): IAutoMovieCaptureResolution[] =>
-    AutoMovieRenderCapture.resolvePatterns({
+  function resolve(text: string, view: string): IAutoMovieCaptureResolution[] {
+    return resolveCapturePatterns({
       paths: PATHS,
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text))
-        .inspection,
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ).inspection,
       view,
     });
+  }
 
   // 1. Every role, in order.
   TestValidator.equals(

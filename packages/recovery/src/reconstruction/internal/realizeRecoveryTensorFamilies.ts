@@ -59,7 +59,7 @@ export function realizeRecoveryTensorFamilies(
         b: (typeof family.replacedGroups)[number],
       ): number => a.interval - b.interval,
     );
-    let previous: { interval: number; after: number } | undefined;
+    let previous: IRealizeRecoveryTensorFamiliesPrevious | undefined;
     for (const address of family.replacedGroups) {
       const group:
         | IAutoMovieContourLoft64.IInterval["groups"][number]
@@ -183,9 +183,8 @@ export function realizeRecoveryTensorFamilies(
     construction: IAutoMovieRecoveryTensorRealization["construction"] = [];
   const reports: IAutoMovieRecoveryTensorRealization["reports"] = [];
   for (const family of bundle.tensorFamilies ?? []) {
-    const generated: IAutoMovieRecoveryAtlasGeneration = AutoMovieEngineGeometry.realizeBicubicAtlas64(
-      family.geometry,
-    );
+    const generated: IAutoMovieRecoveryAtlasGeneration =
+      AutoMovieEngineGeometry.realizeBicubicAtlas64(family.geometry);
     if (generated.mesh.indices!.length)
       parts.push({
         id: family.id,
@@ -238,4 +237,9 @@ export function realizeRecoveryTensorFamilies(
         }
   }
   return { parts, construction, replacements, reports };
+}
+
+interface IRealizeRecoveryTensorFamiliesPrevious {
+  interval: number;
+  after: number;
 }

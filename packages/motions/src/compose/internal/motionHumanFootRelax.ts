@@ -1,4 +1,8 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -60,7 +64,9 @@ export function motionHumanFootRelax(
   // the passive dorsal range; a pointed foot is left as it is.
   if (!grounded) {
     const most: number =
-      AutoMovieEngineAnkleDorsiflexion.unloaded - walkLeg.ANKLE - lean(hip, placement.ankle);
+      AutoMovieEngineAnkleDorsiflexion.unloaded -
+      walkLeg.ANKLE -
+      lean(hip, placement.ankle);
     return direction.pitch <= most
       ? placement
       : {
@@ -85,17 +91,13 @@ export function motionHumanFootRelax(
   let foot: IAutoMovieMotionHumanFoot.IPlacement = placement;
   let pitch: number = direction.pitch;
   let roll: number = asked;
-  for (
-    let pass: number = 0;
-    pass < motionHumanFootRelax.PASSES;
-    pass++
-  ) {
+  for (let pass: number = 0; pass < motionHumanFootRelax.PASSES; pass++) {
     const excess: number = lean(hip, foot.ankle) + pitch - limit;
     // A shank leaning sideways past the ankle's roll rolls the foot onto
     // the forefoot's edge about the same pivot, as a foot rolls onto the
     // ball's edge; within the range the foot keeps the roll asked.
     const over: number = sideways(hip, foot.ankle, direction.heading, asked);
-    if (!(excess > 1e-6) && !(Math.abs(over) > 1e-6)) break;
+    if (excess <= 1e-6 && Math.abs(over) <= 1e-6) break;
     if (excess > 1e-6) pitch -= excess;
     roll = asked + over;
     // A foot that bears on an edge the law names (`HumanFoot.edge`), the
@@ -104,7 +106,9 @@ export function motionHumanFootRelax(
     foot = HumanFoot.pivot(
       body,
       side,
-      edge ?? pivot,
+      edge === undefined
+        ? { type: "socket", socket: pivot }
+        : { type: "offset", offset: edge },
       edge === undefined
         ? forefoot
         : AutoMovieEngineVector3.add(
@@ -185,7 +189,7 @@ function sideways(
   const across: number =
     (hip.x - ankle.x) * Math.cos(yaw) - (hip.z - ankle.z) * Math.sin(yaw);
   const up: number = hip.y - ankle.y;
-  if (!(up > 1e-9)) return 0;
+  if (up <= 1e-9) return 0;
   // A shank leaning toward +X asks the foot's -X border up: the roll that
   // lays the sole square to the shank is minus the lean.
   const square: number = -(Math.atan2(across, up) * 180) / Math.PI;

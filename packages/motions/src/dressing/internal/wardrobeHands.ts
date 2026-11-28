@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -163,12 +167,10 @@ export namespace wardrobeHands {
   ): IAutoMovieRigidTransform {
     const f: IAutoMovieRigidTransform = frame(aperture);
     if (
-      !(
-        aperture.height !== undefined &&
-        aperture.width !== undefined &&
-        aperture.height > 0 &&
-        aperture.width > 0
-      )
+      aperture.height === undefined ||
+      aperture.width === undefined ||
+      aperture.height <= 0 ||
+      aperture.width <= 0
     )
       throw refusal(
         "opening",
@@ -189,7 +191,9 @@ export namespace wardrobeHands {
     to: IAutoMovieRigidTransform,
     fraction: number,
   ): IAutoMovieRigidTransform {
-    const u: number = AutoMovieEngineMotionSampling.minimumJerk(Math.min(1, Math.max(0, fraction))).s;
+    const u: number = AutoMovieEngineMotionSampling.minimumJerk(
+      Math.min(1, Math.max(0, fraction)),
+    ).s;
     return {
       position: AutoMovieEngineVector3.lerp(from.position, to.position, u),
       rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, u),
@@ -242,11 +246,12 @@ export namespace wardrobeHands {
     seconds: number,
   ) => IAutoMovieMotionHumanPosture {
     const site: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
-    const wrist = (target: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
+    function wrist(target: IAutoMovieRigidTransform): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
         target.position,
         AutoMovieEngineQuaternion.rotateVector(target.rotation, site),
       );
+    }
     const elbow: (seconds: number) => IAutoMovieVector3 = prepareHumanElbowPath(
       duration,
       knots,
@@ -287,7 +292,10 @@ export namespace wardrobeHands {
     from: IAutoMovieRigidTransform,
     delta: IAutoMovieVector3,
   ): IAutoMovieRigidTransform {
-    return { ...from, position: AutoMovieEngineVector3.add(from.position, delta) };
+    return {
+      ...from,
+      position: AutoMovieEngineVector3.add(from.position, delta),
+    };
   }
 
   /*
@@ -373,8 +381,11 @@ export namespace wardrobeHands {
     tolerance: number,
   ): void {
     const shown: IAutoMovieRigidTransform = grip(context.body, posture, side);
-    const miss: number = AutoMovieEngineVector3.distance(shown.position, expected.position);
-    if (!(miss <= tolerance))
+    const miss: number = AutoMovieEngineVector3.distance(
+      shown.position,
+      expected.position,
+    );
+    if (miss > tolerance)
       throw refusal(
         "reach",
         miss,
@@ -391,9 +402,12 @@ export namespace wardrobeHands {
   ): number {
     return Math.max(
       0.23,
-      motionHumanTiming(AutoMovieEngineVector3.distance(a.position, b.position), {
-        solid: false,
-      }),
+      motionHumanTiming(
+        AutoMovieEngineVector3.distance(a.position, b.position),
+        {
+          solid: false,
+        },
+      ),
     );
   }
 
@@ -412,11 +426,9 @@ export namespace wardrobeHands {
     const model: IAutoMovieRigidTransform = reader.frame(context.start - 1e-6);
     const slider: IAutoMovieAffordance = site(reader.prop, "zip", "slider");
     if (
-      !(
-        slider.travel !== undefined &&
-        slider.travel > 0 &&
-        (slider.parts?.length ?? 0) > 0
-      )
+      slider.travel === undefined ||
+      slider.travel <= 0 ||
+      (slider.parts?.length ?? 0) <= 0
     )
       throw refusal(
         "opening",
@@ -430,16 +442,22 @@ export namespace wardrobeHands {
       model,
       frame(slider),
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(at.rotation, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(at.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      at.rotation,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      at.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     const hand: IAutoMovieRigidTransform = grip(body, entry.posture, side);
     const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       at.position,
@@ -476,12 +494,13 @@ export namespace wardrobeHands {
     const slide: number = duration(start, end);
     const closed: number = take + slide;
     const total: number = closed + duration(end, hand);
-    const goal = (seconds: number): IAutoMovieRigidTransform =>
-      seconds <= take
+    function goal(seconds: number): IAutoMovieRigidTransform {
+      return seconds <= take
         ? path(hand, start, seconds / take)
         : seconds <= closed
           ? path(start, end, (seconds - take) / slide)
           : path(end, hand, (seconds - closed) / (total - closed));
+    }
     const prepared: ReturnType<typeof prepareArm> = prepareArm(
       body,
       () => entry.posture,
@@ -490,8 +509,9 @@ export namespace wardrobeHands {
       total,
       [take, closed],
     );
-    const posture = (seconds: number): IAutoMovieMotionHumanPosture =>
-      prepared(entry.posture, seconds);
+    function posture(seconds: number): IAutoMovieMotionHumanPosture {
+      return prepared(entry.posture, seconds);
+    }
     verify(context, posture(take), side, start, MISS);
     verify(context, posture(closed), side, end, MISS);
     const support: IAutoMovieMotionHumanActionPlan =
@@ -521,7 +541,9 @@ export namespace wardrobeHands {
                 limit,
                 base +
                   (terminal - base) *
-                    AutoMovieEngineMotionSampling.minimumJerkShare((seconds - take) / slide),
+                    AutoMovieEngineMotionSampling.minimumJerkShare(
+                      (seconds - take) / slide,
+                    ),
               ),
             ),
         },
@@ -562,7 +584,7 @@ export namespace wardrobeHands {
       }
       if (best < MISS / 2) break;
     }
-    if (!(best <= MISS)) throw refusal("reach", best, reason);
+    if (best > MISS) throw refusal("reach", best, reason);
     return answer;
   }
 }

@@ -33,7 +33,11 @@ export interface IAutoMovieBuiltFloatingBody {
    * named body is the one that part belongs to. A body that is only a stated
    * point, or a population, counts as its one box.
    */
-  below: {
+  below: IAutoMovieBuiltFloatingBody.IBelow | null;
+}
+
+export namespace IAutoMovieBuiltFloatingBody {
+  export type IBelow = {
     /** The body owning the highest part under this one. */
     body: IAutoMovieBuiltPlacementBodyLocator;
 
@@ -43,5 +47,5 @@ export interface IAutoMovieBuiltFloatingBody {
      * counted as borne instead.
      */
     clearance: number;
-  } | null;
+  };
 }

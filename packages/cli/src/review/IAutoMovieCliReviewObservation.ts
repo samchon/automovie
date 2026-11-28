@@ -31,12 +31,31 @@ export interface IAutoMovieCliReviewObservation {
    * The selected film time in seconds, or half-open interval when to is
    * present.
    */
-  requested: { from: number; to: number | null };
+  requested: IAutoMovieCliReviewObservation.IRequested;
   /**
    * Native decoded coverage proven by the published report, or null when
    * unavailable.
    */
-  observed: {
+  observed: IAutoMovieCliReviewObservation.IObserved | null;
+  /** A reason when native coverage could not be established. */
+  unavailable: string | null;
+  /** The single source occurrence or why it could not be assigned. */
+  cut: IResolvedReviewCut | IUnassignedReviewCut;
+  /** Production-relative receipt of the earlier mark when explicitly rebound. */
+  previous: string | null;
+}
+
+export namespace IAutoMovieCliReviewObservation {
+  /** A requested film second, or a half-open film-second interval. */
+  export interface IRequested {
+    /** The selected second, or the interval's inclusive start. */
+    from: number;
+    /** The interval's exclusive end, or null for a single second. */
+    to: number | null;
+  }
+
+  /** Decoded frames of the published file that intersect the request. */
+  export interface IObserved {
     /** First frame intersecting the request, counted from zero. */
     firstFrame: number;
     /** Frame index just after the final frame intersecting the request. */
@@ -47,24 +66,17 @@ export interface IAutoMovieCliReviewObservation {
     start: IAutoMovieDeliveryContentAudit.ITimestamp;
     /** Native exclusive end of the final frame. */
     end: IAutoMovieDeliveryContentAudit.ITimestamp;
-  } | null;
-  /** A reason when native coverage could not be established. */
-  unavailable: string | null;
-  /** The single source occurrence or why it could not be assigned. */
-  cut:
-    | IResolvedReviewCut
-    | IUnassignedReviewCut;
-  /** Production-relative receipt of the earlier mark when explicitly rebound. */
-  previous: string | null;
+  }
 }
 
 interface IResolvedReviewCut {
-  state: "resolved";
+  success: true;
   entry: number;
   shot: string;
 }
 
 interface IUnassignedReviewCut {
-  state: "ambiguous" | "unavailable";
+  success: false;
+  type: "ambiguous" | "unavailable";
   reason: string;
 }

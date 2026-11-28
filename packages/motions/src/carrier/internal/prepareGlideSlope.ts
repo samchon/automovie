@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -19,15 +23,15 @@ export function prepareGlideSlope(
   subject: string,
   expected: IAutoMovieQuaternion,
 ): prepareGlideSlope.ISlope {
-  const refuse = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "slope",
       value: subject,
       reason,
-      fix: "stage both boots on a finite deck whose grade matches the glide",
+      fix: "stage both boots on a deck whose grade matches the glide",
     });
-  };
+  }
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const faces: IAutoMovieAffordance[] = (read.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
@@ -43,45 +47,57 @@ export function prepareGlideSlope(
     read.prop.motion !== undefined ||
     read.prop.hasArticulations === true
   )
-    return refuse(`${subject} needs one fixed, finite bearing surface`);
+    return refuse(`${subject} needs one fixed bearing surface`);
   const face: HumanMaterialContact.IFace | undefined =
     HumanMaterialContact.prepare(read, named.id, context.start)?.at(
       context.start,
     );
   if (face === undefined)
-    return refuse(`${subject} has no finite face at ${named.id}`);
+    return refuse(`${subject} has no face at ${named.id}`);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
     UP,
   );
-  if (AutoMovieEngineVector3.dot(normal, AutoMovieEngineQuaternion.rotateVector(expected, UP)) < NORMAL)
+  if (
+    AutoMovieEngineVector3.dot(
+      normal,
+      AutoMovieEngineQuaternion.rotateVector(expected, UP),
+    ) < NORMAL
+  )
     return refuse(
       `${subject}/${named.id} does not match the authored grade and heading`,
     );
-  const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(expected, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    expected,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(normal, heading),
   );
   const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.cross(right, normal);
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
-    right,
-    normal,
-    ahead,
-  );
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieEngineMath.quaternionFromBasis(right, normal, ahead);
   const bounds: prepareGlideSlope.IEdge[] = face.outline.map(
     (a: IAutoMovieVector3, index: number): prepareGlideSlope.IEdge => {
       const b: IAutoMovieVector3 =
         face.outline[(index + 1) % face.outline.length]!;
       const x: number = a.z - b.z;
       const z: number = b.x - a.x;
-      const local: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ x, y: 0, z });
+      const local: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+        x,
+        y: 0,
+        z,
+      });
       const oriented: number[] = face.outline.map(
         (point: IAutoMovieVector3): number =>
-          AutoMovieEngineVector3.dot(local, AutoMovieEngineVector3.subtract(point, a)),
+          AutoMovieEngineVector3.dot(
+            local,
+            AutoMovieEngineVector3.subtract(point, a),
+          ),
       );
       const positive: boolean = oriented.every(
         (value: number): boolean => value >= -1e-9,
@@ -131,10 +147,13 @@ export function prepareGlideSlope(
           const radial: number = local.x - 1 / curvature;
           const cos: number = x * radial + z * local.z;
           const sin: number = x * local.z - z * radial;
-          const signed = (angle: number): number =>
-            from +
-            cos * (-2 * Math.sin(angle / 2) ** 2) +
-            sin * Math.sin(angle);
+          function signed(angle: number): number {
+            return (
+              from +
+              cos * (-2 * Math.sin(angle / 2) ** 2) +
+              sin * Math.sin(angle)
+            );
+          }
           minimum = Math.min(from, signed(turn));
           const extremum: number = Math.atan2(sin, cos);
           for (let half: number = -2; half <= 2; ++half) {
@@ -145,7 +164,7 @@ export function prepareGlideSlope(
         }
         if (minimum < -1e-8)
           return refuse(
-            `a sole's path leaves the finite surface ${subject}/${named.id}`,
+            `a sole's path leaves the surface ${subject}/${named.id}`,
           );
       }
     },

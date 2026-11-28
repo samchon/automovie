@@ -89,6 +89,7 @@ export function compileImpactEffects(
       );
       const zone: string = `contact:${receipt.id}`;
       return materializeCompiledEffects({
+        type: "film",
         world: {
           effectRecipes: [recipe],
           effectZones: [

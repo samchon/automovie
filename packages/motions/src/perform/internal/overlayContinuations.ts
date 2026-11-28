@@ -7,6 +7,7 @@ import type {
 
 import { orderHumanLimbs } from "../../posture/internal/orderHumanLimbs";
 import { HumanSegmentPose } from "./HumanSegmentPose";
+import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
 
 /*
  * The matching nearby fits for an overlay leaf tag, or the final contacts
@@ -18,7 +19,7 @@ import { HumanSegmentPose } from "./HumanSegmentPose";
  */
 export function overlayContinuations(
   limbs: IAutoMovieMotionHumanPosture["limbs"],
-  near: HumanSegmentPose.INear | undefined,
+  near: HumanSegmentPoseSeeds.INear | undefined,
   tag?: string,
 ): IAutoMovieMotionHumanResolveHumanPosture.INear | undefined {
   const ordered: AutoMovieHumanLimb[] = orderHumanLimbs(limbs);

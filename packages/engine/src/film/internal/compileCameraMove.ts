@@ -10,9 +10,9 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { ease } from "../../motion/internal/ease";
-import { canonicalProductionFrameRate } from "./canonicalProductionFrameRate";
 import { AutoMovieEngineFramingAimFraction } from "../AutoMovieEngineFramingAimFraction";
 import { AutoMovieEngineFramingHeightFraction } from "../AutoMovieEngineFramingHeightFraction";
+import { canonicalProductionFrameRate } from "./canonicalProductionFrameRate";
 import { lookRotation } from "./lookRotation";
 
 /*
@@ -139,11 +139,7 @@ export function compileCameraMove(
 
   // The previous entry's span and framing; its last key is the pose the
   // camera reached when it ends.
-  let previous: {
-    t0: number;
-    t1: number;
-    framing: IAutoMovieCameraFrameEntry["action"]["framing"];
-  } | null = null;
+  let previous: ICompileCameraMovePrevious | null = null;
   entries.forEach((entry: IAutoMovieCameraFrameEntry, i: number): void => {
     const { action, subject }: IAutoMovieCameraFrameEntry = entry;
     const t0: number = action.start;
@@ -196,7 +192,8 @@ export function compileCameraMove(
 
     // A figure binds on height and a mass on width; `radius` is absent or zero
     // for a single body, which leaves the vertical fit alone.
-    const fraction: number = AutoMovieEngineFramingHeightFraction[action.framing];
+    const fraction: number =
+      AutoMovieEngineFramingHeightFraction[action.framing];
     const width: number = (subject.radius ?? 0) * 2;
     const distance: number = Math.max(
       (subject.height * fraction) / 2 / halfY,
@@ -209,8 +206,11 @@ export function compileCameraMove(
     // keeps the reached distance unless its framing differs from the previous
     // entry's, an authored re-frame that steps to its own framed distance.
     const toReached: IAutoMovieVector3 | null =
-      reached === null ? null : AutoMovieEngineVector3.subtract(reached.pos, aim0);
-    const reach: number = toReached === null ? 0 : AutoMovieEngineVector3.length(toReached);
+      reached === null
+        ? null
+        : AutoMovieEngineVector3.subtract(reached.pos, aim0);
+    const reach: number =
+      toReached === null ? 0 : AutoMovieEngineVector3.length(toReached);
     const continues: boolean = reach >= SAME_INSTANT;
     const holds: boolean =
       action.move === "static" ||
@@ -254,7 +254,11 @@ export function compileCameraMove(
         AutoMovieEngineVector3.scale(bearing, d),
       );
       const target: IAutoMovieVector3 = aimBase === base ? aim : aimOf(aimBase);
-      return { t: 0, pos, rot: lookRotation(AutoMovieEngineVector3.subtract(target, pos)) };
+      return {
+        t: 0,
+        pos,
+        rot: lookRotation(AutoMovieEngineVector3.subtract(target, pos)),
+      };
     }
 
     /*
@@ -298,11 +302,15 @@ export function compileCameraMove(
       }
       case "orbit": {
         for (const t of frameKeyTimes(t0, t1, rate)) {
-          const swing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-            UP,
-            ORBIT_DEGREES * eased(t),
+          const swing: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              UP,
+              ORBIT_DEGREES * eased(t),
+            );
+          const u: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+            swing,
+            bearing,
           );
-          const u: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(swing, bearing);
           const pos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             aim0,
             AutoMovieEngineVector3.scale(u, distanceAt(t)),
@@ -319,7 +327,10 @@ export function compileCameraMove(
           const aim: IAutoMovieVector3 = aimOf(base);
           const pos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             framedAt(base, distanceAt(t)).pos,
-            AutoMovieEngineVector3.scale(screenLeft, distance * TRUCK_DISTANCE * eased(t)),
+            AutoMovieEngineVector3.scale(
+              screenLeft,
+              distance * TRUCK_DISTANCE * eased(t),
+            ),
           );
           key(t, pos, lookRotation(AutoMovieEngineVector3.subtract(aim, pos)));
         }
@@ -478,8 +489,9 @@ function samePose(
     key.rot.z * rot.z +
     key.rot.w * rot.w;
   return (
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(key.pos, pos)) < 1e-9 &&
-    Math.abs(dot) > 1 - 1e-12
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(key.pos, pos),
+    ) < 1e-9 && Math.abs(dot) > 1 - 1e-12
   );
 }
 
@@ -499,7 +511,7 @@ function frameKeyTimes(
   rate: IAutoMovieProductionFrameRate,
 ): number[] {
   const times: number[] = [t0];
-  if (!(t1 > t0)) return times;
+  if (t1 <= t0) return times;
   const first: number = Math.floor((t0 * rate.numerator) / rate.denominator);
   const last: number = Math.ceil((t1 * rate.numerator) / rate.denominator);
   for (let k: number = first; k <= last; ++k) {
@@ -508,4 +520,10 @@ function frameKeyTimes(
   }
   times.push(t1);
   return times;
+}
+
+interface ICompileCameraMovePrevious {
+  t0: number;
+  t1: number;
+  framing: IAutoMovieCameraFrameEntry["action"]["framing"];
 }

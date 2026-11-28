@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMattress } from "../AutoMovieArchetypeMattress";
-import type { AutoMovieArchetype } from "../../core/index";
 import { BedConstruction } from "./BedConstruction";
-
 
 /*
  * A loose mattress set directly on its floor with a lying surface and side
@@ -16,6 +15,9 @@ import { BedConstruction } from "./BedConstruction";
 export function createMattress(
   params: AutoMovieArchetypeMattress.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeMattress.Affordance, AutoMovieArchetypeMattress.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeMattress.Affordance,
+  AutoMovieArchetypeMattress.Dimension
+> {
   return BedConstruction.platform("mattress", params, seed);
 }

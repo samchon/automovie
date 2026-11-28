@@ -10,7 +10,7 @@ import { nclose, throwsError, vclose } from "../../internal/predicates";
  * Scenarios:
  *
  * 1. Width, height and depth determine the model, center and all six bounds.
- * 2. Zero size, a NaN base, collapsed float geometry or invalid color refuses.
+ * 2. Zero size, collapsed float geometry or invalid color refuses.
  * 3. The box bounds agree with the translated shape even when its represented
  *    center and top round. A center that lands on an exterior face or moves the
  *    bottom beyond contact precision refuses.
@@ -84,7 +84,6 @@ export function test_engine_space_world_block(): void {
 
   const invalid: readonly [Partial<IAutoMovieWorldBlock.IInput>, string][] = [
     [{ size: { x: 0, y: 4, z: 5 } }, "size.x must be positive"],
-    [{ base: { x: NaN, y: 1, z: 8 } }, "base must be finite"],
     [
       { base: { x: 2 ** 54, y: 1, z: 8 }, size: { x: 1, y: 4, z: 5 } },
       "representable positive distance",

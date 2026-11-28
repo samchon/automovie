@@ -1,6 +1,6 @@
 import type {
   IAutoMovieRecoveryChartBatch,
-  IAutoMovieRecoveryChartBoundaryChordsRefinementOperation,
+  IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartSurface,
 } from "@automovie/interface";
@@ -21,7 +21,7 @@ import { RecoveryChartBoundaryNetwork as N } from "./RecoveryChartBoundaryNetwor
 export function* RecoveryChartBatch(
   input: IAutoMovieRecoveryChartBatch.IInput,
 ): Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> {
-  let network: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation>,
+  let network: IAutoMovieRecoveryChartBoundaryNetwork.IResult,
     sharedBoundaryQualified: boolean = true;
   try {
     network = N({ charts: input.charts, owner: input.owner });
@@ -36,11 +36,10 @@ export function* RecoveryChartBatch(
     };
     for (const prepared of input.charts)
       try {
-        const independent: ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation> =
-          N({
-            charts: [prepared],
-            owner: input.owner,
-          });
+        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = N({
+          charts: [prepared],
+          owner: input.owner,
+        });
         network.charts.push(...independent.charts);
         network.maximumPointChangeMm = Math.max(
           network.maximumPointChangeMm,
@@ -49,6 +48,7 @@ export function* RecoveryChartBatch(
         network.diagnostics.push(...independent.diagnostics);
       } catch (error: unknown) {
         yield {
+          success: false,
           type: "boundary-network-refused",
           name: prepared.name,
           chart: null,
@@ -62,14 +62,14 @@ export function* RecoveryChartBatch(
   }
   for (const chart of network.charts)
     try {
-      const refined: ReturnType<IAutoMovieRecoveryChartBoundaryChordsRefinementOperation.Operation> =
+      const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
         R({
           verticesMm: chart.verticesMm,
           triangles: chart.triangles,
           vertexKeys: chart.physicalKeys,
           sides: chart.sides,
         });
-      const fit: ReturnType<IAutoMovieRecoveryChartSurface.Fit> = F.fit({
+      const fit: IAutoMovieRecoveryChartSurface.IFitResult = F.fit({
         ...input.fit,
         name: chart.name,
         verticesMm: refined.verticesMm,
@@ -78,7 +78,7 @@ export function* RecoveryChartBatch(
         boundaries: chart.boundaries,
       });
       yield {
-        type: "fitted",
+        success: true,
         name: chart.name,
         chart: {
           ...chart,
@@ -94,6 +94,7 @@ export function* RecoveryChartBatch(
       };
     } catch (failure: unknown) {
       yield {
+        success: false,
         type: "chart-fit-refused",
         name: chart.name,
         chart,

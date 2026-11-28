@@ -18,12 +18,12 @@ import type { IAutoMovieRecoveryChartRefinementClosure } from "@automovie/interf
  * improvement and normal or source correspondence remain consumer obligations.
  */
 export function RecoveryChartRefinementClosure(
-  input: Parameters<IAutoMovieRecoveryChartRefinementClosure.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartRefinementClosure.Operation> {
+  input: IAutoMovieRecoveryChartRefinementClosure.IInput,
+): IAutoMovieRecoveryChartRefinementClosure.IResult {
   type Leaf =
-    ReturnType<IAutoMovieRecoveryChartRefinementClosure.Operation>["leaves"][number];
+    IAutoMovieRecoveryChartRefinementClosure.IResult["leaves"][number];
   type Split =
-    ReturnType<IAutoMovieRecoveryChartRefinementClosure.Operation>["splits"][number];
+    IAutoMovieRecoveryChartRefinementClosure.IResult["splits"][number];
   type Edge = { leaf: string; start: number; end: number };
   type Line = {
     axis: 0 | 1;
@@ -31,10 +31,9 @@ export function RecoveryChartRefinementClosure(
     positive: Edge[];
     negative: Edge[];
   };
-  const compare: (a: string, b: string) => number = (
-    a: string,
-    b: string,
-  ): number => (a < b ? -1 : a > b ? 1 : 0);
+  function compare(a: string, b: string): number {
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
   if (input.leaves.length === 0 || input.maxLeaves < input.leaves.length)
     throw new Error(
       "A covering private partition, split request and safe leaf budget are required",
@@ -51,7 +50,8 @@ export function RecoveryChartRefinementClosure(
       leaf.level < 0 ||
       leaf.bounds.length !== 4 ||
       !leaf.bounds.every((x: number): boolean => x >= 0 && x <= 1) ||
-      !(leaf.bounds[0] < leaf.bounds[1] && leaf.bounds[2] < leaf.bounds[3])
+      leaf.bounds[0] >= leaf.bounds[1] ||
+      leaf.bounds[2] >= leaf.bounds[3]
     )
       throw new Error(
         "Private leaves need unique names, roots, safe levels and positive unit rectangles",
@@ -64,7 +64,7 @@ export function RecoveryChartRefinementClosure(
       bounds: [leaf.bounds[0], leaf.bounds[1], leaf.bounds[2], leaf.bounds[3]],
     });
   }
-  const coverage: () => void = (): void => {
+  function coverage(): void {
     const rows: Leaf[] = [...leaves.values()];
     const ys: number[] = [
       ...new Set(
@@ -77,21 +77,20 @@ export function RecoveryChartRefinementClosure(
     const indices: Map<number, number> = new Map(
       ys.map((y: number, i: number): [number, number] => [y, i]),
     );
-    const events: { x: number; lo: number; hi: number; delta: number }[] =
-      rows.flatMap(
-        (leaf: Leaf): { x: number; lo: number; hi: number; delta: number }[] =>
-          [1, -1].map(
-            (
-              delta: number,
-              side: number,
-            ): { x: number; lo: number; hi: number; delta: number } => ({
-              x: leaf.bounds[side]!,
-              lo: indices.get(leaf.bounds[2])!,
-              hi: indices.get(leaf.bounds[3])! - 1,
-              delta,
-            }),
-          ),
-      );
+    const events: IRecoveryChartRefinementClosureEvent[] = rows.flatMap(
+      (leaf: Leaf): { x: number; lo: number; hi: number; delta: number }[] =>
+        [1, -1].map(
+          (
+            delta: number,
+            side: number,
+          ): { x: number; lo: number; hi: number; delta: number } => ({
+            x: leaf.bounds[side]!,
+            lo: indices.get(leaf.bounds[2])!,
+            hi: indices.get(leaf.bounds[3])! - 1,
+            delta,
+          }),
+        ),
+    );
     events.sort(
       (a: (typeof events)[number], b: (typeof events)[number]): number =>
         a.x - b.x,
@@ -108,21 +107,14 @@ export function RecoveryChartRefinementClosure(
     const minimum: number[] = new Array(4 * ys.length).fill(0),
       maximum: number[] = minimum.slice(),
       lazy: number[] = minimum.slice();
-    const add: (
+    function add(
       node: number,
       lo: number,
       hi: number,
       a: number,
       b: number,
       delta: number,
-    ) => void = (
-      node: number,
-      lo: number,
-      hi: number,
-      a: number,
-      b: number,
-      delta: number,
-    ): void => {
+    ): void {
       if (a <= lo && hi <= b) {
         minimum[node]! += delta;
         maximum[node]! += delta;
@@ -136,7 +128,7 @@ export function RecoveryChartRefinementClosure(
         lazy[node]! + Math.min(minimum[2 * node]!, minimum[2 * node + 1]!);
       maximum[node] =
         lazy[node]! + Math.max(maximum[2 * node]!, maximum[2 * node + 1]!);
-    };
+    }
     for (let at: number = 0; at < events.length; ) {
       const x: number = events[at]!.x;
       do {
@@ -152,21 +144,19 @@ export function RecoveryChartRefinementClosure(
           "Private rectangle coverage has a positive-area gap or overlap",
         );
     }
-  };
+  }
   coverage();
-  const split: (request: Split) => void = (request: Split): void => {
+  function split(request: Split): void {
     const parent: Leaf | undefined = leaves.get(request.leaf);
     if (!parent || (request.axis !== 0 && request.axis !== 1))
       throw new Error(
-        "A closure split requires a retained leaf, axis and finite global phase",
+        "A closure split requires a retained leaf, axis and global phase",
       );
     const lower: number = 2 * request.axis,
       upper: number = lower + 1;
     if (
-      !(
-        request.parameter > parent.bounds[lower]! &&
-        request.parameter < parent.bounds[upper]!
-      )
+      request.parameter <= parent.bounds[lower]! ||
+      request.parameter >= parent.bounds[upper]!
     )
       throw new Error("A closure split is not representably inside its leaf");
     if (leaves.size >= input.maxLeaves)
@@ -189,7 +179,7 @@ export function RecoveryChartRefinementClosure(
       });
     }
     splits.push({ ...request });
-  };
+  }
   split({ ...input.request, reason: "requested" });
   for (;;) {
     const lines: Map<string, Line> = new Map();
@@ -212,8 +202,9 @@ export function RecoveryChartRefinementClosure(
     for (const line of [...lines.values()].sort(
       (a: Line, b: Line): number => a.axis - b.axis || a.value - b.value,
     )) {
-      const order: (a: Edge, b: Edge) => number = (a: Edge, b: Edge): number =>
-        a.start - b.start || a.end - b.end || compare(a.leaf, b.leaf);
+      function order(a: Edge, b: Edge): number {
+        return a.start - b.start || a.end - b.end || compare(a.leaf, b.leaf);
+      }
       line.positive.sort(order);
       line.negative.sort(order);
       for (
@@ -264,4 +255,11 @@ export function RecoveryChartRefinementClosure(
       "Coefficient C0 constraints, field prolongation, added degrees of freedom and source correspondence require separate consumer validation",
     ],
   };
+}
+
+interface IRecoveryChartRefinementClosureEvent {
+  x: number;
+  lo: number;
+  hi: number;
+  delta: number;
 }

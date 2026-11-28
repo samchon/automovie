@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStagger,
+  IAutoMovieMotionHumanSupportFrame,
   IAutoMovieMotionTarget,
   IAutoMovieResolveBalanceOutcome,
   IAutoMovieResolveCenterOfMass,
@@ -155,7 +156,9 @@ export namespace perturb {
     const body: IAutoMovieMotionHumanBody = context.body;
     const material: IAutoMovieMotionHumanContactWindow.Support =
       HumanSupportFrame(context);
-    const frame =
+    // A prop-borne entry is read relative to the bearing frame's motion at
+    // the onset; ground and partner supports keep the world entry.
+    const frame: IAutoMovieMotionHumanSupportFrame.IFrame | undefined =
       material.kind === "prop"
         ? HumanSupportFrame.at(context, context.entry.seconds, material)
         : undefined;
@@ -226,12 +229,8 @@ export namespace perturb {
     // the landing of the step `stagger` itself takes, read from its plan.
     const swing: number = stepTime(impulse, entry.posture.yaw);
 
-    const decide: (
-      first: number,
-    ) => IAutoMovieResolveBalanceOutcome.IOutcome = (
-      first: number,
-    ): IAutoMovieResolveBalanceOutcome.IOutcome =>
-      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+    function decide(first: number): IAutoMovieResolveBalanceOutcome.IOutcome {
+      return AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
         centre,
         velocity: entry.velocity.linear,
         mass: model.mass,
@@ -243,6 +242,7 @@ export namespace perturb {
         step: swing,
         first,
       });
+    }
 
     // The absorb's bound and the velocity after the impulse do not depend on
     // the step's landing; past the absorb, the landing is the one `stagger`
@@ -325,12 +325,32 @@ export namespace perturb {
         fix: `give an impulse in the feasible range, or the outcome ${outcome.outcome}`,
       });
 
-    const carry = (
+    // Every outcome is planned on the support as it stands at the onset,
+    // then carried by the support's motion. Each contact the plan lays on the
+    // ground lies on the bearing material instead, so a fall's seat and back
+    // land support-local on a moving deck.
+    function carry(
       plan: IAutoMovieMotionHumanActionPlan,
-    ): IAutoMovieMotionHumanActionPlan =>
-      material.kind === "prop"
-        ? HumanSupportCarry.on(context, plan, material.subject, material.point)
-        : plan;
+    ): IAutoMovieMotionHumanActionPlan {
+      if (material.kind !== "prop") return plan;
+      const carried: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.on(
+        context,
+        plan,
+        material.subject,
+        material.point,
+      );
+      return {
+        ...carried,
+        contacts: carried.contacts.map(
+          (
+            contact: IAutoMovieMotionHumanContactWindow,
+          ): IAutoMovieMotionHumanContactWindow =>
+            contact.support.kind === "ground"
+              ? { ...contact, support: material }
+              : contact,
+        ),
+      };
+    }
     if (chosen === "step") {
       if (outcome.steps.length > 1)
         throw new AutoMovieMotionHumanRefusal({
@@ -352,15 +372,20 @@ export namespace perturb {
         push,
       );
       if (local.z >= -Math.abs(local.x) && Math.hypot(local.x, local.z) > 0)
-        return collapse.plan({
-          ...context,
-          params: {
-            direction: local.z >= Math.abs(local.x) ? "forward" : "sideways",
-            side: local.x >= 0 ? "left" : "right",
-            target: from,
-          },
-        });
-      return knockdown.plan({ ...context, params: { target: from } });
+        return carry(
+          collapse.plan({
+            ...context,
+            entry,
+            params: {
+              direction: local.z >= Math.abs(local.x) ? "forward" : "sideways",
+              side: local.x >= 0 ? "left" : "right",
+              target: from,
+            },
+          }),
+        );
+      return carry(
+        knockdown.plan({ ...context, entry, params: { target: from } }),
+      );
     }
     return carry(absorb(context, outcome, push));
   }
@@ -449,17 +474,15 @@ export namespace perturb {
     });
 
     // Both feet stay planted through the absorb.
-    const plant: (
-      part: AbsorbPlantPart,
-    ) => IAutoMovieMotionHumanContactWindow = (
-      part: AbsorbPlantPart2,
-    ): IAutoMovieMotionHumanContactWindow => ({
-      part,
-      kind: "plant",
-      from: 0,
-      to: 1,
-      support: { kind: "ground" },
-    });
+    function plant(part: AbsorbPlantPart): IAutoMovieMotionHumanContactWindow {
+      return {
+        part,
+        kind: "plant",
+        from: 0,
+        to: 1,
+        support: { kind: "ground" },
+      };
+    }
     return {
       ...composed,
       contacts: [plant("leftFoot"), plant("rightFoot")],
@@ -481,11 +504,6 @@ export namespace perturb {
     return tau;
   })();
 }
-
-/*
- * The alternatives of `AbsorbPlantPart2`'s site.
- */
-type AbsorbPlantPart2 = "leftFoot" | "rightFoot";
 
 /*
  * The alternatives of `AbsorbPlantPart`'s site.

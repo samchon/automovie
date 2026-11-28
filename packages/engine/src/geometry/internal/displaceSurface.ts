@@ -32,11 +32,9 @@ import type {
  * Error when the heights do not match the vertices or are not finite,
  * or a displacement turns the quads around a normal over.
  */
-export const displaceSurface: (
+export function displaceSurface(
   props: IAutoMovieDisplaceSurface.IProps,
-) => IAutoMovieSubdivisionSurface = (
-  props: IAutoMovieDisplaceSurface.IProps,
-): IAutoMovieSubdivisionSurface => {
+): IAutoMovieSubdivisionSurface {
   const { surface, heights }: typeof props = props;
   const vertices: number = surface.limitPositions.length / 3;
   if (heights.length !== vertices)
@@ -106,7 +104,7 @@ export const displaceSurface: (
     const dy: number = after[3 * n + 1]!;
     const dz: number = after[3 * n + 2]!;
     if (mx === dx && my === dy && mz === dz) continue;
-    if (!(mx * dx + my * dy + mz * dz > 0))
+    if (mx * dx + my * dy + mz * dz <= 0)
       throw new Error(`displacement turns the surface over at normal ${n}`);
     const m: number = Math.hypot(mx, my, mz);
     const d: number = Math.hypot(dx, dy, dz);
@@ -114,11 +112,11 @@ export const displaceSurface: (
     const y: number = surface.normals[3 * n + 1]! + dy / d - my / m;
     const z: number = surface.normals[3 * n + 2]! + dz / d - mz / m;
     const length: number = Math.hypot(x, y, z);
-    if (!(length > 0))
+    if (length <= 0)
       throw new Error(`displacement turns the surface over at normal ${n}`);
     normals[3 * n] = x / length;
     normals[3 * n + 1] = y / length;
     normals[3 * n + 2] = z / length;
   }
   return { ...surface, positions, limitPositions, normals };
-};
+}

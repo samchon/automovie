@@ -164,11 +164,11 @@ export namespace HumanPerformanceContacts {
       number,
       Map<IAutoMovieMotionWeaponPath, StrikingWeapon.IAxis>
     > = new Map();
-    const axis = (
+    function axis(
       weapon: IAutoMovieMotionWeaponPath,
       limb: string,
       t: number,
-    ): StrikingWeapon.IAxis => {
+    ): StrikingWeapon.IAxis {
       let known:
         | Map<IAutoMovieMotionWeaponPath, StrikingWeapon.IAxis>
         | undefined = axes.get(t);
@@ -180,17 +180,17 @@ export namespace HumanPerformanceContacts {
       if (found !== undefined) return found;
       const live: IAutoMovieMotionWeaponPath[] = limbs
         .get(limb)!
-        .filter((w: IAxisLiveW): boolean => !(t < w.from || t > w.to))
+        .filter((w: IAxisLiveW): boolean => t >= w.from && t <= w.to)
         .map((w: IAxisLiveW2): IAutoMovieMotionWeaponPath => w.weapon);
       for (const [w, a] of StrikingWeapon.sample(live, t)) known.set(w, a);
       return known.get(weapon)!;
-    };
+    }
     for (const person of self.people.values())
       for (const segment of person.segments)
         for (const w of segment.plan.weapons ?? []) {
           const a: number = Math.max(w.from, segment.entryTime);
           const b: number = Math.min(w.to, segment.end);
-          if (!(b > a)) continue;
+          if (b <= a) continue;
           const key: string = `${person.performer.subject}|${HumanSegment.weapon(segment, w.id)}`;
           owners.set(key, {
             person,
@@ -273,10 +273,10 @@ export namespace HumanPerformanceContacts {
       IAutoMovieMotionHumanSegment.IPerson,
       Map<number, ReturnType<typeof HumanPerformanceRead.bones>>
     > = new Map();
-    const readBones = (
+    function readBones(
       person: IAutoMovieMotionHumanSegment.IPerson,
       seconds: number,
-    ): ReturnType<typeof HumanPerformanceRead.bones> => {
+    ): ReturnType<typeof HumanPerformanceRead.bones> {
       let known:
         | Map<number, ReturnType<typeof HumanPerformanceRead.bones>>
         | undefined = shown.get(person);
@@ -301,7 +301,7 @@ export namespace HumanPerformanceContacts {
       bones = read(seconds);
       known.set(seconds, bones);
       return bones;
-    };
+    }
     const paths: Map<
       string,
       (t: number) => [IAutoMovieVector3, IAutoMovieVector3]
@@ -321,7 +321,7 @@ export namespace HumanPerformanceContacts {
       new Map();
     let applied: string = "";
     let installed: IContactsInstalled | undefined;
-    const apply = (stops: IAutoMovieResolveContactEvents.IStops): void => {
+    function apply(stops: IAutoMovieResolveContactEvents.IStops): void {
       // The sole live producer below owns a native Map and only adds fresh
       // weapon ids; neither existing times nor keys change or disappear.
       // The explicit final Map has another identity and still gets the full
@@ -383,12 +383,12 @@ export namespace HumanPerformanceContacts {
       prepare(touched);
       shown.clear();
       axes.clear();
-    };
-    const nearest = (
+    }
+    function nearest(
       owner: IAutoMovieMotionHumanSegment.IPerson,
       [point, end]: [IAutoMovieVector3, IAutoMovieVector3],
       seconds: number,
-    ): string => {
+    ): string {
       let best: IContactsNearestBest = {
         subject: "",
         distance: Infinity,
@@ -405,7 +405,7 @@ export namespace HumanPerformanceContacts {
           best = { subject: person.performer.subject, distance: d };
       }
       return best.subject;
-    };
+    }
     const events: IAutoMovieResolveContactEvents.IEvent[] =
       AutoMovieEngineCompositionContact.resolveEvents({
         weapons,

@@ -1,13 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  FamilyCaseKit
-} from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
+import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 
 const ACTOR = "a";
 const CLEARANCE = 0.02;
@@ -35,20 +38,24 @@ export function test_motions_sport_swim_supine_clearance(): void {
       ["backstroke", 1.4, 1],
       ["float", 2, 0],
     ] as const) {
-      const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-        seed: "supine clearance",
-        performers: [
-          {
-            subject: ACTOR,
-            body,
-            yaw,
-            at: { x: 0.5, y: 0, z: -0.2 },
-            proficiency: { level: "trained" },
-          },
-        ],
-        composition: AutoMovieMotionHumanChain.subject(ACTOR).swim({ kind, water, count: 2 })
-          .node,
-      });
+      const take: AutoMovieMotionHumanPerformance =
+        new AutoMovieMotionHumanPerformance({
+          seed: "supine clearance",
+          performers: [
+            {
+              subject: ACTOR,
+              body,
+              yaw,
+              at: { x: 0.5, y: 0, z: -0.2 },
+              proficiency: { level: "trained" },
+            },
+          ],
+          composition: AutoMovieMotionHumanChain.subject(ACTOR).swim({
+            kind,
+            water,
+            count: 2,
+          }).node,
+        });
       const segment = take.segments(ACTOR)[0]!;
       TestValidator.predicate(
         `${id} ${kind} clock and open water`,
@@ -58,7 +65,9 @@ export function test_motions_sport_swim_supine_clearance(): void {
           segment.plan.contacts.length === 0,
       );
 
-      const frames = (t: number) => take.bones(ACTOR, t);
+      function frames(t: number) {
+        return take.bones(ACTOR, t);
+      }
       const start = frames(0);
       const direction = HumanFrame.forward(yaw);
       const hip = start.get("hips")!.worldPosition;
@@ -72,7 +81,10 @@ export function test_motions_sport_swim_supine_clearance(): void {
         const head = display.get(mouth.bone)!;
         const lips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           head.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(head.worldRotation, mouth.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            head.worldRotation,
+            mouth.point,
+          ),
         );
         clearance = Math.min(clearance, lips.y - water);
         const moved: IAutoMovieVector3 = display.get("hips")!.worldPosition;
@@ -81,7 +93,10 @@ export function test_motions_sport_swim_supine_clearance(): void {
           hip,
           AutoMovieEngineVector3.scale(direction, -speed * t),
         );
-        drift = Math.max(drift, AutoMovieEngineVector3.distance(moved, expected));
+        drift = Math.max(
+          drift,
+          AutoMovieEngineVector3.distance(moved, expected),
+        );
       }
       TestValidator.predicate(
         `${id} ${kind} breathes throughout both cycles`,

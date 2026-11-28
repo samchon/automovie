@@ -32,13 +32,23 @@ export interface IAutoMovieRenderDrawnVideoProps {
     >,
   ) => Promise<void>;
   /** Guide passes to draw beside the film. */
-  controls?: { passes: readonly string[]; frameDir: string };
+  controls?: IAutoMovieRenderDrawnVideoProps.IControlOutput;
   /** Draw a transparent layer instead of the opaque film. */
   background?: "scene" | "transparent";
   /** Observe requests and completions at the native frame and file boundaries. */
   observe?: (activity: IAutoMovieRenderDrawActivity) => void;
-  /** Receive each frame receipt after its beauty and requested guide files have been written. */
+  /**
+   * Receive each frame receipt after its beauty and requested guide files have
+   * been written.
+   */
   frameWritten?: (frame: IAutoMovieDrawnVideoResult["frames"][number]) => void;
   /** Receive the available scene audit when drawing stops before encoding. */
   incompleteAudit?: (audit: IAutoMovieInspectionDiagnostics.IAudit) => void;
+}
+
+export namespace IAutoMovieRenderDrawnVideoProps {
+  export interface IControlOutput {
+    passes: readonly string[];
+    frameDir: string;
+  }
 }

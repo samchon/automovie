@@ -1,6 +1,6 @@
 import {
-  AutoMovieEnginePlanarHull,
   AutoMovieEngineIllinois,
+  AutoMovieEnginePlanarHull,
   AutoMovieEngineViewCurves,
   AutoMovieEngineViewOutline,
   AutoMovieEngineViewSection,
@@ -163,7 +163,10 @@ export namespace AutoMovieHumanTrunkTape {
         { length: PHASES },
         (_: unknown, i: number): [number, number] => {
           const phi: number = (2 * Math.PI * i) / PHASES;
-          const rho: number = AutoMovieEngineViewSection.radius(section, phi)[0];
+          const rho: number = AutoMovieEngineViewSection.radius(
+            section,
+            phi,
+          )[0];
           return [
             input.plane.origin[0] + rho * Math.cos(phi),
             input.plane.origin[1] + rho * Math.sin(phi),
@@ -329,9 +332,8 @@ export namespace AutoMovieHumanTrunkTape {
       Math.abs(axis.origin.y * 1000 - y) > ON_PLANE
     )
       return `${mass.part.name}: tape needs the actual fixed AP chart at the common generating level`;
-    const prepared: IAutoMovieViewCurves.IResult = AutoMovieEngineViewCurves.create(
-      mass.part,
-    );
+    const prepared: IAutoMovieViewCurves.IResult =
+      AutoMovieEngineViewCurves.create(mass.part);
     if (prepared.diagnostics.length !== 0)
       return `${mass.part.name}: ${JSON.stringify(prepared.diagnostics)}`;
     for (const curve of prepared.curves) {
@@ -348,8 +350,13 @@ export namespace AutoMovieHumanTrunkTape {
       for (let sample: number = 0; sample <= LINE_SAMPLES; sample++)
         stations.add(s0 + ((s1 - s0) * sample) / LINE_SAMPLES);
       for (const station of stations) {
+        const pointResult = AutoMovieEngineViewCurves.at(
+          curve,
+          mass.part.axis,
+          station,
+        );
         const point: IAutoMovieViewCurves.IReading | string =
-          AutoMovieEngineViewCurves.at(curve, mass.part.axis, station);
+          pointResult.success ? pointResult.value : pointResult.reason;
         if (typeof point === "string") return `${mass.part.name}: ${point}`;
         const position: [number, number] = [point.point[0], point.point[2]];
         out.push(position);

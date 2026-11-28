@@ -18,96 +18,89 @@ import { createFilmVisualReadTransform as t3 } from "../../internal/createFilmVi
 import { namedFacts } from "../../internal/predicates";
 
 /** Construct one origin-placed actor node for the numerical visibility reader. */
-const node: (id: string) => IAutoMovieSceneNode = (
-  id: string,
-): IAutoMovieSceneNode => ({
-  id,
-  model: "m",
-  transform: t3(0, 0, 0),
-  motion: null,
-  pose: null,
-});
+function node(id: string): IAutoMovieSceneNode {
+  return {
+    id,
+    model: "m",
+    transform: t3(0, 0, 0),
+    motion: null,
+    pose: null,
+  };
+}
 
 /** Place the original actor and supplied camera in an otherwise empty scene. */
-const scene: (cam: IAutoMovieCamera) => IAutoMovieScene = (
-  cam: IAutoMovieCamera,
-): IAutoMovieScene => ({
-  id: "s",
-  name: null,
-  nodes: [node("hero")],
-  cameras: [cam],
-  lights: [],
-});
+function scene(cam: IAutoMovieCamera): IAutoMovieScene {
+  return {
+    id: "s",
+    name: null,
+    nodes: [node("hero")],
+    cameras: [cam],
+    lights: [],
+  };
+}
 
 /**
  * Construct the original one-second performance and apply the caller's isolated
  * shot override.
  */
-const shot: (over?: Partial<IAutoMovieShot>) => IAutoMovieShot = (
-  over: Partial<IAutoMovieShot> = {},
-): IAutoMovieShot => ({
-  id: "shot",
-  name: null,
-  scene: "s",
-  camera: "cam",
-  cameraMotion: null,
-  performances: [{ node: "hero", motion: "m1", startOffset: 0 }],
-  objectMotions: [],
-  duration: 1,
-  ...over,
-});
+function shot(over: Partial<IAutoMovieShot> = {}): IAutoMovieShot {
+  return {
+    id: "shot",
+    name: null,
+    scene: "s",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [{ node: "hero", motion: "m1", startOffset: 0 }],
+    objectMotions: [],
+    duration: 1,
+    ...over,
+  };
+}
 
 /** Run the framing metric for a single (camera, actor-position) pair. */
-const framing: (
-  cam: IAutoMovieCamera,
-  actor: IAutoMovieMotion,
-  shotOver?: Partial<IAutoMovieShot>,
-) => IAutoMovieReviewNote[] = (
+function framing(
   cam: IAutoMovieCamera,
   actor: IAutoMovieMotion,
   shotOver: Partial<IAutoMovieShot> = {},
-): IAutoMovieReviewNote[] =>
-  AutoMovieEngineFilm.reviewVisualRead({
+): IAutoMovieReviewNote[] {
+  return AutoMovieEngineFilm.reviewVisualRead({
     beat: "b1",
     scene: scene(cam),
     shot: shot(shotOver),
     motions: [actor],
     sampleRate: 1,
   });
+}
 
 /**
  * Construct the original hit record, preserving caller overrides for each
  * contact case.
  */
-const hitEvent: (
-  over?: Partial<IAutoMovieInteractionEvent>,
-) => IAutoMovieInteractionEvent = (
+function hitEvent(
   over: Partial<IAutoMovieInteractionEvent> = {},
-): IAutoMovieInteractionEvent => ({
-  id: "e",
-  kind: "hit",
-  source: "impactOutput",
-  time: 0,
-  actor: null,
-  target: "hero",
-  object: null,
-  point: { x: 0, y: 0, z: 0 },
-  actionIndex: null,
-  reaction: null,
-  ...over,
-});
+): IAutoMovieInteractionEvent {
+  return {
+    id: "e",
+    kind: "hit",
+    source: "impactOutput",
+    time: 0,
+    actor: null,
+    target: "hero",
+    object: null,
+    point: { x: 0, y: 0, z: 0 },
+    actionIndex: null,
+    reaction: null,
+    ...over,
+  };
+}
 
 /** Contact metric only: an invalid camera skips framing, isolating the sweep. */
-const contact: (
+function contact(
   actor: IAutoMovieMotion,
   events: IAutoMovieInteractionEvent[],
   contactRadius?: number,
-) => IAutoMovieReviewNote[] = (
-  actor: IAutoMovieMotion,
-  events: IAutoMovieInteractionEvent[],
-  contactRadius?: number,
-): IAutoMovieReviewNote[] =>
-  AutoMovieEngineFilm.reviewVisualRead({
+): IAutoMovieReviewNote[] {
+  return AutoMovieEngineFilm.reviewVisualRead({
     beat: "b1",
     scene: scene(camera()),
     shot: shot({ camera: "nope", events }),
@@ -115,18 +108,15 @@ const contact: (
     sampleRate: 1,
     contactRadius,
   });
+}
 
 /** Two performing actors "a" and "b" over the default origin camera. */
-const silhouette: (
+function silhouette(
   a: IAutoMovieMotion,
   b: IAutoMovieMotion,
   silhouetteRadius?: number,
-) => IAutoMovieReviewNote[] = (
-  a: IAutoMovieMotion,
-  b: IAutoMovieMotion,
-  silhouetteRadius?: number,
-): IAutoMovieReviewNote[] =>
-  AutoMovieEngineFilm.reviewVisualRead({
+): IAutoMovieReviewNote[] {
+  return AutoMovieEngineFilm.reviewVisualRead({
     beat: "b1",
     scene: {
       id: "s",
@@ -145,6 +135,7 @@ const silhouette: (
     sampleRate: 1,
     silhouetteRadius,
   });
+}
 
 /**
  * `reviewVisualRead` (#1177) computes deterministic visual-read advisory notes
@@ -156,7 +147,7 @@ const silhouette: (
  *    sample rate and an explicit aspect frame it too.
  * 2. A subject above/behind/past-far/beside the frustum each earns exactly one
  *    note; the above-frame case also checks the subject name and visual tier.
- * 3. No live camera, a non-finite/zero/too-wide FOV, and far≤near read nothing.
+ * 3. No live camera, a zero/too-wide FOV, and far≤near read nothing.
  * 4. A craning camera is sampled, not read as static; a move missing its rotation
  *    or translation track falls back to the static component.
  * 5. A held (null-motion) performance, a missing motion, and a missing node are
@@ -236,15 +227,10 @@ export function test_engine_film_review_visual_read(): void {
     1,
   );
 
-  // 6-10. degenerate cameras read nothing.
+  // 6-9. degenerate cameras read nothing.
   TestValidator.equals(
     "no live camera reads nothing",
     framing(camera(), rootMotion("m1", 0, 10, -5), { camera: "nope" }).length,
-    0,
-  );
-  TestValidator.equals(
-    "a non-finite FOV reads nothing",
-    framing(camera({ fovY: Number.NaN }), rootMotion("m1", 0, 10, -5)).length,
     0,
   );
   TestValidator.equals(
@@ -263,7 +249,7 @@ export function test_engine_film_review_visual_read(): void {
     0,
   );
 
-  // 11. a camera crane samples the move: a centered subject leaves frame as the
+  // 10. a camera crane samples the move: a centered subject leaves frame as the
   // camera rises to y=50 by t=1.
   const crane: IAutoMovieClip = camMotion([
     {
@@ -286,7 +272,7 @@ export function test_engine_film_review_visual_read(): void {
     1,
   );
 
-  // 12. camera move with no rotation track → falls back to static rotation.
+  // 11. camera move with no rotation track → falls back to static rotation.
   const noRot: IAutoMovieClip = camMotion([
     {
       channel: { kind: "node", node: "cam", path: "translation" },
@@ -301,7 +287,7 @@ export function test_engine_film_review_visual_read(): void {
       .length,
     0,
   );
-  // 13. camera move with no translation track → falls back to static position.
+  // 12. camera move with no translation track → falls back to static position.
   const noPos: IAutoMovieClip = camMotion([
     {
       channel: { kind: "node", node: "cam", path: "rotation" },
@@ -317,7 +303,7 @@ export function test_engine_film_review_visual_read(): void {
     0,
   );
 
-  // 14-16. skips, never errors.
+  // 13-15. skips, never errors.
   TestValidator.equals(
     "a held (null-motion) performance is skipped",
     framing(camera(), rootMotion("m1", 0, 10, -5), {

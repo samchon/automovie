@@ -9,19 +9,18 @@ import { namedFacts, nclose, vclose } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
 /** The same recipe at one stage of growth. */
-const at: (stage: number) => IAutoMoviePlantingState = (
-  stage: number,
-): IAutoMoviePlantingState =>
-  AutoMovieEnginePlanting.growPlanting(plantingRecipe({ growth: { stage, onset: 0.25 } }));
+function at(stage: number): IAutoMoviePlantingState {
+  return AutoMovieEnginePlanting.growPlanting(
+    plantingRecipe({ growth: { stage, onset: 0.25 } }),
+  );
+}
 
 /** Length of one derived branch. */
-const span: (start: IAutoMovieVector3, end: IAutoMovieVector3) => number = (
-  start: IAutoMovieVector3,
-  end: IAutoMovieVector3,
-): number =>
-  Math.sqrt(
+function span(start: IAutoMovieVector3, end: IAutoMovieVector3): number {
+  return Math.sqrt(
     (end.x - start.x) ** 2 + (end.y - start.y) ** 2 + (end.z - start.z) ** 2,
   );
+}
 
 /**
  * Growth is a deterministic **state**, and the extension of each level is the

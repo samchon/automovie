@@ -9,7 +9,11 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  */
 export function directionLength(value: IAutoMovieVector3): number | null {
   const length: number = AutoMovieEngineVector3.length(value);
-  return length > directionLength.MINIMUM && length < Infinity ? length : null;
+  // A norm that overflowed binary64 divides every component to zero or NaN, so
+  // it cannot normalize the direction it measures.
+  return length > directionLength.MINIMUM && length !== Infinity
+    ? length
+    : null;
 }
 
 /*

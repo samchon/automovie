@@ -1,5 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanImpulse, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalSimulationInput, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanImpulse,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * A performance's impulses on a simulated window's performers, as the solver's
@@ -55,19 +70,22 @@ export function placeHumanSimulationImpulses(
           bones.get(impulse.subject)![step - 1]!;
         const site: IAutoMovieMotionHumanImpulse["at"] = impulse.at;
         const bone: AutoMovieHumanoidBone =
-          typeof site === "string"
-            ? body.surfaces.regions[site].bone
+          site.type === "region"
+            ? body.surfaces.regions[site.region].bone
             : site.bone;
         const frame: IAutoMovieResolvedBone = placed.get(bone)!;
         const point: IAutoMovieVector3 =
-          typeof site === "string"
+          site.type === "region"
             ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-                body.surfaces.regions[site],
+                body.surfaces.regions[site.region],
                 frame,
               ).point
             : AutoMovieEngineVector3.add(
                 frame.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, site.point),
+                AutoMovieEngineQuaternion.rotateVector(
+                  frame.worldRotation,
+                  site.point,
+                ),
               );
         return {
           step,

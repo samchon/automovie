@@ -13,10 +13,7 @@ import { planPhysicalCoupledTargets } from "./planPhysicalCoupledTargets";
 export function fitPhysicalCoupledTargetGroup(
   interval: IAutoMoviePhysicalCoupledTargetFit.IInterval,
   input: Parameters<typeof planPhysicalCoupledTargets>[0],
-): {
-  targets: Readonly<Record<string, IAutoMoviePoses>>;
-  report: IAutoMoviePhysicalCoupledTargetFit.IConverged;
-} {
+): IFitPhysicalCoupledTargetGroupResult {
   const frame: IAutoMoviePhysicalCoupledTargetFit.IInterval = {
     step: interval.step,
     group: interval.group,
@@ -41,7 +38,15 @@ export function fitPhysicalCoupledTargetGroup(
   const result: ReturnType<typeof planPhysicalCoupledTargets> =
     planPhysicalCoupledTargets(input);
   if (result.kind !== "converged")
-    throw new AutoMovieEnginePhysicalCoupledTargetError({ ...frame, ...result });
+    throw new AutoMovieEnginePhysicalCoupledTargetError({
+      ...frame,
+      ...result,
+    });
   const { targets, ...fit } = result;
   return { targets, report: { ...frame, ...fit } };
+}
+
+interface IFitPhysicalCoupledTargetGroupResult {
+  targets: Readonly<Record<string, IAutoMoviePoses>>;
+  report: IAutoMoviePhysicalCoupledTargetFit.IConverged;
 }

@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPerformanceTrial,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
@@ -36,6 +37,7 @@ import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformancePlaceTiming } from "./HumanPerformancePlaceTiming";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import { HumanPerformanceTempo } from "./HumanPerformanceTempo";
 import { HumanPreparedPlayback } from "./HumanPreparedPlayback";
 import { HumanSegment } from "./HumanSegment";
@@ -101,14 +103,30 @@ export namespace HumanPerformancePlace {
     const given: object =
       (intent.parameters?.params as object | undefined) ?? {};
 
-    const params: object = law.resolve?.(given) ?? given;
+    // The performer's style fills the family's own free controls the
+    // resolved parameters leave unset; the family skill acts on this action
+    // alone.
+    const family: AutoMovieMotionHumanActionKey = law.family ?? name;
+    const params: object = HumanPerformanceStyle.params(
+      family,
+      law.resolve?.(given) ?? given,
+      person.performer.style,
+    );
+    const skill: IAutoMovieMotionHumanSkill = HumanPerformanceStyle.skill(
+      person.performer,
+      family,
+      person.skill,
+    );
 
     // The parameter through which this action named an id, so a refusal of a
     // missing performer, prop or anchor points at what the author wrote.
-    const named = (id: string, otherwise: string): string =>
-      Object.entries(params).find(
-        ([, value]: [string, unknown]): boolean => value === id,
-      )?.[0] ?? otherwise;
+    function named(id: string, otherwise: string): string {
+      return (
+        Object.entries(params).find(
+          ([, value]: [string, unknown]): boolean => value === id,
+        )?.[0] ?? otherwise
+      );
+    }
 
     // An overlay rides the action that carries the body at its start; any
     // other action follows the person's last one.
@@ -213,9 +231,9 @@ export namespace HumanPerformancePlace {
 
     // An overlay entering where the act before it in its chain ends reads
     // that act's end, which hands its channels on (`HumanSegmentOverlay.handing`).
-    const read: () => ReturnType<typeof HumanSegment.entry> = (): ReturnType<
-      typeof HumanSegment.entry
-    > => HumanSegment.entry(person, previous, start, blend);
+    function read(): ReturnType<typeof HumanSegment.entry> {
+      return HumanSegment.entry(person, previous, start, blend);
+    }
     const entry: ReturnType<typeof HumanSegment.entry> =
       kept === undefined
         ? over
@@ -238,11 +256,11 @@ export namespace HumanPerformancePlace {
       body,
       entry.pose,
     );
-    const ownBones: (
+    function ownBones(
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ) => ReturnType<typeof poseBones> = (
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): ReturnType<typeof poseBones> => entered.map(requested);
+    ): ReturnType<typeof poseBones> {
+      return entered.map(requested);
+    }
     // Each partner of this action's own parallel group
     // (`IAutoMovieScheduleContext.meeting`) whose part still waits is read
     // no later than the end of their placed actions, recorded as this action
@@ -274,7 +292,7 @@ export namespace HumanPerformancePlace {
       handover: { warm: handed, last: handed },
       body,
       params: params as never,
-      skill: person.skill,
+      skill,
       ...(person.performer.attributes === undefined
         ? {}
         : { attributes: person.performer.attributes }),

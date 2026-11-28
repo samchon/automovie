@@ -17,35 +17,56 @@ import type {
 } from "@automovie/interface";
 
 /**
- * f1's re-based placing: the stored local tables return the traced figure at the reference pose, and a joint's rotation moves what
- * hangs on it rigidly and nothing else.
+ * F1's re-based placing: the stored local tables return the traced figure at
+ * the reference pose, and a joint's rotation moves what hangs on it rigidly and
+ * nothing else.
  *
  * Scenarios:
- * 1. A made chain of two segments whose answer is a closed form: a root at (1, 2, 3) turned a quarter turn about Z and a child 10 mm
- *    along the root's Y turned a quarter turn more. A datum 5 mm along the child's Y stands at (-9, -3, 3) and the child's X points along
- *    (-1, 0, 0); with the child's joint at zero the datum stands at (-14, 2, 3).
- * 2. The reference pose returns step 1's world tables: a sample of every kind of datum (a rig joint, a pad, a built course point, an ear
- *    polyline's centre, a landmark) and of every kind of direction (a course's `up`, a relief's `axis`, the sole's normal), each against
- *    the value step 1 stored for it, within 1e-12 of the stature (1,700 mm) for a point and 1e-12 for a direction.
- * 3. A course end is its rule's point: `handEnd`, `footEnd` and each digit's end against `AutoMovieHumanF1Joints.toward` and `beyond` on
- *    the joints, within the same tolerance.
- * 4. A parent's rotation moves its children exactly and nothing else: with the elbow and the hip turned by made rotations, every stored
- *    point past the elbow is the reference point turned rigidly about the elbow centre, `e + Q (p - e)` with `Q = A_h R' R^T A_h^T`
- *    (`A_h` the humerus's reference axes, `R` the elbow's reference rotation, `R'` the posed one), and likewise past the hip; every other
- *    point is the reference point bit for bit; and every point read back in its own posed segment's frame is its stored local value.
- * 5. `assemble` at the reference pose returns every family as its stored module: each centre, `up` and relief direction number for
- *    number, and the section table by identity (the same `knots`, `values` and relief `heights` arrays), so it was not copied or changed.
- * 6. `assemble` at the pose of scenario 4: the index finger's course is the reference course turned about the elbow, its `up` and the
- *    forearm relief's `axis` are the reference directions turned by `Q`, the trunk's course and the leg-free families are unmoved, the
- *    posed arm's section values and layout are the module's own arrays (its stations are carried by the pose law, which
- *    `test_human_conic_pose` holds), and a family with another count of centres than its course is refused.
- * 7. The twin: reflecting every posed frame (`AutoMovieHumanSegmentFrame.mirror`) and negating a stored point's local z gives the
- *    reflection of the posed point in z = 0, so a twin placed through mirrored frames is the reflection `AutoMovieHumanConicLoft.mirror`
- *    takes of the placed family, whose centres and `up` are checked against that reflection.
+ *
+ * 1. A made chain of two segments whose answer is a closed form: a root at (1, 2,
+ *    3) turned a quarter turn about Z and a child 10 mm along the root's Y
+ *    turned a quarter turn more. A datum 5 mm along the child's Y stands at
+ *    (-9, -3, 3) and the child's X points along (-1, 0, 0); with the child's
+ *    joint at zero the datum stands at (-14, 2, 3).
+ * 2. The reference pose returns step 1's world tables: a sample of every kind of
+ *    datum (a rig joint, a pad, a built course point, an ear polyline's centre,
+ *    a landmark) and of every kind of direction (a course's `up`, a relief's
+ *    `axis`, the sole's normal), each against the value step 1 stored for it,
+ *    within 1e-12 of the stature (1,700 mm) for a point and 1e-12 for a
+ *    direction.
+ * 3. A course end is its rule's point: `handEnd`, `footEnd` and each digit's end
+ *    against `AutoMovieHumanF1Joints.toward` and `beyond` on the joints, within
+ *    the same tolerance.
+ * 4. A parent's rotation moves its children exactly and nothing else: with the
+ *    elbow and the hip turned by made rotations, every stored point past the
+ *    elbow is the reference point turned rigidly about the elbow centre, `e + Q
+ *    (p - e)` with `Q = A_h R' R^T A_h^T` (`A_h` the humerus's reference axes,
+ *    `R` the elbow's reference rotation, `R'` the posed one), and likewise past
+ *    the hip; every other point is the reference point bit for bit; and every
+ *    point read back in its own posed segment's frame is its stored local
+ *    value.
+ * 5. `assemble` at the reference pose returns every family as its stored module:
+ *    each centre, `up` and relief direction number for number, and the section
+ *    table by identity (the same `knots`, `values` and relief `heights`
+ *    arrays), so it was not copied or changed.
+ * 6. `assemble` at the pose of scenario 4: the index finger's course is the
+ *    reference course turned about the elbow, its `up` and the forearm relief's
+ *    `axis` are the reference directions turned by `Q`, the trunk's course and
+ *    the leg-free families are unmoved, the posed arm's section values and
+ *    layout are the module's own arrays (its stations are carried by the pose
+ *    law, which `test_human_conic_pose` holds), and a family with another count
+ *    of centres than its course is refused.
+ * 7. The twin: reflecting every posed frame (`AutoMovieHumanSegmentFrame.mirror`)
+ *    and negating a stored point's local z gives the reflection of the posed
+ *    point in z = 0, so a twin placed through mirrored frames is the reflection
+ *    `AutoMovieHumanConicLoft.mirror` takes of the placed family, whose centres
+ *    and `up` are checked against that reflection.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieHumanF1Placement.point`, `direction`, `frames` and `place`, `AutoMovieHumanF1.assemble` and the frame law's `world` on tables and made chains.
  * @evidence contracts/development/testing.md#independent-expectations A hand-solved two-segment chain, step 1's stored world numbers, a rigid rotation about one joint centre and a reflection in z = 0 are each derived apart from the chain's composition.
- * @evidence contracts/development/common.md#meaningful-documentation A synthetic chain, stored datums, moved joints, reference and posed source assembly and their reflected counterparts check one placement frame at a time.
+ * @evidence contracts/development/testing.md#distinguishing-cases A made chain, the reference pose, a pose that turns one arm joint and one leg joint, segments on and off the turned branches, and both sides of the median plane.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit over f1's placing tables, reached by `--include human_f1_placement`; it lofts nothing and reads no reference body.
+ * @evidence contracts/development/common.md#meaningful-documentation Numbers each scenario with its closed form or stored value and its tolerance.
  */
 export function test_human_f1_placement(): void {
   const failures: string[] = [];

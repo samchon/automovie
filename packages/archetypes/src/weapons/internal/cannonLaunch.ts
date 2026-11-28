@@ -1,10 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
 
 /*
@@ -21,8 +19,13 @@ import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
  * invalid numeric launch data, or a shot that does not fit a declared bore.
  */
 export function cannonLaunch(
-  gun: AutoMovieArchetype<AutoMovieArchetypeCannon.Affordance, AutoMovieArchetypeCannon.Dimension>,
-  state: Readonly<Partial<Record<AutoMovieArchetypeCannon.Affordance, number>>> = {},
+  gun: AutoMovieArchetype<
+    AutoMovieArchetypeCannon.Affordance,
+    AutoMovieArchetypeCannon.Dimension
+  >,
+  state: Readonly<
+    Partial<Record<AutoMovieArchetypeCannon.Affordance, number>>
+  > = {},
 ): AutoMovieArchetypeCannon.ILaunch {
   const speed: number | undefined = gun.dimensions.muzzleVelocity;
   if (speed === undefined)
@@ -35,19 +38,19 @@ export function cannonLaunch(
       reason: `the ${gun.name} publishes no muzzle velocity`,
       fix: "launch from a field gun or a naval gun",
     });
-  if (!(speed > 0 && speed < Infinity))
+  if (speed <= 0)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "cannon",
       axis: "muzzleVelocity",
       value: speed,
       feasible: null,
-      reason: "launch velocity must be finite and positive",
-      fix: "supply a recorded finite positive muzzle velocity in metres per second",
+      reason: "launch velocity must be positive",
+      fix: "supply a recorded positive muzzle velocity in metres per second",
     });
   const calibre: number | undefined = gun.dimensions.ball;
   const bore: number | undefined = gun.dimensions.bore;
-  if (!(calibre !== undefined && calibre > 0 && calibre < Infinity))
+  if (calibre === undefined || calibre <= 0)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "cannon",
@@ -55,17 +58,17 @@ export function cannonLaunch(
       value: calibre,
       feasible: null,
       reason:
-        "launch needs a known finite positive shot diameter, not a bore diameter",
+        "launch needs a known positive shot diameter, not a bore diameter",
       fix: "supply the recorded shot diameter in metres",
     });
-  if (bore !== undefined && !(bore > calibre && bore < Infinity))
+  if (bore !== undefined && bore <= calibre)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "cannon",
       axis: "bore",
       value: bore,
       feasible: null,
-      reason: "the declared bore must be finite and wider than the shot",
+      reason: "the declared bore must be wider than the shot",
       fix: "use a shot and bore with their recorded positive windage",
     });
   const posed: AutoMovieArchetype<

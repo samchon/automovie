@@ -15,21 +15,20 @@ import { buildInspectorPathTree } from "./internal/buildInspectorPathTree";
 import { createInspectorAddressWriter } from "./internal/createInspectorAddressWriter";
 import { createInspectorCanvasHost } from "./internal/createInspectorCanvasHost";
 import { createInspectorState } from "./internal/createInspectorState";
-import { reduceInspectorState } from "./internal/reduceInspectorState";
 import { formatInspectorAddress } from "./internal/formatInspectorAddress";
 import { formatInspectorCommand } from "./internal/formatInspectorCommand";
 import { handleInspectorKey } from "./internal/handleInspectorKey";
-import { locateInspectorFinding } from "./internal/locateInspectorFinding";
-import { readInspectorAddress } from "./internal/readInspectorAddress";
 import { mountInspectorPage } from "./internal/mountInspectorPage";
 import { mountInspectorScene } from "./internal/mountInspectorScene";
+import { readInspectorAddress } from "./internal/readInspectorAddress";
+import { reduceInspectorState } from "./internal/reduceInspectorState";
 import { showInspectorFinding } from "./internal/showInspectorFinding";
 import { stopInspectorTime } from "./internal/stopInspectorTime";
 
 /**
- * Owns the imperative entry points for the Viewer inspector.
- * Page and scene mounts retain their React and renderer lifecycles; helper
- * operations work from explicit values and host dependencies.
+ * Owns the imperative entry points for the Viewer inspector. Page and scene
+ * mounts retain their React and renderer lifecycles; helper operations work
+ * from explicit values and host dependencies.
  */
 export namespace AutoMovieViewerInspector {
   /** Witness and drawn paths used to create a request edit for a finding. */
@@ -132,31 +131,32 @@ export namespace AutoMovieViewerInspector {
     unmount(): void;
   }
 
-  /** Resolve the closest drawn owners for the paths named by one finding. */
-  export function locateFinding(
-    request: IFindingLocationRequest,
-  ): IAutoMovieViewerInspectorAction.ILocate {
-    return locateInspectorFinding(request);
-  }
-
   /** Stop at a finding witness and dispatch its location edit. */
   export function showFinding(request: IShowFindingRequest): void {
     showInspectorFinding(request);
   }
 
   /** Build the ordered path tree used by the inspector selection panel. */
-  export function buildPathTree(paths: readonly string[]): IAutoMovieViewerInspectorPathNode[] {
+  export function buildPathTree(
+    paths: readonly string[],
+  ): IAutoMovieViewerInspectorPathNode[] {
     return buildInspectorPathTree(paths);
   }
 
-  /** Create a listener that writes request text through the supplied page history. */
+  /**
+   * Create a listener that writes request text through the supplied page
+   * history.
+   */
   export function createAddressWriter(
     props: IAddressWriterProps,
   ): (text: string) => void {
     return createInspectorAddressWriter(props);
   }
 
-  /** Create the inspector host for a canvas, preserving its owner-window frame clock. */
+  /**
+   * Create the inspector host for a canvas, preserving its owner-window frame
+   * clock.
+   */
   export function createCanvasHost(
     canvas: HTMLCanvasElement,
   ): IAutoMovieViewerInspectorSceneHost {
@@ -184,7 +184,10 @@ export namespace AutoMovieViewerInspector {
     return createInspectorState(text);
   }
 
-  /** Handle one inspector playback shortcut, preserving controls and browser modifiers. */
+  /**
+   * Handle one inspector playback shortcut, preserving controls and browser
+   * modifiers.
+   */
   export function handleKey(
     event: IHandleKeyEvent,
     playhead: AutoMovieViewerInspectorPlayhead,
@@ -215,8 +218,13 @@ export namespace AutoMovieViewerInspector {
     return mountInspectorPage(props);
   }
 
-  /** Mount one scene; disposal cancels frames, restores inspection and releases its renderer. */
-  export function mountScene(props: ISceneProps): IAutoMovieViewerInspectorScene {
+  /**
+   * Mount one scene; disposal cancels frames, restores inspection and releases
+   * its renderer.
+   */
+  export function mountScene(
+    props: ISceneProps,
+  ): IAutoMovieViewerInspectorScene {
     return mountInspectorScene(props);
   }
 }

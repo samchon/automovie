@@ -4,9 +4,9 @@ import { TestValidator } from "@nestia/e2e";
 type Point = [number, number];
 
 /**
- * `orientSolidChart(a, b, c)` returns the exact sign of det(b - a, c -
- * a) of the represented binary64 inputs, so an exact contact is told from a
- * nearby point.
+ * `orientSolidChart(a, b, c)` returns the exact sign of det(b - a, c - a) of
+ * the represented binary64 inputs, so an exact contact is told from a nearby
+ * point.
  *
  * Scenarios:
  *
@@ -24,8 +24,13 @@ type Point = [number, number];
  * @evidence contracts/development/testing.md#independent-expectations The determinant N times (N−2) minus (N−1) squared is exactly −1. Power-of-two rescaling preserves sign. Reversing or reflecting a nonzero determinant changes its sign.
  */
 export function test_engine_geometry_chart_orientation(): void {
-  const sign = (label: string, a: Point, b: Point, c: Point, s: number): void =>
-    TestValidator.equals(label, AutoMovieEngineConstruction.orientSolidChart(a, b, c), s);
+  function sign(label: string, a: Point, b: Point, c: Point, s: number): void {
+    return TestValidator.equals(
+      label,
+      AutoMovieEngineConstruction.orientSolidChart(a, b, c),
+      s,
+    );
+  }
   const N: number = 2 ** 53 - 1;
 
   // 1.

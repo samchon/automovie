@@ -11,7 +11,9 @@ import { namedFacts } from "../internal/namedFacts";
 import { nclose } from "../internal/nclose";
 
 /**
- * A 240-key linear translation ramp supplies the closed-form x=time/DT expectation for midpoint, exact-key and off-grid queries. Numerical agreement does not prove the segment-search algorithm or its complexity.
+ * A 240-key linear translation ramp supplies the closed-form x=time/DT
+ * expectation for midpoint, exact-key and off-grid queries. Numerical agreement
+ * does not prove the segment-search algorithm or its complexity.
  *
  * Scenarios:
  *
@@ -30,7 +32,7 @@ const TRANSLATION: IAutoMovieChannel = {
 };
 const KEY: string = "node:n:translation";
 
-const rampClip: () => IAutoMovieClip = (): IAutoMovieClip => {
+function rampClip(): IAutoMovieClip {
   const times: number[] = [];
   const values: number[] = [];
   for (let i: number = 0; i < N; ++i) {
@@ -50,16 +52,14 @@ const rampClip: () => IAutoMovieClip = (): IAutoMovieClip => {
     loop: false,
     tracks: [track],
   };
-};
+}
 
-const xAt: (t: number) => number[] = (t: number): number[] => {
-  const hit: IAutoMovieSampledChannel | undefined = AutoMovieEngineSequence.sampleClip(
-    rampClip(),
-    t,
-  ).get(KEY);
+function xAt(t: number): number[] {
+  const hit: IAutoMovieSampledChannel | undefined =
+    AutoMovieEngineSequence.sampleClip(rampClip(), t).get(KEY);
   if (hit === undefined) throw new Error(`${KEY} missing`);
   return hit.value;
-};
+}
 
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Samples a 240-key translation ramp through sampleClip and checks midpoint, exact-key and off-grid coordinates, catching incorrect enclosing-segment/tie selection or altered inactive axes.

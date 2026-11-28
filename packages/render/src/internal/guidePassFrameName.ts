@@ -14,14 +14,11 @@ import { passExtension } from "../guidePassesInternal/internal/passExtension";
  * arguments, so every machine writes the same paths and a chunk's frame
  * directory holds each pass's frames side by side.
  */
-export const guidePassFrameName: (
-  index: number,
-  pass: AutoMovieGuidePass,
-  ext?: string,
-  pad?: number,
-) => string = (
+export function guidePassFrameName(
   index: number,
   pass: AutoMovieGuidePass,
   ext: string = "png",
   pad: number = 5,
-): string => frameName(index, passExtension(pass, ext), pad);
+): string {
+  return frameName(index, passExtension(pass, ext), pad);
+}

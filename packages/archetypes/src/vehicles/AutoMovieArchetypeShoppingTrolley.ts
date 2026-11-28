@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 import { createShoppingTrolley } from "./cart/createShoppingTrolley";
 
@@ -7,15 +7,16 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   /**
    * Shopping trolley.
    *
-   * A four-castor basket carrier pushed from the rear bar at −Z. The basket floor
-   * supports upright cargo.
+   * A four-castor basket carrier pushed from the rear bar at −Z. The basket
+   * floor supports upright cargo.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeShoppingTrolley.IParams = {},

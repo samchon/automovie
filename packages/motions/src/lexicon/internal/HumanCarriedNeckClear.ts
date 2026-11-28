@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -63,14 +63,15 @@ export function HumanCarriedNeckClear(
       ],
     ),
   );
-  const shapes = (
+  function shapes(
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     bone: AutoMovieHumanoidBone,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] =>
-    HumanColliders.placed(body, bones).filter(
+  ): IAutoMovieMotionHumanColliders.IPlaced[] {
+    return HumanColliders.placed(body, bones).filter(
       (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
     );
+  }
   const pelvic: IAutoMovieMotionHumanColliders.IPlaced[] = shapes(
     borne,
     placed,
@@ -83,7 +84,7 @@ export function HumanCarriedNeckClear(
   );
   // The least signed distance between the pelvis, moved by an offset, and
   // the neck.
-  const least = (offset: IAutoMovieVector3): number => {
+  function least(offset: IAutoMovieVector3): number {
     let found: number = Infinity;
     for (const m of pelvic)
       for (const y of neckShapes)
@@ -102,9 +103,9 @@ export function HumanCarriedNeckClear(
               ),
             );
     return found;
-  };
+  }
   const gap: number = least({ x: 0, y: 0, z: 0 });
-  if (!(gap < 0)) return read;
+  if (gap >= 0) return read;
 
   // Back across the floor, away from the way the bearer's chest faces. The
   // pelvis meets the neck obliquely (over its top), so the distance grows
@@ -118,7 +119,8 @@ export function HumanCarriedNeckClear(
     z: -Math.cos(yaw),
   };
   const probe: number = -gap;
-  const slope: number = (least(AutoMovieEngineVector3.scale(backward, probe)) - gap) / probe;
+  const slope: number =
+    (least(AutoMovieEngineVector3.scale(backward, probe)) - gap) / probe;
   const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     backward,
     slope > 0 ? -gap / slope : probe,

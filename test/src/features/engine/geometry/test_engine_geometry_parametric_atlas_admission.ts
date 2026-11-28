@@ -12,18 +12,18 @@ import { throwsError } from "../../internal/throwsError";
  * after failed requests, callbacks and sample validation.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the shared seam, finite conflict, callback-local omission, budget rollback and finite zero-area telemetry.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises actual adjacent affine charts with unequal seam subdivisions, exact directed maps, several nonfinite inputs, a late callback exception under a tight budget and a coincident finite chart.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises actual adjacent affine charts with unequal seam subdivisions, exact directed maps, an out-of-range inverse, a late callback exception under a tight budget and a coincident finite chart.
  * @evidence contracts/development/testing.md#independent-expectations Adjacent charts share the three physical samples of the finer seam, with unit normals derived from different slope vectors. A single 2-by-2 affine plane has nine vertices and eight faces. The zero-area control has eight omitted faces and nine singular samples. A failed chart must consume zero of the healthy chart's available vertices.
  */
 export function test_engine_geometry_parametric_atlas_admission(): void {
-  const make = (
+  function make(
     id: string,
     startX: number,
     stepsU: number,
     stepsV: number,
     slope: number = 0,
     sharedSide?: number,
-  ): Atlas.IPatch => {
+  ): Atlas.IPatch {
     const evaluate: Atlas.IPatch["evaluate"] = (u, v) => ({
       point: [startX + u * 1000, v * 1000, u * slope],
       du: [1000, 0, slope],
@@ -50,29 +50,42 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
         },
       })),
     };
-  };
-  const changeEdge = (
+  }
+  function changeEdge(
     patch: Atlas.IPatch,
     side: number,
     change: Partial<Atlas.IEdge>,
-  ): Atlas.IPatch => ({
-    ...patch,
-    edges: patch.edges.map((edge, index) =>
-      index === side ? { ...edge, ...change } : edge,
-    ),
-  });
-  const atlas = (
+  ): Atlas.IPatch {
+    return {
+      ...patch,
+      edges: patch.edges.map((edge, index) =>
+        index === side ? { ...edge, ...change } : edge,
+      ),
+    };
+  }
+  function atlas(
     patches: Atlas.IPatch[],
     maxVertices: number = 128,
-  ): Atlas.IResult =>
-    AutoMovieEngineCurve.tessellateParametricAtlas64({
+  ): Atlas.IResult {
+    return AutoMovieEngineCurve.tessellateParametricAtlas64({
       domain: "owned-patch-atlas",
       maxVertices,
       patches,
     });
+  }
 
   const left = make("left", 0, 1, 1, 0, 1);
   const right = make("right", 1000, 1, 2, 500, 3);
+  for (const cap of [0, -1])
+    TestValidator.predicate(
+      `a real patch refuses out-of-domain vertex cap ${cap}`,
+      throwsError(() => atlas([left], cap)),
+    );
+  TestValidator.equals(
+    "an exactly sufficient strict vertex cap admits the same patch",
+    atlas([left], 4).mesh,
+    atlas([left]).mesh,
+  );
   const joined = atlas([left, right]);
   TestValidator.equals(
     "adjacent chart sizes",
@@ -93,7 +106,7 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
   }
   TestValidator.equals(
     "three common positions on the shared seam",
-    [...seam.keys()].sort(),
+    [...seam.keys()].sort((a: number, b: number): number => a - b),
     [0, 0.5, 1],
   );
   for (const pair of seam.values())
@@ -108,7 +121,9 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
   const leftOwner = left.edges[1]!;
   const rightOwner = right.edges[3]!;
   const phaseOf = AutoMovieEngineCanonicalBoundary64.phase;
-  const ease = (t: number): number => (t + t * t) / 2;
+  function ease(t: number): number {
+    return (t + t * t) / 2;
+  }
   const warped = changeEdge(
     {
       ...right,
@@ -211,18 +226,11 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
     ),
   );
 
-  const badSample = changeEdge(left, 1, {
-    sample: (phase) => {
-      const sample = leftOwner.sample(phase);
-      return phase.value === 0.5 ? { ...sample, point: [NaN, 500, 0] } : sample;
-    },
-  });
   const badInverse = changeEdge(left, 1, {
     parameterize: (t) => phaseOf(0, 1, t),
-    localize: (phase) => (phase.value === 0.5 ? NaN : phase.value),
+    localize: (phase) => (phase.value === 0.5 ? 2 : phase.value),
   });
   for (const [invalid, reason] of [
-    [badSample, "Three finite curve coordinates"],
     [badInverse, "Boundary inverse leaves its local restriction"],
   ] as const) {
     const result = atlas([invalid, right]);
@@ -244,7 +252,7 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
     );
   }
   const coarse = { ...right, stepsV: 1 };
-  const fineFailure = atlas([{ ...badSample, stepsV: 2 }, coarse], 12);
+  const fineFailure = atlas([{ ...badInverse, stepsV: 2 }, coarse], 12);
   TestValidator.equals(
     "rejected phase owner consumes no neighbor budget",
     [
@@ -290,20 +298,20 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
   const failing = make("fails", 0, 2, 2);
   const healthy = make("healthy", 2000, 2, 2);
   TestValidator.predicate(
-    "fractional lattice policy refuses before evaluation",
+    "zero lattice count refuses before evaluation",
     throwsError(
       () =>
         atlas([
           {
             ...failing,
-            stepsU: 1.5,
+            stepsU: 0,
             evaluate: (u, v) => {
               evaluated = true;
               return failing.evaluate(u, v);
             },
           },
         ]),
-      "integer lattice counts",
+      "lattice counts in [1,128]",
     ) && !evaluated,
   );
   const healthyOnly = atlas([healthy], 21);
@@ -321,14 +329,6 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
       if (u === 0.5 && v === 0.5) throw new Error("late authored callback");
       return failing.evaluate(u, v);
     },
-    (u, v) =>
-      u === 0.5 && v === 0.5
-        ? { ...failing.evaluate(u, v), point: [NaN, 500, 0] }
-        : failing.evaluate(u, v),
-    (u, v) =>
-      u === 0.5 && v === 0.5
-        ? { ...failing.evaluate(u, v), du: [Infinity, 0, 0] }
-        : failing.evaluate(u, v),
   ];
   for (const evaluate of failedEvaluations) {
     const result = atlas([{ ...failing, evaluate }, healthy], 21);

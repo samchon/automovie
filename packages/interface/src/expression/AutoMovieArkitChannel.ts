@@ -2,8 +2,8 @@
  * The closed set of ARKit's 52 facial blendshape channels.
  *
  * ValidateExpression checks names against the runtime channel set and requires
- * finite weights in [0, 1]. This named coefficient vocabulary does not
- * establish anatomical equivalence or a matching target on every avatar.
+ * weights in [0, 1]. This named coefficient vocabulary does not establish
+ * anatomical equivalence or a matching target on every avatar.
  *
  * Names follow ARFaceAnchor.BlendShapeLocation keys. applyExpression matches an
  * existing morph name exactly first and then case-insensitively; when folded

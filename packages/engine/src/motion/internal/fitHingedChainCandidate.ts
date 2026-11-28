@@ -15,6 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineDistalEndSwivelReadings } from "../../kinematics/AutoMovieEngineDistalEndSwivelReadings";
+import type { AutoMovieEngineDistalTwistSwivelRange } from "../../kinematics/AutoMovieEngineDistalTwistSwivelRange";
+import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
+import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
+import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
 import { boxExcludedSwivels } from "../../kinematics/internal/boxExcludedSwivels";
 import { boxLeastSwivels } from "../../kinematics/internal/boxLeastSwivels";
 import { clinicalDeviation } from "../../kinematics/internal/clinicalDeviation";
@@ -23,16 +28,11 @@ import { distalEndSwivelAdmitted } from "../../kinematics/internal/distalEndSwiv
 import { distalEndSwivelArcs } from "../../kinematics/internal/distalEndSwivelArcs";
 import { distalEndSwivelMiss } from "../../kinematics/internal/distalEndSwivelMiss";
 import { distalEndSwivelNearest } from "../../kinematics/internal/distalEndSwivelNearest";
-import { AutoMovieEngineDistalEndSwivelReadings } from "../../kinematics/AutoMovieEngineDistalEndSwivelReadings";
-import type { AutoMovieEngineDistalTwistSwivelRange } from "../../kinematics/AutoMovieEngineDistalTwistSwivelRange";
 import { hingedArmArticulation } from "../../kinematics/internal/hingedArmArticulation";
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { hingedSwivelAhead } from "../../kinematics/internal/hingedSwivelAhead";
 import { hingedSwivelFeasible } from "../../kinematics/internal/hingedSwivelFeasible";
 import { immobileAxisSwivels } from "../../kinematics/internal/immobileAxisSwivels";
 import { readsSwingTwistFrame } from "../../kinematics/internal/readsSwingTwistFrame";
-import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
@@ -173,32 +173,43 @@ export function fitHingedChainCandidate(
   // the acceptance of the chosen one: the same pure reading of the same
   // candidate record, so it is measured once for this solve.
   const errors: Map<IAutoMovieQuaternion, number> = new Map();
-  const measure = (
+  function measure(
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
     above?: IAutoMovieQuaternion,
-  ): number => {
+  ): number {
     let error: number | undefined = errors.get(upper);
     if (error === undefined) {
       error = turn!(upper, lower, above);
       errors.set(upper, error);
     }
     return error;
-  };
+  }
   const root: IAutoMovieVector3 = prepared.upper.worldPosition;
-  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(props.target, root);
+  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    props.target,
+    root,
+  );
   if (AutoMovieEngineVector3.length(reach) < 1e-9) return null;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(reach);
-  const across = (p: IAutoMovieVector3): IAutoMovieVector3 => {
+  function across(p: IAutoMovieVector3): IAutoMovieVector3 {
     const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, root);
-    return AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)));
-  };
+    return AutoMovieEngineVector3.subtract(
+      v,
+      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)),
+    );
+  }
   const hint: IAutoMovieVector3 = across(
     props.bend ??
-      AutoMovieEngineVector3.subtract(root, posedHingeSwing(props, prepared, axes)),
+      AutoMovieEngineVector3.subtract(
+        root,
+        posedHingeSwing(props, prepared, axes),
+      ),
   );
   const side: IAutoMovieVector3 | null =
-    AutoMovieEngineVector3.length(hint) < 1e-9 ? null : AutoMovieEngineVector3.normalize(hint);
+    AutoMovieEngineVector3.length(hint) < 1e-9
+      ? null
+      : AutoMovieEngineVector3.normalize(hint);
 
   // The mid joint's offset across the root-to-target axis at a swivel of a
   // branch whose root rotation `upper` gives, read by the side bound and pole.
@@ -211,7 +222,10 @@ export function fitHingedChainCandidate(
         AutoMovieEngineVector3.add(
           root,
           AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, upper(swivel)),
+            AutoMovieEngineQuaternion.multiply(
+              prepared.upper.worldRotation,
+              upper(swivel),
+            ),
             prepared.lowerOffset,
           ),
         ),
@@ -232,7 +246,7 @@ export function fitHingedChainCandidate(
   const scoredUpper: decomposeJointRotationOnBasis.IScore = {
     overshoot: undefined,
   };
-  const upperOf = (upper: IAutoMovieQuaternion): IAutoMovieJointPose => {
+  function upperOf(upper: IAutoMovieQuaternion): IAutoMovieJointPose {
     const read: IAutoMovieResolvedJointAngles =
       decomposeJointRotationOnBasis.scored(
         upper,
@@ -247,17 +261,20 @@ export function fitHingedChainCandidate(
       abduction: read.abduction,
       twist: read.twist,
     };
-  };
+  }
   const before: [IAutoMovieQuaternion | null, IAutoMovieQuaternion | null] = [
     rig.reference(props.chain.upper),
     rig.reference(props.chain.lower),
   ];
   const anchor: number = rig.referenceWeight();
-  const apart = (
+  function apart(
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion | null,
-  ): number =>
-    b === null ? 0 : (AutoMovieEngineQuaternion.angleAfterNormalize(a, b) * 180) / Math.PI;
+  ): number {
+    return b === null
+      ? 0
+      : (AutoMovieEngineQuaternion.angleAfterNormalize(a, b) * 180) / Math.PI;
+  }
 
   // The gate's axes, clinical frame and constraint are fixed for every swivel
   // here.
@@ -305,14 +322,15 @@ export function fitHingedChainCandidate(
   // the mid rotation alone is read once per record: the same values, read
   // once instead of per candidate.
   let mid: IMid | undefined;
-  const midOf = (lower: IAutoMovieQuaternion): IMid => {
+  function midOf(lower: IAutoMovieQuaternion): IMid {
     if (mid !== undefined && mid.rotation === lower) return mid;
-    const read: IAutoMovieResolvedJointAngles = decomposeJointRotationOnBasis.run(
-      lower,
-      lowerBasis,
-      props.restFrames?.[props.chain.lower],
-      prepared.lowerDomain,
-    );
+    const read: IAutoMovieResolvedJointAngles =
+      decomposeJointRotationOnBasis.run(
+        lower,
+        lowerBasis,
+        props.restFrames?.[props.chain.lower],
+        prepared.lowerDomain,
+      );
     const joint: IAutoMovieJointPose = {
       bone: props.chain.lower,
       flexion: read.flexion,
@@ -331,8 +349,8 @@ export function fitHingedChainCandidate(
       turned: apart(lower, before[1]),
     };
     return mid;
-  };
-  const range: { min: number; max: number } | null = rig.hingeRange(
+  }
+  const range: IFitHingedChainCandidateRange | null = rig.hingeRange(
     (): { min: number; max: number } | null =>
       readHingeRange(props, prepared, axes, lowerBasis),
   );
@@ -341,16 +359,17 @@ export function fitHingedChainCandidate(
   // answer, each with the overshoot its chart choice scored.
   let latest: IAngles | undefined;
   let earlier: IAngles | undefined;
-  const decomposed = (upper: IAutoMovieQuaternion): IAngles => {
+  function decomposed(upper: IAutoMovieQuaternion): IAngles {
     if (latest?.rotation === upper) return latest;
     if (earlier?.rotation === upper) return earlier;
     const joint: IAutoMovieJointPose = upperOf(upper);
     earlier = latest;
     latest = { rotation: upper, joint, overshoot: scoredUpper.overshoot };
     return latest;
-  };
-  const anglesOf = (upper: IAutoMovieQuaternion): IAutoMovieJointPose =>
-    decomposed(upper).joint;
+  }
+  function anglesOf(upper: IAutoMovieQuaternion): IAutoMovieJointPose {
+    return decomposed(upper).joint;
+  }
   // The chart choice scores an ungated root by the gate's own sum on the
   // same constraint the root's scorer reads, so that sum is its overshoot.
   const scoredByChart: boolean =
@@ -361,8 +380,7 @@ export function fitHingedChainCandidate(
   // What a candidate reads besides the hint's side: its root's angles, its
   // mid joint's place, its overshoot, effort and turn from the reference.
   // A root whose range reads its rotation leaves its angles unread unless
-  // the caller needs them at once (`full`); a rotation with a non-finite
-  // component is decomposed, which refuses it.
+  // the caller needs them at once (`full`).
   function reading(
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
@@ -385,13 +403,16 @@ export function fitHingedChainCandidate(
     const u: IAutoMovieJointPose | undefined = angles?.joint;
     const known: IMid = midOf(lower);
 
-    const jointOvershoot = (): number =>
-      (u === undefined
-        ? rotatedOvershoot!(upper)
-        : scoredByChart && angles!.overshoot !== undefined
-          ? angles!.overshoot
-          : upperOvershoot(u, upperRotated ? upper : undefined)) +
-      known.overshoot;
+    function jointOvershoot(): number {
+      return (
+        (u === undefined
+          ? rotatedOvershoot!(upper)
+          : scoredByChart && angles!.overshoot !== undefined
+            ? angles!.overshoot
+            : upperOvershoot(u, upperRotated ? upper : undefined)) +
+        known.overshoot
+      );
+    }
     const admitted: number | undefined =
       legalOnly && props.obstruction === undefined
         ? jointOvershoot()
@@ -409,7 +430,10 @@ export function fitHingedChainCandidate(
       (strain !== undefined && props.referencePose === undefined);
     const turnedUpper: IAutoMovieQuaternion | undefined =
       needsMid || needsAbove
-        ? AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, upper)
+        ? AutoMovieEngineQuaternion.multiply(
+            prepared.upper.worldRotation,
+            upper,
+          )
         : undefined;
     const above: IAutoMovieQuaternion | undefined = needsAbove
       ? AutoMovieEngineQuaternion.multiply(turnedUpper!, prepared.lowerRotation)
@@ -421,7 +445,10 @@ export function fitHingedChainCandidate(
     const mid: IAutoMovieVector3 | undefined = needsMid
       ? AutoMovieEngineVector3.add(
           root,
-          AutoMovieEngineQuaternion.rotateVector(turnedUpper!, prepared.lowerOffset),
+          AutoMovieEngineQuaternion.rotateVector(
+            turnedUpper!,
+            prepared.lowerOffset,
+          ),
         )
       : undefined;
     const blocked: number =
@@ -431,7 +458,10 @@ export function fitHingedChainCandidate(
             mid!,
             AutoMovieEngineVector3.add(
               mid!,
-              AutoMovieEngineQuaternion.rotateVector(lowerWorld!, prepared.effectorOffset),
+              AutoMovieEngineQuaternion.rotateVector(
+                lowerWorld!,
+                prepared.effectorOffset,
+              ),
             ),
           );
     // Angles are left unread only under task priority, whose effort is 0;
@@ -475,14 +505,16 @@ export function fitHingedChainCandidate(
   // swivel of a branch (`AutoMovieEngineDistalEndSwivelReadings`), read by the closed-form
   // candidate and by the sweep's bound alike.
   const along: IAutoMovieVector3 | null = ((): IAutoMovieVector3 | null => {
-    const length: number = AutoMovieEngineVector3.length(prepared.effectorOffset);
+    const length: number = AutoMovieEngineVector3.length(
+      prepared.effectorOffset,
+    );
     return length > 1e-12
       ? AutoMovieEngineVector3.scale(prepared.effectorOffset, 1 / length)
       : null;
   })();
-  const pointing = (
+  function pointing(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-  ): AutoMovieEngineDistalEndSwivelReadings.IProps => {
+  ): AutoMovieEngineDistalEndSwivelReadings.IProps {
     const end: IEnd = (ended ??= endOf(props, rig));
     const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       AutoMovieEngineQuaternion.normalize(rotation!),
@@ -493,14 +525,18 @@ export function fitHingedChainCandidate(
       constraint: end.constraint,
       axis: AutoMovieEngineQuaternion.rotateVector(end.restInverse, along!),
       direction: (swivel: number): IAutoMovieVector3 => {
-        const at: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-          posed(swivel);
+        const at: ReturnType<
+          ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+        > = posed(swivel);
         return AutoMovieEngineQuaternion.rotateVector(
           back,
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, at.upper),
+                AutoMovieEngineQuaternion.multiply(
+                  prepared.upper.worldRotation,
+                  at.upper,
+                ),
                 prepared.lowerRotation,
               ),
               at.lower,
@@ -510,7 +546,7 @@ export function fitHingedChainCandidate(
         );
       },
     };
-  };
+  }
   // Whether the hand's rotation error has a closed-form lower bound: a
   // requested rotation on a limb whose mid segment twists distally about
   // the line to its end, so that no twist moves where the segment points
@@ -521,7 +557,12 @@ export function fitHingedChainCandidate(
     rotation !== undefined &&
     along !== null &&
     lowerBasis.twistPlacement === "distal" &&
-    Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(lowerBasis.twist), along)) >
+    Math.abs(
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.normalize(lowerBasis.twist),
+        along,
+      ),
+    ) >
       1 - 1e-9;
   let ended: IEnd | undefined;
   // The arc the chosen swivel's requested rotation is admitted in, and
@@ -534,17 +575,18 @@ export function fitHingedChainCandidate(
   // The swivels of a branch at which the requested rotation reads the end
   // joint's immobile axis neutral (`immobileAxisSwivels`): the closed-form
   // candidates of a cold fit and the start of a continued one.
-  const immobileRoots = (
+  function immobileRoots(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-  ): number[] | null => {
+  ): number[] | null {
     const end: IEnd = (ended ??= endOf(props, rig));
     return immobileAxisSwivels({
       basis: end.basis,
       frame: end.frame,
       constraint: end.constraint,
       rotation: (swivel: number): IAutoMovieQuaternion => {
-        const at: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-          posed(swivel);
+        const at: ReturnType<
+          ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+        > = posed(swivel);
         return AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
             end.restInverse,
@@ -552,7 +594,10 @@ export function fitHingedChainCandidate(
               AutoMovieEngineQuaternion.inverse(
                 AutoMovieEngineQuaternion.multiply(
                   AutoMovieEngineQuaternion.multiply(
-                    AutoMovieEngineQuaternion.multiply(prepared.upper.worldRotation, at.upper),
+                    AutoMovieEngineQuaternion.multiply(
+                      prepared.upper.worldRotation,
+                      at.upper,
+                    ),
                     prepared.lowerRotation,
                   ),
                   at.lower,
@@ -564,22 +609,18 @@ export function fitHingedChainCandidate(
         );
       },
     });
-  };
+  }
 
   // A branch's arcs of swivels the end joint's box refuses, kept `INSIDE`
   // the box (`distalEndSwivelArcs`): read once a branch by the closed-form
   // candidate, the continued fit's start and the shown test alike. Null
   // where the mid segment has no direction.
-  const arced: Map<
-    object,
-    { arcs: ReturnType<typeof distalEndSwivelArcs> }
-  > = new Map();
-  const arcsOf = (
+  const arced: Map<object, IFitHingedChainCandidateArcedEntry> = new Map();
+  function arcsOf(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-  ): ReturnType<typeof distalEndSwivelArcs> => {
+  ): ReturnType<typeof distalEndSwivelArcs> {
     if (along === null) return null;
-    let known: { arcs: ReturnType<typeof distalEndSwivelArcs> } | undefined =
-      arced.get(posed);
+    let known: IFitHingedChainCandidateKnown | undefined = arced.get(posed);
     if (known === undefined) {
       known = {
         arcs: distalEndSwivelArcs({ ...pointing(posed), margin: -INSIDE }),
@@ -587,18 +628,15 @@ export function fitHingedChainCandidate(
       arced.set(posed, known);
     }
     return known.arcs;
-  };
+  }
 
   // A branch's twist-range reading (`distalTwistRange`), read once a branch
   // by the closed-form candidate and by the sweep's bound alike.
-  const twists: Map<
-    object,
-    { range: AutoMovieEngineDistalTwistSwivelRange.IRange | null }
-  > = new Map();
-  const twisting = (
+  const twists: Map<object, IFitHingedChainCandidateTwistsEntry> = new Map();
+  function twisting(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-  ): AutoMovieEngineDistalTwistSwivelRange.IRange | null => {
-    let known: { range: AutoMovieEngineDistalTwistSwivelRange.IRange | null } | undefined =
+  ): AutoMovieEngineDistalTwistSwivelRange.IRange | null {
+    let known: IFitHingedChainCandidateKnownShape | undefined =
       twists.get(posed);
     if (known === undefined) {
       const end: IEnd = (ended ??= endOf(props, rig));
@@ -616,15 +654,16 @@ export function fitHingedChainCandidate(
       twists.set(posed, known);
     }
     return known.range;
-  };
+  }
 
   // The twist range's own lower bound of the rotation's miss on a branch;
   // null when either joint's analysis does not apply. Read only where
   // `missed` holds, so the mid segment's twist axis lies along it.
-  const twistMiss = (
+  function twistMiss(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-  ): ((low: number, high: number) => number) | null => {
-    const range: AutoMovieEngineDistalTwistSwivelRange.IRange | null = twisting(posed);
+  ): ((low: number, high: number) => number) | null {
+    const range: AutoMovieEngineDistalTwistSwivelRange.IRange | null =
+      twisting(posed);
     if (range === null) return null;
     const read: AutoMovieEngineDistalEndSwivelReadings.IReadings | null =
       AutoMovieEngineDistalEndSwivelReadings.of(pointing(posed));
@@ -633,12 +672,13 @@ export function fitHingedChainCandidate(
     // onto the mid segment's direction or its opposite (`read.sense`), and
     // the mid segment's own twist axis runs along that direction or
     // against it.
-    const forward: 1 | -1 = AutoMovieEngineVector3.dot(lowerBasis.twist, along!) > 0 ? 1 : -1;
+    const forward: 1 | -1 =
+      AutoMovieEngineVector3.dot(lowerBasis.twist, along!) > 0 ? 1 : -1;
     return range.miss(
       read.abduction ?? [-90, 90],
       read.sense === forward ? 1 : -1,
     );
-  };
+  }
 
   // A branch's certified lower bound of the rotation's miss, read once a
   // branch by the sweep's bound and by the pole start's certificate alike.
@@ -647,16 +687,12 @@ export function fitHingedChainCandidate(
   // segment's twist range cannot take of the twist left to it
   // (`AutoMovieEngineDistalTwistSwivelRange`'s miss): a rotation no swivel meets fails one
   // or the other at every swivel, and the greater of two lower bounds is one.
-  const misses: Map<
-    object,
-    { miss: ((low: number, high: number) => number) | null }
-  > = new Map();
-  const missOf = (
+  const misses: Map<object, IFitHingedChainCandidateMissesEntry> = new Map();
+  function missOf(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-  ): ((low: number, high: number) => number) | null => {
-    let known:
-      | { miss: ((low: number, high: number) => number) | null }
-      | undefined = misses.get(posed);
+  ): ((low: number, high: number) => number) | null {
+    let known: IFitHingedChainCandidateKnownKnown | undefined =
+      misses.get(posed);
     if (known === undefined) {
       const boxed: ((low: number, high: number) => number) | null =
         distalEndSwivelMiss(pointing(posed));
@@ -672,7 +708,7 @@ export function fitHingedChainCandidate(
       misses.set(posed, known);
     }
     return known.miss;
-  };
+  }
 
   // Whether the two end joints show the requested rotation at a swivel of a
   // branch, in closed form: the swivel lies outside every arc the end joint's
@@ -683,13 +719,12 @@ export function fitHingedChainCandidate(
   // demand at it lies inside its box, which its projection returns as it is:
   // the measured error is rounding, in the first bucket of any tolerance.
   // Null where either analysis does not apply; read once a branch.
-  const shows: Map<object, { test: ((swivel: number) => boolean) | null }> =
-    new Map();
-  const shown = (
+  const shows: Map<object, IFitHingedChainCandidateShowsEntry> = new Map();
+  function shown(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     swivel: number,
-  ): boolean => {
-    let known: { test: ((swivel: number) => boolean) | null } | undefined =
+  ): boolean {
+    let known: IFitHingedChainCandidateKnownKnownShape | undefined =
       shows.get(posed);
     if (known === undefined) {
       const arcs: ReturnType<typeof distalEndSwivelArcs> = arcsOf(posed);
@@ -712,7 +747,7 @@ export function fitHingedChainCandidate(
       shows.set(posed, known);
     }
     return known.test !== null && known.test(swivel);
-  };
+  }
 
   // Under task priority with a requested rotation, the first key is the
   // bucket of the rotation's error, so a candidate the closed form shows to
@@ -728,16 +763,18 @@ export function fitHingedChainCandidate(
   // The root's feasible swivels on a branch (`hingedSwivelFeasible`): the
   // intervals its limits leave, in closed form, the frame its overshoot
   // reads it in without a rig.
-  const feasibleOf = (
+  function feasibleOf(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-  ): IAutoMovieSwivelArcs.IArc[] | "all" =>
-    hingedSwivelFeasible({
+  ): IAutoMovieSwivelArcs.IArc[] | "all" {
+    return hingedSwivelFeasible({
       basis: upperBasis,
       frame: props.restFrames?.[props.chain.upper],
       constraint: prepared.upperDomain.constraint,
-      joint: upperPrepared ?? AutoMovieEngineSwingTwistRange.of(props.chain.upper),
+      joint:
+        upperPrepared ?? AutoMovieEngineSwingTwistRange.of(props.chain.upper),
       rotation: (swivel: number): IAutoMovieQuaternion => posed(swivel).upper,
     });
+  }
 
   // A continued seed kept inside the root's limits (Tolani, Goswami and
   // Badler 2000, section 3.2.3): the seed itself where a feasible interval
@@ -746,14 +783,17 @@ export function fitHingedChainCandidate(
   // interval moved by the target. Where none overlaps it, the interval
   // vanished: null, reported (`IAutoMovieSwivelSeed.vanished`). A seed with
   // no interval of its own stays where it is.
-  const feasibleStart = (
+  function feasibleStart(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     swivel: number,
-  ): number | null => {
+  ): number | null {
     const held: IAutoMovieSwivelArcs.IArc | undefined = props.near?.feasible;
     if (held === undefined) return swivel;
     const arcs: IAutoMovieSwivelArcs.IArc[] | "all" = feasibleOf(posed);
-    if (arcs === "all" || AutoMovieEngineSwivelArcs.holding(arcs, swivel) !== null)
+    if (
+      arcs === "all" ||
+      AutoMovieEngineSwivelArcs.holding(arcs, swivel) !== null
+    )
       return swivel;
     const next: IAutoMovieSwivelArcs.IArc | undefined = arcs.find(
       (arc: IAutoMovieSwivelArcs.IArc): boolean => overlapping(arc, held),
@@ -767,7 +807,7 @@ export function fitHingedChainCandidate(
     const from: number = next.from - shift;
     const to: number = next.to - shift;
     return Math.abs(from - swivel) <= Math.abs(to - swivel) ? from : to;
-  };
+  }
 
   // A requested rotation on a limb whose mid segment twists distally is
   // continued in the arc of swivels its seed was admitted in, where the end
@@ -778,13 +818,14 @@ export function fitHingedChainCandidate(
   // seed's. Where none does, the arc vanished: null, reported. A seed
   // admitted in no arc follows an admitted swivel only within the
   // refinement's own step.
-  const admittedStart = (
+  function admittedStart(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     swivel: number,
-  ): number | null => {
+  ): number | null {
     const arcs: ReturnType<typeof distalEndSwivelArcs> = arcsOf(posed);
     if (arcs === null) return swivel;
-    const range: AutoMovieEngineDistalTwistSwivelRange.IRange | null = twisting(posed);
+    const range: AutoMovieEngineDistalTwistSwivelRange.IRange | null =
+      twisting(posed);
     const start: number | null = distalEndSwivelNearest(arcs, range, swivel);
     if (start === null || start === swivel) return swivel;
     const held: IAutoMovieSwivelArcs.IArc | undefined = props.near?.admitted;
@@ -803,7 +844,7 @@ export function fitHingedChainCandidate(
     if (around !== null && overlapping(around, held)) return start;
     vanished = true;
     return null;
-  };
+  }
 
   // On a limb whose mid segment takes no distal twist and whose end joint
   // has an immobile axis (an ankle), the requested rotation holds only at
@@ -811,10 +852,10 @@ export function fitHingedChainCandidate(
   // (`immobileAxisSwivels`, Tolani, Goswami and Badler 2000, section
   // 3.2.3: an end-joint limit is a sinusoid of the swivel): the root nearest
   // the start, so a knee keeps the side the seed chose.
-  const rootStart = (
+  function rootStart(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     swivel: number,
-  ): number => {
+  ): number {
     const roots: number[] | null = immobileRoots(posed);
     if (roots === null || roots.length === 0) return swivel;
     let best: number = swivel;
@@ -828,17 +869,17 @@ export function fitHingedChainCandidate(
       }
     }
     return best;
-  };
+  }
 
   // A continued fit's start: the seed kept inside the root's feasible
   // interval, then inside the arc its requested rotation is admitted in or
   // at the immobile axis's root nearest it; a start the rotation moves out of
   // the feasible interval keeps the feasible one, which the ranking puts
   // first. Null where an interval vanished, the seed then refined alone.
-  const continuedStart = (
+  function continuedStart(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     swivel: number,
-  ): number | null => {
+  ): number | null {
     const feasible: number | null = feasibleStart(posed, swivel);
     if (feasible === null) return null;
     const turned: number | null =
@@ -853,15 +894,14 @@ export function fitHingedChainCandidate(
     if (turned === feasible || props.near?.feasible === undefined)
       return turned;
     const arcs: IAutoMovieSwivelArcs.IArc[] | "all" = feasibleOf(posed);
-    return arcs === "all" || AutoMovieEngineSwivelArcs.holding(arcs, turned) !== null
+    return arcs === "all" ||
+      AutoMovieEngineSwivelArcs.holding(arcs, turned) !== null
       ? turned
       : feasible;
-  };
+  }
 
-  const search = (
-    trusting: boolean,
-  ): ReturnType<typeof hingedArmArticulation> =>
-    hingedArmArticulation({
+  function search(trusting: boolean): ReturnType<typeof hingedArmArticulation> {
+    return hingedArmArticulation({
       upper: prepared.upper,
       midOffset: prepared.lowerOffset,
       midRest: prepared.lowerRotation,
@@ -979,7 +1019,9 @@ export function fitHingedChainCandidate(
               ? {}
               : {
                   pole: (
-                    posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+                    posed: ReturnType<
+                      typeof AutoMovieEngineHingedArmSwivel.pose
+                    >,
                   ): number | null =>
                     hingedChainSide.peak(
                       offsetOf(
@@ -1000,7 +1042,9 @@ export function fitHingedChainCandidate(
                   // its own axis for free, so its start leaves the end joint
                   // the least swing (`hingedTwistStart`).
                   pole: (
-                    posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+                    posed: ReturnType<
+                      typeof AutoMovieEngineHingedArmSwivel.pose
+                    >,
                   ): number | null =>
                     lowerBasis.twistPlacement === "distal"
                       ? hingedTwistStart(prepared, posed, rotation!)
@@ -1008,7 +1052,8 @@ export function fitHingedChainCandidate(
                   met: (
                     upper: IAutoMovieQuaternion,
                     lower: IAutoMovieQuaternion,
-                  ): boolean => measure(upper, lower) <= AutoMovieEngineRomTolerance,
+                  ): boolean =>
+                    measure(upper, lower) <= AutoMovieEngineRomTolerance,
                   // Where the rotation's certified miss exceeds the joints'
                   // tolerance over every step of a branch's turn, no swivel of
                   // the branch is met: the measured error is never below that
@@ -1016,7 +1061,9 @@ export function fitHingedChainCandidate(
                   ...(missed
                     ? {
                         unmet: (
-                          posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+                          posed: ReturnType<
+                            typeof AutoMovieEngineHingedArmSwivel.pose
+                          >,
                         ): boolean => {
                           const miss:
                             | ((low: number, high: number) => number)
@@ -1028,10 +1075,10 @@ export function fitHingedChainCandidate(
                             low += AutoMovieEngineHingedArmSwivel.STEP
                           )
                             if (
-                              !(
-                                miss(low, low + AutoMovieEngineHingedArmSwivel.STEP) >
-                                AutoMovieEngineRomTolerance
-                              )
+                              miss(
+                                low,
+                                low + AutoMovieEngineHingedArmSwivel.STEP,
+                              ) <= AutoMovieEngineRomTolerance
                             )
                               return false;
                           return true;
@@ -1053,7 +1100,9 @@ export function fitHingedChainCandidate(
                         // candidate is the swivel inside the box nearest the
                         // hint's pole, or the least-swing start without a hint.
                         closed: (
-                          posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
+                          posed: ReturnType<
+                            typeof AutoMovieEngineHingedArmSwivel.pose
+                          >,
                         ): number[] | null => {
                           const arcs: ReturnType<typeof distalEndSwivelArcs> =
                             arcsOf(posed);
@@ -1101,7 +1150,9 @@ export function fitHingedChainCandidate(
       ): void => {
         const feasible: IAutoMovieSwivelArcs.IArc[] | "all" = feasibleOf(posed);
         feasibleArc =
-          feasible === "all" ? null : AutoMovieEngineSwivelArcs.holding(feasible, swivel);
+          feasible === "all"
+            ? null
+            : AutoMovieEngineSwivelArcs.holding(feasible, swivel);
         if (rotation === undefined || lowerBasis.twistPlacement !== "distal")
           return;
         // The answer is refined to the swivel's resolution, so it keeps the
@@ -1124,7 +1175,9 @@ export function fitHingedChainCandidate(
           basis: upperBasis,
           frame: props.restFrames?.[props.chain.upper],
           constraint: prepared.upperDomain.constraint,
-          joint: upperPrepared ?? AutoMovieEngineSwingTwistRange.of(props.chain.upper),
+          joint:
+            upperPrepared ??
+            AutoMovieEngineSwingTwistRange.of(props.chain.upper),
           rotation: upper,
         }),
       // Where that refusal covers every swivel no candidate is legal, and the
@@ -1149,12 +1202,7 @@ export function fitHingedChainCandidate(
         lower: IAutoMovieQuaternion,
         swivel: number,
         posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
-      ): {
-        overshoot: number;
-        deviation: number;
-        exact?: () => number;
-        tiebreak?: () => number;
-      } => {
+      ): IFitHingedChainCandidateScoreResult => {
         const {
           mid,
           above,
@@ -1183,7 +1231,8 @@ export function fitHingedChainCandidate(
                 ? strain(
                     upper,
                     lower,
-                    lowerWorld ?? AutoMovieEngineQuaternion.multiply(above!, lower),
+                    lowerWorld ??
+                      AutoMovieEngineQuaternion.multiply(above!, lower),
                   )
                 : anchor * (apart(upper, before[0]) + midTurn),
           };
@@ -1194,9 +1243,13 @@ export function fitHingedChainCandidate(
         if (side !== null) {
           const offset: IAutoMovieVector3 = across(mid!);
           const off: number = AutoMovieEngineVector3.length(offset);
-          if (!(off < 1e-12))
+          if (off >= 1e-12)
             away =
-              (1 - AutoMovieEngineVector3.dot(AutoMovieEngineVector3.scale(offset, 1 / off), side)) *
+              (1 -
+                AutoMovieEngineVector3.dot(
+                  AutoMovieEngineVector3.scale(offset, 1 / off),
+                  side,
+                )) *
               Math.min(1, off / SIDED);
         }
         // The effector's error is the costly term and is never negative, so
@@ -1216,6 +1269,7 @@ export function fitHingedChainCandidate(
         };
       },
     });
+  }
 
   // A requested rotation on a limb without distal twist, with a hint side:
   // the closed roots of its end joint answer in one pass wherever their order
@@ -1226,9 +1280,8 @@ export function fitHingedChainCandidate(
     side !== null &&
     lowerBasis.twistPlacement !== "distal"
   ) {
-    const geometry: AutoMovieEngineHingedArmSwivel.IPreparedTarget | undefined = rig
-      .hingedGeometry()
-      ?.target(props.target, range ?? undefined);
+    const geometry: AutoMovieEngineHingedArmSwivel.IPreparedTarget | undefined =
+      rig.hingedGeometry()?.target(props.target, range ?? undefined);
     const rooted: fitHingedClosedRoots.ISolved | null =
       geometry === undefined
         ? null
@@ -1249,7 +1302,11 @@ export function fitHingedChainCandidate(
               const away: number =
                 off < 1e-12
                   ? 0
-                  : (1 - AutoMovieEngineVector3.dot(AutoMovieEngineVector3.scale(offset, 1 / off), side)) *
+                  : (1 -
+                      AutoMovieEngineVector3.dot(
+                        AutoMovieEngineVector3.scale(offset, 1 / off),
+                        side,
+                      )) *
                     Math.min(1, off / SIDED);
               return {
                 joint: read.joint!,
@@ -1485,4 +1542,48 @@ interface IReading {
    * Fixed branch's lower-reference turn, for lazy task-priority comparison.
    */
   midTurn: number;
+}
+
+interface IFitHingedChainCandidateRange {
+  min: number;
+  max: number;
+}
+
+interface IFitHingedChainCandidateArcedEntry {
+  arcs: ReturnType<typeof distalEndSwivelArcs>;
+}
+
+interface IFitHingedChainCandidateKnown {
+  arcs: ReturnType<typeof distalEndSwivelArcs>;
+}
+
+interface IFitHingedChainCandidateTwistsEntry {
+  range: AutoMovieEngineDistalTwistSwivelRange.IRange | null;
+}
+
+interface IFitHingedChainCandidateMissesEntry {
+  miss: ((low: number, high: number) => number) | null;
+}
+
+interface IFitHingedChainCandidateShowsEntry {
+  test: ((swivel: number) => boolean) | null;
+}
+
+interface IFitHingedChainCandidateScoreResult {
+  overshoot: number;
+  deviation: number;
+  exact?: () => number;
+  tiebreak?: () => number;
+}
+
+interface IFitHingedChainCandidateKnownShape {
+  range: AutoMovieEngineDistalTwistSwivelRange.IRange | null;
+}
+
+interface IFitHingedChainCandidateKnownKnown {
+  miss: ((low: number, high: number) => number) | null;
+}
+
+interface IFitHingedChainCandidateKnownKnownShape {
+  test: ((swivel: number) => boolean) | null;
 }

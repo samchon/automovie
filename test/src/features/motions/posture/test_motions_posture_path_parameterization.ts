@@ -1,8 +1,6 @@
-import {
-  HumanPathParameterization
-} from "../../../../../packages/motions/src/posture/internal/HumanPathParameterization";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPathParameterization } from "../../../../../packages/motions/src/posture/internal/HumanPathParameterization";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -49,8 +47,8 @@ const RADIUS: number = 0.5;
  *    pass (`controllable`).
  * 6. A velocity box excluding zero on a quantity that does not move is refused,
  *    and so are gridpoints that do not ascend.
- * 7. Half a metre per second at entry gives squared velocity 0.25, and the
- *    first forward ramp adds 2 Δ.
+ * 7. Half a metre per second at entry gives squared velocity 0.25, and the first
+ *    forward ramp adds 2 Δ.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines controllable squared-speed sets, forward propagation, clock integration and refusal for unreachable or malformed limits.
  * @evidence contracts/development/testing.md#behavioral-verification Times straight and curved paths, reads sets and interval derivatives, then checks a custom grid, nonzero start and invalid ends.
@@ -119,14 +117,12 @@ export function test_motions_posture_path_parameterization(): void {
     { length: 41 },
     (_: unknown, i: number): number => i / 40,
   );
-  const first = (s: number): number[] => [
-    -Math.sin(s / RADIUS),
-    Math.cos(s / RADIUS),
-  ];
-  const second = (s: number): number[] => [
-    -Math.cos(s / RADIUS) / RADIUS,
-    -Math.sin(s / RADIUS) / RADIUS,
-  ];
+  function first(s: number): number[] {
+    return [-Math.sin(s / RADIUS), Math.cos(s / RADIUS)];
+  }
+  function second(s: number): number[] {
+    return [-Math.cos(s / RADIUS) / RADIUS, -Math.sin(s / RADIUS) / RADIUS];
+  }
   const circle: HumanPathParameterization.IResult =
     HumanPathParameterization.parametrize({
       path: { gridpoints: arc, first: arc.map(first), second: arc.map(second) },
@@ -142,16 +138,17 @@ export function test_motions_posture_path_parameterization(): void {
       end: 0,
     });
   const x: number[] = circle.parametrization;
-  const accelerated = (at: number, u: number): boolean =>
-    [0, 1].every(
+  function accelerated(at: number, u: number): boolean {
+    return [0, 1].every(
       (k: number): boolean =>
         Math.abs(first(arc[at]!)[k]! * u + second(arc[at]!)[k]! * x[at]!) <=
         1 + ROUNDING,
     );
-  const interval = (i: number): boolean => {
+  }
+  function interval(i: number): boolean {
     const u: number = (x[i + 1]! - x[i]!) / (2 * (arc[i + 1]! - arc[i]!));
     return accelerated(i, u) && accelerated(i + 1, u);
-  };
+  }
   TestValidator.equals("the circle is solved", circle.status, "ok");
   TestValidator.predicate(
     "every gridpoint within its boxes and its controllable set",

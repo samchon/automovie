@@ -35,3 +35,4 @@ Packed XYZ values identify the opposite corners of the incident quads in fan-fac
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Each edge has one sharpness in the same order. On a boundary the first and last use 10.
+

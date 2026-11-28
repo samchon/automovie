@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmEffectRuntimeError, AutoMovieEngineEffect } from "@automovie/engine";
+import {
+  AutoMovieEngineEffect,
+  AutoMovieEngineFilmEffectRuntimeError,
+} from "@automovie/engine";
 import type { IAutoMovieCompiledFilmEffect } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -6,16 +9,16 @@ import { filmEffectTimeline } from "../../internal/filmEffectTimeline";
 import { materializedFilmEffects } from "../../internal/materializedFilmEffects";
 
 /** The code a refused runtime carries, or null when it is admitted. */
-const refusal: (runtime: IAutoMovieCompiledFilmEffect) => string | null = (
-  runtime: IAutoMovieCompiledFilmEffect,
-): string | null => {
+function refusal(runtime: IAutoMovieCompiledFilmEffect): string | null {
   try {
     AutoMovieEngineEffect.validateProductionFilmEffectRuntime(runtime);
     return null;
   } catch (error) {
-    return error instanceof AutoMovieEngineFilmEffectRuntimeError ? error.code : null;
+    return error instanceof AutoMovieEngineFilmEffectRuntimeError
+      ? error.code
+      : null;
   }
-};
+}
 
 /**
  * `validateProductionFilmEffectRuntime` admits a materialized runtime and

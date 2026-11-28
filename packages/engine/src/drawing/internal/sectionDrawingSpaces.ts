@@ -34,9 +34,9 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * Parameter props.spaces: Spaces the view includes, or `null` for every space.
  * Returns: The regions and the counts and ids behind the section gaps.
  */
-export const sectionDrawingSpaces = (
+export function sectionDrawingSpaces(
   props: IAutoMovieSectionDrawingSpaces.IProps,
-): IAutoMovieSectionDrawingSpaces.IResult => {
+): IAutoMovieSectionDrawingSpaces.IResult {
   const { environment, frame, design, spaces } = props;
   const finishes: Map<string, string | null> = spaceFinishes(
     environment,
@@ -54,16 +54,17 @@ export const sectionDrawingSpaces = (
       continue;
     }
     for (const cell of space.cells) {
-      const section: { polygon: IAutoMovieDrawingPoint[]; bounded: boolean } =
-        drawingCellSection(frame, cell.planes);
+      const section: ISectionDrawingSpacesSection = drawingCellSection(
+        frame,
+        cell.planes,
+      );
       if (section.bounded === false) {
         ++unbounded;
         continue;
       }
       if (section.polygon.length < 3) continue;
-      const polygon: IAutoMovieDrawingPoint[] = section.polygon.map(
-        roundDrawingPoint,
-      );
+      const polygon: IAutoMovieDrawingPoint[] =
+        section.polygon.map(roundDrawingPoint);
       regions.push({
         space: space.id,
         cell: cell.id,
@@ -85,15 +86,15 @@ export const sectionDrawingSpaces = (
     shelled,
     unbounded,
   };
-};
+}
 
 /*
  * Each space's agreed finish, or `null` where its boundaries disagree.
  */
-const spaceFinishes = (
+function spaceFinishes(
   environment: IAutoMovieBuiltEnvironment,
   design: IAutoMovieDrawingDesignIndex,
-): Map<string, string | null> => {
+): Map<string, string | null> {
   const materials: Map<string, Set<string>> = new Map();
   for (const boundary of environment.boundaries)
     for (const id of boundary.elements) {
@@ -117,4 +118,9 @@ const spaceFinishes = (
   for (const [space, set] of materials)
     finishes.set(space, set.size === 1 ? [...set][0]! : null);
   return finishes;
-};
+}
+
+interface ISectionDrawingSpacesSection {
+  polygon: IAutoMovieDrawingPoint[];
+  bounded: boolean;
+}

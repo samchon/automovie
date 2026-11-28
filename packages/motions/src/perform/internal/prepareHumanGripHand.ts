@@ -1,7 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,9 +44,10 @@ export function prepareHumanGripHand(
   const person: ReturnType<typeof HumanPerformanceRead.person> =
     HumanPerformanceRead.person(self, grip.subject);
   const length: number = person.performer.body.measure.hand;
-  const read = (seconds: number): IAutoMovieRigidTransform =>
-    HumanPerformanceRead.hand(self, grip.subject, grip.side, seconds);
-  if (!(to > from)) {
+  function read(seconds: number): IAutoMovieRigidTransform {
+    return HumanPerformanceRead.hand(self, grip.subject, grip.side, seconds);
+  }
+  if (to <= from) {
     const frame: IAutoMovieRigidTransform = read(from);
     return (): IAutoMovieRigidTransform => ({
       position: { ...frame.position },
@@ -63,7 +67,10 @@ export function prepareHumanGripHand(
     );
     const position: IAutoMovieVector3 = { x: v[0]!, y: v[1]!, z: v[2]! };
     const xAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract({ x: v[3]!, y: v[4]!, z: v[5]! }, position),
+      AutoMovieEngineVector3.subtract(
+        { x: v[3]!, y: v[4]!, z: v[5]! },
+        position,
+      ),
     );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       { x: v[6]!, y: v[7]!, z: v[8]! },
@@ -72,12 +79,19 @@ export function prepareHumanGripHand(
     const zAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         toward,
-        AutoMovieEngineVector3.scale(xAxis, AutoMovieEngineVector3.dot(toward, xAxis)),
+        AutoMovieEngineVector3.scale(
+          xAxis,
+          AutoMovieEngineVector3.dot(toward, xAxis),
+        ),
       ),
     );
     return {
       position,
-      rotation: basis(xAxis, AutoMovieEngineVector3.cross(zAxis, xAxis), zAxis),
+      rotation: AutoMovieEngineMath.quaternionFromBasis(
+        xAxis,
+        AutoMovieEngineVector3.cross(zAxis, xAxis),
+        zAxis,
+      ),
     };
   };
 
@@ -141,11 +155,19 @@ export function prepareHumanGripHand(
     const frame: IAutoMovieRigidTransform = read(seconds);
     const x: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: length, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: length,
+        y: 0,
+        z: 0,
+      }),
     );
     const z: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: length }),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 0,
+        z: length,
+      }),
     );
     return [
       frame.position.x,
@@ -159,50 +181,4 @@ export function prepareHumanGripHand(
       z.z,
     ];
   }
-}
-
-/*
- * The rotation whose columns are an orthonormal right-handed basis (Shepperd
- * 1978, J. Guidance Control 1(3):223, the larger-diagonal branch).
- */
-function basis(
-  x: IAutoMovieVector3,
-  y: IAutoMovieVector3,
-  z: IAutoMovieVector3,
-): IAutoMovieQuaternion {
-  const trace: number = x.x + y.y + z.z;
-  if (trace > 0) {
-    const s: number = 2 * Math.sqrt(1 + trace);
-    return AutoMovieEngineQuaternion.normalize({
-      w: s / 4,
-      x: (y.z - z.y) / s,
-      y: (z.x - x.z) / s,
-      z: (x.y - y.x) / s,
-    });
-  }
-  if (x.x > y.y && x.x > z.z) {
-    const s: number = 2 * Math.sqrt(1 + x.x - y.y - z.z);
-    return AutoMovieEngineQuaternion.normalize({
-      w: (y.z - z.y) / s,
-      x: s / 4,
-      y: (y.x + x.y) / s,
-      z: (z.x + x.z) / s,
-    });
-  }
-  if (y.y > z.z) {
-    const s: number = 2 * Math.sqrt(1 + y.y - x.x - z.z);
-    return AutoMovieEngineQuaternion.normalize({
-      w: (z.x - x.z) / s,
-      x: (y.x + x.y) / s,
-      y: s / 4,
-      z: (z.y + y.z) / s,
-    });
-  }
-  const s: number = 2 * Math.sqrt(1 + z.z - x.x - y.y);
-  return AutoMovieEngineQuaternion.normalize({
-    w: (x.y - y.x) / s,
-    x: (z.x + x.z) / s,
-    y: (z.y + y.z) / s,
-    z: s / 4,
-  });
 }

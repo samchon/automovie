@@ -1,16 +1,11 @@
-import { AutoMovieArchetypeFieldGoal } from "../AutoMovieArchetypeFieldGoal";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
-import { GoalBuild } from "./GoalBuild";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeFieldGoal } from "../AutoMovieArchetypeFieldGoal";
 import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
+import { GoalBuild } from "./GoalBuild";
 
 /*
  * A rectangular field, court or ice goal with a scoring opening.
@@ -28,13 +23,12 @@ import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
 export function createFieldGoal(
   params: AutoMovieArchetypeFieldGoal.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeFieldGoal.Affordance, AutoMovieArchetypeFieldGoal.Dimension> {
-  const kind: AutoMovieArchetypeFieldGoal.Kind = ArchetypeDraw.choice(
-    "goal",
-    "kind",
-    params.kind === undefined ? "footballGoal" : params.kind,
-    AutoMovieArchetypeFieldGoal.KINDS,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeFieldGoal.Affordance,
+  AutoMovieArchetypeFieldGoal.Dimension
+> {
+  const kind: AutoMovieArchetypeFieldGoal.Kind =
+    params.kind === undefined ? "footballGoal" : params.kind;
 
   const {
     builder,

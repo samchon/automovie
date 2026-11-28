@@ -83,46 +83,37 @@ export namespace AutoMovieRecoveryConicApproximation {
   }
 
   /**
-   * Checks the finite increasing source chart and the requested work policy
-   * before sampling.
+   * Checks the increasing source chart and the requested work policy before
+   * sampling.
    *
-   * Breaks lie strictly inside the chart. Tolerance is finite and positive in
-   * millimetres. Arc and depth limits are positive safe integers, with depth at
-   * most 52. The result lists violated conditions in evaluation order.
+   * Breaks lie strictly inside the chart. Tolerance is positive in millimetres.
+   * Arc and depth limits are at least one, with depth at most 52. The result
+   * lists violated conditions in evaluation order.
    */
   export function validate(
     curve: IAutoMoviePlanarCurveSource,
     options: IAutoMovieConicApproximation.IOptions,
   ): string[] {
     const errors: string[] = [];
-    if (
-      !Number.isFinite(curve.domain.start) ||
-      !Number.isFinite(curve.domain.end) ||
-      curve.domain.start >= curve.domain.end
-    )
-      errors.push("Source domain must be finite and strictly increasing.");
+    if (curve.domain.start >= curve.domain.end)
+      errors.push("Source domain must be strictly increasing.");
     if (
       curve.breaks.some(
         (t: number): boolean =>
-          !Number.isFinite(t) ||
-          t <= curve.domain.start ||
-          t >= curve.domain.end,
+          t <= curve.domain.start || t >= curve.domain.end,
       )
     )
       errors.push(
-        "Every supplied break must be finite and strictly inside the source domain.",
+        "Every supplied break must lie strictly inside the source domain.",
       );
-    if (!Number.isFinite(options.toleranceMm) || options.toleranceMm <= 0)
-      errors.push("toleranceMm must be finite and positive.");
+    if (options.toleranceMm <= 0) errors.push("toleranceMm must be positive.");
     if (
-      !Number.isSafeInteger(options.maximumArcs) ||
       options.maximumArcs < 1 ||
-      !Number.isSafeInteger(options.maximumDepth) ||
       options.maximumDepth < 1 ||
       options.maximumDepth > 52
     )
       errors.push(
-        "Budgets must be positive safe integers; maximumDepth must not exceed binary64's 52-bit subdivision precision.",
+        "Budgets must be at least one; maximumDepth must not exceed binary64's 52-bit subdivision precision.",
       );
     return errors;
   }
@@ -134,8 +125,9 @@ export namespace AutoMovieRecoveryConicApproximation {
    * jets at breaks. The solver subdivides around inflections and inadmissible
    * tangent triangles. A compatible near-flat chart can use a line under the
    * sampled tolerance. Complete covers the supplied chart at the sampled
-   * criterion, and exhausted work leaves explicit omitted intervals. Invalid
-   * source data or callback failure refuses the call without arcs.
+   * criterion, and exhausted work leaves explicit omitted intervals. An invalid
+   * chart or work policy, or a callback failure, refuses the call without
+   * arcs.
    */
   export function approximateAhn(
     curve: IAutoMoviePlanarCurveSource,
@@ -152,8 +144,7 @@ export namespace AutoMovieRecoveryConicApproximation {
    * into the fit and checks independently held-out observations. It can extend
    * to a collinear chart with a line. Complete describes the sampled criterion.
    * Unresolved intervals leave a partial result when some arcs qualify. A
-   * nonfinite source observation or callback failure refuses the call without
-   * arcs.
+   * callback failure refuses the call without arcs.
    */
   export function approximateGhosh(
     curve: IAutoMoviePlanarCurveSource,
@@ -171,12 +162,12 @@ export namespace AutoMovieRecoveryConicApproximation {
    * invalid normal or unresolved exchange returns undefined.
    */
   export function balanceGhoshApproximation(
-    sample: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[0],
-    domain: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[1],
-    bounds: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[2],
-    maximumExchanges: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[3],
-    roundoffMm: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[4],
-  ): ReturnType<IAutoMovieGhoshConicApproximationBalance.Operation> {
+    sample: IAutoMovieGhoshConicApproximationBalance.Sample,
+    domain: readonly [number, number],
+    bounds: readonly [number, number],
+    maximumExchanges: number,
+    roundoffMm: number,
+  ): readonly [number, number] | undefined {
     return GhoshConicApproximationBalanceImplementation(
       sample,
       domain,
@@ -196,9 +187,9 @@ export namespace AutoMovieRecoveryConicApproximation {
    * roots or an invalid intersection return undefined.
    */
   export function displaceGhoshApproximation(
-    coordinate: Parameters<IAutoMovieGhoshConicApproximationDisplacement.Operation>[0],
-    rho: Parameters<IAutoMovieGhoshConicApproximationDisplacement.Operation>[1],
-  ): ReturnType<IAutoMovieGhoshConicApproximationDisplacement.Operation> {
+    coordinate: IAutoMovieGhoshConicApproximationDisplacement.ICoordinate,
+    rho: number,
+  ): number | undefined {
     return GhoshConicApproximationDisplacementImplementation(coordinate, rho);
   }
 }

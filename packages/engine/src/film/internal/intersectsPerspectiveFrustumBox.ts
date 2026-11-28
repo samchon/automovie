@@ -118,12 +118,7 @@ function boxCorners(
  * The eight world corners of a perspective frustum, near plane first.
  */
 function frustumCorners(
-  props: {
-    camera: IAutoMovieResolvedCamera;
-    near: number;
-    far: number;
-    halfY: number;
-  },
+  props: IFrustumCornersProps,
   halfX: number,
   crop: IAutoMovieDeliveryCropNdc,
 ): IAutoMovieVector3[] {
@@ -171,4 +166,11 @@ function segmentMeetsBox(
     if (lower > upper) return false;
   }
   return true;
+}
+
+interface IFrustumCornersProps {
+  camera: IAutoMovieResolvedCamera;
+  near: number;
+  far: number;
+  halfY: number;
 }

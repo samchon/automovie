@@ -10,19 +10,23 @@ import {
 import type {
   IAutoMovieLoftPhaseSource,
   IAutoMovieLoftSurfaceJet,
+  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-/** Independent original-source and actual-consumer observations for the phase question. */
+/**
+ * Independent original-source and actual-consumer observations for the phase
+ * question.
+ */
 export namespace ConstructionPhaseSourceComparison {
   /**
    * Compare actual scalar 2-jets and native sections with principal
    * reinterpolation and real final consumers. Authored quadratic a(s)=1+s^2,
-   * b(s)=2 supplies the independent expectation. This diagnostic compares
-   * phase components; the final-consumer helper separately checks physical
+   * b(s)=2 supplies the independent expectation. This diagnostic compares phase
+   * components; the final-consumer helper separately checks physical
    * station/mixed total2 without filling any unavailable derivative.
    */
   export function sources(failures: string[]): void {
@@ -35,16 +39,16 @@ export namespace ConstructionPhaseSourceComparison {
       );
     const first: IAutoMovieViewSection.ISection = section(prepared, input, 0);
     const last: IAutoMovieViewSection.ISection = section(prepared, input, 1);
-    const principal: IAutoMovieLoftPhaseSource.ISource | string =
-      AutoMovieEngineLoftPhaseSource.prepare([0, 1], [first.conics, last.conics]);
-    const final: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(input);
-    if (
-      typeof principal === "string" ||
-      final.chain === null ||
-      final.surface === null
-    ) {
+    const principal: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource> =
+      AutoMovieEngineLoftPhaseSource.prepare(
+        [0, 1],
+        [first.conics, last.conics],
+      );
+    const final: IAutoMovieViewLoft.IResult =
+      AutoMovieEngineViewLoft.create(input);
+    if (!principal.success || final.chain === null || final.surface === null) {
       failures.push(
-        `direct source comparison unavailable: ${typeof principal === "string" ? principal : JSON.stringify(final.diagnostics)}`,
+        `direct source comparison unavailable: ${!principal.success ? principal.reason : JSON.stringify(final.diagnostics)}`,
       );
       return;
     }
@@ -60,18 +64,18 @@ export namespace ConstructionPhaseSourceComparison {
         s,
       );
       const at: IAutoMovieLoftPhaseSource.IStation =
-        AutoMovieEngineLoftPhaseSource.station(principal, s);
-      const reading: IAutoMovieViewCurves.IReading | string =
+        AutoMovieEngineLoftPhaseSource.station(principal.value, s);
+      const reading: IAutoMovieResult<IAutoMovieViewCurves.IReading> =
         AutoMovieEngineViewCurves.at(prepared.curves[0]!, input.axis, s);
-      if (typeof reading === "string" || reading.scalar.stationJet === null) {
+      if (!reading.success || reading.value.scalar.stationJet === null) {
         failures.push(`original scalar jet absent at ${s}`);
         continue;
       }
       originalJetError = Math.max(
         originalJetError,
-        Math.abs(reading.scalar.value - (1 + s * s)),
-        Math.abs(reading.scalar.stationJet[0] - 2 * s),
-        Math.abs(reading.scalar.stationJet[1] - 2),
+        Math.abs(reading.value.scalar.value - (1 + s * s)),
+        Math.abs(reading.value.scalar.stationJet[0] - 2 * s),
+        Math.abs(reading.value.scalar.stationJet[1] - 2),
       );
       for (let i: number = 0; i < 64; i++) {
         const phi: number = (2 * Math.PI * i) / 64;
@@ -101,10 +105,8 @@ export namespace ConstructionPhaseSourceComparison {
             Math.abs(directJet[k]! - expectedJet[k]!) /
               Math.max(1, Math.abs(expectedJet[k]!)),
           );
-        const reinterpolated: [number, number] = AutoMovieEngineLoftPhaseSource.point(
-          at,
-          phi,
-        );
+        const reinterpolated: [number, number] =
+          AutoMovieEngineLoftPhaseSource.point(at, phi);
         const point: [number, number, number] = AutoMovieEngineLoftChain.point(
           final.chain,
           s,
@@ -153,34 +155,37 @@ export namespace ConstructionPhaseSourceComparison {
   }
 }
 
-/** The authored normalized endpoint jets uniquely reproduce the quadratic source. */
+/**
+ * The authored normalized endpoint jets uniquely reproduce the quadratic
+ * source.
+ */
 function original(): IAutoMovieViewPart {
-  const quadratic: (sign: number) => IAutoMovieViewPart.IOutline = (
-    sign: number,
-  ): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      {
-        site: "start",
-        station: 0,
-        value: sign,
-        jet: { first: 0, second: 2 * sign },
-      },
-      {
-        site: "end",
-        station: 1,
-        value: 2 * sign,
-        jet: { first: 2 * sign, second: 2 * sign },
-      },
-    ],
-  });
-  const constant: (value: number) => IAutoMovieViewPart.IOutline = (
-    value: number,
-  ): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      { site: "start", station: 0, value, jet: { first: 0, second: 0 } },
-      { site: "end", station: 1, value, jet: { first: 0, second: 0 } },
-    ],
-  });
+  function quadratic(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        {
+          site: "start",
+          station: 0,
+          value: sign,
+          jet: { first: 0, second: 2 * sign },
+        },
+        {
+          site: "end",
+          station: 1,
+          value: 2 * sign,
+          jet: { first: 2 * sign, second: 2 * sign },
+        },
+      ],
+    };
+  }
+  function constant(value: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        { site: "start", station: 0, value, jet: { first: 0, second: 0 } },
+        { site: "end", station: 1, value, jet: { first: 0, second: 0 } },
+      ],
+    };
+  }
   return {
     name: "phase.quadratic",
     axis: AutoMovieEngineViewAxis.horizontal(),
@@ -193,7 +198,10 @@ function original(): IAutoMovieViewPart {
   };
 }
 
-/** Read actual scalar 2-jets in their original chart, then prepare one native section. */
+/**
+ * Read actual scalar 2-jets in their original chart, then prepare one native
+ * section.
+ */
 function section(
   source: IAutoMovieViewCurves.IResult,
   input: IAutoMovieViewPart,
@@ -201,19 +209,22 @@ function section(
 ): IAutoMovieViewSection.ISection {
   const values: number[] = source.curves.map(
     (curve: IAutoMovieViewCurves.ICurve): number => {
-      const reading: IAutoMovieViewCurves.IReading | string =
+      const reading: IAutoMovieResult<IAutoMovieViewCurves.IReading> =
         AutoMovieEngineViewCurves.at(curve, input.axis, s);
-      if (typeof reading === "string" || reading.scalar.stationJet === null)
+      if (!reading.success || reading.value.scalar.stationJet === null)
         throw new Error(
-          `actual scalar 2-jet unavailable at ${s}: ${typeof reading === "string" ? reading : reading.scalar.stationJetStatus}`,
+          `actual scalar 2-jet unavailable at ${s}: ${!reading.success ? reading.reason : reading.value.scalar.stationJetStatus}`,
         );
-      return reading.scalar.value;
+      return reading.value.scalar.value;
     },
   );
   return ellipseBox([values[0]!, values[2]!, -values[1]!, -values[3]!]);
 }
 
-/** The unchanged ellipse shoulder and original four extents, without girth quadrature. */
+/**
+ * The unchanged ellipse shoulder and original four extents, without girth
+ * quadrature.
+ */
 function ellipseBox(
   extents: [number, number, number, number],
 ): IAutoMovieViewSection.ISection {
@@ -225,7 +236,10 @@ function ellipseBox(
   ]);
 }
 
-/** Independent implicit ellipse ray intersection, without candidate interpolation. */
+/**
+ * Independent implicit ellipse ray intersection, without candidate
+ * interpolation.
+ */
 function ellipsePoint(a: number, b: number, phi: number): [number, number] {
   const radius: number = 1 / Math.hypot(Math.cos(phi) / a, Math.sin(phi) / b);
   return [radius * Math.cos(phi), radius * Math.sin(phi)];

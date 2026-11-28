@@ -4,7 +4,7 @@ import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
  * Internal squared point-to-box lower bound for admitted nearest-query data.
  * Bounds and point use XYZ metres; cutoff is the running nonnegative squared
  * distance, with infinity admitting the complete sum. The signed-query owner
- * validates finite coordinates and representable distance arithmetic before
+ * validates representable distance arithmetic before
  * traversal; this hot primitive borrows that admission and checks no buffers.
  *
  * Terms accumulate in X/Y/Z order, matching the complete squared distance. A

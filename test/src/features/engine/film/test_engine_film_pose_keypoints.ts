@@ -15,54 +15,50 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 const IDENTITY_Q: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const t3: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: IDENTITY_Q,
-  scale: { x: 1, y: 1, z: 1 },
-});
+function t3(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: IDENTITY_Q,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /** Hips at the rig origin, head at `headRest` above it. */
-const skeleton: (headRest: IAutoMovieTransform) => IAutoMovieSkeleton = (
-  headRest: IAutoMovieTransform,
-): IAutoMovieSkeleton => ({
-  id: "sk",
-  bones: [
-    { bone: "hips", parent: null, rest: t3(0, 0, 0), constraint: null },
-    { bone: "head", parent: "hips", rest: headRest, constraint: null },
-  ],
-});
+function skeleton(headRest: IAutoMovieTransform): IAutoMovieSkeleton {
+  return {
+    id: "sk",
+    bones: [
+      { bone: "hips", parent: null, rest: t3(0, 0, 0), constraint: null },
+      { bone: "head", parent: "hips", rest: headRest, constraint: null },
+    ],
+  };
+}
 
 /** An articulation-free pose whose rig root sits at (x, y, z). */
-const poseAt: (x: number, y: number, z: number) => IAutoMoviePose = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMoviePose => ({
-  skeleton: "sk",
-  root: t3(x, y, z),
-  joints: [],
-});
+function poseAt(x: number, y: number, z: number): IAutoMoviePose {
+  return {
+    skeleton: "sk",
+    root: t3(x, y, z),
+    joints: [],
+  };
+}
 
-const camera: (over?: Partial<IAutoMovieCamera>) => IAutoMovieCamera = (
-  over: Partial<IAutoMovieCamera> = {},
-): IAutoMovieCamera => ({
-  id: "cam",
-  transform: t3(0, 0, 0),
-  fovY: 60,
-  near: 0.1,
-  far: 100,
-  ...over,
-  depthPrecision: over.depthPrecision ?? {
-    minimumDepthBits: 24,
-    maximumStepMeters: 100,
-  },
-});
+function camera(over: Partial<IAutoMovieCamera> = {}): IAutoMovieCamera {
+  return {
+    id: "cam",
+    transform: t3(0, 0, 0),
+    fovY: 60,
+    near: 0.1,
+    far: 100,
+    ...over,
+    depthPrecision: over.depthPrecision ?? {
+      minimumDepthBits: 24,
+      maximumStepMeters: 100,
+    },
+  };
+}
 
-const keypoints: (props: {
+function keypoints(props: {
   pose: IAutoMoviePose;
   headRest?: IAutoMovieTransform;
   node?: IAutoMovieTransform;
@@ -72,18 +68,8 @@ const keypoints: (props: {
   crop?: IAutoMovieDeliveryCrop;
   cameraMotion?: IAutoMovieClip | null;
   time?: number;
-}) => IAutoMoviePoseKeypoint[] = (props: {
-  pose: IAutoMoviePose;
-  headRest?: IAutoMovieTransform;
-  node?: IAutoMovieTransform;
-  camera?: IAutoMovieCamera;
-  joints?: readonly AutoMovieHumanoidBone[];
-  aspect?: number;
-  crop?: IAutoMovieDeliveryCrop;
-  cameraMotion?: IAutoMovieClip | null;
-  time?: number;
-}): IAutoMoviePoseKeypoint[] =>
-  AutoMovieEngineFilm.resolvePoseKeypoints({
+}): IAutoMoviePoseKeypoint[] {
+  return AutoMovieEngineFilm.resolvePoseKeypoints({
     pose: props.pose,
     skeleton: skeleton(props.headRest ?? t3(0, 1, 0)),
     node: { transform: props.node ?? t3(0, 0, 0) },
@@ -94,15 +80,14 @@ const keypoints: (props: {
     cameraMotion: props.cameraMotion,
     time: props.time,
   });
+}
 
-const of: (
+function of(
   ks: IAutoMoviePoseKeypoint[],
   bone: string,
-) => IAutoMoviePoseKeypoint = (
-  ks: IAutoMoviePoseKeypoint[],
-  bone: string,
-): IAutoMoviePoseKeypoint =>
-  ks.find((k: IAutoMoviePoseKeypoint): boolean => k.bone === bone)!;
+): IAutoMoviePoseKeypoint {
+  return ks.find((k: IAutoMoviePoseKeypoint): boolean => k.bone === bone)!;
+}
 
 /**
  * Projects authored hip/head rig positions and checks normalized coordinates,

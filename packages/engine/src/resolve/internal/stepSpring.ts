@@ -20,21 +20,14 @@ import { readWorld } from "./readWorld";
  * centre/ordered-chain tuple transports its own previous translation, and
  * collision projection can stretch the length projected earlier in the step.
  */
-export const stepSpring: (
-  d: IAutoMovieSpringDriver,
-  world: Map<string, number[]>,
-  state: IAutoMovieSpringState,
-  dt: number,
-  localById: Map<string, IAutoMovieTransform>,
-  colliders?: readonly IAutoMovieSphere[],
-) => void = (
+export function stepSpring(
   d: IAutoMovieSpringDriver,
   world: Map<string, number[]>,
   state: IAutoMovieSpringState,
   dt: number,
   localById: Map<string, IAutoMovieTransform>,
   colliders: readonly IAutoMovieSphere[] = [],
-): void => {
+): void {
   validateSpringInputs(d, dt);
   validateSpringColliders(colliders);
   const centerDelta: IAutoMovieVector3 = readCenterDelta(d, world, state);
@@ -51,7 +44,8 @@ export const stepSpring: (
       "parent",
       "spring driver",
     );
-    const parentPos: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(parentM);
+    const parentPos: IAutoMovieVector3 =
+      AutoMovieEngineMatrix4.position(parentM);
     const currentM: number[] = readWorld(world, id, "joint", "spring driver");
     const cur: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(currentM);
     const prev: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -64,7 +58,9 @@ export const stepSpring: (
       id,
       "spring driver local transform",
     );
-    const boneDir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(local.translation);
+    const boneDir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      local.translation,
+    );
     const boneLength: number = AutoMovieEngineVector3.length(local.translation);
 
     // rest target: the bone at its parent-relative rest direction, in world
@@ -88,14 +84,19 @@ export const stepSpring: (
     );
     next = AutoMovieEngineVector3.add(
       next,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(restPos, next), d.stiffness * dt),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(restPos, next),
+        d.stiffness * dt,
+      ),
     );
 
     // hard length constraint against the (already-updated) parent
     next = AutoMovieEngineVector3.add(
       parentPos,
       AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(next, parentPos)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(next, parentPos),
+        ),
         boneLength,
       ),
     );
@@ -104,13 +105,18 @@ export const stepSpring: (
     // after the length constraint, so a hit stretches rather than tunnels)
     for (const sphere of colliders) {
       const minimum: number = sphere.radius + d.hitRadius;
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(next, sphere.center);
+      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        next,
+        sphere.center,
+      );
       const distance: number = AutoMovieEngineVector3.length(away);
       if (distance < minimum)
         next = AutoMovieEngineVector3.add(
           sphere.center,
           AutoMovieEngineVector3.scale(
-            distance < 1e-12 ? { x: 0, y: 1, z: 0 } : AutoMovieEngineVector3.normalize(away),
+            distance < 1e-12
+              ? { x: 0, y: 1, z: 0 }
+              : AutoMovieEngineVector3.normalize(away),
             minimum,
           ),
         );
@@ -118,24 +124,19 @@ export const stepSpring: (
 
     state.prev.set(id, cur);
     state.sprung.set(id, next);
-    const dec: {
-      position: IAutoMovieVector3;
-      rotation: IAutoMovieQuaternion;
-      scale: IAutoMovieVector3;
-    } = AutoMovieEngineMatrix4.decompose(currentM);
-    world.set(id, AutoMovieEngineMatrix4.compose(next, dec.rotation, dec.scale));
+    const dec: IStepSpringDec = AutoMovieEngineMatrix4.decompose(currentM);
+    world.set(
+      id,
+      AutoMovieEngineMatrix4.compose(next, dec.rotation, dec.scale),
+    );
   }
-};
+}
 
-const readCenterDelta: (
+function readCenterDelta(
   d: IAutoMovieSpringDriver,
   world: Map<string, number[]>,
   state: IAutoMovieSpringState,
-) => IAutoMovieVector3 = (
-  d: IAutoMovieSpringDriver,
-  world: Map<string, number[]>,
-  state: IAutoMovieSpringState,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   if (d.center === null) return AutoMovieEngineVector3.create();
 
   const center: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(
@@ -145,12 +146,9 @@ const readCenterDelta: (
   const prev: IAutoMovieVector3 = state.centers.get(key) ?? center;
   state.centers.set(key, center);
   return AutoMovieEngineVector3.subtract(center, prev);
-};
+}
 
-const validateSpringInputs: (d: IAutoMovieSpringDriver, dt: number) => void = (
-  d: IAutoMovieSpringDriver,
-  dt: number,
-): void => {
+function validateSpringInputs(d: IAutoMovieSpringDriver, dt: number): void {
   if (dt <= 0)
     throw new Error(`spring driver time step must be > 0, but was ${dt}`);
 
@@ -176,15 +174,19 @@ const validateSpringInputs: (d: IAutoMovieSpringDriver, dt: number) => void = (
     );
   if (AutoMovieEngineVector3.length(d.gravityDir) === 0)
     throw new Error("spring driver gravityDir must be non-zero");
-};
+}
 
-const validateSpringColliders: (
-  colliders: readonly IAutoMovieSphere[],
-) => void = (colliders: readonly IAutoMovieSphere[]): void => {
+function validateSpringColliders(colliders: readonly IAutoMovieSphere[]): void {
   colliders.forEach((sphere: IAutoMovieSphere, i: number): void => {
     if (sphere.radius <= 0)
       throw new Error(
         `spring driver colliders[${i}].radius must be > 0, but was ${sphere.radius}`,
       );
   });
-};
+}
+
+interface IStepSpringDec {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}

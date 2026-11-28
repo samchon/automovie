@@ -80,13 +80,10 @@ export function skinMesh(
 /*
  * Rest positions displaced by the weighted morph targets the mesh carries.
  */
-const morphedPositions: (
+function morphedPositions(
   mesh: IAutoMovieMesh,
   morphWeights: ReadonlyMap<string, number> | undefined,
-) => number[] = (
-  mesh: IAutoMovieMesh,
-  morphWeights: ReadonlyMap<string, number> | undefined,
-): number[] => {
+): number[] {
   const positions: number[] = [...mesh.positions];
   if (morphWeights === undefined) return positions;
   for (const target of mesh.targets ?? ([] as IAutoMovieMeshMorphTarget[])) {
@@ -96,7 +93,7 @@ const morphedPositions: (
       positions[i] = positions[i]! + weight * target.positions[i]!;
   }
   return positions;
-};
+}
 
 /*
  * One joint's rigid skinning transform and its unit dual quaternion.
@@ -122,15 +119,11 @@ interface IJointTransform {
  * Map each skin joint to its rigid transform `P R^-1`, throwing for a joint
  * absent from either bone list.
  */
-const jointTransforms: (
+function jointTransforms(
   joints: readonly AutoMovieHumanoidBone[],
   rest: readonly IAutoMovieResolvedBone[],
   posed: readonly IAutoMovieResolvedBone[],
-) => IJointTransform[] = (
-  joints: readonly AutoMovieHumanoidBone[],
-  rest: readonly IAutoMovieResolvedBone[],
-  posed: readonly IAutoMovieResolvedBone[],
-): IJointTransform[] => {
+): IJointTransform[] {
   const restByBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     new Map(
       rest.map(
@@ -182,23 +175,18 @@ const jointTransforms: (
       },
     };
   });
-};
+}
 
 /*
  * Weighted matrix blend divided by the weight sum, as `THREE.SkinnedMesh` draws
  * after normalizing its weights.
  */
-const blendLinear: (
+function blendLinear(
   skin: IAutoMovieMeshSkin,
   joints: readonly IJointTransform[],
   vertex: number,
   point: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  skin: IAutoMovieMeshSkin,
-  joints: readonly IJointTransform[],
-  vertex: number,
-  point: IAutoMovieVector3,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   let x: number = 0;
   let y: number = 0;
   let z: number = 0;
@@ -217,23 +205,18 @@ const blendLinear: (
     total += weight;
   }
   return { x: x / total, y: y / total, z: z / total };
-};
+}
 
 /*
  * Hemisphere-aligned weighted dual quaternion sum, normalized by its rotation
  * part and applied to one point.
  */
-const blendDualQuaternion: (
+function blendDualQuaternion(
   skin: IAutoMovieMeshSkin,
   joints: readonly IJointTransform[],
   vertex: number,
   point: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  skin: IAutoMovieMeshSkin,
-  joints: readonly IJointTransform[],
-  vertex: number,
-  point: IAutoMovieVector3,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   let pivot: number = 0;
   for (let k: number = 1; k < 4; ++k)
     if (skin.weights[vertex * 4 + k]! > skin.weights[vertex * 4 + pivot]!)
@@ -282,4 +265,4 @@ const blendDualQuaternion: (
     y: turned.y + 2 * (rw! * dy! - dw! * ry! + (rz! * dx! - rx! * dz!)),
     z: turned.z + 2 * (rw! * dz! - dw! * rz! + (rx! * dy! - ry! * dx!)),
   };
-};
+}

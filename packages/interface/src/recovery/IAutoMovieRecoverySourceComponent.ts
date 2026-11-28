@@ -27,14 +27,32 @@ export interface IAutoMovieRecoverySourceComponent {
    * Simple directed boundary cycles with occurrence order, joining nodes and
    * orientation status.
    */
-  cycles: {
+  cycles: IAutoMovieRecoverySourceComponent.ICycle[];
+
+  /** Boundary occurrence IDs that cannot form simple cycles. */
+  unresolvedBoundary: string[];
+
+  /** Indices into the containing result's source issue list. */
+  issueIds: number[];
+}
+
+/** Named shapes of `IAutoMovieRecoverySourceComponent`. */
+export namespace IAutoMovieRecoverySourceComponent {
+  /**
+   * One element of `occurrences` of one element of `cycles` of
+   * `IAutoMovieRecoverySourceComponent`.
+   */
+  export interface ICycleOccurrence {
+    /** ID of the original face-local boundary occurrence. */
+    id: string;
+    /** Traversal direction against the stored occurrence direction. */
+    direction: 1 | -1;
+  }
+
+  /** One element of `cycles` of `IAutoMovieRecoverySourceComponent`. */
+  export interface ICycle {
     /** Ordered directed occurrence references tracing one component boundary. */
-    occurrences: {
-      /** ID of the original face-local boundary occurrence. */
-      id: string;
-      /** Traversal direction against the stored occurrence direction. */
-      direction: 1 | -1;
-    }[];
+    occurrences: IAutoMovieRecoverySourceComponent.ICycleOccurrence[];
 
     /** Joining node identities encountered around the cycle in order. */
     nodes: string[];
@@ -44,11 +62,5 @@ export interface IAutoMovieRecoverySourceComponent {
      * traversal.
      */
     orientation: "coherent" | "unqualified";
-  }[];
-
-  /** Boundary occurrence IDs that cannot form simple cycles. */
-  unresolvedBoundary: string[];
-
-  /** Indices into the containing result's source issue list. */
-  issueIds: number[];
+  }
 }

@@ -46,13 +46,13 @@ export function formationCourseFrame(
       heading:
         a.heading + (((((b.heading - a.heading) % 360) + 540) % 360) - 180) * u,
     };
-  const heading = (k: number): number | null => {
+  function heading(k: number): number | null {
     const p: IAutoMovieMotionHumanFormation.ISample = s[k]!;
     const q: IAutoMovieMotionHumanFormation.ISample = s[k + 1]!;
     return Math.hypot(q.x - p.x, q.z - p.z) < 1e-9
       ? null
       : (Math.atan2(q.x - p.x, q.z - p.z) * 180) / Math.PI;
-  };
+  }
   let yaw: number | null = null;
   for (let k: number = Math.min(i, s.length - 2); k >= 0 && yaw === null; --k)
     yaw = heading(k);

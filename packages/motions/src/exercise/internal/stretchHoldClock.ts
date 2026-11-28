@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { stretchHoldInputs } from "./stretchHoldInputs";
 
@@ -63,8 +64,13 @@ export namespace stretchHoldClock {
     const first: number = begin * step;
     const last: number = end * step;
     const removed: number = (end - begin) * step;
-    const local = (seconds: number): number =>
-      seconds <= first ? seconds : seconds <= last ? first : seconds - removed;
+    function local(seconds: number): number {
+      return seconds <= first
+        ? seconds
+        : seconds <= last
+          ? first
+          : seconds - removed;
+    }
     return {
       first,
       last,
@@ -91,8 +97,8 @@ export namespace stretchHoldClock {
     context: Context,
     clock: IAutoMovieMotionClock,
     build: Build,
-  ): Plan {
-    const original: Plan = build(clock, false);
+  ): IAutoMovieMotionHumanActionPlan {
+    const original: IAutoMovieMotionHumanActionPlan = build(clock, false);
     const held: ICompressed | undefined = compress(
       clock,
       AutoMovieMotionHumanArmCourse.STEP,
@@ -101,7 +107,7 @@ export namespace stretchHoldClock {
     if (!stretchHoldInputs(context) || context.params.kind === "neckSide")
       return original;
     const { first, last, local }: ICompressed = held;
-    const compact: Plan = build(held.clock, true);
+    const compact: IAutoMovieMotionHumanActionPlan = build(held.clock, true);
     const actual: Reader = original.posture;
     const hold: Reader = (seconds, channels, resolution, projection) =>
       projection !== undefined && projection !== context.body.projection
@@ -123,7 +129,7 @@ export namespace stretchHoldClock {
           to: clock.duration,
           sample: (
             ...args: Parameters<Reader>
-          ): HumanPreparedPlayback.ISample => ({
+          ): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: hold(...args),
           }),
         },
@@ -136,7 +142,7 @@ export namespace stretchHoldClock {
         HumanPreparedPlayback.owns(original, original.posture)
           ? window
           : undefined,
-      set: (value: Plan["still"]): void => {
+      set: (value: IAutoMovieMotionHumanActionPlan["still"]): void => {
         Object.defineProperty(original, "still", {
           configurable: true,
           enumerable: true,
@@ -148,12 +154,10 @@ export namespace stretchHoldClock {
     return original;
   }
 }
-/*
- * The original plan's own reader and the exact location wrapper placement gave
- * it.
- */
-type Plan = IAutoMovieMotionHumanActionPlan;
-type Reader = Plan["posture"];
-type Build = (clock: IAutoMovieMotionClock, prepared: boolean) => Plan;
+type Reader = IAutoMovieMotionHumanActionPlan["posture"];
+type Build = (
+  clock: IAutoMovieMotionClock,
+  prepared: boolean,
+) => IAutoMovieMotionHumanActionPlan;
 type Context =
   IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>;

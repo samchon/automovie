@@ -1,4 +1,8 @@
-import { AutoMovieEnginePhysicsCache, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysicalSimulation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicsCache,
+  AutoMovieEngineXpbdWorld,
+} from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalSimulation,
@@ -60,34 +64,38 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
       },
     });
   }
-  const sample = (
+  function sample(
     seconds: number,
-  ): NonNullable<IAutoMovieContactReceipt["samples"]>[number] => ({
-    seconds,
-    duration: 1 / input.rate,
-    impulse: seconds,
-    point: { x: 0, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-    separation: 0,
-    compression: 0,
-  });
-  const receipt = (
+  ): NonNullable<IAutoMovieContactReceipt["samples"]>[number] {
+    return {
+      seconds,
+      duration: 1 / input.rate,
+      impulse: seconds,
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      separation: 0,
+      compression: 0,
+    };
+  }
+  function receipt(
     id: string,
     seconds: number,
     end: number,
-  ): Omit<IAutoMovieContactReceipt, "samples"> => ({
-    id,
-    source: "solver",
-    seconds,
-    endSeconds: end,
-    a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
-    b: { body: "ball", bone: "root", shape: "surface", material: "solid" },
-    point: { x: 0, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-    impulse: end,
-    separation: 0,
-    compression: 0,
-  });
+  ): Omit<IAutoMovieContactReceipt, "samples"> {
+    return {
+      id,
+      source: "solver",
+      seconds,
+      endSeconds: end,
+      a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
+      b: { body: "ball", bone: "root", shape: "surface", material: "solid" },
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      impulse: end,
+      separation: 0,
+      compression: 0,
+    };
+  }
   const ended: IAutoMovieContactReceipt = {
     ...receipt("ended", 1 / 120, 5 / 120),
     samples: [sample(1 / 120), sample(5 / 120)],
@@ -121,33 +129,37 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
     { body: "ball", bone: "root", seconds: 0, kind: "dynamic" },
     { body: "ball", bone: "root", seconds: 25 / 120, kind: "authored" },
   );
-  const wrench = (
+  function wrench(
     seconds: number,
-  ): AutoMovieEnginePhysicsCache["supportWrenches"][number] => ({
-    body: "ball",
-    seconds,
-    origin: { x: 0, y: 1, z: 0 },
-    requested: {
-      force: { x: 0, y: seconds, z: 0 },
-      torque: { x: 0, y: 0, z: 0 },
-    },
-    allocated: {
-      force: { x: 0, y: seconds, z: 0 },
-      torque: { x: 0, y: 0, z: 0 },
-    },
-    residual: { force: { x: 0, y: 0, z: 0 }, torque: { x: 0, y: 0, z: 0 } },
-    pointCount: 1,
-  });
+  ): AutoMovieEnginePhysicsCache["supportWrenches"][number] {
+    return {
+      body: "ball",
+      seconds,
+      origin: { x: 0, y: 1, z: 0 },
+      requested: {
+        force: { x: 0, y: seconds, z: 0 },
+        torque: { x: 0, y: 0, z: 0 },
+      },
+      allocated: {
+        force: { x: 0, y: seconds, z: 0 },
+        torque: { x: 0, y: 0, z: 0 },
+      },
+      residual: { force: { x: 0, y: 0, z: 0 }, torque: { x: 0, y: 0, z: 0 } },
+      pointCount: 1,
+    };
+  }
   previous.supportWrenches.push(wrench(START / 120), wrench(21 / 120));
-  const diagnostic = (
+  function diagnostic(
     seconds: number,
-  ): IAutoMoviePhysicalSimulationInput.IDiagnostic => ({
-    seconds,
-    body: "ball",
-    joint: "root",
-    error: seconds,
-    saturated: [],
-  });
+  ): IAutoMoviePhysicalSimulationInput.IDiagnostic {
+    return {
+      seconds,
+      body: "ball",
+      joint: "root",
+      error: seconds,
+      saturated: [],
+    };
+  }
   const run: IAutoMoviePhysicalSimulation = {
     input,
     cache: previous,
@@ -162,9 +174,16 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
     input.duration,
   );
   const diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
-  AutoMovieEnginePhysicalSimulation.restoreCheckpoint(input, run, cache, START, diagnostics);
-  const sorted = (map: Map<number, unknown>): number[] =>
-    [...map.keys()].sort((a: number, b: number): number => a - b);
+  AutoMovieEnginePhysicalSimulation.restoreCheckpoint(
+    input,
+    run,
+    cache,
+    START,
+    diagnostics,
+  );
+  function sorted(map: Map<number, unknown>): number[] {
+    return [...map.keys()].sort((a: number, b: number): number => a - b);
+  }
   TestValidator.equals(
     "the restored ledgers",
     JSON.stringify({

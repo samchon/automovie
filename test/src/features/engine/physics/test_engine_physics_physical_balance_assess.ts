@@ -54,10 +54,15 @@ export function test_engine_physics_physical_balance_assess(): void {
     S.foot("left", 0.05, 0.15, 0, 0.2),
     S.foot("right", -0.15, -0.05, 0, 0.2),
   ];
-  const of = (bone: string): IAutoMoviePhysicalSupportPatch =>
-    biped.find((support) => support.bone === bone)!;
-  const distance = (bone: string, target: IAutoMovieVector3): number =>
-    Math.hypot(target.x - of(bone).position.x, target.z - of(bone).position.z);
+  function of(bone: string): IAutoMoviePhysicalSupportPatch {
+    return biped.find((support) => support.bone === bone)!;
+  }
+  function distance(bone: string, target: IAutoMovieVector3): number {
+    return Math.hypot(
+      target.x - of(bone).position.x,
+      target.z - of(bone).position.z,
+    );
+  }
 
   // 1. The trigger.
   const within = S.assess(biped, { x: 0, y: 0, z: 0.185 });
@@ -81,8 +86,9 @@ export function test_engine_physics_physical_balance_assess(): void {
   const staying = biped.find((support) => support.bone !== step.bone)!;
   const xs: number[] = staying.points.map((p) => p.x);
   const zs: number[] = staying.points.map((p) => p.z);
-  const clamp = (v: number, lo: number, hi: number): number =>
-    Math.max(lo, Math.min(hi, v));
+  function clamp(v: number, lo: number, hi: number): number {
+    return Math.max(lo, Math.min(hi, v));
+  }
   const u0: IAutoMovieVector3 = {
     x: clamp(capture.x, Math.min(...xs) + S.INSET, Math.max(...xs) - S.INSET),
     y: 0,

@@ -1,10 +1,7 @@
-import {
-  KickForm
-} from "../../../../../packages/motions/src/striking/internal/KickForm";
-import {
-  KickLaunch
-} from "../../../../../packages/motions/src/striking/internal/KickLaunch";
 import { TestValidator } from "@nestia/e2e";
+
+import { KickForm } from "../../../../../packages/motions/src/striking/internal/KickForm";
+import { KickLaunch } from "../../../../../packages/motions/src/striking/internal/KickLaunch";
 
 /**
  * A kick's height band (`KickLaunch.band`): low below 0.85 of the waist's
@@ -19,7 +16,9 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_striking_kick_launch(): void {
   const m = { waistHeight: 1, shoulderHeight: 1.4 };
-  const at = (y: number) => KickLaunch.band(m, { x: 0, y, z: 0 });
+  function at(y: number) {
+    return KickLaunch.band(m, { x: 0, y, z: 0 });
+  }
   TestValidator.equals(
     "the bands",
     [

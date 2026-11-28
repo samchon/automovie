@@ -179,17 +179,12 @@ export function simulateWearableSoftBody(
  * admission preserves named frame diagnostics.
  */
 
-const keyed: <Entry>(
+function keyed<Entry>(
   entries: readonly Entry[],
   key: (entry: Entry) => string,
   label: string,
   step: number,
-) => ReadonlyMap<string, Entry> = <Entry>(
-  entries: readonly Entry[],
-  key: (entry: Entry) => string,
-  label: string,
-  step: number,
-): ReadonlyMap<string, Entry> => {
+): ReadonlyMap<string, Entry> {
   const output: Map<string, Entry> = new Map<string, Entry>();
   for (const entry of entries) {
     const id: string = key(entry);
@@ -200,22 +195,18 @@ const keyed: <Entry>(
     output.set(id, entry);
   }
   return output;
-};
+}
 
 /*
  * Scan all supplied bone rows to refuse duplicate or missing required names,
  * returning the unique caller-owned pose reference.
  */
 
-const resolvedBone: (
+function resolvedBone(
   bones: readonly IAutoMovieResolvedBone[],
   name: AutoMovieHumanoidBone,
   step: number,
-) => IAutoMovieResolvedBone = (
-  bones: readonly IAutoMovieResolvedBone[],
-  name: AutoMovieHumanoidBone,
-  step: number,
-): IAutoMovieResolvedBone => {
+): IAutoMovieResolvedBone {
   let resolved: IAutoMovieResolvedBone | undefined;
   for (const bone of bones)
     if (bone.bone === name) {
@@ -226,40 +217,36 @@ const resolvedBone: (
   if (resolved === undefined)
     throw new Error(`wearable soft frame[${step}] is missing bone "${name}"`);
   return resolved;
-};
+}
 
 /*
  * Validate a rigid world placement and local metre offset, rotate the offset
  * without scale, and allocate its translated target.
  */
 
-const resolveLocalPoint: (
+function resolveLocalPoint(
   position: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   offset: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  position: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-  offset: IAutoMovieVector3,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   assertQuaternion(rotation, "moving subject rotation");
-  const rotated: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, offset);
+  const rotated: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    offset,
+  );
   return {
     x: position.x + rotated.x,
     y: position.y + rotated.y,
     z: position.z + rotated.z,
   };
-};
+}
 
 /*
- * Refuse nonfinite components and squared unit-length error above 1e-6 before
+ * Refuse a squared unit-length error above 1e-6 before
  * rotating a moving anchor offset.
  */
 
-const assertQuaternion: (value: IAutoMovieQuaternion, label: string) => void = (
-  value: IAutoMovieQuaternion,
-  label: string,
-): void => {
+function assertQuaternion(value: IAutoMovieQuaternion, label: string): void {
   const squaredLength: number =
     value.x * value.x +
     value.y * value.y +
@@ -267,17 +254,14 @@ const assertQuaternion: (value: IAutoMovieQuaternion, label: string) => void = (
     value.w * value.w;
   if (Math.abs(squaredLength - 1) > 1e-6)
     throw new Error(`${label} must be unit length`);
-};
+}
 
 /*
  * Admit nonnegative safe subject/budget integers and refuse a slot at or beyond
  * its declared live-subject ceiling.
  */
 
-const assertAdmission: (subjectIndex: number, maxSubjects: number) => void = (
-  subjectIndex: number,
-  maxSubjects: number,
-): void => {
+function assertAdmission(subjectIndex: number, maxSubjects: number): void {
   if (maxSubjects < 0)
     throw new Error(
       "wearable soft max subjects must be a non-negative integer",
@@ -290,8 +274,4 @@ const assertAdmission: (subjectIndex: number, maxSubjects: number) => void = (
     throw new Error(
       `wearable soft subject index ${subjectIndex} exceeds the declared ${maxSubjects}-subject budget`,
     );
-};
-
-/*
- * Refuse nonfinite target components without substituting a world origin.
- */
+}

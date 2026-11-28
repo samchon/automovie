@@ -1,8 +1,8 @@
 import {
+  AutoMovieEngineMotionKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -173,7 +173,9 @@ export namespace AutoMovieMotionHumanArmReach {
    */
   function resolve(request: IRequest): IResolved {
     const limb: AutoMovieHumanLimb = `${request.side}Arm`;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(request.axis);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      request.axis,
+    );
     function turned(turn: number): IAutoMovieQuaternion {
       return AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
@@ -251,12 +253,17 @@ export namespace AutoMovieMotionHumanArmReach {
     // limits the solution is checked against.
     const clamps: AutoMovieMotionHumanArmReachJoints.IClamps =
       AutoMovieMotionHumanArmReachJoints.clampsOf(request.body);
-    const start: Vector = [seed.swivel * RADIAN, 0];
-    function degrees(x: Vector): Vector {
+    const start: HumanSequentialConvexFunctions.Vector = [
+      seed.swivel * RADIAN,
+      0,
+    ];
+    function degrees(
+      x: HumanSequentialConvexFunctions.Vector,
+    ): HumanSequentialConvexFunctions.Vector {
       return [x[0]! / RADIAN, x[1]! / RADIAN];
     }
     function minimum(family: IFamily, limited: boolean): ICandidate {
-      function objective(x: Vector): number {
+      function objective(x: HumanSequentialConvexFunctions.Vector): number {
         let sum: number = 0;
         for (const [value, range] of AutoMovieMotionHumanArmReachJoints.terms(
           angles(degrees(x), family),
@@ -265,7 +272,9 @@ export namespace AutoMovieMotionHumanArmReach {
           sum += ((value - (range.min + range.max) / 2) * RADIAN) ** 2;
         return sum;
       }
-      function within(x: Vector): Vector {
+      function within(
+        x: HumanSequentialConvexFunctions.Vector,
+      ): HumanSequentialConvexFunctions.Vector {
         return AutoMovieMotionHumanArmReachJoints.displaced(
           angles(degrees(x), family),
           clamps,
@@ -284,7 +293,7 @@ export namespace AutoMovieMotionHumanArmReach {
         start,
         HumanSequentialConvex.DEFAULTS,
       );
-      const solution: Vector = degrees(solved.x);
+      const solution: HumanSequentialConvexFunctions.Vector = degrees(solved.x);
       const turn: number = solution[1]!;
       return {
         result: { rotation: turned(turn), turn },
@@ -397,14 +406,9 @@ type Seed =
 const RADIAN: number = Math.PI / 180;
 
 /*
- * The problem's variables: the swivel and the turn.
- */
-type Vector = HumanSequentialConvexFunctions.Vector;
-
-/*
  * The SQP's answer on the problem's variables.
  */
 type Solved = IAutoMovieMotionHumanSequentialConvex.IResult<
-  Vector,
+  HumanSequentialConvexFunctions.Vector,
   IAutoMovieMotionHumanSequentialConvex.IEvaluation
 >;

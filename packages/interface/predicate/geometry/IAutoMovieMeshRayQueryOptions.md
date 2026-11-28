@@ -17,3 +17,4 @@ The option carries query-specific target exclusions only. The attachment owner s
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The list identifies original ordinals ignored for that ray. Absent or empty sets leave the complete resident population eligible.
+

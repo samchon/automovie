@@ -1,9 +1,11 @@
-import { AutoMovieEngineMatrix3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryResectionDesign,
   IAutoMovieRecoveryResectionDesignTrace,
+  IAutoMovieSingularDecomposition,
+  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 /*
@@ -36,7 +38,7 @@ export function fitRecoveryResectionDesign(
     throw new Error(
       "camera-resection: paired nonplanar points and admitted linear entries required",
     );
-  const options: Parameters<typeof AutoMovieEngineMath.decomposeSingularMatrix>[1] = {
+  const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: budget.maxLinearEntries,
     maxSweeps: budget.maxSingularSweeps,
     orthogonalityTolerance: 1e-12,
@@ -45,10 +47,10 @@ export function fitRecoveryResectionDesign(
   const centroid: number[] = [0, 0, 0];
   const rays: [number, number][] = pixels.map(
     (pixel: readonly [number, number]): [number, number] => {
-      const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(inverse, [
-        ...pixel,
-        1,
-      ]);
+      const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(
+        inverse,
+        [...pixel, 1],
+      );
       return [ray[0] / ray[2], ray[1] / ray[2]];
     },
   );
@@ -81,7 +83,7 @@ export function fitRecoveryResectionDesign(
       0,
     ) / points.length,
   );
-  if (!(radius3 > 0 && radius2 > 0))
+  if (radius3 <= 0 || radius2 <= 0)
     throw new Error("camera-resection: unresolved normalization");
   const scale3: number = Math.sqrt(3) / radius3,
     scale2: number = Math.SQRT2 / radius2;
@@ -89,17 +91,15 @@ export function fitRecoveryResectionDesign(
     point.map((value: number): number => value * scale3),
   );
   if (trace) trace.stage = "span-factorization";
-  const span: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const span: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(normalized, options);
   if (trace) {
     trace.stage = "span";
     trace.spanRatio = span.singularValues[2]! / span.singularValues[0]!;
   }
   if (
-    !(
-      span.singularValues[2]! / span.singularValues[0]! >=
-      policy.minimumDesignSingularRatio
-    )
+    span.singularValues[2]! / span.singularValues[0]! <
+    policy.minimumDesignSingularRatio
   )
     throw new Error(
       "camera-resection: nonplanar three-dimensional span required",
@@ -127,7 +127,7 @@ export function fitRecoveryResectionDesign(
     ]);
   }
   if (trace) trace.stage = "design-factorization";
-  const factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const factors: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(rows, options);
   const designRatio: number =
       factors.singularValues[10]! / factors.singularValues[0]!,
@@ -139,8 +139,8 @@ export function fitRecoveryResectionDesign(
     trace.nullRatio = nullRatio;
   }
   if (
-    !(designRatio >= policy.minimumDesignSingularRatio) ||
-    !(nullRatio <= policy.maximumDltNullRatio)
+    designRatio < policy.minimumDesignSingularRatio ||
+    nullRatio > policy.maximumDltNullRatio
   )
     throw new Error("camera-resection: unresolved projective design");
   const p: number[] = factors.rightColumns[11]!.slice();
@@ -192,7 +192,7 @@ export function fitRecoveryResectionDesign(
     trace.stage = "rotation-factorization";
     trace.projectiveSign = sign;
   }
-  const rotationFactors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const rotationFactors: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(
       [block.slice(0, 3), block.slice(3, 6), block.slice(6, 9)],
       options,
@@ -221,15 +221,18 @@ export function fitRecoveryResectionDesign(
   // After projecting A to sR, undo centering with R: t=C/s-R*c. Using the raw
   // projective A here would shift t by -(A/s)*offset rather than -R*offset when
   // the same noisy observations are expressed in another world-origin chart.
-  const translationRow = (row: 0 | 1 | 2): number =>
-    (sign * centeredTranslation[row]!) / scale -
-    rotation
-      .slice(3 * row, 3 * row + 3)
-      .reduce(
-        (sum: number, entry: number, column: number): number =>
-          sum + entry * centroid[column]!,
-        0,
-      );
+  function translationRow(row: 0 | 1 | 2): number {
+    return (
+      (sign * centeredTranslation[row]!) / scale -
+      rotation
+        .slice(3 * row, 3 * row + 3)
+        .reduce(
+          (sum: number, entry: number, column: number): number =>
+            sum + entry * centroid[column]!,
+          0,
+        )
+    );
+  }
   const translation: [number, number, number] = [
     translationRow(0),
     translationRow(1),
@@ -238,9 +241,10 @@ export function fitRecoveryResectionDesign(
   if (trace) {
     trace.stage = "projection";
     trace.projectionError = projectionError;
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
       ![...rotation, ...translation].some(
-        (value: number): boolean => value === Infinity || value === -Infinity,
+        (value: number): boolean => Math.abs(value) === Infinity,
       )
     )
       trace.projectedPose = {
@@ -248,10 +252,7 @@ export function fitRecoveryResectionDesign(
         translation: [...translation],
       };
   }
-  if (
-    !(scale > 0) ||
-    !(projectionError <= policy.maximumRotationProjectionError)
-  )
+  if (scale <= 0 || projectionError > policy.maximumRotationProjectionError)
     throw new Error("camera-resection: nonrigid projective rotation block");
   if (trace) trace.stage = "pose";
   if (trace) trace.stage = "complete";

@@ -54,38 +54,44 @@ export function solveXpbdDualActiveSet(
   const z: Float64Array = new Float64Array(n);
   const change: Float64Array = new Float64Array(n);
 
-  const dense = (row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow): Float64Array => {
+  function dense(
+    row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+  ): Float64Array {
     const values: Float64Array = new Float64Array(n);
     for (let k: number = 0; k < row.indices.length; ++k)
       values[row.indices[k]!]! += row.weights[k]!;
     return values;
-  };
+  }
   // A dense row's nonzero entries in ascending order: the products the
   // dense inner products add, the zero ones adding nothing.
-  const support = (a: Float64Array): number[] => {
+  function support(a: Float64Array): number[] {
     const at: number[] = [];
     for (let i: number = 0; i < n; ++i) if (a[i] !== 0) at.push(i);
     return at;
-  };
-  const slack = (row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow): number => {
+  }
+  function slack(
+    row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+  ): number {
     let sum: number = -row.value;
     for (let k: number = 0; k < row.indices.length; ++k)
       sum += row.weights[k]! * x[row.indices[k]!]!;
     return sum;
-  };
+  }
   // The rounding scale of a row's value at x: gamma_m (|v| + |a|^T |x|),
   // m the inner product's length (Higham 2002, sec. 3.1).
-  const rounding = (row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow): number => {
+  function rounding(
+    row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+  ): number {
     let sum: number = Math.abs(row.value);
     for (let k: number = 0; k < row.indices.length; ++k)
       sum += Math.abs(row.weights[k]! * x[row.indices[k]!]!);
     return (row.indices.length + 1) * Number.EPSILON * sum;
-  };
+  }
   // d = J^T a, z = J2 d2 (the step direction), change = R^-1 d1 (the
   // multipliers' change); returns d2^T d2 = z^T a. J^T a reads only a's
   // nonzero entries (`support`), in the dense product's order, so it costs
   // O(n nnz) rather than O(n^2) (Goldfarb and Idnani 1983, sec. 4, d = J^T n+).
-  const direction = (a: Float64Array, at: readonly number[]): number => {
+  function direction(a: Float64Array, at: readonly number[]): number {
     const q: number = active.length;
     // Each entry's terms are added in the same order as a column-by-column
     // product, row by row, so the loops run along J's stored rows.
@@ -110,16 +116,16 @@ export function solveXpbdDualActiveSet(
       change[i] = sum / r[i]![i]!;
     }
     return outside;
-  };
+  }
   // Whether a's component outside the active rows' span, in the
   // objective's metric, is at most `share` of a.
-  const dependent = (outside: number, share: number): boolean => {
+  function dependent(outside: number, share: number): boolean {
     let all: number = 0;
     for (let col: number = 0; col < n; ++col) all += d[col]! * d[col]!;
-    return !(outside > share * share * all);
-  };
+    return outside <= share * share * all;
+  }
   // Rotate d's tail onto its q-th entry, carrying J, and append it to R.
-  const add = (): void => {
+  function add(): void {
     const q: number = active.length;
     // The rotations depend on d alone, so they are found first and then
     // carried along each of J's rows in the same order.
@@ -133,9 +139,9 @@ export function solveXpbdDualActiveSet(
     }
     rotate(rotations, -1);
     for (let row: number = 0; row <= q; ++row) r[row]![q] = d[row]!;
-  };
+  }
   // Drop the active row at position l and restore R's triangle.
-  const drop = (l: number): void => {
+  function drop(l: number): void {
     const q: number = active.length;
     if (active[l]! >= 0) holding[active[l]!] = 0;
     active.splice(l, 1);
@@ -163,11 +169,11 @@ export function solveXpbdDualActiveSet(
       rotations.push(col, cos, sin);
     }
     rotate(rotations, 0);
-  };
+  }
   // Givens rotations of J's column pairs (col + offset, col + offset + 1)
   // for each (col, cos, sin) in order, applied row by row (Golub and Van
   // Loan 2013, sec. 5.1.8).
-  const rotate = (rotations: readonly number[], offset: number): void => {
+  function rotate(rotations: readonly number[], offset: number): void {
     if (rotations.length === 0) return;
     for (let row: number = 0; row < n; ++row) {
       const line: Float64Array = j[row]!;
@@ -181,12 +187,12 @@ export function solveXpbdDualActiveSet(
         line[lower + 1] = -sin * first + cos * second;
       }
     }
-  };
+  }
   // The duality gap of x and the multipliers: the primal objective less the
   // Lagrangian dual `q(u) = u^T v - 1/2 (A^T u - c)^T G^-1 (A^T u - c)`,
   // which bounds the optimum from below for any u with nonnegative
   // inequality entries, so a small gap certifies x as the optimum.
-  const certified = (): boolean => {
+  function certified(): boolean {
     let primal: number = 0;
     const gradient: Float64Array = Float64Array.from(
       problem.linear,
@@ -208,11 +214,11 @@ export function solveXpbdDualActiveSet(
       primal - dual <=
       Math.sqrt(Number.EPSILON) * Math.max(Math.abs(primal), Math.abs(dual))
     );
-  };
-  const step = (length: number): void => {
+  }
+  function step(length: number): void {
     for (let i: number = 0; i < n; ++i) x[i]! += length * z[i]!;
     for (let i: number = 0; i < u.length; ++i) u[i]! -= length * change[i]!;
-  };
+  }
 
   // Equalities: full steps, never dropped; a dependent one is left out and
   // checked at the end.
@@ -244,10 +250,13 @@ export function solveXpbdDualActiveSet(
     let worst: number = 0;
     let preferredPick: boolean = false;
     problem.inequalities.forEach(
-      (row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow, i: number): void => {
+      (
+        row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+        i: number,
+      ): void => {
         if (holding[i] === 1) return;
         const value: number = slack(row);
-        if (!(value < -rounding(row))) return;
+        if (value >= -rounding(row)) return;
         const norm: number = Math.hypot(...row.weights);
         const measure: number = value / norm;
         const favoured: boolean = preferred.has(i);
@@ -280,7 +289,8 @@ export function solveXpbdDualActiveSet(
             active: active.filter((i: number): boolean => i >= 0),
           }
         : null;
-    const row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow = problem.inequalities[pick]!;
+    const row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow =
+      problem.inequalities[pick]!;
     const a: Float64Array = dense(row);
     const at: number[] = support(a);
     let multiplier: number = 0;

@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { operate } from "../../affordance/internal/operate";
+import { walk } from "../../gait/internal/walk";
 import { handOver } from "../../handling/internal/handOver";
 import { putDown } from "../../handling/internal/putDown";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_MILITARY_DRILL_COVER_VENT } from "../../next/presets/HUMAN_MILITARY_DRILL_COVER_VENT";
 import { touch } from "../../touch/internal/touch";
+import { HUMAN_MILITARY_DRILL_COVER_VENT } from "../presets/HUMAN_MILITARY_DRILL_COVER_VENT";
 
 /*
  * A field gun's drill, the duties of the National Park Service's drill for the

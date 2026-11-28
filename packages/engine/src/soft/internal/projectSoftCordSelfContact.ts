@@ -53,11 +53,14 @@ export function projectSoftCordSelfContact(
   for (let s: number = 0; s < segments; ++s)
     longest = Math.max(longest, distance(predicted, s, s + 1));
   const cell: number = longest + reach;
-  const key = (x: number, y: number, z: number): string => `${x},${y},${z}`;
-  const index = (s: number, axis: number): number =>
-    Math.floor(
+  function key(x: number, y: number, z: number): string {
+    return `${x},${y},${z}`;
+  }
+  function index(s: number, axis: number): number {
+    return Math.floor(
       (predicted[s * 3 + axis] + predicted[(s + 1) * 3 + axis]) / 2 / cell,
     );
+  }
   const grid: Map<string, number[]> = new Map();
   for (let s: number = 0; s < segments; ++s) {
     const k: string = key(index(s, 0), index(s, 1), index(s, 2));
@@ -97,22 +100,20 @@ interface IPair {
  * Project one pair of segments apart and apply friction between them, returning
  * whether they were in contact.
  */
-const separate: (
-  props: IPair,
-  a: number,
-  b: number,
-  reach: number,
-) => boolean = (props: IPair, a: number, b: number, reach: number): boolean => {
+function separate(props: IPair, a: number, b: number, reach: number): boolean {
   const { predicted, position, inverseMass }: typeof props = props;
   const [s, t]: [number, number] = closest(predicted, a, b);
-  const point = (
+  function point(
     buffer: Float64Array<ArrayBufferLike>,
     first: number,
     share: number,
     axis: number,
-  ): number =>
-    buffer[first * 3 + axis] * (1 - share) +
-    buffer[(first + 1) * 3 + axis] * share;
+  ): number {
+    return (
+      buffer[first * 3 + axis] * (1 - share) +
+      buffer[(first + 1) * 3 + axis] * share
+    );
+  }
   const d: number[] = [0, 1, 2].map(
     (axis: number): number =>
       point(predicted, a, s, axis) - point(predicted, b, t, axis),
@@ -162,21 +163,17 @@ const separate: (
         (inverseMass[id] * weights[i]! * keep * tangent[axis]!) / denominator;
   });
   return true;
-};
+}
 
 /*
  * The shares along two segments of their closest points, each in [0, 1]
  * (Ericson 2005, section 5.1.9, `ClosestPtSegmentSegment`).
  */
-const closest: (
+function closest(
   x: Float64Array<ArrayBufferLike>,
   a: number,
   b: number,
-) => [number, number] = (
-  x: Float64Array<ArrayBufferLike>,
-  a: number,
-  b: number,
-): [number, number] => {
+): [number, number] {
   const d1: number[] = [0, 1, 2].map(
     (k: number): number => x[(a + 1) * 3 + k] - x[a * 3 + k],
   );
@@ -186,12 +183,15 @@ const closest: (
   const r: number[] = [0, 1, 2].map(
     (k: number): number => x[a * 3 + k] - x[b * 3 + k],
   );
-  const dot = (u: number[], v: number[]): number =>
-    u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+  function dot(u: number[], v: number[]): number {
+    return u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+  }
   const aa: number = dot(d1, d1);
   const ee: number = dot(d2, d2);
   const f: number = dot(d2, r);
-  const clamp = (v: number): number => Math.max(0, Math.min(1, v));
+  function clamp(v: number): number {
+    return Math.max(0, Math.min(1, v));
+  }
   if (aa === 0 && ee === 0) return [0, 0];
   if (aa === 0) return [0, clamp(f / ee)];
   const c: number = dot(d1, r);
@@ -208,22 +208,19 @@ const closest: (
     s = clamp((bb - c) / aa);
   }
   return [s, t];
-};
+}
 
 /*
  * The distance between two particles of a buffer.
  */
-const distance: (
+function distance(
   x: Float64Array<ArrayBufferLike>,
   i: number,
   k: number,
-) => number = (
-  x: Float64Array<ArrayBufferLike>,
-  i: number,
-  k: number,
-): number =>
-  Math.hypot(
+): number {
+  return Math.hypot(
     x[i * 3] - x[k * 3],
     x[i * 3 + 1] - x[k * 3 + 1],
     x[i * 3 + 2] - x[k * 3 + 2],
   );
+}

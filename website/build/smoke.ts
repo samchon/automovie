@@ -148,18 +148,15 @@ const REFUSED_SCENE: IScene | undefined = SCENES.find(
 );
 
 /** A baked still on a card. */
-const STILL: (kind: "scenes" | "motions") => string = (
-  kind: "scenes" | "motions",
-): string => `img[src*="/automovie/baked/${kind}/"]`;
+function STILL(kind: "scenes" | "motions"): string {
+  return `img[src*="/automovie/baked/${kind}/"]`;
+}
 
 /**
  * Pointing at the gallery's first card plays its baked take in place of its
  * still; the time from pointing to drawing is logged.
  */
-const hoverCard: (page: Page, problems: string[]) => Promise<void> = async (
-  page: Page,
-  problems: string[],
-): Promise<void> => {
+async function hoverCard(page: Page, problems: string[]): Promise<void> {
   const card: Locator = page
     .locator(`.am-scene-card:has(${STILL("scenes")})`)
     .first();
@@ -175,7 +172,7 @@ const hoverCard: (page: Page, problems: string[]) => Promise<void> = async (
   } catch {
     problems.push("the first card did not play its take when pointed at");
   }
-};
+}
 
 const CASES: readonly ICase[] = [
   {
@@ -437,7 +434,7 @@ const COUNTERS: string = `
   };
 `;
 
-const main: () => Promise<void> = async (): Promise<void> => {
+async function main(): Promise<void> {
   if (ONLY === null) await import("./catalogue/check");
   const selected: readonly ICase[] =
     ONLY === null
@@ -536,7 +533,7 @@ const main: () => Promise<void> = async (): Promise<void> => {
     served.server.close();
   }
   if (failures.length !== 0) process.exit(1);
-};
+}
 main().catch((error: unknown): void => {
   console.error(error);
   process.exit(1);

@@ -1,5 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionCoupling, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarried, IAutoMovieMotionHumanCarriedCouplingPose, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -28,15 +44,14 @@ export function resolveCarriedHoldGeometry(
   ) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult {
   // A further bearer reads the places in its own anchor frame.
-  const frame: BearerFrame | undefined =
+  const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
     role === coupling.bearer ? undefined : coupling.bearers?.[role];
-  const contactFor: (palm: AutoMovieHumanoidRegion) => MaybeContact = (
-    palm: AutoMovieHumanoidRegion,
-  ): MaybeContact =>
-    coupling.contacts.find(
+  function contactFor(palm: AutoMovieHumanoidRegion): MaybeContact {
+    return coupling.contacts.find(
       (c: IAutoMovieMotionCoupling.IContact): boolean =>
         c.kind === "bear" && c.on.role === role && c.on.region === palm,
     );
+  }
   const left: ReturnType<typeof contactFor> = contactFor("palmLeft");
   const right: ReturnType<typeof contactFor> = contactFor("palmRight");
   const anchor: AutoMovieHumanoidBone = frame?.anchor ?? coupling.anchor;
@@ -56,7 +71,9 @@ export function resolveCarriedHoldGeometry(
     humanPostureHeading(keyed),
   );
   const inverse: IAutoMovieQuaternion | undefined =
-    frame === undefined ? undefined : AutoMovieEngineQuaternion.inverse(frame.rotation);
+    frame === undefined
+      ? undefined
+      : AutoMovieEngineQuaternion.inverse(frame.rotation);
   // Compose the borne key into this bearer's anchor once. The torso and
   // fitted leg joints keep this transform throughout the hold.
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
@@ -65,13 +82,18 @@ export function resolveCarriedHoldGeometry(
   const ownTurn: IAutoMovieQuaternion =
     inverse === undefined
       ? turn
-      : AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(inverse, turn));
+      : AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(inverse, turn),
+        );
   const origin: IAutoMovieVector3 =
     frame === undefined || inverse === undefined
       ? coupling.key.position
       : AutoMovieEngineQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(coupling.key.position, frame.position),
+          AutoMovieEngineVector3.subtract(
+            coupling.key.position,
+            frame.position,
+          ),
         );
   const shapes: IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliders.placed(borne, mine).map(
@@ -82,7 +104,10 @@ export function resolveCarriedHoldGeometry(
         pose: {
           position: AutoMovieEngineVector3.add(
             origin,
-            AutoMovieEngineQuaternion.rotateVector(ownTurn, segment.pose.position),
+            AutoMovieEngineQuaternion.rotateVector(
+              ownTurn,
+              segment.pose.position,
+            ),
           ),
           rotation: AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(ownTurn, segment.pose.rotation),
@@ -90,10 +115,7 @@ export function resolveCarriedHoldGeometry(
         },
       }),
     );
-  const at: (contact: MaybeContact, index: number) => MaybeGrip = (
-    contact: ReturnType<typeof contactFor>,
-    index: number,
-  ): IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null => {
+  function at(contact: MaybeContact, index: number): MaybeGrip {
     if (contact === undefined) return null;
     const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       borne.surfaces.regions[contact.region];
@@ -150,7 +172,7 @@ export function resolveCarriedHoldGeometry(
         ),
       },
     };
-  };
+  }
   return {
     anchor,
     places: [at(left, 0), at(right, 1)],
@@ -166,8 +188,3 @@ type MaybeContact = IAutoMovieMotionCoupling.IContact | undefined;
  * A fitted grip when that hand is occupied.
  */
 type MaybeGrip = IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null;
-
-/*
- * A further bearer's anchor in the shared coupling frame.
- */
-type BearerFrame = NonNullable<IAutoMovieMotionCoupling["bearers"]>[string];

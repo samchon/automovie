@@ -35,3 +35,4 @@ The field preserves the admitted open-course topology as the literal false.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The sequence documents fresh model-metre tuples sampled from the actual emitted boundary in normalized course order.
+

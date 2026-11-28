@@ -18,10 +18,8 @@ export function solveQuadrupedSupportPlane(
   const side: number = ankle.x - root.x;
   const drop: number = root.y - ankle.y;
   const span: number = Math.hypot(side, drop);
-  if (!(span > 0))
-    throw new RangeError(
-      "The lateral ankle does not define a finite support plane",
-    );
+  if (span <= 0)
+    throw new RangeError("The lateral ankle does not define a support plane");
   const planar: IAutoMovieVector3[] = solve({
     x: root.x,
     y: root.y - span,

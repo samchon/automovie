@@ -20,18 +20,33 @@ export interface IAutoMovieCaptionGraphemeSegmentationIdentity {
 
   /** Locale participation in the actual segmentation execution. */
   locale:
-    | {
-        /** The runtime resolves a requested locale before segmenting. */
-        kind: "requested-resolved";
+    | IAutoMovieCaptionGraphemeSegmentationIdentity.ILocaleRequestedResolved
+    | IAutoMovieCaptionGraphemeSegmentationIdentity.ILocaleNeutral;
+}
 
-        /** Non-blank locale passed to the runtime. */
-        requested: string;
+/** Named shapes of `IAutoMovieCaptionGraphemeSegmentationIdentity`. */
+export namespace IAutoMovieCaptionGraphemeSegmentationIdentity {
+  /**
+   * The `kind: "requested-resolved"` variant of `locale` of
+   * `IAutoMovieCaptionGraphemeSegmentationIdentity`.
+   */
+  export interface ILocaleRequestedResolved {
+    /** The runtime resolves a requested locale before segmenting. */
+    kind: "requested-resolved";
 
-        /** Non-blank locale reported by the runtime after resolution. */
-        resolved: string;
-      }
-    | {
-        /** The algorithm does not consume or resolve locale state. */
-        kind: "locale-neutral";
-      };
+    /** Non-blank locale passed to the runtime. */
+    requested: string;
+
+    /** Non-blank locale reported by the runtime after resolution. */
+    resolved: string;
+  }
+
+  /**
+   * The `kind: "locale-neutral"` variant of `locale` of
+   * `IAutoMovieCaptionGraphemeSegmentationIdentity`.
+   */
+  export interface ILocaleNeutral {
+    /** The algorithm does not consume or resolve locale state. */
+    kind: "locale-neutral";
+  }
 }

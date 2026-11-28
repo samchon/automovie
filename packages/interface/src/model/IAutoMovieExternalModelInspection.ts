@@ -1,15 +1,15 @@
 import type { IAutoMovieExternalMotionInspection } from "../motion/IAutoMovieExternalMotionInspection";
-import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoidBone";
 import type { AutoMovieExternalModelIngestProfile } from "./AutoMovieExternalModelIngestProfile";
 import type { AutoMovieExternalModelResourceResolver } from "./AutoMovieExternalModelResourceResolver";
 import type { IAutoMovieExternalModelResource } from "./IAutoMovieExternalModelResource";
+import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoidBone";
 
 /**
  * Byte-level facts the external-model builder accepts before materializing a
  * source.
  *
- * `AutoMovieIngestExternalModel.inspectBytes` synchronously admits resident bytes
- * against the selected profile and allocates this mutable result without
+ * `AutoMovieIngestExternalModel.inspectBytes` synchronously admits resident
+ * bytes against the selected profile and allocates this mutable result without
  * retaining container or sidecar storage. Current repository callers exercise
  * it through inspection and adoption tests. A host still needs its own loader
  * to construct a render mesh; these facts do not certify complete glTF validity
@@ -30,19 +30,7 @@ export interface IAutoMovieExternalModelInspection {
   version: "2.0";
 
   /** Lengths of the declared top-level arrays; an absent array counts zero. */
-  counts: {
-    /** Number of `nodes` entries. */
-    nodes: number;
-
-    /** Number of `meshes` entries. */
-    meshes: number;
-
-    /** Number of `skins` entries. */
-    skins: number;
-
-    /** Number of `animations` entries, read even when no motion is inspected. */
-    animations: number;
-  };
+  counts: IAutoMovieExternalModelInspection.ICounts;
 
   /**
    * Union of `extensionsUsed` and the root `extensions` keys, deduplicated and
@@ -102,9 +90,24 @@ export namespace IAutoMovieExternalModelInspection {
      * unavailable data; omission also means unavailable. Keep returned bytes
      * stable through inspection. Caller effects and thrown errors propagate;
      * ingest performs no fetch or URI caching. The ingest host implements
-     * synchronous URI resolution; `AutoMovieIngestExternalModel.inspectBytes` borrows
-     * returned exact bytes through inspection and owns profile admission.
+     * synchronous URI resolution; `AutoMovieIngestExternalModel.inspectBytes`
+     * borrows returned exact bytes through inspection and owns profile
+     * admission.
      */
     resolveResource?: AutoMovieExternalModelResourceResolver;
   }
+
+  export type ICounts = {
+    /** Number of `nodes` entries. */
+    nodes: number;
+
+    /** Number of `meshes` entries. */
+    meshes: number;
+
+    /** Number of `skins` entries. */
+    skins: number;
+
+    /** Number of `animations` entries, read even when no motion is inspected. */
+    animations: number;
+  };
 }

@@ -39,20 +39,15 @@ export function orderQuadraticMatrix(
   /*
    * Compare live graph degrees, with an explicit stable ordinal tie.
    */
-  const precedes: (a: number, b: number) => boolean = (
-    a: number,
-    b: number,
-  ): boolean =>
-    degrees[a]! < degrees[b]! || (degrees[a] === degrees[b] && a < b);
+  function precedes(a: number, b: number): boolean {
+    return degrees[a]! < degrees[b]! || (degrees[a] === degrees[b] && a < b);
+  }
 
   /*
    * Repair one key; construction only descends because parent heaps do not yet
    * exist.
    */
-  const repair: (start: number, rise: boolean) => void = (
-    start: number,
-    rise: boolean,
-  ): void => {
+  function repair(start: number, rise: boolean): void {
     let at: number = start;
     const id: number = heap[at]!;
     while (rise && at > 0) {
@@ -73,7 +68,7 @@ export function orderQuadraticMatrix(
     }
     heap[at] = id;
     positions[id] = at;
-  };
+  }
   for (let at: number = (size >>> 1) - 1; at >= 0; at--) repair(at, false);
   for (let step: number = 0; step < size; step++) {
     const id: number = heap[0]!;

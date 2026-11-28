@@ -22,7 +22,7 @@ import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 export function collectOwnedResources(
   group: THREE.Object3D,
   ownTextures: boolean = false,
-): readonly { dispose(): void }[] {
+): readonly ICollectOwnedResourcesResultItem[] {
   const geometries: Set<
     THREE.BufferGeometry<
       THREE.NormalBufferAttributes,
@@ -53,4 +53,8 @@ export function collectOwnedResources(
       for (const value of Object.values(material))
         if (value?.isTexture === true) textures.add(value);
   return [...geometries, ...materials, ...textures, ...skeletons];
+}
+
+interface ICollectOwnedResourcesResultItem {
+  dispose(): void;
 }

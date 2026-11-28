@@ -54,8 +54,9 @@ export function StrikingWeaponBones(
     prepareHumanPoseResolution();
   const projector: ReturnType<typeof prepareHumanPostureProjection> =
     prepareHumanPostureProjection(body);
-  const projection = (): ReturnType<typeof prepareHumanPostureProjection> =>
-    projector;
+  function projection(): ReturnType<typeof prepareHumanPostureProjection> {
+    return projector;
+  }
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     resolveHumanPosture.seeded(
       body,

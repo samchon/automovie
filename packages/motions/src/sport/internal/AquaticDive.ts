@@ -11,8 +11,8 @@ import type {
 
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AquaticPosture } from "./AquaticPosture";
 
@@ -120,7 +120,10 @@ export namespace AquaticDive {
           hipsAt(shape).get("hips")!.worldPosition;
         return AquaticPosture.translate(
           shape,
-          AutoMovieEngineVector3.add(shape.root, AutoMovieEngineVector3.subtract(point, current)),
+          AutoMovieEngineVector3.add(
+            shape.root,
+            AutoMovieEngineVector3.subtract(point, current),
+          ),
         );
       },
     };
@@ -231,9 +234,7 @@ export namespace AquaticDive {
     const airtime: number = (rise + impact) / gravity;
     const speed: number = tuck ? 1.25 : 2.7;
     const forward: IAutoMovieVector3 = HumanFrame.forward(original.yaw);
-    const point: (seconds: number) => IAutoMovieVector3 = (
-      seconds: number,
-    ): IAutoMovieVector3 => {
+    function point(seconds: number): IAutoMovieVector3 {
       const along: IAutoMovieVector3 = AquaticPosture.along(
         original,
         speed * seconds,
@@ -244,18 +245,21 @@ export namespace AquaticDive {
         y: launchHips.y + rise * seconds - (gravity * seconds * seconds) / 2,
         z: launchHips.z + along.z - original.root.z,
       };
-    };
-    const floating = (
+    }
+    function floating(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const hips: IAutoMovieVector3 =
         hipsAt(posture).get("hips")!.worldPosition;
       return AquaticPosture.translate(
         posture,
-        AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.subtract(point(seconds), hips)),
+        AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineVector3.subtract(point(seconds), hips),
+        ),
       );
-    };
+    }
     const crouch: ReturnType<typeof AquaticPosture.blend> =
       AquaticPosture.blend(original, low);
     const jump: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(

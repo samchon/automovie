@@ -29,33 +29,53 @@ export namespace HumanSeidelProgram {
   export type Pair = [number, number];
 
   /*
-   * A one-variable solution (`LpSol1d`).
+   * A one-variable solution (`LpSol1d`): the optimum, or infeasibility.
    */
-  export interface ISolution1 {
+  export type Solution1 = IFeasible1 | IInfeasible;
+
+  /*
+   * A two-variable solution (`LpSol`): the optimum, or infeasibility.
+   */
+  export type Solution2 = IFeasible2 | IInfeasible;
+
+  /*
+   * A feasible one-variable program.
+   */
+  export interface IFeasible1 {
     /*
-     * Whether the program is feasible.
+     * The program is feasible.
      */
-    feasible: boolean;
+    feasible: true;
 
     /*
-     * The optimal variable, meaningful when feasible.
+     * The optimal variable.
      */
     optvar: number;
   }
 
   /*
-   * A two-variable solution (`LpSol`).
+   * A feasible two-variable program.
    */
-  export interface ISolution2 {
+  export interface IFeasible2 {
     /*
-     * Whether the program is feasible.
+     * The program is feasible.
      */
-    feasible: boolean;
+    feasible: true;
 
     /*
-     * The optimal variables, meaningful when feasible.
+     * The optimal variables.
      */
     optvar: Pair;
+  }
+
+  /*
+   * An infeasible program, which has no optimum.
+   */
+  export interface IInfeasible {
+    /*
+     * The program is infeasible.
+     */
+    feasible: false;
   }
 
   /*
@@ -74,7 +94,7 @@ export namespace HumanSeidelProgram {
    * Parameter A: The rows.
    * Returns: The solution.
    */
-  export function solve1(v: Readonly<Line>, A: readonly Line[]): ISolution1 {
+  export function solve1(v: Readonly<Line>, A: readonly Line[]): Solution1 {
     let curMin: number = -Infinity;
     let curMax: number = Infinity;
     const maximize: boolean = v[0] > 0;
@@ -126,7 +146,7 @@ export namespace HumanSeidelProgram {
     A: readonly Readonly<Row>[],
     low: Readonly<Pair>,
     high: Readonly<Pair>,
-  ): ISolution2 {
+  ): Solution2 {
     const current: Pair = [0, 0];
 
     // The fixed bounds: a variable whose bounds cross by no more than the
@@ -153,7 +173,7 @@ export namespace HumanSeidelProgram {
           ],
         );
         rows.push([-1, low[j]!], [1, -high[j]!]);
-        const solved: ISolution1 = solve1([v[j]!, 0], rows);
+        const solved: Solution1 = solve1([v[j]!, 0], rows);
         if (!solved.feasible) return INFEASIBLE_2D;
         optvar[j] = solved.optvar;
         return { feasible: true, optvar };
@@ -181,7 +201,7 @@ export namespace HumanSeidelProgram {
       rows.push(project([0, -1, low[1]], tangent, zero));
       rows.push(project([0, 1, -high[1]], tangent, zero));
 
-      const solved: ISolution1 = solve1(objective, rows);
+      const solved: Solution1 = solve1(objective, rows);
       if (!solved.feasible) return INFEASIBLE_2D;
       current[0] = zero[0] + solved.optvar * tangent[0];
       current[1] = zero[1] + solved.optvar * tangent[1];
@@ -262,18 +282,12 @@ export namespace HumanSeidelProgram {
 /*
  * The infeasible one-variable solution.
  */
-const INFEASIBLE_1D: HumanSeidelProgram.ISolution1 = {
-  feasible: false,
-  optvar: NaN,
-};
+const INFEASIBLE_1D: HumanSeidelProgram.IInfeasible = { feasible: false };
 
 /*
  * The infeasible two-variable solution.
  */
-const INFEASIBLE_2D: HumanSeidelProgram.ISolution2 = {
-  feasible: false,
-  optvar: [NaN, NaN],
-};
+const INFEASIBLE_2D: HumanSeidelProgram.IInfeasible = { feasible: false };
 
 /*
  * A row projected onto the line `zero + t tangent`

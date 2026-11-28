@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createSandbag as createSandbagImplementation } from "./internal/createSandbag";
 
 /** Public operations for Auto Movie Archetype Sandbag. */
@@ -17,7 +17,13 @@ export namespace AutoMovieArchetypeSandbag {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeSandbag.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeSandbag.Affordance, AutoMovieArchetypeSandbag.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeSandbag.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeSandbag.Affordance,
+    AutoMovieArchetypeSandbag.Dimension
+  > {
     return createSandbagImplementation(params, seed);
   }
 
@@ -31,4 +37,5 @@ export namespace AutoMovieArchetypeSandbag {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

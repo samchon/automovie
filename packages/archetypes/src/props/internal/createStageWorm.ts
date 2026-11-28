@@ -1,5 +1,5 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageWorm } from "../AutoMovieArchetypeStageWorm";
-import { type AutoMovieArchetype } from "../../core/index";
 import { FIELD_IMPLEMENTS } from "../constants/FIELD_IMPLEMENTS";
 import { LongImplementDraw } from "./LongImplementDraw";
 
@@ -19,12 +19,20 @@ export function createStageWorm(
     "id" | "length" | "shaftDiameter" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeStageWorm.Affordance, AutoMovieArchetypeStageWorm.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeStageWorm.Affordance,
+  AutoMovieArchetypeStageWorm.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof LongImplementDraw.prepare<AutoMovieArchetypeStageWorm.Affordance>> =
-    LongImplementDraw.prepare<AutoMovieArchetypeStageWorm.Affordance>("worm", params, seed);
+  }: ReturnType<
+    typeof LongImplementDraw.prepare<AutoMovieArchetypeStageWorm.Affordance>
+  > = LongImplementDraw.prepare<AutoMovieArchetypeStageWorm.Affordance>(
+    "worm",
+    params,
+    seed,
+  );
   FIELD_IMPLEMENTS.build(
     builder,
     "worm",

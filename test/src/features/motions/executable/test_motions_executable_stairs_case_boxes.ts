@@ -1,12 +1,8 @@
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
-import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
-import {
-  stairsCaseBoxes
-} from "../../../../../packages/motions/src/executable/cases/internal/stairsCaseBoxes";
 import { TestValidator } from "@nestia/e2e";
 
+import { stairsCaseBoxes } from "../../../../../packages/motions/src/executable/cases/internal/stairsCaseBoxes";
+import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -31,25 +27,30 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations A 0.17 m riser and 0.28 m tread give first span [0.5, 0.78] and upper span [0.78, 1.34], with expected heights and the independent descending floor extent.
  */
 export function test_motions_executable_stairs_case_boxes(): void {
-  const flight = (
+  function flight(
     direction: "up" | "down",
-  ): IAutoMovieMotionHumanClimbStairsFlight.IFlight => ({
-    frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-    first: 0.5,
-    count: 2,
-    riser: 0.17,
-    tread: 0.28,
-    direction,
-  });
-  const box = (
+  ): IAutoMovieMotionHumanClimbStairsFlight.IFlight {
+    return {
+      frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
+      first: 0.5,
+      count: 2,
+      riser: 0.17,
+      tread: 0.28,
+      direction,
+    };
+  }
+  function box(
     got: NonNullable<IMotionCaptureCase["boxes"]>[number],
     centre: [number, number],
     half: [number, number],
-  ): boolean =>
-    vclose(got.centre, { x: 0, y: centre[0], z: centre[1] }, 1e-12) &&
-    nclose(got.half.x, 0.45, 1e-12) &&
-    nclose(got.half.y, half[0], 1e-12) &&
-    nclose(got.half.z, half[1], 1e-12);
+  ): boolean {
+    return (
+      vclose(got.centre, { x: 0, y: centre[0], z: centre[1] }, 1e-12) &&
+      nclose(got.half.x, 0.45, 1e-12) &&
+      nclose(got.half.y, half[0], 1e-12) &&
+      nclose(got.half.z, half[1], 1e-12)
+    );
+  }
   const up: NonNullable<IMotionCaptureCase["boxes"]> = stairsCaseBoxes(
     flight("up"),
   );

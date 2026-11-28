@@ -24,8 +24,12 @@ export function HumanSwordParryAside(
 ): IAutoMovieVector3 {
   const lateral: IAutoMovieVector3 = s.world({ out: 1, up: 0, forward: 0 });
   const centre: IAutoMovieVector3 = context.entry.posture.root;
-  const off = (p: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(p, centre), lateral);
+  function off(p: IAutoMovieVector3): number {
+    return AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(p, centre),
+      lateral,
+    );
+  }
   const side: number = off(middle) >= 0 ? 1 : -1;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;

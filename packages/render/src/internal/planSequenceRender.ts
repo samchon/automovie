@@ -10,11 +10,11 @@ import type {
   IAutoMovieSequenceRenderTransitionSpan,
 } from "@automovie/interface";
 
-import { ffmpegArgs } from "./ffmpegArgs";
 import { frameName } from "../frameName";
 import { framePattern } from "../framePattern";
-import { frameTimes } from "./frameTimes";
 import { renderPathStem } from "../renderPathStem";
+import { ffmpegArgs } from "./ffmpegArgs";
+import { frameTimes } from "./frameTimes";
 
 /*
  * Build the render-layer manifest for a committed sequence. The output FPS is
@@ -23,11 +23,9 @@ import { renderPathStem } from "../renderPathStem";
  * engine playback timeline, then copied into the manifest so the capture host
  * has no hidden timing rules.
  */
-export const planSequenceRender: (
+export function planSequenceRender(
   props: IAutoMoviePlanSequenceRenderProps,
-) => IAutoMovieSequenceRenderPlan = (
-  props: IAutoMoviePlanSequenceRenderProps,
-): IAutoMovieSequenceRenderPlan => {
+): IAutoMovieSequenceRenderPlan {
   if (props.spec.target !== props.sequence.id)
     throw new Error(
       `render spec target "${props.spec.target}" must equal sequence "${props.sequence.id}"`,
@@ -50,7 +48,10 @@ export const planSequenceRender: (
   const outputPath: string = props.outputPath ?? `${stem}.mp4`;
   const inputPattern: string = `${frameDir}/${framePattern()}`;
   const editorialMarkers: IAutoMoviePlaybackEditorialMarker[] =
-    AutoMovieEngineFilm.sequenceEditorialMarkerTimeline(props.sequence, playback);
+    AutoMovieEngineFilm.sequenceEditorialMarkerTimeline(
+      props.sequence,
+      playback,
+    );
   return {
     target: { kind: "sequence", id: props.sequence.id },
     ...(editorialMarkers.length === 0 ? {} : { editorialMarkers }),
@@ -84,16 +85,13 @@ export const planSequenceRender: (
     outputPath,
     ffmpegArgs: ffmpegArgs(props.spec, inputPattern, outputPath),
   };
-};
+}
 
-const transitionSpans: (
+function transitionSpans(
   sequence: IAutoMovieSequence,
   timeline: IAutoMoviePlaybackTimeline,
-) => IAutoMovieSequenceRenderTransitionSpan[] = (
-  sequence: IAutoMovieSequence,
-  timeline: IAutoMoviePlaybackTimeline,
-): IAutoMovieSequenceRenderTransitionSpan[] =>
-  timeline.entries.flatMap(
+): IAutoMovieSequenceRenderTransitionSpan[] {
+  return timeline.entries.flatMap(
     (
       entry: IAutoMoviePlaybackTimeline["entries"][number],
     ): IAutoMovieSequenceRenderTransitionSpan[] => {
@@ -115,6 +113,7 @@ const transitionSpans: (
       ];
     },
   );
+}
 
 /*
  * Resolve every output frame in one forward sweep. Frame times come from
@@ -123,21 +122,14 @@ const transitionSpans: (
  * a per-frame scan, landing on the same live entry a per-frame resolve would,
  * so the samples are byte-identical.
  */
-const frameSamples: (
+function frameSamples(
   sequence: IAutoMovieSequence,
   timeline: IAutoMoviePlaybackTimeline,
   times: number[],
   frameDir: string,
-) => IAutoMovieSequenceRenderFrame[] = (
-  sequence: IAutoMovieSequence,
-  timeline: IAutoMoviePlaybackTimeline,
-  times: number[],
-  frameDir: string,
-): IAutoMovieSequenceRenderFrame[] => {
-  const cursor: ReturnType<typeof AutoMovieEngineFilm.playbackCursor> = AutoMovieEngineFilm.playbackCursor(
-    sequence,
-    timeline,
-  );
+): IAutoMovieSequenceRenderFrame[] {
+  const cursor: ReturnType<typeof AutoMovieEngineFilm.playbackCursor> =
+    AutoMovieEngineFilm.playbackCursor(sequence, timeline);
   return times.map(
     (time: number, index: number): IAutoMovieSequenceRenderFrame => {
       const sample: ReturnType<typeof cursor> = cursor(time);
@@ -159,4 +151,4 @@ const frameSamples: (
       };
     },
   );
-};
+}

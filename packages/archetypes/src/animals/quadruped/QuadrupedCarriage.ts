@@ -3,10 +3,10 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedScapula } from "./QuadrupedScapula";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * Explicit rigid carriers for a quadruped's accessories and contacts. Species
@@ -35,10 +35,7 @@ export namespace QuadrupedCarriage {
   export function of(
     animal: Pick<AutoMovieArchetype, "parts" | "affordances">,
     species: AutoMovieArchetypeQuadruped.ISpecies,
-  ): {
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
-  } {
+  ): IOfResult {
     const bones: ReadonlySet<string> = new Set<string>([
       "trunk",
       "hindquarters",
@@ -102,6 +99,12 @@ export namespace QuadrupedCarriage {
       parts: Object.fromEntries(parts),
       contacts: Object.fromEntries(contacts),
     };
+  }
+
+  /** The result of `of`. */
+  export interface IOfResult {
+    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
+    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
   }
 
   /*

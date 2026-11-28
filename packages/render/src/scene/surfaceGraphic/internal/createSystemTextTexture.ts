@@ -26,7 +26,7 @@ export function createSystemTextTexture(
   const lineHeight: number = layer.lineHeight ?? 1;
   if (
     [width, height, lineHeight].some(
-      (value: number): boolean => !(value > 0 && value <= MAX_BOX),
+      (value: number): boolean => value <= 0 || value > MAX_BOX,
     )
   )
     throw new Error(

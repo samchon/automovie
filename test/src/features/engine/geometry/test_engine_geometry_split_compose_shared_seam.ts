@@ -31,9 +31,10 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  */
 export function test_engine_geometry_split_compose_shared_seam(): void {
   const n: number = C.COLUMNS;
-  const apart = (
-    r: IAutoMovieConstructionRealization.IRealization,
-  ): { point: number; tangent: number } => {
+  function apart(r: IAutoMovieConstructionRealization.IRealization): {
+    point: number;
+    tangent: number;
+  } {
     const outer: IAutoMovieSolidSurface = ConstructionRead.surface(
       r,
       "band.f.0",
@@ -64,7 +65,7 @@ export function test_engine_geometry_split_compose_shared_seam(): void {
       );
     }
     return out;
-  };
+  }
   const shared = apart(C.realize(C.split({ lean: C.LEAN })));
   TestValidator.predicate("shared seam points", shared.point <= 1e-9);
   TestValidator.predicate("shared seam tangents", shared.tangent <= 1e-9);

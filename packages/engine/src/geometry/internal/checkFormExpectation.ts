@@ -51,13 +51,10 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * Parameter expectation: What the form must be.
  * Returns: The findings and the loose mutants.
  */
-export const checkFormExpectation: (
+export function checkFormExpectation(
   model: IAutoMovieModel,
   expectation: IAutoMovieFormExpectation,
-) => IAutoMovieFormCheck = (
-  model: IAutoMovieModel,
-  expectation: IAutoMovieFormExpectation,
-): IAutoMovieFormCheck => {
+): IAutoMovieFormCheck {
   if (expectation.pairs !== undefined && expectation.contact === undefined)
     throw new Error("A form expectation with pairs needs a contact distance.");
   const ids: Set<string> = new Set(
@@ -99,7 +96,7 @@ export const checkFormExpectation: (
       loose.push(mutant);
   }
   return { findings, loose };
-};
+}
 
 /*
  * The mutants every shape expectation runs on, in report order.
@@ -121,9 +118,7 @@ const SHAPE_FIELDS: readonly (keyof IAutoMovieFormExpectation)[] = [
  * Every part realized, placed in the model frame and concatenated into one
  * mesh.
  */
-const merged: (model: IAutoMovieModel) => IAutoMovieMesh = (
-  model: IAutoMovieModel,
-): IAutoMovieMesh => {
+function merged(model: IAutoMovieModel): IAutoMovieMesh {
   const matrices: Map<IAutoMovieModelPart, number[] | null> =
     AutoMovieEngineModel.partMatrices(model);
   const positions: number[] = [];
@@ -141,14 +136,12 @@ const merged: (model: IAutoMovieModel) => IAutoMovieMesh = (
       indices.push(base + index);
   }
   return { positions, indices, normals: null, uvs: null, skin: null };
-};
+}
 
 /*
  * Every vertex of a mesh as a point, the mutants' input.
  */
-const pointsOf: (mesh: IAutoMovieMesh) => IAutoMovieVector3[] = (
-  mesh: IAutoMovieMesh,
-): IAutoMovieVector3[] => {
+function pointsOf(mesh: IAutoMovieMesh): IAutoMovieVector3[] {
   const points: IAutoMovieVector3[] = [];
   for (let at: number = 0; at < mesh.positions.length; at += 3)
     points.push({
@@ -157,14 +150,12 @@ const pointsOf: (mesh: IAutoMovieMesh) => IAutoMovieVector3[] = (
       z: mesh.positions[at + 2]!,
     });
   return points;
-};
+}
 
 /*
  * The closed outward axis-aligned box of a point set, 12 triangles.
  */
-const boxOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieMesh = (
-  points: readonly IAutoMovieVector3[],
-): IAutoMovieMesh => {
+function boxOf(points: readonly IAutoMovieVector3[]): IAutoMovieMesh {
   const low: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const high: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (const point of points)
@@ -185,7 +176,7 @@ const boxOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieMesh = (
   const indices: number[] = [];
   for (const [a, b, c, d] of BOX_FACES) indices.push(a, b, c, a, c, d);
   return { positions, indices, normals: null, uvs: null, skin: null };
-};
+}
 
 /*
  * The three axes in order.
@@ -209,15 +200,11 @@ const BOX_FACES: readonly (readonly [number, number, number, number])[] = [
  * The findings of every given shape field on one subject's mesh, in field
  * order.
  */
-const shape: (
+function shape(
   subject: IAutoMovieFormCheck.Subject,
   mesh: IAutoMovieMesh,
   expectation: IAutoMovieFormExpectation,
-) => IAutoMovieFormCheck.IFinding[] = (
-  subject: IAutoMovieFormCheck.Subject,
-  mesh: IAutoMovieMesh,
-  expectation: IAutoMovieFormExpectation,
-): IAutoMovieFormCheck.IFinding[] => {
+): IAutoMovieFormCheck.IFinding[] {
   const findings: IAutoMovieFormCheck.IFinding[] = [];
   if (expectation.size !== undefined) {
     const extents: number[] = [0, 1, 2].map((axis: number): number => {
@@ -235,7 +222,7 @@ const shape: (
       const measured: number = extents[at]!;
       if (
         expected !== undefined &&
-        !(measured >= expected.min && measured <= expected.max)
+        (measured < expected.min || measured > expected.max)
       )
         findings.push({ field: "size", subject, axis, measured, expected });
     });
@@ -300,32 +287,26 @@ const shape: (
       );
   }
   return findings;
-};
+}
 
 /*
  * Ascending order with nulls last.
  */
-const ascending: (a: number | null, b: number | null) => number = (
-  a: number | null,
-  b: number | null,
-): number => (a === null ? (b === null ? 0 : 1) : b === null ? -1 : a - b);
+function ascending(a: number | null, b: number | null): number {
+  return a === null ? (b === null ? 0 : 1) : b === null ? -1 : a - b;
+}
 
 /*
  * The findings of the expected pairs against the form's contact report.
  */
-const pairs: (
+function pairs(
   model: IAutoMovieModel,
   expected: readonly IAutoMovieFormExpectation.IPair[],
   contact: number,
-) => IAutoMovieFormCheck.IFinding[] = (
-  model: IAutoMovieModel,
-  expected: readonly IAutoMovieFormExpectation.IPair[],
-  contact: number,
-): IAutoMovieFormCheck.IFinding[] => {
-  const report: IAutoMovieModelContact[] = measureModelContacts(
-    model,
-    { contact },
-  );
+): IAutoMovieFormCheck.IFinding[] {
+  const report: IAutoMovieModelContact[] = measureModelContacts(model, {
+    contact,
+  });
   const findings: IAutoMovieFormCheck.IFinding[] = [];
   for (const pair of expected) {
     // The report holds every unordered pair of distinct parts, and admission
@@ -338,7 +319,7 @@ const pairs: (
     if (
       measured.relation !== pair.relation ||
       (pair.gap !== undefined &&
-        !(measured.gap >= pair.gap.min && measured.gap <= pair.gap.max))
+        (measured.gap < pair.gap.min || measured.gap > pair.gap.max))
     )
       findings.push({
         field: "pairs",
@@ -348,4 +329,4 @@ const pairs: (
       });
   }
   return findings;
-};
+}

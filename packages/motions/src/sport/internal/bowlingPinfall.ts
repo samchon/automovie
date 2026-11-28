@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBowling,
   IAutoMovieMotionHumanPrecisionDeck,
@@ -40,7 +43,8 @@ export function bowlingPinfall(
       if (root === undefined)
         throw new RangeError(`Bowling pin ${pin.id} is not in the deck cache`);
       return (
-        AutoMovieEngineQuaternion.rotateVector(root.rotation, UP).y < Math.cos(tipOver(pin))
+        AutoMovieEngineQuaternion.rotateVector(root.rotation, UP).y <
+        Math.cos(tipOver(pin))
       );
     })
     .map((pin: bowlingPinfall.IPin): string => pin.id);
@@ -67,15 +71,7 @@ export namespace bowlingPinfall {
     /*
      * Its profile, the first segment its hull and centre of mass.
      */
-    profile: {
-      /*
-       * The profile's segments.
-       */
-      segments: readonly Pick<
-        IAutoMoviePhysicalSegment,
-        "shapes" | "centerOfMass"
-      >[];
-    };
+    profile: IPinProfile;
   }
 
   /*
@@ -90,12 +86,26 @@ export namespace bowlingPinfall {
     /*
      * The baked deck, its cache's duration and frame reader.
      */
-    result: {
-      /*
-       * The deck's physics cache.
-       */
-      cache: Pick<IAutoMoviePhysicsCache, "at" | "duration">;
-    };
+    result: IReadResult;
+  }
+
+  /** The `profile` of `IPin`. */
+  export interface IPinProfile {
+    /*
+     * The profile's segments.
+     */
+    segments: readonly Pick<
+      IAutoMoviePhysicalSegment,
+      "shapes" | "centerOfMass"
+    >[];
+  }
+
+  /** The `result` of `IRead`. */
+  export interface IReadResult {
+    /*
+     * The deck's physics cache.
+     */
+    cache: Pick<IAutoMoviePhysicsCache, "at" | "duration">;
   }
 }
 
@@ -118,7 +128,10 @@ function tipOver(pin: bowlingPinfall.IPin): number {
             (point: IAutoMovieVector3): IAutoMovieVector3 =>
               AutoMovieEngineVector3.add(
                 shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, point),
+                AutoMovieEngineQuaternion.rotateVector(
+                  shape.transform.rotation,
+                  point,
+                ),
               ),
           )
         : [],
@@ -132,7 +145,7 @@ function tipOver(pin: bowlingPinfall.IPin): number {
       .map((point: IAutoMovieVector3): number => Math.hypot(point.x, point.z)),
   );
   const height: number = segment.centerOfMass.y - base;
-  if (!(reach > 0 && height > 0))
+  if (reach <= 0 || height <= 0)
     throw new RangeError(
       `Bowling pin ${pin.id} needs a hull base below its centre of mass`,
     );

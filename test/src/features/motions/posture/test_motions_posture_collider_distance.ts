@@ -5,11 +5,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanColliderDistance
-} from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -31,7 +29,10 @@ function sphere(
     bone,
     pose: {
       position,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, turn),
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 0, z: 1 },
+        turn,
+      ),
     },
     shapes: [
       {
@@ -78,24 +79,26 @@ export function test_motions_posture_collider_distance(): void {
     sphere("head", { x: 0, y: 0, z: 0 }, 0, { x: 0, y: 0, z: 0 }, 0.1),
     sphere("chest", { x: 1, y: 0, z: 0 }, 90, { x: 0, y: 0.2, z: 0 }, 0.2),
   ];
-  const at = (
+  function at(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3 = a,
     taper?: readonly [number, number],
-  ): IAutoMovieMotionHumanColliders.IDistance =>
-    HumanColliderDistance(
+  ): IAutoMovieMotionHumanColliders.IDistance {
+    return HumanColliderDistance(
       body,
       a,
       b,
       taper,
       taper === undefined ? 0 : Math.max(...taper),
     );
-  const is = (
+  }
+  function is(
     found: IAutoMovieMotionHumanColliders.IDistance,
     distance: number,
     bone: AutoMovieHumanoidBone,
-  ): boolean =>
-    nclose(found.distance, distance, ROUNDING) && found.bone === bone;
+  ): boolean {
+    return nclose(found.distance, distance, ROUNDING) && found.bone === bone;
+  }
 
   // 1. The placed chest.
   TestValidator.predicate(

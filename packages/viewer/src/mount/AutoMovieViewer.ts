@@ -1,17 +1,21 @@
 import type * as THREE from "three";
-import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
 
+import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
 import { mountViewer } from "./internal/mountViewer";
 import { releaseMountedViewer } from "./internal/releaseMountedViewer";
 
 /** Owns the imperative browser viewer's mount and renderer retirement lifecycle. */
 export namespace AutoMovieViewer {
   /**
-   * Handle returned by {@link AutoMovieViewer.mount}; call `stop()` to end the loop and
-   * release the renderer, including any dissolve GPU state the frames created.
+   * Handle returned by {@link AutoMovieViewer.mount}; call `stop()` to end the
+   * loop and release the renderer, including any dissolve GPU state the frames
+   * created.
    */
   export interface IHandle {
-    /** Renderer allocated by this mount and shared with the host's explicit draws. */
+    /**
+     * Renderer allocated by this mount and shared with the host's explicit
+     * draws.
+     */
     renderer: THREE.WebGLRenderer;
 
     /**
@@ -41,9 +45,9 @@ export namespace AutoMovieViewer {
     antialias?: boolean;
 
     /**
-     * Fixed canvas pixel ratio; absence follows the current device ratio. Capture
-     * hosts pin one for fixed output dimensions. CSS layout owns the logical
-     * canvas dimensions.
+     * Fixed canvas pixel ratio; absence follows the current device ratio.
+     * Capture hosts pin one for fixed output dimensions. CSS layout owns the
+     * logical canvas dimensions.
      */
     pixelRatio?: number;
 
@@ -64,27 +68,36 @@ export namespace AutoMovieViewer {
     /**
      * Redraw the handled frame at the requested seconds through its original
      * producer and complete that draw synchronously. Restore supplies the saved
-     * production time; ordinary redraw supplies the last completed time. Refusal
-     * throws. Call completeFrame after the draw, or expose a distinct new
-     * producer record through completedFrame; retaining the previous record is
-     * not completion.
+     * production time; ordinary redraw supplies the last completed time.
+     * Refusal throws. Call completeFrame after the draw, or expose a distinct
+     * new producer record through completedFrame; retaining the previous record
+     * is not completion.
      */
     redrawCompleted?: (elapsedSeconds: number) => void;
 
     /**
-     * Pause an independently owned producer clock/audio for the outermost freeze.
-     * Return synchronous cleanup: resume=true on the last normal release and
-     * resume=false when the mount stops. Nested freezes share this lease. The
-     * mount suppresses animation ticks while frozen; explicit redraw/restore
-     * still completes through the original producer. A throwing acquisition owns
-     * rollback.
+     * Pause an independently owned producer clock/audio for the outermost
+     * freeze. Return synchronous cleanup: resume=true on the last normal
+     * release and resume=false when the mount stops. Nested freezes share this
+     * lease. The mount suppresses animation ticks while frozen; explicit
+     * redraw/restore still completes through the original producer. A throwing
+     * acquisition owns rollback.
      */
     freezeCompleted?: () => (resume: boolean) => void;
   }
-  /** Produce one frame and optionally report that drawing is complete. */
-  export type FrameProducer =
-    | ((elapsedSeconds: number) => boolean)
-    | ((elapsedSeconds: number) => void);
+  /**
+   * Synchronous outcome of one frame producer call. `true` means the producer
+   * already drew the frame itself; `false` or `undefined` asks the mount for
+   * its one default render of the scene.
+   */
+  export type FrameOutcome = boolean | undefined;
+
+  /**
+   * Produce one frame at the elapsed playback seconds and return its outcome
+   * before returning control. The type admits no promise or other value, so a
+   * producer cannot settle the current draw later.
+   */
+  export type FrameProducer = (elapsedSeconds: number) => FrameOutcome;
 
   /**
    * Mount a render loop on a canvas and return its controls. `onFrame` runs

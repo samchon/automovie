@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { createClosedSphereGeometry } from "../../internal/createClosedSphereGeometry";
 import type { AutoMovieRenderHumanCartoon } from "../../AutoMovieRenderHumanCartoon";
+import { createClosedSphereGeometry } from "../../internal/createClosedSphereGeometry";
 import { mountHumanCartoonFace } from "./mountHumanCartoonFace";
 
 /*
@@ -13,12 +13,12 @@ import { mountHumanCartoonFace } from "./mountHumanCartoonFace";
  * those units. Other actions, tongue and visemes are reported as unsupported.
  * Head orientation stays with the parent; gaze moves pupils and jaw millimetres
  * move the mouth marks. Marks follow the actual polygon front; the silhouette
- * limits exaggerated brow and jaw travel. Pose values must be finite and
- * already admitted by the caller; this drawing applies no second clinical range
+ * limits exaggerated brow and jaw travel. Pose values must already be
+ * admitted by the caller; this drawing applies no second clinical range
  * limit, including when clamping is disabled.
  * Parameter head: Actual local bounds of the polygon head, metres.
  * Parameter expression: Existing public action-unit input; omission means neutral.
- * Parameter pose: Admitted finite eye/jaw pose; neck motion is already on the
+ * Parameter pose: Admitted eye/jaw pose; neck motion is already on the
  * parent.
  * Returns: Owned face geometry, explicit unsupported fields and its disposer.
  */
@@ -26,27 +26,12 @@ export function buildHumanCartoonFace(
   head: AutoMovieRenderHumanCartoon.IHeadBounds,
   expression?: AutoMovieRenderHumanCartoon.IExpression,
   pose?: AutoMovieRenderHumanCartoon.IHeadPose,
-): {
-  /*
-   * Add once to the polygon head's already posed group.
-   */
-  object: THREE.Group;
-
-  /*
-   * Requested fields outside this cartoon's supported subset.
-   */
-  unsupported: readonly string[];
-
-  /*
-   * Release every created geometry and material.
-   */
-  dispose: () => void;
-} {
+): IBuildHumanCartoonFaceResult {
   const extent: THREE.Vector3 = new THREE.Vector3(...head.max).sub(
     new THREE.Vector3(...head.min),
   );
-  if (!extent.toArray().every((length: number): boolean => Number.isFinite(length) && length > 0))
-    throw new Error("Cartoon face needs finite positive polygon head bounds");
+  if (Math.min(extent.x, extent.y, extent.z) <= 0)
+    throw new Error("Cartoon face needs positive polygon head bounds");
 
   const centreY: number = (head.min[1] + head.max[1]) / 2;
   const centreZ: number = (head.min[2] + head.max[2]) / 2;
@@ -76,7 +61,7 @@ export function buildHumanCartoonFace(
   /*
    * Admit one sided action and preserve explicit unsupported reporting.
    *
-   * Principled implementation: Enforces finite [0,1] intensity and unique
+   * Principled implementation: Enforces [0,1] intensity and unique
    * unit/side, writes the original bilateral lookup and records unsupported
    * nonzero unit names once. Clear and simple design: One admission seam serves
    * activation lists and named lip fields. Prohibited implementation shortcuts:
@@ -87,12 +72,8 @@ export function buildHumanCartoonFace(
    * intensity pair per action. Bound retention and release resources: Plain
    * action records live only through this face build.
    */
-  const set: (unit: string, side: "left" | "right", value: number) => void = (
-    unit: string,
-    side: "left" | "right",
-    value: number,
-  ): void => {
-    if (!(value >= 0 && value <= 1))
+  function set(unit: string, side: "left" | "right", value: number): void {
+    if (value < 0 || value > 1)
       throw new Error("Cartoon AU intensity must be in [0, 1]");
     const address: string = unit + "/" + side;
     if (used.has(address))
@@ -103,7 +84,7 @@ export function buildHumanCartoonFace(
     actions.set(unit, pair);
     if (value !== 0 && !supported.has(unit) && !unsupported.includes(unit))
       unsupported.push(unit);
-  };
+  }
   for (const action of expression?.units ?? [])
     for (const side of ["left", "right"] as const)
       if (action.side === "both" || action.side === side)
@@ -153,14 +134,14 @@ export function buildHumanCartoonFace(
    * once when retiring its face; returned object references remain
    * caller-owned.
    */
-  const dispose: () => void = (): void => {
+  function dispose(): void {
     geometries.forEach((geometry: THREE.BufferGeometry): void =>
       geometry.dispose(),
     );
     ink.dispose();
     white.dispose();
     noseMaterial.dispose();
-  };
+  }
 
   /*
    * Read an admitted sided action, with omitted units neutral.
@@ -174,10 +155,9 @@ export function buildHumanCartoonFace(
    * rescanning expression inputs. Bound retention and release resources:
    * Acquires no resource or retained result.
    */
-  const au: (unit: string, side: number) => number = (
-    unit: string,
-    side: number,
-  ): number => actions.get(unit)?.[side] ?? 0;
+  function au(unit: string, side: number): number {
+    return actions.get(unit)?.[side] ?? 0;
+  }
 
   /*
    * Record one original face mark and its owned geometry.
@@ -194,21 +174,17 @@ export function buildHumanCartoonFace(
    * resources: Geometry transfers to the face's disposal inventory and remains
    * bounded by its fixed mark population.
    */
-  const mesh: (
+  function mesh(
     name: string,
     geometry: THREE.BufferGeometry,
     material: THREE.Material,
-  ) => THREE.Mesh = (
-    name: string,
-    geometry: THREE.BufferGeometry,
-    material: THREE.Material,
-  ): THREE.Mesh => {
+  ): THREE.Mesh {
     geometries.push(geometry);
     const part: THREE.Mesh = new THREE.Mesh(geometry, material);
     part.name = "human.cartoon." + name;
     object.add(part);
     return part;
-  };
+  }
 
   /*
    * Preserve the original Catmull-Rom tubular brow/lip stroke.
@@ -224,11 +200,7 @@ export function buildHumanCartoonFace(
    * material and common mesh recorder. Bound retention and release resources:
    * The created geometry transfers immediately to the face inventory.
    */
-  const stroke: (
-    name: string,
-    points: THREE.Vector3[],
-    radius: number,
-  ) => void = (name: string, points: THREE.Vector3[], radius: number): void => {
+  function stroke(name: string, points: THREE.Vector3[], radius: number): void {
     const curve: THREE.CatmullRomCurve3 = new THREE.CatmullRomCurve3(points);
     mesh(
       name,
@@ -241,7 +213,7 @@ export function buildHumanCartoonFace(
       ),
       ink,
     );
-  };
+  }
 
   // White eye marks contract with closure; a separate pupil expresses gaze.
   for (const side of [0, 1]) {
@@ -373,7 +345,7 @@ export function buildHumanCartoonFace(
    * Reads the existing action table and head extent. Bound retention and
    * release resources: Returns one scalar and retains nothing.
    */
-  const corner: (u: number) => number = (u: number): number => {
+  function corner(u: number): number {
     const side: number = u >= 0 ? 0 : 1;
     return (
       extent.y *
@@ -382,7 +354,7 @@ export function buildHumanCartoonFace(
       u *
       u
     );
-  };
+  }
 
   /*
    * Preserve one original local mouth mark point before front mounting.
@@ -398,15 +370,13 @@ export function buildHumanCartoonFace(
    * function. Bound retention and release resources: Temporary points transfer
    * to primitive geometry construction and are not retained independently.
    */
-  const mouthPoint: (u: number, vertical: number) => THREE.Vector3 = (
-    u: number,
-    vertical: number,
-  ): THREE.Vector3 =>
-    new THREE.Vector3(
+  function mouthPoint(u: number, vertical: number): THREE.Vector3 {
+    return new THREE.Vector3(
       front + extent.x * 0.028 + jawForward,
       mouthY + corner(u) + vertical,
       mouthZ + u * halfWidths[u >= 0 ? 0 : 1]! + jawSide,
     );
+  }
   if (opening > 0) {
     // Paired columns preserve the front's central ridge instead of spanning it
     // with an outline-only triangulation that could sink through the head.
@@ -456,4 +426,21 @@ export function buildHumanCartoonFace(
     throw error;
   }
   return { object, unsupported, dispose };
+}
+
+interface IBuildHumanCartoonFaceResult {
+  /*
+   * Add once to the polygon head's already posed group.
+   */
+  object: THREE.Group;
+
+  /*
+   * Requested fields outside this cartoon's supported subset.
+   */
+  unsupported: readonly string[];
+
+  /*
+   * Release every created geometry and material.
+   */
+  dispose: () => void;
 }

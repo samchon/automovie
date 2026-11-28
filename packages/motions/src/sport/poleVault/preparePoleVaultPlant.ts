@@ -1,5 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -31,7 +44,7 @@ export function preparePoleVaultPlant(
     props.body,
     HumanHand.frameBones(props.body, props.side, "grip"),
   );
-  const trial: (height: number) => ITrial = (height: number): ITrial => {
+  function trial(height: number): ITrial {
     const posture: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
       props.body,
       props.posture(height, read, projection),
@@ -48,17 +61,16 @@ export function preparePoleVaultPlant(
       projection,
     ).pose;
     return { posture, pose, bones: readGrip(pose, read()) };
-  };
-  const endOf: (bones: ITrial["bones"]) => IAutoMovieVector3 = (
-    bones: ITrial["bones"],
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  }
+  function endOf(bones: ITrial["bones"]): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       HumanHand.frame(props.body, bones, props.side, "grip").point,
       AutoMovieEngineQuaternion.rotateVector(
         bones.get(`${props.side}Hand`)!.worldRotation,
         props.end,
       ),
     );
+  }
   let height: number = props.height;
   let shown: ITrial = trial(height);
   let last: IPreparePoleVaultPlantLast | undefined;
@@ -85,7 +97,10 @@ export function preparePoleVaultPlant(
     posture: shown.posture,
     tip: endOf(shown.bones),
     grip: HumanHand.frame(props.body, shown.bones, props.side, "grip").point,
-    centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(props.model, bones),
+    centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      props.model,
+      bones,
+    ),
   };
 }
 

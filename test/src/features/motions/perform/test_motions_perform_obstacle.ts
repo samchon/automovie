@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionObstacleAperture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanObstacle
-} from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanObstacle } from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -24,7 +22,9 @@ const DOOR: IAutoMovieMotionObstacleAperture = {
 };
 
 /** A point on the floor. */
-const at = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });
+function at(x: number, z: number): IAutoMovieVector3 {
+  return { x, y: 0, z };
+}
 
 /**
  * `HumanObstacle` stands a wall on the floor as a convex footprint with its

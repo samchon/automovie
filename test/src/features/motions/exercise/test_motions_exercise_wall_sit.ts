@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,18 +9,15 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  HumanColliders
-} from "../../../../../packages/motions/src/posture/internal/HumanColliders";
-import {
-  workout
-} from "../../../../../packages/motions/src/exercise/internal/workout";
-import {
-  workoutWallSit
-} from "../../../../../packages/motions/src/exercise/workout/workoutWallSit";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { workout } from "../../../../../packages/motions/src/exercise/internal/workout";
+import { workoutWallSit } from "../../../../../packages/motions/src/exercise/workout/workoutWallSit";
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -51,8 +51,10 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
 
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const chain = AutoMovieMotionHumanChain.extend({ workout });
-  const build = (prop?: IAutoMovieMotionHumanProp): AutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  function build(
+    prop?: IAutoMovieMotionHumanProp,
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: "wall sit",
       performers: [
         {
@@ -74,6 +76,7 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
           : { on: { prop: "wall", affordance: "face" } }),
       }).node,
     });
+  }
   const unloaded: AutoMovieMotionHumanPerformance = build();
   const sample: number = 1.6;
   const rear: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
@@ -82,20 +85,25 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
     "spine",
     "chest",
   ]);
-  const outside = (film: AutoMovieMotionHumanPerformance): number =>
-    Math.min(
+  function outside(film: AutoMovieMotionHumanPerformance): number {
+    return Math.min(
       ...HumanColliders.placed(body, film.bones("actor", sample))
         .filter(({ bone }): boolean => torso.has(bone))
         .flatMap(({ pose, shapes }) =>
           shapes.map(
-            (shape): number => AutoMovieEnginePhysics.physicalShapeSupport(pose, shape, rear).z,
+            (shape): number =>
+              AutoMovieEnginePhysics.physicalShapeSupport(pose, shape, rear).z,
           ),
         ),
     );
+  }
   const surface: number = outside(unloaded) - 0.005;
-  const panel = (turn: number): IAutoMovieMotionHumanProp => {
+  function panel(turn: number): IAutoMovieMotionHumanProp {
     const translation: IAutoMovieVector3 = { x: 0, y: 1, z: surface };
-    const rotation = AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, turn);
+    const rotation = AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 1, y: 0, z: 0 },
+      turn,
+    );
     return {
       subject: "wall",
       fixed: true,
@@ -120,7 +128,7 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
         },
       ],
     };
-  };
+  }
   const loaded: AutoMovieMotionHumanPerformance = build(panel(90));
   const contact: IAutoMovieMotionHumanContactWindow | undefined = loaded
     .segments("actor")[0]!

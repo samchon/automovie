@@ -1,5 +1,8 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineComposition, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineComposition,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
@@ -8,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanMount,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanMount,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
@@ -45,55 +48,57 @@ const HOLD: number = 8;
  */
 export function test_motions_cavalry_holders(): void {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  const horse: Horse = AutoMovieArchetypeHorse.create({ withersHeight: 1.62, tempo: 0 }, 1029);
-  const parked: (x: number) => IAutoMovieRigidTransform = (
-    x: number,
-  ): IAutoMovieRigidTransform => ({
-    position: { x, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  });
-  const lead: (x: number) => IAutoMovieVector3 = (
-    x: number,
-  ): IAutoMovieVector3 => {
+  const horse: Horse = AutoMovieArchetypeHorse.create(
+    { withersHeight: 1.62, tempo: 0 },
+    1029,
+  );
+  function parked(x: number): IAutoMovieRigidTransform {
+    return {
+      position: { x, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
+  function lead(x: number): IAutoMovieVector3 {
     const frame: IAutoMovieTransform = horse.affordance("lead").frame;
     return AutoMovieEngineVector3.add(frame.translation, { x, y: 0, z: 0 });
-  };
-  const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "holders",
-    performers: [
-      {
-        subject: "holder",
-        body,
-        at: { x: lead(0).x, y: 0, z: lead(0).z - 0.35 },
-        yaw: 0,
-        proficiency: { level: "trained" },
-      },
-    ],
-    laws: [AutoMovieMotionHumanMount.leadHorse],
-    props: [
-      AutoMovieMotionHumanObject.prop("left", horse, parked(PAIR / 2)),
-      AutoMovieMotionHumanObject.prop("right", horse, parked(-PAIR / 2)),
-    ],
-    composition: AutoMovieEngineComposition.parallel(
-      AutoMovieMotionHumanChain.subject("holder")
-        .stand({ hold: HOLD })
-        .over((holder) =>
-          holder
-            .registered("leadHorse", {
-              on: "left",
-              hand: "left",
-              duration: HOLD - 1,
-              transition: 0.5,
-            })
-            .registered("leadHorse", {
-              on: "right",
-              hand: "right",
-              duration: HOLD - 1,
-              transition: 0.5,
-            }),
-        ).node,
-    ),
-  });
+  }
+  const film: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "holders",
+      performers: [
+        {
+          subject: "holder",
+          body,
+          at: { x: lead(0).x, y: 0, z: lead(0).z - 0.35 },
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      laws: [AutoMovieMotionHumanMount.leadHorse],
+      props: [
+        AutoMovieMotionHumanObject.prop("left", horse, parked(PAIR / 2)),
+        AutoMovieMotionHumanObject.prop("right", horse, parked(-PAIR / 2)),
+      ],
+      composition: AutoMovieEngineComposition.parallel(
+        AutoMovieMotionHumanChain.subject("holder")
+          .stand({ hold: HOLD })
+          .over((holder) =>
+            holder
+              .registered("leadHorse", {
+                on: "left",
+                hand: "left",
+                duration: HOLD - 1,
+                transition: 0.5,
+              })
+              .registered("leadHorse", {
+                on: "right",
+                hand: "right",
+                duration: HOLD - 1,
+                transition: 0.5,
+              }),
+          ).node,
+      ),
+    });
   assertTakeClean("horse holder", film);
   const overlays: readonly IAutoMovieMotionHumanSegment[] =
     film.overlays("holder");

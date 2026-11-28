@@ -2,11 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanClimbStairsFlight,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { climbStairs } from "../../terrain/internal/climbStairs";
@@ -45,23 +45,25 @@ export function stairsCases(
       ["up-step-by-step", { count: 4, direction: "up", pattern: "stepByStep" }],
     ];
     for (const [label, params] of flights) {
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "stairs",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("climbStairs", params).node,
+          AutoMovieMotionHumanChain.subject("a").act("climbStairs", params)
+            .node,
         );
       const segment = performance.segments("a")[0]!;
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
         climbStairs.flight(who.body, segment.plan.posture(0), params);
-      const planted = (side: AutoMovieHumanSide, t: number): boolean =>
-        segment.plan.contacts.some(
+      function planted(side: AutoMovieHumanSide, t: number): boolean {
+        return segment.plan.contacts.some(
           (c) =>
             c.part === `${side}Foot` &&
             c.kind === "plant" &&
             t >= segment.start + c.from * segment.plan.duration - 1e-6 &&
             t <= segment.start + c.to * segment.plan.duration + 1e-6,
         );
+      }
       const edges: number[] = Array.from(
         { length: flight.count },
         (_, i: number): number => flight.first + i * flight.tread,

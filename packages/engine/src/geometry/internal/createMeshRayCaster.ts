@@ -31,11 +31,11 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * that triangle and passes it. A missing hit is an observation gap, not proof
  * that the origin is inside or outside anything.
  *
- * Finite coordinates do not guarantee representable intermediate arithmetic.
- * Creation throws on a malformed index buffer, a non-finite position or an
- * unrepresentable edge; a query throws, naming the triangle where one is
+ * Coordinates do not guarantee representable intermediate arithmetic.
+ * Creation throws on a malformed index buffer or an unrepresentable edge; a
+ * query throws, naming the triangle where one is
  * involved, on unrepresentable box, determinant, barycentric or travel
- * arithmetic instead of producing a NaN hit. Centroids whose sum overflows are
+ * arithmetic instead of producing an unusable hit. Centroids whose sum overflows are
  * averaged after scaling by their largest magnitude, a direction whose norm
  * overflows or is subnormal is normalized after the same scaling, and a
  * subnormal direction component whose reciprocal is infinite uses direct slab
@@ -50,39 +50,28 @@ export function createMeshRayCaster(
     mesh,
     "Ray casting (complete triangle buffers)",
   );
-  for (const position of mesh.positions)
-    if (!Number.isFinite(position))
-      throw new Error("Ray casting needs finite mesh positions.");
   const count: number = indices.length / 3;
   const tree: IRayHierarchy = buildRayHierarchy(mesh.positions, indices);
   const { box, leftChild, rightChild, first, span, order, edge } = tree;
   const stack: Int32Array = new Int32Array(Math.max(64, 2 * leftChild.length));
-  const cast = (
+  function cast(
     origin: readonly number[],
     direction: readonly number[],
     maximum: number,
     minimum: number | undefined,
     any: boolean,
     options?: IAutoMovieMeshRayQueryOptions,
-  ): IAutoMovieMeshRayHit | null => {
+  ): IAutoMovieMeshRayHit | null {
     const minimumTravel: number = minimum === undefined ? 0 : minimum;
     if (
       origin.length !== 3 ||
       direction.length !== 3 ||
-      !Number.isFinite(origin[0]) ||
-      !Number.isFinite(origin[1]) ||
-      !Number.isFinite(origin[2]) ||
-      !Number.isFinite(direction[0]) ||
-      !Number.isFinite(direction[1]) ||
-      !Number.isFinite(direction[2]) ||
       (direction[0] === 0 && direction[1] === 0 && direction[2] === 0) ||
-      (maximum !== Infinity && !Number.isFinite(maximum)) ||
-      !Number.isFinite(minimumTravel) ||
       minimumTravel < 0 ||
       minimumTravel > maximum
     )
       throw new Error(
-        "A ray needs a finite origin, a finite nonzero direction and 0 <= finite minimum <= maximum.",
+        "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
       );
     const length: number = Math.hypot(
       direction[0]!,
@@ -93,11 +82,7 @@ export function createMeshRayCaster(
       options?.excludedTriangles;
     if (excluded !== undefined)
       for (const triangle of excluded)
-        if (
-          !Number.isSafeInteger(triangle) ||
-          triangle < 0 ||
-          triangle >= count
-        )
+        if (triangle < 0 || triangle >= count)
           throw new Error(
             "Ray exclusions must address original triangles of this mesh.",
           );
@@ -183,27 +168,53 @@ export function createMeshRayCaster(
         const e2x: number = edge[c + 6]!;
         const e2y: number = edge[c + 7]!;
         const e2z: number = edge[c + 8]!;
+        // A unit direction times a finite edge stays finite, so only these
+        // differences can overflow. Every later product or difference is
+        // tested before it can meet an opposite infinity.
         const px: number = dy * e2z - dz * e2y;
         const py: number = dz * e2x - dx * e2z;
         const pz: number = dx * e2y - dy * e2x;
-        const det: number = e1x * px + e1y * py + e1z * pz;
-        assertFiniteRayTrial(det, ordinal);
+        assertRayTrial(px, py, pz, ordinal);
+        const ex: number = e1x * px;
+        const ey: number = e1y * py;
+        const ez: number = e1z * pz;
+        assertRayTrial(ex, ey, ez, ordinal);
+        const det: number = ex + ey + ez;
+        assertRayTrial(det, 0, 0, ordinal);
         if (det > -1e-18 && det < 1e-18) continue;
         const inv: number = 1 / det;
         const sx: number = ox - edge[c]!;
         const sy: number = oy - edge[c + 1]!;
         const sz: number = oz - edge[c + 2]!;
-        const u: number = (sx * px + sy * py + sz * pz) * inv;
-        assertFiniteRayTrial(u, ordinal);
+        assertRayTrial(sx, sy, sz, ordinal);
+        const ux: number = sx * px;
+        const uy: number = sy * py;
+        const uz: number = sz * pz;
+        assertRayTrial(ux, uy, uz, ordinal);
+        const u: number = (ux + uy + uz) * inv;
+        assertRayTrial(u, 0, 0, ordinal);
         if (u < 0 || u > 1) continue;
-        const qx: number = sy * e1z - sz * e1y;
-        const qy: number = sz * e1x - sx * e1z;
-        const qz: number = sx * e1y - sy * e1x;
+        const syz: number = sy * e1z;
+        const szy: number = sz * e1y;
+        const szx: number = sz * e1x;
+        assertRayTrial(syz, szy, szx, ordinal);
+        const sxz: number = sx * e1z;
+        const sxy: number = sx * e1y;
+        const syx: number = sy * e1x;
+        assertRayTrial(sxz, sxy, syx, ordinal);
+        const qx: number = syz - szy;
+        const qy: number = szx - sxz;
+        const qz: number = sxy - syx;
+        assertRayTrial(qx, qy, qz, ordinal);
         const v: number = (dx * qx + dy * qy + dz * qz) * inv;
-        assertFiniteRayTrial(v, ordinal);
+        assertRayTrial(v, 0, 0, ordinal);
         if (v < 0 || u + v > 1) continue;
-        const hit: number = (e2x * qx + e2y * qy + e2z * qz) * inv;
-        assertFiniteRayTrial(hit, ordinal);
+        const hx: number = e2x * qx;
+        const hy: number = e2y * qy;
+        const hz: number = e2z * qz;
+        assertRayTrial(hx, hy, hz, ordinal);
+        const hit: number = (hx + hy + hz) * inv;
+        assertRayTrial(hit, 0, 0, ordinal);
         if (hit < minimumTravel || hit > best) continue;
         // Every admitted equal hit is visited, so the attributed triangle is
         // the lowest original ordinal and `best` keeps the raw computed zero.
@@ -215,7 +226,7 @@ export function createMeshRayCaster(
       }
     }
     return found ? { distance: best, triangle: bestTriangle } : null;
-  };
+  }
   return {
     nearest: (
       origin: readonly number[],
@@ -245,10 +256,19 @@ export function createMeshRayCaster(
   };
 }
 
-function assertFiniteRayTrial(value: number, triangle: number): void {
-  if (!Number.isFinite(value))
+/*
+ * Detects overflow of this code's own intersection arithmetic, not an invalid
+ * input. Three values per call keep the hot loop free of array allocation.
+ */
+function assertRayTrial(
+  a: number,
+  b: number,
+  c: number,
+  triangle: number,
+): void {
+  if (overflowsBinary64(a) || overflowsBinary64(b) || overflowsBinary64(c))
     throw new Error(
-      `Ray casting arithmetic must remain finite for triangle ${triangle}.`,
+      `Ray casting arithmetic overflows for triangle ${triangle}.`,
     );
 }
 
@@ -298,10 +318,10 @@ interface IRayHierarchy {
  * Kept outside the caster's closure so the corner table and the growable
  * construction lists become garbage once the typed results exist.
  */
-const buildRayHierarchy = (
+function buildRayHierarchy(
   positions: readonly number[],
   indices: readonly number[],
-): IRayHierarchy => {
+): IRayHierarchy {
   const count: number = indices.length / 3;
   // Triangle corners, flat: a, b, c for each triangle.
   const corner: Float64Array = new Float64Array(9 * count);
@@ -317,7 +337,7 @@ const buildRayHierarchy = (
   const right: number[] = [];
   const start: number[] = [];
   const size: number[] = [];
-  const build = (from: number, to: number): number => {
+  function build(from: number, to: number): number {
     const node: number = left.length;
     const low: number[] = [Infinity, Infinity, Infinity];
     const high: number[] = [-Infinity, -Infinity, -Infinity];
@@ -345,7 +365,7 @@ const buildRayHierarchy = (
     for (let candidate: number = 1; candidate < 3; candidate++)
       if (chigh[candidate]! - clow[candidate]! > chigh[axis]! - clow[axis]!)
         axis = candidate;
-    if (to - from <= 4 || !(chigh[axis]! - clow[axis]! > 0)) return node;
+    if (to - from <= 4 || chigh[axis]! - clow[axis]! <= 0) return node;
     const sorted: number[] = Array.from(order.subarray(from, to)).sort(
       (a: number, b: number): number =>
         centroid(corner, a, axis) - centroid(corner, b, axis),
@@ -356,7 +376,7 @@ const buildRayHierarchy = (
     right[node] = build(middle, to);
     size[node] = 0;
     return node;
-  };
+  }
   if (count > 0) build(0, count);
   const edge: Float64Array = new Float64Array(9 * count);
   for (let i: number = 0; i < count; ++i) {
@@ -376,14 +396,14 @@ const buildRayHierarchy = (
     order,
     edge,
   };
-};
+}
 
 /*
  * One triangle's centroid coordinate on one axis. A mean of finite values stays
  * bounded by them even when their plain sum overflows, so an overflowing sum is
  * averaged after scaling by the largest magnitude.
  */
-const centroid = (corner: Float64Array, t: number, axis: number): number => {
+function centroid(corner: Float64Array, t: number, axis: number): number {
   const a: number = corner[9 * t + axis]!;
   const b: number = corner[9 * t + 3 + axis]!;
   const c: number = corner[9 * t + 6 + axis]!;
@@ -391,19 +411,19 @@ const centroid = (corner: Float64Array, t: number, axis: number): number => {
   // Coordinates past a third of the largest double can overflow their sum.
   if (scale <= Number.MAX_VALUE / 3) return (a + b + c) / 3;
   return ((a / scale + b / scale + c / scale) / 3) * scale;
-};
+}
 
 /*
  * Travel along one axis from a coordinate to a box bound. A subnormal nonzero
  * direction component can have an infinite reciprocal while the quotient is
  * finite, so that case divides directly instead of multiplying.
  */
-const slabTravel = (
+function slabTravel(
   bound: number,
   coordinate: number,
   inverse: number,
   component: number,
-): number => {
+): number {
   const delta: number = bound - coordinate;
   // A zero component leaves no travel to a slab its origin lies on.
   if (delta === 0 && component === 0)
@@ -412,4 +432,4 @@ const slabTravel = (
   return inverse === Infinity || inverse === -Infinity
     ? delta / component
     : delta * inverse;
-};
+}

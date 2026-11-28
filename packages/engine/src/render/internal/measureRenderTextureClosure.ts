@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { materialTextureSlots } from "../../validation/internal/materialTextureSlots";
-import { textureBindingStateKey } from "./textureBindingStateKey";
-import { textureFormatBytes } from "./textureFormatBytes";
+import { AutoMovieEngineRenderMaterial } from "../AutoMovieEngineRenderMaterial";
 import { compareRenderIds } from "./compareRenderIds";
 import { measureRenderTextureTarget } from "./measureRenderTextureTarget";
 import { measureTextureStorage } from "./measureTextureStorage";
-import { AutoMovieEngineRenderMaterial } from "../AutoMovieEngineRenderMaterial";
+import { textureBindingStateKey } from "./textureBindingStateKey";
+import { textureFormatBytes } from "./textureFormatBytes";
 
 /*
  * Close current and retained consumers over one renderer's texture allocations.
@@ -63,29 +63,19 @@ export function measureRenderTextureClosure(
     owners.add(scope.owner);
   }
   const multi: boolean = scopes.length > 1;
-  const variants: Map<
-    string,
-    {
-      assets: Set<string>;
-      variant: string;
-      materials: Set<string>;
-      residents: Set<string>;
-      bytes: number | null;
-      allocations: number | null;
-      runtimeOwners: Set<string>;
-    }
-  > = new Map<
-    string,
-    {
-      assets: Set<string>;
-      variant: string;
-      materials: Set<string>;
-      residents: Set<string>;
-      bytes: number | null;
-      allocations: number | null;
-      runtimeOwners: Set<string>;
-    }
-  >();
+  const variants: Map<string, IMeasureRenderTextureClosureVariantsEntry> =
+    new Map<
+      string,
+      {
+        assets: Set<string>;
+        variant: string;
+        materials: Set<string>;
+        residents: Set<string>;
+        bytes: number | null;
+        allocations: number | null;
+        runtimeOwners: Set<string>;
+      }
+    >();
   const derivatives: Map<string, IAutoMovieRenderTextureCost[]> = new Map<
     string,
     IAutoMovieRenderTextureCost[]
@@ -121,19 +111,13 @@ export function measureRenderTextureClosure(
         );
       sources.set(source.asset, source);
     }
-    const bind: (
-      asset: string,
-      variant: string,
-      source: IAutoMovieRenderTextureSource | undefined,
-      material?: string,
-      explicitSampler?: boolean,
-    ) => void = (
+    function bind(
       asset: string,
       variant: string,
       source: IAutoMovieRenderTextureSource | undefined,
       material?: string,
       explicitSampler: boolean = false,
-    ): void => {
+    ): void {
       const mipmapped: boolean =
         source?.generateMipmaps === undefined
           ? (source?.mipmapped ?? false)
@@ -160,17 +144,8 @@ export function measureRenderTextureClosure(
         source?.uploadState ?? null,
         source?.format ?? null,
       ]);
-      let entry:
-        | {
-            assets: Set<string>;
-            variant: string;
-            materials: Set<string>;
-            residents: Set<string>;
-            bytes: number | null;
-            allocations: number | null;
-            runtimeOwners: Set<string>;
-          }
-        | undefined = variants.get(key);
+      let entry: IMeasureRenderTextureClosureEntry | undefined =
+        variants.get(key);
       if (entry === undefined) {
         entry = {
           assets: new Set(),
@@ -193,25 +168,23 @@ export function measureRenderTextureClosure(
       entry.assets.add(asset);
       entry.residents.add(scope.owner);
       if (material !== undefined) entry.materials.add(material);
-    };
+    }
     for (const material of scope.materials)
       for (const slot of materialTextureSlots(material)) {
-        const asset: string =
-          typeof slot.binding === "string" ? slot.binding : slot.binding.asset;
+        const asset: string = slot.reference.asset;
         const source: IAutoMovieRenderTextureSource | undefined =
           sources.get(asset);
         bind(
           asset,
           textureBindingStateKey(
-            slot.binding,
+            slot.reference,
             slot.colorSpace,
             source?.sampler,
             source?.samplerState,
           ),
           source,
           material.id,
-          typeof slot.binding !== "string" &&
-            slot.binding.sampler !== undefined,
+          slot.reference.sampler !== undefined,
         );
       }
     const pbr: boolean =
@@ -396,17 +369,8 @@ export function measureRenderTextureClosure(
           bytesPerTexel: textureFormatBytes(source.format),
           mipmapped: source.mipmapped,
         });
-    let entry:
-      | {
-          assets: Set<string>;
-          variant: string;
-          materials: Set<string>;
-          residents: Set<string>;
-          bytes: number | null;
-          allocations: number | null;
-          runtimeOwners: Set<string>;
-        }
-      | undefined = variants.get(key);
+    let entry: IMeasureRenderTextureClosureEntryShape | undefined =
+      variants.get(key);
     if (entry === undefined) {
       entry = {
         assets: new Set(),
@@ -515,11 +479,13 @@ export function measureRenderTextureClosure(
         bytes: null,
         allocations: null,
       });
-    for (const purpose of AutoMovieEngineRenderMaterial.requiredTexturePurposes({
-      materials: scope.materials,
-      defaultPbr: scope.defaultPbr === true,
-      areaLights: scope.areaLights ?? false,
-    }))
+    for (const purpose of AutoMovieEngineRenderMaterial.requiredTexturePurposes(
+      {
+        materials: scope.materials,
+        defaultPbr: scope.defaultPbr === true,
+        areaLights: scope.areaLights ?? false,
+      },
+    ))
       if (!builtinUses.has(JSON.stringify([scope.owner, purpose])))
         rows.push({
           asset: null,
@@ -640,11 +606,9 @@ export function measureRenderTextureClosure(
 /*
  * R186 equirectangular conversion produces a two-dimensional half-float atlas.
  */
-const pmremBytes: (
+function pmremBytes(
   source: IAutoMovieRenderTextureSource | undefined,
-) => number | null = (
-  source: IAutoMovieRenderTextureSource | undefined,
-): number | null => {
+): number | null {
   if (source === undefined || source.width <= 0 || source.height <= 0)
     return null;
   const cubeSize: number = Math.max(
@@ -657,23 +621,19 @@ const pmremBytes: (
     bytesPerTexel: 8,
     mipmapped: false,
   });
-};
+}
 
 /*
  * Sharp-background conversion retains six color faces and depth attachments.
  */
-const backgroundBytes: (
+function backgroundBytes(
   source: IAutoMovieRenderTextureSource | undefined,
-) => number | null = (
-  source: IAutoMovieRenderTextureSource | undefined,
-): number | null => {
+): number | null {
   if (source === undefined) return null;
   const color: number | null = measureTextureStorage({
     width: source.height,
     height: source.height,
-    bytesPerTexel: textureFormatBytes(
-      source.environmentBackgroundFormat,
-    ),
+    bytesPerTexel: textureFormatBytes(source.environmentBackgroundFormat),
     mipmapped: source.generateMipmaps ?? source.mipmapped,
   });
   const depth: number | null = measureTextureStorage({
@@ -685,4 +645,34 @@ const backgroundBytes: (
   const bytes: number | null =
     color === null || depth === null ? null : 6 * (color + depth);
   return bytes !== null ? bytes : null;
-};
+}
+
+interface IMeasureRenderTextureClosureVariantsEntry {
+  assets: Set<string>;
+  variant: string;
+  materials: Set<string>;
+  residents: Set<string>;
+  bytes: number | null;
+  allocations: number | null;
+  runtimeOwners: Set<string>;
+}
+
+interface IMeasureRenderTextureClosureEntry {
+  assets: Set<string>;
+  variant: string;
+  materials: Set<string>;
+  residents: Set<string>;
+  bytes: number | null;
+  allocations: number | null;
+  runtimeOwners: Set<string>;
+}
+
+interface IMeasureRenderTextureClosureEntryShape {
+  assets: Set<string>;
+  variant: string;
+  materials: Set<string>;
+  residents: Set<string>;
+  bytes: number | null;
+  allocations: number | null;
+  runtimeOwners: Set<string>;
+}

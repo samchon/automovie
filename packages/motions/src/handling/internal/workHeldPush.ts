@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -128,23 +131,25 @@ export function workHeldPush(
     ? undefined
     : presentation(context, other, shoulder, still, start, end);
   // The rigid move of the held prop, and of the hand that holds it.
-  const carry: (from: IAutoMovieRigidTransform) => IAutoMovieRigidTransform = (
-    from: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform =>
-    moved === undefined
+  function carry(from: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+    return moved === undefined
       ? from
       : {
           position: AutoMovieEngineVector3.add(
             moved.position,
             AutoMovieEngineQuaternion.rotateVector(
               moved.rotation,
-              AutoMovieEngineVector3.subtract(from.position, still.place(start)),
+              AutoMovieEngineVector3.subtract(
+                from.position,
+                still.place(start),
+              ),
             ),
           ),
           rotation: AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(moved.rotation, from.rotation),
           ),
         };
+  }
   const grasped: workHeldPush.IGrasp =
     moved === undefined
       ? still
@@ -171,8 +176,12 @@ export function workHeldPush(
   );
   return {
     travel: Math.max(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist(start), hand.worldPosition)),
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(holder.position, holding.worldPosition)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(wrist(start), hand.worldPosition),
+      ),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(holder.position, holding.worldPosition),
+      ),
     ),
     holder: (clock: IAutoMovieMotionClock): IAutoMovieMotionHumanPrimitive[] =>
       moved === undefined
@@ -186,7 +195,10 @@ export function workHeldPush(
               holder.rotation,
               AutoMovieEngineQuaternion.rotateVector(
                 AutoMovieEngineQuaternion.inverse(holding.worldRotation),
-                AutoMovieEngineVector3.subtract(entry.position, holding.worldPosition),
+                AutoMovieEngineVector3.subtract(
+                  entry.position,
+                  holding.worldPosition,
+                ),
               ),
             ),
           ],
@@ -315,16 +327,15 @@ function grasp(
   start: number,
   shoulder: IAutoMovieVector3,
 ): workHeldPush.IGrasp {
-  const place: (travel: number) => IAutoMovieVector3 = (
-    travel: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function place(travel: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       frame.position,
       AutoMovieEngineQuaternion.rotateVector(
         frame.rotation,
         heldDigits.posed(joint, contact, travel),
       ),
     );
+  }
   const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     frame.rotation,
     contact.frame.rotation,
@@ -348,7 +359,10 @@ function grasp(
   return {
     place,
     wrist: (travel: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(grasped.point, AutoMovieEngineVector3.subtract(place(travel), place(start))),
+      AutoMovieEngineVector3.add(
+        grasped.point,
+        AutoMovieEngineVector3.subtract(place(travel), place(start)),
+      ),
     turn: grasped.rotation,
   };
 }
@@ -402,7 +416,10 @@ function presentation(
         Math.PI;
   return {
     position: point,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, degrees),
+    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      degrees,
+    ),
   };
 }
 

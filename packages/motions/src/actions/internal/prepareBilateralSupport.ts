@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -26,31 +29,37 @@ export function prepareBilateralSupport(
   body: IAutoMovieMotionHumanBody,
   from: IAutoMovieMotionHumanPosture,
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-  targets: readonly Target[],
+  targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
 ): Seed {
-  const required: readonly Part[] = [
+  const required: readonly IAutoMovieMotionHumanSupport.Part[] = [
     "leftHand",
     "rightHand",
     "leftFoot",
     "rightFoot",
   ];
   if (contacts.length !== required.length) return undefined;
-  const partners: ReadonlySet<Part> = new Set(
+  const partners: ReadonlySet<IAutoMovieMotionHumanSupport.Part> = new Set(
     contacts.map(
-      (contact: IAutoMovieMotionHumanSupport.IContact): Part => contact.part,
+      (
+        contact: IAutoMovieMotionHumanSupport.IContact,
+      ): IAutoMovieMotionHumanSupport.Part => contact.part,
     ),
   );
   if (
-    !required.every((part: Part): boolean => partners.has(part)) ||
+    !required.every((part: IAutoMovieMotionHumanSupport.Part): boolean =>
+      partners.has(part),
+    ) ||
     targets.some(
-      (t: Target): boolean =>
+      (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
         t.on !== undefined || (t.axes !== undefined && t.axes.length !== 3),
     )
   )
     return undefined;
   const forward: IAutoMovieVector3 = HumanFrame.forward(from.yaw);
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-  const targetAt: TargetAt = (part: Part): IAutoMovieVector3 =>
+  const targetAt: TargetAt = (
+    part: IAutoMovieMotionHumanSupport.Part,
+  ): IAutoMovieVector3 =>
     targets[
       contacts.findIndex(
         (c: IAutoMovieMotionHumanSupport.IContact): boolean => c.part === part,
@@ -70,8 +79,19 @@ export function prepareBilateralSupport(
   // subtraction, one projection product and two dot-product additions.
   // Include the initial rounding of the supplied world coordinate.
   const tolerance: number =
-    Number.EPSILON * (1 + AutoMovieEngineVector3.length(hand) + AutoMovieEngineVector3.length(foot)) * 8;
-  if (Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(hand, foot), across)) > tolerance)
+    Number.EPSILON *
+    (1 +
+      AutoMovieEngineVector3.length(hand) +
+      AutoMovieEngineVector3.length(foot)) *
+    8;
+  if (
+    Math.abs(
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(hand, foot),
+        across,
+      ),
+    ) > tolerance
+  )
     return undefined;
   for (const suffix of ["Hand", "Foot"] as const) {
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -85,7 +105,10 @@ export function prepareBilateralSupport(
       return undefined;
   }
   const names: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    targets.map((t: Target): AutoMovieHumanoidBone => t.bone),
+    targets.map(
+      (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): AutoMovieHumanoidBone =>
+        t.bone,
+    ),
   );
   const prior: IAutoMoviePose = resolveHumanPosture(body, from);
   const frames: Frames = poseBones(body, prior, undefined, names);
@@ -126,34 +149,44 @@ export function prepareBilateralSupport(
     names,
   );
   const shift: IAutoMovieVector3 = targets.reduce(
-    (sum: IAutoMovieVector3, t: Target): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(sum, error(paired, t)),
+    (
+      sum: IAutoMovieVector3,
+      t: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+    ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, error(paired, t)),
     { x: 0, y: 0, z: 0 },
   );
   return {
     ...candidate,
-    root: AutoMovieEngineVector3.addScaled(candidate.root, shift, 1 / targets.length),
+    root: AutoMovieEngineVector3.addScaled(
+      candidate.root,
+      shift,
+      1 / targets.length,
+    ),
   };
 }
-type Part = IAutoMovieMotionHumanSupport.Part;
-type Target = IAutoMovieMotionHumanBodyFitTypes.ITarget;
 type Seed = IAutoMovieMotionHumanPosture | undefined;
 type Frames = ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-type TargetAt = (part: Part) => IAutoMovieVector3;
+type TargetAt = (part: IAutoMovieMotionHumanSupport.Part) => IAutoMovieVector3;
 
 type Angles = NonNullable<IAutoMovieMotionHumanPosture["joints"]["hips"]>;
 
 /*
  * World displacement of the named material point to its actual goal.
  */
-function error(bones: Frames, target: Target): IAutoMovieVector3 {
+function error(
+  bones: Frames,
+  target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+): IAutoMovieVector3 {
   const bone: IAutoMovieResolvedBone = bones.get(target.bone)!;
   const point: IAutoMovieVector3 =
     target.point === undefined
       ? bone.worldPosition
       : AutoMovieEngineVector3.add(
           bone.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, target.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            bone.worldRotation,
+            target.point,
+          ),
         );
   return AutoMovieEngineVector3.subtract(target.goal, point);
 }

@@ -16,7 +16,7 @@ import { sequenceTimeline } from "./sequenceTimeline";
  * population, the final scheduled instant precedes runtime up to floating
  * rounding. A render host drives its per-frame capture from this list: pose the
  * live shot's scene at `time`, blend the outgoing tail when a dissolve is in
- * flight, and write the frame. A non-finite or non-positive `fps` throws an
+ * flight, and write the frame. A non-positive `fps` throws an
  * `Error`, and sequenceTimeline throws for a sequence it cannot lay out,
  * such as an empty one or an unknown shot. Frame storage is uncapped; an
  * excessive count can exceed Array.from's allocation limits.
@@ -28,10 +28,8 @@ export function playbackFrameSamples(
   sequence: IAutoMovieSequence,
   shots: IAutoMovieShot[],
 ): IAutoMoviePlaybackSample[] {
-  if (!(sequence.fps > 0))
-    throw new Error(
-      `sequence fps must be a finite number > 0, but was ${sequence.fps}`,
-    );
+  if (sequence.fps <= 0)
+    throw new Error(`sequence fps must be > 0, but was ${sequence.fps}`);
   const timeline: IAutoMoviePlaybackTimeline = sequenceTimeline(
     sequence,
     shots,

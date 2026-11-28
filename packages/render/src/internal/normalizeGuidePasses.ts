@@ -12,11 +12,9 @@ import { isGuidePass } from "./isGuidePass";
  * everywhere. The production planner's `assertSingleGuidePass` is a narrower
  * rule and does not use it.
  */
-export const normalizeGuidePasses: (
+export function normalizeGuidePasses(
   passes: readonly string[],
-) => AutoMovieGuidePass[] = (
-  passes: readonly string[],
-): AutoMovieGuidePass[] => {
+): AutoMovieGuidePass[] {
   const seen: Set<AutoMovieGuidePass> = new Set();
   const normalized: AutoMovieGuidePass[] = [];
   for (const pass of passes) {
@@ -27,4 +25,4 @@ export const normalizeGuidePasses: (
     normalized.push(pass);
   }
   return normalized;
-};
+}

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { isPhysicalActuatorChain } from "./isPhysicalActuatorChain";
+import { physicalPointProjection } from "./physicalPointProjection";
 
 /*
  * Admit candidate-relative point intervals without inventing anatomy, axes or a
@@ -25,28 +26,30 @@ export function admitPhysicalPointBounds(
     ? profiles[body]
     : undefined;
   for (const bound of bounds) {
+    const point: physicalPointProjection.IReference =
+      physicalPointProjection.reference(bound.reference);
     const reference: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
       profiles,
-      bound.reference.body,
+      point.body,
     )
-      ? profiles[bound.reference.body]
+      ? profiles[point.body]
       : undefined;
     if (
       !profile ||
       !bound.id.trim() ||
       ids.has(bound.id) ||
-      (bound.reference.shape !== undefined &&
+      (point.type === "shape" &&
         !reference?.segments.some(
           (segment: IAutoMoviePhysicalSegment): boolean =>
-            segment.bone === bound.reference.bone &&
+            segment.bone === point.bone &&
             segment.shapes.some(
               (shape: IAutoMoviePhysicalShape): boolean =>
-                shape.id === bound.reference.shape,
+                shape.id === point.shape,
             ),
         )) ||
       !reference?.segments.some(
         (segment: IAutoMoviePhysicalSegment): boolean =>
-          segment.bone === bound.reference.bone,
+          segment.bone === point.bone,
       ) ||
       !isPhysicalActuatorChain(profile, bound.chain, bound.source.bone) ||
       Math.abs(Math.hypot(bound.axis.x, bound.axis.y, bound.axis.z) - 1) >

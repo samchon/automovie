@@ -35,3 +35,4 @@ The list borrows prepared event objects. An empty list gives an ordinary continu
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The optional reason explains why this group should not emit geometry. Boundary and sampling stages can supply a later refusal.
+

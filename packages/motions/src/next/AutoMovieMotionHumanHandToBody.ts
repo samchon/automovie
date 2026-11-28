@@ -3,14 +3,14 @@ import { handToFace as handToFaceLaw } from "../daily/internal/handToFace";
 import { handToFaceArm as handToFaceArmLaw } from "../daily/internal/handToFaceArm";
 import { handToFaceSheet as handToFaceSheetLaw } from "../daily/internal/handToFaceSheet";
 import { wipeTears as wipeTearsLaw } from "../daily/internal/wipeTears";
+import { HUMAN_HAND_TO_BODY_COVER_FACE } from "../daily/presets/HUMAN_HAND_TO_BODY_COVER_FACE";
+import { HUMAN_HAND_TO_BODY_WIPE_TEARS } from "../daily/presets/HUMAN_HAND_TO_BODY_WIPE_TEARS";
 import { headTilt as headTiltLaw } from "../everyday/internal/headTilt";
 import { HumanHandToFaceRows as HumanHandToFaceRowsSource } from "../lexicon/internal/HumanHandToFaceRows";
 import { HumanSelfActionRows as HumanSelfActionRowsSource } from "../lexicon/internal/HumanSelfActionRows";
 import { tuckHair as tuckHairLaw } from "../lexicon/internal/tuckHair";
+import { HUMAN_HAND_TO_BODY_TUCK_HAIR } from "../lexicon/presets/HUMAN_HAND_TO_BODY_TUCK_HAIR";
 import { selfAction as selfActionLaw } from "../touch/internal/selfAction";
-import { HUMAN_HAND_TO_BODY_COVER_FACE } from "./presets/HUMAN_HAND_TO_BODY_COVER_FACE";
-import { HUMAN_HAND_TO_BODY_TUCK_HAIR } from "./presets/HUMAN_HAND_TO_BODY_TUCK_HAIR";
-import { HUMAN_HAND_TO_BODY_WIPE_TEARS } from "./presets/HUMAN_HAND_TO_BODY_WIPE_TEARS";
 
 /**
  * The hand's own-body actions: touching the face, and self-directed touch such
@@ -56,10 +56,10 @@ import { HUMAN_HAND_TO_BODY_WIPE_TEARS } from "./presets/HUMAN_HAND_TO_BODY_WIPE
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanHandToFaceRows`: The tasks that bring a hand, or what it holds, to the
- *   face as rows: each task of `handToFace` under a name of its own, the side,
- *   the count, the time and the held prop open.
- * - `HumanSelfActionRows`: The actions on one's own body as rows: each kind of
+ * - `HandToFaceRows`: The tasks that bring a hand, or what it holds, to the face
+ *   as rows: each task of `handToFace` under a name of its own, the side, the
+ *   count, the time and the held prop open.
+ * - `SelfActionRows`: The actions on one's own body as rows: each kind of
  *   `selfAction` under a name of its own, the side, the count and the manner
  *   open.
  *
@@ -119,13 +119,13 @@ export namespace AutoMovieMotionHumanHandToBody {
    * scratches, covers, pain holds) are rows of the `touch` law.
    *
    * Each action is a phrase: the parts rise to their place over the free-space
-   * transport of the hand's travel (`motionHumanTiming.transport`),
-   * and at least as long as each raised arm's path needs to keep within the
-   * audit's travel bound (`AutoMovieMotionHumanArmPlanned.reaching`), or 0.4 s
-   * for the head and the shoulders, perform the stroke, hold and return in the
-   * rise's time. Each arm's raise, hold and lowering are planned as one
-   * trajectory over the clock's instants (`AutoMovieMotionHumanArm.carried`),
-   * from the entry's angles to a named place of the air
+   * transport of the hand's travel (`motionHumanTiming.transport`), and at
+   * least as long as each raised arm's path needs to keep within the audit's
+   * travel bound (`AutoMovieMotionHumanArmPlanned.reaching`), or 0.4 s for the
+   * head and the shoulders, perform the stroke, hold and return in the rise's
+   * time. Each arm's raise, hold and lowering are planned as one trajectory
+   * over the clock's instants (`AutoMovieMotionHumanArm.carried`), from the
+   * entry's angles to a named place of the air
    * (`AutoMovieMotionHumanTargetGrid.place`): overhead above the shoulders for
    * the stretch, palms up; overhead and outside them for victory, the hands
    * fists, as winners raise their arms above the shoulders and away from the
@@ -184,8 +184,9 @@ export namespace AutoMovieMotionHumanHandToBody {
 
   /**
    * The relaxed index fingertip sweeps from in front of the same-side ear to
-   * behind it and retracts. Register the row with `AutoMovieMotionHumanPerformance` and author
-   * it by name, optionally selecting `side` or `manner`.
+   * behind it and retracts. Register the row with
+   * `AutoMovieMotionHumanPerformance` and author it by name, optionally
+   * selecting `side` or `manner`.
    *
    * The grooming action is described in
    * https://pmc.ncbi.nlm.nih.gov/articles/PMC6137092/. The start and end
@@ -218,7 +219,7 @@ export namespace AutoMovieMotionHumanHandToBody {
    * and is checked as the law is, and its draws are keyed by its own name. The
    * rows over the arm's phrases themselves are `HumanUpperRows`.
    */
-  export import HumanHandToFaceRows = HumanHandToFaceRowsSource;
+  export import HandToFaceRows = HumanHandToFaceRowsSource;
 
   /**
    * The actions on one's own body as rows: each kind of `selfAction` under a
@@ -228,7 +229,7 @@ export namespace AutoMovieMotionHumanHandToBody {
    * and is checked as the law is, and its draws are keyed by its own name. The
    * rows over the arm's phrases themselves are `HumanUpperRows`.
    */
-  export import HumanSelfActionRows = HumanSelfActionRowsSource;
+  export import SelfActionRows = HumanSelfActionRowsSource;
 
   /**
    * The cover-face preset: the right hand, one cover, no prop, no grasp and no

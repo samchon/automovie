@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -74,21 +74,26 @@ export function KickLaunch(
     ),
     stance.forward,
   );
-  const aim = (seconds: number): IAutoMovieVector3 =>
-    StrikingTarget.aim(context, p.at, seconds, (height: number): number =>
-      round
-        ? ahead +
-          0.5 * m.hipHalfWidth +
-          KickForm.RANGE_SHARE *
-            Math.sqrt(
-              Math.max(
-                0,
-                (m.thigh + KickForm.SHIN_SHARE * m.shank) ** 2 -
-                  (height - m.hipHeight) ** 2,
-              ),
-            )
-        : ahead + KickForm.RANGE_SHARE * (m.thigh + m.shank),
+  function aim(seconds: number): IAutoMovieVector3 {
+    return StrikingTarget.aim(
+      context,
+      p.at,
+      seconds,
+      (height: number): number =>
+        round
+          ? ahead +
+            0.5 * m.hipHalfWidth +
+            KickForm.RANGE_SHARE *
+              Math.sqrt(
+                Math.max(
+                  0,
+                  (m.thigh + KickForm.SHIN_SHARE * m.shank) ** 2 -
+                    (height - m.hipHeight) ** 2,
+                ),
+              )
+          : ahead + KickForm.RANGE_SHARE * (m.thigh + m.shank),
     );
+  }
   const first: IAutoMovieVector3 = aim(t0 - StrikingTarget.LOOK);
   const line: IAutoMovieVector3 =
     kept?.line ?? StrikingTarget.line(entry.root, first, entry.yaw);
@@ -169,13 +174,13 @@ export function KickLaunch(
   // path. A feint ends on the chamber, and a kick that lands opens the knee
   // from it onto the fitted contact leg, arriving with its share of the
   // opening's peak speed.
-  const contact = (
+  function contact(
     goal: IAutoMovieVector3,
     decided: number | undefined,
     prefer?: number,
     driven?: number,
     chamber?: number,
-  ): KickLaunch.IPlanned => {
+  ): KickLaunch.IPlanned {
     const found: KickContact.IContact = KickContact.choose(
       props,
       { body, side, technique: p.technique, line, direction, planned: goal },
@@ -222,7 +227,7 @@ export function KickLaunch(
         step: AutoMovieEngineVector3.scale(line, found.carriage.step),
       }),
     };
-  };
+  }
   return {
     aim,
     first,

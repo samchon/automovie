@@ -1,5 +1,24 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanForceResponse, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSustainedForce, IAutoMovieResolveBalanceOutcome, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceResponse,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
@@ -36,9 +55,12 @@ export function humanForceRespond(
   const body: IAutoMovieMotionHumanBody = context.body;
   const model: IAutoMovieResolveCenterOfMass.IModel =
     GymnasticsFlight.model(body);
-  const w: number = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
-  );
+  const w: number =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+        body.measure.hipHeight,
+      ),
+    );
 
   // The pull open at the start.
   const open: IAutoMovieMotionHumanSustainedForce[] = (
@@ -51,11 +73,12 @@ export function humanForceRespond(
     (
       s: IAutoMovieVector3,
       f: IAutoMovieMotionHumanSustainedForce,
-    ): IAutoMovieVector3 => AutoMovieEngineVector3.add(s, HumanForce.at(f, context.start)),
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(s, HumanForce.at(f, context.start)),
     { x: 0, y: 0, z: 0 },
   );
   const force: number = Math.hypot(sum.x, sum.z);
-  if (open.length === 0 || !(force > 0))
+  if (open.length === 0 || force <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "outcome",
@@ -80,10 +103,8 @@ export function humanForceRespond(
     body,
     context.entry.pose,
   );
-  const centre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    model,
-    bones,
-  );
+  const centre: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
   const base: IAutoMovieVector3[] = HumanFoot.base(body, bones);
   const feet = context.entry.feet;
   const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -104,19 +125,20 @@ export function humanForceRespond(
   // (`drawn`). The pivot is read in the posture's own root frame, so no tip
   // is the posture itself and the root never jumps when the response
   // begins (`AutoMovieMotionHumanLean.about`).
-  const tipped: (
+  function tipped(
     posture: IAutoMovieMotionHumanPosture,
     degrees: number,
-  ) => IAutoMovieMotionHumanPosture = (
-    posture: IAutoMovieMotionHumanPosture,
-    degrees: number,
-  ): IAutoMovieMotionHumanPosture =>
-    AutoMovieMotionHumanLean.about(posture, pivot, {
+  ): IAutoMovieMotionHumanPosture {
+    return AutoMovieMotionHumanLean.about(posture, pivot, {
       pitch: degrees,
       roll: 0,
     });
-  const lean = (offset: number): number =>
-    (Math.asin(Math.max(-1, Math.min(1, offset / height))) * 180) / Math.PI;
+  }
+  function lean(offset: number): number {
+    return (
+      (Math.asin(Math.max(-1, Math.min(1, offset / height))) * 180) / Math.PI
+    );
+  }
 
   // Standing with the feet side by side, the centre moves along the facing
   // by the ankles' tip of the whole body, and across it by the hips'
@@ -136,8 +158,8 @@ export function humanForceRespond(
       prepareHumanPoseResolution();
     const projection: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const shown = (root: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+    function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,
         poseBones(
           body,
@@ -153,30 +175,31 @@ export function humanForceRespond(
           resolution(),
         ),
       );
+    }
     const h: number = Math.sqrt(
       (HumanArmTrajectoryTerms.TOLERANCE / 1000) * height,
     );
     return (
       AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(
-          shown(AutoMovieEngineVector3.add(entry.root, AutoMovieEngineVector3.scale(right, h))),
+          shown(
+            AutoMovieEngineVector3.add(
+              entry.root,
+              AutoMovieEngineVector3.scale(right, h),
+            ),
+          ),
           shown(entry.root),
         ),
         right,
       ) / h
     );
   })();
-  const drawn: (
+  function drawn(
     along: IAutoMovieVector3,
-  ) => (
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     offset: number,
-  ) => IAutoMovieMotionHumanPosture = (
-    along: IAutoMovieVector3,
-  ): ((
-    posture: IAutoMovieMotionHumanPosture,
-    offset: number,
-  ) => IAutoMovieMotionHumanPosture) => {
+  ) => IAutoMovieMotionHumanPosture {
     const alongForward: number = AutoMovieEngineVector3.dot(along, forward);
     const alongRight: number = AutoMovieEngineVector3.dot(along, right);
     return (
@@ -195,7 +218,7 @@ export function humanForceRespond(
         ),
       };
     };
-  };
+  }
 
   // The grips' mean height, where the pull acts.
   const sites: number[] = open.map(
@@ -239,7 +262,8 @@ export function humanForceRespond(
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: (model.mass * AutoMovieEngineGravity.STANDARD * behind) / grip,
+          maximum:
+            (model.mass * AutoMovieEngineGravity.STANDARD * behind) / grip,
           unit: "N",
         },
         reason: `a pull of ${force.toFixed(0)} N at ${grip.toFixed(2)} m moves the centre of pressure past the base ${behind.toFixed(2)} m behind`,
@@ -255,7 +279,10 @@ export function humanForceRespond(
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         drawBack(
           plan.posture(seconds),
-          shift * AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, seconds * w))),
+          shift *
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              Math.min(1, Math.max(0, seconds * w)),
+            ),
         ),
     };
   }
@@ -268,7 +295,7 @@ export function humanForceRespond(
     edge,
     force,
   });
-  if (!(broken <= span))
+  if (broken > span)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "outcome",
@@ -298,23 +325,24 @@ export function humanForceRespond(
     force,
   });
   const drawYield: ReturnType<typeof drawn> = drawn(direction);
-  const yieldAt: (seconds: number) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture =>
-    drawYield(
+  function yieldAt(seconds: number): IAutoMovieMotionHumanPosture {
+    return drawYield(
       yielded.posture(Math.min(broken, seconds)),
       motion.offset(Math.min(broken, seconds)),
     );
-  const plant = (
+  }
+  function plant(
     part: HumanForceRespondPlantPart,
     to: number,
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part,
-    kind: "plant",
-    from: 0,
-    to,
-    support: { kind: "ground" },
-  });
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part,
+      kind: "plant",
+      from: 0,
+      to,
+      support: { kind: "ground" },
+    };
+  }
   if (chosen === "yield")
     return {
       ...yielded,

@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
-import type { IAutoMovieMotionHumanChain } from "./IAutoMovieMotionHumanChain";
+import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
@@ -137,31 +137,32 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     point: string;
   }
 
-  /** One closed rigid course, initialized from the carton's rest frame. */
+  /**
+   * The carried course from the carton's rest frame: a lift, a walk both
+   * carriers take with the carton and a lowering onto the receiver. The lift,
+   * walk and lowering together span at most five seconds.
+   */
   export interface IStageCourse {
     /**
-     * Seconds from the second grip to settlement, greater than zero and at most
-     * five.
+     * Seconds the carton takes to lift clear of its support, and again to lower
+     * onto the receiver; greater than zero.
      */
     duration: number;
 
-    /** Peak height above the straight endpoint line, in metres. */
+    /** Height the carton is lifted above its support, in metres. */
     rise: number;
 
     /** Destination origin and attitude in the world frame. */
     to: IAutoMovieRigidTransform;
-  }
 
-  /** Prepare both role chains at film zero on the same registering performance. */
-  export interface IStaged {
-    /** Episode record for the performance input's shared carry list. */
-    episode: IPreparedEpisode;
+    /**
+     * World points the carton's origin passes on the floor plan, in order, for
+     * a shallow turn; heights are ignored. A straight walk when absent.
+     */
+    via?: readonly IAutoMovieVector3[];
 
-    /** The common registered law of the two role chains. */
-    law: IAutoMovieMotionHumanActionLaw;
-
-    /** The two roles in input order. Each can take normal following actions. */
-    chains: readonly [IAutoMovieMotionHumanChain, IAutoMovieMotionHumanChain];
+    /** The carriers' walking gait; ormal when absent. */
+    pace?: IAutoMovieMotionHumanGait.WalkPace;
   }
 
   /** A prepared prop span and its two timed material roles. */

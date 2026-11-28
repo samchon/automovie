@@ -1,9 +1,9 @@
+import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
-import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 
 /**
  * One part's movement over one window of an action: a pure function of time
@@ -40,9 +40,7 @@ export interface IAutoMovieMotionHumanPrimitive {
    * copied outside the claim are not reads. This is a dependency declaration,
    * so callbacks that can inspect an arbitrary posture must leave it absent.
    */
-  reads?:
-    | readonly AutoMovieMotionHumanChannel[]
-    | ((seconds: number) => readonly AutoMovieMotionHumanChannel[]);
+  reads?: IAutoMovieMotionHumanPrimitive.ReadInput;
 
   /**
    * Whether its writer follows another performer live (an arm that tracks a
@@ -126,6 +124,29 @@ export interface IAutoMovieMotionHumanPrimitive {
  * preparation and writing share this same borrowed-result rule.
  */
 export namespace IAutoMovieMotionHumanPrimitive {
+  export type Reads = IFixedReads | ISampledReads;
+
+  export type ReadInput =
+    | Reads
+    | readonly AutoMovieMotionHumanChannel[]
+    | ReadChannels;
+
+  export type ReadChannels = (
+    seconds: number,
+  ) => readonly AutoMovieMotionHumanChannel[];
+
+  export interface IFixedReads {
+    readonly type: "fixed";
+    readonly channels: readonly AutoMovieMotionHumanChannel[];
+    readonly sample?: never;
+  }
+
+  export interface ISampledReads {
+    readonly type: "sampled";
+    readonly sample: ReadChannels;
+    readonly channels?: never;
+  }
+
   /**
    * Read a prefix at action-local seconds. With `channels`, only those channels
    * are valid; omitted channels request them all. Optional FK/ROM arguments

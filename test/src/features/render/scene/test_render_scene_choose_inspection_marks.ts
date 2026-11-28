@@ -4,7 +4,8 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 /**
- * `AutoMovieRenderInspectionMarks.choose` keeps the marks an inspection asks for.
+ * `AutoMovieRenderInspectionMarks.choose` keeps the marks an inspection asks
+ * for.
  *
  * Scenarios:
  *
@@ -18,15 +19,21 @@ import * as THREE from "three";
  * @evidence contracts/development/testing.md#independent-expectations The fixture's one world mark and one visible anchored match are retained. A hidden or invisible anchor prevents retention even when a mark's own path is selected, and an unknown anchor must refuse.
  */
 export function test_render_scene_choose_inspection_marks(): void {
-  const mark = (path: string, kind: string, anchor: string | null): IAutoMovieMark => ({
-    path,
-    kind,
-    label: kind,
-    color: 0,
-    shape: { type: "points", points: [0, 0, 0] },
-    flagged: false,
-    anchor,
-  });
+  function mark(
+    path: string,
+    kind: string,
+    anchor: string | null,
+  ): IAutoMovieMark {
+    return {
+      path,
+      kind,
+      label: kind,
+      color: 0,
+      shape: { type: "points", points: [0, 0, 0] },
+      flagged: false,
+      anchor,
+    };
+  }
   const arm: THREE.Object3D = new THREE.Object3D();
   const gone: THREE.Object3D = new THREE.Object3D();
   gone.visible = false;
@@ -55,7 +62,8 @@ export function test_render_scene_choose_inspection_marks(): void {
   TestValidator.equals("kept", chosen.marks, [world, followed]);
   TestValidator.predicate(
     "grouped",
-    chosen.sets.get(null)?.[0] === world && chosen.sets.get(arm)?.[0] === followed,
+    chosen.sets.get(null)?.[0] === world &&
+      chosen.sets.get(arm)?.[0] === followed,
   );
   TestValidator.equals(
     "hidden anchor",

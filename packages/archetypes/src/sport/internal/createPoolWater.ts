@@ -1,7 +1,10 @@
-import { AutoMovieArchetypePoolWater } from "../AutoMovieArchetypePoolWater";
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypePoolWater } from "../AutoMovieArchetypePoolWater";
+import { PoolWaterRecipe } from "./PoolWaterRecipe";
 
 /*
  * A rectangular pool water surface at local Y = 0, with positive Y up. The
@@ -12,8 +15,7 @@ import { AutoMovieArchetype, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFr
  * midpoint.
  * Returns: A visual archetype with water geometry, dimensions and a placement
  * reference.
- * When a fixed dimension is nonfinite or
- * outside its band.
+ * When a fixed dimension is outside its band.
  */
 export function createPoolWater(
   params: AutoMovieArchetypePoolWater.IParams = {},
@@ -22,16 +24,24 @@ export function createPoolWater(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolWater.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "poolWater",
-      AutoMovieArchetypePoolWater.UNITS,
+      PoolWaterRecipe.UNITS,
       seed,
       params,
     );
-  const { width, length }: Record<AutoMovieArchetypePoolWater.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypePoolWater.BANDS);
+  const {
+    width,
+    length,
+  }: Record<AutoMovieArchetypePoolWater.Dimension, number> = draw.dimensions(
+    PoolWaterRecipe.BANDS,
+  );
   const x: number = width / 2;
   const z: number = length / 2;
 
-  return new AutoMovieArchetype<"water", AutoMovieArchetypePoolWater.Dimension, null>({
+  return new AutoMovieArchetype<
+    "water",
+    AutoMovieArchetypePoolWater.Dimension,
+    null
+  >({
     archetype: draw.archetype,
     id: params.id ?? draw.archetype,
     name: "Pool water",

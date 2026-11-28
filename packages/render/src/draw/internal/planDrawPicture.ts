@@ -31,22 +31,7 @@ export function planDrawPicture(
   name: string,
   scene: Pick<IAutoMovieRenderDrawScene, "sequence" | "cut" | "seekShot">,
   seconds: number,
-): {
-  /*
-   * The layers a film picture composites, outgoing first, or null.
-   */
-  layers: IAutoMoviePlaybackLayer[] | null;
-
-  /*
-   * One of `layers`, the shot the picture shows most of, or null.
-   */
-  shown: IAutoMoviePlaybackLayer | null;
-
-  /*
-   * The entry and shot the picture is placed as, or null without a `cut`.
-   */
-  placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
-} {
+): IPlanDrawPictureResult {
   const layers: IAutoMoviePlaybackLayer[] | null = planDrawLayers(
     name,
     scene,
@@ -63,4 +48,21 @@ export function planDrawPicture(
         ? null
         : AutoMovieEngineFilm.playbackEntryAt(scene.cut.entries, seconds)),
   };
+}
+
+interface IPlanDrawPictureResult {
+  /*
+   * The layers a film picture composites, outgoing first, or null.
+   */
+  layers: IAutoMoviePlaybackLayer[] | null;
+
+  /*
+   * One of `layers`, the shot the picture shows most of, or null.
+   */
+  shown: IAutoMoviePlaybackLayer | null;
+
+  /*
+   * The entry and shot the picture is placed as, or null without a `cut`.
+   */
+  placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
 }

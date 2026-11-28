@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
-import { AutoMovieArchetypeMobilityAid } from "../AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeMobilityAid } from "../AutoMovieArchetypeMobilityAid";
+import { MobilityAidRecipe } from "./MobilityAidRecipe";
 
 /*
  * Shared sizing and individual constructions for floor-supported props held
@@ -30,7 +29,7 @@ export namespace MobilityAidConstruction {
       draw<CaneContact>("cane", params, seed);
     const height: number = d.height!;
     const r: number = d.diameter! / 2;
-    const handle: number = AutoMovieArchetypeMobilityAid.HANDLE;
+    const handle: number = MobilityAidRecipe.HANDLE;
     builder.rod("shaft", r, v(0, 0, 0), v(0, height - r, 0), { color: metal });
     builder.rod("handle", r, v(0, height - r, -r), v(0, height - r, handle), {
       color: "#2c2f33",
@@ -65,7 +64,10 @@ export namespace MobilityAidConstruction {
   export function walker(
     params: Omit<AutoMovieArchetypeMobilityAid.IParams, "kind">,
     seed?: number,
-  ): AutoMovieArchetype<WalkerContact, AutoMovieArchetypeMobilityAid.Dimension> {
+  ): AutoMovieArchetype<
+    WalkerContact,
+    AutoMovieArchetypeMobilityAid.Dimension
+  > {
     const { builder, d }: ReturnType<typeof draw<WalkerContact>> =
       draw<WalkerContact>("walker", params, seed);
     const height: number = d.height!;
@@ -122,13 +124,17 @@ export namespace MobilityAidConstruction {
   export function infusionStand(
     params: Omit<AutoMovieArchetypeMobilityAid.IParams, "kind">,
     seed?: number,
-  ): AutoMovieArchetype<InfusionStandContact, AutoMovieArchetypeMobilityAid.Dimension> {
+  ): AutoMovieArchetype<
+    InfusionStandContact,
+    AutoMovieArchetypeMobilityAid.Dimension
+  > {
     const { builder, d }: ReturnType<typeof draw<InfusionStandContact>> =
       draw<InfusionStandContact>("infusionStand", params, seed);
     const height: number = d.height!;
     const r: number = d.diameter! / 2;
     // Five legs on castors, the outer tube up from the hub, the inner tube on to the height.
-    const stand: typeof AutoMovieArchetypeMobilityAid.STAND = AutoMovieArchetypeMobilityAid.STAND;
+    const stand: typeof AutoMovieArchetypeMobilityAid.STAND =
+      MobilityAidRecipe.STAND;
     const reach: number = d.width! / 2 - stand.castor / 2;
     const leg: number = stand.leg / 2;
     const hub: number = stand.castor + leg;
@@ -223,30 +229,27 @@ function draw<Id extends AutoMovieArchetypeMobilityAid.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension>(
       "mobilityAid",
-      AutoMovieArchetypeMobilityAid.UNITS,
+      MobilityAidRecipe.UNITS,
       seed,
       params,
     );
   // A walker is Drive's adult or junior model whole, its handle height drawn in that model's own range.
-  const model: {
-    name: AutoMovieArchetypeMobilityAid.Model | undefined;
-    figures: AutoMovieArchetypeMobilityAid.Figures;
-  } = session.model<AutoMovieArchetypeMobilityAid.Model>(
+  const model: IDrawModel = session.model<AutoMovieArchetypeMobilityAid.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeMobilityAid.MODELS[kind],
+    MobilityAidRecipe.MODELS[kind],
   );
   // The model's own range bands its height, so the author's height is checked in it.
   const range: IAutoMovieArchetypeBand | undefined =
     model.name === undefined
       ? undefined
-      : AutoMovieArchetypeMobilityAid.HANDLE_HEIGHTS[model.name];
+      : MobilityAidRecipe.HANDLE_HEIGHTS[model.name];
   const d: Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>> = {
     ...session.dimensions(
       range === undefined
-        ? AutoMovieArchetypeMobilityAid.BANDS[kind]
-        : { ...AutoMovieArchetypeMobilityAid.BANDS[kind], height: range },
-      AutoMovieArchetypeMobilityAid.BANDS,
+        ? MobilityAidRecipe.BANDS[kind]
+        : { ...MobilityAidRecipe.BANDS[kind], height: range },
+      MobilityAidRecipe.BANDS,
     ),
     ...model.figures,
   };
@@ -262,9 +265,7 @@ function draw<Id extends AutoMovieArchetypeMobilityAid.Affordance>(
 /*
  * Put the downward floor reference under the model origin.
  */
-function tip(builder: {
-  affordance(contact: Parameters<Builder<"tip">["affordance"]>[0]): void;
-}): void {
+function tip(builder: ITipBuilder): void {
   builder.affordance({
     id: "tip",
     kind: "surface",
@@ -282,7 +283,9 @@ type Builder<Id extends AutoMovieArchetypeMobilityAid.Affordance> =
 /*
  * Model dimensions in the legacy family's recorded units.
  */
-type Dimensions = Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>>;
+type Dimensions = Partial<
+  Record<AutoMovieArchetypeMobilityAid.Dimension, number>
+>;
 
 /*
  * A started construction: its builder and its drawn dimensions.
@@ -297,4 +300,13 @@ interface IDrawn<Id extends AutoMovieArchetypeMobilityAid.Affordance> {
    * The drawn and fixed dimensions in the family's recorded units.
    */
   d: Dimensions;
+}
+
+interface IDrawModel {
+  name: AutoMovieArchetypeMobilityAid.Model | undefined;
+  figures: AutoMovieArchetypeMobilityAid.Figures;
+}
+
+interface ITipBuilder {
+  affordance(contact: Parameters<Builder<"tip">["affordance"]>[0]): void;
 }

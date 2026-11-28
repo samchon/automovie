@@ -29,8 +29,9 @@ export function motionHumanDrinkingPool(
 ): motionHumanDrinkingPool.IPool {
   const range: AutoMovieMotionHumanDrinkingSwivel.IRanged =
     AutoMovieMotionHumanDrinkingSwivel.ranged(body, posture, side);
-  const ranged: () => AutoMovieMotionHumanDrinkingSwivel.IRanged =
-    (): AutoMovieMotionHumanDrinkingSwivel.IRanged => range;
+  function ranged(): AutoMovieMotionHumanDrinkingSwivel.IRanged {
+    return range;
+  }
   return {
     read: AutoMovieMotionHumanDrinkingArm.prepareRead(body, side),
     bounds: (): ReturnType<typeof AutoMovieMotionHumanDrinkingSwivel.bounded> =>

@@ -4,15 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_TOUCH_HOLD } from "../../next/presets/HUMAN_TOUCH_HOLD";
-import { HUMAN_TOUCH_PAT } from "../../next/presets/HUMAN_TOUCH_PAT";
-import { HUMAN_TOUCH_PRESS } from "../../next/presets/HUMAN_TOUCH_PRESS";
-import { HUMAN_TOUCH_RUB } from "../../next/presets/HUMAN_TOUCH_RUB";
-import { HUMAN_TOUCH_SCRATCH } from "../../next/presets/HUMAN_TOUCH_SCRATCH";
-import { HUMAN_TOUCH_SQUEEZE } from "../../next/presets/HUMAN_TOUCH_SQUEEZE";
-import { HUMAN_TOUCH_STROKE } from "../../next/presets/HUMAN_TOUCH_STROKE";
-import { HUMAN_TOUCH_TAP } from "../../next/presets/HUMAN_TOUCH_TAP";
 import { touch } from "../../touch/internal/touch";
+import { HUMAN_TOUCH_HOLD } from "../presets/HUMAN_TOUCH_HOLD";
+import { HUMAN_TOUCH_PAT } from "../presets/HUMAN_TOUCH_PAT";
+import { HUMAN_TOUCH_PRESS } from "../presets/HUMAN_TOUCH_PRESS";
+import { HUMAN_TOUCH_RUB } from "../presets/HUMAN_TOUCH_RUB";
+import { HUMAN_TOUCH_SCRATCH } from "../presets/HUMAN_TOUCH_SCRATCH";
+import { HUMAN_TOUCH_SQUEEZE } from "../presets/HUMAN_TOUCH_SQUEEZE";
+import { HUMAN_TOUCH_STROKE } from "../presets/HUMAN_TOUCH_STROKE";
+import { HUMAN_TOUCH_TAP } from "../presets/HUMAN_TOUCH_TAP";
 
 /*
  * The contact strokes as rows: each kind of `touch` under a name of its own,

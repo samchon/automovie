@@ -4,25 +4,24 @@ import type {
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanLoad
-} from "../../../../../packages/motions/src/perform/internal/HumanLoad";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanLoad } from "../../../../../packages/motions/src/perform/internal/HumanLoad";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /** A force site at the hips. */
 const HIPS: IAutoMovieMotionHumanSustainedForce["at"] = {
+  type: "bone",
   bone: "hips",
   point: { x: 0, y: 0, z: 0 },
 };
 
 /**
- * `HumanLoad` computes balancing lean, inertial force in an accelerated
- * frame, tipping, required friction and active sustained forces.
- * Tipping compares `h |a| / g` with the half-base. Required friction divides
- * the horizontal acceleration magnitude by `g + a_y`.
+ * `HumanLoad` computes balancing lean, inertial force in an accelerated frame,
+ * tipping, required friction and active sustained forces. Tipping compares `h
+ * |a| / g` with the half-base. Required friction divides the horizontal
+ * acceleration magnitude by `g + a_y`.
  *
  * Scenarios:
  *
@@ -82,7 +81,7 @@ export function test_motions_perform_human_load(): void {
       at: HIPS,
       from: 0,
       to: 2,
-      force: { x: 1, y: 0, z: 0 },
+      force: { type: "constant", value: { x: 1, y: 0, z: 0 } },
     },
     {
       kind: "sustained",
@@ -90,11 +89,14 @@ export function test_motions_perform_human_load(): void {
       at: HIPS,
       from: 0.5,
       to: 1.5,
-      force: (seconds: number): IAutoMovieVector3 => ({
-        x: 0,
-        y: seconds,
-        z: 0,
-      }),
+      force: {
+        type: "rule",
+        read: (seconds: number): IAutoMovieVector3 => ({
+          x: 0,
+          y: seconds,
+          z: 0,
+        }),
+      },
     },
     {
       kind: "sustained",
@@ -102,7 +104,7 @@ export function test_motions_perform_human_load(): void {
       at: HIPS,
       from: 2,
       to: 3,
-      force: { x: 9, y: 9, z: 9 },
+      force: { type: "constant", value: { x: 9, y: 9, z: 9 } },
     },
     {
       kind: "impulse",
@@ -117,7 +119,7 @@ export function test_motions_perform_human_load(): void {
       at: HIPS,
       from: 0,
       to: 2,
-      force: { x: 7, y: 7, z: 7 },
+      force: { type: "constant", value: { x: 7, y: 7, z: 7 } },
     },
   ];
   TestValidator.predicate(

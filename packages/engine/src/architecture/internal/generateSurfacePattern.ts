@@ -14,11 +14,11 @@ import type {
 import { positive } from "../../geometry/internal/positive";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { seededValue } from "../../math/internal/seededValue";
-import { patternFindings } from "./patternFindings";
-import { patternPolygonArea } from "./patternPolygonArea";
+import { AutoMovieEngineMaxPatternCells } from "../AutoMovieEngineMaxPatternCells";
 import { canonicalPatternPolygon } from "./canonicalPatternPolygon";
 import { clipPatternPolygon } from "./clipPatternPolygon";
-import { AutoMovieEngineMaxPatternCells } from "../AutoMovieEngineMaxPatternCells";
+import { patternFindings } from "./patternFindings";
+import { patternPolygonArea } from "./patternPolygonArea";
 
 /*
  * Lay one pattern and measure exactly what was laid.
@@ -41,7 +41,7 @@ import { AutoMovieEngineMaxPatternCells } from "../AutoMovieEngineMaxPatternCell
  *
  * Coordinates are the surface's planar (u, v) metres and angles are degrees. A
  * malformed declaration throws an `Error` naming the field: duplicate ids,
- * non-finite or non-positive sizes, a non-convex region or exclusion,
+ * non-positive sizes, a non-convex region or exclusion,
  * overlapping zones or exclusions, ambiguous surviving occurrence ids, a zone
  * spanning more than `AutoMovieEngineMaxPatternCells` lattice cells,
  * non-safe-integer derived lattice bounds, or a generated module reaching
@@ -52,11 +52,9 @@ import { AutoMovieEngineMaxPatternCells } from "../AutoMovieEngineMaxPatternCell
  * Returns: The pattern id, every surviving placement, the quantities, and the
  * quality findings.
  */
-export const generateSurfacePattern: (
+export function generateSurfacePattern(
   props: IAutoMovieGenerateSurfacePattern.IProps,
-) => IAutoMovieSurfacePatternResult = (
-  props: IAutoMovieGenerateSurfacePattern.IProps,
-): IAutoMovieSurfacePatternResult => {
+): IAutoMovieSurfacePatternResult {
   const { pattern }: { pattern: IAutoMovieSurfacePattern } = props;
   const exclusions: IAutoMoviePatternPoint[][] = validatePattern(pattern);
   const regions: IAutoMoviePatternPoint[][] = pattern.zones.map(
@@ -64,10 +62,7 @@ export const generateSurfacePattern: (
       zone: IAutoMovieSurfacePatternZone,
       index: number,
     ): IAutoMoviePatternPoint[] =>
-      canonicalPatternPolygon(
-        zone.region,
-        `pattern zone[${index}] region`,
-      ),
+      canonicalPatternPolygon(zone.region, `pattern zone[${index}] region`),
   );
   const placements: IAutoMoviePatternPlacement[] = [];
   const occurrenceIds: Set<string> = new Set();
@@ -104,7 +99,7 @@ export const generateSurfacePattern: (
     quantities: totalQuantities(pattern, placements, zoneQuantities),
     findings: patternFindings(pattern, placements),
   };
-};
+}
 
 /*
  * Domain constant separating variant draws from every other seeded decision.
@@ -119,30 +114,23 @@ const AREA_EPSILON: number = 1e-12;
 /*
  * Enumerate one zone's lattice and append every surviving piece.
  */
-const layZone: (
+function layZone(
   pattern: IAutoMovieSurfacePattern,
   zone: IAutoMovieSurfacePatternZone,
   region: readonly IAutoMoviePatternPoint[],
   exclusions: readonly IAutoMoviePatternPoint[][],
   placements: IAutoMoviePatternPlacement[],
   occurrenceIds: Set<string>,
-) => void = (
-  pattern: IAutoMovieSurfacePattern,
-  zone: IAutoMovieSurfacePatternZone,
-  region: readonly IAutoMoviePatternPoint[],
-  exclusions: readonly IAutoMoviePatternPoint[][],
-  placements: IAutoMoviePatternPlacement[],
-  occurrenceIds: Set<string>,
-): void => {
+): void {
   const span: IPatternSpan = spanOf(region);
-  const columns: { min: number; max: number } = latticeRange(
+  const columns: ILayZoneColumns = latticeRange(
     span.minU,
     span.maxU,
     zone.origin.u,
     zone.period.u,
     zone.reach.u,
   );
-  const rows: { min: number; max: number } = latticeRange(
+  const rows: ILayZoneRows = latticeRange(
     span.minV,
     span.maxV,
     zone.origin.v,
@@ -216,29 +204,25 @@ const layZone: (
         });
       }
     }
-};
+}
 
 /*
  * Check the declaration's own fields and canonicalize its exclusions.
  */
-const validatePattern: (
+function validatePattern(
   pattern: IAutoMovieSurfacePattern,
-) => IAutoMoviePatternPoint[][] = (
-  pattern: IAutoMovieSurfacePattern,
-): IAutoMoviePatternPoint[][] => {
+): IAutoMoviePatternPoint[][] {
   if (pattern.zones.length === 0)
     throw new Error("a surface pattern needs at least one zone");
   atLeast(pattern.joint, 0, "pattern joint");
   atLeast(pattern.jointTolerance, 0, "pattern joint tolerance");
   atLeast(pattern.adjacency, 0, "pattern adjacency");
   if (pattern.minimumPiece <= 0 || pattern.minimumPiece > 1)
-    throw new Error("pattern minimum piece must be a finite number in (0, 1]");
+    throw new Error("pattern minimum piece must be in (0, 1]");
   if (pattern.grainToleranceDeg !== null)
     atLeast(pattern.grainToleranceDeg, 0, "pattern grain tolerance");
-  if (pattern.seed < 0)
-    throw new Error("pattern seed must be a safe integer >= 0");
-  if (pattern.variants < 1)
-    throw new Error("pattern variants must be a safe integer >= 1");
+  if (pattern.seed < 0) throw new Error("pattern seed must be >= 0");
+  if (pattern.variants < 1) throw new Error("pattern variants must be >= 1");
 
   const zoneIds: Set<string> = new Set();
   pattern.zones.forEach((zone: IAutoMovieSurfacePatternZone): void => {
@@ -272,7 +256,7 @@ const validatePattern: (
           `pattern exclusions "${pattern.exclusions[left]!.id}" and "${pattern.exclusions[right]!.id}" overlap`,
         );
   return exclusions;
-};
+}
 
 /*
  * Judge one generated module and hand back the corners the judgment used.
@@ -281,17 +265,12 @@ const validatePattern: (
  * needs exactly those corners next, so they are returned rather than built a
  * second time in the innermost loop of the whole run.
  */
-const validateCandidate: (
+function validateCandidate(
   zone: IAutoMovieSurfacePatternZone,
   candidate: IAutoMoviePatternCandidate,
   origin: IAutoMoviePatternPoint,
   seen: Set<string>,
-) => IAutoMoviePatternPoint[] = (
-  zone: IAutoMovieSurfacePatternZone,
-  candidate: IAutoMoviePatternCandidate,
-  origin: IAutoMoviePatternPoint,
-  seen: Set<string>,
-): IAutoMoviePatternPoint[] => {
+): IAutoMoviePatternPoint[] {
   if (seen.has(candidate.id))
     throw new Error(
       `pattern zone "${zone.id}" module id "${candidate.id}" must be unique`,
@@ -310,7 +289,7 @@ const validateCandidate: (
         `${label} reaches beyond the declared reach of its cell origin`,
       );
   return corners;
-};
+}
 
 /*
  * The inclusive lattice range whose cells can still touch the region.
@@ -320,37 +299,30 @@ const validateCandidate: (
  * and then divided by the pitch. Widening before dividing is what keeps a
  * module laid across a cell border from being lost at the region's edge.
  */
-const latticeRange: (
+function latticeRange(
   min: number,
   max: number,
   origin: number,
   period: number,
   reach: number,
-) => { min: number; max: number } = (
-  min: number,
-  max: number,
-  origin: number,
-  period: number,
-  reach: number,
-): { min: number; max: number } => {
-  const range: { min: number; max: number } = {
+): ILatticeRangeResult {
+  const range: ILatticeRange = {
     min: Math.floor((min - reach - origin) / period),
     max: Math.ceil((max + reach - origin) / period),
   };
   if (range.min > range.max)
-    throw new Error("pattern lattice bounds must be ordered safe integers");
+    throw new Error("pattern lattice bounds must be ordered");
   return range;
-};
+}
 
 /*
  * A module rectangle's four corners, counter-clockwise, turned in place.
  */
-const moduleCorners: (
+function moduleCorners(
   candidate: IAutoMoviePatternCandidate,
-) => IAutoMoviePatternPoint[] = (
-  candidate: IAutoMoviePatternCandidate,
-): IAutoMoviePatternPoint[] => {
-  const angle: number = candidate.rotationDeg * AutoMovieEngineQuaternion.DEG2RAD;
+): IAutoMoviePatternPoint[] {
+  const angle: number =
+    candidate.rotationDeg * AutoMovieEngineQuaternion.DEG2RAD;
   const cosine: number = Math.cos(angle);
   const sine: number = Math.sin(angle);
   const halfU: number = candidate.size.u / 2;
@@ -366,46 +338,40 @@ const moduleCorners: (
       v: candidate.center.v + corner.u * sine + corner.v * cosine,
     }),
   );
-};
+}
 
 /*
  * The seeded variant index of one occurrence id, in `[0, variants)`.
  */
-const variantOf: (pattern: IAutoMovieSurfacePattern, id: string) => number = (
-  pattern: IAutoMovieSurfacePattern,
-  id: string,
-): number =>
-  Math.min(
+function variantOf(pattern: IAutoMovieSurfacePattern, id: string): number {
+  return Math.min(
     pattern.variants - 1,
     Math.floor(
       seededValue(pattern.seed, hashOf(id), VARIANT_DOMAIN) * pattern.variants,
     ),
   );
+}
 
 /*
  * Fold an occurrence id into a 32-bit integer with FNV-1a.
  */
-const hashOf: (id: string) => number = (id: string): number => {
+function hashOf(id: string): number {
   let hash: number = 0x811c9dc5;
   for (let index: number = 0; index < id.length; ++index) {
     hash = (hash ^ id.charCodeAt(index)) >>> 0;
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return hash;
-};
+}
 
 /*
  * One zone's take-off from its own placements and net region area.
  */
-const summarize: (
+function summarize(
   zone: string,
   placements: readonly IAutoMoviePatternPlacement[],
   netRegionArea: number,
-) => IAutoMoviePatternZoneQuantities = (
-  zone: string,
-  placements: readonly IAutoMoviePatternPlacement[],
-  netRegionArea: number,
-): IAutoMoviePatternZoneQuantities => {
+): IAutoMoviePatternZoneQuantities {
   let coveredArea: number = 0;
   let consumedArea: number = 0;
   let whole: number = 0;
@@ -424,30 +390,25 @@ const summarize: (
     wasteArea: consumedArea - coveredArea,
     netRegionArea,
   };
-};
+}
 
 /*
  * The whole pattern's take-off, summed from its zones.
  */
-const totalQuantities: (
+function totalQuantities(
   pattern: IAutoMovieSurfacePattern,
   placements: readonly IAutoMoviePatternPlacement[],
   zones: readonly IAutoMoviePatternZoneQuantities[],
-) => IAutoMoviePatternQuantities = (
-  pattern: IAutoMovieSurfacePattern,
-  placements: readonly IAutoMoviePatternPlacement[],
-  zones: readonly IAutoMoviePatternZoneQuantities[],
-): IAutoMoviePatternQuantities => {
-  const sum: (
+): IAutoMoviePatternQuantities {
+  function sum(
     read: (zone: IAutoMoviePatternZoneQuantities) => number,
-  ) => number = (
-    read: (zone: IAutoMoviePatternZoneQuantities) => number,
-  ): number =>
-    zones.reduce(
+  ): number {
+    return zones.reduce(
       (total: number, zone: IAutoMoviePatternZoneQuantities): number =>
         total + read(zone),
       0,
     );
+  }
   const coveredArea: number = sum(
     (zone: IAutoMoviePatternZoneQuantities): number => zone.coveredArea,
   );
@@ -472,26 +433,22 @@ const totalQuantities: (
     jointLength: pattern.joint === 0 ? 0 : jointArea / pattern.joint,
     zones: [...zones],
   };
-};
+}
 
 /*
  * The area two convex outlines share, the second canonical.
  */
-const overlapArea: (
+function overlapArea(
   subject: readonly IAutoMoviePatternPoint[],
   clipper: readonly IAutoMoviePatternPoint[],
-) => number = (
-  subject: readonly IAutoMoviePatternPoint[],
-  clipper: readonly IAutoMoviePatternPoint[],
-): number =>
-  patternPolygonArea(clipPatternPolygon(subject, clipper));
+): number {
+  return patternPolygonArea(clipPatternPolygon(subject, clipper));
+}
 
 /*
  * The extent of a non-empty outline on both face-local axes.
  */
-const spanOf: (polygon: readonly IAutoMoviePatternPoint[]) => IPatternSpan = (
-  polygon: readonly IAutoMoviePatternPoint[],
-): IPatternSpan => {
+function spanOf(polygon: readonly IAutoMoviePatternPoint[]): IPatternSpan {
   const span: IPatternSpan = {
     minU: Infinity,
     maxU: -Infinity,
@@ -505,16 +462,11 @@ const spanOf: (polygon: readonly IAutoMoviePatternPoint[]) => IPatternSpan = (
     span.maxV = Math.max(span.maxV, point.v);
   }
   return span;
-};
+}
 
-const atLeast: (value: number, limit: number, label: string) => void = (
-  value: number,
-  limit: number,
-  label: string,
-): void => {
-  if (value < limit)
-    throw new Error(`${label} must be a finite number >= ${limit}`);
-};
+function atLeast(value: number, limit: number, label: string): void {
+  if (value < limit) throw new Error(`${label} must be >= ${limit}`);
+}
 
 /*
  * The inclusive span of a face-local outline on both axes, in metres.
@@ -539,4 +491,24 @@ interface IPatternSpan {
    * Greatest V coordinate.
    */
   maxV: number;
+}
+
+interface ILayZoneColumns {
+  min: number;
+  max: number;
+}
+
+interface ILayZoneRows {
+  min: number;
+  max: number;
+}
+
+interface ILatticeRangeResult {
+  min: number;
+  max: number;
+}
+
+interface ILatticeRange {
+  min: number;
+  max: number;
 }

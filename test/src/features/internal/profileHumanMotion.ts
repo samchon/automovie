@@ -1,7 +1,5 @@
-import type {
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 /**
  * Measure cold planning and fixed-rate pose reads of an already staged test
@@ -33,7 +31,7 @@ export function profileHumanMotion(
   subjects: readonly string[],
   action?: string,
   props: readonly string[] = [],
-): IAutoMovieMotionHumanPerformance {
+): AutoMovieMotionHumanPerformance.IView {
   const selected: readonly string[] =
     process.env.AUTOMOVIE_PROFILE_MOTION?.split(",") ?? [];
   if (
@@ -54,7 +52,7 @@ export function profileHumanMotion(
   let failed: boolean = false;
   const before: IMark = mark();
   try {
-    const film: IAutoMovieMotionHumanPerformance = build();
+    const film: AutoMovieMotionHumanPerformance.IView = build();
     filmDuration = film.duration;
     const segment: IAutoMovieMotionHumanSegment | undefined =
       action === undefined
@@ -74,7 +72,7 @@ export function profileHumanMotion(
       throw new Error("the profiled action has no positive finite span");
 
     displayStart = mark();
-    const show = (seconds: number): void => {
+    function show(seconds: number): void {
       for (const subject of subjects) {
         film.pose(subject, seconds);
         ++poses;
@@ -84,7 +82,7 @@ export function profileHumanMotion(
         ++shownProps;
       }
       ++frames;
-    };
+    }
     for (let i: number = 0; from + i / 30 < end; ++i) show(from + i / 30);
     show(end);
     return film;
@@ -137,7 +135,7 @@ export function profileHumanMotion(
 }
 
 /** Produces the same performance the test uses. */
-type Build = () => IAutoMovieMotionHumanPerformance;
+type Build = () => AutoMovieMotionHumanPerformance.IView;
 
 /** A monotonic wall and CPU reading at one boundary. */
 interface IMark {

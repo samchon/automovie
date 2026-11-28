@@ -1,10 +1,7 @@
-import {
-  HumanIceGlide
-} from "../../../../../packages/motions/src/carrier/internal/HumanIceGlide";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanIceGlide } from "../../../../../packages/motions/src/carrier/internal/HumanIceGlide";
 
 /** A leg of 0.45 m thigh and 0.42 m shank. */
 const LEG = { thigh: 0.45, shank: 0.42 };
@@ -14,10 +11,10 @@ const LEG = { thigh: 0.45, shank: 0.42 };
  *
  * Scenarios:
  *
- * 1. In a two-second glide, admit a 30-degree edge and a step from 0.5 to 1
- *    s, with 0.2 m of offset and 0.05 m of clearance.
- * 2. Change one field at a time to a 120-degree edge, a 3 s end, a 1 m
- *    lateral offset and zero clearance. Each refusal names that field.
+ * 1. In a two-second glide, admit a 30-degree edge and a step from 0.5 to 1 s,
+ *    with 0.2 m of offset and 0.05 m of clearance.
+ * 2. Change one field at a time to a 120-degree edge, a 3 s end, a 1 m lateral
+ *    offset and zero clearance. Each refusal names that field.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify the glide interval, step geometry and individual refusal fields.
  * @evidence contracts/development/testing.md#behavioral-verification The admitted fixture and its four variants cover timing, angle, leg reach and clearance.
@@ -31,16 +28,18 @@ export function test_motions_carrier_human_ice_glide(): void {
     offset: { x: 0.2, z: 0 },
     clearance: 0.05,
   };
-  const refused = (
+  function refused(
     params: Parameters<typeof HumanIceGlide.admit>[0],
-  ): string | undefined => {
+  ): string | undefined {
     try {
       HumanIceGlide.admit(params, LEG);
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal ? error.axis : "error";
+      return error instanceof AutoMovieMotionHumanRefusal
+        ? error.axis
+        : "error";
     }
     return undefined;
-  };
+  }
   TestValidator.equals(
     "the skate",
     [

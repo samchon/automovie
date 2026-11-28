@@ -9,15 +9,10 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanPerformanceTether
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTether";
-
-import {
-  humanTetherCatenary
-} from "../../../../../packages/motions/src/perform/internal/humanTetherCatenary";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceTether } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTether";
+import { humanTetherCatenary } from "../../../../../packages/motions/src/perform/internal/humanTetherCatenary";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -28,7 +23,9 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
 const LINE: number = 1e-12;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /**
  * `HumanPerformanceTether` lays the lines between props: `span` reads a line's
@@ -43,8 +40,8 @@ const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
  *
  * Scenarios:
  *
- * 1. At 0.5 s the line runs taut from the tip to the lure, 2 m long, stretched
- *    1 m; the wind is out its full 3 m, taut and unstretched.
+ * 1. At 0.5 s the line runs taut from the tip to the lure, 2 m long, stretched 1
+ *    m; the wind is out its full 3 m, taut and unstretched.
  * 2. At 2 s the spool has turned 50 degrees: the wind is 2.5 m out; turned past
  *    its length it is out no line, never less.
  * 3. A lure 1 m off hangs a slack line as the catenary of its length.
@@ -91,12 +88,13 @@ export async function test_motions_perform_tether(): Promise<void> {
     ),
     tethers: [line, wind],
   };
-  const lure = (at: IAutoMovieVector3): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop(
+  function lure(at: IAutoMovieVector3): IAutoMovieMotionHumanProp {
+    return AutoMovieMotionHumanObject.prop(
       "lure",
       { affordances: [testAffordance("eye", "handle", P(0, 0, 0))] },
       { at, yaw: 0 },
     );
+  }
   const reeling = [
     {
       start: 1,
@@ -117,16 +115,22 @@ export async function test_motions_perform_tether(): Promise<void> {
   ];
   const self: IAutoMovieMotionHumanPerformanceState =
     await actingPerformanceState([reel, lure(P(0, 1, 3))], reeling);
-  const frame = (prop: string): IAutoMovieRigidTransform =>
-    self.props.get(prop)!.frame;
-  const span = (
+  function frame(prop: string): IAutoMovieRigidTransform {
+    return self.props.get(prop)!.frame;
+  }
+  function span(
     id: string,
     seconds: number,
     within: IAutoMovieMotionHumanPerformanceState = self,
-  ): IAutoMovieMotionHumanTether.ISpan =>
-    HumanPerformanceTether.span(within, "reel", id, seconds, (prop) =>
-      within.props.get(prop)!.frame,
+  ): IAutoMovieMotionHumanTether.ISpan {
+    return HumanPerformanceTether.span(
+      within,
+      "reel",
+      id,
+      seconds,
+      (prop) => within.props.get(prop)!.frame,
     );
+  }
 
   // 1. Taut lines.
   const free = span("line", 0.5);
@@ -181,18 +185,22 @@ export async function test_motions_perform_tether(): Promise<void> {
 
   // 4. Pulls.
   const rest: IAutoMovieRigidTransform = frame("lure");
-  const tethered = (
+  function tethered(
     lines: IAutoMovieMotionHumanPerformanceState.ITethered[],
     within: IAutoMovieMotionHumanPerformanceState = self,
-  ): IAutoMovieMotionHumanPerformanceState => ({
-    ...within,
-    tethered: new Map([["lure", lines]]),
-  });
-  const pulled = (
+  ): IAutoMovieMotionHumanPerformanceState {
+    return {
+      ...within,
+      tethered: new Map([["lure", lines]]),
+    };
+  }
+  function pulled(
     within: IAutoMovieMotionHumanPerformanceState,
     seconds: number,
-  ): IAutoMovieVector3 =>
-    HumanPerformanceTether.pull(within, "lure", seconds, rest, frame).position;
+  ): IAutoMovieVector3 {
+    return HumanPerformanceTether.pull(within, "lure", seconds, rest, frame)
+      .position;
+  }
   const held: IAutoMovieMotionHumanPerformanceState = {
     ...tethered([{ owner: reel, tether: line }]),
     grips: new Map([
@@ -202,8 +210,14 @@ export async function test_motions_perform_tether(): Promise<void> {
   TestValidator.predicate(
     "pulled to the lines",
     near(pulled(tethered([{ owner: reel, tether: line }]), 0.5), P(0, 1, 2)) &&
-      near(pulled(tethered([{ owner: reel, tether: wind }]), 0.5), P(0, 1, 3)) &&
-      near(pulled(tethered([{ owner: reel, tether: wind }]), 2), P(0, 1, 2.5)) &&
+      near(
+        pulled(tethered([{ owner: reel, tether: wind }]), 0.5),
+        P(0, 1, 3),
+      ) &&
+      near(
+        pulled(tethered([{ owner: reel, tether: wind }]), 2),
+        P(0, 1, 2.5),
+      ) &&
       near(pulled(held, 0.5), P(0, 1, 3)) &&
       HumanPerformanceTether.pull(self, "reel", 0.5, frame("reel"), frame) ===
         frame("reel"),
@@ -229,10 +243,7 @@ export async function test_motions_perform_tether(): Promise<void> {
     ...reel,
     tethers: [{ ...line, from: "butt" }],
   };
-  const none = await actingPerformanceState(
-    [dead, lure(P(0, 1, 3))],
-    reeling,
-  );
+  const none = await actingPerformanceState([dead, lure(P(0, 1, 3))], reeling);
   const blind = await actingPerformanceState(
     [pointless, lure(P(0, 1, 3))],
     reeling,
@@ -241,8 +252,7 @@ export async function test_motions_perform_tether(): Promise<void> {
     "refused lines",
     refused(() => span("cast", 0.5), "cast") &&
       refused(
-        () =>
-          HumanPerformanceTether.span(self, "rod", "line", 0.5, frame),
+        () => HumanPerformanceTether.span(self, "rod", "line", 0.5, frame),
         "rod",
       ) &&
       refused(() => span("line", 0.5, blind), "butt") &&

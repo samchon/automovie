@@ -18,9 +18,9 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanBikeTransferData } from "./HumanBikeTransferData";
 import { HumanMountOff } from "./HumanMountOff";
 import { humanBikeTransferLine } from "./humanBikeTransferLine";
-import { HumanBikeTransferData } from "./HumanBikeTransferData";
 
 /*
  * Enter or leave the same stopped bicycle at a race boundary, using the
@@ -90,11 +90,12 @@ function planHumanBikeTransfer(
 
   const bicycle: ReturnType<typeof context.prop> = context.prop(on);
   const stopped: IAutoMovieRigidTransform = bicycle.frame(start);
-  const seat: ReturnType<typeof AutoMovieMotionHumanObject.seat> = AutoMovieMotionHumanObject.seat(
-    { affordances: bicycle.prop.affordances ?? [] },
-    stopped,
-    "saddle",
-  );
+  const seat: ReturnType<typeof AutoMovieMotionHumanObject.seat> =
+    AutoMovieMotionHumanObject.seat(
+      { affordances: bicycle.prop.affordances ?? [] },
+      stopped,
+      "saddle",
+    );
   const pedals: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
   for (const side of HumanBikeTransferData.SIDES) {
     const point: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
@@ -124,8 +125,13 @@ function planHumanBikeTransfer(
         socket.y / seated.popliteal(body),
       );
 
-  for (let index: number = 1; index <= HumanBikeTransferData.INTERVALS; ++index) {
-    const film: number = start + (plan.duration * index) / HumanBikeTransferData.INTERVALS;
+  for (
+    let index: number = 1;
+    index <= HumanBikeTransferData.INTERVALS;
+    ++index
+  ) {
+    const film: number =
+      start + (plan.duration * index) / HumanBikeTransferData.INTERVALS;
     const frame: IAutoMovieRigidTransform = bicycle.frame(film);
     const now: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
     for (const side of HumanBikeTransferData.SIDES) {
@@ -160,16 +166,17 @@ function planHumanBikeTransfer(
    * Whether an entire displayed sole is on the floor on the required side of
    * the line.
    */
-  const qualifies = (
+  function qualifies(
     side: AutoMovieHumanSide,
     bone: IAutoMovieResolvedBone,
-  ): boolean =>
-    beyond(
+  ): boolean {
+    return beyond(
       HumanFoot.sole(body, side, {
         ankle: bone.worldPosition,
         rotation: bone.worldRotation,
       }),
     );
+  }
   const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(body, entry.pose);
   const plants: number[] = [];

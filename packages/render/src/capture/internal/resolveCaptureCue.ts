@@ -38,15 +38,10 @@ export function resolveCaptureCue(
     );
   }
   const selected: IAutoMoviePlaybackEvent = candidates[0]!;
+  // The played clock must land on the subject, and the copied source time
+  // must be the event the shot authored.
   if (
-    !Number.isSafeInteger(selected.entry) ||
-    selected.entry < 0 ||
-    !Number.isFinite(selected.shotTime) ||
-    selected.shotTime < 0 ||
     selected.time !== selected.shotTime ||
-    !Number.isFinite(subject.durationSeconds) ||
-    subject.durationSeconds <= 0 ||
-    !Number.isFinite(selected.globalTime) ||
     selected.globalTime < 0 ||
     selected.globalTime > subject.durationSeconds
   )

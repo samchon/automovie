@@ -3,18 +3,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
 
 /**
- * Specifies authored timings, support goals and samples for a
- * sternal-rest cycle.
+ * Specifies authored timings, support goals and samples for a sternal-rest
+ * cycle.
  */
 export namespace AutoMovieArchetypeQuadrupedRestPlan {
   /**
-   * Movement interval within one transition, with 0 ≤ start share < end
-   * share ≤ 1.
+   * Movement interval within one transition, with 0 ≤ start share < end share ≤
+   * 1.
    */
   export interface IWindow {
     /** Normalized share where motion begins. */
@@ -24,16 +24,12 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     readonly endShare: number;
   }
 
-  /**
-   * Authored directions of the third and fourth bars in a folded limb chain.
-   */
+  /** Authored directions of the third and fourth bars in a folded limb chain. */
   export interface IFoldedDirections {
     /** Third bar angle from down toward `+Z`, in degrees from −180 to 180. */
     readonly thirdDegrees: number;
 
-    /**
-     * Downward terminal bar angle toward `+Z`, strictly between −90° and 90°.
-     */
+    /** Downward terminal bar angle toward `+Z`, strictly between −90° and 90°. */
     readonly fourthDegrees: number;
   }
 
@@ -71,9 +67,7 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     /** Resting tail direction from down toward `+Z`, −180° through 180°. */
     tailDirection: number;
 
-    /**
-     * Third and fourth bar directions shared by each fore or hind limb pair.
-     */
+    /** Third and fourth bar directions shared by each fore or hind limb pair. */
     folded: Readonly<Record<"fore" | "hind", IFoldedDirections>>;
 
     /**
@@ -82,9 +76,7 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
      */
     windows: Readonly<Record<"body" | "fore" | "hind", IWindow>>;
 
-    /**
-     * Explicit carrier bone for every non-bone part, including ears and tack.
-     */
+    /** Explicit carrier bone for every non-bone part, including ears and tack. */
     parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
 
     /** Explicit carrier bone for each source contact ID. */
@@ -94,8 +86,8 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
   /**
    * Describes one independently evaluated moment of the supported pose.
    *
-   * Read the posed model and local joint angles alongside its floor and
-   * foot geometry at the requested time.
+   * Read the posed model and local joint angles alongside its floor and foot
+   * geometry at the requested time.
    */
   export interface ISample<Id extends string, Dimension extends string> {
     /** Identifies this pose as the `sternal` rest law. */
@@ -126,8 +118,8 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     bellySupported: boolean;
 
     /**
-     * Clock label `lowering`, `resting`, `rising` or `standing`. Boundaries
-     * use the later label.
+     * Clock label `lowering`, `resting`, `rising` or `standing`. Boundaries use
+     * the later label.
      */
     phase: "lowering" | "resting" | "rising" | "standing";
   }
@@ -146,21 +138,25 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
      * Seconds of first belly support, start of rise, end of belly support and
      * completion of the standing posture.
      */
-    readonly events: Readonly<{
-      bellyOn: number;
-      riseStart: number;
-      bellyOff: number;
-      standing: number;
-    }>;
+    readonly events: Readonly<IClipEvents>;
 
     /**
      * Evaluates the supported pose at a time within the clip.
      *
-     * @param seconds Time in seconds from the cycle's start, including both ends.
+     * @param seconds Time in seconds from the cycle's start, including both
+     *   ends.
      * @returns A new pose sample and its support measurements.
-     * @throws {RangeError} For an out-of-range time, unattainable foot goals
-     *   or below-floor geometry.
+     * @throws {RangeError} For an out-of-range time, unattainable foot goals or
+     *   below-floor geometry.
      */
     sample(seconds: number): ISample<Id, Dimension>;
+  }
+
+  /** The `events` of `IClip`. */
+  export interface IClipEvents {
+    bellyOn: number;
+    riseStart: number;
+    bellyOff: number;
+    standing: number;
   }
 }

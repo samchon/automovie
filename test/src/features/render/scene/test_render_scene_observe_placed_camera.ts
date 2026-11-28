@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
-  type IAutoMovieRenderDrawScene,
   AutoMovieRenderInspectionCamera,
+  type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
@@ -51,14 +51,13 @@ export function test_render_scene_observe_placed_camera(): void {
   type IPacket = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** Source requirements active in the sample. */
-  type ITargets = Parameters<typeof AutoMovieRenderInspectionCamera.observePlaced>[0]["targets"];
-  const observe: (
+  type ITargets = Parameters<
+    typeof AutoMovieRenderInspectionCamera.observePlaced
+  >[0]["targets"];
+  function observe(
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
     targets: ITargets,
-  ) => IPacket = (
-    mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
-    targets: ITargets,
-  ): IPacket => {
+  ): IPacket {
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
     return AutoMovieRenderInspectionCamera.observePlaced({
@@ -72,20 +71,21 @@ export function test_render_scene_observe_placed_camera(): void {
       },
       targets,
     });
-  };
-  const status: (packet: IPacket, check: string) => string | undefined = (
-    packet: IPacket,
-    check: string,
-  ): string | undefined =>
-    packet.coverage.find(
-      (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
-        row.check === check,
-    )?.status;
-  const codes: (packet: IPacket) => string[] = (packet: IPacket): string[] =>
-    packet.findings.map(
+  }
+  function status(packet: IPacket, check: string): string | undefined {
+    const row: IAutoMovieInspectionDiagnostics.ICoverage | undefined =
+      packet.coverage.find(
+        (candidate: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
+          candidate.check === check,
+      );
+    return row === undefined ? undefined : row.success ? "checked" : row.type;
+  }
+  function codes(packet: IPacket): string[] {
+    return packet.findings.map(
       (finding: IAutoMovieInspectionDiagnostics.IFinding): string =>
         `${finding.code}:${finding.confidence}`,
     );
+  }
 
   // 1. A dense subject cut by the near plane.
   const denseGeometry: THREE.SphereGeometry = new THREE.SphereGeometry(
@@ -209,7 +209,9 @@ export function test_render_scene_observe_placed_camera(): void {
   TestValidator.equals(
     "unbounded subject is unsupported in every host",
     modes.map(
-      (mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"]): string | undefined =>
+      (
+        mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
+      ): string | undefined =>
         status(
           observe(mode, [{ path: "hidden", target: hidden }]),
           "camera-framing",

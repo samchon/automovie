@@ -100,7 +100,7 @@ export namespace kick {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
   ): IAutoMovieMotionHumanKick.IPlan {
     const p: IAutoMovieMotionHumanKick.IParams = context.params;
-    if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
+    if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
       throw new Error("A feint shows a share of the delivery in (0, 1)");
 
     // A redirect continues its source's clock: the kick's own time zero is
@@ -127,8 +127,9 @@ export namespace kick {
     const t0: number = source?.start ?? context.start;
     const offset: number = context.start - t0;
     const duration: number = timing.duration - offset;
-    const share = (seconds: number): number =>
-      Math.min(1, Math.max(0, (seconds - offset) / duration));
+    function share(seconds: number): number {
+      return Math.min(1, Math.max(0, (seconds - offset) / duration));
+    }
     const events: IAutoMovieMotionEvent[] = [
       ...(timing.prep >= offset
         ? [{ name: "launch", share: share(timing.prep) }]
@@ -224,10 +225,12 @@ export namespace kick {
             StrikingWeapon.axis(chain, event.weapon, at),
         }),
     );
-    const carried = (
+    function carried(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-    ): IAutoMovieMotionHumanPosture => stops.carry(posture, limb, t0 + seconds);
+    ): IAutoMovieMotionHumanPosture {
+      return stops.carry(posture, limb, t0 + seconds);
+    }
 
     // The geometry the plan solved when it was prepared, on what the kick
     // fixed at its launch (`KickLaunch`, its way cleared of the person
@@ -251,7 +254,9 @@ export namespace kick {
         },
         (): Error => strikingReadBack("kick", context.subject),
       );
-    const geometry = (): IAutoMovieMotionHumanKickGeometry => shape.read();
+    function geometry(): IAutoMovieMotionHumanKickGeometry {
+      return shape.read();
+    }
     return {
       duration,
       events,
@@ -336,11 +341,7 @@ export namespace kick {
 
     // Only a cut before the source's chamber key is a redirect: the cancel
     // table admits no other kick-to-kick cut.
-    if (
-      from === undefined ||
-      from.family !== "kick" ||
-      !(from.share < 1 - 1e-9)
-    )
+    if (from === undefined || from.family !== "kick" || from.share >= 1 - 1e-9)
       return undefined;
 
     // A kick's plan offers its geometry, spread copies included, so its

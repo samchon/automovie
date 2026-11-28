@@ -48,9 +48,9 @@ export function cofactorJacobian(
     representable(representable(a.x * bc.x) + representable(a.y * bc.y)) +
       representable(a.z * bc.z),
   );
-  if (!(determinant > 0))
+  if (determinant <= 0)
     throw new Error(
-      "Mesh deformation must remain finite and preserve local surface orientation.",
+      "Mesh deformation must not overflow and must preserve local surface orientation.",
     );
   return {
     determinant,
@@ -64,7 +64,7 @@ export function cofactorJacobian(
 function representable(result: number): number {
   if (overflowsBinary64(result))
     throw new Error(
-      "Mesh deformation must remain finite and preserve local surface orientation.",
+      "Mesh deformation must not overflow and must preserve local surface orientation.",
     );
   return result;
 }

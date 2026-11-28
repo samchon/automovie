@@ -46,7 +46,7 @@ function index(value: unknown): value is number {
  * An explicitly requested film second.
  */
 function second(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+  return typeof value === "number" && value >= 0;
 }
 
 /*
@@ -112,9 +112,10 @@ function observed(
 function cut(value: unknown): value is IAutoMovieCliReviewObservation["cut"] {
   return (
     record(value) &&
-    (value.state === "resolved"
+    (value.success === true
       ? index(value.entry) && text(value.shot)
-      : (value.state === "ambiguous" || value.state === "unavailable") &&
+      : value.success === false &&
+        (value.type === "ambiguous" || value.type === "unavailable") &&
         text(value.reason))
   );
 }
@@ -135,10 +136,9 @@ function admitted(
     !(value.previous === null || text(value.previous)) ||
     !record(value.requested) ||
     !second(value.requested.from) ||
-    !(
-      value.requested.to === null ||
-      (second(value.requested.to) && value.requested.to > value.requested.from)
-    ) ||
+    (value.requested.to !== null &&
+      (!second(value.requested.to) ||
+        value.requested.to <= value.requested.from)) ||
     !cut(value.cut)
   )
     return false;
@@ -156,7 +156,9 @@ function admitted(
   )
     return false;
   return value.observed === null
-    ? text(value.unavailable) && value.cut.state === "unavailable"
+    ? text(value.unavailable) &&
+        !value.cut.success &&
+        value.cut.type === "unavailable"
     : value.unavailable === null &&
         observed(value.observed, value.requested.from, value.requested.to);
 }

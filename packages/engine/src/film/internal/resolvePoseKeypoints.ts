@@ -74,14 +74,13 @@ export function resolvePoseKeypoints(
   for (const bone of joints) {
     const rig: IAutoMovieVector3 | undefined = rigByBone.get(bone);
     if (rig === undefined) continue;
-    const projected: { ndcX: number; ndcY: number; depth: number } =
-      projectToNdc(
-        lens,
-        AutoMovieEngineMatrix4.transformPoint(world, rig),
-        halfY,
-        aspect,
-        props.crop,
-      );
+    const projected: IResolvePoseKeypointsProjected = projectToNdc(
+      lens,
+      AutoMovieEngineMatrix4.transformPoint(world, rig),
+      halfY,
+      aspect,
+      props.crop,
+    );
     keypoints.push({
       bone,
       x: (projected.ndcX + 1) / 2,
@@ -100,3 +99,9 @@ export function resolvePoseKeypoints(
  * Assumed render aspect (width / height); the scene camera carries none.
  */
 const DEFAULT_ASPECT: number = 16 / 9;
+
+interface IResolvePoseKeypointsProjected {
+  ndcX: number;
+  ndcY: number;
+  depth: number;
+}

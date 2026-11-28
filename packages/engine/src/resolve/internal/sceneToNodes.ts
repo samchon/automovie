@@ -116,16 +116,12 @@ export function sceneToNodes(
  * the skeleton lowering), and every other node field (kind, transform, payload
  * refs) carries verbatim (`forgeProp` already gated well-formedness).
  */
-const lowerArticulationNodes: (
+function lowerArticulationNodes(
   articulation: IAutoMoviePropArticulation,
   prefix: string,
   rootParent: string,
-) => IAutoMovieNode[] = (
-  articulation: IAutoMoviePropArticulation,
-  prefix: string,
-  rootParent: string,
-): IAutoMovieNode[] =>
-  articulation.nodes.map(
+): IAutoMovieNode[] {
+  return articulation.nodes.map(
     (
       node: IAutoMovieNode,
     ): {
@@ -144,3 +140,4 @@ const lowerArticulationNodes: (
       parent: node.parent === null ? rootParent : `${prefix}${node.parent}`,
     }),
   );
+}

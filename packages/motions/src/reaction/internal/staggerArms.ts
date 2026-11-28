@@ -45,7 +45,7 @@ export function staggerArms(
     right: AutoMovieMotionHumanArm.angles(entry.pose, "right"),
   };
   const onset: number = motionHumanTiming.seconds(staggerBounds.ONSET);
-  const raised: (seconds: number) => number = (seconds: number): number => {
+  function raised(seconds: number): number {
     const end: number = recovery.steps.at(-1)!.land;
     const rise: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, Math.max(0, (seconds - onset) / (swing - onset))),
@@ -54,7 +54,7 @@ export function staggerArms(
       Math.min(1, Math.max(0, (seconds - end) / (duration - end))),
     );
     return staggerBounds.ABDUCTION * Math.max(0, rise - fall);
-  };
+  }
   return {
     channels: ["leftArm", "rightArm"],
     from: 0,
@@ -68,20 +68,21 @@ export function staggerArms(
         carried();
       const letOut: readonly number[] =
         series === undefined ? [0, 0] : series(seconds);
-      const out = (side: AutoMovieHumanSide): number =>
-        letOut[side === "left" ? 0 : 1]!;
-      const abducted: (
+      function out(side: AutoMovieHumanSide): number {
+        return letOut[side === "left" ? 0 : 1]!;
+      }
+      function abducted(
         side: AutoMovieHumanSide,
-      ) => IAutoMovieMotionHumanArmAngles.IAngles = (
-        side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanArmAngles.IAngles => ({
-        ...held[side],
-        upper: [
-          held[side].upper[0],
-          held[side].upper[1] + more + out(side),
-          held[side].upper[2],
-        ],
-      });
+      ): IAutoMovieMotionHumanArmAngles.IAngles {
+        return {
+          ...held[side],
+          upper: [
+            held[side].upper[0],
+            held[side].upper[1] + more + out(side),
+            held[side].upper[2],
+          ],
+        };
+      }
       return AutoMovieMotionHumanArm.carry(
         body,
         posture,

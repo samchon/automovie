@@ -10,8 +10,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEnginePhysicalPlayback.encode`, `decode` and `at` read every body's every
- * segment back as the live cache reads it, at any seek order.
+ * `AutoMovieEnginePhysicalPlayback.encode`, `decode` and `at` read every body's
+ * every segment back as the live cache reads it, at any seek order.
  *
  * Fixture: a cache at 4 Hz over 0.5 s of two bodies that carry the same two
  * bone names, every field of every segment in every frame a distinct value
@@ -32,12 +32,17 @@ export async function test_engine_physics_physical_playback(): Promise<void> {
   const duration: number = 0.5;
   const bodies: string[] = ["first", "second"];
   const bones: string[] = ["trunk", "limb"];
-  const state = (seed: number): IAutoMoviePhysicalSegmentState => ({
-    position: { x: seed, y: seed + 0.25, z: seed + 0.5 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, seed),
-    velocity: { x: -seed, y: -seed - 0.25, z: -seed - 0.5 },
-    angularVelocity: { x: seed / 7, y: seed / 11, z: seed / 13 },
-  });
+  function state(seed: number): IAutoMoviePhysicalSegmentState {
+    return {
+      position: { x: seed, y: seed + 0.25, z: seed + 0.5 },
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        seed,
+      ),
+      velocity: { x: -seed, y: -seed - 0.25, z: -seed - 0.5 },
+      angularVelocity: { x: seed / 7, y: seed / 11, z: seed / 13 },
+    };
+  }
   const cache: AutoMovieEnginePhysicsCache = new AutoMovieEnginePhysicsCache(
     `sha256:${"a".repeat(64)}`,
     rate,

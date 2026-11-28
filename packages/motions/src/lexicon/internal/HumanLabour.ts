@@ -5,14 +5,14 @@ import type {
 
 import { carry } from "../../carrying/internal/carry";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_LABOUR_HAMMER } from "../../next/presets/HUMAN_LABOUR_HAMMER";
-import { HUMAN_LABOUR_HAUL } from "../../next/presets/HUMAN_LABOUR_HAUL";
-import { HUMAN_LABOUR_SCRUB } from "../../next/presets/HUMAN_LABOUR_SCRUB";
 import { holdInfant } from "../../tasks/internal/holdInfant";
 import { longTool } from "../../tasks/internal/longTool";
 import { useTool } from "../../tasks/internal/useTool";
 import { wipe } from "../../tasks/internal/wipe";
 import { throwObject } from "../../throwing/internal/throwObject";
+import { HUMAN_LABOUR_HAMMER } from "../presets/HUMAN_LABOUR_HAMMER";
+import { HUMAN_LABOUR_HAUL } from "../presets/HUMAN_LABOUR_HAUL";
+import { HUMAN_LABOUR_SCRUB } from "../presets/HUMAN_LABOUR_SCRUB";
 
 /*
  * Work with the hands and with loads, each a row of a shipped action; the

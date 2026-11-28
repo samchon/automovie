@@ -1,16 +1,10 @@
-import { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
-
-
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 import "../constants/SIEGE_BANDS";
 import { SiegeArm } from "./SiegeArm";
+import { SiegeEngineRecipe } from "./SiegeEngineRecipe";
 
 /*
  * A siege engine that throws a stone: a counterweight trebuchet, its arm swung
@@ -52,17 +46,12 @@ export function createSiegeEngine(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension>(
       "siegeEngine",
-      AutoMovieArchetypeSiegeEngine.UNITS,
+      SiegeEngineRecipe.UNITS,
       seed,
       params,
     );
-  const kind: AutoMovieArchetypeSiegeEngine.Kind = ArchetypeDraw.choice(
-    "siegeEngine",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeSiegeEngine.KINDS,
-  );
-  draw.dimensions(AutoMovieArchetypeSiegeEngine.BANDS[kind], AutoMovieArchetypeSiegeEngine.BANDS);
+  const kind: AutoMovieArchetypeSiegeEngine.Kind = params.kind;
+  draw.dimensions(SiegeEngineRecipe.BANDS[kind], SiegeEngineRecipe.BANDS);
   // The arm's rise past level: released from its cocked travel it swings through its rest, the long end straight up, and as far again, energy being kept.
   draw.derive("reach", 2 * SiegeArm.REST + draw.values.cocked!);
   const d: Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>> = {

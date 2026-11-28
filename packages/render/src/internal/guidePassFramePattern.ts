@@ -9,12 +9,10 @@ import { passExtension } from "../guidePassesInternal/internal/passExtension";
  *
  * `ext` and `pad` must equal those the frames were named with.
  */
-export const guidePassFramePattern: (
-  pass: AutoMovieGuidePass,
-  ext?: string,
-  pad?: number,
-) => string = (
+export function guidePassFramePattern(
   pass: AutoMovieGuidePass,
   ext: string = "png",
   pad: number = 5,
-): string => framePattern(passExtension(pass, ext), pad);
+): string {
+  return framePattern(passExtension(pass, ext), pad);
+}

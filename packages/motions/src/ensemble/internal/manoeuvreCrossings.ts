@@ -46,10 +46,7 @@ export function manoeuvreCrossings(
         p.station.formation,
         HumanFormation.prepare(p.station.formation),
       );
-  const where: (i: number, t: number) => IAutoMovieVector3 = (
-    i: number,
-    t: number,
-  ): IAutoMovieVector3 => {
+  function where(i: number, t: number): IAutoMovieVector3 {
     const p: IAutoMovieMotionHumanManoeuvre.IPart = parts[i]!;
     if (p.station !== undefined)
       return stations.get(p.station.formation)!.slot(p.station.slot, at + t).at;
@@ -65,7 +62,7 @@ export function manoeuvreCrossings(
       y: 0,
       z: p.via[k]!.z + (p.via[k + 1]!.z - p.via[k]!.z) * u,
     };
-  };
+  }
   const end: number = Math.max(
     0,
     ...parts.map(

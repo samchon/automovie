@@ -21,7 +21,7 @@ export function measureLipSyncLag(
   props: IAutoMovieMeasureLipSyncLag.IProps,
 ): IAutoMovieMeasureLipSyncLag.IResult {
   const length: number = props.mouth.length;
-  if (props.level.length !== length || !(props.fps > 0))
+  if (props.level.length !== length || props.fps <= 0)
     throw new Error(
       `A lip-sync measurement needs mouth and level series of one length and a positive rate, not ${length} and ${props.level.length} frames at ${props.fps} fps.`,
     );
@@ -35,8 +35,10 @@ export function measureLipSyncLag(
       verdict: "inconclusive",
     };
 
-  const reach: number = Math.ceil(AutoMovieEngineLipSync.windowSeconds * props.fps);
-  let best: { lag: number; correlation: number } = {
+  const reach: number = Math.ceil(
+    AutoMovieEngineLipSync.windowSeconds * props.fps,
+  );
+  let best: IMeasureLipSyncLagBest = {
     lag: 0,
     correlation: -Infinity,
   };
@@ -73,11 +75,9 @@ export function measureLipSyncLag(
 
 /*
  * Standardize a series to zero mean and unit variance, or return null for a
- * constant one; a non-finite value throws.
+ * constant one.
  */
-const standardize: (series: ArrayLike<number>) => Float64Array | null = (
-  series: ArrayLike<number>,
-): Float64Array | null => {
+function standardize(series: ArrayLike<number>): Float64Array | null {
   const length: number = series.length;
   let mean: number = 0;
   for (let index: number = 0; index < length; ++index) {
@@ -86,10 +86,15 @@ const standardize: (series: ArrayLike<number>) => Float64Array | null = (
   let variance: number = 0;
   for (let index: number = 0; index < length; ++index)
     variance += (series[index]! - mean) ** 2 / length;
-  if (!(variance > 1e-24)) return null;
+  if (variance <= 1e-24) return null;
   const deviation: number = Math.sqrt(variance);
   return Float64Array.from(
     { length },
     (_: unknown, index: number): number => (series[index]! - mean) / deviation,
   );
-};
+}
+
+interface IMeasureLipSyncLagBest {
+  lag: number;
+  correlation: number;
+}

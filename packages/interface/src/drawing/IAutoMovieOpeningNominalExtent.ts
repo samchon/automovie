@@ -17,7 +17,10 @@ export namespace IAutoMovieOpeningNominalExtent {
    * environment; lookup/geometry and numerical premises are not certified by a
    * non-null result.
    */
-  export type IResult = {
+  export type IResult = IResultValue | null;
+
+  /** The `IResult`. */
+  export interface IResultValue {
     /**
      * Profile uses the opening's own face-local void hull; fill uses placed
      * filling-element triangles only when no profile exists.
@@ -35,5 +38,5 @@ export namespace IAutoMovieOpeningNominalExtent {
      * fill.
      */
     height: number;
-  } | null;
+  }
 }

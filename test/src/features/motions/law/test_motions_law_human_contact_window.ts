@@ -3,11 +3,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  HumanContactWindow
-} from "../../../../../packages/motions/src/law/internal/HumanContactWindow";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanContactWindow } from "../../../../../packages/motions/src/law/internal/HumanContactWindow";
+import { personContactSupport } from "../../../../../packages/motions/src/law/internal/personContactSupport";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -24,20 +23,46 @@ const ROUNDING: number = 64 * Number.EPSILON * 2;
  *
  * Scenarios:
  *
- * 1. Track a slow left toe below the movement threshold. Lock its horizontal
- *    point and shift to the supplied floor, leave the undeclared right foot
- *    free and preserve the hand grip interval.
- * 2. Leave a faster toe without a bearing interval. Admit four frames and
- *    read the translated stationary path across the whole span. Refuse a
- *    shorter path before reading toes.
- * 3. Interpolate offsets for world limb goals while keeping bone-framed goals
- *    at their local coordinates.
+ * 1. Track a slow left toe below the movement threshold. Lock its horizontal point
+ *    and shift to the supplied floor, leave the undeclared right foot free and
+ *    preserve the hand grip interval.
+ * 2. Leave a faster toe without a bearing interval. Admit four frames and read the
+ *    translated stationary path across the whole span. Refuse a shorter path
+ *    before reading toes.
+ * 3. Interpolate offsets for world limb goals while keeping bone-framed goals at
+ *    their local coordinates.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify detection speed, floor frame, minimum sampling length and kept local goals.
  * @evidence contracts/development/testing.md#behavioral-verification The contact lock implementation receives deterministic toe readers and typed authored contact windows.
  * @evidence contracts/development/testing.md#independent-expectations The 0.149 m/s fixture gives a known per-frame shift. Literal floor height, offsets and hand timing supply the other expectations.
  */
 export function test_motions_law_human_contact_window(): void {
+  const savedBone: IAutoMovieMotionHumanContactWindow.PersonSupport = {
+    kind: "person",
+    subject: "partner",
+    bone: "rightHand",
+  };
+  const savedRegion: IAutoMovieMotionHumanContactWindow.PersonSupport = {
+    kind: "person",
+    subject: "partner",
+    region: "sternum",
+  };
+  TestValidator.equals(
+    "a saved bone keeps its supporter and skeletal destination",
+    personContactSupport(savedBone),
+    { ...savedBone, type: "bone" },
+  );
+  TestValidator.equals(
+    "a saved surface keeps its supporter and surface region",
+    personContactSupport(savedRegion),
+    { ...savedRegion, type: "region" },
+  );
+  TestValidator.equals(
+    "a named surface follows the same destination",
+    personContactSupport({ ...savedRegion, type: "region" }),
+    personContactSupport(savedRegion),
+  );
+
   const hand: IAutoMovieMotionHumanContactWindow = {
     part: "rightHand",
     kind: "grip",

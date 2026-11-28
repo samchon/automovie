@@ -8,13 +8,13 @@ import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
  *
  * Each face has its own chart and retained-region predicate. Boundaries may
  * come from trim cycles or original adjacent profile pieces; open boundaries
- * have no neighbor. The trace (`AutoMovieEngineSolidIntersection`) solves on one face
- * and, where its host point leaves the face's kept region, continues on the
- * neighbour from the mapped point; the host rail (`AutoMovieEngineSolidRail`) does
- * the same where its offset leaves its face. A single surface is the atlas of
- * one face whose region is all of its chart
- * (`AutoMovieEngineSolidIntersection.atlas`). Face indices must be valid for the
- * producing atlas. The interface adds no common index guard or exception
+ * have no neighbor. The trace (`AutoMovieEngineSolidIntersection`) solves on
+ * one face and, where its host point leaves the face's kept region, continues
+ * on the neighbour from the mapped point; the host rail
+ * (`AutoMovieEngineSolidRail`) does the same where its offset leaves its face.
+ * A single surface is the atlas of one face whose region is all of its chart
+ * (`AutoMovieEngineSolidIntersection.atlas`). Face indices must be valid for
+ * the producing atlas. The interface adds no common index guard or exception
  * translation; callback failures propagate to the consuming operator's own
  * policy.
  */
@@ -60,7 +60,13 @@ export interface IAutoMovieSolidAtlas {
     face: number,
     u: number,
     v: number,
-  ): {
+  ): IAutoMovieSolidAtlas.IAcrossResult | null;
+}
+
+/** Named shapes of `IAutoMovieSolidAtlas`. */
+export namespace IAutoMovieSolidAtlas {
+  /** The result of `IAutoMovieSolidAtlas.across`. */
+  export interface IAcrossResult {
     /** Neighbor index in this same atlas's faces array. */
     face: number;
 
@@ -72,5 +78,5 @@ export interface IAutoMovieSolidAtlas {
      * preserving the producer's periodic branch.
      */
     v: number;
-  } | null;
+  }
 }

@@ -11,3 +11,4 @@ Preparation checks exact alias addresses and groups shared edge and vertex incid
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Source incidence and boundary records are built once. Each query checks provided slab candidates and visits boundary contacts and components within that slice. Query scratch belongs to the call. The synchronous closure holds its prepared source and incidence until the caller releases it.
+

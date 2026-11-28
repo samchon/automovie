@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryMapElimination,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointPreparation,
+  IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
 /*
@@ -57,9 +58,7 @@ export function prepareRecoveryMapJointBlocks(
         block.pointRows[row]!.length !== 3 ||
         block.cameraRows[row]!.length !== cameraWidth
       )
-        throw new Error(
-          "camera-map: finite point/camera Jacobian blocks required",
-        );
+        throw new Error("camera-map: point/camera Jacobian blocks required");
       for (let column: number = 0; column < 3; column++)
         scales[column] = Math.hypot(
           scales[column]!,
@@ -71,13 +70,13 @@ export function prepareRecoveryMapJointBlocks(
           block.cameraRows[row]![column]!,
         );
     }
-    if (scales.some((value: number): boolean => !(value > 0)))
+    if (scales.some((value: number): boolean => value <= 0))
       throw new Error("camera-map: unresolved landmark direction");
     const pointRows: number[][] = block.pointRows.map(
       (row: number[]): number[] =>
         row.map((value: number, at: number): number => value / scales[at]!),
     );
-    const factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+    const factors: IAutoMovieSingularDecomposition =
       AutoMovieEngineMath.decomposeSingularMatrix(pointRows, {
         maxEntries: budget.maxLinearEntries,
         maxSweeps: budget.maxSingularSweeps,
@@ -85,7 +84,7 @@ export function prepareRecoveryMapJointBlocks(
       });
     const ratio: number =
       factors.singularValues[2]! / factors.singularValues[0]!;
-    if (!(ratio >= minimumRatio))
+    if (ratio < minimumRatio)
       throw new Error("camera-map: rank-degenerate landmark block");
     minimumPointDesignRatio = Math.min(minimumPointDesignRatio, ratio);
     if (measureGradient) {
@@ -103,7 +102,7 @@ export function prepareRecoveryMapJointBlocks(
     }
     pointScales.push(scales);
   }
-  if (cameraScales.some((value: number): boolean => !(value > 0)))
+  if (cameraScales.some((value: number): boolean => value <= 0))
     throw new Error("camera-map: unresolved joint camera direction");
   if (measureGradient) {
     for (let column: number = 0; column < cameraWidth; column++) {
@@ -116,13 +115,9 @@ export function prepareRecoveryMapJointBlocks(
       gradient = Math.max(gradient, Math.abs(component));
     }
   }
-  const eliminate: (amount: number) => IAutoMovieRecoveryMapElimination = (
-    amount: number,
-  ): IAutoMovieRecoveryMapElimination => {
-    if (!(amount >= 0))
-      throw new Error(
-        "camera-map: admitted finite elimination damping required",
-      );
+  function eliminate(amount: number): IAutoMovieRecoveryMapElimination {
+    if (amount < 0)
+      throw new Error("camera-map: admitted elimination damping required");
     const reduced: number[][] = [],
       right: number[] = [],
       triangular: number[][][] = [];
@@ -183,7 +178,7 @@ export function prepareRecoveryMapJointBlocks(
         right.push(0);
       }
     return { rows: reduced, right, triangular };
-  };
+  }
   return {
     cameraWidth,
     cameraScales,

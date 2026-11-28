@@ -51,14 +51,15 @@ export namespace AutoMovieMotionHumanTouchContacts {
           "a rest names the other hand's arm, but the touch moves one hand",
         fix: "give the other hand its region with `other`, or rest the leading arm",
       });
-    const mirror = (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone =>
-      first === "right"
+    function mirror(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone {
+      return first === "right"
         ? bone
         : bone.startsWith("left")
           ? (`right${bone.slice(4)}` as AutoMovieHumanoidBone)
           : bone.startsWith("right")
             ? (`left${bone.slice(5)}` as AutoMovieHumanoidBone)
             : bone;
+    }
     return (
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanTouchContacts.IRest[] =>

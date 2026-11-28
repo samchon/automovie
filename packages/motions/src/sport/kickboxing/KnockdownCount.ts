@@ -34,7 +34,7 @@ export namespace KnockdownCount {
    * When the number is not one to ten.
    */
   export function number(start: number, number: number): number {
-    if (!(number >= 1 && number <= TEN))
+    if (number < 1 || number > TEN)
       throw new Error(`A count number is one to ten: ${number}`);
     return start + number;
   }
@@ -61,9 +61,9 @@ export namespace KnockdownCount {
       "neutralB",
       margin,
     );
-    const d: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => Math.hypot(p.x - fallen.x, p.z - fallen.z);
+    function d(p: IAutoMovieVector3): number {
+      return Math.hypot(p.x - fallen.x, p.z - fallen.z);
+    }
     return d(a) >= d(b) ? a : b;
   }
 }

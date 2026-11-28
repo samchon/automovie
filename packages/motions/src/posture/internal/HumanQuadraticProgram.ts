@@ -107,7 +107,7 @@ export namespace HumanQuadraticProgram {
    * Prepare one fixed numeric convexification for solves with other intervals.
    * The model snapshots P, q and all ordered row coefficients; changing them
    * requires a new model, while each solve receives its current row bounds.
-   * Parameter problem: Finite convex banded data, unchanged while preparation
+   * Parameter problem: Convex banded data, unchanged while preparation
    * admits and snapshots it.
    * Returns: A model owning preparation, exact factors and reusable scratch.
    * For the same malformed data or scaling failures as
@@ -134,7 +134,7 @@ export namespace HumanQuadraticProgram {
    * Returns: The unscaled iterates with status `solved`, to the interior
    * method's own accuracy; undefined when it did not converge, and the caller
    * solves by `solve` or a prepared model.
-   * For malformed or nonfinite input or noninvertible
+   * For malformed input or noninvertible
    * scaling, as `solve` throws.
    */
   export function interior(
@@ -149,7 +149,7 @@ export namespace HumanQuadraticProgram {
    * region's model of the merit.
    * Parameter problem: The problem.
    * Parameter x: Finite current variables, or the exact zero origin when absent;
-   * problem data must already be admitted finite.
+   * problem data must already be admitted.
    * Parameter observe: Optional synchronous read-only consumer of each soft row's
    * actual interval excess in row order; it must not mutate problem or x.
    * Returns: The value.

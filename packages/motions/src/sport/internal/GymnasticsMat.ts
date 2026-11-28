@@ -85,9 +85,13 @@ export namespace GymnasticsMat {
     );
     const blend: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
       prepareHumanShapeBlend(from.joints, lain.joints);
-    const settledProgress: number = AutoMovieEngineMotionSampling.minimumJerkShare(1);
-    const settledCarry: number = AutoMovieEngineMotionSampling.carriedRate(SETTLE, SETTLE);
-    const pose = (seconds: number): IAutoMovieMotionHumanPosture => {
+    const settledProgress: number =
+      AutoMovieEngineMotionSampling.minimumJerkShare(1);
+    const settledCarry: number = AutoMovieEngineMotionSampling.carriedRate(
+      SETTLE,
+      SETTLE,
+    );
+    function pose(seconds: number): IAutoMovieMotionHumanPosture {
       const t: number = Math.min(SETTLE, Math.max(0, seconds));
       const resting: boolean = t === SETTLE;
       const u: number = resting
@@ -102,17 +106,19 @@ export namespace GymnasticsMat {
         joints,
         root: { x: 0, y: 0, z: 0 },
       };
-    };
-    const read = (
+    }
+    function read(
       t: number,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
       projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const posed: IAutoMovieMotionHumanPosture = pose(t);
 
       // The centre's floor place, carried out from the touchdown.
       const carry: number =
-        t === SETTLE ? settledCarry : AutoMovieEngineMotionSampling.carriedRate(SETTLE, t);
+        t === SETTLE
+          ? settledCarry
+          : AutoMovieEngineMotionSampling.carriedRate(SETTLE, t);
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         posed,
         {
@@ -130,7 +136,7 @@ export namespace GymnasticsMat {
           ? props.height + frame.floor()
           : props.support(frame.posture, t);
       return frame.posture;
-    };
+    }
     if (props.support === undefined) {
       const held: IAutoMovieMotionHumanPosture = read(SETTLE);
       return (seconds, resolution, projection) =>

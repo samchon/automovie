@@ -7,10 +7,11 @@
  * stay empty here so readability counts the exact authored presentation; the
  * cue serializer, not this function, makes an empty line survive WebVTT.
  */
-export const canonicalizeCaptionText: (value: string) => string = (
-  value: string,
-): string =>
-  value.replace(/\r\n?/gu, "\n").replace(PROHIBITED_CAPTION_CONTROLS, " ");
+export function canonicalizeCaptionText(value: string): string {
+  return value
+    .replace(/\r\n?/gu, "\n")
+    .replace(PROHIBITED_CAPTION_CONTROLS, " ");
+}
 
 const PROHIBITED_CAPTION_CONTROLS: RegExp =
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/gu;

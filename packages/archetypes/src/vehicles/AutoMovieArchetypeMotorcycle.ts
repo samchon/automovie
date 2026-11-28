@@ -1,22 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { rideMotorcycle } from "./internal/rideMotorcycle";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMotorcycleData } from "./internal/AutoMovieArchetypeMotorcycleData";
+import { rideMotorcycle } from "./internal/rideMotorcycle";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -51,18 +46,9 @@ export namespace AutoMovieArchetypeMotorcycle {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeMotorcycle.Kind = ArchetypeDraw.choice(
-      "motorcycle",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeMotorcycle.KINDS,
-    );
+    const kind: AutoMovieArchetypeMotorcycle.Kind = params.kind;
     // One read machine of the kind, its figures laid over the dimensions no maker states.
-    const model: {
-      figures: Readonly<
-        Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>
-      >;
-    } = draw.model<AutoMovieArchetypeMotorcycle.Model>(
+    const model: ICreateModel = draw.model<AutoMovieArchetypeMotorcycle.Model>(
       "model",
       params.model,
       AutoMovieArchetypeMotorcycle.MODELS[kind],
@@ -76,12 +62,12 @@ export namespace AutoMovieArchetypeMotorcycle {
       ),
       ...model.figures,
     };
-    const need = (name: AutoMovieArchetypeMotorcycle.Dimension): number => {
+    function need(name: AutoMovieArchetypeMotorcycle.Dimension): number {
       const value: number | undefined = drawn[name];
       if (value === undefined)
         throw new Error(`motorcycle: no band or model figure gives ${name}`);
       return value;
-    };
+    }
     const d: Record<AutoMovieArchetypeMotorcycle.Dimension, number> = {
       seatHeight: need("seatHeight"),
       wheelbase: need("wheelbase"),
@@ -101,7 +87,8 @@ export namespace AutoMovieArchetypeMotorcycle {
       name: kind,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter / 2;
     const nose: number = d.frontWheelDiameter / 2;
     const half: number = d.wheelbase / 2;
@@ -266,7 +253,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   export const KINDS: readonly Kind[] = ["motorcycle", "scooter"];
 
   /** The rider's seat, metres across and along: typical, not read at a source. */
-  export const SEAT: Readonly<{ width: number; depth: number }> = {
+  export const SEAT: Readonly<ISeat> = {
     width: 0.3,
     depth: 0.35,
   };
@@ -338,15 +325,18 @@ export namespace AutoMovieArchetypeMotorcycle {
    * The parameters: the kind, its read model, and any free dimension fixed to a
    * value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which machine. */
-    kind: Kind;
+  export type IParams = IMotorcycleParams | IScooterParams;
 
-    /** Which read model of the kind; drawn from the seed when absent. */
-    model?: Model;
+  /** A motorcycle with one of its read machines. */
+  export interface IMotorcycleParams extends ISharedParams {
+    kind: "motorcycle";
+    model?: Exclude<Model, "pcx125">;
+  }
 
-    /** The model's id, unique in a scene; `motorcycle` when absent. */
-    id?: string;
+  /** A scooter, the PCX125. */
+  export interface IScooterParams extends ISharedParams {
+    kind: "scooter";
+    model?: "pcx125";
   }
 
   /**
@@ -421,7 +411,12 @@ export namespace AutoMovieArchetypeMotorcycle {
         "the 7/8 in handlebar, not read at a source",
         true,
       ),
-      footrestHeight: AutoMovieArchetypeBand.metres(0.3, 0.38, AutoMovieArchetypeMotorcycleData.TRIANGLE, true),
+      footrestHeight: AutoMovieArchetypeBand.metres(
+        0.3,
+        0.38,
+        AutoMovieArchetypeMotorcycleData.TRIANGLE,
+        true,
+      ),
     },
     scooter: {
       gripDiameter: AutoMovieArchetypeBand.metres(
@@ -430,7 +425,12 @@ export namespace AutoMovieArchetypeMotorcycle {
         "the 7/8 in handlebar, not read at a source",
         true,
       ),
-      footrestHeight: AutoMovieArchetypeBand.metres(0.25, 0.3, AutoMovieArchetypeMotorcycleData.TRIANGLE, true),
+      footrestHeight: AutoMovieArchetypeBand.metres(
+        0.25,
+        0.3,
+        AutoMovieArchetypeMotorcycleData.TRIANGLE,
+        true,
+      ),
     },
   };
 
@@ -447,15 +447,38 @@ export namespace AutoMovieArchetypeMotorcycle {
    * @param course The course its root follows, or its plan, such as a timed
    *   course.
    * @returns The ride with the course's instants.
-   * @throws {AutoMovieArchetypeRefusal} When a bend at the fastest the course lets
-   *   it be taken needs more than `AutoMovieArchetypeMotorcycle.LEAN` degrees of
-   *   lean, as `AutoMovieArchetypeCourse.admitLean` refuses, or the course is
-   *   malformed.
+   * @throws {AutoMovieArchetypeRefusal} When a bend at the fastest the course
+   *   lets it be taken needs more than `AutoMovieArchetypeMotorcycle.LEAN`
+   *   degrees of lean, as `AutoMovieArchetypeCourse.admitLean` refuses, or the
+   *   course is malformed.
    */
   export function ride(
     machine: AutoMovieArchetype<Affordance, Dimension>,
     course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
   ): AutoMovieArchetypeRide.IRide<Affordance, Dimension> {
     return rideMotorcycle(machine, course, AutoMovieArchetypeMotorcycle.LEAN);
+  }
+
+  /** The `SEAT`. */
+  export interface ISeat {
+    width: number;
+    depth: number;
+  }
+
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Which machine. */
+    kind: Kind;
+
+    /** Which read model of the kind; drawn from the seed when absent. */
+    model?: Model;
+
+    /** The model's id, unique in a scene; `motorcycle` when absent. */
+    id?: string;
+  }
+
+  interface ICreateModel {
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>
+    >;
   }
 }

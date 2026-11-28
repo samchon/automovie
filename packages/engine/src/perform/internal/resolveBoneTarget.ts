@@ -12,7 +12,7 @@ import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngi
 import { resolvePose } from "../../kinematics/internal/resolvePose";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { sampleMotion } from "../../motion/internal/sampleMotion";
 
 /*
  * Resolve a bone action target to world metres using its actor rig and sampled
@@ -33,7 +33,7 @@ export function resolveBoneTarget(
   const pose: IAutoMoviePose =
     motion === undefined
       ? context.restPose
-      : AutoMovieEngineMotionSampling.samplePose(motion, seconds);
+      : sampleMotion.pose(motion, seconds);
   const [resolved]: IAutoMovieResolvedBone[] = resolvePose(
     pose,
     context.rig,

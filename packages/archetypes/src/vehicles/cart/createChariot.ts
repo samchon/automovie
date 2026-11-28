@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeChariot } from "../AutoMovieArchetypeChariot";
 import { CartConstruction } from "../internal/CartConstruction";
 import { CartDrawn } from "../internal/CartDrawn";
-import type { AutoMovieArchetypeChariot } from "../AutoMovieArchetypeChariot";
 
 /*
  * Two-wheeled standing chariot.
@@ -18,6 +18,9 @@ import type { AutoMovieArchetypeChariot } from "../AutoMovieArchetypeChariot";
 export function createChariot(
   params: AutoMovieArchetypeChariot.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeChariot.Affordance, AutoMovieArchetypeChariot.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeChariot.Affordance,
+  AutoMovieArchetypeChariot.Dimension
+> {
   return CartConstruction("chariot", params, seed, CartDrawn.chariot);
 }

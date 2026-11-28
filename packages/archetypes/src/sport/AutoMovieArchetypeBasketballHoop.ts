@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createBasketballHoop as createBasketballHoopImplementation } from "./internal/createBasketballHoop";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
+import { createBasketballHoop as createBasketballHoopImplementation } from "./internal/createBasketballHoop";
 
 /** Public operations for Auto Movie Archetype Basketball Hoop. */
 export namespace AutoMovieArchetypeBasketballHoop {
@@ -12,16 +12,19 @@ export namespace AutoMovieArchetypeBasketballHoop {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypeBasketballHoop.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeBasketballHoop.Affordance,
-  AutoMovieArchetypeBasketballHoop.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeBasketballHoop.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBasketballHoop.Affordance,
+    AutoMovieArchetypeBasketballHoop.Dimension
+  > {
     return createBasketballHoopImplementation(params, seed);
   }
 
@@ -40,7 +43,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
     | "width";
 
   /** The contact identifiers for the apparatus. */
-  export type Affordance = "board" | "rim";
+  export type Affordance = "board" | "rim" | "rimOpening";
 
   /** The identifier and overrides that apply to this profile. */
   export type IParams = Pick<
@@ -54,4 +57,5 @@ export namespace AutoMovieArchetypeBasketballHoop {
     | "bar"
     | "offset"
     | "mass"
-  >;}
+  >;
+}

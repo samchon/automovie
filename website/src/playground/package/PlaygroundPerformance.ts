@@ -10,9 +10,10 @@ import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 
 /**
- * Builds the `AutoMovieMotionHumanPerformance` of a composition, which `TakeCompute` calls
- * in the take worker for the playground and every scene alike, so a scene
- * is the performance the playground shows for the same composition.
+ * Builds the `AutoMovieMotionHumanPerformance` of a composition, which
+ * `TakeCompute` calls in the take worker for the playground and every scene
+ * alike, so a scene is the performance the playground shows for the same
+ * composition.
  */
 export namespace PlaygroundPerformance {
   /** One performer to draw. */
@@ -30,7 +31,7 @@ export namespace PlaygroundPerformance {
   /** A built performance and what drawing it needs. */
   export interface IBuilt {
     /** The performance. */
-    performance: IAutoMovieMotionHumanPerformance;
+    performance: AutoMovieMotionHumanPerformance;
 
     /** Each performer's body, in the composition's order. */
     figures: IFigure[];
@@ -41,8 +42,10 @@ export namespace PlaygroundPerformance {
    *
    * @param composition The composition.
    * @returns The performance and its figures.
-   * @throws {AutoMovieMotionHumanRefusal} When the package refuses the composition.
-   * @throws {Error} When the composition needs an operator, a row or a prop the installed packages lack.
+   * @throws {AutoMovieMotionHumanRefusal} When the package refuses the
+   *   composition.
+   * @throws {Error} When the composition needs an operator, a row or a prop the
+   *   installed packages lack.
    */
   export function build(composition: IPlaygroundComposition): IBuilt {
     const built: PlaygroundChain.IBuilt = PlaygroundChain.build(composition);

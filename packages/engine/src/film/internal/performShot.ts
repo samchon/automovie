@@ -41,13 +41,13 @@ import { appendLightMotionsArtifact } from "../../validation/internal/appendLigh
 import { appendPolygonBodyCuesArtifact } from "../../validation/internal/appendPolygonBodyCuesArtifact";
 import { describeInvalidValue } from "../../validation/internal/describeInvalidValue";
 import { validateShotArtifact } from "../../validation/internal/validateShotArtifact";
+import { admitPerformShotFlames } from "../flame/internal/admitPerformShotFlames";
 import { admitPerformShotSurfaces } from "./admitPerformShotSurfaces";
 import { compilePerformShotCameras } from "./compilePerformShotCameras";
 import { compilePerformShotLaunches } from "./compilePerformShotLaunches";
 import { compilePerformShotPracticalLights } from "./compilePerformShotPracticalLights";
 import { copyPolygonBodyCue } from "./copyPolygonBodyCue";
 import { coupleObjects } from "./coupleObjects";
-import { admitPerformShotFlames } from "../flame/internal/admitPerformShotFlames";
 import { gateAuthoredObjectMotions } from "./gateAuthoredObjectMotions";
 import { gatePerformShotActions } from "./gatePerformShotActions";
 import { gatePerformShotBlocking } from "./gatePerformShotBlocking";
@@ -112,11 +112,12 @@ export function performShot(
   const skeleton: (node: string) => IAutoMovieSkeleton | null = props.skeleton;
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
-  const failure: () => IAutoMoviePerformedShot.IFailure =
-    (): IAutoMoviePerformedShot.IFailure => ({
+  function failure(): IAutoMoviePerformedShot.IFailure {
+    return {
       success: false,
       violations: out.items,
-    });
+    };
+  }
   const formationMotions: readonly IAutoMovieFormationMotion[] =
     props.formationMotions ?? [];
   const formationById: Map<string, IAutoMovieCompiledFormation> = new Map(
@@ -165,7 +166,11 @@ export function performShot(
           transformFormationPoint(
             formation.centroid,
             formation.anchor,
-            AutoMovieEnginePopulationFormation.sampleFormationMotion(formationMotions, id, 0),
+            AutoMovieEnginePopulationFormation.sampleFormationMotion(
+              formationMotions,
+              id,
+              0,
+            ),
             formation.facingDeg,
           ),
         ],
@@ -199,11 +204,11 @@ export function performShot(
       `beat "${describeInvalidValue(performance.beat)}" must be one of the script's beats`,
       performance.beat,
     );
-  if (!(performance.duration > 0))
+  if (performance.duration <= 0)
     out.push(
       "range",
       "$input.duration",
-      `shot duration must be a finite number > 0 seconds, but was ${describeInvalidValue(performance.duration)}`,
+      `shot duration must be > 0 seconds, but was ${describeInvalidValue(performance.duration)}`,
       performance.duration,
     );
   const editorialMarkers: IAutoMovieShot["editorialMarkers"] =
@@ -244,10 +249,7 @@ export function performShot(
       plan.stageActions,
       plan.frames,
     );
-  const cameras: {
-    liveCamera: string | null;
-    coverageJobs: IAutoMoviePerformShotCoverageJob[];
-  } = gatePerformShotCamera(context, {
+  const cameras: IPerformShotCameras = gatePerformShotCamera(context, {
     liveCamera: plan.liveCamera,
     frames: plan.frames,
     coverage: props.blocking?.coverage ?? [],
@@ -270,10 +272,12 @@ export function performShot(
   if (out.items.length > 0) return failure();
 
   // 2. Launches.
-  const launched: {
-    clips: IAutoMovieClip[];
-    events: IAutoMovieInteractionEvent[];
-  } = compilePerformShotLaunches(context, plan, synthesize, rotations);
+  const launched: IPerformShotLaunched = compilePerformShotLaunches(
+    context,
+    plan,
+    synthesize,
+    rotations,
+  );
   if (out.items.length > 0) return failure();
   const objectMotions: IAutoMovieClip[] = launched.clips;
   const events: IAutoMovieInteractionEvent[] = launched.events;
@@ -435,3 +439,13 @@ const EVENT_KIND_ORDER: Record<IAutoMovieInteractionEvent["kind"], number> = {
   detach: 5,
   release: 6,
 };
+
+interface IPerformShotCameras {
+  liveCamera: string | null;
+  coverageJobs: IAutoMoviePerformShotCoverageJob[];
+}
+
+interface IPerformShotLaunched {
+  clips: IAutoMovieClip[];
+  events: IAutoMovieInteractionEvent[];
+}

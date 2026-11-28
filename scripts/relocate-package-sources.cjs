@@ -205,7 +205,9 @@ function specifierFor(importer, target, oldSpecifier, preserveIndex = false) {
 
 function plan(moves) {
   const allTrackedPaths = git("ls-files", "-z", "--cached").split("\0").filter(Boolean);
-  const ignoredCodePath = (relative) => !codePattern.test(relative) || /(?:^|\/)(?:node_modules|dist|generated|\.agents)\//u.test(relative);
+  function ignoredCodePath(relative) {
+    return !codePattern.test(relative) || /(?:^|\/)(?:node_modules|dist|generated|\.agents)\//u.test(relative);
+  }
   const untrackedCodePaths = git("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter((relative) => !ignoredCodePath(relative) && /^(?:packages|test|config|website|experimental)\//u.test(relative));
   const trackedPaths = [...new Set([...allTrackedPaths.filter((relative) => !ignoredCodePath(relative)), ...untrackedCodePaths])];
   const trackedKeys = new Set(allTrackedPaths.map(key));

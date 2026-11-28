@@ -12,15 +12,15 @@ import type {
  * Returns: The grid's origin, pitch and counts, and every probe position in the
  * volume's order (X fastest, then Y, then Z), world metres.
  */
-export function irradianceGrid(
-  probes: IAutoMovieFilmShading.IProbes,
-): Omit<IAutoMovieIrradianceVolume, "probes"> & {
+export function irradianceGrid(probes: IAutoMovieFilmShading.IProbes): Omit<
+  IAutoMovieIrradianceVolume,
+  "probes"
+> & {
   positions: [number, number, number][];
 } {
-  const count: (low: number, high: number) => number = (
-    low: number,
-    high: number,
-  ): number => Math.floor((high - low) / probes.spacing + 1e-9) + 1;
+  function count(low: number, high: number): number {
+    return Math.floor((high - low) / probes.spacing + 1e-9) + 1;
+  }
   const counts: IAutoMovieIrradianceVolume["counts"] = {
     x: count(probes.min.x, probes.max.x),
     y: count(probes.min.y, probes.max.y),

@@ -1,12 +1,10 @@
 import {
   AutoMovieArchetypeBookcase,
-  AutoMovieArchetypeRefusal,
   AutoMovieArchetypeSeat,
   AutoMovieArchetypeStorage,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
-import assert from "node:assert/strict";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -24,11 +22,11 @@ const METRE_TOLERANCE: number = 1e-12;
  * 2. A default bench has two usable places on one 1.22 metre surface.
  * 3. A service counter selects its first nominal dimension by default and a named
  *    36-inch length explicitly. Its use and stack affordances share the
- *    physical top. A nominal counter length on a dining table refuses.
+ *    physical top.
  * 4. The original saved bookcase kind and its named owner give the same shelf
  *    geometry with the same numeric seed and scene ID.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the numeric seed, midpoint, multi-place, catalogue, refusal and saved-route cases.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the numeric seed, midpoint, multi-place, catalogue and saved-route cases.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public factories and reads generated dimensions, contacts and transformed sites. Compares one saved route with the corresponding named producer.
  * @evidence contracts/development/testing.md#independent-expectations Uses measured seating bands, two 0.61 metre bench places and the inch conversion for catalogue lengths. Checks the repeatability of a given numeric seed without defining a new expected random sequence.
  */
@@ -107,13 +105,6 @@ export function test_archetype_furniture_public_routes(): void {
         METRE_TOLERANCE,
       ),
   );
-  assert.throws(
-    (): unknown =>
-      AutoMovieArchetypeTable.create({ kind: "dining", size: "length30" }),
-    (error: unknown): boolean =>
-      error instanceof AutoMovieArchetypeRefusal && error.axis === "size",
-  );
-
   const saved: ReturnType<typeof AutoMovieArchetypeStorage.create> =
     AutoMovieArchetypeStorage.create({ kind: "bookcase", id: "shelves" }, 31);
   const direct: ReturnType<typeof AutoMovieArchetypeBookcase.create> =

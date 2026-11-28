@@ -4,18 +4,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_SWING_BACKHAND_DRIVE } from "../../next/presets/HUMAN_SWING_BACKHAND_DRIVE";
-import { HUMAN_SWING_BAT } from "../../next/presets/HUMAN_SWING_BAT";
-import { HUMAN_SWING_BUNT } from "../../next/presets/HUMAN_SWING_BUNT";
-import { HUMAN_SWING_CHECK } from "../../next/presets/HUMAN_SWING_CHECK";
-import { HUMAN_SWING_FOREHAND } from "../../next/presets/HUMAN_SWING_FOREHAND";
-import { HUMAN_SWING_GOLF_SWING } from "../../next/presets/HUMAN_SWING_GOLF_SWING";
-import { HUMAN_SWING_OVERHEAD_SMASH } from "../../next/presets/HUMAN_SWING_OVERHEAD_SMASH";
-import { HUMAN_SWING_PUTT } from "../../next/presets/HUMAN_SWING_PUTT";
-import { HUMAN_SWING_SPIKE } from "../../next/presets/HUMAN_SWING_SPIKE";
-import { HUMAN_SWING_TOPSPIN } from "../../next/presets/HUMAN_SWING_TOPSPIN";
-import { HUMAN_SWING_TWO_HAND_BACKHAND } from "../../next/presets/HUMAN_SWING_TWO_HAND_BACKHAND";
-import { HUMAN_SWING_VOLLEY } from "../../next/presets/HUMAN_SWING_VOLLEY";
+import { HUMAN_SWING_BACKHAND_DRIVE } from "../presets/HUMAN_SWING_BACKHAND_DRIVE";
+import { HUMAN_SWING_BAT } from "../presets/HUMAN_SWING_BAT";
+import { HUMAN_SWING_BUNT } from "../presets/HUMAN_SWING_BUNT";
+import { HUMAN_SWING_CHECK } from "../presets/HUMAN_SWING_CHECK";
+import { HUMAN_SWING_FOREHAND } from "../presets/HUMAN_SWING_FOREHAND";
+import { HUMAN_SWING_GOLF_SWING } from "../presets/HUMAN_SWING_GOLF_SWING";
+import { HUMAN_SWING_OVERHEAD_SMASH } from "../presets/HUMAN_SWING_OVERHEAD_SMASH";
+import { HUMAN_SWING_PUTT } from "../presets/HUMAN_SWING_PUTT";
+import { HUMAN_SWING_SPIKE } from "../presets/HUMAN_SWING_SPIKE";
+import { HUMAN_SWING_TOPSPIN } from "../presets/HUMAN_SWING_TOPSPIN";
+import { HUMAN_SWING_TWO_HAND_BACKHAND } from "../presets/HUMAN_SWING_TWO_HAND_BACKHAND";
+import { HUMAN_SWING_VOLLEY } from "../presets/HUMAN_SWING_VOLLEY";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordGuard } from "./HumanSwordGuard";
 

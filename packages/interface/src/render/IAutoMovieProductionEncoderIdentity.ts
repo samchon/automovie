@@ -23,14 +23,16 @@ export interface IAutoMovieProductionEncoderIdentity {
   codec: "h264";
 
   /** Every encoder setting that can change the output bytes. */
-  arguments: {
+  arguments: IAutoMovieProductionEncoderIdentity.IEncoderArguments;
+}
+
+export namespace IAutoMovieProductionEncoderIdentity {
+  export interface IEncoderArguments {
     /** The encoder's quantization parameter; lower values keep more detail. */
     quantizationParameter: number;
-
     /** The encoder's speed preset, which trades compression for time. */
     speed: number;
-
     /** Key-frame interval, in frames. */
     groupOfPictures: number;
-  };
+  }
 }

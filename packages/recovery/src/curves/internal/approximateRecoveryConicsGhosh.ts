@@ -5,9 +5,9 @@ import type {
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
 
+import { AutoMovieRecoveryConicApproximation as C } from "../AutoMovieRecoveryConicApproximation";
 import { GhoshConicApproximationBalance as balance } from "./GhoshConicApproximationBalance";
 import { GhoshConicApproximationDisplacement as displacement } from "./GhoshConicApproximationDisplacement";
-import { AutoMovieRecoveryConicApproximation as C } from "../AutoMovieRecoveryConicApproximation";
 
 /*
  * Numerically reproduce the endpoint-bitangent equioscillation construction of
@@ -62,7 +62,9 @@ export function approximateRecoveryConicsGhosh(
   }
   const errors: string[] = C.validate(curve, options);
   const diagnostics: Set<string> = new Set(errors);
-  const arcs: IAutoMovieRegisteredConicArc[] = [];
+  let arcs:
+    | [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]]
+    | undefined;
   let queries: number = 0;
   let omitted: number = 0;
   let visits: number = 0;
@@ -87,7 +89,7 @@ export function approximateRecoveryConicsGhosh(
   }
 
   /*
-   * Count every source callback and reject nonfinite data at its first use.
+   * Count every source callback and snapshot its observation.
    */
   function point(
     t: number,
@@ -98,11 +100,6 @@ export function approximateRecoveryConicsGhosh(
     try {
       const p: Readonly<AutoMovieVector2Tuple> =
         order === 0 ? curve.evaluate(t) : curve.derivative(t, order, side);
-      if (p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]))
-        throw new Error(
-          `Nonfinite source ${order === 0 ? "point" : "derivative"} at parameter ${t}.`,
-        );
-
       // Callbacks may reuse one mutable scratch tuple between successive queries.
       return [p[0], p[1]];
     } catch (error) {
@@ -169,12 +166,11 @@ export function approximateRecoveryConicsGhosh(
         roundoff * (Math.abs(positiveTerm) + Math.abs(negativeTerm));
       // phi's powers divide both terms; an overflowing term or difference has
       // no curvature to compare.
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (
-        positiveTerm === Infinity ||
-        positiveTerm === -Infinity ||
+        Math.abs(positiveTerm) === Infinity ||
         negativeTerm === Infinity ||
-        curvature === Infinity ||
-        curvature === -Infinity
+        Math.abs(curvature) === Infinity
       )
         return "Affine curvature overflow.";
       if (previous !== undefined) {
@@ -312,8 +308,9 @@ export function approximateRecoveryConicsGhosh(
     const wb: number = Math.sqrt(
       Math.abs(area) / (2 * kb * Math.hypot(...endDirection) ** 3),
     );
-    // A zero-over-zero weight is no weight: only a positive one is admitted.
-    if (!(wa > 0) || !(wb > 0)) return undefined;
+    // A zero area gives no weight, whether over a positive or a zero
+    // curvature term: only a positive weight is admitted.
+    if (area === 0 || wa <= 0 || wb <= 0) return undefined;
     const left: number = Math.min(
       wa === Infinity ? 1 : wa / (1 + wa),
       wb === Infinity ? 1 : wb / (1 + wb),
@@ -372,10 +369,10 @@ export function approximateRecoveryConicsGhosh(
     const method: string =
       "ghosh-petitjean-vegter-2007-numerical-equioscillation-boundary-extension";
     const complete: boolean = omitted === 0 && errors.length === 0;
-    if (!complete && arcs.length === 0)
+    if (arcs === undefined)
       return {
         method,
-        status: "refused",
+        success: false,
         arcs: [],
         diagnostics: [...diagnostics],
         maximumSampleErrorMm: 0,
@@ -384,7 +381,8 @@ export function approximateRecoveryConicsGhosh(
       };
     return {
       method,
-      status: complete ? "complete" : "partial",
+      success: true,
+      type: complete ? "complete" : "partial",
       arcs,
       diagnostics: [...diagnostics],
       maximumSampleErrorMm: arcs.reduce(
@@ -413,7 +411,7 @@ export function approximateRecoveryConicsGhosh(
   try {
     while (pending.length !== 0) {
       if (
-        arcs.length + omitted >= options.maximumArcs ||
+        (arcs?.length ?? 0) + omitted >= options.maximumArcs ||
         ++visits > visitBudget
       ) {
         omitted += pending.length;
@@ -435,7 +433,8 @@ export function approximateRecoveryConicsGhosh(
         candidate !== undefined &&
         candidate.maximumSampleErrorMm <= options.toleranceMm
       ) {
-        arcs.push(candidate);
+        if (arcs === undefined) arcs = [candidate];
+        else arcs.push(candidate);
         continue;
       }
 
@@ -461,7 +460,8 @@ export function approximateRecoveryConicsGhosh(
           } else right = middle;
         }
         if (accepted !== undefined) {
-          arcs.push(accepted);
+          if (arcs === undefined) arcs = [accepted];
+          else arcs.push(accepted);
           pending.push({ a: accepted.domain[1], b, depth: depth + 1 });
           continue;
         }
@@ -485,7 +485,7 @@ export function approximateRecoveryConicsGhosh(
     if (sourceFailure === undefined) throw error;
     errors.push(sourceFailure);
     diagnostics.add(`Source callback failure: ${sourceFailure}`);
-    arcs.length = 0;
+    arcs = undefined;
     ++omitted;
   }
   return result();

@@ -1,7 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedScapula } from "./QuadrupedScapula";
 
@@ -31,10 +34,6 @@ export namespace QuadrupedRigDelta {
     AutoMovieArchetypeFrame.IMotion
   > {
     if (
-      neutral === undefined ||
-      neutral === null ||
-      current === undefined ||
-      current === null ||
       neutral.size !== BONES.length ||
       current.size !== BONES.length ||
       BONES.some(
@@ -54,14 +53,16 @@ export namespace QuadrupedRigDelta {
       const now: IAutoMovieTransform = current.get(bone)!;
       rigid(old, bone);
       rigid(now, bone);
-      const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-        now.rotation,
-        AutoMovieEngineQuaternion.inverse(old.rotation),
-      );
-      const translation: IAutoMovieTransform["translation"] = AutoMovieEngineVector3.subtract(
-        now.translation,
-        AutoMovieEngineQuaternion.rotateVector(rotation, old.translation),
-      );
+      const rotation: IAutoMovieTransform["rotation"] =
+        AutoMovieEngineQuaternion.multiply(
+          now.rotation,
+          AutoMovieEngineQuaternion.inverse(old.rotation),
+        );
+      const translation: IAutoMovieTransform["translation"] =
+        AutoMovieEngineVector3.subtract(
+          now.translation,
+          AutoMovieEngineQuaternion.rotateVector(rotation, old.translation),
+        );
       deltas.set(bone, { rotation, translation });
     }
     return deltas;
@@ -100,19 +101,15 @@ export namespace QuadrupedRigDelta {
   }
 
   /*
-   * Rigid maps cannot ignore scale or report a nonfinite current frame.
+   * Rigid maps cannot ignore scale or a non-unit rotation.
    */
   function rigid(frame: IAutoMovieTransform, id: string): void {
-    if (frame === undefined || frame === null)
-      throw new RangeError(`Quadruped ${id} has no rigid frame`);
     for (const axis of ["x", "y", "z"] as const)
       if (frame.scale[axis] !== 1)
-        throw new RangeError(
-          `Quadruped ${id} requires a finite unit-scale frame`,
-        );
+        throw new RangeError(`Quadruped ${id} requires a unit-scale frame`);
     const q: IAutoMovieTransform["rotation"] = frame.rotation;
     const length: number = Math.hypot(q.x, q.y, q.z, q.w);
-    if (!(Math.abs(length - 1) <= 64 * Number.EPSILON))
+    if (Math.abs(length - 1) > 64 * Number.EPSILON)
       throw new RangeError(`Quadruped ${id} requires a unit rotation`);
   }
 }

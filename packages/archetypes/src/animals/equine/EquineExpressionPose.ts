@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -7,18 +11,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeRide,
-} from "../../core";
-import { ApplyQuadrupedCarrierPose } from "../quadruped/ApplyQuadrupedCarrierPose";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import type { EquineHeadReach } from "./EquineHeadReach";
+import { ApplyQuadrupedCarrierPose } from "../quadruped/ApplyQuadrupedCarrierPose";
 import { QuadrupedRigDelta } from "../quadruped/QuadrupedRigDelta";
 import { QuadrupedScapula } from "../quadruped/QuadrupedScapula";
+import type { EquineHeadReach } from "./EquineHeadReach";
 
 /*
  * Re-pose one sample of an equid's ride through its rig: the neck and head,
@@ -191,15 +193,22 @@ export namespace EquineExpressionPose {
       );
 
       // A roll turns the turned neck about its own bar and carries the head with it.
-      const roll: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.multiply(turned, neck.rotation), {
-          x: 0,
-          y: 1,
-          z: 0,
-        }),
-        channels.roll,
+      const roll: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.multiply(turned, neck.rotation),
+            {
+              x: 0,
+              y: 1,
+              z: 0,
+            },
+          ),
+          channels.roll,
+        );
+      const turnNeck: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        roll,
+        turned,
       );
-      const turnNeck: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(roll, turned);
       const turnHead: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         roll,
         AutoMovieEngineQuaternion.slerp(
@@ -233,8 +242,14 @@ export namespace EquineExpressionPose {
     if (channels.tail.raise !== 0 || channels.tail.swing !== 0) {
       const tail: IAutoMovieTransform = current.get("tail")!;
       const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, channels.tail.swing),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, channels.tail.raise),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 0, z: 1 },
+          channels.tail.swing,
+        ),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 1, y: 0, z: 0 },
+          channels.tail.raise,
+        ),
       );
       posed.set("tail", {
         ...tail,
@@ -286,7 +301,11 @@ export namespace EquineExpressionPose {
             frame,
             start(part, frame),
             AutoMovieEngineQuaternion.fromAxisAngle(
-              AutoMovieEngineQuaternion.rotateVector(head, { x: 1, y: 0, z: 0 }),
+              AutoMovieEngineQuaternion.rotateVector(head, {
+                x: 1,
+                y: 0,
+                z: 0,
+              }),
               channels.jaw,
             ),
           );
@@ -295,11 +314,18 @@ export namespace EquineExpressionPose {
             frame,
             start(part, frame),
             AutoMovieEngineQuaternion.fromAxisAngle(
-              AutoMovieEngineQuaternion.rotateVector(head, { x: 1, y: 0, z: 0 }),
+              AutoMovieEngineQuaternion.rotateVector(head, {
+                x: 1,
+                y: 0,
+                z: 0,
+              }),
               -channels.lip,
             ),
           );
-        return { ...ApplyQuadrupedCarrierPose.copy(part, cells), transform: frame };
+        return {
+          ...ApplyQuadrupedCarrierPose.copy(part, cells),
+          transform: frame,
+        };
       },
     );
     const frames: Map<string, IAutoMovieTransform> = new Map(
@@ -339,11 +365,14 @@ export namespace EquineExpressionPose {
     head: IAutoMovieQuaternion,
   ): IAutoMovieTransform {
     if (channel === undefined || channel.share <= 0) return frame;
-    const now: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const now: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     const wanted: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       head,
       AutoMovieEngineVector3.normalize({
@@ -355,7 +384,11 @@ export namespace EquineExpressionPose {
     return about(
       frame,
       start(part, frame),
-      AutoMovieEngineQuaternion.slerp(IDENTITY, AutoMovieEngineMath.rotationBetween(now, wanted), channel.share),
+      AutoMovieEngineQuaternion.slerp(
+        IDENTITY,
+        AutoMovieEngineMath.rotationBetween(now, wanted),
+        channel.share,
+      ),
     );
   }
 
@@ -377,7 +410,11 @@ export namespace EquineExpressionPose {
         : 0;
     return AutoMovieEngineVector3.subtract(
       frame.translation,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: length / 2, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: length / 2,
+        z: 0,
+      }),
     );
   }
 

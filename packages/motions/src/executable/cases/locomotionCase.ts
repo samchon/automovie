@@ -1,11 +1,12 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -34,9 +35,9 @@ export function locomotionCase(
   const { who, names, gait, froude: fr, label, to, extra, men, bodies } = input;
   const lanes: number[] = names.map((): number => 0);
   const goals: IAutoMovieVector3[] = names.map((): IAutoMovieVector3 => to);
-  let chain: IAutoMovieMotionHumanChain | undefined;
+  let chain: AutoMovieMotionHumanChain | undefined;
   names.forEach((_, i: number): void => {
-    const one: IAutoMovieMotionHumanChain =
+    const one: AutoMovieMotionHumanChain =
       gait.law === "walk"
         ? AutoMovieMotionHumanChain.subject(`w${i}`).walk({
             to: goals[i]!,
@@ -50,17 +51,18 @@ export function locomotionCase(
           });
     chain = chain === undefined ? one : chain.with(one);
   });
-  const performance: IAutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "walk",
-    performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
-      subject: `w${i}`,
-      body,
-      at: { x: lanes[i]!, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { level: "trained" as const },
-    })),
-    composition: chain!.node,
-  });
+  const performance: AutoMovieMotionHumanPerformance.IView =
+    new AutoMovieMotionHumanPerformance({
+      seed: "walk",
+      performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
+        subject: `w${i}`,
+        body,
+        at: { x: lanes[i]!, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { level: "trained" as const },
+      })),
+      composition: chain!.node,
+    });
   const end: number = performance.duration;
   const trails: ILocomotionCaseTrailsItem[] = [];
   const drift: ILocomotionCaseDriftItem[] = [];
@@ -93,10 +95,13 @@ export function locomotionCase(
     const subject: string = `w${i}`;
     const body: IAutoMovieMotionHumanBody = bodies[i]!;
     const segment = performance.segments(subject)[0]!;
-    const at = (name: string): number =>
-      segment.start +
-      segment.plan.events.find((e) => e.name === name)!.share *
-        segment.plan.duration;
+    function at(name: string): number {
+      return (
+        segment.start +
+        segment.plan.events.find((e) => e.name === name)!.share *
+          segment.plan.duration
+      );
+    }
     const stances = segment.plan.contacts.map((c) => ({
       part: c.part,
       from: segment.start + c.from * segment.plan.duration,
@@ -154,9 +159,17 @@ export function locomotionCase(
             const q = bones.get(`${side}Foot`)!.worldRotation;
             const r = limb.rotation;
             // Heading, pitch and roll of a rotation, degrees.
-            const parts = (o: typeof q): ILocomotionCasePartsResult => {
-              const fw = AutoMovieEngineQuaternion.rotateVector(o, { x: 0, y: 0, z: 1 });
-              const up = AutoMovieEngineQuaternion.rotateVector(o, { x: 0, y: 1, z: 0 });
+            function parts(o: typeof q): ILocomotionCasePartsResult {
+              const fw = AutoMovieEngineQuaternion.rotateVector(o, {
+                x: 0,
+                y: 0,
+                z: 1,
+              });
+              const up = AutoMovieEngineQuaternion.rotateVector(o, {
+                x: 0,
+                y: 1,
+                z: 0,
+              });
               const h: number = Math.atan2(fw.x, fw.z);
               return {
                 h: (h * 180) / Math.PI,
@@ -166,7 +179,7 @@ export function locomotionCase(
                     180) /
                   Math.PI,
               };
-            };
+            }
             const full: number =
               (2 *
                 Math.acos(
@@ -195,7 +208,7 @@ export function locomotionCase(
             error = angle;
             if (angle > turn[phase].value) {
               // Read both rotations as heading, pitch and roll, and the shank's lean.
-              const read = (o: typeof q) => {
+              function read(o: typeof q) {
                 const fw = AutoMovieEngineQuaternion.rotateVector(o, {
                   x: 0,
                   y: 0,
@@ -207,7 +220,7 @@ export function locomotionCase(
                   z: 0,
                 });
                 return `h${((Math.atan2(fw.x, fw.z) * 180) / Math.PI).toFixed(1)} p${((Math.asin(fw.y) * 180) / Math.PI).toFixed(1)} r${((Math.atan2(up.x * Math.cos(Math.atan2(fw.x, fw.z)) - up.z * Math.sin(Math.atan2(fw.x, fw.z)), up.y) * 180) / Math.PI).toFixed(1)}`;
-              };
+              }
               const knee: IAutoMovieVector3 = bones.get(
                 `${side}LowerLeg`,
               )!.worldPosition;
@@ -279,7 +292,7 @@ export function locomotionCase(
     speeds.push(`${names[i]} ${speed.toFixed(2)}/${froude.toFixed(2)} m/s`);
     if (Math.abs(speed / froude - 1) > 0.1) speedOk = false;
     // Continuity of every displayed channel at every contact event.
-    const channels = (seconds: number): Map<string, number> => {
+    function channels(seconds: number): Map<string, number> {
       const pose: IAutoMoviePose = performance.pose(subject, seconds);
       const r: IAutoMovieVector3 = pose.root?.translation ?? {
         x: 0,
@@ -297,7 +310,7 @@ export function locomotionCase(
         out.set(`${j.bone}.twist`, j.twist ?? 0);
       }
       return out;
-    };
+    }
     for (const e of segment.plan.events) {
       if (!/HeelStrike|ToeOff/.test(e.name)) continue;
       const t: number = at(e.name);
@@ -463,9 +476,19 @@ export namespace locomotionCase {
   /*
    * A row's law and its pace, the pace one of that law's own.
    */
-  export type IGait =
-    | { law: "walk"; pace: LocomotionCaseOne }
-    | { law: "run"; pace: LocomotionCaseOne2 };
+  export type IGait = IGaitWalk | IGaitRun;
+
+  /** The `law: "walk"` variant of `IGait`. */
+  export interface IGaitWalk {
+    law: "walk";
+    pace: LocomotionCaseOne;
+  }
+
+  /** The `law: "run"` variant of `IGait`. */
+  export interface IGaitRun {
+    law: "run";
+    pace: LocomotionCaseOne2;
+  }
 }
 
 /*

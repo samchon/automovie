@@ -1,5 +1,6 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
@@ -8,7 +9,6 @@ import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieM
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import type { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
-import type { HumanPhysics } from "../../law/internal/HumanPhysics";
 
 /*
  * The crawl's whole primitive with its trunk correction solved at its knots on
@@ -21,7 +21,7 @@ import type { HumanPhysics } from "../../law/internal/HumanPhysics";
  * Returns: The primitive with the correction read from its course.
  */
 export function crawlCorrected(
-  window: NonNullable<HumanPhysics.Window>,
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   whole: IAutoMovieMotionHumanPrimitive,
   adjust: ReturnType<typeof prepareBearingTrunkBalance>,
   standing: IAutoMovieMotionHumanPosture,

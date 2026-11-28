@@ -40,60 +40,58 @@ export function operateLongInsertCourse(
 ): operateLongInsertCourse.IResult {
   const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.normal);
   const along: IAutoMovieVector3 = props.step;
-  const at: (u: number) => IAutoMovieVector3 = (u: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(props.mouth, AutoMovieEngineVector3.scale(n, u));
-  const shoulder: (
+  function at(u: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      props.mouth,
+      AutoMovieEngineVector3.scale(n, u),
+    );
+  }
+  function shoulder(
     hand: operateLongInsertCourse.Hand,
     x: number,
-  ) => IAutoMovieVector3 = (
-    hand: operateLongInsertCourse.Hand,
-    x: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(props.shoulders[hand], AutoMovieEngineVector3.scale(along, x));
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      props.shoulders[hand],
+      AutoMovieEngineVector3.scale(along, x),
+    );
+  }
   // The hand's chord of the axis at a stance.
-  const chord: (
+  function chord(
     hand: operateLongInsertCourse.Hand,
     x: number,
-  ) => operateLongInsertCourse.IRange = (
-    hand: operateLongInsertCourse.Hand,
-    x: number,
-  ): operateLongInsertCourse.IRange => {
+  ): operateLongInsertCourse.IRange {
     const m: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       props.mouth,
       shoulder(hand, x),
     );
     const b: number = AutoMovieEngineVector3.dot(n, m);
-    const disc: number = b * b - AutoMovieEngineVector3.dot(m, m) + props.reach * props.reach;
+    const disc: number =
+      b * b - AutoMovieEngineVector3.dot(m, m) + props.reach * props.reach;
     if (disc < 0) return { lo: Infinity, hi: -Infinity };
     return { lo: -b - Math.sqrt(disc), hi: -b + Math.sqrt(disc) };
-  };
+  }
   // The stances, metres along the step line, that keep a place within a
   // hand's reach.
-  const stances: (
+  function stances(
     hand: operateLongInsertCourse.Hand,
     u: number,
-  ) => operateLongInsertCourse.IRange = (
-    hand: operateLongInsertCourse.Hand,
-    u: number,
-  ): operateLongInsertCourse.IRange => {
-    const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at(u), props.shoulders[hand]);
+  ): operateLongInsertCourse.IRange {
+    const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      at(u),
+      props.shoulders[hand],
+    );
     const b: number = AutoMovieEngineVector3.dot(p, along);
-    const disc: number = b * b - AutoMovieEngineVector3.dot(p, p) + props.reach * props.reach;
+    const disc: number =
+      b * b - AutoMovieEngineVector3.dot(p, p) + props.reach * props.reach;
     if (disc < 0) return { lo: Infinity, hi: -Infinity };
     return { lo: b - Math.sqrt(disc), hi: b + Math.sqrt(disc) };
-  };
-  const both: (uA: number, uB: number) => operateLongInsertCourse.IRange = (
-    uA: number,
-    uB: number,
-  ): operateLongInsertCourse.IRange => {
+  }
+  function both(uA: number, uB: number): operateLongInsertCourse.IRange {
     const a: operateLongInsertCourse.IRange = stances("A", uA);
     const b: operateLongInsertCourse.IRange = stances("B", uB);
     return { lo: Math.max(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
-  };
-  const refuse: (reason: string, fix: string) => never = (
-    reason: string,
-    fix: string,
-  ): never => {
+  }
+  function refuse(reason: string, fix: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "kind",
@@ -107,7 +105,7 @@ export function operateLongInsertCourse(
       reason,
       fix,
     });
-  };
+  }
   if (props.depth > props.shaft.hi - props.clear - props.gap)
     refuse(
       `the staff's grip runs ${props.shaft.hi.toFixed(3)} m behind its working point, so with a hand's clearance and a second hand behind it no more than ${(props.shaft.hi - props.clear - props.gap).toFixed(3)} m goes in, short of ${props.depth.toFixed(3)} m`,
@@ -124,19 +122,11 @@ export function operateLongInsertCourse(
     slide: 0,
   };
   const segments: operateLongInsertCourse.ISegment[] = [];
-  const stanceFor: (
-    uA: number,
-    uB: number,
-    from: number,
-  ) => number | undefined = (
-    uA: number,
-    uB: number,
-    from: number,
-  ): number | undefined => {
+  function stanceFor(uA: number, uB: number, from: number): number | undefined {
     const range: operateLongInsertCourse.IRange = both(uA, uB);
     if (range.lo > range.hi) return undefined;
     return Math.min(range.hi, Math.max(range.lo, from));
-  };
+  }
   const first: number | undefined = stanceFor(presented.uA, presented.uB, 0);
   if (first === undefined)
     refuse(
@@ -145,23 +135,17 @@ export function operateLongInsertCourse(
     );
   presented.x = first!;
   let state: operateLongInsertCourse.IState = { ...presented };
-  const depth: (s: operateLongInsertCourse.IState) => number = (
-    s: operateLongInsertCourse.IState,
-  ): number => l + s.slide - s.uA;
-  const push: (
+  function depth(s: operateLongInsertCourse.IState): number {
+    return l + s.slide - s.uA;
+  }
+  function push(
     kind: operateLongInsertCourse.Kind,
     next: operateLongInsertCourse.IState,
-  ) => void = (
-    kind: operateLongInsertCourse.Kind,
-    next: operateLongInsertCourse.IState,
-  ): void => {
+  ): void {
     segments.push({ kind, from: state, to: next });
     state = next;
-  };
-  const step: (toward: number, lowest: boolean) => boolean = (
-    toward: number,
-    lowest: boolean,
-  ): boolean => {
+  }
+  function step(toward: number, lowest: boolean): boolean {
     // The stance keeping both held places within reach, as far as it goes
     // the way asked.
     const range: operateLongInsertCourse.IRange = both(state.uA, state.uB);
@@ -172,7 +156,7 @@ export function operateLongInsertCourse(
     if (Math.abs(x - state.x) <= EPSILON) return false;
     push("step", { ...state, x });
     return true;
-  };
+  }
 
   // Drive in.
   for (let k: number = 0; depth(state) < props.depth - EPSILON; ++k) {

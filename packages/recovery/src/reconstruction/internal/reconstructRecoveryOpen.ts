@@ -1,11 +1,15 @@
 import { AutoMovieEngineCurveGrid64 } from "@automovie/engine";
 import type {
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieReconstructRecovery,
+  IAutoMovieCurveGrid64,
+  IAutoMovieRecoveryLocalContinuationPreparation,
+  IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenArcAddress,
+  IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryOpenContinuationEdge,
-  IAutoMovieRecoveryOpenReconstructionOperation,
-  IAutoMovieRecoveryOpenRunDescriptionOperation,
+  IAutoMovieRecoveryOpenReconstruction,
+  IAutoMovieRecoveryOpenRunDescription,
+  IAutoMovieRecoveryReconstruction,
 } from "@automovie/interface";
 
 import { describeRecoveryOpenRun } from "./describeRecoveryOpenRun";
@@ -20,20 +24,19 @@ import { reconstructRecovery } from "./reconstructRecovery";
  * emitted PL surface are not certified C1/G1.
  */
 export function reconstructRecoveryOpen(
-  bundle: Parameters<IAutoMovieRecoveryOpenReconstructionOperation.Operation>[0],
-  graph: Parameters<IAutoMovieRecoveryOpenReconstructionOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryOpenReconstructionOperation.Operation> {
+  bundle: IAutoMovieRecoveryMeshSections,
+  graph: IAutoMovieRecoveryOpenContinuation,
+): IAutoMovieRecoveryOpenReconstruction.IResult {
   const {
     key,
     incoming,
     outgoing,
     pairs,
     unsupportedGroups,
-  }: ReturnType<typeof prepareRecoveryLocalContinuation> =
+  }: IAutoMovieRecoveryLocalContinuationPreparation.IResult =
     prepareRecoveryLocalContinuation(bundle, graph);
-  const base: ReturnType<IAutoMovieReconstructRecovery.Operation> =
-    reconstructRecovery(bundle);
-  const construction: ReturnType<IAutoMovieRecoveryOpenReconstructionOperation.Operation>["construction"] =
+  const base: IAutoMovieRecoveryReconstruction = reconstructRecovery(bundle);
+  const construction: IAutoMovieRecoveryOpenReconstruction.IResult["construction"] =
     [...base.construction];
   const diagnostics: string[] = [
     ...base.diagnostics,
@@ -41,7 +44,7 @@ export function reconstructRecoveryOpen(
     "Closed-only unresolved records are preserved independently; open continuation can supply additional surfaces for those previously unrepresented observations.",
     "Open surfaces use one normalized phase chart and station PCHIP per maximal run; neither source injectivity nor global course C1/G1 or surface error is certified.",
   ];
-  const openReports: ReturnType<IAutoMovieRecoveryOpenReconstructionOperation.Operation>["openReports"] =
+  const openReports: IAutoMovieRecoveryOpenReconstruction.IResult["openReports"] =
     { runs: [], pairs, unsupportedGroups, generatedRuns: 0 };
   for (const edge of outgoing.values()) {
     if (incoming.has(key(edge.before))) continue;
@@ -57,7 +60,7 @@ export function reconstructRecoveryOpen(
       current = outgoing.get(key(current.after));
     }
     const id: string = `recovery.open.${key(nodes[0]!)}`;
-    const metadata: ReturnType<IAutoMovieRecoveryOpenRunDescriptionOperation.Operation> =
+    const metadata: IAutoMovieRecoveryOpenRunDescription.IResult =
       describeRecoveryOpenRun(bundle, nodes);
     diagnostics.push(
       ...metadata.diagnostics.map(
@@ -76,7 +79,7 @@ export function reconstructRecoveryOpen(
       omittedZeroAreaTriangles: 0,
       unresolvedVertexNormals: 0,
       isolatedVertices: 0,
-      nonfiniteNormalSums: 0,
+      overflowedNormalSums: 0,
     };
     try {
       const courses: IAutoMovieCubicBezierCurve64[] = nodes.map(
@@ -97,7 +100,7 @@ export function reconstructRecoveryOpen(
           guides.add(phase);
         }
       }
-      const grid: ReturnType<typeof AutoMovieEngineCurveGrid64.tessellate> =
+      const grid: IAutoMovieCurveGrid64.Result =
         AutoMovieEngineCurveGrid64.tessellate({
           name: id,
           topologyDomain: id,
@@ -126,10 +129,10 @@ export function reconstructRecoveryOpen(
       openReports.generatedRuns++;
       record.unresolvedVertexNormals = grid.counts.unresolvedVertexNormals;
       record.isolatedVertices = grid.counts.isolatedVertices;
-      record.nonfiniteNormalSums = grid.counts.nonfiniteNormalSums;
+      record.overflowedNormalSums = grid.counts.overflowedNormalSums;
       if (record.unresolvedVertexNormals)
         diagnostics.push(
-          `${id}: ${record.unresolvedVertexNormals} vertex normals remain unqualified, including ${record.isolatedVertices} isolated vertices and ${record.nonfiniteNormalSums} nonfinite normal sums; finite geometry remains displayed`,
+          `${id}: ${record.unresolvedVertexNormals} vertex normals remain unqualified, including ${record.isolatedVertices} isolated vertices and ${record.overflowedNormalSums} overflowed normal sums; geometry remains displayed`,
         );
       for (let i: number = 0; i < nodes.length; i++) {
         const n: IAutoMovieRecoveryOpenArcAddress = nodes[i]!,

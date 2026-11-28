@@ -22,12 +22,10 @@ export function followPathMotion(
   props: IAutoMovieFollowPathMotion.IProps,
 ): IAutoMoviePathLocomotion {
   const turnWindow: number = props.turnWindow ?? DEFAULT_TURN_WINDOW;
-  if (!Number.isFinite(props.speed) || props.speed <= 0)
-    throw new Error("path speed must be finite and positive");
-  if (!Number.isFinite(props.gait.duration) || props.gait.duration <= 0)
-    throw new Error("path gait duration must be finite and positive");
-  if (!Number.isFinite(turnWindow) || turnWindow < 0)
-    throw new Error("path turn window must be finite and non-negative");
+  if (props.speed <= 0) throw new Error("path speed must be positive");
+  if (props.gait.duration <= 0)
+    throw new Error("path gait duration must be positive");
+  if (turnWindow < 0) throw new Error("path turn window must be non-negative");
 
   const segments: ISegment[] = buildSegments(props.waypoints);
   const last: ISegment = segments[segments.length - 1]!;
@@ -37,8 +35,10 @@ export function followPathMotion(
     Math.round(length / (props.speed * props.gait.duration)),
   );
   const duration: number = cycles * props.gait.duration;
-  if (!Number.isFinite(duration) || duration <= 0)
-    throw new Error("path duration must be finite and positive");
+  if (duration <= 0) throw new Error("path duration must be positive");
+  // Detects arithmetic overflow of the baked cycle count, not an invalid input.
+  if (duration === Infinity)
+    throw new Error("path duration overflows binary64");
   const speed: number = length / duration;
   const halfWindows: number[] = cornerHalfWindows(segments, turnWindow);
 
@@ -83,7 +83,10 @@ export function followPathMotion(
       const baseTranslation: IAutoMovieVector3 | undefined =
         baseRoot === null
           ? undefined
-          : AutoMovieEngineQuaternion.rotateVector(facing, baseRoot.translation);
+          : AutoMovieEngineQuaternion.rotateVector(
+              facing,
+              baseRoot.translation,
+            );
       keyframes.push({
         ...k,
         time: globalT,
@@ -135,8 +138,9 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 /*
  * Rotations about the fixed world-up axis.
  */
-const yawRotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-  AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+const yawRotation: ReturnType<
+  typeof AutoMovieEngineQuaternion.prepareAxisAngle
+> = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
 
 const RAD2DEG: number = 180 / Math.PI;
 
@@ -181,9 +185,7 @@ interface ISegment {
 /*
  * Validate the waypoints and cut them into arc-length-addressed stretches.
  */
-const buildSegments: (waypoints: readonly IAutoMovieVector3[]) => ISegment[] = (
-  waypoints: readonly IAutoMovieVector3[],
-): ISegment[] => {
+function buildSegments(waypoints: readonly IAutoMovieVector3[]): ISegment[] {
   if (waypoints.length < 2)
     throw new Error("path needs at least two waypoints");
   const segments: ISegment[] = [];
@@ -196,7 +198,7 @@ const buildSegments: (waypoints: readonly IAutoMovieVector3[]) => ISegment[] = (
       throw new Error(`path waypoints ${i} and ${i + 1} coincide in XZ`);
     const end: number = from + stretch;
     if (end <= from)
-      throw new Error(`path stretch ${i} must advance a finite arc length`);
+      throw new Error(`path stretch ${i} must advance the arc length`);
     segments.push({
       x: waypoints[i]!.x,
       z: waypoints[i]!.z,
@@ -209,20 +211,17 @@ const buildSegments: (waypoints: readonly IAutoMovieVector3[]) => ISegment[] = (
     from = end;
   }
   return segments;
-};
+}
 
 /*
  * Half-width of the yaw blend at each corner (indexed by the segment the corner
  * starts): capped so adjacent corners' windows never overlap past a stretch
  * midpoint. Index 0 (the path start) has no corner.
  */
-const cornerHalfWindows: (
+function cornerHalfWindows(
   segments: readonly ISegment[],
   turnWindow: number,
-) => number[] = (
-  segments: readonly ISegment[],
-  turnWindow: number,
-): number[] => {
+): number[] {
   const halves: number[] = [0];
   for (let i: number = 1; i < segments.length; ++i)
     halves.push(
@@ -233,15 +232,12 @@ const cornerHalfWindows: (
       ),
     );
   return halves;
-};
+}
 
 /*
  * The stretch containing arc length `s`; boundaries go to the earlier one.
  */
-const segmentIndexAt: (segments: readonly ISegment[], s: number) => number = (
-  segments: readonly ISegment[],
-  s: number,
-): number => {
+function segmentIndexAt(segments: readonly ISegment[], s: number): number {
   const last: ISegment = segments[segments.length - 1]!;
   if (s <= 0) return 0;
   if (s >= last.from + last.length) return segments.length - 1;
@@ -251,22 +247,17 @@ const segmentIndexAt: (segments: readonly ISegment[], s: number) => number = (
       index === 0 ? 0 : segments[index - 1]!.from + segments[index - 1]!.length,
     s,
   );
-};
+}
 
 /*
  * Facing at arc length `s`, linearly blended inside a corner window.
  */
-const yawAt: (
+function yawAt(
   segments: readonly ISegment[],
   halfWindows: readonly number[],
   s: number,
   k: number,
-) => number = (
-  segments: readonly ISegment[],
-  halfWindows: readonly number[],
-  s: number,
-  k: number,
-): number => {
+): number {
   const seg: ISegment = segments[k]!;
   if (k + 1 < segments.length) {
     const corner: number = seg.from + seg.length;
@@ -289,31 +280,25 @@ const yawAt: (
       );
   }
   return seg.yawDeg;
-};
+}
 
 /*
  * Blend from `a` toward `b` (degrees) along the shortest angular arc.
  */
-const blendYaw: (a: number, b: number, t: number) => number = (
-  a: number,
-  b: number,
-  t: number,
-): number => a + (((((b - a) % 360) + 540) % 360) - 180) * t;
+function blendYaw(a: number, b: number, t: number): number {
+  return a + (((((b - a) % 360) + 540) % 360) - 180) * t;
+}
 
 /*
  * Ground height at a plan point: scalar plane, callback, or flat 0.
  */
-const groundHeightAt: (
+function groundHeightAt(
   ground: AutoMoviePathGround | undefined,
   x: number,
   z: number,
-) => number = (
-  ground: AutoMoviePathGround | undefined,
-  x: number,
-  z: number,
-): number => {
+): number {
   if (ground === undefined) return 0;
   if (typeof ground === "number") return ground;
   const y: number = ground(x, z);
   return y;
-};
+}

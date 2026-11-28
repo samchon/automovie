@@ -4,8 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import { differentiateRecoveryMapTangent } from "./differentiateRecoveryMapTangent";
-import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
-import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
+import {
+  type IRecoveryMapProjectionChart,
+  evaluateRecoveryMapProjectionChart,
+} from "./evaluateRecoveryMapProjectionChart";
+import {
+  type IRecoveryMapPointCoordinates,
+  transformRecoveryMapPoint,
+} from "./transformRecoveryMapPoint";
 
 /*
  * Differentiate the map's current-radius pinhole chart at current pixels. A
@@ -25,30 +31,28 @@ export function differentiateRecoveryMapProjection(
     intrinsic.length !== 9 ||
     (tangent !== null && tangent.length !== 0 && tangent.length !== 2)
   )
-    throw new Error("camera-curvature: finite owned local chart required");
+    throw new Error("camera-curvature: owned local chart required");
   if (tangent !== null)
     for (let axis: number = 0; axis < tangent.length; axis++) {
       const row: readonly number[] | undefined = tangent[axis];
       if (row?.length !== 3)
-        throw new Error("camera-curvature: finite owned local chart required");
+        throw new Error("camera-curvature: owned local chart required");
     }
   const count: number = tangent === null ? 6 : tangent.length === 0 ? 0 : 5;
   const width: number = count + 3;
-  const { rotated, camera: q }: ReturnType<typeof transformRecoveryMapPoint> =
+  const { rotated, camera: q }: IRecoveryMapPointCoordinates =
     transformRecoveryMapPoint(pose, point);
   // The curvature terms divide by the depth twice; a depth whose inverse square
   // overflows has no representable second derivative.
   const inverseDepth: number = 1 / q[2]!;
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    !(q[2]! > 0) ||
-    !q.every(Number.isFinite) ||
+    q[2]! <= 0 ||
+    q.some(overflowed) ||
     inverseDepth * inverseDepth === Infinity
   )
     return null;
-  const {
-    pixel,
-    gradient,
-  }: ReturnType<typeof evaluateRecoveryMapProjectionChart> =
+  const { pixel, gradient }: IRecoveryMapProjectionChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic);
   const first: number[][] = Array.from({ length: 3 }, (): number[] =>
     new Array<number>(width).fill(0),
@@ -58,20 +62,17 @@ export function differentiateRecoveryMapProjection(
       new Array<number>(width).fill(0),
     ),
   );
-  const cross: (
+  function cross(
     axis: number,
     value: readonly number[],
     component: number,
-  ) => number = (
-    axis: number,
-    value: readonly number[],
-    component: number,
-  ): number =>
-    component === (axis + 1) % 3
+  ): number {
+    return component === (axis + 1) % 3
       ? -value[(axis + 2) % 3]!
       : component === (axis + 2) % 3
         ? value[(axis + 1) % 3]!
         : 0;
+  }
   if (count > 0) {
     for (let axis: number = 0; axis < 3; axis++)
       for (let component: number = 0; component < 3; component++) {
@@ -87,7 +88,7 @@ export function differentiateRecoveryMapProjection(
       for (let axis: number = 0; axis < 3; axis++) first[axis]![3 + axis] = 1;
     } else {
       const norm: number = Math.hypot(...pose.translation);
-      if (!(norm > 0)) return null;
+      if (norm <= 0) return null;
       const squared: number = norm * norm,
         fourth: number = squared * squared;
       const products: number[] = tangent.map((row: readonly number[]): number =>
@@ -97,7 +98,7 @@ export function differentiateRecoveryMapProjection(
           0,
         ),
       );
-      if (![squared, fourth, ...products].every(Number.isFinite)) return null;
+      if ([squared, fourth, ...products].some(overflowed)) return null;
       const differential: [number, number, number][] | null =
         differentiateRecoveryMapTangent(pose.translation, tangent);
       if (differential === null) return null;
@@ -173,13 +174,21 @@ export function differentiateRecoveryMapProjection(
       }
     }
     if (
-      !local.every(Number.isFinite) ||
-      hessian.some((row: number[]): boolean => !row.every(Number.isFinite))
+      local.some(overflowed) ||
+      hessian.some((row: number[]): boolean => row.some(overflowed))
     )
       return null;
     jacobian.push(local);
     hessians.push(hessian);
   }
-  if (!pixel.every(Number.isFinite)) return null;
+  if (pixel.some(overflowed)) return null;
   return { pixel, jacobian, hessians };
+}
+
+/*
+ * Whether a derivative entry overflowed binary64.
+ */
+// Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+function overflowed(value: number): boolean {
+  return Math.abs(value) === Infinity;
 }

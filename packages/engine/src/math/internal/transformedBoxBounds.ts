@@ -13,10 +13,10 @@ import { IAutoMovieSubjectBox, IAutoMovieVector3 } from "@automovie/interface";
  * Parameter matrix: Sixteen numbers, column-major, as `Matrix4` stores them.
  * Returns: A new world box.
  */
-export const transformedBoxBounds = (
+export function transformedBoxBounds(
   box: IAutoMovieSubjectBox,
   matrix: readonly number[],
-): IAutoMovieSubjectBox => {
+): IAutoMovieSubjectBox {
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (const x of [box.min.x, box.max.x])
@@ -36,4 +36,4 @@ export const transformedBoxBounds = (
         max.z = Math.max(max.z, wz);
       }
   return { min, max };
-};
+}

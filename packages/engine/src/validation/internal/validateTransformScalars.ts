@@ -2,7 +2,7 @@ import type { IAutoMovieValidateTransformScalars } from "@automovie/interface";
 
 /*
  * Append scalar findings for a translation/rotation/scale record. Every
- * component must be finite, each scale axis strictly positive, and rotation's
+ * component must be each scale axis strictly positive, and rotation's
  * quaternion norm within 1e-6 of one. No value is normalized.
  * Parameter props.transform: The TRS record.
  * Parameter props.path: Prefix of every scalar finding.

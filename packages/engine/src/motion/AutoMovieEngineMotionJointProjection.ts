@@ -8,11 +8,11 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { bilinearAngleBoxCandidates } from "../math/internal/bilinearAngleBoxCandidates";
 import { readNormalizedQuaternion } from "../math/internal/readNormalizedQuaternion";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { prepareCardinalWristChord } from "./internal/prepareCardinalWristChord";
@@ -39,52 +39,56 @@ export namespace AutoMovieEngineMotionJointProjection {
 
   /**
    * Prepare the nearest effector articulation under one unchanged clinical rig.
-   * The admitted normalized basis, rest frame, domain and clamp must describe the
-   * same joint and remain unchanged until the owning fit releases this closure.
-   * Targets are bone-local articulations after parent and fixed rest frames have
-   * been removed. The initial reference is the existing Euler reading clamped
-   * through the caller's actual clamp, so numerical ties keep that reading.
+   * The admitted normalized basis, rest frame, domain and clamp must describe
+   * the same joint and remain unchanged until the owning fit releases this
+   * closure. Targets are bone-local articulations after parent and fixed rest
+   * frames have been removed. The initial reference is the existing Euler
+   * reading clamped through the caller's actual clamp, so numerical ties keep
+   * that reading.
    *
    * A plain box with at most two positive-width coordinates has a bilinear
    * quaternion objective. Actual Euler factor order and fixed-axis quaternions
    * give four coefficients per actual fixed null/numeric mode; a finite
    * SVD/boundary candidate list then contains its mathematical maximum. Every
-   * candidate is converted back to clinical degrees and clamped before its actual
-   * composed dot is compared. Within one query, exactly equal admitted clinical
-   * records share that composition and score. Their first occurrence also wins
-   * every later tie, so duplicate occurrences need no retained score or distance
-   * record. Full-turn aliases, neutral/sign maps and a fixed middle coordinate
-   * remain in that path. withQuaternion additionally returns the selected joint's
-   * already completed raw composition for a caller that will compose it again.
-   * The actual composer forwards four completed raw scalars into normalization,
-   * whose visitor reads the original normalized components directly into the
-   * score. Indexed numeric cells retain the raw values; only a selected paired
-   * result creates a quaternion record. Query-owned visitors keep every current
-   * input on its synchronous call stack. An exclusive projector-owned workspace
-   * reuses empty arrays and the row map; nested queries receive separate storage
-   * and finally clears all candidate references on return or throw. Unknown clamp
-   * outputs own copied bone/F/A/T values, so a callback reusing one mutable
-   * result cannot overwrite a retained reference or selected joint. Explicit
-   * swivelCandidates proposes intersections of an algebraic quaternion half-angle
-   * circle with a native two-axis product surface. Its deferred native-clamp gate
-   * leaves ordinary callable observations unchanged; actual angle ranges,
-   * clamping, FK and goals still belong to its curve consumer.
+   * candidate is converted back to clinical degrees and clamped before its
+   * actual composed dot is compared. Within one query, exactly equal admitted
+   * clinical records share that composition and score. Their first occurrence
+   * also wins every later tie, so duplicate occurrences need no retained score
+   * or distance record. Full-turn aliases, neutral/sign maps and a fixed middle
+   * coordinate remain in that path. withQuaternion additionally returns the
+   * selected joint's already completed raw composition for a caller that will
+   * compose it again. The actual composer forwards four completed raw scalars
+   * into normalization, whose visitor reads the original normalized components
+   * directly into the score. Indexed numeric cells retain the raw values; only
+   * a selected paired result creates a quaternion record. Query-owned visitors
+   * keep every current input on its synchronous call stack. An exclusive
+   * projector-owned workspace reuses empty arrays and the row map; nested
+   * queries receive separate storage and finally clears all candidate
+   * references on return or throw. Unknown clamp outputs own copied bone/F/A/T
+   * values, so a callback reusing one mutable result cannot overwrite a
+   * retained reference or selected joint. Explicit swivelCandidates proposes
+   * intersections of an algebraic quaternion half-angle circle with a native
+   * two-axis product surface. Its deferred native-clamp gate leaves ordinary
+   * callable observations unchanged; actual angle ranges, clamping, FK and
+   * goals still belong to its curve consumer.
    *
-   * Coupled swing/swing-twist gates, three mobile axes and unrepresentable alias
-   * arithmetic are refined one clinical coordinate at a time, at most four sweeps
-   * and none after a sweep that moves nothing. Along one coordinate the composed
-   * rotation's signed dot with the target is a sinusoid of half that coordinate's
-   * rig angle, so where the clamp returns the line's candidates as asked (a box's
-   * own coordinates) the line's least error is read at the sinusoid's stationary
-   * value inside the span or at the span's ends, with no search. Where the clamp
-   * moves a candidate off the line (a coupled gate or a foreign callback),
-   * nothing states what it composes there, and that line keeps its forty-step
-   * bracketed search. That fallback is a bounded local search, not a
-   * global-optimum guarantee. The analytic comparison identifies dots only within
-   * their summation error; it does not declare an unreachable rotation reached or
-   * change a ROM limit.
+   * Coupled swing/swing-twist gates, three mobile axes and unrepresentable
+   * alias arithmetic are refined one clinical coordinate at a time, at most
+   * four sweeps and none after a sweep that moves nothing. Along one coordinate
+   * the composed rotation's signed dot with the target is a sinusoid of half
+   * that coordinate's rig angle, so where the clamp returns the line's
+   * candidates as asked (a box's own coordinates) the line's least error is
+   * read at the sinusoid's stationary value inside the span or at the span's
+   * ends, with no search. Where the clamp moves a candidate off the line (a
+   * coupled gate or a foreign callback), nothing states what it composes there,
+   * and that line keeps its forty-step bracketed search. That fallback is a
+   * bounded local search, not a global-optimum guarantee. The analytic
+   * comparison identifies dots only within their summation error; it does not
+   * declare an unreachable rotation reached or change a ROM limit.
    */
-  export function prepare(props: IProps): AutoMovieEngineMotionJointProjection.IProjector {
+  export function prepare(
+    props: IProps,
+  ): AutoMovieEngineMotionJointProjection.IProjector {
     const constraint: IAutoMovieJointRotationDomain["constraint"] =
       props.domain.constraint;
     let box: boolean =
@@ -110,12 +114,19 @@ export namespace AutoMovieEngineMotionJointProjection {
       if (range.max > range.min) mobile.push(axis);
     }
     if (mobile.length > 2) box = false;
-    const fixedRigAngles: AutoMovieEngineKinematicsJointRotation.IFixedAngles = {};
+    const fixedRigAngles: AutoMovieEngineKinematicsJointRotation.IFixedAngles =
+      {};
     const ranges: IAutoMovieAngleRange[] = box
       ? mobile.map((axis: ClinicalAxis): IAutoMovieAngleRange => {
           const range: IAutoMovieAngleRange = constraint![axis]!;
-          const a: number = AutoMovieEngineRigAngle.toRigAngle(range.min, props.frame?.[axis])!;
-          const b: number = AutoMovieEngineRigAngle.toRigAngle(range.max, props.frame?.[axis])!;
+          const a: number = AutoMovieEngineRigAngle.toRigAngle(
+            range.min,
+            props.frame?.[axis],
+          )!;
+          const b: number = AutoMovieEngineRigAngle.toRigAngle(
+            range.max,
+            props.frame?.[axis],
+          )!;
           fixedRigAngles[axis] = [a, b];
           return { min: Math.min(a, b), max: Math.max(a, b) };
         })
@@ -151,21 +162,29 @@ export namespace AutoMovieEngineMotionJointProjection {
         : null;
     const prepareComposition: ReturnType<
       typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisQueries
-    > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisQueries(
-      props.basis,
-      props.frame,
-      box ? fixedRigAngles : undefined,
-    );
+    > =
+      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisQueries(
+        props.basis,
+        props.frame,
+        box ? fixedRigAngles : undefined,
+      );
     const prepareScalarComposition: ReturnType<
       typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisScalarQueries
-    > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisScalarQueries(
-      props.basis,
-      props.frame,
-      box ? fixedRigAngles : undefined,
-    );
+    > =
+      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasisScalarQueries(
+        props.basis,
+        props.frame,
+        box ? fixedRigAngles : undefined,
+      );
     const readJointRotation: ReturnType<
-      ReturnType<typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotationQueries>
-    > = AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotationQueries(props.basis, props.frame)();
+      ReturnType<
+        typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotationQueries
+      >
+    > =
+      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotationQueries(
+        props.basis,
+        props.frame,
+      )();
     const clinicalReaders: Record<
       ClinicalAxis,
       ReturnType<typeof AutoMovieEngineClinicalAngle.prepareToClinicalAngle>
@@ -178,40 +197,38 @@ export namespace AutoMovieEngineMotionJointProjection {
     /*
      * Read the used nonnull affine frames, never candidate answers.
      */
-    const clinical: (axis: ClinicalAxis, angle: number) => number = (
-      axis: ClinicalAxis,
-      angle: number,
-    ): number => {
+    function clinical(axis: ClinicalAxis, angle: number): number {
       const frame: IAutoMovieRestFrame[ClinicalAxis] = props.frame?.[axis];
       if (frame === undefined) return angle;
       return clinicalReaders[axis](angle, frame)!;
-    };
+    }
 
     /*
      * Compose only if the caller needs a quaternion not already evaluated.
      */
-    const finish: (
+    function finish(
       joint: IAutoMovieJointPose,
       requested: boolean,
       quaternion?: IAutoMovieQuaternion,
-    ) => IEvaluation = (
-      joint: IAutoMovieJointPose,
-      requested: boolean,
-      quaternion?: IAutoMovieQuaternion,
-    ): IEvaluation =>
-      requested
+    ): IEvaluation {
+      return requested
         ? {
             joint,
             quaternion:
               quaternion ??
-              AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(joint, props.basis, props.frame),
+              AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
+                joint,
+                props.basis,
+                props.frame,
+              ),
           }
         : joint;
+    }
 
     /*
      * Preserve the existing bounded coordinate search for a non-box domain.
      */
-    const general: (
+    function general(
       local: IAutoMovieQuaternion,
       raw: IAutoMovieJointPose,
       reference: IAutoMovieJointPose,
@@ -220,35 +237,29 @@ export namespace AutoMovieEngineMotionJointProjection {
         callback: typeof props.clamp,
         joint: IAutoMovieJointPose,
       ) => IAutoMovieJointPose,
-    ) => IEvaluation = (
-      local: IAutoMovieQuaternion,
-      raw: IAutoMovieJointPose,
-      reference: IAutoMovieJointPose,
-      requested: boolean,
-      clamp: (
-        callback: typeof props.clamp,
-        joint: IAutoMovieJointPose,
-      ) => IAutoMovieJointPose,
-    ): IEvaluation => {
+    ): IEvaluation {
       let effector: IAutoMovieJointPose = reference;
       let incumbent: IComposed | undefined;
       let last: IComposed | undefined;
       let firstReading: IComposed | undefined;
       let secondReading: IComposed | undefined;
       if (admitted(effector, raw)) return finish(effector, requested);
-      const compose: ReturnType<typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis> =
-        prepareComposition();
-      const normalizedError: (
+      const compose: ReturnType<
+        typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
+      > = prepareComposition();
+      function normalizedError(
         x: number,
         y: number,
         z: number,
         w: number,
-      ) => number = (x: number, y: number, z: number, w: number): number =>
-        1 - Math.abs(x * local.x + y * local.y + z * local.z + w * local.w);
-      const error: (joint: IAutoMovieJointPose) => number = (
-        joint: IAutoMovieJointPose,
-      ): number => {
-        if (last !== undefined && sameJoint(last.joint, joint)) return last.error;
+      ): number {
+        return (
+          1 - Math.abs(x * local.x + y * local.y + z * local.z + w * local.w)
+        );
+      }
+      function error(joint: IAutoMovieJointPose): number {
+        if (last !== undefined && sameJoint(last.joint, joint))
+          return last.error;
         if (incumbent !== undefined && sameJoint(incumbent.joint, joint)) {
           last = incumbent;
           return incumbent.error;
@@ -282,26 +293,21 @@ export namespace AutoMovieEngineMotionJointProjection {
         last = reading;
         if (isEffector) incumbent = reading;
         return value;
-      };
-      const span: (axis: ClinicalAxis) => [number, number] | null = (
-        axis: ClinicalAxis,
-      ): [number, number] | null => {
+      }
+      function span(axis: ClinicalAxis): [number, number] | null {
         const low: number | null = props.clamp({ ...effector, [axis]: -1e6 })[
           axis
         ];
         const high: number | null = props.clamp({ ...effector, [axis]: 1e6 })[
           axis
         ];
-        return low === null || high === null || !(high - low > 1e-9)
+        return low === null || high === null || high - low <= 1e-9
           ? null
           : [Math.max(low, -180), Math.min(high, 180)];
-      };
-      const signed: (x: number, y: number, z: number, w: number) => number = (
-        x: number,
-        y: number,
-        z: number,
-        w: number,
-      ): number => x * local.x + y * local.y + z * local.z + w * local.w;
+      }
+      function signed(x: number, y: number, z: number, w: number): number {
+        return x * local.x + y * local.y + z * local.z + w * local.w;
+      }
 
       // Along one clinical coordinate, the others held, the composition is a
       // product of axis rotations of which one turns, so its signed dot with
@@ -315,17 +321,12 @@ export namespace AutoMovieEngineMotionJointProjection {
       // that moves a candidate off the line (a coupled gate, a foreign
       // callback) composes something else there, and the line keeps its
       // bracketed search.
-      const lined: (
+      function lined(
         axis: ClinicalAxis,
         lo: number,
         hi: number,
         at: (value: number) => IAutoMovieJointPose,
-      ) => IAutoMovieJointPose | null = (
-        axis: ClinicalAxis,
-        lo: number,
-        hi: number,
-        at: (value: number) => IAutoMovieJointPose,
-      ): IAutoMovieJointPose | null => {
+      ): IAutoMovieJointPose | null {
         const zero: number = clinical(axis, 0);
         const half: number = clinical(axis, 180);
         const a: number = readNormalizedQuaternion(
@@ -368,7 +369,7 @@ export namespace AutoMovieEngineMotionJointProjection {
           }
         }
         return best;
-      };
+      }
       const ratio: number = (Math.sqrt(5) - 1) / 2;
       for (let sweep: number = 0; sweep < 4; sweep++) {
         // A sweep that moves nothing leaves every later sweep the same lines
@@ -377,10 +378,9 @@ export namespace AutoMovieEngineMotionJointProjection {
         for (const axis of AXES) {
           const range: [number, number] | null = span(axis);
           if (range === null) continue;
-          const at: (value: number) => IAutoMovieJointPose = (
-            value: number,
-          ): IAutoMovieJointPose =>
-            clamp(props.clamp, { ...effector, [axis]: value });
+          function at(value: number): IAutoMovieJointPose {
+            return clamp(props.clamp, { ...effector, [axis]: value });
+          }
           let [lo, hi]: [number, number] = range;
           let candidate: IAutoMovieJointPose | null = lined(axis, lo, hi, at);
           if (candidate === null) {
@@ -416,20 +416,17 @@ export namespace AutoMovieEngineMotionJointProjection {
         if (!moved) break;
       }
       return finish(effector, requested, incumbent?.quaternion);
-    };
+    }
 
     /*
      * Whether the clamp left the asked reading as it is on every axis, to the
      * general search's own 1e-9 degrees.
      */
-    const admitted: (
+    function admitted(
       shown: IAutoMovieJointPose,
       raw: IAutoMovieJointPose,
-    ) => boolean = (
-      shown: IAutoMovieJointPose,
-      raw: IAutoMovieJointPose,
-    ): boolean =>
-      !AXES.some((axis: ClinicalAxis): boolean => {
+    ): boolean {
+      return !AXES.some((axis: ClinicalAxis): boolean => {
         const held: number | null = shown[axis];
         const asked: number | null = raw[axis];
         return (
@@ -439,6 +436,7 @@ export namespace AutoMovieEngineMotionJointProjection {
           ) > 1e-9
         );
       });
+    }
 
     /*
      * Analytic ranking owns its bounded scratch; generic queries never enter it.
@@ -456,14 +454,12 @@ export namespace AutoMovieEngineMotionJointProjection {
     /*
      * Every target owns its references, candidates and completed compositions.
      */
-    const evaluate: (
+    function evaluate(
       rotation: IAutoMovieQuaternion,
       requested: boolean,
-    ) => IEvaluation = (
-      rotation: IAutoMovieQuaternion,
-      requested: boolean,
-    ): IEvaluation => {
-      const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(rotation);
+    ): IEvaluation {
+      const local: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(rotation);
       const raw: IAutoMovieJointPose = {
         bone: props.domain.bone,
         ...readJointRotation(local),
@@ -487,16 +483,22 @@ export namespace AutoMovieEngineMotionJointProjection {
         dots[2]!(local),
         dots[1]!(local),
         dots[3]!(local),
-        AutoMovieEngineRigAngle.toRigAngle(reference[first], props.frame?.[first]) ?? 0,
+        AutoMovieEngineRigAngle.toRigAngle(
+          reference[first],
+          props.frame?.[first],
+        ) ?? 0,
         second === undefined
           ? 0
-          : (AutoMovieEngineRigAngle.toRigAngle(reference[second], props.frame?.[second]) ?? 0),
+          : (AutoMovieEngineRigAngle.toRigAngle(
+              reference[second],
+              props.frame?.[second],
+            ) ?? 0),
       );
       if (pairs === null)
         return general(local, raw, reference, requested, clamp.project);
 
       return scoreBox!(local, reference, pairs, clamp, requested);
-    };
+    }
     /*
      * The original paired projection and its independently admitted bound.
      */
@@ -505,7 +507,10 @@ export namespace AutoMovieEngineMotionJointProjection {
       (
         rotation: IAutoMovieQuaternion,
       ): AutoMovieEngineMotionJointProjection.IProjection =>
-        evaluate(rotation, true) as AutoMovieEngineMotionJointProjection.IProjection,
+        evaluate(
+          rotation,
+          true,
+        ) as AutoMovieEngineMotionJointProjection.IProjection,
       {
         chord:
           box &&
@@ -531,11 +536,14 @@ export namespace AutoMovieEngineMotionJointProjection {
         swivelCandidates: (
           cosine: IAutoMovieQuaternion,
           sine: IAutoMovieQuaternion,
-        ): ReturnType<prepareJointRotationCoefficientDots.IReader["swivels"]> => {
+        ): ReturnType<
+          prepareJointRotationCoefficientDots.IReader["swivels"]
+        > => {
           if (
             !box ||
             mobile.length !== 2 ||
-            AutoMovieEngineKinematics.borrowClampJoint(props.clamp) === undefined
+            AutoMovieEngineKinematics.borrowClampJoint(props.clamp) ===
+              undefined
           )
             return null;
 

@@ -27,7 +27,7 @@ export function warpRoot(
   warp: IAutoMovieWarpRoot.IWarp,
   seconds: number,
 ): IAutoMovieTransform {
-  if (!(warp.end > warp.start))
+  if (warp.end <= warp.start)
     throw new Error("A root warp window moves forward");
   const s: number = minimumJerkImplementation.share(
     (seconds - warp.start) / (warp.end - warp.start),
@@ -39,7 +39,10 @@ export function warpRoot(
       z: root.translation.z + warp.translation.z * s,
     },
     rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(yawRotation(warp.yaw * s), root.rotation),
+      AutoMovieEngineQuaternion.multiply(
+        yawRotation(warp.yaw * s),
+        root.rotation,
+      ),
     ),
     scale: root.scale,
   };
@@ -48,5 +51,6 @@ export function warpRoot(
 /*
  * Rotations about the fixed world-up axis.
  */
-const yawRotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yawRotation: ReturnType<
+  typeof AutoMovieEngineQuaternion.prepareAxisAngle
+> = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

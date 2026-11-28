@@ -18,15 +18,14 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
-
 import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
+import { AutoMovieEngineDefaultSubjectHeight } from "../AutoMovieEngineDefaultSubjectHeight";
+import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
+import { AutoMovieEngineMinMeasuredSubjectHeight } from "../AutoMovieEngineMinMeasuredSubjectHeight";
 import { animatedBaseAt } from "./animatedBaseAt";
 import { bakedTransformFromChannels } from "./bakedTransformFromChannels";
 import { computeModelRestExtent } from "./computeModelRestExtent";
 import { computeRestHeight } from "./computeRestHeight";
-import { AutoMovieEngineDefaultSubjectHeight } from "../AutoMovieEngineDefaultSubjectHeight";
-import { AutoMovieEngineMinMeasuredSubjectHeight } from "../AutoMovieEngineMinMeasuredSubjectHeight";
 import { formationMemberExtent } from "./formationMemberExtent";
 import { formationSubjectBox } from "./formationSubjectBox";
 import { framedBoxOf } from "./framedBoxOf";
@@ -214,16 +213,18 @@ export function createPerformShotSubjectFramer(
     const actorAt: ((seconds: number) => IAutoMovieVector3) | null =
       node === null ? null : actorMovementOf(props, node, point);
     if (node !== null && drivenNodes.has(node)) {
-      const frameAt = (seconds: number): IAutoMovieFramedBox =>
-        framedBoxOf(
+      const driven: string = node;
+      function frameAt(seconds: number): IAutoMovieFramedBox {
+        return framedBoxOf(
           nodeSubjectBox(
             bakedTransformFromChannels(
               sampleClipSequence(props.objectMotions, seconds),
-              node,
-            ) ?? placement(node, actorAt?.(seconds) ?? point),
+              driven,
+            ) ?? placement(driven, actorAt?.(seconds) ?? point),
             extent,
           ),
         );
+      }
       return {
         ...frameAt(start),
         at: (seconds: number): IAutoMovieVector3 => frameAt(seconds).base,
@@ -286,10 +287,7 @@ interface IGroupNodeFraming {
  * actor translation.
  */
 function actorMovementOf(
-  props: {
-    motions: Readonly<Record<string, IAutoMovieMotion>>;
-    rotations: ReadonlyMap<string, IAutoMovieQuaternion>;
-  },
+  props: IActorMovementOfProps,
   node: string,
   point: IAutoMovieVector3,
 ): ((seconds: number) => IAutoMovieVector3) | null {
@@ -298,4 +296,9 @@ function actorMovementOf(
   return motion !== undefined && facing !== undefined
     ? animatedBaseAt(point, facing, motion)
     : null;
+}
+
+interface IActorMovementOfProps {
+  motions: Readonly<Record<string, IAutoMovieMotion>>;
+  rotations: ReadonlyMap<string, IAutoMovieQuaternion>;
 }

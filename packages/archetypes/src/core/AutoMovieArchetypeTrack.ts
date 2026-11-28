@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -8,15 +8,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import { ArchetypePendulumFrequency } from "./internal/ArchetypePendulumFrequency";
 import { ArchetypeTrackEase } from "./internal/ArchetypeTrackEase";
 import { ArchetypeTrackRange } from "./internal/ArchetypeTrackRange";
 import { ArchetypeTrackTime } from "./internal/ArchetypeTrackTime";
-import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 
 /**
  * An archetype's own movements: one articulation's travel as a function of film
@@ -55,8 +55,6 @@ export namespace AutoMovieArchetypeTrack {
      * The travel at a film second, in the articulation's unit: degrees for a
      * hinge, metres for a slider; the first travel before `start`, the last
      * after `end`.
-     *
-     * @throws {AutoMovieArchetypeRefusal} When the sample second is non-finite.
      */
     travel(seconds: number): number;
 
@@ -107,24 +105,24 @@ export namespace AutoMovieArchetypeTrack {
   export const PERIOD: number = 0.005;
 
   /**
-   * The arithmetic-geometric mean of two finite positive numbers.
+   * The arithmetic-geometric mean of two positive numbers.
    *
    * @param a One number.
    * @param b The other.
    * @returns Their mean, the common limit of the arithmetic and geometric means
    *   iterated.
-   * @throws {AutoMovieArchetypeRefusal} For non-finite or nonpositive inputs.
+   * @throws {AutoMovieArchetypeRefusal} For nonpositive inputs.
    */
   export function agm(a: number, b: number): number {
-    if (!(a > 0 && a < Infinity && b > 0 && b < Infinity))
+    if (a <= 0 || b <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "track",
         axis: "agm",
         value: { a, b },
         feasible: null,
-        reason: "the arithmetic-geometric mean needs finite positive inputs",
-        fix: "give two finite values above zero",
+        reason: "the arithmetic-geometric mean needs positive inputs",
+        fix: "give two values above zero",
       });
 
     // Homogeneity lifts MIN_VALUE to least-normal before means can quantize a cycle.
@@ -139,11 +137,11 @@ export namespace AutoMovieArchetypeTrack {
       const next: number = (a + b) / 2;
       const product: number = a * b;
       const geometric: number =
-        product >= 2 ** -1022 && product !== Infinity
+        product >= 2 ** -1022 && Math.abs(product) !== Infinity
           ? Math.sqrt(product)
           : Math.sqrt(a) * Math.sqrt(b);
       a =
-        next !== Infinity
+        Math.abs(next) !== Infinity
           ? next
           : Math.min(a, b) + (Math.max(a, b) - Math.min(a, b)) / 2;
       b = geometric;
@@ -210,12 +208,15 @@ export namespace AutoMovieArchetypeTrack {
     );
     const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       offset,
-      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(offset, axis)),
+      AutoMovieEngineVector3.scale(
+        axis,
+        AutoMovieEngineVector3.dot(offset, axis),
+      ),
     );
     const a: number = square.y;
     const b: number = AutoMovieEngineVector3.cross(axis, square).y;
     const arm: number = Math.hypot(a, b);
-    if (!(arm > 1e-9))
+    if (arm <= 1e-9)
       throw new AutoMovieArchetypeRefusal({
         kind: "articulation",
         archetype: archetype.archetype,
@@ -253,13 +254,7 @@ export namespace AutoMovieArchetypeTrack {
   export function swing<Id extends string>(
     archetype: AutoMovieArchetype<Id, string>,
     hinge: Id,
-    props: {
-      start: number;
-      release: number;
-      seconds: number;
-      pendulum?: IPendulum;
-      launch?: number;
-    },
+    props: ISwingProps,
   ): ITrack<Id> {
     const name: string = archetype.archetype;
     const start: number = props.start;
@@ -270,16 +265,6 @@ export namespace AutoMovieArchetypeTrack {
     const body: IPendulum = props.pendulum ?? pendulum(archetype, hinge);
     const omega: number = ArchetypePendulumFrequency(name, body);
     const rest: number = body.rest;
-    if (!(rest > -Infinity && rest < Infinity))
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: name,
-        axis: "pendulum.rest",
-        value: rest,
-        feasible: null,
-        reason: "a stable pendulum well needs a finite resting travel",
-        fix: "set the neutral travel to an angle on the articulation",
-      });
     const reach: number = Math.abs(release - rest);
     const checked: IAutoMovieAffordance = ArchetypeTrackRange(
       archetype,
@@ -299,7 +284,7 @@ export namespace AutoMovieArchetypeTrack {
       });
 
     // A single rest-centred libration cannot cross the inverted equilibrium.
-    if (!(reach < 180))
+    if (reach >= 180)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: name,
@@ -313,7 +298,7 @@ export namespace AutoMovieArchetypeTrack {
     const amplitude: number = release - rest;
     const target: number | undefined =
       requested === undefined ? undefined : requested - rest;
-    if (target !== undefined && !(Math.abs(target) <= reach))
+    if (target !== undefined && Math.abs(target) > reach)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: name,
@@ -341,11 +326,12 @@ export namespace AutoMovieArchetypeTrack {
         ArchetypeMassArithmetic.product(-amplitude, omega, Math.sin(phase));
     } else {
       const steps: number = Math.ceil(
-        phaseEnd / AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+        phaseEnd /
+          AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
       );
 
       // The integrator advances one exactly indexed step at a time.
-      if (!(steps > 0 && steps <= Number.MAX_SAFE_INTEGER))
+      if (steps <= 0 || steps > Number.MAX_SAFE_INTEGER)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
           archetype: name,
@@ -354,7 +340,7 @@ export namespace AutoMovieArchetypeTrack {
           feasible: null,
           reason:
             "the nonlinear solver's phase step count is not representable",
-          fix: "use a representable finite phase interval",
+          fix: "use a phase interval whose step count is representable",
         });
       const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
         AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
@@ -377,19 +363,23 @@ export namespace AutoMovieArchetypeTrack {
           1 / AutoMovieArchetypeUnits.DEGREE,
         );
     }
-    const travel: (since: number) => number = (since: number): number =>
-      rest + angle(omega * since);
+    function travel(since: number): number {
+      return rest + angle(omega * since);
+    }
 
     // The launch: the first time the turn reaches the launch's.
     let launch: ILaunch | null = null;
     if (requested !== undefined && target !== undefined) {
+      const launchAngle: number = target;
       let atPhase: number | null = null;
       if (Math.abs(theta0) <= SMALL)
-        atPhase = Math.acos(amplitude === 0 ? 1 : target / amplitude);
-      else if (Math.abs(theta0) > SMALL) {
-        const step: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-        const gap: (phase: number) => number = (phase: number): number =>
-          angle(phase) - target;
+        atPhase = Math.acos(amplitude === 0 ? 1 : launchAngle / amplitude);
+      else {
+        const step: number =
+          AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+        function gap(phase: number): number {
+          return angle(phase) - launchAngle;
+        }
         for (let phase: number = 0; phase < phaseEnd; phase += step) {
           const low: number = phase;
           const high: number = Math.min(phaseEnd, phase + step);
@@ -425,7 +415,7 @@ export namespace AutoMovieArchetypeTrack {
         at === null ||
         atPhase < 0 ||
         atPhase > phaseEnd ||
-        (atPhase > 0 && atPhase < phaseEnd && !(at > 0 && at < seconds))
+        (atPhase > 0 && atPhase < phaseEnd && (at <= 0 || at >= seconds))
       )
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
@@ -468,7 +458,6 @@ export namespace AutoMovieArchetypeTrack {
       end,
       travel: (sample: number): number => {
         const elapsed: number = ArchetypeTrackTime.elapsed(
-          name,
           sample,
           start,
           end,
@@ -507,5 +496,14 @@ export namespace AutoMovieArchetypeTrack {
     props: Parameters<typeof ArchetypeTrackEase<Id>>[2],
   ): ITrack<Id> {
     return ArchetypeTrackEase(archetype, articulation, props);
+  }
+
+  /** The `props` argument of `swing`. */
+  export interface ISwingProps {
+    start: number;
+    release: number;
+    seconds: number;
+    pendulum?: IPendulum;
+    launch?: number;
   }
 }

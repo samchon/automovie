@@ -14,19 +14,6 @@ import type { IAutoMovieRecoverySourceTopologyIssue } from "./IAutoMovieRecovery
 
 export namespace IAutoMovieRecoveryEventRegion {
   /**
-   * Prepare the supplied registered source and incidence mode, then query its
-   * intersection with a closed scalar slab. Supply every face meeting that
-   * interval in original ordinal order. Return cells, component topology,
-   * contacts and port ownership.
-   */
-
-  export type Operation = (
-    source: IAutoMovieRecoveryEventRegion.Source,
-  ) => (
-    query: IAutoMovieRecoveryEventRegion.Query,
-  ) => IAutoMovieRecoveryEventRegion.Result;
-
-  /**
    * Borrowed registered source arrays and explicit incidence equivalence for
    * repeated region queries.
    */
@@ -92,30 +79,13 @@ export namespace IAutoMovieRecoveryEventRegion {
      * Accounting for supplied candidates and those completely outside the
      * closed clip.
      */
-    coverage: {
-      /** Number of original face ordinals supplied in this query. */
-      candidateFaces: number;
-
-      /** Supplied candidates whose closed scalar clip was empty. */
-      outsideCandidates: number;
-
-      /**
-       * Literal caller premise acknowledging that candidate completeness is
-       * externally supplied.
-       */
-      completeness: "caller-premise";
-    };
+    coverage: IResultCoverage;
 
     /** Distinct raw source nodes encountered while clipping nonempty cells. */
     nodes: IAutoMovieRecoverySourceCellNode[];
 
     /** Raw node addresses whose selected incidence identity differs. */
-    aliases: {
-      /** Raw clipping node ID with a different joining identity. */
-      rawNode: string;
-      /** Incidence key used in component processing for that raw node. */
-      incidenceId: string;
-    }[];
+    aliases: IResultAliase[];
 
     /**
      * Retained nonempty clipped cells, with original face and contact
@@ -133,36 +103,13 @@ export namespace IAutoMovieRecoveryEventRegion {
     components: IAutoMovieRecoverySourceComponent[];
 
     /** Lower-dimensional clipped cells and the observed components they touch. */
-    contacts: {
-      /** ID of the lower-dimensional clipped contact cell. */
-      cell: number;
-      /** Dimension-two component IDs touched by the contact's incidence nodes. */
-      touchingComponents: number[];
-    }[];
+    contacts: IResultContact[];
 
     /**
      * Named boundary references with clipped cell, component and occurrence
      * membership and explicit status.
      */
-    ports: {
-      /** Original caller-defined port name. */
-      id: string;
-
-      /** Caller-supplied typed observable address for the port. */
-      reference: IAutoMovieRecoverySourcePortReference;
-
-      /** Retained clipped-cell IDs reached by source face ownership. */
-      cells: number[];
-
-      /** Dimension-two component IDs incident to those retained cells. */
-      components: number[];
-
-      /** Exposed source occurrence IDs admitted by this port role. */
-      occurrences: string[];
-
-      /** Unique, contact-only, ambiguous or missing source membership. */
-      status: "unique-component" | "contact-only" | "ambiguous" | "missing";
-    }[];
+    ports: IResultPort[];
 
     /**
      * Source topology and port problems retained with implicated original and
@@ -173,4 +120,56 @@ export namespace IAutoMovieRecoveryEventRegion {
 
   /** One oriented original source triangle in vertex population order. */
   export type Triangle = readonly [number, number, number];
+
+  /** The `coverage` of `Result`. */
+  export interface IResultCoverage {
+    /** Number of original face ordinals supplied in this query. */
+    candidateFaces: number;
+
+    /** Supplied candidates whose closed scalar clip was empty. */
+    outsideCandidates: number;
+
+    /**
+     * Literal caller premise acknowledging that candidate completeness is
+     * externally supplied.
+     */
+    completeness: "caller-premise";
+  }
+
+  /** One element of `aliases` of `Result`. */
+  export interface IResultAliase {
+    /** Raw clipping node ID with a different joining identity. */
+    rawNode: string;
+    /** Incidence key used in component processing for that raw node. */
+    incidenceId: string;
+  }
+
+  /** One element of `contacts` of `Result`. */
+  export interface IResultContact {
+    /** ID of the lower-dimensional clipped contact cell. */
+    cell: number;
+    /** Dimension-two component IDs touched by the contact's incidence nodes. */
+    touchingComponents: number[];
+  }
+
+  /** One element of `ports` of `Result`. */
+  export interface IResultPort {
+    /** Original caller-defined port name. */
+    id: string;
+
+    /** Caller-supplied typed observable address for the port. */
+    reference: IAutoMovieRecoverySourcePortReference;
+
+    /** Retained clipped-cell IDs reached by source face ownership. */
+    cells: number[];
+
+    /** Dimension-two component IDs incident to those retained cells. */
+    components: number[];
+
+    /** Exposed source occurrence IDs admitted by this port role. */
+    occurrences: string[];
+
+    /** Unique, contact-only, ambiguous or missing source membership. */
+    status: "unique-component" | "contact-only" | "ambiguous" | "missing";
+  }
 }

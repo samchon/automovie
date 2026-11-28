@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryCameraView,
-  IAutoMovieRecoveryImageFeaturesExtractionOperation,
+  IAutoMovieRecoveryImageFeaturesExtraction,
 } from "@automovie/interface";
 
 import { countRecoveryImageDescriptorComparisons } from "./countRecoveryImageDescriptorComparisons";
@@ -21,8 +21,7 @@ export function observeRecoveryCameraSet(
   maximumComparisons: number,
   checkpoint: (phase: string, completed: number, total: number) => void,
 ): IAutoMovieRecoveryCameraSetObservation {
-  const features: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[] =
-    [];
+  const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
   for (const view of views) {
     checkpoint("image-features", features.length, views.length);
     features.push(extractRecoveryImageFeatures(view, policy, budget));

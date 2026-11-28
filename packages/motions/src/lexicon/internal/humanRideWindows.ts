@@ -17,23 +17,25 @@ export function humanRideWindows(
   input: humanRideWindows.IInput,
 ): IAutoMovieMotionHumanContactWindow[] {
   const { on, seconds } = input;
-  const bears = (
+  function bears(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part,
-    kind,
-    from: 0,
-    to: 1,
-    support: {
-      kind: "prop",
-      subject: on,
-      ...(part === "seat" && input.seat !== undefined
-        ? { point: input.seat }
-        : {}),
-    },
-    ...(kind === "plant" ? { socket: "ball" } : {}),
-  });
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part,
+      kind,
+      from: 0,
+      to: 1,
+      support: {
+        kind: "prop",
+        subject: on,
+        ...(part === "seat" && input.seat !== undefined
+          ? { point: input.seat }
+          : {}),
+      },
+      ...(kind === "plant" ? { socket: "ball" } : {}),
+    };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [...input.kept];
   for (const foot of input.resting)
     contacts.push(

@@ -22,26 +22,28 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  */
 export function placeChainPlant(
   constants: IAutoMoviePrepareChainConstants.IConstants,
-  parent: {
-    worldPosition: IAutoMovieVector3;
-    worldRotation: IAutoMovieQuaternion;
-  },
+  parent: IPlaceChainPlantParent,
 ): IAutoMoviePreparedChainPlant {
-  const upperRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    parent.worldRotation,
-    constants.upperRotation,
-  );
+  const upperRotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.multiply(
+      parent.worldRotation,
+      constants.upperRotation,
+    );
   const upperPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     parent.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(parent.worldRotation, constants.upperTranslation),
+    AutoMovieEngineQuaternion.rotateVector(
+      parent.worldRotation,
+      constants.upperTranslation,
+    ),
   );
-  const lowerRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    upperRotation,
-    constants.lowerRotation,
-  );
+  const lowerRotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.multiply(upperRotation, constants.lowerRotation);
   const lowerPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     upperPosition,
-    AutoMovieEngineQuaternion.rotateVector(upperRotation, constants.lowerOffset),
+    AutoMovieEngineQuaternion.rotateVector(
+      upperRotation,
+      constants.lowerOffset,
+    ),
   );
   return {
     chain: constants.chain,
@@ -61,13 +63,24 @@ export function placeChainPlant(
     lowerDomain: constants.lowerDomain,
     end: AutoMovieEngineVector3.add(
       lowerPosition,
-      AutoMovieEngineQuaternion.rotateVector(lowerRotation, constants.effectorOffset),
+      AutoMovieEngineQuaternion.rotateVector(
+        lowerRotation,
+        constants.effectorOffset,
+      ),
     ),
-    hinge: AutoMovieEngineQuaternion.rotateVector(lowerRotation, constants.hinge),
+    hinge: AutoMovieEngineQuaternion.rotateVector(
+      lowerRotation,
+      constants.hinge,
+    ),
     lowerOffset: constants.lowerOffset,
     lowerRotation: constants.lowerRotation,
     effectorOffset: constants.effectorOffset,
     effectorBaseRotation: constants.effectorBaseRotation,
     rig: constants.rig,
   };
+}
+
+interface IPlaceChainPlantParent {
+  worldPosition: IAutoMovieVector3;
+  worldRotation: IAutoMovieQuaternion;
 }

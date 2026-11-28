@@ -1,146 +1,147 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRingData } from "./internal/AutoMovieArchetypeRingData";
 
 /** A roped training ring with a canvas and named corner contacts. */
 export namespace AutoMovieArchetypeRing {
   /**
- * A boxing or kickboxing ring: a square raised platform with a corner post at
- * each corner and ropes along its four sides.
- *
- * The platform stands on the floor centred over the origin, its square along
- * `X` and `Z`. `canvas` is the floor inside the ropes; each side's top rope
- * (`northRope` along `+Z`'s side, `southRope`, `eastRope` along `+X`'s,
- * `westRope`) is a bar a fighter leans on or a hand takes, its `+Y` toward the
- * ring's middle; `corner<n>` is the top of each post, counted round from `+X
- * +Z`.
- *
- * @param params Any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The ring.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeRing.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRing.Affordance, AutoMovieArchetypeRing.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension>(
-      "ring",
-      AutoMovieArchetypeRing.UNITS,
-      seed,
-      params,
-    );
-  const d: Record<AutoMovieArchetypeRing.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeRing.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+   * A boxing or kickboxing ring: a square raised platform with a corner post at
+   * each corner and ropes along its four sides.
+   *
+   * The platform stands on the floor centred over the origin, its square along
+   * `X` and `Z`. `canvas` is the floor inside the ropes; each side's top rope
+   * (`northRope` along `+Z`'s side, `southRope`, `eastRope` along `+X`'s,
+   * `westRope`) is a bar a fighter leans on or a hand takes, its `+Y` toward
+   * the ring's middle; `corner<n>` is the top of each post, counted round from
+   * `+X +Z`.
+   *
+   * @param params Any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The ring.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeRing.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeRing.Affordance,
     AutoMovieArchetypeRing.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: "ring",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const half: number = d.size / 2;
-  const outer: number = d.size + 2 * AutoMovieArchetypeRing.APRON;
-  const floor: number = d.platform;
-  builder.box("platform", v(outer, floor, outer), v(0, floor / 2, 0), {
-    color: "#3a3d42",
-  });
-  const top: number = floor + d.topRope;
-  for (const [id, x, z] of [
-    ["corner1", half, half],
-    ["corner2", -half, half],
-    ["corner3", -half, -half],
-    ["corner4", half, -half],
-  ] as const) {
-    builder.rod(
-      `${id}Post`,
-      AutoMovieArchetypeRing.POST / 2,
-      v(x, floor, z),
-      v(x, top, z),
-      {
-        color: "#c9ccd1",
-      },
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension>(
+        "ring",
+        AutoMovieArchetypeRing.UNITS,
+        seed,
+        params,
+      );
+    const d: Record<AutoMovieArchetypeRing.Dimension, number> = draw.dimensions(
+      AutoMovieArchetypeRing.BANDS,
     );
-    builder.affordance({
-      id,
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(x, top, z)),
-      extent: null,
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeRing.Affordance,
+      AutoMovieArchetypeRing.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: "ring",
+      draw,
     });
-  }
-  const rope: number = AutoMovieArchetypeRing.ROPE;
-  const levels: number = AutoMovieArchetypeRing.ROPES;
-  for (let level: number = 1; level <= levels; level++) {
-    const y: number =
-      floor +
-      (d.topRope * AutoMovieArchetypeRing.LEVELS[level - 1]!) /
-        AutoMovieArchetypeRing.LEVELS[levels - 1]!;
-    for (const side of SIDES) {
-      const along: boolean = side === "north" || side === "south";
-      const sign: number = side === "north" || side === "east" ? 1 : -1;
-      const from: IAutoMovieVector3 = along
-        ? v(-half, y, sign * half)
-        : v(sign * half, y, -half);
-      const to: IAutoMovieVector3 = along
-        ? v(half, y, sign * half)
-        : v(sign * half, y, half);
-      builder.rod(`${side}Rope${level}`, rope / 2, from, to, {
-        color: "#b22222",
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const half: number = d.size / 2;
+    const outer: number = d.size + 2 * AutoMovieArchetypeRing.APRON;
+    const floor: number = d.platform;
+    builder.box("platform", v(outer, floor, outer), v(0, floor / 2, 0), {
+      color: "#3a3d42",
+    });
+    const top: number = floor + d.topRope;
+    for (const [id, x, z] of [
+      ["corner1", half, half],
+      ["corner2", -half, half],
+      ["corner3", -half, -half],
+      ["corner4", half, -half],
+    ] as const) {
+      builder.rod(
+        `${id}Post`,
+        AutoMovieArchetypeRing.POST / 2,
+        v(x, floor, z),
+        v(x, top, z),
+        {
+          color: "#c9ccd1",
+        },
+      );
+      builder.affordance({
+        id,
+        kind: "surface",
+        frame: AutoMovieArchetypeFrame.upright(v(x, top, z)),
+        extent: null,
       });
     }
-  }
-  for (const [side, id] of [
-    ["north", "northRope"],
-    ["south", "southRope"],
-    ["east", "eastRope"],
-    ["west", "westRope"],
-  ] as const) {
-    const along: boolean = side === "north" || side === "south";
-    const sign: number = side === "north" || side === "east" ? 1 : -1;
-    const at: IAutoMovieVector3 = along
-      ? v(0, top, sign * half)
-      : v(sign * half, top, 0);
+    const rope: number = AutoMovieArchetypeRing.ROPE;
+    const levels: number = AutoMovieArchetypeRing.ROPES;
+    for (let level: number = 1; level <= levels; level++) {
+      const y: number =
+        floor +
+        (d.topRope * AutoMovieArchetypeRing.LEVELS[level - 1]!) /
+          AutoMovieArchetypeRing.LEVELS[levels - 1]!;
+      for (const side of SIDES) {
+        const along: boolean = side === "north" || side === "south";
+        const sign: number = side === "north" || side === "east" ? 1 : -1;
+        const from: IAutoMovieVector3 = along
+          ? v(-half, y, sign * half)
+          : v(sign * half, y, -half);
+        const to: IAutoMovieVector3 = along
+          ? v(half, y, sign * half)
+          : v(sign * half, y, half);
+        builder.rod(`${side}Rope${level}`, rope / 2, from, to, {
+          color: "#b22222",
+        });
+      }
+    }
+    for (const [side, id] of [
+      ["north", "northRope"],
+      ["south", "southRope"],
+      ["east", "eastRope"],
+      ["west", "westRope"],
+    ] as const) {
+      const along: boolean = side === "north" || side === "south";
+      const sign: number = side === "north" || side === "east" ? 1 : -1;
+      const at: IAutoMovieVector3 = along
+        ? v(0, top, sign * half)
+        : v(sign * half, top, 0);
+      builder.affordance({
+        id,
+        kind: "bar",
+        symmetry: "round",
+        frame: AutoMovieArchetypeFrame.facing(
+          at,
+          along ? v(0, 0, -sign) : v(-sign, 0, 0),
+          along ? v(1, 0, 0) : v(0, 0, 1),
+        ),
+        extent: null,
+        grip: "power",
+        aperture: rope,
+        length: d.size,
+      });
+    }
     builder.affordance({
-      id,
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        at,
-        along ? v(0, 0, -sign) : v(-sign, 0, 0),
-        along ? v(1, 0, 0) : v(0, 0, 1),
-      ),
+      id: "canvas",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(v(0, floor, 0)),
       extent: null,
-      grip: "power",
-      aperture: rope,
-      length: d.size,
+      width: d.size,
+      depth: d.size,
     });
+    return builder.build(d.mass);
   }
-  builder.affordance({
-    id: "canvas",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, floor, 0)),
-    extent: null,
-    width: d.size,
-    depth: d.size,
-  });
-  return builder.build(d.mass);
-}
-
 
   /** The apron beyond the ropes on each side, metres: the AIBA guide's 85 cm. */
   export const APRON: number = 0.85;
@@ -231,7 +232,6 @@ export function create(
     ),
   };
 }
-
 
 /*
  * The sides of the square, as the ring's own `+Z`, `-Z`, `+X` and `-X`.

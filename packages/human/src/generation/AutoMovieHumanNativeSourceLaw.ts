@@ -36,18 +36,20 @@ import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHuman
  * junction reads the same value and jets as this source to binary64 rounding.
  *
  * Scaling centre (optional): the scale acts about the line e(s) the consumer
- * passes, not about the course point. Each coordinate becomes e(s) + c(s)·(f(s)
- * - e(s)) along its own chart direction (AutoMovieHumanNativeScaleCentre.apply,
- * with all three jets in the outline's parameter), for the four extremes, the
- * touch offsets and every piece point; the line's breaks become knots like the
- * scale's. A tangent angle is a direction, which a translation leaves alone, so
- * its transform is the same about any centre, and shoulders stay the
- * original's. A constant ratio about a centre is still a station function and
- * takes this path; a ratio of exactly 1 returns the original outlines, and no
- * centre is the law above, number for number. The source must carry touch
- * offsets, and at a closing pole, where every radial coordinate is 0, the
- * centre must stand on the course or the ratio be 1: both are refused
- * otherwise.
+ * passes, not about the course point. Each coordinate becomes e(s) +
+ * c(s)·(f(s)
+ *
+ * - E(s)) along its own chart direction (AutoMovieHumanNativeScaleCentre.apply,
+ *   with all three jets in the outline's parameter), for the four extremes, the
+ *   touch offsets and every piece point; the line's breaks become knots like
+ *   the scale's. A tangent angle is a direction, which a translation leaves
+ *   alone, so its transform is the same about any centre, and shoulders stay
+ *   the original's. A constant ratio about a centre is still a station function
+ *   and takes this path; a ratio of exactly 1 returns the original outlines,
+ *   and no centre is the law above, number for number. The source must carry
+ *   touch offsets, and at a closing pole, where every radial coordinate is 0,
+ *   the centre must stand on the course or the ratio be 1: both are refused
+ *   otherwise.
  *
  * @evidence contracts/development/implementation.md#principled-implementation Affine coordinate scaling carries every extreme, touch and split point. atan2(b*sin(theta),a*cos(theta)) with analytic first/second chain rules defines the new tangent knots and preserves the original winding branch. A varying scale uses the product rule g' = c'f + cf', g'' = c''f + 2c'f' + cf'' in the outline's own parameter, with the station chain rule c_x = c' s_x, c_xx = c'' s_x^2 + c' s_xx.
  * @evidence contracts/development/implementation.md#clear-and-simple-structure One complete-source pass retains actual scalar parameters, cap/domain and shared feature definitions; no loft or boundary rediscovery occurs. Constant and varying scales share the outline selection and differ only in the per-outline law.
@@ -126,8 +128,9 @@ export namespace AutoMovieHumanNativeSourceLaw {
       source: IAutoMovieViewPart.IOutline,
     ): IAutoMovieViewPart.IOutline => {
       if (a === b) return source;
-      const prepared = AutoMovieEngineViewOutline.create(source);
-      if ("contract" in prepared) throw new Error(prepared.detail);
+      const preparedResult = AutoMovieEngineViewOutline.create(source);
+      if ("contract" in preparedResult) throw new Error(preparedResult.detail);
+      const prepared = preparedResult.value;
       const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
       const transform = (theta: number): number => {
         const raw: number = Math.atan2(
@@ -140,8 +143,12 @@ export namespace AutoMovieHumanNativeSourceLaw {
         ...source,
         knots: source.knots.map(
           (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-            const read = AutoMovieEngineViewOutline.at(prepared, k.station);
-            if (typeof read === "string") throw new Error(read);
+            const readResult = AutoMovieEngineViewOutline.at(
+              prepared,
+              k.station,
+            );
+            if (!readResult.success) throw new Error(readResult.reason);
+            const read = readResult.value;
             const theta: number = read.value;
             const [c, s] = [Math.cos(theta), Math.sin(theta)];
             const denominator: number = a * a * c * c + b * b * s * s;
@@ -327,12 +334,12 @@ function varying(
       throw new Error(
         "a requested scalar range has no proven bound under a station-varying native scale",
       );
+    const preparedResult = AutoMovieEngineViewOutline.create(source, ends);
     const prepared:
       | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-      source,
-      ends,
-    );
+      | IAutoMovieViewOutline.IFailure = preparedResult.success
+      ? preparedResult.value
+      : preparedResult;
     if ("contract" in prepared) throw new Error(prepared.detail);
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     const [from, to]: readonly [number, number] = prepared.domain;
@@ -357,10 +364,18 @@ function varying(
           x.station - y.station,
       )
       .map((knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-        const read: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(prepared, knot.station);
+        const readResult = AutoMovieEngineViewOutline.at(
+          prepared,
+          knot.station,
+        );
+        const read: IAutoMovieViewOutline.IReading | string = readResult.success
+          ? readResult.value
+          : readResult.reason;
         const inverse: [number, number] | null =
-          AutoMovieEngineViewParameter.inverseJet(prepared.parameter, knot.station);
+          AutoMovieEngineViewParameter.inverseJet(
+            prepared.parameter,
+            knot.station,
+          );
         if (typeof read === "string" || inverse === null)
           throw new Error(
             "native scaled source parameter2 unavailable at " + knot.station,

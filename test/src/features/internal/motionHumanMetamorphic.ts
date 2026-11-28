@@ -75,12 +75,14 @@ export namespace motionHumanMetamorphic {
     );
     const turn: number = 90;
     const shift: IAutoMovieVector3 = { x: 3, y: 0, z: -2 };
-    const place = (p: IAutoMovieVector3): IAutoMovieVector3 => ({
-      x: p.z + shift.x,
-      y: p.y + shift.y,
-      z: -p.x + shift.z,
-    });
-    const moved = (value: unknown, key: string = ""): unknown => {
+    function place(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return {
+        x: p.z + shift.x,
+        y: p.y + shift.y,
+        z: -p.x + shift.z,
+      };
+    }
+    function moved(value: unknown, key: string = ""): unknown {
       if (Array.isArray(value)) return value.map((v: unknown) => moved(v));
       if (value === null || typeof value !== "object") return value;
       const o: Record<string, unknown> = value as Record<string, unknown>;
@@ -94,12 +96,13 @@ export namespace motionHumanMetamorphic {
       return Object.fromEntries(
         Object.entries(o).map(([k, v]: [string, unknown]) => [k, moved(v, k)]),
       );
-    };
+    }
     const a: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
     const b: IAutoMovieMotionHumanBody = motionHumanBody("f-small");
     const at: number = row.indexOf("=");
-    const pick = (p: string): string | undefined =>
-      at >= 0 && p === row.slice(0, at) ? row.slice(at + 1) : undefined;
+    function pick(p: string): string | undefined {
+      return at >= 0 && p === row.slice(0, at) ? row.slice(at + 1) : undefined;
+    }
     const scene: motionHumanLawSweep.IScene = all[law]!(pick, a, b);
     const here: motionHumanLaw.IFilm = motionHumanLaw.perform(
       "metamorphic",
@@ -156,12 +159,12 @@ export namespace motionHumanMetamorphic {
     to: number,
     gait: M.IGait,
   ): ISimilarityReading {
-    const hips = (seconds: number): IAutoMovieVector3 => {
+    function hips(seconds: number): IAutoMovieVector3 {
       const bones: ReturnType<typeof M.bones> = M.bones(staged, seconds);
       const a: IAutoMovieVector3 = bones.get("leftUpperLeg")!.worldPosition;
       const b: IAutoMovieVector3 = bones.get("rightUpperLeg")!.worldPosition;
       return { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 };
-    };
+    }
     const p: IAutoMovieVector3 = hips(from);
     const q: IAutoMovieVector3 = hips(to);
     const speed: number = Math.hypot(q.x - p.x, q.z - p.z) / (to - from);
@@ -207,8 +210,8 @@ export namespace motionHumanMetamorphic {
    */
   export function tempo(law: string, params: object): string[] {
     const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-    const film = (pace: number): motionHumanLaw.IFilm =>
-      motionHumanLaw.perform(
+    function film(pace: number): motionHumanLaw.IFilm {
+      return motionHumanLaw.perform(
         "metamorphic",
         [{ subject: "a", body }],
         AutoMovieMotionHumanChain.subject("a").act(
@@ -219,10 +222,11 @@ export namespace motionHumanMetamorphic {
           } as never,
         ),
       );
+    }
     const slow: motionHumanLaw.IFilm = film(1);
     const fast: motionHumanLaw.IFilm = film(2);
-    const events = (f: motionHumanLaw.IFilm): number[] =>
-      f.performance
+    function events(f: motionHumanLaw.IFilm): number[] {
+      return f.performance
         .segments("a")
         .flatMap((s) =>
           s.plan.events.map(
@@ -230,6 +234,7 @@ export namespace motionHumanMetamorphic {
               s.start + e.share * s.plan.duration,
           ),
         );
+    }
     const one: number[] = events(slow);
     const two: number[] = events(fast);
     const ratio: number = fast.duration / slow.duration;

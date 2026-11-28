@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingStroke,
   IAutoMovieSuperposeMinimumJerk,
@@ -40,7 +44,7 @@ export namespace StrikingStroke {
    * When the speed share lies outside (0, 1].
    */
   export function impactShare(speed: number): number {
-    if (!(speed > 0 && speed <= 1))
+    if (speed <= 0 || speed > 1)
       throw new Error("An impact speed share lies in (0, 1]");
     const product: number = Math.sqrt((speed * 1.875) / 30);
     return (1 + Math.sqrt(Math.max(0, 1 - 4 * product))) / 2;
@@ -72,12 +76,14 @@ export namespace StrikingStroke {
     const u: number = impactShare(d.speed);
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
     let span: number = d.contact - begin;
-    if (!(span > 0))
-      throw new Error("A strike's delivery ends after it begins");
+    if (span <= 0) throw new Error("A strike's delivery ends after it begins");
     const length: number = AutoMovieEngineVector3.distance(d.impact, from);
     const through: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       d.impact,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(d.direction), length * (1 / s - 1)),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.normalize(d.direction),
+        length * (1 / s - 1),
+      ),
     );
     // A unit that peaks at the given speed lasts 1.875 times its length
     // over that speed; it starts that share of itself before the contact.
@@ -96,9 +102,15 @@ export namespace StrikingStroke {
     });
     const reached: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       from,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(through, from), s),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(through, from),
+        s,
+      ),
     );
-    const fix: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(d.impact, reached);
+    const fix: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      d.impact,
+      reached,
+    );
     if (AutoMovieEngineVector3.length(fix) > 1e-12)
       units.push({ displacement: fix, start: begin, duration: span });
     return units;
@@ -116,21 +128,20 @@ export namespace StrikingStroke {
     input: IAutoMovieMotionHumanStrikingStroke.IInput,
     preparedBack?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanStrikingStroke.IStroke {
-    const corrections: (
+    function corrections(
       seconds: number,
-    ) => readonly IAutoMovieSuperposeMinimumJerk.IUnit[] = (
-      seconds: number,
-    ): readonly IAutoMovieSuperposeMinimumJerk.IUnit[] =>
-      input.tracker?.units(seconds) ?? EMPTY_UNITS;
+    ): readonly IAutoMovieSuperposeMinimumJerk.IUnit[] {
+      return input.tracker?.units(seconds) ?? EMPTY_UNITS;
+    }
 
     // The return from a point at a second: straight, or out through the
     // re-chamber point on two overlapping units (Flash and Hogan's via-point
     // movements are fitted by such overlapping units).
-    const recoil = (
+    function recoil(
       from: IAutoMovieVector3,
       at: number,
-    ): IAutoMovieSuperposeMinimumJerk.IUnit[] =>
-      input.rechamber === undefined
+    ): IAutoMovieSuperposeMinimumJerk.IUnit[] {
+      return input.rechamber === undefined
         ? [
             {
               displacement: AutoMovieEngineVector3.subtract(
@@ -143,7 +154,10 @@ export namespace StrikingStroke {
           ]
         : [
             {
-              displacement: AutoMovieEngineVector3.subtract(input.rechamber, from),
+              displacement: AutoMovieEngineVector3.subtract(
+                input.rechamber,
+                from,
+              ),
               start: at,
               duration: 0.45 * input.recoil,
             },
@@ -156,8 +170,9 @@ export namespace StrikingStroke {
               duration: 0.65 * input.recoil,
             },
           ];
-    const freeRecoil = (): readonly IAutoMovieSuperposeMinimumJerk.IUnit[] =>
-      recoil(
+    }
+    function freeRecoil(): readonly IAutoMovieSuperposeMinimumJerk.IUnit[] {
+      return recoil(
         [...input.units, ...corrections(input.contact)].reduce(
           (
             p: IAutoMovieVector3,
@@ -167,15 +182,21 @@ export namespace StrikingStroke {
         ),
         input.contact,
       );
+    }
     const preparedRecoil:
       | readonly IAutoMovieSuperposeMinimumJerk.IUnit[]
       | undefined = preparedBack === undefined ? undefined : freeRecoil();
-    const free = (seconds: number): IAutoMovieVector3 => {
-      const position: IAutoMovieVector3 = AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-        AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(input.origin, input.units, seconds),
-        corrections(seconds),
-        seconds,
-      );
+    function free(seconds: number): IAutoMovieVector3 {
+      const position: IAutoMovieVector3 =
+        AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
+          AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
+            input.origin,
+            input.units,
+            seconds,
+          ),
+          corrections(seconds),
+          seconds,
+        );
       return seconds > input.contact
         ? AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
             position,
@@ -183,16 +204,17 @@ export namespace StrikingStroke {
             seconds,
           )
         : position;
-    };
+    }
 
     // The stop is the contact the performance resolved jointly with every
     // other weapon (`fixed`); the stroke scans nothing itself.
-    const stop = (seconds: number): number | undefined =>
-      input.fixed !== undefined &&
-      input.fixed !== null &&
-      input.fixed <= seconds
+    function stop(seconds: number): number | undefined {
+      return input.fixed !== undefined &&
+        input.fixed !== null &&
+        input.fixed <= seconds
         ? input.fixed
         : undefined;
+    }
     const met: IAutoMovieVector3 | undefined =
       preparedBack !== undefined && typeof input.fixed === "number"
         ? free(input.fixed)

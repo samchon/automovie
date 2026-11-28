@@ -5,8 +5,8 @@ import {
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { indexSkeletonTopologyChildren } from "./indexSkeletonTopologyChildren";
 import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
+import { indexSkeletonTopologyChildren } from "./indexSkeletonTopologyChildren";
 
 /*
  * Index a skeleton's parent-child topology once, for forward-kinematics work
@@ -28,11 +28,12 @@ export function indexSkeletonTopology(
   const childrenByParent: IAutoMovieSkeletonTopology["childrenByParent"] =
     indexSkeletonTopologyChildren(skeleton);
   const reachableBones: Set<AutoMovieHumanoidBone> = new Set();
-  const walk: (bone: IAutoMovieBone) => void = (bone: IAutoMovieBone): void => {
+  function walk(bone: IAutoMovieBone): void {
     reachableBones.add(bone.bone);
     for (const child of childrenByParent.get(bone.bone) ?? []) walk(child);
-  };
-  for (const root of childrenByParent.get(AutoMovieEngineSkeletonRootParent) ?? [])
+  }
+  for (const root of childrenByParent.get(AutoMovieEngineSkeletonRootParent) ??
+    [])
     walk(root);
 
   return { childrenByParent, reachableBones };

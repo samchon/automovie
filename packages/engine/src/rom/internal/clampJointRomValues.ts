@@ -7,9 +7,9 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { decomposeJointRotation } from "../../kinematics/internal/decomposeJointRotation";
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
-import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { abductionRange } from "./abductionRange";
 import { swingConeBlend } from "./swingConeBlend";
 
@@ -17,8 +17,8 @@ import { swingConeBlend } from "./swingConeBlend";
  * Project one joint, given as its bone and its three clinical angles, into its
  * admitted range: the projection `clampJointRom` documents, read from the
  * angles themselves so a writer that has them (a posture's assembly) makes the
- * projected record without first making the record it projects. Specified
- * nonfinite angles first become neutral, null rest stays null, an immobile axis
+ * projected record without first making the record it projects. Null rest
+ * stays null, an immobile axis
  * is forced to zero and a swing cap blends toward the box point nearest
  * neutral; a ball joint gated by swing and twist is brought into its range as a
  * rotation and read back in the reading the box prefers, a joint already inside
@@ -137,11 +137,8 @@ function project(
     // clamped joint clamps to itself.
     if (AutoMovieEngineSwingTwistRange.overshoot(q, constraint, range) <= EDGE)
       return sanitized;
-    const projected: IAutoMovieQuaternion = AutoMovieEngineSwingTwistRange.project(
-      q,
-      constraint,
-      range,
-    );
+    const projected: IAutoMovieQuaternion =
+      AutoMovieEngineSwingTwistRange.project(q, constraint, range);
     const read: IAutoMovieResolvedJointAngles = decomposeJointRotation(
       projected,
       range.axes,

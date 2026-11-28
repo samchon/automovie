@@ -1,10 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 
 /*
@@ -38,7 +36,7 @@ export namespace EquineSurcingle {
    * The handles' grip above the pad's top, metres, and the length of the
    * gripped bar: estimates inside the 280 mm between a handle's fixing points.
    */
-  export const HANDLE: Readonly<{ rise: number; length: number }> = {
+  export const HANDLE: Readonly<IHandle> = {
     rise: 0.12,
     length: 0.12,
   };
@@ -48,12 +46,11 @@ export namespace EquineSurcingle {
    * the 3 cm thickness limit, and 0.6 and 0.5 (estimates inside the 80 cm
    * length and 90 cm width limits).
    */
-  export const PAD: Readonly<{ thick: number; length: number; width: number }> =
-    {
-      thick: 0.03,
-      length: 0.6,
-      width: 0.5,
-    };
+  export const PAD: Readonly<IPad> = {
+    thick: 0.03,
+    length: 0.6,
+    width: 0.5,
+  };
 
   /*
    * The surcingle ahead of the rig's hitch, metres: the girth's place at a
@@ -80,7 +77,8 @@ export namespace EquineSurcingle {
     >,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const back: number = rig.back;
     const z: number = rig.hitch.z + AHEAD;
     const top: number = back + PAD.thick;
@@ -160,5 +158,18 @@ export namespace EquineSurcingle {
       astride: true,
       mount: "left",
     });
+  }
+
+  /** The `HANDLE`. */
+  export interface IHandle {
+    rise: number;
+    length: number;
+  }
+
+  /** The `PAD`. */
+  export interface IPad {
+    thick: number;
+    length: number;
+    width: number;
   }
 }

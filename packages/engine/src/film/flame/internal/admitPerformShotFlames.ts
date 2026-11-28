@@ -2,7 +2,7 @@ import type {
   IAutoMovieFlameCue,
   IAutoMoviePerformShotProps,
   IAutoMovieSceneNode,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { appendFlamesArtifact } from "../../../validation/internal/appendFlamesArtifact";
@@ -14,7 +14,7 @@ import { appendFlamesArtifact } from "../../../validation/internal/appendFlamesA
  * appendFlamesArtifact checks each cue with the models and bindings the
  * props hold: an id unique in the shot, a staged node whose model is
  * registered, an emitter that is a fixed affordance of that model, a
- * nonnegative safe-integer seed and a positive finite size. An open fire also
+ * nonnegative safe-integer seed and a positive size. An open fire also
  * needs a positive Heskestad height and a diameter of at least 0.04 m. An `on`
  * interval is `0 <= start < end <= duration`. `light` names a binding of this
  * shot on the same node and emitter, burning over the same interval, which no
@@ -30,7 +30,7 @@ export function admitPerformShotFlames(
   >,
   nodes: readonly IAutoMovieSceneNode[],
   duration: number,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink.IPositiveRangeItems,
 ): IAutoMovieFlameCue[] | undefined {
   if (props.flames === undefined) return undefined;
   appendFlamesArtifact(props.flames, nodes, duration, out, {

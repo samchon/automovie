@@ -1,10 +1,10 @@
-import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 import { assertTakeClean } from "./assertTakeClean";
 
 /**
- * The shipped take verdicts over a take, recorded as a complaint rather
- * than thrown, so one run reads every take of a spec.
+ * The shipped take verdicts over a take, recorded as a complaint rather than
+ * thrown, so one run reads every take of a spec.
  *
  * @param label What the take is.
  * @param take The take.
@@ -12,7 +12,7 @@ import { assertTakeClean } from "./assertTakeClean";
  */
 export function collectTakeClean(
   label: string,
-  take: IAutoMovieMotionHumanPerformance,
+  take: AutoMovieMotionHumanPerformance.IView,
   failures: string[],
 ): void {
   try {

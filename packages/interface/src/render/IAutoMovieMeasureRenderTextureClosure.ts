@@ -1,5 +1,6 @@
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieRenderTextureResidency } from "./IAutoMovieRenderTextureResidency";
+import type { IAutoMovieRenderTextureResident } from "./IAutoMovieRenderTextureResident";
 import type { IAutoMovieRenderTextureSource } from "./IAutoMovieRenderTextureSource";
 
 /**
@@ -58,12 +59,7 @@ export namespace IAutoMovieMeasureRenderTextureClosure {
      * Required current-scope attachments from the policy resolver; omission
      * means none.
      */
-    shadowCasters?: readonly {
-      /** Current-scope light id matched against target shadow associations. */
-      light: string;
-      /** Policy filtering draw count: two for VSM, zero for PCF. */
-      filterDraws: number;
-    }[];
+    shadowCasters?: readonly IAutoMovieRenderTextureResident.IShadowCasterDemand[];
     /** Current scope's rectangular-light presence; omission acts as false. */
     areaLights?: boolean;
     /**

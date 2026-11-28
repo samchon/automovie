@@ -15,10 +15,10 @@ import {
  * Parameter address: Address to resolve.
  * Returns: The zero-based slot, or null.
  */
-export const instanceAddressSlot = (
+export function instanceAddressSlot(
   set: IAutoMovieCompiledInstanceSet,
   address: string,
-): number | null => {
+): number | null {
   if (set.layout.kind === "explicit") {
     const slot: number = set.layout.transforms.findIndex(
       (transform: IAutoMovieExplicitInstanceTransform): boolean =>
@@ -32,4 +32,4 @@ export const instanceAddressSlot = (
   if (!/^\d{6}$/.test(suffix)) return null;
   const slot: number = Number(suffix);
   return slot < set.count ? slot : null;
-};
+}

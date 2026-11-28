@@ -69,7 +69,7 @@ export function compilePerformShotCameras(
   const format: IAutoMovieCompilePerformShotCameras.IProps["frameFormat"] =
     props.frameFormat;
   const aspect: number | undefined =
-    format === undefined || !(format.width > 0) || !(format.height > 0)
+    format === undefined || format.width <= 0 || format.height <= 0
       ? undefined
       : format.width / format.height;
   const frameRate: IAutoMovieProductionFrameRate | undefined =

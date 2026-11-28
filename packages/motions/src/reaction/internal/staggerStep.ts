@@ -91,8 +91,7 @@ export namespace staggerStep {
     // The leg a sideways push unloads leaves the floor sooner and swings
     // longer than a forward or backward step's (`LATERAL`).
     const forth: number =
-      motionHumanTiming.seconds(REACTION) +
-      motionHumanTiming.seconds(TRANSFER);
+      motionHumanTiming.seconds(REACTION) + motionHumanTiming.seconds(TRANSFER);
     pendulum.transfer(
       stance,
       unloaded
@@ -104,7 +103,10 @@ export namespace staggerStep {
       ? (LATERAL.swing * (STEP_TIME.forward + STEP_TIME.backward)) / 2
       : pendulum.bound(
           flat(
-            AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.add(centre, pendulum.xi()), from.ankle),
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.add(centre, pendulum.xi()),
+              from.ankle,
+            ),
           ),
           STEP_TIME,
         );
@@ -124,9 +126,13 @@ export namespace staggerStep {
     );
     const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "ball", from);
     const heel: IAutoMovieVector3 = HumanFoot.point(body, side, "heel", from);
-    const toes: IAutoMovieVector3 = flat(AutoMovieEngineVector3.subtract(ball, heel));
+    const toes: IAutoMovieVector3 = flat(
+      AutoMovieEngineVector3.subtract(ball, heel),
+    );
     const sole: IAutoMovieVector3 = HumanFoot.point(body, side, "sole", from);
-    const aim: IAutoMovieVector3 = flat(AutoMovieEngineVector3.subtract(goal, sole));
+    const aim: IAutoMovieVector3 = flat(
+      AutoMovieEngineVector3.subtract(goal, sole),
+    );
     const aimed: number = AutoMovieEngineVector3.length(aim);
     const toeLength: number = AutoMovieEngineVector3.length(toes);
     const share: number =
@@ -147,19 +153,27 @@ export namespace staggerStep {
     // stance foot.
     const beside: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pendulum.feet[stance].ankle,
-      flat(AutoMovieEngineVector3.subtract(entered[side].ankle, entered[stance].ankle)),
+      flat(
+        AutoMovieEngineVector3.subtract(
+          entered[side].ankle,
+          entered[stance].ankle,
+        ),
+      ),
     );
-    const reached: (ankle: IAutoMovieVector3) => IAutoMovieVector3 = (
-      ankle: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
-      const travel: IAutoMovieVector3 = flat(AutoMovieEngineVector3.subtract(ankle, beside));
+    function reached(ankle: IAutoMovieVector3): IAutoMovieVector3 {
+      const travel: IAutoMovieVector3 = flat(
+        AutoMovieEngineVector3.subtract(ankle, beside),
+      );
       const longest: number =
         pendulum.bound(travel, STEP_LENGTH) * body.measure.stature;
       const distance: number = AutoMovieEngineVector3.length(travel);
       return distance > longest
-        ? AutoMovieEngineVector3.add(beside, AutoMovieEngineVector3.scale(travel, longest / distance))
+        ? AutoMovieEngineVector3.add(
+            beside,
+            AutoMovieEngineVector3.scale(travel, longest / distance),
+          )
         : ankle;
-    };
+    }
     const ankle0: IAutoMovieVector3 = reached(wanted);
 
     // A landing on the stance foot's far side, or nearer it than the feet
@@ -174,29 +188,35 @@ export namespace staggerStep {
           across,
         ) <
       width;
-    const crossed: (way: number) => IAutoMovieVector3 = (
-      way: number,
-    ): IAutoMovieVector3 => {
+    function crossed(way: number): IAutoMovieVector3 {
       const ahead: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(ankle0, pendulum.feet[stance].ankle),
         forward,
       );
       const shift: number =
         way > 0 ? Math.max(0, length - ahead) : Math.min(0, -length - ahead);
-      return reached(AutoMovieEngineVector3.add(ankle0, AutoMovieEngineVector3.scale(forward, shift)));
-    };
-    const off: (ankle: IAutoMovieVector3) => number = (
-      ankle: IAutoMovieVector3,
-    ): number => AutoMovieEngineVector3.length(flat(AutoMovieEngineVector3.subtract(ankle, wanted)));
-    const crosses: (ankle: IAutoMovieVector3) => boolean = (
-      ankle: IAutoMovieVector3,
-    ): boolean =>
-      sign *
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(ankle, pendulum.feet[stance].ankle),
-          across,
-        ) <
-      width;
+      return reached(
+        AutoMovieEngineVector3.add(
+          ankle0,
+          AutoMovieEngineVector3.scale(forward, shift),
+        ),
+      );
+    }
+    function off(ankle: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.length(
+        flat(AutoMovieEngineVector3.subtract(ankle, wanted)),
+      );
+    }
+    function crosses(ankle: IAutoMovieVector3): boolean {
+      return (
+        sign *
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(ankle, pendulum.feet[stance].ankle),
+            across,
+          ) <
+        width
+      );
+    }
     const sides: IAutoMovieVector3[] = crossing
       ? ((
           front: IAutoMovieVector3,
@@ -207,15 +227,15 @@ export namespace staggerStep {
           crossed(-1),
         )
       : [ankle0];
-    const stepTo: (ankle: IAutoMovieVector3) => staggerRecover.IStep = (
-      ankle: IAutoMovieVector3,
-    ): staggerRecover.IStep => ({
-      side,
-      from,
-      to: { ankle: { ...ankle, y: from.ankle.y }, rotation: from.rotation },
-      start,
-      land: pendulum.t,
-    });
+    function stepTo(ankle: IAutoMovieVector3): staggerRecover.IStep {
+      return {
+        side,
+        from,
+        to: { ankle: { ...ankle, y: from.ankle.y }, rotation: from.rotation },
+        start,
+        land: pendulum.t,
+      };
+    }
     let chosen: IAutoMovieVector3 = sides[0]!;
     if (admit !== undefined) {
       // The centre of mass's course up to the touch-down does not depend on
@@ -226,17 +246,19 @@ export namespace staggerStep {
       // stance foot, as a step past the legs' reach shortens toward the
       // stance foot (step adaptation, Khadiv et al. 2016), bisected to
       // `ADAPTED` of the way, its admission taken as monotone along it.
-      const landing: (ankle: IAutoMovieVector3) => boolean = (
-        ankle: IAutoMovieVector3,
-      ): boolean => admit(stepTo(ankle), [pendulum.t], crosses(ankle));
+      // Bound after narrowing: the hoisted `landing` below reads it.
+      const admits: NonNullable<typeof admit> = admit;
+      function landing(ankle: IAutoMovieVector3): boolean {
+        return admits(stepTo(ankle), [pendulum.t], crosses(ankle));
+      }
       if (!admit(stepTo(sides[0]!), [(start + pendulum.t) / 2], false))
         return { done: null, crossing };
       const held: IAutoMovieVector3 | undefined = sides.find(landing);
       if (held !== undefined) chosen = held;
       else {
-        const toward: (share: number) => IAutoMovieVector3 = (
-          share: number,
-        ): IAutoMovieVector3 => AutoMovieEngineVector3.lerp(beside, sides[0]!, share);
+        function toward(share: number): IAutoMovieVector3 {
+          return AutoMovieEngineVector3.lerp(beside, sides[0]!, share);
+        }
         if (!landing(beside)) return { done: null, crossing };
         let lo: number = 0;
         let hi: number = 1;

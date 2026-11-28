@@ -13,30 +13,9 @@ import { inspectInspectorRequest } from "./inspectInspectorRequest";
  * `refused`.
  * Returns: Whether the request's own inspection was installed.
  */
-export function installInspectorRequest(props: {
-  /*
-   * The mount's live state, whose inspection this replaces.
-   */
-  now: IAutoMovieInspectorLive;
-
-  /*
-   * The request to install.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /*
-   * The placed second, whose marks the inspection draws.
-   */
-  seconds: number;
-
-  /* World trail marks at the same settled second. */
-  trailMarks?: readonly IAutoMovieMark[];
-
-  /*
-   * Told the refusal's error when the request is refused.
-   */
-  refused: (error: unknown) => void;
-}): boolean {
+export function installInspectorRequest(
+  props: IInstallInspectorRequestProps,
+): boolean {
   const { now }: typeof props = props;
   const marks: readonly IAutoMovieMark[] | undefined = now.instance.marks?.(
     props.seconds,
@@ -63,4 +42,29 @@ export function installInspectorRequest(props: {
     props.refused(error);
     return false;
   }
+}
+
+interface IInstallInspectorRequestProps {
+  /*
+   * The mount's live state, whose inspection this replaces.
+   */
+  now: IAutoMovieInspectorLive;
+
+  /*
+   * The request to install.
+   */
+  request: IAutoMovieCapturePlanRequest;
+
+  /*
+   * The placed second, whose marks the inspection draws.
+   */
+  seconds: number;
+
+  /* World trail marks at the same settled second. */
+  trailMarks?: readonly IAutoMovieMark[];
+
+  /*
+   * Told the refusal's error when the request is refused.
+   */
+  refused: (error: unknown) => void;
 }

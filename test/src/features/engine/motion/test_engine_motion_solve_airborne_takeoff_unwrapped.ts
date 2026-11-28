@@ -1,5 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionAirborneRotation, AutoMovieEngineKinematics, AutoMovieEngineMotionAirborneTakeoff } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieSolveAirborneTakeoff } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionAirborneRotation,
+  AutoMovieEngineMotionAirborneTakeoff,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieSolveAirborneTakeoff,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { airborneHumanLayout } from "../../internal/airborneHumanLayout";
@@ -13,8 +23,8 @@ const DEGREE: number = Math.PI / 180;
 const MIRROR: number = 1e-3;
 
 /**
- * `AutoMovieEngineMotionAirborneTakeoff.unwrapped` reads a flight's attitude as a somersault, a
- * tilt and a twist, each unwrapped over the flight.
+ * `AutoMovieEngineMotionAirborneTakeoff.unwrapped` reads a flight's attitude as
+ * a somersault, a tilt and a twist, each unwrapped over the flight.
  *
  * Scenarios, on the stored average man in a layout (arms lowered to the sides)
  * doing a pure somersault of momentum (50, 0, 0) over one second:
@@ -33,18 +43,19 @@ const MIRROR: number = 1e-3;
 export async function test_engine_motion_solve_airborne_takeoff_unwrapped(): Promise<void> {
   const person: IHumanFixture = await humanFixture("m-average");
   const model: IAutoMovieResolveCenterOfMass.IModel =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(person.skeleton, person.profile);
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      person.skeleton,
+      person.profile,
+    );
   const layout: (
     left: number,
     right: number,
   ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     airborneHumanLayout(person);
-  const attitude: (
+  function attitude(
     side: "left" | "right",
-  ) => IAutoMovieSolveAirborneTakeoff.IAngles = (
-    side: "left" | "right",
-  ): IAutoMovieSolveAirborneTakeoff.IAngles =>
-    AutoMovieEngineMotionAirborneTakeoff.unwrapped(
+  ): IAutoMovieSolveAirborneTakeoff.IAngles {
+    return AutoMovieEngineMotionAirborneTakeoff.unwrapped(
       AutoMovieEngineMotionAirborneRotation.integrate({
         history: AutoMovieEngineMotionAirborneRotation.history(
           model,
@@ -63,6 +74,7 @@ export async function test_engine_motion_solve_airborne_takeoff_unwrapped(): Pro
       }),
       AutoMovieEngineQuaternion.identity(),
     );
+  }
   const left: IAutoMovieSolveAirborneTakeoff.IAngles = attitude("left");
   const right: IAutoMovieSolveAirborneTakeoff.IAngles = attitude("right");
   TestValidator.predicate(

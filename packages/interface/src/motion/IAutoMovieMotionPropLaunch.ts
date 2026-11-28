@@ -40,7 +40,37 @@ export interface IAutoMovieMotionPropLaunch {
    * Use a sphere of this radius about its prop-local centre, in metres. Its
    * rotation stays fixed in flight.
    */
-  sphere?: {
+  sphere?: IAutoMovieMotionPropLaunch.ISphere;
+
+  /**
+   * Aim from the displayed release to this world point over positive flight
+   * seconds, before any impact. A sphere aims its centre. Requires drag-free
+   * flight.
+   */
+  aim?: IAutoMovieMotionPropLaunch.IAim;
+
+  /**
+   * The launcher's hands that meet an incoming prop at this launch (a
+   * deliberate deflection): the incoming flight's sweep leaves them to this
+   * launch through its action, as a staged catch's hands are left to it. None
+   * when absent.
+   */
+  touching?: readonly AutoMovieHumanSide[];
+
+  /**
+   * The earlier launch of the same prop that this one takes over in flight,
+   * such as the rising ball a dribble push meets. Final flight admission
+   * requires that launch to own the prop until this launch, the prop's frame to
+   * match at the handover and every `touching` hand to reach its sphere.
+   * Absent, the launch starts from a hold or from rest.
+   */
+  continues?: IAutoMovieMotionPropLaunch;
+}
+
+/** Named shapes of `IAutoMovieMotionPropLaunch`. */
+export namespace IAutoMovieMotionPropLaunch {
+  /** The `sphere` of `IAutoMovieMotionPropLaunch`. */
+  export interface ISphere {
     /** The finite positive collider radius, metres. */
     readonly radius: number;
     /** The centre relative to the displayed prop origin, local metres. */
@@ -50,20 +80,11 @@ export interface IAutoMovieMotionPropLaunch {
      * use the body data.
      */
     readonly tangentialFriction?: number;
-  };
+  }
 
-  /**
-   * Aim from the displayed release to this world point over positive flight
-   * seconds, before any impact. A sphere aims its centre. Requires drag-free
-   * flight.
-   */
-  aim?: { readonly point: IAutoMovieVector3; readonly seconds: number };
-
-  /**
-   * The launcher's hands that meet an incoming prop at this launch (a
-   * deliberate deflection): the incoming flight's sweep leaves them to this
-   * launch through its action, as a staged catch's hands are left to it. None
-   * when absent.
-   */
-  touching?: readonly AutoMovieHumanSide[];
+  /** The `aim` of `IAutoMovieMotionPropLaunch`. */
+  export interface IAim {
+    readonly point: IAutoMovieVector3;
+    readonly seconds: number;
+  }
 }

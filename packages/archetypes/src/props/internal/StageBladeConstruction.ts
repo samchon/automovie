@@ -1,6 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStageBladeProp } from "../AutoMovieArchetypeStageBladeProp";
 import { StageBladeConstructionData } from "./StageBladeConstructionData";
 
@@ -32,11 +35,17 @@ export function StageBladeConstruction(
   AutoMovieArchetypeStageBladeProp.Affordance,
   AutoMovieArchetypeStageBladeProp.Dimension
 > {
-  const profile: (typeof StageBladeConstructionData.PROFILES)[AutoMovieArchetypeStageBladeProp.Kind] = StageBladeConstructionData.PROFILES[kind];
+  const profile: (typeof StageBladeConstructionData.PROFILES)[AutoMovieArchetypeStageBladeProp.Kind] =
+    StageBladeConstructionData.PROFILES[kind];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageBladeProp.Dimension> =
-    new AutoMovieArchetypeDrawSession("stageBladeProp", StageBladeConstructionData.UNITS, seed, {
-      length: params.length,
-    });
+    new AutoMovieArchetypeDrawSession(
+      "stageBladeProp",
+      StageBladeConstructionData.UNITS,
+      seed,
+      {
+        length: params.length,
+      },
+    );
   const length: number =
     params.length === undefined
       ? draw.derive("length", profile.length)
@@ -177,7 +186,8 @@ export namespace StageBladeConstruction {
     profile: IProfile,
   ): void {
     const { gripLength, guardRadius, guardDepth }: IProfile = profile;
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     builder.rod(
       "guard",
       guardRadius,

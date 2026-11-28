@@ -1,15 +1,15 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createShower as createShowerImplementation } from "./internal/createShower";
 
 /** Public operations for Auto Movie Archetype Shower. */
 export namespace AutoMovieArchetypeShower {
   /**
-   * A front-entry transfer shower with a threshold, floor, wall seat and opposite
-   * valve.
+   * A front-entry transfer shower with a threshold, floor, wall seat and
+   * opposite valve.
    *
    * The threshold, tray and seat retain their original support and the valve
-   * retains its location on the opposite wall. The fixture is centred on X, with
-   * its back at Z = 0 and its front towards +Z.
+   * retains its location on the opposite wall. The fixture is centred on X,
+   * with its back at Z = 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -18,7 +18,13 @@ export namespace AutoMovieArchetypeShower {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeShower.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeShower.Affordance, AutoMovieArchetypeShower.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeShower.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeShower.Affordance,
+    AutoMovieArchetypeShower.Dimension
+  > {
     return createShowerImplementation(params, seed);
   }
 
@@ -39,4 +45,5 @@ export namespace AutoMovieArchetypeShower {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

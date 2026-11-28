@@ -3,10 +3,6 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
 } from "@automovie/interface";
 
-import { isRecoveryPositiveFinite } from "../../internal/isRecoveryPositiveFinite";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
-import { isRecoveryUnitInterval } from "../../internal/isRecoveryUnitInterval";
-
 /*
  * Admit point, resection and joint-fit controls shared by the fixed triad and
  * incremental camera scene. A valid small cap can still exhaust a later phase.
@@ -16,29 +12,24 @@ export function assertRecoveryCameraMapControls(
   budget: IAutoMovieRecoveryCameraMapBudget,
 ): void {
   if (
-    !policy ||
-    !isRecoveryPositiveFinite(policy.maximumReprojectionErrorPx) ||
-    !isRecoveryPositiveFinite(policy.minimumPointParallaxDegrees) ||
+    policy.maximumReprojectionErrorPx <= 0 ||
+    policy.minimumPointParallaxDegrees <= 0 ||
     policy.minimumPointParallaxDegrees >= 90 ||
-    !isRecoveryPositiveSafeInteger(policy.minimumResectionInliers) ||
     policy.minimumResectionInliers < 6 ||
-    !isRecoveryPositiveFinite(policy.minimumResectionInlierFraction) ||
+    policy.minimumResectionInlierFraction <= 0 ||
     policy.minimumResectionInlierFraction > 1 ||
-    !isRecoveryUnitInterval(policy.samplingConfidence) ||
-    !Number.isInteger(policy.samplingSeed) ||
+    !insideUnitInterval(policy.samplingConfidence) ||
     policy.samplingSeed < 0 ||
     policy.samplingSeed > 0xffffffff ||
-    !isRecoveryUnitInterval(policy.minimumDesignSingularRatio) ||
-    !Number.isFinite(policy.maximumDltNullRatio) ||
+    !insideUnitInterval(policy.minimumDesignSingularRatio) ||
     policy.maximumDltNullRatio < 0 ||
     policy.maximumDltNullRatio >= 1 ||
-    !isRecoveryUnitInterval(policy.maximumRotationProjectionError) ||
-    !isRecoveryPositiveFinite(policy.lossScalePx)
+    !insideUnitInterval(policy.maximumRotationProjectionError) ||
+    policy.lossScalePx <= 0
   )
     throw new Error("camera-admission: invalid map policy");
   if (
-    !budget ||
-    ![
+    [
       budget.maxPixels,
       budget.maxDescriptorPairs,
       budget.maxTracks,
@@ -49,8 +40,12 @@ export function assertRecoveryCameraMapControls(
       budget.maxRefinementIterations,
       budget.maxLinearEntries,
       budget.maxSingularSweeps,
-    ].every(isRecoveryPositiveSafeInteger) ||
+    ].some((limit: number): boolean => limit < 1) ||
     budget.minimumResectionTrials > budget.maxResectionTrials
   )
     throw new Error("camera-admission: invalid map budget");
+}
+
+function insideUnitInterval(value: number): boolean {
+  return value > 0 && value < 1;
 }

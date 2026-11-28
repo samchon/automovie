@@ -30,10 +30,10 @@ const ENUMERATED: number = 1e-7;
  */
 export function test_engine_physics_solve_dense_active_set(): void {
   let seed: number = 0x4017;
-  const random = (): number => {
+  function random(): number {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648 - 0.5;
-  };
+  }
   const n: number = 4;
   for (let trial: number = 0; trial < 60; trial++) {
     const m: number[][] = Array.from({ length: n }, (): number[] =>
@@ -139,10 +139,13 @@ function enumerate(
   const n: number = linear.length;
   let best: { x: number[]; cost: number } | undefined;
   for (let mask: number = 0; mask < 1 << rows.length; mask++) {
-    const active: AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] = rows.filter(
-      (_: AutoMovieEnginePhysics.ISolveDenseActiveSetRow, i: number): boolean =>
-        ((mask >> i) & 1) === 1,
-    );
+    const active: AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] =
+      rows.filter(
+        (
+          _: AutoMovieEnginePhysics.ISolveDenseActiveSetRow,
+          i: number,
+        ): boolean => ((mask >> i) & 1) === 1,
+      );
     if (active.length > n) continue;
     const size: number = n + active.length;
     const kkt: number[][] = Array.from({ length: size }, (): number[] =>
@@ -150,15 +153,25 @@ function enumerate(
     );
     for (let i: number = 0; i < n; i++) {
       for (let j: number = 0; j < n; j++) kkt[i]![j] = h[i]![j]!;
-      active.forEach((row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow, k: number): void => {
-        kkt[i]![n + k] = row.a[i]!;
-        kkt[n + k]![i] = row.a[i]!;
-      });
+      active.forEach(
+        (
+          row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow,
+          k: number,
+        ): void => {
+          kkt[i]![n + k] = row.a[i]!;
+          kkt[n + k]![i] = row.a[i]!;
+        },
+      );
       kkt[i]![size] = linear[i]!;
     }
-    active.forEach((row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow, k: number): void => {
-      kkt[n + k]![size] = row.b;
-    });
+    active.forEach(
+      (
+        row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow,
+        k: number,
+      ): void => {
+        kkt[n + k]![size] = row.b;
+      },
+    );
     const solution: number[] | undefined = gauss(kkt);
     if (!solution) continue;
     const x: number[] = solution.slice(0, n);

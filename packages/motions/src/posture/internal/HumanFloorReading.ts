@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -104,7 +108,10 @@ export function HumanFloorReading(
         ? at.worldPosition
         : AutoMovieEngineVector3.add(
             at.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(at.worldRotation, target.point),
+            AutoMovieEngineQuaternion.rotateVector(
+              at.worldRotation,
+              target.point,
+            ),
           );
     }),
     turns: targets.map(
@@ -202,13 +209,18 @@ export namespace HumanFloorReading {
 function candidates(
   centre: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  shape: Exclude<Parameters<typeof AutoMovieEnginePhysics.physicalShapeBounds>[1], ICandidatesShape>,
+  shape: Exclude<
+    Parameters<typeof AutoMovieEnginePhysics.physicalShapeBounds>[1],
+    ICandidatesShape
+  >,
   out: ICandidate[],
 ): void {
-  const at: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, local));
+  function at(local: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      centre,
+      AutoMovieEngineQuaternion.rotateVector(rotation, local),
+    );
+  }
   if (shape.kind === "sphere") {
     out.push({ point: centre, lift: shape.radius });
     return;

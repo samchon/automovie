@@ -28,13 +28,15 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
      * separates every earlier instant of that shot from the instant itself and
      * every later one.
      */
-    readonly discontinuities?: readonly {
-      /** Id of the shot whose take breaks. */
-      readonly shot: string;
+    readonly discontinuities?: readonly IDiscontinuity[];
+  }
 
-      /** Shot-local second at which the new state begins. */
-      readonly seconds: number;
-    }[];
+  export interface IDiscontinuity {
+    /** Id of the shot whose take breaks. */
+    readonly shot: string;
+
+    /** Shot-local second at which the new state begins. */
+    readonly seconds: number;
   }
 
   /** One instant on the live shot's clock. */
@@ -60,15 +62,22 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
    * break. `unavailable` holds when an instant is not finite, the instants are
    * reversed, or either lies outside `[0, runtime)`.
    */
-  export type IResult =
-    | {
-        readonly boundary: "continuous" | "cut" | "discontinuity";
+  export type IResult = IAvailable | IUnavailable;
 
-        /** Live shot clock at `before`. */
-        readonly before: IEndpoint;
+  export interface IAvailable extends IEndpoints {
+    readonly success: true;
+    readonly boundary: "continuous" | "cut" | "discontinuity";
+  }
 
-        /** Live shot clock at `after`. */
-        readonly after: IEndpoint;
-      }
-    | { readonly boundary: "unavailable" };
+  export interface IUnavailable {
+    readonly success: false;
+  }
+
+  export interface IEndpoints {
+    /** Live shot clock at `before`. */
+    readonly before: IEndpoint;
+
+    /** Live shot clock at `after`. */
+    readonly after: IEndpoint;
+  }
 }

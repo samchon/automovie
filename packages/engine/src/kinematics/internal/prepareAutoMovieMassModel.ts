@@ -13,8 +13,6 @@ import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEng
 import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
 import { resolveAutoMovieCenterOfMass } from "./resolveAutoMovieCenterOfMass";
 import { resolveAutoMovieMomentum } from "./resolveAutoMovieMomentum";
-
-
 import { resolveMomentumRates } from "./resolveMomentumRates";
 
 /*
@@ -25,41 +23,7 @@ export namespace prepareAutoMovieMassModel {
    * Execute the operation without merging a callable with this namespace.
    */
   export const run = prepareMassModelRun;
-  /*
-   * An operation-owned handle, invalid after release; it exposes no numeric
-   * cache.
-   *
-   * States operation ownership and invalidation after release. A private
-   * nominal symbol identifies one admitted SI mass-model epoch without exposing
-   * mutable physical data. The factory and numeric readers exchange only this
-   * handle; every model value stays private. Callers cannot structurally
-   * construct the token, and live weak-state admission rejects a foreign or
-   * released token at runtime.
-   */
-  export interface IPrepared {
-    /*
-     * Immutable copied bone-local SI inputs and their exact total mass.
-     */
-    readonly model: IAutoMovieResolveCenterOfMass.IModel;
-
-    /*
-     * Nested foreign reads use plain formulas instead of borrowing the shared
-     * workspaces.
-     */
-    active: boolean;
-
-    /*
-     * Exact intrinsic workspace, made with the model.
-     */
-    readonly tensor: ReturnType<typeof AutoMovieEnginePhysicalInertiaTensor.prepare>;
-
-    /*
-     * Exact endpoint workspace, made with the model.
-     */
-    readonly interval: ReturnType<
-      typeof resolveAutoMovieMomentum.prepareIntervals
-    >;
-  }
+  export type IPrepared = PreparedMassModel;
 
   /*
    * The segment-bearing bones of this model, for demand-driven FK. The fresh
@@ -81,7 +45,8 @@ export namespace prepareAutoMovieMassModel {
     prepared: IPrepared,
   ): ReadonlySet<AutoMovieHumanoidBone> {
     const names: Set<AutoMovieHumanoidBone> = new Set();
-    for (const segment of prepared.model.segments) names.add(segment.bone);
+    for (const segment of PreparedMassModel.read(prepared).model.segments)
+      names.add(segment.bone);
     return names;
   }
 
@@ -111,7 +76,7 @@ export namespace prepareAutoMovieMassModel {
   ): resolveAutoMovieMomentum.IPosed {
     const parts: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
     const centre: IAutoMovieVector3 = resolveAutoMovieCenterOfMass.mean(
-      prepared.model,
+      PreparedMassModel.read(prepared).model,
       (segment: IAutoMovieResolveCenterOfMass.ISegment): IAutoMovieVector3 => {
         const bone: IAutoMovieResolvedBone = posedBone(bones, segment);
         const point: IAutoMovieVector3 = placePoint(bone, segment);
@@ -150,7 +115,7 @@ export namespace prepareAutoMovieMassModel {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieVector3 {
     return resolveAutoMovieCenterOfMass.mean(
-      prepared.model,
+      PreparedMassModel.read(prepared).model,
       (segment: IAutoMovieResolveCenterOfMass.ISegment): IAutoMovieVector3 =>
         placePoint(posedBone(bones, segment), segment),
     );
@@ -180,13 +145,17 @@ export namespace prepareAutoMovieMassModel {
     prepared: IPrepared,
     posed: resolveAutoMovieMomentum.IPosed,
   ): number[][] {
-    if (prepared.active)
-      return AutoMovieEnginePhysicalInertiaTensor.compute(posed.parts, posed.centre);
-    prepared.active = true;
+    const state: IPreparedMassState = PreparedMassModel.read(prepared);
+    if (state.active)
+      return AutoMovieEnginePhysicalInertiaTensor.compute(
+        posed.parts,
+        posed.centre,
+      );
+    state.active = true;
     try {
-      return prepared.tensor(posed.parts, posed.centre);
+      return state.tensor(posed.parts, posed.centre);
     } finally {
-      prepared.active = false;
+      state.active = false;
     }
   }
 
@@ -213,18 +182,19 @@ export namespace prepareAutoMovieMassModel {
     after: resolveAutoMovieMomentum.IPosed,
     seconds: number,
   ): IAutoMovieBodyMomentum {
-    if (prepared.active)
+    const state: IPreparedMassState = PreparedMassModel.read(prepared);
+    if (state.active)
       return resolveAutoMovieMomentum.between(
-        prepared.model,
+        state.model,
         before,
         after,
         seconds,
       );
-    prepared.active = true;
+    state.active = true;
     try {
-      return prepared.interval(prepared.model, before, after, seconds);
+      return state.interval(state.model, before, after, seconds);
     } finally {
-      prepared.active = false;
+      state.active = false;
     }
   }
 
@@ -236,27 +206,49 @@ export namespace prepareAutoMovieMassModel {
     prepared: IPrepared,
     posed: resolveAutoMovieMomentum.IPosed,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    rates: ReadonlyMap<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate>,
+    rates: ReadonlyMap<
+      AutoMovieHumanoidBone,
+      AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+    >,
   ): IAutoMovieBodyMomentum {
-    return resolveMomentumRates(prepared.model, posed, bones, rates);
+    return resolveMomentumRates(
+      PreparedMassModel.read(prepared).model,
+      posed,
+      bones,
+      rates,
+    );
   }
 
-  /*
-   * Release all model and last-frame numeric state. Repeated release is safe;
-   * every subsequent query through this token throws instead of recreating it.
-   *
-   * States idempotent release and subsequent-reader failure. Deleting the sole
-   * weak-state entry ends this explicit planning epoch without changing
-   * completed numeric results. One weak-map deletion owns all prepared model
-   * and frame state together. Release never repopulates state or preserves a
-   * hidden identity cache. Constant-time state deletion with no segment
-   * traversal or pose copy. A repeated release is a no-op; only a new factory
-   * call starts another admitted snapshot. Deletes the token's only O(S)
-   * numeric state root on success or failure; independently returned numeric
-   * records remain valid.
-   */
-  export function release(_prepared: IPrepared): void {
-    // The model state lives and dies with its handle; nothing is registered.
+  export function release(prepared: IPrepared): void {
+    PreparedMassModel.release(prepared);
+  }
+}
+
+interface IPreparedMassState {
+  readonly model: IAutoMovieResolveCenterOfMass.IModel;
+  active: boolean;
+  readonly tensor: ReturnType<
+    typeof AutoMovieEnginePhysicalInertiaTensor.prepare
+  >;
+  readonly interval: ReturnType<
+    typeof resolveAutoMovieMomentum.prepareIntervals
+  >;
+}
+
+class PreparedMassModel {
+  #state: IPreparedMassState | undefined;
+
+  public constructor(state: IPreparedMassState) {
+    this.#state = state;
+  }
+
+  public static read(prepared: PreparedMassModel): IPreparedMassState {
+    if (prepared.#state !== undefined) return prepared.#state;
+    throw new Error("The prepared mass model is released");
+  }
+
+  public static release(prepared: PreparedMassModel): void {
+    prepared.#state = undefined;
   }
 }
 
@@ -264,7 +256,7 @@ export namespace prepareAutoMovieMassModel {
  * Snapshot one mass model for a synchronous physical planning operation.
  *
  * Call release in finally after the last inertia, momentum or centre query.
- * Preparation validates finite SI model values and copies every local numeric
+ * Preparation validates SI model values and copies every local numeric
  * prerequisite. A prepared model therefore keeps its meaning if its source is
  * edited, while every requested posed bone is still read at its actual value. A
  * getter may reenter this owner. Nested reads use the existing uncached
@@ -290,17 +282,15 @@ function prepareMassModelRun(
           copied.inertia.x < 0 ||
           copied.inertia.y < 0 ||
           copied.inertia.z < 0 ||
-          !(
-            Math.hypot(
-              copied.axes.x,
-              copied.axes.y,
-              copied.axes.z,
-              copied.axes.w,
-            ) > 0
-          )
+          Math.hypot(
+            copied.axes.x,
+            copied.axes.y,
+            copied.axes.z,
+            copied.axes.w,
+          ) <= 0
         )
           throw new Error(
-            `The prepared mass model needs finite physical data for ${copied.bone}`,
+            `The prepared mass model needs nonnegative mass and inertia and a nonzero frame for ${copied.bone}`,
           );
         return copied;
       },
@@ -310,16 +300,16 @@ function prepareMassModelRun(
       sum + segment.mass,
     0,
   );
-  if (!(mass > 0 && Object.is(mass, source.mass)))
+  if (mass <= 0 || !Object.is(mass, source.mass))
     throw new Error(
-      "The prepared mass model needs its finite positive segment mass sum",
+      "The prepared mass model needs its positive segment mass sum",
     );
-  return {
+  return new PreparedMassModel({
     model: { mass, segments },
     active: false,
     tensor: AutoMovieEnginePhysicalInertiaTensor.prepare(),
     interval: resolveAutoMovieMomentum.prepareIntervals(),
-  };
+  });
 }
 
 /*

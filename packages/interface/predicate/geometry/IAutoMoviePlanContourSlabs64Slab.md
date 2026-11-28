@@ -23,3 +23,4 @@ The index addresses the upper retained cut and derives the lower cut at k-1.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The list retains the planned groups and local omissions and can be empty when neither cut has work.
+

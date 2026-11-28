@@ -51,9 +51,10 @@ import { warnAnalysisTargetKeys } from "./warnAnalysisTargetKeys";
  * temperature nobody declared.
  *
  * The Magnus coefficients are fitted over roughly -45 to 60 degC, and an indoor
- * temperature outside that range is not refused. Throws on malformed requests
- * or a nonfinite computed metric; finite positive fields alone do not prevent
- * resistance/temperature overflow, underflow or dew-point singularities.
+ * temperature outside that range is not refused. Throws on malformed requests.
+ * Area-weighted means and the bridge share recover from their own sums or
+ * products passing binary64; a resistance, loss or temperature past that range
+ * reads as an infinity, and the Magnus form keeps its singularities.
  */
 export function analyzeEnvelope(
   props: IAutoMovieAnalyzeEnvelope.IProps,
@@ -71,7 +72,7 @@ export function analyzeEnvelope(
   const exterior: number | null =
     instant === null ? null : instant.outdoorAirTemperature;
   if (exterior === null) {
-    const missing: { reason: string; remedy: string } =
+    const missing: IAnalyzeEnvelopeMissing =
       instant === null
         ? {
             reason:
@@ -91,7 +92,7 @@ export function analyzeEnvelope(
         inputRevision: request.inputRevision,
         solver,
         settings,
-        outcome: { status: "not-run", ...missing },
+        outcome: { success: false, type: "not-run", ...missing },
       }),
       moisture: sealAnalysisRun({
         id: `${request.id}.moisture`,
@@ -100,7 +101,7 @@ export function analyzeEnvelope(
         inputRevision: request.inputRevision,
         solver,
         settings,
-        outcome: { status: "not-run", ...missing },
+        outcome: { success: false, type: "not-run", ...missing },
       }),
     };
   }
@@ -145,10 +146,6 @@ export function analyzeEnvelope(
       };
     },
   );
-  const area: number = solved.reduce(
-    (sum: number, entry: ISolvedAssembly): number => sum + entry.assembly.area,
-    0,
-  );
   const fabric: number = solved.reduce(
     (sum: number, entry: ISolvedAssembly): number =>
       sum + entry.transmittance * entry.assembly.area,
@@ -160,13 +157,15 @@ export function analyzeEnvelope(
     0,
   );
   const heatLoss: number = (fabric + bridge) * delta;
-  const bridgeLoss: number = bridge * delta;
 
   const thermalMetrics: IAutoMovieAnalysisMetric[] = [
     metric(request, thermalWarnings, {
       key: "envelope.thermalTransmittance.areaWeighted",
       unit: "W/(m2*K)",
-      value: fabric / area,
+      value: areaMean(
+        solved,
+        (entry: ISolvedAssembly): number => entry.transmittance,
+      ),
     }),
     metric(request, thermalWarnings, {
       key: "envelope.thermalTransmittance.max",
@@ -183,7 +182,7 @@ export function analyzeEnvelope(
     metric(request, thermalWarnings, {
       key: "envelope.thermalBridgeShare",
       unit: "ratio",
-      value: heatLoss === 0 ? null : bridgeLoss / heatLoss,
+      value: heatLoss === 0 ? null : bridgeShare(fabric, bridge, delta),
       gap:
         heatLoss === 0
           ? {
@@ -210,12 +209,10 @@ export function analyzeEnvelope(
     metric(request, thermalWarnings, {
       key: "envelope.surfaceTemperature",
       unit: "degC",
-      value:
-        solved.reduce(
-          (sum: number, entry: ISolvedAssembly): number =>
-            sum + entry.surface * entry.assembly.area,
-          0,
-        ) / area,
+      value: areaMean(
+        solved,
+        (entry: ISolvedAssembly): number => entry.surface,
+      ),
     }),
     metric(request, thermalWarnings, {
       key: "envelope.surfaceTemperature.min",
@@ -277,11 +274,7 @@ export function analyzeEnvelope(
       value:
         margins === null
           ? null
-          : margins.reduce(
-              (sum: number, entry: IAssemblyMargin): number =>
-                sum + entry.margin * entry.assembly.area,
-              0,
-            ) / area,
+          : areaMean(margins, (entry: IAssemblyMargin): number => entry.margin),
       gap: margins === null ? noDewPoint : undefined,
     }),
     metric(request, moistureWarnings, {
@@ -355,7 +348,7 @@ export function analyzeEnvelope(
       solver,
       settings,
       outcome: {
-        status: "solved",
+        success: true,
         metrics: thermalMetrics,
         samples: thermalSamples,
         warnings: thermalWarnings,
@@ -369,7 +362,7 @@ export function analyzeEnvelope(
       solver,
       settings,
       outcome: {
-        status: "solved",
+        success: true,
         metrics: moistureMetrics,
         samples: moistureSamples,
         warnings: moistureWarnings,
@@ -419,36 +412,76 @@ interface IAssemblyMargin {
 }
 
 /*
+ * Area-weighted mean of one value per assembly, in that value's unit.
+ *
+ * The quotient of summed products and summed areas is returned whenever
+ * neither sum overflowed. Finite areas or products can sum past binary64
+ * although the mean lies between the extreme values, and the quotient would
+ * then read 0 or NaN. In that case the areas are divided by the largest one
+ * and normalized into convex weights first. An infinite value keeps the mean
+ * infinite either way.
+ *
+ * At most three O(N) folds use constant extra storage and retain nothing.
+ */
+function areaMean<Entry extends { assembly: IAutoMovieEnvelopeAssembly }>(
+  entries: readonly Entry[],
+  value: (entry: Entry) => number,
+): number {
+  let weighted: number = 0;
+  let area: number = 0;
+  for (const entry of entries) {
+    weighted += value(entry) * entry.assembly.area;
+    area += entry.assembly.area;
+  }
+  if (Math.abs(weighted) !== Infinity && area !== Infinity)
+    return weighted / area;
+  const largest: number = Math.max(
+    ...entries.map((entry: Entry): number => entry.assembly.area),
+  );
+  const total: number = entries.reduce(
+    (sum: number, entry: Entry): number => sum + entry.assembly.area / largest,
+    0,
+  );
+  return entries.reduce(
+    (sum: number, entry: Entry): number =>
+      sum + value(entry) * (entry.assembly.area / largest / total),
+    0,
+  );
+}
+
+/*
+ * Share of the nonzero envelope heat loss carried by thermal bridges.
+ *
+ * Both losses carry the same air-temperature difference, which can carry a
+ * finite product past binary64 and leave the quotient as an infinity over an
+ * infinity. In that case the share is read from the two conductances alone,
+ * each divided by the larger magnitude so that their sum stays in range. A
+ * conductance sum that itself passed binary64 is already an infinity and is not
+ * recovered here.
+ */
+function bridgeShare(fabric: number, bridge: number, delta: number): number {
+  const heatLoss: number = (fabric + bridge) * delta;
+  const bridgeLoss: number = bridge * delta;
+  if (Math.abs(heatLoss) !== Infinity && Math.abs(bridgeLoss) !== Infinity)
+    return bridgeLoss / heatLoss;
+  const larger: number = Math.max(Math.abs(fabric), Math.abs(bridge));
+  return bridge / larger / (fabric / larger + bridge / larger);
+}
+
+/*
  * Forward one computed envelope metric to the shared target/gap builder with
- * this run's warning sink. Null values require a gap; finite-value admission
- * and same-unit target matching remain with that owner rather than a second
- * envelope policy.
+ * this run's warning sink. Null values require a gap; same-unit target
+ * matching remains with that owner rather than a second envelope policy.
  *
  * Target lookup costs O(T); the new metric and any warning belong to the run,
  * while this adapter retains no request or result between calls.
  */
-const metric: (
+function metric(
   request: IAutoMovieEnvelopeRequest,
   warnings: IAutoMovieAnalysisWarning[],
-  props: {
-    key: string;
-    unit: string;
-    value: number | null;
-    gap?: IAutoMovieAnalysisMetricGap;
-    status?: "unsupported" | "not-run";
-  },
-) => IAutoMovieAnalysisMetric = (
-  request: IAutoMovieEnvelopeRequest,
-  warnings: IAutoMovieAnalysisWarning[],
-  props: {
-    key: string;
-    unit: string;
-    value: number | null;
-    gap?: IAutoMovieAnalysisMetricGap;
-    status?: "unsupported" | "not-run";
-  },
-): IAutoMovieAnalysisMetric =>
-  analysisMetric({
+  props: IMetricProps,
+): IAutoMovieAnalysisMetric {
+  return analysisMetric({
     key: props.key,
     unit: props.unit,
     value: props.value,
@@ -457,6 +490,7 @@ const metric: (
     gap: props.gap,
     status: props.status,
   });
+}
 
 /*
  * Serialize both runs' common instant, indoor conditions, ordered
@@ -468,14 +502,11 @@ const metric: (
  * Linear entry and encoded-text work builds temporary projections and a
  * returned string reused by both seals; it caches nothing beyond this study.
  */
-const envelopeSettings: (
+function envelopeSettings(
   request: IAutoMovieEnvelopeRequest,
   instant: IAutoMovieEnvironmentInstant | null,
-) => string = (
-  request: IAutoMovieEnvelopeRequest,
-  instant: IAutoMovieEnvironmentInstant | null,
-): string =>
-  JSON.stringify({
+): string {
+  return JSON.stringify({
     context: request.context.id,
     instant,
     indoor: {
@@ -509,3 +540,17 @@ const envelopeSettings: (
     ),
     targets: analysisSettingsTargets(request.targets),
   });
+}
+
+interface IAnalyzeEnvelopeMissing {
+  reason: string;
+  remedy: string;
+}
+
+interface IMetricProps {
+  key: string;
+  unit: string;
+  value: number | null;
+  gap?: IAutoMovieAnalysisMetricGap;
+  status?: "unsupported" | "not-run";
+}

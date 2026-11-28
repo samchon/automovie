@@ -24,9 +24,9 @@ export namespace IAutoMovieMatrix4 {
     position: IAutoMovieVector3;
 
     /**
-     * Dimensionless x,y,z,w orientation in the matrix destination frame; finite
-     * unit length requires unsheared right-handed input and representable
-     * column normalization.
+     * Dimensionless x,y,z,w orientation in the matrix destination frame; unit
+     * length requires unsheared right-handed input and representable column
+     * normalization.
      */
     rotation: IAutoMovieQuaternion;
 

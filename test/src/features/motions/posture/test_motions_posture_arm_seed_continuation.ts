@@ -4,20 +4,12 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmSeedContinuation
-} from "../../../../../packages/motions/src/posture/internal/HumanArmSeedContinuation";
-import {
-  HumanArmTrajectoryContext
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { HumanArmSeedContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedContinuation";
+import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -30,9 +22,9 @@ const POSITION_ROUNDING: number = 4 * Number.EPSILON;
  *
  * Scenarios:
  *
- * 1. A 0.25-meter change divides into the measured 50 equal steps. The
- *    first target moves by 0.005 m and the last reaches the requested site.
- *    The corrector's first coordinate increments by one each time.
+ * 1. A 0.25-meter change divides into the measured 50 equal steps. The first
+ *    target moves by 0.005 m and the last reaches the requested site. The
+ *    corrector's first coordinate increments by one each time.
  * 2. A corrector refusing its second target ends the continuation there.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines fixed-step contact continuation, reuse of the prior correction and termination on first refusal.
@@ -41,7 +33,11 @@ const POSITION_ROUNDING: number = 4 * Number.EPSILON;
  */
 export async function test_motions_posture_arm_seed_continuation(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const pose: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
+  const pose: IAutoMoviePose = {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: [],
+  };
   const rest: IAutoMovieMotionHumanArmClearance.IArm = {
     upper: [0, 0, 0],
     lower: [0, 0, 0],
@@ -72,12 +68,14 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     ...c,
     sites: [[undefined, goal, undefined]],
   };
-  const at = (
+  function at(
     sites: (HumanArmTrajectoryModel.ISite | undefined)[],
-  ): HumanArmTrajectoryModel.IContext => ({
-    ...context,
-    sites: [[undefined, sites[0], undefined]],
-  });
+  ): HumanArmTrajectoryModel.IContext {
+    return {
+      ...context,
+      sites: [[undefined, sites[0], undefined]],
+    };
+  }
   const requested: number[] = [];
   const solved: number[][] | undefined = HumanArmSeedContinuation(
     context,
@@ -103,7 +101,14 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     context,
     c.rest,
     at,
-    (_, q) => ({ x: q.map((row: readonly number[]): number[] => [...row]), met: ++count < 2 }),
+    (_, q) => ({
+      x: q.map((row: readonly number[]): number[] => [...row]),
+      met: ++count < 2,
+    }),
   );
-  TestValidator.equals("stop at the first impossible continuation", [count, refused], [2, undefined]);
+  TestValidator.equals(
+    "stop at the first impossible continuation",
+    [count, refused],
+    [2, undefined],
+  );
 }

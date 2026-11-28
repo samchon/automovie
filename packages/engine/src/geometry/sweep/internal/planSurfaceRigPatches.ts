@@ -46,8 +46,7 @@ export function planSurfaceRigPatches(
       : admit(point);
   }
   const blend: Set<number> = new Set();
-  const layout: IAutoMovieSurfaceLayout =
-    layoutSurfacePatches(network);
+  const layout: IAutoMovieSurfaceLayout = layoutSurfacePatches(network);
   const { emit }: IAutoMovieSurfaceLayout = layout;
   const names: Set<string> = new Set();
 
@@ -69,9 +68,9 @@ export function planSurfaceRigPatches(
       const rows: number = count(patch.rows, what);
       const { start: u0, end: u1 } = patch.u;
       const { start: v0, end: v1 } = patch.v;
-      if (!(u0 >= 0 && u1 <= 1 && u1 > u0))
+      if (u0 < 0 || u1 > 1 || u1 <= u0)
         throw new Error(`${what} u range must increase within 0 to 1`);
-      if (!(v1 > v0 && v1 - v0 <= 1))
+      if (v1 <= v0 || v1 - v0 > 1)
         throw new Error(`${what} v range must increase by at most one turn`);
       sweepRig(patch.sweep);
       const grid: number[][] = Array.from(
@@ -109,9 +108,9 @@ export function planSurfaceRigPatches(
     } else if (patch.type === "transition") {
       const { start: u0, end: u1 } = patch.u;
       const { start: v0, end: v1 } = patch.v;
-      if (!(u0 >= 0 && u1 <= 1 && u1 > u0))
+      if (u0 < 0 || u1 > 1 || u1 <= u0)
         throw new Error(`${what} u range must increase within 0 to 1`);
-      if (!(v1 > v0 && v1 - v0 <= 1))
+      if (v1 <= v0 || v1 - v0 > 1)
         throw new Error(`${what} v range must increase by at most one turn`);
       const start: number = count(patch.start, what);
       const end: number = count(patch.end, what);
@@ -256,7 +255,7 @@ export function planSurfaceRigPatches(
           `${what} loops differ in count, ${a.length} and ${b.length}`,
         );
       const tension: number = patch.tension ?? 1;
-      if (!(tension > 0)) throw new Error(`${what} tension must be positive`);
+      if (tension <= 0) throw new Error(`${what} tension must be positive`);
       const n: number = a.length;
       const fromIndex: number[] = a.map((x: IAutoMovieSurfaceSample): number =>
         joined(x, `${what} from loop`),

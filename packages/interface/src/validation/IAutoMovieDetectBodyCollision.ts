@@ -45,7 +45,7 @@ export namespace IAutoMovieDetectBodyCollision {
     /**
      * Recoil flexion degrees per kg*m/s of impulse, default 0.05. Forwarded
      * without a local gate; response generation throws unless the gain is
-     * finite and nonnegative. No-response paths never check it.
+     * nonnegative. No-response paths never check it.
      */
     gainDegPerImpulse?: number | undefined;
 

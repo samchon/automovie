@@ -2,12 +2,13 @@ import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftChain,
   IAutoMovieLoftCoefficientSource,
+  IAutoMovieResult,
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSeamStation } from "./AutoMovieEngineSeamStation";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
+import { loftSeamSpline } from "./internal/loftSeamSpline";
 
 /**
  * New principal-coefficient interpolation in the part's selected common
@@ -21,22 +22,29 @@ export namespace AutoMovieEngineLoftCoefficientSource {
   export function prepare(
     chain: IAutoMovieLoftChain,
     parameter: IAutoMovieConstructionOutlineParameter,
-  ): IAutoMovieLoftChain | string {
-    const admitted:
-      | IAutoMovieConstructionOutlineParameter
-      | undefined
-      | string = AutoMovieEngineViewParameter.prepare(parameter);
-    if (admitted === undefined || typeof admitted === "string")
-      return typeof admitted === "string"
-        ? admitted
-        : "a capped coefficient source needs a pole parameter";
+  ): IAutoMovieResult<IAutoMovieLoftChain> {
+    const prepared: IAutoMovieResult<
+      IAutoMovieConstructionOutlineParameter | undefined
+    > = AutoMovieEngineViewParameter.prepare(parameter);
+    if (!prepared.success) return prepared;
+    const admitted: IAutoMovieConstructionOutlineParameter | undefined =
+      prepared.value;
+    if (admitted === undefined)
+      return {
+        success: false,
+        reason: "a capped coefficient source needs a pole parameter",
+      };
     const bottom: number | undefined = poleStation(admitted, "bottom");
     const top: number | undefined = poleStation(admitted, "top");
     if (
       (bottom !== undefined) !== closed(chain, "bottom") ||
       (top !== undefined) !== closed(chain, "top")
     )
-      return "coefficient parameter endpoints do not match the chain's actual closing ends";
+      return {
+        success: false,
+        reason:
+          "coefficient parameter endpoints do not match the chain's actual closing ends",
+      };
     const width: number = chain.layers[0]!.coefficients.length;
     const stations: number[] = [
       ...(bottom === undefined ? [] : [bottom]),
@@ -53,6 +61,17 @@ export namespace AutoMovieEngineLoftCoefficientSource {
       ),
       ...(top === undefined ? [] : [new Array<number>(width).fill(0)]),
     ];
+    // A station outside the parameter's domain has no coordinate.
+    if (
+      !stations.every((station: number): boolean =>
+        AutoMovieEngineViewParameter.contains(admitted, station),
+      )
+    )
+      return {
+        success: false,
+        reason:
+          "coefficient source parameters do not increase through intervals",
+      };
     const coordinates: number[] = stations.map((station: number): number =>
       AutoMovieEngineViewParameter.at(admitted, station),
     );
@@ -62,24 +81,28 @@ export namespace AutoMovieEngineLoftCoefficientSource {
           k === 0 || coordinate > coordinates[k - 1]!,
       )
     )
-      return "coefficient source parameters do not increase through finite intervals";
-    const curvatures: number[][] = AutoMovieEngineSeamStation.curvatures(
+      return {
+        success: false,
+        reason:
+          "coefficient source parameters do not increase through intervals",
+      };
+    const curvatures: number[][] = loftSeamSpline.curvatures(
       coordinates,
       values,
     );
-    const slopes: number[][] = AutoMovieEngineSeamStation.slopes(
+    const slopes: number[][] = loftSeamSpline.slopes(
       coordinates,
       values,
       curvatures,
     );
-    const end: (index: number) => IAutoMovieLoftCoefficientSource.IEnd = (
-      index: number,
-    ): IAutoMovieLoftCoefficientSource.IEnd => ({
-      station: stations[index]!,
-      value: values[index]!,
-      slope: slopes[index]!,
-      curvature: curvatures[index]!,
-    });
+    function end(index: number): IAutoMovieLoftCoefficientSource.IEnd {
+      return {
+        station: stations[index]!,
+        value: values[index]!,
+        slope: slopes[index]!,
+        curvature: curvatures[index]!,
+      };
+    }
     const ends: IAutoMovieLoftCoefficientSource.IEnds = {
       ...(bottom === undefined ? {} : { bottom: end(0) }),
       ...(top === undefined ? {} : { top: end(stations.length - 1) }),
@@ -90,7 +113,10 @@ export namespace AutoMovieEngineLoftCoefficientSource {
       const index: number = k + (bottom === undefined ? 0 : 1);
       const change: [number, number] | null = forward(admitted, layer.y);
       if (change === null)
-        return `principal layer ${layer.y} has no finite station coefficient 2-jet`;
+        return {
+          success: false,
+          reason: `principal layer ${layer.y} has no station coefficient 2-jet`,
+        };
       const first: number[] = slopes[index]!.map(
         (value: number): number => value * change[0],
       );
@@ -110,7 +136,7 @@ export namespace AutoMovieEngineLoftCoefficientSource {
         },
       });
     }
-    return { ...chain, layers };
+    return { success: true, value: { ...chain, layers } };
   }
 
   /**
@@ -166,15 +192,18 @@ export namespace AutoMovieEngineLoftCoefficientSource {
       from = a.y;
       to = b.y;
     }
-    const first: number = AutoMovieEngineViewParameter.at(source.parameter, from);
+    const first: number = AutoMovieEngineViewParameter.at(
+      source.parameter,
+      from,
+    );
     const last: number = AutoMovieEngineViewParameter.at(source.parameter, to);
     const coordinate: number = AutoMovieEngineViewParameter.at(
       source.parameter,
       station,
     );
-    if (!(last > first))
+    if (last <= first)
       throw new Error(
-        "coefficient source query has no finite increasing parameter interval",
+        "coefficient source query has no increasing parameter interval",
       );
     const weights: number[][] = [0, 1, 2].map((order: number): number[] =>
       AutoMovieEngineStationHermite.weights(
@@ -199,9 +228,7 @@ export namespace AutoMovieEngineLoftCoefficientSource {
   ): number[] {
     if (order === 0) return controls.weights[0]!;
     if (controls.change === null)
-      throw new Error(
-        "a pole has no finite physical-station coefficient 2-jet",
-      );
+      throw new Error("a pole has no physical-station coefficient 2-jet");
     const [first, second]: [number, number] = controls.change;
     return controls.weights[order]!.map((value: number, k: number): number =>
       order === 1
@@ -225,10 +252,8 @@ function forward(
   parameter: IAutoMovieConstructionOutlineParameter,
   station: number,
 ): [number, number] | null {
-  const inverse: [number, number] | null = AutoMovieEngineViewParameter.inverseJet(
-    parameter,
-    station,
-  );
+  const inverse: [number, number] | null =
+    AutoMovieEngineViewParameter.inverseJet(parameter, station);
   if (inverse === null || inverse[0] === 0) return null;
   const result: [number, number] = [
     1 / inverse[0],

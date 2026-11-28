@@ -1,4 +1,10 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRegions, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaceRegions,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieHumanoidSurfaceRegionsData } from "./internal/AutoMovieHumanoidSurfaceRegionsData";
 
 /**
@@ -8,9 +14,6 @@ import { AutoMovieHumanoidSurfaceRegionsData } from "./internal/AutoMovieHumanoi
  * point on the colliders.
  */
 export namespace AutoMovieEngineHumanoidSurfaceRegions {
-  /** The interface contract (`IAutoMovieHumanoidSurfaceRegions.ILevel`). */
-  export type ILevel = IAutoMovieHumanoidSurfaceRegions.ILevel;
-
   /**
    * Every region's definition, both sides from one table: +X is the body's
    * left.
@@ -23,41 +26,48 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
       >
     >
   > = (() => {
-    const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-      x,
-      y,
-      z,
-    });
+    function v(x: number, y: number, z: number): IAutoMovieVector3 {
+      return {
+        x,
+        y,
+        z,
+      };
+    }
     const head: IAutoMovieHumanoidSurfaceRegions.IStation = {
+      type: "station",
       bone: "head",
       toward: "centre",
       share: 0,
     };
     const neck: IAutoMovieHumanoidSurfaceRegions.IStation = {
+      type: "station",
       bone: "neck",
       toward: "head",
       share: 0.5,
     };
-    const chest = (
-      share: number,
-    ): IAutoMovieHumanoidSurfaceRegions.IStation => ({
-      bone: "chest",
-      toward: "neck",
-      share,
-    });
-    const spine = (
-      share: number,
-    ): IAutoMovieHumanoidSurfaceRegions.IStation => ({
-      bone: "spine",
-      toward: "chest",
-      share,
-    });
+    function chest(share: number): IAutoMovieHumanoidSurfaceRegions.IStation {
+      return {
+        type: "station",
+        bone: "chest",
+        toward: "neck",
+        share,
+      };
+    }
+    function spine(share: number): IAutoMovieHumanoidSurfaceRegions.IStation {
+      return {
+        type: "station",
+        bone: "spine",
+        toward: "chest",
+        share,
+      };
+    }
 
     // The lower rib cage: the costal margin's lowest point, the tenth rib,
     // which a body kick, a hook to the liver or a punch to the kidney lands
     // on or just above. The rig's spine runs from the omphalion to the
     // xiphion, so the margin lies on it, at the tenth rib's height.
-    const costal: ILevel = {
+    const costal: IAutoMovieHumanoidSurfaceRegions.ILevel = {
+      type: "level",
       bone: "spine",
       toward: "chest",
       level: AutoMovieHumanoidSurfaceRegionsData.COSTAL_MARGIN,
@@ -96,7 +106,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
       abdomen: { station: spine(0.4), direction: v(0, 0, 1) },
       lowerBack: { station: spine(0.4), direction: v(0, 0, -1) },
       groin: {
-        station: { bone: "hips", toward: "centre", share: 0 },
+        station: { type: "station", bone: "hips", toward: "centre", share: 0 },
         direction: v(0, -0.6, 0.8),
       },
     };
@@ -104,14 +114,15 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
       ["Left", 1],
       ["Right", -1],
     ] as const) {
-      const s = (name: string): AutoMovieHumanoidBone =>
-        `${Side.toLowerCase()}${name}` as AutoMovieHumanoidBone;
-      const set = (
+      function s(name: string): AutoMovieHumanoidBone {
+        return `${Side.toLowerCase()}${name}` as AutoMovieHumanoidBone;
+      }
+      function set(
         name: string,
         def: IAutoMovieHumanoidSurfaceRegions.IDefinition,
-      ): void => {
+      ): void {
         table[`${name}${Side}` as AutoMovieHumanoidRegion] = def;
-      };
+      }
       set("jaw", { station: head, direction: v(0.7 * x, -0.55, 0.45) });
       // The cheek: the zygomatic prominence over the buccal area, at the
       // nose's height (its ray's -0.15) and 40 degrees out from the face's
@@ -128,7 +139,12 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
       // flank at the costal margin's height is over it.
       set("kidney", { station: costal, direction: v(0.6 * x, 0, -0.8) });
       set("hip", {
-        station: { bone: s("UpperLeg"), toward: s("LowerLeg"), share: 0 },
+        station: {
+          type: "station",
+          bone: s("UpperLeg"),
+          toward: s("LowerLeg"),
+          share: 0,
+        },
         direction: v(x, 0, 0),
       });
       // The top of the shoulder over the acromion, on the thorax's collider
@@ -137,59 +153,129 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
       // (provisional). It rode the upper arm's capsule before; with the arm
       // hanging, that point and its normal turned to the arm's outer side.
       set("shoulder", {
-        station: { bone: "chest", toward: s("UpperArm"), share: 0.9 },
+        station: {
+          type: "station",
+          bone: "chest",
+          toward: s("UpperArm"),
+          share: 0.9,
+        },
         direction: v(0.3 * x, 1, 0),
       });
       set("upperArm", {
-        station: { bone: s("UpperArm"), toward: s("LowerArm"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("UpperArm"),
+          toward: s("LowerArm"),
+          share: 0.5,
+        },
         direction: v(0, 1, 0),
       });
       set("elbow", {
-        station: { bone: s("LowerArm"), toward: s("Hand"), share: 0 },
+        station: {
+          type: "station",
+          bone: s("LowerArm"),
+          toward: s("Hand"),
+          share: 0,
+        },
         direction: v(0, 0, -1),
       });
       set("forearm", {
-        station: { bone: s("LowerArm"), toward: s("Hand"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("LowerArm"),
+          toward: s("Hand"),
+          share: 0.5,
+        },
         direction: v(0, 1, 0),
       });
       set("wrist", {
-        station: { bone: s("LowerArm"), toward: s("Hand"), share: 0.95 },
+        station: {
+          type: "station",
+          bone: s("LowerArm"),
+          toward: s("Hand"),
+          share: 0.95,
+        },
         direction: v(0, 1, 0),
       });
       set("pocketFront", {
-        station: { bone: s("UpperLeg"), toward: s("LowerLeg"), share: 0.15 },
+        station: {
+          type: "station",
+          bone: s("UpperLeg"),
+          toward: s("LowerLeg"),
+          share: 0.15,
+        },
         direction: v(0.35 * x, 0, 1),
       });
       set("handBack", {
-        station: { bone: s("Hand"), toward: s("MiddleProximal"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("Hand"),
+          toward: s("MiddleProximal"),
+          share: 0.5,
+        },
         direction: v(0, 1, 0),
       });
       set("thighFront", {
-        station: { bone: s("UpperLeg"), toward: s("LowerLeg"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("UpperLeg"),
+          toward: s("LowerLeg"),
+          share: 0.5,
+        },
         direction: v(0, 0, 1),
       });
       set("thighOuter", {
-        station: { bone: s("UpperLeg"), toward: s("LowerLeg"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("UpperLeg"),
+          toward: s("LowerLeg"),
+          share: 0.5,
+        },
         direction: v(x, 0, 0),
       });
       set("thighInner", {
-        station: { bone: s("UpperLeg"), toward: s("LowerLeg"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("UpperLeg"),
+          toward: s("LowerLeg"),
+          share: 0.5,
+        },
         direction: v(-x, 0, 0),
       });
       set("knee", {
-        station: { bone: s("LowerLeg"), toward: s("Foot"), share: 0 },
+        station: {
+          type: "station",
+          bone: s("LowerLeg"),
+          toward: s("Foot"),
+          share: 0,
+        },
         direction: v(0, 0, 1),
       });
       set("shin", {
-        station: { bone: s("LowerLeg"), toward: s("Foot"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("LowerLeg"),
+          toward: s("Foot"),
+          share: 0.5,
+        },
         direction: v(0, 0, 1),
       });
       set("calf", {
-        station: { bone: s("LowerLeg"), toward: s("Foot"), share: 0.35 },
+        station: {
+          type: "station",
+          bone: s("LowerLeg"),
+          toward: s("Foot"),
+          share: 0.35,
+        },
         direction: v(0, 0, -1),
       });
       set("footTop", {
-        station: { bone: s("Foot"), toward: s("Toes"), share: 0.5 },
+        station: {
+          type: "station",
+          bone: s("Foot"),
+          toward: s("Toes"),
+          share: 0.5,
+        },
         direction: v(0, 1, 0),
       });
     }

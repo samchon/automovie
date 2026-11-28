@@ -7,11 +7,10 @@ import {
   type IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
-import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
-import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
-
 import type { AutoMovieArchetypeDoor } from "../architecture/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../architecture/AutoMovieArchetypeElevator";
+import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
+import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
 import { createBuilding as createBuildingImplementation } from "./buildings/createBuilding";
 import { createPassage as createPassageImplementation } from "./buildings/createPassage";
 import { createEnvironment as createEnvironmentImplementation } from "./internal/createEnvironment";
@@ -21,8 +20,6 @@ import { createTerrain as createTerrainImplementation } from "./terrain/internal
 
 /** Public operations for Auto Movie Environment. */
 export namespace AutoMovieArchetypeEnvironment {
-
-
   /** The room pair joined by an opening; `to` is null for outdoors. */
   export interface IBuildingOpeningBetween {
     /** First room, whose positive Z faces toward the second room or outdoors. */
@@ -58,17 +55,29 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingDoorOpening extends IBuildingOpeningBase {
     /** Selects the hinged-door opening variant. */
     readonly kind: "door";
+    readonly width?: never;
+    readonly height?: never;
+    readonly sill?: never;
     /**
      * Nominal leaf and hardware choices; this producer owns placement identity
      * and hinge kind.
      */
-    readonly door?: Omit<AutoMovieArchetypeDoor.IParams, "id" | "kind">;
+    readonly door?: IBuildingDoorOptions;
     /**
      * Optional swing, in seconds on the compiled shot clock and positive
      * degrees about the door's own hinge.
      */
     readonly swing?: IBuildingDoorOpeningSwing;
   }
+
+  /**
+   * The hinged door's leaf and hardware variants a doorway accepts. The
+   * building assigns its ID and kind, so a sliding door is not accepted.
+   */
+  export type IBuildingDoorOptions =
+    | Omit<AutoMovieArchetypeDoor.ILeverParams, "id" | "kind">
+    | Omit<AutoMovieArchetypeDoor.IKnobParams, "id" | "kind">
+    | Omit<AutoMovieArchetypeDoor.IPlateParams, "id" | "kind">;
 
   /** The swing object of {@link IBuildingDoorOpening}. */
   export type IBuildingDoorOpeningSwing = {
@@ -84,6 +93,9 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingPassageOpening extends IBuildingOpeningBase {
     /** Selects a clear passage opening with its sill at floor level. */
     readonly kind: "passage";
+    readonly door?: never;
+    readonly swing?: never;
+    readonly sill?: never;
     /** Clear opening width in metres. */
     readonly width: number;
     /** Clear opening height in metres. */
@@ -94,6 +106,8 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingWindowOpening extends IBuildingOpeningBase {
     /** Selects a window opening without a floor threshold. */
     readonly kind: "window";
+    readonly door?: never;
+    readonly swing?: never;
     /** Opening width in metres. */
     readonly width: number;
     /** Opening height in metres. */
@@ -187,6 +201,8 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingLevelPlanProps extends IBuildingPropsBase {
     /** Selects the level-plan building variant. */
     readonly type: "levels";
+    readonly footprint?: never;
+    readonly height?: never;
     /** Levels in bottom-to-top order with nonoverlapping vertical interiors. */
     readonly levels: readonly IBuildingLevel[];
     /** Wall thickness in metres; defaults to 0.15 m, centred on each plan edge. */
@@ -201,6 +217,10 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingExteriorProps extends IBuildingPropsBase {
     /** Selects the exterior-only building variant. */
     readonly type: "exterior";
+    readonly levels?: never;
+    readonly stairs?: never;
+    readonly slabThickness?: never;
+    readonly wallThickness?: never;
     /** Footprint of an exterior-only mass. */
     readonly footprint: IAutoMovieArchetypeEnvironmentBuildingFootprint;
     /** Exterior height in metres. */
@@ -208,9 +228,7 @@ export namespace AutoMovieArchetypeEnvironment {
   }
 
   /** Building geometry source: level plans or an exterior-only mass. */
-  export type IBuildingProps =
-    | IBuildingLevelPlanProps
-    | IBuildingExteriorProps;
+  export type IBuildingProps = IBuildingLevelPlanProps | IBuildingExteriorProps;
 
   /**
    * The sill height relative to the module, or a named world sill to align.
@@ -219,14 +237,22 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   /** A named world sill to align to. */
   export interface ILiftAnchorStop {
+    type?: "anchor";
     /** Existing placed anchor whose upright sill the shaft must align to. */
     anchor: string;
+    height?: never;
+  }
+
+  /** A tagged stop at a lift-local floor height. */
+  export interface ILiftHeightStop {
+    type: "height";
+    /** Finite floor height above the lift placement, in metres. */
+    height: number;
+    anchor?: never;
   }
 
   /** A local metre height or a named world sill constraint. */
-  export type ILiftStop =
-    | number
-    | ILiftAnchorStop;
+  export type ILiftStop = number | ILiftHeightStop | ILiftAnchorStop;
 
   /**
    * One commanded stopped position at a full door state, on the shot clock. The
@@ -276,8 +302,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * A prop surface selector of the support-transfer grammar: a prop subject id
    * and its surface affordance id.
    */
-  export type ILiftSurface =
-    IAutoMovieMotionHumanSupportTransfer.ISurface;
+  export type ILiftSurface = IAutoMovieMotionHumanSupportTransfer.ISurface;
 
   /**
    * The foot, duration and destination station a crossing hands to the
@@ -330,20 +355,29 @@ export namespace AutoMovieArchetypeEnvironment {
      * @returns The two support selectors and existing transfer parameters.
      * @throws When the known stop is not open and docked during that interval.
      */
-    transfer(
-      crossing: ILiftCrossing,
-    ): ILiftTransfer;
+    transfer(crossing: ILiftCrossing): ILiftTransfer;
   }
 
   /** A generated opening anchor carrying clear section frames. */
   export interface IPassageOpeningEndpoint {
+    readonly type?: "opening";
     /** Scoped opening anchor carrying generated clear section frames. */
     readonly opening: string;
+    readonly anchor?: never;
+  }
+
+  /** A tagged plain scenic anchor, the same mode as a bare anchor path. */
+  export interface IPassageAnchorEndpoint {
+    readonly type: "anchor";
+    /** Scoped anchor path the passage lands on. */
+    readonly anchor: string;
+    readonly opening?: never;
   }
 
   /** A plain scenic anchor or a generated opening with a clear section. */
   export type IPassageEndpoint =
     | string
+    | IPassageAnchorEndpoint
     | IPassageOpeningEndpoint;
 
   /** Shared connection geometry between two scoped world anchors. */
@@ -426,9 +460,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * @throws Error for malformed plans, unresolved openings or non-upright
    *   placements.
    */
-  export function building(
-    props: IBuildingProps,
-  ): IAutoMovieEnvironmentModule {
+  export function building(props: IBuildingProps): IAutoMovieEnvironmentModule {
     return createBuildingImplementation(props);
   }
 
@@ -446,9 +478,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * @throws If the timeline is invalid, or on placement if the stops or shaft
    *   are not aligned.
    */
-  export function lift(
-    input: ILiftProps,
-  ): ILiftDefinition {
+  export function lift(input: ILiftProps): ILiftDefinition {
     return createLiftImplementation(input);
   }
 
@@ -467,9 +497,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * @throws Error for missing anchors, incompatible landing heights, an oblique
    *   fitted opening or invalid flight dimensions.
    */
-  export function passage(
-    props: IPassageProps,
-  ): IAutoMovieEnvironmentModule {
+  export function passage(props: IPassageProps): IAutoMovieEnvironmentModule {
     return createPassageImplementation(props);
   }
 

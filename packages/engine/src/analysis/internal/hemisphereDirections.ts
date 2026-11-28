@@ -20,8 +20,8 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * and the fraction it loses does carry sampling error.
  *
  * `normal` need not be unit length; it is normalized first. Throws when `count`
- * is not a positive safe integer, or when `normal` has a non-finite component
- * or a measured norm that is nonfinite or `1e-12` or less. Memory grows with
+ * is not a positive safe integer, or when `normal` has a measured norm of
+ * `1e-12` or less. Memory grows with
  * `count`, which has no upper bound here.
  */
 export function hemisphereDirections(
@@ -29,20 +29,15 @@ export function hemisphereDirections(
 ): IAutoMovieVector3[] {
   const count: number = props.count;
   if (
-    !(
-      count >= 1 &&
-      count <= Number.MAX_SAFE_INTEGER &&
-      Math.floor(count) === count
-    )
+    count < 1 ||
+    count > Number.MAX_SAFE_INTEGER ||
+    Math.floor(count) !== count
   )
     throw new Error(
       `hemisphere sample count must be a positive safe integer, but was ${count}`,
     );
-  if (
-    !AutoMovieEngineVector3.isFinite(props.normal) ||
-    AutoMovieEngineVector3.length(props.normal) <= AXIS_EPSILON
-  )
-    throw new Error("hemisphere sampling needs a finite, non-zero normal");
+  if (AutoMovieEngineVector3.length(props.normal) <= AXIS_EPSILON)
+    throw new Error("hemisphere sampling needs a non-zero normal");
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     props.normal,
   );
@@ -90,7 +85,7 @@ const AXIS_EPSILON: number = 1e-12;
  * the sampler reaches no wrapped index before exhausting JavaScript's array
  * length and retains no cross-call state.
  */
-const radicalInverse2: (index: number) => number = (index: number): number => {
+function radicalInverse2(index: number): number {
   let bits: number = index >>> 0;
   let result: number = 0;
   let fraction: number = 0.5;
@@ -100,4 +95,4 @@ const radicalInverse2: (index: number) => number = (index: number): number => {
     fraction *= 0.5;
   }
   return result;
-};
+}

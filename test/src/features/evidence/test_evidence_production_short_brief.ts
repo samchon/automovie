@@ -36,12 +36,13 @@ export async function test_evidence_production_short_brief(): Promise<void> {
   const root: string = ProductionWorkflowFixture.create();
   try {
     ProductionWorkflowFixture.complete(root, "short");
-    const studies = (research?: "disabled"): boolean =>
-      AutoMovieEvidenceConfig.create({
+    function studies(research?: "disabled"): boolean {
+      return AutoMovieEvidenceConfig.create({
         location: root,
         narrative: { mode: "short" },
         research,
       }).claims.some((claim): boolean => claim.name === "research studies");
+    }
     ProductionWorkflowFixture.write(
       root,
       "docs/research/index.md",

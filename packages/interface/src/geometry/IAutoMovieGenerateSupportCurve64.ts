@@ -17,7 +17,7 @@ export namespace IAutoMovieGenerateSupportCurve64 {
    * equated to the support integral. Refusal concerns this representation, not
    * the source object. generateSupportCurve64 copies coefficient pairs
    * synchronously. It rejects invalid harmonic/partition data, unresolved
-   * positive curvature and nonfinite arithmetic rather than altering
+   * positive curvature and overflowing arithmetic rather than altering
    * coefficients to force convexity.
    */
   export type IProps = {

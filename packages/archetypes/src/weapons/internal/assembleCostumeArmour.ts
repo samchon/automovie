@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,14 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../AutoMovieArchetypeArmour";
 
 /*
@@ -64,14 +62,9 @@ export function assembleCostumeArmour(
 
   const ids: Set<string> = new Set();
   return entries.map(([name, model]): assembleCostumeArmour.IPiece => {
-    const named: string = ArchetypeDraw.choice(
-      "costumeArmour",
-      "slot",
-      name,
-      slots,
-    );
+    // Object.entries widens the record's Slot keys to strings; each is a slot.
     const bone: assembleCostumeArmour.Slot = slots.find(
-      (slot: assembleCostumeArmour.Slot): boolean => slot === named,
+      (slot: assembleCostumeArmour.Slot): boolean => slot === name,
     )!;
     if (
       model.archetype !== "armour" ||
@@ -233,12 +226,18 @@ function segment(
   if (slot === "head") {
     const joint: IAutoMovieVector3 = restAt(body, "head");
     const reach: number = body.measure.stature - joint.y;
-    return frameAt(AutoMovieEngineVector3.add(joint, AutoMovieEngineVector3.scale(UP, reach / 2)), UP);
+    return frameAt(
+      AutoMovieEngineVector3.add(
+        joint,
+        AutoMovieEngineVector3.scale(UP, reach / 2),
+      ),
+      UP,
+    );
   }
   if (slot === "chest") {
     const joint: IAutoMovieVector3 = restAt(body, "chest");
     const height: number | undefined = model.dimensions.height;
-    if (height === undefined || !(height > 0))
+    if (height === undefined || height <= 0)
       throw refuse("height", model.id, "use a trunk piece with its height");
     return frameAt(
       { x: joint.x, y: body.measure.shoulderHeight - height / 2, z: joint.z },
@@ -249,10 +248,16 @@ function segment(
   if (slot === "leftHand" || slot === "rightHand") {
     const wrist: IAutoMovieVector3 = restAt(body, slot);
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(restAt(body, `${side}MiddleProximal`), wrist),
+      AutoMovieEngineVector3.subtract(
+        restAt(body, `${side}MiddleProximal`),
+        wrist,
+      ),
     );
     return frameAt(
-      AutoMovieEngineVector3.add(wrist, AutoMovieEngineVector3.scale(along, body.measure.hand / 2)),
+      AutoMovieEngineVector3.add(
+        wrist,
+        AutoMovieEngineVector3.scale(along, body.measure.hand / 2),
+      ),
       AutoMovieEngineVector3.scale(along, -1),
     );
   }
@@ -275,7 +280,11 @@ function frameAt(
   at: IAutoMovieVector3,
   up: IAutoMovieVector3,
 ): IAutoMovieTransform {
-  return AutoMovieArchetypeFrame.facing(at, up, AutoMovieEngineVector3.cross(up, FORWARD));
+  return AutoMovieArchetypeFrame.facing(
+    at,
+    up,
+    AutoMovieEngineVector3.cross(up, FORWARD),
+  );
 }
 
 /*
@@ -323,7 +332,9 @@ function restAt(
  * The inverse of a unit-scale frame.
  */
 function invert(frame: IAutoMovieTransform): IAutoMovieTransform {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame.rotation);
+  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    frame.rotation,
+  );
   return {
     translation: AutoMovieEngineQuaternion.rotateVector(
       rotation,

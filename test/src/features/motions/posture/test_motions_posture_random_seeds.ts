@@ -1,7 +1,6 @@
-import {
-  HumanRandomSeeds
-} from "../../../../../packages/motions/src/posture/internal/HumanRandomSeeds";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanRandomSeeds } from "../../../../../packages/motions/src/posture/internal/HumanRandomSeeds";
 
 /**
  * The C++ standard's `ranlux24_base`,
@@ -76,14 +75,14 @@ export function test_motions_posture_random_seeds(): void {
   TestValidator.equals("the standard's 10000th output", last, 7937952);
 
   // 2 and 3. The seeds.
-  const agree = (first: number): boolean => {
+  function agree(first: number): boolean {
     const state: HumanRandomSeeds.IState = HumanRandomSeeds.create(first);
     const expected: () => number = seeds(reference(first));
     return Array.from({ length: 200 }, (): boolean => {
       const value: number = HumanRandomSeeds.next(state);
       return value === expected() && value >= 1 && value <= 1000000000;
     }).every((ok: boolean): boolean => ok);
-  };
+  }
   TestValidator.predicate(
     "the default and another seed's sequences",
     agree(HumanRandomSeeds.DEFAULT_SEED) && agree(12345),

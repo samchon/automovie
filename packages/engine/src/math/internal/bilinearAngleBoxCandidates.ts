@@ -17,7 +17,7 @@ import { nearestAngleAlias } from "./nearestAngleAlias";
  *
  * The caller scores actual reconstructed rotations. This operation neither
  * scores quaternion composition nor turns coupled joint limits into a box.
- * Invalid finite/ordered inputs throw; unrepresentable whole-turn indices
+ * Invalid ordered inputs throw; unrepresentable whole-turn indices
  * return null so a caller can retain its existing general solver. Repeated
  * queries on one unchanged box may use prepare to share its range admission,
  * endpoint arrays, boundary sine/cosine and range-only bounds; targets keep
@@ -118,7 +118,7 @@ export namespace bilinearAngleBoxCandidates {
       referenceY: number,
     ): number[] | null => {
       if (!admitRanges(ranges, prepared))
-        throw new Error("Bilinear angle boxes require finite ordered inputs.");
+        throw new Error("Bilinear angle boxes require ordered inputs.");
       return enumerateBox(
         m00,
         m01,
@@ -162,7 +162,7 @@ function evaluateBox(
   prepared?: IBoxState,
 ): [number, number][] | null {
   if (!admitRanges(ranges, prepared))
-    throw new Error("Bilinear angle boxes require finite ordered inputs.");
+    throw new Error("Bilinear angle boxes require ordered inputs.");
   return pairsOf(
     enumerateBox(0, 0, 0, 0, ranges, 0, 0, prepared, { matrix, reference }),
   );
@@ -216,10 +216,7 @@ function enumerateBox(
   /*
    * Select the admitted full-turn alias nearest this coordinate's reference.
    */
-  const lift: (angle: number, axis: 0 | 1) => number | null = (
-    angle: number,
-    axis: 0 | 1,
-  ): number | null => {
+  function lift(angle: number, axis: 0 | 1): number | null {
     const range: IAutoMovieAngleRange = ranges[axis];
     const anchor: number = axis === 0 ? anchorX : anchorY;
     // A box at most 179 degrees wide contains only aliases within 179
@@ -290,15 +287,12 @@ function enumerateBox(
     if (slot !== null && aliases !== undefined)
       aliases[axis * 3 + slot] = result;
     return result;
-  };
+  }
 
   /*
    * Admit an actual pair once; no coordinate is clamped into the interval.
    */
-  const append: (x: number, y: number) => void = (
-    x: number,
-    y: number,
-  ): void => {
+  function append(x: number, y: number): void {
     const a: number | null = lift(x, 0);
     const b: number | null = lift(y, 1);
     if (a === null || b === null) return;
@@ -308,7 +302,7 @@ function enumerateBox(
     for (let offset: number = 0; offset < points.length; offset += 2)
       if (points[offset] === a && points[offset + 1] === b) return;
     points.push(a, b);
-  };
+  }
   append(anchorX, anchorY);
   const scale: number =
     raw === undefined
@@ -379,10 +373,7 @@ function enumerateBox(
   /*
    * Add the closest reference point of each feasible orthogonal-family line.
    */
-  const family: (sign: 1 | -1, phase: number) => void = (
-    sign: 1 | -1,
-    phase: number,
-  ): void => {
+  function family(sign: 1 | -1, phase: number): void {
     const phaseDegrees: number = 2 * phase * toDegrees;
     const known: IFamilyInterval | undefined = prepared?.familyIntervals[sign];
     const minimum: number =
@@ -427,7 +418,7 @@ function enumerateBox(
       );
       append(sign * y + intercept, y);
     }
-  };
+  }
   family(1, rotationPhase);
   family(-1, reflectionPhase);
   return representable ? points : null;
@@ -503,7 +494,7 @@ interface IRawInputs {
  */
 interface IBoxState {
   /*
-   * Finite/ordered admission of the fixed ranges.
+   * Ordered admission of the fixed ranges.
    */
   admitted: boolean;
 

@@ -16,14 +16,12 @@ export function MotionTrajectoryPartition(
   t0: number,
   t1: number,
 ): MotionTrajectoryPartition.IPartition {
-  if (!(t1 > t0))
-    throw new Error(
-      "A reusable trajectory partition needs a finite forward interval",
-    );
+  if (t1 <= t0)
+    throw new Error("A reusable trajectory partition needs a forward interval");
   const ends: Map<number, number> = new Map();
   return {
     end: (start: number, proposed: number): number => {
-      if (!(start >= t0 && start < proposed && proposed <= t1))
+      if (start < t0 || start >= proposed || proposed > t1)
         throw new Error(
           "A trajectory partition query must lie inside its interval",
         );
@@ -36,10 +34,10 @@ export function MotionTrajectoryPartition(
       let end: number | undefined = ends.get(start);
       if (end === undefined) return false;
       const limit: number = maximumStep ?? (end - start) / 2;
-      if (!(limit > 0 && limit < end - start)) return false;
+      if (limit <= 0 || limit >= end - start) return false;
       do {
         const middle: number = start + (end - start) / 2;
-        if (!(start < middle && middle < end)) return false;
+        if (start >= middle || middle >= end) return false;
         ends.set(start, middle);
         ends.set(middle, end);
         end = middle;

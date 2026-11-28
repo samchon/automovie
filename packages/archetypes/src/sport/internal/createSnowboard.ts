@@ -1,14 +1,12 @@
-import type { AutoMovieArchetypeSnowboard } from "../AutoMovieArchetypeSnowboard";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSnowboard } from "../AutoMovieArchetypeSnowboard";
 
 /*
  * A coarse snowboard with distinct binding sites and visible raised ends. The
@@ -40,13 +38,15 @@ export function createSnowboard(
       true,
     ),
   });
-  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeSnowboard.Affordance, "mass"> =
-    new AutoMovieArchetypeBuilder({
-      material: "composite",
-      id: params.id,
-      name: "snowboard",
-      draw,
-    });
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeSnowboard.Affordance,
+    "mass"
+  > = new AutoMovieArchetypeBuilder({
+    material: "composite",
+    id: params.id,
+    name: "snowboard",
+    draw,
+  });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const d: typeof FORM = FORM;
   const profile: readonly (readonly [number, number, number])[] = [
@@ -118,7 +118,7 @@ export function createSnowboard(
 /*
  * Length, waist and binding spacing of the Burton Custom Camber 154, in metres.
  */
-const SIZE: Readonly<{ length: number; waist: number; stance: number }> = {
+const SIZE: Readonly<ISize> = {
   length: 1.54,
   waist: 0.25,
   stance: 0.53,
@@ -127,14 +127,22 @@ const SIZE: Readonly<{ length: number; waist: number; stance: number }> = {
 /*
  * Provisional edge appearance, section thickness and tip rise, in metres.
  */
-const FORM: Readonly<{
-  hip: number;
-  tip: number;
-  thickness: number;
-  rise: number;
-}> = {
+const FORM: Readonly<IForm> = {
   hip: 0.29,
   tip: 0.17,
   thickness: 0.012,
   rise: 0.046,
 };
+
+interface ISize {
+  length: number;
+  waist: number;
+  stance: number;
+}
+
+interface IForm {
+  hip: number;
+  tip: number;
+  thickness: number;
+  rise: number;
+}

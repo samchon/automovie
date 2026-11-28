@@ -6,7 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Each bone's parent and rest origin, metres, in the branched test body's frame. */
+/**
+ * Each bone's parent and rest origin, metres, in the branched test body's
+ * frame.
+ */
 const BONES: Array<
   [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, IAutoMovieVector3]
 > = [
@@ -23,20 +26,22 @@ const BONES: Array<
   ["rightLowerLeg", "rightUpperLeg", { x: -0.1, y: -0.55, z: 0 }],
 ];
 
-const multiply = (
+function multiply(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
-): IAutoMovieQuaternion => ({
-  x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-  y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-  z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-  w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-});
+): IAutoMovieQuaternion {
+  return {
+    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+  };
+}
 
-const rotate = (
+function rotate(
   q: IAutoMovieQuaternion,
   v: IAutoMovieVector3,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   const tx: number = 2 * (q.y * v.z - q.z * v.y);
   const ty: number = 2 * (q.z * v.x - q.x * v.z);
   const tz: number = 2 * (q.x * v.y - q.y * v.x);
@@ -45,7 +50,7 @@ const rotate = (
     y: v.y + q.w * ty + (q.z * tx - q.x * tz),
     z: v.z + q.w * tz + (q.x * ty - q.y * tx),
   };
-};
+}
 
 /**
  * A skeleton for `sweepBranchedBody` and the bindings that make the body ride
@@ -57,8 +62,8 @@ const rotate = (
  *
  * Bones rest unrotated at the given origins. `pose` turns bones by local
  * rotations about their own origins and carries the turn down the chain, the
- * forward kinematics `resolvePose` performs, so a child's origin moves with
- * its parent.
+ * forward kinematics `resolvePose` performs, so a child's origin moves with its
+ * parent.
  *
  * @returns The rest bones, a posing function and the bindings.
  */
@@ -74,9 +79,9 @@ export function sweepBranchedSkeleton(): {
   };
 } {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const pose = (
+  function pose(
     turns: Partial<Record<AutoMovieHumanoidBone, IAutoMovieQuaternion>>,
-  ): IAutoMovieResolvedBone[] => {
+  ): IAutoMovieResolvedBone[] {
     const world: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
     for (const [bone, parent, origin] of BONES) {
       const local: IAutoMovieQuaternion = turns[bone] ?? identity;
@@ -109,14 +114,16 @@ export function sweepBranchedSkeleton(): {
       });
     }
     return BONES.map(([bone]): IAutoMovieResolvedBone => world.get(bone)!);
-  };
-  const tube = (
+  }
+  function tube(
     upper: AutoMovieHumanoidBone,
     lower: AutoMovieHumanoidBone,
-  ): IAutoMovieSweepBinding => ({
-    points: [upper, lower],
-    stations: [[upper], [upper, lower], [lower]],
-  });
+  ): IAutoMovieSweepBinding {
+    return {
+      points: [upper, lower],
+      stations: [[upper], [upper, lower], [lower]],
+    };
+  }
   return {
     rest: pose({}),
     pose,

@@ -21,9 +21,9 @@ import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
  * Parameter model: Model whose parts are placed.
  * Returns: One entry per part object of `model.parts`, in part order.
  */
-export const modelPartMatrices = (
+export function modelPartMatrices(
   model: IAutoMovieModel,
-): Map<IAutoMovieModelPart, number[] | null> => {
+): Map<IAutoMovieModelPart, number[] | null> {
   // Resolved on the first attached part, so a model without one never pays.
   let bones: IAutoMovieResolvedBone[] | null = null;
   const matrices: Map<IAutoMovieModelPart, number[] | null> = new Map();
@@ -60,4 +60,4 @@ export const modelPartMatrices = (
     matrices.set(part, matrix);
   }
   return matrices;
-};
+}

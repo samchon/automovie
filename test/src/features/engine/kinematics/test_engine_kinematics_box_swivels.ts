@@ -38,10 +38,10 @@ export function test_engine_kinematics_box_swivels(): void {
     abduction: { x: 0, y: 0, z: 1 },
     twist: { x: 0, y: 1, z: 0 },
   };
-  const rotation = (swivel: number): IAutoMovieQuaternion => {
+  function rotation(swivel: number): IAutoMovieQuaternion {
     const h: number = (swivel * Math.PI) / 360;
     return { x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) };
-  };
+  }
   const box: IAutoMovieJointConstraint = {
     flexion: { min: -10, max: 10 },
     abduction: { min: -10, max: 10 },
@@ -49,13 +49,21 @@ export function test_engine_kinematics_box_swivels(): void {
   };
 
   // 1.
-  const refused = AutoMovieEngineKinematics.boxExcludedSwivels({ basis, constraint: box, rotation });
+  const refused = AutoMovieEngineKinematics.boxExcludedSwivels({
+    basis,
+    constraint: box,
+    rotation,
+  });
   TestValidator.equals(
     "refused",
     [refused(60, 120), refused(-10, 10)],
     [true, false],
   );
-  const feasible = AutoMovieEngineKinematics.hingedSwivelFeasible({ basis, constraint: box, rotation });
+  const feasible = AutoMovieEngineKinematics.hingedSwivelFeasible({
+    basis,
+    constraint: box,
+    rotation,
+  });
   TestValidator.predicate(
     "feasible",
     feasible !== "all" &&
@@ -65,11 +73,12 @@ export function test_engine_kinematics_box_swivels(): void {
   );
 
   // 2.
-  const neutral: number[] | null = AutoMovieEngineKinematics.immobileAxisSwivels({
-    basis,
-    constraint: { ...box, twist: null },
-    rotation,
-  });
+  const neutral: number[] | null =
+    AutoMovieEngineKinematics.immobileAxisSwivels({
+      basis,
+      constraint: { ...box, twist: null },
+      rotation,
+    });
   const sorted: number[] = (neutral ?? [])
     .slice()
     .sort((a: number, b: number): number => a - b);
@@ -83,19 +92,35 @@ export function test_engine_kinematics_box_swivels(): void {
   // 3.
   TestValidator.equals(
     "free refuses nothing",
-    AutoMovieEngineKinematics.boxExcludedSwivels({ basis, constraint: null, rotation })(0, 360),
+    AutoMovieEngineKinematics.boxExcludedSwivels({
+      basis,
+      constraint: null,
+      rotation,
+    })(0, 360),
     false,
   );
   TestValidator.equals(
     "free feasible",
-    AutoMovieEngineKinematics.hingedSwivelFeasible({ basis, constraint: null, rotation }),
+    AutoMovieEngineKinematics.hingedSwivelFeasible({
+      basis,
+      constraint: null,
+      rotation,
+    }),
     "all",
   );
   TestValidator.equals(
     "no analysis",
     [
-      AutoMovieEngineKinematics.immobileAxisSwivels({ basis, constraint: null, rotation }),
-      AutoMovieEngineKinematics.boxLeastSwivels({ basis, constraint: null, rotation }),
+      AutoMovieEngineKinematics.immobileAxisSwivels({
+        basis,
+        constraint: null,
+        rotation,
+      }),
+      AutoMovieEngineKinematics.boxLeastSwivels({
+        basis,
+        constraint: null,
+        rotation,
+      }),
     ],
     [null, null],
   );

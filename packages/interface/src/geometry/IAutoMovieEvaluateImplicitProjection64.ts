@@ -123,7 +123,7 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
     residual: number;
     /**
      * Final gradient dot normalized direction, field units per millimetre; the
-     * reader rejects nonfinite magnitude or magnitude at most 1e-12.
+     * reader rejects a magnitude at most 1e-12.
      */
     directionalDerivative: number;
   };

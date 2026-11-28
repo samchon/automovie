@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
 
 /*
  * An action planned at the time its motion needs: a plan whose planned motion
@@ -178,7 +178,7 @@ function span(error: unknown): ISpan | undefined {
     error.feasible.unit !== "s" ||
     error.feasible.minimum === null ||
     typeof error.value !== "number" ||
-    !(error.value > 0)
+    error.value <= 0
   )
     return undefined;
   return { had: error.value, needs: error.feasible.minimum };

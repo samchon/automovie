@@ -1,9 +1,9 @@
 import {
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -67,14 +67,20 @@ export function fixedSeatGripPosture(
     if (arm === undefined) return undefined;
     arms.push(arm);
   }
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(seat.rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    seat.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   const available: number = Math.max(
     0,
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(seat.position, bearing), forward),
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(seat.position, bearing),
+      forward,
+    ),
   );
   const axis: IAutoMovieVector3 = {
     x: Math.cos(seated.yaw * RAD),
@@ -82,7 +88,10 @@ export function fixedSeatGripPosture(
     z: -Math.sin(seated.yaw * RAD),
   };
   function targets(angle: number, shift: number, points: Points): ITarget[] {
-    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(axis, angle),
+    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+        axis,
+        angle,
+      ),
       pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         bearing,
         AutoMovieEngineVector3.scale(forward, shift),
@@ -128,11 +137,17 @@ export function fixedSeatGripPosture(
     );
     const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       t.target,
-      AutoMovieEngineVector3.subtract(best, AutoMovieEngineVector3.scale(forward, available)),
+      AutoMovieEngineVector3.subtract(
+        best,
+        AutoMovieEngineVector3.scale(forward, available),
+      ),
     );
     const along: number = AutoMovieEngineVector3.dot(off, forward),
       across: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(off, AutoMovieEngineVector3.scale(forward, along)),
+        AutoMovieEngineVector3.subtract(
+          off,
+          AutoMovieEngineVector3.scale(forward, along),
+        ),
       );
     if (across > t.arm.arm) return undefined;
     const radius: number = Math.sqrt(
@@ -154,18 +169,27 @@ export function fixedSeatGripPosture(
       const joints: Joints = {};
       for (const t of targets(angle, station * share, points)) {
         const arm: IClavicle = t.arm,
-          f: number = (AutoMovieEngineKinematics.toRigAngle(arm.entry[0], arm.flexFrame) ?? 0) * RAD,
-          a: number = (AutoMovieEngineKinematics.toRigAngle(arm.entry[1], arm.abductFrame) ?? 0) * RAD;
+          f: number =
+            (AutoMovieEngineKinematics.toRigAngle(
+              arm.entry[0],
+              arm.flexFrame,
+            ) ?? 0) * RAD,
+          a: number =
+            (AutoMovieEngineKinematics.toRigAngle(
+              arm.entry[1],
+              arm.abductFrame,
+            ) ?? 0) * RAD;
         const demand: number =
           (AutoMovieEngineVector3.dot(t.local, t.local) +
             arm.length * arm.length -
             arm.arm * arm.arm) /
           2;
-        const score: (s: number) => number = (s: number): number =>
-          AutoMovieEngineVector3.dot(
+        function score(s: number): number {
+          return AutoMovieEngineVector3.dot(
             t.local,
             tip(arm, f + (t.best[0] - f) * s, a + (t.best[1] - a) * s),
           );
+        }
         if (score(0) >= demand) continue;
         let high: number = 1;
         if (score(high) > demand) {
@@ -237,8 +261,10 @@ interface ITarget {
   best: Pair;
 }
 function range(axis: OptionalRange, frame: OptionalFrame): Pair {
-  const a: number = (AutoMovieEngineKinematics.toRigAngle(axis?.min ?? 0, frame) ?? 0) * RAD,
-    b: number = (AutoMovieEngineKinematics.toRigAngle(axis?.max ?? 0, frame) ?? 0) * RAD;
+  const a: number =
+      (AutoMovieEngineKinematics.toRigAngle(axis?.min ?? 0, frame) ?? 0) * RAD,
+    b: number =
+      (AutoMovieEngineKinematics.toRigAngle(axis?.max ?? 0, frame) ?? 0) * RAD;
   return [Math.min(a, b), Math.max(a, b)];
 }
 /*
@@ -294,7 +320,8 @@ function clavicle(
     return undefined;
   const v: IAutoMovieVector3 = upper.rest.translation,
     flexFrame: OptionalFrame = AutoMovieEngineHumanoidRestFrame[name]?.flexion,
-    abductFrame: OptionalFrame = AutoMovieEngineHumanoidRestFrame[name]?.abduction;
+    abductFrame: OptionalFrame =
+      AutoMovieEngineHumanoidRestFrame[name]?.abduction;
   const flex: Pair = range(limit.flexion, flexFrame),
     far: number = Math.max(Math.abs(flex[0]), Math.abs(flex[1]));
   // A fixed sign of the flexed lateral component separates elevation from protraction.

@@ -1,15 +1,15 @@
 /**
  * Exhaustive oracle distance to one nondegenerate triangle, using Ericson's
- * seven Voronoi regions rather than the production face/segment traversal.
- * The caller predecodes its own corners. Scalar coordinates avoid constructing
+ * seven Voronoi regions rather than the production face/segment traversal. The
+ * caller predecodes its own corners. Scalar coordinates avoid constructing
  * subtraction and closest-point arrays for every triangle of every query.
  */
-export const closestTriangleDistanceSquaredOracle = (
+export function closestTriangleDistanceSquaredOracle(
   p: readonly number[],
   a: readonly number[],
   b: readonly number[],
   c: readonly number[],
-): number => {
+): number {
   const abx = b[0] - a[0],
     aby = b[1] - a[1],
     abz = b[2] - a[2];
@@ -61,8 +61,9 @@ export const closestTriangleDistanceSquaredOracle = (
     apy - v * aby - w * acy,
     apz - v * abz - w * acz,
   );
-};
+}
 
 /** Euclidean squared metric on the oracle's unmodified coordinate frame. */
-const squared = (x: number, y: number, z: number): number =>
-  x * x + y * y + z * z;
+function squared(x: number, y: number, z: number): number {
+  return x * x + y * y + z * z;
+}

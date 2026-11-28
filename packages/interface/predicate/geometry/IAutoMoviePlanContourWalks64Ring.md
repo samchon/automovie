@@ -23,3 +23,4 @@ The stable unique ID participates in the selection's ordered cache key.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The borrowed cyclic millimetre array supports refinements before resolution caches source point indices.
+

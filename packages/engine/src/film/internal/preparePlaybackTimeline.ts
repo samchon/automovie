@@ -24,11 +24,12 @@ export function preparePlaybackTimeline(
 ): IAutoMoviePreparePlaybackTimeline.IResult {
   if (sequence.shots.length === 0)
     throw new Error(`sequence "${sequence.id}" must contain at least one shot`);
-  const shotById: Map<string, { shot: IAutoMovieShot; index: number }> =
+  const shotById: Map<string, IPreparePlaybackTimelineShotByIdEntry> =
     new Map();
   shots.forEach((shot: IAutoMovieShot, index: number): void => {
-    const existing: { shot: IAutoMovieShot; index: number } | undefined =
-      shotById.get(shot.id);
+    const existing: IPreparePlaybackTimelineExisting | undefined = shotById.get(
+      shot.id,
+    );
     if (existing !== undefined)
       throw new Error(
         `shot id "${shot.id}" is duplicated at shots[${index}].id; first declared at shots[${existing.index}].id`,
@@ -43,8 +44,9 @@ export function preparePlaybackTimeline(
         throw new Error(
           "sequence.shots[0].transition has nothing to transition from",
         );
-      const found: { shot: IAutoMovieShot; index: number } | undefined =
-        shotById.get(entry.shot);
+      const found: IPreparePlaybackTimelineFound | undefined = shotById.get(
+        entry.shot,
+      );
       if (found === undefined)
         throw new Error(
           `sequence shot "${entry.shot}" at sequence.shots[${index}].shot was not provided`,
@@ -55,7 +57,7 @@ export function preparePlaybackTimeline(
         (entry.trim?.duration ?? found.shot.duration) / rate;
       const start: number = cursor - (entry.transition?.duration ?? 0);
       const end: number = start + played;
-      if (rate !== 1 && (!(rate > 0) || !(played > 0) || !(end > start)))
+      if (rate !== 1 && (rate <= 0 || played <= 0 || end <= start))
         throw new Error(
           `sequence.shots[${index}].playbackRate must be positive and produce a representable output span`,
         );
@@ -71,4 +73,19 @@ export function preparePlaybackTimeline(
     },
   );
   return { timeline: { entries, runtime: cursor }, shotById };
+}
+
+interface IPreparePlaybackTimelineShotByIdEntry {
+  shot: IAutoMovieShot;
+  index: number;
+}
+
+interface IPreparePlaybackTimelineExisting {
+  shot: IAutoMovieShot;
+  index: number;
+}
+
+interface IPreparePlaybackTimelineFound {
+  shot: IAutoMovieShot;
+  index: number;
 }

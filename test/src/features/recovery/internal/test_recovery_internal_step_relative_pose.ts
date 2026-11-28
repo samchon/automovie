@@ -15,6 +15,8 @@ import { nclose } from "../../internal/nclose";
  *    moves t to (3, 4, 1) / √26.
  * 2. A step of other than five coordinates is refused.
  * 3. A step that cancels the translation to zero is refused.
+ * 4. A finite target whose norm would overflow still resolves to its unit
+ *    direction.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the quarter-turn, tangent translation normalization, wrong step length and cancellation of translation.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public relative-pose update using two explicit tangent vectors and reads the returned rotation and translation. Separate calls exercise invalid count and collapsed direction.
@@ -64,5 +66,17 @@ export function test_recovery_internal_step_relative_pose(): void {
       ],
       [0, 0, Math.PI / 2, 1, 0],
     ),
+  );
+  const large: ReturnType<typeof AutoMovieRecoveryCameraMap.stepRelativePose> =
+    AutoMovieRecoveryCameraMap.stepRelativePose(
+      { rotation, translation: [0, 0, 1] },
+      basis,
+      [0, 0, 0, Number.MAX_VALUE, Number.MAX_VALUE],
+    );
+  TestValidator.predicate(
+    "finite equal tangent components retain their unit diagonal",
+    nclose(large.translation[0], Math.SQRT1_2, 1e-15) &&
+      nclose(large.translation[1], Math.SQRT1_2, 1e-15) &&
+      nclose(Math.hypot(...large.translation), 1, 1e-15),
   );
 }

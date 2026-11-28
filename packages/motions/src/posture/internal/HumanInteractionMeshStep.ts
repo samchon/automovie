@@ -66,7 +66,7 @@ export function HumanInteractionMeshStep(
         product[columns[i]!]! += scalar * derivatives[i]!;
     }
     const projected: number = dot(direction, product);
-    if (!(projected > 0)) break;
+    if (projected <= 0) break;
     const gain: number = prior / projected;
     let present: number = 0;
     for (let i: number = 0; i < size; i++) {

@@ -11,16 +11,16 @@ import type {
  * one query.
  */
 export function RecoveryEventRegionTopology(
-  _source: Parameters<IAutoMovieRecoveryEventRegionTopology.Operation>[0],
-  prepared: Parameters<IAutoMovieRecoveryEventRegionTopology.Operation>[1],
-  work: Parameters<IAutoMovieRecoveryEventRegionTopology.Operation>[2],
-): ReturnType<IAutoMovieRecoveryEventRegionTopology.Operation> {
+  _source: IAutoMovieRecoveryEventRegion.Source,
+  prepared: IAutoMovieRecoveryEventRegionSource.IResult,
+  work: IAutoMovieRecoveryEventRegionCells.IResult,
+): IAutoMovieRecoveryEventRegionTopology.IResult {
   const {
     address,
     pair,
     sourceEdges,
     collapsed,
-  }: ReturnType<IAutoMovieRecoveryEventRegionSource.Operation> = prepared;
+  }: IAutoMovieRecoveryEventRegionSource.IResult = prepared;
   const {
     result,
     lower,
@@ -28,10 +28,10 @@ export function RecoveryEventRegionTopology(
     nodeMap,
     cellNodes,
     issue,
-  }: ReturnType<IAutoMovieRecoveryEventRegionCells.Operation> = work;
+  }: IAutoMovieRecoveryEventRegionCells.IResult = work;
   const parent: number[] = result.cells.map((_: Cell, i: number): number => i);
   const rank: Uint8Array = new Uint8Array(parent.length);
-  const root: (id: number) => number = (id: number): number => {
+  function root(id: number): number {
     let r: number = id;
     while (parent[r] !== r) r = parent[r];
     while (parent[id] !== id) {
@@ -40,15 +40,15 @@ export function RecoveryEventRegionTopology(
       id = next;
     }
     return r;
-  };
-  const join: (a: number, b: number) => void = (a: number, b: number): void => {
+  }
+  function join(a: number, b: number): void {
     let u: number = root(a),
       v: number = root(b);
     if (u === v) return;
     if (rank[u] < rank[v] || (rank[u] === rank[v] && u > v)) [u, v] = [v, u];
     parent[v] = u;
     if (rank[u] === rank[v]) rank[u]++;
-  };
+  }
   const edges: Map<string, IAutoMovieRecoverySourceHalfedge[]> = new Map(),
     cellOccurrences: Map<number, IAutoMovieRecoverySourceHalfedge[]> =
       new Map();
@@ -131,8 +131,9 @@ export function RecoveryEventRegionTopology(
       componentOccurrences.set(occurrence.component, []);
     componentOccurrences.get(occurrence.component)!.push(occurrence);
   }
-  const incidence: (raw: string) => string = (raw: string): string =>
-    nodeMap.get(raw)!.incidenceId;
+  function incidence(raw: string): string {
+    return nodeMap.get(raw)!.incidenceId;
+  }
   const vertexComponents: Map<string, Set<number>> = new Map(),
     vertexCells: Map<string, Set<number>> = new Map();
   for (const component of result.components) {
@@ -153,7 +154,8 @@ export function RecoveryEventRegionTopology(
       }
     }
     const boundary: IAutoMovieRecoverySourceHalfedge[] = [],
-      adjacency: Map<number, { cell: number; flip: boolean }[]> = new Map();
+      adjacency: Map<number, IRecoveryEventRegionTopologyAdjacencyEntryItem[]> =
+        new Map();
     let manifold: boolean = true,
       simpleCells: boolean = true;
     for (const cell of component.cells) {
@@ -221,7 +223,8 @@ export function RecoveryEventRegionTopology(
         incidence(row.to),
       ]),
     );
-    const links: Map<string, { a: string; b: string }[]> = new Map();
+    const links: Map<string, IRecoveryEventRegionTopologyLinksEntryItem[]> =
+      new Map();
     for (const cell of component.cells) {
       const rows: IAutoMovieRecoverySourceHalfedge[] =
         cellOccurrences.get(cell) ?? [];
@@ -370,13 +373,17 @@ export function RecoveryEventRegionTopology(
 
   return { edges, cellOccurrences, vertexComponents, vertexCells, incidence };
 }
-type Node = ReturnType<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->["nodes"][number];
-type Cell = ReturnType<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->["cells"][number];
+type Node = IAutoMovieRecoveryEventRegion.Result["nodes"][number];
+type Cell = IAutoMovieRecoveryEventRegion.Result["cells"][number];
 
-type Component = ReturnType<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->["components"][number];
+type Component = IAutoMovieRecoveryEventRegion.Result["components"][number];
+
+interface IRecoveryEventRegionTopologyAdjacencyEntryItem {
+  cell: number;
+  flip: boolean;
+}
+
+interface IRecoveryEventRegionTopologyLinksEntryItem {
+  a: string;
+  b: string;
+}

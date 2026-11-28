@@ -1,4 +1,3 @@
-import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import {
   IAutoMovieAcousticResponseProfile,
   IAutoMovieCamera,
@@ -22,9 +21,11 @@ import {
   IAutoMovieSoundPropagationProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { resolveCameraAt } from "../../film/internal/resolveCameraAt";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { transformFormationBounds } from "../../populationRuntime/formation/internal/transformFormationBounds";
 import { transformFormationPoint } from "../../populationRuntime/formation/internal/transformFormationPoint";
 import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
@@ -271,15 +272,11 @@ interface IAutoMovieSoundMass {
  * table that names only empty sets contributes no sources, and no sources is
  * silence, which is a contradiction in an event the contract says is audible.
  */
-const resolveSourceMass: (
+function resolveSourceMass(
   compiled: IAutoMovieCompiledShotSource,
   subjects: readonly string[],
   time: number,
-) => IAutoMovieSoundMass = (
-  compiled: IAutoMovieCompiledShotSource,
-  subjects: readonly string[],
-  time: number,
-): IAutoMovieSoundMass => {
+): IAutoMovieSoundMass {
   const sampled: Map<string, IAutoMovieSampledChannel> = sampleClipSequence(
     compiled.shot.objectMotions,
     time,
@@ -314,11 +311,12 @@ const resolveSourceMass: (
             candidate.id === subject,
         );
       if (formation !== undefined) {
-        const motion: IAutoMovieSampledFormationMotion = AutoMovieEnginePopulationFormation.sampleFormationMotion(
-          compiled.formationMotions ?? [],
-          formation.id,
-          time,
-        );
+        const motion: IAutoMovieSampledFormationMotion =
+          AutoMovieEnginePopulationFormation.sampleFormationMotion(
+            compiled.formationMotions ?? [],
+            formation.id,
+            time,
+          );
         return [
           {
             centroid: transformFormationPoint(
@@ -366,7 +364,10 @@ const resolveSourceMass: (
   const centroid: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     resolved.reduce(
       (sum: IAutoMovieVector3, mass: IAutoMovieSoundMass): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(sum, AutoMovieEngineVector3.scale(mass.centroid, mass.count)),
+        AutoMovieEngineVector3.add(
+          sum,
+          AutoMovieEngineVector3.scale(mass.centroid, mass.count),
+        ),
       AutoMovieEngineVector3.create(),
     ),
     1 / count,
@@ -379,7 +380,7 @@ const resolveSourceMass: (
       return sum + mass.count * (mass.variance + offset * offset);
     }, 0) / count;
   return { centroid, count, variance };
-};
+}
 
 /*
  * The mean squared distance from the center of an axis-aligned box to a point
@@ -390,38 +391,34 @@ const resolveSourceMass: (
  * line of them) contributes zero on collapsed axes; a single member whose
  * bounds include visible geometry can still have nonzero modeled spread.
  */
-const boxVariance: (bounds: IAutoMovieFormationBounds) => number = (
-  bounds: IAutoMovieFormationBounds,
-): number => {
+function boxVariance(bounds: IAutoMovieFormationBounds): number {
   const x: number = (bounds.max.x - bounds.min.x) / 2;
   const y: number = (bounds.max.y - bounds.min.y) / 2;
   const z: number = (bounds.max.z - bounds.min.z) / 2;
   return (x * x + y * y + z * z) / 3;
-};
+}
 
 /*
  * Defensively retain the exact selected propagation profile in the plan.
  */
-const clonePropagationProfile: (
+function clonePropagationProfile(
   profile: IAutoMovieSoundPropagationProfile,
-) => IAutoMovieSoundPropagationProfile = (
-  profile: IAutoMovieSoundPropagationProfile,
-): IAutoMovieSoundPropagationProfile => ({
-  ...profile,
-  distanceGain: { ...profile.distanceGain },
-  spectral: { ...profile.spectral },
-  assumptions: [...profile.assumptions],
-});
+): IAutoMovieSoundPropagationProfile {
+  return {
+    ...profile,
+    distanceGain: { ...profile.distanceGain },
+    spectral: { ...profile.spectral },
+    assumptions: [...profile.assumptions],
+  };
+}
 
 /*
  * Defensively retain the exact selected room-response source in the plan.
  */
-const cloneAcousticProfile: (
+function cloneAcousticProfile(
   profile: IAutoMovieAcousticResponseProfile,
-) => IAutoMovieAcousticResponseProfile = (
-  profile: IAutoMovieAcousticResponseProfile,
-): IAutoMovieAcousticResponseProfile =>
-  profile.kind === "derived-room-analysis"
+): IAutoMovieAcousticResponseProfile {
+  return profile.kind === "derived-room-analysis"
     ? { ...profile }
     : {
         ...profile,
@@ -438,28 +435,27 @@ const cloneAcousticProfile: (
           ? {}
           : { provider: { ...profile.provider } }),
       };
+}
 
 /*
  * Fold UTF-16 code units through 32bit FNV arithmetic to seed the procedural
  * palette; collisions are allowed and this value does not certify plan or asset
  * identity.
  */
-const soundSeed: (value: string) => number = (value: string): number => {
+function soundSeed(value: string): number {
   let hash: number = 0x811c9dc5;
   for (let index: number = 0; index < value.length; ++index) {
     hash ^= value.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
   return hash >>> 0;
-};
+}
 
 /*
  * Clip the calculated pan to the declared scalar interval; NaN remains NaN for
  * malformed spatial arithmetic rather than being replaced by a plausible
  * direction.
  */
-const clamp: (value: number, minimum: number, maximum: number) => number = (
-  value: number,
-  minimum: number,
-  maximum: number,
-): number => Math.min(maximum, Math.max(minimum, value));
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.min(maximum, Math.max(minimum, value));
+}

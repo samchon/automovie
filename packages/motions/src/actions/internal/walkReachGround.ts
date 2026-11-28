@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -75,13 +78,10 @@ export function walkReachGround(
   );
   const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     tilted?.hips ?? upright;
-  const hip: (side: AutoMovieHumanSide, drop: number) => IAutoMovieVector3 = (
-    side: AutoMovieHumanSide,
-    drop: number,
-  ): IAutoMovieVector3 => {
+  function hip(side: AutoMovieHumanSide, drop: number): IAutoMovieVector3 {
     const p: IAutoMovieVector3 = joints[side];
     return { x: p.x, y: p.y - drop, z: p.z };
-  };
+  }
   const weights: Record<AutoMovieHumanSide, number> = {
     left: walkReach.weight(feet.left),
     right: walkReach.weight(feet.right),
@@ -127,22 +127,18 @@ export function walkReachGround(
     left: new Map(),
     right: new Map(),
   };
-  const place: (
-    drop: number,
-    inactive?: boolean,
-    requested?: AutoMovieHumanSide,
-  ) => void = (
+  function place(
     drop: number,
     inactive: boolean = false,
     requested?: AutoMovieHumanSide,
-  ): void => {
+  ): void {
     for (const side of walkReach.SIDES) {
       if (requested !== undefined && side !== requested) continue;
       // A named swing claim, or a foot with no stance weight, does not
       // read its stance during the root solve. Place it only at the final
       // root, where the caller may need the returned endpoint.
       if (bearing[side] === inactive) continue;
-      if (!inactive && !(share[side] > 0)) continue;
+      if (!inactive && share[side] <= 0) continue;
       // A bearing stance's reading is its hip's alone, so a lowering asked again (drop 0 under each fading mask) takes it.
       const known: IGroundRead | undefined = inactive
         ? undefined
@@ -154,24 +150,27 @@ export function walkReachGround(
       contacts[side] = out.contact;
       reached[side] = out.pitch;
     }
-  };
+  }
   // A foot claims its stance's lowering, or `walkReach.CLAIM` under none when it
   // has no share in the lowering being solved.
-  const claim: (side: AutoMovieHumanSide) => number = (
-    side: AutoMovieHumanSide,
-  ): number => {
+  function claim(side: AutoMovieHumanSide): number {
     const named: number | undefined = claims[side];
     if (named !== undefined) return named;
-    if (!(share[side] > 0)) return -walkReach.CLAIM;
+    if (share[side] <= 0) return -walkReach.CLAIM;
     if (short === undefined) short = walkReach.prepareShort(body, step);
     return short(joints[side], placed[side].ankle);
-  };
-  const lowering: () => number = (): number =>
-    -AutoMovieEngineMotionSampling.smoothMinimum(
-      AutoMovieEngineMotionSampling.smoothMinimum(-claim("left"), -claim("right"), walkReach.CLAIM),
+  }
+  function lowering(): number {
+    return -AutoMovieEngineMotionSampling.smoothMinimum(
+      AutoMovieEngineMotionSampling.smoothMinimum(
+        -claim("left"),
+        -claim("right"),
+        walkReach.CLAIM,
+      ),
       0,
       walkReach.CLAIM,
     );
+  }
   // The lowering is the one that asks for itself: the stances placed against
   // the hips it lowers claim exactly it. Lower hips raise a stance's heel
   // and its claim falls, so what a lowering leaves unclaimed changes sign
@@ -179,13 +178,13 @@ export function walkReachGround(
   // stretched leg stands at its straight knee, where the shank's lean turns
   // on a square root; the lowering that asks for itself keeps every knee
   // bent, so none of that reaches the root.
-  const asked: (drop: number) => number = (drop: number): number => {
+  function asked(drop: number): number {
     place(drop);
     return lowering();
-  };
-  const settle: () => number = (): number => {
+  }
+  function settle(): number {
     const first: number = asked(0);
-    if (!(first > 0)) return 0;
+    if (first <= 0) return 0;
     // Without a participating stance, neither claim depends on drop.
     if (share.left === 0 && share.right === 0) return first;
     // Hips lowered by the first claim claim no more than it, so `high` is
@@ -208,7 +207,7 @@ export function walkReachGround(
       high,
       FINE,
     );
-  };
+  }
 
   // A fading foot's weight is its share of the settled lowering, not a
   // factor on its claim: a stance trades its heel's rise for the hips'

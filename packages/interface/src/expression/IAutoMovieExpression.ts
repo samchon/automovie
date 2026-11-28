@@ -10,9 +10,9 @@ import type { IAutoMovieBlendshapeChannel } from "./IAutoMovieBlendshapeChannel"
  * host-supplied expression sink, so the names alone do not establish
  * portability across every avatar or equivalent appearance.
  *
- * ValidateExpression refuses unknown names, nonfinite or out-of-range [0, 1]
- * magnitudes and repeated channels when invoked. The viewer separately clamps
- * finite values to [0, 1] and treats nonfinite values as zero.
+ * ValidateExpression refuses unknown names, out-of-range [0, 1] magnitudes and
+ * repeated channels when invoked. The viewer separately clamps finite values to
+ * [0, 1] and treats nonfinite values as zero.
  *
  * SampleMotion blends same-preset intensity and channel weights using outgoing
  * eased progress, switching differing presets when that progress reaches 0.5.

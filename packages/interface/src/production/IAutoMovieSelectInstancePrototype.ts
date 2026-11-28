@@ -24,10 +24,10 @@ export namespace IAutoMovieSelectInstancePrototype {
    * regenerated member changes prototype. The choice returned is the table's
    * own entry, so a caller holding a compiled table reads that entry's tiers.
    * Choice keeps those extra fields in the returned type. Selection rejects an
-   * explicitly empty table. The caller admits positive finite weights, a finite
-   * positive total and valid slot addresses; selection does not check those
-   * remaining premises. An absent table creates the one-entry default. No
-   * selection or table cache survives the call.
+   * explicitly empty table. The caller admits positive weights, a positive
+   * total and valid slot addresses; selection does not check those remaining
+   * premises. An absent table creates the one-entry default. No selection or
+   * table cache survives the call.
    */
   export type IInstanceSet<
     Choice extends Pick<

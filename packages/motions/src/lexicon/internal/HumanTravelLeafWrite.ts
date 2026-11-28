@@ -31,13 +31,13 @@ export function HumanTravelLeafWrite(
     closed,
   }: HumanTravelLeafWrite.IPrepared = prepared;
   const bare: IAutoMovieMotionHumanPosture["joints"] = {};
-  const write = (
+  function write(
     at: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
     fingers?: IAutoMovieMotionHumanPosture["joints"],
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const heldDemand: boolean =
       channels === undefined ||
       channels.includes(`${side}Arm`) ||
@@ -57,7 +57,9 @@ export function HumanTravelLeafWrite(
       posture,
       grip(context.start + at),
       fingers === undefined
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, at / HumanTravelLeaf.TAKE))
+        ? AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, at / HumanTravelLeaf.TAKE),
+          )
         : 1,
       fingers === undefined ? closed : bare,
       read,
@@ -68,7 +70,7 @@ export function HumanTravelLeafWrite(
       joints: { ...posture.joints, ...(fingers ?? held.fingers) },
       limbs: { ...posture.limbs, [`${side}Arm`]: held.arm },
     };
-  };
+  }
   return write;
 }
 

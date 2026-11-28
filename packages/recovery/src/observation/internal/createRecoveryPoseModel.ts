@@ -1,8 +1,8 @@
-import { AutoMovieEngineMatrix3, AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieRecoveryPoseModelCreationOperation,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import {
+  AutoMovieEngineMatrix3,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Pixel epipolar model and its five local calibrated-pose derivatives. Rotation
@@ -13,10 +13,10 @@ import type {
  * camera covariance or global optimum follows.
  */
 export function createRecoveryPoseModel(
-  pose: Parameters<IAutoMovieRecoveryPoseModelCreationOperation.Operation>[0],
-  first: Parameters<IAutoMovieRecoveryPoseModelCreationOperation.Operation>[1],
-  second: Parameters<IAutoMovieRecoveryPoseModelCreationOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryPoseModelCreationOperation.Operation> {
+  pose: IRecoveryPoseModelPose,
+  first: IRecoveryInverseCameraChart,
+  second: IRecoveryInverseCameraChart,
+): IRecoveryPoseModel {
   const t: readonly [number, number, number] = pose.translation;
   if (Math.abs(Math.hypot(...t) - 1) > 1e-10)
     throw new Error("camera-refinement: translation must have unit gauge");
@@ -28,8 +28,7 @@ export function createRecoveryPoseModel(
       (at === least ? 1 : 0) - value * t[least]!,
   );
   const norm: number = Math.hypot(...projection);
-  if (!(norm > 0))
-    throw new Error("camera-refinement: unresolved tangent basis");
+  if (norm <= 0) throw new Error("camera-refinement: unresolved tangent basis");
   const a: [number, number, number] = [
     projection[0]! / norm,
     projection[1]! / norm,
@@ -41,8 +40,12 @@ export function createRecoveryPoseModel(
   );
   const tangent: [number, number, number][] = [a, [b.x, b.y, b.z]];
   const tx: number[] = AutoMovieEngineMatrix3.skew(t);
-  const inverseTranspose: number[] = AutoMovieEngineMatrix3.transpose(second.inverse);
-  const essentials: number[][] = [AutoMovieEngineMatrix3.multiply(tx, pose.rotation)];
+  const inverseTranspose: number[] = AutoMovieEngineMatrix3.transpose(
+    second.inverse,
+  );
+  const essentials: number[][] = [
+    AutoMovieEngineMatrix3.multiply(tx, pose.rotation),
+  ];
   for (const axis of [
     [1, 0, 0],
     [0, 1, 0],
@@ -51,7 +54,10 @@ export function createRecoveryPoseModel(
     essentials.push(
       AutoMovieEngineMatrix3.multiply(
         tx,
-        AutoMovieEngineMatrix3.multiply(AutoMovieEngineMatrix3.skew(axis), pose.rotation),
+        AutoMovieEngineMatrix3.multiply(
+          AutoMovieEngineMatrix3.skew(axis),
+          pose.rotation,
+        ),
       ),
     );
   for (const direction of tangent)
@@ -68,4 +74,19 @@ export function createRecoveryPoseModel(
     ),
   );
   return { matrix: matrices[0]!, derivatives: matrices.slice(1), tangent };
+}
+
+interface IRecoveryPoseModelPose {
+  rotation: readonly number[];
+  translation: readonly [number, number, number];
+}
+
+interface IRecoveryInverseCameraChart {
+  inverse: readonly number[];
+}
+
+interface IRecoveryPoseModel {
+  matrix: number[];
+  derivatives: number[][];
+  tangent: [number, number, number][];
 }

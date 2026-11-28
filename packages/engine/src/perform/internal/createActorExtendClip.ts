@@ -16,16 +16,15 @@ export function createActorExtendClip(
   duration: number,
 ): IAutoMovieMotion {
   const rest: IAutoMoviePose = { skeleton, root: null, joints: [] };
-  const key: (time: number, p: IAutoMoviePose) => IAutoMovieKeyframe = (
-    time: number,
-    p: IAutoMoviePose,
-  ): IAutoMovieKeyframe => ({
-    time,
-    pose: p,
-    expression: null,
-    easing: "easeInOut",
-    bezier: null,
-  });
+  function key(time: number, p: IAutoMoviePose): IAutoMovieKeyframe {
+    return {
+      time,
+      pose: p,
+      expression: null,
+      easing: "easeInOut",
+      bezier: null,
+    };
+  }
   return {
     id,
     skeleton,

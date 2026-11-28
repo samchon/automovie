@@ -20,14 +20,14 @@ import { AutoMovieMotionHumanVerdicts } from "./AutoMovieMotionHumanVerdicts";
  * performer are one finding whose rank is their count.
  *
  * ```ts
- * const { findings, coverage } = AutoMovieMotionHumanVerdictInspection.read({
- *   performance,
- *   paths: { a: "film.performers[0]" },
- * });
+ * const { findings, coverage } =
+ *   AutoMovieMotionHumanVerdictInspection.read({
+ *     performance,
+ *     paths: { a: "film.performers[0]" },
+ *   });
  * ```
  */
 export namespace AutoMovieMotionHumanVerdictInspection {
-
   /**
    * Map an existing verdict report to shared inspection findings and coverage.
    *
@@ -49,7 +49,7 @@ export namespace AutoMovieMotionHumanVerdictInspection {
    * @returns The findings and coverage rows of one inspection packet.
    * @throws {Error} When a performer has no path.
    */
-  export function read(source: IAutoMovieMotionHumanVerdicts.ISource): Packet {
+  export function read(source: AutoMovieMotionHumanVerdicts.ISource): Packet {
     return fromReport(
       AutoMovieMotionHumanVerdicts.read(source.performance),
       source.performance.performers.map(
@@ -154,14 +154,15 @@ function inspectHumanVerdictReport(
               check: `human-${bound}`,
               key: person.subject,
               required: false,
-              status: "excluded",
+              success: false,
+              type: "excluded",
               reason: `The ${bound} bound reads a body the floor carries, and this performer swims or climbs a ladder.`,
             }
           : {
               check: `human-${bound}`,
               key: person.subject,
               required: true,
-              status: "checked",
+              success: true,
             },
       );
     for (let j: number = i + 1; j < performers.length; j++) {
@@ -177,7 +178,7 @@ function inspectHumanVerdictReport(
         check: "human-partner",
         key,
         required: true,
-        status: "checked",
+        success: true,
       });
     }
   }
@@ -214,7 +215,7 @@ function inspectHumanVerdictReport(
 /*
  * One collapsed bound as a finding of the shared type.
  */
-const toFinding = (group: IGroup): IAutoMovieInspectionDiagnostics.IFinding => {
+function toFinding(group: IGroup): IAutoMovieInspectionDiagnostics.IFinding {
   const { worst } = group;
   const timing: boolean = worst.check === "timing";
   const unit: string = UNITS[worst.check]!;
@@ -245,34 +246,36 @@ const toFinding = (group: IGroup): IAutoMovieInspectionDiagnostics.IFinding => {
           ],
     },
   };
-};
+}
 
 /*
  * The action a finding lies in, as its message names it.
  */
-const place = (finding: IAutoMovieMotionHumanVerdicts.IFinding): string =>
-  finding.act === "" ? "" : `.${finding.act}#${finding.instance}`;
+function place(finding: IAutoMovieMotionHumanVerdicts.IFinding): string {
+  return finding.act === "" ? "" : `.${finding.act}#${finding.instance}`;
+}
 
 /*
  * A reading with its unit, metres in millimetres.
  */
-const reading = (value: number, unit: string): string =>
-  unit === "m"
+function reading(value: number, unit: string): string {
+  return unit === "m"
     ? `${(value * 1000).toFixed(1)} mm`
     : `${value === Infinity ? "infinite" : value.toFixed(3)} ${unit}`;
+}
 
 /*
  * The entity path of one performer.
  */
-const pathOf = (
+function pathOf(
   paths: Readonly<Record<string, string>>,
   subject: string,
-): string => {
+): string {
   const path: string | undefined = paths[subject];
   if (path === undefined)
     throw new Error(`The film gives no entity path for performer ${subject}.`);
   return path;
-};
+}
 
 /** The alternatives of `Packet2`'s site. */
 type Packet2 = "findings" | "coverage";

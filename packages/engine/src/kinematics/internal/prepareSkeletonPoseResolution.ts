@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineDefaultJointAxes } from "../AutoMovieEngineDefaultJointAxes";
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
 import { PoseResolutionSnapshot } from "./PoseResolutionSnapshot";
 import { composePoseFrames } from "./composePoseFrames";
@@ -101,8 +101,7 @@ export namespace prepareSkeletonPoseResolution {
       typeof AutoMovieEngineKinematics.preparePoseResolution
     >,
   ): boolean {
-    rig.resolveMap(pose, operation, new Set<AutoMovieHumanoidBone>());
-    return true;
+    return PreparedSkeletonRig.admit(rig, pose, operation);
   }
 
   /*
@@ -128,7 +127,7 @@ export namespace prepareSkeletonPoseResolution {
    * registry.
    */
   export function rest(rig: IRig): IAutoMovieResolvedBone[] {
-    return rig.resolve({ skeleton: "", root: null, joints: [] });
+    return PreparedSkeletonRig.rest(rig);
   }
 
   /*
@@ -206,8 +205,9 @@ function snapshotRig(
   const conventions: Map<string, IConvention> = new Map();
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     skeletonJointAxes(skeleton, jointAxes);
-  const fallbackAxes: IAutoMovieJointAxes =
-    PoseResolutionSnapshot.axes(AutoMovieEngineDefaultJointAxes);
+  const fallbackAxes: IAutoMovieJointAxes = PoseResolutionSnapshot.axes(
+    AutoMovieEngineDefaultJointAxes,
+  );
   const fallback: IConvention =
     preparePoseJointResolution.convention(fallbackAxes);
   const copiedAxes: Map<string, IAutoMovieJointAxes> = new Map();
@@ -229,10 +229,7 @@ function snapshotRig(
       );
   const nodes: INode[] = [];
   const indices: Map<AutoMovieHumanoidBone, number> = new Map();
-  const append: (bone: IAutoMovieBone, parent: number) => void = (
-    bone: IAutoMovieBone,
-    parent: number,
-  ): void => {
+  function append(bone: IAutoMovieBone, parent: number): void {
     const index: number = nodes.length;
     indices.set(bone.bone, index);
     nodes.push({
@@ -247,7 +244,7 @@ function snapshotRig(
     if (children !== undefined)
       for (const child of children) append(child, index);
     nodes[index]!.subtreeEnd = nodes.length;
-  };
+  }
   const roots: readonly IAutoMovieBone[] | undefined =
     topology.childrenByParent.get(AutoMovieEngineSkeletonRootParent);
   if (roots !== undefined) for (const root of roots) append(root, -1);
@@ -270,227 +267,280 @@ function snapshotRig(
  * scope.
  */
 function bindSnapshot(snapshot: ISnapshot): prepareSkeletonPoseResolution.IRig {
-  const { nodes, indices, conventions, fallback } = snapshot;
+  return new PreparedSkeletonRig(snapshot);
+}
 
-  // The state every read shares, and whether a read holds it.
-  const shared: preparePoseResolutionState.IReader = preparePoseResolutionState(
-    nodes,
-    indices,
-    conventions,
-    fallback,
-  );
-  let lent: boolean = false;
-  const rig: prepareSkeletonPoseResolution.IRig = {
-    jointAxes: snapshot.axes,
-    joint: (
-      joint: IAutoMovieJointPose,
-      operation?: ReturnType<
-        typeof AutoMovieEngineKinematics.preparePoseResolution
-      >,
-    ): IAutoMovieQuaternion =>
-      lend(
-        operation,
-        (reader: preparePoseResolutionState.IReader): IAutoMovieQuaternion =>
-          reader.joint(joint),
-      ),
-    prepareTuples: (
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): prepareSkeletonPoseResolution.ITupleReader => {
-      const demand: readonly number[] | undefined =
-        requested === undefined
-          ? undefined
-          : preparePoseBoneDemand(indices, nodes.length, requested);
-      const ancestors: ReadonlySet<AutoMovieHumanoidBone> | undefined =
-        demand === undefined ? undefined : tupleAncestors(nodes, demand);
+class PreparedSkeletonRig implements prepareSkeletonPoseResolution.IRig {
+  readonly #snapshot: ISnapshot;
+  readonly #shared: preparePoseResolutionState.IReader;
+  readonly #readings: WeakMap<
+    prepareSkeletonPoseResolution.IReading,
+    preparePoseReading.IReading
+  > = new WeakMap();
+  readonly #originalResolveMap: prepareSkeletonPoseResolution.IRig["resolveMap"];
+  #lent: boolean = false;
+
+  public readonly jointAxes: ISnapshot["axes"];
+
+  public constructor(snapshot: ISnapshot) {
+    this.#snapshot = snapshot;
+    this.#shared = preparePoseResolutionState(
+      snapshot.nodes,
+      snapshot.indices,
+      snapshot.conventions,
+      snapshot.fallback,
+    );
+    this.jointAxes = snapshot.axes;
+    this.#originalResolveMap = this.resolveMap;
+  }
+
+  public static admit(
+    rig: prepareSkeletonPoseResolution.IRig,
+    pose: IAutoMoviePose,
+    operation?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
+  ): boolean {
+    if (
+      !PreparedSkeletonRig.owns(rig) ||
+      Object.getOwnPropertyDescriptor(rig, "resolveMap")?.value !==
+        rig.#originalResolveMap
+    )
+      return false;
+    rig.#originalResolveMap(pose, operation, new Set<AutoMovieHumanoidBone>());
+    return true;
+  }
+
+  private static owns(
+    rig: prepareSkeletonPoseResolution.IRig,
+  ): rig is PreparedSkeletonRig {
+    // A caller may supply its own IRig; only an Engine snapshot carries state.
+    return #snapshot in rig;
+  }
+
+  public static rest(
+    rig: prepareSkeletonPoseResolution.IRig,
+  ): IAutoMovieResolvedBone[] {
+    if (!PreparedSkeletonRig.owns(rig))
+      throw new Error("Expected an engine-prepared skeleton rig");
+    const source: IAutoMoviePose = { skeleton: "", root: null, joints: [] };
+    return rig.lend(
+      undefined,
+      (reader: preparePoseResolutionState.IReader): IAutoMovieResolvedBone[] =>
+        reader.resolve(source),
+    );
+  }
+
+  public readonly joint = (
+    joint: IAutoMovieJointPose,
+    operation?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
+  ): IAutoMovieQuaternion =>
+    this.lend(
+      operation,
+      (reader: preparePoseResolutionState.IReader): IAutoMovieQuaternion =>
+        reader.joint(joint),
+    );
+
+  public readonly prepareTuples = (
+    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  ): prepareSkeletonPoseResolution.ITupleReader => {
+    const { indices, nodes }: ISnapshot = this.#snapshot;
+    const demand: readonly number[] | undefined =
+      requested === undefined
+        ? undefined
+        : preparePoseBoneDemand(indices, nodes.length, requested);
+    const ancestors: ReadonlySet<AutoMovieHumanoidBone> | undefined =
+      demand === undefined ? undefined : tupleAncestors(nodes, demand);
+    return (
+      joints: preparePoseTupleScan.IJoints,
+    ): prepareSkeletonPoseResolution.ITupleRead => {
+      const scan: preparePoseTupleScan.IScan = preparePoseTupleScan(
+        joints,
+        ancestors,
+      );
       return (
-        joints: preparePoseTupleScan.IJoints,
-      ): prepareSkeletonPoseResolution.ITupleRead => {
-        const scan: preparePoseTupleScan.IScan = preparePoseTupleScan(
-          joints,
-          ancestors,
+        pose: Omit<IAutoMoviePose, "joints">,
+        operation?: ReturnType<
+          typeof AutoMovieEngineKinematics.preparePoseResolution
+        >,
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+        this.lend(
+          operation,
+          (
+            reader: preparePoseResolutionState.IReader,
+          ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+            reader.resolveTuples(scan, pose, demand),
         );
-        return (
-          pose: Omit<IAutoMoviePose, "joints">,
-          operation?: ReturnType<
-            typeof AutoMovieEngineKinematics.preparePoseResolution
-          >,
-        ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-          lend(
-            operation,
-            (
-              reader: preparePoseResolutionState.IReader,
-            ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-              reader.resolveTuples(scan, pose, demand),
-          );
-      };
-    },
-    preparePose: (
-      pose: IAutoMoviePose,
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-      operation?: ReturnType<
-        typeof AutoMovieEngineKinematics.preparePoseResolution
-      >,
-    ): preparePoseResolutionState.IOverlayReader =>
-      lend(
-        operation,
-        (
-          reader: preparePoseResolutionState.IReader,
-        ): preparePoseResolutionState.IOverlayReader =>
-          reader.preparePose(pose, requested),
-      ),
-    prepareBones: (
-      requested: ReadonlySet<AutoMovieHumanoidBone>,
-    ): prepareSkeletonPoseResolution.IBoneDemand => {
-      const demand: readonly number[] = preparePoseBoneDemand(
-        indices,
-        nodes.length,
-        requested,
-      );
-      const names: ReadonlySet<AutoMovieHumanoidBone> = new Set(requested);
-      return {
-        resolve: (
-          pose: IAutoMoviePose,
-          operation?: ReturnType<
-            typeof AutoMovieEngineKinematics.preparePoseResolution
-          >,
-        ): IAutoMovieResolvedBone[] =>
-          lend(
-            operation,
-            (
-              reader: preparePoseResolutionState.IReader,
-            ): IAutoMovieResolvedBone[] =>
-              reader.resolve(pose, undefined, demand),
-          ),
-        map: (
-          pose: IAutoMoviePose,
-          operation?: ReturnType<
-            typeof AutoMovieEngineKinematics.preparePoseResolution
-          >,
-        ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-          lend(
-            operation,
-            (
-              reader: preparePoseResolutionState.IReader,
-            ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-              reader.resolveMap(pose, undefined, demand),
-          ),
-        read: (
-          reading: prepareSkeletonPoseResolution.IReading,
-        ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-          reading.map(names),
-      };
-    },
-    read: (
-      pose: IAutoMoviePose,
-      operation?: ReturnType<
-        typeof AutoMovieEngineKinematics.preparePoseResolution
-      >,
-    ): prepareSkeletonPoseResolution.IReading => {
-      const read: preparePoseReading.IReading = lend(
-        operation,
-        (
-          reader: preparePoseResolutionState.IReader,
-        ): preparePoseReading.IReading => reader.read(pose),
-      );
-      // The frame reads take a row of the reading's own frames, which never
-      // change once composed.
-      const row: (index: number) => number = (index: number): number => {
-        if (!(index >= 0 && index < read.names.length))
-          throw new RangeError(`A reading has no bone row ${index}`);
-        return index;
-      };
-      const reading: prepareSkeletonPoseResolution.IReading = {
-        map: (
-          requested?: ReadonlySet<AutoMovieHumanoidBone>,
-        ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-          read(requested),
-        index: (bone: AutoMovieHumanoidBone): number =>
-          read.indices.get(bone) ?? -1,
-        position: (
-          index: number,
-          into: IAutoMovieVector3,
-        ): IAutoMovieVector3 => {
-          const at: number = 3 * row(index);
-          const position: Float64Array = read.frames().position;
-          into.x = position[at]!;
-          into.y = position[at + 1]!;
-          into.z = position[at + 2]!;
-          return into;
-        },
-        rotation: (
-          index: number,
-          into: IAutoMovieQuaternion,
-        ): IAutoMovieQuaternion => {
-          const at: number = 4 * row(index);
-          const rotation: Float64Array = read.frames().rotation;
-          into.x = rotation[at]!;
-          into.y = rotation[at + 1]!;
-          into.z = rotation[at + 2]!;
-          into.w = rotation[at + 3]!;
-          return into;
-        },
-        bone: (index: number): IAutoMovieResolvedBone =>
-          composePoseFrames.bone(read.names, read.frames(), row(index)),
-      };
-      return reading;
-    },
-    resolveMap: (
-      pose: IAutoMoviePose,
-      operation?: ReturnType<
-        typeof AutoMovieEngineKinematics.preparePoseResolution
-      >,
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      lend(
-        operation,
-        (
-          reader: preparePoseResolutionState.IReader,
-        ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-          reader.resolveMap(pose, requested),
-      ),
-    resolve: (
-      pose: IAutoMoviePose,
-      operation?: ReturnType<
-        typeof AutoMovieEngineKinematics.preparePoseResolution
-      >,
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): IAutoMovieResolvedBone[] => {
-      return lend(
-        operation,
-        (
-          reader: preparePoseResolutionState.IReader,
-        ): IAutoMovieResolvedBone[] => reader.resolve(pose, requested),
-      );
-    },
+    };
   };
-  return rig;
 
-  /*
-   * Run one read on the rig's own state, whatever operation it names: a state
-   * is a function of the pose it admits and keeps only what it composed, every
-   * read copies what it returns, and an overlay owns a state of its own after
-   * its preparation, so one state serves every read of the rig. A state of each
-   * operation's own admitted its first pose with nothing composed yet (a limb
-   * fit's new operation composed every joint of a pose the assembly had just
-   * composed). A read made while the state is lent (from inside another read's
-   * admission) takes a state of its own. The operation stays in the readers'
-   * signatures, which callers name; it selects nothing.
-   */
-  function lend<T>(
+  public readonly preparePose = (
+    pose: IAutoMoviePose,
+    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+    operation?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
+  ): preparePoseResolutionState.IOverlayReader =>
+    this.lend(
+      operation,
+      (
+        reader: preparePoseResolutionState.IReader,
+      ): preparePoseResolutionState.IOverlayReader =>
+        reader.preparePose(pose, requested),
+    );
+
+  public readonly prepareBones = (
+    requested: ReadonlySet<AutoMovieHumanoidBone>,
+  ): prepareSkeletonPoseResolution.IBoneDemand => {
+    const { indices, nodes }: ISnapshot = this.#snapshot;
+    const demand: readonly number[] = preparePoseBoneDemand(
+      indices,
+      nodes.length,
+      requested,
+    );
+    const names: ReadonlySet<AutoMovieHumanoidBone> = new Set(requested);
+    return {
+      resolve: (
+        pose: IAutoMoviePose,
+        operation?: ReturnType<
+          typeof AutoMovieEngineKinematics.preparePoseResolution
+        >,
+      ): IAutoMovieResolvedBone[] =>
+        this.lend(
+          operation,
+          (
+            reader: preparePoseResolutionState.IReader,
+          ): IAutoMovieResolvedBone[] =>
+            reader.resolve(pose, undefined, demand),
+        ),
+      map: (
+        pose: IAutoMoviePose,
+        operation?: ReturnType<
+          typeof AutoMovieEngineKinematics.preparePoseResolution
+        >,
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+        this.lend(
+          operation,
+          (
+            reader: preparePoseResolutionState.IReader,
+          ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+            reader.resolveMap(pose, undefined, demand),
+        ),
+      read: (
+        reading: prepareSkeletonPoseResolution.IReading,
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+        const source: preparePoseReading.IReading | undefined =
+          this.#readings.get(reading);
+        if (source === undefined)
+          throw new Error("The prepared bone demand needs its own rig reading");
+        return source(names);
+      },
+    };
+  };
+
+  public readonly read = (
+    pose: IAutoMoviePose,
+    operation?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
+  ): prepareSkeletonPoseResolution.IReading => {
+    const read: preparePoseReading.IReading = this.lend(
+      operation,
+      (
+        reader: preparePoseResolutionState.IReader,
+      ): preparePoseReading.IReading => reader.read(pose),
+    );
+    // The frame reads take a row of the reading's own frames, which never
+    // change once composed.
+    function row(index: number): number {
+      if (index < 0 || index >= read.names.length)
+        throw new RangeError(`A reading has no bone row ${index}`);
+      return index;
+    }
+    const reading: prepareSkeletonPoseResolution.IReading = {
+      map: (
+        requested?: ReadonlySet<AutoMovieHumanoidBone>,
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => read(requested),
+      index: (bone: AutoMovieHumanoidBone): number =>
+        read.indices.get(bone) ?? -1,
+      position: (index: number, into: IAutoMovieVector3): IAutoMovieVector3 => {
+        const at: number = 3 * row(index);
+        const position: Float64Array = read.frames().position;
+        into.x = position[at]!;
+        into.y = position[at + 1]!;
+        into.z = position[at + 2]!;
+        return into;
+      },
+      rotation: (
+        index: number,
+        into: IAutoMovieQuaternion,
+      ): IAutoMovieQuaternion => {
+        const at: number = 4 * row(index);
+        const rotation: Float64Array = read.frames().rotation;
+        into.x = rotation[at]!;
+        into.y = rotation[at + 1]!;
+        into.z = rotation[at + 2]!;
+        into.w = rotation[at + 3]!;
+        return into;
+      },
+      bone: (index: number): IAutoMovieResolvedBone =>
+        composePoseFrames.bone(read.names, read.frames(), row(index)),
+    };
+    this.#readings.set(reading, read);
+    return reading;
+  };
+
+  public readonly resolveMap = (
+    pose: IAutoMoviePose,
+    operation?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
+    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+    this.lend(
+      operation,
+      (
+        reader: preparePoseResolutionState.IReader,
+      ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+        reader.resolveMap(pose, requested),
+    );
+
+  public readonly resolve = (
+    pose: IAutoMoviePose,
+    operation?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
+    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  ): IAutoMovieResolvedBone[] => {
+    return this.lend(
+      operation,
+      (reader: preparePoseResolutionState.IReader): IAutoMovieResolvedBone[] =>
+        reader.resolve(pose, requested),
+    );
+  };
+
+  // Reentrant source getters use isolated scratch. The outer borrow is
+  // returned even when admission or a caller-supplied getter throws.
+  private lend<T>(
     _operation:
       | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
       | undefined,
     run: (reader: preparePoseResolutionState.IReader) => T,
   ): T {
-    if (lent)
+    if (this.#lent) {
+      const { nodes, indices, conventions, fallback }: ISnapshot =
+        this.#snapshot;
       return run(
         preparePoseResolutionState(nodes, indices, conventions, fallback),
       );
-    lent = true;
+    }
+    this.#lent = true;
     try {
-      return run(shared);
+      return run(this.#shared);
     } finally {
-      lent = false;
+      this.#lent = false;
     }
   }
 }

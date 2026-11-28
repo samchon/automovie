@@ -3,20 +3,16 @@ import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolve,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanBend
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanResolve } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanResolve";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -54,6 +50,33 @@ const LENGTH: number = 1e-6;
  */
 export async function test_motions_compose_bend(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const raw: IAutoMovieMotionHumanBend.IShares = {
+    out: 0.2,
+    up: -0.4,
+    forward: 0.6,
+  };
+  const direct: IAutoMovieMotionHumanResolve.IBend =
+    AutoMovieMotionHumanResolve.bend(
+      body,
+      { type: "shares", shares: raw },
+      0.1,
+    );
+  const legacy: IAutoMovieMotionHumanResolve.IBend =
+    AutoMovieMotionHumanResolve.bend(body, raw, 0.1);
+  const named: IAutoMovieMotionHumanResolve.IBend =
+    AutoMovieMotionHumanResolve.bend(body, { type: "preset", name: "hang" });
+  TestValidator.predicate(
+    "tagged and legacy elbow desires keep their metres",
+    nclose(direct.metres.x, 0.3 * body.measure.upperArm, LENGTH) &&
+      nclose(direct.metres.y, -0.4 * body.measure.upperArm, LENGTH) &&
+      nclose(direct.metres.z, 0.6 * body.measure.upperArm, LENGTH) &&
+      nclose(direct.metres.x, legacy.metres.x, LENGTH) &&
+      nclose(
+        named.metres.y,
+        AutoMovieMotionHumanResolve.bend(body, "hang").metres.y,
+        LENGTH,
+      ),
+  );
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: body.measure.hipHeight, z: 0 },
     yaw: 0,
@@ -69,8 +92,9 @@ export async function test_motions_compose_bend(): Promise<void> {
   const shoulder: IAutoMovieVector3 = bones.get("leftUpperArm")!.worldPosition;
   const resting: IAutoMovieVector3 = bones.get("leftLowerArm")!.worldPosition;
   const wrist: IAutoMovieVector3 = bones.get("leftHand")!.worldPosition;
-  const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-    Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  }
   const upper: number = distance(shoulder, resting);
   const forearm: number = distance(resting, wrist);
   const request: IAutoMovieMotionHumanBend.ISolve = {

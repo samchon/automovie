@@ -1,8 +1,9 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createKeyboard as createKeyboardImplementation } from "./internal/createKeyboard";
-import { KeyboardHardware } from "./internal/KeyboardHardware";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
+import { KeyboardHardware } from "./internal/KeyboardHardware";
+import { KeyboardRecipe } from "./internal/KeyboardRecipe";
+import { createKeyboard as createKeyboardImplementation } from "./internal/createKeyboard";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -12,10 +13,16 @@ export namespace AutoMovieArchetypeKeyboard {
    * @param params The saved kind, model and optional identifier.
    * @param seed The seed used by the selected producer.
    * @returns An input device with its original contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For an unsupported kind or model, or any
+   * @throws {AutoMovieArchetypeRefusal} For an unsupported model or any
    *   dimension override.
    */
-  export function create(params: AutoMovieArchetypeKeyboard.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeKeyboard.Affordance, AutoMovieArchetypeKeyboard.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeKeyboard.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeKeyboard.Affordance,
+    AutoMovieArchetypeKeyboard.Dimension
+  > {
     return createKeyboardImplementation(params, seed);
   }
 
@@ -38,7 +45,7 @@ export namespace AutoMovieArchetypeKeyboard {
   export type Model = KeyboardHardware.Model;
 
   /** The original saved kind order. */
-  export const KINDS: typeof KeyboardHardware.KINDS = KeyboardHardware.KINDS;
+  export const KINDS: typeof KeyboardHardware.KINDS = KeyboardRecipe.KINDS;
 
   /** Distance between adjacent key centres, in metres. */
   export const PITCH: typeof KeyboardHardware.PITCH = KeyboardHardware.PITCH;
@@ -75,4 +82,5 @@ export namespace AutoMovieArchetypeKeyboard {
   export const PRODUCERS: Readonly<IProducers> = {
     keyboard: AutoMovieArchetypeDesktopKeyboard.create,
     laptop: AutoMovieArchetypeLaptop.create,
-  };}
+  };
+}

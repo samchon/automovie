@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
@@ -21,20 +22,23 @@ export function domainSolidMesh(
   phases: readonly number[],
   at: (i: number, j: number) => number,
   period?: number,
-): IAutoMovieSolidMeshConstraints.ISegment[] | string {
-  if (period !== undefined && !(period > 0))
-    return "domain period must be finite and positive";
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
+  if (period !== undefined && period <= 0)
+    return { success: false, reason: "domain period must be positive" };
   if (
     stations.some(
-      (value: number, k: number): boolean =>
-        k > 0 && !(value > stations[k - 1]!),
+      (value: number, k: number): boolean => k > 0 && value <= stations[k - 1]!,
     ) ||
     phases.some(
-      (value: number, k: number): boolean => k > 0 && !(value > phases[k - 1]!),
+      (value: number, k: number): boolean => k > 0 && value <= phases[k - 1]!,
     )
   )
-    return "domain grid needs finite strictly increasing coordinates";
-  if (stations.length < 2 || phases.length < 2) return [];
+    return {
+      success: false,
+      reason: "domain grid needs strictly increasing coordinates",
+    };
+  if (stations.length < 2 || phases.length < 2)
+    return { success: true, value: [] };
   const sides: Side[] = [
     { axis: 0, index: 0 },
     { axis: 0, index: stations.length - 1 },
@@ -43,20 +47,12 @@ export function domainSolidMesh(
     sides.push({ axis: 1, index: 0 }, { axis: 1, index: phases.length - 1 });
   const result: IAutoMovieSolidMeshConstraints.ISegment[] = [];
   for (const side of sides) {
-    const made: IAutoMovieSolidMeshConstraints.ISegment[] | string = row(
-      vertices,
-      trim,
-      stations,
-      phases,
-      at,
-      side.axis,
-      side.index,
-      period,
-    );
-    if (typeof made === "string") return made;
-    result.push(...made);
+    const made: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
+      row(vertices, trim, stations, phases, at, side.axis, side.index, period);
+    if (!made.success) return made;
+    result.push(...made.value);
   }
-  return result;
+  return { success: true, value: result };
 }
 
 /*
@@ -96,7 +92,7 @@ function row(
   axis: 0 | 1,
   index: number,
   period: number | undefined,
-): IAutoMovieSolidMeshConstraints.ISegment[] | string {
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
   const variable: 0 | 1 = axis === 0 ? 1 : 0;
   const fixed: number = axis === 0 ? stations[index]! : phases[index]!;
   const first: number = axis === 0 ? phases[0]! : stations[0]!;
@@ -130,17 +126,21 @@ function row(
       )
     )
       continue;
-    const covered: boolean | string = AutoMovieEngineSolidMeshConstraints.contains(
-      vertices,
-      trim,
-      point,
-      period,
-    );
-    if (typeof covered === "string") return covered;
-    if (covered) continue;
+    const covered: IAutoMovieResult<boolean> =
+      AutoMovieEngineSolidMeshConstraints.contains(
+        vertices,
+        trim,
+        point,
+        period,
+      );
+    if (!covered.success) return covered;
+    if (covered.value) continue;
     const id: number = axis === 0 ? at(index, k) : at(k, index);
     if (!vertices.has(id))
-      return "domain grid callback did not publish its local point";
+      return {
+        success: false,
+        reason: "domain grid callback did not publish its local point",
+      };
     nodes.push({ id, point });
   }
   nodes.sort(
@@ -149,7 +149,10 @@ function row(
   for (let k: number = 1; k < nodes.length; k++)
     if (nodes[k - 1]!.point[variable] === nodes[k]!.point[variable]) {
       if (nodes[k - 1]!.id !== nodes[k]!.id)
-        return "domain has coincident authoritative identities";
+        return {
+          success: false,
+          reason: "domain has coincident authoritative identities",
+        };
       nodes.splice(k--, 1);
     }
   const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [];
@@ -171,5 +174,5 @@ function row(
     const turn: number = liftB - liftA;
     edges.push({ a: a.id, b: b.id, turn });
   }
-  return edges;
+  return { success: true, value: edges };
 }

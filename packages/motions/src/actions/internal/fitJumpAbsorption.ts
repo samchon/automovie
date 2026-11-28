@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAudit } from "../../audit/internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
+import { AutoMovieMotionHumanAudit } from "../../audit/internal/AutoMovieMotionHumanAudit";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -49,7 +49,7 @@ export function fitJumpAbsorption(
   const { absorbed, stood }: jumpLanding.ILanding = landing;
   const span: number = stood.y - absorbed.y;
   const authored: fitJumpAbsorption.IPath = { root: absorbed, acceleration: 0 };
-  if (!(span > 0) || !(seconds > 0)) return authored;
+  if (span <= 0 || seconds <= 0) return authored;
 
   const read: ReturnType<typeof prepareHumanPoseResolution> =
     prepareHumanPoseResolution();
@@ -80,7 +80,7 @@ export function fitJumpAbsorption(
   /*
    * Maximum sampled sole residual minus the existing metre budget.
    */
-  const excess = (depth: number, acceleration: number): number => {
+  function excess(depth: number, acceleration: number): number {
     const root: IAutoMovieVector3 = { ...absorbed, y: stood.y - depth };
     const path: ReturnType<typeof jumpPath.prepare> = jumpPath.prepare(
       landing.touched,
@@ -117,29 +117,28 @@ export function fitJumpAbsorption(
       }
     }
     return miss - limit;
-  };
+  }
   /*
    * At one acceleration, return the deepest verified endpoint in the bracket.
    */
-  const fit = (acceleration: number): fitJumpAbsorption.IPath | undefined => {
+  function fit(acceleration: number): fitJumpAbsorption.IPath | undefined {
     const deep: number = excess(span, acceleration);
     if (deep <= 0) return { root: absorbed, acceleration };
     const shallow: number = excess(0, acceleration);
-    if (!(shallow <= 0)) return undefined;
+    if (shallow > 0) return undefined;
 
     const depth: number = AutoMovieEngineMath.bracketedCrossing({
       f: (value: number): number => excess(value, acceleration),
-      past: (value: number): boolean => !(value <= 0),
+      past: (value: number): boolean => value > 0,
       low: 0,
       high: span,
       known: { low: shallow, high: deep },
       tolerance: limit,
     }).low;
     return { root: { ...absorbed, y: stood.y - depth }, acceleration };
-  };
+  }
   const preferred: fitJumpAbsorption.IPath | undefined = fit(0);
-  if (preferred !== undefined || !(velocity.y < 0))
-    return preferred ?? authored;
+  if (preferred !== undefined || velocity.y >= 0) return preferred ?? authored;
 
   // A quintic's acceleration weight at mid-absorption is one tenth of
   // its velocity weight times the duration. Early braking offsets two

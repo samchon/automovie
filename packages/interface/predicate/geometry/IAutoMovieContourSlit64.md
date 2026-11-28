@@ -29,3 +29,4 @@ The dimensionless fraction lies from zero through one for admitted arithmetic an
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The reported separation is the Euclidean norm from the query to the projected point, in the original length unit.
+

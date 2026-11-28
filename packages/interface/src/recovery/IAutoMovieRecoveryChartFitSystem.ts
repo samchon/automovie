@@ -1,23 +1,10 @@
-import type { IAutoMovieRecoveryChartFitPrepare } from "..";
-import type { IAutoMovieRecoveryChartFit as IAutoMovieRecoveryChartFit_2 } from "./IAutoMovieRecoveryChartFit";
-
 /**
  * Callable assembly of the reduced chart objective and original-data rank
  * diagnostics.
  */
 
 export namespace IAutoMovieRecoveryChartFitSystem {
-  /**
-   * Stream weighted position and optional derivative rows, expand their
-   * independent terms under the stencil cap, and accumulate a sparse normalized
-   * Gram system. Record unseen controls and both rank diagnostics when their
-   * independent work limits permit.
-   */
-
-  export type Operation = (
-    input: IAutoMovieRecoveryChartFit_2.Input,
-    prepared: ReturnType<IAutoMovieRecoveryChartFitPrepare.Operation>,
-  ) => {
+  export type IResult = {
     /** Original normalized Gram diagonal in independent slot order. */
     diagonal: Float64Array;
 

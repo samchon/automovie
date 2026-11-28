@@ -9,10 +9,10 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { cofactorJacobian } from "../../math/internal/cofactorJacobian";
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { resolveMeshPhysicalVertices } from "../../math/internal/resolveMeshPhysicalVertices";
 import { assertDeformedTriangles } from "./assertDeformedTriangles";
 import { triangleIndicesOf } from "./triangleIndicesOf";
-import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 
 /*
  * Compile compact deformation fields into an operation that deforms a mesh.
@@ -35,11 +35,11 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * displacement afterwards and invalidating the checked geometry. The caller
  * owns the samples' provenance and their behaviour between vertices.
  *
- * Compilation throws on a non-finite field vector or a nonpositive radius. A
- * call throws on a malformed index buffer, a non-finite position or normal, a
+ * Compilation throws on a nonpositive radius. A
+ * call throws on a malformed index buffer, a
  * normal buffer not aligned to the positions, a wrong influence count or an
  * influence outside its domain, a Jacobian that reverses orientation at a
- * vertex, a non-finite result, and, through `assertDeformedTriangles`,
+ * vertex, a result that overflows, and, through `assertDeformedTriangles`,
  * an emitted triangle that collapses or disagrees with its source orientation
  * transported by its three vertex Jacobians. That is a tessellation check, not
  * a global self-intersection test or a proof of the field between vertices.
@@ -60,7 +60,7 @@ export function createMeshDeformer(
       const stretch: number[] = components(field.stretch);
       if (radius.some((value: number): boolean => value <= 0))
         throw new Error(
-          "Mesh deformation fields need finite vectors and strictly positive radii.",
+          "Mesh deformation fields need vectors and strictly positive radii.",
         );
       return { center, radius, displacement, stretch };
     },
@@ -69,8 +69,7 @@ export function createMeshDeformer(
     mesh: IAutoMovieMesh,
     influence?: readonly IAutoMovieMeshDeformationInfluence[],
   ): IAutoMovieMesh => {
-    if (mesh.physicalVertices !== undefined)
-      resolveMeshPhysicalVertices(mesh);
+    if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
     const indices: number[] = triangleIndicesOf(mesh, "Mesh deformation");
     if (mesh.normals !== null && mesh.normals.length !== mesh.positions.length)
       throw new Error(
@@ -127,7 +126,7 @@ export function createMeshDeformer(
           // Finite displacements and stretches can overflow their sum.
           if (overflowsBinary64(movement) || overflowsBinary64(target[row]!))
             throw new Error(
-              "Mesh deformation must remain finite and preserve local surface orientation.",
+              "Mesh deformation must not overflow and must preserve local surface orientation.",
             );
           for (let column: number = 0; column < 3; column++)
             // Form movement*gradient(weight) as a dimensionless ratio. A
@@ -155,11 +154,10 @@ export function createMeshDeformer(
           }
         }
       }
-      const { matrix }: IAutoMovieJacobianCofactor =
-        cofactorJacobian(jacobian);
+      const { matrix }: IAutoMovieJacobianCofactor = cofactorJacobian(jacobian);
       if (target.some(overflowsBinary64))
         throw new Error(
-          "Mesh deformation must remain finite and preserve local surface orientation.",
+          "Mesh deformation must not overflow and must preserve local surface orientation.",
         );
       positions.push(target[0]!, target[1]!, target[2]!);
       cofactors.push(matrix);
@@ -191,12 +189,7 @@ export function createMeshDeformer(
         normals.push(normal.x, normal.y, normal.z);
       }
     }
-    assertDeformedTriangles(
-      mesh.positions,
-      positions,
-      indices,
-      cofactors,
-    );
+    assertDeformedTriangles(mesh.positions, positions, indices, cofactors);
     const result: IAutoMovieMesh = {
       ...mesh,
       positions,
@@ -248,8 +241,6 @@ interface IPackedField {
 /*
  * A vector's three components in XYZ order.
  */
-const components = (value: IAutoMovieVector3): number[] => [
-  value.x,
-  value.y,
-  value.z,
-];
+function components(value: IAutoMovieVector3): number[] {
+  return [value.x, value.y, value.z];
+}

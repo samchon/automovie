@@ -1,7 +1,7 @@
-import type { AutoMovieCliInspectTypes } from "../AutoMovieCliInspectTypes";
 import { findFreePortImplementation } from "../../page/internal/findFreePortImplementation";
 import { planModulePageViteConfig } from "../../production/internal/planModulePageViteConfig";
 import { writeProductionModulePage } from "../../production/internal/writeProductionModulePage";
+import type { AutoMovieCliInspectTypes } from "../AutoMovieCliInspectTypes";
 
 /*
  * Serve the inspector page over a subject module with the production's Vite in development mode, and return its address and the call that stops it.
@@ -51,8 +51,13 @@ export async function serveInspectorPage(
  * The part of the production's `vite` the inspector page calls, declared structurally so the command loads the production's own Vite at run time.
  */
 interface IVite {
-  createServer(config: object): Promise<{
+  createServer(config: object): Promise<IVite.ICreateServerResult>;
+}
+
+/** Named shapes of `IVite`. */
+namespace IVite {
+  export interface ICreateServerResult {
     listen(): Promise<unknown>;
     close(): Promise<void>;
-  }>;
+  }
 }

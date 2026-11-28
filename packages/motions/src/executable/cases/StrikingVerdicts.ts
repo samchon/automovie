@@ -1,6 +1,20 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanStrikingRecord, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanStrikingRecord,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdictsGap } from "./StrikingVerdictsGap";
@@ -91,7 +105,7 @@ export namespace StrikingVerdicts {
     /*
      * The performance it was shown in.
      */
-    performance: IAutoMovieMotionHumanPerformance;
+    performance: AutoMovieMotionHumanPerformance.IView;
 
     /*
      * The striker's subject id.
@@ -241,7 +255,9 @@ export namespace StrikingVerdicts {
         .bones(strike.id, g.entryTime)
         .get(StrikingLimb.root(strike.limb))!.worldPosition;
       const beyond: number =
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(record.planned, root)) - length;
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(record.planned, root),
+        ) - length;
       return {
         name,
         passed: beyond > 0,
@@ -302,7 +318,9 @@ export namespace StrikingVerdicts {
       .bones(strike.id, g.entryTime)
       .get(StrikingLimb.root(strike.limb))!.worldPosition;
     const beyond: number =
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(record.planned, root)) - length;
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(record.planned, root),
+      ) - length;
     const bound: number = beyond <= 0 ? TOUCH : beyond + 0.1 * length;
     return {
       name,
@@ -360,20 +378,23 @@ export namespace StrikingVerdicts {
         g.start + c.from * g.plan.duration,
       );
       const to: number = Math.min(g.end, g.start + c.to * g.plan.duration);
-      if (!(to > from)) continue;
+      if (to <= from) continue;
       const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["ballLeft"] =
         strike.body.surfaces.sockets[
           c.part === "leftFoot" ? "ballLeft" : "ballRight"
         ];
-      const ball = (t: number): IAutoMovieVector3 =>
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      function ball(t: number): IAutoMovieVector3 {
+        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
           strike.performance.bones(strike.id, t).get(frame.bone)!,
         ).point;
+      }
       const origin: IAutoMovieVector3 = ball(from);
       let onset: number | undefined;
       for (let t: number = from; t <= to + 1e-9; t += 1 / 48) {
-        const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ball(t), origin));
+        const d: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(ball(t), origin),
+        );
         if (onset === undefined && d > 0.001) onset = t;
         if (d > worst) {
           worst = d;
@@ -399,7 +420,10 @@ export namespace StrikingVerdicts {
     let where: string = "";
     for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48) {
       const pose: IAutoMoviePose = strike.performance.pose(strike.id, t);
-      const clamped: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(pose, strike.body.skeleton);
+      const clamped: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(
+        pose,
+        strike.body.skeleton,
+      );
       for (const j of pose.joints) {
         const c: IAutoMoviePose["joints"][number] = clamped.joints.find(
           (x: IAutoMoviePose["joints"][number]): boolean => x.bone === j.bone,

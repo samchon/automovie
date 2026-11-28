@@ -19,32 +19,31 @@ import { compareRenderIds } from "./compareRenderIds";
 export function resolveMaterial(
   props: IAutoMovieResolveMaterial.IProps,
 ): IAutoMovieMaterial {
-  const candidates: { model: string; material: IAutoMovieMaterial }[] =
-    props.models
-      .flatMap(
-        (
-          model: IAutoMovieModel,
-        ): { model: string; material: IAutoMovieMaterial }[] =>
-          model.materials
-            .filter(
-              (material: IAutoMovieMaterial): boolean =>
-                material.id === props.material,
-            )
-            .map(
-              (
-                material: IAutoMovieMaterial,
-              ): { model: string; material: IAutoMovieMaterial } => ({
-                model: model.id,
-                material,
-              }),
-            ),
-      )
-      .sort(
-        (
-          left: { model: string; material: IAutoMovieMaterial },
-          right: { model: string; material: IAutoMovieMaterial },
-        ): number => compareRenderIds(left.model, right.model),
-      );
+  const candidates: IResolveMaterialCandidate[] = props.models
+    .flatMap(
+      (
+        model: IAutoMovieModel,
+      ): { model: string; material: IAutoMovieMaterial }[] =>
+        model.materials
+          .filter(
+            (material: IAutoMovieMaterial): boolean =>
+              material.id === props.material,
+          )
+          .map(
+            (
+              material: IAutoMovieMaterial,
+            ): { model: string; material: IAutoMovieMaterial } => ({
+              model: model.id,
+              material,
+            }),
+          ),
+    )
+    .sort(
+      (
+        left: { model: string; material: IAutoMovieMaterial },
+        right: { model: string; material: IAutoMovieMaterial },
+      ): number => compareRenderIds(left.model, right.model),
+    );
   if (candidates.length === 0)
     throw new Error(
       `material "${props.material}" is absent from the compiled model population.`,
@@ -75,17 +74,15 @@ export function resolveMaterial(
 /*
  * Canonical structural identity, independent of object property insertion.
  */
-const materialSignature: (material: IAutoMovieMaterial) => string = (
-  material: IAutoMovieMaterial,
-): string => JSON.stringify(canonicalObject(material));
+function materialSignature(material: IAutoMovieMaterial): string {
+  return JSON.stringify(canonicalObject(material));
+}
 
 /*
  * Sort every record key recursively; material records contain no arrays.
  */
-const canonicalObject: (value: unknown) => unknown = (
-  value: unknown,
-): unknown =>
-  value === null || typeof value !== "object"
+function canonicalObject(value: unknown): unknown {
+  return value === null || typeof value !== "object"
     ? value
     : Object.fromEntries(
         Object.keys(value)
@@ -95,3 +92,9 @@ const canonicalObject: (value: unknown) => unknown = (
             canonicalObject((value as Record<string, unknown>)[key]),
           ]),
       );
+}
+
+interface IResolveMaterialCandidate {
+  model: string;
+  material: IAutoMovieMaterial;
+}

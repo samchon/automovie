@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineXpbdCollider,
-  AutoMovieEngineXpbdWorld,
   AutoMovieEngineXpbdArticulation,
+  AutoMovieEngineXpbdCollider,
   AutoMovieEngineXpbdSupportRows,
+  AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -57,17 +57,19 @@ function patch(
     detected: 0,
     velocityImpulse: 0,
   };
-  const row = (
+  function row(
     direction: IAutoMovieVector3,
     lower?: number,
-  ): AutoMovieEngineXpbdArticulation.IRow => ({
-    state: 1,
-    point: ORIGIN,
-    direction,
-    ...(lower === undefined ? {} : { lower }),
-    velocity: 0,
-    contact,
-  });
+  ): AutoMovieEngineXpbdArticulation.IRow {
+    return {
+      state: 1,
+      point: ORIGIN,
+      direction,
+      ...(lower === undefined ? {} : { lower }),
+      velocity: 0,
+      contact,
+    };
+  }
   return {
     rows: [
       row({ x: 0, y: 1, z: 0 }, -given),
@@ -112,13 +114,13 @@ function patch(
  */
 export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
   // 1-2. The bound's seams, three own axes of cap 100.
-  const bounded = (input: {
+  function bounded(input: {
     given: number;
     bound: number;
     normal: number;
     tangent: number;
-  }): number[] | null =>
-    AutoMovieEngineXpbdSupportRows.cascade({
+  }): number[] | null {
+    return AutoMovieEngineXpbdSupportRows.cascade({
       k: [
         [1, 0, 0, -1, 0, 0],
         [0, 1, 0, 0, -1, 0],
@@ -145,6 +147,7 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
       bounds: [{ rows: [0], impulse: input.bound }],
       warm: { first: [], second: [] },
     });
+  }
   const room: number = AutoMovieEngineXpbdArticulation.room({
     force: 100,
     h: 1 / 480,
@@ -166,8 +169,8 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
   );
 
   // 3-4. The levels, two axes on one normal row.
-  const shared = (gap: number, cap: number): number[] | null =>
-    AutoMovieEngineXpbdSupportRows.cascade({
+  function shared(gap: number, cap: number): number[] | null {
+    return AutoMovieEngineXpbdSupportRows.cascade({
       k: [
         [1, 0, 0, -1, -1],
         [0, 1, 0, 0, 0],
@@ -192,6 +195,7 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
       motion: [{ weights: [0, 0, 0, 1, -1], value: 1 }],
       warm: { first: [], second: [] },
     });
+  }
   const free = shared(0, 100);
   TestValidator.predicate(
     "the motion within the wrench's freedom",

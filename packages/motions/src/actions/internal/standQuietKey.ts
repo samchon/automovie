@@ -1,0 +1,29 @@
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { standStance } from "./standStance";
+
+export function standQuietKey(
+  body: IAutoMovieMotionHumanBody,
+): IAutoMovieMotionHumanLieDown.IPose {
+  const pose: IAutoMoviePose = resolveHumanPosture(
+    body,
+    standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed),
+  );
+  const joints: IAutoMovieMotionHumanJoints.Angles = {};
+  for (let i: number = 0; i < pose.joints.length; ++i) {
+    const joint: IAutoMovieJointPose = pose.joints[i]!;
+    joints[joint.bone] = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
+  }
+  return { pitch: 0, roll: 0, joints };
+}

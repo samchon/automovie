@@ -9,9 +9,9 @@ import type {
   IAutoMovieSequenceRenderPlan,
 } from "@automovie/interface";
 
-import { ffmpegArgs } from "./ffmpegArgs";
 import { frameName } from "../frameName";
 import { framePattern } from "../framePattern";
+import { ffmpegArgs } from "./ffmpegArgs";
 import { guidePassFramePattern } from "./guidePassFramePattern";
 import { normalizeGuidePasses } from "./normalizeGuidePasses";
 import { planGuidePassOutputs } from "./planGuidePassOutputs";
@@ -40,11 +40,9 @@ import { planGuidePassOutputs } from "./planGuidePassOutputs";
  * different contract, restarting its index per deliverable and admitting only
  * safe integers, so the two do not share a helper.
  */
-export const planChunkedSequenceRender: (
+export function planChunkedSequenceRender(
   props: IAutoMoviePlanChunkedSequenceRenderProps,
-) => IAutoMovieRenderChunkPlan = (
-  props: IAutoMoviePlanChunkedSequenceRenderProps,
-): IAutoMovieRenderChunkPlan => {
+): IAutoMovieRenderChunkPlan {
   const plan: IAutoMovieSequenceRenderPlan = props.plan;
   const spec: IAutoMovieRenderSpec = props.spec;
   const chunkFrames: number = props.chunkFrames;
@@ -164,13 +162,16 @@ export const planChunkedSequenceRender: (
       ],
     },
   };
-};
+}
 
 /*
  * The path's last segment, after the final `/` or `\`.
  */
-const baseName: (path: string) => string = (path: string): string =>
-  path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+function baseName(path: string): string {
+  return path.slice(
+    Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1,
+  );
+}
 
 /*
  * Escape one concat-demuxer entry for its single-quoted file line. A quoted
@@ -178,18 +179,16 @@ const baseName: (path: string) => string = (path: string): string =>
  * escaped quote, and reopens it (`'` becomes `'\''`), the grammar ffmpeg's
  * `av_get_token` parses.
  */
-const escapeConcatEntry: (name: string) => string = (name: string): string =>
-  name.replace(/'/g, "'\\''");
+function escapeConcatEntry(name: string): string {
+  return name.replace(/'/g, "'\\''");
+}
 
 /*
  * Insert a `.<label>` tag before the output's extension, or append it when the
  * basename has none. The extension dot is searched only within the basename, so
  * a dotted directory such as `out.v2/render` tags the file, not the directory.
  */
-const taggedOutput: (output: string, label: string) => string = (
-  output: string,
-  label: string,
-): string => {
+function taggedOutput(output: string, label: string): string {
   const dot: number = output.lastIndexOf(".");
   const separator: number = Math.max(
     output.lastIndexOf("/"),
@@ -198,4 +197,4 @@ const taggedOutput: (output: string, label: string) => string = (
   return dot <= separator
     ? `${output}.${label}`
     : `${output.slice(0, dot)}.${label}${output.slice(dot)}`;
-};
+}

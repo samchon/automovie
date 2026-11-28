@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { projectileAt } from "./projectileAt";
 import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
+import { projectileAt } from "./projectileAt";
 
 /*
  * Private implementation of the projectile operation and its related readers.
@@ -52,8 +52,8 @@ export namespace ProjectileContinueImplementation {
    * Parameter hit: Its contact, with the surface's normal.
    * Parameter outcome: What happens.
    * Returns: The segment that follows, timed from the original flight's launch.
-   * When the hit has no normal, a coefficient is negative or
-   * not finite, restitution or speed loss exceeds one, or an explicit roll
+   * When the hit has no normal, a coefficient is negative,
+   * restitution or speed loss exceeds one, or an explicit roll
    * would need a surface to pull against outward gravity.
    */
   export function projectileContinue(
@@ -69,12 +69,11 @@ export namespace ProjectileContinueImplementation {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
     const vn: number = AutoMovieEngineVector3.dot(state.velocity, n);
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(n, vn);
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(state.velocity, normal);
-    const admit: (name: string, value: number, maximum?: number) => void = (
-      name: string,
-      value: number,
-      maximum?: number,
-    ): void => {
+    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      state.velocity,
+      normal,
+    );
+    function admit(name: string, value: number, maximum?: number): void {
       if (value < 0 || (maximum !== undefined && value > maximum)) {
         const range: string =
           maximum === undefined ? "non-negative" : `between 0 and ${maximum}`;
@@ -82,14 +81,14 @@ export namespace ProjectileContinueImplementation {
           `projectile ${name} must be ${range}, but was ${value}`,
         );
       }
-    };
-    const held: { rotation?: IAutoMovieQuaternion } =
+    }
+    const held: IProjectileContinueHeld =
       state.rotation === undefined ? {} : { rotation: state.rotation };
-    const roll = (
+    function roll(
       velocity: IAutoMovieVector3,
       resistance: number,
       normalGravity: number,
-    ): IAutoMovieProjectileContinue.Segment => {
+    ): IAutoMovieProjectileContinue.Segment {
       admit("rolling resistance", resistance);
       if (normalGravity > 0)
         throw new RangeError(
@@ -108,7 +107,7 @@ export namespace ProjectileContinueImplementation {
         until: hit.time + lasting,
         ...held,
       };
-    };
+    }
     switch (outcome.kind) {
       case "stick": {
         admit("embedding depth", outcome.depth);
@@ -120,7 +119,10 @@ export namespace ProjectileContinueImplementation {
             speed > 0
               ? AutoMovieEngineVector3.add(
                   state.position,
-                  AutoMovieEngineVector3.scale(state.velocity, outcome.depth / speed),
+                  AutoMovieEngineVector3.scale(
+                    state.velocity,
+                    outcome.depth / speed,
+                  ),
                 )
               : state.position,
           ...held,
@@ -134,7 +136,8 @@ export namespace ProjectileContinueImplementation {
           admit("rolling resistance", outcome.roll.resistance);
         }
         const surface: IAutoMovieVector3 = outcome.surface ?? STILL;
-        const ball: IAutoMovieProjectileContinue.IBall | undefined = outcome.ball;
+        const ball: IAutoMovieProjectileContinue.IBall | undefined =
+          outcome.ball;
         if (ball !== undefined) {
           if (ball.radius <= 0)
             throw new RangeError(
@@ -167,7 +170,10 @@ export namespace ProjectileContinueImplementation {
             ? across
             : AutoMovieEngineVector3.subtract(
                 across,
-                AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(spin, n), ball.radius),
+                AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.cross(spin, n),
+                  ball.radius,
+                ),
               );
         const slip: number = AutoMovieEngineVector3.length(slide);
         const stop: number =
@@ -177,7 +183,9 @@ export namespace ProjectileContinueImplementation {
         const impulse: number =
           slip > 0
             ? Math.min(
-                outcome.friction * (1 + outcome.restitution) * Math.abs(approach),
+                outcome.friction *
+                  (1 + outcome.restitution) *
+                  Math.abs(approach),
                 stop,
               )
             : 0;
@@ -189,11 +197,17 @@ export namespace ProjectileContinueImplementation {
         );
         const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           surface,
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(n, rebound), kept),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(n, rebound),
+            kept,
+          ),
         );
 
         // Only inward gravity can return the rebound to this surface.
-        const normalGravity: number = AutoMovieEngineVector3.dot(projectile.gravity, n);
+        const normalGravity: number = AutoMovieEngineVector3.dot(
+          projectile.gravity,
+          n,
+        );
         const pull: number = Math.max(0, -normalGravity);
         if (
           outcome.roll !== undefined &&
@@ -203,7 +217,10 @@ export namespace ProjectileContinueImplementation {
           return roll(
             AutoMovieEngineVector3.subtract(
               velocity,
-              AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(velocity, n)),
+              AutoMovieEngineVector3.scale(
+                n,
+                AutoMovieEngineVector3.dot(velocity, n),
+              ),
             ),
             outcome.roll.resistance,
             normalGravity,
@@ -252,7 +269,10 @@ export namespace ProjectileContinueImplementation {
           from: hit.time,
           projectile: relaunched(projectile, {
             origin: state.position,
-            velocity: AutoMovieEngineVector3.scale(state.velocity, 1 - outcome.loss),
+            velocity: AutoMovieEngineVector3.scale(
+              state.velocity,
+              1 - outcome.loss,
+            ),
             ...(projectile.attitude === undefined ||
             projectile.attitude.kind === "velocity"
               ? {}
@@ -318,7 +338,6 @@ export namespace ProjectileContinueImplementation {
     }
   }
 
-
   /*
    * A surface at rest and a ball that does not turn.
    */
@@ -337,6 +356,13 @@ export namespace ProjectileContinueImplementation {
     const next: IAutoMovieProjectile = { ...rest, ...changes };
     return next.drag === undefined
       ? next
-      : { ...next, flight: ProjectileDragFlightImplementation.projectileDragFlight(next) };
+      : {
+          ...next,
+          flight: ProjectileDragFlightImplementation.projectileDragFlight(next),
+        };
+  }
+
+  interface IProjectileContinueHeld {
+    rotation?: IAutoMovieQuaternion;
   }
 }

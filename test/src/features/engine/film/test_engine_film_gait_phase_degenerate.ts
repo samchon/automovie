@@ -17,19 +17,19 @@ import {
 } from "../../internal/fixtures";
 import { nclose } from "../../internal/predicates";
 
-const withCycle: (gaitCycle: IAutoMovieGaitCycle) => IAutoMovieMotion = (
-  gaitCycle: IAutoMovieGaitCycle,
-): IAutoMovieMotion => ({
-  ...makeMotion(
-    [
-      keyframe(0, makePose([joint("leftUpperLeg", { flexion: 0 })])),
-      keyframe(1, makePose([joint("leftUpperLeg", { flexion: 20 })])),
-    ],
-    1,
-  ),
-  id: "clip",
-  gaitCycle,
-});
+function withCycle(gaitCycle: IAutoMovieGaitCycle): IAutoMovieMotion {
+  return {
+    ...makeMotion(
+      [
+        keyframe(0, makePose([joint("leftUpperLeg", { flexion: 0 })])),
+        keyframe(1, makePose([joint("leftUpperLeg", { flexion: 20 })])),
+      ],
+      1,
+    ),
+    id: "clip",
+    gaitCycle,
+  };
+}
 
 const scene: IAutoMovieScene = {
   id: "scene",
@@ -58,14 +58,11 @@ const shot: IAutoMovieShot = {
   duration: 0.5,
 };
 
-const phaseOf: (
-  gaitCycle: IAutoMovieGaitCycle,
-  duration?: number,
-) => number | null = (
+function phaseOf(
   gaitCycle: IAutoMovieGaitCycle,
   duration: number = shot.duration,
-): number | null =>
-  AutoMovieEngineFilm.resolveBeatEnd({
+): number | null {
+  return AutoMovieEngineFilm.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: { ...shot, duration },
@@ -73,6 +70,7 @@ const phaseOf: (
   }).actors.find(
     (a: IAutoMovieBeatEndActorState): boolean => a.node === "hero",
   )!.gaitPhase;
+}
 
 /**
  * A carried cycle determines beat-end phase and invalid cycle scalars return

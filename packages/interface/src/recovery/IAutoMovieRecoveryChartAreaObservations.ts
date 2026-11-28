@@ -7,15 +7,10 @@ import type { AutoMovieVector3Tuple, IAutoMovieRecoveryChartFit } from "..";
 
 export namespace IAutoMovieRecoveryChartAreaObservations {
   /**
-   * Clip positively oriented UV triangles to the requested tensor or
-   * rectangular leaf partition. Sample each clipped child with seven-point
-   * quadrature along both Duffy coordinates and weight its rows by physical
-   * area. An optional positive exchange length adds two physical-gradient rows
-   * at each sample. Exceeding the row budget or invalid chart geometry raises
-   * an error.
+   * Input `input` of the operation: Clip positively oriented UV triangles to
+   * the requested tensor or rectangular leaf partition.
    */
-
-  export type Operation = (input: {
+  export interface IInput {
     /** Original physical source vertices in the registered millimetre frame. */
     verticesMm: readonly Readonly<AutoMovieVector3Tuple>[];
 
@@ -48,7 +43,13 @@ export namespace IAutoMovieRecoveryChartAreaObservations {
      * objective.
      */
     physicalGradientLengthMm?: number;
-  }) => {
+  }
+
+  /**
+   * Result of the operation: Clip positively oriented UV triangles to the
+   * requested tensor or rectangular leaf partition.
+   */
+  export interface IResult {
     /** Fitting observations indexed by their containing patch and local UV. */
     observations: IAutoMovieRecoveryChartFit.Input["observations"][number][];
 
@@ -69,5 +70,5 @@ export namespace IAutoMovieRecoveryChartAreaObservations {
      * the individual positive source triangles.
      */
     maximumRelativeAreaDiscrepancy: number;
-  };
+  }
 }

@@ -9,15 +9,7 @@
  */
 export interface IAutoMovieCaptureLayout {
   /** Size of one cell in pixels, the still's proportions. */
-  cell: {
-    /**
-     * Cell width in output pixels, preserving the source aspect to integer
-     * rounding.
-     */
-    width: number;
-    /** Cell height in output pixels, excluding its caption strip. */
-    height: number;
-  };
+  cell: IAutoMovieCaptureLayout.ICellSize;
 
   /**
    * Height in pixels of the caption strip under each cell, outside the picture,
@@ -46,4 +38,16 @@ export interface IAutoMovieCaptureLayout {
 
   /** How a still is reduced into its cell. */
   reduction: "area" | "nearest";
+}
+
+export namespace IAutoMovieCaptureLayout {
+  export interface ICellSize {
+    /**
+     * Cell width in output pixels, preserving the source aspect to integer
+     * rounding.
+     */
+    width: number;
+    /** Cell height in output pixels, excluding its caption strip. */
+    height: number;
+  }
 }

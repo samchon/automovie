@@ -3,25 +3,13 @@ import type {
   IAutoMovieMotionHumanAuditContact,
   IAutoMovieMotionHumanAuditMeasure,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAudit
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
-import {
-  AutoMovieMotionHumanAuditContact
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
-import {
-  AutoMovieMotionHumanAuditPartner
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
-import {
-  AutoMovieMotionHumanAuditRange
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
-import {
-  AutoMovieMotionHumanAuditSpin
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
-import {
-  AutoMovieMotionHumanAuditTiming
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTiming";
 
+import { AutoMovieMotionHumanAudit } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
+import { AutoMovieMotionHumanAuditContact } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
+import { AutoMovieMotionHumanAuditPartner } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
+import { AutoMovieMotionHumanAuditRange } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
+import { AutoMovieMotionHumanAuditSpin } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
+import { AutoMovieMotionHumanAuditTiming } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTiming";
 import type { motionHumanLaw } from "./motionHumanLaw";
 import type { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { motionHumanRepeat } from "./motionHumanRepeat";
@@ -33,13 +21,13 @@ import { motionHumanRepeat } from "./motionHumanRepeat";
  *
  * @param scene People and props for the first film.
  * @param perform Seed-bound performance constructor supplied by the caller.
- * @param airborne Omits floor, slip, lift and balance limits and contact measures.
+ * @param airborne Omits floor, slip, lift and balance limits and contact
+ *   measures.
  * @param skin Maximum partner depth in metres.
  * @param say Receives findings with their subject in detector order.
  * @param repeat Builds the second scene for a sampled comparison.
  * @returns The first film, even when its measurements report findings.
  * @throws If construction, frame reading or a detector fails.
- *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the first film, each detector group, the airborne exclusions, the partner-depth unit and optional second film.
  * @evidence contracts/development/implementation.md#principled-implementation Applies the package auditors to the actual performance. Range overshoot is measured at 6 Hz against 0.01, spin at the configured audit resolution against 5 degrees, and the optional second film compares sampled bone positions and orientations at 4 Hz.
  * @evidence contracts/development/implementation.md#efficient-algorithms Reuses one film and its owning caches across each person's detectors. Only distinct unordered partner pairs require pairwise work. The optional repeat constructs a separate film, scoped to the call, and findings flow to the caller.
@@ -53,23 +41,18 @@ export function motionHumanLawSweepCell(
   repeat?: () => motionHumanLawSweep.IScene,
 ): motionHumanLaw.IFilm {
   const film: motionHumanLaw.IFilm = perform(scene);
-  const measured: (
+  function measured(
     subject: string,
     check: string,
     m: IAutoMovieMotionHumanAuditMeasure,
     limit: number,
-  ) => void = (
-    subject: string,
-    check: string,
-    m: IAutoMovieMotionHumanAuditMeasure,
-    limit: number,
-  ): void => {
+  ): void {
     if (m.value > limit)
       say(
         subject,
         `${check} ${m.value.toFixed(4)} over ${limit} at ${m.seconds.toFixed(2)} s (${m.where})`,
       );
-  };
+  }
 
   for (const one of scene.people) {
     const who: string = one.subject;

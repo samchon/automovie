@@ -31,8 +31,8 @@ export namespace IAutoMovieMarkContacts {
    * so a clamped arrow is never read at its drawn length; `marks=contact` still
    * selects it.
    *
-   * It throws for a scale or a maximum length that is not positive and finite
-   * and for an acting step without a positive duration.
+   * It throws for a scale or a maximum length that is not positive and for an
+   * acting step without a positive duration.
    */
   export type IProps = {
     /**
@@ -48,14 +48,14 @@ export namespace IAutoMovieMarkContacts {
      */
     seconds: number;
     /**
-     * Arrow length per newton of mean force, metres/newton;
-     * markContacts rejects nonfinite or nonpositive values.
+     * Arrow length per newton of mean force, metres/newton; markContacts
+     * rejects nonpositive values.
      */
     metresPerNewton: number;
     /**
      * Longest drawn arrow, metres; a longer arrow is drawn at this length as
      * `contact/clamped`. Absent, every arrow keeps its scaled length.
-     * markContacts rejects nonfinite or nonpositive values.
+     * markContacts rejects nonpositive values.
      */
     maximumLength?: number;
     /**

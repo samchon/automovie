@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -105,14 +108,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const { starts, duration } = schedule;
   const at: (t: number) => humanTrickSchedule.IAt = schedule.at;
-  const point = (
+  function point(
     contact: string,
     figure: IAutoMovieMotionHumanTrick.IFigure,
     film: number,
-  ): IAutoMovieVector3 =>
-    contact === "object"
+  ): IAutoMovieVector3 {
+    return contact === "object"
       ? context.prop(figure.object!).frame(film).position
       : HumanMountedFrame.contact(support, contact, film);
+  }
 
   // A pickup's prop must lie within the leaning arm's reach at the figure's hold.
   figures.forEach((figure, i: number): void => {

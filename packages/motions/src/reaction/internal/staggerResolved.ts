@@ -31,7 +31,7 @@ export function staggerResolved(
       index: number,
       posture: IAutoMovieMotionHumanPosture,
     ): Record<AutoMovieHumanSide, number> => {
-      const assembled: resolveHumanPostureSource.IAssembled =
+      const assembled: IAutoMovieMotionHumanPosture.IAssembled =
         resolveHumanPostureSource.assemble(body, posture);
 
       // The sample before's seeds start this sample's swept fits from a held
@@ -59,14 +59,13 @@ export function staggerResolved(
 
       // The let-out the swing adds over what the posture writes
       // (`HumanArmSwing.carriage` for one instant).
-      const added: (side: AutoMovieHumanSide) => number = (
-        side: AutoMovieHumanSide,
-      ): number =>
-        Math.max(
+      function added(side: AutoMovieHumanSide): number {
+        return Math.max(
           0,
           (cleared.joints[`${side}UpperArm`]?.[1] ?? 0) -
             (posture.joints[`${side}UpperArm`]?.[1] ?? 0),
         );
+      }
       return { left: added("left"), right: added("right") };
     },
     centre: (

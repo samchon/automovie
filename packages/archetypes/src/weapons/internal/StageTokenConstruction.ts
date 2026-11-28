@@ -1,9 +1,8 @@
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-} from "../../core";
-import { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import { ProjectileRecipe } from "./ProjectileRecipe";
 
 /*
  * Resolve an inert digital display token.
@@ -24,26 +23,27 @@ export function StageTokenConstruction(
   params: Omit<AutoMovieArchetypeProjectile.IParams, "kind">,
   seed: number | undefined,
   build: StageTokenConstruction.Build,
-): AutoMovieArchetype<AutoMovieArchetypeProjectile.Affordance, AutoMovieArchetypeProjectile.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeProjectile.Affordance,
+  AutoMovieArchetypeProjectile.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension>(
       "projectile",
-      AutoMovieArchetypeProjectile.UNITS,
+      ProjectileRecipe.UNITS,
       seed,
       params,
     );
 
   // An arrow, a bolt and a round shot are each one read object whole; a band is drawn only for a figure its object does not give.
-  const model: {
-    name: AutoMovieArchetypeProjectile.Model | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeProjectile.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeProjectile.MODELS[kind],
-  );
+  const model: IStageTokenConstructionModel =
+    draw.model<AutoMovieArchetypeProjectile.Model>(
+      "model",
+      params.model,
+      ProjectileRecipe.MODELS[kind],
+    );
   const d: Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeProjectile.BANDS[kind], AutoMovieArchetypeProjectile.BANDS),
+    ...draw.dimensions(ProjectileRecipe.BANDS[kind], ProjectileRecipe.BANDS),
     ...model.figures,
   };
 
@@ -84,7 +84,9 @@ export namespace StageTokenConstruction {
       AutoMovieArchetypeProjectile.Affordance,
       AutoMovieArchetypeProjectile.Dimension
     >,
-    d: Readonly<Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>>,
+    d: Readonly<
+      Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>
+    >,
     model: AutoMovieArchetypeProjectile.Model | undefined,
   ) => AutoMovieArchetype<
     AutoMovieArchetypeProjectile.Affordance,
@@ -104,3 +106,10 @@ const NAMES: Readonly<Record<AutoMovieArchetypeProjectile.Kind, string>> = {
   cartridge: "musket cartridge",
   stone: "throwing stone",
 };
+
+interface IStageTokenConstructionModel {
+  name: AutoMovieArchetypeProjectile.Model | undefined;
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>
+  >;
+}

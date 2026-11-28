@@ -16,19 +16,20 @@ import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotio
 import { sampleTimes } from "../../motion/internal/sampleTimes";
 import { groundFunction } from "../../space/internal/groundFunction";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
-import { fkReachableBones } from "./fkReachableBones";
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
+import { fkReachableBones } from "./fkReachableBones";
 import { validateCapsule } from "./validateCapsule";
 
 /*
  * Sample FK and compare configured foot points and valid capsule endpoints to
- * scalar/height-source ground minus tolerance. A nonfinite tolerance or a
- * nonfinite or nonpositive rate yields a range finding before the pose sweep.
+ * scalar/height-source ground minus tolerance. A
+ * nonpositive rate yields a range finding before the pose sweep.
  */
 export function validateGroundContact(
   props: IAutoMovieValidateGroundContact.IProps,
 ): IAutoMovieValidation {
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const suppressed: boolean = props.physicsIntent !== undefined;
   const footBones: readonly AutoMovieHumanoidBone[] =
     props.footBones ?? DEFAULT_FOOT_BONES;
@@ -67,15 +68,7 @@ export function validateGroundContact(
   );
 
   const rateValid: boolean = admitMotionSampleRate(collector, path, sampleRate);
-  const toleranceValid: boolean = Number.isFinite(tolerance);
-  if (!toleranceValid)
-    collector.push(
-      "range",
-      `${path}.tolerance`,
-      `tolerance must be finite, but was ${tolerance}`,
-      tolerance,
-    );
-  if (!rateValid || !toleranceValid) return collector.toValidation();
+  if (!rateValid) return collector.toValidation();
 
   sampleTimes(props.motion.duration, sampleRate).forEach(
     (time: number, index: number): void => {
@@ -208,5 +201,6 @@ interface IPenetration {
  *
  * Only a number returns and no sampled state is retained.
  */
-const round: (value: number) => number = (value: number): number =>
-  Math.round(value * 1_000) / 1_000;
+function round(value: number): number {
+  return Math.round(value * 1_000) / 1_000;
+}

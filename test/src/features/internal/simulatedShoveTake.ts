@@ -6,23 +6,27 @@ import type {
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 
 /**
- * One performer standing, then struck at a site and answering the impulse
- * with the named outcome (`perturb`): the take the simulated-window spec
- * and the cross-platform digest bake.
+ * One performer standing, then struck at a site and answering the impulse with
+ * the named outcome (`perturb`): the take the simulated-window spec and the
+ * cross-platform digest bake.
  *
  * @param body The performer's body.
  * @param at Where the impulse lands.
  * @param impulse World newton seconds.
- * @param outcome The perturbation's outcome, refused when the impulse cannot give it.
+ * @param outcome The perturbation's outcome, refused when the impulse cannot
+ *   give it.
  * @param props The scene's props.
  * @returns The performance.
  */
 export function simulatedShoveTake(
   body: IAutoMovieMotionHumanBody,
-  at: AutoMovieHumanForceSite,
+  at: AutoMovieHumanForceSite.Input,
   impulse: IAutoMovieVector3,
   outcome: IAutoMovieMotionHumanPerturb.IParams["outcome"],
   props: IAutoMovieMotionHumanProp[],
@@ -72,7 +76,9 @@ export namespace simulatedShoveTake {
    * @param body The performer's body.
    * @returns The performance.
    */
-  export function shove(body: IAutoMovieMotionHumanBody): AutoMovieMotionHumanPerformance {
+  export function shove(
+    body: IAutoMovieMotionHumanBody,
+  ): AutoMovieMotionHumanPerformance {
     return simulatedShoveTake(
       body,
       { bone: "head", point: { x: 0, y: 0.1, z: 0 } },

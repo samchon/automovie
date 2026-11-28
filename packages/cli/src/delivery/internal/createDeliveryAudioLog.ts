@@ -80,29 +80,34 @@ export function createDeliveryAudioLog() {
     ): Stream {
       if (malformed || format === undefined)
         return {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: "Incomplete or invalid audio frame evidence",
         };
       if (!pcm.valid || pcm.sampleFrames !== sampleFrames)
         return {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: "Decoded audio samples and frame evidence do not agree",
         };
       const sampleRate = format.sampleRate;
       if (presented !== undefined && presented.timescale !== sampleRate)
         return {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: "The container and decoded audio clocks differ",
         };
       const overrun =
         presented === undefined ? 0 : sampleFrames - presented.duration;
       const padding = overrun > 0 && overrun < lastSamples ? overrun : 0;
-      const timestamp = (ticks: number): Timestamp => ({
-        ticks,
-        timeBase: [1, sampleRate],
-      });
+      function timestamp(ticks: number): Timestamp {
+        return {
+          ticks,
+          timeBase: [1, sampleRate],
+        };
+      }
       return {
-        status: "decoded",
+        success: true,
         index,
         start: timestamp(firstPts),
         end: timestamp(nextPts - padding),

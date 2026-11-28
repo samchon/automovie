@@ -31,18 +31,13 @@ import { transportSweepSpine } from "./transportSweepSpine";
  * Error from `update` when the curve meets a sweep along its normal or
  * the spline is refused by `transportSweepSpine`.
  */
-export const rigSurfaceCurve: (
+export function rigSurfaceCurve(
   props: IAutoMovieRigSurfaceCurve.IProps,
-) => IAutoMovieSurfaceCurveRig = (
-  props: IAutoMovieRigSurfaceCurve.IProps,
-): IAutoMovieSurfaceCurveRig => {
+): IAutoMovieSurfaceCurveRig {
   const { name, curve, from, to, bone, bones } = props;
   const through: IAutoMovieVector3[] = curve.through ?? [];
   const n: number = through.length + 2;
-  const transport: IAutoMovieSweepTransport = transportSweepSpine(
-    n,
-    false,
-  );
+  const transport: IAutoMovieSweepTransport = transportSweepSpine(n, false);
   const rest: Float64Array = Float64Array.from(
     through.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]),
   );
@@ -57,11 +52,11 @@ export const rigSurfaceCurve: (
   const moving: boolean = bone >= 0 && bones !== null;
 
   // an end on a sweep: the spline's own direction there less its part along the sweep's normal
-  const flatten = (
+  function flatten(
     end: IAutoMovieSurfacePoint,
     u: number,
     target: Float64Array,
-  ): void => {
+  ): void {
     if (end.probe === null) return;
     transport.tangent(u, scratch, 0);
     const p: number = 6 * end.probe.slot;
@@ -72,10 +67,10 @@ export const rigSurfaceCurve: (
       scratch[2]! * normal[p + 2]!;
     for (let a: number = 0; a < 3; ++a)
       target[a] = scratch[a]! - normal[p + a]! * dot;
-    if (!(Math.hypot(target[0]!, target[1]!, target[2]!) > FLAT))
+    if (Math.hypot(target[0]!, target[1]!, target[2]!) <= FLAT)
       throw new Error(`curve ${name} meets a sweep along its normal`);
-  };
-  const update = (): void => {
+  }
+  function update(): void {
     from.write(transport.points, 0);
     to.write(transport.points, 3 * (n - 1));
     for (let k: number = 0; k < through.length; ++k)
@@ -95,16 +90,16 @@ export const rigSurfaceCurve: (
     flatten(from, 0, transport.start);
     flatten(to, 1, transport.end);
     transport.update();
-  };
+  }
   // the unit normal at a node: its sweep's, or the declared one off a sweep
-  const endNormal = (end: IAutoMovieSurfacePoint, at: number): void => {
+  function endNormal(end: IAutoMovieSurfacePoint, at: number): void {
     if (end.probe === null)
       for (let a: number = 0; a < 3; ++a) scratch[at + a] = turned[a]!;
     else
       for (let a: number = 0; a < 3; ++a)
         scratch[at + a] = end.probe.rig.probes[6 * end.probe.slot + a]!;
-  };
-  const normal = (t: number, out: Float64Array, at: number): void => {
+  }
+  function normal(t: number, out: Float64Array, at: number): void {
     if (curve.normal === undefined)
       throw new Error(
         `curve ${name} needs a normal to be part of this bridge loop`,
@@ -125,15 +120,15 @@ export const rigSurfaceCurve: (
           : scratch[a]! + (scratch[3 + a]! - scratch[a]!) * w;
     const length: number = Math.hypot(out[at]!, out[at + 1]!, out[at + 2]!);
     for (let a: number = 0; a < 3; ++a) out[at + a] = out[at + a]! / length;
-  };
-  const direction = (out: Float64Array, at: number): void => {
+  }
+  function direction(out: Float64Array, at: number): void {
     if (curve.direction === undefined)
       throw new Error(
         `curve ${name} needs a direction to be part of this bridge loop`,
       );
     const size: number = Math.hypot(turned[3]!, turned[4]!, turned[5]!);
     for (let a: number = 0; a < 3; ++a) out[at + a] = turned[3 + a]! / size;
-  };
+  }
   return {
     update,
     point: (t: number, out: Float64Array, at: number): void =>
@@ -141,7 +136,7 @@ export const rigSurfaceCurve: (
     normal,
     direction,
   };
-};
+}
 
 /*
  * Shortest tangent part a curve keeps in a sweep's tangent plane before it is

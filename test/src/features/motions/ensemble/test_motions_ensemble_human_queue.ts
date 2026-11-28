@@ -5,20 +5,12 @@ import type {
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanEnsemble
-} from "../../../../../packages/motions/src/ensemble/internal/HumanEnsemble";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  humanQueueAdvance
-} from "../../../../../packages/motions/src/ensemble/internal/humanQueueAdvance";
-import {
-  humanQueueMarks
-} from "../../../../../packages/motions/src/ensemble/internal/humanQueueMarks";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanEnsemble } from "../../../../../packages/motions/src/ensemble/internal/HumanEnsemble";
+import { humanQueueAdvance } from "../../../../../packages/motions/src/ensemble/internal/humanQueueAdvance";
+import { humanQueueMarks } from "../../../../../packages/motions/src/ensemble/internal/humanQueueMarks";
 import { compositionIntents } from "../../internal/compositionIntents";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
@@ -45,16 +37,17 @@ namespace part_human_queue_advance {
   export async function verify(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const marks: readonly number[] = [0, -1.1, -2.6];
-    const ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble = HumanEnsemble({
-      id: "queue",
-      count: 3,
-      seed: "queue",
-      bodies: [body],
-      places: (i: number): IAutoMovieMotionHumanEnsemble.IPlace => ({
-        at: { x: 0, y: 0, z: marks[i]! },
-        yaw: 0,
-      }),
-    });
+    const ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble =
+      HumanEnsemble.create({
+        id: "queue",
+        count: 3,
+        seed: "queue",
+        bodies: [body],
+        places: (i: number): IAutoMovieMotionHumanEnsemble.IPlace => ({
+          at: { x: 0, y: 0, z: marks[i]! },
+          yaw: 0,
+        }),
+      });
     const composition: IAutoMovieComposition = humanQueueAdvance(ensemble, {
       on: { of: "counter", event: "release" },
       exit: { x: 0, y: 0, z: 1.3 },
@@ -64,9 +57,9 @@ namespace part_human_queue_advance {
     const walks: IAutoMovieIntent[] = intents.filter(
       (i: IAutoMovieIntent): boolean => i.capability === "walk",
     );
-    const to: (z: number) => { to: IAutoMovieVector3 } = (
-      z: number,
-    ): { to: IAutoMovieVector3 } => ({ to: { x: 0, y: 0, z } });
+    function to(z: number): { to: IAutoMovieVector3 } {
+      return { to: { x: 0, y: 0, z } };
+    }
     TestValidator.equals(
       "the walks",
       walks.map((i: IAutoMovieIntent): unknown[] => [
@@ -80,10 +73,8 @@ namespace part_human_queue_advance {
         ["queue.2", "queue.2.queueAdvance", to(-1.1)],
       ],
     );
-    const syncs: (node: IAutoMovieComposition) => unknown[] = (
-      node: IAutoMovieComposition,
-    ): unknown[] =>
-      node.type === "intent"
+    function syncs(node: IAutoMovieComposition): unknown[] {
+      return node.type === "intent"
         ? []
         : node.type === "at"
           ? [
@@ -96,6 +87,7 @@ namespace part_human_queue_advance {
               ...syncs(node.part),
             ]
           : node.parts.flatMap(syncs);
+    }
     TestValidator.equals("the syncs", syncs(composition), [
       ["queue.0", "counter", "release", 0],
       ["queue.1", "queue.0.queueAdvance", "end", 0.25],
@@ -142,20 +134,18 @@ namespace part_human_queue_marks {
    * 5. A negative wait is refused on `wait`, and an empty queue on `queue`.
    */
   export function verify(): void {
-    const rank: (
-      subject: string,
-      at: IAutoMovieVector3,
-      detail?: IAutoMovieMotionHumanEnsemble.Detail,
-    ) => humanQueueMarks.IMember = (
+    function rank(
       subject: string,
       at: IAutoMovieVector3,
       detail: IAutoMovieMotionHumanEnsemble.Detail = "full",
-    ): humanQueueMarks.IMember => ({
-      subject,
-      place: { at, yaw: 0 },
-      detail,
-      body: { measure: { shoulderHalfWidth: SHOULDER, upperArmRadius: ARM } },
-    });
+    ): humanQueueMarks.IMember {
+      return {
+        subject,
+        place: { at, yaw: 0 },
+        detail,
+        body: { measure: { shoulderHalfWidth: SHOULDER, upperArmRadius: ARM } },
+      };
+    }
     const a: humanQueueMarks.IMember = rank("a", { x: 0, y: 0, z: 0 });
     const b: humanQueueMarks.IMember = rank("b", { x: 0, y: 0, z: -0.6 });
     const c: humanQueueMarks.IMember = rank("c", { x: 0, y: 0, z: -1.2 });
@@ -165,15 +155,11 @@ namespace part_human_queue_marks {
       humanQueueMarks([a, b, c], { exit }),
       [0, -0.6, -1.2],
     );
-    const refused: (
+    function refused(
       members: readonly humanQueueMarks.IMember[],
       to: IAutoMovieVector3,
       wait?: number,
-    ) => string = (
-      members: readonly humanQueueMarks.IMember[],
-      to: IAutoMovieVector3,
-      wait?: number,
-    ): string => {
+    ): string {
       try {
         humanQueueMarks(
           members,
@@ -184,7 +170,7 @@ namespace part_human_queue_marks {
           return `${error.axis}:${error.performer}`;
       }
       return "admitted";
-    };
+    }
     TestValidator.equals(
       "refusals",
       [
@@ -207,11 +193,11 @@ namespace part_human_queue_marks {
  * Scenarios:
  *
  * 1. Advance three members once into the mark ahead. Cue the head from
- *    `counter.release` , then cue each follower 0.25 s after the preceding
- *    walk ends.
- * 2. Read three accepted marks on a level line. Refuse overlap after advance,
- *    an exit on the head, off-line, reversed or population ranks, negative
- *    wait and an empty queue.
+ *    `counter.release` , then cue each follower 0.25 s after the preceding walk
+ *    ends.
+ * 2. Read three accepted marks on a level line. Refuse overlap after advance, an
+ *    exit on the head, off-line, reversed or population ranks, negative wait
+ *    and an empty queue.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the release chain, occupied marks and refusal subjects.
  * @evidence contracts/development/testing.md#behavioral-verification The composed walking intents and sync anchors are read directly alongside typed mark admission cases.

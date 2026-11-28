@@ -11,13 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { alternateRigJointAngles } from "../../kinematics/internal/alternateRigJointAngles";
 import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineClinicalAngle } from "../../rom/internal/AutoMovieEngineClinicalAngle";
+import { getConstraint } from "../../rom/internal/getConstraint";
 import { basisOf } from "./basisOf";
 import { orientChainEffector } from "./orientChainEffector";
 import { prepareHingedChainAt } from "./prepareHingedChainAt";
@@ -93,8 +93,12 @@ export namespace fitHingedChainAt {
       Math.max(0, Math.round(branch)),
       at.branches.length - 1,
     );
-    const posed: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-      AutoMovieEngineHingedArmSwivel.pose(at.chain, at.branches[index]!.theta)(swivel);
+    const posed: ReturnType<
+      ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+    > = AutoMovieEngineHingedArmSwivel.pose(
+      at.chain,
+      at.branches[index]!.theta,
+    )(swivel);
     const [upper, lower]: readonly [IAutoMovieJointPose, IAutoMovieJointPose] =
       decomposed(props, at, posed);
     const effector: IEffector | null = freeEffector(props, at, posed);
@@ -213,18 +217,22 @@ function placeHingedChainAt(
     at.branches.length - 1,
   );
   const stop: IAutoMovieHingedArmSwivel.IStop = at.branches[index]!;
-  const posed: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-    AutoMovieEngineHingedArmSwivel.pose(at.chain, stop.theta)(swivel);
+  const posed: ReturnType<
+    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+  > = AutoMovieEngineHingedArmSwivel.pose(at.chain, stop.theta)(swivel);
   const unclamped: readonly [IAutoMovieJointPose, IAutoMovieJointPose] =
     decomposed(props, at, posed);
   const upper: IAutoMovieJointPose = at.workspace.clamp(unclamped[0]);
   const lower: IAutoMovieJointPose = at.workspace.clamp(unclamped[1]);
   // Whether the range of motion moved either joint off the swivel's own
   // pose, which moves the end joint off the target.
-  const moved = (a: IAutoMovieJointPose, b: IAutoMovieJointPose): boolean =>
-    Math.abs((a.flexion ?? 0) - (b.flexion ?? 0)) > 1e-9 ||
-    Math.abs((a.abduction ?? 0) - (b.abduction ?? 0)) > 1e-9 ||
-    Math.abs((a.twist ?? 0) - (b.twist ?? 0)) > 1e-9;
+  function moved(a: IAutoMovieJointPose, b: IAutoMovieJointPose): boolean {
+    return (
+      Math.abs((a.flexion ?? 0) - (b.flexion ?? 0)) > 1e-9 ||
+      Math.abs((a.abduction ?? 0) - (b.abduction ?? 0)) > 1e-9 ||
+      Math.abs((a.twist ?? 0) - (b.twist ?? 0)) > 1e-9
+    );
+  }
 
   // The obstruction at the swivel's own mid and end joints in world space,
   // composed as the hinged fit composes a candidate's.
@@ -313,7 +321,10 @@ function freeEffector(
     props.chain.effector;
   const lower: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(at.prepared.upper.worldRotation, posed.upper),
+      AutoMovieEngineQuaternion.multiply(
+        at.prepared.upper.worldRotation,
+        posed.upper,
+      ),
       at.prepared.lowerRotation,
     ),
     posed.lower,
@@ -321,7 +332,10 @@ function freeEffector(
   const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(at.prepared.effectorBaseRotation),
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(lower), props.effectorRotation),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(lower),
+        props.effectorRotation,
+      ),
     ),
   );
   const basis: IAutoMovieJointAxes =
@@ -382,7 +396,10 @@ function charts(
   );
   // Right-handedness of the basis, as the decomposition reads it.
   const handed: 1 | -1 =
-    AutoMovieEngineVector3.dot(basis.twist, AutoMovieEngineVector3.cross(basis.flexion, basis.abduction)) >= 0
+    AutoMovieEngineVector3.dot(
+      basis.twist,
+      AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+    ) >= 0
       ? 1
       : -1;
   const other: IAutoMovieResolvedJointAngles = alternateRigJointAngles(

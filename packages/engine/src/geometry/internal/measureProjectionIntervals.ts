@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { adjacentFloat64 as outward } from "../../math/internal/adjacentFloat64";
 
 /*
@@ -19,7 +18,7 @@ import { adjacentFloat64 as outward } from "../../math/internal/adjacentFloat64"
  * yields `[0, 0]` for every point and a zero norm, which proves no separation.
  * The origin defaults to the first point.
  *
- * Throws on an empty point run, a missing or non-finite coordinate in a point,
+ * Throws on an empty point run, a missing coordinate in a point,
  * the origin or the direction, and, through `adjacentFloat64`, on a
  * difference or enclosure step that overflows. Projection separation and
  * attachment contact are the two consumers.
@@ -33,14 +32,8 @@ export function measureProjectionIntervals(
   raw: IAutoMovieVector3,
   origin: IAutoMovieVector3 = points[0]!,
 ): IAutoMovieProjectionIntervals {
-  let admitted: boolean = points.length > 0 && finite(origin) && finite(raw);
-  // An index loop, unlike `every`, also visits holes in a sparse run.
-  for (let index: number = 0; admitted && index < points.length; index++)
-    admitted = finite(points[index]);
-  if (!admitted)
-    throw new Error(
-      "Projection intervals require nonempty finite points and direction.",
-    );
+  if (points.length === 0)
+    throw new Error("Projection intervals require nonempty points.");
   const scale: number = Math.max(
     Math.abs(raw.x),
     Math.abs(raw.y),
@@ -85,11 +78,3 @@ export function measureProjectionIntervals(
  * The three coordinate names, read in a fixed order.
  */
 const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
-
-/*
- * Whether a slot holds a vector with three finite coordinates.
- */
-const finite = (point: IAutoMovieVector3 | undefined | null): boolean =>
-  point !== undefined &&
-  point !== null &&
-  AutoMovieEngineVector3.isFinite(point);

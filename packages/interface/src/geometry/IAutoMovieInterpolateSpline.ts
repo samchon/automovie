@@ -20,7 +20,7 @@ export namespace IAutoMovieInterpolateSpline {
     values: readonly number[];
 
     /**
-     * Finite repeat length requiring knots in [0, period). Omission gives open
+     * Repeat length requiring knots in [0, period). Omission gives open
      * constant endpoint extension.
      */
     period?: number;

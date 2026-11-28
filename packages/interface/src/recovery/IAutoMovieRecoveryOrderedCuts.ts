@@ -24,7 +24,13 @@ export interface IAutoMovieRecoveryOrderedCuts {
   frame: IAutoMovieRecoverySlabsInput["savedSections"][number]["frame"];
 
   /** Reobserved sections in the given saved request order. */
-  sections: Array<{
+  sections: Array<IAutoMovieRecoveryOrderedCuts.ISection>;
+}
+
+/** Named shapes of `IAutoMovieRecoveryOrderedCuts`. */
+export namespace IAutoMovieRecoveryOrderedCuts {
+  /** The `sections` of `IAutoMovieRecoveryOrderedCuts`. */
+  export interface ISection {
     /**
      * Signed physical coordinate where the saved section was recut, in
      * millimetres.
@@ -36,5 +42,5 @@ export interface IAutoMovieRecoveryOrderedCuts {
 
     /** Fresh raw contours in cutter traversal and original population order. */
     contours: IAutoMovieRecoveryOrderedContour[];
-  }>;
+  }
 }

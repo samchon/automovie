@@ -21,10 +21,10 @@ import type {
 export function measureContact(
   input: IAutoMovieMeasureContact.IInput,
 ): IAutoMovieMeasureContact.IResult {
-  const colliders = (
+  function colliders(
     side: IAutoMovieMeasureContact.ISide,
-  ): IAutoMoviePreparePhysicalGeometry.ICollider[] =>
-    side.profile.segments
+  ): IAutoMoviePreparePhysicalGeometry.ICollider[] {
+    return side.profile.segments
       .filter((segment: IAutoMoviePhysicalSegment): boolean =>
         side.bones.includes(segment.bone),
       )
@@ -50,6 +50,7 @@ export function measureContact(
           );
         },
       );
+  }
   const sources: IAutoMoviePreparePhysicalGeometry.ICollider[] = colliders(
     input.a,
   );

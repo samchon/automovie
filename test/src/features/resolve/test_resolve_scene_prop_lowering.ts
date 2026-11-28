@@ -13,28 +13,33 @@ import { TestValidator } from "@nestia/e2e";
 import { createDoorPropSpec } from "../internal/createDoorPropSpec";
 import { vclose } from "../internal/vclose";
 
-const placedScene: () => IAutoMovieScene = (): IAutoMovieScene => ({
-  id: "scene-p",
-  name: null,
-  nodes: [
-    {
-      id: "frontDoor",
-      model: "door",
-      transform: {
-        translation: { x: 5, y: 0, z: 2 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
+function placedScene(): IAutoMovieScene {
+  return {
+    id: "scene-p",
+    name: null,
+    nodes: [
+      {
+        id: "frontDoor",
+        model: "door",
+        transform: {
+          translation: { x: 5, y: 0, z: 2 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        motion: null,
+        pose: null,
       },
-      motion: null,
-      pose: null,
-    },
-  ],
-  cameras: [],
-  lights: [],
-});
+    ],
+    cameras: [],
+    lights: [],
+  };
+}
 
 /**
- * Lower articulated prop nodes beneath their placement with prefixed ids and parents, checking parent references, hinge translation and node kind. A rigid prop contributes only its placement; articulated cardinality and every copied field are not checked here.
+ * Lower articulated prop nodes beneath their placement with prefixed ids and
+ * parents, checking parent references, hinge translation and node kind. A rigid
+ * prop contributes only its placement; articulated cardinality and every copied
+ * field are not checked here.
  *
  * Scenarios:
  *

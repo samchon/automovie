@@ -4,13 +4,16 @@ import type {
 } from "@wrtnlabs/evidence";
 
 import { PRODUCTION_CONTRACTS } from "../../internal/PRODUCTION_CONTRACTS";
-import type { AuthoredLayer } from "../AuthoredLayer";
 import type { AutoMovieEvidenceProductionStage } from "../AutoMovieEvidenceProductionStage";
-import type { IPackagePopulationContractProps } from "../IPackagePopulationContractProps";
+import type { AuthoredLayer } from "./AuthoredLayer";
+import type { IPackagePopulationContractProps } from "./IPackagePopulationContractProps";
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
 import { createUnitFiles } from "./utilities/createUnitFiles";
-import { workContractAddress } from "./workContractAddress";
+import {
+  type IWorkContractAddress,
+  workContractAddress,
+} from "./workContractAddress";
 
 /*
  * Creates one population obligation claim per selected layer.
@@ -23,7 +26,7 @@ import { workContractAddress } from "./workContractAddress";
 export function createPackagePopulationContract(
   props: IPackagePopulationContractProps,
 ): IEvidenceClaim[] {
-  const address = workContractAddress(props.document);
+  const address: IWorkContractAddress = workContractAddress(props.document);
   if (address.family !== "obligations")
     throw new Error(
       `${props.document}: a population obligation must be one exact work/obligations/...md document.`,
@@ -45,16 +48,10 @@ export function createPackagePopulationContract(
     );
 
   return layers.map(
-    ([layer, stage]: [string, AutoMovieEvidenceProductionStage]): {
-      disabled: boolean;
-      reference: IEvidenceMarkdownReference;
-      evidenceFiles: string[];
-      name: string;
-      type: "markdown";
-      root: string;
-      files: string[];
-      symbol: "file";
-    } => {
+    ([layer, stage]: [
+      string,
+      AutoMovieEvidenceProductionStage,
+    ]): IEvidenceClaim => {
       const obligation: IEvidenceMarkdownReference = {
         type: "markdown",
         root: PRODUCTION_CONTRACTS,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmEffectRuntimeError, AutoMovieEngineEffect } from "@automovie/engine";
+import {
+  AutoMovieEngineEffect,
+  AutoMovieEngineFilmEffectRuntimeError,
+} from "@automovie/engine";
 import type {
   IAutoMovieCompiledFilmEffect,
   IAutoMovieFilmTimeline,
@@ -11,9 +14,7 @@ import { filmEffectTimeline } from "../../internal/filmEffectTimeline";
 import { filmEffectWorld } from "../../internal/filmEffectWorld";
 
 /** The code a refused materialization carries, or null when it succeeds. */
-const refusal: (timeline: IAutoMovieFilmTimeline) => string | null = (
-  timeline: IAutoMovieFilmTimeline,
-): string | null => {
+function refusal(timeline: IAutoMovieFilmTimeline): string | null {
   try {
     AutoMovieEngineEffect.materializeProductionFilmEffects({
       identity: filmEffectIdentity(timeline),
@@ -23,9 +24,11 @@ const refusal: (timeline: IAutoMovieFilmTimeline) => string | null = (
     });
     return null;
   } catch (error) {
-    return error instanceof AutoMovieEngineFilmEffectRuntimeError ? error.code : null;
+    return error instanceof AutoMovieEngineFilmEffectRuntimeError
+      ? error.code
+      : null;
   }
-};
+}
 
 /**
  * `materializeProductionFilmEffects` compiles the film's effect cues into

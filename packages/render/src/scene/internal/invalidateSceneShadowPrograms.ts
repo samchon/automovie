@@ -9,9 +9,7 @@ import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
  * The public needsUpdate boundary makes that changed state observable without
  * touching SDK methods or caches. Shared materials are marked only once.
  */
-export const invalidateSceneShadowPrograms: (
-  scene: THREE.Scene,
-) => void = (scene: THREE.Scene): void => {
+export function invalidateSceneShadowPrograms(scene: THREE.Scene): void {
   const materials: Set<THREE.Material> = new Set();
   if (scene.overrideMaterial !== null) materials.add(scene.overrideMaterial);
   scene.traverse((object: THREE.Object3D): void => {
@@ -26,4 +24,4 @@ export const invalidateSceneShadowPrograms: (
       materials.add(object.material);
   });
   for (const material of materials) material.needsUpdate = true;
-};
+}

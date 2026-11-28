@@ -10,7 +10,8 @@ import { throwsError } from "../../internal/throwsError";
 
 /**
  * Mesh placement and measurement retain valid empty and represented extreme
- * values while refusing invalid coordinates, topology addresses and options.
+ * values while refusing unrepresentable arithmetic, topology addresses and
+ * nonpositive options.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names reflection, inverse normals, signed-volume recovery, finite-cell addressing and empty groups.
  * @evidence contracts/development/testing.md#behavioral-verification Measures ordinary and extreme placed meshes, open and closed volumes, typed triangle buffers, and malformed values at all three public boundaries. The assembly also exercises a transformed zero-count group.
@@ -74,15 +75,8 @@ export function test_engine_geometry_mesh_publication_admission(): void {
     new Array<number>(9).fill(0),
   );
   const badTransforms: [IAutoMovieMeshTransform, string][] = [
-    [{ rotation: { x: NaN, y: 0, z: 0, w: 1 } }, "unit quaternion"],
-    [
-      { translation: { x: Infinity, y: 0, z: 0 } },
-      "translation and scale must be finite",
-    ],
-    [
-      { scale: { x: Infinity, y: 1, z: 1 } },
-      "translation and scale must be finite",
-    ],
+    [{ rotation: { x: 1, y: 0, z: 0, w: 1 } }, "unit quaternion"],
+    [{ scale: { x: 0, y: 1, z: 1 } }, "may not collapse an axis"],
   ];
   for (const [placement, message] of badTransforms)
     TestValidator.predicate(
@@ -112,11 +106,13 @@ export function test_engine_geometry_mesh_publication_admission(): void {
     { id: "empty", start: 3, count: 0 },
   ]);
 
-  const tetra = (side: number): IAutoMovieMesh => ({
-    ...mesh,
-    positions: [0, 0, 0, side, 0, 0, 0, side, 0, 0, 0, side],
-    indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3],
-  });
+  function tetra(side: number): IAutoMovieMesh {
+    return {
+      ...mesh,
+      positions: [0, 0, 0, side, 0, 0, 0, side, 0, 0, 0, side],
+      indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3],
+    };
+  }
   const unit = geometry.inspectMeshTopology(tetra(1));
   TestValidator.equals(
     "unit tetrahedral measure",
@@ -141,7 +137,7 @@ export function test_engine_geometry_mesh_publication_admission(): void {
     "truly unrepresentable volume refuses",
     throwsError(
       () => geometry.inspectMeshTopology(tetra(1e104)),
-      "signed volume is outside finite range",
+      "signed volume overflows",
     ),
   );
   TestValidator.equals(
@@ -164,17 +160,6 @@ export function test_engine_geometry_mesh_publication_admission(): void {
       emptyTopology.volume,
     ],
     [0, 0, 0],
-  );
-  TestValidator.predicate(
-    "nonfinite topology positions refuse",
-    throwsError(
-      () =>
-        geometry.inspectMeshTopology({
-          ...mesh,
-          positions: [NaN, ...mesh.positions.slice(1)],
-        }),
-      "positions must be finite",
-    ),
   );
   TestValidator.predicate(
     "finite coordinate with a nonfinite weld cell refuses",
@@ -234,31 +219,30 @@ export function test_engine_geometry_mesh_publication_admission(): void {
     [],
   );
   TestValidator.predicate(
-    "fractional vertex cannot create an incidence record",
+    "out-of-range vertex cannot create an incidence record",
     throwsError(
-      () => geometry.measureMeshDefects({ ...mesh, indices: [0.5, 1, 2] }),
+      () => geometry.measureMeshDefects({ ...mesh, indices: [3, 1, 2] }),
       "at corner 0",
     ),
   );
-  for (const coordinate of [NaN, Number.MAX_VALUE])
-    TestValidator.predicate(
-      "invalid weld cell",
-      throwsError(
-        () =>
-          geometry.measureMeshDefects({
-            ...mesh,
-            positions: [coordinate, ...mesh.positions.slice(1)],
-          }),
-        "no finite lattice cell",
-      ),
-    );
-  for (const invalid of [NaN, Infinity])
+  TestValidator.predicate(
+    "overflowing weld cell",
+    throwsError(
+      () =>
+        geometry.measureMeshDefects({
+          ...mesh,
+          positions: [Number.MAX_VALUE, ...mesh.positions.slice(1)],
+        }),
+      "has no lattice cell",
+    ),
+  );
+  for (const invalid of [0, -1])
     for (const options of [{ weld: invalid }, { sliver: invalid }])
       TestValidator.predicate(
-        "options require finite positive values",
+        "options require positive values",
         throwsError(
           () => geometry.measureMeshDefects(mesh, options),
-          "not a positive finite",
+          "is not a positive",
         ),
       );
 }

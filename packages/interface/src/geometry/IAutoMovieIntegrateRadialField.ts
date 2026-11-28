@@ -4,9 +4,9 @@
  *
  * All coordinates and radius share one caller-selected length unit; scalar
  * integral and area have squared units, and integrated gradient has length
- * units. The producer admits dense finite coordinates, positive representable
- * radius and powers 2 or 3, with at most 512 sites; convexity remains a premise
- * and finite precision is not a certified bound.
+ * units. The producer admits dense coordinates, positive representable radius
+ * and powers 2 or 3, with at most 512 sites; convexity remains a premise and
+ * finite precision is not a certified bound.
  */
 export namespace IAutoMovieIntegrateRadialField {
   /**
@@ -58,7 +58,7 @@ export namespace IAutoMovieIntegrateRadialField {
    * return zero after input admission.
    *
    * Input collections are borrowed and unchanged. The implementation validates
-   * dense finite entries, radius arithmetic and the site cap; convexity and an
+   * dense entries, radius arithmetic and the site cap; convexity and an
    * orthonormal frame are caller premises, not measured by this operation.
    */
   export type IProps = {

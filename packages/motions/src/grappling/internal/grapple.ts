@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { support } from "../../actions/internal/support";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { grappleArms } from "./grappleArms";
@@ -84,10 +84,10 @@ export namespace grapple {
     initiator: IAutoMovieMotionHumanBody,
     receiver: IAutoMovieMotionHumanBody,
   ): number {
-    const front = (
+    function front(
       role: IAutoMovieMotionHumanGrapple.Role,
       body: IAutoMovieMotionHumanBody,
-    ): number => {
+    ): number {
       const lean: number =
         grappleStances
           .keys(
@@ -104,7 +104,7 @@ export namespace grapple {
         grappleFront.head(body, lean),
         grappleFront.chest(body, lean),
       );
-    };
+    }
     return front("initiator", initiator) + front("receiver", receiver);
   }
 
@@ -136,10 +136,9 @@ export namespace grapple {
     const partnerBody: IAutoMovieMotionHumanBody = context.performer(
       p.partner,
     ).body;
-    const stancesAt = (
-      pitch?: number,
-    ): ReturnType<typeof grappleStances.keys> =>
-      grappleStances.keys(p, duration, context.body, partnerBody, pitch);
+    function stancesAt(pitch?: number): ReturnType<typeof grappleStances.keys> {
+      return grappleStances.keys(p, duration, context.body, partnerBody, pitch);
+    }
     let keys: ReturnType<typeof grappleStances.keys> = stancesAt();
     let supportPlan: IAutoMovieMotionHumanActionPlan = support.plan({
       ...context,

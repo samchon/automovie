@@ -1,6 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanStyle } from "./IAutoMovieMotionHumanStyle";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
 /**
@@ -35,6 +37,23 @@ export interface IAutoMovieMotionHumanPerformer {
    * {@link IAutoMovieProficiency}. A champion is `elite`.
    */
   proficiency: IAutoMovieProficiency;
+
+  /**
+   * Skill for named action families, overriding `proficiency` for those actions
+   * only. A registered row reads its own family's entry. Generic reaction
+   * timing, layers, random streams and every other family keep `proficiency`.
+   * None when absent.
+   */
+  skills?: Readonly<
+    Partial<Record<AutoMovieMotionHumanActionKey, IAutoMovieProficiency>>
+  >;
+
+  /**
+   * The character's persistent movement style
+   * ({@link IAutoMovieMotionHumanStyle}). Give the same style to the same
+   * character in every shot to keep how they move; none when absent.
+   */
+  style?: IAutoMovieMotionHumanStyle;
 
   /**
    * The person's group attributes, each in [0, 1], drawn by an ensemble

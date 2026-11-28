@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
@@ -33,10 +37,11 @@ export function coverBreach(
   p: IAutoMovieMotionHumanCover.IBreach,
 ): IAutoMovieMotionHumanActionPlan {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.door);
-  const find = (id: string): IAutoMovieAffordance | undefined =>
-    reader.prop.affordances?.find(
+  function find(id: string): IAutoMovieAffordance | undefined {
+    return reader.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean => item.id === id,
     );
+  }
   if (reader.prop.hasArticulations !== true || find("push") === undefined)
     throw coverWall.refusal(
       "door",
@@ -44,14 +49,20 @@ export function coverBreach(
       "the door has no hinged leaf with a push handle",
     );
   const world: IAutoMovieRigidTransform = reader.frame(context.start);
-  const opens: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const opens: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    world.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   if (
     AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(context.entry.posture.root, world.position),
+      AutoMovieEngineVector3.subtract(
+        context.entry.posture.root,
+        world.position,
+      ),
       opens,
     ) >= 0
   )
@@ -81,7 +92,9 @@ export function coverBreach(
     to: 1,
     travel: (seconds: number): number =>
       travel *
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, (seconds - at) / SWING))),
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.max(0, Math.min(1, (seconds - at) / SWING)),
+      ),
   };
   return {
     ...struck,

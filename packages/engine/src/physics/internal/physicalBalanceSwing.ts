@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMoviePhysicalRecoveryState,
@@ -7,9 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
+import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "../IAutoMovieEnginePhysicalBalanceTrace";
 import { physicalRecoverySwing } from "./physicalRecoverySwing";
-import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
 import { samplePhysicalRecoveryGoal } from "./samplePhysicalRecoveryGoal";
 
 /*
@@ -89,11 +89,9 @@ export namespace physicalBalanceSwing {
   }
 }
 
-function physicalBalanceSwingImplementation(input: {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
-  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
-}): physicalBalanceSwing.IResult {
+function physicalBalanceSwingImplementation(
+  input: IPhysicalBalanceSwingImplementationInput,
+): physicalBalanceSwing.IResult {
   const { sense } = input;
   const state: IAutoMoviePhysicalRecoveryState = input.state;
   const goals: Record<string, IAutoMovieVector3> = Object.create(null);
@@ -104,9 +102,11 @@ function physicalBalanceSwingImplementation(input: {
     (step: IAutoMovieStepPlanner.IStep): boolean => !state.seating?.[step.bone],
   );
   if (lifted.length === 0) return { state, goals, drives };
-  const paths: { height: number; hang: number }[] = [];
+  const paths: IPhysicalBalanceSwingImplementationPath[] = [];
   for (const swing of lifted) {
-    const limb: AutoMovieEnginePhysicalBalanceTypes.ILimb = sense.limb(swing.bone);
+    const limb: AutoMovieEnginePhysicalBalanceTypes.ILimb = sense.limb(
+      swing.bone,
+    );
 
     // The swinging limb's effective mass at its endpoint: the reaction its
     // path's acceleration asks of the stance (`AutoMovieEnginePhysicalStanceBalance`
@@ -143,11 +143,12 @@ function physicalBalanceSwingImplementation(input: {
     goals[swing.bone] = point;
     paths.push({ height: rise, hang: lowered });
     const position: IAutoMovieVector3 = sense.actual(swing.bone);
-    const force: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.swingForce({
-      mass: carried,
-      gravity: sense.gravity,
-      acceleration: motion.acceleration,
-    });
+    const force: IAutoMovieVector3 =
+      AutoMovieEnginePhysicalStanceSwing.swingForce({
+        mass: carried,
+        gravity: sense.gravity,
+        acceleration: motion.acceleration,
+      });
     drives.push({ bone: swing.bone, point: position, force });
     input.trace?.push({
       kind: "swing",
@@ -170,4 +171,15 @@ function physicalBalanceSwingImplementation(input: {
     drives,
     path: { ...paths[0]!, ...(paths[1] ? { pair: paths[1] } : {}) },
   };
+}
+
+interface IPhysicalBalanceSwingImplementationInput {
+  state: Readonly<IAutoMoviePhysicalRecoveryState>;
+  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
+  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
+}
+
+interface IPhysicalBalanceSwingImplementationPath {
+  height: number;
+  hang: number;
 }

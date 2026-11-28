@@ -6,40 +6,52 @@ import type { IAutoMovieCaptionGraphemeSegmentationIdentity } from "./IAutoMovie
  * verdict.
  */
 export type IAutoMovieCaptionReadabilityOutcome =
-  | {
-      /** Profile-backed evaluation completed. */
-      status: "evaluated";
+  | IAutoMovieCaptionReadabilityOutcome.IEvaluated
+  | IAutoMovieCaptionReadabilityOutcome.INotRun;
 
-      /** Exact production profile id. */
-      profile: string;
+/** Named shapes of `IAutoMovieCaptionReadabilityOutcome`. */
+export namespace IAutoMovieCaptionReadabilityOutcome {
+  /** The success variant of `IAutoMovieCaptionReadabilityOutcome`. */
+  export interface IEvaluated {
+    /** Profile-backed evaluation completed. */
+    success: true;
 
-      /** Complete segmentation identity selected by the production profile. */
-      segmentation: IAutoMovieCaptionGraphemeSegmentationIdentity;
+    /** Exact production profile id. */
+    profile: string;
 
-      /**
-       * Whether every applicable boundary passed; a null preceding gap skips
-       * the minimum-gap check.
-       */
-      passed: boolean;
+    /** Complete segmentation identity selected by the production profile. */
+    segmentation: IAutoMovieCaptionGraphemeSegmentationIdentity;
 
-      /** Stable names of boundaries exceeded by this cue. */
-      breaches: Array<
-        | "graphemes-per-second"
-        | "lines-per-cue"
-        | "graphemes-per-line"
-        | "duration-frames"
-        | "gap-frames"
-      >;
-    }
-  | {
-      /** No production profile judged the measurement. */
-      status: "not-run";
+    /**
+     * Whether every applicable boundary passed; a null preceding gap skips the
+     * minimum-gap check.
+     */
+    passed: boolean;
 
-      /** Requested segmentation identity, or null when no profile was declared. */
-      segmentation: IAutoMovieCaptionGraphemeSegmentationIdentity | null;
+    /** Stable names of boundaries exceeded by this cue. */
+    breaches: Array<
+      | "graphemes-per-second"
+      | "lines-per-cue"
+      | "graphemes-per-line"
+      | "duration-frames"
+      | "gap-frames"
+    >;
+  }
 
-      /** Exact reason a verdict was not computed. */
-      reason:
-        | "caption-readability-profile-not-declared"
-        | "caption-grapheme-segmentation-unsupported";
-    };
+  /**
+   * The `success: false` variant of `IAutoMovieCaptionReadabilityOutcome`: no
+   * verdict was run.
+   */
+  export interface INotRun {
+    /** No production profile judged the measurement. */
+    success: false;
+
+    /** Requested segmentation identity, or null when no profile was declared. */
+    segmentation: IAutoMovieCaptionGraphemeSegmentationIdentity | null;
+
+    /** Exact reason a verdict was not computed. */
+    reason:
+      | "caption-readability-profile-not-declared"
+      | "caption-grapheme-segmentation-unsupported";
+  }
+}

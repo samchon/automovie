@@ -117,9 +117,12 @@ export namespace AutoMovieEngineLoftFrame {
 
     // Identical orientations without turning need no rotation; this keeps
     // horizontal chains bit-for-bit on their axes.
-    const still = (w: readonly [number, number, number] | undefined): boolean =>
-      w !== undefined &&
-      Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) < 1e-12;
+    function still(w: readonly [number, number, number] | undefined): boolean {
+      return (
+        w !== undefined &&
+        Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) < 1e-12
+      );
+    }
     if (
       same(a.u, b.u) &&
       same(a.v, b.v) &&

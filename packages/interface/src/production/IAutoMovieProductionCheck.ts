@@ -66,25 +66,19 @@ export namespace IAutoMovieProductionCheck {
     /** Nonblank unit shared by the observed number and all supplied limits. */
     readonly unit: string;
 
-    /**
-     * Optional finite inclusive lower bound in the observation unit. When both
-     * bounds are present, this cannot exceed the upper bound.
-     */
+    /** Optional inclusive lower bound in the observation unit. */
     readonly minimum?: number;
 
-    /**
-     * Optional finite inclusive upper bound in the observation unit. Supply at
-     * least one of the two limits.
-     */
+    /** Optional inclusive upper bound in the observation unit. */
     readonly maximum?: number;
 
     /**
      * Synchronous or asynchronous callback receiving the production root and
-     * returning the finite observed number. Keep the declared inputs unchanged
-     * during execution.
+     * returning the observed number. Keep the declared inputs unchanged during
+     * execution.
      *
      * The callback is trusted production code and can use the project root. The
-     * checker validates numeric bounds against the returned measurement.
+     * checker compares the returned measurement with the supplied bounds.
      */
     readonly measure: (root: string) => number | Promise<number>;
   }
@@ -164,34 +158,26 @@ export namespace IAutoMovieProductionCheck {
   }
 
   /** Two identifiers used together to select one capture diagnostic observation. */
-  export type ICaptureDiagnostic = {
+  export interface ICaptureDiagnostic {
     /** Diagnostic check name emitted by the inspection owner. */
     readonly check: string;
+
     /**
      * Checker-defined subject identity for that diagnostic within the selected
      * occurrence.
      */
     readonly key: string;
-  };
+  }
 
-  /**
-   * Discriminated capture time selection for exactly one continuous second
-   * value or one frame interval.
-   */
+  /** Capture time selection: one continuous second or one frame interval. */
   export type ICaptureTime = ICaptureSecond | ICaptureFrames;
 
-  /**
-   * Select one finite instant on the capture subject's continuous seconds
-   * clock.
-   */
+  /** Select one instant on the capture subject's continuous seconds clock. */
   export interface ICaptureSecond {
     /** Choose exact equality on the capture subject's continuous clock. */
     readonly type: "second";
 
-    /**
-     * Finite nonnegative subject seconds. An off-grid still can address this
-     * instant.
-     */
+    /** Nonnegative subject seconds. An off-grid still can address this instant. */
     readonly second: number;
 
     /** Leave the output frame start unset for a seconds selection. */
@@ -209,13 +195,10 @@ export namespace IAutoMovieProductionCheck {
      */
     readonly type: "frames";
 
-    /** First required output frame, a nonnegative safe integer. */
+    /** First required output frame, a nonnegative integer. */
     readonly fromFrame: number;
 
-    /**
-     * Exclusive output frame end, a safe integer strictly greater than the
-     * start.
-     */
+    /** Exclusive output frame end, an integer greater than the start. */
     readonly endFrame: number;
 
     /** Leave the continuous seconds field unset for a frame interval. */
@@ -302,20 +285,21 @@ export namespace IAutoMovieProductionCheck {
 
   /** Nonempty half-open interval of output frames for a review criterion. */
   export interface IReviewFrames {
-    /** Nonnegative safe-integer first required output frame, inclusive. */
+    /** Nonnegative first required output frame, inclusive. */
     readonly fromFrame: number;
 
-    /** Safe-integer exclusive end greater than the first required frame. */
+    /** Exclusive end, greater than the first required frame. */
     readonly endFrame: number;
   }
 
   /** Exact edit entry and shot pair for a review tied to a source occurrence. */
-  export type IReviewOccurrence = {
+  export interface IReviewOccurrence {
     /** Zero-based edit entry ordinal the observation must identify. */
     readonly entry: number;
+
     /** Exact shot ID that must match the resolved cut occurrence. */
     readonly shot: string;
-  };
+  }
 
   /**
    * Supported authored criterion union covering scalar measurement and three

@@ -136,5 +136,12 @@ interface EditorialMarkerLayout {
   /*
    * Read the source shot's clock and markers by its id.
    */
-  shotById: ReadonlyMap<string, { shot: EditorialMarkerShot }>;
+  shotById: ReadonlyMap<string, EditorialMarkerLayout.IShotByIdEntry>;
+}
+
+/** Named shapes of `EditorialMarkerLayout`. */
+namespace EditorialMarkerLayout {
+  export interface IShotByIdEntry {
+    shot: EditorialMarkerShot;
+  }
 }

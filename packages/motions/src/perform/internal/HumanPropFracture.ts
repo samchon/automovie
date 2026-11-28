@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineAir,
-  AutoMovieEnginePhysics,
   AutoMovieEngineGravity,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import {
@@ -45,11 +45,7 @@ export function HumanPropFracture<
     kind: "contact",
     source: "impactOutput",
   };
-  const detached: {
-    fragment: string;
-    model: Piece;
-    at: (seconds: number) => IAutoMovieRigidTransform;
-  }[] = split.fragments.map(
+  const detached: IHumanPropFractureDetachedItem<Piece>[] = split.fragments.map(
     ({ id, archetype, velocity }: (typeof split.fragments)[number]) => ({
       fragment: id,
       model: archetype,
@@ -96,9 +92,9 @@ function flight(
       height,
       AutoMovieEnginePhysics.physicalShapeBounds(frame, shape).min.y,
     );
-  if (!(height >= 0 && height < Infinity))
+  if (height < 0 || height === Infinity)
     throw new RangeError(
-      "A departing fragment needs finite colliders on or above the floor at the fracture.",
+      "A departing fragment needs colliders on or above the floor at the fracture.",
     );
 
   const velocity: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -137,4 +133,12 @@ function flight(
         : { ...rest },
     rotation: { ...frame.rotation },
   });
+}
+
+interface IHumanPropFractureDetachedItem<
+  Piece extends IAutoMovieMotionHumanObject.IModel,
+> {
+  fragment: string;
+  model: Piece;
+  at: (seconds: number) => IAutoMovieRigidTransform;
 }

@@ -179,6 +179,23 @@ export function test_engine_space_assert_world_placements(): void {
         },
         "is blocked by",
       ],
+      [
+        {
+          ...empty,
+          blocks: [a],
+          surfaces: [ground],
+          routes: [
+            {
+              ...road,
+              waypoints: [
+                { x: 0, z: 0 },
+                { x: 1, z: 1 },
+              ],
+            },
+          ],
+        },
+        "is blocked by",
+      ],
       [{ ...empty, landmarks: [mark] }, "is unreachable from walkable terrain"],
     ];
   for (const [input, error] of rejected)

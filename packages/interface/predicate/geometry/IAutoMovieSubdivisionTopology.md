@@ -83,3 +83,4 @@ One compressed row per vertex addresses its incident corners, with a final senti
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The corner sequence aligns with the fan-edge walk and closes cyclically only for the interior case.
+

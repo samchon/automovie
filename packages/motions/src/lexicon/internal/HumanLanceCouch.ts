@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -20,20 +24,20 @@ import type {
 
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanLanceCouchCarriage } from "./HumanLanceCouchCarriage";
 import { HumanLanceCouchClear } from "./HumanLanceCouchClear";
+import { HumanLanceCouchData } from "./HumanLanceCouchData";
 import { HumanLanceCouchHanging } from "./HumanLanceCouchHanging";
 import { HumanLanceCouchPick } from "./HumanLanceCouchPick";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanMountedPresentation } from "./HumanMountedPresentation";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { HumanLanceCouchData } from "./HumanLanceCouchData";
 
 /*
  * A lance couched and lowered to a skill-at-arms target from the saddle
@@ -55,7 +59,9 @@ import { HumanLanceCouchData } from "./HumanLanceCouchData";
 export const HumanLanceCouch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLanceCouch> =
   {
     name: "lanceCouch",
-    interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+    interrupts: {
+      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+    },
     plan: planHumanLanceCouch,
   };
 
@@ -113,7 +119,9 @@ function planHumanLanceCouch(
   const arm: HumanLanceCouchCarriage.IArm = {
     upperArm: m.upperArm,
     fore: m.forearm + AutoMovieEngineVector3.length(wrist),
-    line: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.scale(wrist, -1)),
+    line: AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.scale(wrist, -1),
+    ),
   };
 
   // The stations in the seat frame, from the seated root.
@@ -122,7 +130,9 @@ function planHumanLanceCouch(
     context.body,
     local,
   ).get("rightUpperArm")!.worldPosition;
-  const level: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(HumanLanceCouchData.LEVEL);
+  const level: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    HumanLanceCouchData.LEVEL,
+  );
   // The hand the rider enters with, in the seat frame: the carry turns from it as little as it can.
   const holding: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(carrier(context.start).rotation),
@@ -143,8 +153,9 @@ function planHumanLanceCouch(
     seat: seatContact?.frame.translation ?? { x: 0, y: 0, z: 0 },
   };
   // A carriage the arm's own fit holds within the stroke's bound, judged on the seated body in the seat frame.
-  const reaches = (laid: HumanLanceCouchCarriage.ICarriage): number =>
-    StrikingRoll.miss(context, tool, laid.hand, tool.length, local);
+  function reaches(laid: HumanLanceCouchCarriage.ICarriage): number {
+    return StrikingRoll.miss(context, tool, laid.hand, tool.length, local);
+  }
   const carried: HumanLanceCouchCarriage.ICarriage = HumanLanceCouchHanging(
     arm,
     shoulder,
@@ -156,7 +167,7 @@ function planHumanLanceCouch(
   );
 
   // The target's point in the seat frame at an act second.
-  const seen = (t: number): IAutoMovieVector3 => {
+  function seen(t: number): IAutoMovieVector3 {
     const film: number = context.start + t;
     const seat: IAutoMovieRigidTransform = carrier(film);
     return AutoMovieEngineQuaternion.rotateVector(
@@ -166,11 +177,11 @@ function planHumanLanceCouch(
         seat.position,
       ),
     );
-  };
+  }
   const armReach: number = arm.upperArm + arm.fore;
   // A carriage that lays the point on the target at an act second, if any.
-  const at = (t: number): HumanLanceCouchCarriage.ICarriage | undefined =>
-    striking(
+  function at(t: number): HumanLanceCouchCarriage.ICarriage | undefined {
+    return striking(
       arm,
       shoulder,
       tool,
@@ -179,15 +190,21 @@ function planHumanLanceCouch(
       horse,
       reaches,
     );
+  }
 
   // The strike: the first frame at which a carriage lays the point on the target.
   let strike: number | undefined;
   let lowering: HumanLanceCouchCarriage.ICarriage | undefined;
   let nearest: number = Infinity;
   let closest: number = 0;
-  for (let t: number = 0; t <= params.duration; t += HumanLanceCouchData.FRAME) {
+  for (
+    let t: number = 0;
+    t <= params.duration;
+    t += HumanLanceCouchData.FRAME
+  ) {
     const apart: number =
-      AutoMovieEngineVector3.distance(seen(t), shoulder) - (tool.length + armReach);
+      AutoMovieEngineVector3.distance(seen(t), shoulder) -
+      (tool.length + armReach);
     if (apart < nearest) {
       nearest = apart;
       closest = t;
@@ -235,8 +252,11 @@ function planHumanLanceCouch(
   const duration: number = params.duration;
   const shapes: NonNullable<IAutoMovieMotionHumanPropReader["prop"]["shapes"]> =
     support.prop.shapes ?? [];
-  const ease = (t: number, from: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, (t - from) / params.lower)));
+  function ease(t: number, from: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, (t - from) / params.lower)),
+    );
+  }
   const windows: IAutoMovieMotionHumanContactWindow[] = [
     ...StrikingHeld.grips(tool),
     {
@@ -276,8 +296,12 @@ function planHumanLanceCouch(
       const down: number =
         t <= strike ? ease(t, strike - params.lower) : 1 - ease(t, strike);
       const now: IAutoMovieRigidTransform = carrier(film);
-      const toWorld = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(now.position, AutoMovieEngineQuaternion.rotateVector(now.rotation, p));
+      function toWorld(p: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          now.position,
+          AutoMovieEngineQuaternion.rotateVector(now.rotation, p),
+        );
+      }
       const shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
         local,
         HumanMountedFrame.LOCAL,
@@ -286,11 +310,19 @@ function planHumanLanceCouch(
       // Eased between the two carriages in the seat frame, then carried into the world.
       const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
         point: toWorld(
-          AutoMovieEngineVector3.lerp(carried.hand.point, landed.hand.point, down),
+          AutoMovieEngineVector3.lerp(
+            carried.hand.point,
+            landed.hand.point,
+            down,
+          ),
         ),
         rotation: AutoMovieEngineQuaternion.multiply(
           now.rotation,
-          AutoMovieEngineQuaternion.slerp(carried.hand.rotation, landed.hand.rotation, down),
+          AutoMovieEngineQuaternion.slerp(
+            carried.hand.rotation,
+            landed.hand.rotation,
+            down,
+          ),
         ),
       };
       // The lance arm keeps clear of the horse's own body, its shapes carried on its frame at this second, so a couch through the horse refuses naming its part.
@@ -310,7 +342,9 @@ function planHumanLanceCouch(
         rightArm: {
           ...goal(
             frame,
-            toWorld(AutoMovieEngineVector3.lerp(carried.elbow, landed.elbow, down)),
+            toWorld(
+              AutoMovieEngineVector3.lerp(carried.elbow, landed.elbow, down),
+            ),
           ),
           clearExternal: horse,
         },

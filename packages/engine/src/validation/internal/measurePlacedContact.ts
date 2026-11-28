@@ -19,7 +19,8 @@ import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCo
 export function measurePlacedContact(
   props: IAutoMoviePlacedContact.IProps,
 ): IAutoMoviePlacedContact.IResult {
-  if (props.sample === undefined) return { status: "unsupported" };
+  if (props.sample === undefined)
+    return { success: false, type: "unsupported" };
   return props.kind === "support"
     ? measureSupport(props, props.sample)
     : measureGrip(props, props.sample);
@@ -31,24 +32,13 @@ export function measurePlacedContact(
  * its XZ offset with the slip limit, both in metres.
  */
 function measureSupport(
-  props: Extract<IAutoMoviePlacedContact.IProps, { kind: "support" }>,
+  props: IAutoMoviePlacedContact.ISupportProps,
   sample: IAutoMoviePlacedContact.ISupportSample,
 ): IAutoMoviePlacedContact.IResult {
   const { path, maxGap, maxSlip } = props;
-  const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   validateFrame(sample.frame, `${path}.frame`, "support frame", collector);
-  validatePosition(
-    sample.point,
-    `${path}.point`,
-    "observed support point",
-    collector,
-  );
-  validatePosition(
-    sample.anchor,
-    `${path}.anchor`,
-    "support anchor",
-    collector,
-  );
   collector.range(`${path}.maxGap`, maxGap, 0, Infinity, "normal gap limit");
   collector.range(
     `${path}.maxSlip`,
@@ -58,17 +48,20 @@ function measureSupport(
     "tangential slip limit",
   );
   if (collector.items.length !== 0)
-    return { status: "invalid", violations: collector.items };
+    return { success: false, type: "invalid", violations: collector.items };
 
   const local: IAutoMovieVector3 = localPosition(
     sample.point,
     sample.frame.position,
     AutoMovieEngineQuaternion.inverse(sample.frame.rotation),
   );
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(local, sample.anchor);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    local,
+    sample.anchor,
+  );
   const gap: number = delta.y;
   const slip: number = Math.hypot(delta.x, delta.z);
-  if (!Number.isFinite(gap) || !Number.isFinite(slip)) {
+  if (Math.abs(gap) === Infinity || Math.abs(slip) === Infinity) {
     collector.range(
       `${path}.gap`,
       gap,
@@ -83,7 +76,7 @@ function measureSupport(
       Number.MAX_VALUE,
       "tangential support slip in metres",
     );
-    return { status: "invalid", violations: collector.items };
+    return { success: false, type: "invalid", violations: collector.items };
   }
   collector.range(
     `${path}.gap`,
@@ -100,7 +93,7 @@ function measureSupport(
     "tangential support slip in metres",
   );
   return {
-    status: "checked",
+    success: true,
     kind: "support",
     gap,
     slip,
@@ -114,11 +107,12 @@ function measureSupport(
  * with the limits, in metres and radians.
  */
 function measureGrip(
-  props: Extract<IAutoMoviePlacedContact.IProps, { kind: "grip" }>,
+  props: IAutoMoviePlacedContact.IGripProps,
   sample: IAutoMoviePlacedContact.IGripSample,
 ): IAutoMoviePlacedContact.IResult {
   const { path, maxDistance, maxAngle } = props;
-  const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   validateFrame(sample.hand, `${path}.hand`, "grip socket", collector);
   validateFrame(sample.prop, `${path}.prop`, "held prop", collector);
   validateFrame(
@@ -136,7 +130,7 @@ function measureGrip(
   );
   collector.range(`${path}.maxAngle`, maxAngle, 0, Math.PI, "grip angle limit");
   if (collector.items.length !== 0)
-    return { status: "invalid", violations: collector.items };
+    return { success: false, type: "invalid", violations: collector.items };
 
   const inverseHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     sample.hand.rotation,
@@ -150,9 +144,15 @@ function measureGrip(
     inverseHand,
     sample.prop.rotation,
   );
-  const distance: number = AutoMovieEngineVector3.distance(position, sample.expected.position);
-  const angle: number = AutoMovieEngineQuaternion.angle(rotation, sample.expected.rotation);
-  if (!Number.isFinite(distance) || !Number.isFinite(angle)) {
+  const distance: number = AutoMovieEngineVector3.distance(
+    position,
+    sample.expected.position,
+  );
+  const angle: number = AutoMovieEngineQuaternion.angle(
+    rotation,
+    sample.expected.rotation,
+  );
+  if (Math.abs(distance) === Infinity || Math.abs(angle) === Infinity) {
     collector.range(
       `${path}.distance`,
       distance,
@@ -167,7 +167,7 @@ function measureGrip(
       Math.PI,
       "grip angle in radians",
     );
-    return { status: "invalid", violations: collector.items };
+    return { success: false, type: "invalid", violations: collector.items };
   }
   collector.range(
     `${path}.distance`,
@@ -178,7 +178,7 @@ function measureGrip(
   );
   collector.range(`${path}.angle`, angle, 0, maxAngle, "grip angle in radians");
   return {
-    status: "checked",
+    success: true,
     kind: "grip",
     distance,
     angle,
@@ -187,8 +187,7 @@ function measureGrip(
 }
 
 /*
- * Admit a rigid frame's finite position and unit rotation, appending each
- * failure at its field path.
+ * Admit a rigid frame's unit rotation, appending a failure at its field path.
  */
 function validateFrame(
   frame: IAutoMovieRigidTransform,
@@ -196,49 +195,11 @@ function validateFrame(
   label: string,
   collector: AutoMovieEngineViolationCollector,
 ): void {
-  validatePosition(
-    frame.position,
-    `${path}.position`,
-    `${label} position`,
-    collector,
+  collector.unitQuaternion(
+    `${path}.rotation`,
+    frame.rotation,
+    `${label} rotation`,
   );
-  const rotation: IAutoMovieQuaternion = frame.rotation;
-  if (
-    Number.isFinite(rotation.x) &&
-    Number.isFinite(rotation.y) &&
-    Number.isFinite(rotation.z) &&
-    Number.isFinite(rotation.w)
-  )
-    collector.unitQuaternion(`${path}.rotation`, rotation, `${label} rotation`);
-  else
-    collector.push(
-      "range",
-      `${path}.rotation`,
-      `${label} rotation must be a finite unit quaternion`,
-      rotation,
-    );
-}
-
-/*
- * Report an unrepresentable world or local point at its declared input path.
- */
-function validatePosition(
-  point: IAutoMovieVector3,
-  path: string,
-  label: string,
-  collector: AutoMovieEngineViolationCollector,
-): void {
-  if (
-    !Number.isFinite(point.x) ||
-    !Number.isFinite(point.y) ||
-    !Number.isFinite(point.z)
-  )
-    collector.push(
-      "range",
-      path,
-      `${label} must have finite components`,
-      point,
-    );
 }
 
 /*

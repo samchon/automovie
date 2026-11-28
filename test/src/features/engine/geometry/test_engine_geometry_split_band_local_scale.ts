@@ -3,6 +3,7 @@ import type {
   IAutoMovieBlendColumn,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -28,9 +29,9 @@ const ETA: number = 1 / 128;
 const TOLERANCE: number = 2e-11;
 
 /**
- * `AutoMovieEngineConstructionSplitBand.strip` publishes a regular analytic ribbon
- * whose Gaussian-rounded local scale stays above one cap, by one certified
- * uniform attenuation, and keeps an original backward zero.
+ * `AutoMovieEngineConstructionSplitBand.strip` publishes a regular analytic
+ * ribbon whose Gaussian-rounded local scale stays above one cap, by one
+ * certified uniform attenuation, and keeps an original backward zero.
  *
  * Fixture: a unit circle of 192 cardinal columns in the plane y = 0 onto a unit
  * cylinder (station 1, length 1); the host's station jet is [0, L, 0], and on
@@ -74,18 +75,19 @@ export function test_engine_geometry_split_band_local_scale(): void {
   const bend: number = 4 * Math.exp(ETA);
   const zero: [number, number, number] = [0, 0, 0];
   const antipode: number = COUNT / 2;
-  const close = (
+  function close(
     label: string,
     actual: readonly number[],
     expected: readonly number[],
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       label,
       actual.length === expected.length &&
         actual.every((value: number, i: number): boolean =>
           nclose(value, expected[i]!, TOLERANCE),
         ),
     );
+  }
   const loop: [number, number, number][] = Array.from(
     { length: COUNT },
     (_: unknown, k: number): [number, number, number] => [
@@ -94,7 +96,9 @@ export function test_engine_geometry_split_band_local_scale(): void {
       Math.sin((2 * Math.PI * k) / COUNT),
     ],
   );
-  const far = (k: number): number[] => [loop[k]![0], 1, loop[k]![2]];
+  function far(k: number): number[] {
+    return [loop[k]![0], 1, loop[k]![2]];
+  }
   const cylinder: IAutoMovieSolidSurface = {
     name: "analytic-minorant-child",
     orientation: 1,
@@ -116,45 +120,46 @@ export function test_engine_geometry_split_band_local_scale(): void {
       first: [0, k === hole ? 0 : length, 0],
       second: [0, curved && k === 0 ? -bend * length * length : 0, 0],
     });
-  const strip = (
+  function strip(
     name: string,
     host: Near,
   ): {
-    result: IAutoMovieConstructionSplitBand.IStrip | string;
+    result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip>;
     prepared: Prepared;
     passes: Pass[];
     certificates: Minorant[];
     refusals: number;
-  } => {
+  } {
     const events: Event[] = [];
-    const result: IAutoMovieConstructionSplitBand.IStrip | string = Band.strip(
-      name,
-      loop,
-      host,
-      [1, 0, 0],
-      { surface: cylinder, station: 1, into: 1 },
-      undefined,
-      "angle",
-      "column",
-      [],
-      (event: Event): void => {
-        if (event.kind !== "minorant" || event.result.kind !== "accepted") {
-          events.push(event);
-          return;
-        }
-        events.push({
-          kind: "minorant",
-          result: {
-            ...event.result,
-            field: [...event.result.field],
-            limitingIndices: [...event.result.limitingIndices],
-          },
-        });
-        // 4. The handed-out certificate is the caller's to spoil.
-        event.result.field.fill(NaN);
-        event.result.limitingIndices.push(-1);
-      },
-    );
+    const result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> =
+      Band.strip(
+        name,
+        loop,
+        (k, length) => ({ success: true, value: host(k, length) }),
+        [1, 0, 0],
+        { surface: cylinder, station: 1, into: 1 },
+        undefined,
+        "angle",
+        "column",
+        [],
+        (event: Event): void => {
+          if (event.kind !== "minorant" || !event.result.success) {
+            events.push(event);
+            return;
+          }
+          events.push({
+            kind: "minorant",
+            result: {
+              ...event.result,
+              field: [...event.result.field],
+              limitingIndices: [...event.result.limitingIndices],
+            },
+          });
+          // 4. The handed-out certificate is the caller's to spoil.
+          event.result.field.fill(-1);
+          event.result.limitingIndices.push(-1);
+        },
+      );
     const prepared: Prepared | undefined = events.find(
       (e: Event): e is Prepared => e.kind === "prepared",
     );
@@ -169,17 +174,13 @@ export function test_engine_geometry_split_band_local_scale(): void {
       refusals: events.filter((e: Event): boolean => e.kind === "refusal")
         .length,
     };
-  };
-  const excess = (passes: Pass[]): number => {
+  }
+  function excess(passes: Pass[]): number {
     const last: Pass = passes.at(-1)!;
     const own: IAutoMovieConstructionSplitBandTrace.Target = last.own[0]!;
     return own.kind === "finite" ? last.smooth[0]! - own.value : NaN;
-  };
-  const exhausted = (
-    label: string,
-    passes: Pass[],
-    hole: number | null,
-  ): void => {
+  }
+  function exhausted(label: string, passes: Pass[], hole: number | null): void {
     TestValidator.equals(`${label} passes`, passes.length, 64);
     TestValidator.predicate(`${label} excess`, excess(passes) > 9e-6);
     passes.forEach((pass: Pass, index: number): void => {
@@ -217,7 +218,7 @@ export function test_engine_geometry_split_band_local_scale(): void {
           pass.field.every((v: number): boolean => v > 0 && v <= 1),
       );
     });
-  };
+  }
 
   // 1.
   for (const curved of [true, false]) {
@@ -259,9 +260,8 @@ export function test_engine_geometry_split_band_local_scale(): void {
         );
       },
     );
-    if (typeof run.result === "string")
-      throw new Error(`${label}: ${run.result}`);
-    const made: IAutoMovieConstructionSplitBand.IStrip = run.result;
+    if (!run.result.success) throw new Error(`${label}: ${run.result.reason}`);
+    const made: IAutoMovieConstructionSplitBand.IStrip = run.result.value;
     TestValidator.equals(`${label} backward`, made.scale.backward, []);
     close(`${label} length`, [made.length], [1]);
     if (!curved) {
@@ -313,7 +313,7 @@ export function test_engine_geometry_split_band_local_scale(): void {
       factors,
       last.field.map((v: number): number => alpha * v),
     );
-    if (certificate.kind !== "accepted")
+    if (!certificate.success)
       throw new Error(`curved certificate ${certificate.stage}`);
     close("curved certificate alpha", [certificate.alpha], [alpha]);
     close("curved certificate field", certificate.field, factors);
@@ -413,26 +413,30 @@ export function test_engine_geometry_split_band_local_scale(): void {
   );
   exhausted("zero", hole.passes, antipode);
   TestValidator.equals("zero certificates", hole.certificates.length, 1);
-  if (typeof hole.result === "string")
-    throw new Error(`backward zero refused: ${hole.result}`);
+  if (!hole.result.success)
+    throw new Error(`backward zero refused: ${hole.result.reason}`);
+  const stripWithHole = hole.result.value;
   const certificate: Minorant["result"] = hole.certificates[0]!.result;
-  if (certificate.kind !== "accepted")
+  if (!certificate.success)
     throw new Error(`zero certificate ${certificate.stage}`);
   TestValidator.predicate(
     "zero certificate",
     certificate.field.length === COUNT &&
       certificate.field.every((v: number): boolean => v > 0 && v <= 1),
   );
-  TestValidator.equals("zero backward kept", hole.result.scale.backward, [
+  TestValidator.equals("zero backward kept", stripWithHole.scale.backward, [
     antipode,
   ]);
   const phase: number = (2 * Math.PI * antipode) / COUNT;
-  const start: IAutoMovieSolidSurface.IJet = hole.result.surface.jet(0, phase);
-  const end: IAutoMovieSolidSurface.IJet = hole.result.surface.jet(
-    hole.result.length,
+  const start: IAutoMovieSolidSurface.IJet = stripWithHole.surface.jet(
+    0,
     phase,
   );
-  close("zero length", [hole.result.length], [1]);
+  const end: IAutoMovieSolidSurface.IJet = stripWithHole.surface.jet(
+    stripWithHole.length,
+    phase,
+  );
+  close("zero length", [stripWithHole.length], [1]);
   close(
     "zero rail",
     [...start.p, ...start.u, ...start.uu, ...end.p, ...end.uu, ...end.u],

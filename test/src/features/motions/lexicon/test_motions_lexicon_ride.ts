@@ -1,8 +1,8 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineTransform,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
@@ -12,17 +12,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  humanRidePosting
-} from "../../../../../packages/motions/src/lexicon/internal/humanRidePosting";
-import {
-  humanRideWindows
-} from "../../../../../packages/motions/src/lexicon/internal/humanRideWindows";
-import {
-  placeRideFeet
-} from "../../../../../packages/motions/src/lexicon/internal/placeRideFeet";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanRidePosting } from "../../../../../packages/motions/src/lexicon/internal/humanRidePosting";
+import { humanRideWindows } from "../../../../../packages/motions/src/lexicon/internal/humanRideWindows";
+import { placeRideFeet } from "../../../../../packages/motions/src/lexicon/internal/placeRideFeet";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -43,9 +37,9 @@ import { throwsError } from "../../internal/throwsError";
  * 3. A seated ride on a horse plants the left foot on its stirrup point and the
  *    right on the horse, the seat bearing throughout; rising, the seat is left
  *    to the stirrups; a foot placed on its rest plants from `take`.
- * 4. A declared mount stirrup carries the displayed ankle, its ball and the
- *    knee pole through a translating and turning site. A pedal or a support
- *    without the exact named ball plant keeps the ordinary ride path.
+ * 4. A declared mount stirrup carries the displayed ankle, its ball and the knee
+ *    pole through a translating and turning site. A pedal or a support without
+ *    the exact named ball plant keeps the ordinary ride path.
  * 5. A newly acquired foot drops the entry fit and plants on its moving tread.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines rising trot, exact support-window authority and animation of acquired stirrups and seat rest.
@@ -86,8 +80,8 @@ export function test_motions_lexicon_ride(): void {
   );
 
   // 3. The windows.
-  const windows = (rising: boolean): IAutoMovieMotionHumanContactWindow[] =>
-    humanRideWindows({
+  function windows(rising: boolean): IAutoMovieMotionHumanContactWindow[] {
+    return humanRideWindows({
       on: "horse",
       seconds: 4,
       kept: [],
@@ -96,6 +90,7 @@ export function test_motions_lexicon_ride(): void {
       take: 0.6,
       rising,
     });
+  }
   const seated: IAutoMovieMotionHumanContactWindow[] = windows(false);
   const stirrup: IAutoMovieMotionHumanContactWindow["support"] =
     seated[1]!.support;
@@ -158,7 +153,12 @@ export function test_motions_lexicon_ride(): void {
         frame: start,
         points: { [id]: { point: start.position, normal: up } },
         affordances: [
-          { id, kind: "stirrup", frame: AutoMovieEngineTransform.identity(), extent: null },
+          {
+            id,
+            kind: "stirrup",
+            frame: AutoMovieEngineTransform.identity(),
+            extent: null,
+          },
         ],
       },
       frame: () => start,
@@ -174,14 +174,20 @@ export function test_motions_lexicon_ride(): void {
   const roundoff: number = 32 * Number.EPSILON * 10;
   TestValidator.predicate(
     "a named stirrup retains the displayed ankle, ball, knee pole and branch",
-    AutoMovieEngineVector3.distance(kept.at(3).point, probe.foot.ankle) < roundoff &&
-      AutoMovieEngineVector3.distance(read.point, { x: 4, y: 6, z: 7 }) < roundoff &&
-      AutoMovieEngineVector3.distance(read.bend, { x: 5, y: 7, z: 8 }) < roundoff &&
-      AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(read.rotation!, forward), {
-        x: 1,
-        y: 0,
-        z: 0,
-      }) < roundoff &&
+    AutoMovieEngineVector3.distance(kept.at(3).point, probe.foot.ankle) <
+      roundoff &&
+      AutoMovieEngineVector3.distance(read.point, { x: 4, y: 6, z: 7 }) <
+        roundoff &&
+      AutoMovieEngineVector3.distance(read.bend, { x: 5, y: 7, z: 8 }) <
+        roundoff &&
+      AutoMovieEngineVector3.distance(
+        AutoMovieEngineQuaternion.rotateVector(read.rotation!, forward),
+        {
+          x: 1,
+          y: 0,
+          z: 0,
+        },
+      ) < roundoff &&
       AutoMovieEngineVector3.distance(
         AutoMovieEngineVector3.add(
           read.point,
@@ -205,7 +211,12 @@ export function test_motions_lexicon_ride(): void {
           prop: {
             ...probe.support.prop,
             affordances: [
-              { id, kind: "pedal", frame: AutoMovieEngineTransform.identity(), extent: null },
+              {
+                id,
+                kind: "pedal",
+                frame: AutoMovieEngineTransform.identity(),
+                extent: null,
+              },
             ],
           },
         },
@@ -235,11 +246,14 @@ function testFootAcquisition(): void {
   };
   const rotation: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 30);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const foot: placeRideFeet.IRideFoot = {
     side: "left",
     id: "tread",
@@ -270,7 +284,10 @@ function testFootAcquisition(): void {
       AutoMovieEngineVector3.distance(
         AutoMovieEngineVector3.add(
           middle.point,
-          AutoMovieEngineQuaternion.rotateVector(middle.rotation!, foot.contact),
+          AutoMovieEngineQuaternion.rotateVector(
+            middle.rotation!,
+            foot.contact,
+          ),
         ),
         { x: 0.1, y: 0.15, z: 0.15 },
       ) < 1e-12,
@@ -301,20 +318,22 @@ function testFootAcquisition(): void {
   ];
   for (const [index, second] of seconds.entries()) {
     const goal: IAutoMovieHumanLimbGoal = acquired[index]!;
-    const contact: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeFaceContact> =
-      AutoMovieEnginePhysics.physicalShapeFaceContact(
-        { position: goal.point, rotation: goal.rotation! },
-        sole,
-        { position: foot.at(second).point, rotation },
-        outline,
-      );
+    const contact: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalShapeFaceContact
+    > = AutoMovieEnginePhysics.physicalShapeFaceContact(
+      { position: goal.point, rotation: goal.rotation! },
+      sole,
+      { position: foot.at(second).point, rotation },
+      outline,
+    );
     TestValidator.predicate(
       `the fresh goal places a supported sole at ${second}s`,
       goal.seed === undefined &&
         goal.planted === true &&
         contact !== undefined &&
         nclose(contact.clearance, 0, 1e-12) &&
-        AutoMovieEngineVector3.distance(contact.point, { x: 0, y: 0, z: 0 }) < 1e-12,
+        AutoMovieEngineVector3.distance(contact.point, { x: 0, y: 0, z: 0 }) <
+          1e-12,
     );
   }
 }

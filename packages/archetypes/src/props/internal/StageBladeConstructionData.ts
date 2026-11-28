@@ -1,15 +1,14 @@
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageBladeProp } from "../AutoMovieArchetypeStageBladeProp";
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
 
 export namespace StageBladeConstructionData {
   /*
    * Overall display length is measured along the prop's long axis.
    */
-  export const UNITS: Readonly<Record<AutoMovieArchetypeStageBladeProp.Dimension, "m">> = {
+  export const UNITS: Readonly<
+    Record<AutoMovieArchetypeStageBladeProp.Dimension, "m">
+  > = {
     length: "m",
   };
 

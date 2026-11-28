@@ -28,7 +28,7 @@ import { physicalMovingPair } from "../../internal/physicalMovingPair";
  */
 export async function test_engine_physics_physical_release_on_contact(): Promise<void> {
   // 1. A hit and a miss.
-  const owner = async (miss: boolean): Promise<string> => {
+  async function owner(miss: boolean): Promise<string> {
     const receiving: IAutoMoviePhysicalSimulationInput.IBody =
       physicalMovingPair(0.5);
     for (const [step, target] of receiving.targets.entries())
@@ -57,7 +57,7 @@ export async function test_engine_physics_physical_release_on_contact(): Promise
     scene.substeps = 8;
     const run: IAutoMoviePhysicalSimulation = await Simulation.compute(scene);
     return run.cache.ownershipAt(receiving.id, "root", 0.5);
-  };
+  }
   TestValidator.equals(
     "only positive contact releases",
     [await owner(false), await owner(true)],

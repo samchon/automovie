@@ -1,4 +1,8 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineVector3, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineValidation,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -6,22 +10,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeArticulationState } from "./internal/ArchetypeArticulationState";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
+import { ArchetypeArticulationState } from "./internal/ArchetypeArticulationState";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.
  *
  * The model declares attached parts, carriers and linked travel. Each kind
- * moves about or along the specified axis of its own
- * rest frame, as `AutoMovieAffordanceKind` states: a `hinge`, `knob`, `crank`
- * and `wheel` turn about `+Y`, a `slider` runs along `+X`, a `button`, a
- * `pedal` and a `trigger` go in along `-Y`. A carried affordance takes its
- * carrier's motion after its own, up the chain of `rides`, so a door's lever
- * turns on the leaf and swings with it. An articulation's own frame moves with
- * its own travel, so a drawer's grip is where the hand holds it at every
- * travel.
+ * moves about or along the specified axis of its own rest frame, as
+ * `AutoMovieAffordanceKind` states: a `hinge`, `knob`, `crank` and `wheel` turn
+ * about `+Y`, a `slider` runs along `+X`, a `button`, a `pedal` and a `trigger`
+ * go in along `-Y`. A carried affordance takes its carrier's motion after its
+ * own, up the chain of `rides`, so a door's lever turns on the leaf and swings
+ * with it. An articulation's own frame moves with its own travel, so a drawer's
+ * grip is where the hand holds it at every travel.
  *
  * A follower's travel is set by its leader's (`follows`), resolved before any
  * motion. A state names independent leaders, or explicitly reversible followers
@@ -71,10 +74,7 @@ export namespace AutoMovieArchetypeArticulation {
    *   kind runs from 0 to `travel`, and one without `travel` does not move
    *   forward.
    */
-  export function range(affordance: IAutoMovieAffordance): {
-    minimum: number | null;
-    maximum: number | null;
-  } {
+  export function range(affordance: IAutoMovieAffordance): IRangeResult {
     return AutoMovieEngineValidation.affordanceTravelRange(affordance);
   }
 
@@ -91,16 +91,18 @@ export namespace AutoMovieArchetypeArticulation {
     affordance: IAutoMovieAffordance,
     travel: number,
   ): AutoMovieArchetypeFrame.IMotion {
-    const shift = (
+    function shift(
       axis: "x" | "y",
       sign: number,
-    ): AutoMovieArchetypeFrame.IMotion => ({
-      rotation: { ...AutoMovieArchetypeFrame.STILL.rotation },
-      translation: AutoMovieEngineVector3.scale(
-        AutoMovieArchetypeFrame.axis(affordance.frame, axis),
-        sign * travel,
-      ),
-    });
+    ): AutoMovieArchetypeFrame.IMotion {
+      return {
+        rotation: { ...AutoMovieArchetypeFrame.STILL.rotation },
+        translation: AutoMovieEngineVector3.scale(
+          AutoMovieArchetypeFrame.axis(affordance.frame, axis),
+          sign * travel,
+        ),
+      };
+    }
     const kind: IAutoMovieAffordance["kind"] = affordance.kind;
     if (TURNING.has(kind))
       return AutoMovieArchetypeFrame.turn(
@@ -124,12 +126,11 @@ export namespace AutoMovieArchetypeArticulation {
    *   listed stays at rest.
    * @returns Posed parts and affordances with every articulation's travel.
    *   Unmoved parts keep their existing records.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown articulation, a
-   *   non-finite or out-of-range travel, an unmarked follower input, a
-   *   non-invertible reverse input, duplicate inputs for one coupled degree of
-   *   freedom, an unresolved or cyclic follows chain, or a followed travel
-   *   outside its range. Model admission owns the separate acyclic rides
-   *   graph.
+   * @throws {AutoMovieArchetypeRefusal} For an unknown articulation, an
+   *   out-of-range travel, an unmarked follower input, a non-invertible reverse
+   *   input, duplicate inputs for one coupled degree of freedom, an unresolved
+   *   or cyclic follows chain, or a followed travel outside its range. Model
+   *   admission owns the separate acyclic rides graph.
    */
   export function pose(
     archetype: string,
@@ -191,9 +192,9 @@ export namespace AutoMovieArchetypeArticulation {
    * Prepares a rest model to evaluate independent travel states and contacts.
    *
    * Keep the indexed rest records fixed during reuse. Each submitted state
-   * resolves its coupled travels and sets an absent independent drive to
-   * rest. Within that state, contact reads share the internal motion plan and
-   * return caller-owned motion or frame records.
+   * resolves its coupled travels and sets an absent independent drive to rest.
+   * Within that state, contact reads share the internal motion plan and return
+   * caller-owned motion or frame records.
    *
    * @param archetype Name used in structured refusals.
    * @param rest The admitted rest parts and affordances.
@@ -216,12 +217,12 @@ export namespace AutoMovieArchetypeArticulation {
       }
     }
     return (state: ReadonlyMap<string, number>): IProjection => {
-      const outside = (
+      function outside(
         affordance: IAutoMovieAffordance,
         travel: number,
         reason: string,
         fix: string,
-      ): AutoMovieArchetypeRefusal => {
+      ): AutoMovieArchetypeRefusal {
         const { minimum, maximum } = range(affordance);
         return new AutoMovieArchetypeRefusal({
           kind: "articulation",
@@ -237,17 +238,17 @@ export namespace AutoMovieArchetypeArticulation {
           reason,
           fix,
         });
-      };
-      const within = (
+      }
+      function within(
         affordance: IAutoMovieAffordance,
         travel: number,
-      ): boolean => {
+      ): boolean {
         const { minimum, maximum } = range(affordance);
         return (
           (minimum === null || travel >= minimum) &&
           (maximum === null || travel <= maximum)
         );
-      };
+      }
 
       // Normalize reversible inputs before resolving any dependent travel.
       const inputs: Map<string, number> = ArchetypeArticulationState(
@@ -260,7 +261,7 @@ export namespace AutoMovieArchetypeArticulation {
       // Every articulation's travel: a leader's as set, a follower's by its rule from its leader's.
       const travels: Map<string, number> = new Map();
       const visiting: Set<string> = new Set();
-      const travelOf = (a: IAutoMovieAffordance): number => {
+      function travelOf(a: IAutoMovieAffordance): number {
         const known: number | undefined = travels.get(a.id);
         if (known !== undefined) return known;
         if (a.follows === undefined) {
@@ -294,7 +295,8 @@ export namespace AutoMovieArchetypeArticulation {
         visiting.add(a.id);
         const lead: number = travelOf(leader);
         visiting.delete(a.id);
-        const followed: number = AutoMovieEngineValidation.affordanceFollowedTravel(a.follows, lead);
+        const followed: number =
+          AutoMovieEngineValidation.affordanceFollowedTravel(a.follows, lead);
         if (!within(a, followed))
           throw outside(
             a,
@@ -304,16 +306,15 @@ export namespace AutoMovieArchetypeArticulation {
           );
         travels.set(a.id, followed);
         return followed;
-      };
+      }
       for (const a of rest.affordances) if (KINDS.has(a.kind)) travelOf(a);
 
       // Each affordance's motion: its carrier's motion after its own.
       const memo: Map<string, AutoMovieArchetypeFrame.IMotion> = new Map();
-      const own = (a: IAutoMovieAffordance): AutoMovieArchetypeFrame.IMotion =>
-        motion(a, travels.get(a.id) ?? 0);
-      const total = (
-        a: IAutoMovieAffordance,
-      ): AutoMovieArchetypeFrame.IMotion => {
+      function own(a: IAutoMovieAffordance): AutoMovieArchetypeFrame.IMotion {
+        return motion(a, travels.get(a.id) ?? 0);
+      }
+      function total(a: IAutoMovieAffordance): AutoMovieArchetypeFrame.IMotion {
         const known: AutoMovieArchetypeFrame.IMotion | undefined = memo.get(
           a.id,
         );
@@ -322,10 +323,10 @@ export namespace AutoMovieArchetypeArticulation {
           AutoMovieArchetypeFrame.chain(carried(a), own(a));
         memo.set(a.id, result);
         return result;
-      };
-      const carried = (
+      }
+      function carried(
         a: IAutoMovieAffordance,
-      ): AutoMovieArchetypeFrame.IMotion => {
+      ): AutoMovieArchetypeFrame.IMotion {
         // A non-driving site follows the same motion as the part carrying it.
         if (a.materialPart !== undefined && !KINDS.has(a.kind)) {
           const owner: IAutoMovieAffordance | undefined = partOwners.get(
@@ -351,11 +352,12 @@ export namespace AutoMovieArchetypeArticulation {
           rotation: AutoMovieArchetypeFrame.STILL.rotation,
           translation: AutoMovieEngineVector3.subtract(turned, at),
         });
-      };
+      }
       return {
         travels,
-        motion: (contact: IAutoMovieAffordance): AutoMovieArchetypeFrame.IMotion =>
-          copyMotion(total(contact)),
+        motion: (
+          contact: IAutoMovieAffordance,
+        ): AutoMovieArchetypeFrame.IMotion => copyMotion(total(contact)),
         frame: (id: string): IAutoMovieTransform | undefined => {
           const contact: IAutoMovieAffordance | undefined = byId.get(id);
           return contact === undefined
@@ -364,6 +366,12 @@ export namespace AutoMovieArchetypeArticulation {
         },
       };
     };
+  }
+
+  /** The result of `range`. */
+  export interface IRangeResult {
+    minimum: number | null;
+    maximum: number | null;
   }
 }
 

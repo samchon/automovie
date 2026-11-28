@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
-import type { HumanSegmentPose } from "./HumanSegmentPose";
+import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
 import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { readHumanSegmentLeaf } from "./readHumanSegmentLeaf";
 
@@ -40,7 +40,7 @@ import { readHumanSegmentLeaf } from "./readHumanSegmentLeaf";
 export function readHumanSegmentAnchors(
   segment: readHumanSegmentAnchors.IAnchored,
   t: number,
-): HumanSegmentPose.IFits | undefined {
+): HumanSegmentPoseSeeds.IFits | undefined {
   const anchors: readonly IAutoMovieMotionHumanSegment.IAnchorFits[] =
     segment.prepared?.anchors ?? [];
   if (anchors.length === 0) return undefined;
@@ -67,7 +67,7 @@ export function readHumanSegmentAnchors(
   const near: IAutoMovieMotionHumanSegment.IAnchorFits =
     share < 0.5 ? from : to;
   const far: IAutoMovieMotionHumanSegment.IAnchorFits = share < 0.5 ? to : from;
-  const out: HumanSegmentPose.IFits = new Map();
+  const out: HumanSegmentPoseSeeds.IFits = new Map();
   for (const name of new Set<string>([...from.keys(), ...to.keys()])) {
     const a: IAutoMovieSwivelSeed | null | undefined = from.get(name);
     const b: IAutoMovieSwivelSeed | null | undefined = to.get(name);
@@ -82,11 +82,13 @@ export function readHumanSegmentAnchors(
     // 1985, J Neurosci 5:1688, `HumanMinimumJerkSpline`): a quintic between
     // each two anchors whose position, velocity and acceleration carry
     // across each anchor, so an anchor second shows its interval's limit.
-    const on = (i: number): IAutoMovieSwivelSeed | undefined => {
+    // Bound after narrowing: the hoisted `on` below reads it.
+    const branch: IAutoMovieSwivelSeed["branch"] = a.branch;
+    function on(i: number): IAutoMovieSwivelSeed | undefined {
       const seed: IAutoMovieSwivelSeed | null | undefined =
         anchors[i]!.get(name);
-      return seed && seed.branch === a.branch ? seed : undefined;
-    };
+      return seed && seed.branch === branch ? seed : undefined;
+    }
     let first: number = lower;
     while (first > 0 && on(first - 1) !== undefined) --first;
     let end: number = lower + 1;

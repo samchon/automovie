@@ -1,26 +1,24 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquineBank } from "../AutoMovieArchetypeEquineBank";
 import { AutoMovieArchetypeEquineScramble } from "../AutoMovieArchetypeEquineScramble";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
 import { EquineEdge } from "./EquineEdge";
 import { EquineJump } from "./EquineJump";
 import { EquineLateral } from "./EquineLateral";
-import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * Admission and sample goals for individually authored equine footwork.
@@ -276,21 +274,17 @@ export namespace EquineFootwork {
           if (
             leg.reverse ||
             index !== course.legs.length - 1 ||
-            !(
-              advance > 0 &&
-              from >= first &&
-              contact > from &&
-              end > contact
-            ) ||
+            advance <= 0 ||
+            from < first ||
+            contact <= from ||
+            end <= contact ||
             plan.at(end).speed !== 0 ||
-            !(
-              plan.at(from).speed > plan.at(contact).speed &&
-              plan.at(contact).speed > 0
-            )
+            plan.at(from).speed <= plan.at(contact).speed ||
+            plan.at(contact).speed <= 0
           )
             refuse(
               index,
-              "A slide needs a finite entry and positive stance advance inside a terminal deceleration to rest",
+              "A slide needs an entry and positive stance advance inside a terminal deceleration to rest",
             );
           slide = { from, contact, advance };
           break;
@@ -333,7 +327,7 @@ export namespace EquineFootwork {
         value: null,
         feasible: null,
         reason,
-        fix: "Choose a matching route and finite film-animation parameters.",
+        fix: "Choose a matching route and film-animation parameters.",
       });
     }
   }
@@ -370,7 +364,9 @@ export namespace EquineFootwork {
     const amount: number =
       second >= slide.contact
         ? 1
-        : AutoMovieEngineMotionSampling.minimumJerk((second - slide.from) / (slide.contact - slide.from)).s;
+        : AutoMovieEngineMotionSampling.minimumJerk(
+            (second - slide.from) / (slide.contact - slide.from),
+          ).s;
     return {
       ...goal,
       ...(goal.x === undefined

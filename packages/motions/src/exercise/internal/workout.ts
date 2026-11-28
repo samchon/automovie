@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
@@ -21,12 +24,12 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
+import { motionManner } from "../../compose/internal/motionManner";
 import { floorEntry } from "../../floor/internal/floorEntry";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -34,7 +37,6 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { ExerciseKey } from "./ExerciseKey";
 import { WorkoutBodyweight } from "../workout/WorkoutBodyweight";
 import { WorkoutDance } from "../workout/WorkoutDance";
 import { WorkoutEquipment } from "../workout/WorkoutEquipment";
@@ -48,14 +50,15 @@ import { WorkoutPlace } from "../workout/WorkoutPlace";
 import { WorkoutPoses } from "../workout/WorkoutPoses";
 import { WorkoutStanding } from "../workout/WorkoutStanding";
 import { WorkoutSupport } from "../workout/WorkoutSupport";
-import { hangRings } from "./hangRings";
-import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { workoutContacts } from "../workout/workoutContacts";
 import { workoutFloorClearance } from "../workout/workoutFloorClearance";
 import { workoutFloorStance } from "../workout/workoutFloorStance";
 import { workoutLaidHands } from "../workout/workoutLaidHands";
 import { workoutSpans } from "../workout/workoutSpans";
 import { workoutWallSit } from "../workout/workoutWallSit";
+import { ExerciseKey } from "./ExerciseKey";
+import { hangRings } from "./hangRings";
+import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,
@@ -227,12 +230,22 @@ export namespace workout {
 
     // How far the supported posture at the far end of each way down or up
     // sinks itself, by span, read once.
-    const pin = (
+    function pin(
       key: IAutoMovieMotionHumanExerciseKey.IKey,
       read: ReturnType<typeof prepareHumanPoseResolution>,
       project: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture =>
-      ExerciseKey.pinned(body, key, yaw, kind.pin, at, pins, read, project);
+    ): IAutoMovieMotionHumanPosture {
+      return ExerciseKey.pinned(
+        body,
+        key,
+        yaw,
+        kind.pin,
+        at,
+        pins,
+        read,
+        project,
+      );
+    }
     const far: Map<IAutoMovieMotionHumanExerciseKey.IKey, number> = new Map();
     if (kind.anchor !== "stance" && kind.base !== "hanging") {
       const read: ReturnType<typeof prepareHumanPoseResolution> =
@@ -330,13 +343,13 @@ export namespace workout {
     const workAt: number = clock.at(work);
     const from: number = heldFloorStance ? 0 : workAt / duration;
     const to: number = stay ? 1 : clock.at("release") / duration;
-    const present = (seconds: number): number => {
+    function present(seconds: number): number {
       if (heldFloorStance)
         return stay ? 1 : 1 - clock.progress("release", "relax", seconds);
       return stay
         ? clock.progress("enter", work, seconds)
         : clock.envelope(["enter", work], ["release", "relax"], seconds);
-    };
+    }
     const workoutPosture: IAutoMovieMotionHumanPrimitive["write"] = (
       _base,
       seconds,
@@ -352,7 +365,9 @@ export namespace workout {
             entered,
             workAt,
             (seconds: number): number =>
-              AutoMovieEngineMotionSampling.minimumJerkShare(clock.progress("enter", work, seconds)),
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                clock.progress("enter", work, seconds),
+              ),
             workoutPosture,
             entered,
           );
@@ -446,12 +461,11 @@ export namespace workout {
           clock,
         }),
       );
-    const posed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
-        clock,
-        primitives,
-      });
+    const posed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
+      clock,
+      primitives,
+    });
     const composed: IAutoMovieMotionHumanActionPlan =
       load === null
         ? posed

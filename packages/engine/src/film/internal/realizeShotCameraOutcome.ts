@@ -25,7 +25,10 @@ import { resolveCameraAt } from "./resolveCameraAt";
  */
 export function realizeShotCameraOutcome(
   input: realizeShotCameraOutcome.IInput,
-  reader: Pick<IAutoMovieShotContractSubjectReader, "placementAt" | "subjectBox">,
+  reader: Pick<
+    IAutoMovieShotContractSubjectReader,
+    "placementAt" | "subjectBox"
+  >,
   time: number,
 ): realizeShotCameraOutcome.IOutcome {
   const required: readonly string[] = input.requiredSubjects;
@@ -40,14 +43,11 @@ export function realizeShotCameraOutcome(
       depthPrecision: evaluateCameraDepthPrecision({
         camera: input.camera,
         time,
-        near: Number.NaN,
-        far: Number.NaN,
-        requiredNear: Number.NaN,
-        requiredFar: Number.NaN,
-        constraint: {
-          minimumDepthBits: Number.NaN,
-          maximumStepMeters: Number.NaN,
-        },
+        near: null,
+        far: null,
+        requiredNear: null,
+        requiredFar: null,
+        constraint: null,
       }),
       requiredSubjects: required.length,
       resolvedSubjects: 0,
@@ -114,8 +114,8 @@ export function realizeShotCameraOutcome(
       time,
       near: camera.near,
       far: camera.far,
-      requiredNear: resolvedSubjects === 0 ? Number.NaN : requiredNear,
-      requiredFar: resolvedSubjects === 0 ? Number.NaN : requiredFar,
+      requiredNear: resolvedSubjects === 0 ? null : requiredNear,
+      requiredFar: resolvedSubjects === 0 ? null : requiredFar,
       constraint: camera.depthPrecision,
     });
   return {

@@ -4,11 +4,12 @@ import type {
 } from "@automovie/interface";
 import type { tags } from "typia";
 
-
 /**
- * Named lip and cheek action intensities for a typia validator or schema.
- * Side-specific actions supply separate left and right values. Other actions
- * use a single intensity. All supplied values lie in [0, 1].
+ * Typia admission/schema metadata for IAutoMovieHumanLipExpression. The
+ * canonical shape belongs to interface; this refinement adds its existing
+ * ranges and nested schema metadata. Import this schema type when generating
+ * validators or schemas: the plain canonical type intentionally carries no
+ * typia dependency.
  */
 export type IAutoMovieHumanLipExpressionSchema =
   IAutoMovieHumanLipExpression & {
@@ -37,7 +38,10 @@ export type IAutoMovieHumanLipExpressionSchema =
       number & tags.Minimum<0> & tags.Maximum<1>
     >;
 
-    /** AU17, mentalis: the chin's skin and the lower lip push up, as when the lower lip meets the upper teeth for /f/. */
+    /**
+     * AU17, mentalis: the chin's skin and the lower lip push up, as when the
+     * lower lip meets the upper teeth for /f/.
+     */
     chinRaiser?: number & tags.Minimum<0> & tags.Maximum<1>;
 
     /** AU18, incisivus labii: the lips push forward and gather (pucker). */

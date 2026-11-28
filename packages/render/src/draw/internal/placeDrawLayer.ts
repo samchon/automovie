@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFilm, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMoviePlaybackEntry,
   IAutoMoviePlaybackLayer,
@@ -72,13 +72,11 @@ export async function placeDrawLayer(
 
 /*
  * The largest double below a positive finite `value`, the last second before
- * it; `value` itself for zero, and for an infinite value, which no second
- * reaches.
+ * it; `value` itself for zero. The last entry's infinite next start, which no
+ * second reaches, reads the largest finite second.
  */
 function below(value: number): number {
-  if (!(value > 0)) return value;
-  const view: DataView = new DataView(new ArrayBuffer(8));
-  view.setFloat64(0, value);
-  view.setBigUint64(0, view.getBigUint64(0) - 1n);
-  return view.getFloat64(0);
+  if (value <= 0) return value;
+  if (value === Infinity) return Number.MAX_VALUE;
+  return AutoMovieEngineMath.adjacentFloat64(value, false);
 }

@@ -26,7 +26,7 @@ export function resolveDeliveryCrop(
     resolved.top >= resolved.bottom
   )
     throw new RangeError(
-      "Delivery crop edges must be finite, normalized to [0, 1], and ordered left < right and top < bottom.",
+      "Delivery crop edges must be normalized to [0, 1], and ordered left < right and top < bottom.",
     );
   return { ...resolved };
 }

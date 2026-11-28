@@ -19,13 +19,10 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * exact-context precondition remains the caller's responsibility, including
  * after CPU needsUpdate assignments.
  */
-export const readCubeShadowDepth: (
+export function readCubeShadowDepth(
   renderer: IAutoMovieRenderFramebufferRenderer,
   target: THREE.RenderTarget,
-) => WebGLTexture | null = (
-  renderer: IAutoMovieRenderFramebufferRenderer,
-  target: THREE.RenderTarget,
-): WebGLTexture | null => {
+): WebGLTexture | null {
   if (!AutoMovieRenderThreeKind.isWebGLRenderTarget(target))
     throw new Error(
       "A retained cube shadow target must be a native WebGL render target.",
@@ -37,7 +34,7 @@ export const readCubeShadowDepth: (
   const restore: () => void = captureFramebufferRestore(renderer);
   const gl: IAutoMovieRenderFramebufferContext = renderer.getContext();
   let handle: WebGLTexture | null = null;
-  let failure: { error: unknown } | undefined;
+  let failure: IReadCubeShadowDepthFailure | undefined;
   try {
     renderer.setRenderTarget(target, 0, 0);
     if (
@@ -58,4 +55,8 @@ export const readCubeShadowDepth: (
   if (failure === undefined) restoreRenderModeState([restore]);
   else restoreRenderModeState([restore], failure);
   return handle;
-};
+}
+
+interface IReadCubeShadowDepthFailure {
+  error: unknown;
+}

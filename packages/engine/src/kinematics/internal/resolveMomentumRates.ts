@@ -1,9 +1,15 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMomentum, IAutoMovieCombinePhysicalMassProperties, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMomentum,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
 import { resolveAutoMovieMomentum } from "./resolveAutoMovieMomentum";
-
 
 /*
  * Instantaneous centroidal momentum from actual bone-origin rates.
@@ -27,18 +33,20 @@ import { resolveAutoMovieMomentum } from "./resolveAutoMovieMomentum";
  * Parameter bones: The actual common-frame bone poses used to produce posed.
  * Parameter rates: Actual common-frame origin and angular derivatives of bones.
  * Returns: Instantaneous centre, centre velocity and linear/angular momentum.
- * When mass, rates or results are nonfinite, total mass is not
- * positive, part count/masses do not match, or a segment's bone/rate is
- * missing.
+ * When total mass is not positive, part count/masses do not match, or a
+ * segment's bone/rate is missing.
  */
 export function resolveMomentumRates(
   model: IAutoMovieResolveCenterOfMass.IModel,
   posed: resolveAutoMovieMomentum.IPosed,
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  rates: ReadonlyMap<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate>,
+  rates: ReadonlyMap<
+    AutoMovieHumanoidBone,
+    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+  >,
 ): IAutoMovieBodyMomentum {
-  if (!(model.mass > 0))
-    throw new Error("Instantaneous momentum needs finite positive total mass");
+  if (model.mass <= 0)
+    throw new Error("Instantaneous momentum needs positive total mass");
   if (posed.parts.length !== model.segments.length)
     throw new Error(
       "Instantaneous momentum needs this model's ordered posed parts",
@@ -53,16 +61,16 @@ export function resolveMomentumRates(
     const segment: IAutoMovieResolveCenterOfMass.ISegment = model.segments[i]!;
     const part: IAutoMovieCombinePhysicalMassProperties.IPart = posed.parts[i]!;
     const bone: IAutoMovieResolvedBone | undefined = bones.get(segment.bone);
-    const rate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate | undefined = rates.get(
-      segment.bone,
-    );
+    const rate:
+      | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+      | undefined = rates.get(segment.bone);
     if (bone === undefined || rate === undefined)
       throw new Error(
         `Instantaneous momentum needs the posed bone and rate ${segment.bone}`,
       );
-    if (!(part.mass >= 0 && Object.is(part.mass, segment.mass)))
+    if (part.mass < 0 || !Object.is(part.mass, segment.mass))
       throw new Error(
-        `Instantaneous momentum needs this model's finite part mass for ${segment.bone}`,
+        `Instantaneous momentum needs this model's part mass for ${segment.bone}`,
       );
 
     // The posed COM already contains the actual rotated bone-local offset.

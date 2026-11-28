@@ -39,13 +39,14 @@ export function emitSupportLoft64(
     const offsetScale: number = Math.max(
       ...span.field.offsets.flat().map(Math.abs),
     );
-    const stationKey = (ordinal: number): string =>
-      ordinal === 0
+    function stationKey(ordinal: number): string {
+      return ordinal === 0
         ? `boundary.${spanIndex}`
         : ordinal + 1 === span.stations.length
           ? `boundary.${spanIndex + 1}`
           : `span.${spanIndex}.event.${ordinal}`;
-    const stationUnion = (ordinal: number): Map<string, string> => {
+    }
+    function stationUnion(ordinal: number): Map<string, string> {
       const key: string = stationKey(ordinal);
       const previous: Map<string, string> | undefined = stations.get(key);
       if (previous) return previous;
@@ -86,13 +87,13 @@ export function emitSupportLoft64(
       }
       stations.set(key, map);
       return map;
-    };
-    const point = (
+    }
+    function point(
       pair: string,
       phase: number,
       station: string,
       union?: Map<string, string>,
-    ): IEmittedSupportLoftVertex => {
+    ): IEmittedSupportLoftVertex {
       const representative: string = union
         ? incidenceRepresentative(union, pair)
         : pair;
@@ -134,7 +135,7 @@ export function emitSupportLoft64(
       const result: IEmittedSupportLoftVertex = { point: own, id, roundoff };
       points.set(key, result);
       return result;
-    };
+    }
     for (let ordinal: number = 0; ordinal < span.intervals.length; ordinal++) {
       const interval: IAutoMovieSupportLoftPlan64.IInterval =
         span.intervals[ordinal];
@@ -178,7 +179,7 @@ export function emitSupportLoft64(
           throw new Error(
             "unsupported-support-collapse: complete section degenerates at a boundary event",
           );
-        if (rows.length && !(rows.at(-1)![0].point[1] < ring[0].point[1]))
+        if (rows.length && rows.at(-1)![0].point[1] >= ring[0].point[1])
           throw new Error(
             "unresolved-support-stations: physical Y increments are unrepresentable",
           );
@@ -201,7 +202,7 @@ export function emitSupportLoft64(
                 : before + ((after - before) * row) / interval.segments;
           const dy: number = B.scalar(derivative, phase);
           const length: number = Math.hypot(normal[0], dy, normal[1]);
-          if (!(length > 0)) throw new Error("nonfinite-support-normal");
+          if (length <= 0) throw new Error("zero-support-normal");
           for (const vertex of [
             rows[row][edge],
             rows[row][(edge + 1) % interval.pairs.length],

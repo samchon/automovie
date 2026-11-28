@@ -3,8 +3,8 @@ import type {
   IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../../AuthoredLayer";
-import type { IProductionConfigProps } from "../../IProductionConfigProps";
+import type { AuthoredLayer } from "../AuthoredLayer";
+import type { IProductionConfigProps } from "../IProductionConfigProps";
 import { constructionStage } from "../constructionStage";
 import { createLocalContractReference } from "../references/createLocalContractReference";
 import { createSharedReference } from "../references/createSharedReference";
@@ -80,12 +80,7 @@ export function createPopulationObligationClaims(
 /*
  * Creates one claim whose layer documents answer each item exactly once.
  */
-function claim(props: {
-  disabled: boolean;
-  layer: AuthoredLayer;
-  reference: IEvidenceMarkdownReference;
-  scope: IProductionConfigProps["narrativeScope"];
-}): IEvidenceClaim {
+function claim(props: IClaimProps): IEvidenceClaim {
   return {
     name: `${props.layer} documents answer each ${props.reference.files[0]} item once`,
     type: "markdown",
@@ -95,4 +90,11 @@ function claim(props: {
     disabled: props.disabled,
     reference: { ...props.reference, uniqueEvidence: true },
   };
+}
+
+interface IClaimProps {
+  disabled: boolean;
+  layer: AuthoredLayer;
+  reference: IEvidenceMarkdownReference;
+  scope: IProductionConfigProps["narrativeScope"];
 }

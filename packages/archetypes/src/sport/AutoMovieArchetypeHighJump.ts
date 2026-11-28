@@ -1,23 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeHighJumpData } from "./internal/AutoMovieArchetypeHighJumpData";
 
 /** Constructs the high jump archetype from its recipe. */
 export namespace AutoMovieArchetypeHighJump {
-/** The kinds: the high jump and the pole vault. */
+  /** The kinds: the high jump and the pole vault. */
   export type Kind = "highJump" | "poleVault";
 
   /**
@@ -69,121 +67,123 @@ export namespace AutoMovieArchetypeHighJump {
   }
 
   /**
- * A vertical jump's apparatus: the high jump's two uprights and crossbar, or
- * the pole vault's standards, crossbar and planting box.
- *
- * The jumper approaches along `+Z`. A high jump's uprights stand either side of
- * the origin along `X` with the crossbar across them. A pole vault's box is
- * sunk in the runway ahead of the origin: its stop board's top edge, the zero
- * line, lies on `X` at the origin, the box reaching back 1.08 m along `-Z` at
- * runway level and its floor sloping down to the stop board's foot 0.20 m
- * below; its standards stand the drawn setback beyond the zero line, each
- * holding the crossbar's end on a horizontal arm.
- *
- * `bar` is the crossbar's axis, a bar along `+X` facing up: its height is the
- * one a jump reads and its length the bar's. A pole vault also declares `box`,
- * the socket at the stop board's foot where the pole's tip plants, `+Y` up out
- * of the box. The landing area is its own archetype (`createLandingMat`),
- * placed beyond the bar on `+Z`.
- *
- * @param params The kind, `highJump` when absent, and any dimension the author
- *   fixes; `height` is the bar's.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The apparatus.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
- *   or one only the other kind has.
- */
-export function create(
-  params: AutoMovieArchetypeHighJump.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeHighJump.Affordance, AutoMovieArchetypeHighJump.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighJump.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighJump.Dimension>(
-      "highJump",
-      AutoMovieArchetypeHighJump.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypeHighJump.Kind = ArchetypeDraw.choice(
-    "highJump",
-    "kind",
-    params.kind ?? "highJump",
-    AutoMovieArchetypeHighJump.KINDS,
-  );
-  const d: Partial<Record<AutoMovieArchetypeHighJump.Dimension, number>> = draw.dimensions(
-    AutoMovieArchetypeHighJump.BANDS[kind],
-    AutoMovieArchetypeHighJump.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+   * A vertical jump's apparatus: the high jump's two uprights and crossbar, or
+   * the pole vault's standards, crossbar and planting box.
+   *
+   * The jumper approaches along `+Z`. A high jump's uprights stand either side
+   * of the origin along `X` with the crossbar across them. A pole vault's box
+   * is sunk in the runway ahead of the origin: its stop board's top edge, the
+   * zero line, lies on `X` at the origin, the box reaching back 1.08 m along
+   * `-Z` at runway level and its floor sloping down to the stop board's foot
+   * 0.20 m below; its standards stand the drawn setback beyond the zero line,
+   * each holding the crossbar's end on a horizontal arm.
+   *
+   * `bar` is the crossbar's axis, a bar along `+X` facing up: its height is the
+   * one a jump reads and its length the bar's. A pole vault also declares
+   * `box`, the socket at the stop board's foot where the pole's tip plants,
+   * `+Y` up out of the box. The landing area is its own archetype
+   * (`createLandingMat`), placed beyond the bar on `+Z`.
+   *
+   * @param params The kind, `highJump` when absent, and any dimension the
+   *   author fixes; `height` is the bar's.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The apparatus.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
+   *   or one only the other kind has.
+   */
+  export function create(
+    params: AutoMovieArchetypeHighJump.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeHighJump.Affordance,
     AutoMovieArchetypeHighJump.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: kind === "highJump" ? "high jump" : "pole vault",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const radius: number = d.diameter! / 2;
-  const centre: number = d.height! - radius;
-  const length: number = d.length!;
-  const at: number = kind === "highJump" ? 0 : d.setback!;
-
-  // The high jump's uprights carry the bar's ends; a pole vault's standards stand clear of its ends and reach in with arms to the pegs.
-  const standing: number =
-    kind === "highJump" ? d.span! / 2 : length / 2 + AutoMovieArchetypeHighJump.UPRIGHT;
-  for (const [side, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] as const) {
-    builder.rod(
-      `upright-${side}`,
-      AutoMovieArchetypeHighJump.UPRIGHT / 2,
-      v(sign * standing, 0, at),
-      v(sign * standing, d.height! + AutoMovieArchetypeHighJump.ABOVE, at),
-      { color: "#d8d2c4", density: 2 },
-    );
-    if (kind === "poleVault")
-      builder.rod(
-        `arm-${side}`,
-        AutoMovieArchetypeHighJump.UPRIGHT / 4,
-        v(
-          sign * standing,
-          d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
-          at,
-        ),
-        v(
-          (sign * d.span!) / 2,
-          d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
-          at,
-        ),
-        { color: "#d8d2c4" },
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighJump.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighJump.Dimension>(
+        "highJump",
+        AutoMovieArchetypeHighJump.UNITS,
+        seed,
+        params,
       );
+    const kind: AutoMovieArchetypeHighJump.Kind = params.kind ?? "highJump";
+    const d: Partial<Record<AutoMovieArchetypeHighJump.Dimension, number>> =
+      draw.dimensions(
+        AutoMovieArchetypeHighJump.BANDS[kind],
+        AutoMovieArchetypeHighJump.BANDS,
+      );
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeHighJump.Affordance,
+      AutoMovieArchetypeHighJump.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: kind === "highJump" ? "high jump" : "pole vault",
+      draw,
+    });
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const radius: number = d.diameter! / 2;
+    const centre: number = d.height! - radius;
+    const length: number = d.length!;
+    const at: number = kind === "highJump" ? 0 : d.setback!;
+
+    // The high jump's uprights carry the bar's ends; a pole vault's standards stand clear of its ends and reach in with arms to the pegs.
+    const standing: number =
+      kind === "highJump"
+        ? d.span! / 2
+        : length / 2 + AutoMovieArchetypeHighJump.UPRIGHT;
+    for (const [side, sign] of [
+      ["left", 1],
+      ["right", -1],
+    ] as const) {
+      builder.rod(
+        `upright-${side}`,
+        AutoMovieArchetypeHighJump.UPRIGHT / 2,
+        v(sign * standing, 0, at),
+        v(sign * standing, d.height! + AutoMovieArchetypeHighJump.ABOVE, at),
+        { color: "#d8d2c4", density: 2 },
+      );
+      if (kind === "poleVault")
+        builder.rod(
+          `arm-${side}`,
+          AutoMovieArchetypeHighJump.UPRIGHT / 4,
+          v(
+            sign * standing,
+            d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
+            at,
+          ),
+          v(
+            (sign * d.span!) / 2,
+            d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
+            at,
+          ),
+          { color: "#d8d2c4" },
+        );
+    }
+    builder.rod(
+      "crossbar",
+      radius,
+      v(-length / 2, centre, at),
+      v(length / 2, centre, at),
+      { color: "#e8c547", density: 0.3 },
+    );
+    builder.affordance({
+      id: "bar",
+      kind: "bar",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        v(0, centre, at),
+        v(0, 1, 0),
+        v(1, 0, 0),
+      ),
+      extent: null,
+      aperture: d.diameter!,
+      length,
+    });
+    if (kind === "poleVault") box(builder, d);
+    return builder.build(d.mass!);
   }
-  builder.rod(
-    "crossbar",
-    radius,
-    v(-length / 2, centre, at),
-    v(length / 2, centre, at),
-    { color: "#e8c547", density: 0.3 },
-  );
-  builder.affordance({
-    id: "bar",
-    kind: "bar",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(0, centre, at),
-      v(0, 1, 0),
-      v(1, 0, 0),
-    ),
-    extent: null,
-    aperture: d.diameter!,
-    length,
-  });
-  if (kind === "poleVault") box(builder, d);
-  return builder.build(d.mass!);
-}
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["highJump", "poleVault"];
@@ -228,9 +228,21 @@ export function create(
         "the height the competition sets, from a beginner's 1 m to the 2.45 m men's world record (World Athletics records); a setting, not a measurement",
         true,
       ),
-      length: AutoMovieArchetypeBand.metres(3.98, 4.02, AutoMovieArchetypeHighJumpData.RULES),
-      diameter: AutoMovieArchetypeBand.metres(0.029, 0.031, AutoMovieArchetypeHighJumpData.BAR),
-      span: AutoMovieArchetypeBand.metres(4, 4.04, AutoMovieArchetypeHighJumpData.RULES),
+      length: AutoMovieArchetypeBand.metres(
+        3.98,
+        4.02,
+        AutoMovieArchetypeHighJumpData.RULES,
+      ),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.029,
+        0.031,
+        AutoMovieArchetypeHighJumpData.BAR,
+      ),
+      span: AutoMovieArchetypeBand.metres(
+        4,
+        4.04,
+        AutoMovieArchetypeHighJumpData.RULES,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         20,
@@ -251,7 +263,11 @@ export function create(
         4.52,
         `${AutoMovieArchetypeHighJumpData.WA}, Technical Rule 26.7: the crossbar 4.50 m +/- 0.02 m long in the pole vault`,
       ),
-      diameter: AutoMovieArchetypeBand.metres(0.029, 0.031, AutoMovieArchetypeHighJumpData.BAR),
+      diameter: AutoMovieArchetypeBand.metres(
+        0.029,
+        0.031,
+        AutoMovieArchetypeHighJumpData.BAR,
+      ),
       span: AutoMovieArchetypeBand.metres(
         4.28,
         4.37,
@@ -262,11 +278,31 @@ export function create(
         0.8,
         `${AutoMovieArchetypeHighJumpData.WA}, Figure (c) TR28: the standards from the zero line to 0.80 m beyond it`,
       ),
-      boxLength: AutoMovieArchetypeBand.metres(1.08, 1.08, AutoMovieArchetypeHighJumpData.BOX),
-      boxFloor: AutoMovieArchetypeBand.metres(1, 1, AutoMovieArchetypeHighJumpData.BOX),
-      boxDepth: AutoMovieArchetypeBand.metres(0.2, 0.2, AutoMovieArchetypeHighJumpData.BOX),
-      boxWidth: AutoMovieArchetypeBand.metres(0.6, 0.6, AutoMovieArchetypeHighJumpData.BOX),
-      boxEnd: AutoMovieArchetypeBand.metres(0.15, 0.15, AutoMovieArchetypeHighJumpData.BOX),
+      boxLength: AutoMovieArchetypeBand.metres(
+        1.08,
+        1.08,
+        AutoMovieArchetypeHighJumpData.BOX,
+      ),
+      boxFloor: AutoMovieArchetypeBand.metres(
+        1,
+        1,
+        AutoMovieArchetypeHighJumpData.BOX,
+      ),
+      boxDepth: AutoMovieArchetypeBand.metres(
+        0.2,
+        0.2,
+        AutoMovieArchetypeHighJumpData.BOX,
+      ),
+      boxWidth: AutoMovieArchetypeBand.metres(
+        0.6,
+        0.6,
+        AutoMovieArchetypeHighJumpData.BOX,
+      ),
+      boxEnd: AutoMovieArchetypeBand.metres(
+        0.15,
+        0.15,
+        AutoMovieArchetypeHighJumpData.BOX,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         60,
@@ -306,12 +342,12 @@ function box(
   const t: number = AutoMovieArchetypeHighJump.PLATE;
 
   // Each plate is a box turned about X so its long side runs between its two ends, set back by half its thickness behind the inside face.
-  const plate = (
+  function plate(
     id: string,
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
     behind: IAutoMovieVector3,
-  ): void => {
+  ): void {
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
     const tilt: number =
       Math.atan2(-span.y, span.z) / AutoMovieArchetypeUnits.DEGREE;
@@ -327,9 +363,19 @@ function box(
         rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), tilt),
       },
     );
-  };
-  plate("box-floor", front, foot, AutoMovieEngineVector3.normalize(v(0, -run, -depth)));
-  plate("box-stop", foot, lip, AutoMovieEngineVector3.normalize(v(0, foot.z - lip.z, depth)));
+  }
+  plate(
+    "box-floor",
+    front,
+    foot,
+    AutoMovieEngineVector3.normalize(v(0, -run, -depth)),
+  );
+  plate(
+    "box-stop",
+    foot,
+    lip,
+    AutoMovieEngineVector3.normalize(v(0, foot.z - lip.z, depth)),
+  );
   builder.affordance({
     id: "box",
     kind: "socket",

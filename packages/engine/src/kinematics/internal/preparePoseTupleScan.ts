@@ -9,8 +9,7 @@ import type { preparePoseJointResolution } from "./preparePoseJointResolution";
 /*
  * Snapshot an authored tuple map before any root work or joint admission.
  * Object.entries captures every enumerable value first. All tuple components
- * then read in F/A/T order before numerical admission can start, preserving a
- * later tuple getter's failure ahead of an earlier nonfinite coordinate.
+ * then read in F/A/T order before any later work starts.
  */
 export function preparePoseTupleScan(
   joints: preparePoseTupleScan.IJoints,

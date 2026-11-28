@@ -23,17 +23,17 @@ import {
 
 import { validateBuiltEnvironment } from "../../architecture/internal/validateBuiltEnvironment";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { renderDigest } from "../../render/internal/renderDigest";
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
+import { renderDigest } from "../../render/internal/renderDigest";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
+import { draftDrawingLines } from "./draftDrawingLines";
 import { drawingExtent } from "./drawingExtent";
 import { drawingFrame } from "./drawingFrame";
 import { drawingHasCut } from "./drawingHasCut";
 import { drawingIncludedSpaces } from "./drawingIncludedSpaces";
 import { drawingOpeningMark } from "./drawingOpeningMark";
-import { openingHasArc } from "./openingHasArc";
-import { draftDrawingLines } from "./draftDrawingLines";
 import { indexDrawingDesign } from "./indexDrawingDesign";
+import { openingHasArc } from "./openingHasArc";
 import { projectDrawingPoint } from "./projectDrawingPoint";
 import { resolveDrawingFeature } from "./resolveDrawingFeature";
 import { roundDrawingPoint } from "./roundDrawingPoint";
@@ -91,13 +91,9 @@ export function deriveDrawing(
   requireUniqueIds(view, "dimension", view.dimensions);
   requireUniqueIds(view, "annotation", view.annotations);
   const frame: IAutoMovieDrawingFrame = drawingFrame(view);
-  const design: IAutoMovieDrawingDesignIndex =
-    indexDrawingDesign(environment);
+  const design: IAutoMovieDrawingDesignIndex = indexDrawingDesign(environment);
   const cut: boolean = drawingHasCut(view.projection);
-  const spaces: Set<string> | null = drawingIncludedSpaces(
-    environment,
-    view,
-  );
+  const spaces: Set<string> | null = drawingIncludedSpaces(environment, view);
   const gaps: IAutoMovieDrawingGap[] = [];
 
   // A space filter naming a space the design does not declare is a dangling
@@ -119,17 +115,16 @@ export function deriveDrawing(
         "name a space the design declares, or clear the filter to draw every space",
     });
 
-  const drafted: { lines: IAutoMovieDrawingLine[]; unresolvedModels: number } =
-    draftDrawingLines({
-      environment,
-      view,
-      frame,
-      design,
-      cut,
-      drawn: (kind: string, space: string | null): boolean =>
-        (view.elementKinds.length === 0 || view.elementKinds.includes(kind)) &&
-        (spaces === null || (space !== null && spaces.has(space))),
-    });
+  const drafted: IDeriveDrawingDrafted = draftDrawingLines({
+    environment,
+    view,
+    frame,
+    design,
+    cut,
+    drawn: (kind: string, space: string | null): boolean =>
+      (view.elementKinds.length === 0 || view.elementKinds.includes(kind)) &&
+      (spaces === null || (space !== null && spaces.has(space))),
+  });
   if (drafted.unresolvedModels !== 0)
     gaps.push({
       subject: "external-model-geometry",
@@ -226,9 +221,7 @@ export function deriveDrawing(
   };
   return {
     ...drawing,
-    digest: renderDigest(
-      AutoMovieEngineCanonicalJson.canonicalize(drawing),
-    ),
+    digest: renderDigest(AutoMovieEngineCanonicalJson.canonicalize(drawing)),
   };
 }
 
@@ -268,15 +261,11 @@ const FIXED_GAPS: readonly IAutoMovieDrawingGap[] = [
  * authored order; the set releases on return or throw and neither ids nor a
  * verdict are cached.
  */
-const requireUniqueIds: (
+function requireUniqueIds(
   view: IAutoMovieDrawingView,
   label: string,
-  entries: readonly { id: string }[],
-) => void = (
-  view: IAutoMovieDrawingView,
-  label: string,
-  entries: readonly { id: string }[],
-): void => {
+  entries: readonly IRequireUniqueIdsEntry[],
+): void {
   const seen: Set<string> = new Set();
   for (const entry of entries) {
     if (seen.has(entry.id))
@@ -285,7 +274,7 @@ const requireUniqueIds: (
       );
     seen.add(entry.id);
   }
-};
+}
 
 /*
  * Delegate cell sectioning and translate its faceted ids, omitted shells and
@@ -297,21 +286,19 @@ const requireUniqueIds: (
  * region sorting; gap additions are constant except formatting faceted ids, and
  * no section data survives except the returned regions/gaps.
  */
-const sectionRegions: (
+function sectionRegions(
   environment: IAutoMovieBuiltEnvironment,
   frame: IAutoMovieDrawingFrame,
   design: IAutoMovieDrawingDesignIndex,
   spaces: ReadonlySet<string> | null,
   gaps: IAutoMovieDrawingGap[],
-) => IAutoMovieDrawingRegion[] = (
-  environment: IAutoMovieBuiltEnvironment,
-  frame: IAutoMovieDrawingFrame,
-  design: IAutoMovieDrawingDesignIndex,
-  spaces: ReadonlySet<string> | null,
-  gaps: IAutoMovieDrawingGap[],
-): IAutoMovieDrawingRegion[] => {
-  const section: IAutoMovieSectionDrawingSpaces.IResult =
-    sectionDrawingSpaces({ environment, frame, design, spaces });
+): IAutoMovieDrawingRegion[] {
+  const section: IAutoMovieSectionDrawingSpaces.IResult = sectionDrawingSpaces({
+    environment,
+    frame,
+    design,
+    spaces,
+  });
   if (section.faceted.length !== 0)
     gaps.push({
       // The same subject and word the quantity report uses, so a sheet and a
@@ -343,7 +330,7 @@ const sectionRegions: (
         "close each cell with enough half-spaces to bound it, or split the region into bounded cells",
     });
   return section.regions;
-};
+}
 
 /*
  * Select openings through any host-boundary space, derive profile/fill/absent
@@ -355,19 +342,13 @@ const sectionRegions: (
  * basis counts and O(O log O) id sort follow. The returned marks and
  * caller-owned gap sink survive, with no cross-view cache.
  */
-const markOpenings: (
+function markOpenings(
   environment: IAutoMovieBuiltEnvironment,
   frame: IAutoMovieDrawingFrame,
   design: IAutoMovieDrawingDesignIndex,
   spaces: ReadonlySet<string> | null,
   gaps: IAutoMovieDrawingGap[],
-) => IAutoMovieDrawingOpeningMark[] = (
-  environment: IAutoMovieBuiltEnvironment,
-  frame: IAutoMovieDrawingFrame,
-  design: IAutoMovieDrawingDesignIndex,
-  spaces: ReadonlySet<string> | null,
-  gaps: IAutoMovieDrawingGap[],
-): IAutoMovieDrawingOpeningMark[] => {
+): IAutoMovieDrawingOpeningMark[] {
   const openings: IAutoMovieDrawingOpeningMark[] = [];
   let arced: number = 0;
   for (const opening of environment.openings) {
@@ -387,15 +368,13 @@ const markOpenings: (
       opening,
     );
     openings.push(mark);
-    if (mark.basis === "profile" && openingHasArc(opening.profile!))
-      ++arced;
+    if (mark.basis === "profile" && openingHasArc(opening.profile!)) ++arced;
   }
-  const count: (basis: IAutoMovieDrawingOpeningMark["basis"]) => number = (
-    basis: IAutoMovieDrawingOpeningMark["basis"],
-  ): number =>
-    openings.filter(
+  function count(basis: IAutoMovieDrawingOpeningMark["basis"]): number {
+    return openings.filter(
       (mark: IAutoMovieDrawingOpeningMark): boolean => mark.basis === basis,
     ).length;
+  }
   const unproven: number = count("none");
   const substituted: number = count("fill");
   if (unproven !== 0)
@@ -437,7 +416,7 @@ const markOpenings: (
       right: IAutoMovieDrawingOpeningMark,
     ): number => compareRenderIds(left.opening, right.opening),
   );
-};
+}
 
 /*
  * Resolve both pinned features against the shared current design, propagating
@@ -449,19 +428,17 @@ const markOpenings: (
  * despite shared part tessellation; only one new dimension record escapes and
  * no previous measurement is retained.
  */
-const dimensionOf: (
+function dimensionOf(
   environment: IAutoMovieBuiltEnvironment,
   design: IAutoMovieDrawingDesignIndex,
   frame: IAutoMovieDrawingFrame,
   spec: IAutoMovieDrawingDimensionSpec,
-) => IAutoMovieDrawingDimension = (
-  environment: IAutoMovieBuiltEnvironment,
-  design: IAutoMovieDrawingDesignIndex,
-  frame: IAutoMovieDrawingFrame,
-  spec: IAutoMovieDrawingDimensionSpec,
-): IAutoMovieDrawingDimension => {
-  const from: IAutoMovieDrawingFeatureResolution =
-    resolveDrawingFeature(environment, spec.from, design);
+): IAutoMovieDrawingDimension {
+  const from: IAutoMovieDrawingFeatureResolution = resolveDrawingFeature(
+    environment,
+    spec.from,
+    design,
+  );
   const to: IAutoMovieDrawingFeatureResolution = resolveDrawingFeature(
     environment,
     spec.to,
@@ -491,9 +468,20 @@ const dimensionOf: (
     to: pageTo,
     value: roundDrawingScalar(
       spec.measure === "world"
-        ? AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to.point!, from.point!))
+        ? AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(to.point!, from.point!),
+          )
         : Math.hypot(pageTo.x - pageFrom.x, pageTo.y - pageFrom.y),
     ),
     reason: null,
   };
-};
+}
+
+interface IDeriveDrawingDrafted {
+  lines: IAutoMovieDrawingLine[];
+  unresolvedModels: number;
+}
+
+interface IRequireUniqueIdsEntry {
+  id: string;
+}

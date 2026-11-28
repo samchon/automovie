@@ -1,8 +1,10 @@
-import { AutoMovieArchetypeRopeStanchions } from "../AutoMovieArchetypeRopeStanchions";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRopeStanchions } from "../AutoMovieArchetypeRopeStanchions";
 import { ObstacleDraw } from "./ObstacleDraw";
+import { RopeStanchionsRecipe } from "./RopeStanchionsRecipe";
 
 /*
  * Two freestanding stanchions with grip frames on their shafts and the rope
@@ -51,7 +53,7 @@ export function createRopeStanchions(
       `${id}-base`,
       d.base! / 2,
       v(x, 0, z),
-      v(x, AutoMovieArchetypeRopeStanchions.BASE_THICKNESS, z),
+      v(x, RopeStanchionsRecipe.BASE_THICKNESS, z),
       {
         color: "#55595f",
       },
@@ -59,7 +61,7 @@ export function createRopeStanchions(
     builder.rod(
       `${id}-post`,
       r,
-      v(x, AutoMovieArchetypeRopeStanchions.BASE_THICKNESS, z),
+      v(x, RopeStanchionsRecipe.BASE_THICKNESS, z),
       v(x, height, z),
       {
         color: "#c9a845",

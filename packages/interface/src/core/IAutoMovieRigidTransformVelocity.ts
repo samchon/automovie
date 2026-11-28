@@ -13,10 +13,10 @@ export namespace IAutoMovieRigidTransformVelocity {
    * Rotation admission uses the engine's existing 1e-6 unit-norm rule. Admitted
    * rotations are normalized into private copies for the logarithm. A computed
    * relative quaternion with exactly zero scalar component refuses because its
-   * half-turn has two equally short axes. Nonpositive/nonfinite time, invalid
-   * components or unrepresentable arithmetic throw RangeError without changing
-   * either input. Scale is outside this rigid frame observation; a deforming
-   * point needs its own actual point samples.
+   * half-turn has two equally short axes. Nonpositive time, invalid components
+   * or unrepresentable arithmetic throw RangeError without changing either
+   * input. Scale is outside this rigid frame observation; a deforming point
+   * needs its own actual point samples.
    */
   export type IResult = {
     /** WORLD translation secant, metres per second. */

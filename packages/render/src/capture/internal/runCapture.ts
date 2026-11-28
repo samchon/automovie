@@ -3,11 +3,12 @@ import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellRecord,
   IAutoMovieCaptureComparison,
+  IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieCaptureFolder,
   IAutoMovieCapturePlan,
-  IAutoMovieCaptureCompleteRecord,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionTrail,
   IAutoMovieRasterImage,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
@@ -155,11 +156,8 @@ export async function runCapture(
     } catch (error) {
       const cause: string =
         error instanceof Error ? error.message : String(error);
-      rows.push({ ...fixed, ...place, state: "failed", cause });
-      sheet.add(
-        markCaptureCell(layout.cell),
-        `${cell.caption} not drawn`,
-      );
+      rows.push({ ...fixed, ...place, success: false, cause });
+      sheet.add(markCaptureCell(layout.cell), `${cell.caption} not drawn`);
       sheet = await full(sheet, cell, folder, sheets, sheetNames, plan);
       continue;
     }
@@ -181,21 +179,25 @@ export async function runCapture(
     );
     await folder.write(file, bytes);
     const patterns: readonly string[] = cell.request.trail;
-    const motionTrails =
+    const motionTrails: IAutoMovieInspectionTrail[] | undefined =
       patterns.length === 0
         ? undefined
         : drawing.motionTrails?.filter(
-            (trail) =>
+            (trail: IAutoMovieInspectionTrail): boolean =>
               trail.motion !== undefined &&
-              patterns.some((pattern) => matchInspectionPath(trail.path, pattern)),
+              patterns.some((pattern: string): boolean =>
+                matchInspectionPath(trail.path, pattern),
+              ),
           );
     rows.push({
       ...fixed,
       ...place,
-      state: "drawn",
+      success: true,
       file,
       hash: AutoMovieRenderPicture.hashRasterImage(picture),
-      fileSha256: AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice("sha256:".length),
+      fileSha256: AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice(
+        "sha256:".length,
+      ),
       backend: drawing.backend ?? null,
       camera: drawing.camera ?? null,
       repeat: drawing.repeat ?? null,
@@ -203,6 +205,9 @@ export async function runCapture(
       ...(motionTrails !== undefined && motionTrails.length !== 0
         ? { motionTrails }
         : {}),
+      ...(drawing.droppedLabels === undefined
+        ? {}
+        : { droppedLabels: drawing.droppedLabels }),
     });
     sheet.add(picture, cell.caption);
     sheet = await full(sheet, cell, folder, sheets, sheetNames, plan);

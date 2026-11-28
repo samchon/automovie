@@ -9,6 +9,51 @@ import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
  */
 export namespace IAutoMovieProjectileFirstContact {
   /**
+   * A placed shape's parent pose source, selected by `type`. Only a certified
+   * source can prove a departure from initial contact.
+   */
+  export type IShapePose =
+    | IStaticShapePose
+    | ISampledShapePose
+    | ICertifiedShapePose;
+
+  /** A fixed parent pose whose shape query is prepared once. */
+  export interface IStaticShapePose {
+    /** Discriminator of a fixed pose. */
+    type: "static";
+
+    /** The fixed parent pose in world metres. */
+    pose: IAutoMovieRigidTransform;
+  }
+
+  /** An opaque pose reader with no continuous motion knowledge. */
+  export interface ISampledShapePose {
+    /** Discriminator of an opaque pose reader. */
+    type: "sampled";
+
+    /** Read the parent pose at this launch-relative second. */
+    at(seconds: number): IAutoMovieRigidTransform;
+  }
+
+  /** A pose path with the continuous bound that certifies departures. */
+  export interface ICertifiedShapePose extends IContinuousPose {
+    /** Discriminator of a certified continuous pose. */
+    type: "certified";
+  }
+
+  /**
+   * A tagged pose source or one of its earlier untagged spellings: a fixed
+   * pose, an opaque reader function, or a continuous pose with `at` and
+   * `bound`. An untagged function is always the opaque sampled mode; tag a
+   * certified source explicitly to pair a reader function with its bound.
+   */
+  export type IShapePoseInput =
+    | IShapePose
+    | IAutoMovieRigidTransform
+    | ((seconds: number) => IAutoMovieRigidTransform)
+    | IContinuousPose;
+
+  /**
    * Signed collider-surface reading against the projectile's centre segment.
    *
    * Distance is metres before subtracting projectile radius; point is world
@@ -98,8 +143,8 @@ export namespace IAutoMovieProjectileFirstContact {
   /**
    * Projectile extent and spatial resolution policy for a finite contact sweep.
    *
-   * Radius is finite nonnegative metres, thickness finite positive metres and
-   * optional tail a body-local offset in metres requiring projectile attitude.
+   * Radius is nonnegative metres, thickness positive metres and optional tail a
+   * body-local offset in metres requiring projectile attitude.
    * projectileFirstContact derives the time step from projectile translation
    * and rotation bounds; departing identifies an already-resolved initial
    * collider for its departure model. Admission rejects invalid

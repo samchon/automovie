@@ -123,3 +123,4 @@ Substituting the barycentric line into the compactified conic equation yields a 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The operation constructs one fixed quadratic and considers its at most two roots. It retains no geometry or callback.
+

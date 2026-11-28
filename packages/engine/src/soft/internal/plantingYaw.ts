@@ -19,7 +19,7 @@ export function plantingYaw(
   // turn of the branch corresponds to.
   const w: number = half === 0 ? cosine : -sine;
   const y: number = half === 0 ? sine : cosine;
-  const blended: { x: number; y: number; z: number; w: number } = {
+  const blended: IPlantingYawBlended = {
     x: 0,
     y: amount * (w < 0 ? -y : y),
     z: 0,
@@ -29,4 +29,11 @@ export function plantingYaw(
     blended.y * blended.y + blended.w * blended.w,
   );
   return { x: 0, y: blended.y / length, z: 0, w: blended.w / length };
+}
+
+interface IPlantingYawBlended {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
 }

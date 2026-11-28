@@ -1,28 +1,31 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStandingLamp as createStandingLampImplementation } from "./internal/createStandingLamp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
+import { StandingLampRecipe } from "./internal/StandingLampRecipe";
+import { createStandingLamp as createStandingLampImplementation } from "./internal/createStandingLamp";
 
-/**
- * Constructs a freestanding table or floor lamp with a socket inside its shade.
- */
+/** Constructs a freestanding table or floor lamp with a socket inside its shade. */
 export namespace AutoMovieArchetypeStandingLamp {
   /**
    * Build a round base at Y zero, an upright stem and a shade.
    *
-   * The `light` socket points `+Y` from the top of the stem. The
-   * `grip` lies halfway up the shade and faces `-X`.
+   * The `light` socket points `+Y` from the top of the stem. The `grip` lies
+   * halfway up the shade and faces `-X`.
    *
    * @param params Required table or floor kind, optional scene ID and
-   *   applicable finite measurements. The ID defaults to `light`.
-   * @param seed Numeric seed for omitted values. Seedless overall
-   *   heights are 0.41 metres for table and 1.53 metres for floor.
+   *   applicable measurements. The ID defaults to `light`.
+   * @param seed Numeric seed for omitted values. Seedless overall heights are
+   *   0.41 metres for table and 1.53 metres for floor.
    * @returns The base, stem and shade with grip and emitter socket.
-   * @throws {AutoMovieArchetypeRefusal} If a kind or fixed value is inadmissible.
+   * @throws {AutoMovieArchetypeRefusal} If a kind or fixed value is
+   *   inadmissible.
    */
-  export function create(params: AutoMovieArchetypeStandingLamp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStandingLamp.Affordance,
-  AutoMovieArchetypeStandingLamp.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStandingLamp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStandingLamp.Affordance,
+    AutoMovieArchetypeStandingLamp.Dimension
+  > {
     return createStandingLampImplementation(params, seed);
   }
 
@@ -30,8 +33,8 @@ export namespace AutoMovieArchetypeStandingLamp {
   export type Kind = "tableLamp" | "floorLamp";
 
   /**
-   * Base and shade diameters, shade height, stem height and overall
-   * height in metres. Total mass is in kilograms.
+   * Base and shade diameters, shade height, stem height and overall height in
+   * metres. Total mass is in kilograms.
    */
   export type Dimension =
     | "base"
@@ -45,7 +48,8 @@ export namespace AutoMovieArchetypeStandingLamp {
   export type Affordance = "grip" | "light";
 
   /**
-   * Standing form, optional scene ID and finite dimensions within the selected form's bands.
+   * Standing form, optional scene ID and finite dimensions within the selected
+   * form's bands.
    */
   export interface IParams extends Pick<
     AutoMovieArchetypeLight.IParams,
@@ -56,4 +60,5 @@ export namespace AutoMovieArchetypeStandingLamp {
   }
 
   /** The two accepted standing forms in table-then-floor order. */
-  export const KINDS: readonly IParams["kind"][] = ["tableLamp", "floorLamp"];}
+  export const KINDS: readonly IParams["kind"][] = StandingLampRecipe.KINDS;
+}

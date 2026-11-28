@@ -35,11 +35,9 @@ import { AutoMovieEngineMonotone } from "../../AutoMovieEngineMonotone";
  * Error when the knots are empty, unsorted or not finite, the values do
  * not match them, or a period does not exceed the knot span.
  */
-export const interpolateMonotone: (
+export function interpolateMonotone(
   props: IAutoMovieInterpolateMonotone.IProps,
-) => (x: number) => number = (
-  props: IAutoMovieInterpolateMonotone.IProps,
-): ((x: number) => number) => {
+): (x: number) => number {
   const n: number = props.knots.length;
   if (n === 0)
     throw new Error("monotone interpolation needs at least one knot");
@@ -48,12 +46,12 @@ export const interpolateMonotone: (
   const xs: number[] = [...props.knots];
   const ys: number[] = [...props.values];
   for (let k: number = 0; k < n; ++k) {
-    if (k > 0 && !(xs[k]! > xs[k - 1]!))
+    if (k > 0 && xs[k]! <= xs[k - 1]!)
       throw new Error(`monotone interpolation knot ${k} does not increase`);
   }
   const period: number | undefined = props.period;
   if (period !== undefined) {
-    if (xs[0]! < 0 || !(xs[n - 1]! < period))
+    if (xs[0]! < 0 || xs[n - 1]! >= period)
       throw new Error("periodic knots must lie in [0, period)");
   }
   const slopes: Float64Array = new Float64Array(n);
@@ -61,4 +59,4 @@ export const interpolateMonotone: (
   AutoMovieEngineMonotone.slope(xs, ys, n, width, slopes);
   return (x: number): number =>
     AutoMovieEngineMonotone.evaluate(xs, ys, slopes, n, width, x);
-};
+}

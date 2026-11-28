@@ -1,9 +1,11 @@
 import type { AutoMovieArchetype } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
@@ -11,9 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanPrehension,
+  type AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPrehension,
 } from "@automovie/motions";
 
 import { motionHumanLaw } from "./motionHumanLaw";
@@ -52,7 +55,6 @@ export namespace householdFilm {
    * @param chain The authored chain.
    * @param props The placed props.
    * @returns The film with remembered displayed frames.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the performer, the registered law, the inputs and the result.
    * @evidence contracts/development/implementation.md#principled-implementation Builds the SDK's AutoMovieMotionHumanPerformance with one trained performer at the origin facing +Z and wraps it in the shared film reader.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Construction only; reading and assertions belong to the callers.
@@ -63,7 +65,7 @@ export namespace householdFilm {
    */
   export function stage(
     body: IAutoMovieMotionHumanBody,
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     props: IAutoMovieMotionHumanProp[],
   ): motionHumanLaw.IFilm {
     return motionHumanLaw.film(
@@ -93,7 +95,6 @@ export namespace householdFilm {
    * @param at Its floor-level origin in world metres.
    * @param yaw Its heading in degrees about +Y.
    * @returns The fixed prop.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the units of the placement and that the prop is fixed.
    * @evidence contracts/development/implementation.md#principled-implementation Delegates to the public AutoMovieMotionHumanObject.prop placement with `fixed: true`.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One call to the placement owner.
@@ -117,7 +118,6 @@ export namespace householdFilm {
    * @param frame The displayed rigid frame.
    * @param local The model-local point in metres.
    * @returns The world point in metres.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States both frames and units.
    * @evidence contracts/development/implementation.md#principled-implementation Rotates then translates, the rigid transform's definition.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One composition.
@@ -143,7 +143,6 @@ export namespace householdFilm {
    * @param name The segment's action name.
    * @param ordinal Which occurrence of that action, from zero.
    * @returns Each event's film second.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the selection and the timebase.
    * @evidence contracts/development/implementation.md#principled-implementation Converts each event share to start plus share times duration, the segment clock's definition.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Selects the segment, then maps its events.
@@ -178,7 +177,6 @@ export namespace householdFilm {
    * @param label What was measured.
    * @param miss The measured miss in metres.
    * @param limit The caller's bound in metres.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the units and the effect on the caller's list.
    * @evidence contracts/development/implementation.md#principled-implementation A non-strict comparison that also rejects NaN, so an unmeasurable miss fails.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One comparison and one formatted complaint.
@@ -200,8 +198,8 @@ export namespace householdFilm {
   }
 
   /**
-   * Check that a prop keeps its wrist-local offset through a rigid grip, at
-   * the grip's start and four later quarter points.
+   * Check that a prop keeps its wrist-local offset through a rigid grip, at the
+   * grip's start and four later quarter points.
    *
    * @param film The film of performer `a`.
    * @param prop The held prop.
@@ -210,7 +208,6 @@ export namespace householdFilm {
    * @param bound The admitted drift in metres.
    * @param failures The caller's complaints.
    * @param side The gripping hand.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the sampled instants, the frame of the offset and the bound's owner.
    * @evidence contracts/development/implementation.md#principled-implementation A rigid grasp stores inverse(hand)·object at closure, so the prop's position in the hand bone's frame stays constant until release.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Reads the start offset, then compares four later offsets.
@@ -228,9 +225,7 @@ export namespace householdFilm {
     failures: string[],
     side: AutoMovieHumanSide = "right",
   ): void {
-    const handLocal: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => {
+    function handLocal(t: number): IAutoMovieVector3 {
       const hand: IAutoMovieResolvedBone = film
         .bones("a", t)
         .get(`${side}Hand`)!;
@@ -241,7 +236,7 @@ export namespace householdFilm {
           hand.worldPosition,
         ),
       );
-    };
+    }
     const start: IAutoMovieVector3 = handLocal(from);
     for (const u of [0.25, 0.5, 0.75, 1]) {
       const t: number = from + u * (to - from);

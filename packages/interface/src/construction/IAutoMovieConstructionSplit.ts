@@ -8,12 +8,14 @@ import type { IAutoMovieConstructionNode } from "./IAutoMovieConstructionNode";
  *
  * The seam's two ends are host phases `a < b` on that end's ring. Child 0's
  * loop is the ring arc from `a` to `b`, then the straight chord back from the
- * ring point at `b` to the one at `a`; child 1's loop is the arc from `b` to `a
- * + 2 pi`, then the same chord the other way, so the two loops share it. Each
- * loop clock `c` runs over `[0, 2 pi)`: `[0, pi]` on the arc, linear in host
- * phase, `[pi, 2 pi)` on the chord, linear in its length. Each child's band
- * spans from its loop to the child face's ring at `rail`, and the child keeps
- * its stations beyond that ring.
+ * ring point at `b` to the one at `a`; child 1's loop is the arc from `b` to
+ * `a
+ *
+ * - 2 pi`, then the same chord the other way, so the two loops share it. Each
+ *   loop clock `c`runs over`[0, 2 pi)`: `[0, pi]`on the arc, linear in host
+ *   phase,`[pi, 2 pi)`on the chord, linear in its length. Each child's band
+ *   spans from its loop to the child face's ring at`rail`, and the child keeps
+ *   its stations beyond that ring.
  *
  * Each band is the engine's join strip between two ribbons (each side's own
  * 2-jet across its rail, spanned by the quintic Hermite blend): on the arc the
@@ -55,9 +57,9 @@ export interface IAutoMovieConstructionSplit {
   hostEnd: "bottom" | "top";
 
   /**
-   * The seam chord's two ends as `startPhaseRad` and `endPhaseRad` on that end's ring,
-   * radians with `startPhaseRad < endPhaseRad < startPhaseRad + 2 pi`: child 0 takes the arc between them, child 1 the
-   * arc `[b, a + 2 pi]`.
+   * The seam chord's two ends as `startPhaseRad` and `endPhaseRad` on that
+   * end's ring, radians with `startPhaseRad < endPhaseRad < startPhaseRad + 2
+   * pi`: child 0 takes the arc between them, child 1 the arc `[b, a + 2 pi]`.
    */
   seam: IAutoMovieConstructionSplit.ISeamPhases;
 
@@ -133,8 +135,7 @@ export namespace IAutoMovieConstructionSplit {
    * A plane with a kept side: the points `x` with `normal . (x - point) >= 0`
    * are kept.
    *
-   * Engine admission: every coordinate finite and the normal not zero; the
-   * normal need not be unit.
+   * Engine admission: a nonzero normal; the normal need not be unit.
    */
   export interface IPlane {
     /** A point of the plane, metres, in the holding record's frame. */
@@ -326,8 +327,8 @@ export namespace IAutoMovieConstructionSplit {
    */
   export interface IProfile {
     /**
-     * Interior knots in the seam plane, metres, in the seam's own order:
-     * `{ alongM, depthM }`, `along` the distance from the seam's first end toward
+     * Interior knots in the seam plane, metres, in the seam's own order: `{
+     * alongM, depthM }`, `along` the distance from the seam's first end toward
      * its second along the chord, in `[0, chord]` and not necessarily
      * increasing, `depth` along the host end's outward normal (positive out of
      * the host).

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { poseJointCodecImplementation } from "../../kinematics/internal/poseJointCodecImplementation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 
@@ -72,7 +72,7 @@ export namespace samplePoseVelocity {
       | IAutoMoviePoseJointCodec.ICodec
       | (() => IAutoMoviePoseJointCodec.ICodec),
   ): IAutoMoviePoseState {
-    if (!(step > 0)) throw new Error("A velocity step is positive");
+    if (step <= 0) throw new Error("A velocity step is positive");
     const pose: IAutoMoviePose = sample(seconds);
 
     // The rate's samples: the instant and two beside it, continued from the
@@ -89,18 +89,16 @@ export namespace samplePoseVelocity {
     const near: number = side === "both" ? 1 : 4 * sign;
     const far: number = side === "both" ? -1 : -sign;
     const here: number = side === "both" ? 0 : -3 * sign;
-    const rate: (x: number, y: number, z: number) => number = (
-      x: number,
-      y: number,
-      z: number,
-    ): number => (near * x + far * y + here * z) / (2 * step);
+    function rate(x: number, y: number, z: number): number {
+      return (near * x + far * y + here * z) / (2 * step);
+    }
 
     const aa: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      AutoMovieEngineKinematics.indexPoseJoints(a);
+      poseJointCodecImplementation.index(a);
     const ba: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      AutoMovieEngineKinematics.indexPoseJoints(b);
+      poseJointCodecImplementation.index(b);
     const pa: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      AutoMovieEngineKinematics.indexPoseJoints(instant);
+      poseJointCodecImplementation.index(instant);
     const joints: Map<AutoMovieHumanoidBone, [number, number, number]> =
       new Map();
     for (const bone of new Set([...aa.keys(), ...ba.keys(), ...pa.keys()])) {
@@ -118,7 +116,7 @@ export namespace samplePoseVelocity {
     // beside the instant, from the same origin sample as the root's below.
     const codec: IAutoMoviePoseJointCodec.ICodec =
       prepared === undefined
-        ? AutoMovieEngineKinematics.poseJointCodec(rig)
+        ? poseJointCodecImplementation.create(rig)
         : typeof prepared === "function"
           ? prepared()
           : prepared;
@@ -151,7 +149,8 @@ export namespace samplePoseVelocity {
     // Rotation vectors are taken from the far sample when reading both sides,
     // where the near one's is the whole turn, and from the instant otherwise.
     const origin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      (side === "both" ? b : instant).root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+      (side === "both" ? b : instant).root?.rotation ??
+        AutoMovieEngineQuaternion.identity(),
     );
     const ar: IAutoMovieVector3 = spinFrom(
       a.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
@@ -204,7 +203,7 @@ export namespace samplePoseVelocity {
    * Returns: Degrees.
    */
   export function tolerance(step: number, duration: number): number {
-    if (!(step > 0) || !(duration > 0))
+    if (step <= 0 || duration <= 0)
       throw new Error(
         "A continued fit's tolerance needs a positive step and decay",
       );
@@ -236,6 +235,8 @@ export namespace samplePoseVelocity {
     rotation: IAutoMovieQuaternion,
     from: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
-    return samplePoseVelocity.rotationVector(AutoMovieEngineQuaternion.multiply(rotation, from));
+    return samplePoseVelocity.rotationVector(
+      AutoMovieEngineQuaternion.multiply(rotation, from),
+    );
   }
 }

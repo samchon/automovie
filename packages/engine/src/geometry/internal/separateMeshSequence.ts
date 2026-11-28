@@ -1,8 +1,8 @@
 import { IAutoMovieMesh } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { measureMeshClearance } from "./measureMeshClearance";
 import { triangleIndicesOf } from "./triangleIndicesOf";
-import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 
 /*
  * Separate an ordered mesh sequence along one positive local axis, retaining
@@ -18,8 +18,8 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * requested order, not an inferred spatial sort. The same ray-parallel limit as
  * measureMeshClearance applies; this does not pack arbitrary volumes
  * around corners or preserve an external path after separation.
- * Error for malformed triangles, non-finite coordinates or clearance,
- * an invalid axis, or arithmetic that exceeds finite translations or
+ * Error for malformed triangles, a negative clearance,
+ * an invalid axis, or arithmetic that overflows translations or
  * positions.
  */
 export function separateMeshSequence(
@@ -27,14 +27,10 @@ export function separateMeshSequence(
   axis: "x" | "y" | "z",
   clearance: number = 0,
 ): IAutoMovieMesh[] {
-  if (axis !== "x" && axis !== "y" && axis !== "z")
-    throw new Error("Mesh clearance needs an X, Y or Z depth axis.");
   const depth: number = { x: 0, y: 1, z: 2 }[axis];
   if (clearance < 0)
-    throw new Error(
-      "Mesh separation clearance must be finite and nonnegative.",
-    );
-  const intervals: { minimum: number; maximum: number }[] = meshes.map(
+    throw new Error("Mesh separation clearance must be nonnegative.");
+  const intervals: ISeparateMeshSequenceInterval[] = meshes.map(
     (mesh: IAutoMovieMesh): { minimum: number; maximum: number } => {
       triangleIndicesOf(mesh, "Mesh clearance (complete triangle buffers)");
       let minimum: number = Infinity;
@@ -67,7 +63,7 @@ export function separateMeshSequence(
     }
     // Accumulated finite translations can overflow binary64.
     if (overflowsBinary64(travel[later]!))
-      throw new Error("Mesh separation exceeds finite translation.");
+      throw new Error("Mesh separation translation overflows.");
   }
   const centre: number = (travel.at(-1) ?? 0) / 2;
   return meshes.map((mesh: IAutoMovieMesh, index: number): IAutoMovieMesh => {
@@ -75,8 +71,13 @@ export function separateMeshSequence(
     for (let i: number = depth; i < result.positions.length; i += 3) {
       result.positions[i] += travel[index]! - centre;
       if (overflowsBinary64(result.positions[i]!))
-        throw new Error("Mesh separation exceeds finite positions.");
+        throw new Error("Mesh separation positions overflow.");
     }
     return result;
   });
+}
+
+interface ISeparateMeshSequenceInterval {
+  minimum: number;
+  maximum: number;
 }

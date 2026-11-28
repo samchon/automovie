@@ -32,14 +32,11 @@ export function filterRecoveryImageGaussian(
     derivative === "y" ? differentiated : gaussian;
   const horizontalWeights: Float64Array =
     derivative === "x" ? differentiated : gaussian;
-  const reflected: (at: number, length: number) => number = (
-    at: number,
-    length: number,
-  ): number => {
+  function reflected(at: number, length: number): number {
     const period: number = 2 * length;
     const wrapped: number = ((at % period) + period) % period;
     return wrapped < length ? wrapped : period - wrapped - 1;
-  };
+  }
   // Apply vertical then horizontal, matching the numerical observation chart.
   const intermediate: Float64Array = new Float64Array(source.length);
   const result: Float64Array = new Float64Array(source.length);

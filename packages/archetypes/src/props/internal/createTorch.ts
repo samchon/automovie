@@ -1,12 +1,11 @@
-import { AutoMovieArchetypeTorch } from "../AutoMovieArchetypeTorch";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTorch } from "../AutoMovieArchetypeTorch";
+import { TorchRecipe } from "./TorchRecipe";
 
 /*
  * A handheld electric torch (a flashlight): a barrel with a wider head and a
@@ -26,19 +25,23 @@ import {
 export function createTorch(
   params: AutoMovieArchetypeTorch.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTorch.Affordance, AutoMovieArchetypeTorch.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeTorch.Affordance,
+  AutoMovieArchetypeTorch.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension>(
       "torch",
-      AutoMovieArchetypeTorch.UNITS,
+      TorchRecipe.UNITS,
       seed,
       params,
     );
   // A torch is one of the maker's models whole.
-  const model: {
-    name: AutoMovieArchetypeTorch.Model | undefined;
-    figures: AutoMovieArchetypeTorch.Figures;
-  } = draw.model<AutoMovieArchetypeTorch.Model>("model", params.model, AutoMovieArchetypeTorch.MODELS);
+  const model: ICreateTorchModel = draw.model<AutoMovieArchetypeTorch.Model>(
+    "model",
+    params.model,
+    TorchRecipe.MODELS,
+  );
   const d: Record<AutoMovieArchetypeTorch.Dimension, number> = {
     length: model.figures.length!,
     diameter: model.figures.diameter!,
@@ -54,13 +57,13 @@ export function createTorch(
     draw,
   });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const head: number = AutoMovieArchetypeTorch.HEAD;
+  const head: number = TorchRecipe.HEAD;
   const barrel: number = d.length - head;
   const r: number = d.diameter / 2;
   builder.rod("barrel", r, v(0, 0, 0), v(0, barrel, 0), { color: "#2c2f33" });
   builder.rod(
     "head",
-    AutoMovieArchetypeTorch.HEAD_DIAMETER / 2,
+    TorchRecipe.HEAD_DIAMETER / 2,
     v(0, barrel, 0),
     v(0, d.length, 0),
     {
@@ -101,7 +104,12 @@ export function createTorch(
       v(0, 1, 0),
     ),
     extent: null,
-    travel: AutoMovieArchetypeTorch.PRESS,
+    travel: TorchRecipe.PRESS,
   });
   return builder.build(d.mass);
+}
+
+interface ICreateTorchModel {
+  name: AutoMovieArchetypeTorch.Model | undefined;
+  figures: AutoMovieArchetypeTorch.Figures;
 }

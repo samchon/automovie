@@ -1,15 +1,16 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { createCamel as createCamelImplementation } from "./camel/createCamel";
-import { CamelCohorts } from "./camel/CamelCohorts";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
+import { CamelCohorts } from "./camel/CamelCohorts";
+import { createCamel as createCamelImplementation } from "./camel/createCamel";
+import { CamelRecipe } from "./internal/CamelRecipe";
+import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Camel. */
 export namespace AutoMovieArchetypeCamel {
   /**
-   * A coarse single-hump dromedary reference with an explicitly authored pack or
-   * lead.
+   * A coarse single-hump dromedary reference with an explicitly authored pack
+   * or lead.
    *
    * @param params Positive authored whole-model kilograms, optional fixed
    *   reference, timing coordinate and equipment.
@@ -19,10 +20,13 @@ export namespace AutoMovieArchetypeCamel {
    * @throws {AutoMovieArchetypeRefusal} For invalid mass, tempo or authored
    *   equipment.
    */
-  export function create(params: AutoMovieArchetypeCamel.IParams, seed?: number): AutoMovieArchetype<
-  createCohortQuadruped.Affordance,
-  AutoMovieArchetypeQuadrupedBody.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeCamel.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    createCohortQuadruped.Affordance,
+    AutoMovieArchetypeQuadrupedBody.Dimension
+  > {
     return createCamelImplementation(params, seed);
   }
 
@@ -58,7 +62,11 @@ export namespace AutoMovieArchetypeCamel {
    * Named normalized hump estimates: radius/withers and distance behind trunk
    * midpoint/trunk length.
    */
-  export const CONSTRUCTION: Readonly<{
+  export const CONSTRUCTION: Readonly<IConstruction> = CamelRecipe.CONSTRUCTION;
+
+  /** The `CONSTRUCTION`. */
+  export interface IConstruction {
     humpRadius: number;
     humpBehind: number;
-  }> = { humpRadius: 0.12, humpBehind: 0.1 };}
+  }
+}

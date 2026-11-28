@@ -17,11 +17,17 @@ export interface IAutoMovieRepaintGeneratorProvenance {
   cost: string;
 
   /** Typed production consumer and authored reason for this adoption. */
-  consumer: {
+  consumer: IAutoMovieRepaintGeneratorProvenance.IConsumer;
+}
+
+/** Named shapes of `IAutoMovieRepaintGeneratorProvenance`. */
+export namespace IAutoMovieRepaintGeneratorProvenance {
+  /** The `consumer` of `IAutoMovieRepaintGeneratorProvenance`. */
+  export interface IConsumer {
     /** Exact generated-content lane. */
     kind: "repaint";
 
     /** Why this production needs a repainted appearance rendition. */
     reason: string;
-  };
+  }
 }

@@ -10,24 +10,24 @@ import { HumanDrape as HumanDrapeSource } from "../../lexicon/internal/HumanDrap
 import { HumanPartner as HumanPartnerSource } from "../../lexicon/internal/HumanPartner";
 import { HumanSocial as HumanSocialSource } from "../../lexicon/internal/HumanSocial";
 import { HumanTouchRows as HumanTouchRowsSource } from "../../lexicon/internal/HumanTouchRows";
+import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND } from "../../lexicon/presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND";
+import { HUMAN_TOUCH_EMBLEM_COVER_EARS } from "../../lexicon/presets/HUMAN_TOUCH_EMBLEM_COVER_EARS";
+import { HUMAN_TOUCH_EMBLEM_COVER_MOUTH } from "../../lexicon/presets/HUMAN_TOUCH_EMBLEM_COVER_MOUTH";
+import { HUMAN_TOUCH_EMBLEM_HAND_ON_HEART } from "../../lexicon/presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART";
+import { HUMAN_TOUCH_EMBLEM_SALUTE } from "../../lexicon/presets/HUMAN_TOUCH_EMBLEM_SALUTE";
+import { HUMAN_TOUCH_HOLD } from "../../lexicon/presets/HUMAN_TOUCH_HOLD";
+import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../../lexicon/presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
+import { HUMAN_TOUCH_PAT } from "../../lexicon/presets/HUMAN_TOUCH_PAT";
+import { HUMAN_TOUCH_PRESS } from "../../lexicon/presets/HUMAN_TOUCH_PRESS";
+import { HUMAN_TOUCH_RUB } from "../../lexicon/presets/HUMAN_TOUCH_RUB";
+import { HUMAN_TOUCH_SCRATCH } from "../../lexicon/presets/HUMAN_TOUCH_SCRATCH";
+import { HUMAN_TOUCH_SOCIAL_COMFORT } from "../../lexicon/presets/HUMAN_TOUCH_SOCIAL_COMFORT";
+import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "../../lexicon/presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
+import { HUMAN_TOUCH_SOCIAL_SHOULDER_PAT } from "../../lexicon/presets/HUMAN_TOUCH_SOCIAL_SHOULDER_PAT";
+import { HUMAN_TOUCH_SQUEEZE } from "../../lexicon/presets/HUMAN_TOUCH_SQUEEZE";
+import { HUMAN_TOUCH_STROKE } from "../../lexicon/presets/HUMAN_TOUCH_STROKE";
+import { HUMAN_TOUCH_TAP } from "../../lexicon/presets/HUMAN_TOUCH_TAP";
 import { HumanSeatedReach as HumanSeatedReachSource } from "../../touch/internal/HumanSeatedReach";
-import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND } from "../presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND";
-import { HUMAN_TOUCH_EMBLEM_COVER_EARS } from "../presets/HUMAN_TOUCH_EMBLEM_COVER_EARS";
-import { HUMAN_TOUCH_EMBLEM_COVER_MOUTH } from "../presets/HUMAN_TOUCH_EMBLEM_COVER_MOUTH";
-import { HUMAN_TOUCH_EMBLEM_HAND_ON_HEART } from "../presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART";
-import { HUMAN_TOUCH_EMBLEM_SALUTE } from "../presets/HUMAN_TOUCH_EMBLEM_SALUTE";
-import { HUMAN_TOUCH_HOLD } from "../presets/HUMAN_TOUCH_HOLD";
-import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
-import { HUMAN_TOUCH_PAT } from "../presets/HUMAN_TOUCH_PAT";
-import { HUMAN_TOUCH_PRESS } from "../presets/HUMAN_TOUCH_PRESS";
-import { HUMAN_TOUCH_RUB } from "../presets/HUMAN_TOUCH_RUB";
-import { HUMAN_TOUCH_SCRATCH } from "../presets/HUMAN_TOUCH_SCRATCH";
-import { HUMAN_TOUCH_SOCIAL_COMFORT } from "../presets/HUMAN_TOUCH_SOCIAL_COMFORT";
-import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "../presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
-import { HUMAN_TOUCH_SOCIAL_SHOULDER_PAT } from "../presets/HUMAN_TOUCH_SOCIAL_SHOULDER_PAT";
-import { HUMAN_TOUCH_SQUEEZE } from "../presets/HUMAN_TOUCH_SQUEEZE";
-import { HUMAN_TOUCH_STROKE } from "../presets/HUMAN_TOUCH_STROKE";
-import { HUMAN_TOUCH_TAP } from "../presets/HUMAN_TOUCH_TAP";
 
 /*
  * The touch family's owners, rows and presets, each the shipped value under its

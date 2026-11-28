@@ -13,11 +13,11 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
+import { HumanClaspData } from "./HumanClaspData";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { HumanClaspData } from "./HumanClaspData";
 
 /*
  * Hold on with the hands (`IAutoMovieMotionHumanClasp`): the entry posture
@@ -32,7 +32,9 @@ import { HumanClaspData } from "./HumanClaspData";
 export const HumanClasp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanClasp> =
   {
     name: "clasp",
-    interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+    interrupts: {
+      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+    },
     plan: planHumanClasp,
   };
 
@@ -61,34 +63,14 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       reason: "a clasp holds on with at least one hand",
       fix: "name what the left or the right hand holds",
     });
-  for (const side of sides) {
-    const hold: IAutoMovieMotionHumanClasp.IHold = params[side]!;
-    if ((hold.bone === undefined) === (hold.contact === undefined))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: side,
-        value: hold,
-        feasible: null,
-        reason: "a hand holds either a partner's bone or a prop's contact",
-        fix: "name one of bone and contact",
-      });
-  }
-  if (params.on !== undefined && params.frame === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "frame",
-      value: undefined,
-      feasible: null,
-      reason: "a body carried by a carrier is carried by one of its contacts",
-      fix: "name the carrier contact the body sits on",
-    });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const carrier: HumanMountedFrame.Reader | undefined =
-    params.on === undefined
-      ? undefined
-      : HumanMountedFrame(context.prop(params.on), params.on, params.frame!);
+    // Saved clasps carry no tag; the carrier field marks the mounted mode.
+    params.on !== undefined
+      ? HumanMountedFrame(context.prop(params.on), params.on, params.frame)
+      : undefined;
   const origin: IAutoMovieRigidTransform | undefined = carrier?.(context.start);
-  const point = (side: AutoMovieHumanSide, film: number): IAutoMovieVector3 => {
+  function point(side: AutoMovieHumanSide, film: number): IAutoMovieVector3 {
     const hold: IAutoMovieMotionHumanClasp.IHold = params[side]!;
     if (hold.contact !== undefined)
       return HumanMountedFrame.contact(
@@ -99,10 +81,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     // A partner's bone is held on the body's surface (`HumanMountedFrame.partnerHold`).
     return HumanMountedFrame.partnerHold(
       context.performer(hold.subject),
-      hold.bone!,
+      hold.bone,
       film,
     );
-  };
+  }
   const duration: number = params.duration;
   const windows: IAutoMovieMotionHumanContactWindow[] = sides.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => {
@@ -115,13 +97,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         support:
           hold.contact !== undefined
             ? { kind: "prop", subject: hold.subject }
-            : { kind: "person", subject: hold.subject, bone: hold.bone! },
+            : { kind: "person", subject: hold.subject, bone: hold.bone },
       };
     },
   );
   const goals: IAutoMovieMotionHumanActionPlan = {
     duration,
-    events: [{ name: "held", share: Math.min(1, HumanClaspData.REACH / duration) }],
+    events: [
+      { name: "held", share: Math.min(1, HumanClaspData.REACH / duration) },
+    ],
     contacts: [
       ...windows,
       ...(params.on === undefined
@@ -156,12 +140,13 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     relax: duration,
     end: duration,
   };
-  const rest = (side: AutoMovieHumanSide) =>
-    AutoMovieMotionHumanArm.angles(context.entry.pose, side);
-  const lay = (
+  function rest(side: AutoMovieHumanSide) {
+    return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+  }
+  function lay(
     plan: IAutoMovieMotionHumanActionPlan,
-  ): IAutoMovieMotionHumanActionPlan =>
-    courseArmGoal({
+  ): IAutoMovieMotionHumanActionPlan {
+    return courseArmGoal({
       context,
       plan,
       side: sides[0]!,
@@ -171,6 +156,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         ? { with: [{ side: sides[1]!, rest: rest(sides[1]!), span }] }
         : {}),
     });
+  }
   // On a carrier the arms are laid in its frame, where the hold barely moves.
   return carrier === undefined
     ? lay(goals)

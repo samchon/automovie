@@ -26,7 +26,7 @@ import type { IAutoMovieRendererEnvironmentHandle } from "../IAutoMovieRendererE
  * `AutoMovieRenderFilmResponseStage` holds the renderer's own curve at none and its
  * exposure at one while the beauty pass draws into its linear target.
  */
-export const applyRendererEnvironment: (
+export function applyRendererEnvironment(
   renderer: Pick<
     THREE.WebGLRenderer,
     "shadowMap" | "toneMapping" | "toneMappingExposure"
@@ -34,21 +34,8 @@ export const applyRendererEnvironment: (
   environment: IAutoMovieSceneEnvironment | null | undefined,
   pass: AutoMovieGuidePass,
   delivery?: IAutoMovieSceneEnvironment["toneMapping"],
-) => IAutoMovieRendererEnvironmentHandle = (
-  renderer: Pick<
-    THREE.WebGLRenderer,
-    "shadowMap" | "toneMapping" | "toneMappingExposure"
-  >,
-  environment: IAutoMovieSceneEnvironment | null | undefined,
-  pass: AutoMovieGuidePass,
-  delivery?: IAutoMovieSceneEnvironment["toneMapping"],
-): IAutoMovieRendererEnvironmentHandle => {
-  const prior: {
-    toneMapping: THREE.ToneMapping;
-    exposure: number;
-    shadows: boolean;
-    shadowType: THREE.ShadowMapType;
-  } = {
+): IAutoMovieRendererEnvironmentHandle {
+  const prior: IApplyRendererEnvironmentPrior = {
     toneMapping: renderer.toneMapping,
     exposure: renderer.toneMappingExposure,
     shadows: renderer.shadowMap.enabled,
@@ -65,7 +52,7 @@ export const applyRendererEnvironment: (
       ? shadowType(environment.shadows.type)
       : undefined;
   let restored: boolean = false;
-  const restore: () => void = (): void => {
+  function restore(): void {
     if (restored) return;
     const failures: unknown[] = [];
     for (const operation of [
@@ -95,7 +82,7 @@ export const applyRendererEnvironment: (
         "Renderer environment restoration failed.",
       );
     restored = true;
-  };
+  }
   try {
     if (!beauty) {
       renderer.toneMapping = THREE.NoToneMapping;
@@ -126,20 +113,28 @@ export const applyRendererEnvironment: (
     throw error;
   }
   return { restore };
-};
+}
 
-const toneMapping: (
+function toneMapping(
   curve: IAutoMovieSceneEnvironment["toneMapping"],
-) => THREE.ToneMapping = (
-  curve: IAutoMovieSceneEnvironment["toneMapping"],
-): THREE.ToneMapping =>
-  curve === "acesFilmic" ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+): THREE.ToneMapping {
+  return curve === "acesFilmic"
+    ? THREE.ACESFilmicToneMapping
+    : THREE.NoToneMapping;
+}
 
-const shadowType: (
+function shadowType(
   type: IAutoMovieSceneEnvironment["shadows"]["type"],
-) => THREE.ShadowMapType = (
-  type: IAutoMovieSceneEnvironment["shadows"]["type"],
-): THREE.ShadowMapType =>
-  AutoMovieEngineRenderShadow.normalizeAutoMovieShadowFilter(type) === "pcf"
+): THREE.ShadowMapType {
+  return AutoMovieEngineRenderShadow.normalizeAutoMovieShadowFilter(type) ===
+    "pcf"
     ? THREE.PCFShadowMap
     : THREE.VSMShadowMap;
+}
+
+interface IApplyRendererEnvironmentPrior {
+  toneMapping: THREE.ToneMapping;
+  exposure: number;
+  shadows: boolean;
+  shadowType: THREE.ShadowMapType;
+}

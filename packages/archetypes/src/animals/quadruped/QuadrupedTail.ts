@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,12 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { QuadrupedCarriage } from "./QuadrupedCarriage";
 import { QuadrupedWorldPose } from "./QuadrupedWorldPose";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * A quadruped's tail carried over the ground it meets: the tail is articulated
@@ -71,11 +75,14 @@ export namespace QuadrupedTail {
       placement,
       bar.transform,
     );
-    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
-      x: 0,
-      y: geometry.shape.height / 2,
-      z: 0,
-    });
+    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      world.rotation,
+      {
+        x: 0,
+        y: geometry.shape.height / 2,
+        z: 0,
+      },
+    );
     const ends: readonly IAutoMovieVector3[] = [
       AutoMovieEngineVector3.add(world.translation, half),
       AutoMovieEngineVector3.subtract(world.translation, half),
@@ -86,15 +93,20 @@ export namespace QuadrupedTail {
       quarters.transform,
     ).translation;
     const dock: IAutoMovieVector3 =
-      AutoMovieEngineVector3.distance(ends[0]!, hips) < AutoMovieEngineVector3.distance(ends[1]!, hips)
+      AutoMovieEngineVector3.distance(ends[0]!, hips) <
+      AutoMovieEngineVector3.distance(ends[1]!, hips)
         ? ends[0]!
         : ends[1]!;
     const tip: IAutoMovieVector3 = dock === ends[0] ? ends[1]! : ends[0]!;
     const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
       footing.landing(tip, placement.rotation);
     const radius: number = geometry.shape.radius + REST;
-    const gap = (point: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(landing.normal, AutoMovieEngineVector3.subtract(point, landing.point));
+    function gap(point: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        landing.normal,
+        AutoMovieEngineVector3.subtract(point, landing.point),
+      );
+    }
     if (gap(tip) >= radius) return model;
 
     // The far end turns about the body's lateral axis through the dock: its gap is A cos a + B sin a + gap(dock).
@@ -118,7 +130,11 @@ export namespace QuadrupedTail {
     const rear: number =
       AutoMovieEngineVector3.dot(
         across,
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, { x: 0, y: 0, z: -1 }),
+        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+          x: 0,
+          y: 0,
+          z: -1,
+        }),
       ) >= 0
         ? 1
         : -1;
@@ -159,7 +175,10 @@ export namespace QuadrupedTail {
       "tail",
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(parent), delta),
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(parent),
+            delta,
+          ),
           parent,
         ),
         pose.local.get("tail")!,

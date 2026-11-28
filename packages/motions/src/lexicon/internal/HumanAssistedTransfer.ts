@@ -1,5 +1,27 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAssistedTransfer, IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanMutual, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieMotionTarget, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAssistedTransfer,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionTarget,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { support } from "../../actions/internal/support";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
@@ -26,20 +48,20 @@ export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
     ): IAutoMovieMotionHumanActionPlan => {
       const { params }: typeof context = context;
       const seconds: number = params.seconds ?? PHASE;
-      if (!(seconds > 0))
+      if (seconds <= 0)
         return humanAssistedTransferSeat.refuse(
           "seconds",
           seconds,
-          "the clasp and phase duration must be finite and the duration positive",
+          "the phase duration must be positive",
         );
       const side: AutoMovieHumanSide = params.hand ?? "right";
       const steps: IAutoMovieMotionHumanSupport.IStance[] = [];
-      const phase = (
+      function phase(
         event: string,
         contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
         turn: number = 0,
         prefer?: IAutoMovieMotionHumanSupport.IStance["prefer"],
-      ): void => {
+      ): void {
         steps.push({
           event,
           contacts,
@@ -47,7 +69,7 @@ export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
           turn,
           ...(prefer === undefined ? {} : { prefer }),
         });
-      };
+      }
       const helped: boolean = params.role === "helped";
       const from: humanAssistedTransferSeat.ISeat | undefined = helped
         ? humanAssistedTransferSeat.place(context, "from")
@@ -168,9 +190,11 @@ export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
       name: "assistedTransfer",
       roles: ["helper", "helped"],
       act: (
-        role: Role,
+        role: IAutoMovieMotionHumanAssistedTransfer.Role,
         params: IAutoMovieMotionHumanAssistedTransfer,
-        cast: Readonly<Record<Role, string>>,
+        cast: Readonly<
+          Record<IAutoMovieMotionHumanAssistedTransfer.Role, string>
+        >,
       ): IAutoMovieMotionHumanMutual.IAct => ({
         name: HumanAssistedTransfer.name,
         params: {
@@ -226,8 +250,8 @@ function gripReader(
   /*
    * Fixed shared point, with one visible arrival and release.
    */
-  const weight: (at: number) => number = (at: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(
+  function weight(at: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.max(
         0,
         Math.min(
@@ -237,6 +261,7 @@ function gripReader(
         ),
       ),
     );
+  }
 
   return (
     at,
@@ -281,7 +306,10 @@ function gripReader(
       source,
       side,
     );
-    let wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, offset);
+    let wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      offset,
+    );
     let fitted: IAutoMovieMotionHumanPosture = source;
     let pose: IAutoMoviePose | undefined;
     for (let iteration: number = 0; iteration < 5; iteration++) {
@@ -298,7 +326,10 @@ function gripReader(
       ).get(own.bone)!;
       const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         point,
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(own, actual),
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+          own,
+          actual,
+        ),
       );
       if (AutoMovieEngineVector3.length(delta) <= 0.001) break;
       wrist = AutoMovieEngineVector3.add(wrist, delta);
@@ -322,8 +353,3 @@ function gripReader(
     return { ...source, limbs, joints };
   };
 }
-
-/*
- * Roles performing the same support phase.
- */
-type Role = IAutoMovieMotionHumanAssistedTransfer.Role;

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -13,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
+import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
@@ -43,19 +48,17 @@ export function GymnasticsWheelPlants(
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
 ) => IAutoMovieMotionHumanPosture {
-  const end: (
+  function end(
     posture: IAutoMovieMotionHumanPosture,
     bone: AutoMovieHumanoidBone,
-  ) => IAutoMovieResolvedBone = (
-    posture: IAutoMovieMotionHumanPosture,
-    bone: AutoMovieHumanoidBone,
-  ): IAutoMovieResolvedBone =>
-    poseBones(
+  ): IAutoMovieResolvedBone {
+    return poseBones(
       body,
       resolveHumanPosture(body, { ...posture, limbs: {} }),
       undefined,
       new Set([bone]),
     ).get(bone)!;
+  }
   const firstHand: number = contacts.findIndex(
     (c: IAutoMovieMotionHumanContactWindow): boolean =>
       c.part === "leftHand" || c.part === "rightHand",
@@ -78,6 +81,11 @@ export function GymnasticsWheelPlants(
       const down: IAutoMovieResolvedBone = end(carried(from), bone);
       const along: IAutoMovieVector3 =
         index === firstHand ? fingers.first : fingers.second;
+      const socket:
+        | IAutoMovieMotionHumanContactWindow.SocketSelection
+        | undefined = contactWindowSocket(c.socket);
+      const edge: IAutoMovieVector3 | undefined =
+        socket?.type === "point" ? socket.point : undefined;
       const window: Omit<ILaid, "goal"> = {
         bone,
         side,
@@ -87,7 +95,7 @@ export function GymnasticsWheelPlants(
         opens: c.from <= 0,
         closes: c.to >= 1,
         fingers: along,
-        ...(typeof c.socket === "object" ? { edge: c.socket } : {}),
+        ...(edge === undefined ? {} : { edge }),
       };
       if (hand) {
         const target: ReturnType<typeof HumanHandTarget.prepareGoal> =
@@ -120,7 +128,7 @@ export function GymnasticsWheelPlants(
             side,
             down,
             carried(from).yaw,
-            typeof c.socket === "object" ? c.socket : undefined,
+            edge,
           ),
         },
       ];
@@ -137,21 +145,30 @@ export function GymnasticsWheelPlants(
 
   // A window's weight: 1 while it bears, eased in over the lead before it
   // and out over the lead after, 0 elsewhere.
-  const weight = (l: ILaid, seconds: number): number => {
+  function weight(l: ILaid, seconds: number): number {
     const before: number = l.opens ? -Infinity : l.from - lead;
     const after: number = l.closes ? Infinity : l.to + lead;
     if (seconds <= before || seconds >= after) return 0;
-    if (seconds < l.from) return AutoMovieEngineMotionSampling.minimumJerkShare((seconds - before) / lead);
-    if (seconds > l.to) return 1 - AutoMovieEngineMotionSampling.minimumJerkShare((seconds - l.to) / lead);
+    if (seconds < l.from)
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - before) / lead,
+      );
+    if (seconds > l.to)
+      return (
+        1 -
+        AutoMovieEngineMotionSampling.minimumJerkShare((seconds - l.to) / lead)
+      );
     return 1;
-  };
+  }
   // Each window's laid limb is solved once per key over its write interval.
   const step: number = lead / GymnasticsWheelPlants.KEYS;
-  const start = (l: ILaid): number =>
-    l.opens ? l.from : Math.max(0, l.from - lead);
-  const last = (l: ILaid): number =>
-    l.closes ? l.to : Math.min(duration, l.to + lead);
-  const solve = (l: ILaid, at: number): IKeyed => {
+  function start(l: ILaid): number {
+    return l.opens ? l.from : Math.max(0, l.from - lead);
+  }
+  function last(l: ILaid): number {
+    return l.closes ? l.to : Math.min(duration, l.to + lead);
+  }
+  function solve(l: ILaid, at: number): IKeyed {
     const posture: IAutoMovieMotionHumanPosture = carried(at);
     {
       const key: AutoMovieHumanLimb = l.hand
@@ -245,7 +262,7 @@ export function GymnasticsWheelPlants(
         }),
       };
     }
-  };
+  }
   const windows: readonly IPrepared[] = laid.map(
     (window: ILaid): IPrepared => ({
       ...window,
@@ -266,7 +283,7 @@ export function GymnasticsWheelPlants(
     const heaviest: Map<AutoMovieHumanoidBone, IWeighted> = new Map();
     for (const l of windows) {
       const w: number = weight(l, seconds);
-      if (!(w > 0)) continue;
+      if (w <= 0) continue;
       const kept: IWeighted | undefined = heaviest.get(l.bone);
       if (kept === undefined || w > kept.weight)
         heaviest.set(l.bone, { laid: l, weight: w });
@@ -406,7 +423,7 @@ export namespace GymnasticsWheelPlants {
     step: number,
     solve: (seconds: number) => Key,
   ): Window<Key> {
-    const keys: { at: number; value: Key }[] = [];
+    const keys: IPrepareWindowKey<Key>[] = [];
     const count: number = Math.ceil((last - first) / step);
     for (let i: number = 0; i < count; ++i) {
       const at: number = first + i * step;
@@ -465,6 +482,11 @@ export namespace GymnasticsWheelPlants {
    * apart and read between them.
    */
   export const KEYS: number = 16;
+
+  interface IPrepareWindowKey<Key> {
+    at: number;
+    value: Key;
+  }
 }
 
 /*

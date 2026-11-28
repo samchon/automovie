@@ -1,15 +1,7 @@
+import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import {
-  AutoMovieArchetypeEnvironmentFurnishing
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import {
-  AutoMovieArchetypeDrinkware
-} from "@automovie/archetypes";
-import {
-  AutoMovieEngineSequence,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineSequence,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -26,12 +18,14 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBody,
-  AutoMovieMotionHumanRide,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRide,
 } from "@automovie/motions";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";
 import type { compileEnvironmentExample } from "./compileEnvironmentExample";
 import { environmentExampleBody } from "./environmentExampleBody";
@@ -60,117 +54,118 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   };
   const entryWidth: number = 1.2;
   const grade: number = 1.3;
-  const environment: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-    id: "hill",
-    seed: 1037,
-    items: {
-      terrain: {
-        at: { x: -10, y: 0, z: -10 },
-        use: AutoMovieArchetypeEnvironment.terrain({
-          size: { width: 30, depth: 24 },
-          relief: { kind: "plane", slope: { risePerX: 0.1, risePerZ: 0 } },
-          pads: {
-            station: {
-              at: "station",
-              outline: [
-                { x: 0, z: 0 },
-                { x: totalWidth, z: 0 },
-                { x: totalWidth, z: cafeSize.depth },
-                { x: 0, z: cafeSize.depth },
-              ],
-              cut: true,
-              height: { anchor: "station/ground/entry" },
-            },
-          },
-          paths: {
-            approach: {
-              width: 2.4,
-              points: [{ x: 13, z: 7 }, { anchor: "station/ground/entry" }],
-            },
-          },
-        }),
-      },
-      station: {
-        at: { x: 0, y: grade, z: 0 },
-        use: AutoMovieArchetypeEnvironment.building({
-          type: "levels",
-          wallThickness,
-          levels: [
-            {
-              id: "ground",
-              rooms: {
-                hall: {
-                  type: "rectangle",
-                  value: {
-                    x: 0,
-                    z: 0,
-                    width: hallWidth,
-                    depth: cafeSize.depth,
-                  },
-                },
-                cafe: {
-                  type: "rectangle",
-                  value: {
-                    x: hallWidth,
-                    z: 0,
-                    width: cafeSize.width,
-                    depth: cafeSize.depth,
-                  },
-                },
-              },
-              openings: [
-                {
-                  id: "entry",
-                  kind: "door",
-                  between: { from: "hall", to: null },
-                  edge: {
-                    from: { x: 0, z: 0 },
-                    to: { x: hallWidth, z: 0 },
-                  },
-                  door: { hinge: "right", hardware: "plate" },
-                  swing,
-                },
-                {
-                  id: "inside",
-                  kind: "passage",
-                  between: { from: "hall", to: "cafe" },
-                  width: entryWidth,
-                  height: 2.1,
-                },
-              ],
-            },
-          ],
-        }),
-      },
-      cafe: {
-        at: { anchor: "station/ground/cafe" },
-        use: (ctx: IAutoMovieEnvironmentModule.IContext) => {
-          const entry = ctx.anchor("station/ground/inside").translation;
-          return AutoMovieArchetypeEnvironmentFurnishing.cafeKit({
-            room: cafeRoom,
-            tables: 1,
-            keepClear: {
-              entry: {
-                x: Math.max(
-                  entry.x - ctx.frame.translation.x,
-                  -cafeRoom.width / 2,
-                ),
-                z: entry.z - ctx.frame.translation.z - entryWidth / 2,
-                width: 1,
-                depth: entryWidth,
+  const environment: IAutoMovieEnvironment =
+    AutoMovieArchetypeEnvironment.create({
+      id: "hill",
+      seed: 1037,
+      items: {
+        terrain: {
+          at: { x: -10, y: 0, z: -10 },
+          use: AutoMovieArchetypeEnvironment.terrain({
+            size: { width: 30, depth: 24 },
+            relief: { kind: "plane", slope: { risePerX: 0.1, risePerZ: 0 } },
+            pads: {
+              station: {
+                at: "station",
+                outline: [
+                  { x: 0, z: 0 },
+                  { x: totalWidth, z: 0 },
+                  { x: totalWidth, z: cafeSize.depth },
+                  { x: 0, z: cafeSize.depth },
+                ],
+                cut: true,
+                height: { anchor: "station/ground/entry" },
               },
             },
-          })(ctx);
+            paths: {
+              approach: {
+                width: 2.4,
+                points: [{ x: 13, z: 7 }, { anchor: "station/ground/entry" }],
+              },
+            },
+          }),
+        },
+        station: {
+          at: { x: 0, y: grade, z: 0 },
+          use: AutoMovieArchetypeEnvironment.building({
+            type: "levels",
+            wallThickness,
+            levels: [
+              {
+                id: "ground",
+                rooms: {
+                  hall: {
+                    type: "rectangle",
+                    value: {
+                      x: 0,
+                      z: 0,
+                      width: hallWidth,
+                      depth: cafeSize.depth,
+                    },
+                  },
+                  cafe: {
+                    type: "rectangle",
+                    value: {
+                      x: hallWidth,
+                      z: 0,
+                      width: cafeSize.width,
+                      depth: cafeSize.depth,
+                    },
+                  },
+                },
+                openings: [
+                  {
+                    id: "entry",
+                    kind: "door",
+                    between: { from: "hall", to: null },
+                    edge: {
+                      from: { x: 0, z: 0 },
+                      to: { x: hallWidth, z: 0 },
+                    },
+                    door: { hinge: "right", hardware: "plate" },
+                    swing,
+                  },
+                  {
+                    id: "inside",
+                    kind: "passage",
+                    between: { from: "hall", to: "cafe" },
+                    width: entryWidth,
+                    height: 2.1,
+                  },
+                ],
+              },
+            ],
+          }),
+        },
+        cafe: {
+          at: { anchor: "station/ground/cafe" },
+          use: (ctx: IAutoMovieEnvironmentModule.IContext) => {
+            const entry = ctx.anchor("station/ground/inside").translation;
+            return AutoMovieArchetypeEnvironmentFurnishing.cafeKit({
+              room: cafeRoom,
+              tables: 1,
+              keepClear: {
+                entry: {
+                  x: Math.max(
+                    entry.x - ctx.frame.translation.x,
+                    -cafeRoom.width / 2,
+                  ),
+                  z: entry.z - ctx.frame.translation.z - entryWidth / 2,
+                  width: 1,
+                  depth: entryWidth,
+                },
+              },
+            })(ctx);
+          },
+        },
+        cup: {
+          at: { anchor: "cafe/table-1/stack" },
+          use: AutoMovieArchetypeEnvironmentFurnishing.prop({
+            model: AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
+          }),
         },
       },
-      cup: {
-        at: { anchor: "cafe/table-1/stack" },
-        use: AutoMovieArchetypeEnvironmentFurnishing.prop({
-          model: AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
-        }),
-      },
-    },
-  });
+    });
   const chairId: string = "hill/cafe/table-1/chair-near";
   const chair: IAutoMoviePropSpec | undefined = environment.runtime.props.find(
     (prop: IAutoMoviePropSpec): boolean => prop.node === chairId,
@@ -180,15 +175,16 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
       (piece: IAutoMovieStageSetPiece): boolean => piece.node === chairId,
     );
   if (chair === undefined || placement === undefined)
-    throw new Error("The caf챕's named chair was not staged");
-  const seat: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.seat(
-    chair.model,
-    {
-      position: placement.position,
-      rotation: placement.rotation ?? AutoMovieEngineQuaternion.identity(),
-    },
-    "seat",
-  );
+    throw new Error("The café's named chair was not staged");
+  const seat: IAutoMovieMotionHumanSeated.ISeat =
+    AutoMovieMotionHumanObject.seat(
+      chair.model,
+      {
+        position: placement.position,
+        rotation: placement.rotation ?? AutoMovieEngineQuaternion.identity(),
+      },
+      "seat",
+    );
   const yaw: number = (seat.yaw * Math.PI) / 180;
   const patron: IAutoMovieStageActor = {
     node: "patron",
@@ -210,7 +206,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
     (prop) => prop.node === doorId,
   )!.model;
   const leaf = environment.stage.set!.find((piece) => piece.node === doorId)!;
-  const doorAt = (time: number): IAutoMovieMotionHumanObject.Placement => {
+  function doorAt(time: number): IAutoMovieMotionHumanObject.Placement {
     const value = AutoMovieEngineSequence.sampleClipSequence(
       environment.runtime.objectMotions,
       time,
@@ -224,7 +220,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
       rotation,
       fixed: true,
     };
-  };
+  }
   const pull = door.affordances!.find(
     (affordance) => affordance.id === "pull",
   )!;
@@ -237,7 +233,11 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
       z: 0.38,
     }),
   );
-  const forward = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: -1 });
+  const forward = AutoMovieEngineQuaternion.rotateVector(rotation, {
+    x: 0,
+    y: 0,
+    z: -1,
+  });
   const opener: IAutoMovieStageActor = {
     node: "opener",
     position: { ...position, y: grade },
@@ -257,11 +257,14 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
           proficiency: { level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject(opener.node).registered("openDoor", {
-        door: doorId,
-        handle: "pull",
-        duration: swing.to + 0.2,
-      }).node,
+      composition: AutoMovieMotionHumanChain.subject(opener.node).registered(
+        "openDoor",
+        {
+          door: doorId,
+          handle: "pull",
+          duration: swing.to + 0.2,
+        },
+      ).node,
     }),
     opener,
     seconds,
@@ -279,7 +282,8 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
           proficiency: { level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject(patron.node).sit({ seat }).node,
+      composition: AutoMovieMotionHumanChain.subject(patron.node).sit({ seat })
+        .node,
     }),
     patron,
     seconds,
@@ -287,7 +291,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   return {
     id: "hillside-stop",
     summary:
-      "The host pulls the door, a visitor steps inside and a patron takes a caf챕 seat.",
+      "The host pulls the door, a visitor steps inside and a patron takes a café seat.",
     seconds,
     environment,
     visible: ["visitor", doorId],

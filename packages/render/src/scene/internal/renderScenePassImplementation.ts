@@ -5,13 +5,13 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderScenePassRenderer } from "../IAutoMovieRenderScenePassRenderer";
+import { readSceneMedium } from "../medium/internal/readSceneMedium";
 import { applyRenderMode } from "./applyRenderMode";
 import { applyRendererEnvironment } from "./applyRendererEnvironment";
 import { assertSceneShadowProfile } from "./assertSceneShadowProfile";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { guardSceneShadowRetirement } from "./guardSceneShadowRetirement";
 import { invalidateSceneShadowPrograms } from "./invalidateSceneShadowPrograms";
-import { readSceneMedium } from "../medium/internal/readSceneMedium";
 import { resetSceneShadowTargets } from "./resetSceneShadowTargets";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
@@ -23,21 +23,14 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * failure remains first rather than being replaced by a secondary restoration
  * error. Caller-owned scene and renderer are retained.
  */
-export const renderScenePassImplementation: (
+export function renderScenePassImplementation(
   renderer: IAutoMovieRenderScenePassRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   environment: IAutoMovieSceneEnvironment | null | undefined,
   pass: AutoMovieGuidePass,
   delivery?: IAutoMovieSceneEnvironment["toneMapping"],
-) => void = (
-  renderer: IAutoMovieRenderScenePassRenderer,
-  scene: THREE.Scene,
-  camera: THREE.Camera,
-  environment: IAutoMovieSceneEnvironment | null | undefined,
-  pass: AutoMovieGuidePass,
-  delivery?: IAutoMovieSceneEnvironment["toneMapping"],
-): void => {
+): void {
   // A medium is marched only in a film's linear target, which this pass lacks;
   // structural passes ignore it, as they ignore fog.
   if (pass === "beauty" && readSceneMedium(scene) !== null)
@@ -46,7 +39,7 @@ export const renderScenePassImplementation: (
     );
   guardSceneShadowRetirement(scene, renderer);
   guardRenderModeRetirement(scene);
-  const priorShadows: { enabled: boolean; type: THREE.ShadowMapType } = {
+  const priorShadows: IRenderScenePassImplementationPriorShadows = {
     enabled: renderer.shadowMap.enabled,
     type: renderer.shadowMap.type,
   };
@@ -69,7 +62,7 @@ export const renderScenePassImplementation: (
   const shadowTargetsChanged: boolean =
     priorShadows.type !== renderer.shadowMap.type;
   let targetRetirementFailed: boolean = false;
-  const retireShadowTargets: () => void = (): void => {
+  function retireShadowTargets(): void {
     try {
       restoreRenderModeState([
         (): void => {
@@ -83,7 +76,7 @@ export const renderScenePassImplementation: (
       targetRetirementFailed = true;
       throw error;
     }
-  };
+  }
   let mode: ReturnType<typeof applyRenderMode> | undefined;
   const failures: unknown[] = [];
   try {
@@ -123,4 +116,9 @@ export const renderScenePassImplementation: (
       failures,
       "Scene rendering or pass restoration failed.",
     );
-};
+}
+
+interface IRenderScenePassImplementationPriorShadows {
+  enabled: boolean;
+  type: THREE.ShadowMapType;
+}

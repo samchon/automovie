@@ -13,10 +13,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
-import { readsSwingTwistFrame } from "./readsSwingTwistFrame";
 import { AutoMovieEngineSwingTwistBasis } from "../AutoMovieEngineSwingTwistBasis";
 import { AutoMovieEngineSwingTwistRegion } from "../AutoMovieEngineSwingTwistRegion";
 import { AutoMovieEngineSwivelArcs } from "../AutoMovieEngineSwivelArcs";
+import { readsSwingTwistFrame } from "./readsSwingTwistFrame";
 
 /*
  * The arcs of swivels a joint's swing-twist range provably refuses, merged
@@ -58,34 +58,38 @@ export function swingTwistRefusedArcs(
     return {
       s: q.x * u.x + q.y * u.y + q.z * u.z,
       w: q.w,
-      d: AutoMovieEngineVector3.dot(u, AutoMovieEngineQuaternion.rotateVector(q, u)),
+      d: AutoMovieEngineVector3.dot(
+        u,
+        AutoMovieEngineQuaternion.rotateVector(q, u),
+      ),
     };
   });
-  const fit = (
+  function fit(
     read: (sample: ISample) => number,
-  ): IAutoMovieSwivelArcs.ISinusoid => {
+  ): IAutoMovieSwivelArcs.ISinusoid {
     const [zero, quarter, half] = sampled.map(read) as [number, number, number];
     return AutoMovieEngineSwivelArcs.fitted(zero, quarter, half);
-  };
+  }
 
   const arcs: IAutoMovieSwivelArcs.IArc[] = [];
-  const refuse = (f: IAutoMovieSwivelArcs.ISinusoid): boolean => {
-    const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
-      f,
-      MARGIN,
-    );
+  function refuse(f: IAutoMovieSwivelArcs.ISinusoid): boolean {
+    const arc: IAutoMovieSwivelArcs.IArc | "all" | null =
+      AutoMovieEngineSwivelArcs.above(f, MARGIN);
     if (arc === "all") return true;
     if (arc !== null) arcs.push(arc);
     return false;
-  };
+  }
 
   // The twist past its rig interval, read on the half twist.
   const twist: IAutoMovieAngleRange = gate.twist;
   const ends: number[] = [twist.min, twist.max].map(
-    (clinical: number): number => AutoMovieEngineRigAngle.toRigAngle(clinical, joint.frame?.twist)!,
+    (clinical: number): number =>
+      AutoMovieEngineRigAngle.toRigAngle(clinical, joint.frame?.twist)!,
   );
-  const lo: number = (Math.min(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
-  const hi: number = (Math.max(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
+  const lo: number =
+    (Math.min(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
+  const hi: number =
+    (Math.max(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;
   if (
     hi - lo < Math.PI &&
     refuse(
@@ -106,7 +110,8 @@ export function swingTwistRefusedArcs(
     greatest < 180 &&
     refuse(
       fit(
-        ({ d }: ISample): number => Math.cos(greatest * AutoMovieEngineQuaternion.DEG2RAD) - d,
+        ({ d }: ISample): number =>
+          Math.cos(greatest * AutoMovieEngineQuaternion.DEG2RAD) - d,
       ),
     )
   )

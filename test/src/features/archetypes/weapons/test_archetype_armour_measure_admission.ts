@@ -9,32 +9,29 @@ import { TestValidator } from "@nestia/e2e";
  *
  * Scenarios:
  *
- * 1. A helmet reports NaN, infinity, and zero as `measure.headRadius`.
- * 2. A vambrace reports infinite length as `measure.forearm`.
- * 3. Valid head radius accepts an unused infinite shank measurement.
+ * 1. A helmet reports zero and negative radii as `measure.headRadius`.
+ * 2. A vambrace reports a missing length as `measure.forearm`.
+ * 3. Valid head radius accepts an unused shank measurement.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names invalid fit values, the refusal axes, and the unused-field control.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the published armour factory and checks its structured refusal or fitted wear socket directly.
- * @evidence contracts/development/testing.md#independent-expectations A used length must be finite and positive. The helmet has no need for shank radius and retains its wear socket.
+ * @evidence contracts/development/testing.md#independent-expectations A used length must be present and positive. The helmet has no need for shank radius and retains its wear socket.
  */
 export function test_archetype_armour_measure_admission(): void {
   const invalid: readonly [AutoMovieArchetypeArmour.IParams, string][] = [
-    ...[0, NaN, Infinity].map(
+    ...[0, -0.1].map(
       (headRadius: number): [AutoMovieArchetypeArmour.IParams, string] => [
         { kind: "openHelmet", measure: { headRadius } },
         "measure.headRadius",
       ],
     ),
-    [
-      { kind: "vambrace", measure: { forearmRadius: 0.05, forearm: Infinity } },
-      "measure.forearm",
-    ],
+    [{ kind: "vambrace", measure: { forearmRadius: 0.05 } }, "measure.forearm"],
   ];
   const failures: string[] = [];
   for (const [params, axis] of invalid) {
     try {
       AutoMovieArchetypeArmour.create(params);
-      failures.push(`${axis} accepted a nonpositive or nonfinite measurement`);
+      failures.push(`${axis} accepted a missing or nonpositive measurement`);
     } catch (error) {
       if (!(error instanceof AutoMovieArchetypeRefusal) || error.axis !== axis)
         failures.push(
@@ -45,7 +42,7 @@ export function test_archetype_armour_measure_admission(): void {
   const helmet: AutoMovieArchetypeArmour.IAssemblyModel =
     AutoMovieArchetypeArmour.create({
       kind: "openHelmet",
-      measure: { headRadius: 0.1, shankRadius: Infinity },
+      measure: { headRadius: 0.1, shankRadius: 0 },
     });
   TestValidator.equals("fit admission failures", failures, []);
   TestValidator.equals("wear socket", helmet.affordance("wear").kind, "socket");

@@ -16,8 +16,9 @@ export function subdivisionGrid(
     for (let i: number = 0; i <= columns; ++i)
       positions.push(i, j, height(i, j));
   const faces: number[][] = [];
-  const at: (i: number, j: number) => number = (i: number, j: number): number =>
-    j * (columns + 1) + i;
+  function at(i: number, j: number): number {
+    return j * (columns + 1) + i;
+  }
   for (let j: number = 0; j < rows; ++j)
     for (let i: number = 0; i < columns; ++i)
       faces.push([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);

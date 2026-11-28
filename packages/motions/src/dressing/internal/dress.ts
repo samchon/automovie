@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -23,15 +26,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
@@ -171,10 +174,14 @@ export namespace dress {
         ...crown.point,
         y: crown.point.y - HAT.down * r,
       };
-      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(radial);
+      const direction: IAutoMovieVector3 =
+        AutoMovieEngineVector3.normalize(radial);
       return {
         ...trunk.surface(
-          AutoMovieEngineVector3.add(level, AutoMovieEngineVector3.scale(direction, 4 * r)),
+          AutoMovieEngineVector3.add(
+            level,
+            AutoMovieEngineVector3.scale(direction, 4 * r),
+          ),
           AutoMovieEngineVector3.scale(direction, -1),
         ),
         surface: "palm",
@@ -281,21 +288,17 @@ export namespace dress {
     // when the item, rigid in it, sits on the head at a turn.
     const wornAt: ReturnType<typeof HumanWorn.prepareMoving> =
       HumanWorn.prepareMoving(body, wearable, WORN[item]);
-    const carried: (
+    function carried(
       posture: IAutoMovieMotionHumanPosture,
       degrees: number,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ) => ReturnType<typeof dressTurn.carried> = (
-      posture: IAutoMovieMotionHumanPosture,
-      degrees: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ): IPlanCarriedResult => {
+    ): ReturnType<typeof dressTurn.carried> {
       return dressTurn.carried(
         wornAt(posture, degrees, resolution),
         inverse,
         held.frame.position,
       );
-    };
+    }
     // A hat is round about its crown, so it is set at whichever turn the
     // arm, fitted within its ranges, brings its wear socket nearest the
     // crown (the shared chooser, a wrapped freedom); spectacles face the
@@ -305,10 +308,7 @@ export namespace dress {
       holder,
       "grip",
     ).point;
-    const wear: IAutoMovieVector3 = motionHumanHeld.point(
-      held,
-      "wear",
-    ).point;
+    const wear: IAutoMovieVector3 = motionHumanHeld.point(held, "wear").point;
     const turn: number =
       item === "glasses"
         ? 0
@@ -329,9 +329,12 @@ export namespace dress {
     // where it starts to where it holds the item up, the lead before its
     // place on the entry's head: a place in free space, so it takes the
     // free-space rule, not an aimed one (`motionHumanTiming`).
-    const up: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 => AutoMovieEngineVector3.add(point, AutoMovieEngineVector3.scale(forward, lead));
+    function up(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        point,
+        AutoMovieEngineVector3.scale(forward, lead),
+      );
+    }
     const far: number = Math.max(
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
@@ -364,173 +367,163 @@ export namespace dress {
       clock.at("strokeEnd"),
       clock.at("relax"),
     ];
-    const travel = (seconds: number): number =>
-      lead * (1 - clock.progress("strokeStart", "strokeEnd", seconds));
-    const weight = (seconds: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+    function travel(seconds: number): number {
+      return lead * (1 - clock.progress("strokeStart", "strokeEnd", seconds));
+    }
+    function weight(seconds: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+    }
 
     // The carrying hand: the item held up the lead before its place.
-    const carry: () => IAutoMovieMotionHumanPrimitive =
-      (): IAutoMovieMotionHumanPrimitive => {
-        const emit: ReturnType<
-          typeof AutoMovieMotionHumanArmTarget.prepareTarget
-        > = AutoMovieMotionHumanArmTarget.prepareTarget(
-          body,
-          holder,
-          "grip",
-          "relaxed",
+    function carry(): IAutoMovieMotionHumanPrimitive {
+      const emit: ReturnType<
+        typeof AutoMovieMotionHumanArmTarget.prepareTarget
+      > = AutoMovieMotionHumanArmTarget.prepareTarget(
+        body,
+        holder,
+        "grip",
+        "relaxed",
+      );
+      function geometry(
+        posture: IAutoMovieMotionHumanPosture,
+        seconds: number,
+        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+      ): IPlanCarriedResult {
+        const { grip: on, rotation }: ReturnType<typeof carried> = carried(
+          posture,
+          turn,
+          resolution,
         );
-        const geometry = (
-          posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
-        ): IPlanCarriedResult => {
-          const { grip: on, rotation }: ReturnType<typeof carried> = carried(
-            posture,
-            turn,
-            resolution,
-          );
-          const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            on,
-            AutoMovieEngineVector3.scale(forward, travel(seconds)),
-          );
-          return { grip, rotation };
-        };
-        const elbow: (seconds: number) => IAutoMovieVector3 =
-          prepareHumanElbowPath(
-            clock.duration,
-            events,
-            (seconds: number): IAutoMovieMotionHumanBend.ISolve => {
-              const posture: IAutoMovieMotionHumanPosture =
-                base.posture(seconds);
-              const { grip, rotation }: IPlanCarriedResult = geometry(
-                posture,
-                seconds,
-              );
-              return {
-                body,
-                posture,
-                side: holder,
-                point: placeHumanHandSurface(socket, grip, rotation).point,
-                rotation,
-                fallback: "hang",
-              };
-            },
-          );
-        return AutoMovieMotionHumanArm.move({
-          body,
-          side: holder,
-          origin: holding,
-          from: 0,
-          to: clock.duration,
-          weight,
-          target: (posture, seconds, resolution) => {
+        const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          on,
+          AutoMovieEngineVector3.scale(forward, travel(seconds)),
+        );
+        return { grip, rotation };
+      }
+      const elbow: (seconds: number) => IAutoMovieVector3 =
+        prepareHumanElbowPath(
+          clock.duration,
+          events,
+          (seconds: number): IAutoMovieMotionHumanBend.ISolve => {
+            const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
             const { grip, rotation }: IPlanCarriedResult = geometry(
               posture,
               seconds,
-              resolution,
             );
-            return emit({ point: grip, rotation, bend: elbow(seconds) });
+            return {
+              body,
+              posture,
+              side: holder,
+              point: placeHumanHandSurface(socket, grip, rotation).point,
+              rotation,
+              fallback: "hang",
+            };
           },
-        });
-      };
-    // The other hand: on its place on the head, the lead before it.
-    const steady: () => IAutoMovieMotionHumanPrimitive =
-      (): IAutoMovieMotionHumanPrimitive => {
-        const shape: IAutoMovieMotionHumanHand.Shape =
-          item === "hat" ? "relaxed" : "point";
-        const prepared: ReturnType<typeof HumanHandTarget.prepareMoving> =
-          HumanHandTarget.prepareMoving(body, other, {
-            surface,
-            shape,
-          });
-        const emit: ReturnType<
-          typeof AutoMovieMotionHumanArmTarget.prepareTarget
-        > = AutoMovieMotionHumanArmTarget.prepareTarget(
-          body,
-          other,
-          surface,
-          shape,
         );
-        const geometry = (
-          posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
-        ): Pick<
-          IAutoMovieMotionHumanArmTarget.ITarget,
-          "point" | "rotation"
-        > => {
-          const at: ReturnType<typeof place> = place(
-            body,
+      return AutoMovieMotionHumanArm.move({
+        body,
+        side: holder,
+        origin: holding,
+        from: 0,
+        to: clock.duration,
+        weight,
+        target: (posture, seconds, resolution) => {
+          const { grip, rotation }: IPlanCarriedResult = geometry(
             posture,
-            item,
-            other,
+            seconds,
             resolution,
           );
-          return {
-            point: AutoMovieEngineVector3.add(
-              at.point,
-              AutoMovieEngineVector3.scale(forward, travel(seconds)),
-            ),
-            rotation: prepared.frame(posture, at.normal, at.forward).rotation,
-          };
-        };
-        const elbow: (seconds: number) => IAutoMovieVector3 =
-          prepareHumanElbowPath(
-            clock.duration,
-            events,
-            (seconds: number): IAutoMovieMotionHumanBend.ISolve => {
-              const posture: IAutoMovieMotionHumanPosture =
-                base.posture(seconds);
-              const target: ReturnType<typeof geometry> = geometry(
-                posture,
-                seconds,
-              );
-              return {
-                body,
-                posture,
-                side: other,
-                rotation: target.rotation,
-                fallback: "hang",
-                point: HumanHand.place(
-                  body,
-                  other,
-                  surface,
-                  target.point,
-                  target.rotation,
-                  shape,
-                ).point,
-              };
-            },
-          );
-        return AutoMovieMotionHumanArm.move({
-          body,
-          side: other,
-          origin: steadying,
-          from: 0,
-          to: clock.duration,
-          weight,
-          target: (posture, seconds, resolution) =>
-            emit({
-              ...geometry(posture, seconds, resolution),
-              bend: elbow(seconds),
-            }),
-        });
-      };
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base,
-        clock,
-        contact: "stroke",
-        primitives: [
-          holder === "left" ? carry() : steady(),
-          holder === "right" ? carry() : steady(),
-        ],
+          return emit({ point: grip, rotation, bend: elbow(seconds) });
+        },
       });
+    }
+    // The other hand: on its place on the head, the lead before it.
+    function steady(): IAutoMovieMotionHumanPrimitive {
+      const shape: IAutoMovieMotionHumanHand.Shape =
+        item === "hat" ? "relaxed" : "point";
+      const prepared: ReturnType<typeof HumanHandTarget.prepareMoving> =
+        HumanHandTarget.prepareMoving(body, other, {
+          surface,
+          shape,
+        });
+      const emit: ReturnType<
+        typeof AutoMovieMotionHumanArmTarget.prepareTarget
+      > = AutoMovieMotionHumanArmTarget.prepareTarget(
+        body,
+        other,
+        surface,
+        shape,
+      );
+      function geometry(
+        posture: IAutoMovieMotionHumanPosture,
+        seconds: number,
+        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+      ): Pick<IAutoMovieMotionHumanArmTarget.ITarget, "point" | "rotation"> {
+        const at: ReturnType<typeof place> = place(
+          body,
+          posture,
+          item,
+          other,
+          resolution,
+        );
+        return {
+          point: AutoMovieEngineVector3.add(
+            at.point,
+            AutoMovieEngineVector3.scale(forward, travel(seconds)),
+          ),
+          rotation: prepared.frame(posture, at.normal, at.forward).rotation,
+        };
+      }
+      const elbow: (seconds: number) => IAutoMovieVector3 =
+        prepareHumanElbowPath(
+          clock.duration,
+          events,
+          (seconds: number): IAutoMovieMotionHumanBend.ISolve => {
+            const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
+            const target: ReturnType<typeof geometry> = geometry(
+              posture,
+              seconds,
+            );
+            return {
+              body,
+              posture,
+              side: other,
+              rotation: target.rotation,
+              fallback: "hang",
+              point: HumanHand.place(
+                body,
+                other,
+                surface,
+                target.point,
+                target.rotation,
+                shape,
+              ).point,
+            };
+          },
+        );
+      return AutoMovieMotionHumanArm.move({
+        body,
+        side: other,
+        origin: steadying,
+        from: 0,
+        to: clock.duration,
+        weight,
+        target: (posture, seconds, resolution) =>
+          emit({
+            ...geometry(posture, seconds, resolution),
+            bend: elbow(seconds),
+          }),
+      });
+    }
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base,
+      clock,
+      contact: "stroke",
+      primitives: [
+        holder === "left" ? carry() : steady(),
+        holder === "right" ? carry() : steady(),
+      ],
+    });
     // The holding hand keeps the item until it is on, closed as the grip
     // left it; from then the head wears it.
     const on: number = clock.at("stroke") / clock.duration;

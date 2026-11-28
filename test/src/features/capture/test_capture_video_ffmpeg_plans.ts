@@ -1,19 +1,32 @@
 import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planVideoSceneCuts } from "../../../../packages/render/src/capture/internal/planVideoSceneCuts";
+import { readVideoSceneCuts } from "../../../../packages/render/src/capture/internal/readVideoSceneCuts";
 import { throwsError } from "../internal/throwsError";
 
 /**
- * The FFmpeg runs of a video capture are planned as argument lists and their report read as data: one `select` expression naming exactly the planned frames with passthrough timing, and `scdet` cuts written to a report that reads back into seconds and scores.
+ * The FFmpeg runs of a video capture are planned as argument lists and their
+ * report read as data: one `select` expression naming exactly the planned
+ * frames with passthrough timing, and `scdet` cuts written to a report that
+ * reads back into seconds and scores.
  *
  * Scenarios:
  *
- * 1. Unsorted frames 57 to 63, 90 and 92 with a repeat select the first video stream. The plan uses `select='between(n,57,63)+eq(n,90)+eq(n,92)'`, `-fps_mode passthrough` and RGB stills numbered from `s00000.png` in the given folder.
+ * 1. Unsorted frames 57 to 63, 90 and 92 with a repeat select the first video
+ *    stream. The plan uses `select='between(n,57,63)+eq(n,90)+eq(n,92)'`,
+ *    `-fps_mode passthrough` and RGB stills numbered from `s00000.png` in the
+ *    given folder.
  * 2. An empty frame list and a negative index are refused.
- * 3. Scene-cut detection selects the first video stream and runs `scdet=threshold=10`. The metadata filters print to the report, escaping a drive colon and a comma for both filter-graph levels.
+ * 3. Scene-cut detection selects the first video stream and runs
+ *    `scdet=threshold=10`. The metadata filters print to the report, escaping a
+ *    drive colon and a comma for both filter-graph levels.
  * 4. A threshold above 100 is refused.
- * 5. A report of two marked frames, with Windows line endings and an extra key, reads as two cuts with their seconds and scores; a frame without `lavfi.scd.time` falls back to its `pts_time`.
- * 6. An empty report reads as no cut, and a marked frame without a score is refused naming it.
+ * 5. A report of two marked frames, with Windows line endings and an extra key,
+ *    reads as two cuts with their seconds and scores; a frame without
+ *    `lavfi.scd.time` falls back to its `pts_time`.
+ * 6. An empty report reads as no cut, and a marked frame without a score is
+ *    refused naming it.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public planners and report reader with literal inputs and asserts the argument lists, invalid-input errors and parsed cuts. Both command vectors must explicitly map the first video stream.
  * @evidence contracts/development/testing.md#independent-expectations The expected arguments name the first video stream as 0:v:0 and enumerate the independent frame runs and scene filter syntax. The hand-written metadata report prescribes the two expected times and scores.
@@ -54,14 +67,18 @@ export function test_capture_video_ffmpeg_plans(): void {
     TestValidator.predicate(
       `frames ${JSON.stringify(frames)} are refused`,
       throwsError((): unknown =>
-        AutoMovieRenderCapture.planVideoFrames({ file: "in.mp4", frames, directory: "o" }),
+        AutoMovieRenderCapture.planVideoFrames({
+          file: "in.mp4",
+          frames,
+          directory: "o",
+        }),
       ),
     );
 
   // 3. Scene cuts.
   TestValidator.equals(
     "scdet prints cuts to the report",
-    AutoMovieRenderCapture.planVideoSceneCuts({
+    planVideoSceneCuts({
       file: "in.mp4",
       report: "out/scenecut.txt",
       threshold: 10,
@@ -81,7 +98,7 @@ export function test_capture_video_ffmpeg_plans(): void {
       "-",
     ],
   );
-  const escaped: string[] = AutoMovieRenderCapture.planVideoSceneCuts({
+  const escaped: string[] = planVideoSceneCuts({
     file: "in.mp4",
     report: "D:/a,b/cut.txt",
     threshold: 10,
@@ -97,7 +114,7 @@ export function test_capture_video_ffmpeg_plans(): void {
     "a threshold above 100 is refused",
     throwsError(
       (): unknown =>
-        AutoMovieRenderCapture.planVideoSceneCuts({ file: "a", report: "b", threshold: 101 }),
+        planVideoSceneCuts({ file: "a", report: "b", threshold: 101 }),
       "101",
     ),
   );
@@ -105,7 +122,7 @@ export function test_capture_video_ffmpeg_plans(): void {
   // 5. A report with two cuts.
   TestValidator.equals(
     "two cuts read back",
-    AutoMovieRenderCapture.readVideoSceneCuts(
+    readVideoSceneCuts(
       [
         "frame:59   pts:60060   pts_time:2.002",
         "lavfi.scd.mafd=31.2",
@@ -123,18 +140,12 @@ export function test_capture_video_ffmpeg_plans(): void {
   );
 
   // 6. Empty and malformed reports.
-  TestValidator.equals(
-    "an empty report is no cut",
-    AutoMovieRenderCapture.readVideoSceneCuts(""),
-    [],
-  );
+  TestValidator.equals("an empty report is no cut", readVideoSceneCuts(""), []);
   TestValidator.predicate(
     "a frame without a score is refused",
     throwsError(
       (): unknown =>
-        AutoMovieRenderCapture.readVideoSceneCuts(
-          "frame:3 pts:3 pts_time:0.1\nlavfi.scd.time=0.1\n",
-        ),
+        readVideoSceneCuts("frame:3 pts:3 pts_time:0.1\nlavfi.scd.time=0.1\n"),
       "frame:3",
     ),
   );

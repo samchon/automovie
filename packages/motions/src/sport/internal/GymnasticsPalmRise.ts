@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,6 +11,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { GymnasticsPalmRiseData } from "./GymnasticsPalmRiseData";
 
 /*
@@ -43,14 +47,21 @@ export function GymnasticsPalmRise(
     AutoMovieEngineVector3.subtract(shoulder, goal.point),
   );
   const extension: number =
-    (Math.atan2(AutoMovieEngineVector3.dot(forearm, up), -AutoMovieEngineVector3.dot(forearm, fingers)) *
+    (Math.atan2(
+      AutoMovieEngineVector3.dot(forearm, up),
+      -AutoMovieEngineVector3.dot(forearm, fingers),
+    ) *
       180) /
     Math.PI;
   const rise: number = Math.min(
     GymnasticsPalmRiseData.KNUCKLE,
-    Math.max(0, extension - (GymnasticsPalmRiseData.WRIST - GymnasticsPalmRiseData.MARGIN)),
+    Math.max(
+      0,
+      extension -
+        (GymnasticsPalmRiseData.WRIST - GymnasticsPalmRiseData.MARGIN),
+    ),
   );
-  if (!(rise > 0)) return { goal, joints: {} };
+  if (rise <= 0) return { goal, joints: {} };
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(up, fingers)),
     rise,
@@ -75,9 +86,14 @@ export function GymnasticsPalmRise(
       ...goal,
       point: AutoMovieEngineVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(goal.point, pivot)),
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(goal.point, pivot),
+        ),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(turn, goal.rotation)),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(turn, goal.rotation),
+      ),
     },
     joints,
   };

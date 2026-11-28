@@ -20,6 +20,7 @@ import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEngi
  *
  * The rule's only input that names a body is a foot's side, so a body of more
  * than two feet reuses it over its contact polygon and its feet's centroids.
+ *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/captureRegion/PushRecoveryControlModule.java
  */
 export namespace AutoMovieEnginePhysicalPushRecovery {
@@ -54,8 +55,8 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
   export const MINIMUM_TIME_TO_REPLAN: number = 0.1;
 
   /**
-   * The reference controller's updates the capture point must stay back in
-   * for the robot to be safe (l.101).
+   * The reference controller's updates the capture point must stay back in for
+   * the robot to be safe (l.101).
    */
   export const SAFE_WINDOW: number = 100;
 
@@ -78,20 +79,14 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    *   polygon, clockwise, and each foot's centroid by its bone, all in one
    *   horizontal frame, a biped's two feet left first, which wins a tie
    *   (l.180); and this controller's period and the reference controller's,
-   *   seconds, which keep the safe window's time (`AutoMovieEnginePhysicalGlitchFilter
-   *   .ticks`).
+   *   seconds, which keep the safe window's time
+   *   (`AutoMovieEnginePhysicalGlitchFilter .ticks`).
    * @returns The next state and the bone to swing, the foot other than the
    *   closest, if the robot is falling.
    */
-  export function doubleSupport(input: {
-    state: Readonly<IState>;
-    capture: Polygon.IPoint;
-    desired: Polygon.IPoint;
-    support: readonly Polygon.IPoint[];
-    feet: readonly { bone: string; centroid: Polygon.IPoint }[];
-    dt: number;
-    period: number;
-  }): { state: IState; swing?: string } {
+  export function doubleSupport(
+    input: IDoubleSupportInput,
+  ): IDoubleSupportResult {
     const large: boolean =
       Math.hypot(
         input.desired.x - input.capture.x,
@@ -113,7 +108,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
 
     // The closest foot to the capture point, the first of equals, stays
     // (l.169-182).
-    let closest: { bone: string; distance: number } | undefined;
+    let closest: IDoubleSupportClosest | undefined;
     for (const foot of input.feet) {
       const distance: number = Math.hypot(
         input.capture.x - foot.centroid.x,
@@ -143,11 +138,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * @param input The state, the capture point and its plan.
    * @returns The next state.
    */
-  export function singleSupport(input: {
-    state: Readonly<IState>;
-    capture: Polygon.IPoint;
-    desired: Polygon.IPoint;
-  }): IState {
+  export function singleSupport(input: ISingleSupportInput): IState {
     return {
       ...input.state,
       large:
@@ -202,11 +193,7 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * @returns The preferred time, seconds; negative when no time gives a region,
    *   as the reference's loop leaves it.
    */
-  export function preferredSwingTime(input: {
-    remaining: number;
-    dt: number;
-    region: Readonly<IRegion>;
-  }): number {
+  export function preferredSwingTime(input: IPreferredSwingTimeInput): number {
     if (input.remaining <= input.dt) return input.remaining;
     let preferred: number = input.remaining;
     for (; preferred >= 0; preferred -= input.remaining / 10)
@@ -233,36 +220,28 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * @returns The next state, the footstep's position, whether it moved, and the
    *   capture region at the preferred swing time.
    */
-  export function checkAndUpdate(input: {
-    state: Readonly<IState>;
-    remaining?: number;
-    dt: number;
-    period: number;
-    region: Readonly<IRegion>;
-    position: Polygon.IPoint;
-    outline: readonly Polygon.IPoint[];
-  }): {
-    state: IState;
-    position: Polygon.IPoint;
-    adjusted: boolean;
-    region: Polygon.IPoint[];
-  } {
+  export function checkAndUpdate(
+    input: ICheckAndUpdateInput,
+  ): ICheckAndUpdateResult {
     const remaining: number = input.remaining ?? 1.0;
     const preferred: number = preferredSwingTime({
       remaining,
       dt: input.dt,
       region: input.region,
     });
-    const region: Polygon.IPoint[] = AutoMovieEnginePhysicalOneStepCaptureRegion.compute({
-      ...input.region,
-      remaining: preferred,
-    });
-    const kept = (state: IState): ReturnType<typeof checkAndUpdate> => ({
-      state,
-      position: { ...input.position },
-      adjusted: false,
-      region,
-    });
+    const region: Polygon.IPoint[] =
+      AutoMovieEnginePhysicalOneStepCaptureRegion.compute({
+        ...input.region,
+        remaining: preferred,
+      });
+    function kept(state: IState): ReturnType<typeof checkAndUpdate> {
+      return {
+        state,
+        position: { ...input.position },
+        adjusted: false,
+        region,
+      };
+    }
     if (!input.state.large)
       return kept({
         ...input.state,
@@ -274,14 +253,13 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
       });
     if (remaining < MINIMUM_TIME_TO_REPLAN) return kept({ ...input.state });
     if (input.state.recovering) return kept({ ...input.state });
-    const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult = AutoMovieEnginePhysicalFootstepAdjustor.adjust(
-      {
+    const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
+      AutoMovieEnginePhysicalFootstepAdjustor.adjust({
         position: input.position,
         outline: input.outline,
         support: Polygon.centroid(input.region.foot),
         region,
-      },
-    );
+      });
     if (!adjusted.adjusted) return kept({ ...input.state });
     return {
       state: { ...input.state, safe: Glitch.set(false), recovering: true },
@@ -289,5 +267,66 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
       adjusted: true,
       region,
     };
+  }
+
+  /** One element of `feet` of the `input` argument of `doubleSupport`. */
+  export interface IDoubleSupportInputFeetItem {
+    bone: string;
+    centroid: Polygon.IPoint;
+  }
+
+  /** The result of `doubleSupport`. */
+  export interface IDoubleSupportResult {
+    state: IState;
+    swing?: string;
+  }
+
+  /** The `input` argument of `doubleSupport`. */
+  export interface IDoubleSupportInput {
+    state: Readonly<IState>;
+    capture: Polygon.IPoint;
+    desired: Polygon.IPoint;
+    support: readonly Polygon.IPoint[];
+    feet: readonly IDoubleSupportInputFeetItem[];
+    dt: number;
+    period: number;
+  }
+
+  interface IDoubleSupportClosest {
+    bone: string;
+    distance: number;
+  }
+
+  /** The `input` argument of `singleSupport`. */
+  export interface ISingleSupportInput {
+    state: Readonly<IState>;
+    capture: Polygon.IPoint;
+    desired: Polygon.IPoint;
+  }
+
+  /** The `input` argument of `preferredSwingTime`. */
+  export interface IPreferredSwingTimeInput {
+    remaining: number;
+    dt: number;
+    region: Readonly<IRegion>;
+  }
+
+  /** The `input` argument of `checkAndUpdate`. */
+  export interface ICheckAndUpdateInput {
+    state: Readonly<IState>;
+    remaining?: number;
+    dt: number;
+    period: number;
+    region: Readonly<IRegion>;
+    position: Polygon.IPoint;
+    outline: readonly Polygon.IPoint[];
+  }
+
+  /** The result of `checkAndUpdate`. */
+  export interface ICheckAndUpdateResult {
+    state: IState;
+    position: Polygon.IPoint;
+    adjusted: boolean;
+    region: Polygon.IPoint[];
   }
 }

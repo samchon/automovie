@@ -11,10 +11,12 @@ export function admitPhysicalBody(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   body: IAutoMoviePhysicalSimulationInput.IBody,
 ): void {
-  const positive: (value: number) => boolean = (value: number): boolean =>
-    value > 0;
-  const nonnegative: (value: number) => boolean = (value: number): boolean =>
-    value >= 0;
+  function positive(value: number): boolean {
+    return value > 0;
+  }
+  function nonnegative(value: number): boolean {
+    return value >= 0;
+  }
   resolvePhysicalPerformanceMode(body.mode);
   const gravity: number =
     body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
@@ -108,7 +110,7 @@ export function admitPhysicalBody(
     > = body.balance;
     admitPhysicalSupportPattern(body.profile, policy.pattern, true);
     if (
-      !(Math.abs(input.gravity.y * gravity) > 0) ||
+      Math.abs(input.gravity.y * gravity) <= 0 ||
       ![
         policy.maximumStep,
         policy.duration,

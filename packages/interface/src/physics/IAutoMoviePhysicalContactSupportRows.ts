@@ -19,15 +19,7 @@ export namespace IAutoMoviePhysicalContactSupportRows {
   /** The patch object of {@link ISupport}. */
   export type ISupportPatch = {
     /** Every real carrier of this patch. */ contacts: readonly string[];
-    /** Declared local surface witnesses sharing the plane. */ floorPoints?: readonly {
-      /** Carrier present in patch.contacts; invalid references are refused. */
-      bone: string;
-      /**
-       * Finite carrier-local surface point in metres; its world Y is fitted
-       * to patch.floor.
-       */
-      localPoint: IAutoMovieVector3;
-    }[];
+    /** Declared local surface witnesses sharing the plane. */ floorPoints?: readonly ISupportPatchFloorPoint[];
     /** Original horizontal support plane, metres. */ floor: number;
   };
 
@@ -43,4 +35,15 @@ export namespace IAutoMoviePhysicalContactSupportRows {
     /** Initialized no-dynamics queries. */ geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
     /** Global nonpenetration plane, metres. */ floor: number;
   };
+
+  /** One element of `floorPoints` of `ISupportPatch`. */
+  export interface ISupportPatchFloorPoint {
+    /** Carrier present in patch.contacts; invalid references are refused. */
+    bone: string;
+    /**
+     * Finite carrier-local surface point in metres; its world Y is fitted to
+     * patch.floor.
+     */
+    localPoint: IAutoMovieVector3;
+  }
 }

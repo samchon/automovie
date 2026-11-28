@@ -15,13 +15,13 @@ import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
  * Parameter label: Name of the referenced record in the messages.
  * Parameter collector: Sink that receives the violations.
  */
-export const validateDeclaredReferences = (
+export function validateDeclaredReferences(
   references: readonly string[],
   targets: ReadonlySet<string>,
   path: string,
   label: string,
   collector: IAutoMovieViolationAppendSink,
-): void => {
+): void {
   const seen: Set<string> = new Set();
   references.forEach((reference: string, index: number): void => {
     if (!targets.has(reference))
@@ -40,4 +40,4 @@ export const validateDeclaredReferences = (
       );
     seen.add(reference);
   });
-};
+}

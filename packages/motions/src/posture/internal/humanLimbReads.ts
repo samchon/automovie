@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionPlanting, AutoMovieEngineSkeletonPose } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionPlanting,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -30,17 +33,19 @@ export function humanLimbReads(
   skeleton: IAutoMovieSkeleton,
   resolution: AutoMovieEngineSkeletonPose.IRig,
   chains: Readonly<
-    Partial<Record<AutoMovieHumanLimb, AutoMovieEngineMotionPlanting.IChainConstants>>
+    Partial<
+      Record<AutoMovieHumanLimb, AutoMovieEngineMotionPlanting.IChainConstants>
+    >
   >,
-): humanLimbReads.IReads {
+): IAutoMovieMotionHumanLimbReads.IReads {
   const parents: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
     new Map();
   for (const bone of skeleton.bones as readonly IAutoMovieBone[])
     if (!parents.has(bone.bone)) parents.set(bone.bone, bone.parent);
-  const read = (
+  function read(
     limb: AutoMovieHumanLimb,
     placed: boolean,
-  ): humanLimbReads.IRead => {
+  ): IAutoMovieMotionHumanLimbReads.IRead {
     const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
     const arm: boolean = limb.endsWith("Arm");
     const others: AutoMovieHumanSide[] = placed
@@ -75,7 +80,7 @@ export function humanLimbReads(
     if (constants !== undefined && constants.parent !== null)
       requested.add(constants.parent);
     return { bones, requested, demand: resolution.prepareBones(requested) };
-  };
+  }
   const limbs: readonly AutoMovieHumanLimb[] = [
     "leftArm",
     "rightArm",
@@ -85,27 +90,20 @@ export function humanLimbReads(
   const out: Partial<
     Record<
       AutoMovieHumanLimb,
-      readonly [humanLimbReads.IRead, humanLimbReads.IRead]
+      readonly [
+        IAutoMovieMotionHumanLimbReads.IRead,
+        IAutoMovieMotionHumanLimbReads.IRead,
+      ]
     >
   > = {};
   for (const limb of limbs) out[limb] = [read(limb, false), read(limb, true)];
-  return out as humanLimbReads.IReads;
+  return out as IAutoMovieMotionHumanLimbReads.IReads;
 }
 
 /*
  * The reads' types.
  */
-export namespace humanLimbReads {
-  /*
-   * The interface contract (`IAutoMovieMotionHumanLimbReads.IRead`).
-   */
-  export type IRead = IAutoMovieMotionHumanLimbReads.IRead;
-
-  /*
-   * The interface contract (`IAutoMovieMotionHumanLimbReads.IReads`).
-   */
-  export type IReads = IAutoMovieMotionHumanLimbReads.IReads;
-}
+export namespace humanLimbReads {}
 
 /*
  * The alternatives of `HumanLimbReadsReadObstacles`'s site.

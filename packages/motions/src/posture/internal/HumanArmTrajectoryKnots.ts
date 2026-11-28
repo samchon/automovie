@@ -145,11 +145,13 @@ export namespace HumanArmTrajectoryKnots {
     accelerations: readonly (readonly number[])[],
   ): (seconds: number) => IPosition {
     const last: number = knots.length - 1;
-    const boundary = (k: number): HumanQuinticSegment.IBoundary => ({
-      position: x[k]!,
-      velocity: velocities[k]!,
-      acceleration: accelerations[k]!,
-    });
+    function boundary(k: number): HumanQuinticSegment.IBoundary {
+      return {
+        position: x[k]!,
+        velocity: velocities[k]!,
+        acceleration: accelerations[k]!,
+      };
+    }
     const segments: HumanQuinticSegment.ISegment[] = knots
       .slice(1)
       .map(

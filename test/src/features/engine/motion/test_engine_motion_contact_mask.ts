@@ -8,15 +8,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /** A foot position at a height. */
-const foot: (
+function foot(
   y: number,
-) => Map<
-  AutoMovieHumanoidBone,
-  Pick<IAutoMovieResolvedBone, "worldPosition">
-> = (
-  y: number,
-): Map<AutoMovieHumanoidBone, Pick<IAutoMovieResolvedBone, "worldPosition">> =>
-  new Map([["leftFoot", { worldPosition: { x: 0, y, z: 0 } }]]);
+): Map<AutoMovieHumanoidBone, Pick<IAutoMovieResolvedBone, "worldPosition">> {
+  return new Map([["leftFoot", { worldPosition: { x: 0, y, z: 0 } }]]);
+}
 
 /**
  * `contactMask` marks each frame in which the effector is at or below the

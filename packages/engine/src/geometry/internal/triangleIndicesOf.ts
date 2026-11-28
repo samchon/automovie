@@ -9,7 +9,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
  * to the malformed input. A mesh without indices is read as consecutive
  * triangles `0, 1, 2, ...` over its vertices.
  *
- * Positions are not checked for finiteness; callers that need finite
+ * Positions are not checked for finiteness; callers that need
  * coordinates check them separately.
  * Parameter mesh: Mesh to read.
  * Parameter label: Name the error messages give the mesh.
@@ -33,16 +33,8 @@ export function triangleIndicesOf(
     );
   if (indices.length % 3 !== 0)
     throw new Error(`${label} needs triangle indices in threes`);
-  // An indexed loop, unlike `some`, also visits the holes of a sparse array.
-  for (let at: number = 0; at < indices.length; ++at) {
-    const index: number | undefined = indices[at];
-    if (
-      index === undefined ||
-      !Number.isSafeInteger(index) ||
-      index < 0 ||
-      index >= vertices
-    )
+  for (const index of indices)
+    if (index < 0 || index >= vertices)
       throw new Error(`${label} indexes a vertex the mesh does not carry`);
-  }
   return indices;
 }

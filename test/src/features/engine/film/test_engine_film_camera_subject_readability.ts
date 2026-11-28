@@ -11,52 +11,52 @@ import { namedFacts } from "../../internal/predicates";
 const HEIGHT: number = 1.7;
 const ASPECT: number = 16 / 9;
 
-const camera: () => IAutoMovieCamera = (): IAutoMovieCamera => ({
-  id: "cam",
-  transform: {
-    translation: { x: 0, y: 1, z: 6 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  fovY: 40,
-  near: 0.1,
-  far: 200,
-  depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-});
+function camera(): IAutoMovieCamera {
+  return {
+    id: "cam",
+    transform: {
+      translation: { x: 0, y: 1, z: 6 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    fovY: 40,
+    near: 0.1,
+    far: 200,
+    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+  };
+}
 
-const frame: (
+function frame(
   framing: IAutoMovieCameraAction["framing"],
-) => IAutoMovieCameraAction = (
-  framing: IAutoMovieCameraAction["framing"],
-): IAutoMovieCameraAction => ({
-  verb: "frame",
-  actor: "cam",
-  start: 0,
-  duration: "auto",
-  framing,
-  move: "static",
-  on: { kind: "node", node: "hero" },
-});
+): IAutoMovieCameraAction {
+  return {
+    verb: "frame",
+    actor: "cam",
+    start: 0,
+    duration: "auto",
+    framing,
+    move: "static",
+    on: { kind: "node", node: "hero" },
+  };
+}
 
 /** Solve the live camera for one framing of a subject standing at `base`. */
-const solved: (
+function solved(
   framing: IAutoMovieCameraAction["framing"],
   base: IAutoMovieVector3,
-) => ReturnType<typeof AutoMovieEngineFilm.resolveCameraAt> = (
-  framing: IAutoMovieCameraAction["framing"],
-  base: IAutoMovieVector3,
-): ReturnType<typeof AutoMovieEngineFilm.resolveCameraAt> => {
+): ReturnType<typeof AutoMovieEngineFilm.resolveCameraAt> {
   const live: IAutoMovieCamera = camera();
-  const clip: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> = AutoMovieEngineFilm.compileCameraMove({
-    clipId: "clip",
-    camera: live,
-    entries: [
-      { action: frame(framing), subject: { base, height: HEIGHT, at: null } },
-    ],
-    shotDuration: 4,
-  });
+  const clip: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> =
+    AutoMovieEngineFilm.compileCameraMove({
+      clipId: "clip",
+      camera: live,
+      entries: [
+        { action: frame(framing), subject: { base, height: HEIGHT, at: null } },
+      ],
+      shotDuration: 4,
+    });
   return AutoMovieEngineFilm.resolveCameraAt(live.transform, clip, live.id, 2);
-};
+}
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -65,16 +65,12 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * `framedOn`. The two differ only in the negative case: a camera re-solved on
  * the displaced subject would simply follow it, which tests nothing.
  */
-const readable: (
-  framing: IAutoMovieCameraAction["framing"],
-  base: IAutoMovieVector3,
-  framedOn?: IAutoMovieVector3,
-) => boolean = (
+function readable(
   framing: IAutoMovieCameraAction["framing"],
   base: IAutoMovieVector3,
   framedOn: IAutoMovieVector3 = base,
-): boolean =>
-  AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+): boolean {
+  return AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
     camera: solved(framing, framedOn),
     from: base,
     to: { x: base.x, y: base.y + HEIGHT, z: base.z },
@@ -83,6 +79,7 @@ const readable: (
     halfY: Math.tan((camera().fovY * Math.PI) / 360),
     aspect: ASPECT,
   });
+}
 
 /**
  * A required subject reads when the camera's frame contains part of the
@@ -146,27 +143,19 @@ export function test_engine_film_camera_subject_readability(): void {
     { wide: false, full: false, medium: false, close: false },
   );
 
-  const groundOnly: (framing: IAutoMovieCameraAction["framing"]) => boolean = (
-    framing: IAutoMovieCameraAction["framing"],
-  ): boolean => {
-    const resolved: ReturnType<typeof AutoMovieEngineFilm.resolveCameraAt> = solved(
-      framing,
-      ORIGIN,
-    );
+  function groundOnly(framing: IAutoMovieCameraAction["framing"]): boolean {
+    const resolved: ReturnType<typeof AutoMovieEngineFilm.resolveCameraAt> =
+      solved(framing, ORIGIN);
     const halfY: number = Math.tan((camera().fovY * Math.PI) / 360);
-    const projection: ReturnType<typeof AutoMovieEngineFilm.projectToNdc> = AutoMovieEngineFilm.projectToNdc(
-      resolved,
-      ORIGIN,
-      halfY,
-      ASPECT,
-    );
+    const projection: ReturnType<typeof AutoMovieEngineFilm.projectToNdc> =
+      AutoMovieEngineFilm.projectToNdc(resolved, ORIGIN, halfY, ASPECT);
     return (
       projection.depth >= camera().near &&
       projection.depth <= camera().far &&
       Math.abs(projection.ndcX) <= 1 &&
       Math.abs(projection.ndcY) <= 1
     );
-  };
+  }
   TestValidator.equals(
     "the ground point alone is what the cropped shot sizes exclude",
     namedFacts(
@@ -180,11 +169,8 @@ export function test_engine_film_camera_subject_readability(): void {
     { wide: true, full: true, medium: false, close: false },
   );
 
-  const depthProbe: (
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-  ) => boolean = (from: IAutoMovieVector3, to: IAutoMovieVector3): boolean =>
-    AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
+  function depthProbe(from: IAutoMovieVector3, to: IAutoMovieVector3): boolean {
+    return AutoMovieEngineFilm.intersectsPerspectiveFrustumSegment({
       camera: solved("wide", ORIGIN),
       from,
       to,
@@ -193,6 +179,7 @@ export function test_engine_film_camera_subject_readability(): void {
       halfY: Math.tan((camera().fovY * Math.PI) / 360),
       aspect: ASPECT,
     });
+  }
   const behind: number = solved("wide", ORIGIN).position.z + 1;
   TestValidator.equals(
     "depth bounds still refuse a subject the frame cannot show",

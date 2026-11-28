@@ -1,5 +1,7 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeRefusal } from "../../core/index";
-import { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
+import { BowRecipe } from "./BowRecipe";
 
 /*
  * The provisional speed from the bow prototype's declared stroke-energy law:
@@ -7,8 +9,8 @@ import { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
  * stroke factors, as createBow.KOOI documents; this is not native-q or measured
  * force-draw reconstruction.
  * Parameter bow: The bow.
- * Parameter mass: The arrow's finite positive mass, kilograms.
- * Parameter travel: The finite string travel from brace, metres, inside its stroke;
+ * Parameter mass: The arrow's positive mass, kilograms.
+ * Parameter travel: The string travel from brace, metres, inside its stroke;
  * 0 gives no speed.
  * Returns: The finite speed, metres per second; representational underflow can
  * give zero.
@@ -17,15 +19,18 @@ import { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
  * arithmetic.
  */
 export function bowLaunchSpeed(
-  bow: AutoMovieArchetype<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension>,
+  bow: AutoMovieArchetype<
+    AutoMovieArchetypeBow.Affordance,
+    AutoMovieArchetypeBow.Dimension
+  >,
   mass: number,
   travel: number,
 ): number {
-  if (!(mass > 0 && mass < Infinity))
+  if (mass <= 0)
     refuse(
       "mass",
       mass,
-      "an arrow needs finite positive mass",
+      "an arrow needs positive mass",
       "give the arrow's mass in kilograms above zero",
     );
   const draw: number | undefined = bow.dimensions.draw;
@@ -38,37 +43,37 @@ export function bowLaunchSpeed(
       reason: `no source read gives the ${bow.name}'s draw weight, so its stored energy is unknown`,
       fix: "launch from a bow whose draw weight is read",
     });
-  if (!(draw > 0 && draw < Infinity))
+  if (draw <= 0)
     refuse(
       "draw",
       draw,
-      "the bow needs a finite positive draw force",
+      "the bow needs a positive draw force",
       "give a sourced positive draw weight in newtons",
     );
   const stroke: number | undefined = bow.affordance("string").travel;
-  if (!(stroke !== undefined && stroke > 0 && stroke < Infinity))
+  if (stroke === undefined || stroke <= 0)
     refuse(
       "string",
       stroke,
-      "the bow needs a finite positive string stroke",
+      "the bow needs a positive string stroke",
       "declare the string's positive travel in metres",
     );
-  if (!(travel >= 0 && travel <= stroke))
+  if (travel < 0 || travel > stroke)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: bow.archetype,
       axis: "travel",
       value: travel,
       feasible: { kind: "range", minimum: 0, maximum: stroke, unit: "m" },
-      reason: "a launch needs finite string travel inside the bow's stroke",
+      reason: "a launch needs string travel inside the bow's stroke",
       fix: "give a travel from brace through the declared full draw",
     });
 
   // A longbow's and a crossbow's straight limbs take the straight-end bow's factor, a crossbow's provisionally.
   const q: number =
     bow.name === "longbow" || bow.name === "crossbow"
-      ? AutoMovieArchetypeBow.KOOI.straight
-      : AutoMovieArchetypeBow.KOOI.recurve;
+      ? BowRecipe.KOOI.straight
+      : BowRecipe.KOOI.recurve;
   if (travel === 0) return 0;
   const share: number = travel / stroke;
   const force: number = q * draw;
@@ -76,8 +81,8 @@ export function bowLaunchSpeed(
   const fraction: number = share ** (1 / q);
   const stored: number = full * fraction;
   const virtual: number =
-    (AutoMovieArchetypeBow.KOOI.arrow * (1 - AutoMovieArchetypeBow.KOOI.efficiency)) /
-    AutoMovieArchetypeBow.KOOI.efficiency;
+    (BowRecipe.KOOI.arrow * (1 - BowRecipe.KOOI.efficiency)) /
+    BowRecipe.KOOI.efficiency;
   const squared: number = (2 * stored) / (mass + virtual);
 
   // A subnormal intermediate can lose precision even if a later factor
@@ -89,7 +94,7 @@ export function bowLaunchSpeed(
     fraction >= normal &&
     stored >= normal &&
     squared >= normal &&
-    squared < Infinity
+    Math.abs(squared) !== Infinity
       ? Math.sqrt(squared)
       : Math.exp(
           (Math.log(2 * q) +
@@ -99,7 +104,7 @@ export function bowLaunchSpeed(
             2 +
             (Math.log(travel) - Math.log(stroke)) / (2 * q),
         );
-  if (!(result >= 0 && result < Infinity))
+  if (result < 0 || Math.abs(result) === Infinity)
     refuse(
       "speed",
       result,

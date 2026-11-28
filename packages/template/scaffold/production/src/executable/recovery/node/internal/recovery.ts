@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRecoveryCurveConversion,
-  AutoMovieRecoveryReconstruction,
   AutoMovieRecoveryObservation,
+  AutoMovieRecoveryReconstruction,
 } from "@automovie/recovery";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -114,13 +114,14 @@ export function recovery(
       triangles,
     };
     if (spec.registration !== undefined) {
-      const admitted: ReturnType<typeof AutoMovieRecoveryObservation.prepareInput> =
-        AutoMovieRecoveryObservation.prepareInput({
-          registration: spec.registration,
-          verticesMm,
-          triangles,
-          policy: spec.policy,
-        });
+      const admitted: ReturnType<
+        typeof AutoMovieRecoveryObservation.prepareInput
+      > = AutoMovieRecoveryObservation.prepareInput({
+        registration: spec.registration,
+        verticesMm,
+        triangles,
+        policy: spec.policy,
+      });
       if (!("value" in admitted))
         throw new Error(admitted.diagnostics.join("; "));
       if (
@@ -155,7 +156,7 @@ export function recovery(
       ...bundle,
       operation: {
         operator: observed.operator,
-        status: observed.status,
+        status: observed.type,
       },
       registration: spec.registration ?? {
         units: spec.units,
@@ -197,7 +198,7 @@ export function recovery(
     artifact = {
       operation: {
         operator: reconstructed.operator,
-        status: reconstructed.status,
+        status: reconstructed.type,
       },
       membership: result.membership,
       model: result.model,

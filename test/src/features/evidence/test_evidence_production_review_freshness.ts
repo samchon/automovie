@@ -1,22 +1,19 @@
 import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createProductionClaims
-} from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
-import type {
   IEvidenceCheckAnalysis,
   IEvidenceClaim,
 } from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createProductionClaims } from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
  * Mirrored independent reviews expire when the authored scene changes.
  *
  * Scenarios:
+ *
  * 1. A review citation without its fingerprint pair remains unapproved.
  * 2. A pair naming the checker's captured fingerprint covers the current scene.
  * 3. A body annotation leaves that review current; changing action expires it.

@@ -1,4 +1,8 @@
-import { AutoMovieRenderSceneRenderMode, AutoMovieRenderSceneResource, AutoMovieRenderSceneShadow } from "@automovie/render";
+import {
+  AutoMovieRenderSceneRenderMode,
+  AutoMovieRenderSceneResource,
+  AutoMovieRenderSceneShadow,
+} from "@automovie/render";
 import * as THREE from "three";
 
 import { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
@@ -76,14 +80,15 @@ export function mountViewer(
         freezeCompleted: options?.freezeCompleted,
       });
     frameControl = ownedControl;
-    const control: NonNullable<AutoMovieViewerDisplay.ICompletedFrame["control"]> =
-      ownedControl.control;
+    const control: NonNullable<
+      AutoMovieViewerDisplay.ICompletedFrame["control"]
+    > = ownedControl.control;
     function draw(seconds: number, explicitDraw: boolean = false): void {
       active();
       clock.run(seconds, (): void => {
-        const handled: unknown = onFrame(seconds);
+        const handled: boolean = onFrame(seconds) === true;
         if (!running) return;
-        if (handled !== true) {
+        if (!handled) {
           AutoMovieRenderSceneRenderMode.guardRetirement(scene);
           AutoMovieRenderSceneShadow.guardRetirement(scene, renderer);
           renderer.render(scene, camera);
@@ -91,9 +96,9 @@ export function mountViewer(
         // Explicit handled redraws are admitted by the enclosing freshness
         // boundary, or by the original producer's own completeFrame call.
         // Automatic completion here would relabel an unchanged untimed record.
-        if (handled === true && explicitDraw) return;
+        if (handled && explicitDraw) return;
         complete(
-          handled === true
+          handled
             ? undefined
             : { scene, camera, pass: "beauty", elapsedSeconds: seconds },
           explicitDraw ? seconds : undefined,
@@ -147,16 +152,16 @@ export function mountViewer(
         AutoMovieViewerDisplay.redrawCompletedFrame({
           seconds,
           options: {
-          completedCount: (): number => completions,
-          completedSeconds: (): number => clock.current(),
-          readFrame: ():
-            | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
-            | undefined => options?.completedFrame?.(),
-          produce: (time: number): void => {
-            if (options?.redrawCompleted !== undefined)
-              options.redrawCompleted(time);
-            else draw(time, true);
-          },
+            completedCount: (): number => completions,
+            completedSeconds: (): number => clock.current(),
+            readFrame: ():
+              | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
+              | undefined => options?.completedFrame?.(),
+            produce: (time: number): void => {
+              if (options?.redrawCompleted !== undefined)
+                options.redrawCompleted(time);
+              else draw(time, true);
+            },
             publish: (
               frame: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">,
               time: number,
@@ -166,14 +171,16 @@ export function mountViewer(
       });
     }
 
-    const stop: () => void = AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-      releaseMountedViewer(renderer, scene, (): void => {
-        running = false;
-        if (scheduled !== undefined) cancelAnimationFrame(scheduled);
-        scheduled = undefined;
-        ownedControl.dispose();
-      });
-    });
+    const stop: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+      (): void => {
+        releaseMountedViewer(renderer, scene, (): void => {
+          running = false;
+          if (scheduled !== undefined) cancelAnimationFrame(scheduled);
+          scheduled = undefined;
+          ownedControl.dispose();
+        });
+      },
+    );
     function loop(nowMs: number): void {
       scheduled = undefined;
       if (!running) return;

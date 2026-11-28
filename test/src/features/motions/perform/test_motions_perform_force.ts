@@ -4,15 +4,12 @@ import {
   type IAutoMovieMotionHumanForce,
   type IAutoMovieMotionHumanImpulse,
   type IAutoMovieMotionHumanSustainedForce,
+  type IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanBlast
-} from "../../../../../packages/motions/src/perform/internal/HumanBlast";
-import {
-  HumanForce
-} from "../../../../../packages/motions/src/perform/internal/HumanForce";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBlast } from "../../../../../packages/motions/src/perform/internal/HumanBlast";
+import { HumanForce } from "../../../../../packages/motions/src/perform/internal/HumanForce";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -35,17 +32,17 @@ function scenario_test_motions_perform_force(): void {
   const kick: IAutoMovieMotionHumanImpulse = {
     kind: "impulse",
     subject: "ann",
-    at: { bone: "chest", point: { x: 0, y: 0, z: 0 } },
+    at: { type: "bone", bone: "chest", point: { x: 0, y: 0, z: 0 } },
     seconds: 1,
     impulse: { x: 0, y: 0, z: -20 },
   };
   const push: IAutoMovieMotionHumanSustainedForce = {
     kind: "sustained",
     subject: "ann",
-    at: { bone: "chest", point: { x: 0, y: 0, z: 0 } },
+    at: kick.at,
     from: 2,
     to: 3,
-    force: { x: 5, y: 0, z: 0 },
+    force: { type: "constant", value: { x: 5, y: 0, z: 0 } },
   };
   const other: IAutoMovieMotionHumanSustainedForce = {
     ...push,
@@ -63,7 +60,14 @@ function scenario_test_motions_perform_force(): void {
   // 2. A sustained force's value.
   const varying: IAutoMovieMotionHumanSustainedForce = {
     ...push,
-    force: (seconds: number) => ({ x: seconds, y: 0, z: 0 }),
+    force: {
+      type: "rule",
+      read: (seconds: number): IAutoMovieVector3 => ({
+        x: seconds,
+        y: 0,
+        z: 0,
+      }),
+    },
   };
   TestValidator.predicate(
     "a sustained force inside and outside its span",
@@ -84,6 +88,52 @@ function scenario_test_motions_perform_force(): void {
     "within a metre the reference, beyond its inverse square",
     HumanBlast.impulse(blast, 0.5) === 40 &&
       nclose(HumanBlast.impulse(blast, 2), 10, 1e-12),
+  );
+}
+
+/**
+ * Admit saved force shapes once without changing their film clock or site.
+ *
+ * Scenarios:
+ *
+ * 1. A saved sternum push still applies five newtons in world X. A legacy rule at
+ *    a bone-local point is called at film second 2, once and only inside its
+ *    interval.
+ */
+function scenario_test_motions_perform_force_admission(): void {
+  const savedInput: IAutoMovieMotionHumanForce.Input = JSON.parse(
+    '{"kind":"sustained","subject":"ann","at":"sternum","from":2,"to":3,"force":{"x":5,"y":0,"z":0}}',
+  );
+  const saved: IAutoMovieMotionHumanForce = HumanForce.prepare(savedInput);
+  TestValidator.predicate(
+    "a saved sternum push keeps its site and force",
+    saved.kind === "sustained" &&
+      saved.at.type === "region" &&
+      saved.at.region === "sternum" &&
+      vclose(HumanForce.at(saved, 2.5), { x: 5, y: 0, z: 0 }, 1e-12),
+  );
+  const times: number[] = [];
+  const input: IAutoMovieMotionHumanForce.ISustainedInput = {
+    kind: "sustained",
+    subject: "ann",
+    from: 2,
+    to: 3,
+    at: { bone: "chest", point: { x: 0.1, y: 0, z: 0 } },
+    force: (seconds: number): IAutoMovieVector3 => {
+      times.push(seconds);
+      return { x: seconds * 2, y: 0, z: 0 };
+    },
+  };
+  const legacyRule: IAutoMovieMotionHumanForce = HumanForce.prepare(input);
+  TestValidator.predicate(
+    "a legacy rule uses film time once and keeps the bone-local point",
+    legacyRule.kind === "sustained" &&
+      legacyRule.at.type === "bone" &&
+      nclose(legacyRule.at.point.x, 0.1, 1e-12) &&
+      vclose(HumanForce.at(legacyRule, 1), { x: 0, y: 0, z: 0 }, 1e-12) &&
+      vclose(HumanForce.at(legacyRule, 2), { x: 4, y: 0, z: 0 }, 1e-12) &&
+      times.length === 1 &&
+      times[0] === 2,
   );
 }
 
@@ -131,8 +181,8 @@ function scenario_test_motions_perform_force_impulse(): void {
 }
 
 /**
- * Timed forces attach to the specified actor and vanish outside their window.
- * A caught ball transfers only the momentum lost to its receiving target.
+ * Timed forces attach to the specified actor and vanish outside their window. A
+ * caught ball transfers only the momentum lost to its receiving target.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names subject and time filtering, sustained forces, synthetic impulse falloff, and transferred momentum or missing recipient.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanForce` and `HumanBlast.impulse` with typed timed forces and an interaction event for a caught ball. It checks overlap counts, force values and delivered impulse or absence.
@@ -141,4 +191,5 @@ function scenario_test_motions_perform_force_impulse(): void {
 export function test_motions_perform_force(): void {
   scenario_test_motions_perform_force();
   scenario_test_motions_perform_force_impulse();
+  scenario_test_motions_perform_force_admission();
 }

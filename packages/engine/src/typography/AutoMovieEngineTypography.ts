@@ -8,7 +8,7 @@ import type {
   IAutoMovieMesh,
   IAutoMoviePlanarRegion,
   IAutoMovieTessellation,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { buildRaisedLettering as buildRaisedLetteringImplementation } from "./internal/buildRaisedLettering";
@@ -50,12 +50,7 @@ export namespace AutoMovieEngineTypography {
     end: Readonly<AutoMovieVector2Tuple>,
     tolerance: number,
   ): AutoMovieVector2Tuple[] {
-    return flattenQuadraticImplementation(
-      start,
-      control,
-      end,
-      tolerance,
-    );
+    return flattenQuadraticImplementation(start, control, end, tolerance);
   }
 
   /** Lays out text in a decoded font and a metre-sized box. */
@@ -78,14 +73,9 @@ export namespace AutoMovieEngineTypography {
   export function validateFontSources(
     sources: readonly IAutoMovieFontSource[] | undefined,
     path: string,
-    collector: IAutoMovieViolationCollector,
+    collector: IAutoMovieViolationAppendSink,
     ledger?: IFontSourceLedger,
   ): void {
-    return validateFontSourcesImplementation(
-      sources,
-      path,
-      collector,
-      ledger,
-    );
+    return validateFontSourcesImplementation(sources, path, collector, ledger);
   }
 }

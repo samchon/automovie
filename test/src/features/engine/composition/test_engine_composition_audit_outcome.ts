@@ -3,8 +3,8 @@ import type { IAutoMovieAuditOutcome } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `auditOutcome` reports every required contact that was not measured
- * or carried too little impulse, and every forbidden contact that was, without
+ * `auditOutcome` reports every required contact that was not measured or
+ * carried too little impulse, and every forbidden contact that was, without
  * rewriting either list.
  *
  * Expectation: `a.hand` on `b.head` within [0.3, 0.5] s, at least 1 N s.
@@ -35,16 +35,18 @@ export function test_engine_composition_audit_outcome(): void {
     id: "lands",
     required: [expectation],
   };
-  const contact = (
+  function contact(
     seconds: number,
     impulse: number,
     region: string = "hand",
-  ): IAutoMovieAuditOutcome.IContact => ({
-    a: { subject: "b", region: "head" },
-    b: { subject: "a", region },
-    seconds,
-    impulse,
-  });
+  ): IAutoMovieAuditOutcome.IContact {
+    return {
+      a: { subject: "b", region: "head" },
+      b: { subject: "a", region },
+      seconds,
+      impulse,
+    };
+  }
   const name: string = "a.hand - b.head in [0.3, 0.5] s";
 
   TestValidator.equals(
@@ -59,7 +61,10 @@ export function test_engine_composition_audit_outcome(): void {
   );
   TestValidator.equals(
     "the strongest of two weak contacts is reported",
-    AutoMovieEngineCompositionOutcome.audit(required, [contact(0.3, 0.25), contact(0.4, 0.5)]),
+    AutoMovieEngineCompositionOutcome.audit(required, [
+      contact(0.3, 0.25),
+      contact(0.4, 0.5),
+    ]),
     [`lands: contact ${name} carries 0.5 N s, below 1`],
   );
   TestValidator.equals(
@@ -88,7 +93,9 @@ export function test_engine_composition_audit_outcome(): void {
     "a forbidden contact is reported and another region is not",
     [
       AutoMovieEngineCompositionOutcome.audit(forbidden, [contact(0.4, 2)]),
-      AutoMovieEngineCompositionOutcome.audit(forbidden, [contact(0.4, 2, "foot")]),
+      AutoMovieEngineCompositionOutcome.audit(forbidden, [
+        contact(0.4, 2, "foot"),
+      ]),
     ],
     [[`misses: forbidden contact ${name}`], []],
   );

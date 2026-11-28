@@ -1,5 +1,18 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
@@ -55,7 +68,9 @@ export namespace AutoMovieMotionHumanAuditStatics {
     const lead: number =
       1 /
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
       );
     const bound: number = SHARE * body.measure.stature;
     const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
@@ -64,7 +79,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
     // consecutive held instants share their neighbours' centres.
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
     const centres: Map<number, IAutoMovieVector3> = new Map();
-    const centre = (i: number): IAutoMovieVector3 => {
+    function centre(i: number): IAutoMovieVector3 {
       let found: IAutoMovieVector3 | undefined = centres.get(i);
       if (found === undefined) {
         found = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -74,7 +89,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
         centres.set(i, found);
       }
       return found;
-    };
+    }
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
       seconds: 0,

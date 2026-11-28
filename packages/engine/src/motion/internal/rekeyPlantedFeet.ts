@@ -28,8 +28,9 @@ export function rekeyPlantedFeet(
 ): IAutoMovieKeyframe[] {
   const topology: IAutoMovieSkeletonTopology = props.topology;
   const keyframes: IAutoMovieKeyframe[] = [];
-  const resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-    props.resolution ?? AutoMovieEngineKinematics.preparePoseResolution();
+  const resolution: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  > = props.resolution ?? AutoMovieEngineKinematics.preparePoseResolution();
   let prior: IAutoMoviePose | undefined;
   props.times.forEach((time: number, index: number): void => {
     const sampled: IAutoMovieMotionSample = props.poses[index]!;
@@ -66,7 +67,7 @@ export function rekeyPlantedFeet(
  * legs get their fitSeededChainToTarget articulation, everything else is
  * carried through unchanged.
  */
-const plantedJoints: (
+function plantedJoints(
   skeleton: IAutoMovieSkeleton,
   pose: IAutoMoviePose,
   legs: readonly IAutoMovieFootLeg[],
@@ -75,20 +76,11 @@ const plantedJoints: (
   referencePose?: IAutoMoviePose,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  resolution?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  resolution?: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  >,
   poseResolution?: prepareSkeletonPoseResolution.IRig,
-) => IAutoMovieJointPose[] = (
-  skeleton: IAutoMovieSkeleton,
-  pose: IAutoMoviePose,
-  legs: readonly IAutoMovieFootLeg[],
-  targets: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>,
-  topology: IAutoMovieSkeletonTopology,
-  referencePose?: IAutoMoviePose,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  resolution?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
-  poseResolution?: prepareSkeletonPoseResolution.IRig,
-): IAutoMovieJointPose[] => {
+): IAutoMovieJointPose[] {
   let joints: IAutoMovieJointPose[] = pose.joints;
   for (const leg of legs) {
     const target: IAutoMovieVector3 | undefined = targets.get(leg.foot);
@@ -112,4 +104,4 @@ const plantedJoints: (
     joints = fitted.joints;
   }
   return joints;
-};
+}

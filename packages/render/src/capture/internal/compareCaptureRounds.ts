@@ -99,7 +99,7 @@ export async function compareCaptureRounds(
   const sheets: string[] = [];
   let sheet: AutoMovieRenderRasterSheet | null = null;
   let filled: number = 0;
-  const flush: () => Promise<void> = async (): Promise<void> => {
+  async function flush(): Promise<void> {
     if (sheet === null) return;
     const name: string = sheetNames[sheets.length]!;
     const picture: IAutoMovieRasterImage = sheet.finish();
@@ -109,14 +109,11 @@ export async function compareCaptureRounds(
       await AutoMovieRenderPicture.encodeRasterPng(picture),
     );
     sheets.push(name);
-  };
-  const lay: (
+  }
+  async function lay(
     picture: IAutoMovieRasterImage | null,
     caption: string,
-  ) => Promise<void> = async (
-    picture: IAutoMovieRasterImage | null,
-    caption: string,
-  ): Promise<void> => {
+  ): Promise<void> {
     sheet ??= new AutoMovieRenderRasterSheet(
       layout.perSheet,
       layout.columns,
@@ -128,7 +125,7 @@ export async function compareCaptureRounds(
     sheet.add(picture ?? markCaptureCell(layout.cell), caption);
     filled++;
     if (filled % layout.perSheet === 0) await flush();
-  };
+  }
   for (const { earlier: old, current: now, cause } of pairs) {
     const entry: IAutoMovieCaptureCellComparison = decide(
       props.round,
@@ -137,13 +134,13 @@ export async function compareCaptureRounds(
       cause,
     );
     const oldPicture: IAutoMovieRasterImage | null =
-      old?.state === "drawn"
+      old?.success === true
         ? await AutoMovieRenderPicture.decodeRasterPng(
             await folder.read(old.file, true),
           )
         : null;
     const nowPicture: IAutoMovieRasterImage | null =
-      now?.state === "drawn"
+      now?.success === true
         ? await AutoMovieRenderPicture.decodeRasterPng(
             await folder.read(now.file),
           )
@@ -257,10 +254,7 @@ interface IRowGroup {
  * Index every occurrence of a row key, keeping the two captures distinct.
  */
 function groupRows(
-  rows: Readonly<{
-    earlier: readonly IAutoMovieCaptureCellRecord[];
-    current: readonly IAutoMovieCaptureCellRecord[];
-  }>,
+  rows: Readonly<IGroupRows>,
   key: (row: IAutoMovieCaptureCellRecord) => string,
 ): Map<string, IRowGroup> {
   const groups: Map<string, IRowGroup> = new Map();
@@ -315,9 +309,13 @@ function pairRows(
       ]),
   );
   const earlierSeconds: Set<string> | null =
-    match === "time" ? new Set(earlier.map((row) => clockAddress(row, match))) : null;
+    match === "time"
+      ? new Set(earlier.map((row) => clockAddress(row, match)))
+      : null;
   const currentSeconds: Set<string> | null =
-    match === "time" ? new Set(current.map((row) => clockAddress(row, match))) : null;
+    match === "time"
+      ? new Set(current.map((row) => clockAddress(row, match)))
+      : null;
   const matched: Set<IAutoMovieCaptureCellRecord> = new Set();
   const counterparts: Map<
     IAutoMovieCaptureCellRecord,
@@ -329,12 +327,12 @@ function pairRows(
    * A repeated key has no one-to-one match until another known field
    * distinguishes it.
    */
-  const pairUnique = (group: IRowGroup): boolean => {
+  function pairUnique(group: IRowGroup): boolean {
     if (group.earlier.length !== 1 || group.current.length !== 1) return false;
     matched.add(group.earlier[0]!);
     counterparts.set(group.current[0]!, group.earlier[0]!);
     return true;
-  };
+  }
   for (const group of groups.values()) {
     if (pairUnique(group)) continue;
     if (
@@ -401,20 +399,20 @@ function decide(
   now: IAutoMovieCaptureCellRecord | null,
   cause: string | undefined,
 ): IAutoMovieCaptureCellComparison {
-  const unmatched: (cause: string) => IAutoMovieCaptureCellComparison = (
-    cause: string,
-  ): IAutoMovieCaptureCellComparison => ({
-    state: "unmatched",
-    current: now?.name ?? null,
-    earlier: old?.name ?? null,
-    cause,
-  });
+  function unmatched(cause: string): IAutoMovieCaptureCellComparison {
+    return {
+      state: "unmatched",
+      current: now?.name ?? null,
+      earlier: old?.name ?? null,
+      cause,
+    };
+  }
   if (cause !== undefined) return unmatched(cause);
   if (old === null) return unmatched(`round ${round} has no such cell`);
   if (now === null) return unmatched("this capture has no such cell");
-  if (old.state === "failed")
+  if (!old.success)
     return unmatched(`round ${round} did not draw it: ${old.cause}`);
-  if (now.state === "failed")
+  if (!now.success)
     return unmatched(`this capture did not draw it: ${now.cause}`);
   if (
     old.camera !== null &&
@@ -478,23 +476,22 @@ function inspectionCameraSettings(text: string): string | null {
     !isCameraVector(position) ||
     !isCameraVector(target) ||
     !isCameraVector(up) ||
-    !Number.isFinite(near) ||
-    !Number.isFinite(far)
+    typeof near !== "number" ||
+    typeof far !== "number"
   )
     return null;
   if (
     !(
       (projection === "perspective" &&
-        Number.isFinite(fovDeg) &&
+        typeof fovDeg === "number" &&
         metresPerPixel === null) ||
       (projection === "orthographic" &&
         fovDeg === null &&
-        Number.isFinite(metresPerPixel))
+        typeof metresPerPixel === "number")
     )
   )
     return null;
   const exact: string | null = projectedRasterKey(projectionIdentity);
-  if (projectionIdentity !== undefined && exact === null) return null;
   return JSON.stringify([
     projection,
     [position.x, position.y, position.z],
@@ -511,5 +508,13 @@ function inspectionCameraSettings(text: string): string | null {
 function isCameraVector(value: unknown): value is IAutoMovieVector3 {
   if (value === null || typeof value !== "object") return false;
   const { x, y, z, ...extra }: Partial<IAutoMovieVector3> = value;
-  return Object.keys(extra).length === 0 && [x, y, z].every(Number.isFinite);
+  return (
+    Object.keys(extra).length === 0 &&
+    [x, y, z].every((value: unknown): boolean => typeof value === "number")
+  );
+}
+
+interface IGroupRows {
+  earlier: readonly IAutoMovieCaptureCellRecord[];
+  current: readonly IAutoMovieCaptureCellRecord[];
 }

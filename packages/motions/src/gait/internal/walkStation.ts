@@ -1,5 +1,7 @@
-import { AutoMovieEngineRandom, AutoMovieEngineMotionSampling } from "@automovie/engine";
-
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -11,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { WalkPath } from "../../actions/internal/WalkPath";
+import { walkPaced } from "../../actions/internal/walkPaced";
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { WalkPath } from "../../actions/internal/WalkPath";
-import { walkPaced } from "../../actions/internal/walkPaced";
 
 /*
  * A stepping plan walked to keep station on a moving point: a formation's slot,
@@ -96,8 +98,9 @@ export function walkStation(
   }
   const whole: number = lengths[walkStation.SAMPLES]!;
   if (whole < 1e-9) return plan;
-  const rate: (i: number) => number = (i: number): number =>
-    (lengths[i]! - lengths[i - 1]!) / (seconds[i]! - seconds[i - 1]!);
+  function rate(i: number): number {
+    return (lengths[i]! - lengths[i - 1]!) / (seconds[i]! - seconds[i - 1]!);
+  }
   const rates: number[] = seconds
     .slice(1)
     .map((_: number, i: number): number => rate(i + 1));
@@ -112,7 +115,7 @@ export function walkStation(
       brake = lengths[i]!;
       break;
     }
-  const secondAt: (length: number) => number = (length: number): number => {
+  function secondAt(length: number): number {
     let i: number = 1;
     let high: number = walkStation.SAMPLES;
     while (i < high) {
@@ -126,7 +129,7 @@ export function walkStation(
       (span < 1e-12 ? 0 : Math.min(1, (length - lengths[i - 1]!) / span)) *
         (seconds[i]! - seconds[i - 1]!)
     );
-  };
+  }
 
   // The walker's speed follows the point's while it moves and the plan's own stop has not begun.
   const tick: number = walkStation.TICK;
@@ -393,7 +396,7 @@ export namespace walkStation {
     if (station === undefined || gait.called !== true) return {};
     const from: number = context.start;
     const span: number = rests(context, station) - from;
-    if (!(span > 0)) return {};
+    if (span <= 0) return {};
 
     // The plan's own way, as the stepping plan lays it: from the feet's midpoint through `via` to `to`.
     const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
@@ -463,7 +466,7 @@ export namespace walkStation {
       station.formation,
     );
     const dress: IWalkStationPointDress | undefined = station.dress;
-    if (dress === undefined || !(dress.bound > 0))
+    if (dress === undefined || dress.bound <= 0)
       return (seconds: number): IAutoMovieVector3 =>
         prepared.slot(station.slot, seconds, read).at;
 
@@ -474,7 +477,9 @@ export namespace walkStation {
     );
     const from: number = context.start;
     const span: number = Math.max(rests(context, station) - from, 1e-6);
-    const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(dress.seed);
+    const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
+      dress.seed,
+    );
     const lateral: IAutoMovieRandom = random.stream("lateral");
     const depth: IAutoMovieRandom = random.stream("depth");
     return (seconds: number): IAutoMovieVector3 => {
@@ -482,10 +487,22 @@ export namespace walkStation {
       return HumanFormation.place(prepared.frame(seconds, read), {
         lateral:
           local.lateral +
-          dress.bound * AutoMovieEngineMotionSampling.seededSmoothNoise(lateral, u, span, DRESS_FREQUENCY),
+          dress.bound *
+            AutoMovieEngineMotionSampling.seededSmoothNoise(
+              lateral,
+              u,
+              span,
+              DRESS_FREQUENCY,
+            ),
         depth:
           local.depth +
-          dress.bound * AutoMovieEngineMotionSampling.seededSmoothNoise(depth, u, span, DRESS_FREQUENCY),
+          dress.bound *
+            AutoMovieEngineMotionSampling.seededSmoothNoise(
+              depth,
+              u,
+              span,
+              DRESS_FREQUENCY,
+            ),
       });
     };
   }

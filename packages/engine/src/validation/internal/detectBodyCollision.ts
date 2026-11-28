@@ -48,7 +48,7 @@ export function detectBodyCollision(
     collector.push(
       "range",
       `${path}.sampleRate`,
-      `sampleRate must be a finite number > 0, but was ${sampleRate}`,
+      `sampleRate must be > 0, but was ${sampleRate}`,
       sampleRate,
     );
     return { validation: collector.toValidation(), events: [], response: null };
@@ -137,7 +137,10 @@ export function detectBodyCollision(
       actor: props.a.node,
       target: props.b.node,
       object: null,
-      point: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(pen.pointA, pen.pointB), 0.5),
+      point: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(pen.pointA, pen.pointB),
+        0.5,
+      ),
       actionIndex: null,
       reaction: null,
     }),
@@ -178,7 +181,7 @@ export function detectBodyCollision(
       collector.push(
         "range",
         `${bodyPath}.mass`,
-        `body "${actor.node}" needs a finite positive authored mass in kilograms`,
+        `body "${actor.node}" needs a positive authored mass in kilograms`,
         body.mass,
       );
     if (body.restitution === undefined)
@@ -236,17 +239,12 @@ interface IPenetration {
  * fault (all capsules are checked so a correction round sees them together).
  * Returns whether the actor's capsules are all usable.
  */
-const validateActorCapsules: (
+function validateActorCapsules(
   actor: IAutoMovieCollisionActor,
   path: string,
   topology: IAutoMovieSkeletonTopology,
   collector: IAutoMovieViolationCollector,
-) => boolean = (
-  actor: IAutoMovieCollisionActor,
-  path: string,
-  topology: IAutoMovieSkeletonTopology,
-  collector: IAutoMovieViolationCollector,
-): boolean => {
+): boolean {
   const bones: Set<AutoMovieHumanoidBone> = new Set(
     actor.skeleton.bones.map(
       (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
@@ -272,26 +270,16 @@ const validateActorCapsules: (
     },
   );
   return valid;
-};
+}
 
-const suggestResponse: (
-  props: { a: IAutoMovieCollisionActor; b: IAutoMovieCollisionActor },
+function suggestResponse(
+  props: ISuggestResponseProps,
   penetrations: IPenetration[],
   rate: number,
   mapsA: readonly ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>[],
   mapsB: readonly ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>[],
   gain: number,
-) => IAutoMovieCollisionResponse = (
-  props: {
-    a: IAutoMovieCollisionActor;
-    b: IAutoMovieCollisionActor;
-  },
-  penetrations: IPenetration[],
-  rate: number,
-  mapsA: ReadonlyArray<ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>>,
-  mapsB: ReadonlyArray<ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>>,
-  gain: number,
-): IAutoMovieCollisionResponse => {
+): IAutoMovieCollisionResponse {
   const deepest: IPenetration = [...penetrations].sort(
     (x: IPenetration, y: IPenetration): number => y.depth - x.depth,
   )[0]!;
@@ -316,7 +304,9 @@ const suggestResponse: (
     deepest.pointA,
   );
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineVector3.dot(rawNormal, rawNormal) > 0 ? rawNormal : FALLBACK_NORMAL;
+    AutoMovieEngineVector3.dot(rawNormal, rawNormal) > 0
+      ? rawNormal
+      : FALLBACK_NORMAL;
 
   return suggestCollisionResponse({
     a: impactBody(props.a.body, velA, props.a.node),
@@ -326,47 +316,29 @@ const suggestResponse: (
     chain: [deepest.otherFrom],
     skeleton: props.b.skeleton,
   });
-};
+}
 
-const velocity: (
+function velocity(
   maps: readonly ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>[],
   frame: number,
   prev: number,
   bone: AutoMovieHumanoidBone,
   rate: number,
-) => IAutoMovieVector3 = (
-  maps: ReadonlyArray<ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>>,
-  frame: number,
-  prev: number,
-  bone: AutoMovieHumanoidBone,
-  rate: number,
-): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(maps[frame]!.get(bone)!, maps[prev]!.get(bone)!),
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.subtract(
+      maps[frame]!.get(bone)!,
+      maps[prev]!.get(bone)!,
+    ),
     rate,
   );
+}
 
-const impactBody: (
+function impactBody(
   body: IAutoMovieBody | null,
   vel: IAutoMovieVector3,
   node: string,
-) => {
-  mass: number;
-  velocity: IAutoMovieVector3;
-  restitution: number;
-  hardness: number;
-  penetrability: number;
-} = (
-  body: IAutoMovieBody | null,
-  vel: IAutoMovieVector3,
-  node: string,
-): {
-  mass: number;
-  velocity: IAutoMovieVector3;
-  restitution: number;
-  hardness: number;
-  penetrability: number;
-} => {
+): IImpactBodyResult {
   if (body === null || body === undefined)
     throw new Error(
       `actor "${node}" has no authored body for collision response`,
@@ -383,18 +355,14 @@ const impactBody: (
     hardness: DEFAULT_HARDNESS,
     penetrability: DEFAULT_PENETRABILITY,
   };
-};
+}
 
-const resolveMap: (
+function resolveMap(
   actor: IAutoMovieCollisionActor,
   time: number,
   topology: IAutoMovieSkeletonTopology,
-) => Map<AutoMovieHumanoidBone, IAutoMovieVector3> = (
-  actor: IAutoMovieCollisionActor,
-  time: number,
-  topology: IAutoMovieSkeletonTopology,
-): Map<AutoMovieHumanoidBone, IAutoMovieVector3> =>
-  new Map(
+): Map<AutoMovieHumanoidBone, IAutoMovieVector3> {
+  return new Map(
     resolvePose(
       AutoMovieEngineMotionSampling.samplePose(actor.motion, time),
       actor.skeleton,
@@ -410,6 +378,21 @@ const resolveMap: (
       ],
     ),
   );
+}
 
-const round: (value: number) => number = (value: number): number =>
-  Math.round(value * 1_000) / 1_000;
+function round(value: number): number {
+  return Math.round(value * 1_000) / 1_000;
+}
+
+interface ISuggestResponseProps {
+  a: IAutoMovieCollisionActor;
+  b: IAutoMovieCollisionActor;
+}
+
+interface IImpactBodyResult {
+  mass: number;
+  velocity: IAutoMovieVector3;
+  restitution: number;
+  hardness: number;
+  penetrability: number;
+}

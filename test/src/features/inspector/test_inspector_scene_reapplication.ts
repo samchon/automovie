@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorScene,
   type IAutoMovieViewerInspectorSceneHost,
 } from "@automovie/viewer";
@@ -90,34 +90,36 @@ export async function test_inspector_scene_reapplication(): Promise<void> {
       },
     }),
   };
-  const playhead: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playhead: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   const failures: string[] = [];
-  const mounted: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene({
-    subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
-    name: "s",
-    request: AutoMovieViewerInspector.readAddress("at=0"),
-    playhead,
-    host,
-    report: {
-      ready: (): void => {},
-      legend: (): void => {},
-      labels: (): void => {},
-      error: (message: string | null): void => {
-        if (message !== null) failures.push(message);
+  const mounted: IAutoMovieViewerInspectorScene =
+    AutoMovieViewerInspector.mountScene({
+      subject: {
+        create: async (): Promise<IAutoMovieRenderDrawScene> => subject,
       },
-      refused: (_: IAutoMovieCapturePlanRequest, message: string): void => {
-        failures.push(message);
+      name: "s",
+      request: AutoMovieViewerInspector.readAddress("at=0"),
+      playhead,
+      host,
+      report: {
+        ready: (): void => {},
+        legend: (): void => {},
+        labels: (): void => {},
+        error: (message: string | null): void => {
+          if (message !== null) failures.push(message);
+        },
+        refused: (_: IAutoMovieCapturePlanRequest, message: string): void => {
+          failures.push(message);
+        },
       },
-    },
-  });
+    });
   let timestamp: number = 0;
-  const visit: (seconds: number) => Promise<void> = async (
-    seconds: number,
-  ): Promise<void> => {
+  async function visit(seconds: number): Promise<void> {
     playhead.seek(seconds);
     frame!((timestamp += 16));
     for (let step: number = 0; step < 4; ++step) await Promise.resolve();
-  };
+  }
   for (let step: number = 0; step < 4; ++step) await Promise.resolve();
 
   // 1. The default request is applied once.

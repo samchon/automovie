@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalBalance, type AutoMovieEnginePhysicalBalanceTypes } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalBalance,
+  type AutoMovieEnginePhysicalBalanceTypes,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
@@ -83,57 +86,74 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
     { x: 0.12, y: 0.05 },
     { x: -0.12, y: 0.05 },
   ];
-  const input = (velocity: number, reaction: number): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanInput => ({
-    seconds: t0,
-    center: { x: 0, y: 0.9, z: 0 },
-    velocity: { x: 0, y: 0, z: velocity },
-    omega,
-    mass: MASS,
-    gravity: 9.81,
-    feet: [
-      {
-        bone: "left",
-        side: "left",
-        frame: { origin: { x: 0.1, z: 0 }, forward: { x: 0, z: 1 } },
-        polygon: rectangle,
-      },
-      {
-        bone: "right",
-        side: "right",
-        frame: { origin: { x: -0.1, z: 0 }, forward: { x: 0, z: 1 } },
-        polygon: rectangle,
-      },
-    ],
-    authored: { position: { x: 0, z: 0 }, velocity: { x: 0, z: 0 } },
-    maximumStep: reach,
-    reactionSeconds: reaction,
-    floor: 0,
-  });
-  const close = (a: number, b: number, tolerance: number): boolean =>
-    Math.abs(a - b) <= tolerance;
-  const kinds = (span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult): string[] =>
-    span.branches.map((branch) => branch.kind);
+  function input(
+    velocity: number,
+    reaction: number,
+  ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanInput {
+    return {
+      seconds: t0,
+      center: { x: 0, y: 0.9, z: 0 },
+      velocity: { x: 0, y: 0, z: velocity },
+      omega,
+      mass: MASS,
+      gravity: 9.81,
+      feet: [
+        {
+          bone: "left",
+          side: "left",
+          frame: { origin: { x: 0.1, z: 0 }, forward: { x: 0, z: 1 } },
+          polygon: rectangle,
+        },
+        {
+          bone: "right",
+          side: "right",
+          frame: { origin: { x: -0.1, z: 0 }, forward: { x: 0, z: 1 } },
+          polygon: rectangle,
+        },
+      ],
+      authored: { position: { x: 0, z: 0 }, velocity: { x: 0, z: 0 } },
+      maximumStep: reach,
+      reactionSeconds: reaction,
+      floor: 0,
+    };
+  }
+  function close(a: number, b: number, tolerance: number): boolean {
+    return Math.abs(a - b) <= tolerance;
+  }
+  function kinds(
+    span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult,
+  ): string[] {
+    return span.branches.map((branch) => branch.kind);
+  }
   const failures: string[] = [];
-  const check = (name: string, ok: boolean, detail: string = ""): void => {
+  function check(name: string, ok: boolean, detail: string = ""): void {
     if (!ok) failures.push(detail ? `${name}: ${detail}` : name);
-  };
-  const listed = (span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult): string => {
+  }
+  function listed(
+    span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult,
+  ): string {
     const all: string[] = kinds(span);
     return all.length <= 10
       ? all.join(",")
       : `${all.slice(0, 4).join(",")},...,${all.slice(-3).join(",")} (${all.length} branches)`;
-  };
-  const one: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult = AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0));
-  const late: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult = AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0.1));
-  const two: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult = AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0.15));
+  }
+  const one: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0));
+  const late: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0.1));
+  const two: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0.15));
   // The farthest a capture point can land inside one step's foot: the reach
   // across the 0.2 m stance width, plus the foot's half-length (Koolen et al.,
   // Eq. 25, the step region dilated by the foot).
   const captures: number = Math.sqrt(reach * reach - 0.2 * 0.2) + edge;
-  const landing = (reaction: number): number =>
-    edge +
-    (edge + (xi0 - edge) * Math.exp(omega * reaction) - edge) *
-      Math.exp(omega * quickest);
+  function landing(reaction: number): number {
+    return (
+      edge +
+      (edge + (xi0 - edge) * Math.exp(omega * reaction) - edge) *
+        Math.exp(omega * quickest)
+    );
+  }
 
   // 1. Purity.
   const end: number = two.branches.at(-1)!.seconds;
@@ -198,41 +218,49 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
     ["one", one],
     ["two", two],
   ] as const) {
-    const branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[] = span.branches;
-    branches.forEach((branch: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch, i: number): void => {
-      const previous: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch | undefined = branches[i - 1];
-      if (branch.kind === "touchdown" && previous?.kind === "trigger") {
-        const swing: number = branch.seconds - previous.seconds;
-        if (
-          !(
-            swing >= quickest - PhysicalTolerance.ROUNDING &&
-            swing <= 0.6 + PhysicalTolerance.ROUNDING
+    const branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[] =
+      span.branches;
+    branches.forEach(
+      (
+        branch: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch,
+        i: number,
+      ): void => {
+        const previous:
+          | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch
+          | undefined = branches[i - 1];
+        if (branch.kind === "touchdown" && previous?.kind === "trigger") {
+          const swing: number = branch.seconds - previous.seconds;
+          if (
+            !(
+              swing >= quickest - PhysicalTolerance.ROUNDING &&
+              swing <= 0.6 + PhysicalTolerance.ROUNDING
+            )
           )
-        )
-          timing.push(`${name}: a ${swing} s swing at ${branch.seconds} s`);
-      }
-      if (branch.kind === "standing" && previous?.kind === "touchdown")
-        if (
-          !(
-            branch.seconds >=
-            previous.seconds + 0.25 - PhysicalTolerance.ROUNDING
+            timing.push(`${name}: a ${swing} s swing at ${branch.seconds} s`);
+        }
+        if (branch.kind === "standing" && previous?.kind === "touchdown")
+          if (
+            !(
+              branch.seconds >=
+              previous.seconds + 0.25 - PhysicalTolerance.ROUNDING
+            )
           )
-        )
-          timing.push(
-            `${name}: standing ${branch.seconds - previous.seconds} s after touchdown`,
-          );
-      if (branch.kind === "end" && previous?.kind === "standing")
-        if (
-          !close(
-            branch.seconds,
-            previous.seconds + 0.25,
-            PhysicalTolerance.ROUNDING,
+            timing.push(
+              `${name}: standing ${branch.seconds - previous.seconds} s after touchdown`,
+            );
+        if (branch.kind === "end" && previous?.kind === "standing")
+          if (
+            !close(
+              branch.seconds,
+              previous.seconds + 0.25,
+              PhysicalTolerance.ROUNDING,
+            )
           )
-        )
-          timing.push(
-            `${name}: end ${branch.seconds - previous.seconds} s after standing`,
-          );
-    });
+            timing.push(
+              `${name}: end ${branch.seconds - previous.seconds} s after standing`,
+            );
+      },
+    );
   }
   failures.push(...timing);
 
@@ -246,7 +274,8 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
       Math.abs(held.z) <= edge + PhysicalTolerance.ACCUMULATED,
   );
   for (const t of [0.02, 0.05, 0.09]) {
-    const sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample = two.sample(t0 + t);
+    const sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
+      two.sample(t0 + t);
     const grow: number = Math.exp(omega * t);
     check(
       `divergence at ${t} s`,
@@ -273,8 +302,10 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
     ["two", two],
   ] as const)
     for (const branch of span.branches.slice(1)) {
-      const before: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample = span.sample(branch.seconds - h);
-      const after: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample = span.sample(branch.seconds + h);
+      const before: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
+        span.sample(branch.seconds - h);
+      const after: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
+        span.sample(branch.seconds + h);
       for (const [quantity, a, b] of [
         ["capture", before.capture, after.capture],
         ["center", before.center, after.center],
@@ -321,7 +352,8 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
   }
 
   // 8. A small push: no step.
-  const small: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult = AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(0.05, 0.1));
+  const small: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(0.05, 0.1));
   check(
     "small push holds",
     small.footstep === undefined &&
@@ -331,7 +363,8 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
 
   // 9. A fall: a 3 m/s push puts the capture point past any footstep the
   // reach and the quickest swing allow, so the recovery step is not viable.
-  const fall: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult = AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(3, 0.1));
+  const fall: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(3, 0.1));
   check(
     "fall premise",
     edge + (3 / omega - edge) * Math.exp(omega * (0.1 + quickest)) > reach,
@@ -347,7 +380,8 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
   // the pivot, shared among the planted feet, none on a swinging one.
   const reactions: string[] = [];
   for (const t of times) {
-    const sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample = two.sample(t);
+    const sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
+      two.sample(t);
     const r = sample.reaction;
     const shares: number = Object.values(sample.loads).reduce(
       (sum: number, share: number): number => sum + share,
@@ -382,7 +416,8 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
 
   // 11. Resume: the span prepared again from its stored input gives the same
   // samples bit for bit.
-  const again: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult = AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0.15));
+  const again: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input(speed, 0.15));
   check(
     "re-prepared span",
     JSON.stringify(times.map((t) => again.sample(t))) ===
@@ -392,26 +427,30 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
   // 12. Every support count through one path: 2, 3, 4, 6 and 8 contacts, each
   // a sustained push, a recoverable one and a fall.
   for (const count of [2, 3, 4, 6, 8]) {
-    const feet: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] = Array.from(
-      { length: count },
-      (_, i: number): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot => {
-        const angle: number = (2 * Math.PI * (i + 0.5)) / count;
-        const x: number =
-          count === 2 ? (i === 0 ? 0.1 : -0.1) : 0.3 * Math.cos(angle);
-        const z: number = count === 2 ? 0 : 0.3 * Math.sin(angle);
-        return {
-          bone: `contact-${i}`,
-          side: x >= 0 ? "left" : "right",
-          frame: { origin: { x, z }, forward: { x: 0, z: 1 } },
-          polygon: [
-            { x: -0.05, y: -0.03 },
-            { x: 0.05, y: -0.03 },
-            { x: 0.05, y: 0.03 },
-            { x: -0.05, y: 0.03 },
-          ],
-        };
-      },
-    );
+    const feet: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] =
+      Array.from(
+        { length: count },
+        (
+          _,
+          i: number,
+        ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot => {
+          const angle: number = (2 * Math.PI * (i + 0.5)) / count;
+          const x: number =
+            count === 2 ? (i === 0 ? 0.1 : -0.1) : 0.3 * Math.cos(angle);
+          const z: number = count === 2 ? 0 : 0.3 * Math.sin(angle);
+          return {
+            bone: `contact-${i}`,
+            side: x >= 0 ? "left" : "right",
+            frame: { origin: { x, z }, forward: { x: 0, z: 1 } },
+            polygon: [
+              { x: -0.05, y: -0.03 },
+              { x: 0.05, y: -0.03 },
+              { x: 0.05, y: 0.03 },
+              { x: -0.05, y: 0.03 },
+            ],
+          };
+        },
+      );
     const front: number = Math.max(
       ...feet.map((foot): number => foot.frame.origin.z + 0.05),
     );
@@ -422,7 +461,14 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
     ] as const) {
       const label: string = `${count} contacts, ${outcome}`;
       try {
-        verifyCase(label, AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan({ ...input(velocity, 0), feet }), outcome);
+        verifyCase(
+          label,
+          AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan({
+            ...input(velocity, 0),
+            feet,
+          }),
+          outcome,
+        );
       } catch (error: unknown) {
         failures.push(
           `${label}: ${error instanceof Error ? error.message : String(error)}`,
@@ -465,8 +511,10 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
         );
       else check(`${label}: falls`, fell, listed(prepared));
       for (const branch of prepared.branches.slice(1)) {
-        const a: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample = prepared.sample(branch.seconds - STEP);
-        const b: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample = prepared.sample(branch.seconds + STEP);
+        const a: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
+          prepared.sample(branch.seconds - STEP);
+        const b: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
+          prepared.sample(branch.seconds + STEP);
         const gap: number = Math.max(
           Math.hypot(a.capture.x - b.capture.x, a.capture.z - b.capture.z),
           Math.hypot(a.center.x - b.center.x, a.center.z - b.center.z),

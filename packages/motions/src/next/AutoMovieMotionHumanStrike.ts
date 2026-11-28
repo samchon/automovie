@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanStrikeLaws } from "./internal/AutoMovieMotionHumanStrikeLaws";
-import { AutoMovieMotionHumanStrikePresets } from "./presets/AutoMovieMotionHumanStrikePresets";
 import { AutoMovieMotionHumanStrikeRows } from "./internal/AutoMovieMotionHumanStrikeRows";
+import { AutoMovieMotionHumanStrikePresets } from "./presets/AutoMovieMotionHumanStrikePresets";
 
 /**
  * The strikes: punches, kicks, knees and the close and foot strikes, which
@@ -148,9 +148,9 @@ import { AutoMovieMotionHumanStrikeRows } from "./internal/AutoMovieMotionHumanS
  *   of the tool about its own line where the action leaves it free.
  * - `StrikingAdvance`: The advance of a stroke: how the body goes with a held
  *   tool's cut, thrust or presentation.
- * - `HumanStrike`: The strikes as rows on the grammar: each named technique is a
- *   row of the shipped law that owns its geometry and its outcome, the effector
- *   and the side fixed, the target and the accuracy the composition's.
+ * - `Lexicon`: The strikes as rows on the grammar: each named technique is a row
+ *   of the shipped law that owns its geometry and its outcome, the effector and
+ *   the side fixed, the target and the accuracy the composition's.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -296,7 +296,7 @@ export namespace AutoMovieMotionHumanStrike {
    * The strikes as rows on the grammar. See
    * `AutoMovieMotionHumanStrikeRows.HumanStrike`.
    */
-  export import HumanStrike = AutoMovieMotionHumanStrikeRows.HumanStrike;
+  export import Lexicon = AutoMovieMotionHumanStrikeRows.HumanStrike;
 
   /** The armada preset. See `AutoMovieMotionHumanStrikePresets.ARMADA`. */
   export import ARMADA = AutoMovieMotionHumanStrikePresets.ARMADA;

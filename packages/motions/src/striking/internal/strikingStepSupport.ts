@@ -38,14 +38,15 @@ export function strikingStepSupport(
       : undefined;
 
   // The lower of the heel and ball is the sole's floor contact height.
-  const soleHeight = (
+  function soleHeight(
     side: AutoMovieHumanSide,
     foot: IAutoMovieMotionHumanFoot.IPlacement,
-  ): number =>
-    Math.min(
+  ): number {
+    return Math.min(
       HumanFoot.point(body, side, "heel", foot).y,
       HumanFoot.point(body, side, "ball", foot).y,
     );
+  }
   const floor: number =
     bearing === undefined ? 0 : soleHeight(bearing, entry.feet[bearing]);
   const landings: strikingStepSupport.ISupport["landings"] = {};
@@ -94,7 +95,11 @@ export namespace strikingStepSupport {
   ): number {
     return seconds >= touchdown
       ? 0
-      : rise * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(seconds / touchdown));
+      : rise *
+          (1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              seconds / touchdown,
+            ));
   }
 
   /*

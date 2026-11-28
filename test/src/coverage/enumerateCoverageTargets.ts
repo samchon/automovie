@@ -31,36 +31,26 @@ export function enumerateCoverageTargets(
   lines: boolean,
 ): enumerateCoverageTargets.ITarget[] {
   const targets: enumerateCoverageTargets.ITarget[] = [];
-  const label: (name: string, at: number) => string = (
-    name: string,
-    at: number,
-  ): string =>
-    lines
+  function label(name: string, at: number): string {
+    return lines
       ? `${name}:${source.getLineAndCharacterOfPosition(at).line + 1}`
       : name;
-  const arm: (
+  }
+  function arm(
     scope: string,
     kind: string,
     at: number,
     minus: number | null,
-  ) => void = (
-    scope: string,
-    kind: string,
-    at: number,
-    minus: number | null,
-  ): void => {
+  ): void {
     targets.push({
       kind: "branch",
       name: label(`${scope || "<module>"}: ${kind}`, at),
       at,
       minus,
     });
-  };
+  }
 
-  const visit: (node: ts.Node, scope: string) => void = (
-    node: ts.Node,
-    scope: string,
-  ): void => {
+  function visit(node: ts.Node, scope: string): void {
     // esbuild's wrappers: skip the wrapper, read what it wraps.
     if (ts.isCallExpression(node)) {
       const wrapped: IWrapped | null = wrapper(node);
@@ -124,7 +114,7 @@ export function enumerateCoverageTargets(
         null,
       );
     ts.forEachChild(node, (child: ts.Node): void => visit(child, scope));
-  };
+  }
   visit(source, "");
   return targets;
 }

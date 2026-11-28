@@ -75,7 +75,7 @@ export async function prepareSurfaceGraphics(
       ],
     ),
   );
-  const owned: { dispose(): void }[] = [];
+  const owned: IPrepareSurfaceGraphicsOwnedItem[] = [];
   const textures: Map<string, THREE.Texture> = new Map();
   const roots: THREE.Group[] = [];
   const keyGroups: THREE.Group[][] = [];
@@ -83,8 +83,8 @@ export async function prepareSurfaceGraphics(
 
   // Whether the feed targets hold display-encoded pictures from the film
   // response stage, which their materials decode, or plain linear light.
-  const encoded: { value: number } = { value: 0 };
-  const release: () => void = (): void => {
+  const encoded: IPrepareSurfaceGraphicsEncoded = { value: 0 };
+  function release(): void {
     for (const root of roots) root.removeFromParent();
     for (const resource of owned) resource.dispose();
     for (const texture of textures.values()) texture.dispose();
@@ -93,7 +93,7 @@ export async function prepareSurfaceGraphics(
       feed.standIn.dispose();
       feed.stage?.dispose();
     }
-  };
+  }
 
   try {
     // Every listed font decodes before anything is built, so a font the
@@ -128,8 +128,8 @@ export async function prepareSurfaceGraphics(
         throw new Error(`Surface graphic "${label}" has no mounted prop model`);
       if (
         surface?.kind !== "surface" ||
-        !(surface.width! > 0) ||
-        !(surface.depth! > 0)
+        surface.width! <= 0 ||
+        surface.depth! <= 0
       )
         throw new Error(
           `Surface graphic "${label}" names no sized "surface" affordance of model "${model.id}"`,
@@ -275,7 +275,7 @@ export async function prepareSurfaceGraphics(
       renderer: IAutoMovieRenderFilmResponseRenderer,
       scene: THREE.Scene,
       camera: (id: string) => THREE.Camera | undefined,
-      response?: { optics: IAutoMovieFilmOptics; seconds: number },
+      response?: IPrepareSurfaceGraphicsRenderFeedsResponse,
     ): void => {
       const shown: IFeed[] = feeds.filter(
         (feed: IFeed): boolean =>
@@ -376,8 +376,7 @@ function bindReadingFrame(
     ),
     new THREE.Vector3(carrier.scale.x, carrier.scale.y, carrier.scale.z),
   );
-  const determinant: number = frame.determinant();
-  if (!Number.isFinite(determinant) || determinant === 0)
+  if (frame.determinant() === 0)
     throw new Error(
       `Surface graphic "${root.name}" has a non-invertible carrier rest transform`,
     );
@@ -469,9 +468,9 @@ interface IFeed {
  * encoded for a display, so the screen's white is the graphic's luminance. At 0
  * the target holds the scene's linear light and is read as it is.
  */
-function decodeFeedPatch(encoded: {
-  value: number;
-}): IAutoMovieRenderMaterialShaderPatch {
+function decodeFeedPatch(
+  encoded: IDecodeFeedPatchEncoded,
+): IAutoMovieRenderMaterialShaderPatch {
   return {
     key: "automovie-surface-feed-decode",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
@@ -493,4 +492,21 @@ function decodeFeedPatch(encoded: {
         );
     },
   };
+}
+
+interface IPrepareSurfaceGraphicsOwnedItem {
+  dispose(): void;
+}
+
+interface IPrepareSurfaceGraphicsEncoded {
+  value: number;
+}
+
+interface IPrepareSurfaceGraphicsRenderFeedsResponse {
+  optics: IAutoMovieFilmOptics;
+  seconds: number;
+}
+
+interface IDecodeFeedPatchEncoded {
+  value: number;
 }

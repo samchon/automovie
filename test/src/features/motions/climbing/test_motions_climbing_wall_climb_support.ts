@@ -2,13 +2,10 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanWallClimb,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  wallClimbSupport
-} from "../../../../../packages/motions/src/climbing/internal/wallClimbSupport";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { wallClimbSupport } from "../../../../../packages/motions/src/climbing/internal/wallClimbSupport";
 
 /**
  * `wallClimbSupport` turns a wall route into support stances: the start's four
@@ -31,26 +28,25 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Named fixture holds and timestamps determine each contact table. A single release keeps exactly three supports and the two refusal axes distinguish causes.
  */
 export function test_motions_climbing_wall_climb_support(): void {
-  const hold: (point: string) => IAutoMovieMotionHumanWallClimb.Hold = (
-    point: string,
-  ): IAutoMovieMotionHumanWallClimb.Hold => ({
-    kind: "prop",
-    subject: "w",
-    point,
-  });
+  function hold(point: string): IAutoMovieMotionHumanWallClimb.Hold {
+    return {
+      kind: "prop",
+      subject: "w",
+      point,
+    };
+  }
   const start: IAutoMovieMotionHumanWallClimb["start"] = {
     leftHand: hold("a"),
     rightHand: hold("b"),
     leftFoot: hold("c"),
     rightFoot: hold("d"),
   };
-  const parts: (stance: IAutoMovieMotionHumanSupport.IStance) => string[] = (
-    stance: IAutoMovieMotionHumanSupport.IStance,
-  ): string[] =>
-    stance.contacts.map(
+  function parts(stance: IAutoMovieMotionHumanSupport.IStance): string[] {
+    return stance.contacts.map(
       (c: IAutoMovieMotionHumanSupport.IContact): string =>
         `${c.part}:${c.kind}:${c.target !== undefined && c.target !== "on" && c.target.kind === "prop" ? c.target.point : "?"}`,
     );
+  }
   const route: IAutoMovieMotionHumanSupport.IParams = wallClimbSupport({
     start,
     moves: [{ limb: "rightFoot", to: hold("e"), seconds: 1 }],
@@ -85,18 +81,16 @@ export function test_motions_climbing_wall_climb_support(): void {
     "rightHand:grip:b",
     "leftFoot:bear:c",
   ]);
-  const refused: (
-    route: IAutoMovieMotionHumanWallClimb,
-  ) => string | undefined = (
-    route: IAutoMovieMotionHumanWallClimb,
-  ): string | undefined => {
+  function refused(route: IAutoMovieMotionHumanWallClimb): string | undefined {
     try {
       wallClimbSupport(route);
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal ? error.axis : "other";
+      return error instanceof AutoMovieMotionHumanRefusal
+        ? error.axis
+        : "other";
     }
     return undefined;
-  };
+  }
   TestValidator.equals(
     "refusals",
     [

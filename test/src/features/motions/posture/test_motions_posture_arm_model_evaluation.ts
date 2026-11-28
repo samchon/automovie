@@ -1,17 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -34,8 +33,8 @@ const MERIT_ROUNDING_MM: number = 64 * 1000 * Number.EPSILON;
  *
  * 1. Compare the held, masked and approaching reads of the same two directed
  *    clearance pairs and task points.
- * 2. Change only the fifth knot's wrist angle. The first interior edge keeps
- *    its endpoint chord, but the material encounter between them clears.
+ * 2. Change only the fifth knot's wrist angle. The first interior edge keeps its
+ *    endpoint chord, but the material encounter between them clears.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains timed hold and task misses, directed clearance masks and certification, and remote-knot material recomputation.
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates one arm with and without a clearance mask and certificate, then changes only the distant wrist knot.
@@ -202,12 +201,12 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
 }
 
 /**
- * A native material encounter takes the entire minimum-jerk curve. Solving
- * the jerk and snap continuity equations on seconds 0 through 4 with only the
- * last angle nonzero gives `q(1.5) / q(4) = 210705 / 2480128`. A 45-degree
- * turn therefore moves the 1/8-m corner by 8.339 mm at the obstacle's centre.
- * The 1.953-mm sphere no longer contains it. The chord on seconds 1 to 2
- * still crosses the centre, and knot 4 lies beyond its adjacent knots 0 to 3.
+ * A native material encounter takes the entire minimum-jerk curve. Solving the
+ * jerk and snap continuity equations on seconds 0 through 4 with only the last
+ * angle nonzero gives `q(1.5) / q(4) = 210705 / 2480128`. A 45-degree turn
+ * therefore moves the 1/8-m corner by 8.339 mm at the obstacle's centre. The
+ * 1.953-mm sphere no longer contains it. The chord on seconds 1 to 2 still
+ * crosses the centre, and knot 4 lies beyond its adjacent knots 0 to 3.
  */
 function readMaterialAfterRemoteKnot(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
@@ -221,7 +220,10 @@ function readMaterialAfterRemoteKnot(
     setup.bones.hand,
     "material witness",
   );
-  const corner: IAutoMovieVector3 = AutoMovieEngineVector3.scale(basis.abduction, 1 / 8);
+  const corner: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    basis.abduction,
+    1 / 8,
+  );
   const at: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
     setup,
     base,
@@ -247,26 +249,29 @@ function readMaterialAfterRemoteKnot(
   };
 
   /** The wrist translates along its flexion axis from seconds 1 to 2. */
-  const frame = (
-    seconds: number,
-  ): IAutoMovieMotionHumanArmGeometry.IFrame => ({
-    ...base,
-    bounds: { ...base.bounds, hand: { centre: corner, radius: 0 } },
-    parent: {
-      ...base.parent,
-      position: AutoMovieEngineVector3.addScaled(
-        base.parent.position,
-        axis,
-        (Math.min(2, Math.max(1, seconds)) - 3 / 2) / 128,
-      ),
-    },
-    shapes: [shape],
-    surface: [corner],
-  });
+  function frame(seconds: number): IAutoMovieMotionHumanArmGeometry.IFrame {
+    return {
+      ...base,
+      bounds: { ...base.bounds, hand: { centre: corner, radius: 0 } },
+      parent: {
+        ...base.parent,
+        position: AutoMovieEngineVector3.addScaled(
+          base.parent.position,
+          axis,
+          (Math.min(2, Math.max(1, seconds)) - 3 / 2) / 128,
+        ),
+      },
+      shapes: [shape],
+      surface: [corner],
+    };
+  }
   const times: readonly number[] = [0, 1, 2, 3, 4];
   const context: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([setup], [times.map(frame)], times, false),
-    material: { parts: [shape.part], frame: (_: number, t: number) => frame(t) },
+    material: {
+      parts: [shape.part],
+      frame: (_: number, t: number) => frame(t),
+    },
   };
   const stillWrist: number[][] = times.map(fixture.zero);
   const turningWrist: number[][] = [...stillWrist];

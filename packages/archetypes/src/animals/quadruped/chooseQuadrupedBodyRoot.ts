@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedRootRange } from "../AutoMovieArchetypeQuadrupedRootRange";
+import type { QuadrupedRootRange } from "./QuadrupedRootRange";
 
 /*
  * Select one whole-body height from its simultaneous physical constraints.
@@ -17,14 +17,12 @@ import type { AutoMovieArchetypeQuadrupedRootRange } from "../AutoMovieArchetype
  * For malformed or unrepresentable planning input.
  */
 export function chooseQuadrupedBodyRoot(
-  range: AutoMovieArchetypeQuadrupedRootRange.IRange,
+  range: QuadrupedRootRange.IRange,
   preferred: number,
   coordinateScale: number,
 ): number {
-  if (range.minimum > range.maximum || !(coordinateScale > 0))
-    throw new RangeError(
-      "The quadruped body-root interval must be finite and ordered",
-    );
+  if (range.minimum > range.maximum || coordinateScale <= 0)
+    throw new RangeError("The quadruped body-root interval must be ordered");
 
   const roundoff: number =
     256 *

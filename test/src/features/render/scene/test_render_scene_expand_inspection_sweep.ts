@@ -1,9 +1,10 @@
-import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { expandInspectionSweep } from "../../../../../packages/render/src/scene/inspection/internal/expandInspectionSweep";
+
 /**
- * `expandInspectionSweep` lists the units a sweep pattern names and
- * the objects near each.
+ * `expandInspectionSweep` lists the units a sweep pattern names and the objects
+ * near each.
  *
  * Scenarios:
  *
@@ -17,25 +18,27 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The nearest box is separated by 0.5 m, so a 1 m margin admits it and 0.2 m does not. The third box is 9 m away. A matched descendant belongs to its matched parent's unit. An empty match and negative margin refuse.
  */
 export function test_render_scene_expand_inspection_sweep(): void {
-  const box = (path: string, from: number, to: number) => ({
-    path,
-    min: { x: from, y: 0, z: 0 },
-    max: { x: to, y: 1, z: 1 },
-  });
+  function box(path: string, from: number, to: number) {
+    return {
+      path,
+      min: { x: from, y: 0, z: 0 },
+      max: { x: to, y: 1, z: 1 },
+    };
+  }
   const objects = [box("a", 0, 1), box("b", 1.5, 2.5), box("c", 10, 11)];
   TestValidator.equals(
     "margin 1",
-    AutoMovieRenderInspectionMarks.expandSweep({ objects, pattern: "a", margin: 1 }),
+    expandInspectionSweep({ objects, pattern: "a", margin: 1 }),
     [{ unit: "a", alone: ["a"], neighbours: ["b"] }],
   );
   TestValidator.equals(
     "margin 0.2",
-    AutoMovieRenderInspectionMarks.expandSweep({ objects, pattern: "a", margin: 0.2 }),
+    expandInspectionSweep({ objects, pattern: "a", margin: 0.2 }),
     [{ unit: "a", alone: ["a"], neighbours: [] }],
   );
   TestValidator.equals(
     "parent unit",
-    AutoMovieRenderInspectionMarks.expandSweep({
+    expandInspectionSweep({
       objects: [box("a", 0, 1), box("a/arm", 0, 0.5), box("b", 1.5, 2.5)],
       pattern: "a",
       margin: 1,
@@ -43,9 +46,9 @@ export function test_render_scene_expand_inspection_sweep(): void {
     [{ unit: "a", alone: ["a"], neighbours: ["b"] }],
   );
   TestValidator.error("no match", (): void => {
-    AutoMovieRenderInspectionMarks.expandSweep({ objects, pattern: "zzz", margin: 1 });
+    expandInspectionSweep({ objects, pattern: "zzz", margin: 1 });
   });
   TestValidator.error("negative margin", (): void => {
-    AutoMovieRenderInspectionMarks.expandSweep({ objects, pattern: "a", margin: -1 });
+    expandInspectionSweep({ objects, pattern: "a", margin: -1 });
   });
 }

@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createBanknote as createBanknoteImplementation } from "./internal/createBanknote";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TabletopStack } from "./internal/TabletopStack";
+import { createBanknote as createBanknoteImplementation } from "./internal/createBanknote";
 
 /** Public operations for Auto Movie Archetype Banknote. */
 export namespace AutoMovieArchetypeBanknote {
@@ -15,7 +15,12 @@ export namespace AutoMovieArchetypeBanknote {
    * @param params The optional scene id.
    * @returns The inert note and its contact frames, metres.
    */
-  export function create(params?: AutoMovieArchetypeBanknote.IParams): AutoMovieArchetype<AutoMovieArchetypeBanknote.Affordance, AutoMovieArchetypeBanknote.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeBanknote.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBanknote.Affordance,
+    AutoMovieArchetypeBanknote.Dimension
+  > {
     return createBanknoteImplementation(params);
   }
 
@@ -44,4 +49,5 @@ export namespace AutoMovieArchetypeBanknote {
 
     /** The note's mass, read. */
     mass: number;
-  }}
+  }
+}

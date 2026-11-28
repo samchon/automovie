@@ -6,12 +6,9 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanArmGeometry
-} from "../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import type {
-  HumanArmTrajectoryModel
-} from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+
+import { HumanArmGeometry } from "../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import type { HumanArmTrajectoryModel } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 
 /** Straight, axis-aligned arms and spherical colliders with dyadic lengths. */
 export namespace armTrajectoryReading {
@@ -27,7 +24,10 @@ export namespace armTrajectoryReading {
       kind: "sphere",
       radius,
       material: "rubber",
-      transform: { position: point(0), rotation: AutoMovieEngineQuaternion.identity() },
+      transform: {
+        position: point(0),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
     };
   }
 
@@ -38,13 +38,15 @@ export namespace armTrajectoryReading {
   ): IAutoMovieMotionHumanArmGeometry.ISetup {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
       HumanArmGeometry.prepare(body, side);
-    const rest = (
+    function rest(
       x: number,
-    ): IAutoMovieMotionHumanArmGeometry.ISetup["rest"]["upper"] => ({
-      translation: point(x),
-      rotation: AutoMovieEngineQuaternion.identity(),
-      scale: { x: 1, y: 1, z: 1 },
-    });
+    ): IAutoMovieMotionHumanArmGeometry.ISetup["rest"]["upper"] {
+      return {
+        translation: point(x),
+        rotation: AutoMovieEngineQuaternion.identity(),
+        scale: { x: 1, y: 1, z: 1 },
+      };
+    }
     return {
       ...setup,
       rest: { upper: rest(0), lower: rest(1 / 4), hand: rest(1 / 8) },
@@ -97,7 +99,10 @@ export namespace armTrajectoryReading {
                 owner: "hand",
                 bone: setup.bones.hand,
                 part,
-                pose: { position: point(0), rotation: AutoMovieEngineQuaternion.identity() },
+                pose: {
+                  position: point(0),
+                  rotation: AutoMovieEngineQuaternion.identity(),
+                },
                 shapes: [sphere(radius)],
               },
             ],

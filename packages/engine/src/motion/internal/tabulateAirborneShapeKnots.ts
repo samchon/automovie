@@ -1,18 +1,17 @@
-
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
  * Sample increasing knot seconds and their posed mass parts over a flight.
- * Parameter grid: Finite flight endpoints and an already validated uniform interval
+ * Parameter grid: Flight endpoints and an already validated uniform interval
  * count. The turn in radians is a shortest-arc bound on the sampled frames.
  * Infinity disables refinement.
  * Parameter maxKnots: Maximum count representable by the caller's packed table.
  * Parameter read: Pure pose evaluation at a second inside the span.
  * Returns: Fresh parallel arrays of knot seconds and poses. Every accepted pair
  * meets the turn bound when at least four uniform intervals were requested.
- * If the grid cannot advance in representable seconds, a
- * measured turn is nonfinite, or the table cannot hold the required knots.
+ * If the grid cannot advance in representable seconds or the table cannot
+ * hold the required knots.
  */
 export function tabulateAirborneShapeKnots(
   grid: IGrid,
@@ -30,7 +29,7 @@ export function tabulateAirborneShapeKnots(
   for (let k: number = 1; k <= grid.intervals; ++k) {
     const end: number =
       k === grid.intervals ? grid.to : grid.from + k * spacing;
-    if (!(end > times[times.length - 1]! && end <= grid.to))
+    if (end <= times[times.length - 1]! || end > grid.to)
       throw new Error(
         "A tabulated shape history needs distinct uniform knot times",
       );
@@ -58,7 +57,7 @@ export function tabulateAirborneShapeKnots(
       // minimum between the children, then measure each actual child turn.
       const fraction: number = Math.floor(required / 2) / required;
       const middle: number = left + (right[0] - left) * fraction;
-      if (!(middle > left && middle < right[0]))
+      if (middle <= left || middle >= right[0])
         throw new Error(
           `A tabulated shape history cannot resolve a ${angle} radian turn between ${left} and ${right[0]} seconds (limit ${grid.turn})`,
         );
@@ -89,7 +88,10 @@ interface IKnots {
 /*
  * A posed shape at one representable second.
  */
-type IKnot = readonly [seconds: number, pose: AutoMovieEngineKinematics.IPosedBody];
+type IKnot = readonly [
+  seconds: number,
+  pose: AutoMovieEngineKinematics.IPosedBody,
+];
 
 /*
  * Greatest shortest-arc angle in radians among matching principal frames.

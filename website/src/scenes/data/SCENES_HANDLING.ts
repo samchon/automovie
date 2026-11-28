@@ -25,11 +25,13 @@ const CONTROL_TRAVEL: number = 0.003;
  * @param z Forward.
  * @returns The target.
  */
-const point = (x: number, y: number, z: number): SceneBuild.PointTarget => ({
-  kind: "point",
-  at: { x, y, z },
-  frame: "world",
-});
+function point(x: number, y: number, z: number): SceneBuild.PointTarget {
+  return {
+    kind: "point",
+    at: { x, y, z },
+    frame: "world",
+  };
+}
 
 /** Everyday handling with reachable supports, controls, grips and receptacles. */
 export const SCENES_HANDLING: readonly IScene[] = [

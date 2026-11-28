@@ -1,10 +1,11 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquineHobble } from "../AutoMovieArchetypeEquineHobble";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -49,10 +50,10 @@ export namespace EquineHobbleRows {
     cue: EquineHobbleCue.IHops,
   ): EquineStanceRows.IPlan {
     // Where the cuffs close: `AutoMovieArchetypeEquineHobble.ABOVE` up each fore cannon from its fetlock, as the pose places it.
-    const apart = (goal: EquineBodyPose.IGoal): number => {
-      const cuff = (
+    function apart(goal: EquineBodyPose.IGoal): number {
+      function cuff(
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
-      ): IAutoMovieVector3 => {
+      ): IAutoMovieVector3 {
         const chain: readonly IAutoMovieVector3[] = body.chain(
           limb,
           goal.trunk,
@@ -60,13 +61,18 @@ export namespace EquineHobbleRows {
         );
         return AutoMovieEngineVector3.addScaled(
           chain[3]!,
-          AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(chain[2]!, chain[3]!)),
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(chain[2]!, chain[3]!),
+          ),
           AutoMovieArchetypeEquineHobble.ABOVE,
         );
-      };
-      return AutoMovieEngineVector3.distance(cuff("leftFore"), cuff("rightFore"));
-    };
-    if (!(cue.count >= 1) || !(cue.length > 0 && cue.strap > 0))
+      }
+      return AutoMovieEngineVector3.distance(
+        cuff("leftFore"),
+        cuff("rightFore"),
+      );
+    }
+    if (cue.count < 1 || cue.length <= 0 || cue.strap <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "horse",
@@ -82,15 +88,21 @@ export namespace EquineHobbleRows {
       y: 0,
       z: cue.length,
     });
-    const shifted = (
+    function shifted(
       anchor: IAutoMovieVector3,
       hops: number,
-    ): IAutoMovieVector3 => AutoMovieEngineVector3.addScaled(anchor, forward, hops);
-    const carried = (
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.addScaled(anchor, forward, hops);
+    }
+    function carried(
       trunk: AutoMovieArchetypeFrame.IMotion,
       share: number,
-    ): AutoMovieArchetypeFrame.IMotion =>
-      EquineStanceSupport.moved(trunk, AutoMovieEngineVector3.scale(forward, share));
+    ): AutoMovieArchetypeFrame.IMotion {
+      return EquineStanceSupport.moved(
+        trunk,
+        AutoMovieEngineVector3.scale(forward, share),
+      );
+    }
 
     // Each hop's states: after the fores, after the left hind, after the right hind; and each hind's loaded trunk.
     const states: EquineStanceRows.IState[] = [start];
@@ -135,11 +147,17 @@ export namespace EquineHobbleRows {
       const off: number = s % PIECES === 0 ? s * piece : (s + LOAD) * piece;
       for (const limb of limbs)
         events.push(
-          { label: `${limb}Off`, entry: true, time: AutoMovieEngineMotionSampling.minimumJerkTime(off) },
+          {
+            label: `${limb}Off`,
+            entry: true,
+            time: AutoMovieEngineMotionSampling.minimumJerkTime(off),
+          },
           {
             label: `${limb}On`,
             entry: true,
-            time: AutoMovieEngineMotionSampling.minimumJerkTime((s + 1) * piece),
+            time: AutoMovieEngineMotionSampling.minimumJerkTime(
+              (s + 1) * piece,
+            ),
           },
         );
     }
@@ -187,16 +205,22 @@ export namespace EquineHobbleRows {
           const rise: number =
             reach * Math.sin((pitch * Math.PI) / 180) +
             LIFT * Math.sin(Math.PI * local);
-          const hop = (
+          function hop(
             limb: AutoMovieArchetypeQuadrupedBody.Limb,
-          ): EquineBodyPose.IPlaced => ({
-            kind: "placed",
-            anchor: AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.lerp(before.anchors[limb], after.anchors[limb], local),
-              { x: 0, y: rise, z: 0 },
-            ),
-            fold: 0,
-          });
+          ): EquineBodyPose.IPlaced {
+            return {
+              kind: "placed",
+              anchor: AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.lerp(
+                  before.anchors[limb],
+                  after.anchors[limb],
+                  local,
+                ),
+                { x: 0, y: rise, z: 0 },
+              ),
+              fold: 0,
+            };
+          }
           return {
             trunk: AutoMovieArchetypeFrame.chain(
               EquineBodyPose.turn(
@@ -248,7 +272,7 @@ export namespace EquineHobbleRows {
   ): EquineStanceRows.IPlan {
     for (const share of [0, ...plan.keys]) {
       const wide: number = apart(plan.goal(share));
-      if (!(wide <= strap))
+      if (wide > strap)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
           archetype: "horse",
@@ -288,7 +312,6 @@ export namespace EquineHobbleRows {
     };
   }
 }
-
 
 /*
  * The trunk's nose-up pitch about the hind hooves at the top of a hop, degrees:

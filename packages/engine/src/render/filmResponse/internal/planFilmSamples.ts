@@ -39,11 +39,9 @@ export function planFilmSamples(
   const count: number | undefined = props.optics.samples;
   if (count === undefined)
     throw new Error("planAutoMovieFilmSamples: the optics set no samples.");
-  if (!(props.fps > 0))
-    throw new Error(
-      "planAutoMovieFilmSamples: fps must be finite and above zero.",
-    );
-  if (!(props.fovY > 0 && props.fovY < 180))
+  if (props.fps <= 0)
+    throw new Error("planAutoMovieFilmSamples: fps must be above zero.");
+  if (props.fovY <= 0 || props.fovY >= 180)
     throw new Error("planAutoMovieFilmSamples: fovY must be within (0, 180).");
 
   const interval: number =
@@ -95,7 +93,7 @@ const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
  * The base-2 radical inverse of a non-negative integer: its binary digits
  * mirrored about the binary point.
  */
-const radicalInverse: (index: number) => number = (index: number): number => {
+function radicalInverse(index: number): number {
   let value: number = 0;
   let weight: number = 0.5;
   for (let rest: number = index; rest > 0; rest = Math.floor(rest / 2)) {
@@ -103,16 +101,13 @@ const radicalInverse: (index: number) => number = (index: number): number => {
     weight /= 2;
   }
   return value;
-};
+}
 
 /*
  * Shirley and Chiu's concentric map of the unit square onto the unit disk,
  * which keeps strata adjacent and areas proportional.
  */
-const concentricDisk: (u: number, v: number) => [number, number] = (
-  u: number,
-  v: number,
-): [number, number] => {
+function concentricDisk(u: number, v: number): [number, number] {
   const a: number = 2 * u - 1;
   const b: number = 2 * v - 1;
   if (a === 0 && b === 0) return [0, 0];
@@ -121,25 +116,23 @@ const concentricDisk: (u: number, v: number) => [number, number] = (
       ? [a, (Math.PI / 4) * (b / a)]
       : [b, Math.PI / 2 - (Math.PI / 4) * (a / b)];
   return [r * Math.cos(phi), r * Math.sin(phi)];
-};
+}
 
 /*
  * The integer nearest `target` within `[1, count]` that is coprime to `count`,
  * the lower one on a tie, so `k → a × k mod count` is a permutation.
  */
-const coprimeNear: (count: number, target: number) => number = (
-  count: number,
-  target: number,
-): number => {
+function coprimeNear(count: number, target: number): number {
   const centre: number = Math.min(count, Math.max(1, Math.round(target)));
   for (let offset: number = 0; ; ++offset)
     for (const candidate of [centre - offset, centre + offset])
       if (candidate >= 1 && candidate <= count && gcd(candidate, count) === 1)
         return candidate;
-};
+}
 
 /*
  * The greatest common divisor of two positive integers.
  */
-const gcd: (a: number, b: number) => number = (a: number, b: number): number =>
-  b === 0 ? a : gcd(b, a % b);
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b);
+}

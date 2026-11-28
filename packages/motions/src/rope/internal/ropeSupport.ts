@@ -84,78 +84,85 @@ export namespace ropeSupport {
     const lateral: IAutoMovieVector3 = HumanFrame.forward(
       context.entry.posture.yaw + 90,
     );
-    const at = (
-      key: string,
-      point: IAutoMovieVector3,
-    ): IAutoMovieMotionTarget => {
+    function at(key: string, point: IAutoMovieVector3): IAutoMovieMotionTarget {
       staged.set(key, point);
       return { kind: "prop", subject: p.rope, point: key };
-    };
-    const on = (
+    }
+    function on(
       key: string,
       height: number,
       offset: number,
-    ): IAutoMovieMotionTarget =>
-      at(
+    ): IAutoMovieMotionTarget {
+      return at(
         key,
         AutoMovieEngineVector3.add(
           ropeLine.atHeight(line, height),
           AutoMovieEngineVector3.scale(lateral, offset),
         ),
       );
-    const hand = (
+    }
+    function hand(
       side: AutoMovieHumanSide,
       height: number,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: `${side}Hand`,
-      kind: "grip",
-      target: on(`${side}Hand${height.toFixed(3)}`, height, 0),
-    });
-    const lock = (
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: `${side}Hand`,
+        kind: "grip",
+        target: on(`${side}Hand${height.toFixed(3)}`, height, 0),
+      };
+    }
+    function lock(
       side: AutoMovieHumanSide,
       height: number,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: `${side}Foot`,
-      kind: "bear",
-      target: on(
-        `${side}Foot${height.toFixed(3)}`,
-        height,
-        side === "left" ? SPLIT : -SPLIT,
-      ),
-    });
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: `${side}Foot`,
+        kind: "bear",
+        target: on(
+          `${side}Foot${height.toFixed(3)}`,
+          height,
+          side === "left" ? SPLIT : -SPLIT,
+        ),
+      };
+    }
     // The floor under the rope: where the climb stood, or behind the rope for
     // a descent's landing.
-    const ground = (
+    function ground(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: `${side}Foot`,
-      kind: "bear",
-      target:
-        p.kind === "climb"
-          ? {
-              kind: "point",
-              frame: "world",
-              at: entry.get(`${side}Toes`)!.worldPosition,
-              normal: { x: 0, y: 1, z: 0 },
-            }
-          : at(
-              `${side}FootFloor`,
-              AutoMovieEngineVector3.add(
-                { ...ropeLine.atHeight(line, floor), y: floor },
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: `${side}Foot`,
+        kind: "bear",
+        target:
+          p.kind === "climb"
+            ? {
+                kind: "point",
+                frame: "world",
+                at: entry.get(`${side}Toes`)!.worldPosition,
+                normal: { x: 0, y: 1, z: 0 },
+              }
+            : at(
+                `${side}FootFloor`,
                 AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.scale(forward, -STAND_OFF),
-                  AutoMovieEngineVector3.scale(lateral, side === "left" ? STANCE : -STANCE),
+                  { ...ropeLine.atHeight(line, floor), y: floor },
+                  AutoMovieEngineVector3.add(
+                    AutoMovieEngineVector3.scale(forward, -STAND_OFF),
+                    AutoMovieEngineVector3.scale(
+                      lateral,
+                      side === "left" ? STANCE : -STANCE,
+                    ),
+                  ),
                 ),
               ),
-            ),
-    });
-    const locked = (
+      };
+    }
+    function locked(
       right: number,
       left: number,
-    ): IAutoMovieMotionHumanSupport.IContact[] => {
+    ): IAutoMovieMotionHumanSupport.IContact[] {
       const height: number = Math.min(right, left) - LOCK * measure.hipHeight;
       return [lock("left", height), lock("right", height)];
-    };
+    }
 
     if (p.kind === "climb") {
       // Grip, lock, then each cycle the lower hand passes the upper by a
@@ -229,7 +236,7 @@ export namespace ropeSupport {
     // down below it, each move no faster than the bound, until the feet
     // reach the floor and the hands let go.
     const speed: number = p.speed ?? SPEED;
-    if (!(speed > 0))
+    if (speed <= 0)
       throw ropeLine.refusal(
         "speed",
         speed,
@@ -332,17 +339,20 @@ export namespace ropeSupport {
     stances: readonly IAutoMovieMotionHumanSupport.IStance[],
   ): IAutoMovieMotionHumanSupport.IStance[] {
     const out: IAutoMovieMotionHumanSupport.IStance[] = [];
-    const foot = (
+    function foot(
       stance: IAutoMovieMotionHumanSupport.IStance,
       part: OneFootAtATimeFootPart,
-    ): IAutoMovieMotionHumanSupport.IContact | undefined =>
-      stance.contacts.find(
+    ): IAutoMovieMotionHumanSupport.IContact | undefined {
+      return stance.contacts.find(
         (c: IAutoMovieMotionHumanSupport.IContact): boolean => c.part === part,
       );
-    const same = (
+    }
+    function same(
       a: IAutoMovieMotionHumanSupport.IContact | undefined,
       b: IAutoMovieMotionHumanSupport.IContact | undefined,
-    ): boolean => JSON.stringify(a?.target) === JSON.stringify(b?.target);
+    ): boolean {
+      return JSON.stringify(a?.target) === JSON.stringify(b?.target);
+    }
     stances.forEach(
       (stance: IAutoMovieMotionHumanSupport.IStance, i: number): void => {
         const before: IAutoMovieMotionHumanSupport.IStance | undefined =

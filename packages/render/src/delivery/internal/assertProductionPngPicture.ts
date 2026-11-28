@@ -14,9 +14,9 @@ import type {
  * order, throws an `Error` naming the role, the field, and the expected and
  * observed values.
  */
-export const assertProductionPngPicture: (
+export function assertProductionPngPicture(
   props: IAutoMovieAssertProductionPngPictureProps,
-) => void = (props: IAutoMovieAssertProductionPngPictureProps): void => {
+): void {
   const expected: IAutoMovieProductionPngProfile = props.profile;
   const actual: IAutoMovieProductionPngPicture = props.actual;
   const entries: Array<[string, unknown, unknown]> = [
@@ -46,4 +46,4 @@ export const assertProductionPngPicture: (
     throw new Error(
       `PNG ${expected.role} profile mismatch at ${mismatch[0]}: expected ${String(mismatch[1])}, observed ${String(mismatch[2])}.`,
     );
-};
+}

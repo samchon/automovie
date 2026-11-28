@@ -11,7 +11,10 @@ import type {
 
 import { AutoMovieHumanPoseChannels } from "./AutoMovieHumanPoseChannels";
 
-/** Typed clinical controls derived from the public pose and the canonical joint/channel table. */
+/**
+ * Typed clinical controls derived from the public pose and the canonical
+ * joint/channel table.
+ */
 export namespace AutoMovieHumanRigControls {
   /**
    * Admit an exact canonical Human joint name from a string. Returns the input
@@ -40,8 +43,8 @@ export namespace AutoMovieHumanRigControls {
     return value;
   }
   /**
-   * Check whether a string names a registered angular Human pose path. The
-   * type guard returns false for a jaw distance path or an unknown spelling.
+   * Check whether a string names a registered angular Human pose path. The type
+   * guard returns false for a jaw distance path or an unknown spelling.
    */
   export function isChannel(
     value: string,
@@ -91,8 +94,8 @@ export namespace AutoMovieHumanRigControls {
     return { minimum: row.minimum, maximum: row.maximum };
   }
   /**
-   * Read the applied value of one Human pose control in clinical degrees or
-   * jaw millimetres. Supply the original pose and clamp records from the same
+   * Read the applied value of one Human pose control in clinical degrees or jaw
+   * millimetres. Supply the original pose and clamp records from the same
    * evaluation. An omitted control reads as zero. Validates every clamp record
    * and throws for an unknown path, malformed value, duplicate path or a
    * receipt inconsistent with the pose.
@@ -106,19 +109,13 @@ export namespace AutoMovieHumanRigControls {
       ANGLES.get(path) ?? MILLIMETRES.get(path);
     if (!selected) throw new Error(`Unknown canonical Human channel: ${path}`);
     let value: number = scalar(pose, selected);
-    if (!Array.isArray(clamped))
-      throw new Error("Human applied controls require a clamp array");
     const seen: Set<string> = new Set();
     for (const clamp of clamped) {
-      if (clamp === null || typeof clamp !== "object")
-        throw new Error("Malformed Human clamp receipt");
       const row: CompiledChannel | undefined =
         ANGLES.get(clamp.path) ?? MILLIMETRES.get(clamp.path);
       if (
         !row ||
         seen.has(clamp.path) ||
-        !Number.isFinite(clamp.requested) ||
-        !Number.isFinite(clamp.applied) ||
         clamp.requested === clamp.applied ||
         clamp.requested !== scalar(pose, row)
       )
@@ -195,18 +192,18 @@ export namespace AutoMovieHumanRigControls {
     return result;
   }
   /**
-   * Linearly blend two poses over a finite weight in [0, 1]. Omitted controls
+   * Linearly blend two poses over a weight in [0, 1]. Omitted controls
    * contribute zero. Angular values interpolate their stated degrees and jaw
-   * travel interpolates millimetres. Returns a fresh pose. Throws for an
-   * invalid weight or a malformed or nonfinite input control.
+   * travel interpolates millimetres. Returns a fresh pose. Throws for a weight
+   * outside the closed unit interval.
    */
   export function blend(
     from: IAutoMovieHumanPose,
     to: IAutoMovieHumanPose,
     weight: number,
   ): IAutoMovieHumanPose {
-    if (!Number.isFinite(weight) || weight < 0 || weight > 1)
-      throw new Error("Human pose blend requires a finite closed-unit weight");
+    if (weight < 0 || weight > 1)
+      throw new Error("Human pose blend requires a closed-unit weight");
     const pose: IAutoMovieHumanPose = {};
     for (const row of CATALOGUE) {
       const a: number = scalar(from, row);
@@ -219,20 +216,18 @@ export namespace AutoMovieHumanRigControls {
 }
 
 /*
- * Read clinical neutral for an omitted control while refusing nonfinite input.
+ * Read clinical neutral for an omitted control. The pose is walked by its
+ * compiled path; the pose type fixes every reached region as an object and
+ * every reached channel as a number, and only optional ones may be absent.
  */
 function scalar(pose: IAutoMovieHumanPose, row: CompiledChannel): number {
   let value: unknown = pose;
   for (const part of row.parts) {
     if (value === undefined) return 0;
-    if (typeof value !== "object" || value === null)
-      throw new Error(`Malformed Human pose region: ${row.path}`);
-    value = Reflect.get(value, part);
+    value = Reflect.get(value as object, part);
   }
   if (value === undefined) return 0;
-  if (typeof value !== "number" || !Number.isFinite(value))
-    throw new Error(`Nonfinite Human pose channel: ${row.path}`);
-  return value;
+  return value as number;
 }
 
 /*

@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBugle } from "../AutoMovieArchetypeBugle";
-import type { AutoMovieArchetype } from "../../core/index";
 import { InstrumentBuild } from "./InstrumentBuild";
 import { MarchingConstruction } from "./MarchingConstruction";
-
 
 /*
  * A bugle with a hand grip and lip socket.
@@ -20,7 +19,10 @@ import { MarchingConstruction } from "./MarchingConstruction";
 export function createBugle(
   params: AutoMovieArchetypeBugle.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeBugle.Affordance, AutoMovieArchetypeBugle.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeBugle.Affordance,
+  AutoMovieArchetypeBugle.Dimension
+> {
   return InstrumentBuild.create<AutoMovieArchetypeBugle.Affordance>(
     "bugle",
     "bugle",

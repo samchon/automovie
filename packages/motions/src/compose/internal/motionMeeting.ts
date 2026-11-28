@@ -88,7 +88,10 @@ export function motionMeeting(
   const across: IAutoMovieVector3 =
     ordered.length < 2
       ? { x: 0, y: 0, z: 0 }
-      : AutoMovieEngineVector3.subtract(AutoMovieMotionMeetingData.mean(floors.slice(1)), floors[0]!);
+      : AutoMovieEngineVector3.subtract(
+          AutoMovieMotionMeetingData.mean(floors.slice(1)),
+          floors[0]!,
+        );
   const frame: IAutoMovieMotionHumanFrame = {
     origin,
     yaw:
@@ -135,11 +138,14 @@ export function motionMeeting(
     (r: IAutoMovieMotionMeetingRole): IAutoMovieMotionMeetingTiming =>
       kind.timing(r, world),
   );
-  const latest = (key: keyof IAutoMovieMotionMeetingTiming): number =>
-    context.start +
-    Math.max(
-      ...timings.map((t: IAutoMovieMotionMeetingTiming): number => t[key]),
+  function latest(key: keyof IAutoMovieMotionMeetingTiming): number {
+    return (
+      context.start +
+      Math.max(
+        ...timings.map((t: IAutoMovieMotionMeetingTiming): number => t[key]),
+      )
     );
+  }
 
   // A window moves the whole meeting later to its start and holds the
   // contact to its end.
@@ -148,7 +154,7 @@ export function motionMeeting(
       ? 0
       : Math.max(0, window.from - latest("stroke"));
   const stroke: number = latest("stroke") + shift;
-  if (window?.to !== undefined && !(window.to >= stroke - 1e-9))
+  if (window?.to !== undefined && window.to < stroke - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "window",

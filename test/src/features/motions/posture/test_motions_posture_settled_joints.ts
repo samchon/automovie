@@ -4,11 +4,9 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  humanSettledJoints
-} from "../../../../../packages/motions/src/posture/internal/humanSettledJoints";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanSettledJoints } from "../../../../../packages/motions/src/posture/internal/humanSettledJoints";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** The digits and toes, written after the limbs outside the clamp. */
@@ -39,8 +37,9 @@ export async function test_motions_posture_settled_joints(): Promise<void> {
   const settled: ReadonlySet<AutoMovieHumanoidBone> = humanSettledJoints(
     body.skeleton,
   );
-  const holds = (range: { min: number; max: number } | null): boolean =>
-    range === null || (range.min <= 0 && range.max >= 0);
+  function holds(range: { min: number; max: number } | null): boolean {
+    return range === null || (range.min <= 0 && range.max >= 0);
+  }
 
   // 1. Digits and toes.
   TestValidator.predicate(
@@ -56,7 +55,9 @@ export async function test_motions_posture_settled_joints(): Promise<void> {
     body.skeleton.bones
       .filter((bone: IAutoMovieBone): boolean => !WRITTEN.test(bone.bone))
       .every((bone: IAutoMovieBone): boolean => {
-        const range: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> = AutoMovieEngineKinematics.getConstraint(
+        const range: ReturnType<
+          typeof AutoMovieEngineKinematics.getConstraint
+        > = AutoMovieEngineKinematics.getConstraint(
           bone.bone,
           bone.constraint ?? null,
         );

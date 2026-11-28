@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeBand,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongTool } from "../AutoMovieArchetypeLongTool";
 import { ThrowersData } from "./ThrowersData";
 
@@ -30,11 +28,7 @@ export namespace Throwers {
    * 2013, Carter 1933, Kidder and Guernsey 1919, Museums Victoria;
    * records-sling-atlatl.md).
    */
-  export const ESTIMATES: Readonly<{
-    loop: number;
-    knot: number;
-    thickness: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     loop: 0.025,
     knot: 0.015,
     thickness: 0.012,
@@ -48,16 +42,35 @@ export namespace Throwers {
     Record<
       "sling" | "atlatl",
       Readonly<
-        Partial<Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>>
+        Partial<
+          Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>
+        >
       >
     >
   > = {
     sling: {
       length: AutoMovieArchetypeBand.metres(1.78, 1.78, ThrowersData.FINNEY),
-      shaftDiameter: AutoMovieArchetypeBand.metres(0.006, 0.006, ThrowersData.FINNEY),
-      pouchLength: AutoMovieArchetypeBand.metres(0.155, 0.155, ThrowersData.FINNEY),
-      pouchWidth: AutoMovieArchetypeBand.metres(0.04, 0.04, ThrowersData.FINNEY),
-      launchSpeed: AutoMovieArchetypeBand.of("m/s", 32.1, 43.3, ThrowersData.SKOV),
+      shaftDiameter: AutoMovieArchetypeBand.metres(
+        0.006,
+        0.006,
+        ThrowersData.FINNEY,
+      ),
+      pouchLength: AutoMovieArchetypeBand.metres(
+        0.155,
+        0.155,
+        ThrowersData.FINNEY,
+      ),
+      pouchWidth: AutoMovieArchetypeBand.metres(
+        0.04,
+        0.04,
+        ThrowersData.FINNEY,
+      ),
+      launchSpeed: AutoMovieArchetypeBand.of(
+        "m/s",
+        32.1,
+        43.3,
+        ThrowersData.SKOV,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.05,
@@ -87,7 +100,12 @@ export namespace Throwers {
         4 * AutoMovieArchetypeUnits.INCH,
         ThrowersData.BASKETMAKER,
       ),
-      launchSpeed: AutoMovieArchetypeBand.of("m/s", 16.7, 28.7, ThrowersData.PETTIGREW),
+      launchSpeed: AutoMovieArchetypeBand.of(
+        "m/s",
+        16.7,
+        28.7,
+        ThrowersData.PETTIGREW,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.1,
@@ -105,13 +123,14 @@ export namespace Throwers {
    * Parameter d: The tool's dimensions.
    */
   export function sling(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const pouch: number = d.pouchLength!;
     const cord: number = (d.length! - pouch) / 2;
     // The hand above the pouch's middle, each cord's read share running straight from a pouch end to it.
     const hand: number = Math.sqrt(cord * cord - (pouch / 2) ** 2);
     const r: number = d.shaftDiameter! / 2;
-    const wool: { color: string } = { color: "#a08a6a" };
+    const wool: ISlingWool = { color: "#a08a6a" };
     builder.box("pouch", v(d.pouchWidth!, r * 2, pouch), v(0, 0, 0), wool);
     for (const [side, sign] of [
       ["loop", 1],
@@ -164,7 +183,8 @@ export namespace Throwers {
    * Parameter d: The tool's dimensions.
    */
   export function atlatl(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const length: number = d.length!;
     const grip: number = d.gripSetback!;
     builder.box(
@@ -199,6 +219,17 @@ export namespace Throwers {
       extent: null,
     });
   }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    loop: number;
+    knot: number;
+    thickness: number;
+  }
+
+  interface ISlingWool {
+    color: string;
+  }
 }
 
 /*
@@ -212,4 +243,6 @@ type Builder = AutoMovieArchetypeBuilder<
 /*
  * A long tool's drawn dimensions.
  */
-type Drawn = Readonly<Partial<Record<AutoMovieArchetypeLongTool.Dimension, number>>>;
+type Drawn = Readonly<
+  Partial<Record<AutoMovieArchetypeLongTool.Dimension, number>>
+>;

@@ -147,11 +147,12 @@ function plan(
     });
 
   // The object's world frame on the seat and at the opening.
-  const at = (point: string): IAutoMovieRigidTransform =>
-    putDownTarget(
+  function at(point: string): IAutoMovieRigidTransform {
+    return putDownTarget(
       { ...context, params: { prop, onto: { prop: from.prop, point } } },
       (): IAutoMoviePose => context.entry.pose,
     )!;
+  }
   const seat: IAutoMovieRigidTransform = at(from.point);
   const opening: IAutoMovieRigidTransform = at(from.aperture);
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -159,8 +160,8 @@ function plan(
     seat.position,
   );
   if (
-    !(AutoMovieEngineVector3.length(line) > Number.EPSILON) ||
-    !(AutoMovieEngineQuaternion.angle(opening.rotation, seat.rotation) <= 1e-6)
+    AutoMovieEngineVector3.length(line) <= Number.EPSILON ||
+    AutoMovieEngineQuaternion.angle(opening.rotation, seat.rotation) > 1e-6
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -198,7 +199,9 @@ function plan(
     undefined,
     new Set<AutoMovieHumanoidBone>([bone]),
   ).get(bone)!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.worldRotation);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.worldRotation,
+  );
   const offset: IAutoMovieRigidTransform = {
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,
@@ -206,9 +209,12 @@ function plan(
     ),
     rotation: AutoMovieEngineQuaternion.multiply(inverse, shown.rotation),
   };
-  const wrist = (frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform => {
+  function wrist(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(frame.rotation, AutoMovieEngineQuaternion.inverse(offset.rotation)),
+      AutoMovieEngineQuaternion.multiply(
+        frame.rotation,
+        AutoMovieEngineQuaternion.inverse(offset.rotation),
+      ),
     );
     return {
       position: AutoMovieEngineVector3.subtract(
@@ -217,7 +223,7 @@ function plan(
       ),
       rotation,
     };
-  };
+  }
   const start: IAutoMovieRigidTransform = wrist(shown);
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
   const pulled: drawFromCarrierPulling.IPulled | null = drawFromCarrierPulling(
@@ -245,15 +251,17 @@ function plan(
           wrist,
           AutoMovieEngineVector3.length(line),
         );
-  const bladeAt: (p: number) => IAutoMovieRigidTransform = (
-    p: number,
-  ): IAutoMovieRigidTransform =>
-    pivot === null
+  function bladeAt(p: number): IAutoMovieRigidTransform {
+    return pivot === null
       ? {
-          position: AutoMovieEngineVector3.add(shown.position, AutoMovieEngineVector3.scale(line, p)),
+          position: AutoMovieEngineVector3.add(
+            shown.position,
+            AutoMovieEngineVector3.scale(line, p),
+          ),
           rotation: shown.rotation,
         }
       : pivot.blade(p, AutoMovieEngineVector3.length(line) * p);
+  }
   const end: IAutoMovieRigidTransform =
     pivot === null ? wrist(opening) : wrist(bladeAt(1));
   pickUp.reachable(context, side, end.position, turnedAway);
@@ -265,10 +273,11 @@ function plan(
   const carried: number = HumanPrehension.carry(
     AutoMovieEngineVector3.distance(start.position, end.position),
   );
-  const progress: (t: number) => number = (t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerk(
+  function progress(t: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerk(
       Math.min(1, Math.max(0, t / carried)),
     ).s;
+  }
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
     pivot === null
       ? HumanPrehension.transport(

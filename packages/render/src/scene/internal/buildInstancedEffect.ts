@@ -16,11 +16,9 @@ import type { IAutoMovieRenderEffectViewerStats } from "../IAutoMovieRenderEffec
  * Its returned native mesh exposes resources for caller-owned retirement; no
  * complete disposal handle or partial-setup rollback is supplied here.
  */
-export const buildInstancedEffect: (
+export function buildInstancedEffect(
   effect: IAutoMovieCompiledEffect,
-) => IAutoMovieRenderEffectViewerObject = (
-  effect: IAutoMovieCompiledEffect,
-): IAutoMovieRenderEffectViewerObject => {
+): IAutoMovieRenderEffectViewerObject {
   const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(1, 1);
   const opacity: THREE.InstancedBufferAttribute =
     new THREE.InstancedBufferAttribute(
@@ -141,4 +139,4 @@ export const buildInstancedEffect: (
       stats.intensity = sample.intensity;
     },
   };
-};
+}

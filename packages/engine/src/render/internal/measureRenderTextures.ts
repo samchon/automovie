@@ -45,20 +45,8 @@ export function measureRenderTextures(
     gaps,
   }: measureRenderTextures.IProps = props;
   const shadowProfile:
-    | {
-        success: false;
-        violations: IAutoMovieConstraintViolation[];
-        enabled?: undefined;
-        type?: undefined;
-        casters?: undefined;
-      }
-    | {
-        success: true;
-        enabled: boolean;
-        type: "pcf" | "vsm";
-        casters: measureRenderTextures.ICaster[];
-        violations?: undefined;
-      } = resolveShadowProfile({
+    | IMeasureRenderTexturesShadowProfileFailure
+    | IMeasureRenderTexturesShadowProfileSuccess = resolveShadowProfile({
     lights: subject.scene.lights,
     shadows:
       subject.scene.environment?.shadows ??
@@ -97,22 +85,21 @@ export function measureRenderTextures(
       "materials",
       1,
     );
-  const textures: IAutoMovieRenderTextureCost[] =
-    measureRenderTextureClosure({
-      materials: materials.values(),
-      sources: subject.textures ?? [],
-      environment: subject.scene.environment?.image ?? null,
-      defaultPbr:
-        props.defaultMaterials > (subject.effects ?? []).length ||
-        [...drawnModels].some(
-          (id: string): boolean => byId.get(id)!.parts.length !== 0,
-        ),
-      residency: subject.textureResidency,
-      shadowCasters: casters,
-      areaLights: subject.scene.lights.some(
-        (light: IAutoMovieLight): boolean => light.type === "area",
+  const textures: IAutoMovieRenderTextureCost[] = measureRenderTextureClosure({
+    materials: materials.values(),
+    sources: subject.textures ?? [],
+    environment: subject.scene.environment?.image ?? null,
+    defaultPbr:
+      props.defaultMaterials > (subject.effects ?? []).length ||
+      [...drawnModels].some(
+        (id: string): boolean => byId.get(id)!.parts.length !== 0,
       ),
-    });
+    residency: subject.textureResidency,
+    shadowCasters: casters,
+    areaLights: subject.scene.lights.some(
+      (light: IAutoMovieLight): boolean => light.type === "area",
+    ),
+  });
   const missing: IAutoMovieRenderTextureCost[] = textures.filter(
     (texture: IAutoMovieRenderTextureCost): boolean => texture.bytes === null,
   );
@@ -276,11 +263,9 @@ export namespace measureRenderTextures {
 /*
  * Sum of the rows' bytes; `null` when one is unknown or the sum is unsafe.
  */
-const sumBytes: (
+function sumBytes(
   textures: readonly IAutoMovieRenderTextureCost[],
-) => number | null = (
-  textures: readonly IAutoMovieRenderTextureCost[],
-): number | null => {
+): number | null {
   let sum: number = 0;
   for (const texture of textures) {
     if (texture.bytes === null) return null;
@@ -288,14 +273,29 @@ const sumBytes: (
     if (sum > Number.MAX_SAFE_INTEGER) return null;
   }
   return sum;
-};
+}
 
 /*
  * A source or generating runtime stays named even when its cost is unknown.
  */
-const textureDiagnosticName: (
+function textureDiagnosticName(
   texture: IAutoMovieRenderTextureCost,
-) => string | undefined = (
-  texture: IAutoMovieRenderTextureCost,
-): string | undefined =>
-  texture.asset ?? texture.runtimeOwners?.join(", ") ?? texture.variant;
+): string | undefined {
+  return texture.asset ?? texture.runtimeOwners?.join(", ") ?? texture.variant;
+}
+
+interface IMeasureRenderTexturesShadowProfileFailure {
+  success: false;
+  violations: IAutoMovieConstraintViolation[];
+  enabled?: undefined;
+  type?: undefined;
+  casters?: undefined;
+}
+
+interface IMeasureRenderTexturesShadowProfileSuccess {
+  success: true;
+  enabled: boolean;
+  type: "pcf" | "vsm";
+  casters: measureRenderTextures.ICaster[];
+  violations?: undefined;
+}

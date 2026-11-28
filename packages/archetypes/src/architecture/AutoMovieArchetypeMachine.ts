@@ -1,42 +1,34 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { ServiceCabinet } from "./internal/ServiceCabinet";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import { ServiceCabinet } from "./internal/ServiceCabinet";
 
 /** Constructs the machine archetype from its recipe. */
 export namespace AutoMovieArchetypeMachine {
-/**
- * Read a saved machine recipe and call the corresponding fixed producer.
- *
- * @param params The saved kind and its recorded model, dimensions or
- *   identifier.
- * @param seed The seed used by the selected producer under the original draw
- *   key.
- * @returns The selected fixture in its original frame.
- * @throws {AutoMovieArchetypeRefusal} For an unknown kind or a rejected model
- *   or dimension.
- */
-export function create(
-  params: AutoMovieArchetypeMachine.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeMachine.Affordance, AutoMovieArchetypeMachine.Dimension> {
-  const kind: AutoMovieArchetypeMachine.Kind = ArchetypeDraw.choice(
-    "machine",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeMachine.KINDS,
-  );
+  /**
+   * Read a saved machine recipe and call the corresponding fixed producer.
+   *
+   * @param params The saved kind and its recorded model, dimensions or
+   *   identifier.
+   * @param seed The seed used by the selected producer under the original draw
+   *   key.
+   * @returns The selected fixture in its original frame.
+   * @throws {AutoMovieArchetypeRefusal} For a rejected model or dimension.
+   */
+  export function create(
+    params: AutoMovieArchetypeMachine.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeMachine.Affordance,
+    AutoMovieArchetypeMachine.Dimension
+  > {
+    const kind: AutoMovieArchetypeMachine.Kind = params.kind;
 
-  // Saved recipes may state any model. The canonical draw checks it against this kind's table.
-  return AutoMovieArchetypeMachine.PRODUCERS[kind](params, seed);
-}
+    // Saved recipes may state any model. The canonical draw checks it against this kind's table.
+    return AutoMovieArchetypeMachine.PRODUCERS[kind](params, seed);
+  }
 
   /** The kinds of machine. */
   export type Kind = "vendingMachine" | "payStation" | "atm";
@@ -79,32 +71,56 @@ export function create(
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which machine. */
-    kind: Kind;
+    kind: K;
 
     /**
      * A vending machine's model; drawn from the seed when absent. Other kinds
      * have none.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `machine` when absent. */
     id?: string;
   }
 
   /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    vendingMachine: "Merchant 4" | "Merchant 6";
+    payStation: never;
+    atm: never;
+  }
+
+  /**
    * The vending machines read: Crane's Merchant 4 and Merchant 6, 895 and 1180
    * mm wide.
    */
-  export type Model = "Merchant 4" | "Merchant 6";
+  export type Model = IKindModels[Kind];
 
   /**
    * Each kind's models with the width each gives, metres, the default first: a
    * vending machine's Merchant 4 and Merchant 6; the other kinds have one read
    * model.
    */
-  export const MODELS: typeof ServiceCabinet.MODELS = ServiceCabinet.MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<
+        IKindModels[K],
+        Readonly<Partial<Record<AutoMovieArchetypeMachine.Dimension, number>>>
+      >
+    >;
+  }> = ServiceCabinet.MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: typeof ServiceCabinet.BANDS = ServiceCabinet.BANDS;

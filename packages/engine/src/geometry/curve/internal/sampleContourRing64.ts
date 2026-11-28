@@ -10,7 +10,7 @@ import { AutoMovieEngineContourLoftCurves64 as C } from "../../AutoMovieEngineCo
 /*
  * Sample one declared closed polynomial without leaking a local refusal
  * downstream. An admitted curve retains its exact name and complete phase
- * period. A failed millimetre cubic retains its actual dense finite first
+ * period. A failed millimetre cubic retains its actual dense first
  * endpoint as construction only; an absent or untrusted physical endpoint
  * produces empty construction. Failed metadata is never evaluated again to
  * obtain a period or geometry.
@@ -19,7 +19,7 @@ export function sampleContourRing64(
   curve: IAutoMovieCubicBezierCurve64,
   toleranceMm: number,
 ): IAutoMovieSampleContourRing64.IResult {
-  const name: string = typeof curve?.name === "string" ? curve.name : "";
+  const name: string = curve.name;
   try {
     const knots: IAutoMovieContourLoftCurves64.Knot[] = C.tessellate(
       curve,
@@ -61,9 +61,7 @@ export function sampleContourRing64(
         ? curve.spans[0]?.[0]
         : undefined;
     const knots: IAutoMovieContourLoftCurves64.Knot[] =
-      endpoint !== undefined &&
-      endpoint.length === 3 &&
-      [0, 1, 2].every((axis: number): boolean => Object.hasOwn(endpoint, axis))
+      endpoint !== undefined && endpoint.length === 3
         ? [{ p: [endpoint[0], endpoint[1], endpoint[2]], phase: 0 }]
         : [];
     return {

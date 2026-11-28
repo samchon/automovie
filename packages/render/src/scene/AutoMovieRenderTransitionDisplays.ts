@@ -4,23 +4,24 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieDisplayCompositor } from "./internal/AutoMovieDisplayCompositor";
 import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
-import { renderFilmFrame } from "./internal/renderFilmFrame";
+import { AutoMovieDisplayCompositor } from "./internal/AutoMovieDisplayCompositor";
 import { mixStraightAlpha as mixStraightAlphaImplementation } from "./internal/mixStraightAlpha";
+import { renderFilmFrame } from "./internal/renderFilmFrame";
 
 /**
  * The canvas pictures of a transition's layers, held one at a time and then
- * composited through `AutoMovieRenderTransitionDisplays.composite`, so layers whose placement must
- * be awaited reach the synchronous transition compositor.
+ * composited through `AutoMovieRenderTransitionDisplays.composite`, so layers
+ * whose placement must be awaited reach the synchronous transition compositor.
  *
  * `hold` copies the canvas, as the last draw left it, into a numbered slot.
- * `composite` hands each layer's slot to `AutoMovieRenderTransitionDisplays.composite` as that
- * layer's source, which replays the held bytes onto the canvas with a raw copy
- * and mixes them in `AutoMovieDisplayCompositor`: two complementary layers
- * dissolve, one fractional layer fades toward opaque black, or with
- * `transparent` toward alpha 0. A replay writes the held bytes unchanged, so
- * the compositor sees exactly the display bytes each layer drew.
+ * `composite` hands each layer's slot to
+ * `AutoMovieRenderTransitionDisplays.composite` as that layer's source, which
+ * replays the held bytes onto the canvas with a raw copy and mixes them in
+ * `AutoMovieDisplayCompositor`: two complementary layers dissolve, one
+ * fractional layer fades toward opaque black, or with `transparent` toward
+ * alpha 0. A replay writes the held bytes unchanged, so the compositor sees
+ * exactly the display bytes each layer drew.
  *
  * `overlay` is an empty scene a host attaches a picture's display overlays to,
  * such as the witness cubes of its diagnostics, and `over` draws it onto the
@@ -99,11 +100,12 @@ export class AutoMovieRenderTransitionDisplays {
    * Each pixel's colour is first associated with its alpha (colour times alpha
    * over 255), the associated colours and the alphas are mixed with the same
    * weight, `(1 - weight) * outgoing + weight * incoming`, and the colour is
-   * divided by the mixed alpha back into straight colour, 0 where the mixed alpha
-   * is 0, each rounded to the nearest byte. Mixing straight colour instead lets a
-   * transparent pixel's black pull down every half-covered edge, a dark fringe
-   * when the layer is composited (Porter and Duff, "Compositing Digital Images",
-   * 1984). Two opaque pixels mix exactly as straight colour does.
+   * divided by the mixed alpha back into straight colour, 0 where the mixed
+   * alpha is 0, each rounded to the nearest byte. Mixing straight colour
+   * instead lets a transparent pixel's black pull down every half-covered edge,
+   * a dark fringe when the layer is composited (Porter and Duff, "Compositing
+   * Digital Images", 1984). Two opaque pixels mix exactly as straight colour
+   * does.
    *
    * With `incoming` null the mix is a fade toward a fully transparent pixel:
    * associated colour and alpha fall together, so the straight colour stays the
@@ -153,7 +155,7 @@ export class AutoMovieRenderTransitionDisplays {
    */
   public composite(
     renderer: THREE.WebGLRenderer,
-    layers: readonly (IAutoMovieFilmBeautyLayer & { slot: number })[],
+    layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
     transparent: boolean,
   ): void {
     renderFilmFrame(
@@ -217,5 +219,11 @@ export class AutoMovieRenderTransitionDisplays {
       throw new Error(`No transition layer is held in slot ${slot}`);
     this.material_.uniforms.tSource!.value = copy;
     renderer.render(this.frame_, this.camera_);
+  }
+}
+
+export namespace AutoMovieRenderTransitionDisplays {
+  export interface IHeldLayer extends IAutoMovieFilmBeautyLayer {
+    slot: number;
   }
 }

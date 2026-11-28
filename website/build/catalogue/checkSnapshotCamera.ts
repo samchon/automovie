@@ -1,17 +1,17 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+
 import { AutoMovieMotionHumanAuditTangle } from "../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanColliders } from "../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../packages/motions/src/posture/internal/poseBones";
-import assert from "node:assert/strict";
-
 import { PlaygroundPerformance } from "../../src/playground/package/PlaygroundPerformance";
 import { SceneTake } from "../../src/scenes/SceneTake";
 import { SCENES_GESTURES } from "../../src/scenes/data/SCENES_GESTURES";
@@ -61,7 +61,10 @@ export function checkSnapshotCamera(): void {
   }
 }
 
-/** Measure the named grip sites on the emitted camera and displayed hand surfaces. */
+/**
+ * Measure the named grip sites on the emitted camera and displayed hand
+ * surfaces.
+ */
 function checkGripAt(
   performance: ReturnType<typeof PlaygroundPerformance.build>["performance"],
   photo: IAutoMovieMotionHumanSegment,
@@ -112,19 +115,25 @@ function checkGripAt(
     },
     halfExtents: { x: half.x / 4, y: half.y / 4, z: half.z / 2 },
   };
-  const gap = (
+  function gap(
     side: "left" | "right",
     target: IAutoMoviePhysicalShape,
-  ): number =>
-    Math.min(
+  ): number {
+    return Math.min(
       ...hands
         .filter((part) => part.bone.startsWith(side))
         .flatMap((part) =>
           part.shapes.map((shape) =>
-            AutoMovieEnginePhysics.physicalShapePairDistance(part.pose, shape, prop, target),
+            AutoMovieEnginePhysics.physicalShapePairDistance(
+              part.pose,
+              shape,
+              prop,
+              target,
+            ),
           ),
         ),
     );
+  }
   assert(
     Math.abs(gap("right", rod)) <= skin,
     "the right hand closes on the grip rod",

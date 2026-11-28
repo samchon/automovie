@@ -1,7 +1,11 @@
-import { AutoMovieArchetypeTightrope } from "../AutoMovieArchetypeTightrope";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTightrope } from "../AutoMovieArchetypeTightrope";
+import { TightropeRecipe } from "./TightropeRecipe";
 
 /*
  * A tightrope or slackline: a wire stretched level between two anchor posts.
@@ -19,17 +23,19 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createTightrope(
   params: AutoMovieArchetypeTightrope.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTightrope.Affordance, AutoMovieArchetypeTightrope.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeTightrope.Affordance,
+  AutoMovieArchetypeTightrope.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTightrope.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTightrope.Dimension>(
       "tightrope",
-      AutoMovieArchetypeTightrope.UNITS,
+      TightropeRecipe.UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeTightrope.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeTightrope.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeTightrope.Dimension, number> =
+    draw.dimensions(TightropeRecipe.BANDS);
   const half: number = d.span / 2;
   const height: number = d.height;
   const builder: AutoMovieArchetypeBuilder<
@@ -51,16 +57,22 @@ export function createTightrope(
   for (const side of [1, -1] as const)
     builder.rod(
       side === 1 ? "post-left" : "post-right",
-      AutoMovieArchetypeTightrope.POST,
-      AutoMovieEngineVector3.create(side * (half + AutoMovieArchetypeTightrope.POST), 0, 0),
-      AutoMovieEngineVector3.create(side * (half + AutoMovieArchetypeTightrope.POST), height + 0.1, 0),
+      TightropeRecipe.POST,
+      AutoMovieEngineVector3.create(side * (half + TightropeRecipe.POST), 0, 0),
+      AutoMovieEngineVector3.create(
+        side * (half + TightropeRecipe.POST),
+        height + 0.1,
+        0,
+      ),
       { color: "#6b5a46" },
     );
   builder.affordance({
     id: "bar",
     kind: "bar",
     symmetry: "round",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, height, 0),
+    ),
     extent: null,
     length: d.span,
     aperture: d.diameter,

@@ -21,9 +21,8 @@ import { normalizeJointAxes } from "./normalizeJointAxes";
  * rewrite it.
  * For malformed graph, transform, basis or limits, or when a
  * read names an absent bone or violates a declared box.
- * When a composed world position is nonfinite or its
- * quaternion is nonfinite or zero, even if all source transforms were
- * finite.
+ * When a source or composed transform has a non-unit scale or a zero
+ * quaternion.
  */
 export function prepareArticulatedRig<Bone extends string>(
   rig: IAutoMovieArticulatedRig<Bone>,
@@ -138,9 +137,15 @@ export function prepareArticulatedRig<Bone extends string>(
           rigid({
             translation: AutoMovieEngineVector3.add(
               parent.translation,
-              AutoMovieEngineQuaternion.rotateVector(parent.rotation, node.rest.translation),
+              AutoMovieEngineQuaternion.rotateVector(
+                parent.rotation,
+                node.rest.translation,
+              ),
             ),
-            rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, local),
+            rotation: AutoMovieEngineQuaternion.multiply(
+              parent.rotation,
+              local,
+            ),
             scale: { x: 1, y: 1, z: 1 },
           }),
         );
@@ -182,7 +187,7 @@ interface IPrepared<Bone extends string> {
 }
 
 /*
- * Admit source or composed rigid data before normalizing its finite nonzero
+ * Admit source or composed rigid data before normalizing its nonzero
  * quaternion.
  */
 function rigid(raw: IAutoMovieTransform): IAutoMovieTransform {
@@ -201,9 +206,7 @@ function rigid(raw: IAutoMovieTransform): IAutoMovieTransform {
   };
   for (const axis of ["x", "y", "z"] as const)
     if (raw.scale[axis] !== 1)
-      throw new RangeError(
-        "Articulated transforms need finite position and unit scale",
-      );
+      throw new RangeError("Articulated transforms need unit scale");
   if (
     Math.max(
       Math.abs(rotation.x),
@@ -212,9 +215,7 @@ function rigid(raw: IAutoMovieTransform): IAutoMovieTransform {
       Math.abs(rotation.w),
     ) === 0
   )
-    throw new RangeError(
-      "Articulated rotations need a finite nonzero quaternion",
-    );
+    throw new RangeError("Articulated rotations need a nonzero quaternion");
   return {
     translation,
     rotation: AutoMovieEngineQuaternion.normalize(rotation),
@@ -230,9 +231,7 @@ function range(raw: IAutoMovieAngleRange | null): IAutoMovieAngleRange | null {
   if (raw === null) return null;
   const min: number = raw.min;
   const max: number = raw.max;
-  if (!(min <= max))
-    throw new RangeError(
-      "Articulated limits need finite ordered degree endpoints",
-    );
+  if (min > max)
+    throw new RangeError("Articulated limits need ordered degree endpoints");
   return { min, max };
 }

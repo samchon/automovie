@@ -7,9 +7,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
-import { renderDigest } from "./renderDigest";
 import { compareRenderIds } from "./compareRenderIds";
 import { normalizeShadowFilter } from "./normalizeShadowFilter";
+import { renderDigest } from "./renderDigest";
 
 /*
  * Seal one render target: the renderer, its settings, and the exact asset bytes
@@ -34,15 +34,7 @@ export function sealRenderTarget(
     assets: readonly IAutoMovieRenderTargetAsset[];
     textureDigest?: string;
   } = props;
-  const settings: {
-    shadowType: "pcf" | "vsm" | "none";
-    width: number;
-    height: number;
-    pixelRatio: number;
-    shadows: boolean;
-    toneMapping: "none" | "acesFilmic";
-    exposure: number;
-  } = {
+  const settings: ISealRenderTargetSettings = {
     ...props.settings,
     shadowType:
       props.settings.shadowType === "none"
@@ -70,7 +62,7 @@ export function sealRenderTarget(
   ] as const)
     if (value <= 0)
       throw new Error(
-        `render target settings.${field} must be finite and above zero, but was ${value}`,
+        `render target settings.${field} must be above zero, but was ${value}`,
       );
   if (settings.shadows === (settings.shadowType === "none"))
     throw new Error(
@@ -136,4 +128,14 @@ export function sealRenderTarget(
       ]),
     ),
   };
+}
+
+interface ISealRenderTargetSettings {
+  shadowType: "pcf" | "vsm" | "none";
+  width: number;
+  height: number;
+  pixelRatio: number;
+  shadows: boolean;
+  toneMapping: "none" | "acesFilmic";
+  exposure: number;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBalance,
@@ -19,7 +19,7 @@ import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
  */
 export function prepareGroundedBalance(
   body: IAutoMovieMotionHumanBody,
-  window: HumanPhysics.Window,
+  window: IAutoMovieMotionHumanBalance.Window,
   bearing?: (seconds: number) => readonly AutoMovieHumanSide[],
 ): IAutoMovieMotionHumanPrimitive["write"] {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
@@ -45,17 +45,22 @@ export function prepareGroundedBalance(
       sides,
     );
     if (sides !== undefined) {
-      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support.points);
-      if (hull.length < 3 || AutoMovieEngineMath.pointInHull(support.centre, hull)) return posture;
-      const edge: ReturnType<typeof AutoMovieEngineMath.nearestHullEdge> = AutoMovieEngineMath.nearestHullEdge(
-        support.centre,
-        hull,
+      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+        support.points,
       );
-      const nearest: IAutoMovieVector3 = AutoMovieEngineMath.closestPointOnSegmentXZ(
-        support.centre,
-        edge.start,
-        edge.end,
-      );
+      if (
+        hull.length < 3 ||
+        AutoMovieEngineMath.pointInHull(support.centre, hull)
+      )
+        return posture;
+      const edge: ReturnType<typeof AutoMovieEngineMath.nearestHullEdge> =
+        AutoMovieEngineMath.nearestHullEdge(support.centre, hull);
+      const nearest: IAutoMovieVector3 =
+        AutoMovieEngineMath.closestPointOnSegmentXZ(
+          support.centre,
+          edge.start,
+          edge.end,
+        );
       return {
         ...posture,
         root: {
@@ -76,7 +81,11 @@ export function prepareGroundedBalance(
       ? posture
       : {
           ...posture,
-          root: AutoMovieEngineVector3.addScaled(posture.root, direction, weight * shift),
+          root: AutoMovieEngineVector3.addScaled(
+            posture.root,
+            direction,
+            weight * shift,
+          ),
         };
   };
 }

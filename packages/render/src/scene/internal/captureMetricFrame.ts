@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderSceneLayout } from "../AutoMovieRenderSceneLayout";
-import { restoreRenderModeState } from "./restoreRenderModeState";
 import { assertMetricRasterBudget } from "./assertMetricRasterBudget";
 import { captureFramebufferRestore } from "./captureFramebufferRestore";
+import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
  * Capture the caller's current scene through an explicit calibrated camera. The
@@ -22,7 +22,9 @@ export function captureMetricFrame(
     input.renderer.getContext();
   const maximum: number = context.getParameter(context.MAX_RENDERBUFFER_SIZE);
   if (
-    !(maximum > 0 && input.width <= maximum && input.height <= maximum) ||
+    maximum <= 0 ||
+    input.width > maximum ||
+    input.height > maximum ||
     context.isContextLost()
   )
     throw new Error("Metric capture exceeds native renderbuffer dimensions");

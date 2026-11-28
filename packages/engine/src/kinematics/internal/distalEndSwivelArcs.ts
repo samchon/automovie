@@ -38,38 +38,43 @@ export function distalEndSwivelArcs(
   const read: AutoMovieEngineDistalEndSwivelReadings.IReadings | null =
     AutoMovieEngineDistalEndSwivelReadings.of(props);
   if (read === null) return null;
-  const { onFlexion, onAbduction, onTwist }: AutoMovieEngineDistalEndSwivelReadings.IReadings =
-    read;
+  const {
+    onFlexion,
+    onAbduction,
+    onTwist,
+  }: AutoMovieEngineDistalEndSwivelReadings.IReadings = read;
 
   const arcs: IAutoMovieSwivelArcs.IArc[] = [];
-  const refuse = (f: IAutoMovieSwivelArcs.ISinusoid): boolean => {
-    const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
-      f,
-      props.margin,
-    );
+  function refuse(f: IAutoMovieSwivelArcs.ISinusoid): boolean {
+    const arc: IAutoMovieSwivelArcs.IArc | "all" | null =
+      AutoMovieEngineSwivelArcs.above(f, props.margin);
     if (arc === "all") return true;
     if (arc !== null) arcs.push(arc);
     return false;
-  };
+  }
 
   // Abduction, the middle angle: sin a = -d_flexion, inside [lo, hi] within
   // a quarter turn either way.
   if (read.abduction !== null) {
     const [lo, hi]: readonly [number, number] = read.abduction;
-    const sine: IAutoMovieSwivelArcs.ISinusoid = AutoMovieEngineSwivelArcs.scaled(
-      onFlexion,
-      -1,
-    );
+    const sine: IAutoMovieSwivelArcs.ISinusoid =
+      AutoMovieEngineSwivelArcs.scaled(onFlexion, -1);
     if (
       hi < 90 &&
-      refuse({ ...sine, a: sine.a - Math.sin(hi * AutoMovieEngineQuaternion.DEG2RAD) })
+      refuse({
+        ...sine,
+        a: sine.a - Math.sin(hi * AutoMovieEngineQuaternion.DEG2RAD),
+      })
     )
       return "all";
     if (
       lo > -90 &&
       refuse(
         AutoMovieEngineSwivelArcs.scaled(
-          { ...sine, a: sine.a - Math.sin(lo * AutoMovieEngineQuaternion.DEG2RAD) },
+          {
+            ...sine,
+            a: sine.a - Math.sin(lo * AutoMovieEngineQuaternion.DEG2RAD),
+          },
           -1,
         ),
       )

@@ -31,13 +31,13 @@ import { subjectMemberSummary } from "./subjectMemberSummary";
  * Parameter memberOffset: Rank of the first member to name, a whole number from 0.
  * Returns: The unit's description.
  */
-export const describeBuildingSubject = (
+export function describeBuildingSubject(
   environment: IAutoMovieBuiltEnvironment,
   building: IAutoMovieBuildingUnit,
   boxes: ReadonlyMap<string, readonly IAutoMovieSubjectBox[]>,
   revision: string,
   memberOffset: number,
-): IAutoMovieSubjectDescription => {
+): IAutoMovieSubjectDescription {
   const children: Map<string, string[]> = new Map();
   for (const element of environment.elements) {
     if (element.parent === null) continue;
@@ -94,13 +94,10 @@ export const describeBuildingSubject = (
     materials: [],
     members: subjectMemberSummary(
       [
-        subjectAddress(
-          "element",
-          `${environment.id}/${building.element}`,
-        ),
+        subjectAddress("element", `${environment.id}/${building.element}`),
         subjectAddress("space", environment.id, building.space),
       ],
       memberOffset,
     ),
   };
-};
+}

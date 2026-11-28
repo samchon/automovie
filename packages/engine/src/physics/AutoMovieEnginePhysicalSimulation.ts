@@ -1,50 +1,67 @@
-import { admitPhysicalBody as admitPhysicalBodyImplementation } from "./internal/admitPhysicalBody";
-import { admitPhysicalTargets as admitPhysicalTargetsImplementation } from "./internal/admitPhysicalTargets";
-import { fitPhysicalWholeBodyTarget as fitPhysicalWholeBodyTargetImplementation } from "./internal/fitPhysicalWholeBodyTarget";
-import { hasPhysicalHandoff as hasPhysicalHandoffImplementation } from "./internal/hasPhysicalHandoff";
-import { isPhysicalActuatorChain as isPhysicalActuatorChainImplementation } from "./internal/isPhysicalActuatorChain";
-import { preparePhysicalTargetSampler as preparePhysicalTargetSamplerImplementation } from "./internal/preparePhysicalTargetSampler";
-import { projectPhysicalTargets as projectPhysicalTargetsImplementation } from "./internal/projectPhysicalTargets";
-import { readPhysicalScene as readPhysicalSceneImplementation } from "./internal/readPhysicalScene";
-import { resolvePhysicalPerformanceMode as resolvePhysicalPerformanceModeImplementation } from "./internal/resolvePhysicalPerformanceMode";
-import { samplePhysicalAuthoredTargets as samplePhysicalAuthoredTargetsImplementation } from "./internal/samplePhysicalAuthoredTargets";
-import { samplePhysicalOwnership as samplePhysicalOwnershipImplementation } from "./internal/samplePhysicalOwnership";
-import { samplePhysicalTarget as samplePhysicalTargetImplementation } from "./internal/samplePhysicalTarget";
-import { seedPhysicalChainTarget as seedPhysicalChainTargetImplementation } from "./internal/seedPhysicalChainTarget";
-
-import { type IAutoMovieAuditPhysicalOutcomes, type IAutoMovieContactReceipt, type IAutoMoviePhysicalCoupledTargetFit, type IAutoMoviePhysicalSimulation, type IAutoMoviePhysicalSimulationInput, type IAutoMoviePhysicsCache, type IAutoMovieRigidTransform, type IAutoMovieFitPhysicalWholeBodyTarget, type IAutoMoviePhysicalHandoff, type IAutoMoviePhysicalProfile, type IAutoMovieSamplePhysicalTarget, type IAutoMovieProjectPhysicalTargets, type IAutoMoviePhysicalFrame, type IAutoMoviePerformanceMode, type IAutoMoviePhysicalOwnershipEvent, type IAutoMovieSeedPhysicalChainTarget, type IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
+import {
+  type IAutoMovieAuditPhysicalOutcomes,
+  type IAutoMovieContactReceipt,
+  type IAutoMovieFitPhysicalWholeBodyTarget,
+  type IAutoMoviePerformanceMode,
+  type IAutoMoviePhysicalCoupledTargetFit,
+  type IAutoMoviePhysicalFrame,
+  type IAutoMoviePhysicalHandoff,
+  type IAutoMoviePhysicalOwnershipEvent,
+  type IAutoMoviePhysicalProfile,
+  type IAutoMoviePhysicalRecoveryState,
+  type IAutoMoviePhysicalSimulation,
+  type IAutoMoviePhysicalSimulationInput,
+  type IAutoMoviePhysicsCache,
+  type IAutoMovieProjectPhysicalTargets,
+  type IAutoMovieRigidTransform,
+  type IAutoMovieSamplePhysicalTarget,
+  type IAutoMovieSeedPhysicalChainTarget,
+} from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
+import { AutoMovieEnginePhysicalSpanContacts } from "./AutoMovieEnginePhysicalSpanContacts";
+import { AutoMovieEnginePhysicalStepPlanner } from "./AutoMovieEnginePhysicalStepPlanner";
 import { AutoMovieEnginePhysicsCache as Cache } from "./AutoMovieEnginePhysicsCache";
+import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "./IAutoMovieEnginePhysicalSimulationCheckpointCapture";
 import type { IPhysicalCoupledTargetRun } from "./internal/IPhysicalCoupledTargetRun";
 import type { IPhysicalCoupledTargetSchedule } from "./internal/IPhysicalCoupledTargetSchedule";
-import { admitPhysicalSimulation } from "./internal/admitPhysicalSimulation";
+import { admitPhysicalBody as admitPhysicalBodyImplementation } from "./internal/admitPhysicalBody";
 import { admitPhysicalOutcomes } from "./internal/admitPhysicalOutcomes";
-import { auditPhysicalOutcomes } from "./internal/auditPhysicalOutcomes";
+import { admitPhysicalSimulation } from "./internal/admitPhysicalSimulation";
+import { admitPhysicalTargets as admitPhysicalTargetsImplementation } from "./internal/admitPhysicalTargets";
 import { assertPhysicalReturnPath } from "./internal/assertPhysicalReturnPath";
+import { auditPhysicalOutcomes } from "./internal/auditPhysicalOutcomes";
 import { bindPhysicalWorld } from "./internal/bindPhysicalWorld";
-import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "./IAutoMovieEnginePhysicalSimulationCheckpointCapture";
 import { capturePhysicalSimulationCheckpoint } from "./internal/capturePhysicalSimulationCheckpoint";
 import { checkpointPhysicalSimulation } from "./internal/checkpointPhysicalSimulation";
 import { collectPhysicalContacts } from "./internal/collectPhysicalContacts";
 import { computePhysicalKinematicFrames } from "./internal/computePhysicalKinematicFrames";
+import { fitPhysicalWholeBodyTarget as fitPhysicalWholeBodyTargetImplementation } from "./internal/fitPhysicalWholeBodyTarget";
+import { hasPhysicalHandoff as hasPhysicalHandoffImplementation } from "./internal/hasPhysicalHandoff";
 import { inPhysicalFloorBounds } from "./internal/inPhysicalFloorBounds";
+import { isPhysicalActuatorChain as isPhysicalActuatorChainImplementation } from "./internal/isPhysicalActuatorChain";
 import { physicalInputDigest } from "./internal/physicalInputDigest";
-import { AutoMovieEnginePhysicalStepPlanner } from "./AutoMovieEnginePhysicalStepPlanner";
 import { preparePhysicalContactHooks } from "./internal/preparePhysicalContactHooks";
 import { preparePhysicalCoupledTargetSchedule } from "./internal/preparePhysicalCoupledTargetSchedule";
-import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
+import { preparePhysicalTargetSampler as preparePhysicalTargetSamplerImplementation } from "./internal/preparePhysicalTargetSampler";
+import { projectPhysicalTargets as projectPhysicalTargetsImplementation } from "./internal/projectPhysicalTargets";
 import { readPhysicalFrame } from "./internal/readPhysicalFrame";
+import { readPhysicalScene as readPhysicalSceneImplementation } from "./internal/readPhysicalScene";
 import { recordPhysicalContact } from "./internal/recordPhysicalContact";
-import { AutoMovieEnginePhysicalSpanContacts } from "./AutoMovieEnginePhysicalSpanContacts";
+import { resolvePhysicalPerformanceMode as resolvePhysicalPerformanceModeImplementation } from "./internal/resolvePhysicalPerformanceMode";
 import { restorePhysicalSimulationCheckpoint } from "./internal/restorePhysicalSimulationCheckpoint";
+import { samplePhysicalAuthoredTargets as samplePhysicalAuthoredTargetsImplementation } from "./internal/samplePhysicalAuthoredTargets";
+import { samplePhysicalOwnership as samplePhysicalOwnershipImplementation } from "./internal/samplePhysicalOwnership";
+import { samplePhysicalTarget as samplePhysicalTargetImplementation } from "./internal/samplePhysicalTarget";
 import { samplePhysicalTracking } from "./internal/samplePhysicalTracking";
 import { samplePhysicalTrackingTarget } from "./internal/samplePhysicalTrackingTarget";
+import { seedPhysicalChainTarget as seedPhysicalChainTargetImplementation } from "./internal/seedPhysicalChainTarget";
 import { solvePhysicalCompliantContacts as solveCompliance } from "./internal/solvePhysicalCompliantContacts";
-import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import { trackPhysicalWorld } from "./internal/trackPhysicalWorld";
 import { yieldPhysicalSimulation } from "./internal/yieldPhysicalSimulation";
 
@@ -60,23 +77,29 @@ export class AutoMovieEnginePhysicalSimulation {
    * Admit one body's declared controller policy independently of its sampled
    * target population.
    */
-  public static admitBody(input: IAutoMoviePhysicalSimulationInput.IInput, body: IAutoMoviePhysicalSimulationInput.IBody): void {
+  public static admitBody(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+  ): void {
     admitPhysicalBodyImplementation(input, body);
   }
 
   /**
-   * Admit complete populations, floor dimensions and work budgets before identity
-   * or world allocation.
+   * Admit complete populations, floor dimensions and work budgets before
+   * identity or world allocation.
    */
   public static admit(input: IAutoMoviePhysicalSimulationInput.IInput): void {
     admitPhysicalSimulation(input);
   }
 
   /**
-   * Admit every sampled ownership, effort and world pose before target fitting or
-   * native allocation.
+   * Admit every sampled ownership, effort and world pose before target fitting
+   * or native allocation.
    */
-  public static admitTargets(input: IAutoMoviePhysicalSimulationInput.IInput, body: IAutoMoviePhysicalSimulationInput.IBody): void {
+  public static admitTargets(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+  ): void {
     admitPhysicalTargetsImplementation(input, body);
   }
 
@@ -87,19 +110,28 @@ export class AutoMovieEnginePhysicalSimulation {
    * admission, not a continuous collision or dynamically feasible control
    * certificate.
    */
-  public static assertReturnPath(input: IAutoMoviePhysicalSimulationInput.IInput, bound: Bound, tick: number, phase: "before" | "after"): void {
+  public static assertReturnPath(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    bound: Bound,
+    tick: number,
+    phase: "before" | "after",
+  ): void {
     assertPhysicalReturnPath(input, bound, tick, phase);
   }
 
   /**
    * Create the world's bodies, colliders and joints for every admitted body, or
-   * reconnect a restored world's in creation order. A segment is dynamic when its
-   * first target selects it, kinematic otherwise; it carries the profile's mass
-   * properties. A compliant material's shape is a sensor with a solid inner core
-   * eroded by its maximum compression. The floor is a stationary kinematic box
-   * with friction 0.7.
+   * reconnect a restored world's in creation order. A segment is dynamic when
+   * its first target selects it, kinematic otherwise; it carries the profile's
+   * mass properties. A compliant material's shape is a sensor with a solid
+   * inner core eroded by its maximum compression. The floor is a stationary
+   * kinematic box with friction 0.7.
    */
-  public static bindWorld(world: AutoMovieEngineXpbdWorld, input: IAutoMoviePhysicalSimulationInput.IInput, restored: boolean): Bound {
+  public static bindWorld(
+    world: AutoMovieEngineXpbdWorld,
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    restored: boolean,
+  ): Bound {
     return bindPhysicalWorld(world, input, restored);
   }
 
@@ -111,23 +143,28 @@ export class AutoMovieEnginePhysicalSimulation {
    *
    * The contact ledger itself is not copied: the controller record keeps its
    * length and, for each episode still open, its metadata and the count of its
-   * samples so far, so samples the episode gains later never reach a resumed run.
-   * Plans, handoffs and recovery state are cloned, so later steps cannot change
-   * them; the sets and lists are copied into new arrays.
+   * samples so far, so samples the episode gains later never reach a resumed
+   * run. Plans, handoffs and recovery state are cloned, so later steps cannot
+   * change them; the sets and lists are copied into new arrays.
    *
-   * @param input The run's cache, written; its world and binding after the step;
-   *   the open contact episodes by pair key and the softened tracking's end
-   *   seconds by body/bone key, both read; and the completed step.
+   * @param input The run's cache, written; its world and binding after the
+   *   step; the open contact episodes by pair key and the softened tracking's
+   *   end seconds by body/bone key, both read; and the completed step.
    */
-  public static captureCheckpoint(input: IAutoMovieEnginePhysicalSimulationCheckpointCapture): void {
+  public static captureCheckpoint(
+    input: IAutoMovieEnginePhysicalSimulationCheckpointCapture,
+  ): void {
     capturePhysicalSimulationCheckpoint(input);
   }
 
   /**
-   * An unchanged prefix is established from actual data, never from an edit-time
-   * assertion.
+   * An unchanged prefix is established from actual data, never from an
+   * edit-time assertion.
    */
-  public static checkpoint(input: IAutoMoviePhysicalSimulationInput.IInput, previous?: IAutoMoviePhysicalSimulation): number {
+  public static checkpoint(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    previous?: IAutoMoviePhysicalSimulation,
+  ): number {
     return checkpointPhysicalSimulation(input, previous);
   }
 
@@ -142,13 +179,15 @@ export class AutoMovieEnginePhysicalSimulation {
    * reaches. Every coordinate stays inside its own declared ROM, the contact
    * point never moves, and the bounded articulation solver
    * ({@link solvePhysicalArticulationTargets}) accepts only residual decreases.
-   * The residual is the goal point's world error in metres and, when an approach
-   * is declared, the weighted difference between the endpoint's local direction
-   * carried to world and the approach direction.
+   * The residual is the goal point's world error in metres and, when an
+   * approach is declared, the weighted difference between the endpoint's local
+   * direction carried to world and the approach direction.
    *
    * @returns World poses of every original segment, and the residual report.
    */
-  public static fitWholeBodyTarget(input: IAutoMovieFitPhysicalWholeBodyTarget.IInput): IAutoMovieFitPhysicalWholeBodyTarget.IResult {
+  public static fitWholeBodyTarget(
+    input: IAutoMovieFitPhysicalWholeBodyTarget.IInput,
+  ): IAutoMovieFitPhysicalWholeBodyTarget.IResult {
     return fitPhysicalWholeBodyTargetImplementation(input);
   }
 
@@ -156,7 +195,11 @@ export class AutoMovieEnginePhysicalSimulation {
    * Inspect run-owned transitions without allocating a key array on each native
    * tick.
    */
-  public static hasHandoff(transitions: Readonly<Record<string, IAutoMoviePhysicalHandoff>> | undefined): boolean {
+  public static hasHandoff(
+    transitions:
+      | Readonly<Record<string, IAutoMoviePhysicalHandoff>>
+      | undefined,
+  ): boolean {
     return hasPhysicalHandoffImplementation(transitions);
   }
 
@@ -164,7 +207,11 @@ export class AutoMovieEnginePhysicalSimulation {
    * Relationship fitting must own a real contiguous path with at least one
    * articulated joint.
    */
-  public static isActuatorChain(profile: IAutoMoviePhysicalProfile, chain: readonly string[], source: string): boolean {
+  public static isActuatorChain(
+    profile: IAutoMoviePhysicalProfile,
+    chain: readonly string[],
+    source: string,
+  ): boolean {
     return isPhysicalActuatorChainImplementation(profile, chain, source);
   }
 
@@ -172,7 +219,9 @@ export class AutoMovieEnginePhysicalSimulation {
    * Hash every admitted sampled value without retaining one film-sized JSON
    * string.
    */
-  public static inputDigest(input: IAutoMoviePhysicalSimulationInput.IInput): string {
+  public static inputDigest(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+  ): string {
     return physicalInputDigest(input);
   }
 
@@ -181,7 +230,11 @@ export class AutoMovieEnginePhysicalSimulation {
    * callers' mutable-transform semantics; returned vectors are independently
    * owned.
    */
-  public static prepareTargetSampler(before: IAutoMovieRigidTransform, after: IAutoMovieRigidTransform, rate: number): (fraction: number) => IAutoMovieSamplePhysicalTarget.IResult {
+  public static prepareTargetSampler(
+    before: IAutoMovieRigidTransform,
+    after: IAutoMovieRigidTransform,
+    rate: number,
+  ): (fraction: number) => IAutoMovieSamplePhysicalTarget.IResult {
     return preparePhysicalTargetSamplerImplementation(before, after, rate);
   }
 
@@ -191,14 +244,24 @@ export class AutoMovieEnginePhysicalSimulation {
    * every native angular coordinate, then reconstruct coincident anchors in
    * parent order. Report the largest translation and angular adjustment so an
    * author can detect a physical approximation that changes the intended pose.
-   * This operates on motor goals only, never on a simulated or displayed frame.
+   * This operates on motor goals only, never on a simulated or displayed
+   * frame.
    */
-  public static projectTargets(profile: IAutoMoviePhysicalProfile, authored: Readonly<Record<string, IAutoMovieRigidTransform>>): IAutoMovieProjectPhysicalTargets.IResult {
+  public static projectTargets(
+    profile: IAutoMoviePhysicalProfile,
+    authored: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  ): IAutoMovieProjectPhysicalTargets.IResult {
     return projectPhysicalTargetsImplementation(profile, authored);
   }
 
-  /** Copy display state without retaining solver bodies or changing solver order. */
-  public static readFrame(bound: Bound, seconds: number): IAutoMoviePhysicalFrame {
+  /**
+   * Copy display state without retaining solver bodies or changing solver
+   * order.
+   */
+  public static readFrame(
+    bound: Bound,
+    seconds: number,
+  ): IAutoMoviePhysicalFrame {
     return readPhysicalFrame(bound, seconds);
   }
 
@@ -207,9 +270,13 @@ export class AutoMovieEnginePhysicalSimulation {
    * write refreshes only its body's changed transforms, preserving snapshots
    * already retained by fitted plans.
    */
-  public static readScene(bound: Bound, previous?: Readonly<
-    Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
-  >, body?: string): Record<string, Record<string, IAutoMovieRigidTransform>> {
+  public static readScene(
+    bound: Bound,
+    previous?: Readonly<
+      Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
+    >,
+    body?: string,
+  ): Record<string, Record<string, IAutoMovieRigidTransform>> {
     return readPhysicalSceneImplementation(bound, previous, body);
   }
 
@@ -217,7 +284,10 @@ export class AutoMovieEnginePhysicalSimulation {
    * Resolve an explicit scene policy and optional body override without
    * content-name defaults.
    */
-  public static resolvePerformanceMode(scene: IAutoMoviePerformanceMode, body?: IAutoMoviePerformanceMode): IAutoMoviePerformanceMode {
+  public static resolvePerformanceMode(
+    scene: IAutoMoviePerformanceMode,
+    body?: IAutoMoviePerformanceMode,
+  ): IAutoMoviePerformanceMode {
     return resolvePhysicalPerformanceModeImplementation(scene, body);
   }
 
@@ -225,14 +295,26 @@ export class AutoMovieEnginePhysicalSimulation {
    * Restore the complete solver and causal prefix selected by sampled-input
    * equivalence.
    *
-   * The caller selects an equivalent completed cached interval and supplies empty
-   * destination collections. Frames and completed receipts remain borrowed;
-   * snapshot bytes, controller state and diagnostics are copied. A copy failure
-   * leaves a partial destination that the failed run must discard, but builds no
-   * world. A successful return hands the caller its world.
+   * The caller selects an equivalent completed cached interval and supplies
+   * empty destination collections. Frames and completed receipts remain
+   * borrowed; snapshot bytes, controller state and diagnostics are copied. A
+   * copy failure leaves a partial destination that the failed run must discard,
+   * but builds no world. A successful return hands the caller its world.
    */
-  public static restoreCheckpoint(input: IAutoMoviePhysicalSimulationInput.IInput, previous: IAutoMoviePhysicalSimulation | undefined, cache: IAutoMoviePhysicsCache, start: number, diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[]): AutoMovieEngineXpbdWorld {
-    return restorePhysicalSimulationCheckpoint(input, previous, cache, start, diagnostics);
+  public static restoreCheckpoint(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    previous: IAutoMoviePhysicalSimulation | undefined,
+    cache: IAutoMoviePhysicsCache,
+    start: number,
+    diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
+  ): AutoMovieEngineXpbdWorld {
+    return restorePhysicalSimulationCheckpoint(
+      input,
+      previous,
+      cache,
+      start,
+      diagnostics,
+    );
   }
 
   /**
@@ -240,24 +322,55 @@ export class AutoMovieEnginePhysicalSimulation {
    * interpolation clock and rate arithmetic. Mutable direct callers are checked
    * by the scalar-aware bone samplers.
    */
-  public static sampleAuthoredTargets(body: IAutoMoviePhysicalSimulationInput.IBody, target: IAutoMoviePhysicalSimulationInput.ITarget, bound: Bound, step: number, seconds: number, rate: number): Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
-    return samplePhysicalAuthoredTargetsImplementation(body, target, bound, step, seconds, rate);
+  public static sampleAuthoredTargets(
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+    target: IAutoMoviePhysicalSimulationInput.ITarget,
+    bound: Bound,
+    step: number,
+    seconds: number,
+    rate: number,
+  ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
+    return samplePhysicalAuthoredTargetsImplementation(
+      body,
+      target,
+      bound,
+      step,
+      seconds,
+      rate,
+    );
   }
 
   /**
-   * Resolve the last causal native authority change for one segment. Live caches
-   * and solver-free archives share this exact arbitrary-time selection; no
-   * authored clock reconstructs contact activation or return completion.
+   * Resolve the last causal native authority change for one segment. Live
+   * caches and solver-free archives share this exact arbitrary-time selection;
+   * no authored clock reconstructs contact activation or return completion.
    */
-  public static sampleOwnership(events: readonly IAutoMoviePhysicalOwnershipEvent[], duration: number, body: string, bone: string, seconds: number): IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return samplePhysicalOwnershipImplementation(events, duration, body, bone, seconds);
+  public static sampleOwnership(
+    events: readonly IAutoMoviePhysicalOwnershipEvent[],
+    duration: number,
+    body: string,
+    bone: string,
+    seconds: number,
+  ): IAutoMoviePhysicalOwnershipEvent["kind"] {
+    return samplePhysicalOwnershipImplementation(
+      events,
+      duration,
+      body,
+      bone,
+      seconds,
+    );
   }
 
   /**
-   * Interpolate sampled goals and derive world velocities from the same shortest
-   * arc.
+   * Interpolate sampled goals and derive world velocities from the same
+   * shortest arc.
    */
-  public static sampleTarget(before: IAutoMovieRigidTransform, after: IAutoMovieRigidTransform, fraction: number, rate: number): IAutoMovieSamplePhysicalTarget.IResult {
+  public static sampleTarget(
+    before: IAutoMovieRigidTransform,
+    after: IAutoMovieRigidTransform,
+    fraction: number,
+    rate: number,
+  ): IAutoMovieSamplePhysicalTarget.IResult {
     return samplePhysicalTargetImplementation(before, after, fraction, rate);
   }
 
@@ -265,7 +378,9 @@ export class AutoMovieEnginePhysicalSimulation {
    * Seed a straight-chain singularity with the shared triangle solver, through
    * bounded coordinates only.
    */
-  public static seedChainTarget(input: IAutoMovieSeedPhysicalChainTarget.IInput): void {
+  public static seedChainTarget(
+    input: IAutoMovieSeedPhysicalChainTarget.IInput,
+  ): void {
     seedPhysicalChainTargetImplementation(input);
   }
 
@@ -273,15 +388,41 @@ export class AutoMovieEnginePhysicalSimulation {
    * Apply bounded PD forces and equal-opposite joint torques before the fixed
    * step.
    */
-  public static trackWorld(world: AutoMovieEngineXpbdWorld, input: IAutoMoviePhysicalSimulationInput.IInput, bound: Bound, step: number, softened: Map<string, number>, diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[], recovery: Record<string, IAutoMoviePhysicalRecoveryState>, contacts: readonly IAutoMovieContactReceipt[], seconds: number): void {
-    trackPhysicalWorld(world, input, bound, step, softened, diagnostics, recovery, contacts, seconds);
+  public static trackWorld(
+    world: AutoMovieEngineXpbdWorld,
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    bound: Bound,
+    step: number,
+    softened: Map<string, number>,
+    diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
+    recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
+    contacts: readonly IAutoMovieContactReceipt[],
+    seconds: number,
+  ): void {
+    trackPhysicalWorld(
+      world,
+      input,
+      bound,
+      step,
+      softened,
+      diagnostics,
+      recovery,
+      contacts,
+      seconds,
+    );
   }
 
   /**
    * Observe completed work and cooperatively release the host at the declared
    * interval.
    */
-  public static yield(step: number, total: number, yieldEvery: number, signal?: AbortSignal, progress?: (completed: number, count: number) => void): Promise<void> {
+  public static yield(
+    step: number,
+    total: number,
+    yieldEvery: number,
+    signal?: AbortSignal,
+    progress?: (completed: number, count: number) => void,
+  ): Promise<void> {
     return yieldPhysicalSimulation(step, total, yieldEvery, signal, progress);
   }
 
@@ -343,7 +484,10 @@ export class AutoMovieEnginePhysicalSimulation {
     return physicalInputDigest(this.admitted(input).owned);
   }
 
-  /** Admit authored contact and fall promises before evaluating outcome promises. */
+  /**
+   * Admit authored contact and fall promises before evaluating outcome
+   * promises.
+   */
   public static admitOutcomes(
     input: IAutoMovieAuditPhysicalOutcomes.IInput,
   ): void {
@@ -361,10 +505,9 @@ export class AutoMovieEnginePhysicalSimulation {
    * All identity callers and actual runs use exactly the same owned defaults
    * and admission, including the coupled-group schedule.
    */
-  private static admitted(input: IAutoMoviePhysicalSimulationInput.IInput): {
-    owned: IAutoMoviePhysicalSimulationInput.IInput;
-    schedule: IPhysicalCoupledTargetSchedule | undefined;
-  } {
+  private static admitted(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+  ): IAdmittedResult {
     const owned: IAutoMoviePhysicalSimulationInput.IInput =
       structuredClone(input);
     if (owned.substeps === undefined) owned.substeps = 16;
@@ -419,11 +562,7 @@ export class AutoMovieEnginePhysicalSimulation {
       signal?.throwIfAborted();
       return previous;
     }
-    const cache: IAutoMoviePhysicsCache = new Cache(
-      identity,
-      owned.rate,
-      owned.duration,
-    );
+    const cache: Cache = new Cache(identity, owned.rate, owned.duration);
     const count: number = Math.round(owned.duration * owned.rate);
     const diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
 
@@ -469,15 +608,20 @@ export class AutoMovieEnginePhysicalSimulation {
     {
       const start: number = checkpointPhysicalSimulation(owned, previous);
       const plan: AutoMovieEnginePhysicalStepPlanner.IResult =
-        AutoMovieEnginePhysicalStepPlanner.plan(start, count, owned.checkpointEvery);
+        AutoMovieEnginePhysicalStepPlanner.plan(
+          start,
+          count,
+          owned.checkpointEvery,
+        );
       const snapshots: ReadonlySet<number> = new Set(plan.snapshots);
-      const world: AutoMovieEngineXpbdWorld = restorePhysicalSimulationCheckpoint(
-        owned,
-        previous,
-        cache,
-        start,
-        diagnostics,
-      );
+      const world: AutoMovieEngineXpbdWorld =
+        restorePhysicalSimulationCheckpoint(
+          owned,
+          previous,
+          cache,
+          start,
+          diagnostics,
+        );
       const bound: Bound = bindPhysicalWorld(world, owned, start > 0);
       bound.coupling = coupling;
 
@@ -575,10 +719,8 @@ export class AutoMovieEnginePhysicalSimulation {
       }
       const active: Map<string, IAutoMovieContactReceipt> = new Map();
       const softened: Map<string, number> = new Map();
-      const filter: AutoMovieEngineXpbdWorld.Filter = preparePhysicalContactHooks(
-        owned,
-        bound,
-      );
+      const filter: AutoMovieEngineXpbdWorld.Filter =
+        preparePhysicalContactHooks(owned, bound);
       if (start > 0) {
         const state: NonNullable<
           ReturnType<typeof cache.controllerCheckpoints.get>
@@ -742,4 +884,9 @@ export class AutoMovieEnginePhysicalSimulation {
       );
     }
   }
+}
+
+interface IAdmittedResult {
+  owned: IAutoMoviePhysicalSimulationInput.IInput;
+  schedule: IPhysicalCoupledTargetSchedule | undefined;
 }

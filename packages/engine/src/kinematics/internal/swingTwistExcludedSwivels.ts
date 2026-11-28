@@ -7,8 +7,8 @@ import type {
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import { swingTwistRefusedArcs } from "./swingTwistRefusedArcs";
 import { AutoMovieEngineSwivelArcs } from "../AutoMovieEngineSwivelArcs";
+import { swingTwistRefusedArcs } from "./swingTwistRefusedArcs";
 
 /*
  * The swivels a joint's swing-twist range provably refuses: for a joint whose
@@ -51,7 +51,18 @@ import { AutoMovieEngineSwivelArcs } from "../AutoMovieEngineSwivelArcs";
  * Returns: Whether every swivel in `[low, high]`, degrees, is refused; a joint
  * with nothing to refuse refuses no swivel.
  */
-export function swingTwistExcludedSwivels(props: {
+export function swingTwistExcludedSwivels(
+  props: ISwingTwistExcludedSwivelsProps,
+): (low: number, high: number) => boolean {
+  // The refused arcs in closed form (`swingTwistRefusedArcs`), read by every
+  // test of the sweep.
+  const merged: IAutoMovieSwivelArcs.IArc[] | "all" =
+    swingTwistRefusedArcs(props);
+  return (low: number, high: number): boolean =>
+    AutoMovieEngineSwivelArcs.covers(merged, low, high);
+}
+
+interface ISwingTwistExcludedSwivelsProps {
   /*
    * The basis the caller decomposes the rotation on, admitted and normalized
    * (`normalizeJointAxes`).
@@ -80,11 +91,4 @@ export function swingTwistExcludedSwivels(props: {
    * turned about a fixed axis by the swivel.
    */
   rotation: (swivel: number) => IAutoMovieQuaternion;
-}): (low: number, high: number) => boolean {
-  // The refused arcs in closed form (`swingTwistRefusedArcs`), read by every
-  // test of the sweep.
-  const merged: IAutoMovieSwivelArcs.IArc[] | "all" =
-    swingTwistRefusedArcs(props);
-  return (low: number, high: number): boolean =>
-    AutoMovieEngineSwivelArcs.covers(merged, low, high);
 }

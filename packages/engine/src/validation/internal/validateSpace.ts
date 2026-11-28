@@ -12,13 +12,12 @@ import { polygonInside } from "../../architecture/internal/polygonInside";
 import { polygonIsSimple } from "../../architecture/internal/polygonIsSimple";
 import { polygonsOverlap } from "../../architecture/internal/polygonsOverlap";
 import { AutoMovieEngineSpace } from "../../space/index";
-
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { validateColor } from "./validateColor";
 import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
 
 /*
- * Admit unique surface ids and resolving walkable ids, finite XZ footprint
+ * Admit unique surface ids and resolving walkable ids, XZ footprint
  * rings with strictly interior disjoint holes, one ground rule and optional
  * opaque color.
  */
@@ -26,7 +25,8 @@ export function validateSpace(
   props: IAutoMovieValidateSpace.IProps,
 ): IAutoMovieValidation {
   const path: string = "$input";
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const { space }: { space: IAutoMovieSpace } = props;
 
   const ids: Set<string> = new Set<string>();
@@ -83,15 +83,11 @@ const MIN_RING_DOUBLE_AREA: number = 1e-9;
  *
  * Only caller-owned diagnostics remain; no terrain mesh is retained.
  */
-const validateSurface: (
+function validateSurface(
   surface: IAutoMovieSurface,
   path: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  surface: IAutoMovieSurface,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   validateSurfaceFootprint(surface, path, collector);
   validateSurfaceGround(surface, path, collector);
   if (surface.color !== undefined) {
@@ -109,10 +105,10 @@ const validateSurface: (
     collector.push(
       "range",
       `${path}.availableFrom`,
-      "a scoped surface availability start must be finite and nonnegative",
+      "a scoped surface availability start must be nonnegative",
       surface.availableFrom,
     );
-};
+}
 
 /*
  * Build an admitted outer ring and each hole, then require strict nesting and
@@ -132,15 +128,11 @@ const validateSurface: (
  * Temporary ring/hole arrays release; the collector retains faults and borrowed
  * authored rings.
  */
-const validateSurfaceFootprint: (
+function validateSurfaceFootprint(
   surface: IAutoMovieSurface,
   path: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  surface: IAutoMovieSurface,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   const outer: IAutoMovieFootprintRing | null = validateRing(
     surface.polygon,
     `${path}.polygon`,
@@ -180,7 +172,7 @@ const validateSurfaceFootprint: (
         );
     }
   });
-};
+}
 
 /*
  * Ask hole vertices against the outer ring and outer vertices against the hole
@@ -201,24 +193,26 @@ const validateSurfaceFootprint: (
  *
  * Rings are borrowed and only a boolean escapes.
  */
-const ringsTouch: (
+function ringsTouch(
   hole: IAutoMovieFootprintRing,
   outer: IAutoMovieFootprintRing,
-) => boolean = (
-  hole: IAutoMovieFootprintRing,
-  outer: IAutoMovieFootprintRing,
-): boolean =>
-  hole.points.some(
-    (point: IAutoMovieVector3): boolean =>
-      AutoMovieEngineSpace.footprintRingPlacement(outer, point.x, point.z) === "boundary",
-  ) ||
-  outer.points.some(
-    (point: IAutoMovieVector3): boolean =>
-      AutoMovieEngineSpace.footprintRingPlacement(hole, point.x, point.z) === "boundary",
+): boolean {
+  return (
+    hole.points.some(
+      (point: IAutoMovieVector3): boolean =>
+        AutoMovieEngineSpace.footprintRingPlacement(outer, point.x, point.z) ===
+        "boundary",
+    ) ||
+    outer.points.some(
+      (point: IAutoMovieVector3): boolean =>
+        AutoMovieEngineSpace.footprintRingPlacement(hole, point.x, point.z) ===
+        "boundary",
+    )
   );
+}
 
 /*
- * Check finite XZ coordinates, at least three points, absolute double area
+ * Check at least three points, absolute double area
  * above1e-9 and polygon simplicity.
  *
  * FootprintRing produces plan/area once and polygonIsSimple owns crossing
@@ -229,24 +223,19 @@ const ringsTouch: (
  *
  * Null prevents invalid rings from entering later containment comparisons.
  *
- * P points require linear finite/area work and quadratic simplicity checks.
+ * P points require linear area work and quadratic simplicity checks.
  *
  * The admitted ring is reused by containment/contact owners.
  *
  * Only a ring descriptor returns; points are borrowed and the collector owns
  * faults.
  */
-const validateRing: (
+function validateRing(
   points: readonly IAutoMovieVector3[],
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => IAutoMovieFootprintRing | null = (
-  points: readonly IAutoMovieVector3[],
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): IAutoMovieFootprintRing | null => {
+): IAutoMovieFootprintRing | null {
   if (points.length < 3) {
     collector.push(
       "type",
@@ -256,7 +245,8 @@ const validateRing: (
     );
     return null;
   }
-  const ring: IAutoMovieFootprintRing = AutoMovieEngineSpace.footprintRing(points);
+  const ring: IAutoMovieFootprintRing =
+    AutoMovieEngineSpace.footprintRing(points);
   if (Math.abs(ring.doubleArea) <= MIN_RING_DOUBLE_AREA) {
     collector.push(
       "type",
@@ -276,11 +266,11 @@ const validateRing: (
     return null;
   }
   return ring;
-};
+}
 
 /*
- * Require exactly one height rule or anchor/rampTo statement and check finite
- * anchors/nondegenerate ramp axis.
+ * Require exactly one height rule or anchor/rampTo statement and check a nondegenerate
+ * ramp axis.
  *
  * Height-rule and anchor owners retain their own scalar requirements.
  *
@@ -297,15 +287,11 @@ const validateRing: (
  *
  * Only collector faults remain; no height sampler/cache or mesh is retained.
  */
-const validateSurfaceGround: (
+function validateSurfaceGround(
   surface: IAutoMovieSurface,
   path: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  surface: IAutoMovieSurface,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   const rampTo: IAutoMovieVector3 | null = surface.rampTo ?? null;
   const anchored: boolean = surface.anchor !== undefined || rampTo !== null;
   if (surface.height !== undefined) {
@@ -339,4 +325,4 @@ const validateSurfaceGround: (
         rampTo,
       );
   }
-};
+}

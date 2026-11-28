@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeStageGrenadeProp } from "../AutoMovieArchetypeStageGrenadeProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageGrenadeProp } from "../AutoMovieArchetypeStageGrenadeProp";
+import { ProjectileRecipe } from "./ProjectileRecipe";
 import { StageTokenConstruction } from "./StageTokenConstruction";
-import { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
 import { stageTokenSphere } from "./stageTokenSphere";
 
 /*
@@ -30,11 +30,12 @@ export function createStageGrenadeProp(
     params,
     seed,
     (builder, d, model) => {
-      const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+      const v: typeof AutoMovieEngineVector3.create =
+        AutoMovieEngineVector3.create;
       const top: number = d.length!;
       builder.rod(
         "fuze",
-        d.diameter! * AutoMovieArchetypeProjectile.FUZE,
+        d.diameter! * ProjectileRecipe.FUZE,
         v(0, d.diameter!, 0),
         v(0, top, 0),
         { color: "#3f4a3a" },

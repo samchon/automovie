@@ -1,11 +1,14 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { ArchetypeCourseLegs } from "./internal/ArchetypeCourseLegs";
-import { ArchetypeCourseTimed } from "./internal/ArchetypeCourseTimed";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
+import { ArchetypeCourseLegs } from "./internal/ArchetypeCourseLegs";
+import { ArchetypeCourseTimed } from "./internal/ArchetypeCourseTimed";
 
 /**
  * The path a moving support follows and how fast it goes along it: straight
@@ -293,7 +296,7 @@ export namespace AutoMovieArchetypeCourse {
      * `depart<k>` where the support stops at the end of the k-th leg and drives
      * on; `turn<k>Start` and `turn<k>End` for the k-th leg when it is a turn.
      */
-    instants: readonly { seconds: number; label: string }[];
+    instants: readonly IPlanInstant[];
 
     /** Where the path bends, for the rides' limits. */
     bends: readonly IBend[];
@@ -350,7 +353,10 @@ export namespace AutoMovieArchetypeCourse {
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
           state.placement.rotation,
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -degrees),
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 0, z: 1 },
+            -degrees,
+          ),
         ),
       ),
       scale: { ...AutoMovieArchetypeFrame.UNIT },
@@ -382,7 +388,7 @@ export namespace AutoMovieArchetypeCourse {
     for (const bend of planned.bends) {
       const least: number =
         (bend.speed * bend.speed) / (AutoMovieEngineGravity.STANDARD * tangent);
-      if (!(bend.radius < least)) continue;
+      if (bend.radius >= least) continue;
 
       // At the cruising speed the turn is what an author widens; at a mark or a timed sample, the speed is what they lower.
       if (bend.speedField === "course.cruise")
@@ -403,7 +409,9 @@ export namespace AutoMovieArchetypeCourse {
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: Math.sqrt(AutoMovieEngineGravity.STANDARD * tangent * bend.radius),
+          maximum: Math.sqrt(
+            AutoMovieEngineGravity.STANDARD * tangent * bend.radius,
+          ),
           unit: "m/s",
         },
         reason: `a ${bend.radius} m bend at ${bend.speed} m/s at ${bend.seconds} s leans the ${archetype} past ${limit} degrees`,
@@ -451,10 +459,9 @@ export namespace AutoMovieArchetypeCourse {
    * @param course The course.
    * @returns The plan; a course using none of the optional members plans to the
    *   same instants and states, bit for bit, as before they existed.
-   * @throws {AutoMovieArchetypeRefusal} When the course has no leg, its start
-   *   is not finite, a length, radius, cruising speed or given rate is not
-   *   positive, a rate is missing where the course speeds up or slows, a turn's
-   *   angle is zero, a grade or start second is not finite, a speed is
+   * @throws {AutoMovieArchetypeRefusal} When the course has no leg, a length,
+   *   radius, cruising speed or given rate is not positive, a rate is missing
+   *   where the course speeds up or slows, a turn's angle is zero, a speed is
    *   negative, the speed marks do not give one per leg, `endSpeed` is given
    *   beside them, a mark or the end speed lies outside what its leg reaches
    *   from the speed before it (naming the reachable range), the start speed of
@@ -477,10 +484,15 @@ export namespace AutoMovieArchetypeCourse {
    * @returns The plan; the rides read it like any course, and refuse it where
    *   it bends or goes faster than they allow, naming the second.
    * @throws {AutoMovieArchetypeRefusal} When there are fewer than two samples,
-   *   a value is not finite, seconds do not increase, or an interior hold
-   *   cannot preserve its facing.
+   *   seconds do not increase, or an interior hold cannot preserve its facing.
    */
   export function timed(archetype: string, samples: readonly ISample[]): IPlan {
     return ArchetypeCourseTimed.plan(archetype, samples);
+  }
+
+  /** One element of `instants` of `IPlan`. */
+  export interface IPlanInstant {
+    seconds: number;
+    label: string;
   }
 }

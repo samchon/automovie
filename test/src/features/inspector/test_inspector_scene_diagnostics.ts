@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorScene,
   type IAutoMovieViewerInspectorSceneHost,
 } from "@automovie/viewer";
@@ -121,14 +121,18 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
             key: "hero/prop",
             required: true,
             ...(sample.time.outputFrame === 8
-              ? { status: "deferred", reason: "Interactive inspection limit" }
-              : { status: "checked" }),
+              ? {
+                  success: false,
+                  type: "deferred",
+                  reason: "Interactive inspection limit",
+                }
+              : { success: true }),
           },
           {
             check: "collision",
             key: "hero/stand",
             required: true,
-            status: "checked",
+            success: true,
           },
         ],
       };
@@ -138,7 +142,8 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
       (hero.material as THREE.Material).dispose();
     },
   };
-  const playhead: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playhead: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   let frame: FrameRequestCallback | undefined;
   const renders: { camera: THREE.Camera; propMask: number; red: number }[] = [];
   const failures: (string | null)[] = [];
@@ -178,39 +183,46 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
       },
     }),
   };
-  const mounted: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene({
-    subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
-    name: "duel",
-    request: AutoMovieViewerInspector.readAddress("at=0.125&views=side&hide=prop"),
-    playhead,
-    host,
-    report: {
-      ready: (): void => {},
-      legend: (entries: IAutoMovieInspectionLegendEntry[]): void => {
-        legends.push(entries);
+  const mounted: IAutoMovieViewerInspectorScene =
+    AutoMovieViewerInspector.mountScene({
+      subject: {
+        create: async (): Promise<IAutoMovieRenderDrawScene> => subject,
       },
-      labels: (): void => {},
-      error: (message: string | null): void => {
-        failures.push(message);
+      name: "duel",
+      request: AutoMovieViewerInspector.readAddress(
+        "at=0.125&views=side&hide=prop",
+      ),
+      playhead,
+      host,
+      report: {
+        ready: (): void => {},
+        legend: (entries: IAutoMovieInspectionLegendEntry[]): void => {
+          legends.push(entries);
+        },
+        labels: (): void => {},
+        error: (message: string | null): void => {
+          failures.push(message);
+        },
+        refused: (
+          _request: IAutoMovieCapturePlanRequest,
+          message: string,
+        ): void => {
+          failures.push(message);
+        },
+        diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
+          reported.push(packet);
+        },
+        diagnosticIncident: (
+          entry: IAutoMovieViewerInspectorScene.IIncident,
+        ): void => {
+          if (entry.kind === "first") first.push(entry.observation);
+          else {
+            episodes.push(entry.episode);
+            bases.push(entry.basis);
+          }
+        },
       },
-      refused: (
-        _request: IAutoMovieCapturePlanRequest,
-        message: string,
-      ): void => {
-        failures.push(message);
-      },
-      diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
-        reported.push(packet);
-      },
-      diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
-        if (entry.kind === "first") first.push(entry.observation);
-        else {
-          episodes.push(entry.episode);
-          bases.push(entry.basis);
-        }
-      },
-    },
-  });
+    });
 
   await settle();
   frame!(0);
@@ -251,18 +263,16 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
   );
 
   let timestamp: number = 16;
-  const tick: () => Promise<void> = async (): Promise<void> => {
+  async function tick(): Promise<void> {
     frame!(timestamp);
     timestamp += 16;
     completeSeek!(undefined);
     await settle();
-  };
-  const visit: (outputFrame: number) => Promise<void> = async (
-    outputFrame: number,
-  ): Promise<void> => {
+  }
+  async function visit(outputFrame: number): Promise<void> {
     playhead.seek(outputFrame / 24);
     await tick();
-  };
+  }
   await visit(4);
   await visit(5);
   await visit(3);

@@ -1,14 +1,15 @@
+import type { IAutoMoviePatternCandidate } from "./IAutoMoviePatternCandidate";
 import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
 
 /**
  * One laid module occurrence: the identity geometry, finish, and take-off
  * share.
  *
- * Produced by `generateSurfacePattern`. The module rectangle is
- * clipped to its zone region; a candidate whose clipped area, or whose area
- * after exclusions, is at most `1e-12` m² is absent rather than recorded with
- * zero area. `variant` depends only on the pattern seed, the variant count and
- * `id`, so it does not change when other pieces are added or reordered.
+ * Produced by `generateSurfacePattern`. The module rectangle is clipped to its
+ * zone region; a candidate whose clipped area, or whose area after exclusions,
+ * is at most `1e-12` m² is absent rather than recorded with zero area.
+ * `variant` depends only on the pattern seed, the variant count and `id`, so it
+ * does not change when other pieces are added or reordered.
  */
 export interface IAutoMoviePatternPlacement {
   /** Occurrence identity, `"<zone>/<module>"`. */
@@ -27,13 +28,7 @@ export interface IAutoMoviePatternPlacement {
   center: IAutoMoviePatternPoint;
 
   /** Module footprint in metres, as generated. */
-  size: {
-    /** Extent along the module's own U axis. */
-    u: number;
-
-    /** Extent along the module's own V axis. */
-    v: number;
-  };
+  size: IAutoMoviePatternCandidate.ISize;
 
   /** In-plane module rotation in degrees. */
   rotationDeg: number;

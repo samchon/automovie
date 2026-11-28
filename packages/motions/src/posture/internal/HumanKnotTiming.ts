@@ -165,7 +165,7 @@ export namespace HumanKnotTiming {
           (v: number, c: number): number => v - positions[j]![c]!,
         ),
       );
-      if (!(chord > 0))
+      if (chord <= 0)
         throw new Error("Consecutive knots of a piece must differ");
       stations.push(stations[j]! + chord / segments[j]!.velocity);
     }
@@ -188,12 +188,10 @@ export namespace HumanKnotTiming {
           stations[j + 1]! - stations[j]!,
         ),
       );
-    const curve: (s: number) => HumanQuinticSegment.IState = (
-      s: number,
-    ): HumanQuinticSegment.IState => {
+    function curve(s: number): HumanQuinticSegment.IState {
       const j: number = below(stations, s, path.length - 1);
       return HumanQuinticSegment.state(path[j]!, s - stations[j]!);
-    };
+    }
     const gridpoints: number[] = propose(stations, curve, problem.precision);
 
     // TOPP-RA holds the limits at the gridpoints; bisect every interval whose

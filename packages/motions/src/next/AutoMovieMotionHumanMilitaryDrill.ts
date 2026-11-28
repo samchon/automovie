@@ -3,15 +3,15 @@ import { HumanDrill as HumanDrillSource } from "../lexicon/internal/HumanDrill";
 import { HumanGunCrew as HumanGunCrewSource } from "../lexicon/internal/HumanGunCrew";
 import { HumanGunDrill as HumanGunDrillSource } from "../lexicon/internal/HumanGunDrill";
 import { HumanMusketDrill as HumanMusketDrillSource } from "../lexicon/internal/HumanMusketDrill";
-import { HUMAN_MILITARY_DRILL_AIM } from "./presets/HUMAN_MILITARY_DRILL_AIM";
-import { HUMAN_MILITARY_DRILL_BITE_CARTRIDGE } from "./presets/HUMAN_MILITARY_DRILL_BITE_CARTRIDGE";
-import { HUMAN_MILITARY_DRILL_COVER_VENT } from "./presets/HUMAN_MILITARY_DRILL_COVER_VENT";
-import { HUMAN_MILITARY_DRILL_FRONT_KICK } from "./presets/HUMAN_MILITARY_DRILL_FRONT_KICK";
-import { HUMAN_MILITARY_DRILL_HOOK } from "./presets/HUMAN_MILITARY_DRILL_HOOK";
-import { HUMAN_MILITARY_DRILL_SEIZE } from "./presets/HUMAN_MILITARY_DRILL_SEIZE";
-import { HUMAN_MILITARY_DRILL_SHOULDER_ARMS } from "./presets/HUMAN_MILITARY_DRILL_SHOULDER_ARMS";
-import { HUMAN_MILITARY_DRILL_TAKE_FIRELOCK } from "./presets/HUMAN_MILITARY_DRILL_TAKE_FIRELOCK";
-import { HUMAN_MILITARY_DRILL_UPPERCUT } from "./presets/HUMAN_MILITARY_DRILL_UPPERCUT";
+import { HUMAN_MILITARY_DRILL_AIM } from "../lexicon/presets/HUMAN_MILITARY_DRILL_AIM";
+import { HUMAN_MILITARY_DRILL_BITE_CARTRIDGE } from "../lexicon/presets/HUMAN_MILITARY_DRILL_BITE_CARTRIDGE";
+import { HUMAN_MILITARY_DRILL_COVER_VENT } from "../lexicon/presets/HUMAN_MILITARY_DRILL_COVER_VENT";
+import { HUMAN_MILITARY_DRILL_FRONT_KICK } from "../lexicon/presets/HUMAN_MILITARY_DRILL_FRONT_KICK";
+import { HUMAN_MILITARY_DRILL_HOOK } from "../lexicon/presets/HUMAN_MILITARY_DRILL_HOOK";
+import { HUMAN_MILITARY_DRILL_SEIZE } from "../lexicon/presets/HUMAN_MILITARY_DRILL_SEIZE";
+import { HUMAN_MILITARY_DRILL_SHOULDER_ARMS } from "../lexicon/presets/HUMAN_MILITARY_DRILL_SHOULDER_ARMS";
+import { HUMAN_MILITARY_DRILL_TAKE_FIRELOCK } from "../lexicon/presets/HUMAN_MILITARY_DRILL_TAKE_FIRELOCK";
+import { HUMAN_MILITARY_DRILL_UPPERCUT } from "../lexicon/presets/HUMAN_MILITARY_DRILL_UPPERCUT";
 
 /**
  * Military drill: the Gait family's `march` and `doubleTime` at the
@@ -46,20 +46,20 @@ import { HUMAN_MILITARY_DRILL_UPPERCUT } from "./presets/HUMAN_MILITARY_DRILL_UP
  *
  * - `HUMAN_DRILL_CADENCES`: The drill cadences and paces by regulation, steps a
  *   minute and metres.
- * - `HumanDrill`: Fighting and training rows, each a row of a shipped action; a
+ * - `Drill`: Fighting and training rows, each a row of a shipped action; a
  *   strike's row leaves its target to the composition.
- * - `HumanGunDrill`: A field gun's drill, the duties of the National Park
- *   Service's drill for the 12-pounder Napoleon, each a row of a shipped law on
- *   the gun's affordances:
- * - `HumanMusketDrill`: The musket's drill, the one musket lexicon: the 1764
- *   Manual Exercise's carry positions, its Prime and Load in its own order, and
- *   its firings, each a row of a shipped law on the musket's, the cartridge's
- *   and the pouch's affordances.
- * - `HumanGunCrew`: One field gun's crew serving one load and fire: the duties of
- *   the National Park Service's drill for the 12-pounder Napoleon, each role's
- *   rows (`HumanGunDrill`) in its own chain, every duty synced to the end of
- *   the one before it in the drill's order, so the crew interlocks as the drill
- *   says: the vent covered before the sponge goes in, the charge passed (No.
+ * - `GunDrill`: A field gun's drill, the duties of the National Park Service's
+ *   drill for the 12-pounder Napoleon, each a row of a shipped law on the gun's
+ *   affordances:
+ * - `MusketDrill`: The musket's drill, the one musket lexicon: the 1764 Manual
+ *   Exercise's carry positions, its Prime and Load in its own order, and its
+ *   firings, each a row of a shipped law on the musket's, the cartridge's and
+ *   the pouch's affordances.
+ * - `GunCrew`: One field gun's crew serving one load and fire: the duties of the
+ *   National Park Service's drill for the 12-pounder Napoleon, each role's rows
+ *   (`HumanGunDrill`) in its own chain, every duty synced to the end of the one
+ *   before it in the drill's order, so the crew interlocks as the drill says:
+ *   the vent covered before the sponge goes in, the charge passed (No.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -100,7 +100,7 @@ export namespace AutoMovieMotionHumanMilitaryDrill {
    * the cross and the rear round kick are the strike family's rows
    * (`HumanStrike`), each registered once.
    */
-  export import HumanDrill = HumanDrillSource;
+  export import Drill = HumanDrillSource;
 
   /**
    * A field gun's drill, the duties of the National Park Service's drill for
@@ -131,7 +131,7 @@ export namespace AutoMovieMotionHumanMilitaryDrill {
    * a minute for a well-drilled crew (NPS), about 2 round shot or 3 canister
    * under battle (History of War).
    */
-  export import HumanGunDrill = HumanGunDrillSource;
+  export import GunDrill = HumanGunDrillSource;
 
   /**
    * The musket's drill, the one musket lexicon: the 1764 Manual Exercise's
@@ -165,7 +165,7 @@ export namespace AutoMovieMotionHumanMilitaryDrill {
    * and pouring are the hand brought to the place; the fingers' fine work is
    * not yet planned.
    */
-  export import HumanMusketDrill = HumanMusketDrillSource;
+  export import MusketDrill = HumanMusketDrillSource;
 
   /**
    * One field gun's crew serving one load and fire: the duties of the National
@@ -189,7 +189,7 @@ export namespace AutoMovieMotionHumanMilitaryDrill {
    * The film blocking entry point composes crew arrival and gaze on an authored
    * cue. It uses the scene's marks and performers' ordinary walking and gaze.
    */
-  export import HumanGunCrew = HumanGunCrewSource;
+  export import GunCrew = HumanGunCrewSource;
 
   /**
    * The hook preset: a hook thrown by the lead hand. The `hook` row of

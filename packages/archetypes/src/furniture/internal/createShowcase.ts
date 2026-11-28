@@ -1,13 +1,12 @@
-import { AutoMovieArchetypeShowcase } from "../AutoMovieArchetypeShowcase";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeShowcase } from "../AutoMovieArchetypeShowcase";
+import { ShowcaseRecipe } from "./ShowcaseRecipe";
 
 /*
  * A glass showcase counter: a case with a glass top and front, shown to the
@@ -27,21 +26,22 @@ import {
 export function createShowcase(
   params: AutoMovieArchetypeShowcase.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeShowcase.Affordance, AutoMovieArchetypeShowcase.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeShowcase.Affordance,
+  AutoMovieArchetypeShowcase.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension>(
       "showcase",
-      AutoMovieArchetypeShowcase.UNITS,
+      ShowcaseRecipe.UNITS,
       seed,
     );
-  const model: {
-    name: AutoMovieArchetypeShowcase.Model | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeShowcase.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeShowcase.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeShowcase.MODELS,
-  );
+  const model: ICreateShowcaseModel =
+    draw.model<AutoMovieArchetypeShowcase.Model>(
+      "model",
+      params.model,
+      ShowcaseRecipe.MODELS,
+    );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeShowcase.Affordance,
     AutoMovieArchetypeShowcase.Dimension
@@ -83,7 +83,19 @@ export function createShowcase(
  * A Full Vision showcase's depth and height, metres, the same for both models:
  * the sheet's "20" deep x 38" high".
  */
-const CASE: Readonly<{ depth: number; height: number }> = {
+const CASE: Readonly<ICase> = {
   depth: 20 * AutoMovieArchetypeUnits.INCH,
   height: 38 * AutoMovieArchetypeUnits.INCH,
 };
+
+interface ICreateShowcaseModel {
+  name: AutoMovieArchetypeShowcase.Model | undefined;
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeShowcase.Dimension, number>>
+  >;
+}
+
+interface ICase {
+  depth: number;
+  height: number;
+}

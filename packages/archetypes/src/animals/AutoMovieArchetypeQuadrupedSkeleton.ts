@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
@@ -7,9 +11,10 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../core";
-import { ApplyQuadrupedCarrierPose } from "./quadruped/ApplyQuadrupedCarrierPose";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { ApplyQuadrupedCarrierPose } from "./quadruped/ApplyQuadrupedCarrierPose";
 import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
@@ -86,18 +91,23 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
             parent === null
               ? AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 })
               : frameOf(parent);
-          const inverse: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.inverse(
-            base.rotation,
-          );
+          const inverse: IAutoMovieTransform["rotation"] =
+            AutoMovieEngineQuaternion.inverse(base.rotation);
           return {
             bone,
             parent,
             rest: {
               translation: AutoMovieEngineQuaternion.rotateVector(
                 inverse,
-                AutoMovieEngineVector3.subtract(frame.translation, base.translation),
+                AutoMovieEngineVector3.subtract(
+                  frame.translation,
+                  base.translation,
+                ),
               ),
-              rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+              rotation: AutoMovieEngineQuaternion.multiply(
+                inverse,
+                frame.rotation,
+              ),
               scale: { ...frame.scale },
             },
             axes: {
@@ -193,7 +203,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
    * @returns A model owning new part geometry/transforms and current contact
    *   frames.
    * @throws {RangeError} For incomplete vocabularies, missing/unknown carriers
-   *   or non-rigid/nonfinite frames.
+   *   or non-rigid frames.
    */
   export function apply<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,

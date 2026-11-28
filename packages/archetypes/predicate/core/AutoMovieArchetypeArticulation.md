@@ -167,3 +167,4 @@ Indexes named contacts and material carriers once. Each submitted state resolves
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Preparation retains indexes bounded by rest contact and attached-part count. Each projection holds its own travel and demand-driven motion maps, with at most one memoized motion per indexed ID. Frame queries use the memo directly. A public motion read copies two vectors.
+

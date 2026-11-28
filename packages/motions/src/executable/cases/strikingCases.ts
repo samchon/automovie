@@ -1,14 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { DefenceOutcome } from "../../striking/internal/DefenceOutcome";
 import { StrikingRecord } from "../../striking/internal/StrikingRecord";
@@ -192,10 +191,10 @@ function build(
   const s: strikingScenarios.IScenario = strikingScenarios(A.body, B.body)[
     scenario
   ]!();
-  const perform = (
-    a: IAutoMovieMotionHumanChain,
-  ): IAutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  function perform(
+    a: AutoMovieMotionHumanChain,
+  ): AutoMovieMotionHumanPerformance.IView {
+    return new AutoMovieMotionHumanPerformance({
       seed: s.coverAfterContact?.seed ?? scenario,
       performers: [
         {
@@ -219,7 +218,8 @@ function build(
       ],
       composition: (s.b === undefined ? a : a.with(s.b)).node,
     });
-  const performance: IAutoMovieMotionHumanPerformance = perform(s.a);
+  }
+  const performance: AutoMovieMotionHumanPerformance.IView = perform(s.a);
   const people: Omit<IThrown, "segment">[] = [
     {
       id: "a",
@@ -326,10 +326,10 @@ function build(
 
   // A redirect after the chamber key must be refused.
   if (s.late !== undefined) {
-    const late: IAutoMovieMotionHumanChain = s.late;
+    const late: AutoMovieMotionHumanChain = s.late;
     verdicts.push(
       StrikingEventVerdicts.refusal(
-        (): IAutoMovieMotionHumanPerformance => perform(late),
+        (): AutoMovieMotionHumanPerformance.IView => perform(late),
       ),
     );
   }
@@ -339,7 +339,7 @@ function build(
   );
   const ghosts: IMotionCaptureCase.IGhost[] = [];
   if (s.ghost !== undefined) {
-    const source: IAutoMovieMotionHumanPerformance = perform(s.ghost);
+    const source: AutoMovieMotionHumanPerformance.IView = perform(s.ghost);
     ghosts.push({
       id: "uninterrupted",
       body: A.man.body,
@@ -383,7 +383,7 @@ function build(
  * Check the visible response against first physical contact and both clocks.
  */
 function observeCover(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   strike: string,
   times: IMotionCaptureCase.ITime[],
   verdicts: IMotionCaptureCase.IVerdict[],

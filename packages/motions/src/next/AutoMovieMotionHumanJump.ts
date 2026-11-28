@@ -32,11 +32,11 @@ import { AutoMovieMotionHumanPoleVault as poleVaultLaw } from "../sport/poleVaul
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanAirborneShape`: The body shapes held in flight: tuck, pike, layout,
- *   straddle and the twisting arm sets, each a layer laid over a jump's flight
- *   window, so the flight pass (`HumanPerformanceFlight`) reads the composed
- *   shape and turns the body by it: a tuck turns faster than a layout by the
- *   ratio of their moments about the somersault axis.
+ * - `AirborneShape`: The body shapes held in flight: tuck, pike, layout, straddle
+ *   and the twisting arm sets, each a layer laid over a jump's flight window,
+ *   so the flight pass (`HumanPerformanceFlight`) reads the composed shape and
+ *   turns the body by it: a tuck turns faster than a layout by the ratio of
+ *   their moments about the somersault axis.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -298,5 +298,5 @@ export namespace AutoMovieMotionHumanJump {
    * Schedule a shape over the flight as a windowed layer, from the jump's
    * `takeoff` to its `touchdown`.
    */
-  export import HumanAirborneShape = HumanAirborneShapeSource;
+  export import AirborneShape = HumanAirborneShapeSource;
 }

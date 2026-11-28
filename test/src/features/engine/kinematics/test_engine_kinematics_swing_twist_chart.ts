@@ -12,12 +12,12 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineSwingTwistRange` charts a ball joint's range: the swing as a share of the
- * region's radius on its great circle laid on the unit disc by azimuth, the
- * twist inside its interval; `placed` inverts `chart`, `project` brings a
- * rotation into range, `blend` moves straight across the chart, `radius`
- * interpolates the region's ray table, and `of`, `fromAxes` and `humanoid` give
- * a bone's frame.
+ * `AutoMovieEngineSwingTwistRange` charts a ball joint's range: the swing as a
+ * share of the region's radius on its great circle laid on the unit disc by
+ * azimuth, the twist inside its interval; `placed` inverts `chart`, `project`
+ * brings a rotation into range, `blend` moves straight across the chart,
+ * `radius` interpolates the region's ray table, and `of`, `fromAxes` and
+ * `humanoid` give a bone's frame.
  *
  * Fixture: the first humanoid bone whose default range is gated by swing and
  * twist; the chart place P = (0.3, 0.2) at the interval's middle twist T.
@@ -42,7 +42,7 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations At a ray midpoint the radius is the mean of neighbouring stored rays. The trial's authored place and twist are its round-trip targets. Excess 10 or 7 clamps to its stated endpoint, and blending takes the exact coordinate midpoint.
  */
 export function test_engine_kinematics_swing_twist_chart(): void {
-  const gated = (b: AutoMovieHumanoidBone): boolean => {
+  function gated(b: AutoMovieHumanoidBone): boolean {
     const c: IAutoMovieJointConstraint | null | undefined =
       AutoMovieEngineDefaultHumanoidRom[b];
     return (
@@ -51,7 +51,7 @@ export function test_engine_kinematics_swing_twist_chart(): void {
       c.swingTwist !== undefined &&
       c.swingTwist !== null
     );
-  };
+  }
   const candidates: AutoMovieHumanoidBone[] = [
     "leftUpperArm",
     "leftUpperLeg",
@@ -59,11 +59,13 @@ export function test_engine_kinematics_swing_twist_chart(): void {
     "rightUpperLeg",
   ];
   const bone: AutoMovieHumanoidBone = candidates.find(gated)!;
-  const range: IAutoMovieJointConstraint = AutoMovieEngineDefaultHumanoidRom[bone]!;
+  const range: IAutoMovieJointConstraint =
+    AutoMovieEngineDefaultHumanoidRom[bone]!;
   const T: number =
     (range.swingTwist!.twist.min + range.swingTwist!.twist.max) / 2;
-  const same = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean =>
-    Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) >= 1 - 1e-12;
+  function same(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
+    return Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) >= 1 - 1e-12;
+  }
 
   // 1.
   TestValidator.equals("of", AutoMovieEngineSwingTwistRange.of(bone), {
@@ -84,7 +86,11 @@ export function test_engine_kinematics_swing_twist_chart(): void {
   // 2.
   const table: Float64Array = joint.region.table;
   const step: number = 360 / table.length;
-  TestValidator.equals("ray", AutoMovieEngineSwingTwistRange.radius(joint, 0), table[0]);
+  TestValidator.equals(
+    "ray",
+    AutoMovieEngineSwingTwistRange.radius(joint, 0),
+    table[0],
+  );
   const k: number = Array.from(table).findIndex(
     (r: number, i: number): boolean =>
       Math.abs(r - table[(i + 1) % table.length]!) > 1e-6,
@@ -117,7 +123,10 @@ export function test_engine_kinematics_swing_twist_chart(): void {
   TestValidator.predicate(
     "kept",
     AutoMovieEngineSwingTwistRange.project(inside, range, joint) === inside ||
-      same(AutoMovieEngineSwingTwistRange.project(inside, range, joint), inside),
+      same(
+        AutoMovieEngineSwingTwistRange.project(inside, range, joint),
+        inside,
+      ),
   );
 
   // 4.
@@ -154,8 +163,9 @@ export function test_engine_kinematics_swing_twist_chart(): void {
     );
     TestValidator.predicate(
       `twist ${label}`,
-      Math.abs(AutoMovieEngineSwingTwistRange.overshoot(twisted, range, joint) - past) <=
-        1e-6 &&
+      Math.abs(
+        AutoMovieEngineSwingTwistRange.overshoot(twisted, range, joint) - past,
+      ) <= 1e-6 &&
         Math.abs(kept.twist - bound) <= 1e-6 &&
         Math.abs(kept.x - 0.3) <= 1e-6,
     );
@@ -168,8 +178,14 @@ export function test_engine_kinematics_swing_twist_chart(): void {
   );
   TestValidator.predicate(
     "ends",
-    same(AutoMovieEngineSwingTwistRange.blend(inside, other, 0, range, joint), inside) &&
-      same(AutoMovieEngineSwingTwistRange.blend(inside, other, 1, range, joint), other),
+    same(
+      AutoMovieEngineSwingTwistRange.blend(inside, other, 0, range, joint),
+      inside,
+    ) &&
+      same(
+        AutoMovieEngineSwingTwistRange.blend(inside, other, 1, range, joint),
+        other,
+      ),
   );
   const middle = AutoMovieEngineSwingTwistRange.chart(
     AutoMovieEngineSwingTwistRange.blend(inside, other, 0.5, range, joint),
@@ -184,7 +200,12 @@ export function test_engine_kinematics_swing_twist_chart(): void {
   );
   TestValidator.equals(
     "prepared",
-    AutoMovieEngineSwingTwistRange.prepareBlend(inside, other, range, joint)(0.5),
+    AutoMovieEngineSwingTwistRange.prepareBlend(
+      inside,
+      other,
+      range,
+      joint,
+    )(0.5),
     AutoMovieEngineSwingTwistRange.blend(inside, other, 0.5, range, joint),
   );
 }

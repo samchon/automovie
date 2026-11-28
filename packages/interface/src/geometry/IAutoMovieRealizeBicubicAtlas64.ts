@@ -78,14 +78,11 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
     primitiveRanges: IPrimitiveRange[];
   };
 
-  /** Work totals and maximum cell estimate across retained atlas chunks. */
-  export type IResultCounts = Pick<
-    IResultCountFields,
-    keyof IResultCountFields
-  >;
-
-  /** Numeric fields shared by realization and Recovery counts. */
-  export interface IResultCountFields {
+  /**
+   * Work totals and maximum cell estimate across retained atlas chunks, shared
+   * by realization and Recovery counts.
+   */
+  export interface IResultCounts {
     /**
      * Count of retained over-tolerance leaf cells explicitly admitted by the
      * retain-coarse budget policy.
@@ -108,14 +105,11 @@ export namespace IAutoMovieRealizeBicubicAtlas64 {
     maxErrorBoundMm: number;
   }
 
-  /** Consecutive retained triangles owned by one parameter cell on a patch. */
-  export type IPrimitiveRange = Pick<
-    IPrimitiveRangeFields,
-    keyof IPrimitiveRangeFields
-  >;
-
-  /** Patch and triangle span fields shared by realization and Recovery. */
-  export interface IPrimitiveRangeFields {
+  /**
+   * Consecutive retained triangles owned by one parameter cell on a patch,
+   * shared by realization and Recovery.
+   */
+  export interface IPrimitiveRange {
     /** ID of the generating atlas patch. */
     patch: string;
 

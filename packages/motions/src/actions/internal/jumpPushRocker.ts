@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -81,13 +84,10 @@ export function jumpPushRocker(
   // The rule reads the hip the planted leg stands from (`standing`).
   const short: ReturnType<typeof lowerHumanPosture.prepareShort> =
     lowerHumanPosture.prepareShort(body, lowerHumanPosture.KNEE);
-  const ruled: (
+  function ruled(
     phase: jumpPush.IPhase,
     resolution?: ReturnType<typeof prepareHumanPoseResolution>,
-  ) => number = (
-    phase: jumpPush.IPhase,
-    resolution?: ReturnType<typeof prepareHumanPoseResolution>,
-  ): number => {
+  ): number {
     const hip: IAutoMovieVector3 = hipJoints(
       body,
       phase.root,
@@ -97,14 +97,16 @@ export function jumpPushRocker(
     )[takeoff];
     const asked: number =
       Math.min(start, -jumpPush.HEEL) *
-      AutoMovieEngineMotionSampling.minimumJerkShare((phase.seconds - lowered) / span);
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        (phase.seconds - lowered) / span,
+      );
     const stood: IAutoMovieVector3 | undefined = jumpPush.standing(
       hip,
       ballAt(asked).ankle,
       short,
     );
     return stood === undefined ? asked : heelRise(stood, asked);
-  };
+  }
   // What the entry's pitch and pitch rate differ from the rule's by is
   // eased out over the rise. A heel coming down about the ball is carried
   // no longer than lays the foot flat, where the pivot would pass to the
@@ -143,19 +145,29 @@ export function jumpPushRocker(
   const gap: number = start - edge.met;
   const excess: number = edge.excess;
   const carried: number =
-    excess > 0 ? Math.min(span, -start / (AutoMovieEngineMotionSampling.carriedRatePeak() * excess)) : span;
-  const pitchAt: (
-    phase: jumpPush.IPhase,
-    resolution?: ReturnType<typeof prepareHumanPoseResolution>,
-  ) => number = (phase: jumpPush.IPhase): number => {
+    excess > 0
+      ? Math.min(
+          span,
+          -start / (AutoMovieEngineMotionSampling.carriedRatePeak() * excess),
+        )
+      : span;
+  function pitchAt(phase: jumpPush.IPhase): number {
     const t: number = phase.seconds;
     return t < lowered
-      ? supportPitch * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / lowered)) +
+      ? supportPitch *
+          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / lowered)) +
           rolling * AutoMovieEngineMotionSampling.carriedRate(lowered, t)
       : rule(t)[0]! +
-          gap * (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - lowered) / span)) +
-          (carried > CARRY ? excess * AutoMovieEngineMotionSampling.carriedRate(carried, t - lowered) : 0);
-  };
+          gap *
+            (1 -
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - lowered) / span,
+              )) +
+          (carried > CARRY
+            ? excess *
+              AutoMovieEngineMotionSampling.carriedRate(carried, t - lowered)
+            : 0);
+  }
 
   return { lowered, heelAt, ballAt, heelContact, ballContact, pitchAt };
 }

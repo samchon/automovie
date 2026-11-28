@@ -76,7 +76,7 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
  * any other way after an iterate met `ACCURACY`, the last such iterate is the
  * answer, converged. Where none did and `ITERATIONS` are spent or a step length
  * collapses, the last iterate within `ACCEPTED` is returned unconverged;
- * otherwise, and where a number is not finite or a hard row holds no variable
+ * otherwise, and where a number overflows or a hard row holds no variable
  * and excludes zero, the solve returns nothing and the caller solves by OSQP,
  * so a failure here costs time and never an answer.
  *
@@ -155,7 +155,7 @@ export function HumanQuadraticInterior(
   // The cold start: the origin, every slack at least a unit, every product
   // at most a unit, so the iterates begin away from every bound in the
   // equilibrated units.
-  const cold = (): void => {
+  function cold(): void {
     x.fill(0);
     t.fill(0);
     lambda.fill(0);
@@ -172,7 +172,7 @@ export function HumanQuadraticInterior(
         e[j] = 1 / Math.max(nu[j]!, 1);
       }
     }
-  };
+  }
   const value: Float64Array = new Float64Array(m);
   const along: Float64Array = new Float64Array(m);
   const primal: Float64Array = new Float64Array(ends);
@@ -243,8 +243,9 @@ export function HumanQuadraticInterior(
     dx,
     work,
   };
-  const run: () => HumanQuadraticInteriorRun.IResult =
-    (): HumanQuadraticInteriorRun.IResult => HumanQuadraticInteriorRun(scope);
+  function run(): HumanQuadraticInteriorRun.IResult {
+    return HumanQuadraticInteriorRun(scope);
+  }
 
   // A session's program of the same rows as its last converged one starts
   // from that point (`HumanQuadraticInteriorSession.warm`); a warm solve that

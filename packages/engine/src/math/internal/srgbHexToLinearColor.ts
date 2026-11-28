@@ -59,9 +59,8 @@ const SRGB_HEX_SWATCH: RegExp = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
  * instance color attribute can hold across all 256 channel values, which is why
  * adopting this one changes no frame the viewer already drew.
  */
-const srgbChannelToLinear: (component: number) => number = (
-  component: number,
-): number =>
-  component <= 0.04045
+function srgbChannelToLinear(component: number): number {
+  return component <= 0.04045
     ? component / 12.92
     : Math.pow((component + 0.055) / 1.055, 2.4);
+}

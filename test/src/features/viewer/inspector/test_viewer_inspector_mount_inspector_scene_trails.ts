@@ -6,10 +6,12 @@ import {
   AutoMovieViewerInspector,
   AutoMovieViewerInspectorPlayhead,
 } from "@automovie/viewer";
+import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { createRecordedFilmSubject } from "../../internal/createRecordedFilmSubject";
 import { filmResponseRendererFields } from "../../internal/filmResponseRendererFields";
+import { nrows } from "../../internal/nrows";
 
 /**
  * The inspector mounts a selected world trail, then reads it across the same
@@ -41,7 +43,13 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
     await seek(seconds);
     if (seconds === 1.5) await hold;
   };
-  const { promise, resolve } = Promise.withResolvers<void>();
+  // The test's Node lib predates `Promise.withResolvers`.
+  let release: () => void = (): void => {};
+  const promise: Promise<undefined> = new Promise<undefined>(
+    (resolve: (value: undefined) => void): void => {
+      release = (): void => resolve(undefined);
+    },
+  );
   const playhead = new AutoMovieViewerInspectorPlayhead();
   const request = AutoMovieViewerInspector.readAddress(
     "at=2&trail=hero&reach=.5&ticks=2&marks=trail,trail/now",
@@ -100,17 +108,21 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
       },
     },
   });
-  const positions = (): number[][] =>
-    calls
+  function positions(): number[][] {
+    return calls
       .splice(0)
       .filter(({ name }) => name === "seek" || name === "seekShot")
       .map(({ numbers }) => numbers);
+  }
   try {
     await settle();
-    assert.deepEqual(positions(), [[2]]);
+    TestValidator.predicate("present origin", nrows(positions(), [[2]]));
     frame!(0);
     await settle();
-    assert.deepEqual(positions(), [[2], [1.5], [2], [2.5], [2]]);
+    TestValidator.predicate(
+      "sampled origins",
+      nrows(positions(), [[2], [1.5], [2], [2.5], [2]]),
+    );
     assert.equal(playhead.getSnapshot().seconds, 2);
     assert.equal(paints, 1);
     assert.deepEqual(
@@ -121,7 +133,7 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
       ],
     );
 
-    assert.deepEqual(reads, [1.5, 2, 2.5]);
+    TestValidator.predicate("source reads", nrows([reads], [[1.5, 2, 2.5]]));
     assert.equal(reports.length, 1);
     assert.equal(reports[0]?.seconds, 2);
     assert.equal(reports[0]?.paints, 1);
@@ -187,34 +199,42 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
     );
     frame!(100);
     await settle();
-    assert.deepEqual(positions(), [[2], [1], [1.5]]);
+    TestValidator.predicate(
+      "late origins",
+      nrows(positions(), [[2], [1], [1.5]]),
+    );
     mounted.apply(AutoMovieViewerInspector.readAddress("at=3"));
-    resolve();
+    release();
     await settle();
     assert.equal(paints, 1);
-    assert.deepEqual(positions(), []);
+    TestValidator.predicate("no origins", nrows(positions(), []));
     assert.equal(playhead.getSnapshot().seconds, 3);
     frame!(200);
     await settle();
     assert.equal(paints, 2);
-    assert.deepEqual(positions(), [[3]]);
+    TestValidator.predicate("settled origin", nrows(positions(), [[3]]));
     assert.deepEqual(legend, []);
 
     playhead.play();
     frame!(450);
     await settle();
     assert.equal(paints, 3);
-    assert.deepEqual(positions(), [[3.25]]);
+    TestValidator.predicate("played origin", nrows(positions(), [[3.25]]));
     assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 1 }]);
-    assert.deepEqual(reads, [1.5, 2, 2.5, 1]);
+    TestValidator.predicate(
+      "all source reads",
+      nrows([reads], [[1.5, 2, 2.5, 1]]),
+    );
     assert.deepEqual(errors, []);
   } finally {
-    resolve();
+    release();
     mounted.dispose();
   }
 }
 
 /* Let all immediately ready placements and their paint callbacks settle. */
 async function settle(): Promise<void> {
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  await new Promise<undefined>((resolve: (value: undefined) => void): void => {
+    setImmediate((): void => resolve(undefined));
+  });
 }

@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCostumeGauntlet as createCostumeGauntletImplementation } from "./internal/createCostumeGauntlet";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { createCostumeGauntlet as createCostumeGauntletImplementation } from "./internal/createCostumeGauntlet";
 
 /** Public operations for Auto Movie Archetype Costume Gauntlet. */
 export namespace AutoMovieArchetypeCostumeGauntlet {
@@ -10,17 +10,21 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    * A segmented costume piece registered to the chosen hand through its wear
    * frame.
    *
-   * @param params The scene id and optional measurements and model choice of this
-   *   costume.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene id and optional measurements and model choice of
+   *   this costume.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeCostumeGauntlet.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeGauntlet.Affordance,
-  AutoMovieArchetypeCostumeGauntlet.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeCostumeGauntlet.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCostumeGauntlet.Affordance,
+    AutoMovieArchetypeCostumeGauntlet.Dimension
+  > {
     return createCostumeGauntletImplementation(params, seed);
   }
 
@@ -46,4 +50,5 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
   > {
     /** A model from this form's catalogue. */
     model?: Model;
-  }}
+  }
+}

@@ -103,7 +103,7 @@ export namespace IAutoMovieInspectionTrail {
   /** World socket examined in its displayed support's rigid local frame. */
   export interface IObservedSupport {
     /** The socket and support were both observed at this sample. */
-    readonly status: "observed";
+    readonly success: true;
 
     /** Canonical inspection identity of the support. */
     readonly path: string;
@@ -121,7 +121,7 @@ export namespace IAutoMovieInspectionTrail {
   /** A producer named a support but the placed sample could not be read. */
   export interface IUnavailableSupport {
     /** The selected support observation was unavailable. */
-    readonly status: "unavailable";
+    readonly success: false;
   }
 
   /** Result of observing the producer's declared support socket. */

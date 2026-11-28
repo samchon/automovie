@@ -2,7 +2,7 @@ import type {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
   IAutoMovieFontSource,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
@@ -27,26 +27,13 @@ import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEn
 export const validateFontSources: (
   sources: readonly IAutoMovieFontSource[] | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
-  ledger?: {
-    /*
-     * Production id whose asset uses authorize the files.
-     */
-    production: string;
-
-    /*
-     * The project asset ledger.
-     */
-    assets: readonly IAutoMovieAssetProvenance[];
-  },
+  collector: IAutoMovieViolationAppendSink,
+  ledger?: IValidateFontSourcesLedger,
 ) => void = (
   sources: readonly IAutoMovieFontSource[] | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
-  ledger?: {
-    production: string;
-    assets: readonly IAutoMovieAssetProvenance[];
-  },
+  collector: IAutoMovieViolationAppendSink,
+  ledger?: IValidateFontSourcesLedgerShape,
 ): void => {
   if (sources === undefined) return;
   const records: Map<string, IAutoMovieAssetProvenance> | undefined =
@@ -139,3 +126,20 @@ export const validateFontSources: (
  */
 const BASE64: RegExp =
   /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+interface IValidateFontSourcesLedger {
+  /*
+   * Production id whose asset uses authorize the files.
+   */
+  production: string;
+
+  /*
+   * The project asset ledger.
+   */
+  assets: readonly IAutoMovieAssetProvenance[];
+}
+
+interface IValidateFontSourcesLedgerShape {
+  production: string;
+  assets: readonly IAutoMovieAssetProvenance[];
+}

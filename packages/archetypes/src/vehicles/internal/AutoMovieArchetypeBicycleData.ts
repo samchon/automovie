@@ -1,19 +1,17 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace AutoMovieArchetypeBicycleData {
   /*
    * A provisional band in metres from a secondary source.
    */
-  export const m = (
+  export function m(
     minimum: number,
     maximum: number,
     source: string,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("m", minimum, maximum, source, true);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of("m", minimum, maximum, source, true);
+  }
 
   /*
    * Frame geometry no source gave.

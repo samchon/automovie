@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -43,7 +46,10 @@ export namespace lieTogetherReach {
   ): IAutoMovieVector3 {
     const full: number = AutoMovieEngineVector3.length(offset);
     if (full < SETTLED) return offset;
-    const way: IAutoMovieVector3 = AutoMovieEngineVector3.scale(offset, 1 / full);
+    const way: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      offset,
+      1 / full,
+    );
     const mine: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(
         body,
@@ -54,7 +60,7 @@ export namespace lieTogetherReach {
       );
     const yours: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(partner, bones);
-    const gap = (s: number): number => {
+    function gap(s: number): number {
       let least: number = Infinity;
       for (const m of mine) {
         const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = {
@@ -66,11 +72,16 @@ export namespace lieTogetherReach {
             for (const b of y.shapes)
               least = Math.min(
                 least,
-                AutoMovieEnginePhysics.physicalShapePairDistance(pose, a, y.pose, b),
+                AutoMovieEnginePhysics.physicalShapePairDistance(
+                  pose,
+                  a,
+                  y.pose,
+                  b,
+                ),
               );
       }
       return least;
-    };
+    }
     let s: number = 0;
     for (let step: number = 0; step < STEPS && s < full; ++step) {
       const left: number = gap(s) - rest;

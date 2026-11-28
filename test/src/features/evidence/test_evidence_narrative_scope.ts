@@ -14,11 +14,11 @@ import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture
  * 1. A short's default and explicit complete scopes select its film scenes.
  * 2. A long pilot selects only its named part. Long complete work selects both.
  * 3. The direct screenplay route adds only its supplied narrative claim.
- * 4. Untyped options with an incompatible or invalid scope are refused.
+ * 4. A long pilot part that is not one lower-kebab-case folder is refused.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the short, long, direct and malformed options and the selection or refusal each proves.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieEvidenceConfig.create` with fixture paths and checks each screenplay claim's file patterns. Uses Reflect.apply to exercise how JavaScript callers reach the API with invalid options.
- * @evidence contracts/development/testing.md#independent-expectations The short file is directly in its film folder and the two long files differ only in part directory. Expected matches follow the mode and exact first-part name. An invalid scope must throw even when all construction layers are disabled.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the short, long and direct options and the selection or refusal each proves.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieEvidenceConfig.create` with fixture paths and checks each screenplay claim's file patterns and the pilot part refusal.
+ * @evidence contracts/development/testing.md#independent-expectations The short file is directly in its film folder and the two long files differ only in part directory. Expected matches follow the mode and exact first-part name, and a capitalized part with a glob is not one exact folder.
  */
 export function test_evidence_narrative_scope(): void {
   const root: string = ProductionWorkflowFixture.create();
@@ -76,20 +76,18 @@ export function test_evidence_narrative_scope(): void {
       [...AutoMovieEvidenceConfig.create({ location: root }).claims, custom],
     );
 
-    for (const [mode, scope, message] of [
-      ["short", { mode: "first-part-pilot", part: "001-arrival" }, /long/],
-      ["long", { mode: "first-part-pilot", part: "002-arrival" }, /001-/],
-      ["long", { mode: "other" }, /scope/i],
-      ["long", null, /scope/i],
-      ["none", { mode: "complete-work" }, /scope/i],
-    ] as const)
-      assert.throws(
-        () =>
-          Reflect.apply(AutoMovieEvidenceConfig.create, undefined, [
-            { location: root, narrative: { mode, scope } },
-          ]),
-        message,
-      );
+    assert.throws(
+      () =>
+        AutoMovieEvidenceConfig.create({
+          location: root,
+          narrative: {
+            mode: "long",
+            construction: { screenplay: "evidence" },
+            scope: { mode: "first-part-pilot", part: "001-Arrival/*" },
+          },
+        }),
+      /001-lower-kebab-case/u,
+    );
   } finally {
     fs.rmSync(root, { recursive: true });
   }

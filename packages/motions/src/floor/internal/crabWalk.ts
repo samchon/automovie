@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -126,11 +130,14 @@ export namespace crabWalk {
       { x: 0, y: 1, z: 0 },
       entry.yaw,
     );
-    const travel: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-      x: to.x,
-      y: 0,
-      z: to.z,
-    });
+    const travel: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      {
+        x: to.x,
+        y: 0,
+        z: to.z,
+      },
+    );
     const distance: number = AutoMovieEngineVector3.length(travel);
     const along: IAutoMovieVector3 =
       distance > 1e-9
@@ -139,13 +146,11 @@ export namespace crabWalk {
     const ahead: IAutoMovieVector3 =
       params.lead === "head" ? AutoMovieEngineVector3.scale(along, -1) : along;
     const yaw: number = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
-    const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      yaw,
-    );
-    const frame: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-      local: IAutoMovieVector3,
-    ): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(facing, local);
+    const facing: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw);
+    function frame(local: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(facing, local);
+    }
 
     // The root, at the feet's level, placed so the pitched body's hips sit
     // at the authored height over the pelvis's place.
@@ -156,13 +161,12 @@ export namespace crabWalk {
       y: height,
       z: entry.root.z,
     };
-    const root: (at: IAutoMovieVector3) => IAutoMovieVector3 = (
-      at: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function root(at: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         { x: at.x, y: height - hip * Math.cos(radians), z: at.z },
         frame({ x: 0, y: 0, z: -hip * Math.sin(radians) }),
       );
+    }
 
     // The four ends' stances: the feet ahead of the hips, the hands behind
     // the shoulders, each a little wider than its girdle.
@@ -220,9 +224,7 @@ export namespace crabWalk {
     const cycles: number = clock.cycles;
     const stride: number = clock.stride;
     const duration: number = clock.duration;
-    const crawl: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    function crawl(seconds: number): IAutoMovieMotionHumanPosture {
       const u: number = clock.progress(seconds);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         pelvis,
@@ -279,7 +281,7 @@ export namespace crabWalk {
         },
         limbs: goals,
       };
-    };
+    }
 
     // The contacts: each end bears between its swings.
     const contacts: IAutoMovieMotionHumanContactWindow[] =

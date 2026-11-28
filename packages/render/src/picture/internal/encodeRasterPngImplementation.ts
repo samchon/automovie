@@ -28,16 +28,10 @@ import { crcPngChunk } from "./crcPngChunk";
  */
 export async function encodeRasterPngImplementation(
   raster: IAutoMovieRasterImage,
-  options?: {
-    /*
-     * Keep the raster's straight alpha as an RGBA PNG; absent or false writes
-     * RGB.
-     */
-    alpha?: boolean;
-  },
+  options?: IEncodeRasterPngImplementationOptions,
 ): Promise<Uint8Array> {
   const { width, height, pixels } = raster;
-  if (!(width > 0) || !(height > 0))
+  if (width <= 0 || height <= 0)
     throw new Error(`A PNG of ${width}x${height} pixels cannot be written`);
   if (pixels.length !== width * height * 4)
     throw new Error("Raster pixels do not match its size");
@@ -109,4 +103,12 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
     crcPngChunk(out.subarray(4, 8 + data.length)),
   );
   return out;
+}
+
+interface IEncodeRasterPngImplementationOptions {
+  /*
+   * Keep the raster's straight alpha as an RGBA PNG; absent or false writes
+   * RGB.
+   */
+  alpha?: boolean;
 }

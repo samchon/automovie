@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -72,7 +75,10 @@ export namespace HumanFitGoals {
   ): number {
     bounds(target);
     const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] = rays(bones, target);
-    return Math.atan2(AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(u, v)), AutoMovieEngineVector3.dot(u, v));
+    return Math.atan2(
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(u, v)),
+      AutoMovieEngineVector3.dot(u, v),
+    );
   }
 
   /*
@@ -83,11 +89,19 @@ export namespace HumanFitGoals {
   export function bounds(
     target: IAutoMovieMotionHumanFitGoals.IAngle,
   ): readonly [number, number] {
-    const degrees: readonly [number, number] =
-      typeof target.degrees === "number"
-        ? [target.degrees, target.degrees]
-        : [target.degrees.minimum, target.degrees.maximum];
-    if (!(degrees[0] > 0 && degrees[0] <= degrees[1] && degrees[1] < 180))
+    const targetDegrees: IAutoMovieMotionHumanFitGoals.Degrees = target.degrees;
+    let degrees: readonly [number, number];
+    switch (targetDegrees.type) {
+      case "exact":
+        degrees = [targetDegrees.value, targetDegrees.value];
+        break;
+      case "range":
+        degrees = [targetDegrees.minimum, targetDegrees.maximum];
+        break;
+      default:
+        throw new Error("An included-angle goal needs exact or ranged degrees");
+    }
+    if (degrees[0] <= 0 || degrees[0] > degrees[1] || degrees[1] >= 180)
       throw new Error(
         "An included-angle goal needs ordered degrees strictly between 0 and 180",
       );
@@ -111,11 +125,14 @@ export namespace HumanFitGoals {
     const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] = rays(bones, target);
     const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, v);
     const length: number = AutoMovieEngineVector3.length(cross);
-    if (!(length > 0))
+    if (length <= 0)
       throw new Error(
         "An included-angle fit needs a noncollinear starting configuration",
       );
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.scale(cross, 1 / length);
+    const n: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      cross,
+      1 / length,
+    );
     const gu: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.cross(u, n),
       1 / AutoMovieEngineVector3.dot(u, u),
@@ -148,7 +165,10 @@ export namespace HumanFitGoals {
           (atLast ??= []),
         );
         return (
-          AutoMovieEngineVector3.dot(gu, AutoMovieEngineVector3.subtract(a, b)) +
+          AutoMovieEngineVector3.dot(
+            gu,
+            AutoMovieEngineVector3.subtract(a, b),
+          ) +
           AutoMovieEngineVector3.dot(gv, AutoMovieEngineVector3.subtract(c, b))
         );
       },
@@ -164,20 +184,27 @@ export namespace HumanFitGoals {
   export function directions(
     target: IAutoMovieMotionHumanFitGoals.ICentre,
   ): IAutoMovieVector3[] {
-    return (target.axes ?? (["x", "y", "z"] as const)).map(
-      (axis: DirectionsAxis): IAutoMovieVector3 => {
-        if (typeof axis === "string") {
-          if (axis === "x") return { x: 1, y: 0, z: 0 };
-          if (axis === "y") return { x: 0, y: 1, z: 0 };
-          if (axis === "z") return { x: 0, y: 0, z: 1 };
-          throw new Error("A centre goal names an unknown world axis");
+    return (target.axes ?? CENTRE_AXES).map(
+      (axis: IAutoMovieMotionHumanFitGoals.Axis): IAutoMovieVector3 => {
+        switch (axis.type) {
+          case "axis":
+            if (axis.axis === "x") return { x: 1, y: 0, z: 0 };
+            if (axis.axis === "y") return { x: 0, y: 1, z: 0 };
+            if (axis.axis === "z") return { x: 0, y: 0, z: 1 };
+            throw new Error("A centre goal names an unknown world axis");
+          case "direction": {
+            const length: number = AutoMovieEngineVector3.length(
+              axis.direction,
+            );
+            if (length === 0)
+              throw new Error(
+                "A centre goal needs nonzero projection directions",
+              );
+            return AutoMovieEngineVector3.scale(axis.direction, 1 / length);
+          }
+          default:
+            throw new Error("A centre goal needs a tagged projection axis");
         }
-        const length: number = AutoMovieEngineVector3.length(axis);
-        if (!(length > 0))
-          throw new Error(
-            "A centre goal needs finite nonzero projection directions",
-          );
-        return AutoMovieEngineVector3.scale(axis, 1 / length);
       },
     );
   }
@@ -229,7 +256,8 @@ export namespace HumanFitGoals {
     directions(target).forEach((axis: IAutoMovieVector3, k: number): void =>
       equal(
         `centre:${k}`,
-        (r: HumanBodyFitRows.IReading): number => AutoMovieEngineVector3.dot(r.centre!, axis),
+        (r: HumanBodyFitRows.IReading): number =>
+          AutoMovieEngineVector3.dot(r.centre!, axis),
         AutoMovieEngineVector3.dot(target.point, axis),
         columns.map(
           (v: IAutoMovieVector3, i: number): number =>
@@ -241,10 +269,11 @@ export namespace HumanFitGoals {
   }
 }
 
-/*
- * The alternatives of `DirectionsAxis`'s site.
- */
-type DirectionsAxis = "x" | "y" | "z" | IAutoMovieVector3;
+const CENTRE_AXES: readonly IAutoMovieMotionHumanFitGoals.Axis[] = [
+  { type: "axis", axis: "x" },
+  { type: "axis", axis: "y" },
+  { type: "axis", axis: "z" },
+];
 
 /*
  * World mean with the original ordered sums in one owned accumulator; no
@@ -266,7 +295,10 @@ function landmark(
         ? bone.worldPosition
         : AutoMovieEngineVector3.add(
             bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point.point),
+            AutoMovieEngineQuaternion.rotateVector(
+              bone.worldRotation,
+              point.point,
+            ),
           );
     sum.x = sum.x + placed.x;
     sum.y = sum.y + placed.y;
@@ -319,7 +351,10 @@ function rays(
     landmark(bones, target.points[2]),
     vertex,
   );
-  if (!(AutoMovieEngineVector3.length(u) > 0 && AutoMovieEngineVector3.length(v) > 0))
+  if (
+    AutoMovieEngineVector3.length(u) <= 0 ||
+    AutoMovieEngineVector3.length(v) <= 0
+  )
     throw new Error("An included angle needs two nonzero rays");
   return [u, v];
 }

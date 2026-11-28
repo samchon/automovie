@@ -1,4 +1,7 @@
-import { AutoMovieEngineSound, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineSound,
+} from "@automovie/engine";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledShotSource,
@@ -19,15 +22,7 @@ const digest: string =
   "sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
 /** Construct the authored identity-oriented emitter placement. */
-const transform: (
-  x: number,
-  y: number,
-  z: number,
-) => {
-  translation: { x: number; y: number; z: number };
-  rotation: { x: number; y: number; z: number; w: number };
-  scale: { x: number; y: number; z: number };
-} = (
+function transform(
   x: number,
   y: number,
   z: number,
@@ -35,11 +30,13 @@ const transform: (
   translation: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number; w: number };
   scale: { x: number; y: number; z: number };
-} => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+} {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /** Where the listener stands, and where the far mass and the lone source are. */
 const LISTENER: { x: number; y: number; z: number } = { x: 0, y: 1, z: 0 };
@@ -65,18 +62,13 @@ const CLOSED: number = 0.5;
 const CUE_END: number = 2;
 
 /** One rank of `count` members on a stated line, as the builder materializes it. */
-const unit: (props: {
+function unit(props: {
   id: string;
   count: number;
   interval: number;
   z: number;
-}) => IAutoMovieCompiledFormation = (props: {
-  id: string;
-  count: number;
-  interval: number;
-  z: number;
-}): IAutoMovieCompiledFormation =>
-  AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+}): IAutoMovieCompiledFormation {
+  return AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
     formation: {
       id: props.id,
       model: `${props.id}-model`,
@@ -94,6 +86,7 @@ const unit: (props: {
       heroOverrides: [],
     },
   });
+}
 
 /**
  * The far mass closes its own intervals to half of themselves.
@@ -128,8 +121,8 @@ const CLOSE_RANKS: IAutoMovieFormationMotion[] = [
  * Declare the original rest, closed, mixed and near event subjects for this
  * planner test.
  */
-const contract: () => IAutoMovieShotContract = (): IAutoMovieShotContract =>
-  shotContractFixture(
+function contract(): IAutoMovieShotContract {
+  return shotContractFixture(
     "spread-shot",
     [
       { id: "rest", subjects: ["crowd"] },
@@ -151,138 +144,136 @@ const contract: () => IAutoMovieShotContract = (): IAutoMovieShotContract =>
       }),
     ),
   );
+}
 
 /**
  * Build the original crowd, lone emitter and spacing-only cue inputs consumed
  * by the planner.
  */
-const compiled: () => IAutoMovieCompiledShotSource =
-  (): IAutoMovieCompiledShotSource =>
-    ({
-      eventSamples: [
-        { id: "rest", time: 0 },
-        { id: "mixed", time: 0 },
-        { id: "closed", time: CUE_END },
-        { id: "near", time: 3 },
+function compiled(): IAutoMovieCompiledShotSource {
+  return {
+    eventSamples: [
+      { id: "rest", time: 0 },
+      { id: "mixed", time: 0 },
+      { id: "closed", time: CUE_END },
+      { id: "near", time: 3 },
+    ],
+    scene: {
+      id: "scene",
+      name: null,
+      nodes: [
+        {
+          id: "lone",
+          model: "lone-model",
+          transform: transform(LONE_X, 0, FAR_Z),
+          motion: null,
+          pose: null,
+        },
       ],
-      scene: {
-        id: "scene",
-        name: null,
-        nodes: [
-          {
-            id: "lone",
-            model: "lone-model",
-            transform: transform(LONE_X, 0, FAR_Z),
-            motion: null,
-            pose: null,
-          },
-        ],
-        cameras: [
-          {
-            id: "camera",
-            transform: transform(LISTENER.x, LISTENER.y, LISTENER.z),
-            fovY: 50,
-            near: 0.1,
-            far: 200,
-            depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-          },
-        ],
-        lights: [],
-      },
-      motions: [],
-      formationMotions: CLOSE_RANKS,
-      formationSlotMotions: [],
-      effectCues: [],
-      shot: {
-        id: "spread-shot",
-        name: null,
-        scene: "scene",
-        duration: 4,
-        camera: "camera",
-        cameraMotion: null,
-        performances: [],
-        objectMotions: [],
-      },
-      models: [],
-      formations: [
-        unit({
-          id: "crowd",
-          count: CROWD_COUNT,
-          interval: CROWD_INTERVAL,
-          z: FAR_Z,
-        }),
-        unit({
-          id: "near-crowd",
-          count: NEAR_COUNT,
-          interval: NEAR_INTERVAL,
-          z: NEAR_Z,
-        }),
+      cameras: [
+        {
+          id: "camera",
+          transform: transform(LISTENER.x, LISTENER.y, LISTENER.z),
+          fovY: 50,
+          near: 0.1,
+          far: 200,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+        },
       ],
-      instanceSets: [],
-      effects: [],
-    }) satisfies IAutoMovieCompiledShotSource;
+      lights: [],
+    },
+    motions: [],
+    formationMotions: CLOSE_RANKS,
+    formationSlotMotions: [],
+    effectCues: [],
+    shot: {
+      id: "spread-shot",
+      name: null,
+      scene: "scene",
+      duration: 4,
+      camera: "camera",
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+    },
+    models: [],
+    formations: [
+      unit({
+        id: "crowd",
+        count: CROWD_COUNT,
+        interval: CROWD_INTERVAL,
+        z: FAR_Z,
+      }),
+      unit({
+        id: "near-crowd",
+        count: NEAR_COUNT,
+        interval: NEAR_INTERVAL,
+        z: NEAR_Z,
+      }),
+    ],
+    instanceSets: [],
+    effects: [],
+  } satisfies IAutoMovieCompiledShotSource;
+}
 
 /** Declare the original spread shot duration and empty auxiliary tracks. */
-const timeline: () => IAutoMovieFilmTimeline = (): IAutoMovieFilmTimeline => ({
-  version: 1,
-  builder: "test",
-  inputFingerprint: digest,
-  sourceDigest: digest,
-  id: "film",
-  fps: 20,
-  totalFrames: 80,
-  segments: [
-    {
-      shot: "spread-shot",
-      sourceInFrame: 0,
-      sourceOutFrame: 80,
-      startFrame: 0,
-      endFrame: 80,
-      headHandleFrames: 0,
-      tailHandleFrames: 0,
-      transitionIn: { kind: "cut" },
-      transitionOut: { kind: "cut" },
-    },
-  ],
-  omissions: [],
-  tracks: { audio: [], captions: [], effects: [] },
-});
+function timeline(): IAutoMovieFilmTimeline {
+  return {
+    version: 1,
+    builder: "test",
+    inputFingerprint: digest,
+    sourceDigest: digest,
+    id: "film",
+    fps: 20,
+    totalFrames: 80,
+    segments: [
+      {
+        shot: "spread-shot",
+        sourceInFrame: 0,
+        sourceOutFrame: 80,
+        startFrame: 0,
+        endFrame: 80,
+        headHandleFrames: 0,
+        tailHandleFrames: 0,
+        transitionIn: { kind: "cut" },
+        transitionOut: { kind: "cut" },
+      },
+    ],
+    omissions: [],
+    tracks: { audio: [], captions: [], effects: [] },
+  };
+}
 
 /**
  * Read the required planned event by its authored id; a missing event fails the
  * owning assertions.
  */
-const eventOf: (
+function eventOf(
   plan: IAutoMovieProductionSoundPlan,
   id: string,
-) => IAutoMovieProductionSoundEvent = (
-  plan: IAutoMovieProductionSoundPlan,
-  id: string,
-): IAutoMovieProductionSoundEvent =>
-  plan.events.find(
+): IAutoMovieProductionSoundEvent {
+  return plan.events.find(
     (event: IAutoMovieProductionSoundEvent): boolean => event.event === id,
   )!;
+}
 
 /**
  * The mean squared distance from the centre of a box to a point drawn uniformly
  * inside it, over its half-extents: one third of its squared half-diagonal.
  */
-const boxVariance: (half: {
-  x: number;
-  y: number;
-  z: number;
-}) => number = (half: { x: number; y: number; z: number }): number =>
-  (half.x * half.x + half.y * half.y + half.z * half.z) / 3;
+function boxVariance(half: { x: number; y: number; z: number }): number {
+  return (half.x * half.x + half.y * half.y + half.z * half.z) / 3;
+}
 
 /** Squared distance between two points. */
-const squaredDistance: (
+function squaredDistance(
   left: { x: number; y: number; z: number },
   right: { x: number; y: number; z: number },
-) => number = (
-  left: { x: number; y: number; z: number },
-  right: { x: number; y: number; z: number },
-): number =>
-  (left.x - right.x) ** 2 + (left.y - right.y) ** 2 + (left.z - right.z) ** 2;
+): number {
+  return (
+    (left.x - right.x) ** 2 + (left.y - right.y) ** 2 + (left.z - right.z) ** 2
+  );
+}
 
 /**
  * The adopted extended-source approximation combines uniform-box variance with

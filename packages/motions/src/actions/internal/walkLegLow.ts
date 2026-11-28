@@ -23,7 +23,7 @@ export function walkLegLow(
   near: number,
 ): [number, number] {
   const narrow: number = (near - far) * NARROWED;
-  if (!(near - far > narrow)) return [far, near];
+  if (near - far <= narrow) return [far, near];
   let a: number = near - GOLDEN * (near - far);
   let b: number = far + GOLDEN * (near - far);
   let atA: number = room(a);

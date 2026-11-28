@@ -12,40 +12,16 @@ import type {
 
 export namespace IAutoMovieRecoveryChartLeafAssembly {
   /**
-   * Combine fitted leaf nets and bind interior intervals to their master
-   * coefficients. Retain original oriented boundary spans for exterior
-   * restrictions. Report unmatched spans and restriction differences, and
-   * retain each chart's distinct normal fans.
+   * Input `charts` of the operation: Combine fitted leaf nets and bind interior
+   * intervals to their master coefficients.
    */
+  export type ICharts = readonly IChartsItem[];
 
-  export type Operation = (
-    charts: readonly {
-      /** Source chart name used to scope generated patch ids. */
-      name: string;
-
-      /** Fitted chart-local coefficients in registered millimetres. */
-      controlsMm: readonly Readonly<AutoMovieVector3Tuple>[];
-
-      /** Leaf patch control nets in their chart's fitted registry. */
-      patches: readonly {
-        /** Identifier addressing a leaf patch within the source chart. */
-        id: string;
-        /** Sixteen local U-fastest Bernstein control ids. */
-        controlIds: readonly number[];
-      }[];
-
-      /**
-       * Declared original exterior curve authority and its oriented restriction
-       * metadata.
-       */
-      boundaries: readonly ReturnType<
-        ReturnType<IAutoMovieRecoveryChartBoundary.Operation>["get"]
-      >[];
-
-      /** Fitted leaf layout with interior master edges and local range bindings. */
-      leafLayout: ReturnType<IAutoMovieRecoveryChartLeafFit.Operation>["leafLayout"];
-    }[],
-  ) => {
+  /**
+   * Result of the operation: Combine fitted leaf nets and bind interior
+   * intervals to their master coefficients.
+   */
+  export interface IResult {
     /** Combined registered millimetre control positions. */
     controlsMm: Readonly<AutoMovieVector3Tuple>[];
 
@@ -73,5 +49,34 @@ export namespace IAutoMovieRecoveryChartLeafAssembly {
 
     /** Number of boundary spans without a retained matching partner. */
     unmatchedBoundarySpans: number;
-  };
+  }
+
+  /** One element of `patches` of one element of `ICharts`. */
+  export interface IChartsItemPatch {
+    /** Identifier addressing a leaf patch within the source chart. */
+    id: string;
+    /** Sixteen local U-fastest Bernstein control ids. */
+    controlIds: readonly number[];
+  }
+
+  /** One element of `ICharts`. */
+  export interface IChartsItem {
+    /** Source chart name used to scope generated patch ids. */
+    name: string;
+
+    /** Fitted chart-local coefficients in registered millimetres. */
+    controlsMm: readonly Readonly<AutoMovieVector3Tuple>[];
+
+    /** Leaf patch control nets in their chart's fitted registry. */
+    patches: readonly IChartsItemPatch[];
+
+    /**
+     * Declared original exterior curve authority and its oriented restriction
+     * metadata.
+     */
+    boundaries: readonly IAutoMovieRecoveryChartBoundary.IFittedBoundary[];
+
+    /** Fitted leaf layout with interior master edges and local range bindings. */
+    leafLayout: IAutoMovieRecoveryChartLeafFit.Result["leafLayout"];
+  }
 }

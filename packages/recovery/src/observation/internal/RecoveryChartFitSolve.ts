@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartBoxSolve,
+  IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
   IAutoMovieRecoveryChartFitSolve,
   IAutoMovieRecoveryChartFitSystem,
@@ -13,24 +14,23 @@ import { RecoveryChartBoxSolve as S } from "./RecoveryChartBoxSolve";
  * registry.
  */
 export function RecoveryChartFitSolve(
-  input: Parameters<IAutoMovieRecoveryChartFitSolve.Operation>[0],
-  prepared: Parameters<IAutoMovieRecoveryChartFitSolve.Operation>[1],
-  system: Parameters<IAutoMovieRecoveryChartFitSolve.Operation>[2],
-): ReturnType<IAutoMovieRecoveryChartFitSolve.Operation> {
+  input: IAutoMovieRecoveryChartFit.Input,
+  prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
+  system: IAutoMovieRecoveryChartFitSystem.IResult,
+): IAutoMovieRecoveryChartFitSolve.IResult {
   const {
-    finite,
     lower,
     upper,
     origin,
     scale,
     slots,
     reduced,
-  }: ReturnType<IAutoMovieRecoveryChartFitPrepare.Operation> = prepared;
+  }: IAutoMovieRecoveryChartFitPrepare.IResult = prepared;
   const {
     hessian,
     rhs,
     diagnostics,
-  }: ReturnType<IAutoMovieRecoveryChartFitSystem.Operation> = system;
+  }: IAutoMovieRecoveryChartFitSystem.IResult = system;
   const lo: [number, number, number] = [
     (lower[0] - origin[0]!) / scale,
     (lower[1] - origin[1]!) / scale,
@@ -45,9 +45,9 @@ export function RecoveryChartFitSolve(
     ? reduced.independent.flatMap((id: number): number[] => {
         const point: Readonly<AutoMovieVector3Tuple> | undefined =
           input.initialControlsMm![id];
-        if (!point || !finite(point))
+        if (!point)
           throw new Error(
-            "Prolonged initialization must address every independent coefficient finitely",
+            "Prolonged initialization must address every independent coefficient",
           );
         return point.map(
           (value: number, k: number): number => (value - origin[k]!) / scale,
@@ -65,8 +65,8 @@ export function RecoveryChartFitSolve(
         reduced.expressions[id]!;
       const point: Readonly<AutoMovieVector3Tuple> | undefined =
         input.initialControlsMm[id];
-      if (!point || !finite(point))
-        throw new Error("Every prolonged coefficient must be finite");
+      if (!point)
+        throw new Error("Every prolonged coefficient must be present");
       const reconstructed: number[] = expression.constant.map(
         (value: number, k: number): number =>
           value +
@@ -93,7 +93,7 @@ export function RecoveryChartFitSolve(
         "Prolonged field is incompatible with the new coefficient relations at the declared tolerance",
       );
   }
-  const solved: ReturnType<IAutoMovieRecoveryChartBoxSolve.Operation> = S({
+  const solved: IAutoMovieRecoveryChartBoxSolve.IResult = S({
     hessian: hessian.map((row: Map<number, number>): [number, number][] => [
       ...row,
     ]),
@@ -107,13 +107,13 @@ export function RecoveryChartFitSolve(
   const x: Float64Array = solved.values,
     iterations: number = solved.iterations,
     projectedGradient: number = solved.projectedGradient;
-  const solveAxis = (id: number, k: 0 | 1 | 2): number =>
-    reduced.expressions[id]!.terms.reduce(
+  function solveAxis(id: number, k: 0 | 1 | 2): number {
+    return reduced.expressions[id]!.terms.reduce(
       (sum: number, term: { id: number; weight: number }): number =>
-        sum +
-        term.weight * (origin[k]! + scale * x[3 * slots[term.id]! + k]!),
+        sum + term.weight * (origin[k]! + scale * x[3 * slots[term.id]! + k]!),
       reduced.expressions[id]!.constant[k]!,
     );
+  }
   const controls: Readonly<AutoMovieVector3Tuple>[] = input.controls.map(
     (
       p: Readonly<AutoMovieVector3Tuple> | null,
@@ -123,10 +123,6 @@ export function RecoveryChartFitSolve(
         ? [solveAxis(id, 0), solveAxis(id, 1), solveAxis(id, 2)]
         : [p[0], p[1], p[2]],
   );
-  if (
-    controls.some((p: Readonly<AutoMovieVector3Tuple>): boolean => !finite(p))
-  )
-    throw new Error("The fitted coefficient registry became nonfinite");
   const dependentEnclosureViolationMm: number = controls.reduce(
     (maximum: number, point: Readonly<AutoMovieVector3Tuple>): number =>
       Math.max(
@@ -139,7 +135,7 @@ export function RecoveryChartFitSolve(
   );
   if (dependentEnclosureViolationMm > 0)
     diagnostics.push(
-      "Affine dependent controls exceed the declared enclosure; finite coefficients are retained without clipping",
+      "Affine dependent controls exceed the declared enclosure; coefficients are retained without clipping",
     );
 
   return {

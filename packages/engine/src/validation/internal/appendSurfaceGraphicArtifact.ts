@@ -10,7 +10,7 @@ import { validateColor } from "./validateColor";
  * Append the findings of one surface graphic at `path`: its emission, its
  * background and every layer with its face-fraction box.
  *
- * An emissive luminance must be finite and nonnegative; a background is `null`
+ * An emissive luminance must be nonnegative; a background is `null`
  * or a valid linear colour. A layer box needs finite `x` and `y` of at least
  * zero, positive `width` and `height`, and `x + width` and `y + height` of at
  * most one, so every layer stays on its face. A `rect` needs a valid colour; a
@@ -24,22 +24,7 @@ export function appendSurfaceGraphicArtifact(
   graphic: IAutoMovieSurfaceGraphic,
   path: string,
   collector: IAutoMovieViolationCollector,
-  context: {
-    /*
-     * Ids of the shot's font sources; absent, the font id is not resolved.
-     */
-    fonts?: ReadonlySet<string>;
-
-    /*
-     * Ids of the scene's cameras; absent, the feed camera is not resolved.
-     */
-    cameras?: ReadonlySet<string>;
-
-    /*
-     * The shot's own camera, which no feed may show.
-     */
-    camera?: string;
-  } = {},
+  context: IAppendSurfaceGraphicArtifactContext = {},
 ): void {
   if (graphic.emission.kind === "emissive")
     collector.range(
@@ -162,7 +147,7 @@ function appendBox(
 function appendFeedLayer(
   layer: IAutoMovieSurfaceGraphicLayer.IFeed,
   path: string,
-  context: { cameras?: ReadonlySet<string>; camera?: string },
+  context: IAppendFeedLayerContext,
   collector: IAutoMovieViolationCollector,
 ): void {
   if (context.cameras !== undefined && !context.cameras.has(layer.camera))
@@ -186,4 +171,26 @@ function appendFeedLayer(
       "feed pixels must be an integer from 1 to 2048",
       layer.pixels,
     );
+}
+
+interface IAppendSurfaceGraphicArtifactContext {
+  /*
+   * Ids of the shot's font sources; absent, the font id is not resolved.
+   */
+  fonts?: ReadonlySet<string>;
+
+  /*
+   * Ids of the scene's cameras; absent, the feed camera is not resolved.
+   */
+  cameras?: ReadonlySet<string>;
+
+  /*
+   * The shot's own camera, which no feed may show.
+   */
+  camera?: string;
+}
+
+interface IAppendFeedLayerContext {
+  cameras?: ReadonlySet<string>;
+  camera?: string;
 }

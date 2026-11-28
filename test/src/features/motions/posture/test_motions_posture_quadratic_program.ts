@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import {
-  HumanQuadraticProgram
-} from "../../../../../packages/motions/src/posture/internal/HumanQuadraticProgram";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanQuadraticProgram } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticProgram";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -35,10 +33,11 @@ const AGREEMENT: number = 1e-3;
  * @evidence contracts/development/testing.md#independent-expectations Stationarity gives (1, 2) and value −9 before constraints. Projection gives (1, 1) for the hard row and the soft optimum x = 0.5 with value 0.375.
  */
 export function test_motions_posture_quadratic_program(): void {
-  const band = (
+  function band(
     diagonal: readonly number[],
-  ): IAutoMovieMotionHumanQuadraticProgram.IProblem["p"] =>
-    diagonal.map((d: number): Float64Array => Float64Array.from([d, 0]));
+  ): IAutoMovieMotionHumanQuadraticProgram.IProblem["p"] {
+    return diagonal.map((d: number): Float64Array => Float64Array.from([d, 0]));
+  }
   const free: IAutoMovieMotionHumanQuadraticProgram.IRow = {
     index: [0, 1],
     coef: [1, 1],

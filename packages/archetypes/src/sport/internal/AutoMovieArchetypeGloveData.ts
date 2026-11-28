@@ -1,8 +1,5 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace AutoMovieArchetypeGloveData {
   /*
@@ -14,10 +11,11 @@ export namespace AutoMovieArchetypeGloveData {
   /*
    * A band in metres at a rule's limit.
    */
-  export const m = (
+  export function m(
     minimum: number,
     maximum: number,
     source: string,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.metres(minimum, maximum, source);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.metres(minimum, maximum, source);
+  }
 }

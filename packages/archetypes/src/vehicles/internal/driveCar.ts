@@ -1,12 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
 import { CarSteering } from "./CarSteering";
 import { CourseWheelTravel } from "./CourseWheelTravel";
@@ -74,12 +72,12 @@ export function driveCar(
   const offsets: readonly number[] = wheelIds.map(
     (id): number => car.affordance(id).frame.translation.x,
   );
-  const distances = (
+  function distances(
     curvature: number,
     horizontal: number,
     vertical: number,
     reverse: boolean,
-  ): number[] => {
+  ): number[] {
     const turn: number = reverse ? -curvature : curvature;
     const half: number = (wheelbase / 2) * turn;
     const rear: number = Math.sqrt((1 - half) * (1 + half));
@@ -89,16 +87,18 @@ export function driveCar(
         (i < 2 ? Math.hypot(adjacent, 2 * half) : adjacent) * horizontal;
       return Math.hypot(along, vertical) * (reverse ? -1 : 1);
     });
-  };
+  }
   const travel: CourseWheelTravel.Reader =
     plan.course.kind === "timed"
       ? CourseWheelTravel.timed(
           { ...plan, course: plan.course },
           (state: AutoMovieArchetypeCourse.IState): number[] => {
-            const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-              state.placement.rotation,
-              { x: 0, y: 0, z: 1 },
-            );
+            const forward: IAutoMovieVector3 =
+              AutoMovieEngineQuaternion.rotateVector(state.placement.rotation, {
+                x: 0,
+                y: 0,
+                z: 1,
+              });
             return distances(
               state.curvature,
               state.speed * Math.hypot(forward.x, forward.z),
@@ -125,10 +125,10 @@ export function driveCar(
   /*
    * A signed material distance in the knob's travel range.
    */
-  const spin = (distance: number): number => {
+  function spin(distance: number): number {
     const angle: number = (distance / (Math.PI * diameter)) * 360;
     return ((angle % 360) + 360) % 360;
-  };
+  }
   return AutoMovieArchetypeRide.articulated(
     car,
     plan,

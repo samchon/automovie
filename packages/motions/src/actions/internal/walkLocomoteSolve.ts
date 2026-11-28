@@ -173,7 +173,7 @@ export namespace walkLocomoteSolve {
         hips,
         resolution,
       );
-      const reach = (side: AutoMovieHumanSide): walkFoot.IEnd => {
+      function reach(side: AutoMovieHumanSide): walkFoot.IEnd {
         const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
           feet[side].swing;
         if (!legs.includes(side))
@@ -194,7 +194,7 @@ export namespace walkLocomoteSolve {
           gait.swing > 1 ? leaving(leavings, side, swing.off) : undefined,
           Math.max(0, lifts.get(`${side}:${swing.off}`)?.(swing.u)[0] ?? 0),
         );
-      };
+      }
       return {
         feet,
         hips,

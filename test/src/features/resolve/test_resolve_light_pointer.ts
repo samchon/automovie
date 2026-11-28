@@ -1,21 +1,28 @@
-import { AutoMovieEngineLightChannelProperties, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineLightChannelProperties,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type { IAutoMovieLightPointer } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /** `parse` reduced to a comparable shape: `"<light>|<property>"` or `null`. */
-const parsed: (pointer: string) => string | null = (
-  pointer: string,
-): string | null => {
-  const target: IAutoMovieLightPointer | null = AutoMovieEngineResolve.parseLightPointer(pointer);
+function parsed(pointer: string): string | null {
+  const target: IAutoMovieLightPointer | null =
+    AutoMovieEngineResolve.parseLightPointer(pointer);
   return target === null ? null : `${target.light}|${target.property}`;
-};
+}
 
 /**
  * Light channels address a stable id and property through /lights/id/property.
  *
- * The literal expected property list pins the admitted vocabulary, and parser/formatter assertions pin id escaping and address shape. This test does not resolve an id against scene lights or prove that every admitted property is applied.
+ * The literal expected property list pins the admitted vocabulary, and
+ * parser/formatter assertions pin id escaping and address shape. This test does
+ * not resolve an id against scene lights or prove that every admitted property
+ * is applied.
  *
- * RFC6901 escaping decodes ~1 to slash before decoding ~0 to tilde. Literal escaped-id expectations accompany formatter/parser round trips; general JSON Pointer target evaluation is outside this test.
+ * RFC6901 escaping decodes ~1 to slash before decoding ~0 to tilde. Literal
+ * escaped-id expectations accompany formatter/parser round trips; general JSON
+ * Pointer target evaluation is outside this test.
  *
  * Scenarios:
  *

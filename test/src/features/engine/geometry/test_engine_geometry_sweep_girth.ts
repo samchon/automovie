@@ -33,7 +33,7 @@ import { sweepRowPerimeter } from "../../internal/sweepRowPerimeter";
  */
 export function test_engine_geometry_sweep_girth(): void {
   const held: number = 0.0005;
-  const section = (sweep: IAutoMovieSweepSurface, u: number): number => {
+  function section(sweep: IAutoMovieSweepSurface, u: number): number {
     let length: number = 0;
     for (let k: number = 0; k < 4096; ++k) {
       const a: IAutoMovieVector3 = sweep.point(u, k / 4096);
@@ -41,7 +41,7 @@ export function test_engine_geometry_sweep_girth(): void {
       length += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
     }
     return length;
-  };
+  }
   const tiers: AutoMovieSurfaceTier[] = ["lowest", "low", "medium"];
   for (const exponent of [2, 4]) {
     const sweep: IAutoMovieSweepSurface = AutoMovieEngineSweep.compileSweep(

@@ -3,16 +3,16 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../internal/nclose";
 
-const close: (a: number[], b: number[], eps?: number) => boolean = (
-  a: number[],
-  b: number[],
-  eps: number = 1e-6,
-): boolean =>
-  a.length === b.length &&
-  a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps));
+function close(a: number[], b: number[], eps: number = 1e-6): boolean {
+  return (
+    a.length === b.length &&
+    a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps))
+  );
+}
 
 /**
- * Column-major matrix algebra supplies identity, TRS composition and ordered matrix multiplication.
+ * Column-major matrix algebra supplies identity, TRS composition and ordered
+ * matrix multiplication.
  *
  * Scenarios:
  *
@@ -35,7 +35,10 @@ export function test_resolve_matrix4(): void {
   // 1. identity
   TestValidator.predicate(
     "identity matrix",
-    close(AutoMovieEngineMatrix4.identity(), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+    close(
+      AutoMovieEngineMatrix4.identity(),
+      [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    ),
   );
 
   // 2. compose translation + scale, identity rotation
@@ -64,7 +67,10 @@ export function test_resolve_matrix4(): void {
   // 4. identity is the multiplicative unit
   TestValidator.predicate(
     "identity · M = M",
-    close(AutoMovieEngineMatrix4.multiply(AutoMovieEngineMatrix4.identity(), ts), ts),
+    close(
+      AutoMovieEngineMatrix4.multiply(AutoMovieEngineMatrix4.identity(), ts),
+      ts,
+    ),
   );
 
   // 5. T · S product: translate after scale

@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { mergeGeometries } from "#three-addon/utils/BufferGeometryUtils";
+import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieInstancedGeometry } from "../IAutoMovieInstancedGeometry";
@@ -14,13 +14,10 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * the untransferred merged geometry and preserves all causes.
  */
 
-export const flattenRigidParts: (
+export function flattenRigidParts(
   parts: readonly THREE.Mesh[],
   owner: string,
-) => IAutoMovieInstancedGeometry = (
-  parts: readonly THREE.Mesh[],
-  owner: string,
-): IAutoMovieInstancedGeometry => {
+): IAutoMovieInstancedGeometry {
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
   let merged: THREE.BufferGeometry | undefined;
@@ -164,4 +161,4 @@ export const flattenRigidParts: (
     throw error;
   }
   return { geometry: merged!, materials };
-};
+}

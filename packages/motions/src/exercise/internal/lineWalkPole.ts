@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -50,9 +53,7 @@ export function lineWalkPole(
     limbs: (
       frame: IAutoMovieMotionHumanFrame,
     ): IAutoMovieMotionHumanPosture["limbs"] => {
-      const goal: (side: AutoMovieHumanSide) => IAutoMovieHumanLimbGoal = (
-        side: AutoMovieHumanSide,
-      ): IAutoMovieHumanLimbGoal => {
+      function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
         const point: IAutoMovieVector3 = HumanFrame.point(
           frame,
           grips[side].point,
@@ -74,7 +75,7 @@ export function lineWalkPole(
             ),
           ),
         });
-      };
+      }
       return { leftArm: goal("left"), rightArm: goal("right") };
     },
   };
@@ -130,7 +131,10 @@ function local(
     });
   const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     placed.position,
-    AutoMovieEngineQuaternion.rotateVector(placed.rotation, found.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      placed.rotation,
+      found.frame.translation,
+    ),
   );
   return { point: HumanFrame.local(start, world) };
 }

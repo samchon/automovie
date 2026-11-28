@@ -22,6 +22,7 @@ export * from "./AutoMovieArchetypePuttingGreen";
 export * from "./AutoMovieArchetypeRaceRail";
 export * from "./AutoMovieArchetypeRacket";
 export * from "./AutoMovieArchetypeRelayBaton";
+export * from "./AutoMovieArchetypeRunnerSled";
 export * from "./AutoMovieArchetypeShot";
 export * from "./AutoMovieArchetypeShuttlecock";
 export * from "./AutoMovieArchetypeSkateboard";

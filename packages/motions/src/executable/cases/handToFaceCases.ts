@@ -1,15 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanHandToFaceRows,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { handToFace } from "../../daily/internal/handToFace";
@@ -59,13 +60,15 @@ export function handToFaceCases(
     ) as IAutoMovieMotionHumanHandToFaceRows.Task[]) {
       const row: IAutoMovieMotionHumanHandToFaceRows.IRow =
         handToFace.ROWS[task];
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
         performance = perform(
           body,
-          AutoMovieMotionHumanChain.subject("a").act("handToFace", { kind: task }),
+          AutoMovieMotionHumanChain.subject("a").act("handToFace", {
+            kind: task,
+          }),
         );
       } catch (error) {
         out.push(FamilyCaseKit.refused(`hand-face-${task}${suffix}`, error));
@@ -188,7 +191,9 @@ export function handToFaceCases(
             "right",
             row.effector,
           );
-        const distance: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(sheet, eyes));
+        const distance: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(sheet, eyes),
+        );
         verdicts.push({
           name: "sheet 17.5 to 58 cm from the eyes at atSheet",
           passed: distance >= 0.175 && distance <= 0.58,
@@ -230,8 +235,8 @@ export function handToFaceCases(
  */
 function perform(
   body: IAutoMovieMotionHumanBody,
-  chain: IAutoMovieMotionHumanChain,
-): IAutoMovieMotionHumanPerformance {
+  chain: AutoMovieMotionHumanChain,
+): AutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "hand-face",
     performers: [

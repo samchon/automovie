@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineModel } from "../../model/AutoMovieEngineModel";
+import { AutoMovieEngineMeshCrossingQuery } from "../AutoMovieEngineMeshCrossingQuery";
 import { createMeshWindingQuery } from "./createMeshWindingQuery";
 import { measureMeshGap } from "./measureMeshGap";
-import { AutoMovieEngineMeshCrossingQuery } from "../AutoMovieEngineMeshCrossingQuery";
 import { placeModelPartMesh } from "./placeModelPartMesh";
 import { realizeGeometry } from "./realizeGeometry";
 import { triangleIndicesOf } from "./triangleIndicesOf";
@@ -41,25 +41,22 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * A gap below the contact distance keeps two faces from being coplanar, which
  * the strict crossing test may otherwise count as a coplanar crossing where the
  * faces are triangulated along different diagonals. The model is only read.
- * Throws on a missing, negative or non-finite contact distance, on a part whose
- * index buffer is malformed, whose positions are not finite or that has no
+ * Throws on a missing or negative contact distance, on a part whose
+ * index buffer is malformed or that has no
  * triangle, naming the part, and passes on the realization's and the crossing
  * measure's own refusals.
  * Parameter model: A built model, whatever composed it.
  * Parameter options: The contact distance in metres.
  * Returns: One record per unordered part pair, in model part order.
  */
-export const measureModelContacts: (
+export function measureModelContacts(
   model: IAutoMovieModel,
   options: IAutoMovieMeasureModelContacts.IOptions,
-) => IAutoMovieModelContact[] = (
-  model: IAutoMovieModel,
-  options: IAutoMovieMeasureModelContacts.IOptions,
-): IAutoMovieModelContact[] => {
+): IAutoMovieModelContact[] {
   const contact: number = options.contact;
   if (contact < 0)
     throw new Error(
-      "Model contacts need a finite, nonnegative contact distance in metres.",
+      "Model contacts need a nonnegative contact distance in metres.",
     );
   const matrices: Map<IAutoMovieModelPart, number[] | null> =
     AutoMovieEngineModel.partMatrices(model);
@@ -114,7 +111,7 @@ export const measureModelContacts: (
       });
     }
   return contacts;
-};
+}
 
 /*
  * One part in the model frame with what every pair reads of it: its box, its
@@ -170,17 +167,13 @@ interface IPlacedPart {
 }
 
 /*
- * Survey one placed part, refusing it, by name, when it has no finite triangle.
+ * Survey one placed part, refusing it, by name, when it has no triangle.
  */
-const surveyed: (
+function surveyed(
   id: string,
   label: string,
   mesh: IAutoMovieMesh,
-) => IPlacedPart = (
-  id: string,
-  label: string,
-  mesh: IAutoMovieMesh,
-): IPlacedPart => {
+): IPlacedPart {
   const indices: number[] = triangleIndicesOf(mesh, label);
   if (indices.length === 0) throw new Error(`${label} has no triangle`);
   const p: number[] = mesh.positions;
@@ -232,7 +225,7 @@ const surveyed: (
     surface: measureMeshGap.surface(mesh, label),
     winding: query,
   };
-};
+}
 
 /*
  * The share of `part`'s area whose triangle centroids `other` holds inside, in
@@ -248,10 +241,7 @@ const surveyed: (
  * be inside, which is the answer the query would give; the bound decides a
  * whole pair at once when it holds for the two boxes.
  */
-const share: (part: IPlacedPart, other: IPlacedPart) => number = (
-  part: IPlacedPart,
-  other: IPlacedPart,
-): number => {
+function share(part: IPlacedPart, other: IPlacedPart): number {
   if (part.area === 0) return 0;
 
   // A winding number of 0.5 needs D^2 < A / (2 pi): beyond, no point is inside.
@@ -263,23 +253,18 @@ const share: (part: IPlacedPart, other: IPlacedPart) => number = (
     if (other.winding(centroid).inside) inside += part.areas[triangle]!;
   });
   return inside / part.area;
-};
+}
 
 /*
  * The squared distance between two boxes given by their least and greatest
  * corners.
  */
-const boxGap2: (
+function boxGap2(
   low: readonly number[],
   high: readonly number[],
   otherLow: readonly number[],
   otherHigh: readonly number[],
-) => number = (
-  low: readonly number[],
-  high: readonly number[],
-  otherLow: readonly number[],
-  otherHigh: readonly number[],
-): number => {
+): number {
   let total: number = 0;
   for (let axis: number = 0; axis < 3; ++axis) {
     const apart: number = Math.max(
@@ -290,4 +275,4 @@ const boxGap2: (
     total += apart * apart;
   }
   return total;
-};
+}

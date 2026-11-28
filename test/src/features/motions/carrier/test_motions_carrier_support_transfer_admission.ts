@@ -1,21 +1,16 @@
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  supportTransfer
-} from "../../../../../packages/motions/src/carrier/internal/supportTransfer";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { supportTransfer } from "../../../../../packages/motions/src/carrier/internal/supportTransfer";
+
 /**
- * Check the duration and distinct-support requirements of a two-step
- * transfer.
+ * Check the duration and distinct-support requirements of a two-step transfer.
  *
  * Scenarios:
  *
- * 1. Admit 1.2 and 3 s between different props that each name the surface
- *    `deck` .
- * 2. At 1.199 and 3.001 s refuse on `seconds` . At 2 s refuse on `to` when
- *    two surface names belong to the same prop.
+ * 1. Admit 1.2 and 3 s between different props that each name the surface `deck` .
+ * 2. At 1.199 and 3.001 s refuse on `seconds` . At 2 s refuse on `to` when two
+ *    surface names belong to the same prop.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify inclusive durations, refusals and the support identity rule.
  * @evidence contracts/development/testing.md#behavioral-verification The fixture tests inclusive timing and verifies that duration is checked before same-prop identity.
@@ -32,10 +27,10 @@ export function test_motions_carrier_support_transfer_admission(): void {
   };
   supportTransfer.admit({ from, to, seconds: 1.2 });
   supportTransfer.admit({ from, to, seconds: 3, docking: "co-moving" });
-  const axis = (
+  function axis(
     seconds: number,
     destination: supportTransfer.IAdmission["to"],
-  ): string | undefined => {
+  ): string | undefined {
     try {
       supportTransfer.admit({ from, to: destination, seconds });
     } catch (error: unknown) {
@@ -43,7 +38,7 @@ export function test_motions_carrier_support_transfer_admission(): void {
       return error.axis;
     }
     return undefined;
-  };
+  }
   TestValidator.equals(
     "guards in the authored order",
     [

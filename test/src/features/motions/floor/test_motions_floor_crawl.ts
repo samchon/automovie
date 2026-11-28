@@ -6,17 +6,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  crawlCourse
-} from "../../../../../packages/motions/src/floor/internal/crawlCourse";
-import {
-  crawlDownTiming
-} from "../../../../../packages/motions/src/floor/internal/crawlDownTiming";
-import {
-  crawlUnder
-} from "../../../../../packages/motions/src/floor/internal/crawlUnder";
 import { TestValidator } from "@nestia/e2e";
 
+import { crawlCourse } from "../../../../../packages/motions/src/floor/internal/crawlCourse";
+import { crawlDownTiming } from "../../../../../packages/motions/src/floor/internal/crawlDownTiming";
+import { crawlUnder } from "../../../../../packages/motions/src/floor/internal/crawlUnder";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -126,16 +120,16 @@ namespace part_crawl_down_timing {
    */
   export async function verify(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const at: (x: number) => IAutoMovieMotionHumanPosture = (
-      x: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      root: { x, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    });
+    function at(x: number): IAutoMovieMotionHumanPosture {
+      return {
+        root: { x, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      };
+    }
     const times: number[] = crawlDownTiming(
       body,
       [at(0), at(0.1), at(0.3)],
@@ -197,8 +191,8 @@ namespace part_crawl_under {
  *
  * Scenarios:
  *
- * 1. Follow 0.3 m hand strides through holds, swing midpoints, a quarter
- *    swing, touchdown and the terminal plant. The knee midpoint rises 0.02 m.
+ * 1. Follow 0.3 m hand strides through holds, swing midpoints, a quarter swing,
+ *    touchdown and the terminal plant. The knee midpoint rises 0.02 m.
  * 2. With lowering keys at x = 0, 0.1 and 0.3 m, report 0, 0.8 and 2.4 s.
  * 3. Set mirrored palms at floor height, x = +/-0.17 m and z = 0.09 m.
  *

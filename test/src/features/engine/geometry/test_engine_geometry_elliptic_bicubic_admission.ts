@@ -8,9 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Elliptic generation publishes finite metre coefficients at the exact
- * stations. Model atlas admission preserves independent finite patches when a
- * declared coefficient, ordinal or canonical interval is malformed.
+ * Elliptic generation publishes representable metre coefficients at the exact
+ * stations. Model atlas admission preserves independent patches when a
+ * coefficient overflows millimetres or an ordinal or canonical interval is out
+ * of range.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies exact station interpolation, the distinct producer and model limits, and the scope of recoverable atlas omissions.
  * @evidence contracts/development/testing.md#behavioral-verification Generates an ellipse from direct metre profiles and checks its rows and errors. Runs structural admission and realization on paired patch occurrences, corrupting one coefficient, control address or boundary record at a time.
@@ -34,19 +35,21 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
     maxVertices: 1,
   };
   const generated = engine.createEllipticLoftAtlas(loft);
-  const rows = (result: IAutoMovieCreateEllipticLoftAtlas.IResult): number[] =>
-    [0, 12, 24, 36].map((index) => result.geometry.controls[index]!.y);
+  function rows(result: IAutoMovieCreateEllipticLoftAtlas.IResult): number[] {
+    return [0, 12, 24, 36].map((index) => result.geometry.controls[index]!.y);
+  }
   TestValidator.equals("basic stations", rows(generated), [0, 1 / 3, 2 / 3, 1]);
   TestValidator.equals(
     "producer-only budget and unit radius",
     [generated.geometry.maxVertices, generated.arcDeviationBound],
     [1, 0.000273],
   );
-  const generateBetween = (lowerY: number, upperY: number) =>
-    engine.createEllipticLoftAtlas({
+  function generateBetween(lowerY: number, upperY: number) {
+    return engine.createEllipticLoftAtlas({
       ...loft,
       loft: { spans: [{ ...span, interval: { lowerY, upperY } }] },
     });
+  }
   const large: number = 1e308;
   const [first, left, right, last] = rows(generateBetween(-large, large));
   TestValidator.equals(
@@ -82,10 +85,9 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
     tiny,
   );
   for (const override of [
-    { tolerance: Infinity },
-    { tolerance: NaN },
-    { maxCells: 0.5 },
-    { maxVertices: NaN },
+    { tolerance: 0 },
+    { maxCells: 0 },
+    { maxVertices: 0 },
   ])
     TestValidator.predicate(
       "producer policy refusal",
@@ -95,12 +97,8 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
       ),
     );
   const invalidSpans: [typeof span, string][] = [
-    [
-      { ...span, interval: { lowerY: 0, upperY: Infinity } },
-      "finite, increasing",
-    ],
-    [{ ...span, centreX: [0, NaN, 0, 0] }, "centres need finite"],
-    [{ ...span, radiusX: [1, Infinity, 1, 1] }, "positive finite"],
+    [{ ...span, interval: { lowerY: 1, upperY: 0 } }, "must be increasing"],
+    [{ ...span, radiusX: [1, 0, 1, 1] }, "need positive controls"],
     [
       {
         ...span,
@@ -154,22 +152,16 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
     [false, 3],
   );
   for (const override of [
-    { tolerance: Infinity },
+    { tolerance: 0 },
     { tolerance: 1e307 },
-    { maxCells: NaN },
-    { maxCells: 1.5 },
-    { maxVertices: 3.5 },
+    { maxCells: 0 },
     { maxVertices: 2 },
-    {
-      cellBudgetPolicy:
-        "unknown" as IAutoMovieBicubicAtlasGeometry["cellBudgetPolicy"],
-    },
   ])
     TestValidator.predicate(
       "model global policy refusal",
       throwsError(
         () => engine.admitBicubicAtlas({ ...atlas, ...override }),
-        "safe cell and vertex budgets",
+        "cell and vertex budgets",
       ),
     );
 
@@ -191,13 +183,6 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
     [
       {
         ...atlas,
-        controls: [{ x: NaN, y: 0, z: 0 }, ...atlas.controls.slice(1)],
-      },
-      "controls[0]",
-    ],
-    [
-      {
-        ...atlas,
         controls: [{ x: 1e307, y: 0, z: 0 }, ...atlas.controls.slice(1)],
       },
       "controls[0]",
@@ -206,7 +191,7 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
       {
         ...atlas,
         patches: [
-          { id: "first", controlIds: [0.5, ...ids.slice(1)] },
+          { id: "first", controlIds: [32, ...ids.slice(1)] },
           atlas.patches[1]!,
         ],
       },
@@ -215,14 +200,14 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
     [
       {
         ...bound,
-        boundaryAuthorities: [{ id: "edge", controlIds: [0.5, 1, 2, 3] }],
+        boundaryAuthorities: [{ id: "edge", controlIds: [32, 1, 2, 3] }],
       },
       "invalid canonical boundary authority",
     ],
     [
       {
         ...bound,
-        boundaryBindings: [{ ...bound.boundaryBindings![0]!, start: NaN }],
+        boundaryBindings: [{ ...bound.boundaryBindings![0]!, start: 2 }],
       },
       "invalid canonical boundary binding first:0",
     ],
@@ -252,7 +237,7 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
   const untrustedFit = engine.admitBicubicAtlas({
     ...atlas,
     sourceFit: {
-      maximumResidual: Infinity,
+      maximumResidual: -1,
       qualified: true,
       diagnostics: [],
       unqualifiedPatches: [],
@@ -264,20 +249,9 @@ export function test_engine_geometry_elliptic_bicubic_admission(): void {
     [0, 1],
   );
   TestValidator.predicate(
-    "nonfinite fit residual diagnostic",
+    "negative fit residual diagnostic",
     untrustedFit.diagnostics.some((message) =>
       message.includes("Malformed source-fit"),
-    ),
-  );
-  TestValidator.predicate(
-    "empty model rejects malformed retention policy",
-    throwsError(
-      () =>
-        engine.realizeBicubicAtlas64(
-          { ...atlas, patches: [] },
-          { retainPatchCoefficients: "yes" as unknown as boolean },
-        ),
-      "retention flags must be boolean",
     ),
   );
 }

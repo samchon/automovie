@@ -1,5 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Where a held prop is: the frame a hand holds it in, and a prop held in both
@@ -37,20 +49,18 @@ export namespace HumanPropHold {
    * Returns: The prop's world frame.
    */
   export function fit(a: IHand, b: IHand): IAutoMovieRigidTransform {
-    const turn: (h: IHand) => IAutoMovieQuaternion = (
-      h: IHand,
-    ): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.normalize(
+    function turn(h: IHand): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(h.hand.rotation, h.offset.rotation),
       );
+    }
     // Where each socket is on the prop: the hand's origin in the prop's frame.
-    const local: (h: IHand) => IAutoMovieVector3 = (
-      h: IHand,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(h: IHand): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(h.offset.rotation),
         AutoMovieEngineVector3.scale(h.offset.position, -1),
       );
+    }
     const blended: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
       turn(a),
       turn(b),
@@ -64,7 +74,10 @@ export namespace HumanPropHold {
       b.hand.position,
       a.hand.position,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(along, between);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      along,
+      between,
+    );
     const sine: number = AutoMovieEngineVector3.length(axis);
     const cosine: number = AutoMovieEngineVector3.dot(along, between);
     const rotation: IAutoMovieQuaternion =
@@ -75,7 +88,10 @@ export namespace HumanPropHold {
         : AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
               sine < 1e-9
-                ? AutoMovieEngineQuaternion.fromAxisAngle(across(blended, along), 180)
+                ? AutoMovieEngineQuaternion.fromAxisAngle(
+                    across(blended, along),
+                    180,
+                  )
                 : AutoMovieEngineQuaternion.fromAxisAngle(
                     AutoMovieEngineVector3.scale(axis, 1 / sine),
                     (Math.atan2(sine, cosine) * 180) / Math.PI,
@@ -89,7 +105,10 @@ export namespace HumanPropHold {
     );
     return {
       position: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(a.hand.position, b.hand.position), 0.5),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(a.hand.position, b.hand.position),
+          0.5,
+        ),
         AutoMovieEngineQuaternion.rotateVector(rotation, middle),
       ),
       rotation,
@@ -117,7 +136,10 @@ export namespace HumanPropHold {
       body.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"];
     const bone: IAutoMovieResolvedBone = bones.get(socket.bone)!;
     return {
-      position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(socket, bone).point,
+      position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        socket,
+        bone,
+      ).point,
       rotation: bone.worldRotation,
     };
   }
@@ -133,12 +155,16 @@ export namespace HumanPropHold {
     along: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
-    const off: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-      local: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
-      const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(blended, local);
-      return AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(unit, AutoMovieEngineVector3.dot(v, unit)));
-    };
+    function off(local: IAutoMovieVector3): IAutoMovieVector3 {
+      const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        blended,
+        local,
+      );
+      return AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(unit, AutoMovieEngineVector3.dot(v, unit)),
+      );
+    }
     const up: IAutoMovieVector3 = off({ x: 0, y: 1, z: 0 });
     return AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.length(up) < 1e-9 ? off({ x: 1, y: 0, z: 0 }) : up,

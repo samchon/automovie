@@ -30,7 +30,7 @@ export function bendLowerFold(
   lateral: number,
   solved: IAutoMovieMotionHumanBendLower.ISolved,
 ): number {
-  if (!(solved.pitch > 0)) return 0;
+  if (solved.pitch <= 0) return 0;
   const key: IAutoMovieMotionHumanPosture = bendLower.lower(
     body,
     upright,

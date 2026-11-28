@@ -1,8 +1,8 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -19,8 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -28,6 +28,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { HeldRideArms } from "./HeldRideArms";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { RideRestingHands } from "./RideRestingHands";
 import { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
 import { humanRidePosting } from "./humanRidePosting";
@@ -112,12 +113,13 @@ export namespace HumanRide {
       const seated: IAutoMovieMotionHumanPosture = kept.posture;
       const origin: IAutoMovieRigidTransform = support.frame(context.start);
       // A rising trot stands in the stirrups, so it needs both.
-      const rising: RideRising = context.params.rising;
+      const rising: IAutoMovieMotionHumanRide.Posting | undefined =
+        context.params.rising;
       const posting: humanRidePosting.IPosting = humanRidePosting(
         rising === undefined
           ? undefined
-          : typeof rising === "number"
-            ? { kind: "period", seconds: rising }
+          : rising.type === "period"
+            ? { kind: "period", seconds: rising.seconds }
             : {
                 kind: "strides",
                 cue: rising.cue,
@@ -170,19 +172,8 @@ export namespace HumanRide {
       }
 
       // The hands: the points they hold, the lean that brings them in reach and the fingers closed on the support (`HumanRideHands`).
-      const {
-        posture,
-        gripsAt,
-        closures,
-        alternatives,
-      }: HumanRideHands.IHands = HumanRideHands(
-        context,
-        on,
-        support,
-        seated,
-        origin,
-        TAKE,
-      );
+      const { posture, gripsAt, closures, alternatives }: IHumanRideHandsHands =
+        HumanRideHands(context, on, support, seated, origin, TAKE);
       const saddle: string | undefined = context.params.seat;
       if (saddle !== undefined && support.prop.points[saddle] === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -232,13 +223,13 @@ export namespace HumanRide {
       });
 
       // How far a part of the support has left the place the support alone would have carried it to from where it was when the ride began.
-      const strayed = (
+      function strayed(
         id: string,
         began: IAutoMovieVector3,
         film: number,
         now: IAutoMovieRigidTransform,
         sample?: AutoMovieEngineRigidCarrierSample.IRead,
-      ): IAutoMovieVector3 => {
+      ): IAutoMovieVector3 {
         const moved: IAutoMovieVector3 | undefined =
           sample?.point(id).translation ??
           support.prop.point?.(id, film)?.point;
@@ -254,22 +245,28 @@ export namespace HumanRide {
                 ),
               ),
             );
-      };
-      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(origin.rotation);
+      }
+      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        origin.rotation,
+      );
       // The pose and any certified candidate use the same actual carrier read.
-      const written = <T>(
+      function written<T>(
         at: number,
         publish: (
           posture: IAutoMovieMotionHumanPosture,
           frame: IAutoMovieRigidTransform,
         ) => T,
-      ): T => {
+      ): T {
         const film: number = context.start + Math.min(seconds, Math.max(0, at));
         const now: IAutoMovieRigidTransform = support.frame(film);
         const sample: AutoMovieEngineRigidCarrierSample.IRead | undefined =
-          AutoMovieEngineRigidCarrierSample.playback(support.prop)?.sample(film);
-        const taken: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, at / TAKE));
-        const grips: ReturnType<HumanRideHands.IHands["gripsAt"]> = gripsAt(
+          AutoMovieEngineRigidCarrierSample.playback(support.prop)?.sample(
+            film,
+          );
+        const taken: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.min(1, at / TAKE),
+        );
+        const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
           film,
           now,
           sample,
@@ -298,11 +295,14 @@ export namespace HumanRide {
         // Rising, the seat lifts off the saddle along the mount's own up and comes back once a stride; the feet stay on their rests.
         const lift: number = posting.lift(at);
 
-        const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(now.rotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        });
+        const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          now.rotation,
+          {
+            x: 0,
+            y: 1,
+            z: 0,
+          },
+        );
 
         // A foot on a part that moves within the support goes with the part: by how far the part has left the place the support alone would have carried it to.
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
@@ -352,7 +352,7 @@ export namespace HumanRide {
             ? HumanMountRider.taking(context.body, out, taken)
             : undefined;
         for (const side of ["left", "right"] as const) {
-          const grip: ReturnType<HumanRideHands.IHands["gripsAt"]>["left"] =
+          const grip: ReturnType<IHumanRideHandsHands["gripsAt"]>["left"] =
             grips[side];
           if (grip === undefined) continue;
           const closed: IAutoMovieMotionHumanPosture["joints"] =
@@ -401,11 +401,14 @@ export namespace HumanRide {
                   HumanFoot.offset(context.body, pedal.side, "ball"),
                 bend: AutoMovieEngineVector3.add(
                   hips[pedal.side],
-                  AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(out), {
-                    x: 0,
-                    y: 0,
-                    z: context.body.measure.thigh,
-                  }),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    humanPostureHeading(out),
+                    {
+                      x: 0,
+                      y: 0,
+                      z: context.body.measure.thigh,
+                    },
+                  ),
                 ),
               },
               hips[pedal.side],
@@ -413,7 +416,7 @@ export namespace HumanRide {
             );
         }
         return publish(out, now);
-      };
+      }
       const plan: WorkingSeatRidePlan.IPlan = {
         duration: seconds,
         events: [],
@@ -455,13 +458,3 @@ type RideWrittenTipped = "yaw" | "pitch" | "roll";
  * The record of `IRideStridesC`'s site.
  */
 type IRideStridesC = { seconds: number };
-
-/*
- * The alternatives of `RideRising`'s site.
- */
-type RideRising = number | IRideRising | undefined;
-
-/*
- * The record of `IRideRising`'s site.
- */
-type IRideRising = { cue: string };

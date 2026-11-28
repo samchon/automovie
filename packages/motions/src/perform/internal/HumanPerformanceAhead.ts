@@ -1,4 +1,3 @@
-import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieIntent,
@@ -58,14 +57,15 @@ export namespace HumanPerformanceAhead {
       );
       if (asked === null || asked.law.demands === undefined) return [];
 
-      const ownBones: IAutoMovieMotionHumanPerformanceAim.IFrame["bones"] =
-        (requested?: ReadonlySet<AutoMovieHumanoidBone>): ReturnType<typeof poseBones> =>
-          poseBones(
-            context.body,
-            resolveHumanPosture(context.body, grip.posture),
-            undefined,
-            requested,
-          );
+      const ownBones: IAutoMovieMotionHumanPerformanceAim.IFrame["bones"] = (
+        requested?: ReadonlySet<AutoMovieHumanoidBone>,
+      ): ReturnType<typeof poseBones> =>
+        poseBones(
+          context.body,
+          resolveHumanPosture(context.body, grip.posture),
+          undefined,
+          requested,
+        );
       return asked.law.demands({
         subject: context.subject,
         body: context.body,
@@ -109,11 +109,11 @@ export namespace HumanPerformanceAhead {
     intent: IAutoMovieIntent,
     ordinal: number,
   ): IAutoMovieMotionHumanActionContext.ICut | undefined {
-    const until =
-      intent.until === undefined
-        ? undefined
-        : AutoMovieEngineScheduleCut.normalize(intent.until);
-    if (until === undefined || (until.type !== "share" && until.type !== "event"))
+    const until: IAutoMovieIntent.IUntil | undefined = intent.until;
+    if (
+      until === undefined ||
+      (until.type !== "share" && until.type !== "event")
+    )
       return undefined;
     const next: IAutoMovieIntent | undefined = (self.intended.get(
       intent.subject,
@@ -159,8 +159,7 @@ export namespace HumanPerformanceAhead {
     for (const intent of (self.intended.get(subject) ?? []).slice(
       ordinal + 1,
     )) {
-      const law: ILookAheadLaw | undefined =
-        self.laws.get(intent.capability);
+      const law: ILookAheadLaw | undefined = self.laws.get(intent.capability);
       // An action the vocabulary lacks is refused where it is placed.
       if (law === undefined) return null;
       const given: ParametersValue = intent.parameters?.params ?? {};
@@ -170,7 +169,6 @@ export namespace HumanPerformanceAhead {
     }
     return null;
   }
-
 }
 
 /*
@@ -186,8 +184,10 @@ type ParametersValue = NonNullable<unknown>;
 /*
  * The methods selected by an authored action's vocabulary key.
  */
-interface ILookAheadLaw
-  extends Pick<IAutoMovieMotionHumanActionLaw<ParametersValue>, "demands" | "plants"> {
+interface ILookAheadLaw extends Pick<
+  IAutoMovieMotionHumanActionLaw<ParametersValue>,
+  "demands" | "plants"
+> {
   /*
    * Resolve the composition's payload according to the selected law.
    */

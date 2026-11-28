@@ -69,11 +69,8 @@ export function builtOpeningPanelPlacements(
         throw new Error(
           `built environment "${environment.id}" has no element "${panel.element}" for panel "${panel.id}"`,
         );
-      const world: {
-        position: IAutoMovieVector3;
-        rotation: IAutoMovieQuaternion;
-        scale: IAutoMovieVector3;
-      } = AutoMovieEngineMatrix4.decompose(matrix);
+      const world: IBuiltOpeningPanelPlacementsWorld =
+        AutoMovieEngineMatrix4.decompose(matrix);
       return {
         panel: panel.id,
         element: panel.element,
@@ -84,4 +81,10 @@ export function builtOpeningPanelPlacements(
       };
     },
   );
+}
+
+interface IBuiltOpeningPanelPlacementsWorld {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
 }

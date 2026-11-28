@@ -1,5 +1,27 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidSocket, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBicycleEffort, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanProp, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidSocket,
+  IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBicycleEffort,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
@@ -8,11 +30,11 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanBicycleEffortData } from "./HumanBicycleEffortData";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRide } from "./HumanRide";
 import type { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
 import { humanBicycleEffortTimeline } from "./humanBicycleEffortTimeline";
-import { HumanBicycleEffortData } from "./HumanBicycleEffortData";
 
 /*
  * Rise from the saddle while both feet follow their pedals and both hands
@@ -73,10 +95,11 @@ function planHumanBicycleEffort(
     hands.left,
     hands.right,
   ];
-  const point = (
+  function point(
     id: string,
-  ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined =>
-    bicycle.prop.point?.(id, context.start);
+  ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
+    return bicycle.prop.point?.(id, context.start);
+  }
   const saddle: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
     point(seat);
   const leftPedal: IAutoMovieMotionHumanProp.IPlacedPoint | undefined = point(
@@ -155,26 +178,34 @@ function planHumanBicycleEffort(
         sockets.ballRight.bone,
       ]),
     );
-    const align = (
+    function align(
       axis: string,
       name: AutoMovieHumanoidSocket,
       expected: IAutoMovieVector3,
-    ): void => {
+    ): void {
       const socket: (typeof sockets)[AutoMovieHumanoidSocket] = sockets[name];
       const displayed: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(socket, bones.get(socket.bone)!);
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+          socket,
+          bones.get(socket.bone)!,
+        );
       const gap: number = AutoMovieEngineVector3.distance(displayed, expected);
       if (gap <= HumanBicycleEffortData.FIT) return;
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis,
         value: gap,
-        feasible: { kind: "range", minimum: 0, maximum: HumanBicycleEffortData.FIT, unit: "m" },
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: HumanBicycleEffortData.FIT,
+          unit: "m",
+        },
         reason:
           "the entered rider's contact is out of alignment with the named bicycle point",
         fix: "seat the rider on the named saddle and both pedals before beginning the effort",
       });
-    };
+    }
     align("seat", "seat", expectedSeat);
     align("feet.left", "ballLeft", leftPedal.point);
     align("feet.right", "ballRight", rightPedal.point);
@@ -189,14 +220,19 @@ function planHumanBicycleEffort(
    * Move the pelvis relative to the bicycle while retaining the ridden grip and
    * pedal targets.
    */
-  const posture = (at: number): IAutoMovieMotionHumanPosture => {
+  function posture(at: number): IAutoMovieMotionHumanPosture {
     if (at <= seatOff || at >= seatOn) return ride.posture(at);
     const { posture: seated, frame }: WorkingSeatRidePlan.IWritten =
       postureWithFrame(at);
 
     const share: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare((at - seatOff) / (up - seatOff)) *
-      (1 - AutoMovieEngineMotionSampling.minimumJerkShare((at - lower) / (seatOn - lower)));
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        (at - seatOff) / (up - seatOff),
+      ) *
+      (1 -
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (at - lower) / (seatOn - lower),
+        ));
     const height: number = share * lift;
     const incline: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
       seated.joints,
@@ -223,11 +259,14 @@ function planHumanBicycleEffort(
       heading,
       out.joints.hips,
     );
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: 0,
-      y: 0,
-      z: body.measure.thigh,
-    });
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: 0,
+        y: 0,
+        z: body.measure.thigh,
+      },
+    );
     for (const side of HumanBicycleEffortData.SIDES) {
       const goal: IAutoMovieHumanLimbGoal = seated.limbs[`${side}Leg`]!;
       out.limbs[`${side}Leg`] = HumanMountRider.ankled(
@@ -239,7 +278,7 @@ function planHumanBicycleEffort(
       );
     }
     return out;
-  };
+  }
 
   // Check achievable displayed joints before declaring a supported effort.
   const phases: readonly (readonly [number, number])[] = [
@@ -248,8 +287,13 @@ function planHumanBicycleEffort(
     [lower, seatOn],
   ];
   for (const [from, to] of phases) {
-    for (let index: number = 0; index <= HumanBicycleEffortData.INTERVALS; ++index) {
-      const at: number = from + ((to - from) * index) / HumanBicycleEffortData.INTERVALS;
+    for (
+      let index: number = 0;
+      index <= HumanBicycleEffortData.INTERVALS;
+      ++index
+    ) {
+      const at: number =
+        from + ((to - from) * index) / HumanBicycleEffortData.INTERVALS;
       const sample: IAutoMovieMotionHumanPosture = posture(at);
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, resolveHumanPosture(body, sample));
@@ -262,8 +306,9 @@ function planHumanBicycleEffort(
           const joint: IAutoMovieResolvedBone = bones.get(bone)!;
           if (
             goal !== undefined &&
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(joint.worldPosition, goal.point)) <=
-              HumanBicycleEffortData.FIT
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(joint.worldPosition, goal.point),
+            ) <= HumanBicycleEffortData.FIT
           )
             continue;
           throw new AutoMovieMotionHumanRefusal({
@@ -283,15 +328,16 @@ function planHumanBicycleEffort(
     (window: IAutoMovieMotionHumanContactWindow): boolean =>
       window.part === "seat",
   )!;
-  const barContacts: IAutoMovieMotionHumanContactWindow[] = HumanBicycleEffortData.SIDES.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-      part: `${side}Hand`,
-      kind: "grip",
-      from: HumanRide.TAKE / seconds,
-      to: 1,
-      support: { kind: "prop", subject: on },
-    }),
-  );
+  const barContacts: IAutoMovieMotionHumanContactWindow[] =
+    HumanBicycleEffortData.SIDES.map(
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
+        part: `${side}Hand`,
+        kind: "grip",
+        from: HumanRide.TAKE / seconds,
+        to: 1,
+        support: { kind: "prop", subject: on },
+      }),
+    );
   return {
     ...ride,
     events,

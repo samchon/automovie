@@ -39,12 +39,15 @@ export namespace AutoMovieHumanFootDorsum {
   ): IAutoMovieViewPart.IOutline {
     const bottom: number = input.part.stations[0]!;
     const top: number = input.part.stations.at(-1)!;
-    const original:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+    const originalResult = AutoMovieEngineViewOutline.create(
       input.part.front.positive,
       { bottom, top },
     );
+    const original:
+      | IAutoMovieViewOutline.IOutline
+      | IAutoMovieViewOutline.IFailure = originalResult.success
+      ? originalResult.value
+      : originalResult;
     if ("detail" in original) throw new Error(original.detail);
     const knots: IAutoMovieViewPart.IKnot[] = [
       { site: "bottom pole", station: bottom, value: 0 },

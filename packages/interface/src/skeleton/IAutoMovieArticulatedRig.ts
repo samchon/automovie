@@ -18,7 +18,13 @@ export interface IAutoMovieArticulatedRig<Bone extends string = string> {
   id: string;
 
   /** Nonempty unique joints, one connected parent-null root, in any order. */
-  bones: {
+  bones: IAutoMovieArticulatedRig.IBone<Bone>[];
+}
+
+/** Named shapes of `IAutoMovieArticulatedRig`. */
+export namespace IAutoMovieArticulatedRig {
+  /** One element of `bones` of `IAutoMovieArticulatedRig`. */
+  export interface IBone<Bone extends string = string> {
     /** Semantic bone name from the owner's vocabulary. */
     bone: Bone;
 
@@ -39,5 +45,5 @@ export interface IAutoMovieArticulatedRig<Bone extends string = string> {
       "flexion" | "abduction" | "twist",
       IAutoMovieAngleRange | null
     > | null;
-  }[];
+  }
 }

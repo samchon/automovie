@@ -26,33 +26,61 @@ export interface IAutoMovieRecoverySourceLineage {
    * observation or failed fit.
    */
   readonly publication:
-    | {
-        /** Fitter published a closed loop in the associated section. */
-        kind: "closed";
-        /** Index of the published closed loop in the section's loop array. */
-        loopIndex: number;
-        /** Stored name of the published closed cubic curve. */
-        curveName: string;
-      }
-    | {
-        /** Fitter published an open fit in the station report. */
-        kind: "open";
-        /** Index of this fit in the report's open array. */
-        reportIndex: number;
-        /** Stored name of the published open cubic curve. */
-        curveName: string;
-      }
-    | {
-        /**
-         * The raw observation had insufficient points for its corresponding
-         * curve.
-         */
-        kind: "degenerate";
-      }
-    | {
-        /** The raw contour's fit was attempted and failed. */
-        kind: "failed";
-        /** Observed cause of the contour fit failure. */
-        diagnostic: string;
-      };
+    | IAutoMovieRecoverySourceLineage.IPublicationClosed
+    | IAutoMovieRecoverySourceLineage.IPublicationOpen
+    | IAutoMovieRecoverySourceLineage.IPublicationDegenerate
+    | IAutoMovieRecoverySourceLineage.IPublicationFailed;
+}
+
+/** Named shapes of `IAutoMovieRecoverySourceLineage`. */
+export namespace IAutoMovieRecoverySourceLineage {
+  /**
+   * The `type: "closed"` success variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationClosed {
+    /** Fitter published a closed loop in the associated section. */
+    success: true;
+    type: "closed";
+    /** Index of the published closed loop in the section's loop array. */
+    loopIndex: number;
+    /** Stored name of the published closed cubic curve. */
+    curveName: string;
+  }
+
+  /**
+   * The `type: "open"` success variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationOpen {
+    /** Fitter published an open fit in the station report. */
+    success: true;
+    type: "open";
+    /** Index of this fit in the report's open array. */
+    reportIndex: number;
+    /** Stored name of the published open cubic curve. */
+    curveName: string;
+  }
+
+  /**
+   * The `type: "degenerate"` failure variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationDegenerate {
+    /** The raw observation had insufficient points for its corresponding curve. */
+    success: false;
+    type: "degenerate";
+  }
+
+  /**
+   * The `type: "failed"` failure variant of `publication` of
+   * `IAutoMovieRecoverySourceLineage`.
+   */
+  export interface IPublicationFailed {
+    /** The raw contour's fit was attempted and failed. */
+    success: false;
+    type: "failed";
+    /** Observed cause of the contour fit failure. */
+    diagnostic: string;
+  }
 }

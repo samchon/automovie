@@ -119,7 +119,8 @@ export namespace roundOff {
     return (
       sign *
       (90 * AutoMovieEngineMotionSampling.minimumJerkShare(angle / ENTRY) +
-        90 * AutoMovieEngineMotionSampling.minimumJerkShare((angle - 180) / SNAP))
+        90 *
+          AutoMovieEngineMotionSampling.minimumJerkShare((angle - 180) / SNAP))
     );
   }
   /*
@@ -142,8 +143,9 @@ export namespace roundOff {
     const standing: IAutoMovieMotionHumanPosture = stand
       .plan({ ...context, params: { hold: 1 } })
       .posture(0);
-    const ease: (x: number) => number = (x: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    function ease(x: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    }
     const wheeled: IAutoMovieMotionHumanExerciseKey.IKey =
       cartwheel.wheel(body);
     // The wheel leaves the body as the entry shows it, its stance and feet.
@@ -155,22 +157,23 @@ export namespace roundOff {
     // The heading's turn at an angle of the wheel: a quarter toward the
     // trailing side on the way to the hands, so the leading side faces the
     // heading, and a second quarter past the handstand.
-    const turn: (angle: number) => number = (angle: number): number =>
-      turned(sign, angle);
+    function turn(angle: number): number {
+      return turned(sign, angle);
+    }
 
     // The shape at an angle: the cartwheel's wheel in the first half, closing
     // to the landing shape past the handstand.
-    const shaped: (angle: number) => IAutoMovieMotionHumanPosture = (
-      angle: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...ExerciseKey.posed(
-        angle <= 180
-          ? entering(ease(angle / cartwheel.SHAPE))
-          : closing(ease((angle - 180) / SNAP)),
-        standing.yaw + turn(angle),
-      ),
-      roll: sign * angle,
-    });
+    function shaped(angle: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...ExerciseKey.posed(
+          angle <= 180
+            ? entering(ease(angle / cartwheel.SHAPE))
+            : closing(ease((angle - 180) / SNAP)),
+          standing.yaw + turn(angle),
+        ),
+        roll: sign * angle,
+      };
+    }
 
     // The spokes: both feet, each foot, each hand, the leading hand first.
     const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -210,8 +213,9 @@ export namespace roundOff {
       });
 
     // The seconds at which the wheel reaches an angle.
-    const when: (angle: number) => number = (angle: number): number =>
-      GymnasticsWheel.when(angle, 360, duration);
+    function when(angle: number): number {
+      return GymnasticsWheel.when(angle, 360, duration);
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] =
       GymnasticsWheel.contacts(
         wheel,
@@ -236,9 +240,7 @@ export namespace roundOff {
     /*
      * Read the current wheel angle and straighten the trunk at the exit.
      */
-    const carried: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    function carried(seconds: number): IAutoMovieMotionHumanPosture {
       const angle: number =
         360 * ease(Math.min(duration, Math.max(0, seconds)) / duration);
       return {
@@ -246,7 +248,7 @@ export namespace roundOff {
         ...(seconds >= duration ? { roll: 0 } : {}),
         root: wheel.root(angle),
       };
-    };
+    }
     // The bearing hands and feet laid where they came down, the hands in the
     // T-shape the round-off is coached and measured in (Farana et al. 2014):
     // the first turned across the run, the second along it.

@@ -85,12 +85,15 @@ export namespace AutoMovieMotionHumanAuditMotion {
     motion: IAutoMovieMotionHumanAuditMotionContract,
     subject: string,
   ): (seconds: number) => number | null {
-    const rest = (
+    function rest(
       w: IAutoMovieMotionHumanAuditMotionContract.IWindow,
-    ): boolean =>
-      w.contact.support.kind === "ground" &&
-      w.contact.socket !== undefined &&
-      w.contact.support.height !== undefined;
+    ): boolean {
+      return (
+        w.contact.support.kind === "ground" &&
+        w.contact.socket !== undefined &&
+        w.contact.support.height !== undefined
+      );
+    }
     const bearing: IAutoMovieMotionHumanAuditMotionContract.IWindow[] = windows(
       motion,
       subject,
@@ -152,12 +155,13 @@ export namespace AutoMovieMotionHumanAuditMotion {
       (w: IAutoMovieMotionHumanAuditMotionContract.IWindow): boolean =>
         w.contact.part === part && BEARING.includes(w.contact.kind),
     );
-    const ground = (
+    function ground(
       w: IAutoMovieMotionHumanAuditMotionContract.IWindow | undefined,
-    ): number | undefined =>
-      w?.contact.support.kind === "ground"
+    ): number | undefined {
+      return w?.contact.support.kind === "ground"
         ? (w.contact.support.height ?? 0)
         : undefined;
+    }
     return (seconds: number): number | null => {
       const floor: number | null = person(seconds);
       if (floor === null) return null;
@@ -195,8 +199,8 @@ export namespace AutoMovieMotionHumanAuditMotion {
    * Index the same audit grid without visiting any of its samples.
    */
   export function lattice(from: number, to: number, rate: number): IGrid {
-    if (!(rate > 0)) throw new Error("An audit grid needs a positive rate");
-    if (!(to >= from)) throw new Error("An audit grid needs from <= to");
+    if (rate <= 0) throw new Error("An audit grid needs a positive rate");
+    if (to < from) throw new Error("An audit grid needs from <= to");
     const count: number = Math.floor((to - from) * rate + 1e-9);
     const endsBetweenTicks: boolean = to - (from + count / rate) > 1e-9;
     return {

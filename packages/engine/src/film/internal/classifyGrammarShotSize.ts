@@ -15,22 +15,24 @@ import { AutoMovieEngineFramingHeightFraction } from "../AutoMovieEngineFramingH
  * `measureGrammarShotSize` passes the larger of the two. Nearness is measured
  * on a log scale, so `close` at 0.28 and `medium` at 0.62 are separated where
  * their ratio is even; an exact tie keeps the framing listed first, wider
- * before closer. Throws when the occupancy is not finite and positive.
+ * before closer. Throws when the occupancy is not positive.
  */
 export function classifyGrammarShotSize(
   frameOccupancy: number,
 ): IAutoMovieCameraIntent["framing"] {
-  if (frameOccupancy <= 0)
-    throw new Error("frameOccupancy must be finite and positive.");
+  if (frameOccupancy <= 0) throw new Error("frameOccupancy must be positive.");
   const logVisibleSubjects: number = -Math.log(frameOccupancy);
-  const distance: (fraction: number) => number = (fraction: number): number =>
-    Math.abs(logVisibleSubjects - Math.log(fraction));
+  function distance(fraction: number): number {
+    return Math.abs(logVisibleSubjects - Math.log(fraction));
+  }
   let best: IAutoMovieCameraIntent["framing"] | null = null;
   let bestDistance: number = Infinity;
   for (const framing of Object.keys(
     AutoMovieEngineFramingHeightFraction,
   ) as IAutoMovieCameraIntent["framing"][]) {
-    const candidate: number = distance(AutoMovieEngineFramingHeightFraction[framing]);
+    const candidate: number = distance(
+      AutoMovieEngineFramingHeightFraction[framing],
+    );
     if (candidate < bestDistance) {
       best = framing;
       bestDistance = candidate;

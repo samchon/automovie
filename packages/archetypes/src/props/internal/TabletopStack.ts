@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /** Places shared grip and stacking frames on small tabletop objects. */
 export namespace TabletopStack {
@@ -25,7 +23,8 @@ export namespace TabletopStack {
     height: number,
     aperture: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     builder.affordance({
       id: "grip",
       kind: "handle",

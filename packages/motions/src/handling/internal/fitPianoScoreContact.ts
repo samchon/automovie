@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanDigitGoal,
@@ -75,8 +75,10 @@ export function fitPianoScoreContact(
         score.hand,
         `${score.digit}Tip` as IAutoMovieMotionHumanHand.DigitSurface,
       ).point;
-      const miss: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(tip, goal.point));
-      if (!(miss <= PIANO_CONTACT_TOLERANCE))
+      const miss: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(tip, goal.point),
+      );
+      if (miss > PIANO_CONTACT_TOLERANCE)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "notes.key",

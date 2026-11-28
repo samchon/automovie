@@ -9,15 +9,22 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieArchetypeMass.parts` shares a total mass over the parts by the weights `AutoMovieArchetypeMass.of` uses, so a broken piece weighs what its parts weighed in the whole.
+ * `AutoMovieArchetypeMass.parts` shares a total mass over the parts by the
+ * weights `AutoMovieArchetypeMass.of` uses, so a broken piece weighs what its
+ * parts weighed in the whole.
  *
  * Scenarios:
+ *
  * 1. Two boxes of 1 and 2 cubic metres under 3 kg weigh 1 kg and 2 kg.
  * 2. With the larger box's density halved they weigh 1.5 kg each.
  * 3. Shares of 3 and 1 replace the volumes: 2.25 kg and 0.75 kg.
- * 4. A plane, which has no volume, weighs 0 kg and leaves the boxes' masses as they were; a model of planes only weighs 0 kg throughout.
- * 5. The centre the parts' masses place, each at its box's centre, is `of`'s centre of mass, under each of the weightings above.
- * 6. No-solid part inventory is distinct from positive-mass body construction: of still refuses planes alone, and parts still refuses solid-bearing all-zero shares or an invalid total mass.
+ * 4. A plane, which has no volume, weighs 0 kg and leaves the boxes' masses as
+ *    they were; a model of planes only weighs 0 kg throughout.
+ * 5. The centre the parts' masses place, each at its box's centre, is `of`'s
+ *    centre of mass, under each of the weightings above.
+ * 6. No-solid part inventory is distinct from positive-mass body construction: of
+ *    still refuses planes alone, and parts still refuses solid-bearing all-zero
+ *    shares or an invalid total mass.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes the part inventory's zero-mass entries from the positive-mass body requirement and states the six allocation and centre cases.
  * @evidence contracts/development/testing.md#behavioral-verification Uses `parts` and `of` on boxes, planes and authored share values. It checks complete part inventories, finite part masses, the resulting centre and refusals for invalid totals, zero solid shares and bodies without solids.
@@ -26,22 +33,24 @@ import { nclose } from "../../internal/nclose";
 export function test_archetype_mass_parts(): void {
   const findings: string[] = [];
   const EPSILON: number = 1e-12;
-  const part = (
+  function part(
     id: string,
     shape: IAutoMoviePrimitiveShape,
     at: IAutoMovieVector3,
-  ): IAutoMovieModelPart => ({
-    id,
-    name: null,
-    geometry: { type: "primitive", shape },
-    material: null,
-    attachedBone: null,
-    transform: {
-      translation: at,
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-  });
+  ): IAutoMovieModelPart {
+    return {
+      id,
+      name: null,
+      geometry: { type: "primitive", shape },
+      material: null,
+      attachedBone: null,
+      transform: {
+        translation: at,
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+  }
   const a: IAutoMovieModelPart = part(
     "a",
     { type: "box", width: 1, height: 1, depth: 1 },
@@ -133,7 +142,7 @@ export function test_archetype_mass_parts(): void {
     [
       "no-solid inventory with invalid total mass",
       (): Record<string, number> => AutoMovieArchetypeMass.parts([plane], 0),
-      "finite positive total mass",
+      "positive total mass",
     ],
   ];
   for (const [label, read, reason] of invalid) {

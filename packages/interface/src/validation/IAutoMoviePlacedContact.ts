@@ -47,83 +47,113 @@ export namespace IAutoMoviePlacedContact {
    * One active check and its declared limits, with absent observations left
    * uncovered.
    */
-  export type IProps = { readonly path: string } & (
-    | {
-        /** The support sample and two distances are measured in metres. */
-        readonly kind: "support";
+  export type IProps = ISupportProps | IGripProps;
 
-        /**
-         * Omitted when the declared active contact cannot be observed in the
-         * placed scene.
-         */
-        readonly sample?: ISupportSample;
+  /** The checked contact's path, shared by both check kinds. */
+  export interface IPropsBase {
+    /** Path of the checked contact. */
+    readonly path: string;
+  }
 
-        /** Maximum absolute gap along the support normal, metres. */
-        readonly maxGap: number;
+  /** A support check: a gap along the support normal and a slip along it. */
+  export interface ISupportProps extends IPropsBase {
+    /** The support sample and two distances are measured in metres. */
+    readonly kind: "support";
 
-        /**
-         * Maximum distance from the expected point along the support plane,
-         * metres.
-         */
-        readonly maxSlip: number;
-      }
-    | {
-        /**
-         * The grip sample uses a distance limit and a shortest rotation angle
-         * limit.
-         */
-        readonly kind: "grip";
+    /**
+     * Omitted when the declared active contact cannot be observed in the placed
+     * scene.
+     */
+    readonly sample?: ISupportSample;
 
-        /**
-         * Omitted when the declared active grip cannot be observed in the
-         * placed scene.
-         */
-        readonly sample?: IGripSample;
+    /** Maximum absolute gap along the support normal, metres. */
+    readonly maxGap: number;
 
-        /** Maximum position separation in the hand's frame, metres. */
-        readonly maxDistance: number;
+    /** Maximum distance from the expected point along the support plane, metres. */
+    readonly maxSlip: number;
+  }
 
-        /** Maximum orientation separation, radians in [0, π]. */
-        readonly maxAngle: number;
-      }
-  );
+  /** A grip check: a distance limit and a shortest rotation angle limit. */
+  export interface IGripProps extends IPropsBase {
+    /**
+     * The grip sample uses a distance limit and a shortest rotation angle
+     * limit.
+     */
+    readonly kind: "grip";
+
+    /**
+     * Omitted when the declared active grip cannot be observed in the placed
+     * scene.
+     */
+    readonly sample?: IGripSample;
+
+    /** Maximum position separation in the hand's frame, metres. */
+    readonly maxDistance: number;
+
+    /** Maximum orientation separation, radians in [0, π]. */
+    readonly maxAngle: number;
+  }
 
   /** Measured contact values and findings or coverage for unavailable evidence. */
   export type IResult =
-    | {
-        readonly status: "checked";
-        readonly kind: "support";
+    | ICheckedSupportResult
+    | ICheckedGripResult
+    | IInvalidResult
+    | IUnsupportedResult;
 
-        /**
-         * Signed normal gap in metres. Positive values put the point above its
-         * support target.
-         */
-        readonly gap: number;
+  /** A measured support contact, tagged by `status` and then `kind`. */
+  export interface ICheckedSupportResult {
+    /** The contact was measured. */
+    readonly success: true;
 
-        /** Tangential distance from the expected anchor, metres. */
-        readonly slip: number;
+    /** A support contact. */
+    readonly kind: "support";
 
-        /** Findings for exceeded limits. Empty when both limits pass. */
-        readonly violations: readonly IAutoMovieConstraintViolation[];
-      }
-    | {
-        readonly status: "checked";
-        readonly kind: "grip";
+    /**
+     * Signed normal gap in metres. Positive values put the point above its
+     * support target.
+     */
+    readonly gap: number;
 
-        /** Position separation from the expected offset, metres. */
-        readonly distance: number;
+    /** Tangential distance from the expected anchor, metres. */
+    readonly slip: number;
 
-        /** Shortest orientation separation in radians. */
-        readonly angle: number;
+    /** Findings for exceeded limits. Empty when both limits pass. */
+    readonly violations: readonly IAutoMovieConstraintViolation[];
+  }
 
-        /** Findings for exceeded limits. Empty when both limits pass. */
-        readonly violations: readonly IAutoMovieConstraintViolation[];
-      }
-    | {
-        readonly status: "invalid";
+  /** A measured grip contact, tagged by `status` and then `kind`. */
+  export interface ICheckedGripResult {
+    /** The contact was measured. */
+    readonly success: true;
 
-        /** Findings for malformed inputs or unrepresentable measured quantities. */
-        readonly violations: readonly IAutoMovieConstraintViolation[];
-      }
-    | { readonly status: "unsupported" };
+    /** A grip contact. */
+    readonly kind: "grip";
+
+    /** Position separation from the expected offset, metres. */
+    readonly distance: number;
+
+    /** Shortest orientation separation in radians. */
+    readonly angle: number;
+
+    /** Findings for exceeded limits. Empty when both limits pass. */
+    readonly violations: readonly IAutoMovieConstraintViolation[];
+  }
+
+  /** A contact whose inputs or measured quantities could not be represented. */
+  export interface IInvalidResult {
+    /** The contact could not be measured. */
+    readonly success: false;
+    readonly type: "invalid";
+
+    /** Findings for malformed inputs or unrepresentable measured quantities. */
+    readonly violations: readonly IAutoMovieConstraintViolation[];
+  }
+
+  /** A contact this check does not cover. */
+  export interface IUnsupportedResult {
+    /** The contact is outside this check. */
+    readonly success: false;
+    readonly type: "unsupported";
+  }
 }

@@ -9,12 +9,9 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-
-import {
-  HumanSheath
-} from "../../../../../packages/motions/src/handling/internal/HumanSheath";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSheath } from "../../../../../packages/motions/src/handling/internal/HumanSheath";
 import { compositionIntents } from "../../internal/compositionIntents";
 import { vclose } from "../../internal/vclose";
 
@@ -46,39 +43,36 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations The 0.8 m prop plus 0.1 m clearance gives 0.9 m travel. Socket movement follows the slider and clamps at entry, while independent invalid inputs identify their own axes.
  */
 export function test_motions_handling_human_sheath(): void {
-  const site: (
+  function site(
     id: string,
     kind: IAutoMovieAffordance["kind"],
     at: IAutoMovieVector3,
-  ) => IAutoMovieAffordance = (
-    id: string,
-    kind: IAutoMovieAffordance["kind"],
-    at: IAutoMovieVector3,
-  ): IAutoMovieAffordance => ({
-    id,
-    kind,
-    frame: {
-      translation: at,
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-  });
-  const prop: (
+  ): IAutoMovieAffordance {
+    return {
+      id,
+      kind,
+      frame: {
+        translation: at,
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      extent: null,
+    };
+  }
+  function prop(
     subject: string,
     affordances: IAutoMovieAffordance[],
-  ) => IAutoMovieMotionHumanProp = (
-    subject: string,
-    affordances: IAutoMovieAffordance[],
-  ): IAutoMovieMotionHumanProp => ({
-    subject,
-    frame: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    points: {},
-    affordances,
-  });
+  ): IAutoMovieMotionHumanProp {
+    return {
+      subject,
+      frame: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      points: {},
+      affordances,
+    };
+  }
   const scabbard: IAutoMovieMotionHumanProp = prop("scabbard", [
     site("mouth", "socket", { x: 0, y: 0.5, z: 0 }),
   ]);
@@ -92,27 +86,24 @@ export function test_motions_handling_human_sheath(): void {
     handle: "hilt",
     clearance: 0.1,
   };
-  const staged: IAutoMovieMotionHumanSheath.IStaging = HumanSheath(
+  const staged: IAutoMovieMotionHumanSheath.IStaging = HumanSheath.stage(
     scabbard,
     blade,
     params,
   );
-  const at: (
+  function at(
     affordances: readonly IAutoMovieAffordance[],
     id: string,
-  ) => IAutoMovieVector3 = (
-    affordances: readonly IAutoMovieAffordance[],
-    id: string,
-  ): IAutoMovieVector3 =>
-    affordances.find((a: IAutoMovieAffordance): boolean => a.id === id)!.frame
-      .translation;
-  const slid: (travel: number) => IAutoMovieVector3 = (
-    travel: number,
-  ): IAutoMovieVector3 =>
-    at(
+  ): IAutoMovieVector3 {
+    return affordances.find((a: IAutoMovieAffordance): boolean => a.id === id)!
+      .frame.translation;
+  }
+  function slid(travel: number): IAutoMovieVector3 {
+    return at(
       staged.carrier.articulate!({ [HumanSheath.SLIDER]: travel }).affordances,
       HumanSheath.SLIDE,
     );
+  }
   TestValidator.predicate(
     "the guide",
     vclose(
@@ -131,22 +122,18 @@ export function test_motions_handling_human_sheath(): void {
       staged.blade.mounted?.prop === "scabbard" &&
       staged.blade.mounted.point === HumanSheath.SEAT,
   );
-  const refused: (
+  function refused(
     carrier: IAutoMovieMotionHumanProp,
     held: IAutoMovieMotionHumanProp,
     asked: IAutoMovieMotionHumanSheath.IParams,
-  ) => string = (
-    carrier: IAutoMovieMotionHumanProp,
-    held: IAutoMovieMotionHumanProp,
-    asked: IAutoMovieMotionHumanSheath.IParams,
-  ): string => {
+  ): string {
     try {
-      HumanSheath(carrier, held, asked);
+      HumanSheath.stage(carrier, held, asked);
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
     }
     return "admitted";
-  };
+  }
   TestValidator.equals(
     "refusals",
     [
@@ -164,25 +151,30 @@ export function test_motions_handling_human_sheath(): void {
     ],
     ["mouth", "tip", "clearance", "blade"],
   );
-  const named: (intents: IAutoMovieIntent[]) => unknown[] = (
-    intents: IAutoMovieIntent[],
-  ): unknown[] =>
-    intents.map((i: IAutoMovieIntent): unknown => [
+  function named(intents: IAutoMovieIntent[]): unknown[] {
+    return intents.map((i: IAutoMovieIntent): unknown => [
       i.capability,
       i.parameters?.params,
     ]);
+  }
   TestValidator.equals(
     "the draw and the return",
     [
       named(
         compositionIntents(
-          HumanSheath.draw(AutoMovieMotionHumanChain.subject("a"), staged.sheath).node,
+          HumanSheath.draw(
+            AutoMovieMotionHumanChain.subject("a"),
+            staged.sheath,
+          ).node,
         ),
       ),
       named(
         compositionIntents(
-          HumanSheath.sheathe(AutoMovieMotionHumanChain.subject("a"), staged.sheath, "left")
-            .node,
+          HumanSheath.sheathe(
+            AutoMovieMotionHumanChain.subject("a"),
+            staged.sheath,
+            "left",
+          ).node,
         ),
       ),
     ],

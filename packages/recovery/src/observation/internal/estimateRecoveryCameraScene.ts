@@ -1,9 +1,9 @@
 import type {
   AutoMovieRecoveryOperator,
-  IAutoMovieRecoveryCameraSceneAdmissionOperation,
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
-  IAutoMovieRecoveryCameraSetObservationOperation,
+  IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
@@ -41,14 +41,14 @@ export function estimateRecoveryCameraScene(
   try {
     const probe: typeof options.cancelled = options.cancelled;
     const observer: typeof options.onProgress = options.onProgress;
-    const cancelled: () => boolean = (): boolean => {
+    function cancelled(): boolean {
       callback = true;
       const requested: boolean = probe?.() === true;
       callback = false;
       return requested;
-    };
+    }
     if (cancelled()) throw cancellation;
-    const charts: ReturnType<IAutoMovieRecoveryCameraSceneAdmissionOperation.Operation> =
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
       admitRecoveryCameraScene(input);
     const stable: IAutoMovieRecoveryCameraSceneInput = {
       ...input,
@@ -68,11 +68,7 @@ export function estimateRecoveryCameraScene(
       ),
     };
     admitted = true;
-    const checkpoint: (
-      phase: string,
-      completed: number,
-      total: number,
-    ) => void = (phase: string, completed: number, total: number): void => {
+    function checkpoint(phase: string, completed: number, total: number): void {
       if (cancelled()) throw cancellation;
       callback = true;
       try {
@@ -86,8 +82,8 @@ export function estimateRecoveryCameraScene(
       }
       callback = false;
       if (cancelled()) throw cancellation;
-    };
-    const observed: ReturnType<IAutoMovieRecoveryCameraSetObservationOperation.Operation> =
+    }
+    const observed: IAutoMovieRecoveryCameraSetObservation =
       observeRecoveryCameraSet(
         stable.views,
         stable.seedPolicy,
@@ -108,7 +104,8 @@ export function estimateRecoveryCameraScene(
     checkpoint("camera-scene-ready", 1, 1);
     return {
       operator,
-      status: "partial",
+      success: true,
+      type: "partial",
       value,
       diagnostics: [
         `Conditional sparse component: ${value.registeredViews.length}/${stable.views.length} images; ${value.stopReason}`,
@@ -120,12 +117,14 @@ export function estimateRecoveryCameraScene(
     if (error === cancellation && !callback)
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: [cancellation.message],
       };
     return {
       operator,
-      status: admitted || callback ? "failed" : "refused",
+      success: false,
+      type: admitted || callback ? "failed" : "refused",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

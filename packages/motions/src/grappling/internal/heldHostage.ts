@@ -49,10 +49,12 @@ export namespace heldHostage {
     );
     const origin: IAutoMovieVector3 = holder.root(context.start).position;
     const duration: number = SECONDS;
-    const moved: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(holder.root(context.start + t).position, origin);
+    function moved(t: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        holder.root(context.start + t).position,
+        origin,
+      );
+    }
     const travel: IAutoMovieVector3 = moved(duration);
     const steps: PairWalk.IStep[] = PairWalk.steps(
       context.entry,
@@ -62,9 +64,9 @@ export namespace heldHostage {
     );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const hip: number = context.body.measure.hipHeight;
-    const knee: (ankle: IAutoMovieVector3) => IAutoMovieVector3 = (
-      ankle: IAutoMovieVector3,
-    ): IAutoMovieVector3 => AutoMovieEngineVector3.add(ankle, { x: 0, y: 0.45 * hip, z: 0 });
+    function knee(ankle: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(ankle, { x: 0, y: 0.45 * hip, z: 0 });
+    }
     const events: IAutoMovieMotionEvent[] = [{ name: "held", share: 0 }];
     return {
       duration,

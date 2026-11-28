@@ -1,4 +1,8 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -21,10 +25,10 @@ import { nclose } from "../../internal/nclose";
  * and hand continue along +x. Under that geometry the humanoid abduction axis
  * swings the +x arm through the vertical plane, so rig `+90` lifts the **left**
  * hand overhead while rig `−90` drops it, and the mirror holds on the right.
- * The whole point of {@link AutoMovieEngineHumanoidRestFrame} (left `sign +1 neutral 90`,
- * right `sign −1 neutral 90`) is to erase that per-side sign: in **clinical**
- * space a single `abduction 180` raises _either_ arm overhead, `0` lets it
- * hang.
+ * The whole point of {@link AutoMovieEngineHumanoidRestFrame} (left `sign +1
+ * neutral 90`, right `sign −1 neutral 90`) is to erase that per-side sign: in
+ * **clinical** space a single `abduction 180` raises _either_ arm overhead, `0`
+ * lets it hang.
  *
  * Scenarios:
  *
@@ -43,24 +47,22 @@ import { nclose } from "../../internal/nclose";
 export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void {
   // A minimal T-pose-arm rig matching the stickman's arm geometry: identity rest
   // rotations, the shoulder raised off the chest, each arm reaching out along ±x.
-  const bone: (
+  function bone(
     b: AutoMovieHumanoidBone,
     parent: AutoMovieHumanoidBone | null,
     t: [number, number, number],
-  ) => IAutoMovieBone = (
-    b: AutoMovieHumanoidBone,
-    parent: AutoMovieHumanoidBone | null,
-    t: [number, number, number],
-  ): IAutoMovieBone => ({
-    bone: b,
-    parent,
-    rest: {
-      translation: { x: t[0], y: t[1], z: t[2] },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    constraint: null,
-  });
+  ): IAutoMovieBone {
+    return {
+      bone: b,
+      parent,
+      rest: {
+        translation: { x: t[0], y: t[1], z: t[2] },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      constraint: null,
+    };
+  }
   const skeleton: IAutoMovieSkeleton = {
     id: "tpose-arms",
     bones: [
@@ -76,41 +78,37 @@ export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void
     ],
   };
 
-  const pose: (joints: IAutoMoviePose["joints"]) => IAutoMoviePose = (
-    joints: IAutoMoviePose["joints"],
-  ): IAutoMoviePose => ({
-    skeleton: skeleton.id,
-    root: null,
-    joints,
-  });
-  const arm: (
+  function pose(joints: IAutoMoviePose["joints"]): IAutoMoviePose {
+    return {
+      skeleton: skeleton.id,
+      root: null,
+      joints,
+    };
+  }
+  function arm(
     bone: "leftUpperArm" | "rightUpperArm",
     abduction: number,
-  ) => IAutoMoviePose["joints"][number] = (
-    bone: "leftUpperArm" | "rightUpperArm",
-    abduction: number,
-  ): IAutoMoviePose["joints"][number] => ({
-    bone,
-    flexion: null,
-    abduction,
-    twist: null,
-  });
-  const yOf: (
-    p: IAutoMoviePose,
-    b: AutoMovieHumanoidBone,
-    frames?: boolean,
-  ) => number = (
+  ): IAutoMoviePose["joints"][number] {
+    return {
+      bone,
+      flexion: null,
+      abduction,
+      twist: null,
+    };
+  }
+  function yOf(
     p: IAutoMoviePose,
     b: AutoMovieHumanoidBone,
     frames: boolean = false,
-  ): number =>
-    AutoMovieEngineKinematics.resolvePose(
+  ): number {
+    return AutoMovieEngineKinematics.resolvePose(
       p,
       skeleton,
       AutoMovieEngineHumanoidJointAxes,
       frames ? AutoMovieEngineHumanoidRestFrame : undefined,
     ).find((r: IAutoMovieResolvedBone): boolean => r.bone === b)!.worldPosition
       .y;
+  }
 
   const shoulderL: number = yOf(pose([]), "leftUpperArm");
   const shoulderR: number = yOf(pose([]), "rightUpperArm");

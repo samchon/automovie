@@ -81,34 +81,36 @@ function observeLayer(
   const shotPath: string | undefined =
     layer.shotPath ??
     (props.layers.length === 1 ? props.time.shot?.path : undefined);
-  const key = (...parts: string[]): string =>
-    JSON.stringify([layer.id, ...parts]);
-  const report = (
+  function key(...parts: string[]): string {
+    return JSON.stringify([layer.id, ...parts]);
+  }
+  function report(
     identity: string,
-    status: Diagnostic.ICoverage["status"],
+    status: "checked" | Diagnostic.IUnperformedCoverage["type"],
     reason: string,
     obligation: boolean = required,
     location?: Pick<Diagnostic.ICoverage, "paths" | "basis">,
-  ): void => {
+  ): void {
     coverage.push(
       status === "checked"
         ? {
             check: "collision",
             key: identity,
             required: obligation,
-            status,
+            success: true,
             ...location,
           }
         : {
             check: "collision",
             key: identity,
             required: obligation,
-            status,
+            success: false,
+            type: status,
             reason,
             ...location,
           },
     );
-  };
+  }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
     AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
   const byId: Map<string, Collision.IPart> = new Map(
@@ -161,18 +163,8 @@ function observeLayer(
       required,
       { paths: [pair.first, pair.second], basis: "static" },
     );
-  const solids: Map<string, findCollisionWitness.ISolid | null | "budget"> =
-    new Map();
-  const solidOf = (
-    id: string,
-  ): findCollisionWitness.ISolid | null | "budget" => {
-    if (!solids.has(id))
-      solids.set(
-        id,
-        findCollisionWitness.solid(byId.get(id), collected.surfaces.get(id)),
-      );
-    return solids.get(id)!;
-  };
+  const solidOf: findCollisionWitness.IProps["solidOf"] =
+    findCollisionWitness.createSolidLookup(byId, collected.surfaces);
   for (const hit of result.findings) {
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
@@ -185,7 +177,7 @@ function observeLayer(
       seconds: layer.localSeconds,
       budget,
     });
-    if (outcome.kind === "permitted") {
+    if (outcome.success && outcome.type === "permitted") {
       report(
         identity,
         "excluded",
@@ -195,15 +187,15 @@ function observeLayer(
       );
       continue;
     }
-    if (outcome.kind === "clear") {
+    if (outcome.success && outcome.type === "clear") {
       report(identity, "checked", "", required, location);
       continue;
     }
-    const confirmed: boolean = outcome.kind === "witness";
+    const confirmed: boolean = outcome.success && outcome.type === "witness";
     report(
       identity,
       confirmed ? "checked" : "deferred",
-      outcome.kind === "budget"
+      !outcome.success && outcome.type === "budget"
         ? "surface-witness-limit"
         : hit.basis === "displayed"
           ? "surface-witness-incomplete"
@@ -212,9 +204,11 @@ function observeLayer(
       location,
     );
     const separation: number | null =
-      outcome.kind === "witness" ? outcome.separation : hit.separation;
+      outcome.success && outcome.type === "witness"
+        ? outcome.separation
+        : hit.separation;
     const point: IAutoMovieVector3 | null =
-      outcome.kind === "witness" ? outcome.point : hit.point;
+      outcome.success && outcome.type === "witness" ? outcome.point : hit.point;
     if (confirmed || separation === null || separation < 0)
       findings.push(
         createCollisionFinding(

@@ -5,8 +5,8 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
  * The support pieces hold for any number of planted contacts
- * (`AutoMovieEnginePhysicalSupportSpanContacts`), with N = 2, 3, 4, 6 and 8 point contacts on
- * a 0.3 m circle about the origin, the first at +x:
+ * (`AutoMovieEnginePhysicalSupportSpanContacts`), with N = 2, 3, 4, 6 and 8
+ * point contacts on a 0.3 m circle about the origin, the first at +x:
  *
  * 1. The hull has the N contacts as its vertices; with two, the segment.
  * 2. Without the first limb the hull loses that vertex.
@@ -44,17 +44,18 @@ export function test_engine_physics_physical_support_span_contacts(): void {
     if (n >= 3) {
       const polygon = Contacts.remaining(contacts, "limb0");
       const lift = Contacts.hull([contacts[0]!])[0]!;
-      const region = (
+      function region(
         capture: { x: number; y: number },
         reach: Contacts.IReach[],
-      ) =>
-        Contacts.captureRegion({
+      ) {
+        return Contacts.captureRegion({
           polygon: n === 3 ? Contacts.hull(contacts) : polygon,
           capture,
           omega: 3.3,
           remaining: 0.1,
           reach,
         });
+      }
       const disc: Contacts.IReach = { center: lift, radius: 0.6 };
       TestValidator.predicate(
         `${n}: capture region inside the support`,
@@ -101,12 +102,13 @@ export function test_engine_physics_physical_support_span_contacts(): void {
     const shares: number[] = Contacts.loads(contacts, pivot).map(
       (load: Contacts.ILoad): number => load.share,
     );
-    const at = (key: "x" | "z"): number =>
-      shares.reduce(
+    function at(key: "x" | "z"): number {
+      return shares.reduce(
         (sum: number, share: number, i: number): number =>
           sum + share * contacts[i]!.points[0]![key],
         0,
       );
+    }
     TestValidator.predicate(
       `${n}: shares at the pivot`,
       Math.abs(shares.reduce((a: number, b: number): number => a + b, 0) - 1) <
@@ -138,8 +140,11 @@ export function test_engine_physics_physical_support_span_contacts(): void {
       points: [{ x: x!, z: z! }],
     }),
   );
-  const shares = (pivot: { x: number; z: number }): number[] =>
-    Contacts.loads(corners, pivot).map((load: Contacts.ILoad) => load.share);
+  function shares(pivot: { x: number; z: number }): number[] {
+    return Contacts.loads(corners, pivot).map(
+      (load: Contacts.ILoad) => load.share,
+    );
+  }
   TestValidator.predicate(
     "boundary: a corner",
     shares({ x: x0 + 0.03, z: 0.8 }).every(

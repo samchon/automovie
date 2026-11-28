@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -17,7 +20,9 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
-import { stand } from "./stand";
+import { StandData } from "./StandData";
+import { prepareStandingLegs } from "./prepareStandingLegs";
+import { standingLegs } from "./standingLegs";
 
 /*
  * Build the foot course from the displayed entry.
@@ -67,7 +72,7 @@ export function standFeet(
         );
   const plans: IPlan[] = sides.map((side: AutoMovieHumanSide): IPlan => {
     const heading: number =
-      yaw + (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT);
+      yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT);
     const rest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
     const fallback: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: HumanFrame.point(
@@ -102,15 +107,16 @@ export function standFeet(
       entry.pose.joints.find(
         (j: IAutoMovieJointPose): boolean => j.bone === `${side}Toes`,
       )?.flexion ?? 0;
-    const toes: (share: number) => number = (share: number): number =>
-      flexion * (1 - share);
+    function toes(share: number): number {
+      return flexion * (1 - share);
+    }
     return {
       side,
       at: (share: number): IAutoMovieMotionHumanFoot.IPlacement => {
         const placement: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
           body,
           side,
-          pivot.socket,
+          { type: "socket", socket: pivot.socket },
           pivot.point,
           from,
           pitch * (1 - share),
@@ -136,9 +142,10 @@ export function standFeet(
       { ...settled[i]!.placement.ankle },
     ]),
   ) as standFeet.ICourse["flat"];
-  const legged: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
+  const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
     body,
     yaw,
+    StandData.TOE_OUT,
   );
   const sample: standFeet.ICourse["sample"] = (
     share: number,
@@ -156,7 +163,10 @@ export function standFeet(
       offset: AutoMovieEngineVector3.scale(
         plans.reduce(
           (sum: IAutoMovieVector3, p: IPlan, i: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(sum, AutoMovieEngineVector3.subtract(placed[i]!.ankle, flat[p.side])),
+            AutoMovieEngineVector3.add(
+              sum,
+              AutoMovieEngineVector3.subtract(placed[i]!.ankle, flat[p.side]),
+            ),
           { x: 0, y: 0, z: 0 },
         ),
         0.5,
@@ -176,7 +186,13 @@ export function standFeet(
         const limbs: IAutoMovieMotionHumanPosture["limbs"] =
           posture.yaw === yaw
             ? legged(posture.root, feet)
-            : stand.legs(body, posture.root, posture.yaw, feet);
+            : standingLegs(
+                body,
+                posture.root,
+                posture.yaw,
+                feet,
+                StandData.TOE_OUT,
+              );
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...posture.joints,
         };
@@ -188,7 +204,10 @@ export function standFeet(
             rotation:
               carry === undefined
                 ? placed[i]!.rotation
-                : AutoMovieEngineQuaternion.multiply(carry.turn, placed[i]!.rotation),
+                : AutoMovieEngineQuaternion.multiply(
+                    carry.turn,
+                    placed[i]!.rotation,
+                  ),
             contact:
               share === 1 ? { ...settled[i]!.contact } : p.contact(share),
           };

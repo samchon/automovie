@@ -18,12 +18,10 @@ export function pointInHull(
 
 const EPSILON: number = 1e-9;
 
-const cross: (
+function cross(
   o: IAutoMovieVector3,
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-) => number = (
-  o: IAutoMovieVector3,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+): number {
+  return (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+}

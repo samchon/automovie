@@ -4,14 +4,10 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanToesOnFloor
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanToesOnFloor } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -42,20 +38,22 @@ const ROUNDING: number = 1e-9;
  */
 export async function test_motions_compose_toes_on_floor(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const at = (
+  function at(
     height: number,
     pitch: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement =>
-    HumanFoot.pivot(
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return HumanFoot.pivot(
       body,
       "left",
-      "ball",
+      { type: "socket", socket: "ball" },
       { x: 0.1, y: height, z: 0.2 },
       0,
       pitch,
     );
-  const bend = (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-    AutoMovieMotionHumanToesOnFloor.bend(body, "left", foot, 0);
+  }
+  function bend(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
+    return AutoMovieMotionHumanToesOnFloor.bend(body, "left", foot, 0);
+  }
 
   // 1. Flat.
   TestValidator.predicate(
@@ -75,8 +73,9 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
   const ball: IAutoMovieVector3 = HumanFoot.point(body, "left", "ball", foot);
   const toe: IAutoMovieVector3 = HumanFoot.point(body, "left", "toe", foot);
   const length: number = AutoMovieEngineVector3.distance(ball, toe);
-  const down = (drop: number): number =>
-    (Math.asin(drop / length) * 180) / Math.PI;
+  function down(drop: number): number {
+    return (Math.asin(drop / length) * 180) / Math.PI;
+  }
   TestValidator.predicate(
     "the faded lift or the tip's bound",
     nclose(

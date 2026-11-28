@@ -12,11 +12,10 @@ import type {
  * as the arithmetic actually says rather than clamped, because a negative area
  * is a reader-visible symptom and zero would conceal that invalid region.
  */
-export const footprintArea: (footprint: IAutoMovieFootprint) => number = (
-  footprint: IAutoMovieFootprint,
-): number =>
-  footprint.holes.reduce(
+export function footprintArea(footprint: IAutoMovieFootprint): number {
+  return footprint.holes.reduce(
     (area: number, hole: IAutoMovieFootprintRing): number =>
       area - Math.abs(hole.doubleArea) / 2,
     Math.abs(footprint.outer.doubleArea) / 2,
   );
+}

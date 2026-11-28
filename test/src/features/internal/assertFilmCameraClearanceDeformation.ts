@@ -113,13 +113,10 @@ export function assertFilmCameraClearanceDeformation(
       ),
   );
 
-  const malformedRig: (
+  function malformedRig(
     id: string,
     bones: IAutoMovieSkeleton["bones"],
-  ) => IFilmCameraClearanceAdapterResult = (
-    id: string,
-    bones: IAutoMovieSkeleton["bones"],
-  ): IFilmCameraClearanceAdapterResult => {
+  ): IFilmCameraClearanceAdapterResult {
     const model: IAutoMovieModel = {
       ...foldedRigModel,
       id,
@@ -131,7 +128,7 @@ export function assertFilmCameraClearanceDeformation(
       motions: { [id]: actorMotion },
       models: [...runtimeModels(), model],
     });
-  };
+  }
   const cyclicRig: IFilmCameraClearanceAdapterResult = malformedRig(
     "cyclic-rig",
     foldedSkeleton.bones.map(
@@ -248,33 +245,32 @@ export function assertFilmCameraClearanceDeformation(
       ),
   );
 
-  const actorLoop: (
+  function actorLoop(
     firstRoot: IAutoMovieTransform | null,
     lastRoot: IAutoMovieTransform | null,
-  ) => IAutoMovieMotion = (
-    firstRoot: IAutoMovieTransform | null,
-    lastRoot: IAutoMovieTransform | null,
-  ): IAutoMovieMotion => ({
-    ...actorMotion,
-    loop: true,
-    keyframes: actorMotion.keyframes.map(
-      (
-        keyframe: IAutoMovieMotion["keyframes"][number],
-        index: number,
-      ): IAutoMovieMotion["keyframes"][number] => ({
-        ...keyframe,
-        pose: {
-          ...keyframe.pose,
-          root:
-            index === 0
-              ? firstRoot
-              : index === actorMotion.keyframes.length - 1
-                ? lastRoot
-                : keyframe.pose.root,
-        },
-      }),
-    ),
-  });
+  ): IAutoMovieMotion {
+    return {
+      ...actorMotion,
+      loop: true,
+      keyframes: actorMotion.keyframes.map(
+        (
+          keyframe: IAutoMovieMotion["keyframes"][number],
+          index: number,
+        ): IAutoMovieMotion["keyframes"][number] => ({
+          ...keyframe,
+          pose: {
+            ...keyframe.pose,
+            root:
+              index === 0
+                ? firstRoot
+                : index === actorMotion.keyframes.length - 1
+                  ? lastRoot
+                  : keyframe.pose.root,
+          },
+        }),
+      ),
+    };
+  }
   const closedActorLoop: IFilmCameraClearanceAdapterResult = inspectAdapter({
     motions: {
       ...performed.motions,
@@ -317,16 +313,12 @@ export function assertFilmCameraClearanceDeformation(
       ),
   );
 
-  const objectLoop: (
-    id: string,
-    values: number[],
-    interpolation?: "linear" | "cubicspline",
-  ) => IFilmCameraClearanceAdapterResult = (
+  function objectLoop(
     id: string,
     values: number[],
     interpolation: "linear" | "cubicspline" = "linear",
-  ): IFilmCameraClearanceAdapterResult =>
-    inspectAdapter({
+  ): IFilmCameraClearanceAdapterResult {
+    return inspectAdapter({
       scene: {
         ...clearStage.scene,
         nodes: [...clearStage.scene.nodes, movingNode],
@@ -364,6 +356,7 @@ export function assertFilmCameraClearanceDeformation(
         },
       ],
     });
+  }
   const closedObjectLoop: IFilmCameraClearanceAdapterResult = objectLoop(
     "closed-object-loop",
     [30, 30, 30, 30, 30, 30],

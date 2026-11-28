@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
@@ -9,47 +12,38 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  namedFacts,
-  nclose,
-  qclose,
-  vclose,
-} from "../../internal/predicates";
+import { namedFacts, nclose, qclose, vclose } from "../../internal/predicates";
 
-const camera: (
-  translation?: IAutoMovieVector3,
-  rotation?: IAutoMovieQuaternion,
-) => IAutoMovieCamera = (
+function camera(
   translation: IAutoMovieVector3 = { x: 0, y: 1.44, z: 5 },
   rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
-): IAutoMovieCamera => ({
-  id: "cam",
-  transform: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
-  fovY: 90,
-  near: 0.1,
-  far: 1000,
-  depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-});
+): IAutoMovieCamera {
+  return {
+    id: "cam",
+    transform: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
+    fovY: 90,
+    near: 0.1,
+    far: 1000,
+    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+  };
+}
 
-const frame: (
-  move: IAutoMovieCameraAction["move"],
-  framing: IAutoMovieCameraAction["framing"],
-  start?: number,
-  duration?: number | "auto",
-) => IAutoMovieCameraAction = (
+function frame(
   move: IAutoMovieCameraAction["move"],
   framing: IAutoMovieCameraAction["framing"],
   start: number = 0,
   duration: number | "auto" = "auto",
-): IAutoMovieCameraAction => ({
-  verb: "frame",
-  actor: "cam",
-  start,
-  duration,
-  framing,
-  move,
-  on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
-});
+): IAutoMovieCameraAction {
+  return {
+    verb: "frame",
+    actor: "cam",
+    start,
+    duration,
+    framing,
+    move,
+    on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
+  };
+}
 
 const SUBJECT: IAutoMovieFramedSubject = {
   base: { x: 0, y: 0, z: 0 },
@@ -81,12 +75,13 @@ const SUBJECT: IAutoMovieFramedSubject = {
  * @evidence contracts/development/testing.md#independent-expectations For a 90-degree field of view the medium span 1.24 metres requires distance 0.62 and aim height 1.44. Applying the authored dolly multipliers gives 0.775 and 0.496 metres and the closed-form easing fixes the quarter key. A whip's authored pan changes orientation at the same position.
  */
 export function test_engine_film_camera_move_grammar(): void {
-  const still: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> = AutoMovieEngineFilm.compileCameraMove({
-    clipId: "clip",
-    camera: camera(),
-    entries: [{ action: frame("static", "medium"), subject: SUBJECT }],
-    shotDuration: 2,
-  });
+  const still: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> =
+    AutoMovieEngineFilm.compileCameraMove({
+      clipId: "clip",
+      camera: camera(),
+      entries: [{ action: frame("static", "medium"), subject: SUBJECT }],
+      shotDuration: 2,
+    });
   TestValidator.predicate("static compiles", still !== null);
   if (still === null) return;
   TestValidator.equals(
@@ -129,13 +124,14 @@ export function test_engine_film_camera_move_grammar(): void {
       ),
   );
 
-  const dolly: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: camera(),
-      entries: [{ action: frame("push-in", "medium"), subject: SUBJECT }],
-      shotDuration: 2,
-    })!;
+  const dolly: NonNullable<
+    ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>
+  > = AutoMovieEngineFilm.compileCameraMove({
+    clipId: "clip",
+    camera: camera(),
+    entries: [{ action: frame("push-in", "medium"), subject: SUBJECT }],
+    shotDuration: 2,
+  })!;
   TestValidator.equals(
     "push-in keys every 24 fps frame",
     dolly.tracks[0]!.times.length,
@@ -178,13 +174,14 @@ export function test_engine_film_camera_move_grammar(): void {
     z: 0,
     w: Math.SQRT1_2,
   });
-  const whip: NonNullable<ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>> =
-    AutoMovieEngineFilm.compileCameraMove({
-      clipId: "clip",
-      camera: yawed,
-      entries: [{ action: frame("whip", "medium"), subject: SUBJECT }],
-      shotDuration: 2,
-    })!;
+  const whip: NonNullable<
+    ReturnType<typeof AutoMovieEngineFilm.compileCameraMove>
+  > = AutoMovieEngineFilm.compileCameraMove({
+    clipId: "clip",
+    camera: yawed,
+    entries: [{ action: frame("whip", "medium"), subject: SUBJECT }],
+    shotDuration: 2,
+  })!;
   TestValidator.equals(
     "whip snaps in 0.2 s",
     {
@@ -237,10 +234,13 @@ export function test_engine_film_camera_move_grammar(): void {
   };
   TestValidator.predicate(
     "whip lands with −Z on the aim",
-    vclose(AutoMovieEngineQuaternion.rotateVector(landing, { x: 0, y: 0, z: -1 }), {
-      x: 0,
-      y: 0,
-      z: -1,
-    }),
+    vclose(
+      AutoMovieEngineQuaternion.rotateVector(landing, { x: 0, y: 0, z: -1 }),
+      {
+        x: 0,
+        y: 0,
+        z: -1,
+      },
+    ),
   );
 }

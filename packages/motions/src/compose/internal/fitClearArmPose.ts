@@ -53,13 +53,13 @@ export function fitClearArmPose(
 ): fitClearArmPose.Verdict {
   const sides: readonly AutoMovieHumanSide[] =
     props.second === undefined ? [props.side] : [props.side, props.second];
-  const goal = (side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal => {
+  function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
     const found: IAutoMovieHumanLimbGoal | undefined =
       props.posture.limbs[`${side}Arm`];
     if (found === undefined)
       throw new Error(`The posture writes no ${side}Arm goal to fit`);
     return found;
-  };
+  }
   for (const side of sides) goal(side);
   const reach: fitClearArmPose.IReach | undefined = props.reach;
   const seed: IAutoMoviePose =
@@ -121,11 +121,12 @@ export function fitClearArmPose(
           }),
     });
     return {
-      clear: true,
+      success: true,
       posture: coursed.posture(relax),
     };
   } catch (error) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return { clear: false, refusal: error };
+    if (error instanceof AutoMovieMotionHumanRefusal)
+      return { success: false, refusal: error };
     throw error;
   }
 }
@@ -207,7 +208,7 @@ export namespace fitClearArmPose {
     /*
      * The goals have a clear pose.
      */
-    clear: true;
+    success: true;
 
     /*
      * The posture with the coursed arms at the hold.
@@ -222,7 +223,7 @@ export namespace fitClearArmPose {
     /*
      * The goals have no clear pose.
      */
-    clear: false;
+    success: false;
 
     /*
      * The planner's refusal.

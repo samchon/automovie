@@ -1,4 +1,9 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadLipContact,
@@ -45,8 +50,9 @@ export namespace AutoMovieHumanHeadLipContact {
      * total2.
      */
     function field(y: number, z: number): IField {
+      const inputsResult = AutoMovieEngineLoftViewRead.values(source, y);
       const inputs: IAutoMovieLoftViewRead.IValues | string =
-        AutoMovieEngineLoftViewRead.values(source, y);
+        inputsResult.success ? inputsResult.value : inputsResult.reason;
       if (typeof inputs === "string")
         throw new Error(`Lip parent field: ${inputs}`);
       const plane: IAutoMovieLoftSectionFrame = parent.axis.at(y);
@@ -92,8 +98,17 @@ export namespace AutoMovieHumanHeadLipContact {
       const first: number = local.t[0] / local.t[1];
       const second: number =
         (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / local.t[1] ** 3;
-      const world: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
-        AutoMovieEngineConstruction.loftViewWorldJet(source, parent.axis, y, phase);
+      const worldResult: ReturnType<
+        typeof AutoMovieEngineConstruction.loftViewWorldJet
+      > = AutoMovieEngineConstruction.loftViewWorldJet(
+        source,
+        parent.axis,
+        y,
+        phase,
+      );
+      const world = worldResult.success
+        ? worldResult.value
+        : worldResult.reason;
       let derivatives: IField["derivatives"] = null;
       if (typeof world !== "string" && world.v[2] !== 0) {
         const q: number = -world.u[2] / world.v[2];

@@ -4,14 +4,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanTrunk
-} from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import {
-  addHumanTrunkInclination
-} from "../../../../../packages/motions/src/everyday/internal/addHumanTrunkInclination";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
+import { addHumanTrunkInclination } from "../../../../../packages/motions/src/everyday/internal/addHumanTrunkInclination";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -138,12 +134,12 @@ namespace part_human_trunk_pelvis_limit {
       measure: { thigh: 0.4, shank: 0.4 },
     };
     const root: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const under: (y: number) => Record<"left" | "right", IAutoMovieVector3> = (
-      y: number,
-    ): Record<"left" | "right", IAutoMovieVector3> => ({
-      left: { x: 0.09, y, z: 0 },
-      right: { x: -0.09, y, z: 0 },
-    });
+    function under(y: number): Record<"left" | "right", IAutoMovieVector3> {
+      return {
+        left: { x: 0.09, y, z: 0 },
+        right: { x: -0.09, y, z: 0 },
+      };
+    }
     TestValidator.predicate(
       "the limits",
       nclose(
@@ -195,20 +191,19 @@ namespace part_human_trunk_region {
    */
   export async function verify(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const posture: (
+    function posture(
       root: IAutoMovieVector3,
       yaw: number,
-    ) => IAutoMovieMotionHumanPosture = (
-      root: IAutoMovieVector3,
-      yaw: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      root,
-      yaw,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    });
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        root,
+        yaw,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      };
+    }
     const root: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const upright: IAutoMovieMotionHumanPosture = posture(root, 0);
     const at: HumanTrunk.ISurface = HumanTrunk.region(body, upright, "sternum");

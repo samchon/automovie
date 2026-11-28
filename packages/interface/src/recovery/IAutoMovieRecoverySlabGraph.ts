@@ -1,5 +1,3 @@
-import type { IAutoMovieRecoverySlabConnectivityGroup } from "./IAutoMovieRecoverySlabConnectivityGroup";
-
 /**
  * Callable observation and preparation forms for connected source support
  * between two cuts.
@@ -7,13 +5,10 @@ import type { IAutoMovieRecoverySlabConnectivityGroup } from "./IAutoMovieRecove
 
 export namespace IAutoMovieRecoverySlabGraph {
   /**
-   * Group supplied boundary loops by connected source incidence in one open
-   * scalar slab. Supply aligned input triangle IDs, canonical vertices, finite
-   * heights and increasing bounds. Keep unresolved groups when a support has no
-   * unique component.
+   * Input `input` of the operation: Group supplied boundary loops by connected
+   * source incidence in one open scalar slab.
    */
-
-  export type Observe = (input: {
+  export interface IObserveInput {
     /** Original source triangle vertex ordinals in input face order. */
     triangles: readonly [number, number, number][];
 
@@ -55,15 +50,13 @@ export namespace IAutoMovieRecoverySlabGraph {
      * associated with groups.
      */
     probes?: readonly ReadonlySet<number>[];
-  }) => IAutoMovieRecoverySlabConnectivityGroup[];
+  }
 
   /**
-   * Prepare aligned source triangles, vertex aliases and finite scalar heights
-   * once for repeated open-slab queries. Keep those arrays unchanged and supply
-   * source face addresses for all query supports.
+   * Input `source` of the operation: Prepare aligned source triangles, vertex
+   * aliases and finite scalar heights once for repeated open-slab queries.
    */
-
-  export type Prepare = (source: {
+  export interface IPrepareSource {
     /** Original source triangle vertex ordinals, kept unchanged for every query. */
     triangles: readonly [number, number, number][];
 
@@ -75,10 +68,5 @@ export namespace IAutoMovieRecoverySlabGraph {
      * vertices.
      */
     heights: readonly number[];
-  }) => (
-    input: Omit<
-      Parameters<IAutoMovieRecoverySlabGraph.Observe>[0],
-      "triangles" | "canon" | "heights"
-    >,
-  ) => IAutoMovieRecoverySlabConnectivityGroup[];
+  }
 }

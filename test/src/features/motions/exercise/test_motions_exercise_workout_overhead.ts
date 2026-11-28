@@ -1,23 +1,22 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  FamilyCaseKit
-} from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import {
-  HumanColliders
-} from "../../../../../packages/motions/src/posture/internal/HumanColliders";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import {
-  workout
-} from "../../../../../packages/motions/src/exercise/internal/workout";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
+import { workout } from "../../../../../packages/motions/src/exercise/internal/workout";
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
+import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 
 const ACTOR = "a";
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -55,10 +54,13 @@ export function test_motions_exercise_workout_overhead(): void {
             proficiency: { level: "trained" },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject(ACTOR).registered("workout", {
-          kind,
-          count: 1,
-        }).node,
+        composition: AutoMovieMotionHumanChain.subject(ACTOR).registered(
+          "workout",
+          {
+            kind,
+            count: 1,
+          },
+        ).node,
         laws: [workout],
       });
       verify(take, id, body, yaw, kind);
@@ -74,7 +76,9 @@ function verify(
   kind: "snatch" | "cleanAndJerk",
 ): void {
   const snatch: boolean = kind === "snatch";
-  const at = (event: string): number => FamilyCaseKit.event(take, event);
+  function at(event: string): number {
+    return FamilyCaseKit.event(take, event);
+  }
   const first: number = at(snatch ? "pull1" : "drive1");
   const last: number = at(snatch ? "overhead1" : "jerkOverhead1");
   const left: IAutoMovieVector3 = HumanFrame.point(
@@ -103,13 +107,19 @@ function verify(
     const bones = take.bones(ACTOR, first + i * step);
     const wrist = bones.get("leftHand")!.worldPosition;
     const width: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(wrist, bones.get("rightHand")!.worldPosition),
+      AutoMovieEngineVector3.subtract(
+        wrist,
+        bones.get("rightHand")!.worldPosition,
+      ),
       left,
     );
     minimum = Math.min(minimum, width);
     maximum = Math.max(maximum, width);
     if (previous !== undefined)
-      speed = Math.max(speed, AutoMovieEngineVector3.distance(previous, wrist) / step);
+      speed = Math.max(
+        speed,
+        AutoMovieEngineVector3.distance(previous, wrist) / step,
+      );
     previous = wrist;
     if (i % 4 === 0)
       for (const hand of armShapes(bones))
@@ -118,7 +128,12 @@ function verify(
             for (const b of head.shapes)
               clearance = Math.min(
                 clearance,
-                AutoMovieEnginePhysics.physicalShapePairDistance(hand.pose, a, head.pose, b),
+                AutoMovieEnginePhysics.physicalShapePairDistance(
+                  hand.pose,
+                  a,
+                  head.pose,
+                  b,
+                ),
               );
   }
   TestValidator.predicate(

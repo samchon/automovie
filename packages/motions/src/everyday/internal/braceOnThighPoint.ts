@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -93,12 +97,17 @@ export function braceOnThighPoint(
     // A thigh surface can taper toward the knee. Its skin normal then
     // has an axial component; the contact section itself is perpendicular
     // to the line of the femur so a ray through it keeps its height.
-    const skinNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      thigh.worldRotation,
-      region.normal,
-    );
+    const skinNormal: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(
+        thigh.worldRotation,
+        region.normal,
+      );
     const anterior: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(skinNormal, axis, -AutoMovieEngineVector3.dot(skinNormal, axis)),
+      AutoMovieEngineVector3.addScaled(
+        skinNormal,
+        axis,
+        -AutoMovieEngineVector3.dot(skinNormal, axis),
+      ),
     );
     const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.cross(axis, anterior),
@@ -106,7 +115,10 @@ export function braceOnThighPoint(
     const shoulder: IAutoMovieVector3 = bones.get(
       `${side}UpperArm`,
     )!.worldPosition;
-    const fromKnee: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(onThigh, knee);
+    const fromKnee: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      onThigh,
+      knee,
+    );
     const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       fromKnee,
       axis,
@@ -118,15 +130,25 @@ export function braceOnThighPoint(
     const bearing =
       supporting === undefined
         ? undefined
-        : AutoMovieEngineVector3.addScaled(supporting, axis, -AutoMovieEngineVector3.dot(supporting, axis));
+        : AutoMovieEngineVector3.addScaled(
+            supporting,
+            axis,
+            -AutoMovieEngineVector3.dot(supporting, axis),
+          );
     const normal: IAutoMovieVector3 =
       bearing !== undefined && AutoMovieEngineVector3.dot(bearing, bearing) > 0
         ? AutoMovieEngineVector3.normalize(bearing)
         : AutoMovieEngineVector3.normalize(
             AutoMovieEngineVector3.addScaled(
-              AutoMovieEngineVector3.scale(anterior, Math.abs(AutoMovieEngineVector3.dot(radial, anterior))),
+              AutoMovieEngineVector3.scale(
+                anterior,
+                Math.abs(AutoMovieEngineVector3.dot(radial, anterior)),
+              ),
               lateral,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shoulder, knee), lateral),
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract(shoulder, knee),
+                lateral,
+              ),
             ),
           );
     const front: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -145,9 +167,13 @@ export function braceOnThighPoint(
 
     // The nearer intersection with the shoulder-to-palm reach sphere
     // raises the site on an upright kneeling thigh.
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wrist, shoulder);
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      wrist,
+      shoulder,
+    );
     const b: number = AutoMovieEngineVector3.dot(axis, d);
-    const disc: number = b * b - AutoMovieEngineVector3.dot(d, d) + reach * reach;
+    const disc: number =
+      b * b - AutoMovieEngineVector3.dot(d, d) + reach * reach;
     const up: number = Math.max(
       m.hand / 2,
       disc >= 0 ? b - Math.sqrt(disc) : m.hand / 2,
@@ -157,7 +183,7 @@ export function braceOnThighPoint(
     const span: number = m.thigh + m.hand;
     const colliders: ReturnType<typeof HumanColliders.reading> =
       HumanColliders.reading(body, only);
-    const padded: (height: number) => IBrace = (height: number): IBrace => {
+    function padded(height: number): IBrace {
       const geometric: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         front,
         axis,
@@ -175,7 +201,9 @@ export function braceOnThighPoint(
           rotation,
         };
       const facing: IAutoMovieVector3 =
-        AutoMovieEngineVector3.dot(hit.normal, normal) > 0 ? hit.normal : normal;
+        AutoMovieEngineVector3.dot(hit.normal, normal) > 0
+          ? hit.normal
+          : normal;
       return {
         point: AutoMovieEngineVector3.addScaled(hit.point, facing, depth),
         normal: facing,
@@ -184,15 +212,18 @@ export function braceOnThighPoint(
           forward: along,
         }),
       };
-    };
-    const missed: (brace: IBrace) => boolean = (brace: IBrace): boolean =>
-      AutoMovieEngineVector3.distance(
-        AutoMovieEngineVector3.subtract(
-          brace.point,
-          AutoMovieEngineQuaternion.rotateVector(brace.rotation, palm.point),
-        ),
-        shoulder,
-      ) > reach;
+    }
+    function missed(brace: IBrace): boolean {
+      return (
+        AutoMovieEngineVector3.distance(
+          AutoMovieEngineVector3.subtract(
+            brace.point,
+            AutoMovieEngineQuaternion.rotateVector(brace.rotation, palm.point),
+          ),
+          shoulder,
+        ) > reach
+      );
+    }
     // Clearance along a tapered skin normal can lower the palm relative
     // to its ray. Place the padded palm, not the unpadded skin, above the
     // knee by its half hand length.
@@ -204,7 +235,10 @@ export function braceOnThighPoint(
     const station: number = up + Math.max(0, m.hand / 2 - height);
     const nearest: IBrace = station === up ? first : padded(station);
     // Curvature changes both the surface point and its tangent plane.
-    const top: number = Math.max(station, AutoMovieEngineVector3.length(along) - m.hand / 2);
+    const top: number = Math.max(
+      station,
+      AutoMovieEngineVector3.length(along) - m.hand / 2,
+    );
     if (top > station && missed(nearest) && !missed(padded(top)))
       return padded(
         AutoMovieEngineMath.bracketedBisection(

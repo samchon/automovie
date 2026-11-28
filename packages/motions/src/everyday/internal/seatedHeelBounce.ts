@@ -52,7 +52,7 @@ export namespace seatedHeelBounce {
    * A sequence of positive heel beats determines its duration in seconds.
    */
   export function beatDuration(beats: number, cadence: number): number {
-    if (!(beats >= 1))
+    if (beats < 1)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "count",
@@ -61,13 +61,13 @@ export namespace seatedHeelBounce {
         fix: "specify one or more whole beats",
       });
     const duration: number = beats / cadence;
-    if (!(cadence > 0 && duration > 0))
+    if (cadence <= 0 || duration <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "cadence",
         value: cadence,
-        reason: "the cadence must yield a positive finite duration",
-        fix: "specify a positive finite number of beats per second",
+        reason: "the cadence must yield a positive duration",
+        fix: "specify a positive number of beats per second",
       });
     return duration;
   }
@@ -134,12 +134,15 @@ export namespace seatedHeelBounce {
       body,
       entry.pose,
     );
-    const flat = (foot: AutoMovieHumanSide): boolean =>
-      entry.feet[foot].planted &&
-      HumanFoot.sockets(body, bones, foot).every(
-        (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-          Math.abs(socket.point.y - floor) <= HumanFoot.BEARING,
+    function flat(foot: AutoMovieHumanSide): boolean {
+      return (
+        entry.feet[foot].planted &&
+        HumanFoot.sockets(body, bones, foot).every(
+          (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
+            Math.abs(socket.point.y - floor) <= HumanFoot.BEARING,
+        )
       );
+    }
     admitBase(
       entry.base.kind,
       seat,
@@ -167,7 +170,10 @@ export namespace seatedHeelBounce {
       toeEntry,
     );
     const mtp: IAutoMovieVector3 = HumanFoot.offset(body, side, "mtp");
-    const toeVector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(toeOffset, mtp);
+    const toeVector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      toeOffset,
+      mtp,
+    );
     const toeWorld: IAutoMovieVector3 = HumanFoot.point(
       body,
       side,
@@ -180,18 +186,24 @@ export namespace seatedHeelBounce {
       y: toeVector.y,
       z: toeVector.z,
     }).y;
-    const toeSlope: number = AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
-      x: 0,
-      y: toeVector.z,
-      z: -toeVector.y,
-    }).y;
+    const toeSlope: number = AutoMovieEngineQuaternion.rotateVector(
+      foot.rotation,
+      {
+        x: 0,
+        y: toeVector.z,
+        z: -toeVector.y,
+      },
+    ).y;
     const toePhase: number = Math.atan2(toeY, toeSlope);
     const toeRadius: number = Math.hypot(toeY, toeSlope);
-    const toeLateral: number = AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
-      x: toeVector.x,
-      y: 0,
-      z: 0,
-    }).y;
+    const toeLateral: number = AutoMovieEngineQuaternion.rotateVector(
+      foot.rotation,
+      {
+        x: toeVector.x,
+        y: 0,
+        z: 0,
+      },
+    ).y;
     const footContact: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
     const jointed: boolean =
       body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone ===
@@ -200,12 +212,12 @@ export namespace seatedHeelBounce {
     /*
      * Rock about the sole's ball and keep the toe at its original height.
      */
-    const at = (angle: number): IAutoMovieMotionHumanPosture => {
+    function at(angle: number): IAutoMovieMotionHumanPosture {
       if (angle === 0) return neutral;
       const placed: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
         body,
         side,
-        "ball",
+        { type: "socket", socket: "ball" },
         ball,
         heading,
         pitch - angle,
@@ -242,7 +254,7 @@ export namespace seatedHeelBounce {
         },
         limbs: { ...neutral.limbs, [limb]: goal },
       };
-    };
+    }
 
     const toeRange = AutoMovieEngineKinematics.getConstraint(
       toes,
@@ -265,10 +277,10 @@ export namespace seatedHeelBounce {
     /*
      * Whether the solved rig realizes a rotation and retains the forefoot.
      */
-    const fits = (angle: number): boolean => {
+    function fits(angle: number): boolean {
       const posture: IAutoMovieMotionHumanPosture = at(angle);
       const toeAngle: number = posture.joints[toes]![0];
-      if (!(toeAngle <= (toeRange?.max ?? 0))) return false;
+      if (toeAngle > (toeRange?.max ?? 0)) return false;
       const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, resolveHumanPosture(body, posture));
       const actual: IAutoMovieResolvedBone = shown.get(part)!;
@@ -280,12 +292,13 @@ export namespace seatedHeelBounce {
       return (
         Math.abs(HumanFoot.pitch(actual.worldRotation) - (pitch - angle)) <=
           0.1 &&
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(sockets[1]!.point, ball)) <=
-          HumanFoot.BEARING &&
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(sockets[1]!.point, ball),
+        ) <= HumanFoot.BEARING &&
         Math.abs(sockets[2]!.point.y - toeWorld.y) <= HumanFoot.BEARING
       );
-    };
-    if (!(amplitude > 0 && amplitude <= limit))
+    }
+    if (amplitude <= 0 || amplitude > limit)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "amplitude",

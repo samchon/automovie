@@ -2,7 +2,6 @@ import {
   AutoMovieArchetypeCourse as Course,
   AutoMovieArchetypeDog as Dog,
   AutoMovieArchetypeFrame as Frame,
-  AutoMovieArchetypeQuadrupedJoints as Joints,
   AutoMovieArchetypeQuadruped as Quadruped,
   AutoMovieArchetypeQuadrupedBody as QuadrupedBody,
   AutoMovieArchetypeQuadrupedRest as Rest,
@@ -32,6 +31,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { QuadrupedJoints as Joints } from "../../../../../../packages/archetypes/src/animals/quadruped/QuadrupedJoints";
 import { FamilyCaseKit } from "../../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 
 type DogModel = ReturnType<typeof Dog.create>;
@@ -46,11 +46,13 @@ const TACK: Dog.ICollar = {
 const SEED = "stock-canine-physical-lead";
 const ROUNDING = 1e-9;
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const point = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-  x,
-  y,
-  z,
-});
+function point(x: number, y: number, z: number): IAutoMovieVector3 {
+  return {
+    x,
+    y,
+    z,
+  };
+}
 
 /**
  * A dog pauses its courtyard walk when called and lowers onto its belly with
@@ -167,7 +169,7 @@ function verifySettling(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
         ),
     );
   }
-  const played = (seconds: number, respond: boolean): DogModel => {
+  function played(seconds: number, respond: boolean): DogModel {
     if (!respond || seconds <= call || seconds >= call + clip.duration)
       return ride.at(seconds).archetype;
     const local = seconds - call;
@@ -198,7 +200,7 @@ function verifySettling(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
       attachments.parts,
       attachments.contacts,
     );
-  };
+  }
   const seconds = call + 2.5;
   const settled = clip.sample(2.5);
   const active = played(seconds, true);
@@ -251,12 +253,15 @@ function verifyLead(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
     "walk",
   );
   const raised = Frame.upright(point(0, top.frame.translation.y, 0));
-  const placement = (seconds: number): IAutoMovieRigidTransform =>
-    rigid(Frame.compose(raised, ride.plan.at(seconds).placement));
-  const contact = (seconds: number): IAutoMovieTransform =>
-    Frame.compose(raised, ride.frame("lead", seconds));
-  const leadSkin = (seconds: number): IAutoMovieVector3 =>
-    Frame.point(contact(seconds), point(0, TACK.leadRadius, 0));
+  function placement(seconds: number): IAutoMovieRigidTransform {
+    return rigid(Frame.compose(raised, ride.plan.at(seconds).placement));
+  }
+  function contact(seconds: number): IAutoMovieTransform {
+    return Frame.compose(raised, ride.frame("lead", seconds));
+  }
+  function leadSkin(seconds: number): IAutoMovieVector3 {
+    return Frame.point(contact(seconds), point(0, TACK.leadRadius, 0));
+  }
   const site = contact(0).translation;
   const person = handler(body, point(site.x + 0.24, 0, site.z - 0.31));
   const stands = Chain.subject("handler").stand({ hold: 2.85, sway: 0 });
@@ -281,11 +286,11 @@ function verifyLead(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
     Dog.create(DOG, 43),
     placement(0),
   );
-  const prepare = (
+  function prepare(
     chain: typeof stands,
     shown: typeof prop = prop,
-  ): Performance =>
-    new Performance({
+  ): Performance {
+    return new Performance({
       seed: SEED,
       performers: [person],
       laws: [AutoMovieMotionHumanMount.leadHorse],
@@ -293,8 +298,9 @@ function verifyLead(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
       composition: chain.node,
       cues: { courtyard: [{ name: "call", seconds: 0.2 }] },
     });
-  const grip = (duration: number): typeof stands =>
-    stands.over((hand) =>
+  }
+  function grip(duration: number): typeof stands {
+    return stands.over((hand) =>
       hand.registered(
         "leadHorse",
         {
@@ -306,6 +312,7 @@ function verifyLead(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
         "lead",
       ),
     );
+  }
   const take = prepare(grip(0.65));
   const t = take.instant({ of: "courtyard", event: "call" });
   const hand = take.bones("handler", t);

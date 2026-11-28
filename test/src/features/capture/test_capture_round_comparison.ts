@@ -9,7 +9,11 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { createCaptureMemory } from "./createCaptureMemory";
@@ -60,19 +64,15 @@ const SUBJECT: IAutoMovieCaptureSubject = {
  */
 export async function test_capture_round_comparison(): Promise<void> {
   const memory: createCaptureMemory.IMemory = createCaptureMemory();
-  const capture: (
-    text: string,
-    draw: (cell: IAutoMovieCaptureCell) => IAutoMovieCaptureDrawing,
-    match?: "cell" | "time",
-  ) => Promise<
-    Extract<IAutoMovieCaptureRecord, { state: "complete" }>
-  > = async (
+  async function capture(
     text: string,
     draw: (cell: IAutoMovieCaptureCell) => IAutoMovieCaptureDrawing,
     match: "cell" | "time" = "cell",
-  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> => {
+  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
     const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text)),
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ),
       subject: SUBJECT,
       cuts: [],
     });
@@ -90,16 +90,12 @@ export async function test_capture_round_comparison(): Promise<void> {
       revision: "r",
       match,
     });
-  };
-  const flat: (
-    changed: boolean,
-    backend?: string,
-    camera?: string | null,
-  ) => IAutoMovieCaptureDrawing = (
+  }
+  function flat(
     changed: boolean,
     backend: string = "cpu",
     camera: string | null = "0,0,4:0,0,0",
-  ): IAutoMovieCaptureDrawing => {
+  ): IAutoMovieCaptureDrawing {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(32 * 18 * 4);
     for (let offset: number = 0; offset < pixels.length; offset += 4)
       pixels.set([0, 90, 180, 255], offset);
@@ -110,17 +106,14 @@ export async function test_capture_round_comparison(): Promise<void> {
       backend,
       ...(camera === null ? {} : { camera }),
     };
-  };
-  const hash: (
+  }
+  function hash(
     record: Extract<IAutoMovieCaptureRecord, { state: "complete" }>,
     index: number,
-  ) => string = (
-    record: Extract<IAutoMovieCaptureRecord, { state: "complete" }>,
-    index: number,
-  ): string => {
+  ): string {
     const row: IAutoMovieCaptureCellRecord = record.rows[index]!;
-    return row.state === "drawn" ? row.hash : "";
-  };
+    return row.success ? row.hash : "";
+  }
 
   // 1. A cell missing in the second round.
   const before: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =

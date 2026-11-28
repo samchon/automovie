@@ -1,31 +1,64 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics, AutoMovieEngineSwivelArcs } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieHumanLimbGoal, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEmbraceFromBehind, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanRise, IAutoMovieMotionHumanStrikingBody, IAutoMovieMotionManner, IAutoMovieResolvedBone, IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwivelArcs,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEmbraceFromBehind,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanRise,
+  IAutoMovieMotionHumanStrikingBody,
+  IAutoMovieMotionManner,
+  IAutoMoviePoseResolution,
+  IAutoMovieResolvedBone,
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRise } from "../../compose/internal/AutoMovieMotionHumanRise";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { requireOtherPerformer } from "./requireOtherPerformer";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { EmbraceFromBehindData } from "./EmbraceFromBehindData";
 import { embraceFromBehindSolve } from "./embraceFromBehindSolve";
 import { embraceTrunkClear } from "./embraceTrunkClear";
 import { kissBody } from "./kissBody";
+import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchHoldRests } from "./touchHoldRests";
-import { EmbraceFromBehindData } from "./EmbraceFromBehindData";
 
 /*
  * Embrace a partner from behind. The stance and the head are one problem,
@@ -111,12 +144,11 @@ function planEmbraceFromBehind(
         embraceFromBehindSolve.TORSO.has(bone),
     ),
   );
-  const back: (
+  function back(
     point: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanColliders.IDistance = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanColliders.IDistance =>
-    HumanColliders.distance(partner.body, torso, point);
+  ): IAutoMovieMotionHumanColliders.IDistance {
+    return HumanColliders.distance(partner.body, torso, point);
+  }
   // The chin rests on the top of the shoulder, the shoulder's region:
   // rested halfway to the neck's side, the head lay in the partner's neck.
   const rest: IAutoMovieVector3 = StrikingBody.region(
@@ -127,16 +159,15 @@ function planEmbraceFromBehind(
   // The shoulder the head rests on: the colliders of the region's bone.
   const carrying: AutoMovieHumanoidBone =
     partner.body.surfaces.regions[shoulder].bone;
-  const top: (
+  function top(
     point: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanColliders.IDistance = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanColliders.IDistance =>
-    HumanColliders.distance(
+  ): IAutoMovieMotionHumanColliders.IDistance {
+    return HumanColliders.distance(
       partner.body,
       new Map([[carrying, bones.get(carrying)!]]),
       point,
     );
+  }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const stance: IAutoMovieMotionHumanRise.Stance = {
     left: {
@@ -164,13 +195,16 @@ function planEmbraceFromBehind(
     abdomen.worldRotation,
     { x: 0, y: 1, z: 0 },
   );
-  const digits = (
+  function digits(
     side: AutoMovieHumanSide,
-  ): IAutoMovieHumanoidSurfaces.IFrame[] =>
-    EmbraceFromBehindData.TIPS.map(
-      (tip: IAutoMovieMotionHumanHand.DigitSurface): IAutoMovieHumanoidSurfaces.IFrame =>
+  ): IAutoMovieHumanoidSurfaces.IFrame[] {
+    return EmbraceFromBehindData.TIPS.map(
+      (
+        tip: IAutoMovieMotionHumanHand.DigitSurface,
+      ): IAutoMovieHumanoidSurfaces.IFrame =>
         body.surfaces.regions[`${tip}${side === "left" ? "Left" : "Right"}`],
     );
+  }
   const tipsBySide: Record<
     AutoMovieHumanSide,
     IAutoMovieHumanoidSurfaces.IFrame[]
@@ -190,11 +224,13 @@ function planEmbraceFromBehind(
     })({ skeleton: body.skeleton.id, root: null });
   const tips: number =
     body.measure.hand -
-    AutoMovieEngineVector3.length(HumanHand.offset(body, "left", "palm", "flat").point) +
+    AutoMovieEngineVector3.length(
+      HumanHand.offset(body, "left", "palm", "flat").point,
+    ) +
     embraceFromBehindSolve.NEAR;
-  const place = (
+  function place(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmTarget.ITarget => {
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
     const sign: number = side === "left" ? 1 : -1;
     const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       leftward,
@@ -212,23 +248,28 @@ function planEmbraceFromBehind(
       "flat",
     );
     const hand: IAutoMovieResolvedBone = flat.get(`${side}Hand`)!;
-    const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> = AutoMovieEngineQuaternion.inverse(
-      hand.worldRotation,
-    );
+    const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> =
+      AutoMovieEngineQuaternion.inverse(hand.worldRotation);
     const offsets: IAutoMovieVector3[] = tipsBySide[side].map(
       (tip: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
         AutoMovieEngineVector3.subtract(
           AutoMovieEngineQuaternion.rotateVector(
             inverse,
             AutoMovieEngineVector3.subtract(
-              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(tip, flat.get(tip.bone)!),
+              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+                tip,
+                flat.get(tip.bone)!,
+              ),
               hand.worldPosition,
             ),
           ),
           palm.point,
         ),
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(site.normal, -1);
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      site.normal,
+      -1,
+    );
     const room: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(belly.point, site.point),
       inward,
@@ -259,10 +300,11 @@ function planEmbraceFromBehind(
       rotation: HumanHand.align(palm, { normal, forward }),
       bend: AutoMovieMotionHumanBend.hang(body, entry, side, 0.2),
     });
-  };
+  }
 
-  const chin = (): IAutoMovieVector3 =>
-    HumanTrunk.region(body, entry, "chin").point;
+  function chin(): IAutoMovieVector3 {
+    return HumanTrunk.region(body, entry, "chin").point;
+  }
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     p.manner,
@@ -279,8 +321,9 @@ function planEmbraceFromBehind(
     }),
     modifiers,
   );
-  const share = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  function share(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
   const duration: number = clock.duration;
 
   // The lean and the chin are solved against the partner as the partner
@@ -309,7 +352,7 @@ function planEmbraceFromBehind(
     origin: entry.root,
     yaw: entry.yaw,
   };
-  const arm = (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
+  function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
     const target: IAutoMovieMotionHumanArmTarget.ITarget = place(side);
     return {
       ...AutoMovieMotionHumanArmPhrase.visit({
@@ -327,62 +370,60 @@ function planEmbraceFromBehind(
       }),
       reads: ["root", `${side}Arm`, `${side}Hand`],
     };
-  };
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, duration),
-      clock,
-      primitives: [
-        {
-          channels: ["root", "trunk"],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture =>
-            kissBody(
-              body,
-              posture,
-              stance,
-              {
-                pitch: solved.pitch,
-                roll: solved.roll,
-                raise: solved.raise,
-                sink: solved.sink,
-                advance: solved.advance,
-                shift: solved.shift,
-              },
-              share(seconds),
-              false,
-            ),
-        },
-        // Risen heels, the feet on their forefeet, as the kiss rises.
-        ...(solved.raise > 0
-          ? AutoMovieMotionHumanRise.legs({
-              body,
-              stance,
-              from: 0,
-              to: duration,
-              degrees: (seconds: number): number =>
-                solved.raise * share(seconds),
-            })
-          : []),
-        {
-          channels: ["head"],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture =>
-            embraceFromBehindSolve.neck(posture, solved, share(seconds)),
-        },
-        arm("left"),
-        arm("right"),
-      ],
-      contact: "stroke",
-    });
+  }
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.under(context, duration),
+    clock,
+    primitives: [
+      {
+        channels: ["root", "trunk"],
+        from: 0,
+        to: duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanPosture =>
+          kissBody(
+            body,
+            posture,
+            stance,
+            {
+              pitch: solved.pitch,
+              roll: solved.roll,
+              raise: solved.raise,
+              sink: solved.sink,
+              advance: solved.advance,
+              shift: solved.shift,
+            },
+            share(seconds),
+            false,
+          ),
+      },
+      // Risen heels, the feet on their forefeet, as the kiss rises.
+      ...(solved.raise > 0
+        ? AutoMovieMotionHumanRise.legs({
+            body,
+            stance,
+            from: 0,
+            to: duration,
+            degrees: (seconds: number): number => solved.raise * share(seconds),
+          })
+        : []),
+      {
+        channels: ["head"],
+        from: 0,
+        to: duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanPosture =>
+          embraceFromBehindSolve.neck(posture, solved, share(seconds)),
+      },
+      arm("left"),
+      arm("right"),
+    ],
+    contact: "stroke",
+  });
   // The arms reach around the partner's waist and back: each arm's goal
   // carries the partner's trunk, thighs and arms as the partner stands
   // at that second, the abdomen's segments and their neighbours as the
@@ -406,9 +447,9 @@ function planEmbraceFromBehind(
     ...plan,
     posture: (
       seconds: number,
-      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      channels?: readonly AutoMovieMotionHumanChannel[],
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const shown: IAutoMovieMotionHumanPosture = plan.posture(
         seconds,
@@ -533,9 +574,16 @@ function embraceForward(
   const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.dot(tangent, tangent) > 0
       ? tangent
-      : AutoMovieEngineVector3.addScaled(upright, normal, -AutoMovieEngineVector3.dot(upright, normal)),
+      : AutoMovieEngineVector3.addScaled(
+          upright,
+          normal,
+          -AutoMovieEngineVector3.dot(upright, normal),
+        ),
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, forward);
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    normal,
+    forward,
+  );
   const rise: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     across,
     AutoMovieEngineVector3.dot(across, upright) >= 0 ? 1 : -1,
@@ -547,7 +595,10 @@ function embraceForward(
       -AutoMovieEngineVector3.dot(palm.forward, palm.normal),
     ),
   );
-  const restSide: IAutoMovieVector3 = AutoMovieEngineVector3.cross(palm.normal, restForward);
+  const restSide: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    palm.normal,
+    restForward,
+  );
   const upSide: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, rise);
   const riseForward: number = AutoMovieEngineVector3.dot(inward, rise);
   const riseLateral: number = AutoMovieEngineVector3.dot(inward, upSide);
@@ -558,14 +609,15 @@ function embraceForward(
   for (const tip of offsets) {
     const along: number = AutoMovieEngineVector3.dot(tip, restForward);
     const lateral: number = AutoMovieEngineVector3.dot(tip, restSide);
-    const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
-      {
-        a: AutoMovieEngineVector3.dot(tip, palm.normal) * perpendicular,
-        b: along * acrossForward + lateral * acrossLateral,
-        c: along * riseForward + lateral * riseLateral,
-      },
-      room,
-    );
+    const arc: IAutoMovieSwivelArcs.IArc | "all" | null =
+      AutoMovieEngineSwivelArcs.above(
+        {
+          a: AutoMovieEngineVector3.dot(tip, palm.normal) * perpendicular,
+          b: along * acrossForward + lateral * acrossLateral,
+          c: along * riseForward + lateral * riseLateral,
+        },
+        room,
+      );
     if (arc === "all") return undefined;
     if (arc === null) continue;
     for (const cycle of [-360, 0, 360])

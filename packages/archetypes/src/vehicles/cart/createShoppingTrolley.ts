@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeShoppingTrolley } from "../AutoMovieArchetypeShoppingTrolley";
 import { CartConstruction } from "../internal/CartConstruction";
 import { CartPushed } from "../internal/CartPushed";
-import type { AutoMovieArchetypeShoppingTrolley } from "../AutoMovieArchetypeShoppingTrolley";
 
 /*
  * Shopping trolley.

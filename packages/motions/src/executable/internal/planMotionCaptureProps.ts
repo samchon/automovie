@@ -32,16 +32,16 @@ export function planMotionCaptureProps(
       (_: unknown, k: number): number => k / FPS,
     ).filter((grid: number): boolean => !known.has(grid)),
   ];
-  const figure: (
+  function figure(
     performer: IMotionCaptureCase.IPerformer,
-  ) => IMotionCaptureProps.IFigure = (
-    performer: IMotionCaptureCase.IPerformer,
-  ): IMotionCaptureProps.IFigure => ({
-    id: performer.id,
-    body: performer.body,
-    color: performer.color ?? null,
-    poses: seconds.map((at: number): IAutoMoviePose => performer.pose(at)),
-  });
+  ): IMotionCaptureProps.IFigure {
+    return {
+      id: performer.id,
+      body: performer.body,
+      color: performer.color ?? null,
+      poses: seconds.map((at: number): IAutoMoviePose => performer.pose(at)),
+    };
+  }
   return {
     name: capture.name,
     fps: FPS,

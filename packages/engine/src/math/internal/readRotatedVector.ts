@@ -53,11 +53,7 @@ function recoverRotation(
   q: IAutoMovieQuaternion,
   v: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {
-  if (
-    !(
-      Math.max(Math.abs(q.x), Math.abs(q.y), Math.abs(q.z), Math.abs(q.w)) <= 1
-    )
-  )
+  if (Math.max(Math.abs(q.x), Math.abs(q.y), Math.abs(q.z), Math.abs(q.w)) > 1)
     return null;
 
   const scaled: IAutoMovieVector3 = {
@@ -78,7 +74,7 @@ function recoverRotation(
 
   // Division by a power of two rounds only in the subnormal range. A
   // nonfinite arithmetic remainder cannot be recovered by scaling.
-  if (!(remainder <= (RESCALE / 2) * Number.MIN_VALUE)) return null;
+  if (remainder > (RESCALE / 2) * Number.MIN_VALUE) return null;
 
   const wide: IAutoMovieVector3 = readRotatedVector(
     q,

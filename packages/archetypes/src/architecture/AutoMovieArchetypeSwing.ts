@@ -1,99 +1,109 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import { rideSwing } from "./internal/rideSwing";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSwingData } from "./internal/AutoMovieArchetypeSwingData";
+import { rideSwing } from "./internal/rideSwing";
 
 /** Constructs the swing archetype from its recipe. */
 export namespace AutoMovieArchetypeSwing {
-/**
- * A playground swing: a crossbeam on two posts and a seat hung on two chains
- * from the beam's pivot axis.
- *
- * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at `y
- * = 0`; the seat hangs below it and swings in the `y`-`z` plane. This model
- * draws the fixed frame. The seat with its chains is a separate rigid model,
- * `createSwing.seat`, whose origin is the pivot, so a rotation of its frame
- * about the pivot axis swings it (`AutoMovieArchetypeSwing.ride`).
- *
- * @param params Fixed dimensions.
- * @param seed The seed for any unfixed dimension.
- * @returns The swing frame.
- * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band, or a
- *   seat that would hang at or above the beam.
- */
-export function create(
-  params: AutoMovieArchetypeSwing.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSwing.Affordance, AutoMovieArchetypeSwing.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwing.Dimension> =
-    new AutoMovieArchetypeDrawSession("swing", AutoMovieArchetypeSwing.UNITS, seed, params);
-  const {
-    pivot,
-    clearance,
-    seatWidth,
-    grip,
-    mass,
-  }: Record<AutoMovieArchetypeSwing.Dimension, number> = draw.dimensions(AutoMovieArchetypeSwing.BANDS);
-  if (!(pivot - clearance > grip))
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype: "swing",
-      axis: "pivot",
-      value: pivot,
-      feasible: {
-        kind: "range",
-        minimum: clearance + grip,
-        maximum: null,
-        unit: "m",
-      },
-      reason: "the seat must hang below the chain grips under the beam",
-      fix: "raise the beam or lower the seat clearance",
-    });
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A playground swing: a crossbeam on two posts and a seat hung on two chains
+   * from the beam's pivot axis.
+   *
+   * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at `y
+   * = 0`; the seat hangs below it and swings in the `y`-`z` plane. This model
+   * draws the fixed frame. The seat with its chains is a separate rigid model,
+   * `createSwing.seat`, whose origin is the pivot, so a rotation of its frame
+   * about the pivot axis swings it (`AutoMovieArchetypeSwing.ride`).
+   *
+   * @param params Fixed dimensions.
+   * @param seed The seed for any unfixed dimension.
+   * @returns The swing frame.
+   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band, or a
+   *   seat that would hang at or above the beam.
+   */
+  export function create(
+    params: AutoMovieArchetypeSwing.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeSwing.Affordance,
     AutoMovieArchetypeSwing.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "swing",
-    material: "steel",
-    draw,
-  });
-  const span: number = seatWidth + 0.6;
-  for (const side of [-1, 1] as const)
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwing.Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        "swing",
+        AutoMovieArchetypeSwing.UNITS,
+        seed,
+        params,
+      );
+    const {
+      pivot,
+      clearance,
+      seatWidth,
+      grip,
+      mass,
+    }: Record<AutoMovieArchetypeSwing.Dimension, number> = draw.dimensions(
+      AutoMovieArchetypeSwing.BANDS,
+    );
+    if (pivot - clearance <= grip)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "swing",
+        axis: "pivot",
+        value: pivot,
+        feasible: {
+          kind: "range",
+          minimum: clearance + grip,
+          maximum: null,
+          unit: "m",
+        },
+        reason: "the seat must hang below the chain grips under the beam",
+        fix: "raise the beam or lower the seat clearance",
+      });
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeSwing.Affordance,
+      AutoMovieArchetypeSwing.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      id: params.id,
+      name: "swing",
+      material: "steel",
+      draw,
+    });
+    const span: number = seatWidth + 0.6;
+    for (const side of [-1, 1] as const)
+      builder.rod(
+        side < 0 ? "rightPost" : "leftPost",
+        0.04,
+        AutoMovieEngineVector3.create((side * span) / 2, 0, 0),
+        AutoMovieEngineVector3.create((side * span) / 2, pivot, 0),
+        { color: "#2d6a4f" },
+      );
     builder.rod(
-      side < 0 ? "rightPost" : "leftPost",
-      0.04,
-      AutoMovieEngineVector3.create((side * span) / 2, 0, 0),
-      AutoMovieEngineVector3.create((side * span) / 2, pivot, 0),
+      "beam",
+      0.05,
+      AutoMovieEngineVector3.create(-span / 2, pivot, 0),
+      AutoMovieEngineVector3.create(span / 2, pivot, 0),
       { color: "#2d6a4f" },
     );
-  builder.rod(
-    "beam",
-    0.05,
-    AutoMovieEngineVector3.create(-span / 2, pivot, 0),
-    AutoMovieEngineVector3.create(span / 2, pivot, 0),
-    { color: "#2d6a4f" },
-  );
-  builder.affordance({
-    id: "ground",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
-    extent: null,
-    width: span,
-    depth: 2 * pivot,
-  });
-  return builder.build(mass);
-}
+    builder.affordance({
+      id: "ground",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
+      extent: null,
+      width: span,
+      depth: 2 * pivot,
+    });
+    return builder.build(mass);
+  }
 
   /* The swing's dimensions and its hanging seat. */
   /** The ground under the swing, where a rider stands and lands. */
@@ -140,14 +150,45 @@ export function create(
 
   /** The dimensions' bands. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    pivot: AutoMovieArchetypeBand.metres(2, 2.6, AutoMovieArchetypeSwingData.ESTIMATE, true),
-    clearance: AutoMovieArchetypeBand.metres(0.35, 0.45, AutoMovieArchetypeSwingData.EN1176, true),
-    seatWidth: AutoMovieArchetypeBand.metres(0.28, 0.5, AutoMovieArchetypeSwingData.ESTIMATE, true),
-    seatDepth: AutoMovieArchetypeBand.metres(0.15, 0.22, AutoMovieArchetypeSwingData.ESTIMATE, true),
+    pivot: AutoMovieArchetypeBand.metres(
+      2,
+      2.6,
+      AutoMovieArchetypeSwingData.ESTIMATE,
+      true,
+    ),
+    clearance: AutoMovieArchetypeBand.metres(
+      0.35,
+      0.45,
+      AutoMovieArchetypeSwingData.EN1176,
+      true,
+    ),
+    seatWidth: AutoMovieArchetypeBand.metres(
+      0.28,
+      0.5,
+      AutoMovieArchetypeSwingData.ESTIMATE,
+      true,
+    ),
+    seatDepth: AutoMovieArchetypeBand.metres(
+      0.15,
+      0.22,
+      AutoMovieArchetypeSwingData.ESTIMATE,
+      true,
+    ),
     // Where a seated rider holds the chains: from just over the thighs to
     // an adult's seated overhead reach.
-    grip: AutoMovieArchetypeBand.metres(0.3, 1.2, AutoMovieArchetypeSwingData.ESTIMATE, true),
-    mass: AutoMovieArchetypeBand.of("kg", 60, 150, AutoMovieArchetypeSwingData.ESTIMATE, true),
+    grip: AutoMovieArchetypeBand.metres(
+      0.3,
+      1.2,
+      AutoMovieArchetypeSwingData.ESTIMATE,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      60,
+      150,
+      AutoMovieArchetypeSwingData.ESTIMATE,
+      true,
+    ),
   };
 
   /**
@@ -204,7 +245,11 @@ export function create(
         symmetry: "round",
         grip: "power",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create((side * seatWidth) / 2, grip - length, 0),
+          AutoMovieEngineVector3.create(
+            (side * seatWidth) / 2,
+            grip - length,
+            0,
+          ),
           AutoMovieEngineVector3.create(0, 0, -1),
           AutoMovieEngineVector3.create(0, 1, 0),
         ),
@@ -233,14 +278,15 @@ export function create(
    * positive toward `+Z`.
    *
    * The seat is a simple pendulum of the hanging length to the seated centre of
-   * mass, with angular frequency `sqrt(g / length)`. Seated pumping, by the rider
-   * turning the body at each turning point, adds a fixed angle to the amplitude
-   * every half swing (Wirkus, Rand and Ruina, "How to pump a swing", College Math
-   * J 29:266, 1998, https://www.maa.org/pubs/CMJ_September98.html). Each half
-   * swing runs from one turning point to the next on a cosine whose two ends are
-   * those turning points, so the seat is still at each turning point and its path
-   * stays smooth while the amplitude grows. Half swings without pumping keep
-   * their amplitude.
+   * mass, with angular frequency `sqrt(g / length)`. Seated pumping, by the
+   * rider turning the body at each turning point, adds a fixed angle to the
+   * amplitude every half swing (Wirkus, Rand and Ruina, "How to pump a swing",
+   * College Math J 29:266, 1998,
+   * https://www.maa.org/pubs/CMJ_September98.html). Each half swing runs from
+   * one turning point to the next on a cosine whose two ends are those turning
+   * points, so the seat is still at each turning point and its path stays
+   * smooth while the amplitude grows. Half swings without pumping keep their
+   * amplitude.
    *
    * @param swing The installed swing frame.
    * @param placement Its world placement.

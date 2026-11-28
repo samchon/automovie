@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -18,14 +23,15 @@ import type {
 
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { personContactSupport } from "../../law/internal/personContactSupport";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { SitOnLapData } from "./SitOnLapData";
 import { admitLapSupport } from "./admitLapSupport";
 import { requireOtherPerformer } from "./requireOtherPerformer";
-import { SitOnLapData } from "./SitOnLapData";
 
 /*
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -68,8 +74,13 @@ function planSitOnLap(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const at = (seconds: number): ILap =>
-    lap(partner, p.partner, partner.bones(context.start + seconds, SitOnLapData.LEGS));
+  function at(seconds: number): ILap {
+    return lap(
+      partner,
+      p.partner,
+      partner.bones(context.start + seconds, SitOnLapData.LEGS),
+    );
+  }
   const start: ILap = at(0);
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     start.frame.rotation,
@@ -118,13 +129,16 @@ function planSitOnLap(
       ),
   );
   let lift: number = 0;
-  const placed = (
+  function placed(
     source: IAutoMovieMotionHumanPosture,
     time: number,
     current: ILap,
     correction: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const weight: number = entered <= 0 ? 1 : AutoMovieEngineMotionSampling.minimumJerkShare(time / entered);
+  ): IAutoMovieMotionHumanPosture {
+    const weight: number =
+      entered <= 0
+        ? 1
+        : AutoMovieEngineMotionSampling.minimumJerkShare(time / entered);
     const now: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.lerp(
         start.frame.position,
@@ -143,12 +157,15 @@ function planSitOnLap(
       now,
     );
     shifted.root.y +=
-      correction * (full <= 0 ? 1 : AutoMovieEngineMotionSampling.minimumJerkShare(time / full));
+      correction *
+      (full <= 0
+        ? 1
+        : AutoMovieEngineMotionSampling.minimumJerkShare(time / full));
     for (const leg of ["leftLeg", "rightLeg"] as const)
       if (source.limbs[leg]?.planted === true)
         shifted.limbs[leg] = source.limbs[leg];
     return shifted;
-  };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
       window: IAutoMovieMotionHumanContactWindow,
@@ -174,10 +191,10 @@ function planSitOnLap(
       placed(plan.posture(...args), args[0], at(args[0]), lift),
     prepare: (): void => {
       plan.prepare?.();
-      const check = (
+      function check(
         seconds: number,
         correction: number,
-      ): HumanMaterialContact.IPair[] => {
+      ): HumanMaterialContact.IPair[] {
         const receiver: ILap = at(seconds);
         const displayed: IAutoMovieMotionHumanPosture = placed(
           plan.posture(seconds),
@@ -204,13 +221,14 @@ function planSitOnLap(
             return found === undefined ? [] : [found];
           },
         );
-      };
-      const gap = (correction: number): number =>
-        Math.min(
+      }
+      function gap(correction: number): number {
+        return Math.min(
           ...check(full, correction).map(
             (pair: HumanMaterialContact.IPair): number => pair.first.clearance,
           ),
         );
+      }
       const range: number = context.body.measure.thighRadius;
       const low: number = gap(-range);
       const high: number = gap(range);
@@ -247,13 +265,13 @@ function planSitOnLap(
         (
           window: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => {
-          if (
-            window.part !== "seat" ||
-            window.support.kind !== "person" ||
-            !("region" in window.support)
-          )
+          if (window.part !== "seat" || window.support.kind !== "person")
             return window;
-          const index: number = window.support.region === SitOnLapData.THIGHS[0] ? 0 : 1;
+          const destination: ReturnType<typeof personContactSupport> =
+            personContactSupport(window.support);
+          if (destination.type !== "region") return window;
+          const index: number =
+            destination.region === SitOnLapData.THIGHS[0] ? 0 : 1;
           return { ...window, material: held[index]!.first };
         },
       );
@@ -270,8 +288,9 @@ function lap(
   subject: string,
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ): ILap {
-  const point = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-    bones.get(bone)!.worldPosition;
+  function point(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    return bones.get(bone)!.worldPosition;
+  }
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
     point("leftUpperLeg"),
     point("rightUpperLeg"),
@@ -294,7 +313,10 @@ function lap(
     bones,
     frame: {
       position: top,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        yaw,
+      ),
     },
   };
 }

@@ -15,12 +15,10 @@ import type {
  * interlaced. Throws when the resolved raster is not a positive safe-integer
  * size, which includes a preview or guide frame called without one.
  */
-export const resolveProductionPngProfile: (
+export function resolveProductionPngProfile(
   props: IAutoMovieResolveProductionPngProfileProps,
-) => IAutoMovieProductionPngProfile = (
-  props: IAutoMovieResolveProductionPngProfileProps,
-): IAutoMovieProductionPngProfile => {
-  const raster: { width: number | undefined; height: number | undefined } =
+): IAutoMovieProductionPngProfile {
+  const raster: IResolveProductionPngProfileRaster =
     props.role === "waveform" || props.role === "spectrogram"
       ? AutoMovieEngineProductionSoundEvidenceRasters[props.role]
       : { width: props.width, height: props.height };
@@ -43,4 +41,9 @@ export const resolveProductionPngProfile: (
     pixelAspect: "square",
     orientation: "upright",
   };
-};
+}
+
+interface IResolveProductionPngProfileRaster {
+  width: number | undefined;
+  height: number | undefined;
+}

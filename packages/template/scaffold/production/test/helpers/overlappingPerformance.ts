@@ -3,7 +3,6 @@ import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanParameters,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBody,
@@ -24,7 +23,7 @@ import {
  */
 export function overlappingPerformance(
   subjects: readonly [string, string],
-): IAutoMovieMotionHumanPerformance {
+): AutoMovieMotionHumanPerformance.IView {
   const prepared: IAutoMovieHumanCanonicalBody.IBody =
     AutoMovieHumanCanonicalBody.prepare(PARAMETERS, {
       mass: 78.365,

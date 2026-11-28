@@ -25,7 +25,7 @@ export function arrangeMotion(
       );
     if (placement.motion.duration <= 0)
       throw new Error(
-        `motion placement "${placement.motion.id}" duration must be finite and positive`,
+        `motion placement "${placement.motion.id}" duration must be positive`,
       );
   }
 
@@ -34,14 +34,12 @@ export function arrangeMotion(
       a.start - b.start,
   );
   const keyframes: IAutoMovieKeyframe[] = [];
-  const push: (k: IAutoMovieKeyframe) => void = (
-    k: IAutoMovieKeyframe,
-  ): void => {
+  function push(k: IAutoMovieKeyframe): void {
     const last: IAutoMovieKeyframe | undefined =
       keyframes[keyframes.length - 1];
     if (last !== undefined && k.time <= last.time) return; // keep strictly increasing
     keyframes.push(k);
-  };
+  }
 
   for (let i: number = 0; i < sorted.length; ++i) {
     const p: IAutoMoviePlacement = sorted[i]!;

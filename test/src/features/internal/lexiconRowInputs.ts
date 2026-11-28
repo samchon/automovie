@@ -1,5 +1,6 @@
 /**
- * The test fixtures for lexicon rows that need a destination, surface or partner.
+ * The test fixtures for lexicon rows that need a destination, surface or
+ * partner.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the values each table supplies and who stages their actors.
  * @evidence contracts/development/design.md#principled-representation The public law receives the same prepared inputs in the positive and invalid-region tests.
@@ -11,14 +12,18 @@ export namespace lexiconRowInputs {
   export type Pair = readonly [distance: number, params: object];
 
   /** A row's target on the partner. */
-  const on: (region: string) => object = (region: string): object => ({
-    target: { kind: "person", subject: "b", region },
-  });
+  function on(region: string): object {
+    return {
+      target: { kind: "person", subject: "b", region },
+    };
+  }
 
   /** A throw's or a strike's aim on the partner. */
-  const at: (region: string) => object = (region: string): object => ({
-    at: { kind: "person", subject: "b", region },
-  });
+  function at(region: string): object {
+    return {
+      at: { kind: "person", subject: "b", region },
+    };
+  }
 
   /** A place to go, 3 m away. */
   const ahead: object = { to: { x: 0.6, y: 0, z: -3 } };

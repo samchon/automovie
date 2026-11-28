@@ -26,11 +26,14 @@ export namespace IAutoMovieComputeModelRestExtent {
    * in charge rather than inventing an extent. Throws, through
    * {@link skeletonRestFrames}, when the model's skeleton is malformed.
    */
-  export type IResult = {
+  export type IResult = IResultValue | null;
+
+  /** The `IResult`. */
+  export interface IResultValue {
     /**
      * New componentwise minimum of measured vertices in model metres. For
-     * admitted finite geometry each component is at most max; the measurement
-     * does not independently sanitize malformed coordinates.
+     * admitted geometry each component is at most max; the measurement does not
+     * independently sanitize malformed coordinates.
      */
     min: IAutoMovieVector3;
     /**
@@ -38,5 +41,5 @@ export namespace IAutoMovieComputeModelRestExtent {
      * the returned box and do not alias model vertices.
      */
     max: IAutoMovieVector3;
-  } | null;
+  }
 }

@@ -58,7 +58,7 @@ export function test_engine_interior_acoustic_pcm_paths(): void {
     profile,
   });
 
-  if (same.status !== "available" || across.status !== "available")
+  if (!same.success || !across.success)
     throw new Error("positive acoustic responses unexpectedly unavailable");
 
   const dry: Float32Array = Float32Array.from([1, 0]);

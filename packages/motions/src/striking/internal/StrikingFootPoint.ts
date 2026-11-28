@@ -26,17 +26,18 @@ export function StrikingFootPoint(
   placement: IAutoMovieMotionHumanFoot.IPlacement,
   bump: number,
 ): IAutoMovieMotionHumanFoot.IPlacement {
-  if (!(bump > 0)) return placement;
+  if (bump <= 0) return placement;
   // Toes down about the foot's own lateral axis, keeping its heading and roll.
   const pointed: IAutoMovieQuaternion = StrikingFootPoint.pointed(
     placement.rotation,
     bump,
   );
-  const toe = (attitude: IAutoMovieQuaternion): number =>
-    HumanFoot.point(body, side, "toe", {
+  function toe(attitude: IAutoMovieQuaternion): number {
+    return HumanFoot.point(body, side, "toe", {
       ankle: { x: 0, y: 0, z: 0 },
       rotation: attitude,
     }).y;
+  }
   return StrikingFootPoint.lift(placement, pointed, toe);
 }
 
@@ -61,7 +62,10 @@ export namespace StrikingFootPoint {
   ): IAutoMovieQuaternion {
     return AutoMovieEngineQuaternion.multiply(
       rotation,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, POINT * bump),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        POINT * bump,
+      ),
     );
   }
 

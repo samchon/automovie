@@ -59,7 +59,7 @@ export function KickClear(
 
   // Whether a plan's leg meets the partner before its contact, on the
   // plan's own free course with no correction and no stop.
-  const early = (planned: KickLaunch.IPlanned): boolean => {
+  function early(planned: KickLaunch.IPlanned): boolean {
     const geometry: IAutoMovieMotionHumanKickGeometry = KickGeometry.compose(
       body,
       timing,
@@ -130,7 +130,7 @@ export function KickClear(
       }
     }
     return false;
-  };
+  }
   if (!early(launch.launched)) return launch;
 
   // A kicker too close for the chamber its skill would show folds the
@@ -185,12 +185,12 @@ export namespace KickClear {
     /*
      * The carriage's step along the line, metres.
      */
-    carriage: { step: number };
+    carriage: ISteppedCarriage;
 
     /*
      * Whether the kick still reaches.
      */
-    fit: { status: IAutoMovieMotionHumanStrikingReach.ISolution["status"] };
+    fit: ISteppedFit;
   }
 
   /*
@@ -219,5 +219,15 @@ export namespace KickClear {
       if (planned.fit.status === "short") return undefined;
       if (clear(planned)) return planned;
     }
+  }
+
+  /** The `carriage` of `IStepped`. */
+  export interface ISteppedCarriage {
+    step: number;
+  }
+
+  /** The `fit` of `IStepped`. */
+  export interface ISteppedFit {
+    status: IAutoMovieMotionHumanStrikingReach.ISolution["status"];
   }
 }

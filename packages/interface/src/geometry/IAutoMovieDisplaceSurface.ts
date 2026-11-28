@@ -5,9 +5,9 @@ import type { IAutoMovieSubdivisionSurface } from "./IAutoMovieSubdivisionSurfac
  *
  * Heights are metres in the surface frame, positive outward; crease vertices
  * move along the normalized sum of their distinct limit normals. The producer
- * checks height count and finiteness and local aggregate normal orientation;
- * the caller supplies an admitted surface and verifies individual faces and
- * global intersections.
+ * checks height count and local aggregate normal orientation; the caller
+ * supplies an admitted surface and verifies individual faces and global
+ * intersections.
  */
 export namespace IAutoMovieDisplaceSurface {
   /**
@@ -29,8 +29,8 @@ export namespace IAutoMovieDisplaceSurface {
    * belongs at a finer level. The orientation check is local to each normal
    * group's aggregate area; it does not certify every face orientation or
    * global absence of self-intersections. The heights usually come from a field
-   * evaluated at each vertex's `locateSurfaceVertices` location, which
-   * depends on no pose, so a posed surface takes the same heights.
+   * evaluated at each vertex's `locateSurfaceVertices` location, which depends
+   * on no pose, so a posed surface takes the same heights.
    */
   export type IProps = {
     /**
@@ -42,8 +42,8 @@ export namespace IAutoMovieDisplaceSurface {
 
     /**
      * One finite signed metre height per physical vertex in limitPositions
-     * order; positive moves outward, zero preserves that vertex. Count and
-     * finiteness are checked before displacement.
+     * order; positive moves outward, zero preserves that vertex. The count is
+     * checked before displacement.
      */
     heights: ArrayLike<number>;
   };

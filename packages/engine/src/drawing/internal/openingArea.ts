@@ -20,9 +20,7 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * Parameter profile: Opening profile with its outline and optional bulges.
  * Returns: The void's area in square metres, rounded to the drawing grid.
  */
-export const openingArea = (
-  profile: IAutoMovieOpeningProfile,
-): number => {
+export function openingArea(profile: IAutoMovieOpeningProfile): number {
   let doubled: number = polygonDoubleArea(profile.outline);
   for (let index: number = 0; index < profile.outline.length; ++index) {
     const arc: IAutoMovieOpeningArc | null = openingArc(
@@ -34,4 +32,4 @@ export const openingArea = (
     doubled += arc.radius * arc.radius * (arc.sweep - Math.sin(arc.sweep));
   }
   return roundDrawingScalar(Math.abs(doubled) / 2);
-};
+}

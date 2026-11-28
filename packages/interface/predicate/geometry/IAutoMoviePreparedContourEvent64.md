@@ -103,3 +103,4 @@ The zero-based ordinal addresses a loop within this incident's original saved se
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The orientation distinguishes outer and cavity uses through the admitted positive and negative signs.
+

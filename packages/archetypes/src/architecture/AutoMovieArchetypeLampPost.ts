@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createLampPost as createLampPostImplementation } from "./internal/createLampPost";
 
 /** Public operations for Auto Movie Archetype Lamp Post. */
@@ -6,8 +6,8 @@ export namespace AutoMovieArchetypeLampPost {
   /**
    * A lamp post with a ground base, upright grip and post-top luminaire.
    *
-   * The mounting height and base and luminaire dimensions locate the grip on the
-   * shaft. The lowest point of the fixture stands on Y = 0.
+   * The mounting height and base and luminaire dimensions locate the grip on
+   * the shaft. The lowest point of the fixture stands on Y = 0.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -16,7 +16,13 @@ export namespace AutoMovieArchetypeLampPost {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeLampPost.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeLampPost.Affordance, AutoMovieArchetypeLampPost.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeLampPost.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeLampPost.Affordance,
+    AutoMovieArchetypeLampPost.Dimension
+  > {
     return createLampPostImplementation(params, seed);
   }
 
@@ -37,4 +43,5 @@ export namespace AutoMovieArchetypeLampPost {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

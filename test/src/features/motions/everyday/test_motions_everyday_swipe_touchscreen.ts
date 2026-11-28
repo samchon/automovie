@@ -4,14 +4,10 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  swipeTouchscreenScreen
-} from "../../../../../packages/motions/src/everyday/internal/swipeTouchscreenScreen";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { swipeTouchscreenScreen } from "../../../../../packages/motions/src/everyday/internal/swipeTouchscreenScreen";
 import { vclose } from "../../internal/vclose";
 
 /** Rounding of a few rotations, metres. */
@@ -52,13 +48,10 @@ export async function test_motions_everyday_swipe_touchscreen(): Promise<void> {
     position: { x: 0, y: 1, z: 0.5 },
     rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
   };
-  const reader: (
+  function reader(
     affordance: IAutoMovieAffordance,
     fixed: boolean,
-  ) => Parameters<typeof swipeTouchscreenScreen>[0] = (
-    affordance: IAutoMovieAffordance,
-    fixed: boolean,
-  ): Parameters<typeof swipeTouchscreenScreen>[0] => {
+  ): Parameters<typeof swipeTouchscreenScreen>[0] {
     const prop: IAutoMovieMotionHumanProp = {
       subject: "tablet",
       frame: placed,
@@ -67,7 +60,7 @@ export async function test_motions_everyday_swipe_touchscreen(): Promise<void> {
       fixed,
     };
     return { prop, frame: (): IAutoMovieRigidTransform => placed };
-  };
+  }
   const screen: swipeTouchscreenScreen.IScreen = swipeTouchscreenScreen(
     reader(glass, true),
     { prop: "tablet", screen: "glass", from: -0.25, to: 0.25 },
@@ -81,17 +74,12 @@ export async function test_motions_everyday_swipe_touchscreen(): Promise<void> {
       vclose(screen.normal, { x: 0, y: 1, z: 0 }, ROUNDING) &&
       vclose(screen.forward, { x: 1, y: 0, z: 0 }, ROUNDING),
   );
-  const refused: (
-    read: Parameters<typeof swipeTouchscreenScreen>[0],
-    from: number,
-    to: number,
-    name?: string,
-  ) => string = (
+  function refused(
     read: Parameters<typeof swipeTouchscreenScreen>[0],
     from: number,
     to: number,
     name: string = "glass",
-  ): string => {
+  ): string {
     try {
       swipeTouchscreenScreen(
         read,
@@ -102,7 +90,7 @@ export async function test_motions_everyday_swipe_touchscreen(): Promise<void> {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
     }
     return "admitted";
-  };
+  }
   TestValidator.equals(
     "refusals",
     [

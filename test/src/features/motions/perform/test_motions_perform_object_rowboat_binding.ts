@@ -8,18 +8,16 @@ import { TestValidator } from "@nestia/e2e";
  * clock.
  *
  * The test checks both still-water holds and continuing swell. It also checks
- * the clock and socket at a finite negative start, refusal of nonfinite
- * starts and external plans, and loss of holds when a callback is wrapped.
+ * the clock and socket at a negative start, refusal of external plans, and loss
+ * of holds when a callback is wrapped.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The comment names both hold cases, the finite negative start, the refused inputs and the wrapped callback.
+ * @evidence contracts/development/common.md#meaningful-documentation The comment names both hold cases, the negative start, the refused external plan and the wrapped callback.
  * @evidence contracts/development/testing.md#behavioral-verification Builds a stock rowboat and calls the public bind operation on its native and external rides. Both positive-start variants pass the bound callbacks to the performance adapter to read the actual stationary domains.
- * @evidence contracts/development/testing.md#independent-expectations At film second -2 the native course is at zero and one second later it is at course second one. NaN, both infinities and an externally planned ride each refuse with RangeError. The positive-start controls use the explicit start and duration for hold boundaries and require the original callback pair.
+ * @evidence contracts/development/testing.md#independent-expectations At film second -2 the native course is at zero and one second later it is at course second one. An externally planned ride refuses with RangeError. The positive-start controls use the explicit start and duration for hold boundaries and require the original callback pair.
  */
 export function test_motions_perform_object_rowboat_binding(): void {
-  const boat: ReturnType<typeof AutoMovieArchetypeBoat.create> = AutoMovieArchetypeBoat.create(
-    { kind: "rowboat" },
-    2,
-  );
+  const boat: ReturnType<typeof AutoMovieArchetypeBoat.create> =
+    AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 2);
   const course: Parameters<typeof AutoMovieArchetypeBoat.row>[1] = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 20 }],
@@ -29,27 +27,25 @@ export function test_motions_perform_object_rowboat_binding(): void {
   };
   const native = AutoMovieArchetypeBoat.row(boat, course);
   const external = AutoMovieArchetypeBoat.row(boat, native.plan);
-  for (const [ride, invalid] of [
-    [native, NaN],
-    [native, Infinity],
-    [native, -Infinity],
-    [external, 0],
-  ] as const)
-    TestValidator.predicate(`invalid rowboat binding at ${invalid}`, () => {
-      try {
-        AutoMovieArchetypeBoat.bind(ride, invalid);
-      } catch (error) {
-        return error instanceof RangeError;
-      }
-      return false;
-    });
+  TestValidator.predicate("an external plan has no rowboat binding", () => {
+    try {
+      AutoMovieArchetypeBoat.bind(external, 0);
+    } catch (error) {
+      return error instanceof RangeError;
+    }
+    return false;
+  });
 
   const earlier = AutoMovieArchetypeBoat.bind(native, -2);
   const atZero = native.at(0).placement;
-  TestValidator.equals("a negative start reads the initial placement", earlier.motion(-2), {
-    position: atZero.translation,
-    rotation: atZero.rotation,
-  });
+  TestValidator.equals(
+    "a negative start reads the initial placement",
+    earlier.motion(-2),
+    {
+      position: atZero.translation,
+      rotation: atZero.rotation,
+    },
+  );
   TestValidator.equals(
     "before a negative start the oar is held at course zero",
     earlier.point("leftHandle", -3),
@@ -63,15 +59,18 @@ export function test_motions_perform_object_rowboat_binding(): void {
 
   const start: number = 6;
   for (const sea of [undefined, { height: 1, seed: 7 }] as const) {
-    const ride: ReturnType<typeof AutoMovieArchetypeBoat.row> = AutoMovieArchetypeBoat.row(boat, course, { sea });
-    const binding: ReturnType<typeof AutoMovieArchetypeBoat.bind> = AutoMovieArchetypeBoat.bind(ride, start);
-    const actual: ReturnType<typeof AutoMovieMotionHumanObject.prop> = AutoMovieMotionHumanObject.prop(
-      "boat",
-      boat,
-      binding.motion(0),
-      binding.motion,
-      binding.point,
-    );
+    const ride: ReturnType<typeof AutoMovieArchetypeBoat.row> =
+      AutoMovieArchetypeBoat.row(boat, course, { sea });
+    const binding: ReturnType<typeof AutoMovieArchetypeBoat.bind> =
+      AutoMovieArchetypeBoat.bind(ride, start);
+    const actual: ReturnType<typeof AutoMovieMotionHumanObject.prop> =
+      AutoMovieMotionHumanObject.prop(
+        "boat",
+        boat,
+        binding.motion(0),
+        binding.motion,
+        binding.point,
+      );
     const domains: readonly AutoMovieEngineRigidCarrierSample.IHold[] =
       AutoMovieEngineRigidCarrierSample.holds(actual)!;
     const end: number = start + ride.duration;
@@ -82,27 +81,30 @@ export function test_motions_perform_object_rowboat_binding(): void {
     TestValidator.predicate(
       "the exact course endpoint is a live sample",
       () =>
-        !domains.some((domain: AutoMovieEngineRigidCarrierSample.IHold): boolean =>
-          domain.contains(end),
+        !domains.some(
+          (domain: AutoMovieEngineRigidCarrierSample.IHold): boolean =>
+            domain.contains(end),
         ),
     );
     TestValidator.predicate(
       "only still water has a terminal hold",
       () =>
-        domains.some((domain: AutoMovieEngineRigidCarrierSample.IHold): boolean =>
-          domain.contains(end + 1),
+        domains.some(
+          (domain: AutoMovieEngineRigidCarrierSample.IHold): boolean =>
+            domain.contains(end + 1),
         ) ===
         (sea === undefined),
     );
 
-    const wrapped: ReturnType<typeof AutoMovieMotionHumanObject.prop> = AutoMovieMotionHumanObject.prop(
-      "other",
-      boat,
-      binding.motion(0),
-      binding.motion,
-      (id: string, seconds: number): ReturnType<typeof binding.point> =>
-        binding.point(id, seconds),
-    );
+    const wrapped: ReturnType<typeof AutoMovieMotionHumanObject.prop> =
+      AutoMovieMotionHumanObject.prop(
+        "other",
+        boat,
+        binding.motion(0),
+        binding.motion,
+        (id: string, seconds: number): ReturnType<typeof binding.point> =>
+          binding.point(id, seconds),
+      );
     TestValidator.predicate(
       "an opaque reader does not inherit a stationary domain",
       () => AutoMovieEngineRigidCarrierSample.holds(wrapped) === undefined,

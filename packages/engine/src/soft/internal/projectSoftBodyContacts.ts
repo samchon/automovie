@@ -8,39 +8,29 @@ import {
  * Project one unanchored particle through authored static colliders, then
  * resolved moving capsules, preserving the running contact count.
  */
-export const projectSoftBodyContacts: (
+export function projectSoftBodyContacts(
   colliders: IAutoMovieSoftCollider[],
   capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
   predicted: Float64Array<ArrayBufferLike>,
   particle: number,
   contacts: number,
-) => number = (
-  colliders: IAutoMovieSoftCollider[],
-  capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
-  predicted: Float64Array,
-  particle: number,
-  contacts: number,
-): number => {
+): number {
   let total: number = contacts;
   total += resolveContacts(colliders, predicted, particle);
   if (capsules !== null)
     total += resolveCapsuleContacts(capsules, predicted, particle);
   return total;
-};
+}
 
 /*
  * Visit static collider rows in order, counting a projection when any
  * coordinate changes.
  */
-const resolveContacts: (
+function resolveContacts(
   colliders: IAutoMovieSoftCollider[],
   predicted: Float64Array<ArrayBufferLike>,
   particle: number,
-) => number = (
-  colliders: IAutoMovieSoftCollider[],
-  predicted: Float64Array,
-  particle: number,
-): number => {
+): number {
   const base: number = particle * 3;
   let resolved: number = 0;
   for (const collider of colliders) {
@@ -59,21 +49,17 @@ const resolveContacts: (
       ++resolved;
   }
   return resolved;
-};
+}
 
 /*
  * Visit resolved moving capsules in order after static projection, using the
  * same coordinate-change count.
  */
-const resolveCapsuleContacts: (
+function resolveCapsuleContacts(
   capsules: readonly IAutoMovieSoftBodyResolvedCapsule[],
   predicted: Float64Array<ArrayBufferLike>,
   particle: number,
-) => number = (
-  capsules: readonly IAutoMovieSoftBodyResolvedCapsule[],
-  predicted: Float64Array,
-  particle: number,
-): number => {
+): number {
   const base: number = particle * 3;
   let resolved: number = 0;
   for (const capsule of capsules) {
@@ -89,21 +75,17 @@ const resolveCapsuleContacts: (
       ++resolved;
   }
   return resolved;
-};
+}
 
 /*
  * Escape a capsule's nearest segment point; zero axial distance uses the
  * original deterministic fallback axis.
  */
-const escapeCapsule: (
+function escapeCapsule(
   capsule: IAutoMovieSoftBodyResolvedCapsule,
   predicted: Float64Array<ArrayBufferLike>,
   base: number,
-) => void = (
-  capsule: IAutoMovieSoftBodyResolvedCapsule,
-  predicted: Float64Array,
-  base: number,
-): void => {
+): void {
   const sx: number = capsule.to.x - capsule.from.x;
   const sy: number = capsule.to.y - capsule.from.y;
   const sz: number = capsule.to.z - capsule.from.z;
@@ -163,21 +145,17 @@ const escapeCapsule: (
   predicted[base] = closestX + dx * factor;
   predicted[base + 1] = closestY + dy * factor;
   predicted[base + 2] = closestZ + dz * factor;
-};
+}
 
 /*
  * Move a penetrating point along the admitted plane normal; normal scale
  * remains the domain validator's responsibility.
  */
-const escapePlane: (
+function escapePlane(
   collider: IAutoMovieSoftCollider.IPlane,
   predicted: Float64Array<ArrayBufferLike>,
   base: number,
-) => void = (
-  collider: IAutoMovieSoftCollider.IPlane,
-  predicted: Float64Array,
-  base: number,
-): void => {
+): void {
   const normal: IAutoMovieVector3 = collider.normal;
   const length: number = Math.sqrt(
     normal.x * normal.x + normal.y * normal.y + normal.z * normal.z,
@@ -192,21 +170,17 @@ const escapePlane: (
   predicted[base] += nx * push;
   predicted[base + 1] += ny * push;
   predicted[base + 2] += nz * push;
-};
+}
 
 /*
  * Escape a sphere radially, with the original centre fallback when no radial
  * direction exists.
  */
-const escapeSphere: (
+function escapeSphere(
   collider: IAutoMovieSoftCollider.ISphere,
   predicted: Float64Array<ArrayBufferLike>,
   base: number,
-) => void = (
-  collider: IAutoMovieSoftCollider.ISphere,
-  predicted: Float64Array,
-  base: number,
-): void => {
+): void {
   const dx: number = predicted[base] - collider.center.x;
   const dy: number = predicted[base + 1] - collider.center.y;
   const dz: number = predicted[base + 2] - collider.center.z;
@@ -223,21 +197,17 @@ const escapeSphere: (
   predicted[base] = collider.center.x + dx * factor;
   predicted[base + 1] = collider.center.y + dy * factor;
   predicted[base + 2] = collider.center.z + dz * factor;
-};
+}
 
 /*
  * Choose the strictly least-penetrated box face; first-axis and maximum-side
  * ties preserve the original deterministic policy.
  */
-const escapeBox: (
+function escapeBox(
   collider: IAutoMovieSoftCollider.IBox,
   predicted: Float64Array<ArrayBufferLike>,
   base: number,
-) => void = (
-  collider: IAutoMovieSoftCollider.IBox,
-  predicted: Float64Array,
-  base: number,
-): void => {
+): void {
   const min: number[] = [collider.min.x, collider.min.y, collider.min.z];
   const max: number[] = [collider.max.x, collider.max.y, collider.max.z];
   for (let axis: number = 0; axis < 3; ++axis)
@@ -260,4 +230,4 @@ const escapeBox: (
     }
   }
   predicted[base + bestAxis] = bestTarget;
-};
+}

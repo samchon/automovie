@@ -35,13 +35,6 @@ export function realizeBicubicAtlas64(
   input: IAutoMovieBicubicAtlasGeometry,
   options: IAutoMovieRealizeBicubicAtlas64.IOptions = {},
 ): IAutoMovieRealizeBicubicAtlas64.IResult {
-  if (
-    (options.retainPatchCoefficients !== undefined &&
-      typeof options.retainPatchCoefficients !== "boolean") ||
-    (options.retainTriangleParameters !== undefined &&
-      typeof options.retainTriangleParameters !== "boolean")
-  )
-    throw new Error("Atlas retention flags must be boolean when supplied");
   let patchCoefficients: IAutoMovieBicubicAtlasTessellation64.Summary["patchCoefficients"] =
     options.retainPatchCoefficients ? [] : undefined;
   const admitted: IAutoMovieAdmitBicubicAtlas.IResult =

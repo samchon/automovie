@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -95,17 +99,7 @@ export namespace placeOverHeadPath {
     /*
      * Sweeps are available when the loop declares its collision shapes.
      */
-    sweeps?: {
-      /*
-       * Passage around the head, when both hands hold the loop.
-       */
-      assisted: ISweep;
-
-      /*
-       * Final placement by the carrier alone.
-       */
-      carried: ISweep;
-    };
+    sweeps?: IHandGapSweeps;
   }
 
   /*
@@ -166,8 +160,9 @@ export namespace placeOverHeadPath {
     limit: number,
     gap: (degrees: number) => number,
   ): number | undefined {
-    const clear = (degrees: number): boolean =>
-      gap(degrees) >= AutoMovieMotionHumanAuditSkin.BUILT;
+    function clear(degrees: number): boolean {
+      return gap(degrees) >= AutoMovieMotionHumanAuditSkin.BUILT;
+    }
     if (clear(limit)) return limit;
     let off: number = Math.max(0, limit - STEP);
     while (off > 0 && !clear(off)) off = Math.max(0, off - STEP);
@@ -214,7 +209,7 @@ export namespace placeOverHeadPath {
     travel: number,
     minimum: number,
   ): boolean {
-    const check = (from: number, to: number): boolean => {
+    function check(from: number, to: number): boolean {
       const mid: number = (from + to) / 2;
       const margin: number = gap(mid) - minimum;
       const movement: number = (travel * (to - from)) / 2;
@@ -225,7 +220,7 @@ export namespace placeOverHeadPath {
         check(from, mid) &&
         check(mid, to)
       );
-    };
+    }
     return gap(0) >= minimum && gap(1) >= minimum && check(0, 1);
   }
 
@@ -235,50 +230,75 @@ export namespace placeOverHeadPath {
    * Returns: The path.
    */
   export function prepare(props: IProps): IPath {
-    const region = (
+    function region(
       name: AutoMovieHumanoidRegion,
-    ): ReturnType<typeof StrikingBody.region> =>
-      StrikingBody.region(props.body, props.bones, name);
+    ): ReturnType<typeof StrikingBody.region> {
+      return StrikingBody.region(props.body, props.bones, name);
+    }
     const crown: IAutoMovieVector3 = region("crown").point;
     const nape: IAutoMovieVector3 = region("nape").point;
     const throat: IAutoMovieVector3 = region("throat").point;
     const chest: ReturnType<typeof StrikingBody.region> = region("sternum");
-    const neck: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(nape, throat, 0.5);
+    const neck: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      nape,
+      throat,
+      0.5,
+    );
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(crown, neck),
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(throat, nape);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      throat,
+      nape,
+    );
     const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(across, AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(across, up))),
+      AutoMovieEngineVector3.subtract(
+        across,
+        AutoMovieEngineVector3.scale(
+          up,
+          AutoMovieEngineVector3.dot(across, up),
+        ),
+      ),
     );
     const level: IAutoMovieQuaternion = HumanHand.align(
       { normal: NORMAL, forward: FORWARD },
       { normal: up, forward },
     );
     // The front's fall about the nape's side-to-side axis.
-    const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(level, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
-    const tilted = (degrees: number): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.fromAxisAngle(side, degrees), level),
+    const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      level,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    function tilted(degrees: number): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.fromAxisAngle(side, degrees),
+          level,
+        ),
       );
-    const atFall = (degrees: number): IAutoMovieRigidTransform =>
-      aligned(tilted(degrees), props.wear, nape);
-    const gap = (degrees: number): number => {
+    }
+    function atFall(degrees: number): IAutoMovieRigidTransform {
+      return aligned(tilted(degrees), props.wear, nape);
+    }
+    function gap(degrees: number): number {
       const frame: IAutoMovieRigidTransform = atFall(degrees);
       const front: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, props.front),
       );
       return (
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(front, chest.point), chest.normal) -
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(front, chest.point),
+          chest.normal,
+        ) -
         REST -
         props.clearance
       );
-    };
+    }
     // The hands hold the front until the loop is worn, so its front comes no
     // nearer the chest than they can: a loop whose front is already within
     // that clearance when level cannot be lowered onto the chest by hand.
@@ -313,7 +333,10 @@ export namespace placeOverHeadPath {
       frame: aligned(
         level,
         props.centre,
-        AutoMovieEngineVector3.add(crown, AutoMovieEngineVector3.scale(up, CLEAR)),
+        AutoMovieEngineVector3.add(
+          crown,
+          AutoMovieEngineVector3.scale(up, CLEAR),
+        ),
       ),
       pivot: props.centre,
     };
@@ -409,6 +432,19 @@ export namespace placeOverHeadPath {
     };
   }
 
+  /** The `sweeps` of `IHandGap`. */
+  export interface IHandGapSweeps {
+    /*
+     * Passage around the head, when both hands hold the loop.
+     */
+    assisted: ISweep;
+
+    /*
+     * Final placement by the carrier alone.
+     */
+    carried: ISweep;
+  }
+
   /*
    * One key frame and the loop point it pivots on into the next.
    */
@@ -429,7 +465,10 @@ export namespace placeOverHeadPath {
    */
   function clear(a: IKey, b: IKey, sweep: ISweep): boolean {
     const travel: number =
-      AutoMovieEngineVector3.distance(pivotOf(a.frame, a.pivot), pivotOf(b.frame, a.pivot)) +
+      AutoMovieEngineVector3.distance(
+        pivotOf(a.frame, a.pivot),
+        pivotOf(b.frame, a.pivot),
+      ) +
       sweep.radius(a.pivot) *
         AutoMovieEngineQuaternion.angle(a.frame.rotation, b.frame.rotation);
     return clearsSweep(
@@ -460,9 +499,17 @@ export namespace placeOverHeadPath {
    */
   function between(a: IKey, b: IKey, share: number): IAutoMovieRigidTransform {
     return aligned(
-      AutoMovieEngineQuaternion.slerp(a.frame.rotation, b.frame.rotation, share),
+      AutoMovieEngineQuaternion.slerp(
+        a.frame.rotation,
+        b.frame.rotation,
+        share,
+      ),
       a.pivot,
-      AutoMovieEngineVector3.lerp(pivotOf(a.frame, a.pivot), pivotOf(b.frame, a.pivot), share),
+      AutoMovieEngineVector3.lerp(
+        pivotOf(a.frame, a.pivot),
+        pivotOf(b.frame, a.pivot),
+        share,
+      ),
     );
   }
 }
@@ -508,7 +555,10 @@ function aligned(
   world: IAutoMovieVector3,
 ): IAutoMovieRigidTransform {
   return {
-    position: AutoMovieEngineVector3.subtract(world, AutoMovieEngineQuaternion.rotateVector(rotation, local)),
+    position: AutoMovieEngineVector3.subtract(
+      world,
+      AutoMovieEngineQuaternion.rotateVector(rotation, local),
+    ),
     rotation,
   };
 }

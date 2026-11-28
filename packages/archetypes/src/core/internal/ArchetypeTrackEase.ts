@@ -1,8 +1,8 @@
+import type { AutoMovieArchetype } from "../AutoMovieArchetype";
+import type { AutoMovieArchetypeTrack } from "../AutoMovieArchetypeTrack";
 import { ArchetypeTrackProfile } from "./ArchetypeTrackProfile";
 import { ArchetypeTrackRange } from "./ArchetypeTrackRange";
 import { ArchetypeTrackTime } from "./ArchetypeTrackTime";
-import type { AutoMovieArchetype } from "../AutoMovieArchetype";
-import type { AutoMovieArchetypeTrack } from "../AutoMovieArchetypeTrack";
 
 /*
  * Prepare the public mechanism ease on the same minimum-jerk profile.
@@ -17,13 +17,7 @@ import type { AutoMovieArchetypeTrack } from "../AutoMovieArchetypeTrack";
 export function ArchetypeTrackEase<Id extends string>(
   archetype: AutoMovieArchetype<Id, string>,
   articulation: Id,
-  props: {
-    start: number;
-    from: number;
-    to: number;
-    seconds: number;
-    launch?: number;
-  },
+  props: IArchetypeTrackEaseProps,
 ): AutoMovieArchetypeTrack.ITrack<Id> {
   const name: string = archetype.archetype;
   const start: number = props.start;
@@ -62,7 +56,6 @@ export function ArchetypeTrackEase<Id extends string>(
     launch,
     travel: (sample: number): number => {
       const elapsed: number = ArchetypeTrackTime.elapsed(
-        name,
         sample,
         start,
         end,
@@ -76,4 +69,12 @@ export function ArchetypeTrackEase<Id extends string>(
         : profile.value(remaining / seconds, true);
     },
   };
+}
+
+interface IArchetypeTrackEaseProps {
+  start: number;
+  from: number;
+  to: number;
+  seconds: number;
+  launch?: number;
 }

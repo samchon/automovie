@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageTwoHandedSwordProp as createStageTwoHandedSwordPropImplementation } from "./internal/createStageTwoHandedSwordProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
+import { createStageTwoHandedSwordProp as createStageTwoHandedSwordPropImplementation } from "./internal/createStageTwoHandedSwordProp";
 
 /** Public operations for Auto Movie Archetype Stage Two Handed Sword Prop. */
 export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
@@ -11,15 +11,19 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
    * extending along +Y from the model origin.
    *
    * @param params The scene identity and optional display length in metres.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageTwoHandedSwordProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
-  AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageTwoHandedSwordProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
+    AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
+  > {
     return createStageTwoHandedSwordPropImplementation(params, seed);
   }
 
@@ -36,4 +40,8 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
   export type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
 
   /** The model identity, dimensions. */
-  export type IParams = Pick<AutoMovieArchetypeStageBladeProp.IParams, "id" | "length">;}
+  export type IParams = Pick<
+    AutoMovieArchetypeStageBladeProp.IParams,
+    "id" | "length"
+  >;
+}

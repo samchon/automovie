@@ -25,7 +25,7 @@ export function bakeHeightfield(
   }: IAutoMovieWorldHeightfield.IInput["spacing"] = input.spacing;
   if (spacingX <= 0 || spacingZ <= 0)
     throw new Error(
-      `World heightfield "${input.id}" requires a finite origin and positive spacing.`,
+      `World heightfield "${input.id}" requires an origin and positive spacing.`,
     );
   if (columns < 2 || rows < 2)
     throw new Error(
@@ -51,9 +51,9 @@ export function bakeHeightfield(
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const height: number = input.height({ x: x[column]!, z: z[row]! });
-      if (!(Math.abs(height) < Infinity))
+      if (Math.abs(height) >= Infinity)
         throw new Error(
-          `World heightfield "${input.id}" sampled a non-finite height at column ${column}, row ${row}.`,
+          `World heightfield "${input.id}" sampled an overflowed height at column ${column}, row ${row}.`,
         );
       samples[row * columns + column] = height;
     }
@@ -86,11 +86,11 @@ function prepareAxis(
   for (let index: number = 0; index < coordinates.length; ++index) {
     const point: number = origin + index * spacing;
     if (
-      !(Math.abs(point) < Infinity) ||
+      Math.abs(point) >= Infinity ||
       (index > 0 && point <= coordinates[index - 1]!)
     )
       throw new Error(
-        `World heightfield "${id}" requires a finite origin and positive representable spacing.`,
+        `World heightfield "${id}" requires an origin and positive representable spacing.`,
       );
     coordinates[index] = point;
   }

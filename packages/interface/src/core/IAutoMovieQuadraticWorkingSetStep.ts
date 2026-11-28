@@ -25,8 +25,8 @@ export interface IAutoMovieQuadraticWorkingSetStep {
 
   /**
    * Orthogonal projection of the preceding point onto the working affine space,
-   * or null when the basis refused or the projection is not finite. It can be
-   * set even when the step later refuses or returns a flat direction.
+   * or null when the basis refused. It can be set even when the step later
+   * refuses or returns a flat direction.
    */
   origin: number[] | null;
 

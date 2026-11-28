@@ -4,22 +4,18 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  holdInfantBasis
-} from "../../../../../packages/motions/src/tasks/internal/holdInfantBasis";
-import {
-  holdInfantEvents
-} from "../../../../../packages/motions/src/tasks/internal/holdInfantEvents";
-import {
-  holdInfantSway
-} from "../../../../../packages/motions/src/tasks/internal/holdInfantSway";
 import { TestValidator } from "@nestia/e2e";
 
+import { holdInfantBasis } from "../../../../../packages/motions/src/tasks/internal/holdInfantBasis";
+import { holdInfantEvents } from "../../../../../packages/motions/src/tasks/internal/holdInfantEvents";
+import { holdInfantSway } from "../../../../../packages/motions/src/tasks/internal/holdInfantSway";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /**
  * A held infant's pieces: `holdInfantBasis` turns its `+Y` to its body's line
@@ -44,10 +40,12 @@ const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
  * @evidence contracts/development/testing.md#independent-expectations The orthogonal authored directions give the expected facing basis. Four seconds at 1.5 Hz gives six pats, and quarter periods set ±0.03 m sway.
  */
 export function test_motions_tasks_hold_infant(): void {
-  const turned = (
+  function turned(
     q: IAutoMovieQuaternion,
     v: IAutoMovieVector3,
-  ): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(q, v);
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(q, v);
+  }
   const upright: IAutoMovieQuaternion = holdInfantBasis(P(0, 1, 0), P(0, 0, 1));
   const aside: IAutoMovieQuaternion = holdInfantBasis(P(0, 1, 0), P(1, 0, 0));
   TestValidator.predicate(

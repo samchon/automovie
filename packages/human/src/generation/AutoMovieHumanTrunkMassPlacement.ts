@@ -64,12 +64,12 @@ export namespace AutoMovieHumanTrunkMassPlacement {
       return `mass wall source failed: ${JSON.stringify(prepared?.diagnostics ?? "girth source unavailable")}`;
     const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
       AutoMovieEngineLoftViewRead.values(prepared.source, y);
-    if (typeof values === "string") return values;
+    if (!values.success) return values.reason;
     const across: number = target[2] - frame.origin[2];
-    if (across < -values.extents[3]! || across > values.extents[1]!)
+    if (across < -values.value.extents[3]! || across > values.value.extents[1]!)
       return `mass apex across ${across} mm is outside its actual source wall`;
     const point: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
-      AutoMovieEngineLoftSectionNative.point(values);
+      AutoMovieEngineLoftSectionNative.point(values.value);
     function z(phi: number): number {
       return point(phi)[1];
     }

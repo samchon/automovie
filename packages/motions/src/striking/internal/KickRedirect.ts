@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -39,7 +43,9 @@ export namespace KickRedirect {
    * Returns: 0 to 1.
    */
   export function weight(seconds: number, cut: number, impact: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare((seconds - cut) / Math.max(1e-3, impact - cut));
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      (seconds - cut) / Math.max(1e-3, impact - cut),
+    );
   }
 
   /*
@@ -89,9 +95,12 @@ export namespace KickRedirect {
       launch,
     );
     const cut: number = context.start - t0;
-    const blend = (t: number): number => weight(t, cut, timing.impact);
-    const mix = (from: number, to: number, w: number): number =>
-      from + (to - from) * w;
+    function blend(t: number): number {
+      return weight(t, cut, timing.impact);
+    }
+    function mix(from: number, to: number, w: number): number {
+      return from + (to - from) * w;
+    }
     return KickGeometry.compose(
       body,
       timing,
@@ -138,7 +147,11 @@ export namespace KickRedirect {
           return {
             ankle: AutoMovieEngineVector3.lerp(from.ankle, to.ankle, w),
             hint: AutoMovieEngineVector3.lerp(from.hint, to.hint, w),
-            rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, w),
+            rotation: AutoMovieEngineQuaternion.slerp(
+              from.rotation,
+              to.rotation,
+              w,
+            ),
           };
         },
         origin: fresh.origin,

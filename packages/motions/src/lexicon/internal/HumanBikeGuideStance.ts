@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -20,10 +24,13 @@ export function HumanBikeGuideStance(
   const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
     Math.min(1, Math.max(0, (t - mid) / (print.lift - mid))),
   );
-  if (!(share > 0)) return print;
+  if (share <= 0) return print;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     print.rotation,
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, ROCKER * share),
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 1, y: 0, z: 0 },
+      ROCKER * share,
+    ),
   );
   const fixed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     print.ankle,
@@ -31,7 +38,10 @@ export function HumanBikeGuideStance(
   );
   return {
     ...print,
-    ankle: AutoMovieEngineVector3.subtract(fixed, AutoMovieEngineQuaternion.rotateVector(rotation, ball)),
+    ankle: AutoMovieEngineVector3.subtract(
+      fixed,
+      AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+    ),
     rotation,
   };
 }

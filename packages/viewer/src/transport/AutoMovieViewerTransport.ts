@@ -63,11 +63,9 @@ export class AutoMovieViewerTransport {
   public constructor(options: AutoMovieViewerTransport.IOptions) {
     const available: AutoMovieViewerTransport.IRange = options.available;
     if (
-      !(
-        available.start >= 0 &&
-        available.start < available.end &&
-        options.fps > 0
-      )
+      available.start < 0 ||
+      available.start >= available.end ||
+      options.fps <= 0
     )
       throw new Error("Invalid transport range or frame rate");
     this.options = options;
@@ -99,10 +97,7 @@ export class AutoMovieViewerTransport {
    */
   public async play(): Promise<void> {
     this.pause();
-    if (
-      this.seconds < this.interval.start ||
-      this.seconds >= this.interval.end
-    )
+    if (this.seconds < this.interval.start || this.seconds >= this.interval.end)
       this.seek(this.interval.start);
     const generation: number = ++this.generation;
     this.error = null;
@@ -246,7 +241,8 @@ export namespace AutoMovieViewerTransport {
   /**
    * Read the review interval and speed a URL requests after the source's
    * available range is known. Missing bounds select that range and speed 1;
-   * empty, non-decimal and out-of-range values are refused rather than clamped.
+   * empty, non-decimal and out-of-range values are refused rather than
+   * clamped.
    *
    * @param params URL search parameters `start`, `end` and `speed`.
    * @param available Available source range, seconds.
@@ -258,16 +254,13 @@ export namespace AutoMovieViewerTransport {
     available: Readonly<IRange>,
     speeds: readonly number[] = [0.25, 0.5, 1],
   ): IInterval {
-    const read: (name: string, fallback: number) => number = (
-      name: string,
-      fallback: number,
-    ): number => {
+    function read(name: string, fallback: number): number {
       const text: string | null = params.get(name);
       if (text === null) return fallback;
       if (!DECIMAL.test(text))
         throw new Error(`URL ${name} must contain a decimal number`);
       return Number(text);
-    };
+    }
     const start: number = read("start", available.start);
     const end: number = read("end", available.end);
     const speed: number = read("speed", 1);

@@ -16,13 +16,16 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * Parameter point: World point in metres.
  * Returns: The page point in metres.
  */
-export const projectDrawingPoint = (
+export function projectDrawingPoint(
   frame: IAutoMovieDrawingFrame,
   point: IAutoMovieVector3,
-): IAutoMovieDrawingPoint => {
-  const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, frame.origin);
+): IAutoMovieDrawingPoint {
+  const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    point,
+    frame.origin,
+  );
   return {
     x: AutoMovieEngineVector3.dot(local, frame.right),
     y: AutoMovieEngineVector3.dot(local, frame.up),
   };
-};
+}

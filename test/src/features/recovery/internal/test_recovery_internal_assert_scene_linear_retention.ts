@@ -15,44 +15,43 @@ import { TestValidator } from "@nestia/e2e";
  * 2. Ten transient entries need 726.
  * 3. One camera is refused.
  * 4. Two cameras with no points, observations or transient entries need 464 slots.
- *    Fractional, nonfinite, negative and unsafe counts and capacity refuse.
+ *    Negative counts and capacity refuse, as does a derived total past
+ *    capacity.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the reduced-width storage count and inclusive budget check.
- * @evidence contracts/development/testing.md#behavioral-verification Checks inclusive resident boundaries with and without point data and transient entries. Changes each declared quantity to malformed or unsafe values and verifies the same named budget error.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks inclusive resident boundaries with and without point data and transient entries. Changes each declared quantity to a negative value and verifies the same named budget error.
  * @evidence contracts/development/testing.md#independent-expectations The five reduced camera dimensions require 16 times 25 plus 64 fixed slots, or 464. One point and one measurement add 12 times nine and 16 times nine. Ten transient slots add ten more.
  */
 export function test_recovery_internal_assert_scene_linear_retention(): void {
-  const budget: (entries: number) => IAutoMovieRecoveryCameraSceneBudget = (
-    entries: number,
-  ): IAutoMovieRecoveryCameraSceneBudget => ({
-    maxPixels: 1,
-    maxDescriptorPairs: 1,
-    maxTracks: 1,
-    maxObservations: 1,
-    maxResectionTrials: 1,
-    minimumResectionTrials: 1,
-    maxLocalRefinements: 1,
-    maxRefinementIterations: 1,
-    maxLinearEntries: 1,
-    maxSingularSweeps: 1,
-    maxViews: 2,
-    maxCameraAttempts: 1,
-    maxTotalResectionTrials: 1,
-    maxTriangulations: 1,
-    maxJointFits: 1,
-    maxLinearWork: 1,
-    maxResidentLinearEntries: entries,
-  });
-  const refusal: (call: () => void) => string | null = (
-    call: () => void,
-  ): string | null => {
+  function budget(entries: number): IAutoMovieRecoveryCameraSceneBudget {
+    return {
+      maxPixels: 1,
+      maxDescriptorPairs: 1,
+      maxTracks: 1,
+      maxObservations: 1,
+      maxResectionTrials: 1,
+      minimumResectionTrials: 1,
+      maxLocalRefinements: 1,
+      maxRefinementIterations: 1,
+      maxLinearEntries: 1,
+      maxSingularSweeps: 1,
+      maxViews: 2,
+      maxCameraAttempts: 1,
+      maxTotalResectionTrials: 1,
+      maxTriangulations: 1,
+      maxJointFits: 1,
+      maxLinearWork: 1,
+      maxResidentLinearEntries: entries,
+    };
+  }
+  function refusal(call: () => void): string | null {
     try {
       call();
       return null;
     } catch (error) {
       return error instanceof Error ? error.name : null;
     }
-  };
+  }
   TestValidator.equals(
     "the slots",
     [
@@ -122,7 +121,7 @@ export function test_recovery_internal_assert_scene_linear_retention(): void {
     ),
     [null, "RecoverySceneBudget"],
   );
-  for (const count of [2.5, NaN, Infinity, -1, Number.MAX_SAFE_INTEGER + 1]) {
+  for (const count of [-1]) {
     for (const [
       label,
       cameras,
@@ -138,7 +137,7 @@ export function test_recovery_internal_assert_scene_linear_retention(): void {
       ["capacity", 2, 0, 0, 0, count],
     ] as const)
       TestValidator.equals(
-        `invalid ${label} (${count}) refuses`,
+        `negative ${label} (${count}) refuses`,
         refusal((): void =>
           AutoMovieRecoveryCameraMap.assertSceneLinearRetention(
             budget(capacity),

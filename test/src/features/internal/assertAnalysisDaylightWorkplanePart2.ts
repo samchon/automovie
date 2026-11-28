@@ -12,17 +12,26 @@ import { TestValidator } from "@nestia/e2e";
 import { boxSolid } from "./analysisFixtures";
 import { nclose } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_daylight_workplane.
+/**
+ * Execute the next ordered assertions of test_analysis_daylight_workplane.
  *
  * Scenarios:
- * 1. an artificial-only study is the inverse square law and nothing else.
- * 2. a fitting behind the plane or lying on it contributes nothing.
- * 3. one shaded cell of two makes uniformity zero and contrast undefined.
- * 4. an unimplemented sky is unsupported and an unlit study is not-run.
- * 5. targets judge in their own unit, and an inapplicable one is stated rather than dropped.
  *
- * A 900cd point source at 3m gives 100lx by the inverse-square law; two cells with 100 and 0lx have mean 50lx, zero minimum uniformity and undefined max/min contrast. Declared units and metric-key membership determine target/warning expectations, not physical reflection or emitter calibration.
- * Artificial-only, behind/coincident/occluded fittings, unequal cells, unimplemented sky, no emitter, target success/failure and wrong-unit/unknown-key targets distinguish measurements from explicit gaps. Part1 owns daylight arithmetic and Part3 owns provenance/refusal metadata.
+ * 1. An artificial-only study is the inverse square law and nothing else.
+ * 2. A fitting behind the plane or lying on it contributes nothing.
+ * 3. One shaded cell of two makes uniformity zero and contrast undefined.
+ * 4. An unimplemented sky is unsupported and an unlit study is not-run.
+ * 5. Targets judge in their own unit, and an inapplicable one is stated rather
+ *    than dropped.
+ *
+ * A 900cd point source at 3m gives 100lx by the inverse-square law; two cells
+ * with 100 and 0lx have mean 50lx, zero minimum uniformity and undefined
+ * max/min contrast. Declared units and metric-key membership determine
+ * target/warning expectations, not physical reflection or emitter calibration.
+ * Artificial-only, behind/coincident/occluded fittings, unequal cells,
+ * unimplemented sky, no emitter, target success/failure and
+ * wrong-unit/unknown-key targets distinguish measurements from explicit gaps.
+ * Part1 owns daylight arithmetic and Part3 owns provenance/refusal metadata.
  */
 export function assertAnalysisDaylightWorkplanePart2(
   upward: IAutoMovieAnalysisWorkplane,
@@ -132,18 +141,16 @@ export function assertAnalysisDaylightWorkplanePart2(
         flushWarnings: (string | null)[][];
       } = {
         behind: of(behind, "workplane.artificial.illuminance"),
-        behindWarnings:
-          behind.outcome.status === "solved" ? behind.outcome.warnings : [],
+        behindWarnings: behind.outcome.success ? behind.outcome.warnings : [],
         flush: of(onPlane, "workplane.artificial.illuminance"),
-        flushWarnings:
-          onPlane.outcome.status === "solved"
-            ? onPlane.outcome.warnings.map(
-                (warning: IAutoMovieAnalysisWarning): (string | null)[] => [
-                  warning.code,
-                  warning.subject,
-                ],
-              )
-            : [],
+        flushWarnings: onPlane.outcome.success
+          ? onPlane.outcome.warnings.map(
+              (warning: IAutoMovieAnalysisWarning): (string | null)[] => [
+                warning.code,
+                warning.subject,
+              ],
+            )
+          : [],
       };
       return (
         typeof observed === "object" &&
@@ -192,16 +199,15 @@ export function assertAnalysisDaylightWorkplanePart2(
         uniformity: number | null;
         contrast: string;
       } = {
-        samples:
-          split.outcome.status === "solved"
-            ? split.outcome.samples.map(
-                (sample: IAutoMovieAnalysisSample): (string | number)[] => [
-                  sample.id,
-                  sample.position.x,
-                  sample.value,
-                ],
-              )
-            : [],
+        samples: split.outcome.success
+          ? split.outcome.samples.map(
+              (sample: IAutoMovieAnalysisSample): (string | number)[] => [
+                sample.id,
+                sample.position.x,
+                sample.value,
+              ],
+            )
+          : [],
         mean: of(split, "workplane.total.illuminance"),
         min: of(split, "workplane.total.illuminance.min"),
         max: of(split, "workplane.total.illuminance.max"),
@@ -254,21 +260,21 @@ export function assertAnalysisDaylightWorkplanePart2(
     "an unimplemented sky is unsupported and an unlit study is not-run",
     {
       perez:
-        perez.outcome.status === "unsupported"
+        !perez.outcome.success && perez.outcome.type === "unsupported"
           ? [
-              perez.outcome.status,
+              perez.outcome.type,
               perez.outcome.reason.includes("perez-all-weather"),
               perez.outcome.remedy.includes("isotropic"),
             ]
-          : [perez.outcome.status],
+          : [perez.outcome.success ? "solved" : perez.outcome.type],
       dark:
-        dark.outcome.status === "not-run"
+        !dark.outcome.success && dark.outcome.type === "not-run"
           ? [
-              dark.outcome.status,
+              dark.outcome.type,
               dark.outcome.reason.includes("nothing emits light"),
               dark.outcome.remedy.includes("declare at least one luminaire"),
             ]
-          : [dark.outcome.status],
+          : [dark.outcome.success ? "solved" : dark.outcome.type],
     },
     {
       perez: ["unsupported", true, true],
@@ -329,27 +335,24 @@ export function assertAnalysisDaylightWorkplanePart2(
       uniformity: statusOf(judged, "workplane.total.uniformity"),
       missed: statusOf(missed, "workplane.total.illuminance"),
       mismatched: statusOf(mismatched, "workplane.total.illuminance"),
-      warning:
-        mismatched.outcome.status === "solved"
-          ? mismatched.outcome.warnings.map(
-              (warning: IAutoMovieAnalysisWarning): string => warning.code,
-            )
-          : [],
+      warning: mismatched.outcome.success
+        ? mismatched.outcome.warnings.map(
+            (warning: IAutoMovieAnalysisWarning): string => warning.code,
+          )
+        : [],
       // A study that judges nothing at all still says so: the whole point is
       // that a report cannot read `meets` over a rule nobody could apply.
-      unknownKey:
-        hopeful.outcome.status === "solved"
-          ? hopeful.outcome.warnings.map(
-              (warning: IAutoMovieAnalysisWarning): (string | null)[] => [
-                warning.code,
-                warning.subject,
-              ],
-            )
-          : [],
+      unknownKey: hopeful.outcome.success
+        ? hopeful.outcome.warnings.map(
+            (warning: IAutoMovieAnalysisWarning): (string | null)[] => [
+              warning.code,
+              warning.subject,
+            ],
+          )
+        : [],
       // The negative twin: every target of the judged study names a metric it
       // reports, so nothing is warned about there.
-      judgedWarnings:
-        judged.outcome.status === "solved" ? judged.outcome.warnings : [],
+      judgedWarnings: judged.outcome.success ? judged.outcome.warnings : [],
     },
     {
       met: "meets",

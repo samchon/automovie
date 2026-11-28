@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeWatch } from "../AutoMovieArchetypeWatch";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeWatch } from "../AutoMovieArchetypeWatch";
 import { WornPropDraw } from "./WornPropDraw";
 
 /*
@@ -23,12 +24,20 @@ export function createWatch(
     "id" | "width" | "depth" | "height" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeWatch.Affordance, AutoMovieArchetypeWatch.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeWatch.Affordance,
+  AutoMovieArchetypeWatch.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof WornPropDraw.prepare<AutoMovieArchetypeWatch.Affordance>> =
-    WornPropDraw.prepare<AutoMovieArchetypeWatch.Affordance>("watch", params, seed);
+  }: ReturnType<
+    typeof WornPropDraw.prepare<AutoMovieArchetypeWatch.Affordance>
+  > = WornPropDraw.prepare<AutoMovieArchetypeWatch.Affordance>(
+    "watch",
+    params,
+    seed,
+  );
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const thin: number = WornPropDraw.THIN;
 

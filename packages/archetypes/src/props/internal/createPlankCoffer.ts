@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePlankCoffer } from "../AutoMovieArchetypePlankCoffer";
-import type { AutoMovieArchetype } from "../../core/index";
 import { ScenicContainerConstruction } from "./ScenicContainerConstruction";
-
 
 /*
  * A closed plank coffer with a rectangular top suitable for stacking.

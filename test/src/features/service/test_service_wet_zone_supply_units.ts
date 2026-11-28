@@ -18,12 +18,17 @@ import {
 } from "../internal/serviceFixtures";
 
 /**
- * Wet-zone supplies require volumetric demand before lowering into fluid sources.
+ * Wet-zone supplies require volumetric demand before lowering into fluid
+ * sources.
  *
  * Scenarios:
- * 1. Nonvolumetric system units, port units or both reject for each supported incompatible unit.
- * 2. Volumetric cold-water and other media retain their declared positive or zero demand.
- * 3. Ports outside the selected room, outgoing ports and nonplumbing systems remain unselected.
+ *
+ * 1. Nonvolumetric system units, port units or both reject for each supported
+ *    incompatible unit.
+ * 2. Volumetric cold-water and other media retain their declared positive or zero
+ *    demand.
+ * 3. Ports outside the selected room, outgoing ports and nonplumbing systems
+ *    remain unselected.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Checks wet-zone source lowering for positive and zero volumetric demand. Exercises independently incompatible system and port units and skips outgoing ports, other rooms and nonplumbing systems.
  * @evidence contracts/development/testing.md#behavioral-verification Calls public lowerWetZoneDrainage and observes Error refusals, the derived source id/cell/rate and preservation of the authored source and input source count. It catches treating power, current, bandwidth or dimensionless demand as fluid volume.
@@ -67,17 +72,16 @@ export function test_service_wet_zone_supply_units(): void {
     sprays: [],
   };
 
-  /** Isolate the supply projection while preserving the shared service record defaults. */
-  const lower: (
-    supply: IAutoMovieServiceSystem,
-    inlet: IAutoMovieServicePort,
-    placement?: Partial<IAutoMovieServiceNode>,
-  ) => IAutoMovieFluidDomain = (
+  /**
+   * Isolate the supply projection while preserving the shared service record
+   * defaults.
+   */
+  function lower(
     supply: IAutoMovieServiceSystem,
     inlet: IAutoMovieServicePort,
     placement: Partial<IAutoMovieServiceNode> = {},
-  ): IAutoMovieFluidDomain =>
-    AutoMovieEngineService.lowerWetZoneDrainage({
+  ): IAutoMovieFluidDomain {
+    return AutoMovieEngineService.lowerWetZoneDrainage({
       network: serviceNetwork({
         systems: [supply],
         nodes: [
@@ -94,6 +98,7 @@ export function test_service_wet_zone_supply_units(): void {
       zone: "zone",
       domain,
     });
+  }
   const incompatible: AutoMovieServiceUnit[] = [
     "watt",
     "ampere",

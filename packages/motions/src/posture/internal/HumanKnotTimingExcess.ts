@@ -43,8 +43,9 @@ export function HumanKnotTimingExcess(
   let acceleration: number = 0;
   let speed: number = 0;
   segment.coefficients.forEach((c: readonly number[], k: number): void => {
-    const snap = (s: number): number =>
-      Math.abs((24 * c[4]! + 120 * c[5]! * (s / T)) / T ** 4);
+    function snap(s: number): number {
+      return Math.abs((24 * c[4]! + 120 * c[5]! * (s / T)) / T ** 4);
+    }
     const fifth: number = Math.abs((120 * c[5]!) / T ** 5);
     const m4: number = Math.max(snap(a), snap(b));
     const m3: number =

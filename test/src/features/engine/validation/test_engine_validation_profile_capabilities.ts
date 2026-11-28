@@ -9,45 +9,44 @@ import { TestValidator } from "@nestia/e2e";
 import { createModel } from "../../internal/createModel";
 import { namedFacts } from "../../internal/namedFacts";
 
-const profile: () => IAutoMovieProfile = (): IAutoMovieProfile => ({
-  id: "carriage",
-  name: "Carriage",
-  drivers: [],
-  limits: [],
-  traits: [
-    { kind: "mountable", seats: 1, payloadMass: 100 },
-    {
-      kind: "destructible",
-      durability: 10,
-      impactBody: {
-        mass: 80,
-        restitution: 0.1,
-        hardness: 1,
-        penetrability: 1,
+function profile(): IAutoMovieProfile {
+  return {
+    id: "carriage",
+    name: "Carriage",
+    drivers: [],
+    limits: [],
+    traits: [
+      { kind: "mountable", seats: 1, payloadMass: 100 },
+      {
+        kind: "destructible",
+        durability: 10,
+        impactBody: {
+          mass: 80,
+          restitution: 0.1,
+          hardness: 1,
+          penetrability: 1,
+        },
       },
-    },
-  ],
-});
+    ],
+  };
+}
 
-const violations: (
+function violations(
   value: IAutoMovieValidation,
-) => IAutoMovieConstraintViolation[] = (
-  value: IAutoMovieValidation,
-): NonNullable<
-  Extract<IAutoMovieValidation, { success: false }>["violations"]
-> => (value.success ? [] : value.violations);
+): IAutoMovieConstraintViolation[] {
+  return value.success ? [] : value.violations;
+}
 
-const failsAt: (
+function failsAt(
   profiles: readonly IAutoMovieProfile[],
   fragment: string,
-) => boolean = (
-  profiles: readonly IAutoMovieProfile[],
-  fragment: string,
-): boolean =>
-  violations(AutoMovieEngineValidation.validateProfileCapabilities({ profiles })).some(
-    (violation: IAutoMovieConstraintViolation): boolean =>
-      violation.path.includes(fragment),
+): boolean {
+  return violations(
+    AutoMovieEngineValidation.validateProfileCapabilities({ profiles }),
+  ).some((violation: IAutoMovieConstraintViolation): boolean =>
+    violation.path.includes(fragment),
   );
+}
 
 /**
  * Typed capability data is one engine contract for direct and production
@@ -77,13 +76,16 @@ export function test_engine_validation_profile_capabilities(): void {
       [
         "validateProfileCapabilitiesProfilesValid",
         (): boolean =>
-          AutoMovieEngineValidation.validateProfileCapabilities({ profiles: [valid] }).success,
+          AutoMovieEngineValidation.validateProfileCapabilities({
+            profiles: [valid],
+          }).success,
       ],
       [
         "validateModelModelCreateModel",
         (): boolean =>
-          AutoMovieEngineValidation.validateModel({ model: { ...createModel(), profiles: [valid] } })
-            .success,
+          AutoMovieEngineValidation.validateModel({
+            model: { ...createModel(), profiles: [valid] },
+          }).success,
       ],
     ]),
     {

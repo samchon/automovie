@@ -11,15 +11,10 @@ import type { AutoMovieVector3Tuple } from "..";
 
 export namespace IAutoMovieRecoveryAnnularChartPreparation {
   /**
-   * Cut a private oriented annular triangle chart along an observed edge path.
-   * Two coherent boundary cycles become bottom/top and the duplicated seam
-   * becomes left/right. Original positions and faces stay private observations
-   * for fitting. The caller establishes genus zero and exactly two boundary
-   * cycles beforehand. A seam touching another boundary vertex is refused
-   * rather than changing topology.
+   * Input `input` of the operation: Cut a private oriented annular triangle
+   * chart along an observed edge path.
    */
-
-  export type Operation = (input: {
+  export interface IInput {
     /**
      * Borrowed physical positions in the registered millimetre frame; indices
      * in triangles address this array.
@@ -49,7 +44,13 @@ export namespace IAutoMovieRecoveryAnnularChartPreparation {
      * retaining the supplied side order.
      */
     after: readonly number[];
-  }) => {
+  }
+
+  /**
+   * Result of the operation: Cut a private oriented annular triangle chart
+   * along an observed edge path.
+   */
+  export interface IResult {
     /**
      * Borrowed physical positions in the registered millimetre frame; indices
      * in triangles address this array.
@@ -79,5 +80,5 @@ export namespace IAutoMovieRecoveryAnnularChartPreparation {
 
     /** Length of the chosen physical annular-chart seam in millimetres. */
     seamLengthMm: number;
-  };
+  }
 }

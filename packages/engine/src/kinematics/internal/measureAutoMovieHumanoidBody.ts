@@ -34,10 +34,7 @@ export namespace measureAutoMovieHumanoidBody {
   export function withSurfaces(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-  ): {
-    measure: IAutoMovieBodyMeasure;
-    surfaces: IAutoMovieHumanoidSurfaces.ISurfaces;
-  } {
+  ): IWithSurfacesResult {
     const neutral: AutoMovieHumanoidNeutralBounds.IPrepared =
       AutoMovieHumanoidNeutralBounds.prepare(profile);
     try {
@@ -52,6 +49,12 @@ export namespace measureAutoMovieHumanoidBody {
     } finally {
       AutoMovieHumanoidNeutralBounds.release(neutral);
     }
+  }
+
+  /** The result of `withSurfaces`. */
+  export interface IWithSurfacesResult {
+    measure: IAutoMovieBodyMeasure;
+    surfaces: IAutoMovieHumanoidSurfaces.ISurfaces;
   }
 }
 
@@ -96,39 +99,38 @@ function measureHumanoidBodyRun(
     rest.set(
       bone.bone,
       AutoMovieEngineVector3.add(
-        bone.parent === null ? AutoMovieEngineVector3.create(0, 0, 0) : rest.get(bone.parent)!,
+        bone.parent === null
+          ? AutoMovieEngineVector3.create(0, 0, 0)
+          : rest.get(bone.parent)!,
         bone.rest.translation,
       ),
     );
-  const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 => {
+  function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
     const p: IAutoMovieVector3 | undefined = rest.get(bone);
     if (p === undefined) throw new Error(`The humanoid lacks ${bone}`);
     return p;
-  };
-  const sides = (read: (side: "left" | "right") => number): number =>
-    (read("left") + read("right")) / 2;
+  }
+  function sides(read: (side: "left" | "right") => number): number {
+    return (read("left") + read("right")) / 2;
+  }
   const bone = (side: string, name: string): AutoMovieHumanoidBone =>
     `${side}${name}` as AutoMovieHumanoidBone;
-  const distance = (
+  function distance(
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
-  ): number => AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at(a), at(b)));
-  const segment: (name: AutoMovieHumanoidBone) => IAutoMoviePhysicalSegment = (
-    name: AutoMovieHumanoidBone,
-  ): IAutoMoviePhysicalSegment => {
+  ): number {
+    return AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(at(a), at(b)),
+    );
+  }
+  function segment(name: AutoMovieHumanoidBone): IAutoMoviePhysicalSegment {
     const s: IAutoMoviePhysicalSegment | undefined = segments.get(name);
     if (s === undefined) throw new Error(`The humanoid profile lacks ${name}`);
     return s;
-  };
-  const segmentBounds: (
+  }
+  function segmentBounds(
     s: IAutoMoviePhysicalSegment,
-  ) => ReturnType<
-    typeof physicalShapeBoundsImplementation.physicalShapeBounds
-  > = (
-    s: IAutoMoviePhysicalSegment,
-  ): ReturnType<
-    typeof physicalShapeBoundsImplementation.physicalShapeBounds
-  > => {
+  ): ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> {
     const known:
       | ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
       | undefined = extents.get(s);
@@ -138,17 +140,14 @@ function measureHumanoidBodyRun(
     > = AutoMovieHumanoidNeutralBounds.read(profile, s, neutral);
     extents.set(s, out);
     return out;
-  };
-  const bounds: (
+  }
+  function bounds(
     name: AutoMovieHumanoidBone,
-  ) => ReturnType<
-    typeof physicalShapeBoundsImplementation.physicalShapeBounds
-  > = (
-    name: AutoMovieHumanoidBone,
-  ): ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> =>
-    segmentBounds(segment(name));
-  const radius = (name: AutoMovieHumanoidBone): number =>
-    Math.max(
+  ): ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> {
+    return segmentBounds(segment(name));
+  }
+  function radius(name: AutoMovieHumanoidBone): number {
+    return Math.max(
       ...segment(name).shapes.map((shape: IAutoMoviePhysicalShape): number => {
         if (shape.kind === "box")
           return Math.min(
@@ -167,7 +166,10 @@ function measureHumanoidBodyRun(
           for (const face of hull.faces) {
             let back: number = Infinity;
             for (const vertex of hull.vertices)
-              back = Math.min(back, AutoMovieEngineVector3.dot(face.normal, vertex));
+              back = Math.min(
+                back,
+                AutoMovieEngineVector3.dot(face.normal, vertex),
+              );
             width = Math.min(width, face.offset - back);
           }
           return width / 2;
@@ -176,14 +178,13 @@ function measureHumanoidBodyRun(
         throw new Error("Unknown physical shape kind");
       }),
     );
+  }
   let top: number = -Infinity;
   for (const part of profile.segments)
     top = Math.max(top, segmentBounds(part).max.y);
-  const head: { min: IAutoMovieVector3; max: IAutoMovieVector3 } =
-    bounds("head");
-  const chest: { min: IAutoMovieVector3; max: IAutoMovieVector3 } =
-    bounds("chest");
-  const hand = (side: "left" | "right"): number => {
+  const head: IMeasureHumanoidBodyRunHead = bounds("head");
+  const chest: IMeasureHumanoidBodyRunChest = bounds("chest");
+  function hand(side: "left" | "right"): number {
     const wrist: IAutoMovieVector3 = at(bone(side, "Hand"));
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(wrist, at(bone(side, "LowerArm"))),
@@ -210,38 +211,33 @@ function measureHumanoidBodyRun(
           for (const z of [b.min.z, b.max.z])
             far = Math.max(
               far,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract({ x, y, z }, wrist), axis),
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract({ x, y, z }, wrist),
+                axis,
+              ),
             );
     }
     return far;
-  };
+  }
   // Length, heel and breadth read the same foot/toe union; keep its numeric
   // bounds once rather than rebuilding that fixed union for every measure.
   const feet: Map<
     "left" | "right",
     ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
   > = new Map();
-  const foot: (
+  function foot(
     side: "left" | "right",
-  ) => ReturnType<
-    typeof physicalShapeBoundsImplementation.physicalShapeBounds
-  > = (
-    side: "left" | "right",
-  ): { min: IAutoMovieVector3; max: IAutoMovieVector3 } => {
+  ): ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds> {
     const known:
       | ReturnType<typeof physicalShapeBoundsImplementation.physicalShapeBounds>
       | undefined = feet.get(side);
     if (known !== undefined) return known;
-    const rear: { min: IAutoMovieVector3; max: IAutoMovieVector3 } = bounds(
-      bone(side, "Foot"),
-    );
+    const rear: IMeasureHumanoidBodyRunRear = bounds(bone(side, "Foot"));
     if (!segments.has(bone(side, "Toes"))) {
       feet.set(side, rear);
       return rear;
     }
-    const toes: { min: IAutoMovieVector3; max: IAutoMovieVector3 } = bounds(
-      bone(side, "Toes"),
-    );
+    const toes: IMeasureHumanoidBodyRunToes = bounds(bone(side, "Toes"));
     const extent: ReturnType<
       typeof physicalShapeBoundsImplementation.physicalShapeBounds
     > = {
@@ -258,7 +254,7 @@ function measureHumanoidBodyRun(
     };
     feet.set(side, extent);
     return extent;
-  };
+  }
   const eyes: boolean = rest.has("leftEye") && rest.has("rightEye");
   return {
     stature: top,
@@ -320,4 +316,24 @@ function measureHumanoidBodyRun(
       radius(bone(s, "LowerLeg")),
     ),
   };
+}
+
+interface IMeasureHumanoidBodyRunHead {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
+}
+
+interface IMeasureHumanoidBodyRunChest {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
+}
+
+interface IMeasureHumanoidBodyRunRear {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
+}
+
+interface IMeasureHumanoidBodyRunToes {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
 }

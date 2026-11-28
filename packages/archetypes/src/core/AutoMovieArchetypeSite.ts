@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieTransform,
@@ -26,8 +29,8 @@ import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
  * A site keeps the affordance's rotation, except on a `wheel`, where it is a
  * grip on the rim: `+X` along the rim in the turning sense and `+Y` out from
  * the centre, so a hand takes it as it takes a `bar`. An omitted extent
- * component contributes zero offset along its axis. A point contact uses
- * its frame origin.
+ * component contributes zero offset along its axis. A point contact uses its
+ * frame origin.
  */
 export namespace AutoMovieArchetypeSite {
   /**
@@ -35,13 +38,12 @@ export namespace AutoMovieArchetypeSite {
    *
    * @param archetype The name a refusal carries.
    * @param affordance The affordance, at its current frame.
-   * @param u The first finite numeric coordinate from zero to one.
-   *   Defaults to 0.5.
-   * @param v The second finite numeric coordinate from zero to one.
-   *   Defaults to 0.5.
+   * @param u The first finite numeric coordinate from zero to one. Defaults to
+   *   0.5.
+   * @param v The second finite numeric coordinate from zero to one. Defaults to
+   *   0.5.
    * @returns The site's frame in the space the affordance's frame is in.
-   * @throws {AutoMovieArchetypeRefusal} When a coordinate is not finite or lies
-   *   outside 0 to 1.
+   * @throws {AutoMovieArchetypeRefusal} When a coordinate lies outside 0 to 1.
    */
   export function at(
     archetype: string,
@@ -53,7 +55,7 @@ export namespace AutoMovieArchetypeSite {
       ["u", u],
       ["v", v],
     ] as const)
-      if (!(Number.isFinite(value) && value >= 0 && value <= 1))
+      if (value < 0 || value > 1)
         throw new AutoMovieArchetypeRefusal({
           kind: "site",
           archetype,
@@ -61,14 +63,16 @@ export namespace AutoMovieArchetypeSite {
           value,
           feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
           reason: `site coordinate ${name} of "${affordance.id}" is ${value}`,
-          fix: "give a numeric site coordinate from 0 to 1",
+          fix: "give a site coordinate from 0 to 1",
         });
     const frame: IAutoMovieTransform = affordance.frame;
-    const offset = (local: IAutoMovieVector3): IAutoMovieTransform => ({
-      translation: AutoMovieArchetypeFrame.point(frame, local),
-      rotation: { ...frame.rotation },
-      scale: { ...frame.scale },
-    });
+    function offset(local: IAutoMovieVector3): IAutoMovieTransform {
+      return {
+        translation: AutoMovieArchetypeFrame.point(frame, local),
+        rotation: { ...frame.rotation },
+        scale: { ...frame.scale },
+      };
+    }
     const length: number = affordance.length ?? 0;
     const width: number = affordance.width ?? 0;
     const depth: number = affordance.depth ?? 0;
@@ -110,7 +114,10 @@ export namespace AutoMovieArchetypeSite {
         z: 0,
       }),
       AutoMovieArchetypeFrame.axis(turned, "x"),
-      AutoMovieEngineVector3.scale(AutoMovieArchetypeFrame.axis(turned, "z"), -1),
+      AutoMovieEngineVector3.scale(
+        AutoMovieArchetypeFrame.axis(turned, "z"),
+        -1,
+      ),
     );
   }
 }

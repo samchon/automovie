@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
 import { AutoMovieArchetypeTap } from "../AutoMovieArchetypeTap";
 
@@ -24,12 +22,7 @@ export namespace SanitaryConstruction {
    * stall's wall thickness outside its cited inside; `seatThickness`, its
    * folding seat's under the seat's cited height.
    */
-  export const ESTIMATES: Readonly<{
-    ring: number;
-    lid: number;
-    wall: number;
-    seatThickness: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     ring: 0.025,
     lid: 0.02,
     wall: 0.05,
@@ -48,7 +41,7 @@ export namespace SanitaryConstruction {
    * 50 degrees each side in plan and 39 degrees in elevation
    * (https://digitalassets.reecegroup.com.au/m/17e34382c958ae5c/original/Technical-Guide-GROHE-Eurosmart-New-Basin-Mixer-Chrome-Plated-5-Star.pdf).
    */
-  export const MIXER: Readonly<{ turn: number; lift: number }> = {
+  export const MIXER: Readonly<IMixer> = {
     turn: 50,
     lift: 39,
   };
@@ -453,6 +446,20 @@ export namespace SanitaryConstruction {
       extent: null,
       grip: "power",
     });
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    ring: number;
+    lid: number;
+    wall: number;
+    seatThickness: number;
+  }
+
+  /** The `MIXER`. */
+  export interface IMixer {
+    turn: number;
+    lift: number;
   }
 }
 

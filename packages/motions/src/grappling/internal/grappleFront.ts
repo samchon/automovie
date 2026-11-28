@@ -15,15 +15,7 @@ export namespace grappleFront {
    * Parameter pitch: The trunk's pitch, degrees.
    * Returns: Metres.
    */
-  export function chest(
-    body: {
-      measure: Pick<
-        IAutoMovieMotionHumanBody["measure"],
-        "chestHeight" | "hipHeight" | "chestDepth"
-      >;
-    },
-    pitch: number,
-  ): number {
+  export function chest(body: IChestBody, pitch: number): number {
     const m: typeof body.measure = body.measure;
     return (
       (m.chestHeight - m.hipHeight) * Math.sin((pitch * Math.PI) / 180) +
@@ -37,20 +29,28 @@ export namespace grappleFront {
    * Parameter pitch: The trunk's pitch, degrees.
    * Returns: Metres.
    */
-  export function head(
-    body: {
-      measure: Pick<
-        IAutoMovieMotionHumanBody["measure"],
-        "headHeight" | "headRadius" | "hipHeight"
-      >;
-    },
-    pitch: number,
-  ): number {
+  export function head(body: IHeadBody, pitch: number): number {
     const m: typeof body.measure = body.measure;
     return (
       (m.headHeight - m.headRadius - m.hipHeight) *
         Math.sin((pitch * Math.PI) / 180) +
       m.headRadius
     );
+  }
+
+  /** The `body` argument of `chest`. */
+  export interface IChestBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      "chestHeight" | "hipHeight" | "chestDepth"
+    >;
+  }
+
+  /** The `body` argument of `head`. */
+  export interface IHeadBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      "headHeight" | "headRadius" | "hipHeight"
+    >;
   }
 }

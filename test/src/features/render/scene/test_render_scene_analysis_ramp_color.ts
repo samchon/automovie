@@ -1,15 +1,16 @@
 import type { IAutoMovieColor } from "@automovie/interface";
-import { AutoMovieRenderAnalysisOverlay } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { analysisRampColor } from "../../../../../packages/render/src/scene/internal/analysisRampColor";
+
 /**
- * `AutoMovieRenderAnalysisOverlay.rampColor` maps a unit position onto a blue, green, red
- * ramp, linear per channel, clamped outside `[0, 1]`.
+ * `analysisRampColor` maps a unit position onto a blue, green, red ramp, linear
+ * per channel, clamped outside `[0, 1]`.
  *
  * Scenarios:
  *
- * 1. The stops 0, 0.25, 0.5, 0.75 and 1 give blue, blue-green, green,
- *    green-red and red.
+ * 1. The stops 0, 0.25, 0.5, 0.75 and 1 give blue, blue-green, green, green-red
+ *    and red.
  * 2. Positions below 0 and above 1 clamp to the end stops.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the ramp's channel order, half-way colors and clamped endpoints.
@@ -30,7 +31,7 @@ export function test_render_scene_analysis_ramp_color(): void {
   for (const [position, expected] of cases)
     TestValidator.equals(
       `position ${position}`,
-      AutoMovieRenderAnalysisOverlay.rampColor(position),
+      analysisRampColor(position),
       expected,
     );
 }

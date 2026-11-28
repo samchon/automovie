@@ -1,18 +1,18 @@
 import type { IAutoMovieProductionSoundAnalysis } from "../production/IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieRenderedProductionSound } from "../production/IAutoMovieRenderedProductionSound";
-import type { IAutoMovieDialogueLipSync } from "./IAutoMovieDialogueLipSync";
 import type { IAutoMovieControlRecord } from "./IAutoMovieControlRecord";
 import type { IAutoMovieDeliveredCutEntry } from "./IAutoMovieDeliveredCutEntry";
 import type { IAutoMovieDeliveryContentAudit } from "./IAutoMovieDeliveryContentAudit";
+import type { IAutoMovieDialogueLipSync } from "./IAutoMovieDialogueLipSync";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieRenderedFrameReceipt } from "./IAutoMovieRenderedFrameReceipt";
 
 /**
- * Successful sequential beauty capture and encoding receipts.
- * renderDrawnVideo returns after the host encoder resolves, with one
- * receipt per written frame, the actual encoder arguments, and an audit when
- * the subject supplied diagnostics. Failed drawing/writing/encoding rejects
- * without returning partial success; prior files remain host-owned.
+ * Successful sequential beauty capture and encoding receipts. renderDrawnVideo
+ * returns after the host encoder resolves, with one receipt per written frame,
+ * the actual encoder arguments, and an audit when the subject supplied
+ * diagnostics. Failed drawing/writing/encoding rejects without returning
+ * partial success; prior files remain host-owned.
  */
 export interface IAutoMovieDrawnVideoResult {
   /** The subject's frames, in order, each with its second, file and pixel hash. */
@@ -63,13 +63,7 @@ export namespace IAutoMovieDrawnVideoResult {
      * Each adopted line's id with its admitted receipt's PCM digest, in list
      * order.
      */
-    receipts: {
-      /** Line id. */
-      line: string;
-
-      /** `sha256:` digest of the line's samples. */
-      pcmDigest: string;
-    }[];
+    receipts: IAutoMovieDrawnVideoResult.IAudioReceipt[];
 
     /** Measurements of the mixed master before 16-bit quantization. */
     analysis: IAutoMovieProductionSoundAnalysis;
@@ -86,5 +80,12 @@ export namespace IAutoMovieDrawnVideoResult {
      * publication.
      */
     lipSync: IAutoMovieDialogueLipSync[];
+  }
+
+  export interface IAudioReceipt {
+    /** Line id. */
+    line: string;
+    /** `sha256:` digest of the line's samples. */
+    pcmDigest: string;
   }
 }

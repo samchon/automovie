@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -11,15 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * An equid's breathing, a layer over any of its rides: the barrel's displayed
@@ -104,8 +102,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
    * @param options The ride's first gait and the efforts.
    * @returns The breathing ride.
    * @throws {AutoMovieArchetypeRefusal} For an effort whose window is not
-   *   finite and positive, whose rate or depth is below rest, or that overlaps
-   *   another.
+   *   positive, whose rate or depth is below rest, or that overlaps another.
    */
   export function layer<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
@@ -125,7 +122,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
       (instant: Instant): boolean => instant.label.startsWith("gait:"),
     );
 
-    const breath = (seconds: number): IBreath => {
+    function breath(seconds: number): IBreath {
       let gait: string = options.gait;
       for (const change of changes)
         if (change.seconds <= seconds) gait = change.label.split("-")[1]!;
@@ -136,11 +133,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
         (time: number): boolean => time > seconds,
       );
       const free: IBreath = clock(efforts, seconds);
-      if (
-        LOCKED.has(gait) &&
-        previous !== undefined &&
-        next !== undefined
-      )
+      if (LOCKED.has(gait) && previous !== undefined && next !== undefined)
         return {
           phase: (seconds - previous) / (next - previous),
           rate: 60 / (next - previous),
@@ -148,9 +141,9 @@ export namespace AutoMovieArchetypeEquineBreathing {
           locked: true,
         };
       return free;
-    };
+    }
 
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
       const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
       const now: IBreath = breath(seconds);
       const full: number = (1 + Math.cos(2 * Math.PI * now.phase)) / 2;
@@ -172,7 +165,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
         trunk.transform.rotation,
         { x: 0, y: 1, z: 0 },
       );
-      const outward = (frame: IAutoMovieTransform): IAutoMovieTransform => {
+      function outward(frame: IAutoMovieTransform): IAutoMovieTransform {
         const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           frame.translation,
           centre,
@@ -193,16 +186,12 @@ export namespace AutoMovieArchetypeEquineBreathing {
                 growth / length,
               ),
             };
-      };
+      }
       const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
         (part: IAutoMovieModelPart): IAutoMovieModelPart => {
           if (part.id === "trunk") return widened(part, growth, 0);
           if (NOSTRILS.has(part.id)) return widened(part, 0, flare);
-          if (
-            carriers.parts[part.id] === "trunk" &&
-            part.transform !== undefined &&
-            part.transform !== null
-          )
+          if (carriers.parts[part.id] === "trunk" && part.transform !== null)
             return { ...part, transform: outward(part.transform) };
           return part;
         },
@@ -221,7 +210,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
         ...base,
         archetype: base.archetype.reposed(parts, frames),
       };
-    };
+    }
     return {
       plan: ride.plan,
       duration: ride.duration,
@@ -254,7 +243,8 @@ export namespace AutoMovieArchetypeEquineBreathing {
       const integral: number = u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
       cycles += ((effort.rate - REST_RATE) * effort.seconds * integral) / 60;
       if (u < 1) {
-        const left: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare(u);
+        const left: number =
+          1 - AutoMovieEngineMotionSampling.minimumJerkShare(u);
         rate = REST_RATE + (effort.rate - REST_RATE) * left;
         depth = REST_DEPTH + (effort.depth - REST_DEPTH) * left;
       }
@@ -301,13 +291,14 @@ export namespace AutoMovieArchetypeEquineBreathing {
     );
     let last: number = -Infinity;
     for (const effort of sorted) {
-      const fault: string | null = !(effort.seconds > 0)
-        ? "a recovery needs a finite positive window"
-        : !(effort.rate >= REST_RATE && effort.depth >= REST_DEPTH)
-          ? `a recovery starts at or above the rest rate ${REST_RATE} per minute and depth ${REST_DEPTH} m`
-          : effort.from < last
-            ? "recoveries do not overlap"
-            : null;
+      const fault: string | null =
+        effort.seconds <= 0
+          ? "a recovery needs a positive window"
+          : effort.rate < REST_RATE || effort.depth < REST_DEPTH
+            ? `a recovery starts at or above the rest rate ${REST_RATE} per minute and depth ${REST_DEPTH} m`
+            : effort.from < last
+              ? "recoveries do not overlap"
+              : null;
       if (fault !== null)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
@@ -316,14 +307,13 @@ export namespace AutoMovieArchetypeEquineBreathing {
           value: effort.from,
           feasible: null,
           reason: fault,
-          fix: "Give each effort a finite positive recovery from at least rest rate and depth, one after another.",
+          fix: "Give each effort a positive recovery from at least rest rate and depth, one after another.",
         });
       last = effort.from + effort.seconds;
     }
     return sorted;
   }
 }
-
 
 /*
  * A resting adult horse's breathing rate, breaths per minute: the middle of the

@@ -1,3 +1,5 @@
+import { carriedClockShare } from "./carriedClockShare";
+
 /*
  * What a rate at a cut adds to a path that starts at rest, so the sum leaves
  * the cut at that rate.
@@ -21,15 +23,10 @@
  * Parameter duration: Seconds over which the rate is carried; positive.
  * Parameter elapsed: Seconds since the cut; clamped into the duration.
  * Returns: Seconds: the displacement per unit rate.
- * When the duration is not positive and finite, or the elapsed
- * time is not finite.
+ * When the duration is not positive.
  */
 export function carriedRate(duration: number, elapsed: number): number {
-  if (!(duration > 0))
-    throw new Error(
-      "A carried rate needs a finite elapsed time and a positive duration",
-    );
-  const u: number = Math.min(1, Math.max(0, elapsed / duration));
+  const u: number = carriedClockShare(duration, elapsed, "rate");
   const u3: number = u * u * u;
   return duration * (u - 6 * u3 + 8 * u3 * u - 3 * u3 * u * u);
 }

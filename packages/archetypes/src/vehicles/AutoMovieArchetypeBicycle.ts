@@ -1,21 +1,26 @@
-import { AutoMovieEngineAir, AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieProjectile, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-
 import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import { rideBicycle } from "./internal/rideBicycle";
-import { AutoMovieArchetypeBicycleData } from "./internal/AutoMovieArchetypeBicycleData";
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieProjectile,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { AutoMovieArchetypeBicycleData } from "./internal/AutoMovieArchetypeBicycleData";
+import { rideBicycle } from "./internal/rideBicycle";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeBicycle {
@@ -63,7 +68,8 @@ export namespace AutoMovieArchetypeBicycle {
       name: "bicycle",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter / 2;
     const tube: number = 0.016;
     const steel: string = "#b8412f";
@@ -239,7 +245,7 @@ export namespace AutoMovieArchetypeBicycle {
   export const SADDLE: number = 0.27;
 
   /** A pedal's platform, metres: typical, not read at a source. */
-  export const PEDAL: Readonly<{ width: number; depth: number }> = {
+  export const PEDAL: Readonly<IPedal> = {
     width: 0.09,
     depth: 0.08,
   };
@@ -332,22 +338,48 @@ export namespace AutoMovieArchetypeBicycle {
       0.702,
       "ISO 5775 622 mm bead seat plus twice a 25 to 40 mm tyre (Wikipedia, ISO 5775, https://en.wikipedia.org/wiki/ISO_5775)",
     ),
-    wheelbase: AutoMovieArchetypeBicycleData.m(0.97, 1.05, AutoMovieArchetypeBicycleData.GEOMETRY),
-    bottomBracket: AutoMovieArchetypeBicycleData.m(0.26, 0.29, AutoMovieArchetypeBicycleData.GEOMETRY),
+    wheelbase: AutoMovieArchetypeBicycleData.m(
+      0.97,
+      1.05,
+      AutoMovieArchetypeBicycleData.GEOMETRY,
+    ),
+    bottomBracket: AutoMovieArchetypeBicycleData.m(
+      0.26,
+      0.29,
+      AutoMovieArchetypeBicycleData.GEOMETRY,
+    ),
     crank: AutoMovieArchetypeBicycleData.m(
       0.165,
       0.18,
       "crank lengths of 165 to 180 mm (Wikipedia, Crankset, https://en.wikipedia.org/wiki/Crankset)",
     ),
-    stance: AutoMovieArchetypeBicycleData.m(0.15, 0.17, "pedal stance width; no value was found at a source"),
+    stance: AutoMovieArchetypeBicycleData.m(
+      0.15,
+      0.17,
+      "pedal stance width; no value was found at a source",
+    ),
     saddleHeight: AutoMovieArchetypeBicycleData.m(
       0.62,
       0.8,
       "0.883 of an inseam of about 0.70 to 0.90 m, LeMond's rule as given by Bini, Hume and Croft 2011, Sports Med 41:463 (https://paulogentil.com/pdf/Effects%20of%20Bicycle%20Saddle%20Height%20on%20Knee%20Injury%20Risk%20and%20Cycling%20Performance.pdf); the inseam range is an estimate",
     ),
-    seatAngle: AutoMovieArchetypeBand.of("degrees", 72, 74, AutoMovieArchetypeBicycleData.GEOMETRY, true),
-    saddleWidth: AutoMovieArchetypeBicycleData.m(0.13, 0.16, "saddle width, not read at a source"),
-    reach: AutoMovieArchetypeBicycleData.m(0.48, 0.56, AutoMovieArchetypeBicycleData.GEOMETRY),
+    seatAngle: AutoMovieArchetypeBand.of(
+      "degrees",
+      72,
+      74,
+      AutoMovieArchetypeBicycleData.GEOMETRY,
+      true,
+    ),
+    saddleWidth: AutoMovieArchetypeBicycleData.m(
+      0.13,
+      0.16,
+      "saddle width, not read at a source",
+    ),
+    reach: AutoMovieArchetypeBicycleData.m(
+      0.48,
+      0.56,
+      AutoMovieArchetypeBicycleData.GEOMETRY,
+    ),
     handlebarWidth: AutoMovieArchetypeBicycleData.m(
       0.34,
       0.5,
@@ -367,14 +399,15 @@ export namespace AutoMovieArchetypeBicycle {
     ),
   };
   /**
-   * A bicycle ridden along a course: its root on the path, leaned into each turn,
-   * its wheels rolling by distance and its crank following powered travel.
+   * A bicycle ridden along a course: its root on the path, leaned into each
+   * turn, its wheels rolling by distance and its crank following powered
+   * travel.
    *
-   * One turn of the crank carries the bicycle the wheel's circumference times the
-   * gear ratio (the development), so the crank's travel in degrees is 360 times
-   * the distance over the development: the crank's angle integrates the path's
-   * speed by the gear. The ride adds the instants `leftTopDeadCentre` and
-   * `rightTopDeadCentre`, each time a crank arm passes straight up.
+   * One turn of the crank carries the bicycle the wheel's circumference times
+   * the gear ratio (the development), so the crank's travel in degrees is 360
+   * times the distance over the development: the crank's angle integrates the
+   * path's speed by the gear. The ride adds the instants `leftTopDeadCentre`
+   * and `rightTopDeadCentre`, each time a crank arm passes straight up.
    *
    * @param bicycle The bicycle.
    * @param course The course its root follows, or its plan, such as a timed
@@ -391,9 +424,10 @@ export namespace AutoMovieArchetypeBicycle {
    * @throws {AutoMovieArchetypeRefusal} When a tooth count is not a positive
    *   whole number, a leg is reversed (a bicycle freewheels backward, so its
    *   crank would run back by the distance, which no rider does), a bend at the
-   *   fastest the course lets it be taken needs more than `AutoMovieArchetypeBicycle.LEAN`
-   *   degrees of lean (as `AutoMovieArchetypeCourse.admitLean` refuses), or the
-   *   course is malformed.
+   *   fastest the course lets it be taken needs more than
+   *   `AutoMovieArchetypeBicycle.LEAN` degrees of lean (as
+   *   `AutoMovieArchetypeCourse.admitLean` refuses), or the course is
+   *   malformed.
    */
   export function ride(
     bicycle: AutoMovieArchetype<Affordance, Dimension>,
@@ -403,19 +437,14 @@ export namespace AutoMovieArchetypeBicycle {
       sprocket: 17,
     },
   ): AutoMovieArchetypeRide.IRide<Affordance, Dimension> {
-    return rideBicycle(
-      bicycle,
-      course,
-      AutoMovieArchetypeBicycle.LEAN,
-      gear,
-    );
+    return rideBicycle(bicycle, course, AutoMovieArchetypeBicycle.LEAN, gear);
   }
 
   /**
    * The greatest lean, degrees: provisional. No figure for a bicycle was read
    * at a source; the road motorcycle's limit of
-   * `AutoMovieArchetypeMotorcycle.LEAN` is taken
-   * as the bound a narrower tyre does not exceed.
+   * `AutoMovieArchetypeMotorcycle.LEAN` is taken as the bound a narrower tyre
+   * does not exceed.
    */
   export const LEAN: number = 50;
 
@@ -452,9 +481,9 @@ export namespace AutoMovieArchetypeBicycle {
     sprocket: number;
 
     /**
-     * Readonly coast spans with start and end course distances in metres.
-     * Give one span or several in course order without overlap. Absent, the
-     * drive is fixed.
+     * Readonly coast spans with start and end course distances in metres. Give
+     * one span or several in course order without overlap. Absent, the drive is
+     * fixed.
      */
     coast?: IRideCoast;
   }
@@ -559,13 +588,13 @@ export namespace AutoMovieArchetypeBicycle {
 
     // The flight starts and ends on the course: the displayed bicycle sits
     // at the planned height and stands upright at both boundaries.
-    const grounded = (film: number, floor: number): boolean => {
+    function grounded(film: number, floor: number): boolean {
       const placement: IAutoMovieTransform = ride.at(film).placement;
       return (
         Math.abs(placement.translation.y - floor) <= 1e-8 &&
         Math.abs(AutoMovieArchetypeFrame.axis(placement, "y").y - 1) <= 1e-8
       );
-    };
+    }
     if (
       !grounded(takeoff, entry.placement.translation.y) ||
       !grounded(touchdown, exit.placement.translation.y)
@@ -590,12 +619,15 @@ export namespace AutoMovieArchetypeBicycle {
     /*
      * Add the shared flight height while leaving the supported pose intact.
      */
-    const lift = (
+    function lift(
       placement: IAutoMovieTransform,
       film: number,
-    ): IAutoMovieTransform => {
+    ): IAutoMovieTransform {
       if (film <= takeoff || film >= touchdown) return placement;
-      const height: number = AutoMovieEngineAir.projectileAt(flight, film - takeoff).position.y;
+      const height: number = AutoMovieEngineAir.projectileAt(
+        flight,
+        film - takeoff,
+      ).position.y;
       return {
         ...placement,
         translation: {
@@ -603,7 +635,7 @@ export namespace AutoMovieArchetypeBicycle {
           y: placement.translation.y + height,
         },
       };
-    };
+    }
 
     return {
       ...ride,
@@ -629,5 +661,11 @@ export namespace AutoMovieArchetypeBicycle {
         film: number,
       ): IAutoMovieTransform => lift(ride.frame(id, film), film),
     };
+  }
+
+  /** The `PEDAL`. */
+  export interface IPedal {
+    width: number;
+    depth: number;
   }
 }

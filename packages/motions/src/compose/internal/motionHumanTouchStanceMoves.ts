@@ -41,19 +41,13 @@ export function motionHumanTouchStanceMoves(
     checkReach,
   }: motionHumanTouchStanceMoves.IScope = scope;
   // A posture with the working girdle lifted and the heels raised.
-  const moved: (
-    posture: IAutoMovieMotionHumanPosture,
-    girdle: number,
-    degrees: number,
-    ankles?: IAutoMovieMotionHumanRise.Stance,
-    share?: number,
-  ) => IAutoMovieMotionHumanPosture = (
+  function moved(
     posture: IAutoMovieMotionHumanPosture,
     girdle: number,
     degrees: number,
     ankles: IAutoMovieMotionHumanRise.Stance | undefined = feet,
     share: number = 1,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     posture = props.girdles?.(posture, share) ?? posture;
     const was: readonly [number, number, number] = posture.joints[shoulder] ?? [
       0, 0, 0,
@@ -75,14 +69,14 @@ export function motionHumanTouchStanceMoves(
               [shoulder]: [was[0], was[1] + girdle, was[2]],
             },
     };
-  };
+  }
 
   // The trunk turned about its long axis, the lumbar and the thoracic spine
   // each taking the share of the turn their own twist range holds.
-  const twisted = (
+  function twisted(
     posture: IAutoMovieMotionHumanPosture,
     degrees: number,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     if (degrees === 0) return posture;
     const motion: IAutoMovieMotionHumanRange.Motion =
       degrees > 0 ? "external" : "internal";
@@ -101,27 +95,27 @@ export function motionHumanTouchStanceMoves(
       joints[bone] = [was[0], was[1], was[2] + (degrees * spans[k]!) / total];
     });
     return { ...posture, joints };
-  };
+  }
 
   // The turn toward a wrist off to the side: the heading's angle to the
   // line from the shoulder to the wrist across the floor, positive toward
   // the left as the spine's twist is, within the two bones' whole range.
-  const toward = (posture: IAutoMovieMotionHumanPosture): number => {
+  function toward(posture: IAutoMovieMotionHumanPosture): number {
     const wrist: IAutoMovieVector3 = props.wrist(posture, 0);
     return angleTo(
       posture,
       checkReach(posture, wrist, prepareHumanPoseResolution()).root,
       wrist,
     );
-  };
+  }
 
   // The heading's angle to the line from a point to another across the
   // floor, within the two bones' whole range.
-  const angleTo = (
+  function angleTo(
     posture: IAutoMovieMotionHumanPosture,
     from: IAutoMovieVector3,
     point: IAutoMovieVector3,
-  ): number => {
+  ): number {
     const yaw: number = (posture.yaw * Math.PI) / 180;
     const dx: number = point.x - from.x;
     const dz: number = point.z - from.z;
@@ -141,12 +135,10 @@ export function motionHumanTouchStanceMoves(
       0,
     );
     return Math.max(-range, Math.min(range, angle));
-  };
+  }
 
   // The middle of the shoulder joints on a posture, world metres.
-  const shoulders = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 => {
+  function shoulders(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolveHumanPosture(body, posture),
@@ -158,7 +150,7 @@ export function motionHumanTouchStanceMoves(
       bones.get("rightUpperArm")!.worldPosition,
       0.5,
     );
-  };
+  }
 
   /*
    * Fits the same raised feet for the planned key and for display.

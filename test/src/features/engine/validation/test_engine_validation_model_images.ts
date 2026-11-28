@@ -15,27 +15,24 @@ import { hasViolation, namedFacts } from "../../internal/predicates";
 
 const GRID: string = "grid";
 
-const image: (patch?: Partial<IAutoMovieImage>) => IAutoMovieImage = (
-  patch?: Partial<IAutoMovieImage>,
-): IAutoMovieImage => ({
-  id: GRID,
-  mimeType: "image/png",
-  data: encodeTestPng({
-    width: 2,
-    height: 1,
-    colourType: 6,
-    samples: [255, 0, 0, 255, 0, 0, 255, 128],
-  }),
-  ...patch,
-});
+function image(patch?: Partial<IAutoMovieImage>): IAutoMovieImage {
+  return {
+    id: GRID,
+    mimeType: "image/png",
+    data: encodeTestPng({
+      width: 2,
+      height: 1,
+      colourType: 6,
+      samples: [255, 0, 0, 255, 0, 0, 255, 128],
+    }),
+    ...patch,
+  };
+}
 
-const carrying: (
+function carrying(
   images: IAutoMovieImage[] | undefined,
   material?: Partial<IAutoMovieMaterial>,
-) => IAutoMovieModel = (
-  images: IAutoMovieImage[] | undefined,
-  material?: Partial<IAutoMovieMaterial>,
-): IAutoMovieModel => {
+): IAutoMovieModel {
   const model: IAutoMovieModel = createModel();
   return {
     ...model,
@@ -44,14 +41,22 @@ const carrying: (
       { ...model.materials[0]!, baseColorTexture: GRID, ...material },
     ],
   };
-};
+}
 
-const refusedAt: (images: IAutoMovieImage[], path: string) => boolean = (
-  images: IAutoMovieImage[],
-  path: string,
-): boolean =>
-  hasViolation(AutoMovieEngineValidation.validateModel({ model: carrying(images) }), "type", path) ||
-  hasViolation(AutoMovieEngineValidation.validateModel({ model: carrying(images) }), "range", path);
+function refusedAt(images: IAutoMovieImage[], path: string): boolean {
+  return (
+    hasViolation(
+      AutoMovieEngineValidation.validateModel({ model: carrying(images) }),
+      "type",
+      path,
+    ) ||
+    hasViolation(
+      AutoMovieEngineValidation.validateModel({ model: carrying(images) }),
+      "range",
+      path,
+    )
+  );
+}
 
 /**
  * Model admission of carried images and their place in the texture closure: the
@@ -78,19 +83,18 @@ const refusedAt: (images: IAutoMovieImage[], path: string) => boolean = (
 export function test_engine_validation_model_images(): void {
   /** Greyscale, RGB and greyscale-alpha: the PNG colour types besides RGBA. */
   const ADMITTED_COLOUR_TYPES: ReadonlyArray<0 | 2 | 4> = [0, 2, 4];
-  const facts: (asset: string) => IAutoMovieTextureImageFacts | undefined = ():
-    | IAutoMovieTextureImageFacts
-    | undefined => undefined;
-  const closure: (models: IAutoMovieModel[]) => IAutoMovieValidation = (
-    models: IAutoMovieModel[],
-  ): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateTextureAssets({
+  function facts(): IAutoMovieTextureImageFacts | undefined {
+    return undefined;
+  }
+  function closure(models: IAutoMovieModel[]): IAutoMovieValidation {
+    return AutoMovieEngineValidation.validateTextureAssets({
       production: "studio",
       models,
       scenes: [],
       assets: [],
       facts,
     });
+  }
   const plain: IAutoMovieModel = { ...carrying(undefined), id: "plain" };
   const contradictory: IAutoMovieValidation = closure([
     carrying([image()], { normalTexture: GRID }),
@@ -100,7 +104,10 @@ export function test_engine_validation_model_images(): void {
     namedFacts([
       [
         "admitted",
-        (): boolean => AutoMovieEngineValidation.validateModel({ model: carrying([image()]) }).success,
+        (): boolean =>
+          AutoMovieEngineValidation.validateModel({
+            model: carrying([image()]),
+          }).success,
       ],
       ["noLedger", (): boolean => closure([carrying([image()])]).success],
       [
@@ -136,12 +143,10 @@ export function test_engine_validation_model_images(): void {
     },
   );
 
-  const header: (
+  function header(
     patch: NonNullable<Parameters<typeof encodeTestPng>[0]["header"]>,
-  ) => IAutoMovieImage = (
-    patch: NonNullable<Parameters<typeof encodeTestPng>[0]["header"]>,
-  ): IAutoMovieImage =>
-    image({
+  ): IAutoMovieImage {
+    return image({
       data: encodeTestPng({
         width: 1,
         height: 1,
@@ -150,10 +155,9 @@ export function test_engine_validation_model_images(): void {
         header: patch,
       }),
     });
-  const edge: (width: number) => IAutoMovieImage = (
-    width: number,
-  ): IAutoMovieImage =>
-    image({
+  }
+  function edge(width: number): IAutoMovieImage {
+    return image({
       data: encodeTestPng({
         width,
         height: 1,
@@ -161,9 +165,11 @@ export function test_engine_validation_model_images(): void {
         samples: new Array<number>(width).fill(7),
       }),
     });
-  const admitted: (images: IAutoMovieImage[]) => boolean = (
-    images: IAutoMovieImage[],
-  ): boolean => AutoMovieEngineValidation.validateModel({ model: carrying(images) }).success;
+  }
+  function admitted(images: IAutoMovieImage[]): boolean {
+    return AutoMovieEngineValidation.validateModel({ model: carrying(images) })
+      .success;
+  }
   TestValidator.equals(
     "only the decoded PNG subset is admitted",
     namedFacts([

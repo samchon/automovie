@@ -61,11 +61,13 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
     /**
      * Optional arrival direction: the segment's local direction should point
      * along it.
-     */ approach?: {
-      /** Unit direction in the segment's frame. */ localDirection: IAutoMovieVector3;
-      /** Unit world direction. */ direction: IAutoMovieVector3;
-      /** Metres of residual per unit of direction difference; positive. */ weight: number;
-    };
+     */ approach?: IInputGoalApproach;
+  };
+
+  export type IInputGoalApproach = {
+    /** Unit direction in the segment's frame. */ localDirection: IAutoMovieVector3;
+    /** Unit world direction. */ direction: IAutoMovieVector3;
+    /** Metres of residual per unit of direction difference; positive. */ weight: number;
   };
 
   /** The support object of {@link IInput}. */

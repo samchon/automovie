@@ -11,13 +11,10 @@ import type {
  * This is the sequence-level analogue of `renderVideo`, but the capture host
  * gets sequence semantics rather than only a clip-local second.
  */
-export const renderSequenceVideo: (
+export async function renderSequenceVideo(
   plan: IAutoMovieSequenceRenderPlan,
   adapters: IAutoMovieSequenceRenderAdapters,
-) => Promise<IAutoMovieSequenceRenderResult> = async (
-  plan: IAutoMovieSequenceRenderPlan,
-  adapters: IAutoMovieSequenceRenderAdapters,
-): Promise<IAutoMovieSequenceRenderResult> => {
+): Promise<IAutoMovieSequenceRenderResult> {
   const frames: IAutoMovieSequenceRenderFrame[] = [];
   for (const frame of plan.frames)
     frames.push({
@@ -38,4 +35,4 @@ export const renderSequenceVideo: (
     ffmpegArgs: plan.ffmpegArgs,
     plan,
   };
-};
+}

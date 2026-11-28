@@ -17,6 +17,15 @@ import type {
   IAutoMovieSpace,
 } from "@automovie/interface";
 
+import { AutoMovieEngineRenderMaterial } from "../AutoMovieEngineRenderMaterial";
+import type { AutoMovieEngineRenderMeasureTypes } from "../AutoMovieEngineRenderMeasureTypes";
+import { compareRenderIds } from "./compareRenderIds";
+import { measureRenderFilmStage } from "./measureRenderFilmStage";
+import { measureRenderGeometryBytes } from "./measureRenderGeometryBytes";
+import { measureRenderPasses } from "./measureRenderPasses";
+import { measureRenderPopulation } from "./measureRenderPopulation";
+import { measureRenderSimulation } from "./measureRenderSimulation";
+import { measureRenderTextures } from "./measureRenderTextures";
 /*
  * Orchestrate conservative one-frame render costs for budgets and reports.
  * Create one model cache and resource closure, then count staged populations
@@ -35,15 +44,6 @@ import type {
  */
 
 import { semanticMaskNodeIndex } from "./semanticMaskNodeIndex";
-import { compareRenderIds } from "./compareRenderIds";
-import { measureRenderFilmStage } from "./measureRenderFilmStage";
-import type { AutoMovieEngineRenderMeasureTypes } from "../AutoMovieEngineRenderMeasureTypes";
-import { measureRenderGeometryBytes } from "./measureRenderGeometryBytes";
-import { measureRenderPasses } from "./measureRenderPasses";
-import { measureRenderPopulation } from "./measureRenderPopulation";
-import { measureRenderSimulation } from "./measureRenderSimulation";
-import { measureRenderTextures } from "./measureRenderTextures";
-import { AutoMovieEngineRenderMaterial } from "../AutoMovieEngineRenderMaterial";
 
 /*
  * Measure what one frame of a subject commits the renderer to.
@@ -68,7 +68,8 @@ import { AutoMovieEngineRenderMaterial } from "../AutoMovieEngineRenderMaterial"
  * toward the crowd, which is exactly the frame anyone would have wanted the
  * budget to catch.
  *
- * Simulated drawables ??cloth panels, planting clusters and water surfaces ?? * are measured beside the staged ones. They are held by no scene node, so
+ * Simulated drawables — cloth panels, planting clusters and water surfaces —
+ * are measured beside the staged ones. They are held by no scene node, so
  * leaving them out was never "not yet supported": it was a triangle count for a
  * room the curtain, the fern bed and the pond are missing from, checked against
  * a budget and reported as cleared. Their cost comes from the domain record
@@ -106,17 +107,14 @@ export function measureRenderInventory(
       model,
     ]),
   );
-  const model: (id: string, cited: string) => IAutoMovieModel = (
-    id: string,
-    cited: string,
-  ): IAutoMovieModel => {
+  function model(id: string, cited: string): IAutoMovieModel {
     const found: IAutoMovieModel | undefined = byId.get(id);
     if (found === undefined)
       throw new Error(
         `render inventory cannot measure ${cited}: model "${id}" is absent from the subject's models`,
       );
     return found;
-  };
+  }
 
   const costs: Map<string, IAutoMovieRenderModelCost> = new Map<
     string,
@@ -126,13 +124,7 @@ export function measureRenderInventory(
   const gaps: IAutoMovieRenderAnalysisGap[] = [];
   const drawnModels: Set<string> = new Set<string>();
   const flattenedModels: Set<string> = new Set<string>();
-  const add: (
-    owner: string,
-    source: string,
-    metric: AutoMovieRenderMetric,
-    cost: number,
-    kind?: NonNullable<IAutoMovieRenderOwnerCost["kind"]>,
-  ) => void = (
+  function add(
     owner: string,
     source: string,
     metric: AutoMovieRenderMetric,
@@ -141,9 +133,9 @@ export function measureRenderInventory(
     // pass over what the rows before it already counted. Only the frame passes
     // below say otherwise, and the report ranks the two differently.
     kind: NonNullable<IAutoMovieRenderOwnerCost["kind"]> = "own",
-  ): void => {
+  ): void {
     owners.push({ owner, source, metric, cost, kind });
-  };
+  }
 
   // Every material the subject declares, drawn or not. A simulated drawable
   // names a material the way a model part does, and that name has to resolve
@@ -165,17 +157,12 @@ export function measureRenderInventory(
    * that is what the viewer actually builds, and reporting nothing for it would
    * put the compiled bound below what a live scene submits.
    */
-  const cite: (
+  function cite(
     material: string | null,
     owner: string,
     source: string,
     cited: string,
-  ) => void = (
-    material: string | null,
-    owner: string,
-    source: string,
-    cited: string,
-  ): void => {
+  ): void {
     if (material === null) {
       ++defaultMaterials;
       add(`material:${owner}/default`, source, "materials", 1);
@@ -195,26 +182,19 @@ export function measureRenderInventory(
       }
       materials.set(material, found);
     }
-  };
+  }
 
-  const population: {
-    triangles: number;
-    vertices: number;
-    drawCalls: number;
-    space: IAutoMovieSpace | null;
-    groundBytes: number;
-    instanceSlots: number;
-    instanceChunks: number;
-    simulatedNodes: number;
-  } = measureRenderPopulation({
-    subject,
-    nodeIndex,
-    model,
-    costs,
-    drawnModels,
-    flattenedModels,
-    add,
-  });
+  const population: IMeasureRenderInventoryPopulation = measureRenderPopulation(
+    {
+      subject,
+      nodeIndex,
+      model,
+      costs,
+      drawnModels,
+      flattenedModels,
+      add,
+    },
+  );
   const {
     space,
     groundBytes,
@@ -229,24 +209,15 @@ export function measureRenderInventory(
     instanceChunks: number;
     simulatedNodes: number;
   } = population;
-  const simulation: {
-    triangles: number;
-    vertices: number;
-    drawCalls: number;
-    instanceSlots: number;
-    simulatedNodes: number;
-    simulatedBytes: number;
-    fluidCells: number;
-    fluidParticles: number;
-    unmeasured: string[];
-    unsolved: IAutoMovieRenderWaterBody[];
-  } = measureRenderSimulation({
-    ...population,
-    subject,
-    gaps,
-    add,
-    cite,
-  });
+  const simulation: IMeasureRenderInventorySimulation = measureRenderSimulation(
+    {
+      ...population,
+      subject,
+      gaps,
+      add,
+      cite,
+    },
+  );
   let {
     triangles,
     drawCalls,
@@ -418,8 +389,7 @@ export function measureRenderInventory(
             prototypes: number;
             drawCallUpperBound: number;
           },
-        ): number =>
-          compareRenderIds(left.instanceSet, right.instanceSet),
+        ): number => compareRenderIds(left.instanceSet, right.instanceSet),
       ),
     totals,
     owners: owners.sort(
@@ -432,4 +402,28 @@ export function measureRenderInventory(
     ),
     gaps,
   };
+}
+
+interface IMeasureRenderInventoryPopulation {
+  triangles: number;
+  vertices: number;
+  drawCalls: number;
+  space: IAutoMovieSpace | null;
+  groundBytes: number;
+  instanceSlots: number;
+  instanceChunks: number;
+  simulatedNodes: number;
+}
+
+interface IMeasureRenderInventorySimulation {
+  triangles: number;
+  vertices: number;
+  drawCalls: number;
+  instanceSlots: number;
+  simulatedNodes: number;
+  simulatedBytes: number;
+  fluidCells: number;
+  fluidParticles: number;
+  unmeasured: string[];
+  unsolved: IAutoMovieRenderWaterBody[];
 }

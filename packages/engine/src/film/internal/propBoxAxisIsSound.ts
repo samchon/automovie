@@ -12,7 +12,9 @@ import { IAutoMoviePropBox } from "@automovie/interface";
  * Parameter axis: The axis to judge.
  * Returns: `true` only for finite bounds with `min < max` on that axis.
  */
-export const propBoxAxisIsSound = (
+export function propBoxAxisIsSound(
   box: IAutoMoviePropBox,
   axis: "x" | "y" | "z",
-): boolean => box.min[axis] < box.max[axis];
+): boolean {
+  return box.min[axis] < box.max[axis];
+}

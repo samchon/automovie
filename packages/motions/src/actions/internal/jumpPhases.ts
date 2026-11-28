@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -89,10 +92,7 @@ export function jumpPhases(
     land,
   }: jumpPhases.IScope = scope;
   // A manner retimes what the performer does, not the flight gravity fixes.
-  const tempo: number = motionManner(
-    context,
-    context.params.manner,
-  ).tempo;
+  const tempo: number = motionManner(context, context.params.manner).tempo;
   const P: number = PUSH * tempo;
   const absorb: number = ABSORB * tempo;
   const rising: number = RISE * tempo;
@@ -105,7 +105,10 @@ export function jumpPhases(
       : { kind: "prop", subject: context.params.on };
   const events: IAutoMovieMotionEvent[] = [
     { name: "takeoff", share: P / duration },
-    { name: "apex", share: (P + vy / AutoMovieEngineGravity.STANDARD) / duration },
+    {
+      name: "apex",
+      share: (P + vy / AutoMovieEngineGravity.STANDARD) / duration,
+    },
     { name: "touchdown", share: touchdown / duration },
     { name: "settled", share: settled / duration },
   ];
@@ -198,18 +201,17 @@ export function jumpPhases(
   /*
    * The actual current landing demands before swing clearance.
    */
-  const landingAtRoot: (
+  function landingAtRoot(
     root: IAutoMovieVector3,
     t: number,
     read: ReturnType<typeof prepareHumanPoseResolution>,
-  ) => IAutoMovieMotionHumanPosture = (
-    root: IAutoMovieVector3,
-    t: number,
-    read: ReturnType<typeof prepareHumanPoseResolution>,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const arms: number =
       jumpJoints.LANDING *
-      (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - touchdown) / (absorb + rising)));
+      (1 -
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - touchdown) / (absorb + rising),
+        ));
     const joints: IAutoMovieMotionHumanPosture["joints"] = writers.joints(
       arms,
       arms,
@@ -227,7 +229,7 @@ export function jumpPhases(
       { root, yaw: landingHeading, pitch: 0, roll: 0, joints, limbs },
       read,
     );
-  };
+  }
   const rotation: IAutoMovieMotionHumanJump.IParams["rotation"] =
     context.params.rotation;
   const rotates: boolean =
@@ -253,19 +255,19 @@ export function jumpPhases(
     { x: 0, y: 0, z: 0 },
     rising,
   );
-  const rootAt: (t: number) => IAutoMovieVector3 = (
-    t: number,
-  ): IAutoMovieVector3 =>
-    t <= settled ? absorbRoot(t - touchdown) : riseRoot(t - settled);
+  function rootAt(t: number): IAutoMovieVector3 {
+    return t <= settled ? absorbRoot(t - touchdown) : riseRoot(t - settled);
+  }
 
   /*
    * Read the current ground posture on the settled landing path.
    */
-  const landingAt = (
+  function landingAt(
     seconds: number,
     read: ReturnType<typeof prepareHumanPoseResolution>,
-  ): IAutoMovieMotionHumanPosture =>
-    landingAtRoot(rootAt(seconds), seconds, read);
+  ): IAutoMovieMotionHumanPosture {
+    return landingAtRoot(rootAt(seconds), seconds, read);
+  }
   let pushArms: ReturnType<typeof jumpGroundPosture.course> | undefined;
   let landingArms: ReturnType<typeof jumpGroundPosture.course> | undefined;
   const ground: prepareJumpPosture.IGround = {

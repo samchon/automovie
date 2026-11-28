@@ -21,8 +21,8 @@ export interface IAutoMovieMotionHumanPropReader {
   frame(seconds: number): IAutoMovieRigidTransform;
 
   /**
-   * The displayed frame and prop-local geometry at one film second. Read
-   * during preparation only when a law needs the posed material geometry.
+   * The displayed frame and prop-local geometry at one film second. Read during
+   * preparation only when a law needs the posed material geometry.
    *
    * @param seconds Film seconds.
    * @returns The displayed frame and the posed affordances and colliders.
@@ -38,6 +38,20 @@ export interface IAutoMovieMotionHumanPropReader {
    * @returns The named frame.
    */
   site?(id: string, seconds: number): IAutoMovieRigidTransform;
+
+  /**
+   * Whether the prop provably stays as placed until a film second: its
+   * {@link frame} and every {@link site} give the same values at every second up
+   * to and including it.
+   *
+   * `true` is a certificate a law may use to read the prop once instead of
+   * sampling it. `false` means rest is not proven, and the prop is read at
+   * every sample as before. A reader without this method proves nothing.
+   *
+   * @param seconds Film seconds.
+   * @returns Whether rest is proven through the second.
+   */
+  restsThrough?(seconds: number): boolean;
 
   /**
    * The original launch publication displaying the prop at a film second, if
@@ -82,10 +96,10 @@ export interface IAutoMovieMotionHumanPropReader {
 
   /**
    * The travel of each of its articulations an act or its own track has moved
-   * by a film second (`AutoMovieMotionHumanPerformance.state`); an articulation absent from
-   * the record is at rest. Read at plan time like `frame`, so an act that
-   * operates a part starts from where the part is. Absent from a context that
-   * tracks no state, where every articulation is at rest.
+   * by a film second (`AutoMovieMotionHumanPerformance.state`); an articulation
+   * absent from the record is at rest. Read at plan time like `frame`, so an
+   * act that operates a part starts from where the part is. Absent from a
+   * context that tracks no state, where every articulation is at rest.
    *
    * @param seconds Film seconds.
    * @returns Travel by articulation id.

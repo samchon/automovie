@@ -21,11 +21,9 @@ import type * as THREE from "three";
  * a capability probe of the host's runtime WebGL context, not a type check of
  * AutoMovie data, so it reads the context's own member with `in`.
  */
-export const readDisplayDestinationEncoding: (
+export function readDisplayDestinationEncoding(
   renderer: Pick<THREE.WebGLRenderer, "getContext">,
-) => "linear" | "srgb" = (
-  renderer: Pick<THREE.WebGLRenderer, "getContext">,
-): "linear" | "srgb" => {
+): "linear" | "srgb" {
   const gl: ReturnType<THREE.WebGLRenderer["getContext"]> =
     renderer.getContext();
   if (!("FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING" in gl))
@@ -81,4 +79,4 @@ export const readDisplayDestinationEncoding: (
   throw new Error(
     "The selected display destination has no supported linear or sRGB color attachment.",
   );
-};
+}

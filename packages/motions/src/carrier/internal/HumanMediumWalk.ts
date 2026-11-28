@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -15,14 +19,14 @@ import type {
 } from "@automovie/interface";
 
 import { walk } from "../../gait/internal/walk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
+import { HumanMediumWalkData } from "./HumanMediumWalkData";
 import { shankTilt } from "./shankTilt";
 import { unloadedFoot } from "./unloadedFoot";
-import { HumanMediumWalkData } from "./HumanMediumWalkData";
 
 /*
  * Walk through a medium or into a wind: the walk (`walk`) at the speed the
@@ -48,12 +52,13 @@ import { HumanMediumWalkData } from "./HumanMediumWalkData";
  * shank, or a wind beyond static balance.
  */
 export function HumanMediumWalk(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): Plan {
-  const { to, via, medium, wind }: Params = context.params;
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMedium.IWalkParams>,
+): IAutoMovieMotionHumanActionPlan {
+  const { to, via, medium, wind }: IAutoMovieMotionHumanMedium.IWalkParams =
+    context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
-  const plan = (pace: number): Plan =>
-    walk.plan({
+  function plan(pace: number): IAutoMovieMotionHumanActionPlan {
+    return walk.plan({
       ...context,
       params: {
         to,
@@ -61,6 +66,7 @@ export function HumanMediumWalk(
         ...(pace < 1 ? { manner: { pace } } : {}),
       },
     });
+  }
   if (medium === undefined && wind === undefined) return plan(1);
 
   const ground: number =
@@ -102,9 +108,11 @@ export function HumanMediumWalk(
     });
   const lean: number = Math.atan(force / weight);
   const into: IAutoMovieVector3 =
-    force === 0 ? { x: 0, y: 0, z: 0 } : AutoMovieEngineVector3.scale(push, -1 / force);
+    force === 0
+      ? { x: 0, y: 0, z: 0 }
+      : AutoMovieEngineVector3.scale(push, -1 / force);
 
-  const walked: Plan = plan(pace);
+  const walked: IAutoMovieMotionHumanActionPlan = plan(pace);
   const windows: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanContactWindow[]
@@ -131,7 +139,7 @@ export function HumanMediumWalk(
     .filter((off: number): boolean => off < walked.duration - 1e-9)
     .sort((a: number, b: number): number => a - b);
   const duration: number = walked.duration + offs.length * hold;
-  const walkTime = (at: number): number => {
+  function walkTime(at: number): number {
     let paused: number = 0;
     for (const off of offs) {
       if (at <= off + paused) break;
@@ -139,13 +147,13 @@ export function HumanMediumWalk(
       paused += hold;
     }
     return at - paused;
-  };
-  const filmTime = (time: number, leaving: boolean): number => {
+  }
+  function filmTime(time: number, leaving: boolean): number {
     let paused: number = 0;
     for (const off of offs)
       if (off < time || (leaving && off === time)) paused += hold;
     return time + paused;
-  };
+  }
   return {
     ...walked,
     duration,
@@ -164,16 +172,22 @@ export function HumanMediumWalk(
         to: filmTime(window.to * walked.duration, true) / duration,
       }),
     ),
-    posture: (at: number): Posture => {
+    posture: (at: number): IAutoMovieMotionHumanPosture => {
       const time: number = walkTime(at);
-      const posture: Posture = walked.posture(time);
+      const posture: IAutoMovieMotionHumanPosture = walked.posture(time);
       const share: number = time / walked.duration;
-      const limbs: Posture["limbs"] = { ...posture.limbs };
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(HumanMediumWalkData.UP, posture.yaw),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          HumanMediumWalkData.UP,
+          posture.yaw,
+        ),
         { x: 0, y: 0, z: 1 },
       );
-      const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(HumanMediumWalkData.UP, facing);
+      const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        HumanMediumWalkData.UP,
+        facing,
+      );
       const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         posture.root,
         // As the wind leans the body.
@@ -182,11 +196,15 @@ export function HumanMediumWalk(
             ...posture,
             pitch:
               posture.pitch +
-              (lean / AutoMovieEngineQuaternion.DEG2RAD) * AutoMovieEngineVector3.dot(into, facing),
+              (lean / AutoMovieEngineQuaternion.DEG2RAD) *
+                AutoMovieEngineVector3.dot(into, facing),
             roll:
               posture.roll -
               (lean / AutoMovieEngineQuaternion.DEG2RAD) *
-                AutoMovieEngineVector3.dot(into, AutoMovieEngineVector3.cross(HumanMediumWalkData.UP, facing)),
+                AutoMovieEngineVector3.dot(
+                  into,
+                  AutoMovieEngineVector3.cross(HumanMediumWalkData.UP, facing),
+                ),
           }),
           body.rest.get("hips")!,
         ),
@@ -195,7 +213,8 @@ export function HumanMediumWalk(
         const goal: IAutoMovieHumanLimbGoal | undefined = limbs[`${side}Leg`];
         if (goal === undefined) continue;
         const swing: number = sink === 0 ? 0 : swingShare(windows[side], share);
-        const rise: number = (sink + HumanMediumWalkData.CLEARANCE) * Math.sin(Math.PI * swing);
+        const rise: number =
+          (sink + HumanMediumWalkData.CLEARANCE) * Math.sin(Math.PI * swing);
         const point: IAutoMovieVector3 = {
           ...goal.point,
           y: goal.point.y + rise,
@@ -257,7 +276,10 @@ export function HumanMediumWalk(
         for (const side of ["left", "right"] as const) {
           const out: number =
             (side === "left" ? 1 : -1) * body.measure.shoulderHalfWidth;
-          const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(HumanMediumWalkData.UP, facing);
+          const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+            HumanMediumWalkData.UP,
+            facing,
+          );
           // Held forward of the chest the trunk's wading lean carries
           // forward at the hands' height, clear of it by an upper arm.
           const hips: number = posture.root.y + body.rest.get("hips")!.y;
@@ -265,15 +287,24 @@ export function HumanMediumWalk(
             body.measure.chestDepth / 2 +
             body.measure.upperArm +
             Math.max(0, surface + HumanMediumWalkData.ARMS_ABOVE - hips) *
-              Math.tan(HumanMediumWalkData.WADE_LEAN * AutoMovieEngineQuaternion.DEG2RAD);
+              Math.tan(
+                HumanMediumWalkData.WADE_LEAN *
+                  AutoMovieEngineQuaternion.DEG2RAD,
+              );
           const hand: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.scale(facing, ahead)),
+            AutoMovieEngineVector3.add(
+              posture.root,
+              AutoMovieEngineVector3.scale(facing, ahead),
+            ),
             AutoMovieEngineVector3.scale(across, 1.5 * out),
           );
           limbs[`${side}Arm`] = {
             point: { ...hand, y: surface + HumanMediumWalkData.ARMS_ABOVE },
             bend: {
-              ...AutoMovieEngineVector3.add(hand, AutoMovieEngineVector3.scale(across, out)),
+              ...AutoMovieEngineVector3.add(
+                hand,
+                AutoMovieEngineVector3.scale(across, out),
+              ),
               y: surface + HumanMediumWalkData.ARMS_ABOVE,
             },
           };
@@ -285,9 +316,15 @@ export function HumanMediumWalk(
         0, 0, 0,
       ];
       const windward: number = lean / AutoMovieEngineQuaternion.DEG2RAD;
-      const joints: Posture["joints"] = { ...posture.joints };
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {
+        ...posture.joints,
+      };
       if (medium?.kind === "water")
-        joints.spine = [spine[0] + HumanMediumWalkData.WADE_LEAN, spine[1], spine[2]];
+        joints.spine = [
+          spine[0] + HumanMediumWalkData.WADE_LEAN,
+          spine[1],
+          spine[2],
+        ];
       // The arm on the windward side, which the lean brings in over its
       // thigh, abducts by the lean, so it hangs plumb clear of the leg.
       if (force > 0)
@@ -301,17 +338,23 @@ export function HumanMediumWalk(
           );
           joints[`${side}UpperArm`] = [
             arm[0],
-            arm[1] + windward * Math.max(0, AutoMovieEngineVector3.dot(outward, into)),
+            arm[1] +
+              windward * Math.max(0, AutoMovieEngineVector3.dot(outward, into)),
             arm[2],
           ];
         }
       return {
         ...posture,
         joints,
-        pitch: posture.pitch + windward * AutoMovieEngineVector3.dot(into, facing),
+        pitch:
+          posture.pitch + windward * AutoMovieEngineVector3.dot(into, facing),
         roll:
           posture.roll -
-          windward * AutoMovieEngineVector3.dot(into, AutoMovieEngineVector3.cross(HumanMediumWalkData.UP, facing)),
+          windward *
+            AutoMovieEngineVector3.dot(
+              into,
+              AutoMovieEngineVector3.cross(HumanMediumWalkData.UP, facing),
+            ),
         limbs,
       };
     },
@@ -333,7 +376,7 @@ export namespace HumanMediumWalk {
    * Water is positive up to the chest. A solid layer extends up to the shank.
    */
   export function admitDepth(
-    medium: NonNullable<Params["medium"]>,
+    medium: NonNullable<IAutoMovieMotionHumanMedium.IWalkParams["medium"]>,
     measure: IMeasure,
   ): void {
     const { depth } = medium;
@@ -341,7 +384,7 @@ export namespace HumanMediumWalk {
       HumanBound.within("medium.depth", depth, 0, measure.shank, "m");
       return;
     }
-    if (!(depth > 0 && depth <= measure.chestHeight))
+    if (depth <= 0 || depth > measure.chestHeight)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "medium.depth",
@@ -373,13 +416,18 @@ function wading(
     pose,
   );
   const unit: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  const drag = (level: number): number =>
-    AutoMovieEngineVector3.length(
+  function drag(level: number): number {
+    return AutoMovieEngineVector3.length(
       HumanWater.sum(body, bones, unit, { surface: ground + level }).drag,
     );
+  }
   const here: number = drag(depth);
   if (here === 0) return 1;
-  return Math.min(1, HumanMediumWalkData.WADE_SHARE * Math.sqrt(drag(HumanMediumWalkData.WADE_DEPTH) / here));
+  return Math.min(
+    1,
+    HumanMediumWalkData.WADE_SHARE *
+      Math.sqrt(drag(HumanMediumWalkData.WADE_DEPTH) / here),
+  );
 }
 
 /*
@@ -397,9 +445,3 @@ function swingShare(
   }
   return 0;
 }
-
-type Params = IAutoMovieMotionHumanMedium.IWalkParams;
-
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;

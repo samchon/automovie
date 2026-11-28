@@ -3,10 +3,23 @@ import type {
   IAutoMoviePlaybackEvent,
 } from "@automovie/interface";
 import { AutoMovieRenderCapture } from "@automovie/render";
+import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
+
+import { nclose } from "../../internal/nclose";
 
 /**
  * A source cue selects one played entry and its bounded native neighborhood.
+ *
+ * Scenarios:
+ *
+ * 1. A cue played by two entries without an entry lists both occurrences and
+ *    refuses; an absent entry, a cue mixed with time keys and an entry without
+ *    a cue refuse.
+ * 2. Entry zero with radius one plans native frames five through seven and a
+ *    separate continuous pose at the played output second.
+ * 3. The pose cell carries the cue id, the on-grid frame keeps its legacy instant
+ *    label, and the request formats back to its cue keys.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names repeated source events, their played entry, the continuous pose and its native neighborhood.
  * @evidence contracts/development/testing.md#behavioral-verification Parses requests through the capture grammar, then checks the planner's ambiguity, retained event metadata, file addresses and legacy beat.
@@ -41,14 +54,15 @@ export function test_render_capture_plan_played_cue(): void {
     instants: [{ seconds: 0.25, label: "legacy beat" }],
     playedCues: [source, { ...source, entry: 1, globalTime: 1.5000008 }],
   };
-  const plan = (query: string) =>
-    AutoMovieRenderCapture.plan({
+  function plan(query: string) {
+    return AutoMovieRenderCapture.plan({
       request: AutoMovieRenderCapture.parsePlanRequest(
         new URLSearchParams(query),
       ),
       subject,
       cuts: [],
     });
+  }
   assert.throws(
     () => plan("cue=seat.contact"),
     /entry 0 at 0\.2500002 s, entry 1 at 1\.5000008 s/u,
@@ -58,24 +72,48 @@ export function test_render_capture_plan_played_cue(): void {
   assert.throws(() => plan("entry=0"), /entry requires cue/u);
 
   const selected = plan("cue=seat.contact&entry=0&window=1");
-  assert.deepEqual(selected.playedCue, source);
-  assert.notEqual(selected.playedCue, source);
-  assert.deepEqual(selected.windows, [
-    {
-      kind: "event",
-      seconds: source.globalTime,
-      frame: 6,
-      first: 5,
-      last: 7,
-      clipped: false,
-    },
-  ]);
-  assert.deepEqual(selected.times, [
-    { seconds: 5 / 24, frame: 5 },
-    { seconds: 0.25, frame: 6 },
-    { seconds: source.globalTime, frame: null },
-    { seconds: 7 / 24, frame: 7 },
-  ]);
+  const cue: IAutoMoviePlaybackEvent | undefined = selected.playedCue;
+  assert.notEqual(cue, source);
+  TestValidator.equals(
+    "selected occurrence identity",
+    [cue?.id, cue?.entry, cue?.shot, cue?.actor, cue?.kind],
+    [source.id, source.entry, source.shot, source.actor, source.kind],
+  );
+  TestValidator.predicate(
+    "selected occurrence clocks",
+    cue !== undefined &&
+      nclose(cue.globalTime, source.globalTime, 1e-12) &&
+      nclose(cue.shotTime, source.shotTime, 1e-12),
+  );
+  const window = selected.windows[0];
+  TestValidator.equals(
+    "native neighbourhood",
+    [
+      selected.windows.length,
+      window?.kind,
+      window?.frame,
+      window?.first,
+      window?.last,
+      window?.clipped,
+    ],
+    [1, "event", 6, 5, 7, false],
+  );
+  TestValidator.predicate(
+    "window keeps the played second",
+    window !== undefined && nclose(window.seconds, source.globalTime, 1e-12),
+  );
+  TestValidator.equals(
+    "frame addresses",
+    selected.times.map(({ frame }) => frame),
+    [5, 6, null, 7],
+  );
+  TestValidator.predicate(
+    "frame and pose seconds",
+    [5 / 24, 0.25, source.globalTime, 7 / 24].every(
+      (seconds: number, k: number): boolean =>
+        nclose(selected.times[k]!.seconds, seconds, 1e-12),
+    ),
+  );
   assert.equal(selected.cells[1]!.label, "legacy beat");
   assert.equal(selected.cells[2]!.label, "seat.contact");
   assert.match(selected.cells[2]!.name, /-pose-/u);

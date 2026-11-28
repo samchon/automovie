@@ -1,24 +1,27 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryCameraEstimateCreationOperation,
-  IAutoMovieRecoveryCameraMapCreationOperation,
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapEstimate,
-  IAutoMovieRecoveryCameraMapRefinementOperation,
+  IAutoMovieRecoveryCameraMapInput,
+  IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
-  IAutoMovieRecoveryCameraPointTriangulationOperation,
-  IAutoMovieRecoveryCameraTracksLinkageOperation,
+  IAutoMovieRecoveryCameraPointTriangulation,
+  IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryMapJointResult,
   IAutoMovieRecoveryMapLandmark,
-  IAutoMovieRecoveryMapPointProjectionOperation,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryResectionConsensusFittingOperation,
+  IAutoMovieRecoveryMapProjection,
+  IAutoMovieRecoveryResectionConsensus,
+  IAutoMovieRecoveryTrackLinkage,
+  IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 
-import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 import { fitRecoveryResectionConsensus } from "../../geometry/internal/fitRecoveryResectionConsensus";
+import { triangulateRecoveryCameraPoint } from "../../geometry/internal/triangulateRecoveryCameraPoint";
+import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 import { linkRecoveryCameraTracks } from "./linkRecoveryCameraTracks";
 import { projectRecoveryMapPoint } from "./projectRecoveryMapPoint";
 import { refineRecoveryCameraMap } from "./refineRecoveryCameraMap";
-import { triangulateRecoveryCameraPoint } from "../../geometry/internal/triangulateRecoveryCameraPoint";
 
 /*
  * Build one conditional three-camera map from automatic shared observations.
@@ -28,13 +31,13 @@ import { triangulateRecoveryCameraPoint } from "../../geometry/internal/triangul
  * inliers.
  */
 export function createRecoveryCameraMap(
-  input: Parameters<IAutoMovieRecoveryCameraMapCreationOperation.Operation>[0],
-  features: Parameters<IAutoMovieRecoveryCameraMapCreationOperation.Operation>[1],
-  charts: Parameters<IAutoMovieRecoveryCameraMapCreationOperation.Operation>[2],
-  pairs: Parameters<IAutoMovieRecoveryCameraMapCreationOperation.Operation>[3],
-  descriptorComparisons: Parameters<IAutoMovieRecoveryCameraMapCreationOperation.Operation>[4],
-  checkpoint: Parameters<IAutoMovieRecoveryCameraMapCreationOperation.Operation>[5],
-): ReturnType<IAutoMovieRecoveryCameraMapCreationOperation.Operation> {
+  input: IAutoMovieRecoveryCameraMapInput,
+  features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
+  charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
+  pairs: readonly IAutoMovieRecoveryTrackPair[],
+  descriptorComparisons: number,
+  checkpoint: (phase: string, completed: number, total: number) => void,
+): IAutoMovieRecoveryCameraMapEstimate {
   const seedInput: IAutoMovieRecoveryCameraPairInput = {
     schema: "automovie-recovery-camera-pair-v1",
     objectId: input.objectId,
@@ -44,7 +47,7 @@ export function createRecoveryCameraMap(
     policy: input.seedPolicy,
     budget: input.seedBudget,
   };
-  const seed: ReturnType<IAutoMovieRecoveryCameraEstimateCreationOperation.Operation> =
+  const seed: IAutoMovieRecoveryCameraPairEstimate =
     createRecoveryCameraEstimate(
       seedInput,
       features.slice(0, 2),
@@ -52,8 +55,11 @@ export function createRecoveryCameraMap(
       [charts[0]!, charts[1]!],
       checkpoint,
     );
-  const linked: ReturnType<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation> =
-    linkRecoveryCameraTracks(features, pairs, input.budget);
+  const linked: IAutoMovieRecoveryTrackLinkage = linkRecoveryCameraTracks(
+    features,
+    pairs,
+    input.budget,
+  );
   const third: (typeof input.views)[number] = input.views[2]!;
   const result: IAutoMovieRecoveryCameraMapEstimate = {
     schema: "automovie-recovery-camera-map-estimate-v1",
@@ -127,11 +133,7 @@ export function createRecoveryCameraMap(
           `${match.firstFeatureIndex}:${match.secondFeatureIndex}`,
       ),
   );
-  const candidates: {
-    landmark: number;
-    pixel: [number, number];
-    featureIndex: number;
-  }[] = [];
+  const candidates: ICreateRecoveryCameraMapCandidate[] = [];
   for (let at: number = 0; at < linked.tracks.length; at++) {
     checkpoint("seed-landmarks", at, linked.tracks.length);
     const track: (typeof linked.tracks)[number] = linked.tracks[at]!;
@@ -152,7 +154,7 @@ export function createRecoveryCameraMap(
       result.untriangulatedTracks++;
       continue;
     }
-    const triangulated: ReturnType<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation> =
+    const triangulated: IAutoMovieRecoveryCameraPointTriangulation.IResult =
       triangulateRecoveryCameraPoint(
         first.pixel,
         second.pixel,
@@ -215,7 +217,7 @@ export function createRecoveryCameraMap(
     result.refusalReasons.push("insufficient-existing-map-observations");
     return result;
   }
-  const resection: ReturnType<IAutoMovieRecoveryResectionConsensusFittingOperation.Operation> =
+  const resection: IAutoMovieRecoveryResectionConsensus =
     fitRecoveryResectionConsensus(
       candidates.map(
         (candidate: (typeof candidates)[number]): [number, number, number] =>
@@ -271,7 +273,7 @@ export function createRecoveryCameraMap(
       pixel: [...candidate.pixel],
     });
   }
-  let joint: ReturnType<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>;
+  let joint: IAutoMovieRecoveryMapJointResult;
   try {
     joint = refineRecoveryCameraMap(
       [firstPose, seedPose, resection.pose],
@@ -295,7 +297,9 @@ export function createRecoveryCameraMap(
   result.joint = joint.report;
   if (!joint.report.converged)
     result.refusalReasons.push("joint-not-converged");
-  const back: number[] = AutoMovieEngineMatrix3.transpose(joint.poses[1]!.rotation);
+  const back: number[] = AutoMovieEngineMatrix3.transpose(
+    joint.poses[1]!.rotation,
+  );
   const cameraCentre: [number, number, number] = AutoMovieEngineMatrix3.apply(
     back,
     joint.poses[1]!.translation.map((value: number): number => -value),
@@ -304,7 +308,7 @@ export function createRecoveryCameraMap(
     minimumAngle: number = Infinity;
   for (const landmark of joint.landmarks) {
     for (const observation of landmark.observations) {
-      const projected: ReturnType<IAutoMovieRecoveryMapPointProjectionOperation.Operation> =
+      const projected: IAutoMovieRecoveryMapProjection | null =
         projectRecoveryMapPoint(
           joint.poses[observation.viewIndex]!,
           landmark.point,
@@ -361,9 +365,9 @@ export function createRecoveryCameraMap(
       : null;
   result.minimumPointParallaxDegrees =
     minimumAngle !== Infinity ? minimumAngle : null;
-  if (!(maximumError <= input.policy.maximumReprojectionErrorPx))
+  if (maximumError > input.policy.maximumReprojectionErrorPx)
     result.refusalReasons.push("final-reprojection-error");
-  if (!(minimumAngle >= input.policy.minimumPointParallaxDegrees))
+  if (minimumAngle < input.policy.minimumPointParallaxDegrees)
     result.refusalReasons.push("final-point-parallax");
   if (Math.abs(Math.hypot(...joint.poses[1]!.translation) - 1) > 1e-10)
     result.refusalReasons.push("seed-gauge-drift");
@@ -373,4 +377,10 @@ export function createRecoveryCameraMap(
     result.landmarks = joint.landmarks;
   }
   return result;
+}
+
+interface ICreateRecoveryCameraMapCandidate {
+  landmark: number;
+  pixel: [number, number];
+  featureIndex: number;
 }

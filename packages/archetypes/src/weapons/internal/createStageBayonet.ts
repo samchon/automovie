@@ -1,15 +1,13 @@
-import type { AutoMovieArchetypeStageBayonet } from "../AutoMovieArchetypeStageBayonet";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeLongGun } from "../AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeStageBayonet } from "../AutoMovieArchetypeStageBayonet";
 
 /*
  * Fit an inert socket bayonet to a separately generated musket's muzzle.
@@ -32,7 +30,8 @@ export function createStageBayonet(
   AutoMovieArchetypeStageBayonet.Affordance,
   AutoMovieArchetypeStageBayonet.Dimension
 > {
-  const { gun, id = "stageBayonet" }: AutoMovieArchetypeStageBayonet.IParams = params;
+  const { gun, id = "stageBayonet" }: AutoMovieArchetypeStageBayonet.IParams =
+    params;
   if (
     gun.archetype !== "longGun" ||
     gun.name !== AutoMovieArchetypeLongGun.NAMES.musket ||
@@ -46,7 +45,7 @@ export function createStageBayonet(
   if (
     shape?.type !== "primitive" ||
     (shape.shape.type !== "capsule" && shape.shape.type !== "cylinder") ||
-    !(shape.shape.radius > 0)
+    shape.shape.radius <= 0
   )
     throw refuse(gun.id);
 
@@ -155,8 +154,6 @@ const ESTIMATES: Readonly<AutoMovieArchetypeStageBayonet.IEstimates> = {
  * Authored mass of the inert stand-in, in kilograms.
  */
 const MASS: number = 0.12;
-
-
 
 /*
  * Describe a gun the bayonet cannot fit.

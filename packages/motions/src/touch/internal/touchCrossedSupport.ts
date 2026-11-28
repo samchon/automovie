@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,8 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -88,17 +91,21 @@ export namespace touchCrossedSupport {
     const assist: boolean = chosen.assist;
     const first: IAutoMovieMotionHumanActionPlan = chosen.plan;
 
-    const event = (name: string): number =>
-      first.duration *
-      first.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
-        .share;
+    function event(name: string): number {
+      return (
+        first.duration *
+        first.events.find(
+          (e: IAutoMovieMotionEvent): boolean => e.name === name,
+        )!.share
+      );
+    }
     const ready: number = event("ready");
     const relax: number = event("relax");
     const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
       "rightHand",
       "leftHand",
     ]);
-    const wrists = (seconds: number): Wrists => {
+    function wrists(seconds: number): Wrists {
       const posture: IAutoMovieMotionHumanPosture = first.posture(seconds);
       const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(
@@ -111,8 +118,8 @@ export namespace touchCrossedSupport {
         placed.get("rightHand")!.worldPosition,
         placed.get("leftHand")!.worldPosition,
       ];
-    };
-    const longest = (start: number, end: number): number => {
+    }
+    function longest(start: number, end: number): number {
       const steps: number = Math.ceil(
         (end - start) / HumanArmTrajectoryPace.STEP,
       );
@@ -125,7 +132,7 @@ export namespace touchCrossedSupport {
         before = after;
       }
       return Math.max(...arcs);
-    };
+    }
     const reach: number = motionHumanTiming.transport(
       Math.max(longest(0, ready), longest(relax, first.duration)),
     );
@@ -142,29 +149,30 @@ export namespace touchCrossedSupport {
     body: IAutoMovieMotionHumanBody,
     primary: AutoMovieHumanSide,
   ): NonNullable<IAutoMovieMotionHumanTouchStance.IProps["girdles"]> {
-    const bounds = (side: AutoMovieHumanSide): Angles => {
+    function bounds(side: AutoMovieHumanSide): Angles {
       const bone: AutoMovieHumanoidBone = `${side}Shoulder`;
-      const range: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-        bone,
-        readHumanBone(body, bone)?.constraint ?? null,
-      );
+      const range: IAutoMovieJointConstraint | null =
+        AutoMovieEngineKinematics.getConstraint(
+          bone,
+          readHumanBone(body, bone)?.constraint ?? null,
+        );
       const end: GirdlesBoundsEnd = side === primary ? "min" : "max";
       return [range?.flexion?.[end] ?? 0, range?.abduction?.[end] ?? 0, 0];
-    };
+    }
     const left: Angles = bounds("left");
     const right: Angles = bounds("right");
     return (
       posture: IAutoMovieMotionHumanPosture,
       share: number,
     ): IAutoMovieMotionHumanPosture => {
-      const at = (bone: GirdlesAtBone, end: Angles): Angles => {
+      function at(bone: GirdlesAtBone, end: Angles): Angles {
         const was: Angles = posture.joints[bone] ?? [0, 0, 0];
         return [
           was[0] + share * (end[0] - was[0]),
           was[1] + share * (end[1] - was[1]),
           was[2],
         ];
-      };
+      }
       return {
         ...posture,
         joints: {

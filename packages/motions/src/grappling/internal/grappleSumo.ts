@@ -179,28 +179,30 @@ export namespace grappleSumo {
     // stands over.
     const ball: number =
       body.rest.get("leftToes")!.z - body.rest.get("leftFoot")!.z;
-    const at = (
+    function at(
       side: AutoMovieHumanSide,
       z: number,
       step: boolean = true,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: side === "left" ? "leftFoot" : "rightFoot",
-      kind: "bear",
-      ...(step
-        ? {
-            step: true,
-            target: {
-              kind: "point",
-              at: {
-                x: (side === "left" ? width : -width) + aside,
-                y: 0,
-                z: z + ball,
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: side === "left" ? "leftFoot" : "rightFoot",
+        kind: "bear",
+        ...(step
+          ? {
+              step: true,
+              target: {
+                kind: "point",
+                at: {
+                  x: (side === "left" ? width : -width) + aside,
+                  y: 0,
+                  z: z + ball,
+                },
+                frame: "performer",
               },
-              frame: "performer",
-            },
-          }
-        : {}),
-    });
+            }
+          : {}),
+      };
+    }
     const fists: readonly IAutoMovieMotionHumanSupport.IContact[] = (
       ["left", "right"] as const
     ).map(
@@ -229,20 +231,20 @@ export namespace grappleSumo {
     // left to bear without its place was set down again by the fit, the lead
     // foot drawn 0.15 m back under the body at the tachiai.
     const placed: Map<AutoMovieHumanSide, number> = new Map();
-    const stepTo = (
+    function stepTo(
       side: AutoMovieHumanSide,
       z: number,
-    ): IAutoMovieMotionHumanSupport.IContact => {
+    ): IAutoMovieMotionHumanSupport.IContact {
       placed.set(side, z);
       return at(side, z);
-    };
-    const planted = (
+    }
+    function planted(
       side: AutoMovieHumanSide,
       z: number,
-    ): IAutoMovieMotionHumanSupport.IContact => {
+    ): IAutoMovieMotionHumanSupport.IContact {
       const kept: number | undefined = placed.get(side);
       return kept === undefined ? at(side, z, false) : at(side, kept);
-    };
+    }
     const keys: IAutoMovieMotionHumanSupport.IStance[] = [
       {
         event: "shikiri",

@@ -1,7 +1,9 @@
-import { AutoMovieEngineMatrix3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryHomographyFittingOperation,
-  IAutoMovieRecoveryImagePointsNormalizationOperation,
+  IAutoMovieRecoveryHomographyFitting,
+  IAutoMovieRecoveryImagePointsNormalization,
+  IAutoMovieSingularDecomposition,
+  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import { normalizeRecoveryImagePoints } from "./normalizeRecoveryImagePoints";
@@ -13,16 +15,16 @@ import { normalizeRecoveryImagePoints } from "./normalizeRecoveryImagePoints";
  * depth.
  */
 export function fitRecoveryHomography(
-  first: Parameters<IAutoMovieRecoveryHomographyFittingOperation.Operation>[0],
-  second: Parameters<IAutoMovieRecoveryHomographyFittingOperation.Operation>[1],
-  minimumRatio: Parameters<IAutoMovieRecoveryHomographyFittingOperation.Operation>[2],
-  maxSweeps: Parameters<IAutoMovieRecoveryHomographyFittingOperation.Operation>[3],
-): ReturnType<IAutoMovieRecoveryHomographyFittingOperation.Operation> {
+  first: readonly (readonly [number, number])[],
+  second: readonly (readonly [number, number])[],
+  minimumRatio: number,
+  maxSweeps: number,
+): IAutoMovieRecoveryHomographyFitting.IResult {
   if (first.length !== second.length || first.length < 4)
     throw new Error("camera-homography: at least four paired points required");
-  const a: ReturnType<IAutoMovieRecoveryImagePointsNormalizationOperation.Operation> =
+  const a: IAutoMovieRecoveryImagePointsNormalization.IResult =
     normalizeRecoveryImagePoints(first);
-  const b: ReturnType<IAutoMovieRecoveryImagePointsNormalizationOperation.Operation> =
+  const b: IAutoMovieRecoveryImagePointsNormalization.IResult =
     normalizeRecoveryImagePoints(second);
   const rows: number[][] = [];
   for (let at: number = 0; at < first.length; at++) {
@@ -35,12 +37,12 @@ export function fitRecoveryHomography(
       [0, 0, 0, -x, -y, -1, v * x, v * y, v],
     );
   }
-  const options: Parameters<typeof AutoMovieEngineMath.decomposeSingularMatrix>[1] = {
+  const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: Math.max(81, rows.length * 9),
     maxSweeps,
     orthogonalityTolerance: 1e-12,
   };
-  const factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const factors: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(rows, options);
   const ratio: number = factors.singularValues[7]! / factors.singularValues[0]!;
   if (factors.singularValues[0] === 0 || ratio < minimumRatio)
@@ -64,18 +66,16 @@ export function fitRecoveryHomography(
     AutoMovieEngineMatrix3.multiply(factors.rightColumns[8]!, a.transform),
   );
   const norm: number = Math.hypot(...raw);
-  if (!(norm > 0)) throw new Error("camera-homography: nonrepresentable map");
+  if (norm <= 0) throw new Error("camera-homography: nonrepresentable map");
   const matrix: number[] = raw.map((value: number): number => value / norm);
-  const singular: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const singular: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(
       [matrix.slice(0, 3), matrix.slice(3, 6), matrix.slice(6, 9)],
       options,
     );
   if (
-    !(
-      singular.singularValues[2]! / singular.singularValues[0]! >
-      singular.relativeNullCutoff
-    )
+    singular.singularValues[2]! / singular.singularValues[0]! <=
+    singular.relativeNullCutoff
   )
     throw new Error("camera-homography: unresolved inverse");
   const inverse: number[] = new Array<number>(9).fill(0);

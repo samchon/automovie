@@ -1,8 +1,8 @@
 import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryFeasibleMapLinearization,
-  IAutoMovieRecoveryMapJointStepSolutionOperation,
-  IAutoMovieRecoveryMapPointProjectionOperation,
+  IAutoMovieRecoveryMapJointBlock,
+  IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryMapState,
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
@@ -33,8 +33,7 @@ export function linearizeRecoveryFeasibleMap(
     );
   if (tangent === null)
     throw new Error("camera-map-chart: nonrepresentable seed differential");
-  const blocks: Parameters<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation>[0][number][] =
-    [];
+  const blocks: (readonly IAutoMovieRecoveryMapJointBlock[])[number][] = [];
   for (let point: number = 0; point < state.landmarks.length; point++) {
     const landmark: (typeof state.landmarks)[number] = state.landmarks[point]!;
     const block: (typeof blocks)[number] = {
@@ -44,7 +43,7 @@ export function linearizeRecoveryFeasibleMap(
     };
     for (const observation of landmark.observations) {
       const view: number = observation.viewIndex;
-      const projection: ReturnType<IAutoMovieRecoveryMapPointProjectionOperation.Operation> =
+      const projection: IAutoMovieRecoveryMapProjection | null =
         projectRecoveryMapPoint(
           state.poses[view]!,
           landmark.point,

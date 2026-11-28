@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmEffectRuntimeError, AutoMovieEngineEffect } from "@automovie/engine";
+import {
+  AutoMovieEngineEffect,
+  AutoMovieEngineFilmEffectRuntimeError,
+} from "@automovie/engine";
 import type {
   IAutoMovieCompiledFilmEffect,
   IAutoMovieFilmEffectCurrentIdentity,
@@ -12,22 +15,24 @@ import { filmEffectTimeline } from "../../internal/filmEffectTimeline";
 import { materializedFilmEffects } from "../../internal/materializedFilmEffects";
 
 /** The code a refused sampling carries, or null when it succeeds. */
-const refusal: (
+function refusal(
   identity: IAutoMovieFilmEffectCurrentIdentity,
   effects: IAutoMovieCompiledFilmEffect[],
   timelineFrame: number,
-) => string | null = (
-  identity: IAutoMovieFilmEffectCurrentIdentity,
-  effects: IAutoMovieCompiledFilmEffect[],
-  timelineFrame: number,
-): string | null => {
+): string | null {
   try {
-    AutoMovieEngineEffect.sampleProductionFilmEffects({ identity, effects, timelineFrame });
+    AutoMovieEngineEffect.sampleProductionFilmEffects({
+      identity,
+      effects,
+      timelineFrame,
+    });
     return null;
   } catch (error) {
-    return error instanceof AutoMovieEngineFilmEffectRuntimeError ? error.code : null;
+    return error instanceof AutoMovieEngineFilmEffectRuntimeError
+      ? error.code
+      : null;
   }
-};
+}
 
 /**
  * `sampleProductionFilmEffects` samples each current runtime at a timeline

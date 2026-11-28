@@ -10,9 +10,9 @@ export namespace IAutoMovieProductionFilmFrameForShotTime {
    * largest frame whose exact boundary time is at or before it; film-owned
    * state at that second exists only when the edit realizes that source frame
    * of the shot exactly once, so an absent or repeated occurrence answers
-   * `null` rather than choosing one occurrence. A negative, non-finite or
-   * unrepresentable time also answers `null`, while an inconsistent clock
-   * throws `AutoMovieEngineFilmEffectRuntimeError` with `film-effect-input-invalid`.
+   * `null` rather than choosing one occurrence. A negative or unrepresentable
+   * time also answers `null`, while an inconsistent clock throws
+   * `AutoMovieEngineFilmEffectRuntimeError` with `film-effect-input-invalid`.
    * The answer depends only on the compiled timeline, never on whether a render
    * has prepared any other runtime.
    */

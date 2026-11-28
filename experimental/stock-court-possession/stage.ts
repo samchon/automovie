@@ -68,11 +68,14 @@ export function stage(route: stage.Route = "score") {
   });
   const rotation = AutoMovieEngineQuaternion.identity();
   const hoopAt = point(0, 0, 1.5);
-  const rim = point(
-    0,
-    ring.dimensions.height! - ring.dimensions.bar! / 2,
-    hoopAt.z + ring.dimensions.offset! + ring.dimensions.ring! / 2,
+  // The scoring gate is the hoop's published opening, cleared by the whole
+  // stock ball; the shot aims at its centre.
+  const gate = AutoMovieMotionHumanThrowCatch.BallPlay.opening(
+    ring.affordance("rimOpening"),
+    { position: hoopAt, rotation },
+    stock.dimensions.diameter! / 2,
   );
+  const rim = gate.centre;
   const ball: IAutoMovieMotionHumanProp = {
     subject: "ball",
     frame: {
@@ -247,6 +250,7 @@ export function stage(route: stage.Route = "score") {
     ring,
     hoop,
     rim,
+    gate,
     filmWindow: { start: 0.65, end: 10.65 },
   };
 }

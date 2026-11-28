@@ -24,6 +24,9 @@ interface IBuilt {
  * 5. One stable evaluation shares a completed read and releases it on exit.
  * 6. Nested or invalidated views build from their own inputs.
  * 7. A failed build publishes nothing and can retry immediately.
+ * 8. The counters record builds, commits, cold and shared reads, rebuilds after an
+ *    invalidation, failures, re-entries and the deepest nesting, and a reset
+ *    zeroes them.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names cold, provisional, committed and failed reads, plus scope exit and input changes.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the value reader and preparation scope with an in-memory builder whose ordinal is observable.
@@ -130,4 +133,41 @@ export function test_motions_compose_motion_prepared(): void {
       [2, 2],
     );
   }, true);
+
+  // 8. Counters.
+  motionPrepared.resetCounters();
+  const inner: motionPrepared.IValue<number> = motionPrepared((): number => 1);
+  const nested: motionPrepared.IValue<number> = motionPrepared(
+    (): number => inner.read() + 1,
+  );
+  inner.read();
+  motionPrepared.evaluate((): void => {
+    nested.read();
+    nested.read();
+    motionPrepared.invalidate();
+    nested.read();
+  }, true);
+  inner.prepare();
+  throwsError((): IBuilt => recursive.read());
+  TestValidator.equals("bounded counters", motionPrepared.counters(), {
+    builds: 7,
+    prepared: 1,
+    cold: 3,
+    hits: 1,
+    repeats: 2,
+    failures: 1,
+    reentries: 1,
+    depth: 2,
+  });
+  motionPrepared.resetCounters();
+  TestValidator.equals("a reset starts from zero", motionPrepared.counters(), {
+    builds: 0,
+    prepared: 0,
+    cold: 0,
+    hits: 0,
+    repeats: 0,
+    failures: 0,
+    reentries: 0,
+    depth: 0,
+  });
 }

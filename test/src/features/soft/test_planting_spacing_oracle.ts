@@ -20,16 +20,15 @@ import { nclose } from "../internal/predicates";
  * @evidence contracts/development/common.md#meaningful-documentation Empty and singleton sets, zero spacing and exact axial and diagonal limits are admitted. A hidden violating pair fails, and the caller's order stays intact.
  */
 export function test_planting_spacing_oracle(): void {
-  const points: (
+  function points(
     input: readonly (readonly [number, number])[],
-  ) => { translation: { x: number; z: number } }[] = (
-    input: readonly (readonly [number, number])[],
-  ): { translation: { x: number; z: number } }[] =>
-    input.map(
+  ): { translation: { x: number; z: number } }[] {
+    return input.map(
       ([x, z]: readonly [number, number]): {
         translation: { x: number; z: number };
       } => ({ translation: { x, z } }),
     );
+  }
   for (const [name, input, minimum, expected] of [
     ["empty", [], 1, true],
     ["single", [[0, 0]], 1, true],

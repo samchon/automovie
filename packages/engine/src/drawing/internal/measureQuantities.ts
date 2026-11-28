@@ -14,15 +14,15 @@ import {
 import { builtSpaceShellVolume } from "../../architecture/internal/builtSpaceShellVolume";
 import { validateBuiltEnvironment } from "../../architecture/internal/validateBuiltEnvironment";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { renderDigest } from "../../render/internal/renderDigest";
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
+import { renderDigest } from "../../render/internal/renderDigest";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
-import { drawingCellVolume } from "./drawingCellVolume";
-import { openingArea } from "./openingArea";
 import { AutoMovieEngineQuantityCellUnionApproximation } from "../AutoMovieEngineQuantityCellUnionApproximation";
 import { AutoMovieEngineQuantityMaxContributors } from "../AutoMovieEngineQuantityMaxContributors";
 import { AutoMovieEngineQuantitySubjects } from "../AutoMovieEngineQuantitySubjects";
+import { drawingCellVolume } from "./drawingCellVolume";
+import { openingArea } from "./openingArea";
 import { roundDrawingScalar } from "./roundDrawingScalar";
 
 /*
@@ -59,7 +59,7 @@ export function measureQuantities(
     props.maxContributors ?? AutoMovieEngineQuantityMaxContributors;
   if (bound < 1)
     throw new Error(
-      `quantity report contributor bound must be a positive safe integer, but was ${bound}`,
+      `quantity report contributor bound must be at least 1, but was ${bound}`,
     );
   const validated: IAutoMovieValidation = validateBuiltEnvironment({
     environment,
@@ -82,18 +82,14 @@ export function measureQuantities(
       ],
     ),
   );
-  const add: (
+  function add(
     subject: AutoMovieQuantitySubject,
     owner: string,
     value: number,
-  ) => void = (
-    subject: AutoMovieQuantitySubject,
-    owner: string,
-    value: number,
-  ): void => {
+  ): void {
     const owners: Map<string, number> = measured.get(subject)!;
     owners.set(owner, (owners.get(owner) ?? 0) + value);
-  };
+  }
 
   for (const entry of environment.surfaces)
     add(
@@ -160,7 +156,10 @@ export function measureQuantities(
     let length: number = 0;
     for (let index: number = 1; index < connector.route.length; ++index)
       length += AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(connector.route[index]!, connector.route[index - 1]!),
+        AutoMovieEngineVector3.subtract(
+          connector.route[index]!,
+          connector.route[index - 1]!,
+        ),
       );
     add("connector-length", connector.id, length);
   }
@@ -187,9 +186,7 @@ export function measureQuantities(
   };
   return {
     ...report,
-    digest: renderDigest(
-      AutoMovieEngineCanonicalJson.canonicalize(report),
-    ),
+    digest: renderDigest(AutoMovieEngineCanonicalJson.canonicalize(report)),
   };
 }
 
@@ -267,15 +264,11 @@ const FIXED_GAPS: readonly IAutoMovieDrawingGap[] = [
  * prefix belongs to the report and nothing is cached. The space-volume subject
  * is always labelled approximate, including shell-only inputs.
  */
-const finding: (
+function finding(
   subject: AutoMovieQuantitySubject,
   owners: ReadonlyMap<string, number>,
   bound: number,
-) => IAutoMovieQuantityFinding = (
-  subject: AutoMovieQuantitySubject,
-  owners: ReadonlyMap<string, number>,
-  bound: number,
-): IAutoMovieQuantityFinding => {
+): IAutoMovieQuantityFinding {
   const ordered: IAutoMovieQuantityContributor[] = [...owners.entries()]
     .map(
       ([owner, value]: [string, number]): IAutoMovieQuantityContributor => ({
@@ -288,8 +281,7 @@ const finding: (
         left: IAutoMovieQuantityContributor,
         right: IAutoMovieQuantityContributor,
       ): number =>
-        right.value - left.value ||
-        compareRenderIds(left.owner, right.owner),
+        right.value - left.value || compareRenderIds(left.owner, right.owner),
     );
   const omitted: IAutoMovieQuantityContributor[] = ordered.slice(bound);
   const basis: AutoMovieQuantityBasis =
@@ -308,7 +300,7 @@ const finding: (
     omittedOwners: omitted.length,
     omittedValue: roundDrawingScalar(sum(omitted)),
   };
-};
+}
 
 /*
  * Fold every contributor's already-rounded value in list order, preserving the
@@ -316,11 +308,10 @@ const finding: (
  * constant extra storage and can round or overflow; no list or sum is retained
  * between findings.
  */
-const sum: (entries: readonly IAutoMovieQuantityContributor[]) => number = (
-  entries: readonly IAutoMovieQuantityContributor[],
-): number =>
-  entries.reduce(
+function sum(entries: readonly IAutoMovieQuantityContributor[]): number {
+  return entries.reduce(
     (total: number, entry: IAutoMovieQuantityContributor): number =>
       total + entry.value,
     0,
   );
+}

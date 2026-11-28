@@ -1,4 +1,7 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanSectionSite,
@@ -33,12 +36,15 @@ export namespace AutoMovieHumanArmBreadth {
           : pole.end === "bottom"
             ? { bottom: pole.station }
             : { top: pole.station };
-    const curve:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+    const curveResult = AutoMovieEngineViewOutline.create(
       AutoMovieHumanSiteViewPart.outline(input, quarter),
       ends,
     );
+    const curve:
+      | IAutoMovieViewOutline.IOutline
+      | IAutoMovieViewOutline.IFailure = curveResult.success
+      ? curveResult.value
+      : curveResult;
     if ("detail" in curve) return curve.detail;
     if (
       !(
@@ -59,7 +65,10 @@ export namespace AutoMovieHumanArmBreadth {
     let radius: number = -Infinity;
     let station: number = NaN;
     for (const s of stations) {
-      const value: number | string = AutoMovieEngineViewOutline.value(curve, s);
+      const valueResult = AutoMovieEngineViewOutline.value(curve, s);
+      const value: number | string = valueResult.success
+        ? valueResult.value
+        : valueResult.reason;
       if (typeof value === "string" || !Number.isFinite(value))
         return `Nonfinite deltoid source support at ${s}: ${value}`;
       if (sign * value > radius) {
@@ -70,7 +79,10 @@ export namespace AutoMovieHumanArmBreadth {
     return { radius, station };
   }
 
-  /** Solve the fixed source family's public width, then verify the actual residual. */
+  /**
+   * Solve the fixed source family's public width, then verify the actual
+   * residual.
+   */
   export function fit(
     input: IAutoMovieHumanSectionSource,
     side: "left" | "right",

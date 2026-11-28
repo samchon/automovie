@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeStageHolster } from "../AutoMovieArchetypeStageHolster";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageHolster } from "../AutoMovieArchetypeStageHolster";
 import { StageCarrierConstruction } from "./StageCarrierConstruction";
-
 
 /*
  * Worn belt holster silhouette.
@@ -25,7 +25,8 @@ export function createStageHolster(
   AutoMovieArchetypeStageHolster.Dimension
 > {
   return StageCarrierConstruction("holster", params, seed, (builder, d) => {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     builder.box("loop", v(0.01, 0.06, 0.06), v(0, 0, 0), {
       color: "#2c2f33",
     });

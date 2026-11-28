@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieRecoveryCameraPointTriangulationOperation,
-  IAutoMovieRecoveryCameraPoseSelectionOperation,
-  IAutoMovieRecoveryEpipolarMatrixCalibrateOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPointTriangulation,
+  IAutoMovieRecoveryCameraPoseSelection,
+  IAutoMovieRecoveryEpipolarMatrixCalibrate,
 } from "@automovie/interface";
 
 import { calibrateRecoveryEpipolarMatrix } from "./calibrateRecoveryEpipolarMatrix";
@@ -15,31 +16,32 @@ import { triangulateRecoveryCameraPoint } from "./triangulateRecoveryCameraPoint
  * cameras.
  */
 export function selectRecoveryCameraPose(
-  fundamental: Parameters<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation>[0],
-  firstPoints: Parameters<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation>[1],
-  secondPoints: Parameters<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation>[2],
-  first: Parameters<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation>[3],
-  second: Parameters<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation>[4],
-  minimumDesignRatio: Parameters<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation>[5],
-  maxSweeps: Parameters<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation>[6],
-): ReturnType<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation> {
+  fundamental: readonly number[],
+  firstPoints: readonly (readonly [number, number])[],
+  secondPoints: readonly (readonly [number, number])[],
+  first: IAutoMovieRecoveryCameraChartCreation.IResult,
+  second: IAutoMovieRecoveryCameraChartCreation.IResult,
+  minimumDesignRatio: number,
+  maxSweeps: number,
+): IAutoMovieRecoveryCameraPoseSelection.IResult {
   if (firstPoints.length === 0 || firstPoints.length !== secondPoints.length)
     throw new Error("camera-pose: nonempty paired pose evidence required");
-  const calibrated: ReturnType<IAutoMovieRecoveryEpipolarMatrixCalibrateOperation.Operation> =
+  const calibrated: IAutoMovieRecoveryEpipolarMatrixCalibrate.IResult =
     calibrateRecoveryEpipolarMatrix(fundamental, first, second, maxSweeps);
   const counts: number[] = [];
-  let best: {
+
+  interface IBest {
     pose: (typeof calibrated.poses)[number];
-    points: ReturnType<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[];
+    points: IAutoMovieRecoveryCameraPointTriangulation.IResult[];
     positive: number;
     angles: number[];
-  } | null = null;
+  }
+  let best: IBest | null = null;
   for (const pose of calibrated.poses) {
-    const points: ReturnType<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation>[] =
-      [];
+    const points: IAutoMovieRecoveryCameraPointTriangulation.IResult[] = [];
     const angles: number[] = [];
     for (let at: number = 0; at < firstPoints.length; at++) {
-      const point: ReturnType<IAutoMovieRecoveryCameraPointTriangulationOperation.Operation> =
+      const point: IAutoMovieRecoveryCameraPointTriangulation.IResult =
         triangulateRecoveryCameraPoint(
           firstPoints[at]!,
           secondPoints[at]!,

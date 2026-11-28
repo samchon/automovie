@@ -78,8 +78,8 @@ export namespace crawlFrame {
     standing: IAutoMovieMotionHumanPosture,
     forward: IAutoMovieVector3,
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    const wrist = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      HumanFrame.local(
+    function wrist(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return HumanFrame.local(
         { origin: { x: 0, y: 0, z: 0 }, yaw: standing.yaw },
         HumanHand.reach(
           body,
@@ -87,12 +87,16 @@ export namespace crawlFrame {
           "palm",
           {
             point: { x: 0, y: 0, z: 0 },
-            normal: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }), -1),
+            normal: AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }),
+              -1,
+            ),
             forward,
           },
           "flat",
         ).point,
       );
+    }
     return { left: wrist("left"), right: wrist("right") };
   }
 
@@ -196,28 +200,28 @@ export namespace crawlFrame {
     posture: IAutoMovieMotionHumanPosture,
     share: number,
   ) => IAutoMovieMotionHumanPosture {
-    const arm: (side: AutoMovieHumanSide) => IArmReaders["left"] = (
-      side: AutoMovieHumanSide,
-    ): IArmReaders["left"] => ({
-      upper: blendHumanJoint.between(
-        body,
-        `${side}UpperArm`,
-        held[side].upper,
-        toward[side].upper,
-      ),
-      lower: blendHumanJoint.between(
-        body,
-        `${side}LowerArm`,
-        held[side].lower,
-        toward[side].lower,
-      ),
-      hand: blendHumanJoint.between(
-        body,
-        `${side}Hand`,
-        held[side].hand,
-        toward[side].hand,
-      ),
-    });
+    function arm(side: AutoMovieHumanSide): IArmReaders["left"] {
+      return {
+        upper: blendHumanJoint.between(
+          body,
+          `${side}UpperArm`,
+          held[side].upper,
+          toward[side].upper,
+        ),
+        lower: blendHumanJoint.between(
+          body,
+          `${side}LowerArm`,
+          held[side].lower,
+          toward[side].lower,
+        ),
+        hand: blendHumanJoint.between(
+          body,
+          `${side}Hand`,
+          held[side].hand,
+          toward[side].hand,
+        ),
+      };
+    }
     const readers: IArmReaders = { left: arm("left"), right: arm("right") };
     return (
       posture: IAutoMovieMotionHumanPosture,
@@ -288,14 +292,16 @@ export namespace crawlFrame {
     separation: number,
     pitch: number,
   ): IOverResult {
-    const height = (side: AutoMovieHumanSide): number => {
+    function height(side: AutoMovieHumanSide): number {
       const along: number =
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(knees[side], level), forward) -
-        ahead[side];
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(knees[side], level),
+          forward,
+        ) - ahead[side];
       return (
         knees[side].y + Math.sqrt(Math.max(0, thigh * thigh - along * along))
       );
-    };
+    }
     const left: number = height("left");
     const right: number = height("right");
     const reach: number = separation * Math.sin((pitch * Math.PI) / 180);
@@ -328,7 +334,10 @@ export namespace crawlFrame {
       humanPostureHeading(tilted),
       tilted.joints.hips,
     );
-    return AutoMovieEngineVector3.subtract(hips, AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5));
+    return AutoMovieEngineVector3.subtract(
+      hips,
+      AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5),
+    );
   }
   /*
    * Fixed clinical pairs use their numerical owner; changing pairs share one

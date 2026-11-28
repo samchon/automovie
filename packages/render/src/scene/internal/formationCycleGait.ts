@@ -13,7 +13,8 @@ import type { IAutoMovieGait, IAutoMovieModel } from "@automovie/interface";
  * for a skeleton; bakeFormationCycle owns whether that model can be animated.
  * The returned gait remains borrowed from the first nonempty profile list.
  */
-export const formationCycleGait: (
+export function formationCycleGait(
   model: IAutoMovieModel,
-) => IAutoMovieGait | null = (model: IAutoMovieModel): IAutoMovieGait | null =>
-  AutoMovieEngineModel.gaits(model)[0] ?? null;
+): IAutoMovieGait | null {
+  return AutoMovieEngineModel.gaits(model)[0] ?? null;
+}

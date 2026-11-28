@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -33,14 +36,15 @@ export namespace HumanArmTrajectoryTravel {
     p: IAutoMovieVector3,
     q: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const local = (
+    function local(
       frame: IAutoMovieMotionHumanArmGeometry.IFrame,
       x: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(frame.parent.rotation),
         AutoMovieEngineVector3.subtract(x, frame.parent.position),
       );
+    }
     return AutoMovieEngineQuaternion.rotateVector(
       to.parent.rotation,
       AutoMovieEngineVector3.subtract(local(to, q), local(from, p)),

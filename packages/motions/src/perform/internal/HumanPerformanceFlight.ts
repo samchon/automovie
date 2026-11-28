@@ -238,8 +238,7 @@ function samples(
   to: number,
   read: (seconds: number) => IPlayback["table"][number],
 ): IPlayback {
-  if (!(to > from))
-    throw new Error("Flight playback needs a positive finite interval");
+  if (to <= from) throw new Error("Flight playback needs a positive interval");
   const step: number =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
   const knots: number = Math.ceil((to - from) / step) + 1;

@@ -1,17 +1,59 @@
+import {
+  type IAutoMovieAssertProductionPngPictureProps,
+  type IAutoMovieAssertProductionVideoProfileProps,
+  type IAutoMovieAuditEncodedPresentationExpected,
+  type IAutoMovieAuditEncodedPresentationProbe,
+  type IAutoMovieDecodedFrameAudit,
+  type IAutoMovieDeliveryContentAudit,
+  type IAutoMovieInspectionDiagnostics,
+  type IAutoMovieProductionAudioProbe,
+  type IAutoMovieProductionPngProfile,
+  type IAutoMovieProductionVideoProfile,
+  type IAutoMovieResolveProductionPngProfileProps,
+  type IAutoMovieResolveProductionVideoProfileProps,
+} from "@automovie/interface";
+
+import { assertProductionAacProfile } from "./internal/assertProductionAacProfile";
+import { assertProductionPngPicture } from "./internal/assertProductionPngPicture";
+import { assertProductionVideoProfile } from "./internal/assertProductionVideoProfile";
 import { auditDecodedFrames as auditDecodedFramesImplementation } from "./internal/auditDecodedFrames";
 import { auditDeliveryContent as auditDeliveryContentImplementation } from "./internal/auditDeliveryContent";
 import { auditEncodedPresentation as auditEncodedPresentationImplementation } from "./internal/auditEncodedPresentation";
-
-import { type IAutoMovieProductionAudioProbe, type IAutoMovieAssertProductionPngPictureProps, type IAutoMovieProductionPngProfile, type IAutoMovieResolveProductionPngProfileProps, type IAutoMovieAssertProductionVideoProfileProps, type IAutoMovieProductionVideoProfile, type IAutoMovieResolveProductionVideoProfileProps, type IAutoMovieDecodedFrameAudit, type IAutoMovieDeliveryContentAudit, type IAutoMovieAuditEncodedPresentationExpected, type IAutoMovieAuditEncodedPresentationProbe } from "@automovie/interface";
-
-import { assertProductionAacProfile } from "./internal/assertProductionAacProfile";
-import { assertProductionVideoProfile } from "./internal/assertProductionVideoProfile";
-import { resolveProductionVideoProfile } from "./internal/resolveProductionVideoProfile";
-import { assertProductionPngPicture } from "./internal/assertProductionPngPicture";
 import { resolveProductionPngProfile } from "./internal/resolveProductionPngProfile";
+import { resolveProductionVideoProfile } from "./internal/resolveProductionVideoProfile";
 
 /** Render-owned delivery profile and content-audit operations. */
 export class AutoMovieRenderDelivery {
+  /**
+   * Decide whether a scene inspection finding blocks delivery.
+   *
+   * Only a confirmed error blocks. Candidate errors and confirmed warnings stay
+   * in the audit without blocking.
+   */
+  public static isBlockingInspectionFinding(
+    finding: IAutoMovieInspectionDiagnostics.IFinding,
+  ): boolean {
+    return finding.confidence === "confirmed" && finding.category === "error";
+  }
+
+  /**
+   * Decide whether one inspection coverage row leaves required coverage
+   * unresolved for delivery.
+   *
+   * A required row that was deferred or unsupported is unresolved. Optional
+   * rows and authored exclusions do not block. Missing output frames are a
+   * separate audit condition this row cannot show.
+   */
+  public static isUnresolvedRequiredCoverage(
+    coverage: IAutoMovieInspectionDiagnostics.ICoverage,
+  ): boolean {
+    return (
+      coverage.required &&
+      !coverage.success &&
+      (coverage.type === "deferred" || coverage.type === "unsupported")
+    );
+  }
+
   /**
    * Admit a decoder's framemd5 listing against a commissioned half-open frame
    * clock: exactly one stream-zero time base, exactly `expectedFrames` video
@@ -26,7 +68,11 @@ export class AutoMovieRenderDelivery {
    * @param fps Commissioned frames per second, a positive safe integer.
    * @returns The admitted frames and holds.
    */
-  public static auditDecodedFrames(text: string, expectedFrames: number, fps: number): IAutoMovieDecodedFrameAudit {
+  public static auditDecodedFrames(
+    text: string,
+    expectedFrames: number,
+    fps: number,
+  ): IAutoMovieDecodedFrameAudit {
     return auditDecodedFramesImplementation(text, expectedFrames, fps);
   }
 
@@ -37,7 +83,10 @@ export class AutoMovieRenderDelivery {
     return auditDeliveryContentImplementation(props);
   }
 
-  /** Audit an encoded file against its commissioned stream profile and exact duration. */
+  /**
+   * Audit an encoded file against its commissioned stream profile and exact
+   * duration.
+   */
   public static auditEncodedPresentation(
     probe: IAutoMovieAuditEncodedPresentationProbe,
     expected: IAutoMovieAuditEncodedPresentationExpected,
@@ -52,7 +101,10 @@ export class AutoMovieRenderDelivery {
     assertProductionAacProfile(actual);
   }
 
-  /** Refuse a probed video track that differs from its expected delivery profile. */
+  /**
+   * Refuse a probed video track that differs from its expected delivery
+   * profile.
+   */
   public static assertVideoProfile(
     props: IAutoMovieAssertProductionVideoProfileProps,
   ): void {

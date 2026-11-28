@@ -6,14 +6,19 @@ import type {
 } from "@automovie/interface";
 
 /** The same count at every tier. */
-const fixed = (n: number): IAutoMovieSurfaceNetwork.ICounts => ({
-  lowest: n,
-  low: n,
-  medium: n,
-  high: n,
-});
+function fixed(n: number): IAutoMovieSurfaceNetwork.ICounts {
+  return {
+    lowest: n,
+    low: n,
+    medium: n,
+    high: n,
+  };
+}
 
-/** Columns of the two wide strips, a multiple of two so their middle is a sample. */
+/**
+ * Columns of the two wide strips, a multiple of two so their middle is a
+ * sample.
+ */
 const STRIP: IAutoMovieSurfaceNetwork.ICounts = {
   lowest: 2,
   low: 4,
@@ -37,10 +42,16 @@ const FORK: IAutoMovieSurfaceNetwork.ICounts = {
   high: 4,
 };
 
-/** The flank strips and the side openings: two columns at every tier, so a side opening is a loop of eight. */
+/**
+ * The flank strips and the side openings: two columns at every tier, so a side
+ * opening is a loop of eight.
+ */
 const SIDE: IAutoMovieSurfaceNetwork.ICounts = fixed(2);
 
-/** Trunk bands along its spine: below the side openings, beside them, above them. */
+/**
+ * Trunk bands along its spine: below the side openings, beside them, above
+ * them.
+ */
 const BANDS: Array<{
   u: IAutoMovieSurfaceNetwork.IParameterRange;
   rows: IAutoMovieSurfaceNetwork.ICounts;
@@ -56,7 +67,11 @@ const BANDS: Array<{
   },
 ];
 
-/** Trunk strips by `v`, mirror images of each other across the plane `x = 0`: the `+Z` face across the seam, the `+X` flank, the `-Z` face, the `-X` flank. */
+/**
+ * Trunk strips by `v`, mirror images of each other across the plane `x = 0`:
+ * the `+Z` face across the seam, the `+X` flank, the `-Z` face, the `-X`
+ * flank.
+ */
 const STRIPS: Array<{
   name: string;
   v: IAutoMovieSurfaceNetwork.IParameterRange;
@@ -68,79 +83,89 @@ const STRIPS: Array<{
   { name: "right", v: { start: 0.67, end: 0.83 }, columns: SIDE },
 ];
 
-/** A rounded section with half-axes toward `+x`, toward each side and toward `-x` of its plane, metres. */
-const oval = (
+/**
+ * A rounded section with half-axes toward `+x`, toward each side and toward
+ * `-x` of its plane, metres.
+ */
+function oval(
   ahead: number,
   side: number,
   behind: number,
   exponent: number,
-): IAutoMovieSweepSection => ({
-  type: "superellipse",
-  right: ahead,
-  up: side,
-  left: behind,
-  down: side,
-  exponents: {
-    upperRight: exponent,
-    upperLeft: exponent,
-    lowerLeft: exponent,
-    lowerRight: exponent,
-  },
-});
+): IAutoMovieSweepSection {
+  return {
+    type: "superellipse",
+    right: ahead,
+    up: side,
+    left: behind,
+    down: side,
+    exponents: {
+      upperRight: exponent,
+      upperLeft: exponent,
+      lowerLeft: exponent,
+      lowerRight: exponent,
+    },
+  };
+}
 
-const point = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-  x,
-  y,
-  z,
-});
+function point(x: number, y: number, z: number): IAutoMovieVector3 {
+  return {
+    x,
+    y,
+    z,
+  };
+}
 
 /** The mirror image across the plane `x = 0`. */
-const mirror = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-  point(-p.x, p.y, p.z);
+function mirror(p: IAutoMovieVector3): IAutoMovieVector3 {
+  return point(-p.x, p.y, p.z);
+}
 
-const edge = (
+function edge(
   sweep: string,
   from: [number, number],
   to: [number, number],
   segments: IAutoMovieSurfaceNetwork.ICounts,
-): IAutoMovieSurfaceNetwork.ISweepEdge => ({
-  type: "sweep",
-  sweep,
-  from: { u: from[0], v: from[1] },
-  to: { u: to[0], v: to[1] },
-  segments,
-});
+): IAutoMovieSurfaceNetwork.ISweepEdge {
+  return {
+    type: "sweep",
+    sweep,
+    from: { u: from[0], v: from[1] },
+    to: { u: to[0], v: to[1] },
+    segments,
+  };
+}
 
 /**
  * A branched, lofted test body, mirror-symmetric across the plane `x = 0`: a
  * trunk tube with two side tubes branching from openings in its flanks, a top
- * tube on its upper end and two fork tubes leaving its lower end on either
- * side of a shared fork curve, every branch joined to the trunk by a bridge.
+ * tube on its upper end and two fork tubes leaving its lower end on either side
+ * of a shared fork curve, every branch joined to the trunk by a bridge.
  *
  * The trunk's spine runs up `+Y` with its section's first axis toward `+Z`, so
- * `v` 0 faces `+Z` and 0.25 faces `+X`, and the plane `x = 0` maps `v` to
- * `1 - v`. Its four strips by `v` are cut into three bands by `u`; the flank
- * strips' middle band is left out, opening a hole of two by two faces on each
- * flank, and the trunk's last stations narrow so its upper end rounds over.
- * The side bridges leave the openings tangent to the trunk, and the side
- * tubes, with eight columns at every tier, end on pinned rings, the junction
- * a neighbouring part would share. The fork tubes leave the trunk's lower edge
- * through loops made of half that edge and the shared fork curve; both
- * bridges leave the fork curve tangent to its horizontal normal plane, to
- * opposite sides, so the fork is a saddle. Every right-hand piece is the
- * mirror of the left-hand one: its spine points mirrored, its loops the
- * mirrored left loops traversed in reverse from the mirrored start, and its
- * strips at `1 - v`. Tier counts vary in the wide strips and along the
- * spines; the chord through each side opening stays at two by two. Every
- * open end is a ring: the top tube's and the fork tubes' ends report their
- * vertices, and the side tubes' ends are pinned.
+ * `v` 0 faces `+Z` and 0.25 faces `+X`, and the plane `x = 0` maps `v` to `1 -
+ * v`. Its four strips by `v` are cut into three bands by `u`; the flank strips'
+ * middle band is left out, opening a hole of two by two faces on each flank,
+ * and the trunk's last stations narrow so its upper end rounds over. The side
+ * bridges leave the openings tangent to the trunk, and the side tubes, with
+ * eight columns at every tier, end on pinned rings, the junction a neighbouring
+ * part would share. The fork tubes leave the trunk's lower edge through loops
+ * made of half that edge and the shared fork curve; both bridges leave the fork
+ * curve tangent to its horizontal normal plane, to opposite sides, so the fork
+ * is a saddle. Every right-hand piece is the mirror of the left-hand one: its
+ * spine points mirrored, its loops the mirrored left loops traversed in reverse
+ * from the mirrored start, and its strips at `1 - v`. Tier counts vary in the
+ * wide strips and along the spines; the chord through each side opening stays
+ * at two by two. Every open end is a ring: the top tube's and the fork tubes'
+ * ends report their vertices, and the side tubes' ends are pinned.
  *
  * `shape` changes the sizes without touching the layout, so every value gives
  * the same topology at a tier.
  *
  * @param shape.breadth Trunk breadth multiplier, 1 by default.
  * @param shape.branch Side tube radius multiplier, 1 by default.
- * @param shape.guides Whether the trunk carries its breadth guides and features, true by default.
+ * @param shape.guides Whether the trunk carries its breadth guides and
+ *   features, true by default.
  * @returns The network, metres.
  */
 export function sweepBranchedBody(
@@ -202,27 +227,31 @@ export function sweepBranchedBody(
         }
       : {}),
   };
-  const tube = (
+  function tube(
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
     normal: IAutoMovieVector3,
     r0: number,
     r1: number,
-  ): IAutoMovieSweep => ({
-    spine: { points: [from, to], normal },
-    stations: [
-      { at: 0, section: oval(r0, r0, r0, 2) },
-      { at: 0.5, section: oval(r0 * 0.85, r0 * 0.9, r0 * 0.85, 2.2) },
-      { at: 1, section: oval(r1, r1, r1, 2) },
-    ],
-  });
-  const reflect = (s: IAutoMovieSweep): IAutoMovieSweep => ({
-    ...s,
-    spine: {
-      points: s.spine.points.map(mirror),
-      normal: mirror(s.spine.normal),
-    },
-  });
+  ): IAutoMovieSweep {
+    return {
+      spine: { points: [from, to], normal },
+      stations: [
+        { at: 0, section: oval(r0, r0, r0, 2) },
+        { at: 0.5, section: oval(r0 * 0.85, r0 * 0.9, r0 * 0.85, 2.2) },
+        { at: 1, section: oval(r1, r1, r1, 2) },
+      ],
+    };
+  }
+  function reflect(s: IAutoMovieSweep): IAutoMovieSweep {
+    return {
+      ...s,
+      spine: {
+        points: s.spine.points.map(mirror),
+        normal: mirror(s.spine.normal),
+      },
+    };
+  }
   const sideY: number = 0.456;
   const sideLeft: IAutoMovieSweep = tube(
     point(0.27 * b, sideY, 0),
@@ -343,9 +372,9 @@ export function sweepBranchedBody(
     medium: 2,
     high: 4,
   };
-  const start = (sweep: string): IAutoMovieSurfaceNetwork.IEdge[] => [
-    edge(sweep, [0, 0], [0, 1], fixed(8)),
-  ];
+  function start(sweep: string): IAutoMovieSurfaceNetwork.IEdge[] {
+    return [edge(sweep, [0, 0], [0, 1], fixed(8))];
+  }
   patches.push(
     {
       type: "bridge",
@@ -380,11 +409,12 @@ export function sweepBranchedBody(
       tension: 0.8,
     },
   );
-  const ring = (sweep: string, u: number): IAutoMovieSurfaceNetwork.IEdge[] =>
-    STRIPS.map(
+  function ring(sweep: string, u: number): IAutoMovieSurfaceNetwork.IEdge[] {
+    return STRIPS.map(
       (s): IAutoMovieSurfaceNetwork.IEdge =>
         edge(sweep, [u, s.v.start], [u, s.v.end], s.columns),
     );
+  }
   patches.push({
     type: "bridge",
     name: "joinTop",
@@ -392,11 +422,12 @@ export function sweepBranchedBody(
     to: { edges: ring("top", 0), tangent: "forward" },
     rows: { lowest: 1, low: 1, medium: 2, high: 2 },
   });
-  const forkStart = (branch: string): IAutoMovieSurfaceNetwork.IEdge[] =>
-    forkStrips[branch]!.map(
+  function forkStart(branch: string): IAutoMovieSurfaceNetwork.IEdge[] {
+    return forkStrips[branch]!.map(
       (s): IAutoMovieSurfaceNetwork.IEdge =>
         edge(branch, [0, s.v.start], [0, s.v.end], s.columns),
     );
+  }
   const joinForkRows: IAutoMovieSurfaceNetwork.ICounts = {
     lowest: 1,
     low: 2,

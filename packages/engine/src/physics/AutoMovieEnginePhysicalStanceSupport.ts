@@ -6,13 +6,14 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../math/internal/convexHull2D";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
+import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
 
 /**
- * The stance's support polygons (`AutoMovieEnginePhysicalStanceBalance`): the planted
- * outlines, their shrinking by the margin, the shared support and its
+ * The stance's support polygons (`AutoMovieEnginePhysicalStanceBalance`): the
+ * planted outlines, their shrinking by the margin, the shared support and its
  * clipping.
  */
 export namespace AutoMovieEnginePhysicalStanceSupport {
@@ -23,14 +24,16 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
    */
   export function polygon(
     profile: IAutoMoviePhysicalProfile,
-    poses: Parameters<typeof physicalSupportFootprint>[1],
+    poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
     limbs: readonly Limb[],
     floor: number,
   ): IAutoMovieVector3[] {
+    const pose: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
+      physicalSupportFootprint.lookup(poses);
     return shrink(
       convexHull2D(
         limbs.flatMap((limb: Limb) =>
-          physicalSupportFootprint(profile, poses, limb, floor),
+          physicalSupportFootprint(profile, pose, limb, floor),
         ),
       ),
       AutoMovieEnginePhysicalStanceBalance.MARGIN,
@@ -52,19 +55,8 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
    * the fully bearing feet's hull; an absent share is one.
    */
   export function support<T>(
-    feet: readonly {
-      limb: T;
-      outline: readonly IAutoMovieVector3[];
-      bearing?: number;
-      flat: number;
-      ankle: IAutoMovieVector3;
-      edge?: readonly IAutoMovieVector3[];
-    }[],
-  ): {
-    feet: { limb: T; points: IAutoMovieVector3[] }[];
-    polygon: IAutoMovieVector3[];
-    hull: IAutoMovieVector3[];
-  } {
+    feet: readonly ISupportFeetItem<T>[],
+  ): ISupportResult<T> {
     const drawn = feet.map(({ limb, outline, flat, ankle, edge }) => ({
       limb,
       points:
@@ -82,7 +74,10 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     const contacts: IAutoMovieVector3[][] = feet.map((foot, i: number) =>
       foot.flat > 0
         ? drawn[i]!.points
-        : shorten(drawn[i]!.points, AutoMovieEnginePhysicalStanceBalance.MARGIN),
+        : shorten(
+            drawn[i]!.points,
+            AutoMovieEnginePhysicalStanceBalance.MARGIN,
+          ),
     );
     // A foot whose bearing share is ramping, leaving the stance or joining
     // it, has its contacts drawn from the fully bearing feet's hull toward
@@ -97,7 +92,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         const share: number = Math.max(0, Math.min(1, feet[i]!.bearing ?? 1));
         if (share >= 1 || full.length === 0) return list;
         return list.map((point: IAutoMovieVector3): IAutoMovieVector3 => {
-          const near: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
+          const near: IAutoMovieVector3 = physicalBalanceOutline.nearest(
             full,
             point,
           );
@@ -135,8 +130,11 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         const d: number = Math.hypot(q.x - p.x, q.z - p.z);
         if (d > span) [a, b, span] = [p, q, d];
       }
-    if (!(span > 2 * margin)) {
-      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(a, b), 0.5);
+    if (span <= 2 * margin) {
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(a, b),
+        0.5,
+      );
       return [middle];
     }
     const unit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -145,7 +143,10 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     );
     return [
       AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(unit, margin)),
-      AutoMovieEngineVector3.subtract(b, AutoMovieEngineVector3.scale(unit, margin)),
+      AutoMovieEngineVector3.subtract(
+        b,
+        AutoMovieEngineVector3.scale(unit, margin),
+      ),
     ];
   }
 
@@ -158,17 +159,18 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     polygon: readonly IAutoMovieVector3[],
     margin: number,
   ): IAutoMovieVector3[] {
-    if (polygon.length < 3 || !(margin > 0))
+    if (polygon.length < 3 || margin <= 0)
       return polygon.map((p) => ({ ...p }));
     const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       polygon.reduce(
-        (sum: IAutoMovieVector3, p: IAutoMovieVector3) => AutoMovieEngineVector3.add(sum, p),
+        (sum: IAutoMovieVector3, p: IAutoMovieVector3) =>
+          AutoMovieEngineVector3.add(sum, p),
         { x: 0, y: 0, z: 0 },
       ),
       1 / polygon.length,
     );
-    const lines: { point: IAutoMovieVector3; direction: IAutoMovieVector3 }[] =
-      polygon.map((a: IAutoMovieVector3, i: number) => {
+    const lines: IShrinkLine[] = polygon.map(
+      (a: IAutoMovieVector3, i: number) => {
         const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
         const direction: IAutoMovieVector3 = {
           x: b.x - a.x,
@@ -184,10 +186,14 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         if ((mean.x - a.x) * normal.x + (mean.z - a.z) * normal.z < 0)
           normal = AutoMovieEngineVector3.scale(normal, -1);
         return {
-          point: AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(normal, margin)),
+          point: AutoMovieEngineVector3.add(
+            a,
+            AutoMovieEngineVector3.scale(normal, margin),
+          ),
           direction,
         };
-      });
+      },
+    );
     const out: IAutoMovieVector3[] = [];
     for (let i: number = 0; i < lines.length; i++) {
       const p: (typeof lines)[number] =
@@ -215,7 +221,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
       (point: IAutoMovieVector3) =>
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysicalBalance.nearest(polygon, point),
+            physicalBalanceOutline.nearest(polygon, point),
             point,
           ),
         ) < 1e-9,
@@ -224,17 +230,18 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
   }
 
   /**
-   * The part of a convex polygon on a half-plane's side, (q - point) . normal >=
-   * 0, as a counter-clockwise hull (Sutherland and Hodgman 1974, one clipping
-   * edge).
+   * The part of a convex polygon on a half-plane's side, (q - point) . normal
+   * >= 0, as a counter-clockwise hull (Sutherland and Hodgman 1974, one
+   * clipping edge).
    */
   export function clip(
     polygon: readonly IAutoMovieVector3[],
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3,
   ): IAutoMovieVector3[] {
-    const side = (q: IAutoMovieVector3): number =>
-      (q.x - point.x) * normal.x + (q.z - point.z) * normal.z;
+    function side(q: IAutoMovieVector3): number {
+      return (q.x - point.x) * normal.x + (q.z - point.z) * normal.z;
+    }
     const kept: IAutoMovieVector3[] = [];
     polygon.forEach((a: IAutoMovieVector3, i: number): void => {
       const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
@@ -254,8 +261,8 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
   }
 
   /**
-   * A convex polygon's area centroid on the floor; its vertices' mean when it has
-   * no area.
+   * A convex polygon's area centroid on the floor; its vertices' mean when it
+   * has no area.
    */
   export function centroid(
     polygon: readonly IAutoMovieVector3[],
@@ -279,6 +286,34 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
       y: floor,
       z: polygon.reduce((sum, p) => sum + p.z, 0) / n,
     };
+  }
+
+  /** One element of the `feet` argument of `support`. */
+  export interface ISupportFeetItem<T> {
+    limb: T;
+    outline: readonly IAutoMovieVector3[];
+    bearing?: number;
+    flat: number;
+    ankle: IAutoMovieVector3;
+    edge?: readonly IAutoMovieVector3[];
+  }
+
+  /** One element of `feet` of the result of `support`. */
+  export interface ISupportResultFeetItem<T> {
+    limb: T;
+    points: IAutoMovieVector3[];
+  }
+
+  /** The result of `support`. */
+  export interface ISupportResult<T> {
+    feet: ISupportResultFeetItem<T>[];
+    polygon: IAutoMovieVector3[];
+    hull: IAutoMovieVector3[];
+  }
+
+  interface IShrinkLine {
+    point: IAutoMovieVector3;
+    direction: IAutoMovieVector3;
   }
 }
 

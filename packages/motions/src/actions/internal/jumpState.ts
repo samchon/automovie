@@ -81,16 +81,14 @@ export function jumpState(
     { ...pose, root: null },
     read(),
   );
-  const leg: (side: AutoMovieHumanSide) => jumpState.ILeg = (
-    side: AutoMovieHumanSide,
-  ): jumpState.ILeg => {
+  function leg(side: AutoMovieHumanSide): jumpState.ILeg {
     const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
     return {
       point: foot.worldPosition,
       rotation: foot.worldRotation,
       bend: bones.get(`${side}LowerLeg`)!.worldPosition,
     };
-  };
+  }
   return {
     pose,
     root: { ...pose.root.translation },

@@ -25,9 +25,7 @@ import { AutoMovieRecoveryMeshSections } from "../AutoMovieRecoveryMeshSections"
  * enter the source-free result. Observer exceptions fail the operation, and
  * cooperative cancellation stops further delivery.
  */
-export function observeRecovery<
-  Format extends AutoMovieRecoveryCurveFormat,
->(
+export function observeRecovery<Format extends AutoMovieRecoveryCurveFormat>(
   input: IAutoMovieRecoveryInput,
   options: IAutoMovieRecoveryObservationOptions<Format>,
 ): IAutoMovieRecoveryResult<
@@ -57,18 +55,19 @@ export function observeRecovery(
     "legacy-contour-v1";
   let cancellationRequested: boolean = false;
   let probe: (() => boolean) | undefined;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     const requested: boolean | undefined = probe?.();
     cancellationRequested = requested === true;
     return cancellationRequested;
-  };
+  }
   try {
     probe = options.cancelled;
 
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before observation"],
       };
 
@@ -91,7 +90,8 @@ export function observeRecovery(
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before publication"],
       };
     const partial: boolean =
@@ -106,7 +106,8 @@ export function observeRecovery(
       );
     return {
       operator,
-      status: partial ? "partial" : "complete",
+      success: true,
+      type: partial ? "partial" : "complete",
       value:
         options.curveFormat === undefined || options.curveFormat === "bezier"
           ? value
@@ -116,7 +117,8 @@ export function observeRecovery(
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested ? "cancelled" : "failed",
+      success: false,
+      type: cancellationRequested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

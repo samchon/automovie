@@ -1,5 +1,5 @@
-import { AutoMovieRecoveryObservation } from "@automovie/recovery";
 import type { IAutoMovieRecoveryScalarWindow } from "@automovie/interface";
+import { AutoMovieRecoveryObservation } from "@automovie/recovery";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -55,7 +55,9 @@ export function observeRecoveryAtlas(
       maxObservationRowsPerChart?: number;
       maxRefinementsPerChart?: number;
     };
-    tessellation: Parameters<typeof AutoMovieRecoveryObservation.observeAtlas>[0]["tessellation"];
+    tessellation: Parameters<
+      typeof AutoMovieRecoveryObservation.observeAtlas
+    >[0]["tessellation"];
   } = JSON.parse(bytes.toString("utf8"));
   if (
     input.schema !== "automovie-recovery-atlas-observation-v1" ||
@@ -147,7 +149,7 @@ export function observeRecoveryAtlas(
       (section: { coordinateMm: number }): number => section.coordinateMm,
     ),
     levelsMm: number[] = [];
-  if (input.stationSpacingMm !== undefined && !(input.stationSpacingMm > 0))
+  if (input.stationSpacingMm !== undefined && input.stationSpacingMm <= 0)
     throw new Error(
       "An explicit positive physical station-coalescing distance is required",
     );
@@ -217,7 +219,7 @@ export function observeRecoveryAtlas(
       if (levelsMm[middle]! <= scalarMm) lo = middle;
       else hi = middle;
     }
-    if (!(levelsMm[lo]! <= scalarMm && scalarMm < levelsMm[lo + 1]!))
+    if (levelsMm[lo]! > scalarMm || scalarMm >= levelsMm[lo + 1]!)
       throw new Error(
         "Private source witness is outside an ordinary open saved slab",
       );
@@ -314,29 +316,30 @@ export function observeRecoveryAtlas(
       memory: process.memoryUsage(),
     }),
   );
-  const result: ReturnType<typeof AutoMovieRecoveryObservation.observeAtlas> = AutoMovieRecoveryObservation.observeAtlas(
-    {
-      verticesMm,
-      triangles,
-      axis: source.policy.axis,
-      exactCoordinateAliases: source.policy.exactCoordinateAliases,
-      levelsMm,
-      intervalOrder,
-      toleranceMm: source.policy.toleranceMm,
-      maxSpans: source.policy.maxSpans,
-      cornerDegrees: source.policy.cornerDegrees,
-      ...input.work,
-      inventoryOnly: input.inventoryOnly,
-      physicalGradientLengthMm: input.physicalGradientLengthMm,
-      scalarWindowMm,
-      priorityFaces: witnessFaces,
-      topologyDomain: `observed-atlas.${inputSha256}`,
-      tessellation: input.tessellation,
-    },
-    (record: object): void => {
-      console.error(JSON.stringify(record));
-    },
-  );
+  const result: ReturnType<typeof AutoMovieRecoveryObservation.observeAtlas> =
+    AutoMovieRecoveryObservation.observeAtlas(
+      {
+        verticesMm,
+        triangles,
+        axis: source.policy.axis,
+        exactCoordinateAliases: source.policy.exactCoordinateAliases,
+        levelsMm,
+        intervalOrder,
+        toleranceMm: source.policy.toleranceMm,
+        maxSpans: source.policy.maxSpans,
+        cornerDegrees: source.policy.cornerDegrees,
+        ...input.work,
+        inventoryOnly: input.inventoryOnly,
+        physicalGradientLengthMm: input.physicalGradientLengthMm,
+        scalarWindowMm,
+        priorityFaces: witnessFaces,
+        topologyDomain: `observed-atlas.${inputSha256}`,
+        tessellation: input.tessellation,
+      },
+      (record: object): void => {
+        console.error(JSON.stringify(record));
+      },
+    );
   const provenance: object = {
     sourceEpoch,
     sourceSpecification: input.source,
@@ -382,14 +385,11 @@ export function observeRecoveryAtlas(
       return { ...chart, joint };
     });
   const witnessPublication: ReturnType<typeof writeRecoveryArtifact> =
-    writeRecoveryArtifact(
-      path.join(output, "private-fit-witnesses.json"),
-      {
-        schema: "automovie-recovery-private-fit-witnesses-v1",
-        provenance,
-        witnesses: privateFitWitnesses,
-      },
-    );
+    writeRecoveryArtifact(path.join(output, "private-fit-witnesses.json"), {
+      schema: "automovie-recovery-private-fit-witnesses-v1",
+      provenance,
+      witnesses: privateFitWitnesses,
+    });
   const publicFile: string = path.join(output, "atlas.json");
   const publication: ReturnType<typeof writeRecoveryArtifact> =
     writeRecoveryArtifact(publicFile, {
@@ -458,17 +458,14 @@ export function observeRecoveryAtlas(
     },
   );
   const ledger: ReturnType<typeof writeRecoveryArtifact> =
-    writeRecoveryArtifact(
-      path.join(output, "private-source-ledger.json"),
-      {
-        schema: "automovie-recovery-private-cell-ledger-v1",
-        provenance,
-        coverage: result.coverage,
-        witnessAccounting,
-        queryAccounting,
-        intervals: result.privateLedger,
-      },
-    );
+    writeRecoveryArtifact(path.join(output, "private-source-ledger.json"), {
+      schema: "automovie-recovery-private-cell-ledger-v1",
+      provenance,
+      coverage: result.coverage,
+      witnessAccounting,
+      queryAccounting,
+      intervals: result.privateLedger,
+    });
   writeRecoveryArtifact(path.join(output, "observation.json"), {
     schema: "automovie-recovery-atlas-observation-result-v1",
     provenance,

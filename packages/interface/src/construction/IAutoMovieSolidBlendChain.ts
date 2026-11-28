@@ -44,8 +44,8 @@ export namespace IAutoMovieSolidBlendChain {
     /**
      * The part's chart direction at each column from the curve's preimage
      * toward its rail, of unit world speed at the preimage
-     * (`AutoMovieEngineSolidRail.IRail.partAcross`): the part continues past its rail
-     * along it.
+     * (`AutoMovieEngineSolidRail.IRail.partAcross`): the part continues past
+     * its rail along it.
      */
     partAcross: [number, number][];
 
@@ -54,8 +54,8 @@ export namespace IAutoMovieSolidBlendChain {
 
     /**
      * The declared chords at each column, mm
-     * (`AutoMovieEngineSolidJoin.IJoin.widths`); the part's null where its rail is
-     * one fixed station.
+     * (`AutoMovieEngineSolidJoin.IJoin.widths`); the part's null where its rail
+     * is one fixed station.
      */
     widths: IBlendWidths;
 
@@ -81,8 +81,8 @@ export namespace IAutoMovieSolidBlendChain {
     host: number[];
 
     /**
-     * Declared part-side chord width in millimetres at each column, or null
-     * for a rail constrained to one fixed station.
+     * Declared part-side chord width in millimetres at each column, or null for
+     * a rail constrained to one fixed station.
      */
     part: (number | null)[];
   };
@@ -103,7 +103,20 @@ export namespace IAutoMovieSolidBlendChain {
    * t*length as its station and scales derivatives exactly as at the boundary
    * rails.
    */
-  export type IStripInner = readonly {
+  export type IStripInner = readonly IStripInnerItem[];
+
+  /**
+   * Published strip chain and its mean paired-rail chord length, or null when
+   * that span or the start-column outward-orientation anchor is unusable.
+   * Successful layers own new coefficient arrays but share the factory LEVEL
+   * frame and STILL derivative frames across layers and other returned strips.
+   * Treat these frame records as immutable; no deep copy or freeze is
+   * provided.
+   */
+  export type IStripResult = IStripResultValue | null;
+
+  /** One element of `IStripInner`. */
+  export interface IStripInnerItem {
     /**
      * Interior dimensionless share of the physical chord span, strictly between
      * 0 and 1 and increasing across the supplied sections; caller owns this
@@ -120,17 +133,10 @@ export namespace IAutoMovieSolidBlendChain {
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
     ][];
-  }[];
+  }
 
-  /**
-   * Published strip chain and its mean paired-rail chord length, or null when
-   * that span or the start-column outward-orientation anchor is unusable.
-   * Successful layers own new coefficient arrays but share the factory LEVEL
-   * frame and STILL derivative frames across layers and other returned strips.
-   * Treat these frame records as immutable; no deep copy or freeze is
-   * provided.
-   */
-  export type IStripResult = {
+  /** The `IStripResult`. */
+  export interface IStripResultValue {
     /**
      * New periodic strip chain with station span [0,length]; shared factory
      * frame objects remain subject to the documented alias-mutation
@@ -144,5 +150,5 @@ export namespace IAutoMovieSolidBlendChain {
      * is unusable.
      */
     length: number;
-  } | null;
+  }
 }

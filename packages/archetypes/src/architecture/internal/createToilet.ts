@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeToilet } from "../AutoMovieArchetypeToilet";
-import type { AutoMovieArchetype } from "../../core/index";
-import { FixtureDraw } from "./FixtureDraw";
-import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
-import { SanitaryConstruction } from "./SanitaryConstruction";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeToilet } from "../AutoMovieArchetypeToilet";
+import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
+import { FixtureDraw } from "./FixtureDraw";
+import { SanitaryConstruction } from "./SanitaryConstruction";
 
 /*
  * A wall-backed toilet with a forward-facing seat and a lowering lid.
@@ -21,7 +21,10 @@ import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
 export function createToilet(
   params: AutoMovieArchetypeToilet.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeToilet.Affordance, AutoMovieArchetypeToilet.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeToilet.Affordance,
+  AutoMovieArchetypeToilet.Dimension
+> {
   return FixtureDraw.installed<
     AutoMovieArchetypeToilet.Affordance,
     AutoMovieArchetypeSanitary.Dimension

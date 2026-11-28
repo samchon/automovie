@@ -38,24 +38,20 @@ export function test_engine_text_layout(): void {
   const font: IAutoMovieFont = AutoMovieIngestFont.decode(
     syntheticTrueTypeFont(),
   );
-  const lay: (
-    text: string,
-    width: number,
-    height: number,
-    extra?: Partial<IAutoMovieLayoutText.IProps>,
-  ) => IAutoMovieLayoutText.IResult = (
+  function lay(
     text: string,
     width: number,
     height: number,
     extra: Partial<IAutoMovieLayoutText.IProps> = {},
-  ): IAutoMovieLayoutText.IResult =>
-    AutoMovieEngineTypography.layoutText({
+  ): IAutoMovieLayoutText.IResult {
+    return AutoMovieEngineTypography.layoutText({
       font,
       text,
       size: 0.1,
       box: { width, height },
       ...extra,
     });
+  }
 
   // 1. Width, kerning and the first baseline.
   const lo: IAutoMovieLayoutText.IResult = lay("LO", 0.13, 0.2);

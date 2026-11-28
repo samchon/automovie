@@ -30,11 +30,9 @@ export function createLift(
   const props: AutoMovieArchetypeEnvironment.ILiftProps =
     structuredClone(input);
   if (props.gap <= 0)
-    throw new Error("Lift gap must be a positive finite number of metres.");
+    throw new Error("Lift gap must be a positive number of metres.");
   if (props.landingDepth <= 0)
-    throw new Error(
-      "Lift landing depth must be a positive finite number of metres.",
-    );
+    throw new Error("Lift landing depth must be a positive number of metres.");
   const windows: Map<string, Interval[]> = prepareSchedule(props);
   const use: IAutoMovieEnvironmentModule = (
     context: IAutoMovieEnvironmentModule.IContext,
@@ -73,9 +71,9 @@ export function createLift(
       ],
     };
   };
-  const transfer = (
+  function transfer(
     crossing: AutoMovieArchetypeEnvironment.ILiftCrossing,
-  ): AutoMovieArchetypeEnvironment.ILiftTransfer => {
+  ): AutoMovieArchetypeEnvironment.ILiftTransfer {
     const { id, stop, direction, start, seconds, lead, landing } = crossing;
     if (!Object.hasOwn(props.stops, stop))
       throw new Error(`Lift ${id} has no stop named ${stop}.`);
@@ -110,7 +108,7 @@ export function createLift(
       seconds,
       ...(landing === undefined ? {} : { landing }),
     };
-  };
+  }
   return Object.assign(use, { transfer });
 }
 
@@ -134,9 +132,8 @@ function prepareSchedule(
   const byStop: Map<string, Interval[]> = new Map();
   for (let i: number = 0; i < keys.length; ++i) {
     const key: AutoMovieArchetypeEnvironment.ILiftKey = keys[i]!;
-    const before:
-      | AutoMovieArchetypeEnvironment.ILiftKey
-      | undefined = keys[i - 1];
+    const before: AutoMovieArchetypeEnvironment.ILiftKey | undefined =
+      keys[i - 1];
     if (!Object.hasOwn(props.stops, key.stop))
       throw new Error(
         `Lift schedule key ${i} names an unknown stop: ${key.stop}.`,
@@ -147,7 +144,7 @@ function prepareSchedule(
       );
     if (before !== undefined && key.seconds <= before.seconds)
       throw new Error(
-        `Lift schedule key ${i} at ${key.stop} needs a finite, strictly increasing second.`,
+        `Lift schedule key ${i} at ${key.stop} needs a strictly increasing second.`,
       );
     if (before === undefined) continue;
     if (

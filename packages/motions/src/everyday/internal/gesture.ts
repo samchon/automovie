@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanGesture,
@@ -23,11 +24,11 @@ import type {
 import { stand } from "../../actions/internal/stand";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
+import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -80,6 +81,14 @@ import { prepareGestureTransport } from "./prepareGestureTransport";
  * cut into another during its retraction, making a gesture unit, and into
  * standing or moving before its stroke or after it; its stroke is never cut,
  * since a cut stroke loses the gesture's meaning.
+ *
+ * Pace and skill. The stroke's instants are the gesture's cues and the anchors
+ * partners and cuts sync to, so no skill term retimes them: the preparation
+ * is the hand's own transport time and the stroke its rhythm's. Pace reaches
+ * every phase through the Effort `time` factor, and skill reaches the spreads
+ * `manner.variation` asks for, scaled by `consistency` or the performer's
+ * skill. At variation 0 every repeat is the same, by the gesture's contract,
+ * so a skill difference there needs an authored variation.
  */
 export namespace gesture {
   /*
@@ -188,23 +197,17 @@ export namespace gesture {
       p,
       rhythm,
     );
-    const target: (seconds: number) => IAutoMovieVector3 | undefined = (
-      seconds: number,
-    ): IAutoMovieVector3 | undefined =>
-      p.target === undefined
+    function target(seconds: number): IAutoMovieVector3 | undefined {
+      return p.target === undefined
         ? undefined
         : context.aim(p.target, context.start + seconds).point;
-    const input: (
+    }
+    function input(
       base: IAutoMovieMotionHumanPosture,
       seconds: number,
       side: AutoMovieHumanSide,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ) => gestureStroke.IInput = (
-      base: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      side: AutoMovieHumanSide,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ): gestureStroke.IInput => {
+    ): gestureStroke.IInput {
       const point: IAutoMovieVector3 | undefined = target(seconds);
       return {
         body,
@@ -232,7 +235,7 @@ export namespace gesture {
                 ),
             }),
       };
-    };
+    }
     // This repeat's variation, and the arrival its place offset is read
     // from: set once the named place's transport is known, so the places are
     // as named until then.
@@ -254,15 +257,14 @@ export namespace gesture {
           s: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
         ): boolean => s.part.endsWith("Foot") && s.kind !== "seat",
       );
-    const under: (seconds: number) => IAutoMovieMotionHumanActionPlan = (
-      seconds: number,
-    ): IAutoMovieMotionHumanActionPlan =>
-      context.carrier === undefined && standing
+    function under(seconds: number): IAutoMovieMotionHumanActionPlan {
+      return context.carrier === undefined && standing
         ? stand.plan(
             { ...context, params: { hold: seconds } },
             sides.length === 1 ? sides[0]! : "right",
           )
         : AutoMovieMotionHumanBase.under(context, seconds);
+    }
     const probe: IAutoMovieMotionHumanActionPlan = under(1);
     const at0: IAutoMovieMotionHumanPosture = probe.posture(0);
     // The bend of the trunk the gesture is entered on, read once: the places
@@ -325,16 +327,16 @@ export namespace gesture {
     // The farthest a hand travels from the entry to its stroke's start.
     const measure: ReturnType<typeof prepareGestureTransport> =
       prepareGestureTransport(body, context.entry.pose, sides);
-    const span: () => number = (): number =>
-      measure(
+    function span(): number {
+      return measure(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanGestureStroke.IHand =>
           gestureStroke.hand(p.kind, side, 0, cycles, input(at0, 0, side)),
       );
+    }
 
     // The Effort's tempo, slowed by the action's own time scale where it is
     // replanned to take the time its motion needs (`motionManner`).
-    const T: number =
-      mods.tempo * motionManner(context, undefined).tempo;
+    const T: number = mods.tempo * motionManner(context, undefined).tempo;
     const named: number = span();
     if (source !== undefined && named > 0)
       travel = {
@@ -356,25 +358,25 @@ export namespace gesture {
     // audit's travel bound (`gestureHands.reaching`), from the entry to the
     // stroke's start and from its end to rest.
     const tempo: number = context.tempo ?? 1;
-    const arcs: (u: number, from: typeof begin) => number = (
-      u: number,
-      from: typeof begin,
-    ): number =>
-      tempo *
-      Math.max(
-        0,
-        ...sides.map((side: AutoMovieHumanSide): number =>
-          gestureHands.reaching(
-            body,
-            at0,
-            side,
-            from[side]!,
-            hands[side]!,
-            gestureStroke.hand(p.kind, side, u, cycles, input(at0, 0, side)),
-            p.kind === "wave" ? WAVE_TRANSPORT_SPEED : undefined,
+    function arcs(u: number, from: typeof begin): number {
+      return (
+        tempo *
+        Math.max(
+          0,
+          ...sides.map((side: AutoMovieHumanSide): number =>
+            gestureHands.reaching(
+              body,
+              at0,
+              side,
+              from[side]!,
+              hands[side]!,
+              gestureStroke.hand(p.kind, side, u, cycles, input(at0, 0, side)),
+              p.kind === "wave" ? WAVE_TRANSPORT_SPEED : undefined,
+            ),
           ),
-        ),
+        )
       );
+    }
     // A bow comes up slower than it goes down (Kawabata et al. 2009).
     const back: number = p.kind === "bow" ? (timed * BOW_DOWN) / BOW_UP : timed;
     const retract: number = Math.max(back, arcs(1, rest));
@@ -393,7 +395,7 @@ export namespace gesture {
       { name: "strokeEnd", share: strokeEnd / duration },
       { name: "retract", share: retractAt / duration },
     ];
-    const window: HumanPhysics.Window = HumanPhysics.prepare(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       p,
       p.kind === "bow" ? { balance: { by: "hips" } } : {},
       context.start,

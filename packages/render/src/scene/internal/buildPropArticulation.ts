@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderBuildPropArticulationProps } from "../IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "../IAutoMovieRenderBuiltPropArticulation";
 import type { IAutoMovieRenderModelObject } from "../IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderBuildPropArticulationProps } from "../IAutoMovieRenderBuildPropArticulationProps";
 import { applyTransform } from "./applyTransform";
 
 /*
@@ -54,11 +54,9 @@ import { applyTransform } from "./applyTransform";
  * channels a clip carries move here, exactly as applyObjectMotions
  * states for every other object it drives.
  */
-export const buildPropArticulation: (
+export function buildPropArticulation(
   props: IAutoMovieRenderBuildPropArticulationProps,
-) => IAutoMovieRenderBuiltPropArticulation = (
-  props: IAutoMovieRenderBuildPropArticulationProps,
-): IAutoMovieRenderBuiltPropArticulation => {
+): IAutoMovieRenderBuiltPropArticulation {
   const registry: Map<string, IAutoMoviePropSpec> = new Map<
     string,
     IAutoMoviePropSpec
@@ -79,9 +77,8 @@ export const buildPropArticulation: (
     const articulation: IAutoMoviePropArticulation = spec.articulation;
     const group: THREE.Object3D<THREE.Object3DEventMap> | undefined =
       props.nodeObjects.get(placement.id);
-    const built: IAutoMovieRenderModelObject | undefined = props.modelObjects.get(
-      placement.id,
-    );
+    const built: IAutoMovieRenderModelObject | undefined =
+      props.modelObjects.get(placement.id);
     if (group === undefined || built === undefined)
       throw new Error(
         `prop "${placement.model}" is placed at scene node "${placement.id}", which the host built no object for`,
@@ -95,7 +92,10 @@ export const buildPropArticulation: (
     >();
     for (const joint of articulation.nodes) {
       const object: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
-      object.name = AutoMovieEngineResolve.placementChildNode(placement.id, joint.id);
+      object.name = AutoMovieEngineResolve.placementChildNode(
+        placement.id,
+        joint.id,
+      );
       applyTransform(object, joint.transform);
       local.set(joint.id, object);
       joints.set(object.name, object);
@@ -153,7 +153,7 @@ export const buildPropArticulation: (
       }
     },
   };
-};
+}
 
 /*
  * One prop joint's rest placement, restored before every frame.

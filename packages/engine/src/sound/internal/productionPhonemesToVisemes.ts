@@ -66,10 +66,7 @@ const LONGEST: number = Math.max(
  * Split one chunk's IPA string into table symbols, longest match first; refuse
  * a symbol outside the table.
  */
-const tokenize: (phonemes: string, chunk: number) => string[] = (
-  phonemes: string,
-  chunk: number,
-): string[] => {
+function tokenize(phonemes: string, chunk: number): string[] {
   const points: string[] = Array.from(phonemes.normalize("NFC"));
   const output: string[] = [];
   for (let at: number = 0; at < points.length; ) {
@@ -101,4 +98,4 @@ const tokenize: (phonemes: string, chunk: number) => string[] = (
     at += matched;
   }
   return output;
-};
+}

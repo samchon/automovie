@@ -11,11 +11,10 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { samplePoseVelocity } from "../../motion/internal/samplePoseVelocity";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import { physicalPrincipalAxes } from "../../physics/internal/physicalPrincipalAxes";
 import { resolveAutoMovieCenterOfMass } from "./resolveAutoMovieCenterOfMass";
-
 
 /*
  * Companion types and readings of resolveAutoMovieMomentum: the
@@ -49,7 +48,7 @@ export namespace resolveAutoMovieMomentum {
     linear: IAutoMovieVector3;
 
     /*
-     * Angular momentum about `centre`, kg m짼/s.
+     * Angular momentum about `centre`, kg m²/s.
      */
     angular: IAutoMovieVector3;
   }
@@ -192,15 +191,11 @@ export namespace resolveAutoMovieMomentum {
     const tensor: AutoMovieEnginePhysicalInertiaTensor.IPrepared =
       AutoMovieEnginePhysicalInertiaTensor.prepare();
     let active: boolean = false;
-    const read: (
+    function read(
       i: number,
       from: IAutoMovieQuaternion,
       to: IAutoMovieQuaternion,
-    ) => IRotationInterval = (
-      i: number,
-      from: IAutoMovieQuaternion,
-      to: IAutoMovieQuaternion,
-    ): IRotationInterval => {
+    ): IRotationInterval {
       const fx: number = from.x;
       const fy: number = from.y;
       const fz: number = from.z;
@@ -244,10 +239,17 @@ export namespace resolveAutoMovieMomentum {
       after.y = ty;
       after.z = tz;
       after.w = tw;
-      const turn: IAutoMovieVector3 = AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-        AutoMovieEngineQuaternion.multiply(after, AutoMovieEngineQuaternion.inverse(before)),
+      const turn: IAutoMovieVector3 = samplePoseVelocity.rotationVector(
+        AutoMovieEngineQuaternion.multiply(
+          after,
+          AutoMovieEngineQuaternion.inverse(before),
+        ),
       );
-      const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(before, after, 0.5);
+      const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        before,
+        after,
+        0.5,
+      );
 
       // Both computations consume this exact captured key. An existing row
       // stays ineligible for reuse until both numeric results are complete.
@@ -264,7 +266,7 @@ export namespace resolveAutoMovieMomentum {
       interval.ready = true;
       intervals[i] = interval;
       return interval;
-    };
+    }
     return (
       model: IAutoMovieResolveCenterOfMass.IModel,
       before: IPosed,
@@ -289,7 +291,7 @@ export namespace resolveAutoMovieMomentum {
    * theorem (`AutoMovieEnginePhysicalInertiaTensor`).
    * Parameter model: The body's mass model.
    * Parameter bones: The posed bones.
-   * Returns: The symmetric tensor, kg m짼.
+   * Returns: The symmetric tensor, kg m².
    * When a segment's bone is not posed.
    */
   export function inertia(
@@ -297,7 +299,10 @@ export namespace resolveAutoMovieMomentum {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): number[][] {
     const posed: IPosed = pose(model, bones);
-    return AutoMovieEnginePhysicalInertiaTensor.compute(posed.parts, posed.centre);
+    return AutoMovieEnginePhysicalInertiaTensor.compute(
+      posed.parts,
+      posed.centre,
+    );
   }
 
   /*
@@ -325,9 +330,9 @@ export namespace resolveAutoMovieMomentum {
     tensor: readonly (readonly number[])[],
     v: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const row: (r: readonly number[]) => number = (
-      r: readonly number[],
-    ): number => r[0]! * v.x + r[1]! * v.y + r[2]! * v.z;
+    function row(r: readonly number[]): number {
+      return r[0]! * v.x + r[1]! * v.y + r[2]! * v.z;
+    }
     return { x: row(tensor[0]!), y: row(tensor[1]!), z: row(tensor[2]!) };
   }
 
@@ -361,19 +366,19 @@ export namespace resolveAutoMovieMomentum {
  * Airborne rotation, the response to an impulse and a pair's balance read the
  * momenta and the composite tensor about the centre of mass (#3422). Units are
  * kilograms, metres and seconds: linear momentum in kg m/s, angular momentum in
- * kg m짼/s, in the frame the bones are given in (the world, or a root's own
+ * kg m²/s, in the frame the bones are given in (the world, or a root's own
  * frame when a caller passes root-frame bones).
  *
  * Each segment's velocity is the chord of its centre over the interval and its
- * angular velocity the rotation vector of its relative turn `Q1 Q0?뼘?, taken on
+ * angular velocity the rotation vector of its relative turn `Q1 Q0⁻¹`, taken on
  * the shorter arc (`AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector`), over the interval:
  * both are central differences about the middle, with second-order error in
  * `seconds` for sufficiently smooth segment trajectories. Each segment's
  * position and principal frame are read at the middle (the mean of its centres
  * and the half-way slerp of its frames), and the angular momentum about the
- * middle's centre of mass is `誇 m (c - C) 횞 v + R diag(I) R巢 ?`, the segments'
- * orbital and spin momenta. A rigid turn of the whole body by `罐` over the
- * interval introduces an `O(罐짼)` orbital error through the mean positions and
+ * middle's centre of mass is `Σ m (c - C) × v + R diag(I) Rᵀ ω`, the segments'
+ * orbital and spin momenta. A rigid turn of the whole body by `θ` over the
+ * interval introduces an `O(θ²)` orbital error through the mean positions and
  * velocity chords. The logarithmic spin rate has no such universal scalar bias,
  * and the complete relative momentum error depends on the mass distribution and
  * motion; this stencil does not certify a relative error budget for a chosen
@@ -392,7 +397,7 @@ function resolveMomentumRun(
   after: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   seconds: number,
 ): IAutoMovieBodyMomentum {
-  if (!(seconds > 0))
+  if (seconds <= 0)
     throw new Error(`The momentum needs a positive interval, got ${seconds}`);
   return resolveAutoMovieMomentum.between(
     model,
@@ -418,7 +423,10 @@ function posePart(
     mass: segment.mass,
     centerOfMass: resolveAutoMovieCenterOfMass.point(segment, bone),
     inertia: segment.inertia,
-    inertiaRotation: AutoMovieEngineQuaternion.multiply(bone.worldRotation, segment.axes),
+    inertiaRotation: AutoMovieEngineQuaternion.multiply(
+      bone.worldRotation,
+      segment.axes,
+    ),
   };
 }
 
@@ -439,10 +447,13 @@ function reduceBetween(
   ) => IRotationInterval,
   tensor?: AutoMovieEnginePhysicalInertiaTensor.IPrepared,
 ): IAutoMovieBodyMomentum {
-  if (!(seconds > 0))
+  if (seconds <= 0)
     throw new Error(`The momentum needs a positive interval, got ${seconds}`);
   const reciprocal: number = 1 / seconds;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(before.centre, after.centre);
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    before.centre,
+    after.centre,
+  );
   centre.x *= 0.5;
   centre.y *= 0.5;
   centre.z *= 0.5;
@@ -476,7 +487,7 @@ function reduceBetween(
     );
     const w: IAutoMovieVector3 =
       rotation === undefined
-        ? AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+        ? samplePoseVelocity.rotationVector(
             AutoMovieEngineQuaternion.multiply(
               p1.inertiaRotation,
               AutoMovieEngineQuaternion.inverse(p0.inertiaRotation),
@@ -493,7 +504,11 @@ function reduceBetween(
     w.z *= reciprocal;
     const middle: IAutoMovieQuaternion =
       rotation?.middle ??
-      AutoMovieEngineQuaternion.slerp(p0.inertiaRotation, p1.inertiaRotation, 0.5);
+      AutoMovieEngineQuaternion.slerp(
+        p0.inertiaRotation,
+        p1.inertiaRotation,
+        0.5,
+      );
     const spin: IAutoMovieVector3 =
       tensor === undefined
         ? AutoMovieEnginePhysicalInertiaTensor.spin(p0, middle, w)

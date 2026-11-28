@@ -19,18 +19,8 @@ export function decodePpmImage(
   bytes: Uint8Array,
   options: IAutoMoviePpmImageDecodeOptions,
 ): IAutoMovieRgb8Image {
-  if (
-    !(bytes instanceof Uint8Array) ||
-    !options ||
-    !Number.isSafeInteger(options.maxPixels) ||
-    options.maxPixels <= 0 ||
-    !Number.isSafeInteger(options.maxHeaderBytes) ||
-    options.maxHeaderBytes <= 0 ||
-    !["srgb", "bt709", "linear"].includes(options.transfer)
-  )
-    throw new Error(
-      "PPM decoding requires bytes, explicit transfer and positive integer budgets",
-    );
+  if (options.maxPixels <= 0 || options.maxHeaderBytes <= 0)
+    throw new Error("PPM decoding requires positive pixel and header budgets");
   function whitespace(byte: number): boolean {
     return byte === 32 || (byte >= 9 && byte <= 13);
   }

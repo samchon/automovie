@@ -1,5 +1,5 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeToothbrush } from "../AutoMovieArchetypeToothbrush";
-import { type AutoMovieArchetype } from "../../core/index";
 import { GroomingPropDraw } from "./GroomingPropDraw";
 
 /*
@@ -18,16 +18,20 @@ export function createToothbrush(
     "id" | "length" | "width" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeToothbrush.Affordance, AutoMovieArchetypeToothbrush.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeToothbrush.Affordance,
+  AutoMovieArchetypeToothbrush.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>> =
-    GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>(
-      "toothbrush",
-      params,
-      seed,
-    );
+  }: ReturnType<
+    typeof GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>
+  > = GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>(
+    "toothbrush",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const width: number = d.width!;
 

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -58,15 +61,14 @@ export namespace HumanCarriedHand {
       at === undefined
         ? AutoMovieEngineQuaternion.identity()
         : AutoMovieEngineQuaternion.inverse(at.worldRotation);
-    const local: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-      p: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      at === undefined
+    function local(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return at === undefined
         ? p
         : AutoMovieEngineQuaternion.rotateVector(
             inverse,
             AutoMovieEngineVector3.subtract(p, at.worldPosition),
           );
+    }
     const base: IAutoMovieMotionHumanActionPlan =
       AutoMovieMotionHumanBase.under(context, plan.duration);
     return {
@@ -117,7 +119,10 @@ export namespace HumanCarriedHand {
                             ? {}
                             : {
                                 rotation: AutoMovieEngineQuaternion.normalize(
-                                  AutoMovieEngineQuaternion.multiply(inverse, goal.rotation),
+                                  AutoMovieEngineQuaternion.multiply(
+                                    inverse,
+                                    goal.rotation,
+                                  ),
                                 ),
                               }),
                           on: frame,

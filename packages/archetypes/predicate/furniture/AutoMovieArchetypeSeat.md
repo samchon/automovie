@@ -103,3 +103,4 @@ Bench and sofa default to two and admit whole counts from one to four. Other kin
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Publishes each kind's measured or provisional choices with the owner units. Reproducible draws and fixed parameter admission use the same table.
+

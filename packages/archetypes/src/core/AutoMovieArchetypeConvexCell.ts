@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   IAutoMovieMeshGeometry,
   IAutoMovieQuaternion,
@@ -32,22 +35,23 @@ export namespace AutoMovieArchetypeConvexCell {
   /**
    * Admit one real convex cell and derive all its consumers' local data once.
    *
-   * @param input Finite local corners in metres, spanning positive volume.
+   * @param input Local corners in metres, spanning positive volume.
    * @returns Independently owned points, visible mesh and local mass data.
-   * @throws {Error} For insufficient/nonfinite points, zero volume or
-   *   unrepresentable local mass data.
+   * @throws {Error} For insufficient points, zero volume or unrepresentable
+   *   local mass data.
    */
   export function of(input: readonly IAutoMovieVector3[]): ICell {
     if (input.length < 4)
-      throw new Error("A convex cell needs at least four finite corners");
+      throw new Error("A convex cell needs at least four corners");
     const points: IAutoMovieVector3[] = input.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 => {
         return { ...point };
       },
     );
-    const mass: ReturnType<typeof AutoMovieEnginePhysics.hullMass> = AutoMovieEnginePhysics.hullMass(points);
+    const mass: ReturnType<typeof AutoMovieEnginePhysics.hullMass> =
+      AutoMovieEnginePhysics.hullMass(points);
     if (
-      !(mass.volume > 0) ||
+      mass.volume <= 0 ||
       ![mass.inertia.x, mass.inertia.y, mass.inertia.z].every(
         (value: number): boolean => value > 0,
       )
@@ -57,7 +61,10 @@ export namespace AutoMovieArchetypeConvexCell {
       );
     return {
       points,
-      geometry: { type: "mesh", mesh: AutoMovieEngineGeometry.buildConvexHull(points) },
+      geometry: {
+        type: "mesh",
+        mesh: AutoMovieEngineGeometry.buildConvexHull(points),
+      },
       volume: mass.volume,
       centroid: mass.centerOfMass,
       unit: mass.inertia,

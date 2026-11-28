@@ -1,9 +1,7 @@
 import { AutoMovieMotionHumanSupport } from "@automovie/motions";
-import {
-  prepareSupportLiftCourse
-} from "../../../../../packages/motions/src/actions/internal/prepareSupportLiftCourse";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareSupportLiftCourse } from "../../../../../packages/motions/src/actions/internal/prepareSupportLiftCourse";
 import { nclose } from "../../internal/nclose";
 
 namespace part_prepare_support_lift_course {
@@ -33,16 +31,17 @@ namespace part_prepare_support_lift_course {
    */
   export function verify(): void {
     const fitted: number[] = [];
-    const exact: (s: number) => number = (s: number): number => {
+    function exact(s: number): number {
       fitted.push(s);
       return BUMP * Math.sin(2 * Math.PI * s) ** 2;
-    };
+    }
     const course: prepareSupportLiftCourse.ICourse = prepareSupportLiftCourse(
       1 / 64,
       exact,
     );
-    const lift: (s: number) => number = (s: number): number =>
-      BUMP * Math.sin(2 * Math.PI * s) ** 2;
+    function lift(s: number): number {
+      return BUMP * Math.sin(2 * Math.PI * s) ** 2;
+    }
     TestValidator.predicate(
       "the bump at the quarter",
       Math.abs(course.read(0.25) - BUMP) <= TOLERANCE,
@@ -72,8 +71,8 @@ namespace part_scramble {
    * Scenarios:
    *
    * 1. The row's family is `support`.
-   * 2. The right knee remains just inside the same ledge edge during all
-   *    three bearing stances. Both palms keep their original inset.
+   * 2. The right knee remains just inside the same ledge edge during all three
+   *    bearing stances. Both palms keep their original inset.
    * 3. The knee and foot bear while the hands release before the final rise.
    * 4. The last second still ends in the standing stance on both feet.
    */

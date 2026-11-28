@@ -50,7 +50,7 @@ export namespace rotationVectorJacobian {
     if (theta === 0) return { x: rate.x, y: rate.y, z: rate.z };
     if (parallel(r, rate) && (theta < 2 * Math.PI || commuting(r, rate)))
       return { x: rate.x, y: rate.y, z: rate.z };
-    if (!(theta < 2 * Math.PI)) return null;
+    if (theta >= 2 * Math.PI) return null;
     const square: number = theta * theta;
     const half: number = theta / 2;
     let c: number = (1 - half / Math.tan(half)) / square;
@@ -89,10 +89,8 @@ export namespace rotationVectorJacobian {
   function commuting(r: IAutoMovieVector3, v: IAutoMovieVector3): boolean {
     try {
       return (
-        determinantMatrix3([r.y, r.z, 0, v.y, v.z, 0, 0, 0, 1]) ===
-          0 &&
-        determinantMatrix3([r.z, r.x, 0, v.z, v.x, 0, 0, 0, 1]) ===
-          0 &&
+        determinantMatrix3([r.y, r.z, 0, v.y, v.z, 0, 0, 0, 1]) === 0 &&
+        determinantMatrix3([r.z, r.x, 0, v.z, v.x, 0, 0, 0, 1]) === 0 &&
         determinantMatrix3([r.x, r.y, 0, v.x, v.y, 0, 0, 0, 1]) === 0
       );
     } catch {

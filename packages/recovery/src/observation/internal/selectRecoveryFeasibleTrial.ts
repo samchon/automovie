@@ -30,8 +30,8 @@ export function selectRecoveryFeasibleTrial<State>(
   if (
     remaining < 1 ||
     baseline.length < 1 ||
-    !(baselineSlope < 0) ||
-    (arc !== null && arc.step !== null && !(mixedSlope < 0))
+    baselineSlope >= 0 ||
+    (arc !== null && arc.step !== null && mixedSlope >= 0)
   )
     throw new Error(
       "camera-feasible: bounded actual comparison and descent slopes required",
@@ -42,19 +42,13 @@ export function selectRecoveryFeasibleTrial<State>(
   let used: number = 0,
     qualified: number = 0;
   const best: IAutoMovieRecoveryFeasibleCandidate<State>[] = [];
-  const evaluate: (
+  function evaluate(
     step: readonly number[],
     amount: number,
     correction: readonly number[] | null,
     slope: number,
     path: "baseline" | "nominal" | "numerical" | "corrected" | "half",
-  ) => IAutoMovieRecoveryFeasibleCandidate<State> = (
-    step: readonly number[],
-    amount: number,
-    correction: readonly number[] | null,
-    slope: number,
-    path: "baseline" | "nominal" | "numerical" | "corrected" | "half",
-  ): IAutoMovieRecoveryFeasibleCandidate<State> => {
+  ): IAutoMovieRecoveryFeasibleCandidate<State> {
     if (used >= remaining)
       throw new Error("camera-feasible: actual comparison horizon exceeded");
     checkpoint();
@@ -82,6 +76,7 @@ export function selectRecoveryFeasibleTrial<State>(
       qualified++;
       if (best.length === 0 || trialCost! < best[0]!.cost!) best[0] = candidate;
     } else if (trialCost === null || trialCost === Infinity) {
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       trials.infeasible++;
       trials.lastFailure = "actual-qualification";
     } else if (trialCost >= cost) {
@@ -92,7 +87,7 @@ export function selectRecoveryFeasibleTrial<State>(
       trials.lastFailure = "armijo";
     }
     return candidate;
-  };
+  }
   evaluate(baseline, 1, null, baselineSlope, "baseline");
   if (used < remaining && arc !== null && arc.step !== null) {
     const mixed: IAutoMovieRecoveryFeasibleCandidate<State> = evaluate(

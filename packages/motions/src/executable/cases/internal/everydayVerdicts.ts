@@ -1,6 +1,17 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
@@ -24,7 +35,7 @@ export namespace everydayVerdicts {
    * slip.
    */
   export function slip(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
   ): ISlipResult {
@@ -61,7 +72,7 @@ export namespace everydayVerdicts {
    * height.
    */
   export function grounded(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
   ): IGroundedResult {
@@ -95,14 +106,15 @@ export namespace everydayVerdicts {
    * Returns: Metres per 1/24 s.
    */
   export function travel(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     bone: AutoMovieHumanoidBone,
     from: number,
     to: number,
   ): number {
-    const at = (t: number): IAutoMovieVector3 =>
-      performance.bones(subject, t).get(bone)!.worldPosition;
+    function at(t: number): IAutoMovieVector3 {
+      return performance.bones(subject, t).get(bone)!.worldPosition;
+    }
     let worst: number = 0;
     for (let t: number = from; t + 1 / 24 <= to + 1e-9; t += 1 / 24) {
       const a: IAutoMovieVector3 = at(t);
@@ -120,7 +132,7 @@ export namespace everydayVerdicts {
    * Returns: Degrees; zero when every joint stays inside its range.
    */
   export function overshoot(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
   ): number {
     let worst: number = 0;
@@ -129,7 +141,10 @@ export namespace everydayVerdicts {
         .joints as IAutoMovieJointPose[])
         worst = Math.max(
           worst,
-          AutoMovieEngineKinematics.jointRomOvershoot(joint, AutoMovieEngineDefaultHumanoidRom[joint.bone] ?? null),
+          AutoMovieEngineKinematics.jointRomOvershoot(
+            joint,
+            AutoMovieEngineDefaultHumanoidRom[joint.bone] ?? null,
+          ),
         );
     return worst;
   }
@@ -147,15 +162,22 @@ export namespace everydayVerdicts {
    * Returns: Metres.
    */
   export function stability(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     seconds: number,
   ): number {
     const model: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
-    const com = (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, performance.bones(subject, t));
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+        body.skeleton,
+        body.profile,
+      );
+    function com(t: number): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+        model,
+        performance.bones(subject, t),
+      );
+    }
     const h: number = 1 / 240;
     const a: IAutoMovieVector3 = com(seconds - h);
     const b: IAutoMovieVector3 = com(seconds + h);
@@ -164,11 +186,14 @@ export namespace everydayVerdicts {
       y: (b.y - a.y) / (2 * h),
       z: (b.z - a.z) / (2 * h),
     };
-    const xcom: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
-      com(seconds),
-      velocity,
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
-    );
+    const xcom: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
+        com(seconds),
+        velocity,
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
+      );
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
       xcom,
       HumanFoot.base(body, performance.bones(subject, seconds)),
@@ -189,8 +214,11 @@ export namespace everydayVerdicts {
     limit: number,
     unit: WithinUnit,
   ): IMotionCaptureCase.IVerdict {
-    const show = (v: number): string =>
-      unit === "mm" ? `${(v * 1000).toFixed(1)} mm` : `${v.toFixed(2)} deg`;
+    function show(v: number): string {
+      return unit === "mm"
+        ? `${(v * 1000).toFixed(1)} mm`
+        : `${v.toFixed(2)} deg`;
+    }
     return {
       name,
       passed: value <= limit,
@@ -207,7 +235,7 @@ export namespace everydayVerdicts {
    * Returns: The verdicts.
    */
   export function standard(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
   ): IMotionCaptureCase.IVerdict[] {
@@ -275,7 +303,7 @@ interface IPlant {
  * Every foot plant window of a person's performance.
  */
 function plants(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   subject: string,
 ): IPlant[] {
   const out: IPlant[] = [];

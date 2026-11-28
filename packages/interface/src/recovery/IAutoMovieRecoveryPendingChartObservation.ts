@@ -12,7 +12,7 @@ export type IAutoMovieRecoveryPendingChartObservation = {
    * Prepared or fitted chart record whose source correspondence and coefficient
    * authority remain separately qualified.
    */
-  chart: Parameters<IAutoMovieRecoveryChartBatch.Operation>[0]["charts"][number];
+  chart: IAutoMovieRecoveryChartBatch.IInput["charts"][number];
 
   /**
    * Ordinal of the adjacent saved-plane interval in the complete observation

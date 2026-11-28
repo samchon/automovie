@@ -1,13 +1,5 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 
-/*
- * Draw samples at most 1,201 times across 64 selected paths. A remount can
- * split a path into many segments without increasing that total.
- */
-const MAXIMUM_TIMES: number = 1_201;
-const MAXIMUM_PATHS: number = 64;
-const MAXIMUM_SAMPLES: number = MAXIMUM_TIMES * MAXIMUM_PATHS;
-
 /* Admit only complete source-backed numeric traces from a stored still row. */
 export function readCaptureMotionTrails(
   value: unknown,
@@ -31,7 +23,9 @@ export function readCaptureMotionTrails(
       trail.times.length > MAXIMUM_TIMES ||
       !Array.isArray(trail.positions) ||
       trail.positions.length !== trail.times.length * 3 ||
-      !trail.positions.every(Number.isFinite)
+      !trail.positions.every(
+        (value: unknown): boolean => typeof value === "number",
+      )
     )
       return false;
     const count: number =
@@ -54,7 +48,6 @@ export function readCaptureMotionTrails(
       const sample = fieldsOf(motion.samples[i]);
       if (
         typeof seconds !== "number" ||
-        !Number.isFinite(seconds) ||
         seconds < previous ||
         sample === undefined ||
         !isTime(sample.time) ||
@@ -68,6 +61,14 @@ export function readCaptureMotionTrails(
   return true;
 }
 
+/*
+ * Draw samples at most 1,201 times across 64 selected paths. A remount can
+ * split a path into many segments without increasing that total.
+ */
+const MAXIMUM_TIMES: number = 1_201;
+const MAXIMUM_PATHS: number = 64;
+const MAXIMUM_SAMPLES: number = MAXIMUM_TIMES * MAXIMUM_PATHS;
+
 type IFields = Readonly<Record<string, unknown>>;
 
 function fieldsOf(value: unknown): IFields | undefined {
@@ -80,9 +81,9 @@ function isPoint(value: unknown): boolean {
   const point = fieldsOf(value);
   return (
     point !== undefined &&
-    Number.isFinite(point.x) &&
-    Number.isFinite(point.y) &&
-    Number.isFinite(point.z)
+    typeof point.x === "number" &&
+    typeof point.y === "number" &&
+    typeof point.z === "number"
   );
 }
 
@@ -97,10 +98,8 @@ function isRoute(value: unknown): boolean {
     route.points.length <= MAXIMUM_TIMES &&
     route.points.every(isPoint) &&
     typeof route.requestedSpeed === "number" &&
-    Number.isFinite(route.requestedSpeed) &&
     route.requestedSpeed > 0 &&
     typeof route.effectiveSpeed === "number" &&
-    Number.isFinite(route.effectiveSpeed) &&
     route.effectiveSpeed > 0
   );
 }
@@ -109,8 +108,8 @@ function isBaseline(value: unknown): boolean {
   const frame = fieldsOf(value);
   return (
     frame !== undefined &&
-    Number.isFinite(frame.time) &&
-    Number.isFinite(frame.yawDeg) &&
+    typeof frame.time === "number" &&
+    typeof frame.yawDeg === "number" &&
     isPoint(frame.position) &&
     isPoint(frame.tangent)
   );
@@ -133,13 +132,12 @@ function isSupport(value: unknown): boolean {
   const support = fieldsOf(value);
   if (support === undefined) return false;
   return (
-    support.status === "unavailable" ||
-    (support.status === "observed" &&
+    support.success === false ||
+    (support.success === true &&
       typeof support.path === "string" &&
       isPoint(support.local) &&
-      Number.isFinite(support.gap) &&
+      typeof support.gap === "number" &&
       typeof support.slip === "number" &&
-      Number.isFinite(support.slip) &&
       support.slip >= 0)
   );
 }

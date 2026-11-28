@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createStageCasing as createStageCasingImplementation } from "./internal/createStageCasing";
 
 /** Public operations for Auto Movie Archetype Stage Casing. */
@@ -6,18 +6,20 @@ export namespace AutoMovieArchetypeStageCasing {
   /**
    * An inert spent rifle casing for the screen.
    *
-   * The case stands along `+Y` from its rim at the origin to its open mouth. The
-   * `grip` is a precision pinch across the body and the `mouth` the open end,
-   * facing `+Y`. It is brass-coloured exterior geometry with no primer, powder or
-   * projectile.
+   * The case stands along `+Y` from its rim at the origin to its open mouth.
+   * The `grip` is a precision pinch across the body and the `mouth` the open
+   * end, facing `+Y`. It is brass-coloured exterior geometry with no primer,
+   * powder or projectile.
    *
    * @param params The optional scene id.
    * @returns The inert casing and its contact frames, metres.
    */
-  export function create(params?: AutoMovieArchetypeStageCasing.IParams): AutoMovieArchetype<
-  AutoMovieArchetypeStageCasing.Affordance,
-  AutoMovieArchetypeStageCasing.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageCasing.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageCasing.Affordance,
+    AutoMovieArchetypeStageCasing.Dimension
+  > {
     return createStageCasingImplementation(params);
   }
 
@@ -52,4 +54,5 @@ export namespace AutoMovieArchetypeStageCasing {
 
     /** The empty case's mass, estimated. */
     mass: number;
-  }}
+  }
+}

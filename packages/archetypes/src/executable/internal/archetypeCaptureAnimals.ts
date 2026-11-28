@@ -1,6 +1,8 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody, AutoMovieArchetypeQuadrupedSkeleton, AutoMovieArchetypeHorse } from "../../animals";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineHarness } from "../../animals/equine/EquineHarness";
 import { EquineSaddle } from "../../animals/equine/EquineSaddle";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
@@ -14,10 +16,8 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 export function archetypeCaptureAnimals(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create(
-    { tack: "both" },
-    12,
-  );
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create({ tack: "both" }, 12);
   const bones: Set<string> = new Set(
     AutoMovieArchetypeQuadrupedSkeleton.of(horse).bones.map(
       (
@@ -42,12 +42,10 @@ export function archetypeCaptureAnimals(): Readonly<
    * An authored test angle isolates each axial control without changing the
    * rest input.
    */
-  const turn: (
+  function turn(
     bone: AutoMovieArchetypeQuadrupedBody.Bone,
-  ) => ReturnType<typeof AutoMovieArchetypeHorse.create> = (
-    bone: AutoMovieArchetypeQuadrupedBody.Bone,
-  ): ReturnType<typeof AutoMovieArchetypeHorse.create> =>
-    AutoMovieArchetypeQuadrupedSkeleton.pose(
+  ): ReturnType<typeof AutoMovieArchetypeHorse.create> {
+    return AutoMovieArchetypeQuadrupedSkeleton.pose(
       horse,
       new Map<
         AutoMovieArchetypeQuadrupedBody.Bone,
@@ -56,6 +54,7 @@ export function archetypeCaptureAnimals(): Readonly<
       parts,
       contacts,
     );
+  }
   const subject: archetypeCaptureCatalog.ISubject =
     archetypeCaptureSubject.still({
       "horse-rest": horse,

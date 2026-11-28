@@ -8,7 +8,7 @@ import {
 
 /*
  * Blend a nonempty list of admitted same-skeleton clinical poses by positive
- * finite weights per non-null axis. Bone order follows first appearance; root
+ * weights per non-null axis. Bone order follows first appearance; root
  * is the last owning layer's value, else the last non-null root. The result
  * does not clamp ROM.
  */
@@ -49,10 +49,9 @@ export function blendPoses(layers: IAutoMoviePoseLayer[]): IAutoMoviePose {
       twist: number | null;
     } => {
       const entry: IAxisAccumulator = acc.get(bone)!;
-      const axisValue: (i: number) => number | null = (
-        i: number,
-      ): number | null =>
-        entry.weight[i] > 0 ? entry.weighted[i] / entry.weight[i] : null;
+      function axisValue(i: number): number | null {
+        return entry.weight[i] > 0 ? entry.weighted[i] / entry.weight[i] : null;
+      }
       return {
         bone,
         flexion: axisValue(0),

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -44,8 +47,12 @@ export function RideRestingHands(
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(seated),
   );
-  const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(back, AutoMovieEngineVector3.subtract(point, seated.root));
+  function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      back,
+      AutoMovieEngineVector3.subtract(point, seated.root),
+    );
+  }
   const rests: RideRestingHands.Rests = {};
   for (const side of sides) {
     const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;

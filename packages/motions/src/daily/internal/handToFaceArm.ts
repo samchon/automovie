@@ -47,8 +47,9 @@ export function handToFaceArm(
   const after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined = drinks
     ? { posture: turned, place: place(turned, 0) }
     : undefined;
-  const drinking: () => IAutoMovieMotionHumanTouchDrink.IAfter =
-    (): IAutoMovieMotionHumanTouchDrink.IAfter => after!;
+  function drinking(): IAutoMovieMotionHumanTouchDrink.IAfter {
+    return after!;
+  }
   const vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined =
     props.drink ??
     (props.upright && own === null

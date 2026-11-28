@@ -6,8 +6,8 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { SwipeTouchscreenStrokeData } from "./SwipeTouchscreenStrokeData";
 
 /*
@@ -30,8 +30,12 @@ export function swipeTouchscreenStroke(
     start,
     tempo,
   }: swipeTouchscreenStroke.IProps = props;
-  const travel = (point: IAutoMovieVector3): number =>
-    tempo * motionHumanTiming.transport(AutoMovieEngineVector3.distance(point, rest));
+  function travel(point: IAutoMovieVector3): number {
+    return (
+      tempo *
+      motionHumanTiming.transport(AutoMovieEngineVector3.distance(point, rest))
+    );
+  }
   const clock: IAutoMovieMotionClock = motionClock.phrase({
     prepare: travel(first),
     attack: (tempo * seconds) / 2,
@@ -40,20 +44,19 @@ export function swipeTouchscreenStroke(
   });
   const touchIn: number = clock.at("strokeStart");
   const touchOut: number = clock.at("strokeEnd");
-  const moves = (from: string, to: string): boolean => {
+  function moves(from: string, to: string): boolean {
     const a: number = start + clock.at(from);
     const b: number = start + clock.at(to);
     const middle: number = a + (b - a) / 2;
     const progress: number = clock.progress(from, to, middle - start);
     return a < middle && middle < b && 0 < progress && progress < 1;
-  };
+  }
   if (
-    !(
-      moves("start", "ready") &&
-      moves("strokeStart", "strokeEnd") &&
-      moves("relax", "end") &&
-      touchOut / clock.duration < 1 - SwipeTouchscreenStrokeData.CONTACT_SHARE_TOLERANCE
-    )
+    !moves("start", "ready") ||
+    !moves("strokeStart", "strokeEnd") ||
+    !moves("relax", "end") ||
+    touchOut / clock.duration >=
+      1 - SwipeTouchscreenStrokeData.CONTACT_SHARE_TOLERANCE
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

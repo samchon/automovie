@@ -41,7 +41,19 @@ export interface IAutoMovieRecoverySavedCurveBinding {
    * New accepted point-to-span parameters in original raw observation
    * addresses.
    */
-  samples?: Array<{
+  samples?: Array<IAutoMovieRecoverySavedCurveBinding.ISample>;
+
+  /**
+   * Saved cubic span endpoints and one-sided derivatives per physical curve
+   * phase.
+   */
+  endpointJets?: Array<IAutoMovieRecoverySavedCurveBinding.IEndpointJet>;
+}
+
+/** Named shapes of `IAutoMovieRecoverySavedCurveBinding`. */
+export namespace IAutoMovieRecoverySavedCurveBinding {
+  /** The `samples` of `IAutoMovieRecoverySavedCurveBinding`. */
+  export interface ISample {
     /** Index of this sampled observation in the original raw cut point order. */
     rawPointIndex: number;
 
@@ -56,13 +68,10 @@ export interface IAutoMovieRecoverySavedCurveBinding {
      * parameter.
      */
     fittedPhaseMm: number;
-  }>;
+  }
 
-  /**
-   * Saved cubic span endpoints and one-sided derivatives per physical curve
-   * phase.
-   */
-  endpointJets?: Array<{
+  /** The `endpointJets` of `IAutoMovieRecoverySavedCurveBinding`. */
+  export interface IEndpointJet {
     /** Original saved cubic span ordinal. */
     spanIndex: number;
 
@@ -86,5 +95,5 @@ export interface IAutoMovieRecoverySavedCurveBinding {
      * millimetre.
      */
     endDerivative: Readonly<AutoMovieVector3Tuple>;
-  }>;
+  }
 }

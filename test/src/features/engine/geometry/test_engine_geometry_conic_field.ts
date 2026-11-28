@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieConicArcField,
   IAutoMovieConicFieldJet,
+  IAutoMovieResult,
   IAutoMovieViewConic,
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
@@ -24,8 +25,8 @@ type Radial = readonly [number, number, number, number, number, number];
  * `AutoMovieEngineViewSectionField.prepare` and `read` carry a station's scalar
  * 2-jets (value, first and second derivative along the station) into the radial
  * six-jet `[R, R_s, R_phi, R_ss, R_s phi, R_phi phi]` without reinterpolating
- * them; `AutoMovieEngineConicFieldJet.AD` is the bivariate second-order algebra they
- * run in.
+ * them; `AutoMovieEngineConicFieldJet.AD` is the bivariate second-order algebra
+ * they run in.
  *
  * Tolerance: a component agrees within `budget * scale + 256 epsilon` of the
  * larger magnitude, the budget 1e-7 unless named.
@@ -63,13 +64,13 @@ type Radial = readonly [number, number, number, number, number, number];
  */
 export function test_engine_geometry_conic_field(): void {
   const failures: string[] = [];
-  const close = (
+  function close(
     actual: readonly number[],
     expected: readonly number[],
     scale: number,
     name: string,
     budget: number = 1e-7,
-  ): void => {
+  ): void {
     for (let i: number = 0; i < expected.length; i++) {
       const allowance: number =
         budget * scale +
@@ -81,25 +82,25 @@ export function test_engine_geometry_conic_field(): void {
           `${name}[${i}]: ${actual[i]} against ${expected[i]}, allowance ${allowance}`,
         );
     }
-  };
-  const prepared = (
+  }
+  function prepared(
     extents: readonly Scalar[],
     shoulders: readonly Scalar[],
-  ): Prepared => {
+  ): Prepared {
     const value: Prepared | IAutoMovieConicArcField.IFailure =
       AutoMovieEngineViewSectionField.prepare(extents, shoulders);
-    if (value.kind === "failure") throw new Error(value.detail);
+    if (!value.success) throw new Error(value.detail);
     return value;
-  };
-  const radial = (
+  }
+  function radial(
     at: Prepared,
     phi: number,
-  ): IAutoMovieViewSectionField.IRadialJet => {
+  ): IAutoMovieViewSectionField.IRadialJet {
     const value: IAutoMovieViewSectionField.IRead =
       AutoMovieEngineViewSectionField.read(at, phi);
-    if ("kind" in value) throw new Error(value.detail);
-    return value;
-  };
+    if (!value.success) throw new Error(value.detail);
+    return value.value;
+  }
 
   // 1.
   const h: ReturnType<typeof ConstructionConicFieldOracle.polynomial> =
@@ -123,12 +124,7 @@ export function test_engine_geometry_conic_field(): void {
   close(AD.log(exponential), [0.7, 1, 2, 0, 0, 0], 1, "log", 1e-12);
 
   // 2.
-  const ellipses = (
-    a: Scalar,
-    b: Scalar,
-    name: string,
-    scale: number,
-  ): void => {
+  function ellipses(a: Scalar, b: Scalar, name: string, scale: number): void {
     const r: Scalar = [Math.SQRT2 - 1, 0, 0];
     const at: Prepared = prepared([a, b, a, b], [r, r, r, r]);
     const e: number[] = [a[0], b[0], a[0], b[0]];
@@ -138,7 +134,11 @@ export function test_engine_geometry_conic_field(): void {
         AutoMovieEngineConicFieldJet.NUMBER,
         e,
         rs,
-        AutoMovieEngineViewConic.curvatures(AutoMovieEngineConicFieldJet.NUMBER, e, rs),
+        AutoMovieEngineViewConic.curvatures(
+          AutoMovieEngineConicFieldJet.NUMBER,
+          e,
+          rs,
+        ),
       );
     for (const phi of [
       0,
@@ -168,7 +168,7 @@ export function test_engine_geometry_conic_field(): void {
         0,
       );
     }
-  };
+  }
   for (const scale of [0.001, 1, 1000])
     for (const aspect of [1, 2, 4, 8, 16, 32, 64]) {
       const a: Scalar = [scale * aspect, 0, 0];
@@ -178,33 +178,37 @@ export function test_engine_geometry_conic_field(): void {
     }
 
   // 3.
-  const outline = (
+  function outline(
     a: number,
     b: number,
     firstA: number,
     firstB: number,
     second: number,
-  ): IAutoMovieViewOutline.IOutline => {
-    const curve: IAutoMovieViewOutline.IResult = AutoMovieEngineViewOutline.create({
-      knots: [
-        { site: "start", station: 0, value: a, jet: { first: firstA, second } },
-        { site: "end", station: 1, value: b, jet: { first: firstB, second } },
-      ],
-    });
-    if ("detail" in curve) throw new Error(curve.detail);
-    return curve;
-  };
-  const scalar = (
-    source: IAutoMovieViewOutline.IOutline,
-    s: number,
-  ): Scalar => {
-    const reading: IAutoMovieViewOutline.IReading | string =
+  ): IAutoMovieViewOutline.IOutline {
+    const curve: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create({
+        knots: [
+          {
+            site: "start",
+            station: 0,
+            value: a,
+            jet: { first: firstA, second },
+          },
+          { site: "end", station: 1, value: b, jet: { first: firstB, second } },
+        ],
+      });
+    if (!curve.success) throw new Error(curve.detail);
+    return curve.value;
+  }
+  function scalar(source: IAutoMovieViewOutline.IOutline, s: number): Scalar {
+    const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
       AutoMovieEngineViewOutline.at(source, s);
-    if (typeof reading === "string") throw new Error(reading);
+    if (!result.success) throw new Error(result.reason);
+    const reading: IAutoMovieViewOutline.IReading = result.value;
     if (reading.stationJet === null)
       throw new Error(`no station jet: ${reading.stationJetStatus}`);
     return [reading.value, reading.stationJet[0], reading.stationJet[1]];
-  };
+  }
   for (const scale of [0.001, 1, 1000]) {
     const a: IAutoMovieViewOutline.IOutline = outline(
       scale,
@@ -242,12 +246,17 @@ export function test_engine_geometry_conic_field(): void {
   // 4.
   const e: number[] = [3, 2, 4, 1];
   const r: number[] = [0.2, 0.4, 0.6, 0.3];
-  const base: IAutoMovieViewConic.ICurve = AutoMovieEngineViewConic.prepareGeometry(
-    AutoMovieEngineConicFieldJet.NUMBER,
-    e,
-    r,
-    AutoMovieEngineViewConic.curvatures(AutoMovieEngineConicFieldJet.NUMBER, e, r),
-  );
+  const base: IAutoMovieViewConic.ICurve =
+    AutoMovieEngineViewConic.prepareGeometry(
+      AutoMovieEngineConicFieldJet.NUMBER,
+      e,
+      r,
+      AutoMovieEngineViewConic.curvatures(
+        AutoMovieEngineConicFieldJet.NUMBER,
+        e,
+        r,
+      ),
+    );
   const phases: number[] = [0.13, -0.21];
   base.quarters.forEach(
     (arc: IAutoMovieViewConic.IQuarter, q: number): void => {
@@ -314,7 +323,7 @@ export function test_engine_geometry_conic_field(): void {
   stale.geometry.quarters[0]!.extents = [4, 2];
   TestValidator.predicate(
     "stale copy refused",
-    "kind" in AutoMovieEngineViewSectionField.read(stale, 0.37),
+    !AutoMovieEngineViewSectionField.read(stale, 0.37).success,
   );
   const broken: Prepared = structuredClone(at);
   broken.source.failure = "broken present source";
@@ -322,7 +331,7 @@ export function test_engine_geometry_conic_field(): void {
     AutoMovieEngineViewSectionField.read(broken, 0.37);
   TestValidator.predicate(
     "broken source named",
-    "kind" in refused && refused.detail.includes("broken present source"),
+    !refused.success && refused.detail.includes("broken present source"),
   );
   const malformed: Scalar[][] = [[], [[0, 0, 0], ...ring.slice(1)]];
   for (const bad of malformed)
@@ -333,7 +342,9 @@ export function test_engine_geometry_conic_field(): void {
         shoulder,
         shoulder,
         shoulder,
-      ]).kind,
+      ]).success
+        ? "prepared"
+        : "failure",
       "failure",
     );
   TestValidator.equals("field findings", failures, []);

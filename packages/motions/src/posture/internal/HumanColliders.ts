@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -194,8 +197,7 @@ export namespace HumanColliders {
    * Parameter groups: Copied ordered name sets; omission requests one whole-profile
    * minimum.
    * Returns: A current-bone reader returning fresh world-metre minima in group
-   * order. An unobserved group remains Infinity; NaN and negative Infinity
-   * follow the original Math.min reduction, without lowest's
+   * order. An unobserved group remains Infinity, without lowest's
    * positive-Infinity refusal.
    */
   export function prepareMinima(
@@ -282,14 +284,13 @@ export namespace HumanColliders {
     direction: IAutoMovieVector3,
     reach: number,
   ): IAutoMovieMotionHumanColliders.IHit | undefined {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
-    const atPoint: (
+    const along: IAutoMovieVector3 =
+      AutoMovieEngineVector3.normalize(direction);
+    function atPoint(
       point: IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanColliders.IDistance = (
-      point: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanColliders.IDistance => {
+    ): IAutoMovieMotionHumanColliders.IDistance {
       return segment(point, point);
-    };
+    }
     let travelled: number = 0;
     for (let i: number = 0; i < CAST_STEPS; i++) {
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -299,11 +300,12 @@ export namespace HumanColliders {
       );
       const near: IAutoMovieMotionHumanColliders.IDistance = atPoint(point);
       if (near.distance <= CAST_TOLERANCE) {
-        const slope: (axis: IAutoMovieVector3) => number = (
-          axis: IAutoMovieVector3,
-        ): number =>
-          atPoint(AutoMovieEngineVector3.add(point, axis)).distance -
-          atPoint(AutoMovieEngineVector3.subtract(point, axis)).distance;
+        function slope(axis: IAutoMovieVector3): number {
+          return (
+            atPoint(AutoMovieEngineVector3.add(point, axis)).distance -
+            atPoint(AutoMovieEngineVector3.subtract(point, axis)).distance
+          );
+        }
         return {
           point,
           normal: AutoMovieEngineVector3.normalize({

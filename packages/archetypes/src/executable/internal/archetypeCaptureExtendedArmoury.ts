@@ -1,16 +1,21 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieProjectile,
   IAutoMovieProjectileState,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeAssembly,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeTrack,
-} from "../../core";
-import { AutoMovieArchetypeArmour, AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeSiegeEngine } from "../../weapons";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeTrack } from "../../core/AutoMovieArchetypeTrack";
+import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
@@ -36,20 +41,20 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     archetypeCaptureSubject.kinds(
       "armour",
       AutoMovieArchetypeArmour.KINDS,
-      (kind: AutoMovieArchetypeArmour.Kind): AutoMovieArchetype => AutoMovieArchetypeArmour.create({ kind }),
+      (kind: AutoMovieArchetypeArmour.Kind): AutoMovieArchetype =>
+        AutoMovieArchetypeArmour.create({ kind }),
     );
   const subjects: Record<string, archetypeCaptureCatalog.ISubject> = {
     "siege-engines": archetypeCaptureSubject.still(engines),
     "armour-pieces": archetypeCaptureSubject.still(armour),
   };
   for (const kind of AutoMovieArchetypeSiegeEngine.KINDS) {
-    const engine: ReturnType<typeof AutoMovieArchetypeSiegeEngine.create> = AutoMovieArchetypeSiegeEngine.create({
-      kind,
-    });
-    const thrown: AutoMovieArchetypeSiegeEngine.IThrow = AutoMovieArchetypeSiegeEngine.throwAt(
-      engine,
-      0.5,
-    );
+    const engine: ReturnType<typeof AutoMovieArchetypeSiegeEngine.create> =
+      AutoMovieArchetypeSiegeEngine.create({
+        kind,
+      });
+    const thrown: AutoMovieArchetypeSiegeEngine.IThrow =
+      AutoMovieArchetypeSiegeEngine.throwAt(engine, 0.5);
     const pin: AutoMovieArchetypeTrack.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
       AutoMovieArchetypeTrack.ease(engine, "pin", {
         start: 0,
@@ -67,7 +72,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       members: [
         {
           name: `${kind}-arm`,
-          at: (seconds: number): { archetype: AutoMovieArchetype } => ({
+          at: (seconds: number): IArchetypeCaptureExtendedArmouryAtResult => ({
             archetype: engine.articulate({
               arm: thrown.track.travel(seconds),
               pin: pin.travel(seconds),
@@ -77,14 +82,17 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       ],
     };
   }
-  const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> = AutoMovieArchetypeCannon.create({
-    kind: "fieldGun",
-  }).articulate({ elevation: 5 });
-  const shot: ReturnType<typeof AutoMovieArchetypeProjectile.create> = AutoMovieArchetypeProjectile.create({
-    kind: "roundShot",
-    model: "sixPounder",
-  });
-  const launch: AutoMovieArchetypeCannon.ILaunch = AutoMovieArchetypeCannon.launch(gun);
+  const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> =
+    AutoMovieArchetypeCannon.create({
+      kind: "fieldGun",
+    }).articulate({ elevation: 5 });
+  const shot: ReturnType<typeof AutoMovieArchetypeProjectile.create> =
+    AutoMovieArchetypeProjectile.create({
+      kind: "roundShot",
+      model: "sixPounder",
+    });
+  const launch: AutoMovieArchetypeCannon.ILaunch =
+    AutoMovieArchetypeCannon.launch(gun);
   if (shot.dimensions.diameter !== launch.calibre)
     throw new RangeError(
       "The canonical shot must match the actual six-pounder muzzle launch calibre",
@@ -105,11 +113,14 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     members: [
       {
         name: "field-gun-and-shot",
-        at: (seconds: number): { archetype: AutoMovieArchetype } => {
-          const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-            flight,
-            Math.max(0, seconds - fire),
-          );
+        at: (
+          seconds: number,
+        ): IArchetypeCaptureExtendedArmouryAtResultShape => {
+          const state: IAutoMovieProjectileState =
+            AutoMovieEngineAir.projectileAt(
+              flight,
+              Math.max(0, seconds - fire),
+            );
           return {
             archetype: AutoMovieArchetypeAssembly.of(
               "capture-cannon-launch",
@@ -140,4 +151,12 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     ],
   };
   return subjects;
+}
+
+interface IArchetypeCaptureExtendedArmouryAtResult {
+  archetype: AutoMovieArchetype;
+}
+
+interface IArchetypeCaptureExtendedArmouryAtResultShape {
+  archetype: AutoMovieArchetype;
 }

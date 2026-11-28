@@ -1,6 +1,6 @@
 import {
-  type IAutoMovieEnginePhysicalBinding,
   AutoMovieEnginePhysicalSpanPose,
+  type IAutoMovieEnginePhysicalBinding,
 } from "@automovie/engine";
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -22,10 +22,12 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_physics_physical_span_pose_hold(): void {
   const failures: string[] = [];
-  const sole = (x: number) => ({
-    origin: { x, z: 0 },
-    forward: { x: 0, z: 1 },
-  });
+  function sole(x: number) {
+    return {
+      origin: { x, z: 0 },
+      forward: { x: 0, z: 1 },
+    };
+  }
   const polygon = [
     { x: -0.12, y: -0.05 },
     { x: 0.12, y: -0.05 },
@@ -79,8 +81,18 @@ export function test_engine_physics_physical_span_pose_hold(): void {
 
   // 2. A restore prepares it once again, then holds that one.
   const restored: IAutoMoviePhysicalRecoveryState = structuredClone(state);
-  const before = AutoMovieEnginePhysicalSpanPose.play(bound, body, state, 1 + 64 * dt);
-  const after = AutoMovieEnginePhysicalSpanPose.play(bound, body, restored, 1 + 64 * dt);
+  const before = AutoMovieEnginePhysicalSpanPose.play(
+    bound,
+    body,
+    state,
+    1 + 64 * dt,
+  );
+  const after = AutoMovieEnginePhysicalSpanPose.play(
+    bound,
+    body,
+    restored,
+    1 + 64 * dt,
+  );
   const second = bound.spans.get("body");
   if (second === first) failures.push("a restore was not prepared again");
   AutoMovieEnginePhysicalSpanPose.play(bound, body, restored, 1 + 65 * dt);
@@ -90,7 +102,10 @@ export function test_engine_physics_physical_span_pose_hold(): void {
 
   // 3. Nothing plays once the response has settled.
   const until: number = second!.span.until;
-  if (AutoMovieEnginePhysicalSpanPose.play(bound, body, restored, until + dt) !== undefined)
+  if (
+    AutoMovieEnginePhysicalSpanPose.play(bound, body, restored, until + dt) !==
+    undefined
+  )
     failures.push("a settled response still plays");
   TestValidator.equals("span hold", failures, []);
 }

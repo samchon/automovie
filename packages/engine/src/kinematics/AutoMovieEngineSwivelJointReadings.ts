@@ -32,13 +32,33 @@ export namespace AutoMovieEngineSwivelJointReadings {
    * How an axis is read: the middle angle's sine, or an outer angle's vector
    * and the sign its rest-relative angle takes.
    */
-  export type IRead =
-    | { sine: IAutoMovieSwivelArcs.ISinusoid }
-    | {
-        y: IAutoMovieSwivelArcs.ISinusoid;
-        x: IAutoMovieSwivelArcs.ISinusoid;
-        turn: 1 | -1;
-      };
+  export type IRead = IMiddleRead | IOuterRead;
+
+  export type ReadInput = IRead | ILegacyMiddleRead | ILegacyOuterRead;
+
+  export interface IMiddleRead extends Omit<ILegacyMiddleRead, "type"> {
+    readonly type: "middle";
+  }
+
+  export interface IOuterRead extends Omit<ILegacyOuterRead, "type"> {
+    readonly type: "outer";
+  }
+
+  export interface ILegacyMiddleRead {
+    readonly type?: never;
+    sine: IAutoMovieSwivelArcs.ISinusoid;
+    readonly y?: never;
+    readonly x?: never;
+    readonly turn?: never;
+  }
+
+  export interface ILegacyOuterRead {
+    readonly type?: never;
+    y: IAutoMovieSwivelArcs.ISinusoid;
+    x: IAutoMovieSwivelArcs.ISinusoid;
+    turn: 1 | -1;
+    readonly sine?: never;
+  }
 
   /** The three clinical axes, in the order a constraint lists them. */
   export const AXES: readonly Axis[] = ["flexion", "abduction", "twist"];
@@ -57,8 +77,10 @@ export namespace AutoMovieEngineSwivelJointReadings {
     rotation: (swivel: number) => IAutoMovieQuaternion,
   ): Record<Axis, IRead> {
     const handed: 1 | -1 =
-      AutoMovieEngineVector3.dot(basis.twist, AutoMovieEngineVector3.cross(basis.flexion, basis.abduction)) >=
-      0
+      AutoMovieEngineVector3.dot(
+        basis.twist,
+        AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+      ) >= 0
         ? 1
         : -1;
     const axes: IAutoMovieVector3[] = [
@@ -82,22 +104,24 @@ export namespace AutoMovieEngineSwivelJointReadings {
         );
       },
     );
-    const entry = (i: number, j: number): IAutoMovieSwivelArcs.ISinusoid => {
+    function entry(i: number, j: number): IAutoMovieSwivelArcs.ISinusoid {
       const [zero, quarter, half] = sampled.map(
         (m: number[][]): number => m[i]![j]!,
       ) as [number, number, number];
       return AutoMovieEngineSwivelArcs.fitted(zero, quarter, half);
-    };
+    }
     // On the handed clinical basis, F·A·T is Rx(f)·Ry(a)·Rz(t).
     if (basis.rotationOrder === "flexion-abduction-twist")
       return {
         flexion: {
+          type: "outer",
           y: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1),
           x: entry(2, 2),
           turn: 1,
         },
-        abduction: { sine: entry(0, 2) },
+        abduction: { type: "middle", sine: entry(0, 2) },
         twist: {
+          type: "outer",
           y: AutoMovieEngineSwivelArcs.scaled(entry(0, 1), -1),
           x: entry(0, 0),
           turn: handed,
@@ -105,14 +129,30 @@ export namespace AutoMovieEngineSwivelJointReadings {
       };
     return basis.twistPlacement === "distal"
       ? {
-          flexion: { sine: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1) },
-          abduction: { y: entry(0, 2), x: entry(2, 2), turn: 1 },
-          twist: { y: entry(1, 0), x: entry(1, 1), turn: handed },
+          flexion: {
+            type: "middle",
+            sine: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1),
+          },
+          abduction: { type: "outer", y: entry(0, 2), x: entry(2, 2), turn: 1 },
+          twist: {
+            type: "outer",
+            y: entry(1, 0),
+            x: entry(1, 1),
+            turn: handed,
+          },
         }
       : {
-          flexion: { y: entry(2, 1), x: entry(2, 2), turn: 1 },
-          abduction: { sine: AutoMovieEngineSwivelArcs.scaled(entry(2, 0), -1) },
-          twist: { y: entry(1, 0), x: entry(0, 0), turn: handed },
+          flexion: { type: "outer", y: entry(2, 1), x: entry(2, 2), turn: 1 },
+          abduction: {
+            type: "middle",
+            sine: AutoMovieEngineSwivelArcs.scaled(entry(2, 0), -1),
+          },
+          twist: {
+            type: "outer",
+            y: entry(1, 0),
+            x: entry(0, 0),
+            turn: handed,
+          },
         };
   }
 
@@ -141,18 +181,19 @@ export namespace AutoMovieEngineSwivelJointReadings {
   export function cone(
     constraint: IAutoMovieJointConstraint,
     frame: IAutoMovieRestFrame | undefined,
-    reading: Record<Axis, IRead>,
+    reading: Record<Axis, ReadInput>,
   ): ICone | null {
     if (typeof constraint.swingDeg !== "number") return null;
     if ((frame?.flexion?.neutral ?? 0) !== 0) return null;
     if ((frame?.abduction?.neutral ?? 0) !== 0) return null;
-    const flexion: IRead = reading.flexion;
-    const abduction: IRead = reading.abduction;
+    const flexion: IRead = readAngle(reading.flexion);
+    const abduction: IRead = readAngle(reading.abduction);
     const held: number =
-      2 * (1 + Math.cos(constraint.swingDeg * AutoMovieEngineQuaternion.DEG2RAD));
-    if ("x" in flexion && "sine" in abduction)
+      2 *
+      (1 + Math.cos(constraint.swingDeg * AutoMovieEngineQuaternion.DEG2RAD));
+    if (flexion.type === "outer" && abduction.type === "middle")
       return { middle: abduction.sine, outer: flexion.x, held };
-    if ("x" in abduction && "sine" in flexion)
+    if (abduction.type === "outer" && flexion.type === "middle")
       return { middle: flexion.sine, outer: abduction.x, held };
     return null;
   }
@@ -200,7 +241,7 @@ export namespace AutoMovieEngineSwivelJointReadings {
     );
     const middle: number = 1 + sign * (alternate ? rhoLow : rhoHigh);
     const most: number = Math.max(0, outer) * Math.max(0, middle);
-    if (!(most < cone.held)) return false;
+    if (most >= cone.held) return false;
     const least: number = 2 * Math.acos(Math.min(1, Math.sqrt(most) / 2));
     const limit: number = 2 * Math.acos(Math.min(1, Math.sqrt(cone.held) / 2));
     return least - limit > margin;
@@ -312,12 +353,13 @@ export namespace AutoMovieEngineSwivelJointReadings {
    * @returns The sinusoids, each positive exactly past one end.
    */
   export function bounds(
-    read: IRead,
+    source: ReadInput,
     [lo, hi]: [number, number],
     alternate: boolean,
   ): IAutoMovieSwivelArcs.ISinusoid[] {
+    const read: IRead = readAngle(source);
     if (hi - lo >= 360) return [];
-    if ("sine" in read) {
+    if (read.type === "middle") {
       // The middle angle is asin(s), or in the alternate chart 180 - asin(s),
       // which lies in [lo, hi] exactly where asin(s) lies in [180 - hi, 180 - lo].
       const [from, to] = alternate ? [180 - hi, 180 - lo] : [lo, hi];
@@ -336,7 +378,10 @@ export namespace AutoMovieEngineSwivelJointReadings {
       if (p > -90)
         out.push(
           AutoMovieEngineSwivelArcs.scaled(
-            { ...read.sine, a: read.sine.a - Math.sin(p * AutoMovieEngineQuaternion.DEG2RAD) },
+            {
+              ...read.sine,
+              a: read.sine.a - Math.sin(p * AutoMovieEngineQuaternion.DEG2RAD),
+            },
             -1,
           ),
         );
@@ -351,11 +396,21 @@ export namespace AutoMovieEngineSwivelJointReadings {
     const sign: number = alternate ? -1 : 1;
     return [
       AutoMovieEngineSwivelArcs.scaled(
-        AutoMovieEngineSwivelArcs.combined(read.y, Math.cos(beta), read.x, -Math.sin(beta)),
+        AutoMovieEngineSwivelArcs.combined(
+          read.y,
+          Math.cos(beta),
+          read.x,
+          -Math.sin(beta),
+        ),
         sign,
       ),
       AutoMovieEngineSwivelArcs.scaled(
-        AutoMovieEngineSwivelArcs.combined(read.x, Math.sin(alpha), read.y, -Math.cos(alpha)),
+        AutoMovieEngineSwivelArcs.combined(
+          read.x,
+          Math.sin(alpha),
+          read.y,
+          -Math.cos(alpha),
+        ),
         sign,
       ),
     ];
@@ -382,6 +437,19 @@ export namespace AutoMovieEngineSwivelJointReadings {
     ];
     return [Math.min(...ends), Math.max(...ends)];
   }
+}
+
+/*
+ * Tag an untagged reading at the public read boundary. The fitted producer
+ * itself emits the tagged form; an untagged one is read by its sine field.
+ */
+function readAngle(
+  input: AutoMovieEngineSwivelJointReadings.ReadInput,
+): AutoMovieEngineSwivelJointReadings.IRead {
+  if (input.type !== undefined) return input;
+  return input.sine !== undefined
+    ? { type: "middle", sine: input.sine }
+    : { type: "outer", x: input.x, y: input.y, turn: input.turn };
 }
 
 /*
@@ -433,11 +501,15 @@ function coneRange(
   const rhoLow: number = Math.sqrt(
     Math.max(0, 1 - Math.max(sLow * sLow, sHigh * sHigh)),
   );
-  if (!(rhoLow > 1e-9)) return null;
+  if (rhoLow <= 1e-9) return null;
   return {
     rhoLow,
     rhoHigh,
     xLow: AutoMovieEngineSwivelArcs.lowest(cone.outer, low, high),
-    xHigh: -AutoMovieEngineSwivelArcs.lowest(AutoMovieEngineSwivelArcs.scaled(cone.outer, -1), low, high),
+    xHigh: -AutoMovieEngineSwivelArcs.lowest(
+      AutoMovieEngineSwivelArcs.scaled(cone.outer, -1),
+      low,
+      high,
+    ),
   };
 }

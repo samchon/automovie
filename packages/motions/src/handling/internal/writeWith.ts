@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -82,7 +85,11 @@ export namespace writeWith {
     lever: IAutoMovieVector3,
   ): void {
     for (const point of points)
-      pickUp.reachable(context, side, AutoMovieEngineVector3.subtract(point, lever));
+      pickUp.reachable(
+        context,
+        side,
+        AutoMovieEngineVector3.subtract(point, lever),
+      );
   }
 
   /*
@@ -125,7 +132,10 @@ export namespace writeWith {
       AutoMovieEngineQuaternion.multiply(turn, aim.rotation),
     );
     const contact: IAutoMovieVector3 = aim.contact;
-    const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, contact);
+    const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      contact,
+    );
     // The steadying tip presses over the radius it declares; none, a point.
     const radius: number =
       held.affordances.find(
@@ -139,10 +149,7 @@ export namespace writeWith {
       context.entry.posture,
       other,
     );
-    const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-      context,
-      held,
-    );
+    const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
     return {
       primitive: AutoMovieMotionHumanArm.carried({
         body: context.body,
@@ -267,44 +274,66 @@ export namespace writeWith {
     steady: writeWith.ILever,
     path: readonly IAutoMovieVector3[] = [stroke.point],
   ): writeWith.ISplay {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(facing, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
-    const flat = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(v, up)));
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      facing,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
+    function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(v, up)),
+      );
+    }
     const need: number = body.measure.hand + 2 * HumanArmTrajectoryTerms.DEPTH;
-    const grip = (
+    function grip(
       l: writeWith.ILever,
       q: IAutoMovieQuaternion,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(l.point, AutoMovieEngineQuaternion.rotateVector(q, l.lever));
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        l.point,
+        AutoMovieEngineQuaternion.rotateVector(q, l.lever),
+      );
+    }
     // The least flat distance of the stroking grip, carried along the path
     // with its lever fixed, from the steadying grip.
-    const apart = (
-      a: IAutoMovieQuaternion,
-      b: IAutoMovieQuaternion,
-    ): number => {
+    function apart(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
       const fixed: IAutoMovieVector3 = grip(steady, b);
-      const at = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        flat(AutoMovieEngineVector3.subtract(grip({ point, lever: stroke.lever }, a), fixed));
+      function at(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return flat(
+          AutoMovieEngineVector3.subtract(
+            grip({ point, lever: stroke.lever }, a),
+            fixed,
+          ),
+        );
+      }
       let least: number = Infinity;
       for (let i: number = 0; i < path.length; ++i) {
         const p: IAutoMovieVector3 = at(path[i]!);
         least = Math.min(least, AutoMovieEngineVector3.length(p));
         if (i + 1 === path.length) break;
-        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at(path[i + 1]!), p);
+        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          at(path[i + 1]!),
+          p,
+        );
         const dd: number = AutoMovieEngineVector3.dot(d, d);
-        if (!(dd > 0)) continue;
-        const u: number = Math.max(0, Math.min(1, -AutoMovieEngineVector3.dot(p, d) / dd));
+        if (dd <= 0) continue;
+        const u: number = Math.max(
+          0,
+          Math.min(1, -AutoMovieEngineVector3.dot(p, d) / dd),
+        );
         least = Math.min(
           least,
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d, u))),
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d, u)),
+          ),
         );
       }
       return least;
-    };
+    }
     const none: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
     if (apart(none, none) >= need) return { stroke: none, steady: none };
     // Each grip swings toward its own side of the other's: the sense whose
@@ -312,16 +341,25 @@ export namespace writeWith {
     const away: IAutoMovieVector3 = flat(
       AutoMovieEngineVector3.subtract(grip(stroke, none), grip(steady, none)),
     );
-    const sense = (l: writeWith.ILever, outward: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(up, l.lever), -1), outward) >= 0
+    function sense(l: writeWith.ILever, outward: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.cross(up, l.lever),
+          -1,
+        ),
+        outward,
+      ) >= 0
         ? 1
         : -1;
+    }
     const s: number = sense(stroke, away);
     const f: number = sense(steady, AutoMovieEngineVector3.scale(away, -1));
-    const turns = (degrees: number): writeWith.ISplay => ({
-      stroke: AutoMovieEngineQuaternion.fromAxisAngle(up, s * degrees),
-      steady: AutoMovieEngineQuaternion.fromAxisAngle(up, f * degrees),
-    });
+    function turns(degrees: number): writeWith.ISplay {
+      return {
+        stroke: AutoMovieEngineQuaternion.fromAxisAngle(up, s * degrees),
+        steady: AutoMovieEngineQuaternion.fromAxisAngle(up, f * degrees),
+      };
+    }
     let lo: number = 0;
     let hi: number = 90;
     for (let i: number = 0; i < 24; ++i) {
@@ -427,7 +465,7 @@ export namespace writeWith {
             reason: `${tool} has no articulation called ${d.articulation}`,
             fix: "name an articulation the held prop declares with its travel",
           });
-        if (!(d.to >= 0 && d.to <= travel))
+        if (d.to < 0 || d.to > travel)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "drive",

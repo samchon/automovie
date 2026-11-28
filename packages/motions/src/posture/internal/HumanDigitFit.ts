@@ -1,4 +1,12 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -83,7 +91,9 @@ export namespace HumanDigitFit {
     for (const digit of HumanPosture.DIGITS) {
       const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
       if (goal === undefined) continue;
-      const workspace: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> = prepared();
+      const workspace: ReturnType<
+        typeof AutoMovieEngineKinematics.preparePoseResolution
+      > = prepared();
       const side: AutoMovieHumanSide = digit.startsWith("left")
         ? "left"
         : "right";
@@ -99,32 +109,38 @@ export namespace HumanDigitFit {
         goal.on === undefined
           ? goal
           : carried(body, out, goal.on, goal, workspace);
-      const result: IAutoMovieFitDigitToTarget.IResult = AutoMovieEngineKinematics.fitDigitToTarget({
-        skeleton: body.skeleton,
-        pose: out,
-        topology: body.topology,
-        prepared: workspace,
-        rig: body.poseResolution,
-        bones: bones(side, name),
-        effector: {
-          bone: region.bone,
-          point: region.point,
-          normal: region.normal,
-        },
-        target: world.point,
-        ...(world.normal === undefined
-          ? {}
-          : { normal: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(world.normal), -1) }),
-        ...(name === "Thumb" ? {} : { coupling: COUPLING }),
-        // A goal in free space is eased short near the digit's full reach,
-        // where a joint's rate per millimetre has no bound; a goal on a bone
-        // is a contact, which is met or it is no contact, so it is not eased.
-        ...(goal.on === undefined && goal.contact !== true
-          ? { rate: RATE }
-          : {}),
-        jointAxes: AutoMovieEngineHumanoidJointAxes,
-        restFrames: AutoMovieEngineHumanoidRestFrame,
-      });
+      const result: IAutoMovieFitDigitToTarget.IResult =
+        AutoMovieEngineKinematics.fitDigitToTarget({
+          skeleton: body.skeleton,
+          pose: out,
+          topology: body.topology,
+          prepared: workspace,
+          rig: body.poseResolution,
+          bones: bones(side, name),
+          effector: {
+            bone: region.bone,
+            point: region.point,
+            normal: region.normal,
+          },
+          target: world.point,
+          ...(world.normal === undefined
+            ? {}
+            : {
+                normal: AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.normalize(world.normal),
+                  -1,
+                ),
+              }),
+          ...(name === "Thumb" ? {} : { coupling: COUPLING }),
+          // A goal in free space is eased short near the digit's full reach,
+          // where a joint's rate per millimetre has no bound; a goal on a bone
+          // is a contact, which is met or it is no contact, so it is not eased.
+          ...(goal.on === undefined && goal.contact !== true
+            ? { rate: RATE }
+            : {}),
+          jointAxes: AutoMovieEngineHumanoidJointAxes,
+          restFrames: AutoMovieEngineHumanoidRestFrame,
+        });
       const fitted: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose> =
         new Map(
           result.joints.map(
@@ -296,12 +312,12 @@ export namespace HumanDigitFit {
           ),
       );
       for (const [index, hand] of hands.entries()) {
-        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(turns[index]!);
+        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+          turns[index]!,
+        );
         const origin: IAutoMovieVector3 = hand.shoulder.worldPosition;
         for (const item of hand.shapes) {
-          const point: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-            p: IAutoMovieVector3,
-          ): IAutoMovieVector3 => {
+          function point(p: IAutoMovieVector3): IAutoMovieVector3 {
             if (item.carrier === index) return p;
             const moved: IAutoMovieVector3 =
               item.carrier < 0
@@ -312,24 +328,31 @@ export namespace HumanDigitFit {
                     turns[item.carrier]!,
                   );
             return about(moved, origin, back);
-          };
+          }
           const centre: IAutoMovieVector3 = point(item.sphere.centre);
-          const distance: number = AutoMovieEngineVector3.distance(centre, hand.hand);
+          const distance: number = AutoMovieEngineVector3.distance(
+            centre,
+            hand.hand,
+          );
           const reach: number = item.sphere.radius + body.measure.hand;
           // A shoulder bin of the original bisection moves a point at radius r
           // by at most 2 r sin(bin/2). Resolve that entire contact neighbourhood
           // with the original world predicate, including frames too distant to
           // represent one such displacement at the running world coordinates.
           const radius: number =
-            AutoMovieEngineVector3.distance(hand.hand, origin) + body.measure.hand;
+            AutoMovieEngineVector3.distance(hand.hand, origin) +
+            body.measure.hand;
           const roundoff: number =
-            2 * radius * Math.sin((AutoMovieEngineRomTolerance * Math.PI) / 360);
+            2 *
+            radius *
+            Math.sin((AutoMovieEngineRomTolerance * Math.PI) / 360);
           if (
-            !(
-              roundoff >
-              Number.EPSILON *
-                Math.max(AutoMovieEngineVector3.length(origin), AutoMovieEngineVector3.length(centre))
-            )
+            roundoff <=
+            Number.EPSILON *
+              Math.max(
+                AutoMovieEngineVector3.length(origin),
+                AutoMovieEngineVector3.length(centre),
+              )
           )
             return undefined;
           if (Math.abs(distance - reach) <= roundoff) return undefined;
@@ -351,14 +374,16 @@ export namespace HumanDigitFit {
                 };
           const segmentDistance: ReturnType<
             typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-          > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(pose, item.shape);
+          > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+            pose,
+            item.shape,
+          );
           for (const digit of hand.digits)
             for (let i: number = 1; i < digit.points.length; ++i) {
               const depth: number =
                 digit.radius -
                 segmentDistance(digit.points[i - 1]!, digit.points[i]!);
-              if (Math.abs(depth) <= roundoff)
-                return undefined;
+              if (Math.abs(depth) <= roundoff) return undefined;
               if (depth > 0) return true;
             }
         }
@@ -465,6 +490,9 @@ function about(
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.add(
     origin,
-    AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(point, origin)),
+    AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      AutoMovieEngineVector3.subtract(point, origin),
+    ),
   );
 }

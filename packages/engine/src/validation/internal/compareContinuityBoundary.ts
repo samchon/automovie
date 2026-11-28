@@ -67,21 +67,18 @@ export function compareContinuityBoundary(
  *
  * Only collector warnings remain; snapshots are borrowed without host state.
  */
-const compareActor: (
+function compareActor(
   prev: IAutoMovieBeatEndActorState,
   open: IAutoMovieBeatEndActorState,
   path: string,
   tolerances: IAutoMovieContinuityTolerances,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  prev: IAutoMovieBeatEndActorState,
-  open: IAutoMovieBeatEndActorState,
-  path: string,
-  tolerances: IAutoMovieContinuityTolerances,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   const drift: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(open.transform.translation, prev.transform.translation),
+    AutoMovieEngineVector3.subtract(
+      open.transform.translation,
+      prev.transform.translation,
+    ),
   );
   if (drift > tolerances.position)
     collector.warn(
@@ -109,7 +106,7 @@ const compareActor: (
       `keep riding "${prev.mount.parent}"'s "${prev.mount.bone}" the rider ended the previous beat mounted on`,
       open.mount,
     );
-};
+}
 
 /*
  * Normalize both facing vectors, clamp their dot and return acos in degrees.
@@ -128,17 +125,17 @@ const compareActor: (
  *
  * Only a scalar escapes and no vector/snapshot reference is retained.
  */
-const angleBetweenDeg: (
+function angleBetweenDeg(
   a: IAutoMovieBeatEndActorState["facing"],
   b: IAutoMovieBeatEndActorState["facing"],
-) => number = (
-  a: IAutoMovieBeatEndActorState["facing"],
-  b: IAutoMovieBeatEndActorState["facing"],
-): number => {
-  const dot: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(a), AutoMovieEngineVector3.normalize(b));
+): number {
+  const dot: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.normalize(a),
+    AutoMovieEngineVector3.normalize(b),
+  );
   const clamped: number = Math.min(1, Math.max(-1, dot));
   return (Math.acos(clamped) * 180) / Math.PI;
-};
+}
 
 /*
  * Require the same parent and bone on a non-null incoming mount.
@@ -156,11 +153,11 @@ const angleBetweenDeg: (
  *
  * Mount records are borrowed and only a boolean escapes.
  */
-const sameMount: (
+function sameMount(
   prev: NonNullable<IAutoMovieBeatEndActorState["mount"]>,
   open: IAutoMovieBeatEndActorState["mount"],
-) => boolean = (
-  prev: NonNullable<IAutoMovieBeatEndActorState["mount"]>,
-  open: IAutoMovieBeatEndActorState["mount"],
-): boolean =>
-  open !== null && open.parent === prev.parent && open.bone === prev.bone;
+): boolean {
+  return (
+    open !== null && open.parent === prev.parent && open.bone === prev.bone
+  );
+}

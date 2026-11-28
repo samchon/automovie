@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanHandDirection
-} from "../../../../../packages/motions/src/posture/internal/HumanHandDirection";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanHandDirection } from "../../../../../packages/motions/src/posture/internal/HumanHandDirection";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
@@ -39,7 +37,7 @@ export function test_motions_posture_hand_direction(): void {
   TestValidator.predicate(
     "the floor axes",
     vclose(
-      HumanHandDirection("left", 0, "out"),
+      HumanHandDirection("left", 0, { type: "axis", axis: "out" }),
       { x: 1, y: 0, z: 0 },
       ROUNDING,
     ) &&
@@ -79,12 +77,17 @@ export function test_motions_posture_hand_direction(): void {
   TestValidator.predicate(
     "between two axes, and explicit components",
     vclose(
-      HumanHandDirection("left", 0, { between: ["forward", "up"], share: 0.5 }),
+      HumanHandDirection("left", 0, {
+        type: "between",
+        between: ["forward", "up"],
+        share: 0.5,
+      }),
       { x: 0, y: r, z: r },
       ROUNDING,
     ) &&
       vclose(
         HumanHandDirection("right", 0, {
+          type: "explicit",
           explicit: { out: 1, up: 0, forward: 1 },
           source: "a cue",
         }),
@@ -121,6 +124,16 @@ export function test_motions_posture_hand_direction(): void {
           }),
         "source",
       ),
+  );
+
+  TestValidator.equals(
+    "a saved untagged between keeps both axes and its share",
+    HumanHandDirection("left", 0, { between: ["forward", "up"], share: 0.5 }),
+    HumanHandDirection("left", 0, {
+      type: "between",
+      between: ["forward", "up"],
+      share: 0.5,
+    }),
   );
 
   // 5. Prepared.

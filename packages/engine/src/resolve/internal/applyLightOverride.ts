@@ -16,14 +16,7 @@ export function applyLightOverride(
   light: IAutoMovieLight,
   override: IAutoMovieLightOverride,
 ): IAutoMovieLight {
-  const base: {
-    shadow?: IAutoMovieLightShadow | undefined;
-    castShadow?: boolean | undefined;
-    id: string;
-    transform: IAutoMovieTransform;
-    color: IAutoMovieColor;
-    intensity: number;
-  } = {
+  const base: IApplyLightOverrideBase = {
     id: light.id,
     transform: applyLightTransformOverride(light.transform, override),
     color: override.color ?? light.color,
@@ -76,17 +69,24 @@ export function applyLightOverride(
  * without moving it leaves the very transform object the scene staged, so
  * nothing downstream can mistake a re-boxed copy for a move.
  */
-const applyLightTransformOverride: (
+function applyLightTransformOverride(
   transform: IAutoMovieTransform,
   override: IAutoMovieLightOverride,
-) => IAutoMovieTransform = (
-  transform: IAutoMovieTransform,
-  override: IAutoMovieLightOverride,
-): IAutoMovieTransform =>
-  override.position === undefined && override.rotation === undefined
+): IAutoMovieTransform {
+  return override.position === undefined && override.rotation === undefined
     ? transform
     : {
         translation: override.position ?? transform.translation,
         rotation: override.rotation ?? transform.rotation,
         scale: transform.scale,
       };
+}
+
+interface IApplyLightOverrideBase {
+  shadow?: IAutoMovieLightShadow | undefined;
+  castShadow?: boolean | undefined;
+  id: string;
+  transform: IAutoMovieTransform;
+  color: IAutoMovieColor;
+  intensity: number;
+}

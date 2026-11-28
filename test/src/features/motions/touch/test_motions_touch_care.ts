@@ -4,22 +4,13 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
-import {
-  PULSE_HOLD
-} from "../../../../../packages/motions/src/touch/care/PULSE_HOLD";
-import {
-  compressions
-} from "../../../../../packages/motions/src/touch/care/compressions";
-import {
-  kneelBeside
-} from "../../../../../packages/motions/src/touch/care/kneelBeside";
-import {
-  pressWound
-} from "../../../../../packages/motions/src/touch/care/pressWound";
-import {
-  pulse
-} from "../../../../../packages/motions/src/touch/care/pulse";
 import { TestValidator } from "@nestia/e2e";
+
+import { PULSE_HOLD } from "../../../../../packages/motions/src/touch/care/PULSE_HOLD";
+import { compressions } from "../../../../../packages/motions/src/touch/care/compressions";
+import { kneelBeside } from "../../../../../packages/motions/src/touch/care/kneelBeside";
+import { pressWound } from "../../../../../packages/motions/src/touch/care/pressWound";
+import { pulse } from "../../../../../packages/motions/src/touch/care/pulse";
 
 /**
  * The compressions of one cycle: 30, the 30:2 compression-to-ventilation ratio
@@ -32,8 +23,8 @@ const CYCLE: number = 30;
  *
  * Scenarios:
  *
- * 1. Compose a right-hand carotid check by default and a left-hand radial
- *    check on request.
+ * 1. Compose a right-hand carotid check by default and a left-hand radial check on
+ *    request.
  * 2. Compose 30 palm compressions, one five-second wound pressure on the left
  *    thigh, and a both-knee kneel at (0.4, 0, 1).
  *
@@ -42,20 +33,25 @@ const CYCLE: number = 30;
  * @evidence contracts/development/testing.md#independent-expectations The expected requests specify all selected fields directly from the input and each composer's stated default.
  */
 export function test_motions_touch_care(): void {
-  const last = (node: IAutoMovieComposition): IAutoMovieIntent => {
+  function last(node: IAutoMovieComposition): IAutoMovieIntent {
     if (node.type === "intent") return node.intent;
     if (node.type === "sequence" || node.type === "parallel")
       return last(node.parts[node.parts.length - 1]!);
     throw new Error("An anchored node carries no intent of its own");
-  };
-  const of = (chain: { node: IAutoMovieComposition }) => {
+  }
+  function of(chain: { node: IAutoMovieComposition }) {
     const intent: IAutoMovieIntent = last(chain.node);
     return [intent.capability, intent.parameters?.params];
-  };
+  }
   TestValidator.equals(
     "the pulses",
     [
-      of(pulse(AutoMovieMotionHumanChain.subject("a"), { partner: "b", site: "carotid" })),
+      of(
+        pulse(AutoMovieMotionHumanChain.subject("a"), {
+          partner: "b",
+          site: "carotid",
+        }),
+      ),
       of(
         pulse(AutoMovieMotionHumanChain.subject("a"), {
           partner: "b",

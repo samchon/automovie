@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdSupportRows as Rows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import { readXpbdArticulationContactResponse as ContactResponse } from "./readXpbdArticulationContactResponse";
+import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
+import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
 import { solveXpbdArticulationTask as Task } from "./solveXpbdArticulationTask";
 import type { solveXpbdContacts } from "./solveXpbdContacts";
 import { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
@@ -29,69 +30,6 @@ import { solveXpbdSupportComplementarity } from "./solveXpbdSupportComplementari
  * times itself, the float64 scale at which it changes no well-posed solution.
  */
 export namespace solveXpbdArticulationContacts {
-  /*
-   * The normal impulse a bounded support group's rows may still add over a
-   * substep, newton seconds: its force bound over the substep less what the
-   * contact passes already gave its patches, and never less than nothing. The
-   * bound ramps the force the controller asks of a contact (Herzog et al. 2016,
-   * Section 5.3); what the floor's contact gave, as a landing foot's impact, is
-   * the floor's, and the controller cannot take it back through the other
-   * supports (unilateral contact).
-   * Parameter input: The bound, newtons; the substep, seconds; and the impulse the
-   * contact passes gave the group, newton seconds.
-   * Returns: The impulse left, newton seconds.
-   */
-  export function room(input: {
-    force: number;
-    h: number;
-    given: number;
-  }): number {
-    return Math.max(0, Math.max(0, input.force) * input.h - input.given);
-  }
-
-  /*
-   * One support row's unit impulse in IHMC's whole-body objective
-   * (`AutoMovieEngineXpbdWorld.IObjective`): its force, its moment about the vertical
-   * through the centre of mass when the yaw rate is commanded (develop
-   * `LinearMomentumRateControlModule` l.421), and, when its body's contacts
-   * count (`WrenchMatrixCalculator.getNextCenterOfPressureInput` l.269-281),
-   * its moment about the desired centre of pressure, the two horizontal rows
-   * `CoPObjectiveCalculator.computeTask` builds from the wrench in the plane
-   * frame (l.24-46: `x_cop J_fz + J_ty` and `y_cop J_fz - J_tx`, the moment
-   * about the point on the plane). A torsional row's unit impulse is a moment.
-   * Parameter row: The support row.
-   * Parameter point: Its point, world metres.
-   * Parameter body: The tree body it acts on.
-   * Parameter objective: The objective.
-   * Returns: Its column, the force, the yaw moment if any, then the centre of
-   * pressure's two moments if any.
-   */
-  export function objectiveRow(
-    row: Pick<IRow, "direction" | "moment">,
-    point: IAutoMovieVector3,
-    body: AutoMovieEngineXpbdBody,
-    objective: AutoMovieEngineXpbdWorld.IObjective,
-  ): number[] {
-    const d: IAutoMovieVector3 = row.direction;
-    const about = (center: IAutoMovieVector3): IAutoMovieVector3 =>
-      row.moment === true
-        ? d
-        : AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(point, center), d);
-    const force: number[] = row.moment === true ? [0, 0, 0] : [d.x, d.y, d.z];
-    const yaw: number[] = objective.yaw ? [about(objective.yaw.center).y] : [];
-    const pressure = objective.pressure;
-    const counted: boolean =
-      pressure !== undefined &&
-      (pressure.bodies === undefined || pressure.bodies.includes(body));
-    const moment: IAutoMovieVector3 | undefined =
-      pressure && counted ? about(pressure.point) : undefined;
-    return [
-      ...force,
-      ...yaw,
-      ...(pressure ? (moment ? [moment.x, moment.z] : [0, 0]) : []),
-    ];
-  }
-
   /*
    * The motors' response with the tree held at its pressed supports.
    * Parameter tree: The tree.
@@ -136,19 +74,23 @@ export namespace solveXpbdArticulationContacts {
         h,
         task,
         warm ?? { first: [], second: [] },
+        Response.propagate,
       );
       if (tasked !== null) return tasked;
     }
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
       (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
-        AutoMovieEngineXpbdArticulation.propagate(tree, factored, false, {
+        Response.propagate(tree, factored, false, {
           state: row.state,
           impulse: Rows.impulse(row),
         }),
     );
     const k: number[][] = set.rows.map((row: IRow, r: number): number[] =>
       responses.map(
-        (response: AutoMovieEngineXpbdArticulation.IResponse, s: number): number => {
+        (
+          response: AutoMovieEngineXpbdArticulation.IResponse,
+          s: number,
+        ): number => {
           const value: number = Rows.along(row, response);
           return r === s ? value * (1 + REGULARIZATION) : value;
         },
@@ -163,7 +105,7 @@ export namespace solveXpbdArticulationContacts {
       set,
     });
     if (lambda === null) return { response: base, records: [] };
-    return combine(base, responses, lambda, set);
+    return ContactResponse.combine(base, responses, lambda, set);
   }
 
   /*
@@ -192,57 +134,6 @@ export namespace solveXpbdArticulationContacts {
      * newton metre seconds.
      */
     reverse: number;
-  }
-
-  /*
-   * The base response plus each unknown's response times its impulse, and the
-   * support rows' records.
-   */
-  export function combine(
-    base: AutoMovieEngineXpbdArticulation.IResponse,
-    responses: readonly AutoMovieEngineXpbdArticulation.IResponse[],
-    x: readonly number[],
-    set: ISet,
-  ): IHeld {
-    const records: IRecord[] = [];
-    for (const patch of set.patches) {
-      for (const r of patch.normals)
-        records.push({
-          contact: set.rows[r]!.contact,
-          normal: true,
-          impulse: x[r]!,
-        });
-      records.push({
-        contact: set.rows[patch.tangents[0]!]!.contact,
-        normal: false,
-        impulse: Math.hypot(x[patch.tangents[0]!]!, x[patch.tangents[1]!]!),
-      });
-    }
-    const response: AutoMovieEngineXpbdArticulation.IResponse = {
-      change: base.change.map((change: number[], i: number): number[] =>
-        change.map((value: number, m: number): number => {
-          let sum: number = value;
-          responses.forEach(
-            (each: AutoMovieEngineXpbdArticulation.IResponse, s: number): void => {
-              sum += x[s]! * each.change[i]![m]!;
-            },
-          );
-          return sum;
-        }),
-      ),
-      rates: base.rates.map((rates: number[], e: number): number[] =>
-        rates.map((value: number, a: number): number => {
-          let sum: number = value;
-          responses.forEach(
-            (each: AutoMovieEngineXpbdArticulation.IResponse, s: number): void => {
-              sum += x[s]! * each.rates[e]![a]!;
-            },
-          );
-          return sum;
-        }),
-      ),
-    };
-    return { response, records };
   }
 
   /*
@@ -423,10 +314,10 @@ export namespace solveXpbdArticulationContacts {
     for (const patch of set.patches) {
       if (released.has(tree.states[set.rows[patch.normals[0]!]!.state]!.body))
         continue;
-      const copy = (r: number): number => {
+      function copy(r: number): number {
         kept.rows.push(set.rows[r]!);
         return kept.rows.length - 1;
-      };
+      }
       const { torsion, ...rest }: IPatch = patch;
       kept.patches.push({
         ...rest,

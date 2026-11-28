@@ -1,17 +1,13 @@
-import { AutoMovieArchetypeDrinkware } from "../AutoMovieArchetypeDrinkware";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeDrinkware } from "../AutoMovieArchetypeDrinkware";
 import "../constants/DRINKWARE_BANDS";
+import { DrinkwareRecipe } from "./DrinkwareRecipe";
 
 /*
  * A drinking vessel: a mug, a cup, a drinking glass, a wine glass, or a beer,
@@ -43,22 +39,20 @@ import "../constants/DRINKWARE_BANDS";
 export function createDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeDrinkware.Affordance, AutoMovieArchetypeDrinkware.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeDrinkware.Affordance,
+  AutoMovieArchetypeDrinkware.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension>(
       "drinkware",
-      AutoMovieArchetypeDrinkware.UNITS,
+      DrinkwareRecipe.UNITS,
       seed,
       params,
     );
-  const kind: AutoMovieArchetypeDrinkware.Kind = ArchetypeDraw.choice(
-    "drinkware",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeDrinkware.KINDS,
-  );
+  const kind: AutoMovieArchetypeDrinkware.Kind = params.kind;
   const fill: number = params.fill ?? 0;
-  if (!(Number.isFinite(fill) && fill >= 0 && fill <= 1))
+  if (fill < 0 || fill > 1)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "drinkware",
@@ -69,16 +63,14 @@ export function createDrinkware(
       fix: "give a fill from 0 to 1",
     });
   const drawn: Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>> =
-    draw.dimensions(AutoMovieArchetypeDrinkware.BANDS[kind], AutoMovieArchetypeDrinkware.BANDS);
+    draw.dimensions(DrinkwareRecipe.BANDS[kind], DrinkwareRecipe.BANDS);
   // A beer bottle is one of the longnecks read, whole.
-  const model: {
-    name: AutoMovieArchetypeDrinkware.Model | undefined;
-    figures: AutoMovieArchetypeDrinkware.Figures;
-  } = draw.model<AutoMovieArchetypeDrinkware.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeDrinkware.MODELS[kind],
-  );
+  const model: ICreateDrinkwareModel =
+    draw.model<AutoMovieArchetypeDrinkware.Model>(
+      "model",
+      params.model,
+      DrinkwareRecipe.MODELS[kind],
+    );
   const d: Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>> = {
     ...drawn,
     ...model.figures,
@@ -235,7 +227,9 @@ export function createDrinkware(
       id: "mouth",
       kind: "socket",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
       extent: null,
     });
   }
@@ -243,12 +237,14 @@ export function createDrinkware(
     id: "lip",
     kind: "ledge",
     direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, height, rim)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, height, rim),
+    ),
     extent: null,
   });
   // A beer bottle breaks at the energies a drop tower measured on half-litre beer bottles: its body leaves as shards and its neck stays in the hand.
   const breaking: number | undefined =
-    kind === "beerBottle" ? AutoMovieArchetypeDrinkware.BREAKING[fill] : undefined;
+    kind === "beerBottle" ? DrinkwareRecipe.BREAKING[fill] : undefined;
   if (breaking !== undefined)
     builder.fracture([
       { id: "shards", parts: ["body"], affordances: ["body"] },
@@ -299,3 +295,8 @@ const CAPACITY: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, number>> = {
   waterBottle: 0.5,
   wineBottle: 0.75,
 };
+
+interface ICreateDrinkwareModel {
+  name: AutoMovieArchetypeDrinkware.Model | undefined;
+  figures: AutoMovieArchetypeDrinkware.Figures;
+}

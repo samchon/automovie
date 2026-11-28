@@ -1,8 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanTarget,
@@ -11,12 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -164,7 +163,7 @@ function build(name: string, who: string): IMotionCaptureCase {
   const verdicts: IMotionCaptureCase.IVerdict[] = [];
   const targets: IBuildTargetsItem[] = [];
   const metrics: Record<string, unknown> = { partner };
-  let drawn: IAutoMovieMotionHumanPerformance | undefined;
+  let drawn: AutoMovieMotionHumanPerformance.IView | undefined;
   const times: IMotionCaptureCase.ITime[] = [];
 
   for (const kind of ["wave", "stopPalm"] as const) {
@@ -184,8 +183,9 @@ function build(name: string, who: string): IMotionCaptureCase {
         detail: `${run.repeats.length - missed.length} of ${run.repeats.length}${missed.length === 0 ? "" : `; first other: ${missed[0]!.placed.detail}`}`,
       });
     }
-    const hands = (run: IBuildHandsRun): IAutoMovieVector3[] =>
-      run.repeats.map((r: IRepeat): IAutoMovieVector3 => r.hand);
+    function hands(run: IBuildHandsRun): IAutoMovieVector3[] {
+      return run.repeats.map((r: IRepeat): IAutoMovieVector3 => r.hand);
+    }
     const wide: number = VariationSeries.dispersion(hands(novice));
     const narrow: number = VariationSeries.dispersion(hands(expert));
     verdicts.push({
@@ -194,10 +194,11 @@ function build(name: string, who: string): IMotionCaptureCase {
       passed: wide > 0 && wide >= VariationSeries.RATIO * narrow,
       detail: `${(1000 * wide).toFixed(1)} mm at proficiency 0, ${(1000 * narrow).toFixed(1)} mm at 1, ratio ${(wide / narrow).toFixed(2)}; bound ${VariationSeries.RATIO}`,
     });
-    const starts = (run: IBuildStartsRun): number =>
-      VariationSeries.deviation(
+    function starts(run: IBuildStartsRun): number {
+      return VariationSeries.deviation(
         run.repeats.map((r: IRepeat): number => r.prepare),
       );
+    }
     verdicts.push({
       name: `${kind} stroke start spread ratio`,
       passed:
@@ -234,16 +235,19 @@ function build(name: string, who: string): IMotionCaptureCase {
   }
 
   // A reach to `ahead`, read from the owner on this body.
-  const reach = (variation: number): number => {
+  function reach(variation: number): number {
     const points: IAutoMovieVector3[] = [];
     for (let i: number = 0; i < VariationSeries.REPEATS; i++)
       points.push(reached(body, i, variation));
     let farthest: number = 0;
     for (const a of points)
       for (const b of points)
-        farthest = Math.max(farthest, AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)));
+        farthest = Math.max(
+          farthest,
+          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)),
+        );
     return farthest / arm;
-  };
+  }
   verdicts.push({
     name: "reach ahead visibly varies",
     passed: reach(1) >= variationCases.VISIBLE,
@@ -261,7 +265,7 @@ function build(name: string, who: string): IMotionCaptureCase {
   metrics.strike = strike.metrics;
 
   if (drawn === undefined) throw new Error("The wave was not performed");
-  const performance: IAutoMovieMotionHumanPerformance = drawn;
+  const performance: AutoMovieMotionHumanPerformance.IView = drawn;
   return {
     name,
     times,
@@ -281,7 +285,7 @@ function build(name: string, who: string): IMotionCaptureCase {
  * The record of `IGesturesResult`'s site.
  */
 type IGesturesResult = {
-  performance: IAutoMovieMotionHumanPerformance;
+  performance: AutoMovieMotionHumanPerformance.IView;
   repeats: IRepeat[];
   middles: number[];
 };
@@ -304,13 +308,13 @@ function gestures(
   kind: GesturesKind,
   manner: IGesturesManner | undefined,
 ): IGesturesResult {
-  let chain: IAutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
+  let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
   for (let i: number = 0; i < VariationSeries.REPEATS; i++)
     chain = chain.gesture({
       kind,
       ...(manner === undefined ? {} : { manner }),
     });
-  let performance: IAutoMovieMotionHumanPerformance;
+  let performance: AutoMovieMotionHumanPerformance.IView;
   try {
     performance = VariationSeries.perform(body, chain);
   } catch (cause: unknown) {
@@ -323,9 +327,12 @@ function gestures(
   const repeats: IRepeat[] = performance
     .segments("a")
     .map((g: IAutoMovieMotionHumanSegment): IRepeat => {
-      const at = (name: string): number =>
-        g.start +
-        g.plan.events.find((e) => e.name === name)!.share * g.plan.duration;
+      function at(name: string): number {
+        return (
+          g.start +
+          g.plan.events.find((e) => e.name === name)!.share * g.plan.duration
+        );
+      }
       const from: number = at("strokeStart");
       const to: number = at("strokeEnd");
       const mid: number = (from + to) / 2;

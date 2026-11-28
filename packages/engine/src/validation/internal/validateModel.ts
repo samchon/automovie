@@ -41,7 +41,7 @@ import { validateMesh } from "./validateMesh";
 import { validateModelImages } from "./validateModelImages";
 import { validateProfileCapabilities } from "./validateProfileCapabilities";
 import { validateSkeletonGraph } from "./validateSkeletonGraph";
-import { validateTextureBinding } from "./validateTextureBinding";
+import { validateTextureReference } from "./validateTextureBinding";
 import { validateTransformScalars } from "./validateTransformScalars";
 import { validateUniqueValues } from "./validateUniqueValues";
 
@@ -54,7 +54,8 @@ export function validateModel(
   props: IAutoMovieValidateModel.IProps,
 ): IAutoMovieValidation {
   const path: string = "$input";
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const { model }: { model: IAutoMovieModel } = props;
 
   const materialIds: Set<string> = new Set(
@@ -135,8 +136,7 @@ export function validateModel(
         break;
       case "bicubic-atlas":
         try {
-          for (const diagnostic of admitBicubicAtlas(part.geometry)
-            .diagnostics)
+          for (const diagnostic of admitBicubicAtlas(part.geometry).diagnostics)
             collector.push(
               "type",
               `${pp}.geometry`,
@@ -241,8 +241,8 @@ export function validateModel(
   model.materials.forEach((m: IAutoMovieMaterial, i: number): void => {
     const mp: string = `${path}.materials[${i}]`;
     for (const slot of materialTextureSlots(m))
-      validateTextureBinding(
-        slot.binding,
+      validateTextureReference(
+        slot.reference,
         `${mp}${slot.path}`,
         slot.colorSpace,
         collector,

@@ -1,4 +1,4 @@
-﻿import {
+import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 
 /*
@@ -78,12 +79,7 @@ export namespace HumanPropCatchHands {
     for (const grip of approach) {
       if (seconds < grip.from || seconds > grip.until) continue;
       for (const bone of bones.keys())
-        if (
-          bone.startsWith(grip.side) &&
-          (bone === `${grip.side}Hand` ||
-            /Thumb|Index|Middle|Ring|Little/.test(bone))
-        )
-          bones.delete(bone);
+        if (catchObjectSphereHands.part(bone, grip.side)) bones.delete(bone);
     }
     return bones;
   }
@@ -101,7 +97,29 @@ export namespace HumanPropCatchHands {
     if (sphere === undefined || capture?.handContactFrom === undefined)
       return true;
 
-    return touches(self, grip.subject, grip.side, grip.from, frame, sphere);
+    if (capture.reception !== "palms")
+      return touches(self, grip.subject, grip.side, grip.from, frame, sphere);
+    const body: ReturnType<
+      typeof HumanPerformanceRead.person
+    >["performer"]["body"] = HumanPerformanceRead.person(self, grip.subject)
+      .performer.body;
+    const parts: ReadonlySet<AutoMovieHumanoidBone> =
+      catchObjectSphereHands.parts(body, grip.side);
+    const bones: ReturnType<typeof HumanPerformanceRead.bones> =
+      HumanPerformanceRead.bones(self, grip.subject, grip.from, parts);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+    );
+    return (
+      catchObjectSphereHands.inspect(
+        body,
+        grip.side,
+        centre,
+        sphere.radius,
+        bones,
+      ) !== undefined
+    );
   }
 
   /*

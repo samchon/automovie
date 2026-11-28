@@ -30,46 +30,45 @@ export async function test_cli_render_video_lip_sync(): Promise<void> {
     path.join(os.tmpdir(), "automovie-lip-sync-"),
   );
   const delivery: CliRenderDeliveryFixture = new CliRenderDeliveryFixture(root);
-  const lipSyncFixture: (
+  function lipSyncFixture(
     lipSync: IAutoMovieDialogueLipSync[],
-  ) => Parameters<typeof AutoMovieCliRender.renderVideo>[0] = (
-    lipSync: IAutoMovieDialogueLipSync[],
-  ): Parameters<typeof AutoMovieCliRender.renderVideo>[0] => ({
-    ...delivery.input,
-    host: {
-      ...delivery.input.host,
-      render: {
-        ...delivery.input.host.render,
+  ): Parameters<typeof AutoMovieCliRender.renderVideo>[0] {
+    return {
+      ...delivery.input,
+      host: {
+        ...delivery.input.host,
+        render: {
+          ...delivery.input.host.render,
 
-        // The host's own drawing, with the mixed sound record a sound list
-        // would have produced handed to the encoder.
-        AutoMovieRenderVideo: {
-          ...delivery.input.host.render.AutoMovieRenderVideo,
-          renderDrawnVideo: (props) =>
-            AutoMovieRenderVideo.renderDrawnVideo({
-              ...props,
-              encode: (args, drawn) =>
-                props.encode(args, { ...drawn, sound: soundRecord(lipSync) }),
-            }),
+          // The host's own drawing, with the mixed sound record a sound list
+          // would have produced handed to the encoder.
+          AutoMovieRenderVideo: {
+            ...delivery.input.host.render.AutoMovieRenderVideo,
+            renderDrawnVideo: (props) =>
+              AutoMovieRenderVideo.renderDrawnVideo({
+                ...props,
+                encode: (args, drawn) =>
+                  props.encode(args, { ...drawn, sound: soundRecord(lipSync) }),
+              }),
+          },
         },
       },
-    },
-  });
-  const measured: (
+    };
+  }
+  function measured(
     verdict: "pass" | "fail" | "inconclusive",
     lagFrames: number,
-  ) => IAutoMovieDialogueLipSync = (
-    verdict: "pass" | "fail" | "inconclusive",
-    lagFrames: number,
-  ): IAutoMovieDialogueLipSync => ({
-    line: verdict,
-    actor: "ann",
-    status: "measured",
-    lagFrames,
-    lagMilliseconds: lagFrames * 250,
-    correlation: verdict === "inconclusive" ? 0.1 : 0.9,
-    verdict,
-  });
+  ): IAutoMovieDialogueLipSync {
+    return {
+      line: verdict,
+      actor: "ann",
+      status: "measured",
+      lagFrames,
+      lagMilliseconds: lagFrames * 250,
+      correlation: verdict === "inconclusive" ? 0.1 : 0.9,
+      verdict,
+    };
+  }
 
   try {
     let lateMessage: string = "published";

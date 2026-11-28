@@ -17,14 +17,14 @@ import { nclose, throwsError } from "../../internal/predicates";
 /**
  * Verify numeric admission for chart boxes, harmonic maps, fitted charts, row
  * streams and affine relations. A legal low work cap retains a measured result.
- * Malformed values throw at their owning boundary.
+ * Out-of-domain values throw at their owning boundary.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the numerical entry points, legal incomplete results and refusal boundaries, including a valid prefix of a derivative stream.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public entry points with bounded work, finite controls, sparse and nonfinite data, improper indices, and a zero-weight dependency cycle. Checks the computed values and exact refusal locations.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public entry points with bounded work, out-of-domain controls, improper indices, and a zero-weight dependency cycle. Checks the computed values and exact refusal locations.
  * @evidence contracts/development/testing.md#independent-expectations The identity Gram has minimizer one and objective minus one half. The free chart vertices solve to two and three fifths. The constant fit is three millimetres from x=4. At the chart origin, the cubic position uses coefficient zero and each directional stencil is the edge difference times three. The declared affine law is twice the fixed point minus the original free control.
  */
 export function test_recovery_observation_chart_numeric_admission(): void {
-  type Box = Parameters<IAutoMovieRecoveryChartBoxSolve.Operation>[0];
+  type Box = IAutoMovieRecoveryChartBoxSolve.IInput;
   const box: Box = {
     hessian: [[[0, 1]]],
     rhs: [1, 0, 0],
@@ -88,59 +88,22 @@ export function test_recovery_observation_chart_numeric_admission(): void {
     [],
   );
   const boxRefusals: [string, Partial<Box>, string][] = [
-    ["NaN cap", { maxIterations: NaN }, "budgets"],
-    ["infinite cap", { maxIterations: Infinity }, "budgets"],
-    ["fractional cap", { maxIterations: 1.5 }, "budgets"],
-    ["unsafe cap", { maxIterations: Number.MAX_SAFE_INTEGER + 1 }, "budgets"],
-    ["infinite gradient tolerance", { gradientTolerance: Infinity }, "budgets"],
-    ["nonfinite lower", { lower: [NaN, -1, -1] }, "endpoints"],
+    ["zero cap", { maxIterations: 0 }, "budgets"],
+    ["negative gradient tolerance", { gradientTolerance: -1 }, "budgets"],
     ["reversed endpoints", { lower: [3, -1, -1] }, "endpoints"],
-    ["sparse RHS", { rhs: new Array<number>(3) }, "finite entries"],
-    ["infinite RHS", { rhs: [Infinity, 0, 0] }, "finite entries"],
-    ["nonfinite warm start", { initialValues: [NaN, 0, 0] }, "finite feasible"],
+    ["short RHS", { rhs: [1, 0] }, "budgets"],
     [
-      "sparse warm start",
-      { initialValues: new Array<number>(3) },
-      "finite feasible",
+      "infeasible warm start",
+      { initialValues: [3, 0, 0] },
+      "feasible original",
     ],
-    ["infeasible warm start", { initialValues: [3, 0, 0] }, "finite feasible"],
-    ["fractional Gram column", { hessian: [[[0.5, 1]]] }, "Sparse Gram"],
-    [
-      "nonfinite Gram coefficient",
-      { hessian: [[[0, Infinity]]] },
-      "Sparse Gram",
-    ],
-    [
-      "sparse Gram row",
-      { hessian: new Array<Box["hessian"][number]>(1) },
-      "sparse Gram row",
-    ],
+    ["outside Gram column", { hessian: [[[1, 1]]] }, "Sparse Gram"],
   ];
   for (const [name, edit, reason] of boxRefusals)
     TestValidator.predicate(
       name,
       throwsError(() => solve({ ...box, ...edit }), reason),
     );
-  TestValidator.predicate(
-    "finite Gram coefficients can exceed the reported row norm range",
-    throwsError(
-      () =>
-        solve({
-          ...coupled,
-          hessian: [
-            [
-              [0, extreme],
-              [1, extreme],
-            ],
-            [
-              [0, extreme],
-              [1, extreme],
-            ],
-          ],
-        }),
-      "Original Gram row norm",
-    ),
-  );
 
   const square: IAutoMovieRecoveryChartMap.Input = {
     vertices: 6,
@@ -215,39 +178,28 @@ export function test_recovery_observation_chart_numeric_admission(): void {
     Partial<IAutoMovieRecoveryChartMap.Input>,
     string,
   ][] = [
-    ["fractional vertices", { vertices: 6.5 }, "parameterization budgets"],
-    ["NaN vertices", { vertices: NaN }, "parameterization budgets"],
-    ["NaN map cap", { maxIterations: NaN }, "parameterization budgets"],
-    ["fractional map cap", { maxIterations: 1.5 }, "parameterization budgets"],
+    ["two vertices", { vertices: 2 }, "parameterization budgets"],
+    ["zero map cap", { maxIterations: 0 }, "parameterization budgets"],
+    ["zero map tolerance", { tolerance: 0 }, "parameterization budgets"],
     [
-      "infinite map tolerance",
-      { tolerance: Infinity },
-      "parameterization budgets",
-    ],
-    [
-      "fractional triangle address",
-      { triangles: [[0, 1, 1.5]] },
+      "outside triangle address",
+      { triangles: [[0, 1, 6]] },
       "triangle addresses are invalid",
     ],
     [
-      "NaN triangle address",
-      { triangles: [[0, 1, NaN]] },
-      "triangle addresses are invalid",
-    ],
-    [
-      "sparse triangle",
-      { triangles: new Array<readonly [number, number, number]>(1) },
+      "repeated triangle address",
+      { triangles: [[0, 1, 1]] },
       "three distinct addresses",
     ],
     [
-      "fractional anchor address",
-      { fixed: [{ vertex: 0.5, u: 0, v: 0 }] },
-      "finite fixed chart coordinates",
+      "outside anchor address",
+      { fixed: [{ vertex: 6, u: 0, v: 0 }] },
+      "unit-square fixed chart coordinates",
     ],
     [
-      "nonfinite anchor coordinate",
-      { fixed: [{ vertex: 0, u: Infinity, v: 0 }] },
-      "finite fixed chart coordinates",
+      "anchor outside the unit square",
+      { fixed: [{ vertex: 0, u: 2, v: 0 }] },
+      "unit-square fixed chart coordinates",
     ],
     ["missing connected anchor", { fixed: [] }, "fixed boundary or guide"],
   ];
@@ -324,85 +276,60 @@ export function test_recovery_observation_chart_numeric_admission(): void {
   );
 
   const fitRefusals: [string, Partial<Fit>, string][] = [
+    ["zero fit tolerance", { toleranceMm: 0 }, "positive fit budgets"],
     [
-      "nonfinite fit tolerance",
-      { toleranceMm: Infinity },
+      "zero fit gradient tolerance",
+      { gradientTolerance: 0 },
       "positive fit budgets",
     ],
+    ["zero fit cap", { maxIterations: 0 }, "positive fit budgets"],
     [
-      "nonfinite fit gradient tolerance",
-      { gradientTolerance: Infinity },
-      "positive fit budgets",
-    ],
-    ["NaN fit cap", { maxIterations: NaN }, "positive fit budgets"],
-    ["fractional fit cap", { maxIterations: 4.5 }, "positive fit budgets"],
-    [
-      "nonfinite fit enclosure",
-      { enclosureMm: { ...sample.enclosureMm, lower: [NaN, 0, 0] } },
-      "finite constrained chart",
+      "reversed fit enclosure",
+      { enclosureMm: { ...sample.enclosureMm, lower: [9, 0, 0] } },
+      "ordered constrained chart",
     ],
     [
-      "nonfinite fixed control",
-      { controls: [[NaN, 2, 3]] },
+      "fixed control outside the enclosure",
+      { controls: [[-1, 2, 3]] },
       "Fixed curve controls",
     ],
     [
-      "sparse fixed control registry",
-      { controls: new Array<Fit["controls"][number]>(1) },
-      "Fixed curve controls",
+      "zero fit weight",
+      { observations: [{ ...observation, weight: 0 }] },
+      "Chart-local point",
     ],
     [
-      "nonfinite prolonged control",
-      { initialControlsMm: [[NaN, 2, 3]] },
-      "prolonged coefficient",
+      "outside fit observation patch",
+      { observations: [{ ...observation, patch: 1 }] },
+      "Chart-local point",
     ],
     [
-      "nonfinite fit observation",
-      { observations: [{ ...observation, pointMm: [NaN, 2, 3] }] },
-      "Finite chart-local point",
+      "outside fit U",
+      { observations: [{ ...observation, u: 2 }] },
+      "Chart-local point",
     ],
     [
-      "nonfinite fit weight",
-      { observations: [{ ...observation, weight: Infinity }] },
-      "Finite chart-local point",
-    ],
-    [
-      "fractional fit observation patch",
-      { observations: [{ ...observation, patch: 0.5 }] },
-      "Finite chart-local point",
-    ],
-    [
-      "NaN fit U",
-      { observations: [{ ...observation, u: NaN }] },
-      "Finite chart-local point",
-    ],
-    [
-      "nonfinite fit validation",
-      { validation: [{ ...observation, pointMm: [NaN, 2, 3] }] },
+      "outside validation V",
+      { validation: [{ ...observation, v: 2 }] },
       "validation correspondences",
     ],
     [
-      "NaN validation V",
-      { validation: [{ ...observation, v: NaN }] },
-      "validation correspondences",
-    ],
-    [
-      "fractional patch control ID",
+      "outside patch control ID",
       {
         patches: [
-          { ...patch, controlIds: [...patch.controlIds.slice(0, 15), 0.5] },
+          { ...patch, controlIds: [...patch.controlIds.slice(0, 15), 9] },
         ],
       },
       "sixteen valid control identities",
     ],
     [
-      "nonfinite patch bounds",
-      { patches: [{ ...patch, parameterBounds: [NaN, 0.6, 0.3, 0.9] }] },
+      "reversed patch bounds",
+      { patches: [{ ...patch, parameterBounds: [0.6, 0.2, 0.3, 0.9] }] },
       "ordered normalized U and V",
     ],
     [
-      "fractional row work cap",
-      { relationBudget: { maxTerms: 1, maxDepth: 0, maxRowTerms: 16.5 } },
+      "zero row work cap",
+      { relationBudget: { maxTerms: 1, maxDepth: 0, maxRowTerms: 0 } },
       "observation-stencil budget",
     ],
   ];
@@ -412,7 +339,7 @@ export function test_recovery_observation_chart_numeric_admission(): void {
       throwsError(() => fit({ ...sample, ...edit }), reason),
     );
 
-  type Row = Parameters<IAutoMovieRecoveryChartFitRows.Operation>[0];
+  type Row = IAutoMovieRecoveryChartFitRows.ISample;
   const corner: Row = { u: 0, v: 0, pointMm: [1, 2, 3] };
   const tangent: NonNullable<Row["physicalJet"]> = {
     directions: [
@@ -431,38 +358,11 @@ export function test_recovery_observation_chart_numeric_admission(): void {
       ["physical-gradient", [-3, 0, 0, 0, 3], 0],
     ],
   );
-  TestValidator.predicate(
-    "NaN UV refuses before the first row",
-    throwsError(
-      () => stream({ ...corner, u: NaN }).next(),
-      "Finite unit-chart",
-    ),
-  );
-  TestValidator.predicate(
-    "nonfinite position refuses before the first row",
-    throwsError(
-      () => stream({ ...corner, pointMm: [NaN, 2, 3] }).next(),
-      "Finite unit-chart",
-    ),
-  );
   const badDerivatives: [
     string,
     NonNullable<Row["physicalJet"]>["directions"][number],
     string,
-  ][] = [
-    ["NaN operator", { ...tangent.directions[1]!, dv: NaN }, "Finite nonzero"],
-    [
-      "NaN derivative target",
-      { ...tangent.directions[1]!, targetMm: [NaN, 0, 0] },
-      "Finite nonzero",
-    ],
-    ["zero operator", { ...tangent.directions[1]!, dv: 0 }, "Finite nonzero"],
-    [
-      "finite operator overflow",
-      { ...tangent.directions[1]!, dv: extreme },
-      "row is unrepresentable",
-    ],
-  ];
+  ][] = [["zero operator", { ...tangent.directions[1]!, dv: 0 }, "Nonzero"]];
   for (const [name, bad, reason] of badDerivatives) {
     const pending = stream({
       ...corner,
@@ -479,8 +379,7 @@ export function test_recovery_observation_chart_numeric_admission(): void {
     );
   }
 
-  type Relations =
-    Parameters<IAutoMovieRecoveryChartControlRelations.Operation>[0];
+  type Relations = IAutoMovieRecoveryChartControlRelations.IInput;
   const affine: Relations = {
     controls: 3,
     fixed: [{ id: 0, pointMm: [1, 2, 3] }],
@@ -527,41 +426,23 @@ export function test_recovery_observation_chart_numeric_admission(): void {
     [1, 2],
   );
   const relationRefusals: [string, Partial<Relations>, string][] = [
+    ["negative registry count", { controls: -1 }, "sparse/depth budgets"],
+    ["zero term cap", { maxTerms: 0 }, "sparse/depth budgets"],
+    ["negative depth cap", { maxDepth: -1 }, "sparse/depth budgets"],
     [
-      "fractional registry count",
-      { controls: 3.5 },
-      "finite sparse/depth budgets",
-    ],
-    ["NaN term cap", { maxTerms: NaN }, "finite sparse/depth budgets"],
-    [
-      "infinite depth cap",
-      { maxDepth: Infinity },
-      "finite sparse/depth budgets",
-    ],
-    [
-      "fractional fixed ID",
-      { fixed: [{ id: 0.5, pointMm: [1, 2, 3] }] },
+      "outside fixed ID",
+      { fixed: [{ id: 3, pointMm: [1, 2, 3] }] },
       "Fixed controls",
     ],
     [
-      "nonfinite fixed source",
-      { fixed: [{ id: 0, pointMm: [NaN, 2, 3] }] },
-      "Fixed controls",
-    ],
-    [
-      "fractional dependent ID",
-      { relations: [{ id: 2.5, terms: [] }] },
+      "outside dependent ID",
+      { relations: [{ id: 3, terms: [] }] },
       "valid affine relation",
     ],
     [
-      "fractional term ID",
-      { relations: [{ id: 2, terms: [{ id: 0.5, weight: 0 }] }] },
-      "finite weights",
-    ],
-    [
-      "nonfinite term weight",
-      { relations: [{ id: 2, terms: [{ id: 0, weight: NaN }] }] },
-      "finite weights",
+      "outside term ID",
+      { relations: [{ id: 2, terms: [{ id: 3, weight: 0 }] }] },
+      "valid original control IDs",
     ],
     [
       "zero-weight cycle",

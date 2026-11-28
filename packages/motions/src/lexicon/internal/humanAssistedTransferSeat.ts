@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -118,13 +121,17 @@ export namespace humanAssistedTransferSeat {
         "the staged affordance has no bounded seat",
       );
     const frame: IAutoMovieRigidTransform = placed.frame(context.start);
-    const seat: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.seat(
-      model,
-      { position: frame.position, rotation: frame.rotation },
-      ref.point,
-    );
+    const seat: IAutoMovieMotionHumanSeated.ISeat =
+      AutoMovieMotionHumanObject.seat(
+        model,
+        { position: frame.position, rotation: frame.rotation },
+        ref.point,
+      );
     const vertical: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(frame.rotation, candidate.frame.rotation),
+      AutoMovieEngineQuaternion.multiply(
+        frame.rotation,
+        candidate.frame.rotation,
+      ),
       { x: 0, y: 1, z: 0 },
     );
     if (
@@ -140,7 +147,7 @@ export namespace humanAssistedTransferSeat {
     const turns: number = seat.yaw - context.entry.posture.yaw;
     const turn: number = ((((turns + 180) % 360) + 360) % 360) - 180;
     const along: number = ref.along ?? 0;
-    if (!(Math.abs(along) < candidate.width / 2))
+    if (Math.abs(along) >= candidate.width / 2)
       return refuse(
         axis,
         along,
@@ -159,7 +166,8 @@ export namespace humanAssistedTransferSeat {
       candidate.depth / 2,
       context.body.measure.stature * 0.1,
     );
-    const spacing: number = AutoMovieEngineVector3.distance(floor[0]!, floor[1]!) / 2;
+    const spacing: number =
+      AutoMovieEngineVector3.distance(floor[0]!, floor[1]!) / 2;
     const feet: IAutoMovieMotionHumanSupport.IContact[] = (
       ["left", "right"] as const
     ).map(
@@ -197,7 +205,10 @@ export namespace humanAssistedTransferSeat {
     if (
       context.entry.base.kind !== "seated" ||
       context.entry.base.seat === undefined ||
-      AutoMovieEngineVector3.distance(context.entry.base.seat.at, from.seat.at) > 0.01
+      AutoMovieEngineVector3.distance(
+        context.entry.base.seat.at,
+        from.seat.at,
+      ) > 0.01
     )
       return refuse(
         "from",

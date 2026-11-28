@@ -16,32 +16,23 @@ export function subdivisionBendingRows(
     { length: count },
     (): Map<number, number> => new Map(),
   );
-  const point: (i: number) => [number, number, number] = (
-    i: number,
-  ): [number, number, number] =>
-    level.positions.slice(3 * i, 3 * i + 3) as [number, number, number];
-  const subtract: (a: number[], b: number[]) => number[] = (
-    a: number[],
-    b: number[],
-  ): number[] =>
-    a.map((value: number, axis: number): number => value - b[axis]!);
-  const dot: (a: number[], b: number[]) => number = (
-    a: number[],
-    b: number[],
-  ): number =>
-    a.reduce(
+  function point(i: number): [number, number, number] {
+    return level.positions.slice(3 * i, 3 * i + 3) as [number, number, number];
+  }
+  function subtract(a: number[], b: number[]): number[] {
+    return a.map((value: number, axis: number): number => value - b[axis]!);
+  }
+  function dot(a: number[], b: number[]): number {
+    return a.reduce(
       (sum: number, value: number, axis: number): number =>
         sum + value * b[axis]!,
       0,
     );
-  const add: (i: number, j: number, weight: number) => void = (
-    i: number,
-    j: number,
-    weight: number,
-  ): void => {
+  }
+  function add(i: number, j: number, weight: number): void {
     rows[i]!.set(i, (rows[i]!.get(i) ?? 0) + weight);
     rows[i]!.set(j, (rows[i]!.get(j) ?? 0) - weight);
-  };
+  }
   for (let f: number = 0; f < level.topology.faceVertices.length; f += 4) {
     const vertices: number[] = level.topology.faceVertices.slice(f, f + 4);
     for (const triangle of [
@@ -56,7 +47,7 @@ export function subdivisionBendingRows(
         u[2]! * v[0]! - u[0]! * v[2]!,
         u[0]! * v[1]! - u[1]! * v[0]!,
       );
-      if (!(area2 > 0))
+      if (area2 <= 0)
         throw new Error("fitting metric contains a degenerate triangle");
       for (let k: number = 0; k < 3; k++) {
         mass[triangle[k]!]! += area2 / 6;
@@ -76,13 +67,12 @@ export function subdivisionBendingRows(
   }
   let scale: number = 0;
   rows.forEach((row: Map<number, number>, i: number): void => {
-    if (!(mass[i]! > 0))
+    if (mass[i]! <= 0)
       throw new Error(`fitting metric vertex ${i} has no area`);
     for (const weight of row.values())
       scale += (weight * weight) / mass[i]! / count;
   });
-  if (!(scale > 0))
-    throw new Error("fitting metric has no finite bending energy");
+  if (scale <= 0) throw new Error("fitting metric has no bending energy");
   rows.forEach((row: Map<number, number>, i: number): void => {
     const divisor: number = Math.sqrt(mass[i]! * scale);
     for (const [index, weight] of row) row.set(index, weight / divisor);

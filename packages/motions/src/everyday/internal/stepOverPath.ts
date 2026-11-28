@@ -144,9 +144,9 @@ export function stepOverPath(
       z: landing,
     }),
   };
-  const heading: (side: AutoMovieHumanSide) => number = (
-    side: AutoMovieHumanSide,
-  ): number => yaw + (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT);
+  function heading(side: AutoMovieHumanSide): number {
+    return yaw + (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT);
+  }
   const rotations: Record<
     AutoMovieHumanSide,
     ReturnType<typeof HumanFoot.rotation>
@@ -256,11 +256,11 @@ export function stepOverPath(
     const z: number = framed.local(point).z;
     return origin.y + (side === lead ? envelopes[socket](z) : surface(side, z));
   };
-  const finishOf: (socket: IAutoMovieMotionHumanFoot.Socket) => number = (
-    socket: IAutoMovieMotionHumanFoot.Socket,
-  ): number =>
-    framed.local(HumanFoot.point(body, trail, socket, flat(trail, end[trail])))
-      .z;
+  function finishOf(socket: IAutoMovieMotionHumanFoot.Socket): number {
+    return framed.local(
+      HumanFoot.point(body, trail, socket, flat(trail, end[trail])),
+    ).z;
+  }
   const finishes: Record<IAutoMovieMotionHumanFoot.Socket, number> = {
     heel: finishOf("heel"),
     ball: finishOf("ball"),

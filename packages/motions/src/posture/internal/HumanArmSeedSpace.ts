@@ -101,9 +101,9 @@ export namespace HumanArmSeedSpace {
     path: readonly (readonly number[])[],
     share: number,
   ): number[] {
-    const s: (q: readonly number[]) => number = (
-      q: readonly number[],
-    ): number => q[q.length - 1]!;
+    function s(q: readonly number[]): number {
+      return q[q.length - 1]!;
+    }
     for (let i: number = 1; i < path.length; ++i)
       if (share <= s(path[i]!) || i === path.length - 1) {
         const piece: number = s(path[i]!) - s(path[i - 1]!);

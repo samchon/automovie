@@ -1,15 +1,15 @@
 import type { AutoMovieHumanSex as AutoMovieHumanSexContract } from "@automovie/interface";
 
 /**
- * Sex categories used by Human's parameter and survey inputs.
+ * Sex category associated with requested reference statistics.
  *
- * The body anatomy lookup uses the chosen category for sex-dependent defaults.
- * An omitted anatomy sex uses the female table. Traits supply their sex
- * explicitly.
+ * This category distinguishes female and male population statistics. It does
+ * not specify detailed body measurements or the continuous masculine/feminine
+ * shape coordinate.
  */
 export namespace AutoMovieHumanSex {
-  /** Select the female category for survey-dependent measures. */
+  /** Female population statistics. */
   export const Female: "female" = "female" satisfies AutoMovieHumanSexContract;
-  /** Select the male category for survey-dependent measures. */
+  /** Male population statistics. */
   export const Male: "male" = "male" satisfies AutoMovieHumanSexContract;
 }

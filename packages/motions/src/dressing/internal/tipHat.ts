@@ -24,21 +24,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanGrasp } from "../../handling/internal/HumanGrasp";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { HumanPrehension } from "../../handling/internal/HumanPrehension";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { requireHatHand } from "./requireHatHand";
 import { TipHatData } from "./TipHatData";
+import { requireHatHand } from "./requireHatHand";
 
 /*
  * Take a stiff hat by its declared brim grip, lift it briefly and set it back
@@ -97,7 +97,10 @@ function plan(
     seated.frame,
   );
   const rise: number = body.measure.headRadius / 3;
-  const lift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(crown.normal, rise);
+  const lift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    crown.normal,
+    rise,
+  );
 
   const authored: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
     body,
@@ -154,8 +157,9 @@ function plan(
   const entryElbow: IAutoMovieVector3 = bones.get(
     `${side}LowerArm`,
   )!.worldPosition;
-  const reaching = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  function reaching(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
   const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.stroke({
     body,
     side,
@@ -192,15 +196,14 @@ function plan(
     context,
     clock.duration,
   );
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      contact: "stroke",
-      primitives: [arm],
-    });
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    contact: "stroke",
+    primitives: [arm],
+  });
   const limb: PlanLimb = `${side}Arm`;
-  const fitted = (seconds: number): IAutoMovieMotionHumanPosture => {
+  function fitted(seconds: number): IAutoMovieMotionHumanPosture {
     const at: IAutoMovieMotionHumanPosture = composed.posture(seconds);
     if (at.limbs[limb] === undefined) return at;
     return {
@@ -214,7 +217,7 @@ function plan(
         },
       },
     };
-  };
+  }
   const ready: IAutoMovieResolvedBone = poseBones(
     body,
     resolveHumanPosture(body, fitted(clock.at("strokeStart"))),
@@ -226,8 +229,9 @@ function plan(
     { point: ready.worldPosition, rotation: ready.worldRotation },
     grasp.colliders,
   );
-  const digitGap = (digit: IAutoMovieMotionHumanGrip.Digit): number =>
-    Math.abs(closure.gaps[digit] ?? Infinity);
+  function digitGap(digit: IAutoMovieMotionHumanGrip.Digit): number {
+    return Math.abs(closure.gaps[digit] ?? Infinity);
+  }
   const pinch: number = Math.max(
     digitGap("Thumb"),
     Math.min(digitGap("Index"), digitGap("Middle")),
@@ -236,7 +240,7 @@ function plan(
     entry.pose,
     side,
   );
-  const posture = (seconds: number): IAutoMovieMotionHumanPosture => {
+  function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const at: IAutoMovieMotionHumanPosture = fitted(seconds);
     const close: number =
       1 -
@@ -255,7 +259,7 @@ function plan(
         ),
       },
     };
-  };
+  }
 
   // A fitted wrist carries the previously seated hat by a rigid transform.
   // Check both ends of the brim-to-wear line at peak, so wrist rotation also counts.
@@ -267,14 +271,15 @@ function plan(
     peak.worldRotation,
     AutoMovieEngineQuaternion.inverse(ready.worldRotation),
   );
-  const lifted = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function lifted(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       peak.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(
         carry,
         AutoMovieEngineVector3.subtract(point, ready.worldPosition),
       ),
     );
+  }
   const wearPoint: IAutoMovieVector3 = seated.socket;
   const liftedSocket: IAutoMovieVector3 = lifted(wearPoint);
   const miss: number = Math.max(
@@ -287,7 +292,7 @@ function plan(
     AutoMovieEngineVector3.subtract(liftedSocket, crown.point),
     crown.normal,
   );
-  if (!(miss <= TipHatData.CONTACT && clearance >= rise / 2))
+  if (miss > TipHatData.CONTACT || clearance < rise / 2)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "hand",
@@ -374,7 +379,10 @@ function wornFrame(
     );
     const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       head.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(head.worldRotation, worn.offset.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        head.worldRotation,
+        worn.offset.position,
+      ),
     );
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
@@ -392,7 +400,10 @@ function wornFrame(
       ) <= -0.9;
     const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       shown.position,
-      AutoMovieEngineQuaternion.rotateVector(shown.rotation, wear.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        shown.rotation,
+        wear.frame.translation,
+      ),
     );
     const inward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(shown.rotation, wear.frame.rotation),

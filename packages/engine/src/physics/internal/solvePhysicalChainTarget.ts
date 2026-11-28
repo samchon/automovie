@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMatrix3 } from "../../math/AutoMovieEngineMatrix3";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { physicalSupportPoint } from "./physicalSupportPoint";
@@ -68,13 +69,14 @@ export function solvePhysicalChainTarget(
       return [joint.id, [...bones]];
     }),
   );
-  const gap: () => number = (): number =>
-    AutoMovieEngineVector3.length(
+  function gap(): number {
+    return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         physicalSupportPoint(targets[endpoint]!, input.localPoint),
         input.goal,
       ),
     );
+  }
   // A goal already within tolerance is met: the straight-chain seed is not
   // run for it. Near a straight chain the exact two-bone answer to a gap d
   // is a bend of sqrt(2 d / length), so seeding a sub-tolerance gap would
@@ -103,36 +105,47 @@ export function solvePhysicalChainTarget(
       targets[endpoint]!,
       input.localPoint,
     );
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(input.goal, tip);
-    const columns: {
-      joint: IAutoMoviePhysicalJoint;
-      axis: IAutoMoviePhysicalJointAxis;
-      column: IAutoMovieVector3;
-    }[] = [];
+    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      input.goal,
+      tip,
+    );
+    const columns: ISolvePhysicalChainTargetColumn[] = [];
     let scale: number = 0;
     for (const joint of joints) {
       const parent: IAutoMovieRigidTransform = targets[joint.parent]!;
-      const frame: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-        parent.rotation,
-        joint.parentFrame.rotation,
-      );
+      const frame: IAutoMovieRigidTransform["rotation"] =
+        AutoMovieEngineQuaternion.multiply(
+          parent.rotation,
+          joint.parentFrame.rotation,
+        );
       const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         parent.position,
-        AutoMovieEngineQuaternion.rotateVector(parent.rotation, joint.parentFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation,
+          joint.parentFrame.position,
+        ),
       );
-      const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, pivot);
+      const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        tip,
+        pivot,
+      );
       scale = Math.max(scale, AutoMovieEngineVector3.length(lever));
       for (const axis of joint.axes) {
-        if (!(axis.maximum > axis.minimum)) continue;
-        const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame, {
-          x: axis.axis === "x" ? 1 : 0,
-          y: axis.axis === "y" ? 1 : 0,
-          z: axis.axis === "z" ? 1 : 0,
+        if (axis.maximum <= axis.minimum) continue;
+        const direction: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(frame, {
+            x: axis.axis === "x" ? 1 : 0,
+            y: axis.axis === "y" ? 1 : 0,
+            z: axis.axis === "z" ? 1 : 0,
+          });
+        columns.push({
+          joint,
+          axis,
+          column: AutoMovieEngineVector3.cross(direction, lever),
         });
-        columns.push({ joint, axis, column: AutoMovieEngineVector3.cross(direction, lever) });
       }
     }
-    if (columns.length === 0 || !(scale > 0)) break;
+    if (columns.length === 0 || scale <= 0) break;
     const m: number[][] = [0, 1, 2].map((i: number): number[] =>
       [0, 1, 2].map((j: number): number =>
         columns.reduce(
@@ -176,14 +189,19 @@ export function solvePhysicalChainTarget(
   ): void {
     const parent: IAutoMovieRigidTransform = targets[joint.parent]!;
     const child: IAutoMovieRigidTransform = targets[joint.child]!;
-    const frame: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      parent.rotation,
-      joint.parentFrame.rotation,
-    );
-    const relative: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(frame),
-      AutoMovieEngineQuaternion.multiply(child.rotation, joint.childFrame.rotation),
-    );
+    const frame: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(
+        parent.rotation,
+        joint.parentFrame.rotation,
+      );
+    const relative: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(frame),
+        AutoMovieEngineQuaternion.multiply(
+          child.rotation,
+          joint.childFrame.rotation,
+        ),
+      );
     // A rotation about one free axis can create a locked quaternion coordinate
     // or move another free coordinate outside its box. Admit all of them.
     const localAxis: IAutoMovieVector3 = {
@@ -191,10 +209,14 @@ export function solvePhysicalChainTarget(
       y: axis.axis === "y" ? 1 : 0,
       z: axis.axis === "z" ? 1 : 0,
     };
-    const candidate: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(localAxis, (request * 180) / Math.PI),
-      relative,
-    );
+    const candidate: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          localAxis,
+          (request * 180) / Math.PI,
+        ),
+        relative,
+      );
     const admitted: IAutoMovieRigidTransform["rotation"] =
       projectPhysicalJointRotation(joint, candidate);
     for (const bone of descendants.get(joint.id)!)
@@ -241,18 +263,23 @@ function component(v: IAutoMovieVector3, i: number): number {
  * 4(4) p.168).
  */
 function smallestEigenvalue(m: readonly (readonly number[])[]): number {
-  const a = (i: number, j: number): number => m[i]![j]!;
+  function a(i: number, j: number): number {
+    return m[i]![j]!;
+  }
   const p1: number = a(0, 1) ** 2 + a(0, 2) ** 2 + a(1, 2) ** 2;
   const q: number = (a(0, 0) + a(1, 1) + a(2, 2)) / 3;
   const p2: number =
     (a(0, 0) - q) ** 2 + (a(1, 1) - q) ** 2 + (a(2, 2) - q) ** 2 + 2 * p1;
-  if (!(p2 > 0)) return q;
+  if (p2 <= 0) return q;
   const p: number = Math.sqrt(p2 / 6);
-  const b = (i: number, j: number): number => (a(i, j) - (i === j ? q : 0)) / p;
-  const det: number =
-    b(0, 0) * (b(1, 1) * b(2, 2) - b(1, 2) * b(2, 1)) -
-    b(0, 1) * (b(1, 0) * b(2, 2) - b(1, 2) * b(2, 0)) +
-    b(0, 2) * (b(1, 0) * b(2, 1) - b(1, 1) * b(2, 0));
+  function b(i: number, j: number): number {
+    return (a(i, j) - (i === j ? q : 0)) / p;
+  }
+  const det: number = AutoMovieEngineMatrix3.determinantOfRows([
+    [b(0, 0), b(0, 1), b(0, 2)],
+    [b(1, 0), b(1, 1), b(1, 2)],
+    [b(2, 0), b(2, 1), b(2, 2)],
+  ]);
   const phi: number = Math.acos(Math.min(1, Math.max(-1, det / 2))) / 3;
   return q + 2 * p * Math.cos(phi + (2 * Math.PI) / 3);
 }
@@ -264,20 +291,23 @@ function solve3(
   m: readonly (readonly number[])[],
   r: IAutoMovieVector3,
 ): IAutoMovieVector3 | undefined {
-  const det3 = (c: readonly (readonly number[])[]): number =>
-    c[0]![0]! * (c[1]![1]! * c[2]![2]! - c[1]![2]! * c[2]![1]!) -
-    c[0]![1]! * (c[1]![0]! * c[2]![2]! - c[1]![2]! * c[2]![0]!) +
-    c[0]![2]! * (c[1]![0]! * c[2]![1]! - c[1]![1]! * c[2]![0]!);
-  const d: number = det3(m);
+  const d: number = AutoMovieEngineMatrix3.determinantOfRows(m);
   if (d === 0) return undefined;
   const v: number[] = [r.x, r.y, r.z];
-  const replaced = (k: number): number[][] =>
-    m.map((row: readonly number[], i: number): number[] =>
+  function replaced(k: number): number[][] {
+    return m.map((row: readonly number[], i: number): number[] =>
       row.map((value: number, j: number): number => (j === k ? v[i]! : value)),
     );
+  }
   return {
-    x: det3(replaced(0)) / d,
-    y: det3(replaced(1)) / d,
-    z: det3(replaced(2)) / d,
+    x: AutoMovieEngineMatrix3.determinantOfRows(replaced(0)) / d,
+    y: AutoMovieEngineMatrix3.determinantOfRows(replaced(1)) / d,
+    z: AutoMovieEngineMatrix3.determinantOfRows(replaced(2)) / d,
   };
+}
+
+interface ISolvePhysicalChainTargetColumn {
+  joint: IAutoMoviePhysicalJoint;
+  axis: IAutoMoviePhysicalJointAxis;
+  column: IAutoMovieVector3;
 }

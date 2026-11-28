@@ -1,6 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { BeerTapRecipe } from "./internal/BeerTapRecipe";
 import { createBeerTap as createBeerTapImplementation } from "./internal/createBeerTap";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeBand } from "../core";
 
 /** Public operations for Auto Movie Archetype Beer Tap. */
 export namespace AutoMovieArchetypeBeerTap {
@@ -10,13 +12,13 @@ export namespace AutoMovieArchetypeBeerTap {
    *
    * The counter is the `XZ` plane, the tower's base centred on the origin, the
    * faucets facing the bartender at `+Z`, spaced along `X`. Each faucet's shank
-   * leaves the head's front face at the head's middle height; its spout hangs the
-   * maker's drop under the shank and its lever stud rises over the spout.
-   * `leftSpout` and `rightSpout` are the spouts' tips, sockets facing down, under
-   * which a glass is held; `leftTap` and `rightTap` are the lever studs' tops,
-   * where a tap handle screws on and a hand pulls it. The tap handle itself is
-   * not built, and the levers state no travel: no source read gives a handle's
-   * length or throw.
+   * leaves the head's front face at the head's middle height; its spout hangs
+   * the maker's drop under the shank and its lever stud rises over the spout.
+   * `leftSpout` and `rightSpout` are the spouts' tips, sockets facing down,
+   * under which a glass is held; `leftTap` and `rightTap` are the lever studs'
+   * tops, where a tap handle screws on and a hand pulls it. The tap handle
+   * itself is not built, and the levers state no travel: no source read gives a
+   * handle's length or throw.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -24,7 +26,13 @@ export namespace AutoMovieArchetypeBeerTap {
    * @returns The tower.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
-  export function create(params?: AutoMovieArchetypeBeerTap.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeBeerTap.Affordance, AutoMovieArchetypeBeerTap.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeBeerTap.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBeerTap.Affordance,
+    AutoMovieArchetypeBeerTap.Dimension
+  > {
     return createBeerTapImplementation(params, seed);
   }
 
@@ -42,9 +50,7 @@ export namespace AutoMovieArchetypeBeerTap {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    mass: "kg",
-  };
+  > = BeerTapRecipe.UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -53,12 +59,6 @@ export namespace AutoMovieArchetypeBeerTap {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3,
-      6,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };}
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    BeerTapRecipe.BANDS;
+}

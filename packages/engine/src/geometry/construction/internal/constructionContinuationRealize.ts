@@ -3,15 +3,16 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import { constructionBridgeRealize } from "./constructionBridgeRealize";
 import { AutoMovieEngineConstructionContinuation } from "../../AutoMovieEngineConstructionContinuation";
 import { AutoMovieEngineConstructionRing } from "../../AutoMovieEngineConstructionRing";
 import { AutoMovieEngineConstructionState } from "../../AutoMovieEngineConstructionState";
 import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmissionError";
+import { constructionBridgeRealize } from "./constructionBridgeRealize";
 
 /*
  * Retain a continuation only while both actual open ends survive its subtree.
@@ -69,16 +70,22 @@ export function constructionContinuationRealize(
   const previous: IAutoMovieConstructionState.IOverride | undefined =
     state.overrides.get(node.partFace);
   const override: IAutoMovieConstructionState.IOverride = {
-    apply: (chain: IAutoMovieLoftChain): IAutoMovieLoftChain | string => {
+    apply: (
+      chain: IAutoMovieLoftChain,
+    ): IAutoMovieResult<IAutoMovieLoftChain> => {
       // Both ends of one leaf can belong to enclosing continuation nodes.
       // Preserve their endpoint transformations and their distinct outcomes.
-      const inherited: IAutoMovieLoftChain | string =
-        previous === undefined ? chain : previous.apply(chain);
-      if (typeof inherited === "string") {
-        previous!.error = inherited;
-        return inherited;
+      let inherited: IAutoMovieLoftChain = chain;
+      if (previous !== undefined) {
+        const result: IAutoMovieResult<IAutoMovieLoftChain> =
+          previous.apply(chain);
+        if (!result.success) {
+          previous.error = result.reason;
+          return result;
+        }
+        previous.applied = true;
+        inherited = result.value;
       }
-      if (previous !== undefined) previous.applied = true;
       return AutoMovieEngineConstructionContinuation.apply(
         hostChain,
         node.hostEnd,
@@ -93,10 +100,10 @@ export function constructionContinuationRealize(
   /*
    * Keep the diagnostic while discarding every post-checkpoint part effect.
    */
-  const fail: (detail: string) => void = (detail: string): void => {
+  function fail(detail: string): void {
     report(node.name, "shared end", detail);
     AutoMovieEngineConstructionState.restore(body, state, snapshot);
-  };
+  }
   state.overrides.set(node.partFace, override);
   try {
     walk(node.part);
@@ -111,7 +118,7 @@ export function constructionContinuationRealize(
       return fail(
         `the part face's ${node.partEnd} end was cut away or shared by its subtree`,
       );
-    if (!(hostChain.samples >= 3))
+    if (hostChain.samples < 3)
       return fail("the shared ring needs at least three host phase samples");
     const partChain: IAutoMovieLoftChain = state.chains.get(node.partFace)!;
     AutoMovieEngineConstructionRing.create(body, {
@@ -122,7 +129,10 @@ export function constructionContinuationRealize(
       partStation: end(partChain, node.partEnd),
       partKind,
       count: hostChain.samples,
-      sign: AutoMovieEngineConstructionContinuation.sign(node.hostEnd, node.partEnd),
+      sign: AutoMovieEngineConstructionContinuation.sign(
+        node.hostEnd,
+        node.partEnd,
+      ),
     });
   } catch (error: unknown) {
     AutoMovieEngineConstructionState.restore(body, state, snapshot);

@@ -37,8 +37,7 @@ export function test_engine_interior_acoustic_mix_consumption(): void {
     profile,
   });
 
-  if (across.status !== "available")
-    throw new Error("positive response unavailable");
+  if (!across.success) throw new Error("positive response unavailable");
   const dry: ReturnType<typeof AutoMovieEngineSound.renderProductionSound> =
     AutoMovieEngineSound.renderProductionSound({
       plan: soundPlan(),

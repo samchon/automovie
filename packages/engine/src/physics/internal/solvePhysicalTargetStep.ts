@@ -63,9 +63,9 @@ export function solvePhysicalTargetStep(
     );
     const decomposition: IAutoMovieSingularDecomposition =
       decomposeSingularMatrix(
-      design,
-      AutoMovieEnginePhysicalSingularBudget.DEFAULTS,
-    );
+        design,
+        AutoMovieEnginePhysicalSingularBudget.DEFAULTS,
+      );
     for (let column: number = 0; column < free.length; column++) {
       const singular: number = decomposition.singularValues[column]!;
       const projection: number = decomposition.leftColumns[column]!.reduce(
@@ -85,11 +85,11 @@ export function solvePhysicalTargetStep(
         input.coordinates[index]!;
       const tolerance: number =
         32 * Number.EPSILON * Math.max(1, Math.abs(coordinate.value));
-      return !(
-        (coordinate.value - coordinate.minimum <= tolerance &&
-          delta[index]! < 0) ||
-        (coordinate.maximum - coordinate.value <= tolerance &&
-          delta[index]! > 0)
+      return (
+        (coordinate.value - coordinate.minimum > tolerance ||
+          delta[index]! >= 0) &&
+        (coordinate.maximum - coordinate.value > tolerance ||
+          delta[index]! <= 0)
       );
     });
     if (retained.length === free.length) return delta;

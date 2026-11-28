@@ -1,6 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { PoolWaterRecipe } from "./internal/PoolWaterRecipe";
 import { createPoolWater as createPoolWaterImplementation } from "./internal/createPoolWater";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeBand } from "../core";
 
 /** Public operations for Auto Movie Archetype Pool Water. */
 export namespace AutoMovieArchetypePoolWater {
@@ -14,10 +16,13 @@ export namespace AutoMovieArchetypePoolWater {
    *   midpoint.
    * @returns A visual archetype with water geometry, dimensions and a placement
    *   reference.
-   * @throws {AutoMovieArchetypeRefusal} When a fixed dimension is nonfinite or
-   *   outside its band.
+   * @throws {AutoMovieArchetypeRefusal} When a fixed dimension is outside its
+   *   band.
    */
-  export function create(params?: AutoMovieArchetypePoolWater.IParams, seed?: number): AutoMovieArchetype<"water", AutoMovieArchetypePoolWater.Dimension, null> {
+  export function create(
+    params?: AutoMovieArchetypePoolWater.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<"water", AutoMovieArchetypePoolWater.Dimension, null> {
     return createPoolWaterImplementation(params, seed);
   }
 
@@ -37,23 +42,9 @@ export namespace AutoMovieArchetypePoolWater {
   /** Both horizontal spans are measured in metres. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-  };
+  > = PoolWaterRecipe.UNITS;
 
   /** Provisional authoring spans from one lane to a full pool surface. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(
-      2.5,
-      25,
-      "Pool water staging span",
-      true,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      5,
-      50,
-      "Pool water staging span",
-      true,
-    ),
-  };}
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    PoolWaterRecipe.BANDS;
+}

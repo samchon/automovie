@@ -54,24 +54,22 @@ export function test_archetype_laptop_hinge(): void {
     closed.affordance("homeRow").frame,
     open.affordance("homeRow").frame,
   );
+  // The air13 model fixes every laptop dimension, so both are recorded.
+  const height: number = open.dimensions.height!;
+  const depth: number = open.dimensions.depth!;
   const face: IAutoMovieAffordance = closed.affordance("screen");
   TestValidator.predicate(
     "the screen meets the deck plane",
-    vclose(
-      face.frame.translation,
-      { x: 0, y: open.dimensions.height, z: 0 },
-      POSITION,
-    ),
+    vclose(face.frame.translation, { x: 0, y: height, z: 0 }, POSITION),
   );
   TestValidator.predicate(
     "the moving grasp reaches the front edge",
-    Math.abs(
-      closed.affordance("lid").frame.translation.z - open.dimensions.depth / 2,
-    ) <= POSITION,
+    Math.abs(closed.affordance("lid").frame.translation.z - depth / 2) <=
+      POSITION,
   );
   TestValidator.predicate(
     "the zero-travel model remains open",
-    open.affordance("screen").frame.translation.y > open.dimensions.height,
+    open.affordance("screen").frame.translation.y > height,
   );
   TestValidator.error("excess closing travel is refused", () =>
     open.articulate({ hinge: 111 }),

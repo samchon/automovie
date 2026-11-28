@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineViolationCollector } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -29,7 +33,7 @@ export function pickUpIntercept(
   /*
    * Report what the authored closure could not intercept.
    */
-  const refuse = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "closeAt",
@@ -37,11 +41,11 @@ export function pickUpIntercept(
       reason,
       fix: `set closure within ${maximumTime} s and mount an unheld prop directly on a support translating steadily along the floor at up to ${maximumSpeed} m/s`,
     });
-  };
+  }
   if (
-    !(closeAt > 0) ||
-    !(closeAt <= maximumTime) ||
-    !(context.start + closeAt > context.start)
+    closeAt <= 0 ||
+    closeAt > maximumTime ||
+    context.start + closeAt <= context.start
   )
     return refuse(
       `the closure must be in (0, ${maximumTime}] s after the pickup starts`,
@@ -74,7 +78,8 @@ export function pickUpIntercept(
       "interception requires a rigid socket on a directly driven support",
     );
 
-  const frames: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const frames: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   frames.unitQuaternion(
     "socket.rotation",
     socket.frame.rotation,
@@ -92,25 +97,35 @@ export function pickUpIntercept(
   // an initial mount declaration, but its displayed frame no longer follows it.
   const localPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     socket.frame.translation,
-    AutoMovieEngineQuaternion.rotateVector(socket.frame.rotation, mount.offset.position),
+    AutoMovieEngineQuaternion.rotateVector(
+      socket.frame.rotation,
+      mount.offset.position,
+    ),
   );
   const localRotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(socket.frame.rotation, mount.offset.rotation);
+    AutoMovieEngineQuaternion.multiply(
+      socket.frame.rotation,
+      mount.offset.rotation,
+    );
 
   const from: IAutoMovieRigidTransform = prop.frame(context.start);
   const to: IAutoMovieRigidTransform = prop.frame(context.start + closeAt);
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to.position, from.position);
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(delta, 1 / closeAt);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    to.position,
+    from.position,
+  );
+  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    delta,
+    1 / closeAt,
+  );
 
   // This variant covers a slow conveyor with a constant horizontal course.
   // The speed cap and frame tolerance are provisional domain bounds.
   const tolerance: number = 1e-6;
   if (
-    !(
-      Math.abs(velocity.y) <= tolerance &&
-      AutoMovieEngineVector3.length(velocity) > tolerance &&
-      AutoMovieEngineVector3.length(velocity) <= maximumSpeed + tolerance
-    )
+    Math.abs(velocity.y) > tolerance ||
+    AutoMovieEngineVector3.length(velocity) <= tolerance ||
+    AutoMovieEngineVector3.length(velocity) > maximumSpeed + tolerance
   )
     refuse(
       "the mounted prop's translation exceeds the horizontal conveyor bounds",
@@ -137,35 +152,38 @@ export function pickUpIntercept(
       );
 
     if (
-      !(
-        AutoMovieEngineQuaternion.angle(
-          sample.rotation,
-          AutoMovieEngineQuaternion.multiply(carrier.rotation, localRotation),
-        ) <= tolerance &&
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            sample.position,
-            AutoMovieEngineVector3.add(
-              carrier.position,
-              AutoMovieEngineQuaternion.rotateVector(carrier.rotation, localPosition),
+      AutoMovieEngineQuaternion.angle(
+        sample.rotation,
+        AutoMovieEngineQuaternion.multiply(carrier.rotation, localRotation),
+      ) > tolerance ||
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          sample.position,
+          AutoMovieEngineVector3.add(
+            carrier.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              carrier.rotation,
+              localPosition,
             ),
           ),
-        ) <= tolerance
-      )
+        ),
+      ) > tolerance
     )
       refuse(
         "the prop's displayed frame does not follow its initial mount through closure",
       );
     if (
-      !(
-        AutoMovieEngineQuaternion.angle(from.rotation, sample.rotation) <= tolerance &&
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            sample.position,
-            AutoMovieEngineVector3.add(from.position, AutoMovieEngineVector3.scale(delta, share)),
+      AutoMovieEngineQuaternion.angle(from.rotation, sample.rotation) >
+        tolerance ||
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          sample.position,
+          AutoMovieEngineVector3.add(
+            from.position,
+            AutoMovieEngineVector3.scale(delta, share),
           ),
-        ) <= tolerance
-      )
+        ),
+      ) > tolerance
     )
       refuse(
         "the mounted prop's sampled frames turn or depart from uniform translation",

@@ -63,7 +63,7 @@ export function FigureCanvas(props: FigureCanvas.IProps): ReactElement {
     // One frame: advance the clock while playing, paint, and ask for the
     // next frame only while playing and seen, so a paused or hidden canvas
     // costs nothing.
-    const draw: (now: number) => void = (now: number): void => {
+    function draw(now: number): void {
       frame = 0;
       if (!alive || take === null || fit === null) return;
       if (playing.current) clock += ((now - last) / 1000) * (props.speed ?? 1);
@@ -74,12 +74,12 @@ export function FigureCanvas(props: FigureCanvas.IProps): ReactElement {
       paint(element, take, fit, camera, seconds, from);
       onTime.current?.(seconds, take.duration);
       if (playing.current && visible) frame = requestAnimationFrame(draw);
-    };
-    const kick: () => void = (): void => {
+    }
+    function kick(): void {
       if (!alive || frame !== 0) return;
       last = performance.now();
       frame = requestAnimationFrame(draw);
-    };
+    }
     wake.current = kick;
 
     BakedClient.take(props.kind, props.id)
@@ -239,12 +239,14 @@ function paint(
   const g: CanvasRenderingContext2D | null = canvas.getContext("2d");
   if (g === null || width === 0 || height === 0) return;
   const scale: number = Math.min(width, height * 1.3) / fit.span;
-  const at: (p: FigureProjection.IPoint) => [number, number] = (
+  function at(
     p: FigureProjection.IPoint,
-  ): [number, number] => [
+  ): [number, number] {
+    return [
     width / 2 + (p.x - fit.cx) * scale,
     height / 2 - (p.y - fit.cy) * scale,
   ];
+  }
   g.fillStyle = FigurePoster.COLOUR.ground;
   g.fillRect(0, 0, width, height);
 

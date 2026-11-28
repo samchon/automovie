@@ -54,12 +54,7 @@ export interface IAutoMovieScheduleLaws {
    */
   until?(
     intent: IAutoMovieIntent,
-    placed: {
-      /** Proposed start in film seconds. */
-      start: number;
-      /** Full uncut duration in seconds. */
-      duration: number;
-    },
+    placed: IAutoMovieScheduleLaws.IUntilPlaced,
     context: IAutoMovieScheduleContext,
   ): number | undefined;
 
@@ -82,4 +77,15 @@ export interface IAutoMovieScheduleLaws {
     entry: IAutoMovieScheduleEntry,
     context: IAutoMovieScheduleContext,
   ): unknown;
+}
+
+/** Named shapes of `IAutoMovieScheduleLaws`. */
+export namespace IAutoMovieScheduleLaws {
+  /** The `placed` argument of `IAutoMovieScheduleLaws.until`. */
+  export interface IUntilPlaced {
+    /** Proposed start in film seconds. */
+    start: number;
+    /** Full uncut duration in seconds. */
+    duration: number;
+  }
 }

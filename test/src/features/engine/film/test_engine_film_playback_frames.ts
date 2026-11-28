@@ -26,16 +26,18 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Each one-second shot at four fps contributes exactly four frames at 0, 0.25, 0.5 and 0.75 local seconds. The hard cut starts the second shot at zero. Eight frames and four occurrences of each identity follow from those authored durations.
  */
 export function test_engine_film_playback_frames(): void {
-  const shot = (id: string, duration: number): IAutoMovieShot => ({
-    id,
-    name: null,
-    scene: "scene-duel",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration,
-  });
+  function shot(id: string, duration: number): IAutoMovieShot {
+    return {
+      id,
+      name: null,
+      scene: "scene-duel",
+      camera: "cam-main",
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+      duration,
+    };
+  }
   const sequence: IAutoMovieSequence = {
     id: "seq",
     name: null,
@@ -45,10 +47,11 @@ export function test_engine_film_playback_frames(): void {
       { shot: "b", trim: null, transition: null },
     ],
   };
-  const samples: IAutoMoviePlaybackSample[] = AutoMovieEngineFilm.playbackFrameSamples(sequence, [
-    shot("a", 1),
-    shot("b", 1),
-  ]);
+  const samples: IAutoMoviePlaybackSample[] =
+    AutoMovieEngineFilm.playbackFrameSamples(sequence, [
+      shot("a", 1),
+      shot("b", 1),
+    ]);
   TestValidator.equals("count", samples.length, 8);
   TestValidator.equals(
     "shots",
@@ -61,7 +64,10 @@ export function test_engine_film_playback_frames(): void {
   TestValidator.predicate(
     "zero fps",
     throwsError(
-      () => AutoMovieEngineFilm.playbackFrameSamples({ ...sequence, fps: 0 }, [shot("a", 1)]),
+      () =>
+        AutoMovieEngineFilm.playbackFrameSamples({ ...sequence, fps: 0 }, [
+          shot("a", 1),
+        ]),
       ["sequence fps", "> 0", "0"],
     ),
   );

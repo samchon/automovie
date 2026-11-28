@@ -4,11 +4,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieEngineSplineCurve` is a closed planar uniform periodic cubic B-spline of
- * N control points, coefficients [x_0..x_{N-1}, z_0..z_{N-1}], phase t mapped
- * to u = N t / 2 pi: `evaluate` and `jet` read it with phase derivatives,
- * `interpolate` finds the controls through N points at phases 2 pi m / N, and
- * `project` fits samples by least squares, optionally penalized.
+ * `AutoMovieEngineSplineCurve` is a closed planar uniform periodic cubic
+ * B-spline of N control points, coefficients [x_0..x_{N-1}, z_0..z_{N-1}],
+ * phase t mapped to u = N t / 2 pi: `evaluate` and `jet` read it with phase
+ * derivatives, `interpolate` finds the controls through N points at phases 2 pi
+ * m / N, and `project` fits samples by least squares, optionally penalized.
  *
  * Fixture: N = 8 points of the ellipse (3 cos, 2 sin) at its knot phases.
  *
@@ -39,8 +39,9 @@ export function test_engine_geometry_spline_curve(): void {
     ],
   );
   const c: number[] = AutoMovieEngineSplineCurve.interpolate(points);
-  const near = (a: number, b: number, e: number): boolean =>
-    Math.abs(a - b) <= e;
+  function near(a: number, b: number, e: number): boolean {
+    return Math.abs(a - b) <= e;
+  }
 
   // 1.
   const knot = AutoMovieEngineSplineCurve.evaluate(c, N, (2 * Math.PI * 3) / N);
@@ -54,7 +55,11 @@ export function test_engine_geometry_spline_curve(): void {
   TestValidator.predicate(
     "interpolate",
     points.every((p: [number, number], m: number): boolean => {
-      const v = AutoMovieEngineSplineCurve.evaluate(c, N, (2 * Math.PI * m) / N);
+      const v = AutoMovieEngineSplineCurve.evaluate(
+        c,
+        N,
+        (2 * Math.PI * m) / N,
+      );
       return near(v[0], p[0], 1e-9) && near(v[1], p[1], 1e-9);
     }),
   );
@@ -98,7 +103,11 @@ export function test_engine_geometry_spline_curve(): void {
   const samples: [number, number][] = Array.from(
     { length: 32 },
     (_: unknown, m: number): [number, number] => {
-      const v = AutoMovieEngineSplineCurve.evaluate(c, N, (2 * Math.PI * m) / 32);
+      const v = AutoMovieEngineSplineCurve.evaluate(
+        c,
+        N,
+        (2 * Math.PI * m) / 32,
+      );
       return [v[0], v[1]];
     },
   );
@@ -134,7 +143,8 @@ export function test_engine_geometry_spline_curve(): void {
   TestValidator.predicate(
     "multiple",
     throwsError(
-      (): unknown => AutoMovieEngineSplineCurve.project(samples.slice(0, 30), N),
+      (): unknown =>
+        AutoMovieEngineSplineCurve.project(samples.slice(0, 30), N),
       "not a multiple of 8",
     ),
   );

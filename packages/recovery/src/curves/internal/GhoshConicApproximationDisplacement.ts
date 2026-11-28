@@ -12,9 +12,9 @@ import type { IAutoMovieGhoshConicApproximationDisplacement } from "@automovie/i
  * double algebraic root is one geometric intersection. No shape is emitted.
  */
 export function GhoshConicApproximationDisplacement(
-  coordinate: Parameters<IAutoMovieGhoshConicApproximationDisplacement.Operation>[0],
-  rho: Parameters<IAutoMovieGhoshConicApproximationDisplacement.Operation>[1],
-): ReturnType<IAutoMovieGhoshConicApproximationDisplacement.Operation> {
+  coordinate: IAutoMovieGhoshConicApproximationDisplacement.ICoordinate,
+  rho: number,
+): number | undefined {
   const l: readonly number[] = coordinate.value;
   const n: readonly number[] = coordinate.normal;
   const conic: number = (1 - rho) ** 2;
@@ -61,10 +61,10 @@ export function GhoshConicApproximationDisplacement(
     }
   }
   // A vanishing leading coefficient leaves no root to divide out.
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   const valid: number[] = roots.filter(
     (t: number): boolean =>
-      t !== Infinity &&
-      t !== -Infinity &&
+      Math.abs(t) !== Infinity &&
       l.every((value: number, index: number): boolean => {
         const displacement: number =
           t * (index === 0 ? m0 : index === 1 ? m1 : m2);

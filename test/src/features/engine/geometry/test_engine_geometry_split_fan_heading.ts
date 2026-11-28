@@ -102,11 +102,12 @@ export function test_engine_geometry_split_fan_heading(): void {
       ...moved.jet(length, (F.TURN * k) / n).p,
     ],
   );
-  const centre = (q: number[][]): number[] =>
-    [0, 1, 2].map(
+  function centre(q: number[][]): number[] {
+    return [0, 1, 2].map(
       (a: number): number =>
         q.reduce((s: number, p: number[]): number => s + p[a]!, 0) / q.length,
     );
+  }
   const cl: number[] = centre(loop);
   const cr: number[] = centre(rail);
   let sum: number = 0;

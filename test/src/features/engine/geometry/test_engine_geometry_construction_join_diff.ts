@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionNode,
@@ -82,7 +81,10 @@ export function test_engine_geometry_construction_join_diff(): void {
     },
   );
   const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize({ name: "made", root: tree }, { chord: 1e-4 });
+    AutoMovieEngineConstruction.realize(
+      { name: "made", root: tree },
+      { chord: 1e-4 },
+    );
   TestValidator.equals("diagnostics", real.diagnostics.length, 0);
   const joined: IAutoMovieConstructionRealization.IJoin | undefined =
     real.joins.find(
@@ -99,9 +101,12 @@ export function test_engine_geometry_construction_join_diff(): void {
       q.point[2] / 1000,
     ],
   );
-  const shape = (view: IAutoMovieConstructionView, radius: number): number =>
-    ConstructionChecks.poleSpline(radius, radius, view.stations) +
-    ConstructionChecks.polarSpline(radius, radius, view.order);
+  function shape(view: IAutoMovieConstructionView, radius: number): number {
+    return (
+      ConstructionChecks.poleSpline(radius, radius, view.stations) +
+      ConstructionChecks.polarSpline(radius, radius, view.order)
+    );
+  }
   const bound: number = Math.max(shape(ball, R), shape(cutter, r));
   TestValidator.equals(
     "seam on both",

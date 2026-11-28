@@ -27,14 +27,11 @@ const ELL: IAutoMoviePlanarPoint[] = [
 ];
 
 /** Sum of the triangles' unsigned areas. */
-const area: (
+function area(
   polygon: readonly IAutoMoviePlanarPoint[],
   triangles: Array<[number, number, number]>,
-) => number = (
-  polygon: readonly IAutoMoviePlanarPoint[],
-  triangles: Array<[number, number, number]>,
-): number =>
-  triangles.reduce(
+): number {
+  return triangles.reduce(
     (sum: number, [i, j, k]: [number, number, number]): number =>
       sum +
       Math.abs(
@@ -44,10 +41,11 @@ const area: (
         2,
     0,
   );
+}
 
 /**
- * `triangulatePolygon` splits a simple polygon into n - 2 triangles of
- * corner indices that together cover its area.
+ * `triangulatePolygon` splits a simple polygon into n - 2 triangles of corner
+ * indices that together cover its area.
  *
  * Scenarios:
  *

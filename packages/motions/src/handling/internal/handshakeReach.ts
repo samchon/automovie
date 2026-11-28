@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanRefusal,
@@ -48,14 +48,17 @@ export namespace handshakeReach {
       pump: number,
     ) => IAttempt,
   ): IAutoMovieMotionHumanRefusal {
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b.shoulder, a.shoulder);
+    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      b.shoulder,
+      a.shoulder,
+    );
     const level: number = Math.hypot(span.x, span.z);
     const along: IAutoMovieVector3 =
       level > 1e-9
         ? { x: span.x / level, y: 0, z: span.z / level }
         : { x: 0, y: 0, z: 1 };
-    const meets = (gap: number): boolean =>
-      attempt(
+    function meets(gap: number): boolean {
+      return attempt(
         a,
         {
           body: b.body,
@@ -67,7 +70,8 @@ export namespace handshakeReach {
         },
         side,
         pump,
-      ).kind === "met";
+      ).success;
+    }
     // The runs of gaps that meet, each by its first and last centimetre.
     const runs: [number, number][] = [];
     for (let cm: number = BAND[0] * 100; cm <= BAND[1] * 100; cm++)
@@ -88,13 +92,14 @@ export namespace handshakeReach {
     const first: number | undefined = nearest?.[0];
     const last: number | undefined = nearest?.[1];
     // Each end of the run, bisected over its centimetre to 2^-20 of it.
-    const edge = (inside: number, outside: number): number =>
-      AutoMovieEngineMath.bracketedBisection(
+    function edge(inside: number, outside: number): number {
+      return AutoMovieEngineMath.bracketedBisection(
         (gap: number): boolean => !meets(gap),
         outside,
         inside,
         Math.abs(inside - outside) / 2 ** 20,
       );
+    }
     const band: IRefusalBand | null =
       first === undefined || last === undefined
         ? null
@@ -155,14 +160,14 @@ export namespace handshakeReach {
 /*
  * The record of `IMiss6`'s site.
  */
-type IMiss6 = {
+interface IMiss6 {
   bound: "pump";
   gap: number;
   partner: MissPartner;
   distance: number;
   reach: number;
   flexed: number;
-};
+}
 
 /*
  * The alternatives of `MissPartner`'s site.
@@ -172,32 +177,53 @@ type MissPartner = 0 | 1;
 /*
  * The record of `IMiss5`'s site.
  */
-type IMiss5 = { bound: "far"; gap: number; elbows: number; forearms: number };
+interface IMiss5 {
+  bound: "far";
+  gap: number;
+  elbows: number;
+  forearms: number;
+}
 
 /*
  * The record of `IMiss4`'s site.
  */
-type IMiss4 = { bound: "chests"; gap: number; chests: number };
+interface IMiss4 {
+  bound: "chests";
+  gap: number;
+  chests: number;
+}
 
 /*
  * The record of `IMiss3`'s site.
  */
-type IMiss3 = { bound: "cross"; gap: number };
+interface IMiss3 {
+  bound: "cross";
+  gap: number;
+}
 
 /*
  * The record of `IMiss2`'s site.
  */
-type IMiss2 = { bound: "apart"; gap: number };
+interface IMiss2 {
+  bound: "apart";
+  gap: number;
+}
 
 /*
  * A meeting tried and met.
  */
-type IMet = { kind: "met"; meeting: handshakeOffer.IMeeting };
+interface IMet {
+  success: true;
+  meeting: handshakeOffer.IMeeting;
+}
 
 /*
  * A meeting tried and missed on a bound.
  */
-type IMissed = { kind: "missed"; miss: handshakeReach.IMiss };
+interface IMissed {
+  success: false;
+  miss: handshakeReach.IMiss;
+}
 
 /*
  * The record of `IRefusalBand`'s site.

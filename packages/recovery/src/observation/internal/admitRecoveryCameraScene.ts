@@ -1,6 +1,8 @@
-import type { IAutoMovieRecoveryCameraSceneAdmissionOperation } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraSceneInput,
+} from "@automovie/interface";
 
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
 import { assertRecoveryCameraMapControls } from "./assertRecoveryCameraMapControls";
 import { assertRecoveryCameraSeedControls } from "./assertRecoveryCameraSeedControls";
 import { prepareRecoveryCameraViewSet } from "./prepareRecoveryCameraViewSet";
@@ -11,21 +13,15 @@ import { prepareRecoveryCameraViewSet } from "./prepareRecoveryCameraViewSet";
  * for incremental registration.
  */
 export function admitRecoveryCameraScene(
-  input: Parameters<IAutoMovieRecoveryCameraSceneAdmissionOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoveryCameraSceneAdmissionOperation.Operation> {
-  if (
-    !input ||
-    input.schema !== "automovie-recovery-camera-scene-input-v1" ||
-    !Array.isArray(input.views) ||
-    input.views.length < 3
-  )
+  input: IAutoMovieRecoveryCameraSceneInput,
+): IAutoMovieRecoveryCameraChartCreation.IResult[] {
+  if (input.views.length < 3)
     throw new Error(
-      "invalid-camera-scene: a versioned set of at least three views is required",
+      "invalid-camera-scene: a set of at least three views is required",
     );
   const budget: typeof input.budget = input.budget;
   if (
-    !budget ||
-    ![
+    [
       budget.maxViews,
       budget.maxCameraAttempts,
       budget.maxTotalResectionTrials,
@@ -33,7 +29,7 @@ export function admitRecoveryCameraScene(
       budget.maxJointFits,
       budget.maxLinearWork,
       budget.maxResidentLinearEntries,
-    ].every(isRecoveryPositiveSafeInteger) ||
+    ].some((limit: number): boolean => limit < 1) ||
     budget.maxViews < 3
   )
     throw new Error(

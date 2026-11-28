@@ -10,9 +10,6 @@ export type IAutoMovieHeightRule = IHeightRuleFields<
   | IAutoMovieHeightRule.IHeightfield
 >;
 
-// Preserve assignment of each public variant to an unknown-valued dictionary.
-type IHeightRuleFields<Rule> = { [Key in keyof Rule]: Rule[Key] };
-
 /** The variants selected by the height rule's `kind` field. */
 export namespace IAutoMovieHeightRule {
   /** Return the same world Y value at every point. */
@@ -81,3 +78,6 @@ export namespace IAutoMovieHeightRule {
     samples: number[];
   }
 }
+
+// Preserve assignment of each public variant to an unknown-valued dictionary.
+type IHeightRuleFields<Rule> = { [Key in keyof Rule]: Rule[Key] };

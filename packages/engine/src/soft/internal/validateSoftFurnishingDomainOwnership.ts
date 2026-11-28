@@ -18,14 +18,14 @@ export function validateSoftFurnishingDomainOwnership(
 ): IAutoMovieValidation {
   const byDomain: Map<
     string,
-    { furnishing: IAutoMovieSoftFurnishing; index: number }[]
+    IValidateSoftFurnishingDomainOwnershipByDomainEntryItem[]
   > = new Map<
     string,
     { furnishing: IAutoMovieSoftFurnishing; index: number }[]
   >();
   furnishings.forEach(
     (furnishing: IAutoMovieSoftFurnishing, index: number): void => {
-      const owners: { furnishing: IAutoMovieSoftFurnishing; index: number }[] =
+      const owners: IValidateSoftFurnishingDomainOwnershipOwner[] =
         byDomain.get(furnishing.domain) ?? [];
       owners.push({ furnishing, index });
       byDomain.set(furnishing.domain, owners);
@@ -36,23 +36,21 @@ export function validateSoftFurnishingDomainOwnership(
   for (const domain of [...byDomain.keys()].sort(
     AutoMovieEngineText.compareCodeUnits,
   )) {
-    const owners: { furnishing: IAutoMovieSoftFurnishing; index: number }[] =
-      byDomain
-        .get(domain)!
-        .sort(
-          (
-            left: { furnishing: IAutoMovieSoftFurnishing; index: number },
-            right: { furnishing: IAutoMovieSoftFurnishing; index: number },
-          ): number => {
-            const compared: number = AutoMovieEngineText.compareCodeUnits(
-              left.furnishing.id,
-              right.furnishing.id,
-            );
-            return compared !== 0 ? compared : left.index - right.index;
-          },
-        );
-    const owner: { furnishing: IAutoMovieSoftFurnishing; index: number } =
-      owners[0]!;
+    const owners: IValidateSoftFurnishingDomainOwnershipOwnersOwner[] = byDomain
+      .get(domain)!
+      .sort(
+        (
+          left: { furnishing: IAutoMovieSoftFurnishing; index: number },
+          right: { furnishing: IAutoMovieSoftFurnishing; index: number },
+        ): number => {
+          const compared: number = AutoMovieEngineText.compareCodeUnits(
+            left.furnishing.id,
+            right.furnishing.id,
+          );
+          return compared !== 0 ? compared : left.index - right.index;
+        },
+      );
+    const owner: IValidateSoftFurnishingDomainOwnershipOwnerShape = owners[0]!;
     for (const duplicate of owners.slice(1))
       out.push(
         "type",
@@ -62,4 +60,24 @@ export function validateSoftFurnishingDomainOwnership(
       );
   }
   return out.toValidation();
+}
+
+interface IValidateSoftFurnishingDomainOwnershipByDomainEntryItem {
+  furnishing: IAutoMovieSoftFurnishing;
+  index: number;
+}
+
+interface IValidateSoftFurnishingDomainOwnershipOwner {
+  furnishing: IAutoMovieSoftFurnishing;
+  index: number;
+}
+
+interface IValidateSoftFurnishingDomainOwnershipOwnersOwner {
+  furnishing: IAutoMovieSoftFurnishing;
+  index: number;
+}
+
+interface IValidateSoftFurnishingDomainOwnershipOwnerShape {
+  furnishing: IAutoMovieSoftFurnishing;
+  index: number;
 }

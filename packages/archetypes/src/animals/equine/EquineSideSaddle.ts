@@ -1,15 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
 import { EquineSaddle } from "./EquineSaddle";
 import { EquineStirrup } from "./EquineStirrup";
 import type { EquineTack } from "./EquineTack";
-import { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
 
 /*
  * An equid's side saddle, laid on its body: a flat seat, the fixed head (the
@@ -49,7 +47,7 @@ export namespace EquineSideSaddle {
    * The fixed head's rise above the seat and its offset to the near side of the
    * spine, metres: estimates.
    */
-  export const HEAD: Readonly<{ rise: number; near: number }> = {
+  export const HEAD: Readonly<IHead> = {
     rise: 0.1,
     near: 0.04,
   };
@@ -75,7 +73,8 @@ export namespace EquineSideSaddle {
     d: EquineTack.Dimensions,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const top: number = rig.back + 0.04;
     const centre: number = rig.hitch.z;
     const front: number = centre + d.seatSize / 2;
@@ -150,5 +149,11 @@ export namespace EquineSideSaddle {
     });
     EquineSaddle.rein(builder, d, rig, "left");
     EquineSaddle.rein(builder, d, rig, "right");
+  }
+
+  /** The `HEAD`. */
+  export interface IHead {
+    rise: number;
+    near: number;
   }
 }

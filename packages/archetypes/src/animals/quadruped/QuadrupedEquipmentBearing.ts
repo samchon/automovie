@@ -1,4 +1,7 @@
-import { AutoMovieEnginePrimitiveRadialSegments, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePrimitiveRadialSegments,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -33,9 +36,15 @@ export namespace QuadrupedEquipmentBearing {
     beam: IAutoMovieVector3,
     color: string,
   ): void {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rig.poll, rig.neck);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      rig.poll,
+      rig.neck,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, 1 / length);
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      axis,
+      1 / length,
+    );
     const normal: IAutoMovieVector3 = {
       x: 0,
       y: direction.z,
@@ -49,7 +58,10 @@ export namespace QuadrupedEquipmentBearing {
     const high: number = Math.min(length, yoke.neckAt + yoke.radius);
     const from: IAutoMovieVector3 = point(low);
     const to: IAutoMovieVector3 = point(high);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(from, to),
+      0.5,
+    );
     plan.rod("yoke-bearing", yoke.radius, from, to, color, yoke.clearance);
     join(
       plan,
@@ -66,7 +78,10 @@ export namespace QuadrupedEquipmentBearing {
      */
     function point(station: number): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(rig.neck, AutoMovieEngineVector3.scale(direction, station)),
+        AutoMovieEngineVector3.add(
+          rig.neck,
+          AutoMovieEngineVector3.scale(direction, station),
+        ),
         offset,
       );
     }
@@ -95,7 +110,10 @@ export namespace QuadrupedEquipmentBearing {
       y: rig.back - rig.barrel,
       z: 0,
     };
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rail, centre);
+    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      rail,
+      centre,
+    );
     const normal: IAutoMovieVector3 = packNormal(
       plan,
       outward,
@@ -145,7 +163,8 @@ export namespace QuadrupedEquipmentBearing {
       station <= AutoMovieEnginePrimitiveRadialSegments / 4;
       station++
     ) {
-      const angle: number = (2 * Math.PI * station) / AutoMovieEnginePrimitiveRadialSegments;
+      const angle: number =
+        (2 * Math.PI * station) / AutoMovieEnginePrimitiveRadialSegments;
       const normal: IAutoMovieVector3 = {
         x: Math.sign(frame.x) * Math.cos(angle),
         y: Math.sin(angle),
@@ -162,7 +181,7 @@ export namespace QuadrupedEquipmentBearing {
         "pack.bearing",
         { frame, separation },
         "no shared closed-upper-flank primitive profile vertex can connect to the frame without crossing the body's tangent plane",
-        "supply finite frame dimensions with lateral distance at least the body and bearing radii combined",
+        "supply frame dimensions with lateral distance at least the body and bearing radii combined",
       );
     return selected;
   }
@@ -179,7 +198,10 @@ export namespace QuadrupedEquipmentBearing {
     color: string,
     clearance: number,
   ): void {
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from)) > 0)
+    if (
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from)) >
+      0
+    )
       plan.rod(id, radius, from, to, color, clearance);
   }
 }

@@ -39,9 +39,9 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * outside.
  * Returns: A mesh with flat normals and metric UVs.
  */
-export const buildPolyhedron = (
+export function buildPolyhedron(
   faces: ReadonlyArray<readonly IAutoMovieVector3[]>,
-): IAutoMovieMesh => {
+): IAutoMovieMesh {
   if (faces.length === 0) throw new Error("polyhedron needs at least one face");
   const positions: number[] = [];
   const normals: number[] = [];
@@ -56,8 +56,12 @@ export const buildPolyhedron = (
     if (
       corners.some(
         (corner: IAutoMovieVector3): boolean =>
-          Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(corner, origin), normal)) >
-          FACE_EPSILON,
+          Math.abs(
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(corner, origin),
+              normal,
+            ),
+          ) > FACE_EPSILON,
       )
     )
       throw new Error(`polyhedron face[${face}] is not planar`);
@@ -67,33 +71,44 @@ export const buildPolyhedron = (
         corners[(index + corners.length - 1) % corners.length]!;
       const current: IAutoMovieVector3 = corners[index]!;
       const next: IAutoMovieVector3 = corners[(index + 1) % corners.length]!;
-      const incoming: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(current, previous);
-      const outgoing: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(next, current);
+      const incoming: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        current,
+        previous,
+      );
+      const outgoing: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        next,
+        current,
+      );
       const turn: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.cross(incoming, outgoing),
         normal,
       );
       if (turn < -FACE_EPSILON)
         throw new Error(`polyhedron face[${face}] must be convex`);
-      turning += Math.atan2(Math.max(0, turn), AutoMovieEngineVector3.dot(incoming, outgoing));
+      turning += Math.atan2(
+        Math.max(0, turn),
+        AutoMovieEngineVector3.dot(incoming, outgoing),
+      );
     }
     // A closed planar ring turns a whole number of times; one turn is 2 pi,
     // so anything past 3 pi winds at least twice and its fan overlaps itself.
     if (turning > 3 * Math.PI)
       throw new Error(`polyhedron face[${face}] must be convex`);
-    const frame: { u: IAutoMovieVector3; v: IAutoMovieVector3 } =
-      surfaceUvFrame(normal);
+    const frame: IBuildPolyhedronFrame = surfaceUvFrame(normal);
     const base: number = positions.length / 3;
     for (const corner of corners) {
       positions.push(corner.x, corner.y, corner.z);
       normals.push(normal.x, normal.y, normal.z);
-      uvs.push(AutoMovieEngineVector3.dot(corner, frame.u), AutoMovieEngineVector3.dot(corner, frame.v));
+      uvs.push(
+        AutoMovieEngineVector3.dot(corner, frame.u),
+        AutoMovieEngineVector3.dot(corner, frame.v),
+      );
     }
     for (let index: number = 1; index + 1 < corners.length; ++index)
       indices.push(base, base + index, base + index + 1);
   });
   return { positions, normals, uvs, indices, skin: null };
-};
+}
 
 /*
  * The unit normal of a face, taken at its first corner whose two edges span a
@@ -104,23 +119,27 @@ export const buildPolyhedron = (
  * has none and keeps a straight first corner from supplying a zero normal. A
  * face whose every corner is straight encloses no area and is refused.
  */
-const faceNormal = (
+function faceNormal(
   corners: readonly IAutoMovieVector3[],
   face: number,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   for (let index: number = 0; index < corners.length; ++index) {
     const current: IAutoMovieVector3 = corners[index]!;
     const spans: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(corners[(index + 1) % corners.length]!, current),
+      AutoMovieEngineVector3.subtract(
+        corners[(index + 1) % corners.length]!,
+        current,
+      ),
       AutoMovieEngineVector3.subtract(
         corners[(index + corners.length - 1) % corners.length]!,
         current,
       ),
     );
-    if (AutoMovieEngineVector3.length(spans) > FACE_EPSILON) return AutoMovieEngineVector3.normalize(spans);
+    if (AutoMovieEngineVector3.length(spans) > FACE_EPSILON)
+      return AutoMovieEngineVector3.normalize(spans);
   }
   throw new Error(`polyhedron face[${face}] encloses no area`);
-};
+}
 
 /*
  * The in-plane metre frame one planar face measures its texture coordinates in,
@@ -145,27 +164,32 @@ const faceNormal = (
  * orientation seam: faces on opposite sides of it do not claim grain continuity
  * merely because their normals are close.
  */
-const surfaceUvFrame = (
-  normal: IAutoMovieVector3,
-): { u: IAutoMovieVector3; v: IAutoMovieVector3 } => {
+function surfaceUvFrame(normal: IAutoMovieVector3): ISurfaceUvFrameResult {
   if (Math.abs(normal.y) < LEVEL_FACE_LIMIT) {
     const v: IAutoMovieVector3 = inPlaneAxis({ x: 0, y: 1, z: 0 }, normal);
     return { u: AutoMovieEngineVector3.cross(v, normal), v };
   }
   const u: IAutoMovieVector3 = inPlaneAxis({ x: 1, y: 0, z: 0 }, normal);
   return { u, v: AutoMovieEngineVector3.cross(normal, u) };
-};
+}
 
 /*
  * One world axis projected into a plane and renormalized.
  */
-const inPlaneAxis = (
+function inPlaneAxis(
   axis: IAutoMovieVector3,
   normal: IAutoMovieVector3,
-): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(axis, AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(axis, normal))),
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(
+      axis,
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(axis, normal),
+      ),
+    ),
   );
+}
 
 /*
  * How aligned with world up a face normal may be before world up stops being a
@@ -178,3 +202,13 @@ const LEVEL_FACE_LIMIT: number = 1 - 1e-6;
  * authored face may carry and still count as zero.
  */
 const FACE_EPSILON: number = 1e-9;
+
+interface IBuildPolyhedronFrame {
+  u: IAutoMovieVector3;
+  v: IAutoMovieVector3;
+}
+
+interface ISurfaceUvFrameResult {
+  u: IAutoMovieVector3;
+  v: IAutoMovieVector3;
+}

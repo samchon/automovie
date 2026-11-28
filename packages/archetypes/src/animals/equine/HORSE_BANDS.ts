@@ -1,8 +1,6 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 import { HorseBandsData } from "./internal/HorseBandsData";
 
@@ -24,7 +22,12 @@ export const HORSE_BANDS: Readonly<
     1.8,
     `${HorseBandsData.JENSEN}: height at withers 172 cm, range 158 to 180`,
   ),
-  stirrupDrop: AutoMovieArchetypeBand.metres(0.575, 0.775, HorseBandsData.LEATHERS, true),
+  stirrupDrop: AutoMovieArchetypeBand.metres(
+    0.575,
+    0.775,
+    HorseBandsData.LEATHERS,
+    true,
+  ),
   stirrupWidth: AutoMovieArchetypeBand.metres(
     0.11,
     0.13,

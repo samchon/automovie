@@ -28,7 +28,7 @@ import { positive } from "../../geometry/internal/positive";
  * When every layer wraps, the whole build-up is the first face's run and the
  * last face's run is empty.
  *
- * Throws when either structural dimension is not a finite number above zero,
+ * Throws when either structural dimension is not above zero,
  * and when the lining leaves no positive clear width or height.
  */
 export function assemblyOpeningReveal(
@@ -55,7 +55,7 @@ export function assemblyOpeningReveal(
   const inset: number = first + last;
   const width: number = props.width - 2 * inset;
   const height: number = props.height - 2 * inset;
-  if (!(width > 0) || !(height > 0))
+  if (width <= 0 || height <= 0)
     throw new Error(
       `material assembly "${props.resolved.id}" lines ${inset} m on each side, which leaves no usable opening in ${props.width} x ${props.height} m`,
     );

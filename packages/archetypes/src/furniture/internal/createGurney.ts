@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeGurney } from "../AutoMovieArchetypeGurney";
-import type { AutoMovieArchetype } from "../../core/index";
 import { BedConstruction } from "./BedConstruction";
-
 
 /*
  * A caster stretcher with a patient surface and opposed side seats.
@@ -15,6 +14,9 @@ import { BedConstruction } from "./BedConstruction";
 export function createGurney(
   params: AutoMovieArchetypeGurney.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeGurney.Affordance, AutoMovieArchetypeGurney.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeGurney.Affordance,
+  AutoMovieArchetypeGurney.Dimension
+> {
   return BedConstruction.gurney(params, seed);
 }

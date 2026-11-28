@@ -10,11 +10,10 @@ import type { IAutoMovieRecoverySourceCrease } from "./IAutoMovieRecoverySourceC
 
 export namespace IAutoMovieRecoveryAtlasObservationCreases {
   /**
-   * Observe original component crease edges with the existing oriented source
-   * normals.
+   * Input `context` of the operation: Observe original component crease edges
+   * with the existing oriented source normals.
    */
-
-  export type Operation = (context: {
+  export interface IContext {
     /**
      * Borrowed complete admitted observation request shared by this phase; the
      * phase does not change its source selection.
@@ -56,7 +55,13 @@ export namespace IAutoMovieRecoveryAtlasObservationCreases {
      * local failure was recorded.
      */
     reason: string | null;
-  }) => {
+  }
+
+  /**
+   * Result of the operation: Observe original component crease edges with the
+   * existing oriented source normals.
+   */
+  export interface IResult {
     /**
      * Original face ordinals touched by admitted or unsupported crease
      * observations.
@@ -67,5 +72,5 @@ export namespace IAutoMovieRecoveryAtlasObservationCreases {
      * retaining both incident face owners.
      */
     featureEdges: IAutoMovieRecoverySourceCrease[];
-  };
+  }
 }

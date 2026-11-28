@@ -96,18 +96,16 @@ export namespace groupDanceLine {
       yaw: posture.yaw,
     };
     const turns: ITurn[] = [];
-    const at: (
+    function at(
       f: IAutoMovieMotionHumanFrame,
       x: number,
       z: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      f: IAutoMovieMotionHumanFrame,
-      x: number,
-      z: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: HumanFrame.point(f, { x, y: 0, z }),
-      rotation: HumanFoot.rotation(f.yaw, 0),
-    });
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return {
+        ankle: HumanFrame.point(f, { x, y: 0, z }),
+        rotation: HumanFoot.rotation(f.yaw, 0),
+      };
+    }
     function step(
       side: AutoMovieHumanSide,
       count: number,
@@ -161,7 +159,7 @@ export namespace groupDanceLine {
             : HumanFoot.pivot(
                 body,
                 "left",
-                "ball",
+                { type: "socket", socket: "ball" },
                 ball,
                 f.yaw + 90 * s,
                 -PIVOT * Math.sin(Math.PI * s),
@@ -201,7 +199,10 @@ export namespace groupDanceLine {
           else if (t > turn.from)
             yaw =
               turn.yaw +
-              90 * AutoMovieEngineMotionSampling.minimumJerkShare((t - turn.from) / (turn.to - turn.from));
+              90 *
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (t - turn.from) / (turn.to - turn.from),
+                );
         return yaw;
       },
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,

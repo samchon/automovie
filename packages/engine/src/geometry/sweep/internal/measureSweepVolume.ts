@@ -32,9 +32,7 @@ import { momentSweepSections } from "./momentSweepSections";
  * Parameter surface: A compiled sweep, only read.
  * Returns: Cubic metres.
  */
-export const measureSweepVolume: (
-  surface: IAutoMovieSweepSurface,
-) => number = (surface: IAutoMovieSweepSurface): number => {
+export function measureSweepVolume(surface: IAutoMovieSweepSurface): number {
   const moments: Float64Array = momentSweepSections(surface);
   const steps: number = moments.length / 3;
   const scales: Float64Array = Float64Array.from(
@@ -52,4 +50,4 @@ export const measureSweepVolume: (
     );
   }
   return integrateSweepVolume(moments, scales, frames);
-};
+}

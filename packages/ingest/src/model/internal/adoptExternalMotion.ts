@@ -72,7 +72,6 @@ export function adoptExternalMotion(
       `External motion source path "${props.source.path}" does not match inspected path "${motion.path}".`,
     );
   if (
-    Number.isSafeInteger(props.source.byteLength) === false ||
     props.source.byteLength <= 0 ||
     props.source.byteLength !== motion.byteLength
   )
@@ -87,13 +86,6 @@ export function adoptExternalMotion(
   if (decision.mode !== "native" && decision.mode !== "retarget")
     throw new Error(
       `Unsupported external motion adoption mode "${String((decision as { mode: unknown }).mode)}".`,
-    );
-  if (
-    decision.mode === "native" &&
-    (decision.target !== undefined || decision.translationScale !== undefined)
-  )
-    throw new Error(
-      "A native external motion decision cannot set target or translationScale.",
     );
   const selected: IAutoMovieClip | undefined = motion.takes.find(
     (take: IAutoMovieClip): boolean => take.id === decision.take,
@@ -131,11 +123,9 @@ export function adoptExternalMotion(
   };
 }
 
-function validateMotionBinding(props: {
-  decision: IAutoMovieExternalMotionAdoptionDecision;
-  take: IAutoMovieClip;
-  nodes: IAutoMovieExternalMotionNodeInspection[];
-}): Pick<IAutoMovieExternalMotionNativeHandoff, "sourceRig" | "mapping"> {
+function validateMotionBinding(
+  props: IValidateMotionBindingProps,
+): Pick<IAutoMovieExternalMotionNativeHandoff, "sourceRig" | "mapping"> {
   const sourceRig: IAutoMovieSkeleton = props.decision.sourceRig;
   if (sourceRig.id.trim().length === 0)
     throw new Error("External motion source rig id must be non-blank.");
@@ -218,10 +208,7 @@ function validateMotionBinding(props: {
   }
   for (const entry of mapping) {
     const bone: IAutoMovieBone = sourceBones.get(entry.bone)!;
-    const expected: {
-      parent: AutoMovieHumanoidBone | null;
-      rest: IAutoMovieTransform;
-    } = inspectedBoneBasis(
+    const expected: IValidateMotionBindingExpected = inspectedBoneBasis(
       availableNodes.get(entry.node)!,
       availableNodes,
       nodeToBone,
@@ -258,7 +245,7 @@ function inspectedBoneBasis(
   node: IAutoMovieExternalMotionNodeInspection,
   nodes: Map<string, IAutoMovieExternalMotionNodeInspection>,
   nodeToBone: Map<string, AutoMovieHumanoidBone>,
-): { parent: AutoMovieHumanoidBone | null; rest: IAutoMovieTransform } {
+): IInspectedBoneBasisResult {
   const helpers: IAutoMovieExternalMotionNodeInspection[] = [];
 
   // An inspector's hierarchy is an acyclic forest, so the walk meets each
@@ -317,17 +304,11 @@ function validateRetargetDecision(
   IAutoMovieExternalMotionRetargetHandoff,
   "target" | "translationScale"
 > {
-  if (
-    typeof decision.target !== "string" ||
-    decision.target.trim().length === 0
-  )
+  if (decision.target.trim().length === 0)
     throw new Error("External motion target identity must be non-blank.");
-  if (
-    Number.isFinite(decision.translationScale) === false ||
-    decision.translationScale <= 0
-  )
+  if (decision.translationScale <= 0)
     throw new Error(
-      `External motion translationScale must be finite and positive, but was ${decision.translationScale}.`,
+      `External motion translationScale must be positive, but was ${decision.translationScale}.`,
     );
   return {
     target: decision.target,
@@ -399,4 +380,20 @@ function cloneSkeleton(skeleton: IAutoMovieSkeleton): IAutoMovieSkeleton {
       }),
     ),
   };
+}
+
+interface IValidateMotionBindingProps {
+  decision: IAutoMovieExternalMotionAdoptionDecision;
+  take: IAutoMovieClip;
+  nodes: IAutoMovieExternalMotionNodeInspection[];
+}
+
+interface IValidateMotionBindingExpected {
+  parent: AutoMovieHumanoidBone | null;
+  rest: IAutoMovieTransform;
+}
+
+interface IInspectedBoneBasisResult {
+  parent: AutoMovieHumanoidBone | null;
+  rest: IAutoMovieTransform;
 }

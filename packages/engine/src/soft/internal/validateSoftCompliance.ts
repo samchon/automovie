@@ -2,14 +2,14 @@ import {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftCompliance,
   IAutoMovieSoftContact,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
 
 /*
- * Admit a domain's compliance and contact: every compliance finite and not
- * negative, the thickness finite and positive, the friction finite and not
+ * Admit a domain's compliance and contact: every compliance not
+ * negative, the thickness positive, the friction not
  * negative; and, when a cord asks for self-collision, a step that cannot carry
  * a segment past another unseen.
  *
@@ -25,7 +25,7 @@ import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
  * Parameter domain: The domain.
  */
 export function validateSoftCompliance(
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
   root: string,
   domain: IAutoMovieSoftBodyDomain,
 ): void {

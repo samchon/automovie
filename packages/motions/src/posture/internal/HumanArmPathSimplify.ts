@@ -166,11 +166,9 @@ export namespace HumanArmPathSimplify {
       readonly number[],
       Map<readonly number[], number>
     > = new Map();
-    const pairDistance: (
-      a: readonly number[],
-      b: readonly number[],
-    ) => number = (a: readonly number[], b: readonly number[]): number =>
-      distances.get(a)!.get(b)!;
+    function pairDistance(a: readonly number[], b: readonly number[]): number {
+      return distances.get(a)!.get(b)!;
+    }
     for (let i: number = 0; i < states.length; ++i) {
       const row: Map<readonly number[], number> = new Map();
       for (let j: number = i + 2; j < states.length; ++j)
@@ -257,18 +255,15 @@ export namespace HumanArmPathSimplify {
         (index0 >= 0 && index1 >= 0 && Math.abs(index0 - index1) < 2)
       )
         continue;
-      const at: (pos: number, index: number, d: number) => number[] = (
-        pos: number,
-        index: number,
-        d: number,
-      ): number[] =>
-        index >= 0
+      function at(pos: number, index: number, d: number): number[] {
+        return index >= 0
           ? states[index]!
           : space.interpolate(
               states[pos]!,
               states[pos + 1]!,
               (d - dists[pos]!) / (dists[pos + 1]! - dists[pos]!),
             );
+      }
       let s0: number[] = at(pos0, index0, distTo0);
       let s1: number[] = at(pos1, index1, distTo1);
       if (!space.checkMotion(s0, s1)) continue;

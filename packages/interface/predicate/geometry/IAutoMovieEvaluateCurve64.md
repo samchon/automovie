@@ -23,3 +23,4 @@ The point uses the original primitive's millimetre coordinate frame.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The vector uses millimetres per declared phase unit, including the derivative magnitude.
+

@@ -1,10 +1,14 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanPosture,
@@ -201,7 +205,10 @@ export namespace brace {
 
     // The foot farther from the source steps back along the line and out.
     const back: AutoMovieHumanSide =
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(feet.left, feet.right), toward) < 0
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(feet.left, feet.right),
+        toward,
+      ) < 0
         ? "left"
         : "right";
     const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -210,7 +217,10 @@ export namespace brace {
     );
     const leg: number = m.thigh + m.shank;
     const across: number = Math.abs(
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(feet.left, feet.right), out),
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(feet.left, feet.right),
+        out,
+      ),
     );
     const widen: number = Math.max(0, 2 * m.shoulderHalfWidth - across);
     const placed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -221,10 +231,7 @@ export namespace brace {
       ),
     );
     const swing: readonly [number, number] = STEP;
-    const footAt: (side: AutoMovieHumanSide, t: number) => IPlanFootAt = (
-      side: AutoMovieHumanSide,
-      t: number,
-    ): IPlanFootAtResult => {
+    function footAt(side: AutoMovieHumanSide, t: number): IPlanFootAt {
       if (side !== back || t <= swing[0])
         return { ankle: feet[side], planted: true };
       if (t >= swing[1]) return { ankle: placed, planted: true };
@@ -238,7 +245,7 @@ export namespace brace {
         ankle: { ...ankle, y: ankle.y + LIFT * Math.sin(Math.PI * u) },
         planted: false,
       };
-    };
+    }
 
     // The pelvis settles over the new base, lowered; the trunk leans into the force.
     const centre: IAutoMovieVector3 = HumanFrame.point(
@@ -283,9 +290,7 @@ export namespace brace {
         relaxed,
         lean * bearing,
       );
-      const setAt: (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture = (
-        root: IAutoMovieVector3,
-      ): IAutoMovieMotionHumanPosture => {
+      function setAt(root: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
         return lowerHumanPosture(
           body,
           {
@@ -302,7 +307,7 @@ export namespace brace {
           lowerHumanPosture.KNEE,
           resolution,
         );
-      };
+      }
       const at: IAutoMovieVector3 = {
         x: settled.x - centre.x,
         y: settled.y - m.ankleHeight - stand.DROP - (leg - bent),
@@ -316,7 +321,7 @@ export namespace brace {
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
       { name: "set", share: SET / duration },
     ];
-    const window: HumanPhysics.Window = HumanPhysics.prepare(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       p,
       {},
       context.start,
@@ -393,11 +398,6 @@ export namespace brace {
     return planned;
   }
 }
-
-/*
- * The record of `IPlanFootAtResult`'s site.
- */
-type IPlanFootAtResult = { ankle: IAutoMovieVector3; planted: boolean };
 
 /*
  * The record of `IPlanFootAt`'s site.

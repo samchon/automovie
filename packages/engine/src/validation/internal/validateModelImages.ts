@@ -1,7 +1,7 @@
 import type {
   IAutoMovieImage,
   IAutoMovieTextureImageFacts,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMaxTextureEdge } from "../AutoMovieEngineMaxTextureEdge";
@@ -23,7 +23,7 @@ import { validateUniqueValues } from "./validateUniqueValues";
 export function validateModelImages(
   images: readonly IAutoMovieImage[] | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (images === undefined) return;
   const ids: [string, string][] = [];

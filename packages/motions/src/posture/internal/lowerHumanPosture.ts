@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { LowerHumanPostureData } from "./LowerHumanPostureData";
 import { hipJoints } from "./hipJoints";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import { LowerHumanPostureData } from "./LowerHumanPostureData";
 
 /*
  * A posture with its root lowered along gravity to the highest height at which
@@ -160,7 +160,11 @@ function lower(
   // bone moves with that bone, so the root cannot be solved against it here.
   const left: LowerLeft = worldPlant(posture.limbs.leftLeg);
   const right: LowerRight = worldPlant(posture.limbs.rightLeg);
-  if (left === LowerHumanPostureData.NO_PLANT && right === LowerHumanPostureData.NO_PLANT) return posture;
+  if (
+    left === LowerHumanPostureData.NO_PLANT &&
+    right === LowerHumanPostureData.NO_PLANT
+  )
+    return posture;
   const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
     body,
     posture.root,
@@ -262,10 +266,10 @@ function reachDrop(
   ankle: IAutoMovieVector3,
 ): number {
   const dh: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
-  if (!(dh < reach.limit)) return -Infinity;
+  if (dh >= reach.limit) return -Infinity;
   const vertical: number = Math.sqrt(reach.limitSquared - dh * dh);
   const v: number = hip.y - ankle.y;
-  if (!(reach.width > 0)) return v - vertical;
+  if (reach.width <= 0) return v - vertical;
   const w: number = Math.min(reach.width, vertical);
   const start: number = vertical - w;
   return v <= start
@@ -286,7 +290,9 @@ type LowerLeft = IAutoMovieVector3 | typeof LowerHumanPostureData.NO_PLANT;
 /*
  * The alternatives of `WorldPlantResult`'s site.
  */
-type WorldPlantResult = IAutoMovieVector3 | typeof LowerHumanPostureData.NO_PLANT;
+type WorldPlantResult =
+  | IAutoMovieVector3
+  | typeof LowerHumanPostureData.NO_PLANT;
 
 /*
  * A leg's fixed reach: the two-segment cosine-law length at the least knee

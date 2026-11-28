@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
+import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import type { IPhysicalCoupledTargetGroup } from "./IPhysicalCoupledTargetGroup";
-import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
 import { fitPhysicalCoupledTargetGroup } from "./fitPhysicalCoupledTargetGroup";
 import { physicalContactSupportGoals } from "./physicalContactSupportGoals";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
@@ -20,33 +20,9 @@ import { samplePhysicalTrackingTarget } from "./samplePhysicalTrackingTarget";
  * snapshot, then replace each member's interval plan together. The caller
  * samples its own plan afterwards; later members reuse theirs.
  */
-export function trackPhysicalCoupledTargets(props: {
-  readonly input: IAutoMoviePhysicalSimulationInput.IInput;
-  /*
-   * Member whose tracking requested the fit.
-   */
-  readonly body: Body;
-  /*
-   * That member's sampled target for this substep.
-   */
-  readonly target: Target;
-  readonly bound: Bound;
-  readonly step: number;
-  /*
-   * Native substep time, film seconds.
-   */
-  readonly seconds: number;
-  /*
-   * That member's balance revision.
-   */
-  readonly revision: number;
-  /*
-   * Simultaneous world poses of every scene body.
-   */
-  readonly scene: Readonly<Record<string, IAutoMoviePoses>>;
-  readonly contacts: readonly IAutoMovieContactReceipt[];
-  readonly recovery: Readonly<Record<string, IAutoMoviePhysicalRecoveryState>>;
-}): void {
+export function trackPhysicalCoupledTargets(
+  props: ITrackPhysicalCoupledTargetsProps,
+): void {
   const { input, bound, step } = props;
   const label: string = props.target.coupledGroup!;
   const group: IPhysicalCoupledTargetGroup | undefined =
@@ -68,12 +44,7 @@ export function trackPhysicalCoupledTargets(props: {
 
   // Every member reads the caller's snapshot, with authored roots in place.
   const actual: Record<string, IAutoMoviePoses> = { ...props.scene };
-  const members: {
-    body: Body;
-    target: Target;
-    revision: number;
-    seed: IPhysicalContactTargetSeed;
-  }[] = group.bodies.map(
+  const members: ITrackPhysicalCoupledTargetsMember[] = group.bodies.map(
     (
       body: Body,
     ): {
@@ -156,3 +127,38 @@ export function trackPhysicalCoupledTargets(props: {
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
 type Target = IAutoMoviePhysicalSimulationInput.ITarget;
+
+interface ITrackPhysicalCoupledTargetsProps {
+  readonly input: IAutoMoviePhysicalSimulationInput.IInput;
+  /*
+   * Member whose tracking requested the fit.
+   */
+  readonly body: Body;
+  /*
+   * That member's sampled target for this substep.
+   */
+  readonly target: Target;
+  readonly bound: Bound;
+  readonly step: number;
+  /*
+   * Native substep time, film seconds.
+   */
+  readonly seconds: number;
+  /*
+   * That member's balance revision.
+   */
+  readonly revision: number;
+  /*
+   * Simultaneous world poses of every scene body.
+   */
+  readonly scene: Readonly<Record<string, IAutoMoviePoses>>;
+  readonly contacts: readonly IAutoMovieContactReceipt[];
+  readonly recovery: Readonly<Record<string, IAutoMoviePhysicalRecoveryState>>;
+}
+
+interface ITrackPhysicalCoupledTargetsMember {
+  body: Body;
+  target: Target;
+  revision: number;
+  seed: IPhysicalContactTargetSeed;
+}

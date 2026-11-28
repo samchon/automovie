@@ -19,9 +19,9 @@ import { subdivisionVertexMask } from "./subdivisionVertexMask";
  * Parameter ring: The current one-ring.
  * Returns: The child's one-ring with decayed sharpness.
  */
-export const stepSubdivisionRing = (
+export function stepSubdivisionRing(
   ring: IAutoMovieSubdivisionRing,
-): IAutoMovieSubdivisionRing => {
+): IAutoMovieSubdivisionRing {
   const edgeCount: number = ring.sharpness.length;
   const faceCount: number = ring.diagonals.length / 3;
   const diagonals: number[] = new Array<number>(faceCount * 3);
@@ -69,4 +69,4 @@ export const stepSubdivisionRing = (
     diagonals,
     sharpness: ring.sharpness.map(decaySubdivisionSharpness),
   };
-};
+}

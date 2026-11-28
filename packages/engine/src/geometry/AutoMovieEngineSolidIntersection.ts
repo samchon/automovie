@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
+  IAutoMovieSolidHost,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -100,7 +102,7 @@ export namespace AutoMovieEngineSolidIntersection {
   export function beyond(
     surface: IAutoMovieSolidSurface,
     u: number,
-  ): string | null {
+  ): IAutoMovieResult<void> {
     return AutoMovieEngineSolidIntersectionTrace.beyond(surface, u);
   }
 
@@ -121,7 +123,7 @@ export namespace AutoMovieEngineSolidIntersection {
    * @returns The atlas.
    */
   export function atlas(
-    host: IAutoMovieSolidSurface | IAutoMovieSolidAtlas,
+    host: IAutoMovieSolidHost.IInput,
   ): IAutoMovieSolidAtlas {
     return AutoMovieEngineSolidIntersectionTrace.atlas(host);
   }

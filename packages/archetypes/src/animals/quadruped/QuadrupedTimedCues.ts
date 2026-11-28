@@ -1,10 +1,8 @@
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import type { QuadrupedTimedRoute } from "./QuadrupedTimedRoute";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * A rider's or a cue's named-gait requests on a timed path: over each
@@ -43,7 +41,7 @@ export namespace QuadrupedTimedCues {
    * Parameter archetype: The archetype's name, for a refusal.
    * Returns: The route with one leg per cued or uncued stretch, and its leg
    * spans with each stretch's fastest speed.
-   * For a cue that is not finite, is empty,
+   * For a cue that is empty,
    * runs backward or overlaps the one before.
    */
   export function split(
@@ -55,7 +53,7 @@ export namespace QuadrupedTimedCues {
     const cuts: ICut[] = [];
     let last: number = -Infinity;
     for (const cue of cues) {
-      if (!(cue.to > cue.from) || cue.from < last)
+      if (cue.to <= cue.from || cue.from < last)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
           archetype,
@@ -75,8 +73,8 @@ export namespace QuadrupedTimedCues {
     const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [];
     const spans: AutoMovieArchetypeCourse.IPlan["legSpans"][number][] = [];
     let at: number = 0;
-    const add = (to: number, cue?: ICue): void => {
-      if (!(to > at)) return;
+    function add(to: number, cue?: ICue): void {
+      if (to <= at) return;
       legs.push({
         kind: "straight",
         length: to - at,
@@ -85,7 +83,7 @@ export namespace QuadrupedTimedCues {
       });
       spans.push({ from: at, span: to - at, fastest: fastest(plan, at, to) });
       at = to;
-    };
+    }
     for (const cut of cuts) {
       add(cut.from);
       add(cut.to, cut.cue);

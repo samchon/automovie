@@ -23,3 +23,4 @@ The new packed XYZ array contains one triple per parent vertex, edge and face in
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The masks retain parent vertex order and their internal coefficients match the topology's incident fan order.
+

@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import {
-  crabWalkClock
-} from "../../../../../packages/motions/src/floor/internal/crabWalkClock";
 import { TestValidator } from "@nestia/e2e";
 
+import { crabWalkClock } from "../../../../../packages/motions/src/floor/internal/crabWalkClock";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a minimum-jerk share and its bisection, seconds and cycles. */
@@ -16,8 +14,8 @@ const ROUNDING: number = 1e-9;
  *
  * 1. Travel 1.2 m at a stature of 1.75 m. Four 0.3 m strides fit into a 4.4 s
  *    clock.
- * 2. At 2.6 s, progression is halfway through the distance and its inverse
- *    returns the same second.
+ * 2. At 2.6 s, progression is halfway through the distance and its inverse returns
+ *    the same second.
  * 3. Check the first swing's midpoint and lift, its landing and the terminal
  *    plant. The hands alternate bearing during those swings and both bear at
  *    the end.
@@ -67,13 +65,14 @@ export async function test_motions_floor_crab_walk(): Promise<void> {
       { part: "leftHand", phase: 0.5 },
     ],
   );
-  const bears = (part: string, seconds: number): boolean =>
-    windows.some(
+  function bears(part: string, seconds: number): boolean {
+    return windows.some(
       (w: IAutoMovieMotionHumanContactWindow): boolean =>
         w.part === part &&
         w.from * clock.duration <= seconds &&
         w.to * clock.duration >= seconds,
     );
+  }
   const swingRight: number = clock.at(0.25);
   const swingLeft: number = clock.at(0.75);
   TestValidator.predicate(

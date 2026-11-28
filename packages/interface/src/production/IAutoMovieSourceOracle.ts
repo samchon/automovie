@@ -18,13 +18,7 @@ export interface IAutoMovieSourceOracle {
    * World-meter height of the first containing world surface at the supplied XZ
    * point, or zero when none contains it.
    */
-  groundHeight(point: {
-    /** World X position in metres. */
-    x: number;
-
-    /** World Z position in metres. */
-    z: number;
-  }): number;
+  groundHeight(point: IAutoMovieSourceOracle.IGroundHeightPoint): number;
 
   /**
    * Regenerate one compiled formation slot without expanding its population;
@@ -37,4 +31,16 @@ export interface IAutoMovieSourceOracle {
    * population; missing ids or out-of-range indices throw RangeError.
    */
   instanceSlot(instanceSet: string, slot: number): IAutoMovieInstanceSlot;
+}
+
+/** Named shapes of `IAutoMovieSourceOracle`. */
+export namespace IAutoMovieSourceOracle {
+  /** The `point` argument of `IAutoMovieSourceOracle.groundHeight`. */
+  export interface IGroundHeightPoint {
+    /** World X position in metres. */
+    x: number;
+
+    /** World Z position in metres. */
+    z: number;
+  }
 }

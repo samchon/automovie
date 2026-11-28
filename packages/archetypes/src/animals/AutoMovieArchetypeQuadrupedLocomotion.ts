@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../core";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { CamelGait } from "./camel/CamelGait";
@@ -11,14 +11,14 @@ import { QuadrupedGaitAdmission } from "./quadruped/QuadrupedGaitAdmission";
  * and validates complete caller-supplied gait tables.
  */
 export namespace AutoMovieArchetypeQuadrupedLocomotion {
-  /** One finite SI clock with separate fore and hind contact durations. */
+  /** One SI clock with separate fore and hind contact durations. */
   export interface IClock {
     /**
      * Positive speed in metres per second. Speeds increase strictly across
      * rows.
      */
     speed: number;
-    /** Positive stride period in seconds with a finite reciprocal frequency. */
+    /** Positive stride period in seconds. */
     stride: number;
     /** Positive fore contact seconds, strictly shorter than the stride. */
     foreStance: number;
@@ -49,21 +49,21 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   }
 
   /**
-   * Adds either or both of the authored sika trot and rotary gallop above
-   * the walk.
+   * Adds either or both of the authored sika trot and rotary gallop above the
+   * walk.
    */
   export type IDeer = IDeerTrot | IDeerGallop;
 
   /**
    * Adds authored running-pace clocks above the measured camel walk.
    *
-   * Left and right lateral pairs land one half stride apart. The pace uses
-   * the walk's pose ranges and the caller's timing, with zero stride spread.
+   * Left and right lateral pairs land one half stride apart. The pace uses the
+   * walk's pose ranges and the caller's timing, with zero stride spread.
    *
    * @param params One or more pace clocks in increasing speed order.
    * @returns A validated absolute table with walk and pace.
-   * @throws {AutoMovieArchetypeRefusal} For an empty or invalid authored
-   *   clock sequence, including a pace that starts at or below the walk.
+   * @throws {AutoMovieArchetypeRefusal} For an empty or invalid authored clock
+   *   sequence, including a pace that starts at or below the walk.
    */
   export function camel(
     params: ICamel,
@@ -81,12 +81,13 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   /**
    * Adds an authored diagonal trot, rotary gallop or both above the sika walk.
    *
-   * Trot uses opposite diagonal pairs. The rotary phase order from left fore
-   * is left hind, right hind and right fore. The faster gaits use the walk's
-   * pose ranges. Their timing uses the caller's clocks with zero stride spread.
+   * Trot uses opposite diagonal pairs. The rotary phase order from left fore is
+   * left hind, right hind and right fore. The faster gaits use the walk's pose
+   * ranges. Their timing uses the caller's clocks with zero stride spread.
    *
    * @param params One or both nonempty authored gait sequences. Within each,
-   *   clocks increase by speed. Trot starts below gallop when both are present.
+   *   clocks increase by speed. Trot starts below gallop when both are
+   *   present.
    * @returns The validated absolute table containing the supplied gaits.
    * @throws {AutoMovieArchetypeRefusal} If both authored sequences are absent
    *   or the admitted clock or gait order is invalid.
@@ -117,15 +118,15 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   /**
    * Validates and copies the clock and pose inputs for a complete gait table.
    *
-   * Automatic gaits start at increasing speeds. Each after the slowest has
-   * an entry rule, and explicit-only gaits have none. The four touchdown
-   * phases lie below one, with left fore at zero.
+   * Automatic gaits start at increasing speeds. Each after the slowest has an
+   * entry rule, and explicit-only gaits have none. The four touchdown phases
+   * lie below one, with left fore at zero.
    *
    * @param table Caller-owned gait table with declared clocks and pose inputs.
    * @returns An independent snapshot of the admitted table, including copied
    *   row, phase and pose records.
-   * @throws {AutoMovieArchetypeRefusal} For invalid scalar measurements,
-   *   gait choices, ordering, touchdown phases or transition rules.
+   * @throws {AutoMovieArchetypeRefusal} For invalid scalar measurements, gait
+   *   choices, ordering, touchdown phases or transition rules.
    */
   export function admit(
     table: AutoMovieArchetypeQuadrupedGait.ITable,
@@ -339,7 +340,6 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
         const at: string = `${axis}[${index}]`;
         positive(row.speed, `${at}.speed`);
         positive(row.stride, `${at}.stride`);
-        positive(1 / row.stride, `${at}.frequency`);
         positive(row.stance, `${at}.stance`);
         nonnegative(row.deviation, `${at}.deviation`);
         if (row.speed <= previous)
@@ -414,12 +414,6 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
     if (rule.kind === "mass") {
       positive(rule.speed, `${axis}.change.speed`);
       positive(rule.mass, `${axis}.change.mass`);
-      if (!Number.isFinite(rule.exponent))
-        refuse(
-          `${axis}.change.exponent`,
-          rule.exponent,
-          "supply a finite exponent",
-        );
       return {
         kind: "mass",
         speed: rule.speed,
@@ -427,8 +421,6 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
         exponent: rule.exponent,
       };
     }
-    if (rule.kind !== "overlap")
-      refuse(`${axis}.change`, rule, "use speed, froude, mass or overlap");
     if (rows[0]!.speed > previous.rows[previous.rows.length - 1]!.speed)
       refuse(
         `${axis}.change`,
@@ -439,28 +431,25 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   }
 
   /*
-   * A finite positive SI time, reciprocal frequency, speed or reference length.
+   * A positive SI time, speed or reference length.
    */
   function positive(value: number, axis: string): void {
-    if (!Number.isFinite(value) || value <= 0)
-      refuse(axis, value, "supply a finite positive value");
+    if (value <= 0) refuse(axis, value, "supply a positive value");
   }
 
   /*
-   * A finite nonnegative range, spread or hysteresis.
+   * A nonnegative range, spread or hysteresis.
    */
   function nonnegative(value: number, axis: string): void {
-    if (!Number.isFinite(value) || value < 0)
-      refuse(axis, value, "supply a finite nonnegative value");
+    if (value < 0) refuse(axis, value, "supply a nonnegative value");
   }
 
   /*
-   * A finite unit fraction; touchdown phases separately exclude the endpoint
-   * one.
+   * A unit fraction; touchdown phases separately exclude the endpoint one.
    */
   function unit(value: number, axis: string): void {
-    if (!Number.isFinite(value) || value < 0 || value > 1)
-      refuse(axis, value, "supply a finite fraction from zero through one");
+    if (value < 0 || value > 1)
+      refuse(axis, value, "supply a fraction from zero through one");
   }
 
   /*

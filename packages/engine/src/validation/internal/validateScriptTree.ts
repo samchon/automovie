@@ -38,7 +38,8 @@ export function validateScriptTree(
   props: IAutoMovieValidateScriptTree.IProps,
 ): IAutoMovieValidation {
   const path: string = "$input.tree";
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const { tree, beats }: typeof props = props;
 
   const byId: Map<string, IIndexedNode> = new Map();
@@ -193,7 +194,7 @@ export function validateScriptTree(
           out.push(
             "range",
             `${np}.dialogue[${j}].anchor`,
-            `dialogue anchor must be a finite number >= 0 or null, but was ${line.anchor}`,
+            `dialogue anchor must be >= 0 or null, but was ${line.anchor}`,
             line.anchor,
           );
       },

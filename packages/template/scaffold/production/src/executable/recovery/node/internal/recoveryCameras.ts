@@ -43,10 +43,7 @@ export function recoveryCameras(args: string[], sourceEpoch: string): void {
     throw new Error(
       "Usage: cameras estimate input.json new-output.json maxInputBytes",
     );
-  const bytes: Buffer = readRecoveryBoundedFile(
-    inputPath,
-    maxInputBytes,
-  );
+  const bytes: Buffer = readRecoveryBoundedFile(inputPath, maxInputBytes);
   const inputSha256: string = createHash("sha256").update(bytes).digest("hex");
   const spec: IAutoMovieRecoveryCameraFiles = JSON.parse(
     bytes.toString("utf8"),
@@ -134,8 +131,12 @@ export function recoveryCameras(args: string[], sourceEpoch: string): void {
       camera: view.camera,
     });
   }
-  const outcome: ReturnType<typeof AutoMovieRecoveryObservation.estimateCameraPair> =
-    AutoMovieRecoveryObservation.estimateCameraPair({ ...spec.capture, views });
+  const outcome: ReturnType<
+    typeof AutoMovieRecoveryObservation.estimateCameraPair
+  > = AutoMovieRecoveryObservation.estimateCameraPair({
+    ...spec.capture,
+    views,
+  });
   if (!("value" in outcome)) throw new Error(outcome.diagnostics.join("; "));
   writeRecoveryArtifact(outputPath, {
     schema: "automovie-recovery-camera-artifact-v1",
@@ -144,7 +145,7 @@ export function recoveryCameras(args: string[], sourceEpoch: string): void {
     inputSha256,
     operation: {
       operator: outcome.operator,
-      status: outcome.status,
+      status: outcome.type,
       diagnostics: outcome.diagnostics,
     },
     value: outcome.value,

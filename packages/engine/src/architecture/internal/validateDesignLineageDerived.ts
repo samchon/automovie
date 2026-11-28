@@ -5,13 +5,13 @@ import {
   IAutoMovieDesignStamp,
   IAutoMovieDesignVariant,
   type IAutoMovieValidateDesignLineageDerived,
-  type IAutoMovieViolationAppendTextSink,
   type IAutoMovieViolationAppendSink,
+  type IAutoMovieViolationAppendTextSink,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
 import { appendGraphCycles } from "../../validation/internal/appendGraphCycles";
 import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
 import { validateDeclaredReferences } from "../../validation/internal/validateDeclaredReferences";
 
 /*
@@ -56,7 +56,7 @@ export function validateDesignLineageDerived(
       phaseIds: ReadonlySet<string>;
       variants: ReadonlyMap<string, IAutoMovieDesignVariant>;
       root: string;
-  out: IAutoMovieViolationAppendTextSink;
+      out: IAutoMovieViolationAppendTextSink;
     },
   ][0] = props;
   const derivedIds: Set<string> = collectDeclaredIds(
@@ -109,7 +109,9 @@ export function validateDesignLineageDerived(
           `derived artifact digest must be a lowercase "sha256:" hex digest, but was ${String(artifact.digest)}`,
           artifact.digest,
         );
-      if (!AutoMovieEngineSha256DigestPattern.test(artifact.stamp.configuration))
+      if (
+        !AutoMovieEngineSha256DigestPattern.test(artifact.stamp.configuration)
+      )
         out.push(
           "type",
           `${path}.stamp.configuration`,
@@ -184,8 +186,7 @@ export function validateDesignLineageDerived(
 
   for (const decision of lineage.decisions) {
     const options: Set<string> = new Set(decision.options);
-    const seen: Map<string, { configuration: string; phase: string | null }> =
-      new Map();
+    const seen: Map<string, IValidateDesignLineageDerivedSeenEntry> = new Map();
     lineage.derived.forEach(
       (artifact: IAutoMovieDerivedArtifact, artifactIndex: number): void => {
         if (
@@ -193,9 +194,8 @@ export function validateDesignLineageDerived(
           !options.has(artifact.stamp.variant)
         )
           return;
-        const previous:
-          | { configuration: string; phase: string | null }
-          | undefined = seen.get(artifact.kind);
+        const previous: IValidateDesignLineageDerivedPrevious | undefined =
+          seen.get(artifact.kind);
         if (previous === undefined)
           seen.set(artifact.kind, {
             configuration: artifact.stamp.configuration,
@@ -219,17 +219,12 @@ export function validateDesignLineageDerived(
 /*
  * Report every imported input read without citing its current bytes once.
  */
-const appendCitationDefects: (
+function appendCitationDefects(
   artifact: IAutoMovieDerivedArtifact,
   subjectBytes: ReadonlyMap<string, string>,
   path: string,
   out: IAutoMovieViolationAppendSink,
-) => void = (
-  artifact: IAutoMovieDerivedArtifact,
-  subjectBytes: ReadonlyMap<string, string>,
-  path: string,
-  out: IAutoMovieViolationAppendSink,
-): void => {
+): void {
   const importedInputs: Set<string> = new Set(
     artifact.inputs.filter((input: string): boolean => subjectBytes.has(input)),
   );
@@ -272,16 +267,29 @@ const appendCitationDefects: (
         `derived artifact "${artifact.id}" reads imported input "${input}" without citing the bytes it read`,
         artifact.assets,
       );
-};
+}
 
 /*
  * Whether two stamps name the same revision, variant, phase and configuration.
  */
-const sameStamp: (
+function sameStamp(
   a: IAutoMovieDesignStamp,
   b: IAutoMovieDesignStamp,
-) => boolean = (a: IAutoMovieDesignStamp, b: IAutoMovieDesignStamp): boolean =>
-  a.revision === b.revision &&
-  a.variant === b.variant &&
-  a.phase === b.phase &&
-  a.configuration === b.configuration;
+): boolean {
+  return (
+    a.revision === b.revision &&
+    a.variant === b.variant &&
+    a.phase === b.phase &&
+    a.configuration === b.configuration
+  );
+}
+
+interface IValidateDesignLineageDerivedSeenEntry {
+  configuration: string;
+  phase: string | null;
+}
+
+interface IValidateDesignLineageDerivedPrevious {
+  configuration: string;
+  phase: string | null;
+}

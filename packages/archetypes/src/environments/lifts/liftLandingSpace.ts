@@ -22,11 +22,15 @@ export function liftLandingSpace(
   height: number,
   gap: number,
   depth: number,
-): { space: IAutoMovieBuiltSpace; support: IAutoMovieBuiltSurface } {
+): ILiftLandingSpaceResult {
   const half: number = width / 2;
   const end: number = gap + depth;
-  const world = (x: number, y: number, z: number): IAutoMovieVector3 =>
-    AutoMovieArchetypeFrame.point(sill, AutoMovieEngineVector3.create(x, y, z));
+  function world(x: number, y: number, z: number): IAutoMovieVector3 {
+    return AutoMovieArchetypeFrame.point(
+      sill,
+      AutoMovieEngineVector3.create(x, y, z),
+    );
+  }
   const center: IAutoMovieVector3 = world(0, height / 2, end / 2);
   const limits: Array<[IAutoMovieVector3, number]> = [
     [AutoMovieArchetypeFrame.axis(sill, "x"), half],
@@ -68,4 +72,9 @@ export function liftLandingSpace(
       },
     },
   };
+}
+
+interface ILiftLandingSpaceResult {
+  space: IAutoMovieBuiltSpace;
+  support: IAutoMovieBuiltSurface;
 }

@@ -8,11 +8,38 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * the segment's colliders is the region's point.
  */
 export namespace IAutoMovieHumanoidSurfaceRegions {
+  /** A ray origin selected by `type`: a bone share or a stature level. */
+  export type IOrigin = IStation | ILevel;
+
+  /**
+   * A tagged origin or its earlier untagged spelling. An untagged origin with
+   * `level` is a level; otherwise it is a station.
+   */
+  export type IOriginInput = IOrigin | ILegacyStation | ILegacyLevel;
+
+  /** The earlier untagged spelling of a station. */
+  export interface ILegacyStation extends Omit<IStation, "type"> {
+    /** Absent on the untagged spelling. */
+    type?: undefined;
+  }
+
+  /** The earlier untagged spelling of a level. */
+  export interface ILegacyLevel extends Omit<ILevel, "type"> {
+    /** Absent on the untagged spelling. */
+    type?: undefined;
+  }
+
   /**
    * Where on a segment a region's ray starts: a share of the way from a bone's
    * joint toward a child joint, or the centre of the bone's collider bounds.
    */
   export interface IStation {
+    /** Discriminator of a bone-share station. */
+    type: "station";
+
+    /** A station is placed by its share and carries no level. */
+    level?: never;
+
     /** The bone. */
     bone: AutoMovieHumanoidBone;
 
@@ -29,7 +56,7 @@ export namespace IAutoMovieHumanoidSurfaceRegions {
    */
   export interface IDefinition {
     /** Ray origin. */
-    station: IAutoMovieHumanoidSurfaceRegions.IStation | ILevel;
+    station: IOrigin;
 
     /** Outward direction in the T-pose rest frame. */
     direction: IAutoMovieVector3;
@@ -44,6 +71,12 @@ export namespace IAutoMovieHumanoidSurfaceRegions {
    * placed by its height and not by a share of the bone.
    */
   export interface ILevel {
+    /** Discriminator of a stature level. */
+    type: "level";
+
+    /** A level is placed by its height and carries no share. */
+    share?: never;
+
     /** The bone. */
     bone: AutoMovieHumanoidBone;
 

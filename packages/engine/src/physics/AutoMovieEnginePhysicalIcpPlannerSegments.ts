@@ -22,6 +22,7 @@ import type { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovi
  * the progression through single support, the sole copy at its start and the
  * world copy at its end (l.338-395, l.404-446), so a support sole that slips
  * stretches the plan. Points are world floor points, metres; times seconds.
+ *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/ICPPlannerSegmentedTrajectoryGenerator.java
  */
 export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
@@ -85,18 +86,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
    *   entry and exit pivots; and the support sole's frame as the plan is made.
    * @returns The trajectory.
    */
-  export function initialize(input: {
-    omega: number;
-    onInitial: number;
-    onFinal: number;
-    maximumSplineDuration: number;
-    minimumTimeOnFinal: number;
-    initialIcp: Tools.IFloor;
-    finalCorner: Tools.IFloor;
-    initialCmp: Tools.IFloor;
-    finalCmp: Tools.IFloor;
-    sole: Polygon.IFrame;
-  }): ISegments {
+  export function initialize(input: IInitializeInput): ISegments {
     const total: number = input.onInitial + input.onFinal;
     const alpha: number = 0.5;
     let start: number = Math.max(
@@ -134,9 +124,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
         input.finalCmp,
       ),
     };
-    const point = (p: Tools.IFloor): Polygon.IPoint =>
-      Tools.attach(input.sole, { position: p, velocity: { x: 0, z: 0 } })
+    function point(p: Tools.IFloor): Polygon.IPoint {
+      return Tools.attach(input.sole, { position: p, velocity: { x: 0, z: 0 } })
         .position;
+    }
     return {
       omega: input.omega,
       total,
@@ -214,17 +205,39 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
       t - segments.startOfSpline,
     );
   }
+
+  /** The `input` argument of `initialize`. */
+  export interface IInitializeInput {
+    omega: number;
+    onInitial: number;
+    onFinal: number;
+    maximumSplineDuration: number;
+    minimumTimeOnFinal: number;
+    initialIcp: Tools.IFloor;
+    finalCorner: Tools.IFloor;
+    initialCmp: Tools.IFloor;
+    finalCmp: Tools.IFloor;
+    sole: Polygon.IFrame;
+  }
 }
 
 /*
  * The sole copies carried to the floor where the sole now is.
  */
 function carry(
-  copies: AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<Polygon.IPoint, Tools.IAttached>,
+  copies: AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<
+    Polygon.IPoint,
+    Tools.IAttached
+  >,
   sole: Polygon.IFrame,
-): AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<Tools.IFloor, Tools.IState> {
-  const point = (p: Polygon.IPoint): Tools.IFloor =>
-    Tools.detach(sole, { position: p, velocity: { x: 0, y: 0 } }).position;
+): AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<
+  Tools.IFloor,
+  Tools.IState
+> {
+  function point(p: Polygon.IPoint): Tools.IFloor {
+    return Tools.detach(sole, { position: p, velocity: { x: 0, y: 0 } })
+      .position;
+  }
   return {
     initialIcp: point(copies.initialIcp),
     initialCmp: point(copies.initialCmp),

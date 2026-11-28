@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionHydrodynamics,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalSegment,
@@ -13,20 +13,21 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * The water's forces on one segment (#3432): `AutoMovieEngineMotionHydrodynamics`.
+ * The water's forces on one segment (#3432):
+ * `AutoMovieEngineMotionHydrodynamics`.
  *
- * Every case is a 4-litre segment, the sphere of that volume `r =
- * (3 V / 4π)^(1/3)` standing in for it, in fresh water (1000 kg/m³) whose
- * surface is at 0 m.
+ * Every case is a 4-litre segment, the sphere of that volume `r = (3 V /
+ * 4π)^(1/3)` standing in for it, in fresh water (1000 kg/m³) whose surface is
+ * at 0 m.
  *
  * Scenarios:
+ *
  * 1. Archimedes: wholly under, the buoyancy is `ρ g V` upward within 1e-9
- *    relative; its centre on the surface, half of that; wholly above, none;
- *    at every depth in between, the spherical cap's `π d² (3r - d) / 3`.
- * 2. Drag: still, none; moving at `v`, `½ ρ C_d π r² |v| v` against the
- *    velocity when wholly under, scaled by the submerged share when partly;
- *    doubling the speed quadruples it (quadratic drag); none above the
- *    water.
+ *    relative; its centre on the surface, half of that; wholly above, none; at
+ *    every depth in between, the spherical cap's `π d² (3r - d) / 3`.
+ * 2. Drag: still, none; moving at `v`, `½ ρ C_d π r² |v| v` against the velocity
+ *    when wholly under, scaled by the submerged share when partly; doubling the
+ *    speed quadruples it (quadratic drag); none above the water.
  * 3. A denser fluid (sea water, 1025 kg/m³) lifts in its ratio.
  * 4. Volumes: a sphere, a capsule and a box collider give their closed-form
  *    volumes, and two shapes sum.
@@ -42,20 +43,22 @@ export function test_engine_hydrodynamic_force(): void {
   const r: number = Math.cbrt((3 * V) / (4 * Math.PI));
   const g: number = AutoMovieEngineGravity.STANDARD;
   const rho: number = AutoMovieEngineMotionHydrodynamics.WATER;
-  const at = (
+  function at(
     y: number,
     velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
     density?: number,
-  ): IAutoMovieResolveHydrodynamicForce.IForce =>
-    AutoMovieEngineMotionHydrodynamics.resolve({
+  ): IAutoMovieResolveHydrodynamicForce.IForce {
+    return AutoMovieEngineMotionHydrodynamics.resolve({
       volume: V,
       centre: { x: 0, y, z: 0 },
       velocity,
       surface: 0,
       ...(density === undefined ? {} : { density }),
     });
-  const close = (a: number, b: number): boolean =>
-    Math.abs(a - b) <= 1e-9 * Math.max(1e-9, Math.abs(b));
+  }
+  function close(a: number, b: number): boolean {
+    return Math.abs(a - b) <= 1e-9 * Math.max(1e-9, Math.abs(b));
+  }
 
   // 1. Archimedes over the cap.
   if (!close(at(-2 * r).buoyancy.y, rho * g * V))
@@ -86,7 +89,9 @@ export function test_engine_hydrodynamic_force(): void {
     findings.push(
       `drag at 1 m/s: ${JSON.stringify(full.drag)}, expected ${expected} against the velocity`,
     );
-  const faster: number = AutoMovieEngineVector3.length(at(-2 * r, AutoMovieEngineVector3.scale(v, 2)).drag);
+  const faster: number = AutoMovieEngineVector3.length(
+    at(-2 * r, AutoMovieEngineVector3.scale(v, 2)).drag,
+  );
   if (!close(faster, 4 * AutoMovieEngineVector3.length(full.drag)))
     findings.push(
       `doubling the speed scales drag by ${faster / AutoMovieEngineVector3.length(full.drag)}`,
@@ -113,17 +118,19 @@ export function test_engine_hydrodynamic_force(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const segment = (
+  function segment(
     shapes: IAutoMoviePhysicalShape[],
-  ): IAutoMoviePhysicalSegment => ({
-    bone: "hips",
-    neutral: transform,
-    mass: 1,
-    centerOfMass: { x: 0, y: 0, z: 0 },
-    inertia: { x: 1, y: 1, z: 1 },
-    inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
-    shapes,
-  });
+  ): IAutoMoviePhysicalSegment {
+    return {
+      bone: "hips",
+      neutral: transform,
+      mass: 1,
+      centerOfMass: { x: 0, y: 0, z: 0 },
+      inertia: { x: 1, y: 1, z: 1 },
+      inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
+      shapes,
+    };
+  }
   const sphere: IAutoMoviePhysicalShape = {
     id: "s",
     material: "m",
@@ -155,7 +162,12 @@ export function test_engine_hydrodynamic_force(): void {
     findings.push("a capsule's volume");
   if (!close(AutoMovieEngineMotionHydrodynamics.volume(segment([box])), vb))
     findings.push("a box's volume");
-  if (!close(AutoMovieEngineMotionHydrodynamics.volume(segment([sphere, box])), vs + vb))
+  if (
+    !close(
+      AutoMovieEngineMotionHydrodynamics.volume(segment([sphere, box])),
+      vs + vb,
+    )
+  )
     findings.push("two shapes do not sum");
 
   // 5. Refusals.

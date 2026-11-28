@@ -1,8 +1,10 @@
-import { nclose } from "../../internal/predicates";
-import { AutoMovieEngineViewAxis, AutoMovieEngineViewOutline } from "@automovie/engine";
 import {
-  AutoMovieHumanConicSection as S,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
+import {
   AutoMovieHumanNativeControlLaw as N,
+  AutoMovieHumanConicSection as S,
 } from "@automovie/human";
 import type {
   AutoMovieVector2Tuple,
@@ -11,25 +13,43 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { nclose } from "../../internal/predicates";
+
 /**
- * Complete conic controls, independent skin/bone roots and protected native scalar functions.
+ * Complete conic controls, independent skin/bone roots and protected native
+ * scalar functions.
  *
  * Scenarios:
- * 1. Identity at a distant centre preserves every valid ellipse control; scaling a made ellipse carries all controls and tangents.
- * 2. A bone shift from z5 to z9 keeps the skin root at5 through rail2, reaches9 at6 and is7 at4; identity borrows its source.
- * 3. A remote knot changes while [0,1] retains the independent original cubic value and both physical derivatives, even with a changed whole-source span.
- * 4. Identical root parameters preserve sqrt(s) with changed normalized span; a nonlinear root-to-station map is refused instead of claiming whole-function preservation.
- * 5. A skin-owned mound keeps its four-millimetre free course when its entire root datum moves.
- * 6. Nonpositive directional size, reversed root spans and reversed protected intervals are refused.
- * 7. Source identity retains valid ownership but does not bypass interval-domain or finite-junction admission.
- * 8. A junction binds only a boundary both sources share: the same knots read 0.5 station-linear and 0.7071 under a top pole at s 0.5,
- *    and a knot changed by 0.1 nearby moves the cubic at 0.5, so both are refused by name ("protected junction at 0.5 disagrees"); an
- *    equal copy, or one nudged by 5e-12 against the tolerance 1e-9 of the extent 5 (in value, slope per station unit and second
- *    derivative), is bound and reads the original cubic, slope and curvature at 0.25, 0.5 and 0.75.
+ *
+ * 1. Identity at a distant centre preserves every valid ellipse control; scaling a
+ *    made ellipse carries all controls and tangents.
+ * 2. A bone shift from z5 to z9 keeps the skin root at5 through rail2, reaches9
+ *    at6 and is7 at4; identity borrows its source.
+ * 3. A remote knot changes while [0,1] retains the independent original cubic
+ *    value and both physical derivatives, even with a changed whole-source
+ *    span.
+ * 4. Identical root parameters preserve sqrt(s) with changed normalized span; a
+ *    nonlinear root-to-station map is refused instead of claiming
+ *    whole-function preservation.
+ * 5. A skin-owned mound keeps its four-millimetre free course when its entire root
+ *    datum moves.
+ * 6. Nonpositive directional size, reversed root spans and reversed protected
+ *    intervals are refused.
+ * 7. Source identity retains valid ownership but does not bypass interval-domain
+ *    or finite-junction admission.
+ * 8. A junction binds only a boundary both sources share: the same knots read 0.5
+ *    station-linear and 0.7071 under a top pole at s 0.5, and a knot changed by
+ *    0.1 nearby moves the cubic at 0.5, so both are refused by name ("protected
+ *    junction at 0.5 disagrees"); an equal copy, or one nudged by 5e-12 against
+ *    the tolerance 1e-9 of the extent 5 (in value, slope per station unit and
+ *    second derivative), is bound and reads the original cubic, slope and
+ *    curvature at 0.25, 0.5 and 0.75.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Exercises actual complete original-control, course and scalar-source owners; detects root bone carry and natural interpolation leakage rather than comparing metadata.
  * @evidence contracts/development/testing.md#independent-expectations Affine ellipse arithmetic and a fixed skin datum give literal controls/root positions; the protected source is the separately admitted original cubic, whose finite derivatives come from the native evaluator.
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios check literal identity, affine controls, carried root and protected intervals, root parameter transport, skin attachment and invalid junctions.
+ * @evidence contracts/development/testing.md#distinguishing-cases Identity and changed controls, endpoints/interior, changed source span and invalid-domain counterparts are collected in one round.
+ * @evidence contracts/development/testing.md#execution-ownership Synchronous made controls, source knots and axis readers only; no person, reference, loft, realization or host.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists eight scenarios and distinguishes physical derivatives from normalized authored jets.
  */
 export function test_human_native_control_law(): void {
   const failures: string[] = [];
@@ -37,7 +57,12 @@ export function test_human_native_control_law(): void {
     [2, 0, 0, 3, -2, 0, 0, -3, 0.4, 0.4, 0.4, 0.4],
     S.limb(0),
   );
-  const unchanged: IAutoMovieHumanConicSection.IChain = N.section(circle, [1e20, 1e20], [0, 0], [1, 1]);
+  const unchanged: IAutoMovieHumanConicSection.IChain = N.section(
+    circle,
+    [1e20, 1e20],
+    [0, 0],
+    [1, 1],
+  );
   const originalPoints: AutoMovieVector2Tuple[] = [
     [2, 0],
     [0, 3],
@@ -56,7 +81,12 @@ export function test_human_native_control_law(): void {
     [0, -3],
     [2, 0],
   ];
-  const ellipse: IAutoMovieHumanConicSection.IChain = N.section(circle, [0, 0], [1, 2], [2, 3]);
+  const ellipse: IAutoMovieHumanConicSection.IChain = N.section(
+    circle,
+    [0, 0],
+    [1, 2],
+    [2, 3],
+  );
   for (let k: number = 0; k < 4; k++)
     for (let c: number = 0; c < 2; c++) {
       if (
@@ -106,13 +136,20 @@ export function test_human_native_control_law(): void {
   // Past the release the course is the bone's alone: a bone whose planes turn there (a knee at another arclength than the
   // skin course's) is read without the skin, while the same turn inside the handoff is still refused.
   const turned = (from: number): IAutoMovieViewAxis.IAxis => ({
-    at: (station: number) => ({ ...bone.at(station), ...(station >= from ? { u: [0, 0, 1], v: [-1, 0, 0] } : {}) }),
+    at: (station: number) => ({
+      ...bone.at(station),
+      ...(station >= from ? { u: [0, 0, 1], v: [-1, 0, 0] } : {}),
+    }),
   });
   try {
     const past = N.root(skin, turned(7), 2, 6).at(8);
-    if (past.u[2] !== 1 || past.origin[2] !== 9) failures.push("the bone's own frame was not returned past the release");
+    if (past.u[2] !== 1 || past.origin[2] !== 9)
+      failures.push("the bone's own frame was not returned past the release");
   } catch (error: unknown) {
-    failures.push("a bone turning past the release was refused: " + (error instanceof Error ? error.message : String(error)));
+    failures.push(
+      "a bone turning past the release was refused: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
   }
   try {
     N.root(skin, turned(3), 2, 6).at(4);
@@ -227,7 +264,9 @@ export function test_human_native_control_law(): void {
     );
   }
   if (!shiftedRefused)
-    failures.push("a junction disagreeing with its changed natural cubic was accepted");
+    failures.push(
+      "a junction disagreeing with its changed natural cubic was accepted",
+    );
   const reference = AutoMovieEngineViewOutline.create(equalJunction);
   for (const nudge of [0, 5e-12]) {
     let bound: IAutoMovieViewPart.IOutline | undefined;
@@ -237,7 +276,9 @@ export function test_human_native_control_law(): void {
         station: 0.5,
       });
     } catch (error: unknown) {
-      failures.push(`an equal junction (nudge ${nudge}) was refused: ${String(error)}`);
+      failures.push(
+        `an equal junction (nudge ${nudge}) was refused: ${String(error)}`,
+      );
     }
     if (bound === undefined || "contract" in reference) continue;
     const curve = AutoMovieEngineViewOutline.create(bound);
@@ -246,8 +287,10 @@ export function test_human_native_control_law(): void {
       continue;
     }
     for (const station of [0.25, 0.5, 0.75]) {
-      const a = AutoMovieEngineViewOutline.at(reference, station);
-      const b = AutoMovieEngineViewOutline.at(curve, station);
+      const aResult = AutoMovieEngineViewOutline.at(reference.value, station);
+      const a = aResult.success ? aResult.value : aResult.reason;
+      const bResult = AutoMovieEngineViewOutline.at(curve.value, station);
+      const b = bResult.success ? bResult.value : bResult.reason;
       if (
         typeof a === "string" ||
         typeof b === "string" ||
@@ -274,8 +317,10 @@ export function test_human_native_control_law(): void {
     failures.push("made original source admission failed");
   else
     for (const station of [0, 0.25, 0.5, 0.75, 1]) {
-      const a = AutoMovieEngineViewOutline.at(old, station);
-      const b = AutoMovieEngineViewOutline.at(changed, station);
+      const aResult = AutoMovieEngineViewOutline.at(old.value, station);
+      const a = aResult.success ? aResult.value : aResult.reason;
+      const bResult = AutoMovieEngineViewOutline.at(changed.value, station);
+      const b = bResult.success ? bResult.value : bResult.reason;
       const expected: readonly number[] = [
         1 + 1.5 * station - 0.5 * station ** 3,
         1.5 - 1.5 * station ** 2,
@@ -314,7 +359,8 @@ export function test_human_native_control_law(): void {
   if ("contract" in sameParameter)
     failures.push("same-root-parameter counterpart refused");
   else {
-    const value = AutoMovieEngineViewOutline.at(sameParameter, 2.5);
+    const valueResult = AutoMovieEngineViewOutline.at(sameParameter.value, 2.5);
+    const value = valueResult.success ? valueResult.value : valueResult.reason;
     if (
       typeof value === "string" ||
       value.stationJet === null ||

@@ -1,9 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  wireFlight
-} from "../../../../../packages/motions/src/reaction/internal/wireFlight";
 import { TestValidator } from "@nestia/e2e";
 
+import { wireFlight } from "../../../../../packages/motions/src/reaction/internal/wireFlight";
+import { wrapReactionDegrees } from "../../../../../packages/motions/src/reaction/internal/wrapReactionDegrees";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -18,16 +17,21 @@ const ENTRY: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> = {
  *
  * Scenarios:
  *
- * 1. Rise 3 m and then move 4 m along +X. Report the waypoint at 3 m, the end
- *    at 7 m and heading 90 degrees.
- * 2. A vertical path keeps the entry's heading of 30 degrees. Refuse zero
- *    duration and a zero-length route.
+ * 1. Rise 3 m and then move 4 m along +X. Report the waypoint at 3 m, the end at 7
+ *    m and heading 90 degrees.
+ * 2. A vertical path keeps the entry's heading of 30 degrees. Refuse zero duration
+ *    and a zero-length route.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios give the waypoints, retained vertical heading and admitted route dimensions.
  * @evidence contracts/development/testing.md#behavioral-verification The path covers waypoint accumulation, the vertical-heading fallback and two inadmissible inputs.
  * @evidence contracts/development/testing.md#independent-expectations The authored segments are axis-aligned, giving their lengths and direction directly.
  */
 export function test_motions_reaction_wire_flight(): void {
+  TestValidator.equals(
+    "rounding at the facing boundary keeps the original turn choice",
+    [wrapReactionDegrees(90 + 2 ** -44), wrapReactionDegrees(180)],
+    [90, -180],
+  );
   const path: wireFlight.IPath = wireFlight.path(
     2,
     ENTRY,

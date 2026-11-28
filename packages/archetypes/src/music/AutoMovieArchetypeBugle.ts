@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createBugle as createBugleImplementation } from "./internal/createBugle";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import { createBugle as createBugleImplementation } from "./internal/createBugle";
 
 /** Public operations for Auto Movie Archetype Bugle. */
 export namespace AutoMovieArchetypeBugle {
@@ -12,13 +12,19 @@ export namespace AutoMovieArchetypeBugle {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypeBugle.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeBugle.Affordance, AutoMovieArchetypeBugle.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeBugle.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBugle.Affordance,
+    AutoMovieArchetypeBugle.Dimension
+  > {
     return createBugleImplementation(params, seed);
   }
 
@@ -35,4 +41,5 @@ export namespace AutoMovieArchetypeBugle {
   export type IParams = Pick<
     AutoMovieArchetypeInstrument.IParams,
     "id" | "length" | "bell" | "mass"
-  >;}
+  >;
+}

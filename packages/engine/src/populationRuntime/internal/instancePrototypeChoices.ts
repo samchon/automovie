@@ -14,7 +14,7 @@ import {
  * Parameter instanceSet: Set whose table is read.
  * Returns: The choices in table order.
  */
-export const instancePrototypeChoices = <
+export function instancePrototypeChoices<
   Choice extends Pick<
     IAutoMovieCompiledInstancePrototype,
     "id" | "model" | "weight"
@@ -24,7 +24,10 @@ export const instancePrototypeChoices = <
 ): readonly (
   | Choice
   | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">
-)[] =>
-  instanceSet.prototypes ?? [
-    { id: "default", model: instanceSet.model, weight: 1 },
-  ];
+)[] {
+  return (
+    instanceSet.prototypes ?? [
+      { id: "default", model: instanceSet.model, weight: 1 },
+    ]
+  );
+}

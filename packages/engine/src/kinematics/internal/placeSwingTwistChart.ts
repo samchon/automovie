@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
 import { AutoMovieEngineSwingTwistBasis } from "../AutoMovieEngineSwingTwistBasis";
-import { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
+import type { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
 
 /*
  * Invert a swing-twist disc coordinate through the original placed arithmetic.
@@ -26,7 +26,9 @@ export function placeSwingTwistChart(
     state?.basis ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
   const k: number = Math.hypot(place.x, place.y);
   const azimuth: number =
-    k > 1e-12 ? Math.atan2(place.y, place.x) * AutoMovieEngineSwingTwistBasis.DEG : 0;
+    k > 1e-12
+      ? Math.atan2(place.y, place.x) * AutoMovieEngineSwingTwistBasis.DEG
+      : 0;
   const direction: IAutoMovieVector3 = AutoMovieEngineSwingTwistBasis.direction(
     basis,
     k * radius(joint, azimuth),
@@ -44,7 +46,9 @@ export function placeSwingTwistChart(
     state === undefined
       ? AutoMovieEngineQuaternion.fromAxisAngle(basis.u, angle)
       : state.turn(angle);
-  return AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(aimed, turned));
+  return AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(aimed, turned),
+  );
 }
 
 /*
@@ -58,9 +62,8 @@ export namespace placeSwingTwistChart {
     joint: AutoMovieEngineSwingTwistRange.IPrepared,
     radius: IRadius,
   ): (place: IPlace) => IAutoMovieQuaternion {
-    const basis: IAutoMovieSwingTwistBasis.IBasis = AutoMovieEngineSwingTwistBasis.of(
-      joint.axes,
-    );
+    const basis: IAutoMovieSwingTwistBasis.IBasis =
+      AutoMovieEngineSwingTwistBasis.of(joint.axes);
     const state: IState = {
       basis,
       aim: AutoMovieEngineMath.prepareRotationBetween(basis.u),

@@ -6,17 +6,17 @@ import type {
 import { AutoMovieRenderCapture } from "@automovie/render";
 import {
   AutoMovieCliCaptureHost,
+  AutoMovieCliFfmpeg,
   AutoMovieCliProduction,
   AutoMovieCliRender,
-  AutoMovieCliFfmpeg,
 } from "automovie";
 import path from "node:path";
 
 import { markMotionCaptureCase } from "../capture/internal/markMotionCaptureCase";
+import { MOTION_CAPTURE_CASES } from "./cases/MOTION_CAPTURE_CASES";
 import type { IMotionCaptureCase } from "./internal/IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { buildMotionCaptureCases } from "./internal/buildMotionCaptureCases";
-import { MOTION_CAPTURE_CASES } from "./cases/MOTION_CAPTURE_CASES";
 import { planMotionCaptureProps } from "./internal/planMotionCaptureProps";
 
 /*
@@ -48,11 +48,11 @@ export async function motionCapture(): Promise<void> {
       .slice(2)
       .filter((argument: string): boolean => argument !== "--"),
   );
-  const take: (key: string) => string | null = (key: string): string | null => {
+  function take(key: string): string | null {
     const value: string | undefined = options.get(key);
     options.delete(key);
     return value ?? null;
-  };
+  }
   if (take("list") !== null) {
     for (const name of Object.keys(MOTION_CAPTURE_CASES)) console.log(name);
     return;
@@ -160,27 +160,27 @@ export async function motionCapture(): Promise<void> {
         continue;
       }
       const undrawn: IAutoMovieCaptureCellRecord[] = record.rows.filter(
-        (row: IAutoMovieCaptureCellRecord): boolean => row.state === "failed",
+        (row: IAutoMovieCaptureCellRecord): boolean => !row.success,
       );
       console.log(
         `${capture.name}: ${record.rows.length - undrawn.length} of ${record.rows.length} cells drawn in ${path.join(ROOT, "media", "capture", capture.name)}`,
       );
       for (const row of undrawn)
-        if (row.state === "failed")
-          console.log(`  not drawn ${row.name}: ${row.cause}`);
+        if (!row.success) console.log(`  not drawn ${row.name}: ${row.cause}`);
       failed += report(capture) + undrawn.length;
 
       // The case's whole clock as a video, drawn by the same page.
       if (ffmpeg !== null) {
-        const written: Awaited<ReturnType<typeof AutoMovieCliRender.renderVideo>> =
-          await AutoMovieCliRender.renderVideo({
-            host,
-            root: ROOT,
-            subject: capture.name,
-            props,
-            out: path.join(ROOT, "media", "video", capture.name),
-            ffmpeg,
-          });
+        const written: Awaited<
+          ReturnType<typeof AutoMovieCliRender.renderVideo>
+        > = await AutoMovieCliRender.renderVideo({
+          host,
+          root: ROOT,
+          subject: capture.name,
+          props,
+          out: path.join(ROOT, "media", "video", capture.name),
+          ffmpeg,
+        });
         console.log(`  video ${written.video}: ${written.frames} frames`);
       }
     }

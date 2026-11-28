@@ -2,17 +2,15 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
-import {
-  HumanPerformanceMeeting
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceMeeting";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceMeeting } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceMeeting";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 
 /**
  * `HumanPerformanceMeeting.seated` reads whether a seat bears a performer at a
- * second. It uses an active action when present, or the last scheduled
- * segment otherwise, and clamps the query to that action's plan bounds.
+ * second. It uses an active action when present, or the last scheduled segment
+ * otherwise, and clamps the query to that action's plan bounds.
  *
  * A first action from 0 to 2 s seats the performer over the middle half of its
  * plan; a second from 2 to 4 s seats nothing; a third, entered at 4.5 s from
@@ -22,9 +20,9 @@ import { actingPerformanceState } from "../../internal/fixtures/actingPerformanc
  *
  * 1. Seated at 1 s and at the window's edges, 0.5 and 1.5 s; not at 0.2 s.
  * 2. From 2 s the second action is active: not seated.
- * 3. Between the second's end and the third's entry (4.2 s) no action is
- *    active, and the last placed one is read: its share, a tenth, is on its
- *    first window; at 4.5 s its share is a quarter, past it.
+ * 3. Between the second's end and the third's entry (4.2 s) no action is active,
+ *    and the last placed one is read: its share, a tenth, is on its first
+ *    window; at 4.5 s its share is a quarter, past it.
  * 4. After every end the last action's share is clamped to its end.
  * 5. Without actions nobody is seated.
  *
@@ -33,16 +31,15 @@ import { actingPerformanceState } from "../../internal/fixtures/actingPerformanc
  * @evidence contracts/development/testing.md#independent-expectations The first 2 s action is seated at shares [0.25, 0.75], including 0.5 and 1.5 s. In the gap at 4.2 s, the final segment's first seat ends at 4 + 2·0.1; 4.5 s is past it. At 9 s reading is clamped to 6 s inside the final seat window.
  */
 export async function test_motions_perform_meeting_seated(): Promise<void> {
-  const seat = (
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part: "seat",
-    kind: "seat",
-    from,
-    to,
-    support: { kind: "ground" },
-  });
+  function seat(from: number, to: number): IAutoMovieMotionHumanContactWindow {
+    return {
+      part: "seat",
+      kind: "seat",
+      from,
+      to,
+      support: { kind: "ground" },
+    };
+  }
   const self = await actingPerformanceState(
     [],
     [
@@ -59,8 +56,9 @@ export async function test_motions_perform_meeting_seated(): Promise<void> {
   );
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     self.people.get("actor")!.segments;
-  const at = (seconds: number): boolean =>
-    HumanPerformanceMeeting.seated(segments, seconds);
+  function at(seconds: number): boolean {
+    return HumanPerformanceMeeting.seated(segments, seconds);
+  }
   TestValidator.equals(
     "seated by the active action's windows",
     [1, 0.5, 1.5, 0.2, 2, 3, 4.2, 4.5, 9].map(at),

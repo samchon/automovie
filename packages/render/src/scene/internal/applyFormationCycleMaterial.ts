@@ -1,9 +1,9 @@
 import type * as THREE from "three";
 
 import { AutoMovieRenderFormationCyclePatchKey } from "../AutoMovieRenderFormationCyclePatchKey";
+import { AutoMovieRenderMaterial } from "../AutoMovieRenderMaterial";
 import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderMaterialShaderSource } from "../IAutoMovieRenderMaterialShaderSource";
-import { AutoMovieRenderMaterial } from "../AutoMovieRenderMaterial";
 
 /*
  * Teach one material to place its vertices at each member's own cycle position.
@@ -27,13 +27,10 @@ import { AutoMovieRenderMaterial } from "../AutoMovieRenderMaterial";
  * it again, with this cycle or another, replaces it rather than injecting
  * twice.
  */
-export const applyFormationCycleMaterial: (
+export function applyFormationCycleMaterial(
   material: THREE.Material,
   cycle: IAutoMovieRenderFormationCycle,
-) => void = (
-  material: THREE.Material,
-  cycle: IAutoMovieRenderFormationCycle,
-): void => {
+): void {
   AutoMovieRenderMaterial.addShaderPatch(material, {
     key: AutoMovieRenderFormationCyclePatchKey,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
@@ -55,7 +52,7 @@ export const applyFormationCycleMaterial: (
   // without the injection, and the crowd would freeze for reasons invisible in
   // the source.
   material.needsUpdate = true;
-};
+}
 
 // A member's own radius comes out of the instance matrix it already carries,
 // which is stated relative to the unit's origin: the pivot a turning cue turns

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
@@ -16,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
@@ -25,6 +27,7 @@ import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -136,10 +139,7 @@ export namespace give {
     const clock: IAutoMovieMotionClock = timetable(intensity);
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const rise: readonly [string, string] = [
-      motionClock.START,
-      "stroke",
-    ];
+    const rise: readonly [string, string] = [motionClock.START, "stroke"];
     const fall: readonly [string, string] = ["relax", motionClock.END];
 
     // Away from the contact in the performer's floor frame: `x` left, `z`
@@ -243,10 +243,7 @@ export namespace give {
     );
 
     // Which sign of a neck angle moves the head's forward, or its up, to the left.
-    const sign: (axis: TurnedSignAxis, probe: IAutoMovieVector3) => number = (
-      axis: TurnedSignAxis2,
-      probe: IAutoMovieVector3,
-    ): number => {
+    function sign(axis: TurnedSignAxis, probe: IAutoMovieVector3): number {
       const held: readonly [number, number, number] = entry.joints.neck ?? [
         0, 0, 0,
       ];
@@ -261,8 +258,13 @@ export namespace give {
         trunk.get("head")!.worldRotation,
         probe,
       );
-      return AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(moved, rest), left) >= 0 ? 1 : -1;
-    };
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(moved, rest),
+        left,
+      ) >= 0
+        ? 1
+        : -1;
+    }
     const twist: IAutoMovieMotionHumanJoints.Angles =
       AutoMovieMotionHumanHead.share(
         2,
@@ -281,11 +283,6 @@ export namespace give {
 }
 
 /*
- * The alternatives of `TurnedSignAxis2`'s site.
- */
-type TurnedSignAxis2 = 1 | 2;
-
-/*
  * The alternatives of `TurnedSignAxis`'s site.
  */
 type TurnedSignAxis = 1 | 2;
@@ -298,13 +295,16 @@ type TurnedSide = 1 | -1;
 /*
  * The record of `IReaction3`'s site.
  */
-type IReaction3 = { part: "trunk"; away: IAutoMovieVector3 };
+interface IReaction3 {
+  part: "trunk";
+  away: IAutoMovieVector3;
+}
 
 /*
  * The record of `IReaction2`'s site.
  */
-type IReaction2 = {
+interface IReaction2 {
   part: "head";
   away: IAutoMovieVector3;
   angles: IAutoMovieMotionHumanJoints.Angles;
-};
+}

@@ -10,14 +10,11 @@ const camera: Parameters<
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-const visible: (
+function visible(
   center: { x: number; y: number; z: number },
   radius: number,
-) => boolean = (
-  center: { x: number; y: number; z: number },
-  radius: number,
-): boolean =>
-  AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
+): boolean {
+  return AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
     camera,
     center,
     radius,
@@ -26,6 +23,7 @@ const visible: (
     halfY: 0.5,
     aspect: 2,
   });
+}
 
 /**
  * Perspective sphere visibility uses normalized frustum-plane distances.
@@ -37,7 +35,7 @@ const visible: (
  *    beyond the plane-normalized radius is rejected.
  * 3. Near/far tangent spheres intersect and separated spheres do not.
  * 4. Camera translation/rotation resolves the same local-space result.
- * 5. Negative and non-finite radii fail closed.
+ * 5. A negative radius fails closed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name horizontal, vertical and depth tangent and separated spheres, world-to-camera motion and invalid-radius refusal.
  * @evidence contracts/development/testing.md#behavioral-verification The test calls the perspective sphere intersection method at explicit centers and radii, then repeats a matched case under camera transform and probes invalid sizes.
@@ -116,11 +114,7 @@ export function test_engine_film_camera_projection_sphere(): void {
         "negativeRadiusRejected",
         (): boolean => visible({ x: 0, y: 0, z: -5 }, -1) === false,
       ],
-      [
-        "nonFiniteRadiusRejected",
-        (): boolean => visible({ x: 0, y: 0, z: -5 }, Number.NaN) === false,
-      ],
     ]),
-    { negativeRadiusRejected: true, nonFiniteRadiusRejected: true },
+    { negativeRadiusRejected: true },
   );
 }

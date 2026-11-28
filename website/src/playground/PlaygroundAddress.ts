@@ -1,5 +1,5 @@
-import LZString from "lz-string";
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+import LZString from "lz-string";
 
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
@@ -41,8 +41,8 @@ export namespace PlaygroundAddress {
    * @returns The composition with numeric object seeds, or null when the
    *   fragment carries none. A saved text seed is read as the same number that
    *   the former model producer received.
-   * @throws {Error} When the fragment's composition or a cut cannot be read,
-   *   or is of another version, naming the version it needs.
+   * @throws {Error} When the fragment's composition or a cut cannot be read, or
+   *   is of another version, naming the version it needs.
    */
   export function decode(hash: string): IPlaygroundComposition | null {
     const text: string | null = new URLSearchParams(
@@ -170,153 +170,169 @@ export namespace PlaygroundAddress {
   }
 
   /** Whether a value is a plain object, which every record of a composition is. */
-  const record: (value: unknown) => value is Record<string, unknown> = (
-    value: unknown,
-  ): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
+  function record(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
 
   /**
    * Whether a subject or anatomical token names something rather than empty
    * text.
    */
-  const token: (value: unknown) => boolean = (value: unknown): boolean =>
-    typeof value === "string" && value.trim().length !== 0;
+  function token(value: unknown): boolean {
+    return typeof value === "string" && value.trim().length !== 0;
+  }
+
+  /**
+   * Whether a parsed JSON value is a number; JSON grammar admits no NaN or
+   * Infinity.
+   */
+  function numeric(value: unknown): boolean {
+    return typeof value === "number";
+  }
 
   /**
    * Whether a value is a finite world vector, so damaged impulse data cannot
    * turn into an unforced stance.
    */
-  const vector: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    ["x", "y", "z"].every(
-      (axis: string): boolean =>
-        typeof value[axis] === "number" && Number.isFinite(value[axis]),
+  function vector(value: unknown): boolean {
+    return (
+      record(value) &&
+      ["x", "y", "z"].every((axis: string): boolean => numeric(value[axis]))
     );
+  }
 
   /**
    * Check the serialized shape; the public type owns the authored region and
    * bone vocabulary.
    */
-  const impulse: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    value.kind === "impulse" &&
-    token(value.subject) &&
-    typeof value.seconds === "number" &&
-    Number.isFinite(value.seconds) &&
-    (token(value.at) ||
-      (record(value.at) && token(value.at.bone) && vector(value.at.point))) &&
-    vector(value.impulse);
+  function impulse(value: unknown): boolean {
+    return (
+      record(value) &&
+      value.kind === "impulse" &&
+      token(value.subject) &&
+      numeric(value.seconds) &&
+      (token(value.at) ||
+        (record(value.at) && token(value.at.bone) && vector(value.at.point))) &&
+      vector(value.impulse)
+    );
+  }
 
   /**
    * Whether a value has the members the editor reads of an action, through the
    * actions performed over it.
    */
-  const action: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    typeof value.name === "string" &&
-    record(value.params) &&
-    (value.over === undefined ||
-      (Array.isArray(value.over) && value.over.every(action)));
+  function action(value: unknown): boolean {
+    return (
+      record(value) &&
+      typeof value.name === "string" &&
+      record(value.params) &&
+      (value.over === undefined ||
+        (Array.isArray(value.over) && value.over.every(action)))
+    );
+  }
 
   /** Whether a value is a quaternion's four numbers. */
-  const quaternion: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    ["x", "y", "z", "w"].every(
-      (k: string): boolean => typeof value[k] === "number",
+  function quaternion(value: unknown): boolean {
+    return (
+      record(value) &&
+      ["x", "y", "z", "w"].every(
+        (k: string): boolean => typeof value[k] === "number",
+      )
     );
+  }
 
   /** Admit a serialized native path before the SDK validates its geometry. */
   function course(value: unknown): boolean {
     return (
       record(value) &&
       (value.kind === undefined || value.kind === "course") &&
-      Number.isFinite(value.cruise) &&
+      numeric(value.cruise) &&
       Array.isArray(value.legs) &&
       value.legs.every(
         (leg: unknown): boolean =>
           record(leg) &&
           (leg.kind === "straight"
-            ? Number.isFinite(leg.length)
-            : leg.kind === "turn" &&
-              Number.isFinite(leg.radius) &&
-              Number.isFinite(leg.angle)),
+            ? numeric(leg.length)
+            : leg.kind === "turn" && numeric(leg.radius) && numeric(leg.angle)),
       ) &&
       ["acceleration", "deceleration", "startSpeed", "endSpeed", "at"].every(
         (field: string): boolean =>
-          value[field] === undefined || Number.isFinite(value[field]),
+          value[field] === undefined || numeric(value[field]),
       ) &&
       (value.speeds === undefined ||
-        (Array.isArray(value.speeds) && value.speeds.every(Number.isFinite)))
+        (Array.isArray(value.speeds) && value.speeds.every(numeric)))
     );
   }
 
-  const object: (value: unknown) => value is IPlaygroundComposition.IObject = (
-    value: unknown,
-  ): value is IPlaygroundComposition.IObject =>
-    record(value) &&
-    typeof value.subject === "string" &&
-    typeof value.producer === "string" &&
-    (value.kind === undefined || typeof value.kind === "string") &&
-    (value.seed === undefined || typeof value.seed === "number") &&
-    (value.params === undefined ||
-      (record(value.params) &&
-        Object.values(value.params).every(
-          (n: unknown): boolean =>
-            typeof n === "number" || typeof n === "string",
-        ))) &&
-    typeof value.x === "number" &&
-    typeof value.z === "number" &&
-    (value.y === undefined || typeof value.y === "number") &&
-    (value.rotation === undefined || quaternion(value.rotation)) &&
-    (value.course === undefined || course(value.course)) &&
-    (value.aidWalk === undefined ||
-      (record(value.aidWalk) && token(value.aidWalk.subject))) &&
-    (value.joints === undefined ||
-      (value.course !== undefined &&
-        record(value.joints) &&
-        Object.values(value.joints).every(
-          (keys: unknown) =>
-            Array.isArray(keys) &&
-            keys.every(
-              (key: unknown) =>
-                record(key) &&
-                Number.isFinite(key.seconds) &&
-                Number.isFinite(key.value),
-            ),
-        ))) &&
-    (value.worn === undefined ||
-      (record(value.worn) &&
-        typeof value.worn.subject === "string" &&
-        typeof value.worn.bone === "string" &&
-        record(value.worn.offset) &&
-        record(value.worn.offset.position) &&
-        ["x", "y", "z"].every(
-          (k: string): boolean =>
-            typeof (
-              value.worn as { offset: { position: Record<string, unknown> } }
-            ).offset.position[k] === "number",
-        ) &&
-        quaternion(value.worn.offset.rotation))) &&
-    (value.fixed === undefined || typeof value.fixed === "boolean") &&
-    (value.sheath === undefined ||
-      (record(value.sheath) &&
-        value.worn === undefined &&
-        ["carrier", "mouth", "tip", "handle"].every(
-          (k: string): boolean =>
-            typeof (value.sheath as Record<string, unknown>)[k] === "string",
-        ) &&
-        typeof value.sheath.clearance === "number")) &&
-    typeof value.yaw === "number";
+  function object(value: unknown): value is IPlaygroundComposition.IObject {
+    return (
+      record(value) &&
+      typeof value.subject === "string" &&
+      typeof value.producer === "string" &&
+      (value.kind === undefined || typeof value.kind === "string") &&
+      (value.seed === undefined || typeof value.seed === "number") &&
+      (value.params === undefined ||
+        (record(value.params) &&
+          Object.values(value.params).every(
+            (n: unknown): boolean =>
+              typeof n === "number" || typeof n === "string",
+          ))) &&
+      typeof value.x === "number" &&
+      typeof value.z === "number" &&
+      (value.y === undefined || typeof value.y === "number") &&
+      (value.rotation === undefined || quaternion(value.rotation)) &&
+      (value.course === undefined || course(value.course)) &&
+      (value.aidWalk === undefined ||
+        (record(value.aidWalk) && token(value.aidWalk.subject))) &&
+      (value.joints === undefined ||
+        (value.course !== undefined &&
+          record(value.joints) &&
+          Object.values(value.joints).every(
+            (keys: unknown) =>
+              Array.isArray(keys) &&
+              keys.every(
+                (key: unknown) =>
+                  record(key) && numeric(key.seconds) && numeric(key.value),
+              ),
+          ))) &&
+      (value.worn === undefined ||
+        (record(value.worn) &&
+          typeof value.worn.subject === "string" &&
+          typeof value.worn.bone === "string" &&
+          record(value.worn.offset) &&
+          record(value.worn.offset.position) &&
+          ["x", "y", "z"].every(
+            (k: string): boolean =>
+              typeof (
+                value.worn as { offset: { position: Record<string, unknown> } }
+              ).offset.position[k] === "number",
+          ) &&
+          quaternion(value.worn.offset.rotation))) &&
+      (value.fixed === undefined || typeof value.fixed === "boolean") &&
+      (value.sheath === undefined ||
+        (record(value.sheath) &&
+          value.worn === undefined &&
+          ["carrier", "mouth", "tip", "handle"].every(
+            (k: string): boolean =>
+              typeof (value.sheath as Record<string, unknown>)[k] === "string",
+          ) &&
+          typeof value.sheath.clearance === "number")) &&
+      typeof value.yaw === "number"
+    );
+  }
 
   /** Whether a value has the members the editor reads of a performer. */
-  const performer: (value: unknown) => boolean = (value: unknown): boolean =>
-    record(value) &&
-    typeof value.subject === "string" &&
-    typeof value.body === "string" &&
-    typeof value.x === "number" &&
-    typeof value.z === "number" &&
-    typeof value.yaw === "number" &&
-    typeof value.proficiency === "string" &&
-    Array.isArray(value.actions) &&
-    value.actions.every(action);
+  function performer(value: unknown): boolean {
+    return (
+      record(value) &&
+      typeof value.subject === "string" &&
+      typeof value.body === "string" &&
+      typeof value.x === "number" &&
+      typeof value.z === "number" &&
+      typeof value.yaw === "number" &&
+      typeof value.proficiency === "string" &&
+      Array.isArray(value.actions) &&
+      value.actions.every(action)
+    );
+  }
 }

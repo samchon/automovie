@@ -5,13 +5,13 @@ import type {
   IAutoMovieContourLoft64,
   IAutoMoviePolylineFit,
   IAutoMovieRecoveryMeshSections,
-  IAutoMovieRecoverySectionObservationOperation,
+  IAutoMovieRecoverySectionObservation,
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryBezierFit as F } from "../../fitting/AutoMovieRecoveryBezierFit";
-import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 import { to2 } from "../../internal/mesh-observations/to2";
+import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 
 /*
  * Observe and fit every contour on one fixed private section. An optional
@@ -20,8 +20,8 @@ import { to2 } from "../../internal/mesh-observations/to2";
  * rejected contours. Observer exceptions escape the fitting catch.
  */
 export function observeRecoverySection(
-  input: Parameters<IAutoMovieRecoverySectionObservationOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoverySectionObservationOperation.Operation> {
+  input: IAutoMovieRecoverySectionObservation.IInput,
+): IAutoMovieRecoverySectionObservation.IResult {
   const {
     coordinateMm,
     plane,
@@ -33,10 +33,9 @@ export function observeRecoverySection(
   }: typeof input = input;
   let observations: number = 0,
     spans: number = 0;
-  const edgeKey: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a},${b}` : `${b},${a}`);
+  function edgeKey(a: number, b: number): string {
+    return a < b ? `${a},${b}` : `${b},${a}`;
+  }
   const loops: IAutoMovieContourLoft64.ISection["loops"][number][] = [];
   const section: IAutoMovieContourLoft64.ISection = { coordinateMm, loops };
   const report: IAutoMovieRecoveryMeshSections["reports"][number] = {
@@ -152,7 +151,8 @@ export function observeRecoverySection(
       if (contour.closed) {
         if (input.onSourceLineage)
           publication = {
-            kind: "closed",
+            success: true,
+            type: "closed",
             loopIndex: section.loops.length,
             curveName: fit.curve.name,
           };
@@ -174,7 +174,8 @@ export function observeRecoverySection(
       } else {
         if (input.onSourceLineage)
           publication = {
-            kind: "open",
+            success: true,
+            type: "open",
             reportIndex: report.open.length,
             curveName: fit.curve.name,
           };
@@ -191,7 +192,8 @@ export function observeRecoverySection(
     } catch (failure: unknown) {
       if (input.onSourceLineage)
         publication = {
-          kind: "failed",
+          success: false,
+          type: "failed",
           diagnostic:
             failure instanceof Error ? failure.message : String(failure),
         };
@@ -207,7 +209,7 @@ export function observeRecoverySection(
         ...(contour.exactSourceTriangleIds === undefined
           ? {}
           : { exactSourceTriangleIds: [...contour.exactSourceTriangleIds] }),
-        publication: publication ?? { kind: "degenerate" },
+        publication: publication ?? { success: false, type: "degenerate" },
       });
       if (acceptedFit !== undefined) input.onAcceptedFit?.(acceptedFit);
     }

@@ -1,4 +1,9 @@
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, type IAutoMovieRenderSectionRenderer, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+  type IAutoMovieRenderSectionRenderer,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -40,13 +45,15 @@ export function test_render_scene_apply_inspection_restore(): void {
     new THREE.Plane(new THREE.Vector3(1, 0, 0), 5),
   ];
   singleMaterial(left.material).clippingPlanes = planes;
-  const renderer: IAutoMovieRenderSectionRenderer = { localClippingEnabled: false };
+  const renderer: IAutoMovieRenderSectionRenderer = {
+    localClippingEnabled: false,
+  };
 
   // Every geometry and material the inspection adds is watched for its dispose.
   const disposed: Set<object> = new Set<object>();
   const watched: Set<object> = new Set<object>();
-  const watch: () => void = (): void =>
-    stage.traverse((object: THREE.Object3D): void => {
+  function watch(): void {
+    return stage.traverse((object: THREE.Object3D): void => {
       if (
         !AutoMovieRenderThreeKind.isMesh(object) &&
         !AutoMovieRenderThreeKind.isPoints(object) &&
@@ -76,28 +83,30 @@ export function test_render_scene_apply_inspection_restore(): void {
           });
         }
     });
+  }
 
   // 1. Applied.
-  const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      parts: ["left"],
-      shade: "clay",
-      marks: ["probe", "defect/open"],
-      section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
-    }),
-    marks: [
-      InspectionScene.mark("left/line", "probe", 0x00aa00, {
-        type: "segments",
-        points: [0, 0, 0, 1, 0, 0],
+  const handle: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        parts: ["left"],
+        shade: "clay",
+        marks: ["probe", "defect/open"],
+        section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
       }),
-      InspectionScene.mark("left/dot", "probe", 0x00aa00, {
-        type: "points",
-        points: [0, 0, 0],
-      }),
-    ],
-    renderer,
-  });
+      marks: [
+        InspectionScene.mark("left/line", "probe", 0x00aa00, {
+          type: "segments",
+          points: [0, 0, 0, 1, 0, 0],
+        }),
+        InspectionScene.mark("left/dot", "probe", 0x00aa00, {
+          type: "points",
+          points: [0, 0, 0],
+        }),
+      ],
+      renderer,
+    });
   watch();
   TestValidator.predicate(
     "while applied the scene is changed",

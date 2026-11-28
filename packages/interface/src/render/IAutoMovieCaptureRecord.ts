@@ -1,8 +1,8 @@
+import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
+import type { IAutoMovieCaptureCompleteRecord } from "./IAutoMovieCaptureCompleteRecord";
+import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionTrail } from "./IAutoMovieInspectionTrail";
-import type { IAutoMovieCaptureCompleteRecord } from "./IAutoMovieCaptureCompleteRecord";
-import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
-import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 
 /**
  * The `record.json` a capture writes in its folder: enough to repeat every cell
@@ -18,13 +18,7 @@ import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
  * its cause.
  */
 export type IAutoMovieCaptureRecord =
-  | {
-      /** Written before the first file; the capture has not finished. */
-      state: "running";
-
-      /** Every file name the capture may write in its folder. */
-      files: string[];
-    }
+  | IAutoMovieCaptureRecord.IRunning
   | IAutoMovieCaptureCompleteRecord;
 
 export namespace IAutoMovieCaptureRecord {
@@ -47,7 +41,7 @@ export namespace IAutoMovieCaptureRecord {
   export interface IObserved
     extends IAutoMovieInspectionDiagnostics.IObservations {
     /** The record has the required observation fields. */
-    readonly type: "observed";
+    readonly success: true;
     /** Name of the captured subject. */
     readonly subject: string;
     /** Cell identity, clock and still information in capture order. */
@@ -59,7 +53,7 @@ export namespace IAutoMovieCaptureRecord {
   /** A capture record that cannot serve as diagnostic evidence. */
   export interface IUnobserved {
     /** No observation is available. */
-    readonly type: "unobserved";
+    readonly success: false;
     /** Distinguishes missing, incomplete and unreadable observation data. */
     readonly reason: "missing" | "unfinished" | "malformed";
   }
@@ -70,7 +64,7 @@ export namespace IAutoMovieCaptureRecord {
   /** A drawn still whose retained bytes can be checked by the consumer. */
   export interface IDrawnCell extends IObservedCellAddress {
     /** The cell wrote a still. */
-    readonly type: "drawn";
+    readonly success: true;
     /** Plain name of the still inside the round. */
     readonly file: string;
     /** Historical pixel digest, when it was recorded. */
@@ -88,7 +82,7 @@ export namespace IAutoMovieCaptureRecord {
   /** A planned cell that did not draw. */
   export interface IFailedCell extends IObservedCellAddress {
     /** The cell failed to draw. */
-    readonly type: "failed";
+    readonly success: false;
   }
 
   /** A compared error for which an audit lacks coverage. */
@@ -111,5 +105,12 @@ export namespace IAutoMovieCaptureRecord {
     readonly pass: string;
     /** Recorded subject clock and any corresponding frame. */
     readonly time: IAutoMovieCaptureTime;
+  }
+
+  export interface IRunning {
+    /** Written before the first file; the capture has not finished. */
+    state: "running";
+    /** Every file name the capture may write in its folder. */
+    files: string[];
   }
 }

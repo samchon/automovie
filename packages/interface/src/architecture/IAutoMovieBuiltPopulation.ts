@@ -41,15 +41,9 @@ export interface IAutoMovieBuiltPopulation {
    * nothing re-measures the models against this box.
    *
    * A collapsed axis and a point box are valid and describe flat or degenerate
-   * geometry; only an inverted or non-finite box is invalid.
+   * geometry; only an inverted box is invalid.
    */
-  prototypeBounds: {
-    /** Inclusive model-local minimum corner, in metres. */
-    min: IAutoMovieVector3;
-
-    /** Inclusive model-local maximum corner, in metres. */
-    max: IAutoMovieVector3;
-  };
+  prototypeBounds: IAutoMovieBuiltPopulation.IPrototypeBounds;
 
   /**
    * The compact set that places every member of this population; its `id` is
@@ -61,4 +55,14 @@ export interface IAutoMovieBuiltPopulation {
    * space, and validation refuses it.
    */
   set: IAutoMovieInstanceSetDesign;
+}
+
+export namespace IAutoMovieBuiltPopulation {
+  export type IPrototypeBounds = {
+    /** Inclusive model-local minimum corner, in metres. */
+    min: IAutoMovieVector3;
+
+    /** Inclusive model-local maximum corner, in metres. */
+    max: IAutoMovieVector3;
+  };
 }

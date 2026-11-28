@@ -54,10 +54,11 @@ export function lieDownContacts(
     )(posture, 0);
   const head: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     HumanMaterialContact.prepareFloor(body, new Set(["head"]))(posture, 0);
-  const near = (
+  function near(
     data: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-  ): data is IAutoMovieMotionHumanContactWindow.IMaterial =>
-    data !== undefined && Math.abs(data.clearance) <= HumanFoot.BEARING;
+  ): data is IAutoMovieMotionHumanContactWindow.IMaterial {
+    return data !== undefined && Math.abs(data.clearance) <= HumanFoot.BEARING;
+  }
   return [
     ...(near(torso)
       ? [

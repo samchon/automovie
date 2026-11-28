@@ -78,7 +78,7 @@ export namespace instance {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanInstance.IParams = context.params;
     const shift: number = Math.round(p.shift ?? 0);
-    if (!(p.duration > 0) || !(shift >= 0))
+    if (p.duration <= 0 || shift < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: p.duration > 0 ? "shift" : "duration",

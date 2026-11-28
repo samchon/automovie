@@ -8,15 +8,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  poseBones
-} from "../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../packages/motions/src/actions/internal/stand";
+
+import { stand } from "../../../../packages/motions/src/actions/internal/stand";
+import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 
 /**
  * A typed synthetic audit motion for a unit test of one audit check: one person
@@ -40,24 +35,25 @@ export function auditStanceMotion(
   const duration: number = options.duration ?? 1;
   const shift: (seconds: number) => IAutoMovieVector3 =
     options.shift ?? ((): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }));
-  const moved: (
+  function moved(
     bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     by: IAutoMovieVector3,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    by: IAutoMovieVector3,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map(
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return new Map(
       [...bones].map(
         ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
           AutoMovieHumanoidBone,
           IAutoMovieResolvedBone,
         ] => [
           name,
-          { ...bone, worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by) },
+          {
+            ...bone,
+            worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
+          },
         ],
       ),
     );
+  }
   return {
     duration,
     bones: (_subject: string, seconds: number) =>

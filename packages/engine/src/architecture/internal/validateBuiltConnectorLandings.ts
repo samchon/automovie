@@ -1,7 +1,7 @@
 import {
   IAutoMovieBuiltConnector,
   IAutoMovieConnectorLanding,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
@@ -23,7 +23,7 @@ export function validateBuiltConnectorLandings(
   connector: IAutoMovieBuiltConnector,
   path: string,
   spaces: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const landings: IAutoMovieConnectorLanding[] | undefined = connector.landings;
   if (landings === undefined) return;
@@ -60,7 +60,7 @@ export function validateBuiltConnectorLandings(
           `a connector landing stops between the run's own ends, so its arc-length fraction must be within (0, 1), but was ${landing.at}`,
           landing.at,
         );
-      else if (index > 0 && !(landing.at > landings[index - 1]!.at))
+      else if (index > 0 && landing.at <= landings[index - 1]!.at)
         collector.push(
           "range",
           `${landingPath}.at`,

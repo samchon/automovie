@@ -17,13 +17,11 @@ import { readPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
 /*
  * Internal typed entry points for full, scalar and prepared shape proximity.
  */
-export const physicalShapeQueryImplementation: {
-  physicalShapeQueryDirect: typeof physicalShapeQueryDirect;
-  prepare: typeof physicalShapeQueryPrepare;
-} = {
-  physicalShapeQueryDirect,
-  prepare: physicalShapeQueryPrepare,
-};
+export const physicalShapeQueryImplementation: IPhysicalShapeQueryImplementation =
+  {
+    physicalShapeQueryDirect,
+    prepare: physicalShapeQueryPrepare,
+  };
 
 /*
  * Compose the world frame from the parent and shape-local transforms.
@@ -35,9 +33,15 @@ function frameOf(
   return {
     centre: AutoMovieEngineVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        shape.transform.position,
+      ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(pose.rotation, shape.transform.rotation),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      pose.rotation,
+      shape.transform.rotation,
+    ),
   };
 }
 
@@ -49,12 +53,18 @@ function roundEnds(
   rotation: IAutoMovieQuaternion,
   halfLength: number,
 ): readonly [IAutoMovieVector3, IAutoMovieVector3] {
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: halfLength,
-    z: 0,
-  });
-  return [AutoMovieEngineVector3.subtract(centre, axis), AutoMovieEngineVector3.add(centre, axis)];
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: halfLength,
+      z: 0,
+    },
+  );
+  return [
+    AutoMovieEngineVector3.subtract(centre, axis),
+    AutoMovieEngineVector3.add(centre, axis),
+  ];
 }
 
 /*
@@ -148,10 +158,10 @@ function physicalShapeQueryPrepare(
   ): number => query(prepared, shape, a, b, taper, false);
 }
 
-  /*
-   * Scalar reads share this one mathematical body with the cold full-contact
-   * entry.
-   */
+/*
+ * Scalar reads share this one mathematical body with the cold full-contact
+ * entry.
+ */
 function query(
   frame: IFrame,
   shape: IAutoMoviePhysicalShape,
@@ -205,10 +215,17 @@ function query(
             AutoMovieEngineVector3.subtract(closest.pointA, closest.pointB),
             1 / closest.distance,
           )
-        : AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
+        : AutoMovieEngineQuaternion.rotateVector(rotation, {
+            x: 1,
+            y: 0,
+            z: 0,
+          });
     return {
       distance: closest.distance - shape.radius,
-      point: AutoMovieEngineVector3.add(closest.pointB, AutoMovieEngineVector3.scale(normal, shape.radius)),
+      point: AutoMovieEngineVector3.add(
+        closest.pointB,
+        AutoMovieEngineVector3.scale(normal, shape.radius),
+      ),
       normal,
       at: closest.pointA,
     };
@@ -222,13 +239,14 @@ function query(
   const lb: IAutoMovieVector3 =
     a === b
       ? la
-      : AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(b, centre));
+      : AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(b, centre),
+        );
   const dx: number = lb.x - la.x;
   const dy: number = lb.y - la.y;
   const dz: number = lb.z - la.z;
-  const local: (p: IAutoMovieVector3) => ILocal = (
-    p: IAutoMovieVector3,
-  ): ILocal => {
+  function local(p: IAutoMovieVector3): ILocal {
     if (shape.kind === "hull")
       return readPhysicalHullFacesPoint(physicalShapeHull(shape), p, true);
     if (shape.kind === "box") return boxNearest(shape.halfExtents, p);
@@ -240,33 +258,31 @@ function query(
       );
     shape satisfies never;
     throw new Error("Unknown physical shape kind");
-  };
-  const along: (t: number, out?: IAutoMovieVector3) => IAutoMovieVector3 = (
+  }
+  function along(
     t: number,
     out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     out.x = la.x + dx * t;
     out.y = la.y + dy * t;
     out.z = la.z + dz * t;
     return out;
-  };
+  }
   let radius: number = 0;
   let change: number | undefined;
-  const widened: (t: number) => number = (t: number): number => {
+  function widened(t: number): number {
     if (taper === undefined) return 0;
     if (change === undefined) {
       radius = taper[0];
       change = taper[1] - taper[0];
     }
     return radius + change * t;
-  };
+  }
 
   // The search consumes only a scalar. The same shape owner computes it;
   // point and normal construction belongs to the final contact reading.
   let roundAxis: IAutoMovieVector3 | undefined;
-  const distance: (p: IAutoMovieVector3) => number = (
-    p: IAutoMovieVector3,
-  ): number => {
+  function distance(p: IAutoMovieVector3): number {
     if (shape.kind === "hull")
       return readPhysicalHullFacesPoint(physicalShapeHull(shape), p, false);
     if (shape.kind === "box") return boxNearest(shape.halfExtents, p, false);
@@ -281,7 +297,7 @@ function query(
       );
     }
     return local(p).distance;
-  };
+  }
   let parameter: number = 0;
   const point: boolean = la.x === lb.x && la.y === lb.y && la.z === lb.z;
   if (!point && shape.kind === "hull" && taper === undefined)
@@ -290,19 +306,15 @@ function query(
     // Only the scalar is observed before the next probe overwrites this
     // point; full final contacts use a separate interpolation result.
     const probe: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const gap: (t: number) => number = (t: number): number =>
-      distance(along(t, probe)) - widened(t);
+    function gap(t: number): number {
+      return distance(along(t, probe)) - widened(t);
+    }
     // The gap of a point of the segment from a convex shape, less a radius
     // that is linear along it, is convex in the parameter, so it has one
     // low on the segment, found by Brent's method (`bracketedMinimum`) to
     // `ALONG` of the segment's length and compared with the two ends,
     // which the search does not evaluate.
-    const low: { at: number; value: number } = bracketedMinimum(
-      gap,
-      0,
-      1,
-      ALONG,
-    );
+    const low: IQueryLow = bracketedMinimum(gap, 0, 1, ALONG);
     let least: number = gap(0);
     for (const [t, value] of [
       [1, gap(1)],
@@ -317,9 +329,18 @@ function query(
   const found: ILocal = local(along(parameter));
   return {
     distance: found.distance - widened(parameter),
-    point: AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, found.point)),
+    point: AutoMovieEngineVector3.add(
+      centre,
+      AutoMovieEngineQuaternion.rotateVector(rotation, found.point),
+    ),
     normal: AutoMovieEngineQuaternion.rotateVector(rotation, found.normal),
-    at: AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b, a), parameter)),
+    at: AutoMovieEngineVector3.add(
+      a,
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(b, a),
+        parameter,
+      ),
+    ),
   };
 }
 
@@ -360,10 +381,10 @@ function boxNearest(
   const face: "x" | "y" | "z" =
     qx >= qy && qx >= qz ? "x" : qy >= qz ? "y" : "z";
   const depth: number = face === "x" ? qx : face === "y" ? qy : qz;
-  if (!details) return !(outside > 1e-12) ? depth : outside;
+  if (!details) return outside <= 1e-12 ? depth : outside;
   const outward: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   outward[face] = p[face] < 0 ? -1 : 1;
-  if (!(outside > 1e-12)) {
+  if (outside <= 1e-12) {
     const point: IAutoMovieVector3 = { ...p };
     point[face] = outward[face] * h[face];
     return { distance: depth, point, normal: outward };
@@ -376,7 +397,10 @@ function boxNearest(
   return {
     distance: outside,
     point,
-    normal: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(p, point), 1 / outside),
+    normal: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(p, point),
+      1 / outside,
+    ),
   };
 }
 
@@ -424,10 +448,15 @@ function roundNearest(
   const offset: IAutoMovieVector3 = { x: p.x - 0, y: p.y - y, z: p.z - 0 };
   const away: number = AutoMovieEngineVector3.length(offset);
   const normal: IAutoMovieVector3 =
-    away > 1e-12 ? AutoMovieEngineVector3.scale(offset, 1 / away) : { x: 1, y: 0, z: 0 };
+    away > 1e-12
+      ? AutoMovieEngineVector3.scale(offset, 1 / away)
+      : { x: 1, y: 0, z: 0 };
   return {
     distance: away - radius,
-    point: AutoMovieEngineVector3.add({ x: 0, y, z: 0 }, AutoMovieEngineVector3.scale(normal, radius)),
+    point: AutoMovieEngineVector3.add(
+      { x: 0, y, z: 0 },
+      AutoMovieEngineVector3.scale(normal, radius),
+    ),
     normal,
   };
 }
@@ -483,4 +512,14 @@ interface IFrame {
    * Prepared bare sphere/capsule axis, in world metres.
    */
   round?: readonly [IAutoMovieVector3, IAutoMovieVector3];
+}
+
+interface IPhysicalShapeQueryImplementation {
+  physicalShapeQueryDirect: typeof physicalShapeQueryDirect;
+  prepare: typeof physicalShapeQueryPrepare;
+}
+
+interface IQueryLow {
+  at: number;
+  value: number;
 }

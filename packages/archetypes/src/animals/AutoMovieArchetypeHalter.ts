@@ -1,28 +1,32 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createHalter as createHalterImplementation } from "./fittings/createHalter";
 
 /** Public operations for Auto Movie Archetype Halter. */
 export namespace AutoMovieArchetypeHalter {
   /**
-   * A halter fitted to one equid's head: a crown loop behind the poll, a noseband
-   * loop round the nose and a cheek strap down each side between them.
+   * A halter fitted to one equid's head: a crown loop behind the poll, a
+   * noseband loop round the nose and a cheek strap down each side between
+   * them.
    *
-   * The halter is built in its head's own frame, the frame its `seat` names: the
-   * origin at the poll, `+Y` along the head from the poll to the nose, `+X` to
-   * the animal's left. Each loop is four flat straps round a square that just
-   * clears the head's radius, so the halter sits on the head it was fitted to
-   * without passing into it; a halter is sized to its horse (Schockemöhle's
+   * The halter is built in its head's own frame, the frame its `seat` names:
+   * the origin at the poll, `+Y` along the head from the poll to the nose, `+X`
+   * to the animal's left. Each loop is four flat straps round a square that
+   * just clears the head's radius, so the halter sits on the head it was fitted
+   * to without passing into it; a halter is sized to its horse (Schockemöhle's
    * Fremont lists an 11.5 in noseband and 27 in crown for a full horse, a cob's
    * smaller), and the fit here is that sizing made exact. `grip` is the crown's
    * top, where a hand carries the halter. Strap width and thickness, the
    * noseband's place and the mass are authored.
    *
-   * @param head The head it is fitted to: the head capsule's length from poll to
-   *   nose and its radius, metres.
+   * @param head The head it is fitted to: the head capsule's length from poll
+   *   to nose and its radius, metres.
    * @param params The model's id.
    * @returns The halter.
    */
-  export function create(head: AutoMovieArchetypeHalter.IHead, params?: AutoMovieArchetypeHalter.IParams): AutoMovieArchetype<AutoMovieArchetypeHalter.Affordance, never> {
+  export function create(
+    head: AutoMovieArchetypeHalter.IHead,
+    params?: AutoMovieArchetypeHalter.IParams,
+  ): AutoMovieArchetype<AutoMovieArchetypeHalter.Affordance, never> {
     return createHalterImplementation(head, params);
   }
 
@@ -45,4 +49,5 @@ export namespace AutoMovieArchetypeHalter {
   export interface IParams {
     /** The model's id, unique in a scene; `halter` when absent. */
     id?: string;
-  }}
+  }
+}

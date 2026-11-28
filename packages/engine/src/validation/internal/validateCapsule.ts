@@ -1,25 +1,22 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCapsuleProxy,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
  * Require distinct skeleton endpoints that are declared and FK-reachable, plus
- * finite positive radius.
+ * positive radius.
  */
 export function validateCapsule(
   capsule: IAutoMovieCapsuleProxy,
   path: string,
   skeletonBones: ReadonlySet<AutoMovieHumanoidBone>,
   reachableBones: ReadonlySet<AutoMovieHumanoidBone>,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): boolean {
   let valid: boolean = true;
-  const endpoint: (bone: AutoMovieHumanoidBone, at: string) => void = (
-    bone: AutoMovieHumanoidBone,
-    at: string,
-  ): void => {
+  function endpoint(bone: AutoMovieHumanoidBone, at: string): void {
     if (!skeletonBones.has(bone)) {
       valid = false;
       collector.push(
@@ -37,7 +34,7 @@ export function validateCapsule(
         bone,
       );
     }
-  };
+  }
   endpoint(capsule.from, "from");
   endpoint(capsule.to, "to");
   if (capsule.from === capsule.to) {
@@ -54,7 +51,7 @@ export function validateCapsule(
     collector.push(
       "range",
       `${path}.radius`,
-      `capsule radius must be a finite number > 0, but was ${capsule.radius}`,
+      `capsule radius must be > 0, but was ${capsule.radius}`,
       capsule.radius,
     );
   }

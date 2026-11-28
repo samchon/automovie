@@ -1,5 +1,7 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieBinary64Dyadic,
   IAutoMovieRecoveryFeatureChartCuts,
   IAutoMovieRecoveryFeatureChartCutsSubdivide,
   IAutoMovieRecoveryIndexedCrease,
@@ -11,16 +13,19 @@ import type {
  * arithmetic.
  */
 export function RecoveryFeatureChartCutsSubdivide(
-  input: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[0],
-  source: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[1],
-  features: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[2],
-  collisions: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[3],
-  physicalPositions: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[4],
-  analyze: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[5],
-  fail: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[6],
-  edge: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[7],
-  lex: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[8],
-): ReturnType<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation> {
+  input: IAutoMovieRecoveryFeatureChartCuts.IInput,
+  source: IAutoMovieRecoveryObservedMeshTopology,
+  features: Map<string, IAutoMovieRecoveryIndexedCrease>,
+  collisions: Set<string>,
+  physicalPositions: Map<string, Readonly<AutoMovieVector3Tuple>>,
+  analyze: (
+    vertices: readonly Readonly<AutoMovieVector3Tuple>[],
+    triangles: readonly (readonly [number, number, number])[],
+  ) => IAutoMovieRecoveryObservedMeshTopology,
+  fail: (reason: string) => never,
+  edge: (a: number, b: number) => string,
+  lex: (a: string, b: string) => number,
+): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
   const vertices: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
       (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
         ...p,
@@ -29,7 +34,7 @@ export function RecoveryFeatureChartCutsSubdivide(
     physical: string[] = [...input.physicalKeys],
     occurrences: string[] = [...input.occurrenceKeys],
     occurrenceSet: Set<string> = new Set(occurrences);
-  const insertions: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["insertions"] =
+  const insertions: IAutoMovieRecoveryFeatureChartCuts.IResult["insertions"] =
       [],
     diagnostics: string[] = [],
     midpoints: Map<string, number> = new Map(),
@@ -37,22 +42,14 @@ export function RecoveryFeatureChartCutsSubdivide(
   let observationDisplacementUpperMm: number = 0;
   // Binary64 coordinates are integers in units of 2^-1074 mm. Their exact mean
   // and its rounding error therefore use units of 2^-1075 mm below.
-  const integer: (value: number) => bigint = (value: number): bigint => {
-    bits.setFloat64(0, value);
-    const word: bigint = bits.getBigUint64(0),
-      exp: number = Number((word >> 52n) & 2047n),
-      fraction: bigint = word & ((1n << 52n) - 1n),
-      magnitude: bigint = exp
-        ? ((1n << 52n) | fraction) << BigInt(exp - 1)
-        : fraction;
-    return word >> 63n ? -magnitude : magnitude;
-  };
+  function integer(value: number): bigint {
+    const { significand, exponent }: IAutoMovieBinary64Dyadic =
+      AutoMovieEngineMath.decomposeFiniteBinary64(value);
+    return significand << BigInt(exponent + 1074);
+  }
   // Retain 53 significant bits and at least the binary64 subnormal quantum.
   // Midpoints round nearest with ties to even; nonnegative error bounds round up.
-  const roundedHalfUnits: (value: bigint, upward: boolean) => number = (
-    value: bigint,
-    upward: boolean,
-  ): number => {
+  function roundedHalfUnits(value: bigint, upward: boolean): number {
     if (value === 0n) return 0;
     const sign: number = value < 0n ? -1 : 1,
       magnitude: bigint = value < 0n ? -value : value,
@@ -68,13 +65,16 @@ export function RecoveryFeatureChartCutsSubdivide(
     )
       high++;
     return sign * Number(high) * 2 ** (shift - 1075);
-  };
-  const nextUp: (value: number) => number = (value: number): number => {
+  }
+  // Not `adjacentFloat64`: a nonnegative bound at the largest finite value
+  // rounds outward into Infinity, which the overflow refusal below reports.
+  // The shared finite stepper throws there instead.
+  function nextUp(value: number): number {
     if (value === 0) return Number.MIN_VALUE;
     bits.setFloat64(0, value);
     bits.setBigUint64(0, bits.getBigUint64(0) + 1n);
     return bits.getFloat64(0);
-  };
+  }
   const orderedCollisions: string[] = [...collisions].sort(
     (a: string, b: string): number =>
       lex(
@@ -108,10 +108,9 @@ export function RecoveryFeatureChartCutsSubdivide(
         midpoint(1),
         midpoint(2),
       ];
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
-      point.some(
-        (value: number): boolean => value === Infinity || value === -Infinity,
-      ) ||
+      point.some((value: number): boolean => Math.abs(value) === Infinity) ||
       [a, b].some((id: number): boolean =>
         point.every((x: number, k: number): boolean => x === vertices[id]![k]),
       )
@@ -130,7 +129,8 @@ export function RecoveryFeatureChartCutsSubdivide(
         0,
       );
     if (
-      !(fraction > 0 && fraction < 1) ||
+      fraction <= 0 ||
+      fraction >= 1 ||
       point.some(
         (x: number, k: number): boolean =>
           x < Math.min(vertices[a]![k]!, vertices[b]![k]!) ||
@@ -161,6 +161,7 @@ export function RecoveryFeatureChartCutsSubdivide(
     let normUpper: number = 0;
     for (const error of errors)
       if (error > 0) normUpper = nextUp(normUpper + error);
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (normUpper === Infinity)
       fail("a midpoint rounding bound is unrepresentable");
     observationDisplacementUpperMm = Math.max(
@@ -233,12 +234,10 @@ export function RecoveryFeatureChartCutsSubdivide(
         n: Readonly<AutoMovieVector3Tuple> = subdivided.normals[face]!,
         old: Readonly<AutoMovieVector3Tuple> = source.normals[parent]!;
       if (
-        !(
-          n.reduce(
-            (sum: number, x: number, k: number): number => sum + x * old[k]!,
-            0,
-          ) > 0
-        )
+        n.reduce(
+          (sum: number, x: number, k: number): number => sum + x * old[k]!,
+          0,
+        ) <= 0
       )
         fail("a subdivided triangle changed coherent geometric winding");
       measuredAreas[parent] += subdivided.areas[face]!;
@@ -246,7 +245,8 @@ export function RecoveryFeatureChartCutsSubdivide(
   );
   for (let face: number = 0; face < measuredAreas.length; face++) {
     const difference: number = measuredAreas[face]! - source.areas[face]!;
-    if (difference === Infinity || difference === -Infinity)
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+    if (Math.abs(difference) === Infinity)
       fail("a measured subdivision area discrepancy is unrepresentable");
     if (difference !== 0)
       diagnostics.push(

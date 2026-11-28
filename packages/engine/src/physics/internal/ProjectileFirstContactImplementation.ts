@@ -13,10 +13,10 @@ import type {
 import { resolveContactEvents } from "../../composition/internal/resolveContactEvents";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
 import { physicalShapeNearest } from "./physicalShapeNearest";
 import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
 import { projectileAt } from "./projectileAt";
-import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
 import { projectilePlaneDeparture } from "./projectilePlaneDeparture";
 import { projectileShapeDeparture } from "./projectileShapeDeparture";
 
@@ -65,8 +65,8 @@ export namespace ProjectileFirstContactImplementation {
    * optional already-resolved initial collider.
    * Returns: The first contact, or null when the flight meets nothing in the
    * span.
-   * When the span is not finite and forward, thickness is
-   * not finite and positive, radius is not finite and non-negative, a tail
+   * When the span is not forward, thickness is not positive,
+   * radius is negative, a tail
    * lacks an attitude, or a departure certificate is invalid.
    */
   export function projectileFirstContact(
@@ -104,19 +104,26 @@ export namespace ProjectileFirstContactImplementation {
 
     const step: number = projectileContactStep(projectile, span, options);
 
-    const tail = (
+    function tail(
       state: IAutoMovieProjectileState,
-    ): IAutoMovieVector3 | undefined =>
-      options.tail === undefined
+    ): IAutoMovieVector3 | undefined {
+      return options.tail === undefined
         ? undefined
         : AutoMovieEngineVector3.add(
             state.position,
-            AutoMovieEngineQuaternion.rotateVector(state.rotation!, options.tail),
+            AutoMovieEngineQuaternion.rotateVector(
+              state.rotation!,
+              options.tail,
+            ),
           );
-    const segment = (seconds: number): [IAutoMovieVector3, IAutoMovieVector3] => {
-      const state: IAutoMovieProjectileState = projectileAt(projectile, seconds);
+    }
+    function segment(seconds: number): [IAutoMovieVector3, IAutoMovieVector3] {
+      const state: IAutoMovieProjectileState = projectileAt(
+        projectile,
+        seconds,
+      );
       return [state.position, tail(state) ?? state.position];
-    };
+    }
     const events: IAutoMovieResolveContactEvents.IEvent[] =
       resolveContactEvents({
         weapons: [
@@ -264,16 +271,25 @@ export namespace ProjectileFirstContactImplementation {
     const flightBound: number | undefined =
       projectile.drag === undefined
         ? undefined
-        : (projectile.flight ?? ProjectileDragFlightImplementation.projectileDragFlight(projectile)).fastest;
+        : (
+            projectile.flight ??
+            ProjectileDragFlightImplementation.projectileDragFlight(projectile)
+          ).fastest;
     const centre: number =
       flightBound === undefined || flightBound === Infinity
         ? Math.max(
-            AutoMovieEngineVector3.length(projectileAt(projectile, span.from).velocity),
-            AutoMovieEngineVector3.length(projectileAt(projectile, span.to).velocity),
+            AutoMovieEngineVector3.length(
+              projectileAt(projectile, span.from).velocity,
+            ),
+            AutoMovieEngineVector3.length(
+              projectileAt(projectile, span.to).velocity,
+            ),
           )
         : flightBound;
     const reach: number =
-      options.tail === undefined ? 0 : AutoMovieEngineVector3.length(options.tail);
+      options.tail === undefined
+        ? 0
+        : AutoMovieEngineVector3.length(options.tail);
     const turning: number =
       projectile.attitude?.kind === "spin"
         ? ((Math.abs(projectile.attitude.rate) * Math.PI) / 180) * reach
@@ -297,8 +313,12 @@ export namespace ProjectileFirstContactImplementation {
     /*
      * The signed plane height of one endpoint.
      */
-    const height = (endpoint: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(endpoint, point), n);
+    function height(endpoint: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(endpoint, point),
+        n,
+      );
+    }
     return {
       id,
       speed: (): number => 0,
@@ -319,7 +339,10 @@ export namespace ProjectileFirstContactImplementation {
         const d: number = Math.min(da, db);
         return {
           distance: d,
-          point: AutoMovieEngineVector3.subtract(low, AutoMovieEngineVector3.scale(n, d)),
+          point: AutoMovieEngineVector3.subtract(
+            low,
+            AutoMovieEngineVector3.scale(n, d),
+          ),
           normal: n,
         };
       },
@@ -345,20 +368,22 @@ export namespace ProjectileFirstContactImplementation {
   export function projectileShapeCollider(
     id: string,
     shape: IAutoMoviePhysicalShape,
-    pose:
-      | IAutoMovieRigidTransform
-      | ((seconds: number) => IAutoMovieRigidTransform)
-      | IAutoMovieProjectileFirstContact.IContinuousPose,
+    pose: IAutoMovieProjectileFirstContact.IShapePoseInput,
   ): IAutoMovieProjectileFirstContact.ICollider {
-    const motion: IAutoMovieProjectileFirstContact.IContinuousPose | undefined =
-      typeof pose !== "function" && "bound" in pose ? pose : undefined;
-    const read: (seconds: number) => IAutoMovieRigidTransform =
-      typeof pose === "function"
-        ? pose
-        : "bound" in pose
-          ? (seconds): IAutoMovieRigidTransform =>
-              projectileShapeDeparture.admitPose(pose.at(seconds))
-          : (): IAutoMovieRigidTransform => pose;
+    const source: IAutoMovieProjectileFirstContact.IShapePose = shapePose(pose);
+    const motion:
+      | IAutoMovieProjectileFirstContact.ICertifiedShapePose
+      | undefined = source.type === "certified" ? source : undefined;
+    function read(seconds: number): IAutoMovieRigidTransform {
+      switch (source.type) {
+        case "static":
+          return source.pose;
+        case "sampled":
+          return source.at(seconds);
+        case "certified":
+          return projectileShapeDeparture.admitPose(source.at(seconds));
+      }
+    }
     const geometry: IAutoMoviePhysicalShape =
       motion === undefined
         ? shape
@@ -367,7 +392,7 @@ export namespace ProjectileFirstContactImplementation {
             transform: projectileShapeDeparture.admitPose(shape.transform),
           };
     const still: IAutoMovieRigidTransform | undefined =
-      typeof pose === "function" || "bound" in pose ? undefined : pose;
+      source.type === "static" ? source.pose : undefined;
     const fixed:
       | ReturnType<typeof physicalShapeQueryImplementation.prepare>
       | undefined =
@@ -415,7 +440,10 @@ export namespace ProjectileFirstContactImplementation {
                     ? state.position
                     : AutoMovieEngineVector3.add(
                         state.position,
-                        AutoMovieEngineQuaternion.rotateVector(state.rotation, options.tail),
+                        AutoMovieEngineQuaternion.rotateVector(
+                          state.rotation,
+                          options.tail,
+                        ),
                       );
                 return projectilePlaneDeparture(
                   id,
@@ -454,4 +482,31 @@ export namespace ProjectileFirstContactImplementation {
       },
     };
   }
+}
+
+/*
+ * Admit the earlier untagged spellings once at the boundary; the tagged modes
+ * pass through. An untagged reader function is the opaque sampled mode, as on
+ * master. An untagged continuous pose is recognized by its `at` reader rather
+ * than by a `bound` member, so a fixed pose that carries an unrelated
+ * `bound: undefined` stays static.
+ */
+function shapePose(
+  input: IAutoMovieProjectileFirstContact.IShapePoseInput,
+): IAutoMovieProjectileFirstContact.IShapePose {
+  if ("type" in input) return input;
+  if (typeof input === "function") return { type: "sampled", at: input };
+  if ("at" in input) {
+    const source: IAutoMovieProjectileFirstContact.IContinuousPose = input;
+    return {
+      type: "certified",
+      at: (seconds: number): IAutoMovieRigidTransform => source.at(seconds),
+      bound: (
+        from: number,
+        to: number,
+      ): IAutoMovieProjectileFirstContact.IMotionBound | undefined =>
+        source.bound(from, to),
+    };
+  }
+  return { type: "static", pose: input };
 }

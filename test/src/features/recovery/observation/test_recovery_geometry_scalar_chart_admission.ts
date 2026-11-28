@@ -8,8 +8,8 @@ import { TestValidator } from "@nestia/e2e";
  * Scalar-chart selection distinguishes malformed source data from a valid open
  * slab, a closed endpoint cut and an unsupported source component.
  *
- * @evidence contracts/development/common.md#meaningful-documentation States finite input, integer incidence and query bounds, endpoint rules and local unsupported output.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises the exported index and slab graph with finite and malformed source charts and queries. Reads their ordered face IDs and boundary groups.
+ * @evidence contracts/development/common.md#meaningful-documentation States aligned input, in-range incidence and ordered query bounds, endpoint rules and local unsupported output.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises the exported index and slab graph with valid and out-of-domain source charts and queries. Reads their ordered face IDs and boundary groups.
  * @evidence contracts/development/testing.md#independent-expectations The first face spans [0,2] and the second lies at level one. Closed cuts include both interval ends, and the open slab excludes its ends. One authored open-contour defect makes its component unsupported.
  */
 export function test_recovery_geometry_scalar_chart_admission(): void {
@@ -58,83 +58,62 @@ export function test_recovery_geometry_scalar_chart_admission(): void {
     ],
   );
 
-  const sparseHeights: number[] = [0, 1, 2];
-  delete sparseHeights[1];
-  const malformedAddress: [number, number, number][] = [[0, 0.5, 2]];
+  const outsideAddress: [number, number, number][] = [[0, 3, 2]];
   const witnesses: [string, () => unknown, string][] = [
     [
-      "index accepts NaN height",
-      () => AutoMovieRecoveryScalarIndex.create(source.triangles, [0, NaN, 2]),
-      "Finite scalar heights are required",
+      "index accepts an empty height chart",
+      () => AutoMovieRecoveryScalarIndex.create(source.triangles, []),
+      "Scalar heights are required",
     ],
     [
-      "index accepts sparse height",
-      () =>
-        AutoMovieRecoveryScalarIndex.create(source.triangles, sparseHeights),
-      "Finite scalar heights are required",
-    ],
-    [
-      "index accepts fractional address",
-      () =>
-        AutoMovieRecoveryScalarIndex.create(malformedAddress, source.heights),
+      "index accepts an outside address",
+      () => AutoMovieRecoveryScalarIndex.create(outsideAddress, source.heights),
       "Face addresses do not align with scalar heights",
     ],
     [
-      "closed cut accepts NaN bound",
-      () => index.cut(NaN),
-      "Finite ordered scalar query required",
+      "index slab accepts reversed bounds",
+      () => index.slab(2, 1),
+      "Ordered scalar query required",
     ],
     [
-      "index slab accepts infinite bounds",
-      () => index.slab(-Infinity, Infinity),
-      "Finite ordered scalar query required",
-    ],
-    [
-      "slab accepts NaN height",
-      () =>
-        AutoMovieRecoverySlabGraph.observe({ ...source, heights: [0, NaN, 2] }),
-      "A finite aligned scalar chart is required",
-    ],
-    [
-      "slab accepts sparse height",
+      "slab accepts misaligned canonical heights",
       () =>
         AutoMovieRecoverySlabGraph.observe({
           ...source,
-          heights: sparseHeights,
+          canon: Int32Array.from([0, 1]),
         }),
-      "A finite aligned scalar chart is required",
+      "An aligned scalar chart is required",
     ],
     [
-      "slab accepts fractional source address",
+      "slab accepts an outside source address",
       () =>
         AutoMovieRecoverySlabGraph.observe({
           ...source,
-          triangles: malformedAddress,
+          triangles: outsideAddress,
         }),
       "Slab triangle addresses do not align with the scalar chart",
     ],
     [
-      "slab accepts infinite bounds",
+      "slab accepts reversed bounds",
       () =>
         AutoMovieRecoverySlabGraph.observe({
           ...source,
-          beforeMm: -Infinity,
-          afterMm: Infinity,
+          beforeMm: 1.75,
+          afterMm: 0.25,
         }),
-      "Finite increasing slab bounds are required",
+      "Increasing slab bounds are required",
     ],
     [
-      "slab accepts a fractional candidate",
-      () =>
-        AutoMovieRecoverySlabGraph.observe({ ...source, candidates: [0.5] }),
+      "slab accepts an outside candidate",
+      () => AutoMovieRecoverySlabGraph.observe({ ...source, candidates: [1] }),
       "Slab candidates must be increasing original face addresses",
     ],
     [
-      "slab accepts a fractional support",
+      "slab accepts an outside support",
       () =>
         AutoMovieRecoverySlabGraph.observe({
           ...source,
-          before: [new Set([0.5])],
+          before: [new Set([1])],
         }),
       "Slab boundary support contains an invalid source face",
     ],

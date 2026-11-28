@@ -81,11 +81,14 @@ export namespace IAutoMovieMotionHumanSignature {
     cadence: number;
 
     /** The strikes, in time order, with the foot. */
-    strikes: {
-      /** Observed heel-strike instant in the gait sample's seconds. */
-      seconds: number;
-      /** Foot whose heel made the observed strike. */
-      side: "left" | "right";
-    }[];
+    strikes: IGaitStrike[];
+  }
+
+  /** One element of `strikes` of `IGait`. */
+  export interface IGaitStrike {
+    /** Observed heel-strike instant in the gait sample's seconds. */
+    seconds: number;
+    /** Foot whose heel made the observed strike. */
+    side: "left" | "right";
   }
 }

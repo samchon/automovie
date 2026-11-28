@@ -53,19 +53,25 @@ export function test_engine_geometry_split_seam_runout(): void {
     ).length,
     2,
   );
-  const ran: IAutoMovieConstructionSplitSeam.ISeam | string =
+  const made: ReturnType<typeof AutoMovieEngineConstructionSplitSeam.create> =
     AutoMovieEngineConstructionSplitSeam.create({
       host: ConstructionRead.surface(out, "trunk"),
       station: 30,
       into: 1,
       seam: { startPhaseRad: 0, endPhaseRad: Math.PI },
       normal: [0, 0, -1],
-      knots: knots.map(({ alongM, depthM }): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
-        alongMm: alongM * 1000,
-        depthMm: depthM * 1000,
-      })),
+      knots: knots.map(
+        ({
+          alongM,
+          depthM,
+        }): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
+          alongMm: alongM * 1000,
+          depthMm: depthM * 1000,
+        }),
+      ),
     });
-  if (typeof ran === "string") throw new Error(`run-out seam refused: ${ran}`);
+  if (!made.success) throw new Error(`run-out seam refused: ${made.reason}`);
+  const ran: IAutoMovieConstructionSplitSeam.ISeam = made.value;
   let nearest: number = Infinity;
   for (let i: number = 0; i <= 4000; ++i)
     nearest = Math.min(

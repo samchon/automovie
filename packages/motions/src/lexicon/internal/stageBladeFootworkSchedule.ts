@@ -62,13 +62,15 @@ export function stageBladeFootworkSchedule(
     heading,
     DIRECTIONS.forward,
   );
-  const lead: Side =
+  const lead: AutoMovieHumanSide =
     params.lead ??
-    (AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(feet.left.ankle, feet.right.ankle), forward) >
-    0
+    (AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(feet.left.ankle, feet.right.ankle),
+      forward,
+    ) > 0
       ? "left"
       : "right");
-  const first: Side =
+  const first: AutoMovieHumanSide =
     params.direction === "forward"
       ? lead
       : params.direction === "back"
@@ -154,7 +156,7 @@ export namespace stageBladeFootworkSchedule {
     /*
      * The first foot to travel.
      */
-    first: Side;
+    first: AutoMovieHumanSide;
 
     /*
      * The mark shift, world metres.
@@ -280,7 +282,7 @@ const MAX_TRAVEL: number = 0.23;
  * Both fixed intervals of a foot's ground contact outside its travel window.
  */
 function plants(
-  side: Side,
+  side: AutoMovieHumanSide,
   window: Window,
 ): IAutoMovieMotionHumanContactWindow[] {
   return [
@@ -304,14 +306,9 @@ function plants(
 /*
  * The other side of the supplied side.
  */
-function opposite(side: Side): Side {
+function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
   return side === "left" ? "right" : "left";
 }
-
-/*
- * A stage foot selected in the leading or following path.
- */
-type Side = AutoMovieHumanSide;
 
 /*
  * A normalized starting and settling window for one moving foot.

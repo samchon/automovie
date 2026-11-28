@@ -23,8 +23,8 @@ export namespace IAutoMovieDrawingToSvg {
    * byte sequence.
    *
    * Throws an `Error` when the view is not the one the drawing was derived
-   * from, or its pen has a weight, dash or text height that is not a finite
-   * positive number.
+   * from, or its pen has a weight, dash or text height that is not a positive
+   * number.
    */
   export type IProps = {
     /** Drawing to serialize. */

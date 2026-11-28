@@ -1,57 +1,56 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineQuaternion, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import { IAutoMovieAimDriver, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, nclose } from "../internal/predicates";
 
-const W: (x: number, y: number, z: number) => number[] = (
-  x: number,
-  y: number,
-  z: number,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(
+function W(x: number, y: number, z: number): number[] {
+  return AutoMovieEngineMatrix4.compose(
     { x, y, z },
     { x: 0, y: 0, z: 0, w: 1 },
     { x: 1, y: 1, z: 1 },
   );
+}
 
-const aim: (over: Partial<IAutoMovieAimDriver>) => IAutoMovieAimDriver = (
-  over: Partial<IAutoMovieAimDriver>,
-): IAutoMovieAimDriver => ({
-  type: "aim",
-  owner: "o",
-  target: "t",
-  aimAxis: { x: 0, y: 0, z: -1 },
-  upAxis: { x: 0, y: 1, z: 0 },
-  worldUp: { x: 0, y: 1, z: 0 },
-  influence: 1,
-  ...over,
-});
+function aim(over: Partial<IAutoMovieAimDriver>): IAutoMovieAimDriver {
+  return {
+    type: "aim",
+    owner: "o",
+    target: "t",
+    aimAxis: { x: 0, y: 0, z: -1 },
+    upAxis: { x: 0, y: 1, z: 0 },
+    worldUp: { x: 0, y: 1, z: 0 },
+    influence: 1,
+    ...over,
+  };
+}
 
 /** Where the owner's aim axis points after the driver runs. */
-const aimedDir: (
+function aimedDir(
   world: Map<string, number[]>,
   aimAxis: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  aimAxis: IAutoMovieVector3,
-): IAutoMovieVector3 =>
-  AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineMatrix4.decompose(world.get("o")!).rotation, aimAxis);
+): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineMatrix4.decompose(world.get("o")!).rotation,
+    aimAxis,
+  );
+}
 
-const runAim: (
+function runAim(
   d: IAutoMovieAimDriver,
   targetPos: IAutoMovieVector3,
-) => Map<string, number[]> = (
-  d: IAutoMovieAimDriver,
-  targetPos: IAutoMovieVector3,
-): Map<string, number[]> => {
+): Map<string, number[]> {
   const world: Map<string, number[]> = new Map<string, number[]>([
     ["o", W(0, 0, 0)],
     ["t", W(targetPos.x, targetPos.y, targetPos.z)],
   ]);
   AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
   return world;
-};
+}
 
 /** 0.05° in radians: inside the OLD quatFromTo identity deadzone. */
 const TINY: number = (0.05 * Math.PI) / 180;
@@ -61,9 +60,9 @@ const TINY: number = (0.05 * Math.PI) / 180;
  * helper used to snap `cos > 0.999999` (≈0.08°) to the identity, so an aim
  * whose target sat a fraction of a degree off-axis silently refused to track,
  * visible as a micro-freeze on a slow camera pan. After promoting the exact
- * `atan2`-based `rotationBetween`, representable small corrections remain active
- * within floating-point precision, and the antiparallel flip stays deterministic on both
- * perpendicular-axis branches.
+ * `atan2`-based `rotationBetween`, representable small corrections remain
+ * active within floating-point precision, and the antiparallel flip stays
+ * deterministic on both perpendicular-axis branches.
  *
  * Scenarios:
  *

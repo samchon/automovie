@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalIcpPlanner, AutoMovieEnginePhysicalIcpPlannerCmps } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalIcpPlanner,
+  AutoMovieEnginePhysicalIcpPlannerCmps,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
@@ -32,33 +35,37 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  */
 export function test_engine_physics_physical_icp_planner_cmps(): void {
   const cmps = AutoMovieEnginePhysicalIcpPlannerCmps;
-  const p: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters = AutoMovieEnginePhysicalIcpPlanner.DEFAULTS;
+  const p: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters =
+    AutoMovieEnginePhysicalIcpPlanner.DEFAULTS;
   const rectangle = [
     { x: -0.11, y: -0.05 },
     { x: 0.11, y: -0.05 },
     { x: 0.11, y: 0.05 },
     { x: -0.11, y: 0.05 },
   ];
-  const foot = (
+  function foot(
     side: "left" | "right",
     x: number,
     z: number,
     polygon = rectangle,
-  ): AutoMovieEnginePhysicalIcpPlannerCmps.IFoot => ({
-    side,
-    frame: { origin: { x, z }, forward: { x: 1, z: 0 } },
-    polygon,
-  });
-  const near = (
+  ): AutoMovieEnginePhysicalIcpPlannerCmps.IFoot {
+    return {
+      side,
+      frame: { origin: { x, z }, forward: { x: 1, z: 0 } },
+      polygon,
+    };
+  }
+  function near(
     title: string,
     a: { x: number; z: number },
     b: { x: number; z: number },
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       `${title}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`,
       Math.abs(a.x - b.x) <= PhysicalTolerance.ROUNDING &&
         Math.abs(a.z - b.z) <= PhysicalTolerance.ROUNDING,
     );
+  }
   const left = foot("left", 0, 0);
   const right = foot("right", 0.3, 0.2);
 

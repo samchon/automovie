@@ -31,18 +31,27 @@ export function test_recovery_internal_triangular_map_metric(): void {
     [0, 4, 2, 0, 1],
     [0, 0, 8, 2, 3],
   ];
-  const metric: ReturnType<typeof AutoMovieRecoveryCameraMap.createMapTriangularMetric> =
-    AutoMovieRecoveryCameraMap.createMapTriangularMetric([point], camera, [[2, 4, 8]], [2, 4]);
+  const metric: ReturnType<
+    typeof AutoMovieRecoveryCameraMap.createMapTriangularMetric
+  > = AutoMovieRecoveryCameraMap.createMapTriangularMetric(
+    [point],
+    camera,
+    [[2, 4, 8]],
+    [2, 4],
+  );
   const whitened: number[] = [5, 8, 9, 8, 8];
   const physical: number[] = [70, 276, 36, 164, 640];
-  const same = (
+  function same(
     actual: readonly number[],
     expected: readonly number[],
-  ): boolean =>
-    actual.length === expected.length &&
-    actual.every((value: number, index: number): boolean =>
-      nclose(value, expected[index]!, EXACT_DYADIC_TOLERANCE),
+  ): boolean {
+    return (
+      actual.length === expected.length &&
+      actual.every((value: number, index: number): boolean =>
+        nclose(value, expected[index]!, EXACT_DYADIC_TOLERANCE),
+      )
     );
+  }
   TestValidator.predicate(
     "transpose action and original scales",
     same(metric.toPhysicalCovector(whitened), physical),
@@ -66,16 +75,17 @@ export function test_recovery_internal_triangular_map_metric(): void {
     metric.unwhiten([1, 2]),
   );
 
-  const singular: ReturnType<typeof AutoMovieRecoveryCameraMap.createMapTriangularMetric> =
-    AutoMovieRecoveryCameraMap.createMapTriangularMetric(
-      [point],
-      [
-        [0, 1],
-        [0, 4],
-      ],
-      [[2, 4, 8]],
-      [2, 4],
-    );
+  const singular: ReturnType<
+    typeof AutoMovieRecoveryCameraMap.createMapTriangularMetric
+  > = AutoMovieRecoveryCameraMap.createMapTriangularMetric(
+    [point],
+    [
+      [0, 1],
+      [0, 4],
+    ],
+    [[2, 4, 8]],
+    [2, 4],
+  );
   const input: Parameters<typeof singular.whiten>[0] = {
     indices: [0],
     values: [2],

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -43,16 +43,14 @@ export function staggerDorsal(
   if (planted.length === 1) return { [planted[0]!]: walkLeg.dorsal(1) };
   if (planted.length === 0) return {};
   const p: IAutoMovieVector3 = { x: pressure.x, y: 0, z: pressure.z };
-  const away: (side: AutoMovieHumanSide) => number = (
-    side: AutoMovieHumanSide,
-  ): number => {
+  function away(side: AutoMovieHumanSide): number {
     const outline: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       HumanFoot.sole(body, side, feet[side].placement).map(
         (q: IAutoMovieVector3): IAutoMovieVector3 => ({ x: q.x, y: 0, z: q.z }),
       ),
     );
     return AutoMovieEngineVector3.distance(staggerNearest(outline, p), p);
-  };
+  }
   const left: number = away("left");
   const right: number = away("right");
   const both: number = left + right;

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -31,13 +35,15 @@ export function touchFingerStance<T>(
     if (!mayRoll || !reachFailure(original)) throw original;
     const distal: ReturnType<typeof AutoMovieMotionHumanTouchEffector.local> =
       AutoMovieMotionHumanTouchEffector.local(body, side, requested);
-    const axis = (
+    function axis(
       name: IAutoMovieMotionHumanTouchEffector.Axis,
-    ): IAutoMovieVector3 => AutoMovieMotionHumanTouchEffector.axis(side, name);
+    ): IAutoMovieVector3 {
+      return AutoMovieMotionHumanTouchEffector.axis(side, name);
+    }
     const pad: IAutoMovieMotionHumanTouchEffector.IEffector = {
       ...requested,
-      facing: "palm",
-      along: "fingers",
+      facing: { type: "axis", axis: "palm" },
+      along: { type: "axis", axis: "fingers" },
     };
     let best: Chosen<T>;
     try {
@@ -52,13 +58,18 @@ export function touchFingerStance<T>(
     });
     const angle: number =
       (2 * Math.acos(Math.min(1, Math.abs(rotation.w))) * 180) / Math.PI;
-    const direction = (
+    function direction(
       v: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanTouchEffector.Direction => ({
-      fingers: AutoMovieEngineVector3.dot(v, axis("fingers")),
-      palm: AutoMovieEngineVector3.dot(v, axis("palm")),
-      thumb: AutoMovieEngineVector3.dot(v, axis("thumb")),
-    });
+    ): IAutoMovieMotionHumanTouchEffector.DirectionChoice {
+      return {
+        type: "weights",
+        weights: {
+          fingers: AutoMovieEngineVector3.dot(v, axis("fingers")),
+          palm: AutoMovieEngineVector3.dot(v, axis("palm")),
+          thumb: AutoMovieEngineVector3.dot(v, axis("thumb")),
+        },
+      };
+    }
     let lo: number = 0;
     let hi: number = 1;
     while ((hi - lo) * angle > AutoMovieEngineRomTolerance) {
@@ -70,8 +81,12 @@ export function touchFingerStance<T>(
       );
       const trial: IAutoMovieMotionHumanTouchEffector.IEffector = {
         ...requested,
-        facing: direction(AutoMovieEngineQuaternion.rotateVector(q, distal.normal)),
-        along: direction(AutoMovieEngineQuaternion.rotateVector(q, distal.forward)),
+        facing: direction(
+          AutoMovieEngineQuaternion.rotateVector(q, distal.normal),
+        ),
+        along: direction(
+          AutoMovieEngineQuaternion.rotateVector(q, distal.forward),
+        ),
       };
       try {
         best = [trial, fit(trial)];

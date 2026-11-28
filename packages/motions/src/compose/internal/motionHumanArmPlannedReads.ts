@@ -19,11 +19,11 @@ import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { motionHumanArmAimed } from "./motionHumanArmAimed";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
+import { motionHumanArmAimed } from "./motionHumanArmAimed";
 
 /*
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),
@@ -48,9 +48,9 @@ export function motionHumanArmPlannedReads(
     projection,
   }: motionHumanArmPlannedReads.IScope = scope;
   // A posture with the planned arms left out.
-  const without = (
+  function without(
     p: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     if (
       carries.every(
         (carry: IAutoMovieMotionHumanArmPlanned.IPlanned): boolean =>
@@ -61,7 +61,7 @@ export function motionHumanArmPlannedReads(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...p.limbs };
     for (const c of carries) delete limbs[`${c.side}Arm`];
     return { ...p, limbs };
-  };
+  }
 
   // Each instant's posture so far and its pose with the planned arms left
   // out, the base each arm is read against, and each arm's goal there as
@@ -76,7 +76,7 @@ export function motionHumanArmPlannedReads(
   // feasible swivel nearest the previous one, Tolani, Goswami and Badler
   // 2000, section 3.2.4). An instant farther from it is solved cold.
   let latest: ILatest | undefined;
-  const at = (t: number): IPlannedAtResult => {
+  function at(t: number): IPlannedAtResult {
     let found: IPlannedAtFound | undefined = read.get(t);
     if (found === undefined) {
       const posture: IAutoMovieMotionHumanPosture = before(
@@ -104,7 +104,7 @@ export function motionHumanArmPlannedReads(
       read.set(t, found);
     }
     return found;
-  };
+  }
   const aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal =
     motionHumanArmAimed(carries, at, resolution, projection);
   const fits: Map<number, IAutoMovieMotionHumanArmAngles.IAngles>[] =
@@ -116,10 +116,10 @@ export function motionHumanArmPlannedReads(
    * Travel and the initial guess share only completed fits of the same cached
    * endpoint inputs.
    */
-  const fitted = (
+  function fitted(
     a: number,
     t: number,
-  ): IAutoMovieMotionHumanArmAngles.IAngles => {
+  ): IAutoMovieMotionHumanArmAngles.IAngles {
     let found: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
       fits[a]!.get(t);
     if (found === undefined) {
@@ -184,8 +184,8 @@ export function motionHumanArmPlannedReads(
       fits[a]!.set(t, found);
     }
     return found;
-  };
-  const travel = (t: number, sign: PlannedTravelSign): number => {
+  }
+  function travel(t: number, sign: PlannedTravelSign): number {
     let longest: number = 0;
     const p: IAutoMovieMotionHumanPosture = at(t).posture;
     carries.forEach(
@@ -223,7 +223,7 @@ export function motionHumanArmPlannedReads(
       },
     );
     return longest;
-  };
+  }
 
   // Each instant's base, one record however often the refinement reads it,
   // so the frames built on it are built once (`HumanArmFrame.of`).
@@ -234,7 +234,7 @@ export function motionHumanArmPlannedReads(
   // (`AutoMovieMotionHumanArmPlayed`).
   const fingers: Map<number, IAutoMovieMotionHumanPosture["joints"][]> =
     new Map();
-  const base = (t: number): HumanArmTrajectory.IProblem["bases"][number] => {
+  function base(t: number): HumanArmTrajectory.IProblem["bases"][number] {
     let found: HumanArmTrajectory.IProblem["bases"][number] | undefined =
       bases.get(t);
     if (found === undefined) {
@@ -279,16 +279,16 @@ export function motionHumanArmPlannedReads(
       bases.set(t, found);
     }
     return found;
-  };
+  }
   // Each arm holds over its own span where it states one (a hold handed
   // from one hand to the other), the group's otherwise.
-  const holding = (
+  function holding(
     c: IAutoMovieMotionHumanArmPlanned.IPlanned,
     t: number,
-  ): boolean => {
+  ): boolean {
     const own: IAutoMovieMotionHumanArmPlanned.ISpan = c.span ?? span;
     return t >= own.ready - 1e-9 && t <= own.relax + 1e-9;
-  };
+  }
   return {
     without,
     read,
@@ -488,6 +488,9 @@ function continuing(
     IAutoMovieSwivelSeed | null | undefined,
   ][])
     if (seed !== null && seed !== undefined)
-      out[limb] = { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+      out[limb] = {
+        ...seed,
+        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      };
   return out;
 }

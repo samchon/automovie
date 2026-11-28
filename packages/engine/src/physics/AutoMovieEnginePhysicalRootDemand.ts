@@ -11,15 +11,15 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
-import { physicalCentroidalTask } from "./internal/physicalCentroidalTask";
 import type { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
+import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalStanceDemand } from "./AutoMovieEnginePhysicalStanceDemand";
 import { AutoMovieEnginePhysicalStanceSwing } from "./AutoMovieEnginePhysicalStanceSwing";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
+import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
+import { physicalCentroidalTask } from "./internal/physicalCentroidalTask";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
 
 /** The demands {@link physicalRootDemand} computes. */
@@ -30,44 +30,48 @@ export namespace AutoMovieEnginePhysicalRootDemand {
    * solve, and the centre-of-pressure integral after it.
    *
    * Internal actuation balances by the centre of pressure, not by holding the
-   * pelvis (`AutoMovieEnginePhysicalStanceBalance`). While a stance is planted the supports
-   * carry the pendulum's force and the moment asked of them, the trunk's servo
-   * and any swinging hip's reaction (Yin, Loken and van de Panne 2007, Section
-   * 3.2), within the centre of pressure's room (`AutoMovieEnginePhysicalStanceDemand.demand`),
-   * each stance foot by its bearing and flatness shares, a foot that is not flat
-   * bearing toward its ankle joint centre and an unseated one on its edge where
-   * it is now (Coros, Beaudoin and van de Panne 2010, Section 3.3); the trunk is
-   * held in the world frame as motion, its angular velocity after the step
-   * turning it toward the intended attitude at its servo's rate, stiffness over
-   * damping, on an error saturated as Feng et al. 2013 saturate theirs (Section
-   * III-B), but along the hip strategy's axis while the strategy turns it, where
-   * its spin is left as it is (design-4017-edge, E2). Otherwise the task is the
+   * pelvis (`AutoMovieEnginePhysicalStanceBalance`). While a stance is planted
+   * the supports carry the pendulum's force and the moment asked of them, the
+   * trunk's servo and any swinging hip's reaction (Yin, Loken and van de Panne
+   * 2007, Section 3.2), within the centre of pressure's room
+   * (`AutoMovieEnginePhysicalStanceDemand.demand`), each stance foot by its
+   * bearing and flatness shares, a foot that is not flat bearing toward its
+   * ankle joint centre and an unseated one on its edge where it is now (Coros,
+   * Beaudoin and van de Panne 2010, Section 3.3); the trunk is held in the
+   * world frame as motion, its angular velocity after the step turning it
+   * toward the intended attitude at its servo's rate, stiffness over damping,
+   * on an error saturated as Feng et al. 2013 saturate theirs (Section III-B),
+   * but along the hip strategy's axis while the strategy turns it, where its
+   * spin is left as it is (design-4017-edge, E2). Otherwise the task is the
    * mass centre's servo (`physicalCentroidalTask`). The integral reads the
-   * realized centre of pressure from the actual contact points weighted by their
-   * normal impulses (Stephens 2011, Eq. 5.31), frozen while the command is
-   * clamped, a push lands, a limb swings or a foot is not fully in, and reset
-   * when the swinging limbs change. A balancing body's centre of pressure and
-   * pivot are IHMC's capture-point controller's (`AutoMovieEnginePhysicalBipedPressure`) on its
-   * planted contacts, whatever their number, which keeps no integral.
+   * realized centre of pressure from the actual contact points weighted by
+   * their normal impulses (Stephens 2011, Eq. 5.31), frozen while the command
+   * is clamped, a push lands, a limb swings or a foot is not fully in, and
+   * reset when the swinging limbs change. A balancing body's centre of pressure
+   * and pivot are IHMC's capture-point controller's
+   * (`AutoMovieEnginePhysicalBipedPressure`) on its planted contacts, whatever
+   * their number, which keeps no integral.
    *
-   * @param input The simulation's settings, the simulated body, its segments and
-   *   root body, the root's bone, intent, goal and tracking strength, the stance
-   *   limbs and their seating, the planted poses and authored centre of mass,
-   *   whether a step has landed, the integral, whether a push lands, the measured
-   *   supports, the lifted limbs, the moment asked of the stance, the trunk
-   *   servo's moment and intended attitude, the segments' goals, the integration
-   *   duration and the trace to record into, if any.
+   * @param input The simulation's settings, the simulated body, its segments
+   *   and root body, the root's bone, intent, goal and tracking strength, the
+   *   stance limbs and their seating, the planted poses and authored centre of
+   *   mass, whether a step has landed, the integral, whether a push lands, the
+   *   measured supports, the lifted limbs, the moment asked of the stance, the
+   *   trunk servo's moment and intended attitude, the segments' goals, the
+   *   integration duration and the trace to record into, if any.
    * @returns The task's wrench; while a stance is planted and an integral is
    *   kept, the integral after this step; and the hip strategy's axis while it
    *   runs. The input is never written.
    */
-  export function compute(input: IInput): AutoMovieEnginePhysicalRootDemand.IResult {
+  export function compute(
+    input: IInput,
+  ): AutoMovieEnginePhysicalRootDemand.IResult {
     const { settings, body, segments, base, rootIntent, seating, integral } =
       input;
     const limbs: readonly IAutoMovieFootfallPattern["limbs"][number][] =
       input.stance;
     const origin: IAutoMovieVector3 = base.worldCom();
-    const ankleOf = (limb: (typeof limbs)[number]): IAutoMovieVector3 => {
+    function ankleOf(limb: (typeof limbs)[number]): IAutoMovieVector3 {
       const joint: IAutoMoviePhysicalJoint = body.profile.joints.find(
         (candidate: IAutoMoviePhysicalJoint): boolean =>
           candidate.child === limb.bone,
@@ -75,19 +79,13 @@ export namespace AutoMovieEnginePhysicalRootDemand {
       const parent: AutoMovieEngineXpbdBody = segments.get(joint.parent)!;
       return AutoMovieEngineVector3.add(
         parent.translation(),
-        AutoMovieEngineQuaternion.rotateVector(parent.rotation(), joint.parentFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation(),
+          joint.parentFrame.position,
+        ),
       );
-    };
-    const feet: Record<
-      string,
-      {
-        bearing: number;
-        flat: number;
-        ankle: IAutoMovieVector3;
-        edge?: IAutoMovieVector3[];
-        load?: number;
-      }
-    > = Object.fromEntries(
+    }
+    const feet: Record<string, IComputeFeetEntry> = Object.fromEntries(
       limbs.map((limb: (typeof limbs)[number]) => {
         const flat: number = seating?.[limb.bone]?.flat ?? 1;
         const load: number | undefined = seating?.[limb.bone]?.load;
@@ -103,7 +101,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
               : {
                   edge: physicalSupportFootprint(
                     body.profile,
-                    segments,
+                    physicalSupportFootprint.native(segments),
                     limb,
                     settings.floor,
                   ),
@@ -180,7 +178,9 @@ export namespace AutoMovieEnginePhysicalRootDemand {
               ? {
                   icp: {
                     state: input.icp.state,
-                    ...(input.icp.desired ? { desired: input.icp.desired } : {}),
+                    ...(input.icp.desired
+                      ? { desired: input.icp.desired }
+                      : {}),
                     dt: input.dt,
                     swinging: input.swinging.length > 0,
                   },
@@ -267,35 +267,37 @@ export namespace AutoMovieEnginePhysicalRootDemand {
             spin,
             AutoMovieEngineVector3.scale(
               release,
-              AutoMovieEngineVector3.dot(base.angvel(), release) - AutoMovieEngineVector3.dot(spin, release),
+              AutoMovieEngineVector3.dot(base.angvel(), release) -
+                AutoMovieEngineVector3.dot(spin, release),
             ),
           )
         : spin;
     // IHMC's weighted objective, its centre of pressure command's foot read as
     // that limb's contact bodies.
-    const objective: AutoMovieEngineXpbdWorld.IObjective | undefined = stance.objective
-      ? {
-          force: stance.objective.force,
-          ...(stance.objective.yaw ? { yaw: stance.objective.yaw } : {}),
-          ...(stance.objective.pressure
-            ? {
-                pressure: {
-                  point: stance.objective.pressure.point,
-                  weight: stance.objective.pressure.weight,
-                  ...(stance.objective.pressure.bone !== undefined
-                    ? {
-                        bodies: bodiesOf(
-                          limbs,
-                          segments,
-                          stance.objective.pressure.bone,
-                        ),
-                      }
-                    : {}),
-                },
-              }
-            : {}),
-        }
-      : undefined;
+    const objective: AutoMovieEngineXpbdWorld.IObjective | undefined =
+      stance.objective
+        ? {
+            force: stance.objective.force,
+            ...(stance.objective.yaw ? { yaw: stance.objective.yaw } : {}),
+            ...(stance.objective.pressure
+              ? {
+                  pressure: {
+                    point: stance.objective.pressure.point,
+                    weight: stance.objective.pressure.weight,
+                    ...(stance.objective.pressure.bone !== undefined
+                      ? {
+                          bodies: bodiesOf(
+                            limbs,
+                            segments,
+                            stance.objective.pressure.bone,
+                          ),
+                        }
+                      : {}),
+                  },
+                }
+              : {}),
+          }
+        : undefined;
     return {
       wrench: {
         origin,
@@ -313,7 +315,10 @@ export namespace AutoMovieEnginePhysicalRootDemand {
   /** Inputs for one control step. */
   export interface IInput {
     /** Gravity and floor settings of the simulation. */
-    settings: Pick<IAutoMoviePhysicalSimulationInput.IInput, "gravity" | "floor">;
+    settings: Pick<
+      IAutoMoviePhysicalSimulationInput.IInput,
+      "gravity" | "floor"
+    >;
     /** Admitted body and physical controller settings. */
     body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Native segments keyed by bone. */
@@ -331,9 +336,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     /** Limbs admitted in the stance. */
     stance: readonly IAutoMovieFootfallPattern["limbs"][number][];
     /** Foot seating data by endpoint bone. */
-    seating?: Readonly<
-      Record<string, { bearing?: number; flat?: number; load?: number }>
-    >;
+    seating?: Readonly<Record<string, IInputSeatingEntry>>;
     /** Planted foot frames by endpoint bone. */
     planted?: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /** Current centre of mass. */
@@ -371,10 +374,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
   /** The icp object of {@link IInput}. */
   export type IInputIcp = {
     state: AutoMovieEnginePhysicalIcpController.IState;
-    desired?: {
-      position: { x: number; z: number };
-      velocity: { x: number; z: number };
-    };
+    desired?: IInputIcpDesired;
   };
 
   /** The internal demand's result. */
@@ -398,28 +398,24 @@ export namespace AutoMovieEnginePhysicalRootDemand {
 
   /**
    * The centre-of-pressure integral after one step of the stance's demand
-   * (`AutoMovieEnginePhysicalStanceBalance.integrate`), on a copy: the realized centre of
-   * pressure from the measured contacts weighted by their normal impulses, the
-   * swinging limbs as the key whose change resets the bias, and the command
-   * kept for the step choice, since a limb whose remaining supports hold it can
-   * be unloaded at once (`AutoMovieEnginePhysicalBalance.assess`).
+   * (`AutoMovieEnginePhysicalStanceBalance.integrate`), on a copy: the realized
+   * centre of pressure from the measured contacts weighted by their normal
+   * impulses, the swinging limbs as the key whose change resets the bias, and
+   * the command kept for the step choice, since a limb whose remaining supports
+   * hold it can be unloaded at once (`AutoMovieEnginePhysicalBalance.assess`).
    *
    * @param input The integral, the stance's demand, the stance feet's shares,
    *   the measured supports, the lifted limbs, whether a push lands and the
    *   integration duration, seconds.
    * @returns The integral after the step; the input is never written.
    */
-  export function integrate(input: {
-    integral: Readonly<AutoMovieEnginePhysicalStanceBalance.IIntegral>;
-    stance: AutoMovieEnginePhysicalStanceDemand.IResult;
-    feet: Readonly<Record<string, { bearing: number; flat: number }>>;
-    supports: readonly IAutoMovieCollectPhysicalSupports.ISupport[];
-    swinging: readonly string[];
-    pushed?: boolean;
-    dt: number;
-  }): AutoMovieEnginePhysicalStanceBalance.IIntegral {
+  export function integrate(
+    input: IIntegrateInput,
+  ): AutoMovieEnginePhysicalStanceBalance.IIntegral {
     const integral: AutoMovieEnginePhysicalStanceBalance.IIntegral =
-      structuredClone<AutoMovieEnginePhysicalStanceBalance.IIntegral>(input.integral);
+      structuredClone<AutoMovieEnginePhysicalStanceBalance.IIntegral>(
+        input.integral,
+      );
     const swung: string | undefined =
       input.swinging.length > 0 ? input.swinging.join("+") : undefined;
     let weight: number = 0;
@@ -440,13 +436,15 @@ export namespace AutoMovieEnginePhysicalRootDemand {
         input.stance.clamped ||
         !!input.pushed ||
         input.swinging.length > 0 ||
-        !(weight > 0) ||
+        weight <= 0 ||
         Object.values(input.feet).some(
           (foot: { bearing: number; flat: number }): boolean =>
             foot.flat < 1 || foot.bearing < 1,
         ),
       reset: integral.swing !== swung,
-      ...(weight > 0 ? { real: AutoMovieEngineVector3.scale(realized, 1 / weight) } : {}),
+      ...(weight > 0
+        ? { real: AutoMovieEngineVector3.scale(realized, 1 / weight) }
+        : {}),
     });
     integral.swing = swung;
     integral.command = {
@@ -454,6 +452,56 @@ export namespace AutoMovieEnginePhysicalRootDemand {
       z: input.stance.pressure.z,
     };
     return integral;
+  }
+
+  /** The `desired` of `IInputIcp`. */
+  export interface IInputIcpDesired {
+    position: IInputIcpDesiredPosition;
+    velocity: IInputIcpDesiredVelocity;
+  }
+
+  /** The `input` argument of `integrate`. */
+  export interface IIntegrateInput {
+    integral: Readonly<AutoMovieEnginePhysicalStanceBalance.IIntegral>;
+    stance: AutoMovieEnginePhysicalStanceDemand.IResult;
+    feet: Readonly<Record<string, IIntegrateInputFeetEntry>>;
+    supports: readonly IAutoMovieCollectPhysicalSupports.ISupport[];
+    swinging: readonly string[];
+    pushed?: boolean;
+    dt: number;
+  }
+
+  interface IComputeFeetEntry {
+    bearing: number;
+    flat: number;
+    ankle: IAutoMovieVector3;
+    edge?: IAutoMovieVector3[];
+    load?: number;
+  }
+
+  /** The `seating` of `IInput`. */
+  export interface IInputSeatingEntry {
+    bearing?: number;
+    flat?: number;
+    load?: number;
+  }
+
+  /** The `position` of `desired` of `IInputIcp`. */
+  export interface IInputIcpDesiredPosition {
+    x: number;
+    z: number;
+  }
+
+  /** The `velocity` of `desired` of `IInputIcp`. */
+  export interface IInputIcpDesiredVelocity {
+    x: number;
+    z: number;
+  }
+
+  /** The `feet` of the `input` argument of `integrate`. */
+  export interface IIntegrateInputFeetEntry {
+    bearing: number;
+    flat: number;
   }
 }
 

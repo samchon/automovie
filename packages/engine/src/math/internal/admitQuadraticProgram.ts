@@ -22,9 +22,8 @@ import { AutoMovieEngineQuadraticInfinity } from "../../constants/AutoMovieEngin
  * nonnull endpoint is finite with magnitude strictly below the numerical 1e30
  * infinity sentinel; exact zero coefficients remain unchanged.
  *
- * Array containers and row shape are typed caller premises. Indexed reads
- * refuse resident holes, and explicit rule failures throw before matrix
- * assembly without changing inputs. Int32 dimensions do not prove aggregate
+ * Array containers and row shape are typed caller premises. Explicit rule
+ * failures throw before matrix assembly without changing inputs. Int32 dimensions do not prove aggregate
  * CSC-entry, factor-fill or TypeScript workspace capacity: the duplicate marker
  * or later numerical storage can still fail to allocate, and host allocation or
  * malformed-container errors need not have a named rule message.
@@ -52,8 +51,7 @@ export function admitQuadraticProgram(
   // is found without a per-row set.
   const lastRow: Int32Array = new Int32Array(variables).fill(-1);
   for (let i: number = 0; i < input.rows.length; i++) {
-    const row: IAutoMovieQuadraticRow | undefined = input.rows[i];
-    if (row === undefined) throw new Error("Quadratic rows must be complete.");
+    const row: IAutoMovieQuadraticRow = input.rows[i]!;
     admitVector(row.weights, row.indices.length);
     for (let j: number = 0; j < row.indices.length; j++) {
       const id: number = row.indices[j]!;
@@ -71,7 +69,7 @@ export function admitQuadraticProgram(
 }
 
 /*
- * Reads every slot by index, so a hole is refused rather than skipped.
+ * Require the agreed length and keep every coefficient below the sentinel.
  */
 function admitVector(values: readonly number[], length: number): void {
   if (values.length !== length)
@@ -85,8 +83,6 @@ function admitVector(values: readonly number[], length: number): void {
  */
 function admitScalar(value: number): number {
   if (Math.abs(value) >= AutoMovieEngineQuadraticInfinity)
-    throw new Error(
-      "Quadratic coefficients must be finite and smaller than 1e30.",
-    );
+    throw new Error("Quadratic coefficients must be smaller than 1e30.");
   return value;
 }

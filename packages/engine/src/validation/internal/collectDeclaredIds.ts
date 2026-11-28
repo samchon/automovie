@@ -15,12 +15,12 @@ import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
  * Parameter collector: Sink that receives the violations.
  * Returns: The set of declared ids, for resolving references.
  */
-export const collectDeclaredIds = <Declared extends { id: string }>(
+export function collectDeclaredIds<Declared extends { id: string }>(
   records: readonly Declared[],
   path: string,
   label: string,
   collector: IAutoMovieViolationAppendSink,
-): Set<string> => {
+): Set<string> {
   const ids: Set<string> = new Set();
   records.forEach((record: Declared, index: number): void => {
     if (ids.has(record.id))
@@ -33,4 +33,4 @@ export const collectDeclaredIds = <Declared extends { id: string }>(
     ids.add(record.id);
   });
   return ids;
-};
+}

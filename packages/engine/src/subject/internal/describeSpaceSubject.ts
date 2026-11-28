@@ -26,17 +26,13 @@ import { subjectMemberSummary } from "./subjectMemberSummary";
  * Parameter memberOffset: Rank of the first member to name, a whole number from 0.
  * Returns: The space's description.
  */
-export const describeSpaceSubject = (
+export function describeSpaceSubject(
   environment: IAutoMovieBuiltEnvironment,
   space: IAutoMovieBuiltSpace,
   revision: string,
   memberOffset: number,
-): IAutoMovieSubjectDescription => {
-  const address: string = subjectAddress(
-    "space",
-    environment.id,
-    space.id,
-  );
+): IAutoMovieSubjectDescription {
+  const address: string = subjectAddress("space", environment.id, space.id);
   const members: string[] = [];
   for (const child of environment.spaces)
     if (child.parent === space.id)
@@ -77,4 +73,4 @@ export const describeSpaceSubject = (
     materials: [],
     members: subjectMemberSummary(members, memberOffset),
   };
-};
+}

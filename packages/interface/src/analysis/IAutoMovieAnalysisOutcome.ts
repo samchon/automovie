@@ -16,43 +16,54 @@ import type { IAutoMovieAnalysisWarning } from "./IAutoMovieAnalysisWarning";
  * arms keep the same spelling in both contracts.
  */
 export type IAutoMovieAnalysisOutcome =
-  | {
-      /** The solver ran and produced results. */
-      status: "solved";
+  | IAutoMovieAnalysisOutcome.ISolved
+  | IAutoMovieAnalysisOutcome.IUnsupported
+  | IAutoMovieAnalysisOutcome.INotRun;
 
-      /**
-       * At least one metric, keys unique; each one measured or explicitly
-       * gapped.
-       */
-      metrics: IAutoMovieAnalysisMetric[];
+/** Named shapes of `IAutoMovieAnalysisOutcome`. */
+export namespace IAutoMovieAnalysisOutcome {
+  /** The success variant of `IAutoMovieAnalysisOutcome`. */
+  export interface ISolved {
+    /** The solver ran and produced results. */
+    success: true;
 
-      /**
-       * Spatial field, possibly empty and at most the engine's
-       * `AutoMovieEngineAnalysisMaxSamples` (4096); every key must name a measured
-       * metric.
-       */
-      samples: IAutoMovieAnalysisSample[];
+    /** At least one metric, keys unique; each one measured or explicitly gapped. */
+    metrics: IAutoMovieAnalysisMetric[];
 
-      /** Non-fatal observations about the inputs. */
-      warnings: IAutoMovieAnalysisWarning[];
-    }
-  | {
-      /** This host cannot perform the analysis at all. */
-      status: "unsupported";
+    /**
+     * Spatial field, possibly empty and at most the engine's
+     * `AutoMovieEngineAnalysisMaxSamples` (4096); every key must name a
+     * measured metric.
+     */
+    samples: IAutoMovieAnalysisSample[];
 
-      /** Non-blank statement of what is missing. */
-      reason: string;
+    /** Non-fatal observations about the inputs. */
+    warnings: IAutoMovieAnalysisWarning[];
+  }
 
-      /** Non-blank statement of what would make it possible. */
-      remedy: string;
-    }
-  | {
-      /** An adapter exists but was not executed. */
-      status: "not-run";
+  /** The `type: "unsupported"` failure variant of `IAutoMovieAnalysisOutcome`. */
+  export interface IUnsupported {
+    /** This host cannot perform the analysis at all. */
+    success: false;
+    type: "unsupported";
 
-      /** Non-blank statement of why it was skipped. */
-      reason: string;
+    /** Non-blank statement of what is missing. */
+    reason: string;
 
-      /** Non-blank statement of the input that would let it run. */
-      remedy: string;
-    };
+    /** Non-blank statement of what would make it possible. */
+    remedy: string;
+  }
+
+  /** The `type: "not-run"` failure variant of `IAutoMovieAnalysisOutcome`. */
+  export interface INotRun {
+    /** An adapter exists but was not executed. */
+    success: false;
+    type: "not-run";
+
+    /** Non-blank statement of why it was skipped. */
+    reason: string;
+
+    /** Non-blank statement of the input that would let it run. */
+    remedy: string;
+  }
+}

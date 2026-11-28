@@ -1,7 +1,32 @@
-import { AutoMovieArchetypeBar, AutoMovieArchetypeBoard, AutoMovieArchetypeControl, AutoMovieArchetypeDoor, AutoMovieArchetypeElevator, AutoMovieArchetypeObstacle, AutoMovieArchetypeStreetFixture, AutoMovieArchetypeBeerTap, AutoMovieArchetypeValve, AutoMovieArchetypeBin, AutoMovieArchetypeCellFront, AutoMovieArchetypeGate, AutoMovieArchetypeHandhold, AutoMovieArchetypeHatch, AutoMovieArchetypeLadder, AutoMovieArchetypeMirror, AutoMovieArchetypeRamp, AutoMovieArchetypeSaloonDoor, AutoMovieArchetypeStairs, AutoMovieArchetypeSwitch, AutoMovieArchetypeWall, AutoMovieArchetypeWindow, AutoMovieArchetypeAppliance, AutoMovieArchetypeMachine, AutoMovieArchetypeSanitary } from "../../architecture";
-import type { AutoMovieArchetype } from "../../core";
+import { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+import { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
+import { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
+import { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
+import { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
+import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
+import { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
+import { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
+import { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
+import { AutoMovieArchetypeMirror } from "../../architecture/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
+import { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchetypeRamp";
+import { AutoMovieArchetypeSaloonDoor } from "../../architecture/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
+import { AutoMovieArchetypeSwitch } from "../../architecture/AutoMovieArchetypeSwitch";
+import { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
+import { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+
 /*
  * The capture catalog's building subjects: doors and the windows, switches and
  * controls beside them, the climbing aids, the fixtures, the obstacles and the
@@ -19,18 +44,26 @@ export function archetypeCaptureFixtures(
   return {
     doors: still({
       "door-lever-right": door,
-      "door-knob-left": AutoMovieArchetypeDoor.create({ hinge: "left", hardware: "knob" }),
+      "door-knob-left": AutoMovieArchetypeDoor.create({
+        hinge: "left",
+        hardware: "knob",
+      }),
       "door-plate-right": AutoMovieArchetypeDoor.create({ hardware: "plate" }),
-      "door-sliding-left": AutoMovieArchetypeDoor.create({ kind: "sliding", hinge: "left" }),
+      "door-sliding-left": AutoMovieArchetypeDoor.create({
+        kind: "sliding",
+        hinge: "left",
+      }),
       ...kinds(
         "window",
         AutoMovieArchetypeWindow.KINDS,
-        (kind: AutoMovieArchetypeWindow.Kind): AutoMovieArchetype => AutoMovieArchetypeWindow.create({ kind }),
+        (kind: AutoMovieArchetypeWindow.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeWindow.create({ kind }),
       ),
       ...kinds(
         "switch",
         AutoMovieArchetypeSwitch.KINDS,
-        (kind: AutoMovieArchetypeSwitch.Kind): AutoMovieArchetype => AutoMovieArchetypeSwitch.create({ kind }),
+        (kind: AutoMovieArchetypeSwitch.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeSwitch.create({ kind }),
       ),
       ...kinds(
         "control",
@@ -59,7 +92,8 @@ export function archetypeCaptureFixtures(
       ...kinds(
         "wall",
         AutoMovieArchetypeWall.KINDS,
-        (kind: AutoMovieArchetypeWall.Kind): AutoMovieArchetype => AutoMovieArchetypeWall.create({ kind }),
+        (kind: AutoMovieArchetypeWall.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeWall.create({ kind }),
       ),
     }),
     fixtures: still({
@@ -94,12 +128,14 @@ export function archetypeCaptureFixtures(
       ...kinds(
         "bin",
         AutoMovieArchetypeBin.KINDS,
-        (kind: AutoMovieArchetypeBin.Kind): AutoMovieArchetype => AutoMovieArchetypeBin.create({ kind }),
+        (kind: AutoMovieArchetypeBin.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeBin.create({ kind }),
       ),
       ...kinds(
         "gate",
         AutoMovieArchetypeGate.KINDS,
-        (kind: AutoMovieArchetypeGate.Kind): AutoMovieArchetype => AutoMovieArchetypeGate.create({ kind }),
+        (kind: AutoMovieArchetypeGate.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeGate.create({ kind }),
       ),
       ...kinds(
         "machine",
@@ -115,12 +151,15 @@ export function archetypeCaptureFixtures(
         (kind: AutoMovieArchetypeHandhold.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeHandhold.create({ kind }),
       ),
-      cellFront: AutoMovieArchetypeCellFront.create(AutoMovieArchetypeCellFront.REFERENCE),
+      cellFront: AutoMovieArchetypeCellFront.create(
+        AutoMovieArchetypeCellFront.REFERENCE,
+      ),
       saloonDoor: AutoMovieArchetypeSaloonDoor.create(),
       ...kinds(
         "mirror",
         AutoMovieArchetypeMirror.KINDS,
-        (kind: AutoMovieArchetypeMirror.Kind): AutoMovieArchetype => AutoMovieArchetypeMirror.create({ kind }),
+        (kind: AutoMovieArchetypeMirror.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeMirror.create({ kind }),
       ),
       ...kinds(
         "board",

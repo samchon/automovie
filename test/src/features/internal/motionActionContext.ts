@@ -1,17 +1,33 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSkill, IAutoMovieMotionTarget, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import {
-  HumanSkill
-} from "../../../../packages/motions/src/skill/internal/HumanSkill";
-import {
-  poseBones
-} from "../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../packages/motions/src/actions/internal/stand";
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionTarget,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { stand } from "../../../../packages/motions/src/actions/internal/stand";
+import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";
 
 /**
  * A typed synthetic action context for a unit test of one law's plan: a trained
@@ -50,9 +66,9 @@ export function motionActionContext<P extends object>(
     options.pose ?? resolveHumanPosture(body, posture);
   const bones: ReturnType<typeof poseBones> = poseBones(body, pose);
   const rest: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const foot = (
+  function foot(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanEntryState.IFoot => {
+  ): IAutoMovieMotionHumanEntryState.IFoot {
     const bone: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
     return {
       ankle: bone.worldPosition,
@@ -62,15 +78,15 @@ export function motionActionContext<P extends object>(
       acceleration: rest,
       spin: rest,
     };
-  };
-  const refuse = (what: string): never => {
+  }
+  function refuse(what: string): never {
     throw new Error(`A unit context reads no ${what}`);
-  };
+  }
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
   // A held prop rides its hand: the entry hand's displayed frame composed with
   // the prop's grip offset in that hand's frame (`carried`), as its frame; it
   // declares no motion of its own, which a held tool must not.
-  const held = (prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp => {
+  function held(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp {
     for (const side of SIDES) {
       const offset: IAutoMovieRigidTransform | undefined =
         options.carried?.[side];
@@ -80,9 +96,15 @@ export function motionActionContext<P extends object>(
       const frame: IAutoMovieRigidTransform = {
         position: AutoMovieEngineVector3.add(
           hand.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, offset.position),
+          AutoMovieEngineQuaternion.rotateVector(
+            hand.worldRotation,
+            offset.position,
+          ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(hand.worldRotation, offset.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          hand.worldRotation,
+          offset.rotation,
+        ),
       };
       return { ...prop, frame };
     }
@@ -96,7 +118,10 @@ export function motionActionContext<P extends object>(
         frame: {
           position: AutoMovieEngineVector3.add(
             bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, worn.offset.position),
+            AutoMovieEngineQuaternion.rotateVector(
+              bone.worldRotation,
+              worn.offset.position,
+            ),
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
             bone.worldRotation,
@@ -106,19 +131,23 @@ export function motionActionContext<P extends object>(
       };
     }
     return prop;
-  };
-  const props = (name: string): IAutoMovieMotionHumanProp =>
-    held(
+  }
+  function props(name: string): IAutoMovieMotionHumanProp {
+    return held(
       options.props?.find(
         (prop: IAutoMovieMotionHumanProp): boolean => prop.subject === name,
       ) ?? refuse(`prop ${name}`),
     );
-  const performer = (name: string): IAutoMovieMotionHumanPerformerReader => {
+  }
+  function performer(name: string): IAutoMovieMotionHumanPerformerReader {
     const other: IPartner =
       options.partners?.find((p: IPartner): boolean => p.subject === name) ??
       refuse(`performer ${name}`);
-    const at = (seconds: number): IAutoMovieMotionHumanPosture =>
-      other.plan.posture(Math.min(other.plan.duration, Math.max(0, seconds)));
+    function at(seconds: number): IAutoMovieMotionHumanPosture {
+      return other.plan.posture(
+        Math.min(other.plan.duration, Math.max(0, seconds)),
+      );
+    }
     return {
       body: other.body,
       bones: (seconds: number) =>
@@ -129,7 +158,7 @@ export function motionActionContext<P extends object>(
       }),
       posture: at,
     };
-  };
+  }
   return {
     subject,
     body,
@@ -191,7 +220,10 @@ export function motionActionContext<P extends object>(
           frame.position,
           AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.point),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.normal),
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          local.normal,
+        ),
       };
     },
     action: (anchor: string): IAutoMovieMotionHumanPlacedAction =>

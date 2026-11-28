@@ -6,10 +6,10 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
 import { markMotionCaptureCase } from "../capture/internal/markMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
+import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
 
 /*
  * The draw page's subjects for the motion capture harness: one subject, named
@@ -34,7 +34,9 @@ import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
  * Returns: The case's subject under its name.
  * When the page was given no case data.
  */
-export const subjects: AutoMovieRenderDrawSubjects<IMotionCaptureProps | null> = (
+export const subjects: AutoMovieRenderDrawSubjects<
+  IMotionCaptureProps | null
+> = (
   props: IMotionCaptureProps | null,
 ): Readonly<Record<string, IAutoMovieRenderDrawSubject>> => {
   if (props === null)
@@ -194,8 +196,9 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
   camera.lookAt(centre);
 
   // Instants keyed to the microsecond: a planner moves a second that lies on its frame grid to that frame's own second, which differs from the case's only by float error.
-  const key: (seconds: number) => number = (seconds: number): number =>
-    Math.round(seconds * MICRO);
+  function key(seconds: number): number {
+    return Math.round(seconds * MICRO);
+  }
   const index: Map<number, number> = new Map(
     data.seconds.map((seconds: number, at: number): [number, number] => [
       key(seconds),

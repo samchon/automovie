@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type LongImplementDraw } from "./internal/LongImplementDraw";
 import { createBroom as createBroomImplementation } from "./internal/createBroom";
 
@@ -7,18 +7,24 @@ export namespace AutoMovieArchetypeBroom {
   /**
    * Broom with a low brushing head and a two-hand shaft.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres or
-   *   kilograms.
+   * @param params The optional scene ID and any fixed free dimension in metres
+   *   or kilograms.
    * @param seed The seed for the recorded recipe. Without a seed, the draw uses
    *   the original defaults.
    * @returns The model with its named contact frames in model space.
-   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
-   *   outside its admitted recipe.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter
+   *   lies outside its admitted recipe.
    */
-  export function create(params?: Pick<
-    LongImplementDraw.IParams,
-    "id" | "length" | "shaftDiameter" | "mass"
-  >, seed?: number): AutoMovieArchetype<AutoMovieArchetypeBroom.Affordance, AutoMovieArchetypeBroom.Dimension> {
+  export function create(
+    params?: Pick<
+      LongImplementDraw.IParams,
+      "id" | "length" | "shaftDiameter" | "mass"
+    >,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBroom.Affordance,
+    AutoMovieArchetypeBroom.Dimension
+  > {
     return createBroomImplementation(params, seed);
   }
 
@@ -32,4 +38,5 @@ export namespace AutoMovieArchetypeBroom {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "length" | "mass" | "shaftDiameter";}
+  export type Dimension = "length" | "mass" | "shaftDiameter";
+}

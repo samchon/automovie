@@ -1,7 +1,7 @@
 import {
   IAutoMovieSpaceShell,
   IAutoMovieVector3,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -9,7 +9,7 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { builtSpaceShellVolume } from "./builtSpaceShellVolume";
 
 /*
- * Check shell indices, finite facet areas, paired edges and positive signed
+ * Check shell indices, facet areas that are positive without overflow, paired edges and positive signed
  * volume.
  *
  * Indices must resolve, computed facet areas must be finite/non-negligible, and
@@ -20,11 +20,10 @@ import { builtSpaceShellVolume } from "./builtSpaceShellVolume";
  * self-intersections. Containment's absolute solid-angle test is a separate
  * numerical policy.
  *
- * Vertices must be finite, with at least four vertices and four whole
+ * Vertices must be with at least four vertices and four whole
  * triangles. Vertex-component/count findings do not stop checking; bad triangle
  * count/index, unusable facet area or unmatched edge does. Findings can
- * therefore include a vertex-count finding plus one later structural finding
- * and non-finite component findings.
+ * therefore include a vertex-count finding plus one later structural finding.
  * Parameter shell: Shell to check.
  * Parameter path: Violation path of the shell, such as `$input.spaces[0].shell`.
  * Parameter collector: Sink that receives the violations.
@@ -32,7 +31,7 @@ import { builtSpaceShellVolume } from "./builtSpaceShellVolume";
 export function validateBuiltSpaceShell(
   shell: IAutoMovieSpaceShell,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   if (shell.vertices.length < 4)
     collector.push(
@@ -73,14 +72,17 @@ export function validateBuiltSpaceShell(
     const b: IAutoMovieVector3 = shell.vertices[corners[1]!]!;
     const c: IAutoMovieVector3 = shell.vertices[corners[2]!]!;
     const area: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(b, a), AutoMovieEngineVector3.subtract(c, a)),
+      AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(b, a),
+        AutoMovieEngineVector3.subtract(c, a),
+      ),
     );
     // Cross products of finite vertices can overflow binary64.
     if (area <= FACET_AREA_EPSILON || overflowsBinary64(area)) {
       collector.push(
         "range",
         `${path}.triangles[${face}]`,
-        `shell triangle ${face / 3} needs finite non-negligible area`,
+        `shell triangle ${face / 3} needs non-negligible area that does not overflow binary64`,
         corners,
       );
       return;
@@ -105,7 +107,7 @@ export function validateBuiltSpaceShell(
     collector.push(
       "range",
       `${path}.triangles`,
-      "shell needs finite positive signed volume: wind its facets counter-clockwise seen from outside the solid",
+      "shell needs positive signed volume that does not overflow binary64: wind its facets counter-clockwise seen from outside the solid",
       volume,
     );
 }

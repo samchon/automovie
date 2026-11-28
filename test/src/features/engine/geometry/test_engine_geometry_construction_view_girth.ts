@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionKnot,
@@ -73,8 +72,8 @@ export function test_engine_geometry_construction_view_girth(): void {
   );
   const bound: number = ConstructionChecks.polarSpline(a, b, part.order);
   const tolerance: number = 2 * Math.PI * bound + 4e-6 * perimeter;
-  const ring = (s: number, n: number): P2[] =>
-    Array.from(
+  function ring(s: number, n: number): P2[] {
+    return Array.from(
       { length: n },
       (_: unknown, k: number): P2 =>
         ConstructionChecks.chart(
@@ -83,13 +82,15 @@ export function test_engine_geometry_construction_view_girth(): void {
           surface.jet(s, (2 * Math.PI * k) / n).p,
         ),
     );
-  const hull = (points: P2[]): number => {
+  }
+  function hull(points: P2[]): number {
     const sorted: P2[] = [...points].sort(
       (u: P2, v: P2): number => u[0] - v[0] || u[1] - v[1],
     );
-    const turn = (o: P2, p: P2, q: P2): number =>
-      (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
-    const chain = (list: P2[]): P2[] => {
+    function turn(o: P2, p: P2, q: P2): number {
+      return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+    }
+    function chain(list: P2[]): P2[] {
       const out: P2[] = [];
       for (const q of list) {
         while (out.length >= 2 && turn(out.at(-2)!, out.at(-1)!, q) <= 0)
@@ -97,7 +98,7 @@ export function test_engine_geometry_construction_view_girth(): void {
         out.push(q);
       }
       return out.slice(0, -1);
-    };
+    }
     const loop: P2[] = [...chain(sorted), ...chain([...sorted].reverse())];
     return loop.reduce(
       (sum: number, p: P2, i: number): number =>
@@ -108,7 +109,7 @@ export function test_engine_geometry_construction_view_girth(): void {
         ),
       0,
     );
-  };
+  }
 
   // 1.
   TestValidator.equals("diagnostics", real.diagnostics, []);

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -114,7 +118,7 @@ export namespace HumanUnseatDrag {
     } = props;
     const legLength: number =
       context.body.measure.thigh + context.body.measure.shank;
-    const dragged = (film: number): IAutoMovieMotionHumanPosture => {
+    function dragged(film: number): IAutoMovieMotionHumanPosture {
       const foot: IAutoMovieVector3 = HumanMountedFrame.contact(
         support,
         props.stirrup,
@@ -130,7 +134,10 @@ export namespace HumanUnseatDrag {
         z: ahead.z,
       });
       const root: IAutoMovieVector3 = {
-        ...AutoMovieEngineVector3.subtract(foot, AutoMovieEngineVector3.scale(level, legLength)),
+        ...AutoMovieEngineVector3.subtract(
+          foot,
+          AutoMovieEngineVector3.scale(level, legLength),
+        ),
         y: floor,
       };
       const yaw: number = (Math.atan2(level.x, level.z) * 180) / Math.PI;
@@ -148,12 +155,16 @@ export namespace HumanUnseatDrag {
         limbs: {
           [`${side}Leg`]: {
             point: foot,
-            bend: AutoMovieEngineVector3.add(foot, { x: 0, y: legLength, z: 0 }),
+            bend: AutoMovieEngineVector3.add(foot, {
+              x: 0,
+              y: legLength,
+              z: 0,
+            }),
             planted: true,
           },
         },
       };
-    };
+    }
     const freed: number | undefined =
       props.free === undefined ? undefined : release + props.free;
     const slide: HumanUnseatFlight.IFlight | undefined =
@@ -216,7 +227,9 @@ export namespace HumanUnseatDrag {
           : mixHumanPosture(
               seatedAt(release),
               shown,
-              AutoMovieEngineMotionSampling.minimumJerkShare((t - release) / HumanUnseatPose.DRAW),
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - release) / HumanUnseatPose.DRAW,
+              ),
             );
       },
     };

@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  walkLegCapsules
-} from "../../../../../packages/motions/src/actions/internal/walkLegCapsules";
 import { TestValidator } from "@nestia/e2e";
 
+import { walkLegCapsules } from "../../../../../packages/motions/src/actions/internal/walkLegCapsules";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a segment-to-segment distance, metres. */
@@ -27,11 +25,13 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations The known coordinate offsets and shared points yield distances of 0.3, 0, 0.2, 1, and 0.4 metres by inspection of those configurations.
  */
 export function test_motions_actions_walk_leg_capsules_prepare_apart(): void {
-  const p = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
+  function p(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
   const apart: (from: IAutoMovieVector3, to: IAutoMovieVector3) => number =
     walkLegCapsules.prepareApart(p(-1, 0, 0), p(1, 0, 0));
   TestValidator.predicate(

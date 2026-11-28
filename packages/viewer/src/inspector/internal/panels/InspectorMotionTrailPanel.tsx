@@ -5,10 +5,7 @@ import type {
 import type { JSX } from "react";
 
 /* Read the selected trail at the exact second of the painted picture. */
-export function InspectorMotionTrailPanel(props: {
-  readonly trails: readonly IAutoMovieInspectionTrail[];
-  readonly seconds: number;
-}): JSX.Element | null {
+export function InspectorMotionTrailPanel(props: IInspectorMotionTrailPanelProps): JSX.Element | null {
   const rows: JSX.Element[] = [];
   for (const trail of props.trails) {
     const at: number = trail.times.indexOf(props.seconds);
@@ -64,12 +61,15 @@ export function InspectorMotionTrailPanel(props: {
         )}
         <div>
           Delivery projection {projection.status}
-          {"ndc" in projection ? ` · NDC ${vector(projection.ndc)}` : ""}
+          {projection.status === "in-frame" ||
+          projection.status === "outside" ||
+          projection.status === "depth-clipped"
+            ? ` · NDC ${vector(projection.ndc)}` : ""}
         </div>
         <div>
           {support === undefined
             ? "No support binding supplied"
-            : support.status === "unavailable"
+            : !support.success
               ? "Selected support unavailable"
               : `Support ${support.path || "scene root"} · local ${vector(support.local)} m · gap ${number(support.gap)} m · slip ${number(support.slip)} m`}
         </div>
@@ -96,4 +96,9 @@ function number(value: number): string {
 
 function vector(value: IAutoMovieVector3): string {
   return `(${number(value.x)}, ${number(value.y)}, ${number(value.z)})`;
+}
+
+interface IInspectorMotionTrailPanelProps {
+  readonly trails: readonly IAutoMovieInspectionTrail[];
+  readonly seconds: number;
 }

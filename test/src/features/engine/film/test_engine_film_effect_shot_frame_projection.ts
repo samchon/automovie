@@ -13,27 +13,24 @@ import { filmEffectWorld } from "../../internal/filmEffectWorld";
 import { nclose } from "../../internal/nclose";
 import { shotContractFixture } from "../../internal/shotContractFixture";
 
-const segment: (
+function segment(
   shot: string,
   sourceInFrame: number,
   sourceOutFrame: number,
   startFrame: number,
-) => IAutoMovieFilmTimelineSegment = (
-  shot: string,
-  sourceInFrame: number,
-  sourceOutFrame: number,
-  startFrame: number,
-): IAutoMovieFilmTimelineSegment => ({
-  shot,
-  sourceInFrame,
-  sourceOutFrame,
-  startFrame,
-  endFrame: startFrame + sourceOutFrame - sourceInFrame,
-  headHandleFrames: 0,
-  tailHandleFrames: 0,
-  transitionIn: { kind: "cut" },
-  transitionOut: { kind: "cut" },
-});
+): IAutoMovieFilmTimelineSegment {
+  return {
+    shot,
+    sourceInFrame,
+    sourceOutFrame,
+    startFrame,
+    endFrame: startFrame + sourceOutFrame - sourceInFrame,
+    headHandleFrames: 0,
+    tailHandleFrames: 0,
+    transitionIn: { kind: "cut" },
+    transitionOut: { kind: "cut" },
+  };
+}
 
 /**
  * Shot intervals and review seconds map through rational film frame boundaries.
@@ -61,22 +58,19 @@ export function test_engine_film_effect_shot_frame_projection(): void {
       segment("ghost", 0, 10, 92),
     ],
   };
-  const effect: (
-    id: string,
-    start: number,
-    end: number,
-    zone?: string,
-  ) => { id: string; zone: string; start: number; end: number } = (
+  function effect(
     id: string,
     start: number,
     end: number,
     zone: string = "yard",
-  ): { id: string; zone: string; start: number; end: number } => ({
-    id,
-    zone,
-    start,
-    end,
-  });
+  ): { id: string; zone: string; start: number; end: number } {
+    return {
+      id,
+      zone,
+      start,
+      end,
+    };
+  }
   TestValidator.equals(
     "every occurrence is trimmed to its segment",
     AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
@@ -141,7 +135,6 @@ export function test_engine_film_effect_shot_frame_projection(): void {
   TestValidator.equals(
     "an invalid or unrepresentable interval and a contradictory clock are refused",
     [
-      effect("nan", Number.NaN, 1),
       effect("negative", -0.5, 1),
       effect("empty", 0.5, 0.5),
       effect("infinite", 0, Number.POSITIVE_INFINITY),
@@ -172,18 +165,20 @@ export function test_engine_film_effect_shot_frame_projection(): void {
           }),
         ),
       ),
-    Array.from({ length: 6 }, (): string => "film-effect-input-invalid"),
+    Array.from({ length: 5 }, (): string => "film-effect-input-invalid"),
   );
 
-  const frame: (
-    shot: string,
-    time: number,
-    timeline?: IAutoMovieFilmEffectClock,
-  ) => number | null = (
+  function frame(
     shot: string,
     time: number,
     timeline: IAutoMovieFilmEffectClock = clock,
-  ): number | null => AutoMovieEngineEffect.productionFilmFrameForShotTime({ timeline, shot, time });
+  ): number | null {
+    return AutoMovieEngineEffect.productionFilmFrameForShotTime({
+      timeline,
+      shot,
+      time,
+    });
+  }
   TestValidator.equals(
     "a second realized exactly once maps to its film frame",
     [
@@ -204,12 +199,11 @@ export function test_engine_film_effect_shot_frame_projection(): void {
       frame("s1", 1.5),
       frame("s2", 0.1),
       frame("unknown", 0.5),
-      frame("s1", Number.NaN),
       frame("s1", -1),
       frame("s1", Number.POSITIVE_INFINITY),
       frame("s1", 1e300),
     ],
-    [null, null, null, null, null, null, null],
+    [null, null, null, null, null, null],
   );
   TestValidator.equals(
     "a contradictory clock is refused before any second is mapped",
@@ -222,20 +216,22 @@ export function test_engine_film_effect_shot_frame_projection(): void {
     "film-effect-input-invalid",
   );
 
-  const flash: IAutoMovieCompiledEffect = AutoMovieEngineEffect.materializeCompiledEffects({
-    world: filmEffectWorld(),
-    contract: shotContractFixture("w"),
-    fixedStepSeconds: 0.1,
-    cues: [
-      {
-        id: "flash",
-        zone: "yard",
-        start: 0.04,
-        end: 0.12,
-        intensity: { from: 1, to: 1 },
-      },
-    ],
-  })[0]!;
+  const flash: IAutoMovieCompiledEffect =
+    AutoMovieEngineEffect.materializeCompiledEffects({
+      type: "shot",
+      world: filmEffectWorld(),
+      contract: shotContractFixture("w"),
+      fixedStepSeconds: 0.1,
+      cues: [
+        {
+          id: "flash",
+          zone: "yard",
+          start: 0.04,
+          end: 0.12,
+          intensity: { from: 1, to: 1 },
+        },
+      ],
+    })[0]!;
   TestValidator.equals(
     "a source trim places the two owned off-grid frames at the edit start",
     AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({

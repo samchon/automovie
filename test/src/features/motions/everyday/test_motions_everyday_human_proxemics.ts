@@ -1,11 +1,7 @@
-import {
-  HumanProxemics
-} from "../../../../../packages/motions/src/everyday/internal/HumanProxemics";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanProxemics } from "../../../../../packages/motions/src/everyday/internal/HumanProxemics";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -52,8 +48,9 @@ export function test_motions_everyday_human_proxemics(): void {
   const span: number = Math.sqrt(
     a * a + b * b + 2 * a * b * Math.cos((35 * Math.PI) / 180),
   );
-  const at: (height: number) => number = (height: number): number =>
-    Math.sqrt(span * span - (1.45 - height) ** 2) - 0.12;
+  function at(height: number): number {
+    return Math.sqrt(span * span - (1.45 - height) ** 2) - 0.12;
+  }
   TestValidator.predicate(
     "the reach",
     nclose(HumanProxemics.reach(measure, 1.45), span - 0.12, ROUNDING),

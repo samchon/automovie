@@ -1,11 +1,10 @@
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CART_MODELS } from "../constants/CART_MODELS";
 import { CartFit } from "./CartFit";
-import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 
 /*
  * Assemble a land carrier from the historical catalogue.
@@ -27,25 +26,26 @@ export function CartConstruction(
   seed: number | undefined,
   build: CartConstruction.Build,
   fit?: typeof CartFit.harness,
-): AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeCart.Affordance,
+  AutoMovieArchetypeCart.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>(
       "cart",
-      AutoMovieArchetypeCart.UNITS,
+      CartRecipe.UNITS,
       seed,
       params,
     );
   // One read model of the kind, among those made for the horse when its height is fixed, then its castors or its shafts, their figures recorded first; the kind's bands and the model's own ranges draw what they leave.
-  const model: {
-    name: AutoMovieArchetypeCart.Model | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeCart.Model>(
-    "model",
-    params.model,
-    params.model === undefined
-      ? CartFit.models(CART_MODELS.figures[kind], { ...params, kind })
-      : CART_MODELS.figures[kind],
-  );
+  const model: ICartConstructionModel =
+    draw.model<AutoMovieArchetypeCart.Model>(
+      "model",
+      params.model,
+      params.model === undefined
+        ? CartFit.models(CART_MODELS.figures[kind], { ...params, kind })
+        : CART_MODELS.figures[kind],
+    );
   draw.model<AutoMovieArchetypeCart.Castor>(
     "castor",
     params.castor,
@@ -58,24 +58,26 @@ export function CartConstruction(
   );
   draw.dimensions(
     {
-      ...AutoMovieArchetypeCart.BANDS[kind],
+      ...CartRecipe.BANDS[kind],
       ...(model.name === undefined ? {} : CART_MODELS.ranges[model.name]),
     },
-    AutoMovieArchetypeCart.BANDS,
+    CartRecipe.BANDS,
   );
   fit?.(draw);
-  const d: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = { ...draw.values };
+  const d: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {
+    ...draw.values,
+  };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
     id: params.id,
-    name: AutoMovieArchetypeCart.NAMES[kind],
+    name: CartRecipe.NAMES[kind],
     draw,
   });
   build(builder, d);
-  return builder.build(d.mass!, AutoMovieArchetypeCart.RESTS[kind]);
+  return builder.build(d.mass!, CartRecipe.RESTS[kind]);
 }
 
 /*
@@ -90,6 +92,13 @@ export namespace CartConstruction {
       AutoMovieArchetypeCart.Affordance,
       AutoMovieArchetypeCart.Dimension
     >,
-    dimensions: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
+    dimensions: Readonly<
+      Partial<Record<AutoMovieArchetypeCart.Dimension, number>>
+    >,
   ) => void;
+}
+
+interface ICartConstructionModel {
+  name: AutoMovieArchetypeCart.Model | undefined;
+  figures: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>;
 }

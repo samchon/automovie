@@ -1,16 +1,20 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMomentum,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieResolvedBone,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMomentum, IAutoMovieIntegrateAirborneRotation, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
-
 import { indexSkeletonTopology } from "../../../kinematics/internal/indexSkeletonTopology";
-
 import { resolveBoneRates } from "../../../kinematics/internal/resolveBoneRates";
-
-import { resolveMomentumRates } from "../../../kinematics/internal/resolveMomentumRates";
 import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
-import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
-import { AirborneShapeInertia } from "./AirborneShapeInertia";
-import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
 import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
+import { AirborneShapeInertia } from "./AirborneShapeInertia";
+import { AirborneShapeReduction } from "./AirborneShapeReduction";
+import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
 
 /*
  * Construct a genuinely fixed root-frame shape from copied rig/bone values.
@@ -26,16 +30,14 @@ import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngin
  * the same fixed values without restarting that observation.
  */
 export function AirborneConstantShapeHistory(
-  model:
-    | IAutoMovieResolveCenterOfMass.IModel
-    | AutoMovieEngineKinematics.IPreparedMassModel,
+  model: AirborneShapeReduction.MassInput,
   skeleton: IAutoMovieSkeleton,
   source: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  span?: { from: number; to: number },
+  span?: IAirborneConstantShapeHistorySpan,
   observation?: AirborneShapeStatistics.IObserver,
 ): AutoMovieEngineMotionAirborneRotation.ICachedHistory | undefined {
-  if (span !== undefined && !(span.to > span.from))
-    throw new Error("A constant airborne shape needs a finite increasing span");
+  if (span !== undefined && span.to <= span.from)
+    throw new Error("A constant airborne shape needs an increasing span");
   const statistics: AirborneShapeStatistics.IStatistics | undefined =
     AirborneShapeStatistics.borrow(observation);
   const rig: IAutoMovieSkeleton = structuredClone(skeleton);
@@ -43,40 +45,29 @@ export function AirborneConstantShapeHistory(
   for (const [name, bone] of source) bones.set(name, structuredClone(bone));
   const local: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
   for (const bone of bones.keys()) local.set(bone, { x: 0, y: 0, z: 0 });
-  const rates: ReturnType<typeof resolveBoneRates> =
-    resolveBoneRates(indexSkeletonTopology(rig), bones, local, {
+  const rates: ReturnType<typeof resolveBoneRates> = resolveBoneRates(
+    indexSkeletonTopology(rig),
+    bones,
+    local,
+    {
       position: { x: 0, y: 0, z: 0 },
       linear: { x: 0, y: 0, z: 0 },
       angular: { x: 0, y: 0, z: 0 },
-    });
+    },
+  );
   if (rates === undefined) return undefined;
 
   // A map that lacks a mass-bearing bone proves no fixed shape: the rates
   // skip an absent subtree without refusing it, so completeness is read
   // here, before the mass model would throw for the bone it cannot pose.
-  if ("segments" in model) {
-    for (const segment of model.segments)
-      if (!rates.has(segment.bone)) return undefined;
-  } else
-    for (const bone of AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(model))
-      if (!rates.has(bone)) return undefined;
-  const posed: AutoMovieEngineKinematics.IPosedBody =
-    "segments" in model
-      ? AutoMovieEngineKinematics.resolveAutoMovieMomentumPose(model, bones)
-      : AutoMovieEngineKinematics.prepareAutoMovieMassModelPose(model, bones);
+  const reduction: AirborneShapeReduction.IReduction =
+    AirborneShapeReduction(model);
+  for (const bone of reduction.bones()) if (!rates.has(bone)) return undefined;
+  const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(bones);
   if (statistics !== undefined) statistics.uniqueNumericNodes++;
-  const matrix: number[][] =
-    "segments" in model
-      ? AutoMovieEnginePhysicalInertiaTensor.compute(posed.parts, posed.centre)
-      : AutoMovieEngineKinematics.prepareAutoMovieMassModelInertia(model, posed);
-  let scale: number = Number.NEGATIVE_INFINITY;
-  for (const row of matrix)
-    for (const value of row) scale = Math.max(scale, Math.abs(value));
-  if (!(scale > 0)) throw new Error("Invalid aggregate inertia tensor");
-  const momentum: IAutoMovieBodyMomentum =
-    "segments" in model
-      ? resolveMomentumRates(model, posed, bones, rates)
-      : AutoMovieEngineKinematics.prepareAutoMovieMassModelRates(model, posed, bones, rates);
+  const matrix: number[][] = reduction.tensor(posed);
+  reduction.admit(matrix);
+  const momentum: IAutoMovieBodyMomentum = reduction.rates(posed, bones, rates);
   if (
     !(
       momentum.angular.x === 0 &&
@@ -103,7 +94,7 @@ export namespace AirborneConstantShapeHistory {
     /*
      * Covered physical seconds, absent for a constant defined for all time.
      */
-    span?: { from: number; to: number };
+    span?: IConstantSpan;
     /*
      * Clear permanently ends the closed-form capability of this epoch.
      */
@@ -152,12 +143,18 @@ export namespace AirborneConstantShapeHistory {
     if (
       state === undefined ||
       !state.active ||
-      !(to > from) ||
+      to <= from ||
       (state.span !== undefined &&
         (from < state.span.from || to > state.span.to))
     )
       return undefined;
     return state.factor ?? undefined;
+  }
+
+  /** The `span` of `IConstant`. */
+  export interface IConstantSpan {
+    from: number;
+    to: number;
   }
 }
 
@@ -167,7 +164,7 @@ export namespace AirborneConstantShapeHistory {
  */
 function numericHistory(
   matrix: number[][],
-  span: { from: number; to: number } | undefined,
+  span: INumericHistorySpan | undefined,
   statistics: AirborneShapeStatistics.IStatistics | undefined,
 ): AutoMovieEngineMotionAirborneRotation.ICachedHistory {
   if (statistics !== undefined) statistics.factorizations++;
@@ -199,4 +196,14 @@ function numericHistory(
       state.statistics = undefined;
     },
   });
+}
+
+interface IAirborneConstantShapeHistorySpan {
+  from: number;
+  to: number;
+}
+
+interface INumericHistorySpan {
+  from: number;
+  to: number;
 }

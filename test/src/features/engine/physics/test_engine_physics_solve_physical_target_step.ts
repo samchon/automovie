@@ -22,12 +22,8 @@ const STEP: number = 1e-5;
  * @evidence contracts/development/testing.md#independent-expectations Symmetry splits equal free corrections. A bound redirects the full correction onto the remaining free column, while all-fixed input has no search direction.
  */
 export function test_engine_physics_solve_physical_target_step(): void {
-  const solve: (error: number, minimum: number, maximum: number) => number[] = (
-    error: number,
-    minimum: number,
-    maximum: number,
-  ): number[] =>
-    AutoMovieEnginePhysics.solvePhysicalTargetStep({
+  function solve(error: number, minimum: number, maximum: number): number[] {
+    return AutoMovieEnginePhysics.solvePhysicalTargetStep({
       columns: [[1], [1]],
       errors: [error],
       coordinates: [
@@ -36,6 +32,7 @@ export function test_engine_physics_solve_physical_target_step(): void {
       ],
       damping: 0.001,
     });
+  }
   const free: number[] = solve(1, -2, 2);
   const lower: number[] = solve(1, 0, 2);
   const upper: number[] = solve(-1, -2, 0);

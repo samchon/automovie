@@ -37,9 +37,9 @@ import { validateProductionFilmEffectIdentity } from "./validateProductionFilmEf
  * interval, overlapping on one zone are `film-effect-owner-conflict`, naming
  * both cues and the shared frames.
  */
-export const materializeProductionFilmEffects = (
+export function materializeProductionFilmEffects(
   props: IAutoMovieMaterializeProductionFilmEffects.IProps,
-): IAutoMovieCompiledFilmEffect[] => {
+): IAutoMovieCompiledFilmEffect[] {
   validateProductionFilmEffectIdentity(props.identity);
   const frameRate: IAutoMovieProductionFrameRate =
     productionFilmEffectFrameRate(props.frameRate, "film-effect-input-invalid");
@@ -102,6 +102,7 @@ export const materializeProductionFilmEffects = (
   }
   const streams: Map<string, IAutoMovieCompiledEffect> = new Map(
     materializeCompiledEffects({
+      type: "film",
       world: props.world,
       fixedStepSeconds: frameRate.denominator / frameRate.numerator,
       seedOwner: {
@@ -145,16 +146,14 @@ export const materializeProductionFilmEffects = (
     };
     return {
       ...core,
-      digest: renderDigest(
-        AutoMovieEngineCanonicalJson.canonicalize(core),
-      ),
+      digest: renderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
     };
   });
-};
+}
 
 type FilmEffectCue = IAutoMovieFilmTimeline["tracks"]["effects"][number];
 
-const validateCue = (cue: FilmEffectCue): void => {
+function validateCue(cue: FilmEffectCue): void {
   if (
     cue.recipe !== "world-zone" ||
     cue.startFrame < 0 ||
@@ -168,14 +167,14 @@ const validateCue = (cue: FilmEffectCue): void => {
       "film-effect-input-invalid",
       `Film effect cue "${cue.id}" has an invalid recipe, frame interval, or intensity.`,
     );
-};
+}
 
 /*
  * Validate every shot interval and group them by zone in input order.
  */
-const groupShotIntervals = (
+function groupShotIntervals(
   intervals: readonly IAutoMovieShotEffectFilmInterval[],
-): Map<string, IAutoMovieShotEffectFilmInterval[]> => {
+): Map<string, IAutoMovieShotEffectFilmInterval[]> {
   const output: Map<string, IAutoMovieShotEffectFilmInterval[]> = new Map();
   for (const interval of intervals) {
     if (interval.startFrame < 0 || interval.endFrame <= interval.startFrame)
@@ -190,13 +189,13 @@ const groupShotIntervals = (
     else group.push(interval);
   }
   return output;
-};
+}
 
-const uniqueMap = <T>(
+function uniqueMap<T>(
   values: readonly T[],
   kind: string,
   key: (value: T) => string,
-): Map<string, T> => {
+): Map<string, T> {
   const output: Map<string, T> = new Map();
   for (const value of values) {
     const id: string = key(value);
@@ -208,4 +207,4 @@ const uniqueMap = <T>(
     output.set(id, value);
   }
   return output;
-};
+}

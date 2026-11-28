@@ -76,37 +76,46 @@ export function walkFootStance(
   const heelStart: number = Math.max(begun, toeOff - heelSpan);
   const pushSpan: number = toeOff - rise;
   const level: IAutoMovieQuaternion = HumanFoot.rotation(heading, 0);
-  const pivotAbout = (
+  function pivotAbout(
     about: WalkFootPivot,
-  ): ReturnType<typeof HumanFoot.preparePivot> =>
-    HumanFoot.preparePivot(
+  ): ReturnType<typeof HumanFoot.preparePivot> {
+    return HumanFoot.preparePivot(
       body,
       side,
       about,
       HumanFoot.point(body, side, about, flat),
       heading,
     );
+  }
   const pivots: Record<
     WalkFootPivot,
     ReturnType<typeof HumanFoot.preparePivot>
   > = { heel: pivotAbout("heel"), mtp: pivotAbout("mtp") };
-  const flatFoot = (): IAutoMovieMotionHumanWalkFoot.IFoot => ({
-    placement: { ankle: flat.ankle, rotation: { ...level } },
-    toes: 0,
-  });
-  if (backward && !(raised > 0))
+  function flatFoot(): IAutoMovieMotionHumanWalkFoot.IFoot {
+    return {
+      placement: { ankle: flat.ankle, rotation: { ...level } },
+      toes: 0,
+    };
+  }
+  if (backward && raised <= 0)
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
       // The forward rockers in reverse: down from the ball after the strike,
       // up about the heel before the toe-off.
       if (struck && t < settled) {
         const degrees: number =
-          push * (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - strike) / settle));
+          push *
+          (1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - strike) / settle,
+            ));
         return { placement: pivots.mtp(degrees), toes: -degrees };
       }
       if (leaves && t > heelStart) {
         const degrees: number =
           walkFootStance.STRIKE *
-          AutoMovieEngineMotionSampling.minimumJerkShare((t - heelStart) / (toeOff - heelStart));
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - heelStart) / (toeOff - heelStart),
+          );
         return { placement: pivots.heel(degrees), toes: 0 };
       }
       return flatFoot();
@@ -123,11 +132,20 @@ export function walkFootStance(
       // and the forefoot rocker's pitch where it is steeper.
       const held: number =
         raised *
-        (struck ? 1 : AutoMovieEngineMotionSampling.minimumJerkShare(t / walkFootStance.RISE)) *
+        (struck
+          ? 1
+          : AutoMovieEngineMotionSampling.minimumJerkShare(
+              t / walkFootStance.RISE,
+            )) *
         (leaves ? 1 : 0);
       const degrees: number = Math.min(
         -held,
-        t > rise ? push * AutoMovieEngineMotionSampling.minimumJerkShare((t - rise) / pushSpan) : 0,
+        t > rise
+          ? push *
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - rise) / pushSpan,
+              )
+          : 0,
       );
       return { placement: pivots.mtp(degrees), toes: -degrees };
     };
@@ -135,14 +153,19 @@ export function walkFootStance(
     if (struck && t < heelEnd) {
       const degrees: number =
         walkFootStance.STRIKE *
-        (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - strike) / heelSpan));
+        (1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - strike) / heelSpan,
+          ));
       return { placement: pivots.heel(degrees), toes: 0 };
     }
     if (leaves && t > rise) {
       const u: number = (t - rise) / pushSpan;
       const degrees: number =
         push *
-        (AutoMovieEngineMotionSampling.minimumJerkShare(u) - walkFootStance.LEAVE * AutoMovieEngineMotionSampling.carriedRate(1, 1 - u));
+        (AutoMovieEngineMotionSampling.minimumJerkShare(u) -
+          walkFootStance.LEAVE *
+            AutoMovieEngineMotionSampling.carriedRate(1, 1 - u));
       return { placement: pivots.mtp(degrees), toes: -degrees };
     }
     return flatFoot();

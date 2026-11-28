@@ -35,10 +35,8 @@ export function certifyHumanArmTracks(
       ),
   );
   if (
-    !(
-      HumanArmTrajectoryModel.evaluate(context, coordinates).worst.value <=
-      HumanArmTrajectoryModel.TOLERANCE
-    )
+    HumanArmTrajectoryModel.evaluate(context, coordinates).worst.value >
+    HumanArmTrajectoryModel.TOLERANCE
   )
     return undefined;
   const rates: Knots.IRates = Knots.bounded(context, coordinates);

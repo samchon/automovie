@@ -75,16 +75,13 @@ export namespace prepareHumanAdaptiveKnots {
     const refine: number = props.refine ?? 1;
     const deviations: number = props.deviations ?? 1;
     const limit: number = props.maxKnots ?? Infinity;
-    const within = (
-      error: number,
-      reference: number,
-      width: number,
-    ): boolean =>
-      props.tolerance.kind === "absolute"
+    function within(error: number, reference: number, width: number): boolean {
+      return props.tolerance.kind === "absolute"
         ? error < props.tolerance.absolute * width
         : error <
-          props.tolerance.relative *
-            (Math.abs(reference) + props.tolerance.scale * width);
+            props.tolerance.relative *
+              (Math.abs(reference) + props.tolerance.scale * width);
+    }
 
     // Keep the exact endpoints and skip indistinguishable interior seconds.
     const grid: number[] = [props.from];
@@ -111,7 +108,7 @@ export namespace prepareHumanAdaptiveKnots {
     for (const time of times) points.push(props.evaluate(time, points.at(-1)));
     let status: number[] = times.slice(1).map((): number => 0);
 
-    const sweep = (): void => {
+    function sweep(): void {
       for (;;) {
         const pending: number[] = [];
         status.forEach((s: number, i: number): void => {
@@ -171,7 +168,7 @@ export namespace prepareHumanAdaptiveKnots {
         points.splice(0, points.length, ...nextPoints);
         status = nextStatus;
       }
-    };
+    }
 
     sweep();
     for (let pass: number = 0; pass < refine; ++pass) {
@@ -315,9 +312,7 @@ export namespace prepareHumanAdaptiveKnots {
    * of that criterion as `δ → 0` with `δ ε` held at the bound, where the
    * requirement is in the function's own units (a millimetre, a degree).
    */
-  export type Tolerance =
-    | { kind: "relative"; relative: number; scale: number }
-    | { kind: "absolute"; absolute: number };
+  export type Tolerance = IToleranceRelative | IToleranceAbsolute;
 
   /*
    * The placed knots and their course.
@@ -337,6 +332,19 @@ export namespace prepareHumanAdaptiveKnots {
      * The shared knot course through them.
      */
     course: prepareHumanKnotCourse.ICourse;
+  }
+
+  /** The `kind: "relative"` variant of `Tolerance`. */
+  export interface IToleranceRelative {
+    kind: "relative";
+    relative: number;
+    scale: number;
+  }
+
+  /** The `kind: "absolute"` variant of `Tolerance`. */
+  export interface IToleranceAbsolute {
+    kind: "absolute";
+    absolute: number;
   }
 }
 

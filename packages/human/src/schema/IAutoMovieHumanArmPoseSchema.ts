@@ -8,9 +8,10 @@ import type { IAutoMovieHumanShoulderPoseSchema } from "./IAutoMovieHumanShoulde
 import type { IAutoMovieHumanWristPoseSchema } from "./IAutoMovieHumanWristPoseSchema";
 
 /**
- * One arm's optional pose controls for typia validation, from the shoulder
- * girdle through the fingers. All angles use degrees from anatomical neutral.
- * The parent pose supplies the anatomical side.
+ * Typia admission/schema metadata for IAutoMovieHumanArmPose. The canonical
+ * shape belongs to interface; this refinement adds its existing ranges and
+ * nested schema metadata. Import this schema type when generating validators or
+ * schemas: the plain canonical type intentionally carries no typia dependency.
  */
 export type IAutoMovieHumanArmPoseSchema = IAutoMovieHumanArmPose & {
   /** Clavicle and scapula. */

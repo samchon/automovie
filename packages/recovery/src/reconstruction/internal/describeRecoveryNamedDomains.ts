@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryAtlasPrimitiveRange,
+  IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryDomainAddress,
   IAutoMovieRecoveryDomainLedger,
-  IAutoMovieRecoveryNamedDomainsDescriptionOperation,
+  IAutoMovieRecoveryNamedDomainsDescription,
+  IAutoMovieRecoveryReconstruction,
+  IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
 
 /*
@@ -13,19 +15,15 @@ import type {
  * observations.
  */
 export function describeRecoveryNamedDomains(
-  input: Parameters<IAutoMovieRecoveryNamedDomainsDescriptionOperation.Operation>[0],
-  result: Parameters<IAutoMovieRecoveryNamedDomainsDescriptionOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryNamedDomainsDescriptionOperation.Operation> {
+  input: IAutoMovieRecoveryTensorFamiliesInput,
+  result: IAutoMovieRecoveryReconstruction,
+): IAutoMovieRecoveryNamedDomainsDescription.IResult {
   type Member = IAutoMovieRecoveryDomainLedger["members"][number];
   const members: Member[] = [];
   const owners: Map<string, string> = new Map();
   const diagnostics: string[] = [];
   const conflicting: Set<string> = new Set();
-  const inventories: readonly {
-    kind: "tensor-family" | "analytic-domain";
-    declarations: readonly IDeclared[];
-    reports: readonly IReported[];
-  }[] = [
+  const inventories: readonly IDescribeRecoveryNamedDomainsInventory[] = [
     {
       kind: "tensor-family",
       declarations: (input.tensorFamilies ?? []).map(
@@ -99,12 +97,12 @@ export function describeRecoveryNamedDomains(
       if (report !== undefined) local.push(...report.diagnostics);
       const emitted: Member["emitted"] = (report?.primitiveRanges ?? [])
         .filter(
-          (range: IAutoMovieRecoveryAtlasPrimitiveRange): boolean =>
+          (range: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange): boolean =>
             range.firstTriangle >= 0 && range.triangleCount > 0,
         )
         .map(
           (
-            range: IAutoMovieRecoveryAtlasPrimitiveRange,
+            range: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange,
           ): Member["emitted"][number] => ({
             part: domain.id,
             firstTriangle: range.firstTriangle,
@@ -167,5 +165,11 @@ interface IReported {
   admitted: boolean;
   delegatedGroups: readonly IAutoMovieRecoveryDomainAddress[] | null;
   diagnostics: readonly string[];
-  primitiveRanges: readonly IAutoMovieRecoveryAtlasPrimitiveRange[];
+  primitiveRanges: readonly IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange[];
+}
+
+interface IDescribeRecoveryNamedDomainsInventory {
+  kind: "tensor-family" | "analytic-domain";
+  declarations: readonly IDeclared[];
+  reports: readonly IReported[];
 }

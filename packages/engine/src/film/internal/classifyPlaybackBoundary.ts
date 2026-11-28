@@ -34,7 +34,7 @@ export function classifyPlaybackBoundary(
     after < before ||
     after >= timeline.runtime
   )
-    return { boundary: "unavailable" };
+    return { success: false };
 
   const outgoing: IAutoMoviePlaybackEntry = playbackEntryAt(entries, before);
   const incoming: IAutoMoviePlaybackEntry = playbackEntryAt(entries, after);
@@ -50,10 +50,7 @@ export function classifyPlaybackBoundary(
     incoming,
     after,
   );
-  const ends: {
-    before: IAutoMovieClassifyPlaybackBoundary.IEndpoint;
-    after: IAutoMovieClassifyPlaybackBoundary.IEndpoint;
-  } = {
+  const ends: IAutoMovieClassifyPlaybackBoundary.IEndpoints = {
     before: { entry: outgoing.entry, shot: first.shot, seconds: first.time },
     after: { entry: incoming.entry, shot: second.shot, seconds: second.time },
   };
@@ -65,13 +62,17 @@ export function classifyPlaybackBoundary(
       resumesShot(sequence.shots, outgoing, incoming)
     )
   )
-    return { boundary: "cut", ...ends };
+    return { success: true, boundary: "cut", ...ends };
 
   const broken: boolean = (props.discontinuities ?? []).some(
     ({ shot, seconds }): boolean =>
       shot === first.shot && first.time < seconds && seconds <= second.time,
   );
-  return { boundary: broken ? "discontinuity" : "continuous", ...ends };
+  return {
+    success: true,
+    boundary: broken ? "discontinuity" : "continuous",
+    ...ends,
+  };
 }
 
 /*

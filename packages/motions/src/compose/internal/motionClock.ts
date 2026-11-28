@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
 
-import { motionClockNative } from "./motionClockNative";
 import type { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
 import { AutoMovieMotionWave } from "./AutoMovieMotionWave";
+import { motionClockNative } from "./motionClockNative";
 
 /*
  * A clock from a duration and its named instants.
@@ -84,7 +84,7 @@ export namespace motionClock {
     const instants: IAutoMovieMotionClockInstant[] = [];
     let seconds: number = 0;
     for (const phase of phases) {
-      if (!(phase.seconds >= 0))
+      if (phase.seconds < 0)
         throw new Error(`The phase "${phase.name}" has a negative length`);
       instants.push({ name: phase.name, seconds });
       seconds += phase.seconds;
@@ -128,8 +128,7 @@ export namespace motionClock {
     const instants: IAutoMovieMotionClockInstant[] = [];
     let seconds: number = 0;
     lengths.forEach((length: number, i: number): void => {
-      if (!(length >= 0))
-        throw new Error("A phrase's phase has a negative length");
+      if (length < 0) throw new Error("A phrase's phase has a negative length");
       seconds += length;
       if (i < PHRASE.length) instants.push({ name: PHRASE[i]!, seconds });
     });
@@ -149,7 +148,7 @@ export namespace motionClock {
     span: readonly IAutoMovieMotionClockPhase[],
     count: number,
   ): IAutoMovieMotionClockPhase[] {
-    if (!(count > 0))
+    if (count <= 0)
       throw new Error("A movement repeats a positive whole number of times");
     return Array.from(
       { length: count },
@@ -190,7 +189,10 @@ export namespace motionClock {
       seconds <= b || arrested
         ? k * clock.linear(window[0], window[1], seconds)
         : k + (1 - k) * clock.linear(window[1], window[2], seconds);
-    return AutoMovieEngineMotionSampling.minimumJerkShare(u) / AutoMovieEngineMotionSampling.minimumJerkShare(k);
+    return (
+      AutoMovieEngineMotionSampling.minimumJerkShare(u) /
+      AutoMovieEngineMotionSampling.minimumJerkShare(k)
+    );
   }
 
   /*
@@ -222,15 +224,15 @@ export namespace motionClock {
     let opening: string = START;
     let before: number = 0;
     let seconds: number = 0;
-    const advance = (until: number): void => {
+    function advance(until: number): void {
       const f: number = factor(opening);
-      if (!(f > 0))
+      if (f <= 0)
         throw new Error(
           `The span "${opening}" opens is stretched by a positive factor`,
         );
       seconds += f * (until - before);
       before = until;
-    };
+    }
     for (const instant of clock.instants) {
       advance(instant.seconds);
       instants.push({ name: instant.name, seconds });
@@ -282,7 +284,7 @@ export namespace motionClock {
     seconds: number,
   ): IAutoMovieMotionClock {
     const at: number = clock.at(instant);
-    if (!(at > 0) || !(seconds > 0))
+    if (at <= 0 || seconds <= 0)
       throw new Error(
         `The instant "${instant}" is aligned from a positive time to a positive time`,
       );

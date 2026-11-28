@@ -14,6 +14,7 @@ import type {
 
 import { armPhrase } from "../../everyday/internal/armPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
 
 /*
  * Bind another performer with a held restraint. The binder's hand carries the
@@ -45,28 +46,22 @@ export const bindPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBi
 function planBindPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
 ): IAutoMovieMotionHumanActionPlan {
-  const link: IAutoMovieMotionHumanBindPartner.ILink = context.params.link;
-  if ((link.region === undefined) === (link.target === undefined))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "link",
-      value: link.region ?? "none",
-      reason: "a binding links its region to exactly one other end",
-      fix: "name either the partner's other region or a scene target",
-    });
-  if (!(link.slack >= 0))
+  const link: IAutoMovieMotionHumanBindPartner.Link = admitHumanBinding.partner(
+    context.params.link,
+  );
+  if (link.slack < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "link.slack",
       value: link.slack,
-      reason: "a binding's slack is a finite length of zero or more",
+      reason: "a binding's slack is a length of zero or more",
       fix: "give the chain's or the rope's free length in metres",
     });
   const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
     context.performer(context.params.partner).body.surfaces.regions;
   const worn: AutoMovieHumanoidBone = regions[context.params.region].bone;
   const other: AutoMovieHumanoidBone | undefined =
-    link.region === undefined ? undefined : regions[link.region].bone;
+    link.type === "region" ? regions[link.region].bone : undefined;
   if (other === worn)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -104,11 +99,10 @@ function planBindPartner(
   const on: number = phrase.events.find(
     (event: IAutoMovieMotionEvent): boolean => event.name === "stroke",
   )!.share;
-  const bound: IAutoMovieMotionPropWear.ILink = {
-    ...(other === undefined ? {} : { bone: other }),
-    ...(link.target === undefined ? {} : { target: link.target }),
-    slack: link.slack,
-  };
+  const bound: IAutoMovieMotionPropWear.Link =
+    link.type === "region"
+      ? { type: "bone", bone: regions[link.region].bone, slack: link.slack }
+      : { type: "target", target: link.target, slack: link.slack };
   // Worn on the partner, the restraint leaves the binder's hand: its
   // grip ends at the stroke and its closing hold is dropped.
   return {

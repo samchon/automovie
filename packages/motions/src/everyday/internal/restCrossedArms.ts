@@ -42,9 +42,9 @@ export function restCrossedArms(
     origin: posture.root,
     yaw: posture.yaw,
   });
-  const turn: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 => frame.direction(local);
+  function turn(local: IAutoMovieVector3): IAutoMovieVector3 {
+    return frame.direction(local);
+  }
   const requested: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>(["leftUpperArm", "rightUpperArm"]);
 
@@ -72,19 +72,16 @@ export function restCrossedArms(
     resolution(),
     requested,
   );
-  const length: (
+  function length(
     side: AutoMovieHumanSide,
     from: RestCrossedArmsLengthFrom,
     to: RestCrossedArmsLengthTo,
-  ) => number = (
-    side: AutoMovieHumanSide,
-    from: RestCrossedArmsLengthFrom2,
-    to: RestCrossedArmsLengthTo2,
-  ): number =>
-    AutoMovieEngineVector3.distance(
+  ): number {
+    return AutoMovieEngineVector3.distance(
       body.rest.get(`${side}${to}`)!,
       body.rest.get(`${side}${from}`)!,
     );
+  }
   const sternum: IAutoMovieVector3 = frame.local(
     HumanTrunk.region(body, posture, "sternum", resolution).point,
   );
@@ -98,13 +95,10 @@ export function restCrossedArms(
     left: HumanHand.offset(body, "left", "palm", "relaxed").point,
     right: HumanHand.offset(body, "right", "palm", "relaxed").point,
   };
-  const elbowAt: (
+  function elbowAt(
     side: AutoMovieHumanSide,
     inward: number,
-  ) => IAutoMovieVector3 = (
-    side: AutoMovieHumanSide,
-    inward: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const arm: IArm = geometry[side];
     const s: IAutoMovieVector3 = arm.shoulder;
     const across: number = Math.min(inward, arm.across);
@@ -116,21 +110,24 @@ export function restCrossedArms(
       y: s.y - down,
       z: s.z + arm.forward,
     });
-  };
-  const goal: (
+  }
+  function goal(
     side: AutoMovieHumanSide,
     elbows: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-  ) => IRestCrossedArmsGoal = (
-    side: AutoMovieHumanSide,
-    elbows: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-  ): IRestCrossedArmsGoalResult => {
+  ): IRestCrossedArmsGoal {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const from: IAutoMovieVector3 = geometry[other].world;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(elbows[other], from),
     );
     const front: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(ahead, AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(ahead, axis))),
+      AutoMovieEngineVector3.subtract(
+        ahead,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(ahead, axis),
+        ),
+      ),
     );
     // With level elbows the distance of the forearm axes at their crossing
     // is half their wrist-height difference. Place one wrist above and one
@@ -160,22 +157,23 @@ export function restCrossedArms(
     ).point;
     return {
       goal: { surface: "palm", shape: "relaxed", point, rotation, elbow },
-      excess: AutoMovieEngineVector3.distance(wrist, elbow) - geometry[side].lower,
+      excess:
+        AutoMovieEngineVector3.distance(wrist, elbow) - geometry[side].lower,
     };
-  };
-  const elbowsAt: (
+  }
+  function elbowsAt(
     inward: number,
-  ) => Record<AutoMovieHumanSide, IAutoMovieVector3> = (
-    inward: number,
-  ): Record<AutoMovieHumanSide, IAutoMovieVector3> => ({
-    left: elbowAt("left", inward),
-    right: elbowAt("right", inward),
-  });
-  const excess: (inward: number) => number = (inward: number): number => {
+  ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    return {
+      left: elbowAt("left", inward),
+      right: elbowAt("right", inward),
+    };
+  }
+  function excess(inward: number): number {
     const elbows: Record<AutoMovieHumanSide, IAutoMovieVector3> =
       elbowsAt(inward);
     return (goal("left", elbows).excess + goal("right", elbows).excess) / 2;
-  };
+  }
   let lo: number = 0;
   let hi: number =
     Math.abs(geometry.left.shoulder.x - geometry.right.shoulder.x) / 2;
@@ -222,30 +220,12 @@ export function restCrossedArms(
 }
 
 /*
- * The record of `IRestCrossedArmsGoalResult`'s site.
- */
-type IRestCrossedArmsGoalResult = {
-  goal: IAutoMovieMotionHumanRest.IGoal;
-  excess: number;
-};
-
-/*
  * The record of `IRestCrossedArmsGoal`'s site.
  */
 type IRestCrossedArmsGoal = {
   goal: IAutoMovieMotionHumanRest.IGoal;
   excess: number;
 };
-
-/*
- * The alternatives of `RestCrossedArmsLengthTo2`'s site.
- */
-type RestCrossedArmsLengthTo2 = "LowerArm" | "Hand";
-
-/*
- * The alternatives of `RestCrossedArmsLengthFrom2`'s site.
- */
-type RestCrossedArmsLengthFrom2 = "UpperArm" | "LowerArm";
 
 /*
  * The alternatives of `RestCrossedArmsLengthTo`'s site.

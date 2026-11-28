@@ -10,26 +10,32 @@
  * zero-value premise.
  */
 export type IAutoMovieConstructionOutlineParameter =
-  | {
-      /**
-       * Signed root distance: +sqrt(s-pole) at a bottom, -sqrt(pole-s) at a
-       * top.
-       */
-      type: "root";
+  | IAutoMovieConstructionOutlineParameter.IRoot
+  | IAutoMovieConstructionOutlineParameter.IAngle;
 
-      /** Parameter endpoint station, metres. */
-      pole: number;
+/** Named shapes of `IAutoMovieConstructionOutlineParameter`. */
+export namespace IAutoMovieConstructionOutlineParameter {
+  /** The `type: "root"` variant of `IAutoMovieConstructionOutlineParameter`. */
+  export interface IRoot {
+    /** Signed root distance: +sqrt(s-pole) at a bottom, -sqrt(pole-s) at a top. */
+    type: "root";
 
-      /** Which end bounds the parameter domain. */
-      end: "bottom" | "top";
-    }
-  | {
-      /** Angle 2 asin(sqrt((s-bottom)/(top-bottom))) on the endpoint interval. */
-      type: "angle";
+    /** Parameter endpoint station, metres. */
+    pole: number;
 
-      /** Bottom parameter endpoint, metres. */
-      bottom: number;
+    /** Which end bounds the parameter domain. */
+    end: "bottom" | "top";
+  }
 
-      /** Top parameter endpoint, metres, strictly above bottom. */
-      top: number;
-    };
+  /** The `type: "angle"` variant of `IAutoMovieConstructionOutlineParameter`. */
+  export interface IAngle {
+    /** Angle 2 asin(sqrt((s-bottom)/(top-bottom))) on the endpoint interval. */
+    type: "angle";
+
+    /** Bottom parameter endpoint, metres. */
+    bottom: number;
+
+    /** Top parameter endpoint, metres, strictly above bottom. */
+    top: number;
+  }
+}

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -49,17 +53,18 @@ export function hangRings(
   if (on?.other === undefined) return write;
   const read: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
   const placed: IAutoMovieRigidTransform = read.frame(context.start);
-  const point: (id: string) => IAutoMovieVector3 = (
-    id: string,
-  ): IAutoMovieVector3 => {
+  function point(id: string): IAutoMovieVector3 {
     const found: IAutoMovieAffordance = (read.prop.affordances ?? []).find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     )!;
     return AutoMovieEngineVector3.add(
       placed.position,
-      AutoMovieEngineQuaternion.rotateVector(placed.rotation, found.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        placed.rotation,
+        found.frame.translation,
+      ),
     );
-  };
+  }
   const first: IAutoMovieVector3 = point(on.affordance);
   const second: IAutoMovieVector3 = point(on.other);
   // The grip on each hand's own side: the one farther toward the left.
@@ -69,7 +74,10 @@ export function hangRings(
     { x: 1, y: 0, z: 0 },
   );
   const leftmost: boolean =
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(first, second), left) >= 0;
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(first, second),
+      left,
+    ) >= 0;
   const grips: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: leftmost ? first : second,
     right: leftmost ? second : first,
@@ -99,9 +107,13 @@ export function hangRings(
           const to: number = c.to * duration;
           const share: number =
             seconds < from
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, 1 - (from - seconds) / REACH))
+              ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                  Math.max(0, 1 - (from - seconds) / REACH),
+                )
               : seconds > to
-                ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, 1 - (seconds - to) / REACH))
+                ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                    Math.max(0, 1 - (seconds - to) / REACH),
+                  )
                 : 1;
           w = Math.max(w, share);
         }
@@ -166,7 +178,11 @@ export function hangRings(
             ? goal
             : {
                 ...goal,
-                point: AutoMovieEngineVector3.lerp(from.worldPosition, goal.point, w),
+                point: AutoMovieEngineVector3.lerp(
+                  from.worldPosition,
+                  goal.point,
+                  w,
+                ),
               },
       };
     }

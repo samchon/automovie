@@ -15,12 +15,9 @@ import { SCENE_MASK_KEY } from "../SCENE_MASK_KEY";
  * index ramp, which is what an asset turntable and any host without a compiled
  * design draw.
  */
-export const attachSemanticMask: (
+export function attachSemanticMask(
   scene: THREE.Scene,
   binding: IAutoMovieSemanticMaskBinding,
-) => void = (
-  scene: THREE.Scene,
-  binding: IAutoMovieSemanticMaskBinding,
-): void => {
+): void {
   scene.userData[SCENE_MASK_KEY] = binding;
-};
+}

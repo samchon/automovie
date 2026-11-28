@@ -11,8 +11,9 @@ import { AutoMovieRenderReliefWeightShading } from "../../AutoMovieRenderReliefW
  * tangent-space `normalMap`, and every mesh drawn with it must carry the
  * attribute.
  */
-export const applyReliefWeights: (material: THREE.Material) => void = (
-  material: THREE.Material,
-): void => {
-  AutoMovieRenderMaterial.addShaderPatch(material, AutoMovieRenderReliefWeightShading.createShaderPatch());
-};
+export function applyReliefWeights(material: THREE.Material): void {
+  AutoMovieRenderMaterial.addShaderPatch(
+    material,
+    AutoMovieRenderReliefWeightShading.createShaderPatch(),
+  );
+}

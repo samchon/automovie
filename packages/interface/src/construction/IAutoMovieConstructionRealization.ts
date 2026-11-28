@@ -44,6 +44,14 @@ export namespace IAutoMovieConstructionRealization {
     profiles?: ReadonlyMap<string, IAutoMovieConstructionProfileSource>;
   }
 
+  export interface IWithoutSkinProps extends IProps {
+    skin: false;
+  }
+
+  export interface IWithSkinProps extends IProps {
+    skin?: true;
+  }
+
   /**
    * A retained join, named as its node and two seed faces, sharing the realized
    * operator records.

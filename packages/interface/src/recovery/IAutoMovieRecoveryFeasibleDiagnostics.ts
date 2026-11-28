@@ -45,7 +45,7 @@ export interface IAutoMovieRecoveryFeasibleDiagnostics {
   complementarity: AutoMovieDiagnosticNumber | null;
 
   /**
-   * Last physical normal passed the unchanged finite/residual checks; baseline
+   * Last physical normal passed the unchanged residual checks; baseline
    * direction certification is independently necessary.
    */
   normalKktQualified: boolean;

@@ -4,14 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_BLADE_ADVANCE } from "../../next/presets/HUMAN_BLADE_ADVANCE";
-import { HUMAN_BLADE_BEAT } from "../../next/presets/HUMAN_BLADE_BEAT";
-import { HUMAN_BLADE_BIND } from "../../next/presets/HUMAN_BLADE_BIND";
-import { HUMAN_BLADE_FEINT } from "../../next/presets/HUMAN_BLADE_FEINT";
-import { HUMAN_BLADE_RETREAT } from "../../next/presets/HUMAN_BLADE_RETREAT";
-import { HUMAN_BLADE_TRAVERSE } from "../../next/presets/HUMAN_BLADE_TRAVERSE";
-import { HUMAN_BLADE_VOID_STEP } from "../../next/presets/HUMAN_BLADE_VOID_STEP";
 import { step } from "../../striking/internal/step";
+import { HUMAN_BLADE_ADVANCE } from "../presets/HUMAN_BLADE_ADVANCE";
+import { HUMAN_BLADE_BEAT } from "../presets/HUMAN_BLADE_BEAT";
+import { HUMAN_BLADE_BIND } from "../presets/HUMAN_BLADE_BIND";
+import { HUMAN_BLADE_FEINT } from "../presets/HUMAN_BLADE_FEINT";
+import { HUMAN_BLADE_RETREAT } from "../presets/HUMAN_BLADE_RETREAT";
+import { HUMAN_BLADE_TRAVERSE } from "../presets/HUMAN_BLADE_TRAVERSE";
+import { HUMAN_BLADE_VOID_STEP } from "../presets/HUMAN_BLADE_VOID_STEP";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordGuard } from "./HumanSwordGuard";
 import { HumanSwordParry } from "./HumanSwordParry";

@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
@@ -16,7 +16,9 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * or a jump, and a planted contest follows a run cut by `until`, or a stand. It
  * is cut by `stand`, `walk` and another `ballSport`, and by a staged catch once
  * the ball has left the hands. A court release needs the held ball in `prop`
- * and a spherical collision shape, and a pass needs `at`.
+ * and a spherical collision shape, and a pass needs `at`. When both hands hold
+ * the ball, a chest pass, bounce pass or set shot carries it far enough ahead
+ * that its surface clears the trunk, neck and head through the stroke.
  *
  * - Dribble: the knees give a twentieth of the stature (provisional), the palm
  *   faces down at the hand's side ahead of the hip, pushes down a quarter of
@@ -96,10 +98,7 @@ export namespace IAutoMovieMotionHumanBallSport {
     /** The opening hand or the hand that meets the ball. Defaults to right. */
     hand?: AutoMovieHumanSide;
 
-    /**
-     * Outgoing velocity in world metres per second. Each component is finite
-     * and y is negative.
-     */
+    /** Outgoing velocity in world metres per second, with a negative y. */
     velocity: IAutoMovieVector3;
 
     /** A rising incoming flight. Omit to start from the holding hand. */

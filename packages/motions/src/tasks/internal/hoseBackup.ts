@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -57,10 +60,10 @@ export function hoseBackup(
 ): IAutoMovieMotionHumanActionPlan {
   const sites: readonly IAutoMovieAffordance[] =
     context.prop(p.prop).prop.affordances ?? [];
-  const grip: IAutoMovieAffordance | undefined = sites.find(
+  const declared: IAutoMovieAffordance | undefined = sites.find(
     (a: IAutoMovieAffordance): boolean => a.id === p.grip,
   );
-  if (grip === undefined)
+  if (declared === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "grip",
@@ -69,6 +72,8 @@ export function hoseBackup(
       reason: `${p.prop} declares no grip called ${p.grip}`,
       fix: "name the line's grip for this member",
     });
+  // Bound after narrowing: the hoisted `solve` below reads it.
+  const grip: IAutoMovieAffordance = declared;
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
   // Where the line's grip is at a second of this action, as its carrier
@@ -79,7 +84,7 @@ export function hoseBackup(
   // (`prepare`), since each read resolves the carrier's pose; a read before
   // reads the frame itself.
   let course: prepareHumanKnotCourse.ICourse | undefined;
-  const solve = (seconds: number): IAutoMovieRigidTransform => {
+  function solve(seconds: number): IAutoMovieRigidTransform {
     const at: number =
       context.start + Math.min(clock.duration, Math.max(0, seconds));
     const reader: IAutoMovieMotionHumanPropReader = context.prop(p.prop);
@@ -101,7 +106,11 @@ export function hoseBackup(
       );
       attitude = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.fromAxisAngle(
-          AutoMovieEngineQuaternion.rotateVector(joint.frame.rotation, { x: 0, y: 1, z: 0 }),
+          AutoMovieEngineQuaternion.rotateVector(joint.frame.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }),
           state[joint.id] ?? 0,
         ),
         attitude,
@@ -117,27 +126,33 @@ export function hoseBackup(
         AutoMovieEngineQuaternion.multiply(frame.rotation, attitude),
       ),
     };
-  };
-  const at = (seconds: number): IAutoMovieVector3 => {
+  }
+  function at(seconds: number): IAutoMovieVector3 {
     if (course === undefined) return solve(seconds).position;
     const [x, y, z]: number[] = course.position(
       Math.min(clock.duration, Math.max(0, seconds)),
     );
     return { x: x!, y: y!, z: z! };
-  };
+  }
   // The grip as the stream opens: each hand wraps the line (its `+X`) as a
   // power grip takes any handle, from the grip's `-Y` and then rolled.
   const set: IAutoMovieRigidTransform = solve(ready);
-  const approach: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(set.rotation, {
-    x: 0,
-    y: -1,
-    z: 0,
-  });
-  const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(set.rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const approach: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    set.rotation,
+    {
+      x: 0,
+      y: -1,
+      z: 0,
+    },
+  );
+  const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    set.rotation,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(
       context.body,
@@ -148,8 +163,14 @@ export function hoseBackup(
   // The hand whose shoulder lies farther from the grip reaches across the
   // body, so it takes the line ahead, where the trunk leaves it room.
   const far: AutoMovieHumanSide =
-    AutoMovieEngineVector3.distance(bones.get("leftUpperArm")!.worldPosition, set.position) >
-    AutoMovieEngineVector3.distance(bones.get("rightUpperArm")!.worldPosition, set.position)
+    AutoMovieEngineVector3.distance(
+      bones.get("leftUpperArm")!.worldPosition,
+      set.position,
+    ) >
+    AutoMovieEngineVector3.distance(
+      bones.get("rightUpperArm")!.worldPosition,
+      set.position,
+    )
       ? "left"
       : "right";
   const arms: IAutoMovieMotionHumanPrimitive[] = SIDES.map(
@@ -217,13 +238,12 @@ export function hoseBackup(
       });
     },
   );
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      primitives: arms,
-      contact: "strokeStart",
-    });
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    primitives: arms,
+    contact: "strokeStart",
+  });
   return {
     ...composed,
     // The line's course first, so the arms' courses are solved on the line

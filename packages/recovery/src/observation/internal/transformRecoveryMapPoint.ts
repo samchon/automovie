@@ -26,7 +26,7 @@ export function transformRecoveryMapPoint(
   };
 }
 
-interface IRecoveryMapPointCoordinates {
+export interface IRecoveryMapPointCoordinates {
   rotated: AutoMovieVector3Tuple;
   camera: AutoMovieVector3Tuple;
 }

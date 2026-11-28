@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImagePointsNormalizationOperation } from "@automovie/interface";
+import type { IAutoMovieRecoveryImagePointsNormalization } from "@automovie/interface";
 
 /*
  * Centre matched image points and set their mean Euclidean distance to sqrt(2).
@@ -8,8 +8,8 @@ import type { IAutoMovieRecoveryImagePointsNormalizationOperation } from "@autom
  * spread. This normalization changes a fitting chart, never source pixels.
  */
 export function normalizeRecoveryImagePoints(
-  points: Parameters<IAutoMovieRecoveryImagePointsNormalizationOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoveryImagePointsNormalizationOperation.Operation> {
+  points: readonly (readonly [number, number])[],
+): IAutoMovieRecoveryImagePointsNormalization.IResult {
   if (points.length === 0)
     throw new Error("camera-design: empty point population");
   let cx: number = 0,
@@ -25,10 +25,11 @@ export function normalizeRecoveryImagePoints(
     distance += Math.hypot(point[0] - cx, point[1] - cy);
   distance /= points.length;
   const scale: number = Math.SQRT2 / distance;
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    !(distance > 0) ||
+    distance <= 0 ||
     distance === Infinity ||
-    !(scale > 0) ||
+    scale <= 0 ||
     scale === Infinity
   )
     throw new Error(

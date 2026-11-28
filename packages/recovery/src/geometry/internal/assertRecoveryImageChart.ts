@@ -1,27 +1,25 @@
-import type { IAutoMovieRecoveryImageChartAssertOperation } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryImageChartAssert,
+  IAutoMovieRecoveryImageInput,
+} from "@automovie/interface";
 
 /*
- * Admit the finite metric pixel chart and verify measured row/cell coordinates.
+ * Admit the metric pixel chart and verify measured row/cell coordinates.
  * Adjacent occupied rows must form one eight-connected foreground component.
  * The relative binary64 bound covers arithmetic roundoff, not segmentation or
  * camera uncertainty. A chart whose frame offset overwhelms pixel increments
  * refuses instead of publishing aliased stations as calibrated measurements.
  */
 export function assertRecoveryImageChart(
-  view: Parameters<IAutoMovieRecoveryImageChartAssertOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoveryImageChartAssertOperation.Operation> {
+  view: Pick<
+    IAutoMovieRecoveryImageInput["views"][number],
+    "width" | "height" | "camera"
+  >,
+): IAutoMovieRecoveryImageChartAssert.IResult {
   const pitch: number = view.camera.pixelPitchMm;
   const [u0, v0]: [number, number] = view.camera.principalPointPx;
-  if (
-    view.camera.type !== "horizontal-orthographic" ||
-    view.camera.calibration !== "supplied" ||
-    view.camera.principalPointPx.length !== 2 ||
-    ![u0, v0, pitch, view.camera.azimuthRadians].every(Number.isFinite) ||
-    pitch <= 0
-  )
-    throw new Error(
-      "invalid-pixel-chart: finite supplied camera chart required",
-    );
+  if (pitch <= 0)
+    throw new Error("invalid-pixel-chart: positive pixel pitch required");
   const scale: number = Math.max(
     1,
     Math.abs(u0),
@@ -29,7 +27,7 @@ export function assertRecoveryImageChart(
     view.width,
     view.height,
   );
-  if (!(pitch * 0.001 > 0) || scale * 128 * Number.EPSILON >= 1)
+  if (pitch * 0.001 <= 0 || scale * 128 * Number.EPSILON >= 1)
     throw new Error(
       "ill-conditioned-pixel-chart: metric frame cannot preserve pixel increments",
     );
@@ -39,19 +37,15 @@ export function assertRecoveryImageChart(
     (v0 - view.height) * pitch,
     v0 * pitch,
   ];
-  if (
-    !limits.every(Number.isFinite) ||
-    !(limits[0] < limits[1]) ||
-    !(limits[2] < limits[3])
-  )
+  if (limits[0] >= limits[1] || limits[2] >= limits[3])
     throw new Error(
-      "invalid-pixel-chart: image edges need distinct finite metric coordinates",
+      "invalid-pixel-chart: image edges need distinct metric coordinates",
     );
   const epsilon: number = 64 * Number.EPSILON * scale;
   return {
     assertRow: (
-      row: { yMm: number; lowerMm: number; upperMm: number },
-      previous?: { yMm: number; lowerMm: number; upperMm: number },
+      row: IAssertRecoveryImageChartAssertRow,
+      previous?: IAssertRecoveryImageChartAssertRowPrevious,
     ): void => {
       const r: number = v0 - row.yMm / pitch - 0.5,
         left: number = u0 + row.lowerMm / pitch,
@@ -65,7 +59,7 @@ export function assertRecoveryImageChart(
         Math.round(r) > view.height - 2 ||
         Math.round(left) < 1 ||
         Math.round(right) > view.width - 1 ||
-        !(Math.round(left) < Math.round(right)) ||
+        Math.round(left) >= Math.round(right) ||
         (previous !== undefined &&
           (Math.abs(Math.abs((row.yMm - previous.yMm) / pitch) - 1) > epsilon ||
             Math.round(left) > Math.round(u0 + previous.upperMm / pitch) ||
@@ -76,4 +70,16 @@ export function assertRecoveryImageChart(
         );
     },
   };
+}
+
+interface IAssertRecoveryImageChartAssertRow {
+  yMm: number;
+  lowerMm: number;
+  upperMm: number;
+}
+
+interface IAssertRecoveryImageChartAssertRowPrevious {
+  yMm: number;
+  lowerMm: number;
+  upperMm: number;
 }

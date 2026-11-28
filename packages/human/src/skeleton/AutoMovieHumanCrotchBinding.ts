@@ -12,8 +12,8 @@ import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMa
 import { AutoMovieHumanSkinStep } from "./AutoMovieHumanSkinStep";
 
 /**
- * The crotch region: where the legs part below the pelvis, and the inner
- * thigh below it.
+ * The crotch region: where the legs part below the pelvis, and the inner thigh
+ * below it.
  *
  * Above the crotch the two sides are one skin, which the midline holds
  * ({@link AutoMovieHumanGroinBinding}). Below it the legs are apart, so the
@@ -23,7 +23,10 @@ import { AutoMovieHumanSkinStep } from "./AutoMovieHumanSkinStep";
  * the inner knee on the pelvis.
  */
 export namespace AutoMovieHumanCrotchBinding {
-  /** Where a thigh has left the crotch, in skin depths at the hip below the hip (convention). */
+  /**
+   * Where a thigh has left the crotch, in skin depths at the hip below the hip
+   * (convention).
+   */
   export const CROTCH: number = 1.7;
 
   /** Least half of that release, in skin depths at the hip (convention). */
@@ -54,7 +57,8 @@ export namespace AutoMovieHumanCrotchBinding {
   }
 
   /**
-   * A thigh's release before it is placed: a plane `CROTCH` depths down the thigh.
+   * A thigh's release before it is placed: a plane `CROTCH` depths down the
+   * thigh.
    *
    * @param hip The hip's centre, metres.
    * @param along The thigh's unit direction.
@@ -75,8 +79,8 @@ export namespace AutoMovieHumanCrotchBinding {
   }
 
   /**
-   * Place a thigh limb's release below the crotch, from its hip's ramp and
-   * its knee's.
+   * Place a thigh limb's release below the crotch, from its hip's ramp and its
+   * knee's.
    *
    * @param limb The upper leg limb; its `clear` plane is moved and widened.
    * @param crotch The crotch's height, metres; infinity places nothing.
@@ -88,7 +92,7 @@ export namespace AutoMovieHumanCrotchBinding {
     ramp: number | undefined,
   ): void {
     const clear: IAutoMovieHumanBindingPlane | null = limb.clear;
-    if (clear === null || !Number.isFinite(crotch)) return;
+    if (clear === null || crotch === Infinity) return;
     const knee: IAutoMovieHumanBindingLimb | undefined = limb.kids.find(
       (k: IAutoMovieHumanBindingLimb): boolean => k.planes.length !== 0,
     );

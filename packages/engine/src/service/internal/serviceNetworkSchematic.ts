@@ -40,13 +40,7 @@ export function serviceNetworkSchematic(
         (port: IAutoMovieServicePort): boolean => port.system === system.id,
       ),
   );
-  const edges: {
-    id: string;
-    from: string;
-    to: string;
-    points: { x: number; y: number }[];
-    length: number;
-  }[] = props.network.segments
+  const edges: IServiceNetworkSchematicEdge[] = props.network.segments
     .filter(
       (segment: IAutoMovieServiceSegment): boolean =>
         segment.system === system.id,
@@ -118,17 +112,27 @@ export function serviceNetworkSchematic(
   };
 }
 
-const requireSystem: (
+function requireSystem(
   network: IAutoMovieServiceNetwork,
   id: string,
-) => IAutoMovieServiceSystem = (
-  network: IAutoMovieServiceNetwork,
-  id: string,
-): IAutoMovieServiceSystem => {
+): IAutoMovieServiceSystem {
   const system: IAutoMovieServiceSystem | undefined = network.systems.find(
     (candidate: IAutoMovieServiceSystem): boolean => candidate.id === id,
   );
   if (system === undefined)
     throw new Error(`service network "${network.id}" has no system "${id}"`);
   return system;
-};
+}
+
+interface IServiceNetworkSchematicEdgePoint {
+  x: number;
+  y: number;
+}
+
+interface IServiceNetworkSchematicEdge {
+  id: string;
+  from: string;
+  to: string;
+  points: IServiceNetworkSchematicEdgePoint[];
+  length: number;
+}

@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
@@ -19,13 +19,14 @@ import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
 const TIP: number = 0.01;
 
 /**
- * Check the displayed screwdriver tip against the named bench on both
- * published bodies.
+ * Check the displayed screwdriver tip against the named bench on both published
+ * bodies.
  *
  * Scenarios:
+ *
  * 1. The screwdriver is picked up before the screw action begins.
- * 2. At the screw's `ready` and every `contact` event the tip is at the
- *    bench top; there is more than one such event.
+ * 2. At the screw's `ready` and every `contact` event the tip is at the bench top;
+ *    there is more than one such event.
  * 3. The pose at the screw's end resolves.
  */
 export function checkDrivingScrew(): void {
@@ -72,7 +73,10 @@ export function checkDrivingScrew(): void {
         "top",
         at,
       );
-      assert(AutoMovieEngineVector3.distance(tip, work) <= TIP, take.label + " " + event.name);
+      assert(
+        AutoMovieEngineVector3.distance(tip, work) <= TIP,
+        take.label + " " + event.name,
+      );
     }
     performance.bones("w5", screw.end);
   }
@@ -80,7 +84,7 @@ export function checkDrivingScrew(): void {
 
 /** A placed prop's affordance origin in the world at a film second, metres. */
 function mounted(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   composition: IPlaygroundComposition,
   subject: string,
   id: string,

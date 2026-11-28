@@ -1,12 +1,8 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import {
-  AutoMovieMotionHumanRange
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRange";
-import {
-  AutoMovieMotionHumanReach
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanReach";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanRange } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRange";
+import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanReach";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -15,12 +11,13 @@ const ROUNDING: number = 1e-12;
 
 /**
  * `AutoMovieMotionHumanRange` turns an amount into degrees: a level is a share
- * of the way from rest to the named motion's limit in `AutoMovieEngineDefaultHumanoidRom`
- * (flexion its `flexion.max`, extension its `flexion.min`, and so on), signed
- * as the clinical angle; a level may be scaled within [0.5, 1.5] and no further
- * than the whole range; explicit degrees are a sourced magnitude signed by the
- * motion and no larger than the limit; a lean is a share of the reach's lean
- * limit, a shift a share of the stature.
+ * of the way from rest to the named motion's limit in
+ * `AutoMovieEngineDefaultHumanoidRom` (flexion its `flexion.max`, extension its
+ * `flexion.min`, and so on), signed as the clinical angle; a level may be
+ * scaled within [0.5, 1.5] and no further than the whole range; explicit
+ * degrees are a sourced magnitude signed by the motion and no larger than the
+ * limit; a lean is a share of the reach's lean limit, a shift a share of the
+ * stature.
  *
  * Scenarios:
  *
@@ -116,6 +113,29 @@ export function test_motions_compose_human_range(): void {
           ),
         "has no range",
       ),
+  );
+
+  TestValidator.predicate(
+    "named and saved amounts keep the joint's sign and the level share",
+    nclose(
+      AutoMovieMotionHumanRange.share({ type: "level", level: "half" }),
+      0.5,
+      ROUNDING,
+    ) &&
+      nclose(
+        AutoMovieMotionHumanRange.share({
+          type: "scaled",
+          level: "light",
+          scale: 1.2,
+        }),
+        0.3,
+        ROUNDING,
+      ) &&
+      AutoMovieMotionHumanRange.degrees("neck", "extension", {
+        type: "explicit",
+        degrees: 10,
+        source: "score",
+      }) === -10,
   );
 
   // 5. Lean.

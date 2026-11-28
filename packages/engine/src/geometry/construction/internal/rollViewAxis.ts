@@ -2,6 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewOutline,
@@ -23,7 +24,7 @@ import { AutoMovieEngineViewParameter } from "../../AutoMovieEngineViewParameter
  *
  * Direction admission reuses the jointed initial-up policy: relative normal
  * projection must exceed 1e-9, limiting projection condition number to below
- * 1e9. This rejects some finite nonparallel directions. For endpoint components
+ * 1e9. This rejects some nonparallel directions. For endpoint components
  * (c,s), their first-order angle perturbation is bounded by
  * hypot(dc,ds)/hypot(c,s); a small projected norm amplifies input, frame and
  * dot-product error. This numerical conditioning policy is not an anatomical
@@ -43,21 +44,32 @@ export function rollViewAxis(
   from: number,
   to: number,
   up: AutoMovieVector3Tuple,
-): IAutoMovieViewAxis.IAxis | string {
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
   // The separation `to - from` overflows binary64 where the stations straddle
   // zero farther apart than the largest double.
-  if (!(to > from) || (from < 0 && to > Number.MAX_VALUE + from))
-    return "material roll needs finite increasing stations with finite positive separation";
+  if (to <= from || (from < 0 && to > Number.MAX_VALUE + from))
+    return {
+      success: false,
+      reason:
+        "material roll needs increasing stations with positive separation",
+    };
   if (up.length !== 3)
-    return "material roll target is not a finite three-component direction";
+    return {
+      success: false,
+      reason: "material roll target is not a three-component direction",
+    };
   const scale: number = Math.max(...up.map(Math.abs));
-  if (!(scale > 0)) return "material roll target is zero";
+  if (scale <= 0)
+    return { success: false, reason: "material roll target is zero" };
   const target: AutoMovieVector3Tuple = up.map(
     (value: number): number => value / scale,
   ) as AutoMovieVector3Tuple;
   const end: IAutoMovieLoftSectionFrame = base.at(to);
   if (end.u.length !== 3 || end.v.length !== 3)
-    return "material roll endpoint has no finite base normal plane";
+    return {
+      success: false,
+      reason: "material roll endpoint has no base normal plane",
+    };
   const cosine: number = end.u.reduce(
     (sum: number, value: number, i: number): number => sum + value * target[i]!,
     0,
@@ -68,43 +80,55 @@ export function rollViewAxis(
   );
   const projection: number = Math.hypot(cosine, sine);
   const targetNorm: number = Math.hypot(...target);
-  if (!(projection > MINIMUM_RELATIVE_NORMAL * targetNorm))
-    return `material roll target relative normal projection ${projection / targetNorm} must exceed ${MINIMUM_RELATIVE_NORMAL} for direction conditioning`;
+  if (projection <= MINIMUM_RELATIVE_NORMAL * targetNorm)
+    return {
+      success: false,
+      reason: `material roll target relative normal projection ${projection / targetNorm} must exceed ${MINIMUM_RELATIVE_NORMAL} for direction conditioning`,
+    };
   const measured: number = Math.atan2(sine, cosine);
   const angle: number = measured === -Math.PI ? Math.PI : measured;
-  if (angle === 0) return base;
-  const source: IAutoMovieViewOutline.IResult = AutoMovieEngineViewOutline.create({
-    knots: [
-      {
-        site: "material roll start",
-        station: from,
-        value: 0,
-        jet: { first: 0, second: 0 },
-      },
-      {
-        site: "material roll end",
-        station: to,
-        value: angle,
-        jet: { first: 0, second: 0 },
-      },
-    ],
-  });
-  if ("contract" in source)
-    return `material roll ${source.contract}: ${source.detail}`;
+  if (angle === 0) return { success: true, value: base };
+  const prepared: IAutoMovieViewOutline.IResult =
+    AutoMovieEngineViewOutline.create({
+      knots: [
+        {
+          site: "material roll start",
+          station: from,
+          value: 0,
+          jet: { first: 0, second: 0 },
+        },
+        {
+          site: "material roll end",
+          station: to,
+          value: angle,
+          jet: { first: 0, second: 0 },
+        },
+      ],
+    });
+  if (!prepared.success)
+    return {
+      success: false,
+      reason: `material roll ${prepared.contract}: ${prepared.detail}`,
+    };
+  const source: IAutoMovieViewOutline.IOutline = prepared.value;
 
   /*
    * Preserve the base origin/normal plane while reading the prepared rotation
    * at a finite station.
    */
-  const at: (station: number) => IAutoMovieLoftSectionFrame = (
-    station: number,
-  ): IAutoMovieLoftSectionFrame => {
+  function at(station: number): IAutoMovieLoftSectionFrame {
     const frame: IAutoMovieLoftSectionFrame = base.at(station);
     if (station <= from) return frame;
-    const rotation: number | string =
-      station >= to ? angle : AutoMovieEngineViewOutline.value(source, station);
-    if (typeof rotation === "string")
-      throw new Error(`material roll source: ${rotation}`);
+    let rotation: number = angle;
+    if (station < to) {
+      const result: IAutoMovieResult<number> = AutoMovieEngineViewOutline.value(
+        source,
+        station,
+      );
+      if (!result.success)
+        throw new Error(`material roll source: ${result.reason}`);
+      rotation = result.value;
+    }
     const c: number = Math.cos(rotation);
     const s: number = Math.sin(rotation);
     return {
@@ -116,8 +140,8 @@ export function rollViewAxis(
         (value: number, i: number): number => c * value - s * frame.u[i]!,
       ) as AutoMovieVector3Tuple,
     };
-  };
-  return {
+  }
+  const value: IAutoMovieViewAxis.IAxis = {
     at,
     ...(base.jet === undefined
       ? {}
@@ -131,13 +155,14 @@ export function rollViewAxis(
               parameter,
             );
             if (frame === null) return null;
-            const reading: IAutoMovieViewOutline.IReading | string =
+            const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
               AutoMovieEngineViewOutline.at(
                 source,
                 Math.min(to, Math.max(from, station)),
               );
-            if (typeof reading === "string")
-              throw new Error(`material roll source: ${reading}`);
+            if (!result.success)
+              throw new Error(`material roll source: ${result.reason}`);
+            const reading: IAutoMovieViewOutline.IReading = result.value;
             if (reading.stationJet === null) return null;
             const inverse: [number, number] | null =
               AutoMovieEngineViewParameter.inverseJet(parameter, station);
@@ -202,6 +227,7 @@ export function rollViewAxis(
           },
         }),
   };
+  return { success: true, value };
 }
 
 /*

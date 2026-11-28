@@ -27,19 +27,21 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * Parameter triangles: World triangles of one drawable, in their source winding.
  * Returns: One world edge per silhouette or border edge, in first-seen order.
  */
-export const drawingSilhouetteEdges = (
+export function drawingSilhouetteEdges(
   frame: IAutoMovieDrawingFrame,
   triangles: readonly IAutoMovieDrawingTriangle[],
-): IAutoMovieDrawingEdge[] => {
-  const key = (point: IAutoMovieVector3): string =>
-    `${roundDrawingScalar(point.x)},${roundDrawingScalar(point.y)},${roundDrawingScalar(point.z)}`;
+): IAutoMovieDrawingEdge[] {
+  function key(point: IAutoMovieVector3): string {
+    return `${roundDrawingScalar(point.x)},${roundDrawingScalar(point.y)},${roundDrawingScalar(point.z)}`;
+  }
   const owners: Map<string, IEdgeOwners> = new Map();
   for (const triangle of triangles) {
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       AutoMovieEngineVector3.subtract(triangle.b, triangle.a),
       AutoMovieEngineVector3.subtract(triangle.c, triangle.a),
     );
-    if (AutoMovieEngineVector3.length(normal) <= AutoMovieEngineDrawingEpsilon) continue;
+    if (AutoMovieEngineVector3.length(normal) <= AutoMovieEngineDrawingEpsilon)
+      continue;
     const front: boolean = AutoMovieEngineVector3.dot(normal, frame.normal) > 0;
     const corners: IAutoMovieVector3[] = [triangle.a, triangle.b, triangle.c];
     const keys: string[] = corners.map(key);
@@ -66,7 +68,7 @@ export const drawingSilhouetteEdges = (
     if (entry.front + entry.back === 1 || (entry.front > 0 && entry.back > 0))
       edges.push(entry.edge);
   return edges;
-};
+}
 
 /*
  * How many triangles facing toward and away from the viewer share one edge.

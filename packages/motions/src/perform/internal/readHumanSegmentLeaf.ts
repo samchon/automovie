@@ -15,19 +15,18 @@ import type {
 
 import { courseLimbSwivels } from "../../compose/internal/courseLimbSwivels";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import type { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
 import { HumanPreparedPlayback } from "./HumanPreparedPlayback";
 import { HumanSegmentCarry } from "./HumanSegmentCarry";
 import { HumanSegmentLayer } from "./HumanSegmentLayer";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
-import type { HumanSegmentPose } from "./HumanSegmentPose";
+import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
+import { ReadHumanSegmentLeafData } from "./ReadHumanSegmentLeafData";
 import { demandedHumanChannels } from "./demandedHumanChannels";
 import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { readHumanSegmentAnchors } from "./readHumanSegmentAnchors";
 import { readHumanSegmentLegs } from "./readHumanSegmentLegs";
 import { unfollowedHumanChannels } from "./unfollowedHumanChannels";
 import { unplantedHumanObservation } from "./unplantedHumanObservation";
-import { ReadHumanSegmentLeafData } from "./ReadHumanSegmentLeafData";
 
 /*
  * Read the action before its entering offset, including current holds and
@@ -39,7 +38,7 @@ export function readHumanSegmentLeaf(
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
   t: number,
-  fits: HumanSegmentPose.INear | undefined,
+  fits: HumanSegmentPoseSeeds.INear | undefined,
   observed: ReadonlySet<AutoMovieHumanoidBone> | undefined,
   prepared: prepareHumanSegmentPose.IPrepared,
 ): readHumanSegmentLeaf.IReading {
@@ -77,7 +76,7 @@ export function readHumanSegmentLeaf(
       prepared.resolution,
       prepared.clamp,
     ]);
-  let direct: resolveHumanPostureSource.IAssembled | undefined;
+  let direct: IAutoMovieMotionHumanPosture.IAssembled | undefined;
   let written: IAutoMovieMotionHumanPosture = HumanSegmentLayer.apply(
     person,
     raw,
@@ -89,7 +88,7 @@ export function readHumanSegmentLeaf(
       person.overlays.length === 0 &&
       person.holds.length === 0 &&
       person.stops.size === 0
-      ? (assembly: resolveHumanPostureSource.IAssembled): void => {
+      ? (assembly: IAutoMovieMotionHumanPosture.IAssembled): void => {
           direct = assembly;
         }
       : undefined,
@@ -138,7 +137,7 @@ export function readHumanSegmentLeaf(
         (limb: AutoMovieHumanLimb): boolean =>
           written.limbs[limb] !== undefined && course?.get(limb) === undefined,
       ));
-  const anchors: HumanSegmentPose.IFits | undefined = anchoring
+  const anchors: HumanSegmentPoseSeeds.IFits | undefined = anchoring
     ? readHumanSegmentAnchors(segment, t)
     : undefined;
 
@@ -152,7 +151,7 @@ export function readHumanSegmentLeaf(
     fits === undefined && !still(segment.plan, localSeconds)
       ? readHumanSegmentLegs(person, segment, t, localSeconds, written.limbs)
       : new Map();
-  const placing: HumanSegmentPose.INear | undefined =
+  const placing: HumanSegmentPoseSeeds.INear | undefined =
     (course === undefined || course.size === 0) &&
     anchors === undefined &&
     legs.size === 0
@@ -271,7 +270,7 @@ export namespace readHumanSegmentLeaf {
     /*
      * Continuation seeds for the fitted limbs.
      */
-    seeds: HumanSegmentPose.IFits;
+    seeds: HumanSegmentPoseSeeds.IFits;
   }
 }
 

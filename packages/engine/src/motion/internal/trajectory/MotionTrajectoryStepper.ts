@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { MotionTrajectoryDense } from "./MotionTrajectoryDense";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
+import { MotionTrajectoryDense } from "./MotionTrajectoryDense";
 import { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
 
@@ -97,8 +97,13 @@ export namespace MotionTrajectoryStepper {
         first = h;
         initial = false;
       }
-      if (0.1 * Math.abs(h) <= Math.abs(t) * Number.EPSILON || !(t + h > t))
-        throw new AutoMovieEngineMotionTrajectoryFailure(t, h, rejection, props.errorScope);
+      if (0.1 * Math.abs(h) <= Math.abs(t) * Number.EPSILON || t + h <= t)
+        throw new AutoMovieEngineMotionTrajectoryFailure(
+          t,
+          h,
+          rejection,
+          props.errorScope,
+        );
       ++attempts;
       // Tableau consistency sum(A_i)=C_i preserves a common stage exactly;
       // sum(E)=0 gives the same stable difference form for embedded error.
@@ -189,7 +194,8 @@ export namespace MotionTrajectoryStepper {
         // The embedded weights sum to zero mathematically. Differencing
         // their shared first stage avoids a spurious defect for constant rates.
         const e: IAutoMovieVector3 = sum(E, us!, h, 0)!;
-        const scale: number = absolute + relative * AutoMovieEngineVector3.length(r!);
+        const scale: number =
+          absolute + relative * AutoMovieEngineVector3.length(r!);
         rotationSquares =
           ratio(e.x, scale) + ratio(e.y, scale) + ratio(e.z, scale);
       }
@@ -202,9 +208,12 @@ export namespace MotionTrajectoryStepper {
       let dense: MotionTrajectoryRead.IDenseStep | undefined;
       const rms: number = norm;
       let physical: number | undefined;
-      let kind: NonNullable<AutoMovieEngineMotionTrajectoryFailure["rejection"]>["kind"] =
-        "rms";
-      let probe: NonNullable<AutoMovieEngineMotionTrajectoryFailure["rejection"]>["probe"];
+      let kind: NonNullable<
+        AutoMovieEngineMotionTrajectoryFailure["rejection"]
+      >["kind"] = "rms";
+      let probe: NonNullable<
+        AutoMovieEngineMotionTrajectoryFailure["rejection"]
+      >["probe"];
       if (norm <= 1) {
         const built: ReturnType<typeof MotionTrajectoryDense> =
           MotionTrajectoryDense({
@@ -232,7 +241,7 @@ export namespace MotionTrajectoryStepper {
         }
       }
       const stretched: number = norm ** exponent;
-      if (!(norm <= 1)) {
+      if (norm > 1) {
         rejection = {
           step: h,
           rms,
@@ -346,14 +355,7 @@ export namespace MotionTrajectoryStepper {
    * also starts there), and the share `stretch` of a step past which the last
    * one is taken to the end at once (its `1.01`).
    */
-  const CONTROL: Readonly<{
-    safety: number;
-    least: number;
-    most: number;
-    beta: number;
-    previous: number;
-    stretch: number;
-  }> = {
+  const CONTROL: Readonly<IControl> = {
     safety: 0.9,
     least: 0.2,
     most: 10,
@@ -417,5 +419,14 @@ export namespace MotionTrajectoryStepper {
    */
   function ratio(e: number, scale: number): number {
     return e === 0 ? 0 : (e / scale) ** 2;
+  }
+
+  interface IControl {
+    safety: number;
+    least: number;
+    most: number;
+    beta: number;
+    previous: number;
+    stretch: number;
   }
 }

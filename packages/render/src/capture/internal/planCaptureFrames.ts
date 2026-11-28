@@ -42,27 +42,33 @@ export function planCaptureFrames(
   props: IAutoMovieCaptureFramePlanProps,
 ): IAutoMovieCaptureFramePlan {
   const { durationSeconds, fps, sampling, window } = props;
-  if (!Number.isFinite(fps) || fps <= 0)
-    throw new Error(`A capture's frame rate ${fps} is not positive and finite`);
-  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0)
+  if (fps <= 0)
+    throw new Error(`A capture's frame rate ${fps} is not positive`);
+  if (durationSeconds <= 0)
     throw new Error(
-      `A capture's duration ${durationSeconds} s is not positive and finite`,
+      `A capture's duration ${durationSeconds} s is not positive`,
     );
-  if (!Number.isSafeInteger(window) || window < 0)
+  if (window < 0)
     throw new Error(
-      `A capture window of ${window} frames is not a nonnegative safe integer`,
+      `A capture window of ${window} frames is not a whole number`,
     );
   const count: number = countEncodedFrames(fps, durationSeconds);
-  if (count === 0 && (sampling.kind === "even" || props.events.length !== 0 || props.cuts.length !== 0))
+  if (
+    count === 0 &&
+    (sampling.kind === "even" ||
+      props.events.length !== 0 ||
+      props.cuts.length !== 0)
+  )
     throw new Error("The subject's clock supplies no encoded capture frames");
-  const inside: (seconds: number) => boolean = (seconds: number): boolean =>
-    seconds >= 0 && seconds <= durationSeconds;
+  function inside(seconds: number): boolean {
+    return seconds >= 0 && seconds <= durationSeconds;
+  }
 
   // Instants keyed by what they show: a frame index, or a second between frames.
   const instants: Map<string, IAutoMovieCaptureTime> = new Map();
-  const addFrame: (frame: number) => void = (frame: number): void => {
+  function addFrame(frame: number): void {
     instants.set(`f${frame}`, { seconds: frame / fps, frame });
-  };
+  }
   if (sampling.kind === "at")
     for (const seconds of sampling.seconds) {
       if (!inside(seconds))
@@ -76,19 +82,23 @@ export function planCaptureFrames(
     }
   else {
     const to: number = sampling.to ?? durationSeconds;
-    if (!(inside(sampling.from) && inside(to) && sampling.from < to))
+    if (!inside(sampling.from) || !inside(to) || sampling.from >= to)
       throw new Error(
         `A capture sampling of ${sampling.from}-${to} s does not lie within the subject's 0-${durationSeconds} s`,
       );
-    if (!Number.isFinite(sampling.rate) || sampling.rate <= 0)
-      throw new Error("A capture's sampling rate must be positive and finite");
-    const samples: number = Math.max(1, Math.ceil((to - sampling.from) * sampling.rate));
-    if (!Number.isSafeInteger(samples))
-      throw new Error("A capture's sampling count exceeds the safe integer range");
+    if (sampling.rate <= 0)
+      throw new Error("A capture's sampling rate must be positive");
+    const samples: number = Math.max(
+      1,
+      Math.ceil((to - sampling.from) * sampling.rate),
+    );
     if (sampling.rate >= fps) {
       // Consecutive requests are at most one frame apart. Jump directly to
       // their distinct native indices instead of revisiting each frame.
-      const first: number = Math.min(count - 1, Math.round(sampling.from * fps));
+      const first: number = Math.min(
+        count - 1,
+        Math.round(sampling.from * fps),
+      );
       let final: number = sampling.from + (samples - 1) / sampling.rate;
       if (final >= to && samples > 1)
         final = sampling.from + (samples - 2) / sampling.rate;
@@ -125,7 +135,10 @@ export function planCaptureFrames(
         frame,
         first,
         last,
-        clipped: ideal !== frame || first !== frame - window || last !== frame + window,
+        clipped:
+          ideal !== frame ||
+          first !== frame - window ||
+          last !== frame + window,
       });
     }
 

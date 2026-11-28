@@ -85,11 +85,17 @@ export interface IAutoMovieCompiledFormation {
    * already answers, and a seeded one would be unrelated to what the unit
    * does.
    */
-  phase: {
-    /** Domain-separated safe-integer seed. */
-    seed: number;
-  };
+  phase: IAutoMovieCompiledFormation.IPhase;
 
   /** Digest of every field above except this digest. */
   digest: string;
+}
+
+/** Named shapes of `IAutoMovieCompiledFormation`. */
+export namespace IAutoMovieCompiledFormation {
+  /** The `phase` of `IAutoMovieCompiledFormation`. */
+  export interface IPhase {
+    /** Domain-separated safe-integer seed. */
+    seed: number;
+  }
 }

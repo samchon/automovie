@@ -3,8 +3,8 @@
  *
  * Each node encloses its descendant geometry in one XYZ metre frame. Box
  * distance is a lower bound for its descendants. A leaf contains entries by
- * reference and a branch contains the two median partitions. Test for the
- * `triangles` property to distinguish a leaf.
+ * reference and a branch contains the two median partitions. Dispatch on `type`
+ * to distinguish a leaf from a branch.
  *
  * Building chooses the widest node axis, breaking width ties in XYZ order, then
  * sorts by centre. Equal centres retain their order entering that split.
@@ -39,6 +39,9 @@ export namespace IAutoMovieMeshQueryHierarchy {
    * input had no more than twelve.
    */
   export interface ILeaf<T extends IAutoMovieMeshQueryHierarchy.IEntry> {
+    /** Discriminator of a terminal node. */
+    type: "leaf";
+
     /** XYZ minima over the entries, all positive infinity for an empty leaf. */
     low: number[];
 
@@ -54,6 +57,9 @@ export namespace IAutoMovieMeshQueryHierarchy {
    * refit updates all bounds without repartitioning by the current centres.
    */
   export interface IBranch<T extends IAutoMovieMeshQueryHierarchy.IEntry> {
+    /** Discriminator of an interior node. */
+    type: "branch";
+
     /** Componentwise XYZ minimum over every descendant entry. */
     low: number[];
 

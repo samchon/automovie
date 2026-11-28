@@ -16,9 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
+import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanSegment } from "../../perform/internal/HumanSegment";
@@ -27,7 +27,9 @@ import { prepareHumanSegmentPose } from "../../perform/internal/prepareHumanSegm
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
+import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryMirror } from "../../posture/internal/HumanArmTrajectoryMirror";
+import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { inspectHumanArmFaceCourse } from "../../posture/internal/inspectHumanArmFaceCourse";
 
@@ -42,13 +44,16 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const root: IAutoMovieVector3 = { ...entry.root };
   const frame: IAutoMovieMotionHumanPosture = { ...entry, root };
-  const sameFrame = (posture: IAutoMovieMotionHumanPosture): boolean =>
-    Object.is(posture.root.x, root.x) &&
-    Object.is(posture.root.y, root.y) &&
-    Object.is(posture.root.z, root.z) &&
-    Object.is(posture.yaw, frame.yaw) &&
-    Object.is(posture.pitch, frame.pitch) &&
-    Object.is(posture.roll, frame.roll);
+  function sameFrame(posture: IAutoMovieMotionHumanPosture): boolean {
+    return (
+      Object.is(posture.root.x, root.x) &&
+      Object.is(posture.root.y, root.y) &&
+      Object.is(posture.root.z, root.z) &&
+      Object.is(posture.yaw, frame.yaw) &&
+      Object.is(posture.pitch, frame.pitch) &&
+      Object.is(posture.roll, frame.roll)
+    );
+  }
 
   let fixed: IAutoMovieMotionHumanArmTarget.ITarget | undefined;
   const prepared: IAutoMovieMotionHumanActionPlan = compose(
@@ -124,12 +129,17 @@ type IPrepareToolPlaybackProps = {
   finish: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture;
-  work?: {
+  work?: IPrepareToolPlaybackProps.IWork;
+};
+
+/** Named shapes of `IPrepareToolPlaybackProps`. */
+namespace IPrepareToolPlaybackProps {
+  export interface IWork {
     contact: IAutoMovieVector3;
     speed: number;
     face(seconds: number): IAutoMovieVector3;
-  };
-};
+  }
+}
 
 /*
  * One real displayed pose and the work constraint it carries at its second.
@@ -137,7 +147,7 @@ type IPrepareToolPlaybackProps = {
 interface IWaypoint {
   pose: IAutoMoviePose;
   goal: IAutoMovieHumanLimbGoal;
-  site: HumanArmTrajectory.ISite | undefined;
+  site: HumanArmTrajectoryModel.ISite | undefined;
 }
 
 /*
@@ -183,7 +193,7 @@ function course(
     knots: clock.instants.map((event) => event.seconds),
   });
   const waypoints = new Map<number, IWaypoint>();
-  const at = (seconds: number): IWaypoint => {
+  function at(seconds: number): IWaypoint {
     const existing = waypoints.get(seconds);
     if (existing !== undefined) return existing;
     const goal = plan.posture(
@@ -231,13 +241,15 @@ function course(
     const point: IWaypoint = { pose, goal, site };
     waypoints.set(seconds, point);
     return point;
-  };
+  }
   const rest = AutoMovieMotionHumanArmAngles.angles(at(0).pose, side);
   const back = AutoMovieMotionHumanArmAngles.angles(
     at(plan.duration).pose,
     side,
   );
-  const lay = (clockTimes: readonly number[]): HumanArmTrajectory.IAdmitted => {
+  function lay(
+    clockTimes: readonly number[],
+  ): HumanArmTrajectoryLaid.IAdmitted {
     const knots = clockTimes.map(at);
     const problem: HumanArmTrajectory.IProblem = {
       body,
@@ -271,25 +283,28 @@ function course(
         : refusal;
     }
     return laid;
-  };
+  }
   const mirrored = side === "left";
   const contact = mirrored ? HumanArmMirror.flip(work.contact) : work.contact;
   const face = mirrored
     ? (seconds: number): IAutoMovieVector3 =>
         HumanArmMirror.flip(work.face(seconds))
     : work.face;
-  const inspect = (
-    laid: HumanArmTrajectory.IAdmitted,
-  ): ReturnType<typeof inspectHumanArmFaceCourse> =>
-    inspectHumanArmFaceCourse({
+  // Bound after narrowing: the hoisted `inspect` below reads it.
+  const targetSpeed: number = work.speed;
+  function inspect(
+    laid: HumanArmTrajectoryLaid.IAdmitted,
+  ): ReturnType<typeof inspectHumanArmFaceCourse> {
+    return inspectHumanArmFaceCourse({
       course: laid,
       rates: laid.read.rates!,
       ready,
       recover,
       contact,
       target: face,
-      targetSpeed: work.speed,
+      targetSpeed,
     });
+  }
   let knots: readonly number[] = times;
   let laid = lay(knots);
   let checked = inspect(laid);

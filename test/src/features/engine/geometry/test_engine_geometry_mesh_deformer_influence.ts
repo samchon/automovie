@@ -49,8 +49,9 @@ export function test_engine_geometry_mesh_deformer_influence(): void {
     stretch: { x: 0, y: 0, z: 0 },
   };
   const apply = AutoMovieEngineGeometry.createMeshDeformer([field]);
-  const constant = (weight: number): IAutoMovieMeshDeformationInfluence[] =>
-    [0, 1, 2].map(() => ({ weight, gradient: { x: 0, y: 0, z: 0 } }));
+  function constant(weight: number): IAutoMovieMeshDeformationInfluence[] {
+    return [0, 1, 2].map(() => ({ weight, gradient: { x: 0, y: 0, z: 0 } }));
+  }
 
   // 1.
   const samples: IAutoMovieMeshDeformationInfluence[] = [0.25, 0.75, 0.25].map(

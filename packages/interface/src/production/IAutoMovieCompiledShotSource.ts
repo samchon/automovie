@@ -17,40 +17,13 @@ export interface IAutoMovieCompiledShotSource extends IAutoMovieShotSourceOutput
    * No surviving production graph or publication gate proves this metadata or
    * requires its presence.
    */
-  sourceOwner?: {
-    /** Graph-selected source branch that owns this authored unit. */
-    branch: string;
-
-    /** Canonical source-module path relative to the project. */
-    path: string;
-
-    /** Exact named build declaration selected by the graph. */
-    export: string;
-
-    /** SHA-256 of the normalized source bytes. */
-    digest: string;
-
-    /** Authored unit address proved by this source declaration. */
-    target: string;
-  };
+  sourceOwner?: IAutoMovieCompiledShotSource.ISourceOwner;
 
   /**
    * Completed non-entry exports bound to the same unit, retained as acceptance
    * attribution without executing them as shot builders.
    */
-  acceptanceSources?: Array<{
-    /** Canonical module path of the completed acceptance source. */
-    path: string;
-
-    /** Named declaration attributed without calling it as a shot builder. */
-    export: string;
-
-    /** SHA-256 of the normalized acceptance source bytes. */
-    digest: string;
-
-    /** Same authored unit address to which this acceptance is bound. */
-    target: string;
-  }>;
+  acceptanceSources?: Array<IAutoMovieCompiledShotSource.IAcceptanceSource>;
 
   /** Models required by this shot. */
   models: IAutoMovieModel[];
@@ -75,4 +48,40 @@ export interface IAutoMovieCompiledShotSource extends IAutoMovieShotSourceOutput
 
   /** Compiler-owned deterministic effect runtimes. */
   effects: IAutoMovieCompiledEffect[];
+}
+
+/** Named shapes of `IAutoMovieCompiledShotSource`. */
+export namespace IAutoMovieCompiledShotSource {
+  /** The `sourceOwner` of `IAutoMovieCompiledShotSource`. */
+  export interface ISourceOwner {
+    /** Graph-selected source branch that owns this authored unit. */
+    branch: string;
+
+    /** Canonical source-module path relative to the project. */
+    path: string;
+
+    /** Exact named build declaration selected by the graph. */
+    export: string;
+
+    /** SHA-256 of the normalized source bytes. */
+    digest: string;
+
+    /** Authored unit address proved by this source declaration. */
+    target: string;
+  }
+
+  /** The `acceptanceSources` of `IAutoMovieCompiledShotSource`. */
+  export interface IAcceptanceSource {
+    /** Canonical module path of the completed acceptance source. */
+    path: string;
+
+    /** Named declaration attributed without calling it as a shot builder. */
+    export: string;
+
+    /** SHA-256 of the normalized acceptance source bytes. */
+    digest: string;
+
+    /** Same authored unit address to which this acceptance is bound. */
+    target: string;
+  }
 }

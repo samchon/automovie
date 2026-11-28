@@ -53,3 +53,4 @@ Each piece contributes one positive finite phase width. Cumulative sums advance 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The ordered array uses each piece's actual degree and coefficient representation, including its denominator authority for rational pieces.
+

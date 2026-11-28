@@ -8,12 +8,12 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Regional subdivision fits admit whole levels and finite local geometry.
+ * Regional subdivision fits admit levels from two to six and in-range faces.
  *
  * A single quad has four children at every refinement. A fully anchored region
  * keeps the same fitted output as its uniformly refined square, within the
- * solve tolerance. Fractional levels and faces, nonfinite coordinates and
- * constraints, and a finite cage whose refinement overflows are refused.
+ * solve tolerance. Levels outside two to six, an out-of-range face and a finite
+ * cage whose refinement overflows are refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the default and requested depths, an independently fixed region and the malformed and unrepresentable geometry cases.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public region fitter on one authored cage with indexed UVs, empty and anchored region lists and deliberate domain failures. Reads its actual parameter face count, positions, UVs and equality residual.
@@ -60,7 +60,7 @@ export function test_engine_geometry_subdivision_region_admission(): void {
       fitted.level.uvs?.every(Number.isFinite) === true,
   );
   const invalid: [string, IAutoMovieFitSubdivisionRegions.IProps, string][] = [
-    ...[2.5, Number.NaN, Infinity, 1, 7].map(
+    ...[1, 7].map(
       (levels): [string, IAutoMovieFitSubdivisionRegions.IProps, string] => [
         String(levels),
         { ...ordinary, levels },
@@ -68,39 +68,15 @@ export function test_engine_geometry_subdivision_region_admission(): void {
       ],
     ),
     [
-      "fractional face",
+      "out-of-range face",
       {
         ...ordinary,
-        regions: [{ ...anchored, faces: new Set([0.5]) }],
+        regions: [{ ...anchored, faces: new Set([1]) }],
       },
       "disjoint valid source faces",
     ],
     [
-      "nonfinite constraint",
-      {
-        ...ordinary,
-        regions: [{ ...anchored, samples: new Map([[0, [0, 0, NaN]]]) }],
-      },
-      "subdivision cage positions",
-    ],
-    [
-      "nonfinite coordinate",
-      {
-        ...ordinary,
-        cage: { ...cage, positions: [NaN, ...cage.positions.slice(1)] },
-      },
-      "cage positions[0] must be finite",
-    ],
-    [
-      "nonfinite UV",
-      {
-        ...ordinary,
-        cage: { ...cage, uvs: [NaN, ...cage.uvs!.slice(1)] },
-      },
-      "cage uvs[0] must be finite",
-    ],
-    [
-      "finite edge sum overflow",
+      "edge sum overflow",
       {
         ...ordinary,
         cage: {

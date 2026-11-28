@@ -1,8 +1,7 @@
-import {
-  limitMonotoneTangents
-} from "../../../../../packages/archetypes/src/core/internal/limitMonotoneTangents";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { limitMonotoneTangents } from "../../../../../packages/archetypes/src/core/internal/limitMonotoneTangents";
 
 /**
  * `limitMonotoneTangents` scales the tangents of a cubic Hermite path so that
@@ -28,10 +27,12 @@ export function test_archetypes_internal_limit_monotone_tangents(): void {
     { x: 0, y: 0, z: 0 },
     { x: 1, y: 0, z: 0 },
   ];
-  const tangents = (): IAutoMovieVector3[] => [
-    { x: 3, y: 0, z: 0 },
-    { x: 0, y: 0, z: 0 },
-  ];
+  function tangents(): IAutoMovieVector3[] {
+    return [
+      { x: 3, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+    ];
+  }
   const limited = tangents();
   limitMonotoneTangents([0, 1], points, [false, false], limited);
   TestValidator.equals("limited", limited, [

@@ -147,11 +147,9 @@ export namespace AutoMovieEngineStationHermite {
   export function frameEnd(
     layer: IAutoMovieLoftChain.ILayer,
   ): IAutoMovieStationHermite.IEnd {
-    const flat = (f: IAutoMovieLoftSectionFrame): number[] => [
-      ...f.origin,
-      ...f.u,
-      ...f.v,
-    ];
+    function flat(f: IAutoMovieLoftSectionFrame): number[] {
+      return [...f.origin, ...f.u, ...f.v];
+    }
     return {
       value: flat(layer.frame!),
       slope: flat(layer.frameSlopes!),

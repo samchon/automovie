@@ -79,3 +79,4 @@ The maximum metre-valued row violation includes authored equalities and normaliz
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The three counts correspond to the independent X, Y and Z solver calls.
+

@@ -51,10 +51,7 @@ export function designLineagePhaseOrder(
 /*
  * Insert one id into a code-unit-sorted list, keeping it sorted.
  */
-const insertSorted: (sorted: string[], id: string) => void = (
-  sorted: string[],
-  id: string,
-): void => {
+function insertSorted(sorted: string[], id: string): void {
   let low: number = 0;
   let high: number = sorted.length;
   while (low < high) {
@@ -64,4 +61,4 @@ const insertSorted: (sorted: string[], id: string) => void = (
     else high = middle;
   }
   sorted.splice(low, 0, id);
-};
+}

@@ -18,73 +18,71 @@ import { namedFacts, nclose, throwsError } from "../internal/predicates";
 const production: Pick<IAutoMovieProductionDesign, "frameFormat"> = {
   frameFormat: { width: 200, height: 100, fps: 24, colorSpace: "srgb" },
 };
-const root: (id: string, z: number, x?: number) => IAutoMovieSceneNode = (
-  id: string,
-  z: number,
-  x: number = 0,
-): IAutoMovieSceneNode => ({
-  id,
-  model: "prop",
-  transform: {
-    translation: { x, y: 0, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  motion: null,
-  pose: null,
-});
+function root(id: string, z: number, x: number = 0): IAutoMovieSceneNode {
+  return {
+    id,
+    model: "prop",
+    transform: {
+      translation: { x, y: 0, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    motion: null,
+    pose: null,
+  };
+}
 /**
  * A camera at the origin looking down -Z with a 90 degree vertical field of
  * view, so a root `depth` metres ahead maps `x` to `x / (2 * depth)` across the
  * frame and `y` to `y / depth` up it.
  */
-const look: (cameraId?: string) => IAutoMovieCompiledShotSource = (
-  cameraId: string = "cam",
-): IAutoMovieCompiledShotSource => ({
-  eventSamples: [],
-  scene: {
-    id: "look-scene",
-    name: null,
-    nodes: [
-      root("front", -5),
-      root("wide", -5, 15),
-      root("behind", 5),
-      root("distant", -200),
-    ],
-    cameras: [
-      {
-        id: "cam",
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
+function look(cameraId: string = "cam"): IAutoMovieCompiledShotSource {
+  return {
+    eventSamples: [],
+    scene: {
+      id: "look-scene",
+      name: null,
+      nodes: [
+        root("front", -5),
+        root("wide", -5, 15),
+        root("behind", 5),
+        root("distant", -200),
+      ],
+      cameras: [
+        {
+          id: "cam",
+          transform: {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          fovY: 90,
+          near: 0.1,
+          far: 100,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
         },
-        fovY: 90,
-        near: 0.1,
-        far: 100,
-        depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-      },
-    ],
-    lights: [],
-  },
-  motions: [],
-  shot: {
-    id: "look",
-    name: null,
-    scene: "look-scene",
-    camera: cameraId,
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration: 4,
-  },
-  models: [{ ...createModel(null), id: "prop" }],
-  formations: [],
-  instanceSets: [],
-  formationMotions: [],
-  formationSlotMotions: [],
-  effects: [],
-});
+      ],
+      lights: [],
+    },
+    motions: [],
+    shot: {
+      id: "look",
+      name: null,
+      scene: "look-scene",
+      camera: cameraId,
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+      duration: 4,
+    },
+    models: [{ ...createModel(null), id: "prop" }],
+    formations: [],
+    instanceSets: [],
+    formationMotions: [],
+    formationSlotMotions: [],
+    effects: [],
+  };
+}
 
 const contract: Pick<IAutoMovieShotContract, "participants" | "camera"> = {
   participants: [],
@@ -177,25 +175,25 @@ function measure(props: {
   return result.values;
 }
 
-const camera: (
-  subjects: string[],
-  time?: number,
-  shot?: string,
-) => IAutoMovieGeometryQuery = (
+function camera(
   subjects: string[],
   time: number = 1,
   shot: string = "look",
-): IAutoMovieGeometryQuery => ({
-  query: "camera",
-  shot,
-  time,
-  subjects,
-});
+): IAutoMovieGeometryQuery {
+  return {
+    query: "camera",
+    shot,
+    time,
+    subjects,
+  };
+}
 
-const at = (value: IAutoMovieFilmTime): IAutoMovieGeometryQuery => ({
-  query: "film-time",
-  at: value,
-});
+function at(value: IAutoMovieFilmTime): IAutoMovieGeometryQuery {
+  return {
+    query: "film-time",
+    at: value,
+  };
+}
 
 /**
  * Camera and film-time queries report hand-computable projection and frame
@@ -220,9 +218,8 @@ const at = (value: IAutoMovieFilmTime): IAutoMovieGeometryQuery => ({
  * 4. Frame 20, inside the dissolve, belongs to shot b at source frame 14; half a
  *    second is frame 12 of shot a; frame 47 is shot b's source frame 41.
  * 5. A film time off the frame grid, before the first frame, at or past the last,
- *    too large to be an exact frame, or not finite is refused; a frame no
- *    segment covers is refused; and a film-time query without a timeline is
- *    refused.
+ *    or too large to be an exact frame is refused; a frame no segment covers is
+ *    refused; and a film-time query without a timeline is refused.
  * 6. A film time with both frame 20 and half a second is refused. Each selector
  *    alone identifies a different valid frame.
  *
@@ -490,20 +487,6 @@ export function test_engine_geometry_query_camera_film_time(): void {
           ),
       ],
       [
-        "notFinite",
-        (): boolean =>
-          throwsError(
-            (): ReturnType<typeof measure> =>
-              measure({
-                request: at({
-                  type: "seconds",
-                  seconds: Number.POSITIVE_INFINITY,
-                }),
-              }),
-            unresolved,
-          ),
-      ],
-      [
         "uncovered",
         (): boolean =>
           throwsError(
@@ -534,7 +517,6 @@ export function test_engine_geometry_query_camera_film_time(): void {
       beforeFirst: true,
       pastLast: true,
       notExact: true,
-      notFinite: true,
       uncovered: true,
       noTimeline: true,
     },

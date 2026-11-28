@@ -1,13 +1,8 @@
-import {
-  HumanKnotTiming
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
-import {
-  HumanKnotTimingExcess
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTimingExcess";
-import {
-  HumanQuinticSegment
-} from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
+import { HumanKnotTimingExcess } from "../../../../../packages/motions/src/posture/internal/HumanKnotTimingExcess";
+import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 
 /** The grid's chord error, metres: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;
@@ -99,7 +94,7 @@ export function test_motions_posture_knot_timing_bound(): void {
   const x: number[] = timed.velocities.map((v: number): number => v * v);
 
   // f, h and their second derivatives at s on interval i.
-  const read = (i: number, s: number): number[] => {
+  function read(i: number, s: number): number[] {
     const d: number[] = derivatives(timed, s);
     const d1: number = d[0]!;
     const d2: number = d[1]!;
@@ -113,12 +108,14 @@ export function test_motions_posture_knot_timing_bound(): void {
       5 * d3 * u + d4 * xs,
       2 * (d2 * d2 + d1 * d3) * xs + 8 * d1 * d2 * u,
     ];
-  };
+  }
   const intervals: number[] = g
     .slice(0, -1)
     .map((_: number, i: number): number => i);
   const least: number = HumanKnotTiming.floor(timed.stations.at(-1)!);
-  const floored = (i: number): boolean => (g[i + 1]! - g[i]!) / 2 < least;
+  function floored(i: number): boolean {
+    return (g[i + 1]! - g[i]!) / 2 < least;
+  }
 
   // 1. The gridpoints.
   TestValidator.predicate(
@@ -168,8 +165,11 @@ export function test_motions_posture_knot_timing_bound(): void {
         (_: unknown, k: number): number[] =>
           read(i, g[i]! + (delta * k) / (CURVATURE_POINTS - 1)),
       );
-      const curve = (c: number): number =>
-        Math.max(...samples.map((r: number[]): number => Math.abs(r[c]!)));
+      function curve(c: number): number {
+        return Math.max(
+          ...samples.map((r: number[]): number => Math.abs(r[c]!)),
+        );
+      }
       const bound: HumanKnotTimingExcess.IExcess = HumanKnotTimingExcess(
         timed.segments[0]!,
         g[i]!,

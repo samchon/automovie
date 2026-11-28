@@ -1,8 +1,9 @@
-import type { AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import type { QuadrupedChange } from "./QuadrupedChange";
 import { QuadrupedRideAdmission } from "./QuadrupedRideAdmission";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import { collectedQuadrupedSpeed } from "./collectedQuadrupedSpeed";
 
 /*
  * Clock continuation for strides already selected by the shared quadruped ride.
@@ -112,7 +113,7 @@ export namespace QuadrupedRideClock {
           if (
             arrival === undefined ||
             departure === undefined ||
-            !(departure > arrival)
+            departure <= arrival
           )
             throw new RangeError(
               "A quadruped pause requires admitted stop and departure events",
@@ -129,15 +130,13 @@ export namespace QuadrupedRideClock {
     for (const hold of holds) {
       const over: number = hold.over ?? hold.duration;
       if (
-        !(
-          over > 0 &&
-          (hold.over === undefined
-            ? hold.duration > 0
-            : hold.duration !== 0 && hold.duration < over)
-        )
+        over <= 0 ||
+        (hold.over === undefined
+          ? hold.duration <= 0
+          : hold.duration === 0 || hold.duration >= over)
       )
         throw new RangeError(
-          "A hoof-clock hold needs a finite positive span, and a spread hold a clock that still runs",
+          "A hoof-clock hold needs a positive span, and a spread hold a clock that still runs",
         );
       paused.push({
         start: hold.start,
@@ -154,16 +153,14 @@ export namespace QuadrupedRideClock {
     }
     const order: readonly AutoMovieArchetypeQuadrupedGait.Gait[] =
       species.table.order;
-    const ranges: readonly { minimum: number; maximum: number }[] = order.map(
+    const ranges: readonly ICreateRange[] = order.map(
       (
         gait: AutoMovieArchetypeQuadrupedGait.Gait,
       ): { minimum: number; maximum: number } =>
         AutoMovieArchetypeQuadrupedGait.range(species, gait, withers),
     );
-    const boundaries: (pattern: RegExp) => number[] = (
-      pattern: RegExp,
-    ): number[] =>
-      plan.instants
+    function boundaries(pattern: RegExp): number[] {
+      return plan.instants
         .filter(
           (instant: { seconds: number; label: string }): boolean =>
             pattern.test(instant.label) && plan.at(instant.seconds).speed === 0,
@@ -172,12 +169,12 @@ export namespace QuadrupedRideClock {
           (instant: { seconds: number }): number =>
             plan.at(instant.seconds).distance,
         );
+    }
     const departures: number[] = boundaries(/^depart\d*$/);
     const arrivals: number[] = boundaries(/^stop\d*$/);
-    const at: (seconds: number) => AutoMovieArchetypeCourse.IState = (
-      seconds: number,
-    ): AutoMovieArchetypeCourse.IState =>
-      plan.at(Math.max(start, Math.min(end, seconds)));
+    function at(seconds: number): AutoMovieArchetypeCourse.IState {
+      return plan.at(Math.max(start, Math.min(end, seconds)));
+    }
     return {
       start,
       end,
@@ -230,11 +227,11 @@ export namespace QuadrupedRideClock {
           return AutoMovieArchetypeQuadrupedGait.timing(
             species,
             gait,
-            collectedSpeed(species, gait, state.speed, withers),
+            collectedQuadrupedSpeed(species, gait, state.speed, withers),
             tempo,
             withers,
           );
-        const limits: { minimum: number; maximum: number } =
+        const limits: ICreateLimits =
           ranges[index] ??
           AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
         let speed: number = state.speed;
@@ -268,11 +265,11 @@ export namespace QuadrupedRideClock {
           const adjacent: number =
             speed < limits.minimum ? index - 1 : index + 1;
           // A stride keeps its gait to its next footfall: a speed that leaves the gait toward any gait beyond, even past the adjacent one within the stride, holds the gait's boundary clock until the next stride takes the gait the speed calls for.
-          const beyond: readonly { minimum: number; maximum: number }[] =
+          const beyond: readonly ICreateBeyondItem[] =
             speed < limits.minimum
               ? ranges.slice(0, index)
               : ranges.slice(index + 1);
-          const neighbour: { minimum: number; maximum: number } | undefined =
+          const neighbour: ICreateNeighbour | undefined =
             ranges[adjacent] === undefined
               ? undefined
               : beyond.find(
@@ -303,33 +300,6 @@ export namespace QuadrupedRideClock {
         );
       },
     };
-  }
-
-  /*
-   * The speed a collected explicit gait's clock is read at: the speed inside
-   * its declared domain, and its fastest row while the horse is still above it
-   * but inside the parent gait's domain it is being collected out of.
-   * Parameter species: The ride's species and selected table.
-   * Parameter gait: The committed gait.
-   * Parameter speed: The course speed, metres per second.
-   * Parameter withers: The animal's withers height, metres.
-   * Returns: The speed to read the strict table at; unchanged when no
-   * collection rule applies, so the strict reader still refuses.
-   */
-  export function collectedSpeed(
-    species: AutoMovieArchetypeQuadruped.ISpecies,
-    gait: AutoMovieArchetypeQuadrupedGait.Gait,
-    speed: number,
-    withers: number,
-  ): number {
-    const parent: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
-      species.table.collected?.[gait];
-    if (parent === undefined) return speed;
-    const own: { minimum: number; maximum: number } =
-      AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
-    const from: { minimum: number; maximum: number } =
-      AutoMovieArchetypeQuadrupedGait.range(species, parent, withers);
-    return speed > own.maximum && speed <= from.maximum ? own.maximum : speed;
   }
 
   /*
@@ -377,5 +347,25 @@ export namespace QuadrupedRideClock {
      * Its start on the moving clock.
      */
     moving: number;
+  }
+
+  interface ICreateRange {
+    minimum: number;
+    maximum: number;
+  }
+
+  interface ICreateLimits {
+    minimum: number;
+    maximum: number;
+  }
+
+  interface ICreateBeyondItem {
+    minimum: number;
+    maximum: number;
+  }
+
+  interface ICreateNeighbour {
+    minimum: number;
+    maximum: number;
   }
 }

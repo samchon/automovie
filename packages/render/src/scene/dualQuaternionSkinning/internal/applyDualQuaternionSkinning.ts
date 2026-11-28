@@ -9,8 +9,9 @@ import { createDualQuaternionSkinningShaderPatch } from "./createDualQuaternionS
  * because every replacement sits under `USE_SKINNING`. Register it before the
  * material first compiles; the composer sets no `needsUpdate`.
  */
-export const applyDualQuaternionSkinning: (material: THREE.Material) => void = (
-  material: THREE.Material,
-): void => {
-  AutoMovieRenderMaterial.addShaderPatch(material, createDualQuaternionSkinningShaderPatch());
-};
+export function applyDualQuaternionSkinning(material: THREE.Material): void {
+  AutoMovieRenderMaterial.addShaderPatch(
+    material,
+    createDualQuaternionSkinningShaderPatch(),
+  );
+}

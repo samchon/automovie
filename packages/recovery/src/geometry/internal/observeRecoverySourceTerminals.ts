@@ -1,10 +1,12 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
-  IAutoMovieMeshCriticalPoints,
-  IAutoMovieRecoveryCriticalBracketsPreparationOperation,
+  IAutoMovieMeshCriticalVertex,
+  IAutoMovieRecoveryCriticalBracketsPreparation,
+  IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
   IAutoMovieRecoverySourceTerminal,
-  IAutoMovieRecoverySourceTerminalsObservationOperation,
+  IAutoMovieRecoverySourceTerminalsObservation,
 } from "@automovie/interface";
 
 import { AutoMovieRecoverySlabGraph } from "../../geometry/AutoMovieRecoverySlabGraph";
@@ -22,8 +24,8 @@ import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBracke
  * branch and plateau observations remain explicit.
  */
 export function observeRecoverySourceTerminals(
-  input: Parameters<IAutoMovieRecoverySourceTerminalsObservationOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoverySourceTerminalsObservationOperation.Operation> {
+  input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
+): IAutoMovieRecoverySourceTerminal[] {
   if (!input.seeds.length) return [];
   const { prepared, heights }: typeof input = input;
   const uniqueHeights: number[] = [...new Set(heights)].sort(
@@ -31,23 +33,24 @@ export function observeRecoverySourceTerminals(
   );
   const low: number = uniqueHeights[0]!,
     high: number = uniqueHeights[uniqueHeights.length - 1]!;
-  if (!(high > low))
-    throw new Error(
-      "Terminal observation needs a finite source projection range",
-    );
-  const next: DataView = new DataView(new ArrayBuffer(8));
-  next.setFloat64(0, high);
-  next.setBigUint64(0, next.getBigUint64(0) + (high >= 0 ? 1n : -1n));
-  const upper: number = high === 0 ? Number.MIN_VALUE : next.getFloat64(0);
-  if (!(upper > high))
-    throw new Error("Source maximum has no finite larger half-space bound");
-  const events: ReturnType<IAutoMovieMeshCriticalPoints.Operation> = critical(
+  if (high <= low)
+    throw new Error("Terminal observation needs a source projection range");
+  // The largest finite value has no finite successor to bound the half-space.
+  if (high === Number.MAX_VALUE)
+    throw new Error("Source maximum has no larger half-space bound");
+  const upper: number = AutoMovieEngineMath.adjacentFloat64(high, true);
+  const events: IAutoMovieMeshCriticalVertex[] = critical(
     prepared.mesh,
     input.axis,
     heights,
     "boundary-regular-path-v1",
   );
-  const graph: ReturnType<IAutoMovieRecoverySlabGraph.Prepare> =
+  const graph: (
+    input: Omit<
+      IAutoMovieRecoverySlabGraph.IObserveInput,
+      "triangles" | "canon" | "heights"
+    >,
+  ) => IAutoMovieRecoverySlabConnectivityGroup[] =
     AutoMovieRecoverySlabGraph.prepare({
       triangles: prepared.mesh.triangles,
       canon: prepared.canon,
@@ -69,7 +72,7 @@ export function observeRecoverySourceTerminals(
       diagnostics: [],
     };
     results.push(record);
-    if (!(seed.coordinateMm < high)) {
+    if (seed.coordinateMm >= high) {
       record.diagnostics.push(
         "Seed has no source projection strictly beyond its plane",
       );
@@ -141,16 +144,13 @@ export function observeRecoverySourceTerminals(
       record.diagnostics.push(
         `Distal source component has ${boundaryEdges} boundary or nonmanifold original edges`,
       );
-    const selected: ReturnType<IAutoMovieMeshCriticalPoints.Operation> =
-      events.filter(
-        (
-          event: ReturnType<IAutoMovieMeshCriticalPoints.Operation>[number],
-        ): boolean => component.has(event.vertex),
-      );
+    const selected: IAutoMovieMeshCriticalVertex[] = events.filter(
+      (event: IAutoMovieMeshCriticalVertex[][number]): boolean =>
+        component.has(event.vertex),
+    );
     const levels: Set<number> = new Set();
-    const gaps: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[5] =
-      [];
-    const bracketed: ReturnType<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation> =
+    const gaps: IAutoMovieRecoveryMeshSections["topologyGaps"] = [];
+    const bracketed: IAutoMovieRecoveryCriticalBracketsPreparation.IResult =
       prepareRecoveryCriticalBrackets(
         selected,
         uniqueHeights,

@@ -1,7 +1,7 @@
 import {
   IAutoMovieBuildingUnit,
   IAutoMovieBuiltEnvironment,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds";
@@ -25,7 +25,7 @@ import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds
 export function validateBuiltBuildings(
   environment: IAutoMovieBuiltEnvironment,
   root: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const buildingIds: Set<string> = collectDeclaredIds(
     environment.buildings,
@@ -108,59 +108,43 @@ export function validateBuiltBuildings(
 /*
  * Each record's parent by id; a repeated id keeps its first record.
  */
-const parentsOf: (
-  records: readonly { id: string; parent: string | null }[],
-) => Map<string, string | null> = (
-  records: readonly { id: string; parent: string | null }[],
-): Map<string, string | null> => {
+function parentsOf(
+  records: readonly IParentsOfRecord[],
+): Map<string, string | null> {
   const parents: Map<string, string | null> = new Map();
   for (const record of records)
     if (!parents.has(record.id)) parents.set(record.id, record.parent);
   return parents;
-};
+}
 
 /*
  * A unit root must be declared and must have no parent.
  */
-const checkRoot: (
+function checkRoot(
   parents: ReadonlyMap<string, string | null>,
   id: string,
   path: string,
   label: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  parents: ReadonlyMap<string, string | null>,
-  id: string,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   if (!parents.has(id))
     collector.push("type", path, `${label} "${id}" does not resolve`, id);
   else if (parents.get(id) !== null)
     collector.push("type", path, `${label} "${id}" must have no parent`, id);
-};
+}
 
 /*
  * Report every record whose topmost ancestor is no unit's root.
  */
-const appendOwnership: (
-  records: readonly { id: string; parent: string | null }[],
+function appendOwnership(
+  records: readonly IAppendOwnershipRecord[],
   parents: ReadonlyMap<string, string | null>,
   roots: ReadonlySet<string>,
   path: string,
   label: string,
   rootLabel: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  records: readonly { id: string; parent: string | null }[],
-  parents: ReadonlyMap<string, string | null>,
-  roots: ReadonlySet<string>,
-  path: string,
-  label: string,
-  rootLabel: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   records.forEach(
     (record: { id: string; parent: string | null }, index: number): void => {
       const seen: Set<string> = new Set([record.id]);
@@ -184,4 +168,14 @@ const appendOwnership: (
         );
     },
   );
-};
+}
+
+interface IParentsOfRecord {
+  id: string;
+  parent: string | null;
+}
+
+interface IAppendOwnershipRecord {
+  id: string;
+  parent: string | null;
+}

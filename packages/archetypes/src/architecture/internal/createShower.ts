@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeShower } from "../AutoMovieArchetypeShower";
-import type { AutoMovieArchetype } from "../../core/index";
-import { FixtureDraw } from "./FixtureDraw";
-import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
-import { SanitaryConstruction } from "./SanitaryConstruction";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeShower } from "../AutoMovieArchetypeShower";
+import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
+import { FixtureDraw } from "./FixtureDraw";
+import { SanitaryConstruction } from "./SanitaryConstruction";
 
 /*
  * A front-entry transfer shower with a threshold, floor, wall seat and opposite
@@ -22,7 +22,10 @@ import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
 export function createShower(
   params: AutoMovieArchetypeShower.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeShower.Affordance, AutoMovieArchetypeShower.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeShower.Affordance,
+  AutoMovieArchetypeShower.Dimension
+> {
   return FixtureDraw.installed<
     AutoMovieArchetypeShower.Affordance,
     AutoMovieArchetypeSanitary.Dimension

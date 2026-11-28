@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  stageDeflectRebound
-} from "../../../../../packages/motions/src/throwing/internal/stageDeflectRebound";
 import { TestValidator } from "@nestia/e2e";
 
+import { stageDeflectRebound } from "../../../../../packages/motions/src/throwing/internal/stageDeflectRebound";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
@@ -21,11 +19,13 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations Multiplying the authored incoming vector by -0.6 gives the expected outgoing velocity.
  */
 export function test_motions_throwing_stage_deflect(): void {
-  const flying = (t: number): IAutoMovieVector3 => ({
-    x: 3 * t,
-    y: 1 + t,
-    z: -4 * t,
-  });
+  function flying(t: number): IAutoMovieVector3 {
+    return {
+      x: 3 * t,
+      y: 1 + t,
+      z: -4 * t,
+    };
+  }
   TestValidator.predicate(
     "the head-on rebound",
     vclose(

@@ -17,10 +17,10 @@ import {
  * Parameter view: The view whose space filter applies.
  * Returns: The included space ids, or `null` when the view does not filter.
  */
-export const drawingIncludedSpaces = (
+export function drawingIncludedSpaces(
   environment: IAutoMovieBuiltEnvironment,
   view: IAutoMovieDrawingView,
-): Set<string> | null => {
+): Set<string> | null {
   if (view.spaces.length === 0) return null;
   const children: Map<string, string[]> = new Map();
   for (const space of environment.spaces) {
@@ -38,4 +38,4 @@ export const drawingIncludedSpaces = (
         queue.push(child);
       }
   return included;
-};
+}

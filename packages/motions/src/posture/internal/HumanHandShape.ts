@@ -1,5 +1,24 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaces, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanHandShape, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieHumanoidSocket,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandShape,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
@@ -17,12 +36,9 @@ export function HumanHandShape(
   const out: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   > = {};
-  const set: (bone: string, flexion: number) => void = (
-    bone: string,
-    flexion: number,
-  ): void => {
+  function set(bone: string, flexion: number): void {
     out[`${side}${bone}` as AutoMovieHumanoidBone] = [flexion, 0, 0];
-  };
+  }
   for (const digit of ["Index", "Middle", "Ring", "Little"]) {
     const curled: boolean =
       form === "fist" || (form === "point" && digit !== "Index");
@@ -210,14 +226,15 @@ export namespace HumanHandShape {
       body,
       pose,
     );
-    const at: (segment: DigitAtSegment) => IAutoMovieVector3 = (
-      segment: DigitAtSegment2,
-    ): IAutoMovieVector3 =>
-      bones.get(`${side}${name}${segment}` as AutoMovieHumanoidBone)!
+    function at(segment: DigitAtSegment): IAutoMovieVector3 {
+      return bones.get(`${side}${name}${segment}` as AutoMovieHumanoidBone)!
         .worldPosition;
+    }
     return AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(bones.get(`${side}Hand`)!.worldRotation),
+        AutoMovieEngineQuaternion.inverse(
+          bones.get(`${side}Hand`)!.worldRotation,
+        ),
         AutoMovieEngineVector3.subtract(at("Distal"), at("Proximal")),
       ),
     );
@@ -244,12 +261,16 @@ export namespace HumanHandShape {
     );
     const to: IAutoMovieVector3 = { x: 0, y: toward === "up" ? 1 : -1, z: 0 };
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-    const cos: number = Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to)));
+    const cos: number = Math.max(
+      -1,
+      Math.min(1, AutoMovieEngineVector3.dot(from, to)),
+    );
     const arc: IAutoMovieQuaternion =
       AutoMovieEngineVector3.length(axis) > 1e-9
         ? AutoMovieEngineQuaternion.fromAxisAngle(
             axis,
-            (Math.atan2(AutoMovieEngineVector3.length(axis), cos) * 180) / Math.PI,
+            (Math.atan2(AutoMovieEngineVector3.length(axis), cos) * 180) /
+              Math.PI,
           )
         : cos > 0
           ? AutoMovieEngineQuaternion.identity()
@@ -262,7 +283,9 @@ export namespace HumanHandShape {
               ),
               180,
             );
-    return AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(arc, rotation));
+    return AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(arc, rotation),
+    );
   }
 
   /*
@@ -304,8 +327,12 @@ export namespace HumanHandShape {
     const Side: TipSide = side === "left" ? "Left" : "Right";
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[`${surface}${Side}` as AutoMovieHumanoidRegion];
-    const placed: ReturnType<typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace> =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(region, bones.get(region.bone)!);
+    const placed: ReturnType<
+      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      region,
+      bones.get(region.bone)!,
+    );
     // A pad is where its digit bears on a surface it lies on: the point of
     // the digit's own collider farthest along the pad's outward normal, the
     // point a support facing the pad meets, read from the posed digit as the
@@ -347,7 +374,9 @@ function padOf(
   body: IAutoMovieMotionHumanBody,
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   bone: AutoMovieHumanoidBone,
-  placed: ReturnType<typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace>,
+  placed: ReturnType<
+    typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
+  >,
 ): IAutoMovieVector3 {
   let best: IAutoMovieVector3 = placed.point;
   let reach: number = -Infinity;
@@ -361,11 +390,12 @@ function padOf(
       placed.normal,
     );
     for (const shape of collider.shapes) {
-      const anchor: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(
-        collider.pose,
-        shape,
-        outward,
-      ).point;
+      const anchor: IAutoMovieVector3 =
+        AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(
+          collider.pose,
+          shape,
+          outward,
+        ).point;
       const along: number = AutoMovieEngineVector3.dot(anchor, placed.normal);
       if (along > reach) {
         reach = along;
@@ -393,11 +423,6 @@ type TipSide = "Left" | "Right";
  * The alternatives of `AimToward`'s site.
  */
 type AimToward = "up" | "down";
-
-/*
- * The alternatives of `DigitAtSegment2`'s site.
- */
-type DigitAtSegment2 = "Proximal" | "Distal";
 
 /*
  * The alternatives of `DigitAtSegment`'s site.

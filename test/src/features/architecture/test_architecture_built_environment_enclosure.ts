@@ -9,14 +9,40 @@ import { drawingEnvironment } from "../internal/drawingFixtures";
 import { namedFacts, throwsError } from "../internal/predicates";
 
 /**
- * Read exact boundary membership and inspect ids, authored kind labels, realizing elements and face presence beside adjacency.
+ * Read exact boundary membership and inspect ids, authored kind labels,
+ * realizing elements and face presence beside adjacency.
  *
  * Scenarios:
- * 1. A room answers with its boundary whole. `hall` is enclosed by `north`, and the row states the `wall` kind and the `north-wall` element realizing it — the two facts a reduction to ids would have dropped, and the two that separate a built wall from a declared one.
- * 2. A boundary nothing builds is still returned, and is still distinguishable. `roof-deck`'s parapet is declared with an empty `elements`, so "the design says a parapet is here" and "something realizes it" stay separate answers.
- * 3. Matched exactly, not through containment. `site` contains both rooms and therefore both boundaries, and is enclosed by neither — the rule `builtEnvironmentAdjacentSpaces` and `builtEnvironmentSpaceConnectors` already follow, so asking a storey does not return every partition inside its rooms.
- * 4. The question `#2035` was filed for is now answerable on this design too: `hall` is enclosed by a wall and by nothing of kind `ceiling`, while the same design renders a reflected ceiling plan. Adjacency is asserted beside it as the control — it names the space on the far side and never the boundary that joined them, which is why the question had no home before. That case reads `kind` to describe this fixture and not to prescribe a check. `kind` is typed `string` and documented as an **open** label, so a third benchmark production spells its separations `interior-partition` and `floor-opening` without violating anything, and a consumer scanning for `"ceiling"` would find none and conclude wrongly. Making enclosure readable is what this query settles; what a reader may key on is `#2035`'s to decide, and every candidate answer — a canonical vocabulary, the face normal, the spaces plus geometry — needs this reader first.
- * 5. An unknown space is refused by name rather than answered with an empty list, which is the difference between "nothing encloses this room" and "there is no such room".
+ *
+ * 1. A room answers with its boundary whole. `hall` is enclosed by `north`, and
+ *    the row states the `wall` kind and the `north-wall` element realizing it —
+ *    the two facts a reduction to ids would have dropped, and the two that
+ *    separate a built wall from a declared one.
+ * 2. A boundary nothing builds is still returned, and is still distinguishable.
+ *    `roof-deck`'s parapet is declared with an empty `elements`, so "the design
+ *    says a parapet is here" and "something realizes it" stay separate
+ *    answers.
+ * 3. Matched exactly, not through containment. `site` contains both rooms and
+ *    therefore both boundaries, and is enclosed by neither — the rule
+ *    `builtEnvironmentAdjacentSpaces` and `builtEnvironmentSpaceConnectors`
+ *    already follow, so asking a storey does not return every partition inside
+ *    its rooms.
+ * 4. The question `#2035` was filed for is now answerable on this design too:
+ *    `hall` is enclosed by a wall and by nothing of kind `ceiling`, while the
+ *    same design renders a reflected ceiling plan. Adjacency is asserted beside
+ *    it as the control — it names the space on the far side and never the
+ *    boundary that joined them, which is why the question had no home before.
+ *    That case reads `kind` to describe this fixture and not to prescribe a
+ *    check. `kind` is typed `string` and documented as an **open** label, so a
+ *    third benchmark production spells its separations `interior-partition` and
+ *    `floor-opening` without violating anything, and a consumer scanning for
+ *    `"ceiling"` would find none and conclude wrongly. Making enclosure
+ *    readable is what this query settles; what a reader may key on is `#2035`'s
+ *    to decide, and every candidate answer — a canonical vocabulary, the face
+ *    normal, the spaces plus geometry — needs this reader first.
+ * 5. An unknown space is refused by name rather than answered with an empty list,
+ *    which is the difference between "nothing encloses this room" and "there is
+ *    no such room".
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentSpaceBoundaries and adjacency on the drawing fixture, checking boundary counts/ids, selected kind/elements, face presence, parent exclusion and an unknown-space error fragment. Dropping the unbuilt parapet, returning descendant boundaries or substituting adjacency ids would change these observations; the face's numeric contents and object identity are not asserted.
  * @evidence contracts/development/testing.md#independent-expectations The drawing fixture explicitly binds north to hall and a realized wall, and parapet to roof-deck with no realizing element; its parent site owns neither boundary directly, so the expected rows come from authored membership.
@@ -24,10 +50,12 @@ import { namedFacts, throwsError } from "../internal/predicates";
  */
 export function test_architecture_built_environment_enclosure(): void {
   const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
-  const enclosureOf: (space: string) => IAutoMovieBuiltBoundary[] = (
-    space: string,
-  ): IAutoMovieBuiltBoundary[] =>
-    AutoMovieEngineBuiltEnvironment.environmentSpaceBoundaries(environment, space);
+  function enclosureOf(space: string): IAutoMovieBuiltBoundary[] {
+    return AutoMovieEngineBuiltEnvironment.environmentSpaceBoundaries(
+      environment,
+      space,
+    );
+  }
 
   const hall: IAutoMovieBuiltBoundary[] = enclosureOf("hall");
   const deck: IAutoMovieBuiltBoundary[] = enclosureOf("roof-deck");
@@ -93,15 +121,18 @@ export function test_architecture_built_environment_enclosure(): void {
       [
         "adjacency answers with the far space",
         (): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(environment, "hall").join() ===
-          "roof-deck",
+          AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(
+            environment,
+            "hall",
+          ).join() === "roof-deck",
       ],
       [
         "and never with the boundary enclosing it",
         (): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(environment, "hall").includes(
-            "north",
-          ) === false,
+          AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(
+            environment,
+            "hall",
+          ).includes("north") === false,
       ],
     ]),
     {
@@ -120,7 +151,10 @@ export function test_architecture_built_environment_enclosure(): void {
     "an unknown space is refused by name",
     throwsError(
       (): IAutoMovieBuiltBoundary[] =>
-        AutoMovieEngineBuiltEnvironment.environmentSpaceBoundaries(environment, "cellar"),
+        AutoMovieEngineBuiltEnvironment.environmentSpaceBoundaries(
+          environment,
+          "cellar",
+        ),
       ["cellar", "no logical space"],
     ),
   );

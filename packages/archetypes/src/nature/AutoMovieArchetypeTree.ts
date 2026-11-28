@@ -1,198 +1,206 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeTreeData } from "./internal/AutoMovieArchetypeTreeData";
 
 /** Constructs the tree archetype from its recipe. */
 export namespace AutoMovieArchetypeTree {
-/**
- * A standing tree: a mature white oak or an old-growth Douglas-fir.
- *
- * It stands on the ground at the origin, `+Y` up: a trunk of the drawn diameter
- * at breast height from the ground to its crown base, and above it the crown,
- * drawn as a ball as deep as the crown is tall, a construction detail no act
- * reads. `trunk` is the bole's `+Z` face at breast height, facing out, where a
- * person leans on it or hides behind it.
- *
- * Its mass is green aboveground biomass: Jenkins et al. 2003's dry biomass for
- * the kind's species group (hard maple/oak/hickory/beech, Douglas-fir) from the
- * drawn diameter at breast height, times one plus the drawn green moisture
- * content; their hardwood or softwood component ratios give the trunk its stem
- * wood and bark and the crown the rest, so the balance stands where the wood
- * is. It stands rooted in soil, which no measured pair covers, so its body
- * carries no friction.
- *
- * Asked for `branches`, it also draws that many lower branches, horizontal rods
- * from the trunk turned `DIVERGENCE` apart and `branchGap` apart in height from
- * `branchHeight`, published as `branch<k>` bars and `seat<k>` astride seats
- * with the load each bears before its root ruptures (`cantilever` on the wood's
- * `RUPTURE`), and the trunk as the `bole` bar. Their mass share comes from the
- * crown's by their wood volume against the trunk's. Without branches the tree
- * is drawn exactly as before.
- *
- * @param params The kind, the branch count and any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The tree.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- * @throws {RangeError} For a branch count that is not a whole number from 0 to
- *   `MAX_BRANCHES`.
- */
-export function create(
-  params: AutoMovieArchetypeTree.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension>(
-      "tree",
-      AutoMovieArchetypeTree.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypeTree.Kind = ArchetypeDraw.choice(
-    "tree",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeTree.KINDS,
-  );
-  const d: Record<AutoMovieArchetypeTree.TreeDimension, number> = draw.dimensions(
-    AutoMovieArchetypeTree.BANDS[kind],
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A standing tree: a mature white oak or an old-growth Douglas-fir.
+   *
+   * It stands on the ground at the origin, `+Y` up: a trunk of the drawn diameter
+   * at breast height from the ground to its crown base, and above it the crown,
+   * drawn as a ball as deep as the crown is tall, a construction detail no act
+   * reads. `trunk` is the bole's `+Z` face at breast height, facing out, where a
+   * person leans on it or hides behind it.
+   *
+   * Its mass is green aboveground biomass: Jenkins et al. 2003's dry biomass for
+   * the kind's species group (hard maple/oak/hickory/beech, Douglas-fir) from the
+   * drawn diameter at breast height, times one plus the drawn green moisture
+   * content; their hardwood or softwood component ratios give the trunk its stem
+   * wood and bark and the crown the rest, so the balance stands where the wood
+   * is. It stands rooted in soil, which no measured pair covers, so its body
+   * carries no friction.
+   *
+   * Asked for `branches`, it also draws that many lower branches, horizontal rods
+   * from the trunk turned `DIVERGENCE` apart and `branchGap` apart in height from
+   * `branchHeight`, published as `branch<k>` bars and `seat<k>` astride seats
+   * with the load each bears before its root ruptures (`cantilever` on the wood's
+   * `RUPTURE`), and the trunk as the `bole` bar. Their mass share comes from the
+   * crown's by their wood volume against the trunk's. Without branches the tree
+   * is drawn exactly as before.
+   *
+   * @param params The kind, the branch count and any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The tree.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   * @throws {RangeError} For a branch count that is not a whole number from 0 to
+   *   `MAX_BRANCHES`.
+   */
+  export function create(
+    params: AutoMovieArchetypeTree.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeTree.Affordance,
     AutoMovieArchetypeTree.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "wood",
-    id: params.id,
-    name: kind === "whiteOak" ? "white oak" : "Douglas-fir",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-
-  // The green mass from the diameter in centimetres, and the trunk's share: its stem wood and bark.
-  const dbh: number = d.dbh / AutoMovieArchetypeUnits.CENTIMETRE;
-  const equation: AutoMovieArchetypeTree.IEquation = AutoMovieArchetypeTree.JENKINS[kind];
-  const dry: number = Math.exp(equation.b0 + equation.b1 * Math.log(dbh));
-  const ratio: (component: readonly [number, number]) => number = (
-    component: readonly [number, number],
-  ): number => Math.exp(component[0] + component[1] / dbh);
-  const trunk: number = ratio(equation.stemWood) + ratio(equation.stemBark);
-
-  // The trunk to the crown base, and the crown above it.
-  const base: number = d.height * d.crownBase;
-  const r: number = d.dbh / 2;
-  builder.rod("trunk", r, v(0, 0, 0), v(0, base, 0), {
-    color: "#6b4a2b",
-    share: trunk,
-  });
-  // Lower branches, when asked for: drawn after every other dimension on their own streams.
-  const count: number = AutoMovieArchetypeTree.branchCount(params.branches);
-  let crown: number = 1 - trunk;
-  if (count > 0) {
-    const b: Record<AutoMovieArchetypeTree.BranchDimension, number> = draw.dimensions(
-      AutoMovieArchetypeTree.BRANCH_BANDS,
-    );
-    const rb: number = b.branchDiameter / 2;
-    const strength: number = AutoMovieArchetypeTree.RUPTURE[kind];
-    for (let k: number = 0; k < count; k++) {
-      const turn: number = (k * AutoMovieArchetypeTree.DIVERGENCE * Math.PI) / 180;
-      const dir: IAutoMovieVector3 = v(Math.sin(turn), 0, Math.cos(turn));
-      const side: IAutoMovieVector3 = v(dir.z, 0, -dir.x);
-      const h: number = b.branchHeight + k * b.branchGap;
-      const share: number =
-        (trunk * (rb * rb * (r + b.branchLength))) / (r * r * base);
-      crown -= share;
-      builder.rod(
-        `branch${k}`,
-        rb,
-        v(0, h, 0),
-        AutoMovieEngineVector3.add(v(0, h, 0), AutoMovieEngineVector3.scale(dir, r + b.branchLength)),
-        { color: "#6b4a2b", share },
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension>(
+        "tree",
+        AutoMovieArchetypeTree.UNITS,
+        seed,
+        params,
       );
-      // The bar along the branch from the trunk face out, its load at the frame half its length out.
+    const kind: AutoMovieArchetypeTree.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeTree.TreeDimension, number> =
+      draw.dimensions(AutoMovieArchetypeTree.BANDS[kind]);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeTree.Affordance,
+      AutoMovieArchetypeTree.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "wood",
+      id: params.id,
+      name: kind === "whiteOak" ? "white oak" : "Douglas-fir",
+      draw,
+    });
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+
+    // The green mass from the diameter in centimetres, and the trunk's share: its stem wood and bark.
+    const dbh: number = d.dbh / AutoMovieArchetypeUnits.CENTIMETRE;
+    const equation: AutoMovieArchetypeTree.IEquation =
+      AutoMovieArchetypeTree.JENKINS[kind];
+    const dry: number = Math.exp(equation.b0 + equation.b1 * Math.log(dbh));
+    function ratio(component: readonly [number, number]): number {
+      return Math.exp(component[0] + component[1] / dbh);
+    }
+    const trunk: number = ratio(equation.stemWood) + ratio(equation.stemBark);
+
+    // The trunk to the crown base, and the crown above it.
+    const base: number = d.height * d.crownBase;
+    const r: number = d.dbh / 2;
+    builder.rod("trunk", r, v(0, 0, 0), v(0, base, 0), {
+      color: "#6b4a2b",
+      share: trunk,
+    });
+    // Lower branches, when asked for: drawn after every other dimension on their own streams.
+    const count: number = AutoMovieArchetypeTree.branchCount(params.branches);
+    let crown: number = 1 - trunk;
+    if (count > 0) {
+      const b: Record<AutoMovieArchetypeTree.BranchDimension, number> =
+        draw.dimensions(AutoMovieArchetypeTree.BRANCH_BANDS);
+      const rb: number = b.branchDiameter / 2;
+      const strength: number = AutoMovieArchetypeTree.RUPTURE[kind];
+      for (let k: number = 0; k < count; k++) {
+        const turn: number =
+          (k * AutoMovieArchetypeTree.DIVERGENCE * Math.PI) / 180;
+        const dir: IAutoMovieVector3 = v(Math.sin(turn), 0, Math.cos(turn));
+        const side: IAutoMovieVector3 = v(dir.z, 0, -dir.x);
+        const h: number = b.branchHeight + k * b.branchGap;
+        const share: number =
+          (trunk * (rb * rb * (r + b.branchLength))) / (r * r * base);
+        crown -= share;
+        builder.rod(
+          `branch${k}`,
+          rb,
+          v(0, h, 0),
+          AutoMovieEngineVector3.add(
+            v(0, h, 0),
+            AutoMovieEngineVector3.scale(dir, r + b.branchLength),
+          ),
+          { color: "#6b4a2b", share },
+        );
+        // The bar along the branch from the trunk face out, its load at the frame half its length out.
+        builder.affordance({
+          id: `branch${k}`,
+          kind: "bar",
+          frame: AutoMovieArchetypeFrame.facing(
+            AutoMovieEngineVector3.add(
+              v(0, h, 0),
+              AutoMovieEngineVector3.scale(dir, r + b.branchLength / 2),
+            ),
+            v(0, 1, 0),
+            dir,
+          ),
+          extent: null,
+          length: b.branchLength,
+          radius: rb,
+          load: AutoMovieArchetypeTree.cantilever(
+            strength,
+            b.branchDiameter,
+            b.branchLength / 2,
+          ),
+        });
+        // The seat astride the branch, facing out along it.
+        builder.affordance({
+          id: `seat${k}`,
+          kind: "seat",
+          frame: AutoMovieArchetypeFrame.facing(
+            AutoMovieEngineVector3.add(
+              v(0, h + rb, 0),
+              AutoMovieEngineVector3.scale(
+                dir,
+                r + AutoMovieArchetypeTree.SEAT_OUT,
+              ),
+            ),
+            v(0, 1, 0),
+            side,
+          ),
+          extent: null,
+          astride: true,
+          width: b.branchDiameter,
+          depth: AutoMovieArchetypeTree.SEAT_OUT,
+          load: AutoMovieArchetypeTree.cantilever(
+            strength,
+            b.branchDiameter,
+            AutoMovieArchetypeTree.SEAT_OUT,
+          ),
+        });
+      }
+      // The bole, a vertical bar from the ground to the crown base, for hugging and the feet.
       builder.affordance({
-        id: `branch${k}`,
+        id: "bole",
         kind: "bar",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(v(0, h, 0), AutoMovieEngineVector3.scale(dir, r + b.branchLength / 2)),
+          v(0, base / 2, 0),
+          v(0, 0, 1),
           v(0, 1, 0),
-          dir,
         ),
         extent: null,
-        length: b.branchLength,
-        radius: rb,
-        load: AutoMovieArchetypeTree.cantilever(
-          strength,
-          b.branchDiameter,
-          b.branchLength / 2,
-        ),
-      });
-      // The seat astride the branch, facing out along it.
-      builder.affordance({
-        id: `seat${k}`,
-        kind: "seat",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(
-            v(0, h + rb, 0),
-            AutoMovieEngineVector3.scale(dir, r + AutoMovieArchetypeTree.SEAT_OUT),
-          ),
-          v(0, 1, 0),
-          side,
-        ),
-        extent: null,
-        astride: true,
-        width: b.branchDiameter,
-        depth: AutoMovieArchetypeTree.SEAT_OUT,
-        load: AutoMovieArchetypeTree.cantilever(
-          strength,
-          b.branchDiameter,
-          AutoMovieArchetypeTree.SEAT_OUT,
-        ),
+        length: base,
+        radius: r,
       });
     }
-    // The bole, a vertical bar from the ground to the crown base, for hugging and the feet.
     builder.affordance({
-      id: "bole",
-      kind: "bar",
+      id: "trunk",
+      kind: "surface",
+      direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, base / 2, 0),
+        v(0, AutoMovieArchetypeTree.BREAST_HEIGHT, r),
         v(0, 0, 1),
-        v(0, 1, 0),
+        v(1, 0, 0),
       ),
       extent: null,
-      length: base,
-      radius: r,
     });
+    builder.ball(
+      "crown",
+      (d.height - base) / 2,
+      v(0, (base + d.height) / 2, 0),
+      {
+        color: "#4f6b3a",
+        share: crown,
+      },
+    );
+    return builder.build(dry * (1 + d.moisture));
   }
-  builder.affordance({
-    id: "trunk",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(0, AutoMovieArchetypeTree.BREAST_HEIGHT, r),
-      v(0, 0, 1),
-      v(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.ball("crown", (d.height - base) / 2, v(0, (base + d.height) / 2, 0), {
-    color: "#4f6b3a",
-    share: crown,
-  });
-  return builder.build(dry * (1 + d.moisture));
-}
 
   /** The kinds: a white oak and a Douglas-fir. */
   export type Kind = "whiteOak" | "douglasFir";
@@ -339,7 +347,7 @@ export function create(
    */
   export function branchCount(value: number | undefined): number {
     const count: number = value ?? 0;
-    if (!(count >= 0 && count <= MAX_BRANCHES))
+    if (count < 0 || count > MAX_BRANCHES)
       throw new RangeError(
         `tree branches must be a whole number from 0 to ${MAX_BRANCHES}, but was ${value}`,
       );
@@ -395,10 +403,34 @@ export function create(
   export const BRANCH_BANDS: Readonly<
     Record<BranchDimension, IAutoMovieArchetypeBand>
   > = {
-    branchHeight: AutoMovieArchetypeBand.of("m", 1.4, 3.2, AutoMovieArchetypeTreeData.BRANCHES, true),
-    branchGap: AutoMovieArchetypeBand.of("m", 0.6, 0.9, AutoMovieArchetypeTreeData.BRANCHES, true),
-    branchDiameter: AutoMovieArchetypeBand.of("m", 0.1, 0.18, AutoMovieArchetypeTreeData.BRANCHES, true),
-    branchLength: AutoMovieArchetypeBand.of("m", 1.5, 2.5, AutoMovieArchetypeTreeData.BRANCHES, true),
+    branchHeight: AutoMovieArchetypeBand.of(
+      "m",
+      1.4,
+      3.2,
+      AutoMovieArchetypeTreeData.BRANCHES,
+      true,
+    ),
+    branchGap: AutoMovieArchetypeBand.of(
+      "m",
+      0.6,
+      0.9,
+      AutoMovieArchetypeTreeData.BRANCHES,
+      true,
+    ),
+    branchDiameter: AutoMovieArchetypeBand.of(
+      "m",
+      0.1,
+      0.18,
+      AutoMovieArchetypeTreeData.BRANCHES,
+      true,
+    ),
+    branchLength: AutoMovieArchetypeBand.of(
+      "m",
+      1.5,
+      2.5,
+      AutoMovieArchetypeTreeData.BRANCHES,
+      true,
+    ),
   };
 
   /** The band of each free dimension, by kind. */
@@ -406,16 +438,53 @@ export function create(
     Record<Kind, Readonly<Record<TreeDimension, IAutoMovieArchetypeBand>>>
   > = {
     whiteOak: {
-      height: AutoMovieArchetypeBand.metres(24, 30, AutoMovieArchetypeTreeData.SILVICS),
-      dbh: AutoMovieArchetypeBand.metres(0.91, 1.22, AutoMovieArchetypeTreeData.SILVICS),
-      crownBase: AutoMovieArchetypeBand.of("", 0.5, 0.6, AutoMovieArchetypeTreeData.CROWN, true),
-      moisture: AutoMovieArchetypeBand.of("", 0.64, 0.78, AutoMovieArchetypeTreeData.MOISTURE),
+      height: AutoMovieArchetypeBand.metres(
+        24,
+        30,
+        AutoMovieArchetypeTreeData.SILVICS,
+      ),
+      dbh: AutoMovieArchetypeBand.metres(
+        0.91,
+        1.22,
+        AutoMovieArchetypeTreeData.SILVICS,
+      ),
+      crownBase: AutoMovieArchetypeBand.of(
+        "",
+        0.5,
+        0.6,
+        AutoMovieArchetypeTreeData.CROWN,
+        true,
+      ),
+      moisture: AutoMovieArchetypeBand.of(
+        "",
+        0.64,
+        0.78,
+        AutoMovieArchetypeTreeData.MOISTURE,
+      ),
     },
     douglasFir: {
-      height: AutoMovieArchetypeBand.metres(50.8, 61.6, AutoMovieArchetypeTreeData.WIND_RIVER),
-      dbh: AutoMovieArchetypeBand.metres(0.871, 1.535, AutoMovieArchetypeTreeData.WIND_RIVER),
-      crownBase: AutoMovieArchetypeBand.of("", 1 - 0.64, 1 - 0.45, AutoMovieArchetypeTreeData.LIVE_CROWN),
-      moisture: AutoMovieArchetypeBand.of("", 0.37, 1.15, AutoMovieArchetypeTreeData.FIR_MOISTURE),
+      height: AutoMovieArchetypeBand.metres(
+        50.8,
+        61.6,
+        AutoMovieArchetypeTreeData.WIND_RIVER,
+      ),
+      dbh: AutoMovieArchetypeBand.metres(
+        0.871,
+        1.535,
+        AutoMovieArchetypeTreeData.WIND_RIVER,
+      ),
+      crownBase: AutoMovieArchetypeBand.of(
+        "",
+        1 - 0.64,
+        1 - 0.45,
+        AutoMovieArchetypeTreeData.LIVE_CROWN,
+      ),
+      moisture: AutoMovieArchetypeBand.of(
+        "",
+        0.37,
+        1.15,
+        AutoMovieArchetypeTreeData.FIR_MOISTURE,
+      ),
     },
   };
 }

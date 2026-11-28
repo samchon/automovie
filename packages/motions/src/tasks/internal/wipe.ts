@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPhrase,
   IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLeanInto,
   IAutoMovieMotionHumanPlayback,
@@ -19,16 +20,16 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanLeanInto } from "../../compose/internal/AutoMovieMotionHumanLeanInto";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -134,9 +135,7 @@ export namespace wipe {
    * Parameter body: The body.
    * Returns: The share, in (0, 1].
    */
-  export function reach(body: {
-    measure: Pick<IAutoMovieMotionHumanBody["measure"], "upperArm" | "forearm">;
-  }): number {
+  export function reach(body: IReachBody): number {
     const u: number = body.measure.upperArm;
     const f: number = body.measure.forearm;
     const bent: number = (ELBOW * Math.PI) / 180;
@@ -195,9 +194,9 @@ export namespace wipe {
       origin: centre,
       yaw,
     });
-    const point: (progress: number) => IAutoMovieVector3 = (
-      progress: number,
-    ): IAutoMovieVector3 => frame.point(local(radius, cycles, progress));
+    function point(progress: number): IAutoMovieVector3 {
+      return frame.point(local(radius, cycles, progress));
+    }
     const forward: IAutoMovieVector3 = frame.direction({ x: 0, y: 0, z: 1 });
     const targetAt: ReturnType<typeof AutoMovieMotionHumanTarget.prepareHand> =
       AutoMovieMotionHumanTarget.prepareHand(
@@ -213,14 +212,12 @@ export namespace wipe {
         { x: 0, y: 1, z: 0 },
         { surface: "palm", shape: "flat", forward },
       );
-    const palm: (
+    function palm(
       posture: IAutoMovieMotionHumanPosture,
       progress: number,
-    ) => IAutoMovieMotionHumanArmTarget.ITarget = (
-      posture: IAutoMovieMotionHumanPosture,
-      progress: number,
-    ): IAutoMovieMotionHumanArmTarget.ITarget =>
-      targetAt(posture, point(progress));
+    ): IAutoMovieMotionHumanArmTarget.ITarget {
+      return targetAt(posture, point(progress));
+    }
     // The lean into a patch whose far side lies beyond the standing arm.
     const standing: IAutoMovieMotionHumanPosture = stand
       .plan({ ...context, params: { hold: 1 } })
@@ -277,7 +274,7 @@ export namespace wipe {
       }),
       modifiers,
     );
-    const window: HumanPhysics.Window = HumanPhysics.fromClock(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
       context.params,
       {},
       context.start,
@@ -327,13 +324,14 @@ export namespace wipe {
         progress: number,
       ): IAutoMovieMotionHumanArmTarget.ITarget => palm(posture, progress),
     };
-    const compose = (arm: typeof reachLean): IAutoMovieMotionHumanActionPlan =>
-      composeMotionHumanAction({
+    function compose(arm: typeof reachLean): IAutoMovieMotionHumanActionPlan {
+      return composeMotionHumanAction({
         base,
         clock,
         contact: "stroke",
         primitives: [balance, arm],
       });
+    }
     const plan: IAutoMovieMotionHumanActionPlan = {
       ...compose(AutoMovieMotionHumanArm.stroke(stroke)),
       ...HumanPhysics.declared(context.params, window),
@@ -357,6 +355,11 @@ export namespace wipe {
       });
     }
     return plan;
+  }
+
+  /** The `body` argument of `reach`. */
+  export interface IReachBody {
+    measure: Pick<IAutoMovieMotionHumanBody["measure"], "upperArm" | "forearm">;
   }
 }
 

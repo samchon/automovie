@@ -42,8 +42,8 @@ export namespace IAutoMovieAppendServiceInsideSpace {
     space: string;
 
     /**
-     * Borrowed world-metre position; non-finite components skip containment and
-     * an outside-point finding retains this object.
+     * Borrowed world-metre position; Borrowed world-metre position; an
+     * outside-point finding retains this object.
      */
     point: IAutoMovieVector3;
 

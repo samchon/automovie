@@ -31,20 +31,19 @@ import { applyLightState } from "./applyLightState";
  * clip addressing a light the scene does not stage, so the only way to arrive
  * here unresolved is a host that built a subset of the scene.
  */
-export const applyLightMotion: (
+export function applyLightMotion(
   lights: readonly IAutoMovieLight[],
   clips: readonly IAutoMovieClip[],
   seconds: number,
   resolve: (light: string) => THREE.Light | undefined,
-) => void = (
-  lights: readonly IAutoMovieLight[],
-  clips: readonly IAutoMovieClip[],
-  seconds: number,
-  resolve: (light: string) => THREE.Light | undefined,
-): void => {
-  for (const light of AutoMovieEngineResolve.resolveShotLighting({ lights, clips, seconds })) {
+): void {
+  for (const light of AutoMovieEngineResolve.resolveShotLighting({
+    lights,
+    clips,
+    seconds,
+  })) {
     const target: THREE.Light | undefined = resolve(light.id);
     if (target === undefined) continue;
     applyLightState(target, light);
   }
-};
+}

@@ -47,7 +47,7 @@ export function test_engine_geometry_split_seam_bands(): void {
     .join(",");
   TestValidator.equals("faces", names, "band.a,band.b,leg.a,leg.b,trunk");
   const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
-  const seam = AutoMovieEngineConstructionSplitSeam.create({
+  const made = AutoMovieEngineConstructionSplitSeam.create({
     host: trunk,
     station: 30,
     into: 1,
@@ -58,7 +58,8 @@ export function test_engine_geometry_split_seam_bands(): void {
       depthMm: depthM * 1000,
     })),
   });
-  if (typeof seam === "string") throw new Error(`seam refused: ${seam}`);
+  if (!made.success) throw new Error(`seam refused: ${made.reason}`);
+  const seam = made.value;
 
   const seamSides: [string, number, boolean][] = [
     ["band.a", 1, true],
@@ -114,13 +115,29 @@ export function test_engine_geometry_split_seam_bands(): void {
       );
     }
   }
-  const cycle = (face: string, kind: string): number[] =>
-    real.body.faces
-      .find((f: { chain: string }): boolean => f.chain === face)
-      ?.cycles.find((c: { kind: string }): boolean => c.kind === kind)
-      ?.points ?? [];
+  function cycle(face: string, kind: string): number[] {
+    return (
+      real.body.faces
+        .find((f: { chain: string }): boolean => f.chain === face)
+        ?.cycles.find((c: { kind: string }): boolean => c.kind === kind)
+        ?.points ?? []
+    );
+  }
   const startA: number[] = cycle("band.a", "start");
   const startB: number[] = cycle("band.b", "start");
   for (let k: number = m + 1; k < n; ++k)
     TestValidator.equals(`shared id ${k}`, startA[k], startB[3 * m - k]);
+  for (const id of ["a", "b"]) {
+    const bandEnd: number[] = cycle(`band.${id}`, "end");
+    const ids: Set<number> = new Set(bandEnd);
+    const child = real.body.faces.find((face) => face.chain === `leg.${id}`);
+    TestValidator.predicate(
+      `the child rail and band end publish the same physical ids for ${id}`,
+      ids.size === n &&
+        child?.cycles.some(
+          (rail) =>
+            rail.points.length === n && rail.points.every((id) => ids.has(id)),
+        ) === true,
+    );
+  }
 }

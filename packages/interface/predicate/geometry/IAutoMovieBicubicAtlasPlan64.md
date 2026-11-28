@@ -41,3 +41,4 @@ The callback allocates an unnormalized cross-product tuple in the product units.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The patch-ordered array retains empty, coarse and diagnosed plans under the shared cell budget.
+

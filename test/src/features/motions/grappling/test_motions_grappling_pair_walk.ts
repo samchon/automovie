@@ -1,43 +1,50 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  PairWalk
-} from "../../../../../packages/motions/src/grappling/internal/PairWalk";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { PairWalk } from "../../../../../packages/motions/src/grappling/internal/PairWalk";
 import { vclose } from "../../internal/vclose";
 
 /** A planted foot at an ankle point, at rest. */
-const foot = (x: number): IAutoMovieMotionHumanEntryState.IFoot => ({
-  ankle: { x, y: 0.08, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  planted: true,
-  velocity: { x: 0, y: 0, z: 0 },
-  acceleration: { x: 0, y: 0, z: 0 },
-  spin: { x: 0, y: 0, z: 0 },
-});
+function foot(x: number): IAutoMovieMotionHumanEntryState.IFoot {
+  return {
+    ankle: { x, y: 0.08, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    planted: true,
+    velocity: { x: 0, y: 0, z: 0 },
+    acceleration: { x: 0, y: 0, z: 0 },
+    spin: { x: 0, y: 0, z: 0 },
+  };
+}
 
 /** A ground plant of a foot over shares of the action. */
-const plant = (
+function plant(
   part: "leftFoot" | "rightFoot",
   from: number,
   to: number,
-): IAutoMovieMotionHumanContactWindow => ({
-  part,
-  kind: "plant",
-  from,
-  to,
-  support: { kind: "ground" },
-});
+): IAutoMovieMotionHumanContactWindow {
+  return {
+    part,
+    kind: "plant",
+    from,
+    to,
+    support: { kind: "ground" },
+  };
+}
 
 /**
  * Check the timed foot placements for a walking pair.
  *
  * Scenarios:
  *
- * 1. Walk 0.5 m backward in three seconds from feet 0.2 m apart. Place the
- *    left foot halfway, the right at full distance and close with the left.
- * 2. Read the planted windows around each swing. At 0.5 s the left ankle is
- *    midway and lifted while the right stays planted.
+ * 1. Walk 0.5 m backward in three seconds from feet 0.2 m apart. Place the left
+ *    foot halfway, the right at full distance and close with the left.
+ * 2. Read the planted windows around each swing. At 0.5 s the left ankle is midway
+ *    and lifted while the right stays planted.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify stride order, direction, contact windows and the lifted ankle.
  * @evidence contracts/development/testing.md#behavioral-verification The planning and posture functions read authored feet and travel to produce steps, contacts and a midpoint pose.
@@ -86,10 +93,12 @@ export function test_motions_grappling_pair_walk(): void {
       plant("rightFoot", 2 / 3, 1),
     ],
   );
-  const knee = (ankle: IAutoMovieVector3): IAutoMovieVector3 => ({
-    ...ankle,
-    y: ankle.y + 0.4,
-  });
+  function knee(ankle: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      ...ankle,
+      y: ankle.y + 0.4,
+    };
+  }
   const half: Record<string, IAutoMovieHumanLimbGoal> = PairWalk.legs(
     entry,
     steps,

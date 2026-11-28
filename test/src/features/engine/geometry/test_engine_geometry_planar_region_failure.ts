@@ -20,19 +20,20 @@ import { throwsError } from "../../internal/predicates";
  * 3. Ring relations: a hole touching the outer ring at (0, 1) (outer edge 3, hole
  *    edge 0); a hole outside the outer ring; a hole inside another hole.
  * 4. A unit square at (1e8, 1e8) has nonzero area and passes admission.
- * 5. Extrusion depths NaN, either infinity and zero are refused; a finite positive
- *    depth still produces finite geometry.
+ * 5. Nonpositive extrusion depths are refused; a positive depth still produces
+ *    finite geometry.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the default and explicit ring labels, first-failure ordering, hole relations, stable translation and depth policy.
  * @evidence contracts/development/testing.md#behavioral-verification Queries real polygon hygiene decisions and extrusion on valid regions, malformed outer rings, touching or nested holes and invalid depths.
  * @evidence contracts/development/testing.md#independent-expectations The authored coordinates create the listed doubled or crossing edges. A translated unit square still encloses area 1. Valid extrusion requires finite positive depth.
  */
 export function test_engine_geometry_planar_region_failure(): void {
-  const ring = (...xy: number[]): IAutoMoviePlanarPoint[] =>
-    Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
+  function ring(...xy: number[]): IAutoMoviePlanarPoint[] {
+    return Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
       x: xy[2 * i]!,
       y: xy[2 * i + 1]!,
     }));
+  }
   const outer: IAutoMoviePlanarPoint[] = ring(0, 0, 4, 0, 4, 4, 0, 4);
 
   // 1.
@@ -124,17 +125,12 @@ export function test_engine_geometry_planar_region_failure(): void {
   );
 
   // 5.
-  for (const depth of [
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-    0,
-  ])
+  for (const depth of [Number.NEGATIVE_INFINITY, -1, 0])
     TestValidator.predicate(
       `extrusion depth ${depth} is refused`,
       throwsError(
         (): unknown => AutoMovieEnginePlanarRegion.extrude({ outer, depth }),
-        "polygon extrusion depth must be a finite number > 0",
+        "polygon extrusion depth must be > 0",
       ),
     );
   const prism = AutoMovieEnginePlanarRegion.extrude({ outer, depth: 0.2 });

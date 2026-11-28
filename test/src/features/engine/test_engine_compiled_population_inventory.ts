@@ -1,4 +1,7 @@
-import { AutoMovieEngineWorld, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import {
   type IAutoMovieCompiledFormation,
   type IAutoMovieCompiledInstanceSet,
@@ -11,37 +14,37 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, nclose } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-const unit: (id: string) => IAutoMovieFormationDesign = (
-  id: string,
-): IAutoMovieFormationDesign => ({
-  id,
-  model: "member",
-  count: 4,
-  layout: {
-    kind: "line",
-    files: 2,
-    ranks: 2,
-    spacing: { lateral: 1, depth: 1 },
-  },
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg: 0,
-  seed: 1,
-  capabilities: [],
-  heroOverrides: [],
-});
+function unit(id: string): IAutoMovieFormationDesign {
+  return {
+    id,
+    model: "member",
+    count: 4,
+    layout: {
+      kind: "line",
+      files: 2,
+      ranks: 2,
+      spacing: { lateral: 1, depth: 1 },
+    },
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 1,
+    capabilities: [],
+    heroOverrides: [],
+  };
+}
 
-const grove: (id: string) => IAutoMovieInstanceSetDesign = (
-  id: string,
-): IAutoMovieInstanceSetDesign => ({
-  id,
-  model: "tree",
-  count: 3,
-  layout: { kind: "grid", rows: 1, columns: 3, spacing: { x: 2, z: 2 } },
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg: 0,
-  seed: 1,
-  variation: { scale: { min: 1, max: 1 }, palette: ["#00ff00"], traits: [] },
-});
+function grove(id: string): IAutoMovieInstanceSetDesign {
+  return {
+    id,
+    model: "tree",
+    count: 3,
+    layout: { kind: "grid", rows: 1, columns: 3, spacing: { x: 2, z: 2 } },
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 1,
+    variation: { scale: { min: 1, max: 1 }, palette: ["#00ff00"], traits: [] },
+  };
+}
 
 const field: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
   id: "field",
@@ -161,23 +164,29 @@ export function test_engine_compiled_population_inventory(): void {
         "noFormations",
         (): boolean =>
           Object.keys(
-            AutoMovieEnginePopulationRuntime.materializeCompiledFormationInventory({ formations: new Map() }),
+            AutoMovieEnginePopulationRuntime.materializeCompiledFormationInventory(
+              { formations: new Map() },
+            ),
           ).length === 0,
       ],
       [
         "noInstanceSetsKey",
         (): boolean =>
           Object.keys(
-            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({ world: { routes: [] } }),
+            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory(
+              { world: { routes: [] } },
+            ),
           ).length === 0,
       ],
       [
         "emptyInstanceSets",
         (): boolean =>
           Object.keys(
-            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({
-              world: { routes: [], instanceSets: [] },
-            }),
+            AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory(
+              {
+                world: { routes: [], instanceSets: [] },
+              },
+            ),
           ).length === 0,
       ],
     ]),

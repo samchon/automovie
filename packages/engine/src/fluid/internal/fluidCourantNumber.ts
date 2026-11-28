@@ -22,8 +22,8 @@ export function fluidCourantNumber(domain: IAutoMovieFluidDomain): number {
   // This range keeps the direct intermediate products and quotients normal.
   const directLimit: number = 2 ** 128;
   if (
-    !(minimum > 0) ||
-    !Number.isFinite(maximum) ||
+    minimum <= 0 ||
+    Math.abs(maximum) === Infinity ||
     (minimum >= 1 / directLimit && maximum <= directLimit)
   )
     return (
@@ -50,7 +50,8 @@ export function fluidCourantNumber(domain: IAutoMovieFluidDomain): number {
     (wave / (shortest / 2 ** spacingPower)) * Math.hypot(1, shortest / longest);
 
   // Restore the combined scale in two powers to retain subnormal results.
-  const exponent: number = clockPower + gravityPower + depthPower - spacingPower;
+  const exponent: number =
+    clockPower + gravityPower + depthPower - spacingPower;
   const shift: number = Math.max(-1022, Math.min(1023, exponent));
   return coefficient * 2 ** (exponent - shift) * 2 ** shift;
 }

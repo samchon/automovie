@@ -25,13 +25,12 @@ export namespace IAutoMovieValidateEnvironmentContext {
    * by index and absent records are refused at their slots. Other nested
    * container shapes remain a caller premise.
    *
-   * Directions (north, ground up, each sun) must be finite and longer than
-   * `1e-12` but need not be unit length; units must be `"meter"`, instant times
-   * strictly increasing, illuminances finite and at or above zero, and an
-   * outdoor relative humidity null or within `[0, 1]`. Occluder planes follow
-   * `validateSolidPlanes`. The horizon rule is skipped while the sun or the
-   * ground up has an unusable measured length. A nonfinite measured norm is a
-   * range violation; horizon arithmetic is skipped for that invalid direction.
+   * Directions (north, ground up, each sun) must be longer than `1e-12`, with a
+   * norm binary64 can normalize, but need not be unit length; units must be
+   * `"meter"`, instant times strictly increasing, illuminances at or above
+   * zero, and an outdoor relative humidity null or within `[0, 1]`. Occluder
+   * planes follow `validateSolidPlanes`. The horizon rule is skipped while the
+   * sun or the ground up has an unusable measured length.
    */
   export type IProps = {
     /** Context to check. */

@@ -45,14 +45,15 @@ export namespace coverTravel {
       );
     const gap: number =
       (p.offset ?? OFFSET) + context.body.measure.chestDepth / 2;
-    const lane = (along: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function lane(along: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         face.center,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(face.axis, along),
           AutoMovieEngineVector3.scale(face.normal, gap),
         ),
       );
+    }
     // The walk sidles straight from where the body stands to the stop on
     // the lane: a leg onto the lane first would be a step of a few
     // centimetres, too short to step.
@@ -112,14 +113,15 @@ export namespace coverTravel {
 
     // The lane runs along the room's side of the window wall, a step off it.
     const gap: number = body.measure.chestDepth + body.measure.footLength;
-    const lane = (along: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function lane(along: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         face.center,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(face.axis, along),
           AutoMovieEngineVector3.scale(face.normal, gap),
         ),
       );
+    }
     const here: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(context.entry.posture.root, face.center),
       face.axis,

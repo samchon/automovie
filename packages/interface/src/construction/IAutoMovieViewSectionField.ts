@@ -24,8 +24,13 @@ export namespace IAutoMovieViewSectionField {
    * the named failure and detail.
    */
   export type IRead =
-    | IAutoMovieViewSectionField.IRadialJet
+    | IAutoMovieViewSectionField.IReadSuccess
     | IAutoMovieConicArcField.IFailure;
+
+  export interface IReadSuccess {
+    success: true;
+    value: IAutoMovieViewSectionField.IRadialJet;
+  }
 
   /**
    * One original regular station's field geometry and derived numeric
@@ -38,7 +43,7 @@ export namespace IAutoMovieViewSectionField {
      * Successful preparation marker carried with both source and numeric
      * geometry.
      */
-    readonly kind: "prepared";
+    readonly success: true;
 
     /**
      * Conic geometry with actual station derivatives. Its second independent

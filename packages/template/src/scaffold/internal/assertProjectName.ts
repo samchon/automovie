@@ -12,9 +12,7 @@
  * Returns: The trimmed name.
  * When the name is refused.
  */
-export const assertProjectName: (name: string) => string = (
-  name: string,
-): string => {
+export function assertProjectName(name: string): string {
   const trimmed: string = name.trim();
   if (trimmed.length === 0) throw new Error("scaffold requires a project name");
   if (
@@ -28,4 +26,4 @@ export const assertProjectName: (name: string) => string = (
       `scaffold project name "${trimmed}" must be one portable directory segment`,
     );
   return trimmed;
-};
+}

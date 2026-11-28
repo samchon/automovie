@@ -56,7 +56,7 @@ export namespace HumanFreedomChoice {
    */
   export function turns(step: number, side: AutoMovieHumanSide): number[] {
     const count: number = Math.floor(180 / step);
-    if (!(step > 0))
+    if (step <= 0)
       throw new RangeError(
         `A hand's turns need a positive spacing with a safe integer count of turns to the half turn, not ${step} degrees`,
       );
@@ -84,8 +84,8 @@ export namespace HumanFreedomChoice {
   ): IAutoMovieMotionHumanFreedomChoice.IChoice {
     const { tried, freedoms, judge } = problem;
     if (tried.length === 0) throw new Error("A pose has no candidate");
-    const within = (values: readonly number[]): number[] =>
-      values.map((v: number, i: number): number => {
+    function within(values: readonly number[]): number[] {
+      return values.map((v: number, i: number): number => {
         const freedom: IAutoMovieMotionHumanFreedomChoice.Freedom =
           freedoms[i]!;
         if (freedom.kind === "bounded")
@@ -94,16 +94,17 @@ export namespace HumanFreedomChoice {
         const r: number = ((v % p) + p) % p;
         return r > p / 2 ? r - p : r;
       });
+    }
 
     // The worst miss of a candidate, read until it cannot beat `least`.
-    const worst = (values: readonly number[], least: number): number => {
+    function worst(values: readonly number[], least: number): number {
       let most: number = 0;
       for (const missed of judge(values)) {
         most = Math.max(most, missed);
         if (most >= least - EXACT) break;
       }
       return most;
-    };
+    }
 
     let best: number[] = within(tried[0]!);
     let least: number = Infinity;
@@ -122,11 +123,11 @@ export namespace HumanFreedomChoice {
     // The pattern search from one start, its steps judged against the
     // start's own course, the budget shared by every start.
     let fits: number = 0;
-    const search = (
+    function search(
       start: number[],
       missed: number,
       shares: readonly number[],
-    ): IChosenSearchResult => {
+    ): IChosenSearchResult {
       let here: number[] = start;
       let low: number = missed;
       for (const share of shares)
@@ -153,7 +154,7 @@ export namespace HumanFreedomChoice {
             }
         }
       return { values: here, miss: low };
-    };
+    }
 
     // A fitted body's miss over a freedom has many local least points (an
     // arm reaching a turned hat's crown holds exactly at one turn and misses
@@ -165,8 +166,8 @@ export namespace HumanFreedomChoice {
     // the values a step away were tried themselves, and a value a finished
     // search ended within half a step of is not restarted.
     const ended: number[][] = [];
-    const near = (a: readonly number[], b: readonly number[]): boolean =>
-      a.every((x: number, i: number): boolean => {
+    function near(a: readonly number[], b: readonly number[]): boolean {
+      return a.every((x: number, i: number): boolean => {
         const freedom: IAutoMovieMotionHumanFreedomChoice.Freedom =
           freedoms[i]!;
         const gap: number = Math.abs(x - b[i]!);
@@ -177,6 +178,7 @@ export namespace HumanFreedomChoice {
           Math.abs(freedom.step) / 2
         );
       });
+    }
 
     // The least missed tried value starts first, as the single search did.
     const first: IChosenFirst = {

@@ -1,15 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  jumpLandingHeading
-} from "../../../../../packages/motions/src/actions/internal/jumpLandingHeading";
-import {
-  jumpPath
-} from "../../../../../packages/motions/src/actions/internal/jumpPath";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { jumpLandingHeading } from "../../../../../packages/motions/src/actions/internal/jumpLandingHeading";
+import { jumpPath } from "../../../../../packages/motions/src/actions/internal/jumpPath";
 import { vclose } from "../../internal/vclose";
 
 namespace part_jump_landing_heading {
@@ -43,17 +37,19 @@ namespace part_jump_landing_heading {
       ],
       [37, 127, 217],
     );
-    const refused = (
+    function refused(
       params: Parameters<typeof jumpLandingHeading>[0],
       axis: string,
-    ): boolean => {
+    ): boolean {
       try {
         jumpLandingHeading(params, 37);
       } catch (error: unknown) {
-        return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+        return (
+          error instanceof AutoMovieMotionHumanRefusal && error.axis === axis
+        );
       }
       return false;
-    };
+    }
     TestValidator.predicate(
       "half a somersault",
       refused({ to: floor, rotation: { somersault: 0.5 } }, "turns"),

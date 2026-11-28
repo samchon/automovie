@@ -1,5 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMath, AutoMovieEngineFilm } from "@automovie/engine";
-import type { IAutoMovieComputeModelRestExtent, IAutoMovieCrowdAgent, IAutoMovieModel, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieComputeModelRestExtent,
+  IAutoMovieCrowdAgent,
+  IAutoMovieModel,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeCourse } from "./AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
@@ -173,15 +184,12 @@ export namespace AutoMovieArchetypePassage {
   ): IFootprint {
     const low: IAutoMovieVector3 = { x: Infinity, y: 0, z: Infinity };
     const high: IAutoMovieVector3 = { x: -Infinity, y: 0, z: -Infinity };
-    const grow: (x: number, z: number) => void = (
-      x: number,
-      z: number,
-    ): void => {
+    function grow(x: number, z: number): void {
       low.x = Math.min(low.x, x);
       low.z = Math.min(low.z, z);
       high.x = Math.max(high.x, x);
       high.z = Math.max(high.z, z);
-    };
+    }
     for (let k: number = 0; from + k * step <= to; ++k) {
       const seconds: number = from + k * step;
       const sample: AutoMovieArchetypeRide.ISample<string, string> =
@@ -198,11 +206,14 @@ export namespace AutoMovieArchetypePassage {
         sample.placement.rotation,
       );
       for (const point of carried(seconds)) {
-        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, {
-          x: point.x - sample.placement.translation.x,
-          y: point.y - sample.placement.translation.y,
-          z: point.z - sample.placement.translation.z,
-        });
+        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          {
+            x: point.x - sample.placement.translation.x,
+            y: point.y - sample.placement.translation.y,
+            z: point.z - sample.placement.translation.z,
+          },
+        );
         grow(local.x, local.z);
       }
     }
@@ -236,9 +247,8 @@ export namespace AutoMovieArchetypePassage {
    *   admitted passage and for one without participants, since obstacles are
    *   measured only against them.
    * @throws {AutoMovieArchetypeRefusal} When a name is empty or repeated, a
-   *   footprint is empty, nonfinite or has a negative radius, a margin is
-   *   negative or nonfinite, the window does not run forward, or the step is
-   *   not positive.
+   *   footprint is empty or has a negative radius, a margin is negative, the
+   *   window does not run forward, or the step is not positive.
    */
   export function conflicts(archetype: string, props: IProps): IConflict[] {
     const participants: readonly IParticipant[] = props.participants;
@@ -412,7 +422,8 @@ export namespace AutoMovieArchetypePassage {
   }
 }
 
-const { admitWindow, admitBody, place, separation, scan, mitre } = AutoMovieArchetypePassageSearch;
+const { admitWindow, admitBody, place, separation, scan, mitre } =
+  AutoMovieArchetypePassageSearch;
 type IObstaclePlacement = AutoMovieArchetypePassageSearch.IObstaclePlacement;
 type IHull = AutoMovieArchetypePassageSearch.IHull;
 

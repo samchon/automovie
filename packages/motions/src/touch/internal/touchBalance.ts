@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouchStance,
@@ -40,27 +41,30 @@ import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSa
  */
 export function touchBalance(
   body: IAutoMovieMotionHumanBody,
-  window: HumanPhysics.Window,
+  window: IAutoMovieMotionHumanBalance.Window,
   side: AutoMovieHumanSide,
   arm: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal,
   clock: IAutoMovieMotionClock,
   written: () => IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanTouchStance.ICorrection | undefined {
   if (window === null) return undefined;
-  const weighed = (
+  function weighed(
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...posture,
-    limbs: { ...posture.limbs, [`${side}Arm`]: arm(posture) },
-  });
-  const moved = (
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      ...posture,
+      limbs: { ...posture.limbs, [`${side}Arm`]: arm(posture) },
+    };
+  }
+  function moved(
     posture: IAutoMovieMotionHumanPosture,
     back: number,
-  ): IAutoMovieMotionHumanPosture =>
-    AutoMovieMotionHumanRoot.place(posture, {
+  ): IAutoMovieMotionHumanPosture {
+    return AutoMovieMotionHumanRoot.place(posture, {
       point: { x: 0, y: 0, z: -back },
       yaw: 0,
     });
+  }
   if (window.by === "trunk") {
     // The lumbar correction, solved at the knots on the stance as written
     // there and read from their course (`prepareHumanPostureCorrection`).

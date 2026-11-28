@@ -248,8 +248,8 @@ export function test02DrawingSpaceVolumes(
 }
 
 /** A closed four-faced volume, wound counter-clockwise seen from outside. */
-const tetrahedronSpace: () => IAutoMovieBuiltSpace =
-  (): IAutoMovieBuiltSpace => ({
+function tetrahedronSpace(): IAutoMovieBuiltSpace {
+  return {
     id: "vault",
     kind: "room",
     parent: "site",
@@ -263,28 +263,28 @@ const tetrahedronSpace: () => IAutoMovieBuiltSpace =
       ],
       triangles: [0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2],
     },
-  });
+  };
+}
 
 /**
  * The tetrahedron vault carrying 130,000 more vertices at its interior point
  * (0.25, 0.25, 0.25), which no triangle references and validation allows. The
- * large finite list exercises folding without a spread argument per vertex;
- * the box stays the tetrahedron's own 0..1 on every axis.
+ * large finite list exercises folding without a spread argument per vertex; the
+ * box stays the tetrahedron's own 0..1 on every axis.
  */
-const crowdedVaultSpace: () => IAutoMovieBuiltSpace =
-  (): IAutoMovieBuiltSpace => {
-    const vault: IAutoMovieBuiltSpace = tetrahedronSpace();
-    return {
-      ...vault,
-      shell: {
-        vertices: [
-          ...vault.shell!.vertices,
-          ...Array.from(
-            { length: 130_000 },
-            (): IAutoMovieVector3 => ({ x: 0.25, y: 0.25, z: 0.25 }),
-          ),
-        ],
-        triangles: vault.shell!.triangles,
-      },
-    };
+function crowdedVaultSpace(): IAutoMovieBuiltSpace {
+  const vault: IAutoMovieBuiltSpace = tetrahedronSpace();
+  return {
+    ...vault,
+    shell: {
+      vertices: [
+        ...vault.shell!.vertices,
+        ...Array.from(
+          { length: 130_000 },
+          (): IAutoMovieVector3 => ({ x: 0.25, y: 0.25, z: 0.25 }),
+        ),
+      ],
+      triangles: vault.shell!.triangles,
+    },
   };
+}

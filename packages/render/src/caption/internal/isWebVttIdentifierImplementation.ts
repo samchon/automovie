@@ -10,9 +10,10 @@
  * production id. Film assembly additionally refuses whitespace-only cue ids as
  * a product rule.
  */
-export const isWebVttIdentifierImplementation: (value: string) => boolean = (
-  value: string,
-): boolean =>
-  value.length > 0 &&
-  /[\r\n]/u.test(value) === false &&
-  value.includes("-->") === false;
+export function isWebVttIdentifierImplementation(value: string): boolean {
+  return (
+    value.length > 0 &&
+    /[\r\n]/u.test(value) === false &&
+    value.includes("-->") === false
+  );
+}

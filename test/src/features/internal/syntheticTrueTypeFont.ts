@@ -35,18 +35,16 @@ export function syntheticTrueTypeFont(
   } = {},
 ): Uint8Array {
   type Point = { x: number; y: number; on: boolean };
-  const on: (x: number, y: number) => Point = (
-    x: number,
-    y: number,
-  ): Point => ({
-    x,
-    y,
-    on: true,
-  });
-  const off: (x: number, y: number) => Point = (
-    x: number,
-    y: number,
-  ): Point => ({ x, y, on: false });
+  function on(x: number, y: number): Point {
+    return {
+      x,
+      y,
+      on: true,
+    };
+  }
+  function off(x: number, y: number): Point {
+    return { x, y, on: false };
+  }
 
   const glyphs: number[][] = [
     [],

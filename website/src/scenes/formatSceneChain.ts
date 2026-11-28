@@ -1,4 +1,5 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { playgroundActionParams } from "../playground/data/playgroundActionParams";
 import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
@@ -8,20 +9,22 @@ import type { ISceneChainNames } from "./structures/ISceneChainNames";
 
 /**
  * A composition as the TypeScript an agent writes against `@automovie/motions`:
- * the archetypes it places, one `AutoMovieMotionHumanChain` per performer, each vocabulary
- * action appended with `act` and each lexicon row with `registered`, cut with
- * `until`, timed with `sync` and with the actions performed over it in `over`;
- * the people's chains joined with `with`, each mutual action after them with
- * `next`; the laws the performance registers; each placed archetype as a prop
- * through `AutoMovieMotionHumanObject.prop`, with the person and bone it starts worn on, and a
- * blade that starts in its carrier staged by `HumanSheath.of`; and the authored
- * impulses. It shows the input `AutoMovieMotionHumanPerformance` is built from, as
- * `PlaygroundPerformance` builds it, ending in the one line `const performance
- * = new AutoMovieMotionHumanPerformance(input);`. A seat is written as `AutoMovieMotionHumanObject.seat` of
- * the archetype that carries it, and an opening as `HumanObstacle.apertures`.
- * Each person's body is read from `bodies`, declared as the
- * `IAutoMovieMotionHumanBody` of each of the site's body ids, since a body is
- * prepared from measures the code does not show.
+ * the archetypes it places, one `AutoMovieMotionHumanChain` per performer, each
+ * vocabulary action appended with `act` and each lexicon row with `registered`,
+ * cut with `until`, timed with `sync` and with the actions performed over it in
+ * `over`; the people's chains joined with `with`, each mutual action after them
+ * with `next`; the laws the performance registers; each placed archetype as a
+ * prop through `AutoMovieMotionHumanObject.prop`, with the person and bone it
+ * starts worn on, and a blade that starts in its carrier staged by
+ * `HumanSheath.of`; and the authored impulses. It shows the input
+ * `AutoMovieMotionHumanPerformance` is built from, as `PlaygroundPerformance`
+ * builds it, ending in the one line `const performance = new
+ * AutoMovieMotionHumanPerformance(input);`. A seat is written as
+ * `AutoMovieMotionHumanObject.seat` of the archetype that carries it, and an
+ * opening as `AutoMovieMotionHumanObject.apertures`. Each person's body is read
+ * from `bodies`, declared as the `IAutoMovieMotionHumanBody` of each of the
+ * site's body ids, since a body is prepared from measures the code does not
+ * show.
  *
  * @param composition The composition.
  * @param names The exported names its code refers to, read from the packages
@@ -40,56 +43,55 @@ export function formatSceneChain(
   );
   const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
   const body: string[] = [];
-  const indent: (text: string, by: string) => string = (
-    text: string,
-    by: string,
-  ): string => text.split("\n").join(`\n${by}`);
-  const value: (v: unknown) => string = (v: unknown): string =>
-    indent(literal(v, imports), "  ");
+  function indent(text: string, by: string): string {
+    return text.split("\n").join(`\n${by}`);
+  }
+  function value(v: unknown): string {
+    return indent(literal(v, imports), "  ");
+  }
 
   // The namespace a qualified name such as `HumanSocial.toast` is imported by.
-  const use: (expression: string) => string = (expression: string): string => {
+  function use(expression: string): string {
     imports.add(expression.split(".")[0]!);
     return expression;
-  };
+  }
 
-  const calls: (
+  function calls(
     actions: IPlaygroundComposition.IAction[],
     bodyId: string,
     by: string,
-  ) => string[] = (
-    actions: IPlaygroundComposition.IAction[],
-    bodyId: string,
-    by: string,
-  ): string[] =>
-    actions.flatMap((action: IPlaygroundComposition.IAction): string[] => {
-      const method: string =
-        names.rows[action.name] === undefined ? "act" : "registered";
-      const params: Record<string, unknown> = playgroundActionParams(
-        action,
-        names.bodySex[bodyId],
-      );
-      const out: string[] = [
-        `${by}.${method}(${JSON.stringify(action.name)}, ${indent(value(params), by)}${action.anchor === undefined ? "" : `, ${JSON.stringify(action.anchor)}`})`,
-      ];
-      if (action.until !== undefined)
-        out.push(
-          `${by}.until(${indent(
-            value(AutoMovieEngineScheduleCut.normalize(action.until)),
-            by,
-          )})`,
+  ): string[] {
+    return actions.flatMap(
+      (action: IPlaygroundComposition.IAction): string[] => {
+        const method: string =
+          names.rows[action.name] === undefined ? "act" : "registered";
+        const params: Record<string, unknown> = playgroundActionParams(
+          action,
+          names.bodySex[bodyId],
         );
-      if (action.over !== undefined && action.over.length !== 0)
-        out.push(
-          `${by}.over((overlay) =>`,
-          `${by}  overlay`,
-          ...calls(action.over, bodyId, `${by}    `),
-          `${by})`,
-        );
-      if (action.sync !== undefined)
-        out.push(`${by}.sync(${indent(value(action.sync), by)})`);
-      return out;
-    });
+        const out: string[] = [
+          `${by}.${method}(${JSON.stringify(action.name)}, ${indent(value(params), by)}${action.anchor === undefined ? "" : `, ${JSON.stringify(action.anchor)}`})`,
+        ];
+        if (action.until !== undefined)
+          out.push(
+            `${by}.until(${indent(
+              value(AutoMovieEngineScheduleCut.normalize(action.until)),
+              by,
+            )})`,
+          );
+        if (action.over !== undefined && action.over.length !== 0)
+          out.push(
+            `${by}.over((overlay) =>`,
+            `${by}  overlay`,
+            ...calls(action.over, bodyId, `${by}    `),
+            `${by})`,
+          );
+        if (action.sync !== undefined)
+          out.push(`${by}.sync(${indent(value(action.sync), by)})`);
+        return out;
+      },
+    );
+  }
 
   for (const o of objects) {
     const producer: string =
@@ -227,7 +229,7 @@ export function formatSceneChain(
         const travel: string =
           aid !== undefined
             ? ", " +
-              use("HumanAidWalk") +
+              use("AutoMovieMotionHumanGait.aidWalk") +
               ".track(AutoMovieMotionHumanObject.frame(" +
               name +
               "At), " +
@@ -264,9 +266,9 @@ export function formatSceneChain(
           clearance: o.sheath.clearance,
         };
         const staged: string = `${identifier(o.subject)}Sheath`;
-        imports.add("HumanSheath");
+        imports.add("AutoMovieMotionHumanDress");
         body.push(
-          `const ${staged} = HumanSheath.of(props[${carrier}]!, props[${index}]!, ${literal(params, imports)});`,
+          `const ${staged} = AutoMovieMotionHumanDress.Sheath.stage(props[${carrier}]!, props[${index}]!, ${literal(params, imports)});`,
           `props[${carrier}] = ${staged}.carrier;`,
           `props[${index}] = ${staged}.blade;`,
         );
@@ -349,8 +351,8 @@ function literal(value: unknown, imports: Set<string>): string {
     if (typeof seat === "string" || typeof aperture === "string") {
       const id: unknown = (value as Record<string, unknown>)["id"];
       if (typeof aperture === "string") {
-        imports.add("HumanObstacle");
-        return `HumanObstacle.apertures(${identifier(aperture)}, ${identifier(aperture)}At)${typeof id === "string" ? `.find((o) => o.id === ${JSON.stringify(id)})!` : "[0]!"}`;
+        imports.add("AutoMovieMotionHumanObject");
+        return `AutoMovieMotionHumanObject.apertures(${identifier(aperture)}, ${identifier(aperture)}At)${typeof id === "string" ? `.find((o) => o.id === ${JSON.stringify(id)})!` : "[0]!"}`;
       }
       imports.add("AutoMovieMotionHumanObject");
       return `AutoMovieMotionHumanObject.seat(${identifier(seat as string)}, ${identifier(seat as string)}At${typeof id === "string" ? `, ${JSON.stringify(id)}` : ""})`;

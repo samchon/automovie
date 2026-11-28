@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -21,8 +20,9 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Philox4x32-10 reproduces the Random123 known-answer vectors for zero, all-ones and pi-digit counters and keys.).
  */
 export function test_random_reference_vectors(): void {
-  const hex = (words: number[]): string[] =>
-    words.map((w: number): string => w.toString(16).padStart(8, "0"));
+  function hex(words: number[]): string[] {
+    return words.map((w: number): string => w.toString(16).padStart(8, "0"));
+  }
   TestValidator.equals(
     "Philox4x32-10 zero vector",
     hex(AutoMovieEngineRandom.philox4x32([0, 0, 0, 0], [0, 0])),
@@ -48,7 +48,9 @@ export function test_random_reference_vectors(): void {
     ),
     ["d16cfe09", "94fdcceb", "5001e420", "24126ea1"],
   );
-  const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+  function bytes(text: string): Uint8Array {
+    return new TextEncoder().encode(text);
+  }
   TestValidator.equals(
     "FNV-1a 64 reference hashes",
     ["", "a", "foobar"].map((t: string): string =>
@@ -58,7 +60,9 @@ export function test_random_reference_vectors(): void {
   );
 
   // Purity and seeking.
-  const random = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("film", "noise"));
+  const random = AutoMovieEngineRandom.createRandom(
+    AutoMovieEngineRandom.deriveSeed("film", "noise"),
+  );
   const forward: number[] = [0, 1, 2, 3, 4, 2 ** 32, 2 ** 40].map(random.float);
   const backward: number[] = [2 ** 40, 2 ** 32, 4, 3, 2, 1, 0]
     .map(random.float)

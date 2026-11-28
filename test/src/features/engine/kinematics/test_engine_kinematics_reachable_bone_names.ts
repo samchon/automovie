@@ -1,4 +1,7 @@
-import { AutoMovieEngineText, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -17,19 +20,19 @@ const REST: IAutoMovieTransform = {
 };
 
 /** A bone with no authored constraint. */
-const bone: (
+function bone(
   name: AutoMovieHumanoidBone,
   parent: AutoMovieHumanoidBone | null,
-) => IAutoMovieBone = (
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
-): IAutoMovieBone => ({ bone: name, parent, rest: REST, constraint: null });
+): IAutoMovieBone {
+  return { bone: name, parent, rest: REST, constraint: null };
+}
 
 /** The reachable names, sorted. */
-const names: (skeleton: IAutoMovieSkeleton) => string[] = (
-  skeleton: IAutoMovieSkeleton,
-): string[] =>
-  [...AutoMovieEngineKinematics.reachableBoneNames(skeleton)].sort(AutoMovieEngineText.compareCodeUnits);
+function names(skeleton: IAutoMovieSkeleton): string[] {
+  return [...AutoMovieEngineKinematics.reachableBoneNames(skeleton)].sort(
+    AutoMovieEngineText.compareCodeUnits,
+  );
+}
 
 /**
  * `reachableBoneNames` is the set of bones a walk from the null-parent roots
@@ -84,7 +87,10 @@ export function test_engine_kinematics_reachable_bone_names(): void {
   grown.bones.push(bone("spine", "hips"));
   TestValidator.equals(
     "a snapshot and a fresh read",
-    [[...AutoMovieEngineKinematics.reachableBoneNames(grown, snapshot)], names(grown)],
+    [
+      [...AutoMovieEngineKinematics.reachableBoneNames(grown, snapshot)],
+      names(grown),
+    ],
     [["hips"], ["hips", "spine"]],
   );
   TestValidator.predicate(

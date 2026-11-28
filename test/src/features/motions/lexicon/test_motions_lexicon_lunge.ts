@@ -1,11 +1,7 @@
-import {
-  HumanLungePivot
-} from "../../../../../packages/motions/src/lexicon/internal/HumanLungePivot";
-import {
-  walkReach
-} from "../../../../../packages/motions/src/actions/internal/walkReach";
 import { TestValidator } from "@nestia/e2e";
 
+import { walkReach } from "../../../../../packages/motions/src/actions/internal/walkReach";
+import { HumanLungePivot } from "../../../../../packages/motions/src/lexicon/internal/HumanLungePivot";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -37,7 +33,9 @@ export function test_motions_lexicon_lunge(): void {
     HumanLungePivot.plan((): number => 0, 3, 0, 0.5, 0.25).steps,
     [],
   );
-  const turning = (t: number): number => 2 * trigger * t;
+  function turning(t: number): number {
+    return 2 * trigger * t;
+  }
   const schedule: HumanLungePivot.ISchedule = HumanLungePivot.plan(
     turning,
     3,

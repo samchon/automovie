@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   IAutoMovieAngleRange,
@@ -51,8 +51,10 @@ export function HumanArmTrajectoryContactCircle(
   reference: readonly number[],
   from?: number,
 ): number[][] {
-  const site: M.ISite | undefined = c.sites[a]![k];
-  if (site === undefined || site.on !== undefined) return [];
+  const authored: M.ISite | undefined = c.sites[a]![k];
+  if (authored === undefined || authored.on !== undefined) return [];
+  // Bound after narrowing: the hoisted `check` below reads it.
+  const site: M.ISite = authored;
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const prior: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
@@ -77,7 +79,10 @@ export function HumanArmTrajectoryContactCircle(
     AutoMovieEngineVector3.subtract(contact, before.elbow),
   );
   const link: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(hinge, -AutoMovieEngineKinematics.toRigAngle(reference[3]!, flexion)!),
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      hinge,
+      -AutoMovieEngineKinematics.toRigAngle(reference[3]!, flexion)!,
+    ),
     local,
   );
   const geometry: Omit<
@@ -97,8 +102,14 @@ export function HumanArmTrajectoryContactCircle(
   };
   const bound: IAutoMovieAngleRange | null | undefined =
     setup.constraint.lower?.flexion;
-  const low: number | null = AutoMovieEngineKinematics.toRigAngle(bound?.min ?? null, flexion);
-  const high: number | null = AutoMovieEngineKinematics.toRigAngle(bound?.max ?? null, flexion);
+  const low: number | null = AutoMovieEngineKinematics.toRigAngle(
+    bound?.min ?? null,
+    flexion,
+  );
+  const high: number | null = AutoMovieEngineKinematics.toRigAngle(
+    bound?.max ?? null,
+    flexion,
+  );
   const rad: number = Math.PI / 180;
   const range: IAutoMovieHingedChainGeometry["range"] =
     low === null || high === null
@@ -111,14 +122,16 @@ export function HumanArmTrajectoryContactCircle(
   // asked to hold to the rounding of the fit.
   const reach: number = site.disc + M.TOLERANCE / 1000;
   const branches: IBranch[] = [];
-  const add = (
+  function add(
     offset: IAutoMovieVector3,
     point: IAutoMovieVector3,
     hand?: IAutoMovieQuaternion,
-  ): void => {
-    const target: IAutoMovieHingedArmSwivel.IPreparedTarget = AutoMovieEngineHingedArmSwivel
-      .prepare({ ...geometry, endOffset: offset })
-      .target(point, range);
+  ): void {
+    const target: IAutoMovieHingedArmSwivel.IPreparedTarget =
+      AutoMovieEngineHingedArmSwivel.prepare({
+        ...geometry,
+        endOffset: offset,
+      }).target(point, range);
     for (const stop of target.branches() ?? []) {
       if (stop.shortfall > reach) continue;
       const turn: IAutoMovieHingedArmSwivel.IHarmonic | undefined =
@@ -134,14 +147,17 @@ export function HumanArmTrajectoryContactCircle(
         hand,
       });
     }
-  };
+  }
   add(link, site.point);
   for (const hand of site.rotation === undefined
     ? [before.hand]
     : [before.hand, site.rotation])
     add(
       setup.rest.hand.translation,
-      AutoMovieEngineVector3.subtract(site.point, AutoMovieEngineQuaternion.rotateVector(hand, site.contact)),
+      AutoMovieEngineVector3.subtract(
+        site.point,
+        AutoMovieEngineQuaternion.rotateVector(hand, site.contact),
+      ),
       hand,
     );
   // The pairs' cut (`HumanArmTrajectoryPairs.deepest`) that leaves unread
@@ -152,7 +168,7 @@ export function HumanArmTrajectoryContactCircle(
   const limit: number =
     prior === undefined ? Infinity : M.stepLimit(c, interval) + M.TOLERANCE;
   // The arm's coordinates at a swivel of a branch, before its ranges.
-  const raw = (branch: IBranch, swivel: number): number[] => {
+  function raw(branch: IBranch, swivel: number): number[] {
     const arm: IAutoMovieMotionHumanArmClearance.IArm = G.arm(
       setup,
       reference,
@@ -162,10 +178,10 @@ export function HumanArmTrajectoryContactCircle(
       ...arm,
       lower: [branch.angle, arm.lower[1], arm.lower[2]],
     });
-  };
+  }
   // The elbow's step from the frame before to a point of this frame.
-  const stepped = (elbow: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.length(
+  function stepped(elbow: IAutoMovieVector3): number {
+    return AutoMovieEngineVector3.length(
       from! < k
         ? HumanArmTrajectoryTravel.step(
             c.frames[a]![interval]!,
@@ -180,6 +196,7 @@ export function HumanArmTrajectoryContactCircle(
             prior!.elbow,
           ),
     );
+  }
   // A swivel about the shoulder-to-contact axis carries the elbow on a
   // circle (Tolani, Goswami and Badler 2000, section 3.2), so a candidate's
   // elbow lies at least the chord 2 r sin(offset / 2) from the branch's
@@ -192,7 +209,9 @@ export function HumanArmTrajectoryContactCircle(
   // leave as the circle places it is refused by its elbow's step before its
   // forward kinematics, probes and pairs are read.
   const slack: number =
-    AutoMovieEngineVector3.length(setup.rest.lower.translation) * AutoMovieEngineRomTolerance * rad;
+    AutoMovieEngineVector3.length(setup.rest.lower.translation) *
+    AutoMovieEngineRomTolerance *
+    rad;
   const candidates: IBranch[] =
     prior === undefined
       ? branches
@@ -215,7 +234,7 @@ export function HumanArmTrajectoryContactCircle(
             },
           };
         });
-  const beyond = (branch: IBranch, swivel: number): boolean => {
+  function beyond(branch: IBranch, swivel: number): boolean {
     if (branch.circle === undefined) return false;
     const offset: number =
       Math.abs(((((swivel - branch.center) % 360) + 540) % 360) - 180) * rad;
@@ -226,8 +245,8 @@ export function HumanArmTrajectoryContactCircle(
           branch.circle.step) >
       limit
     );
-  };
-  const check = (branch: IBranch, swivel: number): number[] | undefined => {
+  }
+  function check(branch: IBranch, swivel: number): number[] | undefined {
     const unranged: number[] = raw(branch, swivel);
     const q: number[] = M.ranged(c, a, unranged);
     if (
@@ -246,7 +265,8 @@ export function HumanArmTrajectoryContactCircle(
       );
     const chain: ReturnType<typeof G.chain> = G.chain(setup, frame, q);
     const palm: IAutoMovieVector3 = P.pad(chain, site.contact);
-    if (AutoMovieEngineVector3.distance(palm, site.point) > reach) return undefined;
+    if (AutoMovieEngineVector3.distance(palm, site.point) > reach)
+      return undefined;
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
       placeHumanArmGeometry(setup, frame, chain, true);
 
@@ -265,7 +285,8 @@ export function HumanArmTrajectoryContactCircle(
           start.probes[probe]![0],
           end.probes[probe]![0],
         );
-        if (1000 * AutoMovieEngineVector3.length(delta) > limit) return undefined;
+        if (1000 * AutoMovieEngineVector3.length(delta) > limit)
+          return undefined;
       }
     }
 
@@ -291,7 +312,7 @@ export function HumanArmTrajectoryContactCircle(
       }))
         if (1000 * (sweep.lower - sweep.clear) > M.TOLERANCE) return undefined;
     return q;
-  };
+  }
   if (from === undefined) {
     // A terminal site's circular runs can be disconnected. A midpoint of
     // each sampled run leaves the largest angular interval to its ends,
@@ -299,7 +320,11 @@ export function HumanArmTrajectoryContactCircle(
     const out: number[][] = [];
     for (const branch of candidates) {
       const samples: (number[] | undefined)[] = [];
-      for (let turn: number = 0; turn < 360; turn += AutoMovieEngineHingedArmSwivel.STEP)
+      for (
+        let turn: number = 0;
+        turn < 360;
+        turn += AutoMovieEngineHingedArmSwivel.STEP
+      )
         samples.push(check(branch, branch.center + turn));
       const gap: number = samples.indexOf(undefined);
       if (gap < 0) {
@@ -325,7 +350,11 @@ export function HumanArmTrajectoryContactCircle(
     }
     return out;
   }
-  for (let offset: number = 0; offset <= 180; offset += AutoMovieEngineHingedArmSwivel.STEP) {
+  for (
+    let offset: number = 0;
+    offset <= 180;
+    offset += AutoMovieEngineHingedArmSwivel.STEP
+  ) {
     for (const branch of candidates) {
       const positive: number[] | undefined = check(
         branch,

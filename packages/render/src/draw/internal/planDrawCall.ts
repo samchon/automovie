@@ -24,15 +24,9 @@ import { parseInspectionView } from "../../scene/inspection/internal/parseInspec
  */
 export function planDrawCall(
   cell: Pick<IAutoMovieCaptureCell, "time" | "view" | "request">,
-  plan: {
-    subject: Pick<IAutoMovieCaptureSubject, "width" | "height">;
-    times: readonly Pick<IAutoMovieCaptureTime, "seconds">[];
-    layout: Pick<IAutoMovieCaptureLayout, "cell">;
-  },
+  plan: IPlanDrawCallPlan,
 ): IAutoMovieDrawCall {
-  const view: IAutoMovieInspectionView = parseInspectionView(
-    cell.view,
-  );
+  const view: IAutoMovieInspectionView = parseInspectionView(cell.view);
   return {
     seconds: cell.time.seconds,
     view: cell.view,
@@ -48,4 +42,10 @@ export function planDrawCall(
           ),
     scale: scaleCaptureLabels(plan.subject, plan.layout),
   };
+}
+
+interface IPlanDrawCallPlan {
+  subject: Pick<IAutoMovieCaptureSubject, "width" | "height">;
+  times: readonly Pick<IAutoMovieCaptureTime, "seconds">[];
+  layout: Pick<IAutoMovieCaptureLayout, "cell">;
 }

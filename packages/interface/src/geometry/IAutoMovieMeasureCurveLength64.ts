@@ -16,8 +16,8 @@ export namespace IAutoMovieMeasureCurveLength64 {
    * The finer K*2 result and its absolute difference from K are observations,
    * not an error bound or automatic convergence/regularity certificate. Narrow
    * features can escape both rules, and errors of different pieces can cancel.
-   * This uses the existing cubic-length rule (NIST DLMF 3.5(v)); finite inputs
-   * also require representable widths, quadrature nodes and intermediate sums.
+   * This uses the existing cubic-length rule (NIST DLMF 3.5(v)); inputs also
+   * require representable widths, quadrature nodes and intermediate sums.
    */
   export type IPieces = readonly IPiece[];
 

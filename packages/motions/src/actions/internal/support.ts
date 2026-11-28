@@ -14,18 +14,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { getUp } from "../../floor/internal/getUp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { SupportData } from "./SupportData";
 import { prepareSupportFloor } from "./prepareSupportFloor";
 import { prepareSupportPreference } from "./prepareSupportPreference";
+import { standQuietKey } from "./standQuietKey";
 import { supportAssist } from "./supportAssist";
 import { supportContact } from "./supportContact";
 import { supportCourse } from "./supportCourse";
 import { supportKey } from "./supportKey";
 import { supportPlan } from "./supportPlan";
 import { supportStep } from "./supportStep";
-import { SupportData } from "./SupportData";
 
 /*
  * Moving the body's weight across a sequence of supports: each stance's
@@ -135,7 +135,7 @@ export namespace support {
           ? authored
           : [
               ...authored.slice(0, -1),
-              { ...authored.at(-1)!, prefer: getUp.quiet(body) },
+              { ...authored.at(-1)!, prefer: standQuietKey(body) },
             ],
       );
     if (stances.length === 0)
@@ -185,10 +185,10 @@ export namespace support {
     // stands at the key that places it (a hand on a crutch the walk carries
     // forward); every other target is read once at the start, a partner's
     // pose being unsettled while the schedule is still being placed.
-    const at = (
+    function at(
       c: IAutoMovieMotionHumanSupport.IContact,
       seconds: number = 0,
-    ): Point => {
+    ): Point {
       if (c.target === undefined) return null;
       if (c.target !== "on")
         return context.aim(
@@ -211,7 +211,7 @@ export namespace support {
           .point,
         entry.yaw,
       );
-    };
+    }
 
     const paired: ReturnType<typeof supportAssist> = supportAssist(context);
     const { inherited, laid, recordFloors } = prepareSupportFloor(
@@ -222,7 +222,7 @@ export namespace support {
         paired?.(c, 0) ?? at(c),
       context,
     );
-    const locate: (phase: number, seconds: number) => Place =
+    const locate =
       (phase: number, seconds: number): Place =>
       (c: IAutoMovieMotionHumanSupport.IContact): Point =>
         paired?.(c, phase) ??
@@ -236,11 +236,12 @@ export namespace support {
       prepareSupportPreference(body, preferred);
 
     // A course's level feet keep their heels level on their fixture.
-    const heels = (
+    function heels(
       contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
       place: Place,
-    ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] =>
-      supportCourse.levels(body, course, contacts, place);
+    ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
+      return supportCourse.levels(body, course, contacts, place);
+    }
 
     // Every key and swing on this body shares the same anatomical datums.
     const form: ReturnType<typeof supportContact.prepareForm> =
@@ -261,12 +262,10 @@ export namespace support {
         place: locate(0, 0),
       },
     ];
-    const push: (key: supportPlan.IKey) => void = (
-      key: supportPlan.IKey,
-    ): void => {
+    function push(key: supportPlan.IKey): void {
       keys.push(key);
       recordFloors(key.posture, key.contacts);
-    };
+    }
     // The waypoint courses of stepping feet, by the interval they span.
     const routes: Map<number, supportCourse.ILeg[]> = new Map();
     let seconds: number = 0;
@@ -297,23 +296,21 @@ export namespace support {
         // lets go, swings over the middle of its step clear of the surface and
         // sets down while the rest bear: a contact broken, then made (Escande,
         // Kheddar and Miossec 2013); a limb never bears in two places at once.
-        const left: (p: IAutoMovieMotionHumanSupport.IContact) => boolean = (
-          p: IAutoMovieMotionHumanSupport.IContact,
-        ): boolean =>
-          !stance.contacts.some(
+        function left(p: IAutoMovieMotionHumanSupport.IContact): boolean {
+          return !stance.contacts.some(
             (s: IAutoMovieMotionHumanSupport.IContact): boolean =>
               supportContact.same(s, p),
           );
-        const from: (
+        }
+        function from(
           m: IAutoMovieMotionHumanSupport.IContact,
-        ) => IAutoMovieMotionHumanSupport.IContact | undefined = (
-          m: IAutoMovieMotionHumanSupport.IContact,
-        ): IAutoMovieMotionHumanSupport.IContact | undefined =>
-          previous.find(
+        ): IAutoMovieMotionHumanSupport.IContact | undefined {
+          return previous.find(
             (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
               left(p) &&
               supportContact.limb(p.part) === supportContact.limb(m.part),
           );
+        }
         const moved: IAutoMovieMotionHumanSupport.IContact[] = added.filter(
           (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
             from(c) !== undefined,

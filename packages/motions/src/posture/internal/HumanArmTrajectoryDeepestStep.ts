@@ -41,11 +41,11 @@ export function HumanArmTrajectoryDeepestStep(
 ): HumanArmTrajectorySweep.ISwept | undefined {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
-  const carried = (
+  function carried(
     g: number,
     probe: number,
-  ): ReturnType<typeof HumanArmTrajectoryHalfStep.carry> =>
-    HumanArmTrajectoryHalfStep.carry(
+  ): ReturnType<typeof HumanArmTrajectoryHalfStep.carry> {
+    return HumanArmTrajectoryHalfStep.carry(
       c,
       a,
       k,
@@ -53,6 +53,7 @@ export function HumanArmTrajectoryDeepestStep(
       shape,
       HumanArmTrajectoryHalfStep.point(c.frames[a]![g]!, placed[g]!, probe),
     );
+  }
   let best: HumanArmTrajectorySweep.ISwept | undefined;
   let deepest: number = 0;
   for (const probe of link.probes) {
@@ -77,7 +78,12 @@ export function HumanArmTrajectoryDeepestStep(
       HumanArmTrajectoryHalfStep.sphere(s, start.point, end.point) - r;
     if (bound >= lower || lower - bound <= deepest) continue;
     const reading: IAutoMoviePhysicalShapeNearest.IResult =
-      AutoMovieEnginePhysics.physicalShapeNearest(s.pose, s.shape, start.point, end.point);
+      AutoMovieEnginePhysics.physicalShapeNearest(
+        s.pose,
+        s.shape,
+        start.point,
+        end.point,
+      );
 
     const clear: number = reading.distance - r;
     if (clear >= lower || lower - clear <= deepest) continue;

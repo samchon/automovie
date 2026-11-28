@@ -2,13 +2,10 @@ import type {
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  manoeuvreCrossings
-} from "../../../../../packages/motions/src/ensemble/internal/manoeuvreCrossings";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { manoeuvreCrossings } from "../../../../../packages/motions/src/ensemble/internal/manoeuvreCrossings";
 
 /**
  * Check whether two timed manoeuvre paths cross within shoulder clearance.
@@ -34,29 +31,24 @@ export function test_motions_ensemble_manoeuvre_crossings(): void {
       }),
     ),
   };
-  const part: (
+  function part(
     member: number,
     via: IAutoMovieVector3[],
     delay: number,
-  ) => IAutoMovieMotionHumanManoeuvre.IPart = (
-    member: number,
-    via: IAutoMovieVector3[],
-    delay: number,
-  ): IAutoMovieMotionHumanManoeuvre.IPart => ({
-    member,
-    slot: member,
-    delay,
-    via,
-    face: 0,
-    arrive: "stand",
-  });
-  const point: (x: number, z: number) => IAutoMovieVector3 = (
-    x: number,
-    z: number,
-  ): IAutoMovieVector3 => ({ x, y: 0, z });
-  const refused: (parts: IAutoMovieMotionHumanManoeuvre.IPart[]) => string = (
-    parts: IAutoMovieMotionHumanManoeuvre.IPart[],
-  ): string => {
+  ): IAutoMovieMotionHumanManoeuvre.IPart {
+    return {
+      member,
+      slot: member,
+      delay,
+      via,
+      face: 0,
+      arrive: "stand",
+    };
+  }
+  function point(x: number, z: number): IAutoMovieVector3 {
+    return { x, y: 0, z };
+  }
+  function refused(parts: IAutoMovieMotionHumanManoeuvre.IPart[]): string {
     try {
       manoeuvreCrossings(ensemble, parts, [1, 1], 0);
     } catch (error: unknown) {
@@ -64,7 +56,7 @@ export function test_motions_ensemble_manoeuvre_crossings(): void {
         return `${error.axis}:${error.performer}:${String(error.value)}`;
     }
     return "admitted";
-  };
+  }
   TestValidator.equals(
     "the ways",
     [

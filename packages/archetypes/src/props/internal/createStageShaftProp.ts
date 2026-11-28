@@ -1,14 +1,8 @@
-import { AutoMovieArchetypeStageShaftProp } from "../AutoMovieArchetypeStageShaftProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageShaftProp } from "../AutoMovieArchetypeStageShaftProp";
 import { StageShaftConstruction } from "./StageShaftConstruction";
-
 
 /*
  * Padded shaft stage prop.
@@ -29,14 +23,10 @@ export function createStageShaftProp(
   AutoMovieArchetypeStageShaftProp.Affordance,
   AutoMovieArchetypeStageShaftProp.Dimension
 > {
-  const kind: AutoMovieArchetypeStageShaftProp.Kind = ArchetypeDraw.choice(
-    "stageWeaponProp",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageShaftProp.KINDS,
-  );
+  const kind: AutoMovieArchetypeStageShaftProp.Kind = params.kind;
   return StageShaftConstruction(kind, params, seed, 0.8, (builder, height) => {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const radius: number = (kind === "shuo" ? 0.052 : 0.027) * height;
     const lower: number = (kind === "shuo" ? 0.68 : 0.78) * height;
     builder.rod("ornament", radius, v(0, lower, 0), v(0, height - radius, 0), {

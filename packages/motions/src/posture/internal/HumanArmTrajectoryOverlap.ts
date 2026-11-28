@@ -1,5 +1,9 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -126,47 +130,64 @@ export namespace HumanArmTrajectoryOverlap {
         c.frames[1 - a]![k]!,
         placed[1 - a]!,
       );
-      const owners: readonly Owner[] = HumanArmTrajectoryShapeOwners(
-        c.frames[1 - a]![k]!.colliders,
-      );
+      const owners: readonly HumanArmTrajectoryShapeOwners.Owner[] =
+        HumanArmTrajectoryShapeOwners(c.frames[1 - a]![k]!.colliders);
 
       // Each segment's sphere is screened against each shape before its probes.
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
       const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[a]!;
-      const centres: Record<Owner, IAutoMovieVector3> = {
+      const centres: Record<
+        HumanArmTrajectoryShapeOwners.Owner,
+        IAutoMovieVector3
+      > = {
         upper: AutoMovieEngineVector3.add(
           own.shoulder,
-          AutoMovieEngineQuaternion.rotateVector(own.upper, frame.bounds.upper.centre),
+          AutoMovieEngineQuaternion.rotateVector(
+            own.upper,
+            frame.bounds.upper.centre,
+          ),
         ),
         lower: AutoMovieEngineVector3.add(
           own.elbow,
-          AutoMovieEngineQuaternion.rotateVector(own.lower, frame.bounds.lower.centre),
+          AutoMovieEngineQuaternion.rotateVector(
+            own.lower,
+            frame.bounds.lower.centre,
+          ),
         ),
         hand: AutoMovieEngineVector3.add(
           own.wrist,
-          AutoMovieEngineQuaternion.rotateVector(own.hand, frame.bounds.hand.centre),
+          AutoMovieEngineQuaternion.rotateVector(
+            own.hand,
+            frame.bounds.hand.centre,
+          ),
         ),
       };
-      const near = (owner: Owner): boolean[] =>
-        theirs.map(
+      function near(owner: HumanArmTrajectoryShapeOwners.Owner): boolean[] {
+        return theirs.map(
           (shape: IAutoMovieMotionHumanArmGeometry.IShape): boolean =>
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(centres[owner], shape.centre)) -
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(centres[owner], shape.centre),
+            ) -
               shape.radius -
               frame.bounds[owner].radius <
             T.REACH,
         );
-      const screened: Record<Owner, boolean[]> = {
+      }
+      const screened: Record<HumanArmTrajectoryShapeOwners.Owner, boolean[]> = {
         upper: near("upper"),
         lower: near("lower"),
         hand: near("hand"),
       };
-      const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] = theirs.map(
-        (shape, i) =>
+      const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] =
+        theirs.map((shape, i) =>
           certifies &&
           (screened.upper[i] || screened.lower[i] || screened.hand[i])
-            ? AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape)
+            ? AutoMovieEnginePhysics.physicalShapeGjkSolid(
+                shape.pose,
+                shape.shape,
+              )
             : undefined,
-      );
+        );
       for (const link of HumanArmTrajectoryLinks(c, a, k, own)) {
         const mine: boolean[] = screened[link.owner];
         const segment: M.Segment = S.segment(frame, link.probes[0]!);
@@ -218,7 +239,9 @@ export namespace HumanArmTrajectoryOverlap {
               const [p, r]: readonly [IAutoMovieVector3, number] =
                 own.probes[probe]!;
               const apart: number =
-                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, shape.centre)) -
+                AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.subtract(p, shape.centre),
+                ) -
                 shape.radius -
                 r;
               if (apart >= T.REACH) continue;
@@ -245,12 +268,13 @@ export namespace HumanArmTrajectoryOverlap {
                   });
                 continue;
               }
-              const distance: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                shape.pose,
-                shape.shape,
-                p,
-                p,
-              );
+              const distance: number =
+                AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+                  shape.pose,
+                  shape.shape,
+                  p,
+                  p,
+                );
               const short: number = 1000 * (allowance - (distance - r));
               if (known === undefined || short > known.short)
                 out.set(key, {
@@ -303,47 +327,66 @@ export namespace HumanArmTrajectoryOverlap {
       frame,
       placed,
     );
-    const owners: readonly Owner[] = HumanArmTrajectoryShapeOwners(
-      frame.colliders,
-    );
+    const owners: readonly HumanArmTrajectoryShapeOwners.Owner[] =
+      HumanArmTrajectoryShapeOwners(frame.colliders);
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
       c.setups[a]!.body.tangle;
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     const solids: AutoMovieEnginePhysicsGjkTypes.ISolid[] = certifies
-      ? mine.map((shape) => AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape))
+      ? mine.map((shape) =>
+          AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape),
+        )
       : [];
     // Each segment's sphere screens the corners before its shapes.
-    const centres: Record<Owner, IAutoMovieVector3> = {
+    const centres: Record<
+      HumanArmTrajectoryShapeOwners.Owner,
+      IAutoMovieVector3
+    > = {
       upper: AutoMovieEngineVector3.add(
         placed.shoulder,
-        AutoMovieEngineQuaternion.rotateVector(placed.upper, frame.bounds.upper.centre),
+        AutoMovieEngineQuaternion.rotateVector(
+          placed.upper,
+          frame.bounds.upper.centre,
+        ),
       ),
       lower: AutoMovieEngineVector3.add(
         placed.elbow,
-        AutoMovieEngineQuaternion.rotateVector(placed.lower, frame.bounds.lower.centre),
+        AutoMovieEngineQuaternion.rotateVector(
+          placed.lower,
+          frame.bounds.lower.centre,
+        ),
       ),
       hand: AutoMovieEngineVector3.add(
         placed.wrist,
-        AutoMovieEngineQuaternion.rotateVector(placed.hand, frame.bounds.hand.centre),
+        AutoMovieEngineQuaternion.rotateVector(
+          placed.hand,
+          frame.bounds.hand.centre,
+        ),
       ),
     };
-    const visit = (
+    function visit(
       corner: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
       i: number,
       certified: readonly (number | undefined)[],
-    ): void => {
-      const close: Record<Owner, boolean> = {
+    ): void {
+      const close: Record<HumanArmTrajectoryShapeOwners.Owner, boolean> = {
         upper:
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(corner.point, centres.upper)) -
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(corner.point, centres.upper),
+          ) -
             frame.bounds.upper.radius <
           T.REACH,
         lower:
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(corner.point, centres.lower)) -
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(corner.point, centres.lower),
+          ) -
             frame.bounds.lower.radius <
           T.REACH,
         hand:
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(corner.point, centres.hand)) -
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(corner.point, centres.hand),
+          ) -
             frame.bounds.hand.radius <
           T.REACH,
       };
@@ -352,8 +395,9 @@ export namespace HumanArmTrajectoryOverlap {
         (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
           if (!close[owners[j]!]) return;
           const apart: number =
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(corner.point, shape.centre)) -
-            shape.radius;
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(corner.point, shape.centre),
+            ) - shape.radius;
           if (apart >= T.REACH) return;
           if (frame.related[corner.part]?.[shape.part] === true) return;
           const key: number = corner.part * mine.length + j;
@@ -403,12 +447,13 @@ export namespace HumanArmTrajectoryOverlap {
               });
             return;
           }
-          const distance: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            shape.pose,
-            shape.shape,
-            corner.point,
-            corner.point,
-          );
+          const distance: number =
+            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+              shape.pose,
+              shape.shape,
+              corner.point,
+              corner.point,
+            );
           const short: number = 1000 * (allowance - distance);
           if (known === undefined || short > known.short) {
             out.set(key, {
@@ -423,7 +468,7 @@ export namespace HumanArmTrajectoryOverlap {
           }
         },
       );
-    };
+    }
 
     // A part's corners all lie within its cluster's sphere, so a cluster
     // whose sphere lies past the reach of every segment's sphere holds no
@@ -466,7 +511,12 @@ export namespace HumanArmTrajectoryOverlap {
         if (candidates.length > 0) {
           const body: AutoMovieEnginePhysicsGjkTypes.ISolid[] = frame.shapes
             .filter((shape) => shape.part === part)
-            .map((shape) => AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape));
+            .map((shape) =>
+              AutoMovieEnginePhysics.physicalShapeGjkSolid(
+                shape.pose,
+                shape.shape,
+              ),
+            );
           for (const j of candidates)
             if (body.length !== 0)
               certificates[j] = Math.min(
@@ -502,8 +552,3 @@ type EmbeddedOwner = "upper" | "lower" | "hand";
  * The alternatives of `CrossingOwner`'s site.
  */
 type CrossingOwner = "upper" | "lower" | "hand";
-
-/*
- * The segment of the arm a collider shape rides on.
- */
-type Owner = HumanArmTrajectoryShapeOwners.Owner;

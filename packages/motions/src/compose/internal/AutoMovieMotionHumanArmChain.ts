@@ -45,6 +45,9 @@ export namespace AutoMovieMotionHumanArmChain {
    * Parameter sides: The arms to fit along the course.
    * Parameter playback: Write the prepared arms and digits on a goal-free base
    * over the whole span when `angles`; otherwise write only active goals.
+   * Parameter knots: Seconds whose goal must be met exactly, such as a key
+   * press's deepest instant; each becomes an instant of the grid. None when
+   * absent.
    * Returns: The posture at a second, those arms written as joints with their
    * goals removed; given the law's posture at that second already read, that
    * posture is the one written.
@@ -55,17 +58,40 @@ export namespace AutoMovieMotionHumanArmChain {
     posture: (seconds: number) => IAutoMovieMotionHumanPosture,
     sides: readonly AutoMovieHumanSide[] = ["left", "right"],
     playback?: "angles",
+    knots: readonly number[] = [],
   ): (
     seconds: number,
     now?: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture {
     const step: number = AutoMovieMotionHumanArmCourse.STEP;
 
-    // The grid's instants: the frames from the start and the action's end.
+    // The grid's instants: the frames from the start, the knots and the
+    // action's end. A knot between two frames would otherwise be met only by
+    // the blend of their joints, which cuts a sharp goal short, as trajopt
+    // imposes a pose term at a timestep (`AutoMovieMotionHumanArmCourse.grid`).
     const times: number[] = [];
     for (let k: number = 0; k * step < duration - 1e-9; ++k)
       times.push(k * step);
     times.push(duration);
+    for (const knot of knots)
+      if (
+        knot > 0 &&
+        times.every((at: number): boolean => Math.abs(at - knot) > 1e-9)
+      )
+        times.push(knot);
+    times.sort((a: number, b: number): number => a - b);
+    while (times.at(-1)! > duration) times.pop();
+    // The last instant at or before a second: 0 before the first.
+    function lastAtOrBefore(t: number): number {
+      let low: number = 0;
+      let high: number = times.length - 1;
+      while (high - low > 1) {
+        const middle: number = (low + high) >> 1;
+        if (times[middle]! <= t + 1e-9) low = middle;
+        else high = middle;
+      }
+      return times[high]! <= t + 1e-9 ? high : low;
+    }
     const course: IInstant[] = [];
     // One reader for the course's fits: the course is one operation on one body.
     const resolution: ReturnType<typeof prepareHumanPoseResolution> =
@@ -75,10 +101,10 @@ export namespace AutoMovieMotionHumanArmChain {
     // chose and their seeds; a fit that names no seed leaves the one it
     // continued. A released arm supplies its actual unforced endpoint
     // angles for the preceding interpolation without supplying an IK seed.
-    const fit = (
+    function fit(
       at: IAutoMovieMotionHumanPosture,
       near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    ): IInstant => {
+    ): IInstant {
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolveHumanPosture.seeded(body, at, undefined, near, resolution);
       const arms: Partial<
@@ -99,10 +125,13 @@ export namespace AutoMovieMotionHumanArmChain {
         const seed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"][typeof limb] =
           solved.seeds[limb];
         if (seed !== undefined && seed !== null)
-          next[limb] = { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+          next[limb] = {
+            ...seed,
+            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          };
       }
       return { arms, near: next };
-    };
+    }
     // An instant whose posture, goals included, is the one before it keeps
     // that instant's fit: the refinement a continued fit runs never returns
     // its seed exactly (the golden-section search's last probes, within the
@@ -124,14 +153,16 @@ export namespace AutoMovieMotionHumanArmChain {
       );
       previous = key;
     }
-    const instant = (k: number): IInstant => course[k]!;
+    function instant(k: number): IInstant {
+      return course[k]!;
+    }
     const tracks =
       playback === undefined
         ? undefined
         : sides.map((side) => {
-            const angles = (
-              k: number,
-            ): IAutoMovieMotionHumanArmAngles.IAngles => instant(k).arms[side]!;
+            function angles(k: number): IAutoMovieMotionHumanArmAngles.IAngles {
+              return instant(k).arms[side]!;
+            }
             return {
               side,
               fingers: AutoMovieMotionHumanArmPlayed.prepare(
@@ -154,8 +185,9 @@ export namespace AutoMovieMotionHumanArmChain {
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));
       const at: IAutoMovieMotionHumanPosture = now ?? posture(t);
-      // The instants about the second: the frame at or before it and the next.
-      const k: number = Math.min(times.length - 2, Math.floor(t / step + 1e-9));
+      // The instants about the second: the instant at or before it and the
+      // next, found by bisection since knots break the frames' even spacing.
+      const k: number = Math.min(times.length - 2, lastAtOrBefore(t));
       const share: number =
         k < 0
           ? 0
@@ -186,8 +218,12 @@ export namespace AutoMovieMotionHumanArmChain {
         const to: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
           after.arms[side] ?? before.arms[side];
         if (from === undefined || to === undefined) continue;
-        const arm: IAutoMovieMotionHumanArmClearance.IArm =
-          blend(body, side, from, to)(share);
+        const arm: IAutoMovieMotionHumanArmClearance.IArm = blend(
+          body,
+          side,
+          from,
+          to,
+        )(share);
         joints[`${side}UpperArm`] = arm.upper;
         joints[`${side}LowerArm`] = arm.lower;
         joints[`${side}Hand`] = arm.hand;
@@ -218,7 +254,12 @@ export namespace AutoMovieMotionHumanArmChain {
       from.lower,
       to.lower,
     );
-    const hand = blendHumanJoint.between(body, `${side}Hand`, from.hand, to.hand);
+    const hand = blendHumanJoint.between(
+      body,
+      `${side}Hand`,
+      from.hand,
+      to.hand,
+    );
     return (share: number): IAutoMovieMotionHumanArmClearance.IArm => ({
       upper: upper(share),
       lower: lower(share),

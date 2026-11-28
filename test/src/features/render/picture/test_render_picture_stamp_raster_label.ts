@@ -22,26 +22,27 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Scale two gives a 14 × 18 box for one character. Bounds, glyph pixels and the surrounding black pixels pin placement independently of the stamper.
  */
 export function test_render_picture_stamp_raster_label(): void {
-  const picture = (): IAutoMovieRasterImage => {
+  function picture(): IAutoMovieRasterImage {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(64 * 64 * 4);
     for (let i: number = 3; i < pixels.length; i += 4) pixels[i] = 255;
     return { width: 64, height: 64, pixels };
-  };
-  const at = (image: IAutoMovieRasterImage, x: number, y: number): number =>
-    image.pixels[(y * image.width + x) * 4]!;
-  const box = (
+  }
+  function at(image: IAutoMovieRasterImage, x: number, y: number): number {
+    return image.pixels[(y * image.width + x) * 4]!;
+  }
+  function box(
     image: IAutoMovieRasterImage,
     left: number,
     top: number,
     width: number,
     height: number,
-  ): number[] => {
+  ): number[] {
     const values: number[] = [];
     for (let y: number = top; y < top + height; y++)
       for (let x: number = left; x < left + width; x++)
         values.push(at(image, x, y));
     return values;
-  };
+  }
 
   // 1. At an anchor.
   const one: IAutoMovieRasterImage = picture();

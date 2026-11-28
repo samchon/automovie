@@ -1,31 +1,36 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace AutoMovieArchetypeRacketData {
   /*
    * A band in metres.
    */
-  export const m = (
+  export function m(
     minimum: number,
     maximum: number,
     source: string,
     provisional: boolean = false,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.metres(minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.metres(minimum, maximum, source, provisional);
+  }
 
   /*
    * A mass band.
    */
-  export const kg = (
+  export function kg(
     minimum: number,
     maximum: number,
     source: string,
     provisional: boolean = false,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("kg", minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      "kg",
+      minimum,
+      maximum,
+      source,
+      provisional,
+    );
+  }
 
   /*
    * ITF, Rules of Tennis 2026, Appendix II.

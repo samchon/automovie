@@ -1,4 +1,5 @@
-import { AutoMovieEnginePhysics,
+import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -52,16 +53,6 @@ export namespace HumanArmTrajectoryPairs {
      */
     rested: boolean;
   }
-
-  /*
-   * The moving-arm pair owned by HumanArmTrajectoryOverlap.
-   */
-  export type ICrossing = HumanArmTrajectoryOverlap.ICrossing;
-
-  /*
-   * The reverse collider pair owned by HumanArmTrajectoryOverlap.
-   */
-  export type IEmbedded = HumanArmTrajectoryOverlap.IEmbedded;
 
   /*
    * A site where an iterate puts it: its point, normal and rotation, its
@@ -131,7 +122,9 @@ export namespace HumanArmTrajectoryPairs {
   ): [IAutoMovieVector3, IAutoMovieVector3] {
     const helper: IAutoMovieVector3 =
       Math.abs(n.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
-    const t1: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(n, helper));
+    const t1: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(n, helper),
+    );
     return [t1, AutoMovieEngineVector3.cross(n, t1)];
   }
 
@@ -199,7 +192,9 @@ export namespace HumanArmTrajectoryPairs {
 
         // The part's screen: its probes' sphere against the shape's.
         if (
-          AutoMovieEngineVector3.distance(link.centre, s.centre) - link.radius - s.radius >=
+          AutoMovieEngineVector3.distance(link.centre, s.centre) -
+            link.radius -
+            s.radius >=
           T.REACH
         )
           continue;
@@ -318,7 +313,12 @@ export namespace HumanArmTrajectoryPairs {
         gap: (p: IAutoMovieVector3): number =>
           shape === undefined
             ? 0
-            : AutoMovieEnginePhysics.physicalShapeSegmentDistance(shape.pose, shape.shape, p, p),
+            : AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+                shape.pose,
+                shape.shape,
+                p,
+                p,
+              ),
         normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
           shape === undefined
             ? c.normals[a]![k]!
@@ -358,7 +358,10 @@ export namespace HumanArmTrajectoryPairs {
       };
     const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       where < 0 ? undefined : S.colliders(c.frames[on.arm]![k]!, theirs)[where];
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, on.normal);
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      on.normal,
+    );
     return {
       point,
       normal,
@@ -367,11 +370,21 @@ export namespace HumanArmTrajectoryPairs {
       gap: (p: IAutoMovieVector3): number =>
         shape === undefined
           ? 0
-          : AutoMovieEnginePhysics.physicalShapeSegmentDistance(shape.pose, shape.shape, p, p),
+          : AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+              shape.pose,
+              shape.shape,
+              p,
+              p,
+            ),
       normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
         shape === undefined
           ? normal
-          : AutoMovieEnginePhysics.physicalShapeNormal(shape.pose, shape.shape, p, normal),
+          : AutoMovieEnginePhysics.physicalShapeNormal(
+              shape.pose,
+              shape.shape,
+              p,
+              normal,
+            ),
       on: { arm: on.arm, owner: on.owner, origin },
     };
   }
@@ -442,7 +455,10 @@ export namespace HumanArmTrajectoryPairs {
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
-    let q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(a), b);
+    let q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(a),
+      b,
+    );
     if (q.w < 0) q = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
     const s: number = Math.hypot(q.x, q.y, q.z);
     if (s < 1e-12) return { x: 0, y: 0, z: 0 };

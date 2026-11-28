@@ -1,16 +1,17 @@
 import {
-  AutoMovieEngineStationHermite,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidCarrierSample,
+  AutoMovieEngineStationHermite,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -79,17 +81,22 @@ export namespace HumanMountOffSupports {
     for (const side of ["left", "right"] as const) {
       const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
         entry.supports.find(
-          (contact): boolean =>
-            contact.part === `${side}Foot` &&
-            contact.kind === "plant" &&
-            (contact.socket === "ball" ||
-              (contact.socket !== undefined &&
-                typeof contact.socket !== "string" &&
-                Number.isFinite(contact.socket.x) &&
-                Number.isFinite(contact.socket.y) &&
-                Number.isFinite(contact.socket.z))) &&
-            contact.support.kind === "prop" &&
-            contact.support.point !== undefined,
+          (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean => {
+            if (
+              contact.part !== `${side}Foot` ||
+              contact.kind !== "plant" ||
+              contact.support.kind !== "prop" ||
+              contact.support.point === undefined
+            )
+              return false;
+            const socket:
+              | IAutoMovieMotionHumanContactWindow.SocketSelection
+              | undefined = contactWindowSocket(contact.socket);
+            return (
+              (socket?.type === "named" && socket.name === "ball") ||
+              socket?.type === "point"
+            );
+          },
         );
       if (bearing === undefined || !entry.feet[side].planted) continue;
       held.push(bearing);
@@ -109,8 +116,11 @@ export namespace HumanMountOffSupports {
         bearing.support.subject,
       );
       const name: string | undefined = bearing.support.point;
+      const socket:
+        | IAutoMovieMotionHumanContactWindow.SocketSelection
+        | undefined = contactWindowSocket(bearing.socket);
       if (
-        typeof bearing.socket === "object" &&
+        socket?.type === "point" &&
         !prop.prop.affordances?.some(
           (site) => site.id === name && site.kind === "stirrup",
         )
@@ -119,15 +129,14 @@ export namespace HumanMountOffSupports {
       const side: AutoMovieHumanSide =
         bearing.part === "leftFoot" ? "left" : "right";
       const displayed: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
-      const knee: IAutoMovieResolvedBone | undefined = bones.get(`${side}LowerLeg`);
-      if (knee === undefined) continue;
-      const frame: IFrame | undefined = material(
-        prop,
-        name,
-        start,
-        off(side),
-        { position: displayed.ankle, rotation: displayed.rotation },
+      const knee: IAutoMovieResolvedBone | undefined = bones.get(
+        `${side}LowerLeg`,
       );
+      if (knee === undefined) continue;
+      const frame: IFrame | undefined = material(prop, name, start, off(side), {
+        position: displayed.ankle,
+        rotation: displayed.rotation,
+      });
       if (frame === undefined) continue;
       const limb: "leftLeg" | "rightLeg" = `${side}Leg`;
       const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
@@ -141,8 +150,8 @@ export namespace HumanMountOffSupports {
           rotation: displayed.rotation,
           bend: knee.worldPosition,
           contact:
-            typeof bearing.socket === "object"
-              ? bearing.socket
+            socket?.type === "point"
+              ? socket.point
               : (entry.posture.limbs[limb]?.contact ??
                 HumanFoot.offset(body, side, "ball")),
           planted: true,
@@ -172,11 +181,13 @@ export namespace HumanMountOffSupports {
       (AutoMovieEngineRigidCarrierSample.holds(prop.prop)?.some(
         (hold: AutoMovieEngineRigidCarrierSample.IHold): boolean =>
           hold.contains(start) && hold.contains(start + release),
-      ) ?? false);
+      ) ??
+        false);
     return frame(
       name === undefined
         ? (film: number): IAutoMovieRigidTransform => prop.frame(film)
-        : (film: number): IAutoMovieRigidTransform => site!.call(prop, name, film),
+        : (film: number): IAutoMovieRigidTransform =>
+            site!.call(prop, name, film),
       start,
       release,
       world,
@@ -201,29 +212,40 @@ export namespace HumanMountOffSupports {
       read(start),
       world,
     );
-    const at = (seconds: number): IAutoMovieRigidTransform =>
-      seconds <= 0
+    function at(seconds: number): IAutoMovieRigidTransform {
+      return seconds <= 0
         ? world
         : HumanPropFrame.compose(read(start + seconds), local);
+    }
     const end: IAutoMovieRigidTransform = at(release);
     // The same left-sided derivative as motion entry, using only the named
     // material while it still bore the body. No request crosses release.
-    const h: number = Math.min(AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(), release / 2);
+    const h: number = Math.min(
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+      release / 2,
+    );
     const near: IAutoMovieRigidTransform = at(release - h);
     const far: IAutoMovieRigidTransform = at(release - 2 * h);
-    const rate = (
+    function rate(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(a, 4), b), 1 / (2 * h));
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(end.rotation);
-    const delta = (other: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(a, 4), b),
+        1 / (2 * h),
+      );
+    }
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      end.rotation,
+    );
+    function delta(other: IAutoMovieRigidTransform): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.scale(
         AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
           AutoMovieEngineQuaternion.multiply(other.rotation, inverse),
         ),
         -1,
       );
+    }
     const velocity: IAutoMovieVector3 = rate(
       AutoMovieEngineVector3.subtract(end.position, near.position),
       AutoMovieEngineVector3.subtract(end.position, far.position),
@@ -246,15 +268,17 @@ export namespace HumanMountOffSupports {
       AutoMovieEngineQuaternion.inverse(goal.rotation),
       AutoMovieEngineVector3.subtract(goal.bend, goal.point),
     );
-    const place = (ankle: IAutoMovieRigidTransform): Foot => ({
-      ...goal,
-      point: ankle.position,
-      rotation: ankle.rotation,
-      bend: AutoMovieEngineVector3.add(
-        ankle.position,
-        AutoMovieEngineQuaternion.rotateVector(ankle.rotation, bend),
-      ),
-    });
+    function place(ankle: IAutoMovieRigidTransform): Foot {
+      return {
+        ...goal,
+        point: ankle.position,
+        rotation: ankle.rotation,
+        bend: AutoMovieEngineVector3.add(
+          ankle.position,
+          AutoMovieEngineQuaternion.rotateVector(ankle.rotation, bend),
+        ),
+      };
+    }
     const first: IAutoMovieRigidTransform = held.at(0);
     const end: Foot = held.end === first ? goal : place(held.end);
     return {
@@ -275,10 +299,13 @@ export namespace HumanMountOffSupports {
    * and derivatives are zero at the destination, so the floor is unaltered.
    */
   export function departure(rate: IRate, span: number): Offset | undefined {
-    const speed: number = AutoMovieEngineVector3.length(rate.spin) / AutoMovieEngineQuaternion.DEG2RAD;
+    const speed: number =
+      AutoMovieEngineVector3.length(rate.spin) /
+      AutoMovieEngineQuaternion.DEG2RAD;
     if (
-      !(span > 0) ||
-      (AutoMovieEngineVector3.dot(rate.velocity, rate.velocity) === 0 && speed === 0)
+      span <= 0 ||
+      (AutoMovieEngineVector3.dot(rate.velocity, rate.velocity) === 0 &&
+        speed === 0)
     )
       return undefined;
     const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =

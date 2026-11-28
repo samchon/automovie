@@ -12,6 +12,7 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { quaternionFromBasis } from "../../../math/internal/quaternionFromBasis";
 import { AutoMovieEngineSweepRotation } from "../../AutoMovieEngineSweepRotation";
 import { compileSweep } from "./compileSweep";
@@ -19,7 +20,6 @@ import { orientSweep } from "./orientSweep";
 import { preserveSweepVolume } from "./preserveSweepVolume";
 import { sampleParameterSweep } from "./sampleParameterSweep";
 import { transportSweepSpine } from "./transportSweepSpine";
-import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 
 /*
  * Compile one sweep of a surface rig: its rest surface, and, when it rides
@@ -55,14 +55,10 @@ import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
  * Returns: The rig, open for registration.
  * Error when `compileSweep` refuses the sweep, the binding
  * does not align with it, a slot is registered after `seal`, or a probe cell
- * is negative or nonfinite; and from `pose` whatever the spine transport
+ * is negative; and from `pose` whatever the spine transport
  * refuses.
  */
-export const rigSweep: (
-  props: IAutoMovieRigSweep.IProps,
-) => IAutoMovieSweepRig = (
-  props: IAutoMovieRigSweep.IProps,
-): IAutoMovieSweepRig => {
+export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
   const { sweep, binding }: typeof props = props;
   const surface: IAutoMovieSweepSurface = compileSweep(sweep);
   if (binding !== undefined) {
@@ -109,7 +105,7 @@ export const rigSweep: (
   ): number {
     open();
     if (!cell.every((value: number): boolean => value >= 0))
-      throw new Error("a sweep probe cell must be finite and nonnegative");
+      throw new Error("a sweep probe cell must be nonnegative");
     const step: number = surface.step;
     const a: number = Math.max(0, u - step);
     const b: number = Math.min(1, u + step);
@@ -264,7 +260,7 @@ export const rigSweep: (
         const ny: number = rz * ax - rx * az;
         const nz: number = rx * ay - ry * ax;
         const size: number = Math.hypot(nx, ny, nz);
-        if (!(size > 0) || overflowsBinary64(size))
+        if (size <= 0 || overflowsBinary64(size))
           throw new Error("sweep probe is not representable");
         const o: number = 6 * p;
         out[o] = nx / size;
@@ -319,13 +315,11 @@ export const rigSweep: (
       );
     for (let k: number = 0; k < scaleU.length; ++k) {
       const g: number = factor(scaleU[k]!);
-      if (!(g > 0))
-        throw new Error(
-          `girth factor at u ${scaleU[k]} is not positive and finite`,
-        );
+      if (g <= 0)
+        throw new Error(`girth factor at u ${scaleU[k]} is not positive`);
       const value: number = surface.scale(scaleU[k]!) * g;
-      if (!(value > 0) || overflowsBinary64(value))
-        throw new Error("girth scale is not positive and finite");
+      if (value <= 0 || overflowsBinary64(value))
+        throw new Error("girth scale is not positive or overflows");
       girthWork[k] = g;
       girthWork[scaleU.length + k] = value;
     }
@@ -338,16 +332,12 @@ export const rigSweep: (
     rig.probes.set(probeWork);
   };
   // the posed sweep: spine, orientation and, with joint stations, volume
-  function bind(bones: {
-    points: number[];
-    stations: number[][];
-  }): (motion: IAutoMovieBoneBuffer | null) => void {
+  function bind(
+    bones: IRigSweepBindBones,
+  ): (motion: IAutoMovieBoneBuffer | null) => void {
     const n: number = sweep.spine.points.length;
     const s: number = sweep.stations.length;
-    const transport: IAutoMovieSweepTransport = transportSweepSpine(
-      n,
-      true,
-    );
+    const transport: IAutoMovieSweepTransport = transportSweepSpine(n, true);
     const knots: Float64Array = Float64Array.from(
       sweep.stations,
       (st: IAutoMovieSweep.IStation): number => st.at,
@@ -377,11 +367,7 @@ export const rigSweep: (
     const planes: Float64Array = new Float64Array(4 * s);
     sweep.stations.forEach((st: IAutoMovieSweep.IStation, k: number): void => {
       const f: IAutoMovieSweepFrame = surface.frame(st.at);
-      const q: IAutoMovieQuaternion = quaternionFromBasis(
-        f.x,
-        f.y,
-        f.normal,
-      );
+      const q: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
       planes.set([q.x, q.y, q.z, q.w], 4 * k);
     });
     const turned: Float64Array = new Float64Array(8);
@@ -450,7 +436,7 @@ export const rigSweep: (
     };
   }
   return rig;
-};
+}
 
 /*
  * One fixed-footprint differential probe; writers own only precompiled sampling
@@ -459,4 +445,9 @@ export const rigSweep: (
 interface IProbe {
   points: Array<(out: Float64Array, at: number) => void>;
   span: number;
+}
+
+interface IRigSweepBindBones {
+  points: number[];
+  stations: number[][];
 }

@@ -41,24 +41,29 @@ export function planTreeClimb(
     z: hips.z - tree.bole.foot.z,
   });
   const right: IAutoMovieVector3 = { x: toward.z, y: 0, z: -toward.x };
-  const floor = (
+  function floor(
     side: AutoMovieHumanSide,
     at?: IAutoMovieVector3,
-  ): treeClimbRoute.IHold => ({
-    part: `${side}Foot`,
-    kind: "bear",
-    key: `${side}Foot@ground`,
-    point:
-      at ??
-      AutoMovieEngineVector3.add(
+  ): treeClimbRoute.IHold {
+    return {
+      part: `${side}Foot`,
+      kind: "bear",
+      key: `${side}Foot@ground`,
+      point:
+        at ??
         AutoMovieEngineVector3.add(
-          tree.bole.foot,
-          AutoMovieEngineVector3.scale(toward, tree.bole.radius + STAND_OFF),
+          AutoMovieEngineVector3.add(
+            tree.bole.foot,
+            AutoMovieEngineVector3.scale(toward, tree.bole.radius + STAND_OFF),
+          ),
+          AutoMovieEngineVector3.scale(
+            right,
+            side === "right" ? STANCE : -STANCE,
+          ),
         ),
-        AutoMovieEngineVector3.scale(right, side === "right" ? STANCE : -STANCE),
-      ),
-    normal: { x: 0, y: 1, z: 0 },
-  });
+      normal: { x: 0, y: 1, z: 0 },
+    };
+  }
   const ground: treeClimbRoute.IHold[] =
     p.kind === "climb"
       ? [

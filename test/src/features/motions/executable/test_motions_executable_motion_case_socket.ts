@@ -3,11 +3,9 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  motionCaseSocket
-} from "../../../../../packages/motions/src/executable/cases/internal/motionCaseSocket";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionCaseSocket } from "../../../../../packages/motions/src/executable/cases/internal/motionCaseSocket";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { vclose } from "../../internal/vclose";
 
@@ -32,10 +30,10 @@ export async function test_motions_executable_motion_case_socket(): Promise<void
   ).surfaces;
   const grip: IAutoMovieHumanoidSurfaces.IFrame = surfaces.sockets.gripRight;
   const asked: [string, number][] = [];
-  const bones = (
+  function bones(
     subject: string,
     seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     asked.push([subject, seconds]);
     return new Map([
       [
@@ -48,7 +46,7 @@ export async function test_motions_executable_motion_case_socket(): Promise<void
         },
       ],
     ]);
-  };
+  }
   TestValidator.predicate(
     "the socket on its shown bone",
     vclose(

@@ -4,10 +4,9 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  carrySeatTransition
-} from "../../../../../packages/motions/src/perform/internal/carrySeatTransition";
 import { TestValidator } from "@nestia/e2e";
+
+import { carrySeatTransition } from "../../../../../packages/motions/src/perform/internal/carrySeatTransition";
 
 /**
  * A continuous material seat retains the destination root and lets the joints
@@ -31,14 +30,14 @@ export function test_motions_perform_carry_seat_transition(): void {
     to: 0.5,
     support,
   };
-  const entry = (frame: IAutoMovieMotionHumanContactWindow.Support): Entry => {
+  function entry(frame: IAutoMovieMotionHumanContactWindow.Support): Entry {
     const seat: IAutoMovieMotionHumanEntryState.ISupport = {
       part: "seat",
       kind: "seat",
       support: frame,
     };
     return { base: { kind: "seated" }, supports: [seat] };
-  };
+  }
   const unit = { x: 0, y: 0, z: 0, w: 1 };
   const pose: IAutoMoviePose = {
     skeleton: "rider",

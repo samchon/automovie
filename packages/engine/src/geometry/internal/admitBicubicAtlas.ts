@@ -16,21 +16,16 @@ export function admitBicubicAtlas(
   input: IAutoMovieBicubicAtlasGeometry,
 ): IAutoMovieAdmitBicubicAtlas.IResult {
   if (
-    input.type !== "bicubic-atlas" ||
     !input.topologyDomain.trim() ||
-    !Number.isFinite(input.tolerance) ||
-    !Number.isFinite(input.tolerance * 1000) ||
     input.tolerance <= 0 ||
-    !Number.isSafeInteger(input.maxCells) ||
+    // Detects overflow of this code's metre-to-millimetre conversion, not an
+    // invalid input.
+    overflowsMillimetres(input.tolerance) ||
     input.maxCells < 1 ||
-    !Number.isSafeInteger(input.maxVertices) ||
-    input.maxVertices < 3 ||
-    (input.cellBudgetPolicy !== undefined &&
-      input.cellBudgetPolicy !== "retain-coarse" &&
-      input.cellBudgetPolicy !== "omit-unresolved")
+    input.maxVertices < 3
   )
     throw new Error(
-      "A named bicubic atlas needs positive finite millimetre tolerance, safe cell and vertex budgets and a recognized work policy",
+      "A named bicubic atlas needs a positive tolerance representable in millimetres and cell and vertex budgets",
     );
   const invalid: Set<number> = new Set(),
     diagnostics: string[] = [],
@@ -43,32 +38,28 @@ export function admitBicubicAtlas(
   if (input.sourceFit !== undefined) {
     const fit: NonNullable<IAutoMovieBicubicAtlasGeometry["sourceFit"]> =
       input.sourceFit;
-    if (
-      fit.maximumResidual !== null &&
-      (!Number.isFinite(fit.maximumResidual) || fit.maximumResidual < 0)
-    )
+    if (fit.maximumResidual !== null && fit.maximumResidual < 0)
       diagnostics.push(
-        "Malformed source-fit qualification metadata; finite structural geometry remains displayable",
+        "Malformed source-fit qualification metadata; structural geometry remains displayable",
       );
     else {
       for (const message of fit.diagnostics)
         diagnostics.push(`source-fit: ${message}`);
       if (!fit.qualified)
         diagnostics.push(
-          `source-fit unqualified; ${fit.unqualifiedPatches.length} affected patches remain finite display candidates`,
+          `source-fit unqualified; ${fit.unqualifiedPatches.length} affected patches remain display candidates`,
         );
     }
   }
-  const representableInMillimetres = (value: number): boolean =>
-    Number.isFinite(value) && Number.isFinite(value * 1000);
   for (let i: number = 0; i < input.controls.length; i++) {
     const point: IAutoMovieBicubicAtlasGeometry["controls"][number] =
       input.controls[i]!;
+    // Detects overflow of this code's metre-to-millimetre conversion, not an
+    // invalid input.
     if (
-      !point ||
-      !representableInMillimetres(point.x) ||
-      !representableInMillimetres(point.y) ||
-      !representableInMillimetres(point.z)
+      overflowsMillimetres(point.x) ||
+      overflowsMillimetres(point.y) ||
+      overflowsMillimetres(point.z)
     ) {
       invalid.add(i);
       diagnostics.push(
@@ -81,7 +72,6 @@ export function admitBicubicAtlas(
     const patch: IAutoMovieBicubicAtlasGeometry["patches"][number] =
       input.patches[i]!;
     if (
-      !patch ||
       !patch.id.trim() ||
       names.has(patch.id) ||
       patch.controlIds.length !== 16 ||
@@ -90,10 +80,7 @@ export function admitBicubicAtlas(
         (_: unknown, k: number): number => patch.controlIds[k]!,
       ).some(
         (id: number): boolean =>
-          !Number.isSafeInteger(id) ||
-          id < 0 ||
-          id >= input.controls.length ||
-          invalid.has(id),
+          id < 0 || id >= input.controls.length || invalid.has(id),
       )
     ) {
       diagnostics.push(`Omitted structurally invalid patch at patches[${i}]`);
@@ -109,7 +96,6 @@ export function admitBicubicAtlas(
     invalidAuthorities: Set<string> = new Set();
   for (const authority of input.boundaryAuthorities ?? []) {
     if (
-      !authority ||
       !authority.id.trim() ||
       authorities.has(authority.id) ||
       authority.controlIds.length !== 4 ||
@@ -118,16 +104,13 @@ export function admitBicubicAtlas(
         (_: unknown, k: number): number => authority.controlIds[k]!,
       ).some(
         (id: number): boolean =>
-          !Number.isSafeInteger(id) ||
-          id < 0 ||
-          id >= input.controls.length ||
-          invalid.has(id),
+          id < 0 || id >= input.controls.length || invalid.has(id),
       )
     ) {
       diagnostics.push(
         "Omitted structurally invalid canonical boundary authority",
       );
-      if (authority) invalidAuthorities.add(authority.id);
+      invalidAuthorities.add(authority.id);
       continue;
     }
     authorities.set(authority.id, authority);
@@ -139,21 +122,14 @@ export function admitBicubicAtlas(
     IAutoMovieBicubicAtlasGeometry["boundaryBindings"]
   > = [];
   for (const binding of input.boundaryBindings ?? []) {
-    if (!binding) {
-      diagnostics.push("Omitted malformed canonical boundary binding");
-      continue;
-    }
     const key: string = `${binding.patch}:${binding.side}`;
     if (
       !names.has(binding.patch) ||
-      ![0, 1, 2, 3].includes(binding.side) ||
       !authorities.has(binding.authority) ||
       !binding.normalFan.trim() ||
       bindings.has(key) ||
-      !Number.isFinite(binding.start) ||
       binding.start < 0 ||
       binding.start > 1 ||
-      !Number.isFinite(binding.end) ||
       binding.end < 0 ||
       binding.end > 1 ||
       binding.start === binding.end
@@ -211,4 +187,11 @@ export function admitBicubicAtlas(
     boundaryAuthorities,
     boundaryBindings,
   };
+}
+
+/*
+ * Whether converting a metre value to millimetres overflows binary64.
+ */
+function overflowsMillimetres(value: number): boolean {
+  return Math.abs(value * 1000) === Infinity;
 }

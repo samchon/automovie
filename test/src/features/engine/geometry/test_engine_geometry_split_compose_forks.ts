@@ -57,11 +57,11 @@ export function test_engine_geometry_split_compose_forks(): void {
     "band.f.0,band.f.1,band.f.2,f.0,f.1,f.2,trunk",
   );
 
-  const seam = (
+  function seam(
     r: IAutoMovieConstructionRealization.IRealization,
     name: string,
     sign: number,
-  ) => {
+  ) {
     const out = { plane: 0, ruling: 0, skin: 0, depth: 0 };
     for (let k: number = (3 * C.COLUMNS) / 4 + 1; k < C.COLUMNS; ++k) {
       const j: IAutoMovieSolidSurface.IJet = C.loop(r, name, k);
@@ -87,7 +87,7 @@ export function test_engine_geometry_split_compose_forks(): void {
       out.depth = Math.max(out.depth, -(j.p[2] + 30));
     }
     return out;
-  };
+  }
   const sides: [string, number][] = [
     ["band.f.0", 1],
     ["band.f.2", -1],

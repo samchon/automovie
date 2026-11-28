@@ -8,13 +8,12 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Raw bicubic tessellation refuses structurally invalid registry addresses
- * before its first chunk. A patch with a nonfinite coefficient reports a local
- * arithmetic omission and leaves independent finite charts available.
+ * Raw bicubic tessellation refuses registry addresses outside the declared
+ * controls before its first chunk.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Describes coefficient registry address admission, first-chunk timing and patch-local arithmetic omission.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the real plan, canonical boundary preparation and public iterator. It sums valid and arithmetic-failure triangle indices by patch through completion and asks each malformed stream for its first chunk.
- * @evidence contracts/development/testing.md#independent-expectations Two affine four-by-four coefficient grids each need one unsplit cell and emit two triangles. A fractional ordinal cannot address any registry slot. An invalid address or publication flag must throw before any chunk can be committed.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes coefficient registry address admission and first-chunk timing.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the real plan, canonical boundary preparation and public iterator. It sums triangle indices by patch through completion and asks each malformed stream for its first chunk.
+ * @evidence contracts/development/testing.md#independent-expectations Two affine four-by-four coefficient grids each need one unsplit cell and emit two triangles. Ordinal 32 lies past the 32-entry registry. An invalid address must throw before any chunk can be committed.
  */
 export function test_engine_geometry_bicubic_address_admission(): void {
   const engine = AutoMovieEngineCurve;
@@ -45,7 +44,7 @@ export function test_engine_geometry_bicubic_address_admission(): void {
     [1, 1, 15],
     [0, 1, 12],
   ] as const;
-  const summarize = (value: IAutoMovieBicubicAtlasTessellation64.Input) => {
+  function summarize(value: IAutoMovieBicubicAtlasTessellation64.Input) {
     const stream = engine.tessellateBicubicAtlas64(value);
     const indicesByPatch = new Map<string, number>();
     let next = stream.next();
@@ -61,7 +60,7 @@ export function test_engine_geometry_bicubic_address_admission(): void {
       indexCounts: value.patches.map(({ id }) => indicesByPatch.get(id) ?? 0),
       summary: next.value,
     };
-  };
+  }
   TestValidator.equals(
     "one affine cell per patch",
     engine
@@ -77,15 +76,15 @@ export function test_engine_geometry_bicubic_address_admission(): void {
   const invalidAddress: IAutoMovieBicubicAtlasTessellation64.Input = {
     ...input,
     patches: [
-      { id: "first", controlIds: [0.5, ...ids.slice(1)] },
+      { id: "first", controlIds: [32, ...ids.slice(1)] },
       input.patches[1]!,
     ],
   };
   TestValidator.predicate(
-    "fractional patch address terminates before yield",
+    "out-of-range patch address terminates before yield",
     throwsError(
       () => engine.tessellateBicubicAtlas64(invalidAddress).next(),
-      "safe integer in the declared registry",
+      "must index the declared registry",
     ),
   );
   const authority = { id: "edge", controlIds: [0, 1, 2, 3] } as const;
@@ -110,52 +109,20 @@ export function test_engine_geometry_bicubic_address_admission(): void {
   );
   const invalidAuthority: IAutoMovieBicubicAtlasTessellation64.Input = {
     ...bound,
-    boundaryAuthorities: [{ ...authority, controlIds: [0.5, 1, 2, 3] }],
+    boundaryAuthorities: [{ ...authority, controlIds: [32, 1, 2, 3] }],
   };
   TestValidator.predicate(
-    "fractional boundary owner address refuses directly",
+    "out-of-range boundary owner address refuses directly",
     throwsError(
       () => engine.prepareBicubicAtlasBoundary64(invalidAuthority, sides),
       "four valid controls",
     ),
   );
   TestValidator.predicate(
-    "fractional boundary owner address terminates before yield",
+    "out-of-range boundary owner address terminates before yield",
     throwsError(
       () => engine.tessellateBicubicAtlas64(invalidAuthority).next(),
       "four valid controls",
-    ),
-  );
-  for (const member of [
-    "retainTriangleParameters",
-    "retainPatchCoefficients",
-  ] as const)
-    TestValidator.predicate(
-      "invalid publication flag terminates before yield",
-      throwsError(
-        () =>
-          engine
-            .tessellateBicubicAtlas64({
-              ...input,
-              [member]: "yes" as unknown as boolean,
-            })
-            .next(),
-        "retention flags must be boolean",
-      ),
-    );
-  const arithmetic = summarize({
-    ...input,
-    controlsMm: [[NaN, 0, 0], ...input.controlsMm.slice(1)],
-  });
-  TestValidator.equals(
-    "local failure leaves the independent chunk",
-    arithmetic.indexCounts,
-    [0, 6],
-  );
-  TestValidator.predicate(
-    "local arithmetic diagnostic",
-    arithmetic.summary.diagnostics.some((message) =>
-      message.includes("first: arithmetic-unprocessed"),
     ),
   );
 }

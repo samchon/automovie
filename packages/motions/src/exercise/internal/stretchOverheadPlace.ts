@@ -30,37 +30,43 @@ export function stretchOverheadPlace(
     /*
      * The overhead point in the standing body's grid.
      */
-    const overhead = (): IAutoMovieVector3 =>
-      AutoMovieMotionHumanPlaced.grid(body, entry, side, {
+    function overhead(): IAutoMovieVector3 {
+      return AutoMovieMotionHumanPlaced.grid(body, entry, side, {
         height: "overhead",
         lateral: "inside",
         distance: "close",
       });
+    }
     /*
      * A second point one unit across toward the other hand.
      */
-    const acrossFrom = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function acrossFrom(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         point,
         HumanFrame.point(
           { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
           { x: side === "left" ? -1 : 1, y: 0, z: 0 },
         ),
       );
+    }
     if (carry === undefined)
       return (posture, _seconds, resolution) => {
         const point: IAutoMovieVector3 = overhead();
-        const ride = (x: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieMotionHumanPlaced.carried(
+        function ride(x: IAutoMovieVector3): IAutoMovieVector3 {
+          return AutoMovieMotionHumanPlaced.carried(
             body,
             entry,
             posture,
             x,
             resolution,
           );
+        }
         return {
           point: ride(point),
-          facing: AutoMovieEngineVector3.subtract(ride(acrossFrom(point)), ride(point)),
+          facing: AutoMovieEngineVector3.subtract(
+            ride(acrossFrom(point)),
+            ride(point),
+          ),
         };
       };
     const point: IAutoMovieVector3 = overhead();
@@ -68,7 +74,10 @@ export function stretchOverheadPlace(
     return (posture, _seconds, resolution) => {
       const ride: ReturnType<typeof carry> = carry(posture, resolution);
       const placed: IAutoMovieVector3 = ride(point);
-      return { point: placed, facing: AutoMovieEngineVector3.subtract(ride(across), placed) };
+      return {
+        point: placed,
+        facing: AutoMovieEngineVector3.subtract(ride(across), placed),
+      };
     };
   };
 }

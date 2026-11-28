@@ -4,7 +4,7 @@ import {
   type IAutoMovieConnectorGeometry,
   IAutoMovieConnectorSection,
   IAutoMovieQuaternion,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -18,7 +18,7 @@ import { builtConnectorGeometry } from "./builtConnectorGeometry";
  * states either a constant positive width and clear height or a varying
  * section, never both and never neither; a varying section needs at least 2
  * stations from `at` 0 to 1, strictly increasing, each with a positive width
- * and clear height. A stated slope must be finite within [0, PI / 2] radians,
+ * and clear height. A stated slope must be within [0, PI / 2] radians,
  * and stated steps need a whole count of at least 1 with positive rise and run
  * in metres. When the route is measurable, the slope must agree with the
  * route's `atan2(|rise|, run)` within 1e-6 rad and the steps must climb and run
@@ -38,7 +38,7 @@ export function validateBuiltConnectorShape(
   connector: IAutoMovieBuiltConnector,
   path: string,
   measured: boolean,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink.IPlacementItems,
 ): void {
   // A route with any length can be measured even with a repeated station,
   // which is reported here; only a route of one repeated point has none.
@@ -111,7 +111,7 @@ export function validateBuiltConnectorShape(
       collector.push(
         "range",
         `${path}.slope`,
-        `connector slope must be a finite number within [0, PI / 2], but was ${connector.slope}`,
+        `connector slope must be within [0, PI / 2], but was ${connector.slope}`,
         connector.slope,
       );
     else if (
@@ -174,15 +174,11 @@ const SLOPE_TOLERANCE: number = 1e-6;
 /*
  * A varying section: 2+ stations from 0 to 1, increasing, each positive.
  */
-const validateSections: (
+function validateSections(
   sections: readonly IAutoMovieConnectorSection[],
   path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  sections: readonly IAutoMovieConnectorSection[],
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink.IPositive,
+): void {
   if (sections.length < 2) {
     collector.push(
       "range",
@@ -209,7 +205,7 @@ const validateSections: (
     );
   sections.forEach(
     (section: IAutoMovieConnectorSection, index: number): void => {
-      if (index > 0 && !(section.at > sections[index - 1]!.at))
+      if (index > 0 && section.at <= sections[index - 1]!.at)
         collector.push(
           "range",
           `${path}[${index}].at`,
@@ -228,4 +224,4 @@ const validateSections: (
       );
     },
   );
-};
+}

@@ -1,20 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import {
-  hipJoints
-} from "../../../../../packages/motions/src/posture/internal/hipJoints";
-import {
-  pelvisReachHeight
-} from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { hipJoints } from "../../../../../packages/motions/src/posture/internal/hipJoints";
+import { pelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -47,15 +44,19 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
   const hips: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0 };
   const reach: number =
     pelvisReachHeight.STRAIGHT * (body.measure.thigh + body.measure.shank);
-  const hip = (height: number): Record<AutoMovieHumanSide, IAutoMovieVector3> =>
-    hipJoints(
+  function hip(height: number): Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    return hipJoints(
       body,
       AutoMovieEngineVector3.subtract(
         { ...hips, y: height },
-        AutoMovieEngineQuaternion.rotateVector(HumanFrame.turn(0), body.rest.get("hips")!),
+        AutoMovieEngineQuaternion.rotateVector(
+          HumanFrame.turn(0),
+          body.rest.get("hips")!,
+        ),
       ),
       HumanFrame.turn(0),
     );
+  }
   const under: IAutoMovieVector3 = { ...hip(0.95).left, y: 0 };
 
   // 1. No ankle.

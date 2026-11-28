@@ -15,7 +15,6 @@ import { finiteBinary64Grid } from "../../../math/internal/finiteBinary64Grid";
  * Parameter c: Third finite chart point.
  * Returns: +1 for counterclockwise, -1 for clockwise and 0 for exact
  * collinearity.
- * RangeError for a nonfinite input coordinate.
  */
 export function orientSolidChart(
   a: Readonly<AutoMovieVector2Tuple>,
@@ -28,15 +27,6 @@ export function orientSolidChart(
   const by: number = b[1];
   const cx: number = c[0];
   const cy: number = c[1];
-  if (
-    !Number.isFinite(ax) ||
-    !Number.isFinite(ay) ||
-    !Number.isFinite(bx) ||
-    !Number.isFinite(by) ||
-    !Number.isFinite(cx) ||
-    !Number.isFinite(cy)
-  )
-    throw new RangeError("Solid chart coordinates must be finite");
 
   // Axis-aligned constraints need only order comparisons, even at extreme scales.
   if (ax === bx)
@@ -85,8 +75,7 @@ export function orientSolidChart(
  * Whether a value is finite and of at least the smallest normal magnitude.
  */
 function normal(value: number): boolean {
-  const magnitude: number = Math.abs(value);
-  return magnitude >= NORMAL && magnitude < Infinity;
+  return Math.abs(value) >= NORMAL;
 }
 
 /*

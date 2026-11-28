@@ -1,4 +1,6 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieBinary64Dyadic,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryEventRegionSource,
 } from "@automovie/interface";
@@ -7,29 +9,21 @@ import type {
  * Prepare immutable source rank and incidence once for all scalar queries.
  */
 export function RecoveryEventRegionSource(
-  source: Parameters<IAutoMovieRecoveryEventRegionSource.Operation>[0],
-): ReturnType<IAutoMovieRecoveryEventRegionSource.Operation> {
+  source: IAutoMovieRecoveryEventRegion.Source,
+): IAutoMovieRecoveryEventRegionSource.IResult {
   const size: number = source.verticesMm.length;
   if (
-    !size ||
+    size === 0 ||
     source.heights.length !== size ||
-    source.canon.length !== size ||
-    (source.incidence !== "raw" && source.incidence !== "canonical")
+    source.canon.length !== size
   )
-    throw new Error(
-      "An aligned private source and explicit incidence policy are required",
-    );
-  const bits: DataView = new DataView(new ArrayBuffer(8));
-  const integer: (x: number) => bigint = (x: number): bigint => {
-    bits.setFloat64(0, x);
-    const b: bigint = bits.getBigUint64(0),
-      exponent: number = Number((b >> 52n) & 2047n),
-      fraction: bigint = b & ((1n << 52n) - 1n);
-    const magnitude: bigint = exponent
-      ? ((1n << 52n) | fraction) << BigInt(exponent - 1)
-      : fraction;
-    return b >> 63n ? -magnitude : magnitude;
-  };
+    throw new Error("An aligned nonempty private source is required");
+  // Binary64 coordinates are integers in units of 2^-1074 mm.
+  function integer(x: number): bigint {
+    const { significand, exponent }: IAutoMovieBinary64Dyadic =
+      AutoMovieEngineMath.decomposeFiniteBinary64(x);
+    return significand << BigInt(exponent + 1074);
+  }
   const encoded: bigint[][] = [];
   for (let i: number = 0; i < size; i++) {
     const p: V = source.verticesMm[i],
@@ -61,12 +55,12 @@ export function RecoveryEventRegionSource(
     collapsed: Set<number> = new Set();
   const firstFaces: Map<string, number> = new Map(),
     sourceEdges: Map<string, number> = new Map();
-  const address: (vertex: number) => number = (vertex: number): number =>
-    source.incidence === "raw" ? vertex : source.canon[vertex];
-  const pair: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  function address(vertex: number): number {
+    return source.incidence === "raw" ? vertex : source.canon[vertex];
+  }
+  function pair(a: number, b: number): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
   for (let i: number = 0; i < source.triangles.length; i++) {
     const t: Triangle = source.triangles[i];
     if (t.length !== 3 || t.some((v: number): boolean => v < 0 || v >= size))
@@ -108,8 +102,6 @@ export function RecoveryEventRegionSource(
 
   return { size, ranks, duplicate, collapsed, sourceEdges, address, pair };
 }
-type V =
-  Parameters<IAutoMovieRecoveryEventRegion.Operation>[0]["verticesMm"][number];
+type V = IAutoMovieRecoveryEventRegion.Source["verticesMm"][number];
 
-type Triangle =
-  Parameters<IAutoMovieRecoveryEventRegion.Operation>[0]["triangles"][number];
+type Triangle = IAutoMovieRecoveryEventRegion.Source["triangles"][number];

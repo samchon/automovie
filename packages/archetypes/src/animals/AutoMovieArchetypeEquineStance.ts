@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
@@ -10,16 +10,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { EquineBodyPose } from "./equine/EquineBodyPose";
 import { EquineStanceRows } from "./equine/EquineStanceRows";
+import { EquineStanceSupport } from "./equine/EquineStanceSupport";
 
 /**
  * An equid's standing performance after its ride halts: authored whole-body
@@ -75,7 +74,10 @@ export namespace AutoMovieArchetypeEquineStance {
         rotation,
         translation: AutoMovieEngineVector3.subtract(
           trunk.translation,
-          AutoMovieEngineQuaternion.rotateVector(rotation, body.trunk.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            rotation,
+            body.trunk.translation,
+          ),
         ),
       },
       anchors: {
@@ -94,7 +96,7 @@ export namespace AutoMovieArchetypeEquineStance {
         q: AutoMovieArchetypeEquineStanceCue.Cue,
       ): number => p.from - q.from,
     )) {
-      if (!(cue.entry > 0 && cue.hold >= 0 && cue.exit > 0) || cue.from < last)
+      if (cue.entry <= 0 || cue.hold < 0 || cue.exit <= 0 || cue.from < last)
         refuse(
           animal.archetype,
           "phases",
@@ -103,7 +105,7 @@ export namespace AutoMovieArchetypeEquineStance {
         );
       if (
         (cue.kind === "rear" || cue.kind === "buck") &&
-        !(cue.pitch > 0 && cue.pitch < 90)
+        (cue.pitch <= 0 || cue.pitch >= 90)
       )
         refuse(
           animal.archetype,
@@ -113,7 +115,7 @@ export namespace AutoMovieArchetypeEquineStance {
         );
       if (
         cue.kind === "crowHops" &&
-        !(cue.count >= 1 && cue.pitch > 0 && cue.pitch < 90)
+        (cue.count < 1 || cue.pitch <= 0 || cue.pitch >= 90)
       )
         refuse(
           animal.archetype,
@@ -123,7 +125,7 @@ export namespace AutoMovieArchetypeEquineStance {
         );
       if (
         cue.kind === "spin" &&
-        !(cue.degrees !== 0 && Math.abs(cue.degrees) <= 360)
+        (cue.degrees === 0 || Math.abs(cue.degrees) > 360)
       )
         refuse(
           animal.archetype,
@@ -131,14 +133,14 @@ export namespace AutoMovieArchetypeEquineStance {
           cue.degrees,
           "a spin turns a nonzero amount up to a full turn either way",
         );
-      if (cue.kind === "setBack" && !(cue.pitch > 0 && cue.pitch < 45))
+      if (cue.kind === "setBack" && (cue.pitch <= 0 || cue.pitch >= 45))
         refuse(
           animal.archetype,
           "pitch",
           cue.pitch,
           "a set back drops the hindquarters between 0 and 45 degrees",
         );
-      if (cue.kind === "stepAside" && !(cue.width > 0))
+      if (cue.kind === "stepAside" && cue.width <= 0)
         refuse(
           animal.archetype,
           "width",
@@ -147,7 +149,7 @@ export namespace AutoMovieArchetypeEquineStance {
         );
       if (
         (cue.kind === "capriole" || cue.kind === "courbette") &&
-        !(cue.hold > 0)
+        cue.hold <= 0
       )
         refuse(
           animal.archetype,
@@ -196,7 +198,7 @@ export namespace AutoMovieArchetypeEquineStance {
       last = cue.from + cue.entry + cue.hold + cue.exit;
     }
 
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
       let current: EquineStanceRows.IState = rest;
       for (const plan of plans) {
         const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
@@ -212,25 +214,34 @@ export namespace AutoMovieArchetypeEquineStance {
           return pose(plan.hold(seconds - held), seconds);
         const share: number =
           seconds < held
-            ? AutoMovieEngineMotionSampling.minimumJerkShare((seconds - cue.from) / cue.entry)
+            ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                (seconds - cue.from) / cue.entry,
+              )
             : seconds < settle
               ? 1
               : plan.end === plan.start
-                ? AutoMovieEngineMotionSampling.minimumJerkShare((end - seconds) / cue.exit)
-                : 1 + AutoMovieEngineMotionSampling.minimumJerkShare((seconds - settle) / cue.exit);
+                ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                    (end - seconds) / cue.exit,
+                  )
+                : 1 +
+                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                    (seconds - settle) / cue.exit,
+                  );
         return pose(plan.goal(share), seconds);
       }
       if (current === rest) return ride.at(seconds);
-      return pose(EquineStanceRows.still(current), seconds);
-    };
-    const pose = (
+      return pose(EquineStanceSupport.still(current), seconds);
+    }
+    function pose(
       goal: EquineBodyPose.IGoal,
       seconds: number,
-    ): AutoMovieArchetypeRide.ISample<Id, D> => ({
-      archetype: body.solve(goal, halt.placement),
-      placement: AutoMovieArchetypeFrame.copy(halt.placement),
-      course: ride.plan.at(seconds),
-    });
+    ): AutoMovieArchetypeRide.ISample<Id, D> {
+      return {
+        archetype: body.solve(goal, halt.placement),
+        placement: AutoMovieArchetypeFrame.copy(halt.placement),
+        course: ride.plan.at(seconds),
+      };
+    }
     const instants: Instant[] = [
       ...ride.instants,
       ...plans.flatMap((plan: EquineStanceRows.IPlan): Instant[] => {
@@ -332,11 +343,13 @@ export namespace AutoMovieArchetypeEquineStance {
    * A bar part's length.
    */
   function height(part: IAutoMovieModelPart): number {
-    return part.geometry.type === "primitive" &&
+    if (
+      part.geometry.type === "primitive" &&
       (part.geometry.shape.type === "capsule" ||
         part.geometry.shape.type === "cylinder")
-      ? part.geometry.shape.height
-      : NaN;
+    )
+      return part.geometry.shape.height;
+    throw new Error(`equine part ${part.id} is not a capsule or cylinder bar`);
   }
 }
 

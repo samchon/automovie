@@ -5,7 +5,6 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderMaterial } from "../AutoMovieRenderMaterial";
-
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import { readTextureSource } from "./readTextureSource";
 
@@ -40,31 +39,24 @@ export function readMaterialTextureSources(
   const owners: Set<string> = new Set();
   const counts: Map<AutoMovieBuiltinTexturePurpose | undefined, number> =
     new Map();
-  const key: (
+  function key(
     purpose: AutoMovieBuiltinTexturePurpose | undefined,
     identity: string | undefined,
-  ) => string = (
-    purpose: AutoMovieBuiltinTexturePurpose | undefined,
-    identity: string | undefined,
-  ): string => JSON.stringify([purpose, identity]);
+  ): string {
+    return JSON.stringify([purpose, identity]);
+  }
   for (const row of rows) {
     const identity: string = key(row.purpose, row.texture.textureIdentity);
     if (!byTexture.has(identity)) byTexture.set(identity, row);
     owners.add(row.owner);
     counts.set(row.purpose, (counts.get(row.purpose) ?? 0) + 1);
   }
-  const observe: (
+  function observe(
     purpose: AutoMovieBuiltinTexturePurpose,
     value: THREE.Texture | null | undefined,
-  ) => void = (
-    purpose: AutoMovieBuiltinTexturePurpose,
-    value: THREE.Texture | null | undefined,
-  ): void => {
+  ): void {
     if (value === null || value === undefined) return;
-    const {
-      asset: _asset,
-      ...texture
-    }: ReturnType<typeof readTextureSource> =
+    const { asset: _asset, ...texture }: ReturnType<typeof readTextureSource> =
       readTextureSource(purpose, value);
     const identity: string = key(purpose, texture.textureIdentity);
     const previous: ObservedRuntimeSource | undefined = byTexture.get(identity);
@@ -85,7 +77,7 @@ export function readMaterialTextureSources(
       owners.add(row.owner);
       counts.set(purpose, (counts.get(purpose) ?? 0) + 1);
     }
-  };
+  }
   let area: boolean = false;
   let pbr: boolean = false;
   props.scene.traverse((object: THREE.Object3D): void => {

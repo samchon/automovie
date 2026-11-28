@@ -1,4 +1,7 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckBase,
   IAutoMovieHumanHeadNeckBaseTrial,
@@ -280,6 +283,6 @@ function value(
 ): number {
   const result: ReturnType<typeof AutoMovieEngineViewOutline.value> =
     AutoMovieEngineViewOutline.value(outline, station);
-  if (typeof result === "string") throw new Error(result);
-  return result;
+  if (!result.success) throw new Error(result.reason);
+  return result.value;
 }

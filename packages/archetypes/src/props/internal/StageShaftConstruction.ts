@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageWeaponProp } from "../AutoMovieArchetypeStageWeaponProp";
 
 /*
@@ -105,7 +103,9 @@ export namespace StageShaftConstruction {
 /*
  * The size axis measures from the base plane to the uppermost visible part.
  */
-const UNITS: Readonly<Record<AutoMovieArchetypeStageWeaponProp.Dimension, "m">> = {
+const UNITS: Readonly<
+  Record<AutoMovieArchetypeStageWeaponProp.Dimension, "m">
+> = {
   height: "m",
 };
 
@@ -122,7 +122,9 @@ const HEIGHT: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
 /*
  * The standard display heights in metres.
  */
-const DISPLAY_HEIGHTS: Readonly<Record<AutoMovieArchetypeStageWeaponProp.Kind, number>> = {
+const DISPLAY_HEIGHTS: Readonly<
+  Record<AutoMovieArchetypeStageWeaponProp.Kind, number>
+> = {
   mace: 0.7,
   pike: 1.95,
   shuo: 1.65,

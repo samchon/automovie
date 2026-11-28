@@ -33,7 +33,11 @@ export namespace IAutoMovieMotionHumanStreetDance {
 
     /**
      * The most a member's timing strays from the beat, seconds, at least 0,
-     * drawn per member from its seed; 0.02 when absent.
+     * drawn per member from its seed; 0.02 when absent. A novice uses all of it
+     * and an elite a quarter, by timing skill. A member lags by up to this much
+     * but anticipates only as far as the first beat's lead after the action's
+     * start, so a track locked to that start keeps every beat on or after it.
+     * Give 0 for the exact score.
      */
     vary?: number;
 

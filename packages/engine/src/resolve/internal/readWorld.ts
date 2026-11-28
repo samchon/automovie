@@ -3,12 +3,7 @@
  * node id on absence. The default owner is world driver; springs use their
  * existing diagnostic owner.
  */
-export const readWorld: (
-  world: Map<string, number[]>,
-  id: string,
-  role: string,
-  owner?: string,
-) => number[] = (
+export function readWorld(
   world: Map<string, number[]>,
   id: string,
   role: string,
@@ -16,9 +11,9 @@ export const readWorld: (
    * Diagnostic owner prefix; existing world drivers use the default.
    */
   owner: string = "world driver",
-): number[] => {
+): number[] {
   const matrix: number[] | undefined = world.get(id);
   if (matrix === undefined)
     throw new Error(`${owner} ${role} node "${id}" was not provided`);
   return matrix;
-};
+}

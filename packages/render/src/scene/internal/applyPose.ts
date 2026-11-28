@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineSkinning } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineSkinning,
+} from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   type IAutoMovieJointAxes,
@@ -44,21 +47,20 @@ import { morphTargetDriversOf } from "./morphTargetDriversOf";
  * MEANT to map, so a typo in the bone map is distinguishable from an
  * intentional gap instead of both silently not articulating.
  */
-export const applyPose: (
+export function applyPose(
   target: IAutoMovieRenderModelObject,
   pose: IAutoMoviePose,
   skeleton: IAutoMovieSkeleton,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-) => AutoMovieHumanoidBone[] = (
-  target: IAutoMovieRenderModelObject,
-  pose: IAutoMoviePose,
-  skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-): AutoMovieHumanoidBone[] => {
+): AutoMovieHumanoidBone[] {
   const skipped: AutoMovieHumanoidBone[] = [];
-  for (const r of AutoMovieEngineKinematics.resolvePose(pose, skeleton, jointAxes, restFrames)) {
+  for (const r of AutoMovieEngineKinematics.resolvePose(
+    pose,
+    skeleton,
+    jointAxes,
+    restFrames,
+  )) {
     const bone: THREE.Object3D | undefined = target.bones.get(r.bone);
     if (bone === undefined) {
       skipped.push(r.bone);
@@ -83,7 +85,10 @@ export const applyPose: (
       mesh.morphTargetInfluences === undefined
     )
       return;
-    for (const [name, weight] of AutoMovieEngineSkinning.resolveMorphTargetWeights(drivers, pose)) {
+    for (const [
+      name,
+      weight,
+    ] of AutoMovieEngineSkinning.resolveMorphTargetWeights(drivers, pose)) {
       const index: number | undefined = mesh.morphTargetDictionary[name];
       if (index !== undefined) mesh.morphTargetInfluences[index] = weight;
     }
@@ -103,15 +108,42 @@ export const applyPose: (
   const root: IAutoMovieTransform = pose.root ?? IDENTITY_ROOT;
   applyTransform(target.object, { ...root, scale: UNIT_SCALE });
   return skipped;
-};
+}
 
-const UNIT_SCALE: { x: number; y: number; z: number } = { x: 1, y: 1, z: 1 };
-const IDENTITY_ROOT: {
-  translation: { x: number; y: number; z: number };
-  rotation: { x: number; y: number; z: number; w: number };
-  scale: { x: number; y: number; z: number };
-} = {
+const UNIT_SCALE: IUnitScale = { x: 1, y: 1, z: 1 };
+const IDENTITY_ROOT: IIdentityRoot = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: UNIT_SCALE,
 };
+
+interface IUnitScale {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IIdentityRootTranslation {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IIdentityRootRotation {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
+interface IIdentityRootScale {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IIdentityRoot {
+  translation: IIdentityRootTranslation;
+  rotation: IIdentityRootRotation;
+  scale: IIdentityRootScale;
+}

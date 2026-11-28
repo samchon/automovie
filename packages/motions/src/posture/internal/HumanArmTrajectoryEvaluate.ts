@@ -10,6 +10,7 @@ import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLimits as L } from "./HumanArmTrajectoryLimits";
 import { HumanArmTrajectoryMaterialSweep } from "./HumanArmTrajectoryMaterialSweep";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRangeExcess as R } from "./HumanArmTrajectoryRangeExcess";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -62,18 +63,20 @@ export function HumanArmTrajectoryEvaluate(
   fixed?: FixedPlacements,
 ): M.IEvaluation {
   // Whether a waypoint's clearance is read.
-  const reads = (k: number): boolean =>
-    contact === undefined || contact[k] === true;
+  function reads(k: number): boolean {
+    return contact === undefined || contact[k] === true;
+  }
   // Whether a waypoint's reading is the earlier one's.
-  const same = (k: number): boolean =>
-    kept !== undefined && kept.laid[k] !== true;
+  function same(k: number): boolean {
+    return kept !== undefined && kept.laid[k] !== true;
+  }
   // Whether every waypoint of a window is the earlier reading's.
-  const unchanged = (from: number, to: number): boolean => {
+  function unchanged(from: number, to: number): boolean {
     if (kept === undefined) return false;
     for (let g: number = Math.max(0, from); g <= Math.min(c.n - 1, to); ++g)
       if (!same(g)) return false;
     return true;
-  };
+  }
   // Each read waypoint's next read waypoint.
   const following: number[] = new Array<number>(c.n).fill(-1);
   {
@@ -106,16 +109,18 @@ export function HumanArmTrajectoryEvaluate(
   );
   // A native material encounter can change when a remote knot changes the
   // curve's derivatives. Its rows join the chord rows later in this reading.
-  const sameInterval = (a: number, k: number): boolean =>
-    (c.material?.parts[a] ?? -1) < 0 &&
-    unchanged(k - 1, following[k]! + 1);
+  function sameInterval(a: number, k: number): boolean {
+    return (
+      (c.material?.parts[a] ?? -1) < 0 && unchanged(k - 1, following[k]! + 1)
+    );
+  }
   // The arm on the way from read waypoint `k` to its neighbour `n`: every
   // frame between and the neighbour, the course's swept readings read it by.
-  const nearOf = (
+  function nearOf(
     a: number,
     k: number,
     n: number,
-  ): HumanArmTrajectoryHalfStep.INear => {
+  ): HumanArmTrajectoryHalfStep.INear {
     const path: HumanArmTrajectoryHalfStep.IStep[] = [];
     const step: number = n > k ? 1 : -1;
     for (let g: number = k + step; ; g += step) {
@@ -127,7 +132,7 @@ export function HumanArmTrajectoryEvaluate(
       placed: placed[a]![n]!,
       path,
     };
-  };
+  }
   let objective: number = 0;
   let violation: number = 0;
   let worst: M.IWorst = {
@@ -159,12 +164,12 @@ export function HumanArmTrajectoryEvaluate(
   let interval: number = -1;
   // A term's refusal axis: a speed asks for time, a task point names its
   // target, every other term the region.
-  const note = (
+  function note(
     v: number,
     term: HumanArmTrajectoryEvaluateNoteTerm,
     what: () => string,
     slack: number = 0,
-  ): void => {
+  ): void {
     if (v <= 0) return;
     violation += v;
     // What else bears at this waypoint, read when a site is missed there:
@@ -192,7 +197,7 @@ export function HumanArmTrajectoryEvaluate(
     };
     if (over) worst = noted;
     if (placing) placement = noted;
-  };
+  }
   const bearing: Map<number, IBearing> = new Map();
   const n: number = c.n;
   const times: readonly number[] = c.times;
@@ -226,16 +231,19 @@ export function HumanArmTrajectoryEvaluate(
       interval = k + 1;
       // A probe's travel is read against the arm's own base, so a carried
       // body's travel is never charged to the arm (`HumanArmTrajectoryTravel`).
-      const travel = (p: number): number =>
-        1000 *
-        AutoMovieEngineVector3.length(
-          V.step(
-            c.frames[a]![k]!,
-            c.frames[a]![k + 1]!,
-            placed[a]![k]!.probes[p]![0],
-            placed[a]![k + 1]!.probes[p]![0],
-          ),
+      function travel(p: number): number {
+        return (
+          1000 *
+          AutoMovieEngineVector3.length(
+            V.step(
+              c.frames[a]![k]!,
+              c.frames[a]![k + 1]!,
+              placed[a]![k]!.probes[p]![0],
+              placed[a]![k + 1]!.probes[p]![0],
+            ),
+          )
         );
+      }
       const dt: number = times[k + 1]! - times[k]!;
       const limit: number = M.stepLimit(c, k);
       for (const p of c.still ? [] : T.SPEED) {
@@ -319,7 +327,10 @@ export function HumanArmTrajectoryEvaluate(
         const slide: number = AutoMovieEngineVector3.length(
           normal === undefined
             ? off
-            : AutoMovieEngineVector3.subtract(off, AutoMovieEngineVector3.scale(normal, across)),
+            : AutoMovieEngineVector3.subtract(
+                off,
+                AutoMovieEngineVector3.scale(normal, across),
+              ),
         );
         // Keep the site's height on its authored side of the touched solid.
         const surface: HumanArmSurfaceLift.IReading | undefined =
@@ -365,7 +376,7 @@ export function HumanArmTrajectoryEvaluate(
       const deepest: Map<number, P.IPair> = !reads(k)
         ? new Map()
         : (known?.deepest ?? P.deepest(c, a, k, placed[a]![k]!, P.CUT));
-      const embedded: Map<number, P.IEmbedded> =
+      const embedded: Map<number, HumanArmTrajectoryOverlap.IEmbedded> =
         known?.embedded ??
         (reads(k) ? P.embedded(c, a, k, placed[a]![k]!, P.CUT) : new Map());
       pairs[a]![k] = { deepest, embedded };
@@ -444,13 +455,13 @@ export function HumanArmTrajectoryEvaluate(
     }
   // A missed site or task point names what kept the hand off it: an
   // obstacle, a speed or another arm, as read at the same waypoint.
-  const held = (w: M.IWorst): M.IWorst => {
+  function held(w: M.IWorst): M.IWorst {
     const by: IBearing | undefined =
       w.term === "site" || w.term === "limit" ? bearing.get(w.at) : undefined;
     return by === undefined
       ? w
       : { ...w, what: `${w.what}, held off by ${by.what()}` };
-  };
+  }
   return {
     placed,
     objective,

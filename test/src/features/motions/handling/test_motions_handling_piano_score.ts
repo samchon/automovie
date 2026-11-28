@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanPianoScore } from "@automovie/interface";
-import {
-  pianoScoreEvents
-} from "../../../../../packages/motions/src/handling/internal/pianoScoreEvents";
 import { TestValidator } from "@nestia/e2e";
+
+import { pianoScoreEvents } from "../../../../../packages/motions/src/handling/internal/pianoScoreEvents";
 
 /**
  * `pianoScore`'s own logic, its events (`pianoScoreEvents`): each scored key is
@@ -19,19 +18,21 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Dividing by two seconds gives ordered shares 0.25, 0.5, 0.6 and 0.75. The second note releases before the first without changing its identifier.
  */
 export function test_motions_handling_piano_score(): void {
-  const note = (
+  function note(
     key: string,
     at: number,
     to: number,
-  ): IAutoMovieMotionHumanPianoScore.INote => ({
-    key,
-    hand: "right",
-    digit: "index",
-    from: at - 0.2,
-    at,
-    release: to - 0.1,
-    to,
-  });
+  ): IAutoMovieMotionHumanPianoScore.INote {
+    return {
+      key,
+      hand: "right",
+      digit: "index",
+      from: at - 0.2,
+      at,
+      release: to - 0.1,
+      to,
+    };
+  }
   TestValidator.equals(
     "the events",
     pianoScoreEvents([note("key45", 0.5, 1.5), note("key47", 1, 1.2)], 2),

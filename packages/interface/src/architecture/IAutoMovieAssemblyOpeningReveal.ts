@@ -29,8 +29,8 @@ export namespace IAutoMovieAssemblyOpeningReveal {
    * function unvalidated. When every layer wraps, the whole build-up is the
    * first face's run and the last face's run is empty.
    *
-   * Throws when either structural dimension is not a finite number above zero,
-   * and when the lining leaves no positive clear width or height.
+   * Throws when either structural dimension is not above zero, and when the
+   * lining leaves no positive clear width or height.
    */
   export type IProps = {
     /**

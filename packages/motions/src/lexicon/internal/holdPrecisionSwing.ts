@@ -15,17 +15,17 @@ export function holdPrecisionSwing(
   path: (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   clear: (progress: number) => number,
 ): (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-  const edge = (open: number, blocked: number): number => {
+  function edge(open: number, blocked: number): number {
     for (let i: number = 0; i < ROUNDS; i++) {
       const middle: number = (open + blocked) / 2;
       if (clear(middle) > 0) open = middle;
       else blocked = middle;
     }
     return open;
-  };
+  }
   const contact: boolean = clear(1) > 0;
-  const cap: number = contact && !(clear(2) > 0) ? edge(1, 2) : 2;
-  const floor: number = contact && !(clear(0) > 0) ? edge(1, 0) : 0;
+  const cap: number = contact && clear(2) <= 0 ? edge(1, 2) : 2;
+  const floor: number = contact && clear(0) <= 0 ? edge(1, 0) : 0;
   return (progress: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
     path(Math.min(Math.max(progress, floor), cap));
 }

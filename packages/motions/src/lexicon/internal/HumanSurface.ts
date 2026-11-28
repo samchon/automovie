@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanMedium,
   IAutoMovieMotionHumanPlayground,
   IAutoMovieMotionHumanSurface,
@@ -16,14 +17,21 @@ import { HumanSurfaceBoard } from "../../carrier/internal/HumanSurfaceBoard";
 import { HumanSwingLeap } from "../../carrier/internal/HumanSwingLeap";
 import { HumanSwingPump } from "../../carrier/internal/HumanSwingPump";
 import { measureSurfaceGlide } from "../../carrier/internal/measureSurfaceGlide";
-import { planSnowGlide } from "../../carrier/snow/internal/planSnowGlide";
 import { swungArms } from "../../carrier/internal/swungArms";
+import { normalizeSnowGlide } from "../../carrier/snow/internal/admitSnowGlide";
+import { planSnowGlide } from "../../carrier/snow/internal/planSnowGlide";
 import { HumanSurfaceData } from "./HumanSurfaceData";
 
 /*
  * Surface travel under the performer. The ice and snow laws own their paths. A
  * board ride reads an animated prop and keeps the entered stance on it.
  * Upper-body overlays can work during any of the three actions.
+ *
+ * Owner to implementation: the public `AutoMovieMotionHumanRide.Surface` binds
+ * these law records; each plans through `carrier/internal` (ice, medium, board,
+ * swing and seesaw planners) or `carrier/snow/internal` (snow glide admission
+ * and plan). The planners compose only lower laws: the rider hold, the ride
+ * and the mount push.
  */
 export namespace HumanSurface {
   /*
@@ -64,17 +72,7 @@ export namespace HumanSurface {
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
       // The pole hand is the stroke's planned arm; only the other hangs.
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
-      ) =>
-        swungArms(
-          planSnowGlide(context),
-          context.body,
-          (["left", "right"] as const).filter(
-            (side: AutoMovieHumanSide): boolean =>
-              context.params.nordic?.hand !== side,
-          ),
-        ),
+      plan: planSnow,
     };
 
   /*
@@ -192,4 +190,21 @@ export namespace HumanSurface {
    */
   export const pumpIncrement: typeof HumanSwingPump.increment =
     HumanSwingPump.increment;
+}
+
+function planSnow(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
+): IAutoMovieMotionHumanActionPlan {
+  const params: IAutoMovieMotionHumanSurface.SnowGlide = normalizeSnowGlide(
+    context.params,
+  );
+  const poleHand: AutoMovieHumanSide | undefined =
+    params.type === "nordic" ? params.nordic.hand : undefined;
+  return swungArms(
+    planSnowGlide({ ...context, params }),
+    context.body,
+    (["left", "right"] as const).filter(
+      (side: AutoMovieHumanSide): boolean => side !== poleHand,
+    ),
+  );
 }

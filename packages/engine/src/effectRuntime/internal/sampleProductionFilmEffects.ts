@@ -19,13 +19,13 @@ import { validateProductionFilmEffectRuntime } from "./validateProductionFilmEff
  * each persisted runtime and compares it with `identity`; all refusals throw
  * `AutoMovieEngineFilmEffectRuntimeError`: `film-effect-input-invalid` for a
  * malformed identity, a frame that is not a nonnegative safe integer or a
- * negative or non-finite distance, `film-effect-runtime-invalid` for a runtime
+ * negative distance, `film-effect-runtime-invalid` for a runtime
  * that is not what the materializer writes, and `film-effect-runtime-stale` for
  * one written under a different production, film, compile or edit identity.
  */
-export const sampleProductionFilmEffects = (
+export function sampleProductionFilmEffects(
   props: IAutoMovieSampleProductionFilmEffects.IProps,
-): IAutoMovieProductionFilmEffectSample[] => {
+): IAutoMovieProductionFilmEffectSample[] {
   validateProductionFilmEffectIdentity(props.identity);
   if (props.timelineFrame < 0)
     throw new AutoMovieEngineFilmEffectRuntimeError(
@@ -35,7 +35,7 @@ export const sampleProductionFilmEffects = (
   if (props.cameraDistance !== undefined && props.cameraDistance < 0)
     throw new AutoMovieEngineFilmEffectRuntimeError(
       "film-effect-input-invalid",
-      `Film effect camera distance ${props.cameraDistance} must be finite and nonnegative.`,
+      `Film effect camera distance ${props.cameraDistance} must be nonnegative.`,
     );
   return props.effects.map(
     (
@@ -65,4 +65,4 @@ export const sampleProductionFilmEffects = (
       };
     },
   );
-};
+}

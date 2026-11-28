@@ -131,30 +131,29 @@ import { AutoMovieMotionHumanTouchRows } from "./internal/AutoMovieMotionHumanTo
  *   (`AutoMovieMotionHumanTouchUpright`) whose hand meets the vessel's axis
  *   best, or for a vessel held by the grasp it was taken up by, the lean alone
  *   (`held`).
- * - `HumanSeatedReach`: A seated reach with the trunk below the arm in task
- *   priority: the hand's target first, and when the arm alone falls short, a
- *   lean of the trunk forward, which the seat bears: the hips flex the trunk
- *   over the seat and the spine's three joints flex above them, each within the
- *   flexion room its range leaves.
- * - `HumanClasp`: Hold on with the hands (`IAutoMovieMotionHumanClasp`): the
- *   entry posture carried by its own carrier's contact, or standing where it
- *   is, while each named hand reaches its hold over `REACH` and follows it: a
+ * - `SeatedReach`: A seated reach with the trunk below the arm in task priority:
+ *   the hand's target first, and when the arm alone falls short, a lean of the
+ *   trunk forward, which the seat bears: the hips flex the trunk over the seat
+ *   and the spine's three joints flex above them, each within the flexion room
+ *   its range leaves.
+ * - `clasp`: Hold on with the hands (`IAutoMovieMotionHumanClasp`): the entry
+ *   posture carried by its own carrier's contact, or standing where it is,
+ *   while each named hand reaches its hold over `REACH` and follows it: a
  *   partner's displayed bone or another prop's moving contact.
- * - `HumanDrape`: A limp body laid across a saddle
- *   (`IAutoMovieMotionHumanDrape`): in the carrier contact's frame the body
- *   lies face down across the seat, its trunk level and pointing to the head's
- *   side, the hips resting on the seat a trunk's half depth above it and folded
- *   so the legs hang down the other side, the arms and head hanging; it comes
- *   to lie so from the entry over `lay` by a minimum-jerk share and is carried
- *   by the contact.
- * - `HumanSocial`: Things two people do together or to each other in company, as
- *   rows of shipped actions and as mutual records over them
+ * - `drape`: A limp body laid across a saddle (`IAutoMovieMotionHumanDrape`): in
+ *   the carrier contact's frame the body lies face down across the seat, its
+ *   trunk level and pointing to the head's side, the hips resting on the seat a
+ *   trunk's half depth above it and folded so the legs hang down the other
+ *   side, the arms and head hanging; it comes to lie so from the entry over
+ *   `lay` by a minimum-jerk share and is carried by the contact.
+ * - `Social`: Things two people do together or to each other in company, as rows
+ *   of shipped actions and as mutual records over them
  *   (`AutoMovieMotionHumanChain.mutual`).
- * - `HumanPartner`: Things two people do as partners in sport and dance, each a
- *   row of a law whose roles share a stated instant or a meeting.
- * - `HumanTouchRows`: The contact strokes as rows: each kind of `touch` under a
- *   name of its own, the site, the effector, the side and the target open, so
- *   one row serves every site.
+ * - `Partner`: Things two people do as partners in sport and dance, each a row of
+ *   a law whose roles share a stated instant or a meeting.
+ * - `Rows`: The contact strokes as rows: each kind of `touch` under a name of its
+ *   own, the site, the effector, the side and the target open, so one row
+ *   serves every site.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -312,39 +311,40 @@ export namespace AutoMovieMotionHumanTouch {
    * A seated reach with the trunk below the arm in task priority. See
    * `AutoMovieMotionHumanTouchRows.HumanSeatedReach`.
    */
-  export import HumanSeatedReach = AutoMovieMotionHumanTouchRows.HumanSeatedReach;
+  export import SeatedReach = AutoMovieMotionHumanTouchRows.HumanSeatedReach;
 
   /**
    * Hold on with the hands (`IAutoMovieMotionHumanClasp`). See
    * `AutoMovieMotionHumanTouchRows.HumanClasp`.
    */
-  export import HumanClasp = AutoMovieMotionHumanTouchRows.HumanClasp;
+  export import clasp = AutoMovieMotionHumanTouchRows.HumanClasp;
 
   /**
    * A limp body laid across a saddle (`IAutoMovieMotionHumanDrape`). See
    * `AutoMovieMotionHumanTouchRows.HumanDrape`.
    */
-  export import HumanDrape = AutoMovieMotionHumanTouchRows.HumanDrape;
+  export import drape = AutoMovieMotionHumanTouchRows.HumanDrape;
 
   /**
    * Things two people do together or to each other in company, as rows of
-   * shipped actions and as mutual records over them (`AutoMovieMotionHumanChain.mutual`). See
+   * shipped actions and as mutual records over them
+   * (`AutoMovieMotionHumanChain.mutual`). See
    * `AutoMovieMotionHumanTouchRows.HumanSocial`.
    */
-  export import HumanSocial = AutoMovieMotionHumanTouchRows.HumanSocial;
+  export import Social = AutoMovieMotionHumanTouchRows.HumanSocial;
 
   /**
    * Things two people do as partners in sport and dance, each a row of a law
    * whose roles share a stated instant or a meeting. See
    * `AutoMovieMotionHumanTouchRows.HumanPartner`.
    */
-  export import HumanPartner = AutoMovieMotionHumanTouchRows.HumanPartner;
+  export import Partner = AutoMovieMotionHumanTouchRows.HumanPartner;
 
   /**
    * The contact strokes as rows. See
    * `AutoMovieMotionHumanTouchRows.HumanTouchRows`.
    */
-  export import HumanTouchRows = AutoMovieMotionHumanTouchRows.HumanTouchRows;
+  export import Rows = AutoMovieMotionHumanTouchRows.HumanTouchRows;
 
   /**
    * The values the `touchTap` row of `HumanTouchRows` fixes on `touch`, spread

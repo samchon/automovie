@@ -1,4 +1,9 @@
-import { type IAutoMovieRenderScenePassRenderer, type IAutoMovieRenderShadowTextureHost, AutoMovieRenderScenePass, AutoMovieRenderSceneShadow } from "@automovie/render";
+import {
+  AutoMovieRenderScenePass,
+  AutoMovieRenderSceneShadow,
+  type IAutoMovieRenderScenePassRenderer,
+  type IAutoMovieRenderShadowTextureHost,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -6,25 +11,22 @@ import { createScenePassRendererDouble } from "../../internal/createScenePassRen
 import { observeThrownValue as caughtFailure } from "../../internal/observeThrownValue";
 
 /** Observe the public mutable slots after an operation that owns their change. */
-const readShadowSlots: (shadow: THREE.LightShadow) => {
+function readShadowSlots(shadow: THREE.LightShadow): {
   map: THREE.RenderTarget | null;
   mapPass: THREE.RenderTarget | null;
   needsUpdate: boolean;
-} = (
-  shadow: THREE.LightShadow,
-): {
-  map: THREE.RenderTarget | null;
-  mapPass: THREE.RenderTarget | null;
-  needsUpdate: boolean;
-} => ({
-  map: shadow.map,
-  mapPass: shadow.mapPass,
-  needsUpdate: shadow.needsUpdate,
-});
+} {
+  return {
+    map: shadow.map,
+    mapPass: shadow.mapPass,
+    needsUpdate: shadow.needsUpdate,
+  };
+}
 
 /** Reuse the existing inline orchestration facts with an owned draw callback. */
 /** A scene-pass renderer that also reports its texture size limit. */
-type Renderer = IAutoMovieRenderScenePassRenderer & IAutoMovieRenderShadowTextureHost;
+type Renderer = IAutoMovieRenderScenePassRenderer &
+  IAutoMovieRenderShadowTextureHost;
 
 function rendererFacts(draw: () => void): Renderer {
   return {
@@ -160,7 +162,11 @@ export function test_render_scene_render_scene_pass_shadow_target_lifecycle(): v
   );
   const budget: ReturnType<typeof caughtFailure> = caughtFailure(
     (): ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =>
-      AutoMovieRenderSceneShadow.readTextureTargets("failed", renderer, new Map()),
+      AutoMovieRenderSceneShadow.readTextureTargets(
+        "failed",
+        renderer,
+        new Map(),
+      ),
   );
   TestValidator.predicate(
     "cleared public slots cannot certify a released budget after failure",

@@ -13,6 +13,9 @@ export type IAutoMovieArchetypeEnvironmentBuildingFootprint =
   | IAutoMovieDiscriminated<"polygon", IPolygonFootprint>;
 
 interface IRectangleFootprint {
+  readonly vertices?: never;
+  readonly holes?: never;
+
   /** Local X coordinate of the lower-left plan corner, in metres. */
   readonly x: number;
 
@@ -27,6 +30,11 @@ interface IRectangleFootprint {
 }
 
 interface IPolygonFootprint {
+  readonly x?: never;
+  readonly z?: never;
+  readonly width?: never;
+  readonly depth?: never;
+
   /** Ordered outer contour in local XZ metres; do not repeat the first point. */
   readonly vertices: readonly IAutoMovieArchetypeEnvironmentBuildingPoint[];
 

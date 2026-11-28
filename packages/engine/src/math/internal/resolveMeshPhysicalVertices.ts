@@ -27,9 +27,9 @@ export function resolveMeshPhysicalVertices(
   const metadata: IAutoMovieMeshPhysicalVertices | undefined =
     mesh.physicalVertices;
   if (metadata === undefined) return weldMeshVertices(mesh.positions);
-  const refuse: (reason: string) => never = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new Error(`Mesh physicalVertices ${reason}.`);
-  };
+  }
   if (mesh.positions.length % 3 !== 0) refuse("needs complete XYZ positions");
   if (metadata === null) refuse("needs source and vertex arrays");
   if (metadata.vertices.length !== mesh.positions.length / 3)
@@ -40,8 +40,9 @@ export function resolveMeshPhysicalVertices(
       refuse("sources need nonnegative safe integer IDs");
     keys.push(`source:${JSON.stringify([source.domain, source.id])}`);
   }
-  const coordinates: { labels: string[]; vertices: number[] } =
-    weldMeshVertices(mesh.positions);
+  const coordinates: IResolveMeshPhysicalVerticesCoordinates = weldMeshVertices(
+    mesh.positions,
+  );
   const labels: string[] = [];
   const vertices: number[] = [];
   const identities: Map<string, number> = new Map<string, number>();
@@ -68,4 +69,9 @@ export function resolveMeshPhysicalVertices(
     vertices.push(identity);
   }
   return { labels, vertices };
+}
+
+interface IResolveMeshPhysicalVerticesCoordinates {
+  labels: string[];
+  vertices: number[];
 }

@@ -27,9 +27,9 @@ export function bracketedMinimum(
   high: number,
   tolerance: number,
   limit: number = 64,
-): { at: number; value: number } {
-  if (!(tolerance > 0))
-    throw new Error("A bracketed minimum needs a positive finite tolerance");
+): IBracketedMinimumResult {
+  if (tolerance <= 0)
+    throw new Error("A bracketed minimum needs a positive tolerance");
   let a: number = Math.min(low, high);
   let b: number = Math.max(low, high);
   let x: number = a + GOLDEN * (b - a);
@@ -108,3 +108,8 @@ const GOLDEN: number = (3 - Math.sqrt(5)) / 2;
  * 1973).
  */
 const EPSILON: number = Math.sqrt(Number.EPSILON);
+
+interface IBracketedMinimumResult {
+  at: number;
+  value: number;
+}

@@ -30,11 +30,8 @@ export function conductFigure(
   count: number,
 ): IConductFigure {
   const inward: number = side === "right" ? 1 : -1;
-  const place: (x: number, y: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-  ): IAutoMovieVector3 =>
-    HumanFrame.point(
+  function place(x: number, y: number): IAutoMovieVector3 {
+    return HumanFrame.point(
       {
         origin: { x: posture.root.x, y: 0, z: posture.root.z },
         yaw: posture.yaw,
@@ -47,6 +44,7 @@ export function conductFigure(
         z: measure.forearm + measure.upperArm * 0.6,
       },
     );
+  }
   const figure: readonly (readonly [number, number])[] =
     conductFigure.FIGURES[meter];
   const ictus: IAutoMovieVector3[] = [];

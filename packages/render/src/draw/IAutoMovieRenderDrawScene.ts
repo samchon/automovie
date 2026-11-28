@@ -1,3 +1,4 @@
+import type { IAutoMovieCaptureInstant } from "@automovie/interface";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieDeliveryContentAudit,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieSequence,
 } from "@automovie/interface";
 import type * as THREE from "three";
+
 import type { IAutoMovieRenderDrawView } from "./IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotionTrailSource";
 
@@ -37,7 +39,8 @@ import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotion
  * @template TRenderer The renderer `beforeDraw` receives: the one the picture
  *   is drawn with, the page's `THREE.WebGLRenderer` unless a caller draws with
  *   another. A consumer that never calls `beforeDraw` takes
- *   `IAutoMovieRenderDrawScene<never>`, which a scene for any renderer satisfies.
+ *   `IAutoMovieRenderDrawScene<never>`, which a scene for any renderer
+ *   satisfies.
  */
 export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /** The scene drawn, owned by the subject until `dispose`. */
@@ -87,12 +90,12 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * layers `playbackLayersAt` gives at their second: the live entry placed by
    * `seek` and a transition's outgoing entry placed by `seekShot`, each with
    * its own optics and shading read after its placement, composited by
-   * `renderFilmFrame`. A cross dissolve mixes the two shots and a fade
-   * dips through black, or through alpha 0 over a transparent background and
-   * for the plate, as `IAutoMovieTransition` states. Inspection pictures,
-   * structural passes, marks, labels, the camera record and diagnostics follow
-   * the shot `playbackShownLayer` names, placed last, and the witness cubes
-   * stand over a composite at full strength.
+   * `renderFilmFrame`. A cross dissolve mixes the two shots and a fade dips
+   * through black, or through alpha 0 over a transparent background and for the
+   * plate, as `IAutoMovieTransition` states. Inspection pictures, structural
+   * passes, marks, labels, the camera record and diagnostics follow the shot
+   * `playbackShownLayer` names, placed last, and the witness cubes stand over a
+   * composite at full strength.
    */
   sequence?: IAutoMovieSequence;
 
@@ -101,17 +104,14 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * the last placement at a second; absent when it has none.
    */
   views?: Readonly<
-    Record<
-      string,
-      (seconds: number) => IAutoMovieRenderDrawView
-    >
+    Record<string, (seconds: number) => IAutoMovieRenderDrawView>
   >;
 
   /**
    * Instants the subject names, such as a motion case's beats, which captions
    * and records of cells drawn at them carry; absent when it names none.
    */
-  instants?: readonly { seconds: number; label: string }[];
+  instants?: readonly IAutoMovieCaptureInstant[];
 
   /**
    * Source events admitted by the subject's actual played sequence, including
@@ -142,8 +142,8 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
   /**
    * Deliberate shot-local breaks in the authored playback. A trail separates
-   * any two measured samples that cross a declared break of their played
-   * take. Uses the same sequence and timeline as the subject's cut.
+   * any two measured samples that cross a declared break of their played take.
+   * Uses the same sequence and timeline as the subject's cut.
    */
   trailDiscontinuities?: IAutoMovieClassifyPlaybackBoundary.IProps["discontinuities"];
 
@@ -155,10 +155,10 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    *
    * When present, the draw host and the inspector render the beauty pass into a
    * linear target with the renderer's curve at none and exposure at one, and
-   * `AutoMovieRenderFilmResponseStage` gives it this response; the draw host gives
-   * the `graphics` plate the same response, so its graphics match the beauty
-   * pass's. An out-of-range value throws, naming the second and the field. The
-   * other structural passes never ask for it.
+   * `AutoMovieRenderFilmResponseStage` gives it this response; the draw host
+   * gives the `graphics` plate the same response, so its graphics match the
+   * beauty pass's. An out-of-range value throws, naming the second and the
+   * field. The other structural passes never ask for it.
    */
   optics?: (seconds: number) => IAutoMovieFilmOptics;
 
@@ -186,12 +186,12 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /**
    * Optional work on the page's renderer after each placement and before any
    * pass's render mode applies, such as drawing surface feeds into their render
-   * targets with `IAutoMovieRenderSurfaceGraphicsObject.renderFeeds`: right after the
-   * drawn second's placement, after each transition layer's and after each
-   * sub-frame sample's, for that placement, with its output second. It sees the
-   * scene's own materials, so every pass of a second, the graphics plate's
-   * holdouts included, shows the feeds the beauty pass shows. It must leave the
-   * renderer's render target as it found it.
+   * targets with `IAutoMovieRenderSurfaceGraphicsObject.renderFeeds`: right
+   * after the drawn second's placement, after each transition layer's and after
+   * each sub-frame sample's, for that placement, with its output second. It
+   * sees the scene's own materials, so every pass of a second, the graphics
+   * plate's holdouts included, shows the feeds the beauty pass shows. It must
+   * leave the renderer's render target as it found it.
    */
   beforeDraw?: (renderer: TRenderer, seconds: number) => void;
 

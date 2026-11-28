@@ -33,12 +33,12 @@ type Input = Parameters<typeof AutoMovieEngineValidation.validateScriptTree>[0];
  */
 export function test_engine_validation_validate_script_tree(): void {
   const fixture: Input = createScriptTreeFixture();
-  const refused = (
+  function refused(
     label: string,
     result: IAutoMovieValidation,
     path: string,
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       label,
       result.success === false &&
         result.violations.some(
@@ -46,19 +46,21 @@ export function test_engine_validation_validate_script_tree(): void {
             v.kind === "type" && v.path === `$input.tree${path}`,
         ),
     );
-  const edit = (
+  }
+  function edit(
     changes: Record<
       string,
       (node: IAutoMovieScriptNode) => IAutoMovieScriptNode
     >,
-  ): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateScriptTree({
+  ): IAutoMovieValidation {
+    return AutoMovieEngineValidation.validateScriptTree({
       ...fixture,
       tree: fixture.tree.map(
         (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
           changes[node.id]?.(node) ?? node,
       ),
     });
+  }
   const claim =
     (beat: string) =>
     (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
@@ -67,7 +69,11 @@ export function test_engine_validation_validate_script_tree(): void {
         : node;
 
   // 1.
-  TestValidator.equals("five kinds", AutoMovieEngineValidation.validateScriptTree(fixture).success, true);
+  TestValidator.equals(
+    "five kinds",
+    AutoMovieEngineValidation.validateScriptTree(fixture).success,
+    true,
+  );
   const root: IAutoMovieScriptNode = fixture.tree[0]!;
   const minimal: Input = { ...fixture, tree: [root], beats: [] };
   TestValidator.equals(
@@ -103,7 +109,8 @@ export function test_engine_validation_validate_script_tree(): void {
     );
   TestValidator.equals(
     "deep chain",
-    AutoMovieEngineValidation.validateScriptTree({ ...minimal, tree: deep }).success,
+    AutoMovieEngineValidation.validateScriptTree({ ...minimal, tree: deep })
+      .success,
     true,
   );
 

@@ -18,15 +18,11 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * Returns: The mesh with positions in model metres.
  * The `triangleIndicesOf` refusal for a malformed index buffer.
  */
-export const placeModelPartMesh: (
+export function placeModelPartMesh(
   mesh: IAutoMovieMesh,
   matrix: readonly number[] | null,
   label: string,
-) => IAutoMovieMesh = (
-  mesh: IAutoMovieMesh,
-  matrix: readonly number[] | null,
-  label: string,
-): IAutoMovieMesh => {
+): IAutoMovieMesh {
   triangleIndicesOf(mesh, label);
   if (matrix === null) return mesh;
   const positions: number[] = [];
@@ -39,4 +35,4 @@ export const placeModelPartMesh: (
     positions.push(point.x, point.y, point.z);
   }
   return { ...mesh, positions };
-};
+}

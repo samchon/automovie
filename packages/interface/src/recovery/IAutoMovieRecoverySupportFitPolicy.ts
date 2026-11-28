@@ -32,8 +32,8 @@ export interface IAutoMovieRecoverySupportFitPolicy {
   maxSpans: number;
 
   /**
-   * Positive finite pixel limit on both fitted offset error and the implied
-   * convex section's support error in both oriented directions of every view.
+   * Positive pixel limit on both fitted offset error and the implied convex
+   * section's support error in both oriented directions of every view.
    */
   maximumResidualPx: number;
 

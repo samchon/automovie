@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePendantLamp } from "../AutoMovieArchetypePendantLamp";
-import type { AutoMovieArchetype } from "../../core/index";
 import { PracticalLightConstruction } from "./PracticalLightConstruction";
-
 
 /*
  * A hanging pendant lamp with its ceiling hook at the origin.

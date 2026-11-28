@@ -1,6 +1,11 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -12,7 +17,6 @@ import { walkLeg } from "../../actions/internal/walkLeg";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import type { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
@@ -53,10 +57,10 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
     lowerHumanPosture.prepare(body);
 
   // The posture on the set curve before the grounded balance.
-  const rawAt = (
+  function rawAt(
     t: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, goal, s);
     const tilt: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
@@ -85,7 +89,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
       },
       resolution,
     );
-  };
+  }
 
   // The grounded balance, solved at its knots on that posture and read from
   // their course (`prepareHumanPostureCorrection`): the step's lift and
@@ -114,10 +118,13 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   // The rear foot unloads over the preparatory shift and accepts weight
   // over the same transfer time on landing.
   const transfer: number = swing[0];
-  const load: (t: number) => number = (t: number): number =>
-    t < swing[0]
+  function load(t: number): number {
+    return t < swing[0]
       ? 1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / transfer)
-      : AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, t - swing[1]) / transfer);
+      : AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.max(0, t - swing[1]) / transfer,
+        );
+  }
   // Its heel's rise, the one search of a read, solved at knots AutoKnots
   // places (Vitenti et al. 2024, arXiv:2412.13423) to the rise's angular
   // resolution (`AutoMovieEngineRomTolerance`), knots forced where the foot leaves and
@@ -144,13 +151,10 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
       step: AutoMovieMotionHumanArmCourse.STEP,
     });
   })();
-  const bodyAt: (
+  function bodyAt(
     seconds: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
     const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
     let posture: IAutoMovieMotionHumanPosture = corrected(
@@ -180,7 +184,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
             ...AutoMovieMotionHumanHand.fingers("right", "flat", 0, s),
           },
         };
-  };
+  }
 
   return bodyAt;
 }
@@ -254,7 +258,7 @@ export namespace braceBody {
     /*
      * The grounded balance's window.
      */
-    window: HumanPhysics.Window;
+    window: IAutoMovieMotionHumanBalance.Window;
 
     /*
      * When the stepping foot leaves and lands, seconds.

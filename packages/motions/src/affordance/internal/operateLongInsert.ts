@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,11 +25,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanGrasp } from "../../handling/internal/HumanGrasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -87,10 +91,16 @@ export function operateLongInsert(
   const A: AutoMovieHumanSide = props.side;
   const B: AutoMovieHumanSide = A === "left" ? "right" : "left";
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = props.tool;
-  const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.socket.normal);
+  const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    props.socket.normal,
+  );
   const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(n, -1);
-  const at: (u: number) => IAutoMovieVector3 = (u: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(props.socket.point, AutoMovieEngineVector3.scale(n, u));
+  function at(u: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      props.socket.point,
+      AutoMovieEngineVector3.scale(n, u),
+    );
+  }
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(body, context.entry.pose);
   const yaw: number = context.entry.posture.yaw;
@@ -113,9 +123,15 @@ export function operateLongInsert(
     .target(context.entry.posture, 0);
   const shoulderA: IAutoMovieVector3 = bones.get(`${A}UpperArm`)!.worldPosition;
   const shoulderB: IAutoMovieVector3 = bones.get(`${B}UpperArm`)!.worldPosition;
-  const offB: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at(0), shoulderB);
+  const offB: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    at(0),
+    shoulderB,
+  );
   const approach: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(offB, AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(offB, n))),
+    AutoMovieEngineVector3.subtract(
+      offB,
+      AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(offB, n)),
+    ),
   );
   const turnB: IAutoMovieQuaternion = HumanGrasp.hand(body, B, {
     point: at(0),
@@ -127,17 +143,15 @@ export function operateLongInsert(
   // own offset in the hand turned by the hand's fixed attitude; the arm's
   // reach bounds the wrist, so each grip reaches the line as from its
   // shoulder moved on by that offset.
-  const wrist: (
+  function wrist(
     side: AutoMovieHumanSide,
     turn: IAutoMovieQuaternion,
-  ) => IAutoMovieVector3 = (
-    side: AutoMovieHumanSide,
-    turn: IAutoMovieQuaternion,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       turn,
       HumanHand.offset(body, side, "grip", "relaxed").point,
     );
+  }
   const course: operateLongInsertCourse.IResult = operateLongInsertCourse({
     mouth: props.socket.point,
     normal: n,
@@ -161,13 +175,7 @@ export function operateLongInsert(
     IAutoMovieMotionHumanPosture
   > = new Map();
   let last: IAutoMovieMotionHumanPosture | undefined;
-  const stepped: (
-    from: number,
-    to: number,
-  ) => IAutoMovieMotionHumanActionPlan = (
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanActionPlan => {
+  function stepped(from: number, to: number): IAutoMovieMotionHumanActionPlan {
     const walk: IAutoMovieMotionHumanActionPlan = operateLongInsertStep(
       context,
       toward,
@@ -177,7 +185,7 @@ export function operateLongInsert(
     );
     ended.set(walk, (last = walk.posture(walk.duration)));
     return walk;
-  };
+  }
 
   // The phases' lengths: a stroke at the pace, a slide in its aimed time, a
   // step for its walk; the first stance, when it is not the entry's, is
@@ -233,9 +241,7 @@ export function operateLongInsert(
   }, begin);
 
   // The state at a second: the segment it lies in, eased between its ends.
-  const state: (seconds: number) => operateLongInsertCourse.IState = (
-    seconds: number,
-  ): operateLongInsertCourse.IState => {
+  function state(seconds: number): operateLongInsertCourse.IState {
     let s: operateLongInsertCourse.IState = course.presented;
     for (let k: number = 0; k < course.segments.length; ++k) {
       const seg: operateLongInsertCourse.ISegment = course.segments[k]!;
@@ -253,7 +259,7 @@ export function operateLongInsert(
       s = seg.to;
     }
     return s;
-  };
+  }
 
   // The base: standing at each stance, each step its walk.
   const windows: operateLongInsert.IWindow[] = [
@@ -271,9 +277,7 @@ export function operateLongInsert(
     ),
   ];
   // Standing between the steps: where the last finished walk ended.
-  const stood: (seconds: number) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture => {
+  function stood(seconds: number): IAutoMovieMotionHumanPosture {
     let done: operateLongInsert.IWindow | undefined;
     for (const w of windows) if (seconds >= w.from + w.plan.duration) done = w;
     return operateLongInsertStep.standing(
@@ -282,18 +286,15 @@ export function operateLongInsert(
       done?.to ?? 0,
       done === undefined ? undefined : ended.get(done.plan),
     );
-  };
+  }
   // The feet stand on the entry's supports between the steps, and on each
   // walk's own windows through it.
   const stands: IAutoMovieMotionHumanContactWindow[] = [];
-  const standing: (from: number, to: number) => void = (
-    from: number,
-    to: number,
-  ): void => {
+  function standing(from: number, to: number): void {
     if (to > from)
       for (const s of context.entry.supports)
         stands.push({ ...s, from: from / duration, to: to / duration });
-  };
+  }
   let open: number = 0;
   for (const w of windows) {
     standing(open, w.from);
@@ -336,14 +337,11 @@ export function operateLongInsert(
   // The two arms, each translating along the axis with its fixed attitude.
   const ready: number = clock.at("ready");
   const relax: number = clock.at("relax");
-  const arm: (
+  function arm(
     side: AutoMovieHumanSide,
     goal: (seconds: number) => IAutoMovieMotionHumanArmTarget.ITarget,
-  ) => IAutoMovieMotionHumanPrimitive = (
-    side: AutoMovieHumanSide,
-    goal: (seconds: number) => IAutoMovieMotionHumanArmTarget.ITarget,
-  ): IAutoMovieMotionHumanPrimitive =>
-    AutoMovieMotionHumanArm.carried({
+  ): IAutoMovieMotionHumanPrimitive {
+    return AutoMovieMotionHumanArm.carried({
       body,
       side,
       from: 0,
@@ -365,13 +363,17 @@ export function operateLongInsert(
           bend: AutoMovieMotionHumanBend.hang(body, posture, side),
         }),
     });
+  }
   const carrying: IAutoMovieMotionHumanPrimitive = arm(
     A,
     (seconds: number): IAutoMovieMotionHumanArmTarget.ITarget => ({
       ...presentation,
       point: AutoMovieEngineVector3.add(
         presentation.point,
-        AutoMovieEngineVector3.scale(n, state(seconds).uA - course.presented.uA),
+        AutoMovieEngineVector3.scale(
+          n,
+          state(seconds).uA - course.presented.uA,
+        ),
       ),
     }),
   );
@@ -386,26 +388,24 @@ export function operateLongInsert(
     }),
   );
   // The steadying hand's bearing on the staff over a share of the act.
-  const steadied: (
+  function steadied(
     from: number,
     to: number,
-  ) => IAutoMovieMotionHumanContactWindow = (
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part: `${B}Hand`,
-    kind: "grip",
-    from,
-    to,
-    support: { kind: "prop", subject: mechanism.prop, carries: false },
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part: `${B}Hand`,
+      kind: "grip",
+      from,
+      to,
+      support: { kind: "prop", subject: mechanism.prop, carries: false },
+    };
+  }
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    contact: "strokeEnd",
+    primitives: [carrying, steadying],
   });
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      contact: "strokeEnd",
-      primitives: [carrying, steadying],
-    });
   // The carrying hand holds the staff throughout, the staff moving in it as
   // it slides; the steadying hand bears on it without carrying it wherever
   // it keeps its place on the staff, and lets go of it as it slides along.
@@ -433,7 +433,10 @@ export function operateLongInsert(
         to: 1,
         support: { kind: "prop", subject: mechanism.prop },
         inHand: (share: number): IAutoMovieRigidTransform => ({
-          position: AutoMovieEngineVector3.scale(along, state(share * duration).slide),
+          position: AutoMovieEngineVector3.scale(
+            along,
+            state(share * duration).slide,
+          ),
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         }),
       },

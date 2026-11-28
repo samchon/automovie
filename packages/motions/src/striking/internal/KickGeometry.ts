@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -134,7 +137,10 @@ export namespace KickGeometry {
         shown: plans.shown,
         leg: plans.leg,
         origin,
-        back: AutoMovieEngineVector3.add(origin, AutoMovieEngineVector3.scale(line, carriage.step)),
+        back: AutoMovieEngineVector3.add(
+          origin,
+          AutoMovieEngineVector3.scale(line, carriage.step),
+        ),
         contacts: windows(
           timing,
           side,
@@ -191,11 +197,11 @@ export namespace KickGeometry {
     const ball: IAutoMovieVector3 = HumanFoot.offset(body, timing.side, "ball");
     const guardAt: ReturnType<typeof StrikingStance.prepareGuard> =
       StrikingStance.prepareGuard(body, { lead: timing.lead });
-    const chain = (
+    function chain(
       t: number,
       resolution: ReturnType<typeof prepareHumanPoseResolution>,
       projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IHeld => {
+    ): IHeld {
       const at: number | undefined = parts.record.stop(t0 + t);
       const s: number | undefined = at === undefined ? undefined : at - t0;
       if (s === undefined || t <= s) {
@@ -259,7 +265,7 @@ export namespace KickGeometry {
           hip,
         ),
       };
-    };
+    }
     return {
       ...parts,
       posture: (
@@ -342,16 +348,18 @@ export namespace KickGeometry {
     const d: number = timing.duration;
     const launch: number = timing.prep / d;
     const initiallyBearing: boolean = recovery?.landings[support] === undefined;
-    const pivot = (
+    function pivot(
       from: number,
       to: number,
-    ): IAutoMovieMotionHumanContactWindow => ({
-      part: `${support}Foot`,
-      kind: "pivot",
-      from,
-      to,
-      support: { kind: "ground" },
-    });
+    ): IAutoMovieMotionHumanContactWindow {
+      return {
+        part: `${support}Foot`,
+        kind: "pivot",
+        from,
+        to,
+        support: { kind: "ground" },
+      };
+    }
     return [
       ...(recovery?.landings[side] !== undefined
         ? []

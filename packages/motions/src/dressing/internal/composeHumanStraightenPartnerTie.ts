@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanGetDressed,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanGetDressed } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 
 /*
  * Stage straightening a partner's tie, facing them: the flat palm of one hand
@@ -16,7 +15,7 @@ import type {
  * Returns: The same kind of chain with one touch appended.
  */
 export function composeHumanStraightenPartnerTie<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(
   chain: Chain,
   params: IAutoMovieMotionHumanGetDressed.IStraightenPartnerTie,

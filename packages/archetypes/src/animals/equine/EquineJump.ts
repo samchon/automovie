@@ -1,16 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import { EquineObstacle } from "./EquineObstacle";
 import type { QuadrupedRideClock } from "../quadruped/QuadrupedRideClock";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import { EquineObstacle } from "./EquineObstacle";
 import { spotEquineTakeoff } from "./spotEquineTakeoff";
 
 /*
@@ -30,7 +28,8 @@ import { spotEquineTakeoff } from "./spotEquineTakeoff";
  * flight in closed form (`leastEquineFlight`). The canter stride and takeoff
  * spot that need the shortest flight are taken, the approach's strides
  * lengthening or shortening within the gait's declared timing spread to reach
- * that spot, read on the posture at the middle of a nominal flight (`LONGEST`),
+ * that spot, read on the posture at the middle of a nominal flight
+ * (`spotEquineTakeoff`),
  * and planEquineFlight then measures the flown, tucked and pitched body through
  * the whole flight and settles the flight on the least that clears.
  *
@@ -76,23 +75,6 @@ export namespace EquineJump {
    * outside the held flight: authored, provisional.
    */
   export const FORE: number = 0.05;
-
-  /*
-   * The nominal flight whose middle posture a candidate's closed form reads,
-   * seconds: the longest aerial time Clayton, St George, Sinclair and Hobbs
-   * 2021 (J Equine Vet Sci 104:103698, Table 1) measured over Olympic fences,
-   * 0.73 s over the 1.50 m by 1.80 m spread (verticals to 1.60 m, 0.54 to 0.69
-   * s), fences near the admitted `HEIGHT`. Its middle shows the trunk level and
-   * the limbs tucked as a real flight's.
-   */
-  export const LONGEST: number = 0.73;
-
-  /*
-   * Takeoff spots tried on each side of a candidate stride's own, evenly across
-   * the approach's admitted adjustment: authored, a resolution; the rounds then
-   * measure the chosen spot.
-   */
-  export const SPOTS: number = 10;
 
   /*
    * Rounds in which the ride measures its flown body over the obstacles and
@@ -278,7 +260,7 @@ export namespace EquineJump {
         refuse("A baulk must bring the horse to a halt and pause there");
       return undefined;
     }
-    if (!(technique.clearance >= 0))
+    if (technique.clearance < 0)
       refuse("The clearance must be a nonnegative number of metres");
     const obstacles: EquineObstacle.IObstacle[] = EquineObstacle.read(
       plan,
@@ -387,7 +369,7 @@ export namespace EquineJump {
       )
         best = spot;
     }
-    if (best === undefined || !(best.flight.hold.duration > 0))
+    if (best === undefined || best.flight.hold.duration <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -468,8 +450,9 @@ export namespace EquineJump {
     const other: AutoMovieArchetypeQuadrupedBody.Limb =
       stride.lead === "left" ? "rightFore" : "leftFore";
     const start: number = strides.landing(lead, n);
-    const next = (limb: AutoMovieArchetypeQuadrupedBody.Limb): number =>
-      strides.latest(limb, start) + 1;
+    function next(limb: AutoMovieArchetypeQuadrupedBody.Limb): number {
+      return strides.latest(limb, start) + 1;
+    }
     const hinds: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [
       "leftHind",
       "rightHind",
@@ -488,7 +471,7 @@ export namespace EquineJump {
     );
     const takeoff: number = first + GAP + (timing.hindDuty ?? timing.duty);
     const landing: number = takeoff + FORE;
-    if (!(landing < strides.landing(lead, n + 1))) return undefined;
+    if (landing >= strides.landing(lead, n + 1)) return undefined;
     return {
       moved: [
         { limb: trailing!, index: next(trailing!), phase: first + GAP },

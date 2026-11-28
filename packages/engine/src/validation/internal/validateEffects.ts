@@ -21,12 +21,9 @@ export function validateEffects(
   value: IAutoMovieCompiledShotSource,
 ): IAutoMovieDiagnostic[] {
   const diagnostics: IAutoMovieDiagnostic[] = [];
-  const fail: (field: string, expectation: string) => void = (
-    field: string,
-    expectation: string,
-  ): void => {
+  function fail(field: string, expectation: string): void {
     diagnostics.push(engineDiagnostic(contract.id, field, expectation));
-  };
+  }
   const cues: IAutoMovieShotEffectCue[] = value.effectCues ?? [];
   if (cues.length > 128)
     fail("effectCues", "must contain at most 128 bounded zone activations");

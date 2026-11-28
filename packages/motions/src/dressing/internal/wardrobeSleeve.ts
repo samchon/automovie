@@ -1,9 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanWardrobe,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -12,14 +17,13 @@ import type {
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { wardrobeHands } from "./wardrobeHands";
-import type { wardrobeModes } from "./wardrobeModes";
 
 /*
  * Fit a real path down the named sleeve axis, leaving positive radial
  * clearance.
  */
 export function wardrobeSleeve(
-  context: IAutoMovieMotionHumanActionContext<Params>,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
   reader: IAutoMovieMotionHumanPropReader,
   model: IAutoMovieRigidTransform,
   side: AutoMovieHumanSide,
@@ -50,20 +54,21 @@ export function wardrobeSleeve(
     { x: 0, y: 0, z: 1 },
   );
   if (
-    !(
-      depth > 0 &&
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.scale(delta, -1 / depth), openingOut) > 0.999 &&
-      opening.width! >=
-        Math.max(
-          2 * context.body.measure.upperArmRadius,
-          0.55 * context.body.measure.hand,
-        ) &&
-      opening.height! >=
-        Math.max(
-          2 * context.body.measure.upperArmRadius,
-          0.55 * context.body.measure.hand,
-        )
-    )
+    depth <= 0 ||
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.scale(delta, -1 / depth),
+      openingOut,
+    ) <= 0.999 ||
+    opening.width! <
+      Math.max(
+        2 * context.body.measure.upperArmRadius,
+        0.55 * context.body.measure.hand,
+      ) ||
+    opening.height! <
+      Math.max(
+        2 * context.body.measure.upperArmRadius,
+        0.55 * context.body.measure.hand,
+      )
   )
     throw wardrobeHands.refusal(
       "opening",
@@ -78,11 +83,14 @@ export function wardrobeSleeve(
     exit.position,
     AutoMovieEngineVector3.scale(openingOut, CLEAR),
   );
-  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(model.rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    model.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   // A square sleeve leaves the hand's roll around the passage axis free.
   const rotations: IAutoMovieQuaternion[] = [
     0, 45, -45, 90, -90, 135, -135, 180,
@@ -108,16 +116,17 @@ export function wardrobeSleeve(
     rotations,
     "the hand cannot pass this sleeve within its posed reach",
   );
-  const endpoint: (position: IAutoMovieVector3) => IAutoMovieRigidTransform = (
-    position: IAutoMovieVector3,
-  ): IAutoMovieRigidTransform => ({ position, rotation });
+  function endpoint(position: IAutoMovieVector3): IAutoMovieRigidTransform {
+    return { position, rotation };
+  }
   const crossing: number = CLEAR / (2 * CLEAR + depth);
   let earlier: number = 0;
   let later: number = 1;
   // Invert the monotonic timing curve at the actual axial distance to the opening.
   for (let step: number = 0; step < 14; ++step) {
     const middle: number = (earlier + later) / 2;
-    if (AutoMovieEngineMotionSampling.minimumJerkShare(middle) < crossing) earlier = middle;
+    if (AutoMovieEngineMotionSampling.minimumJerkShare(middle) < crossing)
+      earlier = middle;
     else later = middle;
   }
   return {
@@ -154,8 +163,3 @@ export namespace wardrobeSleeve {
  * How far a hand clears the physical sleeve plane on each side, metres.
  */
 const CLEAR: number = 0.034;
-
-/*
- * The installed wardrobe actions and their requested direction and side.
- */
-type Params = wardrobeModes.Params;

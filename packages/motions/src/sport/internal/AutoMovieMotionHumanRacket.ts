@@ -16,15 +16,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { courtStroke } from "./courtStroke";
@@ -109,44 +109,39 @@ export namespace AutoMovieMotionHumanRacket {
     const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
     const clock: IAutoMovieMotionClock = racketClock(p.kind, hold, modifiers);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const into: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], s);
+    function into(s: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], s);
+    }
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.at("start"),
       ready: clock.at("ready"),
       relax: clock.at("relax"),
       end: clock.at("end"),
     };
-    const local: (
+    function local(
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
-    ) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-      v: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, v);
+    ): IAutoMovieVector3 {
+      return HumanFrame.point(
+        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+        v,
+      );
+    }
     const leftward: IAutoMovieVector3 = local(entry, { x: 1, y: 0, z: 0 });
     const arm: number = m.upperArm + m.forearm;
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let held: IAutoMovieMotionHumanHeld.IHeld | undefined;
     let contacts: IAutoMovieMotionHumanContactWindow[] =
       AutoMovieMotionHumanBase.plants();
-    const grip: (
+    function grip(
       hand: AutoMovieHumanSide,
       place: (
         posture: IAutoMovieMotionHumanPosture,
         s: number,
       ) => IAutoMovieVector3,
       bend: PlanGripBend,
-    ) => IAutoMovieMotionHumanPrimitive[] = (
-      hand: AutoMovieHumanSide,
-      place: (
-        posture: IAutoMovieMotionHumanPosture,
-        s: number,
-      ) => IAutoMovieVector3,
-      bend: PlanGripBend2,
-    ): IAutoMovieMotionHumanPrimitive[] =>
-      AutoMovieMotionHumanPlaced.arm({
+    ): IAutoMovieMotionHumanPrimitive[] {
+      return AutoMovieMotionHumanPlaced.arm({
         body,
         side: hand,
         from: 0,
@@ -170,6 +165,7 @@ export namespace AutoMovieMotionHumanRacket {
         }),
         bend,
       });
+    }
 
     if (p.kind === "readyPosition" || p.kind === "splitStep") {
       const stance: ReturnType<typeof racketStance> = racketStance(
@@ -222,10 +218,13 @@ export namespace AutoMovieMotionHumanRacket {
           pitch: 35 * modifiers.extent,
         }),
       );
-      const waggle: (s: number) => number = (s: number): number =>
-        0.05 *
-        arm *
-        motionClock.wave(clock, ["strokeStart", "strokeEnd"], 2, s);
+      function waggle(s: number): number {
+        return (
+          0.05 *
+          arm *
+          motionClock.wave(clock, ["strokeStart", "strokeEnd"], 2, s)
+        );
+      }
       for (const hand of ["left", "right"] as const)
         primitives.push(
           ...grip(
@@ -250,13 +249,12 @@ export namespace AutoMovieMotionHumanRacket {
           ),
         );
     }
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
-        clock,
-        primitives,
-        contact: "stroke",
-      });
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+      clock,
+      primitives,
+      contact: "stroke",
+    });
     return held === undefined
       ? plan
       : {
@@ -266,11 +264,6 @@ export namespace AutoMovieMotionHumanRacket {
         };
   }
 }
-
-/*
- * The alternatives of `PlanGripBend2`'s site.
- */
-type PlanGripBend2 = "front" | "forward";
 
 /*
  * The alternatives of `PlanGripBend`'s site.

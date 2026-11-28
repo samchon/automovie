@@ -21,7 +21,8 @@ import type {
   IAutoMovieValidateAnalysisRun,
   IAutoMovieValidation,
   IAutoMovieVector3,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendRangeTextSink,
+  IAutoMovieViolationAppendSink,
   IAutoMovieWarnAnalysisTargetKeys,
 } from "@automovie/interface";
 
@@ -54,9 +55,9 @@ export namespace AutoMovieEngineAnalysis {
    * Build a finite measured metric or record a measurement gap.
    *
    * Null requires a reason and remedy and defaults to not-run. A measured value
-   * requires a finite number and an absent gap. Pass admitted targets. The
-   * first matching key with the same unit determines the verdict. A unit
-   * mismatch appends a warning and yields an untargeted metric.
+   * requires a number and an absent gap. Pass admitted targets. The first
+   * matching key with the same unit determines the verdict. A unit mismatch
+   * appends a warning and yields an untargeted metric.
    */
   export function analysisMetric(
     props: IAutoMovieAnalysisMetricInput.IProps,
@@ -101,8 +102,8 @@ export namespace AutoMovieEngineAnalysis {
    * An unsupported sky model yields an unsupported run, and a study with
    * neither a named instant nor a fitting yields a not-run result.
    *
-   * A dark minimum leaves the contrast undefined. Computed numeric overflow can
-   * throw even for finite admitted inputs.
+   * A dark minimum leaves the contrast undefined. A light product or ratio past
+   * the binary64 range reads as an infinity.
    */
   export function daylight(
     props: IAutoMovieAnalyzeDaylight.IProps,
@@ -122,11 +123,11 @@ export namespace AutoMovieEngineAnalysis {
    * An interior surface at or below the indoor Magnus dew point is at risk of
    * condensation. At zero humidity the dew point is unavailable. Solar gain and
    * interstitial condensation are unsupported. Without an outdoor design
-   * temperature, both runs have status `not-run`.
+   * temperature, both runs fail with type `not-run`.
    *
-   * Malformed input and nonfinite computed measurements throw. The Magnus
-   * approximation can extrapolate outside its fit, and finite admitted inputs
-   * can still exceed the arithmetic range.
+   * Malformed input throws. The Magnus approximation can extrapolate outside
+   * its fit. Area-weighted means and the bridge share survive sums past the
+   * binary64 range; any other measurement past it reads as an infinity.
    */
   export function envelope(
     props: IAutoMovieAnalyzeEnvelope.IProps,
@@ -148,7 +149,8 @@ export namespace AutoMovieEngineAnalysis {
    * Stagnation and velocity fields are unsupported. The run has no spatial
    * samples.
    *
-   * Malformed input or nonfinite computed measurements throw.
+   * Malformed input throws. Each rate divides first when its product would pass
+   * the binary64 range.
    */
   export function spaceAir(
     props: IAutoMovieAnalyzeSpaceAir.IProps,
@@ -174,8 +176,8 @@ export namespace AutoMovieEngineAnalysis {
   /**
    * Admit a study's declared target list before solving.
    *
-   * Each target requires a nonblank key and unit, a finite value, and at-least
-   * or at-most comparison. Keys must be unique. The first offending declaration
+   * Each target requires a nonblank key and unit, a value, and at-least or
+   * at-most comparison. Keys must be unique. The first offending declaration
    * throws in authored order.
    */
   export function assertAnalysisTargets(
@@ -235,14 +237,14 @@ export namespace AutoMovieEngineAnalysis {
    *
    * The frame contains normalized in-plane axes and their normalized
    * right-handed cross product. Axes must have finite components and form a
-   * nondegenerate plane. Workplane sizes must be finite and positive, grid and
-   * diffuse counts must be positive safe integers, and the grid must fit a
-   * run's sample bound.
+   * nondegenerate plane. Workplane sizes must be positive, grid and diffuse
+   * counts must be positive safe integers, and the grid must fit a run's sample
+   * bound.
    *
    * The named instant is the context's own record, or null when the request
-   * leaves it unset. Duplicate light IDs, nonfinite or negative intensities,
-   * malformed shades and invalid targets throw alongside invalid context and
-   * workplane fields.
+   * leaves it unset. Duplicate light IDs, negative intensities, malformed
+   * shades and invalid targets throw alongside invalid context and workplane
+   * fields.
    */
   export function resolveDaylightRequest(
     request: IAutoMovieDaylightRequest,
@@ -256,8 +258,7 @@ export namespace AutoMovieEngineAnalysis {
    *
    * Indoor relative humidity must be in the closed interval from zero to one.
    * Assembly areas, film resistances, layer thicknesses and conductivities, and
-   * bridge lengths must be finite and positive. Linear transmittance must be
-   * finite and nonnegative.
+   * bridge lengths must be positive. Linear transmittance must be nonnegative.
    *
    * IDs are unique within each list and each bridge must reference a declared
    * assembly. Invalid context, instant, header, assembly, bridge or target
@@ -328,7 +329,7 @@ export namespace AutoMovieEngineAnalysis {
    */
   export function validateAnalysisRunContents(
     run: Omit<IAutoMovieAnalysisRun, "digest">,
-    out: IAutoMovieViolationCollector,
+    out: IAutoMovieViolationAppendRangeTextSink,
   ): void {
     validateAnalysisRunContentsImplementation(run, out);
   }
@@ -349,7 +350,7 @@ export namespace AutoMovieEngineAnalysis {
     planes: readonly IAutoMovieHalfSpacePlane[],
     path: string,
     label: string,
-    out: IAutoMovieViolationCollector,
+    out: IAutoMovieViolationAppendSink.IDirection,
   ): void {
     validateSolidPlanesImplementation(planes, path, label, out);
   }

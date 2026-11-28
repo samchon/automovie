@@ -64,7 +64,7 @@ export function rangeSteppingFoot(
   const foot: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
     body,
     side,
-    "mtp",
+    { type: "socket", socket: "mtp" },
     forefoot,
     direction.heading,
     pitch,

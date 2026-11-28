@@ -23,7 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
@@ -32,22 +31,24 @@ import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { AutoMovieMotionHumanVariationDraw } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { motionManner } from "../../compose/internal/motionManner";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { HumanHeld } from "../../handling/internal/HumanHeld";
 import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
 import { HumanHeldUse } from "../../handling/internal/HumanHeldUse";
 import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSupport";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { poseBones } from "../../posture/internal/poseBones";
 import { handToFaceArm } from "./handToFaceArm";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
+import { handToFaceHeldPhone } from "./handToFaceHeldPhone";
 import { handToFaceMirrored } from "./handToFaceMirrored";
 import { handToFacePhone } from "./handToFacePhone";
 import { handToFaceRegion } from "./handToFaceRegion";
@@ -143,21 +144,26 @@ export namespace handToFace {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanHandToFace.IParams = context.params;
+    const task: IAutoMovieMotionHumanHandToFace.Task = admitTask(p.kind);
     const row: IAutoMovieMotionHumanHandToFaceRows.IRow =
-      typeof p.kind === "string" ? ROWS[p.kind] : p.kind;
+      task.type === "named" ? ROWS[task.name] : task.row;
+    const isPhone: boolean = task.type === "named" && task.name === "phone";
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const count: number = p.count ?? row.count;
+    const duration: IAutoMovieMotionHumanHandToFace.Hold = admitHold(
+      p.hold === undefined ? row.hold : p.hold,
+    );
     let hold: number;
-    if (typeof p.hold === "object") {
+    if (duration.type === "range") {
       const lower: number = HumanBound.least(
         "seconds.between[0]",
-        p.hold.between.minimumSeconds,
+        duration.between.minimumSeconds,
         0,
         "s",
       );
       const upper: number = HumanBound.least(
         "seconds.between[1]",
-        p.hold.between.maximumSeconds,
+        duration.between.maximumSeconds,
         lower,
         "s",
       );
@@ -168,7 +174,7 @@ export namespace handToFace {
             context.series("seconds"),
             1,
           )[0]!;
-    } else hold = HumanBound.least("hold", p.hold ?? row.hold, 0, "s");
+    } else hold = HumanBound.least("hold", duration.seconds, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
@@ -185,18 +191,21 @@ export namespace handToFace {
     // The held prop's effector is read within this plan once its hand first
     // asks for it, after the arm's geometry below is laid (`grasped`).
     const phone: IAutoMovieMotionHumanTouchEffector.IEffector | undefined =
-      p.kind === "phone" && p.prop === undefined && body.profile.earRayOrigin !== undefined
+      isPhone && p.prop === undefined && body.profile.earRayOrigin !== undefined
         ? handToFacePhone(body, first, row.effector)
         : undefined;
     let held: IAutoMovieMotionHumanTouchEffector.IEffector | undefined;
-    const effector = (
+    function effector(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanTouchEffector.IEffector => {
+    ): IAutoMovieMotionHumanTouchEffector.IEffector {
       if (p.prop === undefined || side !== first)
-        return AutoMovieMotionHumanTouchForm.curled(phone ?? row.effector, row.kind);
+        return AutoMovieMotionHumanTouchForm.curled(
+          phone ?? row.effector,
+          row.kind,
+        );
       if (held === undefined) held = grasped(p.prop);
       return held;
-    };
+    }
     const hands: [AutoMovieHumanSide, AutoMovieHumanoidRegion | null][] = [
       [
         first,
@@ -264,9 +273,9 @@ export namespace handToFace {
     // and the facing (`handToFaceVessel`); any other prop the side held most
     // upright (`HumanHeld.steadiest`).
     let drunk: IAutoMovieMotionHumanTouchDrink.IDrink | undefined;
-    const grasped = (
+    function grasped(
       subject: string,
-    ): IAutoMovieMotionHumanTouchEffector.IEffector => {
+    ): IAutoMovieMotionHumanTouchEffector.IEffector {
       if (row.region === null)
         return HumanHeld.effector(context, row, first, subject, p.point);
       // A vessel is drunk from with the grip it was taken for drinking: the
@@ -322,7 +331,7 @@ export namespace handToFace {
       );
       drunk = vessel.drink;
       return vessel.effector;
-    };
+    }
 
     // The transport's length: the farther hand's distance to its place.
     let far: number = 0;
@@ -334,7 +343,12 @@ export namespace handToFace {
         side,
         effector(side),
       );
-      far = Math.max(far, AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at, from)));
+      far = Math.max(
+        far,
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(at, from),
+        ),
+      );
     }
     // How each hand lies at the face, its elbow's hint and its reference.
     const arms: IAutoMovieMotionHumanHandToFaceArm.IArm[] = hands.map(
@@ -377,10 +391,7 @@ export namespace handToFace {
         ),
       );
     });
-    const transport: number = Math.max(
-      motionHumanTiming.transport(far),
-      reach,
-    );
+    const transport: number = Math.max(motionHumanTiming.transport(far), reach);
     const repetition: number = AutoMovieMotionHumanTouchForm.period(
       body,
       row.kind,
@@ -467,12 +478,11 @@ export namespace handToFace {
     if (support && p.prop !== undefined && p.other !== undefined) {
       // Preparation publishes the lead group's course. The final composer
       // reuses that course and adds the independently admitted support.
-      const lead: IAutoMovieMotionHumanActionPlan =
-        composeMotionHumanAction({
-          base,
-          clock,
-          primitives,
-        });
+      const lead: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+        base,
+        clock,
+        primitives,
+      });
       const prepare: number = clock.at("strokeStart") - clock.at("ready");
       primitives.push(
         ...planHumanHeldSupport({
@@ -491,19 +501,60 @@ export namespace handToFace {
         }),
       );
     }
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base,
-        clock,
-        primitives,
-        contact: row.at,
-      });
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base,
+      clock,
+      primitives,
+      contact: row.at,
+    });
+
+    if (
+      isPhone &&
+      p.prop !== undefined &&
+      (p.point ?? "screen") === "screen" &&
+      body.profile.earRayOrigin !== undefined
+    ) {
+      const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
+        handToFaceHeldPhone(context, first, p.prop, clock);
+      if (verify !== undefined) {
+        const previous: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
+          plan.verifyDisplayed;
+        plan.verifyDisplayed = (bones, interval): void => {
+          previous?.(bones, interval);
+          verify(bones, interval);
+        };
+      }
+    }
 
     // With a prop, the hand grips it through the whole task and keeps it after.
     return p.prop === undefined
       ? plan
       : HumanHeld.kept(context, plan, first, p.prop);
   }
+}
+
+/*
+ * Tag the legacy shorthands. A bare name and an untagged row carry no tag.
+ */
+function admitTask(
+  input: IAutoMovieMotionHumanHandToFace.TaskInput,
+): IAutoMovieMotionHumanHandToFace.Task {
+  if (typeof input === "string") return { type: "named", name: input };
+  if (input.type === undefined) return { type: "row", row: input };
+  return input;
+}
+
+/*
+ * Tag the legacy shorthands. A bare number is a fixed hold and an untagged
+ * range draws one.
+ */
+function admitHold(
+  input: IAutoMovieMotionHumanHandToFace.HoldInput,
+): IAutoMovieMotionHumanHandToFace.Hold {
+  if (typeof input === "number") return { type: "seconds", seconds: input };
+  if (input.type === undefined)
+    return { type: "range", between: input.between };
+  return input;
 }
 
 /*

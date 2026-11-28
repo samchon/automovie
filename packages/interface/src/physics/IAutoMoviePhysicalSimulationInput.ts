@@ -18,12 +18,12 @@ export namespace IAutoMoviePhysicalSimulationInput {
    *
    * Sample k supplies continuous poses at k/rate seconds but its discrete
    * policy owns the preceding interval [(k-1)/rate,k/rate); sample zero
-   * initializes ownership. AutoMovieEnginePhysicalSimulation clones targets before
-   * admission and identity hashing; physical target fitting may derive
+   * initializes ownership. AutoMovieEnginePhysicalSimulation clones targets
+   * before admission and identity hashing; physical target fitting may derive
    * different motor goals without rewriting these authored samples.
-   * admitPhysicalTargets requires complete segment coverage, finite positions,
-   * unit quaternions and strengths in [0,1]. dynamicSegments must explicitly
-   * include descendants of every selected parent.
+   * admitPhysicalTargets requires complete segment coverage, unit quaternions
+   * and strengths in [0,1]. dynamicSegments must explicitly include descendants
+   * of every selected parent.
    */
   export interface ITarget {
     /**
@@ -215,8 +215,8 @@ export namespace IAutoMoviePhysicalSimulationInput {
     maximumForce: number;
 
     /**
-     * Per-cache-interval actual-root support IK iterations, 0..64; defaults
-     * to 24. Zero selects force-only endpoint control.
+     * Per-cache-interval actual-root support IK iterations, 0..64; defaults to
+     * 24. Zero selects force-only endpoint control.
      */
     iterations?: number;
 
@@ -266,8 +266,8 @@ export namespace IAutoMoviePhysicalSimulationInput {
   /** The handoffLimits object of {@link IBody}. */
   export type IBodyHandoffLimits = {
     /**
-     * Maximum inherited linear constraint error, metres, including fixed
-     * pivots and contact penetration beyond admitted material compression.
+     * Maximum inherited linear constraint error, metres, including fixed pivots
+     * and contact penetration beyond admitted material compression.
      */
     maximumLinearError: number;
 
@@ -284,7 +284,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
    * maximumSteps. AutoMovieEnginePhysicalSimulation owns a clone with defaults
    * applied; settings, profiles, targets and impulses participate in content
    * identity and checkpoint compatibility. admitPhysicalSimulation checks
-   * finite scalars, floor dimensions, population and clock budgets before world
+   * scalars, floor dimensions, population and clock budgets before world
    * allocation. Empty arrays are valid where no body or impulse is needed;
    * invalid references or budgets throw.
    */
@@ -330,31 +330,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
     bodies: IAutoMoviePhysicalSimulationInput.IBody[];
 
     /** Explicit impulses, including declared mixed-mode boundary events. */
-    impulses: {
-      /**
-       * Cached interval index in 1..duration*rate. Applied once before that
-       * interval's first native integration step, at its starting boundary.
-       */
-      step: number;
-
-      /** Admitted scene body receiving the impulse. */
-      body: string;
-
-      /** Segment id within that body's physical profile. */
-      bone: string;
-
-      /**
-       * Finite world linear impulse in N s before the body's exaggerated-mode
-       * impulse factor.
-       */
-      impulse: IAutoMovieVector3;
-
-      /**
-       * Finite world application point in metres; its offset from COM also
-       * generates angular impulse.
-       */
-      point: IAutoMovieVector3;
-    }[];
+    impulses: IInputImpulse[];
 
     /**
      * Positive safe-integer number of cached intervals between complete
@@ -384,37 +360,29 @@ export namespace IAutoMoviePhysicalSimulationInput {
   /** The floorBounds object of {@link IInput}. */
   export type IInputFloorBounds = {
     /** Lower horizontal coordinates, metres. */
-    min: {
-      /**
-       * Finite lower world X extent of the floor, metres; strictly below
-       * max.x.
-       */
-      x: number;
-
-      /**
-       * Finite lower world Z extent of the floor, metres; strictly below
-       * max.z.
-       */
-      z: number;
-    };
+    min: IInputFloorBoundsMin;
 
     /** Upper horizontal coordinates, metres. */
-    max: {
-      /**
-       * Finite upper world X extent of the floor, metres; strictly above
-       * min.x.
-       */
-      x: number;
-
-      /**
-       * Finite upper world Z extent of the floor, metres; strictly above
-       * min.z.
-       */
-      z: number;
-    };
+    max: IInputFloorBoundsMax;
 
     /** Positive solid floor depth below its top, metres. */
     thickness: number;
+  };
+
+  export type IInputFloorBoundsMax = {
+    /** Finite upper world X extent of the floor, metres; strictly above min.x. */
+    x: number;
+
+    /** Finite upper world Z extent of the floor, metres; strictly above min.z. */
+    z: number;
+  };
+
+  export type IInputFloorBoundsMin = {
+    /** Finite lower world X extent of the floor, metres; strictly below max.x. */
+    x: number;
+
+    /** Finite lower world Z extent of the floor, metres; strictly below max.z. */
+    z: number;
   };
 
   /**
@@ -444,5 +412,32 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /** Coordinates whose pre-solve PD demand exceeds the enforced torque cap. */
     saturated: ("x" | "y" | "z")[];
+  }
+
+  /** One element of `impulses` of `IInput`. */
+  export interface IInputImpulse {
+    /**
+     * Cached interval index in 1..duration*rate. Applied once before that
+     * interval's first native integration step, at its starting boundary.
+     */
+    step: number;
+
+    /** Admitted scene body receiving the impulse. */
+    body: string;
+
+    /** Segment id within that body's physical profile. */
+    bone: string;
+
+    /**
+     * Finite world linear impulse in N s before the body's exaggerated-mode
+     * impulse factor.
+     */
+    impulse: IAutoMovieVector3;
+
+    /**
+     * Finite world application point in metres; its offset from COM also
+     * generates angular impulse.
+     */
+    point: IAutoMovieVector3;
   }
 }

@@ -56,7 +56,7 @@ export namespace decomposeJointRotationOnBasis {
   /*
    * Borrow one unchanged admitted basis/frame/domain and return independent
    * stateless readers. Construction reads no numerical input. Every actual q
-   * still receives finite admission, extraction and principal/alternate
+   * still receives admission, extraction and principal/alternate
    * clinical conversion in the original order; only successful affine metadata
    * is shared. A fixed operation may reuse its stateless reader; release it
    * with the source. Outputs remain fresh and local, with no target-specific
@@ -450,31 +450,34 @@ function lift(
  * A basis's handedness and signed twist axis, one cross product and one dot
  * product read directly from the basis.
  */
-const handednessOf: (basis: IAutoMovieJointAxes) => IHandedness = (
-  basis: IAutoMovieJointAxes,
-): IHandedness => {
+function handednessOf(basis: IAutoMovieJointAxes): IHandedness {
   // Right-handedness of the basis: +1 when flex × abd = +twist. A left-handed
   // triple is made right-handed by extracting against −twist, then negating the
   // recovered twist (a rotation about −t by θ is one about t by −θ).
   const handed: 1 | -1 =
-    AutoMovieEngineVector3.dot(basis.twist, AutoMovieEngineVector3.cross(basis.flexion, basis.abduction)) >= 0
+    AutoMovieEngineVector3.dot(
+      basis.twist,
+      AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+    ) >= 0
       ? 1
       : -1;
-  return { handed, twistAxis: AutoMovieEngineVector3.scale(basis.twist, handed) };
-};
+  return {
+    handed,
+    twistAxis: AutoMovieEngineVector3.scale(basis.twist, handed),
+  };
+}
 
 /*
  * A constraint as the readings are ranked by: itself, or for one gated by swing
  * and twist a copy with that gate set aside.
  */
-const boxOf: (
+function boxOf(
   constraint: IAutoMovieJointConstraint,
-) => IAutoMovieJointConstraint = (
-  constraint: IAutoMovieJointConstraint,
-): IAutoMovieJointConstraint =>
-  constraint.swingTwist === undefined || constraint.swingTwist === null
+): IAutoMovieJointConstraint {
+  return constraint.swingTwist === undefined || constraint.swingTwist === null
     ? constraint
     : { ...constraint, swingTwist: null };
+}
 
 /*
  * Three lazy successful affine readings, independent of every quaternion/chart.

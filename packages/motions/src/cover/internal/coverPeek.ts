@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -41,8 +44,12 @@ export function coverPeek(
     face.center,
     AutoMovieEngineVector3.scale(out, face.half),
   );
-  const past = (point: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, end), out);
+  function past(point: IAutoMovieVector3): number {
+    return AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(point, end),
+      out,
+    );
+  }
 
   const entry: ReturnType<typeof poseBones> = poseBones(
     body,
@@ -57,7 +64,7 @@ export function coverPeek(
       );
   const exposure: number = p.exposure ?? EXPOSURE;
   const shift: number = exposure - past(entry.get("head")!.worldPosition);
-  if (!(shift > 0))
+  if (shift <= 0)
     throw coverWall.refusal(
       "side",
       p.side,
@@ -69,9 +76,11 @@ export function coverPeek(
     context.entry.posture.root,
     context.entry.posture.yaw,
   );
-  const headAt = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    poseBones(body, resolveHumanPosture.seeded(body, posture).pose).get("head")!
-      .worldPosition;
+  function headAt(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return poseBones(body, resolveHumanPosture.seeded(body, posture).pose).get(
+      "head",
+    )!.worldPosition;
+  }
   const rest: IAutoMovieVector3 = headAt(stood);
   const height: number = rest.y - stood.root.y;
 
@@ -97,10 +106,11 @@ export function coverPeek(
       reason: "the head cannot lean that far past the wall's end from here",
       fix: "stand nearer the end or ask less exposure",
     });
-  const probe = (roll: number, pitch: number): number =>
-    past(
+  function probe(roll: number, pitch: number): number {
+    return past(
       headAt({ ...stood, roll: stood.roll + roll, pitch: stood.pitch + pitch }),
     );
+  }
   const rollSign: number = probe(1, 0) >= probe(-1, 0) ? 1 : -1;
   const pitchSign: number = probe(0, 1) >= probe(0, -1) ? 1 : -1;
   const roll: number = rollSign * angle * sideways;

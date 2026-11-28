@@ -1,9 +1,10 @@
 import type { IAutoMovieDecodedProductionAudioAsset } from "@automovie/interface";
 
 import { resampleProductionAudio } from "./resampleProductionAudio";
+import { describeWaveAudioMetadata } from "./waveAudioMetadata";
 
 /*
- * Decode one complete supported RIFF/WAVE file into finite mono samples at a
+ * Decode one complete supported RIFF/WAVE file into mono samples at a
  * requested rate.
  *
  * The parser walks the RIFF chunks by id, requires the declared RIFF extent,
@@ -30,9 +31,8 @@ import { resampleProductionAudio } from "./resampleProductionAudio";
  * stereo front-left/front-right. A legal declaration outside it, such as 20
  * valid bits in a 24-bit container or a front-left/front-center pair, is
  * refused as unsupported by field rather than misread as the nearest supported
- * layout. Every decoded sample is checked finite before the mono fold and
- * before any resampling, so a NaN or infinity in one channel refuses the whole
- * asset at its frame and channel instead of averaging into a plausible number.
+ * layout. Decoding follows the byte grammar alone; sample values are copied as
+ * stored.
  *
  * PCM codes scale by 1/32768, so -32768 reads as exactly -1 and 32767 just
  * under 1. Stereo folds to the mean of its two channels. A source at another
@@ -56,7 +56,7 @@ import { resampleProductionAudio } from "./resampleProductionAudio";
 export function decodeProductionAudioAsset(
   props: IAutoMovieDecodedProductionAudioAsset.IProps,
 ): IAutoMovieDecodedProductionAudioAsset {
-  if (Number.isSafeInteger(props.sampleRate) === false || props.sampleRate <= 0)
+  if (props.sampleRate <= 0)
     fail(
       props.path,
       "decode-rate",
@@ -152,7 +152,6 @@ export function decodeProductionAudioAsset(
   let sampleTag: number = declaredTag;
   let validBits: number = containerBits;
   let channelMask: number | null = null;
-  let subFormatGuid: string | null = null;
   if (extensible) {
     if (format.size < 18)
       fail(
@@ -180,7 +179,7 @@ export function decodeProductionAudioAsset(
       format.offset + 24,
       format.offset + 40,
     );
-    subFormatGuid = waveGuid(guidBytes);
+    const subFormatGuid: string = waveGuid(guidBytes);
     if (
       SUBFORMAT_TAIL.some(
         (byte: number, index: number): boolean => guidBytes[index + 2] !== byte,
@@ -248,8 +247,6 @@ export function decodeProductionAudioAsset(
       `declares nAvgBytesPerSec ${averageBytesPerSecond}, expected ${expectedAverageBytesPerSecond}.`,
     );
 
-  const speakers: ["front-center"] | ["front-left", "front-right"] =
-    channels === 1 ? ["front-center"] : ["front-left", "front-right"];
   if (channelMask !== null) {
     if (channelMask === 0)
       fail(
@@ -303,12 +300,6 @@ export function decodeProductionAudioAsset(
       const sample: number = float
         ? view.getFloat32(at, true)
         : view.getInt16(at, true) / 32_768;
-      if (Number.isFinite(sample) === false)
-        fail(
-          props.path,
-          "non-finite-pcm",
-          `contains a non-finite PCM sample at frame ${frame}, channel ${channel}.`,
-        );
       if (channels === 1) monoSample = sample;
       else sum += sample;
     }
@@ -323,35 +314,13 @@ export function decodeProductionAudioAsset(
     sourceChannels: channels,
     sourceFrames,
     durationSeconds: sourceFrames / sourceSampleRate,
-    sourceFormat: {
-      kind: "wave",
-      header: extensible ? "wave-format-extensible" : "wave-format-ex",
-      encoding: float ? "float-f32le" : "pcm-s16le",
-      containerBits: containerBits as 16 | 32,
-      validBits: validBits as 16 | 32,
-      sampleRate: sourceSampleRate,
-      channels: channels as 1 | 2,
-      layout: {
-        kind: channels === 1 ? "mono" : "stereo",
-        speakers,
-        source: extensible ? "channel-mask" : "legacy-default",
-        mask: channelMask,
-      },
-      subFormatGuid,
-    },
-    processing: {
-      kind:
-        channels === 1
-          ? resampling
-            ? "resample"
-            : "copy"
-          : resampling
-            ? "downmix-resample"
-            : "downmix",
-      outputChannels: 1,
-      outputSampleRate: props.sampleRate,
-      matrix: channels === 1 ? [[1]] : [[0.5, 0.5]],
-    },
+    ...describeWaveAudioMetadata(
+      sourceSampleRate,
+      channels,
+      extensible ? "wave-format-extensible" : "wave-format-ex",
+      float ? "float-f32le" : "pcm-s16le",
+      props.sampleRate,
+    ),
     samples,
   };
 }

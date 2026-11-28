@@ -16,7 +16,8 @@ import type {
 /** Native control operations in physical millimetres, before any loft. */
 export namespace AutoMovieHumanNativeControlLaw {
   /**
-   * Distinct exact contracts: one whole polynomial interval or one complete boundary jet.
+   * Distinct exact contracts: one whole polynomial interval or one complete
+   * boundary jet.
    *
    * @evidence contracts/development/design.md#principled-representation A closed discriminator separates whole-function preservation from a single native junction; physical station values are millimetres.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Both arms are consumed by current head/curved-rail interval and breast/leg junction owners.
@@ -27,7 +28,8 @@ export namespace AutoMovieHumanNativeControlLaw {
     | { type: "interval"; domain: readonly [number, number] }
     | { type: "junction"; station: number };
   /**
-   * Transform a complete planar original by positive directional scale and centre translation.
+   * Transform a complete planar original by positive directional scale and
+   * centre translation.
    *
    * @evidence contracts/development/implementation.md#principled-implementation A diagonal affine map carries every conic point and tangent while retaining its dimensionless shoulder; inputs share one physical section plane.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One point/tangent pass owns the whole conic rather than four extremes.
@@ -61,14 +63,18 @@ export namespace AutoMovieHumanNativeControlLaw {
           ],
         ),
         tangents: original.input.tangents.map(
-          (point: AutoMovieVector2Tuple): AutoMovieVector2Tuple => [scale[0] * point[0], scale[1] * point[1]],
+          (point: AutoMovieVector2Tuple): AutoMovieVector2Tuple => [
+            scale[0] * point[0],
+            scale[1] * point[1],
+          ],
         ),
       },
     };
   }
 
   /**
-   * Generate a skin-owned proximal course and its C2 handoff to the independent bone course.
+   * Generate a skin-owned proximal course and its C2 handoff to the independent
+   * bone course.
    *
    * @evidence contracts/development/implementation.md#principled-implementation The endpoint-flat quintic chooses skin through rail and bone past release; analytic product rules supply physical2. The two sources must declare the same oriented section planes; other plane rotations are refused rather than linearly blending a nonorthonormal basis.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One weight reader serves at and jet; existing AxisJet.parameter converts the resulting physical jet.
@@ -136,8 +142,10 @@ export namespace AutoMovieHumanNativeControlLaw {
       },
       jet: (station: number, parameter): IAutoMovieViewAxisJet.IJet | null => {
         if (station >= release) return bone.jet?.(station, parameter) ?? null;
-        const a: IAutoMovieViewAxisJet.IJet | null = skin.jet?.(station) ?? null;
-        const b: IAutoMovieViewAxisJet.IJet | null = bone.jet?.(station) ?? null;
+        const a: IAutoMovieViewAxisJet.IJet | null =
+          skin.jet?.(station) ?? null;
+        const b: IAutoMovieViewAxisJet.IJet | null =
+          bone.jet?.(station) ?? null;
         if (a === null || b === null) return null;
         compatible(a.value, b.value);
         const [h, h1, h2]: readonly [number, number, number] = weight(station);
@@ -182,13 +190,18 @@ export namespace AutoMovieHumanNativeControlLaw {
     return skin;
   }
   /**
-   * Preserve an original scalar interval through native shared-jet quintic interpolation, or bind a junction.
+   * Preserve an original scalar interval through native shared-jet quintic
+   * interpolation, or bind a junction.
    *
-   * A junction is a binding, never an overwrite: the original's value and station 2-jet at its station must equal the changed source's
-   * within {@link JUNCTION_AGREEMENT} of the outline's extent, or it is refused with both readings. An admitted junction then holds the
-   * original's reading at its knot, which that tolerance keeps from bending the wall. A junction written over a disagreeing changed
-   * source spans only the gap to the nearest changed knot, so a step of δ there makes a second derivative of about 5.8 δ / gap²:
-   * 0.9 mm across f1's 1 mm source stations made a -3.5 /mm ridge at the bust site. An interval's two ends are not checked this way.
+   * A junction is a binding, never an overwrite: the original's value and
+   * station 2-jet at its station must equal the changed source's within
+   * {@link JUNCTION_AGREEMENT} of the outline's extent, or it is refused with
+   * both readings. An admitted junction then holds the original's reading at
+   * its knot, which that tolerance keeps from bending the wall. A junction
+   * written over a disagreeing changed source spans only the gap to the nearest
+   * changed knot, so a step of δ there makes a second derivative of about 5.8 δ
+   * / gap²: 0.9 mm across f1's 1 mm source stations made a -3.5 /mm ridge at
+   * the bust site. An interval's two ends are not checked this way.
    *
    * @evidence contracts/development/implementation.md#principled-implementation Retains every original knot in the protected interval and its actual parameter2, transferred analytically into the changed source parameter and normalized by its new whole span. Shared endpoint jets preserve the original cubic spans and C2 joins. A junction compares the two sources' value and station jets at its station (transferred parameter jets at a singular endpoint) and refuses a disagreement instead of writing it.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Original and changed sources are admitted once; one sorted union supplies every explicit native knot jet.
@@ -219,10 +232,15 @@ export namespace AutoMovieHumanNativeControlLaw {
       throw new Error(
         "protected source interval/junction must be finite and ordered",
       );
+    const oldResult = AutoMovieEngineViewOutline.create(original, originalEnds);
     const old: IAutoMovieViewOutline.IOutline | IAutoMovieViewOutline.IFailure =
-      AutoMovieEngineViewOutline.create(original, originalEnds);
-    const next: IAutoMovieViewOutline.IOutline | IAutoMovieViewOutline.IFailure =
-      AutoMovieEngineViewOutline.create(changed, changedEnds);
+      oldResult.success ? oldResult.value : oldResult;
+    const nextResult = AutoMovieEngineViewOutline.create(changed, changedEnds);
+    const next:
+      | IAutoMovieViewOutline.IOutline
+      | IAutoMovieViewOutline.IFailure = nextResult.success
+      ? nextResult.value
+      : nextResult;
     if ("contract" in old) throw new Error(old.detail);
     if ("contract" in next) throw new Error(next.detail);
     const sameParameter: boolean =
@@ -265,18 +283,28 @@ export namespace AutoMovieHumanNativeControlLaw {
     // a singular parameter endpoint, where no station jet exists, the original's parameter jet is transferred into the changed parameter.
     if (request.type === "junction") {
       const station: number = request.station;
-      const bound: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(old, station);
-      const free: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(next, station);
+      const boundResult = AutoMovieEngineViewOutline.at(old, station);
+      const bound: IAutoMovieViewOutline.IReading | string = boundResult.success
+        ? boundResult.value
+        : boundResult.reason;
+      const freeResult = AutoMovieEngineViewOutline.at(next, station);
+      const free: IAutoMovieViewOutline.IReading | string = freeResult.success
+        ? freeResult.value
+        : freeResult.reason;
       const transfer: [number, number] | null =
         AutoMovieEngineViewParameter.transferJet(
           old.parameter,
           next.parameter,
           station,
         );
-      if (typeof bound === "string" || typeof free === "string" || transfer === null)
-        throw new Error("protected junction parameter2 unavailable at " + station);
+      if (
+        typeof bound === "string" ||
+        typeof free === "string" ||
+        transfer === null
+      )
+        throw new Error(
+          "protected junction parameter2 unavailable at " + station,
+        );
       const boundJet: readonly [number, number] | null = bound.stationJet;
       const freeJet: readonly [number, number] | null = free.stationJet;
       const regular: boolean = boundJet !== null && freeJet !== null;
@@ -332,8 +360,10 @@ export namespace AutoMovieHumanNativeControlLaw {
       (station: number): IAutoMovieViewPart.IKnot => {
         const keep: boolean = station >= held[0] && station <= held[1];
         const owner: IAutoMovieViewOutline.IOutline = keep ? old : next;
-        const read: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(owner, station);
+        const readResult = AutoMovieEngineViewOutline.at(owner, station);
+        const read: IAutoMovieViewOutline.IReading | string = readResult.success
+          ? readResult.value
+          : readResult.reason;
         const transfer: [number, number] | null =
           AutoMovieEngineViewParameter.transferJet(
             owner.parameter,

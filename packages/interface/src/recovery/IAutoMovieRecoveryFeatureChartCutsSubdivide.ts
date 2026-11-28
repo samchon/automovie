@@ -10,24 +10,10 @@ import type { IAutoMovieRecoveryObservedMeshTopology } from "./IAutoMovieRecover
 
 export namespace IAutoMovieRecoveryFeatureChartCutsSubdivide {
   /**
-   * Subdivide colliding feature edges using the unchanged exact midpoint
-   * arithmetic.
+   * Result of the operation: Subdivide colliding feature edges using the
+   * unchanged exact midpoint arithmetic.
    */
-
-  export type Operation = (
-    input: Parameters<IAutoMovieRecoveryFeatureChartCuts.Operation>[0],
-    source: IAutoMovieRecoveryObservedMeshTopology,
-    features: Map<string, IAutoMovieRecoveryIndexedCrease>,
-    collisions: Set<string>,
-    physicalPositions: Map<string, Readonly<AutoMovieVector3Tuple>>,
-    analyze: (
-      vertices: readonly Readonly<AutoMovieVector3Tuple>[],
-      triangles: readonly (readonly [number, number, number])[],
-    ) => IAutoMovieRecoveryObservedMeshTopology,
-    fail: (reason: string) => never,
-    edge: (a: number, b: number) => string,
-    lex: (a: string, b: string) => number,
-  ) => {
+  export interface IResult {
     /**
      * Physical vertex positions in the registered millimetre chart, aligned
      * with the supplied triangle indices.
@@ -47,7 +33,7 @@ export namespace IAutoMovieRecoveryFeatureChartCutsSubdivide {
      * Admitted new boundary vertices with original edge identities and explicit
      * interpolation fractions.
      */
-    insertions: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["insertions"];
+    insertions: IAutoMovieRecoveryFeatureChartCuts.IResult["insertions"];
 
     /**
      * Observed admission failures and qualification limits in production order;
@@ -87,5 +73,5 @@ export namespace IAutoMovieRecoveryFeatureChartCutsSubdivide {
      * extraction.
      */
     subdivided: IAutoMovieRecoveryObservedMeshTopology;
-  };
+  }
 }

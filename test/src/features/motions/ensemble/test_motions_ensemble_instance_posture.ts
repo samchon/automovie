@@ -2,11 +2,9 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  prepareInstancePosture
-} from "../../../../../packages/motions/src/ensemble/internal/prepareInstancePosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareInstancePosture } from "../../../../../packages/motions/src/ensemble/internal/prepareInstancePosture";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -23,11 +21,11 @@ const ROUNDING: number = 64 * Number.EPSILON * 9;
  *
  * Scenarios:
  *
- * 1. Read a half-second lag from the translated entry with 90 degrees of yaw
- *    and retained pitch. Turn the world-space left-arm point and bend into
- *    the new frame while keeping the right arm's bone-local point.
- * 2. Refuse mismatched body identity, an absent reader and a template that
- *    turns two degrees.
+ * 1. Read a half-second lag from the translated entry with 90 degrees of yaw and
+ *    retained pitch. Turn the world-space left-arm point and bend into the new
+ *    frame while keeping the right arm's bone-local point.
+ * 2. Refuse mismatched body identity, an absent reader and a template that turns
+ *    two degrees.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify the template restrictions and distinguish world and bone-local goals.
  * @evidence contracts/development/testing.md#behavioral-verification The instance planner consumes an explicit template pose function and the test checks admission and posed samples.
@@ -40,7 +38,7 @@ export function test_motions_ensemble_instance_posture(): void {
     point: { x: 1, y: 2, z: 3 },
     bend: { x: 4, y: 5, z: 6 },
   };
-  const posture = (time: number): IAutoMovieMotionHumanPosture => {
+  function posture(time: number): IAutoMovieMotionHumanPosture {
     const x: number = 2 + (time - 9.5);
     return {
       root: { x, y: 1, z: 3 },
@@ -57,7 +55,7 @@ export function test_motions_ensemble_instance_posture(): void {
         rightArm: local,
       },
     };
-  };
+  }
   const inputs: prepareInstancePosture.IInput<object> = {
     name: "front",
     template: { body, posture },

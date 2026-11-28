@@ -89,9 +89,9 @@ export function validateShotProgramContract<Context>(
           : stagedActors.has(actor.node) === false
             ? `node "${actor.node}" is absent from stage.actors`
             : actor.speed <= 0
-              ? `speed is ${JSON.stringify(actor.speed)} instead of finite and above zero`
+              ? `speed is ${JSON.stringify(actor.speed)} instead of above zero`
               : actor.eyeHeight < 0
-                ? `eyeHeight is ${JSON.stringify(actor.eyeHeight)} instead of finite and non-negative`
+                ? `eyeHeight is ${JSON.stringify(actor.eyeHeight)} instead of non-negative`
                 : null;
       if (invalid === null) actorFacts.set(actor.node, index);
       else
@@ -103,7 +103,7 @@ export function validateShotProgramContract<Context>(
           impact:
             "The host cannot bind this thin actor program to one measured staged runtime.",
           recovery:
-            "Use one staged actor node and one builder model id, then provide finite positive speed and finite non-negative eye height.",
+            "Use one staged actor node and one builder model id, then provide positive speed and non-negative eye height.",
         });
     },
   );
@@ -142,7 +142,7 @@ export function validateShotProgramContract<Context>(
             : `Event "${event.id}" is sampled at ${time}s outside ${event.window.from}..${event.window.to}s.`,
         impact:
           "The engine cannot independently measure the event inside its authoritative window.",
-        recovery: `Return one finite "${event.id}" sample inside its registered event window.`,
+        recovery: `Return one "${event.id}" sample inside its registered event window.`,
       });
   });
   for (const id of samples.keys())

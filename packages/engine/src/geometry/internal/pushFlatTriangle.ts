@@ -21,21 +21,14 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * Parameter corners: Each corner's position in metres with its metric `u` and `v`,
  * in winding order.
  */
-export const pushFlatTriangle: (
+export function pushFlatTriangle(
   target: IAutoMovieMeshTarget,
   corners: readonly [
     readonly [IAutoMovieVector3, number, number],
     readonly [IAutoMovieVector3, number, number],
     readonly [IAutoMovieVector3, number, number],
   ],
-) => void = (
-  target: IAutoMovieMeshTarget,
-  corners: readonly [
-    readonly [IAutoMovieVector3, number, number],
-    readonly [IAutoMovieVector3, number, number],
-    readonly [IAutoMovieVector3, number, number],
-  ],
-): void => {
+): void {
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(
       AutoMovieEngineVector3.subtract(corners[1][0], corners[0][0]),
@@ -49,4 +42,4 @@ export const pushFlatTriangle: (
     target.uvs.push(u, v);
   }
   target.indices.push(base, base + 1, base + 2);
-};
+}

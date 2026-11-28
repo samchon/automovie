@@ -27,12 +27,12 @@ import { HumanDressRows as HumanDressRowsSource } from "../lexicon/internal/Huma
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanSheath`: Stage a blade seated in its carrier, draw it out on screen and
+ * - `Sheath`: Stage a blade seated in its carrier, draw it out on screen and
  *   return it.
- * - `HumanDressRows`: Putting on a worn item as rows: each item of `dress` under
- *   a name of its own, the prop, the hand and the manner open.
- * - `HumanCarrierCustody`: Take a mounted display object from its carrier with
- *   the ordinary pickup grip and lift.
+ * - `Rows`: Putting on a worn item as rows: each item of `dress` under a name of
+ *   its own, the prop, the hand and the manner open.
+ * - `carrierCustody`: Take a mounted display object from its carrier with the
+ *   ordinary pickup grip and lift.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -46,29 +46,28 @@ export namespace AutoMovieMotionHumanDress {
    * while standing.
    *
    * The item is the wearable prop the hand holds since a pick-up (`prop`, by
-   * its `hold`): that hand carries it, rigid in the hand
-   * (`motionHumanHeld`), so that its own `wear` socket comes onto the
-   * head's region it is worn on (`HumanWorn`: a hat's on the crown, a pair of
-   * glasses' on the nose's bridge), spectacles facing the way the body faces
-   * and a hat, round about its crown, at whichever turn the arm, fitted within
-   * its ranges, brings the wear socket nearest the crown at (the shared
-   * chooser, `HumanFreedomChoice`, the turn a wrapped freedom); from the stroke
-   * it is worn on the head (`IHumanActionPlan.wears`) and the hand lets go. The
-   * other hand steadies it at a place on the performer's own head, read on the
-   * posture so it follows the head: a hat's brim at the side of the head's
-   * girth (`HAT`, provisional), the palm on the head's own surface; a pair of
-   * glasses' temple just before the ear, the index finger pointing back along
-   * it. Both hands rise to a place a quarter of the forearm before the item's
-   * final place in front of the face (the item held up), then move it onto the
-   * head in a stroke, hold it a moment and return. The reach takes the
-   * free-space movement time (`motionHumanTiming.transport`) of the
-   * farther hand's way from where it starts to where it holds the item up, in
-   * free space before the face, the stroke a beat
-   * (`motionHumanTiming.PAUSES`). The shoulder's elevation stays
-   * within the functional ranges of daily tasks (flexion 121, abduction 128
-   * degrees, Namdari et al. 2012, J Shoulder Elbow Surg 21:1177), which the
-   * capture checks. Events: the phrase's `ready` (item held up), `strokeStart`,
-   * `stroke` (item on), `relax` (hands off).
+   * its `hold`): that hand carries it, rigid in the hand (`motionHumanHeld`),
+   * so that its own `wear` socket comes onto the head's region it is worn on
+   * (`HumanWorn`: a hat's on the crown, a pair of glasses' on the nose's
+   * bridge), spectacles facing the way the body faces and a hat, round about
+   * its crown, at whichever turn the arm, fitted within its ranges, brings the
+   * wear socket nearest the crown at (the shared chooser, `HumanFreedomChoice`,
+   * the turn a wrapped freedom); from the stroke it is worn on the head
+   * (`IHumanActionPlan.wears`) and the hand lets go. The other hand steadies it
+   * at a place on the performer's own head, read on the posture so it follows
+   * the head: a hat's brim at the side of the head's girth (`HAT`,
+   * provisional), the palm on the head's own surface; a pair of glasses' temple
+   * just before the ear, the index finger pointing back along it. Both hands
+   * rise to a place a quarter of the forearm before the item's final place in
+   * front of the face (the item held up), then move it onto the head in a
+   * stroke, hold it a moment and return. The reach takes the free-space
+   * movement time (`motionHumanTiming.transport`) of the farther hand's way
+   * from where it starts to where it holds the item up, in free space before
+   * the face, the stroke a beat (`motionHumanTiming.PAUSES`). The shoulder's
+   * elevation stays within the functional ranges of daily tasks (flexion 121,
+   * abduction 128 degrees, Namdari et al. 2012, J Shoulder Elbow Surg 21:1177),
+   * which the capture checks. Events: the phrase's `ready` (item held up),
+   * `strokeStart`, `stroke` (item on), `relax` (hands off).
    *
    * Not yet: the jacket through rigid sleeve sockets, shoes and socks while
    * seated, zips and buttons (garment sockets as props), and a watch on the
@@ -122,8 +121,8 @@ export namespace AutoMovieMotionHumanDress {
   /**
    * Draw a gripped object out of its carrier along a straight line, the inverse
    * of aperture placement (`putDownAperture`): a sword drawn from its scabbard.
-   * Register it with `AutoMovieMotionHumanChain.extend({ drawFromCarrier })` or by name, and
-   * with the performance.
+   * Register it with `AutoMovieMotionHumanChain.extend({ drawFromCarrier })` or
+   * by name, and with the performance.
    *
    * The hand has gripped the seated object (a pickup with no lift). The object
    * then rides the carrier's slide socket while the action drives the carrier's
@@ -170,7 +169,7 @@ export namespace AutoMovieMotionHumanDress {
    * Stage practice draws and resheathes along the scabbard's line so the blade
    * never binds or cuts the throat.
    */
-  export import HumanSheath = HumanSheathSource;
+  export import Sheath = HumanSheathSource;
 
   /**
    * Putting on a worn item as rows: each item of `dress` under a name of its
@@ -180,7 +179,7 @@ export namespace AutoMovieMotionHumanDress {
    * and is checked as the law is, and its draws are keyed by its own name. The
    * rows over the arm's phrases themselves are `HumanUpperRows`.
    */
-  export import HumanDressRows = HumanDressRowsSource;
+  export import Rows = HumanDressRowsSource;
 
   /**
    * Take a mounted display object from its carrier with the ordinary pickup
@@ -194,6 +193,6 @@ export namespace AutoMovieMotionHumanDress {
    * load and a 0.1 m lift (`IAutoMovieMotionHumanPickUp`); taking a held item
    * from its carrier, a tray or a mannequin.
    */
-  export const HumanCarrierCustody: typeof HumanCarrierCustodySource =
+  export const carrierCustody: typeof HumanCarrierCustodySource =
     HumanCarrierCustodySource;
 }

@@ -1,9 +1,9 @@
 /**
- * Generated from @automovie/archetypes publishConfig.exports and its root
- * topic re-exports. Run `pnpm run generate:archetype-family-exports` to refresh.
+ * Generated from @automovie/archetypes publishConfig.exports and its root topic
+ * re-exports. Run `pnpm run generate:archetype-family-exports` to refresh.
  */
 export const ARCHETYPE_FAMILY_EXPORTS = {
-  "props": [
+  props: [
     "AutoMovieArchetypeScenicContainer",
     "AutoMovieArchetypeBag",
     "AutoMovieArchetypeBanknote",
@@ -136,7 +136,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeNecklace",
     "AutoMovieArchetypeLongCane",
   ],
-  "furniture": [
+  furniture: [
     "AutoMovieArchetypeBarrel",
     "AutoMovieArchetypeBed",
     "AutoMovieArchetypeConsole",
@@ -158,7 +158,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeMattress",
     "AutoMovieArchetypePlatformBed",
   ],
-  "architecture": [
+  architecture: [
     "AutoMovieArchetypeAppliance",
     "AutoMovieArchetypeBar",
     "AutoMovieArchetypeBellFrame",
@@ -217,7 +217,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeSwing",
     "AutoMovieArchetypeRoundaboutRide",
   ],
-  "vehicles": [
+  vehicles: [
     "AutoMovieArchetypeBicycle",
     "AutoMovieArchetypeBoat",
     "AutoMovieArchetypeCanoePaddle",
@@ -249,8 +249,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeWheelbarrow",
     "AutoMovieArchetypeTowedCartDriver",
   ],
-  "animals": [
-    "AutoMovieArchetypeEquineEarProfiles",
+  animals: [
     "AutoMovieArchetypeEquineBreathing",
     "AutoMovieArchetypeEquineCutting",
     "AutoMovieArchetypeEquineEncounter",
@@ -259,7 +258,6 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeEquineFoal",
     "AutoMovieArchetypeEquineHobble",
     "AutoMovieArchetypeEquineLunge",
-    "AutoMovieArchetypeEquineLungeLine",
     "AutoMovieArchetypeEquineLiberty",
     "AutoMovieArchetypeEquineLibertyCue",
     "AutoMovieArchetypeEquineSpanishWalk",
@@ -286,34 +284,30 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeEquineTeamPlan",
     "AutoMovieArchetypeEquineGait",
     "AutoMovieArchetypeQuadrupedHeadAttachment",
-    "AutoMovieArchetypeQuadrupedHead",
     "AutoMovieArchetypeQuadrupedEars",
     "AutoMovieArchetypeQuadrupedBody",
     "AutoMovieArchetypeQuadrupedEquipment",
     "AutoMovieArchetypeQuadrupedLead",
-    "AutoMovieArchetypeQuadrupedLimb",
     "AutoMovieArchetypeQuadrupedLocomotion",
     "AutoMovieArchetypeQuadrupedMotion",
     "AutoMovieArchetypeQuadrupedRest",
     "AutoMovieArchetypeQuadrupedLateralRest",
     "AutoMovieArchetypeQuadrupedLateralRestPlan",
     "AutoMovieArchetypeQuadrupedRestPlan",
-    "AutoMovieArchetypeQuadrupedRootRange",
     "AutoMovieArchetypeQuadrupedSkeleton",
     "AutoMovieArchetypeQuadrupedFooting",
     "AutoMovieArchetypeQuadrupedGait",
-    "AutoMovieArchetypeQuadrupedJoints",
     "AutoMovieArchetypeDonkey",
     "AutoMovieArchetypeCamel",
     "AutoMovieArchetypeCat",
     "AutoMovieArchetypeDeer",
+    "AutoMovieArchetypeCanineAttention",
     "AutoMovieArchetypeDog",
     "AutoMovieArchetypeFoal",
     "AutoMovieArchetypeGroomingBrush",
     "AutoMovieArchetypeHalter",
     "AutoMovieArchetypeHobble",
     "AutoMovieArchetypeLungeWhip",
-    "AutoMovieArchetypeEquineSaddleProp",
     "AutoMovieArchetypeHorse",
     "AutoMovieArchetypeMule",
     "AutoMovieArchetypeOx",
@@ -324,7 +318,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeEquineComfortCue",
     "AutoMovieArchetypeEquine",
   ],
-  "weapons": [
+  weapons: [
     "AutoMovieArchetypeArmour",
     "AutoMovieArchetypeBow",
     "AutoMovieArchetypeCannon",
@@ -365,7 +359,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeStageStockBowProp",
     "AutoMovieArchetypeStageStoneProp",
   ],
-  "gym": [
+  gym: [
     "AutoMovieArchetypeBalanceBeam",
     "AutoMovieArchetypeBarbell",
     "AutoMovieArchetypeBench",
@@ -395,7 +389,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeUnevenBars",
     "AutoMovieArchetypeWoodenDummy",
   ],
-  "sport": [
+  sport: [
     "AutoMovieArchetypeBowlingPin",
     "AutoMovieArchetypeBall",
     "AutoMovieArchetypeBowlingLane",
@@ -420,6 +414,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeRaceRail",
     "AutoMovieArchetypeRacket",
     "AutoMovieArchetypeRelayBaton",
+    "AutoMovieArchetypeRunnerSled",
     "AutoMovieArchetypeShot",
     "AutoMovieArchetypeShuttlecock",
     "AutoMovieArchetypeSkateboard",
@@ -454,7 +449,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeTableTennisTable",
     "AutoMovieArchetypeFootballFlag",
   ],
-  "music": [
+  music: [
     "AutoMovieArchetypeInstrument",
     "AutoMovieArchetypeMicrophone",
     "AutoMovieArchetypeBugle",
@@ -463,7 +458,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeUprightPiano",
     "AutoMovieArchetypeViolin",
   ],
-  "nature": [
+  nature: [
     "AutoMovieArchetypeFireRing",
     "AutoMovieArchetypeRock",
     "AutoMovieArchetypeTent",

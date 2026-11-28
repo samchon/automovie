@@ -12,16 +12,18 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-const line: (speaker?: string | null) => IAutoMovieProductionDialogueLine = (
+function line(
   speaker: string | null = "narrator",
-): IAutoMovieProductionDialogueLine => ({
-  id: "line",
-  text: "A line",
-  language: "en",
-  ...(speaker === null ? {} : { speaker }),
-  startFrame: 10,
-  endFrame: 20,
-});
+): IAutoMovieProductionDialogueLine {
+  return {
+    id: "line",
+    text: "A line",
+    language: "en",
+    ...(speaker === null ? {} : { speaker }),
+    startFrame: 10,
+    endFrame: 20,
+  };
+}
 
 // At 24 fps and 48 kHz one frame is 2 000 samples, so from the line's start
 // frame 10 these shares fall on frames 12..15 and 17..19.
@@ -37,12 +39,13 @@ const rates: { sourceSampleRate: number; fps: number } = {
 };
 
 /** The viseme with the largest weight. */
-const heaviest = (weights: IAutoMovieHumanVisemeWeights): string =>
-  Object.entries(weights).reduce(
+function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
+  return Object.entries(weights).reduce(
     (best: [string, number], entry: [string, number | undefined]) =>
       (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
     ["", -1],
   )[0];
+}
 
 /**
  * Supplied emission-frame visemes join explicitly, preserve gaps, and seek
@@ -84,7 +87,7 @@ export function test_engine_dialogue_viseme_join(): void {
     },
     {
       join: {
-        status: "available",
+        success: true,
         actor: "actor",
         timing: "emission",
         composition: "mouth-layer-over-authored-expression",
@@ -167,9 +170,9 @@ export function test_engine_dialogue_viseme_join(): void {
       }).join,
     },
     {
-      missingSpeaker: { status: "not-run", reason: "speaker-not-declared" },
-      missingActor: { status: "not-run", reason: "speaker-actor-not-found" },
-      ambiguous: { status: "not-run", reason: "speaker-actor-ambiguous" },
+      missingSpeaker: { success: false, reason: "speaker-not-declared" },
+      missingActor: { success: false, reason: "speaker-actor-not-found" },
+      ambiguous: { success: false, reason: "speaker-actor-ambiguous" },
     },
   );
 
@@ -213,16 +216,12 @@ export function test_engine_dialogue_viseme_join(): void {
     { absentTiming: true, overlap: true },
   );
 
-  const joinWith: (props: {
+  function joinWith(props: {
     line?: IAutoMovieProductionDialogueLine;
     visemes?: IAutoMovieProductionViseme[];
     actor?: string;
-  }) => IAutoMovieDialogueVisemeCompilation = (props: {
-    line?: IAutoMovieProductionDialogueLine;
-    visemes?: IAutoMovieProductionViseme[];
-    actor?: string;
-  }): IAutoMovieDialogueVisemeCompilation =>
-    AutoMovieEngineSound.joinDialogueVisemes({
+  }): IAutoMovieDialogueVisemeCompilation {
+    return AutoMovieEngineSound.joinDialogueVisemes({
       line: props.line ?? line(),
       bindings: [
         {
@@ -233,6 +232,7 @@ export function test_engine_dialogue_viseme_join(): void {
       visemes: props.visemes ?? visemes,
       ...rates,
     });
+  }
   TestValidator.equals(
     "every malformed line and viseme boundary is refused at the join",
     {

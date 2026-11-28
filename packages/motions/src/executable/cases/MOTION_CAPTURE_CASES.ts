@@ -27,6 +27,7 @@ import { martialArtCases } from "./martialArtCases";
 import { motionDiversityCases } from "./motionDiversityCases";
 import { racketCases } from "./racketCases";
 import { reactionCases } from "./reactionCases";
+import { sceneTemplateCases } from "./sceneTemplateCases";
 import { selfCases } from "./selfCases";
 import { stairsCases } from "./stairsCases";
 import { standCases } from "./standCases";
@@ -201,6 +202,9 @@ export const MOTION_CAPTURE_CASES: Readonly<
     baseballCases(MotionBodies.SWEEP),
   racket: (): IMotionCaptureCase[] => racketCases(),
   "racket-sweep": (): IMotionCaptureCase[] => racketCases(MotionBodies.SWEEP),
+  scene: (): IMotionCaptureCase[] => sceneTemplateCases(),
+  "scene-sweep": (): IMotionCaptureCase[] =>
+    sceneTemplateCases(MotionBodies.SWEEP),
   swim: (): IMotionCaptureCase[] => swimCases(),
   "swim-sweep": (): IMotionCaptureCase[] => swimCases(MotionBodies.SWEEP),
 };

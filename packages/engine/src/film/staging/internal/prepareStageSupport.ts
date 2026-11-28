@@ -48,7 +48,9 @@ export function prepareStageSupport(
       const windowStarts: number[] = windows.map(
         (window: IAutoMovieStageSupportWindow): number => window.from,
       );
-      const indexAt = (time: number): number => windowAt(windowStarts, time);
+      function indexAt(time: number): number {
+        return windowAt(windowStarts, time);
+      }
       const boundaries: Set<number> = new Set(windowStarts);
       scopes.forEach((scope: IAutoMoviePreparedSurface[], i: number): void => {
         for (const entry of scope) {

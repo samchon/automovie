@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbReference,
   IAutoMovieJointPose,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
 } from "@automovie/interface";
 
@@ -21,16 +22,14 @@ export function humanLimbReference(
   pose: IAutoMoviePose,
   limb: AutoMovieHumanLimb,
 ): IAutoMovieHumanLimbReference {
-  const bones: HumanLimbFit.IChain = HumanLimbFit.chain(limb);
-  const read: (
+  const bones: IAutoMoviePlantChain = HumanLimbFit.chain(limb);
+  function read(
     bone: AutoMovieHumanoidBone,
-  ) => readonly [number, number, number] = (
-    bone: AutoMovieHumanoidBone,
-  ): readonly [number, number, number] => {
+  ): readonly [number, number, number] {
     const joint: IAutoMovieJointPose | undefined = pose.joints.find(
       (j: IAutoMovieJointPose): boolean => j.bone === bone,
     );
     return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
-  };
+  }
   return { upper: read(bones.upper), lower: read(bones.lower) };
 }

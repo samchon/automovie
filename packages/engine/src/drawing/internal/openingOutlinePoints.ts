@@ -4,8 +4,8 @@ import {
   IAutoMoviePlanarPoint,
 } from "@automovie/interface";
 
-import { openingArc } from "./openingArc";
 import { AutoMovieEngineDrawingArcStep } from "../AutoMovieEngineDrawingArcStep";
+import { openingArc } from "./openingArc";
 
 /*
  * Flatten a profile outline into the points a drawing drafts it through.
@@ -23,9 +23,9 @@ import { AutoMovieEngineDrawingArcStep } from "../AutoMovieEngineDrawingArcStep"
  * Parameter profile: Opening profile with its outline and optional bulges.
  * Returns: The drafted ring, in profile-frame metres.
  */
-export const openingOutlinePoints = (
+export function openingOutlinePoints(
   profile: IAutoMovieOpeningProfile,
-): IAutoMoviePlanarPoint[] => {
+): IAutoMoviePlanarPoint[] {
   const points: IAutoMoviePlanarPoint[] = [];
   for (let index: number = 0; index < profile.outline.length; ++index) {
     const from: IAutoMoviePlanarPoint = profile.outline[index]!;
@@ -51,4 +51,4 @@ export const openingOutlinePoints = (
     }
   }
   return points;
-};
+}

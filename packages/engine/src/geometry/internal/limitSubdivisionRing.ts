@@ -20,7 +20,7 @@ import { subdivisionRingEigenbasis } from "./subdivisionRingEigenbasis";
  *   with one sharp edge, has another subdivision matrix, so its limit and
  *   tangents come from that matrix's eigenvectors
  *   through`subdivisionRingEigenbasis`. An interior vertex of valence two has
- *   no tangent plane and is refused, as is any vanishing or non-finite normal.
+ *   no tangent plane and is refused, as is any vanishing normal.
  *
  * With two sharp edges the vertex is on a crease, whose limit is the B-spline
  * point `(A + 4 C + B) / 6` of the crease neighbours. Each side's normal
@@ -48,10 +48,10 @@ import { subdivisionRingEigenbasis } from "./subdivisionRingEigenbasis";
  * Returns: The limit position, the unit normal of each sector, and each ring
  * face's sector.
  */
-export const limitSubdivisionRing = (
+export function limitSubdivisionRing(
   ring: IAutoMovieSubdivisionRing,
   vertex: number,
-): IAutoMovieLimitSubdivisionRing.IResult => {
+): IAutoMovieLimitSubdivisionRing.IResult {
   const edgeCount: number = ring.sharpness.length;
   const faceCount: number = ring.diagonals.length / 3;
   const sharp: number[] = [];
@@ -63,7 +63,7 @@ export const limitSubdivisionRing = (
       `subdivision limit normal at vertex ${vertex} is undefined`,
     );
   if (sharp.length === 0) {
-    const smooth: { position: number[]; normal: number[] } = smoothLimit(ring);
+    const smooth: ILimitSubdivisionRingSmooth = smoothLimit(ring);
     return {
       position: smooth.position,
       normals: [unit(smooth.normal, vertex)],
@@ -71,8 +71,7 @@ export const limitSubdivisionRing = (
     };
   }
   if (sharp.length === 1) {
-    const basis: { limit: number[]; tangents: number[][] } =
-      subdivisionRingEigenbasis(ring);
+    const basis: ILimitSubdivisionRingBasis = subdivisionRingEigenbasis(ring);
     return {
       position: basis.limit,
       normals: [
@@ -87,8 +86,9 @@ export const limitSubdivisionRing = (
   }
 
   const centre: number[] = ring.centre;
-  const edge: (i: number) => number[] = (i: number): number[] =>
-    ring.edges.slice((i % edgeCount) * 3, (i % edgeCount) * 3 + 3);
+  function edge(i: number): number[] {
+    return ring.edges.slice((i % edgeCount) * 3, (i % edgeCount) * 3 + 3);
+  }
   const position: number[] =
     sharp.length === 2
       ? centre.map(
@@ -108,7 +108,7 @@ export const limitSubdivisionRing = (
         sectors[i % edgeCount] = sector;
       const turn: number[] = winding(ring, lead, trail);
       if (sharp.length === 2 && trail - lead === 3) {
-        const basis: { limit: number[]; tangents: number[][] } =
+        const basis: ILimitSubdivisionRingBasisShape =
           subdivisionRingEigenbasis(side(ring, lead, trail));
         return oriented(
           cross(basis.tangents[0]!, basis.tangents[1]!),
@@ -133,18 +133,13 @@ export const limitSubdivisionRing = (
     },
   );
   return { position, normals, sectors };
-};
+}
 
 /*
  * The smooth limit position and an unnormalized normal of a ring, by the masks
  * of Halstead, Kass and DeRose (1993).
  */
-const smoothLimit: (ring: IAutoMovieSubdivisionRing) => {
-  position: number[];
-  normal: number[];
-} = (
-  ring: IAutoMovieSubdivisionRing,
-): { position: number[]; normal: number[] } => {
+function smoothLimit(ring: IAutoMovieSubdivisionRing): ISmoothLimitResult {
   const n: number = ring.sharpness.length;
   const position: number[] = ring.centre.map((x: number): number => n * n * x);
   const along: number[] = [0, 0, 0];
@@ -171,34 +166,27 @@ const smoothLimit: (ring: IAutoMovieSubdivisionRing) => {
     position: position.map((x: number): number => x / (n * (n + 5))),
     normal: cross(along, across),
   };
-};
+}
 
 /*
  * Point `i` of a packed ring array, wrapping around the ring's edge count.
  */
-const point: (packed: readonly number[], i: number) => number[] = (
-  packed: readonly number[],
-  i: number,
-): number[] => {
+function point(packed: readonly number[], i: number): number[] {
   const count: number = packed.length / 3;
   const at: number = i % count;
   return packed.slice(at * 3, at * 3 + 3);
-};
+}
 
 /*
  * The crease cross tangent over the sector from edge `lead` to edge `trail`,
  * pointing into the sector: OpenSubdiv's average of the two crease edges for
  * one face, and Biermann, Levin and Zorin's mask for more.
  */
-const crossTangent: (
+function crossTangent(
   ring: IAutoMovieSubdivisionRing,
   lead: number,
   trail: number,
-) => number[] = (
-  ring: IAutoMovieSubdivisionRing,
-  lead: number,
-  trail: number,
-): number[] => {
+): number[] {
   const faces: number = trail - lead;
   const centre: number[] = ring.centre;
   const first: number[] = point(ring.edges, lead);
@@ -229,21 +217,17 @@ const crossTangent: (
       );
   }
   return tangent;
-};
+}
 
 /*
  * The sum of `(E_i - C) x (E_{i+1} - C)` over the ring quads from edge `lead`
  * to edge `trail`, a vector on the outward side of that sector.
  */
-const winding: (
+function winding(
   ring: IAutoMovieSubdivisionRing,
   lead: number,
   trail: number,
-) => number[] = (
-  ring: IAutoMovieSubdivisionRing,
-  lead: number,
-  trail: number,
-): number[] => {
+): number[] {
   const turn: number[] = [0, 0, 0];
   for (let i: number = lead; i < trail; ++i)
     add(
@@ -254,39 +238,32 @@ const winding: (
       ),
     );
   return turn;
-};
+}
 
 /*
  * The unit vector along `normal`, flipped to the side of `turn`.
  */
-const oriented: (
+function oriented(
   normal: number[],
   turn: readonly number[],
   vertex: number,
-) => number[] = (
-  normal: number[],
-  turn: readonly number[],
-  vertex: number,
-): number[] =>
-  unit(
+): number[] {
+  return unit(
     dot(normal, turn) < 0 ? normal.map((x: number): number => -x) : normal,
     vertex,
   );
+}
 
 /*
  * The faces from edge `lead` to edge `trail` of a crease ring as a boundary
  * ring of their own, which refines independently of the other side because the
  * crease rules read only the crease.
  */
-const side: (
+function side(
   ring: IAutoMovieSubdivisionRing,
   lead: number,
   trail: number,
-) => IAutoMovieSubdivisionRing = (
-  ring: IAutoMovieSubdivisionRing,
-  lead: number,
-  trail: number,
-): IAutoMovieSubdivisionRing => {
+): IAutoMovieSubdivisionRing {
   const edges: number[] = [];
   const diagonals: number[] = [];
   const sharpness: number[] = [];
@@ -296,64 +273,75 @@ const side: (
     if (i < trail) diagonals.push(...point(ring.diagonals, i));
   }
   return { centre: ring.centre.slice(), edges, diagonals, sharpness };
-};
+}
 
 /*
  * Add `b` into `a` in place.
  */
-const add: (a: number[], b: readonly number[]) => void = (
-  a: number[],
-  b: readonly number[],
-): void => {
+function add(a: number[], b: readonly number[]): void {
   for (let axis: number = 0; axis < 3; ++axis) a[axis]! += b[axis]!;
-};
+}
 
 /*
  * The difference `a - b`.
  */
-const subtract: (a: readonly number[], b: readonly number[]) => number[] = (
-  a: readonly number[],
-  b: readonly number[],
-): number[] => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+function subtract(a: readonly number[], b: readonly number[]): number[] {
+  return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+}
 
 /*
  * The cross product `a x b`.
  */
-const cross: (a: readonly number[], b: readonly number[]) => number[] = (
-  a: readonly number[],
-  b: readonly number[],
-): number[] => [
-  a[1]! * b[2]! - a[2]! * b[1]!,
-  a[2]! * b[0]! - a[0]! * b[2]!,
-  a[0]! * b[1]! - a[1]! * b[0]!,
-];
+function cross(a: readonly number[], b: readonly number[]): number[] {
+  return [
+    a[1]! * b[2]! - a[2]! * b[1]!,
+    a[2]! * b[0]! - a[0]! * b[2]!,
+    a[0]! * b[1]! - a[1]! * b[0]!,
+  ];
+}
 
 /*
  * The dot product.
  */
-const dot: (a: readonly number[], b: readonly number[]) => number = (
-  a: readonly number[],
-  b: readonly number[],
-): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+function dot(a: readonly number[], b: readonly number[]): number {
+  return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+}
 
 /*
  * The Euclidean length.
  */
-const length: (a: readonly number[]) => number = (
-  a: readonly number[],
-): number => Math.hypot(a[0]!, a[1]!, a[2]!);
+function length(a: readonly number[]): number {
+  return Math.hypot(a[0]!, a[1]!, a[2]!);
+}
 
 /*
- * The unit vector along `a`, refusing a vanishing or non-finite one.
+ * The unit vector along `a`, refusing a vanishing one.
  */
-const unit: (a: readonly number[], vertex: number) => number[] = (
-  a: readonly number[],
-  vertex: number,
-): number[] => {
+function unit(a: readonly number[], vertex: number): number[] {
   const size: number = length(a);
-  if (!(size > 0))
+  if (size <= 0)
     throw new Error(
       `subdivision limit normal at vertex ${vertex} is undefined`,
     );
   return a.map((x: number): number => x / size);
-};
+}
+
+interface ILimitSubdivisionRingSmooth {
+  position: number[];
+  normal: number[];
+}
+
+interface ILimitSubdivisionRingBasis {
+  limit: number[];
+  tangents: number[][];
+}
+
+interface ISmoothLimitResult {
+  position: number[];
+  normal: number[];
+}
+
+interface ILimitSubdivisionRingBasisShape {
+  limit: number[];
+  tangents: number[][];
+}

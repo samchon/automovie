@@ -14,9 +14,9 @@ import type { IAutoMovieSweepSurface } from "@automovie/interface";
  * Returns: Area, `M_x` and `M_y` per step, `3 * 400` numbers in square and
  * cubic metres.
  */
-export const momentSweepSections: (
+export function momentSweepSections(
   surface: IAutoMovieSweepSurface,
-) => Float64Array = (surface: IAutoMovieSweepSurface): Float64Array => {
+): Float64Array {
   const out: Float64Array = new Float64Array(3 * STEPS);
   const cos: Float64Array = Float64Array.from(
     { length: DIRECTIONS },
@@ -44,7 +44,7 @@ export const momentSweepSections: (
     out[3 * i + 2] = (my * 2 * Math.PI) / (3 * DIRECTIONS);
   }
   return out;
-};
+}
 
 /*
  * Spine samples of the midpoint rule.

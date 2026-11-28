@@ -55,12 +55,12 @@ export namespace lieTogetherNeck {
       AutoMovieMotionHumanHead.share(0, n.flexion * k);
     const bend: IAutoMovieMotionHumanJoints.Angles =
       AutoMovieMotionHumanHead.share(1, n.tilt * k);
-    const added = (bone: NeckBone): readonly [number, number, number] => {
+    function added(bone: NeckBone): readonly [number, number, number] {
       const held: readonly [number, number, number] = posture.joints[bone] ?? [
         0, 0, 0,
       ];
       return [held[0] + flexion[bone]![0], held[1] + bend[bone]![1], held[2]];
-    };
+    }
     return {
       ...posture,
       joints: { ...posture.joints, neck: added("neck"), head: added("head") },
@@ -88,17 +88,21 @@ export namespace lieTogetherNeck {
       prepareHumanPoseResolution();
     const point: ReturnType<typeof HumanTrunk.preparePoint> =
       HumanTrunk.preparePoint(body, own);
-    const miss = (n: INeck): number =>
-      AutoMovieEngineVector3.distance(point(apply(posture, n, 1), resolution), target);
+    function miss(n: INeck): number {
+      return AutoMovieEngineVector3.distance(
+        point(apply(posture, n, 1), resolution),
+        target,
+      );
+    }
     let best: INeck = NONE;
     let least: number = miss(best);
-    const visit = (n: INeck): void => {
+    function visit(n: INeck): void {
       const m: number = miss(n);
       if (m < least) {
         least = m;
         best = n;
       }
-    };
+    }
     for (let flexion: number = -30; flexion <= 45; flexion += 5)
       for (let tilt: number = -40; tilt <= 40; tilt += 4)
         visit({ flexion, tilt });

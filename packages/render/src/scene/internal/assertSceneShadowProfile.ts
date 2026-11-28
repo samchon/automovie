@@ -15,23 +15,24 @@ import { readShadowLightSource } from "./readShadowLightSource";
  * and ambient lights have no punctual shadow product. The caller resolves
  * effective renderer policy before any mutable pass state or GPU allocation.
  */
-export const assertSceneShadowProfile: (
+export function assertSceneShadowProfile(
   scene: THREE.Scene,
   shadows: IAutoMovieSceneEnvironment["shadows"],
-) => void = (
-  scene: THREE.Scene,
-  shadows: IAutoMovieSceneEnvironment["shadows"],
-): void => {
+): void {
   const lights: Pick<IAutoMovieLight, "id" | "type" | "castShadow">[] = [];
   scene.traverse((object: THREE.Object3D): void => {
     const light: Pick<IAutoMovieLight, "type" | "id" | "castShadow"> | null =
       readShadowLightSource(object.name || object.uuid, object);
     if (light !== null) lights.push(light);
   });
-  const profile: ReturnType<typeof AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile> =
-    AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({ lights, shadows });
+  const profile: ReturnType<
+    typeof AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile
+  > = AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({
+    lights,
+    shadows,
+  });
   if (!profile.success)
     throw new Error(
       "Unsupported shadow profile: " + JSON.stringify(profile.violations),
     );
-};
+}

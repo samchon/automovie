@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -16,13 +17,14 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
@@ -143,15 +145,12 @@ export namespace armWrestle {
 
     // The arm's two lengths are this body's own, between its rest joints: the
     // elbow falls on its place only on the circle those lengths allow.
-    const span = (
-      of: typeof body,
-      from: PlanSpanFrom,
-      to: PlanSpanTo,
-    ): number =>
-      AutoMovieEngineVector3.distance(
+    function span(of: typeof body, from: PlanSpanFrom, to: PlanSpanTo): number {
+      return AutoMovieEngineVector3.distance(
         of.rest.get(`${side}${to}`)!,
         of.rest.get(`${side}${from}`)!,
       );
+    }
     const upperArm: number = span(body, "UpperArm", "LowerArm");
     const forearm: number = span(body, "LowerArm", "Hand");
 
@@ -203,23 +202,27 @@ export namespace armWrestle {
           };
 
     // The wrist with the forearm turned by an angle about the elbows' line.
-    const wrist = (degrees: number): IAutoMovieVector3 => {
+    function wrist(degrees: number): IAutoMovieVector3 {
       const angle: number = (degrees * Math.PI) / 180;
       return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(nominal, AutoMovieEngineVector3.scale(own, -reach)),
+        AutoMovieEngineVector3.add(
+          nominal,
+          AutoMovieEngineVector3.scale(own, -reach),
+        ),
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(up, height * Math.cos(angle)),
           AutoMovieEngineVector3.scale(left, height * Math.sin(angle)),
         ),
       );
-    };
+    }
 
     // The lean that puts the shoulder an upper arm from the elbow.
-    const leaned = (
+    function leaned(
       pitch: number,
       posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanPosture =>
-      AutoMovieMotionHumanLean.tip(body, posture, pitch, 0);
+    ): IAutoMovieMotionHumanPosture {
+      return AutoMovieMotionHumanLean.tip(body, posture, pitch, 0);
+    }
 
     // A posture with the arm asked onto the wrist's place at a turn, the
     // elbow hinted onto the table. No hand rotation is asked: the fit gives
@@ -227,16 +230,18 @@ export namespace armWrestle {
     // cannot give both (`resolveHumanPosture`: it searches bend planes when
     // the hinted one misses), and the elbow on the table is the contact the
     // contest is about, so the hand turns as the arm leaves it.
-    const armed = (
+    function armed(
       posture: IAutoMovieMotionHumanPosture,
       degrees: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...posture,
-      limbs: {
-        ...posture.limbs,
-        [`${side}Arm`]: { point: wrist(degrees), bend: elbow },
-      },
-    });
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        ...posture,
+        limbs: {
+          ...posture.limbs,
+          [`${side}Arm`]: { point: wrist(degrees), bend: elbow },
+        },
+      };
+    }
 
     // The lean: the shoulder an upper arm from the elbow. The trunk follows
     // the arm only as the force between the two bends it: the
@@ -244,12 +249,15 @@ export namespace armWrestle {
     // toward the pin until its stiffness holds it (`HumanForceTrunk`).
     const shoulders: ReturnType<typeof HumanTrunk.prepareResolve> =
       HumanTrunk.prepareResolve(body, shoulderBones);
-    const short = (pitch: number): number =>
-      AutoMovieEngineVector3.distance(
-        shoulders(leaned(pitch, entry), resolution).get(`${side}UpperArm`)!
-          .worldPosition,
-        elbow,
-      ) - upperArm;
+    function short(pitch: number): number {
+      return (
+        AutoMovieEngineVector3.distance(
+          shoulders(leaned(pitch, entry), resolution).get(`${side}UpperArm`)!
+            .worldPosition,
+          elbow,
+        ) - upperArm
+      );
+    }
     // The lean is searched from 20 degrees back to 70 forward of upright
     // (provisional: a standing trunk's working range over a table), and
     // bisected 24 times, to 90 / 2^24 of a degree.
@@ -257,7 +265,7 @@ export namespace armWrestle {
     const high: number = 70;
     const below: number = short(low);
     const above: number = short(high);
-    if (!(below * above <= 0))
+    if (below * above > 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "table",
@@ -280,12 +288,13 @@ export namespace armWrestle {
     );
 
     // The body at a turn: leant, the arm on its goal.
-    const set = (
+    function set(
       posture: IAutoMovieMotionHumanPosture,
       degrees: number,
       envelope: number,
-    ): IAutoMovieMotionHumanPosture =>
-      armed(leaned(lean * envelope, posture), degrees);
+    ): IAutoMovieMotionHumanPosture {
+      return armed(leaned(lean * envelope, posture), degrees);
+    }
     // The pin stops at this arm's own range: past it the arm leaves the
     // elbow's place for its other solution, which only a force would do. The
     // place is read whole, its height and its position on the top: an arm
@@ -298,8 +307,8 @@ export namespace armWrestle {
       body,
       elbowBones,
     );
-    const off = (degrees: number): number =>
-      AutoMovieEngineVector3.distance(
+    function off(degrees: number): number {
+      return AutoMovieEngineVector3.distance(
         elbows(
           resolveHumanPosture.seeded(
             body,
@@ -314,13 +323,14 @@ export namespace armWrestle {
         ).get(`${side}LowerArm`)!.worldPosition,
         elbow,
       );
+    }
     const upright: number = off(0);
     const pinGap: number = off(asked);
-    if (!(pinGap <= upright + HELD)) {
+    if (pinGap > upright + HELD) {
       // What the fit made of the arm, for the refusal: the displayed
       // shoulder's distance to the elbow's place and the upper arm's
       // clinical angles, upright and at the asked angle.
-      const read = (degrees: number): string => {
+      function read(degrees: number): string {
         const pose: ReturnType<typeof resolveHumanPosture> =
           resolveHumanPosture.seeded(
             body,
@@ -341,10 +351,11 @@ export namespace armWrestle {
           (j): boolean => j.bone === `${side}UpperArm`,
         );
         const at: IAutoMovieVector3 = wrist(degrees);
-        const v = (q: IAutoMovieVector3): string =>
-          `(${q.x.toFixed(4)}, ${q.y.toFixed(4)}, ${q.z.toFixed(4)})`;
-        return `at ${degrees} degrees the wrist is asked at ${v(at)}, turned about the elbows' line through ${v(elbow)} along ${v(own)}, the elbow hinted at ${v(elbow)}, and the shoulder lies ${(AutoMovieEngineVector3.distance(shoulder, elbow) * 1000).toFixed(0)} mm from the elbow's place (the upper arm is ${(upperArm * 1000).toFixed(0)} mm) and the upper arm stands at flexion ${(joint?.flexion ?? NaN).toFixed(0)}, abduction ${(joint?.abduction ?? NaN).toFixed(0)}, twist ${(joint?.twist ?? NaN).toFixed(0)} degrees`;
-      };
+        function v(q: IAutoMovieVector3): string {
+          return `(${q.x.toFixed(4)}, ${q.y.toFixed(4)}, ${q.z.toFixed(4)})`;
+        }
+        return `at ${degrees} degrees the wrist is asked at ${v(at)}, turned about the elbows' line through ${v(elbow)} along ${v(own)}, the elbow hinted at ${v(elbow)}, and the shoulder lies ${(AutoMovieEngineVector3.distance(shoulder, elbow) * 1000).toFixed(0)} mm from the elbow's place (the upper arm is ${(upperArm * 1000).toFixed(0)} mm) and the upper arm stands at flexion ${joint?.flexion?.toFixed(0) ?? "unread"}, abduction ${joint?.abduction?.toFixed(0) ?? "unread"}, twist ${joint?.twist?.toFixed(0) ?? "unread"} degrees`;
+      }
       let most: number = 0;
       for (let degrees: number = 5; degrees < asked; degrees += 5)
         if (off(degrees) <= upright + HELD) most = degrees;
@@ -369,11 +380,16 @@ export namespace armWrestle {
     // Both roles set together: the longer of the two hands' transports, the
     // partner's hand read where it is as this role starts.
     const theirs: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(p.table, AutoMovieEngineVector3.scale(own, -GAP / 2)),
+      AutoMovieEngineVector3.add(
+        p.table,
+        AutoMovieEngineVector3.scale(own, -GAP / 2),
+      ),
       AutoMovieEngineVector3.scale(up, height),
     );
     const arrive: number = Math.max(
-      motionHumanTiming.transport(AutoMovieEngineVector3.distance(wrist(0), from)),
+      motionHumanTiming.transport(
+        AutoMovieEngineVector3.distance(wrist(0), from),
+      ),
       motionHumanTiming.transport(
         AutoMovieEngineVector3.distance(
           theirs,
@@ -407,21 +423,24 @@ export namespace armWrestle {
     // further than keeps the shoulder an upper arm, within `HELD`, from the
     // elbow's place at the pin: the share of the resisted bend the planted
     // elbow allows, bisected on the shoulder's distance alone.
-    const lifts = (share: number): boolean =>
-      Math.abs(
-        AutoMovieEngineVector3.distance(
-          shoulders(
-            HumanTrunkTurn.turned(
-              body,
-              set(entry, asked, 1),
-              resisted * share,
-              side,
-            ),
-            resolution,
-          ).get(`${side}UpperArm`)!.worldPosition,
-          elbow,
-        ) - upperArm,
-      ) > HELD;
+    function lifts(share: number): boolean {
+      return (
+        Math.abs(
+          AutoMovieEngineVector3.distance(
+            shoulders(
+              HumanTrunkTurn.turned(
+                body,
+                set(entry, asked, 1),
+                resisted * share,
+                side,
+              ),
+              resolution,
+            ).get(`${side}UpperArm`)!.worldPosition,
+            elbow,
+          ) - upperArm,
+        ) > HELD
+      );
+    }
     const bend: number =
       resisted > 0 && lifts(1)
         ? resisted *
@@ -448,9 +467,9 @@ export namespace armWrestle {
       hands: [side],
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        source?: IAutoMoviePoseResolution.ISource,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         const envelope: number =
@@ -506,10 +525,13 @@ export namespace armWrestle {
     if (pad !== undefined) {
       const measure: ReturnType<typeof HumanMaterialContact.preparePosture> =
         HumanMaterialContact.preparePosture(body, elbowBones);
-      const bearing = (
+      // Bound after narrowing: the hoisted `bearing` below reads it.
+      const site: HumanMaterialContact.ISite = pad;
+      function bearing(
         time: number,
-      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
-        measure(plan.posture(time), pad.at(context.start + time));
+      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
+        return measure(plan.posture(time), site.at(context.start + time));
+      }
       const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
         bearing(arrive);
       if (material === undefined || Math.abs(material.clearance) > HELD)
@@ -525,7 +547,8 @@ export namespace armWrestle {
         if (
           candidate === undefined ||
           Math.abs(candidate.clearance) > HELD ||
-          AutoMovieEngineVector3.distance(material.point, candidate.point) > HELD
+          AutoMovieEngineVector3.distance(material.point, candidate.point) >
+            HELD
         )
           throw padRefusal(p.pad?.point);
       }
@@ -575,7 +598,7 @@ function padRefusal(point: string | undefined): AutoMovieMotionHumanRefusal {
     kind: "reach",
     axis: "pad",
     value: point,
-    reason: "the elbow cannot hold contact on the named finite pad",
+    reason: "the elbow cannot hold contact on the named pad",
     fix: "place the pad under the displayed elbow or choose a reachable pin",
   });
 }

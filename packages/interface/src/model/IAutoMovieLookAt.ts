@@ -32,8 +32,8 @@ export namespace IAutoMovieLookAt {
    * that eye.
    *
    * ValidateModel requires a skeleton declaring `leftEye` and `rightEye`, and
-   * each range finite, at least `0`, and within both eyes' range of motion in
-   * its direction.
+   * each range at least `0` and within both eyes' range of motion in its
+   * direction.
    */
   export interface IBone {
     /** Selects bone gaze. */

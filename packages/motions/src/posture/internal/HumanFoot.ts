@@ -1,5 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanFootOutline } from "./HumanFootOutline";
 import { HumanFootRotation } from "./HumanFootRotation";
@@ -236,11 +249,14 @@ export namespace HumanFoot {
    * Returns: Degrees.
    */
   export function roll(rotation: IAutoMovieQuaternion): number {
-    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
+    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
     return (Math.asin(Math.max(-1, Math.min(1, lateral.y))) * 180) / Math.PI;
   }
 
@@ -252,11 +268,14 @@ export namespace HumanFoot {
    * Returns: Degrees about +Y.
    */
   export function heading(rotation: IAutoMovieQuaternion): number {
-    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
+    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
     return (Math.atan2(-lateral.z, lateral.x) * 180) / Math.PI;
   }
 
@@ -267,11 +286,14 @@ export namespace HumanFoot {
    * Returns: Degrees, positive toes up.
    */
   export function pitch(rotation: IAutoMovieQuaternion): number {
-    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     return pitchAt(toes, heading(rotation));
   }
 
@@ -285,11 +307,14 @@ export namespace HumanFoot {
     rotation: IAutoMovieQuaternion,
   ): IHeadingPitchResult {
     const angle: number = heading(rotation);
-    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     return { heading: angle, pitch: pitchAt(toes, angle) };
   }
 
@@ -310,18 +335,6 @@ export namespace HumanFoot {
    */
   export const prepareOffset: typeof humanFootOffset.prepare =
     humanFootOffset.prepare;
-
-  /*
-   * A point a foot pivots about: a named sole point, or a point in the foot's
-   * rest frame from the ankle (an edge, `edge`).
-   */
-  export type Pivot =
-    | "heel"
-    | "ball"
-    | "toe"
-    | "sole"
-    | "mtp"
-    | IAutoMovieVector3;
 
   /*
    * A forefoot edge in the foot's rest frame from the ankle: the ball's sole
@@ -368,7 +381,7 @@ export namespace HumanFoot {
   export function pivot(
     body: humanFootOffset.IBody,
     side: AutoMovieHumanSide,
-    pivot: Pivot,
+    pivot: IAutoMovieMotionHumanFoot.Pivot,
     at: IAutoMovieVector3,
     heading: number,
     pitch: number,
@@ -376,10 +389,22 @@ export namespace HumanFoot {
     roll: number = 0,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     const r: IAutoMovieQuaternion = rotation(heading, pitch, roll);
-    const local: IAutoMovieVector3 =
-      typeof pivot === "string" ? offset(body, side, pivot, toes) : pivot;
+    let local: IAutoMovieVector3;
+    switch (pivot.type) {
+      case "socket":
+        local = offset(body, side, pivot.socket, toes);
+        break;
+      case "offset":
+        local = pivot.offset;
+        break;
+      default:
+        throw new Error("A foot pivot needs a socket or an ankle-local offset");
+    }
     return {
-      ankle: AutoMovieEngineVector3.subtract(at, AutoMovieEngineQuaternion.rotateVector(r, local)),
+      ankle: AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(r, local),
+      ),
       rotation: r,
     };
   }

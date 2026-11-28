@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { sampleMotion } from "../../motion/internal/sampleMotion";
 import { actorContextWorldFrame } from "./actorContextWorldFrame";
 
 /*
@@ -24,18 +24,21 @@ export function resolveActorWorldFrame(
   seconds: number,
 ): IAutoMovieActorWorldFrame | null {
   if (motion === undefined) return null;
-  const root: IAutoMovieTransform | null = AutoMovieEngineMotionSampling.sampleRoot(motion, seconds);
+  const root: IAutoMovieTransform | null = sampleMotion.root(motion, seconds);
   if (root === null) return null;
   const staged: IAutoMovieActorWorldFrame = actorContextWorldFrame(context);
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     staged.rotation,
     root.rotation,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   return {
     position: AutoMovieEngineVector3.add(
       staged.position,

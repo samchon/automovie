@@ -1,5 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSeated, IAutoMoviePhysicalShape, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSeated,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -8,8 +26,8 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountOnFrame } from "./HumanMountOnFrame";
-import { prepareMountSeat } from "./prepareMountSeat";
 import { PrepareMountMaterialSeatData } from "./PrepareMountMaterialSeatData";
+import { prepareMountSeat } from "./prepareMountSeat";
 
 /*
  * Prepare the seat goal of an astride mount whose two actual stirrup treads
@@ -125,13 +143,15 @@ export namespace prepareMountMaterialSeat {
     if (body === undefined) return undefined;
     const frame: IAutoMovieRigidTransform =
       body.frame ?? HumanPropFrame.parent(body.seat.frame, body.named);
-    const site = (affordance: IAutoMovieAffordance): ISite => ({
-      affordance,
-      frame: HumanPropFrame.compose(frame, {
-        position: affordance.frame.translation,
-        rotation: affordance.frame.rotation,
-      }),
-    });
+    function site(affordance: IAutoMovieAffordance): ISite {
+      return {
+        affordance,
+        frame: HumanPropFrame.compose(frame, {
+          position: affordance.frame.translation,
+          rotation: affordance.frame.rotation,
+        }),
+      };
+    }
     return {
       subject: body.subject,
       frame,
@@ -186,8 +206,14 @@ function bind(
     (item: IAutoMovieAffordance): boolean =>
       item.id === name && item.kind === "seat" && item.astride === true,
   );
-  const leftTread: IAutoMovieAffordance | undefined = stirrup(affordances, left);
-  const rightTread: IAutoMovieAffordance | undefined = stirrup(affordances, right);
+  const leftTread: IAutoMovieAffordance | undefined = stirrup(
+    affordances,
+    left,
+  );
+  const rightTread: IAutoMovieAffordance | undefined = stirrup(
+    affordances,
+    right,
+  );
   if (
     surface?.width === undefined ||
     surface.depth === undefined ||
@@ -200,7 +226,10 @@ function bind(
     position: surface.frame.translation,
     rotation: surface.frame.rotation,
   };
-  const local: IAutoMovieRigidTransform = HumanPropFrame.relative(named, PrepareMountMaterialSeatData.MODEL);
+  const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
+    named,
+    PrepareMountMaterialSeatData.MODEL,
+  );
   const halfWidth: number = surface.width / 2;
   const depth: number = surface.depth;
   const deck: SeatBox | undefined = shapes.find(
@@ -223,10 +252,11 @@ function bind(
       undefined,
       new Set<AutoMovieHumanoidBone>([socket.bone]),
     );
-  const point: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-    socket,
-    bones.get(socket.bone)!,
-  );
+  const point: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+      socket,
+      bones.get(socket.bone)!,
+    );
   const basis: IAutoMovieRigidTransform = {
     position: point,
     rotation: world.rotation,
@@ -235,7 +265,9 @@ function bind(
     context.body,
     bones,
   ).flatMap(
-    (part: IAutoMovieMotionHumanColliders.IPlaced): prepareMountSeat.ISolid[] => {
+    (
+      part: IAutoMovieMotionHumanColliders.IPlaced,
+    ): prepareMountSeat.ISolid[] => {
       const pose: IAutoMovieRigidTransform = HumanPropFrame.relative(
         basis,
         part.pose,
@@ -283,7 +315,10 @@ function bind(
     shapes,
     goal: AutoMovieEngineVector3.add(
       target,
-      AutoMovieEngineVector3.subtract(seated.socket(context.body, posture), point),
+      AutoMovieEngineVector3.subtract(
+        seated.socket(context.body, posture),
+        point,
+      ),
     ),
   };
 }
@@ -324,7 +359,13 @@ function top(
     Number.EPSILON *
     Math.max(1, depth, halfWidth, AutoMovieEngineVector3.length(pose.position));
   if (
-    AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(pose.rotation, PrepareMountMaterialSeatData.UP), PrepareMountMaterialSeatData.UP) > roundoff
+    AutoMovieEngineVector3.distance(
+      AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        PrepareMountMaterialSeatData.UP,
+      ),
+      PrepareMountMaterialSeatData.UP,
+    ) > roundoff
   )
     return false;
   const half: IAutoMovieVector3 = shape.halfExtents;
@@ -332,7 +373,11 @@ function top(
     for (const z of [-half.z, half.z]) {
       const corner: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         pose.position,
-        AutoMovieEngineQuaternion.rotateVector(pose.rotation, { x, y: half.y, z }),
+        AutoMovieEngineQuaternion.rotateVector(pose.rotation, {
+          x,
+          y: half.y,
+          z,
+        }),
       );
       if (
         Math.abs(corner.y) > roundoff ||
@@ -355,7 +400,7 @@ type MountContext = Pick<
 /*
  * The finite bearing box whose top face matches the named seat.
  */
-type SeatBox = Extract<IAutoMoviePhysicalShape, { kind: "box" }>;
+type SeatBox = IAutoMoviePhysicalShape.IBox;
 
 /*
  * The site declarations before their common carrier frame places them.

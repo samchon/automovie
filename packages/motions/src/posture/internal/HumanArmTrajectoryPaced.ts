@@ -25,10 +25,12 @@ export function HumanArmTrajectoryPaced(
   refused: Stretch.ISolved,
   told: HumanArmTrajectory.IMirrorTold,
 ): AutoMovieMotionHumanRefusal | undefined {
-  const free: (c: M.IContext) => M.IContext = (c: M.IContext): M.IContext => ({
-    ...c,
-    speed: (): number => Infinity,
-  });
+  function free(c: M.IContext): M.IContext {
+    return {
+      ...c,
+      speed: (): number => Infinity,
+    };
+  }
   const loose: Stretch.ISolved = Stretch.optimise(
     {
       ...grid,

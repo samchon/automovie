@@ -32,17 +32,12 @@ export function HumanTravelLeafHolds(
     prepared;
   const handBone: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-  const holds: (
+  function holds(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
     resolution: ReturnType<typeof prepareHumanPoseResolution>,
     projection: ReturnType<typeof prepareHumanPostureProjection>,
-  ) => boolean = (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    projection: ReturnType<typeof prepareHumanPostureProjection>,
-  ): boolean => {
+  ): boolean {
     const goal: IAutoMovieHumanLimbGoal = HumanMountRider.hold(
       body,
       side,
@@ -68,10 +63,11 @@ export function HumanTravelLeafHolds(
       handBone,
     ).get(`${side}Hand`)!.worldPosition;
     return (
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, goal.point)) <=
-      HumanTravelLeaf.HOLD
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(wrist, goal.point),
+      ) <= HumanTravelLeaf.HOLD
     );
-  };
+  }
   return holds;
 }
 

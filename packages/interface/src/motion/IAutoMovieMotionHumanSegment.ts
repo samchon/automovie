@@ -4,21 +4,21 @@ import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
-import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
-import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
-import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
-import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
+import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
-import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
+import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 
 /**
  * One scheduled and planned human action with its law, context, film placement
@@ -60,16 +60,7 @@ export interface IAutoMovieMotionHumanSegment {
   end: number;
 
   /** The transition that entered it, when it follows another action. */
-  transition?: {
-    /** Transition kind. */
-    kind: IAutoMovieMotionHumanInterruptRow["kind"];
-    /** Offset decay time, seconds. */
-    blend: number;
-    /** The action it follows. */
-    source: IAutoMovieMotionHumanSegment;
-    /** Film second of the cut. */
-    cut: number;
-  };
+  transition?: IAutoMovieMotionHumanSegment.ITransition;
 
   /**
    * What the performance solved for the action once every action was placed,
@@ -312,5 +303,17 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** The arm's solution there. */
     reference: IAutoMovieHumanLimbReference;
+  }
+
+  /** The `transition` of `IAutoMovieMotionHumanSegment`. */
+  export interface ITransition {
+    /** Transition kind. */
+    kind: IAutoMovieMotionHumanInterruptRow["kind"];
+    /** Offset decay time, seconds. */
+    blend: number;
+    /** The action it follows. */
+    source: IAutoMovieMotionHumanSegment;
+    /** Film second of the cut. */
+    cut: number;
   }
 }

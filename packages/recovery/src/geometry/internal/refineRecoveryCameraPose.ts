@@ -1,15 +1,18 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryCameraPoseRefinementOperation,
-  IAutoMovieRecoveryEpipolarErrorsMeasurementOperation,
-  IAutoMovieRecoveryPoseModelCreationOperation,
-  IAutoMovieRecoveryPoseResidualsLinearizeOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPoseRefinement,
+  IAutoMovieRecoveryEpipolarErrorsMeasurement,
+  IAutoMovieRecoveryPoseModelCreation,
+  IAutoMovieRecoveryPoseResidualsLinearize,
+  IAutoMovieSingularDecomposition,
+  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import { createRecoveryPoseModel } from "../../observation/internal/createRecoveryPoseModel";
 import { linearizeRecoveryPoseResiduals } from "../../observation/internal/linearizeRecoveryPoseResiduals";
-import { measureRecoveryEpipolarErrors } from "./measureRecoveryEpipolarErrors";
 import { stepRecoveryRelativePose } from "../../observation/internal/stepRecoveryRelativePose";
+import { measureRecoveryEpipolarErrors } from "./measureRecoveryEpipolarErrors";
 
 /*
  * Bounded local calibrated-pose least squares on a fixed correspondence subset.
@@ -20,28 +23,26 @@ import { stepRecoveryRelativePose } from "../../observation/internal/stepRecover
  * Termination is local only.
  */
 export function refineRecoveryCameraPose(
-  initial: Parameters<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>[0],
-  firstPoints: Parameters<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>[1],
-  secondPoints: Parameters<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>[2],
-  first: Parameters<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>[3],
-  second: Parameters<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>[4],
-  policy: Parameters<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>[5],
-): ReturnType<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation> {
+  initial: IAutoMovieRecoveryCameraPoseRefinement.IInitial,
+  firstPoints: readonly (readonly [number, number])[],
+  secondPoints: readonly (readonly [number, number])[],
+  first: IAutoMovieRecoveryCameraChartCreation.IResult,
+  second: IAutoMovieRecoveryCameraChartCreation.IResult,
+  policy: IAutoMovieRecoveryCameraPoseRefinement.IPolicy,
+): IAutoMovieRecoveryCameraPoseRefinement.IResult {
   if (
     firstPoints.length !== secondPoints.length ||
     firstPoints.length < 8 ||
-    !(policy.lossScalePx > 0)
+    policy.lossScalePx <= 0
   )
     throw new Error(
       "camera-refinement: fixed paired subset and positive loss scale required",
     );
-  let pose: { rotation: number[]; translation: [number, number, number] } = {
+  let pose: IRefineRecoveryCameraPose = {
     rotation: initial.rotation.slice(),
     translation: [...initial.translation],
   };
-  const costOf: (residuals: readonly number[]) => number = (
-    residuals: readonly number[],
-  ): number => {
+  function costOf(residuals: readonly number[]): number {
     let sum: number = 0;
     for (const residual of residuals) {
       const absolute: number = Math.abs(residual);
@@ -51,10 +52,10 @@ export function refineRecoveryCameraPose(
         (absolute / (Math.hypot(1, residual / policy.lossScalePx) + 1));
     }
     return sum;
-  };
-  let model: ReturnType<IAutoMovieRecoveryPoseModelCreationOperation.Operation> =
+  }
+  let model: IAutoMovieRecoveryPoseModelCreation.IResult =
     createRecoveryPoseModel(pose, first, second);
-  let linear: ReturnType<IAutoMovieRecoveryPoseResidualsLinearizeOperation.Operation> =
+  let linear: IAutoMovieRecoveryPoseResidualsLinearize.IResult =
     linearizeRecoveryPoseResiduals(model, firstPoints, secondPoints);
   let cost: number = costOf(linear.residuals);
   const initialCost: number = cost;
@@ -62,15 +63,10 @@ export function refineRecoveryCameraPose(
   let iterations: number = 0,
     acceptedSteps: number = 0,
     minimumLocalDesignRatio: number = Infinity;
-  let termination: ReturnType<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>["termination"] =
+  let termination: IAutoMovieRecoveryCameraPoseRefinement.IResult["termination"] =
     "iteration-budget";
-  let prepared: {
-    rows: number[][];
-    right: number[];
-    scales: number[];
-    gradient: number;
-  } | null = null;
-  const options: Parameters<typeof AutoMovieEngineMath.decomposeSingularMatrix>[1] = {
+  let prepared: IRefineRecoveryCameraPosePrepared | null = null;
+  const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: Math.max(25, 5 * (firstPoints.length + 5)),
     maxSweeps: policy.maxSweeps,
     orthogonalityTolerance: 1e-12,
@@ -92,7 +88,7 @@ export function refineRecoveryCameraPose(
         for (let column: number = 0; column < 5; column++)
           scales[column] = Math.hypot(scales[column]!, row[column]!);
       }
-      if (scales.some((scale: number): boolean => !(scale > 0)))
+      if (scales.some((scale: number): boolean => scale <= 0))
         throw new Error(
           "camera-refinement: unresolved local parameter direction",
         );
@@ -101,7 +97,7 @@ export function refineRecoveryCameraPose(
           (value: number, column: number): number => value / scales[column]!,
         ),
       );
-      const rank: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+      const rank: IAutoMovieSingularDecomposition =
         AutoMovieEngineMath.decomposeSingularMatrix(rows, options);
       const ratio: number = rank.singularValues[4]! / rank.singularValues[0]!;
       if (rank.singularValues[0] === 0 || ratio < policy.minimumDesignRatio)
@@ -128,7 +124,7 @@ export function refineRecoveryCameraPose(
           row === column ? rootDamping : 0,
         ),
       );
-    const factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+    const factors: IAutoMovieSingularDecomposition =
       AutoMovieEngineMath.decomposeSingularMatrix(augmented, options);
     const scaledStep: number[] = new Array<number>(5).fill(0);
     for (let component: number = 0; component < 5; component++) {
@@ -150,9 +146,9 @@ export function refineRecoveryCameraPose(
       model.tangent,
       step,
     );
-    const candidateModel: ReturnType<IAutoMovieRecoveryPoseModelCreationOperation.Operation> =
+    const candidateModel: IAutoMovieRecoveryPoseModelCreation.IResult =
       createRecoveryPoseModel(candidate, first, second);
-    const errors: ReturnType<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation> =
+    const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
       measureRecoveryEpipolarErrors(
         candidateModel.matrix,
         firstPoints,
@@ -174,7 +170,7 @@ export function refineRecoveryCameraPose(
       cost = nextCost;
       acceptedSteps++;
       damping /= 3;
-      if (!(damping > 0))
+      if (damping <= 0)
         throw new Error(
           "camera-refinement: damping is no longer representable",
         );
@@ -205,4 +201,16 @@ export function refineRecoveryCameraPose(
     finalCost: cost,
     minimumLocalDesignRatio,
   };
+}
+
+interface IRefineRecoveryCameraPose {
+  rotation: number[];
+  translation: [number, number, number];
+}
+
+interface IRefineRecoveryCameraPosePrepared {
+  rows: number[][];
+  right: number[];
+  scales: number[];
+  gradient: number;
 }

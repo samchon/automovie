@@ -43,10 +43,7 @@ export function climbStairsToes(
 
   const read: ReturnType<typeof prepareHumanPoseResolution> =
     prepareHumanPoseResolution();
-  const flexion: (side: AutoMovieHumanSide, s: number) => number = (
-    side: AutoMovieHumanSide,
-    s: number,
-  ): number => {
+  function flexion(side: AutoMovieHumanSide, s: number): number {
     const at: climbStairsToes.IFrame = frameAt(standing, s, read);
     const load: number = rightLoad(s);
     return rock(
@@ -55,11 +52,9 @@ export function climbStairsToes(
       at.hips[side],
       walkLeg.dorsal(side === "right" ? load : 1 - load),
     ).flexion;
-  };
-  const course: (side: AutoMovieHumanSide) => (s: number) => number[] = (
-    side: AutoMovieHumanSide,
-  ): ((s: number) => number[]) =>
-    prepareHumanSampledCourse({
+  }
+  function course(side: AutoMovieHumanSide): (s: number) => number[] {
+    return prepareHumanSampledCourse({
       from: 0,
       to: duration,
       breaks: steps.flatMap(
@@ -72,6 +67,7 @@ export function climbStairsToes(
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
       step: AutoMovieMotionHumanArmCourse.STEP,
     });
+  }
   return { left: course("left"), right: course("right") };
 }
 
@@ -91,10 +87,7 @@ export namespace climbStairsToes {
     /*
      * Each foot as its stance or swing has it.
      */
-    feet: Record<
-      AutoMovieHumanSide,
-      { placement: IAutoMovieMotionHumanFoot.IPlacement; planted: boolean }
-    >;
+    feet: Record<AutoMovieHumanSide, IFrameFeetEntry>;
 
     /*
      * The root as high as both legs reach.
@@ -124,7 +117,7 @@ export namespace climbStairsToes {
     /*
      * The steps in order, by the foot that takes each.
      */
-    steps: readonly { side: AutoMovieHumanSide }[];
+    steps: readonly IScopeStep[];
 
     /*
      * The pelvis and feet at a second on a posture.
@@ -172,10 +165,21 @@ export namespace climbStairsToes {
     return HumanFoot.pivot(
       body,
       side,
-      "mtp",
+      { type: "socket", socket: "mtp" },
       HumanFoot.point(body, side, "mtp", scheduled),
       turned.heading,
       turned.pitch - flexion,
     );
+  }
+
+  /** The `feet` of `IFrame`. */
+  export interface IFrameFeetEntry {
+    placement: IAutoMovieMotionHumanFoot.IPlacement;
+    planted: boolean;
+  }
+
+  /** One element of `steps` of `IScope`. */
+  export interface IScopeStep {
+    side: AutoMovieHumanSide;
   }
 }

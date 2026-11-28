@@ -22,7 +22,7 @@ import { OX_BODY_MEASURES } from "./constants/OX_BODY_MEASURES";
  * means.
  * Returns: Fresh coarse control data, without segment mass shares or foot
  * material.
- * For a nonpositive or nonfinite instance height.
+ * For a nonpositive instance height.
  */
 export function buildOxBody(
   withersHeight: number = OX_BODY_MEASURES.withers,

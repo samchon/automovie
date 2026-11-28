@@ -1,7 +1,11 @@
-import { type IAutoMovieRenderFormationCycle, AutoMovieRenderMaterial, AutoMovieRenderFormationCycle } from "@automovie/render";
+import {
+  AutoMovieRenderFormationCycle,
+  type IAutoMovieRenderFormationCycle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { readMaterialShaderPatches } from "../../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
 import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
 import { createFormationCycleLiteral } from "../../internal/createFormationCycleLiteral";
 
@@ -24,16 +28,19 @@ import { createFormationCycleLiteral } from "../../internal/createFormationCycle
 export function test_render_scene_apply_formation_cycle_material(): void {
   const cycle: IAutoMovieRenderFormationCycle = createFormationCycleLiteral();
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
-  const declarations: () => number = (): number =>
-    compileMaterialShaderSource(
-      material,
-      THREE.ShaderLib.basic,
-    ).vertexShader.split("uniform float automovieCycleTurn;").length - 1;
+  function declarations(): number {
+    return (
+      compileMaterialShaderSource(
+        material,
+        THREE.ShaderLib.basic,
+      ).vertexShader.split("uniform float automovieCycleTurn;").length - 1
+    );
+  }
   AutoMovieRenderFormationCycle.applyFormationCycleMaterial(material, cycle);
   TestValidator.equals(
     "applied once",
     [
-      AutoMovieRenderMaterial.readShaderPatches(material).length,
+      readMaterialShaderPatches(material).length,
       material.customProgramCacheKey(),
       declarations(),
       compileMaterialShaderSource(material, THREE.ShaderLib.basic).uniforms
@@ -45,7 +52,7 @@ export function test_render_scene_apply_formation_cycle_material(): void {
   TestValidator.equals(
     "applied twice, injected once",
     [
-      AutoMovieRenderMaterial.readShaderPatches(material).length,
+      readMaterialShaderPatches(material).length,
       material.customProgramCacheKey(),
       declarations(),
     ],

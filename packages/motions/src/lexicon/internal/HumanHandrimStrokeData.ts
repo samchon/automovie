@@ -1,9 +1,11 @@
-import type { IAutoMovieRigidTransform, IAutoMovieQuaternion } from "@automovie/interface";
-
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { HumanMountRider } from "./HumanMountRider";
 
@@ -11,11 +13,11 @@ export namespace HumanHandrimStrokeData {
   /*
    * Carry a sampled grip from one chair placement into another.
    */
-  export const carry = (
+  export function carry(
     grip: Grip,
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
-  ): Grip => {
+  ): Grip {
     const swing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       to.rotation,
       AutoMovieEngineQuaternion.inverse(from.rotation),
@@ -32,7 +34,7 @@ export namespace HumanHandrimStrokeData {
       normal: AutoMovieEngineQuaternion.rotateVector(swing, grip.normal),
       axis: AutoMovieEngineQuaternion.rotateVector(swing, grip.axis!),
     };
-  };
+  }
 
   /*
    * The point and directions a rider uses to take the rim.

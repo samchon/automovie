@@ -44,7 +44,13 @@ export interface IAutoMovieConstructionProfile {
    * distinguish the original dependency set. Author a new identity when the
    * corresponding dependency changes.
    */
-  revisions: {
+  revisions: IAutoMovieConstructionProfile.IRevisions;
+}
+
+/** Named shapes of `IAutoMovieConstructionProfile`. */
+export namespace IAutoMovieConstructionProfile {
+  /** The `revisions` of `IAutoMovieConstructionProfile`. */
+  export interface IRevisions {
     /** Identity of the original source-function revision. */
     source: string;
 
@@ -53,5 +59,5 @@ export interface IAutoMovieConstructionProfile {
 
     /** Identity of the retained piece/loop/branch topology. */
     topology: string;
-  };
+  }
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type {
   IAutoMovieChannelLimit,
   IAutoMovieClip,
@@ -39,10 +42,9 @@ const CAP: IAutoMovieChannelLimit = {
 };
 
 /** The world place of a node of a result. */
-const at: (result: IAutoMovieResolveOutput, id: string) => IAutoMovieVector3 = (
-  result: IAutoMovieResolveOutput,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(result.world.get(id)!);
+function at(result: IAutoMovieResolveOutput, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(result.world.get(id)!);
+}
 
 /**
  * `resolveFrame` resolves one frame of a scene: it samples the clip, applies

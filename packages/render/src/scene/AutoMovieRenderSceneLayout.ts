@@ -1,38 +1,27 @@
 import type {
   IAutoMovieConstructionPolyline,
-  IAutoMovieGeometry,
-  IAutoMovieLight,
   IAutoMovieModel,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieScene,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { type IAutoMovieRenderApplySectionPlanesProps } from "./IAutoMovieRenderApplySectionPlanesProps";
+import { type IAutoMovieRenderBuildMaterialLibraryProps } from "./IAutoMovieRenderBuildMaterialLibraryProps";
+import { type IAutoMovieRenderBuildPropArticulationProps } from "./IAutoMovieRenderBuildPropArticulationProps";
 import { type IAutoMovieRenderBuiltPropArticulation } from "./IAutoMovieRenderBuiltPropArticulation";
 import { type IAutoMovieRenderMaterialLibrary } from "./IAutoMovieRenderMaterialLibrary";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPixelPoint } from "./IAutoMovieRenderPixelPoint";
 import { type IAutoMovieRenderPlantingObject } from "./IAutoMovieRenderPlantingObject";
 import type { IAutoMovieRenderSceneObject } from "./IAutoMovieRenderSceneObject";
-import { type IAutoMovieRenderSceneSoftProps } from "./IAutoMovieRenderSceneSoftProps";
-import { type IAutoMovieRenderSoftBodyObject } from "./IAutoMovieRenderSoftBodyObject";
 import type { IAutoMovieRenderTextureResolver } from "./IAutoMovieRenderTextureResolver";
-import { type IAutoMovieRenderBuildMaterialLibraryProps } from "./IAutoMovieRenderBuildMaterialLibraryProps";
-import { type IAutoMovieRenderBuildPropArticulationProps } from "./IAutoMovieRenderBuildPropArticulationProps";
 import { type IBuildPlantingObjectProps } from "./internal/IBuildPlantingObjectProps";
-import { type IBuildSoftBodyObjectProps } from "./internal/IBuildSoftBodyObjectProps";
-import { applySectionPlanes as applySectionPlanesImplementation } from "./internal/applySectionPlanes";
 import { buildConstruction as buildConstructionImplementation } from "./internal/buildConstruction";
 import { buildMaterialLibrary as buildMaterialLibraryImplementation } from "./internal/buildMaterialLibrary";
-import { buildGeometry as buildGeometryImplementation } from "./internal/buildGeometry";
-import { buildLight as buildLightImplementation } from "./internal/buildLight";
 import { buildModel as buildModelImplementation } from "./internal/buildModel";
 import { buildPlantingObject as buildPlantingObjectImplementation } from "./internal/buildPlantingObject";
 import { buildPropArticulation as buildPropArticulationImplementation } from "./internal/buildPropArticulation";
 import { buildScene as buildSceneImplementation } from "./internal/buildScene";
-import { buildSceneSoftProps as buildSceneSoftPropsImplementation } from "./internal/buildSceneSoftProps";
-import { buildSoftBodyObject as buildSoftBodyObjectImplementation } from "./internal/buildSoftBodyObject";
 import { captureMetricFrame as captureMetricFrameImplementation } from "./internal/captureMetricFrame";
 import { createClosedSphereGeometry as createClosedSphereGeometryImplementation } from "./internal/createClosedSphereGeometry";
 import { createMetricOrthographicCamera as createMetricOrthographicCameraImplementation } from "./internal/createMetricOrthographicCamera";
@@ -108,16 +97,6 @@ export namespace AutoMovieRenderSceneLayout {
   }
 
   /**
-   * Own a scene's soft props without retaining film samples. Each update
-   * supplies the already evaluated world-space surfaces for one instant.
-   */
-  export function buildSceneSoftProps(
-    scene: THREE.Scene,
-  ): IAutoMovieRenderSceneSoftProps {
-    return buildSceneSoftPropsImplementation(scene);
-  }
-
-  /**
    * Build the exact model material identities requested by simulated surfaces.
    *
    * Model parts cite materials inside one model, but water, soft furnishing,
@@ -141,48 +120,6 @@ export namespace AutoMovieRenderSceneLayout {
     props: IAutoMovieRenderBuildMaterialLibraryProps,
   ): Promise<IAutoMovieRenderMaterialLibrary> {
     return buildMaterialLibraryImplementation(props);
-  }
-
-  /**
-   * Build a `three.js` geometry from a automovie geometry node: tessellating a
-   * parametric primitive or bicubic atlas through its engine owner, or
-   * uploading raw mesh arrays. Finite partial atlas output remains drawable
-   * with its processing diagnostics. Morph targets become relative
-   * `morphAttributes` named after their targets, which a mesh constructed on
-   * the geometry lists in `morphTargetDictionary`. Its buffer object is owned
-   * before tessellation or attribute initialization; an initialization refusal
-   * independently reports disposal and its original cause rather than leaving
-   * an unreturned allocation with no owner.
-   */
-  export function buildGeometry(
-    geometry: IAutoMovieGeometry,
-  ): THREE.BufferGeometry {
-    return buildGeometryImplementation(geometry);
-  }
-
-  /**
-   * Build the `three.js` light one staged light plays on, aimed the way the
-   * artifact says. The kind decides the class; every value INCLUDING the
-   * placement is written by {@link applyLightState}, the same call a shot's
-   * `lightMotions` uses each frame, so placing a light and animating it cannot
-   * map `range`, `coneAngle` or the transform two different ways; the two aimed
-   * kinds then get their target ({@link aimLight}), which is the half of a
-   * light's placement `three.js` does not read off a quaternion.
-   *
-   * The placement is deliberately NOT applied a second time here. It used to
-   * be, back when `applyLightState` wrote everything except the transform; now
-   * that one writer owns the whole light, repeating the call would be a second
-   * statement of the same fact, and the kind of duplicate that survives right
-   * up until the two copies disagree.
-   *
-   * Exported because a host that assembles its own scene graph (a production's
-   * film page) must light it from `scene.lights` rather than from a hardcoded
-   * source of its own: a page that lights itself proves nothing about the
-   * film's lighting, which is how the aim defect in #1356 survived every
-   * capture.
-   */
-  export function buildLight(light: IAutoMovieLight): THREE.Light {
-    return buildLightImplementation(light);
   }
 
   /**
@@ -270,60 +207,6 @@ export namespace AutoMovieRenderSceneLayout {
     return buildPropArticulationImplementation(props);
   }
 
-  /**
-   * Project one canonical Engine cloth surface into an owned Three mesh.
-   * Positions, normals and UVs become Float32 attributes; installed SDK
-   * setIndex chooses index representation. Engine drawn-panel bounds define the
-   * sphere and null bounds hide a cord, while required userData.status
-   * preserves solved/rest/derived/not-run/unsupported meaning. Default material
-   * and DoubleSide values are unchanged and supplied material is borrowed.
-   * Compatible buffers update in place; changed dimensions/index width transfer
-   * geometry ownership and retire the prior geometry once. Failed retirement
-   * blocks further updates and keeps its cause/owner for independent final
-   * close. Current maintained consumers are the existing viewer units; no
-   * production rendering route or native appearance is certified here.
-   */
-  export function buildSoftBodyObject(
-    props: IBuildSoftBodyObjectProps,
-  ): IAutoMovieRenderSoftBodyObject {
-    return buildSoftBodyObjectImplementation(props);
-  }
-
-  /**
-   * Put an inspection-owned section on an already-built scene and return the
-   * same world-space planes assigned to its materials.
-   *
-   * Geometry and hierarchy remain unchanged while existing material clipping
-   * fields and the renderer switch are overwritten. Every encountered material
-   * slot receives the same plane array; prior arbitrary clipping policy is not
-   * saved for restoration.
-   *
-   * {@link IAutoMovieSectionPlane.normal} points toward the removed half-space.
-   * Negating and normalizing it through the same coplanar point expresses
-   * Three's retained positive-side convention. Ideal zero signed distance
-   * remains on the boundary; actual fragments depend on shader arithmetic and
-   * the material's alpha-to-coverage policy, so CPU plane agreement does not
-   * certify rendered boundary pixels.
-   *
-   * `clipIntersection` is written false so any clipping plane can remove a
-   * fragment, matching the Engine's intersection of retained half-spaces rather
-   * than preserving an incoming union policy.
-   *
-   * An empty list assigns null material planes and disables local clipping.
-   * This clears the applied policy rather than restoring an earlier arbitrary
-   * one, and no before-and-after pixel equality is established here.
-   *
-   * This operation sets needsUpdate only when a material's plane count changes;
-   * moving plane values still rebuilds the planes and traverses the subtree.
-   * Three owns program selection and compilation, including intersection-count
-   * changes, so one version update does not measure a compile count or a
-   * cost-free render.
-   */
-  export function applySectionPlanes(
-    props: IAutoMovieRenderApplySectionPlanesProps,
-  ): THREE.Plane[] {
-    return applySectionPlanesImplementation(props);
-  }
   /** Arguments for building caller-authored construction polylines. */
   export interface IBuildConstructionProps {
     /**
@@ -332,7 +215,7 @@ export namespace AutoMovieRenderSceneLayout {
      */
     lines: readonly IAutoMovieConstructionPolyline[];
     /** Drawing color and total point budget for the generated lines. */
-    options: { color: number; maxPoints: number };
+    options: AutoMovieRenderSceneLayout.IConstructionDisplayOptions;
   }
 
   /**
@@ -343,10 +226,9 @@ export namespace AutoMovieRenderSceneLayout {
    * every owned resource; it does not certify physical GPU-driver retirement.
    * The caller owns mounting.
    */
-  export function buildConstruction(props: IBuildConstructionProps): {
-    object: THREE.Group;
-    dispose: () => Promise<void>;
-  } {
+  export function buildConstruction(
+    props: IBuildConstructionProps,
+  ): AutoMovieRenderSceneLayout.IConstructionDisplay {
     return buildConstructionImplementation(props.lines, props.options);
   }
 
@@ -355,7 +237,9 @@ export namespace AutoMovieRenderSceneLayout {
     /** Authored scene graph: nodes, cameras, lights, space, and environment. */
     scene: IAutoMovieScene;
     /** Resolve each node's model identifier to an already built object. */
-    getModelObject: (modelId: string) => IAutoMovieRenderModelObject | undefined;
+    getModelObject: (
+      modelId: string,
+    ) => IAutoMovieRenderModelObject | undefined;
     /** Optional image environment assigned to the built scene. */
     environmentTexture?: THREE.Texture;
     /** Optional initial soft-prop frame, including an empty opt-in frame. */
@@ -365,11 +249,11 @@ export namespace AutoMovieRenderSceneLayout {
    * Build a `three.js` scene from an {@link IAutoMovieScene}.
    *
    * `getModelObject` resolves a node's `model` id to a built
-   * {@link IAutoMovieRenderModelObject}. If the same model id appears in multiple
-   * nodes it should return a distinct object each call (a `three.js` object can
-   * live in one place only). Each node is wrapped in a group placed at its
-   * world transform, so node placement and a pose's own root transform compose
-   * cleanly.
+   * {@link IAutoMovieRenderModelObject}. If the same model id appears in
+   * multiple nodes it should return a distinct object each call (a `three.js`
+   * object can live in one place only). Each node is wrapped in a group placed
+   * at its world transform, so node placement and a pose's own root transform
+   * compose cleanly.
    *
    * Cameras and the four light kinds (point, area, directional and spot) map
    * onto their `three.js` equivalents.
@@ -383,13 +267,14 @@ export namespace AutoMovieRenderSceneLayout {
    * second one exactly as it always broke the first.
    *
    * A scene carrying a `space` also gets its structural ground (#1173): the
-   * standable surfaces become real meshes under one `AutoMovieRenderSpaceGroupName` group
-   * (see {@link AutoMovieRenderSceneSpace.buildObject}), so guide passes
-   * describe a world instead of actors floating in a void. Their ordinary
-   * material writes no beauty colour or depth, because a semantic support
-   * declaration is not evidence that physical floor geometry exists. The group
-   * follows the nodes and lights so the whole ground reads as one mask colour
-   * rather than one per surface.
+   * standable surfaces become real meshes under one
+   * `AutoMovieRenderSpaceGroupName` group (see
+   * {@link AutoMovieRenderSceneSpace.buildObject}), so guide passes describe a
+   * world instead of actors floating in a void. Their ordinary material writes
+   * no beauty colour or depth, because a semantic support declaration is not
+   * evidence that physical floor geometry exists. The group follows the nodes
+   * and lights so the whole ground reads as one mask colour rather than one per
+   * surface.
    *
    * An optional frame of soft props follows the designed scene objects. Its
    * returned handle updates plain surfaces at later times and releases the
@@ -400,7 +285,9 @@ export namespace AutoMovieRenderSceneLayout {
    * lowering receipts and structured safe-retry policy remain with their
    * corresponding owners.
    */
-  export function buildScene(props: IBuildSceneProps): IAutoMovieRenderSceneObject {
+  export function buildScene(
+    props: IBuildSceneProps,
+  ): IAutoMovieRenderSceneObject {
     return buildSceneImplementation(
       props.scene,
       props.getModelObject,
@@ -431,10 +318,10 @@ export namespace AutoMovieRenderSceneLayout {
    * Create a complete sphere with one exact positional sample at its periodic
    * seam. The two UV columns keep separate indices and coordinates, while the
    * last column reuses the first column's position and normal. This preserves
-   * exact closure after a shared rigid world transform. Nonfinite Float32
-   * output, zero normals or collapsed indexed triangles refuse; the admissible
-   * radius depends on the requested tessellation. The returned geometry is
-   * caller-owned and should be disposed when its consumers retire.
+   * exact closure after a shared rigid world transform. A nonpositive radius or
+   * a collapsed indexed triangle refuses; the admissible radius depends on the
+   * requested tessellation. The returned geometry is caller-owned and should be
+   * disposed when its consumers retire.
    */
   export function createClosedSphereGeometry(
     props: ICreateClosedSphereGeometryProps = {},
@@ -462,12 +349,12 @@ export namespace AutoMovieRenderSceneLayout {
    * the dual quaternion vertex patch, and its mesh casts shadows through its
    * own patched depth and distance materials, so the shadow deforms like the
    * surface; the mesh is flagged so guide passes patch the materials they swap
-   * in. Every skinned part is an {@link AutoMovieRenderSkinnedMesh} of its skin's
-   * method, so bounds, culling, raycasts and vertex queries read the blend the
-   * shader draws. Parts with the same ordered joint slots share one skeleton
-   * and bone texture within this model; each mesh retains its own bind matrix
-   * and blend method. Separate model builds own independent skeletons and pose
-   * state.
+   * in. Every skinned part is an {@link AutoMovieRenderSkinnedMesh} of its
+   * skin's method, so bounds, culling, raycasts and vertex queries read the
+   * blend the shader draws. Parts with the same ordered joint slots share one
+   * skeleton and bone texture within this model; each mesh retains its own bind
+   * matrix and blend method. Separate model builds own independent skeletons
+   * and pose state.
    *
    * A mesh's morph targets reach `morphTargetDictionary` by name, so
    * {@link applyExpression} drives them, and its driven targets are recorded on
@@ -479,10 +366,10 @@ export namespace AutoMovieRenderSceneLayout {
    *
    * `resolveTexture` is how a declared PBR finish gets its pixels, and it is
    * the host's to supply because this package performs no I/O: the caller
-   * decodes the model's bindings first (an `AutoMovieRenderTextureCache` primes them
-   * in one pass) and hands over an {@link IAutoMovieRenderTextureResolver} that
-   * answers synchronously. Omitting it builds every material with its scalar
-   * coefficients and no maps, which is exactly what a model declaring no
+   * decodes the model's bindings first (an `AutoMovieRenderTextureCache` primes
+   * them in one pass) and hands over an {@link IAutoMovieRenderTextureResolver}
+   * that answers synchronously. Omitting it builds every material with its
+   * scalar coefficients and no maps, which is exactly what a model declaring no
    * texture renders and what every pre-texture production still renders. The
    * resolver must answer with a texture object PER BINDING, because
    * {@link AutoMovieRenderMaterial.build} writes that binding's color space, UV
@@ -510,5 +397,15 @@ export namespace AutoMovieRenderSceneLayout {
     resolveTexture?: IAutoMovieRenderTextureResolver,
   ): IAutoMovieRenderModelObject {
     return buildModelImplementation(model, resolveTexture);
+  }
+
+  export interface IConstructionDisplayOptions {
+    color: number;
+    maxPoints: number;
+  }
+
+  export interface IConstructionDisplay {
+    object: THREE.Group;
+    dispose: () => Promise<void>;
   }
 }

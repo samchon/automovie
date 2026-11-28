@@ -11,31 +11,45 @@ import type {
 } from "@automovie/interface";
 
 /**
- * The loop of a part on a host by the `surface` rule is both skins cut by the dividing surface: the part's at every phase of its chart,
- * the host's at every column of the loop, whatever the two walls do past that surface.
+ * The loop of a part on a host by the `surface` rule is both skins cut by the
+ * dividing surface: the part's at every phase of its chart, the host's at every
+ * column of the loop, whatever the two walls do past that surface.
  *
- * The made pair, millimetres: a host cylinder of radius 100 about the y axis from 0 to 400, and a part cylinder of radius 20 about the
- * line from (0, 200, 0) along +z to (0, 200, 300). The part's wall runs through the host's from its first station on, so the two walls
- * cross on a saddle curve near station 98 to 100. The dividing surface is declared elsewhere, a bowl about the part's course,
- * `z = 80 + r^2 / 40` with `r` the distance from that course and the part's side above it, and the loop must stand on it on both skins.
+ * The made pair, millimetres: a host cylinder of radius 100 about the y axis
+ * from 0 to 400, and a part cylinder of radius 20 about the line from (0, 200,
+ * 0) along +z to (0, 200, 300). The part's wall runs through the host's from
+ * its first station on, so the two walls cross on a saddle curve near station
+ * 98 to 100. The dividing surface is declared elsewhere, a bowl about the
+ * part's course, `z = 80 + r^2 / 40` with `r` the distance from that course and
+ * the part's side above it, and the loop must stand on it on both skins.
  *
  * Scenarios:
- * 1. That bowl. The part's skin (`r = 20`) meets it at `z = 90`: every one of the loop's stations on the part's course is 90 within
- *    1e-9, 8 to 10 mm inside the walls' own crossing. On the host's chart the loop's centre is station 200 mm and phase of magnitude
- *    pi / 2, and its half extents are those of the part's ring addressed there, 20 mm and `atan(20 / 90)` rad, within 1e-6. Its shares
- *    are the host's own skin cut by the bowl: along the course, `100 - 80 = d^2 / 40` gives `d = sqrt(800)` and the share `sqrt(2)`;
- *    round the host at station 200, `100 s - 80 = 250 (1 - s^2)` with `s` the sine of the phase gives `s = (sqrt(340000) - 100) / 500`
- *    and the share `acos(s) / atan(20 / 90)`; both within 1e-9. The largest distance between the part's point and the host's skin at
- *    its address is `100 - 90 = 10` within 1e-6.
- * 2. The bowl slanted, `z + (y - 200) / 2 = 80 + r^2 / 40`: at every phase the part's own point at the loop's station lies on it within
- *    1e-9, and the stations span 80 to 100.
- * 3. A bowl no station line reaches, `z = 400 + r^2 / 40`, is refused, naming that a line passes the surface 0 times.
+ *
+ * 1. That bowl. The part's skin (`r = 20`) meets it at `z = 90`: every one of the
+ *    loop's stations on the part's course is 90 within 1e-9, 8 to 10 mm inside
+ *    the walls' own crossing. On the host's chart the loop's centre is station
+ *    200 mm and phase of magnitude pi / 2, and its half extents are those of
+ *    the part's ring addressed there, 20 mm and `atan(20 / 90)` rad, within
+ *    1e-6. Its shares are the host's own skin cut by the bowl: along the
+ *    course, `100 - 80 = d^2 / 40` gives `d = sqrt(800)` and the share
+ *    `sqrt(2)`; round the host at station 200, `100 s - 80 = 250 (1 - s^2)`
+ *    with `s` the sine of the phase gives `s = (sqrt(340000) - 100) / 500` and
+ *    the share `acos(s) / atan(20 / 90)`; both within 1e-9. The largest
+ *    distance between the part's point and the host's skin at its address is
+ *    `100 - 90 = 10` within 1e-6.
+ * 2. The bowl slanted, `z + (y - 200) / 2 = 80 + r^2 / 40`: at every phase the
+ *    part's own point at the loop's station lies on it within 1e-9, and the
+ *    stations span 80 to 100.
+ * 3. A bowl no station line reaches, `z = 400 + r^2 / 40`, is refused, naming that
+ *    a line passes the surface 0 times.
  *
  * Every miss is collected, and the test throws once with all of them.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieHumanF1Armscye.create` with the `surface` rule on two made sources and reads its stations, loop and gap. It catches a loop read off the two walls' crossing, a faired or shifted station, host shares interpolated from the part's ring instead of cut on the host's skin, and a missing refusal.
  * @evidence contracts/development/testing.md#independent-expectations A cylinder cut by a surface of revolution about its course is a circle at one station; a point on a surface has zero measure; the host's cut is solved here in closed form along its two principal rays. None uses the module's search.
- * @evidence contracts/development/common.md#meaningful-documentation Level and slanted bowls give independent part stations and host rays for the returned loop. An unreachable bowl must identify its missing surface crossing.
+ * @evidence contracts/development/testing.md#distinguishing-cases A bowl square to the course, a slanted one whose station varies with the phase, and one with no crossing.
+ * @evidence contracts/development/testing.md#execution-ownership A discoverable synchronous CPU unit reached by `--include human_f1_armscye_surface`; it builds two made cylinders in process.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists the three numbered scenarios with their inputs and bounds.
  */
 export function test_human_f1_armscye_surface(): void {
   const failures: string[] = [];
@@ -112,7 +126,12 @@ export function test_human_f1_armscye_surface(): void {
     Math.PI / 2,
     1e-6,
   );
-  near("bowl: half extent along", square.loop.semi.stationMetres * 1000, 20, 1e-6);
+  near(
+    "bowl: half extent along",
+    square.loop.semi.stationMetres * 1000,
+    20,
+    1e-6,
+  );
   near(
     "bowl: half extent round",
     square.loop.semi.phaseRadians,

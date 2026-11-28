@@ -14,17 +14,19 @@ const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
  * @param normal The point's outward normal, when the target needs one.
  * @returns The target.
  */
-const point = (
+function point(
   x: number,
   y: number,
   z: number,
   normal?: IAutoMovieVector3,
-): SceneBuild.PointTarget => ({
-  kind: "point",
-  at: { x, y, z },
-  frame: "world",
-  ...(normal === undefined ? {} : { normal }),
-});
+): SceneBuild.PointTarget {
+  return {
+    kind: "point",
+    at: { x, y, z },
+    frame: "world",
+    ...(normal === undefined ? {} : { normal }),
+  };
+}
 
 /** The bench top's upward normal. */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -33,10 +35,10 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const NAIL: SceneBuild.PointTarget = point(-0.1, SceneBuild.COUNTER_TOP, 0.4);
 
 /**
- * The seven upper-body lexicon families in four everyday sequences: a
- * speaker's explanation, a worker's break at a bench, a hat chosen and worn,
- * and a nail driven with a held hammer. Open targets are finite world
- * points, and prop rows follow the pick-up that establishes their hold.
+ * The seven upper-body lexicon families in four everyday sequences: a speaker's
+ * explanation, a worker's break at a bench, a hat chosen and worn, and a nail
+ * driven with a held hammer. Open targets are finite world points, and prop
+ * rows follow the pick-up that establishes their hold.
  */
 export const SCENES_UPPER: readonly IScene[] = [
   scene(

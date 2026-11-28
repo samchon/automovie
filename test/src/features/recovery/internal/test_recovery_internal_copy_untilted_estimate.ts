@@ -19,9 +19,9 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_recovery_internal_copy_untilted_estimate(): void {
   const charged: number[] = [];
-  const charge: (work: number) => void = (work: number): void => {
+  function charge(work: number): void {
     charged.push(work);
-  };
+  }
   TestValidator.equals(
     "no estimate",
     AutoMovieRecoveryCameraMap.copyUntiltedEstimate(null, 2, 4, charge),
@@ -47,6 +47,11 @@ export function test_recovery_internal_copy_untilted_estimate(): void {
     ["a changed width", estimate, 3],
   ] as const)
     TestValidator.error(name, (): unknown =>
-      AutoMovieRecoveryCameraMap.copyUntiltedEstimate(wrong, width, 4, (): void => {}),
+      AutoMovieRecoveryCameraMap.copyUntiltedEstimate(
+        wrong,
+        width,
+        4,
+        (): void => {},
+      ),
     );
 }

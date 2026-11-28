@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineMotionTrajectory,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieIntegrateMotionTrajectory,
@@ -9,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ArchetypeTowedGeometry } from "./internal/ArchetypeTowedGeometry";
-import { ArchetypeTowing } from "./internal/ArchetypeTowing";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeCourse } from "./AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import type { ArchetypeTowedGeometry } from "./internal/ArchetypeTowedGeometry";
+import { ArchetypeTowing } from "./internal/ArchetypeTowing";
 
 /**
  * A moving support in time: an archetype following a course, with whatever of
@@ -164,7 +162,7 @@ export namespace AutoMovieArchetypeRide {
     duration: number;
 
     /** Named instants in time order. */
-    instants: readonly { seconds: number; label: string }[];
+    instants: readonly IRideInstant[];
 
     /**
      * The support at a second, held at its start before its course begins and
@@ -191,6 +189,19 @@ export namespace AutoMovieArchetypeRide {
   > = ArchetypeTowedGeometry.ITowedRide<Id, Dimension>;
 
   /**
+   * The towed trailer's support mode with its pose and line edits.
+   *
+   * A level tow has no producer support, a `singleAxle` tow pitches on the
+   * course datum, a `terrain` tow also requires the authored ground reader and
+   * a `fixedGround` tow keeps both declared axles grounded. An untagged
+   * producer support selects its mode by its own `kind`.
+   */
+  export type ITowedOptions<
+    Id extends string,
+    Dimension extends string,
+  > = ArchetypeTowing.IOptions<Id> & ITowedEdits<Id, Dimension>;
+
+  /**
    * A ride of an archetype along a course.
    *
    * @param archetype The support at rest.
@@ -211,7 +222,7 @@ export namespace AutoMovieArchetypeRide {
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,
     ) => IPose<Id, D>,
-    instants: readonly { seconds: number; label: string }[] = [],
+    instants: readonly IAlongInstant[] = [],
   ): IRide<Id, D> {
     const plan: AutoMovieArchetypeCourse.IPlan =
       course.kind === "plan"
@@ -271,13 +282,7 @@ export namespace AutoMovieArchetypeRide {
       seconds: number,
       contact?: Id,
     ) => Partial<Record<Id, number>>,
-    options: {
-      instants?: readonly { seconds: number; label: string }[];
-      placement?: (
-        state: AutoMovieArchetypeCourse.IState,
-        seconds: number,
-      ) => IAutoMovieTransform;
-    } = {},
+    options: IArticulatedOptions = {},
   ): IRide<Id, D> {
     const site: ReturnType<typeof model.prepareArticulateSite> =
       model.prepareArticulateSite();
@@ -340,6 +345,8 @@ export namespace AutoMovieArchetypeRide {
    *   supplied support; pose supplies current articulations and lines supplies
    *   inter-model spans. ground, with single-axle support, seats the wheels on
    *   the authored plane under the axle instead of the leader's course datum.
+   *   An optional `type` names the mode, and the option types admit only the
+   *   support and ground that mode reads.
    * @returns The trailer's ride.
    * @throws {AutoMovieArchetypeRefusal} For inconsistent support/options, an
    *   unreachable or unsupported hitch height, an invalid support/articulation,
@@ -356,16 +363,7 @@ export namespace AutoMovieArchetypeRide {
     hitch: LeaderId,
     trailer: AutoMovieArchetype<Id, Dimension>,
     coupling: Id,
-    options: {
-      axle?: IAutoMovieVector3;
-      pose?: (
-        state: AutoMovieArchetypeCourse.IState,
-      ) => AutoMovieArchetype<Id, Dimension>;
-      front?: ArchetypeTowing.IFront<Id>;
-      support?: ArchetypeTowing.Support<Id>;
-      lines?: readonly ILine[];
-      ground?: ArchetypeTowing.Ground;
-    } = {},
+    options: ITowedOptions<Id, Dimension> = {},
   ): ITowedRide<Id, Dimension> {
     const geometry: ArchetypeTowing.IPrepared<Id> = ArchetypeTowing.prepare(
       trailer,
@@ -374,10 +372,12 @@ export namespace AutoMovieArchetypeRide {
     );
     const front: ArchetypeTowing.IFront<Id> | null = geometry.front;
     // The hitch is one contact of the leader, read by itself on every route.
-    const hitchAt = (seconds: number): IAutoMovieVector3 =>
-      leader.frame(hitch, seconds).translation;
-    const groundAt: (seconds: number) => number = (seconds: number): number =>
-      leader.plan.at(seconds).placement.translation.y;
+    function hitchAt(seconds: number): IAutoMovieVector3 {
+      return leader.frame(hitch, seconds).translation;
+    }
+    function groundAt(seconds: number): number {
+      return leader.plan.at(seconds).placement.translation.y;
+    }
     const end: number = Math.max(leader.duration, 1e-3);
     const start: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
       leader.at(0).placement,
@@ -443,16 +443,12 @@ export namespace AutoMovieArchetypeRide {
     /*
      * The span owner resolves the posed endpoint before world placement.
      */
-    const world = (
-      model: Readonly<{
-        archetype: string;
-        parts: readonly IAutoMovieModelPart[];
-        affordances: readonly IAutoMovieAffordance[];
-      }>,
+    function world(
+      model: Readonly<ITowedWorldModel>,
       where: IAutoMovieTransform,
       end: AutoMovieArchetypeSpan.IEnd,
-    ): IAutoMovieVector3 =>
-      AutoMovieArchetypeFrame.point(
+    ): IAutoMovieVector3 {
+      return AutoMovieArchetypeFrame.point(
         where,
         AutoMovieArchetypeSpan.locate(
           model.archetype,
@@ -461,13 +457,14 @@ export namespace AutoMovieArchetypeRide {
           model.affordances,
         ),
       );
+    }
     /*
      * Solve the current support once. Only a demanded frame or line lays its
      * geometry.
      */
-    const read = (
+    function read(
       seconds: number,
-    ): ITowedSample<Id> & { full(): ISample<Id, Dimension> } => {
+    ): ITowedSample<Id> & { full(): ISample<Id, Dimension> } {
       const sample: ISample<LeaderId, LeaderDimension> = leader.at(seconds);
       const state: readonly number[] = heading.at(seconds).x;
       const theta: number = state[0]!;
@@ -517,13 +514,13 @@ export namespace AutoMovieArchetypeRide {
             "The posed source coupling does not close on its declared supported geometry",
           fix: "Keep the source coupling on its declared axle/drawbar and preserve those frames in pose.",
         });
-      const pointAt = (part: ILinePoint): IAutoMovieVector3 => {
+      function pointAt(part: ILinePoint): IAutoMovieVector3 {
         if (part.type === "leader")
           return world(sample.archetype, sample.placement, part.leader);
         if (part.type === "trailer")
           return world(steered, placement, part.trailer);
         return { ...part.held(seconds) };
-      };
+      }
       return {
         placement,
         frame: (id: Id): IAutoMovieTransform =>
@@ -556,9 +553,10 @@ export namespace AutoMovieArchetypeRide {
               }),
         }),
       };
-    };
-    const at = (seconds: number): ISample<Id, Dimension> =>
-      read(seconds).full();
+    }
+    function at(seconds: number): ISample<Id, Dimension> {
+      return read(seconds).full();
+    }
     return {
       plan: leader.plan,
       duration: leader.duration,
@@ -569,5 +567,46 @@ export namespace AutoMovieArchetypeRide {
       frame: (id: Id, seconds: number): IAutoMovieTransform =>
         read(seconds).frame(id),
     };
+  }
+
+  /** One element of `instants` of `IRide`. */
+  export interface IRideInstant {
+    seconds: number;
+    label: string;
+  }
+
+  /** One element of the `instants` argument of `along`. */
+  export interface IAlongInstant {
+    seconds: number;
+    label: string;
+  }
+
+  /** One element of `instants` of the `options` argument of `articulated`. */
+  export interface IArticulatedOptionsInstant {
+    seconds: number;
+    label: string;
+  }
+
+  /** The `options` argument of `articulated`. */
+  export interface IArticulatedOptions {
+    instants?: readonly IArticulatedOptionsInstant[];
+    placement?: (
+      state: AutoMovieArchetypeCourse.IState,
+      seconds: number,
+    ) => IAutoMovieTransform;
+  }
+
+  // The edits apply to every support mode, so they join the tagged options by intersection.
+  interface ITowedEdits<Id extends string, Dimension extends string> {
+    pose?: (
+      state: AutoMovieArchetypeCourse.IState,
+    ) => AutoMovieArchetype<Id, Dimension>;
+    lines?: readonly ILine[];
+  }
+
+  interface ITowedWorldModel {
+    archetype: string;
+    parts: readonly IAutoMovieModelPart[];
+    affordances: readonly IAutoMovieAffordance[];
   }
 }

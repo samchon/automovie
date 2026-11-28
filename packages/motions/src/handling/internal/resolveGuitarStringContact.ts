@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -44,7 +47,10 @@ export function resolveGuitarStringContact(
   );
   const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     stop,
-    AutoMovieEngineVector3.add(fret.frame.translation, AutoMovieEngineVector3.scale(across, acrossFret)),
+    AutoMovieEngineVector3.add(
+      fret.frame.translation,
+      AutoMovieEngineVector3.scale(across, acrossFret),
+    ),
   );
   const alongBody: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(body.frame.translation, origin),
@@ -52,14 +58,12 @@ export function resolveGuitarStringContact(
   );
 
   if (
-    !(
-      determinant > COINCIDENCE &&
-      Math.abs(alongFret) <= halfLength &&
-      Math.abs(acrossFret) <= (fret.length ?? 0) / 2 + COINCIDENCE &&
-      AutoMovieEngineVector3.length(gap) <= COINCIDENCE &&
-      Math.abs(alongBody) < halfLength &&
-      alongBody !== alongFret
-    )
+    determinant <= COINCIDENCE ||
+    Math.abs(alongFret) > halfLength ||
+    Math.abs(acrossFret) > (fret.length ?? 0) / 2 + COINCIDENCE ||
+    AutoMovieEngineVector3.length(gap) > COINCIDENCE ||
+    Math.abs(alongBody) >= halfLength ||
+    alongBody === alongFret
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -102,11 +106,12 @@ export function resolveGuitarStringContact(
     );
     const lateral: number =
       AutoMovieEngineVector3.dot(offset, sweep) -
-      (AutoMovieEngineVector3.dot(offset, along) * AutoMovieEngineVector3.dot(direction, sweep)) /
+      (AutoMovieEngineVector3.dot(offset, along) *
+        AutoMovieEngineVector3.dot(direction, sweep)) /
         AutoMovieEngineVector3.dot(direction, along);
     spacing = Math.min(spacing, Math.abs(lateral));
   }
-  if (!(spacing > COINCIDENCE && spacing < Infinity))
+  if (spacing <= COINCIDENCE || spacing === Infinity)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "string",
@@ -115,7 +120,12 @@ export function resolveGuitarStringContact(
         "the stroke needs a distinct neighbouring string for its clearance",
       fix: "use guitar string bars with separate lines",
     });
-  return { stop, pluck, normal, sweep: AutoMovieEngineVector3.scale(sweep, spacing / 2) };
+  return {
+    stop,
+    pluck,
+    normal,
+    sweep: AutoMovieEngineVector3.scale(sweep, spacing / 2),
+  };
 }
 
 /*
@@ -170,7 +180,7 @@ function site(
   if (
     found === undefined ||
     found.rides !== undefined ||
-    (kind === "bar" && !(found.length! > 0))
+    (kind === "bar" && found.length! <= 0)
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -186,5 +196,9 @@ function site(
  * A rigid bar's unit length axis in the guitar frame.
  */
 function barAxis(bar: IAutoMovieAffordance): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, { x: 1, y: 0, z: 0 });
+  return AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
 }

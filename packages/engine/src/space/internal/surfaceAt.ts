@@ -11,17 +11,12 @@ import { surfaceHeightAt } from "./surfaceHeightAt";
 /*
  * Select the topmost surface at an XZ query, including non-walkable surfaces.
  */
-export const surfaceAt: (
-  space: IAutoMovieSpace,
-  x: number,
-  z: number,
-  prepared?: IAutoMoviePreparedSpace,
-) => IAutoMovieSurface | null = (
+export function surfaceAt(
   space: IAutoMovieSpace,
   x: number,
   z: number,
   prepared: IAutoMoviePreparedSpace = prepareSpace(space),
-): IAutoMovieSurface | null => {
+): IAutoMovieSurface | null {
   let best: IAutoMovieSurface | null = null;
   let bestHeight: number = -Infinity;
   for (const entry of prepared.surfaces) {
@@ -34,4 +29,4 @@ export const surfaceAt: (
     }
   }
   return best;
-};
+}

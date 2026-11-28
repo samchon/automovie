@@ -19,7 +19,7 @@ import { midpoint } from "../../math/internal/midpoint";
  *
  * `base` is the box's bottom centre, not the members' centroid: a mass that is
  * denser on one flank has a centroid off its own middle. All three values are
- * in metres, and the box must be finite and ordered (`max >= min` on every
+ * in metres, and the box must be ordered (`max >= min` on every
  * axis). If the ordinary half-diagonal overflows before halving, halved
  * coordinates recover a representable radius; ordinary finite results keep
  * their arithmetic order. Height and a genuinely unrepresentable radius can

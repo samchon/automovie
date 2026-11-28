@@ -65,7 +65,7 @@ export namespace AutoMovieMotionHumanBendEnclosure {
   ): IInterval | null {
     const values: IInterval = range(sine, low, high);
     const pole: number = Math.sqrt(1 - FLOOR * FLOOR);
-    if (!(values[0] >= -pole && values[1] <= pole)) return null;
+    if (values[0] < -pole || values[1] > pole) return null;
     return [
       Math.asin(values[0]) * DEGREES - SLACK,
       Math.asin(values[1]) * DEGREES + SLACK,
@@ -97,7 +97,7 @@ export namespace AutoMovieMotionHumanBendEnclosure {
       x.b * x.b + x.c * x.c + y.b * y.b + y.c * y.c,
     );
     const reach: number = Math.hypot(vx, vy) - width * slope;
-    if (!(reach >= FLOOR)) return null;
+    if (reach < FLOOR) return null;
     const angle: number = Math.atan2(vy, vx) * DEGREES;
     const spread: number =
       Math.min(Math.PI, (width * slope) / reach) * DEGREES + SLACK;
@@ -114,7 +114,7 @@ export namespace AutoMovieMotionHumanBendEnclosure {
    */
   export function circular(angle: number, interval: IInterval): number {
     const width: number = interval[1] - interval[0];
-    if (!(width < 360)) return 0;
+    if (width >= 360) return 0;
     const offset: number = (((angle - interval[0]) % 360) + 360) % 360;
     return offset <= width ? 0 : Math.min(offset - width, 360 - offset);
   }
@@ -128,7 +128,7 @@ export namespace AutoMovieMotionHumanBendEnclosure {
    * Returns: The least excess, degrees.
    */
   export function excess(interval: IInterval, lo: number, hi: number): number {
-    if (!(interval[1] - interval[0] < 360)) return 0;
+    if (interval[1] - interval[0] >= 360) return 0;
     const aim: number = (lo + hi) / 2;
     const near: number = Math.round(
       (aim - (interval[0] + interval[1]) / 2) / 360,

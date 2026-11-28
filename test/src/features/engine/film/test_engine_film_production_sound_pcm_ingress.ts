@@ -6,16 +6,16 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { createProductionSoundAssetTestInputs } from "../../internal/audio/createProductionSoundAssetTestInputs";
-import { namedFacts, throwsError } from "../../internal/predicates";
+import { namedFacts, nclose, throwsError } from "../../internal/predicates";
 
 /**
- * Only referenced decoded PCM must be finite; an empty generation and a
+ * Only referenced decoded PCM is read; an empty generation and a
  * Float32-overflowing mix refuse instead of claiming silence.
  *
  * Scenarios:
  *
- * 1. Referenced empty supplied PCM refuses by source identity; unused invalid
- *    entries remain outside ingress.
+ * 1. Referenced empty supplied PCM refuses by source identity; unused entries
+ *    remain outside ingress.
  * 2. The three-sample finite source includes its near-Float32-limit value in the
  *    actual mix; gain 4 overflows at independently derived sample index 0 and
  *    refuses before limiting.
@@ -58,8 +58,25 @@ export function test_engine_film_production_sound_pcm_ingress(): void {
     durationFrames: 3,
   });
 
+  // Scenarios:
+  // 1. An unused asset entry leaves the referenced signal playable.
+  // 2. A referenced empty buffer and a mix that overflows Float32 refuse.
+  const withUnusedAsset: IAutoMovieRenderedProductionSound =
+    AutoMovieEngineSound.renderProductionSound({
+      plan: plan({}),
+      assets: new Map([
+        ["public/bed.wav", Float32Array.of(0.125)],
+        ["unused.wav", new Float32Array(0)],
+      ]),
+    });
+  TestValidator.predicate(
+    "a referenced asset plays even when an unused asset is empty",
+    nclose(withUnusedAsset.pcm[0]!, 0.125, 1e-12) &&
+      nclose(withUnusedAsset.pcm[1]!, 0.125, 1e-12),
+  );
+
   TestValidator.equals(
-    "only referenced supplied PCM must be finite before mixing",
+    "only referenced supplied PCM is read, and the mix stays within Float32",
     namedFacts([
       // An empty generation is neither a missing asset (which mixes the
       // stand-in) nor a finite one: a supplied buffer with nothing in it is

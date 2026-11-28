@@ -3,8 +3,8 @@
  *
  * Position uses the ring's local metres; normals are unit vectors in the same
  * frame. Sector indices relate faces to their normals. Supply a ring whose edge
- * sharpness is already 0 or 10. Vanishing or nonfinite computed normals cause
- * evaluation to fail. Some sectors use the approximations in IResult.
+ * sharpness is already 0 or 10. Vanishing computed normals cause evaluation to
+ * fail. Some sectors use the approximations in IResult.
  */
 export namespace IAutoMovieLimitSubdivisionRing {
   /**
@@ -20,8 +20,8 @@ export namespace IAutoMovieLimitSubdivisionRing {
    * 1993), giving one normal. A dart, with one sharp edge, has another
    * subdivision matrix, so its limit and tangents come from that matrix's
    * eigenvectors through `subdivisionRingEigenbasis`. An interior vertex of
-   * valence two has no tangent plane and is refused, as is any vanishing or
-   * non-finite normal.
+   * valence two has no tangent plane and is refused, as is any vanishing
+   * normal.
    *
    * With two sharp edges the vertex is on a crease, whose limit is the B-spline
    * point `(A + 4 C + B) / 6` of the crease neighbours. Each side's normal

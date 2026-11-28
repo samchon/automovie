@@ -1,8 +1,6 @@
-import {
-  prepareHumanSampledCourse
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledCourse";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanSampledCourse } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledCourse";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, units of the value. */
@@ -91,8 +89,9 @@ export function test_motions_posture_prepare_human_sampled_course(): void {
   );
 
   // 3. At rest at the mark and the ends.
-  const rate: (t: number) => number = (t: number): number =>
-    Math.abs(course(t + DT)[0]! - course(t)[0]!) / DT;
+  function rate(t: number): number {
+    return Math.abs(course(t + DT)[0]! - course(t)[0]!) / DT;
+  }
   TestValidator.predicate(
     "at rest at the mark",
     rate(0) < 1e-3 &&

@@ -1,7 +1,6 @@
-import {
-  prepareHumanAdaptiveKnots
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { TestValidator } from "@nestia/e2e";
+
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 
 /** The sine's requirement, in its own units. */
 const TOLERANCE: number = 1e-4;
@@ -67,7 +66,9 @@ export function test_motions_posture_adaptive_knots_seeded(): void {
       },
       tolerance: { kind: "absolute", absolute: TOLERANCE },
     });
-  const knot = (t: number): boolean => sine.times.includes(t);
+  function knot(t: number): boolean {
+    return sine.times.includes(t);
+  }
   TestValidator.predicate(
     "the starting knots continue one another",
     calls[0]!.near === undefined &&
@@ -153,7 +154,9 @@ export function test_motions_posture_adaptive_knots_seeded(): void {
   );
 
   // 5. Refinement adds.
-  const step = (t: number): readonly number[] => [Math.tanh(20 * (t - 0.3))];
+  function step(t: number): readonly number[] {
+    return [Math.tanh(20 * (t - 0.3))];
+  }
   const plain: prepareHumanAdaptiveKnots.IKnots = prepareHumanAdaptiveKnots({
     from: 0,
     to: 1,

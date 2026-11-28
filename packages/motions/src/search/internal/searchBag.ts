@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanSearch,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { RUMMAGE } from "./RUMMAGE";
 
 /*
@@ -13,7 +13,7 @@ import { RUMMAGE } from "./RUMMAGE";
  * Parameter params: The bag, hand and authored outcome.
  * Returns: The chain with the search appended.
  */
-export function searchBag<Chain extends IAutoMovieMotionHumanChainCore>(
+export function searchBag<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanSearch.BagSearch,
 ): Chain {
@@ -25,17 +25,13 @@ export function searchBag<Chain extends IAutoMovieMotionHumanChainCore>(
     effector: "fingertips",
     count: RUMMAGE,
   });
-  if (isNoFind(params)) return searched;
+  // The author decides the outcome: a miss leaves the hand empty and every
+  // item at its actual support, so no pickup or transfer event is planned.
+  if (params.type === "no-find") return searched;
   return searched.act("pickUp", {
     prop: params.item,
     handle: params.handle,
     hand,
     lift: params.depth,
   });
-}
-
-function isNoFind(
-  params: IAutoMovieMotionHumanSearch.BagSearch,
-): params is IAutoMovieMotionHumanSearch.INoFind {
-  return "type" in params && params.type === "no-find";
 }

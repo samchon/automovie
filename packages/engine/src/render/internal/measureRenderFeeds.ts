@@ -8,9 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineRenderMeasureTypes } from "../AutoMovieEngineRenderMeasureTypes";
-
-import { surfaceFeedWidth } from "./surfaceFeedWidth";
 import { measureFilmResponseTargets } from "./measureFilmResponseTargets";
+import { surfaceFeedWidth } from "./surfaceFeedWidth";
 
 /*
  * Measure the render targets and passes a subject's surface-graphic feed layers
@@ -80,27 +79,30 @@ export function measureRenderFeeds(
     const face: IAutoMovieAffordance | undefined = model?.affordances?.find(
       (entry: IAutoMovieAffordance): boolean => entry.id === track.surface,
     );
-    const faceWidth: number = face?.width ?? NaN;
-    const faceDepth: number = face?.depth ?? NaN;
-    if (!(faceWidth > 0) || !(faceDepth > 0))
+    const faceWidth: number | undefined = face?.width;
+    const faceDepth: number | undefined = face?.depth;
+    if (
+      faceWidth === undefined ||
+      faceDepth === undefined ||
+      faceWidth <= 0 ||
+      faceDepth <= 0
+    )
       throw new Error(
         `render inventory cannot measure ${owner}: its node's model has no sized "${track.surface}" surface`,
       );
     let bytes: number = 0;
     let targets: number = 0;
     for (const layer of feeds.flat()) {
-      const width: number = surfaceFeedWidth(
-        layer,
-        faceWidth,
-        faceDepth,
-      );
+      const width: number = surfaceFeedWidth(layer, faceWidth, faceDepth);
       bytes += width * layer.pixels * FEED_BYTES_PER_PIXEL;
       targets += 1;
       if (subject.film === undefined) continue;
 
       // The feed's own response stage, and its march of a scene medium.
-      const stage: { targets: number; bytes: number } =
-        measureFilmResponseTargets(width, layer.pixels);
+      const stage: IMeasureRenderFeedsStage = measureFilmResponseTargets(
+        width,
+        layer.pixels,
+      );
       targets += stage.targets;
       bytes += stage.bytes;
       if ((subject.scene.medium ?? null) !== null) {
@@ -123,18 +125,24 @@ export function measureRenderFeeds(
   return {
     tracks,
     targets: tracks.reduce(
-      (sum: number, track: AutoMovieEngineRenderMeasureTypes.IFeedTrack): number =>
-        sum + track.targets,
+      (
+        sum: number,
+        track: AutoMovieEngineRenderMeasureTypes.IFeedTrack,
+      ): number => sum + track.targets,
       0,
     ),
     bytes: tracks.reduce(
-      (sum: number, track: AutoMovieEngineRenderMeasureTypes.IFeedTrack): number =>
-        sum + track.bytes,
+      (
+        sum: number,
+        track: AutoMovieEngineRenderMeasureTypes.IFeedTrack,
+      ): number => sum + track.bytes,
       0,
     ),
     passes: tracks.reduce(
-      (sum: number, track: AutoMovieEngineRenderMeasureTypes.IFeedTrack): number =>
-        sum + track.passes,
+      (
+        sum: number,
+        track: AutoMovieEngineRenderMeasureTypes.IFeedTrack,
+      ): number => sum + track.passes,
       0,
     ),
   };
@@ -151,3 +159,8 @@ const HALF: number = 8;
  * `WebGLRenderTarget` by default, stored in a 32-bit word.
  */
 const FEED_BYTES_PER_PIXEL: number = 8;
+
+interface IMeasureRenderFeedsStage {
+  targets: number;
+  bytes: number;
+}

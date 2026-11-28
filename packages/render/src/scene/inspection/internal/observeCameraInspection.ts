@@ -1,14 +1,22 @@
-import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { AutoMovieEngineValidation } from "@automovie/engine";
 import type {
   IAutoMovieCameraInspection,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
-import { Box3, Frustum, Matrix4, Mesh, Object3D, Plane, Scene, Vector3 } from "three";
+import {
+  Box3,
+  Frustum,
+  Matrix4,
+  Mesh,
+  Object3D,
+  Plane,
+  Scene,
+  Vector3,
+} from "three";
 
+import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
-import { isFloat32Point } from "../isFloat32Point";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
 
@@ -19,12 +27,14 @@ export function observeCameraInspection(
   props: AutoMovieRenderInspectionCamera.IObserveProps,
 ): IAutoMovieCameraInspection.IResult {
   const { camera, scene, target, maxOcclusionRatio, pixels } = props;
-  const unavailable = (): IAutoMovieCameraInspection.IResult =>
-    AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
-      framing: "unavailable", maxOcclusionRatio, pixels,
+  function unavailable(): IAutoMovieCameraInspection.IResult {
+    return AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      framing: "unavailable",
+      maxOcclusionRatio,
+      pixels,
     });
-  if (target === undefined || !isDisplayed(scene, target))
-    return unavailable();
+  }
+  if (target === undefined || !isDisplayed(scene, target)) return unavailable();
 
   camera.updateWorldMatrix(true, false);
   target.updateWorldMatrix(true, true);
@@ -42,17 +52,20 @@ export function observeCameraInspection(
     camera.projectionMatrix,
     camera.matrixWorldInverse,
   );
-  if (bounds === undefined || !projection.elements.every(Number.isFinite))
-    return unavailable();
+  if (bounds === undefined) return unavailable();
 
   const frustum: Frustum = new Frustum().setFromProjectionMatrix(
     projection,
     camera.coordinateSystem,
     camera.reversedDepth,
   );
-  if (frustum.planes.some((plane: Plane): boolean =>
-    !isFloat32Point(plane.normal) || !Number.isFinite(plane.constant) || plane.normal.lengthSq() === 0,
-  )) return unavailable();
+  // A singular projection yields a plane without a normal, which bounds nothing.
+  if (
+    frustum.planes.some(
+      (plane: Plane): boolean => plane.normal.lengthSq() === 0,
+    )
+  )
+    return unavailable();
   const framing: IAutoMovieCameraInspection.Framing =
     // Three orders the normalized inward planes right, left, bottom, top, far, near.
     outsidePlane(bounds, frustum.planes[5])
@@ -116,14 +129,7 @@ function toBounds(input: IAutoMovieSubjectBox): Box3 | undefined {
     new Vector3(input.min.x, input.min.y, input.min.z),
     new Vector3(input.max.x, input.max.y, input.max.z),
   );
-  return isFiniteBox(result) ? result : undefined;
-}
-
-/*
- * Rejects empty, inverted and non-finite bounds, while allowing flat bounds.
- */
-function isFiniteBox(box: Box3): boolean {
-  return !box.isEmpty() && isFloat32Point(box.min) && isFloat32Point(box.max);
+  return result.isEmpty() ? undefined : result;
 }
 
 /*

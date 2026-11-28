@@ -1,18 +1,24 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { EquineBodyPose } from "./EquineBodyPose";
-import { EquineStanceRows } from "./EquineStanceRows";
-import { EquineStanceSupport } from "./EquineStanceSupport";
 import { EquineLibertyConstants } from "./EquineLibertyConstants";
+import type { EquineStanceRows } from "./EquineStanceRows";
+import { EquineStanceSupport } from "./EquineStanceSupport";
 
 /*
  * The liberty cue poses as stance rows: the bow, the kneel and the sit.
@@ -56,7 +62,7 @@ export namespace EquineLibertyRows {
     cue: AutoMovieArchetypeEquineLibertyCue.Row,
   ): EquineStanceRows.IPlan {
     const standing: AutoMovieArchetype<Id, D> = body.solve(
-      EquineStanceRows.still(start),
+      EquineStanceSupport.still(start),
       AutoMovieArchetypeFrame.upright(ZERO),
     );
     const heading: IAutoMovieQuaternion = EquineStanceSupport.heading(
@@ -67,14 +73,18 @@ export namespace EquineLibertyRows {
       y: 0,
       z: 1,
     });
-    const flat = (
+    function flat(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(body.chains[limb][4]!, body.chains[limb][3]!);
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        body.chains[limb][4]!,
+        body.chains[limb][3]!,
+      );
+    }
     const floor: number =
       start.anchors.leftFore.y - body.sole("leftFore", flat("leftFore"));
-    const middle = (end: End): IAutoMovieVector3 =>
-      EquineBodyPose.point(
+    function middle(end: End): IAutoMovieVector3 {
+      return EquineBodyPose.point(
         start.trunk,
         AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.add(
@@ -84,14 +94,16 @@ export namespace EquineLibertyRows {
           0.5,
         ),
       );
-    const pitched = (
+    }
+    function pitched(
       degrees: number,
       pivot: IAutoMovieVector3,
-    ): AutoMovieArchetypeFrame.IMotion =>
-      AutoMovieArchetypeFrame.chain(
+    ): AutoMovieArchetypeFrame.IMotion {
+      return AutoMovieArchetypeFrame.chain(
         EquineBodyPose.turn(degrees, 0, pivot, ZERO, heading),
         start.trunk,
       );
+    }
     const target: Record<
       AutoMovieArchetypeQuadrupedBody.Limb,
       EquineBodyPose.Limb
@@ -103,7 +115,8 @@ export namespace EquineLibertyRows {
       const quarters: IAutoMovieModelPart = part(standing, "hindquarters");
       const ends: readonly IAutoMovieVector3[] = bar(quarters);
       const rear: IAutoMovieVector3 =
-        AutoMovieEngineVector3.dot(ends[0]!, forward) < AutoMovieEngineVector3.dot(ends[1]!, forward)
+        AutoMovieEngineVector3.dot(ends[0]!, forward) <
+        AutoMovieEngineVector3.dot(ends[1]!, forward)
           ? ends[0]!
           : ends[1]!;
       const pitch: number = solvePitch(
@@ -242,17 +255,21 @@ export namespace EquineLibertyRows {
   ): number {
     const tail: IAutoMovieModelPart = part(standing, "tail");
     const ends = bar(tail);
-    const carry = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      EquineBodyPose.point(
+    function carry(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return EquineBodyPose.point(
         to,
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(from.rotation),
           AutoMovieEngineVector3.subtract(point, from.translation),
         ),
       );
+    }
     const root: IAutoMovieVector3 = carry(ends[0]!);
     const tip: IAutoMovieVector3 = carry(ends[1]!);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, root);
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      tip,
+      root,
+    );
     const z: number = AutoMovieEngineVector3.dot(offset, forward);
     const length: number = Math.hypot(z, offset.y);
     const height: number = floor + radius(tail) - root.y;
@@ -297,7 +314,7 @@ export namespace EquineLibertyRows {
       );
 
     // The stifle over a hock at a height: the upper intersection of the femur's circle about the hip and the tibia's about the hock.
-    const stifleAt = (height: number): IAutoMovieVector3 => {
+    function stifleAt(height: number): IAutoMovieVector3 {
       const rise: number = hip.y - height;
       const up: number =
         (lengths[1]! ** 2 - lengths[0]! ** 2 + rise * rise) / (2 * rise);
@@ -306,14 +323,17 @@ export namespace EquineLibertyRows {
         AutoMovieEngineVector3.addScaled({ ...hip, y: height }, forward, ahead),
         { x: 0, y: up, z: 0 },
       );
-    };
+    }
 
     // The hock rests where the lowest of the bars meeting there touches the floor: the level cannon and pastern by their radii, the sloping tibia by its own drop; `SETTLE` closed-form corrections settle the tibia's slope, each moving the hock by the change of its drop.
     const level: number = floor + Math.max(radius(bars[2]!), radius(bars[3]!));
     let height: number = level;
     for (let pass: number = 0; pass < SETTLE; pass++) {
       const slope: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract({ ...hip, y: height }, stifleAt(height)),
+        AutoMovieEngineVector3.subtract(
+          { ...hip, y: height },
+          stifleAt(height),
+        ),
       );
       height = Math.max(level, floor + drop(bars[1]!, slope));
     }
@@ -327,8 +347,12 @@ export namespace EquineLibertyRows {
     ];
 
     // In the trunk's frame each bar's sagittal angle from straight down, positive forward; a turn swings the distal end back.
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(trunk.rotation);
-    const angle = (v: IAutoMovieVector3): number => Math.atan2(v.z, -v.y);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      trunk.rotation,
+    );
+    function angle(v: IAutoMovieVector3): number {
+      return Math.atan2(v.z, -v.y);
+    }
     const chain: readonly IAutoMovieVector3[] = body.chain(limb, start.trunk, {
       kind: "placed",
       anchor: start.anchors[limb],
@@ -337,8 +361,12 @@ export namespace EquineLibertyRows {
     const turns: number[] = [];
     let applied: number = 0;
     for (let k: number = 0; k < 4; k++) {
-      const from: number = angle(AutoMovieEngineVector3.subtract(chain[k + 1]!, chain[k]!));
-      const to: number = angle(AutoMovieEngineQuaternion.rotateVector(inverse, wanted[k]!));
+      const from: number = angle(
+        AutoMovieEngineVector3.subtract(chain[k + 1]!, chain[k]!),
+      );
+      const to: number = angle(
+        AutoMovieEngineQuaternion.rotateVector(inverse, wanted[k]!),
+      );
       const turn: number = ((from - to) * 180) / Math.PI - applied;
       turns.push(turn);
       applied += turn;
@@ -365,7 +393,9 @@ export namespace EquineLibertyRows {
     share: number,
     tail: number,
   ): EquineBodyPose.IGoal {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, share)));
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.max(0, Math.min(1, share)),
+    );
     const limbs: Record<
       AutoMovieArchetypeQuadrupedBody.Limb,
       EquineBodyPose.Limb
@@ -377,9 +407,13 @@ export namespace EquineLibertyRows {
         limbs[limb] = EquineStanceSupport.folded(
           goal.chain,
           goal.turns,
-          AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, 2 * share))),
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.max(0, Math.min(1, 2 * share)),
+          ),
         );
-      else if (AutoMovieEngineVector3.distance(goal.anchor, start.anchors[limb]) > 0) {
+      else if (
+        AutoMovieEngineVector3.distance(goal.anchor, start.anchors[limb]) > 0
+      ) {
         const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           body.chains[limb][4]!,
           body.chains[limb][3]!,
@@ -494,7 +528,8 @@ export namespace EquineLibertyRows {
   }
 }
 
-const { HUMERUS_DROP, STRETCH, KNEEL_FOLD, KINDS, SETTLE, ZERO } = EquineLibertyConstants;
+const { HUMERUS_DROP, STRETCH, KNEEL_FOLD, KINDS, SETTLE, ZERO } =
+  EquineLibertyConstants;
 type End = EquineLibertyConstants.End;
 type Trunk = EquineLibertyConstants.Trunk;
 

@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 import { contourStripOracle as O } from "./contourStripOracle";
 import { nclose } from "./nclose";
-import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 
 const { intervalTriangles, aligned }: typeof B = B;
 
@@ -32,18 +32,18 @@ export function assertContourLoftMalformedCurves(
    * Replace only caller-owned first-point data; untouched spans remain the same
    * mathematical fixture.
    */
-  const firstPointCurve: (point: O.V) => IAutoMovieCubicBezierCurve64 = (
-    point: O.V,
-  ): IAutoMovieCubicBezierCurve64 => ({
-    ...originalCurve,
-    spans: originalCurve.spans.map(
-      (
-        span: AutoMovieCubicBezierControls3,
-        i: number,
-      ): AutoMovieCubicBezierControls3 =>
-        i === 0 ? [point, span[1], span[2], span[3]] : span,
-    ),
-  });
+  function firstPointCurve(point: O.V): IAutoMovieCubicBezierCurve64 {
+    return {
+      ...originalCurve,
+      spans: originalCurve.spans.map(
+        (
+          span: AutoMovieCubicBezierControls3,
+          i: number,
+        ): AutoMovieCubicBezierControls3 =>
+          i === 0 ? [point, span[1], span[2], span[3]] : span,
+      ),
+    };
+  }
 
   // A widened mutable view intentionally creates malformed caller-owned data.
   // No global, foreign method or production object is replaced by these fixtures.

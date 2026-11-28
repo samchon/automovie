@@ -15,10 +15,10 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
-import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 import { AutoMovieHumanHeadMassProfile } from "./AutoMovieHumanHeadMassProfile";
 import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
+import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 
 /**
  * The head mass and its neck (cranium, face and neck without the nose, lips and
@@ -289,7 +289,10 @@ export namespace AutoMovieHumanHeadMassPart {
     for (let k: number = 0; k < 50; k++) {
       const mid: number = (lo + hi) / 2;
       const phi: number = sign * mid;
-      if (AutoMovieEngineViewSection.radius(section, phi)[0] * Math.cos(phi) > target)
+      if (
+        AutoMovieEngineViewSection.radius(section, phi)[0] * Math.cos(phi) >
+        target
+      )
         lo = mid;
       else hi = mid;
     }
@@ -408,7 +411,10 @@ export namespace AutoMovieHumanHeadMassPart {
         throw new Error(
           `Head attachment: ${source.diagnostics.map((d: IAutoMovieViewCurves.IResult["diagnostics"][number]): string => d.detail).join("; ")}`,
         );
-      const value: number | string = AutoMovieEngineViewOutline.value(outline, y);
+      const valueResult = AutoMovieEngineViewOutline.value(outline, y);
+      const value: number | string = valueResult.success
+        ? valueResult.value
+        : valueResult.reason;
       if (typeof value === "string")
         throw new Error(`Head attachment: ${value}`);
       return value;
@@ -428,12 +434,18 @@ export namespace AutoMovieHumanHeadMassPart {
         "Head attachment requires the head mass's stated shoulder source",
       );
     function read(outline: IAutoMovieViewPart.IOutline): number {
+      const preparedResult = AutoMovieEngineViewOutline.create(outline);
       const prepared:
         | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(outline);
+        | IAutoMovieViewOutline.IFailure = preparedResult.success
+        ? preparedResult.value
+        : preparedResult;
       if ("detail" in prepared)
         throw new Error(`Head attachment fullness: ${prepared.detail}`);
-      const value: number | string = AutoMovieEngineViewOutline.value(prepared, y);
+      const valueResult = AutoMovieEngineViewOutline.value(prepared, y);
+      const value: number | string = valueResult.success
+        ? valueResult.value
+        : valueResult.reason;
       if (typeof value === "string")
         throw new Error(`Head attachment fullness: ${value}`);
       return value;
@@ -445,15 +457,13 @@ export namespace AutoMovieHumanHeadMassPart {
         ? read(part.fullness.departures[q]!)
         : 0;
     }
-    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-      { extents },
-      [
+    const section: IAutoMovieViewSection.ISection =
+      AutoMovieEngineViewSection.bare({ extents }, [
         common + departure(0),
         common + departure(1),
         common + departure(2),
         common + departure(3),
-      ],
-    );
+      ]);
     const fault: string | null = AutoMovieEngineViewSection.fault(section);
     if (fault !== null)
       throw new Error(`Head attachment section at ${y}: ${fault}`);

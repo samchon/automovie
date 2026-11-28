@@ -5,18 +5,26 @@ import type {
 import type { IAutoMovieRenderFormationCycle } from "@automovie/render";
 import * as THREE from "three";
 
-/** Existing route-only cycle input; tests its material hook key, not deformation or full bake validity. */
-const cycle: () => IAutoMovieRenderFormationCycle = (): IAutoMovieRenderFormationCycle =>
-  ({
+/**
+ * Existing route-only cycle input; tests its material hook key, not deformation
+ * or full bake validity.
+ */
+function cycle(): IAutoMovieRenderFormationCycle {
+  return {
     samples: 1,
     names: [],
     takes: new Map(),
     fallback: null,
     active: null,
     uniforms: {},
-  }) as unknown as IAutoMovieRenderFormationCycle;
+  } as unknown as IAutoMovieRenderFormationCycle;
+}
 
-/** Preserve the existing anonymous leading-node graph and all additional CPU test objects; this is a construction-contract input, not an independently observed render. */
+/**
+ * Preserve the existing anonymous leading-node graph and all additional CPU
+ * test objects; this is a construction-contract input, not an independently
+ * observed render.
+ */
 export function createSemanticMaskViewerTestGraph(
   design: IAutoMovieScene,
   mask: IAutoMovieSemanticMask,

@@ -42,7 +42,9 @@ export function HumanPerformancePlacePerformer(
         [...self.people.keys()],
         named(subject, "performer"),
       );
-    const axis: () => string = (): string => named(subject, "performer");
+    function axis(): string {
+      return named(subject, "performer");
+    }
     const reader: IAutoMovieMotionHumanPerformerReader = {
       body: HumanPerformanceRead.person(self, subject).performer.body,
       // The performer's own body is read as it entered the action, as

@@ -26,7 +26,7 @@ export class AutoMovieEngineMeshCrossingQuery {
    *
    * @param second Target mesh in the shared metre frame.
    * @returns An immutable snapshot independent of later target buffer edits.
-   * @throws Error when positions are nonfinite or triangle buffers malformed.
+   * @throws Error when triangle buffers are malformed.
    */
   public static prepare(
     second: IAutoMovieMesh,
@@ -115,8 +115,8 @@ export class AutoMovieEngineMeshCrossingQuery {
    * @param positions Finite XYZ coordinates in the shared metre frame, with the
    *   same scalar count as the original target.
    * @returns A separate snapshot with updated triangle bounds and cell size.
-   * @throws Error for missing or nonfinite coordinates or a scalar count that
-   *   differs from the original.
+   * @throws Error for missing coordinates or a scalar count that differs from
+   *   the original.
    */
   public withPositions(
     positions: readonly number[],

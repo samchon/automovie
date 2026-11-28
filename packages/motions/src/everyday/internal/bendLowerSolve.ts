@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
@@ -7,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanBalance } from "./HumanBalance";
 import { bendLower } from "./bendLower";
@@ -50,7 +51,7 @@ export function bendLowerSolve(
     lateral,
   );
   if (balance === undefined) return { strategy, lean, pitch: deg };
-  const window: HumanPhysics.Window = HumanPhysics.prepare(
+  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     { balance },
     {},
     instant?.start ?? 0,
@@ -127,6 +128,6 @@ export namespace bendLowerSolve {
     /*
      * Resolver of any bound declared on another action or cue.
      */
-    instant?: HumanPhysics.Instant;
+    instant?: IAutoMovieMotionHumanActionContext.Instant;
   }
 }

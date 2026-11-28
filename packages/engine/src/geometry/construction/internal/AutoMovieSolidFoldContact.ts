@@ -55,18 +55,22 @@ export namespace AutoMovieSolidFoldContact {
     diff: boolean,
     p: IAutoMovieSolidIntersection.IPoint,
     radius: number,
-  ): { host: number; part: number } | null {
+  ): IChordsResult | null {
     const a: IJet = part.jet(p.s, p.phi);
     const b: IJet = face.jet(p.y, p.theta);
-    const along: Vec3 | null = unit(p.tangent);
+    const direction: Vec3 | null = unit(p.tangent);
     const rawA: Vec3 | null = unit(cross(a.u, a.v));
     const rawB: Vec3 | null = unit(cross(b.u, b.v));
-    if (along === null || rawA === null || rawB === null) return null;
+    if (direction === null || rawA === null || rawB === null) return null;
+    // Bound after the refusal, so the hoisted readers below see a present
+    // curve direction.
+    const along: Vec3 = direction;
 
     // Both outward normals read in the plane square to the curve: a curve that lies on one wall and within a tolerance of the other is
     // tangent to the second only to that tolerance, and the section's two circles must lie in one plane to meet.
-    const inPlane = (n: Vec3, sign: number): Vec3 | null =>
-      unit(scale(sub(n, scale(along, dot(n, along))), sign));
+    function inPlane(n: Vec3, sign: number): Vec3 | null {
+      return unit(scale(sub(n, scale(along, dot(n, along))), sign));
+    }
     const nA: Vec3 | null = inPlane(rawA, part.orientation * (diff ? -1 : 1));
     const nB: Vec3 | null = inPlane(rawB, face.orientation);
     if (nA === null || nB === null) return null;
@@ -75,15 +79,11 @@ export namespace AutoMovieSolidFoldContact {
      * One wall in the section: its kept direction, toward the other wall's
      * outward normal, and its curvature toward its own.
      */
-    const wall = (
-      j: IJet,
-      own: Vec3,
-      other: Vec3,
-    ): { e: Vec3; n: Vec3; k: number } | null => {
+    function wall(j: IJet, own: Vec3, other: Vec3): IChordsWallResult | null {
       const square: Vec3 | null = unit(cross(own, along));
       if (square === null) return null;
       const facing: number = dot(square, other);
-      if (!(Math.abs(facing) > 1e-9)) return null;
+      if (Math.abs(facing) <= 1e-9) return null;
       const e: Vec3 = scale(square, facing > 0 ? 1 : -1);
       const chart: [number, number] | null = solve2(
         dot(j.u, j.u),
@@ -102,19 +102,19 @@ export namespace AutoMovieSolidFoldContact {
           2 * x * y * dot(j.uv, own) +
           y * y * dot(j.vv, own),
       };
-    };
-    const host: { e: Vec3; n: Vec3; k: number } | null = wall(b, nB, nA);
-    const mound: { e: Vec3; n: Vec3; k: number } | null = wall(a, nA, nB);
+    }
+    const host: IChordsHost | null = wall(b, nB, nA);
+    const mound: IChordsMound | null = wall(a, nA, nB);
     if (host === null || mound === null) return null;
 
     /*
      * A wall's circle at an arc length: its point from the curve point, the
      * ball's centre from it and the centre's rate.
      */
-    const section = (
+    function section(
       w: { e: Vec3; n: Vec3; k: number },
       u: number,
-    ): { point: Vec3; centre: Vec3; rate: Vec3 } => {
+    ): IChordsSectionResult {
       const x: number = w.k * u;
       const small: boolean = Math.abs(x) < 1e-4;
       const sine: number = small ? u * (1 - (x * x) / 6) : Math.sin(x) / w.k;
@@ -141,7 +141,7 @@ export namespace AutoMovieSolidFoldContact {
         ]),
         rate: scale(tangent, 1 - radius * w.k),
       };
-    };
+    }
 
     // From the wedge's tangent length, bring the two centres together.
     const beta: number = Math.acos(Math.max(-1, Math.min(1, dot(nA, nB))));
@@ -173,6 +173,36 @@ export namespace AutoMovieSolidFoldContact {
     return uh > 0 && up > 0 && norm(sub(h.centre, m.centre)) <= 1e-9 * radius
       ? { host: norm(h.point), part: norm(m.point) }
       : null;
+  }
+
+  /** The result of `chords`. */
+  export interface IChordsResult {
+    host: number;
+    part: number;
+  }
+
+  interface IChordsWallResult {
+    e: Vec3;
+    n: Vec3;
+    k: number;
+  }
+
+  interface IChordsHost {
+    e: Vec3;
+    n: Vec3;
+    k: number;
+  }
+
+  interface IChordsMound {
+    e: Vec3;
+    n: Vec3;
+    k: number;
+  }
+
+  interface IChordsSectionResult {
+    point: Vec3;
+    centre: Vec3;
+    rate: Vec3;
   }
 }
 

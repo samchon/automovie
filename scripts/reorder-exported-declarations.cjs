@@ -173,7 +173,9 @@ function planFile(source) {
         continue;
       }
       const line = source.getLineAndCharacterOfPosition(original[0].getStart(source)).line + 1;
-      const evaluated = (items) => items.filter((item) => executesInOrder(item, atModuleRoot));
+      function evaluated(items) {
+        return items.filter((item) => executesInOrder(item, atModuleRoot));
+      }
       const parts = new Map(original.map((item) => [item, trivia(source, item)]));
       const trailing = source.text.slice(original.at(-1).end);
       const unsafeTrivia = /^[ \t]*\/[/*]/u.test(trailing) || original.some((item, slot) => {
@@ -183,7 +185,9 @@ function planFile(source) {
       });
       const duplicateMoved = [...nameCounts].some(([name, occurrences]) => {
         if (occurrences < 2) return false;
-        const matches = (item) => declarationNames(item).includes(name);
+        function matches(item) {
+          return declarationNames(item).includes(name);
+        }
         return !sameOrder(original.filter(matches), sorted.filter(matches));
       });
       const runtimeOrderChanged = !sameOrder(evaluated(original), evaluated(sorted)) &&

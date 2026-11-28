@@ -10,10 +10,10 @@ import type {
 import { AutoMovieHumanHeadMedianProfile } from "./AutoMovieHumanHeadMedianProfile";
 
 /**
- * The head's actual front scalar, composed in one crown-root clock.
- * The neck's source and the independently prepared upper head own the
- * bridge's endpoint jets. Clinical C is a population tangent construction,
- * not an additional individual skin point or an invented flat skin jet.
+ * The head's actual front scalar, composed in one crown-root clock. The neck's
+ * source and the independently prepared upper head own the bridge's endpoint
+ * jets. Clinical C is a population tangent construction, not an additional
+ * individual skin point or an invented flat skin jet.
  *
  * @evidence contracts/common.md#principled-implementation Reuses engine scalar preparations and their actual parameter jets; complete shared-jet restrictions preserve each cubic/quintic span in the same clock.
  * @evidence contracts/common.md#clear-and-simple-design One author returns the original front outline consumed by the mass, its section constraints and the production view.
@@ -32,9 +32,9 @@ export namespace AutoMovieHumanHeadFrontSource {
    * @param plan Shared layout in calibration mm.
    * @param axis Actual original level-plane origin and basis.
    * @param sites Complete increasing mass stations with their original ids.
-   * @param radius Already prepared actual neck source; absent only on a layout without neck curves.
+   * @param radius Already prepared actual neck source; absent only on a layout
+   *   without neck curves.
    * @returns One source with complete normalized parameter jets at every knot.
-   *
    * @evidence contracts/common.md#principled-implementation Reads actual endpoint jets from the two owning scalar fields, joins them in the identical root clock and scales jets by the complete output span and its square.
    * @evidence contracts/common.md#clear-and-simple-design The returned declaration is the sole front scalar for original viewing, native sections and lofting.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts No population C point, physical-pole derivative, surrogate curve or independent natural derivative is inserted into the composed field.
@@ -187,9 +187,12 @@ export namespace AutoMovieHumanHeadFrontSource {
   function prepare(
     outline: IAutoMovieViewPart.IOutline,
   ): IAutoMovieViewOutline.IOutline {
+    const sourceResult = AutoMovieEngineViewOutline.create(outline);
     const source:
       | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(outline);
+      | IAutoMovieViewOutline.IFailure = sourceResult.success
+      ? sourceResult.value
+      : sourceResult;
     if ("detail" in source)
       throw new Error(`Head front source: ${source.detail}`);
     return source;
@@ -202,8 +205,10 @@ export namespace AutoMovieHumanHeadFrontSource {
     source: IAutoMovieViewOutline.IOutline,
     station: number,
   ): IAutoMovieViewOutline.IReading {
-    const value: IAutoMovieViewOutline.IReading | string =
-      AutoMovieEngineViewOutline.at(source, station);
+    const valueResult = AutoMovieEngineViewOutline.at(source, station);
+    const value: IAutoMovieViewOutline.IReading | string = valueResult.success
+      ? valueResult.value
+      : valueResult.reason;
     if (typeof value === "string")
       throw new Error(`Head front source: ${value}`);
     return value;

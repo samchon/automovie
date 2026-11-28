@@ -20,22 +20,9 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * uses the supplied wet bounds; copied Float32 positions do not establish pixel
  * equality with the numerical depth field.
  */
-export const buildFluidSurfaceObject: (props: {
-  surface: IAutoMovieFluidSurface;
-  material?: THREE.Material;
-  mode?: AutoMovieWaterFeatureMode;
-}) => IAutoMovieRenderFluidSurfaceObject = (props: {
-  surface: IAutoMovieFluidSurface;
-  /*
-   * Water material; a translucent default is created when absent.
-   */
-  material?: THREE.Material;
-  /*
-   * Feature mode recorded as flowing metadata; a supplied shader may consume
-   * it.
-   */
-  mode?: AutoMovieWaterFeatureMode;
-}): IAutoMovieRenderFluidSurfaceObject => {
+export function buildFluidSurfaceObject(
+  props: IBuildFluidSurfaceObjectProps,
+): IAutoMovieRenderFluidSurfaceObject {
   const geometry: THREE.BufferGeometry<
     THREE.NormalBufferAttributes,
     THREE.BufferGeometryEventMap
@@ -61,9 +48,7 @@ export const buildFluidSurfaceObject: (props: {
   > = new THREE.Mesh(geometry, material);
   const domain: string = props.surface.domain;
   mesh.name = `water:${domain}`;
-  const upload: (surface: IAutoMovieFluidSurface) => void = (
-    surface: IAutoMovieFluidSurface,
-  ): void => {
+  function upload(surface: IAutoMovieFluidSurface): void {
     if (surface.domain !== domain)
       throw new Error(
         `water surface object of "${domain}" cannot upload a surface of "${surface.domain}"`,
@@ -109,7 +94,7 @@ export const buildFluidSurfaceObject: (props: {
     }
     mesh.userData.domain = surface.domain;
     mesh.userData.step = surface.step;
-  };
+  }
   upload(props.surface);
   mesh.userData.flowing = props.mode === "flowing";
   return {
@@ -126,4 +111,17 @@ export const buildFluidSurfaceObject: (props: {
       ]);
     },
   };
-};
+}
+
+interface IBuildFluidSurfaceObjectProps {
+  surface: IAutoMovieFluidSurface;
+  /*
+   * Water material; a translucent default is created when absent.
+   */
+  material?: THREE.Material;
+  /*
+   * Feature mode recorded as flowing metadata; a supplied shader may consume
+   * it.
+   */
+  mode?: AutoMovieWaterFeatureMode;
+}

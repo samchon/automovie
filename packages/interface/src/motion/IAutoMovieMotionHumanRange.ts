@@ -43,8 +43,20 @@ export namespace IAutoMovieMotionHumanRange {
     "internal",
   ])[number];
 
+  export interface ILevel {
+    type: "level";
+    level: Level;
+    scale?: never;
+    degrees?: never;
+    source?: never;
+  }
+
   /** A level with a scale. */
   export interface IScaled {
+    type: "scaled";
+    degrees?: never;
+    source?: never;
+
     /** The level. */
     level: IAutoMovieMotionHumanRange.Level;
 
@@ -54,6 +66,10 @@ export namespace IAutoMovieMotionHumanRange {
 
   /** Explicit degrees with where they come from. */
   export interface IExplicit {
+    type: "explicit";
+    level?: never;
+    scale?: never;
+
     /** The magnitude, degrees; not negative, since the motion gives the sign. */
     degrees: number;
 
@@ -62,8 +78,19 @@ export namespace IAutoMovieMotionHumanRange {
   }
 
   /** An amount on one of three rungs. */
-  export type Amount =
-    | IAutoMovieMotionHumanRange.Level
-    | IAutoMovieMotionHumanRange.IScaled
-    | IAutoMovieMotionHumanRange.IExplicit;
+  export type Amount = ShareAmount | IExplicit | ISavedExplicit;
+
+  export type ShareAmount = Level | LevelSource | ISavedScaled;
+
+  export type AmountSource = LevelSource | IExplicit;
+
+  export type LevelSource = ILevel | IScaled;
+
+  interface ISavedScaled extends Omit<IScaled, "type"> {
+    type?: never;
+  }
+
+  interface ISavedExplicit extends Omit<IExplicit, "type"> {
+    type?: never;
+  }
 }

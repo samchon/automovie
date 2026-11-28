@@ -60,9 +60,9 @@ export function HumanMountOnCourses(
       : undefined;
   // The far palm waits for its thigh to finish crossing onto its support.
   // Other palms meet the rising thigh or rest at the climb's end.
-  const span = (
+  function span(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmPlanned.ISpan => {
+  ): IAutoMovieMotionHumanArmPlanned.ISpan {
     let ready: number = climb;
     if (props.materialSeat === undefined && crossing?.side === side)
       ready = crossing.landing;
@@ -79,7 +79,7 @@ export function HumanMountOnCourses(
       relax: duration,
       end: duration,
     };
-  };
+  }
   // Read the same displayed thigh for the first meeting and for the palm
   // goal. A swing may replace the world ankle goal with joint keys.
   const bearing: IAutoMovieMotionHumanActionPlan = {
@@ -167,21 +167,24 @@ export namespace HumanMountOnCourses {
     /*
      * The far leg when its crossing uses prepared joint keys.
      */
-    crossing?: {
-      /*
-       * The side of the crossing thigh and the hand that rests on it.
-       */
-      side: AutoMovieHumanSide;
-
-      /*
-       * The second the far foot lands on its stirrup.
-       */
-      landing: number;
-    };
+    crossing?: IPropsCrossing;
 
     /*
      * Each leg's swing, the seconds it leaves and lands, or none.
      */
     swing: (side: AutoMovieHumanSide) => HumanSwungLeg.Swing | null;
+  }
+
+  /** The `crossing` of `IProps`. */
+  export interface IPropsCrossing {
+    /*
+     * The side of the crossing thigh and the hand that rests on it.
+     */
+    side: AutoMovieHumanSide;
+
+    /*
+     * The second the far foot lands on its stirrup.
+     */
+    landing: number;
   }
 }

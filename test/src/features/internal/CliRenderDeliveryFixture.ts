@@ -4,8 +4,8 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderDelivery,
+  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderVideo,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -17,12 +17,13 @@ import * as path from "node:path";
 import { writeDeliveryMp4Header } from "./writeDeliveryMp4Header";
 
 /**
- * A `AutoMovieCliRender.renderVideo` run against Render's real composer and validators,
- * with a fixture draw session and FFmpeg process in place of a browser and an
- * encoder. The session draws four white 2 by 2 frames at 4 fps, the "encoder"
- * writes `encodedBytes` as the candidate, and the "decoder" logs black from the
- * second frame and, when asked for audio, one 72,000-sample codec frame with a
- * quarter second of sound. The public fields steer the next attempt.
+ * A `AutoMovieCliRender.renderVideo` run against Render's real composer and
+ * validators, with a fixture draw session and FFmpeg process in place of a
+ * browser and an encoder. The session draws four white 2 by 2 frames at 4 fps,
+ * the "encoder" writes `encodedBytes` as the candidate, and the "decoder" logs
+ * black from the second frame and, when asked for audio, one 72,000-sample
+ * codec frame with a quarter second of sound. The public fields steer the next
+ * attempt.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Drives the CLI's public render entry with Render's real host functions; only the draw session and the FFmpeg process boundary are fixtures.
  * @evidence contracts/development/testing.md#independent-expectations Four 250-tick frames at 4 fps put the first black frame at 0.25 seconds; the headers are `writeDeliveryMp4Header`'s literal boxes.
@@ -76,7 +77,8 @@ export class CliRenderDeliveryFixture {
       host: {
         render: {
           AutoMovieRenderVideo,
-          createAutoMovieLoudnessMeter: AutoMovieEngineSound.createLoudnessMeter,
+          createAutoMovieLoudnessMeter:
+            AutoMovieEngineSound.createLoudnessMeter,
           AutoMovieRenderMp4SrgbColour,
           AutoMovieRenderDelivery,
         },
@@ -123,37 +125,38 @@ export class CliRenderDeliveryFixture {
   }
 
   /** The FFmpeg process the render runs: the fixture encoder and decoder. */
-  public readonly run: NonNullable<Parameters<typeof AutoMovieCliRender.renderVideo>[1]> =
-    async (_binary, args, _accept, output) => {
-      if (!args.includes("-xerror")) {
-        if (this.refuseEncode) throw new Error("Fixture encoder refused input");
-        const audioInput: number = args.indexOf("-i", args.indexOf("-i") + 1);
-        this.encoderSoundtrack =
-          audioInput === -1 ? undefined : args[audioInput + 1];
-        const candidate: string | undefined = args.at(-1);
-        if (candidate === undefined) throw new Error("Missing fixture output");
-        TestValidator.equals(
-          "candidate is separate from the published film",
-          candidate === this.video,
-          false,
-        );
-        await fs.writeFile(candidate, this.encodedBytes);
-        return "";
-      }
-      if (args.includes("0:v:0"))
-        return CliRenderDeliveryFixture.videoLog(this.includeAudio);
-
-      // One 72,000-sample codec frame, of which the container presents 48,000;
-      // a quarter second of sound, then silence.
-      const pcm: Buffer = Buffer.alloc(72_000 * 4);
-      for (let sample: number = 0; sample < 12_000; sample++)
-        pcm.writeFloatLE(0.5, sample * 4);
-      output?.stderr?.(
-        "[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:72000 checksum:00\n",
+  public readonly run: NonNullable<
+    Parameters<typeof AutoMovieCliRender.renderVideo>[1]
+  > = async (_binary, args, _accept, output) => {
+    if (!args.includes("-xerror")) {
+      if (this.refuseEncode) throw new Error("Fixture encoder refused input");
+      const audioInput: number = args.indexOf("-i", args.indexOf("-i") + 1);
+      this.encoderSoundtrack =
+        audioInput === -1 ? undefined : args[audioInput + 1];
+      const candidate: string | undefined = args.at(-1);
+      if (candidate === undefined) throw new Error("Missing fixture output");
+      TestValidator.equals(
+        "candidate is separate from the published film",
+        candidate === this.video,
+        false,
       );
-      output?.stdout?.(pcm);
+      await fs.writeFile(candidate, this.encodedBytes);
       return "";
-    };
+    }
+    if (args.includes("0:v:0"))
+      return CliRenderDeliveryFixture.videoLog(this.includeAudio);
+
+    // One 72,000-sample codec frame, of which the container presents 48,000;
+    // a quarter second of sound, then silence.
+    const pcm: Buffer = Buffer.alloc(72_000 * 4);
+    for (let sample: number = 0; sample < 12_000; sample++)
+      pcm.writeFloatLE(0.5, sample * 4);
+    output?.stderr?.(
+      "[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:72000 checksum:00\n",
+    );
+    output?.stdout?.(pcm);
+    return "";
+  };
 
   /** The published report, parsed. */
   public async readReport(): Promise<any> {
@@ -264,7 +267,7 @@ export class CliRenderDeliveryFixture {
           check: "fixture",
           key: "collision",
           required: true,
-          status: "checked",
+          success: true,
         },
       ],
     };

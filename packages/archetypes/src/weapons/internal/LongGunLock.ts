@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { AutoMovieArchetypeFirearm } from "./AutoMovieArchetypeFirearm";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLongGun } from "../AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeFirearm } from "./AutoMovieArchetypeFirearm";
 
 /*
  * The mechanisms of the period and repeating long guns, laid on the gun
@@ -51,38 +49,7 @@ export namespace LongGunLock {
    *   Marlin's page states a half-cock hammer but no angle or size (searched in
    *   records-firearms-rifles.md).
    */
-  export const ESTIMATES: Readonly<{
-    rod: Readonly<{
-      radius: number;
-      below: number;
-      pipe: number;
-      ring: number;
-      band: number;
-    }>;
-    bolt: Readonly<{
-      reach: number;
-      stroke: number;
-      lift: number;
-      radius: number;
-      handle: number;
-      body: number;
-      knob: number;
-      well: number;
-    }>;
-    lever: Readonly<{
-      swing: number;
-      hammer: number;
-      loop: number;
-      drop: number;
-      ahead: number;
-      depth: number;
-      radius: number;
-      rise: number;
-      back: number;
-      spur: number;
-      lean: number;
-    }>;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     rod: { radius: 0.0055, below: 0.022, pipe: 0.1, ring: 0.01, band: 0.008 },
     bolt: {
       reach: 0.06,
@@ -143,9 +110,10 @@ export namespace LongGunLock {
    * Parameter d: The gun's dimensions.
    */
   export function musket(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
-    const steel: { color: string } = { color: "#2c2f33" };
+    const steel: IMusketSteel = { color: "#2c2f33" };
     const length: number = d.length!;
     const breech: number = length - d.barrel!;
     AutoMovieArchetypeFirearm.layFlintlock(builder, v(0, 0, breech), {
@@ -233,9 +201,10 @@ export namespace LongGunLock {
    * Parameter d: The gun's dimensions.
    */
   export function bolt(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
-    const steel: { color: string } = { color: "#2c2f33" };
+    const steel: IBoltSteel = { color: "#2c2f33" };
     const breech: number = d.length! - d.barrel!;
     const tail: number = breech - e.bolt.stroke - e.bolt.body;
     const knob: number = tail + e.bolt.knob;
@@ -291,9 +260,10 @@ export namespace LongGunLock {
    * Parameter d: The gun's dimensions.
    */
   export function lever(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
-    const steel: { color: string } = { color: "#2c2f33" };
+    const steel: ILeverSteel = { color: "#2c2f33" };
     const pull: number = d.lengthOfPull!;
     const breech: number = d.length! - d.barrel!;
     const pivot: IAutoMovieVector3 = v(0, -e.lever.drop, pull + e.lever.ahead);
@@ -327,8 +297,55 @@ export namespace LongGunLock {
       extent: null,
       travel: e.lever.hammer,
       parts: ["hammer"],
-      follows: { id: "lever", ratio: e.lever.hammer / e.lever.swing },
+      follows: {
+        type: "ratio",
+        id: "lever",
+        ratio: e.lever.hammer / e.lever.swing,
+      },
     });
+  }
+
+  /** The `rod` of `ESTIMATES`. */
+  export interface IEstimatesRod {
+    radius: number;
+    below: number;
+    pipe: number;
+    ring: number;
+    band: number;
+  }
+
+  /** The `bolt` of `ESTIMATES`. */
+  export interface IEstimatesBolt {
+    reach: number;
+    stroke: number;
+    lift: number;
+    radius: number;
+    handle: number;
+    body: number;
+    knob: number;
+    well: number;
+  }
+
+  /** The `lever` of `ESTIMATES`. */
+  export interface IEstimatesLever {
+    swing: number;
+    hammer: number;
+    loop: number;
+    drop: number;
+    ahead: number;
+    depth: number;
+    radius: number;
+    rise: number;
+    back: number;
+    spur: number;
+    lean: number;
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    rod: Readonly<IEstimatesRod>;
+    bolt: Readonly<IEstimatesBolt>;
+    lever: Readonly<IEstimatesLever>;
   }
 
   /*
@@ -339,6 +356,18 @@ export namespace LongGunLock {
    */
   function pipeFront(d: Drawn): number {
     return d.length! - ESTIMATES.rod.pipe;
+  }
+
+  interface IMusketSteel {
+    color: string;
+  }
+
+  interface IBoltSteel {
+    color: string;
+  }
+
+  interface ILeverSteel {
+    color: string;
   }
 }
 
@@ -353,7 +382,9 @@ type Builder = AutoMovieArchetypeBuilder<
 /*
  * A long gun's drawn and read dimensions.
  */
-type Drawn = Readonly<Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>>>;
+type Drawn = Readonly<
+  Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>>
+>;
 
 /*
  * The Short Land musket's ramrod pipes: "four brass ramrod tubes, steel ramrod"

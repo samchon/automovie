@@ -21,11 +21,12 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The square reverses to the stated counterclockwise order without changing area 1. A two-corner ring has no polygon interior and must be refused.
  */
 export function test_engine_geometry_triangulate_region(): void {
-  const ring = (...xy: number[]): IAutoMovieProfilePoint[] =>
-    Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
+  function ring(...xy: number[]): IAutoMovieProfilePoint[] {
+    return Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
       x: xy[2 * i]!,
       y: xy[2 * i + 1]!,
     }));
+  }
 
   // 1.
   TestValidator.equals(

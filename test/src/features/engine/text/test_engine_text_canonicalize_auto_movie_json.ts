@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineCanonicalJsonError,
   AutoMovieEngineCanonicalJson,
+  AutoMovieEngineCanonicalJsonError,
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `canonicalizeJson` encodes a value as JSON with members in code-unit
- * order and absent members left out.
+ * `canonicalizeJson` encodes a value as JSON with members in code-unit order
+ * and absent members left out.
  *
  * Scenarios:
  *
@@ -44,9 +44,7 @@ export function test_engine_text_canonicalize_auto_movie_json(): void {
     }),
     '{"n":null,"o":{"k":[0.5]},"s":"x","t":true}',
   );
-  const refusal: (value: unknown) => string | null = (
-    value: unknown,
-  ): string | null => {
+  function refusal(value: unknown): string | null {
     try {
       AutoMovieEngineCanonicalJson.canonicalize(value);
       return null;
@@ -55,7 +53,7 @@ export function test_engine_text_canonicalize_auto_movie_json(): void {
         ? `${error.code}|${error.name}|${error.category}|${error.message.startsWith(`AutoMovie canonical JSON refused ${error.category}: `)}`
         : "other";
     }
-  };
+  }
   const cycle: { self?: unknown } = {};
   cycle.self = cycle;
   TestValidator.equals(

@@ -41,9 +41,7 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * Parameter meshes: Rigid members in merge order, only read.
  * Returns: One mesh with every member's triangles.
  */
-export const mergeMeshes = (
-  meshes: readonly IAutoMovieMesh[],
-): IAutoMovieMesh => {
+export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
   meshes.forEach((mesh: IAutoMovieMesh, member: number): void => {
     const label: string = `mesh merge member[${member}]`;
     if (mesh.skin !== null)
@@ -137,4 +135,4 @@ export const mergeMeshes = (
   };
   if (keepPhysical) resolveMeshPhysicalVertices(result);
   return result;
-};
+}

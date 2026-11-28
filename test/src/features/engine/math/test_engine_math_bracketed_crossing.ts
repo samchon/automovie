@@ -21,32 +21,38 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The sign of x minus 0.3 determines each side independently. The returned bracket must enclose 0.3 within 1e-9. Supplying the exact end values should preserve that bracket and eliminate endpoint calls.
  */
 export function test_engine_math_bracketed_crossing(): void {
-  const f = (x: number): number => x - 0.3;
-  const past = (value: number): boolean => value >= 0;
-  const plain: { low: number; high: number } = AutoMovieEngineMath.bracketedCrossing({
-    f,
-    past,
-    low: 0,
-    high: 1,
-    tolerance: 1e-9,
-  });
+  function f(x: number): number {
+    return x - 0.3;
+  }
+  function past(value: number): boolean {
+    return value >= 0;
+  }
+  const plain: { low: number; high: number } =
+    AutoMovieEngineMath.bracketedCrossing({
+      f,
+      past,
+      low: 0,
+      high: 1,
+      tolerance: 1e-9,
+    });
   TestValidator.predicate(
     "the bracket holds the crossing within the tolerance",
     plain.low < 0.3 && plain.high >= 0.3 && plain.high - plain.low <= 1e-9,
   );
 
   const reads: number[] = [];
-  const known: { low: number; high: number } = AutoMovieEngineMath.bracketedCrossing({
-    f: (x: number): number => {
-      reads.push(x);
-      return f(x);
-    },
-    past,
-    low: 0,
-    high: 1,
-    known: { low: f(0), high: f(1) },
-    tolerance: 1e-9,
-  });
+  const known: { low: number; high: number } =
+    AutoMovieEngineMath.bracketedCrossing({
+      f: (x: number): number => {
+        reads.push(x);
+        return f(x);
+      },
+      past,
+      low: 0,
+      high: 1,
+      known: { low: f(0), high: f(1) },
+      tolerance: 1e-9,
+    });
   TestValidator.equals(
     "known ends are not read and the bracket is the same",
     {

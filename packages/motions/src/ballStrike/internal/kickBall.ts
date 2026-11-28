@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
@@ -21,13 +24,13 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -124,8 +127,11 @@ export namespace kickBall {
     return HumanFoot.pivot(
       body,
       side,
-      "mtp",
-      AutoMovieEngineVector3.subtract(centre, AutoMovieEngineVector3.scale(direction, radius)),
+      { type: "socket", socket: "mtp" },
+      AutoMovieEngineVector3.subtract(
+        centre,
+        AutoMovieEngineVector3.scale(direction, radius),
+      ),
       (Math.atan2(direction.x, direction.z) * 180) / Math.PI,
       -POINT,
     );
@@ -211,11 +217,17 @@ export namespace kickBall {
       HumanFrame.turn(standing.yaw),
     )[side];
     const leg: number = m.thigh + m.shank;
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hit.ankle, hip)) > leg)
+    if (
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(hit.ankle, hip),
+      ) > leg
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "ball",
-        value: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hit.ankle, hip)),
+        value: AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(hit.ankle, hip),
+        ),
         feasible: { kind: "range", minimum: 0, maximum: leg, unit: "m" },
         reason: `the ball's back lies ${AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hit.ankle, hip)).toFixed(2)} m from the kicking hip, beyond the leg's ${leg.toFixed(2)} m`,
         fix: "stand nearer the ball (approach it) so that its back lies within the leg's length of the kicking hip",
@@ -223,11 +235,14 @@ export namespace kickBall {
     const chamber: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: AutoMovieEngineVector3.add(
         hit.ankle,
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(direction, -CHAMBER.back * m.shank), {
-          x: 0,
-          y: CHAMBER.up * m.shank,
-          z: 0,
-        }),
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(direction, -CHAMBER.back * m.shank),
+          {
+            x: 0,
+            y: CHAMBER.up * m.shank,
+            z: 0,
+          },
+        ),
       ),
       // The shank swings back about the knee from hanging under it at the
       // strike to the chamber, tilting by atan2(back, 1 - up); the foot turns
@@ -242,8 +257,14 @@ export namespace kickBall {
 
     // The swing's turn about the hip from the chamber to the contact, the
     // angle the follow-through goes on turning at, and its axis.
-    const back: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(chamber.ankle, hip);
-    const front: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hit.ankle, hip);
+    const back: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      chamber.ankle,
+      hip,
+    );
+    const front: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      hit.ankle,
+      hip,
+    );
     const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.cross(back, front),
     );
@@ -254,7 +275,8 @@ export namespace kickBall {
           Math.min(
             1,
             AutoMovieEngineVector3.dot(back, front) /
-              (AutoMovieEngineVector3.length(back) * AutoMovieEngineVector3.length(front)),
+              (AutoMovieEngineVector3.length(back) *
+                AutoMovieEngineVector3.length(front)),
           ),
         ),
       ) *
@@ -269,91 +291,96 @@ export namespace kickBall {
       { ...context, params: { hold: duration } },
       side,
     );
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        // The kicking foot stands on its stance at the two ends of the swing
-        // (`AutoMovieMotionHumanLegPhrase.swing`), so it is planted there:
-        // the action after the kick keeps it where it landed.
-        base: AutoMovieMotionHumanBase.still(duration, base.posture(0), [
-          {
-            part: support === "left" ? "leftFoot" : "rightFoot",
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      // The kicking foot stands on its stance at the two ends of the swing
+      // (`AutoMovieMotionHumanLegPhrase.swing`), so it is planted there:
+      // the action after the kick keeps it where it landed.
+      base: AutoMovieMotionHumanBase.still(duration, base.posture(0), [
+        {
+          part: support === "left" ? "leftFoot" : "rightFoot",
+          kind: "plant",
+          from: 0,
+          to: 1,
+          support: { kind: "ground" },
+        },
+        ...[0, 1].map(
+          (at: number): IAutoMovieMotionHumanContactWindow => ({
+            part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 1,
+            from: at,
+            to: at,
             support: { kind: "ground" },
-          },
-          ...[0, 1].map(
-            (at: number): IAutoMovieMotionHumanContactWindow => ({
-              part: side === "left" ? "leftFoot" : "rightFoot",
-              kind: "plant",
-              from: at,
-              to: at,
-              support: { kind: "ground" },
-            }),
-          ),
-        ]),
-        clock,
-        contact: "stroke",
-        primitives: [
-          AutoMovieMotionHumanLegPhrase.swing({
-            body,
-            clock,
-            side,
-            stance: {
-              ankle: stance.point,
-              rotation: stance.rotation ?? HumanFrame.turn(standing.yaw),
-            },
-            chamber: (): IAutoMovieMotionHumanFoot.IPlacement => chamber,
-            target: (
-              _posture: IAutoMovieMotionHumanPosture,
-              seconds: number,
-            ): IAutoMovieMotionHumanFoot.IPlacement => {
-              // Past the contact the swing reads its placement on the line
-              // from the chamber through this target at its overshoot
-              // progress p; the target is set so that point lies on the
-              // leg's arc about the hip, turned on by the swing's own angle
-              // per unit of progress.
-              const p: number = motionClock.through(
-                clock,
-                ["strokeStart", "stroke", "strokeEnd"],
-                seconds,
-              );
-              if (p <= 1) return hit;
-              const arc: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-                hip,
-                AutoMovieEngineQuaternion.rotateVector(
-                  AutoMovieEngineQuaternion.fromAxisAngle(lateral, swept * (p - 1)),
-                  AutoMovieEngineVector3.subtract(hit.ankle, hip),
-                ),
-              );
-              // On the way back the knee flexes and the shank swings back as
-              // it did into the chamber, so the foot turns toward the
-              // chamber's pointed foot with it and the unloaded ankle keeps
-              // its plantarflexion.
-              return {
-                ankle: AutoMovieEngineVector3.add(
-                  chamber.ankle,
-                  AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(arc, chamber.ankle), 1 / p),
-                ),
-                rotation: AutoMovieEngineQuaternion.slerp(
-                  hit.rotation,
-                  chamber.rotation,
-                  clock.progress("relax", "end", seconds),
-                ),
-              };
-            },
           }),
-          // The opposite arm swings out for balance (provisional angles).
-          AutoMovieMotionHumanJoints.pulse(
-            clock,
-            ["start", "stroke"],
-            ["relax", "end"],
-            {
-              [`${support}UpperArm`]: [10, 40, 0],
-            } as IAutoMovieMotionHumanJoints.Angles,
-          ),
-        ],
-      });
+        ),
+      ]),
+      clock,
+      contact: "stroke",
+      primitives: [
+        AutoMovieMotionHumanLegPhrase.swing({
+          body,
+          clock,
+          side,
+          stance: {
+            ankle: stance.point,
+            rotation: stance.rotation ?? HumanFrame.turn(standing.yaw),
+          },
+          chamber: (): IAutoMovieMotionHumanFoot.IPlacement => chamber,
+          target: (
+            _posture: IAutoMovieMotionHumanPosture,
+            seconds: number,
+          ): IAutoMovieMotionHumanFoot.IPlacement => {
+            // Past the contact the swing reads its placement on the line
+            // from the chamber through this target at its overshoot
+            // progress p; the target is set so that point lies on the
+            // leg's arc about the hip, turned on by the swing's own angle
+            // per unit of progress.
+            const p: number = motionClock.through(
+              clock,
+              ["strokeStart", "stroke", "strokeEnd"],
+              seconds,
+            );
+            if (p <= 1) return hit;
+            const arc: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              hip,
+              AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieEngineQuaternion.fromAxisAngle(
+                  lateral,
+                  swept * (p - 1),
+                ),
+                AutoMovieEngineVector3.subtract(hit.ankle, hip),
+              ),
+            );
+            // On the way back the knee flexes and the shank swings back as
+            // it did into the chamber, so the foot turns toward the
+            // chamber's pointed foot with it and the unloaded ankle keeps
+            // its plantarflexion.
+            return {
+              ankle: AutoMovieEngineVector3.add(
+                chamber.ankle,
+                AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.subtract(arc, chamber.ankle),
+                  1 / p,
+                ),
+              ),
+              rotation: AutoMovieEngineQuaternion.slerp(
+                hit.rotation,
+                chamber.rotation,
+                clock.progress("relax", "end", seconds),
+              ),
+            };
+          },
+        }),
+        // The opposite arm swings out for balance (provisional angles).
+        AutoMovieMotionHumanJoints.pulse(
+          clock,
+          ["start", "stroke"],
+          ["relax", "end"],
+          {
+            [`${support}UpperArm`]: [10, 40, 0],
+          } as IAutoMovieMotionHumanJoints.Angles,
+        ),
+      ],
+    });
     if (speed === undefined) return plan;
     const launch: IAutoMovieMotionPropLaunch = {
       prop: context.params.ball,

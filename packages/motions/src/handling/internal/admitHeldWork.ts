@@ -3,22 +3,18 @@ import type { IAutoMovieMotionHumanHeldWork } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Admit a held work before any hand moves: it must drive an articulation, move
- * the prop or take another prop, over a finite positive duration.
- *
- * Refuses on `drive` when it does none of the three (an empty drive list counts
- * as none), and on `duration` otherwise.
+ * The tagged movement of a held work, read where the action plans. Untagged
+ * works predate the tag; the type gives each movement the others' fields as
+ * `never`, so its own field tells them apart. A drive with no articulation
+ * and a duration that is not positive leave nothing to perform.
  */
 export function admitHeldWork(
-  params: Pick<
-    IAutoMovieMotionHumanHeldWork.IParams,
-    "drive" | "at" | "take" | "duration"
-  >,
-): void {
+  params: IAutoMovieMotionHumanHeldWork.IParams,
+): IAutoMovieMotionHumanHeldWork.Work {
+  const work: IAutoMovieMotionHumanHeldWork.Work = tagged(params);
   if (
-    (params.drive === undefined || params.drive.length === 0) &&
-    params.at === undefined &&
-    params.take === undefined
+    (work.type === "drive" || work.type === "push") &&
+    work.drive.length === 0
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -27,20 +23,34 @@ export function admitHeldWork(
       feasible: { kind: "alternatives", values: ["drive", "at", "take"] },
       reason:
         "a held work drives an articulation, moves the prop or takes a prop",
-      fix: "give `drive`, `at` or `take`",
+      fix: "give drive, at or take",
     });
-  if (!(params.duration > 0))
+  if (work.duration <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
-      value: params.duration,
+      value: work.duration,
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: Number.MAX_VALUE,
+        maximum: null,
         unit: "s",
       },
-      reason: "a held work needs a finite positive duration",
+      reason: "a held work needs a positive duration",
       fix: "give the work's duration in seconds",
     });
+  return work;
+}
+
+/*
+ * A saved work under the tag of its movement.
+ */
+function tagged(
+  params: IAutoMovieMotionHumanHeldWork.IParams,
+): IAutoMovieMotionHumanHeldWork.Work {
+  if (params.type !== undefined) return params;
+  if (params.at !== undefined) return { ...params, type: "place" };
+  if (params.take !== undefined) return { ...params, type: "take" };
+  if (params.push !== undefined) return { ...params, type: "push" };
+  return { ...params, type: "drive" };
 }

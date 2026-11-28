@@ -35,7 +35,7 @@ export function detectFreeFall(
     collector.push(
       "range",
       `${path}.margin`,
-      `margin must be a finite number >= 0, but was ${margin}`,
+      `margin must be >= 0, but was ${margin}`,
       margin,
     );
     return empty(collector);
@@ -44,7 +44,7 @@ export function detectFreeFall(
     collector.push(
       "range",
       `${path}.fallDuration`,
-      `fallDuration must be a finite number > 0, but was ${fallDuration}`,
+      `fallDuration must be > 0, but was ${fallDuration}`,
       fallDuration,
     );
     return empty(collector);
@@ -106,12 +106,12 @@ const DEFAULT_FALL_DURATION: number = 1;
 
 const DEFAULT_FPS: number = 30;
 
-const empty: (
+function empty(
   collector: IAutoMovieViolationCollector,
-) => IAutoMovieFreeFallResult = (
-  collector: IAutoMovieViolationCollector,
-): IAutoMovieFreeFallResult => ({
-  validation: collector.toValidation(),
-  events: [],
-  trajectory: null,
-});
+): IAutoMovieFreeFallResult {
+  return {
+    validation: collector.toValidation(),
+    events: [],
+    trajectory: null,
+  };
+}

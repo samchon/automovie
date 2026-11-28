@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -18,15 +21,14 @@ const RANGE: IAutoMovieJointConstraint = {
 };
 
 /** A pose with the given flexion and twist. */
-const pose: (flexion: number, twist: number) => IAutoMovieJointPose = (
-  flexion: number,
-  twist: number,
-): IAutoMovieJointPose => ({
-  bone: "leftLowerArm",
-  flexion,
-  abduction: null,
-  twist,
-});
+function pose(flexion: number, twist: number): IAutoMovieJointPose {
+  return {
+    bone: "leftLowerArm",
+    flexion,
+    abduction: null,
+    twist,
+  };
+}
 
 /**
  * `clampJointRom` clamps angles to declared intervals and an optional swing
@@ -78,21 +80,23 @@ export function test_engine_rom_clamp_joint_rom(): void {
     twist: null,
     swingDeg: 100,
   };
-  const swung: (
+  function swung(
     flexion: number | null,
     abduction: number | null,
-  ) => IAutoMovieJointPose = (
-    flexion: number | null,
-    abduction: number | null,
-  ): IAutoMovieJointPose => ({
-    bone: "leftUpperArm",
-    flexion,
-    abduction,
-    twist: null,
-  });
+  ): IAutoMovieJointPose {
+    return {
+      bone: "leftUpperArm",
+      flexion,
+      abduction,
+      twist: null,
+    };
+  }
   const equal: number =
     (2 * Math.acos(Math.sqrt(Math.cos((50 * Math.PI) / 180))) * 180) / Math.PI;
-  const corner: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(swung(90, 90), cone);
+  const corner: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(
+    swung(90, 90),
+    cone,
+  );
   TestValidator.predicate(
     "a corner scaled onto the cap",
     nclose(corner.flexion!, equal, CAP) &&
@@ -103,25 +107,34 @@ export function test_engine_rom_clamp_joint_rom(): void {
     AutoMovieEngineKinematics.clampJointRom(swung(30, 30), cone),
     swung(30, 30),
   );
-  const resting: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(swung(150, null), cone);
-  const zero: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(swung(150, 0), cone);
+  const resting: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(
+    swung(150, null),
+    cone,
+  );
+  const zero: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(
+    swung(150, 0),
+    cone,
+  );
   TestValidator.predicate(
     "a lone axis past the cap",
     nclose(resting.flexion!, 100, CAP) &&
       resting.abduction === null &&
       nclose(zero.flexion!, 100, CAP),
   );
-  const valid: (
+  function valid(
     joint: IAutoMovieJointPose,
     constraint: IAutoMovieJointConstraint,
-  ) => boolean = (
-    joint: IAutoMovieJointPose,
-    constraint: IAutoMovieJointConstraint,
-  ): boolean => {
-    const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
-    AutoMovieEngineKinematics.validateJointRom({ joint, constraint, path: "$input", collector });
+  ): boolean {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    AutoMovieEngineKinematics.validateJointRom({
+      joint,
+      constraint,
+      path: "$input",
+      collector,
+    });
     return collector.items.length === 0;
-  };
+  }
   const above: IAutoMovieJointConstraint = {
     flexion: { min: 10, max: 90 },
     abduction: { min: -90, max: 90 },
@@ -134,8 +147,10 @@ export function test_engine_rom_clamp_joint_rom(): void {
     twist: null,
     swingDeg: 20,
   };
-  const pulledAbove: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(swung(10, 90), above);
-  const pulledBelow: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(swung(90, -10), below);
+  const pulledAbove: IAutoMovieJointPose =
+    AutoMovieEngineKinematics.clampJointRom(swung(10, 90), above);
+  const pulledBelow: IAutoMovieJointPose =
+    AutoMovieEngineKinematics.clampJointRom(swung(90, -10), below);
   TestValidator.predicate(
     "boxes that exclude neutral",
     pulledAbove.flexion! >= 10 - CAP &&
@@ -143,12 +158,15 @@ export function test_engine_rom_clamp_joint_rom(): void {
       pulledBelow.abduction! <= -10 + CAP &&
       valid(pulledBelow, below),
   );
-  const hinge: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(swung(150, 30), {
-    flexion: { min: -180, max: 180 },
-    abduction: null,
-    twist: null,
-    swingDeg: 100,
-  });
+  const hinge: IAutoMovieJointPose = AutoMovieEngineKinematics.clampJointRom(
+    swung(150, 30),
+    {
+      flexion: { min: -180, max: 180 },
+      abduction: null,
+      twist: null,
+      swingDeg: 100,
+    },
+  );
   TestValidator.predicate(
     "an immobile axis",
     nclose(hinge.abduction!, 0, CAP) && nclose(hinge.flexion!, 100, CAP),

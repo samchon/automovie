@@ -42,12 +42,9 @@ export namespace AutoMovieEngineConstructionProfileTopology {
       for (const piece of loop.pieces) {
         const curve: IAutoMovieConstructionProfileSource.ICurve | undefined =
           source.curves.get(piece.source);
-        if (
-          curve?.period !== undefined &&
-          (!(curve.period > 0) || !Number.isFinite(curve.period))
-        )
+        if (curve?.period !== undefined && curve.period <= 0)
           throw new AutoMovieEngineLoftAdmissionError(
-            `Original piece ${piece.id} has no finite positive declared period.`,
+            `Original piece ${piece.id} has no positive declared period.`,
           );
       }
     }

@@ -6,14 +6,17 @@ import {
   IAutoMovieRenderTarget,
 } from "@automovie/interface";
 
-/** Evaluate an inventory against a fixed empty semantic palette and the caller's sealed target. */
-export const evaluateRenderBudgetFixture = (
+/**
+ * Evaluate an inventory against a fixed empty semantic palette and the caller's
+ * sealed target.
+ */
+export function evaluateRenderBudgetFixture(
   inventory: IAutoMovieRenderInventory,
   budget: IAutoMovieRenderBudget | null,
   target: IAutoMovieRenderTarget,
   maxContributors?: number,
-): IAutoMovieRenderReport =>
-  AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget({
+): IAutoMovieRenderReport {
+  return AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget({
     inventory,
     budget,
     mask: {
@@ -27,3 +30,4 @@ export const evaluateRenderBudgetFixture = (
     target,
     maxContributors,
   });
+}

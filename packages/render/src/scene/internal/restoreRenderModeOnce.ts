@@ -3,11 +3,9 @@
  * failure instead of reporting success or retrying a partially released
  * resource; reentrant calls do not start a second attempt.
  */
-export const restoreRenderModeOnce: (fn: () => void) => () => void = (
-  fn: () => void,
-): (() => void) => {
+export function restoreRenderModeOnce(fn: () => void): () => void {
   let done: boolean = false;
-  let failure: { error: unknown } | undefined;
+  let failure: IRestoreRenderModeOnceFailure | undefined;
   return (): void => {
     if (done) {
       if (failure !== undefined) throw failure.error;
@@ -21,4 +19,8 @@ export const restoreRenderModeOnce: (fn: () => void) => () => void = (
       throw error;
     }
   };
-};
+}
+
+interface IRestoreRenderModeOnceFailure {
+  error: unknown;
+}

@@ -33,25 +33,10 @@ export function HumanQuadraticResiduals(
     known === undefined ? work.transpose : known.transpose;
   if (known === undefined) aty.fill(0);
   for (let r: number = 0; r < s.m; ++r) {
-    let ax: number = known === undefined ? 0 : known.rows[r]!;
-    if (known === undefined) {
-      const multiplier: number = y[r]!;
-      const single: number = s.singleton[r]!;
-      if (single >= 0) {
-        const index: number = s.cols[single]!;
-        const coefficient: number = s.vals[single]!;
-        ax += coefficient * x[index]!;
-        aty[index] = aty[index]! + coefficient * multiplier;
-      } else {
-        const end: number = s.start[r + 1]!;
-        for (let a: number = s.start[r]!; a < end; ++a) {
-          const index: number = s.cols[a]!;
-          const coefficient: number = s.vals[a]!;
-          ax += coefficient * x[index]!;
-          aty[index] = aty[index]! + coefficient * multiplier;
-        }
-      }
-    }
+    const ax: number =
+      known === undefined
+        ? Work.constraintProductRow(s, r, x, y[r]!, aty)
+        : known.rows[r]!;
     const e: number = s.e[r]!;
     const error: number = Math.abs(ax - z[r]!);
     const magnitude: number = Math.abs(ax);

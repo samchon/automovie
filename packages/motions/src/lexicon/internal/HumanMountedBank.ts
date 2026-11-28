@@ -128,7 +128,9 @@ export namespace HumanMountedBank {
     return respondHumanMounted(
       body,
       posture,
-      share === 0 ? start : AutoMovieEngineQuaternion.slerp(start, level, share),
+      share === 0
+        ? start
+        : AutoMovieEngineQuaternion.slerp(start, level, share),
       now,
       respond + (1 - respond) * share,
       grips,
@@ -174,7 +176,9 @@ export namespace HumanMountedBank {
     phase: Phase,
     pick: (seat: IAutoMovieMotionHumanMounted.Seat) => number,
   ): number {
-    const at = (i: number): number => (i < 0 ? 0 : pick(figures[i]!.seat));
+    function at(i: number): number {
+      return i < 0 ? 0 : pick(figures[i]!.seat);
+    }
     return (
       at(phase.index - 1) +
       (at(phase.index) - at(phase.index - 1)) * phase.share

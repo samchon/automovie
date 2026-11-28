@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -29,7 +32,7 @@ export function pushSledHandles(
 ): Record<AutoMovieHumanSide, pushSledHandles.IHandle> {
   const read: IAutoMovieMotionHumanPropReader = context.prop(sled);
   const frame: IAutoMovieRigidTransform = read.frame(context.start);
-  const handle = (id: string): pushSledHandles.IHandle => {
+  function handle(id: string): pushSledHandles.IHandle {
     const found: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []
     ).find((a: IAutoMovieAffordance): boolean => a.id === id);
@@ -55,15 +58,26 @@ export function pushSledHandles(
       frame: {
         point: AutoMovieEngineVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, found.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            found.frame.translation,
+          ),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: -1, z: 0 }),
-        forward: AutoMovieEngineQuaternion.rotateVector(turn, { x: 1, y: 0, z: 0 }),
+        normal: AutoMovieEngineQuaternion.rotateVector(turn, {
+          x: 0,
+          y: -1,
+          z: 0,
+        }),
+        forward: AutoMovieEngineQuaternion.rotateVector(turn, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
       },
       symmetry: found.symmetry,
       length: found.length ?? 0,
     };
-  };
+  }
   return { left: handle(left), right: handle(right) };
 }
 

@@ -1,13 +1,12 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
-  IAutoMovieMeshCriticalPoints,
-  IAutoMovieMeshPlaneCut,
-  IAutoMovieMeshSectionOrientation,
-  IAutoMoviePlaneFrameConstruction,
-  IAutoMovieRecoveryCriticalBracketsPreparationOperation,
+  IAutoMovieMeshCriticalVertex,
+  IAutoMovieMeshPlaneContour,
+  IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryCriticalBracketsPreparation,
   IAutoMovieRecoveryInput,
-  IAutoMovieRecoveryMeshIncidencePreparationOperation,
+  IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySlabConnectivityGroup,
@@ -17,14 +16,14 @@ import type {
 
 import { AutoMovieRecoveryScalarIndex as S } from "../../geometry/AutoMovieRecoveryScalarIndex";
 import { AutoMovieRecoverySlabGraph as G } from "../../geometry/AutoMovieRecoverySlabGraph";
+import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
 import { createRecoveryObservationPolicy } from "../../observation/internal/createRecoveryObservationPolicy";
 import { critical } from "./critical";
-import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
-import { planeFrame } from "./planeFrame";
-import { sourceOrientation } from "./sourceOrientation";
 import { observeRecoverySection } from "./observeRecoverySection";
+import { planeFrame } from "./planeFrame";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 import { prepareRecoveryMeshIncidence } from "./prepareRecoveryMeshIncidence";
+import { sourceOrientation } from "./sourceOrientation";
 
 /*
  * Extract every section component with automatic stations, feature corners and
@@ -45,14 +44,18 @@ export function extractRecoveryMeshSections(
   if (sectionLimit !== undefined && sectionLimit < 2)
     throw new Error("A checkpoint needs at least two automatic stations");
   if (
-    !(input.stepMm > 0) ||
-    !(input.cornerDegrees > 0 && input.cornerDegrees < 180) ||
+    input.stepMm <= 0 ||
+    input.cornerDegrees <= 0 ||
+    input.cornerDegrees >= 180 ||
     input.maxSections < 2 ||
     (input.sourceOrientationSign !== 1 && input.sourceOrientationSign !== -1)
   )
     throw new Error("Invalid automatic section policy");
-  const frame: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> =
-    planeFrame([0, 0, 0], input.axis, input.reference);
+  const frame: IAutoMoviePlaneFrame = planeFrame(
+    [0, 0, 0],
+    input.axis,
+    input.reference,
+  );
   const vertices: typeof input.verticesMm = input.verticesMm;
   if (
     !vertices.length ||
@@ -60,7 +63,7 @@ export function extractRecoveryMeshSections(
       (p: Readonly<AutoMovieVector3Tuple>): boolean => p.length !== 3,
     )
   )
-    throw new Error("Finite physical mesh positions required");
+    throw new Error("Physical mesh positions required");
   if (
     !input.triangles.length ||
     input.triangles.some(
@@ -76,19 +79,28 @@ export function extractRecoveryMeshSections(
     mesh,
     faceEdges,
     vertexFaces,
-  }: ReturnType<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation> =
+  }: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(input, vertices);
-  const project: (p: Readonly<AutoMovieVector3Tuple>) => number = (
-    p: Readonly<AutoMovieVector3Tuple>,
-  ): number => p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2];
+  function project(p: Readonly<AutoMovieVector3Tuple>): number {
+    return p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2];
+  }
   const scalarHeights: number[] = vertices.map(project);
-  const scalarIndex: ReturnType<IAutoMovieRecoveryScalarIndex.Create> =
-    S.create(mesh.triangles, scalarHeights);
-  const slice: ReturnType<IAutoMovieMeshPlaneCut.Prepare> = prepareCutExact(
-    mesh,
+  const scalarIndex: IAutoMovieRecoveryScalarIndex.ICreateResult = S.create(
+    mesh.triangles,
     scalarHeights,
   );
-  const observe: ReturnType<IAutoMovieRecoverySlabGraph.Prepare> = G.prepare({
+  const slice: (
+    plane: IAutoMoviePlaneFrame,
+    level: number,
+    candidates?: readonly number[],
+    select?: (triangle: number) => boolean,
+  ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, scalarHeights);
+  const observe: (
+    input: Omit<
+      IAutoMovieRecoverySlabGraph.IObserveInput,
+      "triangles" | "canon" | "heights"
+    >,
+  ) => IAutoMovieRecoverySlabConnectivityGroup[] = G.prepare({
     triangles: mesh.triangles,
     canon,
     heights: scalarHeights,
@@ -98,7 +110,7 @@ export function extractRecoveryMeshSections(
   );
   const low: number = heights[0]!,
     high: number = heights[heights.length - 1]!;
-  if (!(high > low))
+  if (high <= low)
     throw new Error("Mesh sweep has no representable physical extent");
   if (Math.ceil((high - low) / input.stepMm) > input.maxSections)
     throw new Error("Nominal station budget exhausted");
@@ -118,12 +130,16 @@ export function extractRecoveryMeshSections(
     "Within-section estimates do not bound between-section surfaces or certify source embedding.",
   ];
   const topologyGaps: IAutoMovieRecoveryMeshSections["topologyGaps"] = [];
-  const criticals: ReturnType<IAutoMovieMeshCriticalPoints.Operation> =
-    critical(mesh, frame.n, scalarHeights, input.criticalPolicy);
+  const criticals: IAutoMovieMeshCriticalVertex[] = critical(
+    mesh,
+    frame.n,
+    scalarHeights,
+    input.criticalPolicy,
+  );
   const {
     unsupportedVertices,
     bracketed,
-  }: ReturnType<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation> =
+  }: IAutoMovieRecoveryCriticalBracketsPreparation.IResult =
     prepareRecoveryCriticalBrackets(
       criticals,
       heights,
@@ -134,18 +150,11 @@ export function extractRecoveryMeshSections(
     );
   if (levels.size > input.maxSections)
     throw new Error("Critical section budget exhausted");
-  const orientation: ReturnType<IAutoMovieMeshSectionOrientation.Operation> =
-    sourceOrientation(mesh, input.sourceOrientationSign);
-  const cache: Map<
-    number,
-    {
-      section: IAutoMovieContourLoft64.ISection;
-      report: IAutoMovieRecoveryMeshSections["reports"][number];
-      supports: Set<number>[];
-      faces: Set<number>[];
-      defects: Set<number>[];
-    }
-  > = new Map();
+  const orientation: (
+    plane: IAutoMoviePlaneFrame,
+    polyline: IAutoMovieMeshPlaneContour,
+  ) => number = sourceOrientation(mesh, input.sourceOrientationSign);
+  const cache: Map<number, IExtractRecoveryMeshSectionsCacheEntry> = new Map();
   let observations: number = 0,
     spans: number = 0;
   const plannedLevels: number[] = [...levels].sort(
@@ -164,7 +173,7 @@ export function extractRecoveryMeshSections(
     : undefined;
   progress?.("sections", 0, retainedLevels.length);
   for (const coordinateMm of retainedLevels) {
-    const plane: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> = {
+    const plane: IAutoMoviePlaneFrame = {
       ...frame,
       origin: [
         frame.n[0] * coordinateMm,
@@ -172,7 +181,7 @@ export function extractRecoveryMeshSections(
         frame.n[2] * coordinateMm,
       ],
     };
-    const contours: ReturnType<typeof slice> = slice(
+    const contours: IAutoMovieMeshPlaneContour[] = slice(
       plane,
       coordinateMm,
       scalarIndex.cut(coordinateMm),
@@ -347,4 +356,12 @@ export function extractRecoveryMeshSections(
     },
     ...(coverage ? { coverage } : {}),
   };
+}
+
+interface IExtractRecoveryMeshSectionsCacheEntry {
+  section: IAutoMovieContourLoft64.ISection;
+  report: IAutoMovieRecoveryMeshSections["reports"][number];
+  supports: Set<number>[];
+  faces: Set<number>[];
+  defects: Set<number>[];
 }

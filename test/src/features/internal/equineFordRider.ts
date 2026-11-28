@@ -1,9 +1,18 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeEquineFord, type AutoMovieArchetypeEquineFordPlan, AutoMovieArchetypeFrame, type AutoMovieArchetypeQuadrupedFooting, AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  type AutoMovieArchetype,
+  AutoMovieArchetypeEquineFord,
+  type AutoMovieArchetypeEquineFordPlan,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeHorse,
+  type AutoMovieArchetypeQuadrupedFooting,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanMounted,
   IAutoMovieMotionHumanSeated,
   IAutoMovieRigidTransform,
@@ -11,20 +20,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanMount,
-  AutoMovieMotionHumanSwim,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanMount,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanSwim,
 } from "@automovie/motions";
-import {
-  HumanFrame
-} from "../../../../packages/motions/src/posture/internal/HumanFrame";
 
+import { HumanFrame } from "../../../../packages/motions/src/posture/internal/HumanFrame";
 import { equineFordScene } from "./equineFordScene";
 
 /**
- * The mounted rider's horse stages of the ford rider, float and lead-out specs: a horse clip carried on the film clock after the rider sits on, its prop readers, the rider's mount chain and performance, and the compact ford: a level shallow bed where the rider mounts, a descent to just under the floating horse's standing sole level, a few strokes' swim and a halt on the submerged far shelf.
+ * The mounted rider's horse stages of the ford rider, float and lead-out specs:
+ * a horse clip carried on the film clock after the rider sits on, its prop
+ * readers, the rider's mount chain and performance, and the compact ford: a
+ * level shallow bed where the rider mounts, a descent to just under the
+ * floating horse's standing sole level, a few strokes' swim and a halt on the
+ * submerged far shelf.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the stages and who reads them.
  * @evidence contracts/development/design.md#principled-representation A mount record, the ford stage and their builders.
@@ -35,31 +47,51 @@ export namespace equineFordRider {
   /** Seconds the horse stands while the rider sits on. */
   export const WAIT: number = 4;
 
-  /** Seconds of the ordinary ride that settles the seat in the saddle before the mounted figures, as the mounted specs stage it. */
+  /**
+   * Seconds of the ordinary ride that settles the seat in the saddle before the
+   * mounted figures, as the mounted specs stage it.
+   */
   const SETTLE: number = 3;
 
   /** Seconds the rider stays seated after sitting on, before the settling ride. */
   const SAT: number = 0.5;
 
-  /** The level near bed the rider mounts on, metres along +Z before the ford descends. */
+  /**
+   * The level near bed the rider mounts on, metres along +Z before the ford
+   * descends.
+   */
   const BANK: number = 1.5;
 
-  /** The near bed's height, world metres: a ford's shallows the rider stands in to mount, so the wading to swimming depth is short. */
+  /**
+   * The near bed's height, world metres: a ford's shallows the rider stands in
+   * to mount, so the wading to swimming depth is short.
+   */
   const BED: number = -0.9;
 
   /** The water's surface, world metres: 0.8 m over the near bed. */
   export const WATER: number = -0.1;
 
-  /** The near ford's descent: under the 0.11 at which the shared crossing's tail met the slope. */
+  /**
+   * The near ford's descent: under the 0.11 at which the shared crossing's tail
+   * met the slope.
+   */
   const DESCENT: number = 0.1;
 
-  /** The wading course's end below the floating horse's standing sole level, metres: the descent over the 1.6 m a hind hoof stands behind the course point, and a centimetre more, so the bed under the last wading hooves lies below the stroke. */
+  /**
+   * The wading course's end below the floating horse's standing sole level,
+   * metres: the descent over the 1.6 m a hind hoof stands behind the course
+   * point, and a centimetre more, so the bed under the last wading hooves lies
+   * below the stroke.
+   */
   const DEPTH_MARGIN: number = 1.6 * DESCENT + 0.01;
 
   /** Metres the horse swims: a few strokes, longer than the rider's slide off. */
   const SWIM: number = 6;
 
-  /** Metres the climbing horse walks on the submerged far shelf before it halts: more than its braking distance. */
+  /**
+   * Metres the climbing horse walks on the submerged far shelf before it halts:
+   * more than its braking distance.
+   */
   const SHORE: number = 2;
 
   /** Posed horse instants kept for repeated contact reads. */
@@ -132,14 +164,14 @@ export namespace equineFordRider {
   }
 
   /**
-   * Carry a horse clip on the film clock: it stands at its first instant for `WAIT` while the rider sits on, then plays.
+   * Carry a horse clip on the film clock: it stands at its first instant for
+   * `WAIT` while the rider sits on, then plays.
    *
    * @param horse The horse.
    * @param sample The clip's instant at one of its own seconds.
    * @param duration The clip's length, seconds.
    * @param floor The ground's height where the rider stands to sit on.
    * @returns The mount.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs, the clock and the result.
    * @evidence contracts/development/implementation.md#principled-implementation Every contact is the posed horse's own affordance composed with its placement.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure A clock, two readers and the prop.
@@ -156,7 +188,7 @@ export namespace equineFordRider {
   ): IMount {
     // A carried rider reads several contacts at each instant, so each posed instant is laid once and kept while it is recent.
     const recent: Map<number, IInstant> = new Map();
-    const at = (film: number): IInstant => {
+    function at(film: number): IInstant {
       const seconds: number = Math.max(0, Math.min(duration, film - WAIT));
       let instant: IInstant | undefined = recent.get(seconds);
       if (instant === undefined) {
@@ -165,25 +197,36 @@ export namespace equineFordRider {
         if (recent.size > RECENT) recent.delete(recent.keys().next().value!);
       }
       return instant;
-    };
-    const place = (film: number): IAutoMovieRigidTransform => {
+    }
+    function place(film: number): IAutoMovieRigidTransform {
       const frame: IAutoMovieTransform = at(film).placement;
       return { position: frame.translation, rotation: frame.rotation };
-    };
-    const part = (id: string, film: number): IAutoMovieTransform => {
+    }
+    function part(id: string, film: number): IAutoMovieTransform {
       const instant: IInstant = at(film);
       return AutoMovieArchetypeFrame.compose(
         instant.placement,
         instant.archetype.affordance(id).frame,
       );
-    };
+    }
     return {
       horse,
-      prop: AutoMovieMotionHumanObject.prop("horse", at(0).archetype, place(0), place, part),
+      prop: AutoMovieMotionHumanObject.prop(
+        "horse",
+        at(0).archetype,
+        place(0),
+        place,
+        part,
+      ),
       place,
       part,
       // The saddle is the horse's, so a sit that is still settling as the horse sets off is carried with it.
-      seat: AutoMovieMotionHumanObject.seat(at(0).archetype, place(0), undefined, "horse"),
+      seat: AutoMovieMotionHumanObject.seat(
+        at(0).archetype,
+        place(0),
+        undefined,
+        "horse",
+      ),
       floor,
       halt: WAIT + duration,
     };
@@ -193,7 +236,6 @@ export namespace equineFordRider {
    * Stage the compact ford.
    *
    * @returns The stage.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the stage returned.
    * @evidence contracts/development/implementation.md#principled-implementation A level shallow bed where the rider mounts, a descent from it to just under the floating horse's standing sole level, a short swim and the crossing's admitted far shelf, on which the horse halts.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Horse, footing, crossing, mount.
@@ -213,19 +255,21 @@ export namespace equineFordRider {
     // The wading course descends to just under that level, as the shared scene's does.
     const wade: number = (BED + DEPTH_MARGIN - level) / DESCENT;
     const float: number = BANK + wade;
-    const plane = (
+    function plane(
       id: string,
       y: number,
       from: number,
       to: number,
       slope: number,
-    ): AutoMovieArchetypeQuadrupedFooting.IPlane => ({
-      id,
-      origin: { x: 0, y, z: from },
-      x: [-6, 6],
-      z: [from, to],
-      slope: { x: 0, z: slope },
-    });
+    ): AutoMovieArchetypeQuadrupedFooting.IPlane {
+      return {
+        id,
+        origin: { x: 0, y, z: from },
+        x: [-6, 6],
+        z: [from, to],
+        slope: { x: 0, z: slope },
+      };
+    }
     const authored: AutoMovieArchetypeEquineFordPlan.IParams =
       equineFordScene.params(shelf);
     const crossing: AutoMovieArchetypeEquineFordPlan.IClip<string, string> =
@@ -266,12 +310,13 @@ export namespace equineFordRider {
   }
 
   /**
-   * The rider's mount: sitting on beside the standing horse, the settling ride with the left hand on the mane and the right on its rein, then the mounted figures.
+   * The rider's mount: sitting on beside the standing horse, the settling ride
+   * with the left hand on the mane and the right on its rein, then the mounted
+   * figures.
    *
    * @param staged The mount.
    * @param figures The mounted figures from the settled seat.
    * @returns The chain.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs and the chain.
    * @evidence contracts/development/implementation.md#principled-implementation The mounted specs' sit, settle and figures.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One chain.
@@ -283,7 +328,7 @@ export namespace equineFordRider {
   export function mount(
     staged: IMount,
     figures: IAutoMovieMotionHumanMounted.IFigure[],
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     return settle(staged).registered("mounted", {
       on: "horse",
       frame: "seat",
@@ -292,8 +337,8 @@ export namespace equineFordRider {
   }
 
   /** The sit and the settling ride before the mounted figures. */
-  const settle = (staged: IMount): IAutoMovieMotionHumanChain =>
-    AutoMovieMotionHumanChain.subject("rider")
+  function settle(staged: IMount): AutoMovieMotionHumanChain {
+    return AutoMovieMotionHumanChain.subject("rider")
       .sit({ seat: staged.seat, hold: SAT })
       .registered("ride", {
         on: "horse",
@@ -302,8 +347,12 @@ export namespace equineFordRider {
         feet: { left: "leftStirrup", right: "rightStirrup" },
         hands: { left: "mane", right: "rightRein" },
       });
+  }
 
-  /** The mounted supports while wading and climbing: the feet in the stirrups, the left hand on the mane, the right on its rein. */
+  /**
+   * The mounted supports while wading and climbing: the feet in the stirrups,
+   * the left hand on the mane, the right on its rein.
+   */
   export const WADING: IAutoMovieMotionHumanMounted.ISupports = {
     leftFoot: "leftStirrup",
     rightFoot: "rightStirrup",
@@ -318,12 +367,13 @@ export namespace equineFordRider {
   };
 
   /**
-   * The film second the mounted figures begin: the sit's lowering and the settling ride timed by a rehearsal of them, so a figure can end on a horse's cue.
+   * The film second the mounted figures begin: the sit's lowering and the
+   * settling ride timed by a rehearsal of them, so a figure can end on a
+   * horse's cue.
    *
    * @param staged The mount.
    * @param body The rider.
    * @returns The film second.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs and the timing.
    * @evidence contracts/development/implementation.md#principled-implementation Read from the rehearsed settling ride's segment, not from the authored seconds seated, which exclude the sit's lowering.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One rehearsal.
@@ -340,13 +390,13 @@ export namespace equineFordRider {
   }
 
   /**
-   * The rider's performance: the rider beside the standing horse's saddle on the ground it mounts from, with the riding, lead and float laws.
+   * The rider's performance: the rider beside the standing horse's saddle on
+   * the ground it mounts from, with the riding, lead and float laws.
    *
    * @param staged The mount.
    * @param body The rider.
    * @param chain The rider's chain.
    * @returns The performance.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs and the result.
    * @evidence contracts/development/implementation.md#principled-implementation The mounted specs' start beside the saddle.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One performance.
@@ -358,7 +408,7 @@ export namespace equineFordRider {
   export function perform(
     staged: IMount,
     body: IAutoMovieMotionHumanBody,
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
   ): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "equine-ford-rider",
@@ -367,7 +417,7 @@ export namespace equineFordRider {
         AutoMovieMotionHumanMount.rideHorse.ride,
         AutoMovieMotionHumanMount.mounted,
         AutoMovieMotionHumanMount.leadHorse,
-        AutoMovieMotionHumanSwim.HumanFloatBeside,
+        AutoMovieMotionHumanSwim.floatBeside,
       ],
       performers: [
         {
@@ -394,7 +444,6 @@ export namespace equineFordRider {
    * @param staged The mount.
    * @param id The contact.
    * @returns Its declaration.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the input and the result.
    * @evidence contracts/development/implementation.md#principled-implementation The horse's own affordance.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One lookup.
@@ -410,13 +459,13 @@ export namespace equineFordRider {
   }
 
   /**
-   * A displayed point in the horse's frame at a film second, its +X the horse's left.
+   * A displayed point in the horse's frame at a film second, its +X the horse's
+   * left.
    *
    * @param staged The mount.
    * @param point The world point.
    * @param at The film second.
    * @returns The point in the horse's frame.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the frame and its axis.
    * @evidence contracts/development/implementation.md#principled-implementation The inverse of the horse's placement.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One transform.

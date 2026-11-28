@@ -20,8 +20,8 @@ import { HumanGrasp } from "./HumanGrasp";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { pickUpPosture } from "./pickUpPosture";
 import { PickUpSearchData } from "./PickUpSearchData";
+import { pickUpPosture } from "./pickUpPosture";
 
 /*
  * The grasp the arm reaches best from a stance's posture, the lifted pose and
@@ -60,14 +60,9 @@ export function pickUpSearch(
   // Without a use, the hand takes the grip as the archetype declares it:
   // never tilted, and turned about the wrapped axis only as far as the
   // grip is the same turned (`IAutoMovieAffordance.symmetry`).
-  const goal: (
-    turn: number,
-    tilt: number,
-  ) => IAutoMovieMotionHumanHand.IWrist = (
-    turn: number,
-    tilt: number,
-  ): IAutoMovieMotionHumanHand.IWrist =>
-    HumanGrasp.hand(body, side, HumanGrasp.around(authored, turn), tilt);
+  function goal(turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist {
+    return HumanGrasp.hand(body, side, HumanGrasp.around(authored, turn), tilt);
+  }
   const declared: readonly number[] =
     pickUpSearch.TURNS[
       context
@@ -205,17 +200,15 @@ export function pickUpSearch(
     (floor === undefined ||
       tips.every(
         (tip: IAutoMovieVector3): boolean =>
-          wrist.point.y + AutoMovieEngineQuaternion.rotateVector(wrist.rotation, tip).y >=
+          wrist.point.y +
+            AutoMovieEngineQuaternion.rotateVector(wrist.rotation, tip).y >=
           floor,
       ));
-  const search: (
+  function search(
     tilts: readonly number[],
     turns: readonly number[],
-  ) => IAutoMovieMotionHumanGrasp.IReach = (
-    tilts: readonly number[],
-    turns: readonly number[],
-  ): IAutoMovieMotionHumanGrasp.IReach =>
-    reachable(
+  ): IAutoMovieMotionHumanGrasp.IReach {
+    return reachable(
       goal,
       tilts,
       stroke,
@@ -225,6 +218,7 @@ export function pickUpSearch(
       required,
       admits,
     );
+  }
 
   // A use may need the far side of the handle, so it searches every turn
   // and tilt. A next action's demands are asked of the grip as declared

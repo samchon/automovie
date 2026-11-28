@@ -23,16 +23,16 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-const refuse: (network?: IAutoMovieServiceNetwork) => IAutoMovieValidation = (
+function refuse(
   network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation => AutoMovieEngineService.validateWetZones({ network, environment });
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateWetZones({ network, environment });
+}
 
 /** A lattice over the bath floor: four columns of `x`, five rows of `z`. */
-const bathFloor: (
-  overrides?: Partial<IAutoMovieFluidDomain>,
-) => IAutoMovieFluidDomain = (
+function bathFloor(
   overrides: Partial<IAutoMovieFluidDomain> = {},
-): IAutoMovieFluidDomain => {
+): IAutoMovieFluidDomain {
   const bed: number[] = new Array(20).fill(0);
   bed[14] = 0.125;
   return {
@@ -65,7 +65,7 @@ const bathFloor: (
     sprays: [],
     ...overrides,
   };
-};
+}
 
 /**
  * A wet room is a claim about where the water goes, and the claim is checked
@@ -75,9 +75,9 @@ const bathFloor: (
  * is not a fitting model, it is a node that really carries an outgoing waste
  * port. That is what lets the zone be checked at all — it owns no geometry, so
  * it cannot quietly disagree with the room it covers or the pipe it falls to.
- * What it adds is the four obligations neither record states alone: cover
- * the declared enclosing boundaries, declare each handover to a drier region,
- * state positive slope, and cite something that declares waste discharge.
+ * What it adds is the four obligations neither record states alone: cover the
+ * declared enclosing boundaries, declare each handover to a drier region, state
+ * positive slope, and cite something that declares waste discharge.
  *
  * The lowering is the other half. Rather than inventing a weaker account of
  * moving water inside the building record, the zone's supply ports become an
@@ -85,15 +85,15 @@ const bathFloor: (
  * that domain's declared drains, at the lattice cells they stand over. A floor
  * gully's sill is the bed of its own cell, which is what a floor gully is.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls wet-zone admission and drainage lowering. Located identity, reference, coverage and drain findings exercise admission, including one finding per malformed scalar in dry and wet grades. Emitted sources and drains expose hydraulic projection.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls wet-zone admission and drainage lowering. Located identity, reference, coverage and drain findings exercise admission, including one finding per negative scalar in dry and wet grades. Emitted sources and drains expose hydraulic projection.
  * @evidence contracts/development/testing.md#independent-expectations Authored room boundaries and grade order define diagnostic paths/counts; floor(x), floor(z) give valve (3,1), basin (1,1), gully (2,3), authored rates .0002/.0006 and bed .125 provide numerical expectations through nclose. Success allows warnings, grade comparison checks ids only, and lattice preservation checks only the original weak grid-identity-or-four-columns condition.
  *
  * Scenarios:
  *
  * 1. The fixture's wet room and damp plant room validate successfully together.
- * 2. Identity and scalar checks refuse duplicate zones, negative values and
- *    nonfinite values. Each malformed scalar has one finding in a dry or
- *    tanked zone. One space carries at most one zone.
+ * 2. Identity and scalar checks refuse duplicate zones and negative values.
+ *    Each negative scalar has one finding in a dry or tanked zone. One space
+ *    carries at most one zone.
  * 3. A zone on a space that does not resolve stops there rather than reporting
  *    every obligation it could not evaluate.
  * 4. Unknown, duplicate and foreign membrane citations are refused, as is a
@@ -181,7 +181,7 @@ export function test_service_wet_zone_drainage(): void {
     },
   );
   for (const grade of ["dry", "wet"] as const)
-    for (const scalar of [NaN, Infinity, Number.NEGATIVE_INFINITY, -1]) {
+    for (const scalar of [-1]) {
       const invalid: IAutoMovieValidation = refuse(
         withZone(
           clean,

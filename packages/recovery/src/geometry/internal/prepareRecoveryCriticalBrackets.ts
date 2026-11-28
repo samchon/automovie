@@ -1,22 +1,28 @@
-import type { IAutoMovieRecoveryCriticalBracketsPreparationOperation } from "@automovie/interface";
+import type {
+  IAutoMovieMeshCriticalVertex,
+  IAutoMovieRecoveryCriticalBracketsPreparation,
+  IAutoMovieRecoveryMeshSections,
+} from "@automovie/interface";
 
 /*
  * Prepare critical physical brackets and retain explicit unresolvable gaps.
  */
 export function prepareRecoveryCriticalBrackets(
-  criticals: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[0],
-  heights: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[1],
-  stepMm: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[2],
-  levels: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[3],
-  diagnostics: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[4],
-  topologyGaps: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[5],
-): ReturnType<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation> {
+  criticals: IAutoMovieMeshCriticalVertex[],
+  heights: readonly number[],
+  stepMm: number,
+  levels: Set<number>,
+  diagnostics: string[],
+  topologyGaps: IAutoMovieRecoveryMeshSections["topologyGaps"],
+): IAutoMovieRecoveryCriticalBracketsPreparation.IResult {
   const unsupportedVertices: Set<number> = new Set();
-  const bracketed: {
+
+  interface IBracketedItem {
     event: (typeof criticals)[number];
     before: number;
     after: number;
-  }[] = [];
+  }
+  const bracketed: IBracketedItem[] = [];
   for (const event of criticals) {
     let lo: number = 0,
       hi: number = heights.length;
@@ -30,7 +36,7 @@ export function prepareRecoveryCriticalBrackets(
       (event.level - (heights[lo - 1] ?? event.level - stepMm)) / 4,
       ((heights[lo + 1] ?? event.level + stepMm) - event.level) / 4,
     );
-    if (!(epsilon > 4e-9)) {
+    if (epsilon <= 4e-9) {
       const reason: string = `Unresolved critical precision at ${event.level} mm`;
       diagnostics.push(reason);
       unsupportedVertices.add(event.vertex);

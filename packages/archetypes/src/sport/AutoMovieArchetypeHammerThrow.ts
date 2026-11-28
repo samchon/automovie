@@ -1,9 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, type IAutoMovieArchetypeBand } from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeHammerThrowData } from "./internal/AutoMovieArchetypeHammerThrowData";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
@@ -72,7 +73,12 @@ export namespace AutoMovieArchetypeHammerThrow {
         1.215,
         "the men's at most 1215 mm measured from the inside of the handle, the limit the model takes",
       ),
-      diameter: AutoMovieArchetypeHammerThrowData.band("m", 0.11, 0.13, "the men's head 110 to 130 mm across"),
+      diameter: AutoMovieArchetypeHammerThrowData.band(
+        "m",
+        0.11,
+        0.13,
+        "the men's head 110 to 130 mm across",
+      ),
       mass: AutoMovieArchetypeHammerThrowData.band(
         "kg",
         7.26,
@@ -87,7 +93,12 @@ export namespace AutoMovieArchetypeHammerThrow {
         1.195,
         "the women's at most 1195 mm measured from the inside of the handle, the limit the model takes",
       ),
-      diameter: AutoMovieArchetypeHammerThrowData.band("m", 0.095, 0.11, "the women's head 95 to 110 mm across"),
+      diameter: AutoMovieArchetypeHammerThrowData.band(
+        "m",
+        0.095,
+        0.11,
+        "the women's head 95 to 110 mm across",
+      ),
       mass: AutoMovieArchetypeHammerThrowData.band(
         "kg",
         4,
@@ -101,10 +112,10 @@ export namespace AutoMovieArchetypeHammerThrow {
    * A competition hammer of the hammer throw, the men's or the women's: a metal
    * head on a steel wire with a two-hand handle.
    *
-   * It stands on its head with the wire straight up along `+Y`, the handle level
-   * along `X` at the top. `handle` is the loop both hands close on; `head` the
-   * ball's centre, its `+Y` out along the wire's line away from the handle, the
-   * end a swing whirls.
+   * It stands on its head with the wire straight up along `+Y`, the handle
+   * level along `X` at the top. `handle` is the loop both hands close on;
+   * `head` the ball's centre, its `+Y` out along the wire's line away from the
+   * handle, the end a swing whirls.
    *
    * @param params The category and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -126,15 +137,9 @@ export namespace AutoMovieArchetypeHammerThrow {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeHammerThrow.Kind = ArchetypeDraw.choice(
-      "hammerThrow",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeHammerThrow.KINDS,
-    );
-    const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeHammerThrow.BANDS[kind],
-    );
+    const kind: AutoMovieArchetypeHammerThrow.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeHammerThrow.BANDS[kind]);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeHammerThrow.Affordance,
       AutoMovieArchetypeHammerThrow.Dimension
@@ -144,7 +149,8 @@ export namespace AutoMovieArchetypeHammerThrow {
       name: `${kind}'s hammer`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const radius: number = d.diameter / 2;
     const bar: number = AutoMovieArchetypeHammerThrow.HANDLE;
     const top: number = d.length + bar / 2;
@@ -167,7 +173,11 @@ export namespace AutoMovieArchetypeHammerThrow {
       id: "handle",
       kind: "bar",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(v(0, top, 0), v(0, 1, 0), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        v(0, top, 0),
+        v(0, 1, 0),
+        v(1, 0, 0),
+      ),
       extent: null,
       grip: "two-hand",
       aperture: bar,

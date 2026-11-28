@@ -91,8 +91,9 @@ export namespace GymnasticsWheel {
           return { x: x / n, y: y / n, z: z / n };
         },
       );
-      const reach: (index: number) => number = (index: number): number =>
-        middles[index]!.y - props.spokes[index]!.height;
+      function reach(index: number): number {
+        return middles[index]!.y - props.spokes[index]!.height;
+      }
       let bears: number = 0;
       for (let s: number = 1; s < props.spokes.length; s++)
         if (reach(s) < reach(bears) - LEVEL) bears = s;
@@ -183,14 +184,14 @@ export namespace GymnasticsWheel {
       },
     );
     const times: Map<ContactsTimesEntry, number> = new Map();
-    const at: (angle: number) => number = (angle: number): number => {
+    function at(angle: number): number {
       const key: ContactsAtKey = Object.is(angle, -0) ? "-0" : angle;
       const kept: number | undefined = times.get(key);
       if (kept !== undefined) return kept;
       const value: number = share(angle);
       times.set(key, value);
       return value;
-    };
+    }
     return runs.map(
       (run: IContactRun): IAutoMovieMotionHumanContactWindow => ({
         part: run.part,
@@ -221,7 +222,11 @@ export namespace GymnasticsWheel {
     let high: number = 1;
     for (let i: number = 0; i < 30; i++) {
       const middle: number = (low + high) / 2;
-      if (until * AutoMovieEngineMotionSampling.minimumJerkShare(middle) < angle) low = middle;
+      if (
+        until * AutoMovieEngineMotionSampling.minimumJerkShare(middle) <
+        angle
+      )
+        low = middle;
       else high = middle;
     }
     return ((low + high) / 2) * duration;

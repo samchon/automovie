@@ -52,9 +52,16 @@ export function test_evidence_sdk_public_selection(): void {
       'import { createResult } from "../private/source";',
       'import type { Request } from "../protocol/deep/Request";',
       'import type { PrivateState } from "../private/PrivateState";',
+      'import type { BoundInput } from "../protocol/deep/BoundInput";',
+      'import type { BoundOutput } from "../protocol/deep/BoundOutput";',
+      'import type { GenericResult } from "../protocol/deep/GenericResult";',
+      'import type { InheritedValue } from "../protocol/deep/InheritedValue";',
       "export namespace FixtureApi {",
       "  export function read(request: Request) { return createResult(request); }",
       "  export class Channel { private stored?: PrivateState; }",
+      "  export interface Child extends GenericResult<InheritedValue> {}",
+      "  export const bound = readBound.bind(undefined);",
+      "  function readBound(input: BoundInput): BoundOutput { return { name: input.id }; }",
       "}",
     ].join("\n"),
     "src/capture/index.mts": "export function record(): number { return 1; }",
@@ -71,6 +78,14 @@ export function test_evidence_sdk_public_selection(): void {
     "src/protocol/deep/Frame.ts": "export type Frame = number;",
     "src/private/PrivateState.ts":
       "export interface PrivateState { a: number; }",
+    "src/protocol/deep/BoundInput.ts":
+      "export interface BoundInput { id: string; }",
+    "src/protocol/deep/BoundOutput.ts":
+      "export interface BoundOutput { name: string; }",
+    "src/protocol/deep/GenericResult.ts":
+      "export interface GenericResult<T> { inherited: T; }",
+    "src/protocol/deep/InheritedValue.ts":
+      "export interface InheritedValue { count: number; }",
     "src/private/augmentRequest.ts": [
       'import type {} from "../protocol/deep/Request";',
       'declare module "../protocol/deep/Request" {',
@@ -87,7 +102,11 @@ export function test_evidence_sdk_public_selection(): void {
     const expected: string[] = [
       "src/api/FixtureApi.ts",
       "src/capture/index.mts",
+      "src/protocol/deep/BoundInput.ts",
+      "src/protocol/deep/BoundOutput.ts",
       "src/protocol/deep/Frame.ts",
+      "src/protocol/deep/GenericResult.ts",
+      "src/protocol/deep/InheritedValue.ts",
       "src/protocol/deep/Request.ts",
       "src/protocol/deep/Result.ts",
     ];
@@ -98,6 +117,16 @@ export function test_evidence_sdk_public_selection(): void {
       [expected, expected, expected],
     );
     assert.equal(config.claims[0]?.symbol, undefined);
+    assert.deepEqual(
+      createEvidenceConfig(root, "types").claims.map((claim) => ({
+        files: claim.files,
+        symbol: claim.symbol,
+      })),
+      [
+        { files: expected, symbol: undefined },
+        { files: expected, symbol: "type" },
+      ],
+    );
     fs.unlinkSync(path.join(root, "src/bin.ts"));
     assert.throws(
       () => createEvidenceConfig(root),

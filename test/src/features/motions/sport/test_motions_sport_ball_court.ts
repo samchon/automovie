@@ -1,18 +1,17 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropReader, IAutoMovieMotionManner, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
-import {
-  motionManner
-} from "../../../../../packages/motions/src/compose/internal/motionManner";
-import {
-  ballCourtClock
-} from "../../../../../packages/motions/src/sport/internal/ballCourtClock";
-import {
-  ballCourtHand
-} from "../../../../../packages/motions/src/sport/internal/ballCourtHand";
-import {
-  ballCourtSphere
-} from "../../../../../packages/motions/src/sport/internal/ballCourtSphere";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionManner,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionManner } from "../../../../../packages/motions/src/compose/internal/motionManner";
+import { ballCourtClock } from "../../../../../packages/motions/src/sport/internal/ballCourtClock";
+import { ballCourtHand } from "../../../../../packages/motions/src/sport/internal/ballCourtHand";
+import { ballCourtSphere } from "../../../../../packages/motions/src/sport/internal/ballCourtSphere";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -30,30 +29,34 @@ const SPHERE: IAutoMoviePhysicalShape = {
 };
 
 /** A court ball with its colliders and body. */
-const ball = (
+function ball(
   more: Partial<IAutoMovieMotionHumanProp> = {},
-): IAutoMovieMotionHumanProp => ({
-  subject: "ball",
-  frame: {
-    position: { x: 0, y: 1, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-  points: {},
-  shapes: [SPHERE],
-  ...more,
-});
+): IAutoMovieMotionHumanProp {
+  return {
+    subject: "ball",
+    frame: {
+      position: { x: 0, y: 1, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    points: {},
+    shapes: [SPHERE],
+    ...more,
+  };
+}
 
 /** A context whose right hand holds what is given, reading the one ball. */
-const context = (
+function context(
   prop: IAutoMovieMotionHumanProp,
   right: string | undefined,
-): Parameters<typeof ballCourtSphere>[0] => ({
-  prop: (): IAutoMovieMotionHumanPropReader => ({
-    prop,
-    frame: (): IAutoMovieRigidTransform => prop.frame,
-  }),
-  entry: { holds: right === undefined ? {} : { right } },
-});
+): Parameters<typeof ballCourtSphere>[0] {
+  return {
+    prop: (): IAutoMovieMotionHumanPropReader => ({
+      prop,
+      frame: (): IAutoMovieRigidTransform => prop.frame,
+    }),
+    entry: { holds: right === undefined ? {} : { right } },
+  };
+}
 
 /**
  * The court ball law's own logic: its phrase clock, its hands' targets and the

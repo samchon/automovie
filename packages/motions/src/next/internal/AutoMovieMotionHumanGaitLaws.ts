@@ -1,11 +1,11 @@
+import { carry as carryLaw } from "../../carrying/internal/carry";
+import { approach as approachLaw } from "../../everyday/internal/approach";
 import { run as runLaw } from "../../gait/internal/run";
 import { walk as walkLaw } from "../../gait/internal/walk";
 import { walkCadence as walkCadenceLaw } from "../../gait/internal/walkCadence";
 import { walkLegClearance as walkLegClearanceLaw } from "../../gait/internal/walkLegClearance";
 import { walkStation as walkStationLaw } from "../../gait/internal/walkStation";
 import { walkSteps as walkStepsLaw } from "../../gait/internal/walkSteps";
-import { carry as carryLaw } from "../../carrying/internal/carry";
-import { approach as approachLaw } from "../../everyday/internal/approach";
 import { HumanAidWalk as HumanAidWalkLaw } from "../../lexicon/internal/HumanAidWalk";
 import { HumanCaneSweep as HumanCaneSweepLaw } from "../../lexicon/internal/HumanCaneSweep";
 import { HumanCrutchWalk as HumanCrutchWalkLaw } from "../../lexicon/internal/HumanCrutchWalk";
@@ -13,6 +13,13 @@ import { HumanCrutchWalk as HumanCrutchWalkLaw } from "../../lexicon/internal/Hu
 /*
  * The gait family's laws and helpers, each the shipped function under its
  * family name (`AutoMovieMotionHumanGait`), with its own comment.
+ *
+ * Owner to implementation: the public `AutoMovieMotionHumanGait` binds these
+ * laws and `AutoMovieMotionHumanGaitRows`; the laws live in `gait/internal`
+ * (walk, run and their stepping plan) with the aided walks in
+ * `lexicon/internal`; the rows read the gait presets from `gait/internal`.
+ * Dependencies only point down this path, so no implementation module imports
+ * the owner or its presets back.
  */
 export namespace AutoMovieMotionHumanGaitLaws {
   /*

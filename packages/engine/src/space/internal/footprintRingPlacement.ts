@@ -11,17 +11,13 @@ import { AutoMovieEngineFootprintEpsilon } from "../AutoMovieEngineFootprintEpsi
 /*
  * Classify an XZ query against an authored ring with an explicit rim result.
  */
-export const footprintRingPlacement: (
+export function footprintRingPlacement(
   ring: IAutoMovieFootprintRing,
   x: number,
   z: number,
-) => AutoMovieRingPlacement = (
-  ring: IAutoMovieFootprintRing,
-  x: number,
-  z: number,
-): AutoMovieRingPlacement => {
+): AutoMovieRingPlacement {
   if (ring.points.length < 3) return "outside";
-  const probe: { x: number; y: number; z: number } = { x, y: 0, z };
+  const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
   for (let index: number = 0; index < ring.points.length; ++index) {
     const near: IAutoMovieVector3 = closestPointOnSegmentXZ(
       probe,
@@ -32,4 +28,10 @@ export const footprintRingPlacement: (
       return "boundary";
   }
   return pointInPolygon({ x, y: z }, ring.plan) ? "inside" : "outside";
-};
+}
+
+interface IFootprintRingPlacementProbe {
+  x: number;
+  y: number;
+  z: number;
+}

@@ -38,37 +38,7 @@ export class AutoMovieInspectorBeauty {
   /*
    * Draw the placed subject's beauty picture at `seconds` onto the canvas.
    */
-  public draw(props: {
-    /*
-     * The inspector's renderer.
-     */
-    renderer: IAutoMovieViewerInspectorSceneHost.IRenderer;
-
-    /*
-     * The created subject, placed at `seconds`.
-     */
-    instance: IAutoMovieRenderDrawScene;
-
-    /*
-     * The camera drawn through.
-     */
-    camera: THREE.Camera;
-
-    /*
-     * The drawn second.
-     */
-    seconds: number;
-
-    /*
-     * Drawn raster width in device pixels.
-     */
-    width: number;
-
-    /*
-     * Drawn raster height in device pixels.
-     */
-    height: number;
-  }): void {
+  public draw(props: AutoMovieInspectorBeauty.IDrawProps): void {
     const { renderer, instance, camera, seconds, width, height }: typeof props =
       props;
     const optics:
@@ -105,5 +75,41 @@ export class AutoMovieInspectorBeauty {
   public dispose(): void {
     this.response_.dispose();
     this.indirect_.dispose();
+  }
+}
+
+/** Named shapes of `AutoMovieInspectorBeauty`. */
+export namespace AutoMovieInspectorBeauty {
+  /** The `props` argument of `AutoMovieInspectorBeauty.draw`. */
+  export interface IDrawProps {
+    /*
+     * The inspector's renderer.
+     */
+    renderer: IAutoMovieViewerInspectorSceneHost.IRenderer;
+
+    /*
+     * The created subject, placed at `seconds`.
+     */
+    instance: IAutoMovieRenderDrawScene;
+
+    /*
+     * The camera drawn through.
+     */
+    camera: THREE.Camera;
+
+    /*
+     * The drawn second.
+     */
+    seconds: number;
+
+    /*
+     * Drawn raster width in device pixels.
+     */
+    width: number;
+
+    /*
+     * Drawn raster height in device pixels.
+     */
+    height: number;
   }
 }

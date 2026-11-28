@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineSkeletonPose } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -47,7 +50,7 @@ export namespace poseBones {
    * second call receives that original root carrier and admits every staged
    * scalar through genuine private FK, with fresh map/frames.
    *
-   * Undefined tuples/components retain original read/finite failures. No proxy,
+   * Undefined tuples/components retain original read failures. No proxy,
    * reused public joint, foreign callback or admission flag supplies values.
    * One packed 4J name/F/A/T array replaces J joint records, while the fixed
    * body/name factory retains no current tuple map, query, root or workspace.
@@ -76,7 +79,9 @@ export namespace poseBones {
   export function read(
     body: IAutoMovieMotionHumanBody,
     pose: IAutoMoviePose,
-    prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+    prepared?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
   ): AutoMovieEngineSkeletonPose.IReading {
     return body.poseResolution.read(pose, prepared);
   }
@@ -122,14 +127,18 @@ export namespace poseBones {
     requested: ReadonlySet<AutoMovieHumanoidBone>,
   ): (
     pose: IAutoMoviePose,
-    prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+    prepared?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const demand: ReturnType<
       IAutoMovieMotionHumanBody["poseResolution"]["prepareBones"]
     > = body.poseResolution.prepareBones(requested);
     return (
       pose: IAutoMoviePose,
-      prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+      prepared?: ReturnType<
+        typeof AutoMovieEngineKinematics.preparePoseResolution
+      >,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
       demand.map(pose, prepared);
   }

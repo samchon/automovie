@@ -26,10 +26,10 @@ export namespace IAutoMovieCompileAttach {
    *
    * The parent's scale is not applied, which matches the renderer for the
    * unit-scale actors staging places. Pass the same `jointAxes` the renderer
-   * poses the parent with (`AutoMovieEngineHumanoidJointAxes`), plus the same `restFrames`
-   * when parent clips are authored in clinical space, or the child follows a
-   * bone where the renderer does not draw it. A parent with no motion holds its
-   * rest pose.
+   * poses the parent with (`AutoMovieEngineHumanoidJointAxes`), plus the same
+   * `restFrames` when parent clips are authored in clinical space, or the child
+   * follows a bone where the renderer does not draw it. A parent with no motion
+   * holds its rest pose.
    *
    * The clip is shot-local: N = max(1, round(duration × fps)) equal intervals
    * give N + 1 keys including both ends of [start, start + duration], with
@@ -38,11 +38,10 @@ export namespace IAutoMovieCompileAttach {
    * `start`; playback reads it through `sampleClipSequence`, where it writes
    * nothing before `start` and holds its last frame after the coupling ends.
    * The clip id is `attach:<child>`; a caller baking several couplings of one
-   * child suffixes repeats. Throws a `RangeError` for nonfinite/nonpositive
-   * duration or fps, or an unsafe rounded interval count that cannot support an
-   * advancing indexed loop. This representability gate is not a workload cap;
-   * callers still own feasible memory use and representable distinct key
-   * times.
+   * child suffixes repeats. Throws a `RangeError` for nonpositive duration or
+   * fps, or an unsafe rounded interval count that cannot support an advancing
+   * indexed loop. This representability gate is not a workload cap; callers
+   * still own feasible memory use and representable distinct key times.
    */
   export type IProps = {
     /** The coupled child's scene node: the clip's target. */
@@ -91,7 +90,10 @@ export namespace IAutoMovieCompileAttach {
     /** Samples per second of the baked follow; defaults to 30. */
     fps?: number;
 
-    /** Clinical-axis remap for the parent's FK, such as `AutoMovieEngineHumanoidJointAxes`. */
+    /**
+     * Clinical-axis remap for the parent's FK, such as
+     * `AutoMovieEngineHumanoidJointAxes`.
+     */
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
 
     /** Per-rig clinical rest-frame remap for the parent's FK. */

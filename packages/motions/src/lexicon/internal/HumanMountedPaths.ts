@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -97,7 +100,8 @@ export namespace HumanMountedPaths {
     about: IAutoMovieVector3 | undefined,
     share: number,
   ): IAutoMovieVector3 {
-    if (about === undefined) return AutoMovieEngineVector3.lerp(from, to, share);
+    if (about === undefined)
+      return AutoMovieEngineVector3.lerp(from, to, share);
     const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(from, about);
     const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, about);
     const ra: number = AutoMovieEngineVector3.length(a);
@@ -339,18 +343,19 @@ export namespace HumanMountedPaths {
     to: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): IAutoMovieVector3 | undefined {
-    const ball = (
+    function ball(
       goal: IAutoMovieHumanLimbGoal | undefined,
-    ): IAutoMovieVector3 | undefined =>
-      goal?.planted === true &&
-      goal.contact !== undefined &&
-      goal.rotation !== undefined &&
-      goal.on === undefined
+    ): IAutoMovieVector3 | undefined {
+      return goal?.planted === true &&
+        goal.contact !== undefined &&
+        goal.rotation !== undefined &&
+        goal.on === undefined
         ? AutoMovieEngineVector3.add(
             goal.point,
             AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
           )
         : undefined;
+    }
     const a: IAutoMovieVector3 | undefined = ball(from.limbs[`${side}Leg`]);
     const b: IAutoMovieVector3 | undefined = ball(to.limbs[`${side}Leg`]);
     return a !== undefined &&

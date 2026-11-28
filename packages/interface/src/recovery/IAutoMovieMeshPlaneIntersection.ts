@@ -21,7 +21,11 @@ export interface IAutoMovieMeshPlaneIntersection {
    * Optional original physical edge occurrences contributing to this canonical
    * point.
    */
-  sourceEdges?: Array<{
+  sourceEdges?: IAutoMovieMeshPlaneIntersection.ISourceEdge[];
+}
+
+export namespace IAutoMovieMeshPlaneIntersection {
+  export type ISourceEdge = {
     /**
      * First original source vertex address of the emitting intersection
      * witness.
@@ -39,5 +43,5 @@ export interface IAutoMovieMeshPlaneIntersection {
 
     /** Registered measured point for this original occurrence, in millimetres. */
     pointMm: AutoMovieVector3Tuple;
-  }>;
+  };
 }

@@ -9,17 +9,11 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanLimbFit
-} from "../../../../../packages/motions/src/posture/internal/HumanLimbFit";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanLimbFit } from "../../../../../packages/motions/src/posture/internal/HumanLimbFit";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -70,9 +64,10 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
     limbs: {},
   };
   const pose: IAutoMoviePose = resolveHumanPosture(body, standing);
-  const hand = (of: IAutoMoviePose): IAutoMovieVector3 =>
-    poseBones(body, of).get("leftHand" satisfies AutoMovieHumanoidBone)!
+  function hand(of: IAutoMoviePose): IAutoMovieVector3 {
+    return poseBones(body, of).get("leftHand" satisfies AutoMovieHumanoidBone)!
       .worldPosition;
+  }
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     pose,

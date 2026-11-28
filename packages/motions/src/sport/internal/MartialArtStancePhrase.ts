@@ -16,12 +16,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -67,11 +67,11 @@ export function MartialArtStancePhrase(
   const m: typeof body.measure = body.measure;
   const form: MartialArtStanceForms.IForm = MartialArtStanceForms.FORM[kind];
   const karate: boolean = form.arms === "karate";
-  const lead: Side = params.lead ?? "left";
-  const rear: Side = StrikingStance.rear({ lead });
+  const lead: AutoMovieHumanSide = params.lead ?? "left";
+  const rear: AutoMovieHumanSide = StrikingStance.rear({ lead });
   const feet: ReturnType<typeof StrikingTarget.feet> =
     StrikingTarget.feet(entry);
-  const sole: Record<Side, IAutoMovieVector3> = {
+  const sole: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: HumanFoot.offset(body, "left", "ball"),
     right: HumanFoot.offset(body, "right", "ball"),
   };
@@ -107,16 +107,21 @@ export function MartialArtStancePhrase(
     manner,
   );
 
-  const open: (seconds: number) => number =
-    motionClock.prepareEnvelope(
-      clock,
-      ["start", "ready"],
-      ["relax", "end"],
-    );
-  const fore: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "strokeStart", "stroke");
-  const back: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "stroke", "strokeEnd");
+  const open: (seconds: number) => number = motionClock.prepareEnvelope(
+    clock,
+    ["start", "ready"],
+    ["relax", "end"],
+  );
+  const fore: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+    clock,
+    "strokeStart",
+    "stroke",
+  );
+  const back: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+    clock,
+    "stroke",
+    "strokeEnd",
+  );
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: clock.at("start"),
     ready: clock.at("ready"),
@@ -239,7 +244,7 @@ export function MartialArtStancePhrase(
       ? MartialArtStanceForms.GUARDS[form.arms]
       : undefined;
   const fist: boolean = karate || guard !== undefined;
-  const sides: readonly Side[] = ["left", "right"];
+  const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   for (const side of sides)
     primitives.push(
       ...AutoMovieMotionHumanPlaced.arm({
@@ -319,7 +324,11 @@ export function MartialArtStancePhrase(
           const rollBack: number = karate
             ? 0
             : outward * 4 * recover * (1 - recover) * m.forearmRadius;
-          const site: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(near, far, swing);
+          const site: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+            near,
+            far,
+            swing,
+          );
           return {
             point: HumanFrame.point(frame, { ...site, x: site.x + rollBack }),
             facing,
@@ -334,8 +343,3 @@ export function MartialArtStancePhrase(
     primitives,
   });
 }
-
-/*
- * One side of the body, as the stance names its lead and rear.
- */
-type Side = AutoMovieHumanSide;

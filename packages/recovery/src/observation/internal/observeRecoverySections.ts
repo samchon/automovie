@@ -1,33 +1,32 @@
 import type {
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
-  IAutoMovieMeshPlaneCut,
-  IAutoMovieMeshSectionOrientation,
-  IAutoMoviePlaneFrameConstruction,
-  IAutoMovieRecoveryMeshIncidencePreparationOperation,
+  IAutoMovieMeshPlaneContour,
+  IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoveryScalarIndex,
-  IAutoMovieRecoverySectionObservationOperation,
+  IAutoMovieRecoverySectionObservation,
   IAutoMovieRecoverySections,
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySlabPair,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceTerminal,
-  IAutoMovieRecoverySourceTerminalsObservationOperation,
+  IAutoMovieRecoverySourceTerminalsObservation,
   IAutoMovieRecoveryTerminalSeed,
 } from "@automovie/interface";
 
 import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
 import { AutoMovieRecoveryScalarIndex } from "../../geometry/AutoMovieRecoveryScalarIndex";
-import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
-import { planeFrame } from "../../geometry/internal/planeFrame";
-import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
 import { observeRecoverySection } from "../../geometry/internal/observeRecoverySection";
 import { observeRecoverySourceSlabs } from "../../geometry/internal/observeRecoverySourceSlabs";
 import { observeRecoverySourceTerminals } from "../../geometry/internal/observeRecoverySourceTerminals";
+import { planeFrame } from "../../geometry/internal/planeFrame";
 import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
+import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
+import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
 
 /*
  * Observe all source contours at a finite collection of caller-defined physical
@@ -60,18 +59,19 @@ export function observeRecoverySections<
     "physical-sections-v1";
   let cancellationRequested: boolean = false;
   let probe: (() => boolean) | undefined;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     const requested: boolean | undefined = probe?.();
     cancellationRequested = requested === true;
     return cancellationRequested;
-  };
+  }
   try {
     probe = options.cancelled;
 
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before section observation"],
       };
     if (
@@ -84,9 +84,10 @@ export function observeRecoverySections<
           (i: number): boolean => t[i]! >= 0 && t[i]! < input.verticesMm.length,
         ),
       ) ||
-      !(input.toleranceMm > 0) ||
+      input.toleranceMm <= 0 ||
       input.maxSpans < 1 ||
-      !(input.cornerDegrees > 0 && input.cornerDegrees < 180) ||
+      input.cornerDegrees <= 0 ||
+      input.cornerDegrees >= 180 ||
       (input.terminalSeeds !== undefined &&
         !Array.from(input.terminalSeeds).every(
           (seed: IAutoMovieRecoveryTerminalSeed): boolean =>
@@ -103,14 +104,18 @@ export function observeRecoverySections<
     )
       return {
         operator,
-        status: "refused",
+        success: false,
+        type: "refused",
         diagnostics: [
-          "Named distinct finite plane coordinates, registered triangles, physical frame, supported basis and valid fit policy are required",
+          "Named distinct plane coordinates, registered triangles, physical frame, supported basis and valid fit policy are required",
         ],
       };
 
-    const frame: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> =
-      planeFrame([0, 0, 0], input.axis, input.reference);
+    const frame: IAutoMoviePlaneFrame = planeFrame(
+      [0, 0, 0],
+      input.axis,
+      input.reference,
+    );
     if (
       ![frame.n, frame.u, frame.v].every(
         (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
@@ -119,25 +124,32 @@ export function observeRecoverySections<
       throw new Error("Section frame has no nonzero axis");
     options.onProgress?.("fixed-sections", 0, input.coordinatesMm.length);
     if (cancelled()) throw new Error("Section observation cancelled");
-    const prepared: ReturnType<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation> =
+    const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
       (p: [number, number, number]): number =>
         p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2],
     );
-    const index: ReturnType<IAutoMovieRecoveryScalarIndex.Create> =
+    const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       AutoMovieRecoveryScalarIndex.create(input.triangles, heights);
-    const slice: ReturnType<IAutoMovieMeshPlaneCut.Prepare> = prepareCutExact(
+    const slice: (
+      plane: IAutoMoviePlaneFrame,
+      level: number,
+      candidates?: readonly number[],
+      select?: (triangle: number) => boolean,
+    ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(
       prepared.mesh,
       heights,
       input.includeExactSourceLineage === true ||
         (input.slabPairs?.length ?? 0) > 0,
     );
-    const orientation: ReturnType<IAutoMovieMeshSectionOrientation.Operation> =
-      sourceOrientation(prepared.mesh, input.sourceOrientationSign);
+    const orientation: (
+      plane: IAutoMoviePlaneFrame,
+      polyline: IAutoMovieMeshPlaneContour,
+    ) => number = sourceOrientation(prepared.mesh, input.sourceOrientationSign);
     const sections: IAutoMovieRecoverySections["sections"] = [];
     const reports: IAutoMovieRecoverySections["reports"] = [];
-    const seedObservations: Parameters<IAutoMovieRecoverySourceTerminalsObservationOperation.Operation>[0]["seeds"][number][] =
+    const seedObservations: IAutoMovieRecoverySourceTerminalsObservation.IInput["seeds"][number][] =
       [];
     const publications: IAutoMovieRecoverySourceLineage[] = [];
     let observations: number = 0,
@@ -151,7 +163,7 @@ export function observeRecoverySections<
     ) {
       const coordinateMm: number = coordinates[planeIndex]!;
       if (cancelled()) throw new Error("Section observation cancelled");
-      const plane: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> = {
+      const plane: IAutoMoviePlaneFrame = {
         ...frame,
         origin: [
           frame.n[0] * coordinateMm,
@@ -159,7 +171,7 @@ export function observeRecoverySections<
           frame.n[2] * coordinateMm,
         ],
       };
-      const observed: ReturnType<IAutoMovieRecoverySectionObservationOperation.Operation> =
+      const observed: IAutoMovieRecoverySectionObservation.IResult =
         observeRecoverySection({
           coordinateMm,
           plane,
@@ -317,7 +329,8 @@ export function observeRecoverySections<
     };
     return {
       operator,
-      status: partial ? "partial" : "complete",
+      success: true,
+      type: partial ? "partial" : "complete",
       value: convertRecoveryCurves(value, options.curveFormat),
       diagnostics: [
         "Selected plane observations only; no intervening topology, source surface fidelity or anatomical correspondence is established",
@@ -334,7 +347,8 @@ export function observeRecoverySections<
   } catch (error: unknown) {
     return {
       operator,
-      status: cancellationRequested ? "cancelled" : "failed",
+      success: false,
+      type: cancellationRequested ? "cancelled" : "failed",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

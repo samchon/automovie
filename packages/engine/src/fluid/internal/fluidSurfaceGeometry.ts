@@ -105,8 +105,9 @@ export function fluidSurfaceGeometry(
    * must be exactly false and depth exceed the solver's dry threshold. No extra
    * renderer cutoff or retained state is introduced.
    */
-  const drawable: (cell: number) => boolean = (cell: number): boolean =>
-    domain.solid[cell] === false && state.depth[cell] > dry;
+  function drawable(cell: number): boolean {
+    return domain.solid[cell] === false && state.depth[cell] > dry;
+  }
   const indices: number[] = [];
   for (let row: number = 0; row + 1 < rows; ++row)
     for (let column: number = 0; column + 1 < columns; ++column) {

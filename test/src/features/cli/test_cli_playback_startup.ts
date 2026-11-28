@@ -5,14 +5,14 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 /**
- * An inspector script failure before Play is available preserves its cause
- * and closes the browser immediately; a later error remains playback feedback.
+ * An inspector script failure before Play is available preserves its cause and
+ * closes the browser immediately; a later error remains playback feedback.
  *
  * Scenarios:
  *
- * 1. Navigation emits an uncaught script error and the controls never appear.
- *    The operation rejects with that exact cause and closes its browser,
- *    without waiting for the control timeout.
+ * 1. Navigation emits an uncaught script error and the controls never appear. The
+ *    operation rejects with that exact cause and closes its browser, without
+ *    waiting for the control timeout.
  * 2. Controls are ready and pressing Play emits an error. The recording still
  *    returns its video and that error, closing both context and browser.
  *
@@ -30,9 +30,9 @@ export async function test_cli_playback_startup(): Promise<void> {
       const listeners: ((error: Error) => void)[] = [];
       let browserClosed: number = 0;
       let contextClosed: number = 0;
-      const emit = (): void => {
+      function emit(): void {
         for (const listener of listeners) listener(original);
-      };
+      }
       const locator = {
         first: () => locator,
         waitFor: async (): Promise<void> => {

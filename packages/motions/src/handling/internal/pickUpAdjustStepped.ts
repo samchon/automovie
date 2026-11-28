@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { walkReach } from "../../actions/internal/walkReach";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { bendLower } from "../../everyday/internal/bendLower";
+import { walk } from "../../gait/internal/walk";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
@@ -130,17 +134,12 @@ export function pickUpAdjustStepped(
     const fixedLeg: Leg = `${fixed}Leg`;
 
     // The body with its foot moved `length` along the floor, a share of it.
-    const step: (
+    function step(
       posture: IAutoMovieMotionHumanPosture,
       length: number,
       share: number,
       resolution?: IFK,
-    ) => IAutoMovieMotionHumanPosture = (
-      posture: IAutoMovieMotionHumanPosture,
-      length: number,
-      share: number,
-      resolution?: IFK,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       if (length <= 0 || share <= 0) return posture;
       const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
       if (goal === undefined) return posture;
@@ -155,7 +154,8 @@ export function pickUpAdjustStepped(
             (pickUpAdjust.STEPPING[1] - pickUpAdjust.STEPPING[0]),
         ),
       );
-      const moved: number = length * AutoMovieEngineMotionSampling.minimumJerkShare(u);
+      const moved: number =
+        length * AutoMovieEngineMotionSampling.minimumJerkShare(u);
       const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         posture.root,
         AutoMovieEngineVector3.scale(toward, (length * share) / 2),
@@ -191,37 +191,49 @@ export function pickUpAdjustStepped(
           },
         },
       };
-    };
+    }
 
     // How far past its reach the furthest place lies, metres.
     const ankle: Ankle = stance.posture.limbs[fixedLeg];
     const hip: IAutoMovieVector3 = hips.get(`${fixed}UpperLeg`)!.worldPosition;
-    const dropAt: (length: number) => number = (length: number): number =>
-      ankle === undefined || length <= 0
+    function dropAt(length: number): number {
+      return ankle === undefined || length <= 0
         ? 0
         : Math.max(
             0,
-            short(AutoMovieEngineVector3.addScaled(hip, toward, length / 2), ankle.point),
+            short(
+              AutoMovieEngineVector3.addScaled(hip, toward, length / 2),
+              ankle.point,
+            ),
           );
-    const gap: (
+    }
+    function gap(
       places: readonly pickUpStepReach.IReach[],
       length: number,
-    ) => number = (
-      places: readonly pickUpStepReach.IReach[],
-      length: number,
-    ): number => {
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(from, toward, length / 2);
+    ): number {
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        from,
+        toward,
+        length / 2,
+      );
       at.y -= dropAt(length);
       return Math.max(
         ...places.map(
           ([place, limit]: pickUpStepReach.IReach): number =>
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(place, at)) - limit,
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(place, at),
+            ) - limit,
         ),
       );
-    };
-    let length: Travel = null;
+    }
+    let length: pickUpStepReach.Distance = null;
     for (const places of reaches) {
-      const direct: Travel = pickUpStepReach(from, toward, places, longest);
+      const direct: pickUpStepReach.Distance = pickUpStepReach(
+        from,
+        toward,
+        places,
+        longest,
+      );
       if (direct !== null && dropAt(direct) === 0) {
         length = direct;
         break;
@@ -308,11 +320,6 @@ interface IStep {
  * The requested adjustment may lie beyond a single step.
  */
 type Step = IStep | null;
-
-/*
- * The least foot travel, if its reach intersects the permitted course.
- */
-type Travel = pickUpStepReach.Distance;
 
 /*
  * The opposite ankle is absent when the entry has no placement for it.

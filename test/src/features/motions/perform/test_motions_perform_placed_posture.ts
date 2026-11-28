@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  readPlacedHumanPosture
-} from "../../../../../packages/motions/src/perform/internal/readPlacedHumanPosture";
 import { TestValidator } from "@nestia/e2e";
+
+import { readPlacedHumanPosture } from "../../../../../packages/motions/src/perform/internal/readPlacedHumanPosture";
 
 /**
  * A plan whose posture's root rises by a metre per plan second from `base`, so
@@ -66,8 +65,9 @@ export function test_motions_perform_placed_posture(): void {
       { entryTime: 2, start: 2.25, plan: rising(0.5, 20) },
     ],
   };
-  const height = (seconds: number): number =>
-    readPlacedHumanPosture(person, seconds).root.y;
+  function height(seconds: number): number {
+    return readPlacedHumanPosture(person, seconds).root.y;
+  }
 
   // 1. Before any entry.
   TestValidator.predicate(

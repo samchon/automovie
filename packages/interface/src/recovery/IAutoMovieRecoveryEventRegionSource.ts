@@ -1,17 +1,8 @@
-import type { IAutoMovieRecoveryEventRegion } from "./IAutoMovieRecoveryEventRegion";
-
 /** Callable source preparation for repeated clipped region queries. */
 
 export namespace IAutoMovieRecoveryEventRegionSource {
-  /**
-   * Prepare source rank and original incidence once. Keep the source arrays
-   * unchanged during later queries. Return physical rank, duplicate and
-   * collapsed face witnesses, edge-use counts and selected address helpers.
-   */
-
-  export type Operation = (
-    source: Parameters<IAutoMovieRecoveryEventRegion.Operation>[0],
-  ) => {
+  /** Result of the operation: Prepare source rank and original incidence once. */
+  export interface IResult {
     /** Original vertex population size. */
     size: number;
 
@@ -35,5 +26,5 @@ export namespace IAutoMovieRecoveryEventRegionSource {
 
     /** Forms a deterministic unordered vertex pair key. */
     pair: (a: number, b: number) => string;
-  };
+  }
 }

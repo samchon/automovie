@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieRecoveryMapDesignSolutionOperation,
-  IAutoMovieRecoveryMapPointProjectionOperation,
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryCameraMapPolicy,
+  IAutoMovieRecoveryMapDesignFit,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryResectionRefinementOperation,
+  IAutoMovieRecoveryMapProjection,
+  IAutoMovieRecoveryResectionRefinement,
 } from "@automovie/interface";
 
 import { projectRecoveryMapPoint } from "../../observation/internal/projectRecoveryMapPoint";
@@ -16,14 +18,14 @@ import { stepRecoveryMapPose } from "../../observation/internal/stepRecoveryMapP
  * two-coordinate residual norm, with analytic SO3/additive-t derivatives.
  */
 export function refineRecoveryResection(
-  initial: Parameters<IAutoMovieRecoveryResectionRefinementOperation.Operation>[0],
-  points: Parameters<IAutoMovieRecoveryResectionRefinementOperation.Operation>[1],
-  pixels: Parameters<IAutoMovieRecoveryResectionRefinementOperation.Operation>[2],
-  intrinsic: Parameters<IAutoMovieRecoveryResectionRefinementOperation.Operation>[3],
-  policy: Parameters<IAutoMovieRecoveryResectionRefinementOperation.Operation>[4],
-  budget: Parameters<IAutoMovieRecoveryResectionRefinementOperation.Operation>[5],
-  checkpoint: Parameters<IAutoMovieRecoveryResectionRefinementOperation.Operation>[6],
-): ReturnType<IAutoMovieRecoveryResectionRefinementOperation.Operation> {
+  initial: IAutoMovieRecoveryMapPose,
+  points: readonly (readonly [number, number, number])[],
+  pixels: readonly (readonly [number, number])[],
+  intrinsic: readonly number[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  budget: IAutoMovieRecoveryCameraMapBudget,
+  checkpoint: () => void,
+): IAutoMovieRecoveryResectionRefinement.IResult {
   if (
     points.length < 6 ||
     points.length !== pixels.length ||
@@ -32,16 +34,14 @@ export function refineRecoveryResection(
     throw new Error(
       "camera-resection: bounded fixed observation population required",
     );
-  const evaluate: (
+  function evaluate(
     pose: IAutoMovieRecoveryMapPose,
-  ) => { cost: number; rows: number[][]; right: number[] } | null = (
-    pose: IAutoMovieRecoveryMapPose,
-  ): { cost: number; rows: number[][]; right: number[] } | null => {
+  ): IRefineRecoveryResectionEvaluateResult | null {
     const rows: number[][] = [],
       right: number[] = [];
     let cost: number = 0;
     for (let at: number = 0; at < points.length; at++) {
-      const value: ReturnType<IAutoMovieRecoveryMapPointProjectionOperation.Operation> =
+      const value: IAutoMovieRecoveryMapProjection | null =
         projectRecoveryMapPoint(pose, points[at]!, intrinsic);
       if (value === null) return null;
       const residual: number[] = [
@@ -62,12 +62,12 @@ export function refineRecoveryResection(
       }
     }
     return { cost, rows, right };
-  };
+  }
   let pose: IAutoMovieRecoveryMapPose = {
     rotation: initial.rotation.slice(),
     translation: [...initial.translation],
   };
-  let current: ReturnType<typeof evaluate> = evaluate(pose);
+  let current: IRefineRecoveryResectionEvaluateResult | null = evaluate(pose);
   if (current === null)
     throw new Error("camera-resection: initial nonpositive landmark depth");
   const initialCost: number = current.cost;
@@ -79,14 +79,13 @@ export function refineRecoveryResection(
     "iteration-budget";
   for (; iterations < budget.maxRefinementIterations; iterations++) {
     checkpoint();
-    const solved: ReturnType<IAutoMovieRecoveryMapDesignSolutionOperation.Operation> =
-      solveRecoveryMapDesign(
-        current.rows,
-        current.right,
-        policy.minimumDesignSingularRatio,
-        damping,
-        budget,
-      );
+    const solved: IAutoMovieRecoveryMapDesignFit = solveRecoveryMapDesign(
+      current.rows,
+      current.right,
+      policy.minimumDesignSingularRatio,
+      damping,
+      budget,
+    );
     minimumDesignRatio = Math.min(minimumDesignRatio, solved.designRatio);
     if (solved.gradient <= 1e-8) {
       termination = "gradient";
@@ -96,7 +95,8 @@ export function refineRecoveryResection(
       pose,
       solved.step,
     );
-    const measured: ReturnType<typeof evaluate> = evaluate(trial);
+    const measured: IRefineRecoveryResectionEvaluateResult | null =
+      evaluate(trial);
     if (measured !== null && measured.cost < current.cost) {
       const decrease: number = current.cost - measured.cost;
       pose = trial;
@@ -114,7 +114,7 @@ export function refineRecoveryResection(
         break;
       }
     } else damping *= 10;
-    if (!(damping > 0))
+    if (damping <= 0)
       throw new Error("camera-resection: exhausted representable damping");
   }
   return {
@@ -127,4 +127,10 @@ export function refineRecoveryResection(
     minimumDesignRatio,
     termination,
   };
+}
+
+interface IRefineRecoveryResectionEvaluateResult {
+  cost: number;
+  rows: number[][];
+  right: number[];
 }

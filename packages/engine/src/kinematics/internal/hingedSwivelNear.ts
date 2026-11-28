@@ -30,11 +30,64 @@ import { refineHingedSwivel } from "./refineHingedSwivel";
  * underflows, the difference of logarithms keeps the mathematically finite
  * refinement count finite; ordinary ratios retain their original expression.
  * Parameter props: The branch's scorer and ordering, the seed with an admitted
- * positive finite tolerance, the branch's closed-form candidates when the
+ * positive tolerance, the branch's closed-form candidates when the
  * caller has them, and the acceptance of a candidate.
  * Returns: The chosen candidate.
  */
-export function hingedSwivelNear<T extends { overshoot: number }>(props: {
+export function hingedSwivelNear<T extends { overshoot: number }>(
+  props: IHingedSwivelNearProps<T>,
+): T {
+  const near: IAutoMovieSwivelNear = props.near;
+  const ratio: number = near.tolerance / (2 * STEP);
+  const contraction: number =
+    ratio === 0
+      ? Math.log(near.tolerance) - Math.log(2 * STEP)
+      : Math.log(ratio);
+  const passes: number = Math.max(
+    0,
+    Math.ceil(contraction / Math.log(AutoMovieEngineHingedArmSwivel.GOLDEN)),
+  );
+
+  // The closed-form candidates less than a step from a centre, each in the
+  // seed's own turn: the best of them answers when legal and met; otherwise
+  // the centre is refined.
+  function answered(candidate: T): boolean {
+    return (
+      candidate.overshoot === 0 &&
+      (props.met === undefined || props.met(candidate))
+    );
+  }
+  function continueFrom(centre: number): T {
+    let best: T | null = null;
+    for (const angle of props.closed ?? []) {
+      const turn: number = angle - centre;
+      const delta: number = turn - 360 * Math.round(turn / 360);
+      if (Math.abs(delta) >= STEP) continue;
+      const candidate: T = props.probe(delta === 0 ? centre : centre + delta);
+      if (best === null || props.better(candidate, best)) best = candidate;
+    }
+    if (best !== null && answered(best)) return best;
+    return refineHingedSwivel(props.probe, props.better, centre, passes);
+  }
+  if (props.start === undefined || props.start === near.swivel)
+    return continueFrom(near.swivel);
+
+  // The admissible start answers when its result is legal and met; else the
+  // seed's own continuation is the other local answer, and the start's is
+  // taken only when the score ranks it strictly ahead, so a start that does
+  // not help leaves the fit as continuing its seed would have.
+  const moved: T = continueFrom(props.start);
+  if (answered(moved)) return moved;
+  const stayed: T = continueFrom(near.swivel);
+  return props.better(moved, stayed) ? moved : stayed;
+}
+
+/*
+ * The articulation's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
+ */
+const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
+
+interface IHingedSwivelNearProps<T extends { overshoot: number }> {
   /*
    * The seed's branch's scored candidate at a swivel, degrees.
    */
@@ -68,50 +121,4 @@ export function hingedSwivelNear<T extends { overshoot: number }>(props: {
    * legality alone decides.
    */
   met?: (candidate: T) => boolean;
-}): T {
-  const near: IAutoMovieSwivelNear = props.near;
-  const ratio: number = near.tolerance / (2 * STEP);
-  const contraction: number =
-    ratio === 0
-      ? Math.log(near.tolerance) - Math.log(2 * STEP)
-      : Math.log(ratio);
-  const passes: number = Math.max(
-    0,
-    Math.ceil(contraction / Math.log(AutoMovieEngineHingedArmSwivel.GOLDEN)),
-  );
-
-  // The closed-form candidates less than a step from a centre, each in the
-  // seed's own turn: the best of them answers when legal and met; otherwise
-  // the centre is refined.
-  const answered = (candidate: T): boolean =>
-    candidate.overshoot === 0 &&
-    (props.met === undefined || props.met(candidate));
-  const continueFrom = (centre: number): T => {
-    let best: T | null = null;
-    for (const angle of props.closed ?? []) {
-      const turn: number = angle - centre;
-      const delta: number = turn - 360 * Math.round(turn / 360);
-      if (!(Math.abs(delta) < STEP)) continue;
-      const candidate: T = props.probe(delta === 0 ? centre : centre + delta);
-      if (best === null || props.better(candidate, best)) best = candidate;
-    }
-    if (best !== null && answered(best)) return best;
-    return refineHingedSwivel(props.probe, props.better, centre, passes);
-  };
-  if (props.start === undefined || props.start === near.swivel)
-    return continueFrom(near.swivel);
-
-  // The admissible start answers when its result is legal and met; else the
-  // seed's own continuation is the other local answer, and the start's is
-  // taken only when the score ranks it strictly ahead, so a start that does
-  // not help leaves the fit as continuing its seed would have.
-  const moved: T = continueFrom(props.start);
-  if (answered(moved)) return moved;
-  const stayed: T = continueFrom(near.swivel);
-  return props.better(moved, stayed) ? moved : stayed;
 }
-
-/*
- * The articulation's swivel step, degrees (`AutoMovieEngineHingedArmSwivel.STEP`).
- */
-const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;

@@ -13,16 +13,14 @@ export function sameInspectionShotClock(
   const a: number = left.filmSeconds - left.shot.seconds;
   const b: number = right.filmSeconds - right.shot.seconds;
   return (
-    Number.isFinite(a) &&
-    Number.isFinite(b) &&
     Math.abs(a - b) <=
-      2 *
-        Number.EPSILON *
-        Math.max(
-          Math.abs(left.filmSeconds),
-          Math.abs(right.filmSeconds),
-          Math.abs(left.shot.seconds),
-          Math.abs(right.shot.seconds),
-        )
+    2 *
+      Number.EPSILON *
+      Math.max(
+        Math.abs(left.filmSeconds),
+        Math.abs(right.filmSeconds),
+        Math.abs(left.shot.seconds),
+        Math.abs(right.shot.seconds),
+      )
   );
 }

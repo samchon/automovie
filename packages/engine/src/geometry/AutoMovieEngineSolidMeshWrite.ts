@@ -79,13 +79,13 @@ export namespace AutoMovieEngineSolidMeshWrite {
     mesh: Pick<IAutoMovieSolidMesh.IMesh, "positions">,
     triangle: readonly [number, number, number],
   ): AutoMovieVector3Tuple {
-    const point: (index: number) => AutoMovieVector3Tuple = (
-      index: number,
-    ): AutoMovieVector3Tuple => [
-      mesh.positions[3 * index]!,
-      mesh.positions[3 * index + 1]!,
-      mesh.positions[3 * index + 2]!,
-    ];
+    function point(index: number): AutoMovieVector3Tuple {
+      return [
+        mesh.positions[3 * index]!,
+        mesh.positions[3 * index + 1]!,
+        mesh.positions[3 * index + 2]!,
+      ];
+    }
     return cross(
       sub(point(triangle[1]), point(triangle[0])),
       sub(point(triangle[2]), point(triangle[0])),

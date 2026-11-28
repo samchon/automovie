@@ -23,3 +23,4 @@ The source-frame cross magnitude gives double area for millimetre endpoints. Zer
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The output-frame measure derives after converting positions to metres before subtracting or taking the cross.
+

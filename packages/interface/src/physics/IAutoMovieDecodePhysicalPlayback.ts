@@ -46,7 +46,10 @@ export namespace IAutoMovieDecodePhysicalPlayback {
    * exceeded budgets reject the promise; WebCrypto and fatal UTF-8/JSON
    * decoding errors also propagate.
    */
-  export type IResult = Promise<{
+  export type IResult = Promise<IResultValue>;
+
+  /** The `IResult`. */
+  export interface IResultValue {
     /**
      * Owned copy of the complete admitted archive; mutable Uint8Array storage
      * must be preserved while a playback reader uses it.
@@ -64,5 +67,5 @@ export namespace IAutoMovieDecodePhysicalPlayback {
      * after the header.
      */
     offset: number;
-  }>;
+  }
 }

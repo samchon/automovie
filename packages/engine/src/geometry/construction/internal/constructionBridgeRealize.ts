@@ -79,10 +79,10 @@ export function constructionBridgeRealize(
     );
   const snapshot: IAutoMovieConstructionState.ISnapshot =
     AutoMovieEngineConstructionState.snap(body, state);
-  const fail = (detail: string): void => {
+  function fail(detail: string): void {
     report(node.name, "band", detail);
     AutoMovieEngineConstructionState.restore(body, state, snapshot);
-  };
+  }
   try {
     walk(node.part);
     const partIndex: number | undefined = state.faces.get(node.partFace);
@@ -103,7 +103,9 @@ export function constructionBridgeRealize(
       );
     const n: number = node.band.count;
     const turn: number = 2 * Math.PI;
-    const clock = (k: number): number => (turn * k) / n;
+    function clock(k: number): number {
+      return (turn * k) / n;
+    }
     const host: IAutoMovieSolidSurface = body.faces[hostIndex]!.surface;
     const hostStation: number = end(hostChain, node.hostEnd);
     const hostInto: 1 | -1 = node.hostEnd === "bottom" ? -1 : 1;
@@ -116,15 +118,13 @@ export function constructionBridgeRealize(
       partChain.layers[0]!.y,
       partChain.layers[partChain.layers.length - 1]!.y,
     ];
-    if (!(rail > first && rail < last))
+    if (rail <= first || rail >= last)
       return fail(
         `the part face ${node.partFace}'s rail at station ${rail} mm lies outside its domain [${first}, ${last}] mm`,
       );
 
     // One stretch round the whole ring, from the host's phase 0, and no seam: the split's band with its corner turn idle.
-    const band:
-      | (IAutoMovieConstructionSplitBand.IStrip & { phases: number[] })
-      | string = AutoMovieEngineConstructionSplitBand.fan(
+    const bandResult = AutoMovieEngineConstructionSplitBand.fan(
       {
         name: node.name,
         host: { surface: host, station: hostStation, into: hostInto },
@@ -135,12 +135,19 @@ export function constructionBridgeRealize(
       },
       n,
     );
-    if (typeof band === "string") return fail(band);
+    if (!bandResult.success) return fail(bandResult.reason);
+    const band: IAutoMovieConstructionSplitBand.IFan = bandResult.value;
+    // The one arc covers every column, so every column reads its host phase.
+    const phases: number[] = band.phases.map((phi: number | null): number => {
+      if (phi === null)
+        throw new Error("A bridge band's single arc reads every host phase");
+      return phi;
+    });
 
     // The shared vertices: the host's end ring at the band's columns and the part's rail at their matched phases.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
     const hostOwner: number = AutoMovieEngineSolidMesh.owner(mesh, host);
-    const ring: number[] = band.phases.map((phi: number): number =>
+    const ring: number[] = phases.map((phi: number): number =>
       AutoMovieEngineSolidMesh.vertex(
         mesh,
         host.jet(hostStation, phi).p,
@@ -159,10 +166,11 @@ export function constructionBridgeRealize(
         psi,
       ),
     );
-    const next = (phases: readonly number[], k: number): number =>
-      k + 1 < n
+    function next(phases: readonly number[], k: number): number {
+      return k + 1 < n
         ? phases[k + 1]!
         : phases[0]! + Math.sign(phases[n - 1]! - phases[0]!) * turn;
+    }
 
     // The band's face: rows evenly over its span, the last one its length exactly.
     const rows: number = node.band.rows;
@@ -182,10 +190,7 @@ export function constructionBridgeRealize(
     body.faces[hostIndex]!.cycles.push({
       kind: hostKind,
       vertices: ring.slice(),
-      chart: band.phases.map((phi: number): [number, number] => [
-        hostStation,
-        phi,
-      ]),
+      chart: phases.map((phi: number): [number, number] => [hostStation, phi]),
       neighbours: ring.map(
         (_: number, k: number): IAutoMovieSolidCycle.INeighbour => ({
           face,
@@ -205,8 +210,8 @@ export function constructionBridgeRealize(
         neighbours: ring.map(
           (_: number, k: number): IAutoMovieSolidCycle.INeighbour => ({
             face: hostIndex,
-            from: [hostStation, band.phases[k]!],
-            to: [hostStation, next(band.phases, k)],
+            from: [hostStation, phases[k]!],
+            to: [hostStation, next(phases, k)],
           }),
         ),
       },

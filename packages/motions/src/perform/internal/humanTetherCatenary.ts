@@ -42,8 +42,9 @@ export function humanTetherCatenary(
   }
   const a: number = h / (2 * b);
   const x0: number = h / 2 - a * Math.atanh(v / length);
-  const y: (x: number) => number = (x: number): number =>
-    a * (Math.cosh((x - x0) / a) - Math.cosh(-x0 / a));
+  function y(x: number): number {
+    return a * (Math.cosh((x - x0) / a) - Math.cosh(-x0 / a));
+  }
   const unit: IAutoMovieVector3 = { x: across.x / h, y: 0, z: across.z / h };
   return Array.from(
     { length: humanTetherCatenary.SAMPLES + 1 },

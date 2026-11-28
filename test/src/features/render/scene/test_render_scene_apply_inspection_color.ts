@@ -1,4 +1,8 @@
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -40,7 +44,7 @@ export function test_render_scene_apply_inspection_color(): void {
       points: [0, 1, 0, 1, 1, 0],
     }),
   ];
-  const hex: (mesh: THREE.Mesh) => number = (mesh: THREE.Mesh): number => {
+  function hex(mesh: THREE.Mesh): number {
     const material: THREE.Material = singleMaterial(mesh.material);
     if (
       !AutoMovieRenderThreeKind.isMeshBasicMaterial(material) &&
@@ -49,20 +53,21 @@ export function test_render_scene_apply_inspection_color(): void {
     )
       throw new Error("Expected a coloured material");
     return material.color.getHex();
-  };
+  }
 
   // 1. Beauty.
-  const beauty: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      marks: ["joint", "contact"],
-      color: [
-        { pattern: "left", color: 0x336699 },
-        { pattern: "joint", color: 0xaa5500 },
-      ],
-    }),
-    marks,
-  });
+  const beauty: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        marks: ["joint", "contact"],
+        color: [
+          { pattern: "left", color: 0x336699 },
+          { pattern: "joint", color: 0xaa5500 },
+        ],
+      }),
+      marks,
+    });
   TestValidator.equals(
     "the quad and the kind take their colours",
     [
@@ -90,13 +95,14 @@ export function test_render_scene_apply_inspection_color(): void {
   beauty.restore();
 
   // 2. Clay.
-  const clay: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      shade: "clay",
-      color: [{ pattern: "left", color: 0x336699 }],
-    }),
-  });
+  const clay: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        shade: "clay",
+        color: [{ pattern: "left", color: 0x336699 }],
+      }),
+    });
   TestValidator.equals(
     "under clay it is lit in its colour",
     [singleMaterial(left.material).type, hex(left)],
@@ -105,15 +111,16 @@ export function test_render_scene_apply_inspection_color(): void {
   clay.restore();
 
   // 3. A later entry wins.
-  const later: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      color: [
-        { pattern: "left", color: 0x336699 },
-        { pattern: "*", color: 0x996633 },
-      ],
-    }),
-  });
+  const later: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        color: [
+          { pattern: "left", color: 0x336699 },
+          { pattern: "*", color: 0x996633 },
+        ],
+      }),
+    });
   TestValidator.equals("the later entry wins", hex(left), 0x996633);
   later.restore();
 

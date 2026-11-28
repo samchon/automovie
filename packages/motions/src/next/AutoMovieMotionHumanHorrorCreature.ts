@@ -6,7 +6,7 @@ import { HumanHorrorGait as HumanHorrorGaitSource } from "../lexicon/internal/Hu
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanHorrorGait`: Horror and fantasy gaits as screen exaggerations of
+ * - `HorrorGait`: Horror and fantasy gaits as screen exaggerations of
  *   pathological walks (Perry and Burnfield, Gait Analysis, 2nd ed., 2010): the
  *   shamble drags a stiff leg whose foot barely clears the floor and stands on
  *   it briefly, the trunk leaning and the arms hanging still; the lurch keeps
@@ -16,9 +16,8 @@ import { HumanHorrorGait as HumanHorrorGaitSource } from "../lexicon/internal/Hu
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
- * those its own comment states. The family's shared model and each law's
- * parameters are declared by {@link IAutoMovieMotionHumanHorrorCreature} in
- * `@automovie/interface`.
+ * those its own comment states. Each gait's parameters are declared by
+ * {@link IAutoMovieMotionHumanGait} in `@automovie/interface`.
  */
 export namespace AutoMovieMotionHumanHorrorCreature {
   /**
@@ -32,5 +31,5 @@ export namespace AutoMovieMotionHumanHorrorCreature {
    * and the walk's seeded tempo, so a crowd of them falls out of step. Every
    * factor is a provisional stage reading.
    */
-  export import HumanHorrorGait = HumanHorrorGaitSource;
+  export import HorrorGait = HumanHorrorGaitSource;
 }

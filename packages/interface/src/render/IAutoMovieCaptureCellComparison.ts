@@ -1,3 +1,5 @@
+import type { IAutoMovieRasterComparison } from "./IAutoMovieRasterComparison";
+
 /**
  * One cell of either capture: paired with its counterpart, or unmatched with
  * the cause.
@@ -7,78 +9,74 @@
  * unmatched outcomes preserve the cause rather than imply equality.
  */
 export type IAutoMovieCaptureCellComparison =
-  | {
-      /**
-       * Both captures hold the cell and their stills were measured against each
-       * other.
-       */
-      state: "paired";
+  | IAutoMovieCaptureCellComparison.IDifference
+  | IAutoMovieCaptureCellComparison.ISideBySide
+  | IAutoMovieCaptureCellComparison.IUnmatched;
 
-      /** Both stills came from the same backend, so pixels are compared. */
-      mode: "difference";
+export namespace IAutoMovieCaptureCellComparison {
+  export interface IDifference {
+    /**
+     * Both captures hold the cell and their stills were measured against each
+     * other.
+     */
+    state: "paired";
 
-      /** Cell name in this capture. */
-      current: string;
+    /** Both stills came from the same backend, so pixels are compared. */
+    mode: "difference";
 
-      /** Cell name in the earlier round. */
-      earlier: string;
+    /** Cell name in this capture. */
+    current: string;
 
-      /** Pixels whose largest channel difference exceeds the tolerance. */
-      changed: number;
+    /** Cell name in the earlier round. */
+    earlier: string;
 
-      /** `changed` over the pixel count. */
-      ratio: number;
+    /** Pixels whose largest channel difference exceeds the tolerance. */
+    changed: number;
 
-      /** Largest channel difference in bytes. */
-      maximum: number;
+    /** `changed` over the pixel count. */
+    ratio: number;
 
-      /**
-       * Smallest box holding every changed pixel, inclusive pixel bounds, or
-       * null when none changed.
-       */
-      bounds: {
-        /** Inclusive leftmost changed pixel column, from zero. */
-        left: number;
+    /** Largest channel difference in bytes. */
+    maximum: number;
 
-        /** Inclusive topmost changed pixel row, from zero. */
-        top: number;
+    /**
+     * Smallest box holding every changed pixel, inclusive pixel bounds, or null
+     * when none changed.
+     */
+    bounds: IAutoMovieRasterComparison.IBounds | null;
 
-        /** Inclusive rightmost changed pixel column. */
-        right: number;
+    /** File name of the difference image, or null when no pixel changed. */
+    difference: string | null;
+  }
 
-        /** Inclusive bottommost changed pixel row. */
-        bottom: number;
-      } | null;
+  export interface ISideBySide {
+    /** Both captures hold the cell, drawn by different or unstated backends. */
+    state: "paired";
 
-      /** File name of the difference image, or null when no pixel changed. */
-      difference: string | null;
-    }
-  | {
-      /** Both captures hold the cell, drawn by different or unstated backends. */
-      state: "paired";
+    /**
+     * The stills are laid side by side without a difference image, because
+     * pixels from different backends are not compared.
+     */
+    mode: "side-by-side";
 
-      /**
-       * The stills are laid side by side without a difference image, because
-       * pixels from different backends are not compared.
-       */
-      mode: "side-by-side";
+    /** Cell name in this capture. */
+    current: string;
 
-      /** Cell name in this capture. */
-      current: string;
+    /** Cell name in the earlier round. */
+    earlier: string;
+  }
 
-      /** Cell name in the earlier round. */
-      earlier: string;
-    }
-  | {
-      /** A compatible counterpart is absent, ambiguous or undrawn. */
-      state: "unmatched";
+  export interface IUnmatched {
+    /** A compatible counterpart is absent, ambiguous or undrawn. */
+    state: "unmatched";
 
-      /** Cell name in this capture, or null when only the earlier round has it. */
-      current: string | null;
+    /** Cell name in this capture, or null when only the earlier round has it. */
+    current: string | null;
 
-      /** Cell name in the earlier round, or null when it has no counterpart. */
-      earlier: string | null;
+    /** Cell name in the earlier round, or null when it has no counterpart. */
+    earlier: string | null;
 
-      /** Why the cell is unmatched. */
-      cause: string;
-    };
+    /** Why the cell is unmatched. */
+    cause: string;
+  }
+}

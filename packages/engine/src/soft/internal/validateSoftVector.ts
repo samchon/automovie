@@ -1,16 +1,16 @@
 import {
   IAutoMovieVector3,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
 
 /*
- * Validate three authored vector components through the shared finite-scalar
+ * Validate three authored vector components through the shared scalar range
  * policy.
  */
 export function validateSoftVector(
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
   path: string,
   value: IAutoMovieVector3,
 ): void {

@@ -29,26 +29,34 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Crease corners use weights 3/4, 1/8 and 1/8. Face and edge averages determine the explicit square rows, and the raised centre gives 0.5625.
  */
 export function test_engine_geometry_refine_subdivision(): void {
-  const square: IAutoMovieSubdivisionLevel = AutoMovieEngineGeometry.admitSubdivisionCage({
-    positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
-    faces: [[0, 1, 2, 3]],
-  });
-  const grid: IAutoMovieSubdivisionLevel = AutoMovieEngineGeometry.admitSubdivisionCage({
-    positions: Array.from({ length: 9 }, (_: unknown, i: number): number[] => [
-      i % 3,
-      Math.floor(i / 3),
-      i === 4 ? 1 : 0,
-    ]).flat(),
-    faces: [
-      [0, 1, 4, 3],
-      [1, 2, 5, 4],
-      [3, 4, 7, 6],
-      [4, 5, 8, 7],
-    ],
-  });
+  const square: IAutoMovieSubdivisionLevel =
+    AutoMovieEngineGeometry.admitSubdivisionCage({
+      positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+      faces: [[0, 1, 2, 3]],
+    });
+  const grid: IAutoMovieSubdivisionLevel =
+    AutoMovieEngineGeometry.admitSubdivisionCage({
+      positions: Array.from(
+        { length: 9 },
+        (_: unknown, i: number): number[] => [
+          i % 3,
+          Math.floor(i / 3),
+          i === 4 ? 1 : 0,
+        ],
+      ).flat(),
+      faces: [
+        [0, 1, 4, 3],
+        [1, 2, 5, 4],
+        [3, 4, 7, 6],
+        [4, 5, 8, 7],
+      ],
+    });
 
   // 1.
-  const refined = AutoMovieEngineGeometry.refineSubdivisionPoints(square.topology, square.positions);
+  const refined = AutoMovieEngineGeometry.refineSubdivisionPoints(
+    square.topology,
+    square.positions,
+  );
   TestValidator.equals(
     "square points",
     refined.points,
@@ -83,12 +91,14 @@ export function test_engine_geometry_refine_subdivision(): void {
   );
 
   // 3.
-  const unit = (n: number): Map<number, number>[] =>
-    Array.from({ length: n }, (_: unknown, i: number) => new Map([[i, 1]]));
-  const rows: Map<number, number>[] = AutoMovieEngineGeometry.refineSubdivisionStencils(
-    square.topology,
-    unit(4),
-  );
+  function unit(n: number): Map<number, number>[] {
+    return Array.from(
+      { length: n },
+      (_: unknown, i: number) => new Map([[i, 1]]),
+    );
+  }
+  const rows: Map<number, number>[] =
+    AutoMovieEngineGeometry.refineSubdivisionStencils(square.topology, unit(4));
   TestValidator.equals(
     "face row",
     [...rows[8]!.entries()],
@@ -118,10 +128,8 @@ export function test_engine_geometry_refine_subdivision(): void {
   );
 
   // 4.
-  const stencils: Map<number, number>[] = AutoMovieEngineGeometry.refineSubdivisionStencils(
-    grid.topology,
-    unit(9),
-  );
+  const stencils: Map<number, number>[] =
+    AutoMovieEngineGeometry.refineSubdivisionStencils(grid.topology, unit(9));
   TestValidator.predicate(
     "stencils agree",
     stencils.every((row: Map<number, number>, i: number): boolean =>

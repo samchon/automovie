@@ -2,10 +2,9 @@ import type {
   IAutoMovieResolveContactEvents,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanPerformanceContactSpeed
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceContactSpeed";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanPerformanceContactSpeed } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceContactSpeed";
 
 /**
  * How far a rate bound may stand from its closed form, metres a second: a
@@ -14,7 +13,9 @@ import { TestValidator } from "@nestia/e2e";
 const RATE: number = 1e-12;
 
 /** A point on `+X`. */
-const X = (x: number): IAutoMovieVector3 => ({ x, y: 0, z: 0 });
+function X(x: number): IAutoMovieVector3 {
+  return { x, y: 0, z: 0 };
+}
 
 /**
  * `HumanPerformanceContactSpeed.weapon` bounds a weapon's speed between grid
@@ -25,11 +26,12 @@ const X = (x: number): IAutoMovieVector3 => ({ x, y: 0, z: 0 });
  *
  * 1. A centre at `t²` moves `t_k + t_(k+1)` per second between neighbours: 0.25,
  *    0.75, 1.25 and 1.75. An ask from 0 to 0.5 s bounds 0.75; from 0.25 to 1 s,
- *    1.75; an ask starting earlier than the last restarts its rates, 0.75 again.
+ *    1.75; an ask starting earlier than the last restarts its rates, 0.75
+ *    again.
  * 2. A capsule's far end at `3t` along `+Y` moves faster than its centre and
  *    bounds 3.
- * 3. A second off the grid, or before the live start, has no bound; one at or
- *    past the window's last grid second has 0.
+ * 3. A second off the grid, or before the live start, has no bound; one at or past
+ *    the window's last grid second has 0.
  * 4. A window ending at 0.6 s stops at its last grid second, 0.5 s: an ask to 1 s
  *    bounds 0.75.
  * 5. A grid ending at 0.9 s has its last interval of 0.15 s, (0.81 − 0.5625) /
@@ -45,10 +47,9 @@ export function test_motions_perform_contact_speed(): void {
     to: 1,
     step: 0.25,
   };
-  const squared = (t: number): readonly [IAutoMovieVector3, undefined] => [
-    X(t * t),
-    undefined,
-  ];
+  function squared(t: number): readonly [IAutoMovieVector3, undefined] {
+    return [X(t * t), undefined];
+  }
 
   // 1. Neighbouring rates.
   const speed = HumanPerformanceContactSpeed.weapon(squared, 0, 1, grid);

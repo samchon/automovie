@@ -61,7 +61,9 @@ export function sitHandMeet(
         ...props,
         posture: (seconds: number): IAutoMovieMotionHumanPosture => {
           const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
-          const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+          const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+            ...posture.limbs,
+          };
           delete limbs[`${side}Arm`];
           return { ...posture, limbs };
         },
@@ -84,7 +86,9 @@ export function sitHandMeet(
           ...(rotation === undefined ? {} : { rotation }),
           limbs: {
             ...(limbs.leftLeg === undefined ? {} : { leftLeg: limbs.leftLeg }),
-            ...(limbs.rightLeg === undefined ? {} : { rightLeg: limbs.rightLeg }),
+            ...(limbs.rightLeg === undefined
+              ? {}
+              : { rightLeg: limbs.rightLeg }),
           },
         };
       },
@@ -166,7 +170,7 @@ function firstMeets(
   }
   const meets: Partial<Record<AutoMovieHumanSide, number>> = {};
   let remaining: number = pairs.length;
-  const read = (seconds: number): void => {
+  function read(seconds: number): void {
     const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
     const pose: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
@@ -193,7 +197,7 @@ function firstMeets(
         --remaining;
       }
     }
-  };
+  }
 
   // Every grid instant before the last second, then the last second itself.
   const step: number = AutoMovieMotionHumanArmCourse.STEP;

@@ -3,16 +3,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRide,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeQuadrupedJoints } from "../AutoMovieArchetypeQuadrupedJoints";
 import { AutoMovieArchetypeQuadrupedLameness } from "../AutoMovieArchetypeQuadrupedLameness";
 import { AutoMovieArchetypeQuadrupedLocomotion } from "../AutoMovieArchetypeQuadrupedLocomotion";
 import { AutoMovieArchetypeQuadrupedMotion } from "../AutoMovieArchetypeQuadrupedMotion";
@@ -23,8 +21,12 @@ import { EquineLateral } from "../equine/EquineLateral";
 import { EquinePitch } from "../equine/EquinePitch";
 import { EquineRideTerrain } from "../equine/EquineRideTerrain";
 import { EquineTuck } from "../equine/EquineTuck";
+import { planEquineFlight } from "../equine/planEquineFlight";
+import { trialEquineFlight } from "../equine/trialEquineFlight";
+import { QuadrupedRecipe } from "../internal/QuadrupedRecipe";
 import { QuadrupedChange } from "./QuadrupedChange";
 import { QuadrupedHoofTrack } from "./QuadrupedHoofTrack";
+import { QuadrupedJoints } from "./QuadrupedJoints";
 import { QuadrupedPoleSwing } from "./QuadrupedPoleSwing";
 import { QuadrupedRideAdmission } from "./QuadrupedRideAdmission";
 import { QuadrupedRideClock } from "./QuadrupedRideClock";
@@ -34,10 +36,7 @@ import { QuadrupedSwingChord } from "./QuadrupedSwingChord";
 import { QuadrupedSwingGoal } from "./QuadrupedSwingGoal";
 import type { QuadrupedTimedCues } from "./QuadrupedTimedCues";
 import { QuadrupedTimedRoute } from "./QuadrupedTimedRoute";
-import { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
-import { planEquineFlight } from "../equine/planEquineFlight";
-import { refuseQuadrupedReach } from "../quadruped/refuseQuadrupedReach";
-import { trialEquineFlight } from "../equine/trialEquineFlight";
+import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
 
 /*
  * A quadruped going along a course: its root on the path, its trunk rising and
@@ -166,7 +165,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     instants: readonly EquineFootwork.IInstant[];
   }
 
-  const source: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(animal);
+  const source: AutoMovieArchetypeQuadruped.ISpecies =
+    QuadrupedRecipe.species(animal);
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     table === undefined
       ? source
@@ -179,8 +179,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   > = animal.dimensions;
   const tempo: number = dimensions.tempo ?? 0;
   const withers: number = dimensions.withersHeight!;
-  const rig: ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read> =
-    AutoMovieArchetypeQuadrupedJoints.read(animal.parts);
+  const rig: ReturnType<typeof QuadrupedJoints.read> = QuadrupedJoints.read(
+    animal.parts,
+  );
   const { plan, course, holds }: QuadrupedTimedRoute.IRoute =
     QuadrupedTimedRoute.of(species, route, withers, gait);
   const departure: AutoMovieArchetypeCourse.IState | undefined =
@@ -305,26 +306,27 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      * The body's world placement: the course's, turned by a lateral figure and
      * pitched and lifted through a jump.
      */
-    const body = (
+    function body(
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,
-    ): IAutoMovieTransform =>
-      EquinePitch.place(
+    ): IAutoMovieTransform {
+      return EquinePitch.place(
         state.placement,
         EquineLateral.heading(footwork.lateral, seconds),
         pitch === undefined ? undefined : EquinePitch.at(pitch, seconds),
       );
+    }
     /*
      * Where a stance plants: the course placement turned by a lateral figure
      * and moved by the jump's fore-aft shift of the limb's shoulder or hip, so
      * a hoof lands within that joint's reach.
      */
-    const anchor = (
+    function anchor(
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,
       fore: boolean,
-    ): IAutoMovieTransform =>
-      EquinePitch.place(
+    ): IAutoMovieTransform {
+      return EquinePitch.place(
         state.placement,
         EquineLateral.heading(footwork.lateral, seconds),
         pitch === undefined
@@ -338,6 +340,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
               pitch: 0,
             },
       );
+    }
     const stance: ReturnType<typeof QuadrupedHoofTrack.stances> =
       QuadrupedHoofTrack.stances(
         plan,
@@ -359,11 +362,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      * steady-turn balance of its speed and curvature; the hooves keep their
      * world footprints (a bend anchors them).
      */
-    const place = (
+    function place(
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,
       tilt?: EquinePitch.ITilt,
-    ): IAutoMovieTransform => {
+    ): IAutoMovieTransform {
       const pitched: IAutoMovieTransform = EquinePitch.lean(
         EquinePitch.place(body(state, seconds), 0, tilt),
         (course.lean?.(seconds) ?? 0) + EquineFootwork.sit(footwork, seconds),
@@ -376,14 +379,14 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             { ...state, placement: pitched },
             inward,
           );
-    };
+    }
     /*
      * The course state at a second with the displayed placement.
      */
-    const shown = (seconds: number): AutoMovieArchetypeCourse.IState => {
+    function shown(seconds: number): AutoMovieArchetypeCourse.IState {
       const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
       return { ...state, placement: place(state, seconds) };
-    };
+    }
 
     // A swing lifts over the poles its hoof crosses, read once per swing where the footing has poles (`QuadrupedPoleSwing`).
     const crossings: QuadrupedPoleSwing.Crossings | undefined = trial

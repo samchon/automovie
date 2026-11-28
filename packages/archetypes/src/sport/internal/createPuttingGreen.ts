@@ -1,8 +1,13 @@
-import { AutoMovieArchetypePuttingGreen } from "../AutoMovieArchetypePuttingGreen";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBand, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypePuttingGreen } from "../AutoMovieArchetypePuttingGreen";
+import { PuttingGreenRecipe } from "./PuttingGreenRecipe";
 
 /*
  * A square putting green with its cup at the centre, the putting surface at Y =
@@ -39,13 +44,18 @@ export function createPuttingGreen(
     name: "putting green",
     draw,
   });
-  const radius: number = AutoMovieArchetypePuttingGreen.CUP_DIAMETER / 2;
-  const depth: number = AutoMovieArchetypePuttingGreen.CUP_DEPTH;
+  const radius: number = PuttingGreenRecipe.CUP_DIAMETER / 2;
+  const depth: number = PuttingGreenRecipe.CUP_DEPTH;
   const base: number = 0.02;
   const thick: number = depth + base;
   const half: number = side / 2;
-  const ring = (angle: number, reach: number, y: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.create(reach * Math.cos(angle), y, reach * Math.sin(angle));
+  function ring(angle: number, reach: number, y: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.create(
+      reach * Math.cos(angle),
+      y,
+      reach * Math.sin(angle),
+    );
+  }
 
   // Each sector joins the cup wall's chord to the square's edge, where the
   // ray at angle a leaves the square at half / max(|cos a|, |sin a|).
@@ -73,7 +83,9 @@ export function createPuttingGreen(
   builder.affordance({
     id: "green",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
     width: side,
     depth: side,
@@ -81,7 +93,9 @@ export function createPuttingGreen(
   builder.affordance({
     id: "cup",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
 

@@ -1,11 +1,15 @@
-import { AutoMovieArchetypeQuadrupedJoints, type AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineValidation } from "@automovie/engine";
+import { type AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { QuadrupedJoints } from "../../../../packages/archetypes/src/animals/quadruped/QuadrupedJoints";
 import { AnimalNeutralReferences } from "./AnimalNeutralReferences";
 import { animalAttachmentObserver } from "./animalAttachmentObserver";
 import { nclose } from "./nclose";
@@ -25,7 +29,7 @@ export namespace AnimalNeutralObservation {
   export type Model = ReturnType<typeof AutoMovieArchetypeQuadruped.create>;
 
   /** Actual public query returned for subsequent output-isolation checks. */
-  export type Query = ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read>;
+  export type Query = ReturnType<typeof QuadrupedJoints.read>;
 
   /**
    * In-memory identity root makes the source's declared floor exactly world
@@ -84,7 +88,7 @@ export namespace AnimalNeutralObservation {
       model.dimensions.girth!,
       1e-9,
     );
-    const query: Query = AutoMovieArchetypeQuadrupedJoints.read(model.parts);
+    const query: Query = QuadrupedJoints.read(model.parts);
     const feet: ReturnType<typeof animalAttachmentObserver> =
       animalAttachmentObserver(
         model,
@@ -252,11 +256,14 @@ export namespace AnimalNeutralObservation {
       throw new Error(`Neutral part ${part.id} must be an actual primitive`);
     const shape: typeof part.geometry.shape = part.geometry.shape;
     const at: IAutoMovieTransform = frame(part);
-    const axisY: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(at.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const axisY: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      at.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     if (shape.type === "sphere") return at.translation.y - shape.radius;
     if (shape.type === "capsule")
       return (
@@ -278,16 +285,22 @@ export namespace AnimalNeutralObservation {
         )
       );
     if (shape.type === "box") {
-      const axisX: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(at.rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      });
-      const axisZ: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(at.rotation, {
-        x: 0,
-        y: 0,
-        z: 1,
-      });
+      const axisX: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        at.rotation,
+        {
+          x: 1,
+          y: 0,
+          z: 0,
+        },
+      );
+      const axisZ: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        at.rotation,
+        {
+          x: 0,
+          y: 0,
+          z: 1,
+        },
+      );
       return (
         at.translation.y -
         (Math.abs(axisX.y) * shape.width +

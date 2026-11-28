@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -15,11 +19,11 @@ import type {
 
 import { AutoMovieMotionHumanDrinkingArm } from "./AutoMovieMotionHumanDrinkingArm";
 import { AutoMovieMotionHumanDrinkingLean } from "./AutoMovieMotionHumanDrinkingLean";
-import { motionHumanDrinkingPool } from "./motionHumanDrinkingPool";
 import { AutoMovieMotionHumanDrinkingSwivel } from "./AutoMovieMotionHumanDrinkingSwivel";
 import { AutoMovieMotionHumanTouchEffector } from "./AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchLaid } from "./AutoMovieMotionHumanTouchLaid";
 import { AutoMovieMotionHumanTouchUpright } from "./AutoMovieMotionHumanTouchUpright";
+import { motionHumanDrinkingPool } from "./motionHumanDrinkingPool";
 
 /*
  * How far a vessel is leaned toward the face at the lips, and turned there, so
@@ -85,7 +89,7 @@ export namespace AutoMovieMotionHumanTouchDrink {
     ),
   ): IAutoMovieMotionHumanTouchDrink.IDrink {
     const level: number = Math.hypot(place.normal.x, place.normal.z);
-    if (!(level > 1e-6))
+    if (level <= 1e-6)
       return { facing: place.normal, lean: 0, tilt: 0, bend: hint };
     const missed: AutoMovieMotionHumanDrinkingLean.IMisses =
       AutoMovieMotionHumanDrinkingLean.misses();
@@ -236,12 +240,13 @@ export namespace AutoMovieMotionHumanTouchDrink {
       AutoMovieMotionHumanDrinkingLean.least(
         (lean: number): IAutoMovieMotionHumanTouchDrink.IHeld | undefined => {
           missed.begin();
-          const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieMotionHumanTouchUpright.tip(place.normal, lean),
-              rotation,
-            ),
-          );
+          const turned: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(
+                AutoMovieMotionHumanTouchUpright.tip(place.normal, lean),
+                rotation,
+              ),
+            );
           const goal: IAutoMovieHumanLimbGoal = {
             ...laid,
             rotation: turned,
@@ -252,9 +257,9 @@ export namespace AutoMovieMotionHumanTouchDrink {
           };
           // The same vessel in the drinking phase: the hand keeps the turn
           // and the vessel's point follows the region.
-          const later = (
+          function later(
             phase: IAutoMovieMotionHumanTouchDrink.IAfter,
-          ): IAutoMovieMotionHumanDrinkingArm.IArm => {
+          ): IAutoMovieMotionHumanDrinkingArm.IArm {
             const there: IAutoMovieHumanLimbGoal =
               AutoMovieMotionHumanTouchLaid.rest(
                 body,
@@ -274,7 +279,10 @@ export namespace AutoMovieMotionHumanTouchDrink {
                 point: AutoMovieEngineVector3.subtract(
                   AutoMovieEngineVector3.add(
                     there.point,
-                    AutoMovieEngineQuaternion.rotateVector(there.rotation!, contact),
+                    AutoMovieEngineQuaternion.rotateVector(
+                      there.rotation!,
+                      contact,
+                    ),
                   ),
                   AutoMovieEngineQuaternion.rotateVector(turned, contact),
                 ),
@@ -282,7 +290,7 @@ export namespace AutoMovieMotionHumanTouchDrink {
               true,
               axis,
             );
-          };
+          }
           const arm: IAutoMovieMotionHumanDrinkingArm.IArm = read(
             posture,
             goal,
@@ -352,28 +360,25 @@ export namespace AutoMovieMotionHumanTouchDrink {
     ).forward;
 
     // The vessel's axis read on the hand's anatomical axes, for the refusal.
-    const anatomy: (name: TrialAnatomyName) => string = (
-      name: TrialAnatomyName2,
-    ): string =>
-      AutoMovieEngineVector3.dot(
+    function anatomy(name: TrialAnatomyName): string {
+      return AutoMovieEngineVector3.dot(
         axis,
         AutoMovieMotionHumanTouchEffector.axis(side, name),
       ).toFixed(2);
+    }
 
     // Each facing's arm is hinted inside the drinking range: the hint moved
     // to the nearest swivel whose shoulder lies in it, kept where it does
     // (`AutoMovieMotionHumanDrinkingSwivel`); the drinking phase keeps it.
     const bound: ReturnType<typeof AutoMovieMotionHumanDrinkingSwivel.bounded> =
-      (
-        bounds ?? motionHumanDrinkingPool(body, posture, side).bounds
-      )();
-    const laid = (
+      (bounds ?? motionHumanDrinkingPool(body, posture, side).bounds)();
+    function laid(
       facing: IAutoMovieVector3,
       on: IAutoMovieMotionHumanPosture,
       at: Pick<IAutoMovieMotionHumanTarget.IPlace, TrialLaidAt>,
       bend: IAutoMovieVector3,
-    ): IAutoMovieHumanLimbGoal =>
-      AutoMovieMotionHumanTouchLaid.rest(
+    ): IAutoMovieHumanLimbGoal {
+      return AutoMovieMotionHumanTouchLaid.rest(
         body,
         on,
         side,
@@ -387,6 +392,7 @@ export namespace AutoMovieMotionHumanTouchDrink {
         undefined,
         lean,
       );
+    }
     let best: IAutoMovieVector3 | undefined;
     let selected: IAutoMovieHumanLimbGoal | undefined;
     let reference: IAutoMovieHumanLimbReference | undefined;
@@ -405,8 +411,9 @@ export namespace AutoMovieMotionHumanTouchDrink {
         ...wrist,
         bend: bound(wrist.point, hint),
       };
-      const improves = (arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean =>
-        holds(arm) && arm.tilt < tilt - AutoMovieEngineRomTolerance;
+      function improves(arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean {
+        return holds(arm) && arm.tilt < tilt - AutoMovieEngineRomTolerance;
+      }
       const arm: ReturnType<typeof read> = read(
         posture,
         candidate,
@@ -469,11 +476,6 @@ export namespace AutoMovieMotionHumanTouchDrink {
  * The alternatives of `TrialLaidAt`'s site.
  */
 type TrialLaidAt = "point" | "normal";
-
-/*
- * The alternatives of `TrialAnatomyName2`'s site.
- */
-type TrialAnatomyName2 = "fingers" | "palm" | "thumb";
 
 /*
  * The alternatives of `TrialAnatomyName`'s site.

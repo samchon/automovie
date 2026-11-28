@@ -44,7 +44,7 @@ export namespace AutoMovieRenderPicture {
   /** Encode a picture as RGB PNG, or straight-alpha RGBA when requested. */
   export async function encodeRasterPng(
     raster: IAutoMovieRasterImage,
-    options?: { alpha?: boolean },
+    options?: AutoMovieRenderPicture.IPngOptions,
   ): Promise<Uint8Array> {
     return encodeRasterPngImplementation(raster, options);
   }
@@ -55,9 +55,9 @@ export namespace AutoMovieRenderPicture {
   }
 
   /**
-   * Measure the label's paint box in pixels before stamping it.
-   * The supplied anchor is rounded, then moved left or up to fit the raster.
-   * Scale is a positive safe integer glyph pixel size.
+   * Measure the label's paint box in pixels before stamping it. The supplied
+   * anchor is rounded, then moved left or up to fit the raster. Scale is a
+   * positive safe integer glyph pixel size.
    */
   export function labelBox(
     raster: Pick<IAutoMovieRasterImage, "width" | "height">,
@@ -69,9 +69,9 @@ export namespace AutoMovieRenderPicture {
   }
 
   /**
-   * Burn a caption into the picture using the built-in 3-by-5 font.
-   * The default anchor is the top-left pixel. The same clamped rectangle as
-   * {@link labelBox} is painted with an opaque background and light glyphs.
+   * Burn a caption into the picture using the built-in 3-by-5 font. The default
+   * anchor is the top-left pixel. The same clamped rectangle as {@link labelBox}
+   * is painted with an opaque background and light glyphs.
    */
   export function stampRasterLabel(
     raster: IAutoMovieRasterImage,
@@ -80,5 +80,9 @@ export namespace AutoMovieRenderPicture {
     at: IAutoMovieRasterPoint = { x: 0, y: 0 },
   ): void {
     stampRasterLabelImplementation(raster, text, scale, at);
+  }
+
+  export interface IPngOptions {
+    alpha?: boolean;
   }
 }

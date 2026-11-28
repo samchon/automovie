@@ -56,13 +56,10 @@ export function admitPhysicalContactBindings(
           (shape: IAutoMoviePhysicalShape): boolean =>
             shape.id === binding.target.shape,
         );
-    const allowance: (
+    function allowance(
       profile: IAutoMoviePhysicalProfile,
       shape: IAutoMoviePhysicalShape | undefined,
-    ) => number = (
-      profile: IAutoMoviePhysicalProfile,
-      shape: IAutoMoviePhysicalShape | undefined,
-    ): number => {
+    ): number {
       const material: IAutoMoviePhysicalMaterial | undefined =
         profile.materials.find(
           (item: IAutoMoviePhysicalMaterial): boolean =>
@@ -71,7 +68,7 @@ export function admitPhysicalContactBindings(
       return material && material.compliance > 0
         ? (material.maximumCompression ?? 0)
         : 0;
-    };
+    }
     const compression: number =
       allowance(body.profile, source) +
       (receiver ? allowance(receiver.profile, target) : 0);

@@ -6,11 +6,10 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
-import { semanticMaskOf } from "../../semanticMask/internal/semanticMaskOf";
 import { maskRoots } from "../../semanticMask/internal/maskRoots";
 import { nearest } from "../../semanticMask/internal/nearest";
+import { semanticMaskOf } from "../../semanticMask/internal/semanticMaskOf";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
-import { isFloat32Point } from "../isFloat32Point";
 import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
 
 /*
@@ -35,18 +34,16 @@ export function measureCameraOcclusionPixels(
   const { renderer, scene, camera, target, width, height, factor } = props;
   const sampleWidth: number = width * factor;
   const sampleHeight: number = height * factor;
-  const unsupported: (
-    reason: string,
-  ) => measureCameraOcclusionPixels.IResult = (
-    reason: string,
-  ): measureCameraOcclusionPixels.IResult => ({
-    status: "unsupported",
-    reason,
-  });
+  function unsupported(reason: string): measureCameraOcclusionPixels.IResult {
+    return {
+      success: false,
+      reason,
+    };
+  }
   if (
     (factor !== 1 && factor !== 2) ||
     ![width, height, sampleWidth * sampleHeight * 4].every(
-      (value: number): boolean => Number.isSafeInteger(value) && value > 0,
+      (value: number): boolean => value > 0,
     )
   )
     return unsupported("invalid delivery pixel audit request");
@@ -93,13 +90,12 @@ export function measureCameraOcclusionPixels(
   if (
     depthBits < 16 ||
     depthBits > 32 ||
-    !(sampleWidth <= (viewport[0] ?? 0)) ||
-    !(sampleHeight <= (viewport[1] ?? 0))
+    sampleWidth > (viewport[0] ?? 0) ||
+    sampleHeight > (viewport[1] ?? 0)
   )
     return unsupported("unsupported delivery framebuffer");
 
-  const binding: IAutoMovieSemanticMaskBinding | null =
-    semanticMaskOf(scene);
+  const binding: IAutoMovieSemanticMaskBinding | null = semanticMaskOf(scene);
   if (binding === null || scene.children.length < binding.design.nodes.length)
     return unsupported("no admitted source semantic binding");
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
@@ -143,7 +139,8 @@ export function measureCameraOcclusionPixels(
       return;
     }
     const material: THREE.Material | THREE.Material[] = object.material;
-    if (AutoMovieRenderThreeKind.isMaterial(material) && !material.visible) return;
+    if (AutoMovieRenderThreeKind.isMaterial(material) && !material.visible)
+      return;
     const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
       object.geometry.getAttribute("position");
     if (
@@ -160,8 +157,10 @@ export function measureCameraOcclusionPixels(
     const bounds: THREE.Box3 = new THREE.Box3()
       .setFromBufferAttribute(position)
       .applyMatrix4(object.matrixWorld);
-    const range: renderCameraOcclusionMasks.IRange | undefined =
-      projectRange(bounds, projection);
+    const range: renderCameraOcclusionMasks.IRange | undefined = projectRange(
+      bounds,
+      projection,
+    );
     if (range === undefined) {
       reason = "unsupported clip-space bounds";
       return;
@@ -183,11 +182,15 @@ export function measureCameraOcclusionPixels(
   if (subjects.min.x === Infinity)
     return unsupported("no admitted required drawable");
 
-  const region: renderCameraOcclusionMasks.IRegion | undefined =
-    subjectRegion(subjects, sampleWidth, sampleHeight, factor);
+  const region: renderCameraOcclusionMasks.IRegion | undefined = subjectRegion(
+    subjects,
+    sampleWidth,
+    sampleHeight,
+    factor,
+  );
   if (region === undefined)
     return {
-      status: "measured",
+      success: true,
       passes: 0,
       pixels: { isolated: 0, visible: 0 },
     };
@@ -244,15 +247,11 @@ function subjectRegion(
   sampleHeight: number,
   factor: 1 | 2,
 ): renderCameraOcclusionMasks.IRegion | undefined {
-  const span: (
+  function span(
     min: number,
     max: number,
     size: number,
-  ) => [number, number] | undefined = (
-    min: number,
-    max: number,
-    size: number,
-  ): [number, number] | undefined => {
+  ): [number, number] | undefined {
     const from: number = Math.max(
       0,
       Math.floor((Math.floor(((min + 1) / 2) * size) - 2) / factor) * factor,
@@ -262,7 +261,7 @@ function subjectRegion(
       Math.ceil((Math.ceil(((max + 1) / 2) * size) + 2) / factor) * factor,
     );
     return to > from ? [from, to] : undefined;
-  };
+  }
   const x: [number, number] | undefined = span(
     subjects.min.x,
     subjects.max.x,
@@ -351,10 +350,8 @@ function projectRange(
     for (const y of [bounds.min.y, bounds.max.y])
       for (const z of [bounds.min.z, bounds.max.z]) {
         clip.set(x, y, z, 1).applyMatrix4(projection);
-        if (!Number.isFinite(clip.w)) return undefined;
         if (clip.w <= 0) return projectNearClippedRange(bounds, projection);
         point.set(clip.x / clip.w, clip.y / clip.w, clip.z / clip.w);
-        if (!isFloat32Point(point)) return undefined;
         min.min(point);
         max.max(point);
       }
@@ -375,12 +372,14 @@ function projectNearClippedRange(
   for (const x of [bounds.min.x, bounds.max.x])
     for (const y of [bounds.min.y, bounds.max.y])
       for (const z of [bounds.min.z, bounds.max.z]) {
-        const corner: THREE.Vector4 = new THREE.Vector4(x, y, z, 1).applyMatrix4(projection);
-        const distance: number = corner.z + corner.w;
-        if (!corner.toArray().every(Number.isFinite) || !Number.isFinite(distance))
-          return undefined;
+        const corner: THREE.Vector4 = new THREE.Vector4(
+          x,
+          y,
+          z,
+          1,
+        ).applyMatrix4(projection);
         corners.push(corner);
-        distances.push(distance);
+        distances.push(corner.z + corner.w);
       }
 
   const vertices: THREE.Vector4[] = [];
@@ -390,19 +389,17 @@ function projectNearClippedRange(
     for (const axis of [1, 2, 4]) {
       const other: number = index ^ axis;
       const b: number = distances[other]!;
-      if (other <= index || a === 0 || b === 0 || (a < 0) === (b < 0)) continue;
-      const span: number = a - b;
-      if (!Number.isFinite(span)) return undefined;
-      vertices.push(corner.clone().lerp(corners[other]!, a / span));
+      if (other <= index || a === 0 || b === 0 || a < 0 === b < 0) continue;
+      // Opposite signs make a - b nonzero, so the crossing is well placed.
+      vertices.push(corner.clone().lerp(corners[other]!, a / (a - b)));
     }
   }
   const min: THREE.Vector3 = new THREE.Vector3(Infinity, Infinity, Infinity);
   const max: THREE.Vector3 = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
   const point: THREE.Vector3 = new THREE.Vector3();
   for (const vertex of vertices) {
-    if (!(vertex.w > 0)) return undefined;
+    if (vertex.w <= 0) return undefined;
     point.set(vertex.x / vertex.w, vertex.y / vertex.w, vertex.z / vertex.w);
-    if (!isFloat32Point(point)) return undefined;
     min.min(point);
     max.max(point);
   }

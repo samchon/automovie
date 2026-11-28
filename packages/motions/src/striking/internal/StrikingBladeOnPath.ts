@@ -44,7 +44,13 @@ export function StrikingBladeOnPath(
     const sought: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
       stroke.follow === undefined
         ? laid
-        : { ...laid, point: AutoMovieEngineVector3.add(laid.point, stroke.follow(seconds)) };
+        : {
+            ...laid,
+            point: AutoMovieEngineVector3.add(
+              laid.point,
+              stroke.follow(seconds),
+            ),
+          };
 
     // A path is laid from the shoulder as it stands to the shoulder the
     // advance brings, as if the body advanced with the stroke's own
@@ -52,7 +58,7 @@ export function StrikingBladeOnPath(
     // by what the shoulder is ahead of or behind that: otherwise a lunge
     // drives the body through its own hand and folds the arm to its limit.
     const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-      stroke.advance === "none" || !(stroke.stop > 0)
+      stroke.advance === "none" || stroke.stop <= 0
         ? sought
         : {
             ...sought,

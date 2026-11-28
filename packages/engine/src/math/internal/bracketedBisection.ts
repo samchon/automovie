@@ -29,8 +29,8 @@ export function bracketedBisection(
   high: number,
   tolerance: number,
 ): number {
-  if (!(tolerance > 0))
-    throw new Error("A bracketed bisection needs a positive finite tolerance");
+  if (tolerance <= 0)
+    throw new Error("A bracketed bisection needs a positive tolerance");
   let lo: number = low;
   let hi: number = high;
   while (Math.abs(hi - lo) > tolerance) {
@@ -43,7 +43,7 @@ export function bracketedBisection(
 
     // Adjacent ends have no double between them: the midpoint rounds onto
     // one, and keeping it would repeat the same bracket forever.
-    if (!(mid > Math.min(lo, hi) && mid < Math.max(lo, hi))) break;
+    if (mid <= Math.min(lo, hi) || mid >= Math.max(lo, hi)) break;
     if (holds(mid)) lo = mid;
     else hi = mid;
   }

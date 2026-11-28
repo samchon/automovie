@@ -1,5 +1,5 @@
-import type { QuadrupedProportions } from "../quadruped/QuadrupedProportions";
 import { AutoMovieArchetypeHorse } from "../AutoMovieArchetypeHorse";
+import type { QuadrupedProportions } from "../quadruped/QuadrupedProportions";
 
 /*
  * Equids' limb and back segments measured on the body's surface, by breed, and
@@ -201,10 +201,16 @@ export namespace EquineSegments {
   export function lengths(
     breed: IBreed,
   ): Readonly<QuadrupedProportions.ILengths> {
-    const horse: Readonly<QuadrupedProportions.ILengths> = AutoMovieArchetypeHorse.LENGTHS;
+    const horse: Readonly<QuadrupedProportions.ILengths> =
+      AutoMovieArchetypeHorse.LENGTHS;
     const reference: IBreed = BREEDS.thoroughbred;
-    const ratio = (measure: keyof Omit<IBreed, "n" | "withers">): number =>
-      breed[measure] / breed.withers / (reference[measure] / reference.withers);
+    function ratio(measure: keyof Omit<IBreed, "n" | "withers">): number {
+      return (
+        breed[measure] /
+        breed.withers /
+        (reference[measure] / reference.withers)
+      );
+    }
     return {
       fore: [
         horse.fore[0],

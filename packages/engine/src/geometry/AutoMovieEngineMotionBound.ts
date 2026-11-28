@@ -61,8 +61,8 @@ export namespace AutoMovieEngineMotionBound {
      * least `t` at which the speed bound integrated from `from` reaches `gap`.
      *
      * @param from The time the gap was read, seconds.
-     * @param gap The gap read, in the speeds' length unit; zero, negative or
-     *   NaN certifies nothing and returns `from`.
+     * @param gap The gap read, in the speeds' length unit; zero or negative
+     *   certifies nothing and returns `from`.
      * @returns The time, seconds, at least `from`; `Infinity` when the gap
      *   cannot close before the last knot.
      */
@@ -211,7 +211,7 @@ export namespace AutoMovieEngineMotionBound {
     }
 
     // The interval holding a time, by bisection over the knots.
-    const interval = (t: number): number => {
+    function interval(t: number): number {
       let lo: number = 0;
       let hi: number = n - 1;
       while (lo < hi) {
@@ -220,22 +220,22 @@ export namespace AutoMovieEngineMotionBound {
         else hi = mid - 1;
       }
       return lo;
-    };
+    }
 
     // The bound integrated from the first knot to a time, clamped to the
     // knots.
-    const integral = (t: number): number => {
+    function integral(t: number): number {
       if (t <= times[0]!) return 0;
       if (t >= times[n]!) return prefix[n]!;
       const k: number = interval(t);
       return prefix[k]! + speeds[k]! * (t - times[k]!);
-    };
+    }
     return {
       times,
       travel: (from: number, to: number): number =>
         to > from ? Math.max(0, integral(to) - integral(from)) : 0,
       advance: (from: number, gap: number): number => {
-        if (!(gap > 0)) return from;
+        if (gap <= 0) return from;
         const goal: number = integral(from) + gap;
         if (goal >= prefix[n]!) return Infinity;
 
@@ -312,7 +312,7 @@ export namespace AutoMovieEngineMotionBound {
     let t: number = from;
     for (;;) {
       const d: number = separation(t);
-      if (!(d > 0)) return t;
+      if (d <= 0) return t;
       const next: number = bound.advance(t, d);
       if (next - t <= resolution) return t;
       if (next >= to) return Infinity;
@@ -324,8 +324,10 @@ export namespace AutoMovieEngineMotionBound {
 /*
  * A coordinate vector plus another scaled: `a + s b`, componentwise.
  */
-const combine = (
+function combine(
   a: readonly number[],
   b: readonly number[],
   s: number,
-): number[] => a.map((value: number, d: number): number => value + s * b[d]!);
+): number[] {
+  return a.map((value: number, d: number): number => value + s * b[d]!);
+}

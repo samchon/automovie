@@ -15,43 +15,58 @@ import type { IAutoMovieShotPhysicsAdviceBase } from "./IAutoMovieShotPhysicsAdv
  * build.
  */
 export type IAutoMovieShotPhysicsAdvice =
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** Not adjudicated yet. */
-      decision: null;
+  | IAutoMovieShotPhysicsAdvice.IPending
+  | IAutoMovieShotPhysicsAdvice.IAccepted
+  | IAutoMovieShotPhysicsAdvice.IModified
+  | IAutoMovieShotPhysicsAdvice.IRejected;
 
-      /** Always `null` while pending. */
-      selected: null;
+/** Named shapes of `IAutoMovieShotPhysicsAdvice`. */
+export namespace IAutoMovieShotPhysicsAdvice {
+  /** The pending `decision: null` variant of `IAutoMovieShotPhysicsAdvice`. */
+  export interface IPending extends IAutoMovieShotPhysicsAdviceBase {
+    /** Not adjudicated yet. */
+    decision: null;
 
-      /** Always `null` while pending; no rationale is invented. */
-      rationale: null;
-    })
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** The proposal is selected unchanged. */
-      decision: "accepted";
+    /** Always `null` while pending. */
+    selected: null;
 
-      /** Equal to `proposal` by value, regardless of key order. */
-      selected: IAutoMovieCollisionResponse;
+    /** Always `null` while pending; no rationale is invented. */
+    rationale: null;
+  }
 
-      /** Non-blank author reason for accepting the suggestion. */
-      rationale: string;
-    })
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** An authored replacement is selected. */
-      decision: "modified";
+  /** The `decision: "accepted"` variant of `IAutoMovieShotPhysicsAdvice`. */
+  export interface IAccepted extends IAutoMovieShotPhysicsAdviceBase {
+    /** The proposal is selected unchanged. */
+    decision: "accepted";
 
-      /** The replacement response; must differ from `proposal` by value. */
-      selected: IAutoMovieCollisionResponse;
+    /** Equal to `proposal` by value, regardless of key order. */
+    selected: IAutoMovieCollisionResponse;
 
-      /** Non-blank author reason for changing the suggestion. */
-      rationale: string;
-    })
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** The suggestion is deliberately rejected. */
-      decision: "rejected";
+    /** Non-blank author reason for accepting the suggestion. */
+    rationale: string;
+  }
 
-      /** Always `null`: rejection selects no collision response. */
-      selected: null;
+  /** The `decision: "modified"` variant of `IAutoMovieShotPhysicsAdvice`. */
+  export interface IModified extends IAutoMovieShotPhysicsAdviceBase {
+    /** An authored replacement is selected. */
+    decision: "modified";
 
-      /** Non-blank author reason for rejecting the suggestion. */
-      rationale: string;
-    });
+    /** The replacement response; must differ from `proposal` by value. */
+    selected: IAutoMovieCollisionResponse;
+
+    /** Non-blank author reason for changing the suggestion. */
+    rationale: string;
+  }
+
+  /** The `decision: "rejected"` variant of `IAutoMovieShotPhysicsAdvice`. */
+  export interface IRejected extends IAutoMovieShotPhysicsAdviceBase {
+    /** The suggestion is deliberately rejected. */
+    decision: "rejected";
+
+    /** Always `null`: rejection selects no collision response. */
+    selected: null;
+
+    /** Non-blank author reason for rejecting the suggestion. */
+    rationale: string;
+  }
+}

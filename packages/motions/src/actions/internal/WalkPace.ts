@@ -166,12 +166,13 @@ export class WalkPace {
     // The first toe-off at a period: a standing start's initiation, or a
     // gait in stride's next footfall one period after the standing foot's
     // stance began, `stride` seconds before the start.
-    const opening = (period: number): number =>
-      props.firstPlant !== undefined
+    function opening(period: number): number {
+      return props.firstPlant !== undefined
         ? props.firstPlant - period * props.share
         : props.stride === undefined
           ? WalkPace.FIRST
           : period * (1 - props.share) - props.stride;
+    }
     const n: number = props.steps;
     const floor: number = WalkPace.FLOOR;
     const base: number = props.period(
@@ -214,8 +215,11 @@ export class WalkPace {
 
       // The pelvis's way by the second toe-off, in seconds of cruising.
       const lifts: number = first + T;
-      const gone: (a: number) => number = (a: number): number =>
-        a * WalkPace.integral(Math.min(1, lifts / a)) + Math.max(0, lifts - a);
+      function gone(a: number): number {
+        return (
+          a * WalkPace.integral(Math.min(1, lifts / a)) + Math.max(0, lifts - a)
+        );
+      }
       accel = formula;
       if (gone(formula) > trail * T) {
         // `gone` falls as the ramp lengthens: double the ramp until it no
@@ -268,7 +272,7 @@ export class WalkPace {
     // the ramp up then covers v0 accel / 2 beyond its smooth step's half,
     // so D = v (last - (accel + decel) / 2) + v0 accel / 2.
     this.entry =
-      fixedCadence || !(props.distance > floor)
+      fixedCadence || props.distance <= floor
         ? 0
         : Math.max(0, props.entrySpeed ?? 0);
     this.speed =

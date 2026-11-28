@@ -45,8 +45,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
  * larger residual skew by occurrence id.
  *
  * Every placement of the run lands in exactly one of the two lists, in
- * placement order. Throws when a tile length is not a finite number above zero
- * or a face sheet's origin is not finite.
+ * placement order. Throws when a tile length is not above zero.
  */
 export function patternTextureTransforms(
   props: IAutoMoviePatternTextureTransforms.IProps,
@@ -57,8 +56,10 @@ export function patternTextureTransforms(
   const transforms: IAutoMoviePatternTextureTransform[] = [];
   const sheared: string[] = [];
   for (const placement of props.result.placements) {
-    const grain: number = placement.grainDeg * AutoMovieEngineQuaternion.DEG2RAD;
-    const turn: number = placement.rotationDeg * AutoMovieEngineQuaternion.DEG2RAD - grain;
+    const grain: number =
+      placement.grainDeg * AutoMovieEngineQuaternion.DEG2RAD;
+    const turn: number =
+      placement.rotationDeg * AutoMovieEngineQuaternion.DEG2RAD - grain;
     const cosine: number = Math.cos(turn);
     const sine: number = Math.sin(turn);
     const width: number = placement.mirror
@@ -133,17 +134,12 @@ interface IUvRow {
 /*
  * Where a face point falls on a sheet turned by the grain, in turns.
  */
-const sheetPoint: (
+function sheetPoint(
   point: IAutoMoviePatternPoint,
   origin: IAutoMoviePatternPoint,
   grain: number,
-  tile: { u: number; v: number },
-) => IUvRow = (
-  point: IAutoMoviePatternPoint,
-  origin: IAutoMoviePatternPoint,
-  grain: number,
-  tile: { u: number; v: number },
-): IUvRow => {
+  tile: ISheetPointTile,
+): IUvRow {
   const cosine: number = Math.cos(grain);
   const sine: number = Math.sin(grain);
   const alongU: number = point.u - origin.u;
@@ -152,4 +148,9 @@ const sheetPoint: (
     x: (cosine * alongU + sine * alongV) / tile.u,
     y: (-sine * alongU + cosine * alongV) / tile.v,
   };
-};
+}
+
+interface ISheetPointTile {
+  u: number;
+  v: number;
+}

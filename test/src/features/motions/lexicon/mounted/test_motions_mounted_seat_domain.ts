@@ -1,40 +1,39 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPosture,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareMountMaterialSeat
-} from "../../../../../../packages/motions/src/lexicon/internal/prepareMountMaterialSeat";
-import {
-  prepareMountSeat
-} from "../../../../../../packages/motions/src/lexicon/internal/prepareMountSeat";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareMountMaterialSeat } from "../../../../../../packages/motions/src/lexicon/internal/prepareMountMaterialSeat";
+import { prepareMountSeat } from "../../../../../../packages/motions/src/lexicon/internal/prepareMountSeat";
 import { humanFixtureBody } from "../../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../../internal/nclose";
 
 /**
  * The seat's front-edge rectangle is insufficient to place an astride pelvis.
  * On a 0.4 m deck with 0.015 m radius bars at either end, the 0.13 m deep
- * sagittal half-span leaves the socket between -0.255 m and -0.145 m.
- * A chair-style socket at -0.355 m is on the deck but its pelvis intersects
- * the cantle. The support patch and the two rod clearances must hold at the
+ * sagittal half-span leaves the socket between -0.255 m and -0.145 m. A
+ * chair-style socket at -0.355 m is on the deck but its pelvis intersects the
+ * cantle. The support patch and the two rod clearances must hold at the
  * prepared point. A selected socket just outside the deck front has a patch
  * that cannot support it, even with part of the pelvis on the deck. A round
- * pelvis that only touches at a point cannot bear
- * through the proposed surface patch. A skew rail obstructs only the front
- * of the admissible range even though its axis bounds cover the whole range.
- * The mount binding selects the matching
- * deck rather than a box with a conventional name, poses the actual stored
- * rider, and carries the selected socket through the named site's full turn
- * in one posed material observation.
+ * pelvis that only touches at a point cannot bear through the proposed surface
+ * patch. A skew rail obstructs only the front of the admissible range even
+ * though its axis bounds cover the whole range. The mount binding selects the
+ * matching deck rather than a box with a conventional name, poses the actual
+ * stored rider, and carries the selected socket through the named site's full
+ * turn in one posed material observation.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains pelvis-bearing eligibility from the actual deck, bar clearance and support patch, including named seat motion.
  * @evidence contracts/development/testing.md#behavioral-verification Tests a deck and two rod envelopes with finite negative fixtures, adds a skew obstruction and binds a stored articulated rider to the matching posed material.
@@ -59,17 +58,22 @@ export async function test_motions_mounted_seat_domain(): Promise<void> {
     halfExtents: { x: 0.15, y: 0.02, z: 0.2 },
     transform: { ...origin, position: { x: 0, y: -0.02, z: -0.2 } },
   };
-  const rod = (id: string, z: number): IAutoMoviePhysicalShape => ({
-    id,
-    material: "tack",
-    kind: "capsule",
-    radius: 0.015,
-    halfLength: 0.06,
-    transform: {
-      position: { x: 0, y: 0.03, z },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-    },
-  });
+  function rod(id: string, z: number): IAutoMoviePhysicalShape {
+    return {
+      id,
+      material: "tack",
+      kind: "capsule",
+      radius: 0.015,
+      halfLength: 0.06,
+      transform: {
+        position: { x: 0, y: 0.03, z },
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 0, z: 1 },
+          90,
+        ),
+      },
+    };
+  }
   const rear: IAutoMoviePhysicalShape = rod("cantle", -0.4);
   const front: IAutoMoviePhysicalShape = rod("pommel", 0);
   const input: prepareMountSeat.IInput = {
@@ -91,7 +95,12 @@ export async function test_motions_mounted_seat_domain(): Promise<void> {
     conventional.position.z > -0.4 &&
       conventional.position.z < 0 &&
       nclose(
-        AutoMovieEnginePhysics.physicalShapePairDistance(conventional, pelvis, origin, rear),
+        AutoMovieEnginePhysics.physicalShapePairDistance(
+          conventional,
+          pelvis,
+          origin,
+          rear,
+        ),
         -0.045,
         roundoff,
       ),
@@ -106,17 +115,32 @@ export async function test_motions_mounted_seat_domain(): Promise<void> {
       nclose(seat.point.z, -0.2, roundoff) &&
       nclose(seat.point.y, 0, roundoff) &&
       nclose(
-        AutoMovieEnginePhysics.physicalShapePairDistance(placed, pelvis, origin, deck),
+        AutoMovieEnginePhysics.physicalShapePairDistance(
+          placed,
+          pelvis,
+          origin,
+          deck,
+        ),
         0,
         roundoff,
       ) &&
       nclose(
-        AutoMovieEnginePhysics.physicalShapePairDistance(placed, pelvis, origin, rear),
+        AutoMovieEnginePhysics.physicalShapePairDistance(
+          placed,
+          pelvis,
+          origin,
+          rear,
+        ),
         0.055,
         roundoff,
       ) &&
       nclose(
-        AutoMovieEnginePhysics.physicalShapePairDistance(placed, pelvis, origin, front),
+        AutoMovieEnginePhysics.physicalShapePairDistance(
+          placed,
+          pelvis,
+          origin,
+          front,
+        ),
         0.055,
         roundoff,
       ),
@@ -209,14 +233,19 @@ export async function test_motions_mounted_seat_domain(): Promise<void> {
     depth: 0.4,
     astride: true,
   };
-  const tread = (id: string, x: number): IAutoMovieAffordance => ({
-    id,
-    kind: "stirrup",
-    extent: null,
-    frame: AutoMovieEngineTransform.of({ x, y: -0.66, z: -0.15 }, origin.rotation),
-    width: 0.12,
-    depth: 0.05,
-  });
+  function tread(id: string, x: number): IAutoMovieAffordance {
+    return {
+      id,
+      kind: "stirrup",
+      extent: null,
+      frame: AutoMovieEngineTransform.of(
+        { x, y: -0.66, z: -0.15 },
+        origin.rotation,
+      ),
+      width: 0.12,
+      depth: 0.05,
+    };
+  }
   const left: string = "near-iron";
   const right: string = "far-iron";
   const supports: IAutoMovieAffordance[] = [
@@ -266,13 +295,15 @@ export async function test_motions_mounted_seat_domain(): Promise<void> {
       };
     },
   };
-  const final = (): Omit<IAutoMovieMotionHumanPosture, "limbs"> => ({
-    root: origin.position,
-    yaw: 90,
-    pitch: 0,
-    roll: 0,
-    joints: {},
-  });
+  function final(): Omit<IAutoMovieMotionHumanPosture, "limbs"> {
+    return {
+      root: origin.position,
+      yaw: 90,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+    };
+  }
   const goal: IAutoMovieVector3 | undefined = prepareMountMaterialSeat(
     { body, start: 2, prop: () => reader },
     mounted,

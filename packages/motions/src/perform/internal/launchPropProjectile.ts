@@ -1,6 +1,6 @@
 import {
-  AutoMovieEnginePhysicalProjectile,
   AutoMovieEngineGravity,
+  AutoMovieEnginePhysicalProjectile,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -34,9 +34,9 @@ export function launchPropProjectile(
   const sphere: IAutoMovieMotionPropLaunch["sphere"] = launch.sphere;
   if (
     sphere !== undefined &&
-    (!(sphere.radius > 0) ||
+    (sphere.radius <= 0 ||
       (sphere.tangentialFriction !== undefined &&
-        !(sphere.tangentialFriction >= 0)) ||
+        sphere.tangentialFriction < 0) ||
       (launch.attitude !== undefined && launch.attitude.kind !== "fixed"))
   )
     throw new AutoMovieMotionHumanRefusal({
@@ -44,32 +44,41 @@ export function launchPropProjectile(
       axis: "sphere",
       value: sphere,
       reason:
-        "a spherical launch needs a finite local centre, positive radius, fixed attitude and finite nonnegative optional friction",
+        "a spherical launch needs a local centre, positive radius, fixed attitude and nonnegative optional friction",
       fix: "declare the ball's spherical collider and a valid release attitude and friction",
     });
   const aim: IAutoMovieMotionPropLaunch["aim"] = launch.aim;
-  if (aim !== undefined && (drag !== undefined || !(aim.seconds > 0)))
+  if (aim !== undefined && (drag !== undefined || aim.seconds <= 0))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "aim",
       value: aim,
       reason:
-        "an aimed launch needs a drag-free prop, a finite world point, and a positive finite flight time",
+        "an aimed launch needs a drag-free prop, a world point, and a positive flight time",
       fix: "fix the flight time and target or give an explicit release velocity",
     });
 
   const centre: IAutoMovieVector3 =
     sphere === undefined
       ? origin
-      : AutoMovieEngineVector3.add(origin, AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre));
+      : AutoMovieEngineVector3.add(
+          origin,
+          AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre),
+        );
   const projectile: IAutoMovieProjectile = {
     origin: centre,
     velocity:
       aim === undefined
         ? launch.velocity
         : AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(aim.point, centre), 1 / aim.seconds),
-            AutoMovieEngineVector3.scale(AutoMovieEngineGravity.DOWN, aim.seconds / 2),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(aim.point, centre),
+              1 / aim.seconds,
+            ),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineGravity.DOWN,
+              aim.seconds / 2,
+            ),
           ),
     gravity: AutoMovieEngineGravity.DOWN,
     ...(drag === undefined ? {} : { drag }),
@@ -82,5 +91,8 @@ export function launchPropProjectile(
   };
   return drag === undefined
     ? projectile
-    : { ...projectile, flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile) };
+    : {
+        ...projectile,
+        flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile),
+      };
 }

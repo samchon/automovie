@@ -1,5 +1,5 @@
+import type { IAutoMovieRecoveryEpipolarMatrixFitting } from "@automovie/interface";
 import { AutoMovieRecoveryCameraGeometry } from "@automovie/recovery";
-import type { IAutoMovieRecoveryEpipolarMatrixFittingOperation } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -37,13 +37,10 @@ export function test_recovery_internal_fit_epipolar_matrix(): void {
       point[1],
     ],
   );
-  const fitted: ReturnType<IAutoMovieRecoveryEpipolarMatrixFittingOperation.Operation> =
+  const fitted: IAutoMovieRecoveryEpipolarMatrixFitting.IResult =
     AutoMovieRecoveryCameraGeometry.fitEpipolarMatrix(first, second, 1e-9, 64);
   const m: number[] = fitted.matrix;
-  TestValidator.predicate(
-    "unit norm",
-    nclose(Math.hypot(...m), 1, 1e-9),
-  );
+  TestValidator.predicate("unit norm", nclose(Math.hypot(...m), 1, 1e-9));
   TestValidator.predicate(
     "only the translation entries",
     [0, 1, 2, 3, 4, 6, 8].every((at: number): boolean =>
@@ -56,6 +53,11 @@ export function test_recovery_internal_fit_epipolar_matrix(): void {
       nclose(m[5]! + m[7]!, 0, 1e-6),
   );
   TestValidator.error("seven pairs", (): unknown =>
-    AutoMovieRecoveryCameraGeometry.fitEpipolarMatrix(first.slice(0, 7), second.slice(0, 7), 1e-9, 64),
+    AutoMovieRecoveryCameraGeometry.fitEpipolarMatrix(
+      first.slice(0, 7),
+      second.slice(0, 7),
+      1e-9,
+      64,
+    ),
   );
 }

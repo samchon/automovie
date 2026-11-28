@@ -35,8 +35,8 @@ export namespace AutoMovieRecoveryEventCurve {
 
   /**
    * Read the sole native Bernstein control net of a supplied millimetre event
-   * occurrence. Require one positive finite original phase width and four
-   * finite control triples. Use a basis conversion upstream for Hermite input.
+   * occurrence. Require one span and one positive original phase width. Use a
+   * basis conversion upstream for Hermite input.
    */
   export function fullparentControls(
     source: IAutoMovieRecoveryEventCurveSource,
@@ -48,13 +48,12 @@ export namespace AutoMovieRecoveryEventCurve {
    * Compare three millimetre coefficient components exactly. Opposite signed
    * zeros are equal, so a stored zero can share either representation.
    */
-  export const same: (
+  export function same(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
-  ) => boolean = (
-    a: Readonly<AutoMovieVector3Tuple>,
-    b: Readonly<AutoMovieVector3Tuple>,
-  ): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  ): boolean {
+    return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  }
 
   /**
    * Admit one named Bernstein path in millimetres and preserve original span
@@ -123,15 +122,15 @@ export namespace AutoMovieRecoveryEventCurve {
 
   /**
    * Return an owned normalized partition from zero to one. Copy a valid
-   * supplied canonical partition. Otherwise normalize positive finite piece
-   * widths. Invalid, nonfinite or collapsed partitions throw.
+   * supplied canonical partition. Otherwise normalize positive piece widths.
+   * Invalid or collapsed partitions throw.
    */
   export function knots(arc: IAutoMovieRecoveryEventCurveArc): number[] {
     if (!arc.pieces.length)
-      throw new Error("An arc requires positive finite piece widths");
+      throw new Error("An arc requires positive piece widths");
     for (const p of arc.pieces)
-      if (!p || !Number.isFinite(p.width) || !(p.width > 0))
-        throw new Error("An arc requires positive finite piece widths");
+      if (p.width <= 0)
+        throw new Error("An arc requires positive piece widths");
     if (arc.canonicalKnots) {
       const q: number[] = arc.canonicalKnots;
       if (q.length !== arc.pieces.length + 1 || q[0] !== 0 || q.at(-1) !== 1)
@@ -139,7 +138,7 @@ export namespace AutoMovieRecoveryEventCurve {
           "Canonical arc knots must be strictly increasing from zero to one",
         );
       for (let i: number = 1; i < q.length; i++)
-        if (!(q[i]! > q[i - 1]!))
+        if (q[i]! <= q[i - 1]!)
           throw new Error(
             "Canonical arc knots must be strictly increasing from zero to one",
           );
@@ -150,10 +149,6 @@ export namespace AutoMovieRecoveryEventCurve {
         sum + p.width,
       0,
     );
-    if (!Number.isFinite(total))
-      throw new Error(
-        "Positive widths must retain a representable strict partition",
-      );
     const q: number[] = [0];
     let sum: number = 0;
     for (const p of arc.pieces) {
@@ -180,14 +175,9 @@ export namespace AutoMovieRecoveryEventCurve {
   ): string | null {
     const parameter: number =
       endpoint === 0 ? piece.source.start : piece.source.end;
-    if (
-      (endpoint !== 0 && endpoint !== 1) ||
-      !Number.isFinite(parameter) ||
-      parameter < 0 ||
-      parameter > 1
-    )
+    if (parameter < 0 || parameter > 1)
       throw new Error(
-        "An occurrence endpoint needs a normalized finite native parameter",
+        "An occurrence endpoint needs a normalized native parameter",
       );
     if (parameter !== 0 && parameter !== 1) return null;
     const index: 0 | 1 = parameter === 0 ? 0 : 1;
@@ -206,32 +196,33 @@ export namespace AutoMovieRecoveryEventCurve {
   }
 
   /**
-   * Restrict a path to a finite increasing interval within its normalized
-   * chart. The returned open portion preserves each oriented native source and
-   * its restricted native interval. Empty or invalid requests throw.
+   * Restrict a path to an increasing interval within its normalized chart. The
+   * returned open portion preserves each oriented native source and its
+   * restricted native interval. Empty or invalid requests throw.
    */
   export function portion(
     arc: IAutoMovieRecoveryEventCurveArc,
     a: number,
     b: number,
   ): IAutoMovieRecoveryEventCurveArc {
-    if (!(a >= 0 && a < b && b <= 1))
-      throw new Error("A finite increasing normalized interval is required");
+    if (a < 0 || a >= b || b > 1)
+      throw new Error("An increasing normalized interval is required");
     const q: number[] = knots(arc),
       pieces: IAutoMovieRecoveryEventCurvePiece[] = [];
     for (let i: number = 0; i < arc.pieces.length; i++) {
       const x: number = Math.max(a, q[i]!),
         y: number = Math.min(b, q[i + 1]!);
-      if (!(x < y)) continue;
+      if (x >= y) continue;
       const p: IAutoMovieRecoveryEventCurvePiece = arc.pieces[i]!,
         lo: number = x === q[i] ? 0 : (x - q[i]!) / (q[i + 1]! - q[i]!),
         hi: number = y === q[i + 1] ? 1 : (y - q[i]!) / (q[i + 1]! - q[i]!);
-      const phase: (t: number) => number = (t: number): number =>
-        t === 0
+      function phase(t: number): number {
+        return t === 0
           ? p.source.start
           : t === 1
             ? p.source.end
             : p.source.start + (p.source.end - p.source.start) * t;
+      }
       pieces.push({
         ...p,
         width: y - x,
@@ -358,8 +349,7 @@ export namespace AutoMovieRecoveryEventCurve {
 
   /**
    * Create one named straight millimetre cubic between two explicit points. Its
-   * phase width is their positive representable Euclidean separation. Equal
-   * points or unrepresentable length throw.
+   * phase width is their positive Euclidean separation. Equal points throw.
    */
   export function line(
     a: Readonly<AutoMovieVector3Tuple>,
@@ -367,8 +357,7 @@ export namespace AutoMovieRecoveryEventCurve {
     id: string,
   ): IAutoMovieRecoveryEventCurveArc {
     const width: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    if (!Number.isFinite(width) || !(width > 0))
-      throw new Error("A named line needs positive representable length");
+    if (width <= 0) throw new Error("A named line needs positive length");
     const ma: AutoMovieVector3Tuple = V.clone(a),
       mb: AutoMovieVector3Tuple = V.clone(b);
     return fromCurve({

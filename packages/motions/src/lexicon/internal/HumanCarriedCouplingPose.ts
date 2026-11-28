@@ -1,5 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanLimbGoal, IAutoMovieMotionCoupling, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarried, IAutoMovieMotionHumanCarriedCouplingPose, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -259,7 +276,10 @@ export namespace HumanCarriedCouplingPose {
         reason: `the rig has no bone ${frame.bone} for the region ${name}`,
         fix: "carry on a body of the canonical humanoid rig",
       });
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(frame, bone);
+    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+      frame,
+      bone,
+    );
   }
 
   function placedPosture(
@@ -269,9 +289,9 @@ export namespace HumanCarriedCouplingPose {
     keyTurn: IAutoMovieQuaternion,
     grips: readonly ICling[],
   ): IAutoMovieMotionHumanPosture {
-    const of = (
+    function of(
       role: string,
-    ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer => {
+    ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer {
       const found:
         | IAutoMovieMotionHumanCarriedCouplingPose.IBearer
         | undefined = bearers[role];
@@ -284,7 +304,7 @@ export namespace HumanCarriedCouplingPose {
           fix: "name every bearer of the carry",
         });
       return found;
-    };
+    }
     const anchored: IAutoMovieResolvedBone | undefined = of(
       coupling.bearer,
     ).bones.get(coupling.anchor);
@@ -301,7 +321,10 @@ export namespace HumanCarriedCouplingPose {
     // key frame.
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       anchored.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(anchored.worldRotation, coupling.key.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        anchored.worldRotation,
+        coupling.key.position,
+      ),
     );
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(anchored.worldRotation, keyTurn),
@@ -313,7 +336,8 @@ export namespace HumanCarriedCouplingPose {
     };
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     if (grips.length !== 0) {
-      const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(turn);
+      const back: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.inverse(turn);
       for (const { contact, side, palm } of grips) {
         const bearer: IAutoMovieMotionHumanCarriedCouplingPose.IBearer = of(
           contact.on.role,
@@ -322,11 +346,17 @@ export namespace HumanCarriedCouplingPose {
           bearer.body.surfaces.regions[contact.on.region];
         const bone: IAutoMovieResolvedBone = bearer.bones.get(surface.bone)!;
         const at: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(surface, bone);
+          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+            surface,
+            bone,
+          );
         const goal: IAutoMovieHumanLimbGoal = palm(placed, {
           point: AutoMovieEngineVector3.add(
             root,
-            AutoMovieEngineQuaternion.rotateVector(back, AutoMovieEngineVector3.subtract(at.point, root)),
+            AutoMovieEngineQuaternion.rotateVector(
+              back,
+              AutoMovieEngineVector3.subtract(at.point, root),
+            ),
           ),
           normal: AutoMovieEngineQuaternion.rotateVector(back, at.normal),
         });

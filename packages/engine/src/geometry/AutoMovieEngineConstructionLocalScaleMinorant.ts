@@ -1,5 +1,7 @@
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
+
 /**
  * IAutoMovieConstructionLocalScaleMinorant.Certify one uniform attenuation of a
  * positive nonuniform scale field.
@@ -36,11 +38,11 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
     if (lastField.length === 0)
       return refuse("input-field", null, "the field has no columns");
     for (let index: number = 0; index < lastField.length; ++index)
-      if (!(lastField[index]! > 0 && lastField[index]! <= 1))
+      if (lastField[index]! <= 0 || lastField[index]! > 1)
         return refuse(
           "input-field",
           index,
-          "the field value must be finite and in (0, 1]",
+          "the field value must be in (0, 1]",
         );
     if (forwardCaps.length === 0)
       return refuse(
@@ -51,7 +53,7 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
     const caps: Map<number, IAutoMovieConstructionLocalScaleMinorant.ICap> =
       new Map<number, IAutoMovieConstructionLocalScaleMinorant.ICap>();
     for (const cap of forwardCaps) {
-      if (!(cap.index >= 0 && cap.index < lastField.length))
+      if (cap.index < 0 || cap.index >= lastField.length)
         return refuse(
           "input-cap",
           null,
@@ -63,17 +65,17 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
           cap.index,
           "the forward index is duplicated",
         );
-      if (!(cap.factor > 0 && cap.factor <= 1))
+      if (cap.factor <= 0 || cap.factor > 1)
         return refuse(
           "input-cap",
           cap.index,
-          "the admitted factor must be finite and in (0, 1]",
+          "the admitted factor must be in (0, 1]",
         );
-      if (!(cap.logarithm <= 0))
+      if (cap.logarithm > 0)
         return refuse(
           "input-cap",
           cap.index,
-          "the logarithmic upper bound must be finite and nonpositive",
+          "the logarithmic upper bound must be nonpositive",
         );
       caps.set(cap.index, cap);
     }
@@ -91,43 +93,43 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
       if (lastField[cap.index]! <= cap.factor) continue;
       violated = true;
       const quotient: number = cap.factor / lastField[cap.index]!;
-      if (!(quotient > 0 && quotient <= 1))
+      if (quotient <= 0 || quotient > 1)
         return refuse(
           "ratio",
           cap.index,
-          "the violated-cap ratio is not finite and in (0, 1]",
+          "the violated-cap ratio is not in (0, 1]",
         );
       if (quotient < ratio) {
         ratio = quotient;
         limitingIndices = [cap.index];
       } else if (quotient === ratio) limitingIndices.push(cap.index);
     }
-    const alpha: number = violated ? previous(ratio) : 1;
-    if (!(alpha > 0 && alpha <= 1))
+    const alpha: number = violated ? adjacentFloat64(ratio, false) : 1;
+    if (alpha <= 0 || alpha > 1)
       return refuse(
         "alpha",
         null,
-        "the single attenuation candidate is not finite and in (0, 1]",
+        "the single attenuation candidate is not in (0, 1]",
       );
     const field: number[] = [];
     for (let index: number = 0; index < lastField.length; ++index) {
       const factor: number = alpha * lastField[index]!;
-      if (!(factor > 0 && factor <= 1))
+      if (factor <= 0 || factor > 1)
         return refuse(
           "candidate-field",
           index,
-          "the attenuated factor is not finite and in (0, 1]",
+          "the attenuated factor is not in (0, 1]",
         );
       const cap: IAutoMovieConstructionLocalScaleMinorant.ICap | undefined =
         caps.get(index);
       if (cap !== undefined) {
-        if (!(factor <= cap.factor))
+        if (factor > cap.factor)
           return refuse(
             "candidate-cap",
             index,
             "the attenuated factor exceeds its admitted factor",
           );
-        if (!(Math.log(factor) <= cap.logarithm))
+        if (Math.log(factor) > cap.logarithm)
           return refuse(
             "candidate-log",
             index,
@@ -148,30 +150,17 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
       if (reason !== null)
         return refuse("candidate-certificate", index, reason);
     }
-    return { kind: "accepted", field, alpha, limitingIndices };
-  }
-
-  /*
-   * Adjacent smaller nonnegative binary64 value, for a finite positive input.
-   */
-  function previous(value: number): number {
-    const view: DataView = new DataView(new ArrayBuffer(8));
-    view.setFloat64(0, value, false);
-    view.setBigUint64(0, view.getBigUint64(0, false) - 1n, false);
-    return view.getFloat64(0, false);
+    return { success: true, field, alpha, limitingIndices };
   }
 
   /*
    * Preserve the failing numerical stage and the geometry owner's reason.
    */
   function refuse(
-    stage: Extract<
-      IAutoMovieConstructionLocalScaleMinorant.Result,
-      { kind: "refused" }
-    >["stage"],
+    stage: IAutoMovieConstructionLocalScaleMinorant.IResultRefused["stage"],
     index: number | null,
     reason: string,
   ): IAutoMovieConstructionLocalScaleMinorant.Result {
-    return { kind: "refused", stage, index, reason };
+    return { success: false, stage, index, reason };
   }
 }

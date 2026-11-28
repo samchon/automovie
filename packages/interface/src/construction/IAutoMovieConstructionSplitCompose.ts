@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieConstructionComposedEnd } from "./IAutoMovieConstructionComposedEnd";
 import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
+import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
@@ -10,6 +11,25 @@ import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
  * the host's ring, the seam planes and every child's rail.
  */
 export namespace IAutoMovieConstructionSplitCompose {
+  export interface IBasisFrame {
+    origin: readonly number[];
+    u: readonly number[];
+    v: readonly number[];
+  }
+
+  export interface IHostRing {
+    surface: IAutoMovieSolidSurface;
+    station: number;
+    basis: IBasis;
+  }
+
+  export interface IDeriveInput {
+    compose: IAutoMovieConstructionSplit.ICompose;
+    host: IHostRing;
+    children: readonly IChild[];
+    count: number;
+  }
+
   /** An orthonormal frame in kernel coordinates. */
   export interface IBasis {
     /** The origin, mm. */
@@ -57,8 +77,8 @@ export namespace IAutoMovieConstructionSplitCompose {
     /**
      * Each seam's valley as the seam's knots `[along, depth]`, mm, in the
      * seam's own plane coordinates from its first fork on the host's ring
-     * (`AutoMovieEngineConstructionSplitSeam.create`): at each place along the chord
-     * the deeper of the two children's cuts by the seam plane.
+     * (`AutoMovieEngineConstructionSplitSeam.create`): at each place along the
+     * chord the deeper of the two children's cuts by the seam plane.
      */
     valleys: [number, number][][];
 

@@ -35,7 +35,8 @@ export function fixedSeatTrunk(
   const twists: IVariable[] = [];
   for (const bone of TRUNK) {
     const limit: OptionalLimit =
-      body.bones.get(bone)?.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone];
+      body.bones.get(bone)?.constraint ??
+      AutoMovieEngineDefaultHumanoidRom[bone];
     if (
       !limit ||
       limit.swingTwist ||
@@ -45,7 +46,8 @@ export function fixedSeatTrunk(
     for (let index: number = 0; index < AXES.length; ++index) {
       const axis: Axis = AXES[index]!;
       const range: OptionalRange = limit[axis];
-      if (!range || range.max - range.min <= AutoMovieEngineRomTolerance) continue;
+      if (!range || range.max - range.min <= AutoMovieEngineRomTolerance)
+        continue;
       if (range.max - range.min >= 360) return [];
       const variable: IVariable = { bone, index, range };
       variables.push(variable);
@@ -78,7 +80,7 @@ export function fixedSeatTrunk(
     limbs: {},
     joints: {},
   };
-  const squared = (): Pair => {
+  function squared(): Pair {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
       source.joints,
     )(root);
@@ -90,8 +92,11 @@ export function fixedSeatTrunk(
       bones.get("rightUpperArm")!.worldPosition,
       sites.right,
     );
-    return [AutoMovieEngineVector3.dot(left, left), AutoMovieEngineVector3.dot(right, right)];
-  };
+    return [
+      AutoMovieEngineVector3.dot(left, left),
+      AutoMovieEngineVector3.dot(right, right),
+    ];
+  }
   const candidates: ICandidate[] = [];
   for (const initial of ["min", "entry", "max"] as const) {
     source.joints = { ...entry };
@@ -128,7 +133,7 @@ export function fixedSeatTrunk(
         turn(source.joints, variable, angle);
       }
       score = maximum(squared());
-      if (!(score < previous) || moved <= AutoMovieEngineRomTolerance) break;
+      if (score >= previous || moved <= AutoMovieEngineRomTolerance) break;
     }
     candidates.push({ joints: source.joints, squared: score });
   }

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/index";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 export namespace AutoMovieArchetypeHatchData {
   /*
@@ -17,14 +17,7 @@ export namespace AutoMovieArchetypeHatchData {
    * fiberglass insulation"; and the cover's `swing`, the section's 70 degrees
    * open.
    */
-  export const HATCH: Readonly<{
-    width: number;
-    length: number;
-    curb: number;
-    wall: number;
-    cover: number;
-    swing: number;
-  }> = {
+  export const HATCH: Readonly<IHatch> = {
     width: 36 * AutoMovieArchetypeUnits.INCH,
     length: 30 * AutoMovieArchetypeUnits.INCH,
     curb: 12 * AutoMovieArchetypeUnits.INCH,
@@ -32,4 +25,14 @@ export namespace AutoMovieArchetypeHatchData {
     cover: 1 * AutoMovieArchetypeUnits.INCH,
     swing: 70,
   };
+
+  /** The `HATCH`. */
+  export interface IHatch {
+    width: number;
+    length: number;
+    curb: number;
+    wall: number;
+    cover: number;
+    swing: number;
+  }
 }

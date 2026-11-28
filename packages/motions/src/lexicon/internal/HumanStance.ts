@@ -5,14 +5,14 @@ import type {
 
 import { rest } from "../../everyday/internal/rest";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_STANCE_ARMS_CROSSED } from "../../next/presets/HUMAN_STANCE_ARMS_CROSSED";
-import { HUMAN_STANCE_HANDS_BEHIND_HEAD } from "../../next/presets/HUMAN_STANCE_HANDS_BEHIND_HEAD";
-import { HUMAN_STANCE_HANDS_CLASPED } from "../../next/presets/HUMAN_STANCE_HANDS_CLASPED";
-import { HUMAN_STANCE_HANDS_IN_POCKETS } from "../../next/presets/HUMAN_STANCE_HANDS_IN_POCKETS";
-import { HUMAN_STANCE_HANDS_ON_HIPS } from "../../next/presets/HUMAN_STANCE_HANDS_ON_HIPS";
-import { HUMAN_STANCE_PARADE_REST } from "../../next/presets/HUMAN_STANCE_PARADE_REST";
-import { HUMAN_STANCE_THINKING } from "../../next/presets/HUMAN_STANCE_THINKING";
 import { selfAction } from "../../touch/internal/selfAction";
+import { HUMAN_STANCE_ARMS_CROSSED } from "../presets/HUMAN_STANCE_ARMS_CROSSED";
+import { HUMAN_STANCE_HANDS_BEHIND_HEAD } from "../presets/HUMAN_STANCE_HANDS_BEHIND_HEAD";
+import { HUMAN_STANCE_HANDS_CLASPED } from "../presets/HUMAN_STANCE_HANDS_CLASPED";
+import { HUMAN_STANCE_HANDS_IN_POCKETS } from "../presets/HUMAN_STANCE_HANDS_IN_POCKETS";
+import { HUMAN_STANCE_HANDS_ON_HIPS } from "../presets/HUMAN_STANCE_HANDS_ON_HIPS";
+import { HUMAN_STANCE_PARADE_REST } from "../presets/HUMAN_STANCE_PARADE_REST";
+import { HUMAN_STANCE_THINKING } from "../presets/HUMAN_STANCE_THINKING";
 
 /*
  * Named ways of standing and what a body does by itself, each a row of `rest`

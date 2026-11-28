@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
@@ -10,20 +13,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  admitCarExitSill
-} from "../../../../../packages/motions/src/lexicon/internal/admitCarExitSill";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
-import {
-  verifyCarExitSill
-} from "../../../../../packages/motions/src/lexicon/internal/verifyCarExitSill";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { admitCarExitSill } from "../../../../../packages/motions/src/lexicon/internal/admitCarExitSill";
+import { verifyCarExitSill } from "../../../../../packages/motions/src/lexicon/internal/verifyCarExitSill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -48,25 +43,30 @@ async function materialContact(): Promise<void> {
     0,
   );
   const foot: IAutoMovieHumanLimbGoal = upright.limbs.leftLeg!;
-  const pose = (seconds: number): IAutoMovieMotionHumanPosture => ({
-    ...upright,
-    limbs: {
-      ...upright.limbs,
-      leftLeg: {
-        ...foot,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          60 * (1 - seconds),
-        ),
-        planted: false,
+  function pose(seconds: number): IAutoMovieMotionHumanPosture {
+    return {
+      ...upright,
+      limbs: {
+        ...upright.limbs,
+        leftLeg: {
+          ...foot,
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 1, y: 0, z: 0 },
+            60 * (1 - seconds),
+          ),
+          planted: false,
+        },
       },
+    };
+  }
+  const pitched = AutoMovieEngineQuaternion.rotateVector(
+    pose(0.5).limbs.leftLeg!.rotation!,
+    {
+      x: 0,
+      y: -0.06,
+      z: 0.14,
     },
-  });
-  const pitched = AutoMovieEngineQuaternion.rotateVector(pose(0.5).limbs.leftLeg!.rotation!, {
-    x: 0,
-    y: -0.06,
-    z: 0.14,
-  });
+  );
   TestValidator.predicate(
     "midpoint toe drops a measured 41.96 mm below ankle-based allowance",
     nclose(-pitched.y - 0.08, (0.06 * Math.sqrt(3)) / 2 + 0.07 - 0.08, 1e-12),
@@ -93,7 +93,7 @@ async function materialContact(): Promise<void> {
     stagger: 0.1,
     liftShare: 0.2,
   };
-  const check = (x: number, y: number): string | undefined => {
+  function check(x: number, y: number): string | undefined {
     const param: IAutoMovieAffordance = {
       id: "rearSill",
       kind: "surface",
@@ -106,16 +106,18 @@ async function materialContact(): Promise<void> {
         scale: { x: 1, y: 1, z: 1 },
       },
     };
-    const prop = (): IAutoMovieMotionHumanPropReader => ({
-      prop: {
-        subject: "car",
-        fixed: true,
-        points: {},
-        frame,
-        affordances: [param],
-      },
-      frame: (): IAutoMovieRigidTransform => frame,
-    });
+    function prop(): IAutoMovieMotionHumanPropReader {
+      return {
+        prop: {
+          subject: "car",
+          fixed: true,
+          points: {},
+          frame,
+          affordances: [param],
+        },
+        frame: (): IAutoMovieRigidTransform => frame,
+      };
+    }
     try {
       verifyCarExitSill(
         {
@@ -136,7 +138,7 @@ async function materialContact(): Promise<void> {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       return error.reason;
     }
-  };
+  }
   TestValidator.predicate(
     "posed foot contacts matter only within the named finite strip",
     check(0, -0.08)?.includes("car/rearSill") === true &&
@@ -159,29 +161,33 @@ const DOOR: IAutoMovieMotionObstacleAperture = {
 };
 
 /** A seated foot at an ankle. */
-const foot = (
+function foot(
   ankle: IAutoMovieVector3,
-): admitCarExitSill.IInput["starts"]["left"] => ({
-  ankle,
-  bend: { ...ankle, y: ankle.y + 0.4 },
-  yaw: 90,
-});
+): admitCarExitSill.IInput["starts"]["left"] {
+  return {
+    ankle,
+    bend: { ...ankle, y: ankle.y + 0.4 },
+    yaw: 90,
+  };
+}
 
 /** A landing posture with its leg goals at two ankles. */
-const landing = (
+function landing(
   left: IAutoMovieVector3,
   right: IAutoMovieVector3,
-): IAutoMovieMotionHumanPosture => ({
-  root: { x: 1.5, y: 0.9, z: 0 },
-  yaw: 90,
-  pitch: 0,
-  roll: 0,
-  joints: {},
-  limbs: {
-    leftLeg: { point: left, bend: left },
-    rightLeg: { point: right, bend: right },
-  },
-});
+): IAutoMovieMotionHumanPosture {
+  return {
+    root: { x: 1.5, y: 0.9, z: 0 },
+    yaw: 90,
+    pitch: 0,
+    roll: 0,
+    joints: {},
+    limbs: {
+      leftLeg: { point: left, bend: left },
+      rightLeg: { point: right, bend: right },
+    },
+  };
+}
 
 /**
  * The `HumanTravelCarExit` law's own admission (`admitCarExitSill`): each ankle
@@ -201,21 +207,23 @@ const landing = (
  * @evidence contracts/development/testing.md#independent-expectations The plane x = 1 intersects the stated path halfway between 0.6 and 1.4. A width 0.8 m with 0.25 m clearance cannot admit the wider fixture.
  */
 export async function test_motions_lexicon_travel_car_exit(): Promise<void> {
-  const input = (
+  function input(
     gap: number,
     landed: IAutoMovieMotionHumanPosture,
     spread: number,
-  ): admitCarExitSill.IInput => ({
-    starts: {
-      left: foot({ x: 0.6, y: 0.3, z: spread }),
-      right: foot({ x: 0.6, y: 0.3, z: -spread }),
-    },
-    landing: landed,
-    through: DOOR,
-    gap,
-    outward: (p: IAutoMovieVector3): number => p.x - 1,
-    along: (p: IAutoMovieVector3): number => p.z,
-  });
+  ): admitCarExitSill.IInput {
+    return {
+      starts: {
+        left: foot({ x: 0.6, y: 0.3, z: spread }),
+        right: foot({ x: 0.6, y: 0.3, z: -spread }),
+      },
+      landing: landed,
+      through: DOOR,
+      gap,
+      outward: (p: IAutoMovieVector3): number => p.x - 1,
+      along: (p: IAutoMovieVector3): number => p.z,
+    };
+  }
   const out: IAutoMovieMotionHumanPosture = landing(
     { x: 1.4, y: 0.1, z: 0.1 },
     { x: 1.4, y: 0.1, z: -0.1 },

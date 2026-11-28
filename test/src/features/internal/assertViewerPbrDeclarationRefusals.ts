@@ -17,24 +17,18 @@ import { hasViolation, namedFacts } from "./predicates";
  * transforms and physical/alpha contradictions; the caller separately retains
  * valid one-away and legacy twins.
  */
-export const assertViewerPbrDeclarationRefusals: (
+export function assertViewerPbrDeclarationRefusals(
   validateMaterial: (
     patch: Record<string, unknown>,
   ) => ReturnType<typeof AutoMovieEngineValidation.validateModel>,
-) => void = (
-  validateMaterial: (
-    patch: Record<string, unknown>,
-  ) => ReturnType<typeof AutoMovieEngineValidation.validateModel>,
-): void => {
-  const materialRefusedAt: (
+): void {
+  function materialRefusedAt(
     patch: Record<string, unknown>,
     kind: "type" | "range",
     path: string,
-  ) => boolean = (
-    patch: Record<string, unknown>,
-    kind: "type" | "range",
-    path: string,
-  ): boolean => hasViolation(validateMaterial(patch), kind, path);
+  ): boolean {
+    return hasViolation(validateMaterial(patch), kind, path);
+  }
   TestValidator.equals(
     "PBR declarations reject malformed bindings and contradictory states",
     namedFacts([
@@ -181,4 +175,4 @@ export const assertViewerPbrDeclarationRefusals: (
       transmissionCoverage: true,
     },
   );
-};
+}

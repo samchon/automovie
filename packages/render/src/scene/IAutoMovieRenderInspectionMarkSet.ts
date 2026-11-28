@@ -16,5 +16,12 @@ export interface IAutoMovieRenderInspectionMarkSet {
    * The marks with the sRGB hex colour each is drawn in, the flag colour
    * already applied.
    */
-  marks: { mark: IAutoMovieMark; color: number }[];
+  marks: IAutoMovieRenderInspectionMarkSet.IColoredMark[];
+}
+
+export namespace IAutoMovieRenderInspectionMarkSet {
+  export interface IColoredMark {
+    mark: IAutoMovieMark;
+    color: number;
+  }
 }

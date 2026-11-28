@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -34,7 +34,6 @@ import { placeRideReinPalm } from "./placeRideReinPalm";
  * that leans forward to a bar the arms would not reach.
  */
 export namespace HumanMountRider {
-
   /*
    * A free wrist as the posture shows it, and the point its elbow bends toward
    * there: the arm goal's own pole, or the elbow the fit placed.
@@ -126,11 +125,16 @@ export namespace HumanMountRider {
         ? { x: 0, y: 0, z: 0 }
         : AutoMovieEngineVector3.cross(grip.axis, grip.normal);
     let fingers: IAutoMovieVector3;
-    if (AutoMovieEngineVector3.length(across) < 1e-6) fingers = forward(posture);
+    if (AutoMovieEngineVector3.length(across) < 1e-6)
+      fingers = forward(posture);
     else {
       const side: number =
-        grip.across ?? (AutoMovieEngineVector3.dot(across, forward(posture)) < 0 ? -1 : 1);
-      fingers = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(across), side);
+        grip.across ??
+        (AutoMovieEngineVector3.dot(across, forward(posture)) < 0 ? -1 : 1);
+      fingers = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.normalize(across),
+        side,
+      );
     }
     if (material.reinPalm !== undefined)
       return {
@@ -277,8 +281,14 @@ export namespace HumanMountRider {
     ).arm;
 
     // The handle is the collider nearest the held point, as a grasp takes a mug by its handle and not its body: the fingers close on it, not on the leaf or the frame behind it.
-    const near = (shape: IAutoMoviePhysicalShape): number =>
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(frame, shape, grip.point, grip.point);
+    function near(shape: IAutoMoviePhysicalShape): number {
+      return AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+        frame,
+        shape,
+        grip.point,
+        grip.point,
+      );
+    }
     let handle: IAutoMoviePhysicalShape | undefined;
     let distance: number = Infinity;
     for (const shape of shapes) {
@@ -387,7 +397,8 @@ export namespace HumanMountRider {
       point = AutoMovieEngineVector3.lerp(hand.position, target, s);
       rotation = AutoMovieEngineQuaternion.slerp(hand.rotation, turned, s);
       // The elbow leaves where the posture shows it, so a hand taken from or given back to its rest keeps its elbow's side at the end it is free.
-      if (hand.pole !== undefined) bend = AutoMovieEngineVector3.lerp(hand.pole, hang, s);
+      if (hand.pole !== undefined)
+        bend = AutoMovieEngineVector3.lerp(hand.pole, hang, s);
     }
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
       side,

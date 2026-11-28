@@ -3,7 +3,6 @@ import type {
   IAutoMovieRecoveryChartControlRelations,
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
-  IAutoMovieRecoveryChartFitReport,
   IAutoMovieRecoveryChartFitSolve,
   IAutoMovieRecoveryChartFitSystem,
 } from "@automovie/interface";
@@ -16,13 +15,12 @@ import { RecoveryChartReachableBox as W } from "./RecoveryChartReachableBox";
  * solved chart.
  */
 export function RecoveryChartFitReport(
-  input: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[0],
-  prepared: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[1],
-  system: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[2],
-  solution: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[3],
-): ReturnType<IAutoMovieRecoveryChartFitReport.Operation> {
+  input: IAutoMovieRecoveryChartFit.Input,
+  prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
+  system: IAutoMovieRecoveryChartFitSystem.IResult,
+  solution: IAutoMovieRecoveryChartFitSolve.IResult,
+): IAutoMovieRecoveryChartFit.Result {
   const {
-    finite,
     lower,
     upper,
     origin,
@@ -33,7 +31,7 @@ export function RecoveryChartFitReport(
     maximumRowBudget,
     totalWeight,
     basis,
-  }: ReturnType<IAutoMovieRecoveryChartFitPrepare.Operation> = prepared;
+  }: IAutoMovieRecoveryChartFitPrepare.IResult = prepared;
   const {
     hessian,
     rhs,
@@ -47,7 +45,7 @@ export function RecoveryChartFitReport(
     rankTolerance,
     observationRank,
     gramPivotRatio,
-  }: ReturnType<IAutoMovieRecoveryChartFitSystem.Operation> = system;
+  }: IAutoMovieRecoveryChartFitSystem.IResult = system;
   const {
     lo,
     hi,
@@ -57,7 +55,7 @@ export function RecoveryChartFitReport(
     projectedGradient,
     controls,
     dependentEnclosureViolationMm,
-  }: ReturnType<IAutoMovieRecoveryChartFitSolve.Operation> = solution;
+  }: IAutoMovieRecoveryChartFitSolve.IResult = solution;
   let squared: number = 0,
     maximumMm: number = 0,
     fixedSupportMaximumMm: number = 0,
@@ -73,23 +71,18 @@ export function RecoveryChartFitReport(
   const patchFreeSupportMaximumMm: number[] = input.patches.map(
     (): number => 0,
   );
-  const residual: (
+  function residual(
     sample: NonNullable<IAutoMovieRecoveryChartFit.Input["validation"]>[number],
-  ) => number = (
-    sample: NonNullable<IAutoMovieRecoveryChartFit.Input["validation"]>[number],
-  ): number => {
+  ): number {
     if (
       sample.patch < 0 ||
       sample.patch >= input.patches.length ||
-      !finite(sample.pointMm) ||
       sample.u < 0 ||
       sample.u > 1 ||
       sample.v < 0 ||
       sample.v > 1
     )
-      throw new Error(
-        "Finite chart-local validation correspondences are required",
-      );
+      throw new Error("Chart-local validation correspondences are required");
     const u: number[] = basis(sample.u),
       v: number[] = basis(sample.v),
       point: number[] = [0, 0, 0];
@@ -131,7 +124,7 @@ export function RecoveryChartFitReport(
       );
     } else fixedSupportMaximumMm = Math.max(fixedSupportMaximumMm, distance);
     return distance;
-  };
+  }
   let jetSquared: number = 0;
   for (const sample of input.observations) {
     const distance: number = residual(sample);
@@ -202,11 +195,7 @@ export function RecoveryChartFitReport(
           (terms.get(term.id) ?? 0) + coefficient * term.weight,
         );
     }
-    const row: {
-      id: number;
-      weight: number;
-      valueMm: Readonly<AutoMovieVector3Tuple>;
-    }[] = [...terms].map(
+    const row: IRecoveryChartFitReportRowItem[] = [...terms].map(
       ([id, weight]: [number, number]): {
         id: number;
         weight: number;
@@ -333,7 +322,7 @@ export function RecoveryChartFitReport(
     maximumDepth,
     minimumWeight,
     maximumWeightSumError,
-  }: ReturnType<IAutoMovieRecoveryChartControlRelations.Operation> = reduced;
+  }: IAutoMovieRecoveryChartControlRelations.IResult = reduced;
   return {
     controls,
     qualified:
@@ -386,4 +375,10 @@ export function RecoveryChartFitReport(
     ),
     diagnostics,
   };
+}
+
+interface IRecoveryChartFitReportRowItem {
+  id: number;
+  weight: number;
+  valueMm: Readonly<AutoMovieVector3Tuple>;
 }

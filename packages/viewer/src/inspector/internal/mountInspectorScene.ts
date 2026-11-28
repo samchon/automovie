@@ -257,7 +257,7 @@ export function mountInspectorScene(
       now.trailRequestPending ||
       request.inspection.trail.length !== 0 ||
       now.applied.inspection.trail.length !== 0;
-    const current = (): boolean => {
+    function current(): boolean {
       const wantedPosition = playhead.getSnapshot();
       return (
         live === now &&
@@ -265,7 +265,7 @@ export function mountInspectorScene(
         wantedPosition.jump === snapshot.jump &&
         wantedPosition.playing === snapshot.playing
       );
-    };
+    }
     placePicture()
       .then((trails): void => {
         now.seeking = false;
@@ -320,10 +320,7 @@ export function mountInspectorScene(
   function paint(
     now: IAutoMovieInspectorLive,
     snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
-    traced?: {
-      request: IAutoMovieCapturePlanRequest;
-      trails: readonly IAutoMovieInspectionTrail[];
-    },
+    traced?: IMountInspectorScenePaintTraced,
   ): void {
     const { instance } = now;
     try {
@@ -366,8 +363,9 @@ export function mountInspectorScene(
 
       const camera: THREE.Camera = filmCamera(now, snapshot.seconds);
       const shaded: boolean = now.applied.inspection.shade === "beauty";
-      const shown: () => void = (): void =>
-        beauty(now, camera, snapshot.seconds);
+      function shown(): void {
+        return beauty(now, camera, snapshot.seconds);
+      }
       // A composited transition takes its witness cubes over the composite, at full strength.
       const composited: boolean = shaded && now.transition.finish(shown);
       const diagnosticLegend: ReturnType<typeof witnessCubes.render> =
@@ -582,4 +580,9 @@ export function mountInspectorScene(
       ]);
     },
   };
+}
+
+interface IMountInspectorScenePaintTraced {
+  request: IAutoMovieCapturePlanRequest;
+  trails: readonly IAutoMovieInspectionTrail[];
 }

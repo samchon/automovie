@@ -68,12 +68,12 @@ export function parseCapturePlanRequest(
     if (given.has(key)) throw new Error(`Capture key "${key}" is given twice`);
     given.add(key);
   }
-  const read: (key: string) => string | null = (key: string): string | null =>
-    source.get(key) ?? null;
+  function read(key: string): string | null {
+    return source.get(key) ?? null;
+  }
 
   // The inspection core reads its own keys; passes are its shades.
-  const inspection: IAutoMovieInspectionRequest =
-    parseInspectionRequest(read);
+  const inspection: IAutoMovieInspectionRequest = parseInspectionRequest(read);
   if (given.has("passes") && given.has("shade"))
     throw new Error("Capture passes and shade name one thing; give only one");
   const passes: AutoMovieInspectionShade[] = given.has("passes")
@@ -99,10 +99,12 @@ export function parseCapturePlanRequest(
     throw new Error("Capture entry requires cue");
   if (cue !== null) {
     if (cue.trim().length === 0) refuse("cue", cue, "an exact source event id");
-    if (["at", "from", "to", "rate", "events"].some((key: string): boolean => given.has(key)))
+    if (
+      ["at", "from", "to", "rate", "events"].some((key: string): boolean =>
+        given.has(key),
+      )
+    )
       throw new Error("Capture cue excludes at, from, to, rate and events");
-    if (entry !== null && !Number.isSafeInteger(entry))
-      refuse("entry", String(entry), "a nonnegative safe integer");
   }
 
   // Views, each checked by the view grammar.
@@ -166,7 +168,9 @@ export function parseCapturePlanRequest(
     sampling,
     events:
       read("events") === null ? [] : seconds("events", read("events")!, false),
-    ...(cue === null ? {} : { cue: { id: cue, ...(entry === null ? {} : { entry }) } }),
+    ...(cue === null
+      ? {}
+      : { cue: { id: cue, ...(entry === null ? {} : { entry }) } }),
     window: whole("window", read("window"), 0) ?? WINDOW,
     threshold: bounded("threshold", read("threshold"), 0, 100) ?? THRESHOLD,
     views,
@@ -282,15 +286,25 @@ function shadeOf(text: string): AutoMovieInspectionShade {
 }
 
 /*
- * The number a text spells, NaN for blank or malformed text.
+ * A decimal number's grammar: digits with an optional point and exponent.
  */
-function finite(text: string): number {
-  const value: number = text.trim() === "" ? Number.NaN : Number(text);
-  return value;
+const DECIMAL: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/u;
+
+/*
+ * A whole number's grammar: digits with an optional sign.
+ */
+const WHOLE: RegExp = /^[+-]?\d+$/u;
+
+/*
+ * The number a text spells in `grammar`, or null when it spells none.
+ */
+function spelled(text: string, grammar: RegExp): number | null {
+  const trimmed: string = text.trim();
+  return grammar.test(trimmed) ? Number(trimmed) : null;
 }
 
 /*
- * A finite number in `[minimum, maximum]`, or null when the key is absent.
+ * A number in `[minimum, maximum]`, or null when the key is absent.
  */
 function bounded(
   key: string,
@@ -299,8 +313,8 @@ function bounded(
   maximum: number,
 ): number | null {
   if (text === null) return null;
-  const value: number = finite(text);
-  if (!(value >= minimum && value <= maximum))
+  const value: number | null = spelled(text, DECIMAL);
+  if (value === null || value < minimum || value > maximum)
     refuse(
       key,
       text,
@@ -320,8 +334,8 @@ function whole(
   minimum: number,
 ): number | null {
   if (text === null) return null;
-  const value: number = finite(text);
-  if (!(value >= minimum))
+  const value: number | null = spelled(text, WHOLE);
+  if (value === null || value < minimum)
     refuse(key, text, `a whole number of at least ${minimum}`);
   return value;
 }
@@ -331,8 +345,8 @@ function whole(
  */
 function seconds(key: string, text: string, required: boolean): number[] {
   const values: number[] = items(text).map((item: string): number => {
-    const value: number = finite(item);
-    if (!(value >= 0))
+    const value: number | null = spelled(item, DECIMAL);
+    if (value === null || value < 0)
       refuse(key, text, "seconds of zero or more separated by commas");
     return value;
   });
@@ -347,10 +361,10 @@ function seconds(key: string, text: string, required: boolean): number[] {
 function even(read: (key: string) => string | null): IAutoMovieCaptureSampling {
   const from: number = bounded("from", read("from"), 0, Infinity) ?? 0;
   const to: number | null = bounded("to", read("to"), 0, Infinity);
-  if (to !== null && !(to > from))
+  if (to !== null && to <= from)
     refuse("to", read("to")!, `a second after from (${from})`);
   const rate: number | null = bounded("rate", read("rate"), 0, Infinity);
-  if (rate !== null && !(rate > 0))
+  if (rate !== null && rate <= 0)
     refuse("rate", read("rate")!, "a positive number of stills per second");
   return { kind: "even", from, to, rate: rate ?? RATE };
 }

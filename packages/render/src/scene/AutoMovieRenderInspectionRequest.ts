@@ -1,68 +1,51 @@
-import { type IAutoMovieInspectionCamera, type IAutoMovieInspectionRequest, type IAutoMovieInspectionView, type IAutoMovieListInspectionKindsProps, type IAutoMovieInspectionKind } from "@automovie/interface";
-import { formatInspectionCameraView as formatInspectionCameraViewImplementation } from "./inspection/internal/formatInspectionCameraView";
+import {
+  type IAutoMovieInspectionRequest,
+  type IAutoMovieInspectionView,
+  type IAutoMovieListInspectionKindsProps,
+} from "@automovie/interface";
+
 import { formatInspectionRequest as formatInspectionRequestImplementation } from "./inspection/internal/formatInspectionRequest";
 import { formatInspectionView as formatInspectionViewImplementation } from "./inspection/internal/formatInspectionView";
 import { listInspectionKindOptions as listInspectionKindOptionsImplementation } from "./inspection/internal/listInspectionKindOptions";
-import { listInspectionKinds as listInspectionKindsImplementation } from "./inspection/internal/listInspectionKinds";
 import { parseInspectionRequest as parseInspectionRequestImplementation } from "./inspection/internal/parseInspectionRequest";
 import { parseInspectionView as parseInspectionViewImplementation } from "./inspection/internal/parseInspectionView";
 
 /** Public operations for Auto Movie Render Inspection Request. */
 export namespace AutoMovieRenderInspectionRequest {
   /**
-   * Write the view text that draws a resolved camera again: a fixed view at its
-   * eye looking at its target, with `@ortho=<metres per pixel>` for an
-   * orthographic camera and `@up=` when world `+Y` would roll the picture
-   * otherwise, written by `formatInspectionView`.
-   *
-   * A record keeps this text beside each cell's camera, so a later round copies
-   * it as is and draws through the same camera even when what is drawn changes,
-   * as when a surface is hidden and a fitted view would frame a smaller box. The
-   * up is written only when needed: when the line of sight is vertical, so `+Y`
-   * cannot orient the picture, or when the recorded up differs from the one `+Y`
-   * gives. A perspective camera repeats with the subject's own lens and clips; an
-   * orthographic one repeats its scale exactly, and its clips by the fixed view's
-   * rule of a quarter and three and a half times the eye's distance to the
-   * target, which are a fitted orthographic view's own clips.
-   */
-  export function formatCameraView(camera: IAutoMovieInspectionCamera): string {
-    return formatInspectionCameraViewImplementation(camera);
-  }
-
-  /**
    * Write an inspection request as the named text values
-   * `parseInspectionRequest` reads, so a request made in one host
-   * repeats in another as an address or a command line.
+   * `parseInspectionRequest` reads, so a request made in one host repeats in
+   * another as an address or a command line.
    *
-   * Keys come in the order of `AutoMovieRenderInspectionKeys`, and a key whose value
-   * is the parser's absent value is left out, so the request that asks for
-   * nothing is the empty list. Lists are joined by commas, colours written
+   * Keys come in the order of `AutoMovieRenderInspectionKeys`, and a key whose
+   * value is the parser's absent value is left out, so the request that asks
+   * for nothing is the empty list. Lists are joined by commas, colours written
    * `pattern=rrggbb`, switches are written `1` or `0`, numbers in JavaScript's
    * shortest form that reads back to the same number, and a cut always in its
    * general `px,py,pz:nx,ny,nz` form. For every request the parser returns,
    * parsing the written values gives an equal request.
    *
    * ```ts
-   * const address = new URLSearchParams(
-   *   formatInspectionRequest(request),
-   * );
+   * const address = new URLSearchParams(formatInspectionRequest(request));
    * ```
    */
-  export function formatRequest(request: IAutoMovieInspectionRequest): [key: string, value: string][] {
+  export function formatRequest(
+    request: IAutoMovieInspectionRequest,
+  ): [key: string, value: string][] {
     return formatInspectionRequestImplementation(request);
   }
 
   /**
-   * Write an inspection view as the text `parseInspectionView` reads, so
-   * a view chosen in one host repeats in another.
+   * Write an inspection view as the text `parseInspectionView` reads, so a view
+   * chosen in one host repeats in another.
    *
    * The film camera is `film`. A fixed camera is `x,y,z:tx,ty,tz`, then
-   * `@ortho=<metres per pixel>` when orthographic and `@up=ux,uy,uz` when its up
-   * is not world `+Y`. A named view is its name followed by `@ortho` when
+   * `@ortho=<metres per pixel>` when orthographic and `@up=ux,uy,uz` when its
+   * up is not world `+Y`. A named view is its name followed by `@ortho` when
    * orthographic, `@follow` when fitted per second, and then `@focus=<pattern>`
-   * or `@flagged` for its focus. Every number is written in JavaScript's shortest
-   * form that reads back to it, and for every view the parser returns, parsing
-   * the written text gives an equal view.
+   * or `@flagged` for its focus. Every number is written in JavaScript's
+   * shortest form that reads back to it, and for every view the parser returns,
+   * parsing the written text gives an equal view.
    */
   export function formatView(view: IAutoMovieInspectionView): string {
     return formatInspectionViewImplementation(view);
@@ -74,27 +57,11 @@ export namespace AutoMovieRenderInspectionRequest {
    * subject's declared names are available throughout its lifetime, with no
    * default colour until a mark or measurement supplies one.
    */
-  export function listKindOptions(props: IAutoMovieListInspectionKindsProps, declared?: readonly string[]): ReadonlyMap<string, number | undefined> {
+  export function listKindOptions(
+    props: IAutoMovieListInspectionKindsProps,
+    declared?: readonly string[],
+  ): ReadonlyMap<string, number | undefined> {
     return listInspectionKindOptionsImplementation(props, declared);
-  }
-
-  /**
-   * List the styled kinds for the supplied marks and the measurements available
-   * under the current request. Each entry has a label and default colour.
-   *
-   * The supplied marks' kinds come first, in the order they first appear, with
-   * the label and colour of their first mark. The inspection's own kinds follow
-   * in `AutoMovieRenderInspectionKinds` order: `edge` and the `defect/<kind>` kinds
-   * always, since every mesh has them, except `defect/sliver`, which exists only
-   * while the request sets a sliver limit, and `trail` and `trail/now` only while
-   * the request names a trail. A supplied kind that has an inspection kind's name
-   * is listed once, as supplied.
-   *
-   * `listInspectionKindOptions` adds lifetime declarations to these
-   * styled kinds for request admission and the inspector panel.
-   */
-  export function listKinds(props: IAutoMovieListInspectionKindsProps): IAutoMovieInspectionKind[] {
-    return listInspectionKindsImplementation(props);
   }
 
   /**
@@ -103,9 +70,8 @@ export namespace AutoMovieRenderInspectionRequest {
    *
    * `read` returns the text of a key, or null or undefined when the key is
    * absent. A key that is present without a value reads as the empty string,
-   * which turns a switch on. `AutoMovieRenderInspectionKeys` lists every key read,
-   * and `formatInspectionRequest` writes a request back as these
-   * values.
+   * which turns a switch on. `AutoMovieRenderInspectionKeys` lists every key
+   * read, and `formatInspectionRequest` writes a request back as these values.
    *
    * | Key             | Text                                                                                                                                                                     | Absent             |
    * | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
@@ -124,9 +90,9 @@ export namespace AutoMovieRenderInspectionRequest {
    * | `ticks`         | Trail samples per second, positive                                                                                                                                       | 5                  |
    *
    * A switch is on for the empty string, `1` or `true` and off for `0` or
-   * `false`. Any other text, an unknown shade or a number out of range throws an
-   * `Error` that names the key, the text and what is accepted. Mark kinds are not
-   * checked here, because their producers own them; `applyInspection`
+   * `false`. Any other text, an unknown shade or a number out of range throws
+   * an `Error` that names the key, the text and what is accepted. Mark kinds
+   * are not checked here, because their producers own them; `applyInspection`
    * refuses a kind pattern that matches no kind it is given.
    *
    * ```ts
@@ -135,7 +101,9 @@ export namespace AutoMovieRenderInspectionRequest {
    * );
    * ```
    */
-  export function parseRequest(read: (key: string) => string | null | undefined): IAutoMovieInspectionRequest {
+  export function parseRequest(
+    read: (key: string) => string | null | undefined,
+  ): IAutoMovieInspectionRequest {
     return parseInspectionRequestImplementation(read);
   }
 
@@ -158,17 +126,17 @@ export namespace AutoMovieRenderInspectionRequest {
    * Switches may be combined in any order, such as
    * `three-quarter@ortho@focus=hero/torso` or
    * `0,1,4:0,1,0@ortho=0.004@up=0,0,-1`. A name holds no `@`, `:`, `;`, `,` or
-   * space. Whether a name exists is decided by `AutoMovieRenderInspectionCamera.resolveView`,
-   * which knows the subject.
+   * space. Whether a name exists is decided by
+   * `AutoMovieRenderInspectionCamera.resolveView`, which knows the subject.
    *
    * It throws an `Error` that names the text and lists the accepted forms for
    * empty text, coordinates that are not two finite triples or that coincide, a
-   * switch on `film`, a switch a form does not take (a fit's switches on a fixed
-   * camera, `@up` or a valued `@ortho` on a name, a bare `@ortho` on a fixed
-   * camera), an unknown or repeated switch, a scale that is not a positive
-   * number, an up direction that is not a finite non-zero triple or lies along
-   * the line of sight, an empty focus pattern, and a focus pattern beside
-   * `@flagged`.
+   * switch on `film`, a switch a form does not take (a fit's switches on a
+   * fixed camera, `@up` or a valued `@ortho` on a name, a bare `@ortho` on a
+   * fixed camera), an unknown or repeated switch, a scale that is not a
+   * positive number, an up direction that is not a finite non-zero triple or
+   * lies along the line of sight, an empty focus pattern, and a focus pattern
+   * beside `@flagged`.
    *
    * ```ts
    * const view = parseInspectionView("front@ortho");

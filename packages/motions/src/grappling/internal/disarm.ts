@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -75,7 +78,7 @@ export namespace disarm {
    */
   export function leverTime(asked: number | undefined): number {
     const lever: number = asked ?? LEVER;
-    if (!(lever > 0))
+    if (lever <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "lever",
@@ -90,7 +93,7 @@ export namespace disarm {
    * Parameter context: The action's context.
    * Returns: The plan.
    * On `prop` when the partner holds no such weapon, on
-   * `lever` when not positive and finite, and whatever the grab refuses.
+   * `lever` when not positive, and whatever the grab refuses.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IParams>,
@@ -196,7 +199,9 @@ export namespace disarm {
         closing(
           joints,
           0,
-          AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (seconds - taken) / CLOSE)),
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, (seconds - taken) / CLOSE),
+          ),
         );
         return { ...shown, joints };
       },
@@ -236,8 +241,14 @@ function holding(
     return held.side;
   }
   const frame: IAutoMovieVector3 = reader.frame(context.start).position;
-  return AutoMovieEngineVector3.distance(bones.get("leftHand")!.worldPosition, frame) <
-    AutoMovieEngineVector3.distance(bones.get("rightHand")!.worldPosition, frame)
+  return AutoMovieEngineVector3.distance(
+    bones.get("leftHand")!.worldPosition,
+    frame,
+  ) <
+    AutoMovieEngineVector3.distance(
+      bones.get("rightHand")!.worldPosition,
+      frame,
+    )
     ? "left"
     : "right";
 }

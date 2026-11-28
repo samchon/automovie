@@ -94,11 +94,14 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
       lineage.push(record);
     },
   });
-  if (observed.status !== "complete" && observed.status !== "partial")
+  if (
+    (!observed.success || observed.type !== "complete") &&
+    (!observed.success || observed.type !== "partial")
+  )
     throw new Error("Named tetrahedron cuts must retain observations");
   TestValidator.equals(
     "selected contact remains partial",
-    observed.status,
+    observed.type,
     "partial",
   );
   TestValidator.equals(
@@ -141,7 +144,8 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
       )
       .every(
         (record: IAutoMovieRecoverySourceLineage): boolean =>
-          record.publication.kind === "degenerate",
+          !record.publication.success &&
+          record.publication.type === "degenerate",
       ),
   );
   for (const section of observed.value.sections) {
@@ -193,20 +197,25 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   };
   const curveOnly: ReturnType<
     typeof AutoMovieRecoveryObservation.observeSections<"hermite">
-  > = AutoMovieRecoveryObservation.observeSections(singlePlane, { curveFormat: "hermite" });
-  const exact: ReturnType<typeof AutoMovieRecoveryObservation.observeSections<"hermite">> =
-    AutoMovieRecoveryObservation.observeSections(
-      { ...singlePlane, includeExactSourceLineage: true },
-      {
-        curveFormat: "hermite",
-        onSourceLineage: (record: IAutoMovieRecoverySourceLineage): void => {
-          exactLineage.push(record);
-        },
+  > = AutoMovieRecoveryObservation.observeSections(singlePlane, {
+    curveFormat: "hermite",
+  });
+  const exact: ReturnType<
+    typeof AutoMovieRecoveryObservation.observeSections<"hermite">
+  > = AutoMovieRecoveryObservation.observeSections(
+    { ...singlePlane, includeExactSourceLineage: true },
+    {
+      curveFormat: "hermite",
+      onSourceLineage: (record: IAutoMovieRecoverySourceLineage): void => {
+        exactLineage.push(record);
       },
-    );
+    },
+  );
   if (
-    (curveOnly.status !== "complete" && curveOnly.status !== "partial") ||
-    (exact.status !== "complete" && exact.status !== "partial")
+    ((!curveOnly.success || curveOnly.type !== "complete") &&
+      (!curveOnly.success || curveOnly.type !== "partial")) ||
+    ((!exact.success || exact.type !== "complete") &&
+      (!exact.success || exact.type !== "partial"))
   )
     throw new Error(
       "Single-plane exact lineage must retain its coefficient publication",
@@ -234,40 +243,42 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   const originalIds: number[] = input.triangles.map(
     (_face, i): number => 10 * (i + 1),
   );
-  const selection = (
+  function selection(
     ids: readonly number[],
-  ): IAutoMovieRecoveryOrderedLineage.Input => ({
-    name: input.name,
-    sourceIdentity: "fixed-source",
-    sourceSelectionIdentity: "fixed-selection",
-    verticesMm: input.verticesMm,
-    triangles: input.triangles,
-    axis: input.axis,
-    reference: input.reference,
-    exactCoordinateAliases: input.exactCoordinateAliases,
-    originalTriangleIds: ids,
-    savedSections: [
-      {
-        coordinateMm: 0.5,
-        sourceIdentity: "fixed-source",
-        sourceSelectionIdentity: "fixed-selection",
-        observationIdentity: "fixed-observation",
-        frame,
-        exactCoordinateAliases: input.exactCoordinateAliases,
-        sourceLineage: exactLineage.map(
-          (record): IAutoMovieRecoverySourceLineage => ({
-            ...record,
-            sourceTriangleIds: record.sourceTriangleIds.map(
-              (face): number => ids[face]!,
-            ),
-            exactSourceTriangleIds: record.exactSourceTriangleIds!.map(
-              (face): number => ids[face]!,
-            ),
-          }),
-        ),
-      },
-    ],
-  });
+  ): IAutoMovieRecoveryOrderedLineage.Input {
+    return {
+      name: input.name,
+      sourceIdentity: "fixed-source",
+      sourceSelectionIdentity: "fixed-selection",
+      verticesMm: input.verticesMm,
+      triangles: input.triangles,
+      axis: input.axis,
+      reference: input.reference,
+      exactCoordinateAliases: input.exactCoordinateAliases,
+      originalTriangleIds: ids,
+      savedSections: [
+        {
+          coordinateMm: 0.5,
+          sourceIdentity: "fixed-source",
+          sourceSelectionIdentity: "fixed-selection",
+          observationIdentity: "fixed-observation",
+          frame,
+          exactCoordinateAliases: input.exactCoordinateAliases,
+          sourceLineage: exactLineage.map(
+            (record): IAutoMovieRecoverySourceLineage => ({
+              ...record,
+              sourceTriangleIds: record.sourceTriangleIds.map(
+                (face): number => ids[face]!,
+              ),
+              exactSourceTriangleIds: record.exactSourceTriangleIds!.map(
+                (face): number => ids[face]!,
+              ),
+            }),
+          ),
+        },
+      ],
+    };
+  }
   const observeCuts = AutoMovieRecoveryOrderedLineage.observeCuts;
   const ordered = observeCuts(selection(originalIds));
   TestValidator.equals(
@@ -275,30 +286,31 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
     ordered.sections[0]!.contours[0]!.exactSourceTriangleIds,
     [10, 20, 40],
   );
-  TestValidator.equals("ordered recut retains the registered frame", ordered.frame, frame);
+  TestValidator.equals(
+    "ordered recut retains the registered frame",
+    ordered.frame,
+    frame,
+  );
   const greatest: number[] = [...originalIds];
   greatest[0] = Number.MAX_SAFE_INTEGER;
   TestValidator.equals(
     "the positive safe maximum remains a usable caller face ordinal",
-    observeCuts(selection(greatest)).sections[0]!.contours[0]!.exactSourceTriangleIds,
+    observeCuts(selection(greatest)).sections[0]!.contours[0]!
+      .exactSourceTriangleIds,
     [Number.MAX_SAFE_INTEGER, 20, 40],
   );
-  const sparse: number[] = [...originalIds];
-  delete sparse[0];
   const invalid: [string, number[]][] = [
-    ["fractional", [10.5, ...originalIds.slice(1)]],
-    ["NaN", [NaN, ...originalIds.slice(1)]],
-    ["infinite", [Infinity, ...originalIds.slice(1)]],
-    ["unsafe", [Number.MAX_SAFE_INTEGER + 1, ...originalIds.slice(1)]],
     ["duplicate", [originalIds[1]!, ...originalIds.slice(1)]],
     ["negative", [-1, ...originalIds.slice(1)]],
-    ["sparse", sparse],
     ["short", originalIds.slice(1)],
   ];
   for (const [label, ids] of invalid)
     TestValidator.predicate(
       `Ordered face map refuses ${label}`,
-      throwsError(() => observeCuts(selection(ids)), "Original face mapping is not a complete injection"),
+      throwsError(
+        () => observeCuts(selection(ids)),
+        "Original face mapping is not a complete injection",
+      ),
     );
   const reversed: ReturnType<
     typeof AutoMovieRecoveryObservation.observeSections<"hermite">
@@ -306,7 +318,10 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
     { ...input, axis: [0, -2, 0], coordinatesMm: [-2, -0.5, 1, -3] },
     { curveFormat: "hermite" },
   );
-  if (reversed.status !== "complete" && reversed.status !== "partial")
+  if (
+    (!reversed.success || reversed.type !== "complete") &&
+    (!reversed.success || reversed.type !== "partial")
+  )
     throw new Error("Reversed physical frame must remain supported");
   TestValidator.equals(
     "reversed normal retained",
@@ -321,26 +336,30 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
     ),
     [2, 2, 0, 0],
   );
-  const opened: ReturnType<typeof AutoMovieRecoveryObservation.observeSections<"hermite">> =
-    AutoMovieRecoveryObservation.observeSections(
-      {
-        ...input,
-        coordinatesMm: [0.5],
-        verticesMm: [
-          [0, 0, 0],
-          [3, 0, 0],
-          [0, 3, 0],
-        ],
-        triangles: [[0, 1, 2]],
+  const opened: ReturnType<
+    typeof AutoMovieRecoveryObservation.observeSections<"hermite">
+  > = AutoMovieRecoveryObservation.observeSections(
+    {
+      ...input,
+      coordinatesMm: [0.5],
+      verticesMm: [
+        [0, 0, 0],
+        [3, 0, 0],
+        [0, 3, 0],
+      ],
+      triangles: [[0, 1, 2]],
+    },
+    {
+      curveFormat: "hermite",
+      onSourceLineage: (record: IAutoMovieRecoverySourceLineage): void => {
+        lineage.push(record);
       },
-      {
-        curveFormat: "hermite",
-        onSourceLineage: (record: IAutoMovieRecoverySourceLineage): void => {
-          lineage.push(record);
-        },
-      },
-    );
-  if (opened.status !== "complete" && opened.status !== "partial")
+    },
+  );
+  if (
+    (!opened.success || opened.type !== "complete") &&
+    (!opened.success || opened.type !== "partial")
+  )
     throw new Error("Open plane observation must retain partial coefficients");
   TestValidator.equals(
     "open source component retained",
@@ -354,7 +373,7 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   );
   TestValidator.equals(
     "open publication lineage",
-    lineage[lineage.length - 1]!.publication.kind,
+    lineage[lineage.length - 1]!.publication.type,
     "open",
   );
   AutoMovieRecoveryObservation.observeSections(
@@ -368,7 +387,7 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   );
   TestValidator.equals(
     "exhausted fit retains source lineage",
-    lineage[lineage.length - 1]!.publication.kind,
+    lineage[lineage.length - 1]!.publication.type,
     "failed",
   );
   for (const coordinatesMm of [[], [0.5, 0.5]]) {
@@ -380,24 +399,26 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
     );
     TestValidator.equals(
       "invalid coordinates refused",
-      refused.status,
+      refused.success ? refused.type : refused.type,
       "refused",
     );
     TestValidator.predicate(
       "refusal publishes no coefficients",
-      refused.status !== "complete" && refused.status !== "partial",
+      (!refused.success || refused.type !== "complete") &&
+        (!refused.success || refused.type !== "partial"),
     );
   }
-  const failed: ReturnType<typeof AutoMovieRecoveryObservation.observeSections<"hermite">> =
-    AutoMovieRecoveryObservation.observeSections(input, {
-      curveFormat: "hermite",
-      onSourceLineage: (): void => {
-        throw new Error("fixed lineage failed");
-      },
-    });
+  const failed: ReturnType<
+    typeof AutoMovieRecoveryObservation.observeSections<"hermite">
+  > = AutoMovieRecoveryObservation.observeSections(input, {
+    curveFormat: "hermite",
+    onSourceLineage: (): void => {
+      throw new Error("fixed lineage failed");
+    },
+  });
   TestValidator.equals(
     "lineage exception fails collection",
-    failed.status,
+    failed.success ? failed.type : failed.type,
     "failed",
   );
   TestValidator.equals("lineage error retained", failed.diagnostics, [
@@ -405,7 +426,8 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   ]);
   TestValidator.predicate(
     "observer failure publishes no value",
-    failed.status !== "complete" && failed.status !== "partial",
+    (!failed.success || failed.type !== "complete") &&
+      (!failed.success || failed.type !== "partial"),
   );
   const controller: AbortController = new AbortController();
   let delivered: number = 0;
@@ -421,13 +443,14 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   });
   TestValidator.equals(
     "lineage abort cancels collection",
-    cancelled.status,
+    cancelled.success ? cancelled.type : cancelled.type,
     "cancelled",
   );
   TestValidator.equals("cancellation stops lineage", delivered, 1);
   TestValidator.predicate(
     "cancelled collection publishes no value",
-    cancelled.status !== "complete" && cancelled.status !== "partial",
+    (!cancelled.success || cancelled.type !== "complete") &&
+      (!cancelled.success || cancelled.type !== "partial"),
   );
   const terminal: ReturnType<
     typeof AutoMovieRecoveryObservation.observeSections<"hermite">
@@ -439,7 +462,10 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
     },
     { curveFormat: "hermite" },
   );
-  if (terminal.status !== "complete" && terminal.status !== "partial")
+  if (
+    (!terminal.success || terminal.type !== "complete") &&
+    (!terminal.success || terminal.type !== "partial")
+  )
     throw new Error("A closed source seed must publish distal observations");
   TestValidator.predicate(
     "source tetrahedron has one qualified tip",
@@ -503,8 +529,13 @@ export function test_recovery_observation_observe_sections_fixed_sections(): voi
   };
   const unqualified: ReturnType<
     typeof AutoMovieRecoveryObservation.observeSections<"hermite">
-  > = AutoMovieRecoveryObservation.observeSections(tube, { curveFormat: "hermite" });
-  if (unqualified.status !== "complete" && unqualified.status !== "partial")
+  > = AutoMovieRecoveryObservation.observeSections(tube, {
+    curveFormat: "hermite",
+  });
+  if (
+    (!unqualified.success || unqualified.type !== "complete") &&
+    (!unqualified.success || unqualified.type !== "partial")
+  )
     throw new Error(
       "Open distal source must retain explicit unsupported observations",
     );

@@ -5,7 +5,7 @@ export namespace IAutoMovieCubicOval64 {
    * positive girth and aspect ratio.
    *
    * Supply positive finite girth and ratio with representable positive
-   * diameters. A computed diameter at or below zero or NaN is refused.
+   * diameters. A computed diameter at or below zero is refused.
    */
   export type IAxesBySimpsonResult = {
     /**

@@ -243,7 +243,9 @@ export namespace HumanArmClearance {
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-    prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+    prepared?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
   ): number {
     const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
       body,
@@ -266,7 +268,9 @@ export namespace HumanArmClearance {
     side: AutoMovieHumanSide,
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-    prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+    prepared?: ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    >,
   ): IAutoMovieMotionHumanArmClearance.IBaseline {
     const terms: IAutoMovieMotionHumanArmClearance.IBaseline = roomTerms(
       body,
@@ -322,12 +326,12 @@ export namespace HumanArmClearance {
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
     source?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): IAutoMovieMotionHumanArmClearance.IArm {
-    let prepared: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> | undefined;
+    let prepared:
+      | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+      | undefined;
     let borrowed: ReturnType<typeof prepareHumanPoseResolution> | undefined;
     let first: boolean = true;
-    const over: (of: IAutoMovieMotionHumanArmClearance.IArm) => number = (
-      of: IAutoMovieMotionHumanArmClearance.IArm,
-    ): number => {
+    function over(of: IAutoMovieMotionHumanArmClearance.IArm): number {
       const value: number = room(
         body,
         pose,
@@ -343,7 +347,7 @@ export namespace HumanArmClearance {
       );
       first = false;
       return value - allowed;
-    };
+    }
     const outside: ReturnType<typeof prepareHumanJointRom> =
       prepareHumanJointRom(body);
     return HumanArmClearing({

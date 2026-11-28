@@ -9,11 +9,10 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * Direct capture hosts retire their scene shadow targets before this call;
  * mounted hosts use releaseMountedViewer for that complete lifecycle.
  */
-export const releaseViewerRenderer: (renderer: THREE.WebGLRenderer) => void = (
-  renderer: THREE.WebGLRenderer,
-): void =>
-  restoreRenderModeState([
+export function releaseViewerRenderer(renderer: THREE.WebGLRenderer): void {
+  return restoreRenderModeState([
     (): void => {
       renderer.dispose();
     },
   ]);
+}

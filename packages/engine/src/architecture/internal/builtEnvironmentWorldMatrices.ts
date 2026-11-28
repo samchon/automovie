@@ -41,11 +41,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  */
 export function builtEnvironmentWorldMatrices(
   environment: IAutoMovieBuiltEnvironment,
-  stateId?:
-    | string
-    | ((
-        member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
-      ) => string | null),
+  stateId?: IAutoMovieBuiltEnvironment.StateSelection,
 ): Map<string, number[]> {
   const joints: Map<string, number[]> = operationDeltas(environment, stateId);
   const byId: Map<string, IAutoMovieBuiltElement> = new Map(
@@ -57,7 +53,7 @@ export function builtEnvironmentWorldMatrices(
     ),
   );
   const matrices: Map<string, number[]> = new Map();
-  const read: (id: string) => number[] = (id: string): number[] => {
+  function read(id: string): number[] {
     const cached: number[] | undefined = matrices.get(id);
     if (cached !== undefined) return cached;
     const element: IAutoMovieBuiltElement = byId.get(id)!;
@@ -75,7 +71,7 @@ export function builtEnvironmentWorldMatrices(
         : AutoMovieEngineMatrix4.multiply(read(element.parent), local);
     matrices.set(id, world);
     return world;
-  };
+  }
   for (const element of environment.elements) read(element.id);
   return matrices;
 }
@@ -83,39 +79,18 @@ export function builtEnvironmentWorldMatrices(
 /*
  * The element-local displacement every moving member carries in one state.
  */
-const operationDeltas: (
+function operationDeltas(
   environment: IAutoMovieBuiltEnvironment,
-  stateId: [
-    IAutoMovieBuiltEnvironment,
-    (
-      | string
-      | ((
-          member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
-        ) => string | null)
-      | undefined
-    ),
-  ][1],
-) => Map<string, number[]> = (
-  environment: IAutoMovieBuiltEnvironment,
-  stateId: [
-    IAutoMovieBuiltEnvironment,
-    (
-      | string
-      | ((
-          member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
-        ) => string | null)
-      | undefined
-    ),
-  ][1],
-): Map<string, number[]> => {
-  const choose: (
-    member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
+  stateId: IAutoMovieBuiltEnvironment.StateSelection | undefined,
+): Map<string, number[]> {
+  function choose(
+    member: IAutoMovieBuiltEnvironment.OperatingMember,
     current: string,
-  ) => string | null = (
-    member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
-    current: string,
-  ): string | null =>
-    typeof stateId === "function" ? stateId(member) : (stateId ?? current);
+  ): string | null {
+    return typeof stateId === "function"
+      ? stateId(member)
+      : (stateId ?? current);
+  }
   const deltas: Map<string, number[]> = new Map();
   for (const opening of environment.openings) {
     const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
@@ -138,20 +113,16 @@ const operationDeltas: (
       applyCarriageState(operation.carriages, state, deltas);
   }
   return deltas;
-};
+}
 
 /*
  * Place every panel of one opening at the travel a state gives it.
  */
-const applyPanelState: (
+function applyPanelState(
   panels: readonly IAutoMovieMovablePanel[],
   state: IAutoMovieOperationState,
   deltas: Map<string, number[]>,
-) => void = (
-  panels: readonly IAutoMovieMovablePanel[],
-  state: IAutoMovieOperationState,
-  deltas: Map<string, number[]>,
-): void => {
+): void {
   const values: Map<string, IAutoMoviePanelValue> = new Map();
   for (const entry of state.panels)
     if (!values.has(entry.panel)) values.set(entry.panel, entry);
@@ -160,20 +131,16 @@ const applyPanelState: (
     if (entry !== undefined)
       deltas.set(panel.element, travelDelta(panel.motion, entry.value));
   }
-};
+}
 
 /*
  * Place every carriage of one run at the travel a state gives it.
  */
-const applyCarriageState: (
+function applyCarriageState(
   carriages: readonly IAutoMovieConnectorCarriage[],
   state: IAutoMovieConnectorState,
   deltas: Map<string, number[]>,
-) => void = (
-  carriages: readonly IAutoMovieConnectorCarriage[],
-  state: IAutoMovieConnectorState,
-  deltas: Map<string, number[]>,
-): void => {
+): void {
   const values: Map<string, IAutoMovieCarriageValue> = new Map();
   for (const entry of state.carriages)
     if (!values.has(entry.carriage)) values.set(entry.carriage, entry);
@@ -182,15 +149,12 @@ const applyCarriageState: (
     if (entry !== undefined)
       deltas.set(carriage.element, travelDelta(carriage.motion, entry.value));
   }
-};
+}
 
 /*
  * The element-local displacement one moving member carries at one value.
  */
-const travelDelta: (
-  motion: IAutoMovieTravelMotion,
-  value: number,
-) => number[] = (motion: IAutoMovieTravelMotion, value: number): number[] => {
+function travelDelta(motion: IAutoMovieTravelMotion, value: number): number[] {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(motion.axis);
   const unit: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
   if (motion.kind === "prismatic")
@@ -216,4 +180,4 @@ const travelDelta: (
     rotation,
     unit,
   );
-};
+}

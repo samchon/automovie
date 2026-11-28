@@ -114,7 +114,7 @@ export function realizeShotContract(
       ),
   );
 
-  const samples: Map<string, { id: string; time: number }> = new Map(
+  const samples: Map<string, IRealizeShotContractSamplesEntry> = new Map(
     props.compiled.eventSamples.map(
       (sample: {
         id: string;
@@ -132,7 +132,7 @@ export function realizeShotContract(
       (
         event: IAutoMovieShotEventContract,
       ): IAutoMovieCompiledContractRealization["events"][number] => {
-        const sample: { id: string; time: number } | undefined = samples.get(
+        const sample: IRealizeShotContractSample | undefined = samples.get(
           event.id,
         );
         const time: number = sample?.time ?? event.window.from;
@@ -159,7 +159,7 @@ export function realizeShotContract(
         if (passed === false)
           fail(
             `event "${event.id}"`,
-            `must resolve every declared subject and have one finite source sample inside ${event.window.from}..${event.window.to}s whose typed predicates all pass`,
+            `must resolve every declared subject and have one source sample inside ${event.window.from}..${event.window.to}s whose typed predicates all pass`,
           );
         return { id: event.id, time, predicates, passed };
       },
@@ -351,4 +351,14 @@ function quaternionClose(
       ) - 1,
     ) <= TRANSFORM_TOLERANCE
   );
+}
+
+interface IRealizeShotContractSamplesEntry {
+  id: string;
+  time: number;
+}
+
+interface IRealizeShotContractSample {
+  id: string;
+  time: number;
 }

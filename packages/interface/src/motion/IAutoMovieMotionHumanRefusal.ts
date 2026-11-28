@@ -98,36 +98,6 @@ export namespace IAutoMovieMotionHumanRefusal {
     open?: "minimum" | "maximum" | "both";
   }
 
-  /** The callable constructor and static factories. */
-  export interface IConstructor {
-    /**
-     * A refusal.
-     *
-     * @param props Its facts; the message is composed from them.
-     */
-    new (
-      props: IAutoMovieMotionHumanRefusal.IProps,
-    ): IAutoMovieMotionHumanRefusal;
-
-    /**
-     * The message of a refusal: `performer.act#instance axis: reason; feasible:
-     * ...; fix: ...`, the place left out until it is known.
-     *
-     * @param props The refusal's facts.
-     * @returns The message.
-     */
-    message(props: IAutoMovieMotionHumanRefusal.IProps): string;
-
-    /**
-     * A feasible set as text: `0.12 to 0.71 m`, `at least 1`, or the
-     * alternatives listed.
-     *
-     * @param feasible The set.
-     * @returns The text.
-     */
-    describe(feasible: IAutoMovieMotionHumanRefusal.Feasible): string;
-  }
-
   /**
    * The classes of refusal, each repaired at a different place:
    *

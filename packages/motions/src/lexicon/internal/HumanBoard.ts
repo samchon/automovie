@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -16,18 +20,19 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
+import { HumanBoardData } from "./HumanBoardData";
 import { HumanBoardHandover } from "./HumanBoardHandover";
 import { HumanBoardHandoverStill } from "./HumanBoardHandoverStill";
 import { HumanBoardKey } from "./HumanBoardKey";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { HumanBoardData } from "./HumanBoardData";
+
 /*
  * Board a moving carrier's seat (`IAutoMovieMotionHumanBoard`): in the seat
  * contact's moving frame the root travels from where it takes off to its seated
@@ -89,7 +94,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const duration: number = flight + HumanBoardData.SETTLE;
   const hand: IAutoMovieMotionHumanBoard.IHand | undefined = params.hand;
-  const held = (film: number): IAutoMovieVector3 | undefined => {
+  function held(film: number): IAutoMovieVector3 | undefined {
     if (hand === undefined) return undefined;
     if (hand.contact !== undefined)
       return HumanMountedFrame.contact(support, hand.contact, film);
@@ -101,24 +106,29 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         film,
       );
     return undefined;
-  };
+  }
   // The body without its holding hand: the boarding root and shape in the
   // world at a local second.
-  const boarding = (time: number): IAutoMovieMotionHumanPosture => {
+  function boarding(time: number): IAutoMovieMotionHumanPosture {
     const t: number = Math.max(0, Math.min(duration, time));
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / flight));
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, t / flight),
+    );
     const shown: IAutoMovieMotionHumanPosture = mixHumanPosture(from, key, s);
-    shown.root = AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(from.root, key.root, s), {
-      x: 0,
-      y: 4 * height * s * (1 - s),
-      z: 0,
-    });
+    shown.root = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.lerp(from.root, key.root, s),
+      {
+        x: 0,
+        y: 4 * height * s * (1 - s),
+        z: 0,
+      },
+    );
     return HumanMountedFrame.move(
       shown,
       HumanMountedFrame.LOCAL,
       carrier(context.start + t),
     );
-  };
+  }
   // The hand lets go at the last sampled instant up to `LET_GO` of the
   // flight at which its hold is still within the arm's reach of the
   // shoulder (`HumanUnseatPose.reachable` read from that instant back to
@@ -158,7 +168,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const takes: number | undefined =
     handover === undefined
       ? undefined
-      : Math.min(lets, Math.max(handover.takes, Math.min(HumanBoardData.GRASP, lets)));
+      : Math.min(
+          lets,
+          Math.max(handover.takes, Math.min(HumanBoardData.GRASP, lets)),
+        );
   const holdWindow: IAutoMovieMotionHumanContactWindow[] =
     hand === undefined
       ? []
@@ -239,7 +252,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
           ? AutoMovieEngineVector3.lerp(
               point,
               HumanUnseatPose.hang(world, hand.side),
-              AutoMovieEngineMotionSampling.minimumJerkShare((t - lets) / (duration - lets)),
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - lets) / (duration - lets),
+              ),
             )
           : point,
         1,
@@ -261,13 +276,14 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       // Every segment of the partner the audit reads (`HumanAuditModel.segments`).
       const segments: ReadonlySet<AutoMovieHumanoidBone> =
         HumanAuditModel.segments(partner.body);
-      const rests = (
+      function rests(
         until: number,
-      ): ReturnType<ReturnType<typeof HumanColliders.preparePlaced>> =>
-        HumanColliders.preparePlaced(
+      ): ReturnType<ReturnType<typeof HumanColliders.preparePlaced>> {
+        return HumanColliders.preparePlaced(
           partner.body,
           segments,
         )(partner.bones(context.start + Math.min(t, until), segments));
+      }
       if (!released)
         reached.limbs = {
           ...reached.limbs,

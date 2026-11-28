@@ -1,8 +1,5 @@
 import { TestValidator } from "@nestia/e2e";
-import {
-  AutoMovieCliRender,
-  AutoMovieCliReview,
-} from "automovie";
+import { AutoMovieCliRender, AutoMovieCliReview } from "automovie";
 
 import { throwsError } from "../internal/predicates";
 
@@ -34,13 +31,11 @@ import { throwsError } from "../internal/predicates";
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each naming the input and the behavior it pins.
  */
 export function test_cli_render_review_options(): void {
-  const render: (values: [string, string][]) => unknown = (
-    values: [string, string][],
-  ): unknown => {
+  function render(values: [string, string][]): unknown {
     const read: ReturnType<typeof AutoMovieCliRender.readOptions> =
       AutoMovieCliRender.readOptions(new Map(values));
     return { ...read, request: [...read.request] };
-  };
+  }
   // 1. Render's options.
   TestValidator.equals(
     "render with a module",
@@ -117,9 +112,28 @@ export function test_cli_render_review_options(): void {
       ],
       "not scene or transparent",
     ],
-    [[['module', 'm.ts'], ['checkpoint-dir', 'frames']], 'together'],
-    [[['module', 'm.ts'], ['checkpoint-identity', '1'.repeat(64)]], 'together'],
-    [[['module', 'm.ts'], ['checkpoint-dir', 'frames'], ['checkpoint-identity', 'other']], '64 lowercase SHA-256 digits'],
+    [
+      [
+        ["module", "m.ts"],
+        ["checkpoint-dir", "frames"],
+      ],
+      "together",
+    ],
+    [
+      [
+        ["module", "m.ts"],
+        ["checkpoint-identity", "1".repeat(64)],
+      ],
+      "together",
+    ],
+    [
+      [
+        ["module", "m.ts"],
+        ["checkpoint-dir", "frames"],
+        ["checkpoint-identity", "other"],
+      ],
+      "64 lowercase SHA-256 digits",
+    ],
   ] as [string[][], string][])
     TestValidator.predicate(
       `render refuses ${JSON.stringify(values)}`,
@@ -139,7 +153,12 @@ export function test_cli_render_review_options(): void {
         ["seconds", "12.5"],
       ]),
     ),
-    { url: "http://127.0.0.1:5173/?subject=starter", seconds: 12.5, out: null },
+    {
+      type: "inspector",
+      url: "http://127.0.0.1:5173/?subject=starter",
+      seconds: 12.5,
+      out: null,
+    },
   );
   TestValidator.equals(
     "review into a folder",
@@ -222,8 +241,14 @@ export function test_cli_render_review_options(): void {
     backend: [["backend", "gpu"]],
     "timeout-ms": [["timeout-ms", "600000"]],
     background: [["background", "transparent"]],
-    "checkpoint-dir": [["checkpoint-dir", "frames"], ["checkpoint-identity", "1".repeat(64)]],
-    "checkpoint-identity": [["checkpoint-dir", "frames"], ["checkpoint-identity", "1".repeat(64)]],
+    "checkpoint-dir": [
+      ["checkpoint-dir", "frames"],
+      ["checkpoint-identity", "1".repeat(64)],
+    ],
+    "checkpoint-identity": [
+      ["checkpoint-dir", "frames"],
+      ["checkpoint-identity", "1".repeat(64)],
+    ],
   };
   TestValidator.predicate(
     "every render option is admitted",
@@ -231,7 +256,9 @@ export function test_cli_render_review_options(): void {
       AutoMovieCliRender.readOptions(
         new Map([
           ["module", "m.ts"],
-          ...(renderSamples[option] ?? [[option, option === "module" ? "m.ts" : "value"]]),
+          ...(renderSamples[option] ?? [
+            [option, option === "module" ? "m.ts" : "value"],
+          ]),
         ]),
       );
       return true;
@@ -283,8 +310,23 @@ export function test_cli_render_review_options(): void {
       }),
     ),
   ];
-  const byKey = (left: string, right: string): number =>
-    left < right ? -1 : left > right ? 1 : 0;
+  TestValidator.equals(
+    "argv names each review operation",
+    [
+      ...examples,
+      [["mark", "old/review.json"]] satisfies [string, string][],
+      [
+        ["file", "archive.mp4"],
+        ["mark", "old/review.json"],
+      ] satisfies [string, string][],
+    ].map(
+      (pairs): string => AutoMovieCliReview.readOptions(new Map(pairs)).type,
+    ),
+    ["inspector", "create", "create", "rebind", "create", "replay", "replay"],
+  );
+  function byKey(left: string, right: string): number {
+    return left < right ? -1 : left > right ? 1 : 0;
+  }
   TestValidator.equals(
     "review examples cover every option",
     admitted.sort(byKey),

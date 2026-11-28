@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieLinearizePhysicalTargetRows,
   IAutoMoviePhysicalSegment,
@@ -55,18 +59,19 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
   );
   const original: string = JSON.stringify(targets);
   const published: { poses: Poses; before: string }[] = [];
-  const result: ReturnType<typeof AutoMovieEnginePhysics.solvePhysicalArticulationTargets> =
-    AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-      profile,
-      targets,
-      bones: ["carrier"],
-      iterations: 24,
-      tolerance: SOLVE,
-      measure: (poses: Poses): number[] => {
-        published.push({ poses, before: JSON.stringify(poses) });
-        return [poses.source!.position.y - 1.5];
-      },
-    });
+  const result: ReturnType<
+    typeof AutoMovieEnginePhysics.solvePhysicalArticulationTargets
+  > = AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
+    profile,
+    targets,
+    bones: ["carrier"],
+    iterations: 24,
+    tolerance: SOLVE,
+    measure: (poses: Poses): number[] => {
+      published.push({ poses, before: JSON.stringify(poses) });
+      return [poses.source!.position.y - 1.5];
+    },
+  });
   TestValidator.predicate(
     "endpoint reaches its original goal",
     nclose(result.residual, 0, SOLVE),
@@ -90,24 +95,28 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
       "later probes and rejected backtracks cannot mutate earlier published poses",
     );
   for (const joint of profile.joints) {
-    const first: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
-      result.targets[joint.parent]!.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        result.targets[joint.parent]!.rotation,
-        joint.parentFrame.position,
-      ),
-    );
-    const second: IAutoMovieRigidTransform["position"] = AutoMovieEngineVector3.add(
-      result.targets[joint.child]!.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        result.targets[joint.child]!.rotation,
-        joint.childFrame.position,
-      ),
-    );
+    const first: IAutoMovieRigidTransform["position"] =
+      AutoMovieEngineVector3.add(
+        result.targets[joint.parent]!.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          result.targets[joint.parent]!.rotation,
+          joint.parentFrame.position,
+        ),
+      );
+    const second: IAutoMovieRigidTransform["position"] =
+      AutoMovieEngineVector3.add(
+        result.targets[joint.child]!.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          result.targets[joint.child]!.rotation,
+          joint.childFrame.position,
+        ),
+      );
     TestValidator.predicate(
       "fixed joint anchor " + joint.id,
       nclose(
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(first, second)),
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(first, second),
+        ),
         0,
         PhysicalTolerance.ROUNDING,
       ),
@@ -118,10 +127,8 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
     a: targets.source!,
     b: targets.reference!,
   };
-  const angle: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    90,
-  );
+  const angle: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90);
   const probe: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
     Object.entries(accepted).map(
       ([bone, pose]: [string, IAutoMovieRigidTransform]): [
@@ -130,7 +137,10 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
       ] => [
         bone,
         {
-          position: AutoMovieEngineQuaternion.rotateVector(angle, pose.position),
+          position: AutoMovieEngineQuaternion.rotateVector(
+            angle,
+            pose.position,
+          ),
           rotation: AutoMovieEngineQuaternion.multiply(angle, pose.rotation),
         },
       ],
@@ -139,15 +149,19 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
   const start: IAutoMovieRigidTransform["position"] = {
     ...accepted.a!.position,
   };
-  const distance: (poses: Poses) => number[] = (poses: Poses): number[] => [
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(poses.a!.position, poses.b!.position)),
-  ];
-  const world: (poses: Poses) => number[] = (poses: Poses): number[] => [
-    poses.a!.position.y - poses.b!.position.y,
-  ];
-  const weighted: (poses: Poses) => number[] = (poses: Poses): number[] => [
-    poses.a!.position.x - (start.x + poses.b!.position.x) / 2,
-  ];
+  function distance(poses: Poses): number[] {
+    return [
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(poses.a!.position, poses.b!.position),
+      ),
+    ];
+  }
+  function world(poses: Poses): number[] {
+    return [poses.a!.position.y - poses.b!.position.y];
+  }
+  function weighted(poses: Poses): number[] {
+    return [poses.a!.position.x - (start.x + poses.b!.position.x) / 2];
+  }
   const rows: IAutoMovieLinearizePhysicalTargetRows.IRows[] = [
     distance,
     world,
@@ -163,8 +177,9 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
       linearize: (): typeof measure => measure,
     }),
   );
-  const model: ReturnType<typeof AutoMovieEnginePhysics.linearizePhysicalTargetRows> =
-    AutoMovieEnginePhysics.linearizePhysicalTargetRows(rows, accepted);
+  const model: ReturnType<
+    typeof AutoMovieEnginePhysics.linearizePhysicalTargetRows
+  > = AutoMovieEnginePhysics.linearizePhysicalTargetRows(rows, accepted);
   compare(
     "common rigid motion only freezes intrinsic distance",
     model(probe, new Set(["a", "b"])),

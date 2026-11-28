@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineArchitecture, AutoMovieEngineSurfaceMaterial } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSurfaceMaterial,
+} from "@automovie/engine";
 import type {
   IAutoMovieExplicitInstanceTransform,
   IAutoMoviePatternInstancing,
@@ -42,18 +46,18 @@ const FLOOR: {
 /**
  * Whole laid modules become numerical TRS slots; cut pieces return as ids.
  *
- * The occurrence id becomes the slot id, in-plane rotation becomes a quaternion,
- * and module dimensions plus thickness become per-axis scale. This instancer
- * returns cut piece ids for caller-built geometry instead of scaling a whole
- * module into a different outline.
+ * The occurrence id becomes the slot id, in-plane rotation becomes a
+ * quaternion, and module dimensions plus thickness become per-axis scale. This
+ * instancer returns cut piece ids for caller-built geometry instead of scaling
+ * a whole module into a different outline.
  *
  * Scenarios:
  *
  * 1. Eight whole modules on a wall face become eight slots at the module centres,
  *    with identity rotation and a scale that is not uniform.
- * 2. On a floor face whose axes have a different orientation, the
- *    quaternion carries the prototype's local axes onto the module's own U
- *    axis, its V axis, and the face normal.
+ * 2. On a floor face whose axes have a different orientation, the quaternion
+ *    carries the prototype's local axes onto the module's own U axis, its V
+ *    axis, and the face normal.
  * 3. A module rotated ninety degrees in the face plane turns its local X onto the
  *    face V axis, which a yaw about the world up axis could not express.
  * 4. Cut occurrences produce no slot and are returned by id.
@@ -68,14 +72,16 @@ const FLOOR: {
  * @evidence contracts/development/common.md#meaningful-documentation Wall and floor frames orient whole slots, and in-plane rotation changes local axes. Cuts return IDs, variants resolve prototypes, and malformed frames or dimensions are rejected.
  */
 export function test_architecture_surface_pattern_instancing(): void {
-  const laid: IAutoMovieSurfacePatternResult = AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
-    pattern: pattern({ variants: 3, seed: 20260810 }),
-  });
-  const wall: IAutoMoviePatternInstancing = AutoMovieEngineArchitecture.patternInstanceTransforms({
-    result: laid,
-    frame: WALL,
-    thickness: 0.012,
-  });
+  const laid: IAutoMovieSurfacePatternResult =
+    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+      pattern: pattern({ variants: 3, seed: 20260810 }),
+    });
+  const wall: IAutoMoviePatternInstancing =
+    AutoMovieEngineArchitecture.patternInstanceTransforms({
+      result: laid,
+      frame: WALL,
+      thickness: 0.012,
+    });
 
   TestValidator.equals(
     "every whole module becomes one slot carrying its own occurrence id",
@@ -106,7 +112,11 @@ export function test_architecture_surface_pattern_instancing(): void {
             (one: IAutoMovieExplicitInstanceTransform): boolean =>
               qclose(one.rotation, { x: 0, y: 0, z: 0, w: 1 }) &&
               vclose(
-                AutoMovieEngineQuaternion.rotateVector(one.rotation, { x: 1, y: 0, z: 0 }),
+                AutoMovieEngineQuaternion.rotateVector(one.rotation, {
+                  x: 1,
+                  y: 0,
+                  z: 0,
+                }),
                 {
                   x: 1,
                   y: 0,
@@ -151,13 +161,12 @@ export function test_architecture_surface_pattern_instancing(): void {
     },
   );
 
-  const floor: IAutoMoviePatternInstancing = AutoMovieEngineArchitecture.patternInstanceTransforms(
-    {
+  const floor: IAutoMoviePatternInstancing =
+    AutoMovieEngineArchitecture.patternInstanceTransforms({
       result: laid,
       frame: FLOOR,
       thickness: 0.02,
-    },
-  );
+    });
   const floorRotation: IAutoMovieQuaternion = floor.transforms[0]!.rotation;
   TestValidator.equals(
     "the quaternion carries the prototype axes onto the face axes",
@@ -170,29 +179,50 @@ export function test_architecture_surface_pattern_instancing(): void {
       [
         "localX",
         (): boolean =>
-          vclose(AutoMovieEngineQuaternion.rotateVector(floorRotation, { x: 1, y: 0, z: 0 }), {
-            x: 0,
-            y: 0,
-            z: 1,
-          }),
+          vclose(
+            AutoMovieEngineQuaternion.rotateVector(floorRotation, {
+              x: 1,
+              y: 0,
+              z: 0,
+            }),
+            {
+              x: 0,
+              y: 0,
+              z: 1,
+            },
+          ),
       ],
       [
         "localY",
         (): boolean =>
-          vclose(AutoMovieEngineQuaternion.rotateVector(floorRotation, { x: 0, y: 1, z: 0 }), {
-            x: 1,
-            y: 0,
-            z: 0,
-          }),
+          vclose(
+            AutoMovieEngineQuaternion.rotateVector(floorRotation, {
+              x: 0,
+              y: 1,
+              z: 0,
+            }),
+            {
+              x: 1,
+              y: 0,
+              z: 0,
+            },
+          ),
       ],
       [
         "localZ",
         (): boolean =>
-          vclose(AutoMovieEngineQuaternion.rotateVector(floorRotation, { x: 0, y: 0, z: 1 }), {
-            x: 0,
-            y: 1,
-            z: 0,
-          }),
+          vclose(
+            AutoMovieEngineQuaternion.rotateVector(floorRotation, {
+              x: 0,
+              y: 0,
+              z: 1,
+            }),
+            {
+              x: 0,
+              y: 1,
+              z: 0,
+            },
+          ),
       ],
       ["unit", (): boolean => qunit(floorRotation)],
     ]),
@@ -254,11 +284,14 @@ export function test_architecture_surface_pattern_instancing(): void {
         "localX",
         (): boolean =>
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(turned.transforms[0]!.rotation, {
-              x: 1,
-              y: 0,
-              z: 0,
-            }),
+            AutoMovieEngineQuaternion.rotateVector(
+              turned.transforms[0]!.rotation,
+              {
+                x: 1,
+                y: 0,
+                z: 0,
+              },
+            ),
             { x: 0, y: 1, z: 0 },
           ),
       ],
@@ -266,11 +299,14 @@ export function test_architecture_surface_pattern_instancing(): void {
         "localY",
         (): boolean =>
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(turned.transforms[0]!.rotation, {
-              x: 0,
-              y: 1,
-              z: 0,
-            }),
+            AutoMovieEngineQuaternion.rotateVector(
+              turned.transforms[0]!.rotation,
+              {
+                x: 0,
+                y: 1,
+                z: 0,
+              },
+            ),
             { x: -1, y: 0, z: 0 },
           ),
       ],
@@ -415,7 +451,7 @@ export function test_architecture_surface_pattern_instancing(): void {
                 frame: WALL,
                 thickness: 0,
               }),
-            "pattern module thickness must be a finite number > 0",
+            "pattern module thickness must be > 0",
           ),
       ],
       [

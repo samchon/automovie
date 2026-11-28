@@ -1,9 +1,11 @@
-import { AutoMovieArchetypePony } from "../AutoMovieArchetypePony";
-import { type AutoMovieArchetype, AutoMovieArchetypeDrawSession } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypePony } from "../AutoMovieArchetypePony";
 import "../equine/EquineSegments";
 import "../equine/HORSE_BANDS";
 import "../horse/createHorse";
+import { PonyRecipe } from "../internal/PonyRecipe";
 
 /*
  * A pony of a measured breed, with its tack: the horse's build
@@ -31,10 +33,8 @@ import "../horse/createHorse";
  * inside its band; absent, the Shetland, and each dimension the middle of its
  * band.
  * Returns: The pony.
- * For a breed not in `MEASURES`, a fixed
- * dimension outside its band (the height and the girth are the breed's own,
- * so fixing either is refused), or a tack that is not one of
- * `AutoMovieArchetypeEquine.TACKS`.
+ * For a fixed dimension outside its band (the height and the girth are the
+ * breed's own, so fixing either is refused).
  */
 export function createPony(
   params: AutoMovieArchetypePony.IParams = {},
@@ -45,7 +45,7 @@ export function createPony(
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-      AutoMovieArchetypePony.ARCHETYPE,
+      PonyRecipe.ARCHETYPE,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,
@@ -53,9 +53,13 @@ export function createPony(
   const breed: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypePony.Breed,
     AutoMovieArchetypeEquine.Dimension
-  > = draw.model<AutoMovieArchetypePony.Breed>("breed", params.breed, AutoMovieArchetypePony.MEASURES);
+  > = draw.model<AutoMovieArchetypePony.Breed>(
+    "breed",
+    params.breed,
+    PonyRecipe.MEASURES,
+  );
   return AutoMovieArchetypeEquine.equid(
-    AutoMovieArchetypePony.profile(breed.name!, breed.figures),
+    PonyRecipe.profile(breed.name!, breed.figures),
     params,
     draw,
   );

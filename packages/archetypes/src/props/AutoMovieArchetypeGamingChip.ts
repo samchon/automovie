@@ -1,19 +1,24 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createGamingChip as createGamingChipImplementation } from "./internal/createGamingChip";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TabletopStack } from "./internal/TabletopStack";
+import { createGamingChip as createGamingChipImplementation } from "./internal/createGamingChip";
 
 /** Constructs a flat plastic gaming chip with centered stacking sockets. */
 export namespace AutoMovieArchetypeGamingChip {
   /**
    * Build one plastic chip lying flat in the XZ plane.
    *
-   * The disc is 0.039 metres across and 0.0033 metres thick. Its
-   * diameter sets the upper precision pinch aperture.
+   * The disc is 0.039 metres across and 0.0033 metres thick. Its diameter sets
+   * the upper precision pinch aperture.
    *
    * @param params Optional scene ID, defaulting to `gamingChip`.
    * @returns The disc with centered `base` and `top` sockets and an upper grip.
    */
-  export function create(params?: AutoMovieArchetypeGamingChip.IParams): AutoMovieArchetype<AutoMovieArchetypeGamingChip.Affordance, AutoMovieArchetypeGamingChip.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeGamingChip.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeGamingChip.Affordance,
+    AutoMovieArchetypeGamingChip.Dimension
+  > {
     return createGamingChipImplementation(params);
   }
 
@@ -39,4 +44,5 @@ export namespace AutoMovieArchetypeGamingChip {
 
     /** Recorded whole-chip mass, 0.01 kilograms. */
     mass: number;
-  }}
+  }
+}

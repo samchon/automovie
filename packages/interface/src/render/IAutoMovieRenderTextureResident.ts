@@ -12,15 +12,7 @@ export interface IAutoMovieRenderTextureResident {
    * resolver. An empty list states no casters; omission leaves that scope's
    * shadow storage unreported and cannot certify a reused context.
    */
-  shadowCasters?: readonly {
-    /**
-     * Light id within this live scope, matching the target's shadow
-     * association.
-     */
-    light: string;
-    /** Shared policy's filtering draw count: two for VSM, zero for PCF. */
-    filterDraws: number;
-  }[];
+  shadowCasters?: readonly IAutoMovieRenderTextureResident.IShadowCasterDemand[];
 
   /**
    * Whether this live scope declares rectangular lights. Missing lighting facts
@@ -48,4 +40,16 @@ export interface IAutoMovieRenderTextureResident {
 
   /** Whether drawn default materials also use the shared PBR lookup. */
   defaultPbr?: boolean;
+}
+
+export namespace IAutoMovieRenderTextureResident {
+  export interface IShadowCasterDemand {
+    /**
+     * Light id within this live scope, matching the target's shadow
+     * association.
+     */
+    light: string;
+    /** Shared policy's filtering draw count: two for VSM, zero for PCF. */
+    filterDraws: number;
+  }
 }

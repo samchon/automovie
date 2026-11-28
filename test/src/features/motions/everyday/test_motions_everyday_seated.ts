@@ -3,20 +3,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  riseSeatOff
-} from "../../../../../packages/motions/src/everyday/internal/riseSeatOff";
-import {
-  seated
-} from "../../../../../packages/motions/src/everyday/internal/seated";
-import {
-  seatedCourse
-} from "../../../../../packages/motions/src/everyday/internal/seatedCourse";
-import {
-  seatedFlatHand
-} from "../../../../../packages/motions/src/everyday/internal/seatedFlatHand";
 import { TestValidator } from "@nestia/e2e";
 
+import { riseSeatOff } from "../../../../../packages/motions/src/everyday/internal/riseSeatOff";
+import { seated } from "../../../../../packages/motions/src/everyday/internal/seated";
+import { seatedCourse } from "../../../../../packages/motions/src/everyday/internal/seatedCourse";
+import { seatedFlatHand } from "../../../../../packages/motions/src/everyday/internal/seatedFlatHand";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -147,11 +139,11 @@ namespace part_seated_popliteal {
       "the popliteal height",
       nclose(seated.popliteal(body), 0.43, ROUNDING),
     );
-    const seat: (y: number) => Parameters<typeof seated.ratio>[1] = (
-      y: number,
-    ): Parameters<typeof seated.ratio>[1] => ({
-      at: { x: 0, y, z: 0 },
-    });
+    function seat(y: number): Parameters<typeof seated.ratio>[1] {
+      return {
+        at: { x: 0, y, z: 0 },
+      };
+    }
     TestValidator.predicate(
       "the seat's ratio",
       nclose(seated.ratio(body, seat(0.43)), 1, ROUNDING) &&

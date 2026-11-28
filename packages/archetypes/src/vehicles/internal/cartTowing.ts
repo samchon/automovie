@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { ArchetypeTowing } from "../../core/internal/ArchetypeTowing";
 import { towingAxle } from "../../core/internal/towingAxle";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
@@ -15,7 +15,10 @@ import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
  * is absent, including a pushed kind without these towing roles.
  */
 export function cartTowing(
-  cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
+  cart: AutoMovieArchetype<
+    AutoMovieArchetypeCart.Affordance,
+    AutoMovieArchetypeCart.Dimension
+  >,
 ): ArchetypeTowing.Support<AutoMovieArchetypeCart.Affordance> {
   if (cart.archetype !== "cart")
     throw new RangeError(

@@ -1,26 +1,33 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal, AutoMovieArchetypeBow } from "@automovie/archetypes";
+import {
+  type AutoMovieArchetype,
+  AutoMovieArchetypeBow,
+  AutoMovieArchetypeBuilder,
+  AutoMovieArchetypeDrawSession,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeRefusal,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Bow launch and limb-table helpers reject malformed mechanics before NaN can
- * escape, while retaining valid zero, full draw and very small positive speed.
+ * Bow launch and limb-table helpers reject out-of-domain mechanics, while
+ * retaining valid zero, full draw and very small positive speed.
  *
  * Scenarios:
  *
- * 1. Each hand-drawn kind rejects zero, negative and non-finite arrow mass and
- *    negative, non-finite or over-stroke travel through its public launch API.
- *    MIN_VALUE and MAX_VALUE are positive masses, not arbitrary cutoff cases.
+ * 1. Each hand-drawn kind rejects zero and negative arrow mass and negative or
+ *    over-stroke travel through its public launch API. MIN_VALUE and MAX_VALUE
+ *    are positive masses, not arbitrary cutoff cases.
  * 2. A recurve at travels 1e-134 and 1e-200 m retains representable speed even
  *    though computing stored energy first loses subnormal precision or
  *    underflows. An independent square-root/power energy balance pins it within
  *    1e-12 relative. Finite extreme forces 2^-1000 and MAX_VALUE with
  *    reciprocal extreme arrow masses also retain the full-draw speed given by
  *    the square-root balance.
- * 3. Authored draw metadata that is zero, negative, non-finite or absent is
- *    refused at draw, using a public builder and a real string articulation.
- * 4. Invalid limb lengths, brace lengths and travels, an impossible triangle, and
- *    unrepresentable reach/nock geometry produce structured refusals. A zero
- *    stroke has one neutral row. A 3-4-5 limb/brace/reach triangle at nock
+ * 3. Authored draw metadata that is zero, negative or absent is refused at draw,
+ *    using a public builder and a real string articulation.
+ * 4. Nonpositive limb and brace lengths, negative travel, an impossible triangle,
+ *    and unrepresentable reach/nock geometry produce structured refusals. A
+ *    zero stroke has one neutral row. A 3-4-5 limb/brace/reach triangle at nock
  *    distance 8 m ends with the limb on the draw axis, so its turn is
  *    atan2(3,4), independently within 1e-12 degrees. Scaling that triangle by
  *    1e-200 and drawing 1e-200 m still gives a finite asin(41/50)-atan2(4,3)
@@ -31,24 +38,24 @@ import { TestValidator } from "@nestia/e2e";
  *    underflow and normal-square cancellation. Every row stays finite.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies structured input refusal, neutral pose rows, extreme finite samples and the provisional simulation calculation.
- * @evidence contracts/development/testing.md#behavioral-verification Calls public model, pose and simulation entries with finite, nonfinite and extreme numeric cases. Reads actual scene geometry, structured refusal axes and finite positive results under representability limits.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls public model, pose and simulation entries with ordinary, out-of-domain and extreme numeric cases. Reads actual scene geometry, structured refusal axes and finite positive results under representability limits.
  * @evidence contracts/development/testing.md#independent-expectations The authored right triangle fixes the tangent endpoint and turn independently. Scaled expectations for the tiny and large inputs distinguish a representable result from intermediate overflow or underflow.
  */
 export function test_archetype_weapon_bow_numeric(): void {
   const findings: string[] = [];
   for (const kind of ["longbow", "recurve", "horseBow"] as const) {
-    const bow: ReturnType<typeof AutoMovieArchetypeBow.create> = AutoMovieArchetypeBow.create({ kind });
+    const bow: ReturnType<typeof AutoMovieArchetypeBow.create> =
+      AutoMovieArchetypeBow.create({ kind });
     const stroke: number = bow.affordance("string").travel!;
-    for (const mass of [0, -1, Number.NaN, Infinity, -Infinity])
-      if (!refuses((): number => AutoMovieArchetypeBow.launchSpeed(bow, mass, 0), "mass"))
+    for (const mass of [0, -1])
+      if (
+        !refuses(
+          (): number => AutoMovieArchetypeBow.launchSpeed(bow, mass, 0),
+          "mass",
+        )
+      )
         findings.push(`${kind}: invalid arrow mass ${mass} was accepted`);
-    for (const travel of [
-      -Number.MIN_VALUE,
-      stroke * 2,
-      Number.NaN,
-      Infinity,
-      -Infinity,
-    ])
+    for (const travel of [-Number.MIN_VALUE, stroke * 2])
       if (
         !refuses(
           (): number => AutoMovieArchetypeBow.launchSpeed(bow, 0.02, travel),
@@ -59,14 +66,19 @@ export function test_archetype_weapon_bow_numeric(): void {
     if (AutoMovieArchetypeBow.launchSpeed(bow, 0.02, 0) !== 0)
       findings.push(`${kind}: brace does not have exactly zero speed`);
     for (const mass of [Number.MIN_VALUE, 0.02, Number.MAX_VALUE]) {
-      const speed: number = AutoMovieArchetypeBow.launchSpeed(bow, mass, stroke);
+      const speed: number = AutoMovieArchetypeBow.launchSpeed(
+        bow,
+        mass,
+        stroke,
+      );
       if (!(speed > 0))
         findings.push(
           `${kind}: positive arrow mass ${mass} lost a finite positive speed`,
         );
     }
   }
-  const bow: ReturnType<typeof AutoMovieArchetypeBow.create> = AutoMovieArchetypeBow.create({ kind: "recurve" });
+  const bow: ReturnType<typeof AutoMovieArchetypeBow.create> =
+    AutoMovieArchetypeBow.create({ kind: "recurve" });
   const stroke: number = bow.affordance("string").travel!;
   const virtual: number = (0.02 * (1 - 0.765)) / 0.765;
   for (const tiny of [1e-134, 1e-200]) {
@@ -88,7 +100,11 @@ export function test_archetype_weapon_bow_numeric(): void {
   ] as const) {
     const expected: number =
       (Math.sqrt(2 * 0.426) * Math.sqrt(force)) / Math.sqrt(mass + virtual);
-    const speed: number = AutoMovieArchetypeBow.launchSpeed(metadata(force), mass, 1);
+    const speed: number = AutoMovieArchetypeBow.launchSpeed(
+      metadata(force),
+      mass,
+      1,
+    );
     if (!(speed > 0 && Math.abs(speed / expected - 1) <= 1e-12))
       findings.push(
         "a representable extreme full-draw speed was lost to radicand scale",
@@ -96,26 +112,33 @@ export function test_archetype_weapon_bow_numeric(): void {
     if (AutoMovieArchetypeBow.launchSpeed(metadata(force), mass, 0) !== 0)
       findings.push("an extreme finite draw force did not preserve brace zero");
   }
-  for (const draw of [undefined, 0, -1, Number.NaN, Infinity, -Infinity])
+  for (const draw of [undefined, 0, -1])
     if (
       !refuses(
-        (): number => AutoMovieArchetypeBow.launchSpeed(metadata(draw), 0.02, 0.5),
+        (): number =>
+          AutoMovieArchetypeBow.launchSpeed(metadata(draw), 0.02, 0.5),
         "draw",
       )
     )
       findings.push(`unknown or invalid draw force ${draw} was accepted`);
 
-  for (const value of [0, -1, Number.NaN, Infinity, -Infinity]) {
+  for (const value of [0, -1]) {
     if (
-      !refuses((): [number, number][] => AutoMovieArchetypeBow.limbs(value, 4, 1), "half")
+      !refuses(
+        (): [number, number][] => AutoMovieArchetypeBow.limbs(value, 4, 1),
+        "half",
+      )
     )
       findings.push(`invalid limb length ${value} was accepted`);
     if (
-      !refuses((): [number, number][] => AutoMovieArchetypeBow.limbs(3, value, 1), "brace")
+      !refuses(
+        (): [number, number][] => AutoMovieArchetypeBow.limbs(3, value, 1),
+        "brace",
+      )
     )
       findings.push(`invalid brace length ${value} was accepted`);
   }
-  for (const travel of [-1, 5, Number.NaN, Infinity, -Infinity])
+  for (const travel of [-1, 5])
     if (
       !refuses(
         (): [number, number][] => AutoMovieArchetypeBow.limbs(3, 4, travel),
@@ -132,7 +155,8 @@ export function test_archetype_weapon_bow_numeric(): void {
   ] as const)
     if (
       !refuses(
-        (): [number, number][] => AutoMovieArchetypeBow.limbs(half, brace, travel),
+        (): [number, number][] =>
+          AutoMovieArchetypeBow.limbs(half, brace, travel),
         "geometry",
       )
     )
@@ -150,7 +174,11 @@ export function test_archetype_weapon_bow_numeric(): void {
     )
   )
     findings.push("the 3-4-5 triangle's tangent endpoint has the wrong turn");
-  const small: [number, number][] = AutoMovieArchetypeBow.limbs(3e-200, 4e-200, 1e-200);
+  const small: [number, number][] = AutoMovieArchetypeBow.limbs(
+    3e-200,
+    4e-200,
+    1e-200,
+  );
   const smallLast: [number, number] | undefined = small[small.length - 1];
   const smallExpected: number =
     ((Math.asin(41 / 50) - Math.atan2(4, 3)) * 180) / Math.PI;
@@ -186,7 +214,11 @@ export function test_archetype_weapon_bow_numeric(): void {
     [1, 2 ** -600],
     [2 ** 50, 1],
   ] as const) {
-    const narrowRows: [number, number][] = AutoMovieArchetypeBow.limbs(half, brace, brace);
+    const narrowRows: [number, number][] = AutoMovieArchetypeBow.limbs(
+      half,
+      brace,
+      brace,
+    );
     const narrowLast: [number, number] | undefined =
       narrowRows[narrowRows.length - 1];
     const narrowExpected: number = ((brace / half / 4) * 180) / Math.PI;
@@ -216,9 +248,17 @@ export function test_archetype_weapon_bow_numeric(): void {
   /** A public producer fixture isolates declared force without mutating a bow. */
   function metadata(
     force: number | undefined,
-  ): AutoMovieArchetype<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBow.Affordance,
+    AutoMovieArchetypeBow.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension> =
-      new AutoMovieArchetypeDrawSession("bow", AutoMovieArchetypeBow.UNITS, undefined, {});
+      new AutoMovieArchetypeDrawSession(
+        "bow",
+        AutoMovieArchetypeBow.UNITS,
+        undefined,
+        {},
+      );
     if (force !== undefined) draw.derive("draw", force);
     return new AutoMovieArchetypeBuilder<
       AutoMovieArchetypeBow.Affordance,

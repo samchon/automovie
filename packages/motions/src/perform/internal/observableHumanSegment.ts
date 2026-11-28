@@ -19,10 +19,8 @@ export function observableHumanSegment(
   return (
     person.holds.length === 0 &&
     person.stops.size === 0 &&
-    !(
-      transition !== undefined &&
-      transition.kind !== "redirect" &&
-      seconds - transition.cut < transition.blend
-    )
+    (transition === undefined ||
+      transition.kind === "redirect" ||
+      seconds - transition.cut >= transition.blend)
   );
 }

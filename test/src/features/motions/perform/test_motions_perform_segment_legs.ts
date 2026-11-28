@@ -8,16 +8,15 @@ import type {
   IAutoMoviePose,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import {
-  HumanSegmentLegs
-} from "../../../../../packages/motions/src/perform/internal/HumanSegmentLegs";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSegmentLegs } from "../../../../../packages/motions/src/perform/internal/HumanSegmentLegs";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /** A curve with no seed. */
-const NONE = (): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =>
-  new Map();
+function NONE(): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
+  return new Map();
+}
 
 /**
  * `HumanSegmentLegs` keeps one leg fit over an action's legs-still window: the
@@ -108,12 +107,12 @@ export function test_motions_perform_segment_legs(): void {
     },
   };
   const asked: IAutoMovieMotionHumanPosture[] = [];
-  const resolve = (
+  function resolve(
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
+  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
     asked.push(posture);
     return { pose, seeds: {}, values: {} };
-  };
+  }
   const inside: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     HumanSegmentLegs.resolved(person, prepared, 2, under, true, resolve);
   HumanSegmentLegs.resolved(person, prepared, 1.2, under, true, resolve);

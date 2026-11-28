@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCrib } from "../AutoMovieArchetypeCrib";
-import type { AutoMovieArchetype } from "../../core/index";
 import { BedConstruction } from "./BedConstruction";
-
 
 /*
  * A crib with a surrounding slat frame and grasp bars on both sides.
@@ -15,6 +14,9 @@ import { BedConstruction } from "./BedConstruction";
 export function createCrib(
   params: AutoMovieArchetypeCrib.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCrib.Affordance, AutoMovieArchetypeCrib.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeCrib.Affordance,
+  AutoMovieArchetypeCrib.Dimension
+> {
   return BedConstruction.crib(params, seed);
 }

@@ -1,8 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * Where a quadruped changes gait with its speed: each gait is changed into from
@@ -135,7 +135,7 @@ export namespace QuadrupedChange {
       const inclusive: boolean =
         AutoMovieArchetypeQuadrupedGait.of(species, higher).change!.kind ===
         "speed";
-      if (!(inclusive ? speed >= boundary : speed > boundary)) break;
+      if (inclusive ? speed < boundary : speed <= boundary) break;
       k++;
     }
     while (

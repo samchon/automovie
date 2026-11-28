@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCaptureCell,
+  IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanRequest,
-  IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureSubject,
   IAutoMovieCaptureVideoSource,
   IAutoMovieRunVideoCaptureProps,
@@ -53,7 +53,9 @@ export async function runVideoCapture(
   // 1. What a file cannot give is refused before the folder is touched.
   const { request } = props;
   if (request.cue !== undefined)
-    throw new Error("A video file has no played source cues. Capture its frames by number or time.");
+    throw new Error(
+      "A video file has no played source cues. Capture its frames by number or time.",
+    );
   if (
     request.views.join(";") !== "film" ||
     request.passes.length !== 1 ||
@@ -73,9 +75,7 @@ export async function runVideoCapture(
     ...request,
     views: [FILE_VIEW],
   };
-  const plan: (cuts: readonly number[]) => IAutoMovieCapturePlan = (
-    cuts: readonly number[],
-  ): IAutoMovieCapturePlan => {
+  function plan(cuts: readonly number[]): IAutoMovieCapturePlan {
     const planned: IAutoMovieCapturePlan = planCapture({
       request: fileRequest,
       subject,
@@ -89,29 +89,31 @@ export async function runVideoCapture(
         `Second ${between.time.seconds} falls between the frames of ${props.file}`,
       );
     return planned;
-  };
+  }
   plan([]);
 
   // 2. Detect the cuts.
-  const folder: AutoMovieRenderCaptureFolder = await AutoMovieRenderCaptureFolder.open({
-    storage: props.storage,
-    root: props.root,
-    round: request.round,
-    compare: request.compare,
-  });
+  const folder: AutoMovieRenderCaptureFolder =
+    await AutoMovieRenderCaptureFolder.open({
+      storage: props.storage,
+      root: props.root,
+      round: request.round,
+      compare: request.compare,
+    });
   await folder.claim([REPORT]);
   await props.run(
     planVideoSceneCuts({
       file: props.file,
       report: `${folder.directory}/${REPORT}`,
       threshold: request.threshold,
-      ...(props.streamIndex === undefined ? {} : { streamIndex: props.streamIndex }),
+      ...(props.streamIndex === undefined
+        ? {}
+        : { streamIndex: props.streamIndex }),
     }),
   );
-  const cuts: { seconds: number; score: number }[] =
-    readVideoSceneCuts(
-      new TextDecoder().decode(await folder.read(REPORT)),
-    );
+  const cuts: IRunVideoCaptureCut[] = readVideoSceneCuts(
+    new TextDecoder().decode(await folder.read(REPORT)),
+  );
   await folder.remove(REPORT);
 
   // 3. Plan with the cuts, keeping only those within the file's stated duration.
@@ -136,7 +138,9 @@ export async function runVideoCapture(
     file: props.file,
     frames: selectedFrames,
     directory: folder.directory,
-    ...(props.streamIndex === undefined ? {} : { streamIndex: props.streamIndex }),
+    ...(props.streamIndex === undefined
+      ? {}
+      : { streamIndex: props.streamIndex }),
     presentation: props.extract !== undefined,
   });
   let presentation: IAutoMovieCaptureVideoSource.Presentation | undefined;
@@ -190,3 +194,8 @@ const REPORT: string = "scenecut.txt";
  * The renderer a file's still is recorded as coming from: FFmpeg decoded it.
  */
 const BACKEND: string = "ffmpeg";
+
+interface IRunVideoCaptureCut {
+  seconds: number;
+  score: number;
+}

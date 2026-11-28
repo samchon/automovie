@@ -8,9 +8,11 @@ import type { IAutoMovieRecoverySourceCrease } from "./IAutoMovieRecoverySourceC
 /** Register feature-prepared charts and their original shared outcome records. */
 
 export namespace IAutoMovieRecoveryAtlasObservationFeatures {
-  /** Register feature-prepared charts and their original shared outcome records. */
-
-  export type Operation = (context: {
+  /**
+   * Input `context` of the operation: Register feature-prepared charts and
+   * their original shared outcome records.
+   */
+  export interface IContext {
     /**
      * Borrowed complete admitted observation request shared by this phase; the
      * phase does not change its source selection.
@@ -106,5 +108,5 @@ export namespace IAutoMovieRecoveryAtlasObservationFeatures {
      * it supplies no replacement geometry.
      */
     incrementUnsupported: () => void;
-  }) => void;
+  }
 }

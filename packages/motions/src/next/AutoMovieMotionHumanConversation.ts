@@ -9,7 +9,7 @@ import { conversationShare as conversationShareLaw } from "../everyday/internal/
  * Laws and helpers, each the shipped function under the family name:
  *
  * - `gaze`: A participant's gaze requests through a conversation with one
- *   partner: the glance model of {@link HumanConversation} (Acarturk et al.
+ *   partner: the glance model of {@link Model} (Acarturk et al.
  * - `groupGaze`: Plan a participant's gaze from authored turns in a group
  *   conversation.
  * - `share`: The share of a film span in which the requests target a person's
@@ -17,8 +17,8 @@ import { conversationShare as conversationShareLaw } from "../everyday/internal/
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanConversation`: Where a person in a conversation looks: at the partner's
- *   face for seeded glances, away between them, more while listening than while
+ * - `Model`: Where a person in a conversation looks: at the partner's face for
+ *   seeded glances, away between them, more while listening than while
  *   speaking.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
@@ -28,14 +28,15 @@ import { conversationShare as conversationShareLaw } from "../everyday/internal/
 export namespace AutoMovieMotionHumanConversation {
   /**
    * A participant's gaze requests through a conversation with one partner: the
-   * glance model of {@link HumanConversation} (Acarturk et al. 2021, Table 3 and
-   * Table 5) applied to the same partner on every turn.
+   * glance model of {@link Model} (Acarturk et al. 2021, Table 3 and Table 5)
+   * applied to the same partner on every turn.
    *
    * @param params The participant, the partner's subject id, the turns in time
    *   order, the participant's stream and the eye height in metres.
    * @returns Gaze layer requests in time order.
-   * @throws {AutoMovieMotionHumanRefusal} For a turn that does not start at a finite film
-   *   second, at least 0, or does not end at a finite second after its start.
+   * @throws {AutoMovieMotionHumanRefusal} For a turn that does not start at a
+   *   finite film second, at least 0, or does not end at a finite second after
+   *   its start.
    */
   export const gaze: typeof conversationGazeLaw = conversationGazeLaw;
 
@@ -99,5 +100,5 @@ export namespace AutoMovieMotionHumanConversation {
    * The result is a gaze layer's requests, so the conversation's gaze never
    * cuts the bodies' actions.
    */
-  export import HumanConversation = HumanConversationSource;
+  export import Model = HumanConversationSource;
 }

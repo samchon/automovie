@@ -16,6 +16,8 @@
  * Parameter solve: Solve one action.
  * Parameter needed: An action's preparation demand at a film second. When
  * absent, all entered actions are eligible during nested reads.
+ * Parameter revisit: Called with the person read when a read takes a back
+ * edge: an action of theirs that the read needs is still being solved.
  */
 export function prepareHumanPerformanceOrder<
   Person extends prepareHumanPerformanceOrder.IPerson,
@@ -25,6 +27,7 @@ export function prepareHumanPerformanceOrder<
   actions: (person: Person) => readonly Action[],
   solve: (person: Person, action: Action) => void,
   needed?: (action: Action, seconds: number) => boolean,
+  revisit?: (person: Person) => void,
 ): void {
   const all: readonly Person[] = [...people];
   const lists: Map<Person, readonly Action[]> = new Map(
@@ -37,14 +40,27 @@ export function prepareHumanPerformanceOrder<
   // Visited actions: entered when their solve starts, so a read returning to
   // one being solved does not solve it again.
   const visited: Set<Action> = new Set();
+  // The actions whose solve is on the stack, by person. Solves nest, so each
+  // list pops in the order it pushed.
+  const solving: Map<Person, Action[]> = new Map();
   const indexes: Map<Person, IPending> = new Map();
-  const visit = (person: Person, index: number): void => {
+  function visit(person: Person, index: number): void {
     const action: Action = lists.get(person)![index]!;
     indexes.get(person)?.discard(index);
     if (visited.has(action)) return;
     visited.add(action);
-    solve(person, action);
-  };
+    let stack: Action[] | undefined = solving.get(person);
+    if (stack === undefined) {
+      stack = [];
+      solving.set(person, stack);
+    }
+    stack.push(action);
+    try {
+      solve(person, action);
+    } finally {
+      stack.pop();
+    }
+  }
   for (const person of all)
     person.ready = (seconds: number): void => {
       let pending: IPending | undefined = indexes.get(person);
@@ -53,6 +69,16 @@ export function prepareHumanPerformanceOrder<
         indexes.set(person, pending);
       }
       const limit: number = seconds + 1e-9;
+      if (
+        revisit !== undefined &&
+        solving
+          .get(person)
+          ?.some(
+            (action: Action): boolean =>
+              action.entryTime <= limit && needed?.(action, seconds) !== false,
+          ) === true
+      )
+        revisit(person);
       const candidates: readonly Action[] = lists.get(person)!;
       let from: number = 0;
       let index: number | undefined;
@@ -111,24 +137,27 @@ interface IPending {
  * placement order, even if overlays enter out of order. Solves remove a leaf
  * before visiting dependencies, so nested reads share the same pending work.
  * The index borrows the action list once and stores only entry seconds.
+ * Padding and solved leaves hold an infinite entry, which a read at a film
+ * second never reaches. A solved leaf an unbounded read still reaches is
+ * visited again as a no-op.
  */
 function indexPending<Action extends prepareHumanPerformanceOrder.IAction>(
   actions: readonly Action[],
   visited: ReadonlySet<Action>,
 ): IPending {
   const width: number = 2 ** Math.ceil(Math.log2(Math.max(1, actions.length)));
-  const tree: Float64Array = new Float64Array(2 * width).fill(NaN);
+  const tree: Float64Array = new Float64Array(2 * width).fill(Infinity);
   for (let index: number = 0; index < actions.length; ++index)
     if (!visited.has(actions[index]!))
       tree[width + index] = actions[index]!.entryTime;
   for (let node: number = width - 1; node > 0; --node)
-    tree[node] = firstEntry(tree[2 * node]!, tree[2 * node + 1]!);
+    tree[node] = Math.min(tree[2 * node]!, tree[2 * node + 1]!);
   return {
     first(limit: number, from: number): number | undefined {
-      if (!(tree[1]! <= limit) || from >= width) return undefined;
+      if (tree[1]! > limit || from >= width) return undefined;
       let node: number = width + from;
       // Skip ineligible subtrees in the suffix beginning at `from`.
-      while (!(tree[node]! <= limit)) {
+      while (tree[node]! > limit) {
         while (node % 2 === 1) node = Math.floor(node / 2);
         if (node < 2) return undefined;
         ++node;
@@ -137,28 +166,18 @@ function indexPending<Action extends prepareHumanPerformanceOrder.IAction>(
         const left: number = 2 * node;
         node = tree[left]! <= limit ? left : left + 1;
       }
-      return node - width;
+      // Padding lies after every placed action.
+      return node - width < actions.length ? node - width : undefined;
     },
     discard(index: number): void {
       let node: number = width + index;
-      if (Number.isNaN(tree[node]!)) return;
-      tree[node] = NaN;
+      tree[node] = Infinity;
       while (node > 1) {
         node = Math.floor(node / 2);
-        const seconds: number = firstEntry(
-          tree[2 * node]!,
-          tree[2 * node + 1]!,
-        );
-        if (Object.is(tree[node], seconds)) return;
+        const seconds: number = Math.min(tree[2 * node]!, tree[2 * node + 1]!);
+        if (tree[node] === seconds) return;
         tree[node] = seconds;
       }
     },
   };
-}
-
-/* An empty subtree uses NaN so a real infinite second stays eligible. */
-function firstEntry(left: number, right: number): number {
-  if (Number.isNaN(left)) return right;
-  if (Number.isNaN(right)) return left;
-  return Math.min(left, right);
 }

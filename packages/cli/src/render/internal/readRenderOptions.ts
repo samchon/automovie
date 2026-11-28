@@ -1,6 +1,8 @@
-import { AUTOMOVIE_RENDER_OPTIONS } from "./AUTOMOVIE_RENDER_OPTIONS";
-import type { AutoMovieCliRenderTypes } from "../AutoMovieCliRenderTypes";
+import { readPageBackend } from "../../page/internal/readPageBackend";
 import { readPageTimeout } from "../../page/internal/readPageTimeout";
+import { splitPageHostOptions } from "../../page/internal/splitPageHostOptions";
+import type { AutoMovieCliRenderTypes } from "../AutoMovieCliRenderTypes";
+import { AUTOMOVIE_RENDER_OPTIONS } from "./AUTOMOVIE_RENDER_OPTIONS";
 
 /*
  * Split the options of `automovie render` into the command's own,
@@ -28,35 +30,37 @@ import { readPageTimeout } from "../../page/internal/readPageTimeout";
 export function readRenderOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieCliRenderTypes.Options {
-  const request: Map<string, string> = new Map(values);
-  const taken: Map<string, string> = new Map();
-  for (const key of AUTOMOVIE_RENDER_OPTIONS) {
-    const value: string | undefined = request.get(key);
-    request.delete(key);
-    if (value === undefined) continue;
-    if (value.trim() === "")
-      throw new Error(`Render option --${key} needs a value`);
-    taken.set(key, value);
-  }
+  const { taken, request }: ReturnType<typeof splitPageHostOptions> =
+    splitPageHostOptions(values, AUTOMOVIE_RENDER_OPTIONS, "Render");
   const module: string | undefined = taken.get("module");
   if (module === undefined)
     throw new Error(
       "Render needs --module <subject module>, the module whose subjects the draw page offers",
     );
-  const backend: string = taken.get("backend") ?? "software";
-  if (backend !== "software" && backend !== "gpu")
-    throw new Error(`Render --backend "${backend}" is not software or gpu`);
+  const backend: ReturnType<typeof readPageBackend> = readPageBackend(
+    taken.get("backend"),
+    "Render",
+  );
   const background: string = taken.get("background") ?? "scene";
   if (background !== "scene" && background !== "transparent")
     throw new Error(
       `Render --background "${background}" is not scene or transparent`,
     );
   const checkpointDir: string | undefined = taken.get("checkpoint-dir");
-  const checkpointIdentity: string | undefined = taken.get("checkpoint-identity");
-  if ((checkpointDir === undefined) !== (checkpointIdentity === undefined))
-    throw new Error("Render needs --checkpoint-dir and --checkpoint-identity together");
-  if (checkpointIdentity !== undefined && !/^[a-f0-9]{64}$/u.test(checkpointIdentity))
-    throw new Error("Render --checkpoint-identity needs 64 lowercase SHA-256 digits");
+  const checkpointIdentity: string | undefined = taken.get(
+    "checkpoint-identity",
+  );
+  let checkpoint: AutoMovieCliRenderTypes.ICheckpointRequest | null = null;
+  if (checkpointDir !== undefined && checkpointIdentity !== undefined) {
+    if (!/^[a-f0-9]{64}$/u.test(checkpointIdentity))
+      throw new Error(
+        "Render --checkpoint-identity needs 64 lowercase SHA-256 digits",
+      );
+    checkpoint = { directory: checkpointDir, identity: checkpointIdentity };
+  } else if (checkpointDir !== undefined || checkpointIdentity !== undefined)
+    throw new Error(
+      "Render needs --checkpoint-dir and --checkpoint-identity together",
+    );
   return {
     module,
     props: taken.get("props") ?? null,
@@ -65,8 +69,6 @@ export function readRenderOptions(
     timeout: readPageTimeout(taken.get("timeout-ms")),
     request,
     background,
-    checkpoint: checkpointDir === undefined
-      ? null
-      : { directory: checkpointDir, identity: checkpointIdentity! },
+    checkpoint,
   };
 }

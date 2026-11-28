@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
 
@@ -14,52 +17,55 @@ export namespace AutoMovieEngineViewParameter {
    */
   export function prepare(
     parameter: IAutoMovieConstructionOutlineParameter | undefined,
-  ): IAutoMovieConstructionOutlineParameter | undefined | string {
-    if (parameter === undefined) return undefined;
+  ): IAutoMovieResult<IAutoMovieConstructionOutlineParameter | undefined> {
+    if (parameter === undefined) return { success: true, value: undefined };
     if (parameter.type === "root")
-      return Number.isFinite(parameter.pole) &&
-        (parameter.end === "bottom" || parameter.end === "top")
-        ? { ...parameter }
-        : "root parameter needs a finite endpoint and its bottom/top side";
+      return { success: true, value: { ...parameter } };
+    // Finite endpoints can still overflow their span.
     return parameter.top > parameter.bottom &&
-      Number.isFinite(parameter.top - parameter.bottom)
-      ? { ...parameter }
-      : "angle parameter needs finite increasing endpoints and a finite span";
+      parameter.top - parameter.bottom < Infinity
+      ? { success: true, value: { ...parameter } }
+      : {
+          success: false,
+          reason:
+            "angle parameter needs increasing endpoints and a representable span",
+        };
   }
 
   /**
    * Map a station; a station outside the domain by at most
    * {@link AutoMovieEngineConstructionRelativeTolerance} of its span (of the
-   * root coordinate magnitude for a root map) reads as its endpoint, and
-   * nonfinite or farther requests return NaN.
+   * root coordinate magnitude for a root map) reads as its endpoint.
+   *
+   * @throws Error for a farther station; {@link contains} is the domain test.
    */
   export function at(
     parameter: IAutoMovieConstructionOutlineParameter | undefined,
     station: number,
   ): number {
-    if (!Number.isFinite(station)) return NaN;
     if (parameter === undefined) return station;
     const extent: number =
       parameter.type === "root"
         ? Math.max(Math.abs(parameter.pole), Math.abs(station))
         : parameter.top - parameter.bottom;
-    const within = (gap: number): number =>
-      gap < 0 && gap >= -AutoMovieEngineConstructionRelativeTolerance * extent
+    function within(gap: number): number {
+      return gap < 0 &&
+        gap >= -AutoMovieEngineConstructionRelativeTolerance * extent
         ? 0
         : gap;
+    }
     if (parameter.type === "root") {
       const d: number = within(
         parameter.end === "bottom"
           ? station - parameter.pole
           : parameter.pole - station,
       );
-      return d >= 0
-        ? (parameter.end === "bottom" ? 1 : -1) * Math.sqrt(d)
-        : NaN;
+      if (d < 0) throw outside(parameter, station);
+      return (parameter.end === "bottom" ? 1 : -1) * Math.sqrt(d);
     }
     const a: number = within(station - parameter.bottom);
     const b: number = within(parameter.top - station);
-    if (a < 0 || b < 0) return NaN;
+    if (a < 0 || b < 0) throw outside(parameter, station);
     const span: number = parameter.top - parameter.bottom;
     return a <= b
       ? 2 * Math.asin(Math.sqrt(a / span))
@@ -75,7 +81,6 @@ export namespace AutoMovieEngineViewParameter {
     parameter: IAutoMovieConstructionOutlineParameter | undefined,
     station: number,
   ): boolean {
-    if (!Number.isFinite(station)) return false;
     if (parameter === undefined) return true;
     const extent: number =
       parameter.type === "root"
@@ -184,12 +189,12 @@ export namespace AutoMovieEngineViewParameter {
         parameter.end === "bottom"
           ? station - parameter.pole
           : parameter.pole - station;
-      if (!(distance >= 0)) return null;
+      if (distance < 0) return null;
       return [2 * Math.sqrt(distance), parameter.end === "bottom" ? 2 : -2];
     }
     const a: number = station - parameter.bottom;
     const b: number = parameter.top - station;
-    if (!(a >= 0 && b >= 0)) return null;
+    if (a < 0 || b < 0) return null;
     return [Math.sqrt(a) * Math.sqrt(b), (b - a) / 2];
   }
 
@@ -213,8 +218,7 @@ export namespace AutoMovieEngineViewParameter {
       target?.type === "angle" &&
       source.pole === (source.end === "bottom" ? target.bottom : target.top)
     ) {
-      if (!(station - target.bottom >= 0 && target.top - station >= 0))
-        return null;
+      if (station - target.bottom < 0 || target.top - station < 0) return null;
       const lower: number = Math.sqrt(station - target.bottom);
       const upper: number = Math.sqrt(target.top - station);
       return source.end === "bottom"
@@ -230,7 +234,7 @@ export namespace AutoMovieEngineViewParameter {
         target.end === "bottom"
           ? source.top - station
           : station - source.bottom;
-      if (!(other > 0)) return null;
+      if (other <= 0) return null;
       const root: number = Math.sqrt(other);
       const coordinate: number = at(target, station);
       if (!divides(2, root) || !divides(2 * coordinate, other * root))
@@ -263,10 +267,8 @@ export namespace AutoMovieEngineViewParameter {
       !fits(inverse[0], inverse[0]) ||
       !fits(forward[1], inverse[0] * inverse[0]) ||
       !fits(forward[0], inverse[1]) ||
-      !(
-        Math.abs(forward[1] * inverse[0] * inverse[0]) <=
+      Math.abs(forward[1] * inverse[0] * inverse[0]) >
         Number.MAX_VALUE - Math.abs(forward[0] * inverse[1])
-      )
     )
       return null;
     return [
@@ -290,7 +292,7 @@ function shared(
   reach: number,
   shift: number,
 ): [number, number] | null {
-  if (!(other > 0 && reach >= 0 && common >= 0)) return null;
+  if (other <= 0 || reach < 0 || common < 0) return null;
   const root: number = Math.sqrt(other);
   if (!divides(Math.sqrt(reach), root)) return null;
   if (common === 0) return [Math.sqrt(reach) / root, 0];
@@ -299,6 +301,20 @@ function shared(
   const roots: number = Math.sqrt(common) / root;
   if (!fits(ratio, roots)) return null;
   return [Math.sqrt(reach) / root, ratio * roots];
+}
+
+/*
+ * The refusal of a station outside a source parameter's domain.
+ */
+function outside(
+  parameter: IAutoMovieConstructionOutlineParameter,
+  station: number,
+): Error {
+  return new Error(
+    parameter.type === "root"
+      ? `station ${station} lies past the ${parameter.end} root pole ${parameter.pole}`
+      : `station ${station} lies outside the angle parameter [${parameter.bottom}, ${parameter.top}]`,
+  );
 }
 
 /*

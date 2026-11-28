@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -184,10 +184,13 @@ export namespace HumanPrehension {
     rotation: IAutoMovieMotionHumanPrehension.ITransportRotation,
     seconds: number,
   ): IAutoMovieMotionHumanPrehension.ITransport {
-    if (!(seconds > 0)) throw new Error("A transport lasts a positive time");
+    if (seconds <= 0) throw new Error("A transport lasts a positive time");
     const via: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       to,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(approach), setback),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.normalize(approach),
+        setback,
+      ),
     );
     // A direct reach has no approach stretch: one unit spans the whole time,
     // so its peak speed is the minimum-jerk 1.875 times the mean and not the
@@ -264,11 +267,17 @@ export namespace HumanPrehension {
       number,
     ] =
       s <= peak
-        ? [shapes.entry, shapes.open, AutoMovieEngineMotionSampling.minimumJerkShare(s / peak)]
+        ? [
+            shapes.entry,
+            shapes.open,
+            AutoMovieEngineMotionSampling.minimumJerkShare(s / peak),
+          ]
         : [
             shapes.open,
             shapes.closed,
-            AutoMovieEngineMotionSampling.minimumJerkShare((s - peak) / (1 - peak)),
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (s - peak) / (1 - peak),
+            ),
           ];
     return prepareHumanShapeBlend(a, b)(w);
   }
@@ -295,7 +304,9 @@ export namespace HumanPrehension {
       const opens: boolean = s <= peak;
       const w: number = opens
         ? AutoMovieEngineMotionSampling.minimumJerkShare(s / peak)
-        : AutoMovieEngineMotionSampling.minimumJerkShare((s - peak) / (1 - peak));
+        : AutoMovieEngineMotionSampling.minimumJerkShare(
+            (s - peak) / (1 - peak),
+          );
       const blend: ReturnType<typeof prepareHumanShapeBlend> = opens
         ? opening
         : closing;

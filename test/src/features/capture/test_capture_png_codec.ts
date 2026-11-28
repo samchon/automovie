@@ -21,10 +21,7 @@ function png(
   extra: [string, number[]][] = [],
   split: number = 1,
 ): Uint8Array {
-  const chunk: (type: string, data: Buffer) => Buffer = (
-    type: string,
-    data: Buffer,
-  ): Buffer => {
+  function chunk(type: string, data: Buffer): Buffer {
     const out: Buffer = Buffer.alloc(12 + data.length);
     out.writeUInt32BE(data.length, 0);
     out.write(type, 4, "latin1");
@@ -34,7 +31,7 @@ function png(
       8 + data.length,
     );
     return out;
-  };
+  }
   const ihdr: Buffer = Buffer.alloc(13);
   ihdr.writeUInt32BE(header.width, 0);
   ihdr.writeUInt32BE(header.height, 4);
@@ -82,9 +79,9 @@ function png(
  * @evidence contracts/development/common.md#meaningful-documentation Authored images cover RGB encoding, row filter decoding, split image chunks, palette and grey variants, high-byte extraction, and malformed input refusals.
  */
 export async function test_capture_png_codec(): Promise<void> {
-  const rgba: (image: IAutoMovieRasterImage) => number[] = (
-    image: IAutoMovieRasterImage,
-  ): number[] => Array.from(image.pixels);
+  function rgba(image: IAutoMovieRasterImage): number[] {
+    return Array.from(image.pixels);
+  }
 
   // 1. Round trip.
   const pixels: Uint8ClampedArray = new Uint8ClampedArray(7 * 5 * 4);

@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeHammer } from "../AutoMovieArchetypeHammer";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeHammer } from "../AutoMovieArchetypeHammer";
 import { HandToolDraw } from "./HandToolDraw";
 
 /*
@@ -20,12 +21,20 @@ export function createHammer(
     "id" | "length" | "gripDiameter" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeHammer.Affordance, AutoMovieArchetypeHammer.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeHammer.Affordance,
+  AutoMovieArchetypeHammer.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof HandToolDraw.prepare<AutoMovieArchetypeHammer.Affordance>> =
-    HandToolDraw.prepare<AutoMovieArchetypeHammer.Affordance>("hammer", params, seed);
+  }: ReturnType<
+    typeof HandToolDraw.prepare<AutoMovieArchetypeHammer.Affordance>
+  > = HandToolDraw.prepare<AutoMovieArchetypeHammer.Affordance>(
+    "hammer",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const radius: number = d.gripDiameter! / 2;
 

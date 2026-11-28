@@ -106,10 +106,8 @@ export namespace AutoMovieRenderCollisionSource {
       current.multiplyMatrices(inverse, part.matrixWorld);
       for (let i: number = 0; i < 16; ++i)
         if (
-          !(
-            Math.abs(current.elements[i]! - entry.built[i]!) <=
-            2 ** -20 * Math.max(1, Math.abs(entry.built[i]!))
-          )
+          Math.abs(current.elements[i]! - entry.built[i]!) >
+          2 ** -20 * Math.max(1, Math.abs(entry.built[i]!))
         )
           return undefined;
       found.add(part);
@@ -171,6 +169,17 @@ interface IAssemblyPart {
 /*
  * This module's own tagged record on a drawn object.
  */
-type IRecord =
-  | { kind: "instances"; source: AutoMovieRenderCollisionSource.IInstances }
-  | { kind: "cord"; source: AutoMovieRenderCollisionSource.ICord };
+type IRecord = IRecord.IRecordInstances | IRecord.IRecordCord;
+
+/** Named shapes of `IRecord`. */
+namespace IRecord {
+  export interface IRecordInstances {
+    kind: "instances";
+    source: AutoMovieRenderCollisionSource.IInstances;
+  }
+
+  export interface IRecordCord {
+    kind: "cord";
+    source: AutoMovieRenderCollisionSource.ICord;
+  }
+}

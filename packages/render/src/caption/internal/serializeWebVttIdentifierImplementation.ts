@@ -8,12 +8,10 @@ import { isWebVttIdentifierImplementation } from "./isWebVttIdentifierImplementa
  * refuses (empty, containing CR or LF, or containing `-->`) throws an `Error`
  * instead of being rewritten.
  */
-export const serializeWebVttIdentifierImplementation: (value: string) => string = (
-  value: string,
-): string => {
+export function serializeWebVttIdentifierImplementation(value: string): string {
   if (isWebVttIdentifierImplementation(value) === false)
     throw new Error(
       "WebVTT header and cue identifiers must be non-empty and must not contain a line break or -->.",
     );
   return value;
-};
+}

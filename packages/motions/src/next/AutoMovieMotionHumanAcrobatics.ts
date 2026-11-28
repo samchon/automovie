@@ -3,6 +3,8 @@ import { HumanGymnastics as HumanGymnasticsSource } from "../lexicon/internal/Hu
 import { HumanRoman as HumanRomanLaw } from "../lexicon/internal/HumanRoman";
 import { HumanSkydive as HumanSkydiveLaw } from "../lexicon/internal/HumanSkydive";
 import { HumanTrick as HumanTrickLaw } from "../lexicon/internal/HumanTrick";
+import { HUMAN_ACROBATICS_ROUND_OFF_LEFT } from "../lexicon/presets/HUMAN_ACROBATICS_ROUND_OFF_LEFT";
+import { HUMAN_ACROBATICS_ROUND_OFF_RIGHT } from "../lexicon/presets/HUMAN_ACROBATICS_ROUND_OFF_RIGHT";
 import { GymnasticsFlight as GymnasticsFlightSource } from "../sport/internal/GymnasticsFlight";
 import { GymnasticsMat as GymnasticsMatSource } from "../sport/internal/GymnasticsMat";
 import { GymnasticsTakeoff as GymnasticsTakeoffSource } from "../sport/internal/GymnasticsTakeoff";
@@ -12,8 +14,6 @@ import { gymnastics as gymnasticsLaw } from "../sport/internal/gymnastics";
 import { handspring as handspringLaw } from "../sport/internal/handspring";
 import { roundOff as roundOffLaw } from "../sport/internal/roundOff";
 import { salto as saltoLaw } from "../sport/internal/salto";
-import { HUMAN_ACROBATICS_ROUND_OFF_LEFT } from "./presets/HUMAN_ACROBATICS_ROUND_OFF_LEFT";
-import { HUMAN_ACROBATICS_ROUND_OFF_RIGHT } from "./presets/HUMAN_ACROBATICS_ROUND_OFF_RIGHT";
 
 /**
  * Gymnastic and tumbling skills in flight: the salto, cartwheel, round-off,
@@ -65,11 +65,10 @@ import { HUMAN_ACROBATICS_ROUND_OFF_RIGHT } from "./presets/HUMAN_ACROBATICS_ROU
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanGymnastics`: The airborne acrobatics and jumps of gymnastics and
- *   athletics under their names, each a row of the law that plans it: a
- *   round-off and a handspring that roll over the hands, a handspring vault and
- *   a box vault over a prop's top, the Fosbury flop over a bar and a vault on a
- *   pole.
+ * - `Gymnastics`: The airborne acrobatics and jumps of gymnastics and athletics
+ *   under their names, each a row of the law that plans it: a round-off and a
+ *   handspring that roll over the hands, a handspring vault and a box vault
+ *   over a prop's top, the Fosbury flop over a bar and a vault on a pole.
  * - `GymnasticsFlight`: The airborne kernel of the gymnastic and jumping laws: a
  *   body in flight is a set of joint angles, a heading and a tip, placed where
  *   its centre of mass lies on the drag-free parabola its take-off speed
@@ -303,7 +302,7 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * time. The multi-axis case (a twisting salto, a round-off's overlapping
    * twist) is not planned.
    */
-  export import HumanGymnastics = HumanGymnasticsSource;
+  export import Gymnastics = HumanGymnasticsSource;
 
   /**
    * The airborne kernel of the gymnastic and jumping laws: a body in flight is

@@ -83,11 +83,7 @@ export function lowerWetZoneDrainage(
         throw new Error(
           `wet zone "${zone.id}" inlet "${port.id}" requires cubic-meter-per-second demand`,
         );
-      const cell: { column: number; row: number } = cellOf(
-        domain,
-        node,
-        zone.id,
-      );
+      const cell: ILowerWetZoneDrainageCell = cellOf(domain, node, zone.id);
       sources.push({
         id: derivedId(zone.id, port.id, domain, "source"),
         column: cell.column,
@@ -108,7 +104,7 @@ export function lowerWetZoneDrainage(
       throw new Error(
         `wet zone "${zone.id}" cites drain node "${id}", which the network does not declare`,
       );
-    const cell: { column: number; row: number } = cellOf(domain, node, zone.id);
+    const cell: ILowerWetZoneDrainageCellShape = cellOf(domain, node, zone.id);
     for (const port of wastePortsOf(node, systems))
       drains.push({
         id: derivedId(zone.id, port.id, domain, "drain"),
@@ -136,14 +132,11 @@ const WASTE_MEDIUM: string = "waste-water";
 /*
  * The outgoing waste-water ports a node carries, in declaration order.
  */
-const wastePortsOf: (
+function wastePortsOf(
   node: IAutoMovieServiceNode,
   systems: ReadonlyMap<string, IAutoMovieServiceSystem>,
-) => IAutoMovieServicePort[] = (
-  node: IAutoMovieServiceNode,
-  systems: ReadonlyMap<string, IAutoMovieServiceSystem>,
-): IAutoMovieServiceNode["ports"] =>
-  node.ports.filter((port: IAutoMovieServicePort): boolean => {
+): IAutoMovieServicePort[] {
+  return node.ports.filter((port: IAutoMovieServicePort): boolean => {
     const system: IAutoMovieServiceSystem | undefined = systems.get(
       port.system,
     );
@@ -154,19 +147,16 @@ const wastePortsOf: (
       system.medium === WASTE_MEDIUM
     );
   });
+}
 
 /*
  * Resolve the lattice cell a node stands over, refusing one that stands off it.
  */
-const cellOf: (
+function cellOf(
   domain: IAutoMovieFluidDomain,
   node: IAutoMovieServiceNode,
   zone: string,
-) => { column: number; row: number } = (
-  domain: IAutoMovieFluidDomain,
-  node: IAutoMovieServiceNode,
-  zone: string,
-): { column: number; row: number } => {
+): ICellOfResult {
   const column: number = Math.floor(
     (node.position.x - domain.grid.origin.x) / domain.grid.cellX,
   );
@@ -174,33 +164,26 @@ const cellOf: (
     (node.position.z - domain.grid.origin.z) / domain.grid.cellZ,
   );
   if (
-    !(
-      column >= 0 &&
-      row >= 0 &&
-      column < domain.grid.columns &&
-      row < domain.grid.rows
-    )
+    column < 0 ||
+    row < 0 ||
+    column >= domain.grid.columns ||
+    row >= domain.grid.rows
   )
     throw new Error(
       `wet zone "${zone}" node "${node.id}" stands off the lattice of fluid domain "${domain.id}"`,
     );
   return { column, row };
-};
+}
 
 /*
  * Name a derived inflow or outflow, refusing to shadow an authored one.
  */
-const derivedId: (
+function derivedId(
   zone: string,
   port: string,
   domain: IAutoMovieFluidDomain,
   kind: "source" | "drain",
-) => string = (
-  zone: string,
-  port: string,
-  domain: IAutoMovieFluidDomain,
-  kind: "source" | "drain",
-): string => {
+): string {
   const id: string = `${zone}/${port}`;
   const taken: boolean =
     kind === "source"
@@ -215,4 +198,19 @@ const derivedId: (
       `fluid domain "${domain.id}" already declares a ${kind} named "${id}"`,
     );
   return id;
-};
+}
+
+interface ILowerWetZoneDrainageCell {
+  column: number;
+  row: number;
+}
+
+interface ICellOfResult {
+  column: number;
+  row: number;
+}
+
+interface ILowerWetZoneDrainageCellShape {
+  column: number;
+  row: number;
+}

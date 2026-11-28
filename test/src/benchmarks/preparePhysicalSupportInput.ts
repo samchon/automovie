@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineValidation,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
@@ -223,7 +228,7 @@ export namespace preparePhysicalSupportInput {
         tolerance: 0.000025,
       });
     observation.residual = fit.residual;
-    if (fit.kind === "unresolved") {
+    if (!fit.success) {
       observation.rejection = String(fit.reason);
       return { profile, observation };
     }
@@ -260,12 +265,21 @@ function observePhysicalPose(
     const child: IAutoMovieRigidTransform = poses[joint.child]!;
     const error: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        AutoMovieEnginePhysics.physicalSupportPoint(parent, joint.parentFrame.position),
-        AutoMovieEnginePhysics.physicalSupportPoint(child, joint.childFrame.position),
+        AutoMovieEnginePhysics.physicalSupportPoint(
+          parent,
+          joint.parentFrame.position,
+        ),
+        AutoMovieEnginePhysics.physicalSupportPoint(
+          child,
+          joint.childFrame.position,
+        ),
       ),
     );
     if (error > anchor.error) anchor = { joint: joint.id, error };
-    for (const { axis, violation } of AutoMovieEnginePhysics.measurePhysicalJointLimits(
+    for (const {
+      axis,
+      violation,
+    } of AutoMovieEnginePhysics.measurePhysicalJointLimits(
       joint,
       parent,
       child,
@@ -279,7 +293,10 @@ function observePhysicalPose(
         segment.shapes.map(
           (shape: (typeof segment.shapes)[number]): [string, number] => [
             shape.id,
-            AutoMovieEnginePhysics.physicalShapeBounds(poses[segment.bone]!, shape).min.y,
+            AutoMovieEnginePhysics.physicalShapeBounds(
+              poses[segment.bone]!,
+              shape,
+            ).min.y,
           ],
         ),
       );
@@ -322,7 +339,10 @@ function centerOfMass(
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
           pose.position,
-          AutoMovieEngineQuaternion.rotateVector(pose.rotation, segment.centerOfMass),
+          AutoMovieEngineQuaternion.rotateVector(
+            pose.rotation,
+            segment.centerOfMass,
+          ),
         ),
         segment.mass / profile.mass,
       ),

@@ -1,18 +1,13 @@
-import { AutoMovieArchetypeScenicShip } from "../AutoMovieArchetypeScenicShip";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeScenicShip } from "../AutoMovieArchetypeScenicShip";
 
 /*
  * A rigid, fictional ship for people on deck. The root sits at the still-water
@@ -37,19 +32,17 @@ import {
 export function createScenicShip(
   params: AutoMovieArchetypeScenicShip.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeScenicShip.Affordance, AutoMovieArchetypeScenicShip.Dimension> {
-  const kind: AutoMovieArchetypeScenicShip.Kind = ArchetypeDraw.choice(
-    "scenic ship",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeScenicShip.KINDS,
-  );
-  const profile: (typeof PROFILES)[AutoMovieArchetypeScenicShip.Kind] = PROFILES[kind];
+): AutoMovieArchetype<
+  AutoMovieArchetypeScenicShip.Affordance,
+  AutoMovieArchetypeScenicShip.Dimension
+> {
+  const kind: AutoMovieArchetypeScenicShip.Kind = params.kind;
+  const profile: (typeof PROFILES)[AutoMovieArchetypeScenicShip.Kind] =
+    PROFILES[kind];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScenicShip.Dimension> =
     new AutoMovieArchetypeDrawSession("scenic ship", UNITS, seed, params);
-  const d: Record<AutoMovieArchetypeScenicShip.Dimension, number> = draw.dimensions(
-    profileBands(profile),
-  );
+  const d: Record<AutoMovieArchetypeScenicShip.Dimension, number> =
+    draw.dimensions(profileBands(profile));
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeScenicShip.Affordance,
     AutoMovieArchetypeScenicShip.Dimension
@@ -342,20 +335,7 @@ export function createScenicShip(
  * and masses are provisional scene estimates.
  */
 const PROFILES: Readonly<
-  Record<
-    AutoMovieArchetypeScenicShip.Kind,
-    {
-      dimensions: readonly [
-        length: number,
-        beam: number,
-        draft: number,
-        freeboard: number,
-        mass: number,
-      ];
-      stern: number;
-      source: string;
-    }
-  >
+  Record<AutoMovieArchetypeScenicShip.Kind, IProfilesEntry>
 > = {
   oared: {
     dimensions: [20, 4.4, 0.8, 0.65, 8000],
@@ -380,12 +360,7 @@ const PROFILES: Readonly<
 /*
  * Rail and boarding passage dimensions in metres for the actor set.
  */
-const PASSAGE: Readonly<{
-  gap: number;
-  width: number;
-  rail: number;
-  radius: number;
-}> = {
+const PASSAGE: Readonly<IPassage> = {
   gap: 1.4,
   width: 1,
   rail: 0.86,
@@ -395,12 +370,7 @@ const PASSAGE: Readonly<{
 /*
  * Upper-deck furnishing dimensions in metres for seated performers.
  */
-const BENCH: Readonly<{
-  height: number;
-  depth: number;
-  width: number;
-  thickness: number;
-}> = {
+const BENCH: Readonly<IBench> = {
   height: 0.43,
   depth: 0.34,
   width: 0.7,
@@ -411,7 +381,10 @@ const BENCH: Readonly<{
  * SI units for the recorded staging dimensions.
  */
 const UNITS: Readonly<
-  Record<AutoMovieArchetypeScenicShip.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<
+    AutoMovieArchetypeScenicShip.Dimension,
+    AutoMovieArchetypeDrawSession.Unit
+  >
 > = {
   length: "m",
   beam: "m",
@@ -462,4 +435,30 @@ function profileBands(
       true,
     ),
   };
+}
+
+interface IProfilesEntry {
+  dimensions: readonly [
+    length: number,
+    beam: number,
+    draft: number,
+    freeboard: number,
+    mass: number,
+  ];
+  stern: number;
+  source: string;
+}
+
+interface IPassage {
+  gap: number;
+  width: number;
+  rail: number;
+  radius: number;
+}
+
+interface IBench {
+  height: number;
+  depth: number;
+  width: number;
+  thickness: number;
 }

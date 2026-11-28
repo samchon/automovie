@@ -35,7 +35,17 @@ export interface IAutoMoviePerformance {
   draft: IAutoMovieActionCall[];
 
   /** Auditable self-review and optional corrected program. */
-  revise: {
+  revise: IAutoMoviePerformance.IRevision;
+
+  /**
+   * Finite positive shot-local duration in seconds; every action span must lie
+   * inside `[0, duration]`.
+   */
+  duration: number;
+}
+
+export namespace IAutoMoviePerformance {
+  export type IRevision = {
     /** Range, causality, region, camera and timing assessment; never read. */
     review: string;
 
@@ -45,10 +55,4 @@ export interface IAutoMoviePerformance {
      */
     final: IAutoMovieActionCall[] | null;
   };
-
-  /**
-   * Finite positive shot-local duration in seconds; every action span must lie
-   * inside `[0, duration]`.
-   */
-  duration: number;
 }

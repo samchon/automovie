@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -305,23 +308,20 @@ const CHART: Readonly<
  * The interval between presses at the performer's skill: typing's, 0.5 s for a
  * novice to 0.15 s for an elite (Salthouse 1986).
  */
-const interval: (
+function interval(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
-) => number = (
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
-): number => HumanSkill.quantity(context.skill, "speed", 0.5, 0.15);
+): number {
+  return HumanSkill.quantity(context.skill, "speed", 0.5, 0.15);
+}
 
 /*
  * The affordance a contact names, refused with the prop's sites when it has
  * none by that id.
  */
-const site: (
+function site(
   prop: IAutoMovieMotionHumanProp,
   id: string,
-) => IAutoMovieAffordance = (
-  prop: IAutoMovieMotionHumanProp,
-  id: string,
-): IAutoMovieAffordance => {
+): IAutoMovieAffordance {
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
   const found: IAutoMovieAffordance | undefined = affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === id,
@@ -339,7 +339,7 @@ const site: (
       fix: "press one of the prop's affordances",
     });
   return found;
-};
+}
 /*
  * The record of `ITypedKey`'s site.
  */
@@ -348,13 +348,10 @@ type ITypedKey = { at: IAutoMovieVector3; side: AutoMovieHumanSide };
 /*
  * A text's presses on a keyboard prop: typing's key layout, the chart's digits.
  */
-const typed: (
+function typed(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
   text: string,
-) => IAutoMovieMotionHumanManipulate.IContactAt[] = (
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
-  text: string,
-): IAutoMovieMotionHumanManipulate.IContactAt[] => {
+): IAutoMovieMotionHumanManipulate.IContactAt[] {
   const board: IAutoMovieMotionHumanTypeText.IBoard = typeText.board(
     context,
     context.params.prop,
@@ -378,10 +375,13 @@ const typed: (
       return {
         site: letter,
         ...(entry === undefined ? {} : { hand: entry[0], digit: entry[1] }),
-        point: AutoMovieEngineVector3.add(board.at, AutoMovieEngineQuaternion.rotateVector(turn, key.at)),
+        point: AutoMovieEngineVector3.add(
+          board.at,
+          AutoMovieEngineQuaternion.rotateVector(turn, key.at),
+        ),
         normal: { x: 0, y: 1, z: 0 },
         depth: typeText.TRAVEL,
       };
     },
   );
-};
+}

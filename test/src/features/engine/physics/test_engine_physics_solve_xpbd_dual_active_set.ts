@@ -32,8 +32,11 @@ export async function test_engine_physics_solve_xpbd_dual_active_set(): Promise<
       "utf8",
     ),
   );
-  const bits = (value: number): string =>
-    new BigUint64Array(new Float64Array([value]).buffer)[0]!.toString(16);
+  function bits(value: number): string {
+    return new BigUint64Array(new Float64Array([value]).buffer)[0]!.toString(
+      16,
+    );
+  }
   const failures: string[] = [];
   cases.forEach((entry, index: number): void => {
     const result: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =

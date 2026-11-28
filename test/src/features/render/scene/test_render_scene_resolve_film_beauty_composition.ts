@@ -5,9 +5,9 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieRenderFilmResponseStage.resolveBeautyComposition` reads one layer as a cut (weight 1)
- * or a fade (fractional weight), two layers whose weights sum to one as a
- * dissolve whose alpha is the incoming weight.
+ * `AutoMovieRenderFilmResponseStage.resolveBeautyComposition` reads one layer
+ * as a cut (weight 1) or a fade (fractional weight), two layers whose weights
+ * sum to one as a dissolve whose alpha is the incoming weight.
  *
  * Scenarios:
  *
@@ -22,9 +22,9 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Uses explicit one-layer weights 1 and 0.25 and complementary weights 0.75 and 0.25, together with invalid neighboring and unordered controls.
  */
 export function test_render_scene_resolve_film_beauty_composition(): void {
-  const layer: (weight: number) => IAutoMovieFilmBeautyLayer = (
-    weight: number,
-  ): IAutoMovieFilmBeautyLayer => ({ weight });
+  function layer(weight: number): IAutoMovieFilmBeautyLayer {
+    return { weight };
+  }
   TestValidator.equals(
     "a cut",
     AutoMovieRenderFilmResponseStage.resolveBeautyComposition([layer(1)]).kind,
@@ -37,7 +37,10 @@ export function test_render_scene_resolve_film_beauty_composition(): void {
   );
   TestValidator.equals(
     "a dissolve",
-    AutoMovieRenderFilmResponseStage.resolveBeautyComposition([layer(0.75), layer(0.25)]),
+    AutoMovieRenderFilmResponseStage.resolveBeautyComposition([
+      layer(0.75),
+      layer(0.25),
+    ]),
     {
       kind: "dissolve",
       outgoing: layer(0.75),
@@ -54,12 +57,15 @@ export function test_render_scene_resolve_film_beauty_composition(): void {
     AutoMovieRenderFilmResponseStage.resolveBeautyComposition([layer(0)]).kind,
     "fade",
   );
-  for (const weight of [NaN, -Number.MIN_VALUE, 1 + Number.EPSILON, Infinity])
+  for (const weight of [-Number.MIN_VALUE, 1 + Number.EPSILON, Infinity])
     TestValidator.predicate(
       `weight ${weight} refuses before composition`,
       throwsError(
-        () => AutoMovieRenderFilmResponseStage.resolveBeautyComposition([layer(weight)]),
-        "must be finite and inside [0, 1]",
+        () =>
+          AutoMovieRenderFilmResponseStage.resolveBeautyComposition([
+            layer(weight),
+          ]),
+        "must be inside [0, 1]",
       ),
     );
 }

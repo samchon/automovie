@@ -477,10 +477,39 @@ export class AutoMovieMotionHumanPerformance {
     target: IAutoMovieMotionTarget,
     seconds: number,
     frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
-  ): IAimResult {
+  ): IAutoMovieMotionHumanPerformanceAim.IResult {
     return HumanPerformanceAim.aim(this.resolved, target, seconds, frame);
   }
 }
 
-/** The record of `IAimResult`'s site. */
-type IAimResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
+/** Companion types of {@link AutoMovieMotionHumanPerformance}. */
+export namespace AutoMovieMotionHumanPerformance {
+  /**
+   * What a reader of a placed performance reads: the performance's public
+   * schedule, film length, performers and film-second reads, without its
+   * construction. A performance is one; audits and presentations also accept a
+   * typed minimal film exposing these reads. A film need not pose prop points
+   * (`site`) or bake simulations (`simulations`).
+   */
+  export type IView = Pick<
+    AutoMovieMotionHumanPerformance,
+    | "schedule"
+    | "duration"
+    | "performers"
+    | "pose"
+    | "posture"
+    | "bones"
+    | "prop"
+    | "state"
+    | "flights"
+    | "hits"
+    | "fracture"
+    | "soft"
+    | "softLoad"
+    | "instant"
+    | "segments"
+    | "overlays"
+    | "aim"
+  > &
+    Partial<Pick<AutoMovieMotionHumanPerformance, "site" | "simulations">>;
+}

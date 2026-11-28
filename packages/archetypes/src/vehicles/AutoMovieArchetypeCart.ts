@@ -1,17 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeDrawSession,
-  type AutoMovieArchetypeFriction,
-  type AutoMovieArchetypeRide,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { CART_BANDS } from "./constants/CART_BANDS";
-import { CartFit } from "./internal/CartFit";
-import { cartTowing } from "./internal/cartTowing";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -20,90 +14,126 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
-import { createCartParts as parts } from "./internal/createCartParts";
+import { CartFit } from "./internal/CartFit";
+import { CartRecipe } from "./internal/CartRecipe";
+import { cartTowing } from "./internal/cartTowing";
 import { createCartMeasures as measures } from "./internal/createCartMeasures";
+import { createCartParts as parts } from "./internal/createCartParts";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
-/**
- * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a
- * wheelbarrow, a horse's two-wheeled cart, a runner's rickshaw, a pair's
- * chariot, an artillery limber, a four-wheeled wagon or a closed carriage.
- *
- * The carrier stands on the floor with its front toward `+Z`. A trolley and a
- * wheelbarrow are pushed from behind at `-Z`: a trolley by the one `handle` bar
- * across its back, a wheelbarrow lifted and pushed by its two handles,
- * `leftHandle` on `+X`; `load` is the floor of the basket or the tray. A drawn
- * kind's (rear) axle runs along `X` under the origin, and its `coupling` is
- * where it is drawn from, ahead along `+Z`: a cart's shafts at the horse's
- * tugs, a rickshaw's shafts at the runner's hands, a chariot's, a limber's, a
- * wagon's or a carriage's pole at its end. A wagon's and a carriage's front
- * axle turns on `frontAxle` about its pivot, `wheelbase` ahead of the rear
- * axle, carrying the pole. `AutoMovieArchetypeRide.along` moves a pushed kind
- * along a course, and `AutoMovieArchetypeRide.towed` draws a drawn kind by its
- * `coupling` behind a leader's hitch, a four-wheeler with `front` set to its
- * pivot and `frontAxle`; each road wheel spins on a `knob` the ride turns by
- * the distance covered. A cart drawn by a horse in harness takes its traces and
- * driving lines from `lines`, which the towing ride lays between the two at
- * every second.
- *
- * @param params The kind, its read model and options, and any dimension the
- *   author fixes.
- * @param seed The seed that picks the model and its options and draws every
- *   dimension left free inside its band; absent, the first model and option,
- *   and each dimension the middle of its band.
- * @returns The carrier.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
- *   one the kind lacks or one the model reads, or a model or option the kind
- *   does not offer.
- */
-export function create(
-  params: AutoMovieArchetypeCart.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension> {
-  const kind: AutoMovieArchetypeCart.Kind = ArchetypeDraw.choice(
-    "cart",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeCart.KINDS,
-  );
-  // The selected producer validates its options from the saved parameter union.
-  // The saved input spans every variant, so each variant narrows its own kind
-  // and model against the lists it makes before it draws.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeCart.Kind,
-      (
-        params: AutoMovieArchetypeCart.IParams,
-        seed?: number,
-      ) => AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>
-    >
-  > = {
-    trolley: AutoMovieArchetypeShoppingTrolley.create,
-    wheelbarrow: AutoMovieArchetypeWheelbarrow.create,
-    cart: (p, s) => AutoMovieArchetypeHorseCart.create({ ...p, model: ArchetypeDraw.admit("cart", "model", p.model, ["multiUse", "dennettGig"] as const) }, s),
-    rickshaw: (p, s) => AutoMovieArchetypeRickshaw.create({ ...p, model: ArchetypeDraw.admit("cart", "model", p.model, ["edo89210382", "edo90360001", "powerhouse245268"] as const) }, s),
-    chariot: (p, s) =>
-      AutoMovieArchetypeChariot.create(
-        {
-          ...p,
-          model: ArchetypeDraw.admit("cart", "model", p.model, [
-            "carter120",
-            "carter121",
-            "carter122",
-            "carter161",
-            "carter332",
-            "carter333",
-          ]),
-        },
-        s,
-      ),
-    limber: AutoMovieArchetypeLimber.create,
-    wagon: AutoMovieArchetypeWagon.create,
-    carriage: (p, s) => AutoMovieArchetypeCarriage.create({ ...p, model: ArchetypeDraw.admit("cart", "model", p.model, ["brewster", "minerStevens", "peters"] as const) }, s),
-  };
-  return variants[kind](params, seed);
-}
+  /**
+   * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a
+   * wheelbarrow, a horse's two-wheeled cart, a runner's rickshaw, a pair's
+   * chariot, an artillery limber, a four-wheeled wagon or a closed carriage.
+   *
+   * The carrier stands on the floor with its front toward `+Z`. A trolley and a
+   * wheelbarrow are pushed from behind at `-Z`: a trolley by the one `handle` bar
+   * across its back, a wheelbarrow lifted and pushed by its two handles,
+   * `leftHandle` on `+X`; `load` is the floor of the basket or the tray. A drawn
+   * kind's (rear) axle runs along `X` under the origin, and its `coupling` is
+   * where it is drawn from, ahead along `+Z`: a cart's shafts at the horse's
+   * tugs, a rickshaw's shafts at the runner's hands, a chariot's, a limber's, a
+   * wagon's or a carriage's pole at its end. A wagon's and a carriage's front
+   * axle turns on `frontAxle` about its pivot, `wheelbase` ahead of the rear
+   * axle, carrying the pole. `AutoMovieArchetypeRide.along` moves a pushed kind
+   * along a course, and `AutoMovieArchetypeRide.towed` draws a drawn kind by its
+   * `coupling` behind a leader's hitch, a four-wheeler with `front` set to its
+   * pivot and `frontAxle`; each road wheel spins on a `knob` the ride turns by
+   * the distance covered. A cart drawn by a horse in harness takes its traces and
+   * driving lines from `lines`, which the towing ride lays between the two at
+   * every second.
+   *
+   * @param params The kind, its read model and options, and any dimension the
+   *   author fixes.
+   * @param seed The seed that picks the model and its options and draws every
+   *   dimension left free inside its band; absent, the first model and option,
+   *   and each dimension the middle of its band.
+   * @returns The carrier.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
+   *   one the kind lacks or one the model reads, or a model or option the kind
+   *   does not offer.
+   */
+  export function create(
+    params: AutoMovieArchetypeCart.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCart.Affordance,
+    AutoMovieArchetypeCart.Dimension
+  > {
+    const kind: AutoMovieArchetypeCart.Kind = params.kind;
+    // The selected producer validates its options from the saved parameter union.
+    // The saved input spans every variant, so each variant narrows its own kind
+    // and model against the lists it makes before it draws.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeCart.Kind,
+        (
+          params: AutoMovieArchetypeCart.IParams,
+          seed?: number,
+        ) => AutoMovieArchetype<
+          AutoMovieArchetypeCart.Affordance,
+          AutoMovieArchetypeCart.Dimension
+        >
+      >
+    > = {
+      trolley: AutoMovieArchetypeShoppingTrolley.create,
+      wheelbarrow: AutoMovieArchetypeWheelbarrow.create,
+      cart: (p, s) =>
+        AutoMovieArchetypeHorseCart.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("cart", "model", p.model, [
+              "multiUse",
+              "dennettGig",
+            ] as const),
+          },
+          s,
+        ),
+      rickshaw: (p, s) =>
+        AutoMovieArchetypeRickshaw.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("cart", "model", p.model, [
+              "edo89210382",
+              "edo90360001",
+              "powerhouse245268",
+            ] as const),
+          },
+          s,
+        ),
+      chariot: (p, s) =>
+        AutoMovieArchetypeChariot.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("cart", "model", p.model, [
+              "carter120",
+              "carter121",
+              "carter122",
+              "carter161",
+              "carter332",
+              "carter333",
+            ]),
+          },
+          s,
+        ),
+      limber: AutoMovieArchetypeLimber.create,
+      wagon: AutoMovieArchetypeWagon.create,
+      carriage: (p, s) =>
+        AutoMovieArchetypeCarriage.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("cart", "model", p.model, [
+              "brewster",
+              "minerStevens",
+              "peters",
+            ] as const),
+          },
+          s,
+        ),
+    };
+    return variants[kind](params, seed);
+  }
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
@@ -190,16 +220,7 @@ export function create(
   ];
 
   /** Each kind's model name. */
-  export const NAMES: Readonly<Record<Kind, string>> = {
-    trolley: "shopping trolley",
-    wheelbarrow: "wheelbarrow",
-    cart: "two-wheeled cart",
-    rickshaw: "rickshaw",
-    chariot: "chariot",
-    limber: "limber",
-    wagon: "wagon",
-    carriage: "brougham",
-  };
+  export const NAMES: Readonly<Record<Kind, string>> = CartRecipe.NAMES;
 
   /**
    * What each kind rests on and on what ground, for its body's friction
@@ -210,52 +231,40 @@ export function create(
    * rickshaw's (the Hong Kong rules of 1882 give its tyre's width only), the
    * chariot's (rawhide or wood) and the limber's.
    */
-  export const RESTS: Readonly<
-    Record<
-      Kind,
-      {
-        rests?: AutoMovieArchetypeFriction.Material;
-        ground?: AutoMovieArchetypeFriction.Material;
-      }
-    >
-  > = {
-    trolley: {},
-    wheelbarrow: { rests: "rubber" },
-    cart: {},
-    rickshaw: {},
-    chariot: {},
-    limber: {},
-    wagon: { rests: "steel", ground: "stone" },
-    carriage: {},
-  };
+  export const RESTS: Readonly<Record<Kind, IRestsEntry>> = CartRecipe.RESTS;
 
   /** The moved constant {@link createCartMeasures.GRIP}. */
-  export const GRIP: typeof measures.GRIP = measures.GRIP;
+  export const GRIP: typeof measures.GRIP = CartRecipe.GRIP;
   /** The moved constant {@link createCartMeasures.SINGLE_TREE}. */
-  export const SINGLE_TREE: typeof measures.SINGLE_TREE = measures.SINGLE_TREE;
+  export const SINGLE_TREE: typeof measures.SINGLE_TREE =
+    CartRecipe.SINGLE_TREE;
   /** The moved constant {@link createCartMeasures.REST}. */
-  export const REST: typeof measures.REST = measures.REST;
+  export const REST: typeof measures.REST = CartRecipe.REST;
   /** The moved constant {@link createCartMeasures.LINES}. */
-  export const LINES: typeof measures.LINES = measures.LINES;
+  export const LINES: typeof measures.LINES = CartRecipe.LINES;
   /** The moved constant {@link createCartMeasures.LINE}. */
-  export const LINE: typeof measures.LINE = measures.LINE;
+  export const LINE: typeof measures.LINE = CartRecipe.LINE;
   /** The moved constant {@link createCartMeasures.TRACE}. */
-  export const TRACE: typeof measures.TRACE = measures.TRACE;
+  export const TRACE: typeof measures.TRACE = CartRecipe.TRACE;
   /** The moved constant {@link createCartMeasures.RICKSHAW_SEAT}. */
-  export const RICKSHAW_SEAT: typeof measures.RICKSHAW_SEAT = measures.RICKSHAW_SEAT;
+  export const RICKSHAW_SEAT: typeof measures.RICKSHAW_SEAT =
+    CartRecipe.RICKSHAW_SEAT;
   /** The moved constant {@link createCartMeasures.RICKSHAW_SHAFTS}. */
-  export const RICKSHAW_SHAFTS: typeof measures.RICKSHAW_SHAFTS = measures.RICKSHAW_SHAFTS;
+  export const RICKSHAW_SHAFTS: typeof measures.RICKSHAW_SHAFTS =
+    CartRecipe.RICKSHAW_SHAFTS;
   /** The moved constant {@link createCartMeasures.RICKSHAW_SEAT_WIDTH}. */
-  export const RICKSHAW_SEAT_WIDTH: typeof measures.RICKSHAW_SEAT_WIDTH = measures.RICKSHAW_SEAT_WIDTH;
+  export const RICKSHAW_SEAT_WIDTH: typeof measures.RICKSHAW_SEAT_WIDTH =
+    CartRecipe.RICKSHAW_SEAT_WIDTH;
   /** The moved constant {@link createCartMeasures.RICKSHAW_FOOTBOARD}. */
-  export const RICKSHAW_FOOTBOARD: typeof measures.RICKSHAW_FOOTBOARD = measures.RICKSHAW_FOOTBOARD;
+  export const RICKSHAW_FOOTBOARD: typeof measures.RICKSHAW_FOOTBOARD =
+    CartRecipe.RICKSHAW_FOOTBOARD;
 
   /** The moved constant {@link createCartParts.LIMBER}. */
-  export const LIMBER: typeof parts.LIMBER = parts.LIMBER;
+  export const LIMBER: typeof parts.LIMBER = CartRecipe.LIMBER;
   /** The moved constant {@link createCartParts.WAGON}. */
-  export const WAGON: typeof parts.WAGON = parts.WAGON;
+  export const WAGON: typeof parts.WAGON = CartRecipe.WAGON;
   /** The moved constant {@link createCartParts.CARRIAGE}. */
-  export const CARRIAGE: typeof parts.CARRIAGE = parts.CARRIAGE;
+  export const CARRIAGE: typeof parts.CARRIAGE = CartRecipe.CARRIAGE;
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
@@ -283,7 +292,7 @@ export function create(
    *   over the axle, positive to the left; the front wheels and drawbar pitch
    *   pivot ride it.
    * - `drawbarPitch`: the front-axle hinge of a four-wheeler's fixed-length pole,
-   *   about +X, positive lowering the forward end; coupling rides it. Its 짹180
+   *   about +X, positive lowering the forward end; coupling rides it. Its ±180
    *   degrees are a principal-angle chart, not a measured working limit.
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: a
    *   four-wheeled kind's road wheels' roll, the front pair riding
@@ -438,30 +447,7 @@ export function create(
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    handleHeight: "m",
-    handleSpacing: "m",
-    gripDiameter: "m",
-    wheelDiameter: "m",
-    track: "m",
-    shaftLength: "m",
-    clearance: "m",
-    seatHeight: "m",
-    gripHeight: "m",
-    floorWidth: "m",
-    floorDepth: "m",
-    railHeight: "m",
-    poleLength: "m",
-    withersHeight: "m",
-    girth: "m",
-    height: "m",
-    bedDepth: "m",
-    frontWheelDiameter: "m",
-    wheelbase: "m",
-    mass: "kg",
-  };
+  > = CartRecipe.UNITS;
 
   /**
    * The parameters: the kind, its read model and options, and any free
@@ -493,7 +479,7 @@ export function create(
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = CART_BANDS;
+  > = CartRecipe.BANDS;
 
   /**
    * Wheel/pivot support for generic towing; cartTowing owns admission.
@@ -541,4 +527,10 @@ export function create(
    * metres, which a driving line's held run ends at.
    */
   export type Held = (side: Side, seconds: number) => IAutoMovieVector3;
+
+  /** The `RESTS`. */
+  export interface IRestsEntry {
+    rests?: AutoMovieArchetypeFriction.Material;
+    ground?: AutoMovieArchetypeFriction.Material;
+  }
 }

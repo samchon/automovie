@@ -8,13 +8,10 @@ import {
  * Allocate the authored rest coordinates with static anchors and one named
  * state's targets applied.
  */
-export const softBodyRestBuffer: (
+export function softBodyRestBuffer(
   domain: IAutoMovieSoftBodyDomain,
   state: string | null,
-) => Float64Array<ArrayBufferLike> = (
-  domain: IAutoMovieSoftBodyDomain,
-  state: string | null,
-): Float64Array => {
+): Float64Array<ArrayBufferLike> {
   const position: Float64Array<ArrayBuffer> = Float64Array.from(domain.rest);
   const poses: Map<string, IAutoMovieVector3> = resolveState(domain, state);
   for (const anchor of domain.anchors) {
@@ -30,19 +27,16 @@ export const softBodyRestBuffer: (
     position[anchor.particle * 3 + 2] = target.z;
   }
   return position;
-};
+}
 
 /*
  * Index one declared state's target references; the caller owns and discards
  * the map.
  */
-const resolveState: (
+function resolveState(
   domain: IAutoMovieSoftBodyDomain,
   state: string | null,
-) => Map<string, IAutoMovieVector3> = (
-  domain: IAutoMovieSoftBodyDomain,
-  state: string | null,
-): Map<string, IAutoMovieVector3> => {
+): Map<string, IAutoMovieVector3> {
   const poses: Map<string, IAutoMovieVector3> = new Map<
     string,
     IAutoMovieVector3
@@ -57,4 +51,4 @@ const resolveState: (
     );
   for (const pose of named.anchors) poses.set(pose.anchor, pose.position);
   return poses;
-};
+}

@@ -18,35 +18,50 @@
  * 0, 0.26, 0.74 and 1 of the way (`HumanSkill.quantity`). Each action family
  * owns its endpoints and states them on its own type: the strikes' delivery,
  * recovery, peak speed, range share, guard drop and reaction
- * ({@link IAutoMovieMotionHumanPunch}, `StrikingSkill`). Three effects hold
- * across every timed action (`HumanSkill`): the timing variability of an
- * interval, 7 % of it plus 25 ms at novice to 2.5 % plus 10 ms at elite
+ * ({@link IAutoMovieMotionHumanPunch}, `StrikingSkill`). Three shared effects
+ * (`HumanSkill`) reach only the actions that read them: the timing variability
+ * of an interval, 7 % of it plus 25 ms at novice to 2.5 % plus 10 ms at elite
  * (`timing`); the endpoint scatter of a reach, its standard deviation the
  * distance over the time times 0.012 s at novice to 0.004 s at elite (`path`,
  * provisional); and the postural sway, 1.6 times at novice to 1.0 at elite
- * (`balance`, provisional). The performer's `proficiency` is its skill for
- * every action. An action's `manner.consistency` overrides the timing and path
- * skill used for that action's `variation` offsets.
+ * (`balance`, provisional). A phrase whose timing a cue, a score or an authored
+ * duration fixes keeps that timing at every level; its skill acts only on the
+ * free channels its type names, as the violin stroke's steadier elbow. The
+ * performer's `proficiency` is its skill for every action except the families
+ * its `skills` name. An action's `manner.consistency` overrides the timing and
+ * path skill used for that action's `variation` offsets.
  */
 export type IAutoMovieProficiency =
-  | {
-      /** A named level. */
-      level: "novice" | "amateur" | "trained" | "elite";
-      /** Per-axis overrides in [0, 1]. */
-      axes?: Partial<Record<IAutoMovieProficiency.Axis, number>>;
-    }
-  | {
-      /** A continuous value in [0, 1]. */
-      p: number;
-      /** Per-axis overrides in [0, 1]. */
-      axes?: Partial<Record<IAutoMovieProficiency.Axis, number>>;
-    };
+  | IAutoMovieProficiency.Selection
+  | IAutoMovieProficiency.Legacy;
 
 /**
  * The ten independent motor-skill dimensions used for proficiency overrides and
  * HumanSkill axis lookup.
  */
 export namespace IAutoMovieProficiency {
+  export type Selection = ILevel | IContinuous;
+
+  export type Legacy = ILegacyLevel | ILegacyContinuous;
+
+  export type Level = "novice" | "amateur" | "trained" | "elite";
+
+  export interface ILevel extends ILevelFields {
+    type: "level";
+  }
+
+  export interface IContinuous extends IContinuousFields {
+    type: "continuous";
+  }
+
+  export interface ILegacyLevel extends ILevelFields {
+    type?: never;
+  }
+
+  export interface ILegacyContinuous extends IContinuousFields {
+    type?: never;
+  }
+
   /** One measured dimension of skill. */
   export type Axis =
     | "timing"
@@ -59,4 +74,21 @@ export namespace IAutoMovieProficiency {
     | "reaction"
     | "anticipation"
     | "sequencing";
+
+  interface IOverrides {
+    /** Per-axis overrides in [0, 1]. */
+    axes?: Partial<Record<Axis, number>>;
+  }
+
+  interface ILevelFields extends IOverrides {
+    /** A named level. */
+    level: Level;
+    p?: never;
+  }
+
+  interface IContinuousFields extends IOverrides {
+    /** A continuous value in [0, 1]. */
+    p: number;
+    level?: never;
+  }
 }

@@ -6,7 +6,7 @@ import { validateUniqueBy } from "./validateUniqueBy";
  * Map record ids to element paths before validateUniqueBy checks duplicates.
  */
 export function validateUniqueIds(
-  items: readonly { id: string }[],
+  items: readonly IValidateUniqueIdsItem[],
   path: string,
   label: string,
   violations: IAutoMovieConstraintViolation[],
@@ -21,4 +21,8 @@ export function validateUniqueIds(
     label,
     violations,
   );
+}
+
+interface IValidateUniqueIdsItem {
+  id: string;
 }

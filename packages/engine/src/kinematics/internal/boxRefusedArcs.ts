@@ -34,40 +34,39 @@ import { AutoMovieEngineSwivelJointReadings } from "../AutoMovieEngineSwivelJoin
 export function boxRefusedArcs(
   props: IAutoMovieBoxExcludedSwivels.IProps,
 ): [IRefused, IRefused] {
-  const constraint: IAutoMovieJointConstraint | null = props.constraint;
+  const supplied: IAutoMovieJointConstraint | null = props.constraint;
   if (
-    constraint === null ||
-    (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
+    supplied === null ||
+    (supplied.swingTwist !== undefined && supplied.swingTwist !== null)
   )
     return [[], []];
-  const reading: IReading = AutoMovieEngineSwivelJointReadings.of(props.basis, props.rotation);
-  const cone: AutoMovieEngineSwivelJointReadings.ICone | null = AutoMovieEngineSwivelJointReadings.cone(
-    constraint,
-    props.frame,
-    reading,
+  // A hoisted function declaration does not see the narrowing above.
+  const constraint: IAutoMovieJointConstraint = supplied;
+  const reading: IReading = AutoMovieEngineSwivelJointReadings.of(
+    props.basis,
+    props.rotation,
   );
-  const chart = (alternate: boolean): IRefused => {
+  const cone: AutoMovieEngineSwivelJointReadings.ICone | null =
+    AutoMovieEngineSwivelJointReadings.cone(constraint, props.frame, reading);
+  function chart(alternate: boolean): IRefused {
     const arcs: IAutoMovieSwivelArcs.IArc[] = [];
     for (const axis of AutoMovieEngineSwivelJointReadings.AXES) {
-      const range: IAutoMovieAngleRange | null = AutoMovieEngineSwivelJointReadings.interval(
-        constraint,
-        axis,
-      );
+      const range: IAutoMovieAngleRange | null =
+        AutoMovieEngineSwivelJointReadings.interval(constraint, axis);
       if (range === null) continue;
       for (const bound of AutoMovieEngineSwivelJointReadings.bounds(
         reading[axis],
         AutoMovieEngineSwivelJointReadings.rig(range, props.frame?.[axis]),
         alternate,
       )) {
-        const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
-          bound,
-          MARGIN,
-        );
+        const arc: IAutoMovieSwivelArcs.IArc | "all" | null =
+          AutoMovieEngineSwivelArcs.above(bound, MARGIN);
         if (arc === "all") return "all";
         if (arc !== null) arcs.push(arc);
       }
     }
     if (cone !== null) {
+      const coupled: AutoMovieEngineSwivelJointReadings.ICone = cone;
       const axes: IRefused = AutoMovieEngineSwivelArcs.union(arcs);
       // The cone's refused pieces by interval bisection on the piece grid
       // (branch and bound, Moore 1966, "Interval Analysis"): an interval the
@@ -76,28 +75,40 @@ export function boxRefusedArcs(
       // other is halved down to single pieces. Every bound over an interval
       // holds over each of its pieces, so the refused pieces are exactly the
       // grid's.
-      const refine = (low: number, high: number): void => {
+      function refine(low: number, high: number): void {
         if (AutoMovieEngineSwivelArcs.covers(axes, low, high)) return;
         if (
-          AutoMovieEngineSwivelJointReadings.coneExceeded(cone, low, high, alternate, MARGIN)
+          AutoMovieEngineSwivelJointReadings.coneExceeded(
+            coupled,
+            low,
+            high,
+            alternate,
+            MARGIN,
+          )
         ) {
           arcs.push({ from: low, to: high });
           return;
         }
         if (
           high - low <= PIECE ||
-          AutoMovieEngineSwivelJointReadings.coneWithin(cone, low, high, alternate, MARGIN)
+          AutoMovieEngineSwivelJointReadings.coneWithin(
+            coupled,
+            low,
+            high,
+            alternate,
+            MARGIN,
+          )
         )
           return;
         const middle: number =
           low + PIECE * Math.floor((high - low) / (2 * PIECE));
         refine(low, middle);
         refine(middle, high);
-      };
+      }
       refine(0, TURN);
     }
     return AutoMovieEngineSwivelArcs.union(arcs);
-  };
+  }
   return [chart(false), chart(true)];
 }
 

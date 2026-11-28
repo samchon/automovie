@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionCrowd } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionCrowd,
+} from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCrowdAgent,
@@ -73,15 +76,14 @@ export namespace HumanCrowd {
   /*
    * What a member's desire reads of it.
    */
-  export interface IDesiredMember
-    extends Pick<
-      IAutoMovieMotionHumanEnsemble.IMember,
-      "index" | "proficiency" | "attributes"
-    > {
+  export interface IDesiredMember extends Pick<
+    IAutoMovieMotionHumanEnsemble.IMember,
+    "index" | "proficiency" | "attributes"
+  > {
     /*
      * The member's hip height.
      */
-    body: { measure: Pick<IAutoMovieBodyMeasure, "hipHeight"> };
+    body: IDesiredMemberBody;
   }
 
   /*
@@ -91,9 +93,7 @@ export namespace HumanCrowd {
     /*
      * The member's shoulder half width and upper arm radius.
      */
-    body: {
-      measure: Pick<IAutoMovieBodyMeasure, "shoulderHalfWidth" | "upperArmRadius">;
-    };
+    body: IHalfMemberBody;
   }
 
   /*
@@ -125,7 +125,9 @@ export namespace HumanCrowd {
     const froude: number =
       request.gait === "walk" ? walk.FROUDE.normal : run.GAITS.run.froude;
     const speed: number =
-      Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * m.body.measure.hipHeight) *
+      Math.sqrt(
+        froude * AutoMovieEngineGravity.STANDARD * m.body.measure.hipHeight,
+      ) *
       Math.max(
         SLOWEST,
         1 +
@@ -235,12 +237,14 @@ export namespace HumanCrowd {
         ...(o.motion === undefined ? {} : { motion: o.motion }),
       }),
     );
-    const pass: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-      agents,
-      obstacles,
-      from: Math.min(request.start, request.until - 1e-3),
-      to: request.until,
-    });
+    const pass: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer(
+      {
+        agents,
+        obstacles,
+        from: Math.min(request.start, request.until - 1e-3),
+        to: request.until,
+      },
+    );
     const contact: IAutoMovieCrowdAgent.IContact | undefined = pass.contacts[0];
     if (contact !== undefined) {
       const other: string =
@@ -289,8 +293,9 @@ export namespace HumanCrowd {
         ): [number, number] => [m.index, a],
       ),
     );
-    const agentOf = (m: IAutoMovieMotionHumanEnsemble.IMember): number =>
-      byLeader.get(grouped.get(m.index)?.members[0] ?? m.index)!;
+    function agentOf(m: IAutoMovieMotionHumanEnsemble.IMember): number {
+      return byLeader.get(grouped.get(m.index)?.members[0] ?? m.index)!;
+    }
     return {
       frames: members.map(
         (
@@ -314,6 +319,19 @@ export namespace HumanCrowd {
     return (
       member.body.measure.shoulderHalfWidth + member.body.measure.upperArmRadius
     );
+  }
+
+  /** The `body` of `IDesiredMember`. */
+  export interface IDesiredMemberBody {
+    measure: Pick<IAutoMovieBodyMeasure, "hipHeight">;
+  }
+
+  /** The `body` of `IHalfMember`. */
+  export interface IHalfMemberBody {
+    measure: Pick<
+      IAutoMovieBodyMeasure,
+      "shoulderHalfWidth" | "upperArmRadius"
+    >;
   }
 }
 

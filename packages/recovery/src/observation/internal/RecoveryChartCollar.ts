@@ -17,8 +17,8 @@ import type { IAutoMovieRecoveryChartCollar } from "@automovie/interface";
  * input. No source, boundary authority or physical curve is inferred.
  */
 export function RecoveryChartCollar(
-  input: Parameters<IAutoMovieRecoveryChartCollar.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartCollar.Operation> {
+  input: IAutoMovieRecoveryChartCollar.IInput,
+): IAutoMovieRecoveryChartCollar.IResult {
   if (input.knots.length !== 4 || input.maxLeaves < 1)
     throw new Error(
       "Four side knot arrays and a positive safe leaf budget are required",
@@ -29,9 +29,7 @@ export function RecoveryChartCollar(
       throw new Error("Every collar side needs both unit-interval endpoints");
     for (let i: number = 0; i < knots.length; i++)
       if (i > 0 && knots[i]! <= knots[i - 1]!)
-        throw new Error(
-          "Collar side knots must be finite and strictly increasing",
-        );
+        throw new Error("Collar side knots must be strictly increasing");
   }
   // Selecting existing knots or exact quarter phases avoids half-gap rounding.
   const uL: number = Math.min(0.25, input.knots[0][1]!, input.knots[2][1]!);
@@ -46,7 +44,7 @@ export function RecoveryChartCollar(
     input.knots[1].at(-2)!,
     input.knots[3].at(-2)!,
   );
-  if (!(uL > 0 && uL < uR && uR < 1 && vD > 0 && vD < vU && vU < 1))
+  if (uL <= 0 || uL >= uR || uR >= 1 || vD <= 0 || vD >= vU || vU >= 1)
     throw new Error("The boundary collar has no representable positive frame");
   const cuts: number[][] = [];
   let initialLeaves: number = 5;
@@ -66,9 +64,9 @@ export function RecoveryChartCollar(
   }
   const leaves: Map<
     string,
-    ReturnType<IAutoMovieRecoveryChartCollar.Operation>["leaves"][number]
+    IAutoMovieRecoveryChartCollar.IResult["leaves"][number]
   > = new Map();
-  const roots: { id: string; bounds: [number, number, number, number] }[] = [
+  const roots: IRecoveryChartCollarRoot[] = [
     { id: "corner.bottom-left", bounds: [0, uL, 0, vD] },
     { id: "corner.bottom-right", bounds: [uR, 1, 0, vD] },
     { id: "corner.top-left", bounds: [0, uL, vU, 1] },
@@ -94,7 +92,8 @@ export function RecoveryChartCollar(
     }
   for (const root of roots) {
     if (
-      !(root.bounds[0] < root.bounds[1] && root.bounds[2] < root.bounds[3]) ||
+      root.bounds[0] >= root.bounds[1] ||
+      root.bounds[2] >= root.bounds[3] ||
       leaves.has(root.id)
     )
       throw new Error(
@@ -112,10 +111,10 @@ export function RecoveryChartCollar(
   for (const split of input.splits ?? []) {
     if (!split || (split.axis !== 0 && split.axis !== 1))
       throw new Error(
-        "A collar split needs a retained leaf, an axis and a finite global parameter",
+        "A collar split needs a retained leaf, an axis and a global parameter",
       );
     const parent:
-      | ReturnType<IAutoMovieRecoveryChartCollar.Operation>["leaves"][number]
+      | IAutoMovieRecoveryChartCollar.IResult["leaves"][number]
       | undefined = leaves.get(split.leaf);
     if (!parent)
       throw new Error(
@@ -124,10 +123,8 @@ export function RecoveryChartCollar(
     const lowerSlot: number = 2 * split.axis,
       upperSlot: number = lowerSlot + 1;
     if (
-      !(
-        split.parameter > parent.bounds[lowerSlot]! &&
-        split.parameter < parent.bounds[upperSlot]!
-      )
+      split.parameter <= parent.bounds[lowerSlot]! ||
+      split.parameter >= parent.bounds[upperSlot]!
     )
       throw new Error(
         "A collar split must be representably inside its retained leaf",
@@ -160,4 +157,9 @@ export function RecoveryChartCollar(
       "Parameter rectangles preserve the unit domain; physical conditioning, boundary authorities and interface conformity are consumer responsibilities.",
     ],
   };
+}
+
+interface IRecoveryChartCollarRoot {
+  id: string;
+  bounds: [number, number, number, number];
 }

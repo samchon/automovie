@@ -14,15 +14,11 @@ import { simulateSoftBodyCore } from "./simulateSoftBodyCore";
  * currently invokes this public solver, while portable unit cases exercise its
  * numerical output.
  */
-export const simulateSoftBody: (
-  domain: IAutoMovieSoftBodyDomain,
-  step: number,
-  state?: string | null,
-) => IAutoMovieSoftBodyState = (
+export function simulateSoftBody(
   domain: IAutoMovieSoftBodyDomain,
   step: number,
   state: string | null = null,
-): IAutoMovieSoftBodyState => {
+): IAutoMovieSoftBodyState {
   if (
     domain.colliders.some(
       (collider: IAutoMovieSoftCollider): boolean =>
@@ -33,4 +29,4 @@ export const simulateSoftBody: (
       `soft body "${domain.id}" needs resolved moving boundaries for body capsules`,
     );
   return simulateSoftBodyCore(domain, step, state, null);
-};
+}

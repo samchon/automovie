@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -18,17 +21,18 @@ import type {
   IAutoMovieMotionHumanUseTool,
   IAutoMovieMotionManner,
   IAutoMovieQuaternion,
+  IAutoMovieRandom,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -36,6 +40,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanToolTurn } from "./HumanToolTurn";
 import { HumanToolWork } from "./HumanToolWork";
 import { prepareToolPlayback } from "./prepareToolPlayback";
@@ -70,7 +75,10 @@ import { useToolTarget } from "./useToolTarget";
  * of `PERIODS` seconds, a stir's the time its circle takes at a tool stroke's
  * speed, `STROKE_SPEED`), and returns, its fingers kept closed on the tool as
  * the grip left them. Experts vary amplitude less (Bril et al. 2010, J Exp
- * Psychol Hum Percept Perform 36:825); the seeded variation is not drawn yet.
+ * Psychol Hum Percept Perform 36:825): each stroke's amplitude varies by a
+ * seeded 12 % at novice to 3 % at elite path skill (provisional), while the
+ * contacts, their site and the work's duration stay fixed; a stir's circle
+ * keeps the vessel's radius.
  * Events: `ready`, per cycle `contact<n>` (the strike, the stroke's middle, the
  * circle's nearest point, the turn's end), and `recover`.
  *
@@ -187,6 +195,13 @@ export namespace useTool {
   export const TURN: number = 30;
 
   /*
+   * The coefficient of variation of a stroke's amplitude at novice and elite
+   * path skill (provisional; experts vary less, Bril et al. 2010).
+   */
+  export const AMPLITUDE_NOVICE: number = 0.12;
+  export const AMPLITUDE_ELITE: number = 0.03;
+
+  /*
    * Plan a tool's use.
    * Parameter context: The action's context.
    * Returns: The plan with its tool.
@@ -216,10 +231,9 @@ export namespace useTool {
       context.params.manner,
     );
     const yaw: number = context.entry.posture.yaw;
-    const axes: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-      v: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
+    function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
+    }
     const forward: IAutoMovieVector3 = axes({ x: 0, y: 0, z: 1 });
     const left: IAutoMovieVector3 = axes({ x: 1, y: 0, z: 0 });
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -245,7 +259,7 @@ export namespace useTool {
     // A face no farther from the grip than the closed hand's own half
     // thickness, bounded by the wrist's radius, lies inside the fist and
     // gives the tool no line to lay on the work.
-    if (!(length > m.forearmRadius))
+    if (length <= m.forearmRadius)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "prop",
@@ -253,7 +267,10 @@ export namespace useTool {
         reason: `${subject}'s face lies ${(length * 1000).toFixed(1)} mm from its grip, inside the hand that holds it (${(m.forearmRadius * 1000).toFixed(0)} mm)`,
         fix: "hold a tool whose working face stands off its grip, as createTool's do",
       });
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / length);
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      reach,
+      1 / length,
+    );
     const work: HumanToolWork.IWork = HumanToolWork(context, {
       kind,
       on: context.params.on,
@@ -267,7 +284,10 @@ export namespace useTool {
       "grip",
       "relaxed",
     ).point;
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(gripOffset, face.point);
+    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      gripOffset,
+      face.point,
+    );
 
     // The working pose: the hand turned the least that lays the tool's line
     // on the work's, with a hammer's face and a saw's teeth turned down. A
@@ -281,9 +301,7 @@ export namespace useTool {
         normal: line,
         forward: keyed ? face.direction : PALM,
       });
-    const posed: (axis: IAutoMovieVector3) => IWork = (
-      axis: IAutoMovieVector3,
-    ): IWork => {
+    function posed(axis: IAutoMovieVector3): IWork {
       const rotation: IAutoMovieQuaternion = align({
         normal: axis,
         forward: keyed ? down : inward,
@@ -296,14 +314,11 @@ export namespace useTool {
         ),
         rotation,
       };
-    };
-    const strain: (
+    }
+    function strain(
       pose: IWork,
       bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare>,
-    ) => number = (
-      pose: IWork,
-      bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare>,
-    ): number => {
+    ): number {
       const props: IAutoMovieMotionHumanBend.ISolve = {
         body,
         posture: context.entry.posture,
@@ -313,7 +328,7 @@ export namespace useTool {
         rotation: pose.rotation,
       };
       return bends.strain(props, bends.solve({ ...props, fallback: "hang" }));
-    };
+    }
     const pose: IWork = useToolPose({
       kind,
       posed,
@@ -388,9 +403,49 @@ export namespace useTool {
           : undefined;
 
     // The hand at a phase of the work, 0 at a contact and periodic in 1.
-    const cycle: (phase: number) => Pick<IWork, useToolCycle.PlanCycle> =
-      useToolCycle({ kind, turn, pose, m, work, forward, left });
+    const cycle: (
+      phase: number,
+      amplitude?: number,
+    ) => Pick<IWork, useToolCycle.PlanCycle> = useToolCycle({
+      kind,
+      turn,
+      pose,
+      m,
+      work,
+      forward,
+      left,
+    });
     const edge: ReturnType<typeof cycle> = cycle(0.5);
+    // Experts vary a tool stroke's amplitude less than novices (Bril et al.
+    // 2010, J Exp Psychol Hum Percept Perform 36:825). Each interior stroke
+    // edge draws its own scale from the performer's path skill on its own
+    // stream, and the scale eases between edges, so every contact instant,
+    // the contact site and the work's duration stay as the clock set them.
+    // The ends of the work keep scale 1, where the hand meets the reach and
+    // the recovery. The coefficients of variation are provisional.
+    const spread: number = HumanSkill.quantity(
+      context.skill,
+      "path",
+      AMPLITUDE_NOVICE,
+      AMPLITUDE_ELITE,
+    );
+    const draws: IAutoMovieRandom = context.random("toolAmplitude");
+    const edges: number[] = Array.from(
+      { length: cycles + 1 },
+      (_: unknown, k: number): number =>
+        k === 0 || k === cycles
+          ? 1
+          : 1 + spread * HumanSkill.normal(draws, 2 * k),
+    );
+    function amplitude(seconds: number): number {
+      const u: number = Math.min(
+        cycles,
+        Math.max(0, (seconds - ready) / strokePeriod),
+      );
+      const k: number = Math.min(cycles - 1, Math.floor(u));
+      const s: number = u - k;
+      return edges[k]! + (edges[k + 1]! - edges[k]!) * s * s * (3 - 2 * s);
+    }
     /*
      * The complete grip goal on the target-side frame.
      */
@@ -399,6 +454,7 @@ export namespace useTool {
       seconds: number,
     ) => IAutoMovieMotionHumanArmTarget.ITarget = useToolTarget({
       cycle,
+      amplitude,
       ready,
       recover,
       edge,
@@ -417,10 +473,10 @@ export namespace useTool {
      * Compose the unchanged transport around a current or prepared target
      * reader.
      */
-    const compose = (
+    function compose(
       frame: IAutoMovieMotionHumanArmTarget.Frame,
-    ): IAutoMovieMotionHumanActionPlan =>
-      composeMotionHumanAction({
+    ): IAutoMovieMotionHumanActionPlan {
+      return composeMotionHumanAction({
         base,
         clock,
         contact: "contact1",
@@ -439,6 +495,7 @@ export namespace useTool {
           }),
         ],
       });
+    }
     const composed: IAutoMovieMotionHumanActionPlan = compose(hand);
     // The fingers stay closed on the tool as the grip left them.
     const fingers: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
@@ -449,16 +506,18 @@ export namespace useTool {
     /*
      * Keep the acquired fingers and the rigid contact on the transported hand.
      */
-    const finish = (
+    function finish(
       posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...posture,
-      joints: { ...posture.joints, ...fingers },
-      limbs: {
-        ...posture.limbs,
-        [limb]: { ...posture.limbs[limb]!, contact: { ...contact } },
-      },
-    });
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        ...posture,
+        joints: { ...posture.joints, ...fingers },
+        limbs: {
+          ...posture.limbs,
+          [limb]: { ...posture.limbs[limb]!, contact: { ...contact } },
+        },
+      };
+    }
     const plan: IAutoMovieMotionHumanUseTool.IPlan = {
       ...composed,
       contacts: [...composed.contacts, motionHumanHeld.grip(held)],
@@ -513,7 +572,10 @@ export namespace useTool {
                       : cycle(((seconds - ready) / strokePeriod + 0.5) % 1);
                   return AutoMovieEngineVector3.add(
                     at.grip,
-                    AutoMovieEngineQuaternion.rotateVector(at.rotation, face.point),
+                    AutoMovieEngineQuaternion.rotateVector(
+                      at.rotation,
+                      face.point,
+                    ),
                   );
                 },
               },

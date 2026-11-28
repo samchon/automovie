@@ -124,11 +124,6 @@ export namespace HumanAirborneShape {
   }
 
   /*
-   * Receive the projected joints and root during the same displayed evaluation.
-   */
-  export type Assembly = (direct: resolveHumanPostureSource.IAssembled) => void;
-
-  /*
    * Apply a native shape at layer-local seconds and optionally lend the
    * assembly used to place its held goals. The context supplies the performing
    * body and the weight is the layer's blend fraction. The returned posture
@@ -139,7 +134,7 @@ export namespace HumanAirborneShape {
     seconds: number,
     context: IAutoMovieMotionHumanLayer.IContext,
     weight: number,
-    assembly?: Assembly,
+    assembly?: IAutoMovieMotionHumanPosture.ReceiveAssembly,
   ) => IAutoMovieMotionHumanPosture;
 
   /*
@@ -177,7 +172,7 @@ export namespace HumanAirborneShape {
       _seconds: number,
       context: IAutoMovieMotionHumanLayer.IContext,
       weight: number,
-      assembly?: Assembly,
+      assembly?: IAutoMovieMotionHumanPosture.ReceiveAssembly,
     ): IAutoMovieMotionHumanPosture => {
       if (weight <= 0) return posture;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
@@ -255,7 +250,7 @@ export namespace HumanAirborneShape {
         prepareHumanPoseResolution(reader);
       // No limb or digit changes the direct pose here. Its root and joints
       // are also those of the final authored goals added to limbs below.
-      const direct: resolveHumanPostureSource.IAssembled | undefined =
+      const direct: IAutoMovieMotionHumanPosture.IAssembled | undefined =
         assembly !== undefined &&
         still === shaped &&
         still.digits === undefined &&
@@ -280,9 +275,9 @@ export namespace HumanAirborneShape {
         ).pose;
       const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(context.body, pose, resolution(), observed);
-      const at: (bone: AutoMovieHumanoidBone) => IAutoMovieVector3 = (
-        bone: AutoMovieHumanoidBone,
-      ): IAutoMovieVector3 => bones.get(bone)!.worldPosition;
+      function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bones.get(bone)!.worldPosition;
+      }
       for (const limb of held) {
         const [upper, middle, end]: readonly [
           AutoMovieHumanoidBone,
@@ -292,13 +287,21 @@ export namespace HumanAirborneShape {
         const top: IAutoMovieVector3 = at(upper);
         const joint: IAutoMovieVector3 = at(middle);
         const point: IAutoMovieVector3 = at(end);
-        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, top);
+        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          point,
+          top,
+        );
         const along: number =
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(joint, top), axis) /
-          AutoMovieEngineVector3.dot(axis, axis);
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(joint, top),
+            axis,
+          ) / AutoMovieEngineVector3.dot(axis, axis);
         const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           joint,
-          AutoMovieEngineVector3.add(top, AutoMovieEngineVector3.scale(axis, along)),
+          AutoMovieEngineVector3.add(
+            top,
+            AutoMovieEngineVector3.scale(axis, along),
+          ),
         );
         const goal: IAutoMovieHumanLimbGoal = posture.limbs[limb]!;
         limbs[limb] = {

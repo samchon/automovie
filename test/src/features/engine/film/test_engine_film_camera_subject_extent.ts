@@ -1,4 +1,8 @@
-import { AutoMovieEngineFramingAimFraction, AutoMovieEngineFramingHeightFraction, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineFramingAimFraction,
+  AutoMovieEngineFramingHeightFraction,
+} from "@automovie/engine";
 import {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -11,55 +15,57 @@ import { namedFacts, nclose } from "../../internal/predicates";
 
 const HEIGHT: number = 1.72;
 
-const transform: (y: number) => IAutoMovieTransform = (
-  y: number,
-): IAutoMovieTransform => ({
-  translation: { x: 0, y, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function transform(y: number): IAutoMovieTransform {
+  return {
+    translation: { x: 0, y, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
  * Existing conventional fixture rig with its highest joint at 0.92 of the
  * declared height and lowest at 0.24, without foot or head-top joints.
  */
-const skeleton: () => IAutoMovieSkeleton = (): IAutoMovieSkeleton => ({
-  id: "probe-rig",
-  bones: [
-    {
-      bone: "hips",
-      parent: null,
-      rest: transform(HEIGHT * 0.5),
-      constraint: null,
-    },
-    {
-      bone: "spine",
-      parent: "hips",
-      rest: transform(HEIGHT * 0.18),
-      constraint: null,
-    },
-    {
-      bone: "head",
-      parent: "spine",
-      rest: transform(HEIGHT * 0.24),
-      constraint: null,
-    },
-    {
-      bone: "leftUpperLeg",
-      parent: "hips",
-      rest: transform(-HEIGHT * 0.04),
-      constraint: null,
-    },
-    {
-      bone: "leftLowerLeg",
-      parent: "leftUpperLeg",
-      rest: transform(-HEIGHT * 0.22),
-      constraint: null,
-    },
-  ],
-});
+function skeleton(): IAutoMovieSkeleton {
+  return {
+    id: "probe-rig",
+    bones: [
+      {
+        bone: "hips",
+        parent: null,
+        rest: transform(HEIGHT * 0.5),
+        constraint: null,
+      },
+      {
+        bone: "spine",
+        parent: "hips",
+        rest: transform(HEIGHT * 0.18),
+        constraint: null,
+      },
+      {
+        bone: "head",
+        parent: "spine",
+        rest: transform(HEIGHT * 0.24),
+        constraint: null,
+      },
+      {
+        bone: "leftUpperLeg",
+        parent: "hips",
+        rest: transform(-HEIGHT * 0.04),
+        constraint: null,
+      },
+      {
+        bone: "leftLowerLeg",
+        parent: "leftUpperLeg",
+        rest: transform(-HEIGHT * 0.22),
+        constraint: null,
+      },
+    ],
+  };
+}
 
-const part: (
+function part(
   id: string,
   attachedBone: IAutoMovieModelPart["attachedBone"],
   shape: Extract<
@@ -67,53 +73,49 @@ const part: (
     { type: "primitive" }
   >["shape"],
   y: number,
-) => IAutoMovieModelPart = (
-  id: string,
-  attachedBone: IAutoMovieModelPart["attachedBone"],
-  shape: Extract<
-    IAutoMovieModelPart["geometry"],
-    { type: "primitive" }
-  >["shape"],
-  y: number,
-): IAutoMovieModelPart => ({
-  id,
-  name: null,
-  geometry: { type: "primitive", shape },
-  material: "body",
-  attachedBone,
-  transform: transform(y),
-});
+): IAutoMovieModelPart {
+  return {
+    id,
+    name: null,
+    geometry: { type: "primitive", shape },
+    material: "body",
+    attachedBone,
+    transform: transform(y),
+  };
+}
 
 /**
  * A figure that reaches the ground under its lowest joint and past its highest:
  * legs hanging below `leftLowerLeg` and a head sphere above the head joint, so
  * the drawn extent runs 0 to `HEIGHT` while the joints span far less.
  */
-const model: () => IAutoMovieModel = (): IAutoMovieModel => ({
-  id: "probe-model",
-  name: null,
-  origin: "generated",
-  parts: [
-    // Legs: a box centred so its bottom lands on the ground under the knee.
-    part(
-      "legs",
-      "leftLowerLeg",
-      { type: "box", width: 0.2, height: HEIGHT * 0.24, depth: 0.2 },
-      -HEIGHT * 0.12,
-    ),
-    // Head: a sphere sitting above the head joint, crown at exactly HEIGHT.
-    part(
-      "head",
-      "head",
-      { type: "sphere", radius: HEIGHT * 0.04 },
-      HEIGHT * 0.04,
-    ),
-  ],
-  skeleton: skeleton(),
-  body: null,
-  materials: [],
-  asset: null,
-});
+function model(): IAutoMovieModel {
+  return {
+    id: "probe-model",
+    name: null,
+    origin: "generated",
+    parts: [
+      // Legs: a box centred so its bottom lands on the ground under the knee.
+      part(
+        "legs",
+        "leftLowerLeg",
+        { type: "box", width: 0.2, height: HEIGHT * 0.24, depth: 0.2 },
+        -HEIGHT * 0.12,
+      ),
+      // Head: a sphere sitting above the head joint, crown at exactly HEIGHT.
+      part(
+        "head",
+        "head",
+        { type: "sphere", radius: HEIGHT * 0.04 },
+        HEIGHT * 0.04,
+      ),
+    ],
+    skeleton: skeleton(),
+    body: null,
+    materials: [],
+    asset: null,
+  };
+}
 
 /**
  * Portable part bounds include geometry beyond the skeleton's extreme joints,
@@ -169,13 +171,11 @@ export function test_engine_film_camera_subject_extent(): void {
   );
 
   // The band a `full` shot shows, in world Y, given a base at the ground.
-  const band: (height: number) => { low: number; high: number } = (
-    height: number,
-  ): { low: number; high: number } => {
+  function band(height: number): { low: number; high: number } {
     const visible: number = height * AutoMovieEngineFramingHeightFraction.full;
     const aim: number = height * AutoMovieEngineFramingAimFraction.full;
     return { low: aim - visible / 2, high: aim + visible / 2 };
-  };
+  }
   const fromJoints: ReturnType<typeof band> = band(jointSpan);
   const fromExtent: ReturnType<typeof band> = band(extent?.max ?? 0);
   TestValidator.equals(
@@ -204,8 +204,9 @@ export function test_engine_film_camera_subject_extent(): void {
     ],
     skeleton: null,
   };
-  const propExtent: ReturnType<typeof AutoMovieEngineFilm.computeModelRestExtentY> =
-    AutoMovieEngineFilm.computeModelRestExtentY(prop);
+  const propExtent: ReturnType<
+    typeof AutoMovieEngineFilm.computeModelRestExtentY
+  > = AutoMovieEngineFilm.computeModelRestExtentY(prop);
   TestValidator.equals(
     "a rigless prop measures from its own geometry",
     namedFacts([

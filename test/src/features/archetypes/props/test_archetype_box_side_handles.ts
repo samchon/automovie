@@ -36,14 +36,16 @@ export function test_archetype_box_side_handles(): void {
     { ...BOX_DIMENSIONS, sideHandles: true },
     11,
   );
-  const fingerprint = (model: typeof absent) => ({
-    parts: model.parts,
-    body: model.body,
-    materials: model.materials,
-    affordances: model.affordances,
-    dimensions: model.dimensions,
-    shapes: model.shapes(),
-  });
+  function fingerprint(model: typeof absent) {
+    return {
+      parts: model.parts,
+      body: model.body,
+      materials: model.materials,
+      affordances: model.affordances,
+      dimensions: model.dimensions,
+      shapes: model.shapes(),
+    };
+  }
   TestValidator.equals(
     "omitted and disabled handles retain the saved carton",
     fingerprint(absent),
@@ -134,14 +136,15 @@ export function test_archetype_box_side_handles(): void {
     });
     const closed = film.instant({ of: "grasp", event: "gripClosed" });
     const centre = film.site("carton", site, closed).position;
-    const gap = (
+    function gap(
       seconds: number,
       pad: "palm" | "indexPad" | "middlePad",
-    ): number =>
-      railGap(
+    ): number {
+      return railGap(
         HumanHand.frame(body, film.bones(actor, seconds), hand, pad).point,
         centre,
       );
+    }
     for (const pad of ["palm", "indexPad", "middlePad"] as const) {
       const title = site + " " + pad;
       TestValidator.predicate(

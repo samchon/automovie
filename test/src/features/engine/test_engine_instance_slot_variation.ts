@@ -16,17 +16,23 @@ const LEGACY_KEYS: readonly string[] = [
   "traits",
 ];
 
-const keysOf: (value: object) => string[] = (value: object): string[] =>
-  Object.keys(value).sort((left: string, right: string): number =>
+function keysOf(value: object): string[] {
+  return Object.keys(value).sort((left: string, right: string): number =>
     left < right ? -1 : left > right ? 1 : 0,
   );
+}
 
 /**
- * Legacy omission and each enhanced feature preserve their admitted output shape; explicit members select the declared prototype and refuse an unavailable identity.
+ * Legacy omission and each enhanced feature preserve their admitted output
+ * shape; explicit members select the declared prototype and refuse an
+ * unavailable identity.
  *
  * Scenarios:
- * 1. Each enhanced declaration adds the four contract fields beside the legacy eight.
- * 2. An explicit prototype resolves the named model; its adjacent missing name refuses.
+ *
+ * 1. Each enhanced declaration adds the four contract fields beside the legacy
+ *    eight.
+ * 2. An explicit prototype resolves the named model; its adjacent missing name
+ *    refuses.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual member regenerator and compares its complete own-key population for legacy omission and each enhanced declaration, then observes explicit prototype model selection and the missing-id refusal.
  * @evidence contracts/development/testing.md#independent-expectations Literal legacy eight keys and four extended keys supply the exact shape oracle independently; literal short-body and missing-name error define prototype outcomes. Key-set checks do not establish all extended field values, which their transform/visibility/distribution units own.
@@ -41,7 +47,9 @@ export function test_engine_instance_slot_variation(): void {
     ],
   });
   // 1. Legacy and enhanced shapes.
-  const legacy: ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> = AutoMovieEnginePopulationRuntime.instanceSlot(crowd(), 0);
+  const legacy: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.instanceSlot
+  > = AutoMovieEnginePopulationRuntime.instanceSlot(crowd(), 0);
   const enhanced: Array<[string, IAutoMovieInstanceSetPlacement]> = [
     [
       "prototypes",
@@ -121,7 +129,9 @@ export function test_engine_instance_slot_variation(): void {
           [
             name,
             (): boolean =>
-              keysOf(AutoMovieEnginePopulationRuntime.instanceSlot(placement, 0)).join(",") ===
+              keysOf(
+                AutoMovieEnginePopulationRuntime.instanceSlot(placement, 0),
+              ).join(",") ===
               [...LEGACY_KEYS, "prototype", "rotation", "scale3", "visible"]
                 .sort((left: string, right: string): number =>
                   left < right ? -1 : left > right ? 1 : 0,
@@ -142,10 +152,8 @@ export function test_engine_instance_slot_variation(): void {
   );
 
   // 5. Explicit prototype selection.
-  const named: (prototype: string) => ReturnType<typeof crowd> = (
-    prototype: string,
-  ): ReturnType<typeof crowd> =>
-    crowd({
+  function named(prototype: string): ReturnType<typeof crowd> {
+    return crowd({
       count: 1,
       prototypes: table.prototypes,
       layout: {
@@ -161,18 +169,23 @@ export function test_engine_instance_slot_variation(): void {
         ],
       },
     });
+  }
   TestValidator.equals(
     "an explicit member selects the prototype it names",
     namedFacts([
       [
         "named",
-        (): boolean => AutoMovieEnginePopulationRuntime.instanceSlot(named("short"), 0).model === "short-body",
+        (): boolean =>
+          AutoMovieEnginePopulationRuntime.instanceSlot(named("short"), 0)
+            .model === "short-body",
       ],
       [
         "missing",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > =>
               AutoMovieEnginePopulationRuntime.instanceSlot(named("ghost"), 0),
             'slot 0 references missing prototype "ghost"',
           ),

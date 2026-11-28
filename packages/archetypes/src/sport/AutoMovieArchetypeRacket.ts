@@ -1,13 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, AutoMovieArchetypeUnits, type IAutoMovieArchetypeBand } from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { buildTennisRacketHead } from "./internal/buildTennisRacketHead";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRacketData } from "./internal/AutoMovieArchetypeRacketData";
-
+import { buildTennisRacketHead } from "./internal/buildTennisRacketHead";
 
 /** Canonical producer and authoring contract for Racket. */
 export namespace AutoMovieArchetypeRacket {
@@ -61,13 +62,13 @@ export namespace AutoMovieArchetypeRacket {
   /**
    * A tennis, badminton, squash or padel racket, or a table tennis bat.
    *
-   * It stands along `+Y` from the butt of its handle at the origin to the top of
-   * its head, the strung face toward `+Z`. `grip` is the handle a hand closes on,
-   * `face` the strung surface that meets the ball, its `+Y` out of the strings,
-   * and `sweetSpot` the head's centre on the racket's axis, its `+Y` running
-   * along the racket toward the head's top: a swing carries `sweetSpot` through
-   * the ball as its working point (`tip`) with `face` leading as its edge
-   * (`edge`).
+   * It stands along `+Y` from the butt of its handle at the origin to the top
+   * of its head, the strung face toward `+Z`. `grip` is the handle a hand
+   * closes on, `face` the strung surface that meets the ball, its `+Y` out of
+   * the strings, and `sweetSpot` the head's centre on the racket's axis, its
+   * `+Y` running along the racket toward the head's top: a swing carries
+   * `sweetSpot` through the ball as its working point (`tip`) with `face`
+   * leading as its edge (`edge`).
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -78,7 +79,10 @@ export namespace AutoMovieArchetypeRacket {
   export function create(
     params: AutoMovieArchetypeRacket.IParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeRacket.Affordance, AutoMovieArchetypeRacket.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeRacket.Affordance,
+    AutoMovieArchetypeRacket.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension>(
         "racket",
@@ -86,15 +90,9 @@ export namespace AutoMovieArchetypeRacket {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeRacket.Kind = ArchetypeDraw.choice(
-      "racket",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeRacket.KINDS,
-    );
-    const d: Record<AutoMovieArchetypeRacket.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeRacket.BANDS[kind],
-    );
+    const kind: AutoMovieArchetypeRacket.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeRacket.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeRacket.BANDS[kind]);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeRacket.Affordance,
       AutoMovieArchetypeRacket.Dimension
@@ -104,7 +102,8 @@ export namespace AutoMovieArchetypeRacket {
       name: AutoMovieArchetypeRacket.NAMES[kind],
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const thick: number = AutoMovieArchetypeRacket.THICKNESS[kind];
     const base: number = d.length - d.headLength;
     builder.rod(
@@ -122,14 +121,19 @@ export namespace AutoMovieArchetypeRacket {
         opacity: kind === "tennis" ? 0 : undefined,
       });
     const head: ReturnType<typeof v> = v(0, base + d.headLength / 2, 0);
-    const material: { color: string; density: number } = {
+    const material: ICreateMaterial = {
       color: AutoMovieArchetypeRacket.HEAD_COLORS[kind],
       density: 0.3,
     };
     if (kind === "padel") {
       const contour: ReturnType<typeof v>[] = [];
-      for (let i: number = 0; i < AutoMovieArchetypeRacket.PADEL_RIM_SEGMENTS; ++i) {
-        const angle: number = (2 * Math.PI * i) / AutoMovieArchetypeRacket.PADEL_RIM_SEGMENTS;
+      for (
+        let i: number = 0;
+        i < AutoMovieArchetypeRacket.PADEL_RIM_SEGMENTS;
+        ++i
+      ) {
+        const angle: number =
+          (2 * Math.PI * i) / AutoMovieArchetypeRacket.PADEL_RIM_SEGMENTS;
         const x: number = (Math.cos(angle) * d.headWidth) / 2;
         const y: number = (Math.sin(angle) * d.headLength) / 2;
         contour.push(v(x, y, -thick / 2), v(x, y, thick / 2));
@@ -254,7 +258,11 @@ export namespace AutoMovieArchetypeRacket {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     tennis: {
-      length: AutoMovieArchetypeRacketData.m(0.685, 0.737, `${AutoMovieArchetypeRacketData.BABOLAT}, to ${AutoMovieArchetypeRacketData.ITF}: at most 73.7 cm long`),
+      length: AutoMovieArchetypeRacketData.m(
+        0.685,
+        0.737,
+        `${AutoMovieArchetypeRacketData.BABOLAT}, to ${AutoMovieArchetypeRacketData.ITF}: at most 73.7 cm long`,
+      ),
       headWidth: AutoMovieArchetypeRacketData.m(
         0.247,
         0.292,
@@ -265,13 +273,22 @@ export namespace AutoMovieArchetypeRacket {
         0.394,
         `${AutoMovieArchetypeRacketData.ITF}: the hitting surface at most 39.4 cm long; the shorter end is the ${AutoMovieArchetypeRacketData.BABOLAT} head read as an ellipse of the rule's proportions`,
       ),
-      handleLength: AutoMovieArchetypeRacketData.m(0.17, 0.2, AutoMovieArchetypeRacketData.UNREAD, true),
+      handleLength: AutoMovieArchetypeRacketData.m(
+        0.17,
+        0.2,
+        AutoMovieArchetypeRacketData.UNREAD,
+        true,
+      ),
       gripDiameter: AutoMovieArchetypeRacketData.m(
         (4 * AutoMovieArchetypeUnits.INCH) / Math.PI,
         (4.5 * AutoMovieArchetypeUnits.INCH) / Math.PI,
         "grip sizes 4 to 4 1/2 in round, Babolat Pure Drive Lite (https://tennisracquets.com/products/babolat-pure-drive-lite-tennis-racquet), as a diameter",
       ),
-      mass: AutoMovieArchetypeRacketData.kg(0.293, 0.307, AutoMovieArchetypeRacketData.BABOLAT),
+      mass: AutoMovieArchetypeRacketData.kg(
+        0.293,
+        0.307,
+        AutoMovieArchetypeRacketData.BABOLAT,
+      ),
     },
     badminton: {
       length: AutoMovieArchetypeRacketData.m(
@@ -289,7 +306,12 @@ export namespace AutoMovieArchetypeRacket {
         0.28,
         `${AutoMovieArchetypeRacketData.BWF}: the strung area at most 280 mm long, the limit the model takes`,
       ),
-      handleLength: AutoMovieArchetypeRacketData.m(0.19, 0.21, AutoMovieArchetypeRacketData.UNREAD, true),
+      handleLength: AutoMovieArchetypeRacketData.m(
+        0.19,
+        0.21,
+        AutoMovieArchetypeRacketData.UNREAD,
+        true,
+      ),
       gripDiameter: AutoMovieArchetypeRacketData.m(
         0.08 / Math.PI,
         0.084 / Math.PI,
@@ -302,12 +324,42 @@ export namespace AutoMovieArchetypeRacket {
       ),
     },
     squash: {
-      length: AutoMovieArchetypeRacketData.m(0.67, 0.686, AutoMovieArchetypeRacketData.WSF, true),
-      headWidth: AutoMovieArchetypeRacketData.m(0.19, 0.215, AutoMovieArchetypeRacketData.WSF, true),
-      headLength: AutoMovieArchetypeRacketData.m(0.25, 0.28, AutoMovieArchetypeRacketData.UNREAD, true),
-      handleLength: AutoMovieArchetypeRacketData.m(0.18, 0.2, AutoMovieArchetypeRacketData.UNREAD, true),
-      gripDiameter: AutoMovieArchetypeRacketData.m(0.03, 0.034, AutoMovieArchetypeRacketData.UNREAD, true),
-      mass: AutoMovieArchetypeRacketData.kg(0.11, 0.255, AutoMovieArchetypeRacketData.WSF, true),
+      length: AutoMovieArchetypeRacketData.m(
+        0.67,
+        0.686,
+        AutoMovieArchetypeRacketData.WSF,
+        true,
+      ),
+      headWidth: AutoMovieArchetypeRacketData.m(
+        0.19,
+        0.215,
+        AutoMovieArchetypeRacketData.WSF,
+        true,
+      ),
+      headLength: AutoMovieArchetypeRacketData.m(
+        0.25,
+        0.28,
+        AutoMovieArchetypeRacketData.UNREAD,
+        true,
+      ),
+      handleLength: AutoMovieArchetypeRacketData.m(
+        0.18,
+        0.2,
+        AutoMovieArchetypeRacketData.UNREAD,
+        true,
+      ),
+      gripDiameter: AutoMovieArchetypeRacketData.m(
+        0.03,
+        0.034,
+        AutoMovieArchetypeRacketData.UNREAD,
+        true,
+      ),
+      mass: AutoMovieArchetypeRacketData.kg(
+        0.11,
+        0.255,
+        AutoMovieArchetypeRacketData.WSF,
+        true,
+      ),
     },
     tableTennis: {
       length: AutoMovieArchetypeRacketData.m(
@@ -315,10 +367,26 @@ export namespace AutoMovieArchetypeRacket {
         0.257,
         `${AutoMovieArchetypeRacketData.BUTTERFLY}: the blade's 157 mm and the handle's 100 mm`,
       ),
-      headWidth: AutoMovieArchetypeRacketData.m(0.15, 0.15, AutoMovieArchetypeRacketData.BUTTERFLY),
-      headLength: AutoMovieArchetypeRacketData.m(0.157, 0.157, AutoMovieArchetypeRacketData.BUTTERFLY),
-      handleLength: AutoMovieArchetypeRacketData.m(0.1, 0.1, AutoMovieArchetypeRacketData.BUTTERFLY),
-      gripDiameter: AutoMovieArchetypeRacketData.m(0.022, 0.024, AutoMovieArchetypeRacketData.BUTTERFLY),
+      headWidth: AutoMovieArchetypeRacketData.m(
+        0.15,
+        0.15,
+        AutoMovieArchetypeRacketData.BUTTERFLY,
+      ),
+      headLength: AutoMovieArchetypeRacketData.m(
+        0.157,
+        0.157,
+        AutoMovieArchetypeRacketData.BUTTERFLY,
+      ),
+      handleLength: AutoMovieArchetypeRacketData.m(
+        0.1,
+        0.1,
+        AutoMovieArchetypeRacketData.BUTTERFLY,
+      ),
+      gripDiameter: AutoMovieArchetypeRacketData.m(
+        0.022,
+        0.024,
+        AutoMovieArchetypeRacketData.BUTTERFLY,
+      ),
       mass: AutoMovieArchetypeRacketData.kg(
         0.15,
         0.2,
@@ -327,7 +395,11 @@ export namespace AutoMovieArchetypeRacket {
       ),
     },
     padel: {
-      length: AutoMovieArchetypeRacketData.m(0.455, 0.455, `${AutoMovieArchetypeRacketData.FIP}: maximum racket length 455 mm`),
+      length: AutoMovieArchetypeRacketData.m(
+        0.455,
+        0.455,
+        `${AutoMovieArchetypeRacketData.FIP}: maximum racket length 455 mm`,
+      ),
       headWidth: AutoMovieArchetypeRacketData.m(
         0.205,
         0.23,
@@ -346,8 +418,22 @@ export namespace AutoMovieArchetypeRacket {
         `${AutoMovieArchetypeRacketData.FIP}: provisional handle length within the limit`,
         true,
       ),
-      gripDiameter: AutoMovieArchetypeRacketData.m(0.03, 0.034, "provisional adult grip diameter", true),
-      mass: AutoMovieArchetypeRacketData.kg(0.36, 0.36, AutoMovieArchetypeRacketData.HEAD),
+      gripDiameter: AutoMovieArchetypeRacketData.m(
+        0.03,
+        0.034,
+        "provisional adult grip diameter",
+        true,
+      ),
+      mass: AutoMovieArchetypeRacketData.kg(
+        0.36,
+        0.36,
+        AutoMovieArchetypeRacketData.HEAD,
+      ),
     },
   };
+
+  interface ICreateMaterial {
+    color: string;
+    density: number;
+  }
 }

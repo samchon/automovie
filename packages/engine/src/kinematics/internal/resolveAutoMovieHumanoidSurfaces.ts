@@ -15,10 +15,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineHumanoidSurfaceRays } from "../AutoMovieEngineHumanoidSurfaceRays";
 import { AutoMovieEngineHumanoidSurfaceRegions } from "../AutoMovieEngineHumanoidSurfaceRegions";
-import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 import type { AutoMovieHumanoidNeutralBounds } from "./AutoMovieHumanoidNeutralBounds";
-import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 import { AutoMovieHumanoidSurfacePlacement } from "./AutoMovieHumanoidSurfacePlacement";
+import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
+import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 
 /*
  * Companion types and helpers of resolveAutoMovieHumanoidSurfaces.
@@ -109,12 +109,25 @@ export namespace resolveAutoMovieHumanoidSurfaces {
     const rays: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools> =
       AutoMovieEngineHumanoidSurfaceRays.tools(skeleton, profile);
     const { local, exit, surface } = rays;
-    const origin: IAutoMovieVector3 = regionRayOrigin(profile, rays, region, def.station);
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(def.direction);
+    const origin: IAutoMovieVector3 = regionRayOrigin(
+      profile,
+      rays,
+      region,
+      def.station,
+    );
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      def.direction,
+    );
     const reference: IAutoMovieVector3 =
       Math.abs(d.y) > 0.9 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 };
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(reference, AutoMovieEngineVector3.scale(d, AutoMovieEngineVector3.dot(reference, d))),
+      AutoMovieEngineVector3.subtract(
+        reference,
+        AutoMovieEngineVector3.scale(
+          d,
+          AutoMovieEngineVector3.dot(reference, d),
+        ),
+      ),
     );
     const out: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, d);
     const ray: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -127,7 +140,8 @@ export namespace resolveAutoMovieHumanoidSurfaces {
       ),
       origin,
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.length(ray) > BOUNDARY ? ray : d;
+    const toward: IAutoMovieVector3 =
+      AutoMovieEngineVector3.length(ray) > BOUNDARY ? ray : d;
     const hit: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = surface(
       def.station.bone,
       origin,
@@ -176,11 +190,13 @@ export namespace resolveAutoMovieHumanoidSurfaces {
   export function centred(
     frame: IAutoMovieHumanoidSurfaces.IFrame,
   ): IAutoMovieHumanoidSurfaces.IFrame {
-    const plane = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
-      x: 0,
-      y: v.y,
-      z: v.z,
-    });
+    function plane(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return {
+        x: 0,
+        y: v.y,
+        z: v.z,
+      };
+    }
     return {
       ...frame,
       point: plane(frame.point),
@@ -201,11 +217,13 @@ export namespace resolveAutoMovieHumanoidSurfaces {
   export function mirrored(
     frame: IAutoMovieHumanoidSurfaces.IFrame,
   ): IAutoMovieHumanoidSurfaces.IFrame {
-    const flip = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
-      x: -v.x,
-      y: v.y,
-      z: v.z,
-    });
+    function flip(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return {
+        x: -v.x,
+        y: v.y,
+        z: v.z,
+      };
+    }
     return {
       ...frame,
       bone: (frame.bone.startsWith("left")
@@ -290,7 +308,12 @@ function resolveHumanoidSurfacesRun(
     AutoMovieHumanoidRegion,
     IAutoMovieHumanoidSurfaceRegions.IDefinition,
   ][]) {
-    const origin: IAutoMovieVector3 = regionRayOrigin(profile, rays, name, def.station);
+    const origin: IAutoMovieVector3 = regionRayOrigin(
+      profile,
+      rays,
+      name,
+      def.station,
+    );
     const hit: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = surface(
       def.station.bone,
       origin,
@@ -307,8 +330,9 @@ function resolveHumanoidSurfacesRun(
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   for (const Side of ["Left", "Right"] as const) {
     const side: string = Side.toLowerCase();
-    const bone = (name: string): AutoMovieHumanoidBone =>
-      `${side}${name}` as AutoMovieHumanoidBone;
+    function bone(name: string): AutoMovieHumanoidBone {
+      return `${side}${name}` as AutoMovieHumanoidBone;
+    }
     const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         at(bone("MiddleProximal")).worldPosition,
@@ -339,7 +363,10 @@ function resolveHumanoidSurfacesRun(
     );
     sockets[`fist${Side}` as AutoMovieHumanoidSocket] = local(
       bone("Hand"),
-      AutoMovieEngineVector3.add(knuckle, AutoMovieEngineVector3.scale(fingers, KNUCKLE_RADIUS)),
+      AutoMovieEngineVector3.add(
+        knuckle,
+        AutoMovieEngineVector3.scale(fingers, KNUCKLE_RADIUS),
+      ),
       fingers,
       down,
     );
@@ -350,11 +377,13 @@ function resolveHumanoidSurfacesRun(
       (x: IAutoMoviePhysicalSegment): boolean => x.bone === bone("Toes"),
     );
     const front = jointed ? bounds(bone("Toes")) : foot;
-    const sole = (z: number): IAutoMovieVector3 => ({
-      x: ankle.x,
-      y: foot.min.y,
-      z,
-    });
+    function sole(z: number): IAutoMovieVector3 {
+      return {
+        x: ankle.x,
+        y: foot.min.y,
+        z,
+      };
+    }
     sockets[`heel${Side}` as AutoMovieHumanoidSocket] = local(
       bone("Foot"),
       sole(foot.min.z),
@@ -415,8 +444,11 @@ function resolveHumanoidSurfacesRun(
     { x: 0, y: 1, z: 0 },
   );
   // Each region's extent about its point.
-  const radii: Record<AutoMovieHumanoidRegion, number> =
-    humanoidSurfaceExtents(regions, at, bounds);
+  const radii: Record<AutoMovieHumanoidRegion, number> = humanoidSurfaceExtents(
+    regions,
+    at,
+    bounds,
+  );
   for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[])
     regions[name] = { ...regions[name], radius: radii[name] };
   // The body's left is the mirror of its right: each left region and socket

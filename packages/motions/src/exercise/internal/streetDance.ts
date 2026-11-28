@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
@@ -11,6 +14,7 @@ import type {
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStreetDance,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,6 +23,7 @@ import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieM
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
@@ -102,6 +107,27 @@ export namespace streetDance {
   export const STEP: number = 0.5;
 
   /*
+   * A member's offset from the beat for a uniform draw in [-1, 1], seconds. A
+   * member lags by up to `vary` but anticipates only as far as the lead before
+   * the first beat, because the action's clock starts at zero: a track locked
+   * to the action's start leaves no room to be early.
+   */
+  export function offset(vary: number, lead: number, draw: number): number {
+    return draw < 0 ? draw * Math.min(vary, lead) : draw * vary;
+  }
+
+  /*
+   * The share of `vary` a member's timing skill spends, seconds: all of it
+   * at novice, a quarter at elite.
+   */
+  export function spread(
+    vary: number,
+    skill: IAutoMovieMotionHumanSkill,
+  ): number {
+    return vary * HumanSkill.quantity(skill, "timing", 1, 0.25);
+  }
+
+  /*
    * Plan a groove.
    * Parameter context: The action's context.
    * Returns: The plan.
@@ -122,9 +148,17 @@ export namespace streetDance {
       p.count ?? 8,
       p.lock,
     );
-    // The member's own offset from the beat, drawn once from its seed.
-    const offset: number =
-      vary * (2 * context.random("streetDance").float(0) - 1);
+    // The member's own offset from the beat, drawn once from its seed. Timing
+    // skill narrows how much of `vary` that draw spends: a practiced dancer
+    // sits closer to the beat (Repp 2005, Psychon Bull Rev 12:969, on
+    // smaller sensorimotor asynchrony with musical training), so the elite
+    // quarter of the novice spread is provisional. The score's own instants
+    // never move.
+    const offset: number = streetDance.offset(
+      streetDance.spread(vary, context.skill),
+      clock.lead,
+      2 * context.random("streetDance").float(0) - 1,
+    );
     const beats: IAutoMovieMotionHumanDanceBeats = {
       ...clock,
       lead: clock.lead + offset,
@@ -136,20 +170,20 @@ export namespace streetDance {
       instants.push({ name: `beat${k}`, seconds: beats.at(k) });
     instants.push({ name: "relax", seconds: beats.at(beats.count) });
     const standing: IAutoMovieVector3 = balletPositions.hips(body, entry);
-    const stood: (
+    function stood(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanDanceFootKey = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanDanceFootKey => ({
-      at: 0,
-      leave: end,
-      place: {
-        ankle: context.entry.feet[side].ankle,
-        rotation: context.entry.feet[side].rotation,
-      },
-      bears: true,
-      clearance: 0,
-    });
+    ): IAutoMovieMotionHumanDanceFootKey {
+      return {
+        at: 0,
+        leave: end,
+        place: {
+          ankle: context.entry.feet[side].ankle,
+          rotation: context.entry.feet[side].rotation,
+        },
+        bears: true,
+        clearance: 0,
+      };
+    }
 
     if (p.groove === "rock") {
       const hits: readonly number[] =
@@ -164,10 +198,13 @@ export namespace streetDance {
       peaks.forEach((s: number, n: number): void => {
         instants.push({ name: `hit${n + 1}`, seconds: s });
       });
-      const side: (t: number) => number = (t: number): number =>
-        Math.sin((Math.PI * (t - beats.at(1))) / beats.period) *
-        danceGrooveEnvelope(t, beats, end);
-      const struck: (t: number) => number = (t: number): number => {
+      function side(t: number): number {
+        return (
+          Math.sin((Math.PI * (t - beats.at(1))) / beats.period) *
+          danceGrooveEnvelope(t, beats, end)
+        );
+      }
+      function struck(t: number): number {
         let best: number = 0;
         for (const s of peaks) {
           const rise: number = RISE * beats.period;
@@ -177,11 +214,14 @@ export namespace streetDance {
               ? 0
               : t <= s
                 ? Math.pow((t - (s - rise)) / rise, 3)
-                : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - s) / fall);
+                : 1 -
+                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                    (t - s) / fall,
+                  );
           best = Math.max(best, v);
         }
         return best;
-      };
+      }
       const loose: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
         body,
         {},
@@ -237,32 +277,32 @@ export namespace streetDance {
     const clearance: number = 0.03 * body.measure.stature;
     const first: AutoMovieHumanSide = p.side ?? "right";
     const second: AutoMovieHumanSide = first === "left" ? "right" : "left";
-    const shift: (
+    function shift(
       place: IAutoMovieMotionHumanFoot.IPlacement,
       by: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      place: IAutoMovieMotionHumanFoot.IPlacement,
-      by: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: AutoMovieEngineVector3.add(place.ankle, AutoMovieEngineVector3.scale(back, by)),
-      rotation: place.rotation,
-    });
-    const ball: (
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return {
+        ankle: AutoMovieEngineVector3.add(
+          place.ankle,
+          AutoMovieEngineVector3.scale(back, by),
+        ),
+        rotation: place.rotation,
+      };
+    }
+    function ball(
       side: AutoMovieHumanSide,
       place: IAutoMovieMotionHumanFoot.IPlacement,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-      place: IAutoMovieMotionHumanFoot.IPlacement,
-    ): IAutoMovieMotionHumanFoot.IPlacement =>
-      HumanFoot.pivot(
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return HumanFoot.pivot(
         body,
         side,
-        "ball",
+        { type: "socket", socket: "ball" },
         HumanFoot.point(body, side, "ball", place),
         HumanFoot.heading(place.rotation),
         -HEEL,
         HEEL,
       );
+    }
 
     // Before the first beat the first slider sets itself a step ahead on
     // its ball, and the other rises onto its ball where it stands.

@@ -52,35 +52,34 @@ export function* tessellateLocalHermite64(
     planLocalHermite64(input);
   const field: IAutoMovieLocalHermiteField64.Prepared = prepared.field;
   const plan: (interval: number) => Plan = prepared.plan;
-  const norm: (p: AutoMovieVector3Tuple) => number = (
-    p: AutoMovieVector3Tuple,
-  ): number => Math.hypot(...p);
-  const cross: (
+  function norm(p: AutoMovieVector3Tuple): number {
+    return Math.hypot(...p);
+  }
+  function cross(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
-  ) => AutoMovieVector3Tuple = (
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-  const edgeParameters: (p: Plan, end: boolean) => number[] = (
-    p: Plan,
-    end: boolean,
-  ): number[] =>
-    p.leaves
+  ): AutoMovieVector3Tuple {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+  }
+  function edgeParameters(p: Plan, end: boolean): number[] {
+    return p.leaves
       .filter((c: Leaf): boolean => (end ? c.t1 === 1 : c.t0 === 0))
       .flatMap((c: Leaf): number[] => [c.u0, c.u1]);
-  const zeros: () => Counts = (): Counts => ({
-    cells: 0,
-    vertices: 0,
-    triangles: 0,
-    omittedZeroAreaTriangles: 0,
-    unresolvedVertexNormals: 0,
-    maxErrorBoundMm: 0,
-  });
+  }
+  function zeros(): Counts {
+    return {
+      cells: 0,
+      vertices: 0,
+      triangles: 0,
+      omittedZeroAreaTriangles: 0,
+      unresolvedVertexNormals: 0,
+      maxErrorBoundMm: 0,
+    };
+  }
   let current: Plan = plan(0),
     incoming: Map<number, Vertex> = new Map(),
     nextIndex: number = input.vertexOffset ?? 0;
@@ -100,8 +99,8 @@ export function* tessellateLocalHermite64(
       ]),
     ].sort((a: number, b: number): number => a - b);
     const outgoing: Map<number, Vertex> = new Map();
-    const fresh: () => IAutoMovieLocalHermiteStream64.Chunk =
-      (): IAutoMovieLocalHermiteStream64.Chunk => ({
+    function fresh(): IAutoMovieLocalHermiteStream64.Chunk {
+      return {
         interval: j,
         vertexStart: nextIndex,
         positions: [],
@@ -112,9 +111,10 @@ export function* tessellateLocalHermite64(
         diagnostics: [],
         counts: zeros(),
         faceRanges: [],
-      });
+      };
+    }
     let chunk: IAutoMovieLocalHermiteStream64.Chunk = fresh();
-    const qualify: () => void = (): void => {
+    function qualify(): void {
       chunk.diagnostics.push(
         input.stationInterpolation === "ruled"
           ? "Ruled intervals have station C0 only. Shared station normals use the right incident secant, with the last station left-sided; normal display does not establish C1, immersion, injectivity or source fidelity."
@@ -128,7 +128,7 @@ export function* tessellateLocalHermite64(
         chunk.diagnostics.push(
           `Omitted zero-area triangles: ${chunk.counts.omittedZeroAreaTriangles}`,
         );
-    };
+    }
     if (current.reason) {
       const reason: string = `interval.${j}: ${current.reason}`;
       chunk.diagnostics.push(reason);
@@ -142,18 +142,14 @@ export function* tessellateLocalHermite64(
     try {
       const horizontal: Map<number, Set<number>> = new Map(),
         vertical: Map<number, Set<number>> = new Map();
-      const add: (
+      function add(
         map: Map<number, Set<number>>,
         line: number,
         value: number,
-      ) => void = (
-        map: Map<number, Set<number>>,
-        line: number,
-        value: number,
-      ): void => {
+      ): void {
         if (!map.has(line)) map.set(line, new Set());
         map.get(line)!.add(value);
-      };
+      }
       for (const cell of current.leaves)
         for (const u of [cell.u0, cell.u1])
           for (const t of [cell.t0, cell.t1]) {
@@ -178,11 +174,7 @@ export function* tessellateLocalHermite64(
           ],
         ),
       );
-      const between: (xs: number[], a: number, b: number) => number[] = (
-        xs: number[],
-        a: number,
-        b: number,
-      ): number[] => {
+      function between(xs: number[], a: number, b: number): number[] {
         let lo: number = 0,
           hi: number = xs.length;
         while (lo < hi) {
@@ -194,12 +186,9 @@ export function* tessellateLocalHermite64(
         for (let k: number = lo; k < xs.length && xs[k]! <= b; k++)
           out.push(xs[k]!);
         return out;
-      };
+      }
       const vertices: Map<string, Vertex> = new Map();
-      const jet: (u: number, t: number) => IAutoMovieLocalHermiteField64.Jet = (
-        u: number,
-        t: number,
-      ): IAutoMovieLocalHermiteField64.Jet => {
+      function jet(u: number, t: number): IAutoMovieLocalHermiteField64.Jet {
         if (t === 0 || t === 1) return field.station(j + t, u);
         let lo: number = 0,
           hi: number = current.cells.length - 1;
@@ -225,11 +214,8 @@ export function* tessellateLocalHermite64(
             x,
           ),
         };
-      };
-      const vertex: (u: number, t: number) => Vertex = (
-        u: number,
-        t: number,
-      ): Vertex => {
+      }
+      function vertex(u: number, t: number): Vertex {
         const key: string = `${u}:${t}`;
         const existing: Vertex | undefined =
           vertices.get(key) ??
@@ -260,7 +246,7 @@ export function* tessellateLocalHermite64(
         summary.vertices++;
         if (!regular) chunk.counts.unresolvedVertexNormals++;
         return result;
-      };
+      }
       for (const cell of current.leaves) {
         let counted: boolean = false;
         const boundary: [number, number][] = [

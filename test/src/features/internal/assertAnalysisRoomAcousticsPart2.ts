@@ -6,16 +6,27 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** Execute the next ordered assertions of test_analysis_room_acoustics.
+/**
+ * Execute the next ordered assertions of test_analysis_room_acoustics.
  *
  * Scenarios:
- * 1. a source whose power overflows leaves a gap that names the overflow, not silence.
- * 2. a room with no partition, or with one that transmits nothing, gaps the composite loss.
- * 3. declared targets judge the reverberation time in its own unit.
- * 4. a target naming a metric the study never reports is stated, not dropped.
  *
- * Finite +/-4000dB values expose binary64 energy underflow/overflow rather than legitimate silent/infinitely loud answers; zero summed transmission leaves logarithmic loss undefined. The previously established 0.322s reverberation lies below 0.5s and above 0.2s, and declared key membership distinguishes an unknown target from an unsupported metric. No propagation measurement or provider output is the oracle.
- * Overflowed source power, absent/perfectly blocking partitions, passing/failing reverberation targets and unknown versus reported-but-unmeasured metric keys retain separate gaps/warnings. Part1 owns finite acoustic arithmetic and Part3 owns malformed schema decisions.
+ * 1. A source whose power overflows leaves a gap that names the overflow, not
+ *    silence.
+ * 2. A room with no partition, or with one that transmits nothing, gaps the
+ *    composite loss.
+ * 3. Declared targets judge the reverberation time in its own unit.
+ * 4. A target naming a metric the study never reports is stated, not dropped.
+ *
+ * Finite +/-4000dB values expose binary64 energy underflow/overflow rather than
+ * legitimate silent/infinitely loud answers; zero summed transmission leaves
+ * logarithmic loss undefined. The previously established 0.322s reverberation
+ * lies below 0.5s and above 0.2s, and declared key membership distinguishes an
+ * unknown target from an unsupported metric. No propagation measurement or
+ * provider output is the oracle. Overflowed source power, absent/perfectly
+ * blocking partitions, passing/failing reverberation targets and unknown versus
+ * reported-but-unmeasured metric keys retain separate gaps/warnings. Part1 owns
+ * finite acoustic arithmetic and Part3 owns malformed schema decisions.
  */
 export function assertAnalysisRoomAcousticsPart2(
   study: (
@@ -44,10 +55,7 @@ export function assertAnalysisRoomAcousticsPart2(
             metric.key === "room.soundPressureLevel",
         )
         ?.gap?.reason.includes("exceeds the range of double precision"),
-      samples:
-        deafening.outcome.status === "solved"
-          ? deafening.outcome.samples
-          : null,
+      samples: deafening.outcome.success ? deafening.outcome.samples : null,
     },
     { level: "not-run", reason: true, samples: [] },
   );
@@ -114,10 +122,8 @@ export function assertAnalysisRoomAcousticsPart2(
     { met: "meets", missed: "misses" },
   );
 
-  const codesOf: (run: IAutoMovieAnalysisRun) => [string, string | null][] = (
-    run: IAutoMovieAnalysisRun,
-  ): [string, string | null][] =>
-    run.outcome.status === "solved"
+  function codesOf(run: IAutoMovieAnalysisRun): [string, string | null][] {
+    return run.outcome.success
       ? run.outcome.warnings.map(
           (warning: IAutoMovieAnalysisWarning): [string, string | null] => [
             warning.code,
@@ -125,6 +131,7 @@ export function assertAnalysisRoomAcousticsPart2(
           ],
         )
       : [];
+  }
   const hopeful: IAutoMovieAnalysisRun = study({
     targets: [
       { key: "room.clarity", unit: "dB", value: 0, comparison: "at-least" },

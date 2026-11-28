@@ -1,24 +1,30 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createSideDrum as createSideDrumImplementation } from "./internal/createSideDrum";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import { createSideDrum as createSideDrumImplementation } from "./internal/createSideDrum";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
 export namespace AutoMovieArchetypeSideDrum {
   /**
    * A side drum with separate batter-head and carrier contacts.
    *
-   * The drum stands on its bottom head. The head surface accepts a stick contact
-   * and sling marks the carrier hook.
+   * The drum stands on its bottom head. The head surface accepts a stick
+   * contact and sling marks the carrier hook.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypeSideDrum.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeSideDrum.Affordance, AutoMovieArchetypeSideDrum.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeSideDrum.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeSideDrum.Affordance,
+    AutoMovieArchetypeSideDrum.Dimension
+  > {
     return createSideDrumImplementation(params, seed);
   }
 
@@ -35,4 +41,5 @@ export namespace AutoMovieArchetypeSideDrum {
   export type IParams = Pick<
     AutoMovieArchetypeInstrument.IParams,
     "id" | "diameter" | "depth" | "mass"
-  >;}
+  >;
+}

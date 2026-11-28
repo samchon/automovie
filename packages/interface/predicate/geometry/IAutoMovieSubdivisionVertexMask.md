@@ -29,3 +29,4 @@ Each coefficient multiplies the far endpoint of the corresponding fan edge.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Each coefficient multiplies the new point of the aligned fan face.
+

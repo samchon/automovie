@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBuilder } from "../core";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedEquipmentBearing } from "./quadruped/QuadrupedEquipmentBearing";
 import { QuadrupedEquipmentPlan } from "./quadruped/QuadrupedEquipmentPlan";
@@ -151,11 +151,10 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * @param archetype The producer identity reported by a parameter refusal.
    * @param spheres Additional emitted body spheres, in neutral model metres;
    *   defaults to an empty list and is copied during planning.
-   * @throws {AutoMovieArchetypeRefusal} For invalid dimensions, nonfinite
-   *   derived geometry, ordinary rig fit failure or insufficient authored
-   *   clearance from an additional sphere.
-   * @throws {RangeError} If an additional sphere has a nonpositive/nonfinite
-   *   radius or nonfinite centre.
+   * @throws {AutoMovieArchetypeRefusal} For invalid dimensions, ordinary rig
+   *   fit failure or insufficient authored clearance from an additional
+   *   sphere.
+   * @throws {RangeError} If an additional sphere has a nonpositive radius.
    * @throws {Error} If the producer already used one of this equipment's part
    *   identities.
    */
@@ -182,10 +181,9 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    *   an empty list, distinct from the ordinary rig envelope.
    * @returns A fixed-size equipment plan with independent additional-sphere
    *   copies, ready for one or more independent emissions.
-   * @throws {AutoMovieArchetypeRefusal} For invalid assembly dimensions,
-   *   nonfinite derived geometry or insufficient body clearance.
-   * @throws {RangeError} For nonpositive/nonfinite additional sphere radii or
-   *   nonfinite sphere centres.
+   * @throws {AutoMovieArchetypeRefusal} For invalid assembly dimensions or
+   *   insufficient body clearance.
+   * @throws {RangeError} For nonpositive additional sphere radii.
    */
   export function prepare(
     rig: AutoMovieArchetypeQuadrupedBody.IRig,
@@ -227,10 +225,13 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     plan.admitHook("yoke.hook", yoke.hook);
     plan.positive("rig.neckRadius", rig.neckRadius);
     plan.positive("rig.back", rig.back);
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rig.poll, rig.neck);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      rig.poll,
+      rig.neck,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
     plan.positive("rig.neck.length", length);
-    if (axis.x !== 0 || !(axis.z > 0))
+    if (axis.x !== 0 || axis.z <= 0)
       plan.refuse(
         "rig.neckAxis",
         axis,

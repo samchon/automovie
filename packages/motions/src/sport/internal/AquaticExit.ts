@@ -31,7 +31,7 @@ export namespace AquaticExit {
     water: number,
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry } = context;
-    if (!(water > 0 && water <= DEPTH * body.measure.stature))
+    if (water <= 0 || water > DEPTH * body.measure.stature)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "water",

@@ -14,21 +14,20 @@ export function admitContourIntervals64(
   type Item = Interval["groups"][number];
   const result: Map<number, Interval> = new Map();
   const duplicated: Set<number> = new Set();
-  const unprocessed: (k: number, reason: string) => Interval = (
-    k: number,
-    reason: string,
-  ): Interval => ({
-    beforeMm: props.slices[k - 1].y,
-    afterMm: props.slices[k].y,
-    groups: [
-      {
-        before: props.rings[k - 1].map((_: Ring, i: number): number => i),
-        after: props.rings[k].map((_: Ring, i: number): number => i),
-        supported: false,
-        reason,
-      },
-    ],
-  });
+  function unprocessed(k: number, reason: string): Interval {
+    return {
+      beforeMm: props.slices[k - 1].y,
+      afterMm: props.slices[k].y,
+      groups: [
+        {
+          before: props.rings[k - 1].map((_: Ring, i: number): number => i),
+          after: props.rings[k].map((_: Ring, i: number): number => i),
+          supported: false,
+          reason,
+        },
+      ],
+    };
+  }
   for (const interval of props.intervals) {
     const k: number = props.slices.findIndex(
       (section: Slice): boolean => section.y === interval.afterMm,
@@ -45,12 +44,7 @@ export function admitContourIntervals64(
       );
       continue;
     }
-    const groups: {
-      before: number[];
-      after: number[];
-      supported: boolean;
-      reason: string | null;
-    }[] = [];
+    const groups: IAdmitContourIntervals64Group[] = [];
     const reasons: Set<string>[] = [];
     const owners: [Map<number, Set<number>>, Map<number, Set<number>>] = [
       new Map(),
@@ -163,3 +157,10 @@ export function admitContourIntervals64(
 
 type Ring = IAutoMoviePlanContourSlabs64Props["rings"][number][number];
 type Slice = IAutoMoviePlanContourSlabs64Props["slices"][number];
+
+interface IAdmitContourIntervals64Group {
+  before: number[];
+  after: number[];
+  supported: boolean;
+  reason: string | null;
+}

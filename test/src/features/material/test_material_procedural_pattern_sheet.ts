@@ -9,7 +9,6 @@ import type {
   IAutoMoviePatternCandidate,
   IAutoMoviePatternPlacement,
   IAutoMoviePatternTextureTransform,
-  IAutoMovieProceduralSurface,
   IAutoMovieSampleProceduralSurface,
   IAutoMovieSurfacePatternResult,
 } from "@automovie/interface";
@@ -17,7 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../internal/nclose";
 import { pattern, rectangle, zone } from "../internal/patternFixtures";
-import { throwsError } from "../internal/throwsError";
 
 /**
  * A procedural finish on a laid surface pattern samples each piece where the
@@ -36,13 +34,12 @@ import { throwsError } from "../internal/throwsError";
  * 2. Under `face`, renaming an occurrence's id leaves its samples unchanged.
  * 3. Under `module`, two boards with different ids sample different base colours
  *    at their centres, and one board samples the same values on every run.
- * 4. A sample whose form does not match the surface, a point for a piece or a UV
- *    for a surface without one, throws.
- * 5. A nonfinite object coordinate, UV component or normal offset throws.
+ * 4. A tagged piece sample that also carries a stray object point samples the same
+ *    value and height as the plain piece sample.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Lays a running bond and samples authored joint points through the public material sampler. Face and module samples compare continuity and identity. Direct typed object, UV and offset witnesses exercise malformed sampling.
- * @evidence contracts/development/testing.md#independent-expectations The authored board corners and sizes give each joint UV by (point minus corner) divided by size. Shared face points keep their value and module identity gives a separate offset. Nonfinite sample positions cannot identify a finite pattern point.
- * @evidence contracts/development/common.md#meaningful-documentation End and long joints exercise face continuity, and renamed IDs distinguish face from module sampling. Mismatched forms and nonfinite coordinates exercise refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Lays a running bond and samples authored joint points through the public material sampler. Face and module samples compare continuity and identity. A tagged piece sample with a stray point exercises tag dispatch.
+ * @evidence contracts/development/testing.md#independent-expectations The authored board corners and sizes give each joint UV by (point minus corner) divided by size. Shared face points keep their value and module identity gives a separate offset. A stray point cannot change a piece sample.
+ * @evidence contracts/development/common.md#meaningful-documentation End and long joints exercise face continuity, and renamed IDs distinguish face from module sampling. The stray point shows the tag selects the mode.
  */
 export function test_material_procedural_pattern_sheet(): void {
   const field: IAutoMovieSurfacePatternResult =
@@ -66,15 +63,13 @@ export function test_material_procedural_pattern_sheet(): void {
   const boards: IAutoMoviePatternPlacement[] = field.placements.filter(
     (placement: IAutoMoviePatternPlacement): boolean => face.has(placement.id),
   );
-  const at: (u: number, v: number) => IAutoMoviePatternPlacement = (
-    u: number,
-    v: number,
-  ): IAutoMoviePatternPlacement =>
-    boards.find(
+  function at(u: number, v: number): IAutoMoviePatternPlacement {
+    return boards.find(
       (board: IAutoMoviePatternPlacement): boolean =>
         Math.abs(board.center.u - u) < 1e-9 &&
         Math.abs(board.center.v - v) < 1e-9,
     )!;
+  }
 
   // 1. End joint at u = 2 in the first row, long joint at v = 0.2 under u = 1.25.
   const left: IAutoMoviePatternPlacement = at(1.5, 0.1);
@@ -133,47 +128,27 @@ export function test_material_procedural_pattern_sheet(): void {
     !same(a, b) && a.r === again.r && a.g === again.g && a.b === again.b,
   );
 
-  // 4. Sample form must match the surface.
-  const surface: IAutoMovieProceduralSurface = finish(
+  // 4. The tag alone selects the sampling mode.
+  const surface: IAutoMovieSampleProceduralSurface.IPieceSurface = finish(
     "face",
     face.get(left.id)!,
   );
+  const taggedPiece: IAutoMovieSampleProceduralSurface.IPiece = {
+    type: "piece",
+    surface,
+    uv: { u: 0, v: 0 },
+    offset: 0,
+  };
+  const withExtraPoint = { ...taggedPiece, point: { x: 1, y: 2, z: 3 } };
+  const canonical =
+    AutoMovieEngineMaterial.sampleProceduralSurface(taggedPiece);
+  const retained =
+    AutoMovieEngineMaterial.sampleProceduralSurface(withExtraPoint);
   TestValidator.predicate(
-    "a point for a piece throws",
-    throwsError(() =>
-      AutoMovieEngineMaterial.sampleProceduralSurface({
-        surface,
-        point: { x: 0, y: 0, z: 0 },
-      }),
-    ),
+    "an extra point cannot select another sampling mode",
+    nclose(retained.value, canonical.value, 1e-12) &&
+      nclose(retained.height, canonical.height, 1e-12),
   );
-  const plain: IAutoMovieProceduralSurface = { ...surface };
-  delete plain.piece;
-  TestValidator.predicate(
-    "a UV for a surface without a piece throws",
-    throwsError(() =>
-      AutoMovieEngineMaterial.sampleProceduralSurface({
-        surface: plain,
-        uv: { u: 0, v: 0 },
-        offset: 0,
-      } as IAutoMovieSampleProceduralSurface.IPiece),
-    ),
-  );
-
-  const invalid: readonly [string, IAutoMovieSampleProceduralSurface.IProps][] = [
-    ["object point", { surface: plain, point: { x: NaN, y: 0, z: 0 } }],
-    ["piece UV", { surface, uv: { u: Infinity, v: 0 }, offset: 0 }],
-    ["normal offset", { surface, uv: { u: 0, v: 0 }, offset: Number.NEGATIVE_INFINITY }],
-  ];
-  for (const [name, input] of invalid)
-    TestValidator.predicate(
-      `a nonfinite ${name} throws`,
-      throwsError(
-        (): IAutoMovieSampleProceduralSurface.IResult =>
-          AutoMovieEngineMaterial.sampleProceduralSurface(input),
-        "sample coordinates must be finite",
-      ),
-    );
 }
 
 /** Transforms of a field's occurrences by id. */
@@ -223,16 +198,16 @@ function transforms(
 function finish(
   sheet: "face" | "module",
   transform: IAutoMoviePatternTextureTransform,
-): IAutoMovieProceduralSurface {
-  const color: (value: number) => IAutoMovieColor = (
-    value: number,
-  ): IAutoMovieColor => ({
-    r: value,
-    g: value * 0.7,
-    b: value * 0.4,
-    a: 1,
-    hex: null,
-  });
+): IAutoMovieSampleProceduralSurface.IPieceSurface {
+  function color(value: number): IAutoMovieColor {
+    return {
+      r: value,
+      g: value * 0.7,
+      b: value * 0.4,
+      a: 1,
+      hex: null,
+    };
+  }
   return {
     kind: "wood",
     seed: 77,
@@ -257,6 +232,7 @@ function sample(
   v: number,
 ): IAutoMovieColor {
   return AutoMovieEngineMaterial.sampleProceduralSurface({
+    type: "piece",
     surface: finish(sheet, transform),
     uv: {
       u: (u - (board.center.u - board.size.u / 2)) / board.size.u,

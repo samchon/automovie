@@ -55,3 +55,4 @@ The new XYZ buffer retains target-frame units and preserves held coordinates.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The final maximum Euclidean free-vertex misfit uses the target length unit and is zero for no free vertices.
+

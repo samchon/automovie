@@ -8,14 +8,17 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanLegTouch,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
+  IAutoMoviePoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -132,24 +135,28 @@ export namespace legTouch {
         entry,
         AutoMovieMotionHumanTarget.DEFAULTS.ahead,
       );
-    const level = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
-      x: v.x,
-      y: 0,
-      z: v.z,
-    });
+    function level(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return {
+        x: v.x,
+        y: 0,
+        z: v.z,
+      };
+    }
 
     // The root over the standing ankle, with the moving leg's goal `at`.
-    const moved = (
+    function moved(
       posture: IAutoMovieMotionHumanPosture,
       shift: IAutoMovieVector3,
       goal?: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...posture,
-      root: AutoMovieEngineVector3.add(posture.root, shift),
-      ...(goal === undefined
-        ? {}
-        : { limbs: { ...posture.limbs, [`${side}Leg`]: goal } }),
-    });
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        ...posture,
+        root: AutoMovieEngineVector3.add(posture.root, shift),
+        ...(goal === undefined
+          ? {}
+          : { limbs: { ...posture.limbs, [`${side}Leg`]: goal } }),
+      };
+    }
     const ankle: IAutoMovieVector3 = context.entry.feet[standing].ankle;
     const resolution: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
@@ -170,15 +177,23 @@ export namespace legTouch {
       ),
     );
     // The moving leg's goal on the place.
-    const rest = (bone: PlanRestBone): IAutoMovieVector3 =>
-      body.rest.get(`${side}${bone}`)!;
+    function rest(bone: PlanRestBone): IAutoMovieVector3 {
+      return body.rest.get(`${side}${bone}`)!;
+    }
 
     // The leg's two lengths are this body's own, between its rest joints: the
     // knee falls on its place only on the circle those lengths allow.
-    const thigh: number = AutoMovieEngineVector3.distance(rest("LowerLeg"), rest("UpperLeg"));
-    const shank: number = AutoMovieEngineVector3.distance(rest("Foot"), rest("LowerLeg"));
-    const turned = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(foot.rotation, local);
+    const thigh: number = AutoMovieEngineVector3.distance(
+      rest("LowerLeg"),
+      rest("UpperLeg"),
+    );
+    const shank: number = AutoMovieEngineVector3.distance(
+      rest("Foot"),
+      rest("LowerLeg"),
+    );
+    function turned(local: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(foot.rotation, local);
+    }
     // The hip as the body displays it under a shift: the pelvis is fitted
     // over the planted leg, so the hip is read, not carried with the root.
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
@@ -187,8 +202,8 @@ export namespace legTouch {
       body,
       requested,
     );
-    const hip = (by: IAutoMovieVector3): IAutoMovieVector3 =>
-      frames(
+    function hip(by: IAutoMovieVector3): IAutoMovieVector3 {
+      return frames(
         resolveHumanPosture.seeded(
           body,
           moved(entry, by),
@@ -200,6 +215,7 @@ export namespace legTouch {
         ).pose,
         resolution(),
       ).get(`${side}UpperLeg`)!.worldPosition;
+    }
     let shift: IAutoMovieVector3 = over;
     let goal: IAutoMovieHumanLimbGoal;
     if (part === "knee") {
@@ -217,7 +233,10 @@ export namespace legTouch {
       let residual: number = Infinity;
       for (;;) {
         const before: number = residual;
-        const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(knee, current);
+        const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          knee,
+          current,
+        );
         const flat: IAutoMovieVector3 = level(from);
         const line: IAutoMovieVector3 =
           AutoMovieEngineVector3.length(flat) > 1e-6
@@ -226,20 +245,32 @@ export namespace legTouch {
         const along: number = AutoMovieEngineVector3.dot(from, line);
         const inside: number =
           along ** 2 - (AutoMovieEngineVector3.dot(from, from) - thigh ** 2);
-        const root: number = inside < 0 ? NaN : Math.sqrt(inside);
-        const far: number =
-          inside < 0
-            ? NaN
-            : [along - root, along + root].sort(
-                (a: number, b: number): number => Math.abs(a) - Math.abs(b),
-              )[0]!;
-        shift = AutoMovieEngineVector3.add(shift, AutoMovieEngineVector3.scale(line, far));
+        // No level shift puts the hip a thigh from the knee.
+        if (inside < 0) {
+          residual = Math.abs(
+            AutoMovieEngineVector3.distance(knee, current) - thigh,
+          );
+          break;
+        }
+        const root: number = Math.sqrt(inside);
+        const far: number = [along - root, along + root].sort(
+          (a: number, b: number): number => Math.abs(a) - Math.abs(b),
+        )[0]!;
+        shift = AutoMovieEngineVector3.add(
+          shift,
+          AutoMovieEngineVector3.scale(line, far),
+        );
         current = hip(shift);
-        residual = Math.abs(AutoMovieEngineVector3.distance(knee, current) - thigh);
-        if (!(AutoMovieEngineVector3.distance(shift, over) <= SHIFT)) break;
-        if (residual <= TOLERANCE || !(residual < before)) break;
+        residual = Math.abs(
+          AutoMovieEngineVector3.distance(knee, current) - thigh,
+        );
+        if (AutoMovieEngineVector3.distance(shift, over) > SHIFT) break;
+        if (residual <= TOLERANCE || residual >= before) break;
       }
-      if (!(AutoMovieEngineVector3.distance(shift, over) <= SHIFT) || !(residual <= TOLERANCE))
+      if (
+        AutoMovieEngineVector3.distance(shift, over) > SHIFT ||
+        residual > TOLERANCE
+      )
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "target",
@@ -252,12 +283,18 @@ export namespace legTouch {
         level(AutoMovieEngineVector3.subtract(knee, current)),
       );
       const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract({ x: 0, y: -1, z: 0 }, AutoMovieEngineVector3.scale(line, 0.5)),
+        AutoMovieEngineVector3.subtract(
+          { x: 0, y: -1, z: 0 },
+          AutoMovieEngineVector3.scale(line, 0.5),
+        ),
       );
       // No rotation is asked of the foot: a foot turned as it stood would
       // state the knee's plane against the bend point.
       goal = {
-        point: AutoMovieEngineVector3.add(knee, AutoMovieEngineVector3.scale(down, shank)),
+        point: AutoMovieEngineVector3.add(
+          knee,
+          AutoMovieEngineVector3.scale(down, shank),
+        ),
         bend: knee,
       };
     } else {
@@ -269,7 +306,10 @@ export namespace legTouch {
         point: AutoMovieEngineVector3.subtract(place.point, turned(local)),
         rotation: foot.rotation,
         // The knee ahead of the hip, as the foot stood at the entry.
-        bend: AutoMovieEngineVector3.add(hip(shift), turned({ x: 0, y: 0, z: thigh })),
+        bend: AutoMovieEngineVector3.add(
+          hip(shift),
+          turned({ x: 0, y: 0, z: thigh }),
+        ),
       };
     }
 
@@ -290,7 +330,7 @@ export namespace legTouch {
       { name: "strokeEnd", share: relax / duration },
       { name: "relax", share: relax / duration },
     ];
-    const window: HumanPhysics.Window = HumanPhysics.prepare(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       p,
       {},
       context.start,
@@ -309,13 +349,11 @@ export namespace legTouch {
         : prepareGroundedBalance(body, window, () => [standing]);
 
     // The leg's posture before the correction at a second.
-    const rawAt = (
+    function rawAt(
       t: number,
-      source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      nativeProjection?: Parameters<
-        IAutoMovieMotionHumanActionPlan["posture"]
-      >[3],
-    ): IAutoMovieMotionHumanPosture => {
+      source?: IAutoMoviePoseResolution.ISource,
+      nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture {
       const s: number =
         t < reach
           ? AutoMovieEngineMotionSampling.minimumJerkShare(t / reach)
@@ -332,17 +370,23 @@ export namespace legTouch {
           point: AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.add(
               foot.ankle,
-              AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(goal.point, foot.ankle), s),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.subtract(goal.point, foot.ankle),
+                s,
+              ),
             ),
             { x: 0, y: lift * Math.sin(Math.PI * s), z: 0 },
           ),
           ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
           // The hint rides the root, which is short of its full shift by 1 - s.
-          bend: AutoMovieEngineVector3.subtract(goal.bend, AutoMovieEngineVector3.scale(shift, 1 - s)),
+          bend: AutoMovieEngineVector3.subtract(
+            goal.bend,
+            AutoMovieEngineVector3.scale(shift, 1 - s),
+          ),
           ...(s === 0 ? { planted: true } : {}),
         },
       );
-    };
+    }
 
     // The correction is solved at its knots, the reach's and the relax's
     // ends among them, and read from their course
@@ -376,11 +420,9 @@ export namespace legTouch {
       contacts,
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        nativeProjection?: Parameters<
-          IAutoMovieMotionHumanActionPlan["posture"]
-        >[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        source?: IAutoMoviePoseResolution.ISource,
+        nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
         return corrected(rawAt(t, source, nativeProjection), t);

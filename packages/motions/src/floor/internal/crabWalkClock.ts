@@ -20,11 +20,14 @@ export function crabWalkClock(
   );
   const travelling: number = cycles * crabWalkClock.CYCLE;
   const duration: number = crabWalkClock.SETTLE + travelling;
-  const progress = (seconds: number): number =>
-    cycles *
-    AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - crabWalkClock.SETTLE) / travelling)),
+  function progress(seconds: number): number {
+    return (
+      cycles *
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, (seconds - crabWalkClock.SETTLE) / travelling)),
+      )
     );
+  }
   return {
     cycles,
     stride: distance / cycles,

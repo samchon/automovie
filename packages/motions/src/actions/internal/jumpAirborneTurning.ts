@@ -1,7 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -10,7 +14,6 @@ import type {
 
 import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
-import type { jumpTouchdownRotation } from "./jumpTouchdownRotation";
 
 /*
  * A flight's turns as plan members: the somersault signed by its way, a side
@@ -31,7 +34,7 @@ export function jumpAirborneTurning(
   touchdown: number,
   duration: number,
   settled: number,
-  touchdownRequirement?: jumpTouchdownRotation.IRequirement,
+  touchdownRequirement?: IAutoMovieMotionHumanFlight.ITouchdown,
 ): jumpAirborneTurning.ITurning {
   const somersault: number =
     (rotation?.somersault ?? 0) * (rotation?.way === "backward" ? -1 : 1);
@@ -87,13 +90,13 @@ export function jumpAirborneTurning(
     declared.flight === undefined ? touchdown : declared.flight.to * duration;
   // The actual touchdown attitude: the planted ground phase absorbs the
   // landing and settles this pose offset after contact.
-  const touchdownOf = (at: IAutoMovieHumanPostureRotation): ITouchdown => {
+  function touchdownOf(at: IAutoMovieHumanPostureRotation): ITouchdown {
     const turn: IAutoMovieQuaternion =
       at.turn.w < 0
         ? { x: -at.turn.x, y: -at.turn.y, z: -at.turn.z, w: -at.turn.w }
         : at.turn;
     const sine: number = Math.hypot(turn.x, turn.y, turn.z);
-    if (!(sine > 0)) return STILL;
+    if (sine <= 0) return STILL;
     const axis: IAutoMovieVector3 = {
       x: turn.x / sine,
       y: turn.y / sine,
@@ -101,7 +104,7 @@ export function jumpAirborneTurning(
     };
     const angle: number = (2 * Math.atan2(sine, turn.w) * 180) / Math.PI;
     return { about: at.about, axis, angle };
-  };
+  }
   return {
     from,
     to,
@@ -125,9 +128,9 @@ export function jumpAirborneTurning(
       if (
         touchdownRequirement?.turnedLanding === true ||
         rotated === null ||
-        !(t > to) ||
-        !(t < settled) ||
-        !(settled > to)
+        t <= to ||
+        t >= settled ||
+        settled <= to
       )
         return posture;
       const touch: ITouchdown = offset;

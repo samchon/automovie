@@ -3,26 +3,17 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditContact
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
-import {
-  AutoMovieMotionHumanAuditGround
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanAuditContact } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
+import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { throwsError } from "../../internal/throwsError";
 
 /** Rounding of a few quotients, metres and metres per second. */
 const ROUNDING: number = 1e-9;
@@ -60,11 +51,13 @@ const SLIDE: number = 0.2;
 export async function test_motions_audit_auto_movie_motion_human_audit_contact_measure(): Promise<void> {
   // Reads the body's foot sole geometry (`HumanFoot.sockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const slide = (t: number): IAutoMovieVector3 => ({
-    x: SLIDE * t,
-    y: 0,
-    z: 0,
-  });
+  function slide(t: number): IAutoMovieVector3 {
+    return {
+      x: SLIDE * t,
+      y: 0,
+      z: 0,
+    };
+  }
   const skated: IAutoMovieMotionHumanAuditContact.IResult =
     AutoMovieMotionHumanAuditContact.measure(
       auditStanceMotion(body, { shift: slide }),
@@ -92,8 +85,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
   // A foot riding an escalator tread past its plant window: the tread carries
   // the body at 0.5 m/s, the right foot planted on it to 0.5 s and the left on
   // the ground throughout.
-  const riding = (framed: boolean): IAutoMovieMotionHumanAuditContact.IResult =>
-    AutoMovieMotionHumanAuditContact.measure(
+  function riding(framed: boolean): IAutoMovieMotionHumanAuditContact.IResult {
+    return AutoMovieMotionHumanAuditContact.measure(
       auditStanceMotion(body, {
         shift: (t: number) => ({ x: 0, y: 0, z: 0.5 * t }),
         contacts: [
@@ -125,6 +118,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
       body,
       4,
     );
+  }
   TestValidator.predicate(
     "riding a tread",
     nclose(riding(true).skate.value, 0, ROUNDING) &&
@@ -150,6 +144,47 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
   const still: ReturnType<typeof poseBones> = poseBones(
     body,
     resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
+  );
+  const heldNamed = AutoMovieMotionHumanAuditGround.held(body, still, "left", {
+    type: "named",
+    name: "heel",
+  });
+  TestValidator.equals(
+    "the named heel checks the same sole point as the saved heel",
+    heldNamed,
+    AutoMovieMotionHumanAuditGround.held(body, still, "left", "heel"),
+  );
+  const ankle: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const heldPoint = AutoMovieMotionHumanAuditGround.held(body, still, "left", {
+    type: "point",
+    point: ankle,
+  });
+  TestValidator.equals(
+    "a local ankle point follows the displayed joint",
+    heldPoint,
+    {
+      key: "contact",
+      point: still.get("leftFoot")!.worldPosition,
+    },
+  );
+  TestValidator.equals(
+    "the saved local vector holds the same material point",
+    AutoMovieMotionHumanAuditGround.held(body, still, "left", ankle),
+    heldPoint,
+  );
+  TestValidator.predicate(
+    "a named heel cannot shadow a local point",
+    throwsError(
+      () =>
+        AutoMovieMotionHumanAuditGround.held(
+          body,
+          still,
+          "left",
+          // @ts-expect-error A named sole socket does not carry coordinates.
+          { type: "named", name: "heel", point: ankle },
+        ),
+      "exactly one sole socket or local point",
+    ),
   );
   const quiet: number = Math.max(
     ...(["left", "right"] as const).map(

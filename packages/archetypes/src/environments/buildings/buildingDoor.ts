@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilm, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieClip,
@@ -13,7 +17,6 @@ import type {
 import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import type { AutoMovieArchetypeEnvironment } from "../AutoMovieArchetypeEnvironment";
 
 /*
@@ -25,10 +28,7 @@ import type { AutoMovieArchetypeEnvironment } from "../AutoMovieArchetypeEnviron
  */
 export function buildingDoor(
   id: string,
-  opening: Extract<
-    AutoMovieArchetypeEnvironment.IBuildingOpening,
-    { kind: "door" }
-  >,
+  opening: AutoMovieArchetypeEnvironment.IBuildingDoorOpening,
   seed: number | undefined,
 ): buildingDoor.IDoor {
   const door: AutoMovieArchetype<
@@ -87,7 +87,9 @@ export function buildingDoor(
           ...part,
           transform: relativeToPivot(
             part.transform ??
-              AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+              AutoMovieArchetypeFrame.upright(
+                AutoMovieEngineVector3.create(0, 0, 0),
+              ),
             pivot,
           ),
         }),
@@ -120,10 +122,8 @@ export function buildingDoor(
     clearHeight: aperture.height!,
     clearCenter: aperture.frame.translation.x,
     clip: (rotation: IAutoMovieQuaternion): IAutoMovieClip | null => {
-      const swing: Extract<
-        AutoMovieArchetypeEnvironment.IBuildingOpening,
-        { kind: "door" }
-      >["swing"] = opening.swing;
+      const swing: AutoMovieArchetypeEnvironment.IBuildingDoorOpening["swing"] =
+        opening.swing;
       if (swing === undefined) return null;
       const { from, to, degrees } = swing;
       if (
@@ -222,5 +222,8 @@ function relativeToPivot(
   frame: IAutoMovieTransform,
   pivot: IAutoMovieVector3,
 ): IAutoMovieTransform {
-  return { ...frame, translation: AutoMovieEngineVector3.subtract(frame.translation, pivot) };
+  return {
+    ...frame,
+    translation: AutoMovieEngineVector3.subtract(frame.translation, pivot),
+  };
 }

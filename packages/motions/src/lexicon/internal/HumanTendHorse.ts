@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -26,8 +29,9 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
-import { humanRideGripTiming } from "./humanRideGripTiming";
 import { HumanTendHorseData } from "./HumanTendHorseData";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import { humanRideGripTiming } from "./humanRideGripTiming";
 
 /*
  * A handler's hand on a horse's actual moving contact while the handler stands:
@@ -68,7 +72,9 @@ function planHumanTendHorse(
   } = context.params;
   const stroke: number = context.params.stroke ?? 0;
   if (
-    !(transition > 0 && 2 * transition < seconds && stroke >= 0) ||
+    transition <= 0 ||
+    2 * transition >= seconds ||
+    stroke < 0 ||
     (stroke > 0 && task !== "brush")
   )
     throw new AutoMovieMotionHumanRefusal({
@@ -106,7 +112,7 @@ function planHumanTendHorse(
     context,
     seconds,
   );
-  const { gripsAt, closures }: HumanRideHands.IHands = HumanRideHands(
+  const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
       params: { on, duration: seconds, hands: { [side]: point } },
@@ -237,7 +243,11 @@ function planHumanTendHorse(
         point:
           held === undefined
             ? surface
-            : AutoMovieEngineVector3.addScaled(surface, read.normal, held.depth),
+            : AutoMovieEngineVector3.addScaled(
+                surface,
+                read.normal,
+                held.depth,
+              ),
       };
       const hand: ReturnType<typeof HumanMountRider.hold> =
         HumanMountRider.hold(
@@ -312,14 +322,21 @@ function planHumanTendHorse(
                   AutoMovieEngineVector3.subtract(
                     AutoMovieEngineVector3.add(
                       actual.worldPosition,
-                      AutoMovieEngineQuaternion.rotateVector(actual.worldRotation, held.face),
+                      AutoMovieEngineQuaternion.rotateVector(
+                        actual.worldRotation,
+                        held.face,
+                      ),
                     ),
-                    AutoMovieEngineVector3.addScaled(surface, read.normal, read.radius ?? 0),
+                    AutoMovieEngineVector3.addScaled(
+                      surface,
+                      read.normal,
+                      read.radius ?? 0,
+                    ),
                   ),
                   read.normal,
                 ),
               );
-        if (!(distance <= HumanTendHorseData.CONTACT))
+        if (distance > HumanTendHorseData.CONTACT)
           throw new AutoMovieMotionHumanRefusal({
             kind: "affordance",
             axis: "careReach",
@@ -387,7 +404,10 @@ function heldTool(
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);
   const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, face.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      face.frame.translation,
+    ),
   );
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(hand.worldRotation),
@@ -395,7 +415,10 @@ function heldTool(
   );
   return {
     face: local,
-    depth: AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(local, palm.point), palm.normal),
+    depth: AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(local, palm.point),
+      palm.normal,
+    ),
   };
 }
 

@@ -45,89 +45,90 @@ export function assertAnalysisRunContractPart1(): {
     warnings?: IAutoMovieAnalysisWarning[],
   ) => IAutoMovieValidation;
 } {
-  const digest: (fill: string) => `sha256:${string}` = (
-    fill: string,
-  ): `sha256:${string}` => `sha256:${fill.repeat(64)}`;
-  const measured: (
-    overrides?: Partial<IAutoMovieAnalysisMetric>,
-  ) => IAutoMovieAnalysisMetric = (
+  function digest(fill: string): `sha256:${string}` {
+    return `sha256:${fill.repeat(64)}`;
+  }
+  function measured(
     overrides: Partial<IAutoMovieAnalysisMetric> = {},
-  ): IAutoMovieAnalysisMetric => ({
-    key: "room.reverberationTime",
-    unit: "s",
-    value: 0.8,
-    target: null,
-    comparison: null,
-    status: "untargeted",
-    gap: null,
-    ...overrides,
-  });
-  const draft: (
-    overrides?: Partial<Omit<IAutoMovieAnalysisRun, "digest">>,
-  ) => Omit<IAutoMovieAnalysisRun, "digest"> = (
+  ): IAutoMovieAnalysisMetric {
+    return {
+      key: "room.reverberationTime",
+      unit: "s",
+      value: 0.8,
+      target: null,
+      comparison: null,
+      status: "untargeted",
+      gap: null,
+      ...overrides,
+    };
+  }
+  function draft(
     overrides: Partial<Omit<IAutoMovieAnalysisRun, "digest">> = {},
-  ): Omit<IAutoMovieAnalysisRun, "digest"> => ({
-    version: 1,
-    protocol: "automovie.analysis-run.v1",
-    id: "hall-acoustics",
-    domain: "acoustic",
-    subject: "space:hall",
-    inputRevision: "r7",
-    solver: { id: "solver", version: "1", model: "Sabine" },
-    settings: digest("1"),
-    outcome: {
-      status: "solved",
-      metrics: [measured()],
-      samples: [],
-      warnings: [],
-    },
-    ...overrides,
-  });
-  const check: (
-    overrides?: Partial<Omit<IAutoMovieAnalysisRun, "digest">>,
-  ) => IAutoMovieValidation = (
+  ): Omit<IAutoMovieAnalysisRun, "digest"> {
+    return {
+      version: 1,
+      protocol: "automovie.analysis-run.v1",
+      id: "hall-acoustics",
+      domain: "acoustic",
+      subject: "space:hall",
+      inputRevision: "r7",
+      solver: { id: "solver", version: "1", model: "Sabine" },
+      settings: digest("1"),
+      outcome: {
+        success: true,
+        metrics: [measured()],
+        samples: [],
+        warnings: [],
+      },
+      ...overrides,
+    };
+  }
+  function check(
     overrides: Partial<Omit<IAutoMovieAnalysisRun, "digest">> = {},
-  ): IAutoMovieValidation =>
-    AutoMovieEngineAnalysis.validateAnalysisRun({ run: sealedAnalysisRun(draft(overrides)) });
-  const solved: (
-    metrics: IAutoMovieAnalysisMetric[],
-    samples?: IAutoMovieAnalysisSample[],
-    warnings?: IAutoMovieAnalysisWarning[],
-  ) => IAutoMovieValidation = (
+  ): IAutoMovieValidation {
+    return AutoMovieEngineAnalysis.validateAnalysisRun({
+      run: sealedAnalysisRun(draft(overrides)),
+    });
+  }
+  function solved(
     metrics: IAutoMovieAnalysisMetric[],
     samples: IAutoMovieAnalysisSample[] = [],
     warnings: IAutoMovieAnalysisWarning[] = [],
-  ): IAutoMovieValidation =>
-    check({ outcome: { status: "solved", metrics, samples, warnings } });
+  ): IAutoMovieValidation {
+    return check({ outcome: { success: true, metrics, samples, warnings } });
+  }
 
-  const sealed: IAutoMovieAnalysisRun = AutoMovieEngineAnalysis.sealAnalysisRun({
-    id: "hall-acoustics",
-    domain: "acoustic",
-    subject: "space:hall",
-    inputRevision: "r7",
-    solver: { id: "solver", version: "1", model: "Sabine" },
-    settings: "volume=100",
-    outcome: {
-      status: "solved",
-      metrics: [measured()],
-      samples: [],
-      warnings: [],
+  const sealed: IAutoMovieAnalysisRun = AutoMovieEngineAnalysis.sealAnalysisRun(
+    {
+      id: "hall-acoustics",
+      domain: "acoustic",
+      subject: "space:hall",
+      inputRevision: "r7",
+      solver: { id: "solver", version: "1", model: "Sabine" },
+      settings: "volume=100",
+      outcome: {
+        success: true,
+        metrics: [measured()],
+        samples: [],
+        warnings: [],
+      },
     },
-  });
-  const resealed: IAutoMovieAnalysisRun = AutoMovieEngineAnalysis.sealAnalysisRun({
-    id: "hall-acoustics",
-    domain: "acoustic",
-    subject: "space:hall",
-    inputRevision: "r7",
-    solver: { id: "solver", version: "1", model: "Sabine" },
-    settings: "volume=100",
-    outcome: {
-      status: "solved",
-      metrics: [measured()],
-      samples: [],
-      warnings: [],
-    },
-  });
+  );
+  const resealed: IAutoMovieAnalysisRun =
+    AutoMovieEngineAnalysis.sealAnalysisRun({
+      id: "hall-acoustics",
+      domain: "acoustic",
+      subject: "space:hall",
+      inputRevision: "r7",
+      solver: { id: "solver", version: "1", model: "Sabine" },
+      settings: "volume=100",
+      outcome: {
+        success: true,
+        metrics: [measured()],
+        samples: [],
+        warnings: [],
+      },
+    });
   TestValidator.equals(
     "a sealed run validates, re-seals identically, and refuses every edit",
     {
@@ -145,7 +146,7 @@ export function assertAnalysisRunContractPart1(): {
           run: {
             ...sealed,
             outcome: {
-              status: "solved",
+              success: true,
               metrics: [measured({ value: 0.4 })],
               samples: [],
               warnings: [],
@@ -155,10 +156,15 @@ export function assertAnalysisRunContractPart1(): {
         "type",
         "$input.digest",
       ),
-      current: AutoMovieEngineAnalysis.validateAnalysisRun({ run: sealed, revision: "r7" })
-        .success,
+      current: AutoMovieEngineAnalysis.validateAnalysisRun({
+        run: sealed,
+        revision: "r7",
+      }).success,
       stale: hasViolation(
-        AutoMovieEngineAnalysis.validateAnalysisRun({ run: sealed, revision: "r8" }),
+        AutoMovieEngineAnalysis.validateAnalysisRun({
+          run: sealed,
+          revision: "r8",
+        }),
         "type",
         "$input.inputRevision",
       ),
@@ -172,7 +178,7 @@ export function assertAnalysisRunContractPart1(): {
             solver: { id: "solver", version: "1", model: "Sabine" },
             settings: "none",
             outcome: {
-              status: "solved",
+              success: true,
               metrics: [],
               samples: [],
               warnings: [],

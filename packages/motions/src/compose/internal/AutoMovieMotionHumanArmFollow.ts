@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmClearance,
@@ -76,27 +79,33 @@ export namespace AutoMovieMotionHumanArmFollow {
     // The correction runs from the reach's start: a shot corrects toward the
     // moving person all the way in, as visually guided reaching does
     // (Brenner and Smeets 1997), not only once the hand is on the hold.
-    const at = (j: number): number => span.start + j * STEP;
+    function at(j: number): number {
+      return span.start + j * STEP;
+    }
     // On the reach the goal's motion counts by the share of the reach made,
     // the carry's own weight, so the correction starts from zero with the
     // reach and is the whole motion by the hold.
-    const share = (t: number): number =>
-      t >= span.ready
+    function share(t: number): number {
+      return t >= span.ready
         ? 1
         : AutoMovieMotionInterval.progress(span.start, span.ready, t);
-    const add = (
+    }
+    function add(
       a: readonly number[],
       b: readonly number[],
       s: number = 1,
-    ): number[] => a.map((v: number, i: number): number => v + s * b[i]!);
-    const still = (c: readonly number[]): boolean =>
-      c.every((v: number): boolean => v === 0);
+    ): number[] {
+      return a.map((v: number, i: number): number => v + s * b[i]!);
+    }
+    function still(c: readonly number[]): boolean {
+      return c.every((v: number): boolean => v === 0);
+    }
 
     // One more frame of the grid: the correction stepped toward its target.
-    const next = (
+    function next(
       source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
       projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): void => {
+    ): void {
       const j: number = corrections.length;
       const t: number = at(j);
       const previous: number[] = corrections[j - 1]!;
@@ -167,16 +176,21 @@ export namespace AutoMovieMotionHumanArmFollow {
       });
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
         context.frames[0]![0]!;
-      const placed = (
+      function placed(
         q: readonly number[],
-      ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        HumanArmGeometry.placed(setup, frame, q, false);
-      const contact = (
+      ): IAutoMovieMotionHumanArmGeometry.IPlaced {
+        return HumanArmGeometry.placed(setup, frame, q, false);
+      }
+      function contact(
         p: IAutoMovieMotionHumanArmGeometry.IPlaced,
         offset: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(p.wrist, AutoMovieEngineQuaternion.rotateVector(p.hand, offset));
-      const travel = (a: readonly number[], b: readonly number[]): number => {
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          p.wrist,
+          AutoMovieEngineQuaternion.rotateVector(p.hand, offset),
+        );
+      }
+      function travel(a: readonly number[], b: readonly number[]): number {
         const p: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(a);
         const q: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(b);
         let most: number = 0;
@@ -187,10 +201,12 @@ export namespace AutoMovieMotionHumanArmFollow {
         ])
           most = Math.max(
             most,
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0])),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
+            ),
           );
         return most;
-      };
+      }
       const current: number[] = add(here, previous);
 
       // The step: toward the goal's motion on the hold, back to the plan after it.
@@ -206,12 +222,18 @@ export namespace AutoMovieMotionHumanArmFollow {
           frame,
           current,
           read.contact,
-          AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(read.error, share(t)), made),
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.scale(read.error, share(t)),
+            made,
+          ),
         );
         tracked = Math.max(
           tracked,
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(read.error, share(t)), made),
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.scale(read.error, share(t)),
+              made,
+            ),
           ),
         );
       }
@@ -220,22 +242,22 @@ export namespace AutoMovieMotionHumanArmFollow {
       // correction keeps within it.
       if (pace === undefined)
         pace = ((): number => {
-        let most: number = 0;
-        let last: number[] = HumanArmGeometry.encode(setup, plan(span.start));
-        for (
-          let s: number = span.start + STEP;
-          s < span.end + STEP / 2;
-          s += STEP
-        ) {
-          const now: number[] = HumanArmGeometry.encode(
-            setup,
-            plan(Math.min(s, span.end)),
-          );
-          most = Math.max(most, travel(last, now));
-          last = now;
-        }
-        return most;
-      })();
+          let most: number = 0;
+          let last: number[] = HumanArmGeometry.encode(setup, plan(span.start));
+          for (
+            let s: number = span.start + STEP;
+            s < span.end + STEP / 2;
+            s += STEP
+          ) {
+            const now: number[] = HumanArmGeometry.encode(
+              setup,
+              plan(Math.min(s, span.end)),
+            );
+            most = Math.max(most, travel(last, now));
+            last = now;
+          }
+          return most;
+        })();
       // The correction moves no faster than it takes to close what the goal
       // has moved since the correction last met it, a frame of the person's
       // own motion: it tracks the person at the person's speed, as a hand's
@@ -251,8 +273,9 @@ export namespace AutoMovieMotionHumanArmFollow {
         step = step.map((v: number): number => (v * room) / extra);
 
       // Never deeper past the audit's skin than the arm already is.
-      const depth = (q: readonly number[]): number =>
-        HumanArmTrajectoryModel.invalid(context, 0, [q]).value;
+      function depth(q: readonly number[]): number {
+        return HumanArmTrajectoryModel.invalid(context, 0, [q]).value;
+      }
       const limit: number = Math.max(
         HumanArmTrajectoryModel.TOLERANCE,
         depth(current),
@@ -283,7 +306,7 @@ export namespace AutoMovieMotionHumanArmFollow {
         corrected.every((v: number): boolean => Math.abs(v) < 1e-9)
       )
         settled = true;
-    };
+    }
     // The whole grid is filled here, in order from `start`, so the arm read
     // after is a closed-form evaluation of it.
     while (!settled && at(corrections.length) <= span.end) next();

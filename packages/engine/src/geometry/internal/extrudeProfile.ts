@@ -15,7 +15,7 @@ import { positive } from "./positive";
  *
  * The profile must be strictly convex: every point must be a hull corner, so a
  * concave, collinear, repeated or interior point is refused, as are fewer than
- * three non-collinear points, a non-finite point and a nonpositive depth. The
+ * three non-collinear points and a nonpositive depth. The
  * corners are re-ordered counter-clockwise from the hull's lowest-X corner.
  * Coordinates are metres; the input profile is only read.
  *
@@ -29,9 +29,9 @@ import { positive } from "./positive";
  * Parameter props.depth: Positive extrusion depth along local Z, in metres.
  * Returns: A closed mesh with normals and no UVs.
  */
-export const extrudeProfile = (
+export function extrudeProfile(
   props: IAutoMovieExtrudeProfile.IProps,
-): IAutoMovieMesh => {
+): IAutoMovieMesh {
   positive(props.depth, "extrusion depth");
   const profile: IAutoMovieProfilePoint[] = profileHull(props.profile);
   const half: number = props.depth / 2;
@@ -50,14 +50,14 @@ export const extrudeProfile = (
     indices.push(next, count + index, count + next);
   }
   return meshOf(positions, indices);
-};
+}
 
 /*
  * The profile's corners counter-clockwise, refused unless it is its own hull.
  */
-const profileHull = (
+function profileHull(
   profile: readonly IAutoMovieProfilePoint[],
-): IAutoMovieProfilePoint[] => {
+): IAutoMovieProfilePoint[] {
   const hull: IAutoMovieProfilePoint[] = convexHull2D(
     profile.map(
       (point: IAutoMovieProfilePoint): IAutoMovieVector3 => ({
@@ -77,4 +77,4 @@ const profileHull = (
   if (hull.length !== profile.length)
     throw new Error("profile must be convex and contain no interior points");
   return hull;
-};
+}

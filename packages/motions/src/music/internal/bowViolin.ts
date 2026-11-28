@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
@@ -18,25 +22,26 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { BowViolinData } from "./BowViolinData";
 import { bowViolinGrip } from "./bowViolinGrip";
 import { bowViolinHairAxis } from "./bowViolinHairAxis";
 import { bowViolinStroke } from "./bowViolinStroke";
-import { BowViolinData } from "./BowViolinData";
 
 /*
  * One staged open-string violin stroke with a held bow. Register this law with
@@ -106,13 +111,13 @@ function planStroke(
   if (
     (params.string !== "string1" && params.string !== "string4") ||
     bar?.length === undefined ||
-    !(bar.length > 0)
+    bar.length <= 0
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "string",
       value: params.string,
-      reason: "the stroke needs a finite bar at an outer violin string",
+      reason: "the stroke needs a bar at an outer violin string",
       fix: "use string1 or string4 of createInstrument's violin",
     });
 
@@ -121,12 +126,19 @@ function planStroke(
     world.rotation,
     bar.frame.rotation,
   );
-  const longitudinal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(axes, BowViolinData.X);
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(axes, BowViolinData.Y);
+  const longitudinal: IAutoMovieVector3 =
+    AutoMovieEngineQuaternion.rotateVector(axes, BowViolinData.X);
+  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    axes,
+    BowViolinData.Y,
+  );
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.add(
       world.position,
-      AutoMovieEngineQuaternion.rotateVector(world.rotation, bar.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        world.rotation,
+        bar.frame.translation,
+      ),
     ),
     AutoMovieEngineVector3.scale(longitudinal, -0.4 * bar.length),
   );
@@ -137,16 +149,27 @@ function planStroke(
     outward,
     params.string,
   );
-  const frog: IAutoMovieMotionHumanHeld.IPointResult =
-    motionHumanHeld.point(held, "hairFrog");
-  const tip: IAutoMovieMotionHumanHeld.IPointResult =
-    motionHumanHeld.point(held, "hairTip");
-  const hair: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip.point, frog.point);
+  const frog: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+    held,
+    "hairFrog",
+  );
+  const tip: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+    held,
+    "hairTip",
+  );
+  const hair: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    tip.point,
+    frog.point,
+  );
   const length: number = AutoMovieEngineVector3.length(hair);
   if (
-    !(length > 0) ||
-    Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.scale(hair, 1 / length), frog.direction)) >
-      1e-6
+    length <= 0 ||
+    Math.abs(
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.scale(hair, 1 / length),
+        frog.direction,
+      ),
+    ) > 1e-6
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -201,10 +224,10 @@ function planStroke(
   ).point;
   const wrist: ReturnType<typeof placeHumanHandSurface.prepare> =
     placeHumanHandSurface.prepare(surface, rotation);
-  const pointAt = (time: number): IAutoMovieVector3 => {
+  function pointAt(time: number): IAutoMovieVector3 {
     const at: bowViolinStroke.IStroke = stroked(time);
     return grip(at.share, at.lift);
-  };
+  }
   const elbow: (seconds: number) => IAutoMovieVector3 = prepareHumanElbowPath(
     clock.duration,
     [clock.at("ready"), clock.at("contact"), clock.at("lift")],
@@ -223,15 +246,44 @@ function planStroke(
       "grip",
       "relaxed",
     );
-  const target = (
+  // Skill steadies the bowing elbow. A novice's elbow height wanders about the
+  // planned path through the stroke and an elite's barely does, while the hand
+  // and the bow's contact keep their planned course and only the arm's swivel
+  // moves. Bowing-arm joint coordination changes with practice (Konczak,
+  // vander Velden and Jaeger 2009, J Mot Behav 41:243); the wander amplitudes
+  // and their 1 Hz band are provisional.
+  const wander: number = HumanSkill.quantity(
+    context.skill,
+    "path",
+    BowViolinData.WANDER_NOVICE,
+    BowViolinData.WANDER_ELITE,
+  );
+  const noise: ReturnType<
+    typeof AutoMovieEngineMotionSampling.seededSmoothNoisePrepare
+  > = AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
+    context.random("elbowWander"),
+    clock.duration,
+    1,
+  );
+  const steady: (seconds: number) => number = motionClock.prepareEnvelope(
+    clock,
+    ["ready", "contact"],
+    ["lift", "end"],
+  );
+  function target(
     _posture: IAutoMovieMotionHumanPosture,
     time: number,
-  ): IAutoMovieMotionHumanArmTarget.ITarget =>
-    emit({
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
+    const bend: IAutoMovieVector3 = elbow(time);
+    return emit({
       point: pointAt(time),
       rotation,
-      bend: elbow(time),
+      bend: {
+        ...bend,
+        y: bend.y + wander * steady(time) * noise(time / clock.duration),
+      },
     });
+  }
   const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.move({
     fixedShape: "relaxed",
     body,
@@ -243,13 +295,12 @@ function planStroke(
     weight: (seconds: number): number =>
       clock.progress("approach", "ready", seconds),
   });
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      contact: "contact",
-      primitives: [arm],
-    });
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    contact: "contact",
+    primitives: [arm],
+  });
   const fingers: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
     entry.pose,
     "right",

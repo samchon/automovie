@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBand } from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";

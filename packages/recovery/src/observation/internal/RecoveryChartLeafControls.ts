@@ -12,7 +12,7 @@ import type { IAutoMovieRecoveryChartLeafControls } from "@automovie/interface";
  *
  * Atomic intervals verify one exterior incident and two opposed interior uses.
  * Missing exterior coverage, nonnested overlaps, inconsistent corner equations,
- * cycles, nonfinite arithmetic and control-budget exhaustion throw atomically.
+ * cycles, overflowing arithmetic and control-budget exhaustion throw atomically.
  * boundary contains only master exterior controls, with their nominal affine UV
  * coefficient locations; physical fitted coefficients belong to the caller.
  * Binary64 restriction is algebraically exact before rounding. Canonical point
@@ -22,29 +22,14 @@ import type { IAutoMovieRecoveryChartLeafControls } from "@automovie/interface";
  * intervals without canonical interval sample ownership.
  */
 export function RecoveryChartLeafControls(
-  input: Parameters<IAutoMovieRecoveryChartLeafControls.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartLeafControls.Operation> {
+  input: IAutoMovieRecoveryChartLeafControls.Input,
+): IAutoMovieRecoveryChartLeafControls.Result {
   if (input.leaves.length === 0 || input.maxControls < 1)
     throw new Error(
       "A nonempty leaf partition and a positive safe control budget are required",
     );
   const names: Set<string> = new Set();
-  const lines: Map<
-    string,
-    {
-      axis: 0 | 1;
-      line: number;
-      intervals: Map<
-        string,
-        {
-          start: number;
-          end: number;
-          uses: { patch: number; side: 0 | 1 | 2 | 3 }[];
-          master?: string;
-        }
-      >;
-    }
-  > = new Map();
+  const lines: Map<string, IRecoveryChartLeafControlsLinesEntry> = new Map();
   const sideKeys: string[][] = [];
   for (let p: number = 0; p < input.leaves.length; p++) {
     const leaf: (typeof input.leaves)[number] = input.leaves[p]!;
@@ -56,7 +41,8 @@ export function RecoveryChartLeafControls(
       ![0, 1, 2, 3].every(
         (k: number): boolean => leaf.bounds[k]! >= 0 && leaf.bounds[k]! <= 1,
       ) ||
-      !(leaf.bounds[0] < leaf.bounds[1] && leaf.bounds[2] < leaf.bounds[3])
+      leaf.bounds[0] >= leaf.bounds[1] ||
+      leaf.bounds[2] >= leaf.bounds[3]
     )
       throw new Error(
         "Leaf names must be unique and every normalized rectangle must have positive widths",
@@ -73,8 +59,7 @@ export function RecoveryChartLeafControls(
         intervalKey: string = `${start}:${end}`;
       if (!lines.has(lineKey))
         lines.set(lineKey, { axis, line, intervals: new Map() });
-      const group: NonNullable<ReturnType<typeof lines.get>> =
-        lines.get(lineKey)!;
+      const group: IRecoveryChartLeafControlsLinesEntry = lines.get(lineKey)!;
       if (!group.intervals.has(intervalKey))
         group.intervals.set(intervalKey, { start, end, uses: [] });
       group.intervals.get(intervalKey)!.uses.push({ patch: p, side });
@@ -87,13 +72,7 @@ export function RecoveryChartLeafControls(
         throw new Error(
           "The leaf partition omits an entire unit-square boundary",
         );
-  const masters: {
-    key: string;
-    axis: 0 | 1;
-    line: number;
-    start: number;
-    end: number;
-  }[] = [];
+  const masters: IRecoveryChartLeafControlsMaster[] = [];
   for (const [lineKey, group] of lines) {
     const intervals: [
       string,
@@ -173,43 +152,41 @@ export function RecoveryChartLeafControls(
   }
   let controls: number = 0;
   const ids: Map<string, number> = new Map();
-  const allocate: (key: string) => number = (key: string): number => {
+  function allocate(key: string): number {
     const old: number | undefined = ids.get(key);
     if (old !== undefined) return old;
     if (controls >= input.maxControls)
       throw new Error("Leaf coefficient assembly exceeds maxControls");
     ids.set(key, controls);
     return controls++;
-  };
-  const corner: (u: number, v: number) => number = (
-    u: number,
-    v: number,
-  ): number => allocate(`corner:${u}:${v}`);
+  }
+  function corner(u: number, v: number): number {
+    return allocate(`corner:${u}:${v}`);
+  }
   for (const leaf of input.leaves)
     for (const u of [leaf.bounds[0], leaf.bounds[1]])
       for (const v of [leaf.bounds[2], leaf.bounds[3]]) corner(u, v);
-  const edges: ReturnType<IAutoMovieRecoveryChartLeafControls.Operation>["edges"] =
-    [];
+  const edges: IAutoMovieRecoveryChartLeafControls.Result["edges"] = [];
   const masterEdges: Map<string, (typeof edges)[number]> = new Map();
-  const relationMap: Map<number, { id: number; weight: number }[]> = new Map();
-  const register: (
+  const relationMap: Map<
+    number,
+    IRecoveryChartLeafControlsRelationMapEntryItem[]
+  > = new Map();
+  function register(
     id: number,
     row: readonly number[],
     source: readonly number[],
-  ) => void = (
-    id: number,
-    row: readonly number[],
-    source: readonly number[],
-  ): void => {
+  ): void {
     const combined: Map<number, number> = new Map();
     for (let k: number = 0; k < 4; k++) {
       const value: number = (combined.get(source[k]!) ?? 0) + row[k]!;
-      if (value === Infinity || value === -Infinity)
-        throw new Error("A restricted edge coefficient became nonfinite");
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+      if (Math.abs(value) === Infinity)
+        throw new Error("A restricted edge coefficient overflowed");
       if (value === 0) combined.delete(source[k]!);
       else combined.set(source[k]!, value);
     }
-    const terms: { id: number; weight: number }[] = [...combined]
+    const terms: IRecoveryChartLeafControlsTerm[] = [...combined]
       .sort((a: [number, number], b: [number, number]): number => a[0] - b[0])
       .map(
         ([control, weight]: [number, number]): {
@@ -219,7 +196,7 @@ export function RecoveryChartLeafControls(
       );
     if (terms.length === 1 && terms[0]!.id === id && terms[0]!.weight === 1)
       return;
-    const previous: { id: number; weight: number }[] | undefined =
+    const previous: IRecoveryChartLeafControlsPreviousItem[] | undefined =
       relationMap.get(id);
     if (
       previous &&
@@ -233,11 +210,8 @@ export function RecoveryChartLeafControls(
         "One UV corner or edge control has conflicting affine relations",
       );
     if (!previous) relationMap.set(id, terms);
-  };
-  const split: (matrix: number[][], t: number) => [number[][], number[][]] = (
-    matrix: number[][],
-    t: number,
-  ): [number[][], number[][]] => {
+  }
+  function split(matrix: number[][], t: number): [number[][], number[][]] {
     const triangle: number[][][] = [
       matrix.map((row: number[]): number[] => [...row]),
     ];
@@ -257,7 +231,7 @@ export function RecoveryChartLeafControls(
       triangle.map((row: number[][]): number[] => row[0]!),
       triangle.map((row: number[][]): number[] => row.at(-1)!).reverse(),
     ];
-  };
+  }
   const identity: number[][] = [
     [1, 0, 0, 0],
     [0, 1, 0, 0],
@@ -265,7 +239,7 @@ export function RecoveryChartLeafControls(
     [0, 0, 0, 1],
   ];
   const pointRows: Map<string, number[]> = new Map();
-  const boundaryMap: Map<number, { control: number; u: number; v: number }> =
+  const boundaryMap: Map<number, IRecoveryChartLeafControlsBoundaryMapEntry> =
     new Map();
   for (const master of masters) {
     const a: number =
@@ -299,7 +273,7 @@ export function RecoveryChartLeafControls(
             : k === 3
               ? master.end
               : master.start + (master.end - master.start) * (k / 3);
-        const value: { control: number; u: number; v: number } = {
+        const value: IRecoveryChartLeafControlsValue = {
           control: edge.controlIds[k]!,
           u: master.axis === 0 ? varying : master.line,
           v: master.axis === 0 ? master.line : varying,
@@ -318,7 +292,7 @@ export function RecoveryChartLeafControls(
     new Map();
   const intervalBindings: Map<
     string,
-    { edge: string; start: number; end: number }
+    IRecoveryChartLeafControlsIntervalBindingsEntry
   > = new Map();
   for (const [lineKey, group] of lines)
     for (const [key, interval] of group.intervals) {
@@ -333,11 +307,9 @@ export function RecoveryChartLeafControls(
               : (q - edge.start) / (edge.end - edge.start),
       );
       if (
-        !(
-          normalized[0]! >= 0 &&
-          normalized[1]! <= 1 &&
-          normalized[0]! < normalized[1]!
-        ) ||
+        normalized[0]! < 0 ||
+        normalized[1]! > 1 ||
+        normalized[0]! >= normalized[1]! ||
         (interval.start !== edge.start && normalized[0] === 0) ||
         (interval.end !== edge.end && normalized[1] === 1)
       )
@@ -387,10 +359,8 @@ export function RecoveryChartLeafControls(
         register(target[k]!, matrix[k]!, edge.controlIds);
       intervalControls.set(fullKey, target);
     }
-  const patches: ReturnType<IAutoMovieRecoveryChartLeafControls.Operation>["patches"] =
-      [],
-    bindings: ReturnType<IAutoMovieRecoveryChartLeafControls.Operation>["bindings"] =
-      [];
+  const patches: IAutoMovieRecoveryChartLeafControls.Result["patches"] = [],
+    bindings: IAutoMovieRecoveryChartLeafControls.Result["bindings"] = [];
   const sideSlots: readonly (readonly number[])[] = [
     [0, 1, 2, 3],
     [3, 7, 11, 15],
@@ -420,11 +390,13 @@ export function RecoveryChartLeafControls(
   const state: Uint8Array = new Uint8Array(controls);
   for (const id of relationMap.keys())
     if (state[id] !== 2) {
-      const stack: { id: number; next: number }[] = [{ id, next: 0 }];
+      const stack: IRecoveryChartLeafControlsStackItem[] = [{ id, next: 0 }];
       state[id] = 1;
       while (stack.length) {
-        const frame: { id: number; next: number } = stack.at(-1)!,
-          terms: { id: number; weight: number }[] = relationMap.get(frame.id)!;
+        const frame: IRecoveryChartLeafControlsFrame = stack.at(-1)!,
+          terms: IRecoveryChartLeafControlsTermsTerm[] = relationMap.get(
+            frame.id,
+          )!;
         if (frame.next === terms.length) {
           state[frame.id] = 2;
           stack.pop();
@@ -460,4 +432,78 @@ export function RecoveryChartLeafControls(
     bindings,
     boundary: [...boundaryMap.values()],
   };
+}
+
+interface IRecoveryChartLeafControlsLinesEntryIntervalsEntryUse {
+  patch: number;
+  side: 0 | 1 | 2 | 3;
+}
+
+interface IRecoveryChartLeafControlsMaster {
+  key: string;
+  axis: 0 | 1;
+  line: number;
+  start: number;
+  end: number;
+}
+
+interface IRecoveryChartLeafControlsRelationMapEntryItem {
+  id: number;
+  weight: number;
+}
+
+interface IRecoveryChartLeafControlsTerm {
+  id: number;
+  weight: number;
+}
+
+interface IRecoveryChartLeafControlsPreviousItem {
+  id: number;
+  weight: number;
+}
+
+interface IRecoveryChartLeafControlsBoundaryMapEntry {
+  control: number;
+  u: number;
+  v: number;
+}
+
+interface IRecoveryChartLeafControlsValue {
+  control: number;
+  u: number;
+  v: number;
+}
+
+interface IRecoveryChartLeafControlsIntervalBindingsEntry {
+  edge: string;
+  start: number;
+  end: number;
+}
+
+interface IRecoveryChartLeafControlsStackItem {
+  id: number;
+  next: number;
+}
+
+interface IRecoveryChartLeafControlsFrame {
+  id: number;
+  next: number;
+}
+
+interface IRecoveryChartLeafControlsLinesEntryIntervalsEntry {
+  start: number;
+  end: number;
+  uses: IRecoveryChartLeafControlsLinesEntryIntervalsEntryUse[];
+  master?: string;
+}
+
+interface IRecoveryChartLeafControlsLinesEntry {
+  axis: 0 | 1;
+  line: number;
+  intervals: Map<string, IRecoveryChartLeafControlsLinesEntryIntervalsEntry>;
+}
+
+interface IRecoveryChartLeafControlsTermsTerm {
+  id: number;
+  weight: number;
 }

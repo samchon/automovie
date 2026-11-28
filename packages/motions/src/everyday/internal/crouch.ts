@@ -16,13 +16,13 @@ import type {
 
 import { stand } from "../../actions/internal/stand";
 import { walkRoot } from "../../actions/internal/walkRoot";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -225,7 +225,7 @@ export namespace crouch {
       { holds: ["lowest"] },
     );
     const duration: number = clock.duration;
-    const window: HumanPhysics.Window = HumanPhysics.prepare(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
       crouch,
       context.start,
@@ -247,12 +247,11 @@ export namespace crouch {
     });
     const standing: IAutoMovieMotionHumanPosture = base.posture(0);
     const yaw: number = standing.yaw;
-    const share: (seconds: number) => number =
-      motionClock.prepareEnvelope(
-        clock,
-        ["descend", "lowest"],
-        ["ascend", "end"],
-      );
+    const share: (seconds: number) => number = motionClock.prepareEnvelope(
+      clock,
+      ["descend", "lowest"],
+      ["ascend", "end"],
+    );
 
     const atShare: crouchLegs.AtShare = crouchLegs({
       body,
@@ -309,8 +308,8 @@ export namespace crouch {
     };
     const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
       AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
-    const rest = (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-      braceOnThigh(
+    function rest(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+      return braceOnThigh(
         body,
         side,
         AutoMovieMotionHumanArm.angles(context.entry.pose, side),
@@ -319,18 +318,20 @@ export namespace crouch {
         armSpan,
         arms,
       );
+    }
 
     // The hands open onto the thighs as the palms come to them: an open
     // hand lies on the thigh where the standing hand's curled thumb and
     // fingers went into it.
-    const open = (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanHand.shape({
+    function open(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+      return AutoMovieMotionHumanHand.shape({
         side,
         shape: "flat",
         from: 0,
         to: duration,
         weight: share,
       });
+    }
 
     return {
       ...composeMotionHumanAction({

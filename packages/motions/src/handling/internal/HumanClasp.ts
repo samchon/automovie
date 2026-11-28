@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -205,9 +205,7 @@ export namespace HumanClasp {
     mine: IHand,
     theirs: IHand,
   ): IChoice {
-    const fits: (hand: IHand) => IAutoMovieMotionHumanGrasp.IReach[] = (
-      hand: IHand,
-    ): IAutoMovieMotionHumanGrasp.IReach[] => {
+    function fits(hand: IHand): IAutoMovieMotionHumanGrasp.IReach[] {
       const posture: IAutoMovieMotionHumanPosture = {
         ...hand.posture,
         joints: { ...hand.posture.joints, ...open(hand.body, side) },
@@ -264,7 +262,7 @@ export namespace HumanClasp {
             [turn],
           ),
       );
-    };
+    }
 
     // Enumerate in subject order, so both partners walk the same pairs.
     const swapped: boolean = theirs.subject < mine.subject;

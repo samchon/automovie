@@ -1,58 +1,75 @@
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeDrawSession,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCarryBasket } from "./AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
-import { AutoMovieArchetypeTrayData } from "./internal/AutoMovieArchetypeTrayData";
+import { TrayRecipe } from "./internal/TrayRecipe";
 
 /** Constructs the tray archetype from its recipe. */
 export namespace AutoMovieArchetypeTray {
-/**
- * Replay a saved tray variant with the original dimensions, identifier and
- * model choices.
- *
- * @param params The historic selector and optional fixed settings in the
- *   original units.
- * @param seed Draws the omitted settings. Omit it for the original seedless
- *   defaults.
- * @returns The original generated model and its local contacts.
- * @throws {AutoMovieArchetypeRefusal} If the selector or any author setting is
- *   outside its admitted range.
- */
-export function create(
-  params: AutoMovieArchetypeTray.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTray.Affordance, AutoMovieArchetypeTray.Dimension> {
-  const kind: AutoMovieArchetypeTray.Kind = ArchetypeDraw.choice(
-    "tray",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeTray.KINDS,
-  );
+  /**
+   * Replay a saved tray variant with the original dimensions, identifier and
+   * model choices.
+   *
+   * @param params The historic selector and optional fixed settings in the
+   *   original units.
+   * @param seed Draws the omitted settings. Omit it for the original seedless
+   *   defaults.
+   * @returns The original generated model and its local contacts.
+   * @throws {AutoMovieArchetypeRefusal} If the selector or any author setting is
+   *   outside its admitted range.
+   */
+  export function create(
+    params: AutoMovieArchetypeTray.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTray.Affordance,
+    AutoMovieArchetypeTray.Dimension
+  > {
+    const kind: AutoMovieArchetypeTray.Kind = params.kind;
 
-  // Saved inputs are a wider record. The selected producer checks them with its own draw.
-  // The saved input spans every variant, so each variant narrows its own kind
-  // and model against the lists it makes before it draws.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeTray.Kind,
-      (
-        params: AutoMovieArchetypeTray.IParams,
-        seed?: number,
-      ) => AutoMovieArchetype<AutoMovieArchetypeTray.Affordance, AutoMovieArchetypeTray.Dimension>
-    >
-  > = {
-    tray: (p, s) => AutoMovieArchetypeServingTray.create({ ...p, model: ArchetypeDraw.admit("tray", "model", p.model, ["smorling", "grilltider", "smula"] as const) }, s),
-    basket: (p, s) => AutoMovieArchetypeCarryBasket.create({ ...p, model: ArchetypeDraw.admit("tray", "model", p.model, ["risatorp25", "risatorp42"] as const) }, s),
-  };
-  return variants[kind](params, seed);
-}
+    // Saved inputs are a wider record. The selected producer checks them with its own draw.
+    // The saved input spans every variant, so each variant narrows its own kind
+    // and model against the lists it makes before it draws.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeTray.Kind,
+        (
+          params: AutoMovieArchetypeTray.IParams,
+          seed?: number,
+        ) => AutoMovieArchetype<
+          AutoMovieArchetypeTray.Affordance,
+          AutoMovieArchetypeTray.Dimension
+        >
+      >
+    > = {
+      tray: (p, s) =>
+        AutoMovieArchetypeServingTray.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("tray", "model", p.model, [
+              "smorling",
+              "grilltider",
+              "smula",
+            ] as const),
+          },
+          s,
+        ),
+      basket: (p, s) =>
+        AutoMovieArchetypeCarryBasket.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("tray", "model", p.model, [
+              "risatorp25",
+              "risatorp42",
+            ] as const),
+          },
+          s,
+        ),
+    };
+    return variants[kind](params, seed);
+  }
 
   /** Each saved selector's named producer. */
   export interface IProducers {
@@ -80,16 +97,16 @@ export function create(
   export const KINDS: readonly Kind[] = ["tray", "basket"];
 
   /** The floor's and the walls' thickness, metres: an estimate. */
-  export const WALL: number = 0.012;
+  export const WALL: number = TrayRecipe.WALL;
 
   /** A basket handle's diameter, metres: an estimate. */
-  export const GRIP: number = 0.025;
+  export const GRIP: number = TrayRecipe.GRIP;
 
   /**
    * A basket handle's height above the rim, metres: a hand's clearance, an
    * estimate.
    */
-  export const CLEARANCE: number = 0.12;
+  export const CLEARANCE: number = TrayRecipe.CLEARANCE;
 
   /**
    * The affordance ids:
@@ -123,23 +140,25 @@ export function create(
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = TrayRecipe.UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which carrier. */
-    kind: Kind;
+    kind: K;
 
     /** The kind's model; drawn from the seed when absent. */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `tray` when absent. */
     id?: string;
@@ -149,15 +168,19 @@ export function create(
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
   /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    tray: "smorling" | "grilltider" | "smula";
+    basket: "risatorp25" | "risatorp42";
+  }
+
+  /**
    * The models read: IKEA's SMÖRLING, GRILLTIDER and SMULA trays and its two
    * RISATORP baskets. GOKVÄLLÅ is not built: its page gives no height.
    */
-  export type Model =
-    | "smorling"
-    | "grilltider"
-    | "smula"
-    | "risatorp25"
-    | "risatorp42";
+  export type Model = IKindModels[Kind];
 
   /**
    * Each kind's models whole, the default first, width x depth x height:
@@ -169,29 +192,12 @@ export function create(
    * (https://www.ikea.com/au/en/p/risatorp-basket-white-60480544/,
    * https://www.ikea.com/gb/en/p/risatorp-basket-white-20527633/).
    */
-  export const MODELS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Model, Figures>>>>
-  > = {
-    tray: {
-      smorling: { width: 0.36, depth: 0.2, height: 0.03 },
-      grilltider: { width: 0.4, depth: 0.3, height: 0.02 },
-      smula: { width: 0.52, depth: 0.35, height: 0.03 },
-    },
-    basket: {
-      risatorp25: { width: 0.25, depth: 0.26, height: 0.18 },
-      risatorp42: { width: 0.42, depth: 0.27, height: 0.23 },
-    },
-  };
+  export const MODELS: Readonly<{
+    [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
+  }> = TrayRecipe.MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    tray: {
-      mass: AutoMovieArchetypeBand.of("kg", 0.4, 1, AutoMovieArchetypeTrayData.UNREAD, true),
-    },
-    basket: {
-      mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.8, AutoMovieArchetypeTrayData.UNREAD, true),
-    },
-  };
+  > = TrayRecipe.BANDS;
 }

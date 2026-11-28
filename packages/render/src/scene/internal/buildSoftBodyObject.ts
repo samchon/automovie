@@ -20,15 +20,13 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * Current maintained consumers are the existing viewer units; no production
  * rendering route or native appearance is certified here.
  */
-export const buildSoftBodyObject: (
+export function buildSoftBodyObject(
   props: IBuildSoftBodyObjectProps,
-) => IAutoMovieRenderSoftBodyObject = (
-  props: IBuildSoftBodyObjectProps,
-): IAutoMovieRenderSoftBodyObject => {
+): IAutoMovieRenderSoftBodyObject {
   let geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   let retire: () => void = retirement(geometry);
   let failedRetirement: (() => void) | undefined;
-  let failure: { error: unknown } | undefined;
+  let failure: IBuildSoftBodyObjectFailure | undefined;
   let material: THREE.Material | undefined;
   const owned: boolean = props.material === undefined;
   let closed: boolean = false;
@@ -54,16 +52,14 @@ export const buildSoftBodyObject: (
       });
     const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
     mesh.name = `soft:${props.surface.domain}`;
-    const metadata: (
+    function metadata(
       frame: Parameters<IAutoMovieRenderSoftBodyObject["update"]>[0],
-    ) => void = (
-      frame: Parameters<IAutoMovieRenderSoftBodyObject["update"]>[0],
-    ): void => {
+    ): void {
       mesh.visible = frame.surface.bounds !== null;
       mesh.userData.domain = frame.surface.domain;
       mesh.userData.step = frame.surface.step;
       mesh.userData.status = frame.status;
-    };
+    }
     metadata({ surface: props.surface, status: props.status });
     const upload: IAutoMovieRenderSoftBodyObject["update"] = (
       frame: Parameters<IAutoMovieRenderSoftBodyObject["update"]>[0],
@@ -133,8 +129,7 @@ export const buildSoftBodyObject: (
         metadata(frame);
       } catch (error) {
         if (failure === undefined) failure = { error };
-        if (!transferred)
-          restoreRenderModeState([candidateRetire], { error });
+        if (!transferred) restoreRenderModeState([candidateRetire], { error });
         throw error;
       }
     };
@@ -142,7 +137,7 @@ export const buildSoftBodyObject: (
   } catch (error) {
     restoreRenderModeState([dispose], { error });
   }
-};
+}
 
 /*
  * A geometry incarnation shares one original public-disposal attempt.
@@ -197,4 +192,8 @@ function sphere(surface: IAutoMovieSoftBodySurface): THREE.Sphere {
     min.clone().add(max).multiplyScalar(0.5),
     min.distanceTo(max) / 2,
   );
+}
+
+interface IBuildSoftBodyObjectFailure {
+  error: unknown;
 }

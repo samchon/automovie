@@ -32,22 +32,9 @@ import type { IAutoMovieRenderFilmIndirectRenderer } from "../../IAutoMovieRende
  * bake depends only on the scene as it stands: one bounce.
  * When the renderer cannot clear or read back a target.
  */
-export function bakeFilmProbesImplementation(props: {
-  /*
-   * The renderer, with its read-back members.
-   */
-  renderer: IAutoMovieRenderFilmIndirectRenderer;
-
-  /*
-   * The scene placed at the drawn second.
-   */
-  scene: THREE.Scene;
-
-  /*
-   * The admitted probes request.
-   */
-  probes: IAutoMovieFilmShading.IProbes;
-}): IAutoMovieIrradianceVolume {
+export function bakeFilmProbesImplementation(
+  props: IBakeFilmProbesImplementationProps,
+): IAutoMovieIrradianceVolume {
   const { renderer, scene, probes }: typeof props = props;
   if (
     renderer.readRenderTargetPixels === undefined ||
@@ -59,8 +46,9 @@ export function bakeFilmProbesImplementation(props: {
     throw new Error(
       "Film shading probes need a renderer that can clear and read back targets",
     );
-  const grid: ReturnType<typeof AutoMovieEngineFilmShading.autoMovieIrradianceGrid> =
-    AutoMovieEngineFilmShading.autoMovieIrradianceGrid(probes);
+  const grid: ReturnType<
+    typeof AutoMovieEngineFilmShading.autoMovieIrradianceGrid
+  > = AutoMovieEngineFilmShading.autoMovieIrradianceGrid(probes);
   const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
     6 * FACE,
     FACE,
@@ -87,16 +75,7 @@ export function bakeFilmProbesImplementation(props: {
     1000,
   );
   camera.layers.set(probes.layer);
-  const prior: {
-    target: THREE.WebGLRenderTarget | null;
-    clearColor: THREE.Color;
-    clearAlpha: number;
-    autoClear: boolean;
-    toneMapping: THREE.ToneMapping;
-    exposure: number;
-    background: THREE.Scene["background"];
-    override: THREE.Material | null;
-  } = {
+  const prior: IBakeFilmProbesImplementationPrior = {
     target: renderer.getRenderTarget(),
     clearColor: renderer.getClearColor(new THREE.Color()),
     clearAlpha: renderer.getClearAlpha(),
@@ -114,13 +93,10 @@ export function bakeFilmProbesImplementation(props: {
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.toneMappingExposure = 1;
     renderer.setClearColor(0x000000, 0);
-    const draw: (
+    function draw(
       override: THREE.Material | null,
       into: Float32Array,
-    ) => IAutoMovieVector3[][] = (
-      override: THREE.Material | null,
-      into: Float32Array,
-    ): IAutoMovieVector3[][] => {
+    ): IAutoMovieVector3[][] {
       scene.overrideMaterial = override;
       target.viewport.set(0, 0, 6 * FACE, FACE);
       renderer.setRenderTarget(target);
@@ -154,7 +130,7 @@ export function bakeFilmProbesImplementation(props: {
       });
       renderer.readRenderTargetPixels!(target, 0, 0, 6 * FACE, FACE, into);
       return frames;
-    };
+    }
     for (const position of grid.positions) {
       camera.position.set(...position);
       const frames: IAutoMovieVector3[][] = draw(prior.override, radiance);
@@ -181,7 +157,12 @@ export function bakeFilmProbesImplementation(props: {
           };
         },
       );
-      probesBaked.push(AutoMovieEngineFilmShading.projectAutoMovieIrradianceProbe({ size: FACE, faces }));
+      probesBaked.push(
+        AutoMovieEngineFilmShading.projectAutoMovieIrradianceProbe({
+          size: FACE,
+          faces,
+        }),
+      );
     }
   } finally {
     scene.background = prior.background;
@@ -233,4 +214,32 @@ interface IFace {
    * World direction of the face's up.
    */
   up: [number, number, number];
+}
+
+interface IBakeFilmProbesImplementationProps {
+  /*
+   * The renderer, with its read-back members.
+   */
+  renderer: IAutoMovieRenderFilmIndirectRenderer;
+
+  /*
+   * The scene placed at the drawn second.
+   */
+  scene: THREE.Scene;
+
+  /*
+   * The admitted probes request.
+   */
+  probes: IAutoMovieFilmShading.IProbes;
+}
+
+interface IBakeFilmProbesImplementationPrior {
+  target: THREE.WebGLRenderTarget | null;
+  clearColor: THREE.Color;
+  clearAlpha: number;
+  autoClear: boolean;
+  toneMapping: THREE.ToneMapping;
+  exposure: number;
+  background: THREE.Scene["background"];
+  override: THREE.Material | null;
 }

@@ -117,7 +117,7 @@ export namespace HumanSegmentPose {
     const codec: () => IAutoMoviePoseJointCodec.ICodec =
       AutoMovieEngineKinematics.preparePoseJointCodec(rig);
     const source = continued(
-      (t: number, near?: INear): ISeeded =>
+      (t: number, near?: HumanSegmentPoseSeeds.INear): ISeeded =>
         seeded(person, transition.source, t, near, prepared),
       transition.cut,
       "before",
@@ -128,7 +128,7 @@ export namespace HumanSegmentPose {
     // Include the target's carry and overlays; a bare-posture offset would
     // add their arm placement a second time.
     const target = continued(
-      (t: number, near?: INear): ISeeded =>
+      (t: number, near?: HumanSegmentPoseSeeds.INear): ISeeded =>
         readHumanSegmentLeaf(person, segment, t, near, undefined, prepared),
       transition.cut,
       "after",
@@ -183,7 +183,7 @@ export namespace HumanSegmentPose {
     person: IAutoMovieMotionHumanSegment.IPerson,
     segment: IAutoMovieMotionHumanSegment,
     seconds: number,
-    near?: INear,
+    near?: HumanSegmentPoseSeeds.INear,
     prepared: prepareHumanSegmentPose.IPrepared = prepareHumanSegmentPose(
       person.performer.body,
     ),
@@ -204,10 +204,14 @@ export namespace HumanSegmentPose {
         ? requested
         : undefined;
 
-    const shown = (t: number, fits?: INear): readHumanSegmentLeaf.IReading =>
-      readHumanSegmentLeaf(person, segment, t, fits, observed, prepared);
+    function shown(
+      t: number,
+      fits?: HumanSegmentPoseSeeds.INear,
+    ): readHumanSegmentLeaf.IReading {
+      return readHumanSegmentLeaf(person, segment, t, fits, observed, prepared);
+    }
     const now: ReturnType<typeof shown> = shown(seconds, near);
-    const seeds: IFits = now.seeds;
+    const seeds: HumanSegmentPoseSeeds.IFits = now.seeds;
     let posture: IAutoMovieMotionHumanPosture = now.posture;
     const carried: IAutoMovieMotionHumanSegment.IHeld[] = now.carried;
     let pose: IAutoMoviePose = now.pose;
@@ -223,14 +227,15 @@ export namespace HumanSegmentPose {
     // placement. The leaf is the one under every running overlay, whose fit
     // the pose shows (`HumanSegmentOverlay.overlaid` names it by all their
     // ordinals). A read that continues another second continues `near`.
-    const leafed = (stage: string): HumanSegmentPose.INear | undefined =>
-      HumanSegmentPoseSeeds.continues(near)
+    function leafed(stage: string): HumanSegmentPoseSeeds.INear | undefined {
+      return HumanSegmentPoseSeeds.continues(near)
         ? near
         : {
             seeds: HumanSegmentPoseSeeds.shown(seeds, stage),
             tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
             prescribed: true,
           };
+    }
 
     // One more fit of the evaluation, continued or placed where `from`
     // holds its name. The fitted pose is this evaluation's own intermediate,
@@ -241,7 +246,7 @@ export namespace HumanSegmentPose {
       at: IAutoMoviePose,
       limb: AutoMovieHumanLimb,
       goal: IAutoMovieHumanLimbGoal,
-      from: HumanSegmentPose.INear | undefined,
+      from: HumanSegmentPoseSeeds.INear | undefined,
     ): IAutoMoviePose {
       const fitted: IAutoMovieSeededChainFit = HumanLimbFit.fit(
         body,
@@ -418,7 +423,7 @@ export namespace HumanSegmentPose {
    * Returns: The state, and the continued samples its rates were read from.
    */
   export function continued(
-    read: (seconds: number, near?: INear) => ISeeded,
+    read: (seconds: number, near?: HumanSegmentPoseSeeds.INear) => ISeeded,
     seconds: number,
     side: ContinuedSide,
     rig: IAutoMoviePoseRig,
@@ -426,10 +431,10 @@ export namespace HumanSegmentPose {
     prepared?: Parameters<
       typeof AutoMovieEngineMotionSampling.samplePoseVelocity
     >[6],
-  ): IContinued {
+  ): HumanSegmentPoseSeeds.IContinued {
     const tolerance: number =
       AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(STEP, duration);
-    let fits: IFits;
+    let fits: HumanSegmentPoseSeeds.IFits;
     const samples: IAutoMoviePose[] = [];
     const state: IAutoMoviePoseState =
       AutoMovieEngineMotionSampling.samplePoseVelocity(
@@ -469,24 +474,10 @@ export namespace HumanSegmentPose {
     HumanSegmentPoseSeeds.nearby;
 
   /*
-   * The evaluator's named fit seeds, owned by HumanSegmentPoseSeeds.
-   */
-  export type IFits = HumanSegmentPoseSeeds.IFits;
-
-  /*
-   * A nearby evaluation's named seeds and swivel tolerance.
-   */
-  export type INear = HumanSegmentPoseSeeds.INear;
-
-  /*
    * A displayed pose and the named fits it actually evaluated.
    */
   export type ISeeded = HumanSegmentPoseSeeds.ISeeded;
 
-  /*
-   * A cold state and its three one-sided continued samples.
-   */
-  export type IContinued = HumanSegmentPoseSeeds.IContinued;
   /*
    * The posture a following action carries. Native breathing is evaluated on
    * the film clock when the pose is shown.

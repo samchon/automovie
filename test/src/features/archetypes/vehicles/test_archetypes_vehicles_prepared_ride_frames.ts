@@ -1,4 +1,12 @@
-import { AutoMovieArchetypeBicycle, AutoMovieArchetypeCar, AutoMovieArchetypeCourse, AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal, AutoMovieArchetypeRide, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBicycle,
+  AutoMovieArchetypeCar,
+  AutoMovieArchetypeCourse,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeRide,
+  AutoMovieArchetypeWheelchair,
+} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -38,14 +46,21 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
     });
   const bike: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
     AutoMovieArchetypeBicycle.create();
-  const chair: ReturnType<typeof AutoMovieArchetypeWheelchair.create> = AutoMovieArchetypeWheelchair.create({
-    kind: "selfPropelled",
-  });
-  const drive: ReturnType<typeof AutoMovieArchetypeCar.drive> = AutoMovieArchetypeCar.drive(car, course);
+  const chair: ReturnType<typeof AutoMovieArchetypeWheelchair.create> =
+    AutoMovieArchetypeWheelchair.create({
+      kind: "selfPropelled",
+    });
+  const drive: ReturnType<typeof AutoMovieArchetypeCar.drive> =
+    AutoMovieArchetypeCar.drive(car, course);
   compare(drive, ["wheel", "frontRightSpin"]);
-  const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.ride> = AutoMovieArchetypeBicycle.ride(bike, course);
+  const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.ride> =
+    AutoMovieArchetypeBicycle.ride(bike, course);
   compare(bicycle, ["saddle", "leftGrip", "leftPedal"]);
-  compare(AutoMovieArchetypeWheelchair.ride(chair, course), ["seat", "leftRim", "rightRim"]);
+  compare(AutoMovieArchetypeWheelchair.ride(chair, course), [
+    "seat",
+    "leftRim",
+    "rightRim",
+  ]);
   let full: number = 0;
   const supplied: ReturnType<
     typeof AutoMovieArchetypeRide.along<
@@ -83,22 +98,20 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
     fault instanceof AutoMovieArchetypeRefusal,
   );
 
-  const prop: ReturnType<typeof AutoMovieMotionHumanObject.prop> = AutoMovieMotionHumanObject.prop(
-    "car",
-    car,
-    {
+  const prop: ReturnType<typeof AutoMovieMotionHumanObject.prop> =
+    AutoMovieMotionHumanObject.prop("car", car, {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
-    },
-  );
+    });
   TestValidator.equals(
     "a model projection adds no independent provider to the record",
     Object.hasOwn(prop, "articulateSite"),
     false,
   );
-  const site: IAutoMovieAffordance | undefined = AutoMovieMotionHumanObject.articulateSite({
-    ...prop,
-  })?.("wheel", { wheel: 45 });
+  const site: IAutoMovieAffordance | undefined =
+    AutoMovieMotionHumanObject.articulateSite({
+      ...prop,
+    })?.("wheel", { wheel: 45 });
   TestValidator.predicate(
     "the prop narrow adapter reads the displaced wheel",
     site !== undefined &&
@@ -111,7 +124,10 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
   const external: NonNullable<typeof prop.articulateSite> = () => undefined;
   TestValidator.equals(
     "an explicit callback supersedes the model projection",
-    AutoMovieMotionHumanObject.articulateSite({ ...prop, articulateSite: external }),
+    AutoMovieMotionHumanObject.articulateSite({
+      ...prop,
+      articulateSite: external,
+    }),
     external,
   );
   TestValidator.equals(
@@ -140,7 +156,8 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
       return timed.at(seconds);
     },
   };
-  const timedRide: ReturnType<typeof AutoMovieArchetypeCar.drive> = AutoMovieArchetypeCar.drive(car, tracked);
+  const timedRide: ReturnType<typeof AutoMovieArchetypeCar.drive> =
+    AutoMovieArchetypeCar.drive(car, tracked);
   const preparation: number = states;
   const offsets: readonly number[] = [2.87, 0.15, 1.64, 2.72];
   for (const seconds of offsets) timedRide.frame("driverSeat", seconds);
@@ -162,20 +179,29 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
   const step: number = 1 / 1024;
   const forward: ReturnType<typeof AutoMovieArchetypeFrame.axis> =
     AutoMovieArchetypeFrame.axis(bicycle.at(second).placement, "z");
-  const centreVelocity = (id: "frontSpin" | "rearSpin"): typeof forward =>
-    AutoMovieEngineVector3.scale(
+  function centreVelocity(id: "frontSpin" | "rearSpin"): typeof forward {
+    return AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(
         bicycle.frame(id, second + step).translation,
         bicycle.frame(id, second - step).translation,
       ),
       1 / (2 * step),
     );
+  }
   const front: typeof forward = centreVelocity("frontSpin");
   const rear: typeof forward = centreVelocity("rearSpin");
   TestValidator.predicate(
     "a fixed bicycle fork shares longitudinal wheel travel through distinct centre arcs",
-    Math.abs(AutoMovieEngineVector3.length(front) - AutoMovieEngineVector3.length(rear)) > 1e-6 &&
-      Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(front, rear), forward)) < 1e-9,
+    Math.abs(
+      AutoMovieEngineVector3.length(front) -
+        AutoMovieEngineVector3.length(rear),
+    ) > 1e-6 &&
+      Math.abs(
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(front, rear),
+          forward,
+        ),
+      ) < 1e-9,
   );
 }
 

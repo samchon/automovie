@@ -15,11 +15,9 @@ export function gaitLimbFlexion(
   t: number,
   period: number,
 ): number {
-  if (!(period > 0)) throw new Error("gait period must be finite and positive");
-  if (!(limb.duty > 0))
-    throw new Error("gait limb duty must be finite and in (0, 1)");
-  if (!(limb.duty < 1))
-    throw new Error("gait limb duty must be finite and in (0, 1)");
+  if (period <= 0) throw new Error("gait period must be positive");
+  if (limb.duty <= 0) throw new Error("gait limb duty must be in (0, 1)");
+  if (limb.duty >= 1) throw new Error("gait limb duty must be in (0, 1)");
 
   const u: number = wrap01(t / period + limb.phase);
   const a: number = limb.amplitude;

@@ -25,7 +25,7 @@ import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
  * in knot order.
  */
 export function steerCrowdContacts(
-  agents: readonly IAutoMovieCrowdAgent[],
+  agents: readonly steerAutoMovieCrowdGeometry.IAgent[],
   obstacles: readonly IAutoMovieCrowdAgent.IObstacle[],
   slot: readonly number[],
   trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
@@ -52,12 +52,12 @@ export function steerCrowdContacts(
         steerAutoMovieCrowdGeometry.footprintAt(o, seconds),
     );
     const seen: Set<string> = new Set();
-    const touch = (
+    function touch(
       key: string,
       depth: number,
       agent: number,
       other: IAutoMovieCrowdAgent.IContact["other"],
-    ): void => {
+    ): void {
       seen.add(key);
       const was: steerCrowdContacts.IOpen = open.get(key) ?? {
         seconds,
@@ -73,7 +73,7 @@ export function steerCrowdContacts(
           seconds: was.seconds,
           depth: was.depth,
         });
-    };
+    }
     for (let i: number = 0; i < n; ++i) {
       const a: number = slot[i]!;
       const ax: number = x[4 * a]!;

@@ -8,11 +8,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  humanLimbGoalWorld
-} from "../../../../../packages/motions/src/posture/internal/humanLimbGoalWorld";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalWorld";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -55,11 +53,14 @@ export async function test_motions_posture_limb_goal_world(): Promise<void> {
     { x: 0, y: 1, z: 0 },
     90,
   );
-  const agree = (q: IAutoMovieQuaternion): boolean =>
-    Math.abs(q.x * turn.x + q.y * turn.y + q.z * turn.z + q.w * turn.w) >
-    1 - ROUNDING;
-  const read = (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
+  function agree(q: IAutoMovieQuaternion): boolean {
+    return (
+      Math.abs(q.x * turn.x + q.y * turn.y + q.z * turn.z + q.w * turn.w) >
+      1 - ROUNDING
+    );
+  }
+  function read(): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
       [
         "chest",
         {
@@ -70,14 +71,17 @@ export async function test_motions_posture_limb_goal_world(): Promise<void> {
         },
       ],
     ]);
-  const segment = (z: number): IAutoMovieMotionHumanColliders.IPlaced => ({
-    bone: "head",
-    pose: {
-      position: { x: 0, y: 0, z },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    shapes: [],
-  });
+  }
+  function segment(z: number): IAutoMovieMotionHumanColliders.IPlaced {
+    return {
+      bone: "head",
+      pose: {
+        position: { x: 0, y: 0, z },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      shapes: [],
+    };
+  }
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: 0.1, y: 0, z: 0.2 },
     bend: { x: 0, y: 0.1, z: 0 },

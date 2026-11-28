@@ -42,17 +42,20 @@ const HALF: number = 0.125;
  */
 export function test_engine_physics_physical_balance_plan(): void {
   const failures: string[] = [];
-  const near = (name: string, actual: number, expected: number): void => {
+  function near(name: string, actual: number, expected: number): void {
     if (!(Math.abs(actual - expected) <= PhysicalTolerance.ACCUMULATED))
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
-  const sole = (x: number): IAutoMovieVector3[] =>
-    [x - 0.05, x + 0.05].flatMap((across: number): IAutoMovieVector3[] =>
+  }
+  function sole(x: number): IAutoMovieVector3[] {
+    return [x - 0.05, x + 0.05].flatMap((across: number): IAutoMovieVector3[] =>
       [-HALF, HALF].map(
         (ahead: number): IAutoMovieVector3 => ({ x: across, y: 0, z: ahead }),
       ),
     );
-  const stance: Parameters<typeof AutoMovieEnginePhysicalBalance.plan>[0]["stance"] = {
+  }
+  const stance: Parameters<
+    typeof AutoMovieEnginePhysicalBalance.plan
+  >[0]["stance"] = {
     planted: [
       { bone: "leftFoot", points: sole(0.1), position: { x: 0.1, y: 0, z: 0 } },
       {
@@ -64,14 +67,16 @@ export function test_engine_physics_physical_balance_plan(): void {
     plane: 0,
     tilt: 0,
   };
-  const plan = (
+  function plan(
     state: IAutoMoviePhysicalRecoveryState,
     velocity: number,
-  ): ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> => {
+  ): ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> {
     const center: IAutoMovieVector3 = { x: 0, y: HEIGHT, z: 0 };
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     // The authored command's centre stands in for the profile's segments.
-    const sense: Parameters<typeof AutoMovieEnginePhysicalBalance.plan>[0]["sense"] = {
+    const sense: Parameters<
+      typeof AutoMovieEnginePhysicalBalance.plan
+    >[0]["sense"] = {
       center,
       velocity: { x: 0, y: 0, z: velocity },
       gravity: GRAVITY,
@@ -82,18 +87,23 @@ export function test_engine_physics_physical_balance_plan(): void {
       targets: {},
     };
     return AutoMovieEnginePhysicalBalance.plan({ state, sense, stance });
-  };
-  const stale = (failed: boolean): IAutoMoviePhysicalRecoveryState => ({
-    last: "supported",
-    steps: [],
-    offsets: {},
-    outsideSince: 0.1,
-    ...(failed ? { failedLanding: true } : {}),
-  });
+  }
+  function stale(failed: boolean): IAutoMoviePhysicalRecoveryState {
+    return {
+      last: "supported",
+      steps: [],
+      offsets: {},
+      outsideSince: 0.1,
+      ...(failed ? { failedLanding: true } : {}),
+    };
+  }
 
   // 1. Quiet.
   const given: IAutoMoviePhysicalRecoveryState = stale(true);
-  const quiet: ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> = plan(given, 0);
+  const quiet: ReturnType<typeof AutoMovieEnginePhysicalBalance.plan> = plan(
+    given,
+    0,
+  );
   if (
     quiet.state.last !== "supported" ||
     quiet.assessment.state !== "supported"

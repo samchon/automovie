@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
@@ -76,7 +76,8 @@ export namespace HumanArmShapes {
     const out: number[] = [];
     for (const i of among) {
       const shape: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[i]!;
-      const gap: number = AutoMovieEngineVector3.distance(p, shape.centre) - shape.radius;
+      const gap: number =
+        AutoMovieEngineVector3.distance(p, shape.centre) - shape.radius;
       if (gaps !== undefined) gaps[i] = gap;
       if (gap < r + reach) out.push(i);
     }
@@ -107,22 +108,22 @@ export namespace HumanArmShapes {
     reach: number,
     among?: readonly number[],
   ): IScreen {
-    const of: (
+    function of(
       owner: ScreenOfOwner,
       o: IAutoMovieVector3,
       w: IAutoMovieQuaternion,
-    ) => number[] = (
-      owner: ScreenOfOwner2,
-      o: IAutoMovieVector3,
-      w: IAutoMovieQuaternion,
-    ): number[] =>
-      near(
+    ): number[] {
+      return near(
         at,
-        AutoMovieEngineVector3.add(o, AutoMovieEngineQuaternion.rotateVector(w, at.bounds[owner].centre)),
+        AutoMovieEngineVector3.add(
+          o,
+          AutoMovieEngineQuaternion.rotateVector(w, at.bounds[owner].centre),
+        ),
         at.bounds[owner].radius + reach,
         undefined,
         among,
       );
+    }
     return {
       upper: of("upper", placed.shoulder, placed.upper),
       lower: of("lower", placed.elbow, placed.lower),
@@ -157,7 +158,10 @@ export namespace HumanArmShapes {
             : placed.hand;
       const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = {
         ...c.pose,
-        position: AutoMovieEngineVector3.add(o, AutoMovieEngineQuaternion.rotateVector(w, c.pose.position)),
+        position: AutoMovieEngineVector3.add(
+          o,
+          AutoMovieEngineQuaternion.rotateVector(w, c.pose.position),
+        ),
         rotation: AutoMovieEngineQuaternion.multiply(w, c.pose.rotation),
       };
       for (const shape of c.shapes)
@@ -213,17 +217,15 @@ export namespace HumanArmShapes {
     among?: readonly number[],
   ): number[] {
     const out: number[] = [];
-    const read: (
+    function read(
       shape: IAutoMovieMotionHumanArmGeometry.IShape,
       i: number,
-    ) => void = (
-      shape: IAutoMovieMotionHumanArmGeometry.IShape,
-      i: number,
-    ): void => {
-      const gap: number = AutoMovieEngineVector3.distance(p, shape.centre) - shape.radius;
+    ): void {
+      const gap: number =
+        AutoMovieEngineVector3.distance(p, shape.centre) - shape.radius;
       if (gaps !== undefined) gaps[i] = gap;
       if (gap < reach) out.push(i);
-    };
+    }
     if (among === undefined) at.shapes.forEach(read);
     else for (const i of among) read(at.shapes[i]!, i);
     return out;
@@ -255,7 +257,10 @@ export namespace HumanArmShapes {
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     reach: number,
   ): number[] {
-    const upper: number = AutoMovieEngineVector3.distance(placed.elbow, placed.shoulder);
+    const upper: number = AutoMovieEngineVector3.distance(
+      placed.elbow,
+      placed.shoulder,
+    );
     const before: Record<ReachableBeforeEntry, number> = {
       upper: 0,
       lower: upper,
@@ -295,7 +300,8 @@ export namespace HumanArmShapes {
     at.shapes.forEach(
       (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
         if (
-          AutoMovieEngineVector3.distance(shape.centre, placed.shoulder) - shape.radius <
+          AutoMovieEngineVector3.distance(shape.centre, placed.shoulder) -
+            shape.radius <
           far + reach + ROUNDING
         )
           out.push(i);
@@ -322,7 +328,9 @@ export namespace HumanArmShapes {
       s.pose,
       s.shape,
       p,
-      AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(p, s.centre)),
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(p, s.centre),
+      ),
     );
   }
 
@@ -341,7 +349,12 @@ export namespace HumanArmShapes {
     b: IAutoMovieVector3,
   ): number {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
-    return AutoMovieEnginePhysics.physicalShapeSegmentDistance(s.pose, s.shape, a, b);
+    return AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+      s.pose,
+      s.shape,
+      a,
+      b,
+    );
   }
 
   /*
@@ -355,9 +368,14 @@ export namespace HumanArmShapes {
   export function prepareGap(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
     shape: number,
-  ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> {
+  ): ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+  > {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.pose, s.shape);
+    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+      s.pose,
+      s.shape,
+    );
   }
 
   /*
@@ -411,11 +429,6 @@ type ReachableOriginEntry = "upper" | "lower" | "hand";
  * The alternatives of `ReachableBeforeEntry`'s site.
  */
 type ReachableBeforeEntry = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `ScreenOfOwner2`'s site.
- */
-type ScreenOfOwner2 = "upper" | "lower" | "hand";
 
 /*
  * The alternatives of `ScreenOfOwner`'s site.

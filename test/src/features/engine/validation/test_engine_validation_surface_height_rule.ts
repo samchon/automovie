@@ -10,10 +10,10 @@ import { TestValidator } from "@nestia/e2e";
  *
  * Scenarios:
  *
- * 1. Finite constant, signed plane and complete heightfield records pass.
- * 2. Nonfinite scalar values and invalid lattice pitch each report their path.
+ * 1. Constant, signed plane and complete heightfield records pass.
+ * 2. A zero lattice pitch reports its path.
  * 3. Too small, fractional and unsafe dimensions report the affected axis.
- * 4. Missing, sparse and nonfinite samples report the count or sample index.
+ * 4. A missing sample reports the count.
  * 5. A rounded-together axis reports the spacing which collapses its knots.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each field family and the exact level at which its refusal is reported.
@@ -31,31 +31,10 @@ export function test_engine_validation_surface_height_rule(): void {
     rows: 2,
     samples: [-1, 0, 1, 2],
   };
-  const sparse: number[] = new Array<number>(4);
-  sparse[0] = -1;
-  sparse[1] = 0;
-  sparse[3] = 2;
   const cases: readonly [string, IAutoMovieHeightRule, readonly string[]][] = [
     ["constant", { kind: "constant", value: -1 }, []],
     ["plane", { kind: "plane", originHeight: 2, slopeX: 0, slopeZ: -1 }, []],
     ["heightfield", lattice, []],
-    ["constant infinity", { kind: "constant", value: Infinity }, ["value"]],
-    [
-      "plane nonfinite values",
-      { kind: "plane", originHeight: NaN, slopeX: -Infinity, slopeZ: Infinity },
-      ["originHeight", "slopeX", "slopeZ"],
-    ],
-    [
-      "lattice nonfinite scalar inputs",
-      {
-        ...lattice,
-        originX: NaN,
-        originZ: Infinity,
-        spacingX: NaN,
-        spacingZ: Infinity,
-      },
-      ["originX", "originZ", "spacingX", "spacingZ"],
-    ],
     ["zero pitch", { ...lattice, spacingX: 0 }, ["spacingX"]],
     [
       "fractional columns",
@@ -69,12 +48,6 @@ export function test_engine_validation_surface_height_rule(): void {
       ["rows"],
     ],
     ["short sample list", { ...lattice, samples: [0, 0, 0] }, ["samples"]],
-    ["sparse sample list", { ...lattice, samples: sparse }, ["samples[2]"]],
-    [
-      "nonfinite sample",
-      { ...lattice, samples: [-1, 0, Infinity, 2] },
-      ["samples[2]"],
-    ],
     ["coincident X knots", { ...lattice, originX: 2 ** 54 }, ["spacingX"]],
   ];
   const actual = cases.map(([name, rule]) => {

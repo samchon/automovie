@@ -1,8 +1,7 @@
 import { AutoMovieArchetypeRefusal } from "@automovie/archetypes";
-import {
-  ArchetypeDraw
-} from "../../../../../packages/archetypes/src/core/internal/ArchetypeDraw";
 import { TestValidator } from "@nestia/e2e";
+
+import { ArchetypeDraw } from "../../../../../packages/archetypes/src/core/internal/ArchetypeDraw";
 
 /**
  * Admission preserves a selected variant's alternatives and explains a refusal.
@@ -15,8 +14,14 @@ export function test_archetypes_internal_draw_admission(): void {
   type Saved = "red" | "green" | "blue";
   type Variant = "red" | "green";
   const choices: readonly Variant[] = ["red", "green"];
-  const admit = (value: Saved | undefined): Variant | undefined =>
-    ArchetypeDraw.admit<Saved, Variant>("sample", "color", value, choices);
+  function admit(value: Saved | undefined): Variant | undefined {
+    return ArchetypeDraw.admit<Saved, Variant>(
+      "sample",
+      "color",
+      value,
+      choices,
+    );
+  }
   TestValidator.equals(
     "absent choice remains unresolved",
     admit(undefined),

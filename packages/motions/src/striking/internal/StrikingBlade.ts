@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,10 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -92,15 +95,15 @@ export namespace StrikingBlade {
     degrees: number,
   ): IAutoMovieMotionHumanPosture {
     if (degrees === 0) return posture;
-    const add = (
+    function add(
       bone: TurnedAddBone,
       share: number,
-    ): readonly [number, number, number] => {
+    ): readonly [number, number, number] {
       const held: readonly [number, number, number] = posture.joints[bone] ?? [
         0, 0, 0,
       ];
       return [held[0], held[1], held[2] + share * degrees];
-    };
+    }
     return {
       ...posture,
       joints: {
@@ -179,39 +182,49 @@ export namespace StrikingBlade {
       stroke.support === null ? {} : HumanHand.shape(other, "fist");
     const preparedGoal: ReturnType<typeof StrikingHeld.prepareGoal> =
       StrikingHeld.prepareGoal(context, tool, stroke.back);
-    const goalFor = (
+    function goalFor(
       at: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-    ): IAutoMovieHumanLimbGoal => preparedGoal(at, { x: 0, y: 0, z: 0 });
+    ): IAutoMovieHumanLimbGoal {
+      return preparedGoal(at, { x: 0, y: 0, z: 0 });
+    }
 
     // How far the tool is from the entry hold to its path, in [0, 1].
-    const present = (seconds: number): number =>
-      stroke.stay
+    function present(seconds: number): number {
+      return stroke.stay
         ? clock.progress("start", "ready", seconds)
         : clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-    const shoulderOf = (
+    }
+    function shoulderOf(
       posture: IAutoMovieMotionHumanPosture,
       read?: () => ReturnType<typeof HumanTrunk.resolve>,
-    ): IAutoMovieVector3 =>
-      (read?.() ?? trunkAt(posture)).get(`${tool.side}UpperArm`)!.worldPosition;
+    ): IAutoMovieVector3 {
+      return (read?.() ?? trunkAt(posture)).get(`${tool.side}UpperArm`)!
+        .worldPosition;
+    }
 
     // The holding shoulder where the stroke starts and where it lands.
     const ends: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
       shoulderOf(base.posture(0)),
       shoulderOf(turned(base.posture(clock.at("stroke")), stroke.turn ?? 0)),
     ];
-    const borne = (): readonly [IAutoMovieVector3, IAutoMovieVector3] => ends;
-    const progressAt = (seconds: number): number =>
-      stroke.stop *
-      motionClock.through(
-        clock,
-        ["strokeStart", "stroke", "strokeEnd"],
-        seconds,
+    function borne(): readonly [IAutoMovieVector3, IAutoMovieVector3] {
+      return ends;
+    }
+    function progressAt(seconds: number): number {
+      return (
+        stroke.stop *
+        motionClock.through(
+          clock,
+          ["strokeStart", "stroke", "strokeEnd"],
+          seconds,
+        )
       );
-    const frame = (
+    }
+    function frame(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       read?: () => ReturnType<typeof HumanTrunk.resolve>,
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       const weight: number = present(seconds);
 
       // A stroke recovered to its guard draws the tool back the way it came,
@@ -238,9 +251,13 @@ export namespace StrikingBlade {
           at.point,
           weight,
         ),
-        rotation: AutoMovieEngineQuaternion.slerp(held.rotation, at.rotation, weight),
+        rotation: AutoMovieEngineQuaternion.slerp(
+          held.rotation,
+          at.rotation,
+          weight,
+        ),
       };
-    };
+    }
 
     // The tool's frame at a progress along its path at a second, carried
     // with the advance and a followed target.
@@ -265,19 +282,22 @@ export namespace StrikingBlade {
     // anew at each instant jumped by 0.24 m inside one 1/48 s step and
     // swapped the arm's configuration by itself.
     let prepared: IBladeAnchor | undefined;
-    const carried = (
+    function carried(
       posture: IAutoMovieMotionHumanPosture,
       hint: IAutoMovieVector3,
       read?: () => ReturnType<typeof HumanTrunk.resolve>,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const bones: ReturnType<typeof HumanTrunk.resolve> =
         read?.() ?? trunkAt(posture);
       return AutoMovieEngineVector3.add(
         bones.get(`${tool.side}UpperArm`)!.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bones.get("chest")!.worldRotation, hint),
+        AutoMovieEngineQuaternion.rotateVector(
+          bones.get("chest")!.worldRotation,
+          hint,
+        ),
       );
-    };
-    const anchor = (): IBladeAnchor => {
+    }
+    function anchor(): IBladeAnchor {
       // A stroke that starts from the pose the previous action holds keeps
       // that arm: its elbow's hint, carried on the chest as it stood, and
       // its reference, so the same pose is the same arm at the boundary.
@@ -351,16 +371,14 @@ export namespace StrikingBlade {
           ),
         ),
       };
-    };
+    }
     return {
       duration,
       events: clock.events(),
       contacts: [
         ...base.contacts,
         ...StrikingHeld.grips(tool),
-        ...(supporting === undefined
-          ? []
-          : [motionHumanHeld.grip(supporting)]),
+        ...(supporting === undefined ? [] : [motionHumanHeld.grip(supporting)]),
       ],
       contact: clock.at(stroke.decisive ?? "stroke"),
       holds: [
@@ -388,10 +406,9 @@ export namespace StrikingBlade {
           base.posture(t, undefined, resolution, projection),
           (stroke.turn ?? 0) * present(t),
         );
-        const read: () => ReturnType<
-          typeof HumanTrunk.resolve
-        > = (): ReturnType<typeof HumanTrunk.resolve> =>
-          trunkAt(posture, resolution);
+        function read(): ReturnType<typeof HumanTrunk.resolve> {
+          return trunkAt(posture, resolution);
+        }
         const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(
           posture,
           t,

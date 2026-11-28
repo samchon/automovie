@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeHat } from "../AutoMovieArchetypeHat";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeHat } from "../AutoMovieArchetypeHat";
 import { WornPropDraw } from "./WornPropDraw";
 
 /*
@@ -20,7 +21,10 @@ export function createHat(
     "id" | "width" | "depth" | "height" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeHat.Affordance, AutoMovieArchetypeHat.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeHat.Affordance,
+  AutoMovieArchetypeHat.Dimension
+> {
   const {
     builder,
     d,

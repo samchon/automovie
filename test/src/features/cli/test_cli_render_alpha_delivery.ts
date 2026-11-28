@@ -5,8 +5,8 @@ import type {
   IAutoMovieDrawnPass,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderDelivery,
+  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderVideo,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -115,10 +115,9 @@ export async function test_cli_render_alpha_delivery(): Promise<void> {
     ffmpeg: "fixture-ffmpeg",
     background: "transparent",
   };
-  const run: NonNullable<Parameters<typeof AutoMovieCliRender.renderVideo>[1]> = async (
-    _binary,
-    args,
-  ) => {
+  const run: NonNullable<
+    Parameters<typeof AutoMovieCliRender.renderVideo>[1]
+  > = async (_binary, args) => {
     // The decoders read the video log; the layer has no audio stream to decode.
     if (args.includes("-xerror"))
       return args.includes("0:v:0") ? videoLog() : "";
@@ -134,8 +133,9 @@ export async function test_cli_render_alpha_delivery(): Promise<void> {
     return "";
   };
   const folder: string = path.join(root, "media", "automovie", "test");
-  const sha256: (bytes: Buffer) => string = (bytes: Buffer): string =>
-    createHash("sha256").update(bytes).digest("hex");
+  function sha256(bytes: Buffer): string {
+    return createHash("sha256").update(bytes).digest("hex");
+  }
 
   try {
     // The film's own report, which no layer attempt may touch.
@@ -192,7 +192,10 @@ export async function test_cli_render_alpha_delivery(): Promise<void> {
 
     // 4. A sample that differs blocks and keeps the layer.
     corrupt = true;
-    const published: boolean = await AutoMovieCliRender.renderVideo(fixture, run)
+    const published: boolean = await AutoMovieCliRender.renderVideo(
+      fixture,
+      run,
+    )
       .then((): boolean => true)
       .catch((): boolean => false);
     if (published)
@@ -242,8 +245,8 @@ function words(...values: number[]): Buffer {
  * to back in one chunk after the movie box.
  */
 function writeMov(frames: Buffer[]): Buffer {
-  const movie: (offset: number) => Buffer = (offset: number): Buffer =>
-    box(
+  function movie(offset: number): Buffer {
+    return box(
       "moov",
       box(
         "trak",
@@ -276,6 +279,7 @@ function writeMov(frames: Buffer[]): Buffer {
         ),
       ),
     );
+  }
   const length: number = movie(0).length;
   return Buffer.concat([movie(length + 8), box("mdat", ...frames)]);
 }

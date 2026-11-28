@@ -2,7 +2,7 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
-import { isFloat32Point } from "../isFloat32Point";
+import type { collectCollisionParts } from "./collectCollisionParts";
 
 /*
  * Read the drawn triangle list of a resident geometry from its current buffers.
@@ -66,23 +66,25 @@ export namespace readCollisionTopology {
    * Returns: A memoized reader of the posed surface.
    */
   export function lazySurface(
-    budget: { posedVertices: number },
+    budget: ILazySurfaceBudget,
     topology: ITopology,
     pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
     error: number = 0,
     labels?: (vertex: number) => string | undefined,
   ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
-    let result:
-      | AutoMovieRenderInspectionGeometry.ISurface
-      | null
-      | "budget"
-      | undefined;
-    return (): AutoMovieRenderInspectionGeometry.ISurface | null | "budget" => {
+    let result: collectCollisionParts.ISurfaceRead | undefined;
+    return (): collectCollisionParts.ISurfaceRead => {
       if (result !== undefined) return result;
       const count: number = topology.positions.count;
-      if (count > budget.posedVertices) return (result = "budget");
+      if (count > budget.posedVertices)
+        return (result = { success: false, type: "budget" });
       budget.posedVertices -= count;
-      result = poseSurface(topology, pose, error, labels);
+      const surface: AutoMovieRenderInspectionGeometry.ISurface | null =
+        poseSurface(topology, pose, error, labels);
+      result =
+        surface === null
+          ? { success: false, type: "incomplete" }
+          : { success: true, surface };
       return result;
     };
   }
@@ -91,19 +93,22 @@ export namespace readCollisionTopology {
    * Enclose an affinely placed local box by its eight transformed corners.
    * Parameter local: A box in the matrix's source space.
    * Parameter matrix: The placement.
-   * Returns: The world box, or null when the placement or result is not finite.
+   * Returns: The world box.
    */
   export function worldBox(
     local: THREE.Box3,
     matrix: THREE.Matrix4,
-  ): IAutoMovieSubjectBox | null {
+  ): IAutoMovieSubjectBox {
     const box: THREE.Box3 = local.clone().applyMatrix4(matrix);
-    if (!isFloat32Point(box.min) || !isFloat32Point(box.max))
-      return null;
     return {
       min: { x: box.min.x, y: box.min.y, z: box.min.z },
       max: { x: box.max.x, y: box.max.y, z: box.max.z },
     };
+  }
+
+  /** The `budget` argument of `lazySurface`. */
+  export interface ILazySurfaceBudget {
+    posedVertices: number;
   }
 }
 
@@ -120,7 +125,7 @@ function extract(
   const total: number = index?.count ?? positions.count;
   const start: number = Math.max(0, geometry.drawRange.start);
   const end: number = Math.min(total, start + geometry.drawRange.count);
-  if (!(end > start) || (end - start) % 3 !== 0 || start % 3 !== 0) return null;
+  if (end <= start || (end - start) % 3 !== 0 || start % 3 !== 0) return null;
   const triangles: Uint32Array = new Uint32Array(end - start);
   for (let i: number = start; i < end; ++i)
     triangles[i - start] = index?.getX(i) ?? i;

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { QuadrupedProportions } from "./QuadrupedProportions";
 
@@ -18,7 +18,7 @@ import type { QuadrupedProportions } from "./QuadrupedProportions";
  * colors and optional admitted instance height.
  * Returns: Fresh dimensionless body controls, with metre lateral inset for the
  * height.
- * For invalid/nonfinite dimensions, impossible
+ * For invalid dimensions, impossible
  * capsule/trunk extents, invalid construction ratios or unrepresentable
  * normalized output.
  */
@@ -47,9 +47,9 @@ export function QuadrupedBodyProfile(
     c.tailRadius,
     ...c.barRadii,
   ])
-    if (!(value > 0))
+    if (value <= 0)
       throw new RangeError(
-        "Coarse quadruped lengths and radii must be positive and finite",
+        "Coarse quadruped lengths and radii must be positive",
       );
   if (
     props.fore.length !== 4 ||
@@ -101,12 +101,10 @@ export function QuadrupedBodyProfile(
   const inset: number = (barrel / h) * c.inset * height;
   if (
     [barrel, ...fore, ...hind, trunk, buttock, neckRadius, headRadius].some(
-      (value: number): boolean => !(value > 0),
+      (value: number): boolean => value <= 0,
     )
   )
-    throw new RangeError(
-      "Coarse quadruped controls are not finitely representable",
-    );
+    throw new RangeError("Coarse quadruped controls must be positive");
   return {
     lengths: { fore, hind, trunk },
     stance: { fore: [...c.forePitch], hind: [...c.hindPitch] },

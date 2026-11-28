@@ -99,34 +99,9 @@ export namespace IAutoMovieDeliveryContentAudit {
    * inferred ends.
    */
   export type Stream =
-    | { status: "missing" }
-    | { status: "uncovered"; reason: string }
-    | {
-        status: "decoded";
-        index: number;
-        start: ITimestamp;
-        end: ITimestamp;
-        continuous: boolean;
-        /** Decoded audio sample rate in Hz. Required for audio. */
-        sampleRate?: number;
-        /**
-         * Decoded audio samples after the end the container presents, all
-         * within the final codec frame. They are excluded from `end` and from
-         * the observations.
-         */
-        trailingPadding?: number;
-        /**
-         * Audio only: BS.1770-5 integrated loudness in LUFS and true peak in
-         * dBTP of the presented decoded samples, measured by engine's
-         * `createLoudnessMeter`; each is null when the samples have
-         * none. Absent when the host did not measure it.
-         */
-        loudness?: {
-          integratedLufs: number | null;
-          truePeakDbtp: number | null;
-        };
-        observations: readonly IObservation[];
-      };
+    | IAutoMovieDeliveryContentAudit.IMissingStream
+    | IAutoMovieDeliveryContentAudit.IUncoveredStream
+    | IAutoMovieDeliveryContentAudit.IDecodedStream;
 
   /**
    * SHA-256 of the exact encoded file handed to the decoder and its identifying
@@ -205,8 +180,8 @@ export namespace IAutoMovieDeliveryContentAudit {
     allowances?: readonly IAllowance[];
     /**
      * Loudness targets the decoded audio must meet; absent, loudness and true
-     * peak are reported with the stream but not checked. A decoded audio
-     * stream without a `loudness` measurement then blocks.
+     * peak are reported with the stream but not checked. A decoded audio stream
+     * without a `loudness` measurement then blocks.
      */
     loudness?: Pick<
       IAutoMovieLoudnessIntent,
@@ -226,57 +201,10 @@ export namespace IAutoMovieDeliveryContentAudit {
    * stream coverage.
    */
   export type Finding =
-    | {
-        kind: "content";
-        outcome: Outcome;
-        blocking: boolean;
-        media: Media;
-        streamIndex: number;
-        detector: Detector;
-        start: ITimestamp;
-        end: ITimestamp;
-        /**
-         * Delivery frame containing the start of a video finding. Audio uses
-         * its own clock.
-         */
-        firstOutputFrame?: number;
-      }
-    | {
-        kind:
-          | "missing-stream"
-          | "uncovered"
-          | "timing-mismatch"
-          | "invalid-observation";
-        blocking: boolean;
-        media: Media;
-        streamIndex?: number;
-        reason: string;
-      }
-    | {
-        /** Integrated loudness outside the tolerance, or not measured. */
-        kind: "loudness";
-        blocking: true;
-        media: "audio";
-        streamIndex: number;
-        /**
-         * Measured LUFS, or null when no block passed the absolute gate or
-         * nothing was measured.
-         */
-        measuredLufs: number | null;
-        targetLufs: number;
-        toleranceLu: number;
-        reason: string;
-      }
-    | {
-        /** True peak over the maximum. */
-        kind: "true-peak";
-        blocking: true;
-        media: "audio";
-        streamIndex: number;
-        measuredDbtp: number;
-        maximumDbtp: number;
-        reason: string;
-      };
+    | IAutoMovieDeliveryContentAudit.IContentFinding
+    | IAutoMovieDeliveryContentAudit.IStreamFinding
+    | IAutoMovieDeliveryContentAudit.ILoudnessFinding
+    | IAutoMovieDeliveryContentAudit.ITruePeakFinding;
 
   /**
    * Audit decision with the original evidence, effective thresholds and all
@@ -297,5 +225,100 @@ export namespace IAutoMovieDeliveryContentAudit {
     findings: Finding[];
     /** Whether no finding blocks delivery. */
     passed: boolean;
+  }
+
+  export interface IMissingStream {
+    success: false;
+    type: "missing";
+  }
+
+  export interface IUncoveredStream {
+    success: false;
+    type: "uncovered";
+    reason: string;
+  }
+
+  export interface IDecodedStream {
+    success: true;
+    index: number;
+    start: ITimestamp;
+    end: ITimestamp;
+    continuous: boolean;
+    /** Decoded audio sample rate in Hz. Required for audio. */
+    sampleRate?: number;
+    /**
+     * Decoded audio samples after the end the container presents, all within
+     * the final codec frame. They are excluded from `end` and from the
+     * observations.
+     */
+    trailingPadding?: number;
+    /**
+     * Audio only: BS.1770-5 integrated loudness in LUFS and true peak in dBTP
+     * of the presented decoded samples, measured by engine's
+     * `createLoudnessMeter`; each is null when the samples have none. Absent
+     * when the host did not measure it.
+     */
+    loudness?: IAutoMovieDeliveryContentAudit.IDecodedLoudness;
+    observations: readonly IObservation[];
+  }
+
+  export interface IDecodedLoudness {
+    integratedLufs: number | null;
+    truePeakDbtp: number | null;
+  }
+
+  export interface IContentFinding {
+    kind: "content";
+    outcome: Outcome;
+    blocking: boolean;
+    media: Media;
+    streamIndex: number;
+    detector: Detector;
+    start: ITimestamp;
+    end: ITimestamp;
+    /**
+     * Delivery frame containing the start of a video finding. Audio uses its
+     * own clock.
+     */
+    firstOutputFrame?: number;
+  }
+
+  export interface IStreamFinding {
+    kind:
+      | "missing-stream"
+      | "uncovered"
+      | "timing-mismatch"
+      | "invalid-observation";
+    blocking: boolean;
+    media: Media;
+    streamIndex?: number;
+    reason: string;
+  }
+
+  export interface ILoudnessFinding {
+    /** Integrated loudness outside the tolerance, or not measured. */
+    kind: "loudness";
+    blocking: true;
+    media: "audio";
+    streamIndex: number;
+    /**
+     * Measured LUFS, or null when no block passed the absolute gate or
+     * nothing was measured.
+     */
+    measuredLufs: number | null;
+    targetLufs: number;
+    toleranceLu: number;
+    reason: string;
+  }
+
+  export interface ITruePeakFinding {
+    /** True peak over the maximum. */
+    kind: "true-peak";
+    blocking: true;
+    media: "audio";
+    streamIndex: number;
+    measuredDbtp: number;
+    maximumDbtp: number;
+    reason: string;
   }
 }

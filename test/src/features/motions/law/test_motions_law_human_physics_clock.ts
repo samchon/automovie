@@ -1,12 +1,11 @@
 import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanBalance,
 } from "@automovie/interface";
-import {
-  HumanPhysics
-} from "../../../../../packages/motions/src/law/internal/HumanPhysics";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPhysics } from "../../../../../packages/motions/src/law/internal/HumanPhysics";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -18,13 +17,13 @@ const ROUNDING: number = 32 * Number.EPSILON * 8;
  *
  * Scenarios:
  *
- * 1. The second local pulse offset earlier resolves to 1.5 s, and a film cue
- *    at 74.5 s closes locally at 4.5 s. Compress overflowing ramps in a 2:1
- *    ratio to meet at 3.5 s.
- * 2. Refuse a missing occurrence, unresolved external cue and backwards
- *    window. A window beyond the action evaluates to no correction.
- * 3. Read named-clock events once for both local endpoints. Direct, inactive
- *    or earlier-refused bounds need no event read.
+ * 1. The second local pulse offset earlier resolves to 1.5 s, and a film cue at
+ *    74.5 s closes locally at 4.5 s. Compress overflowing ramps in a 2:1 ratio
+ *    to meet at 3.5 s.
+ * 2. Refuse a missing occurrence, unresolved external cue and backwards window. A
+ *    window beyond the action evaluates to no correction.
+ * 3. Read named-clock events once for both local endpoints. Direct, inactive or
+ *    earlier-refused bounds need no event read.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify film and action clocks, scaled ramp timing and conditional reads.
  * @evidence contracts/development/testing.md#behavioral-verification The window resolver receives a callback that records exact event accesses alongside refusal controls.
@@ -47,7 +46,7 @@ export function test_motions_law_human_physics_clock(): void {
       ramp: { in: 1.5e308, out: 7.5e307 },
     },
   };
-  const resolve = (instant: AutoMovieMotionHumanScheduledInstant): number => {
+  function resolve(instant: AutoMovieMotionHumanScheduledInstant): number {
     TestValidator.equals("resolve the original ordered cue address", instant, {
       of: "score",
       event: "beat",
@@ -55,8 +54,8 @@ export function test_motions_law_human_physics_clock(): void {
       offset: 0.25,
     });
     return 74.5;
-  };
-  const window: HumanPhysics.Window = HumanPhysics.prepare(
+  }
+  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     params,
     {},
     70,
@@ -72,10 +71,12 @@ export function test_motions_law_human_physics_clock(): void {
       nclose(window.ramp.out, 1, ROUNDING) &&
       nclose(HumanPhysics.weightAt(window, 3.5), 1, ROUNDING),
   );
-  const withBounds = (
+  function withBounds(
     from: NonNullable<NonNullable<HumanPhysics.IBalanced["balance"]>["from"]>,
     to: NonNullable<NonNullable<HumanPhysics.IBalanced["balance"]>["to"]>,
-  ): HumanPhysics.IBalanced => ({ balance: { by: "hips", from, to } });
+  ): HumanPhysics.IBalanced {
+    return { balance: { by: "hips", from, to } };
+  }
   TestValidator.predicate(
     "unresolvable and backwards bounds are separate refusals",
     throwsError(
@@ -148,12 +149,8 @@ export function test_motions_law_human_physics_clock(): void {
       ) &&
       calls.length === 0,
   );
-  const localWindow: HumanPhysics.Window = HumanPhysics.fromClock(
-    local,
-    {},
-    70,
-    clock,
-  );
+  const localWindow: IAutoMovieMotionHumanBalance.Window =
+    HumanPhysics.fromClock(local, {}, 70, clock);
   TestValidator.predicate(
     "both local endpoints read one event list",
     localWindow?.from === 1 && localWindow.to === 2,
@@ -161,16 +158,11 @@ export function test_motions_law_human_physics_clock(): void {
   TestValidator.equals("one read services both local endpoints", calls, [
     "events",
   ]);
-  const externalWindow: HumanPhysics.Window = HumanPhysics.fromClock(
-    external,
-    {},
-    70,
-    clock,
-    (): number => {
+  const externalWindow: IAutoMovieMotionHumanBalance.Window =
+    HumanPhysics.fromClock(external, {}, 70, clock, (): number => {
       calls.push("external");
       return 70.5;
-    },
-  );
+    });
   TestValidator.predicate(
     "resolve the opening before reading closing events",
     externalWindow?.from === 0.5 && externalWindow.to === 1,

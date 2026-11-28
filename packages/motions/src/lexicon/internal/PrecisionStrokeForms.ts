@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -11,10 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
 import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -199,7 +202,10 @@ export namespace PrecisionStrokeForms {
   ): IAutoMovieVector3 {
     if (form.point === "tip") return direction;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, direction);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      up,
+      direction,
+    );
     const down: number = (form.down * Math.PI) / 180;
     const sign: number = side === "right" ? 1 : -1;
     const reach: number = form.oneHand === true ? -sign : sign;
@@ -278,15 +284,18 @@ export namespace PrecisionStrokeForms {
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const cue: boolean = form.point === "tip";
     const working: IAutoMovieVector3 = axis(form, side, direction);
-    const arc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(working, direction);
+    const arc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      working,
+      direction,
+    );
     const radius: number = tool.length + body.measure.forearm * 0.25;
     const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       contact,
       AutoMovieEngineVector3.scale(working, radius),
     );
-    const path = (
+    function path(
       progress: number,
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       if (form.sweep === 0)
         return StrikingHeld.hand(
           tool,
@@ -301,32 +310,42 @@ export namespace PrecisionStrokeForms {
           working,
           cue ? up : direction,
         );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        arc,
-        (progress - 1) * form.sweep,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          arc,
+          (progress - 1) * form.sweep,
+        );
       return StrikingHeld.hand(
         tool,
         0,
         AutoMovieEngineVector3.add(
           pivot,
-          AutoMovieEngineVector3.scale(AutoMovieEngineQuaternion.rotateVector(rotation, working), radius),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineQuaternion.rotateVector(rotation, working),
+            radius,
+          ),
         ),
         AutoMovieEngineQuaternion.rotateVector(rotation, working),
         AutoMovieEngineQuaternion.rotateVector(rotation, direction),
       );
-    };
+    }
     if (form.sweep === 0) return path;
     const forward: IAutoMovieVector3 = HumanFrame.forward(props.entry.yaw);
     return holdPrecisionSwing(path, (progress: number): number =>
       Math.min(
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(path(progress).point, props.entry.root),
+          AutoMovieEngineVector3.subtract(
+            path(progress).point,
+            props.entry.root,
+          ),
           forward,
         ) - body.measure.chestDepth,
         reach(body) -
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(path(progress).point, props.shoulder),
+            AutoMovieEngineVector3.subtract(
+              path(progress).point,
+              props.shoulder,
+            ),
           ),
       ),
     );

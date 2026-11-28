@@ -1,10 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
-import {
-  HumanPropDynamics
-} from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPropDynamics } from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -35,10 +33,10 @@ import { nclose } from "../../internal/nclose";
  */
 export function test_motions_perform_prop_dynamics(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const crate = (
+  function crate(
     force: (seconds: number) => number,
-  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory =>
-    HumanPropDynamics.slide({
+  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    return HumanPropDynamics.slide({
       from: 0,
       to: 4,
       mass: 10,
@@ -46,6 +44,7 @@ export function test_motions_perform_prop_dynamics(): void {
       kinetic: 0.3,
       force,
     });
+  }
 
   const held: IAutoMovieIntegrateMotionTrajectory.ITrajectory = crate(
     (): number => 40,

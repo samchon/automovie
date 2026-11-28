@@ -21,7 +21,7 @@ import { constructionPortAddress } from "./constructionPortAddress";
  * symmetric, while the final certificate retains the original product order.
  *
  * This is a conservative inner endpoint, not the largest representable Q.
- * Nonfinite or unrepresentable inverse steps and failed literal certificates
+ * Unrepresentable inverse steps and failed literal certificates
  * refuse. A level root only at the omitted boundary need not remain bracketed;
  * no claim of complete finite-input support or root-branch uniqueness is made.
  */
@@ -37,35 +37,34 @@ export function constructionPortRadialRange(
   const a: number = loop.semi.stationMetres * 1000;
   const b: number = loop.semi.phaseRadians;
   if (
-    !(a > 0 && b > 0 && originalShare > 0) ||
+    a <= 0 ||
+    b <= 0 ||
+    originalShare <= 0 ||
     !(loop.sense === 1 || loop.sense === -1)
   )
     throw new Error(
-      "Port radial range needs a finite clock, centre, positive axes/share and signed phase sense.",
+      "Port radial range needs a clock, centre, positive axes/share and signed phase sense.",
     );
-  if (!(station[0] < station[1] && phase[0] < phase[1]))
+  if (station[0] >= station[1] || phase[0] >= phase[1])
     throw new Error(
-      "Port radial range needs finite increasing closed source and phase bounds.",
+      "Port radial range needs increasing closed source and phase bounds.",
     );
 
   /*
    * Certify the actual composed Float64 address without reading or moving a
    * source.
    */
-  const admit: (share: number, role: string) => void = (
-    share: number,
-    role: string,
-  ): void => {
+  function admit(share: number, role: string): void {
     const [s, t]: [number, number] = constructionPortAddress(
       loop,
       clock,
       share,
     );
-    if (!(s >= station[0] && s <= station[1] && t >= phase[0] && t <= phase[1]))
+    if (s < station[0] || s > station[1] || t < phase[0] || t > phase[1])
       throw new Error(
         "Port radial range " + role + " fails literal source/phase admission.",
       );
-  };
+  }
   admit(originalShare, "original control");
 
   /*
@@ -73,19 +72,13 @@ export function constructionPortRadialRange(
    * positive; a zero final direction has no upper limit. Negative sense in
    * phase is an exact sign change, not a regrouping of the address evaluator.
    */
-  const bound: (
+  function bound(
     centre: number,
     amplitude: number,
     direction: number,
     interval: readonly [number, number],
     owner: string,
-  ) => number | null = (
-    centre: number,
-    amplitude: number,
-    direction: number,
-    interval: readonly [number, number],
-    owner: string,
-  ): number | null => {
+  ): number | null {
     if (direction === 0) return null;
     let step: string = "boundary subtraction";
     try {
@@ -94,10 +87,7 @@ export function constructionPortRadialRange(
         direction < 0,
       );
       step = "direction division";
-      const inner: number = adjacentFloat64(
-        distance / direction,
-        false,
-      );
+      const inner: number = adjacentFloat64(distance / direction, false);
       step = "amplitude division";
       return adjacentFloat64(inner / amplitude, false);
     } catch (error: unknown) {
@@ -110,7 +100,7 @@ export function constructionPortRadialRange(
           (error instanceof Error ? error.message : String(error)),
       );
     }
-  };
+  }
 
   const stationLimit: number | null = bound(
     y0,
@@ -132,7 +122,7 @@ export function constructionPortRadialRange(
       : phaseLimit === null
         ? stationLimit
         : Math.min(stationLimit, phaseLimit);
-  if (maximum === null || !(maximum > originalShare))
+  if (maximum === null || maximum <= originalShare)
     throw new Error(
       "Port radial range has no representable positive outer endpoint beyond its original control.",
     );

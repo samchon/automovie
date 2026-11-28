@@ -39,17 +39,13 @@ import { skeletonJointAxes } from "./skeletonJointAxes";
  * the table every arm computation applies, under any axes the lower arm
  * declares itself.
  */
-export const armChainFault: (
-  skeleton: IAutoMovieSkeleton,
-  side: "left" | "right",
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-) => IAutoMovieArmChainFault | null = (
+export function armChainFault(
   skeleton: IAutoMovieSkeleton,
   side: "left" | "right",
   jointAxes: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
   > = AutoMovieEngineHumanoidJointAxes,
-): IAutoMovieArmChainFault | null => {
+): IAutoMovieArmChainFault | null {
   const lowerName: AutoMovieHumanoidBone =
     side === "left" ? "leftLowerArm" : "rightLowerArm";
   const handName: AutoMovieHumanoidBone =
@@ -76,7 +72,10 @@ export const armChainFault: (
   if (hingeLength < 1e-6) return null;
 
   const sine: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.cross(AutoMovieEngineVector3.normalize(flexion), AutoMovieEngineVector3.normalize(fore)),
+    AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.normalize(flexion),
+      AutoMovieEngineVector3.normalize(fore),
+    ),
   );
   if (sine >= PARALLEL_SINE) return null;
 
@@ -90,7 +89,7 @@ export const armChainFault: (
       `rig resting in the canonical T-pose (arms along local ±X); an arm resting ALONG its flexion axis ` +
       `has no reach shell, only a fixed radius, so no arm IK pose can be solved for it.`,
   };
-};
+}
 
 /*
  * Sine of the angle below which a hinge counts as parallel to the segment it
@@ -100,12 +99,13 @@ export const armChainFault: (
  */
 const PARALLEL_SINE: number = 1e-6;
 
-const axisText: (axis: IAutoMovieVector3) => string = (
-  axis: IAutoMovieVector3,
-): string => `${trim(axis.x)}, ${trim(axis.y)}, ${trim(axis.z)}`;
+function axisText(axis: IAutoMovieVector3): string {
+  return `${trim(axis.x)}, ${trim(axis.y)}, ${trim(axis.z)}`;
+}
 
 /*
  * Six significant digits, trailing zeros dropped: a readable, stable number.
  */
-const trim: (value: number) => string = (value: number): string =>
-  String(Number(value.toPrecision(6)));
+function trim(value: number): string {
+  return String(Number(value.toPrecision(6)));
+}

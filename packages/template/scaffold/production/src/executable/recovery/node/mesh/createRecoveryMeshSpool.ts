@@ -88,7 +88,7 @@ export function createRecoveryMeshSpool(
   };
   let previous: { path: string; sha256: string; bytes: number } | null = null;
   let sequence: number = 0;
-  const flush: (channel: Channel) => void = (channel: Channel): void => {
+  function flush(channel: Channel): void {
     if (!channel.pending.length) return;
     const file: string = path.join(
       directory,
@@ -103,11 +103,8 @@ export function createRecoveryMeshSpool(
     });
     channel.pending = [];
     channel.pendingBytes = 2;
-  };
-  const appendValues: (channel: Channel, values: readonly unknown[]) => void = (
-    channel: Channel,
-    values: readonly unknown[],
-  ): void => {
+  }
+  function appendValues(channel: Channel, values: readonly unknown[]): void {
     for (const value of values) {
       // A finite binary64 JSON number occupies at most 25 ASCII bytes. Structured
       // records need their actual UTF-8 size; their indivisible size is caller-owned.
@@ -126,7 +123,7 @@ export function createRecoveryMeshSpool(
       if (channel.pending.length >= 8192 || channel.pendingBytes >= 1_048_576)
         flush(channel);
     }
-  };
+  }
   appendValues(channels[5]!, initialConstruction);
   return {
     mesh,

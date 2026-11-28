@@ -28,13 +28,15 @@ export function admitPhysicalPlaybackMetadata(
     ),
   );
   const ids: Set<string> = new Set();
-  const time: (value: number) => boolean = (value: number): boolean =>
-    value >= 0 && value <= header.duration;
-  const identity: (side: IAutoMovieContactReceipt["a"]) => boolean = (
-    side: IAutoMovieContactReceipt["a"],
-  ): boolean =>
-    (side.body === "floor" && side.bone === "floor") ||
-    segments.has(JSON.stringify([side.body, side.bone]));
+  function time(value: number): boolean {
+    return value >= 0 && value <= header.duration;
+  }
+  function identity(side: IAutoMovieContactReceipt["a"]): boolean {
+    return (
+      (side.body === "floor" && side.bone === "floor") ||
+      segments.has(JSON.stringify([side.body, side.bone]))
+    );
+  }
   if (
     header.ownership.length >
     (3 * header.duration * header.rate + 1) * header.segments.length
@@ -124,8 +126,9 @@ export function admitPhysicalPlaybackMetadata(
     ids.add(receipt.id);
   }
   for (const [body, state] of Object.entries(header.recovery)) {
-    const bone: (name: string) => boolean = (name: string): boolean =>
-      segments.has(JSON.stringify([body, name]));
+    function bone(name: string): boolean {
+      return segments.has(JSON.stringify([body, name]));
+    }
     if (
       !bodies.has(body) ||
       Object.keys(state.offsets).some((name: string): boolean => !bone(name)) ||

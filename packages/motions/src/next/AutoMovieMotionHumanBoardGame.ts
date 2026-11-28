@@ -13,16 +13,15 @@ import { HumanTabletop as HumanTabletopSource } from "../lexicon/internal/HumanT
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanTabletop`: Tabletop handling composed from `pickUp` and `putDown`: a
- *   chess move with its capture, a deal round the seats, cards laid face up, a
+ * - `Tabletop`: Tabletop handling composed from `pickUp` and `putDown`: a chess
+ *   move with its capture, a deal round the seats, cards laid face up, a
  *   shuffle's two held packets joined, a chip stack pushed to the pot, notes
  *   counted out and a die released onto the table.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
- * those its own comment states. The family's shared model and each law's
- * parameters are declared by {@link IAutoMovieMotionHumanBoardGame} in
- * `@automovie/interface`.
+ * those its own comment states. Each law's parameters are declared by
+ * {@link IAutoMovieMotionHumanTabletop} in `@automovie/interface`.
  */
 export namespace AutoMovieMotionHumanBoardGame {
   /**
@@ -43,5 +42,5 @@ export namespace AutoMovieMotionHumanBoardGame {
    * tabletop speeds). A chess move is one pick and one place, a deal one pair
    * per seat.
    */
-  export import HumanTabletop = HumanTabletopSource;
+  export import Tabletop = HumanTabletopSource;
 }

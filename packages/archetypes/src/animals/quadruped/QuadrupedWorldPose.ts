@@ -1,8 +1,8 @@
 import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
@@ -11,7 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedWorldPoseData } from "./internal/QuadrupedWorldPoseData";
@@ -110,21 +111,27 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     targetAfter: QuadrupedWorldPose.IPose,
     step: number,
   ): QuadrupedWorldPose.IOffset {
-    const turn = (
+    function turn(
       s: IAutoMovieQuaternion,
       s0: IAutoMovieQuaternion,
       t: IAutoMovieQuaternion,
       t1: IAutoMovieQuaternion,
-    ): QuadrupedWorldPose.IChannel => {
+    ): QuadrupedWorldPose.IChannel {
       const ws: IAutoMovieVector3 = spin(s0, s);
       const wt: IAutoMovieVector3 = spin(t, t1);
       return {
         x: AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-          AutoMovieEngineQuaternion.multiply(s, AutoMovieEngineQuaternion.inverse(t)),
+          AutoMovieEngineQuaternion.multiply(
+            s,
+            AutoMovieEngineQuaternion.inverse(t),
+          ),
         ),
-        v: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(ws, wt), 1 / step),
+        v: AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(ws, wt),
+          1 / step,
+        ),
       };
-    };
+    }
     const local: Map<
       AutoMovieArchetypeQuadrupedBody.Bone,
       QuadrupedWorldPose.IChannel
@@ -141,7 +148,10 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
       );
     return {
       shift: {
-        x: AutoMovieEngineVector3.subtract(source.root.translation, target.root.translation),
+        x: AutoMovieEngineVector3.subtract(
+          source.root.translation,
+          target.root.translation,
+        ),
         v: AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
             AutoMovieEngineVector3.subtract(
@@ -380,9 +390,15 @@ export namespace QuadrupedWorldPose {
     to: IAutoMovieTransform,
     share: number,
   ): IAutoMovieTransform {
-    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share)));
+    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, share)),
+    );
     return {
-      translation: AutoMovieEngineVector3.lerp(from.translation, to.translation, u),
+      translation: AutoMovieEngineVector3.lerp(
+        from.translation,
+        to.translation,
+        u,
+      ),
       rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, u),
       scale: { ...to.scale },
     };
@@ -411,9 +427,15 @@ export namespace QuadrupedWorldPose {
         result.set(link.bone, {
           translation: AutoMovieEngineQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(pose.root.translation, placement.translation),
+            AutoMovieEngineVector3.subtract(
+              pose.root.translation,
+              placement.translation,
+            ),
           ),
-          rotation: AutoMovieEngineQuaternion.multiply(inverse, pose.root.rotation),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            inverse,
+            pose.root.rotation,
+          ),
           scale: { ...pose.root.scale },
         });
         continue;
@@ -422,7 +444,10 @@ export namespace QuadrupedWorldPose {
       result.set(link.bone, {
         translation: AutoMovieEngineVector3.add(
           parent.translation,
-          AutoMovieEngineQuaternion.rotateVector(parent.rotation, link.attachment),
+          AutoMovieEngineQuaternion.rotateVector(
+            parent.rotation,
+            link.attachment,
+          ),
         ),
         rotation: AutoMovieEngineQuaternion.multiply(
           parent.rotation,
@@ -444,7 +469,10 @@ function spin(
   to: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
   return AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-    AutoMovieEngineQuaternion.multiply(to, AutoMovieEngineQuaternion.inverse(from)),
+    AutoMovieEngineQuaternion.multiply(
+      to,
+      AutoMovieEngineQuaternion.inverse(from),
+    ),
   );
 }
 

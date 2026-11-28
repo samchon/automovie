@@ -1,15 +1,16 @@
-import { AutoMovieEngineChain, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineChain,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
@@ -99,14 +100,15 @@ export function affectionCases(
     ];
     for (const [label, params, facing] of rows) {
       const name: string = `affection-${label}${suffix}`;
-      const run = (): IAutoMovieMotionHumanPerformance =>
-        pair(
+      function run(): AutoMovieMotionHumanPerformance.IView {
+        return pair(
           body,
           facing,
           AutoMovieMotionHumanChain.subject("a").act("touch", params),
           AutoMovieMotionHumanChain.subject("b").stand({ hold: 8 }),
         );
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      }
+      const performance: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, run);
       if (performance === null) continue;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
@@ -135,8 +137,8 @@ export function affectionCases(
         "strokeEnd",
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
-      const off = (t: number): number =>
-        Math.abs(
+      function off(t: number): number {
+        return Math.abs(
           TouchVerdicts.off(
             performance,
             "a",
@@ -148,6 +150,7 @@ export function affectionCases(
             t,
           ),
         );
+      }
       const form: IAutoMovieMotionHumanTouchForm.IForm =
         AutoMovieMotionHumanTouchForm.FORMS[kind];
       const verdicts: IMotionCaptureCase.IVerdict[] = [
@@ -231,15 +234,18 @@ export function affectionCases(
 
     for (const region of ["cheekLeft", "forehead"] as const) {
       const name: string = `affection-kiss-${region === "cheekLeft" ? "cheek" : "forehead"}${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      const performance: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(
           out,
           name,
-          (): IAutoMovieMotionHumanPerformance =>
+          (): AutoMovieMotionHumanPerformance.IView =>
             pair(
               body,
               true,
-              AutoMovieMotionHumanChain.subject("a").act("kiss", { partner: "b", region }),
+              AutoMovieMotionHumanChain.subject("a").act("kiss", {
+                partner: "b",
+                region,
+              }),
               AutoMovieMotionHumanChain.subject("b").stand({ hold: 6 }),
               0.45,
             ),
@@ -256,7 +262,9 @@ export function affectionCases(
         { subject: "b", body, region },
         contact,
       ).point;
-      const miss: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(lips, there));
+      const miss: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(lips, there),
+      );
       out.push({
         name,
         times: TouchVerdicts.times(
@@ -283,21 +291,23 @@ export function affectionCases(
 
     {
       const name: string = `affection-high-five${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      const performance: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(
           out,
           name,
-          (): IAutoMovieMotionHumanPerformance =>
+          (): AutoMovieMotionHumanPerformance.IView =>
             new AutoMovieMotionHumanPerformance({
               seed: "affection",
               performers: affectionCasePerformers(body, true, 0.7),
               composition: new AutoMovieEngineChain({
                 type: "parallel",
                 parts: [
-                  AutoMovieMotionHumanChain.subject("a").act("highFive", { partner: "b" })
-                    .node,
-                  AutoMovieMotionHumanChain.subject("b").act("highFive", { partner: "a" })
-                    .node,
+                  AutoMovieMotionHumanChain.subject("a").act("highFive", {
+                    partner: "b",
+                  }).node,
+                  AutoMovieMotionHumanChain.subject("b").act("highFive", {
+                    partner: "a",
+                  }).node,
                 ],
               }).node,
             }),
@@ -313,15 +323,19 @@ export function affectionCases(
           "right",
           palm,
         );
-        const at = (subject: string) =>
-          AutoMovieMotionHumanTouchEffector.point(
+        function at(subject: string) {
+          return AutoMovieMotionHumanTouchEffector.point(
             body,
             performance.bones(subject, meet),
             "right",
             palm,
           );
+        }
         const gap: number = Math.abs(
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at("a"), at("b"))) - 2 * pad,
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(at("a"), at("b")),
+          ) -
+            2 * pad,
         );
         out.push({
           name,
@@ -355,10 +369,10 @@ export function affectionCases(
 function pair(
   body: IAutoMovieMotionHumanBody,
   facing: boolean,
-  a: IAutoMovieMotionHumanChain,
-  b: IAutoMovieMotionHumanChain,
+  a: AutoMovieMotionHumanChain,
+  b: AutoMovieMotionHumanChain,
   gap: number = facing ? 0.55 : 0.45,
-): IAutoMovieMotionHumanPerformance {
+): AutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "affection",
     performers: affectionCasePerformers(body, facing, gap),

@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeStagePrimingWire } from "../AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
-import { HandToolDraw } from "./HandToolDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStagePrimingWire } from "../AutoMovieArchetypeStagePrimingWire";
 import { PRIMING_WIRE } from "../constants/PRIMING_WIRE";
+import { HandToolDraw } from "./HandToolDraw";
 
 /*
  * Inert priming-wire display prop with a ring pinch and a tip locator.

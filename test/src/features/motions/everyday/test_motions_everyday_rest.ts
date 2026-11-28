@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,29 +9,15 @@ import type {
   IAutoMovieMotionHumanRest,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanBend
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  restCrossedArms
-} from "../../../../../packages/motions/src/everyday/internal/restCrossedArms";
-import {
-  restElbowSupport
-} from "../../../../../packages/motions/src/everyday/internal/restElbowSupport";
-import {
-  restGoals
-} from "../../../../../packages/motions/src/everyday/internal/restGoals";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
+import { restCrossedArms } from "../../../../../packages/motions/src/everyday/internal/restCrossedArms";
+import { restElbowSupport } from "../../../../../packages/motions/src/everyday/internal/restElbowSupport";
+import { restGoals } from "../../../../../packages/motions/src/everyday/internal/restGoals";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -75,18 +64,19 @@ export async function test_motions_everyday_rest(): Promise<void> {
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const goals = (
+  function goals(
     left: IAutoMovieMotionHumanRest.Place,
     right: IAutoMovieMotionHumanRest.Place,
-  ): Partial<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal>> =>
-    restGoals(body, posture, { left, right });
+  ): Partial<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal>> {
+    return restGoals(body, posture, { left, right });
+  }
   TestValidator.equals("at the side", goals("side", "side"), {});
   const bones = poseBones(body, resolveHumanPosture(body, posture));
-  const onNormal = (
+  function onNormal(
     goal: IAutoMovieMotionHumanRest.IGoal,
     region: "pocketFrontLeft" | "hipRight",
     up: number,
-  ): boolean => {
+  ): boolean {
     const frame = body.surfaces.regions[region];
     const surface =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
@@ -98,20 +88,25 @@ export async function test_motions_everyday_rest(): Promise<void> {
       AutoMovieEngineVector3.add(surface.point, { x: 0, y: up, z: 0 }),
     );
     return (
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(off, AutoMovieEngineVector3.normalize(surface.normal))) <
-      ROUNDING
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.cross(
+          off,
+          AutoMovieEngineVector3.normalize(surface.normal),
+        ),
+      ) < ROUNDING
     );
-  };
-  const elbow = (
+  }
+  function elbow(
     side: AutoMovieHumanSide,
     bend: "tucked" | "akimbo",
-  ): IAutoMovieVector3 =>
-    AutoMovieMotionHumanBend.arm(
+  ): IAutoMovieVector3 {
+    return AutoMovieMotionHumanBend.arm(
       body,
       { root: posture.root, yaw: posture.yaw },
       side,
       bend,
     );
+  }
   const laid = goals("pocket", "hip");
   TestValidator.predicate(
     "a pocket and a hip",

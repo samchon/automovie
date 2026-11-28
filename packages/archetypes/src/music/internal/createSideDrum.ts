@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSideDrum } from "../AutoMovieArchetypeSideDrum";
-import type { AutoMovieArchetype } from "../../core/index";
 import { InstrumentBuild } from "./InstrumentBuild";
 import { MarchingConstruction } from "./MarchingConstruction";
-
 
 /*
  * A side drum with separate batter-head and carrier contacts.
@@ -20,7 +19,10 @@ import { MarchingConstruction } from "./MarchingConstruction";
 export function createSideDrum(
   params: AutoMovieArchetypeSideDrum.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSideDrum.Affordance, AutoMovieArchetypeSideDrum.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeSideDrum.Affordance,
+  AutoMovieArchetypeSideDrum.Dimension
+> {
   return InstrumentBuild.create<AutoMovieArchetypeSideDrum.Affordance>(
     "sideDrum",
     "side drum",

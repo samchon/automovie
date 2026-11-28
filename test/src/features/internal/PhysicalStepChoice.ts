@@ -120,12 +120,14 @@ export namespace PhysicalStepChoice {
     const sorted: IAutoMovieVector3[] = [...points].sort(
       (a, b) => a.x - b.x || a.z - b.z,
     );
-    const cross = (
+    function cross(
       o: IAutoMovieVector3,
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-    ): number => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
-    const half = (list: IAutoMovieVector3[]): IAutoMovieVector3[] => {
+    ): number {
+      return (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+    }
+    function half(list: IAutoMovieVector3[]): IAutoMovieVector3[] {
       const out: IAutoMovieVector3[] = [];
       for (const p of list) {
         while (
@@ -136,7 +138,7 @@ export namespace PhysicalStepChoice {
         out.push(p);
       }
       return out.slice(0, -1);
-    };
+    }
     return [...half(sorted), ...half([...sorted].reverse())];
   }
 

@@ -162,34 +162,33 @@ function boxVolume(box: IAutoMovieSubjectBox): number {
 /*
  * How much solid a body's parts hold, which is not the volume of its box.
  */
-const solidVolume: (parts: readonly IAutoMovieSubjectBox[]) => number = (
-  parts: readonly IAutoMovieSubjectBox[],
-): number =>
-  parts.reduce(
+function solidVolume(parts: readonly IAutoMovieSubjectBox[]): number {
+  return parts.reduce(
     (total: number, part: IAutoMovieSubjectBox): number =>
       total + boxVolume(part),
     0,
   );
+}
 
 /*
  * The volume two boxes share, zero when they only touch or miss.
  */
-const sharedVolume: (
+function sharedVolume(
   left: IAutoMovieSubjectBox,
   right: IAutoMovieSubjectBox,
-) => number = (
-  left: IAutoMovieSubjectBox,
-  right: IAutoMovieSubjectBox,
-): number =>
-  Math.max(
-    0,
-    Math.min(left.max.x, right.max.x) - Math.max(left.min.x, right.min.x),
-  ) *
-  Math.max(
-    0,
-    Math.min(left.max.y, right.max.y) - Math.max(left.min.y, right.min.y),
-  ) *
-  Math.max(
-    0,
-    Math.min(left.max.z, right.max.z) - Math.max(left.min.z, right.min.z),
+): number {
+  return (
+    Math.max(
+      0,
+      Math.min(left.max.x, right.max.x) - Math.max(left.min.x, right.min.x),
+    ) *
+    Math.max(
+      0,
+      Math.min(left.max.y, right.max.y) - Math.max(left.min.y, right.min.y),
+    ) *
+    Math.max(
+      0,
+      Math.min(left.max.z, right.max.z) - Math.max(left.min.z, right.min.z),
+    )
   );
+}

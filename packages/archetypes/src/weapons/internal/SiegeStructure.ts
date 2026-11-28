@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 import type { SiegeArm } from "./SiegeArm";
 import { SiegeClearance } from "./SiegeClearance";
-import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 
 /*
  * Coarse fittings of the existing tip-carried lever-arm launcher.
@@ -75,7 +73,9 @@ export namespace SiegeStructure {
    * Returns: Admitted moving radius, metres.
    */
   export function radius(
-    d: Readonly<Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>>,
+    d: Readonly<
+      Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>
+    >,
     e: typeof SiegeArm.ESTIMATES,
   ): number {
     const height: number = d.axleHeight!;
@@ -84,33 +84,29 @@ export namespace SiegeStructure {
     const last: number = d.reach!;
     return SiegeClearance.radius(e.beam / 2, (radius: number): boolean => {
       if (
-        !(
-          SiegeClearance.cylinder(
-            { x: 0, y: height, z: -d.shortArm! },
-            { x: 0, y: height, z: long },
-            radius,
-            height,
-            first,
-            last,
-          ) > 0
-        )
+        SiegeClearance.cylinder(
+          { x: 0, y: height, z: -d.shortArm! },
+          { x: 0, y: height, z: long },
+          radius,
+          height,
+          first,
+          last,
+        ) <= 0
       )
         return false;
       for (const box of cradle(height, long, radius))
-        if (!(SiegeClearance.box(box.at, box.size, height, first, last) > 0))
+        if (SiegeClearance.box(box.at, box.size, height, first, last) <= 0)
           return false;
       for (const offset of [0, height + radius - height])
         for (const sign of [-1, 1] as const)
           if (
-            !(
-              SiegeClearance.minimum(
-                height,
-                offset,
-                long + sign * CORD_RADIUS,
-                first,
-                last,
-              ) > 0
-            )
+            SiegeClearance.minimum(
+              height,
+              offset,
+              long + sign * CORD_RADIUS,
+              first,
+              last,
+            ) <= 0
           )
             return false;
       return true;
@@ -132,12 +128,15 @@ export namespace SiegeStructure {
       AutoMovieArchetypeSiegeEngine.Affordance,
       AutoMovieArchetypeSiegeEngine.Dimension
     >,
-    d: Readonly<Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>>,
+    d: Readonly<
+      Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>
+    >,
     e: typeof SiegeArm.ESTIMATES,
     counterweight: boolean,
     armRadius: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const wood: AutoMovieArchetypeBuilder.IOptions = { color: "#6b5a3e" };
     const iron: AutoMovieArchetypeBuilder.IOptions = { color: "#5a5a5a" };
     const cord: AutoMovieArchetypeBuilder.IOptions = { color: "#645139" };
@@ -338,7 +337,7 @@ export namespace SiegeStructure {
      * tolerance.
      */
     function admit(id: string, minimum: number): void {
-      if (!(minimum >= 0))
+      if (minimum < 0)
         throw new RangeError(
           `Siege ${id} crosses its declared floor over the angle domain`,
         );

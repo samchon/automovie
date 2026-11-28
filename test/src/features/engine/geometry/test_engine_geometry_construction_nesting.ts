@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -26,14 +25,15 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations The two join trees describe the same beam, post, finger and nail at the same scale. Every sampled point must agree in the owner's chart. Scaling one tree by 1.001 breaks that correspondence.
  */
 export function test_engine_geometry_construction_nesting(): void {
-  const realize = (
+  function realize(
     k: number,
     nested: "left" | "right",
-  ): IAutoMovieConstructionRealization.IRealization =>
-    AutoMovieEngineConstruction.realize(
+  ): IAutoMovieConstructionRealization.IRealization {
+    return AutoMovieEngineConstruction.realize(
       { name: `made.${nested}`, root: ConstructionShapes.assembly(k, nested) },
       { chord: 1e-4 * k },
     );
+  }
   const left: IAutoMovieConstructionRealization.IRealization = realize(
     1,
     "left",

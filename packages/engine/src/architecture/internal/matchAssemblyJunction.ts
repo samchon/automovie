@@ -26,7 +26,7 @@ import type {
  * hosts share a line. `overlap` is negative when the spans are apart, and a
  * role is `aligned` when the gap is no larger than `tolerance`. Continuous
  * roles follow the left side's first-appearance order; broken roles list the
- * left side's first, then the right side's. A negative or non-finite tolerance
+ * left side's first, then the right side's. A negative tolerance
  * throws an `Error`.
  * Parameter props.left: Build-up on one side of the junction, resolved on the
  * shared line.
@@ -40,8 +40,7 @@ import type {
 export function matchAssemblyJunction(
   props: IAutoMovieMatchAssemblyJunction.IProps,
 ): IAutoMovieAssemblyJunction {
-  if (props.tolerance < 0)
-    throw new Error("junction tolerance must be a finite number >= 0");
+  if (props.tolerance < 0) throw new Error("junction tolerance must be >= 0");
   const left: Map<string, IRoleSpan> = rolesOf(props.left);
   const right: Map<string, IRoleSpan> = rolesOf(props.right);
   const continuous: IAutoMovieAssemblyContinuity[] = [];
@@ -91,11 +90,7 @@ interface IRoleSpan {
 /*
  * Fold one build-up's layers into one span per role, in first-seen order.
  */
-const rolesOf: (
-  assembly: IAutoMovieResolvedAssembly,
-) => Map<string, IRoleSpan> = (
-  assembly: IAutoMovieResolvedAssembly,
-): Map<string, IRoleSpan> => {
+function rolesOf(assembly: IAutoMovieResolvedAssembly): Map<string, IRoleSpan> {
   const roles: Map<string, IRoleSpan> = new Map();
   for (const layer of assembly.layers) {
     const min: number = Math.min(layer.start, layer.end);
@@ -111,4 +106,4 @@ const rolesOf: (
       });
   }
   return roles;
-};
+}

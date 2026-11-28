@@ -5,7 +5,7 @@ import {
   IAutoMovieJointConstraint,
   IAutoMovieLookAt,
   IAutoMovieSkeleton,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 import { getConstraint } from "../../rom/internal/getConstraint";
@@ -30,7 +30,7 @@ export function validateLookAt(
   lookAt: IAutoMovieLookAt,
   skeleton: IAutoMovieSkeleton | null,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (lookAt.type === "expression") return;
 
@@ -95,13 +95,13 @@ const EYES: readonly AutoMovieHumanoidBone[] = ["leftEye", "rightEye"];
 /*
  * How far an axis may turn in its positive direction; `0` when immobile.
  */
-const positiveReach: (range: IAutoMovieAngleRange | null) => number = (
-  range: IAutoMovieAngleRange | null,
-): number => Math.max(0, range?.max ?? 0);
+function positiveReach(range: IAutoMovieAngleRange | null): number {
+  return Math.max(0, range?.max ?? 0);
+}
 
 /*
  * How far an axis may turn in its negative direction; `0` when immobile.
  */
-const negativeReach: (range: IAutoMovieAngleRange | null) => number = (
-  range: IAutoMovieAngleRange | null,
-): number => Math.max(0, -(range?.min ?? 0));
+function negativeReach(range: IAutoMovieAngleRange | null): number {
+  return Math.max(0, -(range?.min ?? 0));
+}

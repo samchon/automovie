@@ -1,15 +1,10 @@
-import { AutoMovieArchetypeFoodPortion } from "../AutoMovieArchetypeFoodPortion";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeFoodPortion } from "../AutoMovieArchetypeFoodPortion";
 
 /*
  * A plated portion of food: a steak cut at the table, a bite-sized piece of it,
@@ -30,12 +25,7 @@ export function createFoodPortion(
   AutoMovieArchetypeFoodPortion.Affordance,
   AutoMovieArchetypeFoodPortion.Dimension
 > {
-  const kind: AutoMovieArchetypeFoodPortion.Kind = ArchetypeDraw.choice(
-    "foodPortion",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeFoodPortion.KINDS,
-  );
+  const kind: AutoMovieArchetypeFoodPortion.Kind = params.kind;
   const size: AutoMovieArchetypeFoodPortion.ISize = SIZES[kind];
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFoodPortion.Dimension> =
@@ -90,9 +80,13 @@ export function createFoodPortion(
  * a provisional construction estimate of a plated portion, a bite-sized piece
  * cut from it, and a morsel taken with chopsticks.
  */
-const SIZES: Readonly<Record<AutoMovieArchetypeFoodPortion.Kind, AutoMovieArchetypeFoodPortion.ISize>> =
-  {
-    steak: { width: 0.12, height: 0.02, depth: 0.08, mass: 0.2 },
-    piece: { width: 0.025, height: 0.02, depth: 0.025, mass: 0.012 },
-    morsel: { width: 0.025, height: 0.02, depth: 0.025, mass: 0.01 },
-  };
+const SIZES: Readonly<
+  Record<
+    AutoMovieArchetypeFoodPortion.Kind,
+    AutoMovieArchetypeFoodPortion.ISize
+  >
+> = {
+  steak: { width: 0.12, height: 0.02, depth: 0.08, mass: 0.2 },
+  piece: { width: 0.025, height: 0.02, depth: 0.025, mass: 0.012 },
+  morsel: { width: 0.025, height: 0.02, depth: 0.025, mass: 0.01 },
+};

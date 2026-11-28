@@ -1,9 +1,8 @@
-import type { IAutoMovieAnalysisRun, IAutoMovieColor } from "@automovie/interface";
+import type { IAutoMovieAnalysisRun } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { analysisRampColor as analysisRampColorImplementation } from "./internal/analysisRampColor";
-import { buildAnalysisOverlayObject as buildAnalysisOverlayObjectImplementation } from "./internal/buildAnalysisOverlayObject";
 import type { IAutoMovieRenderAnalysisOverlayObject } from "./IAutoMovieRenderAnalysisOverlayObject";
+import { buildAnalysisOverlayObject as buildAnalysisOverlayObjectImplementation } from "./internal/buildAnalysisOverlayObject";
 
 /** Public operations for an analysis result's point overlay. */
 export namespace AutoMovieRenderAnalysisOverlay {
@@ -13,7 +12,10 @@ export namespace AutoMovieRenderAnalysisOverlay {
     run: IAutoMovieAnalysisRun;
     /** Metric key whose spatial field is drawn. */
     metric: string;
-    /** Point size in world metres when this call creates the material; defaults to `0.1`. */
+    /**
+     * Point size in world metres when this call creates the material; defaults
+     * to `0.1`.
+     */
     size?: number;
     /** Ramp domain; defaults to the selected samples' minimum and maximum. */
     domain?: IBuildPropsDomain;
@@ -23,13 +25,6 @@ export namespace AutoMovieRenderAnalysisOverlay {
 
   /** The domain object of {@link IBuildProps}. */
   export type IBuildPropsDomain = { min: number; max: number };
-
-  /** Map a normalized `[0, 1]` position to the blue-green-red ramp. */
-  export function rampColor(
-    position: number,
-  ): Pick<IAutoMovieColor, "r" | "g" | "b"> {
-    return analysisRampColorImplementation(position);
-  }
 
   /** Build and return a drawable point field for one solved analysis metric. */
   export function build(

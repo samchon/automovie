@@ -16,12 +16,11 @@ export function planViewerFrameTimes(
 ): number[] {
   const fps: number = request.fps;
   const durationSeconds: number = request.durationSeconds;
-  if (!Number.isFinite(fps) || fps <= 0)
-    throw new Error("fps must be positive and finite");
-  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0)
-    throw new Error("durationSeconds must be positive and finite");
-  const inFilm: (seconds: number) => boolean = (seconds: number): boolean =>
-    seconds >= 0 && seconds <= durationSeconds;
+  if (fps <= 0) throw new Error("fps must be positive");
+  if (durationSeconds <= 0) throw new Error("durationSeconds must be positive");
+  function inFilm(seconds: number): boolean {
+    return seconds >= 0 && seconds <= durationSeconds;
+  }
   const ranged: boolean =
     request.from !== undefined ||
     request.to !== undefined ||
@@ -53,10 +52,10 @@ export function planViewerFrameTimes(
     );
   if ((every === undefined) === (step === undefined))
     throw new Error("A range needs exactly one of every or step");
-  if (every !== undefined && (!Number.isSafeInteger(every) || every <= 0))
+  // A frame stride indexes the encoded grid; a fractional one lands between frames.
+  if (every !== undefined && (every <= 0 || !Number.isInteger(every)))
     throw new Error("every must be a positive whole number of frames");
-  if (step !== undefined && (!Number.isFinite(step) || step <= 0))
-    throw new Error("step must be positive and finite");
+  if (step !== undefined && step <= 0) throw new Error("step must be positive");
 
   const first: number = Math.max(0, Math.ceil(from * fps - 1e-9));
   const last: number = Math.min(

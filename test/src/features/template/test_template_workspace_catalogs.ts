@@ -37,8 +37,32 @@ export function test_template_workspace_catalogs(): void {
     ...manifest.dependencies,
     ...manifest.devDependencies,
   };
-  const complete = (source: string): string =>
-    AutoMovieTemplateScaffold.renderWorkspace({ directory, source });
+  function complete(source: string): string {
+    return AutoMovieTemplateScaffold.renderWorkspace({
+      type: "complete",
+      directory,
+      source,
+    });
+  }
+  for (const kind of ["production", "workspace"] as const) {
+    const canonical: string = AutoMovieTemplateScaffold.renderWorkspace({
+      type: "create",
+      kind,
+    });
+    assert.equal(canonical, AutoMovieTemplateScaffold.renderWorkspace(kind));
+    assert.equal(
+      canonical,
+      AutoMovieTemplateScaffold.create({ name: "catalogs", kind })[
+        "pnpm-workspace.yaml"
+      ],
+    );
+    assert.deepEqual(
+      parse(canonical).packages,
+      kind === "workspace"
+        ? ["movies/shorts/*", "movies/series/*", "packages/*"]
+        : undefined,
+    );
+  }
   for (const mode of ["registry", "catalog", "override"] as const) {
     const engine: string =
       mode === "catalog" ? "link:../packages/engine" : "1.2.3";
@@ -58,6 +82,18 @@ export function test_template_workspace_catalogs(): void {
       "",
     ].join("\n");
     const result: string = complete(source);
+    assert.equal(
+      result,
+      AutoMovieTemplateScaffold.renderWorkspace({ directory, source }),
+    );
+    assert.equal(
+      result,
+      AutoMovieTemplateScaffold.renderWorkspace({
+        type: undefined,
+        directory,
+        source,
+      }),
+    );
     const settings = parse(result);
     for (const [name, reference] of Object.entries(dependencies))
       assert.ok(

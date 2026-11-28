@@ -18,13 +18,15 @@ export function chooseRecoverySqpTightening(
     rows.length < 1 ||
     mixed.length < 1 ||
     selected.length !== multipliers.length ||
-    !(sqpNorm > 0 && sqpNorm < 1)
+    sqpNorm <= 0 ||
+    sqpNorm >= 1
   )
     throw new Error(
       "camera-sqp: admitted correction rows, dual and directions required",
     );
   const original: number = mixedNorm ** 2.5;
   const result: IAutoMovieRecoverySqpTightening = {
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     ceiling: original !== Infinity ? original : null,
     value: null,
     descent: null,
@@ -39,16 +41,16 @@ export function chooseRecoverySqpTightening(
     const axis: number = objective.indices[at]!,
       coefficient: number = objective.values[at]!;
     if (axis < 0 || axis >= mixed.length)
-      throw new Error(
-        "camera-sqp: finite physical objective coordinates required",
-      );
+      throw new Error("camera-sqp: physical objective coordinates required");
     slope += coefficient * mixed[axis]!;
   }
   const descent: number = -slope;
-  const unbounded: boolean = descent === Infinity || descent === -Infinity;
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+  const unbounded: boolean = Math.abs(descent) === Infinity;
   result.descent = unbounded ? null : descent;
-  if (!(original > 0) || original === Infinity) return result;
-  if (!(descent > 0) || unbounded) {
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+  if (original <= 0 || original === Infinity) return result;
+  if (descent <= 0 || unbounded) {
     result.reason = "descent-unresolved";
     return result;
   }
@@ -68,20 +70,22 @@ export function chooseRecoverySqpTightening(
       const axis: number = row.indices[entry]!,
         coefficient: number = row.values[entry]!;
       if (axis < 0 || axis >= mixed.length)
-        throw new Error("camera-sqp: finite physical correction row required");
+        throw new Error("camera-sqp: physical correction row required");
       norm = Math.hypot(norm, coefficient);
     }
     const product: number = multiplier * norm;
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
-      !(norm > 0) ||
+      norm <= 0 ||
       norm === Infinity ||
       product === Infinity ||
-      (multiplier > 0 && !(product > 0))
+      (multiplier > 0 && product <= 0)
     ) {
       result.reason = "multiplier-price-unresolved";
       return result;
     }
     price += product;
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (price === Infinity) {
       result.reason = "multiplier-price-unresolved";
       return result;
@@ -95,10 +99,11 @@ export function chooseRecoverySqpTightening(
   }
   const available: number = Math.sqrt(sqpNorm) * descent,
     cap: number = available / price;
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
-    !(available > 0) ||
+    available <= 0 ||
     available === Infinity ||
-    !(cap > 0) ||
+    cap <= 0 ||
     cap === Infinity
   ) {
     result.reason = "cap-unresolved";

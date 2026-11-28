@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
 import { AirborneShapeHistory } from "./AirborneShapeHistory";
 import { AirborneTabulatedShapeHistory } from "./AirborneTabulatedShapeHistory";
-import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
 
 /*
  * Measure a dense flight's angular-momentum defect in the actual mass model.
@@ -26,8 +26,7 @@ import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngi
  * Returns: A pure reader of seconds, unit world orientation and dense body
  * angular velocity in rad/s, returning the normalized defect; zero budget
  * admits only exactly zero defect.
- * For invalid budgets, nonfinite physical inputs, nonpositive
- * principal moments or unrepresentable reconstructed momentum.
+ * For an invalid budget or nonpositive principal moments.
  */
 export function AirborneMomentumDefect(
   history: IAutoMovieIntegrateAirborneRotation.IHistory,
@@ -39,9 +38,9 @@ export function AirborneMomentumDefect(
   angularVelocity: IAutoMovieVector3,
 ) => number {
   const { relative, absolute }: typeof tolerance = tolerance;
-  if (!(relative >= 0 && absolute >= 0 && relative + absolute > 0))
+  if (relative < 0 || absolute < 0 || relative + absolute <= 0)
     throw new Error(
-      "Airborne momentum needs a finite nonnegative physical error budget",
+      "Airborne momentum needs a nonnegative, nonzero physical error budget",
     );
   const target: IAutoMovieVector3 = {
     x: momentum.x,
@@ -52,24 +51,27 @@ export function AirborneMomentumDefect(
 
   // A tabulated history reads a new second's numbers and factorisation
   // without issuing an instant; any other history issues its instant.
-  const reading: (
-    seconds: number,
-  ) =>
-    | AirborneTabulatedShapeHistory.IReading
-    | IAutoMovieIntegrateAirborneRotation.IInstant =
-    AirborneTabulatedShapeHistory.reading(history) ?? history;
+  const reading: ReturnType<typeof AirborneTabulatedShapeHistory.reading> =
+    AirborneTabulatedShapeHistory.reading(history);
   return (
     seconds: number,
     orientation: IAutoMovieQuaternion,
     angularVelocity: IAutoMovieVector3,
   ): number => {
-    const read:
-      | AirborneTabulatedShapeHistory.IReading
-      | IAutoMovieIntegrateAirborneRotation.IInstant = reading(seconds);
+    const numeric: AirborneTabulatedShapeHistory.NumericReading | undefined =
+      reading?.(seconds);
     const instant: IAutoMovieIntegrateAirborneRotation.IInstant | undefined =
-      "factor" in read ? undefined : read;
+      numeric === undefined
+        ? history(seconds)
+        : numeric.type === "instant"
+          ? numeric.instant
+          : undefined;
     const factor: physicalInertiaFactor.IPrepared | undefined =
-      "factor" in read ? read.factor : AirborneShapeHistory.factor(read);
+      numeric?.type === "factor"
+        ? numeric.factor
+        : AirborneShapeHistory.factor(instant!);
+    const relative: IAutoMovieVector3 =
+      numeric?.type === "factor" ? numeric.relative : instant!.relative;
 
     let body: IAutoMovieVector3;
     if (factor !== undefined) body = factor.apply(angularVelocity);
@@ -80,12 +82,13 @@ export function AirborneMomentumDefect(
         rotation,
       }: IAutoMovieIntegrateAirborneRotation.IInstant["inertia"] =
         instant!.inertia;
-      if (!(moments.x > 0 && moments.y > 0 && moments.z > 0))
+      if (moments.x <= 0 || moments.y <= 0 || moments.z <= 0)
         throw new Error(
           "Airborne momentum defect needs positive principal moments",
         );
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AirborneShapeHistory.inverse(instant!) ?? AutoMovieEngineQuaternion.inverse(rotation),
+        AirborneShapeHistory.inverse(instant!) ??
+          AutoMovieEngineQuaternion.inverse(rotation),
         angularVelocity,
       );
       local.x *= moments.x;
@@ -93,10 +96,13 @@ export function AirborneMomentumDefect(
       local.z *= moments.z;
       body = AutoMovieEngineQuaternion.rotateVector(rotation, local);
     }
-    body.x += read.relative.x;
-    body.y += read.relative.y;
-    body.z += read.relative.z;
-    const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(orientation, body);
+    body.x += relative.x;
+    body.y += relative.y;
+    body.z += relative.z;
+    const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      orientation,
+      body,
+    );
     const error: number = Math.hypot(
       world.x - target.x,
       world.y - target.y,
@@ -256,10 +262,12 @@ export namespace AirborneMomentumDefect {
     const startRate: NonNullable<
       AutoMovieEngineMotionTrajectoryFailure["rejection"]
     >["start"] = error.rejection?.start;
-    const endRate: NonNullable<AutoMovieEngineMotionTrajectoryFailure["rejection"]>["end"] =
-      error.rejection?.end;
-    const probe: NonNullable<AutoMovieEngineMotionTrajectoryFailure["rejection"]>["probe"] =
-      error.rejection?.probe;
+    const endRate: NonNullable<
+      AutoMovieEngineMotionTrajectoryFailure["rejection"]
+    >["end"] = error.rejection?.end;
+    const probe: NonNullable<
+      AutoMovieEngineMotionTrajectoryFailure["rejection"]
+    >["probe"] = error.rejection?.probe;
     const trialEnd: number | null =
       error.rejection === undefined ? null : error.time + error.rejection.step;
     const target: IAutoMovieVector3 = {

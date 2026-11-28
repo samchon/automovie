@@ -3,7 +3,7 @@ import type { IAutoMovieDeliveryCrop } from "./IAutoMovieDeliveryCrop";
 /**
  * Perspective gate and depth interval shared by frustum intersection queries.
  *
- * Callers admit finite positive lens scalars, near below far and representable
+ * Callers admit positive lens scalars, near below far and representable
  * arithmetic. deliveryCropNdc validates a supplied crop when a query reaches
  * its side-plane calculation; earlier sphere/depth rejection can skip it.
  * Queries borrow this record synchronously without mutation or retention.

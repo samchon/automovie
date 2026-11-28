@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingContact,
   IAutoMovieVector3,
@@ -43,7 +47,11 @@ export namespace StrikingContact {
     if (len2 < 1e-18) return a;
     const t: number = Math.min(
       1,
-      Math.max(0, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(p, a), ab) / len2),
+      Math.max(
+        0,
+        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(p, a), ab) /
+          len2,
+      ),
     );
     return AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(ab, t));
   }
@@ -59,7 +67,12 @@ export namespace StrikingContact {
     p: IAutoMovieVector3,
     shape: IAutoMovieMotionHumanStrikingContact.ICollider,
   ): number {
-    return AutoMovieEnginePhysics.physicalShapeNearest(shape.pose, shape.shape, p, p).distance;
+    return AutoMovieEnginePhysics.physicalShapeNearest(
+      shape.pose,
+      shape.shape,
+      p,
+      p,
+    ).distance;
   }
 
   /*
@@ -99,7 +112,7 @@ export namespace StrikingContact {
     to: number,
     step: number,
   ): number | undefined {
-    if (!(step > 0)) throw new Error("A contact scan step is positive");
+    if (step <= 0) throw new Error("A contact scan step is positive");
     if (gap(from) <= 0) return from;
     let previous: number = from;
     for (let k: number = 1; ; k++) {

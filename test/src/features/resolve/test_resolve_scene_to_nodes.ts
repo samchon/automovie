@@ -1,4 +1,9 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMatrix4, AutoMovieEngineMotionClip, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineMotionClip,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   IAutoMovieModel,
   type IAutoMovieMotion,
@@ -22,27 +27,28 @@ import { namedFacts } from "../internal/namedFacts";
 import { qclose } from "../internal/qclose";
 import { vclose } from "../internal/vclose";
 
-const T: (
+function T(
   x: number,
   y: number,
   z: number,
   rotY?: { y: number; w: number },
-) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-  rotY?: { y: number; w: number },
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation:
-    rotY === undefined
-      ? { x: 0, y: 0, z: 0, w: 1 }
-      : { x: 0, y: rotY.y, z: 0, w: rotY.w },
-  scale: { x: 1, y: 1, z: 1 },
-});
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation:
+      rotY === undefined
+        ? { x: 0, y: 0, z: 0, w: 1 }
+        : { x: 0, y: rotY.y, z: 0, w: rotY.w },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
- * Lower scene rest structure into placement groups, camera/light payloads and prefixed skeleton subtrees, then play a held pose through clip overrides. Checks cover placement position/rotation, camera/light positions, bone position/rotation parity and the folded root position; full matrix and scale parity are not established.
+ * Lower scene rest structure into placement groups, camera/light payloads and
+ * prefixed skeleton subtrees, then play a held pose through clip overrides.
+ * Checks cover placement position/rotation, camera/light positions, bone
+ * position/rotation parity and the folded root position; full matrix and scale
+ * parity are not established.
  *
  * Scenarios:
  *
@@ -54,9 +60,9 @@ const T: (
  * 3. A held pose played as a constant clip (bridged with the placement's
  *    `nodePrefix`) reproduces the specialized path on every bone: world ≡
  *    `placement ∘ resolvePose(pose)` (position and rotation).
- * 4. The actor's synthetic root world position matches `placement ∘ pose.root` (the
- *    fold contract), not the placement alone: the negative twin distinguishes
- *    the two whenever `pose.root` is non-identity.
+ * 4. The actor's synthetic root world position matches `placement ∘ pose.root`
+ *    (the fold contract), not the placement alone: the negative twin
+ *    distinguishes the two whenever `pose.root` is non-identity.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Lowers existing scene placements/camera/light/skeleton nodes, composes rest worlds and plays a held-pose bridge, observing expected positions/rotations and a nonidentity root fold.
  * @evidence contracts/development/testing.md#independent-expectations Authored scene transforms give rest translations; placement multiplied by specialized resolvePose supplies a parity oracle for held bones, sharing product math rather than an external FK reference. Camera/light assertions here check positions, not every transform coefficient.
@@ -110,10 +116,14 @@ export function test_resolve_scene_to_nodes(): void {
     hero: actorModel,
     crate: propModel,
   };
-  const nodes: IAutoMovieNode[] = AutoMovieEngineResolve.sceneToNodes({ scene, models });
+  const nodes: IAutoMovieNode[] = AutoMovieEngineResolve.sceneToNodes({
+    scene,
+    models,
+  });
 
   // 1. rest structure worlds ≡ declared transforms
-  const rest: Map<string, number[]> = AutoMovieEngineResolve.composeScene(nodes);
+  const rest: Map<string, number[]> =
+    AutoMovieEngineResolve.composeScene(nodes);
   const placement: IAutoMovieTransform = scene.nodes[0]!.transform;
   const placementMatrix: number[] = AutoMovieEngineMatrix4.compose(
     placement.translation,
@@ -126,7 +136,10 @@ export function test_resolve_scene_to_nodes(): void {
       [
         "vcloseMatrix4Position",
         (): boolean =>
-          vclose(AutoMovieEngineMatrix4.position(rest.get("actor")!), placement.translation),
+          vclose(
+            AutoMovieEngineMatrix4.position(rest.get("actor")!),
+            placement.translation,
+          ),
       ],
       [
         "qcloseMatrix4Decompose",
@@ -141,11 +154,19 @@ export function test_resolve_scene_to_nodes(): void {
   );
   TestValidator.predicate(
     "camera node world equals the camera transform",
-    vclose(AutoMovieEngineMatrix4.position(rest.get("cam")!), { x: 0, y: 1.5, z: 4 }),
+    vclose(AutoMovieEngineMatrix4.position(rest.get("cam")!), {
+      x: 0,
+      y: 1.5,
+      z: 4,
+    }),
   );
   TestValidator.predicate(
     "light node world equals the light transform",
-    vclose(AutoMovieEngineMatrix4.position(rest.get("sun")!), { x: 0, y: 5, z: 0 }),
+    vclose(AutoMovieEngineMatrix4.position(rest.get("sun")!), {
+      x: 0,
+      y: 5,
+      z: 0,
+    }),
   );
 
   // 2. the prop lowers no subtree
@@ -188,18 +209,20 @@ export function test_resolve_scene_to_nodes(): void {
     [keyframe(0, pose), keyframe(1, pose)],
     1,
   );
-  const bridge: IAutoMovieMotionClipBridge = AutoMovieEngineMotionClip.motionToClip({
-    motion: held,
-    skeleton,
-    nodePrefix: "actor/",
-  });
+  const bridge: IAutoMovieMotionClipBridge =
+    AutoMovieEngineMotionClip.motionToClip({
+      motion: held,
+      skeleton,
+      nodePrefix: "actor/",
+    });
   const world: Map<string, number[]> = AutoMovieEngineResolve.resolveFrame({
     nodes,
     clip: bridge.clip,
     limits: [],
     seconds: 0.5,
   }).world;
-  const expected: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.resolvePose(pose, skeleton);
+  const expected: IAutoMovieResolvedBone[] =
+    AutoMovieEngineKinematics.resolvePose(pose, skeleton);
   let bonesMatch: boolean = true;
   for (const bone of expected) {
     const matrix: number[] | undefined = world.get(`actor/${bone.bone}`);
@@ -216,7 +239,10 @@ export function test_resolve_scene_to_nodes(): void {
       }),
     );
     if (
-      !vclose(AutoMovieEngineMatrix4.position(matrix), AutoMovieEngineMatrix4.position(specialized)) ||
+      !vclose(
+        AutoMovieEngineMatrix4.position(matrix),
+        AutoMovieEngineMatrix4.position(specialized),
+      ) ||
       !qclose(
         AutoMovieEngineMatrix4.decompose(matrix).rotation,
         AutoMovieEngineMatrix4.decompose(specialized).rotation,
@@ -242,7 +268,10 @@ export function test_resolve_scene_to_nodes(): void {
   );
   TestValidator.predicate(
     "the synthetic root sits at placement ∘ pose.root",
-    vclose(AutoMovieEngineMatrix4.position(rootWorld), AutoMovieEngineMatrix4.position(folded)),
+    vclose(
+      AutoMovieEngineMatrix4.position(rootWorld),
+      AutoMovieEngineMatrix4.position(folded),
+    ),
   );
   TestValidator.predicate(
     "…which differs from the bare placement (the fold is real)",

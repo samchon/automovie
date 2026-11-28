@@ -73,18 +73,15 @@ const SEQUENCE: IAutoMovieSequence = {
  * @evidence contracts/development/testing.md#independent-expectations At 2.25 seconds a fade only draws outgoing A at weight 0.5 and at 2.75 seconds it only draws incoming B. At 5.25 seconds B wins the dissolve by weight and at 5.5 incoming A wins the tie. Multiplying these times by four gives the exact sidecar frames.
  */
 export function test_engine_film_playback_shown_layer(): void {
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
-    SEQUENCE,
-    SHOTS,
-  );
-  const shown: (seconds: number) => [number, string] = (
-    seconds: number,
-  ): [number, string] => {
-    const layer: IAutoMoviePlaybackLayer = AutoMovieEngineFilm.playbackShownLayer(
-      AutoMovieEngineFilm.playbackLayersAt(SEQUENCE, timeline, seconds),
-    );
+  const timeline: IAutoMoviePlaybackTimeline =
+    AutoMovieEngineFilm.sequenceTimeline(SEQUENCE, SHOTS);
+  function shown(seconds: number): [number, string] {
+    const layer: IAutoMoviePlaybackLayer =
+      AutoMovieEngineFilm.playbackShownLayer(
+        AutoMovieEngineFilm.playbackLayersAt(SEQUENCE, timeline, seconds),
+      );
     return [layer.entry, layer.shot];
-  };
+  }
   TestValidator.equals("fade quarter shows the outgoing shot", shown(2.25), [
     0,
     "shot:a",
@@ -116,13 +113,12 @@ export function test_engine_film_playback_shown_layer(): void {
     shots: SHOTS,
     fps: 4,
   });
-  const beatAt: (frame: number) => string | undefined = (
-    frame: number,
-  ): string | undefined =>
-    sidecar.entries.find(
+  function beatAt(frame: number): string | undefined {
+    return sidecar.entries.find(
       (entry: IAutoMovieCaptionSidecar["entries"][number]): boolean =>
         entry.frameStart <= frame && frame < entry.frameEnd,
     )?.beat;
+  }
   TestValidator.equals(
     "captions name the shown shot",
     [beatAt(9), beatAt(11), beatAt(21), beatAt(22)],
@@ -132,6 +128,8 @@ export function test_engine_film_playback_shown_layer(): void {
   // 7. Nothing to show.
   TestValidator.predicate(
     "no layers is refused",
-    throwsError((): IAutoMoviePlaybackLayer => AutoMovieEngineFilm.playbackShownLayer([])),
+    throwsError(
+      (): IAutoMoviePlaybackLayer => AutoMovieEngineFilm.playbackShownLayer([]),
+    ),
   );
 }

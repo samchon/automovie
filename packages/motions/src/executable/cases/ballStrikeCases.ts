@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanKickBall,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -40,12 +40,13 @@ export function ballStrikeCases(
       z: toe + 0.15 + radius,
     };
     const params: IAutoMovieMotionHumanKickBall.IParams = { ball: "ball" };
-    const performance: IAutoMovieMotionHumanPerformance = FamilyCaseKit.perform(
-      "ball",
-      [{ subject: "a", body: who.body }],
-      AutoMovieMotionHumanChain.subject("a").act("kickBall", params).node,
-      [ballStrikeCaseBall(centre, radius)],
-    );
+    const performance: AutoMovieMotionHumanPerformance.IView =
+      FamilyCaseKit.perform(
+        "ball",
+        [{ subject: "a", body: who.body }],
+        AutoMovieMotionHumanChain.subject("a").act("kickBall", params).node,
+        [ballStrikeCaseBall(centre, radius)],
+      );
     const contact: number = FamilyCaseKit.event(performance, "stroke");
     const instep: IAutoMovieVector3 = performance
       .bones("a", contact)
@@ -67,7 +68,11 @@ export function ballStrikeCases(
         ...everydayVerdicts.standard(performance, "a", who.body),
         everydayVerdicts.within(
           "instep on the ball at contact",
-          Math.abs(AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(instep, centre)) - radius),
+          Math.abs(
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(instep, centre),
+            ) - radius,
+          ),
           0.015,
           "mm",
         ),

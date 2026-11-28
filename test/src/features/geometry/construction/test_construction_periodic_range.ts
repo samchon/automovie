@@ -35,17 +35,12 @@ export function test_construction_periodic_range(): void {
   type Probe = readonly [phase: number, expected: number];
 
   /** Inspect both real consumers without suppressing later cases on a refusal. */
-  const inspect: (
+  function inspect(
     label: string,
     controls: readonly number[],
     probes: readonly Probe[],
     check: (bounds: readonly [number, number]) => void,
-  ) => void = (
-    label: string,
-    controls: readonly number[],
-    probes: readonly Probe[],
-    check: (bounds: readonly [number, number]) => void,
-  ): void => {
+  ): void {
     const before: number[] = [...controls];
     try {
       const read: (phase: number) => number =
@@ -81,7 +76,7 @@ export function test_construction_periodic_range(): void {
       )
     )
       failures.push(label + ": source controls changed");
-  };
+  }
 
   // The independent polynomial has a quarter-unit margin to this domain.
   inspect(

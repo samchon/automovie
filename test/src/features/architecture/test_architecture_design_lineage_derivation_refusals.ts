@@ -11,24 +11,42 @@ import {
 import { namedFacts } from "../internal/predicates";
 
 /** True when one edit away from the coherent fixture still validates. */
-const accepts: (edit: Parameters<typeof brokenLineage>[0]) => boolean = (
-  edit: Parameters<typeof brokenLineage>[0],
-): boolean => AutoMovieEngineArchitecture.validateDesignLineage({ lineage: brokenLineage(edit) }).success;
+function accepts(edit: Parameters<typeof brokenLineage>[0]): boolean {
+  return AutoMovieEngineArchitecture.validateDesignLineage({
+    lineage: brokenLineage(edit),
+  }).success;
+}
 
 /**
- * Validate alternative, decision, artifact-stamp and imported-asset citation integrity against a coherent lineage.
+ * Validate alternative, decision, artifact-stamp and imported-asset citation
+ * integrity against a coherent lineage.
  *
  * Scenarios:
- * 1. Alternative identity: duplicated variant ids, a blank label, and a base revision nobody recorded.
- * 2. Change identity: duplicated change ids, an unknown subject, a blank aspect, a blank rationale, and two edits of one subject's one aspect.
- * 3. Decision integrity: blank question, fewer than two options, an unknown option, a repeated option, options straddling two base revisions, and a selection that is not one of the options.
- * 4. Artifact identity: duplicated artifact ids, and an artifact id squatting on a declared subject identity.
- * 5. Artifact inputs: no inputs at all, an unknown input, a repeated input, and a derivation cycle.
- * 6. Artifact stamps: malformed output and configuration digests, a superseded revision, an unknown variant, a variant belonging to another revision, an unknown phase, and a stamp disagreeing with an input's stamp.
- * 7. Asset citations: missing or mismatching declared digests, a changed subject digest leaving each of its two quotes stale, a quote for a non-input identity or a digest-null source input, and one identity quoted twice.
- * 8. Asset citations are accepted when they track the inputs: an output drops both the input and its citation, or the declared subject digest changes together with both quotes. No asset file is read or replaced.
- * 9. Comparison fairness is refused for a differing configuration and for a differing phase, and accepted once the pair agrees on either.
- * 10. An alternative that changes nothing is accepted: an empty change set is a scheme that keeps the base, not a malformed record.
+ *
+ * 1. Alternative identity: duplicated variant ids, a blank label, and a base
+ *    revision nobody recorded.
+ * 2. Change identity: duplicated change ids, an unknown subject, a blank aspect, a
+ *    blank rationale, and two edits of one subject's one aspect.
+ * 3. Decision integrity: blank question, fewer than two options, an unknown
+ *    option, a repeated option, options straddling two base revisions, and a
+ *    selection that is not one of the options.
+ * 4. Artifact identity: duplicated artifact ids, and an artifact id squatting on a
+ *    declared subject identity.
+ * 5. Artifact inputs: no inputs at all, an unknown input, a repeated input, and a
+ *    derivation cycle.
+ * 6. Artifact stamps: malformed output and configuration digests, a superseded
+ *    revision, an unknown variant, a variant belonging to another revision, an
+ *    unknown phase, and a stamp disagreeing with an input's stamp.
+ * 7. Asset citations: missing or mismatching declared digests, a changed subject
+ *    digest leaving each of its two quotes stale, a quote for a non-input
+ *    identity or a digest-null source input, and one identity quoted twice.
+ * 8. Asset citations are accepted when they track the inputs: an output drops both
+ *    the input and its citation, or the declared subject digest changes
+ *    together with both quotes. No asset file is read or replaced.
+ * 9. Comparison fairness is refused for a differing configuration and for a
+ *    differing phase, and accepted once the pair agrees on either.
+ * 10. An alternative that changes nothing is accepted: an empty change set is a
+ *     scheme that keeps the base, not a malformed record.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls validateDesignLineage through refusesLineage and accepts, requiring the authored kind/path for each variant, decision, artifact, dependency, stamp, citation or comparison mutation. Accepted paired edits and the empty legacy change list contrast with specific refusals, exposing stale metadata allowed through or coherent updates rejected wholesale.
  * @evidence contracts/development/testing.md#independent-expectations The coherent renovation fixture and literal mutation paths determine expected admission; selected mutations intentionally edit several fields, such as dropping both imported input/citation or replacing the subject digest together with both quotes. Matching configuration/phase pairs are positive controls, and repeated hexadecimal fixture strings are authored metadata rather than independently hashed files or rebuilt artifacts. Path membership permits additional findings and does not assert diagnostic order or message text.

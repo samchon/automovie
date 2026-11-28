@@ -24,28 +24,38 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations A free crank has no finite stop, the wheel permits both signs, and the hinge has the stated negative reverse extent. The slider uses zero without reverse, the button ignores reverse, and the pedal has zero travel.
  */
 export function test_engine_validation_affordance_travel_range(): void {
-  const affordance = (
+  function affordance(
     kind: AutoMovieAffordanceKind,
     extra: Partial<IAutoMovieAffordance> = {},
-  ): IAutoMovieAffordance => ({
-    id: kind,
-    kind,
-    frame: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-    ...extra,
-  });
+  ): IAutoMovieAffordance {
+    return {
+      id: kind,
+      kind,
+      frame: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      extent: null,
+      ...extra,
+    };
+  }
   TestValidator.equals(
     "each kind's travel range",
     [
       AutoMovieEngineValidation.affordanceTravelRange(affordance("crank")),
-      AutoMovieEngineValidation.affordanceTravelRange(affordance("wheel", { travel: 3 })),
-      AutoMovieEngineValidation.affordanceTravelRange(affordance("hinge", { travel: 90, reverse: 30 })),
-      AutoMovieEngineValidation.affordanceTravelRange(affordance("slider", { travel: 0.25 })),
-      AutoMovieEngineValidation.affordanceTravelRange(affordance("button", { travel: 0.01, reverse: 1 })),
+      AutoMovieEngineValidation.affordanceTravelRange(
+        affordance("wheel", { travel: 3 }),
+      ),
+      AutoMovieEngineValidation.affordanceTravelRange(
+        affordance("hinge", { travel: 90, reverse: 30 }),
+      ),
+      AutoMovieEngineValidation.affordanceTravelRange(
+        affordance("slider", { travel: 0.25 }),
+      ),
+      AutoMovieEngineValidation.affordanceTravelRange(
+        affordance("button", { travel: 0.01, reverse: 1 }),
+      ),
       AutoMovieEngineValidation.affordanceTravelRange(affordance("pedal")),
     ],
     [

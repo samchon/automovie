@@ -1,9 +1,9 @@
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
-import {
-  prepareDanceBeats
-} from "../../../../../packages/motions/src/exercise/internal/prepareDanceBeats";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareDanceBeats } from "../../../../../packages/motions/src/exercise/internal/prepareDanceBeats";
+import { streetDance } from "../../../../../packages/motions/src/exercise/internal/streetDance";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -30,6 +30,10 @@ const SCORE: readonly IAutoMovieScheduleCue[] = [0.9, 1.2, 1.7, 2.3, 2.6].map(
  *    0.2) / 3; beat 2 is on that grid, and with `exact` at its own 0.7 s.
  * 3. A track with one beat after the start for four beats, and a tempo of zero,
  *    are refused.
+ * 4. A street dancer's seeded offset lags by up to its spread, but on a track
+ *    locked to the action's start it never anticipates the first beat, so the
+ *    first beat stays on the action's clock. A novice spends the whole spread
+ *    and an elite a quarter of it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Unlocked dance follows the requested tempo. A locked score gives a mean grid or retains exact cue times.
  * @evidence contracts/development/testing.md#behavioral-verification Calls beat preparation with an unlocked tempo, uneven score, exact read, insufficient score, and zero tempo.
@@ -85,5 +89,27 @@ export function test_motions_exercise_dance_beats(): void {
       ),
     ) &&
       throwsError((): unknown => prepareDanceBeats(context, 0, 4, undefined)),
+  );
+
+  // 4. A street dancer's seeded offset.
+  TestValidator.predicate(
+    "a member lags freely but anticipates no earlier than the action's start",
+    streetDance.offset(0.02, 0, -1) === 0 &&
+      streetDance.offset(0.02, 0, 1) === 0.02 &&
+      nclose(streetDance.offset(0.02, 0.01, -1), -0.01, ROUNDING) &&
+      nclose(streetDance.offset(0.02, 0.5, -0.5), -0.01, ROUNDING),
+  );
+  TestValidator.predicate(
+    "timing skill narrows the spread a member spends",
+    nclose(
+      streetDance.spread(0.02, HumanSkill.resolve({ level: "novice" }, "u")),
+      0.02,
+      ROUNDING,
+    ) &&
+      nclose(
+        streetDance.spread(0.02, HumanSkill.resolve({ level: "elite" }, "u")),
+        0.005,
+        ROUNDING,
+      ),
   );
 }

@@ -62,8 +62,11 @@ export namespace AutoMovieEngineScheduleWalk {
       (event: IAutoMovieScheduleCue): boolean =>
         event.seconds >= entry.start && event.seconds <= entry.end,
     );
-    const named: (name: string) => boolean = (name: string): boolean =>
-      events.some((e: IAutoMovieScheduleCue): boolean => e.name === name);
+    function named(name: string): boolean {
+      return events.some(
+        (e: IAutoMovieScheduleCue): boolean => e.name === name,
+      );
+    }
     return [
       ...(named("start") ? [] : [{ name: "start", seconds: entry.start }]),
       ...events,

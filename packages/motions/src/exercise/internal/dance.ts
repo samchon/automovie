@@ -18,13 +18,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -175,23 +175,23 @@ export namespace dance {
         rotation: context.entry.feet.right.rotation,
       },
     };
-    const root: (
+    function root(
       offset: (seconds: number) => IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanPrimitive = (
-      offset: (seconds: number) => IAutoMovieVector3,
-    ): IAutoMovieMotionHumanPrimitive => ({
-      channels: ["root"],
-      reads: ["root"],
-      from: 0,
-      to: duration,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => ({
-        ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, offset(seconds)),
-      }),
-    });
+    ): IAutoMovieMotionHumanPrimitive {
+      return {
+        channels: ["root"],
+        reads: ["root"],
+        from: 0,
+        to: duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanPosture => ({
+          ...posture,
+          root: AutoMovieEngineVector3.add(posture.root, offset(seconds)),
+        }),
+      };
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let contacts: IAutoMovieMotionHumanContactWindow[] =
       AutoMovieMotionHumanBase.plants();
@@ -200,12 +200,11 @@ export namespace dance {
       case "bounce": {
         const depth: number = BOUNCE * m.stature * modifiers.extent;
         // Rises by the first beat and falls after the last, as before.
-        const settle: (seconds: number) => number =
-          motionClock.prepareEnvelope(
-            clock,
-            ["start", "beat1"],
-            ["relax", "end"],
-          );
+        const settle: (seconds: number) => number = motionClock.prepareEnvelope(
+          clock,
+          ["start", "beat1"],
+          ["relax", "end"],
+        );
         primitives.push(
           root(
             (s: number): IAutoMovieVector3 => ({
@@ -223,7 +222,10 @@ export namespace dance {
       case "sway": {
         const half: number =
           (AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(stance.left.ankle, stance.right.ankle),
+            AutoMovieEngineVector3.subtract(
+              stance.left.ankle,
+              stance.right.ankle,
+            ),
           ) /
             2) *
           modifiers.extent;
@@ -235,10 +237,11 @@ export namespace dance {
           m.hipHeight +
           entry.root.y -
           (stance.left.ankle.y + stance.right.ankle.y) / 2;
-        const ease: (u: number) => number = (u: number): number =>
-          u * u * (3 - 2 * u);
-        const side: (s: number) => number = (s: number): number =>
-          s <= lead
+        function ease(u: number): number {
+          return u * u * (3 - 2 * u);
+        }
+        function side(s: number): number {
+          return s <= lead
             ? lead > 0
               ? ease(s / lead)
               : 1
@@ -246,14 +249,18 @@ export namespace dance {
               ? Math.cos(Math.PI * (beats - 1)) *
                 (1 - ease(Math.min(1, (s - beatAt(beats)) / period)))
               : Math.cos((Math.PI * (s - lead)) / period);
+        }
         primitives.push(
           root((s: number): IAutoMovieVector3 => {
             const x: number = first * half * side(s);
-            return AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(leftward, x), {
-              x: 0,
-              y: Math.sqrt(height * height - x * x) - height,
-              z: 0,
-            });
+            return AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(leftward, x),
+              {
+                x: 0,
+                y: Math.sqrt(height * height - x * x) - height,
+                z: 0,
+              },
+            );
           }),
         );
         break;
@@ -275,17 +282,15 @@ export namespace dance {
             forward,
             rotate: waltz?.rotate,
           });
-        const placed: (
+        function placed(
           foot: AutoMovieHumanSide,
           s: number,
-        ) => IAutoMovieMotionHumanFoot.IPlacement = (
-          foot: AutoMovieHumanSide,
-          s: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement => courses[foot].placed(s);
-        const planted: (foot: AutoMovieHumanSide, s: number) => boolean = (
-          foot: AutoMovieHumanSide,
-          s: number,
-        ): boolean => courses[foot].planted(s);
+        ): IAutoMovieMotionHumanFoot.IPlacement {
+          return courses[foot].placed(s);
+        }
+        function planted(foot: AutoMovieHumanSide, s: number): boolean {
+          return courses[foot].planted(s);
+        }
         // The hips follow the feet's mean and sink until each leg reaches
         // its foot, the travelling one too: feet a shoulder width further
         // apart lie beyond the legs' standing length, and hips that waited
@@ -302,14 +307,19 @@ export namespace dance {
             }),
             shift: (s: number): IAutoMovieVector3 => {
               if (waltz !== undefined) {
-                const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                  AutoMovieEngineVector3.lerp(
-                    placed("left", s).ankle,
-                    placed("right", s).ankle,
-                    0.5,
-                  ),
-                  AutoMovieEngineVector3.lerp(stance.left.ankle, stance.right.ankle, 0.5),
-                );
+                const moved: IAutoMovieVector3 =
+                  AutoMovieEngineVector3.subtract(
+                    AutoMovieEngineVector3.lerp(
+                      placed("left", s).ankle,
+                      placed("right", s).ankle,
+                      0.5,
+                    ),
+                    AutoMovieEngineVector3.lerp(
+                      stance.left.ankle,
+                      stance.right.ankle,
+                      0.5,
+                    ),
+                  );
                 return {
                   x: AutoMovieEngineVector3.dot(moved, leftward),
                   y: 0,

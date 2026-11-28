@@ -9,7 +9,11 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as fs from "node:fs/promises";
 
@@ -76,20 +80,19 @@ const SUBJECT: IAutoMovieCaptureSubject = {
  */
 export async function test_capture_run_order(): Promise<void> {
   const memory: createCaptureMemory.IMemory = createCaptureMemory();
-  const plan: (text: string) => IAutoMovieCapturePlan = (
-    text: string,
-  ): IAutoMovieCapturePlan =>
-    AutoMovieRenderCapture.plan({
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text)),
+  function plan(text: string): IAutoMovieCapturePlan {
+    return AutoMovieRenderCapture.plan({
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ),
       subject: SUBJECT,
       cuts: [],
     });
+  }
   const drawn: string[] = [];
-  const draw: (
+  async function draw(
     cell: IAutoMovieCaptureCell,
-  ) => Promise<IAutoMovieCaptureDrawing> = async (
-    cell: IAutoMovieCaptureCell,
-  ): Promise<IAutoMovieCaptureDrawing> => {
+  ): Promise<IAutoMovieCaptureDrawing> {
     drawn.push(cell.name);
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(64 * 36 * 4);
     for (let offset: number = 0; offset < pixels.length; offset += 4)
@@ -105,16 +108,11 @@ export async function test_capture_run_order(): Promise<void> {
       camera: "0,1,4:0,1,0",
       repeat: "0,1,4:0,1,0@ortho=0.01",
     };
-  };
-  const capture: (
-    text: string,
-    drawCell?: typeof draw,
-  ) => Promise<
-    Extract<IAutoMovieCaptureRecord, { state: "complete" }>
-  > = async (
+  }
+  async function capture(
     text: string,
     drawCell: typeof draw = draw,
-  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> => {
+  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
     const planned: IAutoMovieCapturePlan = plan(text);
     return AutoMovieRenderCapture.run({
       plan: planned,
@@ -128,7 +126,7 @@ export async function test_capture_run_order(): Promise<void> {
       revision: "abc123",
       match: "cell",
     });
-  };
+  }
 
   // 1. The order of calls.
   const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
@@ -167,11 +165,11 @@ export async function test_capture_run_order(): Promise<void> {
       record.files,
       record.rows.map((row: IAutoMovieCaptureCellRecord): unknown[] => [
         row.name,
-        row.state,
+        row.success ? "drawn" : "failed",
         row.sheet,
         row.row,
         row.column,
-        row.state === "drawn"
+        row.success
           ? [row.file, row.backend, row.camera, row.repeat, row.resolved]
           : null,
       ]),
@@ -231,7 +229,7 @@ export async function test_capture_run_order(): Promise<void> {
 
   // 4. Hashes and labels.
   for (const row of record.rows) {
-    if (row.state !== "drawn") continue;
+    if (!row.success) continue;
     const still: IAutoMovieRasterImage =
       await AutoMovieRenderPicture.decodeRasterPng(
         memory.files.get(`out/duel/${row.file}`)!,
@@ -241,11 +239,11 @@ export async function test_capture_run_order(): Promise<void> {
       row.hash,
       AutoMovieRenderPicture.hashRasterImage(still),
     );
-    const at: (x: number, y: number) => number[] = (
-      x: number,
-      y: number,
-    ): number[] =>
-      Array.from(still.pixels.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 3));
+    function at(x: number, y: number): number[] {
+      return Array.from(
+        still.pixels.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 3),
+      );
+    }
     TestValidator.equals(
       `${row.name} label boxes start at their anchor, or inside the edge`,
       [at(40, 20), at(57, 27), at(56, 27)[1]],
@@ -322,7 +320,7 @@ export async function test_capture_run_order(): Promise<void> {
               check: "collision",
               key: "hero/prop",
               required: true,
-              status: "checked",
+              success: true,
             },
           ],
         },

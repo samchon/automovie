@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditBalance
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuditBalance } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
 
 /**
  * `AutoMovieMotionHumanAuditBalance.standing` says whether both feet alone bear
@@ -28,18 +27,20 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The literal windows put both feet on the ground from 0 to 2 s and exclude 2.5 s. A left-plant handoff at 1 s covers the requested interval, while a seat beginning at 1.5 s invalidates a two-foot hold through 2 s.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_balance_standing(): void {
-  const window = (
+  function window(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
     from: number,
     to: number,
     support: IAutoMovieMotionHumanContactWindow.Support = { kind: "ground" },
-  ): IAutoMovieMotionHumanAuditMotion.IWindow => ({
-    action: "stand",
-    contact: { part, kind, from: 0, to: 1, support },
-    from,
-    to,
-  });
+  ): IAutoMovieMotionHumanAuditMotion.IWindow {
+    return {
+      action: "stand",
+      contact: { part, kind, from: 0, to: 1, support },
+      from,
+      to,
+    };
+  }
   const feet: IAutoMovieMotionHumanAuditMotion.IWindow[] = [
     window("leftFoot", "plant", 0, 2),
     window("rightFoot", "plant", 0, 2),

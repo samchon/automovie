@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { walk } from "../../gait/internal/walk";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
 import { readPropGrip } from "./readPropGrip";
 
@@ -25,12 +25,18 @@ import { readPropGrip } from "./readPropGrip";
  * path.
  */
 export function HumanRoundaboutPush(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): Plan {
-  const { to, via, on, bar, hand }: Params = context.params;
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams>,
+): IAutoMovieMotionHumanActionPlan {
+  const {
+    to,
+    via,
+    on,
+    bar,
+    hand,
+  }: IAutoMovieMotionHumanPlayground.IRoundaboutPushParams = context.params;
   // The bar is admitted before the walk is planned.
   readPropGrip(context, on, bar, context.start, "bar");
-  const path: Plan = walk.plan({
+  const path: IAutoMovieMotionHumanActionPlan = walk.plan({
     ...context,
     params: via === undefined ? { to } : { to, via },
   });
@@ -48,11 +54,11 @@ export function HumanRoundaboutPush(
   // The goal is the hand on the bar where the disc has it at each second;
   // the arm reaches it and holds it on one planned course, so it keeps its
   // branch as the bar moves.
-  const goals: Plan = {
+  const goals: IAutoMovieMotionHumanActionPlan = {
     ...path,
     contacts,
-    posture: (at: number): Posture => {
-      const posture: Posture = path.posture(at);
+    posture: (at: number): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = path.posture(at);
       const arm: IAutoMovieMotionHumanMountRider.IHoldResult =
         HumanMountRider.hold(
           context.body,
@@ -62,7 +68,9 @@ export function HumanRoundaboutPush(
           1,
           {},
         );
-      const closing: number = AutoMovieEngineMotionSampling.minimumJerkShare(at / reach);
+      const closing: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        at / reach,
+      );
       const held: JointEntries = arm.fingers;
       const fingers: Record<string, JointEntries[string]> = {};
       for (const [bone, angles] of Object.entries(held))
@@ -86,15 +94,13 @@ export function HumanRoundaboutPush(
     span: { start: 0, ready: reach, relax: path.duration, end: path.duration },
   });
 }
-type Params = IAutoMovieMotionHumanPlayground.IRoundaboutPushParams;
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;
 
 /*
  * An open joint-entry reader of one declared posture record.
  */
-type JointEntries = Readonly<Record<string, Posture["joints"]["hips"]>>;
+type JointEntries = Readonly<
+  Record<string, IAutoMovieMotionHumanPosture["joints"]["hips"]>
+>;
 
 /*
  * Seconds over which the hand reaches the bar at the walk's start (provisional

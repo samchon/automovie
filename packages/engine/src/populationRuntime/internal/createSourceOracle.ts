@@ -5,9 +5,9 @@ import {
   IAutoMovieSourceOracle,
 } from "@automovie/interface";
 
+import { readGroundHeight } from "../../space/world/internal/readGroundHeight";
 import { compiledFormationSlot } from "./compiledFormationSlot";
 import { instanceSlot } from "./instanceSlot";
-import { readGroundHeight } from "../../space/world/internal/readGroundHeight";
 
 /*
  * Build the deterministic helpers a shot source reads through its build
@@ -34,25 +34,43 @@ import { readGroundHeight } from "../../space/world/internal/readGroundHeight";
  * Parameter props.instanceSetRuntime: Compiled instance sets by id.
  * Returns: The oracle a shot source's build context exposes.
  */
-export const createSourceOracle: (
+export function createSourceOracle(
   props: IAutoMovieCreateSourceOracle.IProps,
-) => IAutoMovieSourceOracle = (
-  props: IAutoMovieCreateSourceOracle.IProps,
-): IAutoMovieSourceOracle => ({
-  distance: (
-    left: { x: number; y: number; z: number },
-    right: { x: number; y: number; z: number },
-  ): number => Math.hypot(left.x - right.x, left.y - right.y, left.z - right.z),
-  groundHeight: (point: { x: number; z: number }): number =>
-    readGroundHeight(props.world.surfaces, point) ?? 0,
-  formationSlot: (id: string, slot: number): IAutoMovieFormationSlot => {
-    if (Object.hasOwn(props.formationRuntime, id) === false)
-      throw new RangeError(`Formation "${id}" is unavailable.`);
-    return compiledFormationSlot(props.formationRuntime[id]!, slot);
-  },
-  instanceSlot: (id: string, slot: number): IAutoMovieInstanceSlot => {
-    if (Object.hasOwn(props.instanceSetRuntime, id) === false)
-      throw new RangeError(`Instance set "${id}" is unavailable.`);
-    return instanceSlot(props.instanceSetRuntime[id]!, slot);
-  },
-});
+): IAutoMovieSourceOracle {
+  return {
+    distance: (
+      left: ICreateSourceOracleDistanceLeft,
+      right: ICreateSourceOracleDistanceRight,
+    ): number =>
+      Math.hypot(left.x - right.x, left.y - right.y, left.z - right.z),
+    groundHeight: (point: ICreateSourceOracleGroundHeightPoint): number =>
+      readGroundHeight(props.world.surfaces, point) ?? 0,
+    formationSlot: (id: string, slot: number): IAutoMovieFormationSlot => {
+      if (Object.hasOwn(props.formationRuntime, id) === false)
+        throw new RangeError(`Formation "${id}" is unavailable.`);
+      return compiledFormationSlot(props.formationRuntime[id]!, slot);
+    },
+    instanceSlot: (id: string, slot: number): IAutoMovieInstanceSlot => {
+      if (Object.hasOwn(props.instanceSetRuntime, id) === false)
+        throw new RangeError(`Instance set "${id}" is unavailable.`);
+      return instanceSlot(props.instanceSetRuntime[id]!, slot);
+    },
+  };
+}
+
+interface ICreateSourceOracleDistanceLeft {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ICreateSourceOracleDistanceRight {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ICreateSourceOracleGroundHeightPoint {
+  x: number;
+  z: number;
+}

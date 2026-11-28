@@ -11,8 +11,8 @@ import { AutoMovieEngineMeshExtract } from "./AutoMovieEngineMeshExtract";
 
 /**
  * Sections of a dense mesh on the planes of a course: one exact plane cut per
- * station (`AutoMovieEngineMeshExtract.outline` on that station's own plane, so a
- * turned family needs no common axis), the outer piece holding the course
+ * station (`AutoMovieEngineMeshExtract.outline` on that station's own plane, so
+ * a turned family needs no common axis), the outer piece holding the course
  * point, that loop's own plane readings and the family's neighbour jumps.
  *
  * Each section reports the loop's Newell vector direction and area centroid
@@ -52,14 +52,15 @@ export namespace AutoMovieEngineMeshCourse {
     const sections: IAutoMovieMeshCourse.ISection[] = planes.map(
       (plane: IAutoMovieMeshCourse.IPlane): IAutoMovieMeshCourse.ISection => {
         const n: AutoMovieVector3Tuple = cross(plane.v, plane.u);
-        const cut: IAutoMovieMeshSectionCut = AutoMovieEngineMeshExtract.outline(
-          mesh,
-          { origin: plane.origin, axes: [n, plane.u, plane.v] },
-          [0],
-          0,
-          tolerance,
-          bridge,
-        )[0]!;
+        const cut: IAutoMovieMeshSectionCut =
+          AutoMovieEngineMeshExtract.outline(
+            mesh,
+            { origin: plane.origin, axes: [n, plane.u, plane.v] },
+            [0],
+            0,
+            tolerance,
+            bridge,
+          )[0]!;
         const held: IAutoMovieMeshSectionChain | undefined = cut.outer.find(
           (l: IAutoMovieMeshSectionChain): boolean => contains(l.points, 0, 0),
         );
@@ -103,15 +104,12 @@ export namespace AutoMovieEngineMeshCourse {
 
     // Jumps on the holding loop's own values.
     const names: string[] = ["+u", "-u", "+v", "-v", "q0", "q1", "q2", "q3"];
-    const value = (
-      s: IAutoMovieMeshCourse.ISection,
-      k: number,
-    ): number | null => {
+    function value(s: IAutoMovieMeshCourse.ISection, k: number): number | null {
       if (s.reading === null) return null;
       if (k < 4) return s.reading.extents[k]!;
       const q: IAutoMovieMeshCourse.IQuarter = s.reading.quarters[k - 4]!;
       return q.rho === null ? null : q.rho * q.reach;
-    };
+    }
     for (let i: number = 1; i + 1 < sections.length; ++i)
       for (let k: number = 0; k < names.length; ++k) {
         const [p, c, q] = [
@@ -228,7 +226,9 @@ export namespace AutoMovieEngineMeshCourse {
   ): number {
     const N: number = loop.length;
     const d: AutoMovieVector2Tuple = DIRECTIONS[direction]!;
-    const h = (i: number): number => loop[i]![0] * d[0] + loop[i]![1] * d[1];
+    function h(i: number): number {
+      return loop[i]![0] * d[0] + loop[i]![1] * d[1];
+    }
     let best: number = start;
     for (const step of [1, N - 1]) {
       let top: number = start;
@@ -278,7 +278,9 @@ export namespace AutoMovieEngineMeshCourse {
       [0, -1],
       [1, 0],
     ];
-    const at = (i: number): AutoMovieVector2Tuple => [loop[i]![0], loop[i]![1]];
+    function at(i: number): AutoMovieVector2Tuple {
+      return [loop[i]![0], loop[i]![1]];
+    }
     const g: AutoMovieVector2Tuple[] = guides.map(at);
     const corners: AutoMovieVector2Tuple[] = [
       [g[0]![0], g[1]![1]],
@@ -288,12 +290,12 @@ export namespace AutoMovieEngineMeshCourse {
     ];
 
     // The segments of the arc from loop index a to loop index b in increasing phase, each oriented along it.
-    const arc = (a: number, b: number): Segment[] => {
+    function arc(a: number, b: number): Segment[] {
       const out: Segment[] = [];
       for (let i: number = a; i !== b; i = (i + step) % N)
         out.push([at(i), at((i + step) % N)]);
       return out;
-    };
+    }
     return [0, 1, 2, 3].map((q: number): IAutoMovieMeshCourse.IPiece => {
       const segments: Segment[] = arc(guides[q]!, guides[(q + 1) % 4]!);
       const g0: AutoMovieVector2Tuple = g[q]!;
@@ -303,7 +305,7 @@ export namespace AutoMovieEngineMeshCourse {
         (g0[1] + g1[1]) / 2,
       ];
       const A: AutoMovieVector2Tuple = corners[q]!;
-      const hit: { t: number; index: number } | null = crossing(segments, M, A);
+      const hit: IPiecesHit | null = crossing(segments, M, A);
       if (hit === null)
         return {
           split: null,
@@ -454,7 +456,7 @@ export namespace AutoMovieEngineMeshCourse {
     const d: AutoMovieVector2Tuple = [P2[0] - P0[0], P2[1] - P0[1]];
     const a: number = (d[0] * T2[1] - d[1] * T2[0]) / den;
     const b: number = (T0[0] * d[1] - T0[1] * d[0]) / den;
-    if (!(a > 0 && b > 0)) return [null, null];
+    if (a <= 0 || b <= 0) return [null, null];
     const A: AutoMovieVector2Tuple = [P0[0] + a * T0[0], P0[1] + a * T0[1]];
     const M: AutoMovieVector2Tuple = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2];
     const reach: number = Math.hypot(A[0] - M[0], A[1] - M[1]);
@@ -475,7 +477,9 @@ export namespace AutoMovieEngineMeshCourse {
   ): IAutoMovieMeshCourse.IFeature[] {
     const N: number = loop.length;
     if (N < 3) return [];
-    const h = (i: number): number => loop[i]![0] * d[0] + loop[i]![1] * d[1];
+    function h(i: number): number {
+      return loop[i]![0] * d[0] + loop[i]![1] * d[1];
+    }
     let area: number = 0;
     for (let i: number = 0; i < N; ++i) {
       const p: readonly [number, number] = loop[i]!;
@@ -485,9 +489,7 @@ export namespace AutoMovieEngineMeshCourse {
     const winding: number = area > 0 ? 1 : -1;
     let start: number = 0;
     for (let i: number = 1; i < N; ++i) if (h(i) > h(start)) start = i;
-    const turns: { index: number; kind: "crest" | "notch" }[] = [
-      { index: start, kind: "crest" },
-    ];
+    const turns: IFeaturesTurn[] = [{ index: start, kind: "crest" }];
     let seeking: "min" | "max" = "min";
     let candidate: number = start;
     for (let k: number = 1; k <= N; ++k) {
@@ -512,7 +514,7 @@ export namespace AutoMovieEngineMeshCourse {
       const b: readonly [number, number] = loop[(turn.index + 1) % N]!;
       const t: AutoMovieVector2Tuple = [b[0] - a[0], b[1] - a[1]];
       const normal: AutoMovieVector2Tuple = [winding * t[1], -winding * t[0]];
-      if (!(normal[0] * d[0] + normal[1] * d[1] > 0)) continue;
+      if (normal[0] * d[0] + normal[1] * d[1] <= 0) continue;
       const p: readonly [number, number] = loop[turn.index]!;
       out.push({ kind: turn.kind, point: [p[0], p[1]], value: h(turn.index) });
     }
@@ -534,9 +536,9 @@ export namespace AutoMovieEngineMeshCourse {
     segments: readonly Segment[],
     M: AutoMovieVector2Tuple,
     A: AutoMovieVector2Tuple,
-  ): { t: number; index: number } | null {
+  ): ICrossingResult | null {
     const d: AutoMovieVector2Tuple = [A[0] - M[0], A[1] - M[1]];
-    let best: { t: number; index: number } | null = null;
+    let best: ICrossingBest | null = null;
     segments.forEach(([p, q]: Segment, i: number): void => {
       const e: AutoMovieVector2Tuple = [q[0] - p[0], q[1] - p[1]];
       const den: number = d[0] * e[1] - d[1] * e[0];
@@ -624,6 +626,26 @@ export namespace AutoMovieEngineMeshCourse {
       a[2] * b[0] - a[0] * b[2],
       a[0] * b[1] - a[1] * b[0],
     ];
+  }
+
+  interface IPiecesHit {
+    t: number;
+    index: number;
+  }
+
+  interface IFeaturesTurn {
+    index: number;
+    kind: "crest" | "notch";
+  }
+
+  interface ICrossingResult {
+    t: number;
+    index: number;
+  }
+
+  interface ICrossingBest {
+    t: number;
+    index: number;
   }
 }
 

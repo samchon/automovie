@@ -1,7 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanTouchEffector, IAutoMoviePhysicalShape, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanTouchEffector,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -41,15 +57,16 @@ export namespace TouchVerdicts {
    * Returns: The point and normal.
    */
   export function place(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     region: IRegion,
     seconds: number,
   ): IPlaceResult {
     const frame = region.body.surfaces.regions[region.region];
-    const placed = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      frame,
-      performance.bones(region.subject, seconds).get(frame.bone)!,
-    );
+    const placed =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        frame,
+        performance.bones(region.subject, seconds).get(frame.bone)!,
+      );
     return { point: placed.point, normal: placed.normal };
   }
 
@@ -67,7 +84,7 @@ export namespace TouchVerdicts {
    * Returns: Metres.
    */
   export function miss(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -79,7 +96,10 @@ export namespace TouchVerdicts {
     const at = place(performance, region, seconds);
     const want: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       at.point,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(at.normal), standoff),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.normalize(at.normal),
+        standoff,
+      ),
     );
     return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
@@ -109,7 +129,7 @@ export namespace TouchVerdicts {
    * Returns: Metres.
    */
   export function off(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -184,7 +204,7 @@ export namespace TouchVerdicts {
    * Returns: The least gap, metres, and its second.
    */
   export function entry(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -192,14 +212,17 @@ export namespace TouchVerdicts {
     from: number,
     to: number,
   ): IEntryResult {
-    const own = (bone: AutoMovieHumanoidBone): boolean =>
-      other.subject === subject &&
-      bone.startsWith(side) &&
-      !bone.endsWith("UpperLeg") &&
-      !bone.endsWith("LowerLeg") &&
-      !bone.endsWith("Foot") &&
-      !bone.endsWith("Toes") &&
-      bone !== `${side}Shoulder`;
+    function own(bone: AutoMovieHumanoidBone): boolean {
+      return (
+        other.subject === subject &&
+        bone.startsWith(side) &&
+        !bone.endsWith("UpperLeg") &&
+        !bone.endsWith("LowerLeg") &&
+        !bone.endsWith("Foot") &&
+        !bone.endsWith("Toes") &&
+        bone !== `${side}Shoulder`
+      );
+    }
     let best: IEntryBest = { gap: Infinity, at: from };
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
       const arm = performance.bones(subject, t);
@@ -227,7 +250,10 @@ export namespace TouchVerdicts {
                   segment.pose.rotation,
                   AutoMovieEngineVector3.add(
                     shape.transform.position,
-                    AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, local),
+                    AutoMovieEngineQuaternion.rotateVector(
+                      shape.transform.rotation,
+                      local,
+                    ),
                   ),
                 ),
               );
@@ -281,7 +307,7 @@ export namespace TouchVerdicts {
    * Returns: The figure.
    */
   export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     man: Pick<humanPolygonMan.IPolygonMan, "body">,
     color?: number,
@@ -396,7 +422,7 @@ type IPlaceResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
  * box's corners, and the six axis ends of a sphere or of each end and the
  * middle of a capsule.
  */
-const skin = (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] => {
+function skin(shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] {
   if (shape.kind === "hull") return shape.points;
   if (shape.kind === "box") {
     const h: IAutoMovieVector3 = shape.halfExtents;
@@ -425,4 +451,4 @@ const skin = (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] => {
       { x: 0, y, z: -r },
     ]),
   ];
-};
+}

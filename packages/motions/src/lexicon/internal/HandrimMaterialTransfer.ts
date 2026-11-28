@@ -1,10 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanMountRider,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { HumanMountRider } from "./HumanMountRider";
 
 /*
  * A local transfer between a rim's material trajectory and a released hand.
@@ -19,7 +22,11 @@ export namespace HandrimMaterialTransfer {
    * Returns: The projected one-sided rate in radians per second, or zero when
    * the clock cannot represent a finite difference.
    */
-  export function rate(anchor: Grip, displaced: Grip, seconds: number): number {
+  export function rate(
+    anchor: IAutoMovieMotionHumanMountRider.IHoldGrip,
+    displaced: IAutoMovieMotionHumanMountRider.IHoldGrip,
+    seconds: number,
+  ): number {
     const angle: number = Math.atan2(
       AutoMovieEngineVector3.dot(anchor.axis!, displaced.normal),
       AutoMovieEngineVector3.dot(anchor.normal, displaced.normal),
@@ -38,20 +45,22 @@ export namespace HandrimMaterialTransfer {
    * Returns: Contact goals with the carried radial and tangential directions.
    */
   export function advance(
-    grip: Grip,
+    grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
     radius: number,
     rate: number,
     seconds: number,
     span: number,
-  ): Grip {
+  ): IAutoMovieMotionHumanMountRider.IHoldGrip {
     const share: number = Math.min(1, Math.abs(seconds) / span);
-    const lead: number = seconds * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(share));
+    const lead: number =
+      seconds * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(share));
     if (lead === 0 || rate === 0) return grip;
 
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      AutoMovieEngineVector3.cross(grip.normal, grip.axis!),
-      (lead * rate) / AutoMovieEngineQuaternion.DEG2RAD,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineVector3.cross(grip.normal, grip.axis!),
+        (lead * rate) / AutoMovieEngineQuaternion.DEG2RAD,
+      );
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
       grip.normal,
@@ -60,15 +69,13 @@ export namespace HandrimMaterialTransfer {
       ...grip,
       point: AutoMovieEngineVector3.add(
         grip.point,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(normal, grip.normal), radius),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(normal, grip.normal),
+          radius,
+        ),
       ),
       normal,
       axis: AutoMovieEngineQuaternion.rotateVector(rotation, grip.axis!),
     };
   }
 }
-
-/*
- * The material contact frame consumed by the rider's wrist fit.
- */
-type Grip = Parameters<typeof HumanMountRider.hold>[3];

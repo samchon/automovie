@@ -37,18 +37,19 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The short-foot fixture first reaches the allowable region at 0.48 s, from direct exponential prediction. Safety starts at sample 100 and near touchdown prevents a new adjustment.
  */
 export function test_engine_physics_physical_push_recovery(): void {
-  const box = (
+  function box(
     cx: number,
     cy: number,
     hx: number,
     hy: number,
-  ): Polygon.IPoint[] =>
-    Polygon.hull([
+  ): Polygon.IPoint[] {
+    return Polygon.hull([
       { x: cx - hx, y: cy - hy },
       { x: cx + hx, y: cy - hy },
       { x: cx + hx, y: cy + hy },
       { x: cx - hx, y: cy + hy },
     ]);
+  }
   const support: Polygon.IPoint[] = Polygon.hull([
     ...box(0, 0.1, 0.1, 0.05),
     ...box(0, -0.1, 0.1, 0.05),
@@ -57,12 +58,12 @@ export function test_engine_physics_physical_push_recovery(): void {
     { bone: "left", centroid: { x: 0, y: 0.1 } },
     { bone: "right", centroid: { x: 0, y: -0.1 } },
   ];
-  const double = (
+  function double(
     capture: Polygon.IPoint,
     desired: Polygon.IPoint = { x: 0, y: 0 },
     state: Recovery.IState = Recovery.initial(),
-  ): { state: Recovery.IState; swing?: string } =>
-    Recovery.doubleSupport({
+  ): { state: Recovery.IState; swing?: string } {
+    return Recovery.doubleSupport({
       state,
       capture,
       desired,
@@ -71,6 +72,7 @@ export function test_engine_physics_physical_push_recovery(): void {
       dt: 0.002,
       period: 0.002,
     });
+  }
 
   // 1. The farther foot swings; the left wins a tie.
   TestValidator.equals("lateral", double({ x: 0, y: -0.3 }).swing, "left");
@@ -91,14 +93,16 @@ export function test_engine_physics_physical_push_recovery(): void {
   TestValidator.equals("100 safe", state.safe.value, true);
 
   // 3. The preferred swing time.
-  const region = (capture: Polygon.IPoint): Recovery.IRegion => ({
-    support: "left",
-    capture,
-    omega: 3.2,
-    foot: box(0, 0, 0.01, 0.01),
-    footWidth: 0.1,
-    range: 0.6,
-  });
+  function region(capture: Polygon.IPoint): Recovery.IRegion {
+    return {
+      support: "left",
+      capture,
+      omega: 3.2,
+      foot: box(0, 0, 0.01, 0.01),
+      footWidth: 0.1,
+      range: 0.6,
+    };
+  }
   TestValidator.predicate(
     "shrunk by tenths",
     nclose(
@@ -130,11 +134,11 @@ export function test_engine_physics_physical_push_recovery(): void {
   );
 
   // 4. The footstep moves once, never near touchdown nor with a small error.
-  const check = (
+  function check(
     from: Recovery.IState,
     remaining: number,
-  ): ReturnType<typeof Recovery.checkAndUpdate> =>
-    Recovery.checkAndUpdate({
+  ): ReturnType<typeof Recovery.checkAndUpdate> {
+    return Recovery.checkAndUpdate({
       period: 0.002,
       state: from,
       remaining,
@@ -143,6 +147,7 @@ export function test_engine_physics_physical_push_recovery(): void {
       position: { x: 0, y: -0.2 },
       outline: box(0, -0.2, 0.1, 0.05),
     });
+  }
   const large: Recovery.IState = { ...Recovery.initial(), large: true };
   const first: ReturnType<typeof Recovery.checkAndUpdate> = check(large, 0.6);
   TestValidator.predicate(

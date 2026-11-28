@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieAffordance,
@@ -115,9 +119,7 @@ export namespace horizontalJump {
     // runway runs along the pit's +Z.
     const read: IAutoMovieMotionHumanPropReader = context.prop(p.pit);
     const placed: IAutoMovieRigidTransform = read.frame(context.start);
-    const surface: (id: Surface) => IAutoMovieAffordance = (
-      id: Surface,
-    ): IAutoMovieAffordance => {
+    function surface(id: Surface): IAutoMovieAffordance {
       const found: IAutoMovieAffordance | undefined = (
         read.prop.affordances ?? []
       ).find((a: IAutoMovieAffordance): boolean => a.id === id);
@@ -130,21 +132,23 @@ export namespace horizontalJump {
           fix: "name a jump pit with a board and a sand surface, as AutoMovieArchetypeJumpPit.create builds",
         });
       return found;
-    };
+    }
     const board: IAutoMovieAffordance = surface("board");
     const sand: IAutoMovieAffordance = surface("sand");
-    const world: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-      local: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         placed.position,
         AutoMovieEngineQuaternion.rotateVector(placed.rotation, local),
       );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(placed.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    }
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      placed.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const line: IAutoMovieVector3 = world({
       ...board.frame.translation,
       z: board.frame.translation.z + (board.depth ?? 0) / 2,
@@ -157,7 +161,10 @@ export namespace horizontalJump {
       "toe",
       context.entry.feet[approach.foot],
     );
-    const over: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(toe, line), along);
+    const over: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(toe, line),
+      along,
+    );
     if (over > 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -177,10 +184,16 @@ export namespace horizontalJump {
     const ahead: IAutoMovieVector3 = approach.heading;
     const reach: number =
       (p.distance -
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(approach.ankle, line), along)) /
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(approach.ankle, line),
+          along,
+        )) /
       AutoMovieEngineVector3.dot(ahead, along);
     const to: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.add(approach.ankle, AutoMovieEngineVector3.scale(ahead, reach + heel)),
+      ...AutoMovieEngineVector3.add(
+        approach.ankle,
+        AutoMovieEngineVector3.scale(ahead, reach + heel),
+      ),
       y: world(sand.frame.translation).y,
     };
 

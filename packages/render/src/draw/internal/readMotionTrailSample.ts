@@ -19,7 +19,7 @@ import type { IAutoMovieRenderMotionTrailSource as Source } from "../IAutoMovieR
 
 /* Read optional source facts and the selected native node without another pose solve. */
 export function readMotionTrailSample(
-  subject: { scene: THREE.Scene; camera: THREE.PerspectiveCamera },
+  subject: IReadMotionTrailSampleSubject,
   query: Source.ISample,
   origin: THREE.Vector3,
   evidence: Source.IObservation | undefined,
@@ -49,19 +49,14 @@ export function readMotionTrailSample(
       ? {}
       : {
           compatibleRemount,
-          ...(binding === undefined || support?.status !== "observed"
+          ...(binding === undefined || support?.success !== true
             ? {}
             : { supportAnchor: pointOf(binding.anchor) }),
         }),
     sample: {
       time: query.time,
       entry: query.entry,
-      ...(frame !== undefined &&
-      route !== undefined &&
-      Number.isFinite(frame.time) &&
-      Number.isFinite(frame.yawDeg) &&
-      finitePoint(frame.position) &&
-      finitePoint(frame.tangent)
+      ...(frame !== undefined && route !== undefined
         ? {
             baseline: {
               time: frame.time,
@@ -72,9 +67,7 @@ export function readMotionTrailSample(
           }
         : {}),
       ...(phase !== undefined && phase >= 0 && phase < 1 ? { phase } : {}),
-      ...(forward !== undefined &&
-      finitePoint(forward) &&
-      forward.lengthSq() > 0
+      ...(forward !== undefined && forward.lengthSq() > 0
         ? { forward: pointOf(forward) }
         : {}),
       projection: project(subject.camera, origin),
@@ -95,10 +88,7 @@ function verifiedRoute(
       route.id.trim() !== "" &&
       route.points.length >= 2 &&
       route.points.length <= MAXIMUM_INSPECTION_TRAIL_SAMPLES &&
-      route.points.every(finitePoint) &&
-      Number.isFinite(route.requestedSpeed) &&
       route.requestedSpeed > 0 &&
-      Number.isFinite(route.effectiveSpeed) &&
       route.effectiveSpeed > 0;
     admitted.set(route, valid);
   }
@@ -113,15 +103,14 @@ function project(
   const clip: THREE.Vector4 = new THREE.Vector4(origin.x, origin.y, origin.z, 1)
     .applyMatrix4(camera.matrixWorldInverse)
     .applyMatrix4(camera.projectionMatrix);
-  if (!finitePoint(clip) || !Number.isFinite(clip.w) || clip.w === 0)
-    return { status: "unprojectable" };
+  // The eye plane has no image point, and clip w is negative behind the eye.
+  if (clip.w === 0) return { status: "unprojectable" };
   if (clip.w < 0) return { status: "behind" };
   const ndc: IAutoMovieVector3 = {
     x: clip.x / clip.w,
     y: clip.y / clip.w,
     z: clip.z / clip.w,
   };
-  if (!finitePoint(ndc)) return { status: "unprojectable" };
   return {
     status:
       Math.abs(ndc.z) > 1
@@ -143,8 +132,7 @@ function observeSupport(
     placedMatrix(scene, binding.support),
     AUTOMOVIE_PLACED_FRAME_TOLERANCE,
   );
-  if (socket === undefined || frame === undefined)
-    return { status: "unavailable" };
+  if (socket === undefined || frame === undefined) return { success: false };
   const observed: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
     socket,
   );
@@ -155,10 +143,9 @@ function observeSupport(
     maxGap: 0,
     maxSlip: 0,
   });
-  if (result.status !== "checked" || result.kind !== "support")
-    return { status: "unavailable" };
+  if (!result.success || result.kind !== "support") return { success: false };
   return {
-    status: "observed",
+    success: true,
     path: AutoMovieRenderInspectionPath.entityPathOf({
       root: scene,
       object: binding.support,
@@ -188,14 +175,11 @@ function placedMatrix(
   return undefined;
 }
 
-function finitePoint(point: IAutoMovieVector3): boolean {
-  return (
-    Number.isFinite(point.x) &&
-    Number.isFinite(point.y) &&
-    Number.isFinite(point.z)
-  );
-}
-
 function pointOf(point: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: point.x, y: point.y, z: point.z };
+}
+
+interface IReadMotionTrailSampleSubject {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
 }

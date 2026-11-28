@@ -3,10 +3,10 @@ import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineSwivelArcs` reads sinusoids a + b cos s + c sin s of a swivel s (degrees):
- * the exact fit from three values, the arc above a margin, the least swivel and
- * value, the roots, and unions of arcs over one turn with their coverage,
- * nearest outside swivel, complement and holding arc.
+ * `AutoMovieEngineSwivelArcs` reads sinusoids a + b cos s + c sin s of a swivel
+ * s (degrees): the exact fit from three values, the arc above a margin, the
+ * least swivel and value, the roots, and unions of arcs over one turn with
+ * their coverage, nearest outside swivel, complement and holding arc.
  *
  * Fixture: the union M of the arcs [350, 370] and [5, 20], which merges into
  * [-355, -340], [-10, 20], [350, 380] and [710, 730].
@@ -34,7 +34,9 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations At 0, 90 and 180 degrees the written sinusoid gives the known three values. Cosine crosses 0.5 at 60 degrees and zero at 90 and 270. Explicit lifted interval endpoints and complements fix the coverage cases.
  */
 export function test_engine_kinematics_swivel_arcs(): void {
-  const near = (x: number, y: number): boolean => Math.abs(x - y) <= 1e-12;
+  function near(x: number, y: number): boolean {
+    return Math.abs(x - y) <= 1e-12;
+  }
   const cos: IAutoMovieSwivelArcs.ISinusoid = { a: 0, b: 1, c: 0 };
   const sin: IAutoMovieSwivelArcs.ISinusoid = { a: 0, b: 0, c: 1 };
 
@@ -44,14 +46,23 @@ export function test_engine_kinematics_swivel_arcs(): void {
     b: 2,
     c: 0,
   });
-  TestValidator.equals("scaled", AutoMovieEngineSwivelArcs.scaled({ a: 1, b: 2, c: 3 }, 2), {
-    a: 2,
-    b: 4,
-    c: 6,
-  });
+  TestValidator.equals(
+    "scaled",
+    AutoMovieEngineSwivelArcs.scaled({ a: 1, b: 2, c: 3 }, 2),
+    {
+      a: 2,
+      b: 4,
+      c: 6,
+    },
+  );
   TestValidator.equals(
     "combined",
-    AutoMovieEngineSwivelArcs.combined({ a: 1, b: 0, c: 0 }, 1, { a: 0, b: 1, c: 1 }, 2),
+    AutoMovieEngineSwivelArcs.combined(
+      { a: 1, b: 0, c: 0 },
+      1,
+      { a: 0, b: 1, c: 1 },
+      2,
+    ),
     { a: 1, b: 2, c: 2 },
   );
 
@@ -66,14 +77,20 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
   TestValidator.equals(
     "all and none",
-    [AutoMovieEngineSwivelArcs.above(cos, -2), AutoMovieEngineSwivelArcs.above(cos, 1)],
+    [
+      AutoMovieEngineSwivelArcs.above(cos, -2),
+      AutoMovieEngineSwivelArcs.above(cos, 1),
+    ],
     ["all", null],
   );
 
   // 3.
   TestValidator.equals(
     "least",
-    [AutoMovieEngineSwivelArcs.least(sin), AutoMovieEngineSwivelArcs.least({ a: 4, b: 0, c: 0 })],
+    [
+      AutoMovieEngineSwivelArcs.least(sin),
+      AutoMovieEngineSwivelArcs.least({ a: 4, b: 0, c: 0 }),
+    ],
     [-90, null],
   );
   TestValidator.predicate(
@@ -82,7 +99,10 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
   TestValidator.equals(
     "lowest trough",
-    [AutoMovieEngineSwivelArcs.lowest(cos, 90, 270), AutoMovieEngineSwivelArcs.lowest(cos, 0, 400)],
+    [
+      AutoMovieEngineSwivelArcs.lowest(cos, 90, 270),
+      AutoMovieEngineSwivelArcs.lowest(cos, 0, 400),
+    ],
     [-1, -1],
   );
 
@@ -168,10 +188,16 @@ export function test_engine_kinematics_swivel_arcs(): void {
   TestValidator.equals("complement", AutoMovieEngineSwivelArcs.complement(M), [
     { from: 20, to: 350 },
   ]);
-  TestValidator.equals("complement empty", AutoMovieEngineSwivelArcs.complement([]), [
-    { from: 0, to: 360 },
-  ]);
-  TestValidator.equals("complement all", AutoMovieEngineSwivelArcs.complement("all"), []);
+  TestValidator.equals(
+    "complement empty",
+    AutoMovieEngineSwivelArcs.complement([]),
+    [{ from: 0, to: 360 }],
+  );
+  TestValidator.equals(
+    "complement all",
+    AutoMovieEngineSwivelArcs.complement("all"),
+    [],
+  );
   TestValidator.equals(
     "complement across",
     AutoMovieEngineSwivelArcs.complement([{ from: 100, to: 200 }]),

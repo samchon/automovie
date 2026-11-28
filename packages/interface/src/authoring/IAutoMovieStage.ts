@@ -54,19 +54,7 @@ export interface IAutoMovieStage {
    * reference camera-axis depth. Staging solves the FogExp2 law for a finite
    * scene density. Use either this field or `fog`.
    */
-  fogVisibility?: {
-    /** Positive finite reference camera-axis depth in metres. */
-    cameraDepthM: number;
-
-    /**
-     * Finite fraction of subject color retained at that depth, in (0, 1]. One
-     * produces zero fog density.
-     */
-    transmittance: number;
-
-    /** Linear fog color approached as transmittance decreases. */
-    color: IAutoMovieColor;
-  };
+  fogVisibility?: IAutoMovieStage.IFogVisibility;
 
   /**
    * The set's physical haze, range-checked and lowered verbatim to the scene's
@@ -90,5 +78,21 @@ export interface IAutoMovieStage {
   cameras: IAutoMovieStageCamera[];
 
   /** Physical light declarations lowered into the deterministic scene. */
-  lights: IAutoMovieStageLight[];
+  lights: IAutoMovieStageLight.IInput[];
+}
+
+export namespace IAutoMovieStage {
+  export type IFogVisibility = {
+    /** Positive finite reference camera-axis depth in metres. */
+    cameraDepthM: number;
+
+    /**
+     * Finite fraction of subject color retained at that depth, in (0, 1]. One
+     * produces zero fog density.
+     */
+    transmittance: number;
+
+    /** Linear fog color approached as transmittance decreases. */
+    color: IAutoMovieColor;
+  };
 }

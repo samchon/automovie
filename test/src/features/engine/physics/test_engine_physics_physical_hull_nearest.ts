@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysicalHull, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalHull,
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
@@ -44,19 +50,22 @@ export function test_engine_physics_physical_hull_nearest(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  const hullOf = (points: IAutoMovieVector3[]): IAutoMoviePhysicalShape => ({
-    id: "hull",
-    material: "solid",
-    transform: still,
-    kind: "hull",
-    points,
-  });
-  const segment = (
+  function hullOf(points: IAutoMovieVector3[]): IAutoMoviePhysicalShape {
+    return {
+      id: "hull",
+      material: "solid",
+      transform: still,
+      kind: "hull",
+      points,
+    };
+  }
+  function segment(
     shape: IAutoMoviePhysicalShape,
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ): IAutoMoviePhysicalShapeNearest.IResult =>
-    AutoMovieEnginePhysics.physicalShapeNearest(still, shape, a, b);
+  ): IAutoMoviePhysicalShapeNearest.IResult {
+    return AutoMovieEnginePhysics.physicalShapeNearest(still, shape, a, b);
+  }
 
   // 1. Hand cases on a box hull.
   const half: IAutoMovieVector3 = { x: 0.5, y: 0.2, z: 0.1 };
@@ -95,27 +104,30 @@ export function test_engine_physics_physical_hull_nearest(): void {
       Math.abs(through.at.x) <= 0.4 + PhysicalTolerance.ROUNDING &&
       Math.abs(skew.distance - 0.5) < PhysicalTolerance.ROUNDING &&
       Math.abs(skew.at.z) < PhysicalTolerance.ACCUMULATED &&
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(skew.normal, { x: 0.6, y: 0.8, z: 0 })) <
-        PhysicalTolerance.ACCUMULATED,
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(skew.normal, { x: 0.6, y: 0.8, z: 0 }),
+      ) < PhysicalTolerance.ACCUMULATED,
   );
 
   // 2. Seeded hulls and segments against the golden-section reading.
   let seed: number = 20261115;
-  const random = (): number => {
+  function random(): number {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
-  };
-  const scatter = (scale: number): IAutoMovieVector3 => ({
-    x: scale * (random() - 0.5),
-    y: scale * (random() - 0.5),
-    z: scale * (random() - 0.5),
-  });
+  }
+  function scatter(scale: number): IAutoMovieVector3 {
+    return {
+      x: scale * (random() - 0.5),
+      y: scale * (random() - 0.5),
+      z: scale * (random() - 0.5),
+    };
+  }
   // A point's signed distance by brute force: the greatest plane distance
   // inside, and outside the least distance to any face's polygon.
-  const brute = (
+  function brute(
     hull: IAutoMoviePhysicalHullFaces.IHull,
     p: IAutoMovieVector3,
-  ): number => {
+  ): number {
     const planes: number[] = hull.faces.map(
       (face: IAutoMoviePhysicalHullFaces.IFace): number =>
         AutoMovieEngineVector3.dot(face.normal, p) - face.offset,
@@ -151,32 +163,54 @@ export function test_engine_physics_physical_hull_nearest(): void {
         if (within) least = Math.min(least, Math.abs(planes[f]!));
         else
           for (const [from, to] of edges) {
-            const e: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+            const e: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+              to,
+              from,
+            );
             const t: number = Math.min(
               1,
               Math.max(
                 0,
-                AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(p, from), e) / AutoMovieEngineVector3.dot(e, e),
+                AutoMovieEngineVector3.dot(
+                  AutoMovieEngineVector3.subtract(p, from),
+                  e,
+                ) / AutoMovieEngineVector3.dot(e, e),
               ),
             );
             least = Math.min(
               least,
               AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(p, AutoMovieEngineVector3.add(from, AutoMovieEngineVector3.scale(e, t))),
+                AutoMovieEngineVector3.subtract(
+                  p,
+                  AutoMovieEngineVector3.add(
+                    from,
+                    AutoMovieEngineVector3.scale(e, t),
+                  ),
+                ),
               ),
             );
           }
       },
     );
     return least;
-  };
-  const searched = (
+  }
+  function searched(
     hull: IAutoMoviePhysicalHullFaces.IHull,
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ): number => {
-    const gap = (t: number): number =>
-      brute(hull, AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b, a), t)));
+  ): number {
+    function gap(t: number): number {
+      return brute(
+        hull,
+        AutoMovieEngineVector3.add(
+          a,
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(b, a),
+            t,
+          ),
+        ),
+      );
+    }
     const ratio: number = (Math.sqrt(5) - 1) / 2;
     let lo: number = 0;
     let hi: number = 1;
@@ -199,7 +233,7 @@ export function test_engine_physics_physical_hull_nearest(): void {
         fd = gap(d);
       }
     return Math.min(gap(0), gap(1), fc, fd);
-  };
+  }
   let apart: number = 0;
   let above: number = 0;
   let read: number = 0;
@@ -211,20 +245,24 @@ export function test_engine_physics_physical_hull_nearest(): void {
       { length: 4 + (h % 27) },
       (): IAutoMovieVector3 => scatter(scale),
     );
-    const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(points);
+    const hull: IAutoMoviePhysicalHullFaces.IHull =
+      AutoMovieEnginePhysicalHullFaces.build(points);
     if (!hull.faces.length) continue;
     const shape: IAutoMoviePhysicalShape = hullOf(points);
-    const inner = (): IAutoMovieVector3 => {
+    function inner(): IAutoMovieVector3 {
       const vertex: IAutoMovieVector3 =
         hull.vertices[Math.floor(random() * hull.vertices.length)]!;
       return AutoMovieEngineVector3.add(
         hull.centre,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(vertex, hull.centre), random()),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(vertex, hull.centre),
+          random(),
+        ),
       );
-    };
-    const onFace = (
+    }
+    function onFace(
       face: IAutoMoviePhysicalHullFaces.IFace,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const weights: number[] = face.loop.map((): number => random());
       const total: number = weights.reduce(
         (s: number, w: number): number => s + w,
@@ -236,10 +274,13 @@ export function test_engine_physics_physical_hull_nearest(): void {
           p: IAutoMovieVector3,
           i: number,
         ): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(sum, AutoMovieEngineVector3.scale(p, weights[i]! / total)),
+          AutoMovieEngineVector3.add(
+            sum,
+            AutoMovieEngineVector3.scale(p, weights[i]! / total),
+          ),
         { x: 0, y: 0, z: 0 },
       );
-    };
+    }
     for (let k: number = 0; k < 134; k++) {
       const face: IAutoMoviePhysicalHullFaces.IFace =
         hull.faces[Math.floor(random() * hull.faces.length)]!;
@@ -248,7 +289,10 @@ export function test_engine_physics_physical_hull_nearest(): void {
         kind === 0
           ? [scatter(3 * scale), scatter(3 * scale)]
           : kind === 1
-            ? [inner(), AutoMovieEngineVector3.add(hull.centre, scatter(4 * scale))]
+            ? [
+                inner(),
+                AutoMovieEngineVector3.add(hull.centre, scatter(4 * scale)),
+              ]
             : kind === 2
               ? [inner(), inner()]
               : kind === 3
@@ -265,7 +309,8 @@ export function test_engine_physics_physical_hull_nearest(): void {
       read = Math.max(
         read,
         Math.abs(
-          AutoMovieEnginePhysicalHull.nearest(points, reading.at).distance - reading.distance,
+          AutoMovieEnginePhysicalHull.nearest(points, reading.at).distance -
+            reading.distance,
         ),
       );
       for (const p of [a, b]) {
@@ -283,8 +328,9 @@ export function test_engine_physics_physical_hull_nearest(): void {
           Math.abs(near.distance - brute(hull, p)),
           Math.abs(surface),
           Math.abs(
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, near.point)) -
-              Math.abs(near.distance),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(p, near.point),
+            ) - Math.abs(near.distance),
           ),
         );
       }

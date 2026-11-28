@@ -12,11 +12,11 @@ import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
  *
  * Actor IDs resolve scene-node IDs. With no shot ID, an actor must occur in
  * exactly one compiled shot; missing actors/models and ambiguous actors throw.
- * Actor sampling requires finite shot-local seconds in [0, shot.duration].
- * Performance motion starts at max(0, time - startOffset); node object channels
- * use shot time. Samples are recomputed from current records and no pose cache
- * is retained. Returned borrowed records and vectors must be treated as
- * read-only even where the structural types permit mutation.
+ * Actor sampling requires shot-local seconds in [0, shot.duration]. Performance
+ * motion starts at max(0, time - startOffset); node object channels use shot
+ * time. Samples are recomputed from current records and no pose cache is
+ * retained. Returned borrowed records and vectors must be treated as read-only
+ * even where the structural types permit mutation.
  */
 export type IAutoMovieGeometryActorReader = {
   /**
@@ -28,20 +28,7 @@ export type IAutoMovieGeometryActorReader = {
   selector: (
     selector: IAutoMovieGeometrySelector,
     world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
-    options?: {
-      /**
-       * Compiled shot ID restricting actor lookup; absent searches all shots
-       * and requires a unique match. Does not affect point or landmark
-       * selectors.
-       */
-      shot?: string;
-
-      /**
-       * Actor sample time in shot-local seconds; absent uses zero. Must be
-       * finite and within the shot's inclusive duration for actor selectors.
-       */
-      time?: number;
-    },
+    options?: IAutoMovieGeometryActorReader.ISelectorOptions,
   ) => IAutoMovieVector3;
 
   /**
@@ -157,5 +144,20 @@ export namespace IAutoMovieGeometryActorReader {
      * scale is ignored by bone geometry queries.
      */
     poseRoot: IAutoMovieTransform | null;
+  }
+
+  /** The `options` argument of `selector` of `IAutoMovieGeometryActorReader`. */
+  export interface ISelectorOptions {
+    /**
+     * Compiled shot ID restricting actor lookup; absent searches all shots and
+     * requires a unique match. Does not affect point or landmark selectors.
+     */
+    shot?: string;
+
+    /**
+     * Actor sample time in shot-local seconds; absent uses zero. Must be finite
+     * and within the shot's inclusive duration for actor selectors.
+     */
+    time?: number;
   }
 }

@@ -3,15 +3,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "../../animals/AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { QuadrupedCarriage } from "../../animals/quadruped/QuadrupedCarriage";
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 
 /*
@@ -30,17 +31,18 @@ import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 export function archetypeCaptureRest(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const dog: ReturnType<typeof AutoMovieArchetypeDog.create> = AutoMovieArchetypeDog.create({
-    ...AutoMovieArchetypeDog.REFERENCE,
-    cohort: "pet",
-    tempo: 0,
-    collar: {
-      width: 0.02,
-      thickness: 0.003,
-      leadLength: 0.6,
-      leadRadius: 0.004,
-    },
-  });
+  const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
+    AutoMovieArchetypeDog.create({
+      ...AutoMovieArchetypeDog.REFERENCE,
+      cohort: "pet",
+      tempo: 0,
+      collar: {
+        width: 0.02,
+        thickness: 0.003,
+        leadLength: 0.6,
+        leadRadius: 0.004,
+      },
+    });
   const params: Omit<
     AutoMovieArchetypeQuadrupedRestPlan.IParams,
     "parts" | "contacts" | "folded"
@@ -71,12 +73,13 @@ export function archetypeCaptureRest(): Readonly<
     },
     parts: { ...dogCarriers.parts, leftEar: "head", rightEar: "head" },
   });
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create({
-    tack: "saddle",
-    withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
-    stirrupDrop: AutoMovieArchetypeHorse.BANDS.stirrupDrop.minimum,
-    tempo: 0,
-  });
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create({
+      tack: "saddle",
+      withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
+      stirrupDrop: AutoMovieArchetypeHorse.BANDS.stirrupDrop.minimum,
+      tempo: 0,
+    });
   const front: IAutoMovieVector3 = axisEnd(horse, "trunk");
   const rear: IAutoMovieVector3 = axisEnd(horse, "hindquarters");
   const carriers: ReturnType<typeof QuadrupedCarriage.of> =

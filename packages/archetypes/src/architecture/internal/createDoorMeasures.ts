@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/index";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /*
  * The door's supported kinds, hardware and measurements.
@@ -50,7 +50,7 @@ export namespace createDoorMeasures {
    * A push plate's width and height, metres: a 4 by 16 in plate, a common
    * catalogue size, not read at a source.
    */
-  export const PLATE: Readonly<{ width: number; height: number }> = {
+  export const PLATE: Readonly<IPlate> = {
     width: 4 * AutoMovieArchetypeUnits.INCH,
     height: 16 * AutoMovieArchetypeUnits.INCH,
   };
@@ -59,8 +59,20 @@ export namespace createDoorMeasures {
    * A pull bar's grip length and its clearance from the leaf's face, metres:
    * estimates, not read at a source.
    */
-  export const PULL: Readonly<{ length: number; clearance: number }> = {
+  export const PULL: Readonly<IPull> = {
     length: 0.2,
     clearance: 0.038,
   };
+
+  /** The `PLATE`. */
+  export interface IPlate {
+    width: number;
+    height: number;
+  }
+
+  /** The `PULL`. */
+  export interface IPull {
+    length: number;
+    clearance: number;
+  }
 }

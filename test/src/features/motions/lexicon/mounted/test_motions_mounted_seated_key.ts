@@ -1,5 +1,9 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -8,36 +12,26 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanColliders
-} from "../../../../../../packages/motions/src/posture/internal/HumanColliders";
-import {
-  HumanFoot
-} from "../../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  HumanPropFrame
-} from "../../../../../../packages/motions/src/perform/internal/HumanPropFrame";
-import {
-  poseBones
-} from "../../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  prepareCoupledMount
-} from "../../../../../../packages/motions/src/lexicon/internal/prepareCoupledMount";
-import {
-  prepareMountMaterialSeat
-} from "../../../../../../packages/motions/src/lexicon/internal/prepareMountMaterialSeat";
-import {
-  resolveHumanPosture
-} from "../../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  seated
-} from "../../../../../../packages/motions/src/everyday/internal/seated";
 import { TestValidator } from "@nestia/e2e";
 
+import { seated } from "../../../../../../packages/motions/src/everyday/internal/seated";
+import { prepareCoupledMount } from "../../../../../../packages/motions/src/lexicon/internal/prepareCoupledMount";
+import { prepareMountMaterialSeat } from "../../../../../../packages/motions/src/lexicon/internal/prepareMountMaterialSeat";
+import { HumanPropFrame } from "../../../../../../packages/motions/src/perform/internal/HumanPropFrame";
+import { HumanColliders } from "../../../../../../packages/motions/src/posture/internal/HumanColliders";
+import { HumanFoot } from "../../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { poseBones } from "../../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../../internal/fixtures/humanFixtureBody";
 
 /**
  * Fit the stored rider on the actual connected saddle and both stock irons.
+ *
+ * Scenarios:
+ *
+ * 1. Missing material treads return the left tread's bearing refusal.
+ * 2. The stock saddle and irons admit a seated key whose displayed pelvis and feet
+ *    bear on their material and whose posed body clears the mount.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes actual seated pelvis support, bilateral plate support and room for each articulated collider against the mount.
  * @evidence contracts/development/testing.md#behavioral-verification Solves the stored rider on the real tack, poses its body and queries pelvis manifold, toe basis and every body-obstacle shape pair.
@@ -77,12 +71,28 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
     () => neutral,
   );
   if (material === undefined) throw new Error("Missing material saddle");
-  const result = prepareCoupledMount(body, material, {
+  const preferred: IAutoMovieMotionHumanPosture = {
     ...neutral,
     root: seated.root(body, material.goal, neutral),
-  });
-  if (result.key === undefined) throw new Error(result.reason);
-  const key = result.key;
+  };
+  const withoutBearing: prepareCoupledMount.IResult = prepareCoupledMount(
+    body,
+    { ...material, shapes: [] },
+    preferred,
+  );
+  TestValidator.predicate(
+    "the first missing tread refuses without a seated key",
+    !withoutBearing.success &&
+      withoutBearing.reason === "the left tread has no bearing foothold",
+  );
+
+  const result: prepareCoupledMount.IResult = prepareCoupledMount(
+    body,
+    material,
+    preferred,
+  );
+  if (!result.success) throw new Error(result.reason);
+  const key: prepareCoupledMount.IKey = result.value;
   const bones = poseBones(
     body,
     resolveHumanPosture(body, key.posture),
@@ -114,11 +124,14 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
       ),
     ),
   );
-  const down = AutoMovieEngineQuaternion.rotateVector(material.seat.frame.rotation, {
-    x: 0,
-    y: -1,
-    z: 0,
-  });
+  const down = AutoMovieEngineQuaternion.rotateVector(
+    material.seat.frame.rotation,
+    {
+      x: 0,
+      y: -1,
+      z: 0,
+    },
+  );
   const witness = hips.some((part) =>
     part.shapes.some((skin) =>
       AutoMovieEnginePhysics.physicalShapeContactManifold(
@@ -134,7 +147,10 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
           Math.abs(
             AutoMovieEngineVector3.dot(
               down,
-              AutoMovieEngineVector3.subtract(pointB, material.seat.frame.position),
+              AutoMovieEngineVector3.subtract(
+                pointB,
+                material.seat.frame.position,
+              ),
             ),
           ) <= precision,
       ),
@@ -160,7 +176,14 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
         .filter(({ bone }) => bone === `${side}Foot` || bone === `${side}Toes`)
         .flatMap(({ pose, shapes }) =>
           shapes.map((skin) =>
-            Math.abs(AutoMovieEnginePhysics.physicalShapeNearest(pose, skin, ball, ball).distance),
+            Math.abs(
+              AutoMovieEnginePhysics.physicalShapeNearest(
+                pose,
+                skin,
+                ball,
+                ball,
+              ).distance,
+            ),
           ),
         ),
     );

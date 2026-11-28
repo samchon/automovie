@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeCue } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeCue,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -10,12 +13,20 @@ import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 const MM: number = 1e-3;
 
 /**
- * A pool cue is the makers' 58 in, half butt and half shaft, its butt one of Viking's, its tip one of McDermott's shaft diameters and its mass at the makers' 18 to 21 oz.
+ * A pool cue is the makers' 58 in, half butt and half shaft, its butt one of
+ * Viking's, its tip one of McDermott's shaft diameters and its mass at the
+ * makers' 18 to 21 oz.
  *
  * Scenarios:
+ *
  * 1. The cue is 58 in long along `X`, its butt and shaft 29 in each.
- * 2. Over 200 seeds its butt is exactly one of Viking's 1.205, 1.25 and 1.295 in and its tip one of McDermott's 11.5, 12, 12.5 and 13 mm, every pairing drawn, the tip read off the front half of the shaft, whose diameter is the mean of the butt's and three tips'; its mass is 18 to 21 oz; the `butt` handle's aperture is the butt's diameter.
- * 3. `tip` lies at the cue's `+X` end, `butt` and `shaft` at their halves' middles, each as long as its half.
+ * 2. Over 200 seeds its butt is exactly one of Viking's 1.205, 1.25 and 1.295 in
+ *    and its tip one of McDermott's 11.5, 12, 12.5 and 13 mm, every pairing
+ *    drawn, the tip read off the front half of the shaft, whose diameter is the
+ *    mean of the butt's and three tips'; its mass is 18 to 21 oz; the `butt`
+ *    handle's aperture is the butt's diameter.
+ * 3. `tip` lies at the cue's `+X` end, `butt` and `shaft` at their halves'
+ *    middles, each as long as its half.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the cue's length and two halves, independent butt and tip selections, total mass and named frame locations.
  * @evidence contracts/development/testing.md#behavioral-verification Measures actual cue colliders and grip and tip contacts over 200 seeds. The observations check every butt-tip pair, both grip midpoints and the working tip position on the +X end.
@@ -23,10 +34,10 @@ const MM: number = 1e-3;
  */
 export function test_archetype_cue(): void {
   const findings: string[] = [];
-  const near = (what: string, got: number, wanted: number): void => {
+  function near(what: string, got: number, wanted: number): void {
     if (!(Math.abs(got - wanted) <= MM))
       findings.push(`${what}: ${got}, ${wanted} expected`);
-  };
+  }
   const cue: ReturnType<typeof AutoMovieArchetypeCue.create> =
     AutoMovieArchetypeCue.create({}, 4);
   near(
@@ -69,7 +80,8 @@ export function test_archetype_cue(): void {
     ...archetypeBandSweep([
       {
         name: "cue mass",
-        measure: (seed: number): number => AutoMovieArchetypeCue.create({}, seed).body.mass,
+        measure: (seed: number): number =>
+          AutoMovieArchetypeCue.create({}, seed).body.mass,
         minimum: 18 * AutoMovieArchetypeUnits.OUNCE,
         maximum: 21 * AutoMovieArchetypeUnits.OUNCE,
         source: "Viking and McDermott",

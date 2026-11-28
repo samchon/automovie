@@ -1,10 +1,11 @@
 import {
   AutoMovieRenderCapture,
-  AutoMovieRenderDraw,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
+
+import { describeDrawScene } from "../../../../../packages/render/src/draw/internal/describeDrawScene";
 
 /**
  * Capture can request declared kinds that appear after an empty opening,
@@ -57,9 +58,10 @@ export function test_render_draw_describe_draw_scene(): void {
     },
     dispose: () => {},
   };
-  const late: ReturnType<
-    typeof AutoMovieRenderDraw.describeAutoMovieDrawScene
-  > = AutoMovieRenderDraw.describeAutoMovieDrawScene("late", scene);
+  const late: ReturnType<typeof describeDrawScene> = describeDrawScene(
+    "late",
+    scene,
+  );
   assert.equal(late.marks.filter((kind) => kind === "joint").length, 1);
   assert.ok(late.marks.includes("contact") && late.marks.includes("edge"));
   assert.equal(seeks, 0);
@@ -81,22 +83,20 @@ export function test_render_draw_describe_draw_scene(): void {
     ],
   };
   delete initial.markKinds;
-  const legacy = AutoMovieRenderDraw.describeAutoMovieDrawScene(
-    "legacy",
-    initial,
-  );
+  const legacy = describeDrawScene("legacy", initial);
   assert.ok(legacy.marks.includes("curve"));
-  const mixed: ReturnType<
-    typeof AutoMovieRenderDraw.describeAutoMovieDrawScene
-  > = AutoMovieRenderDraw.describeAutoMovieDrawScene("mixed", {
-    ...initial,
-    markKinds: ["curve", "joint"],
-  });
+  const mixed: ReturnType<typeof describeDrawScene> = describeDrawScene(
+    "mixed",
+    {
+      ...initial,
+      markKinds: ["curve", "joint"],
+    },
+  );
   assert.equal(mixed.marks.filter((kind) => kind === "curve").length, 1);
   assert.ok(mixed.marks.includes("joint"));
 
   let sourceReads: number = 0;
-  const authored = AutoMovieRenderDraw.describeAutoMovieDrawScene("authored", {
+  const authored = describeDrawScene("authored", {
     ...initial,
     inspectMotionTrail: {
       read: () => {

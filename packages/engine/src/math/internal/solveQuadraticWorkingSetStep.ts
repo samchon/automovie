@@ -34,12 +34,7 @@ export function solveQuadraticWorkingSetStep(
   preceding: readonly number[],
 ): IAutoMovieQuadraticWorkingSetStep {
   const basis: IAutoMovieQuadraticConstraintBasis =
-    createQuadraticConstraintBasis(
-      rows,
-      bounds,
-      free,
-      diagonal.length,
-    );
+    createQuadraticConstraintBasis(rows, bounds, free, diagonal.length);
   const result: IAutoMovieQuadraticWorkingSetStep = {
     primal: null,
     origin: null,
@@ -49,25 +44,18 @@ export function solveQuadraticWorkingSetStep(
     basis,
     refusal: basis.refusal,
   };
-  const fail: (reason: string) => IAutoMovieQuadraticWorkingSetStep = (
-    reason: string,
-  ): IAutoMovieQuadraticWorkingSetStep => {
+  function fail(reason: string): IAutoMovieQuadraticWorkingSetStep {
     result.refusal = reason;
     return result;
-  };
+  }
   if (basis.refusal !== null) return result;
   try {
-    const dot: (a: readonly number[], b: readonly number[]) => number = (
-      a: readonly number[],
-      b: readonly number[],
-    ): number => {
+    function dot(a: readonly number[], b: readonly number[]): number {
       let value: number = 0;
       for (let at: number = 0; at < a.length; at++) value += a[at]! * b[at]!;
       return value;
-    };
-    const projectDual: (values: readonly number[]) => number[] | null = (
-      values: readonly number[],
-    ): number[] | null => {
+    }
+    function projectDual(values: readonly number[]): number[] | null {
       try {
         const originalGradient: number[] = linear.map(
           (value: number, at: number): number =>
@@ -92,7 +80,7 @@ export function solveQuadraticWorkingSetStep(
         if (error instanceof RangeError) return null;
         throw error;
       }
-    };
+    }
     const origin: number[] = basis.particular.slice();
     const difference: number[] = preceding.map(
       (value: number, at: number): number => value - origin[at]!,

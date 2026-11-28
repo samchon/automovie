@@ -1,17 +1,16 @@
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
   IAutoMoviePropBox,
 } from "@automovie/interface";
-import {
-  AutoMovieArchetypeBookcase,
-  AutoMovieArchetypeDrawerUnit,
-  AutoMovieArchetypeSeat,
-  AutoMovieArchetypeTable,
-} from "../../furniture";
+
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
+import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 
@@ -42,10 +41,9 @@ export function createOfficeKit(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
     const seed: number | undefined = context.seed;
-    const draw: (role: string) => number | undefined = (
-      role: string,
-    ): number | undefined =>
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    function draw(role: string): number | undefined {
+      return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    }
     const desk: IAutoMovieModel = AutoMovieArchetypeTable.create(
       { kind: "desk" },
       draw("desk"),

@@ -8,17 +8,17 @@ import { lineWalk as lineWalkLaw } from "../../exercise/internal/lineWalk";
 import { stiltWalk } from "../../exercise/internal/stiltWalk";
 import { trampolineBounce } from "../../exercise/internal/trampolineBounce";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_ACROBATICS_ROUND_OFF_LEFT } from "../../next/presets/HUMAN_ACROBATICS_ROUND_OFF_LEFT";
-import { HUMAN_ACROBATICS_ROUND_OFF_RIGHT } from "../../next/presets/HUMAN_ACROBATICS_ROUND_OFF_RIGHT";
+import { AutoMovieMotionHumanHighJump as highJump } from "../../sport/internal/AutoMovieMotionHumanHighJump";
 import { fieldThrow as fieldThrowLaw } from "../../sport/internal/fieldThrow";
 import { handspring } from "../../sport/internal/handspring";
-import { AutoMovieMotionHumanHighJump as highJump } from "../../sport/internal/AutoMovieMotionHumanHighJump";
 import { horizontalJump } from "../../sport/internal/horizontalJump";
 import { hurdleClear as hurdleClearLaw } from "../../sport/internal/hurdleClear";
-import { AutoMovieMotionHumanPoleVault as poleVault } from "../../sport/poleVault/AutoMovieMotionHumanPoleVault";
 import { roundOff } from "../../sport/internal/roundOff";
 import { squatVault } from "../../sport/internal/squatVault";
 import { vault } from "../../sport/internal/vault";
+import { AutoMovieMotionHumanPoleVault as poleVault } from "../../sport/poleVault/AutoMovieMotionHumanPoleVault";
+import { HUMAN_ACROBATICS_ROUND_OFF_LEFT } from "../presets/HUMAN_ACROBATICS_ROUND_OFF_LEFT";
+import { HUMAN_ACROBATICS_ROUND_OFF_RIGHT } from "../presets/HUMAN_ACROBATICS_ROUND_OFF_RIGHT";
 
 /*
  * The airborne acrobatics and jumps of gymnastics and athletics under their

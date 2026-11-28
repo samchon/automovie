@@ -12,7 +12,7 @@ import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
 import { validateSoftVector as vector } from "./validateSoftVector";
 
 /*
- * Admit a typed cluster's finite region, positive scale intervals, safe seed
+ * Admit a typed cluster's region, positive scale intervals, safe seed
  * and bounded member/attempt counts. It does not prove all requested placements
  * fit; arrangement returns explicit rejected slots when sampling cannot satisfy
  * spacing.
@@ -21,7 +21,8 @@ export function validatePlantingCluster(
   props: IAutoMovieValidatePlantingCluster.IProps,
 ): IAutoMovieValidation {
   const { cluster }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   integer(
@@ -52,7 +53,7 @@ export function validatePlantingCluster(
     Infinity,
   );
   const seed: number = Math.trunc(cluster.seed);
-  if (!(seed === cluster.seed && Math.abs(seed) <= Number.MAX_SAFE_INTEGER))
+  if (seed !== cluster.seed || Math.abs(seed) > Number.MAX_SAFE_INTEGER)
     out.push(
       "type",
       `${root}.seed`,

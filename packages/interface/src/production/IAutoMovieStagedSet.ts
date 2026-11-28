@@ -35,13 +35,7 @@ export namespace IAutoMovieStagedSet {
     mounts: IAutoMovieStagedSet.IMount[];
 
     /** Actor-owned ground windows admitted against the scene space. */
-    supports?: readonly {
-      /** Staged actor id. */
-      node: string;
-
-      /** Windows on this shot's local clock, in authored order. */
-      windows: readonly IAutoMovieStageSupportWindow[];
-    }[];
+    supports?: readonly ISuccessSupport[];
   }
 
   /** Staging contradicted the script or itself; nothing was composed. */
@@ -65,5 +59,14 @@ export namespace IAutoMovieStagedSet {
 
     /** The coupling it rides, the staging input's own `attach` record. */
     binding: IAutoMovieMountBinding;
+  }
+
+  /** One element of `supports` of `ISuccess`. */
+  export interface ISuccessSupport {
+    /** Staged actor id. */
+    node: string;
+
+    /** Windows on this shot's local clock, in authored order. */
+    windows: readonly IAutoMovieStageSupportWindow[];
   }
 }

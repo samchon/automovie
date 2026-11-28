@@ -93,11 +93,15 @@ export namespace exerciseLunge {
         HumanFoot.point(body, trail, "mtp", stance[trail]),
         HumanFoot.heading(stance[trail].rotation),
       );
-    const tiptoe = (share: number): IAutoMovieMotionHumanFoot.IPlacement =>
-      pivot(-heel * share);
+    function tiptoe(share: number): IAutoMovieMotionHumanFoot.IPlacement {
+      return pivot(-heel * share);
+    }
     const toes: IAutoMovieVector3 = tiptoe(1).ankle;
     const travel: number =
-      (AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(toes, hip), forward) +
+      (AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(toes, hip),
+        forward,
+      ) +
         Math.sqrt(
           Math.max(0, m.shank ** 2 - (toes.y - (low - m.thigh)) ** 2),
         )) *
@@ -105,9 +109,15 @@ export namespace exerciseLunge {
     const stride: number =
       travel +
       m.thigh -
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(stance[lead].ankle, hip), forward);
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(stance[lead].ankle, hip),
+        forward,
+      );
     const stepped: IAutoMovieMotionHumanFoot.IPlacement = {
-      ankle: AutoMovieEngineVector3.add(stance[lead].ankle, AutoMovieEngineVector3.scale(forward, stride)),
+      ankle: AutoMovieEngineVector3.add(
+        stance[lead].ankle,
+        AutoMovieEngineVector3.scale(forward, stride),
+      ),
       rotation: stance[lead].rotation,
     };
     const step: ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc> =
@@ -130,11 +140,14 @@ export namespace exerciseLunge {
           ...posture,
           root: AutoMovieEngineVector3.add(
             posture.root,
-            AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(forward, travel * any(s)), {
-              x: 0,
-              y: -sink * any(s) ** 2,
-              z: 0,
-            }),
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(forward, travel * any(s)),
+              {
+                x: 0,
+                y: -sink * any(s) ** 2,
+                z: 0,
+              },
+            ),
           ),
         }),
       },

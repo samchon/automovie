@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrawl,
@@ -21,15 +22,16 @@ import type {
 import { stand } from "../../actions/internal/stand";
 import { supportBalance } from "../../actions/internal/supportBalance";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { CrawlData } from "./CrawlData";
 import { crawlContacts } from "./crawlContacts";
 import { crawlCorrected } from "./crawlCorrected";
 import { crawlCourse } from "./crawlCourse";
@@ -147,9 +149,9 @@ export namespace crawl {
   export const DUTY: number = 0.6;
 
   /*
-   * A swinging hand's rise, metres (provisional).
+   * A swinging hand's rise, metres (`CrawlData.LIFT`).
    */
-  export const LIFT: number = 0.04;
+  export const LIFT: number = CrawlData.LIFT;
 
   /*
    * A swinging knee's rise, metres (provisional): the pelvis hikes it, so it
@@ -223,13 +225,12 @@ export namespace crawl {
       degrees: number,
       hike?: number,
     ) => IAutoMovieMotionHumanPosture = crawlPosed({ body, yaw });
-    const rootFor: (
+    function rootFor(
       tilted: IAutoMovieMotionHumanPosture,
       hips: IAutoMovieVector3,
-    ) => IAutoMovieVector3 = (
-      tilted: IAutoMovieMotionHumanPosture,
-      hips: IAutoMovieVector3,
-    ): IAutoMovieVector3 => crawlFrame.rootFor(body, tilted, hips);
+    ): IAutoMovieVector3 {
+      return crawlFrame.rootFor(body, tilted, hips);
+    }
 
     // The trunk's pitch: the one that puts the posed shoulders an arm at
     // `ARM` of its length over the wrists, the hip joints a thigh over the
@@ -247,10 +248,9 @@ export namespace crawl {
     });
     const pitch: number = solved.pitch;
     const bones: ReturnType<typeof crawlPitch>["bones"] = solved.bones;
-    const local: (bone: AutoMovieHumanoidBone) => IAutoMovieVector3 = (
-      bone: AutoMovieHumanoidBone,
-    ): IAutoMovieVector3 =>
-      HumanFrame.local(measured, bones.get(bone)!.worldPosition);
+    function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return HumanFrame.local(measured, bones.get(bone)!.worldPosition);
+    }
 
     // Nominal limb places relative to the hips' travel, floor frame: each
     // palm where its wrist stands under the shoulder, each knee under its
@@ -279,11 +279,9 @@ export namespace crawl {
     // on its stance, the first ones side by side where the limbs land. A
     // stance runs from the swing's end, `PHASES + 1 - DUTY`, for `DUTY` of
     // the cycle, so its middle is `DUTY / 2` before the next swing's start.
-    const centred: (
-      limb: IAutoMovieMotionHumanCrawl.Limb,
-      j: number,
-    ) => number = (limb: IAutoMovieMotionHumanCrawl.Limb, j: number): number =>
-      j + PHASES[limb] - DUTY / 2;
+    function centred(limb: IAutoMovieMotionHumanCrawl.Limb, j: number): number {
+      return j + PHASES[limb] - DUTY / 2;
+    }
     const landed: number = crawlLanded({ limbs, centred });
 
     // Each foot tucked on its toes behind its knee, solved once and carried
@@ -329,7 +327,10 @@ export namespace crawl {
     // (`crawlFrame.over`); on the way down the hips sit `back` behind and
     // the trunk leans by `lean` of its pitch.
     const separation: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(local("leftUpperLeg"), local("rightUpperLeg")),
+      AutoMovieEngineVector3.subtract(
+        local("leftUpperLeg"),
+        local("rightUpperLeg"),
+      ),
     );
     const kneeling: (
       posture: IAutoMovieMotionHumanPosture,
@@ -376,10 +377,9 @@ export namespace crawl {
     const instants: IAutoMovieMotionClockInstant[] = [
       { name: "down", seconds: downAt },
     ];
-    const lift: (limb: IAutoMovieMotionHumanCrawl.Limb, k: number) => number = (
-      limb: IAutoMovieMotionHumanCrawl.Limb,
-      k: number,
-    ): number => downAt + (k - 1 + PHASES[limb]) * period;
+    function lift(limb: IAutoMovieMotionHumanCrawl.Limb, k: number): number {
+      return downAt + (k - 1 + PHASES[limb]) * period;
+    }
     for (const limb of limbs)
       for (let k: number = 1; k <= cycles; k++)
         instants.push(
@@ -387,18 +387,16 @@ export namespace crawl {
           { name: `${limb}Touchdown${k}`, seconds: lift(limb, k) + swing },
         );
     const duration: number = downAt + cycles * period + 0.3;
-    const clock: IAutoMovieMotionClock = motionClock(
-      duration,
-      instants,
-    );
-    const requested: HumanPhysics.Window = HumanPhysics.fromClock(
-      context.params,
-      {},
-      context.start,
-      clock,
-      context.instant,
-    );
-    const window: HumanPhysics.Window =
+    const clock: IAutoMovieMotionClock = motionClock(duration, instants);
+    const requested: IAutoMovieMotionHumanBalance.Window =
+      HumanPhysics.fromClock(
+        context.params,
+        {},
+        context.start,
+        clock,
+        context.instant,
+      );
+    const window: IAutoMovieMotionHumanBalance.Window =
       requested?.by === "hips"
         ? down === null
           ? null

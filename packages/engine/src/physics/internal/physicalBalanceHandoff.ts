@@ -19,12 +19,9 @@ import { resolvePhysicalRecoveryStep } from "./resolvePhysicalRecoveryStep";
  * Returns: The state after the handoff, a new one, or the input itself when
  * nothing is handed back; the input is never written.
  */
-export function physicalBalanceHandoff(input: {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  unavailable?: readonly string[];
-  seconds: number;
-  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
-}): IAutoMoviePhysicalRecoveryState {
+export function physicalBalanceHandoff(
+  input: IPhysicalBalanceHandoffInput,
+): IAutoMoviePhysicalRecoveryState {
   let state: IAutoMoviePhysicalRecoveryState = input.state;
   const owned: IAutoMovieStepPlanner.IStep[] = physicalRecoverySwing(state);
   if (
@@ -59,7 +56,9 @@ export function physicalBalanceHandoff(input: {
     input.trace?.push({
       kind: "cancelled",
       seconds: input.seconds,
-      bones: owned.map((step: IAutoMovieStepPlanner.IStep): string => step.bone),
+      bones: owned.map(
+        (step: IAutoMovieStepPlanner.IStep): string => step.bone,
+      ),
     });
   }
   for (const bone of input.unavailable ?? [])
@@ -73,12 +72,16 @@ export function physicalBalanceHandoff(input: {
       state = {
         ...state,
         offsets,
-        handoffs: [
-          ...(state.handoffs ?? []),
-          { bone, seconds: input.seconds },
-        ],
+        handoffs: [...(state.handoffs ?? []), { bone, seconds: input.seconds }],
         revision: (state.revision ?? 0) + 1,
       };
     }
   return state;
+}
+
+interface IPhysicalBalanceHandoffInput {
+  state: Readonly<IAutoMoviePhysicalRecoveryState>;
+  unavailable?: readonly string[];
+  seconds: number;
+  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
 }

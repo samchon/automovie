@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -22,19 +23,20 @@ import type {
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
+  IAutoMoviePoseResolution,
   IAutoMovieResolveMutualGoal,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { AutoMovieMotionHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
-import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { HumanHeld } from "../../handling/internal/HumanHeld";
 import { handshake } from "../../handling/internal/handshake";
@@ -182,8 +184,11 @@ export namespace highFive {
       met,
       context.start,
     );
-    const target: IAutoMovieMotionHumanTarget.IPlace =
-      motionMeeting.place(met, "meet", entry);
+    const target: IAutoMovieMotionHumanTarget.IPlace = motionMeeting.place(
+      met,
+      "meet",
+      entry,
+    );
     const paired: IAutoMovieMotionHumanTarget.IPlace =
       met.solid &&
       p.prop === undefined &&
@@ -281,16 +286,18 @@ export namespace highFive {
       p.prop === undefined
         ? highFiveContact.arm(role, side, effector, tangent, place, shoulder)
         : handshake.arm(body, side, shoulder);
-    const need = (
-      limit: number,
-    ): IAutoMovieMotionHumanSeatedReach.INeedResult =>
-      HumanSeatedReach.need(
+    function need(limit: number): IAutoMovieMotionHumanSeatedReach.INeedResult {
+      return HumanSeatedReach.need(
         role,
         shoulder,
-        AutoMovieEngineVector3.add(place.point, AutoMovieEngineVector3.subtract(shoulder, wrist.shoulder)),
+        AutoMovieEngineVector3.add(
+          place.point,
+          AutoMovieEngineVector3.subtract(shoulder, wrist.shoulder),
+        ),
         limit,
         `${side}UpperArm`,
       );
+    }
     // A seated reach can keep swivel room at the meeting by using more of
     // its available trunk flexion. The comfortable radius is the same
     // named radius the meeting already prefers in placing the contact.
@@ -335,72 +342,65 @@ export namespace highFive {
     );
     const under: IAutoMovieMotionHumanActionPlan =
       AutoMovieMotionHumanBase.under(context, clock.duration);
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base:
-          lean.share === 0
-            ? under
-            : {
-                ...under,
-                posture: (
-                  seconds: number,
-                  _channels?: Parameters<
-                    IAutoMovieMotionHumanActionPlan["posture"]
-                  >[1],
-                  source?: Parameters<
-                    IAutoMovieMotionHumanActionPlan["posture"]
-                  >[2],
-                  projection?: Parameters<
-                    IAutoMovieMotionHumanActionPlan["posture"]
-                  >[3],
-                ): IAutoMovieMotionHumanPosture =>
-                  HumanSeatedReach.posed(
-                    body,
-                    under.posture(seconds, undefined, source, projection),
-                    lean.joints,
-                    lean.share *
-                      clock.envelope(
-                        ["start", "ready"],
-                        ["relax", "end"],
-                        seconds,
-                      ),
-                  ),
-              },
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base:
+        lean.share === 0
+          ? under
+          : {
+              ...under,
+              posture: (
+                seconds: number,
+                _channels?: readonly AutoMovieMotionHumanChannel[],
+                source?: IAutoMoviePoseResolution.ISource,
+                projection?: IAutoMovieMotionHumanPosture.Projection,
+              ): IAutoMovieMotionHumanPosture =>
+                HumanSeatedReach.posed(
+                  body,
+                  under.posture(seconds, undefined, source, projection),
+                  lean.joints,
+                  lean.share *
+                    clock.envelope(
+                      ["start", "ready"],
+                      ["relax", "end"],
+                      seconds,
+                    ),
+                ),
+            },
+      clock,
+      primitives: touchPrimitive({
+        body,
         clock,
-        primitives: touchPrimitive({
+        side,
+        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        effector,
+        region: (): IAutoMovieMotionHumanTarget.IPlace => place,
+        ...(clear.length === 0
+          ? {}
+          : {
+              others: (): IObstacles => ({ clear, rests: [] }),
+            }),
+        kind: "press",
+        count: 1,
+        tangent,
+        bend,
+        reference: AutoMovieMotionHumanTouchLaid.laid(
           body,
-          clock,
+          reached,
           side,
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
           effector,
-          region: (): IAutoMovieMotionHumanTarget.IPlace => place,
-          ...(clear.length === 0
-            ? {}
-            : {
-                others: (): IObstacles => ({ clear, rests: [] }),
-              }),
-          kind: "press",
-          count: 1,
+          place,
           tangent,
           bend,
-          reference: AutoMovieMotionHumanTouchLaid.laid(
-            body,
-            reached,
-            side,
-            effector,
-            place,
-            tangent,
-            bend,
-            lay,
-            facing,
-          ),
           lay,
-          ...(facing === undefined ? {} : { facing }),
-          ...(p.prop === undefined ? {} : { fingers: "keep" as const }),
-          entry: reached,
-        }),
-        contact: "meet",
-      });
+          facing,
+        ),
+        lay,
+        ...(facing === undefined ? {} : { facing }),
+        ...(p.prop === undefined ? {} : { fingers: "keep" as const }),
+        entry: reached,
+      }),
+      contact: "meet",
+    });
     const waited: IAutoMovieMotionHumanActionPlan =
       lead > 0 ? delayed(plan, lead) : plan;
     return p.prop === undefined
@@ -421,7 +421,9 @@ export namespace highFive {
     lead: number,
   ): IAutoMovieMotionHumanActionPlan {
     const duration: number = plan.duration + lead;
-    const share = (s: number): number => (lead + s * plan.duration) / duration;
+    function share(s: number): number {
+      return (lead + s * plan.duration) / duration;
+    }
     return {
       ...plan,
       duration,
@@ -434,9 +436,9 @@ export namespace highFive {
       ...(plan.contact === undefined ? {} : { contact: plan.contact + lead }),
       posture: (
         seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        _channels?: readonly AutoMovieMotionHumanChannel[],
+        source?: IAutoMoviePoseResolution.ISource,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
         plan.posture(
           Math.max(0, seconds - lead),

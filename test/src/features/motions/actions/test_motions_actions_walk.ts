@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
@@ -8,21 +11,16 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  WalkTurn
-} from "../../../../../packages/motions/src/actions/internal/WalkTurn";
-import {
-  walkHeading
-} from "../../../../../packages/motions/src/actions/internal/walkHeading";
-import type {
-  walkStation
-} from "../../../../../packages/motions/src/gait/internal/walkStation";
-import {
-  walkTempo
-} from "../../../../../packages/motions/src/actions/internal/walkTempo";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { WalkTurn } from "../../../../../packages/motions/src/actions/internal/WalkTurn";
+import { walkHeading } from "../../../../../packages/motions/src/actions/internal/walkHeading";
+import { walkTempo } from "../../../../../packages/motions/src/actions/internal/walkTempo";
+import type { walkStation } from "../../../../../packages/motions/src/gait/internal/walkStation";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -115,10 +113,9 @@ namespace part_walk_tempo {
    *    and a plan with one strike is returned as it is.
    */
   export function verify(): void {
-    const event: (name: string, share: number) => IAutoMovieMotionEvent = (
-      name: string,
-      share: number,
-    ): IAutoMovieMotionEvent => ({ name, share });
+    function event(name: string, share: number): IAutoMovieMotionEvent {
+      return { name, share };
+    }
     const plan: walkStation.IPlan = {
       duration: 4,
       events: [
@@ -142,12 +139,12 @@ namespace part_walk_tempo {
       { seconds: 2, side: "right" },
       { seconds: 3, side: "left" },
     ]);
-    const strike: (p: walkStation.IPlan, name: string) => number = (
-      p: walkStation.IPlan,
-      name: string,
-    ): number =>
-      p.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
-        .share * p.duration;
+    function strike(p: walkStation.IPlan, name: string): number {
+      return (
+        p.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
+          .share * p.duration
+      );
+    }
     const uneven: walkStation.IPlan = walkTempo(
       plan,
       (index: number): number => (index === 0 ? 0.1 : -0.1),
@@ -361,26 +358,27 @@ namespace part_walk_heading_footfalls {
 async function arrivalTurn(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const to: IAutoMovieVector3 = { x: 1.5, y: 0, z: 4 };
-  const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "walk",
-    performers: [
-      {
-        subject: "w0",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { level: "trained" },
-      },
-    ],
-    composition: AutoMovieMotionHumanChain.subject("w0").walk({
-      to,
-      via: [{ x: 1.5, y: 0, z: 1.5 }],
-      face: 90,
-      stride: 0.9,
-      armSwing: 1.5,
-      elbows: 10,
-    }).node,
-  });
+  const performance: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "walk",
+      performers: [
+        {
+          subject: "w0",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("w0").walk({
+        to,
+        via: [{ x: 1.5, y: 0, z: 1.5 }],
+        face: 90,
+        stride: 0.9,
+        armSwing: 1.5,
+        elbows: 10,
+      }).node,
+    });
   const segment: IAutoMovieMotionHumanSegment = performance.segments("w0")[0]!;
   for (const e of segment.plan.events) {
     if (!/HeelStrike|ToeOff/.test(e.name)) continue;

@@ -20,15 +20,16 @@ export function putDownTravel(
   mouth?: IAutoMovieVector3,
   route?: putDownTravel.IRoute,
 ): putDownTravel.ITravel {
-  const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b));
-  const transport = (
+  function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b));
+  }
+  function transport(
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
     seconds: number,
     finalStretch: number,
-  ): IAutoMovieMotionHumanPrehension.ITransport =>
-    HumanPrehension.transport(
+  ): IAutoMovieMotionHumanPrehension.ITransport {
+    return HumanPrehension.transport(
       from.position,
       to.position,
       { x: 0, y: -1, z: 0 },
@@ -36,15 +37,16 @@ export function putDownTravel(
       { from: from.rotation, to: to.rotation },
       seconds,
     );
+  }
   const opening: IAutoMovieRigidTransform =
     mouth === undefined ? rest : { position: mouth, rotation: rest.rotation };
   if (route !== undefined) {
-    const frame: (offset: IAutoMovieVector3) => IAutoMovieRigidTransform = (
-      offset: IAutoMovieVector3,
-    ): IAutoMovieRigidTransform => ({
-      position: AutoMovieEngineVector3.add(rest.position, offset),
-      rotation: rest.rotation,
-    });
+    function frame(offset: IAutoMovieVector3): IAutoMovieRigidTransform {
+      return {
+        position: AutoMovieEngineVector3.add(rest.position, offset),
+        rotation: rest.rotation,
+      };
+    }
     const openings: readonly IAutoMovieRigidTransform[] = [
       ...route.approach.map(frame),
       opening,
@@ -116,19 +118,21 @@ export function putDownTravel(
     HumanPrehension.carry(distance(mouth, rest.position)),
     0,
   );
-  const join = (
+  function join(
     first: IAutoMovieMotionHumanPrehension.ITransport,
-  ): IAutoMovieMotionHumanPrehension.ITransport => ({
-    duration: first.duration + insertion.duration,
-    wrist: (seconds: number): IAutoMovieVector3 =>
-      seconds <= first.duration
-        ? first.wrist(seconds)
-        : insertion.wrist(seconds - first.duration),
-    turn: (seconds: number): IAutoMovieRigidTransform["rotation"] =>
-      seconds <= first.duration
-        ? first.turn(seconds)
-        : insertion.turn(seconds - first.duration),
-  });
+  ): IAutoMovieMotionHumanPrehension.ITransport {
+    return {
+      duration: first.duration + insertion.duration,
+      wrist: (seconds: number): IAutoMovieVector3 =>
+        seconds <= first.duration
+          ? first.wrist(seconds)
+          : insertion.wrist(seconds - first.duration),
+      turn: (seconds: number): IAutoMovieRigidTransform["rotation"] =>
+        seconds <= first.duration
+          ? first.turn(seconds)
+          : insertion.turn(seconds - first.duration),
+    };
+  }
   return {
     carry: join(transport(entry, opening, approach, 0)),
     retreat: join(transport(home, opening, back, 0)),
@@ -184,7 +188,7 @@ function joinRoute(
       sum + span.duration,
     0,
   );
-  const active = (seconds: number): IActiveSpan => {
+  function active(seconds: number): IActiveSpan {
     let local: number = seconds;
     for (const span of spans) {
       if (local <= span.duration) return { span, local };
@@ -193,7 +197,7 @@ function joinRoute(
     const last: IAutoMovieMotionHumanPrehension.ITransport =
       spans[spans.length - 1]!;
     return { span: last, local: last.duration };
-  };
+  }
   return {
     duration,
     wrist: (seconds: number): IAutoMovieVector3 => {

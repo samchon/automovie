@@ -30,51 +30,45 @@ import { throwsError } from "../internal/predicates";
  */
 export function test_engine_sound_room_tone(): void {
   const rate: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-  const plan: (
+  function plan(
     roomTone: IAutoMovieProductionRoomTone[],
-  ) => IAutoMovieProductionSoundPlan = (
-    roomTone: IAutoMovieProductionRoomTone[],
-  ): IAutoMovieProductionSoundPlan => ({
-    version: 1,
-    inputFingerprint: "test_engine_sound_room_tone",
-    fps: 24,
-    totalFrames: 24 * 12,
-    sampleRate: rate,
-    channels: 2,
-    events: [],
-    cues: [],
-    dialogue: [],
-    roomTone,
-  });
-  const bed: (
+  ): IAutoMovieProductionSoundPlan {
+    return {
+      version: 1,
+      inputFingerprint: "test_engine_sound_room_tone",
+      fps: 24,
+      totalFrames: 24 * 12,
+      sampleRate: rate,
+      channels: 2,
+      events: [],
+      cues: [],
+      dialogue: [],
+      roomTone,
+    };
+  }
+  function bed(
     id: string,
     startFrame: number,
     endFrame: number,
     levelDbfs: number,
     tiltDbPerOctave: number,
     seed: number,
-  ) => IAutoMovieProductionRoomTone = (
-    id: string,
-    startFrame: number,
-    endFrame: number,
-    levelDbfs: number,
-    tiltDbPerOctave: number,
-    seed: number,
-  ): IAutoMovieProductionRoomTone => ({
-    id,
-    startFrame,
-    endFrame,
-    levelDbfs,
-    tiltDbPerOctave,
-    seed,
-  });
-  const left: (pcm: Float32Array) => Float64Array = (
-    pcm: Float32Array,
-  ): Float64Array =>
-    Float64Array.from(
+  ): IAutoMovieProductionRoomTone {
+    return {
+      id,
+      startFrame,
+      endFrame,
+      levelDbfs,
+      tiltDbPerOctave,
+      seed,
+    };
+  }
+  function left(pcm: Float32Array): Float64Array {
+    return Float64Array.from(
       { length: pcm.length / 2 },
       (_: unknown, index: number) => pcm[index * 2]!,
     );
+  }
 
   // 1. Determinism.
   const joined: IAutoMovieProductionSoundPlan = plan([
@@ -107,7 +101,7 @@ export function test_engine_sound_room_tone(): void {
   );
 
   // 3. Tilt.
-  const slope: (tilt: number) => number = (tilt: number): number => {
+  function slope(tilt: number): number {
     const samples: Float64Array = left(
       AutoMovieEngineSound.renderProductionSound({
         plan: plan([bed("tilt", 0, 288, -40, tilt, 3)]),
@@ -130,7 +124,7 @@ export function test_engine_sound_room_tone(): void {
       den += (x - mx) * (x - mx);
     });
     return num / den;
-  };
+  }
   const dark: number = slope(-4.5);
   const bright: number = slope(1.5);
   TestValidator.predicate(
@@ -140,10 +134,7 @@ export function test_engine_sound_room_tone(): void {
 
   // 4. The crossfade at frame 144 (6 s).
   const signal: Float64Array = left(first);
-  const largestStep: (from: number, to: number) => number = (
-    from: number,
-    to: number,
-  ): number => {
+  function largestStep(from: number, to: number): number {
     let largest: number = 0;
     for (let index: number = from + 1; index < to; ++index)
       largest = Math.max(
@@ -151,7 +142,7 @@ export function test_engine_sound_room_tone(): void {
         Math.abs(signal[index]! - signal[index - 1]!),
       );
     return largest;
-  };
+  }
   const boundary: number = 6 * rate;
   const fade: number = 0.05 * rate;
   let quietest: number = Infinity;
@@ -197,15 +188,11 @@ export function test_engine_sound_room_tone(): void {
  * Average Hann-windowed 8192-point periodograms and sum their power in each
  * base-two octave band from f/√2 to f√2.
  */
-const octaveEnergies: (
+function octaveEnergies(
   samples: Float64Array,
   rate: number,
   centres: readonly number[],
-) => number[] = (
-  samples: Float64Array,
-  rate: number,
-  centres: readonly number[],
-): number[] => {
+): number[] {
   const size: number = 8192;
   const power: Float64Array = new Float64Array(size / 2);
   for (let start: number = 0; start + size <= samples.length; start += size) {
@@ -227,13 +214,10 @@ const octaveEnergies: (
     }
     return sum;
   });
-};
+}
 
 /** In-place iterative radix-2 Cooley–Tukey FFT. */
-const fft: (re: Float64Array, im: Float64Array) => void = (
-  re: Float64Array,
-  im: Float64Array,
-): void => {
+function fft(re: Float64Array, im: Float64Array): void {
   const n: number = re.length;
   for (let i: number = 1, j: number = 0; i < n; ++i) {
     let bit: number = n >> 1;
@@ -260,4 +244,4 @@ const fft: (re: Float64Array, im: Float64Array) => void = (
         im[i + k] += xi;
       }
   }
-};
+}

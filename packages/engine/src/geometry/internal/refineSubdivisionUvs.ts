@@ -28,24 +28,26 @@ import { subdivisionEdgeSmoothness } from "./subdivisionEdgeSmoothness";
  * Parameter masks: Vertex masks the positions used, one per vertex.
  * Returns: Packed next-level UV values and the UV value of every child corner.
  */
-export const refineSubdivisionUvs = (
+export function refineSubdivisionUvs(
   topology: IAutoMovieSubdivisionTopology,
   uvs: readonly number[],
   cornerUvs: readonly number[],
   masks: readonly IAutoMovieSubdivisionVertexMask[],
-): IAutoMovieRefineSubdivisionUvs.IResult => {
+): IAutoMovieRefineSubdivisionUvs.IResult {
   const faceOffsets: number[] = topology.faceOffsets;
   const faceCount: number = faceOffsets.length - 1;
   const edgeCount: number = topology.edgeSharpness.length;
   const uvCount: number = uvs.length / 2;
-  const next: (c: number) => number = (c: number): number =>
-    c + 1 < faceOffsets[topology.cornerFaces[c]! + 1]!
+  function next(c: number): number {
+    return c + 1 < faceOffsets[topology.cornerFaces[c]! + 1]!
       ? c + 1
       : faceOffsets[topology.cornerFaces[c]!]!;
-  const previous: (c: number) => number = (c: number): number =>
-    c > faceOffsets[topology.cornerFaces[c]!]!
+  }
+  function previous(c: number): number {
+    return c > faceOffsets[topology.cornerFaces[c]!]!
       ? c - 1
       : faceOffsets[topology.cornerFaces[c]! + 1]! - 1;
+  }
 
   const continuous: boolean[] = new Array<boolean>(edgeCount);
   for (let e: number = 0; e < edgeCount; ++e) {
@@ -144,4 +146,4 @@ export const refineSubdivisionUvs = (
     children[c * 4 + 3] = edgeUvs[previous(c)]!;
   }
   return { uvs: out, cornerUvs: children };
-};
+}

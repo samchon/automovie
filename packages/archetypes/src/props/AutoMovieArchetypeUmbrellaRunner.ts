@@ -1,7 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeBuilder, AutoMovieArchetypeFrame } from "../core";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /**
  * A stick umbrella's opening mechanism: the runner sliding up the shaft and the
@@ -58,14 +62,15 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
     length: number,
     canopy: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const rib: number = canopy / 2 / Math.sin((OPEN * Math.PI) / 180);
-    const below: (phi: number) => number = (phi: number): number => {
+    function below(phi: number): number {
       const a: number = STRETCHER_AT * rib;
       const k: number = STRETCHER * rib;
       const s: number = a * Math.sin((phi * Math.PI) / 180);
       return a * Math.cos((phi * Math.PI) / 180) + Math.sqrt(k * k - s * s);
-    };
+    }
     const furled: number = below(0);
     const angles: number[] = [];
     for (let phi: number = 0; phi < OPEN; phi += STEP) angles.push(phi);
@@ -120,7 +125,7 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
           v(-Math.cos(theta), 0, Math.sin(theta)),
           out,
         ),
-        follows: { id: "runner", table },
+        follows: { type: "table", id: "runner", table },
       });
     }
   }

@@ -10,36 +10,37 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalTracking as Tracking } from "./AutoMovieEnginePhysicalTracking";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalShapeBoundsImplementation as Bounds } from "./internal/physicalShapeBoundsImplementation";
 import { physicalSupportPoint } from "./internal/physicalSupportPoint";
 
 /**
- * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one body and one substep.
- * Each optional member widens the default: without a recovery bone every limb
- * may get force, without an actuation map forces act on the carriers, without
- * constrained limbs no stance yields and without a dynamic set every bone may
- * get an endpoint force.
+ * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
+ * body and one substep. Each optional member widens the default: without a
+ * recovery bone every limb may get force, without an actuation map forces act
+ * on the carriers, without constrained limbs no stance yields and without a
+ * dynamic set every bone may get an endpoint force.
  */
 export namespace AutoMovieEnginePhysicalSupportTracking {
   /**
-   * Pull each enabled support endpoint toward its interpolated world goal with a
-   * bounded force, leaving the rest of the body's motion to the solver.
+   * Pull each enabled support endpoint toward its interpolated world goal with
+   * a bounded force, leaving the rest of the body's motion to the solver.
    *
    * A limb's strength is the target's strength times its declared support
-   * strength; a limb with none, the limb an active recovery swing owns, or a limb
-   * on an authored segment gets no force. The force is the stable finite-step PD
-   * law of `AutoMovieEnginePhysicalTracking.force` on the endpoint's world error and
-   * its velocity error against the goal point's velocity (`v + w x r`), with the
-   * carrier's mass and the policy's stiffness, damping and maximum force scaled
-   * by the strength, in newtons. Under internal actuation the force becomes joint
-   * torques through `accumulatePhysicalMotorTorques`, and a stationary goal on a
-   * patch that a real floor constraint already holds yields to that constraint
-   * while its goal geometry stays floor-compatible (within the contact tolerance
-   * above the floor and no deeper than the material compresses); otherwise it
-   * acts on the carrier at the endpoint. An endpoint whose world position is not
-   * finite throws instead of reaching the solver.
+   * strength; a limb with none, the limb an active recovery swing owns, or a
+   * limb on an authored segment gets no force. The force is the stable
+   * finite-step PD law of `AutoMovieEnginePhysicalTracking.force` on the
+   * endpoint's world error and its velocity error against the goal point's
+   * velocity (`v + w x r`), with the carrier's mass and the policy's stiffness,
+   * damping and maximum force scaled by the strength, in newtons. Under
+   * internal actuation the force becomes joint torques through
+   * `accumulatePhysicalMotorTorques`, and a stationary goal on a patch that a
+   * real floor constraint already holds yields to that constraint while its
+   * goal geometry stays floor-compatible (within the contact tolerance above
+   * the floor and no deeper than the material compresses); otherwise it acts on
+   * the carrier at the endpoint. An endpoint whose world position overflows
+   * throws instead of reaching the solver.
    *
    * @param input The body, target, goals, segment bodies, substep and actuation
    *   context.
@@ -92,7 +93,9 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
         (input.constrained?.has(limb.bone) || !!input.body.balance) &&
         !input.target.unavailableSupports?.includes(limb.bone) &&
         AutoMovieEngineVector3.length(velocity) <=
-          64 * Number.EPSILON * Math.max(1, AutoMovieEngineVector3.length(desired) / input.dt) &&
+          64 *
+            Number.EPSILON *
+            Math.max(1, AutoMovieEngineVector3.length(desired) / input.dt) &&
         matchesFloor(limb)
       )
         continue;
@@ -102,7 +105,10 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       // the articulation propagates the bounded force through the complete body.
       const force: IAutoMovieVector3 = Tracking.force(
         AutoMovieEngineVector3.subtract(desired, actual),
-        AutoMovieEngineVector3.subtract(rigid.velocityAtPoint(actual), velocity),
+        AutoMovieEngineVector3.subtract(
+          rigid.velocityAtPoint(actual),
+          velocity,
+        ),
         rigid.mass(),
         policy.stiffness * strength,
         policy.damping * strength,
@@ -163,8 +169,10 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
         .flatMap((segment: IAutoMoviePhysicalSegment): ILowest[] =>
           segment.shapes.map(
             (shape: IAutoMoviePhysicalShape): ILowest => ({
-              height: Bounds.physicalShapeBounds(input.goals[segment.bone]!.pose, shape)
-                .min.y,
+              height: Bounds.physicalShapeBounds(
+                input.goals[segment.bone]!.pose,
+                shape,
+              ).min.y,
               compression: compressionOf(shape),
             }),
           ),

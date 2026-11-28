@@ -25,7 +25,7 @@ export function measureSweptCapsuleCollision(
   props: Sweep.IProps,
 ): Sweep.IResult {
   if (
-    !(props.endSeconds > props.startSeconds) ||
+    props.endSeconds <= props.startSeconds ||
     props.maxPenetration < 0 ||
     props.maxIntervals < 0
   )
@@ -33,7 +33,7 @@ export function measureSweptCapsuleCollision(
 
   const { first, second } = props;
   if (first === null || second === null)
-    return { status: "deferred", reason: "unsupported-motion", compared: 0 };
+    return { success: false, reason: "unsupported-motion", compared: 0 };
   if (!admissible(first) || !admissible(second))
     throw new Error("Invalid affine collision capsule");
 
@@ -45,7 +45,7 @@ export function measureSweptCapsuleCollision(
 
   const upper: number = up(up(radius) - props.maxPenetration);
   const lower: number = Math.max(0, down(down(radius) - props.maxPenetration));
-  if (upper <= 0) return { status: "clear", basis, compared: 0 };
+  if (upper <= 0) return { success: true, type: "clear", basis, compared: 0 };
 
   const cells: ICell[] = [
     {
@@ -56,7 +56,7 @@ export function measureSweptCapsuleCollision(
   let compared: number = 0;
   for (let index: number = 0; index < cells.length; ++index) {
     if (compared === props.maxIntervals)
-      return { status: "deferred", reason: "budget", compared };
+      return { success: false, reason: "budget", compared };
 
     const cell: ICell = cells[index]!;
     ++compared;
@@ -78,8 +78,8 @@ export function measureSweptCapsuleCollision(
       props.endSeconds,
       fraction,
     );
-    if (!(seconds > startSeconds && seconds < endSeconds))
-      return { status: "deferred", reason: "precision", compared };
+    if (seconds <= startSeconds || seconds >= endSeconds)
+      return { success: false, reason: "precision", compared };
 
     const middle: ISample = sample(first, second, fraction);
     let witness: IWitness | null;
@@ -99,12 +99,13 @@ export function measureSweptCapsuleCollision(
         first.radius / radius,
       );
     } catch (_error) {
-      return { status: "deferred", reason: "precision", compared };
+      return { success: false, reason: "precision", compared };
     }
 
     if (witness !== null)
       return {
-        status: basis === "displayed" ? "confirmed" : "proxy",
+        success: true,
+        type: basis === "displayed" ? "confirmed" : "proxy",
         seconds,
         startSeconds,
         endSeconds,
@@ -117,7 +118,7 @@ export function measureSweptCapsuleCollision(
       { start: middle, end: cell.end },
     );
   }
-  return { status: "clear", basis, compared };
+  return { success: true, type: "clear", basis, compared };
 }
 
 /*
@@ -205,7 +206,7 @@ const AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
 const BITS: DataView = new DataView(new ArrayBuffer(8));
 
 /*
- * Check the finite, positive-radius geometry supplied by the source.
+ * Check the positive-radius geometry supplied by the source.
  */
 function admissible(span: Sweep.ISpan): boolean {
   return (
@@ -338,7 +339,7 @@ function measureWitness(
     const gap: number = Math.max(up(x.high - y.low), up(y.high - x.low));
     squared = up(squared + up(gap * gap));
   }
-  if (!(squared < down(lower * lower))) return null;
+  if (squared >= down(lower * lower)) return null;
   const first: IAutoMovieVector3 = pointAlong(middle.first, a);
   const second: IAutoMovieVector3 = pointAlong(middle.second, b);
   return {
@@ -388,6 +389,8 @@ function along(segment: ISample["first"], point: IAutoMovieVector3): number {
 
 /*
  * Return the next larger binary64 value, including at zero and overflow.
+ * Not `adjacentFloat64`: interval bounds keep Infinity as a sentinel and round
+ * outward into it, where the shared finite stepper throws.
  */
 function up(value: number): number {
   if (value === Infinity) return value;

@@ -8,9 +8,9 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `mergeMeshParts(parts)` places each member by its transform, merges
- * them, and reports each member's range of the merged index buffer (an
- * unindexed member counting one index per vertex).
+ * `mergeMeshParts(parts)` places each member by its transform, merges them, and
+ * reports each member's range of the merged index buffer (an unindexed member
+ * counting one index per vertex).
  *
  * Fixture: the unit right triangle with +z normals, indexed as "tread" and
  * unindexed as "riser" lifted 2 m in z.
@@ -28,13 +28,15 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Each triangle contributes exactly three indices. The second starts at 3 and its z coordinate is 2 because of its written transform.
  */
 export function test_engine_geometry_merge_mesh_parts(): void {
-  const triangle = (indices: number[] | null): IAutoMovieMesh => ({
-    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-    indices,
-    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
-    uvs: null,
-    skin: null,
-  });
+  function triangle(indices: number[] | null): IAutoMovieMesh {
+    return {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      indices,
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: null,
+      skin: null,
+    };
+  }
   const lift = { translation: { x: 0, y: 0, z: 2 } };
 
   // 1.
@@ -43,7 +45,8 @@ export function test_engine_geometry_merge_mesh_parts(): void {
     { id: "riser", mesh: triangle(null), transform: lift },
   ];
   const before: string = JSON.stringify(parts);
-  const merged: IAutoMovieMeshAssembly = AutoMovieEngineGeometry.mergeMeshParts(parts);
+  const merged: IAutoMovieMeshAssembly =
+    AutoMovieEngineGeometry.mergeMeshParts(parts);
   TestValidator.equals("groups", merged.groups, [
     { id: "tread", start: 0, count: 3 },
     { id: "riser", start: 3, count: 3 },

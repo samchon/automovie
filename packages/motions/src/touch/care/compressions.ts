@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieMotionHumanCare,
-  IAutoMovieMotionHumanChainCore,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanCare } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { COMPRESSION_CYCLE } from "./COMPRESSION_CYCLE";
 
 /*
@@ -11,7 +9,7 @@ import { COMPRESSION_CYCLE } from "./COMPRESSION_CYCLE";
  * Parameter params: The `partner`, whose subject is pressed.
  * Returns: The chain with the compressions appended.
  */
-export function compressions<Chain extends IAutoMovieMotionHumanChainCore>(
+export function compressions<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanCare.ICompressions,
 ): Chain {

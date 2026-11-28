@@ -1,8 +1,6 @@
-import {
-  humanInteractionMeshShape
-} from "../../../../../packages/motions/src/posture/internal/humanInteractionMeshShape";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanInteractionMeshShape } from "../../../../../packages/motions/src/posture/internal/humanInteractionMeshShape";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a propagation and a centroid shift, metres. */
@@ -46,7 +44,7 @@ function same(
  */
 export function test_motions_posture_interaction_mesh_shape(): void {
   const reference: Float64Array = new Float64Array([0, 0, 0, 1, 0, 0, 1, 1, 0]);
-  const shift = (raw: number[]): number[] => {
+  function shift(raw: number[]): number[] {
     const mean: number[] = [0, 1, 2].map(
       (axis: number): number =>
         (reference[axis]! +
@@ -56,7 +54,7 @@ export function test_motions_posture_interaction_mesh_shape(): void {
         3,
     );
     return raw.map((v: number, i: number): number => v + mean[i % 3]!);
-  };
+  }
 
   // 1. Bones.
   TestValidator.predicate(

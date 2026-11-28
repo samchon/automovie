@@ -27,7 +27,7 @@ export function physicalPrincipalAxes(
   let scale: number = Number.NEGATIVE_INFINITY;
   for (const row of tensor)
     for (const value of row) scale = Math.max(scale, Math.abs(value));
-  if (!(scale > 0)) throw new Error("Invalid aggregate inertia tensor");
+  if (scale <= 0) throw new Error("Invalid aggregate inertia tensor");
   for (const row of tensor)
     for (let column: number = 0; column < 3; column++) row[column]! /= scale;
   const vectors: number[][] = [

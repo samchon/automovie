@@ -1,20 +1,29 @@
 import {
   AutoMovieHumanConicLoft as H,
-  AutoMovieHumanConicSection as S,
   AutoMovieHumanNativeFamily as Native,
+  AutoMovieHumanConicSection as S,
 } from "@automovie/human";
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 /**
- * Native turn sampling reads regular wall rings while both caps retain their poles.
+ * Native turn sampling reads regular wall rings while both caps retain their
+ * poles.
  *
  * Scenarios:
- * 1. A two-millimetre circle's three wall rings require the minimum48 phases at pitch100/turnpi, with one closing cap.
- * 2. The same source closes at both ends; both reflected sides retain48 finite ordered phases and the declared pole stations.
+ *
+ * 1. A two-millimetre circle's three wall rings require the minimum48 phases at
+ *    pitch100/turnpi, with one closing cap.
+ * 2. The same source closes at both ends; both reflected sides retain48 finite
+ *    ordered phases and the declared pole stations.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls ordinary and actual NativeFamily/ConicLoft part/mirror consumers with turn sampling; passing collapsed pole rings into the wall sampler produces an empty clock and fails.
  * @evidence contracts/development/testing.md#independent-expectations Each convex radius2 wall ring has perimeter4pi and total turn2pi. Three such rings at pitch100/turnpi plus phasepi need fewer than48 density units even under the sum bound, so the fixed minimum48 is the independent count.
- * @evidence contracts/development/common.md#meaningful-documentation Regular wall rings determine the minimum phase density, while one- and two-cap examples retain the requested pole layers and reflected side domains.
+ * @evidence contracts/development/testing.md#distinguishing-cases Includes one/two caps, ordinary/native sources, both reflected sides, finite/order/count and retained-cap counterparts.
+ * @evidence contracts/development/testing.md#execution-ownership Tiny made circles and their direct native sampling consumer only; no person, reference, whole realization, host or process.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the regular-wall sampling contract and separates that from retaining all emitted cap layers.
  */
 export function test_human_native_sampling_scope(): void {
   const failures: string[] = [];

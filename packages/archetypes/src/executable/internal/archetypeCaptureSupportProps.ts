@@ -1,13 +1,12 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeAssembly,
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-} from "../../core";
-import { AutoMovieArchetypeBoat, AutoMovieArchetypeCart } from "../../vehicles";
-import { AutoMovieArchetypeCannon } from "../../weapons";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
@@ -26,10 +25,8 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 export function archetypeCaptureSupportProps(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const boat: ReturnType<typeof AutoMovieArchetypeBoat.create> = AutoMovieArchetypeBoat.create(
-    { kind: "rowboat" },
-    17,
-  );
+  const boat: ReturnType<typeof AutoMovieArchetypeBoat.create> =
+    AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 17);
   const waterCourse: AutoMovieArchetypeCourse.ICourse = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 12 }],
@@ -37,18 +34,22 @@ export function archetypeCaptureSupportProps(): Readonly<
     startSpeed: 1.5,
     endSpeed: 1.5,
   };
-  const calm: ReturnType<typeof AutoMovieArchetypeBoat.row> = AutoMovieArchetypeBoat.row(boat, waterCourse);
-  const sea: ReturnType<typeof AutoMovieArchetypeBoat.row> = AutoMovieArchetypeBoat.row(boat, waterCourse, {
-    sea: { height: 0.4, heading: 35, seed: 1050 },
-  });
-  const leading: ReturnType<typeof AutoMovieArchetypeCart.create> = AutoMovieArchetypeCart.create({
-    kind: "limber",
-    id: "leading-limber",
-  });
-  const trailing: ReturnType<typeof AutoMovieArchetypeCart.create> = AutoMovieArchetypeCart.create({
-    kind: "limber",
-    id: "trailing-limber",
-  });
+  const calm: ReturnType<typeof AutoMovieArchetypeBoat.row> =
+    AutoMovieArchetypeBoat.row(boat, waterCourse);
+  const sea: ReturnType<typeof AutoMovieArchetypeBoat.row> =
+    AutoMovieArchetypeBoat.row(boat, waterCourse, {
+      sea: { height: 0.4, heading: 35, seed: 1050 },
+    });
+  const leading: ReturnType<typeof AutoMovieArchetypeCart.create> =
+    AutoMovieArchetypeCart.create({
+      kind: "limber",
+      id: "leading-limber",
+    });
+  const trailing: ReturnType<typeof AutoMovieArchetypeCart.create> =
+    AutoMovieArchetypeCart.create({
+      kind: "limber",
+      id: "trailing-limber",
+    });
   const road: AutoMovieArchetypeCourse.ICourse = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 12 }],
@@ -67,7 +68,8 @@ export function archetypeCaptureSupportProps(): Readonly<
     support: AutoMovieArchetypeCart.towing(trailing),
     pose: (
       state: AutoMovieArchetypeCourse.IState,
-    ): ReturnType<typeof AutoMovieArchetypeCart.create> => rolling(trailing, state.progress),
+    ): ReturnType<typeof AutoMovieArchetypeCart.create> =>
+      rolling(trailing, state.progress),
   });
   return {
     "rowboat-underway-calm": archetypeCaptureSubject.moving(
@@ -88,7 +90,7 @@ export function archetypeCaptureSupportProps(): Readonly<
       members: [
         {
           name: "coupled-limbers",
-          at: (seconds: number): { archetype: AutoMovieArchetype } => {
+          at: (seconds: number): IArchetypeCaptureSupportPropsAtResult => {
             const front: AutoMovieArchetypeRide.ISample<
               AutoMovieArchetypeCart.Affordance,
               AutoMovieArchetypeCart.Dimension
@@ -145,9 +147,10 @@ function limberedGun(
     AutoMovieArchetypeCart.Dimension
   >,
 ): archetypeCaptureCatalog.ISubject {
-  const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> = AutoMovieArchetypeCannon.create({
-    kind: "fieldGun",
-  });
+  const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> =
+    AutoMovieArchetypeCannon.create({
+      kind: "fieldGun",
+    });
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
@@ -169,7 +172,7 @@ function limberedGun(
     members: [
       {
         name: "limber-and-field-gun",
-        at: (seconds: number): { archetype: AutoMovieArchetype } => {
+        at: (seconds: number): ILimberedGunAtResult => {
           const front: AutoMovieArchetypeRide.ISample<
             AutoMovieArchetypeCart.Affordance,
             AutoMovieArchetypeCart.Dimension
@@ -210,7 +213,8 @@ function limberedWagon(
     AutoMovieArchetypeCart.Dimension
   >,
 ): archetypeCaptureCatalog.ISubject {
-  const wagon: ReturnType<typeof AutoMovieArchetypeCart.create> = AutoMovieArchetypeCart.create({ kind: "wagon" });
+  const wagon: ReturnType<typeof AutoMovieArchetypeCart.create> =
+    AutoMovieArchetypeCart.create({ kind: "wagon" });
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
@@ -242,7 +246,7 @@ function limberedWagon(
     members: [
       {
         name: "limber-and-wagon",
-        at: (seconds: number): { archetype: AutoMovieArchetype } => {
+        at: (seconds: number): ILimberedWagonAtResult => {
           const front: AutoMovieArchetypeRide.ISample<
             AutoMovieArchetypeCart.Affordance,
             AutoMovieArchetypeCart.Dimension
@@ -268,4 +272,16 @@ function limberedWagon(
       },
     ],
   };
+}
+
+interface IArchetypeCaptureSupportPropsAtResult {
+  archetype: AutoMovieArchetype;
+}
+
+interface ILimberedGunAtResult {
+  archetype: AutoMovieArchetype;
+}
+
+interface ILimberedWagonAtResult {
+  archetype: AutoMovieArchetype;
 }

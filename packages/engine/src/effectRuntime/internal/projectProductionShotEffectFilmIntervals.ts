@@ -22,14 +22,14 @@ import { productionFilmEffectTimelineFrameRate } from "./productionFilmEffectTim
  * segment and dropped when nothing remains, and a shot the compiled set does
  * not contain contributes no interval because the builder's shot-availability
  * diagnostics own that refusal. Intervals come out in segment order, then in
- * the shot's effect order. A cue with a negative or non-finite start, an end
+ * the shot's effect order. A cue with a negative start, an end
  * not after its start, or an unrepresentable bound throws
  * `AutoMovieEngineFilmEffectRuntimeError` with `film-effect-input-invalid`, as does
  * an inconsistent clock.
  */
-export const projectProductionShotEffectFilmIntervals = (
+export function projectProductionShotEffectFilmIntervals(
   props: IAutoMovieProjectProductionShotEffectFilmIntervals.IProps,
-): IAutoMovieShotEffectFilmInterval[] => {
+): IAutoMovieShotEffectFilmInterval[] {
   const frameRate: IAutoMovieProductionFrameRate =
     productionFilmEffectTimelineFrameRate(props.timeline);
   const sourceIntervals: Map<string, ISourceInterval[]> = new Map();
@@ -37,7 +37,7 @@ export const projectProductionShotEffectFilmIntervals = (
     (
       segment: IAutoMovieFilmTimelineSegment,
     ): IAutoMovieShotEffectFilmInterval[] => {
-      const shot: { effects: readonly IAutoMovieShotEffect[] } | undefined =
+      const shot: IProjectProductionShotEffectFilmIntervalsShot | undefined =
         props.shots.get(segment.shot);
       if (shot === undefined) return [];
       let intervals: ISourceInterval[] | undefined = sourceIntervals.get(
@@ -76,7 +76,7 @@ export const projectProductionShotEffectFilmIntervals = (
       );
     },
   );
-};
+}
 
 /*
  * One shot effect with the half-open source-frame interval it owns.
@@ -90,11 +90,11 @@ interface ISourceInterval {
 /*
  * Convert one effect's second interval to the source frames it owns.
  */
-const sourceInterval = (
+function sourceInterval(
   effect: IAutoMovieShotEffect,
   shot: string,
   frameRate: IAutoMovieProductionFrameRate,
-): ISourceInterval => {
+): ISourceInterval {
   const startFrame: number | null =
     effect.start >= 0 ? firstFrameAtOrAfter(effect.start, frameRate) : null;
   const endFrame: number | null =
@@ -107,7 +107,7 @@ const sourceInterval = (
       `Shot effect cue "${effect.id}" on shot "${shot}" has an invalid or unrepresentable second interval ${effect.start}..${effect.end}.`,
     );
   return { effect, startFrame, endFrame };
-};
+}
 
 /*
  * The smallest frame whose exact boundary time is at or after `seconds`, or
@@ -117,10 +117,10 @@ const sourceInterval = (
  * boundary comparison the sampler performs, so a product that lands one ulp on
  * the wrong side of an integer cannot move ownership by a frame.
  */
-const firstFrameAtOrAfter = (
+function firstFrameAtOrAfter(
   seconds: number,
   frameRate: IAutoMovieProductionFrameRate,
-): number | null => {
+): number | null {
   let frame: number | null = estimateProductionFilmFrame(
     seconds,
     frameRate,
@@ -135,4 +135,8 @@ const firstFrameAtOrAfter = (
   while (productionFrameBoundaryToSeconds({ frame, frameRate }) < seconds)
     frame += 1;
   return frame;
-};
+}
+
+interface IProjectProductionShotEffectFilmIntervalsShot {
+  effects: readonly IAutoMovieShotEffect[];
+}

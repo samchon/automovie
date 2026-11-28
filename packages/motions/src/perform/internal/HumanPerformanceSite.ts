@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceState,
@@ -53,16 +56,16 @@ export function HumanPerformanceSite(
   if (placed !== undefined)
     return {
       position: placed.point,
-      rotation: AutoMovieEngineQuaternion.normalize(placed.rotation ?? world.rotation),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        placed.rotation ?? world.rotation,
+      ),
     };
   const external: IAutoMovieMotionHumanProp.IPosed | undefined =
     prop.poseAt?.(seconds);
   const posed: readonly IAutoMovieAffordance[] | undefined =
     external?.affordances ??
-    (prop.articulate !== undefined &&
-    HumanPerformanceObject.writers(self, prop).length > 0
-      ? HumanPerformanceObject.pose(self, prop, seconds).affordances
-      : prop.affordances);
+    HumanPerformanceObject.driven(self, prop, seconds)?.affordances ??
+    prop.affordances;
   const site: IAutoMovieAffordance | undefined = posed?.find(
     (a: IAutoMovieAffordance): boolean => a.id === id,
   );
@@ -88,6 +91,8 @@ export function HumanPerformanceSite(
       world.position,
       AutoMovieEngineQuaternion.rotateVector(world.rotation, translation),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(world.rotation, turn)),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(world.rotation, turn),
+    ),
   };
 }

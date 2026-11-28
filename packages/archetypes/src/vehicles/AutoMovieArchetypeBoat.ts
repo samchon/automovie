@@ -1,22 +1,17 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-  AutoMovieArchetypeSea,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { BOAT_BANDS } from "./constants/BOAT_BANDS";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeSea } from "../core/AutoMovieArchetypeSea";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
+import { BoatRecipe } from "./internal/BoatRecipe";
 import { rowBoat } from "./internal/rowBoat";
 
 /** The canonical producer and authoring contract for boats. */
@@ -28,16 +23,16 @@ export namespace AutoMovieArchetypeBoat {
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has
-   * two built-in oars with lock, lift, and hand sites. Use {@link row} to
-   * pose those oars along a course.
+   * two built-in oars with lock, lift, and hand sites. Use {@link row} to pose
+   * those oars along a course.
    *
    * @param params Saved boat kind, scene ID, and the applicable catalogue
    *   choices and fixed dimensions. A `launch` uses its dedicated hull.
-   * @param seed Chooses omitted catalogue values and draws dimensions.
-   *   Omit it to use the first available entries and band midpoints.
+   * @param seed Chooses omitted catalogue values and draws dimensions. Omit it
+   *   to use the first available entries and band midpoints.
    * @returns The hull and the contacts supplied by its kind.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown kind, an inadmissible
-   *   catalogue choice used by the kind, or a fixed value the kind cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For an inadmissible catalogue choice
+   *   used by the kind or a fixed value the kind cannot use.
    */
   export function create(
     params: AutoMovieArchetypeBoat.IParams,
@@ -46,12 +41,7 @@ export namespace AutoMovieArchetypeBoat {
     AutoMovieArchetypeBoat.Affordance,
     AutoMovieArchetypeBoat.Dimension
   > {
-    const kind: AutoMovieArchetypeBoat.Kind = ArchetypeDraw.choice(
-      "boat",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeBoat.KINDS,
-    );
+    const kind: AutoMovieArchetypeBoat.Kind = params.kind;
     // The selected producer validates its options from the saved parameter union.
     // The saved input spans every variant, so each variant narrows its own kind
     // and model against the lists it makes before it draws.
@@ -92,7 +82,8 @@ export namespace AutoMovieArchetypeBoat {
           },
           s,
         ),
-      launch: ({ model: _model, ...rest }, s) => AutoMovieArchetypePullingBoat.create(rest, s),
+      launch: ({ model: _model, ...rest }, s) =>
+        AutoMovieArchetypePullingBoat.create(rest, s),
     };
     return variants[kind](params, seed);
   }
@@ -110,9 +101,7 @@ export namespace AutoMovieArchetypeBoat {
     },
   } satisfies Readonly<Record<Kind, unknown>>;
 
-  /**
-   * Saved branch for a fixed-seat rowboat, tandem canoe, or Navy pulling boat.
-   */
+  /** Saved branch for a fixed-seat rowboat, tandem canoe, or Navy pulling boat. */
   export type Kind = "rowboat" | "canoe" | "launch";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -123,7 +112,7 @@ export namespace AutoMovieArchetypeBoat {
    * construction estimate, read by the grasp as the bar's width. Searched for
    * #3497 without a read figure, with the thwart's width below.
    */
-  export const RAIL: number = 0.04;
+  export const RAIL: number = BoatRecipe.RAIL;
 
   /**
    * A thwart's depth fore and aft, metres: a construction estimate. Searched
@@ -131,13 +120,13 @@ export namespace AutoMovieArchetypeBoat {
    * widths; the one plan found (a sea skiff's on Scribd) is garbled past
    * confirming, and forum posts are no measurement.
    */
-  export const THWART: number = 0.23;
+  export const THWART: number = BoatRecipe.THWART;
 
   /**
    * A transom's width as a share of the beam: a construction estimate no act
    * reads beyond the stern seat's width.
    */
-  export const TRANSOM: number = 0.6;
+  export const TRANSOM: number = BoatRecipe.TRANSOM;
 
   /**
    * The hull's other construction estimates, which no plan read gives (searched
@@ -158,37 +147,7 @@ export namespace AutoMovieArchetypeBoat {
    *   rowboat's rowing and forward thwarts, a canoe's bow and stern seats, and
    *   a launch's thwarts.
    */
-  export const ESTIMATES: Readonly<{
-    bottom: Readonly<{ beam: number; length: number; thickness: number }>;
-    floor: Readonly<{ beam: number; length: number; thickness: number }>;
-    post: number;
-    plank: number;
-    transom: number;
-    seat: number;
-    ledge: number;
-    seats: Readonly<{
-      rowing: number;
-      forward: number;
-      canoeBow: number;
-      canoeStern: number;
-      launch: number;
-    }>;
-  }> = {
-    bottom: { beam: 0.6, length: 0.85, thickness: 0.03 },
-    floor: { beam: 0.5, length: 0.6, thickness: 0.02 },
-    post: 0.04,
-    plank: 0.025,
-    transom: 0.03,
-    seat: 0.03,
-    ledge: 0.1,
-    seats: {
-      rowing: 0.95,
-      forward: 0.8,
-      canoeBow: 0.6,
-      canoeStern: 0.7,
-      launch: 0.9,
-    },
-  };
+  export const ESTIMATES: Readonly<IEstimates> = BoatRecipe.ESTIMATES;
 
   /**
    * The oar's pivot above the gunwale, metres, a provisional value: the
@@ -200,7 +159,7 @@ export namespace AutoMovieArchetypeBoat {
    * Perko) give the shank's length, the horns' opening and the socket's size,
    * not the throat's height above the socket.
    */
-  export const LOCK: number = 0.05;
+  export const LOCK: number = BoatRecipe.LOCK;
 
   /**
    * A canoe's and a launch's draft, metres, a provisional value each: no source
@@ -213,11 +172,7 @@ export namespace AutoMovieArchetypeBoat {
    * boat of its size, since the Peake boat's is not given. A rowboat draws its
    * own band.
    */
-  export const DRAFT: Readonly<Record<Kind, number>> = {
-    rowboat: 0.15,
-    canoe: 0.1,
-    launch: 18 * AutoMovieArchetypeUnits.INCH,
-  };
+  export const DRAFT: Readonly<Record<Kind, number>> = BoatRecipe.DRAFT;
 
   /**
    * A rowboat's places no source read gives, each provisional: the forward
@@ -230,10 +185,7 @@ export namespace AutoMovieArchetypeBoat {
    * Llynholm and livery Whitehalls, Selway-Fisher) list the sheets and the
    * hull's dimensions only.
    */
-  export const ROWBOAT: Readonly<{ forward: number; stern: number }> = {
-    forward: 32 * AutoMovieArchetypeUnits.INCH,
-    stern: 0.6,
-  };
+  export const ROWBOAT: Readonly<IRowboat> = BoatRecipe.ROWBOAT;
 
   /**
    * A canoe's seats' front edges from its middle, metres, each provisional: the
@@ -245,24 +197,13 @@ export namespace AutoMovieArchetypeBoat {
    * solo seats only, and the tandem rule they quote (the stern seat's front
    * edge as far aft as the bow seat's is forward) is no measurement.
    */
-  export const CANOE: Readonly<{ bow: number; stern: number }> = {
-    bow: 40 * AutoMovieArchetypeUnits.INCH,
-    stern: 50 * AutoMovieArchetypeUnits.INCH,
-  };
+  export const CANOE: Readonly<ICanoe> = BoatRecipe.CANOE;
 
   /**
    * The launch's thwarts: five, 28 in apart and 7 in below the gunwale, the
    * Peake boat's (USNI Proceedings, June 1890).
    */
-  export const LAUNCH: Readonly<{
-    thwarts: number;
-    room: number;
-    below: number;
-  }> = {
-    thwarts: 5,
-    room: 28 * AutoMovieArchetypeUnits.INCH,
-    below: 7 * AutoMovieArchetypeUnits.INCH,
-  };
+  export const LAUNCH: Readonly<ILaunch> = BoatRecipe.LAUNCH;
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
@@ -346,17 +287,7 @@ export namespace AutoMovieArchetypeBoat {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    beam: "m",
-    depth: "m",
-    draft: "m",
-    endHeight: "m",
-    seatHeight: "m",
-    bladeLength: "m",
-    bladeWidth: "m",
-    mass: "kg",
-  };
+  > = BoatRecipe.UNITS;
 
   /**
    * The read hulls: the rowboats' Thames skiff, Whitehall skiff and Glen-L 17
@@ -408,29 +339,30 @@ export namespace AutoMovieArchetypeBoat {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BOAT_BANDS;
+  > = BoatRecipe.BANDS;
   /**
-   * A rowboat rowed along a course: its root on the path, its oars swept through
-   * the stroke cycle and lifted out of the water on the recovery, at a stroke
-   * rate the speed sets, on still water or a seeded sea.
+   * A rowboat rowed along a course: its root on the path, its oars swept
+   * through the stroke cycle and lifted out of the water on the recovery, at a
+   * stroke rate the speed sets, on still water or a seeded sea.
    *
    * Each stroke is World Rowing's cycle (2015 media guide glossary, p. 12,
    * https://d2cx26qpfwuhvu.cloudfront.net/worldrowing/wp-content/uploads/2020/12/04181521/GlossaryofRowingTerms_Neutral.pdf):
    * the catch puts the blade in the water, the drive pulls it from the catch to
-   * the finish in the water, the finish takes it out, and the recovery carries it
-   * clear back to the catch. The boat covers `STROKE` metres a stroke, so the
-   * stroke rate is the speed over that, and the drive takes Kleshnev's share of
-   * the cycle at that rate. The oars sweep the `BoatOars.ARC`, easing in and out
-   * of each end; through the drive the blade sinks from the water's surface at
-   * the catch to its working depth and rises back to the surface at the finish,
-   * and through the recovery it lifts `BoatOars.CLEAR` above the water and comes
-   * down again. The ride's instants add `catch<k>` at each stroke's catch, so a
-   * rower's hands follow the handles as a cyclist's feet follow the pedals.
+   * the finish in the water, the finish takes it out, and the recovery carries
+   * it clear back to the catch. The boat covers `STROKE` metres a stroke, so
+   * the stroke rate is the speed over that, and the drive takes Kleshnev's
+   * share of the cycle at that rate. The oars sweep the `BoatOars.ARC`, easing
+   * in and out of each end; through the drive the blade sinks from the water's
+   * surface at the catch to its working depth and rises back to the surface at
+   * the finish, and through the recovery it lifts `BoatOars.CLEAR` above the
+   * water and comes down again. The ride's instants add `catch<k>` at each
+   * stroke's catch, so a rower's hands follow the handles as a cyclist's feet
+   * follow the pedals.
    *
-   * Use `AutoMovieArchetypeBoat.bind` to give a native ride one film start and pass its paired
-   * root and socket readers to the prop adapter. Both hold the initial pose
-   * before the start. On still water they also hold the final pose strictly after
-   * the course ends.
+   * Use `AutoMovieArchetypeBoat.bind` to give a native ride one film start and
+   * pass its paired root and socket readers to the prop adapter. Both hold the
+   * initial pose before the start. On still water they also hold the final pose
+   * strictly after the course ends.
    *
    * @param boat The rowboat.
    * @param course The course its root follows, or its plan.
@@ -459,8 +391,8 @@ export namespace AutoMovieArchetypeBoat {
     AutoMovieArchetypeBoat.Dimension
   > {
     /**
-     * Course-time samplers for a generated course with model projection.
-     * Omit the binding step when this field is undefined.
+     * Course-time samplers for a generated course with model projection. Omit
+     * the binding step when this field is undefined.
      */
     readonly rowing: IRowing | undefined;
   }
@@ -496,22 +428,21 @@ export namespace AutoMovieArchetypeBoat {
    * returned callbacks directly to the prop adapter.
    *
    * @param ride The result of rowing a native course with this producer.
-   * @param start Finite film second corresponding to course second zero.
+   * @param start Film second corresponding to course second zero.
    * @returns The independently callable root and socket readers in film
    *   seconds.
-   * @throws {RangeError} If the ride has no native rowing samplers or the
-   *   start is nonfinite.
+   * @throws {RangeError} If the ride has no native rowing samplers.
    */
   export function bind(
     ride: IRowRide,
     start: number,
   ): AutoMovieEngineRigidCarrierSample.IBinding {
     const source: IRowing | undefined = ride.rowing;
-    if (source === undefined || !Number.isFinite(start))
-      throw new RangeError(
-        "A bound rowboat needs a native course and a finite film second.",
-      );
-    const clock = (seconds: number): number => Math.max(0, seconds - start);
+    if (source === undefined)
+      throw new RangeError("A bound rowboat needs a native course.");
+    function clock(seconds: number): number {
+      return Math.max(0, seconds - start);
+    }
     const holds: AutoMovieEngineRigidCarrierSample.IHold[] = [
       {
         from: -Infinity,
@@ -528,7 +459,9 @@ export namespace AutoMovieArchetypeBoat {
       });
     return AutoMovieEngineRigidCarrierSample.bind(
       source.boat,
-      (seconds: number): ReturnType<AutoMovieEngineRigidCarrierSample.IBinding["motion"]> => {
+      (
+        seconds: number,
+      ): ReturnType<AutoMovieEngineRigidCarrierSample.IBinding["motion"]> => {
         const placement: IAutoMovieTransform = source.placement(clock(seconds));
         return {
           position: placement.translation,
@@ -560,13 +493,13 @@ export namespace AutoMovieArchetypeBoat {
    * only; USNI Proceedings June 1890, Navy Boats, which gives no speed under
    * oars.
    */
-  export const STROKE: number = 3;
+  export const STROKE: number = BoatRecipe.STROKE;
 
   /**
    * The stroke rate's range inside which Kleshnev measured the drive's share,
    * strokes a minute (ISBS 1996, p. 321).
    */
-  export const RATES: readonly [number, number] = [26, 36.5];
+  export const RATES: readonly [number, number] = BoatRecipe.RATES;
 
   /**
    * The stroke rate at a speed.
@@ -575,7 +508,7 @@ export namespace AutoMovieArchetypeBoat {
    * @returns Strokes a minute.
    */
   export function rate(speed: number): number {
-    return (60 * speed) / STROKE;
+    return BoatRecipe.rate(speed);
   }
 
   /**
@@ -586,7 +519,60 @@ export namespace AutoMovieArchetypeBoat {
    * @returns The share, 0 to 1.
    */
   export function drive(strokes: number): number {
-    const r: number = Math.min(Math.max(strokes, RATES[0]), RATES[1]);
-    return (0.84 * r + 25.1) / 100;
+    return BoatRecipe.drive(strokes);
+  }
+
+  /** The `bottom` of `ESTIMATES`. */
+  export interface IEstimatesBottom {
+    beam: number;
+    length: number;
+    thickness: number;
+  }
+
+  /** The `floor` of `ESTIMATES`. */
+  export interface IEstimatesFloor {
+    beam: number;
+    length: number;
+    thickness: number;
+  }
+
+  /** The `seats` of `ESTIMATES`. */
+  export interface IEstimatesSeats {
+    rowing: number;
+    forward: number;
+    canoeBow: number;
+    canoeStern: number;
+    launch: number;
+  }
+
+  /** The `ROWBOAT`. */
+  export interface IRowboat {
+    forward: number;
+    stern: number;
+  }
+
+  /** The `CANOE`. */
+  export interface ICanoe {
+    bow: number;
+    stern: number;
+  }
+
+  /** The `LAUNCH`. */
+  export interface ILaunch {
+    thwarts: number;
+    room: number;
+    below: number;
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    bottom: Readonly<IEstimatesBottom>;
+    floor: Readonly<IEstimatesFloor>;
+    post: number;
+    plank: number;
+    transom: number;
+    seat: number;
+    ledge: number;
+    seats: Readonly<IEstimatesSeats>;
   }
 }

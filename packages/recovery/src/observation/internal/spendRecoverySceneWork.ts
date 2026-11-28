@@ -1,38 +1,28 @@
 import type {
+  AutoMovieRecoverySceneWorkKind,
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoverySceneWork,
 } from "@automovie/interface";
 
 /**
- * Charge a nonnegative safe integer amount to one scene work category before
- * performing the action. A malformed charge, invalid category limit or
- * insufficient remaining work throws `RecoverySceneBudget` and keeps the ledger
- * intact.
+ * Charge a nonnegative amount to one scene work category before performing the
+ * action. A negative charge or insufficient remaining work throws
+ * `RecoverySceneBudget` and keeps the ledger intact.
  */
 export function spendRecoverySceneWork(
   work: IAutoMovieRecoverySceneWork,
   budget: IAutoMovieRecoveryCameraSceneBudget,
-  kind:
-    | "cameraAttempts"
-    | "resectionTrials"
-    | "triangulations"
-    | "jointFits"
-    | "linearWork"
-    | "jointIterationAttempts",
+  kind: AutoMovieRecoverySceneWorkKind,
   amount: number,
 ): void {
   const { maxJointFits, maxRefinementIterations } = budget;
-  const jointIterationLimit: number =
-    Number.isSafeInteger(maxJointFits) &&
-    maxJointFits >= 0 &&
-    Number.isSafeInteger(maxRefinementIterations) &&
-    maxRefinementIterations >= 0
-      ? Math.min(
-          maxJointFits * maxRefinementIterations,
-          Number.MAX_SAFE_INTEGER,
-        )
-      : NaN;
-  const limits: Record<typeof kind, number> = {
+  // A negative factor allows no joint iterations, even when two negative caps
+  // would multiply to a positive limit.
+  const jointIterationLimit: number = Math.min(
+    Math.max(0, maxJointFits) * Math.max(0, maxRefinementIterations),
+    Number.MAX_SAFE_INTEGER,
+  );
+  const limits: Record<AutoMovieRecoverySceneWorkKind, number> = {
     cameraAttempts: budget.maxCameraAttempts,
     resectionTrials: budget.maxTotalResectionTrials,
     triangulations: budget.maxTriangulations,
@@ -42,15 +32,7 @@ export function spendRecoverySceneWork(
   };
   const limit: number = limits[kind];
   const spent: number = work[kind];
-  if (
-    !Number.isSafeInteger(amount) ||
-    amount < 0 ||
-    !Number.isSafeInteger(limit) ||
-    limit < 0 ||
-    !Number.isSafeInteger(spent) ||
-    spent < 0 ||
-    amount > limit - spent
-  ) {
+  if (amount < 0 || amount > limit - spent) {
     const error: Error = new Error(`camera-scene-budget: ${kind} exhausted`);
     error.name = "RecoverySceneBudget";
     throw error;

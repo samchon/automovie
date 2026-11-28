@@ -6,8 +6,9 @@ import { sub } from "./sub";
 /*
  * Euclidean point distance in the points' common physical units.
  */
-export const dist: (
+export function dist(
   a: AutoMovieVector3Tuple,
   b: AutoMovieVector3Tuple,
-) => number = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
-  len(sub(a, b));
+): number {
+  return len(sub(a, b));
+}

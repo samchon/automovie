@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieRecoveryImageChartAssertOperation,
+  IAutoMovieRecoveryImageChartAssert,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryOptions,
@@ -7,8 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { assertRecoveryImageChart } from "../../geometry/internal/assertRecoveryImageChart";
-import { isRecoveryPositiveFinite } from "../../internal/isRecoveryPositiveFinite";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
 
 /*
  * Measure opaque row supports using a supplied fixed RGB background and
@@ -28,88 +26,64 @@ export function observeRecoveryImages(
   let cancellationRequested: boolean = false;
   let cancellationCallback: boolean = false;
   let callback: boolean = false;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     cancellationCallback = true;
     const requested: boolean = options.cancelled?.() === true;
     cancellationCallback = false;
     cancellationRequested = requested;
     return cancellationRequested;
-  };
+  }
   try {
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before image admission"],
       };
 
-    if (
-      !input.objectId.trim() ||
-      !input.frame.trim() ||
-      input.rigidity !== "asserted-fixed" ||
-      !["analytic", "photograph", "inconsistent-stress"].includes(input.cohort)
-    )
+    if (!input.objectId.trim() || !input.frame.trim())
       throw new Error(
-        "invalid-capture: fixed object, metric frame and evidence cohort required",
+        "invalid-capture: named object and metric frame required",
       );
     const { rgb, threshold }: IAutoMovieRecoveryImageInput["background"] =
       input.background;
     if (
-      rgb.length !== 3 ||
-      !rgb.every(
-        (value: number): boolean =>
-          Number.isInteger(value) && value >= 0 && value <= 255,
-      ) ||
-      !isRecoveryPositiveFinite(threshold) ||
+      !rgb.every((value: number): boolean => value >= 0 && value <= 255) ||
+      threshold <= 0 ||
       threshold > 255
     )
       throw new Error(
-        "invalid-capture: fixed RGB background requires three bytes and a threshold in (0, 255]",
+        "invalid-capture: fixed RGB background requires byte channels and a threshold in (0, 255]",
       );
     if (
-      !input.budget ||
-      !isRecoveryPositiveSafeInteger(input.budget.maxViews) ||
-      !isRecoveryPositiveSafeInteger(input.budget.maxPixels) ||
-      !isRecoveryPositiveSafeInteger(input.budget.maxRows)
+      input.budget.maxViews < 1 ||
+      input.budget.maxPixels < 1 ||
+      input.budget.maxRows < 1
     )
       throw new Error(
-        "invalid-capture: positive safe-integer view, pixel and row budgets required",
+        "invalid-capture: positive view, pixel and row budgets required",
       );
     if (input.views.length === 0 || input.views.length > input.budget.maxViews)
       throw new Error("invalid-capture: view count is outside the view budget");
     const names: Set<string> = new Set();
-    const charts: ReturnType<IAutoMovieRecoveryImageChartAssertOperation.Operation>[] =
-      [];
+    const charts: IAutoMovieRecoveryImageChartAssert.IResult[] = [];
     let pixels: number = 0;
     for (const view of input.views) {
-      if (
-        !view.id.trim() ||
-        names.has(view.id) ||
-        !/^[a-f0-9]{64}$/i.test(view.sourceSha256) ||
-        !view.pixelProvenance.trim()
-      )
+      if (!view.id.trim() || names.has(view.id) || !view.pixelProvenance.trim())
         throw new Error(
           "invalid-capture: distinct view identities and declared byte provenance required",
         );
       names.add(view.id);
-      if (
-        !isRecoveryPositiveSafeInteger(view.width) ||
-        !isRecoveryPositiveSafeInteger(view.height)
-      )
-        throw new Error(
-          "invalid-capture: positive safe-integer image dimensions required",
-        );
+      if (view.width < 1 || view.height < 1)
+        throw new Error("invalid-capture: positive image dimensions required");
       const count: number = view.width * view.height;
-      if (!Number.isSafeInteger(count))
-        throw new Error(
-          "invalid-capture: image pixel count is not a safe integer",
-        );
       pixels += count;
       if (pixels > input.budget.maxPixels)
         throw new Error(
           "budget-exhausted: total image pixels exceed maxPixels",
         );
-      if (!Number.isSafeInteger(3 * count) || view.rgb8.length !== 3 * count)
+      if (view.rgb8.length !== 3 * count)
         throw new Error(
           "invalid-capture: RGB8 length must equal three bytes per pixel",
         );
@@ -131,13 +105,13 @@ export function observeRecoveryImages(
       if (cancelled())
         return {
           operator,
-          status: "cancelled",
+          success: false,
+          type: "cancelled",
           diagnostics: ["Cancelled between image scans"],
         };
       const rows: IAutoMovieRecoveryImageObservation["views"][number]["rows"] =
         [];
-      const chart: ReturnType<IAutoMovieRecoveryImageChartAssertOperation.Operation> =
-        charts[index]!;
+      const chart: IAutoMovieRecoveryImageChartAssert.IResult = charts[index]!;
       let previousRow: number | undefined;
       for (let row: number = 0; row < view.height; row++) {
         let first: number = view.width,
@@ -211,12 +185,14 @@ export function observeRecoveryImages(
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before observation transfer"],
       };
     return {
       operator,
-      status: "complete",
+      success: true,
+      type: "complete",
       diagnostics: [],
       value: {
         objectId: input.objectId,
@@ -229,7 +205,8 @@ export function observeRecoveryImages(
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested
+      success: false,
+      type: cancellationRequested
         ? "cancelled"
         : cancellationCallback || callback
           ? "failed"

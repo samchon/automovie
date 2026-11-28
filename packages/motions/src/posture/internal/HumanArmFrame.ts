@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -73,7 +77,9 @@ export function HumanArmFrame(
             HumanGrip.chain(body, side, "Middle").tip,
           ),
         );
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.worldRotation);
+  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.worldRotation,
+  );
   const tip: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     unturn,
     AutoMovieEngineVector3.subtract(end, hand.worldPosition),
@@ -264,9 +270,15 @@ export function HumanArmFrame(
           ...segment.pose,
           position: AutoMovieEngineQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(segment.pose.position, by.worldPosition),
+            AutoMovieEngineVector3.subtract(
+              segment.pose.position,
+              by.worldPosition,
+            ),
           ),
-          rotation: AutoMovieEngineQuaternion.multiply(inverse, segment.pose.rotation),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            inverse,
+            segment.pose.rotation,
+          ),
         },
         shapes: segment.shapes,
       });
@@ -285,7 +297,10 @@ export function HumanArmFrame(
           AutoMovieEngineVector3.subtract(
             AutoMovieEngineVector3.add(
               segment.pose.position,
-              AutoMovieEngineQuaternion.rotateVector(segment.pose.rotation, probe),
+              AutoMovieEngineQuaternion.rotateVector(
+                segment.pose.rotation,
+                probe,
+              ),
             ),
             by.worldPosition,
           ),
@@ -295,9 +310,9 @@ export function HumanArmFrame(
       }
     },
   );
-  const of: (owner: BuiltOfOwner) => IBuiltOf = (
-    owner: BuiltOfOwner2,
-  ): IBuiltOfResult => sphere(byOwner[owner]);
+  function of(owner: BuiltOfOwner): IBuiltOf {
+    return sphere(byOwner[owner]);
+  }
   const bounds: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] = {
     upper: of("upper"),
     lower: of("lower"),
@@ -309,7 +324,10 @@ export function HumanArmFrame(
   const shoulder: IAutoMovieVector3 = frames.upper.worldPosition;
   const length: number =
     AutoMovieEngineVector3.distance(frames.lower.worldPosition, shoulder) +
-    AutoMovieEngineVector3.distance(hand.worldPosition, frames.lower.worldPosition) +
+    AutoMovieEngineVector3.distance(
+      hand.worldPosition,
+      frames.lower.worldPosition,
+    ) +
     AutoMovieEngineVector3.distance(end, hand.worldPosition);
   const around: number =
     length +
@@ -325,7 +343,8 @@ export function HumanArmFrame(
     const part: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number] =
       model.parts[i]!;
     if (
-      AutoMovieEngineVector3.distance(segment.pose.position, shoulder) - part.extent >=
+      AutoMovieEngineVector3.distance(segment.pose.position, shoulder) -
+        part.extent >=
       around + MARGIN
     )
       continue;
@@ -354,7 +373,10 @@ export function HumanArmFrame(
                 segment.pose.rotation,
                 AutoMovieEngineVector3.add(
                   shape.transform.position,
-                  AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, probe),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    shape.transform.rotation,
+                    probe,
+                  ),
                 ),
               ),
             ),
@@ -375,7 +397,10 @@ export function HumanArmFrame(
               segment.pose.rotation,
               AutoMovieEngineVector3.add(
                 shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, probe),
+                AutoMovieEngineQuaternion.rotateVector(
+                  shape.transform.rotation,
+                  probe,
+                ),
               ),
             ),
           ),
@@ -407,16 +432,6 @@ export function HumanArmFrame(
     body: near,
   };
 }
-
-/*
- * The record of `IBuiltOfResult`'s site.
- */
-type IBuiltOfResult = { centre: IAutoMovieVector3; radius: number };
-
-/*
- * The alternatives of `BuiltOfOwner2`'s site.
- */
-type BuiltOfOwner2 = "upper" | "lower" | "hand";
 
 /*
  * The record of `IBuiltOf`'s site.

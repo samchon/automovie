@@ -36,13 +36,10 @@ export function createDynamicActorPoseClip(
 
 const BONE_TARGET_HZ: number = 24 as const;
 
-const boneTargetTimes: (
-  duration: number,
-  landmarks?: readonly number[],
-) => number[] = (
+function boneTargetTimes(
   duration: number,
   landmarks: readonly number[] = [],
-): number[] => {
+): number[] {
   const count: number = Math.max(2, Math.ceil(duration * BONE_TARGET_HZ) + 1);
   return [
     ...new Set([
@@ -53,4 +50,4 @@ const boneTargetTimes: (
       ...landmarks,
     ]),
   ].sort((a: number, b: number): number => a - b);
-};
+}

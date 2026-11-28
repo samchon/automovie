@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -79,13 +82,12 @@ export namespace walkLegCapsules {
   export function prepare(body: IAutoMovieMotionHumanBody): IPrepared {
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
     const pairs: Map<number, IReadable> = new Map<number, IReadable>();
-    const offset: (side: AutoMovieHumanSide) => IAutoMovieVector3 = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
+    function offset(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
         body.rest.get(`${side}Toes`)!,
         body.rest.get(`${side}Foot`)!,
       );
+    }
     const placed: Record<
       AutoMovieHumanSide,
       ReturnType<typeof HumanColliders.preparePlaced>
@@ -123,8 +125,7 @@ export namespace walkLegCapsules {
       toes: { left: offset("left"), right: offset("right") },
       placements: (
         side: AutoMovieHumanSide,
-      ): ReturnType<typeof HumanColliders.preparePlaced> =>
-        placed[side],
+      ): ReturnType<typeof HumanColliders.preparePlaced> => placed[side],
     };
   }
 
@@ -145,23 +146,21 @@ export namespace walkLegCapsules {
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     const names: Record<string, AutoMovieHumanoidBone> = NAMES[leg.side];
-    const resolved: (
+    function resolved(
       bone: AutoMovieHumanoidBone,
       position: IAutoMovieVector3,
       rotation: IAutoMovieQuaternion,
-    ) => [AutoMovieHumanoidBone, IAutoMovieResolvedBone] = (
-      bone: AutoMovieHumanoidBone,
-      position: IAutoMovieVector3,
-      rotation: IAutoMovieQuaternion,
-    ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-      bone,
-      {
+    ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] {
+      return [
         bone,
-        localRotation: rotation,
-        worldPosition: position,
-        worldRotation: rotation,
-      },
-    ];
+        {
+          bone,
+          localRotation: rotation,
+          worldPosition: position,
+          worldRotation: rotation,
+        },
+      ];
+    }
     const out: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
     for (const [bone, position, rotation] of [
       [names.UpperLeg!, leg.hip, leg.thigh],
@@ -187,7 +186,10 @@ export namespace walkLegCapsules {
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       leg.ankle,
-      AutoMovieEngineQuaternion.rotateVector(leg.rotation, prepared.toes[leg.side]),
+      AutoMovieEngineQuaternion.rotateVector(
+        leg.rotation,
+        prepared.toes[leg.side],
+      ),
     );
   }
 
@@ -292,7 +294,10 @@ export namespace walkLegCapsules {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ): (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3) => number {
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      to,
+      from,
+    );
     const squared: number = AutoMovieEngineVector3.dot(direction, direction);
     return (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3): number =>
       apartFrom(from, direction, squared, otherFrom, otherTo);
@@ -342,16 +347,17 @@ export namespace walkLegCapsules {
           );
         else {
           for (const p of points)
-            origin = AutoMovieEngineVector3.add(origin, AutoMovieEngineVector3.scale(p, 1 / points.length));
+            origin = AutoMovieEngineVector3.add(
+              origin,
+              AutoMovieEngineVector3.scale(p, 1 / points.length),
+            );
 
           // The principal direction by power iteration on the scatter.
           const centred: IAutoMovieVector3[] = points.map(
             (p: IAutoMovieVector3): IAutoMovieVector3 =>
               AutoMovieEngineVector3.subtract(p, origin),
           );
-          const scatter: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-            v: IAutoMovieVector3,
-          ): IAutoMovieVector3 => {
+          function scatter(v: IAutoMovieVector3): IAutoMovieVector3 {
             let x: number = 0;
             let y: number = 0;
             let z: number = 0;
@@ -362,7 +368,7 @@ export namespace walkLegCapsules {
               z += d.z * weight;
             }
             return { x, y, z };
-          };
+          }
           axis = SEED;
           for (let k: number = 0; k < POWER_STEPS; k++) {
             const next: IAutoMovieVector3 = scatter(axis);
@@ -374,21 +380,35 @@ export namespace walkLegCapsules {
         let hi: number = -Infinity;
         let radius: number = 0;
         for (const p of points) {
-          const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, origin);
+          const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            p,
+            origin,
+          );
           const s: number = AutoMovieEngineVector3.dot(d, axis);
           lo = Math.min(lo, s);
           hi = Math.max(hi, s);
           radius = Math.max(
             radius,
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(d, AutoMovieEngineVector3.scale(axis, s))),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(
+                d,
+                AutoMovieEngineVector3.scale(axis, s),
+              ),
+            ),
           );
         }
         out.set(part.bone, {
           line: child !== undefined,
           lo,
           hi,
-          from: AutoMovieEngineVector3.add(origin, AutoMovieEngineVector3.scale(axis, lo)),
-          to: AutoMovieEngineVector3.add(origin, AutoMovieEngineVector3.scale(axis, hi)),
+          from: AutoMovieEngineVector3.add(
+            origin,
+            AutoMovieEngineVector3.scale(axis, lo),
+          ),
+          to: AutoMovieEngineVector3.add(
+            origin,
+            AutoMovieEngineVector3.scale(axis, hi),
+          ),
           radius,
         });
       },
@@ -432,8 +452,9 @@ export namespace walkLegCapsules {
     const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p1, p2);
     const e: number = AutoMovieEngineVector3.dot(d2, d2);
     const f: number = AutoMovieEngineVector3.dot(d2, r);
-    const clamp: (v: number) => number = (v: number): number =>
-      Math.min(1, Math.max(0, v));
+    function clamp(v: number): number {
+      return Math.min(1, Math.max(0, v));
+    }
     let s: number;
     let t: number;
     if (a <= DEGENERATE && e <= DEGENERATE) {

@@ -1,10 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /*
  * The neck and head turns that face a target or bring the muzzle onto it, in
@@ -90,7 +93,10 @@ export namespace EquineHeadReach {
       Math.atan2(local.x, local.z) - Math.atan2(current.x, current.z);
     const turn: IAutoMovieQuaternion = toModel(
       bars,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw * DEGREES),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        yaw * DEGREES,
+      ),
     );
     return { neck: turn, head: turn };
   }
@@ -124,7 +130,7 @@ export namespace EquineHeadReach {
     const distance: number = Math.hypot(horizontal, local.y);
     const minimum: number = Math.abs(a - b);
     const maximum: number = a + b;
-    if (!(distance >= minimum && distance <= maximum))
+    if (distance < minimum || distance > maximum)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -156,7 +162,10 @@ export namespace EquineHeadReach {
       AutoMovieEngineVector3.scale(forward, a * Math.cos(elevation)),
       { x: 0, y: a * Math.sin(elevation), z: 0 },
     );
-    const towards: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(local, poll);
+    const towards: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      local,
+      poll,
+    );
     return {
       neck: turn(bars, bars.neck, bearing, elevation),
       head: turn(
@@ -179,11 +188,14 @@ export namespace EquineHeadReach {
    * Returns: The turns.
    */
   export function pitched(bars: IBars, neck: number, head: number): ITurn {
-    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(bars.body, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
+    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      bars.body,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
     return {
       neck: AutoMovieEngineQuaternion.fromAxisAngle(lateral, neck),
       head: AutoMovieEngineQuaternion.fromAxisAngle(lateral, neck + head),
@@ -194,14 +206,21 @@ export namespace EquineHeadReach {
    * A bar's +Y axis.
    */
   function axis(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+    return AutoMovieEngineQuaternion.rotateVector(rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    });
   }
 
   /*
    * A model-space vector in the trunk's frame.
    */
   function toBody(bars: IBars, vector: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(bars.body), vector);
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(bars.body),
+      vector,
+    );
   }
 
   /*
@@ -238,13 +257,19 @@ export namespace EquineHeadReach {
     return toModel(
       bars,
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, bearing * DEGREES),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          bearing * DEGREES,
+        ),
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.fromAxisAngle(
             { x: 1, y: 0, z: 0 },
             (rise - elevation) * DEGREES,
           ),
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -from * DEGREES),
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            -from * DEGREES,
+          ),
         ),
       ),
     );

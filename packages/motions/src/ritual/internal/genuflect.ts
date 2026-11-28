@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanRitual,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { GENUFLECT_HOLD } from "./GENUFLECT_HOLD";
 import { signOfCross } from "./signOfCross";
 
@@ -14,7 +12,7 @@ import { signOfCross } from "./signOfCross";
  * absent.
  * Returns: The chain with the genuflection appended.
  */
-export function genuflect<Chain extends IAutoMovieMotionHumanChainCore>(
+export function genuflect<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanRitual.IGenuflect,
 ): Chain {

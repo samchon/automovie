@@ -48,7 +48,7 @@ import { resolveCameraAt } from "./resolveCameraAt";
  *
  * Every refusal is pushed to `out` with an author-facing path, and the result
  * is then `undefined`: a hero or coverage camera the scene does not stage, a
- * missing `runtime`, a sample rate that is not finite and positive, a stale
+ * missing `runtime`, a sample rate that is not positive, a stale
  * geometry revision (one item per take, before any geometry is read), a
  * morph-weight track, a node whose model is absent, fails `validateModel`,
  * draws nothing or whose bound overflows, a motion the clock cannot bound, and
@@ -111,11 +111,12 @@ export function compileCameraClearanceReports(
     );
     return undefined;
   }
-  if (!(runtime.sampleRate > 0 && runtime.sampleRate < Infinity)) {
+  // An unbounded sample rate would never finish sampling, so it stays refused.
+  if (runtime.sampleRate <= 0 || runtime.sampleRate === Infinity) {
     props.out.push(
       "range",
       "$input.cameraClearance.sampleRate",
-      "camera clearance sample rate must be finite and greater than zero",
+      "camera clearance sample rate must be greater than zero and bounded",
       runtime.sampleRate,
     );
     return undefined;
@@ -286,13 +287,7 @@ interface ITake {
  * Validate and bound every staged node once, pushing a refusal for each node
  * whose model is absent, invalid, empty or unboundable.
  */
-function measureObstacles(props: {
-  scene: IAutoMovieScene;
-  motions: Readonly<Record<string, IAutoMovieMotion>>;
-  objectMotions: readonly IAutoMovieClip[];
-  models: readonly IAutoMovieModel[];
-  out: IAutoMovieViolationAppendSink;
-}): IMeasuredObstacle[] {
+function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstacle[] {
   const models: Map<string, IAutoMovieModel> = new Map(
     props.models.map((model: IAutoMovieModel): [string, IAutoMovieModel] => [
       model.id,
@@ -318,7 +313,7 @@ function measureObstacles(props: {
         );
         return;
       }
-      let extent: { min: IAutoMovieVector3; max: IAutoMovieVector3 } | null;
+      let extent: IMeasureObstaclesExtent | null;
       let radius: number = 0;
       try {
         const validation: IAutoMovieValidation = validateModel({
@@ -378,7 +373,10 @@ function movingBounds(
   const base: IAutoMovieTransform =
     actorMotion === undefined
       ? node.transform
-      : foldRoot(node.transform, AutoMovieEngineMotionSampling.sampleRoot(actorMotion, seconds));
+      : foldRoot(
+          node.transform,
+          AutoMovieEngineMotionSampling.sampleRoot(actorMotion, seconds),
+        );
   const translation: number[] | undefined = sampled.get(
     channelKey({ kind: "node", node: node.id, path: "translation" }),
   )?.value;
@@ -429,4 +427,17 @@ function safeThrownDescription(error: unknown): string {
   } catch {
     return "an uninspectable thrown value";
   }
+}
+
+interface IMeasureObstaclesProps {
+  scene: IAutoMovieScene;
+  motions: Readonly<Record<string, IAutoMovieMotion>>;
+  objectMotions: readonly IAutoMovieClip[];
+  models: readonly IAutoMovieModel[];
+  out: IAutoMovieViolationAppendSink;
+}
+
+interface IMeasureObstaclesExtent {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
 }

@@ -1,6 +1,8 @@
 import { AutoMovieRenderMedia } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { isGuidePass } from "../../../../../packages/render/src/internal/isGuidePass";
+
 /**
  * `isGuidePass` admits exactly the closed list of guide passes.
  *
@@ -16,7 +18,7 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_root_is_guide_pass(): void {
   TestValidator.equals(
     "the closed list",
-    [...AutoMovieRenderMedia.guidePasses()].filter(AutoMovieRenderMedia.isGuidePass),
+    [...AutoMovieRenderMedia.guidePasses()].filter(isGuidePass),
     [
       "beauty",
       "depth",
@@ -28,7 +30,7 @@ export function test_render_root_is_guide_pass(): void {
       "graphics",
     ],
   );
-  TestValidator.equals("other names", ["sketch", ""].map(AutoMovieRenderMedia.isGuidePass), [
+  TestValidator.equals("other names", ["sketch", ""].map(isGuidePass), [
     false,
     false,
   ]);

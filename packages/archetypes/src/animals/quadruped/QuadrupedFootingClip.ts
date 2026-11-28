@@ -1,5 +1,9 @@
-import { type AutoMovieEnginePhysicsFaceContactTypes, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsFaceContactTypes,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieRigidTransform,
@@ -7,10 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 
 /*
@@ -44,15 +46,20 @@ export namespace QuadrupedFootingClip {
           z,
         }),
       );
-    const read: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare> =
-      AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
-        {
-          position: plane.origin,
-          rotation: AutoMovieEngineQuaternion.inverse(frame.rotation),
-        },
-        outline,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }),
-      );
+    const read: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+    > = AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
+      {
+        position: plane.origin,
+        rotation: AutoMovieEngineQuaternion.inverse(frame.rotation),
+      },
+      outline,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+    );
     const known: WeakMap<
       IAutoMovieModelPart["geometry"],
       AutoMovieEnginePhysicsFaceContactTypes.Shape
@@ -61,9 +68,8 @@ export namespace QuadrupedFootingClip {
       part: IAutoMovieModelPart,
       cells?: AutoMovieArchetypeConvexCell.Table,
     ): number => {
-      let solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined = known.get(
-        part.geometry,
-      );
+      let solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
+        known.get(part.geometry);
       if (solid === undefined) {
         solid = shape(part, cells);
         if (solid === undefined) return Infinity;
@@ -101,7 +107,12 @@ function shape(
     if (cell === undefined || cell.geometry !== part.geometry)
       throw new RangeError("Footing requires a matching convex cell");
     const points: IAutoMovieVector3[] = [...cell.points];
-    return { ...base, kind: "hull", points, hull: AutoMovieEnginePhysicalHullFaces.build(points) };
+    return {
+      ...base,
+      kind: "hull",
+      points,
+      hull: AutoMovieEnginePhysicalHullFaces.build(points),
+    };
   }
   const primitive = part.geometry.shape;
   if (primitive.type === "plane") return undefined;

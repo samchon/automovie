@@ -22,10 +22,10 @@ import { subdivisionVertexMask } from "./subdivisionVertexMask";
  * Parameter positions: Packed positions of the current level.
  * Returns: Packed next-level points and the vertex mask used for each vertex.
  */
-export const refineSubdivisionPoints = (
+export function refineSubdivisionPoints(
   topology: IAutoMovieSubdivisionTopology,
   positions: readonly number[],
-): IAutoMovieRefineSubdivisionPoints.IResult => {
+): IAutoMovieRefineSubdivisionPoints.IResult {
   const vertexCount: number = topology.vertexCount;
   const edgeCount: number = topology.edgeSharpness.length;
   const faceCount: number = topology.faceOffsets.length - 1;
@@ -97,4 +97,4 @@ export const refineSubdivisionPoints = (
     }
   }
   return { points, masks };
-};
+}

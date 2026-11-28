@@ -11,11 +11,9 @@ import type { IAutoMovieCaptionLanguageIdentity } from "@automovie/interface";
  * looked up in the IANA registry, so a well-formed but unregistered subtag is
  * accepted.
  */
-export const parseCaptionLanguage: (
+export function parseCaptionLanguage(
   value: string,
-) => IAutoMovieCaptionLanguageIdentity | null = (
-  value: string,
-): IAutoMovieCaptionLanguageIdentity | null => {
+): IAutoMovieCaptionLanguageIdentity | null {
   if (/^[A-Za-z0-9-]+$/u.test(value) === false) return null;
   const comparisonKey: string = value.toLowerCase();
   if (GRANDFATHERED_LANGUAGE_TAGS.has(comparisonKey))
@@ -94,7 +92,7 @@ export const parseCaptionLanguage: (
   }
 
   return index === subtags.length ? { display: value, comparisonKey } : null;
-};
+}
 
 const GRANDFATHERED_LANGUAGE_TAGS: ReadonlySet<string> = new Set([
   "art-lojban",
@@ -131,10 +129,13 @@ const ALPHANUMERIC: RegExp = /^[A-Za-z0-9]+$/u;
 
 const DIGIT: RegExp = /^[0-9]+$/u;
 
-const isVariant: (value: string) => boolean = (value: string): boolean =>
-  (value.length >= 5 && value.length <= 8) ||
-  (value.length === 4 && DIGIT.test(value[0]!));
+function isVariant(value: string): boolean {
+  return (
+    (value.length >= 5 && value.length <= 8) ||
+    (value.length === 4 && DIGIT.test(value[0]!))
+  );
+}
 
-const isExtensionSingleton: (value: string) => boolean = (
-  value: string,
-): boolean => value.length === 1 && /^[0-9A-WY-Za-wy-z]$/u.test(value);
+function isExtensionSingleton(value: string): boolean {
+  return value.length === 1 && /^[0-9A-WY-Za-wy-z]$/u.test(value);
+}

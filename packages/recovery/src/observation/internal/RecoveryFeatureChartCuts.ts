@@ -32,20 +32,18 @@ import { RecoveryFeatureChartCutsTopology } from "./RecoveryFeatureChartCutsTopo
  * fitted curves, compactness, boundary authority and normals belong elsewhere.
  */
 export function RecoveryFeatureChartCuts(
-  input: Parameters<IAutoMovieRecoveryFeatureChartCuts.Operation>[0],
-): ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation> {
+  input: IAutoMovieRecoveryFeatureChartCuts.IInput,
+): IAutoMovieRecoveryFeatureChartCuts.IResult {
   type Feature = (typeof input.featureEdges)[number];
-  const fail: (reason: string) => never = (reason: string): never => {
+  function fail(reason: string): never {
     throw new Error(`Unsupported feature chart cuts: ${reason}`);
-  };
-  const lex: (a: string, b: string) => number = (
-    a: string,
-    b: string,
-  ): number => (a < b ? -1 : a > b ? 1 : 0);
-  const edge: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  }
+  function lex(a: string, b: string): number {
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+  function edge(a: number, b: number): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
   const count: number = input.verticesMm.length;
   if (
     count < 3 ||
@@ -63,7 +61,7 @@ export function RecoveryFeatureChartCuts(
     input.triangleSourceFaces.some((id: number): boolean => id < 0)
   )
     fail(
-      "aligned finite observations, unique occurrence keys and original face owners are required",
+      "aligned observations, unique occurrence keys and original face owners are required",
     );
   const physicalPositions: Map<
     string,
@@ -106,10 +104,11 @@ export function RecoveryFeatureChartCuts(
       !feature.sourceEdge ||
       feature.sourceFaces.length !== 2 ||
       feature.sourceFaces[0] === feature.sourceFaces[1] ||
-      !(feature.angleDegrees > 0 && feature.angleDegrees <= 180)
+      feature.angleDegrees <= 0 ||
+      feature.angleDegrees > 180
     )
       fail(
-        "features need unique interior edges and finite original crease provenance",
+        "features need unique interior edges and original crease provenance",
       );
     const pair: number[] = rows
         .map(
@@ -129,16 +128,14 @@ export function RecoveryFeatureChartCuts(
     provenance.set(feature.sourceEdge, word);
     features.set(key, feature);
   }
-  const faceWords: (
+  function faceWords(
     triangles: readonly (readonly [number, number, number])[],
     keys: readonly string[],
-  ) => string[] = (
-    triangles: readonly (readonly [number, number, number])[],
-    keys: readonly string[],
-  ): string[] =>
-    triangles.map((t: readonly [number, number, number]): string =>
+  ): string[] {
+    return triangles.map((t: readonly [number, number, number]): string =>
       JSON.stringify(t.map((id: number): string => keys[id]!).sort(lex)),
     );
+  }
   const fanLabels: (
     topology: IAutoMovieRecoveryObservedMeshTopology,
     keys: readonly string[],
@@ -175,7 +172,7 @@ export function RecoveryFeatureChartCuts(
     parents,
     expanded,
     subdivided,
-  }: ReturnType<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation> =
+  }: IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult =
     RecoveryFeatureChartCutsSubdivide(
       input,
       source,
@@ -224,12 +221,11 @@ export function RecoveryFeatureChartCuts(
     (
       t: readonly [number, number, number],
       face: number,
-    ): [number, number, number] =>
-      [
-        remap[t[0]]!.get(face)!,
-        remap[t[1]]!.get(face)!,
-        remap[t[2]]!.get(face)!,
-      ],
+    ): [number, number, number] => [
+      remap[t[0]]!.get(face)!,
+      remap[t[1]]!.get(face)!,
+      remap[t[2]]!.get(face)!,
+    ],
   );
   const actual: IAutoMovieRecoveryObservedMeshTopology = analyze(
     cutVertices,
@@ -296,8 +292,7 @@ export function RecoveryFeatureChartCuts(
         lex(a.word, b.word),
       )
       .map((component: { faces: number[] }): number[] => component.faces);
-  const charts: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["charts"] =
-      [],
+  const charts: IAutoMovieRecoveryFeatureChartCuts.IResult["charts"] = [],
     localOf: Map<number, number> = new Map(),
     chartOf: Map<number, number> = new Map();
   const componentCycles: Map<number, number[][]> = new Map();
@@ -359,14 +354,11 @@ export function RecoveryFeatureChartCuts(
       verticesMm: ids.map(
         (id: number): Readonly<AutoMovieVector3Tuple> => [...cutVertices[id]!],
       ),
-      triangles: faces.map(
-        (face: number): [number, number, number] =>
-          [
-            local.get(cutTriangles[face]![0])!,
-            local.get(cutTriangles[face]![1])!,
-            local.get(cutTriangles[face]![2])!,
-          ],
-      ),
+      triangles: faces.map((face: number): [number, number, number] => [
+        local.get(cutTriangles[face]![0])!,
+        local.get(cutTriangles[face]![1])!,
+        local.get(cutTriangles[face]![2])!,
+      ]),
       physicalKeys: ids.map((id: number): string => cutPhysical[id]!),
       occurrenceKeys: ids.map((id: number): string => cutOccurrences[id]!),
       triangleSourceFaces: faces.map((face: number): number => owners[face]!),

@@ -5,15 +5,15 @@ import type {
 
 import { rest } from "../../everyday/internal/rest";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_STANCE_ARMS_CROSSED } from "../../next/presets/HUMAN_STANCE_ARMS_CROSSED";
-import { HUMAN_STANCE_CHIN_REST } from "../../next/presets/HUMAN_STANCE_CHIN_REST";
-import { HUMAN_STANCE_ELBOW_SUPPORT } from "../../next/presets/HUMAN_STANCE_ELBOW_SUPPORT";
-import { HUMAN_STANCE_HANDS_BEHIND_HEAD } from "../../next/presets/HUMAN_STANCE_HANDS_BEHIND_HEAD";
-import { HUMAN_STANCE_HANDS_CLASPED } from "../../next/presets/HUMAN_STANCE_HANDS_CLASPED";
-import { HUMAN_STANCE_HANDS_IN_POCKETS } from "../../next/presets/HUMAN_STANCE_HANDS_IN_POCKETS";
-import { HUMAN_STANCE_HANDS_ON_HIPS } from "../../next/presets/HUMAN_STANCE_HANDS_ON_HIPS";
-import { HUMAN_STANCE_PARADE_REST } from "../../next/presets/HUMAN_STANCE_PARADE_REST";
-import { HUMAN_STANCE_REST_SIDE } from "../../next/presets/HUMAN_STANCE_REST_SIDE";
+import { HUMAN_STANCE_ARMS_CROSSED } from "../presets/HUMAN_STANCE_ARMS_CROSSED";
+import { HUMAN_STANCE_CHIN_REST } from "../presets/HUMAN_STANCE_CHIN_REST";
+import { HUMAN_STANCE_ELBOW_SUPPORT } from "../presets/HUMAN_STANCE_ELBOW_SUPPORT";
+import { HUMAN_STANCE_HANDS_BEHIND_HEAD } from "../presets/HUMAN_STANCE_HANDS_BEHIND_HEAD";
+import { HUMAN_STANCE_HANDS_CLASPED } from "../presets/HUMAN_STANCE_HANDS_CLASPED";
+import { HUMAN_STANCE_HANDS_IN_POCKETS } from "../presets/HUMAN_STANCE_HANDS_IN_POCKETS";
+import { HUMAN_STANCE_HANDS_ON_HIPS } from "../presets/HUMAN_STANCE_HANDS_ON_HIPS";
+import { HUMAN_STANCE_PARADE_REST } from "../presets/HUMAN_STANCE_PARADE_REST";
+import { HUMAN_STANCE_REST_SIDE } from "../presets/HUMAN_STANCE_REST_SIDE";
 
 /*
  * The rest places as rows: both hands of `rest` at one place under a name of

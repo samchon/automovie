@@ -1,21 +1,18 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanFrame
-} from "../../../../../../packages/motions/src/posture/internal/HumanFrame";
-import {
-  HumanPropFrame
-} from "../../../../../../packages/motions/src/perform/internal/HumanPropFrame";
-import {
-  sit
-} from "../../../../../../packages/motions/src/everyday/internal/sit";
 
+import { sit } from "../../../../../../packages/motions/src/everyday/internal/sit";
+import { HumanPropFrame } from "../../../../../../packages/motions/src/perform/internal/HumanPropFrame";
+import { HumanFrame } from "../../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { humanFixtureBody } from "../../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../internal/motionActionContext";
 
@@ -65,10 +62,11 @@ export async function test_motions_mounted_material_transfer(): Promise<void> {
     },
   );
   const plan = sit.plan({ ...context, prop: () => reader });
-  const onto = (name: string): IAutoMovieMotionHumanContactWindow | undefined =>
-    plan.contacts.find(
+  function onto(name: string): IAutoMovieMotionHumanContactWindow | undefined {
+    return plan.contacts.find(
       ({ support }) => support.kind === "prop" && support.point === name,
     );
+  }
   const near = onto("leftStirrup");
   const far = onto("rightStirrup");
   const saddle = onto("seat");

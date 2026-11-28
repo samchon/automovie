@@ -23,3 +23,4 @@ Two or more caller-admitted local indices build one walk. Repeating the ordered 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The first attempt closes preparation. A singleton returns its original point array and a prepared branch allocates a refreshed one borrowing the point tuples.
+

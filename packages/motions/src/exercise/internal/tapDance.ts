@@ -1,4 +1,7 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
@@ -119,8 +122,9 @@ export namespace tapDance {
       step.beats * repeats,
       p.lock,
     );
-    const quarter: (k: number) => number = (k: number): number =>
-      beats.at(1 + k / 4);
+    function quarter(k: number): number {
+      return beats.at(1 + k / 4);
+    }
     const travel: number = TRAVEL * beats.period;
     const lift: number = LIFT * body.measure.stature;
     const forward: IAutoMovieVector3 = HumanFrame.point(
@@ -171,7 +175,10 @@ export namespace tapDance {
               ? -reach
               : 0;
         const target: IAutoMovieMotionHumanFoot.IPlacement = {
-          ankle: AutoMovieEngineVector3.add(home[side].ankle, AutoMovieEngineVector3.scale(forward, shift)),
+          ankle: AutoMovieEngineVector3.add(
+            home[side].ankle,
+            AutoMovieEngineVector3.scale(forward, shift),
+          ),
           rotation: home[side].rotation,
         };
         if (strike.bears) ground[side] = target;
@@ -311,7 +318,8 @@ export namespace tapDance {
     const t: number = body.measure.thigh;
     const s: number = body.measure.shank;
     const lean: number =
-      ((AutoMovieEngineAnkleDorsiflexion.unloaded - walkLeg.ANKLE) * Math.PI) / 180;
+      ((AutoMovieEngineAnkleDorsiflexion.unloaded - walkLeg.ANKLE) * Math.PI) /
+      180;
     const across: number = ahead - s * Math.sin(lean);
     const least: number =
       s * Math.cos(lean) + Math.sqrt(Math.max(0, t * t - across * across));
@@ -354,7 +362,7 @@ export namespace tapDance {
     return HumanFoot.pivot(
       body,
       side,
-      socket,
+      { type: "socket", socket: socket },
       HumanFoot.point(body, side, socket, moved),
       heading,
       mode === "ball" ? -PITCH : PITCH,

@@ -4,19 +4,17 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeRide,
-} from "../core";
-import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
-import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import { EquineHarness } from "./equine/EquineHarness";
 import { AutoMovieArchetypeHorseRide } from "./AutoMovieArchetypeHorseRide";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import { EquineHarness } from "./equine/EquineHarness";
 
 /** Operations for putting a harnessed horse to a fitted cart. */
 export namespace AutoMovieArchetypeEquineDraft {
@@ -27,7 +25,8 @@ export namespace AutoMovieArchetypeEquineDraft {
    * @param cart A cart built for that horse.
    * @param params The course stages, durations, trace sag and optional footing.
    * @returns The take.
-   * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit, invalid stage values, and refusals from the ride or towing contracts.
+   * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit,
+   *   invalid stage values, and refusals from the ride or towing contracts.
    */
   export function create(
     horse: AutoMovieArchetype<
@@ -97,7 +96,10 @@ function equineDraft(
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   >,
-  cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
+  cart: AutoMovieArchetype<
+    AutoMovieArchetypeCart.Affordance,
+    AutoMovieArchetypeCart.Dimension
+  >,
   params: AutoMovieArchetypeEquineDraftPlan.IParams,
 ): AutoMovieArchetypeEquineDraftPlan.ITake<
   AutoMovieArchetypeEquine.Affordance,
@@ -113,7 +115,7 @@ function equineDraft(
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   >;
-  const refuse = (axis: string, value: unknown, reason: string): never => {
+  function refuse(axis: string, value: unknown, reason: string): never {
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: horse.archetype,
@@ -123,7 +125,7 @@ function equineDraft(
       reason,
       fix: "Put a harnessed horse to a cart built for it, with positive stage durations and sag.",
     });
-  };
+  }
   for (const key of [
     "approach",
     "connect",
@@ -133,8 +135,7 @@ function equineDraft(
     "deceleration",
     "sag",
   ] as const)
-    if (!(params[key] > 0))
-      refuse(key, params[key], "must be finite and positive");
+    if (params[key] <= 0) refuse(key, params[key], "must be positive");
   if (params.pull.length === 0 || params.depart.length === 0)
     refuse(
       "pull",
@@ -151,7 +152,8 @@ function equineDraft(
   if (
     params.footing === undefined &&
     [...params.pull, ...params.depart].some(
-      (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean => (leg.rise ?? 0) !== 0,
+      (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean =>
+        (leg.rise ?? 0) !== 0,
     )
   )
     refuse(
@@ -172,7 +174,10 @@ function equineDraft(
       gait: "walk",
     },
     ...params.pull.map(
-      (leg: AutoMovieArchetypeQuadruped.IRideLeg, k: number): AutoMovieArchetypeQuadruped.IRideLeg =>
+      (
+        leg: AutoMovieArchetypeQuadruped.IRideLeg,
+        k: number,
+      ): AutoMovieArchetypeQuadruped.IRideLeg =>
         k === last - 1 ? { ...leg, pause: params.release } : leg,
     ),
     ...params.depart,
@@ -186,16 +191,21 @@ function equineDraft(
     cruise: params.cruise,
     acceleration: params.acceleration,
     deceleration: params.deceleration,
-    speeds: legs.map((_: AutoMovieArchetypeQuadruped.IRideLeg, k: number): number =>
-      k === 0 || k === last || k === legs.length - 1 ? 0 : params.cruise,
+    speeds: legs.map(
+      (_: AutoMovieArchetypeQuadruped.IRideLeg, k: number): number =>
+        k === 0 || k === last || k === legs.length - 1 ? 0 : params.cruise,
     ),
     footing: params.footing,
   });
-  const instant = (label: string): number =>
-    ride.instants.find(
-      (candidate: AutoMovieArchetypeEquineDraftPlan.IInstant): boolean =>
-        candidate.label === label,
-    )?.seconds ?? refuse("course", label, `the course has no ${label} instant`);
+  function instant(label: string): number {
+    return (
+      ride.instants.find(
+        (candidate: AutoMovieArchetypeEquineDraftPlan.IInstant): boolean =>
+          candidate.label === label,
+      )?.seconds ??
+      refuse("course", label, `the course has no ${label} instant`)
+    );
+  }
   const events: AutoMovieArchetypeEquineDraftPlan.IEvents = {
     connect: instant("stop1"),
     pull: instant("depart1"),
@@ -205,7 +215,7 @@ function equineDraft(
     release: instant(`stop${last + 1}`),
     depart: instant(`depart${last + 1}`),
   };
-  if (!(events.brake > events.pull))
+  if (events.brake <= events.pull)
     refuse(
       "pull",
       params.pull,
@@ -214,8 +224,9 @@ function equineDraft(
 
   // The cart is drawn only while the horse stands in the shafts: its towing clock starts at the connection and holds outside it.
   const coupled: number = events.depart - events.connect;
-  const hold = (seconds: number): number =>
-    Math.min(coupled, Math.max(0, seconds));
+  function hold(seconds: number): number {
+    return Math.min(coupled, Math.max(0, seconds));
+  }
   const leader: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
@@ -230,7 +241,8 @@ function equineDraft(
       seconds: number,
     ): IAutoMovieTransform => ride.frame(id, events.connect + hold(seconds)),
   };
-  const traces: AutoMovieArchetypeRide.ILine[] = AutoMovieArchetypeCart.lines(cart);
+  const traces: AutoMovieArchetypeRide.ILine[] =
+    AutoMovieArchetypeCart.lines(cart);
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
@@ -247,14 +259,22 @@ function equineDraft(
         })
       : (x: number, z: number): ArchetypeTowing.IPlane => {
           const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
-            footing.landing({ x, y: 0, z }, AutoMovieEngineQuaternion.identity());
+            footing.landing(
+              { x, y: 0, z },
+              AutoMovieEngineQuaternion.identity(),
+            );
           return { point: landing.point, normal: landing.normal };
         };
   const towed: AutoMovieArchetypeRide.ITowedRide<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > = AutoMovieArchetypeRide.towed(leader, "hitch", cart, "coupling", {
-    support: AutoMovieArchetypeCart.towing(cart),
+    type: "terrain",
+    support: ArchetypeTowing.requireSingleAxle(
+      cart,
+      "coupling",
+      AutoMovieArchetypeCart.towing(cart),
+    ),
     lines: traces,
     ground,
   });
@@ -364,12 +384,12 @@ function equineDraft(
         coupling,
         `the cart's coupling stands ${coupling} m high, the horse's hitch ${hitch} m: the cart was built for another horse`,
       );
-    const spread: number = cart.dimensions.withersHeight ?? Number.NaN;
+    // A cart that records no fitted withers height leaves nothing to compare.
+    const spread: number | undefined = cart.dimensions.withersHeight;
     if (
-      !(
-        Math.abs(spread - horse.dimensions.withersHeight!) <=
+      spread !== undefined &&
+      Math.abs(spread - horse.dimensions.withersHeight!) >
         1e-9 * Math.max(1, Math.abs(spread))
-      )
     )
       refuse(
         "cart",

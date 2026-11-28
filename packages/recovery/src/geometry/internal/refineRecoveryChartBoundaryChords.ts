@@ -1,6 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryChartBoundaryChordsRefinementOperation,
+  IAutoMovieRecoveryChartBoundaryChordsRefinement,
 } from "@automovie/interface";
 
 /*
@@ -15,8 +15,8 @@ import type {
  * signed UV area before fitting.
  */
 export function refineRecoveryChartBoundaryChords(
-  input: Parameters<IAutoMovieRecoveryChartBoundaryChordsRefinementOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartBoundaryChordsRefinementOperation.Operation> {
+  input: IAutoMovieRecoveryChartBoundaryChordsRefinement.IInput,
+): IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult {
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
       (
         point: Readonly<AutoMovieVector3Tuple>,
@@ -28,10 +28,9 @@ export function refineRecoveryChartBoundaryChords(
       ...triangle,
     ],
   );
-  const key: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  function key(a: number, b: number): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
   const sides: Set<number>[] = input.sides.map(
       (side: readonly number[]): Set<number> => new Set(side),
     ),
@@ -39,14 +38,14 @@ export function refineRecoveryChartBoundaryChords(
   for (const side of input.sides)
     for (let i: number = 1; i < side.length; i++)
       boundary.add(key(side[i - 1]!, side[i]!));
-  const edges: Map<string, { a: number; b: number; count: number }> = new Map();
+  const edges: Map<string, IRefineRecoveryChartBoundaryChordsEdgesEntry> =
+    new Map();
   for (const triangle of triangles)
     for (let i: number = 0; i < 3; i++) {
       const a: number = triangle[i]!,
         b: number = triangle[(i + 1) % 3]!,
         id: string = key(a, b),
-        old: { a: number; b: number; count: number } | undefined =
-          edges.get(id);
+        old: IRefineRecoveryChartBoundaryChordsOld | undefined = edges.get(id);
       if (old) old.count++;
       else edges.set(id, { a, b, count: 1 });
     }
@@ -72,10 +71,9 @@ export function refineRecoveryChartBoundaryChords(
           a[1] + (b[1] - a[1]) / 2,
           a[2] + (b[2] - a[2]) / 2,
         ];
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (
-        point.some(
-          (value: number): boolean => value === Infinity || value === -Infinity,
-        ) ||
+        point.some((value: number): boolean => Math.abs(value) === Infinity) ||
         point.every((value: number, k: number): boolean => value === a[k]) ||
         point.every((value: number, k: number): boolean => value === b[k])
       )
@@ -121,4 +119,16 @@ export function refineRecoveryChartBoundaryChords(
     vertexKeys,
     subdividedChords: midpoints.size,
   };
+}
+
+interface IRefineRecoveryChartBoundaryChordsEdgesEntry {
+  a: number;
+  b: number;
+  count: number;
+}
+
+interface IRefineRecoveryChartBoundaryChordsOld {
+  a: number;
+  b: number;
+  count: number;
 }

@@ -1,3 +1,4 @@
+import type { ITextLocation } from "./ITextLocation";
 import { locate } from "./locate";
 
 /*
@@ -5,9 +6,6 @@ import { locate } from "./locate";
  */
 export function textLocation(text: string, index: number): string {
   const byte: number = Buffer.byteLength(text.slice(0, index), "utf8");
-  const location: { line: number; column: number } = locate(
-    Buffer.from(text, "utf8"),
-    byte,
-  );
+  const location: ITextLocation = locate(Buffer.from(text, "utf8"), byte);
   return `${location.line}:${location.column} (byte ${byte})`;
 }

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -47,28 +48,7 @@ export namespace AutoMovieEngineViewOutline {
       }),
     );
     const xs: number[] = [];
-    for (const [index, knot] of knots.entries()) {
-      if (knot === undefined)
-        return {
-          contract: "outline",
-          detail: `source knot ${index} is missing`,
-        };
-      if (!Number.isFinite(knot.station) || !Number.isFinite(knot.value))
-        return {
-          contract: "outline",
-          detail: `source knot ${knot.site}@${knot.station}=${knot.value} needs a finite station and value`,
-        };
-      const { first, second } = knot.jet ?? {};
-      if (
-        (first !== null && first !== undefined && !Number.isFinite(first)) ||
-        (second !== null && second !== undefined && !Number.isFinite(second))
-      )
-        return {
-          contract: "outline",
-          detail: `source knot ${knot.site}@${knot.station} needs finite authored derivatives`,
-        };
-      xs.push(knot.station);
-    }
+    for (const knot of knots) xs.push(knot.station);
     const gap: number = AutoMovieEngineLoftContract.splineGap(xs);
     if (
       knots.length < 2 ||
@@ -78,8 +58,9 @@ export namespace AutoMovieEngineViewOutline {
       )
     )
       return {
+        success: false,
         contract: "outline",
-        detail: `knots ${knots.map((k: IAutoMovieViewPart.IKnot): string => `${k.site}@${k.station}=${k.value}`).join(", ")} are not at least two finite values by strictly increasing station`,
+        detail: `knots ${knots.map((k: IAutoMovieViewPart.IKnot): string => `${k.site}@${k.station}=${k.value}`).join(", ")} are not at least two values by strictly increasing station`,
       };
     for (const end of ["bottom", "top"] as const) {
       const tip: number | undefined = ends[end];
@@ -88,27 +69,27 @@ export namespace AutoMovieEngineViewOutline {
         end === "bottom" ? knots[0]! : knots[knots.length - 1]!;
       if (
         knot.station !== tip ||
-        !(
-          Math.abs(knot.value) <=
+        Math.abs(knot.value) >
           AutoMovieEngineConstructionRelativeTolerance *
             Math.max(
               ...knots.map((k: IAutoMovieViewPart.IKnot): number =>
                 Math.abs(k.value),
               ),
             )
-        )
       )
         return {
+          success: false,
           contract: "pole knot",
-          detail: `its ${end} knot ${knot.site}@${knot.station}=${knot.value} is not 0 at the finite pole station ${tip}`,
+          detail: `its ${end} knot ${knot.site}@${knot.station}=${knot.value} is not 0 at the pole station ${tip}`,
         };
     }
     if (
       ends.bottom !== undefined &&
       ends.top !== undefined &&
-      !(ends.top > ends.bottom)
+      ends.top <= ends.bottom
     )
       return {
+        success: false,
         contract: "pole knot",
         detail: "the top pole does not stand above the bottom pole",
       };
@@ -120,10 +101,13 @@ export namespace AutoMovieEngineViewOutline {
           : ends.top !== undefined
             ? { type: "root", end: "top", pole: ends.top }
             : undefined;
-    const chosen: IAutoMovieConstructionOutlineParameter | undefined | string =
-      AutoMovieEngineViewParameter.prepare(outline.parameter ?? inferred);
-    if (typeof chosen === "string")
-      return { contract: "outline", detail: chosen };
+    const prepared: IAutoMovieResult<
+      IAutoMovieConstructionOutlineParameter | undefined
+    > = AutoMovieEngineViewParameter.prepare(outline.parameter ?? inferred);
+    if (!prepared.success)
+      return { success: false, contract: "outline", detail: prepared.reason };
+    const chosen: IAutoMovieConstructionOutlineParameter | undefined =
+      prepared.value;
     if (inferred !== undefined && outline.parameter !== undefined) {
       const same: boolean =
         chosen?.type === "angle"
@@ -135,11 +119,23 @@ export namespace AutoMovieEngineViewOutline {
             chosen.pole === inferred.pole;
       if (!same)
         return {
+          success: false,
           contract: "pole parameter",
           detail:
             "the explicit source parameter does not match the closing part's pole parameter",
         };
     }
+    // A knot outside the parameter's domain has no source parameter.
+    if (
+      !xs.every((s: number): boolean =>
+        AutoMovieEngineViewParameter.contains(chosen, s),
+      )
+    )
+      return {
+        success: false,
+        contract: "outline",
+        detail: "source parameters do not increase through the source knots",
+      };
     const parameters: number[] = xs.map((s: number): number =>
       AutoMovieEngineViewParameter.at(chosen, s),
     );
@@ -149,6 +145,7 @@ export namespace AutoMovieEngineViewOutline {
       )
     )
       return {
+        success: false,
         contract: "outline",
         detail: "source parameters do not increase through the source knots",
       };
@@ -162,6 +159,7 @@ export namespace AutoMovieEngineViewOutline {
         overflowsBinary64(rise / h)
       )
         return {
+          success: false,
           contract: "outline",
           detail: `source interval ${i} has unrepresentable cubic derivative coefficients`,
         };
@@ -172,26 +170,33 @@ export namespace AutoMovieEngineViewOutline {
         knots.map((k: IAutoMovieViewPart.IKnot): number => k.value),
       );
 
-    if (!spline.curvatures.every(Number.isFinite))
+    // Detects overflow of this code's own spline solve, not an invalid input.
+    if (spline.curvatures.some(overflowsBinary64))
       return {
+        success: false,
         contract: "outline",
         detail: "source has unrepresentable natural cubic coefficients",
       };
     const requested: boolean =
       outline.range !== undefined ||
       knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
-    const hermite: IAutoMovieViewHermite.ICurve | string | undefined = requested
-      ? AutoMovieEngineViewHermite.create(spline, knots, outline.range)
-      : undefined;
-    if (typeof hermite === "string")
-      return { contract: "outline", detail: hermite };
+    const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve> | undefined =
+      requested
+        ? AutoMovieEngineViewHermite.create(spline, knots, outline.range)
+        : undefined;
+    // An outline without declared jets or range has no Hermite curve to refuse.
+    if (hermite !== undefined && !hermite.success)
+      return { success: false, contract: "outline", detail: hermite.reason };
     return {
-      knots,
-      domain: [xs[0]!, xs[xs.length - 1]!],
-      ends: { ...ends },
-      parameter: chosen,
-      spline,
-      ...(hermite === undefined ? {} : { hermite }),
+      success: true,
+      value: {
+        knots,
+        domain: [xs[0]!, xs[xs.length - 1]!],
+        ends: { ...ends },
+        parameter: chosen,
+        spline,
+        ...(hermite === undefined ? {} : { hermite: hermite.value }),
+      },
     };
   }
 
@@ -256,7 +261,7 @@ export namespace AutoMovieEngineViewOutline {
     slope: number,
     valueScale: number = 1,
     domain: readonly [number, number] = outline.domain,
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     return supportViewOutline(outline, slope, valueScale, domain);
   }
 
@@ -269,13 +274,8 @@ export namespace AutoMovieEngineViewOutline {
     targetStation: number,
     targetValue: number,
     domain: readonly [number, number],
-  ): number[] | string {
-    return distanceViewOutline(
-      outline,
-      targetStation,
-      targetValue,
-      domain,
-    );
+  ): IAutoMovieResult<number[]> {
+    return distanceViewOutline(outline, targetStation, targetValue, domain);
   }
 
   /**
@@ -285,7 +285,7 @@ export namespace AutoMovieEngineViewOutline {
   export function value(
     outline: IAutoMovieViewOutline.IOutline,
     station: number,
-  ): number | string {
+  ): IAutoMovieResult<number> {
     return AutoMovieEngineViewOutlineRead.value(outline, station);
   }
 
@@ -296,7 +296,7 @@ export namespace AutoMovieEngineViewOutline {
   export function at(
     outline: IAutoMovieViewOutline.IOutline,
     station: number,
-  ): IAutoMovieViewOutline.IReading | string {
+  ): IAutoMovieResult<IAutoMovieViewOutline.IReading> {
     return AutoMovieEngineViewOutlineRead.at(outline, station);
   }
 
@@ -309,7 +309,7 @@ export namespace AutoMovieEngineViewOutline {
     stationScale: number,
     valueScale: number,
   ): IAutoMovieViewPart.IOutline {
-    if (!(stationScale > 0))
+    if (stationScale <= 0)
       throw new Error("outline unit conversion needs a positive station scale");
     const p: IAutoMovieConstructionOutlineParameter | undefined =
       outline.parameter;

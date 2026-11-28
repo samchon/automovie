@@ -1,7 +1,7 @@
 import { HumanLabour as HumanLabourSource } from "../lexicon/internal/HumanLabour";
-import { HUMAN_LABOUR_HAMMER } from "./presets/HUMAN_LABOUR_HAMMER";
-import { HUMAN_LABOUR_HAUL } from "./presets/HUMAN_LABOUR_HAUL";
-import { HUMAN_LABOUR_SCRUB } from "./presets/HUMAN_LABOUR_SCRUB";
+import { HUMAN_LABOUR_HAMMER } from "../lexicon/presets/HUMAN_LABOUR_HAMMER";
+import { HUMAN_LABOUR_HAUL } from "../lexicon/presets/HUMAN_LABOUR_HAUL";
+import { HUMAN_LABOUR_SCRUB } from "../lexicon/presets/HUMAN_LABOUR_SCRUB";
 
 /**
  * Work with the hands and with loads: carrying a box, a bag or a load on the
@@ -28,7 +28,7 @@ import { HUMAN_LABOUR_SCRUB } from "./presets/HUMAN_LABOUR_SCRUB";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanLabour`: Work with the hands and with loads, each a row of a shipped
+ * - `Lexicon`: Work with the hands and with loads, each a row of a shipped
  *   action; the composition gives where to and on what.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
@@ -42,7 +42,7 @@ export namespace AutoMovieMotionHumanLabour {
    * Work with the hands and with loads, each a row of a shipped action; the
    * composition gives where to and on what. Register the ones a film uses.
    */
-  export import HumanLabour = HumanLabourSource;
+  export import Lexicon = HumanLabourSource;
 
   /**
    * The haul preset: both hands carry a load of 0.25 of the body mass, the most

@@ -27,14 +27,16 @@ export function sampleClipSequence(
         [clip, sampleClip(clip, seconds)] as const,
     ),
   );
-  const authority: Map<string, { start: number; clip: IAutoMovieClip }> =
-    new Map<string, { start: number; clip: IAutoMovieClip }>();
+  const authority: Map<string, ISampleClipSequenceAuthorityEntry> = new Map<
+    string,
+    { start: number; clip: IAutoMovieClip }
+  >();
   for (const clip of clips)
     for (const track of clip.tracks) {
       const start: number = track.times[0]!;
       if (start > seconds) continue;
       const key: string = channelKey(track.channel);
-      const previous: { start: number; clip: IAutoMovieClip } | undefined =
+      const previous: ISampleClipSequencePrevious | undefined =
         authority.get(key);
       if (previous === undefined || start >= previous.start)
         authority.set(key, { start, clip });
@@ -48,4 +50,14 @@ export function sampleClipSequence(
     out.set(key, sampledByClip.get(entry.clip)!.get(key)!);
   }
   return out;
+}
+
+interface ISampleClipSequenceAuthorityEntry {
+  start: number;
+  clip: IAutoMovieClip;
+}
+
+interface ISampleClipSequencePrevious {
+  start: number;
+  clip: IAutoMovieClip;
 }

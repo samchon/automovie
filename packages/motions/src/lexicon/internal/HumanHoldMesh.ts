@@ -56,12 +56,12 @@ export namespace HumanHoldMesh {
         points.push(resolved.worldPosition);
       }
     });
-    const at = (side: number, bone: AutoMovieHumanoidBone): number => {
+    function at(side: number, bone: AutoMovieHumanoidBone): number {
       const i: number | undefined = index.get(`${side}:${bone}`);
       if (i === undefined)
         throw new Error(`The key pose's body ${side} has no joint ${bone}`);
       return i;
-    };
+    }
     const bones: IAutoMovieMotionHumanInteractionMesh.IBone[] = [];
     to.forEach((body: IAutoMovieMotionHumanBody, side: number): void => {
       for (const bone of body.skeleton.bones)
@@ -91,13 +91,16 @@ export namespace HumanHoldMesh {
           ): IAutoMovieMotionHumanInteractionMesh.IContact => ({
             a: at(0, c.a),
             b: at(1, c.b),
-            offset: AutoMovieEngineVector3.subtract(points[at(0, c.a)]!, points[at(1, c.b)]!),
+            offset: AutoMovieEngineVector3.subtract(
+              points[at(0, c.a)]!,
+              points[at(1, c.b)]!,
+            ),
           }),
         ),
       });
-    const adapted = (
+    function adapted(
       side: AdaptAdaptedSide,
-    ): IAutoMovieMotionHumanHoldMesh.IAdapted => {
+    ): IAutoMovieMotionHumanHoldMesh.IAdapted {
       const joints: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
       for (const bone of key[side].bones.keys())
         joints.set(bone, result.points[at(side, bone)]!);
@@ -121,7 +124,7 @@ export namespace HumanHoldMesh {
         ),
         limbs,
       };
-    };
+    }
     return [adapted(0), adapted(1)];
   }
 }

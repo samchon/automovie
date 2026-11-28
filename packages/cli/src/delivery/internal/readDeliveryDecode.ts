@@ -96,18 +96,19 @@ export async function readDeliveryDecode(
   const audio: Stream =
     !inputListed || audioIndex !== undefined
       ? {
-          status: "uncovered",
+          success: false,
+          type: "uncovered",
           reason: inputListed
             ? "The listed audio stream has not been decoded"
             : "The delivery input stream listing was incomplete",
         }
-      : { status: "missing" };
+      : { success: false, type: "missing" };
   const inventory = {
     audio,
     ...(audioIndex === undefined ? {} : { audioIndex }),
   };
   if (inputListed && videoIndex === undefined)
-    return { video: { status: "missing" }, ...inventory };
+    return { video: { success: false, type: "missing" }, ...inventory };
 
   const { AutoMovieEngineFrameClock } = await import("@automovie/engine");
   const first = frames[0];
@@ -122,7 +123,8 @@ export async function readDeliveryDecode(
   )
     return {
       video: {
-        status: "uncovered",
+        success: false,
+        type: "uncovered",
         reason: "Incomplete or invalid decoder frame evidence",
       },
       ...inventory,
@@ -145,7 +147,8 @@ export async function readDeliveryDecode(
   if (observations === undefined)
     return {
       video: {
-        status: "uncovered",
+        success: false,
+        type: "uncovered",
         reason: "Ambiguous or incomplete video detector markers",
       },
       ...inventory,
@@ -153,7 +156,7 @@ export async function readDeliveryDecode(
 
   return {
     video: {
-      status: "decoded",
+      success: true,
       index: videoIndex,
       start: { ticks: first.pts, timeBase },
       end: { ticks: last.pts + last.duration, timeBase },

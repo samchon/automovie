@@ -1,6 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanCarryPerson, AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance, AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanCarryPerson,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -24,7 +42,7 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Original sole height and a steady reference carry supply independent footing endpoints. Both palm contacts bear across the airborne interval and the unreached case is refused.
  */
 export async function test_motions_lexicon_cradle_lift_support(): Promise<void> {
-  const carry = AutoMovieMotionHumanCarryPerson.HumanCoupled.carry;
+  const carry = AutoMovieMotionHumanCarryPerson.Coupled.carry;
   const times = AutoMovieMotionHumanCarryPerson.carriedLift.timing(
     { lift: 0.6, setDown: 0.4 },
     2,
@@ -62,15 +80,16 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
   ]);
   const laws = AutoMovieMotionHumanCarryPerson.carryPerson;
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const rotation = (yaw: number) =>
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw);
-  const make = (
+  function rotation(yaw: number) {
+    return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw);
+  }
+  function make(
     yaw: number,
     shift: IAutoMovieVector3,
     phases: typeof props,
     setup?: IAutoMovieMotionHumanActionLaw,
-  ): AutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: "cradle transfer",
       performers: [
         {
@@ -92,15 +111,22 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
       composition: AutoMovieMotionHumanChain.mutual(
         carry,
         {
-          bearer: AutoMovieMotionHumanChain.subject("carrier").stand({ hold: 0.7, sway: 0 }),
+          bearer: AutoMovieMotionHumanChain.subject("carrier").stand({
+            hold: 0.7,
+            sway: 0,
+          }),
           borne:
             setup === undefined
               ? AutoMovieMotionHumanChain.subject("passenger")
-              : AutoMovieMotionHumanChain.subject("passenger").registered(setup.name, {}),
+              : AutoMovieMotionHumanChain.subject("passenger").registered(
+                  setup.name,
+                  {},
+                ),
         },
         phases,
       ).node,
     });
+  }
   const reference: AutoMovieMotionHumanPerformance = make(0, origin, {
     ...props,
     lift: 0,
@@ -110,15 +136,16 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
     "passenger",
     1.7,
   );
-  const positions = (
+  function positions(
     performance: AutoMovieMotionHumanPerformance,
     at: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    performance.bones("passenger", at);
-  const soles = (
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return performance.bones("passenger", at);
+  }
+  function soles(
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): readonly [number, number] =>
-    (["Left", "Right"] as const).map((side): number =>
+  ): readonly [number, number] {
+    return (["Left", "Right"] as const).map((side): number =>
       Math.min(
         ...(["heel", "ball", "toe"] as const).map((socket): number => {
           const frame = borne!.surfaces.sockets[`${socket}${side}`];
@@ -129,22 +156,27 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
         }),
       ),
     ) as unknown as readonly [number, number];
+  }
   const referenceFooting: readonly [number, number] = soles(
     positions(reference, 1.7),
   );
 
-  const staged = (
+  function staged(
     drop: number,
     yaw: number = 0,
     translation: IAutoMovieVector3 = origin,
     offset: number = 0,
-  ): AutoMovieMotionHumanPerformance => {
+  ): AutoMovieMotionHumanPerformance {
     const turn = rotation(yaw);
-    const placed = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(translation, AutoMovieEngineQuaternion.rotateVector(turn, point)),
+    function placed(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          translation,
+          AutoMovieEngineQuaternion.rotateVector(turn, point),
+        ),
         { x: 0, y: -drop, z: offset },
       );
+    }
     const posture: IAutoMovieMotionHumanPosture = {
       ...carried,
       root: placed(carried.root),
@@ -182,7 +214,7 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
         posture: () => posture,
       }),
     });
-  };
+  }
   const take: AutoMovieMotionHumanPerformance = staged(0.045);
   const segment: IAutoMovieMotionHumanSegment = take
     .segments("passenger")
@@ -190,13 +222,14 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
   const carrier: IAutoMovieMotionHumanSegment = take
     .segments("carrier")
     .at(-1)!;
-  const matching = (
+  function matching(
     role: IAutoMovieMotionHumanSegment,
     share: number,
-  ): IAutoMovieMotionHumanContactWindow[] =>
-    role.plan.contacts.filter(
+  ): IAutoMovieMotionHumanContactWindow[] {
+    return role.plan.contacts.filter(
       (window): boolean => window.from <= share && share <= window.to,
     );
+  }
   TestValidator.equals(
     "the feet and arms share the two transfers on the same clock",
     [0, 0.15, 0.5, 0.9, 0.94, 0.96, 1].map((share): number[] => {
@@ -246,21 +279,24 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
     "the reference steady endpoint is retained",
     [...expected].every(
       ([bone, frame]): boolean =>
-        AutoMovieEngineVector3.distance(frame.worldPosition, actual.get(bone)!.worldPosition) <
-        0.001,
+        AutoMovieEngineVector3.distance(
+          frame.worldPosition,
+          actual.get(bone)!.worldPosition,
+        ) < 0.001,
     ),
   );
 
-  const receipts = (
+  function receipts(
     performance: AutoMovieMotionHumanPerformance,
-  ): IAutoMovieMotionHumanContactWindow.IMaterial[] =>
-    performance
+  ): IAutoMovieMotionHumanContactWindow.IMaterial[] {
+    return performance
       .segments("passenger")
       .at(-1)!
       .plan.contacts.flatMap(
         (window): IAutoMovieMotionHumanContactWindow.IMaterial[] =>
           window.material === undefined ? [] : [window.material],
       );
+  }
   const nearby: AutoMovieMotionHumanPerformance = staged(0.047);
   TestValidator.equals(
     "both contacts admit a nearby footing",
@@ -275,8 +311,10 @@ export async function test_motions_lexicon_cradle_lift_support(): Promise<void> 
     receipts(take).length === 2 &&
       receipts(take).every(
         (material, index): boolean =>
-          AutoMovieEngineVector3.distance(material.point, receipts(moved)[index]!.point) <
-          0.002,
+          AutoMovieEngineVector3.distance(
+            material.point,
+            receipts(moved)[index]!.point,
+          ) < 0.002,
       ),
   );
   const seconds = [0.36, 1, 0.3, 1.8, 0.6, 1.85];

@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
 import { skeletonJointAxes } from "../../kinematics/internal/skeletonJointAxes";
 import { twoBoneChainArticulation } from "../../kinematics/internal/twoBoneChainArticulation";
@@ -139,7 +139,8 @@ export function prepareChainFit(
       bone: AutoMovieHumanoidBone,
       rotation: IAutoMovieQuaternion,
     ): number => {
-      const candidate: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(rotation);
+      const candidate: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(rotation);
       let reference: IAutoMovieQuaternion | undefined = prior.get(bone);
       if (reference === undefined) {
         reference = AutoMovieEngineQuaternion.normalize(
@@ -156,17 +157,18 @@ export function prepareChainFit(
         );
         prior.set(bone, reference);
       }
-      const angle: number = AutoMovieEngineQuaternion.angle(candidate, reference);
+      const angle: number = AutoMovieEngineQuaternion.angle(
+        candidate,
+        reference,
+      );
       return angle * angle;
     },
     authoredContinuity: (): number => {
       if (authoredContinuity !== undefined) return authoredContinuity;
       const angles: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieJointPose> =
         workspace.read().authoredAngles;
-      const distance: (bone: AutoMovieHumanoidBone) => number = (
-        bone: AutoMovieHumanoidBone,
-      ): number =>
-        workspace.continuity(
+      function distance(bone: AutoMovieHumanoidBone): number {
+        return workspace.continuity(
           bone,
           jointToQuaternionOnBasis.run(
             angles.get(bone) ?? {
@@ -179,6 +181,7 @@ export function prepareChainFit(
             props.restFrames?.[bone],
           ),
         );
+      }
       authoredContinuity =
         distance(props.chain.upper) + distance(props.chain.lower);
       return authoredContinuity;

@@ -182,7 +182,7 @@ Counts generated vertices reported with a zero normal after normal accumulation.
 
 Counts unresolved normals associated with no retained incident face.
 
-# src/geometry/IAutoMovieCurveGrid64.ts#IAutoMovieCurveGrid64.ICounts.nonfiniteNormalSums
+# src/geometry/IAutoMovieCurveGrid64.ts#IAutoMovieCurveGrid64.ICounts.overflowedNormalSums
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 

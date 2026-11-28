@@ -1,9 +1,9 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRange } from "../AutoMovieArchetypeRange";
-import type { AutoMovieArchetype } from "../../core/index";
 import { APPLIANCE_BANDS } from "../constants/APPLIANCE_BANDS";
 import { ApplianceConstruction } from "./ApplianceConstruction";
 import { FixtureDraw } from "./FixtureDraw";
-import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
 
 /*
  * A freestanding range with a cooktop and four pan landing surfaces.
@@ -21,7 +21,10 @@ import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance
 export function createRange(
   params: AutoMovieArchetypeRange.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRange.Affordance, AutoMovieArchetypeRange.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeRange.Affordance,
+  AutoMovieArchetypeRange.Dimension
+> {
   return FixtureDraw.installed<
     AutoMovieArchetypeRange.Affordance,
     AutoMovieArchetypeAppliance.Dimension

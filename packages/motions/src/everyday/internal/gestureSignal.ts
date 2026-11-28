@@ -15,10 +15,13 @@ export namespace gestureSignal {
    * Returns: The signal in [-1, 1]; 0 at and outside the stroke's ends.
    */
   export function oscillation(u: number, cycles: number): number {
-    if (!(u > 0 && u < 1)) return 0;
+    if (u <= 0 || u >= 1) return 0;
     return (
       Math.sin(2 * Math.PI * cycles * u) *
-      Math.min(AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.15), AutoMovieEngineMotionSampling.minimumJerkShare((1 - u) / 0.15))
+      Math.min(
+        AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.15),
+        AutoMovieEngineMotionSampling.minimumJerkShare((1 - u) / 0.15),
+      )
     );
   }
 

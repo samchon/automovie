@@ -9,27 +9,14 @@ import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanColliders
-} from "../../../../../packages/motions/src/posture/internal/HumanColliders";
-
-import {
-  lieDown
-} from "../../../../../packages/motions/src/floor/internal/lieDown";
-import {
-  logRoll
-} from "../../../../../packages/motions/src/floor/internal/logRoll";
-import {
-  logRollTurns
-} from "../../../../../packages/motions/src/floor/internal/logRollTurns";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
+import { logRoll } from "../../../../../packages/motions/src/floor/internal/logRoll";
+import { logRollTurns } from "../../../../../packages/motions/src/floor/internal/logRollTurns";
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -42,11 +29,11 @@ const ROUNDING: number = 1e-12;
  *
  * Scenarios:
  *
- * 1. Compare the estimated torso perimeter and distance-to-turn conversions
- *    with ellipse geometry, including an explicit count, short travel and a
- *    return to the starting lying orientation.
- * 2. Read a fitted two-half-turn route out of order on both sides of the
- *    halfway point. The lowest exterior stays on the floor.
+ * 1. Compare the estimated torso perimeter and distance-to-turn conversions with
+ *    ellipse geometry, including an explicit count, short travel and a return
+ *    to the starting lying orientation.
+ * 2. Read a fitted two-half-turn route out of order on both sides of the halfway
+ *    point. The lowest exterior stays on the floor.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish turn selection from displayed contact with the floor.
  * @evidence contracts/development/testing.md#behavioral-verification The test exercises analytical turn selection and floor contact on the posed exterior.
@@ -63,25 +50,52 @@ export async function test_motions_floor_log_roll(): Promise<void> {
       ROUNDING,
     ),
   );
+  for (const scale of [1e-200, 1e3, 1e200])
+    TestValidator.predicate(
+      `circle perimeter at scale ${scale}`,
+      nclose(
+        logRollTurns.perimeter({
+          chestBreadth: 2 * scale,
+          chestDepth: 2 * scale,
+        }) / scale,
+        2 * Math.PI,
+        ROUNDING,
+      ),
+    );
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const travel: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const refused = (run: () => unknown, axis: string): boolean => {
+  function refused(run: () => unknown, axis: string): boolean {
     try {
       run();
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+      return (
+        error instanceof AutoMovieMotionHumanRefusal && error.axis === axis
+      );
     }
     return false;
-  };
+  }
   TestValidator.equals(
     "asked",
-    logRollTurns.count({ halfTurns: 3 }, 0, 0.4, origin, travel),
+    logRollTurns.count(
+      { type: "halfTurns", halfTurns: 3 },
+      0,
+      0.4,
+      origin,
+      travel,
+    ),
     3,
   );
   TestValidator.predicate(
     "none asked",
     refused(
-      () => logRollTurns.count({ halfTurns: 0 }, 0, 0.4, origin, travel),
+      () =>
+        logRollTurns.count(
+          { type: "halfTurns", halfTurns: 0 },
+          0,
+          0.4,
+          origin,
+          travel,
+        ),
       "halfTurns",
     ),
   );
@@ -89,8 +103,14 @@ export async function test_motions_floor_log_roll(): Promise<void> {
   TestValidator.equals(
     "to a place",
     [
-      logRollTurns.count({ to }, 0, 0.4, origin, travel),
-      logRollTurns.count({ to, end: "supine" }, 0, 0.4, origin, travel),
+      logRollTurns.count({ type: "to", to }, 0, 0.4, origin, travel),
+      logRollTurns.count(
+        { type: "to", to, end: "supine" },
+        0,
+        0.4,
+        origin,
+        travel,
+      ),
     ],
     [3, 2],
   );
@@ -99,7 +119,7 @@ export async function test_motions_floor_log_roll(): Promise<void> {
     refused(
       () =>
         logRollTurns.count(
-          { to: { x: 0.1, y: 0, z: 0 } },
+          { type: "to", to: { x: 0.1, y: 0, z: 0 } },
           0,
           0.4,
           origin,
@@ -107,6 +127,19 @@ export async function test_motions_floor_log_roll(): Promise<void> {
         ),
       "to",
     ),
+  );
+  TestValidator.predicate(
+    "saved count and destination inputs normalize at the law",
+    logRollTurns.admit({ toward: "left", halfTurns: 2 }).type === "halfTurns" &&
+      logRollTurns.admit({ toward: "right", to }).type === "to" &&
+      refused(
+        () => logRollTurns.admit({ toward: "left", halfTurns: 2, to }),
+        "halfTurns",
+      ) &&
+      refused(
+        () => logRollTurns.admit({ toward: "left", type: "to", halfTurns: 2 }),
+        "halfTurns",
+      ),
   );
   const fixture: Awaited<ReturnType<typeof humanFixture>> =
     await humanFixture("f-small");
@@ -124,7 +157,7 @@ export async function test_motions_floor_log_roll(): Promise<void> {
   const plan: IAutoMovieMotionHumanActionPlan = logRoll.plan(
     motionActionContext<IAutoMovieMotionHumanLogRoll>(
       body,
-      { toward: "left", halfTurns: 2 },
+      { toward: "left", type: "halfTurns", halfTurns: 2 },
       { posture: entry, base: { kind: "lying" } },
     ),
   );

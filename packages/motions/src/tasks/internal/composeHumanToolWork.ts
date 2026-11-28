@@ -1,10 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 
 /*
  * One-handed tool work from a working base composed from shipped actions :
@@ -102,7 +103,7 @@ export namespace composeHumanToolWork {
    * Returns: The chain with the base and the work appended.
    * When a seated base names no seat.
    */
-  export function at<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function at<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     base: Base,
     work: IWork,

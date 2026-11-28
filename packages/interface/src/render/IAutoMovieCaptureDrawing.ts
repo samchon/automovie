@@ -1,8 +1,9 @@
+import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
+import type { IAutoMovieInspectionDroppedLabel } from "./IAutoMovieInspectionDroppedLabel";
 import type { IAutoMovieInspectionTrail } from "./IAutoMovieInspectionTrail";
 import type { IAutoMovieRasterImage } from "./IAutoMovieRasterImage";
 import type { IAutoMovieRasterLabel } from "./IAutoMovieRasterLabel";
-import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution";
 
 /**
  * What a host's draw function returns for one cell: the picture, the anchors of
@@ -24,6 +25,11 @@ export interface IAutoMovieCaptureDrawing {
   labels: IAutoMovieRasterLabel[];
 
   /**
+   * Requested labels left off the picture, each with its reason. Absent when
+   * the request labels nothing or every label was painted.
+   */
+  readonly droppedLabels?: readonly IAutoMovieInspectionDroppedLabel[];
+  /**
    * Identity of the renderer that drew the still, such as `swiftshader` or a
    * GPU name; absent when the host does not state it.
    */
@@ -40,15 +46,15 @@ export interface IAutoMovieCaptureDrawing {
 
   /**
    * The view text that draws the resolved camera again, a fixed view as
-   * `formatInspectionCameraView` writes it, which a later round copies
-   * as is; absent when the host does not state it.
+   * `formatInspectionCameraView` writes it, which a later round copies as is;
+   * absent when the host does not state it.
    */
   repeat?: string;
 
   /**
    * What each pattern of the cell's request and view resolved to, as
-   * `resolveCapturePatterns` gives it on the draw page; absent when
-   * the host does not state it.
+   * `resolveCapturePatterns` gives it on the draw page; absent when the host
+   * does not state it.
    */
   resolved?: IAutoMovieCaptureResolution[];
 

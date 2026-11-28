@@ -2,18 +2,17 @@ import { AutoMovieEngineResolve } from "@automovie/engine";
 import { IAutoMovieDriver, IAutoMovieProfile } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-const profileWith: (
-  drivers: IAutoMovieDriver[],
-  limits?: IAutoMovieProfile["limits"],
-) => IAutoMovieProfile = (
+function profileWith(
   drivers: IAutoMovieDriver[],
   limits: IAutoMovieProfile["limits"] = [],
-): IAutoMovieProfile => ({
-  id: "p",
-  name: "p",
-  drivers,
-  limits,
-});
+): IAutoMovieProfile {
+  return {
+    id: "p",
+    name: "p",
+    drivers,
+    limits,
+  };
+}
 
 /**
  * Profile semantic keys enumerate node references from limits and drivers in

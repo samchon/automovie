@@ -61,7 +61,7 @@ export namespace IAutoMovieComposition {
   }
 
   /** A part aligned to an earlier anchor. */
-  export interface IAt {
+  export interface IAt extends IAlignment {
     /** Discriminator. */
     type: "at";
 
@@ -74,6 +74,12 @@ export namespace IAutoMovieComposition {
     /** Seconds after the anchor's instant; may be negative. */
     offset: number;
 
+    /** The aligned part. */
+    part: IAutoMovieComposition;
+  }
+
+  /** The instants an `at` node aligns: the anchor's and its part's own. */
+  export interface IAlignment {
     /**
      * The anchor's named instant: one of its events, or `start` or `end`.
      * Absent, an intent's contact instant when its timing declares one, else
@@ -92,9 +98,6 @@ export namespace IAutoMovieComposition {
      * instant: one of its events. Absent, the part starts there.
      */
     align?: string;
-
-    /** The aligned part. */
-    part: IAutoMovieComposition;
   }
 
   /** Anything a combinator accepts: a composition node, intent, or chain. */

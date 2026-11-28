@@ -48,23 +48,21 @@ export function test_render_root_plan_sequence_render_editorial_marker_seam(): v
     editorialMarkers: markers,
     duration: 1,
   };
-  const renderSequence: (
+  function renderSequence(
     source: IAutoMovieShot,
     entries: Parameters<typeof AutoMovieEngineFilm.cutSequence>[0]["entries"],
-  ) => ReturnType<typeof AutoMovieRenderSequence.plan> = (
-    source: IAutoMovieShot,
-    entries: Parameters<typeof AutoMovieEngineFilm.cutSequence>[0]["entries"],
-  ): ReturnType<typeof AutoMovieRenderSequence.plan> => {
-    const cut: ReturnType<typeof AutoMovieEngineFilm.cutSequence> = AutoMovieEngineFilm.cutSequence(
-      {
-        sequence: { id: "marker-playback", name: "Marker playback" },
-        fps: 24,
-        entries,
-        pacing: "",
-        continuity: "",
-      },
-      [source],
-    );
+  ): ReturnType<typeof AutoMovieRenderSequence.plan> {
+    const cut: ReturnType<typeof AutoMovieEngineFilm.cutSequence> =
+      AutoMovieEngineFilm.cutSequence(
+        {
+          sequence: { id: "marker-playback", name: "Marker playback" },
+          fps: 24,
+          entries,
+          pacing: "",
+          continuity: "",
+        },
+        [source],
+      );
     if (!cut.success) throw new Error("The marker sequence must admit the cut");
     return AutoMovieRenderSequence.plan({
       sequence: cut.sequence,
@@ -78,18 +76,21 @@ export function test_render_root_plan_sequence_render_editorial_marker_seam(): v
         crf: 20,
       },
     });
-  };
+  }
 
-  const incoming: Parameters<typeof AutoMovieEngineFilm.cutSequence>[0]["entries"][number] = {
+  const incoming: Parameters<
+    typeof AutoMovieEngineFilm.cutSequence
+  >[0]["entries"][number] = {
     shot: shot.id,
     trim: { start: seam, duration: 0.25 },
     transition: null,
   };
-  const render: ReturnType<typeof AutoMovieRenderSequence.plan> = renderSequence(shot, [
-    { ...incoming, trim: { start: 0.1, duration: 0.2 } },
-    incoming,
-    { ...incoming },
-  ]);
+  const render: ReturnType<typeof AutoMovieRenderSequence.plan> =
+    renderSequence(shot, [
+      { ...incoming, trim: { start: 0.1, duration: 0.2 } },
+      incoming,
+      { ...incoming },
+    ]);
   const projected: IAutoMoviePlaybackEditorialMarker[] =
     render.editorialMarkers ?? [];
   TestValidator.equals(
@@ -129,13 +130,11 @@ export function test_render_root_plan_sequence_render_editorial_marker_seam(): v
       { id: "tail", label: "Tail", startSeconds: tail, endSeconds: tail },
     ],
   };
-  const replayPlan: ReturnType<typeof AutoMovieRenderSequence.plan> = renderSequence(
-    tailShot,
-    [
+  const replayPlan: ReturnType<typeof AutoMovieRenderSequence.plan> =
+    renderSequence(tailShot, [
       { ...incoming, trim: null, playbackRate: 4 },
       { ...incoming, trim: { start: tail, duration: 1 - tail } },
-    ],
-  );
+    ]);
   const tailMarkers: IAutoMoviePlaybackEditorialMarker[] =
     replayPlan.editorialMarkers ?? [];
   TestValidator.equals(
@@ -160,32 +159,33 @@ export function test_render_root_plan_sequence_render_editorial_marker_seam(): v
     endSeconds: 1,
   };
   const followingSourceStart: number = 1 + Number.EPSILON;
-  const collapsed: ReturnType<typeof AutoMovieRenderSequence.plan> = renderSequence(
-    {
-      ...shot,
-      duration: 2,
-      editorialMarkers: [
-        opening,
-        { ...opening, id: "before", startSeconds: tail, endSeconds: tail },
-        {
-          ...opening,
-          id: "after",
-          startSeconds: followingSourceStart,
-          endSeconds: followingSourceStart,
-        },
-        { ...opening, id: "range", startSeconds: tail, endSeconds: 1.5 },
-        { ...opening, id: "touch", startSeconds: tail },
-      ],
-    },
-    [
+  const collapsed: ReturnType<typeof AutoMovieRenderSequence.plan> =
+    renderSequence(
       {
-        ...incoming,
-        trim: { start: 1, duration: 1e-17 },
-        playbackRate: 1e-17,
+        ...shot,
+        duration: 2,
+        editorialMarkers: [
+          opening,
+          { ...opening, id: "before", startSeconds: tail, endSeconds: tail },
+          {
+            ...opening,
+            id: "after",
+            startSeconds: followingSourceStart,
+            endSeconds: followingSourceStart,
+          },
+          { ...opening, id: "range", startSeconds: tail, endSeconds: 1.5 },
+          { ...opening, id: "touch", startSeconds: tail },
+        ],
       },
-      { ...incoming, trim: { start: followingSourceStart, duration: 0.25 } },
-    ],
-  );
+      [
+        {
+          ...incoming,
+          trim: { start: 1, duration: 1e-17 },
+          playbackRate: 1e-17,
+        },
+        { ...incoming, trim: { start: followingSourceStart, duration: 0.25 } },
+      ],
+    );
   const firstPlayMarkers: IAutoMoviePlaybackEditorialMarker[] | undefined =
     collapsed.editorialMarkers?.filter(
       (marker: IAutoMoviePlaybackEditorialMarker): boolean =>

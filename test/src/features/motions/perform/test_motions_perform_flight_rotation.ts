@@ -3,14 +3,10 @@ import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  HumanPerformanceFlightRotation
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceFlightRotation";
-import {
-  HumanPerformanceStagedFlightRotation
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceStagedFlightRotation";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceFlightRotation } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceFlightRotation";
+import { HumanPerformanceStagedFlightRotation } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceStagedFlightRotation";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -29,8 +25,11 @@ const TABLE: readonly HumanPerformanceFlightRotation.IRow[] = TIMES.map(
 );
 
 /** Whether two rotations are the same, either sign. */
-const same = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean =>
-  Math.abs(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) - 1) < 1e-9;
+function same(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
+  return (
+    Math.abs(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) - 1) < 1e-9
+  );
+}
 
 /**
  * A flight pass: `HumanPerformanceFlightRotation` turns the body about its
@@ -68,7 +67,10 @@ export function test_motions_perform_flight_rotation(): void {
   const apex: IAutoMovieHumanPostureRotation = flight(1.5);
   TestValidator.predicate(
     "inverted at the apex",
-    same(apex.turn, AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180)) &&
+    same(
+      apex.turn,
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
+    ) &&
       vclose(apex.about, { x: 0, y: 1.4, z: 0 }, 1e-12) &&
       same(
         flight(1.25).turn,

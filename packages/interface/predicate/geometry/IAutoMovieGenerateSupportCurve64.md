@@ -29,3 +29,4 @@ The cosine amplitude uses millimetres, with the zeroth amplitude supplying a pos
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The sine amplitude uses millimetres and is zero at index zero.
+

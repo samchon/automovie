@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import { ArchetypeCourseTimed } from "../../core/internal/ArchetypeCourseTimed";
 
 /*
@@ -48,7 +48,7 @@ export namespace CourseWheelTravel {
     rate: (state: AutoMovieArchetypeCourse.IState) => readonly number[],
   ): Reader {
     const times: readonly number[] = knots(plan.course);
-    const integrate = (from: number, to: number): number[] => {
+    function integrate(from: number, to: number): number[] {
       const half: number = (to - from) / 2;
       const middle: number = (from + to) / 2;
       const total: number[] = [];
@@ -59,7 +59,7 @@ export namespace CourseWheelTravel {
           },
         );
       return total;
-    };
+    }
     const pieces: number[][] = times
       .slice(0, -1)
       .map((from: number, i: number): number[] =>

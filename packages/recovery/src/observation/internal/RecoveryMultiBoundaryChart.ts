@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMultiBoundaryChart,
-  IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation,
+  IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
 } from "@automovie/interface";
 
 import { analyzeRecoveryMultiBoundarySurface } from "../../geometry/internal/analyzeRecoveryMultiBoundarySurface";
@@ -22,15 +22,14 @@ import { analyzeRecoveryMultiBoundarySurface } from "../../geometry/internal/ana
  * explicitly. No embedding, surface fit, or shared-arc C0 is certified.
  */
 export function RecoveryMultiBoundaryChart(
-  input: Parameters<IAutoMovieRecoveryMultiBoundaryChart.Operation>[0],
-): ReturnType<IAutoMovieRecoveryMultiBoundaryChart.Operation> {
-  const fail: (reason: string) => never = (reason: string): never => {
+  input: IAutoMovieRecoveryMultiBoundaryChart.Input,
+): IAutoMovieRecoveryMultiBoundaryChart.Result {
+  function fail(reason: string): never {
     throw new Error(`Unsupported multi-boundary chart: ${reason}`);
-  };
-  const edgeKey: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  }
+  function edgeKey(a: number, b: number): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
   const count: number = input.verticesMm.length;
   if (
     count < 3 ||
@@ -42,28 +41,27 @@ export function RecoveryMultiBoundaryChart(
       (p: Readonly<AutoMovieVector3Tuple>): boolean => p.length !== 3,
     )
   )
-    fail("finite positions and unique nonempty source keys are required");
-  const byKey: (a: number, b: number) => number = (
-    a: number,
-    b: number,
-  ): number =>
-    input.vertexKeys[a]! < input.vertexKeys[b]!
+    fail("positions and unique nonempty source keys are required");
+  function byKey(a: number, b: number): number {
+    return input.vertexKeys[a]! < input.vertexKeys[b]!
       ? -1
       : input.vertexKeys[a]! > input.vertexKeys[b]!
         ? 1
         : 0;
-  const analyze: (
+  }
+  function analyze(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
-  ) => ReturnType<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation> = (
-    vertices: readonly Readonly<AutoMovieVector3Tuple>[],
-    triangles: readonly (readonly [number, number, number])[],
-  ): ReturnType<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation> =>
-    analyzeRecoveryMultiBoundarySurface(vertices, triangles, fail, edgeKey);
-  const source: ReturnType<typeof analyze> = analyze(
-    input.verticesMm,
-    input.triangles,
-  );
+  ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
+    return analyzeRecoveryMultiBoundarySurface(
+      vertices,
+      triangles,
+      fail,
+      edgeKey,
+    );
+  }
+  const source: IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult =
+    analyze(input.verticesMm, input.triangles);
   if (
     input.cycles.length < 2 ||
     source.cycles.length !== input.cycles.length ||
@@ -84,7 +82,7 @@ export function RecoveryMultiBoundaryChart(
         b: number = cycle[(i + 1) % cycle.length]!;
       if (a < 0 || a >= count || boundaryCycleOf.has(a))
         fail("supplied boundary cycles repeat or intersect vertices");
-      const rows: { a: number; b: number; face: number }[] | undefined =
+      const rows: IRecoveryMultiBoundaryChartRow[] | undefined =
         source.edges.get(edgeKey(a, b));
       if (rows?.length !== 1 || rows[0]!.a !== a || rows[0]!.b !== b)
         fail("a supplied cycle disagrees with coherent boundary incidence");
@@ -101,7 +99,7 @@ export function RecoveryMultiBoundaryChart(
       perimeter += source.adjacency[cycle[(at + i) % cycle.length]!]!.get(
         cycle[(at + i + 1) % cycle.length]!,
       )!;
-    if (!(perimeter > 0)) fail("a boundary perimeter is unrepresentable");
+    if (perimeter <= 0) fail("a boundary perimeter is unrepresentable");
     cyclePerimeters.push(perimeter);
   });
   if (
@@ -128,20 +126,17 @@ export function RecoveryMultiBoundaryChart(
     const distance: Float64Array = new Float64Array(count).fill(Infinity),
       previous: Int32Array = new Int32Array(count).fill(-1),
       settled: Uint8Array = new Uint8Array(count);
-    const heap: { vertex: number; distance: number }[] = [];
-    const earlier: (
+    const heap: IRecoveryMultiBoundaryChartHeapItem[] = [];
+    function earlier(
       a: { vertex: number; distance: number },
       b: { vertex: number; distance: number },
-    ) => boolean = (
-      a: { vertex: number; distance: number },
-      b: { vertex: number; distance: number },
-    ): boolean =>
-      a.distance < b.distance ||
-      (a.distance === b.distance && byKey(a.vertex, b.vertex) < 0);
-    const push: (vertex: number, value: number) => void = (
-      vertex: number,
-      value: number,
-    ): void => {
+    ): boolean {
+      return (
+        a.distance < b.distance ||
+        (a.distance === b.distance && byKey(a.vertex, b.vertex) < 0)
+      );
+    }
+    function push(vertex: number, value: number): void {
       heap.push({ vertex, distance: value });
       let i: number = heap.length - 1;
       while (i > 0) {
@@ -150,13 +145,10 @@ export function RecoveryMultiBoundaryChart(
         [heap[i], heap[parent]] = [heap[parent]!, heap[i]!];
         i = parent;
       }
-    };
-    const pop: () => { vertex: number; distance: number } = (): {
-      vertex: number;
-      distance: number;
-    } => {
-      const result: { vertex: number; distance: number } = heap[0]!,
-        last: { vertex: number; distance: number } = heap.pop()!;
+    }
+    function pop(): IRecoveryMultiBoundaryChartPopResult {
+      const result: IRecoveryMultiBoundaryChartResult = heap[0]!,
+        last: IRecoveryMultiBoundaryChartLast = heap.pop()!;
       if (heap.length) {
         heap[0] = last;
         let i: number = 0;
@@ -174,14 +166,14 @@ export function RecoveryMultiBoundaryChart(
         }
       }
       return result;
-    };
+    }
     for (const vertex of connectedVertices) {
       distance[vertex] = 0;
       push(vertex, 0);
     }
     let target: number = -1;
     while (heap.length) {
-      const current: { vertex: number; distance: number } = pop();
+      const current: IRecoveryMultiBoundaryChartCurrent = pop();
       if (
         settled[current.vertex] ||
         current.distance !== distance[current.vertex]
@@ -200,7 +192,7 @@ export function RecoveryMultiBoundaryChart(
         )
           continue;
         const candidate: number = current.distance + length;
-        if (!(candidate > current.distance))
+        if (candidate <= current.distance)
           fail("an accumulated interior-edge path length is unrepresentable");
         if (
           candidate < distance[next]! ||
@@ -261,7 +253,7 @@ export function RecoveryMultiBoundaryChart(
     );
     for (const next of source.adjacency[vertex]!.keys()) {
       const key: string = edgeKey(vertex, next),
-        rows: { a: number; b: number; face: number }[] = source.edges.get(key)!;
+        rows: IRecoveryMultiBoundaryChartRowsRow[] = source.edges.get(key)!;
       if (rows.length === 2 && !cut.has(key)) {
         neighbors.get(rows[0]!.face)!.push(rows[1]!.face);
         neighbors.get(rows[1]!.face)!.push(rows[0]!.face);
@@ -294,14 +286,14 @@ export function RecoveryMultiBoundaryChart(
     (
       triangle: readonly [number, number, number],
       face: number,
-    ): [number, number, number] =>
-      [
-        remap[triangle[0]]!.get(face)!,
-        remap[triangle[1]]!.get(face)!,
-        remap[triangle[2]]!.get(face)!,
-      ],
+    ): [number, number, number] => [
+      remap[triangle[0]]!.get(face)!,
+      remap[triangle[1]]!.get(face)!,
+      remap[triangle[2]]!.get(face)!,
+    ],
   );
-  const result: ReturnType<typeof analyze> = analyze(verticesMm, triangles),
+  const result: IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult =
+      analyze(verticesMm, triangles),
     duplicatedFanVertices: number = verticesMm.length - count;
   if (
     result.cycles.length !== 1 ||
@@ -349,4 +341,41 @@ export function RecoveryMultiBoundaryChart(
     duplicatedFanVertices,
     sourceAreaDifferenceMm2,
   };
+}
+
+interface IRecoveryMultiBoundaryChartRow {
+  a: number;
+  b: number;
+  face: number;
+}
+
+interface IRecoveryMultiBoundaryChartHeapItem {
+  vertex: number;
+  distance: number;
+}
+
+interface IRecoveryMultiBoundaryChartPopResult {
+  vertex: number;
+  distance: number;
+}
+
+interface IRecoveryMultiBoundaryChartResult {
+  vertex: number;
+  distance: number;
+}
+
+interface IRecoveryMultiBoundaryChartLast {
+  vertex: number;
+  distance: number;
+}
+
+interface IRecoveryMultiBoundaryChartCurrent {
+  vertex: number;
+  distance: number;
+}
+
+interface IRecoveryMultiBoundaryChartRowsRow {
+  a: number;
+  b: number;
+  face: number;
 }

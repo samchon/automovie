@@ -39,13 +39,14 @@ export function productionSpeechEndFrame(
     );
   const frameRate: IAutoMovieProductionFrameRate =
     resolveProductionFrameRate(clock);
-  const tick: (frame: number) => number = (frame: number): number =>
-    productionFrameBoundaryToGridTick({
+  function tick(frame: number): number {
+    return productionFrameBoundaryToGridTick({
       frame,
       frameRate,
       ticksPerSecond: clock.sampleRate,
       rounding: "nearest",
     });
+  }
   const target: number = tick(startFrame) + samples;
 
   // The closed-form estimate floor(target · n / (d · rate)) lies within one

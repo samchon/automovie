@@ -21,21 +21,7 @@ import type { AutoMovieArchetypeSword } from "../AutoMovieArchetypeSword";
  *
  * A hilt's length is the sword's overall length less its blade's.
  */
-export const SWORD_MODELS: Readonly<
-  Partial<
-    Record<
-      AutoMovieArchetypeSword.Kind,
-      Readonly<
-        Partial<
-          Record<
-            AutoMovieArchetypeSword.Model,
-            Readonly<Partial<Record<AutoMovieArchetypeSword.Dimension, number>>>
-          >
-        >
-      >
-    >
-  >
-> = {
+export const SWORD_MODELS: typeof AutoMovieArchetypeSword.MODELS = {
   longsword: {
     crecy: {
       bladeLength: 0.9,

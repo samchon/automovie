@@ -40,9 +40,9 @@ export function HumanArmTrajectoryInvalid(
       G.placed(c.setups[a]!, c.frames[a]![k]!, v),
   );
   let worst: IOfWorst = { value: -Infinity, what: "" };
-  const note = (value: number, what: () => string): void => {
+  function note(value: number, what: () => string): void {
     if (value > worst.value) worst = { value, what: what() };
-  };
+  }
   q.forEach((v: readonly number[], a: number): void => {
     const site: M.ISite | undefined = c.sites[a]![k];
     if (

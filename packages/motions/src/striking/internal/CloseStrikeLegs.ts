@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -77,41 +81,54 @@ export function CloseStrikeLegs(
       const spun: number = motion.spin(seconds);
       const about: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: ball,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, spun),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          spun,
+        ),
       };
-      const turnAbout = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
+      function turnAbout(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
           ball,
           AutoMovieEngineQuaternion.rotateVector(
             about.rotation,
             AutoMovieEngineVector3.subtract(point, ball),
           ),
         );
-      const turnFoot = (
+      }
+      function turnFoot(
         foot: IAutoMovieMotionHumanFoot.IPlacement,
-      ): IAutoMovieMotionHumanFoot.IPlacement => ({
-        ankle: turnAbout(foot.ankle),
-        rotation: AutoMovieEngineQuaternion.multiply(about.rotation, foot.rotation),
-      });
+      ): IAutoMovieMotionHumanFoot.IPlacement {
+        return {
+          ankle: turnAbout(foot.ankle),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            about.rotation,
+            foot.rotation,
+          ),
+        };
+      }
       // In a spin the rear foot rises before it travels round the pivot and
       // lands before the turn ends, so it never skates: it goes round on the
       // middle `ROUND` share of the turn.
-      const rounded = (
+      function rounded(
         foot: IAutoMovieMotionHumanFoot.IPlacement,
         angle: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement => {
-        const by: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          CloseStrikeLegs.round(angle),
-        );
+      ): IAutoMovieMotionHumanFoot.IPlacement {
+        const by: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            CloseStrikeLegs.round(angle),
+          );
         return {
           ankle: AutoMovieEngineVector3.add(
             ball,
-            AutoMovieEngineQuaternion.rotateVector(by, AutoMovieEngineVector3.subtract(foot.ankle, ball)),
+            AutoMovieEngineQuaternion.rotateVector(
+              by,
+              AutoMovieEngineVector3.subtract(foot.ankle, ball),
+            ),
           ),
           rotation: AutoMovieEngineQuaternion.multiply(by, foot.rotation),
         };
-      };
+      }
 
       // The rear foot rises on its way round and settles back.
       // A planted turn pivots the rear foot on its ball by half the turn,
@@ -190,7 +207,10 @@ export function CloseStrikeLegs(
               ...humanPostureHeading.angles(
                 AutoMovieEngineQuaternion.normalize(
                   AutoMovieEngineQuaternion.multiply(
-                    AutoMovieEngineQuaternion.fromAxisAngle(motion.tilt.axis, degrees),
+                    AutoMovieEngineQuaternion.fromAxisAngle(
+                      motion.tilt.axis,
+                      degrees,
+                    ),
                     humanPostureHeading(flat),
                   ),
                 ),
@@ -277,7 +297,9 @@ export namespace CloseStrikeLegs {
     return (
       Math.sign(angle) *
       360 *
-      AutoMovieEngineMotionSampling.minimumJerkShare((u - ROUND[0]) / (ROUND[1] - ROUND[0]))
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        (u - ROUND[0]) / (ROUND[1] - ROUND[0]),
+      )
     );
   }
 

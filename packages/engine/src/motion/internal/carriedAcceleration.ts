@@ -1,3 +1,5 @@
+import { carriedClockShare } from "./carriedClockShare";
+
 /*
  * What an acceleration at a cut adds to a path that starts without one, so the
  * sum leaves the cut with that acceleration.
@@ -16,15 +18,10 @@
  * Parameter duration: Seconds over which the acceleration is carried; positive.
  * Parameter elapsed: Seconds since the cut; clamped into the duration.
  * Returns: Seconds squared: the displacement per unit acceleration.
- * When the duration is not positive and finite, or the elapsed
- * time is not finite.
+ * When the duration is not positive.
  */
 export function carriedAcceleration(duration: number, elapsed: number): number {
-  if (!(duration > 0))
-    throw new Error(
-      "A carried acceleration needs a finite elapsed time and a positive duration",
-    );
-  const u: number = Math.min(1, Math.max(0, elapsed / duration));
+  const u: number = carriedClockShare(duration, elapsed, "acceleration");
   const rest: number = 1 - u;
   return (duration * duration * u * u * rest * rest * rest) / 2;
 }

@@ -184,12 +184,12 @@ export namespace jump {
       (Math.atan2(to.x - root0.x, to.z - root0.z) * 180) / Math.PI,
       entry.posture.yaw,
     );
-    const frame: (origin: IAutoMovieVector3) => IAutoMovieMotionHumanFrame = (
-      origin: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanFrame => ({
-      origin: { ...origin, y: 0 },
-      yaw: heading,
-    });
+    function frame(origin: IAutoMovieVector3): IAutoMovieMotionHumanFrame {
+      return {
+        origin: { ...origin, y: 0 },
+        yaw: heading,
+      };
+    }
     const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
       (s: AutoMovieHumanSide): boolean => entry.feet[s].planted,
     );
@@ -221,7 +221,14 @@ export namespace jump {
     );
     const flat: IAutoMovieMotionHumanFoot.IPlacement =
       supportPitch > 0
-        ? HumanFoot.pivot(body, takeoff, "heel", heel, supportHeading, 0)
+        ? HumanFoot.pivot(
+            body,
+            takeoff,
+            { type: "socket", socket: "heel" },
+            heel,
+            supportHeading,
+            0,
+          )
         : support;
     const ball: IAutoMovieVector3 = HumanFoot.point(body, takeoff, "mtp", flat);
     const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
@@ -391,14 +398,7 @@ export namespace jump {
     const previous = entry.from;
     if (previous !== undefined) {
       const elapsed = previous.share * previous.plan.duration;
-      let nearest:
-        | {
-            side: AutoMovieHumanSide;
-            from: number;
-            to: number;
-            distance: number;
-          }
-        | undefined;
+      let nearest: ITakeoffSupportRefusalNearest | undefined;
       for (const window of previous.plan.contacts) {
         if (
           (window.part !== "leftFoot" && window.part !== "rightFoot") ||
@@ -408,7 +408,7 @@ export namespace jump {
           continue;
         const from = window.from * previous.plan.duration;
         const to = window.to * previous.plan.duration;
-        if (!(from < to)) continue;
+        if (from >= to) continue;
         const distance = Math.max(from - elapsed, elapsed - to, 0);
         if (
           nearest === undefined ||
@@ -444,6 +444,13 @@ export namespace jump {
       reason: "a jump takes off from a planted foot, and neither is planted",
       fix: "enter the jump from an action that leaves a foot planted, such as stand or walk",
     });
+  }
+
+  interface ITakeoffSupportRefusalNearest {
+    side: AutoMovieHumanSide;
+    from: number;
+    to: number;
+    distance: number;
   }
 }
 

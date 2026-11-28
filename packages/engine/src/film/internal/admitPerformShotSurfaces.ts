@@ -37,17 +37,7 @@ export function admitPerformShotSurfaces(
   nodes: readonly IAutoMovieSceneNode[],
   duration: number,
   out: IAutoMovieViolationCollector,
-  cameras?: {
-    /*
-     * Ids of the staged cameras.
-     */
-    ids: ReadonlySet<string>;
-
-    /*
-     * The live camera, when the camera gate chose one.
-     */
-    shot?: string;
-  },
+  cameras?: IAdmitPerformShotSurfacesCameras,
 ): Pick<IAutoMovieShot, "practicalSurfaces" | "surfaceGraphics" | "fonts"> {
   validateFontSources(props.fonts, "$input.fonts", out);
   appendPracticalSurfacesArtifact(
@@ -110,4 +100,16 @@ export function admitPerformShotSurfaces(
           ),
         }),
   };
+}
+
+interface IAdmitPerformShotSurfacesCameras {
+  /*
+   * Ids of the staged cameras.
+   */
+  ids: ReadonlySet<string>;
+
+  /*
+   * The live camera, when the camera gate chose one.
+   */
+  shot?: string;
 }

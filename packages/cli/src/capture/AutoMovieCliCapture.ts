@@ -4,8 +4,8 @@ import { captureProduction } from "./internal/captureProduction";
 import { launchChromiumImplementation } from "./internal/launchChromiumImplementation";
 import { planChromiumLaunchImplementation } from "./internal/planChromiumLaunchImplementation";
 import { readCaptureHostOptions } from "./internal/readCaptureHostOptions";
-import { readVideoProbeImplementation } from "./internal/readVideoProbeImplementation";
 import { readRetainedFrames as readRetainedFramesImplementation } from "./internal/readRetainedFrames";
+import { readVideoProbeImplementation } from "./internal/readVideoProbeImplementation";
 
 /**
  * Public command and helper operations for deterministic AutoMovie capture. The
@@ -21,11 +21,14 @@ export namespace AutoMovieCliCapture {
   }
 
   /**
-   * Read verified native PNGs from a complete capture without drawing or decoding.
-   * The expected record digest pins the source capture. Each picture must also
-   * match the requested view, pass and native source identity and retain its own
-   * byte digest. A missing or ambiguous frame returns its cause in the bounded
-   * result. An invalid request or record identity rejects the lookup.
+   * Read verified native PNGs from a complete capture without drawing or
+   * decoding. The expected record digest pins the source capture. Each picture
+   * must also match the requested view, pass and native source identity and
+   * retain its own byte digest. Each picture reports the recorded inspection
+   * that drew it, so only an empty one identifies a frame drawn in delivery
+   * mode. A missing or ambiguous frame returns its cause in the bounded result.
+   * An invalid request or record identity, or a drawn record without its
+   * request, rejects the lookup.
    */
   export function readRetainedFrames(
     props: AutoMovieCliCaptureTypes.IReadRetainedFramesProps,

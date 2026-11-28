@@ -1,12 +1,6 @@
-import { AutoMovieArchetypeStandingLamp } from "../AutoMovieArchetypeStandingLamp";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStandingLamp } from "../AutoMovieArchetypeStandingLamp";
 import { PracticalLightConstruction } from "./PracticalLightConstruction";
-
 
 /*
  * A freestanding table or floor lamp with a positioned light binding.
@@ -24,14 +18,5 @@ export function createStandingLamp(
   AutoMovieArchetypeStandingLamp.Affordance,
   AutoMovieArchetypeStandingLamp.Dimension
 > {
-  return PracticalLightConstruction.standing(
-    ArchetypeDraw.choice(
-      "light",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeStandingLamp.KINDS,
-    ),
-    params,
-    seed,
-  );
+  return PracticalLightConstruction.standing(params.kind, params, seed);
 }

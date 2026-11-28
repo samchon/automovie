@@ -49,14 +49,14 @@ export function builtBoundaryWallCut(
     throw new Error(
       `boundary "${boundaryId}" of built environment "${environment.id}" declares no face to cut`,
     );
-  const bounds: { min: IAutoMoviePlanarPoint; max: IAutoMoviePlanarPoint } =
-    polygonBounds(face.outline);
+  const bounds: IBuiltBoundaryWallCutBounds = polygonBounds(face.outline);
   const openings: IAutoMovieWallOpening[] = [];
   for (const opening of environment.openings) {
     if (opening.boundary !== boundaryId || opening.profile === undefined)
       continue;
-    const hole: { min: IAutoMoviePlanarPoint; max: IAutoMoviePlanarPoint } =
-      polygonBounds(outlineHull(opening.profile));
+    const hole: IBuiltBoundaryWallCutHole = polygonBounds(
+      outlineHull(opening.profile),
+    );
     openings.push({
       id: opening.id,
       x: hole.min.x - bounds.min.x,
@@ -80,4 +80,14 @@ export function builtBoundaryWallCut(
     rotation: face.rotation,
     openings,
   };
+}
+
+interface IBuiltBoundaryWallCutBounds {
+  min: IAutoMoviePlanarPoint;
+  max: IAutoMoviePlanarPoint;
+}
+
+interface IBuiltBoundaryWallCutHole {
+  min: IAutoMoviePlanarPoint;
+  max: IAutoMoviePlanarPoint;
 }

@@ -15,9 +15,9 @@ import { AutoMovieEngineFilmEffectRuntimeError } from "../AutoMovieEngineFilmEff
  * refused as `film-effect-input-invalid`, so no projection or verification runs
  * against an ambiguous clock.
  */
-export const productionFilmEffectTimelineFrameRate = (
+export function productionFilmEffectTimelineFrameRate(
   timeline: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate">,
-): IAutoMovieProductionFrameRate => {
+): IAutoMovieProductionFrameRate {
   try {
     return resolveProductionFrameRate(timeline);
   } catch {
@@ -26,4 +26,4 @@ export const productionFilmEffectTimelineFrameRate = (
       "Film effect timeline frame rate must be a consistent positive exact rational identity.",
     );
   }
-};
+}

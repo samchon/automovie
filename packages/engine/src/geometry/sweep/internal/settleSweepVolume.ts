@@ -12,10 +12,10 @@
  * Parameter volume: The posed volume at a joint factor.
  * Returns: The last factor tried.
  */
-export const settleSweepVolume: (
+export function settleSweepVolume(
   target: number,
   volume: (factor: number) => number,
-) => number = (target: number, volume: (factor: number) => number): number => {
+): number {
   let a: number = 1;
   let va: number = volume(a);
   let b: number = Math.sqrt(target / va);
@@ -29,7 +29,7 @@ export const settleSweepVolume: (
     vb = volume(b);
   }
   return b;
-};
+}
 
 /*
  * Secant steps that settle the joint scale of volume preservation.

@@ -1,13 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedMotion } from "../AutoMovieArchetypeQuadrupedMotion";
@@ -94,7 +95,10 @@ export namespace QuadrupedPoleSwing {
       const key: string = `${limb}:${index}`;
       const cached: number | undefined = cache.get(key);
       if (cached !== undefined) return cached;
-      const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(chain[3]!, chain[4]!);
+      const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        chain[3]!,
+        chain[4]!,
+      );
       const needed: number = apex(
         poles,
         round(limb, parts),
@@ -113,7 +117,10 @@ export namespace QuadrupedPoleSwing {
               y: floor(goal, x),
               z: goal.z,
             }),
-            axis: AutoMovieEngineQuaternion.rotateVector(moment.placement.rotation, up),
+            axis: AutoMovieEngineQuaternion.rotateVector(
+              moment.placement.rotation,
+              up,
+            ),
           };
         },
         (share: number): number =>
@@ -144,7 +151,7 @@ export namespace QuadrupedPoleSwing {
     for (let k: number = 1; k < SHARES; k++) {
       const share: number = k / SHARES;
       const lift: number = rise(share);
-      if (!(lift > 0)) continue;
+      if (lift <= 0) continue;
       const bar: IBar = path(share);
       for (let j: number = 0; j <= BAR; j++) {
         const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(

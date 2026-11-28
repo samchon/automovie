@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
@@ -28,8 +27,9 @@ import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -164,8 +164,9 @@ export namespace martialArt {
       }),
       modifiers,
     );
-    const into: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], s);
+    function into(s: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], s);
+    }
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.at("start"),
@@ -173,32 +174,28 @@ export namespace martialArt {
       relax: clock.at("relax"),
       end: clock.at("end"),
     };
-    const root: (
+    function root(
       offset: (s: number) => IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanPrimitive = (
-      offset: (s: number) => IAutoMovieVector3,
-    ): IAutoMovieMotionHumanPrimitive => ({
-      channels: ["root"],
-      from: 0,
-      to: clock.duration,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        s: number,
-      ): IAutoMovieMotionHumanPosture => ({
-        ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, offset(s)),
-      }),
-    });
-    const lead: (
+    ): IAutoMovieMotionHumanPrimitive {
+      return {
+        channels: ["root"],
+        from: 0,
+        to: clock.duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          s: number,
+        ): IAutoMovieMotionHumanPosture => ({
+          ...posture,
+          root: AutoMovieEngineVector3.add(posture.root, offset(s)),
+        }),
+      };
+    }
+    function lead(
       side: AutoMovieHumanSide,
       by: IAutoMovieVector3,
       s: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-      by: IAutoMovieVector3,
-      s: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement =>
-      AutoMovieMotionHumanLeg.arc(
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return AutoMovieMotionHumanLeg.arc(
         stance[side],
         {
           ankle: AutoMovieEngineVector3.add(stance[side].ankle, by),
@@ -207,16 +204,15 @@ export namespace martialArt {
         0.03 * m.stature,
         into(s),
       );
-    const bearing: (s: number) => boolean = (s: number): boolean =>
-      into(s) <= 0 || into(s) >= 1;
-    const stepped: (
+    }
+    function bearing(s: number): boolean {
+      return into(s) <= 0 || into(s) >= 1;
+    }
+    function stepped(
       side: AutoMovieHumanSide,
       by: IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanPrimitive = (
-      side: AutoMovieHumanSide,
-      by: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanLeg.place({
+    ): IAutoMovieMotionHumanPrimitive {
+      return AutoMovieMotionHumanLeg.place({
         body,
         side,
         from: 0,
@@ -227,12 +223,12 @@ export namespace martialArt {
         ): IAutoMovieMotionHumanFoot.IPlacement => lead(side, by, s),
         planted: bearing,
       });
-    const rest: (
+    }
+    function rest(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanArmAngles.IAngles = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmAngles.IAngles =>
-      AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+    ): IAutoMovieMotionHumanArmAngles.IAngles {
+      return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     // The right foot stands throughout; the left steps out over the way into
     // the stance and back over the way out of it, and bears between.
@@ -267,11 +263,14 @@ export namespace martialArt {
         stepped("left", AutoMovieEngineVector3.scale(leftward, out)),
         root(
           (s: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(leftward, (out / 2) * into(s)), {
-              x: 0,
-              y: -sink * into(s),
-              z: 0,
-            }),
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(leftward, (out / 2) * into(s)),
+              {
+                x: 0,
+                y: -sink * into(s),
+                z: 0,
+              },
+            ),
         ),
       );
     }
@@ -279,12 +278,10 @@ export namespace martialArt {
       // Punch i starts at `ready + 2 i PUNCH`, by the right hand first.
       const ready: number = clock.at("ready");
       const len: number = PUNCH * modifiers.tempo;
-      const start: (i: number) => number = (i: number): number =>
-        ready + 2 * i * PUNCH * modifiers.tempo;
-      const extended: (side: AutoMovieHumanSide, s: number) => number = (
-        side: AutoMovieHumanSide,
-        s: number,
-      ): number => {
+      function start(i: number): number {
+        return ready + 2 * i * PUNCH * modifiers.tempo;
+      }
+      function extended(side: AutoMovieHumanSide, s: number): number {
         const first: number = side === "right" ? 0 : 1;
         if (s < start(first)) return 0;
 
@@ -298,7 +295,7 @@ export namespace martialArt {
         const rise: number = Math.min(1, Math.max(0, (s - a) / len));
         const fall: number = Math.min(1, Math.max(0, (s - a - 2 * len) / len));
         return Math.max(0, rise - fall);
-      };
+      }
       // The chamber stands outside both the shoulder's line and the flank,
       // the chest's half breadth, by a forearm diameter, at waist height.
       const chamber: IAutoMovieVector3 = {
@@ -404,8 +401,13 @@ export namespace martialArt {
         (1 - AutoMovieMotionHumanTargetGrid.LATERALS.inside) *
         m.shoulderHalfWidth;
       const below: number = m.chestHeight - m.shoulderHeight;
-      const shift: (s: number) => number = (s: number): number =>
-        clock.envelope(["strokeStart", "stroke"], ["stroke", "strokeEnd"], s);
+      function shift(s: number): number {
+        return clock.envelope(
+          ["strokeStart", "stroke"],
+          ["stroke", "strokeEnd"],
+          s,
+        );
+      }
       // The hips travel between the feet and sink until each bearing leg
       // reaches its foot: the bow stance's depth follows from the stride.
       primitives.push(
@@ -506,11 +508,6 @@ function stancePhrase(
   hold: number,
 ): IAutoMovieMotionHumanActionPlan {
   return HumanPerformanceTempo.paced(context, (at) =>
-    MartialArtStancePhrase(
-      at,
-      kind,
-      hold,
-      motionManner(at, at.params.manner),
-    ),
+    MartialArtStancePhrase(at, kind, hold, motionManner(at, at.params.manner)),
   );
 }

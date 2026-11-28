@@ -1,5 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarried, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
@@ -60,22 +71,32 @@ export function HumanCarriedPitch(
         ),
     );
   const centre: IAutoMovieVector3 = read.fit.place(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(borne.massModel, read.mine),
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      borne.massModel,
+      read.mine,
+    ),
   );
-  const ahead = (point: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.dot(point, forward);
+  function ahead(point: IAutoMovieVector3): number {
+    return AutoMovieEngineVector3.dot(point, forward);
+  }
   const rearmost: IAutoMovieVector3 = supports.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
       ahead(b) < ahead(a) ? b : a,
   );
-  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, rearmost);
+  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    centre,
+    rearmost,
+  );
   const out: number = AutoMovieEngineVector3.dot(lever, forward);
-  if (!(out < 0) || !(lever.y > 0)) return read;
+  if (out >= 0 || lever.y <= 0) return read;
 
   // Pitch forward about the rearmost support, about the bearer's left: the
   // turn that carries up toward forward until the centre's reach is nil.
   const degrees: number = (Math.atan2(-out, lever.y) * 180) / Math.PI;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(left, degrees);
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    left,
+    degrees,
+  );
   return {
     ...read,
     fit: {

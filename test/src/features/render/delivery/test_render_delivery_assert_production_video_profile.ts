@@ -4,7 +4,8 @@ import { TestValidator } from "@nestia/e2e";
 import { createProductionVideoProbe } from "../../internal/createProductionVideoProbe";
 
 /**
- * `AutoMovieRenderDelivery.assertVideoProfile` accepts a probed MP4 that has the profile.
+ * `AutoMovieRenderDelivery.assertVideoProfile` accepts a probed MP4 that has
+ * the profile.
  *
  * Scenarios:
  *
@@ -24,8 +25,13 @@ export function test_render_delivery_assert_production_video_profile(): void {
     height: 32,
     frameRate: { numerator: 24, denominator: 1 },
   });
-  const run = (edit: (probe: ReturnType<typeof createProductionVideoProbe>) => void): string => {
-    const actual = createProductionVideoProbe({ profile: expected, frameCount: 24 });
+  function run(
+    edit: (probe: ReturnType<typeof createProductionVideoProbe>) => void,
+  ): string {
+    const actual = createProductionVideoProbe({
+      profile: expected,
+      frameCount: 24,
+    });
     edit(actual);
     try {
       AutoMovieRenderDelivery.assertVideoProfile({ expected, actual });
@@ -33,36 +39,62 @@ export function test_render_delivery_assert_production_video_profile(): void {
       return error instanceof Error ? error.message : "";
     }
     return "";
-  };
-  TestValidator.equals("accepted", run((): void => {}), "");
+  }
+  TestValidator.equals(
+    "accepted",
+    run((): void => {}),
+    "",
+  );
   type Probe = ReturnType<typeof createProductionVideoProbe>;
   const cases: [string, (probe: Probe) => void][] = [
-    ["width", (probe: Probe): void => {
-      probe.width = 65;
-    }],
-    ["brands.compatible.isom", (probe: Probe): void => {
-      probe.brands.compatible = ["mp41"];
-    }],
-    ["samples.count", (probe: Probe): void => {
-      probe.samples.count = 23;
-    }],
-    ["samples.firstDts", (probe: Probe): void => {
-      probe.samples.firstDts = 1;
-    }],
-    ["trackMatrix", (probe: Probe): void => {
-      probe.trackMatrix[0] = 2;
-    }],
-    ["color.primaries", (probe: Probe): void => {
-      if (probe.color.container.kind === "nclx") probe.color.container.primaries += 1;
-    }],
-    ["presentation.edits", (probe: Probe): void => {
-      probe.presentation.edits.push({
-        segmentDuration: 1,
-        mediaTime: 3,
-        mediaRateInteger: 1,
-        mediaRateFraction: 0,
-      });
-    }],
+    [
+      "width",
+      (probe: Probe): void => {
+        probe.width = 65;
+      },
+    ],
+    [
+      "brands.compatible.isom",
+      (probe: Probe): void => {
+        probe.brands.compatible = ["mp41"];
+      },
+    ],
+    [
+      "samples.count",
+      (probe: Probe): void => {
+        probe.samples.count = 23;
+      },
+    ],
+    [
+      "samples.firstDts",
+      (probe: Probe): void => {
+        probe.samples.firstDts = 1;
+      },
+    ],
+    [
+      "trackMatrix",
+      (probe: Probe): void => {
+        probe.trackMatrix[0] = 2;
+      },
+    ],
+    [
+      "color.primaries",
+      (probe: Probe): void => {
+        if (probe.color.container.kind === "nclx")
+          probe.color.container.primaries += 1;
+      },
+    ],
+    [
+      "presentation.edits",
+      (probe: Probe): void => {
+        probe.presentation.edits.push({
+          segmentDuration: 1,
+          mediaTime: 3,
+          mediaRateInteger: 1,
+          mediaRateFraction: 0,
+        });
+      },
+    ],
   ];
   for (const [field, edit] of cases)
     TestValidator.predicate(

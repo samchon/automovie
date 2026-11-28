@@ -23,3 +23,4 @@ The value is the retained cut coordinate in physical millimetres.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The array preserves original local loop ordinals and can remain empty on a retained cut.
+

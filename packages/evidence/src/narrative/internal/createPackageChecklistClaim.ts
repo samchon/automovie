@@ -1,13 +1,17 @@
 import type {
   EvidenceMarkdownSymbol,
   IEvidenceClaim,
+  IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
 import { PRODUCTION_CONTRACTS } from "../../internal/PRODUCTION_CONTRACTS";
-import type { IPackageChecklistClaimProps } from "../IPackageChecklistClaimProps";
+import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
-import { workContractAddress } from "./workContractAddress";
+import {
+  type IWorkContractAddress,
+  workContractAddress,
+} from "./workContractAddress";
 
 /*
  * Creates one work-local contract claim.
@@ -26,9 +30,11 @@ export function createPackageChecklistClaim(
   const documents: string[] = Array.isArray(props.document)
     ? props.document
     : [props.document];
-  const addresses = documents.map(workContractAddress);
+  const addresses: IWorkContractAddress[] = documents.map(
+    (document: string): IWorkContractAddress => workContractAddress(document),
+  );
   const canonicalDocuments: string[] = addresses.map(
-    (address): string => address.path,
+    (address: IWorkContractAddress): string => address.path,
   );
   if (canonicalDocuments.length === 0)
     throw new Error("A package contract requires at least one work document.");
@@ -36,8 +42,8 @@ export function createPackageChecklistClaim(
     throw new Error(
       "A package contract cannot select the same work document twice.",
     );
-  const foreign = addresses.find(
-    (address): boolean => address.family === undefined,
+  const foreign: IWorkContractAddress | undefined = addresses.find(
+    (address: IWorkContractAddress): boolean => address.family === undefined,
   );
   if (foreign !== undefined)
     throw new Error(
@@ -81,21 +87,12 @@ export function createPackageChecklistClaim(
     evidenceFiles: createEvidenceFiles(symbols[0], props.files),
     disabled: props.stage === "disabled" || props.inapplicable === true,
     reference: canonicalDocuments.map(
-      (
-        document: string,
-      ): {
-        noEvidenceExclude: true;
-        checklist?: true | undefined;
-        type: "markdown";
-        root: string;
-        files: string[];
-        symbol: "h2";
-      } => ({
-        type: "markdown" as const,
+      (document: string): IEvidenceMarkdownReference => ({
+        type: "markdown",
         root: PRODUCTION_CONTRACTS,
         files: [document],
-        symbol: "h2" as const,
-        ...(props.checklist === false ? {} : { checklist: true as const }),
+        symbol: "h2",
+        ...(props.checklist === false ? {} : { checklist: true }),
         noEvidenceExclude: true,
       }),
     ),

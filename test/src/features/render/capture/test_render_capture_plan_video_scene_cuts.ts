@@ -1,10 +1,11 @@
-import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planVideoSceneCuts } from "../../../../../packages/render/src/capture/internal/planVideoSceneCuts";
+
 /**
- * `planVideoSceneCuts` writes the ffmpeg arguments that print each
- * scene cut's time to a report file, escaping the file once as a filter option
- * and again inside the filter graph.
+ * `planVideoSceneCuts` writes the ffmpeg arguments that print each scene cut's
+ * time to a report file, escaping the file once as a filter option and again
+ * inside the filter graph.
  *
  * Scenarios:
  *
@@ -19,7 +20,7 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_capture_plan_video_scene_cuts(): void {
   TestValidator.equals(
     "arguments",
-    AutoMovieRenderCapture.planVideoSceneCuts({
+    planVideoSceneCuts({
       file: "film.mp4",
       report: "a:b,c.txt",
       threshold: 10,
@@ -41,17 +42,25 @@ export function test_render_capture_plan_video_scene_cuts(): void {
   );
   for (const threshold of [-1, 101])
     TestValidator.error(`threshold ${threshold}`, (): unknown =>
-      AutoMovieRenderCapture.planVideoSceneCuts({ file: "f", report: "r", threshold }),
+      planVideoSceneCuts({ file: "f", report: "r", threshold }),
     );
   TestValidator.equals(
     "the bounds",
     [0, 100].map(
       (threshold: number): number =>
-        AutoMovieRenderCapture.planVideoSceneCuts({ file: "f", report: "r", threshold })
-          .length,
+        planVideoSceneCuts({ file: "f", report: "r", threshold }).length,
     ),
     [12, 12],
   );
-  const selected = AutoMovieRenderCapture.planVideoSceneCuts({ file: "f", report: "r", threshold: 10, streamIndex: 3 });
-  TestValidator.equals("explicit stream", selected[selected.indexOf("-map") + 1], "0:3");
+  const selected = planVideoSceneCuts({
+    file: "f",
+    report: "r",
+    threshold: 10,
+    streamIndex: 3,
+  });
+  TestValidator.equals(
+    "explicit stream",
+    selected[selected.indexOf("-map") + 1],
+    "0:3",
+  );
 }

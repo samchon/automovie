@@ -46,10 +46,8 @@ export function inertializeOffset(
   elapsed: number,
   through: boolean = false,
 ): IAutoMovieInertializeOffset.IState {
-  if (!(duration > 0))
-    throw new Error(
-      "Inertialization needs finite offsets and a positive duration",
-    );
+  if (duration <= 0)
+    throw new Error("Inertialization needs a positive duration");
   const t1: number =
     !through && x0 * v0 < 0 ? Math.min(duration, (-5 * x0) / v0) : duration;
   if (elapsed >= t1 || t1 <= 0)

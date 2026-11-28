@@ -65,9 +65,7 @@ export interface IAutoMovieTerrainRecipe {
 }
 
 export namespace IAutoMovieTerrainRecipe {
-  /**
-   * Positive parcel dimensions along world X and Z, in metres.
-   */
+  /** Positive parcel dimensions along world X and Z, in metres. */
   export interface ISize {
     /** Width along positive X. */
     readonly width: number;
@@ -83,7 +81,10 @@ export namespace IAutoMovieTerrainRecipe {
     readonly risePerZ: number;
   }
 
-  /** Local X and Z in metres before the terrain's translation to world coordinates. */
+  /**
+   * Local X and Z in metres before the terrain's translation to world
+   * coordinates.
+   */
   export interface IXzPoint {
     /** Local coordinate along positive X. */
     readonly x: number;
@@ -93,74 +94,43 @@ export namespace IAutoMovieTerrainRecipe {
 
   /** A reference to a named environment frame. */
   export interface IAnchorPoint {
+    type?: "anchor";
     /** Environment-relative frame name. */
     readonly anchor: string;
+    readonly x?: never;
+    readonly z?: never;
+    readonly height?: never;
   }
+
+  /** A height given explicitly as a terrain-local offset. */
+  export interface ILocalHeight {
+    type: "local";
+    /** Vertical offset in metres from the module origin. */
+    readonly height: number;
+    readonly anchor?: never;
+  }
+
+  /** A plan point given in terrain-local coordinates. */
+  export interface ILocalPoint extends IXzPoint {
+    type?: "local";
+    readonly anchor?: never;
+  }
+
+  /**
+   * A level as a terrain-local offset in metres, either bare or tagged, or as a
+   * named frame's world Y.
+   */
+  export type Height = number | ILocalHeight | IAnchorPoint;
+
+  /** A path vertex as a terrain-local plan point or a named frame's position. */
+  export type PathPoint = ILocalPoint | IAnchorPoint;
 
   /** The base height function before localized grade constraints. */
   export type Relief =
-    | {
-        /** Level base. */
-        kind: "level";
-        /**
-         * Vertical offset in metres from the module origin. The default is
-         * zero.
-         */
-        height?: number;
-      }
-    | {
-        /** Constant grade on the two plan axes. */
-        kind: "plane";
-        /** Vertical offset in metres at the module origin. The default is zero. */
-        height?: number;
-        /** Rise per metre in positive X and Z, respectively. */
-        slope: ISlope;
-      }
-    | {
-        /** Bounded seeded waves around a mean height. */
-        kind: "rolling";
-        /** Mean offset in metres from the module origin. The default is zero. */
-        height?: number;
-        /**
-         * Maximum vertical deviation from the mean in metres, strictly
-         * positive.
-         */
-        amplitude: number;
-        /** Distance in metres over which a wave repeats, strictly positive. */
-        wavelength: number;
-      }
-    | {
-        /**
-         * Seeded fractal gradient noise around a mean height, which does not
-         * repeat. The terrain module samples the engine's two-dimensional
-         * fractal noise at local plan coordinates divided by `wavelength`,
-         * seeded from the environment seed and the id `"terrain"`.
-         */
-        kind: "noise";
-        /** Mean offset in metres from the module origin. The default is zero. */
-        height?: number;
-        /**
-         * Greatest vertical deviation from the mean in metres, strictly
-         * positive. The ground stays within the mean plus or minus this.
-         */
-        amplitude: number;
-        /**
-         * Wavelength of the first, coarsest octave in metres, strictly
-         * positive.
-         */
-        wavelength: number;
-        /**
-         * Number of octaves, an integer from 1 to 8; each halves the previous
-         * wavelength. The default is 4. More octaves add finer detail and need
-         * a finer height lattice.
-         */
-        octaves?: number;
-        /**
-         * Amplitude ratio between successive octaves, strictly between 0 and 1.
-         * The default is 0.5.
-         */
-        roughness?: number;
-      };
+    | IReliefLevel
+    | IReliefPlane
+    | IReliefRolling
+    | IReliefNoise;
 
   /** A hard level area with a graded exterior shoulder. */
   export interface IPad {
@@ -175,7 +145,7 @@ export namespace IAutoMovieTerrainRecipe {
      * Plateau level as a terrain-local metre offset or an anchor's world Y.
      * Defaults to the placement frame's Y.
      */
-    height?: number | IAnchorPoint;
+    height?: Height;
     /** Grading shoulder width in metres. Defaults to one metre. */
     shoulder?: number;
     /**
@@ -191,7 +161,7 @@ export namespace IAutoMovieTerrainRecipe {
      * At least two successive distinct local plan points or
      * environment-relative named anchors.
      */
-    points: readonly (IXzPoint | IAnchorPoint)[];
+    points: readonly PathPoint[];
     /**
      * Full supported corridor width in metres, strictly positive. A terminal
      * cross-section may meet an adjacent landing.
@@ -276,5 +246,66 @@ export namespace IAutoMovieTerrainRecipe {
 
     /** Positive scale for every tree silhouette. The default is one. */
     scale?: number;
+  }
+
+  /** The `kind: "level"` variant of `Relief`. */
+  export interface IReliefLevel {
+    /** Level base. */
+    kind: "level";
+    /** Vertical offset in metres from the module origin. The default is zero. */
+    height?: number;
+  }
+
+  /** The `kind: "plane"` variant of `Relief`. */
+  export interface IReliefPlane {
+    /** Constant grade on the two plan axes. */
+    kind: "plane";
+    /** Vertical offset in metres at the module origin. The default is zero. */
+    height?: number;
+    /** Rise per metre in positive X and Z, respectively. */
+    slope: ISlope;
+  }
+
+  /** The `kind: "rolling"` variant of `Relief`. */
+  export interface IReliefRolling {
+    /** Bounded seeded waves around a mean height. */
+    kind: "rolling";
+    /** Mean offset in metres from the module origin. The default is zero. */
+    height?: number;
+    /** Maximum vertical deviation from the mean in metres, strictly positive. */
+    amplitude: number;
+    /** Distance in metres over which a wave repeats, strictly positive. */
+    wavelength: number;
+  }
+
+  /** The `kind: "noise"` variant of `Relief`. */
+  export interface IReliefNoise {
+    /**
+     * Seeded fractal gradient noise around a mean height, which does not
+     * repeat. The terrain module samples the engine's two-dimensional fractal
+     * noise at local plan coordinates divided by `wavelength`, seeded from the
+     * environment seed and the id `"terrain"`.
+     */
+    kind: "noise";
+    /** Mean offset in metres from the module origin. The default is zero. */
+    height?: number;
+    /**
+     * Greatest vertical deviation from the mean in metres, strictly positive.
+     * The ground stays within the mean plus or minus this.
+     */
+    amplitude: number;
+    /** Wavelength of the first, coarsest octave in metres, strictly positive. */
+    wavelength: number;
+    /**
+     * Number of octaves, an integer from 1 to 8; each halves the previous
+     * wavelength. The default is 4. More octaves add finer detail and need a
+     * finer height lattice.
+     */
+    octaves?: number;
+    /**
+     * Amplitude ratio between successive octaves, strictly between 0 and 1. The
+     * default is 0.5.
+     */
+    roughness?: number;
   }
 }

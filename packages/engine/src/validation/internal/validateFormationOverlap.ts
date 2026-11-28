@@ -14,11 +14,11 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { formationSlotPosition } from "../../populationRuntime/formation/internal/formationSlotPosition";
 import { placeFormationSlot } from "../../populationRuntime/formation/internal/placeFormationSlot";
-import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { modelColumns } from "./modelColumns";
 import { engineDiagnostic } from "./engineDiagnostic";
+import { modelColumns } from "./modelColumns";
 
 /*
  * Place sampled members in a spatial grid and compare both same-unit and
@@ -36,9 +36,7 @@ export function validateFormationOverlap(
     ]),
   );
   const columnsByRuntime: Map<string, IAutoMovieModelColumn[]> = new Map();
-  const columnsFor: (id: string) => IAutoMovieModelColumn[] = (
-    id: string,
-  ): IAutoMovieModelColumn[] => {
+  function columnsFor(id: string): IAutoMovieModelColumn[] {
     const remembered: IAutoMovieModelColumn[] | undefined =
       columnsByRuntime.get(id);
     if (remembered !== undefined) return remembered;
@@ -47,7 +45,7 @@ export function validateFormationOverlap(
     const columns: IAutoMovieModelColumn[] = modelColumns(runtime);
     columnsByRuntime.set(id, columns);
     return columns;
-  };
+  }
   const units: IFormationOverlapUnit[] = value.formations.flatMap(
     (
       formation: Pick<
@@ -103,16 +101,7 @@ export function validateFormationOverlap(
         ),
       ),
     );
-  const found: Map<
-    string,
-    {
-      time: number;
-      left: IFormationOverlapPlacement;
-      right: IFormationOverlapPlacement;
-      apart: number;
-      clearance: number;
-    }
-  > = new Map<
+  const found: Map<string, IValidateFormationOverlapFoundEntry> = new Map<
     string,
     {
       time: number;
@@ -128,11 +117,12 @@ export function validateFormationOverlap(
       IFormationOverlapPlacement[]
     >();
     for (const unit of units) {
-      const motion: IAutoMovieSampledFormationMotion = AutoMovieEnginePopulationFormation.sampleFormationMotion(
-        cues,
-        unit.formation.id,
-        time,
-      );
+      const motion: IAutoMovieSampledFormationMotion =
+        AutoMovieEnginePopulationFormation.sampleFormationMotion(
+          cues,
+          unit.formation.id,
+          time,
+        );
       for (const member of unit.members) {
         // Where the design puts this member NOW: a re-forming unit is moving
         // its own arrangement, so the cached point is where the member stood
@@ -297,12 +287,20 @@ interface IFormationOverlapUnit {
   /*
    * Where each measured member stands at rest, with the slot it is.
    */
-  members: ReadonlyArray<{ slot: number; point: IAutoMovieVector3 }>;
+  members: ReadonlyArray<IFormationOverlapUnit.IMember>;
 
   /*
    * Columns of every runtime one of its members may be drawn as.
    */
   tiers: ReadonlyArray<readonly IAutoMovieModelColumn[]>;
+}
+
+/** Named shapes of `IFormationOverlapUnit`. */
+namespace IFormationOverlapUnit {
+  export interface IMember {
+    slot: number;
+    point: IAutoMovieVector3;
+  }
 }
 
 /*
@@ -354,8 +352,8 @@ interface IFormationOverlapPlacement {
  */
 function formationOverlapMembers(
   formation: IAutoMovieFormationPlacement,
-): ReadonlyArray<{ slot: number; point: IAutoMovieVector3 }> {
-  const members: { slot: number; point: IAutoMovieVector3 }[] = Array.from(
+): ReadonlyArray<IFormationOverlapMembersResultItem> {
+  const members: IFormationOverlapMembersMember[] = Array.from(
     { length: Math.min(formation.count, FORMATION_OVERLAP_MEMBER_LIMIT) },
     (_: unknown, slot: number): { slot: number; point: IAutoMovieVector3 } => ({
       slot,
@@ -466,4 +464,22 @@ function formationOverlapClearance(
       least = Math.min(least, widest);
     }
   return least;
+}
+
+interface IValidateFormationOverlapFoundEntry {
+  time: number;
+  left: IFormationOverlapPlacement;
+  right: IFormationOverlapPlacement;
+  apart: number;
+  clearance: number;
+}
+
+interface IFormationOverlapMembersResultItem {
+  slot: number;
+  point: IAutoMovieVector3;
+}
+
+interface IFormationOverlapMembersMember {
+  slot: number;
+  point: IAutoMovieVector3;
 }

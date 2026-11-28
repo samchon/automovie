@@ -1,8 +1,5 @@
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";
 import {
-  createEngineeringClaims
-} from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
-import {
   EvidenceChecker,
   type IEvidenceCheckAnalysis,
   type IEvidenceConfig,
@@ -12,6 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import { createEngineeringClaims } from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 import { repositoryRoot } from "../internal/repositoryRoot";
 
@@ -132,8 +130,8 @@ export async function test_evidence_package(): Promise<void> {
         "export function test_add(): void { if (add(1, 2) !== 3) throw new Error('sum'); }",
       ].join("\n"),
     );
-    const point = (contract: string, anchors: string[]): string =>
-      [
+    function point(contract: string, anchors: string[]): string {
+      return [
         "/** A point on the horizontal axis.",
         " * @evidence contracts/development/common.md#meaningful-documentation The comment names the axis and the member's unit.",
         ...anchors.map(
@@ -146,6 +144,7 @@ export async function test_evidence_package(): Promise<void> {
         "  x: number;",
         "}",
       ].join("\n");
+    }
     ProductionWorkflowFixture.write(
       coding,
       "src/IPoint.ts",
@@ -311,11 +310,12 @@ export async function test_evidence_package(): Promise<void> {
         },
       },
     });
-    const active = (name: string): boolean =>
-      handed.claims.some(
+    function active(name: string): boolean {
+      return handed.claims.some(
         (claim: IEvidenceConfig["claims"][number]): boolean =>
           claim.name === name && claim.disabled !== true,
       );
+    }
     assert.ok(
       active(
         "the settings work-specific contract accounts for its open-world discovery duties",
@@ -388,8 +388,8 @@ export async function test_evidence_package(): Promise<void> {
       " * @evidence contracts/development/implementation.md#principled-implementation The method follows its cited source and uses one expression without fixture shortcuts.",
       " * @evidence contracts/development/implementation.md#efficient-algorithms One operation reads its arguments in constant time without allocating or keeping anything.",
     ];
-    const step = (relational: string[]): string =>
-      [
+    function step(relational: string[]): string {
+      return [
         "/** Lead step length for a stance width, in meters.",
         " * @evidence contracts/development/common.md#meaningful-documentation The comment names the quantity and its unit.",
         ...implementation,
@@ -399,6 +399,7 @@ export async function test_evidence_package(): Promise<void> {
         " */",
         "export function stepLength(stance: number): number { return stance / 2; }",
       ].join("\n");
+    }
     ProductionWorkflowFixture.write(
       production,
       "src/laws/footwork/stepLength.ts",
@@ -459,8 +460,8 @@ export async function test_evidence_package(): Promise<void> {
         'export function count(): string { return "count"; }',
       ].join("\n"),
     );
-    const compose = (name: string, citation: string): string =>
-      [
+    function compose(name: string, citation: string): string {
+      return [
         `/** Composes ${name}.`,
         ...implementation,
         " * @evidence contracts/development/composition.md#screenplay-realization The scene composes the cited decisions and traces its values to their respective beats.",
@@ -470,9 +471,10 @@ export async function test_evidence_package(): Promise<void> {
         " */",
         `export function ${name}(): string { return "${name}"; }`,
       ].join("\n");
+    }
     // A screenplay film answers the films checklist, not composition.
-    const play: (citation: string) => string = (citation: string): string =>
-      [
+    function play(citation: string): string {
+      return [
         "/** Plays the bout.",
         ...implementation,
         " * @evidence contracts/development/films.md#scene-order The film plays its cited scene files in screenplay order.",
@@ -484,12 +486,10 @@ export async function test_evidence_package(): Promise<void> {
         " */",
         'export function bout(): string { return "bout"; }',
       ].join("\n");
+    }
     // A catalog case and the catalog film answer the catalog checklist.
-    const exhibit: (name: string, citation: string) => string = (
-      name: string,
-      citation: string,
-    ): string =>
-      [
+    function exhibit(name: string, citation: string): string {
+      return [
         `/** Exhibits ${name}.`,
         ...implementation,
         " * @evidence contracts/development/catalog.md#exhibited-fact The case traces the parameters that exhibit its named foot support to that fact.",
@@ -499,6 +499,7 @@ export async function test_evidence_package(): Promise<void> {
         " */",
         `export function ${name}(): string { return "${name}"; }`,
       ].join("\n");
+    }
     const film: string[] = [
       " * @evidence docs/body/screenplay/bout/001-ring.md The film opens on the ring.",
       " * @evidence docs/body/screenplay/bout/002-count.md The film ends on the count.",
@@ -581,8 +582,8 @@ export async function test_evidence_package(): Promise<void> {
       "docs/acceptance/catalog.md",
       "# Reviewed cases\n\n## Step\n\nFoot support observed in the catalog.\n",
     );
-    const configureCatalog = (): IEvidenceConfig =>
-      AutoMovieEvidenceConfig.create({
+    function configureCatalog(): IEvidenceConfig {
+      return AutoMovieEvidenceConfig.create({
         location: production,
         research: "evidence",
         development: {
@@ -591,6 +592,7 @@ export async function test_evidence_package(): Promise<void> {
           catalog: "evidence",
         },
       });
+    }
     const cataloged: IEvidenceConfig = configureCatalog();
 
     // A valid film cannot supply the required executable case of its catalog.
@@ -671,18 +673,20 @@ export async function test_evidence_package(): Promise<void> {
     // Under narrative mode none, the code must realize every instruction
     // section without exclusion; the scene realizes one and the film the
     // other. Without instructions or without composition there is no relation.
-    const relates = (config: IEvidenceConfig): boolean =>
-      config.claims.some(
+    function relates(config: IEvidenceConfig): boolean {
+      return config.claims.some(
         (claim: IEvidenceConfig["claims"][number]): boolean =>
           claim.name === "the code realizes every instruction section",
       );
-    const passless = (): IEvidenceConfig =>
-      AutoMovieEvidenceConfig.create({
+    }
+    function passless(): IEvidenceConfig {
+      return AutoMovieEvidenceConfig.create({
         location: production,
         research: "evidence",
         narrative: { mode: "none" },
         development: { behaviors: "evidence", composition: "evidence" },
       });
+    }
     assert.equal(relates(passless()), false);
     ProductionWorkflowFixture.write(
       production,

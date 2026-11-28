@@ -31,3 +31,4 @@ The boundary preparer writes the tuple only when transporting legacy complete-ed
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 This extension adds one optional identity. Patch-side addressing and authority restrictions remain on the tessellation binding.
+

@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongTool } from "../AutoMovieArchetypeLongTool";
 import { FieldImplementsData } from "./internal/FieldImplementsData";
 
@@ -187,7 +185,7 @@ export namespace FIELD_IMPLEMENTS {
    * (p. 128: rammer heads "of ash, maple, birch, beech, elm, gum, or other
    * tough woods"; sponge heads "of elm or poplar"), a choice.
    */
-  export const HEAD_WOODS: Readonly<{ rammer: number; sponge: number }> = {
+  export const HEAD_WOODS: Readonly<IHeadWoods> = {
     rammer: ASH,
     sponge: ELM,
   };
@@ -219,13 +217,12 @@ export namespace FIELD_IMPLEMENTS {
     radius: number,
     mass: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const ash: string = "#c8a874";
     const iron: string = "#4a4d52";
     // The working end at the origin, facing down out of the tool.
-    const end: (direction: "normal" | "along") => void = (
-      direction: "normal" | "along",
-    ): void => {
+    function end(direction: "normal" | "along"): void {
       builder.affordance({
         id: "face",
         kind: "surface",
@@ -237,12 +234,8 @@ export namespace FIELD_IMPLEMENTS {
         ),
         extent: null,
       });
-    };
-    const shaft: (from: number, to: number, wrap: number) => void = (
-      from: number,
-      to: number,
-      wrap: number,
-    ): void => {
+    }
+    function shaft(from: number, to: number, wrap: number): void {
       builder.affordance({
         id: "shaft",
         kind: "bar",
@@ -257,7 +250,7 @@ export namespace FIELD_IMPLEMENTS {
         aperture: 2 * wrap,
         length: to - from,
       });
-    };
+    }
 
     if (kind === "spongeRammer") {
       const s: typeof SPONGE_RAMMER = SPONGE_RAMMER;
@@ -363,7 +356,9 @@ export namespace FIELD_IMPLEMENTS {
     Record<
       "spongeRammer" | "worm" | "trailHandspike",
       Readonly<
-        Partial<Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>>
+        Partial<
+          Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>
+        >
       >
     >
   > = {
@@ -408,4 +403,10 @@ export namespace FIELD_IMPLEMENTS {
       ),
     },
   };
+
+  /** The `HEAD_WOODS`. */
+  export interface IHeadWoods {
+    rammer: number;
+    sponge: number;
+  }
 }

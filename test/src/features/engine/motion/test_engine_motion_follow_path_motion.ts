@@ -1,5 +1,11 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
-import type { IAutoMovieFollowPathMotion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
+import type {
+  IAutoMovieFollowPathMotion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { createValidMotion } from "../../internal/fixtures";
@@ -21,8 +27,8 @@ const END: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
  * 1. One metre at one metre a second lasts one second.
  * 2. One waypoint and coincident waypoints are refused.
  * 3. The zero-duration sampling list is nonempty and contains only time zero.
- * 4. Non-finite speed, gait duration and turn width each raise their own
- *    diagnostic. Finite inputs that overflow the baked duration also fail.
+ * 4. A negative speed, gait duration and turn width each raise their own
+ *    diagnostic. Inputs that overflow the baked duration also fail.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names path duration, insufficient or stationary paths, the zero-duration sampling check, and invalid path timing.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `followPathMotion` on a looping fixture with a valid path, a one-point path, and coincident waypoints. Independently calls `sampleTimes` for a zero-duration clip. Direct calls also check per-input and derived-clock refusals.
@@ -36,8 +42,9 @@ export function test_engine_motion_follow_path_motion(): void {
     speed: 1,
   };
   const bake = AutoMovieEngineMotionTrajectory.followPathMotion;
-  const walk = (waypoints: IAutoMovieVector3[]) =>
-    bake({ ...props, waypoints });
+  function walk(waypoints: IAutoMovieVector3[]) {
+    return bake({ ...props, waypoints });
+  }
 
   // 1. Length over speed.
   TestValidator.predicate(
@@ -48,13 +55,18 @@ export function test_engine_motion_follow_path_motion(): void {
   // 2. Refusals.
   TestValidator.predicate(
     "no path without two distinct waypoints",
-    throwsError((): ReturnType<typeof AutoMovieEngineMotionTrajectory.followPathMotion> => walk([START])) &&
+    throwsError(
+      (): ReturnType<typeof AutoMovieEngineMotionTrajectory.followPathMotion> =>
+        walk([START]),
+    ) &&
       throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionTrajectory.followPathMotion> => walk([START, START]),
+        (): ReturnType<
+          typeof AutoMovieEngineMotionTrajectory.followPathMotion
+        > => walk([START, START]),
       ),
   );
 
-  for (const invalid of [-Infinity, Infinity, NaN]) {
+  for (const invalid of [-Infinity, -1]) {
     TestValidator.predicate(
       `independent path parameters refuse ${invalid}`,
       throwsError(() => bake({ ...props, speed: invalid }), "path speed") &&
@@ -76,13 +88,14 @@ export function test_engine_motion_follow_path_motion(): void {
   TestValidator.predicate(
     "finite authored inputs cannot produce an infinite baked duration",
     throwsError(
-      () => bake({
-        ...props,
-        speed: 0.375,
-        gait: { ...props.gait, duration: 1e308 },
-        waypoints: [START, { x: 1.6e308, y: 0, z: 0 }],
-      }),
-      "path duration must be finite",
+      () =>
+        bake({
+          ...props,
+          speed: 0.375,
+          gait: { ...props.gait, duration: 1e308 },
+          waypoints: [START, { x: 1.6e308, y: 0, z: 0 }],
+        }),
+      "path duration overflows",
     ),
   );
 

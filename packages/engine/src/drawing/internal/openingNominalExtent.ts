@@ -27,10 +27,10 @@ import { openingFillExtent } from "./openingFillExtent";
  * Parameter opening: Opening to size.
  * Returns: The basis and the size in metres on the drawing grid, or `null`.
  */
-export const openingNominalExtent = (
+export function openingNominalExtent(
   design: IAutoMovieDrawingDesignIndex,
   opening: IAutoMovieBuiltOpening,
-): IAutoMovieOpeningNominalExtent.IResult => {
+): IAutoMovieOpeningNominalExtent.IResult {
   if (opening.profile !== undefined)
     return { basis: "profile", ...openingExtent(opening.profile) };
   const element: IAutoMovieBuiltElement | undefined =
@@ -51,4 +51,4 @@ export const openingNominalExtent = (
   ]);
   if (corners.length === 0) return null;
   return { basis: "fill", ...openingFillExtent(corners) };
-};
+}

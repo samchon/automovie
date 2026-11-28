@@ -12,11 +12,11 @@ import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
  * {@link IAutoMovieJointPose}.
  *
  * ValidateTransformScalars, used by model, pose, affordance, building and
- * scene-artifact admission, refuses nonfinite components, a quaternion norm
- * more than 1e-6 from one and nonpositive scale components without repairing
- * the record. These scalar checks do not guarantee finite derived products, a
- * representable inverse or an exactly decomposable hierarchy: rotating a child
- * under nonuniform parent scale can introduce shear.
+ * scene-artifact admission, refuses a quaternion norm more than 1e-6 from one
+ * and nonpositive scale components without repairing the record. These scalar
+ * checks do not guarantee finite derived products, a representable inverse or
+ * an exactly decomposable hierarchy: rotating a child under nonuniform parent
+ * scale can introduce shear.
  */
 export interface IAutoMovieTransform {
   /** Translation in parent space, meters. */
@@ -31,8 +31,8 @@ export interface IAutoMovieTransform {
 
   /**
    * Per-axis scale factor, dimensionless with 1 as identity; uniform scale is {
-   * x: s, y: s, z: s }. Admitted components are finite and strictly positive,
-   * without a bound on derived-product magnitude.
+   * x: s, y: s, z: s }. Admitted components are strictly positive, without a
+   * bound on derived-product magnitude.
    */
   scale: IAutoMovieVector3;
 }

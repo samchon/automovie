@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeNearest,
@@ -59,7 +62,10 @@ export function test_engine_physics_physical_shape_nearest(): void {
       material: "solid",
       transform: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 1, y: 0, z: 0 },
+          90,
+        ),
       },
       kind: "capsule",
       radius: half,
@@ -96,8 +102,9 @@ export function test_engine_physics_physical_shape_nearest(): void {
   const r0: number = 0.1;
   const r1: number = 0;
   const k: number = r1 - r0;
-  const close = (x: number, y: number): boolean =>
-    Math.abs(x - y) <= PhysicalTolerance.ACCUMULATED;
+  function close(x: number, y: number): boolean {
+    return Math.abs(x - y) <= PhysicalTolerance.ACCUMULATED;
+  }
 
   // 1-2. The round shapes read the closed form about the origin, the flat
   // ones about their top face's edge nearer the wide end.
@@ -106,13 +113,8 @@ export function test_engine_physics_physical_shape_nearest(): void {
     (h - half) * Math.sqrt(1 - k * k) - r0 - k * (0.5 - half);
   const at: number = 0.5 + (k * h) / Math.sqrt(1 - k * k);
   for (const [name, shape] of Object.entries(shapes)) {
-    const read: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
-      still,
-      shape,
-      a,
-      b,
-      [r0, r1],
-    );
+    const read: IAutoMoviePhysicalShapeNearest.IResult =
+      AutoMovieEnginePhysics.physicalShapeNearest(still, shape, a, b, [r0, r1]);
     const expected: number =
       name === "sphere" || name === "capsule" ? round : flat;
     TestValidator.predicate(
@@ -128,7 +130,12 @@ export function test_engine_physics_physical_shape_nearest(): void {
 
   // 3. One radius on both ends is the bare segment less that radius.
   for (const [name, shape] of Object.entries(shapes)) {
-    const bare: number = AutoMovieEnginePhysics.physicalShapeNearest(still, shape, a, b).distance;
+    const bare: number = AutoMovieEnginePhysics.physicalShapeNearest(
+      still,
+      shape,
+      a,
+      b,
+    ).distance;
     const widened: number = AutoMovieEnginePhysics.physicalShapeNearest(
       still,
       shape,

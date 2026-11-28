@@ -221,17 +221,12 @@ const ENDPOINT_EPSILON: number = 1e-6;
  * Preserve the first id set while collecting every duplicate-id finding in
  * source order.
  */
-const collectIds: <T extends { id: string }>(
+function collectIds<T extends { id: string }>(
   records: readonly T[],
   path: string,
   label: string,
   out: IAutoMovieViolationAppendSink,
-) => Set<string> = <T extends { id: string }>(
-  records: readonly T[],
-  path: string,
-  label: string,
-  out: IAutoMovieViolationAppendSink,
-): Set<string> => {
+): Set<string> {
   const ids: Set<string> = new Set<string>();
   records.forEach((record: T, index: number): void => {
     if (ids.has(record.id))
@@ -244,25 +239,19 @@ const collectIds: <T extends { id: string }>(
     ids.add(record.id);
   });
   return ids;
-};
+}
 
 /*
  * Compare a route endpoint with its port using the declared micrometre
  * tolerance, retaining the original measured gap in the finding.
  */
-const coincident: (
+function coincident(
   point: IAutoMovieVector3,
   target: IAutoMovieVector3,
   path: string,
   portId: string,
   out: IAutoMovieViolationAppendSink,
-) => void = (
-  point: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-  path: string,
-  portId: string,
-  out: IAutoMovieViolationAppendSink,
-): void => {
+): void {
   const gap: number = distance(point, target);
   if (gap > ENDPOINT_EPSILON)
     out.push(
@@ -272,59 +261,38 @@ const coincident: (
       point,
       gap,
     );
-};
+}
 
 /*
  * Three-dimensional metre distance with hypot's scaled norm; overflowed
  * endpoint subtraction remains nonfinite.
  */
-const distance: (one: IAutoMovieVector3, other: IAutoMovieVector3) => number = (
-  one: IAutoMovieVector3,
-  other: IAutoMovieVector3,
-): number => Math.hypot(other.x - one.x, other.y - one.y, other.z - one.z);
+function distance(one: IAutoMovieVector3, other: IAutoMovieVector3): number {
+  return Math.hypot(other.x - one.x, other.y - one.y, other.z - one.z);
+}
 
 /*
- * Append the service gate's unchanged strict-positive finite scalar diagnostic.
+ * Append the service gate's strict-positive scalar diagnostic.
  */
-const positive: (
+function positive(
   value: number,
   path: string,
   label: string,
   out: IAutoMovieViolationAppendSink,
-) => void = (
-  value: number,
-  path: string,
-  label: string,
-  out: IAutoMovieViolationAppendSink,
-): void => {
-  if (!(value > 0 && value < Infinity))
-    out.push(
-      "range",
-      path,
-      `${label} must be a finite number > 0, but was ${value}`,
-      value,
-    );
-};
+): void {
+  if (value <= 0)
+    out.push("range", path, `${label} must be > 0, but was ${value}`, value);
+}
 
 /*
- * Append the service gate's unchanged inclusive-zero finite scalar diagnostic.
+ * Append the service gate's inclusive-zero scalar diagnostic.
  */
-const nonNegative: (
+function nonNegative(
   value: number,
   path: string,
   label: string,
   out: IAutoMovieViolationAppendSink,
-) => void = (
-  value: number,
-  path: string,
-  label: string,
-  out: IAutoMovieViolationAppendSink,
-): void => {
+): void {
   if (value < 0)
-    out.push(
-      "range",
-      path,
-      `${label} must be a finite number >= 0, but was ${value}`,
-      value,
-    );
-};
+    out.push("range", path, `${label} must be >= 0, but was ${value}`, value);
+}

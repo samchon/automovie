@@ -53,7 +53,7 @@ export function HumanQuadraticCholesky(
         v -= forward[lower + a]! * forward[previous + a]!;
       if (i === j)
         row[0] =
-          dependent !== undefined && !(v > dependent * row[0]!)
+          dependent !== undefined && v <= dependent * row[0]!
             ? SKIP
             : Math.sqrt(Math.max(v, 1e-300));
       else {

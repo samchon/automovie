@@ -27,22 +27,19 @@ import { ConstructionSplitFan as F } from "../../internal/construction/Construct
  * @evidence contracts/development/testing.md#independent-expectations Keeping the angular and station sampling unchanged isolates the reach change. The quarter-of-baseline threshold distinguishes actual fold relief from an unchanged surface.
  */
 export function test_engine_geometry_split_fan_reach(): void {
-  const folds = (r: IAutoMovieConstructionRealization.IRealization): number => {
+  function folds(r: IAutoMovieConstructionRealization.IRealization): number {
     let count: number = 0;
-    const normal = (
-      s: IAutoMovieSolidSurface,
-      w: number,
-      c: number,
-    ): number[] => {
+    function normal(s: IAutoMovieSolidSurface, w: number, c: number): number[] {
       const j: IAutoMovieSolidSurface.IJet = s.jet(w, c);
       return [
         j.u[1]! * j.v[2]! - j.u[2]! * j.v[1]!,
         j.u[2]! * j.v[0]! - j.u[0]! * j.v[2]!,
         j.u[0]! * j.v[1]! - j.u[1]! * j.v[0]!,
       ];
-    };
-    const dot = (a: number[], b: number[]): number =>
-      a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    }
+    function dot(a: number[], b: number[]): number {
+      return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    }
     for (const name of ["band.f.0", "band.f.1", "band.f.2"]) {
       const s: IAutoMovieSolidSurface = ConstructionRead.surface(r, name);
       const L: number = s.domain![1];
@@ -63,7 +60,7 @@ export function test_engine_geometry_split_fan_reach(): void {
       }
     }
     return count;
-  };
+  }
   const whole = F.realize(
     F.split({
       outer: F.OUTER,

@@ -37,7 +37,7 @@ export function prepareContourBoundaries64<
   toleranceMm: number,
   observeWork: boolean,
 ): IAutoMoviePrepareContourBoundaries64.IResult<G> {
-  const interactions: Map<G, { qualified: boolean; diagnostics: string[] }> =
+  const interactions: Map<G, IPrepareContourBoundaries64InteractionsEntry> =
     new Map();
   const observations: NonNullable<
     IAutoMovieContourLoft64.IResult["interactionObservations"]
@@ -52,7 +52,7 @@ export function prepareContourBoundaries64<
         group.unsupported = invalid.unsupported;
     }
   let pass: number = 0;
-  const refine: () => void = (): void => {
+  function refine(): void {
     let refining: boolean;
     do {
       refining = false;
@@ -114,16 +114,16 @@ export function prepareContourBoundaries64<
             interactions.set(group, {
               qualified: false,
               diagnostics: [
-                `Source interaction arithmetic unresolved: ${failure instanceof Error ? failure.message : String(failure)}; finite geometry retained; work observation incomplete`,
+                `Source interaction arithmetic unresolved: ${failure instanceof Error ? failure.message : String(failure)}; geometry retained; work observation incomplete`,
               ],
             });
           }
         }
     } while (refining);
-  };
+  }
   refine();
-  const knotCount: () => number = (): number =>
-    rings.reduce(
+  function knotCount(): number {
+    return rings.reduce(
       (total: number, section: R[]): number =>
         total +
         section.reduce(
@@ -132,6 +132,7 @@ export function prepareContourBoundaries64<
         ),
       0,
     );
+  }
   const beforeSlits: number = knotCount();
   for (const plan of plans)
     for (const group of plan.groups) {
@@ -145,4 +146,9 @@ export function prepareContourBoundaries64<
     }
   if (knotCount() !== beforeSlits) refine();
   return { interactions, observations };
+}
+
+interface IPrepareContourBoundaries64InteractionsEntry {
+  qualified: boolean;
+  diagnostics: string[];
 }

@@ -1,12 +1,13 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
-import type { IAutoMoviePrepareJointRotationCoefficientDots } from "./IAutoMoviePrepareJointRotationCoefficientDots";
 
 /**
  * Contracts of `prepareJointRotationProjection`: a joint's prepared
  * rotation-to-clinical projector.
  */
 export namespace IAutoMoviePrepareJointRotationProjection {
+  export type ISwivelCandidates = readonly number[] | "all" | null;
+
   /**
    * The original callable plus an explicit paired-result read; neither caches
    * targets.
@@ -35,9 +36,7 @@ export namespace IAutoMoviePrepareJointRotationProjection {
     swivelCandidates?(
       cosine: IAutoMovieQuaternion,
       sine: IAutoMovieQuaternion,
-    ): ReturnType<
-      IAutoMoviePrepareJointRotationCoefficientDots.IReader["swivels"]
-    >;
+    ): ISwivelCandidates;
   }
 
   /**

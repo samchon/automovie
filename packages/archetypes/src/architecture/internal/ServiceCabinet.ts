@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
-import { FixtureDraw } from "./FixtureDraw";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMachine } from "../AutoMovieArchetypeMachine";
+import { FixtureDraw } from "./FixtureDraw";
 import { ServiceCabinetData } from "./ServiceCabinetData";
 
 /*
@@ -20,21 +18,7 @@ export namespace ServiceCabinet {
    * vending machine's Merchant 4 and Merchant 6; the other kinds have one read
    * model.
    */
-  export const MODELS: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeMachine.Kind,
-        Readonly<
-          Partial<
-            Record<
-              AutoMovieArchetypeMachine.Model,
-              Readonly<Partial<Record<AutoMovieArchetypeMachine.Dimension, number>>>
-            >
-          >
-        >
-      >
-    >
-  > = {
+  export const MODELS: typeof AutoMovieArchetypeMachine.MODELS = {
     vendingMachine: {
       "Merchant 4": { width: 0.895 },
       "Merchant 6": { width: 1.18 },
@@ -48,13 +32,23 @@ export namespace ServiceCabinet {
     Record<
       AutoMovieArchetypeMachine.Kind,
       Readonly<
-        Partial<Record<AutoMovieArchetypeMachine.Dimension, IAutoMovieArchetypeBand>>
+        Partial<
+          Record<AutoMovieArchetypeMachine.Dimension, IAutoMovieArchetypeBand>
+        >
       >
     >
   > = {
     vendingMachine: {
-      height: AutoMovieArchetypeBand.metres(1.83, 1.83, ServiceCabinetData.MERCHANT),
-      depth: AutoMovieArchetypeBand.metres(0.813, 0.813, ServiceCabinetData.MERCHANT),
+      height: AutoMovieArchetypeBand.metres(
+        1.83,
+        1.83,
+        ServiceCabinetData.MERCHANT,
+      ),
+      depth: AutoMovieArchetypeBand.metres(
+        0.813,
+        0.813,
+        ServiceCabinetData.MERCHANT,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         250,
@@ -64,8 +58,16 @@ export namespace ServiceCabinet {
       ),
     },
     atm: {
-      width: AutoMovieArchetypeBand.metres(0.77, 0.77, `${ServiceCabinetData.NCR}: the fascia`),
-      height: AutoMovieArchetypeBand.metres(1.575, 1.575, ServiceCabinetData.NCR),
+      width: AutoMovieArchetypeBand.metres(
+        0.77,
+        0.77,
+        `${ServiceCabinetData.NCR}: the fascia`,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        1.575,
+        1.575,
+        ServiceCabinetData.NCR,
+      ),
       depth: AutoMovieArchetypeBand.metres(0.8, 0.8, ServiceCabinetData.NCR),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -76,13 +78,21 @@ export namespace ServiceCabinet {
       ),
     },
     payStation: {
-      width: AutoMovieArchetypeBand.metres(0.29, 0.29, `${ServiceCabinetData.STRADA}: the body`),
+      width: AutoMovieArchetypeBand.metres(
+        0.29,
+        0.29,
+        `${ServiceCabinetData.STRADA}: the body`,
+      ),
       height: AutoMovieArchetypeBand.metres(
         1.488,
         1.488,
         `${ServiceCabinetData.STRADA}: the body`,
       ),
-      depth: AutoMovieArchetypeBand.metres(0.328, 0.328, `${ServiceCabinetData.STRADA}: the body`),
+      depth: AutoMovieArchetypeBand.metres(
+        0.328,
+        0.328,
+        `${ServiceCabinetData.STRADA}: the body`,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         60,
@@ -157,13 +167,15 @@ export namespace ServiceCabinet {
       ...draw.dimensions(BANDS[kind], BANDS),
       ...model.figures,
     };
-    const builder: AutoMovieArchetypeBuilder<Id, AutoMovieArchetypeMachine.Dimension> =
-      new AutoMovieArchetypeBuilder({
-        material: "composite",
-        id: params.id,
-        name: model.name === undefined ? name : `${name} ${model.name}`,
-        draw,
-      });
+    const builder: AutoMovieArchetypeBuilder<
+      Id,
+      AutoMovieArchetypeMachine.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: model.name === undefined ? name : `${name} ${model.name}`,
+      draw,
+    });
     const width: number = d.width!;
     const height: number = d.height!;
     const depth: number = d.depth!;
@@ -199,7 +211,8 @@ export namespace ServiceCabinet {
     },
   ): void {
     const { builder, width, height, depth }: typeof cabinet = cabinet;
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     builder.affordance({
       id: "front",
       kind: "surface",

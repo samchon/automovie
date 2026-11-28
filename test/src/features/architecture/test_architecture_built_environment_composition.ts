@@ -1,4 +1,8 @@
-import { AutoMovieEngineSubject, AutoMovieEngineSubjectGroup, AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEngineSubject,
+  AutoMovieEngineSubjectGroup,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
@@ -19,31 +23,29 @@ const context: IAutoMovieShotBuildContext = {} as IAutoMovieShotBuildContext;
 
 const STOREY_HEIGHT: number = 3.2;
 
-const identity: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function identity(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const slabTransform: (y: number) => IAutoMovieTransform = (
-  y: number,
-): IAutoMovieTransform => ({
-  ...identity(0, y, 0),
-  scale: { x: 8, y: 0.2, z: 6 },
-});
+function slabTransform(y: number): IAutoMovieTransform {
+  return {
+    ...identity(0, y, 0),
+    scale: { x: 8, y: 0.2, z: 6 },
+  };
+}
 
-const storeySpace: (index: number) => IAutoMovieBuiltSpace = (
-  index: number,
-): IAutoMovieBuiltSpace => ({
-  id: `storey-${index}`,
-  kind: "storey",
-  parent: "whole",
-  cells: [],
-});
+function storeySpace(index: number): IAutoMovieBuiltSpace {
+  return {
+    id: `storey-${index}`,
+    kind: "storey",
+    parent: "whole",
+    cells: [],
+  };
+}
 
 /**
  * The one building this file repeats, written once as a loop over its storeys.
@@ -169,7 +171,9 @@ class LoopedWing extends AutoMovieEngineSubject<IAutoMovieBuiltEnvironment> {
   public render(
     _context: IAutoMovieShotBuildContext,
   ): IAutoMovieSubjectContribution {
-    return AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(this.design());
+    return AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
+      this.design(),
+    );
   }
 }
 
@@ -218,10 +222,9 @@ class Campus extends AutoMovieEngineSubjectGroup<null, Wings> {
 }
 
 /** Order field names lexically so the contributed key list is compared stably. */
-const alphabetical: (left: string, right: string) => number = (
-  left: string,
-  right: string,
-): number => (left < right ? -1 : left > right ? 1 : 0);
+function alphabetical(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 
 /**
  * Render existing subject groups and compare their ordered merged contributions

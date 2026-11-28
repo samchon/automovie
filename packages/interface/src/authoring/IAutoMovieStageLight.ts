@@ -10,135 +10,164 @@ import type { IAutoMovieLightShadow } from "../scene/IAutoMovieLightShadow";
  * the scene light its `type` names, aiming local -Z along `direction` and
  * translating to `position`.
  */
-export type IAutoMovieStageLight = {
-  /** Light identity, unique across every node of the stage. */
-  node: string;
+export type IAutoMovieStageLight =
+  | IAutoMovieStageLight.IDirectional
+  | IAutoMovieStageLight.IPoint
+  | IAutoMovieStageLight.ISpot
+  | IAutoMovieStageLight.IArea;
 
-  /** Optional dramatic annotation for review; no engine stage reads it. */
-  role?: "key" | "fill" | "rim" | "ambient" | "sun";
-
+/** Staging light variants and their accepted input spellings. */
+export namespace IAutoMovieStageLight {
   /**
-   * Linear light color with `r`, `g`, `b` in `[0, 1]` and `a` either `null` or
-   * in `[0, 1]`; omitted means neutral white with `a: null`.
+   * A tagged light, or the earlier directional spelling that omits `type`.
+   * Lowering reads an omitted `type` as `directional`.
    */
-  color?: IAutoMovieColor;
+  export type IInput = IAutoMovieStageLight | ILegacyDirectional;
 
-  /**
-   * Finite non-negative intensity, lowered verbatim: lux for directional,
-   * candela for point and spot, and nits for an area panel.
-   */
-  intensity: number;
-} & (
-  | {
-      /** Parallel source; omission preserves the directional default. */
-      type?: "directional";
+  /** The earlier directional spelling, without `type`. */
+  export interface ILegacyDirectional extends Omit<IDirectional, "type"> {
+    /** Absent on the earlier directional spelling. */
+    type?: undefined;
+  }
 
-      /** Finite nonzero world aim; local -Z is aligned with this vector. */
-      direction: IAutoMovieVector3;
+  /** Fields every staging light carries. */
+  export interface IBase {
+    /** Light identity, unique across every node of the stage. */
+    node: string;
 
-      /** An infinitely distant source has no world position. */
-      position?: never;
+    /** Optional dramatic annotation for review; no engine stage reads it. */
+    role?: "key" | "fill" | "rim" | "ambient" | "sun";
 
-      /** Parallel illumination has no distance cutoff. */
-      range?: never;
+    /**
+     * Linear light color with `r`, `g`, `b` in `[0, 1]` and `a` either `null`
+     * or in `[0, 1]`; omitted means neutral white with `a: null`.
+     */
+    color?: IAutoMovieColor;
 
-      /** A parallel source has no cone. */
-      coneAngle?: never;
+    /**
+     * Finite non-negative intensity, lowered verbatim: lux for directional,
+     * candela for point and spot, and nits for an area panel.
+     */
+    intensity: number;
+  }
 
-      /** A parallel source has no panel width. */
-      width?: never;
+  /** A parallel, infinitely distant source. */
+  export interface IDirectional extends IBase {
+    /** Discriminator of a parallel source. */
+    type: "directional";
 
-      /** A parallel source has no panel height. */
-      height?: never;
+    /** Finite nonzero world aim; local -Z is aligned with this vector. */
+    direction: IAutoMovieVector3;
 
-      /** Enabling shadows requires the shadow-map tuning record. */
-      castShadow?: boolean;
+    /** An infinitely distant source has no world position. */
+    position?: never;
 
-      /** Allowed only with castShadow true. */
-      shadow?: IAutoMovieLightShadow;
-    }
-  | {
-      /** Omnidirectional source at one world position. */
-      type: "point";
+    /** Parallel illumination has no distance cutoff. */
+    range?: never;
 
-      /** Omnidirectional illumination has no aim vector. */
-      direction?: never;
+    /** A parallel source has no cone. */
+    coneAngle?: never;
 
-      /** Finite world origin in metres. */
-      position: IAutoMovieVector3;
+    /** A parallel source has no panel width. */
+    width?: never;
 
-      /** Finite nonnegative cutoff in metres; omitted or zero is unbounded. */
-      range?: number;
+    /** A parallel source has no panel height. */
+    height?: never;
 
-      /** An omnidirectional source has no cone. */
-      coneAngle?: never;
+    /** Enabling shadows requires the shadow-map tuning record. */
+    castShadow?: boolean;
 
-      /** A punctual source has no panel width. */
-      width?: never;
+    /** Allowed only with castShadow true. */
+    shadow?: IAutoMovieLightShadow;
+  }
 
-      /** A punctual source has no panel height. */
-      height?: never;
+  /** An omnidirectional source at one world position. */
+  export interface IPoint extends IBase {
+    /** Discriminator of an omnidirectional source. */
+    type: "point";
 
-      /** Enabling shadows requires the shadow-map tuning record. */
-      castShadow?: boolean;
+    /** Omnidirectional illumination has no aim vector. */
+    direction?: never;
 
-      /** Allowed only with castShadow true. */
-      shadow?: IAutoMovieLightShadow;
-    }
-  | {
-      /** Aimed punctual source with a conical beam. */
-      type: "spot";
+    /** Finite world origin in metres. */
+    position: IAutoMovieVector3;
 
-      /** Finite nonzero world aim; local -Z is aligned with this vector. */
-      direction: IAutoMovieVector3;
+    /** Finite nonnegative cutoff in metres; omitted or zero is unbounded. */
+    range?: number;
 
-      /** Finite world origin in metres. */
-      position: IAutoMovieVector3;
+    /** An omnidirectional source has no cone. */
+    coneAngle?: never;
 
-      /** Finite nonnegative cutoff in metres; omitted or zero is unbounded. */
-      range?: number;
+    /** A punctual source has no panel width. */
+    width?: never;
 
-      /** Cone half-angle in degrees, within (0, 90]; omitted means 45. */
-      coneAngle?: number;
+    /** A punctual source has no panel height. */
+    height?: never;
 
-      /** A spot source has no panel width. */
-      width?: never;
+    /** Enabling shadows requires the shadow-map tuning record. */
+    castShadow?: boolean;
 
-      /** A spot source has no panel height. */
-      height?: never;
+    /** Allowed only with castShadow true. */
+    shadow?: IAutoMovieLightShadow;
+  }
 
-      /** Enabling shadows requires the shadow-map tuning record. */
-      castShadow?: boolean;
+  /** An aimed punctual source with a conical beam. */
+  export interface ISpot extends IBase {
+    /** Discriminator of a spot source. */
+    type: "spot";
 
-      /** Allowed only with castShadow true. */
-      shadow?: IAutoMovieLightShadow;
-    }
-  | {
-      /** Rectangular emitting panel with extent-dependent falloff. */
-      type: "area";
+    /** Finite nonzero world aim; local -Z is aligned with this vector. */
+    direction: IAutoMovieVector3;
 
-      /** Finite nonzero world aim; local -Z is aligned with this vector. */
-      direction: IAutoMovieVector3;
+    /** Finite world origin in metres. */
+    position: IAutoMovieVector3;
 
-      /** Finite world centre in metres. */
-      position: IAutoMovieVector3;
+    /** Finite nonnegative cutoff in metres; omitted or zero is unbounded. */
+    range?: number;
 
-      /** Panel extent determines falloff without a separate cutoff. */
-      range?: never;
+    /** Cone half-angle in degrees, within (0, 90]; omitted means 45. */
+    coneAngle?: number;
 
-      /** A rectangular panel has no spot cone. */
-      coneAngle?: never;
+    /** A spot source has no panel width. */
+    width?: never;
 
-      /** Finite positive panel width along local X, in metres. */
-      width: number;
+    /** A spot source has no panel height. */
+    height?: never;
 
-      /** Finite positive panel height along local Y, in metres. */
-      height: number;
+    /** Enabling shadows requires the shadow-map tuning record. */
+    castShadow?: boolean;
 
-      /** Area lights render no shadow map. */
-      castShadow?: never;
+    /** Allowed only with castShadow true. */
+    shadow?: IAutoMovieLightShadow;
+  }
 
-      /** Area lights render no shadow map. */
-      shadow?: never;
-    }
-);
+  /** A rectangular emitting panel with extent-dependent falloff. */
+  export interface IArea extends IBase {
+    /** Discriminator of an area panel. */
+    type: "area";
+
+    /** Finite nonzero world aim; local -Z is aligned with this vector. */
+    direction: IAutoMovieVector3;
+
+    /** Finite world centre in metres. */
+    position: IAutoMovieVector3;
+
+    /** Panel extent determines falloff without a separate cutoff. */
+    range?: never;
+
+    /** A rectangular panel has no spot cone. */
+    coneAngle?: never;
+
+    /** Finite positive panel width along local X, in metres. */
+    width: number;
+
+    /** Finite positive panel height along local Y, in metres. */
+    height: number;
+
+    /** Area lights render no shadow map. */
+    castShadow?: never;
+
+    /** Area lights render no shadow map. */
+    shadow?: never;
+  }
+}

@@ -25,7 +25,7 @@ export namespace minimumJerk {
    * a profile record. The position uses `s(u) = 1 - s(1 - u)` above one half to
    * keep the share in [0, 1] even at representable times immediately before the
    * endpoint.
-   * Parameter u: Normalized time, any finite number.
+   * Parameter u: Normalized time; outside [0, 1] the profile holds an end.
    * Returns: The share `s`, its rate `ds` and its acceleration `dds`.
    */
   export function profile(u: number): IAutoMovieMinimumJerk.IProfile {
@@ -34,16 +34,15 @@ export namespace minimumJerk {
 
   /*
    * The same normalized displacement fraction s, without derivative work or a
-   * profile record. Any finite time is admitted and outside [0,1] holds the
-   * corresponding endpoint; nonfinite time keeps the original refusal.
+   * profile record. A time outside [0,1] holds the corresponding endpoint.
    */
   export function share(u: number): number {
     return evaluate(u, "share") as number;
   }
   /*
    * The first derivative ds with respect to normalized time, without the
-   * displacement, second derivative or profile record. Finite times outside
-   * [0,1] return literal zero; nonfinite time keeps the original refusal.
+   * displacement, second derivative or profile record. Times outside [0,1]
+   * return literal zero.
    */
   export function rate(u: number): number {
     return evaluate(u, "rate") as number;
@@ -54,7 +53,7 @@ export namespace minimumJerk {
    * the inverse of `share`: 0 for a share of none or less, 1 for the whole
    * travel or more, and otherwise the time `share` reaches it at, by bisection
    * to 2^-48 of the unit, since the quintic is strictly increasing on [0, 1]
-   * and has no closed-form inverse. A nonfinite share is refused.
+   * and has no closed-form inverse.
    */
   export function time(travel: number): number {
     if (travel <= 0) return 0;
@@ -67,9 +66,18 @@ export namespace minimumJerk {
     );
   }
 
-    /*
-     * Actual output demands selected only by this module's public reads.
-     */
+  /*
+   * The share's quadratic factor `10 - 15 u + 6 u^2`. The default rounds
+   * `(6 u) u` like the archetype track profile it replaced; evaluate passes
+   * `6 (t t)` from its own square, so each former owner keeps its exact bits.
+   */
+  export function remainder(u: number, quadratic: number = 6 * u * u): number {
+    return 10 - 15 * u + quadratic;
+  }
+
+  /*
+   * Actual output demands selected only by this module's public reads.
+   */
   type IDemand = "profile" | "share" | "rate";
 
   type IReading = IAutoMovieMinimumJerk.IProfile | number;
@@ -89,7 +97,7 @@ export namespace minimumJerk {
     const t: number = reflected ? 1 - u : u;
     const t2: number = t * t;
     if (demand === "rate") return 30 * t2 * (1 - 2 * u + t2);
-    const firstHalf: number = t2 * t * (10 - 15 * t + 6 * t2);
+    const firstHalf: number = t2 * t * remainder(t, 6 * t2);
     const s: number = reflected ? 1 - firstHalf : firstHalf;
     if (demand === "share") return s;
     const u2: number = reflected ? u * u : t2;

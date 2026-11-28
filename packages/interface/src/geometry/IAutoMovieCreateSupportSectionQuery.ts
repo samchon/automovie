@@ -8,7 +8,7 @@ export namespace IAutoMovieCreateSupportSectionQuery {
    *
    * At query time the cached seed is admitted only after current inequalities
    * pass. If its reusable incidence cannot be established, the query enumerates
-   * the prepared pairs. Finite scale admission can avoid precomputing every
+   * the prepared pairs. Scale admission can avoid precomputing every
    * coordinate, while uncertain arithmetic receives full preflight.
    */
   export type IInput = {

@@ -1,7 +1,9 @@
-import { AutoMovieEngineMatrix3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryEpipolarMatrixFittingOperation,
-  IAutoMovieRecoveryImagePointsNormalizationOperation,
+  IAutoMovieRecoveryEpipolarMatrixFitting,
+  IAutoMovieRecoveryImagePointsNormalization,
+  IAutoMovieSingularDecomposition,
+  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import { normalizeRecoveryImagePoints } from "./normalizeRecoveryImagePoints";
@@ -13,16 +15,16 @@ import { normalizeRecoveryImagePoints } from "./normalizeRecoveryImagePoints";
  * not a calibrated-pose fit or a pixel-error certificate.
  */
 export function fitRecoveryEpipolarMatrix(
-  first: Parameters<IAutoMovieRecoveryEpipolarMatrixFittingOperation.Operation>[0],
-  second: Parameters<IAutoMovieRecoveryEpipolarMatrixFittingOperation.Operation>[1],
-  minimumRatio: Parameters<IAutoMovieRecoveryEpipolarMatrixFittingOperation.Operation>[2],
-  maxSweeps: Parameters<IAutoMovieRecoveryEpipolarMatrixFittingOperation.Operation>[3],
-): ReturnType<IAutoMovieRecoveryEpipolarMatrixFittingOperation.Operation> {
+  first: readonly (readonly [number, number])[],
+  second: readonly (readonly [number, number])[],
+  minimumRatio: number,
+  maxSweeps: number,
+): IAutoMovieRecoveryEpipolarMatrixFitting.IResult {
   if (first.length !== second.length || first.length < 8)
     throw new Error("camera-design: at least eight paired points required");
-  const a: ReturnType<IAutoMovieRecoveryImagePointsNormalizationOperation.Operation> =
+  const a: IAutoMovieRecoveryImagePointsNormalization.IResult =
     normalizeRecoveryImagePoints(first);
-  const b: ReturnType<IAutoMovieRecoveryImagePointsNormalizationOperation.Operation> =
+  const b: IAutoMovieRecoveryImagePointsNormalization.IResult =
     normalizeRecoveryImagePoints(second);
   const rows: number[][] = a.points.map(
     (point: [number, number], at: number): number[] => {
@@ -40,19 +42,19 @@ export function fitRecoveryEpipolarMatrix(
       ];
     },
   );
-  const options: Parameters<typeof AutoMovieEngineMath.decomposeSingularMatrix>[1] = {
+  const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: Math.max(81, 9 * rows.length),
     maxSweeps,
     orthogonalityTolerance: 1e-12,
   };
-  const decomposition: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const decomposition: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(rows, options);
   const ratio: number =
     decomposition.singularValues[7]! / decomposition.singularValues[0]!;
   if (decomposition.singularValues[0] === 0 || ratio < minimumRatio)
     throw new Error("camera-design: rank-degenerate eight-point design");
   const homogeneous: number[] = decomposition.rightColumns[8]!;
-  const rank: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const rank: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(
       [
         homogeneous.slice(0, 3),
@@ -74,7 +76,7 @@ export function fitRecoveryEpipolarMatrix(
     AutoMovieEngineMatrix3.multiply(rankTwo, a.transform),
   );
   const norm: number = Math.hypot(...matrix);
-  if (!(norm > 0))
+  if (norm <= 0)
     throw new Error("camera-design: nonrepresentable fundamental matrix");
   let anchor: number = 0;
   for (let at: number = 1; at < 9; at++)

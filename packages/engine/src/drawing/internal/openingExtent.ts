@@ -22,13 +22,17 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * Parameter profile: Opening profile with its outline and optional bulges.
  * Returns: Extent along the face's local X (`width`) and Y (`height`).
  */
-export const openingExtent = (
+export function openingExtent(
   profile: IAutoMovieOpeningProfile,
-): IAutoMovieOpeningExtent.IResult => {
-  const bounds: { min: IAutoMoviePlanarPoint; max: IAutoMoviePlanarPoint } =
-    polygonBounds(outlineHull(profile));
+): IAutoMovieOpeningExtent.IResult {
+  const bounds: IOpeningExtentBounds = polygonBounds(outlineHull(profile));
   return {
     width: roundDrawingScalar(bounds.max.x - bounds.min.x),
     height: roundDrawingScalar(bounds.max.y - bounds.min.y),
   };
-};
+}
+
+interface IOpeningExtentBounds {
+  min: IAutoMoviePlanarPoint;
+  max: IAutoMoviePlanarPoint;
+}

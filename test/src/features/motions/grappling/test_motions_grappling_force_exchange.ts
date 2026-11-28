@@ -1,13 +1,13 @@
 import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
-import type { IAutoMovieMotionHumanForceExchange, IAutoMovieMotionHumanSustainedForce, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanForceDrawn
-} from "../../../../../packages/motions/src/grappling/internal/HumanForceDrawn";
-import {
-  HumanForceExchange
-} from "../../../../../packages/motions/src/grappling/internal/HumanForceExchange";
+import type {
+  IAutoMovieMotionHumanForceExchange,
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanForceDrawn } from "../../../../../packages/motions/src/grappling/internal/HumanForceDrawn";
+import { HumanForceExchange } from "../../../../../packages/motions/src/grappling/internal/HumanForceExchange";
 import { nclose } from "../../internal/nclose";
 
 /** A 0.2 m square base on the floor about the origin. */
@@ -20,11 +20,12 @@ const SQUARE: IAutoMovieVector3[] = [
 
 /**
  * The release's bracket, seconds: the swing bisects for the release to
- * `AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()²` and returns the bracket's end past it
- * (`bracketedBisection`), so the read release lies at most this long after the
- * true one.
+ * `AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()²` and
+ * returns the bracket's end past it (`bracketedBisection`), so the read release
+ * lies at most this long after the true one.
  */
-const BRACKET: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2;
+const BRACKET: number =
+  AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2;
 
 /** The swing's stiffness `M g r / I`, per second squared. */
 const K: number = (70 * 10 * 1) / 80;
@@ -35,20 +36,22 @@ const K: number = (70 * 10 * 1) / 80;
  * at the step `h` (Hairer, Nørsett and Wanner, Solving Ordinary Differential
  * Equations I, 2nd ed., 1993, §II.3).
  */
-const RK4: number = (Math.sqrt(K) * AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()) ** 4;
+const RK4: number =
+  (Math.sqrt(K) *
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()) **
+  4;
 
 /**
  * Check the mechanical calculations used for a paired force exchange.
  *
  * Scenarios:
  *
- * 1. Compare a 63 N pull on a 70 kg pendulum with offset, speed and
- *    extrapolation in closed form. Calculate a pull that crosses the base in
- *    one second.
- * 2. Measure the edge of a square base and divide 100 N equally between two
- *    grips. Compare static resistance for 0.2 and 0.1 m base reaches.
- * 3. Compare swing release speed and angle with conserved energy. An
- *    insufficient initial swing has no release.
+ * 1. Compare a 63 N pull on a 70 kg pendulum with offset, speed and extrapolation
+ *    in closed form. Calculate a pull that crosses the base in one second.
+ * 2. Measure the edge of a square base and divide 100 N equally between two grips.
+ *    Compare static resistance for 0.2 and 0.1 m base reaches.
+ * 3. Compare swing release speed and angle with conserved energy. An insufficient
+ *    initial swing has no release.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the pendulum, footprint, grip force, torque and release controls.
  * @evidence contracts/development/testing.md#behavioral-verification Separate fixtures exercise the draw, break, footprint edge, shared force, static resistance and fulcrum motion.
@@ -141,25 +144,29 @@ export function test_motions_grappling_force_exchange(): void {
       {
         kind: "sustained",
         subject: "uke",
-        at: "sternum",
+        at: { type: "region", region: "sternum" },
         from: 1,
         to: 2,
-        force: { x: 50, y: 0, z: 0 },
+        force: { type: "constant", value: { x: 50, y: 0, z: 0 } },
       },
       {
         kind: "sustained",
         subject: "uke",
-        at: { bone: "leftLowerArm", point: { x: 0, y: 0, z: 0 } },
+        at: { type: "bone", bone: "leftLowerArm", point: { x: 0, y: 0, z: 0 } },
         from: 1,
         to: 2,
-        force: { x: 50, y: 0, z: 0 },
+        force: { type: "constant", value: { x: 50, y: 0, z: 0 } },
       },
     ] satisfies IAutoMovieMotionHumanSustainedForce[],
   );
 
   // 5. Resisted.
-  const resisted = (edge: number): number | null =>
-    HumanForceExchange.resisted({ mass: 70, force: 100, height: 1, edge }, 10);
+  function resisted(edge: number): number | null {
+    return HumanForceExchange.resisted(
+      { mass: 70, force: 100, height: 1, edge },
+      10,
+    );
+  }
   TestValidator.predicate(
     "the moment balance's shift",
     nclose(resisted(0.2)!, 1 / 7, 1e-12) && resisted(0.1) === null,
@@ -167,8 +174,9 @@ export function test_motions_grappling_force_exchange(): void {
 
   // 6. The swing.
   const rate: number = Math.sqrt(0.25 + 2 * K * Math.cos(0.2));
-  const within = (value: number, low: number, high: number): boolean =>
-    value >= low && value <= high;
+  function within(value: number, low: number, high: number): boolean {
+    return value >= low && value <= high;
+  }
   const swing: IAutoMovieMotionHumanForceExchange.ISwing | null =
     HumanForceExchange.swing(
       { mass: 70, inertia: 10, radius: 1, angle: 0.2, rate: 0.5 },

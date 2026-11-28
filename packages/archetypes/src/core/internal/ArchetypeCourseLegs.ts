@@ -1,14 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { ArchetypeCoursePath } from "./ArchetypeCoursePath";
 import type { AutoMovieArchetypeCourse } from "../AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeFrame } from "../AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../AutoMovieArchetypeUnits";
+import { ArchetypeCoursePath } from "./ArchetypeCoursePath";
 
 /*
  * How a course of legs is planned: its legs measured and placed end to end by
@@ -32,17 +35,14 @@ export namespace ArchetypeCourseLegs {
   export function plan(
     archetype: string,
     course: AutoMovieArchetypeCourse.ICourse,
-  ): {
-    plan: AutoMovieArchetypeCourse.IPlan;
-    distanceAt: (seconds: number) => number;
-  } {
-    const refuse = (
+  ): IPlanResult {
+    function refuse(
       axis: string,
       value: unknown,
       reason: string,
       feasible: AutoMovieArchetypeRefusal.Feasible | null = null,
-      fix: string = "give the course a finite start, positive lengths, radii, speeds and rates, and nonzero turns",
-    ): never => {
+      fix: string = "give the course a start, positive lengths, radii, speeds and rates, and nonzero turns",
+    ): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -52,29 +52,32 @@ export namespace ArchetypeCourseLegs {
         reason,
         fix,
       });
-    };
+    }
     if (course.legs.length === 0) refuse("legs", 0, "a course needs a leg");
     for (const [name, value] of [
       ["cruise", course.cruise],
       ["acceleration", course.acceleration],
       ["deceleration", course.deceleration],
     ] as const)
-      if ((name === "cruise" || value !== undefined) && !(value! > 0))
+      if ((name === "cruise" || value !== undefined) && value! <= 0)
         refuse(name, value, `${name} must be positive`);
     // A rate the course's speed changes read, refused as missing only where one is read.
-    const rate = (
+    function rate(
       name: "acceleration" | "deceleration",
       from: number,
       to: number,
-    ): number =>
-      course[name] ??
-      refuse(
-        name,
-        undefined,
-        `the course goes from ${from} to ${to} m/s, which needs its ${name}`,
-        null,
-        `give the course's ${name} in metres per second squared`,
+    ): number {
+      return (
+        course[name] ??
+        refuse(
+          name,
+          undefined,
+          `the course goes from ${from} to ${to} m/s, which needs its ${name}`,
+          null,
+          `give the course's ${name} in metres per second squared`,
+        )
       );
+    }
 
     // Each leg's run, its length along the grade, and the place and heading it starts from.
     const {
@@ -90,23 +93,22 @@ export namespace ArchetypeCourseLegs {
       ["startSpeed", startSpeed],
       ["endSpeed", course.endSpeed ?? 0],
     ] as const)
-      if (!(value >= 0))
-        refuse(name, value, `${name} must be finite and not negative`);
+      if (value < 0) refuse(name, value, `${name} must not be negative`);
     const marks: readonly number[] | undefined = course.speeds;
     const stretches: IAutoMovieSpeedProfile.Stretch[] = [];
     const legStretch: number[] = [];
-    const reach = (
+    function reach(
       from: number,
       span: number,
       axis: string,
       value: number,
       cap: number,
-    ): void => {
+    ): void {
       // A stretch entered at its cap never speeds up and one that ends at it never slows: each bound reads its rate where it is given or used, and is the entry speed where the course neither gives nor needs it.
       const rises: boolean = from < cap;
       const falls: boolean = value < cap;
       // Braking all the way and accelerating all the way: v squared less or plus twice the rate times the span.
-      const range: { minimum: number; maximum: number } = {
+      const range: IPlanRange = {
         minimum:
           course.deceleration !== undefined || falls
             ? Math.sqrt(
@@ -132,7 +134,7 @@ export namespace ArchetypeCourseLegs {
           { kind: "range", minimum: range.minimum, maximum, unit: "m/s" },
           "give a speed the leg can reach at the course's rates, or lengthen the leg",
         );
-    };
+    }
     if (marks === undefined) {
       const endSpeed: number = course.endSpeed ?? 0;
       if (startSpeed > course.cruise)
@@ -180,12 +182,8 @@ export namespace ArchetypeCourseLegs {
       let before: number = startSpeed;
       rows.forEach((row: ArchetypeCoursePath.IRow, index: number): void => {
         const mark: number = marks[index]!;
-        if (!(mark >= 0))
-          refuse(
-            `speeds[${index}]`,
-            mark,
-            "a speed mark must be finite and not negative",
-          );
+        if (mark < 0)
+          refuse(`speeds[${index}]`, mark, "a speed mark must not be negative");
         const cap: number =
           before === 0 && mark === 0 ? course.cruise : Math.max(before, mark);
         reach(before, row.span, `speeds[${index}]`, mark, cap);
@@ -198,7 +196,7 @@ export namespace ArchetypeCourseLegs {
         });
         const pause: number | undefined = row.leg.pause;
         if (pause !== undefined) {
-          if (!(pause > 0))
+          if (pause <= 0)
             refuse(`legs[${index}].pause`, pause, "a pause must be positive");
           if (mark !== 0 || index === rows.length - 1)
             refuse(
@@ -215,20 +213,21 @@ export namespace ArchetypeCourseLegs {
         before = mark;
       });
     }
-    const profile: IAutoMovieSpeedProfile.IProfile = AutoMovieEngineMotionTrajectory.speedProfile({
-      start: at,
-      speed: startSpeed,
-      ...(course.acceleration === undefined
-        ? {}
-        : { acceleration: course.acceleration }),
-      ...(course.deceleration === undefined
-        ? {}
-        : { deceleration: course.deceleration }),
-      stretches,
-    });
+    const profile: IAutoMovieSpeedProfile.IProfile =
+      AutoMovieEngineMotionTrajectory.speedProfile({
+        start: at,
+        speed: startSpeed,
+        ...(course.acceleration === undefined
+          ? {}
+          : { acceleration: course.acceleration }),
+        ...(course.deceleration === undefined
+          ? {}
+          : { deceleration: course.deceleration }),
+        stretches,
+      });
 
     // The instants: the course's ends, then its speed changes, stops and turns.
-    const instants: { seconds: number; label: string }[] = [
+    const instants: IPlanInstant[] = [
       { seconds: profile.start, label: "depart" },
     ];
     if (marks === undefined) {
@@ -292,8 +291,9 @@ export namespace ArchetypeCourseLegs {
     instants.push({ seconds: profile.end, label: "stop" });
 
     // Each leg's fastest speed: the profile's phases each hold one acceleration, so speed is monotone within a phase and its greatest on a leg is at the leg's ends or at a phase's start inside it.
-    const speedAt = (distance: number): number =>
-      profile.at(profile.when(distance)).speed;
+    function speedAt(distance: number): number {
+      return profile.at(profile.when(distance)).speed;
+    }
     const legSpans: AutoMovieArchetypeCourse.ILegSpan[] = rows.map(
       (row: ArchetypeCoursePath.IRow): AutoMovieArchetypeCourse.ILegSpan => {
         const end: number = row.from + row.span;
@@ -334,10 +334,11 @@ export namespace ArchetypeCourseLegs {
           row,
           Math.min(row.span, distance - row.from),
         );
-        const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          pose.heading,
-        );
+        const yaw: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            pose.heading,
+          );
 
         // Nose up by the grade's angle in the direction of travel: a turn about the support's own `+X` by the negative angle, since a positive one tips `+Z` down.
         const climb: number =
@@ -364,7 +365,10 @@ export namespace ArchetypeCourseLegs {
                 : AutoMovieEngineQuaternion.normalize(
                     AutoMovieEngineQuaternion.multiply(
                       yaw,
-                      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -climb),
+                      AutoMovieEngineQuaternion.fromAxisAngle(
+                        { x: 1, y: 0, z: 0 },
+                        -climb,
+                      ),
                     ),
                   ),
             scale: { ...AutoMovieArchetypeFrame.UNIT },
@@ -376,5 +380,21 @@ export namespace ArchetypeCourseLegs {
       plan,
       distanceAt: (seconds: number): number => profile.at(seconds).distance,
     };
+  }
+
+  /** The result of `plan`. */
+  export interface IPlanResult {
+    plan: AutoMovieArchetypeCourse.IPlan;
+    distanceAt: (seconds: number) => number;
+  }
+
+  interface IPlanRange {
+    minimum: number;
+    maximum: number;
+  }
+
+  interface IPlanInstant {
+    seconds: number;
+    label: string;
   }
 }

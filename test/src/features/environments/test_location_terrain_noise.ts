@@ -1,7 +1,8 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineWorld, AutoMovieEngineSpace, AutoMovieEngineGeometry } from "@automovie/engine";
+  AutoMovieEngineGeometry,
+  AutoMovieEngineSpace,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieHeightRule,
@@ -11,6 +12,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
 /** The relief of scenarios 1, 2, 5 and 7. */
@@ -48,55 +50,50 @@ const NOISE: IAutoMovieTerrainRecipe.Relief = {
  * @evidence contracts/development/common.md#meaningful-documentation Checks seeded relief amplitude, periodic rolling contrast, pad elevation and mesh error. Exercises passing and refused slope limits and lattices on opposite sides of the sample budget.
  */
 export function test_location_terrain_noise(): void {
-  const build: (
-    seed: number,
-    recipe?: Partial<IAutoMovieTerrainRecipe>,
-  ) => IAutoMovieEnvironment = (
+  function build(
     seed: number,
     recipe: Partial<IAutoMovieTerrainRecipe> = {},
-  ): IAutoMovieEnvironment =>
-    AutoMovieArchetypeEnvironment.create({
+  ): IAutoMovieEnvironment {
+    return AutoMovieArchetypeEnvironment.create({
       id: "hills",
       seed,
       items: {
         land: {
           at: { x: 0, y: 2, z: 0 },
-          use: AutoMovieArchetypeEnvironment.terrain({ size: { width: 60, depth: 40 }, relief: NOISE, ...recipe }),
+          use: AutoMovieArchetypeEnvironment.terrain({
+            size: { width: 60, depth: 40 },
+            relief: NOISE,
+            ...recipe,
+          }),
         },
       },
     });
-  const groundOf: (
-    environment: IAutoMovieEnvironment,
-  ) => IAutoMovieHeightRule = (
-    environment: IAutoMovieEnvironment,
-  ): IAutoMovieHeightRule => environment.stage.space!.surfaces[0]!.height!;
+  }
+  function groundOf(environment: IAutoMovieEnvironment): IAutoMovieHeightRule {
+    return environment.stage.space!.surfaces[0]!.height!;
+  }
   const environment: IAutoMovieEnvironment = build(1);
   const rule: IAutoMovieHeightRule = groundOf(environment);
   const samples: readonly number[] =
     rule.kind === "heightfield" ? rule.samples : [];
-  const height: (r: IAutoMovieHeightRule, x: number, z: number) => number = (
-    r: IAutoMovieHeightRule,
-    x: number,
-    z: number,
-  ): number => AutoMovieEngineSpace.surfaceHeightAt({ height: r }, x, z);
+  function height(r: IAutoMovieHeightRule, x: number, z: number): number {
+    return AutoMovieEngineSpace.surfaceHeightAt({ height: r }, x, z);
+  }
 
   // 4. Pads 0.5 m square centred 20 m apart at heights 0 and 1, joined by a
   // path between their centres. Each pad's level apron ends 0.75 m from its
   // centre, inside the path's 1 m landing, so the pads add no grade of their
   // own to the path's 1 / 18.
-  const square: (cx: number, cz: number) => IAutoMovieTerrainRecipe.IXzPoint[] = (
-    cx: number,
-    cz: number,
-  ): IAutoMovieTerrainRecipe.IXzPoint[] => [
-    { x: cx - 0.25, z: cz - 0.25 },
-    { x: cx + 0.25, z: cz - 0.25 },
-    { x: cx + 0.25, z: cz + 0.25 },
-    { x: cx - 0.25, z: cz + 0.25 },
-  ];
-  const graded: (maxSlope: number) => IAutoMovieEnvironment = (
-    maxSlope: number,
-  ): IAutoMovieEnvironment =>
-    build(1, {
+  function square(cx: number, cz: number): IAutoMovieTerrainRecipe.IXzPoint[] {
+    return [
+      { x: cx - 0.25, z: cz - 0.25 },
+      { x: cx + 0.25, z: cz - 0.25 },
+      { x: cx + 0.25, z: cz + 0.25 },
+      { x: cx - 0.25, z: cz + 0.25 },
+    ];
+  }
+  function graded(maxSlope: number): IAutoMovieEnvironment {
+    return build(1, {
       pads: {
         low: { outline: square(15, 20), height: 0 },
         high: { outline: square(35, 20), height: 1 },
@@ -113,11 +110,12 @@ export function test_location_terrain_noise(): void {
         },
       },
     });
+  }
   const padded: IAutoMovieEnvironment = graded(0.1);
   const paddedRule: IAutoMovieHeightRule = groundOf(padded);
 
   /** The centreline is affine between each pair of consecutive X lattice cuts. */
-  const paddedSlopeAgrees: () => boolean = (): boolean => {
+  function paddedSlopeAgrees(): boolean {
     if (paddedRule.kind !== "heightfield") return false;
     const { originX, spacingX, columns }: typeof paddedRule = paddedRule;
     for (let column: number = 0; column + 1 < columns; ++column) {
@@ -131,10 +129,10 @@ export function test_location_terrain_noise(): void {
         return false;
     }
     return true;
-  };
+  }
 
   /** The difference from the triangle fan peaks at the diagonal midpoint. */
-  const paddedMeshAgrees: () => boolean = (): boolean => {
+  function paddedMeshAgrees(): boolean {
     if (paddedRule.kind !== "heightfield") return false;
     const {
       originX,
@@ -158,19 +156,17 @@ export function test_location_terrain_noise(): void {
         if (Math.abs(diagonal - ground) > 0.01) return false;
       }
     return true;
-  };
+  }
 
   // 5. Height differences one first-octave wavelength apart along X.
-  const shift: (r: IAutoMovieHeightRule) => number = (
-    r: IAutoMovieHeightRule,
-  ): number => {
+  function shift(r: IAutoMovieHeightRule): number {
     let total: number = 0;
     for (let k: number = 0; k < 64; ++k) {
       const x: number = 0.3 + 0.3 * k;
       total += Math.abs(height(r, x + 40, 20) - height(r, x, 20));
     }
     return total / 64;
-  };
+  }
   const rolling: IAutoMovieHeightRule = groundOf(
     build(1, {
       relief: { kind: "rolling", amplitude: 3, wavelength: 40 },
@@ -179,20 +175,30 @@ export function test_location_terrain_noise(): void {
 
   // 7. The actual triangle centroids against the two height readers.
   const space: IAutoMovieSpace = environment.stage.space!;
-  const mesh: IAutoMovieTessellation = AutoMovieEngineGeometry.tessellateSurface(space.surfaces[0]!)!;
-  const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> = AutoMovieEngineSpace.prepareSpace(space);
-  const meshAgrees: () => boolean = (): boolean => {
+  const mesh: IAutoMovieTessellation =
+    AutoMovieEngineGeometry.tessellateSurface(space.surfaces[0]!)!;
+  const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> =
+    AutoMovieEngineSpace.prepareSpace(space);
+  function meshAgrees(): boolean {
     for (let face: number = 0; face < mesh.indices.length; face += 3) {
       const corners: number[] = [0, 1, 2].map(
         (k: number): number => mesh.indices[face + k]! * 3,
       );
-      const mean: (axis: number) => number = (axis: number): number =>
-        corners.reduce(
-          (sum: number, c: number): number => sum + mesh.positions[c + axis]!,
-          0,
-        ) / 3;
+      function mean(axis: number): number {
+        return (
+          corners.reduce(
+            (sum: number, c: number): number => sum + mesh.positions[c + axis]!,
+            0,
+          ) / 3
+        );
+      }
       const [x, y, z]: number[] = [mean(0), mean(1), mean(2)];
-      const scene: number | null = AutoMovieEngineSpace.heightAt(space, x!, z!, prepared);
+      const scene: number | null = AutoMovieEngineSpace.heightAt(
+        space,
+        x!,
+        z!,
+        prepared,
+      );
       const world: number | null = AutoMovieEngineWorld.groundHeight(
         environment.runtime.world.surfaces,
         { x: x!, z: z! },
@@ -206,7 +212,7 @@ export function test_location_terrain_noise(): void {
         return false;
     }
     return true;
-  };
+  }
 
   TestValidator.equals(
     "noise relief is seeded, bounded and keeps grades exact",

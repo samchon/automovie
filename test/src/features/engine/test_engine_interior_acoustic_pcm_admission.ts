@@ -11,15 +11,15 @@ import { throwsError } from "../internal/predicates";
  *
  * Scenarios:
  *
- * 1. Fractional or zero clocks, incomplete/empty frames and non-finite PCM are
+ * 1. A zero channel count, a zero sample rate and incomplete or empty frames are
  *    refused.
- * 2. Transmission outside[0,1], absent or nonpositive T60 and absent or
+ * 2. Transmission outside [0, 1], absent or nonpositive T60 and absent or
  *    nonpositive direct/diffuse ratio are refused against supported room
  *    bases.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Derives actual available same/different-room bases, then invokes the real PCM applicator with independently invalid clock, frame-shape, nonfinite-sample and path-specific response facts, observing named refusals.
- * @evidence contracts/development/testing.md#independent-expectations Literal malformed values and positive base status assertions determine refusal expectations independently; existing narrow fixture views are used only after those real derivations. This admission unit does not independently measure room acoustics or prove every finite amplitude yields finite accumulated output.
- * @evidence contracts/development/common.md#meaningful-documentation Invalid clocks, PCM shape and sample values exercise input refusals. Transmission and missing or invalid tail parameters exercise acoustic response admission.
+ * @evidence contracts/development/testing.md#behavioral-verification Derives actual available same/different-room bases, then invokes the real PCM applicator with independently invalid clock, frame-shape and path-specific response facts, observing named refusals.
+ * @evidence contracts/development/testing.md#independent-expectations Literal malformed values and positive base status assertions determine refusal expectations independently; existing narrow fixture views are used only after those real derivations. This admission unit does not independently measure room acoustics or bound accumulated output amplitude.
+ * @evidence contracts/development/common.md#meaningful-documentation Invalid clocks and PCM shape exercise input refusals. Transmission and missing or invalid tail parameters exercise acoustic response admission.
  */
 export function test_engine_interior_acoustic_pcm_admission(): void {
   const {
@@ -53,24 +53,24 @@ export function test_engine_interior_acoustic_pcm_admission(): void {
 
   TestValidator.equals(
     "both arranged room-response bases are available before invalidating facts",
-    [same.status, across.status],
+    [
+      same.success ? "available" : same.type,
+      across.success ? "available" : across.type,
+    ],
     ["available", "available"],
   );
 
   const availableSame: Extract<
     IAutoMovieProductionAcousticResponse,
-    { status: "available" }
-  > = same as Extract<
-    IAutoMovieProductionAcousticResponse,
-    { status: "available" }
-  >;
+    { success: true }
+  > = same as Extract<IAutoMovieProductionAcousticResponse, { success: true }>;
 
   const availableAcross: Extract<
     IAutoMovieProductionAcousticResponse,
-    { status: "available" }
+    { success: true }
   > = across as Extract<
     IAutoMovieProductionAcousticResponse,
-    { status: "available" }
+    { success: true }
   >;
 
   TestValidator.equals(
@@ -84,7 +84,7 @@ export function test_engine_interior_acoustic_pcm_admission(): void {
             sampleRate: 100,
             response: availableSame,
           }),
-        "positive integer",
+        "channels must be positive",
       ),
       zeroRate: throwsError(
         (): Float32Array =>

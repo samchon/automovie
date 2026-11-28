@@ -16,53 +16,52 @@ import { hasViolation } from "../../internal/predicates";
 const PRODUCTION: string = "atrium";
 const VEINS: string = "public/textures/veins.png";
 
-const facts: (asset: string) => IAutoMovieTextureImageFacts | undefined = (
-  asset: string,
-): IAutoMovieTextureImageFacts | undefined =>
-  asset === VEINS
+function facts(asset: string): IAutoMovieTextureImageFacts | undefined {
+  return asset === VEINS
     ? { mediaType: "image/png", width: 2048, height: 2048 }
     : undefined;
+}
 
-const record: (path: string) => IAutoMovieAssetProvenance = (
-  path: string,
-): IAutoMovieAssetProvenance => ({
-  path,
-  digest: `sha256:${"0".repeat(64)}`,
-  original: {
-    url: "https://example.com/source",
+function record(path: string): IAutoMovieAssetProvenance {
+  return {
+    path,
     digest: `sha256:${"0".repeat(64)}`,
-  },
-  license: { identifier: "CC0-1.0", url: "https://example.com/licence" },
-  processing: [],
-  uses: [
-    {
-      production: PRODUCTION,
-      consumer: { kind: "material-texture", id: "arm" },
-      reason: "surface overlay",
+    original: {
+      url: "https://example.com/source",
+      digest: `sha256:${"0".repeat(64)}`,
     },
-  ],
-});
-
-const skin: (
-  coordinateSource: "normalized" | "source-uv",
-) => IAutoMovieMaterial = (
-  coordinateSource: "normalized" | "source-uv",
-): IAutoMovieMaterial => ({
-  ...createModel().materials[0]!,
-  id: "skin",
-  overlays: [
-    {
-      baseColorTexture: {
-        asset: VEINS,
-        texCoord: 0,
-        colorSpace: "srgb",
-        coordinateSource,
+    license: { identifier: "CC0-1.0", url: "https://example.com/licence" },
+    processing: [],
+    uses: [
+      {
+        production: PRODUCTION,
+        consumer: { kind: "material-texture", id: "arm" },
+        reason: "surface overlay",
       },
-      blend: "multiply",
-      strength: 1,
-    },
-  ],
-});
+    ],
+  };
+}
+
+function skin(
+  coordinateSource: "normalized" | "source-uv",
+): IAutoMovieMaterial {
+  return {
+    ...createModel().materials[0]!,
+    id: "skin",
+    overlays: [
+      {
+        baseColorTexture: {
+          asset: VEINS,
+          texCoord: 0,
+          colorSpace: "srgb",
+          coordinateSource,
+        },
+        blend: "multiply",
+        strength: 1,
+      },
+    ],
+  };
+}
 
 const part: IAutoMovieModelPart = {
   id: "forearm",
@@ -82,14 +81,14 @@ const part: IAutoMovieModelPart = {
   transform: null,
 };
 
-const model: (material: IAutoMovieMaterial) => IAutoMovieModel = (
-  material: IAutoMovieMaterial,
-): IAutoMovieModel => ({
-  ...createModel(),
-  id: "arm",
-  parts: [part],
-  materials: [material],
-});
+function model(material: IAutoMovieMaterial): IAutoMovieModel {
+  return {
+    ...createModel(),
+    id: "arm",
+    parts: [part],
+    materials: [material],
+  };
+}
 
 /**
  * Exercise overlay image closure, UV-coordinate scale meaning and overlay
@@ -110,18 +109,15 @@ const model: (material: IAutoMovieMaterial) => IAutoMovieModel = (
  * @evidence contracts/development/testing.md#independent-expectations The registered id is available and the alternate id is absent. A nine-by-four measured normalized span exceeds one; source UV makes no such claim. The factor range includes finite zero and values above one but excludes negatives.
  */
 export function test_engine_validation_material_overlay_textures(): void {
-  const closure: (
-    assets: IAutoMovieAssetProvenance[],
-  ) => IAutoMovieValidation = (
-    assets: IAutoMovieAssetProvenance[],
-  ): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateTextureAssets({
+  function closure(assets: IAutoMovieAssetProvenance[]): IAutoMovieValidation {
+    return AutoMovieEngineValidation.validateTextureAssets({
       production: PRODUCTION,
       models: [model(skin("source-uv"))],
       scenes: [{ shot: "opening" }],
       assets,
       facts,
     });
+  }
   TestValidator.equals(
     "a registered overlay image closes",
     closure([record(VEINS)]).success,
@@ -136,9 +132,10 @@ export function test_engine_validation_material_overlay_textures(): void {
     ),
   );
 
-  const measured: IAutoMovieValidation = AutoMovieEngineValidation.validateTextureScale({
-    models: [model(skin("normalized"))],
-  });
+  const measured: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateTextureScale({
+      models: [model(skin("normalized"))],
+    });
   TestValidator.predicate(
     "a normalized overlay over a larger set is refused at its slot",
     hasViolation(
@@ -153,15 +150,15 @@ export function test_engine_validation_material_overlay_textures(): void {
   );
   TestValidator.equals(
     "a source-uv overlay makes no claim to measure",
-    AutoMovieEngineValidation.validateTextureScale({ models: [model(skin("source-uv"))] }).success,
+    AutoMovieEngineValidation.validateTextureScale({
+      models: [model(skin("source-uv"))],
+    }).success,
     true,
   );
 
-  const structural: (
+  function structural(
     overlays: IAutoMovieMaterialOverlay[],
-  ) => IAutoMovieValidation = (
-    overlays: IAutoMovieMaterialOverlay[],
-  ): IAutoMovieValidation => {
+  ): IAutoMovieValidation {
     const base: IAutoMovieModel = createModel();
     return AutoMovieEngineValidation.validateModel({
       model: {
@@ -169,7 +166,7 @@ export function test_engine_validation_material_overlay_textures(): void {
         materials: [{ ...base.materials[0]!, overlays }],
       },
     });
-  };
+  }
   const validOverlay: IAutoMovieMaterialOverlay = {
     baseColorTexture: VEINS,
     blend: "multiply",

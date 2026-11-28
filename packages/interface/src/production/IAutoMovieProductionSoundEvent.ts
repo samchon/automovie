@@ -91,7 +91,23 @@ export interface IAutoMovieProductionSoundEvent {
    * Direct-path propagation result when the production selected a profile.
    * Omitted only on the legacy dry path.
    */
-  propagation?: {
+  propagation?: IAutoMovieProductionSoundEvent.IPropagation;
+
+  /**
+   * Consumer-supplied room-path result. The planner does not derive it, and the
+   * mixer uses the dry event when it is absent; acousticProfile alone does not
+   * establish a response or enforce a complete response population.
+   */
+  acousticResponse?: IAutoMovieProductionAcousticResponse;
+
+  /** Stable unsigned 32-bit procedural seed. */
+  seed: number;
+}
+
+/** Named shapes of `IAutoMovieProductionSoundEvent`. */
+export namespace IAutoMovieProductionSoundEvent {
+  /** The `propagation` of `IAutoMovieProductionSoundEvent`. */
+  export interface IPropagation {
     /** Selected production propagation profile id. */
     profile: string;
 
@@ -109,15 +125,5 @@ export interface IAutoMovieProductionSoundEvent {
 
     /** Applied shot-boundary decision. */
     boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
-  };
-
-  /**
-   * Consumer-supplied room-path result. The planner does not derive it, and the
-   * mixer uses the dry event when it is absent; acousticProfile alone does not
-   * establish a response or enforce a complete response population.
-   */
-  acousticResponse?: IAutoMovieProductionAcousticResponse;
-
-  /** Stable unsigned 32-bit procedural seed. */
-  seed: number;
+  }
 }

@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
 import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
 
 /*
@@ -27,7 +27,7 @@ import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRoo
  * rotation fixed. This entry differentiates precisely that convention. Changing
  * rest transforms, changing axes/rest frames, or an independently
  * scaled/transformed bone snapshot needs a different derivative producer.
- * Missing ancestors/rates and non-finite inputs return undefined so the owner
+ * Missing ancestors/rates return undefined so the owner
  * can retain its generic sampled path. Inputs are read without modification;
  * the successful map and every velocity record are fresh and caller-owned.
  */
@@ -36,18 +36,21 @@ export function resolveBoneRates(
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   localBodyAngularRates: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>,
   root: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate,
-): Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate> | undefined {
-  const resolved: Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate> =
-    new Map();
-  const walk: (
+):
+  | Map<
+      AutoMovieHumanoidBone,
+      AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+    >
+  | undefined {
+  const resolved: Map<
+    AutoMovieHumanoidBone,
+    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+  > = new Map();
+  function walk(
     definition: IAutoMovieBone,
     parentPosition: IAutoMovieVector3,
     parentRate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate,
-  ) => boolean = (
-    definition: IAutoMovieBone,
-    parentPosition: IAutoMovieVector3,
-    parentRate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate,
-  ): boolean => {
+  ): boolean {
     const bone: IAutoMovieResolvedBone | undefined = bones.get(definition.bone);
     if (bone === undefined) return true;
 
@@ -74,12 +77,13 @@ export function resolveBoneRates(
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, local),
     );
 
-    const rate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate = { linear, angular };
+    const rate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate =
+      { linear, angular };
     resolved.set(definition.bone, rate);
     for (const child of topology.childrenByParent.get(definition.bone) ?? [])
       if (!walk(child, bone.worldPosition, rate)) return false;
     return true;
-  };
+  }
 
   for (const definition of topology.childrenByParent.get(
     AutoMovieEngineSkeletonRootParent,

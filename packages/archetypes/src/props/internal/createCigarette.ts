@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeCigarette } from "../AutoMovieArchetypeCigarette";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeCigarette } from "../AutoMovieArchetypeCigarette";
 import { SmokingPropDraw } from "./SmokingPropDraw";
 
 /*
@@ -20,16 +21,20 @@ export function createCigarette(
     "id" | "length" | "diameter" | "filter" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCigarette.Affordance, AutoMovieArchetypeCigarette.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeCigarette.Affordance,
+  AutoMovieArchetypeCigarette.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof SmokingPropDraw.prepare<AutoMovieArchetypeCigarette.Affordance>> =
-    SmokingPropDraw.prepare<AutoMovieArchetypeCigarette.Affordance>(
-      "cigarette",
-      params,
-      seed,
-    );
+  }: ReturnType<
+    typeof SmokingPropDraw.prepare<AutoMovieArchetypeCigarette.Affordance>
+  > = SmokingPropDraw.prepare<AutoMovieArchetypeCigarette.Affordance>(
+    "cigarette",
+    params,
+    seed,
+  );
   const radius: number = d.diameter! / 2;
   const filter: number = d.filter!;
   const length: number = d.length!;

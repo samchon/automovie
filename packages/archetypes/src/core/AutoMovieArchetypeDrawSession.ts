@@ -1,19 +1,18 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-
-import { ArchetypeDraw } from "./internal/ArchetypeDraw";
 import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
 import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
 
 /**
- * Collects a producer's band values, selected catalogue entries and derived dimensions.
+ * Collects a producer's band values, selected catalogue entries and derived
+ * dimensions.
  *
- * The seed text and producer name identify each session stream. A dimension
- * or catalogue axis has its own stream, so drawing a different dimension
- * does not advance it. An unseeded session uses each band's midpoint and
- * each catalogue's first available entry.
+ * The seed text and producer name identify each session stream. A dimension or
+ * catalogue axis has its own stream, so drawing a different dimension does not
+ * advance it. An unseeded session uses each band's midpoint and each
+ * catalogue's first available entry.
  *
  * @template Dimension The producer's dimension names.
  */
@@ -58,10 +57,10 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
    * @param archetype Producer name for random streams and refusals.
    * @param units Unit of every available dimension, shared by bands and
    *   catalogue figures.
-   * @param seed Numeric seed for independent draws. Pass `undefined` for
-   *   band midpoints and the first catalogue entries.
-   * @param fixed Optional finite author values in the producer's units.
-   *   An absent or undefined value is drawn from the selected band.
+   * @param seed Numeric seed for independent draws. Pass `undefined` for band
+   *   midpoints and the first catalogue entries.
+   * @param fixed Optional finite author values in the producer's units. An
+   *   absent or undefined value is drawn from the selected band.
    */
   public constructor(
     archetype: string,
@@ -74,19 +73,25 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
     this.#root =
       seed === undefined
         ? null
-        : AutoMovieEngineRandom.deriveSeed(String(seed), "archetype", archetype);
+        : AutoMovieEngineRandom.deriveSeed(
+            String(seed),
+            "archetype",
+            archetype,
+          );
     this.#fixed = fixed;
   }
 
   /**
-   * Snapshot of recorded scalar dimensions, in the units declared by the producer.
+   * Snapshot of recorded scalar dimensions, in the units declared by the
+   * producer.
    */
   public get values(): Readonly<Partial<Record<Dimension, number>>> {
     return { ...this.#values };
   }
 
   /**
-   * Snapshot of the admitted bands, selected models, figure sources and units of recorded dimensions.
+   * Snapshot of the admitted bands, selected models, figure sources and units
+   * of recorded dimensions.
    */
   public get provenance(): AutoMovieArchetypeDrawSession.IProvenance<Dimension> {
     return {
@@ -101,8 +106,8 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
    * Read every dimension in a complete band map.
    *
    * @param bands Band for every dimension in the result.
-   * @param family Optional bands by variant, used to detect fixed fields
-   *   that belong only to a different variant.
+   * @param family Optional bands by variant, used to detect fixed fields that
+   *   belong only to a different variant.
    * @returns A value for each supplied band.
    */
   public dimensions<Drawn extends Dimension>(
@@ -129,17 +134,17 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
   /**
    * Resolve applicable fixed values and draw the remaining band values.
    *
-   * A fixed value must be a finite number inside its band. The seed fixes
-   * the draw for that dimension. An unseeded draw uses the midpoint.
-   * Catalogue figures already recorded in the session retain their provenance
-   * and take precedence in the session's values.
+   * A fixed value must lie inside its band. The seed fixes the draw for that
+   * dimension. An unseeded draw uses the midpoint. Catalogue figures already
+   * recorded in the session retain their provenance and take precedence in the
+   * session's values.
    *
    * @param bands Applicable band per dimension for this variant.
    * @param family Optional variant band maps for recognizing fixed settings
    *   intended for another variant.
    * @returns The band values, keyed by dimensions with supplied bands.
-   * @throws {AutoMovieArchetypeRefusal} If an author value is incompatible
-   *   with its band or belongs only to a different variant.
+   * @throws {AutoMovieArchetypeRefusal} If an author value is incompatible with
+   *   its band or belongs only to a different variant.
    * @throws {Error} If a band's unit differs from the dimension declaration.
    */
   public dimensions<Drawn extends Dimension>(
@@ -173,8 +178,7 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
         );
       const fixed: number | undefined = this.#fixed[name];
       if (fixed !== undefined) {
-        const finite: boolean = Number.isFinite(fixed);
-        if (!(finite && fixed >= band.minimum && fixed <= band.maximum))
+        if (fixed < band.minimum || fixed > band.maximum)
           throw new AutoMovieArchetypeRefusal({
             kind: "parameter",
             archetype: this.archetype,
@@ -186,18 +190,16 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
               maximum: band.maximum,
               unit: band.unit,
             },
-            reason: finite
-              ? `${name} of ${fixed} lies outside the band of ${band.source}`
-              : `${name} requires a finite number in the band of ${band.source}`,
+            reason: `${name} of ${fixed} lies outside the band of ${band.source}`,
             fix: `set ${name} inside its band, or leave it out to draw it from the seed`,
           });
         values[name] = fixed;
       } else if (this.#root === null) {
         const sum: number = band.minimum + band.maximum;
         values[name] =
-          Math.abs(sum) < Infinity
-            ? sum / 2
-            : band.minimum / 2 + band.maximum / 2;
+          Math.abs(sum) === Infinity
+            ? band.minimum / 2 + band.maximum / 2
+            : sum / 2;
       } else {
         const width: number = band.maximum - band.minimum;
         const share: number = AutoMovieEngineRandom.createRandom(
@@ -206,9 +208,9 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
         // If the interval spans zero and its width overflows, the two
         // weighted endpoints remain finite and their sum cannot overflow.
         values[name] =
-          width < Infinity
-            ? band.minimum + width * share
-            : band.minimum * (1 - share) + band.maximum * share;
+          Math.abs(width) === Infinity
+            ? band.minimum * (1 - share) + band.maximum * share
+            : band.minimum + width * share;
       }
       // A model's figure is the producer's word over a band's draw, whichever came first.
       if (Object.hasOwn(this.#figures, name)) continue;
@@ -222,8 +224,8 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
   /**
    * Record a producer-computed value in its declared unit.
    *
-   * A derived value replaces that dimension's recorded band or catalogue
-   * figure source. The independent catalogue selection stays recorded.
+   * A derived value replaces that dimension's recorded band or catalogue figure
+   * source. The independent catalogue selection stays recorded.
    *
    * @param dimension Producer dimension receiving the result.
    * @param value Computed value in the dimension's unit.
@@ -241,17 +243,17 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
    * Select and record a whole catalogue entry on one axis.
    *
    * An explicit name selects that entry. An omitted name draws from the
-   * remaining entries, using the first entry without a seed. A catalogue
-   * figure takes precedence over the session's band value for its dimension.
+   * remaining entries, using the first entry without a seed. A catalogue figure
+   * takes precedence over the session's band value for its dimension.
    *
    * @param axis Name of the selection, such as `model` or `size`.
    * @param value Explicit entry name, or `undefined` to select one.
    * @param models Available entries and their figures by dimension. For a
    *   dependent selection, supply only entries admitted by the earlier choice.
-   * @returns The name and figures, or an undefined name and empty figures
-   *   for an empty selection.
-   * @throws {AutoMovieArchetypeRefusal} If an explicit name is unavailable
-   *   or the author fixed a dimension owned by the selected entry.
+   * @returns The name and figures, or an undefined name and empty figures for
+   *   an empty selection.
+   * @throws {AutoMovieArchetypeRefusal} If an explicit name is unavailable or
+   *   the author fixed a dimension owned by the selected entry.
    */
   public model<Name extends string>(
     axis: string,
@@ -264,16 +266,25 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
   ): AutoMovieArchetypeDrawSession.IModel<Name, Dimension> {
     const names: Name[] =
       models === undefined ? [] : ownArchetypeRecordKeys(models);
+    // A dependent selection supplies only some of its axis's names.
+    if (value !== undefined && !names.includes(value))
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: this.archetype,
+        axis,
+        value,
+        feasible: { kind: "alternatives", values: names },
+        reason: `${axis} "${value}" is not one this selection makes`,
+        fix: `set ${axis} to one of the listed values`,
+      });
     if (names.length === 0) {
-      if (value !== undefined)
-        ArchetypeDraw.choice(this.archetype, axis, value, names);
       // No figures: an empty record, which a generic Dimension cannot type-check as empty without being told.
       const none: Partial<Record<Dimension, number>> = {};
       return { name: undefined, figures: none };
     }
     const name: Name =
       value !== undefined
-        ? ArchetypeDraw.choice(this.archetype, axis, value, names)
+        ? value
         : this.#root === null
           ? names[0]!
           : names[
@@ -317,31 +328,34 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
 /** Units, catalogue choices and provenance records from a draw session. */
 export namespace AutoMovieArchetypeDrawSession {
   /**
-   * Unit shared by an authored bound, a sampled value and its recorded provenance.
+   * Unit shared by an authored bound, a sampled value and its recorded
+   * provenance.
    */
   export type Unit = AutoMovieArchetypeBandUnit;
 
-  /**
-   * Associates recorded dimensions with their bands, catalogue axes and units.
-   */
+  /** Associates recorded dimensions with their bands, catalogue axes and units. */
   export interface IProvenance<Dimension extends string> {
     /**
-     * Admitted bands keyed by dimensions whose recorded values came from a band.
+     * Admitted bands keyed by dimensions whose recorded values came from a
+     * band.
      */
     bands: Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>;
 
     /**
-     * Selected catalogue names keyed by selection axis, such as `{ size: "175cm" }`.
+     * Selected catalogue names keyed by selection axis, such as `{ size:
+     * "175cm" }`.
      */
     models: Readonly<Record<string, string>>;
 
     /**
-     * Catalogue axis that supplied each recorded figure, such as `{ length: "size" }`.
+     * Catalogue axis that supplied each recorded figure, such as `{ length:
+     * "size" }`.
      */
     figures: Readonly<Partial<Record<Dimension, string>>>;
 
     /**
-     * Producer-declared unit for each recorded dimension, including derived values.
+     * Producer-declared unit for each recorded dimension, including derived
+     * values.
      */
     units: Readonly<Partial<Record<Dimension, Unit>>>;
   }
@@ -352,7 +366,8 @@ export namespace AutoMovieArchetypeDrawSession {
     name: Name | undefined;
 
     /**
-     * Numeric dimensions provided by the selected entry, in the producer's units.
+     * Numeric dimensions provided by the selected entry, in the producer's
+     * units.
      */
     figures: Readonly<Partial<Record<Dimension, number>>>;
   }

@@ -1,9 +1,9 @@
 import type { IAutoMovieMeshDefect } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionMeasured } from "../../IAutoMovieRenderInspectionMeasured";
-import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 
 /*
  * Find the meshes an inspection draws and measure on them the kinds it measures
@@ -20,7 +20,7 @@ import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspecti
 export function measureInspectionMeshesImplementation(
   props: AutoMovieRenderInspectionGeometry.IMeasureMeshesProps,
 ): AutoMovieRenderInspectionGeometry.IMeasureMeshesResult {
-  const meshes: { path: string; mesh: THREE.Mesh }[] = [];
+  const meshes: IMeasureInspectionMeshesImplementationMesh[] = [];
   for (const { path, object } of props.drawn)
     if (
       AutoMovieRenderThreeKind.isMesh(object) &&
@@ -31,12 +31,14 @@ export function measureInspectionMeshesImplementation(
       meshes.push({ path, mesh: object });
 
   const measured: IAutoMovieRenderInspectionMeasured[] = [];
-  const kept: { path: string; mesh: THREE.Mesh }[] = meshes.filter(
+  const kept: IMeasureInspectionMeshesImplementationKeptItem[] = meshes.filter(
     ({ path }: { path: string }): boolean => !props.hidden(path),
   );
   if (props.asks("edge"))
     for (const { path, mesh } of kept)
-      measured.push(AutoMovieRenderInspectionGeometry.measureEdges({ mesh, path }));
+      measured.push(
+        AutoMovieRenderInspectionGeometry.measureEdges({ mesh, path }),
+      );
   const kinds: Set<IAutoMovieMeshDefect.Kind> =
     new Set<IAutoMovieMeshDefect.Kind>(
       props.defects.filter((kind: IAutoMovieMeshDefect.Kind): boolean =>
@@ -73,4 +75,14 @@ function shown(object: THREE.Object3D): boolean {
   )
     if (!current.visible) return false;
   return true;
+}
+
+interface IMeasureInspectionMeshesImplementationMesh {
+  path: string;
+  mesh: THREE.Mesh;
+}
+
+interface IMeasureInspectionMeshesImplementationKeptItem {
+  path: string;
+  mesh: THREE.Mesh;
 }

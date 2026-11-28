@@ -1,8 +1,6 @@
-import {
-  HumanQuinticSegment
-} from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's Horner evaluation, coordinate units. */
@@ -59,16 +57,17 @@ export function test_motions_posture_quintic_segment(): void {
     end,
     1.5,
   );
-  const matches = (
+  function matches(
     state: HumanQuinticSegment.IState,
     boundary: HumanQuinticSegment.IBoundary,
-  ): boolean =>
-    [0, 1].every(
+  ): boolean {
+    return [0, 1].every(
       (c: number): boolean =>
         nclose(state.position[c]!, boundary.position[c]!, 1e-9) &&
         nclose(state.velocity[c]!, boundary.velocity[c]!, 1e-9) &&
         nclose(state.acceleration[c]!, boundary.acceleration[c]!, 1e-9),
     );
+  }
   TestValidator.predicate(
     "both ends take their boundary states",
     matches(HumanQuinticSegment.state(bent, 0), start) &&

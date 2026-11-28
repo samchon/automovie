@@ -2,27 +2,27 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-import {
-  stageBladeFootworkSchedule
-} from "../../../../../packages/motions/src/lexicon/internal/stageBladeFootworkSchedule";
 import { TestValidator } from "@nestia/e2e";
 
+import { stageBladeFootworkSchedule } from "../../../../../packages/motions/src/lexicon/internal/stageBladeFootworkSchedule";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
 /** A planted foot at an ankle, unturned. */
-const foot = (
+function foot(
   x: number,
   z: number,
-): IAutoMovieMotionHumanEntryState["feet"]["left"] => ({
-  ankle: { x, y: 0.08, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  planted: true,
-  velocity: { x: 0, y: 0, z: 0 },
-  acceleration: { x: 0, y: 0, z: 0 },
-  spin: { x: 0, y: 0, z: 0 },
-});
+): IAutoMovieMotionHumanEntryState["feet"]["left"] {
+  return {
+    ankle: { x, y: 0.08, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    planted: true,
+    velocity: { x: 0, y: 0, z: 0 },
+    acceleration: { x: 0, y: 0, z: 0 },
+    spin: { x: 0, y: 0, z: 0 },
+  };
+}
 
 /**
  * The `stageBladeFootwork` law's schedule (`stageBladeFootworkSchedule`): a

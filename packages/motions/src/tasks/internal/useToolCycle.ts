@@ -21,15 +21,21 @@ import { useTool } from "./useTool";
  */
 export function useToolCycle(
   prepared: useToolCycle.IPrepared,
-): (phase: number) => Pick<useTool.IWork, useToolCycle.PlanCycle> {
+): (
+  phase: number,
+  amplitude?: number,
+) => Pick<useTool.IWork, useToolCycle.PlanCycle> {
   const { kind, turn, pose, m, work, forward, left }: useToolCycle.IPrepared =
     prepared;
-  return (phase: number): IPlanCycleResult => {
+  // `amplitude` scales a free stroke's excursion about its contact, where
+  // every excursion is zero, so the contact stays on the work. A stir's
+  // circle is bounded by its vessel and keeps its radius.
+  return (phase: number, amplitude: number = 1): IPlanCycleResult => {
     switch (kind) {
       case "hammer": {
         // The head rises about the wrist and comes down on the work.
         const c: number = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
-        return turn!(-useTool.RAISE * c);
+        return turn!(-useTool.RAISE * amplitude * c);
       }
       case "saw":
         // The teeth run a quarter of the forearm either way of the work
@@ -40,7 +46,7 @@ export function useToolCycle(
             pose.grip,
             AutoMovieEngineVector3.scale(
               pose.axis,
-              0.25 * m.forearm * Math.sin(2 * Math.PI * phase),
+              0.25 * m.forearm * amplitude * Math.sin(2 * Math.PI * phase),
             ),
           ),
           rotation: pose.rotation,
@@ -60,7 +66,7 @@ export function useToolCycle(
         };
       }
       case "screwdriver":
-        return turn!(useTool.TURN * Math.sin(2 * Math.PI * phase));
+        return turn!(useTool.TURN * amplitude * Math.sin(2 * Math.PI * phase));
     }
   };
 }

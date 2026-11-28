@@ -22,7 +22,10 @@ export function arrangePlantingCluster(
   const spacing: number = cluster.minSpacing * cluster.minSpacing;
   // With no spacing rule nothing can ever be refused, so no index is built and
   // no neighbourhood is walked: `dx² + dz² < 0` has no solutions.
-  const occupied: Map<string, { x: number; z: number }[]> | null =
+  const occupied: Map<
+    string,
+    IArrangePlantingClusterOccupiedEntryItem[]
+  > | null =
     cluster.minSpacing > 0
       ? new Map<string, { x: number; z: number }[]>()
       : null;
@@ -51,7 +54,7 @@ export function arrangePlantingCluster(
       if (occupied !== null) {
         const [cx, cz]: [number, number] = cell(cluster.minSpacing, x, z);
         const key: string = `${cx},${cz}`;
-        const bucket: { x: number; z: number }[] | undefined =
+        const bucket: IArrangePlantingClusterBucketItem[] | undefined =
           occupied.get(key);
         if (bucket === undefined) occupied.set(key, [{ x, z }]);
         else bucket.push({ x, z });
@@ -115,11 +118,9 @@ const SALT_PLACE_SCALE: number = 0x73636c00;
  * rational number and not always the same double, and a neighbourhood that
  * misses a cell is a spacing rule that silently stops holding.
  */
-const cell: (side: number, x: number, z: number) => [number, number] = (
-  side: number,
-  x: number,
-  z: number,
-): [number, number] => [Math.floor(x / side), Math.floor(z / side)];
+function cell(side: number, x: number, z: number): [number, number] {
+  return [Math.floor(x / side), Math.floor(z / side)];
+}
 
 /*
  * Whether an accepted member already stands closer than the minimum spacing.
@@ -130,23 +131,17 @@ const cell: (side: number, x: number, z: number) => [number, number] = (
  * representable-grid premises; visited bucket populations determine the cost,
  * which can grow with the size of an ungated or numerically degenerate bed.
  */
-const crowded: (
-  occupied: Map<string, { x: number; z: number }[]>,
+function crowded(
+  occupied: Map<string, ICrowdedOccupiedEntryItem[]>,
   side: number,
   spacing: number,
   x: number,
   z: number,
-) => boolean = (
-  occupied: Map<string, { x: number; z: number }[]>,
-  side: number,
-  spacing: number,
-  x: number,
-  z: number,
-): boolean => {
+): boolean {
   const [cx, cz]: [number, number] = cell(side, x, z);
   for (let dx: number = -1; dx <= 1; ++dx)
     for (let dz: number = -1; dz <= 1; ++dz) {
-      const bucket: { x: number; z: number }[] | undefined = occupied.get(
+      const bucket: ICrowdedBucketItem[] | undefined = occupied.get(
         `${cx + dx},${cz + dz}`,
       );
       if (bucket === undefined) continue;
@@ -157,13 +152,31 @@ const crowded: (
       }
     }
   return false;
-};
+}
 
 /*
  * One sample mapped into `[min, max]`.
  */
-const between: (min: number, max: number, sample: number) => number = (
-  min: number,
-  max: number,
-  sample: number,
-): number => min + (max - min) * sample;
+function between(min: number, max: number, sample: number): number {
+  return min + (max - min) * sample;
+}
+
+interface IArrangePlantingClusterOccupiedEntryItem {
+  x: number;
+  z: number;
+}
+
+interface IArrangePlantingClusterBucketItem {
+  x: number;
+  z: number;
+}
+
+interface ICrowdedOccupiedEntryItem {
+  x: number;
+  z: number;
+}
+
+interface ICrowdedBucketItem {
+  x: number;
+  z: number;
+}

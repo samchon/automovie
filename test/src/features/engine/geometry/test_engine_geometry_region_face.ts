@@ -1,4 +1,7 @@
-import { AutoMovieEnginePlanarRegion, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEnginePlanarRegion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshTopology,
@@ -28,7 +31,9 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The rectangle-with-void has eight corners and eight boundary edges. A single +z face has no reverse skin, so the boundary remains open.
  */
 export function test_engine_geometry_region_face(): void {
-  const p = (x: number, y: number): IAutoMovieProfilePoint => ({ x, y });
+  function p(x: number, y: number): IAutoMovieProfilePoint {
+    return { x, y };
+  }
   const outer: IAutoMovieProfilePoint[] = [
     p(-2, -1),
     p(2, -1),
@@ -45,7 +50,8 @@ export function test_engine_geometry_region_face(): void {
     outer,
     holes: [hole],
   });
-  const topology: IAutoMovieMeshTopology = AutoMovieEngineGeometry.inspectMeshTopology(face);
+  const topology: IAutoMovieMeshTopology =
+    AutoMovieEngineGeometry.inspectMeshTopology(face);
   const x: number[] = face.positions;
 
   // 1.

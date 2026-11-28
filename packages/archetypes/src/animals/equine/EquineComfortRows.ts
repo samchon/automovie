@@ -1,15 +1,15 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineComfortCue } from "../AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -97,24 +97,31 @@ export namespace EquineComfortRows {
       body.chains[resting][4]!,
       body.chains[resting][3]!,
     );
-    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
+    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
     const toe: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
       flat,
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(lateral, REST.tip), {
-        x: 0,
-        y: -1,
-        z: 0,
-      }),
-    );
-    const tipped = (share: number): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.fromAxisAngle(lateral, REST.tip),
+        {
+          x: 0,
+          y: -1,
+          z: 0,
+        },
+      ),
+    );
+    function tipped(share: number): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.slerp({ x: 0, y: 0, z: 0, w: 1 }, toe, share),
         flat,
       );
+    }
     const from: IAutoMovieVector3 = start.anchors[resting];
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -148,7 +155,9 @@ export namespace EquineComfortRows {
             trunk: EquineStanceSupport.blend(start.trunk, loaded, share / LOAD),
             limbs: EquineStanceSupport.placed(start.anchors),
           };
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare((share - LOAD) / (1 - LOAD));
+        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (share - LOAD) / (1 - LOAD),
+        );
         return {
           trunk: AutoMovieArchetypeFrame.chain(
             EquineBodyPose.turn(0, roll * s, pivot, ZERO, heading),
@@ -220,7 +229,6 @@ export namespace EquineComfortRows {
     };
   }
 }
-
 
 /*
  * The zero vector.

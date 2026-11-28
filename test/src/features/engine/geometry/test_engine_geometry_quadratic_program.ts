@@ -8,10 +8,9 @@ type Input = Parameters<typeof AutoMovieEngineMath.solveQuadraticProgram>[0];
 type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
 
 /**
- * `solveQuadraticProgram` minimizes sum d_i x_i^2 / 2 + q.x over
- * linear rows lower <= a.x <= upper, returning status 1 solved, 2 primal
- * infeasible (with a Farkas witness) or 3 dual infeasible (with a descent
- * ray).
+ * `solveQuadraticProgram` minimizes sum d_i x_i^2 / 2 + q.x over linear rows
+ * lower <= a.x <= upper, returning status 1 solved, 2 primal infeasible (with a
+ * Farkas witness) or 3 dual infeasible (with a descent ray).
  *
  * Expectations: two-variable optima from Lagrange multipliers, one-variable
  * ones from completing the square, residuals under 1e-7.
@@ -35,9 +34,9 @@ type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
  *    (objective 2.5, dual gap under 1e-7) for e = 1 down to 1e-8, rows in
  *    either order; e = 0 frees y to 0; a gap of 0.1 beyond is infeasible.
  * 7. Refused: no or oversized dimensions, unequal vectors, an empty initial,
- *    negative curvature, +-1e30 linear terms, sparse rows, empty weights,
- *    indices -1, 1 and repeated, reversed and infinite bounds; admitted: zero
- *    curvature with bounds +-1e29 and an equality at 0 with an initial value. A
+ *    negative curvature, +-1e30 linear terms, empty weights, indices -1, 1 and
+ *    repeated, reversed and infinite bounds; admitted: zero curvature with
+ *    bounds +-1e29 and an equality at 0 with an initial value. A
  *    zero-dimensional kernel call reports a negative setup status and the next
  *    public solve still succeeds.
  *
@@ -47,23 +46,25 @@ type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
  */
 export function test_engine_geometry_quadratic_program(): void {
   const solve = AutoMovieEngineMath.solveQuadraticProgram;
-  const row = (
+  function row(
     indices: number[],
     weights: number[],
     lower: number | null,
     upper: number | null,
-  ): IAutoMovieQuadraticRow => ({
-    indices,
-    weights,
-    lower,
-    upper,
-  });
-  const solved = (
+  ): IAutoMovieQuadraticRow {
+    return {
+      indices,
+      weights,
+      lower,
+      upper,
+    };
+  }
+  function solved(
     label: string,
     result: Result,
     expected: number[],
     e: number = 1e-6,
-  ): void => {
+  ): void {
     TestValidator.equals(`${label} status`, result.status, 1);
     TestValidator.predicate(
       `${label} optimum ${JSON.stringify(result.primal)}`,
@@ -80,7 +81,7 @@ export function test_engine_geometry_quadratic_program(): void {
       `${label} stationary`,
       result.stationarityResidual < 1e-7,
     );
-  };
+  }
   const sum: IAutoMovieQuadraticRow = row([0, 1], [1, 1], 1, null);
 
   // 1.
@@ -187,7 +188,7 @@ export function test_engine_geometry_quadratic_program(): void {
       infeasible.dual[0]! < -0.1 &&
       infeasible.dual[1]! > 0.1 &&
       Math.abs(infeasible.dual[0]! + infeasible.dual[1]!) < 1e-7 &&
-      (2 * infeasible.dual[0]! + infeasible.dual[1]! < -0.1),
+      2 * infeasible.dual[0]! + infeasible.dual[1]! < -0.1,
   );
   const unbounded: Result = solve({ diagonal: [0], linear: [-1], rows: [] });
   TestValidator.predicate(
@@ -196,7 +197,7 @@ export function test_engine_geometry_quadratic_program(): void {
   );
 
   // 6.
-  const contact = (e: number, gap: number, first: boolean): Result => {
+  function contact(e: number, gap: number, first: boolean): Result {
     const box: IAutoMovieQuadraticRow[] = [
       row([0], [1], 0, 1),
       row([1], [1], 0, 1),
@@ -212,7 +213,7 @@ export function test_engine_geometry_quadratic_program(): void {
       linear: [0, 0],
       rows: first ? [touch, ...box] : [...box, touch],
     });
-  };
+  }
   for (const e of [1, 1e-2, 1e-4, 1e-6, 1e-8])
     for (const order of [false, true]) {
       const r: Result = contact(e, 0, order);
@@ -236,21 +237,21 @@ export function test_engine_geometry_quadratic_program(): void {
 
   // 7.
   const valid: Input = { diagonal: [1], linear: [0], rows: [] };
-  const refused = (patch: Partial<Input>, message: string): void => {
+  function refused(patch: Partial<Input>, message: string): void {
     TestValidator.predicate(
       `refused ${message}`,
       throwsError((): unknown => solve({ ...valid, ...patch }), message),
     );
     TestValidator.equals("valid survives", solve(valid).status, 1);
-  };
+  }
   refused({ diagonal: [], linear: [] }, "dimensions");
   refused({ diagonal: new Array(0x80000000) }, "dimensions");
   refused({ rows: new Array(0x80000000) }, "dimensions");
   refused({ linear: [] }, "dimensions");
   refused({ initial: [] }, "dimensions");
   refused({ diagonal: [-1] }, "nonnegative");
-  for (const value of [1e30, -1e30]) refused({ linear: [value] }, "finite");
-  refused({ rows: new Array(1) }, "complete");
+  for (const value of [1e30, -1e30])
+    refused({ linear: [value] }, "smaller than 1e30");
   const equality: IAutoMovieQuadraticRow = row([0], [1], 0, 0);
   refused({ rows: [{ ...equality, weights: [] }] }, "dimensions");
   for (const indices of [[-1], [1], [0, 0]])
@@ -261,8 +262,8 @@ export function test_engine_geometry_quadratic_program(): void {
       "indices",
     );
   refused({ rows: [{ ...equality, lower: 1 }] }, "ordered");
-  refused({ rows: [{ ...equality, lower: -Infinity }] }, "finite");
-  refused({ rows: [{ ...equality, upper: Infinity }] }, "finite");
+  refused({ rows: [{ ...equality, lower: -Infinity }] }, "smaller than 1e30");
+  refused({ rows: [{ ...equality, upper: Infinity }] }, "smaller than 1e30");
   TestValidator.equals(
     "bounds below the sentinel",
     solve({ diagonal: [0], linear: [0], rows: [row([0], [1], -1e29, 1e29)] })

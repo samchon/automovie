@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWalker } from "../AutoMovieArchetypeWalker";
-import type { AutoMovieArchetype } from "../../core/index";
 import { MobilityAidConstruction } from "./MobilityAidConstruction";
-
 
 /*
  * A four-legged walking frame with a paired hand-grip and a central floor
@@ -16,6 +15,9 @@ import { MobilityAidConstruction } from "./MobilityAidConstruction";
 export function createWalker(
   params: AutoMovieArchetypeWalker.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeWalker.Affordance, AutoMovieArchetypeWalker.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeWalker.Affordance,
+  AutoMovieArchetypeWalker.Dimension
+> {
   return MobilityAidConstruction.walker(params, seed);
 }

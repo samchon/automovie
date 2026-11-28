@@ -21,24 +21,18 @@ import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
  * The caller owns the compositor: it is resized to the drawing buffer here and
  * released by its owner, so no state outlives the call on this side.
  */
-export const renderCrossDissolveFrames: (
+export function renderCrossDissolveFrames(
   renderer: THREE.WebGLRenderer,
   compositor: AutoMovieDisplayCompositor,
   renderOutgoing: () => void,
   renderIncoming: () => void,
   alpha: number,
-) => void = (
-  renderer: THREE.WebGLRenderer,
-  compositor: AutoMovieDisplayCompositor,
-  renderOutgoing: () => void,
-  renderIncoming: () => void,
-  alpha: number,
-): void => {
+): void {
   if (!isDisplayBlendWeight(alpha))
-    throw new Error("Cross-dissolve alpha must be finite and inside [0, 1].");
+    throw new Error("Cross-dissolve alpha must be inside [0, 1].");
   const size: THREE.Vector2 = renderer.getDrawingBufferSize(
     new THREE.Vector2(),
   );
   compositor.resize(size.x, size.y);
   compositor.render(renderer, renderOutgoing, renderIncoming, alpha);
-};
+}

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -130,7 +134,7 @@ export namespace walkPoleCarriage {
         context.body.rest.get(`${carrying}Hand`)!.y -
         context.body.rest.get(`${carrying}Foot`)!.y +
         context.body.measure.ankleHeight;
-      if (!(pole.length > hanging)) continue;
+      if (pole.length <= hanging) continue;
 
       // The carrying arm at the hip: the upper arm hanging, the elbow a
       // right angle so the forearm points ahead; the shoulders on the
@@ -138,10 +142,15 @@ export namespace walkPoleCarriage {
       const heading: IAutoMovieQuaternion = HumanFrame.turn(
         context.entry.posture.yaw,
       );
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(heading);
+      const inverse: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.inverse(heading);
       const root: IAutoMovieVector3 = context.entry.posture.root;
-      const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(point, root));
+      function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(point, root),
+        );
+      }
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         HumanTrunk.resolve(
           context.body,
@@ -163,7 +172,10 @@ export namespace walkPoleCarriage {
       const grip: IAutoMovieVector3 = local(
         AutoMovieEngineVector3.add(
           hand.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, pole.hands[0]!.socket),
+          AutoMovieEngineQuaternion.rotateVector(
+            hand.worldRotation,
+            pole.hands[0]!.socket,
+          ),
         ),
       );
       const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
@@ -182,7 +194,10 @@ export namespace walkPoleCarriage {
           : 0;
       const fulcrum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         grip,
-        AutoMovieEngineVector3.scale(line(carrying, CARRY, across), pole.fulcrum),
+        AutoMovieEngineVector3.scale(
+          line(carrying, CARRY, across),
+          pole.fulcrum,
+        ),
       );
 
       // The plant's elevation: the vault's straight top arm at the grip's
@@ -284,8 +299,12 @@ export namespace walkPoleCarriage {
   ): IAutoMovieMotionHumanPosture {
     if (holds.length === 0) return posture;
     const heading: IAutoMovieQuaternion = HumanFrame.turn(posture.yaw);
-    const world = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(posture.root, AutoMovieEngineQuaternion.rotateVector(heading, local));
+    function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineQuaternion.rotateVector(heading, local),
+      );
+    }
     let written: IAutoMovieMotionHumanPosture = posture;
     for (const hold of holds) {
       const share: number =

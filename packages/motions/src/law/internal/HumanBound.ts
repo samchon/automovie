@@ -13,8 +13,8 @@ import { AutoMovieMotionHumanRefusal } from "../AutoMovieMotionHumanRefusal";
  * instruction to set the axis inside it), which is what lets a coding agent
  * repair any of them the same way.
  *
- * A bound passes a value that satisfies it and throws otherwise; `NaN`
- * satisfies none.
+ * A bound passes a value that satisfies it and throws otherwise. An infinite
+ * band end is unbounded.
  */
 export namespace HumanBound {
   /*
@@ -48,7 +48,7 @@ export namespace HumanBound {
    * Parameter minimum: The floor.
    * Parameter unit: The unit of the value; a pure number when absent.
    * Returns: The value.
-   * When the value is below the floor or not finite.
+   * When the value is below the floor.
    */
   export function least(
     axis: string,
@@ -67,7 +67,7 @@ export namespace HumanBound {
    * Parameter minimum: The excluded floor.
    * Parameter unit: The unit of the value; a pure number when absent.
    * Returns: The value.
-   * When the value is not above the floor or not finite.
+   * When the value is not above the floor.
    */
   export function above(
     axis: string,
@@ -113,10 +113,11 @@ export namespace HumanBound {
         ? value < maximum
         : value <= maximum;
     if (low && high) return value;
+    // An infinite end is an unbounded one, which the refusal states as null.
     throw refuse(axis, value, {
       kind: "range",
-      minimum,
-      maximum,
+      minimum: minimum === -Infinity ? null : minimum,
+      maximum: maximum === Infinity ? null : maximum,
       unit,
       ...(open === undefined ? {} : { open }),
     });

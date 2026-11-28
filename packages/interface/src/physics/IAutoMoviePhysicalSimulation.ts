@@ -5,11 +5,11 @@ import type { IAutoMoviePhysicsCache } from "./IAutoMoviePhysicsCache";
 /**
  * Completed fixed-step simulation and its solver-free replay data.
  *
- * AutoMovieEnginePhysicalSimulation.compute admits an owned clone of sampled inputs,
- * applies simulation defaults, and publishes this view after completion.
- * Cancellation or native failure rejects without a partial successful result.
- * Native worlds and event queues are released before the promise settles;
- * opaque checkpoint bytes remain in the cache.
+ * AutoMovieEnginePhysicalSimulation.compute admits an owned clone of sampled
+ * inputs, applies simulation defaults, and publishes this view after
+ * completion. Cancellation or native failure rejects without a partial
+ * successful result. Native worlds and event queues are released before the
+ * promise settles; opaque checkpoint bytes remain in the cache.
  */
 export interface IAutoMoviePhysicalSimulation {
   /**
@@ -49,10 +49,10 @@ export interface IAutoMoviePhysicalSimulation {
 
   /**
    * Read each joint's shortest authored-relative angular error in radians at
-   * finite film seconds in [0,input.duration]. Saturation entries come from the
-   * latest completed output step. Returns new diagnostics and saturation
-   * arrays. Invalid time or incomplete cache throws in cache.at. Recovery
-   * targets may intentionally differ from the original authored goal.
+   * film seconds in [0,input.duration]. Saturation entries come from the latest
+   * completed output step. Returns new diagnostics and saturation arrays.
+   * Invalid time or incomplete cache throws in cache.at. Recovery targets may
+   * intentionally differ from the original authored goal.
    */
   trackingAt(seconds: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[];
 }

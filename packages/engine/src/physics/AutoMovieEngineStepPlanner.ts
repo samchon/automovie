@@ -121,7 +121,7 @@ export class AutoMovieEngineStepPlanner {
     for (let t: number = input.start; t < input.end; t += 1 / input.rate) {
       // A sample period under half the spacing of doubles at `t` leaves the
       // clock where it is, and the schedule would never reach its end.
-      if (!(t + 1 / input.rate > t))
+      if (t + 1 / input.rate <= t)
         throw new Error(
           `The step planner's rate ${input.rate} is finer than the resolution of second ${t}`,
         );
@@ -237,7 +237,7 @@ export class AutoMovieEngineStepPlanner {
         to.point[1] - from.point[1],
       );
       const speed: number = Math.hypot(dx, dz) / input.duration;
-      const samples: { speed: number; length: number }[] = chosen.stride;
+      const samples: IAutoMovieEngineStepPlannerSample[] = chosen.stride;
       const upper: number = samples.findIndex(
         (sample: { speed: number; length: number }): boolean =>
           sample.speed >= speed,
@@ -370,4 +370,9 @@ export namespace AutoMovieEngineStepPlanner {
       clearance: height * Math.sin(Math.PI * t),
     };
   }
+}
+
+interface IAutoMovieEngineStepPlannerSample {
+  speed: number;
+  length: number;
 }

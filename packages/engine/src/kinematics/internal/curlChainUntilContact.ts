@@ -34,8 +34,9 @@ import { resolvePose } from "./resolvePose";
  * the first contact of any of them, and the joints after it close from that
  * state.
  *
- * Each phalanx is a capsule of the chain's `radius` from its joint to the next
- * joint of the chain, the last one to `tip` (a point in the distal bone's rest
+ * Each phalanx is a capsule of its own `radii` entry, or the chain's `radius`,
+ * from its joint to the next joint of the chain, the last one to `tip` (a point
+ * in the distal bone's rest
  * frame relative to its joint). The gap of a phalanx is the exact signed
  * distance from its segment to each collider less the radius: the
  * segment-to-segment distance for spheres and capsules
@@ -74,7 +75,7 @@ export namespace curlChainUntilContact {
     input: IAutoMovieCurlChainUntilContact.IInput,
   ): IAutoMovieCurlChainUntilContact.IResult {
     const step: number = input.step ?? 1;
-    if (!(step > 0)) throw new Error("A curl step must be positive");
+    if (step <= 0) throw new Error("A curl step must be positive");
     for (const collider of input.colliders) validate(collider.shape);
     const distances: ReturnType<
       typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
@@ -99,14 +100,16 @@ export namespace curlChainUntilContact {
         ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
       ),
     );
-    const pose: () => IAutoMoviePose = (): IAutoMoviePose => ({
-      ...input.pose,
-      joints: [...joints.values()],
-    });
+    function pose(): IAutoMoviePose {
+      return {
+        ...input.pose,
+        joints: [...joints.values()],
+      };
+    }
     const reports: IAutoMovieCurlChainUntilContact.IChainResult[] = [];
 
     for (const chain of input.chains) {
-      if (!(chain.radius > 0))
+      if (chain.radius <= 0)
         throw new Error("A curled chain's radius must be positive");
       const flexion: number[] = [];
       const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
@@ -119,10 +122,7 @@ export namespace curlChainUntilContact {
 
       // The gap of the phalanges from the k-th onward under the current angles
       // with joint k at a trial flexion.
-      const gap: (k: number, angle: number) => number = (
-        k: number,
-        angle: number,
-      ): number => {
+      function gap(k: number, angle: number): number {
         const bone: AutoMovieHumanoidBone = chain.bones[k]!;
         const previous: IAutoMovieJointPose | undefined = joints.get(bone);
         joints.set(bone, {
@@ -177,17 +177,19 @@ export namespace curlChainUntilContact {
             next === undefined
               ? AutoMovieEngineVector3.add(
                   from.worldPosition,
-                  AutoMovieEngineQuaternion.rotateVector(from.worldRotation, chain.tip),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    from.worldRotation,
+                    chain.tip,
+                  ),
                 )
               : (resolved.get(next)?.worldPosition ?? from.worldPosition);
+          // Each phalanx stops at its own capsule's surface.
+          const radius: number = chain.radii?.[i] ?? chain.radius;
           for (const distance of distances)
-            least = Math.min(
-              least,
-              distance(from.worldPosition, to) - chain.radius,
-            );
+            least = Math.min(least, distance(from.worldPosition, to) - radius);
         }
         return least;
-      };
+      }
 
       for (let k: number = 0; k < chain.bones.length; k++) {
         const bone: AutoMovieHumanoidBone = chain.bones[k]!;

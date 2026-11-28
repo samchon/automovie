@@ -18,40 +18,44 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-const node: (id: string) => IAutoMovieNode = (id: string): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent: null,
-  kind: "group",
-  transform: IDENTITY,
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+function node(id: string): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: IDENTITY,
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
-const translation: (id: string) => IAutoMovieChannel = (
-  id: string,
-): IAutoMovieChannel => ({
-  kind: "node",
-  node: id,
-  path: "translation",
-});
+function translation(id: string): IAutoMovieChannel {
+  return {
+    kind: "node",
+    node: id,
+    path: "translation",
+  };
+}
 
-const clipTo: (x: number) => IAutoMovieClip = (x: number): IAutoMovieClip => ({
-  id: "clip",
-  name: null,
-  duration: 1,
-  loop: false,
-  tracks: [
-    {
-      channel: translation("slider"),
-      times: [0],
-      values: [x, 0, 0],
-      interpolation: "linear",
-    },
-  ],
-});
+function clipTo(x: number): IAutoMovieClip {
+  return {
+    id: "clip",
+    name: null,
+    duration: 1,
+    loop: false,
+    tracks: [
+      {
+        channel: translation("slider"),
+        times: [0],
+        values: [x, 0, 0],
+        interpolation: "linear",
+      },
+    ],
+  };
+}
 
 const PROFILE: IAutoMovieProfile = {
   id: "slider-profile",
@@ -71,10 +75,13 @@ const BINDING: IAutoMovieProfileBinding = {
   boneMap: { knob: "slider" },
 };
 
-const tx: (m: number[]) => number = (m: number[]): number => m[12]!;
+function tx(m: number[]): number {
+  return m[12]!;
+}
 
 /**
- * Bound profile limits clamp sampled channels and report their profile ids; directly supplied limits apply afterward.
+ * Bound profile limits clamp sampled channels and report their profile ids;
+ * directly supplied limits apply afterward.
  *
  * Scenarios:
  *
@@ -88,7 +95,8 @@ const tx: (m: number[]) => number = (m: number[]): number => m[12]!;
  *    with two violations in order: the profile-tagged one, then the direct one
  *    carrying no profile tag.
  * 4. Empty and omitted profiles yield the same empty diagnostics and world x
- *    within the existing numerical predicate; full serialized bytes are not checked.
+ *    within the existing numerical predicate; full serialized bytes are not
+ *    checked.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs resolveFrame with semantic profile limits and caller limits, observing concrete world clamps and profile-tagged diagnostics, then compares the empty-profile neighbor with direct resolution.
  * @evidence contracts/development/testing.md#independent-expectations Authored intervals project the sampled translations onto their bounds and direct limits apply afterward; literal semantic/concrete ids determine diagnostic provenance. Empty-profile parity compares two product paths rather than supplying an independent numerical oracle.
@@ -155,13 +163,15 @@ export function test_resolve_frame_profile_limits(): void {
     nclose(tx(layered.world.get("slider")!), 30),
   );
 
-  const explicit: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
-    nodes: [node("slider")],
-    clip: clipTo(100),
-    limits: [],
-    profiles: [],
-    seconds: 0,
-  });
+  const explicit: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame(
+    {
+      nodes: [node("slider")],
+      clip: clipTo(100),
+      limits: [],
+      profiles: [],
+      seconds: 0,
+    },
+  );
   const omitted: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
     nodes: [node("slider")],
     clip: clipTo(100),

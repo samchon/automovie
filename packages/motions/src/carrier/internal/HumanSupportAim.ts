@@ -1,4 +1,8 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
@@ -66,10 +70,12 @@ export namespace HumanSupportAim {
       aim.target,
       carry.point(aim.pivot),
     );
-    const yaw = (v: IAutoMovieVector3): number =>
-      (Math.atan2(v.x, v.z) * 180) / Math.PI;
-    const rise = (v: IAutoMovieVector3): number =>
-      (Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180) / Math.PI;
+    function yaw(v: IAutoMovieVector3): number {
+      return (Math.atan2(v.x, v.z) * 180) / Math.PI;
+    }
+    function rise(v: IAutoMovieVector3): number {
+      return (Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180) / Math.PI;
+    }
     const turn: number = yaw(wanted) - yaw(carried);
     return {
       yaw: turn - 360 * Math.round(turn / 360),
@@ -95,30 +101,47 @@ export namespace HumanSupportAim {
   ): IAutoMovieMotionHumanPosture {
     const c: ICorrection = correction(carry, aim);
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const yawed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(up, c.yaw);
-    const about = (
+    const yawed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      up,
+      c.yaw,
+    );
+    function about(
       q: IAutoMovieQuaternion,
       origin: IAutoMovieVector3,
       p: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         origin,
-        AutoMovieEngineQuaternion.rotateVector(q, AutoMovieEngineVector3.subtract(p, origin)),
+        AutoMovieEngineQuaternion.rotateVector(
+          q,
+          AutoMovieEngineVector3.subtract(p, origin),
+        ),
       );
+    }
     const pivot: IAutoMovieVector3 = about(
       yawed,
       posture.root,
       carry.point(aim.pivot),
     );
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(aim.target, pivot);
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      aim.target,
+      pivot,
+    );
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(line, up);
     const raised: IAutoMovieQuaternion =
       AutoMovieEngineVector3.length(across) === 0
         ? AutoMovieEngineQuaternion.identity()
-        : AutoMovieEngineQuaternion.fromAxisAngle(AutoMovieEngineVector3.normalize(across), c.pitch);
-    const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      about(raised, pivot, about(yawed, posture.root, p));
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(raised, yawed);
+        : AutoMovieEngineQuaternion.fromAxisAngle(
+            AutoMovieEngineVector3.normalize(across),
+            c.pitch,
+          );
+    function move(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return about(raised, pivot, about(yawed, posture.root, p));
+    }
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      raised,
+      yawed,
+    );
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const limb of ["leftArm", "rightArm"] as const) {
       const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
@@ -254,13 +277,13 @@ export namespace HumanSupportAim {
     yaw: number,
   ): IAutoMovieMotionHumanPosture["joints"] {
     if (yaw === 0) return joints;
-    const add = (
+    function add(
       bone: TwistedAddBone,
       share: number,
-    ): [number, number, number] => {
+    ): [number, number, number] {
       const at: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
       return [at[0], at[1], at[2] + share * yaw];
-    };
+    }
     return {
       ...joints,
       chest: add("chest", AutoMovieMotionHumanTrunk.CHEST),

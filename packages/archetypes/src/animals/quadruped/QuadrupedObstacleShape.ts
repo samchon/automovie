@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeConvexCell } from "../../core";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
 /*
  * A part's conservative physical bound for the footing's pole query
@@ -28,10 +28,16 @@ export function QuadrupedObstacleShape(
     },
   };
   if (part.geometry.type !== "primitive") {
-    const cell: AutoMovieArchetypeConvexCell.ICell | undefined = cells?.get(part.id);
+    const cell: AutoMovieArchetypeConvexCell.ICell | undefined = cells?.get(
+      part.id,
+    );
     if (cell === undefined || cell.geometry !== part.geometry)
       throw new RangeError("A pole query requires matching convex material");
-    return { ...base, kind: "hull", points: cell.points.map((point) => ({ ...point })) };
+    return {
+      ...base,
+      kind: "hull",
+      points: cell.points.map((point) => ({ ...point })),
+    };
   }
   const shape = part.geometry.shape;
   if (shape.type === "plane")

@@ -8,9 +8,14 @@ import { TestValidator } from "@nestia/e2e";
 import { stackBond, zone } from "./patternFixtures";
 
 /**
- * Retain the eight generated-module refusal cases of test_architecture_surface_pattern_refusals under its discoverable entry.
+ * Retain the eight generated-module refusal cases of
+ * test_architecture_surface_pattern_refusals under its discoverable entry.
  *
- * The shared half-metre generator supplies authored input, with one original invalid candidate field overridden per row; no laid output supplies expectations. The borrowed refusal callback invokes the actual pattern generator and checks Error causes. Reach remains its separate original lattice-policy case, and this helper registers no test or host.
+ * The shared half-metre generator supplies authored input, with one original
+ * invalid candidate field overridden per row; no laid output supplies
+ * expectations. The borrowed refusal callback invokes the actual pattern
+ * generator and checks Error causes. Reach remains its separate original
+ * lattice-policy case, and this helper registers no test or host.
  */
 export function assertPatternGeneratedModuleRefusals(
   refuses: (
@@ -32,14 +37,13 @@ export function assertPatternGeneratedModuleRefusals(
     {
       label: "sizeU",
       changes: { size: { u: 0, v: 0.5 } },
-      message: "size u must be a finite number > 0",
+      message: "size u must be > 0",
     },
     {
       label: "sizeV",
       changes: { size: { u: 0.5, v: -0.5 } },
-      message: "size v must be a finite number > 0",
+      message: "size v must be > 0",
     },
-
   ];
   const baseline: AutoMovieSurfacePatternGenerator = stackBond(0.5);
   for (const { label, changes, message } of cases)

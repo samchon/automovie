@@ -35,50 +35,117 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations A force of -4 over 0.1 s takes rest at 1 to rate -0.4 and then value 0.96. With damping alone, a rate of 2 under force -10 slows to 1 and advances position to 0.1. Force-free motion at rate 3 for 0.5 advances from 1 to 2.5.
  */
 export function test_engine_motion_damped_spring(): void {
-  const is: (
+  function is(
     step: IAutoMovieSpringStep,
     value: number,
     velocity: number,
-  ) => boolean = (
-    step: IAutoMovieSpringStep,
-    value: number,
-    velocity: number,
-  ): boolean =>
-    nclose(step.value, value, ROUNDING) &&
-    nclose(step.velocity, velocity, ROUNDING);
+  ): boolean {
+    return (
+      nclose(step.value, value, ROUNDING) &&
+      nclose(step.velocity, velocity, ROUNDING)
+    );
+  }
 
   TestValidator.predicate(
     "one symplectic step toward the target",
-    is(AutoMovieEngineMotionSampling.dampedSpring(1, 0, 0, { stiffness: 4, damping: 4 }, 0.1), 0.96, -0.4),
+    is(
+      AutoMovieEngineMotionSampling.dampedSpring(
+        1,
+        0,
+        0,
+        { stiffness: 4, damping: 4 },
+        0.1,
+      ),
+      0.96,
+      -0.4,
+    ),
   );
   TestValidator.predicate(
     "damping alone slows the velocity",
-    is(AutoMovieEngineMotionSampling.dampedSpring(0, 2, 0, { stiffness: 0, damping: 5 }, 0.1), 0.1, 1),
+    is(
+      AutoMovieEngineMotionSampling.dampedSpring(
+        0,
+        2,
+        0,
+        { stiffness: 0, damping: 5 },
+        0.1,
+      ),
+      0.1,
+      1,
+    ),
   );
   TestValidator.predicate(
     "rest at the target stays",
-    is(AutoMovieEngineMotionSampling.dampedSpring(3, 0, 3, { stiffness: 9, damping: 2 }, 0.05), 3, 0),
+    is(
+      AutoMovieEngineMotionSampling.dampedSpring(
+        3,
+        0,
+        3,
+        { stiffness: 9, damping: 2 },
+        0.05,
+      ),
+      3,
+      0,
+    ),
   );
   TestValidator.predicate(
     "no force keeps the velocity",
-    is(AutoMovieEngineMotionSampling.dampedSpring(1, 3, 0, { stiffness: 0, damping: 0 }, 0.5), 2.5, 3),
+    is(
+      AutoMovieEngineMotionSampling.dampedSpring(
+        1,
+        3,
+        0,
+        { stiffness: 0, damping: 0 },
+        0.5,
+      ),
+      2.5,
+      3,
+    ),
   );
   for (const [label, task] of [
     [
       "a negative stiffness",
-      () => AutoMovieEngineMotionSampling.dampedSpring(1, 0, 0, { stiffness: -1, damping: 0 }, 0.1),
+      () =>
+        AutoMovieEngineMotionSampling.dampedSpring(
+          1,
+          0,
+          0,
+          { stiffness: -1, damping: 0 },
+          0.1,
+        ),
     ],
     [
       "a negative damping",
-      () => AutoMovieEngineMotionSampling.dampedSpring(1, 0, 0, { stiffness: 1, damping: -1 }, 0.1),
+      () =>
+        AutoMovieEngineMotionSampling.dampedSpring(
+          1,
+          0,
+          0,
+          { stiffness: 1, damping: -1 },
+          0.1,
+        ),
     ],
     [
       "a step of 0",
-      () => AutoMovieEngineMotionSampling.dampedSpring(1, 0, 0, { stiffness: 1, damping: 1 }, 0),
+      () =>
+        AutoMovieEngineMotionSampling.dampedSpring(
+          1,
+          0,
+          0,
+          { stiffness: 1, damping: 1 },
+          0,
+        ),
     ],
     [
       "a negative step",
-      () => AutoMovieEngineMotionSampling.dampedSpring(1, 0, 0, { stiffness: 1, damping: 1 }, -0.1),
+      () =>
+        AutoMovieEngineMotionSampling.dampedSpring(
+          1,
+          0,
+          0,
+          { stiffness: 1, damping: 1 },
+          -0.1,
+        ),
     ],
   ] as const)
     TestValidator.predicate(`${label} is refused`, throwsError(task));

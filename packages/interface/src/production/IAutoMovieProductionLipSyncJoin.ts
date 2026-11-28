@@ -7,29 +7,41 @@
  * callers. Audio propagation delay is separate from this emission clock.
  */
 export type IAutoMovieProductionLipSyncJoin =
-  | {
-      /**
-       * Binding and timing are available; this status does not prove actor
-       * application.
-       */
-      status: "available";
+  | IAutoMovieProductionLipSyncJoin.IAvailable
+  | IAutoMovieProductionLipSyncJoin.INotRun;
 
-      /** Actor id resolved from the authored speaker. */
-      actor: string;
+/** Named shapes of `IAutoMovieProductionLipSyncJoin`. */
+export namespace IAutoMovieProductionLipSyncJoin {
+  /** The success variant of `IAutoMovieProductionLipSyncJoin`. */
+  export interface IAvailable {
+    /**
+     * Binding and timing are available; this status does not prove actor
+     * application.
+     */
+    success: true;
 
-      /** Mouth movement follows visual emission, not delayed audio arrival. */
-      timing: "emission";
+    /** Actor id resolved from the authored speaker. */
+    actor: string;
 
-      /** Preserve authored emotion outside the mouth target. */
-      composition: "mouth-layer-over-authored-expression";
-    }
-  | {
-      /** Lip-sync could not be joined. */
-      status: "not-run";
+    /** Mouth movement follows visual emission, not delayed audio arrival. */
+    timing: "emission";
 
-      /** Exact missing or ambiguous join fact. */
-      reason:
-        | "speaker-not-declared"
-        | "speaker-actor-not-found"
-        | "speaker-actor-ambiguous";
-    };
+    /** Preserve authored emotion outside the mouth target. */
+    composition: "mouth-layer-over-authored-expression";
+  }
+
+  /**
+   * The `success: false` variant of `IAutoMovieProductionLipSyncJoin`: no join
+   * was made.
+   */
+  export interface INotRun {
+    /** Lip-sync could not be joined. */
+    success: false;
+
+    /** Exact missing or ambiguous join fact. */
+    reason:
+      | "speaker-not-declared"
+      | "speaker-actor-not-found"
+      | "speaker-actor-ambiguous";
+  }
+}

@@ -24,12 +24,7 @@ export interface IAutoMovieProductionVideoProfile {
    * Major brand, and the brands the file's compatible-brand list must include;
    * other compatible brands are allowed.
    */
-  brands: {
-    /** Required MP4 major brand. */
-    major: "isom";
-    /** Compatible brands that must be present; extra brands are allowed. */
-    requiredCompatible: readonly string[];
-  };
+  brands: IAutoMovieProductionVideoProfile.IContainerBrands;
 
   /** Track display matrix in 16.16 and 2.30 fixed point; the unity matrix. */
   trackMatrix: IAutoMovieProductionVideoProbe["trackMatrix"];
@@ -42,7 +37,18 @@ export interface IAutoMovieProductionVideoProfile {
    * BT.709 primaries (1), sRGB transfer (13), BT.709 matrix (1), and full
    * range.
    */
-  color: {
+  color: IAutoMovieProductionVideoProfile.IColorEncoding;
+}
+
+export namespace IAutoMovieProductionVideoProfile {
+  export interface IContainerBrands {
+    /** Required MP4 major brand. */
+    major: "isom";
+    /** Compatible brands that must be present; extra brands are allowed. */
+    requiredCompatible: readonly string[];
+  }
+
+  export interface IColorEncoding {
     /** BT.709 primaries code point in the nclx declaration. */
     primaries: 1;
     /** SRGB transfer-characteristic code point. */
@@ -51,5 +57,5 @@ export interface IAutoMovieProductionVideoProfile {
     matrix: 1;
     /** Encoded sample values use the complete integer code range. */
     fullRange: true;
-  };
+  }
 }

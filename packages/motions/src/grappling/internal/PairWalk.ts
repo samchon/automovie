@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -66,7 +69,7 @@ export namespace PairWalk {
     to: number,
   ): IStep[] {
     const length: number = AutoMovieEngineVector3.length(travel);
-    if (!(length > 1e-6)) return [];
+    if (length <= 1e-6) return [];
     const count: number = Math.max(1, Math.ceil(length / STEP));
     const span: number = (to - from) / (count + 1);
     const at: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
@@ -117,11 +120,14 @@ export namespace PairWalk {
             const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
               (seconds - s.from) / (s.to - s.from),
             );
-            point = AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(s.start, s.end, u), {
-              x: 0,
-              y: Math.sin(Math.PI * u) * LIFT,
-              z: 0,
-            });
+            point = AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.lerp(s.start, s.end, u),
+              {
+                x: 0,
+                y: Math.sin(Math.PI * u) * LIFT,
+                z: 0,
+              },
+            );
             planted = false;
           }
         }

@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /*
  * Admit the indexed triangle before measuring the registered millimetre face.
- * Both the cross product and its half-length must be representable.
+ * A collapsed face has no positive area.
  */
 export function measureRecoveryChartFace(
   vertices: readonly Readonly<AutoMovieVector3Tuple>[],
@@ -12,15 +12,9 @@ export function measureRecoveryChartFace(
   invalidArea: string,
   invalidAddress: string = "triangle addresses are invalid",
 ): IRecoveryMeasuredChartFace {
-  if (
-    triangle.length !== 3 ||
-    new Set(triangle).size !== 3 ||
-    triangle.some(
-      (id: number): boolean =>
-        !Number.isSafeInteger(id) || id < 0 || id >= vertices.length,
-    )
-  )
-    fail(invalidAddress);
+  if (new Set(triangle).size !== 3) fail(invalidAddress);
+  for (const id of triangle)
+    if (id < 0 || id >= vertices.length) fail(invalidAddress);
   const a: Readonly<AutoMovieVector3Tuple> = vertices[triangle[0]]!,
     b: Readonly<AutoMovieVector3Tuple> = vertices[triangle[1]]!,
     c: Readonly<AutoMovieVector3Tuple> = vertices[triangle[2]]!;
@@ -30,11 +24,11 @@ export function measureRecoveryChartFace(
   );
   const length: number = AutoMovieEngineSolidVector.norm(normal);
   const areaMm2: number = length / 2;
-  if (!Number.isFinite(length) || !(areaMm2 > 0)) fail(invalidArea);
+  if (areaMm2 <= 0) fail(invalidArea);
   return { normal, length, areaMm2 };
 }
 
-interface IRecoveryMeasuredChartFace {
+export interface IRecoveryMeasuredChartFace {
   normal: AutoMovieVector3Tuple;
   length: number;
   areaMm2: number;

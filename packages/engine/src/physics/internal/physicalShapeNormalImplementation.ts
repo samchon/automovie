@@ -7,9 +7,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { physicalShapeHull } from "./physicalShapeHull";
 import { PhysicalShapeNormalImplementationData } from "./PhysicalShapeNormalImplementationData";
-
+import { physicalShapeHull } from "./physicalShapeHull";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -17,14 +16,11 @@ import { PhysicalShapeNormalImplementationData } from "./PhysicalShapeNormalImpl
 /*
  * Internal typed runtime implementations shared by the query entry modules.
  */
-export const physicalShapeNormalImplementation: {
-  physicalShapeNormal: typeof physicalShapeNormal;
-  physicalShapeNormalPrepare: typeof physicalShapeNormalPrepare;
-} = {
-  physicalShapeNormal,
-  physicalShapeNormalPrepare,
-};
-
+export const physicalShapeNormalImplementation: IPhysicalShapeNormalImplementation =
+  {
+    physicalShapeNormal,
+    physicalShapeNormalPrepare,
+  };
 
 /*
  * Read normals on one unchanged admitted frame/shape during an operation. The
@@ -84,7 +80,11 @@ function prepareNormal(
   return {
     centre: centreOfShape(frame, shape),
     rotation,
-    axis: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+    axis: AutoMovieEngineQuaternion.rotateVector(rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    }),
     inverse: AutoMovieEngineQuaternion.inverse(rotation),
     planes:
       shape.kind === "hull"
@@ -119,7 +119,10 @@ function normal(
       -shape.halfLength,
       Math.min(
         shape.halfLength,
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, centre), axis),
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(point, centre),
+          axis,
+        ),
       ),
     );
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, along);
@@ -133,7 +136,7 @@ function normal(
     AutoMovieEngineVector3.subtract(point, centre),
   );
   const heights: number[] = planes.map(
-    (plane: { normal: IAutoMovieVector3; offset: number }): number =>
+    (plane: IPrepared.IPlane): number =>
       AutoMovieEngineVector3.dot(plane.normal, o) - plane.offset,
   );
   const top: number = Math.max(...heights);
@@ -141,15 +144,20 @@ function normal(
   let y: number = 0;
   let z: number = 0;
   for (let k: number = 0; k < planes.length; k++) {
-    const plane: { normal: IAutoMovieVector3; offset: number } = planes[k]!;
-    const weight: number = Math.exp((heights[k]! - top) / PhysicalShapeNormalImplementationData.SMOOTH);
+    const plane: IPrepared.IPlane = planes[k]!;
+    const weight: number = Math.exp(
+      (heights[k]! - top) / PhysicalShapeNormalImplementationData.SMOOTH,
+    );
     x += plane.normal.x * weight;
     y += plane.normal.y * weight;
     z += plane.normal.z * weight;
   }
   const sum: IAutoMovieVector3 = { x, y, z };
-  return AutoMovieEngineVector3.length(sum) > PhysicalShapeNormalImplementationData.BOUNDARY
-    ? AutoMovieEngineVector3.normalize(AutoMovieEngineQuaternion.rotateVector(rotation, sum))
+  return AutoMovieEngineVector3.length(sum) >
+    PhysicalShapeNormalImplementationData.BOUNDARY
+    ? AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(rotation, sum),
+      )
     : fallback;
 }
 
@@ -163,7 +171,10 @@ function radial(
   fallback: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, from);
-  return AutoMovieEngineVector3.length(r) > PhysicalShapeNormalImplementationData.BOUNDARY ? AutoMovieEngineVector3.normalize(r) : fallback;
+  return AutoMovieEngineVector3.length(r) >
+    PhysicalShapeNormalImplementationData.BOUNDARY
+    ? AutoMovieEngineVector3.normalize(r)
+    : fallback;
 }
 
 /*
@@ -211,5 +222,23 @@ interface IPrepared {
   /*
    * Hull owner planes or six original-order box planes; empty otherwise.
    */
-  planes: readonly { normal: IAutoMovieVector3; offset: number }[];
+  planes: readonly IPrepared.IPlane[];
+}
+
+interface IPhysicalShapeNormalImplementation {
+  physicalShapeNormal: typeof physicalShapeNormal;
+  physicalShapeNormalPrepare: typeof physicalShapeNormalPrepare;
+}
+
+/*
+ * Named shapes of `IPrepared`.
+ */
+namespace IPrepared {
+  /*
+   * An outward unit plane normal and its offset along it, common frame.
+   */
+  export interface IPlane {
+    normal: IAutoMovieVector3;
+    offset: number;
+  }
 }

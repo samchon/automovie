@@ -3,26 +3,35 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /** Moving subject-local point driving one soft anchor. */
 export type IAutoMovieSoftAnchorBinding =
-  | {
-      /** Bind to a production scene node. */
-      kind: "node";
+  | IAutoMovieSoftAnchorBinding.INode
+  | IAutoMovieSoftAnchorBinding.IActorBone;
 
-      /** Stable scene-node identity. */
-      node: string;
+/** Named shapes of `IAutoMovieSoftAnchorBinding`. */
+export namespace IAutoMovieSoftAnchorBinding {
+  /** The `kind: "node"` variant of `IAutoMovieSoftAnchorBinding`. */
+  export interface INode {
+    /** Bind to a production scene node. */
+    kind: "node";
 
-      /** Node-local anchor offset in meters. */
-      offset: IAutoMovieVector3;
-    }
-  | {
-      /** Bind to a humanoid bone on an actor. */
-      kind: "actor-bone";
+    /** Stable scene-node identity. */
+    node: string;
 
-      /** Stable actor participant identity. */
-      actor: string;
+    /** Node-local anchor offset in meters. */
+    offset: IAutoMovieVector3;
+  }
 
-      /** Humanoid bone that owns the local point. */
-      bone: AutoMovieHumanoidBone;
+  /** The `kind: "actor-bone"` variant of `IAutoMovieSoftAnchorBinding`. */
+  export interface IActorBone {
+    /** Bind to a humanoid bone on an actor. */
+    kind: "actor-bone";
 
-      /** Bone-local anchor offset in meters. */
-      offset: IAutoMovieVector3;
-    };
+    /** Stable actor participant identity. */
+    actor: string;
+
+    /** Humanoid bone that owns the local point. */
+    bone: AutoMovieHumanoidBone;
+
+    /** Bone-local anchor offset in meters. */
+    offset: IAutoMovieVector3;
+  }
+}

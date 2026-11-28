@@ -12,11 +12,11 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
+import { ObservationGeometry } from "./ObservationGeometry";
 import { builtConvexCellVertices } from "./builtConvexCellVertices";
 import { builtSpaceContainsPoint } from "./builtSpaceContainsPoint";
 import { builtSpaceStatesVolume } from "./builtSpaceStatesVolume";
 import { builtSpaceVolumeBounds } from "./builtSpaceVolumeBounds";
-import { ObservationGeometry } from "./ObservationGeometry";
 import { outlineCentroid } from "./outlineCentroid";
 import { outlineHull } from "./outlineHull";
 import { polygonBounds } from "./polygonBounds";
@@ -45,7 +45,7 @@ import { requireBuiltSpace } from "./requireBuiltSpace";
  * the anchor. Thresholds start from the profile-box centre or host-face
  * centroid at anchor height. Order is centre, corner, then opening-id-sorted
  * thresholds. Shelled spaces have no cell fallback. Missing bounds/anchor/face,
- * failed eye placement or non-finite/negligible aim yields null poses; an
+ * failed eye placement or negligible aim yields null poses; an
  * unknown space throws.
  * Parameter environment: Building record holding the space.
  * Parameter spaceId: Logical space to observe.
@@ -234,7 +234,11 @@ function settledPose(
   anchor: IAutoMovieVector3,
 ): IStationPose {
   for (const fraction of INSET_FRACTIONS) {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(from, anchor, fraction);
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      from,
+      anchor,
+      fraction,
+    );
     if (builtSpaceContainsPoint(space, point)) return aim(point, anchor);
   }
   return null;
@@ -247,10 +251,17 @@ function aim(
   position: IAutoMovieVector3,
   target: IAutoMovieVector3,
 ): IStationPose {
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, position);
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target,
+    position,
+  );
   const length: number = AutoMovieEngineVector3.length(offset);
   if (length <= ObservationGeometry.Epsilon) return null;
-  return { position, direction: AutoMovieEngineVector3.scale(offset, 1 / length), target };
+  return {
+    position,
+    direction: AutoMovieEngineVector3.scale(offset, 1 / length),
+    target,
+  };
 }
 
 /*
@@ -266,12 +277,20 @@ function openingCentre(
   let planar: IAutoMoviePlanarPoint;
   if (opening.profile === undefined) planar = outlineCentroid(face.outline);
   else {
-    const box: { min: IAutoMoviePlanarPoint; max: IAutoMoviePlanarPoint } =
-      polygonBounds(outlineHull(opening.profile));
+    const box: IOpeningCentreBox = polygonBounds(outlineHull(opening.profile));
     planar = { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2 };
   }
   return AutoMovieEngineVector3.add(
     face.origin,
-    AutoMovieEngineQuaternion.rotateVector(face.rotation, { x: planar.x, y: planar.y, z: 0 }),
+    AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+      x: planar.x,
+      y: planar.y,
+      z: 0,
+    }),
   );
+}
+
+interface IOpeningCentreBox {
+  min: IAutoMoviePlanarPoint;
+  max: IAutoMoviePlanarPoint;
 }

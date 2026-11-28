@@ -7,9 +7,9 @@ import {
   type IAutoMovieSpaceAirRequest,
 } from "@automovie/interface";
 
-import { assertAnalysisTargets } from "./assertAnalysisTargets";
 import { analysisMetric } from "./analysisMetric";
 import { analysisSettingsTargets } from "./analysisSettingsTargets";
+import { assertAnalysisTargets } from "./assertAnalysisTargets";
 import { sealAnalysisRun } from "./sealAnalysisRun";
 import { warnAnalysisTargetKeys } from "./warnAnalysisTargetKeys";
 
@@ -36,9 +36,9 @@ import { warnAnalysisTargetKeys } from "./warnAnalysisTargetKeys";
  * Throws on a malformed request (see IAutoMovieSpaceAirRequest). The
  * returned run is always `solved` and carries no spatial samples.
  *
- * Finite admitted inputs can still overflow or underflow intermediate
- * arithmetic; a nonfinite metric throws through the shared builder instead of
- * becoming a fabricated measurement.
+ * Each rate divides first when its product would pass binary64, so a ratio in
+ * range is not lost to an intermediate infinity. A rate or concentration that
+ * is itself past that range reads as an infinity.
  */
 export function analyzeSpaceAir(
   props: IAutoMovieAnalyzeSpaceAir.IProps,
@@ -54,20 +54,14 @@ export function analyzeSpaceAir(
     remedy:
       "declare the supply flow the space is ventilated at, or record an infiltration study as its own run",
   };
-  const air: (
+  function air(
     key: string,
     unit: string,
     value: number | null,
     gap?: IAutoMovieAnalysisMetricGap,
     status?: "unsupported" | "not-run",
-  ) => IAutoMovieAnalysisMetric = (
-    key: string,
-    unit: string,
-    value: number | null,
-    gap?: IAutoMovieAnalysisMetricGap,
-    status?: "unsupported" | "not-run",
-  ): IAutoMovieAnalysisMetric =>
-    analysisMetric({
+  ): IAutoMovieAnalysisMetric {
+    return analysisMetric({
       key,
       unit,
       value,
@@ -76,11 +70,12 @@ export function analyzeSpaceAir(
       gap,
       status,
     });
+  }
   const metrics: IAutoMovieAnalysisMetric[] = [
     air(
       "space.airChangeRate",
       "1/h",
-      flow === null ? null : (flow * 3600) / request.volume,
+      flow === null ? null : scaledQuotient(flow, 3600, request.volume),
       flow === null ? noFlow : undefined,
     ),
     air(
@@ -88,7 +83,7 @@ export function analyzeSpaceAir(
       "L/(s*person)",
       flow === null || request.occupants === 0
         ? null
-        : (flow * 1000) / request.occupants,
+        : scaledQuotient(flow, 1000, request.occupants),
       flow === null
         ? noFlow
         : request.occupants === 0
@@ -106,7 +101,11 @@ export function analyzeSpaceAir(
       flow === null || flow === 0
         ? null
         : request.outdoorCarbonDioxide +
-            (1e6 * request.occupants * request.occupantCarbonDioxide) / flow,
+            scaledQuotient(
+              1e6 * request.occupants,
+              request.occupantCarbonDioxide,
+              flow,
+            ),
       flow === null
         ? noFlow
         : flow === 0
@@ -174,22 +173,38 @@ export function analyzeSpaceAir(
       outdoorCarbonDioxide: request.outdoorCarbonDioxide,
       targets: analysisSettingsTargets(request.targets),
     }),
-    outcome: { status: "solved", metrics, samples: [], warnings },
+    outcome: { success: true, metrics, samples: [], warnings },
   });
 }
 
 /*
- * Check nonblank header strings, positive volume, null/nonnegative flow, safe
- * nonnegative occupancy and finite nonnegative carbon-dioxide inputs before
+ * `factor * numerator / denominator`, multiplied first.
+ *
+ * A finite product past binary64 would read as an infinity although the
+ * quotient can be in range, so the division goes first in that case. Ordinary
+ * products keep the multiply-first rounding.
+ */
+function scaledQuotient(
+  factor: number,
+  numerator: number,
+  denominator: number,
+): number {
+  const product: number = factor * numerator;
+  return Math.abs(product) !== Infinity
+    ? product / denominator
+    : factor * (numerator / denominator);
+}
+
+/*
+ * Check nonblank header strings, positive volume, null/nonnegative flow,
+ * whole nonnegative occupancy and nonnegative carbon-dioxide inputs before
  * target admission. Throws at the first defect; nested typed-record shape is a
  * premise and derived arithmetic is not certified.
  *
  * One fixed field pass plus the shared target scan uses target-proportional
  * temporary ids and retains no request or verdict after return or throw.
  */
-const validateAirRequest: (request: IAutoMovieSpaceAirRequest) => void = (
-  request: IAutoMovieSpaceAirRequest,
-): void => {
+function validateAirRequest(request: IAutoMovieSpaceAirRequest): void {
   for (const [label, value] of [
     ["subject", request.subject],
     ["input revision", request.inputRevision],
@@ -198,27 +213,21 @@ const validateAirRequest: (request: IAutoMovieSpaceAirRequest) => void = (
       throw new Error(`a ventilation study must state a non-blank ${label}`);
   if (request.volume <= 0)
     throw new Error(
-      `a ventilated space volume must be a finite number above zero, but was ${request.volume}`,
+      `a ventilated space volume must be above zero, but was ${request.volume}`,
     );
   if (request.supplyFlow !== null && request.supplyFlow < 0)
     throw new Error(
-      `a supply flow must be null or a finite number at or above zero, but was ${request.supplyFlow}`,
+      `a supply flow must be null or at or above zero, but was ${request.supplyFlow}`,
     );
   const occupants: number = request.occupants;
-  if (
-    !(
-      occupants >= 0 &&
-      occupants <= Number.MAX_SAFE_INTEGER &&
-      Math.floor(occupants) === occupants
-    )
-  )
+  if (occupants < 0 || Math.floor(occupants) !== occupants)
     throw new Error(
       `an occupancy must be a whole number at or above zero, but was ${occupants}`,
     );
   for (const key of ["occupantCarbonDioxide", "outdoorCarbonDioxide"] as const)
     if (request[key] < 0)
       throw new Error(
-        `${key} must be a finite number at or above zero, but was ${request[key]}`,
+        `${key} must be at or above zero, but was ${request[key]}`,
       );
   assertAnalysisTargets(request.targets);
-};
+}

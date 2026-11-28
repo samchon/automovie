@@ -1,9 +1,8 @@
-import type { AutoMovieArchetypePracticeBaton } from "../AutoMovieArchetypePracticeBaton";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePracticeBaton } from "../AutoMovieArchetypePracticeBaton";
 import { ClubBuild } from "./ClubBuild";
-
 
 /*
  * An inert straight practice baton for film staging.

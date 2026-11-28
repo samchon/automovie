@@ -1,4 +1,7 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -42,11 +45,13 @@ export function withHumanStagePropLink(
       index: number,
     ): withHumanStagePropLink.IKey => {
       if (index > 0 && key.seconds <= keys[index - 1]!.seconds)
-        throw new Error(
-          "Link key seconds must be finite and strictly increasing",
-        );
+        throw new Error("Link key seconds must be strictly increasing");
       if (
-        !AutoMovieEngineAffordanceArticulation.input(byId, articulation, key.degrees).success
+        !AutoMovieEngineAffordanceArticulation.input(
+          byId,
+          articulation,
+          key.degrees,
+        ).success
       )
         throw new Error(`Inadmissible hinge travel at link key ${index}`);
       return { ...key };

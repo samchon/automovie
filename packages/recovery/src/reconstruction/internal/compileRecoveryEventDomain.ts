@@ -31,12 +31,12 @@ export function compileRecoveryEventDomain(
   | IAutoMovieRecoveryEventDomainCompilation {
   for (const size of [policy.maxPatches, policy.maxCells, policy.maxVertices])
     if (size < 1)
-      throw new Error("Finite positive chart compilation budgets are required");
+      throw new Error("Positive chart compilation budgets are required");
   if (
     !input.id.trim() ||
     (input.winding !== 1 && input.winding !== -1) ||
-    !(policy.toleranceMm > 0) ||
-    !(policy.toleranceMm * 0.001 > 0)
+    policy.toleranceMm <= 0 ||
+    policy.toleranceMm * 0.001 <= 0
   )
     throw new Error(
       "A named oriented chart and positive physical tolerance are required",
@@ -94,35 +94,27 @@ export function compileRecoveryEventDomain(
   const endpoints: Map<string, IAutoMovieRecoveryChartEndpoint> = new Map();
   const sourcePieces: IAutoMovieRecoveryChartSourcePiece[] = [];
   let maximumConstructedSharedEndpointDifferenceMm: number = 0;
-  const add: (p: Readonly<AutoMovieVector3Tuple>) => number = (
-    p: Readonly<AutoMovieVector3Tuple>,
-  ): number => {
+  function add(p: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;
     recipe.controls.push({ x: p[0] * 0.001, y: p[1] * 0.001, z: p[2] * 0.001 });
     return id;
-  };
-  const mix: (
+  }
+  function mix(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
     t: number,
-  ) => Readonly<AutoMovieVector3Tuple> = (
-    a: Readonly<AutoMovieVector3Tuple>,
-    b: Readonly<AutoMovieVector3Tuple>,
-    t: number,
-  ): Readonly<AutoMovieVector3Tuple> => B.value([[...a], [...b]], t);
+  ): Readonly<AutoMovieVector3Tuple> {
+    return B.value([[...a], [...b]], t);
+  }
   const sidePieces: Map<
     IAutoMovieRecoveryEventCurveArc,
     Map<string, IAutoMovieRecoveryEventCurvePiece>
   > = new Map();
-  const cellPiece: (
+  function cellPiece(
     arc: IAutoMovieRecoveryEventCurveArc,
     a: number,
     b: number,
-  ) => IAutoMovieRecoveryEventCurvePiece = (
-    arc: IAutoMovieRecoveryEventCurveArc,
-    a: number,
-    b: number,
-  ): IAutoMovieRecoveryEventCurvePiece => {
+  ): IAutoMovieRecoveryEventCurvePiece {
     let cache: Map<string, IAutoMovieRecoveryEventCurvePiece> | undefined =
       sidePieces.get(arc);
     if (!cache) {
@@ -136,16 +128,14 @@ export function compileRecoveryEventDomain(
     const p: IAutoMovieRecoveryEventCurvePiece = E.piece(arc, a, b);
     cache.set(key, p);
     return p;
-  };
+  }
   const derivedControls: Map<
     IAutoMovieRecoveryEventCurvePiece,
     AutoMovieCubicBezierControls3
   > = new Map();
-  const coefficients: (
+  function coefficients(
     p: IAutoMovieRecoveryEventCurvePiece,
-  ) => AutoMovieCubicBezierControls3 = (
-    p: IAutoMovieRecoveryEventCurvePiece,
-  ): AutoMovieCubicBezierControls3 => {
+  ): AutoMovieCubicBezierControls3 {
     const previous: AutoMovieCubicBezierControls3 | undefined =
       derivedControls.get(p);
     if (previous) return previous;
@@ -155,22 +145,15 @@ export function compileRecoveryEventDomain(
     );
     derivedControls.set(p, net);
     return net;
-  };
-  const bind: (
-    patch: string,
-    side: 0 | 1 | 2 | 3,
-    key: string,
-    net: readonly Readonly<AutoMovieVector3Tuple>[],
-    names: [string, string],
-    reverse?: boolean,
-  ) => number[] = (
+  }
+  function bind(
     patch: string,
     side: 0 | 1 | 2 | 3,
     key: string,
     net: readonly Readonly<AutoMovieVector3Tuple>[],
     names: [string, string],
     reverse: boolean = false,
-  ): number[] => {
+  ): number[] {
     if (!authorities.has(key)) {
       const ids: number[] = net.map(
         (point: Readonly<AutoMovieVector3Tuple>, i: number): number => {
@@ -223,18 +206,13 @@ export function compileRecoveryEventDomain(
     return reverse
       ? [...authorities.get(key)!].reverse()
       : authorities.get(key)!;
-  };
-  const bindSource: (
+  }
+  function bindSource(
     patch: string,
     side: 0 | 1 | 2 | 3,
     p: IAutoMovieRecoveryEventCurvePiece,
     names: [string, string],
-  ) => number[] = (
-    patch: string,
-    side: 0 | 1 | 2 | 3,
-    p: IAutoMovieRecoveryEventCurvePiece,
-    names: [string, string],
-  ): number[] => {
+  ): number[] {
     const backwards: boolean = p.source.start > p.source.end;
     const key: string = `${p.source.authority}.restricted.${Math.min(p.source.start, p.source.end)}:${Math.max(p.source.start, p.source.end)}`;
     return bind(
@@ -245,12 +223,10 @@ export function compileRecoveryEventDomain(
       backwards ? [names[1], names[0]] : names,
       backwards,
     );
-  };
-  const pointName: (i: number, j: number) => string = (
-    i: number,
-    j: number,
-  ): string =>
-    `${input.id}.point.${input.chart.periodic && i === u.length - 1 ? 0 : i}.${j}`;
+  }
+  function pointName(i: number, j: number): string {
+    return `${input.id}.point.${input.chart.periodic && i === u.length - 1 ? 0 : i}.${j}`;
+  }
   const c00: Readonly<AutoMovieVector3Tuple> = E.controls(bottom.pieces[0]!)[0],
     c10: Readonly<AutoMovieVector3Tuple> = E.controls(bottom.pieces.at(-1)!)[3],
     c01: Readonly<AutoMovieVector3Tuple> = E.controls(top.pieces[0]!)[0],
@@ -327,12 +303,11 @@ export function compileRecoveryEventDomain(
           controlIds: net.map(add),
         };
       recipe.patches.push(patch);
-      const edge: (side: 0 | 1 | 2 | 3) => Readonly<AutoMovieVector3Tuple>[] = (
-        side: 0 | 1 | 2 | 3,
-      ): Readonly<AutoMovieVector3Tuple>[] =>
-        slots[side]!.map(
+      function edge(side: 0 | 1 | 2 | 3): Readonly<AutoMovieVector3Tuple>[] {
+        return slots[side]!.map(
           (slot: number): Readonly<AutoMovieVector3Tuple> => net[slot]!,
         );
+      }
       const names: [string, string][] = [
         [pointName(i, j), pointName(i + 1, j)],
         [pointName(i + 1, j), pointName(i + 1, j + 1)],

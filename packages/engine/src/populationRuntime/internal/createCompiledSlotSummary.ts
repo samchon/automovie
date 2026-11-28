@@ -25,12 +25,14 @@ export function createCompiledSlotSummary(): IAutoMovieCreateCompiledSlotSummary
       centroid.y = centroid.y * ((seen - 1) / seen) + point.y / seen;
       centroid.z = centroid.z * ((seen - 1) / seen) + point.z / seen;
     },
-    finish: (): {
-      bounds: IAutoMovieFormationBounds;
-      centroid: IAutoMovieVector3;
-    } => ({
+    finish: (): ICreateCompiledSlotSummaryFinishResult => ({
       bounds: { min, max },
       centroid,
     }),
   };
+}
+
+interface ICreateCompiledSlotSummaryFinishResult {
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
 }

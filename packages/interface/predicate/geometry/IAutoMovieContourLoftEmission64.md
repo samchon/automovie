@@ -23,3 +23,4 @@ The count equals successful vertex deliveries in the generator's output index or
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The count equals successful triangle deliveries in face order.
+

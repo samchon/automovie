@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -68,7 +68,7 @@ export namespace KneeGeometry {
       hip = next;
       solved = reach(hip);
       if (change <= TOLERANCE) return { hip, solved };
-      if (!(change < moved)) throw refuse(change);
+      if (change >= moved) throw refuse(change);
       moved = change;
     }
   }
@@ -170,8 +170,9 @@ export namespace KneeGeometry {
       prepareHumanPoseResolution();
     const projected: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const projection = (): ReturnType<typeof prepareHumanPostureProjection> =>
-      projected;
+    function projection(): ReturnType<typeof prepareHumanPostureProjection> {
+      return projected;
+    }
     const line: IAutoMovieVector3 = StrikingTarget.line(
       entry.root,
       target,
@@ -182,8 +183,17 @@ export namespace KneeGeometry {
     );
     const travel: number =
       KneeForm.TRAVEL[p.leg ?? "rear"] * StrikingStance.length(body);
-    const reach = (hip: IAutoMovieVector3): KneeReach.ISolution =>
-      KneeReach.solve(hip, target, m.thigh, patella, m.shank, travel, line);
+    function reach(hip: IAutoMovieVector3): KneeReach.ISolution {
+      return KneeReach.solve(
+        hip,
+        target,
+        m.thigh,
+        patella,
+        m.shank,
+        travel,
+        line,
+      );
+    }
     const start: IAutoMovieVector3 = KickCarriage.hip(
       body,
       carriage({ x: 0, y: 0, z: 0 }, 0, 0, 0, resolution),
@@ -243,9 +253,14 @@ export namespace KneeGeometry {
     };
     const to: ILeg = {
       thigh: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(solved.knee, AutoMovieEngineVector3.add(hip, solved.thrust)),
+        AutoMovieEngineVector3.subtract(
+          solved.knee,
+          AutoMovieEngineVector3.add(hip, solved.thrust),
+        ),
       ),
-      shank: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(solved.ankle, solved.knee)),
+      shank: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(solved.ankle, solved.knee),
+      ),
     };
     const axes: ReturnType<typeof KneeReach.foot> = KneeReach.foot(
       to.shank,

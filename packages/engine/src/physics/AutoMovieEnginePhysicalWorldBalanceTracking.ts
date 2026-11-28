@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieCollectPhysicalSupports,
@@ -13,10 +12,11 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
 import { advancePhysicalBalance as AdvanceBalance } from "./internal/advancePhysicalBalance";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { samplePhysicalAuthoredTargets } from "./internal/samplePhysicalAuthoredTargets";
 
 /** The balance phase's inputs. */
@@ -59,7 +59,10 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
       | undefined = body.balance
       ? ((): NonNullable<Parameters<typeof AdvanceBalance>[0]["command"]> => {
           const now: AutoMovieEnginePhysics.IAuthoredCenter =
-            AutoMovieEnginePhysics.physicalAuthoredCenter(body.profile, authoredGoals);
+            AutoMovieEnginePhysics.physicalAuthoredCenter(
+              body.profile,
+              authoredGoals,
+            );
           const before: AutoMovieEnginePhysics.IAuthoredCenter =
             AutoMovieEnginePhysics.physicalAuthoredCenter(
               body.profile,
@@ -209,7 +212,7 @@ function disturbance(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   body: IAutoMoviePhysicalSimulationInput.IBody,
   seconds: number,
-): { disturbance?: { pushes: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanPush[] } } {
+): IDisturbanceResult {
   const substeps: number = input.substeps!;
   const rate: number = input.rate * substeps;
   const tick: number = Math.round(seconds * rate);
@@ -217,10 +220,12 @@ function disturbance(
     body.mode.kind === "exaggerated" ? body.mode.impulse : 1;
   const pushes = input.impulses.filter(
     (impulse: (typeof input.impulses)[number]): boolean =>
-      impulse.body === body.id && AutoMovieEngineVector3.length(impulse.impulse) > 0,
+      impulse.body === body.id &&
+      AutoMovieEngineVector3.length(impulse.impulse) > 0,
   );
-  const read = (impulse: (typeof pushes)[number]): number =>
-    (impulse.step - 1) * substeps + 2;
+  function read(impulse: (typeof pushes)[number]): number {
+    return (impulse.step - 1) * substeps + 2;
+  }
   const now = pushes.find(
     (impulse: (typeof pushes)[number]): boolean => read(impulse) === tick,
   );
@@ -233,8 +238,19 @@ function disturbance(
         )
         .map((impulse: (typeof pushes)[number]) => ({
           seconds: read(impulse) / rate,
-          velocity: AutoMovieEngineVector3.scale(impulse.impulse, scale / body.profile.mass),
+          velocity: AutoMovieEngineVector3.scale(
+            impulse.impulse,
+            scale / body.profile.mass,
+          ),
         })),
     },
   };
+}
+
+interface IDisturbanceResultDisturbance {
+  pushes: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanPush[];
+}
+
+interface IDisturbanceResult {
+  disturbance?: IDisturbanceResultDisturbance;
 }

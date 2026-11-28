@@ -23,15 +23,8 @@ export function auditDecodedFrames(
   expectedFrames: number,
   fps: number,
 ): IAutoMovieDecodedFrameAudit {
-  if (
-    !Number.isSafeInteger(expectedFrames) ||
-    expectedFrames < 1 ||
-    !Number.isSafeInteger(fps) ||
-    fps < 1
-  )
-    throw new Error(
-      "A decoded audit requires a positive integral frame count and rate",
-    );
+  if (expectedFrames < 1 || fps < 1)
+    throw new Error("A decoded audit requires a positive frame count and rate");
   const frames: IAutoMovieDecodedFrame[] = [];
   const repeatedImages: number[] = [];
   let timeBase: IAutoMovieDeliveryContentAudit.Ratio | undefined;
@@ -69,17 +62,7 @@ export function auditDecodedFrames(
     const pts: number = Number(fields[2]);
     const duration: number = Number(fields[3]);
     const bytes: number = Number(fields[4]);
-    if (
-      stream !== 0 ||
-      dts !== pts ||
-      !Number.isSafeInteger(pts) ||
-      pts < 0 ||
-      !Number.isSafeInteger(duration) ||
-      duration <= 0 ||
-      !Number.isSafeInteger(pts + duration) ||
-      !Number.isSafeInteger(bytes) ||
-      bytes <= 0
-    )
+    if (stream !== 0 || dts !== pts || pts < 0 || duration <= 0 || bytes <= 0)
       throw new Error("Invalid decoded video timing or raster extent");
     if (frames.length >= expectedFrames)
       throw new Error("Decoded video contains excess frames");

@@ -1,130 +1,140 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypePramData } from "./internal/AutoMovieArchetypePramData";
 
 /** Constructs the pram archetype from its recipe. */
 export namespace AutoMovieArchetypePram {
-/**
- * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a
- * bar at its back.
- *
- * It stands on the floor with its front toward `+Z` and the person pushing it
- * behind at `-Z`, as `createCart`'s trolley does. `handle` is the push bar
- * across its back, taken from above along `+X`; `bassinet` the bassinet's
- * floor, where a baby lies.
- *
- * @param params Any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The pram.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypePram.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypePram.Affordance, AutoMovieArchetypePram.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension>(
-      "pram",
-      AutoMovieArchetypePram.UNITS,
-      seed,
-      params,
-    );
-  const d: Record<AutoMovieArchetypePram.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypePram.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a
+   * bar at its back.
+   *
+   * It stands on the floor with its front toward `+Z` and the person pushing it
+   * behind at `-Z`, as `createCart`'s trolley does. `handle` is the push bar
+   * across its back, taken from above along `+X`; `bassinet` the bassinet's
+   * floor, where a baby lies.
+   *
+   * @param params Any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The pram.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypePram.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypePram.Affordance,
     AutoMovieArchetypePram.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: "pram",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const wheel: number = AutoMovieArchetypePram.WHEEL.rear;
-  const hx: number = d.width / 2;
-  const hz: number = (d.length - AutoMovieArchetypePram.REACH) / 2;
-  for (const [id, x, z, radius] of [
-    ["frontLeftWheel", hx, hz, AutoMovieArchetypePram.WHEEL.front],
-    ["frontRightWheel", -hx, hz, AutoMovieArchetypePram.WHEEL.front],
-    ["backLeftWheel", hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
-    ["backRightWheel", -hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
-  ] as const)
-    builder.rod(id, radius, v(x - 0.015, radius, z), v(x + 0.015, radius, z), {
-      color: "#1d1f22",
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension>(
+        "pram",
+        AutoMovieArchetypePram.UNITS,
+        seed,
+        params,
+      );
+    const d: Record<AutoMovieArchetypePram.Dimension, number> = draw.dimensions(
+      AutoMovieArchetypePram.BANDS,
+    );
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypePram.Affordance,
+      AutoMovieArchetypePram.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: "pram",
+      draw,
     });
-  const floor: number = 2 * wheel + AutoMovieArchetypePram.CLEARANCE;
-  const deep: number = AutoMovieArchetypePram.DEPTH;
-  builder.box(
-    "bassinet",
-    v(d.width - 0.06, deep, 2 * hz),
-    v(0, floor + deep / 2, 0),
-    {
-      color: "#3a4a6b",
-    },
-  );
-  // The push rods from the bassinet's back up and back to the bar.
-  const back: number = -hz - AutoMovieArchetypePram.REACH;
-  const grip: number = AutoMovieArchetypePram.GRIP;
-  for (const [id, x] of [
-    ["leftPushRod", hx - 0.05],
-    ["rightPushRod", -hx + 0.05],
-  ] as const)
-    builder.rod(
-      id,
-      grip / 2,
-      v(x, floor + deep, -hz),
-      v(x, d.handleHeight, back),
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
+    const wheel: number = AutoMovieArchetypePram.WHEEL.rear;
+    const hx: number = d.width / 2;
+    const hz: number = (d.length - AutoMovieArchetypePram.REACH) / 2;
+    for (const [id, x, z, radius] of [
+      ["frontLeftWheel", hx, hz, AutoMovieArchetypePram.WHEEL.front],
+      ["frontRightWheel", -hx, hz, AutoMovieArchetypePram.WHEEL.front],
+      ["backLeftWheel", hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
+      ["backRightWheel", -hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
+    ] as const)
+      builder.rod(
+        id,
+        radius,
+        v(x - 0.015, radius, z),
+        v(x + 0.015, radius, z),
+        {
+          color: "#1d1f22",
+        },
+      );
+    const floor: number = 2 * wheel + AutoMovieArchetypePram.CLEARANCE;
+    const deep: number = AutoMovieArchetypePram.DEPTH;
+    builder.box(
+      "bassinet",
+      v(d.width - 0.06, deep, 2 * hz),
+      v(0, floor + deep / 2, 0),
       {
-        color: "#8a8d91",
+        color: "#3a4a6b",
       },
     );
-  builder.rod(
-    "bar",
-    grip / 2,
-    v(-hx + 0.05, d.handleHeight, back),
-    v(hx - 0.05, d.handleHeight, back),
-    {
-      color: "#2c2f33",
-    },
-  );
-  builder.affordance({
-    id: "handle",
-    kind: "bar",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.upright(v(0, d.handleHeight, back)),
-    extent: null,
-    grip: "power",
-    aperture: grip,
-    length: d.width - 0.1,
-  });
-  builder.affordance({
-    id: "bassinet",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, floor + AutoMovieArchetypePram.FLOOR, 0)),
-    extent: null,
-    width: d.width - 0.1,
-    depth: 2 * hz - 0.04,
-  });
-  return builder.build(d.mass);
-}
+    // The push rods from the bassinet's back up and back to the bar.
+    const back: number = -hz - AutoMovieArchetypePram.REACH;
+    const grip: number = AutoMovieArchetypePram.GRIP;
+    for (const [id, x] of [
+      ["leftPushRod", hx - 0.05],
+      ["rightPushRod", -hx + 0.05],
+    ] as const)
+      builder.rod(
+        id,
+        grip / 2,
+        v(x, floor + deep, -hz),
+        v(x, d.handleHeight, back),
+        {
+          color: "#8a8d91",
+        },
+      );
+    builder.rod(
+      "bar",
+      grip / 2,
+      v(-hx + 0.05, d.handleHeight, back),
+      v(hx - 0.05, d.handleHeight, back),
+      {
+        color: "#2c2f33",
+      },
+    );
+    builder.affordance({
+      id: "handle",
+      kind: "bar",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.upright(v(0, d.handleHeight, back)),
+      extent: null,
+      grip: "power",
+      aperture: grip,
+      length: d.width - 0.1,
+    });
+    builder.affordance({
+      id: "bassinet",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        v(0, floor + AutoMovieArchetypePram.FLOOR, 0),
+      ),
+      extent: null,
+      width: d.width - 0.1,
+      depth: 2 * hz - 0.04,
+    });
+    return builder.build(d.mass);
+  }
 
   /**
    * The wheels' radii, metres: the Bugaboo Fox 5's 8.5 in front and 12 in rear
    * wheels.
    */
-  export const WHEEL: Readonly<{ front: number; rear: number }> = {
+  export const WHEEL: Readonly<IWheel> = {
     front: (8.5 * AutoMovieArchetypeUnits.INCH) / 2,
     rear: (12 * AutoMovieArchetypeUnits.INCH) / 2,
   };
@@ -202,4 +212,10 @@ export function create(
       AutoMovieArchetypePramData.BUGABOO,
     ),
   };
+
+  /** The `WHEEL`. */
+  export interface IWheel {
+    front: number;
+    rear: number;
+  }
 }

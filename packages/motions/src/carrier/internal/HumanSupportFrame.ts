@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionTrajectory,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -21,6 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { personContactSupport } from "../../law/internal/personContactSupport";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -221,25 +222,32 @@ export namespace HumanSupportFrame {
         velocity: { x: 0, y: 0, z: 0 },
         acceleration: { x: 0, y: 0, z: 0 },
       };
-    const frame = (t: number): IAutoMovieRigidTransform => {
-      if (support.kind === "prop") {
+    // Bound after narrowing: the hoisted `frame` reads a moving support only.
+    const moving:
+      | IAutoMovieMotionHumanContactWindow.IPropSupport
+      | IAutoMovieMotionHumanContactWindow.PersonSupport = support;
+    function frame(t: number): IAutoMovieRigidTransform {
+      if (moving.kind === "prop") {
         const reader: ReturnType<IAtContext["prop"]> = context.prop(
-          support.subject,
+          moving.subject,
         );
-        return support.point === undefined
+        return moving.point === undefined
           ? reader.frame(t)
-          : (reader.site?.(support.point, t) ?? reader.frame(t));
+          : (reader.site?.(moving.point, t) ?? reader.frame(t));
       }
       const other: ReturnType<HumanSupportFrame.IAtContext["performer"]> =
-        context.performer(support.subject);
+        context.performer(moving.subject);
+      const destination: ReturnType<typeof personContactSupport> =
+        personContactSupport(moving);
       const bone: AutoMovieHumanoidBone =
-        "bone" in support
-          ? support.bone
-          : other.body.surfaces.regions[support.region].bone;
+        destination.type === "bone"
+          ? destination.bone
+          : other.body.surfaces.regions[destination.region].bone;
       const posed: IAutoMovieResolvedBone = other.bones(t).get(bone)!;
       return HumanPropFrame.bone(posed);
-    };
-    const h: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    }
+    const h: number =
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
     const now: IAutoMovieRigidTransform = frame(seconds);
 
     // A person is read only up to the second evaluated: backward differences.
@@ -249,20 +257,32 @@ export namespace HumanSupportFrame {
         : [frame(seconds - h).position, frame(seconds + h).position];
     const velocity: IAutoMovieVector3 =
       support.kind === "person"
-        ? AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(now.position, after), 1 / h)
-        : AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(after, before), 1 / (2 * h));
+        ? AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(now.position, after),
+            1 / h,
+          )
+        : AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(after, before),
+            1 / (2 * h),
+          );
     const acceleration: IAutoMovieVector3 =
       support.kind === "person"
         ? AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(now.position, AutoMovieEngineVector3.scale(after, 2)),
+              AutoMovieEngineVector3.subtract(
+                now.position,
+                AutoMovieEngineVector3.scale(after, 2),
+              ),
               before,
             ),
             1 / (h * h),
           )
         : AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(after, AutoMovieEngineVector3.scale(now.position, 2)),
+              AutoMovieEngineVector3.subtract(
+                after,
+                AutoMovieEngineVector3.scale(now.position, 2),
+              ),
               before,
             ),
             1 / (h * h),

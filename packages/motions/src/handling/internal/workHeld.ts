@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -25,23 +28,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrasp } from "./HumanGrasp";
+import { WorkHeldData } from "./WorkHeldData";
 import { admitHeldWork } from "./admitHeldWork";
 import { heldDigits } from "./heldDigits";
 import { pickUp } from "./pickUp";
 import { workHeldPush } from "./workHeldPush";
 import { writeWith } from "./writeWith";
-import { WorkHeldData } from "./WorkHeldData";
 
 /*
  * Work a prop the hand already holds without letting go: the fingers drive its
@@ -97,8 +100,7 @@ export const workHeld: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeldW
 function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeldWork.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  const p: IAutoMovieMotionHumanHeldWork.IParams = context.params;
-  admitHeldWork(p);
+  const p: IAutoMovieMotionHumanHeldWork.Work = admitHeldWork(context.params);
   const side: AutoMovieHumanSide =
     p.hand ?? (context.entry.holds.left === p.prop ? "left" : "right");
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
@@ -106,30 +108,17 @@ function plan(
     side,
     p.prop,
   );
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-    context,
-    held,
-  );
-  if (p.push !== undefined && p.at !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "push",
-      value: p.push,
-      feasible: null,
-      reason:
-        "the free hand pushes a part of a prop the other hand holds still",
-      fix: "carry the prop to its place first, then push",
-    });
+  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
   const goal: IGoal | undefined =
-    p.at !== undefined
+    p.type === "place"
       ? place(context, p.prop, side, p.at)
-      : p.take !== undefined
+      : p.type === "take"
         ? taking(context, p.prop, side, p.take)
         : undefined;
   const push: workHeldPush.IPush | undefined =
-    p.push === undefined
-      ? undefined
-      : workHeldPush(context, p.prop, p.push, side, p.drive ?? []);
+    p.type === "push"
+      ? workHeldPush(context, p.prop, p.push, side, p.drive)
+      : undefined;
   const tempo: number = context.tempo ?? 1;
   const clock: IAutoMovieMotionClock = motionClock.phrase({
     prepare:
@@ -139,9 +128,7 @@ function plan(
       ),
     attack: tempo * p.duration,
     retract:
-      push === undefined
-        ? 0
-        : tempo * motionHumanTiming.transport(push.travel),
+      push === undefined ? 0 : tempo * motionHumanTiming.transport(push.travel),
   });
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
@@ -167,23 +154,22 @@ function plan(
     context,
     clock.duration,
   );
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: {
-        ...base,
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
-          return {
-            ...posture,
-            joints: { ...posture.joints, ...kept.fingers },
-            digits: { ...posture.digits, ...digits(seconds) },
-          };
-        },
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      ...base,
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
+        return {
+          ...posture,
+          joints: { ...posture.joints, ...kept.fingers },
+          digits: { ...posture.digits, ...digits(seconds) },
+        };
       },
-      clock,
-      primitives,
-      contact: "strokeStart",
-    });
+    },
+    clock,
+    primitives,
+    contact: "strokeStart",
+  });
   return {
     ...composed,
     hands: push === undefined ? [side] : [side, push.side],
@@ -195,9 +181,9 @@ function plan(
     holds: [...(composed.holds ?? []), { ...kept, from: 1 }],
     drives: toolDrives,
     mounts:
-      p.take === undefined
-        ? []
-        : [writeWith.mount(context, p.take, p.prop, done / clock.duration)],
+      p.type === "take"
+        ? [writeWith.mount(context, p.take, p.prop, done / clock.duration)]
+        : [],
   };
 }
 
@@ -226,7 +212,9 @@ function place(
   const prop: IAutoMovieRigidTransform = context
     .prop(subject)
     .frame(context.entry.seconds);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.worldRotation);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.worldRotation,
+  );
   const offset: IAutoMovieRigidTransform = {
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,
@@ -237,13 +225,14 @@ function place(
   // A level prop keeps its declared up on the world's up at whichever
   // heading the arm holds it exactly (`HumanGrasp.reachable`), as a level
   // put down does; another keeps its attitude in the hand.
-  const holding: (
+  function holding(
     rest: IAutoMovieQuaternion,
-  ) => IAutoMovieMotionHumanHand.IWrist = (
-    rest: IAutoMovieQuaternion,
-  ): IAutoMovieMotionHumanHand.IWrist => {
+  ): IAutoMovieMotionHumanHand.IWrist {
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(rest, AutoMovieEngineQuaternion.inverse(offset.rotation)),
+      AutoMovieEngineQuaternion.multiply(
+        rest,
+        AutoMovieEngineQuaternion.inverse(offset.rotation),
+      ),
     );
     return {
       point: AutoMovieEngineVector3.subtract(
@@ -252,7 +241,7 @@ function place(
       ),
       rotation,
     };
-  };
+  }
   const declared: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       HumanFrame.turn(posture.yaw),
@@ -269,7 +258,10 @@ function place(
           (turn: number): IAutoMovieMotionHumanHand.IWrist =>
             holding(
               AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, turn),
+                AutoMovieEngineQuaternion.fromAxisAngle(
+                  { x: 0, y: 1, z: 0 },
+                  turn,
+                ),
                 declared,
               ),
             ),
@@ -299,7 +291,8 @@ function place(
               offset.position,
               AutoMovieEngineQuaternion.rotateVector(offset.rotation, axis),
             ),
-            bound: WorkHeldData.RIM * Math.sin((WorkHeldData.LEVEL * Math.PI) / 180),
+            bound:
+              WorkHeldData.RIM * Math.sin((WorkHeldData.LEVEL * Math.PI) / 180),
           }),
         )
       : [];
@@ -308,7 +301,9 @@ function place(
     rotation,
     contact: offset.position,
     limits: rim,
-    travel: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, hand.worldPosition)),
+    travel: AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(wrist, hand.worldPosition),
+    ),
   };
 }
 
@@ -354,7 +349,10 @@ function taking(
   const frame: IAutoMovieRigidTransform = reader.frame(context.entry.seconds);
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, socket.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      socket.frame.translation,
+    ),
   );
   const rotation: IAutoMovieQuaternion = hand.worldRotation;
   const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -374,7 +372,9 @@ function taking(
     rotation,
     contact,
     limits: [],
-    travel: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, hand.worldPosition)),
+    travel: AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(wrist, hand.worldPosition),
+    ),
   };
 }
 

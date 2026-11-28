@@ -17,38 +17,38 @@ import {
 } from "../internal/softFixtures";
 
 /** A pond with 1.5 metres of depth above a flat bed at world Y=-1. */
-const pond: (
-  overrides?: Partial<IAutoMovieFluidDomain>,
-) => IAutoMovieFluidDomain = (
+function pond(
   overrides: Partial<IAutoMovieFluidDomain> = {},
-): IAutoMovieFluidDomain => ({
-  version: 1,
-  id: "atrium-pond",
-  units: "meter",
-  grid: {
-    columns: 4,
-    rows: 4,
-    cellX: 1,
-    cellZ: 1,
-    origin: { x: -2, y: -1, z: -2 },
-  },
-  solver: {
-    fixedStepSeconds: 0.03125,
-    gravity: 8,
-    drag: 0,
-    dryDepth: 0,
-    referenceDepth: 2,
-    maxSteps: 100,
-  },
-  boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
-  bed: new Array(16).fill(0),
-  depth: new Array(16).fill(1.5),
-  solid: new Array(16).fill(false),
-  sources: [],
-  drains: [],
-  sprays: [],
-  ...overrides,
-});
+): IAutoMovieFluidDomain {
+  return {
+    version: 1,
+    id: "atrium-pond",
+    units: "meter",
+    grid: {
+      columns: 4,
+      rows: 4,
+      cellX: 1,
+      cellZ: 1,
+      origin: { x: -2, y: -1, z: -2 },
+    },
+    solver: {
+      fixedStepSeconds: 0.03125,
+      gravity: 8,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 2,
+      maxSteps: 100,
+    },
+    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+    bed: new Array(16).fill(0),
+    depth: new Array(16).fill(1.5),
+    solid: new Array(16).fill(false),
+    sources: [],
+    drains: [],
+    sprays: [],
+    ...overrides,
+  };
+}
 
 const check: Parameters<
   typeof assertPlantingInstallationGeometry
@@ -76,12 +76,12 @@ const check: Parameters<
  * rules hold, and what could not be derived is reported rather than drawn.
  *
  * This is the seam where three independent records meet — the building graph,
- * the branching recipe and the arrangement — and checks their agreement at
- * this join. The rules it enforces are the ones no single record
- * can: that a green wall is trained against something upright rather than
- * resting on a floor patch, that aquatic planting really stands in water and
- * that dry planting does not claim to, and that the members the arrangement
- * generated actually land inside the room they were bound to.
+ * the branching recipe and the arrangement — and checks their agreement at this
+ * join. The rules it enforces are the ones no single record can: that a green
+ * wall is trained against something upright rather than resting on a floor
+ * patch, that aquatic planting really stands in water and that dry planting
+ * does not claim to, and that the members the arrangement generated actually
+ * land inside the room they were bound to.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual installation validation and lowering for valid, missing-reference, malformed-rule, aquatic, canopy and mismatched-pairing records; named diagnostics and derived/not-run geometry expose incorrect joins or unsafe nested derivation.
  * @evidence contracts/development/testing.md#independent-expectations Authored ids and type/range paths define reference/rule expectations, the pond surface is -1+1.5=.5, and an upright plant is tested against one/four-metre ceilings. Success assertions permit warnings; aquatic overshoot and exact canopy height are not numerically asserted.

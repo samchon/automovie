@@ -44,7 +44,7 @@ export namespace AutoMovieMotionHumanClearance {
     required: (z: number) => number,
   ): IPath {
     const span: number = to.z - from.z;
-    if (!(span > 1e-6))
+    if (span <= 1e-6)
       return Object.assign(
         (share: number): IAutoMovieMotionHumanClearance.IPoint => ({
           z: from.z + span * share,
@@ -179,12 +179,14 @@ export namespace AutoMovieMotionHumanClearance {
   /*
    * A point a share of the way from one point to another.
    */
-  const toward = (
+  function toward(
     a: IAutoMovieMotionHumanClearance.IPoint,
     b: IAutoMovieMotionHumanClearance.IPoint,
     share: number,
-  ): IAutoMovieMotionHumanClearance.IPoint => ({
-    z: a.z + (b.z - a.z) * share,
-    y: a.y + (b.y - a.y) * share,
-  });
+  ): IAutoMovieMotionHumanClearance.IPoint {
+    return {
+      z: a.z + (b.z - a.z) * share,
+      y: a.y + (b.y - a.y) * share,
+    };
+  }
 }

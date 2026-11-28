@@ -98,8 +98,8 @@ export function manoeuvreWheel(
   const ramp: number = Math.min(fastest / gather, Math.sqrt(whole / gather));
   const peak: number = gather * ramp;
   const total: number = 2 * ramp + (whole - gather * ramp * ramp) / peak;
-  const angle = (t: number): number =>
-    t <= 0
+  function angle(t: number): number {
+    return t <= 0
       ? 0
       : t >= total
         ? whole
@@ -108,6 +108,7 @@ export function manoeuvreWheel(
           : t <= total - ramp
             ? 0.5 * gather * ramp * ramp + peak * (t - ramp)
             : whole - 0.5 * gather * (total - t) ** 2;
+  }
 
   // The frame's origin moved to the pivot, the blocks' offsets moved by as much, so the frame only turns: its heading read between samples turns every slot about the pivot exactly.
   const radians: number = (origin.heading * Math.PI) / 180;

@@ -1,15 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeArmour } from "../AutoMovieArchetypeArmour";
 import { ArmourProfile } from "./ArmourProfile";
-import { AutoMovieArchetypeArmour } from "../AutoMovieArchetypeArmour";
+import { ArmourRecipe } from "./ArmourRecipe";
 
 /*
  * Fit a digital costume piece from its admitted record.
@@ -30,11 +29,14 @@ export function CostumeConstruction(
   params: Omit<AutoMovieArchetypeArmour.IParams, "kind">,
   seed: number | undefined,
   cellsOf: (profile: ArmourProfile.IProfile) => readonly ArmourProfile.ICell[],
-): AutoMovieArchetype<AutoMovieArchetypeArmour.Affordance, AutoMovieArchetypeArmour.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeArmour.Affordance,
+  AutoMovieArchetypeArmour.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension>(
       "armour",
-      AutoMovieArchetypeArmour.UNITS,
+      ArmourRecipe.UNITS,
       seed,
       params,
     );
@@ -45,10 +47,10 @@ export function CostumeConstruction(
   > = draw.model<AutoMovieArchetypeArmour.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeArmour.MODELS[kind],
+    ArmourRecipe.MODELS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeArmour.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeArmour.BANDS[kind], AutoMovieArchetypeArmour.BANDS),
+    ...draw.dimensions(ArmourRecipe.BANDS[kind], ArmourRecipe.BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -61,7 +63,7 @@ export function CostumeConstruction(
     draw,
   });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const steel: { color: string; surface: "steel" } = {
+  const steel: ICostumeConstructionSteel = {
     color: "#8f979e",
     surface: "steel",
   };
@@ -105,7 +107,7 @@ export function CostumeConstruction(
   // Plate publishes provisional glance metadata; current flight/melee outcomes do not consume it. Mail declares none.
   return builder.build(d.mass!, {
     rests: "steel",
-    ...(kind === "mail" ? {} : { outcome: { glance: AutoMovieArchetypeArmour.GLANCE } }),
+    ...(kind === "mail" ? {} : { outcome: { glance: ArmourRecipe.GLANCE } }),
   });
 }
 
@@ -118,7 +120,10 @@ function admitMeasure(
   measure: Partial<IAutoMovieBodyMeasure>,
 ): void {
   const required: Readonly<
-    Record<AutoMovieArchetypeArmour.Kind, readonly (keyof IAutoMovieBodyMeasure)[]>
+    Record<
+      AutoMovieArchetypeArmour.Kind,
+      readonly (keyof IAutoMovieBodyMeasure)[]
+    >
   > = {
     openHelmet: ["headRadius"],
     closedHelmet: ["headRadius"],
@@ -131,18 +136,18 @@ function admitMeasure(
   };
   for (const field of required[kind]) {
     const value: number | undefined = measure[field];
-    if (!(value !== undefined && Number.isFinite(value) && value > 0))
+    if (value === undefined || value <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "armour",
         axis: `measure.${field}`,
         value,
         feasible: null,
-        reason: `${kind} needs a finite positive ${field} in metres`,
+        reason: `${kind} needs a positive ${field} in metres`,
         fix: `supply the body's measured ${field} above zero`,
       });
   }
-  if (kind === "cuirass" && !(measure.shoulderHeight! > measure.waistHeight!))
+  if (kind === "cuirass" && measure.shoulderHeight! <= measure.waistHeight!)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "armour",
@@ -153,4 +158,9 @@ function admitMeasure(
         "a cuirass needs the shoulders above the waist to have a positive height",
       fix: "supply canonical body heights with shoulderHeight above waistHeight",
     });
+}
+
+interface ICostumeConstructionSteel {
+  color: string;
+  surface: "steel";
 }

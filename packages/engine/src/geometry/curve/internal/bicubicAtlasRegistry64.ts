@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCanonicalBoundary64";
+
 /*
  * Register shared corners, exact edge phases and incidence before atlas
  * emission.
@@ -117,15 +118,12 @@ export function bicubicAtlasRegistry64(
   }
   // Numeric views order distinct doubles; exact dyadic keys break rounded ties.
   // The registered keys were admitted by Q.phase, so their bounded encoding is known.
-  const comparePhase: (
+  function comparePhase(
     a: IAutoMovieCanonicalBoundaryPhase64,
     b: IAutoMovieCanonicalBoundaryPhase64,
-  ) => number = (
-    a: IAutoMovieCanonicalBoundaryPhase64,
-    b: IAutoMovieCanonicalBoundaryPhase64,
-  ): number => {
+  ): number {
     if (a.value !== b.value) return a.value < b.value ? -1 : 1;
-    const parts: { n: bigint; e: number }[] = [a, b].map(
+    const parts: IBicubicAtlasRegistry64Part[] = [a, b].map(
       (q: IAutoMovieCanonicalBoundaryPhase64): { n: bigint; e: number } => {
         const split: number = q.key.indexOf("p");
         return {
@@ -139,7 +137,7 @@ export function bicubicAtlasRegistry64(
         (parts[0]!.n << BigInt(parts[0]!.e - exponent)) -
         (parts[1]!.n << BigInt(parts[1]!.e - exponent));
     return difference < 0n ? -1 : difference > 0n ? 1 : 0;
-  };
+  }
   for (const edge of edges.values()) {
     edge.samples = [...edge.phases.values()].sort(comparePhase);
     edge.roundedCollisions = edge.samples.reduce(
@@ -239,3 +237,8 @@ type Patch = IAutoMovieBicubicAtlas64.Patch;
 type Cell = IAutoMovieBicubicAtlas64.Cell;
 type Plan = IAutoMovieBicubicAtlas64.Plan;
 type Binding = IAutoMovieBicubicAtlas64.Binding;
+
+interface IBicubicAtlasRegistry64Part {
+  n: bigint;
+  e: number;
+}

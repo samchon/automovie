@@ -44,11 +44,14 @@ export function walkLevelSupport(
     read.prop.fixed !== true ||
     read.prop.motion !== undefined ||
     read.prop.hasArticulations === true ||
-    AutoMovieEngineQuaternion.rotateVectorY(read.frame(context.start).rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    }) <
+    AutoMovieEngineQuaternion.rotateVectorY(
+      read.frame(context.start).rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    ) <
       1 - 1e-6
   )
     return plan(context);
@@ -69,11 +72,16 @@ export function walkLevelSupport(
   const height: number = HumanSupportFrame.floor(context.body, entry) - flat;
   if (Math.abs(height) < 0.01) return plan(context);
 
-  const translate = (dy: number): IAutoMovieMotionHumanSupportCarry.ICarry => ({
-    point: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, y: p.y + dy }),
-    turn: { x: 0, y: 0, z: 0, w: 1 },
-    yaw: 0,
-  });
+  function translate(dy: number): IAutoMovieMotionHumanSupportCarry.ICarry {
+    return {
+      point: (p: IAutoMovieVector3): IAutoMovieVector3 => ({
+        ...p,
+        y: p.y + dy,
+      }),
+      turn: { x: 0, y: 0, z: 0, w: 1 },
+      yaw: 0,
+    };
+  }
   const lower: IAutoMovieMotionHumanSupportCarry.ICarry = translate(-height);
   const raise: IAutoMovieMotionHumanSupportCarry.ICarry = translate(height);
   const local: IAutoMovieMotionHumanActionPlan = plan({

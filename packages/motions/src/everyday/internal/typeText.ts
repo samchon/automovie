@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -13,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTypeText,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -97,9 +102,7 @@ export namespace typeText {
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const affordances: readonly IAutoMovieAffordance[] =
       read.prop.affordances ?? [];
-    const declared: (id: string) => IAutoMovieAffordance = (
-      id: string,
-    ): IAutoMovieAffordance => {
+    function declared(id: string): IAutoMovieAffordance {
       const found: IAutoMovieAffordance | undefined = affordances.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
       );
@@ -116,10 +119,10 @@ export namespace typeText {
           fix: `give the keyboard a ${id} contact, as AutoMovieArchetypeKeyboard.create does`,
         });
       return found;
-    };
+    }
     const found: IAutoMovieAffordance = declared("homeRow");
     const keys: IAutoMovieAffordance = declared("keys");
-    if (!((keys.width ?? 0) >= WIDTH))
+    if ((keys.width ?? 0) < WIDTH)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "keyboard",
@@ -129,15 +132,21 @@ export namespace typeText {
         fix: "type on a keyboard whose key field spans the letter rows",
       });
     const frame: IAutoMovieRigidTransform = read.frame(context.start);
-    const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0,
-      y: 0,
-      z: -1,
-    });
+    const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: -1,
+      },
+    );
     return {
       at: AutoMovieEngineVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, found.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          found.frame.translation,
+        ),
       ),
       yaw: (Math.atan2(away.x, away.z) * 180) / Math.PI,
     };
@@ -284,6 +293,18 @@ export namespace typeText {
         fix: "place the keyboard nearer, or approach it first",
       });
 
+    const home: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+      left: typeText.key("f").at,
+      right: typeText.key("j").at,
+    };
+    requireKeyboardClearance(
+      context.prop(context.params.keyboard),
+      context.start,
+      frame,
+      keys,
+      home,
+    );
+
     // Presses on the skill's interval with timing variability.
     const interval: number = HumanSkill.quantity(
       context.skill,
@@ -302,10 +323,6 @@ export namespace typeText {
       );
     }
     const duration: number = clock;
-    const home: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: typeText.key("f").at,
-      right: typeText.key("j").at,
-    };
 
     // Where each fingertip is at a second: on its current key, travelling
     // between keys in the hover plane, or pressing.
@@ -381,7 +398,9 @@ export namespace typeText {
       });
     // Each fingertip's goal at a second is fitted along the typing's course,
     // each second continuing the swivel the course chose before it, so an
-    // elbow does not change its side between two key presses.
+    // elbow does not change its side between two key presses. Every press
+    // instant is an instant of that course, so its full key travel is
+    // reached rather than blended away between two frames.
     const typing: (seconds: number) => IAutoMovieMotionHumanPosture =
       AutoMovieMotionHumanArmChain.continued(
         body,
@@ -411,6 +430,9 @@ export namespace typeText {
             },
           };
         },
+        ["left", "right"],
+        undefined,
+        times,
       );
     return {
       duration,
@@ -469,6 +491,86 @@ export namespace typeText {
    * et al. 2016 count by.
    */
   const CHARACTERS: number = 5;
+}
+
+function requireKeyboardClearance(
+  read: IAutoMovieMotionHumanPropReader,
+  seconds: number,
+  keyboard: IAutoMovieMotionHumanFrame,
+  keys: readonly IAutoMovieMotionHumanTypeText.IKeyResult[],
+  home: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+): void {
+  // A moving cover can obstruct a stroke. The fixed deck is the intended
+  // bearing surface and the modeled key travel goes below its face.
+  const driven: ReadonlySet<string> = new Set(
+    (read.prop.affordances ?? []).flatMap(
+      (affordance: IAutoMovieAffordance): string[] =>
+        affordance.kind === "hinge" ? (affordance.parts ?? []) : [],
+    ),
+  );
+  if (driven.size === 0) return;
+
+  const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
+    read.snapshot?.(seconds);
+  const shapes: readonly IAutoMoviePhysicalShape[] =
+    (
+      snapshot?.posed ??
+      read.prop.poseAt?.(seconds) ??
+      read.prop.articulate?.(read.state?.(seconds) ?? {}) ??
+      read.prop
+    ).shapes ?? [];
+  const covers: IAutoMoviePhysicalShape[] = shapes.filter(
+    (shape: IAutoMoviePhysicalShape): boolean => driven.has(shape.id),
+  );
+  if (covers.length === 0) return;
+
+  const propFrame: IAutoMovieRigidTransform =
+    snapshot?.frame ?? read.frame(seconds);
+  const strokes: Map<string, IKeyboardStroke> = new Map();
+  for (const key of keys) {
+    const id: string = `${key.at.x},${key.at.z}`;
+    if (strokes.has(id)) continue;
+    strokes.set(id, {
+      from: HumanFrame.point(keyboard, { ...key.at, y: typeText.HOVER }),
+      to: HumanFrame.point(keyboard, { ...key.at, y: -typeText.TRAVEL }),
+    });
+  }
+  const resting: IAutoMovieVector3[] = Object.values(home).map(
+    (position: IAutoMovieVector3): IAutoMovieVector3 =>
+      HumanFrame.point(keyboard, { ...position, y: typeText.HOVER }),
+  );
+  const planned: IKeyboardStroke[] = [...strokes.values()];
+  const roundoff: number = 1e-9;
+  for (const shape of covers) {
+    const distance: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+    > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+      propFrame,
+      shape,
+    );
+    if (
+      resting.some(
+        (point: IAutoMovieVector3): boolean =>
+          distance(point, point) < -roundoff,
+      ) ||
+      planned.some(
+        (stroke: IKeyboardStroke): boolean =>
+          distance(stroke.from, stroke.to) < -roundoff,
+      )
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "keyboard",
+        value: read.prop.subject,
+        reason: `${shape.id} crosses the fingertip path over ${read.prop.subject}'s keys`,
+        fix: "open the cover clear of the keys before typing",
+      });
+  }
+}
+
+interface IKeyboardStroke {
+  from: IAutoMovieVector3;
+  to: IAutoMovieVector3;
 }
 
 /*

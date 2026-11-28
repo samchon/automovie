@@ -11,10 +11,10 @@ import { AutoMovieEngineDrawingDecimals } from "../AutoMovieEngineDrawingDecimal
  * Parameter value: Scalar in the drawing's units, usually metres or square metres.
  * Returns: The value on the grid, never `-0`.
  */
-export const roundDrawingScalar = (value: number): number => {
+export function roundDrawingScalar(value: number): number {
   const rounded: number = Math.round(value * FACTOR) / FACTOR;
   return Object.is(rounded, -0) ? 0 : rounded;
-};
+}
 
 /*
  * `10 ^ AutoMovieEngineDrawingDecimals`, the grid's steps per metre.

@@ -25,21 +25,13 @@ import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
 export function createMeshPhysicalPartitionMatcher(
   mesh: IAutoMovieMesh,
 ): (candidate: IAutoMovieMesh) => boolean {
-  const capture: (input: IAutoMovieMesh) => {
-    indices: number[];
-    vertices: number[];
-    sources: (string | null)[];
-    degenerate: number[];
-  } = (
+  function capture(
     input: IAutoMovieMesh,
-  ): {
-    indices: number[];
-    vertices: number[];
-    sources: (string | null)[];
-    degenerate: number[];
-  } => {
+  ): ICreateMeshPhysicalPartitionMatcherCaptureResult {
     if (input.positions.length % 3 !== 0)
-      throw new Error("A mesh physical partition needs positions in whole xyz triples.");
+      throw new Error(
+        "A mesh physical partition needs positions in whole xyz triples.",
+      );
     const indices: number[] = triangleIndicesOf(
       input,
       "mesh physical partition",
@@ -55,27 +47,18 @@ export function createMeshPhysicalPartitionMatcher(
           : resolved.labels[identity],
     );
     return { indices, vertices: resolved.vertices, sources, degenerate };
-  };
-  const expected: {
-    indices: number[];
-    vertices: number[];
-    sources: (string | null)[];
-    degenerate: number[];
-  } = capture(mesh);
+  }
+  const expected: ICreateMeshPhysicalPartitionMatcherExpected = capture(mesh);
   return (candidate: IAutoMovieMesh): boolean => {
     try {
-      const actual: {
-        indices: number[];
-        vertices: number[];
-        sources: (string | null)[];
-        degenerate: number[];
-      } = capture(candidate);
-      const equal: <T>(a: readonly T[], b: readonly T[]) => boolean = <T>(
-        a: readonly T[],
-        b: readonly T[],
-      ): boolean =>
-        a.length === b.length &&
-        a.every((value: T, index: number): boolean => value === b[index]);
+      const actual: ICreateMeshPhysicalPartitionMatcherActual =
+        capture(candidate);
+      function equal<T>(a: readonly T[], b: readonly T[]): boolean {
+        return (
+          a.length === b.length &&
+          a.every((value: T, index: number): boolean => value === b[index])
+        );
+      }
       return (
         equal(expected.indices, actual.indices) &&
         equal(expected.vertices, actual.vertices) &&
@@ -86,4 +69,25 @@ export function createMeshPhysicalPartitionMatcher(
       return false;
     }
   };
+}
+
+interface ICreateMeshPhysicalPartitionMatcherCaptureResult {
+  indices: number[];
+  vertices: number[];
+  sources: (string | null)[];
+  degenerate: number[];
+}
+
+interface ICreateMeshPhysicalPartitionMatcherExpected {
+  indices: number[];
+  vertices: number[];
+  sources: (string | null)[];
+  degenerate: number[];
+}
+
+interface ICreateMeshPhysicalPartitionMatcherActual {
+  indices: number[];
+  vertices: number[];
+  sources: (string | null)[];
+  degenerate: number[];
 }

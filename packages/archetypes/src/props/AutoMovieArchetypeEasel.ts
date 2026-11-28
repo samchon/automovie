@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createEasel as createEaselImplementation } from "./internal/createEasel";
 
 /** Public operations for Auto Movie Archetype Easel. */
@@ -14,7 +14,12 @@ export namespace AutoMovieArchetypeEasel {
    * @param params The optional scene id.
    * @returns The easel and its canvas surface, metres.
    */
-  export function create(params?: AutoMovieArchetypeEasel.IParams): AutoMovieArchetype<AutoMovieArchetypeEasel.Affordance, AutoMovieArchetypeEasel.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeEasel.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeEasel.Affordance,
+    AutoMovieArchetypeEasel.Dimension
+  > {
     return createEaselImplementation(params);
   }
 
@@ -43,4 +48,5 @@ export namespace AutoMovieArchetypeEasel {
 
     /** The mass. */
     mass: number;
-  }}
+  }
+}

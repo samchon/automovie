@@ -66,8 +66,8 @@ export namespace IAutoMovieCoupleObjects {
 
     /**
      * Synchronous per-parent clinical axis lookup. Missing callback or
-     * undefined answer uses AutoMovieEngineHumanoidJointAxes; returned records are borrowed
-     * and exceptions propagate.
+     * undefined answer uses AutoMovieEngineHumanoidJointAxes; returned records
+     * are borrowed and exceptions propagate.
      */
     jointAxes?: (
       node: string,
@@ -87,9 +87,8 @@ export namespace IAutoMovieCoupleObjects {
       | undefined;
 
     /**
-     * Finite positive shot duration in seconds, admitted by performShot. Mounts
-     * span [0, duration]; explicit attachment ends are clipped to this
-     * boundary.
+     * Positive shot duration in seconds, admitted by performShot. Mounts span
+     * [0, duration]; explicit attachment ends are clipped to this boundary.
      */
     duration: number;
   };

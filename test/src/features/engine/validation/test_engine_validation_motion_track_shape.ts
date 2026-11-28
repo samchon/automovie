@@ -1,4 +1,7 @@
-import { AutoMovieEngineSequence, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineSequence,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
@@ -33,23 +36,31 @@ export function test_engine_validation_motion_track_shape(): void {
     values: [0, 0, 0, 1, 1, 1],
     interpolation: "linear",
   };
-  const clip = (
+  function clip(
     patch: Partial<IAutoMovieTrack> = {},
     envelope: Partial<IAutoMovieClip> = {},
-  ): IAutoMovieClip => ({
-    id: "clip",
-    name: null,
-    duration: 1,
-    loop: false,
-    tracks: [{ ...base, ...patch }],
-    ...envelope,
-  });
-  const issues = (value: IAutoMovieClip): IAutoMovieConstraintViolation[] => {
+  ): IAutoMovieClip {
+    return {
+      id: "clip",
+      name: null,
+      duration: 1,
+      loop: false,
+      tracks: [{ ...base, ...patch }],
+      ...envelope,
+    };
+  }
+  function issues(value: IAutoMovieClip): IAutoMovieConstraintViolation[] {
     const errors: IAutoMovieConstraintViolation[] = [];
-    AutoMovieEngineValidation.validateClipArtifact(value, "$input.clip", errors);
+    AutoMovieEngineValidation.validateClipArtifact(
+      value,
+      "$input.clip",
+      errors,
+    );
     return errors;
-  };
-  const sample = (value: IAutoMovieClip) => AutoMovieEngineSequence.sampleClip(value, 0.5);
+  }
+  function sample(value: IAutoMovieClip) {
+    return AutoMovieEngineSequence.sampleClip(value, 0.5);
+  }
   const cases: Array<[Partial<IAutoMovieTrack>, string]> = [
     [{ times: [] }, "times"],
     [{ values: [] }, "values"],

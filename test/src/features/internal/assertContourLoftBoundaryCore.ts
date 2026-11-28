@@ -1,4 +1,8 @@
-import { AutoMovieEngineContourLoftCurves64 as Curves, AutoMovieEngineBernsteinSubdivision64 as S, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineContourLoftCurves64 as Curves,
+  AutoMovieEngineBernsteinSubdivision64 as S,
+} from "@automovie/engine";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -8,15 +12,16 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 import { contourStripOracle as O } from "./contourStripOracle";
 import { nclose } from "./nclose";
 import { throwsError } from "./throwsError";
-import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
 
 const { rectangle, edges, aligned }: typeof B = B;
 
 /**
- * Preserve source-restriction authority, prism area and shared middle-bank scenarios.
+ * Preserve source-restriction authority, prism area and shared middle-bank
+ * scenarios.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Executes the original portable loft calls and their actual mesh, construction, phase and omission assertions in the same order.
  * @evidence contracts/development/testing.md#independent-expectations Original polynomial formulas, oriented identity-edge counts and dimensioned expectations remain unchanged; no implementation snapshot supplies an oracle.
@@ -42,8 +47,9 @@ export function assertContourLoftBoundaryCore(): {
     depth: 0,
   };
 
-  const restriction: ReturnType<typeof AutoMovieEngineCurve.splitContourLeaf64> =
-    AutoMovieEngineCurve.splitContourLeaf64(leaf, 0.25, 0.25);
+  const restriction: ReturnType<
+    typeof AutoMovieEngineCurve.splitContourLeaf64
+  > = AutoMovieEngineCurve.splitContourLeaf64(leaf, 0.25, 0.25);
 
   const childLeaves: IAutoMovieContourLoftCurves64.Leaf[] = [
     ...restriction.before,
@@ -123,7 +129,11 @@ export function assertContourLoftBoundaryCore(): {
     "source splitting retains the limit on additional adaptive subdivision",
     throwsError(
       (): ReturnType<typeof AutoMovieEngineCurve.splitContourLeaf64> =>
-        AutoMovieEngineCurve.splitContourLeaf64({ ...leaf, depth: 30 }, 0.25, 0.25),
+        AutoMovieEngineCurve.splitContourLeaf64(
+          { ...leaf, depth: 30 },
+          0.25,
+          0.25,
+        ),
     ),
   );
 
@@ -166,7 +176,7 @@ export function assertContourLoftBoundaryCore(): {
     ),
   );
 
-  for (const phase of [0, 1, Number.NaN, Infinity])
+  for (const phase of [0, 1, Infinity])
     TestValidator.predicate(
       "an unresolved or noninterior split phase refuses",
       throwsError(

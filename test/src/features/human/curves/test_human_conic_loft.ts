@@ -12,19 +12,43 @@ import type {
  * A conic family's loft, its twin and its closed end, against closed forms.
  *
  * Scenarios:
- * 1. A cylinder: a family of circular sections of radius 20 along a straight course lofts to points 20 mm from the course at every station and phase.
- * 2. The twin is the reflection: on a slanted course with an off-centre section whose four shoulders differ, the twin's point at phase `-phi` is the original's point at `phi` reflected in `z = 0`.
- * 3. A cylinder's cap leaves it with neither slope nor bend: with a tip 12 mm past the cap's start the wall's taper and bend are zero, so the cap is `r = 20 sqrt(1 - u^3)` with `u = (s - 80) / 12`, the one cubic in `u` for `r^2` that is 400 at the start with zero first and second derivatives there and 0 at the tip, turned about the course, and the loft carries a pole at the tip on the course.
- * 4. A cap starts where its tip says and is meshed in rings: stations past `from` are not lofted from the fields, so the part's stations end at `from`, twelve rings at `92 - 12 (k / 13)^2` and the tip.
- * 5. Phases spaced by turn (`IFamily.turn`): a flat section with sharp ends turns by more than 0.3 rad between uniform phases; with a turn of 0.1 rad the part declares ordered phases and its lofted rings turn by at most 0.12 rad between neighbours.
- * 6. A grooved family's twin is its reflection: the slanted family with a groove after its +u extreme (`inflected(0, [0])`) mirrors without refusal, and its point at phase `-phi` is the original's at `phi` reflected in `z = 0`.
- * 7. A featured family's twin is its reflection: the slanted family with a feature point between its +u and +v extremes mirrors to the same reflected points at every station and phase.
- * 8. A rolled chart (`IFamily.roll`): the flat section's long end on a straight course stands at the natural cubic's angle through the roll's knots, from `u` toward `v`.
- * 9. The rolled chart's jet agrees with central differences of its frames, and the twin of a rolled family is still the reflection of the original.
+ *
+ * 1. A cylinder: a family of circular sections of radius 20 along a straight
+ *    course lofts to points 20 mm from the course at every station and phase.
+ * 2. The twin is the reflection: on a slanted course with an off-centre section
+ *    whose four shoulders differ, the twin's point at phase `-phi` is the
+ *    original's point at `phi` reflected in `z = 0`.
+ * 3. A cylinder's cap leaves it with neither slope nor bend: with a tip 12 mm past
+ *    the cap's start the wall's taper and bend are zero, so the cap is `r = 20
+ *    sqrt(1 - u^3)` with `u = (s - 80) / 12`, the one cubic in `u` for `r^2`
+ *    that is 400 at the start with zero first and second derivatives there and
+ *    0 at the tip, turned about the course, and the loft carries a pole at the
+ *    tip on the course.
+ * 4. A cap starts where its tip says and is meshed in rings: stations past `from`
+ *    are not lofted from the fields, so the part's stations end at `from`,
+ *    twelve rings at `92 - 12 (k / 13)^2` and the tip.
+ * 5. Phases spaced by turn (`IFamily.turn`): a flat section with sharp ends turns
+ *    by more than 0.3 rad between uniform phases; with a turn of 0.1 rad the
+ *    part declares ordered phases and its lofted rings turn by at most 0.12 rad
+ *    between neighbours.
+ * 6. A grooved family's twin is its reflection: the slanted family with a groove
+ *    after its +u extreme (`inflected(0, [0])`) mirrors without refusal, and
+ *    its point at phase `-phi` is the original's at `phi` reflected in `z =
+ *    0`.
+ * 7. A featured family's twin is its reflection: the slanted family with a feature
+ *    point between its +u and +v extremes mirrors to the same reflected points
+ *    at every station and phase.
+ * 8. A rolled chart (`IFamily.roll`): the flat section's long end on a straight
+ *    course stands at the natural cubic's angle through the roll's knots, from
+ *    `u` toward `v`.
+ * 9. The rolled chart's jet agrees with central differences of its frames, and the
+ *    twin of a rolled family is still the reflection of the original.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieHumanConicLoft.create`, `mirror` and `part` and reads the engine's chain with `AutoMovieEngineLoftChain.point`.
- * @evidence contracts/development/testing.md#independent-expectations The 20 mm radius and plane reflection give direct point expectations. The cap follows the cubic for squared radius fixed by its endpoint conditions. The natural cubic and central differences provide the roll and jet comparisons.
- * @evidence contracts/development/common.md#meaningful-documentation The fixtures distinguish cylinder radius, reflected grooved and featured sections, cap shape and rings, phase density, and a rolled chart's directions and derivatives.
+ * @evidence contracts/development/testing.md#independent-expectations A circle's radius, a reflection in a plane, the cubic fixed by four end conditions, a natural cubic's closed form and central differences owe nothing to this code.
+ * @evidence contracts/development/testing.md#distinguishing-cases A centred circle, an off-centre section with unequal shoulders on a slanted course, a closed end and an open one.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on made numbers, reached by `--include human_conic_loft`, with no reference body or figure.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists each scenario with the closed form it is checked against.
  */
 export function test_human_conic_loft(): void {
   const failures: string[] = [];

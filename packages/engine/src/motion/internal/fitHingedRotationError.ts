@@ -10,16 +10,16 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
 import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { getConstraint } from "../../rom/internal/getConstraint";
-import { basisOf } from "./basisOf";
-import type { prepareChainFit } from "./prepareChainFit";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineClinicalAngle } from "../../rom/internal/AutoMovieEngineClinicalAngle";
+import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineMotionDistalTwist } from "../AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
+import { basisOf } from "./basisOf";
+import type { prepareChainFit } from "./prepareChainFit";
 
 /*
  * Prepare the actual displayed rotation error, degrees, of hinged candidates.
@@ -68,7 +68,8 @@ export function fitHingedRotationError(
   const effectorBasis: IAutoMovieJointAxes =
     rig?.basis(effector, "decomposeJointRotation axes") ??
     basisOf(effectorBone?.axes ?? props.jointAxes?.[effector]);
-  const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(rotation);
+  const wanted: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.normalize(rotation);
   const lowerFrame: IAutoMovieRestFrame | undefined =
     props.restFrames?.[props.chain.lower];
   const effectorFrame: IAutoMovieRestFrame | undefined =
@@ -104,12 +105,11 @@ export function fitHingedRotationError(
     });
   const restInverse: IAutoMovieQuaternion =
     rig?.effectorRestInverse() ?? AutoMovieEngineQuaternion.inverse(rest);
-  const clamps: NonNullable<
-    AutoMovieEngineMotionDistalTwist.IProps["clamps"]
-  > = {
-    lower: clampLower,
-    effector: clampEffector,
-  };
+  const clamps: NonNullable<AutoMovieEngineMotionDistalTwist.IProps["clamps"]> =
+    {
+      lower: clampLower,
+      effector: clampEffector,
+    };
 
   // Own the successful scalar snapshot, so reused caller records can change
   // between queries and a failed conversion cannot mark old data as current.
@@ -136,17 +136,12 @@ export function fitHingedRotationError(
   /*
    * Prepare lazy raw readers once for this immutable lower record.
    */
-  const prepareLowerReadings: (
-    joint: IAutoMovieJointPose,
-  ) => Pick<
-    AutoMovieEngineMotionDistalTwist.IProps,
-    "readArticulated" | "readUntwisted"
-  > = (
+  function prepareLowerReadings(
     joint: IAutoMovieJointPose,
   ): Pick<
     AutoMovieEngineMotionDistalTwist.IProps,
     "readArticulated" | "readUntwisted"
-  > => {
+  > {
     let articulated: IAutoMovieQuaternion | undefined;
     let untwisted: IAutoMovieQuaternion | undefined;
     return {
@@ -166,33 +161,31 @@ export function fitHingedRotationError(
         return untwisted;
       },
     };
-  };
+  }
   let lowerReadings: ReturnType<typeof prepareLowerReadings> | undefined;
 
   /*
    * Read source-only held rotation at the solver's original first-use site.
    */
-  const readHeldRotation: () => IAutoMovieQuaternion =
-    (): IAutoMovieQuaternion => {
-      if (rig !== undefined) return rig.heldRotation();
-      if (heldRotation === undefined)
-        heldRotation = AutoMovieEngineQuaternion.multiply(
-          rest,
-          jointToQuaternionOnBasis.run(held, effectorBasis, effectorFrame),
-        );
-      return heldRotation;
-    };
+  function readHeldRotation(): IAutoMovieQuaternion {
+    if (rig !== undefined) return rig.heldRotation();
+    if (heldRotation === undefined)
+      heldRotation = AutoMovieEngineQuaternion.multiply(
+        rest,
+        jointToQuaternionOnBasis.run(held, effectorBasis, effectorFrame),
+      );
+    return heldRotation;
+  }
 
   /*
    * The actual held raw was read first; share only its unchanged inverse.
    */
-  const readHeldInverse: (raw: IAutoMovieQuaternion) => IAutoMovieQuaternion = (
-    raw: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion => {
+  function readHeldInverse(raw: IAutoMovieQuaternion): IAutoMovieQuaternion {
     if (rig !== undefined) return rig.heldRotationInverse();
-    if (heldInverse === undefined) heldInverse = AutoMovieEngineQuaternion.inverse(raw);
+    if (heldInverse === undefined)
+      heldInverse = AutoMovieEngineQuaternion.inverse(raw);
     return heldInverse;
-  };
+  }
   return (
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
@@ -242,35 +235,35 @@ export function fitHingedRotationError(
     if (lowerRotationResult === undefined) {
       const result: AutoMovieEngineMotionDistalTwist.IResult =
         AutoMovieEngineMotionDistalTwist.withProjection({
-        joint,
-        effector: held,
-        above,
-        lowerBasis,
-        lowerFrame,
-        effectorRest: rest,
-        effectorRestInverse: restInverse,
-        effectorBasis,
-        effectorFrame,
-        rotation,
-        skeleton: props.skeleton,
-        ...(props.near?.twist === undefined
-          ? {}
-          : { reference: props.near.twist }),
-        clamps,
-        projectEffector: project,
-        projectEffectorWithQuaternion: project.withQuaternion,
-        composeLower: lowerRotation,
-        preparedEffector: (preparedEffector ??=
-          rig?.distalTwist() ??
-          AutoMovieEngineMotionDistalTwist.prepare({
-            effectorRest: rest,
-            effectorBasis,
-            effectorFrame,
-          })),
-        ...(lowerReadings ??= prepareLowerReadings(joint)),
-        readHeldRotation,
-        readHeldInverse,
-      });
+          joint,
+          effector: held,
+          above,
+          lowerBasis,
+          lowerFrame,
+          effectorRest: rest,
+          effectorRestInverse: restInverse,
+          effectorBasis,
+          effectorFrame,
+          rotation,
+          skeleton: props.skeleton,
+          ...(props.near?.twist === undefined
+            ? {}
+            : { reference: props.near.twist }),
+          clamps,
+          projectEffector: project,
+          projectEffectorWithQuaternion: project.withQuaternion,
+          composeLower: lowerRotation,
+          preparedEffector: (preparedEffector ??=
+            rig?.distalTwist() ??
+            AutoMovieEngineMotionDistalTwist.prepare({
+              effectorRest: rest,
+              effectorBasis,
+              effectorFrame,
+            })),
+          ...(lowerReadings ??= prepareLowerReadings(joint)),
+          readHeldRotation,
+          readHeldInverse,
+        });
       lowerRotationResult = lowerRotation(result.joint);
       projected = result.projection;
     }
@@ -281,7 +274,10 @@ export function fitHingedRotationError(
     const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         restInverse,
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(mid), rotation),
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(mid),
+          rotation,
+        ),
       ),
     );
     // The selected distal score already projected this exact demand. The
@@ -299,6 +295,9 @@ export function fitHingedRotationError(
       AutoMovieEngineQuaternion.multiply(mid, rest),
       selected,
     );
-    return (AutoMovieEngineQuaternion.angleAfterNormalize(shown, wanted) * 180) / Math.PI;
+    return (
+      (AutoMovieEngineQuaternion.angleAfterNormalize(shown, wanted) * 180) /
+      Math.PI
+    );
   };
 }

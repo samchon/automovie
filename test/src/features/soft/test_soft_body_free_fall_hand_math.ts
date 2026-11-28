@@ -16,10 +16,8 @@ import { softPanel } from "../internal/softFixtures";
  * Every number below is a dyadic rational, so the expectations are exact
  * equalities rather than tolerances.
  */
-const freeSheet: (drag: number) => IAutoMovieSoftBodyDomain = (
-  drag: number,
-): IAutoMovieSoftBodyDomain =>
-  softPanel({
+function freeSheet(drag: number): IAutoMovieSoftBodyDomain {
+  return softPanel({
     columns: 3,
     rows: 3,
     overrides: {
@@ -35,8 +33,11 @@ const freeSheet: (drag: number) => IAutoMovieSoftBodyDomain = (
       },
     },
   });
+}
 
-/** Verify free cloth translation against hand-derived fixed-clock undamped and damped recurrences.
+/**
+ * Verify free cloth translation against hand-derived fixed-clock undamped and
+ * damped recurrences.
  *
  * Scenarios:
  *
@@ -52,7 +53,6 @@ const freeSheet: (drag: number) => IAutoMovieSoftBodyDomain = (
  *    closed form of the damped sum.
  * 5. Horizontal motion never appears: gravity has no `x` or `z` component, so
  *    those coordinates stay bit-identical to the rest mesh across both runs.
-
  *
  * @evidence contracts/development/testing.md#behavioral-verification Real solver particle coordinates, velocities, maxSpeed, strain, contacts and time catch changed prediction, damping or correction ordering while permitting the same rigid dyadic trajectory.
  * @evidence contracts/development/testing.md#independent-expectations Semi-implicit recurrence closed forms give undamped v=-1/drop=72/1024 and damped four-step speed=.125*(1-1/16), drop=(4-1+1/16)/512. Dyadic witnesses retain exact comparisons rather than an implementation snapshot.
@@ -60,7 +60,8 @@ const freeSheet: (drag: number) => IAutoMovieSoftBodyDomain = (
  */
 export function test_soft_body_free_fall_hand_math(): void {
   const undamped: IAutoMovieSoftBodyDomain = freeSheet(0);
-  const fallen: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(undamped, 8);
+  const fallen: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.simulateSoftBody(undamped, 8);
   const drop: number = 72 / 1024;
   TestValidator.equals(
     "an undamped free fall matches the semi-implicit Euler closed form exactly",
@@ -97,7 +98,8 @@ export function test_soft_body_free_fall_hand_math(): void {
   );
 
   const damped: IAutoMovieSoftBodyDomain = freeSheet(64);
-  const settled: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(damped, 4);
+  const settled: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.simulateSoftBody(damped, 4);
   const dampedSpeed: number = 0.125 * (1 - 1 / 16);
   const dampedDrop: number = (4 - 1 + 1 / 16) / 512;
   TestValidator.equals(
@@ -121,7 +123,8 @@ export function test_soft_body_free_fall_hand_math(): void {
         "slowerThanUndamped",
         (): boolean =>
           dampedDrop <
-          undamped.rest[1] - AutoMovieEngineSoftBody.simulateSoftBody(undamped, 4).positions[1],
+          undamped.rest[1] -
+            AutoMovieEngineSoftBody.simulateSoftBody(undamped, 4).positions[1],
       ],
     ]),
     {

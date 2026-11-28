@@ -23,23 +23,6 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ballCourt } from "../../sport/internal/ballCourt";
 
-const SIDES = ["left", "right"] as const;
-const ARM_BONES = [
-  "leftShoulder",
-  "rightShoulder",
-  "leftUpperArm",
-  "rightUpperArm",
-  "leftLowerArm",
-  "rightLowerArm",
-  "leftHand",
-  "rightHand",
-] as const satisfies readonly AutoMovieHumanoidBone[];
-
-type Context =
-  IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IVerticalContest>;
-type Angles = IAutoMovieMotionHumanPosture["joints"];
-type Posture = IAutoMovieMotionHumanPosture;
-
 export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanJump.IVerticalContest> =
   {
     name: "verticalContest",
@@ -48,12 +31,12 @@ export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
     plan(context) {
       const { body, entry, params } = context;
       const g = AutoMovieEngineGravity.STANDARD;
-      if (!Number.isFinite(params.apex) || !(params.apex > 0))
+      if (params.apex <= 0)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "apex",
           value: params.apex,
-          reason: "a vertical contest rises to a positive finite apex",
+          reason: "a vertical contest rises to a positive apex",
           fix: "give the centre-of-mass rise in metres",
         });
 
@@ -86,7 +69,7 @@ export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
       // A quintic change of height has peak acceleration 10 / sqrt(3) times
       // the excursion divided by squared duration. Use the whole pelvis
       // excursion as a conservative bound before planning the lowering.
-      if (!((6 * -lowest) / Math.min(lower, recover) ** 2 < g))
+      if ((6 * -lowest) / Math.min(lower, recover) ** 2 >= g)
         throw supportRefusal(
           "the lowering and return need time to retain positive floor reaction",
           "use a slower manner for this two-foot contest",
@@ -100,7 +83,7 @@ export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           ground.evaluate(raised - h, 1).centre.y) /
         (2 * h);
       const drive = (2 * extension * response) / speed;
-      if (!Number.isFinite(drive) || !(drive > 0))
+      if (drive <= 0)
         throw supportRefusal(
           "the supported centre cannot continue upward from the drive endpoint",
           "enter with a flat, centred stance that can extend",
@@ -114,19 +97,23 @@ export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
       const touchdown = takeoff + flight;
       const absorbed = touchdown + drive;
       const duration = absorbed + recover;
-      const share = (s: number): number => s / duration;
-      const bearing = (
+      function share(s: number): number {
+        return s / duration;
+      }
+      function bearing(
         side: AutoMovieHumanSide,
         from: number,
         to: number,
-      ): IAutoMovieMotionHumanContactWindow => ({
-        part: `${side}Foot`,
-        kind: "plant",
-        from: share(from),
-        to: share(to),
-        support: { kind: "ground" },
-        load: 0.5,
-      });
+      ): IAutoMovieMotionHumanContactWindow {
+        return {
+          part: `${side}Foot`,
+          kind: "plant",
+          from: share(from),
+          to: share(to),
+          support: { kind: "ground" },
+          load: 0.5,
+        };
+      }
       return {
         duration,
         events: [
@@ -140,7 +127,7 @@ export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           ...SIDES.map((side) => bearing(side, 0, takeoff)),
           ...SIDES.map((side) => bearing(side, touchdown, duration)),
         ],
-        posture(seconds): Posture {
+        posture(seconds): IAutoMovieMotionHumanPosture {
           if (seconds < lower) {
             const progress = AutoMovieEngineMotionSampling.minimumJerkShare(
               seconds / lower,
@@ -175,6 +162,22 @@ export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
     },
   };
 
+const SIDES = ["left", "right"] as const;
+const ARM_BONES = [
+  "leftShoulder",
+  "rightShoulder",
+  "leftUpperArm",
+  "rightUpperArm",
+  "leftLowerArm",
+  "rightLowerArm",
+  "leftHand",
+  "rightHand",
+] as const satisfies readonly AutoMovieHumanoidBone[];
+
+type Context =
+  IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IVerticalContest>;
+type Angles = IAutoMovieMotionHumanPosture["joints"];
+
 /*
  * Fit both flat feet over one pelvis path. The current body supplies the
  * mass response and the stance supplies the same horizontal COM target for
@@ -183,7 +186,10 @@ export const jumpTwoFootVertical: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
 function makeGround(context: Context) {
   const { body, entry } = context;
   const source = entry.posture;
-  const base: Posture = { ...source, limbs: { ...source.limbs } };
+  const base: IAutoMovieMotionHumanPosture = {
+    ...source,
+    limbs: { ...source.limbs },
+  };
   delete base.limbs.leftArm;
   delete base.limbs.rightArm;
   const frame = { origin: { x: 0, y: 0, z: 0 }, yaw: base.yaw };
@@ -191,8 +197,9 @@ function makeGround(context: Context) {
   const lateral = HumanFrame.point(frame, { x: 1, y: 0, z: 0 });
   const high = raisedArms(context);
   const ankles = entry.feet;
-  const project = (point: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.dot(point, forward);
+  function project(point: IAutoMovieVector3): number {
+    return AutoMovieEngineVector3.dot(point, forward);
+  }
   const centreSide =
     (AutoMovieEngineVector3.dot(ankles.left.ankle, lateral) +
       AutoMovieEngineVector3.dot(ankles.right.ankle, lateral)) /
@@ -213,7 +220,7 @@ function makeGround(context: Context) {
     raise: number,
     offset: number,
     air = 0,
-  ): Posture {
+  ): IAutoMovieMotionHumanPosture {
     const joints: Angles = { ...base.joints };
     for (const name of ARM_BONES) {
       const previous = joints[name] ?? [0, 0, 0];
@@ -229,7 +236,7 @@ function makeGround(context: Context) {
       y: base.root.y + height + air,
       z: base.root.z + forward.z * offset,
     };
-    const limbs: Posture["limbs"] = { ...base.limbs };
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
     for (const side of SIDES) {
       const foot = ankles[side];
       const point = { ...foot.ankle, y: foot.ankle.y + air };
@@ -246,7 +253,7 @@ function makeGround(context: Context) {
     return { ...base, root, joints, limbs };
   }
 
-  const observe = (candidate: Posture) => {
+  function observe(candidate: IAutoMovieMotionHumanPosture) {
     const bones = poseBones(body, resolveHumanPosture(body, candidate));
     return {
       centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -255,11 +262,12 @@ function makeGround(context: Context) {
       ),
       feet: [bones.get("leftFoot")!, bones.get("rightFoot")!],
     };
-  };
+  }
   const neutral = observe(posture(0, 0, 0)).centre;
   const goal = project(neutral);
   if (
-    !(goal > heel && goal < toe) ||
+    goal <= heel ||
+    goal >= toe ||
     Math.abs(AutoMovieEngineVector3.dot(neutral, lateral) - centreSide) > 1e-4
   )
     throw supportRefusal(
@@ -281,10 +289,7 @@ function makeGround(context: Context) {
       previousOffset = offset;
       previousMiss = miss;
       offset -= miss / slope;
-      if (
-        !Number.isFinite(offset) ||
-        Math.abs(offset) > 0.13 * body.measure.hipHeight
-      )
+      if (Math.abs(offset) > 0.13 * body.measure.hipHeight)
         throw supportRefusal(
           "the posture cannot keep the centre over the entered footprint",
           "use a flat stance with room for both knees to bend",

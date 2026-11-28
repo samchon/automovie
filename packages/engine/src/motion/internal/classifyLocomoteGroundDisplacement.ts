@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineLocomoteGroundEpsilon } from "../AutoMovieEngineLocomoteGroundEpsilon";
 
 /*
- * Classify an admitted finite root displacement in metres into no travel,
+ * Classify an admitted root displacement in metres into no travel,
  * vertical-only travel or ground-plan travel using the shared locomotion
  * epsilon.
  */
@@ -19,12 +19,14 @@ export function classifyLocomoteGroundDisplacement(
     displacement.y,
     displacement.z,
   );
-  const alreadyThere: boolean = travelDistance < AutoMovieEngineLocomoteGroundEpsilon;
+  const alreadyThere: boolean =
+    travelDistance < AutoMovieEngineLocomoteGroundEpsilon;
   return {
     groundDistance,
     travelDistance,
     alreadyThere,
     verticalOnly:
-      alreadyThere === false && groundDistance < AutoMovieEngineLocomoteGroundEpsilon,
+      alreadyThere === false &&
+      groundDistance < AutoMovieEngineLocomoteGroundEpsilon,
   };
 }

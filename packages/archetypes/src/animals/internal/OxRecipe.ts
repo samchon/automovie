@@ -1,0 +1,16 @@
+import type { AutoMovieArchetypeOx } from "../AutoMovieArchetypeOx";
+
+/*
+ * The recipe values AutoMovieArchetypeOx publishes. Its builders read them here, so
+ * no builder imports the owner that imports it.
+ */
+export namespace OxRecipe {
+  /*
+   * Radius/length ratios of coarse identifying rods; not anatomical
+   * measurements.
+   */
+  export const CONSTRUCTION: Readonly<AutoMovieArchetypeOx.IConstruction> = {
+    hornRadius: 0.06,
+    earRadius: 0.07,
+  };
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -24,12 +27,12 @@ import { pickUp } from "../../handling/internal/pickUp";
 import "../../handling/internal/putDown";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARCHERY_PRESENT_BOW } from "../../next/presets/HUMAN_ARCHERY_PRESENT_BOW";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { release } from "../../throwing/internal/release";
+import { HUMAN_ARCHERY_PRESENT_BOW } from "../presets/HUMAN_ARCHERY_PRESENT_BOW";
 import { HumanArcheryCue } from "./HumanArcheryCue";
-import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import { HumanArcheryData } from "./HumanArcheryData";
+import { HumanWeaponPresent } from "./HumanWeaponPresent";
 
 /*
  * Archery under its own names. Shared grasp and placement laws take the same
@@ -97,14 +100,20 @@ export namespace HumanArchery {
         IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"]
       >,
     ): IAutoMovieMotionHumanActionPlan =>
-      HumanArcheryData.nockRow.plan({ ...context, params: byNock(context.params) }),
+      HumanArcheryData.nockRow.plan({
+        ...context,
+        params: byNock(context.params),
+      }),
     // The grasp that takes the arrow is weighed for the same socket.
     demands: (
       ahead: IAutoMovieMotionHumanActionLaw.IAhead<
         IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"]
       >,
     ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] =>
-      HumanArcheryData.nockRow.demands?.({ ...ahead, params: byNock(ahead.params) }) ?? [],
+      HumanArcheryData.nockRow.demands?.({
+        ...ahead,
+        params: byNock(ahead.params),
+      }) ?? [],
   };
 
   /*
@@ -261,17 +270,16 @@ function toAnchor(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(
     mechanism.at.subject,
   );
-  const articulate: IAutoMovieMotionHumanProp["articulate"] =
+  if (reader.prop.articulate === undefined) return context;
+  // Bound after narrowing: the hoisted `at` below reads it.
+  const articulate: NonNullable<IAutoMovieMotionHumanProp["articulate"]> =
     reader.prop.articulate;
-  if (articulate === undefined) return context;
   const state: Readonly<Record<string, number>> =
     reader.state?.(context.start) ?? {};
   const rest: number = state[point] ?? 0;
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);
   // The string's world point at a travel from its rest.
-  const at: (travel: number) => IAutoMovieVector3 | undefined = (
-    travel: number,
-  ): IAutoMovieVector3 | undefined => {
+  function at(travel: number): IAutoMovieVector3 | undefined {
     const posed: IAutoMovieAffordance | undefined = articulate({
       ...state,
       [point]: rest + travel,
@@ -280,14 +288,17 @@ function toAnchor(
       ? undefined
       : AutoMovieEngineVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, posed.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            posed.frame.translation,
+          ),
         );
-  };
+  }
   const start: IAutoMovieVector3 | undefined = at(0);
   const along: IAutoMovieVector3 | undefined = at(mechanism.travel);
   if (start === undefined || along === undefined) return context;
   const run: number = AutoMovieEngineVector3.distance(start, along);
-  if (!(run > Number.EPSILON)) return context;
+  if (run <= Number.EPSILON) return context;
   const chin: IAutoMovieVector3 = context.aim(
     { kind: "self", region: "chin" },
     context.start,
@@ -305,9 +316,12 @@ function toAnchor(
   const toChin: number =
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(chin, start),
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(along, start), 1 / run),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(along, start),
+        1 / run,
+      ),
     ) - thumb;
-  if (!(toChin > 0) || toChin >= run) return context;
+  if (toChin <= 0 || toChin >= run) return context;
   return {
     ...context,
     params: {
@@ -380,9 +394,7 @@ function onBowArm(
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const carrier: IAutoMovieMotionHumanActionContext.ICarrier | undefined =
     context.carrier;
-  const frame: (seconds: number) => IAutoMovieRigidTransform = (
-    seconds: number,
-  ): IAutoMovieRigidTransform => {
+  function frame(seconds: number): IAutoMovieRigidTransform {
     if (carrier === undefined) return entered;
     const goal: IAutoMovieHumanLimbGoal | undefined = carrier.posture(
       seconds - context.start,
@@ -402,13 +414,16 @@ function onBowArm(
     return {
       position: AutoMovieEngineVector3.add(
         socket,
-        AutoMovieEngineQuaternion.rotateVector(goal.rotation, held.frame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          goal.rotation,
+          held.frame.position,
+        ),
       ),
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(goal.rotation, held.frame.rotation),
       ),
     };
-  };
+  }
   return {
     ...context,
     prop: (subject: string): IAutoMovieMotionHumanPropReader =>
@@ -431,10 +446,16 @@ function onBowArm(
       return {
         point: AutoMovieEngineVector3.add(
           shown.position,
-          AutoMovieEngineQuaternion.rotateVector(shown.rotation, contact.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            shown.rotation,
+            contact.frame.translation,
+          ),
         ),
         normal: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(shown.rotation, contact.frame.rotation),
+          AutoMovieEngineQuaternion.multiply(
+            shown.rotation,
+            contact.frame.rotation,
+          ),
           { x: 0, y: 1, z: 0 },
         ),
       };

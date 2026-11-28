@@ -1,9 +1,19 @@
-import { AutoMovieArchetypeEquine, AutoMovieArchetypeEquineCare, AutoMovieArchetypeEquineExpression, type AutoMovieArchetypeEquineExpressionCue, AutoMovieArchetypeEquineSaddleProp, AutoMovieArchetypeEquineStance, type AutoMovieArchetypeRide, AutoMovieArchetypeHorseRide, AutoMovieArchetypeHalter, AutoMovieArchetypeGroomingBrush, AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeEquine,
+  AutoMovieArchetypeEquineCare,
+  AutoMovieArchetypeEquineExpression,
+  type AutoMovieArchetypeEquineExpressionCue,
+  AutoMovieArchetypeEquineStance,
+  AutoMovieArchetypeGroomingBrush,
+  AutoMovieArchetypeHalter,
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypeHorseRide,
+  type AutoMovieArchetypeRide,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
@@ -12,16 +22,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanMount,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanMount,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
+import { EquineSaddleProp } from "../../../../packages/archetypes/src/animals/equine/EquineSaddleProp";
 import { equineLeadOut } from "./equineLeadOut";
 
 /**
- * The staged handler-and-horse takes of `test_motion_mount_equestrian_handler`, one short take per task, each starting where its acceptance begins: leading the horse in, brushing it with a picked-up brush, putting the halter on, saddling it, and holding a lifted hoof through the horse's weight shift and startle.
+ * The staged handler-and-horse takes of `test_motion_mount_equestrian_handler`,
+ * one short take per task, each starting where its acceptance begins: leading
+ * the horse in, brushing it with a picked-up brush, putting the halter on,
+ * saddling it, and holding a lifted hoof through the horse's weight shift and
+ * startle.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States what each take stages and who reads it.
  * @evidence contracts/development/design.md#principled-representation A scene name, a take record and its builder.
@@ -53,7 +68,8 @@ export namespace equestrianHandlerTake {
   >;
 
   /**
-   * One short take: leading in, brushing, putting the halter on, saddling, or holding a lifted hoof.
+   * One short take: leading in, brushing, putting the halter on, saddling, or
+   * holding a lifted hoof.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names each take.
    * @evidence contracts/development/design.md#principled-representation Closed literals.
@@ -82,7 +98,8 @@ export namespace equestrianHandlerTake {
   }
 
   /**
-   * One staged take: the film, the horse's displayed ride on the take's clock and its care points.
+   * One staged take: the film, the horse's displayed ride on the take's clock
+   * and its care points.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States what it names.
    * @evidence contracts/development/design.md#principled-representation The take's own record.
@@ -118,8 +135,9 @@ export namespace equestrianHandlerTake {
   }
 
   /** The body brush the handler grooms with. */
-  export const BRUSH: ReturnType<typeof AutoMovieArchetypeGroomingBrush.create> =
-    AutoMovieArchetypeGroomingBrush.create();
+  export const BRUSH: ReturnType<
+    typeof AutoMovieArchetypeGroomingBrush.create
+  > = AutoMovieArchetypeGroomingBrush.create();
 
   /**
    * Stage one short take.
@@ -128,7 +146,6 @@ export namespace equestrianHandlerTake {
    * @param brushPoint The horse's care point the brush strokes.
    * @param scene The take.
    * @returns The staged take.
-   *
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs and the take returned.
    * @evidence contracts/development/implementation.md#principled-implementation The lead-in matches the horse's approach to a rehearsal of the handler's walk; every other take starts with the horse halted, the take's clock offset to the halt, and the hoof take rehearses the handler's crouch to lay the horse's weight shift, lift and startle on its clock.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Shared staging, one chain per scene, at most one rehearsal.
@@ -147,14 +164,16 @@ export namespace equestrianHandlerTake {
       { tack: "bareback", withersHeight: 1.6, tempo: 0 },
       5,
     );
-    const saddle: ReturnType<typeof AutoMovieArchetypeEquineSaddleProp.of> =
-      AutoMovieArchetypeEquineSaddleProp.of(
-        AutoMovieArchetypeHorse.create({ tack: "saddle", withersHeight: 1.6, tempo: 0 }, 5),
-        horse,
-      );
+    const saddle: ReturnType<typeof EquineSaddleProp.of> = EquineSaddleProp.of(
+      AutoMovieArchetypeHorse.create(
+        { tack: "saddle", withersHeight: 1.6, tempo: 0 },
+        5,
+      ),
+      horse,
+    );
     // The handler leads the horse in on a straight approach; its progress is matched to the handler's walk in the lead-in.
-    const approach = (course: equineLeadOut.IMatchedCourse): Ride =>
-      AutoMovieArchetypeHorseRide.ride(
+    function approach(course: equineLeadOut.IMatchedCourse): Ride {
+      return AutoMovieArchetypeHorseRide.ride(
         horse,
         {
           start: { x: 0, z: 0, heading: 0 },
@@ -168,6 +187,7 @@ export namespace equestrianHandlerTake {
         },
         "walk",
       );
+    }
     let ride: Ride = approach({
       length: LEAD,
       cruise: 1.2,
@@ -213,18 +233,19 @@ export namespace equestrianHandlerTake {
     const headPart: IAutoMovieModelPart = horse.parts.find(
       (candidate: IAutoMovieModelPart): boolean => candidate.id === "head",
     )!;
-    const halter: ReturnType<typeof AutoMovieArchetypeHalter.create> = AutoMovieArchetypeHalter.create({
-      length:
-        headPart.geometry.type === "primitive" &&
-        headPart.geometry.shape.type === "capsule"
-          ? headPart.geometry.shape.height
-          : NaN,
-      radius:
-        headPart.geometry.type === "primitive" &&
-        headPart.geometry.shape.type === "capsule"
-          ? headPart.geometry.shape.radius
-          : NaN,
-    });
+    const halter: ReturnType<typeof AutoMovieArchetypeHalter.create> =
+      AutoMovieArchetypeHalter.create({
+        length:
+          headPart.geometry.type === "primitive" &&
+          headPart.geometry.shape.type === "capsule"
+            ? headPart.geometry.shape.height
+            : NaN,
+        radius:
+          headPart.geometry.type === "primitive" &&
+          headPart.geometry.shape.type === "capsule"
+            ? headPart.geometry.shape.radius
+            : NaN,
+      });
     const hook: IAutoMovieVector3 = {
       x: girth.translation.x + 0.2,
       y: 1.25,
@@ -249,17 +270,18 @@ export namespace equestrianHandlerTake {
       yaw: scene === "lead" ? 0 : -90,
       proficiency: { level: "trained" },
     };
-    const handler: IAutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("handler");
-    const chain = (leading: number | null): IAutoMovieMotionHumanChain => {
+    const handler: AutoMovieMotionHumanChain =
+      AutoMovieMotionHumanChain.subject("handler");
+    function chain(leading: number | null): AutoMovieMotionHumanChain {
       if (scene === "lead") {
-        const walked: IAutoMovieMotionHumanChain = handler.walk({
+        const walked: AutoMovieMotionHumanChain = handler.walk({
           to: { ...handlerStart, z: handlerStart.z + LEAD },
           face: 0,
         });
         return leading === null
           ? walked
           : walked.over(
-              (hand: IAutoMovieMotionHumanChain): IAutoMovieMotionHumanChain =>
+              (hand: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
                 hand.registered("leadHorse", {
                   on: "horse",
                   hand: "right",
@@ -273,7 +295,7 @@ export namespace equestrianHandlerTake {
           .pickUp({ prop: "brush", handle: "grip", hand: "right" })
           .stand({ hold: 4 })
           .over(
-            (hand: IAutoMovieMotionHumanChain): IAutoMovieMotionHumanChain =>
+            (hand: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
               hand.registered("tendHorse", {
                 on: "horse",
                 side: "right",
@@ -306,7 +328,7 @@ export namespace equestrianHandlerTake {
           })
           .stand({ hold: 1 });
       return handler.crouch({ depth: "full", hold: 4 }, "low").over(
-        (hand: IAutoMovieMotionHumanChain): IAutoMovieMotionHumanChain =>
+        (hand: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
           hand.registered("tendHorse", {
             on: "horse",
             side: "right",
@@ -316,28 +338,31 @@ export namespace equestrianHandlerTake {
             transition: 0.6,
           }),
       );
-    };
-    const prop = (shown: Ride, offset: number): IStagedHorse => {
+    }
+    function prop(shown: Ride, offset: number): IStagedHorse {
       const model: IAutoMovieMotionHumanObject.IModel = {
         affordances: [...horse.affordances, ...care.affordances],
         shapes: (): ReturnType<Horse["shapes"]> => horse.shapes(),
         hasArticulations: false,
       };
-      const place = (at: number): IAutoMovieRigidTransform => {
+      function place(at: number): IAutoMovieRigidTransform {
         const frame: IAutoMovieTransform = shown.at(at + offset).placement;
         return { position: frame.translation, rotation: frame.rotation };
-      };
-      const part = (id: string, at: number): IAutoMovieTransform =>
-        care.affordances.some((a: IAutoMovieAffordance): boolean => a.id === id)
+      }
+      function part(id: string, at: number): IAutoMovieTransform {
+        return care.affordances.some(
+          (a: IAutoMovieAffordance): boolean => a.id === id,
+        )
           ? care.frame(shown.at(at + offset), id)
           : shown.frame(id as AutoMovieArchetypeEquine.Affordance, at + offset);
+      }
       return { model, place, part };
-    };
-    const stage = (
+    }
+    function stage(
       shown: Ride,
       offset: number,
       leading: number | null,
-    ): AutoMovieMotionHumanPerformance => {
+    ): AutoMovieMotionHumanPerformance {
       const { model, place, part } = prop(shown, offset);
       return new AutoMovieMotionHumanPerformance({
         seed: "equine-handler",
@@ -347,32 +372,50 @@ export namespace equestrianHandlerTake {
           AutoMovieMotionHumanMount.leadHorse,
         ],
         props: [
-          AutoMovieMotionHumanObject.prop("horse", model, place(0), place, part),
-          AutoMovieMotionHumanObject.prop("brush", BRUSH, { at: shelf, yaw: 0, fixed: false }),
-          AutoMovieMotionHumanObject.prop("halter", halter, { at: hook, yaw: 0 }),
-          AutoMovieMotionHumanObject.prop("saddle", saddle, { at: rack, yaw: 0 }),
+          AutoMovieMotionHumanObject.prop(
+            "horse",
+            model,
+            place(0),
+            place,
+            part,
+          ),
+          AutoMovieMotionHumanObject.prop("brush", BRUSH, {
+            at: shelf,
+            yaw: 0,
+            fixed: false,
+          }),
+          AutoMovieMotionHumanObject.prop("halter", halter, {
+            at: hook,
+            yaw: 0,
+          }),
+          AutoMovieMotionHumanObject.prop("saddle", saddle, {
+            at: rack,
+            yaw: 0,
+          }),
         ],
         composition: chain(leading).node,
       });
-    };
-    const finish = (
+    }
+    function finish(
       shown: Ride,
       offset: number,
       film: AutoMovieMotionHumanPerformance,
-    ): ITake => ({
-      film,
-      horse: (
-        at: number,
-      ): AutoMovieArchetypeRide.ISample<
-        AutoMovieArchetypeEquine.Affordance,
-        AutoMovieArchetypeEquine.Dimension
-      > => shown.at(at + offset),
-      part: prop(shown, offset).part,
-      affordances: [...horse.affordances, ...care.affordances],
-      halter,
-      hook,
-      rack,
-    });
+    ): ITake {
+      return {
+        film,
+        horse: (
+          at: number,
+        ): AutoMovieArchetypeRide.ISample<
+          AutoMovieArchetypeEquine.Affordance,
+          AutoMovieArchetypeEquine.Dimension
+        > => shown.at(at + offset),
+        part: prop(shown, offset).part,
+        affordances: [...horse.affordances, ...care.affordances],
+        halter,
+        hook,
+        rack,
+      };
+    }
 
     // The lead-in: a rehearsal of the handler's walk fixes the clock the horse's approach is matched to.
     if (scene === "lead") {
@@ -380,8 +423,9 @@ export namespace equestrianHandlerTake {
       const walking: IAutoMovieMotionHumanSegment =
         rehearsal.segments("handler")[0]!;
       const span: number = walking.end - walking.start;
-      const hips = (at: number): number =>
-        rehearsal.bones("handler", at).get("hips")!.worldPosition.z;
+      function hips(at: number): number {
+        return rehearsal.bones("handler", at).get("hips")!.worldPosition.z;
+      }
       const step: number = span / equineLeadOut.SAMPLES;
       const progress: readonly number[] = Array.from(
         { length: equineLeadOut.SAMPLES + 1 },
@@ -408,7 +452,11 @@ export namespace equestrianHandlerTake {
     }
 
     // The hoof: a rehearsal fixes when the handler holds the hoof, and the horse shifts its weight, lifts it, puts it down and startles on that clock.
-    const rehearsal: AutoMovieMotionHumanPerformance = stage(ride, offset, null);
+    const rehearsal: AutoMovieMotionHumanPerformance = stage(
+      ride,
+      offset,
+      null,
+    );
     const hold: IAutoMovieMotionHumanSegment =
       rehearsal.overlays("handler")[0]!;
     const stance: Ride = AutoMovieArchetypeEquineStance.after(horse, ride, [
@@ -453,7 +501,10 @@ export namespace equestrianHandlerTake {
     return finish(shown, offset, stage(shown, offset, null));
   }
 
-  /** The horse's head lowered to the handler's chest from just after the halt, for the halter. */
+  /**
+   * The horse's head lowered to the handler's chest from just after the halt,
+   * for the halter.
+   */
   function lowered(
     halt: number,
     spot: IAutoMovieVector3,
@@ -469,13 +520,22 @@ export namespace equestrianHandlerTake {
     };
   }
 
-  /** Seconds after the halt the horse keeps its head lowered to the handler: long enough to put the halter on. */
+  /**
+   * Seconds after the halt the horse keeps its head lowered to the handler:
+   * long enough to put the halter on.
+   */
   const HEAD_DOWN: number = 12;
 
-  /** Seconds after the halt the headgear take starts: once the lowered head has settled. */
+  /**
+   * Seconds after the halt the headgear take starts: once the lowered head has
+   * settled.
+   */
   const LOWERED: number = 1.5;
 
-  /** Seconds after the halt the hoof take starts: the horse's weight shift before the lift takes 1.2 s. */
+  /**
+   * Seconds after the halt the hoof take starts: the horse's weight shift
+   * before the lift takes 1.2 s.
+   */
   const SHIFT: number = 1.2;
 
   /** Metres the handler leads the horse in. */

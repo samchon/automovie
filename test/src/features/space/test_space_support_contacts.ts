@@ -1,4 +1,7 @@
-import { AutoMovieEngineValidation, AutoMovieEngineSpace } from "@automovie/engine";
+import {
+  AutoMovieEngineSpace,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import { IAutoMovieSpace, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -9,11 +12,9 @@ import {
   vclose,
 } from "../internal/predicates";
 
-const v: (x: number, z: number, y?: number) => IAutoMovieVector3 = (
-  x: number,
-  z: number,
-  y: number = 0,
-): IAutoMovieVector3 => ({ x, y, z });
+function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** A lone 2×2 table top at height 1 over void: nothing else to rest on. */
 const space: IAutoMovieSpace = {
@@ -62,12 +63,10 @@ const space: IAutoMovieSpace = {
  * @evidence contracts/development/common.md#meaningful-documentation Checks per-corner contacts on a flat surface and ramp. Exercises centered, overhanging and unsupported footprints through the topple check and observes the empty-support refusal.
  */
 export function test_space_support_contacts(): void {
-  const centered: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(space, [
-    v(0.5, 0.5),
-    v(1.5, 0.5),
-    v(1.5, 1.5),
-    v(0.5, 1.5),
-  ]);
+  const centered: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
+    space,
+    [v(0.5, 0.5), v(1.5, 0.5), v(1.5, 1.5), v(0.5, 1.5)],
+  );
   TestValidator.equals("centered box has four contacts", centered.length, 4);
   TestValidator.predicate(
     "contacts sit at the table height",
@@ -80,10 +79,10 @@ export function test_space_support_contacts(): void {
     vclose(centered[0]!, { x: 0.5, y: 1, z: 0.5 }),
   );
 
-  const onRamp: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(space, [
-    v(11, 1),
-    v(13, 1),
-  ]);
+  const onRamp: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
+    space,
+    [v(11, 1), v(13, 1)],
+  );
   TestValidator.equals(
     "ramp contacts interpolate",
     namedFacts([
@@ -93,28 +92,28 @@ export function test_space_support_contacts(): void {
     { ncloseOnRamp0: true, ncloseOnRamp1: true },
   );
 
-  const stable: ReturnType<typeof AutoMovieEngineValidation.detectSupportToppling> =
-    AutoMovieEngineValidation.detectSupportToppling({
-      node: "crate",
-      centerOfMass: { x: 1, y: 1.2, z: 1 },
-      support: centered,
-    });
+  const stable: ReturnType<
+    typeof AutoMovieEngineValidation.detectSupportToppling
+  > = AutoMovieEngineValidation.detectSupportToppling({
+    node: "crate",
+    centerOfMass: { x: 1, y: 1.2, z: 1 },
+    support: centered,
+  });
   TestValidator.equals("centered box is stable", stable.toppling, null);
   TestValidator.equals("stable box validates", stable.validation.success, true);
 
-  const halfOff: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(space, [
-    v(1.5, 0.5),
-    v(2.5, 0.5),
-    v(2.5, 1.5),
-    v(1.5, 1.5),
-  ]);
+  const halfOff: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
+    space,
+    [v(1.5, 0.5), v(2.5, 0.5), v(2.5, 1.5), v(1.5, 1.5)],
+  );
   TestValidator.equals("overhanging corners skipped", halfOff.length, 2);
-  const toppling: ReturnType<typeof AutoMovieEngineValidation.detectSupportToppling> =
-    AutoMovieEngineValidation.detectSupportToppling({
-      node: "crate",
-      centerOfMass: { x: 2, y: 1.2, z: 1 },
-      support: halfOff,
-    });
+  const toppling: ReturnType<
+    typeof AutoMovieEngineValidation.detectSupportToppling
+  > = AutoMovieEngineValidation.detectSupportToppling({
+    node: "crate",
+    centerOfMass: { x: 2, y: 1.2, z: 1 },
+    support: halfOff,
+  });
   TestValidator.equals(
     "half-off box topples",
     namedFacts([
@@ -128,10 +127,10 @@ export function test_space_support_contacts(): void {
     { topplingToppling: true, topplingTopplingOvershoot: true },
   );
 
-  const overVoid: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(space, [
-    v(50, 50),
-    v(51, 50),
-  ]);
+  const overVoid: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
+    space,
+    [v(50, 50), v(51, 50)],
+  );
   TestValidator.equals("void footprint has no contacts", overVoid.length, 0);
   TestValidator.predicate(
     "empty support rejected by the topple judge",

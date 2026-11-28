@@ -17,7 +17,7 @@ import { validateSoftVector as vector } from "./validateSoftVector";
  * Validate a soft-body domain's anchors and its named states: the anchors'
  * budget, identities, particles (each held by one anchor only), static
  * positions and moving bindings, then the states' budget, identities and the
- * anchors each poses (declared, posed once, finite). Split from
+ * anchors each poses (declared and posed once). Split from
  * `validateSoftBodyDomain`, which calls it at the same place, so its findings
  * keep their order.
  * Parameter out: The collector the domain's validation writes to.

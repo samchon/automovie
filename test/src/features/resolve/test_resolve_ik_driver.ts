@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   type IAutoMovieDriver,
   IAutoMovieIKDriver,
@@ -11,44 +14,39 @@ import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
 
-const W: (p: IAutoMovieVector3) => number[] = (
-  p: IAutoMovieVector3,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(p, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
 
-const ik: (over: Partial<IAutoMovieIKDriver>) => IAutoMovieIKDriver = (
-  over: Partial<IAutoMovieIKDriver>,
-): IAutoMovieIKDriver => ({
-  type: "ik",
-  chain: ["r", "m", "t"],
-  goal: "g",
-  pole: null,
-  solver: "twoBone",
-  iterations: null,
-  influence: 1,
-  ...over,
-});
+function ik(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["r", "m", "t"],
+    goal: "g",
+    pole: null,
+    solver: "twoBone",
+    iterations: null,
+    influence: 1,
+    ...over,
+  };
+}
 
-const dist: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 
-const solve: (
+function solve(
   d: IAutoMovieIKDriver,
   root: IAutoMovieVector3,
   mid: IAutoMovieVector3,
   tip: IAutoMovieVector3,
   goal: IAutoMovieVector3,
   pole?: IAutoMovieVector3,
-) => Map<string, number[]> = (
-  d: IAutoMovieIKDriver,
-  root: IAutoMovieVector3,
-  mid: IAutoMovieVector3,
-  tip: IAutoMovieVector3,
-  goal: IAutoMovieVector3,
-  pole?: IAutoMovieVector3,
-): Map<string, number[]> => {
+): Map<string, number[]> {
   const world: Map<string, number[]> = new Map<string, number[]>([
     ["r", W(root)],
     ["m", W(mid)],
@@ -58,15 +56,15 @@ const solve: (
   if (pole !== undefined) world.set("p", W(pole));
   AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
   return world;
-};
+}
 
-const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(world.get(id)!);
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
+}
 
 /**
- * Analytic two-bone IK places a root/mid/tip chain toward its goal, preserving link lengths and using the pole to select its bend plane.
+ * Analytic two-bone IK places a root/mid/tip chain toward its goal, preserving
+ * link lengths and using the pole to select its bend plane.
  *
  * Scenarios:
  *
@@ -196,17 +194,18 @@ export function test_resolve_ik_driver(): void {
     hitRadius: 0.1,
     center: null,
   };
-  const deferred: IAutoMovieDriver[] = AutoMovieEngineResolve.resolveWorldDrivers(
-    [ik({ solver: "ccd" }), ik({ chain: ["r", "m"] }), spring],
-    new Map([
-      ["r", W({ x: 0, y: 0, z: 0 })],
-      ["m", W({ x: 1, y: 0, z: 0 })],
-      ["t", W({ x: 2, y: 0, z: 0 })],
-      ["g", W({ x: 1.5, y: 0, z: 0 })],
-    ]),
-    new Map(),
-    new Map(),
-  );
+  const deferred: IAutoMovieDriver[] =
+    AutoMovieEngineResolve.resolveWorldDrivers(
+      [ik({ solver: "ccd" }), ik({ chain: ["r", "m"] }), spring],
+      new Map([
+        ["r", W({ x: 0, y: 0, z: 0 })],
+        ["m", W({ x: 1, y: 0, z: 0 })],
+        ["t", W({ x: 2, y: 0, z: 0 })],
+        ["g", W({ x: 1.5, y: 0, z: 0 })],
+      ]),
+      new Map(),
+      new Map(),
+    );
   TestValidator.equals("only short + spring deferred", deferred.length, 2);
   TestValidator.predicate(
     "ccd is no longer among the deferred",

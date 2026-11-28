@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageRoundProp } from "../AutoMovieArchetypeStageRoundProp";
-import { type AutoMovieArchetype } from "../../core/index";
 import { StageTokenConstruction } from "./StageTokenConstruction";
-
 import { stageTokenSphere } from "./stageTokenSphere";
 
 /*

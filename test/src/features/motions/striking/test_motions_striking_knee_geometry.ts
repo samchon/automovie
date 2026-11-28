@@ -1,26 +1,22 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  KneeGeometry
-} from "../../../../../packages/motions/src/striking/internal/KneeGeometry";
-import type {
-  KneeReach
-} from "../../../../../packages/motions/src/striking/internal/KneeReach";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { KneeGeometry } from "../../../../../packages/motions/src/striking/internal/KneeGeometry";
+import type { KneeReach } from "../../../../../packages/motions/src/striking/internal/KneeReach";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
 /** A solve that puts the knee at the hip. */
-const reach = (hip: IAutoMovieVector3): KneeReach.ISolution => ({
-  knee: hip,
-  ankle: hip,
-  thrust: { x: 0, y: 0, z: 0 },
-  heading: { x: 0, y: 0, z: 1 },
-  status: "reached",
-});
+function reach(hip: IAutoMovieVector3): KneeReach.ISolution {
+  return {
+    knee: hip,
+    ankle: hip,
+    thrust: { x: 0, y: 0, z: 0 },
+    heading: { x: 0, y: 0, z: 1 },
+    status: "reached",
+  };
+}
 
 /**
  * A knee strike's hip settle (`KneeGeometry.settle`): the hip is the fixed
@@ -38,14 +34,15 @@ const reach = (hip: IAutoMovieVector3): KneeReach.ISolution => ({
  * @evidence contracts/development/testing.md#independent-expectations Repeated halving converges from (0, 1, 0) to (2, 1, 0) and the final solved pose must use that point. Increasing movement cannot converge under the admission rule.
  */
 export function test_motions_striking_knee_geometry(): void {
-  const refuse = (change: number): AutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
+  function refuse(change: number): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "target",
       value: change,
       reason: "unsettled",
       fix: "none",
     });
+  }
   const settled = KneeGeometry.settle(
     { x: 0, y: 1, z: 0 },
     reach,

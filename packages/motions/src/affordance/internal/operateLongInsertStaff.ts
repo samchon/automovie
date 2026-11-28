@@ -20,11 +20,7 @@ import type { operateLongInsertCourse } from "./operateLongInsertCourse";
  * or bar with a length.
  */
 export function operateLongInsertStaff(
-  context: {
-    prop: (subject: string) => {
-      prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
-    };
-  },
+  context: IOperateLongInsertStaffContext,
   mechanism: Pick<
     IAutoMovieMotionHumanOperateInsert.IMechanism,
     "prop" | "tip"
@@ -77,4 +73,12 @@ export namespace operateLongInsertStaff {
      */
     width: number;
   }
+}
+
+interface IOperateLongInsertStaffContextPropResult {
+  prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
+}
+
+interface IOperateLongInsertStaffContext {
+  prop: (subject: string) => IOperateLongInsertStaffContextPropResult;
 }

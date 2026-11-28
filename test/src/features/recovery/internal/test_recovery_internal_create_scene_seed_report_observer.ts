@@ -47,8 +47,8 @@ export function test_recovery_internal_create_scene_seed_report_observer(): void
     maxLinearWork: 96,
     maxResidentLinearEntries: 1,
   };
-  const makeWork: () => IAutoMovieRecoverySceneWork =
-    (): IAutoMovieRecoverySceneWork => ({
+  function makeWork(): IAutoMovieRecoverySceneWork {
+    return {
       cameraAttempts: 0,
       resectionTrials: 0,
       triangulations: 0,
@@ -56,7 +56,8 @@ export function test_recovery_internal_create_scene_seed_report_observer(): void
       jointFits: 0,
       jointIterationAttempts: 0,
       linearWork: 0,
-    });
+    };
+  }
   const first: IAutoMovieRecoveryMapJointFit = Object.freeze({
     converged: false,
     termination: "iteration-budget",
@@ -85,8 +86,13 @@ export function test_recovery_internal_create_scene_seed_report_observer(): void
     "refusedSeedJoint"
   > = {};
   const work: IAutoMovieRecoverySceneWork = makeWork();
-  const observer: ReturnType<typeof AutoMovieRecoveryCameraMap.createSceneSeedReportObserver> =
-    AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(target, work, budget);
+  const observer: ReturnType<
+    typeof AutoMovieRecoveryCameraMap.createSceneSeedReportObserver
+  > = AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(
+    target,
+    work,
+    budget,
+  );
   TestValidator.predicate(
     "setup precedes any report or paired observation",
     work.linearWork === 32 && target.refusedSeedJoint === undefined,
@@ -121,10 +127,14 @@ export function test_recovery_internal_create_scene_seed_report_observer(): void
   const repeatedWork: IAutoMovieRecoverySceneWork = makeWork();
   const repeatedObserver: ReturnType<
     typeof AutoMovieRecoveryCameraMap.createSceneSeedReportObserver
-  > = AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(repeated, repeatedWork, {
-    ...budget,
-    maxLinearWork: 160,
-  });
+  > = AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(
+    repeated,
+    repeatedWork,
+    {
+      ...budget,
+      maxLinearWork: 160,
+    },
+  );
   repeatedObserver(24, 48, null);
   repeatedObserver(24, 48, first);
   repeatedObserver(25, 50, first);
@@ -147,10 +157,14 @@ export function test_recovery_internal_create_scene_seed_report_observer(): void
   const setupWork: IAutoMovieRecoverySceneWork = makeWork();
   caught = null;
   try {
-    AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(setupTarget, setupWork, {
-      ...budget,
-      maxLinearWork: 31,
-    });
+    AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(
+      setupTarget,
+      setupWork,
+      {
+        ...budget,
+        maxLinearWork: 31,
+      },
+    );
   } catch (error: unknown) {
     caught = error;
   }
@@ -166,11 +180,16 @@ export function test_recovery_internal_create_scene_seed_report_observer(): void
     "refusedSeedJoint"
   > = {};
   const pairWork: IAutoMovieRecoverySceneWork = makeWork();
-  const pairObserver: ReturnType<typeof AutoMovieRecoveryCameraMap.createSceneSeedReportObserver> =
-    AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(pairTarget, pairWork, {
+  const pairObserver: ReturnType<
+    typeof AutoMovieRecoveryCameraMap.createSceneSeedReportObserver
+  > = AutoMovieRecoveryCameraMap.createSceneSeedReportObserver(
+    pairTarget,
+    pairWork,
+    {
       ...budget,
       maxLinearWork: 95,
-    });
+    },
+  );
   caught = null;
   try {
     pairObserver(24, 48, null);

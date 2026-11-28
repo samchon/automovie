@@ -25,7 +25,7 @@ export function joinDialogueVisemes(
 ): IAutoMovieDialogueVisemeCompilation {
   if (props.line.speaker === undefined)
     return {
-      join: { status: "not-run", reason: "speaker-not-declared" },
+      join: { success: false, reason: "speaker-not-declared" },
       timeline: null,
     };
   const bindings: IAutoMovieDialogueSpeakerBinding[] = props.bindings.filter(
@@ -34,12 +34,12 @@ export function joinDialogueVisemes(
   );
   if (bindings.length === 0)
     return {
-      join: { status: "not-run", reason: "speaker-actor-not-found" },
+      join: { success: false, reason: "speaker-actor-not-found" },
       timeline: null,
     };
   if (bindings.length > 1)
     return {
-      join: { status: "not-run", reason: "speaker-actor-ambiguous" },
+      join: { success: false, reason: "speaker-actor-ambiguous" },
       timeline: null,
     };
   const binding: IAutoMovieDialogueSpeakerBinding = bindings[0]!;
@@ -48,15 +48,18 @@ export function joinDialogueVisemes(
   if (
     props.line.startFrame < 0 ||
     props.line.endFrame <= props.line.startFrame ||
-    !(props.sourceSampleRate > 0) ||
-    !(props.fps > 0)
+    props.sourceSampleRate <= 0 ||
+    props.fps <= 0
   )
     throw new Error(
       `dialogue line "${props.line.id}" has an invalid range or rate`,
     );
 
-  const frame: (sample: number) => number = (sample: number): number =>
-    props.line.startFrame + (sample * props.fps) / props.sourceSampleRate;
+  function frame(sample: number): number {
+    return (
+      props.line.startFrame + (sample * props.fps) / props.sourceSampleRate
+    );
+  }
   const ranges: IAutoMovieDialogueMouthRange[] = [];
   let cursor: number = props.visemes[0]!.startSample;
   for (const [index, viseme] of props.visemes.entries()) {
@@ -88,7 +91,7 @@ export function joinDialogueVisemes(
   }
   return {
     join: {
-      status: "available",
+      success: true,
       actor: binding.actor,
       timing: "emission",
       composition: "mouth-layer-over-authored-expression",

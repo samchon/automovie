@@ -9,16 +9,16 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 import { sameFilmProductionRenderLayers } from "../../internal/sameFilmProductionRenderLayers";
 
-const frame: (
+function frame(
   layers: IAutoMovieProductionRenderFrame["layers"],
-) => IAutoMovieProductionRenderFrame = (
-  layers: IAutoMovieProductionRenderFrame["layers"],
-): IAutoMovieProductionRenderFrame => ({
-  globalFrame: 4,
-  timelineFrame: 4,
-  timeSeconds: 4 / 24,
-  layers,
-});
+): IAutoMovieProductionRenderFrame {
+  return {
+    globalFrame: 4,
+    timelineFrame: 4,
+    timeSeconds: 4 / 24,
+    layers,
+  };
+}
 
 /**
  * Selects render layers for beauty and all five structural passes, checking
@@ -47,7 +47,10 @@ export function test_engine_film_production_pass_layers(): void {
   TestValidator.predicate(
     "beauty keeps the sampled blend and returns a copy",
     sameFilmProductionRenderLayers(
-      AutoMovieEngineFilm.productionRenderLayersForPass(outgoingHeavy, "beauty"),
+      AutoMovieEngineFilm.productionRenderLayersForPass(
+        outgoingHeavy,
+        "beauty",
+      ),
       [
         { shot: "a", sourceFrame: 20, weight: 0.75 },
         { shot: "b", sourceFrame: 3, weight: 0.25 },
@@ -71,11 +74,17 @@ export function test_engine_film_production_pass_layers(): void {
     structural.every(
       (pass: AutoMovieGuidePass): boolean =>
         sameFilmProductionRenderLayers(
-          AutoMovieEngineFilm.productionRenderLayersForPass(outgoingHeavy, pass),
+          AutoMovieEngineFilm.productionRenderLayersForPass(
+            outgoingHeavy,
+            pass,
+          ),
           [{ shot: "a", sourceFrame: 20, weight: 1 }],
         ) &&
         sameFilmProductionRenderLayers(
-          AutoMovieEngineFilm.productionRenderLayersForPass(incomingHeavy, pass),
+          AutoMovieEngineFilm.productionRenderLayersForPass(
+            incomingHeavy,
+            pass,
+          ),
           [{ shot: "b", sourceFrame: 4, weight: 1 }],
         ),
     ),

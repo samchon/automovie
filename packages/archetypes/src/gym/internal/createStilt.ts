@@ -1,7 +1,11 @@
-import { AutoMovieArchetypeStilt } from "../AutoMovieArchetypeStilt";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStilt } from "../AutoMovieArchetypeStilt";
+import { StiltRecipe } from "./StiltRecipe";
 
 /*
  * A walking stilt: a foot platform strapped under the foot on an upright pole
@@ -19,16 +23,19 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createStilt(
   params: AutoMovieArchetypeStilt.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeStilt.Affordance, AutoMovieArchetypeStilt.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeStilt.Affordance,
+  AutoMovieArchetypeStilt.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStilt.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStilt.Dimension>(
       "stilt",
-      AutoMovieArchetypeStilt.UNITS,
+      StiltRecipe.UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeStilt.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeStilt.BANDS,
+    StiltRecipe.BANDS,
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStilt.Affordance,
@@ -41,21 +48,23 @@ export function createStilt(
   });
   builder.rod(
     "pole",
-    AutoMovieArchetypeStilt.POLE,
+    StiltRecipe.POLE,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.height - AutoMovieArchetypeStilt.PLATFORM, 0),
+    AutoMovieEngineVector3.create(0, d.height - StiltRecipe.PLATFORM, 0),
     { color: "#8a6a44" },
   );
   builder.box(
     "platform",
-    AutoMovieEngineVector3.create(0.1, AutoMovieArchetypeStilt.PLATFORM, d.length),
-    AutoMovieEngineVector3.create(0, d.height - AutoMovieArchetypeStilt.PLATFORM / 2, 0),
+    AutoMovieEngineVector3.create(0.1, StiltRecipe.PLATFORM, d.length),
+    AutoMovieEngineVector3.create(0, d.height - StiltRecipe.PLATFORM / 2, 0),
     { color: "#5b4a3a" },
   );
   builder.affordance({
     id: "foot",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, d.height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, d.height, 0),
+    ),
     extent: null,
     width: 0.1,
     depth: d.length,
@@ -63,10 +72,12 @@ export function createStilt(
   builder.affordance({
     id: "tip",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
-    width: 2 * AutoMovieArchetypeStilt.POLE,
-    depth: 2 * AutoMovieArchetypeStilt.POLE,
+    width: 2 * StiltRecipe.POLE,
+    depth: 2 * StiltRecipe.POLE,
   });
   return builder.build(d.mass);
 }

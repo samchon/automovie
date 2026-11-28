@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -108,10 +111,7 @@ export namespace HumanArmJacobian {
       handJoint.twist ?? 0,
     ];
     const moved: number[] = [...c];
-    const world: (d: number, sign: number) => IAutoMovieQuaternion = (
-      d: number,
-      sign: number,
-    ): IAutoMovieQuaternion => {
+    function world(d: number, sign: number): IAutoMovieQuaternion {
       moved[d] = c[d]! + sign * STEP;
       return AutoMovieEngineQuaternion.multiply(
         at.parent.rotation,
@@ -120,7 +120,7 @@ export namespace HumanArmJacobian {
           G.shoulder(setup, moved),
         ),
       );
-    };
+    }
     const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       placed.elbow,
       placed.shoulder,
@@ -260,15 +260,11 @@ export namespace HumanArmJacobian {
    * The world angular velocity that carries one rotation to another over a
    * span, radians per unit.
    */
-  const turn: (
+  function turn(
     from: IAutoMovieQuaternion,
     to: IAutoMovieQuaternion,
     span: number,
-  ) => IAutoMovieVector3 = (
-    from: IAutoMovieQuaternion,
-    to: IAutoMovieQuaternion,
-    span: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     let q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       to,
       AutoMovieEngineQuaternion.inverse(from),
@@ -278,7 +274,7 @@ export namespace HumanArmJacobian {
     if (s < 1e-15) return { x: 0, y: 0, z: 0 };
     const angle: number = (2 * Math.atan2(s, q.w)) / span;
     return { x: (q.x / s) * angle, y: (q.y / s) * angle, z: (q.z / s) * angle };
-  };
+  }
 }
 
 /*

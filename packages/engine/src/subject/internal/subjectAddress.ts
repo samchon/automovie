@@ -14,7 +14,7 @@
  * order the address spells them.
  * Returns: The subject's address.
  */
-export const subjectAddress = (
+export function subjectAddress(
   ...subject:
     | [kind: "prototype", model: string]
     | [kind: "prototype-part", model: string, part: string]
@@ -23,4 +23,6 @@ export const subjectAddress = (
     | [kind: "instance-set", set: string]
     | [kind: "space", environment: string, space: string]
     | [kind: "building", environment: string, building: string]
-): string => `${subject[0]}:${subject.slice(1).join("/")}`;
+): string {
+  return `${subject[0]}:${subject.slice(1).join("/")}`;
+}

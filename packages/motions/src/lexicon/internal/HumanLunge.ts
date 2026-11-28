@@ -25,6 +25,7 @@ import { HumanLungePivot } from "./HumanLungePivot";
 import { HumanLungeStance } from "./HumanLungeStance";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 
 /*
  * Lunge a horse from the circle's centre (`IAutoMovieMotionHumanLunge`): the
@@ -73,9 +74,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     duration: seconds,
     transition,
   } = context.params;
-  if (
-    !(transition > 0 && 2 * transition < seconds)
-  )
+  if (transition <= 0 || 2 * transition >= seconds)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -88,11 +87,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   const rope: IAutoMovieAffordance | undefined = support.prop.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === point,
   );
-  if (
-    rope?.kind !== "rein" ||
-    rope.symmetry !== "round" ||
-    !(rope.aperture! > 0)
-  )
+  if (rope?.kind !== "rein" || rope.symmetry !== "round" || rope.aperture! <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "point",
@@ -125,7 +120,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   };
   const hands: readonly AutoMovieHumanSide[] =
     whip === undefined ? [line] : [line, other];
-  const first: HumanRideHands.IHands = HumanRideHands(
+  const first: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
       params: { on, duration: seconds, hands: { [line]: point } },
@@ -139,7 +134,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   // The other hand takes the line at the change: the side its fingers close over and their closure are read where it takes it, not where the first hand took it.
   const taking: number | undefined =
     change === undefined ? undefined : change + transition;
-  const second: HumanRideHands.IHands | undefined =
+  const second: IHumanRideHandsHands | undefined =
     taking === undefined
       ? undefined
       : HumanRideHands(
@@ -158,14 +153,16 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
           support.frame(context.start + taking),
           transition,
         );
-  const gripsAt = (
+  function gripsAt(
     film: number,
     frame: IAutoMovieRigidTransform,
-  ): ReturnType<HumanRideHands.IHands["gripsAt"]> => ({
-    ...first.gripsAt(film, frame),
-    ...(second?.gripsAt(film, frame) ?? {}),
-  });
-  const closures: HumanRideHands.IHands["closures"] = {
+  ): ReturnType<IHumanRideHandsHands["gripsAt"]> {
+    return {
+      ...first.gripsAt(film, frame),
+      ...(second?.gripsAt(film, frame) ?? {}),
+    };
+  }
+  const closures: IHumanRideHandsHands["closures"] = {
     ...first.closures,
     ...(second?.closures ?? {}),
   };
@@ -225,7 +222,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
       const shown: IAutoMovieMotionHumanPosture = stance(time);
       const film: number = context.start + time;
       const horse: IAutoMovieRigidTransform = support.frame(film);
-      const grips: ReturnType<HumanRideHands.IHands["gripsAt"]> = gripsAt(
+      const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
         film,
         horse,
       );
@@ -331,7 +328,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
       const time: number = Math.max(0, Math.min(seconds, at));
       const film: number = context.start + time;
       const horse: IAutoMovieRigidTransform = support.frame(film);
-      const grips: ReturnType<HumanRideHands.IHands["gripsAt"]> = gripsAt(
+      const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
         film,
         horse,
       );

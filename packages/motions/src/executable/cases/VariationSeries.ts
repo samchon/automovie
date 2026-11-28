@@ -1,11 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 
 /*
@@ -30,9 +29,9 @@ export namespace VariationSeries {
    */
   export function perform(
     body: IAutoMovieMotionHumanBody,
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     partner?: IPerformPartner,
-  ): IAutoMovieMotionHumanPerformance {
+  ): AutoMovieMotionHumanPerformance.IView {
     return new AutoMovieMotionHumanPerformance({
       seed: "variation",
       performers: [
@@ -74,7 +73,11 @@ export namespace VariationSeries {
     return Math.sqrt(
       points.reduce(
         (sum: number, p: IAutoMovieVector3): number =>
-          sum + AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, mean)) ** 2,
+          sum +
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(p, mean),
+          ) **
+            2,
         0,
       ) / points.length,
     );

@@ -5,9 +5,9 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderMaterialLibrary } from "../IAutoMovieRenderMaterialLibrary";
-import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../IAutoMovieRenderBuildMaterialLibraryProps";
 import { AutoMovieRenderMaterial } from "../AutoMovieRenderMaterial";
+import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../IAutoMovieRenderBuildMaterialLibraryProps";
+import type { IAutoMovieRenderMaterialLibrary } from "../IAutoMovieRenderMaterialLibrary";
 import { constructOwnedResources } from "./constructOwnedResources";
 import { materialTextureBindings } from "./materialTextureBindings";
 import { reportResourceRetirement } from "./reportResourceRetirement";
@@ -31,11 +31,9 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * Disposal attempts every material once, retains failed ownership and preserves
  * the same failure for repeated callers.
  */
-export const buildMaterialLibrary: (
+export async function buildMaterialLibrary(
   props: IAutoMovieRenderBuildMaterialLibraryProps,
-) => Promise<IAutoMovieRenderMaterialLibrary> = async (
-  props: IAutoMovieRenderBuildMaterialLibraryProps,
-): Promise<IAutoMovieRenderMaterialLibrary> => {
+): Promise<IAutoMovieRenderMaterialLibrary> {
   const requested: Set<string> = new Set<string>();
   for (const id of props.materialIds) {
     if (id === null) continue;
@@ -50,7 +48,10 @@ export const buildMaterialLibrary: (
   >(
     [...requested].map((id: string): [string, IAutoMovieMaterial] => [
       id,
-      AutoMovieEngineRenderMaterial.resolveMaterial({ models: props.models, material: id }),
+      AutoMovieEngineRenderMaterial.resolveMaterial({
+        models: props.models,
+        material: id,
+      }),
     ]),
   );
 
@@ -92,13 +93,18 @@ export const buildMaterialLibrary: (
           ] =>
             [
               id,
-              own(AutoMovieRenderMaterial.build(material, props.textures?.resolve)),
+              own(
+                AutoMovieRenderMaterial.build(
+                  material,
+                  props.textures?.resolve,
+                ),
+              ),
             ] as const,
         ),
       ),
   );
   let disposed: boolean = false;
-  let disposalFailure: { error: unknown } | undefined;
+  let disposalFailure: IBuildMaterialLibraryDisposalFailure | undefined;
   return {
     resolve: (
       id: string | null,
@@ -108,8 +114,9 @@ export const buildMaterialLibrary: (
           "This shot material library has already been disposed.",
         );
       if (id === null) return undefined;
-      const material: ReturnType<typeof AutoMovieRenderMaterial.build> | undefined =
-        materials.get(id);
+      const material:
+        | ReturnType<typeof AutoMovieRenderMaterial.build>
+        | undefined = materials.get(id);
       if (material === undefined)
         throw new Error(`Material "${id}" was not requested by this library.`);
       return material;
@@ -139,4 +146,8 @@ export const buildMaterialLibrary: (
       }
     },
   };
-};
+}
+
+interface IBuildMaterialLibraryDisposalFailure {
+  error: unknown;
+}

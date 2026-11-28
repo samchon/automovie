@@ -1,4 +1,8 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineMath, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -31,8 +35,10 @@ export function seatedLumbarTransfer(
     0, 0, 0,
   ];
   const maximum: number =
-    AutoMovieEngineKinematics.getConstraint("chest", body.bones.get("chest")?.constraint ?? null)?.flexion
-      ?.max ?? chest[0];
+    AutoMovieEngineKinematics.getConstraint(
+      "chest",
+      body.bones.get("chest")?.constraint ?? null,
+    )?.flexion?.max ?? chest[0];
   const limit: number = Math.min(spine[0], maximum - chest[0]);
   if (limit <= 0) return 0;
   const left: ReturnType<typeof seatedPairDepth> = seatedPairDepth(
@@ -61,7 +67,7 @@ export function seatedLumbarTransfer(
   );
   const placeSpine: ReturnType<typeof HumanColliders.preparePlaced> =
     HumanColliders.preparePlaced(body, requested);
-  const touching: (angle: number) => boolean = (angle: number): boolean => {
+  function touching(angle: number): boolean {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...pose.joints,
       spine: [spine[0] - angle, spine[1], spine[2]],
@@ -78,7 +84,12 @@ export function seatedLumbarTransfer(
       );
     placed[spineIndex] = placeSpine(readSpine(native.pose))[0]!;
     return Math.max(left(placed), right(placed)) > 0;
-  };
+  }
   if (touching(limit)) return 0;
-  return AutoMovieEngineMath.bracketedBisection(touching, 0, limit, AutoMovieEngineRomTolerance);
+  return AutoMovieEngineMath.bracketedBisection(
+    touching,
+    0,
+    limit,
+    AutoMovieEngineRomTolerance,
+  );
 }

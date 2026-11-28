@@ -10,29 +10,29 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
+import { physicalJointRelativeRotation } from "./internal/physicalJointRelativeRotation";
+import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
 import { physicalSupportPoint } from "./internal/physicalSupportPoint";
 import { projectPhysicalJointRotation } from "./internal/projectPhysicalJointRotation";
 import { solvePhysicalArticulationTargets } from "./internal/solvePhysicalArticulationTargets";
 
-
 /** The swing reference's rates near lift-off. */
 export namespace AutoMovieEnginePhysicalSwingReference {
   /**
    * A swinging limb's references near its lift-off: each of its chain's joints
-   * drawn by a share from the relative rotation it actually stands at toward the
-   * one fit to the swing's path, and the chain recomposed outward from its
+   * drawn by a share from the relative rotation it actually stands at toward
+   * the one fit to the swing's path, and the chain recomposed outward from its
    * parent's reference, so at share zero every joint's reference is its actual
    * angle and the swing's references are continuous at lift. A swing task's
-   * reference starts at the foot's present placement when its contact is removed
-   * (TSID, `remove_contact`), and a contact change is ramped rather than switched
-   * (Kim, Jorgensen and Sentis 2018).
+   * reference starts at the foot's present placement when its contact is
+   * removed (TSID, `remove_contact`), and a contact change is ramped rather
+   * than switched (Kim, Jorgensen and Sentis 2018).
    *
    * @param input The chain's joints, proximal first; the reference pose of the
-   *   first joint's parent, world; the chain's and that parent's actual poses and
-   *   fitted poses, world; and the share in [0, 1].
+   *   first joint's parent, world; the chain's and that parent's actual poses
+   *   and fitted poses, world; and the share in [0, 1].
    * @returns The chain's reference poses, world.
    */
   export function compute(
@@ -42,20 +42,17 @@ export namespace AutoMovieEnginePhysicalSwingReference {
   }
   /**
    * A lifted swing joint's reference rate: drawn from the joint's actual rate
-   * toward the path's over `AutoMovieEnginePhysicalStanceBalance.FADE` after lift-off, as its
-   * angle is, so the swing starts from the leg's present state, position and
-   * velocity (design-4017-edge, S1; Khadiv et al. 2017, Section III-B: the
-   * swing planned from the foot's present state; TSID `remove_contact`).
+   * toward the path's over `AutoMovieEnginePhysicalStanceBalance.FADE` after
+   * lift-off, as its angle is, so the swing starts from the leg's present
+   * state, position and velocity (design-4017-edge, S1; Khadiv et al. 2017,
+   * Section III-B: the swing planned from the foot's present state; TSID
+   * `remove_contact`).
    *
    * @param input The joint's actual and path rates, radians per second in one
    *   frame, and the seconds since lift-off.
    * @returns The reference rate, radians per second, in that frame.
    */
-  export function rate(input: {
-    actual: IAutoMovieVector3;
-    path: IAutoMovieVector3;
-    elapsed: number;
-  }): IAutoMovieVector3 {
+  export function rate(input: IRateInput): IAutoMovieVector3 {
     const share: number = Math.max(
       0,
       Math.min(1, input.elapsed / AutoMovieEnginePhysicalStanceBalance.FADE),
@@ -91,18 +88,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
    * @returns The fitted poses of the chain and of the carriers below it, world,
    *   and the residual, metres.
    */
-  export function pose(input: {
-    profile: IAutoMoviePhysicalProfile;
-    chain: readonly string[];
-    base: IAutoMovieRigidTransform;
-    seed: Readonly<Record<string, IAutoMovieRigidTransform>>;
-    authored: Readonly<Record<string, IAutoMovieRigidTransform>>;
-    goal: IAutoMovieVector3;
-    localPoint?: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    iterations: number;
-    tolerance: number;
-  }): { targets: Record<string, IAutoMovieRigidTransform>; residual: number } {
+  export function pose(input: IPoseInput): IPoseResult {
     const foot: string = input.chain[input.chain.length - 1]!;
     const subtree: Set<string> = new Set([input.chain[0]!]);
     const joints: IAutoMoviePhysicalJoint[] = [];
@@ -114,10 +100,10 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     const parent: string = joints[0]!.parent;
     // Each joint's world pose from its parent's and a relative rotation: the
     // seed's on the chain, the authored one below the foot.
-    const compose = (
+    function compose(
       poses: Record<string, IAutoMovieRigidTransform>,
       chain: boolean,
-    ): void => {
+    ): void {
       for (const joint of joints) {
         const onChain: boolean = input.chain.includes(joint.child);
         if (onChain !== chain) continue;
@@ -133,7 +119,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
           share: 0,
         })[joint.child]!;
       }
-    };
+    }
     const start: Record<string, IAutoMovieRigidTransform> = {
       ...input.seed,
       [parent]: input.base,
@@ -154,7 +140,10 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     );
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       footAt,
-      AutoMovieEngineQuaternion.rotateVector(input.rotation, ankle.childFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        input.rotation,
+        ankle.childFrame.position,
+      ),
     );
     // The joints above the ankle bring the shank's ankle anchor to it.
     const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
@@ -190,19 +179,21 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       out[parent] ?? input.base,
       joints[0]!.parentFrame.position,
     );
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, hip);
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      centre,
+      hip,
+    );
     const lacked: ("x" | "y" | "z")[] = (["x", "y", "z"] as const).filter(
       (axis: "x" | "y" | "z"): boolean =>
         !ankle.axes.some((entry): boolean => entry.axis === axis),
     );
     const above: string[] = input.chain.slice(0, -1);
-    const swivel = (
-      angle: number,
-    ): Record<string, IAutoMovieRigidTransform> => {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        AutoMovieEngineVector3.normalize(line),
-        (angle * 180) / Math.PI,
-      );
+    function swivel(angle: number): Record<string, IAutoMovieRigidTransform> {
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineVector3.normalize(line),
+          (angle * 180) / Math.PI,
+        );
       const poses: Record<string, IAutoMovieRigidTransform> = { ...out };
       for (const bone of above)
         poses[bone] = {
@@ -218,24 +209,28 @@ export namespace AutoMovieEnginePhysicalSwingReference {
           ),
         };
       return poses;
-    };
-    const wanted = (
+    }
+    function wanted(
       poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-    ): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.multiply(
+    ): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(
           AutoMovieEngineQuaternion.multiply(
             poses[ankle.parent]!.rotation,
             ankle.parentFrame.rotation,
           ),
         ),
-        AutoMovieEngineQuaternion.multiply(input.rotation, ankle.childFrame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          input.rotation,
+          ankle.childFrame.rotation,
+        ),
       );
-    const missing = (angle: number): number => {
+    }
+    function missing(angle: number): number {
       const q: IAutoMovieQuaternion = wanted(swivel(angle));
       const sign: number = q.w < 0 ? -1 : 1;
       return lacked.length === 1 ? sign * q[lacked[0]!] : 0;
-    };
+    }
     if (lacked.length === 1 && AutoMovieEngineVector3.length(line) > 1e-9) {
       // The secant method from the seed's swivel, zero.
       let a: number = 0;
@@ -243,7 +238,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       let fa: number = missing(a);
       let fb: number = missing(b);
       for (let i: number = 0; i < 12 && Math.abs(fb) > 1e-12; i++) {
-        if (!(Math.abs(fb - fa) > 1e-15)) break;
+        if (Math.abs(fb - fa) <= 1e-15) break;
         const next: number = b - (fb * (b - a)) / (fb - fa);
         [a, fa] = [b, fb];
         b = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, next));
@@ -271,7 +266,10 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     out[foot] = {
       position: AutoMovieEngineVector3.subtract(
         physicalSupportPoint(shank, ankle.parentFrame.position),
-        AutoMovieEngineQuaternion.rotateVector(turned, ankle.childFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          turned,
+          ankle.childFrame.position,
+        ),
       ),
       rotation: turned,
     };
@@ -306,18 +304,11 @@ export namespace AutoMovieEnginePhysicalSwingReference {
    *   planted world poses; and the limb's endpoint at each, world metres.
    * @returns The hang, metres.
    */
-  export function hang(input: {
-    profile: Pick<IAutoMoviePhysicalProfile, "segments" | "joints">;
-    carriers: readonly string[];
-    planned: (bone: string) => IAutoMovieRigidTransform | undefined;
-    endpoint: IAutoMovieVector3;
-    planted: (bone: string) => IAutoMovieRigidTransform | undefined;
-    rest: IAutoMovieVector3;
-  }): number {
-    const below = (
+  export function hang(input: IHangInput): number {
+    function below(
       pose: (bone: string) => IAutoMovieRigidTransform | undefined,
       endpoint: IAutoMovieVector3,
-    ): number => {
+    ): number {
       let lowest: number = Infinity;
       for (const carrier of input.carriers) {
         const segment: IAutoMoviePhysicalSegment | undefined =
@@ -328,53 +319,79 @@ export namespace AutoMovieEnginePhysicalSwingReference {
         const at: IAutoMovieRigidTransform | undefined = pose(carrier);
         if (!segment || !at) continue;
         for (const shape of physicalSupportFootprint.colliders(segment))
-          lowest = Math.min(lowest, physicalShapeBoundsImplementation.physicalShapeBoundsLowest(at, shape));
+          lowest = Math.min(
+            lowest,
+            physicalShapeBoundsImplementation.physicalShapeBoundsLowest(
+              at,
+              shape,
+            ),
+          );
       }
       return lowest === Infinity ? 0 : endpoint.y - lowest;
-    };
+    }
     return Math.max(
       0,
       below(input.planned, input.endpoint) - below(input.planted, input.rest),
     );
   }
+
+  /** The `input` argument of `rate`. */
+  export interface IRateInput {
+    actual: IAutoMovieVector3;
+    path: IAutoMovieVector3;
+    elapsed: number;
+  }
+
+  /** The `input` argument of `pose`. */
+  export interface IPoseInput {
+    profile: IAutoMoviePhysicalProfile;
+    chain: readonly string[];
+    base: IAutoMovieRigidTransform;
+    seed: Readonly<Record<string, IAutoMovieRigidTransform>>;
+    authored: Readonly<Record<string, IAutoMovieRigidTransform>>;
+    goal: IAutoMovieVector3;
+    localPoint?: IAutoMovieVector3;
+    rotation: IAutoMovieQuaternion;
+    iterations: number;
+    tolerance: number;
+  }
+
+  /** The result of `pose`. */
+  export interface IPoseResult {
+    targets: Record<string, IAutoMovieRigidTransform>;
+    residual: number;
+  }
+
+  /** The `input` argument of `hang`. */
+  export interface IHangInput {
+    profile: Pick<IAutoMoviePhysicalProfile, "segments" | "joints">;
+    carriers: readonly string[];
+    planned: (bone: string) => IAutoMovieRigidTransform | undefined;
+    endpoint: IAutoMovieVector3;
+    planted: (bone: string) => IAutoMovieRigidTransform | undefined;
+    rest: IAutoMovieVector3;
+  }
 }
 
-function computeSwingReference(input: {
-  joints: readonly IAutoMoviePhysicalJoint[];
-  base: IAutoMovieRigidTransform;
-  actual: Readonly<Record<string, IAutoMovieRigidTransform>>;
-  fit: Readonly<Record<string, IAutoMovieRigidTransform>>;
-  share: number;
-}): Record<string, IAutoMovieRigidTransform> {
+function computeSwingReference(
+  input: IComputeSwingReferenceInput,
+): Record<string, IAutoMovieRigidTransform> {
   const share: number = Math.max(0, Math.min(1, input.share));
   const out: Record<string, IAutoMovieRigidTransform> = Object.create(null);
-  const relative = (
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-    joint: IAutoMoviePhysicalJoint,
-  ): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(
-        AutoMovieEngineQuaternion.multiply(
-          poses[joint.parent]!.rotation,
-          joint.parentFrame.rotation,
-        ),
-      ),
-      AutoMovieEngineQuaternion.multiply(
-        poses[joint.child]!.rotation,
-        joint.childFrame.rotation,
-      ),
-    );
   for (const joint of input.joints) {
     const parent: IAutoMovieRigidTransform = out[joint.parent] ?? input.base;
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-      relative(input.actual, joint),
-      relative(input.fit, joint),
+      physicalJointRelativeRotation(input.actual, joint),
+      physicalJointRelativeRotation(input.fit, joint),
       share,
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(parent.rotation, joint.parentFrame.rotation),
+          AutoMovieEngineQuaternion.multiply(
+            parent.rotation,
+            joint.parentFrame.rotation,
+          ),
           turn,
         ),
         AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
@@ -382,15 +399,29 @@ function computeSwingReference(input: {
     );
     const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       parent.position,
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, joint.parentFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        parent.rotation,
+        joint.parentFrame.position,
+      ),
     );
     out[joint.child] = {
       position: AutoMovieEngineVector3.subtract(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(rotation, joint.childFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          rotation,
+          joint.childFrame.position,
+        ),
       ),
       rotation,
     };
   }
   return out;
+}
+
+interface IComputeSwingReferenceInput {
+  joints: readonly IAutoMoviePhysicalJoint[];
+  base: IAutoMovieRigidTransform;
+  actual: Readonly<Record<string, IAutoMovieRigidTransform>>;
+  fit: Readonly<Record<string, IAutoMovieRigidTransform>>;
+  share: number;
 }

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -251,14 +255,14 @@ export namespace vehicleFront {
     from: number,
     to: number,
   ): number | undefined {
-    const met: (seconds: number) => boolean = (seconds: number): boolean => {
+    function met(seconds: number): boolean {
       const q: IAutoMovieVector3 = local(reader.frame(seconds), legs.hips);
       return (
         q.z - legs.depth <= front.front &&
         q.z + legs.depth >= front.front - front.length &&
         Math.abs(q.x) <= front.half + legs.spread
       );
-    };
+    }
     if (met(from)) return from;
     let before: number = from;
     for (let t: number = from + STEP; t <= to + 1e-9; t += STEP) {
@@ -284,7 +288,10 @@ export namespace vehicleFront {
    * Parameter reason: Why.
    * Returns: The refusal.
    */
-  export function refusal(vehicle: string, reason: string): AutoMovieMotionHumanRefusal {
+  export function refusal(
+    vehicle: string,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "vehicle",

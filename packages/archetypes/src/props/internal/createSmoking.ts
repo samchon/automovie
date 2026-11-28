@@ -1,13 +1,9 @@
-import { AutoMovieArchetypeSmoking } from "../AutoMovieArchetypeSmoking";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
-import "./SmokingPropDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import "../AutoMovieArchetypeCigarette";
 import "../AutoMovieArchetypeLighter";
+import type { AutoMovieArchetypeSmoking } from "../AutoMovieArchetypeSmoking";
+import "./SmokingPropDraw";
+import { SmokingRecipe } from "./SmokingRecipe";
 
 /*
  * Read a saved smoking prop recipe and call the producer for its kind.
@@ -22,14 +18,12 @@ import "../AutoMovieArchetypeLighter";
 export function createSmoking(
   params: AutoMovieArchetypeSmoking.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSmoking.Affordance, AutoMovieArchetypeSmoking.Dimension> {
-  const kind: AutoMovieArchetypeSmoking.Kind = ArchetypeDraw.choice(
-    "smoking",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeSmoking.KINDS,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeSmoking.Affordance,
+  AutoMovieArchetypeSmoking.Dimension
+> {
+  const kind: AutoMovieArchetypeSmoking.Kind = params.kind;
 
   // The saved input spans every variant. The selected producer checks its original recipe.
-  return AutoMovieArchetypeSmoking.PRODUCERS[kind](params, seed);
+  return SmokingRecipe.PRODUCERS[kind](params, seed);
 }

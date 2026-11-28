@@ -7,17 +7,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanBodyFit
-} from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -65,22 +59,24 @@ export async function test_motions_posture_body_fit(): Promise<void> {
     joints: { leftUpperArm: [0, 25, 0], rightUpperArm: [0, 25, 0] },
     limbs: {},
   };
-  const bones = (
+  function bones(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return poseBones(body, resolveHumanPosture(body, posture));
+  }
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     bones(standing);
   const wrist: IAutoMovieVector3 = rest.get("leftHand")!.worldPosition;
-  const fit = (
+  function fit(
     goal?: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-    HumanBodyFit.fit({
+  ): IAutoMovieMotionHumanBodyFitTypes.IResult {
+    return HumanBodyFit.fit({
       body,
       posture: standing,
       variables: ARM,
       targets: goal === undefined ? [] : [{ bone: "leftHand", goal }],
     });
+  }
 
   // 1. No target.
   const still: IAutoMovieMotionHumanBodyFitTypes.IResult = fit();

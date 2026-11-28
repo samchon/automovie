@@ -41,7 +41,7 @@ export function reconstructRecoveryLocal(
 ): IAutoMovieRecoveryLocalResult {
   if (
     (binding.operator !== "quadratic" && binding.operator !== "ruled") ||
-    !(bundle.policy.toleranceMm > 0)
+    bundle.policy.toleranceMm <= 0
   )
     throw new Error(
       "Explicit interpolation and a positive physical approximation budget required",
@@ -49,7 +49,7 @@ export function reconstructRecoveryLocal(
   if (
     graph.intervals.length !== bundle.reports.length - 1 ||
     graph.orientations.length !== bundle.reports.length ||
-    !(graph.resolutionMm > 0) ||
+    graph.resolutionMm <= 0 ||
     graph.maxVerticesPerRun < 4
   )
     throw new Error(
@@ -82,10 +82,12 @@ export function reconstructRecoveryLocal(
       memory: process.memoryUsage(),
     }),
   );
-  const base: ReturnType<typeof AutoMovieRecoveryReconstruction.reconstructRecovery> = AutoMovieRecoveryReconstruction.reconstructRecovery(
-    bundle,
-    { observeWork: true, analytic },
-  );
+  const base: ReturnType<
+    typeof AutoMovieRecoveryReconstruction.reconstructRecovery
+  > = AutoMovieRecoveryReconstruction.reconstructRecovery(bundle, {
+    observeWork: true,
+    analytic,
+  });
   for (const diagnostic of graph.diagnostics) base.diagnostics.push(diagnostic);
   console.error(
     JSON.stringify({
@@ -124,28 +126,19 @@ export function reconstructRecoveryLocal(
     failedRunPairs: number = 0,
     peakHeap: number = process.memoryUsage().heapUsed,
     peakRss: number = process.memoryUsage().rss;
-  const memory: () => NodeJS.MemoryUsage = (): NodeJS.MemoryUsage => {
+  function memory(): NodeJS.MemoryUsage {
     const value: NodeJS.MemoryUsage = process.memoryUsage();
     peakHeap = Math.max(peakHeap, value.heapUsed);
     peakRss = Math.max(peakRss, value.rss);
     return value;
-  };
-  const counts: () => { vertices: number; triangles: number } = (): {
-    vertices: number;
-    triangles: number;
-  } => ({
-    vertices: closedCounts.vertices + spool.counts.vertices,
-    triangles: closedCounts.triangles + spool.counts.triangles,
-  });
-  const publish: (
-    file: string,
-    complete: boolean,
-    role?: string,
-  ) => {
-    sha256: string;
-    bytes: number;
-    completion: ReturnType<typeof createRecoveryArtifact>["coverage"];
-  } = (
+  }
+  function counts(): { vertices: number; triangles: number } {
+    return {
+      vertices: closedCounts.vertices + spool.counts.vertices,
+      triangles: closedCounts.triangles + spool.counts.triangles,
+    };
+  }
+  function publish(
     file: string,
     complete: boolean,
     role: string = "generated-prefix",
@@ -153,7 +146,7 @@ export function reconstructRecoveryLocal(
     sha256: string;
     bytes: number;
     completion: ReturnType<typeof createRecoveryArtifact>["coverage"];
-  } => {
+  } {
     const artifact: ReturnType<typeof createRecoveryArtifact> =
       createRecoveryArtifact({
         base,
@@ -183,7 +176,7 @@ export function reconstructRecoveryLocal(
       ...spool.publish(file, { ...artifact, publicationRole: role }),
       completion: artifact.coverage,
     };
-  };
+  }
   const baseFile: string = `${output}.base.json`;
   const baseSaved: ReturnType<typeof publish> = publish(
     baseFile,
@@ -257,8 +250,9 @@ export function reconstructRecoveryLocal(
       current = outgoing.get(key(current.after));
     }
     const id: string = `recovery.local.${key(nodes[0]!)}`;
-    const metadata: ReturnType<typeof AutoMovieRecoveryOpenRun.describeOpenRun> =
-      AutoMovieRecoveryOpenRun.describeOpenRun(bundle, nodes);
+    const metadata: ReturnType<
+      typeof AutoMovieRecoveryOpenRun.describeOpenRun
+    > = AutoMovieRecoveryOpenRun.describeOpenRun(bundle, nodes);
     base.diagnostics.push(
       ...metadata.diagnostics.map(
         (message: string): string => `${id}: ${message}`,

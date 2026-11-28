@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieM
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { admitPutDown } from "./admitPutDown";
 import { putDownPlan } from "./putDownPlan";
 import { putDownRestingDemand } from "./putDownRestingDemand";
 import { putDownTarget } from "./putDownTarget";
@@ -117,8 +118,10 @@ export namespace putDown {
    * pose when a named source socket is supplied, otherwise none.
    */
   export function demands(
-    ahead: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.IParams>,
+    input: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.IParams>,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
+    const ahead: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.Placement> =
+      { ...input, params: admitPutDown(input.params) };
     // A free placement at an authored resting attitude asks the grip to lay
     // the prop at it (`putDownRestingDemand`).
     const resting: IAutoMovieMotionHumanActionLaw.IDemand | undefined =

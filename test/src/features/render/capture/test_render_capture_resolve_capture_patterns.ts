@@ -1,14 +1,16 @@
-import { AutoMovieRenderInspectionRequest, AutoMovieRenderCapture } from "@automovie/render";
+import { AutoMovieRenderInspectionRequest } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { resolveCapturePatterns } from "../../../../../packages/render/src/capture/internal/resolveCapturePatterns";
+
 /**
- * `resolveCapturePatterns` resolves every pattern a request and view
- * carry against the paths a scene holds.
+ * `resolveCapturePatterns` resolves every pattern a request and view carry
+ * against the paths a scene holds.
  *
  * Scenarios:
  *
- * 1. The `parts`, `color` and focus patterns resolve in that order; a path
- *    whose ancestor matched too is counted but not listed.
+ * 1. The `parts`, `color` and focus patterns resolve in that order; a path whose
+ *    ancestor matched too is counted but not listed.
  * 2. A pattern that matches nothing resolves to no path and a count of 0.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines resolution order for subject, color and focus patterns and suppression of descendant duplicates.
@@ -21,12 +23,12 @@ export function test_render_capture_resolve_capture_patterns(): void {
     ["color", "lamp=ff0000"],
     ["label", "ghost"],
   ]);
-  const request = AutoMovieRenderInspectionRequest.parseRequest((key: string): string | undefined =>
-    values.get(key),
+  const request = AutoMovieRenderInspectionRequest.parseRequest(
+    (key: string): string | undefined => values.get(key),
   );
   TestValidator.equals(
     "resolved",
-    AutoMovieRenderCapture.resolvePatterns({
+    resolveCapturePatterns({
       paths: ["hero", "hero/arm", "lamp", "lamp"],
       request,
       view: "front@focus=hero",

@@ -17,22 +17,7 @@ import { AutoMovieViewerInspector } from "../AutoMovieViewerInspector";
  *
  * Moving the slider seeks to a regular frame or the exact end and dispatches the second as a `time` edit. Without a frame rate, the slider seeks directly in seconds. A pause or playback reaching the end also dispatches its second, so the request names the picture left on screen. The slider announces its second and, when available, its frame number.
  */
-export function InspectorTimeReadout(props: {
-  /*
-   * The playhead shown and sought.
-   */
-  playhead: AutoMovieViewerInspectorPlayhead;
-
-  /*
-   * The subject's frames per second, so the slider steps from frame to frame of its grid, as a capture's seconds do; null before a subject is ready, when the slider steps freely.
-   */
-  fps: number | null;
-
-  /*
-   * Where the sought second goes.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-}): JSX.Element {
+export function InspectorTimeReadout(props: IInspectorTimeReadoutProps): JSX.Element {
   const snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot = useSyncExternalStore(
     props.playhead.subscribe,
     props.playhead.getSnapshot,
@@ -94,4 +79,21 @@ export function InspectorTimeReadout(props: {
       </output>
     </>
   );
+}
+
+interface IInspectorTimeReadoutProps {
+  /*
+   * The playhead shown and sought.
+   */
+  playhead: AutoMovieViewerInspectorPlayhead;
+
+  /*
+   * The subject's frames per second, so the slider steps from frame to frame of its grid, as a capture's seconds do; null before a subject is ready, when the slider steps freely.
+   */
+  fps: number | null;
+
+  /*
+   * Where the sought second goes.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }

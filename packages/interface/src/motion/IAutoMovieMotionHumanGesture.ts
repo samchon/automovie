@@ -1,15 +1,13 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanArmPhrase } from "./IAutoMovieMotionHumanArmPhrase";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanEffort } from "./IAutoMovieMotionHumanEffort";
 import type { IAutoMovieMotionHumanGestureStroke } from "./IAutoMovieMotionHumanGestureStroke";
-import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanHandShape } from "./IAutoMovieMotionHumanHandShape";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
-/**
- * Authoring inputs and presets for gesture and arm phrase operations.
- */
+/** Authoring inputs and presets for gesture and arm phrase operations. */
 /**
  * A communicative gesture while standing: the hand, head or trunk moves through
  * Kendon's phases (Kendon 1980; McNeill 1992, Hand and Mind): preparation from
@@ -33,10 +31,10 @@ import type { IAutoMovieMotionHumanHandShape } from "./IAutoMovieMotionHumanHand
  * ({@link HumanBalance}).
  *
  * Transport time is the free-space time of the distance moved
- * (`motionHumanTiming.transport`), 0.3 s for head and shoulder
- * gestures and one second per 30 degrees of a bow (provisional). The Effort's
- * tempo scales every phase, its extent the gesture's size and its elbow term
- * the arm's width ({@link HumanEffort}).
+ * (`motionHumanTiming.transport`), 0.3 s for head and shoulder gestures and one
+ * second per 30 degrees of a bow (provisional). The Effort's tempo scales every
+ * phase, its extent the gesture's size and its elbow term the arm's width
+ * ({@link HumanEffort}).
  *
  * The plan names the hands it moves (`hands`), so a gesture with a hand that
  * holds a prop is refused, naming the free hand.
@@ -233,8 +231,8 @@ export namespace IAutoMovieMotionHumanGesture {
     /**
      * Post-stroke hold, seconds, at least 0, between the stroke and the
      * retraction; 0 when absent: the hand retracts at once. A beat is
-     * `motionHumanTiming.PAUSES`. The timing of the other phases is on
-     * the `gesture` namespace.
+     * `motionHumanTiming.PAUSES`. The timing of the other phases is on the
+     * `gesture` namespace.
      */
     hold?: number;
 
@@ -285,7 +283,9 @@ export namespace IAutoMovieMotionHumanGesture {
      * spread of the preparation's length and of where a `wave` or a `stopPalm`
      * holds the hand within its named place, and `consistency` replaces the
      * performer's skill for those spreads. Absent or 0, every repeat is the
-     * same.
+     * same. A gesture admits only these two manner members: its size and tempo
+     * come from `effort` above, so a manner `intensity` or `pace` is a type
+     * error here although other actions take it.
      */
     manner?: Pick<IAutoMovieMotionManner, "variation" | "consistency">;
   }

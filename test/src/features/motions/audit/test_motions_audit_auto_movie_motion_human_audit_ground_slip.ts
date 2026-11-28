@@ -1,14 +1,12 @@
-﻿import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditGround
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -44,11 +42,13 @@ const SLIDE: number = 0.2;
 export async function test_motions_audit_auto_movie_motion_human_audit_ground_slip(): Promise<void> {
   // Reads the body's foot sole geometry (`HumanFoot.sockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const along = (t: number): IAutoMovieVector3 => ({
-    x: SLIDE * t,
-    y: -0.01 * t,
-    z: 0,
-  });
+  function along(t: number): IAutoMovieVector3 {
+    return {
+      x: SLIDE * t,
+      y: -0.01 * t,
+      z: 0,
+    };
+  }
   TestValidator.predicate(
     "still",
     AutoMovieMotionHumanAuditGround.slip(
@@ -76,12 +76,17 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
   );
   // A deck travelling 1 m/s along +Z under a quarter-turned heading, so a
   // reading that left the support's rotation out would not hold the foot.
-  const deck = (t: number) => ({
-    position: { x: 0, y: 0, z: t },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
-  });
-  const onDeck = (speed: number): number =>
-    AutoMovieMotionHumanAuditGround.slip(
+  function deck(t: number) {
+    return {
+      position: { x: 0, y: 0, z: t },
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        90,
+      ),
+    };
+  }
+  function onDeck(speed: number): number {
+    return AutoMovieMotionHumanAuditGround.slip(
       auditStanceMotion(body, {
         shift: (t: number) => ({ x: 0, y: 0, z: speed * t }),
         contacts: auditStanceMotion.plants({ kind: "prop", subject: "deck" }),
@@ -91,6 +96,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
       body,
       4,
     ).value;
+  }
   const unframed: number = AutoMovieMotionHumanAuditGround.slip(
     auditStanceMotion(body, {
       shift: (t: number) => ({ x: 0, y: 0, z: t }),

@@ -29,3 +29,4 @@ Each new unit XYZ vector corresponds to one sharp-edge sector or to the whole sm
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Each fan-face ordinal maps to a local normal index and all values are zero for smooth and dart fans.
+

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -94,7 +97,11 @@ export namespace HumanLungeHands {
       point,
       axis,
       normal: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.addScaled(inward, axis, -AutoMovieEngineVector3.dot(inward, axis)),
+        AutoMovieEngineVector3.addScaled(
+          inward,
+          axis,
+          -AutoMovieEngineVector3.dot(inward, axis),
+        ),
       ),
     };
   }
@@ -155,7 +162,7 @@ export namespace HumanLungeHands {
       grip.radius ?? 0,
     );
     const distance: number = AutoMovieEngineVector3.distance(effector, skin);
-    if (!(distance <= CONTACT))
+    if (distance > CONTACT)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "lineReach",

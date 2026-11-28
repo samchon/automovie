@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanObstacle,
@@ -56,7 +56,9 @@ export function placeHumanSimulationColliders(
     maximum: { ...reach.maximum },
   };
   const bodies: IAutoMoviePhysicalSimulationInput.IBody[] = [];
-  const seconds = (step: number): number => clock.from + step / clock.rate;
+  function seconds(step: number): number {
+    return clock.from + step / clock.rate;
+  }
   for (const prop of state.props.values()) {
     if (prop.shapes === undefined || prop.shapes.length === 0) continue;
     if (prop.soft !== undefined || carried(state, prop, subjects, clock))
@@ -215,7 +217,10 @@ function frame(
   return {
     position: { x: placed.position.x, y: 0, z: placed.position.z },
     // The yaw is in degrees, the unit fromAxisAngle takes.
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, placed.yaw),
+    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      placed.yaw,
+    ),
   };
 }
 
@@ -229,10 +234,8 @@ function within(
 ): boolean {
   return frames.some((pose: IAutoMovieRigidTransform): boolean =>
     shapes.some((shape: IAutoMoviePhysicalShape): boolean => {
-      const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-        pose,
-        shape,
-      );
+      const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+        AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
       return (
         bounds.min.x <= box.maximum.x &&
         box.minimum.x <= bounds.max.x &&
@@ -255,10 +258,8 @@ function grow(
 ): void {
   for (const pose of frames)
     for (const shape of shapes) {
-      const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-        pose,
-        shape,
-      );
+      const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+        AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
       for (const axis of ["x", "y", "z"] as const) {
         box.minimum[axis] = Math.min(box.minimum[axis], bounds.min[axis]);
         box.maximum[axis] = Math.max(box.maximum[axis], bounds.max[axis]);

@@ -38,9 +38,9 @@ export namespace AutoMovieEngineConstructionProfileGrid {
     prepared: IAutoMoviePreparedConstructionProfile.IPrepared,
     tolerance: number,
   ): IAutoMovieConstructionProfileGrid.IGrid[] {
-    if (!(tolerance > 0) || !Number.isFinite(tolerance))
+    if (tolerance <= 0)
       fail(
-        "Original profile tessellation needs a finite positive millimetre chord tolerance.",
+        "Original profile tessellation needs a positive millimetre chord tolerance.",
       );
     const result: IAutoMovieConstructionProfileGrid.IGrid[] = [];
     for (const loop of prepared.definition.loops)
@@ -107,11 +107,7 @@ function grid(
   /*
    * Cache only copied successful values of the same immutable original query.
    */
-  const at: (piece: string, station: number, phase: number) => Point = (
-    piece: string,
-    station: number,
-    phase: number,
-  ): Point => {
+  function at(piece: string, station: number, phase: number): Point {
     let row: Map<string, Map<number, Point>> | undefined = cache.get(station);
     if (row === undefined) {
       row = new Map();
@@ -126,11 +122,11 @@ function grid(
     if (old !== undefined) return old;
     const owner: IAutoMovieSolidSurface = prepared.surfaces.get(piece)!;
     const value: readonly number[] = owner.point!(station, phase);
-    if (value.length !== 3) fail("Original profile grid has no finite Point0.");
+    if (value.length !== 3) fail("Original profile grid has no Point0.");
     const point: Point = [value[0]!, value[1]!, value[2]!];
     curve.set(phase, point);
     return point;
-  };
+  }
 
   for (let level: number = 0; level <= DEPTH; level++) {
     const sampleStations: number[] = interleave(stations);
@@ -257,7 +253,7 @@ function grid(
  */
 function middle(a: number, b: number): number {
   const value: number = a + (b - a) / 2;
-  if (!(value > a && value < b))
+  if (value <= a || value >= b)
     fail("Original profile grid has no representable interior subdivision.");
   return value;
 }

@@ -180,7 +180,7 @@ export namespace MotionTrajectoryRead {
       knots: times.length,
       orientation: copied(quaternion),
       at: owned((time: number): IAutoMovieIntegrateMotionTrajectory.IState => {
-        if (!(time < t1)) return { x: end.x, q: quaternion(time) };
+        if (time >= t1) return { x: end.x, q: quaternion(time) };
         const { step: s, u }: NonNullable<ReturnType<typeof locate>> =
           locate(time)!;
         return {

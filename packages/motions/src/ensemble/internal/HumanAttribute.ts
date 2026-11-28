@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanAttribute,
   IAutoMovieMotionHumanAttributeEffects,
@@ -48,7 +47,13 @@ export namespace HumanAttribute {
     name: string,
   ): IAutoMovieRandom {
     return AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(seed, "ensemble", ensemble, String(index), name),
+      AutoMovieEngineRandom.deriveSeed(
+        seed,
+        "ensemble",
+        ensemble,
+        String(index),
+        name,
+      ),
     );
   }
 
@@ -72,11 +77,11 @@ export namespace HumanAttribute {
     distribution: IAutoMovieMotionHumanAttribute.IDistribution,
   ): number {
     const { mean, spread } = distribution;
-    if (!(mean >= 0 && mean <= 1))
+    if (mean < 0 || mean > 1)
       throw new Error(
         `The ${name} distribution's mean ${mean} lies outside [0, 1]`,
       );
-    if (!(spread >= 0))
+    if (spread < 0)
       throw new Error(
         `The ${name} distribution's spread ${spread} is negative`,
       );

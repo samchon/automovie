@@ -1,8 +1,11 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePhysicalProfile } from "../physics/IAutoMoviePhysicalProfile";
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
+import type { IAutoMovieHumanBindBone } from "./IAutoMovieHumanBindBone";
+import type { IAutoMovieHumanBonePlacement } from "./IAutoMovieHumanBonePlacement";
 
 /**
  * Type contracts exchanged by AutoMovieHumanCanonicalBody; runtime evaluation
@@ -13,7 +16,8 @@ export namespace IAutoMovieHumanCanonicalBody {
   export interface IBody {
     /**
      * The canonical rig at its T-pose rest; consumers read it with
-     * `AutoMovieEngineHumanoidJointAxes` and `AutoMovieEngineHumanoidRestFrame`.
+     * `AutoMovieEngineHumanoidJointAxes` and
+     * `AutoMovieEngineHumanoidRestFrame`.
      */
     skeleton: IAutoMovieSkeleton;
 
@@ -66,6 +70,22 @@ export namespace IAutoMovieHumanCanonicalBody {
     rotation: IAutoMovieQuaternion;
   }
 
+  /**
+   * A body's display prepared once for repeated poses: the rest bones and the
+   * placements in Human's registered frame, as display returns them.
+   */
+  export interface IDisplay {
+    /** Rest bones with their radii, tips and any stock heel planes. */
+    bones: IAutoMovieHumanBindBone[];
+
+    /**
+     * Place the body under a canonical pose.
+     *
+     * @param pose A pose of the body's canonical skeleton.
+     * @returns Fresh placements in the order of ones.
+     */
+    posed(pose: IAutoMoviePose): IAutoMovieHumanBonePlacement[];
+  }
   /** Required mass and identity for canonical body preparation. */
   export type IPrepareOptions = {
     /**

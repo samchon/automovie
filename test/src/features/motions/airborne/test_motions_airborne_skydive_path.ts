@@ -1,13 +1,9 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSkydive } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  skydivePath
-} from "../../../../../packages/motions/src/airborne/internal/skydivePath";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { skydivePath } from "../../../../../packages/motions/src/airborne/internal/skydivePath";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few hyperbolic products, metres, seconds and degrees. */
@@ -21,13 +17,13 @@ const TERMINAL: number = 53;
  *
  * Scenarios:
  *
- * 1. Start 3000 m up and deploy at 1000 m. Check the drag-law deployment
- *    time, ground touchdown and +X landing velocity of 2 m/s.
+ * 1. Start 3000 m up and deploy at 1000 m. Check the drag-law deployment time,
+ *    ground touchdown and +X landing velocity of 2 m/s.
  * 2. Apply a three-second left toggle ten seconds after opening. Read the
  *    intermediate heading and the resulting quarter arc, then forward travel
  *    and the next right arc.
- * 3. Refuse a deployment above exit, insufficient canopy height and
- *    overlapping toggles.
+ * 3. Refuse a deployment above exit, insufficient canopy height and overlapping
+ *    toggles.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases give the altitude budget, toggle timing and turn geometry.
  * @evidence contracts/development/testing.md#behavioral-verification The path owner receives configured phases and its position, heading and landing vector are sampled in each selected phase.
@@ -65,16 +61,14 @@ export function test_motions_airborne_skydive_path(): void {
       nclose(path.at(path.open + 14).heading, 90, ROUNDING) &&
       path.at(path.open + 14).phase === "canopy",
   );
-  const refused: (asked: IAutoMovieMotionHumanSkydive.IParams) => string = (
-    asked: IAutoMovieMotionHumanSkydive.IParams,
-  ): string => {
+  function refused(asked: IAutoMovieMotionHumanSkydive.IParams): string {
     try {
       skydivePath.prepare(asked, { x: 0, y: 3000, z: 0 }, 0, 0);
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
     }
     return "admitted";
-  };
+  }
   TestValidator.equals(
     "refusals",
     [

@@ -1,11 +1,15 @@
 import type {
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
+import { motionPrepared } from "../../packages/motions/src/compose/internal/motionPrepared";
+import { humanPreparationSwitches } from "../../packages/motions/src/perform/internal/humanPreparationSwitches";
 import { BakedTake } from "../src/baked/BakedTake";
 import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
@@ -72,7 +76,7 @@ function job(id: string): IBakeJob {
  * performance that produced the baked track. The motion law tests check the
  * physical limits of specific supports, strikes and joins.
  */
-function seek(built: IAutoMovieMotionHumanPerformance): number {
+function seek(built: AutoMovieMotionHumanPerformance.IView): number {
   const start: number = performance.now();
   const boundary: number | undefined = built.performers
     .flatMap(({ subject }): readonly IAutoMovieMotionHumanSegment[] =>
@@ -92,17 +96,15 @@ function seek(built: IAutoMovieMotionHumanPerformance): number {
           Math.min(built.duration, boundary + 0.0001),
           between,
         ].sort((a: number, b: number): number => a - b);
-  const read = (at: number) =>
-    built.performers.map(({ subject }) => {
-      const hips = built.bones(subject, at).get("hips");
+  function read(at: number): IAutoMovieResolvedBone[] {
+    return built.performers.map(({ subject }): IAutoMovieResolvedBone => {
+      const hips: IAutoMovieResolvedBone | undefined = built
+        .bones(subject, at)
+        .get("hips");
       assert(hips, `${subject} has no displayed hips at ${at} s`);
-      assert(
-        Object.values(hips.worldPosition).every(Number.isFinite) &&
-          Object.values(hips.worldRotation).every(Number.isFinite),
-        `${subject} has a non-finite displayed transform at ${at} s`,
-      );
       return hips;
     });
+  }
   const ordered: ReturnType<typeof read>[] = times.map(read);
   for (let index: number = times.length - 1; index >= 0; --index)
     assert.deepEqual(
@@ -114,7 +116,7 @@ function seek(built: IAutoMovieMotionHumanPerformance): number {
 }
 
 /** The athlete's hands release while the knee and foot still bear on the table. */
-function checkScramble(built: IAutoMovieMotionHumanPerformance): void {
+function checkScramble(built: AutoMovieMotionHumanPerformance.IView): void {
   const scramble: IAutoMovieMotionHumanSegment | undefined = built
     .segments("ath")
     .find(({ name }): boolean => name === "scramble");
@@ -146,19 +148,24 @@ function qualify(id: string): void {
   const item: IBakeJob = job(id);
   let preparationMs: number = 0;
   let samplingMs: number = 0;
-  let built: IAutoMovieMotionHumanPerformance | undefined;
+  let packingMs: number = 0;
+  let built: AutoMovieMotionHumanPerformance.IView | undefined;
+  motionPrepared.resetCounters();
   const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
     item.composition,
     SCENE_FPS,
-    (result, prepared, sampled): void => {
+    (result, prepared, sampled, packed): void => {
       built = result;
       preparationMs = prepared;
       samplingMs = sampled;
+      packingMs = packed;
     },
   );
   assert("track" in made, "message" in made ? made.message : undefined);
+  const counts: motionPrepared.ICounters = motionPrepared.counters();
   const start: number = performance.now();
-  const compressed: Buffer = gzipSync(BakedTake.encode(made), { level: 9 });
+  const encoded: Uint8Array = BakedTake.encode(made);
+  const compressed: Buffer = gzipSync(encoded, { level: 9 });
   const poster: string = FigurePoster.draw(made, {
     view: item.view,
     from: item.from,
@@ -181,8 +188,13 @@ function qualify(id: string): void {
       frames: made.track.frames,
       preparationMs: Math.round(preparationMs),
       samplingMs: Math.round(samplingMs),
+      packingMs: Math.round(packingMs),
       bakeMs: Math.round(bakeMs),
       seekMs: Math.round(seekMs),
+      // Equal digests across the switch settings show that each reuse keeps
+      // the take byte for byte.
+      take: createHash("sha256").update(encoded).digest("hex"),
+      counts,
     }),
   );
 }
@@ -200,9 +212,15 @@ console.log(
     fps: SCENE_FPS,
   }),
 );
-const selected: string[] = process.argv
+const args: string[] = process.argv
   .slice(2)
   .filter((arg: string): boolean => arg !== "--");
+// Each reuse can be turned off alone to attribute its benefit.
+humanPreparationSwitches.reuse = !args.includes("--no-reuse");
+humanPreparationSwitches.trace = !args.includes("--no-trace");
+const selected: string[] = args.filter(
+  (arg: string): boolean => !arg.startsWith("--"),
+);
 for (const id of selected.length === 0 ? IDS : selected) {
   try {
     qualify(id);

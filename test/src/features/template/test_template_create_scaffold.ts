@@ -57,10 +57,11 @@ export function test_template_create_scaffold(): void {
       ),
     ) as IManifest
   ).version;
-  const create = (
+  function create(
     kind: IAutoMovieTemplateScaffoldProps["kind"],
-  ): Record<string, string> =>
-    AutoMovieTemplateScaffold.create({ kind, name: kind });
+  ): Record<string, string> {
+    return AutoMovieTemplateScaffold.create({ kind, name: kind });
+  }
   const production: Record<string, string> = create("production");
   const workspace: Record<string, string> = create("workspace");
   const member: Record<string, string> = create("workspace-production");

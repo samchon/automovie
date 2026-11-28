@@ -1,4 +1,8 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,12 +20,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
@@ -208,15 +212,12 @@ export namespace stagger {
 
     // The first step's landing, the instant the clock names the catch by.
     const swing: number = recovery.steps[0]!.land;
-    const clock: IAutoMovieMotionClock = motionClock(
-      recovery.settled,
-      [
-        { name: "tipped", seconds: 0.5 * swing },
-        { name: "caught", seconds: swing },
-        { name: "stroke", seconds: swing },
-        { name: "relax", seconds: swing },
-      ],
-    );
+    const clock: IAutoMovieMotionClock = motionClock(recovery.settled, [
+      { name: "tipped", seconds: 0.5 * swing },
+      { name: "caught", seconds: swing },
+      { name: "stroke", seconds: swing },
+      { name: "relax", seconds: swing },
+    ]);
     const duration: number = clock.duration;
     const feet: StaggerFeet = new StaggerFeet(
       body,
@@ -233,9 +234,7 @@ export namespace stagger {
       landing,
     );
     const settledEntry: number = feet.settle(0, feet.standing(0)).root.y;
-    const reaction: number = motionHumanTiming.seconds(
-      staggerBounds.REACTION,
-    );
+    const reaction: number = motionHumanTiming.seconds(staggerBounds.REACTION);
 
     // The root's level shift at a second (`residual` below); none before the plan
     // solves it; the feet settle their steps' ends under the same reader
@@ -263,7 +262,9 @@ export namespace stagger {
         // mass from the pendulum's course (`shiftAt`), and the
         // pelvis is settled where that puts it, under the trunk's tilt: the
         // legs are fitted to the hips the pose shows.
-        const reacting: number = AutoMovieEngineMotionSampling.minimumJerkShare(seconds / reaction);
+        const reacting: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          seconds / reaction,
+        );
         const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           shiftAt(seconds),
           reacting,
@@ -290,7 +291,7 @@ export namespace stagger {
     // Both arms abduct from the entry's angles as balance reactions and come
     // down as the body settles, each let out further where it would pass
     // into the body by its plan-time carriage (`carried`, `staggerArms`).
-    const laid: { carriage?: (seconds: number) => readonly number[] } = {};
+    const laid: IRecoveredLaid = {};
     const arms: IAutoMovieMotionHumanPrimitive = staggerArms(
       body,
       context.entry,
@@ -304,21 +305,20 @@ export namespace stagger {
     // al. 2024, arXiv:2412.13423; `prepareHumanAdaptiveKnots`) to the
     // solver's own angular resolution (`AutoMovieEngineRomTolerance`); no pose query fits an
     // arm.
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: {
-          ...AutoMovieMotionHumanBase.still(duration, {
-            root: entry.root,
-            yaw: entry.yaw,
-            pitch: entry.pitch,
-            roll: entry.roll,
-            joints: entry.joints,
-            limbs: {},
-          }),
-        },
-        clock,
-        primitives: [legs, arms],
-      });
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: {
+        ...AutoMovieMotionHumanBase.still(duration, {
+          root: entry.root,
+          yaw: entry.yaw,
+          pitch: entry.pitch,
+          roll: entry.roll,
+          joints: entry.joints,
+          limbs: {},
+        }),
+      },
+      clock,
+      primitives: [legs, arms],
+    });
     const resolved: staggerResolved.IReader = staggerResolved(body);
     const frames: number =
       Math.ceil(duration / AutoMovieMotionHumanArmCourse.STEP) + 1;
@@ -349,7 +349,7 @@ export namespace stagger {
     // residual with no shift and the one its shift leaves (`staggerShift`).
     // Each residual is read at knots AutoKnots places to the arm solver's own
     // millimetre (`HumanArmTrajectoryTerms.TOLERANCE`).
-    const residual = (): ((seconds: number) => IAutoMovieVector3) => {
+    function residual(): (seconds: number) => IAutoMovieVector3 {
       const course: prepareHumanKnotCourse.ICourse = prepareHumanAdaptiveKnots({
         from: 0,
         to: duration,
@@ -376,7 +376,7 @@ export namespace stagger {
         );
         return { x: x!, y: 0, z: z! };
       };
-    };
+    }
     const first: (seconds: number) => IAutoMovieVector3 = residual();
     shiftAt = first;
     feet.shifted(shiftAt);
@@ -415,5 +415,9 @@ export namespace stagger {
       contacts,
       physicalWindow: { from: 0, to: recovery.settled },
     };
+  }
+
+  interface IRecoveredLaid {
+    carriage?: (seconds: number) => readonly number[];
   }
 }

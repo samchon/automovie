@@ -5,8 +5,8 @@
  */
 export interface IAutoMovieRecoveryCameraMapPolicy {
   /**
-   * Positive finite limit on Euclidean reprojection error for each observing
-   * image, in pixels.
+   * Positive limit on Euclidean reprojection error for each observing image, in
+   * pixels.
    */
   maximumReprojectionErrorPx: number;
 
@@ -47,7 +47,7 @@ export interface IAutoMovieRecoveryCameraMapPolicy {
   maximumDltNullRatio: number;
 
   /**
-   * Finite relative Frobenius error bound in (0, 1) between the recovered
+   * Relative Frobenius error bound in (0, 1) between the recovered
    * direct-linear rotation block and its proper scaled rotation.
    */
   maximumRotationProjectionError: number;

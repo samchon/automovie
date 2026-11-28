@@ -45,8 +45,7 @@ export namespace IAutoMoviePreserveSweepVolume {
 
     /**
      * Caller-owned output array with one dimensionless scale per registered
-     * slot. It is updated only after all products pass positive finite
-     * admission.
+     * slot. It is updated only after all products pass positive admission.
      */
     scales: Float64Array;
 

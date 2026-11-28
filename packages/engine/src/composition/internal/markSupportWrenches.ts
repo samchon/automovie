@@ -42,11 +42,11 @@ import type {
 export function markSupportWrenches(
   props: IAutoMovieMarkSupportWrenches.IProps,
 ): IAutoMovieMark[] {
-  if (!(props.interval > 0))
+  if (props.interval <= 0)
     throw new Error(
       `markAutoMovieSupportWrenches: interval ${props.interval} is not positive`,
     );
-  if (!(props.metresPerNewton > 0))
+  if (props.metresPerNewton <= 0)
     throw new Error(
       `markAutoMovieSupportWrenches: metres per newton ${props.metresPerNewton} is not positive`,
     );

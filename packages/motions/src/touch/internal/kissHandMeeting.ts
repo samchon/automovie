@@ -23,11 +23,11 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
-import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -115,8 +115,11 @@ export namespace kissHandMeeting {
   ): IAutoMovieMotionHumanActionPlan {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-    const placed: IAutoMovieMotionHumanTarget.IPlace =
-      motionMeeting.place(meeting, "contact", entry);
+    const placed: IAutoMovieMotionHumanTarget.IPlace = motionMeeting.place(
+      meeting,
+      "contact",
+      entry,
+    );
     const bend: IAutoMovieVector3 = AutoMovieMotionHumanTouchLaid.bend(
       body,
       entry,
@@ -190,10 +193,10 @@ export namespace kissHandMeeting {
     const shoulder: IAutoMovieVector3 = presenter.bones.get(
       `${side}UpperArm`,
     )!.worldPosition;
-    const wrist = (
+    function wrist(
       surface: IAutoMovieMotionMeetingKind.ISurface,
-    ): IAutoMovieVector3 =>
-      AutoMovieMotionHumanTouchLaid.rest(
+    ): IAutoMovieVector3 {
+      return AutoMovieMotionHumanTouchLaid.rest(
         presenter.body,
         presenter.posture,
         side,
@@ -202,6 +205,7 @@ export namespace kissHandMeeting {
         "across",
         shoulder,
       ).point;
+    }
     const arm: number =
       presenter.body.measure.upperArm + presenter.body.measure.forearm;
     const region: IAutoMovieMotionMeetingRole["body"]["surfaces"]["regions"]["mouth"] =
@@ -217,10 +221,12 @@ export namespace kissHandMeeting {
       shoulder,
       AutoMovieEngineVector3.subtract(start, first),
     );
-    const entry: IAutoMovieMotionHumanPosture | undefined =
+    const entered: IAutoMovieMotionHumanPosture | undefined =
       kisser.entry?.posture;
-    if (entry === undefined)
+    if (entered === undefined)
       throw new Error("A paired hand kiss needs the kisser's entry posture");
+    // Bound after narrowing: the hoisted `placed` below reads it.
+    const entry: IAutoMovieMotionHumanPosture = entered;
     const hip: IAutoMovieVector3 = kisser.bones.get("hips")!.worldPosition;
     const limit: number = AutoMovieMotionHumanReach.LEAN_LIMIT;
     const closest: number = Math.min(
@@ -241,8 +247,8 @@ export namespace kissHandMeeting {
       HumanTrunk.prepareRegion(kisser.body, "mouth");
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    const placed = (pitch: number): HumanTrunk.ISurface =>
-      mouth(
+    function placed(pitch: number): HumanTrunk.ISurface {
+      return mouth(
         kissBody(
           kisser.body,
           entry,
@@ -253,6 +259,7 @@ export namespace kissHandMeeting {
         ),
         read,
       );
+    }
     const near: IAutoMovieVector3 = wrist(placed(closest));
     if (AutoMovieEngineVector3.distance(shoulder, near) > arm)
       throw new AutoMovieMotionHumanRefusal({
@@ -282,6 +289,10 @@ export namespace kissHandMeeting {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.normalize({ x: to.x - from.x, y: 0, z: to.z - from.z });
+    return AutoMovieEngineVector3.normalize({
+      x: to.x - from.x,
+      y: 0,
+      z: to.z - from.z,
+    });
   }
 }

@@ -2,11 +2,9 @@ import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
-import {
-  humanTravelDoorWay
-} from "../../../../../packages/motions/src/lexicon/internal/humanTravelDoorWay";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanTravelDoorWay } from "../../../../../packages/motions/src/lexicon/internal/humanTravelDoorWay";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
@@ -20,22 +18,24 @@ const DOOR: IAutoMovieMotionObstacleAperture = {
 };
 
 /** A wall with the door, or with two openings. */
-const wall = (
+function wall(
   apertures: IAutoMovieMotionObstacleAperture[],
-): IAutoMovieMotionHumanObstacle[] => [
-  {
-    subject: "wall",
-    footprint: [
-      { x: -2, y: 0, z: 1.9 },
-      { x: 2, y: 0, z: 1.9 },
-      { x: 2, y: 0, z: 2.1 },
-      { x: -2, y: 0, z: 2.1 },
-    ],
-    bottom: 0,
-    top: 2.5,
-    apertures,
-  },
-];
+): IAutoMovieMotionHumanObstacle[] {
+  return [
+    {
+      subject: "wall",
+      footprint: [
+        { x: -2, y: 0, z: 1.9 },
+        { x: 2, y: 0, z: 1.9 },
+        { x: 2, y: 0, z: 2.1 },
+        { x: -2, y: 0, z: 2.1 },
+      ],
+      bottom: 0,
+      top: 2.5,
+      apertures,
+    },
+  ];
+}
 
 /**
  * The `HumanTravelDoor.passThrough` law's own logic (`humanTravelDoorWay`): the

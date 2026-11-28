@@ -19,7 +19,7 @@ export interface IAutoMovieRenderDrawPage {
    * load. The text form is the one Playwright's `Page.addInitScript` takes
    * without serialising an argument, so a real page fits without a cast.
    */
-  addInitScript(script: { content: string }): Promise<unknown>;
+  addInitScript(script: IAutoMovieRenderDrawPage.IInitScript): Promise<unknown>;
 
   /**
    * Load an address and wait for its `load` event within the given
@@ -27,7 +27,7 @@ export interface IAutoMovieRenderDrawPage {
    */
   goto(
     url: string,
-    options: { waitUntil: "load"; timeout?: number },
+    options: IAutoMovieRenderDrawPage.INavigationOptions,
   ): Promise<unknown>;
 
   /**
@@ -37,7 +37,7 @@ export interface IAutoMovieRenderDrawPage {
   waitForFunction<T>(
     predicate: (arg: T) => unknown,
     arg: T,
-    options: { timeout: number },
+    options: IAutoMovieRenderDrawPage.IWaitOptions,
   ): Promise<unknown>;
 
   /**
@@ -64,4 +64,19 @@ export interface IAutoMovieRenderDrawPage {
 
   /** Close the page. */
   close(): Promise<unknown>;
+}
+
+export namespace IAutoMovieRenderDrawPage {
+  export interface IInitScript {
+    content: string;
+  }
+
+  export interface INavigationOptions {
+    waitUntil: "load";
+    timeout?: number;
+  }
+
+  export interface IWaitOptions {
+    timeout: number;
+  }
 }

@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCarriage } from "../AutoMovieArchetypeCarriage";
 import { CartCoach } from "../internal/CartCoach";
 import { CartConstruction } from "../internal/CartConstruction";
-import type { AutoMovieArchetypeCarriage } from "../AutoMovieArchetypeCarriage";
 
 /*
  * Enclosed passenger carriage.
@@ -18,6 +18,9 @@ import type { AutoMovieArchetypeCarriage } from "../AutoMovieArchetypeCarriage";
 export function createCarriage(
   params: AutoMovieArchetypeCarriage.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCarriage.Affordance, AutoMovieArchetypeCarriage.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeCarriage.Affordance,
+  AutoMovieArchetypeCarriage.Dimension
+> {
   return CartConstruction("carriage", params, seed, CartCoach.carriage);
 }

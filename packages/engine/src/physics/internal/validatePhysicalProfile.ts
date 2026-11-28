@@ -23,19 +23,15 @@ export function validatePhysicalProfile(
   profile: IAutoMoviePhysicalProfile,
 ): string[] {
   const errors: string[] = [];
-  const fail: (ok: boolean, path: string) => void = (
-    ok: boolean,
-    path: string,
-  ): void => {
+  function fail(ok: boolean, path: string): void {
     if (!ok) errors.push(path);
-  };
-  const rotation: (q: IAutoMovieQuaternion) => boolean = (
-    q: IAutoMovieQuaternion,
-  ): boolean => Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6;
-  const transform: (t: IAutoMovieRigidTransform, path: string) => void = (
-    t: IAutoMovieRigidTransform,
-    path: string,
-  ): void => fail(rotation(t.rotation), `${path}.rotation`);
+  }
+  function rotation(q: IAutoMovieQuaternion): boolean {
+    return Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6;
+  }
+  function transform(t: IAutoMovieRigidTransform, path: string): void {
+    return fail(rotation(t.rotation), `${path}.rotation`);
+  }
   fail(profile.id.trim().length > 0, "id");
   fail(profile.mass > 0, "mass");
   fail(profile.provenance.trim().length > 0, "provenance");
@@ -184,7 +180,10 @@ export function validatePhysicalProfile(
   if (mass > 0)
     fail(
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(moment, 1 / mass), profile.centerOfMass),
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.scale(moment, 1 / mass),
+          profile.centerOfMass,
+        ),
       ) <= 1e-8,
       "centerOfMass: segment sum",
     );
@@ -228,7 +227,9 @@ export function validatePhysicalProfile(
         ),
       );
       fail(
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(first, second)) <= 1e-8,
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(first, second),
+        ) <= 1e-8,
         `${path}.neutralAnchors`,
       );
     }

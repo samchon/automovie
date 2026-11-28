@@ -1,5 +1,6 @@
-import { AutoMovieRenderFilm } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { equalOrderedScalars } from "../../../../../packages/render/src/film/internal/equalOrderedScalars";
 
 /**
  * `equalOrderedScalars` compares ordered scalar lists position by position with
@@ -17,22 +18,22 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_film_equal_ordered_scalars(): void {
   TestValidator.predicate(
     "equal labels",
-    AutoMovieRenderFilm.equalOrderedScalars(
+    equalOrderedScalars(
       ["front-left", "front-right"],
       ["front-left", "front-right"],
     ),
   );
   TestValidator.predicate(
     "reordered labels",
-    !AutoMovieRenderFilm.equalOrderedScalars(["a", "b"], ["b", "a"]),
+    !equalOrderedScalars(["a", "b"], ["b", "a"]),
   );
   TestValidator.predicate(
     "a shorter list",
-    !AutoMovieRenderFilm.equalOrderedScalars(["a", "b"], ["a"]),
+    !equalOrderedScalars(["a", "b"], ["a"]),
   );
   TestValidator.predicate(
     "a number and its text",
-    !AutoMovieRenderFilm.equalOrderedScalars([1], ["1"]),
+    !equalOrderedScalars([1], ["1"]),
   );
-  TestValidator.predicate("signed zeros", !AutoMovieRenderFilm.equalOrderedScalars([0], [-0]));
+  TestValidator.predicate("signed zeros", !equalOrderedScalars([0], [-0]));
 }

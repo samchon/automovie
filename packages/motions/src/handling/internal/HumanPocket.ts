@@ -1,14 +1,15 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 
 /*
  * Small props stowed in the body's pockets. A pocket is a named site on the
@@ -79,9 +80,15 @@ export namespace HumanPocket {
     // its +Y up along the body, its +Z into the region, as a phone slides
     // into a pocket on its edge (a prop stands on its bottom edge with its
     // front toward +Z, `createPhone`).
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(region.normal, -1);
+    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      region.normal,
+      -1,
+    );
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract({ x: 0, y: 1, z: 0 }, AutoMovieEngineVector3.scale(inward, inward.y)),
+      AutoMovieEngineVector3.subtract(
+        { x: 0, y: 1, z: 0 },
+        AutoMovieEngineVector3.scale(inward, inward.y),
+      ),
     );
     return {
       bone: region.bone,
@@ -121,7 +128,7 @@ export namespace HumanPocket {
    * Parameter hand: The taking hand.
    * Returns: The chain with the pickup appended.
    */
-  export function takeOut<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function takeOut<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     prop: string,
     handle: string,
@@ -139,7 +146,7 @@ export namespace HumanPocket {
    * Parameter hand: The holding hand.
    * Returns: The chain with the put-down onto the pocket appended.
    */
-  export function putBack<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function putBack<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     prop: string,
     body: IAutoMovieMotionHumanBody,

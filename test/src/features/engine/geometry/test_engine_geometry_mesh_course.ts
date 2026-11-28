@@ -8,8 +8,8 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineMeshCourse` cuts a mesh on a course plane and reads the loop that
- * holds the course point; `newell` and `centroid` read a closed polygon.
+ * `AutoMovieEngineMeshCourse` cuts a mesh on a course plane and reads the loop
+ * that holds the course point; `newell` and `centroid` read a closed polygon.
  *
  * Scenarios:
  *
@@ -29,11 +29,9 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The polygon coordinates fix signed double-area and centroid. At z = 0 the cube section is a 10 mm square with area 100 and reach 5√2.
  */
 export function test_engine_geometry_mesh_course(): void {
-  const p = (x: number, y: number, z: number): AutoMovieVector3Tuple => [
-    x,
-    y,
-    z,
-  ];
+  function p(x: number, y: number, z: number): AutoMovieVector3Tuple {
+    return [x, y, z];
+  }
   const square: AutoMovieVector3Tuple[] = [
     p(0, 0, 0),
     p(2, 0, 0),
@@ -97,10 +95,10 @@ export function test_engine_geometry_mesh_course(): void {
     0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0,
     4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5,
   ];
-  const sections: IAutoMovieMeshCourse.ISection[] = AutoMovieEngineMeshCourse.cut(
-    { positions, indices },
-    [{ station: 0, origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0] }],
-  );
+  const sections: IAutoMovieMeshCourse.ISection[] =
+    AutoMovieEngineMeshCourse.cut({ positions, indices }, [
+      { station: 0, origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0] },
+    ]);
   TestValidator.equals("sections", sections.length, 1);
   const section: IAutoMovieMeshCourse.ISection = sections[0]!;
   TestValidator.equals("pieces", section.pieces, 1);

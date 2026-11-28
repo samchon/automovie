@@ -56,8 +56,8 @@ export namespace AutoMovieEngineSolidRail {
    * The rails at a curve point.
    *
    * @param part The attached part.
-   * @param host The host as an atlas (`AutoMovieEngineSolidIntersection.atlas` for
-   *   one surface).
+   * @param host The host as an atlas (`AutoMovieEngineSolidIntersection.atlas`
+   *   for one surface).
    * @param curve The curve point with its preimages and their rates.
    * @param keep Which side of the host the part keeps: `outside` for a merge,
    *   `inside` for a diff.
@@ -111,6 +111,12 @@ export namespace AutoMovieEngineSolidRail {
     mode: IAutoMovieSolidRail.Mode = "station",
     toward?: IAutoMovieSolidRail.IToward,
   ): IAutoMovieSolidRail.IExplanation {
+    const width: IAutoMovieSolidRail.IPartWidth =
+      typeof partWidth === "number"
+        ? { type: "chord", chord: partWidth }
+        : partWidth.type === undefined
+          ? { type: "station", station: partWidth.station }
+          : partWidth;
     const quantities: Record<string, number> = {
       face: curve.face,
       s: curve.s,
@@ -118,16 +124,22 @@ export namespace AutoMovieEngineSolidRail {
       y: curve.y,
       theta: curve.theta,
       hostWidth,
-      ...(typeof partWidth === "number"
-        ? { partWidth }
-        : { partStation: partWidth.station }),
+      ...(width.type === "chord"
+        ? { partWidth: width.chord }
+        : { partStation: width.station }),
     };
-    const refuse = (premise: string): IAutoMovieSolidRail.IExplanation => ({
-      rail: null,
-      refusal: premise,
-      quantities,
-    });
-    const a: IJet | null = AutoMovieEngineSolidDomain.jet(part, curve.s, curve.phi);
+    function refuse(premise: string): IAutoMovieSolidRail.IExplanation {
+      return {
+        rail: null,
+        refusal: premise,
+        quantities,
+      };
+    }
+    const a: IJet | null = AutoMovieEngineSolidDomain.jet(
+      part,
+      curve.s,
+      curve.phi,
+    );
     const surface: IAutoMovieSolidSurface = host.faces[curve.face]!;
     const b: IJet | null = AutoMovieEngineSolidDomain.jet(
       surface,
@@ -165,7 +177,7 @@ export namespace AutoMovieEngineSolidRail {
       const facing: number = dot(a.u, toward === undefined ? nB : toward.part);
       quantities.facing = facing;
       quantities.stationSpeed = norm(a.u);
-      if (!(Math.abs(facing) > 0))
+      if (Math.abs(facing) <= 0)
         return refuse(
           "the part's station line is parallel to the host (facing 0)",
         );
@@ -174,13 +186,13 @@ export namespace AutoMovieEngineSolidRail {
       quantities.side = side;
       sigma = side;
       partAcross = [side / norm(a.u), 0];
-      if (typeof partWidth === "number") {
+      if (width.type === "chord") {
         const lambda: number | null = offset(
           (l: number): IJet | null =>
             AutoMovieEngineSolidDomain.jet(part, curve.s + side * l, curve.phi),
           [side, 0],
           curve.point,
-          partWidth,
+          width.chord,
         );
         if (lambda === null)
           return refuse(
@@ -189,14 +201,14 @@ export namespace AutoMovieEngineSolidRail {
         quantities.lambda = lambda;
         s = curve.s + side * lambda;
       } else {
-        if (!(side * (partWidth.station - curve.s) > 0))
+        if (side * (width.station - curve.s) <= 0)
           return refuse(
-            `the part's rail station ${partWidth.station} does not lie on its kept side (side ${side}) of the curve point's station ${curve.s}`,
+            `the part's rail station ${width.station} does not lie on its kept side (side ${side}) of the curve point's station ${curve.s}`,
           );
-        s = partWidth.station;
+        s = width.station;
       }
     } else {
-      if (typeof partWidth !== "number")
+      if (width.type !== "chord")
         return refuse("a fixed part station needs the station mode");
       const e: [number, number] | null = square(
         a,
@@ -223,7 +235,7 @@ export namespace AutoMovieEngineSolidRail {
           ),
         e,
         curve.point,
-        partWidth,
+        width.chord,
       );
       if (lambda === null)
         return refuse(
@@ -235,7 +247,7 @@ export namespace AutoMovieEngineSolidRail {
         [curve.s + lambda * e[0], curve.phi + lambda * e[1]],
         curve.point,
         plane(a, e),
-        partWidth,
+        width.chord,
       );
       if (refined === null)
         return refuse("the part's normal-section refinement did not converge");
@@ -265,7 +277,7 @@ export namespace AutoMovieEngineSolidRail {
       );
     quantities.acrossY = across[0];
     quantities.acrossTheta = across[1];
-    const report: { reason: string; numbers: Record<string, number> } = {
+    const report: IExplainReport = {
       reason: "",
       numbers: {},
     };
@@ -381,15 +393,19 @@ export namespace AutoMovieEngineSolidRail {
     const E: number = dot(j.u, j.u);
     const F: number = dot(j.u, j.v);
     const G: number = dot(j.v, j.v);
-    const e: [number, number] | null = AutoMovieEngineSolidVector.solve2(E, F, F, G, [
-      -tangent[1],
-      tangent[0],
-    ]);
-    if (e === null) return null;
-    const speed: number = Math.sqrt(
-      E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1],
+    const e: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+      E,
+      F,
+      F,
+      G,
+      [-tangent[1], tangent[0]],
     );
-    if (!(speed > 0)) return null;
+    if (e === null) return null;
+    // Rounding can leave a degenerate metric's quadratic form below zero.
+    const squared: number =
+      E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1];
+    if (squared <= 0) return null;
+    const speed: number = Math.sqrt(squared);
     const out: number = dot(
       combine([
         [e[0], j.u],
@@ -401,7 +417,7 @@ export namespace AutoMovieEngineSolidRail {
       note[key + "Out"] = out / speed;
       note[key + "Speed"] = speed;
     }
-    if (!(Math.abs(out) > 0)) return null;
+    if (Math.abs(out) <= 0) return null;
     const turn: number = ((out > 0 ? 1 : -1) * side) / speed;
     return [e[0] * turn, e[1] * turn];
   }
@@ -429,6 +445,11 @@ export namespace AutoMovieEngineSolidRail {
       ROUNDING,
       start,
     );
+  }
+
+  interface IExplainReport {
+    reason: string;
+    numbers: Record<string, number>;
   }
 }
 

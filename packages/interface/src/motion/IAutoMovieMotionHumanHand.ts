@@ -12,9 +12,9 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  * This is how procedural animation authors a hand contact: the effector is a
  * socket on the hand, the goal is a point and an orientation in the world, and
  * inverse kinematics solves the arm (Rosen, GDC 2014, "Animation Bootcamp: An
- * Indie Approach to Procedural Animation"). The arm solver places
- * the wrist joint, so the wrist goal is the target point less the surface's
- * offset from the wrist turned by the hand's rotation, the same rigid relation
+ * Indie Approach to Procedural Animation"). The arm solver places the wrist
+ * joint, so the wrist goal is the target point less the surface's offset from
+ * the wrist turned by the hand's rotation, the same rigid relation
  * `HumanFoot.pivot` uses for the sole.
  *
  * Every surface is a frame of the body's own resolved surfaces, so the same
@@ -35,7 +35,8 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  * exactly and its rest forward onto a world forward as closely as a direction
  * across the normal allows; {@link HumanHand.rotation} does the same for the
  * anatomical pair of where the fingers point and where the palm faces (rest:
- * left fingers +X, right fingers -X, both palms -Y, `AutoMovieEngineHumanoidRestFrame`).
+ * left fingers +X, right fingers -X, both palms -Y,
+ * `AutoMovieEngineHumanoidRestFrame`).
  *
  * Shapes are the only finger angles a law writes, since a hand's pre-shape is a
  * posture of the fingers themselves, not a goal any effector reaches (Jeannerod
@@ -51,8 +52,8 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  *   thumb folded over them;
  * - `fist`: proximal phalanges 85, the middle 95 and the distal 90 degrees, the
  *   distal at the end of its range (80 to 90 in every located norm,
- *   `AutoMovieEngineDefaultHumanoidRom`), and the thumb's proximal 40 and distal 50 degrees
- *   across the curled fingers.
+ *   `AutoMovieEngineDefaultHumanoidRom`), and the thumb's proximal 40 and
+ *   distal 50 degrees across the curled fingers.
  *
  * The arm solver (`fitChainToTarget`) gives the forearm the share of an asked
  * hand rotation that turns about the forearm's length, within its range of
@@ -196,34 +197,55 @@ export namespace IAutoMovieMotionHumanHand {
    * non-zero length) with where they come from.
    */
   export type Direction =
-    | IAutoMovieMotionHumanHand.Axis
-    | {
-        /** The two axes; they must not be opposite. */
-        between: readonly [
-          IAutoMovieMotionHumanHand.Axis,
-          IAutoMovieMotionHumanHand.Axis,
-        ];
+    | Axis
+    | DirectionSource
+    | ISavedBetweenDirection
+    | ISavedExplicitDirection;
 
-        /** How far from the first to the second, in [0, 1]. */
-        share: number;
-      }
-    | {
-        /** The components. */
-        explicit: {
-          /**
-           * Unitless component away from the performer's midline on the acting
-           * side.
-           */
-          out: number;
-          /** Unitless upward component in the performer's facing frame. */
-          up: number;
-          /** Unitless forward component in the performer's facing frame. */
-          forward: number;
-        };
+  export type DirectionSource =
+    | IAxisDirection
+    | IBetweenDirection
+    | IExplicitDirection;
 
-        /** A citation, or `provisional: <capture case name>`. */
-        source: string;
-      };
+  export interface IAxisDirection {
+    type: "axis";
+    axis: Axis;
+    between?: never;
+    share?: never;
+    explicit?: never;
+    source?: never;
+  }
+
+  export interface IBetweenDirection {
+    type: "between";
+    /** The two axes; they must not be opposite. */
+    between: readonly [Axis, Axis];
+    /** How far from the first to the second, in [0, 1]. */
+    share: number;
+    axis?: never;
+    explicit?: never;
+    source?: never;
+  }
+
+  export interface IExplicitDirection {
+    type: "explicit";
+    /** The components. */
+    explicit: IExplicitComponents;
+    /** A citation, or `provisional: <capture case name>`. */
+    source: string;
+    axis?: never;
+    between?: never;
+    share?: never;
+  }
+
+  export interface IExplicitComponents {
+    /** Unitless component away from the performer's midline on the acting side. */
+    out: number;
+    /** Unitless upward component in the performer's facing frame. */
+    up: number;
+    /** Unitless forward component in the performer's facing frame. */
+    forward: number;
+  }
 
   /** How a hand is turned, by named directions. */
   export interface IFacing {
@@ -256,4 +278,12 @@ export namespace IAutoMovieMotionHumanHand {
      */
     rotation?: IAutoMovieQuaternion | undefined;
   };
+
+  interface ISavedBetweenDirection extends Omit<IBetweenDirection, "type"> {
+    type?: never;
+  }
+
+  interface ISavedExplicitDirection extends Omit<IExplicitDirection, "type"> {
+    type?: never;
+  }
 }

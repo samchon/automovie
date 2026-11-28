@@ -61,15 +61,16 @@ export function test_render_draw_dialogue_mouth_recorder(): void {
   recorder.mouths.jaw("ann", 12 / 24);
   weights.aa = 1;
   const drawn: IAutoMovieDrawnMouth[] = recorder.drawn();
-  const half: (mouth: IAutoMovieDrawnMouth | undefined) => boolean = (
-    mouth: IAutoMovieDrawnMouth | undefined,
-  ): boolean =>
-    mouth !== undefined &&
-    mouth.actor === "bob" &&
-    mouth.jaw === undefined &&
-    Object.keys(mouth.visemes ?? {}).join() === "aa,sil" &&
-    nclose(mouth.visemes?.aa ?? -1, 0.5) &&
-    nclose(mouth.visemes?.sil ?? -1, 0.5);
+  function half(mouth: IAutoMovieDrawnMouth | undefined): boolean {
+    return (
+      mouth !== undefined &&
+      mouth.actor === "bob" &&
+      mouth.jaw === undefined &&
+      Object.keys(mouth.visemes ?? {}).join() === "aa,sil" &&
+      nclose(mouth.visemes?.aa ?? -1, 0.5) &&
+      nclose(mouth.visemes?.sil ?? -1, 0.5)
+    );
+  }
   TestValidator.predicate(
     "each actor's last read of each form is recorded in first-read order",
     drawn.length === 2 &&

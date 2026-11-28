@@ -187,7 +187,7 @@ export namespace AutoMovieMotionHumanVariationDraw {
   ): number {
     const sigma: number =
       source.variation * scale * quantity(source, axis, spread);
-    if (!(sigma > 0 && bound > 0)) return 0;
+    if (sigma <= 0 || bound <= 0) return 0;
     return (
       Math.min(1, bound / (TRUNCATE * sigma)) *
       sigma *
@@ -218,9 +218,12 @@ const TAIL: number = 0.022750131948179195;
  * Returns: The value the standard normal lies below with probability `p`.
  */
 function quantile(p: number): number {
-  const tail = (q: number): number =>
-    (((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5]) /
-    ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1);
+  function tail(q: number): number {
+    return (
+      (((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5]) /
+      ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1)
+    );
+  }
   if (p < LOW) return tail(Math.sqrt(-2 * Math.log(p)));
   if (p > 1 - LOW) return -tail(Math.sqrt(-2 * Math.log(1 - p)));
   const q: number = p - 0.5;

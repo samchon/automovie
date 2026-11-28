@@ -6,8 +6,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `resolveOutcome` decides by the first rule whose condition holds,
- * naming that rule, and otherwise by the table's default, naming none.
+ * `resolveOutcome` decides by the first rule whose condition holds, naming that
+ * rule, and otherwise by the table's default, naming none.
  *
  * Scenarios, rules `dodged` then `guarded`, default `lands`:
  *
@@ -21,10 +21,12 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Literal rule order places dodged before guarded when both hold. Single matches identify their own rules, and neither predicate holds on reach alone, leaving only the lands default.
  */
 export function test_engine_composition_resolve_outcome(): void {
-  const act = (capability: string): IAutoMovieIntent => ({
-    subject: "a",
-    capability,
-  });
+  function act(capability: string): IAutoMovieIntent {
+    return {
+      subject: "a",
+      capability,
+    };
+  }
   const has =
     (capability: string) =>
     (intents: readonly IAutoMovieIntent[]): boolean =>
@@ -42,8 +44,14 @@ export function test_engine_composition_resolve_outcome(): void {
   TestValidator.equals(
     "the first holding rule decides, else the default",
     [
-      AutoMovieEngineCompositionOutcome.resolve(table, [act("reach"), act("dodge")]),
-      AutoMovieEngineCompositionOutcome.resolve(table, [act("guard"), act("dodge")]),
+      AutoMovieEngineCompositionOutcome.resolve(table, [
+        act("reach"),
+        act("dodge"),
+      ]),
+      AutoMovieEngineCompositionOutcome.resolve(table, [
+        act("guard"),
+        act("dodge"),
+      ]),
       AutoMovieEngineCompositionOutcome.resolve(table, [act("guard")]),
       AutoMovieEngineCompositionOutcome.resolve(table, [act("reach")]),
     ],

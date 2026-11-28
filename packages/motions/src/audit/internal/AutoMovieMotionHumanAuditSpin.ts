@@ -70,21 +70,22 @@ export namespace AutoMovieMotionHumanAuditSpin {
       turn: { value: 0, seconds: 0, where: "none" },
       spin: { value: 0, seconds: 0, where: "none" },
     };
-    const turned = (i: number, bone: AutoMovieHumanoidBone): number =>
-      between(frames[i]!, frames[i + 1]!, bone);
+    function turned(i: number, bone: AutoMovieHumanoidBone): number {
+      return between(frames[i]!, frames[i + 1]!, bone);
+    }
     for (let i: number = 0; i + 1 < times.length; i++) {
       const inner: Map<number, IBones> = new Map([
         [times[i]!, frames[i]!],
         [times[i + 1]!, frames[i + 1]!],
       ]);
-      const at = (seconds: number): IBones => {
+      function at(seconds: number): IBones {
         let bones: IBones | undefined = inner.get(seconds);
         if (bones === undefined) {
           bones = motion.bones(subject, seconds);
           inner.set(seconds, bones);
         }
         return bones;
-      };
+      }
       for (const bone of frames[i]!.keys()) {
         const now: number = turned(i, bone);
         const spin: number = now / (times[i + 1]! - times[i]!);
@@ -156,13 +157,17 @@ const RICHARDSON: number = 2;
 /*
  * The angle between one bone's orientations in two instants, degrees.
  */
-const between = (a: IBones, b: IBones, bone: AutoMovieHumanoidBone): number => {
+function between(a: IBones, b: IBones, bone: AutoMovieHumanoidBone): number {
   const first: IAutoMovieResolvedBone | undefined = a.get(bone);
   const second: IAutoMovieResolvedBone | undefined = b.get(bone);
   if (first === undefined || second === undefined)
     throw new Error(`A spin reading lost ${bone} between two instants`);
   return (
-    (AutoMovieEngineQuaternion.angle(first.worldRotation, second.worldRotation) * 180) /
+    (AutoMovieEngineQuaternion.angle(
+      first.worldRotation,
+      second.worldRotation,
+    ) *
+      180) /
     Math.PI
   );
-};
+}

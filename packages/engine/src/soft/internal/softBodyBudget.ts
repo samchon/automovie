@@ -20,10 +20,9 @@ export function softBodyBudget(
    * Count axis starts that admit a neighbour at the given lattice reach; a
    * too-short axis contributes zero edges.
    */
-  const span: (length: number, reach: number) => number = (
-    length: number,
-    reach: number,
-  ): number => (length > reach ? length - reach : 0);
+  function span(length: number, reach: number): number {
+    return length > reach ? length - reach : 0;
+  }
   const quads: number = span(columns, 1) * span(rows, 1);
   const structural: number = span(columns, 1) * rows + columns * span(rows, 1);
   const shear: number = 2 * quads;

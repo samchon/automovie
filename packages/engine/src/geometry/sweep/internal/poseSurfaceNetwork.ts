@@ -32,25 +32,23 @@ import { poseSweep } from "./poseSweep";
  * Error when a binding names an unknown sweep, node, curve or ring, or
  * a sweep's posing refuses.
  */
-export const poseSurfaceNetwork: (
+export function poseSurfaceNetwork(
   props: IAutoMoviePoseSurfaceNetwork.IProps,
-) => IAutoMovieSurfaceNetwork = (
-  props: IAutoMoviePoseSurfaceNetwork.IProps,
-): IAutoMovieSurfaceNetwork => {
+): IAutoMovieSurfaceNetwork {
   const { network, bindings } = props;
   const motion = createBoneMotion({
     rest: props.rest,
     posed: props.posed,
   });
-  const known = (
+  function known(
     names: string[],
     record: object | undefined,
     what: string,
-  ): void => {
+  ): void {
     for (const name of Object.keys(record ?? {}))
       if (!names.includes(name))
         throw new Error(`binding names unknown ${what} ${name}`);
-  };
+  }
   known(Object.keys(network.sweeps), bindings.sweeps, "sweep");
   known(Object.keys(network.nodes ?? {}), bindings.nodes, "node");
   known(Object.keys(network.curves ?? {}), bindings.curves, "curve");
@@ -136,7 +134,10 @@ export const poseSurfaceNetwork: (
                   ...(c.normal === undefined
                     ? {}
                     : {
-                        normal: AutoMovieEngineQuaternion.rotateVector(m.rotation, c.normal),
+                        normal: AutoMovieEngineQuaternion.rotateVector(
+                          m.rotation,
+                          c.normal,
+                        ),
                       }),
                 },
               ];
@@ -165,4 +166,4 @@ export const poseSurfaceNetwork: (
     ...(curves === undefined ? {} : { curves }),
     ...(rings === undefined ? {} : { rings }),
   };
-};
+}

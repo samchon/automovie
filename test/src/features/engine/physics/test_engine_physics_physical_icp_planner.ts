@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalIcpPlanner, AutoMovieEnginePhysicalIcpPlannerCmps } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalIcpPlanner,
+  AutoMovieEnginePhysicalIcpPlannerCmps,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
@@ -31,7 +34,10 @@ const RECTANGLE = [
 ];
 
 /** A sole frame at a floor point facing world +x. */
-function frame(x: number, z: number): AutoMovieEnginePhysicalIcpPlanner.ISoles["left"] {
+function frame(
+  x: number,
+  z: number,
+): AutoMovieEnginePhysicalIcpPlanner.ISoles["left"] {
   return { origin: { x, z }, forward: { x: 1, z: 0 } };
 }
 
@@ -71,9 +77,9 @@ function shift(a: IFloor, b: IFloor): IFloor {
 }
 
 /**
- * `AutoMovieEnginePhysicalIcpPlanner` reads the 201903 capture-point plans of a recovery step
- * (`ContinuousCMPBasedICPPlanner`, `TransferToStandingState`, `StandingState`,
- * `ICPPlannerSegmentedTrajectoryGenerator`).
+ * `AutoMovieEnginePhysicalIcpPlanner` reads the 201903 capture-point plans of a
+ * recovery step (`ContinuousCMPBasedICPPlanner`, `TransferToStandingState`,
+ * `StandingState`, `ICPPlannerSegmentedTrajectoryGenerator`).
  *
  * Feet are 22 x 10 cm rectangles facing world +x; a sole's left is world -z.
  *
@@ -116,13 +122,13 @@ export function test_engine_physics_physical_icp_planner(): void {
   const entry: IFloor = { x: 0, z: -0.005 };
   const exit: IFloor = { x: 0.08, z: 0.025 };
   const final: IFloor = { x: 0.15, z: 0.1 };
-  const pivotOf = (t: number): IFloor => {
+  function pivotOf(t: number): IFloor {
     const o = AutoMovieEnginePhysicalIcpPlanner.compute(plan, t, planted);
     return {
       x: o.position.x - o.velocity.x / OMEGA,
       z: o.position.z - o.velocity.z / OMEGA,
     };
-  };
+  }
   for (const t of [0, 0.02, 0.049]) near(`entry pivot ${t}`, pivotOf(t), entry);
   for (const t of [0.551, 0.58, 0.6]) near(`exit pivot ${t}`, pivotOf(t), exit);
   // A microsecond step, short enough for the cubic's second order to stay
@@ -140,11 +146,19 @@ export function test_engine_physics_physical_icp_planner(): void {
       CONTINUITY,
     );
   }
-  const start: IFloor = AutoMovieEnginePhysicalIcpPlanner.compute(plan, 0, planted).position;
+  const start: IFloor = AutoMovieEnginePhysicalIcpPlanner.compute(
+    plan,
+    0,
+    planted,
+  ).position;
   near("chained", diverge(0.425, diverge(0.3, start, entry), exit), final);
   near(
     "end of swing",
-    diverge(0.125, AutoMovieEnginePhysicalIcpPlanner.compute(plan, 0.6, planted).position, exit),
+    diverge(
+      0.125,
+      AutoMovieEnginePhysicalIcpPlanner.compute(plan, 0.6, planted).position,
+      exit,
+    ),
     final,
   );
   TestValidator.equals(
@@ -199,13 +213,14 @@ export function test_engine_physics_physical_icp_planner(): void {
     left: left.frame,
     right: right.frame,
   };
-  const hold = (desired: IFloor, center: IFloor) =>
-    AutoMovieEnginePhysicalIcpPlanner.toStanding({
+  function hold(desired: IFloor, center: IFloor) {
+    return AutoMovieEnginePhysicalIcpPlanner.toStanding({
       feet: { left, right },
       support: "left",
       desired,
       center,
     });
+  }
   const held = hold({ x: 0, z: 0 }, { x: 0.1, z: 0 });
   for (const t of [0, 0.1, 0.25, 0.4]) {
     const o = AutoMovieEnginePhysicalIcpPlanner.compute(held, t, soles);
@@ -214,15 +229,19 @@ export function test_engine_physics_physical_icp_planner(): void {
   }
   near(
     "inside held in place",
-    AutoMovieEnginePhysicalIcpPlanner.compute(hold({ x: 0, z: 0 }, { x: 0.01, z: 0.1 }), 0, soles)
-      .position,
+    AutoMovieEnginePhysicalIcpPlanner.compute(
+      hold({ x: 0, z: 0 }, { x: 0.01, z: 0.1 }),
+      0,
+      soles,
+    ).position,
     { x: 0.01, z: 0.1 },
   );
-  const exitTest = (t: number, error: number): boolean =>
-    AutoMovieEnginePhysicalIcpPlanner.toStandingDone({
+  function exitTest(t: number, error: number): boolean {
+    return AutoMovieEnginePhysicalIcpPlanner.toStandingDone({
       output: AutoMovieEnginePhysicalIcpPlanner.compute(held, t, soles),
       capture: { x: 0.03 + error, z: 0.03 },
     });
+  }
   TestValidator.equals(
     "done and the exit test",
     [
@@ -273,11 +292,19 @@ export function test_engine_physics_physical_icp_planner(): void {
   // 4. Standing.
   const from = AutoMovieEnginePhysicalIcpPlanner.compute(held, 0.3, soles);
   const rest = { position: { x: 0, z: 0.1 }, velocity: { x: 0, z: 0 } };
-  const standing = AutoMovieEnginePhysicalIcpPlanner.standing({ soles, from, to: rest });
-  near("standing start", AutoMovieEnginePhysicalIcpPlanner.compute(standing, 0, soles).position, {
-    x: 0.03,
-    z: 0.03,
+  const standing = AutoMovieEnginePhysicalIcpPlanner.standing({
+    soles,
+    from,
+    to: rest,
   });
+  near(
+    "standing start",
+    AutoMovieEnginePhysicalIcpPlanner.compute(standing, 0, soles).position,
+    {
+      x: 0.03,
+      z: 0.03,
+    },
+  );
   near(
     "standing midpoint",
     AutoMovieEnginePhysicalIcpPlanner.compute(standing, 0.125, soles).position,
@@ -304,11 +331,19 @@ export function test_engine_physics_physical_icp_planner(): void {
     position: { x: 0.02, z: 0.12 },
     velocity: { x: 0.05, z: -0.1 },
   };
-  const move = AutoMovieEnginePhysicalIcpPlanner.standing({ soles, from: moving, to: target });
-  near("leaves with its rate", AutoMovieEnginePhysicalIcpPlanner.compute(move, 0, soles).velocity, {
-    x: 0.2,
-    z: 0,
+  const move = AutoMovieEnginePhysicalIcpPlanner.standing({
+    soles,
+    from: moving,
+    to: target,
   });
+  near(
+    "leaves with its rate",
+    AutoMovieEnginePhysicalIcpPlanner.compute(move, 0, soles).velocity,
+    {
+      x: 0.2,
+      z: 0,
+    },
+  );
   near(
     "arrives",
     AutoMovieEnginePhysicalIcpPlanner.compute(move, 0.25, soles).position,
@@ -319,12 +354,20 @@ export function test_engine_physics_physical_icp_planner(): void {
     AutoMovieEnginePhysicalIcpPlanner.compute(move, 0.25, soles).velocity,
     target.velocity,
   );
-  near("moving midpoint", AutoMovieEnginePhysicalIcpPlanner.compute(move, 0.125, soles).position, {
-    x: (0.03 + 0.02) / 2 + (0.25 * (0.2 - 0.05)) / 8,
-    z: (0.03 + 0.12) / 2 + (0.25 * (0 + 0.1)) / 8,
-  });
-  near("rests after", AutoMovieEnginePhysicalIcpPlanner.compute(move, 0.3, soles).velocity, {
-    x: 0,
-    z: 0,
-  });
+  near(
+    "moving midpoint",
+    AutoMovieEnginePhysicalIcpPlanner.compute(move, 0.125, soles).position,
+    {
+      x: (0.03 + 0.02) / 2 + (0.25 * (0.2 - 0.05)) / 8,
+      z: (0.03 + 0.12) / 2 + (0.25 * (0 + 0.1)) / 8,
+    },
+  );
+  near(
+    "rests after",
+    AutoMovieEnginePhysicalIcpPlanner.compute(move, 0.3, soles).velocity,
+    {
+      x: 0,
+      z: 0,
+    },
+  );
 }

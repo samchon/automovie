@@ -1,18 +1,37 @@
-import { AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, AutoMovieArchetypeDoor, AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBuilder,
+  AutoMovieArchetypeDoor,
+  AutoMovieArchetypeDrawSession,
+  AutoMovieArchetypeDrinkware,
+  AutoMovieArchetypeFrame,
+} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * A breakable archetype breaks into its declared fragments at its threshold and not below it, its pieces together keeping its mass and parts.
+ * A breakable archetype breaks into its declared fragments at its threshold and
+ * not below it, its pieces together keeping its mass and parts.
  *
  * Scenarios:
- * 1. An empty and a full beer bottle break at their read energies, 40 J and 30 J (Bolliger et al. 2009), and not 1 J below: the `shards` fragment is the body, the remainder the neck holding the `neck` grip, the `mouth` and the `lip`, and no longer the `body` grip, which the shards carry away.
- * 2. The fragment's and the remainder's masses sum to the bottle's within 1e-9 kg, and every part is in exactly one of them.
- * 3. The fragment leaves with the hit's momentum over its mass, the perfectly inelastic share.
- * 4. A part-filled bottle, whose threshold is unread, and a mug, which declares no fracture, never break.
- * 4b. A hinged door's leaf leaves its frame whole at the 80 J that breaks an unreinforced softwood frame under ASTM F476's ram (US 11280110 B1), and not at 79 J, the pieces weighing the door; the frame keeps only its `aperture`, the hinge, the latch and the handles riding them leaving with the leaf.
- * 5. A fracture set naming an unrecorded part, a part another set carries or a part twice, a set id declared twice, a set of no part, a contact not declared, and a contact two sets carry are each refused by the builder.
+ *
+ * 1. An empty and a full beer bottle break at their read energies, 40 J and 30 J
+ *    (Bolliger et al. 2009), and not 1 J below: the `shards` fragment is the
+ *    body, the remainder the neck holding the `neck` grip, the `mouth` and the
+ *    `lip`, and no longer the `body` grip, which the shards carry away.
+ * 2. The fragment's and the remainder's masses sum to the bottle's within 1e-9 kg,
+ *    and every part is in exactly one of them.
+ * 3. The fragment leaves with the hit's momentum over its mass, the perfectly
+ *    inelastic share.
+ * 4. A part-filled bottle, whose threshold is unread, and a mug, which declares no
+ *    fracture, never break. 4b. A hinged door's leaf leaves its frame whole at
+ *    the 80 J that breaks an unreinforced softwood frame under ASTM F476's ram
+ *    (US 11280110 B1), and not at 79 J, the pieces weighing the door; the frame
+ *    keeps only its `aperture`, the hinge, the latch and the handles riding
+ *    them leaving with the leaf.
+ * 5. A fracture set naming an unrecorded part, a part another set carries or a
+ *    part twice, a set id declared twice, a set of no part, a contact not
+ *    declared, and a contact two sets carry are each refused by the builder.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual model break operations and the builder in memory. Reads emitted parts, contacts, masses and separation velocity, and checks the builder's invalid fragment cases.
  * @evidence contracts/development/testing.md#independent-expectations Uses the cited bottle and door energies at and below the thresholds, momentum divided by fragment mass, and conservation of mass and part identity. Part-filled and mug controls distinguish unavailable break behavior.
@@ -25,10 +44,11 @@ export function test_archetype_fracture_sets(): void {
     [0, 40],
     [1, 30],
   ] as const) {
-    const bottle: ReturnType<typeof AutoMovieArchetypeDrinkware.create> = AutoMovieArchetypeDrinkware.create({
-      kind: "beerBottle",
-      fill,
-    });
+    const bottle: ReturnType<typeof AutoMovieArchetypeDrinkware.create> =
+      AutoMovieArchetypeDrinkware.create({
+        kind: "beerBottle",
+        fill,
+      });
     const label: string = `a beer bottle filled ${fill}`;
     if (bottle.broken({ energy: energy - 1, momentum }) !== null)
       findings.push(`${label} breaks below ${energy} J`);
@@ -48,12 +68,11 @@ export function test_archetype_fracture_sets(): void {
       );
       continue;
     }
-    const ids: (parts: readonly IAutoMovieModelPart[]) => string[] = (
-      parts: readonly IAutoMovieModelPart[],
-    ): string[] =>
-      parts
+    function ids(parts: readonly IAutoMovieModelPart[]): string[] {
+      return parts
         .map((p: IAutoMovieModelPart): string => p.id)
         .sort((a: string, b: string): number => a.localeCompare(b));
+    }
     const all: string[] = ids(bottle.parts);
     const pieces: string[] = [
       ...ids(broken.remainder.parts),
@@ -103,19 +122,26 @@ export function test_archetype_fracture_sets(): void {
       );
   }
   if (
-    AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0.5 }).broken({
+    AutoMovieArchetypeDrinkware.create({
+      kind: "beerBottle",
+      fill: 0.5,
+    }).broken({
       energy: 1000,
       momentum,
     }) !== null
   )
     findings.push("a part-filled bottle breaks");
   if (
-    AutoMovieArchetypeDrinkware.create({ kind: "mug" }).broken({ energy: 1000, momentum }) !== null
+    AutoMovieArchetypeDrinkware.create({ kind: "mug" }).broken({
+      energy: 1000,
+      momentum,
+    }) !== null
   )
     findings.push("a mug breaks");
 
   // A hinged door's leaf leaves its frame whole at 80 J, and not below.
-  const door: ReturnType<typeof AutoMovieArchetypeDoor.create> = AutoMovieArchetypeDoor.create({ kind: "hinged" });
+  const door: ReturnType<typeof AutoMovieArchetypeDoor.create> =
+    AutoMovieArchetypeDoor.create({ kind: "hinged" });
   if (door.broken({ energy: 79, momentum }) !== null)
     findings.push("a door breaks below 80 J");
   const kicked: ReturnType<typeof door.broken> = door.broken({
@@ -160,25 +186,33 @@ export function test_archetype_fracture_sets(): void {
   }
 
   // The builder's refusals.
-  const builder: () => AutoMovieArchetypeBuilder<
-    "top",
-    never
-  > = (): AutoMovieArchetypeBuilder<"top", never> =>
-    new AutoMovieArchetypeBuilder<"top", never>({
+  function builder(): AutoMovieArchetypeBuilder<"top", never> {
+    return new AutoMovieArchetypeBuilder<"top", never>({
       material: "steel",
       name: "fixture",
       draw: new AutoMovieArchetypeDrawSession<never>("fixture", {}, undefined),
     })
-      .box("a", AutoMovieEngineVector3.create(1, 1, 1), AutoMovieEngineVector3.create(0, 0.5, 0))
-      .box("b", AutoMovieEngineVector3.create(1, 1, 1), AutoMovieEngineVector3.create(0, 1.5, 0))
+      .box(
+        "a",
+        AutoMovieEngineVector3.create(1, 1, 1),
+        AutoMovieEngineVector3.create(0, 0.5, 0),
+      )
+      .box(
+        "b",
+        AutoMovieEngineVector3.create(1, 1, 1),
+        AutoMovieEngineVector3.create(0, 1.5, 0),
+      )
       .affordance({
         id: "top",
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 2, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, 2, 0),
+        ),
         extent: null,
         width: 1,
         depth: 1,
       });
+  }
   for (const [label, sets] of [
     ["an unrecorded part", [{ id: "x", parts: ["c"] }]],
     [

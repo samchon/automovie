@@ -1,5 +1,4 @@
 import { evaluatePchipPowers } from "./curve/internal/evaluatePchipPowers";
-import { isDenseFinite } from "./curve/internal/isDenseFinite";
 import { readPchipWidths } from "./curve/internal/readPchipWidths";
 import { resolvePchipPowers } from "./curve/internal/resolvePchipPowers";
 
@@ -20,13 +19,13 @@ export class AutoMovieEnginePchip64 {
     derivatives?: readonly number[],
   ) {
     const widths: number[] = readPchipWidths(xs);
-    if (values.length !== xs.length || !isDenseFinite(values))
-      throw new Error("Matching finite spline values required");
+    if (values.length !== xs.length)
+      throw new Error("Matching spline values required");
     const secants: number[] = stationSecants(widths, values);
     const resolved: readonly number[] =
       derivatives ?? AutoMovieEnginePchip64.fromSecants(widths, secants);
-    if (resolved.length !== xs.length || !isDenseFinite(resolved))
-      throw new Error("Matching finite spline derivatives required");
+    if (resolved.length !== xs.length)
+      throw new Error("Matching spline derivatives required");
     this.xs = Object.freeze(Array.from(xs));
     this.coefficients = widths.map(
       (width: number, i: number): [number, number, number, number] =>
@@ -42,11 +41,11 @@ export class AutoMovieEnginePchip64 {
 
   /**
    * Evaluate inside the closed coordinate range. Derivative output has value
-   * units per coordinate unit. Nonfinite inputs and results throw.
+   * units per coordinate unit. Coordinates outside the range throw.
    */
   public at(x: number, derivative: boolean = false): number {
-    if (!Number.isFinite(x) || x < this.xs[0]! || x > this.xs.at(-1)!)
-      throw new Error("Outside finite scalar spline coordinate range");
+    if (x < this.xs[0]! || x > this.xs.at(-1)!)
+      throw new Error("Outside scalar spline coordinate range");
     let i: number = 0;
     while (i < this.xs.length - 2 && x >= this.xs[i + 1]!) i++;
     return evaluatePchipPowers(
@@ -61,27 +60,33 @@ export class AutoMovieEnginePchip64 {
    * use their common secant. Zero or opposite-sign adjacent secants give a zero
    * interior derivative.
    */
-  public static slopes(xs: readonly number[], values: readonly number[]): number[] {
+  public static slopes(
+    xs: readonly number[],
+    values: readonly number[],
+  ): number[] {
     const widths: number[] = readPchipWidths(xs);
-    if (values.length !== xs.length || !isDenseFinite(values))
-      throw new Error("Matching finite spline values required");
-    return AutoMovieEnginePchip64.fromSecants(widths, stationSecants(widths, values));
+    if (values.length !== xs.length)
+      throw new Error("Matching spline values required");
+    return AutoMovieEnginePchip64.fromSecants(
+      widths,
+      stationSecants(widths, values),
+    );
   }
 
   /**
    * Resolve slopes from corresponding positive finite interval widths and
    * finite secants. The result has one more entry than the interval arrays.
-   * Unrepresentable arithmetic throws.
    */
-  public static fromSecants(h: readonly number[], m: readonly number[]): number[] {
+  public static fromSecants(
+    h: readonly number[],
+    m: readonly number[],
+  ): number[] {
     if (
       h.length === 0 ||
       h.length !== m.length ||
-      !isDenseFinite(h) ||
-      !isDenseFinite(m) ||
       h.some((width: number): boolean => width <= 0)
     )
-      throw new Error("Positive finite widths and matching finite secants required");
+      throw new Error("Positive widths and matching secants required");
     if (h.length === 1) return [m[0]!, m[0]!];
     const d: number[] = new Array<number>(h.length + 1).fill(0);
     for (let i: number = 1; i < h.length; i++) {
@@ -102,8 +107,6 @@ export class AutoMovieEnginePchip64 {
       m.at(-1)!,
       m.at(-2)!,
     );
-    if (!isDenseFinite(d))
-      throw new Error("Spline slopes must be finite");
     return d;
   }
 
@@ -120,11 +123,11 @@ export class AutoMovieEnginePchip64 {
     if (rows.length !== xs.length || size === undefined || size === 0)
       throw new Error("Matching spline field rows required");
     for (const row of rows) {
-      if (row?.length !== size)
+      if (row.length !== size)
         throw new Error("Matching spline field rows required");
       for (const node of row)
-        if (node?.length !== 3 || !isDenseFinite(node))
-          throw new Error("Finite three-component spline nodes required");
+        if (node.length !== 3)
+          throw new Error("Three-component spline nodes required");
     }
     const out: [number, number, number][][] = rows.map(
       (row: readonly (readonly number[])[]): [number, number, number][] =>
@@ -167,8 +170,6 @@ export class AutoMovieEnginePchip64 {
   private static edge(h0: number, h1: number, m0: number, m1: number): number {
     const width: number = h0 + h1;
     const d: number = ((2 * h0 + h1) * m0 - h0 * m1) / width;
-    if (!Number.isFinite(width) || !Number.isFinite(d))
-      throw new Error("Spline endpoint slopes must be finite");
     if (Math.sign(d) !== Math.sign(m0)) return 0;
     return Math.sign(m0) !== Math.sign(m1) && Math.abs(d) > 3 * Math.abs(m0)
       ? 3 * m0
@@ -179,7 +180,10 @@ export class AutoMovieEnginePchip64 {
 /*
  * Convert finite ordered stations to the segment secants.
  */
-function stationSecants(widths: readonly number[], values: readonly number[]): number[] {
+function stationSecants(
+  widths: readonly number[],
+  values: readonly number[],
+): number[] {
   return widths.map(
     (width: number, i: number): number => (values[i + 1]! - values[i]!) / width,
   );

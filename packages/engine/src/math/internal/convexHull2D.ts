@@ -31,11 +31,7 @@ export function convexHull2D(
 /*
  * Retain the first original point at each projected floor coordinate.
  */
-const dedupeXZ: (
-  points: readonly IAutoMovieVector3[],
-) => IAutoMovieVector3[] = (
-  points: readonly IAutoMovieVector3[],
-): IAutoMovieVector3[] => {
+function dedupeXZ(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
   const seen: Set<string> = new Set<string>();
   const out: IAutoMovieVector3[] = [];
   for (const p of points) {
@@ -45,4 +41,4 @@ const dedupeXZ: (
     out.push(p);
   }
   return out;
-};
+}

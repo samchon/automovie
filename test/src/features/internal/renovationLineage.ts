@@ -7,20 +7,33 @@ import { RENOVATION_TEXTURE_DIGEST } from "./RENOVATION_TEXTURE_DIGEST";
 import { lineageDigest } from "./lineageDigest";
 
 /**
- * One renovation of one hall, expressed only as lineage over ids other graphs own.
+ * One renovation of one hall, expressed only as lineage over ids other graphs
+ * own.
  *
- * Nothing in this record is a wall. `wall-north` is a string, and this fixture never learns what it is: that is the property under test, because the folds that publish these ids are still being reshaped and lineage must not have to move with them.
+ * Nothing in this record is a wall. `wall-north` is a string, and this fixture
+ * never learns what it is: that is the property under test, because the folds
+ * that publish these ids are still being reshaped and lineage must not have to
+ * move with them.
  *
- * The plan is a graph, not a line. `shore` and `strip` are siblings under `survey`, which is what makes "the shoring is not up yet during demolition" an answer about incomparable branches rather than about elapsed time, and `structure` closes the diamond over both.
+ * The plan is a graph, not a line. `shore` and `strip` are siblings under
+ * `survey`, which is what makes "the shoring is not up yet during demolition"
+ * an answer about incomparable branches rather than about elapsed time, and
+ * `structure` closes the diamond over both.
  *
- * `oak-texture` is the one subject whose content is bytes rather than authored source, so it is the one the derived artifacts have to quote back. Two of them read it and one of the two alternatives does not, which is what keeps the citation rule from being satisfied by quoting every asset everywhere.
+ * `oak-texture` is the one subject whose content is bytes rather than authored
+ * source, so it is the one the derived artifacts have to quote back. Two of
+ * them read it and one of the two alternatives does not, which is what keeps
+ * the citation rule from being satisfied by quoting every asset everywhere.
  *
- * Every call returns a fresh object so a refusal case can edit one field without leaking the edit into the next case.
+ * Every call returns a fresh object so a refusal case can edit one field
+ * without leaking the edit into the next case.
  *
- * Comparison, impact, phase, digest and refusal assertions remain in the discoverable lineage tests; constructing this record performs no validation or external I/O.
+ * Comparison, impact, phase, digest and refusal assertions remain in the
+ * discoverable lineage tests; constructing this record performs no validation
+ * or external I/O.
  */
-export const renovationLineage: () => IAutoMovieDesignLineage =
-  (): IAutoMovieDesignLineage => ({
+export function renovationLineage(): IAutoMovieDesignLineage {
+  return {
     version: 1,
     id: "hall-renovation",
     head: "r2",
@@ -327,4 +340,5 @@ export const renovationLineage: () => IAutoMovieDesignLineage =
         digest: lineageDigest("bb"),
       },
     ],
-  });
+  };
+}

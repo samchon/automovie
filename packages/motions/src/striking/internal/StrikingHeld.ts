@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -41,10 +44,7 @@ export function StrikingHeld(
 ): IAutoMovieMotionHumanStrikingHeld.ITool {
   if (prop === undefined) return StrikingHeld.bare(context.body, side);
   // The prop as the hand holds it, read by the one owner of that frame.
-  return StrikingHeld.read(
-    motionHumanHeld(context, side, prop),
-    points,
-  );
+  return StrikingHeld.read(motionHumanHeld(context, side, prop), points);
 }
 
 /*
@@ -74,19 +74,21 @@ export namespace StrikingHeld {
    * Parameter instant: The event from which a follow-up may cut in.
    * Returns: The table.
    */
-  export const follows = (
+  export function follows(
     instant: string,
-  ): IAutoMovieMotionHumanActionLaw["interrupts"] => ({
-    any: [
-      {
-        window: { start: instant, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: 0.15,
-        keep: ["grip"],
-      },
-    ],
-  });
+  ): IAutoMovieMotionHumanActionLaw["interrupts"] {
+    return {
+      any: [
+        {
+          window: { start: instant, end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: 0.15,
+          keep: ["grip"],
+        },
+      ],
+    };
+  }
 
   /*
    * A bare hand as the tool: its grip socket, wrist-to-knuckle axis and
@@ -211,7 +213,10 @@ export namespace StrikingHeld {
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       frame.point,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, placed(tool, back)),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        placed(tool, back),
+      ),
     );
   }
 
@@ -233,8 +238,12 @@ export namespace StrikingHeld {
     asked: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     back: number,
   ): number {
-    const off = (behind: number): number =>
-      AutoMovieEngineVector3.distance(point(tool, fitted, behind), point(tool, asked, behind));
+    function off(behind: number): number {
+      return AutoMovieEngineVector3.distance(
+        point(tool, fitted, behind),
+        point(tool, asked, behind),
+      );
+    }
     return Math.max(off(back > 0 ? back : tool.length), off(0));
   }
 
@@ -291,9 +300,7 @@ export namespace StrikingHeld {
   export function grips(
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
   ): IAutoMovieMotionHumanContactWindow[] {
-    return tool.held === undefined
-      ? []
-      : [motionHumanHeld.grip(tool.held)];
+    return tool.held === undefined ? [] : [motionHumanHeld.grip(tool.held)];
   }
 
   /*
@@ -331,10 +338,12 @@ export namespace StrikingHeld {
   /*
    * A point of the tool from the grip socket, hand frame.
    */
-  const placed = (
+  function placed(
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     back: number,
-  ): IAutoMovieVector3 => StrikingHeldGoal.offset(tool, back);
+  ): IAutoMovieVector3 {
+    return StrikingHeldGoal.offset(tool, back);
+  }
 
   /*
    * The perpendicular axis construction shared with the held-point reader.

@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypePlayingCard } from "../AutoMovieArchetypePlayingCard";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypePlayingCard } from "../AutoMovieArchetypePlayingCard";
 import { TabletopStack } from "./TabletopStack";
 
 /*

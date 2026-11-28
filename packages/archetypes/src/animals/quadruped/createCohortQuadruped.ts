@@ -1,15 +1,10 @@
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  type AutoMovieArchetypeBandUnit,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeRefusal,
-  type IAutoMovieArchetypeBand,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../AutoMovieArchetypeQuadrupedLead";
@@ -40,15 +35,7 @@ export function createCohortQuadruped<Cohort extends string>(
     );
 
   // An omitted cohort has one authored choice domain, independent of seed.
-  const supplied: Cohort | undefined =
-    props.cohort === undefined
-      ? undefined
-      : ArchetypeDraw.choice(
-          props.archetype,
-          "cohort",
-          props.cohort,
-          props.names,
-        );
+  const supplied: Cohort | undefined = props.cohort;
   const fixed: Cohort | undefined =
     supplied ?? (props.seed === undefined ? props.reference : undefined);
   const candidates: readonly Cohort[] =
@@ -67,7 +54,6 @@ export function createCohortQuadruped<Cohort extends string>(
   > = {};
   const prepared: Map<Cohort, PreparedReference> = new Map();
   for (const key of candidates) {
-    ArchetypeDraw.choice(props.archetype, "cohort", key, props.names);
     const reference: createCohortQuadruped.IReference | undefined =
       props.references[key];
     if (reference === undefined)
@@ -186,7 +172,7 @@ export function createCohortQuadruped<Cohort extends string>(
     value: number | undefined,
     unit: AutoMovieArchetypeBandUnit,
   ): void {
-    if (!(value !== undefined && value > 0))
+    if (value === undefined || value <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: props.archetype,
@@ -194,7 +180,7 @@ export function createCohortQuadruped<Cohort extends string>(
         value,
         feasible: { kind: "range", minimum: 0, maximum: null, unit },
         reason:
-          "the selected reference dimension or complete model mass must be finite and positive",
+          "the selected reference dimension or complete model mass must be positive",
         fix: "supply a positive physical value; an unknown source mass requires authored complete kilograms",
       });
   }

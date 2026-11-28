@@ -1,9 +1,9 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionHydrodynamics,
+  AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineMotionHydrodynamics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -50,12 +50,7 @@ export namespace HumanWater {
     /*
      * Each segment's centre of mass on its bone.
      */
-    massModel: {
-      segments: readonly Pick<
-        IAutoMovieResolveCenterOfMass.ISegment,
-        "bone" | "point"
-      >[];
-    };
+    massModel: IBodyMassModel;
     /*
      * The stature, metres.
      */
@@ -83,7 +78,7 @@ export namespace HumanWater {
     body.profile.segments.forEach(
       (segment: IAutoMoviePhysicalSegment, i: number): void => {
         const v: number = AutoMovieEngineMotionHydrodynamics.volume(segment);
-        if (!(v > 0)) return;
+        if (v <= 0) return;
         const s: IBody["massModel"]["segments"][number] = model.segments[i]!;
         const bone: IAutoMovieResolvedBone = bones.get(s.bone)!;
         const force: IAutoMovieResolveHydrodynamicForce.IForce =
@@ -110,10 +105,12 @@ export namespace HumanWater {
         const foot: IAutoMovieResolvedBone | undefined = bones.get(side);
         if (foot === undefined || foot.worldPosition.y > water.surface)
           continue;
-        const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          foot.worldRotation,
-          { x: 0, y: 1, z: 0 },
-        );
+        const normal: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          });
         const across: number = AutoMovieEngineVector3.dot(velocity, normal);
         drag = AutoMovieEngineVector3.add(
           drag,
@@ -145,8 +142,10 @@ export namespace HumanWater {
     water: IAutoMovieMotionHumanWater,
   ): number | null {
     const weight: number = body.profile.mass * AutoMovieEngineGravity.STANDARD;
-    const lift = (dy: number): number =>
-      sum(body, shifted(bones, dy), { x: 0, y: 0, z: 0 }, water).buoyancy.y;
+    function lift(dy: number): number {
+      return sum(body, shifted(bones, dy), { x: 0, y: 0, z: 0 }, water).buoyancy
+        .y;
+    }
     // Bracket: a stature below the highest bone sinking under the surface,
     // and a stature above the lowest bone leaving it, so every collider is
     // wholly under and wholly out.
@@ -204,7 +203,10 @@ export namespace HumanWater {
           water,
         ).drag;
         return {
-          dx: [AutoMovieEngineVector3.dot(drag, direction) / body.profile.mass, x[0]!],
+          dx: [
+            AutoMovieEngineVector3.dot(drag, direction) / body.profile.mass,
+            x[0]!,
+          ],
         };
       },
       x0: [v0, 0],
@@ -256,7 +258,7 @@ export namespace HumanWater {
       coefficients.push(
         positions.map((position: IAutoMovieVector3, i: number): number => {
           const volume: number = volumes[i]!;
-          if (!(volume > 0)) return 0;
+          if (volume <= 0) return 0;
           const force: IAutoMovieResolveHydrodynamicForce.IForce =
             AutoMovieEngineMotionHydrodynamics.resolve({
               volume,
@@ -299,7 +301,10 @@ export namespace HumanWater {
         x: readonly number[],
       ): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const speed: number = x[1]!;
-        const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, speed);
+        const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          direction,
+          speed,
+        );
         const position: number = Math.min(1, Math.max(0, phase)) * intervals;
         const index: number = Math.min(intervals - 1, Math.floor(position));
         const share: number = position - index;
@@ -323,6 +328,14 @@ export namespace HumanWater {
         return { dx: [speed, drag / body.profile.mass] };
       },
     });
+  }
+
+  /** The `massModel` of `IBody`. */
+  export interface IBodyMassModel {
+    segments: readonly Pick<
+      IAutoMovieResolveCenterOfMass.ISegment,
+      "bone" | "point"
+    >[];
   }
 
   /*

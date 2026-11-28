@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -152,7 +156,9 @@ export namespace punchFootwork {
   ): number {
     const from: number = 0.5 * timing.shown;
     const to: number = timing.shown + 0.5 * timing.recoil;
-    return AutoMovieEngineMotionSampling.minimumJerkShare((seconds - from) / (to - from));
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      (seconds - from) / (to - from),
+    );
   }
 
   /*
@@ -205,25 +211,35 @@ export namespace punchFootwork {
       stepping && support?.bearing === first ? 0.5 * shown : 0;
     const dragFrom: number =
       stepping && support !== undefined ? shown : 0.5 * shown;
-    const dragged = (t: number): number =>
-      support === undefined
+    function dragged(t: number): number {
+      return support === undefined
         ? drag(timing, t)
-        : AutoMovieEngineMotionSampling.minimumJerkShare((t - dragFrom) / (dragTo - dragFrom));
-    const opens = (t: number): number =>
-      firstStart === 0
+        : AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - dragFrom) / (dragTo - dragFrom),
+          );
+    }
+    function opens(t: number): number {
+      return firstStart === 0
         ? out(t)
-        : AutoMovieEngineMotionSampling.minimumJerkShare((t - firstStart) / (shown - firstStart));
-    const landing = (side: AutoMovieHumanSide): number =>
-      support?.landings[side] === undefined
+        : AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - firstStart) / (shown - firstStart),
+          );
+    }
+    function landing(side: AutoMovieHumanSide): number {
+      return support?.landings[side] === undefined
         ? 0
         : stepping && side === first
           ? shown
           : 0.5 * shown;
+    }
     const lift: number = 0.015 * body.measure.stature;
-    const turnBack = (t: number): number =>
-      stepping
-        ? AutoMovieEngineMotionSampling.minimumJerkShare((t - dragTo) / Math.max(1e-3, duration - dragTo))
+    function turnBack(t: number): number {
+      return stepping
+        ? AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - dragTo) / Math.max(1e-3, duration - dragTo),
+          )
         : back(t);
+    }
 
     // The feet keep the punch's clock; the trunk's turn may run on another
     // (a withdrawal's), so a stopped punch can turn back without moving a
@@ -252,7 +268,10 @@ export namespace punchFootwork {
       const advanced: number = advance(s);
       const from: number = advanced * opens(s);
       const speed: number =
-        (advanced * AutoMovieEngineMotionSampling.minimumJerkRate((s - firstStart) / (shown - firstStart))) /
+        (advanced *
+          AutoMovieEngineMotionSampling.minimumJerkRate(
+            (s - firstStart) / (shown - firstStart),
+          )) /
         (shown - firstStart);
       const rest: number = StrikingArrest.rest(from, speed, shown - s);
       travel = (t: number): number => {
@@ -264,7 +283,10 @@ export namespace punchFootwork {
       else {
         const before: number = advanced * dragged(s);
         const rate: number =
-          (advanced * AutoMovieEngineMotionSampling.minimumJerkRate((s - dragFrom) / (dragTo - dragFrom))) /
+          (advanced *
+            AutoMovieEngineMotionSampling.minimumJerkRate(
+              (s - dragFrom) / (dragTo - dragFrom),
+            )) /
           (dragTo - dragFrom);
         follow = (t: number): number =>
           t <= s
@@ -272,11 +294,11 @@ export namespace punchFootwork {
             : StrikingArrest.settle(before, rate, rest, dragTo - s, t - s);
       }
     }
-    const base = (
+    function base(
       t: number,
       clock: number = t,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const turning: number = out(clock) - turnBack(clock);
       const moved: number = travel(t);
       const followed: number = follow(t);
@@ -358,25 +380,24 @@ export namespace punchFootwork {
       // settles back into the loaded placement with the same share that
       // brings the shoe down. Inherited airborne shoes already carry their
       // exact pitch and position to their next landing.
-      const relaxed = (
+      function relaxed(
         side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanFoot.IPlacement => {
+      ): IAutoMovieMotionHumanFoot.IPlacement {
         const foot: IAutoMovieMotionHumanFoot.IPlacement = placed[side];
         const share: number = side === first ? opening : dragging;
         const weight: number = 4 * share * (1 - share);
         if (down[side] || weight <= 0 || t <= landing(side)) return foot;
         const eased: IAutoMovieMotionHumanFoot.IPlacement =
-          motionHumanFootRelax(
-            body,
-            { ...written, limbs: {} },
-            side,
-            foot,
-          );
+          motionHumanFootRelax(body, { ...written, limbs: {} }, side, foot);
         return {
           ankle: AutoMovieEngineVector3.lerp(foot.ankle, eased.ankle, weight),
-          rotation: AutoMovieEngineQuaternion.slerp(foot.rotation, eased.rotation, weight),
+          rotation: AutoMovieEngineQuaternion.slerp(
+            foot.rotation,
+            eased.rotation,
+            weight,
+          ),
         };
-      };
+      }
       return lowerHumanPosture(
         body,
         {
@@ -390,7 +411,7 @@ export namespace punchFootwork {
         lowerHumanPosture.KNEE,
         resolution,
       );
-    };
+    }
 
     // The feet's contact windows, as shares of the punch.
     const contacts: IAutoMovieMotionHumanContactWindow[] =
@@ -480,12 +501,12 @@ export namespace punchFootwork {
    */
   export function contacts(s: ISchedule): IAutoMovieMotionHumanContactWindow[] {
     const out: IAutoMovieMotionHumanContactWindow[] = [];
-    const window = (
+    function window(
       foot: AutoMovieHumanSide,
       kind: "plant" | "pivot",
       from: number,
       to: number,
-    ): void => {
+    ): void {
       if (to > from)
         out.push({
           part: `${foot}Foot`,
@@ -494,9 +515,10 @@ export namespace punchFootwork {
           to: to / s.duration,
           support: { kind: "ground" },
         });
-    };
-    const kind = (foot: AutoMovieHumanSide): "plant" | "pivot" =>
-      foot === s.rear && s.which === "rear" ? "pivot" : "plant";
+    }
+    function kind(foot: AutoMovieHumanSide): "plant" | "pivot" {
+      return foot === s.rear && s.which === "rear" ? "pivot" : "plant";
+    }
     window(
       s.first,
       kind(s.first),

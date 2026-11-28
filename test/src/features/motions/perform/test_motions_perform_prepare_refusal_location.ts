@@ -31,7 +31,7 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
 export async function test_motions_perform_prepare_refusal_location(): Promise<void> {
   const { state } = await standingPerformanceState();
   const performer = state.performers[0]!;
-  const play = (disconnect: boolean): AutoMovieMotionHumanPerformance => {
+  function play(disconnect: boolean): AutoMovieMotionHumanPerformance {
     const law: IAutoMovieMotionHumanActionLaw = {
       name: "continueWrist",
       interrupts: {},
@@ -46,7 +46,7 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
           },
           limbs: {},
         };
-        const goal = (pose: IAutoMoviePose): IAutoMovieHumanLimbGoal => {
+        function goal(pose: IAutoMoviePose): IAutoMovieHumanLimbGoal {
           const bones = poseBones(context.body, pose);
           const wrist = bones.get("rightHand")!;
           return {
@@ -54,7 +54,7 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
             bend: bones.get("rightLowerArm")!.worldPosition,
             rotation: wrist.worldRotation,
           };
-        };
+        }
         const held = goal(
           resolveHumanPostureSource.assemble(context.body, base).pose,
         );
@@ -101,11 +101,13 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
           },
         }),
     );
-  };
+  }
 
   const held = play(false);
-  const wrist = (seconds: number) =>
-    held.bones(performer.subject, seconds).get("rightHand")!.worldPosition;
+  function wrist(seconds: number) {
+    return held.bones(performer.subject, seconds).get("rightHand")!
+      .worldPosition;
+  }
   TestValidator.predicate(
     "the same wrist point holds across the turn event",
     AutoMovieEngineVector3.distance(wrist(0.4), wrist(0.6)) <= 1e-6,

@@ -1,9 +1,8 @@
 /*
  * Adapt a scalar ground height or preserve a supplied ground callback.
  */
-export const groundFunction: (
+export function groundFunction(
   ground: number | ((x: number, z: number) => number),
-) => (x: number, z: number) => number = (
-  ground: number | ((x: number, z: number) => number),
-): ((x: number, z: number) => number) =>
-  typeof ground === "number" ? (): number => ground : ground;
+): (x: number, z: number) => number {
+  return typeof ground === "number" ? (): number => ground : ground;
+}

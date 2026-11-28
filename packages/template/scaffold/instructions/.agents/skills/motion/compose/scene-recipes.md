@@ -2,33 +2,16 @@
 
 Compile and play a recipe with the project's installed package versions. Check their public JSDoc for argument names, available roles and defaults. Keep the choices that serve the beat and qualify changes in the delivery view.
 
-## Pass a bottle
+## Hand over a mug
 
-Start with two standing performers on the same floor. Give each a reachable facing position and a free right hand. Use `AutoMovieArchetypeDrinkware.create({ kind: "waterBottle" })` and keep the same prop subject from pickup through the outcome. The stock model supplies its `body` and `neck` grips.
+Stage two standing performers facing each other on the same floor, each with a free right hand. Derive their spacing for the chosen bodies from `AutoMovieMotionHumanHandover.handshake`. Create one prop with `AutoMovieArchetypeDrinkware.create({ kind: "mug" })` and keep its subject from pickup through the outcome. Place it on a support within the giver's reach. The giver holds its `body` grip and the receiver takes its `handle`.
 
-Start each with `AutoMovieMotionHumanChain.subject`. Let the giver pick up the `body` and the receiver stand within reach. Apply `AutoMovieMotionHumanChain.mutual` with `AutoMovieMotionHumanMutual.handOver`, the two chains and the receiving `neck` grip. Resolve the composition with `AutoMovieMotionHumanPerformance`.
+Start each role with `AutoMovieMotionHumanChain.subject`. Let the giver pick up the mug by its `body` and the receiver raise an open right palm. Join the two chains with `AutoMovieMotionHumanChain.mutual` and `AutoMovieMotionHumanMutual.handOver`, naming the mug, its `handle` and both hands. Follow the exchange with the receiver's hold and resolve the composition with `AutoMovieMotionHumanPerformance`.
 
-Use the [installed passage example](https://github.com/samchon/automovie/blob/master/experimental/e2e-template/installedPassageFilm.ts) with the SDK revision it exercises. It also shows how to draw the posed performers and the bottle from the same performance.
+The giver releases at the played `release` event after the receiver's grip closes. Find that grip and event on the played clock and capture the interval around them. Check the giver's custody before the grip closes and the receiver's custody on both sides of the following hold. Carry the receiver's held mug into the next interval of the same film.
 
-Find and capture the played transfer. Check the giver's custody before it and the receiver's custody after it. Carry the receiver's state into the next interval of the same film. For a withdrawn offer, set `outcome: "withdraw"` and expect the prop to stay with the giver. Keep the transfer pending when the receiver or receiving grip is unavailable. Confirm reach, hand ownership and visibility again when a body, support, prop or camera changes.
+For a withdrawn offer, set `outcome: "withdraw"`. The mug stays with the giver and the receiver's hand stays empty. Keep the transfer pending when the receiver or the receiving grip is unavailable. Confirm reach, hand ownership and visibility again when a body, support, prop or camera changes.
+
+The repository's [installed passage rehearsal](https://github.com/samchon/automovie/blob/master/experimental/e2e-template/installedPassageFilm.ts) runs this recipe in a generated production against packages packed from the same commit. It draws both performers and the mug from one performance and measures the receiving grip.
 
 Choose the entrance and exit under [passage judgment](../judgment.md#before-widening). Use the [law route](../laws/authoring.md) when the beat requires mechanics that the installed actions cannot express.
-
-
-## Recover in surface water
-
-<!-- @reference https://github.com/samchon/automovie/issues/4301 -->
-
-Use a shared `water` height in world metres for the surface actions. A `dogPaddle` with an authored cycle count and turn can lead into `falter` and then `float`. Read the mouth against that same waterline at `dip` and `breath`, and check the pose across the join into the float.
-
-For a ledge exit, stage `AutoMovieArchetypePoolEdge.create({ kind: "deckEdge" })` as a fixed prop with its actual `deckFace`. Place the swimmer within reach, play `falter` and `treadWater`, then use `AutoMovieMotionHumanSwim.aquatic` with `kind: "edgeExit"` and the named pool edge. Check `hands` on the played clock and the two palm and two sole contacts on the deck. Refit the approach for the chosen body and deck height before using the exit in a shot.
-
-## Carry a carton together
-
-<!-- @reference https://github.com/samchon/automovie/issues/4308 -->
-
-Use `AutoMovieArchetypeBox.create({ sideHandles: true })` with its two opposed handles. Give `AutoMovieMotionHumanSharedCarry.stage` the carton, two named performers and their hand and handle choices, the named start and end support sites, and the authored course between them. Place the carton within reach on the starting support. The installed rehearsal moved it between two marks on the same stock workbench top.
-
-Play the two returned chains together in `AutoMovieMotionHumanPerformance` with `laws: [stage.law]` and `sharedCarry: [stage.episode]`. Read each role's `gripClosed`, `settled` and `release` on the played clock. Check both material grips while the carton is moving and the remaining hand after the first release. Once both hands release, a subsequent ordinary pickup can take the same carton subject from its settled frame.
-
-The installed rehearsal exercised the action and contact timings through the public SDK. Check the selected body's reach and support on the played clock, then review the action through the production's own camera.

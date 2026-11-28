@@ -1,20 +1,20 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  LongToolStroke
-} from "../../../../../packages/motions/src/tasks/internal/LongToolStroke";
 import { TestValidator } from "@nestia/e2e";
 
+import { LongToolStroke } from "../../../../../packages/motions/src/tasks/internal/LongToolStroke";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** A unit along a direction. */
-const unit = (v: IAutoMovieVector3): IAutoMovieVector3 => {
+function unit(v: IAutoMovieVector3): IAutoMovieVector3 {
   const n: number = Math.hypot(v.x, v.y, v.z);
   return P(v.x / n, v.y / n, v.z / n);
-};
+}
 
 /** A performer facing +Z, the lead side +X, working a 1.5 m tool at (0, 0, 1). */
 const PROPS: LongToolStroke.IProps = {
@@ -55,8 +55,13 @@ const PROPS: LongToolStroke.IProps = {
 export function test_motions_tasks_long_tool_stroke(): void {
   const rake: LongToolStroke.IStroke = LongToolStroke(PROPS);
   const line: IAutoMovieVector3 = unit(P(0, -0.53, 0.85));
-  const back = (face: IAutoMovieVector3): IAutoMovieVector3 =>
-    P(face.x - 1.5 * line.x, face.y - 1.5 * line.y, face.z - 1.5 * line.z);
+  function back(face: IAutoMovieVector3): IAutoMovieVector3 {
+    return P(
+      face.x - 1.5 * line.x,
+      face.y - 1.5 * line.y,
+      face.z - 1.5 * line.z,
+    );
+  }
   TestValidator.predicate(
     "the rake",
     rake.period === 1.6 &&

@@ -15,16 +15,9 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * opacity. Uploaded `aSize` and `aAge` require a supplied shader to affect
  * beauty.
  */
-export const buildFluidSprayObject: (props: {
-  sample: IAutoMovieFluidSpraySample;
-  material?: THREE.PointsMaterial;
-}) => IAutoMovieRenderFluidSprayObject = (props: {
-  sample: IAutoMovieFluidSpraySample;
-  /*
-   * Borrowed spray material; a normal-blending default is owned when absent.
-   */
-  material?: THREE.PointsMaterial;
-}): IAutoMovieRenderFluidSprayObject => {
+export function buildFluidSprayObject(
+  props: IBuildFluidSprayObjectProps,
+): IAutoMovieRenderFluidSprayObject {
   const geometry: THREE.BufferGeometry<
     THREE.NormalBufferAttributes,
     THREE.BufferGeometryEventMap
@@ -49,9 +42,7 @@ export const buildFluidSprayObject: (props: {
   > = new THREE.Points(geometry, material);
   points.name = "water-spray";
   let count: number = 0;
-  const upload: (sample: IAutoMovieFluidSpraySample) => void = (
-    sample: IAutoMovieFluidSpraySample,
-  ): void => {
+  function upload(sample: IAutoMovieFluidSpraySample): void {
     const positions: number[] = [];
     const sizes: number[] = [];
     const ages: number[] = [];
@@ -74,7 +65,7 @@ export const buildFluidSprayObject: (props: {
     geometry.computeBoundingSphere();
     points.userData.step = sample.step;
     points.visible = count > 0;
-  };
+  }
   upload(props.sample);
   return {
     object: points,
@@ -91,4 +82,12 @@ export const buildFluidSprayObject: (props: {
     },
     count: (): number => count,
   };
-};
+}
+
+interface IBuildFluidSprayObjectProps {
+  sample: IAutoMovieFluidSpraySample;
+  /*
+   * Borrowed spray material; a normal-blending default is owned when absent.
+   */
+  material?: THREE.PointsMaterial;
+}

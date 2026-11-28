@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createPracticeBaton as createPracticeBatonImplementation } from "./internal/createPracticeBaton";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
+import { createPracticeBaton as createPracticeBatonImplementation } from "./internal/createPracticeBaton";
 
 /** Public operations for Auto Movie Archetype Practice Baton. */
 export namespace AutoMovieArchetypePracticeBaton {
@@ -13,15 +13,19 @@ export namespace AutoMovieArchetypePracticeBaton {
    * @param params The identifier, existing display profile and any free
    *   dimensions set within their bands.
    * @param seed The seed selects an unspecified profile and draws free
-   *   dimensions. Without a seed, it uses the first profile and band midpoints.
+   *   dimensions. Without a seed, it uses the first profile and band
+   *   midpoints.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypePracticeBaton.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypePracticeBaton.Affordance,
-  AutoMovieArchetypePracticeBaton.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypePracticeBaton.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePracticeBaton.Affordance,
+    AutoMovieArchetypePracticeBaton.Dimension
+  > {
     return createPracticeBatonImplementation(params, seed);
   }
 
@@ -50,4 +54,5 @@ export namespace AutoMovieArchetypePracticeBaton {
      * seed.
      */
     model?: Model;
-  }}
+  }
+}

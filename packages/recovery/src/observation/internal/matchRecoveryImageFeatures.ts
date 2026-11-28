@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryImageFeaturesMatchingOperation } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryImageFeaturesMatching,
+} from "@automovie/interface";
 
 import { countRecoveryImageDescriptorComparisons } from "./countRecoveryImageDescriptorComparisons";
 
@@ -9,11 +12,11 @@ import { countRecoveryImageDescriptorComparisons } from "./countRecoveryImageDes
  * array order. This appearance test proposes correspondences, not their truth.
  */
 export function matchRecoveryImageFeatures(
-  first: Parameters<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation>[0],
-  second: Parameters<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation>[1],
-  ratio: Parameters<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation>[2],
-  maxPairs: Parameters<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation>[3],
-): ReturnType<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation> {
+  first: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
+  second: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
+  ratio: number,
+  maxPairs: number,
+): IAutoMovieRecoveryImageFeaturesMatching.IResult {
   const pairs: number = countRecoveryImageDescriptorComparisons(
     first.length,
     second.length,
@@ -51,15 +54,14 @@ export function matchRecoveryImageFeatures(
       } else if (squared < reverseSecond[j]!) reverseSecond[j] = squared;
     }
   }
-  const matches: ReturnType<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation> =
-    [];
+  const matches: IAutoMovieRecoveryImageFeaturesMatching.IResult = [];
   for (let i: number = 0; i < first.length; i++) {
     const j: number = forwardIndex[i]!;
     if (
       j < 0 ||
       reverseIndex[j] !== i ||
-      !(reverse[j]! < reverseSecond[j]!) ||
-      !(forward[i]! < ratio * ratio * forwardSecond[i]!)
+      reverse[j]! >= reverseSecond[j]! ||
+      forward[i]! >= ratio * ratio * forwardSecond[i]!
     )
       continue;
     matches.push({

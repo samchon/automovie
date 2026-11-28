@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createToilet as createToiletImplementation } from "./internal/createToilet";
 
 /** Public operations for Auto Movie Archetype Toilet. */
@@ -17,7 +17,13 @@ export namespace AutoMovieArchetypeToilet {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeToilet.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeToilet.Affordance, AutoMovieArchetypeToilet.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeToilet.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeToilet.Affordance,
+    AutoMovieArchetypeToilet.Dimension
+  > {
     return createToiletImplementation(params, seed);
   }
 
@@ -39,4 +45,5 @@ export namespace AutoMovieArchetypeToilet {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

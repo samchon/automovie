@@ -135,9 +135,8 @@ export namespace AutoMovieEngineConicArcField {
     geometry: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet>,
     ray: IAutoMovieConicArc.IRay,
   ): IAutoMovieConicArcField.IReading | IAutoMovieConicArcField.IFailure {
-
     return {
-      kind: "reading",
+      success: true,
       point: [[...geometry.point[0]], [...geometry.point[1]]],
       tangent: [
         [
@@ -167,15 +166,13 @@ export namespace AutoMovieEngineConicArcField {
   ): IAutoMovieConicArcField.IReading | IAutoMovieConicArcField.IFailure {
     if (
       ray.native === null ||
-      !(
-        extents[0][0] > 0 &&
-        extents[1][0] > 0 &&
-        shoulder[0] > 0 &&
-        shoulder[0] < 1
-      )
+      extents[0][0] <= 0 ||
+      extents[1][0] <= 0 ||
+      shoulder[0] <= 0 ||
+      shoulder[0] >= 1
     )
       return {
-        kind: "failure",
+        success: false,
         detail:
           "Raw conic reading requires supplied source jets and a selected native clock.",
       };

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -28,10 +31,11 @@ export function HumanObstacle(
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const affordances: readonly IAutoMovieAffordance[] =
     read.prop.affordances ?? [];
-  const find = (id: string): IAutoMovieAffordance | undefined =>
-    affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
-  const refuse = (reason: string): IAutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
+  function find(id: string): IAutoMovieAffordance | undefined {
+    return affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
+  }
+  function refuse(reason: string): IAutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "obstacle",
       value: subject,
@@ -40,9 +44,9 @@ export function HumanObstacle(
         values: affordances.map((a: IAutoMovieAffordance): string => a.id),
       },
       reason,
-      fix:
-        "step over a kerb or a hurdle, whose edge and depth their contacts declare (AutoMovieArchetypeKerb.create, AutoMovieArchetypeHurdle.create)",
+      fix: "step over a kerb or a hurdle, whose edge and depth their contacts declare (AutoMovieArchetypeKerb.create, AutoMovieArchetypeHurdle.create)",
     });
+  }
   const edge: IAutoMovieAffordance | undefined = find("edge") ?? find("top");
   if (edge === undefined)
     throw refuse(`${subject} declares no edge or top to step over`);
@@ -53,10 +57,13 @@ export function HumanObstacle(
   const frame: IAutoMovieRigidTransform = read.frame(context.start);
   const near: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, edge.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      edge.frame.translation,
+    ),
   );
   const height: number = near.y - frame.position.y;
-  if (!(height > 0 && depth > 0))
+  if (height <= 0 || depth <= 0)
     throw refuse(
       `${subject} stands ${height.toFixed(3)} m high and ${depth.toFixed(3)} m deep; an obstacle has a positive height and depth`,
     );
@@ -78,8 +85,18 @@ export function HumanObstacle(
   );
   const side: IAutoMovieVector3 =
     from !== undefined &&
-    Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(from, back), across)) <
-      Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(from, near), across))
+    Math.abs(
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(from, back),
+        across,
+      ),
+    ) <
+      Math.abs(
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(from, near),
+          across,
+        ),
+      )
       ? back
       : near;
   return {

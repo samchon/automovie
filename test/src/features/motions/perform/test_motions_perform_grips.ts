@@ -6,11 +6,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPerformanceGrips
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceGrips";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceGrips } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceGrips";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -53,11 +51,16 @@ export async function test_motions_perform_grips(): Promise<void> {
     { affordances: [testAffordance("peg", "hook", { x: 0, y: 1, z: 0 })] },
     { at: { x: 3, y: 0, z: 0 }, yaw: 0 },
   );
-  const plain = (subject: string): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop(subject, { affordances: [] }, {
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-    });
+  function plain(subject: string): IAutoMovieMotionHumanProp {
+    return AutoMovieMotionHumanObject.prop(
+      subject,
+      { affordances: [] },
+      {
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+      },
+    );
+  }
   const { state } = await standingPerformanceState([
     rack,
     plain("cup"),
@@ -71,30 +74,34 @@ export async function test_motions_perform_grips(): Promise<void> {
   const person: IAutoMovieMotionHumanSegment.IPerson =
     state.people.get("actor")!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const action = (
+  function action(
     start: number,
     entryTime: number,
     end: number,
     duration: number,
     plan: Partial<IAutoMovieMotionHumanActionPlan>,
-  ): IAutoMovieMotionHumanSegment => ({
-    ...template,
-    start,
-    entryTime,
-    end,
-    plan: { ...template.plan, duration, contacts: [], ...plan },
-  });
-  const cupGrip = (
+  ): IAutoMovieMotionHumanSegment {
+    return {
+      ...template,
+      start,
+      entryTime,
+      end,
+      plan: { ...template.plan, duration, contacts: [], ...plan },
+    };
+  }
+  function cupGrip(
     part: "leftHand" | "rightHand",
     from: number,
     to: number,
-  ): IAutoMovieMotionHumanActionPlan["contacts"][number] => ({
-    part,
-    kind: "grip",
-    from,
-    to,
-    support: { kind: "prop", subject: "cup" },
-  });
+  ): IAutoMovieMotionHumanActionPlan["contacts"][number] {
+    return {
+      part,
+      kind: "grip",
+      from,
+      to,
+      support: { kind: "prop", subject: "cup" },
+    };
+  }
   const segments: IAutoMovieMotionHumanSegment[] = [
     action(0, 0, 2, 2, {
       contacts: [
@@ -157,14 +164,15 @@ export async function test_motions_perform_grips(): Promise<void> {
     ]),
     grips: new Map(),
   };
-  const spans = (subject: string) =>
-    HumanPerformanceGrips.assemble(self, subject).map((g) => [
+  function spans(subject: string) {
+    return HumanPerformanceGrips.assemble(self, subject).map((g) => [
       g.bone ?? g.mount?.point ?? g.side,
       g.from,
       g.to,
       g.mount?.seated === true,
       g.offset !== undefined,
     ]);
+  }
 
   // 1. The cup.
   TestValidator.equals("the cup's spans", spans("cup"), [
@@ -192,7 +200,9 @@ export async function test_motions_perform_grips(): Promise<void> {
   ];
   TestValidator.predicate(
     "prepared spans",
-    HumanPerformanceGrips({ ...self, grips: new Map([["cup", prepared]]) }, "cup") ===
-      prepared && HumanPerformanceGrips(self, "cup").length === 6,
+    HumanPerformanceGrips(
+      { ...self, grips: new Map([["cup", prepared]]) },
+      "cup",
+    ) === prepared && HumanPerformanceGrips(self, "cup").length === 6,
   );
 }

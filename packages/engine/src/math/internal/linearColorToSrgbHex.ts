@@ -23,25 +23,20 @@ export function linearColorToSrgbHex(
 /*
  * One linear component as its two lowercase hexadecimal display digits.
  */
-const srgbHexChannel: (component: number) => string = (
-  component: number,
-): string => {
-  if (!Number.isFinite(component))
-    throw new Error("sRGB encoding requires finite linear color components.");
+function srgbHexChannel(component: number): string {
   return Math.round(
     linearChannelToSrgb(Math.min(1, Math.max(0, component))) * 255,
   )
     .toString(16)
     .padStart(2, "0");
-};
+}
 
 /*
  * The inverse of srgbChannelToLinear, with the exact `1 / 2.4` exponent
  * rather than the truncated one three.js encodes with.
  */
-const linearChannelToSrgb: (component: number) => number = (
-  component: number,
-): number =>
-  component <= 0.0031308
+function linearChannelToSrgb(component: number): number {
+  return component <= 0.0031308
     ? component * 12.92
     : 1.055 * Math.pow(component, 1 / 2.4) - 0.055;
+}

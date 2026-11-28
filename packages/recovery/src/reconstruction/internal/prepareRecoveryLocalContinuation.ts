@@ -1,6 +1,6 @@
 import type {
   IAutoMovieRecoveryAnalyticRealization,
-  IAutoMovieRecoveryLocalContinuationPreparationOperation,
+  IAutoMovieRecoveryLocalContinuationPreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenArcAddress,
   IAutoMovieRecoveryOpenContinuation,
@@ -16,61 +16,49 @@ export function prepareRecoveryLocalContinuation(
   bundle: IAutoMovieRecoveryMeshSections,
   graph: IAutoMovieRecoveryOpenContinuation,
   analytic?: IAutoMovieRecoveryAnalyticRealization,
-): ReturnType<IAutoMovieRecoveryLocalContinuationPreparationOperation.Operation> {
+): IAutoMovieRecoveryLocalContinuationPreparation.IResult {
   if (
     graph.intervals.length !== bundle.reports.length - 1 ||
     graph.orientations.length !== bundle.reports.length ||
-    !Number.isFinite(graph.resolutionMm) ||
-    !(graph.resolutionMm > 0) ||
-    !Number.isSafeInteger(graph.maxVerticesPerRun) ||
+    graph.resolutionMm <= 0 ||
     graph.maxVerticesPerRun < 4
   )
     throw new Error(
       "A complete source-free open-continuation sidecar is required",
     );
-  const key: (n: IAutoMovieRecoveryOpenArcAddress) => string = (
-    n: IAutoMovieRecoveryOpenArcAddress,
-  ): string => `${n.section}:${n.arc}`;
+  function key(n: IAutoMovieRecoveryOpenArcAddress): string {
+    return `${n.section}:${n.arc}`;
+  }
   const outgoing: Map<string, IAutoMovieRecoveryOpenContinuationEdge> =
       new Map(),
     incoming: Map<string, IAutoMovieRecoveryOpenContinuationEdge> = new Map();
   let pairs: number = 0,
     unsupportedGroups: number = 0,
     unsupportedGroupsWithOpenArcs: number = 0;
-  const address: (section: number, arc: number) => void = (
-    section: number,
-    arc: number,
-  ): void => {
-    if (
-      !Number.isSafeInteger(arc) ||
-      arc < 0 ||
-      arc >= bundle.reports[section]!.open.length
-    )
+  function address(section: number, arc: number): void {
+    if (arc < 0 || arc >= bundle.reports[section]!.open.length)
       throw new Error(
         "Open curve address does not match saved coefficient authority",
       );
-  };
+  }
   for (let i: number = 0; i < graph.intervals.length; i++) {
     const interval: IAutoMovieRecoveryOpenContinuation["intervals"][number] =
       graph.intervals[i]!;
     if (
       interval.beforeSection !== i ||
       interval.afterSection !== i + 1 ||
-      graph.orientations[i]!.length !== bundle.reports[i]!.open.length
+      graph.orientations[i]?.length !== bundle.reports[i]!.open.length
     )
       throw new Error(
         "Open continuation must address every adjacent saved section exactly",
       );
     const seen: [Set<number>, Set<number>] = [new Set(), new Set()];
-    const claim: (side: 0 | 1, arc: number) => void = (
-      side: 0 | 1,
-      arc: number,
-    ): void => {
+    function claim(side: 0 | 1, arc: number): void {
       address(i + side, arc);
       if (seen[side].has(arc))
         throw new Error("Open adjacency records overlap");
       seen[side].add(arc);
-    };
+    }
     for (const [pairOrdinal, pair] of interval.pairs.entries()) {
       claim(0, pair.before);
       claim(1, pair.after);
@@ -105,14 +93,7 @@ export function prepareRecoveryLocalContinuation(
         "Open adjacency omits a saved arc rather than reporting its local uncertainty",
       );
   }
-  if (
-    graph.orientations.at(-1)!.length !== bundle.reports.at(-1)!.open.length ||
-    graph.orientations.some((row: (1 | -1 | null)[]): boolean =>
-      row.some(
-        (x: 1 | -1 | null): boolean => x !== null && x !== 1 && x !== -1,
-      ),
-    )
-  )
+  if (graph.orientations.at(-1)?.length !== bundle.reports.at(-1)!.open.length)
     throw new Error("Orientation witnesses must align with saved arcs");
   return {
     key,

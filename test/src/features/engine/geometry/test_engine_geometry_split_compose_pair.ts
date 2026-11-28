@@ -25,12 +25,13 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
 export function test_engine_geometry_split_compose_pair(): void {
   const b: number = C.LEAN;
   const n: number = C.COLUMNS;
-  const palm = (): IAutoMovieConstructionSplit =>
-    C.split({
+  function palm(): IAutoMovieConstructionSplit {
+    return C.split({
       lean: b,
       two: true,
       host: C.trunk(17, Math.sqrt(81 - (7.5 * Math.cos(b)) ** 2)),
     });
+  }
   const pair = C.realize(palm());
   TestValidator.equals("pair diagnostics", pair.diagnostics.length, 0);
   const deep: number = (9 - 7.5 * Math.cos(b)) / Math.sin(b);

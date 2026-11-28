@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
@@ -125,11 +125,11 @@ export namespace QuadrupedSwingGoal {
       gait.elevation === undefined
         ? gait.lift[end] * input.withers
         : QuadrupedHoofTrack.elevation(rest, gait.elevation, fore);
-    const aim = (
+    function aim(
       moment: AutoMovieArchetypeCourse.IState,
       amount: number,
-    ): EquineFlightClock.IAim =>
-      QuadrupedHoofTrack.target(
+    ): EquineFlightClock.IAim {
+      return QuadrupedHoofTrack.target(
         moment,
         rest[4]!,
         step.from,
@@ -140,6 +140,7 @@ export namespace QuadrupedSwingGoal {
         rest[0]!.z + rest[4]!.z - rest[3]!.z,
         input.clear,
       );
+    }
     return {
       ...(carried
         ? EquineFlightClock.swing(

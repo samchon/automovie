@@ -1,4 +1,12 @@
-import { type IAutoMovieMotion, type IAutoMoviePreserveRetargetContacts, type IAutoMovieHumanoidRetargetResult, type IAutoMovieHumanoidRetargetProps, type IAutoMovieRetargetContactProps, type IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  type IAutoMovieHumanoidRetargetProps,
+  type IAutoMovieHumanoidRetargetResult,
+  type IAutoMovieMotion,
+  type IAutoMoviePreserveRetargetContacts,
+  type IAutoMovieRetargetContactProps,
+  type IAutoMovieViolationAppendRangeSink,
+} from "@automovie/interface";
+
 import { preserveRetargetContacts as preserveRetargetContactsImplementation } from "./internal/preserveRetargetContacts";
 import { retargetHumanoidMotion as retargetHumanoidMotionImplementation } from "./internal/retargetHumanoidMotion";
 import { validateRetargetContacts as validateRetargetContactsImplementation } from "./internal/validateRetargetContacts";
@@ -6,13 +14,15 @@ import { validateRetargetContacts as validateRetargetContactsImplementation } fr
 /** Public operations for Auto Movie Engine Motion Retargeting. */
 export namespace AutoMovieEngineMotionRetargeting {
   /**
-   * Correct a root-scaled retarget clip at its existing authored key times using
-   * each source frame's foot/declared hand contact mapped by rootScale. Source
-   * slides persist; ROM-limited residuals above tolerance*rootScale are collector
-   * warnings, while dynamic nonfinite ground or callback exceptions throw. Inputs
-   * have passed retarget admission and parallel source/target key times agree.
+   * Correct a root-scaled retarget clip at its existing authored key times
+   * using each source frame's foot/declared hand contact mapped by rootScale.
+   * Source slides persist; ROM-limited residuals above tolerance*rootScale are
+   * collector warnings, while ground callback exceptions propagate. Inputs have
+   * passed retarget admission and parallel source/target key times agree.
    */
-  export function preserveRetargetContacts(props: IAutoMoviePreserveRetargetContacts.IProps): IAutoMovieMotion {
+  export function preserveRetargetContacts(
+    props: IAutoMoviePreserveRetargetContacts.IProps,
+  ): IAutoMovieMotion {
     return preserveRetargetContactsImplementation(props);
   }
 
@@ -22,10 +32,12 @@ export namespace AutoMovieEngineMotionRetargeting {
    * height and preserving root rotation. Source, rig/mapping and enabled
    * static-contact failures return null motion/characterization with located
    * validation; target-ROM failure also returns null. Dynamic ground callback
-   * failures propagate, and contact residual warnings may accompany a successful
-   * motion.
+   * failures propagate, and contact residual warnings may accompany a
+   * successful motion.
    */
-  export function retargetHumanoidMotion(props: IAutoMovieHumanoidRetargetProps): IAutoMovieHumanoidRetargetResult {
+  export function retargetHumanoidMotion(
+    props: IAutoMovieHumanoidRetargetProps,
+  ): IAutoMovieHumanoidRetargetResult {
     return retargetHumanoidMotionImplementation(props);
   }
 
@@ -34,7 +46,11 @@ export namespace AutoMovieEngineMotionRetargeting {
    * source FK or IK. Disabled contact preservation ignores its unused numeric
    * policy; ground callback results are validated only when sampled.
    */
-  export function validateRetargetContacts(contacts: IAutoMovieRetargetContactProps | undefined, duration: number, collector: IAutoMovieViolationCollector): void {
+  export function validateRetargetContacts(
+    contacts: IAutoMovieRetargetContactProps | undefined,
+    duration: number,
+    collector: IAutoMovieViolationAppendRangeSink,
+  ): void {
     validateRetargetContactsImplementation(contacts, duration, collector);
   }
 }

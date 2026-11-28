@@ -1,6 +1,8 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
@@ -8,11 +10,11 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { HumanBreath } from "../expression/HumanBreath";
-import { HumanAirborneShape } from "../../lexicon/internal/HumanAirborneShape";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { HumanBreath } from "../expression/HumanBreath";
+import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanSegmentSelection } from "./HumanSegmentSelection";
 
 /*
@@ -40,37 +42,21 @@ export namespace HumanSegmentLayer {
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     resolution?: Resolution,
-    projection?: Projection,
-    assembly?: HumanAirborneShape.Assembly,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    assembly?: IAutoMovieMotionHumanPosture.ReceiveAssembly,
     phase: ApplyPhase = "display",
   ): IAutoMovieMotionHumanPosture {
     if (person.layers.length === 0) return posture;
 
     // Action results remain fresh: a layer may retain this reader and ask
     // after placement has changed, or mutate its own returned event list.
-    const action: () => IAutoMovieMotionHumanLayer.IAction | undefined = ():
-      | IAutoMovieMotionHumanLayer.IAction
-      | undefined => {
+    function action(): IAutoMovieMotionHumanLayer.IAction | undefined {
       const active: IAutoMovieMotionHumanSegment | undefined =
         HumanSegmentSelection.last(person.segments, seconds);
       return active === undefined
         ? undefined
-        : {
-            name: active.name,
-            family: active.law.family ?? active.name,
-            from: active.entryTime,
-            to: active.end,
-            events: active.plan.events.map(
-              (
-                event: IAutoMovieMotionEvent,
-              ): IAutoMovieMotionHumanLayer.IAction["events"][number] => ({
-                name: event.name,
-                seconds: active.start + event.share * active.plan.duration,
-              }),
-            ),
-            contacts: active.plan.contacts,
-          };
-    };
+        : HumanPerformanceActionEvents.action(active);
+    }
     try {
       return person.layers.reduce(
         (
@@ -78,10 +64,12 @@ export namespace HumanSegmentLayer {
           { layer, from, to, fade }: IAutoMovieMotionHumanSegment.ILayered,
         ): IAutoMovieMotionHumanPosture => {
           const edge: number = Math.min(seconds - from, to - seconds);
-          if (!(edge > 0) || (phase === "entry" && HumanBreath.isNative(layer)))
+          if (edge <= 0 || (phase === "entry" && HumanBreath.isNative(layer)))
             return current;
           const weight: number =
-            edge >= fade ? 1 : AutoMovieEngineMotionSampling.minimumJerkShare(edge / fade);
+            edge >= fade
+              ? 1
+              : AutoMovieEngineMotionSampling.minimumJerkShare(edge / fade);
           const borrowed: ReturnType<typeof borrowResolution> | undefined =
             resolution === undefined ? undefined : borrowResolution(resolution);
           const projected: ReturnType<typeof borrowProjection> | undefined =
@@ -141,14 +129,10 @@ type Resolution = NonNullable<
 >;
 
 /*
- * A genuine direct-joint projector borrowed within this layer application.
- */
-type Projection = ReturnType<typeof prepareHumanPostureProjection>;
-/*
  * The record of `IBorrowProjectionResult`'s site.
  */
 type IBorrowProjectionResult = {
-  read: NonNullable<IAutoMovieMotionHumanLayer.IContext["projection"]>;
+  read: () => IAutoMovieMotionHumanPosture.Projection;
   release: () => void;
 };
 
@@ -157,12 +141,13 @@ type IBorrowProjectionResult = {
  */
 function borrowProjection(
   body: IAutoMovieMotionHumanBody,
-  source: Projection | undefined,
+  source: IAutoMovieMotionHumanPosture.Projection | undefined,
 ): IBorrowProjectionResult {
-  let borrowed: Projection | undefined = source;
+  let borrowed: IAutoMovieMotionHumanPosture.Projection | undefined = source;
   source = undefined;
   return {
-    read: (): Projection => borrowed ?? prepareHumanPostureProjection(body),
+    read: (): IAutoMovieMotionHumanPosture.Projection =>
+      borrowed ?? prepareHumanPostureProjection(body),
     release: (): void => {
       borrowed = undefined;
     },
@@ -185,9 +170,13 @@ function borrowResolution(
   let borrowed: Resolution | undefined = source;
   source = undefined;
   return {
-    read: (): ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> => {
+    read: (): ReturnType<
+      typeof AutoMovieEngineKinematics.preparePoseResolution
+    > => {
       const current: Resolution | undefined = borrowed;
-      return current === undefined ? AutoMovieEngineKinematics.preparePoseResolution() : current();
+      return current === undefined
+        ? AutoMovieEngineKinematics.preparePoseResolution()
+        : current();
     },
     release: (): void => {
       borrowed = undefined;

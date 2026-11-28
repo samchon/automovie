@@ -75,7 +75,7 @@ export async function decodeRasterPngImplementation(
   const height: number = fields.getUint32(4);
   const depth: number = header[8]!;
   const colour: number = header[9]!;
-  const form: { channels: number; depths: readonly number[] } | undefined =
+  const form: IDecodeRasterPngImplementationForm | undefined =
     COLOUR_TYPES[colour];
   if (width === 0 || height === 0)
     throw new Error(`The PNG's size ${width}x${height} is empty`);
@@ -149,12 +149,12 @@ export async function decodeRasterPngImplementation(
   const top: number = (1 << Math.min(depth, 8)) - 1;
   for (let y: number = 0; y < height; y++) {
     const start: number = y * (stride + 1) + 1;
-    const sample: (index: number) => number = (index: number): number => {
+    function sample(index: number): number {
       if (depth === 16) return rows[start + index * 2]!;
       if (depth === 8) return rows[start + index]!;
       const bit: number = index * depth;
       return (rows[start + (bit >> 3)]! >> (8 - depth - (bit & 7))) & top;
-    };
+    }
     for (let x: number = 0; x < width; x++) {
       const target: number = (y * width + x) * 4;
       const first: number = x * form.channels;
@@ -168,8 +168,9 @@ export async function decodeRasterPngImplementation(
         );
         continue;
       }
-      const scale: (value: number) => number = (value: number): number =>
-        depth < 8 ? Math.round((value * 255) / top) : value;
+      function scale(value: number): number {
+        return depth < 8 ? Math.round((value * 255) / top) : value;
+      }
       if (form.channels <= 2) {
         const grey: number = scale(sample(first));
         pixels.set(
@@ -202,9 +203,7 @@ const SIGNATURE: readonly number[] = [
  * Samples per pixel of each PNG colour type, with the bit depths the
  * specification allows for it.
  */
-const COLOUR_TYPES: Readonly<
-  Record<number, { channels: number; depths: readonly number[] }>
-> = {
+const COLOUR_TYPES: Readonly<Record<number, IColourTypesEntry>> = {
   0: { channels: 1, depths: [1, 2, 4, 8, 16] },
   2: { channels: 3, depths: [8, 16] },
   3: { channels: 1, depths: [1, 2, 4, 8] },
@@ -224,4 +223,14 @@ function paeth(left: number, up: number, corner: number): number {
   if (toLeft <= toUp && toLeft <= toCorner) return left;
   if (toUp <= toCorner) return up;
   return corner;
+}
+
+interface IDecodeRasterPngImplementationForm {
+  channels: number;
+  depths: readonly number[];
+}
+
+interface IColourTypesEntry {
+  channels: number;
+  depths: readonly number[];
 }

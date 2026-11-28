@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceState,
@@ -68,7 +71,8 @@ export namespace HumanPerformanceTether {
       frame(tether.to.prop, seconds),
     );
     const length: number = out(self, tether, seconds);
-    const taut: boolean = AutoMovieEngineVector3.distance(from, to) >= length - 1e-9;
+    const taut: boolean =
+      AutoMovieEngineVector3.distance(from, to) >= length - 1e-9;
     return {
       from,
       to,
@@ -94,15 +98,21 @@ export namespace HumanPerformanceTether {
     rested: IAutoMovieRigidTransform,
     frame: (prop: string, seconds: number) => IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
-    const lines: readonly IHeld[] | undefined = self.tethered.get(subject);
+    const lines:
+      | readonly IAutoMovieMotionHumanPerformanceState.ITethered[]
+      | undefined = self.tethered.get(subject);
     if (lines === undefined) return rested;
     // A driven line pulls only once paid in: before its articulation moves it
     // is the line let out, which a cast only pays out further. Read first, it
     // spares the near prop's frame for every read of a prop no line pulls.
-    const pulling: IHeld[] = lines.filter(
-      ({ tether }: IHeld): boolean =>
-        tether.length.kind === "free" || paid(self, tether.length, seconds) > 0,
-    );
+    const pulling: IAutoMovieMotionHumanPerformanceState.ITethered[] =
+      lines.filter(
+        ({
+          tether,
+        }: IAutoMovieMotionHumanPerformanceState.ITethered): boolean =>
+          tether.length.kind === "free" ||
+          paid(self, tether.length, seconds) > 0,
+      );
     if (pulling.length === 0 || carried(self, subject, seconds)) return rested;
     let placed: IAutoMovieRigidTransform = rested;
     for (const { owner, tether } of pulling) {
@@ -121,7 +131,10 @@ export namespace HumanPerformanceTether {
       const moved: IAutoMovieVector3 = humanTetherReach(near, far, length);
       placed = {
         ...placed,
-        position: AutoMovieEngineVector3.add(placed.position, AutoMovieEngineVector3.subtract(moved, far)),
+        position: AutoMovieEngineVector3.add(
+          placed.position,
+          AutoMovieEngineVector3.subtract(moved, far),
+        ),
       };
     }
     return placed;
@@ -134,7 +147,10 @@ export namespace HumanPerformanceTether {
    * Returns: Metres.
    */
   export function stretch(span: IAutoMovieMotionHumanTether.ISpan): number {
-    return Math.max(0, AutoMovieEngineVector3.distance(span.from, span.to) - span.length);
+    return Math.max(
+      0,
+      AutoMovieEngineVector3.distance(span.from, span.to) - span.length,
+    );
   }
 
   /*
@@ -146,22 +162,19 @@ export namespace HumanPerformanceTether {
    */
   export function index(
     props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
-  ): Map<string, IHeld[]> {
-    const out: Map<string, IHeld[]> = new Map();
+  ): Map<string, IAutoMovieMotionHumanPerformanceState.ITethered[]> {
+    const out: Map<string, IAutoMovieMotionHumanPerformanceState.ITethered[]> =
+      new Map();
     for (const owner of props.values())
       for (const tether of owner.tethers ?? []) {
-        const list: IHeld[] = out.get(tether.to.prop) ?? [];
+        const list: IAutoMovieMotionHumanPerformanceState.ITethered[] =
+          out.get(tether.to.prop) ?? [];
         list.push({ owner, tether });
         out.set(tether.to.prop, list);
       }
     return out;
   }
 }
-
-/*
- * A tether found by its far prop: the declaring prop and the line.
- */
-type IHeld = IAutoMovieMotionHumanPerformanceState.ITethered;
 
 /*
  * Whether a hand or a wear carries the prop at a second. A mount a launch
@@ -192,7 +205,7 @@ function out(
     length.kind === "free"
       ? length.metres
       : length.metres - length.per * paid(self, length, seconds);
-  if (!(length.metres > 0))
+  if (length.metres <= 0)
     throw refuse(
       "tether",
       length.metres,
@@ -267,7 +280,10 @@ function point(
     );
   return AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, site.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      site.frame.translation,
+    ),
   );
 }
 

@@ -7,23 +7,16 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStance, AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import {
-  AutoMovieMotionHumanTrunk
-} from "../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
-import {
-  HumanBalance
-} from "../../../../packages/motions/src/everyday/internal/HumanBalance";
-import {
-  HumanTrunk
-} from "../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import {
-  poseBones
-} from "../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanStance,
+} from "@automovie/motions";
 
+import { AutoMovieMotionHumanTrunk } from "../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanBalance } from "../../../../packages/motions/src/everyday/internal/HumanBalance";
+import { HumanTrunk } from "../../../../packages/motions/src/everyday/internal/HumanTrunk";
+import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import type { motionComplaints } from "./motionComplaints";
 import { motionComposeTrunk } from "./motionComposeTrunk";
 import { motionHumanBody } from "./motionHumanBody";
@@ -88,9 +81,10 @@ export namespace motionComposeTrunkCounterbalance {
    * 4. The phrase is gone at both ends.
    * 5. At each heading at least one pitch puts the centre ahead of the soles, so
    *    the counterbalance is exercised; and the standing body is not moved.
-   * 6. The pitch of 60 degrees is refused with a `AutoMovieMotionHumanRefusal` of kind `base` on
-   *    the axis `balance` exactly when the scan finds no balanceable place, and
-   *    otherwise planned and balanced as scenario 2 reads it.
+   * 6. The pitch of 60 degrees is refused with a `AutoMovieMotionHumanRefusal` of
+   *    kind `base` on the axis `balance` exactly when the scan finds no
+   *    balanceable place, and otherwise planned and balanced as scenario 2
+   *    reads it.
    *
    * @param name The body.
    */
@@ -104,16 +98,18 @@ export namespace motionComposeTrunkCounterbalance {
       const turned: IAutoMovieMotionHumanPosture =
         AutoMovieMotionHumanStance.stand.posture(body, ORIGIN, yaw);
       const base: Bones = poseBones(body, resolveHumanPosture(body, turned));
-      const ahead = (
+      function ahead(
         p: IAutoMovieVector3,
         forward: number,
         up: number,
-      ): IAutoMovieVector3 => ({
-        x: p.x + (yaw === 90 ? forward : 0),
-        y: p.y + up,
-        z: p.z + (yaw === 0 ? forward : 0),
-      });
-      const arm = (side: "left" | "right"): IAutoMovieHumanLimbGoal => {
+      ): IAutoMovieVector3 {
+        return {
+          x: p.x + (yaw === 90 ? forward : 0),
+          y: p.y + up,
+          z: p.z + (yaw === 0 ? forward : 0),
+        };
+      }
+      function arm(side: "left" | "right"): IAutoMovieHumanLimbGoal {
         const shoulder: IAutoMovieVector3 = base.get(
           `${side}UpperArm`,
         )!.worldPosition;
@@ -127,19 +123,21 @@ export namespace motionComposeTrunkCounterbalance {
           point: ahead(shoulder, 0.92 * length, 0),
           bend: ahead(shoulder, 0.3 * length, -0.5 * length),
         };
-      };
-      const extend = (pitch: number): IAutoMovieMotionHumanPosture => ({
-        ...turned,
-        pitch,
-        limbs: {
-          ...turned.limbs,
-          leftArm: arm("left"),
-          rightArm: arm("right"),
-        },
-      });
+      }
+      function extend(pitch: number): IAutoMovieMotionHumanPosture {
+        return {
+          ...turned,
+          pitch,
+          limbs: {
+            ...turned.limbs,
+            leftArm: arm("left"),
+            rightArm: arm("right"),
+          },
+        };
+      }
       // Whether some place of the hips back along the heading, within the
       // legs' reach of their plants, puts the centre inside the base.
-      const balanceable = (posture: IAutoMovieMotionHumanPosture): boolean => {
+      function balanceable(posture: IAutoMovieMotionHumanPosture): boolean {
         const trunk: Bones = HumanTrunk.resolve(body, posture);
         let limit: number = Infinity;
         for (const side of ["left", "right"] as const) {
@@ -165,7 +163,7 @@ export namespace motionComposeTrunkCounterbalance {
           if (HumanBalance.margin(body, moved) > 0) return true;
         }
         return false;
-      };
+      }
       function at(
         posture: IAutoMovieMotionHumanPosture,
       ): IAutoMovieMotionHumanPrimitive {

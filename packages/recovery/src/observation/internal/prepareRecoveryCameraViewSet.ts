@@ -1,11 +1,9 @@
 import type {
-  IAutoMovieRecoveryCameraChartCreationOperation,
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraView,
 } from "@automovie/interface";
 
-import { isRecoveryPositiveFinite } from "../../internal/isRecoveryPositiveFinite";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
 import { createRecoveryCameraChart } from "./createRecoveryCameraChart";
 
 /*
@@ -21,22 +19,15 @@ export function prepareRecoveryCameraViewSet(
   maximumPixels: number,
   maximumSeedPixels: number,
 ): IRecoveryCameraViewSet {
-  if (
-    typeof input.objectId !== "string" ||
-    !input.objectId.trim() ||
-    input.rigidity !== "asserted-fixed-scene" ||
-    !["analytic", "photograph", "inconsistent-stress"].includes(input.cohort)
-  )
-    throw new Error(
-      "camera-admission: scene identity, asserted rigidity and an acquisition cohort are required",
-    );
+  if (!input.objectId.trim())
+    throw new Error("camera-admission: a scene identity is required");
 
   const ids: Set<string> = new Set();
   let pixels: number = 0;
   for (const [index, view] of input.views.entries()) {
     if (!validView(view) || ids.has(view.id))
       throw new Error(
-        `camera-admission: view ${index} requires a unique ID, fixed RGB8 bytes and supplied calibration`,
+        `camera-admission: view ${index} requires a unique ID, matching RGB8 bytes and a positive calibration`,
       );
     ids.add(view.id);
     pixels += view.width * view.height;
@@ -53,42 +44,19 @@ export function prepareRecoveryCameraViewSet(
 }
 
 function validView(view: IAutoMovieRecoveryCameraView): boolean {
-  if (
-    !view ||
-    typeof view.id !== "string" ||
-    !view.id.trim() ||
-    typeof view.sourceSha256 !== "string" ||
-    !/^[0-9a-f]{64}$/.test(view.sourceSha256) ||
-    typeof view.pixelProvenance !== "string" ||
-    !view.pixelProvenance.trim() ||
-    !isRecoveryPositiveSafeInteger(view.width) ||
-    !isRecoveryPositiveSafeInteger(view.height) ||
-    !ArrayBuffer.isView(view.rgb8) ||
-    Object.prototype.toString.call(view.rgb8) !== "[object Uint8Array]" ||
-    view.rgb8.length !== 3 * view.width * view.height ||
-    !view.camera
-  )
-    return false;
-  const camera: typeof view.camera = view.camera;
   return (
-    camera.type === "pinhole" &&
-    camera.calibration === "supplied-intrinsics" &&
-    camera.distortion === "caller-corrected" &&
-    Array.isArray(camera.focalPx) &&
-    camera.focalPx.length === 2 &&
-    isRecoveryPositiveFinite(camera.focalPx[0]) &&
-    isRecoveryPositiveFinite(camera.focalPx[1]) &&
-    Array.isArray(camera.principalPointPx) &&
-    camera.principalPointPx.length === 2 &&
-    Number.isFinite(camera.principalPointPx[0]) &&
-    Number.isFinite(camera.principalPointPx[1]) &&
-    Number.isFinite(camera.skewPx) &&
-    (camera.uncertaintyPx === null ||
-      (Number.isFinite(camera.uncertaintyPx) && camera.uncertaintyPx >= 0))
+    view.id.trim() !== "" &&
+    view.pixelProvenance.trim() !== "" &&
+    view.width >= 1 &&
+    view.height >= 1 &&
+    view.rgb8.length === 3 * view.width * view.height &&
+    view.camera.focalPx[0] > 0 &&
+    view.camera.focalPx[1] > 0 &&
+    (view.camera.uncertaintyPx === null || view.camera.uncertaintyPx >= 0)
   );
 }
 
-interface IRecoveryCameraViewSet {
-  charts: ReturnType<IAutoMovieRecoveryCameraChartCreationOperation.Operation>[];
+export interface IRecoveryCameraViewSet {
+  charts: IAutoMovieRecoveryCameraChartCreation.IResult[];
   pixels: number;
 }

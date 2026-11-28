@@ -1,13 +1,11 @@
-import type { AutoMovieArchetypeChopsticks } from "../AutoMovieArchetypeChopsticks";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeChopsticks } from "../AutoMovieArchetypeChopsticks";
 
 /*
  * Build the equal rods and place the hinge one third along the moving rod.
@@ -17,7 +15,10 @@ import {
  */
 export function createChopsticks(
   params: AutoMovieArchetypeChopsticks.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeChopsticks.Affordance, AutoMovieArchetypeChopsticks.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeChopsticks.Affordance,
+  AutoMovieArchetypeChopsticks.Dimension
+> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const r: number = SIZE.diameter / 2;
   const fulcrum: number = SIZE.length / 3;
@@ -65,11 +66,7 @@ export function createChopsticks(
     extent: null,
     travel: SIZE.spread,
     parts: ["upper"],
-    frame: AutoMovieArchetypeFrame.facing(
-      pivot,
-      v(1, 0, 0),
-      v(0, 0, 1),
-    ),
+    frame: AutoMovieArchetypeFrame.facing(pivot, v(1, 0, 0), v(0, 0, 1)),
   });
   builder.affordance({
     id: "grip",

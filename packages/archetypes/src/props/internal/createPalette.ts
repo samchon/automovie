@@ -1,15 +1,10 @@
-import { AutoMovieArchetypePalette } from "../AutoMovieArchetypePalette";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypePalette } from "../AutoMovieArchetypePalette";
 
 /*
  * A flat board held by one edge: a painter's palette on the thumb, a piece of
@@ -27,13 +22,11 @@ import {
  */
 export function createPalette(
   params: AutoMovieArchetypePalette.IParams,
-): AutoMovieArchetype<AutoMovieArchetypePalette.Affordance, AutoMovieArchetypePalette.Dimension> {
-  const kind: AutoMovieArchetypePalette.Kind = ArchetypeDraw.choice(
-    "palette",
-    "kind",
-    params.kind,
-    AutoMovieArchetypePalette.KINDS,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypePalette.Affordance,
+  AutoMovieArchetypePalette.Dimension
+> {
+  const kind: AutoMovieArchetypePalette.Kind = params.kind;
   const size: AutoMovieArchetypePalette.ISize = SIZES[kind];
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePalette.Dimension> =
@@ -91,7 +84,9 @@ export function createPalette(
  * boards held in one hand, or fixed, while the other works on them. No source
  * is read: every figure is a provisional construction estimate.
  */
-const SIZES: Readonly<Record<AutoMovieArchetypePalette.Kind, AutoMovieArchetypePalette.ISize>> = {
+const SIZES: Readonly<
+  Record<AutoMovieArchetypePalette.Kind, AutoMovieArchetypePalette.ISize>
+> = {
   palette: { width: 0.4, depth: 0.3, thickness: 0.005, mass: 0.3 },
   cloth: { width: 0.3, depth: 0.2, thickness: 0.001, mass: 0.02 },
   ribbon: { width: 0.4, depth: 0.05, thickness: 0.001, mass: 0.01 },

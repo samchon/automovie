@@ -1,5 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPlayback, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPlayback,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
@@ -7,8 +22,8 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
-import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
 import { WorkingSeatRidePlanData } from "./WorkingSeatRidePlanData";
+import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
 
 /*
  * The native working-seat ride. It proposes torso articulation only when
@@ -20,19 +35,19 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
   /*
    * Duration of the original ride.
    */
-  readonly duration: Plan["duration"];
+  readonly duration: IAutoMovieMotionHumanActionPlan["duration"];
   /*
    * The carrier law's named events.
    */
-  readonly events: Plan["events"];
+  readonly events: IAutoMovieMotionHumanActionPlan["events"];
   /*
    * The original ride's declared support and grip windows.
    */
-  readonly contacts: Plan["contacts"];
+  readonly contacts: IAutoMovieMotionHumanActionPlan["contacts"];
   /*
    * The original seat on which the ride ends.
    */
-  readonly base?: Plan["base"];
+  readonly base?: IAutoMovieMotionHumanActionPlan["base"];
   /*
    * The native ride reader; a direct observation owns a fresh, mutable posture.
    */
@@ -46,7 +61,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
   readonly #frame: Frame;
 
   constructor(
-    plan: Plan,
+    plan: IAutoMovieMotionHumanActionPlan,
     body: IAutoMovieMotionHumanBody,
     design: Design,
     frame: Frame,
@@ -58,13 +73,15 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     this.#body = body;
     this.#design = design;
     this.#frame = frame;
-    this.posture = (...args: Parameters<Reader>): Posture =>
+    this.posture = (
+      ...args: Parameters<Reader>
+    ): IAutoMovieMotionHumanPosture =>
       this.#sample(this.#frame(args[0]), WorkingSeatRidePlan.postureOnly, args);
     this.postureWithFrame = (at: number): WorkingSeatRidePlan.IWritten => {
       const written: WorkingSeatRidePlan.IWritten = this.#frame(at);
       return this.#sample(
         written,
-        (posture: Posture): WorkingSeatRidePlan.IWritten =>
+        (posture: IAutoMovieMotionHumanPosture): WorkingSeatRidePlan.IWritten =>
           WorkingSeatRidePlan.withFrame(posture, written.frame),
         [at],
       );
@@ -81,15 +98,19 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
             this.#sample(
               this.#frame(args[0]),
               (
-                posture: Posture,
-                solved?: Seeded,
+                posture: IAutoMovieMotionHumanPosture,
+                solved?: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
               ): IAutoMovieMotionHumanPlayback.ISample =>
                 solved === undefined
                   ? { posture }
                   : {
                       posture,
-                      takeFit: (): Seeded | undefined => {
-                        const fit: Seeded | undefined = solved;
+                      takeFit: ():
+                        | IAutoMovieMotionHumanResolveHumanPosture.ISeeded
+                        | undefined => {
+                        const fit:
+                          | IAutoMovieMotionHumanResolveHumanPosture.ISeeded
+                          | undefined = solved;
                         solved = undefined;
                         return fit;
                       },
@@ -109,54 +130,55 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     publish: Publish<T>,
     args: Parameters<Reader>,
   ): T {
-    const raw: Posture = written.posture;
+    const raw: IAutoMovieMotionHumanPosture = written.posture;
     const choices: ReturnType<Design> = this.#design(raw, written.frame);
     let feedback: fixedSeatWorkingPostures.IFeedback = { neck: false };
-    let best: Posture | undefined;
+    let best: IAutoMovieMotionHumanPosture | undefined;
     let least: number = Infinity;
     for (;;) {
       const next: ReturnType<typeof choices.next> = choices.next(feedback);
       if (next.done && best === undefined) return publish(raw);
-      const candidate: Posture = next.done
+      const candidate: IAutoMovieMotionHumanPosture = next.done
         ? best!
         : structuredClone(next.value);
       let violation: number = Infinity;
       let neck: boolean = false;
-      const assembled: resolveHumanPostureSource.IAssembled =
+      const assembled: IAutoMovieMotionHumanPosture.IAssembled =
         resolveHumanPostureSource.assemble(
           this.#body,
           candidate,
           undefined,
           args[3],
         );
-      const fit: Seeded = resolveHumanPostureSource.fit(
-        this.#body,
-        assembled,
-        undefined,
-        {},
-        args[2],
-        undefined,
-        {
-          analytic: !next.done,
-          inspect: (
-            reading: Readonly<HumanArmTrajectoryModel.IEvaluation>,
-          ): void => {
-            violation = reading.worst.value;
-            if (reading.worst.term !== "embedded") return;
-            for (const arm of reading.pairs)
-              for (const pairs of arm)
-                if (pairs !== undefined)
-                  for (const pair of pairs.embedded.values())
-                    if (
-                      (pair.bone === "head" || pair.bone === "neck") &&
-                      pair.short >
-                        HumanArmTrajectoryTerms.SKIN +
-                          HumanArmTrajectoryModel.TOLERANCE
-                    )
-                      neck = true;
+      const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolveHumanPostureSource.fit(
+          this.#body,
+          assembled,
+          undefined,
+          {},
+          args[2],
+          undefined,
+          {
+            analytic: !next.done,
+            inspect: (
+              reading: Readonly<HumanArmTrajectoryModel.IEvaluation>,
+            ): void => {
+              violation = reading.worst.value;
+              if (reading.worst.term !== "embedded") return;
+              for (const arm of reading.pairs)
+                for (const pairs of arm)
+                  if (pairs !== undefined)
+                    for (const pair of pairs.embedded.values())
+                      if (
+                        (pair.bone === "head" || pair.bone === "neck") &&
+                        pair.short >
+                          HumanArmTrajectoryTerms.SKIN +
+                            HumanArmTrajectoryModel.TOLERANCE
+                      )
+                        neck = true;
+            },
           },
-        },
-      );
+        );
       if (
         violation <= HumanArmTrajectoryModel.TOLERANCE &&
         this.#grounded(candidate, fit)
@@ -175,7 +197,10 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
   /*
    * Check ankle and material sole at the angular resolution of this rig.
    */
-  #grounded(raw: Posture, solved: Seeded): boolean {
+  #grounded(
+    raw: IAutoMovieMotionHumanPosture,
+    solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
+  ): boolean {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       this.#body,
       solved.pose,
@@ -193,7 +218,10 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       const sole: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         ankle,
         AutoMovieEngineVector3.subtract(
-          AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, goal.contact),
+          AutoMovieEngineQuaternion.rotateVector(
+            foot.worldRotation,
+            goal.contact,
+          ),
           AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
         ),
       );
@@ -203,7 +231,10 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
           AutoMovieEngineVector3.length(goal.contact)) *
         AutoMovieEngineRomTolerance *
         AutoMovieEngineQuaternion.DEG2RAD;
-      if (AutoMovieEngineVector3.length(ankle) > tolerance || AutoMovieEngineVector3.length(sole) > tolerance)
+      if (
+        AutoMovieEngineVector3.length(ankle) > tolerance ||
+        AutoMovieEngineVector3.length(sole) > tolerance
+      )
         return false;
     }
     return true;
@@ -213,7 +244,7 @@ export namespace WorkingSeatRidePlan {
   /*
    * A ride plan whose composition can sample posture and carrier together.
    */
-  export interface IPlan extends Plan {
+  export interface IPlan extends IAutoMovieMotionHumanActionPlan {
     /*
      * Select a posture with the carrier frame that placed it.
      */
@@ -227,7 +258,7 @@ export namespace WorkingSeatRidePlan {
     /*
      * The current original authoring.
      */
-    posture: Posture;
+    posture: IAutoMovieMotionHumanPosture;
     /*
      * The carrier read used to produce that authoring.
      */
@@ -237,7 +268,9 @@ export namespace WorkingSeatRidePlan {
   /*
    * A normal ride has no use for the carrier frame after authoring.
    */
-  export function postureOnly(posture: Posture): Posture {
+  export function postureOnly(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture {
     return posture;
   }
 
@@ -245,18 +278,18 @@ export namespace WorkingSeatRidePlan {
    * A working ride's alternative borrows the carrier frame read by its author.
    */
   export function withFrame(
-    posture: Posture,
+    posture: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
   ): IWritten {
     return { posture, frame };
   }
 }
-type Plan = IAutoMovieMotionHumanActionPlan;
-type Posture = IAutoMovieMotionHumanPosture;
-type Seeded = IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
-type Reader = Plan["posture"];
+type Reader = IAutoMovieMotionHumanActionPlan["posture"];
 type Design = NonNullable<ReturnType<typeof fixedSeatWorkingPostures>>;
 
-type Publish<T> = (posture: Posture, solved?: Seeded) => T;
+type Publish<T> = (
+  posture: IAutoMovieMotionHumanPosture,
+  solved?: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
+) => T;
 
 type Frame = (local: number) => WorkingSeatRidePlan.IWritten;

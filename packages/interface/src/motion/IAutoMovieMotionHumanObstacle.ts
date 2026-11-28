@@ -32,12 +32,7 @@ export interface IAutoMovieMotionHumanObstacle {
    * Where a moving obstacle is at a film second; `footprint` is then in its own
    * frame, placed by `HumanObstacleMotion.at`. Still when absent.
    */
-  motion?: (seconds: number) => {
-    /** Obstacle root position in world metres. */
-    position: IAutoMovieVector3;
-    /** Obstacle yaw in degrees about world +Y. */
-    yaw: number;
-  };
+  motion?: (seconds: number) => IAutoMovieMotionHumanObstacle.IMotionResult;
 }
 
 /** Operation-local contracts supporting IAutoMovieMotionHumanObstacle. */
@@ -95,4 +90,12 @@ export namespace IAutoMovieMotionHumanObstacle {
     /** Required geometric clearance in metres. */
     needs: number;
   };
+
+  /** The result of `motion` of `IAutoMovieMotionHumanObstacle`. */
+  export interface IMotionResult {
+    /** Obstacle root position in world metres. */
+    position: IAutoMovieVector3;
+    /** Obstacle yaw in degrees about world +Y. */
+    yaw: number;
+  }
 }

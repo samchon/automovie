@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieHit,
   IAutoMoviePhysicalShape,
@@ -35,6 +38,8 @@ const NATIVE: number = 1e-7;
  *    the same actor remains a distinct pair on the same motion clock.
  * 3. Offset angular motion, an absent proof and malformed declarations exercise
  *    the certificate boundary. A nonzero query start retains its launch clock.
+ * 4. Tagged static, sampled and certified poses keep their own departure
+ *    semantics. An untagged static pose with `bound: undefined` stays static.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains how a continuous moving shape can prove separation for a named pair while preserving earlier contacts and the launch clock.
  * @evidence contracts/development/testing.md#behavioral-verification Exercises the shape collider with bounded, opaque and malformed motion for tangent spheres and a rotating offset hull, with separate actor parts.
@@ -45,14 +50,22 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   const separating: IAutoMovieProjectileFirstContact.IContinuousPose =
     Part.rising(0.5);
   const moving: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("moving", sphere, separating);
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "moving",
+      sphere,
+      separating,
+    );
   const contact: IAutoMovieHit | null = query(BALL, [moving], "moving");
   TestValidator.predicate(
     "the certified separation preserves the sphere's first return at 0.5s",
     matches(contact, "moving", 0.5, { x: 0, y: 0.375, z: 0 }, UP),
   );
   const closing: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("moving", sphere, Part.rising(1));
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "moving",
+      sphere,
+      Part.rising(1),
+    );
   TestValidator.predicate(
     "negative relative opening preserves the initial sphere contact",
     matches(
@@ -64,7 +77,11 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     ),
   );
   const opaque: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("moving", sphere, separating.at);
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "moving",
+      sphere,
+      separating.at,
+    );
   TestValidator.predicate(
     "an opaque pose and the unmarked bounded pair each report initial contact",
     query(BALL, [opaque], "moving")?.time === 0 &&
@@ -84,6 +101,34 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
       { x: 0.125, y: 0.25, z: 0 },
       { x: -1, y: 0, z: 0 },
     ),
+  );
+
+  const still: IAutoMovieRigidTransform = separating.at(0);
+  const tagged: IAutoMovieProjectileFirstContact.IShapePose[] = [
+    { type: "static", pose: still },
+    { type: "sampled", at: separating.at },
+    { type: "certified", ...separating },
+  ];
+  for (const [index, source] of tagged.entries()) {
+    const collider: IAutoMovieProjectileFirstContact.ICollider =
+      AutoMovieEnginePhysicalProjectile.shapeCollider("tagged", sphere, source);
+    const hit: IAutoMovieHit | null = query(
+      BALL,
+      [collider],
+      index === 0 ? undefined : "tagged",
+    );
+    TestValidator.predicate(
+      "each explicit pose mode keeps its actual departure semantics",
+      hit !== null && nclose(hit.time, index === 2 ? 0.5 : 0, NATIVE),
+    );
+  }
+  const decorated = Object.assign({}, still, { bound: undefined });
+  const fixed: IAutoMovieProjectileFirstContact.ICollider =
+    AutoMovieEnginePhysicalProjectile.shapeCollider("fixed", sphere, decorated);
+  TestValidator.predicate(
+    "an undefined unrelated bound leaves the static pose cached",
+    fixed.speed?.(0, 1) === 0 &&
+      fixed.nearest(still.position, still.position, 0).distance < 0,
   );
 
   const curved: IAutoMovieProjectileFirstContact.IContinuousPose = {
@@ -107,7 +152,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     matches(
       query(
         BALL,
-        [AutoMovieEnginePhysicalProjectile.shapeCollider("curved", sphere, curved)],
+        [
+          AutoMovieEnginePhysicalProjectile.shapeCollider(
+            "curved",
+            sphere,
+            curved,
+          ),
+        ],
         "curved",
       ),
       "curved",
@@ -146,7 +197,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   };
   const dipped: IAutoMovieHit | null = query(
     BALL,
-    [AutoMovieEnginePhysicalProjectile.shapeCollider("dipping", sphere, dipping)],
+    [
+      AutoMovieEnginePhysicalProjectile.shapeCollider(
+        "dipping",
+        sphere,
+        dipping,
+      ),
+    ],
     "dipping",
   );
   TestValidator.predicate(
@@ -164,7 +221,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     matches(
       query(
         glancing,
-        [AutoMovieEnginePhysicalProjectile.shapeCollider("wide", hull(2), separating)],
+        [
+          AutoMovieEnginePhysicalProjectile.shapeCollider(
+            "wide",
+            hull(2),
+            separating,
+          ),
+        ],
         "wide",
       ),
       "wide",
@@ -187,7 +250,11 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     angularBound: 0.2,
   });
   const torso: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("actor:torso", hull(), actor);
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "actor:torso",
+      hull(),
+      actor,
+    );
   TestValidator.predicate(
     "the measured initial overlap belongs to the hull without its certificate",
     nclose(
@@ -236,7 +303,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     "the shape's parent offset contributes rotational reach",
     query(
       offsetBall,
-      [AutoMovieEnginePhysicalProjectile.shapeCollider("lever", baseSphere(offset), leverPose)],
+      [
+        AutoMovieEnginePhysicalProjectile.shapeCollider(
+          "lever",
+          baseSphere(offset),
+          leverPose,
+        ),
+      ],
       "lever",
     )?.time === 0,
   );
@@ -286,7 +359,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     matches(
       query(
         later,
-        [AutoMovieEnginePhysicalProjectile.shapeCollider("later", sphere, Part.rising(0.5, 1))],
+        [
+          AutoMovieEnginePhysicalProjectile.shapeCollider(
+            "later",
+            sphere,
+            Part.rising(0.5, 1),
+          ),
+        ],
         "later",
         1,
       ),

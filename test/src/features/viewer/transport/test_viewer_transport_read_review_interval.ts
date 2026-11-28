@@ -2,9 +2,9 @@ import { AutoMovieViewerTransport } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieViewerTransport.readInterval` reads `start`, `end` and `speed` from a URL,
- * defaulting to the available range at speed 1, and refuses rather than clamps
- * a value outside it.
+ * `AutoMovieViewerTransport.readInterval` reads `start`, `end` and `speed` from
+ * a URL, defaulting to the available range at speed 1, and refuses rather than
+ * clamps a value outside it.
  *
  * Scenarios:
  *
@@ -18,15 +18,16 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Absent parameters give [0, 10] at 1× and explicit values [2, 4] at 0.5×. Blank or nonfinite times and a collapsed or out-of-range interval refuse.
  */
 export function test_viewer_transport_read_review_interval(): void {
-  const read: (query: string) => {
+  function read(query: string): {
     start: number;
     end: number;
     speed: number;
-  } = (query: string): { start: number; end: number; speed: number } =>
-    AutoMovieViewerTransport.readInterval(new URLSearchParams(query), {
+  } {
+    return AutoMovieViewerTransport.readInterval(new URLSearchParams(query), {
       start: 0,
       end: 10,
     });
+  }
   TestValidator.equals("the defaults", read(""), {
     start: 0,
     end: 10,

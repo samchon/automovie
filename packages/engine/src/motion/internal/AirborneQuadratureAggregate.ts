@@ -54,7 +54,7 @@ export function AirborneQuadratureAggregate<
    */
   const index: Map<Panel, ILeaf> = new Map<Panel, ILeaf>();
   let width: number | undefined;
-  const leaf: (panel: Panel) => ILeaf = (panel: Panel): ILeaf => {
+  function leaf(panel: Panel): ILeaf {
     const error: number[] = [...components(panel.error)];
     width ??= error.length;
     if (
@@ -77,9 +77,9 @@ export function AirborneQuadratureAggregate<
     };
     index.set(panel, node);
     return node;
-  };
+  }
   let root: INode = leaf(first);
-  const refresh: (node: IBranch) => void = (node: IBranch): void => {
+  function refresh(node: IBranch): void {
     const { left, right }: IBranch = node;
     for (let i: number = 0; i < node.value.length; i++) {
       const a: number = left.value[i]!;
@@ -98,10 +98,8 @@ export function AirborneQuadratureAggregate<
       node.maximum[i] = Math.max(left.maximum[i]!, right.maximum[i]!);
     }
     node.first = Math.min(left.first, right.first);
-  };
-  const weightsValid: (weights: readonly number[]) => void = (
-    weights: readonly number[],
-  ): void => {
+  }
+  function weightsValid(weights: readonly number[]): void {
     if (
       weights.length !== width ||
       !weights.every((v: number): boolean => v >= 0)
@@ -109,7 +107,7 @@ export function AirborneQuadratureAggregate<
       throw new Error(
         "A quadrature aggregate needs matching nonnegative weights",
       );
-  };
+  }
   return {
     read: (): AirborneQuadratureAggregateTypes.IRead => ({
       value: [...root.value],
@@ -117,7 +115,7 @@ export function AirborneQuadratureAggregate<
     }),
     estimate: (weights: readonly number[], roundoff: number): number => {
       weightsValid(weights);
-      if (!(roundoff >= 0))
+      if (roundoff < 0)
         throw new Error("A quadrature roundoff measure must be nonnegative");
       let total: number = roundoff;
       for (let i: number = 0; i < width!; i++) {
@@ -137,10 +135,7 @@ export function AirborneQuadratureAggregate<
       weightsValid(weights);
       let best: ILeaf | undefined;
       let largest: number = -1;
-      const visit: (node: INode, bound: number) => void = (
-        node: INode,
-        bound: number,
-      ): void => {
+      function visit(node: INode, bound: number): void {
         if (
           bound < largest ||
           (bound === largest && best !== undefined && node.first >= best.first)
@@ -170,7 +165,7 @@ export function AirborneQuadratureAggregate<
           visit(node.right, right);
           visit(node.left, left);
         }
-      };
+      }
       visit(root, weighted(root.maximum, weights));
       return best!.panel;
     },

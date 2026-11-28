@@ -1,16 +1,19 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineSplineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieEngineLoftChain` reads a chain of section layers along its stations: the
- * section coefficients by the Hermite rule (`coefficients`, `derivative`), the
- * principal interval (`bracket`), the plane (`frame`), the central axis
- * (`axis`, the section's control-point mean placed in its plane), plane
- * coordinates of world points (`local`), a ring of world points (`ring`) and
- * one section (`section`).
+ * `AutoMovieEngineLoftChain` reads a chain of section layers along its
+ * stations: the section coefficients by the Hermite rule (`coefficients`,
+ * `derivative`), the principal interval (`bracket`), the plane (`frame`), the
+ * central axis (`axis`, the section's control-point mean placed in its plane),
+ * plane coordinates of world points (`local`), a ring of world points (`ring`)
+ * and one section (`section`).
  *
  * Fixture: two horizontal layers at 0 and 10 mm of an order-4 spline chain, a
  * radius-2 section centred at (1, 3) and the same centred at (2, 3), each layer
@@ -47,12 +50,13 @@ export function test_engine_geometry_loft_chain_reads(): void {
       { y: 10, coefficients: b, slopes },
     ],
   };
-  const near = (
+  function near(
     x: readonly number[],
     y: readonly number[],
     e: number = 1e-12,
-  ): boolean =>
-    x.every((v: number, i: number): boolean => Math.abs(v - y[i]!) <= e);
+  ): boolean {
+    return x.every((v: number, i: number): boolean => Math.abs(v - y[i]!) <= e);
+  }
 
   // 1.
   TestValidator.predicate(
@@ -79,7 +83,9 @@ export function test_engine_geometry_loft_chain_reads(): void {
   );
   TestValidator.predicate(
     "outside",
-    throwsError((): unknown => AutoMovieEngineLoftChain.coefficients(chain, 11)),
+    throwsError((): unknown =>
+      AutoMovieEngineLoftChain.coefficients(chain, 11),
+    ),
   );
 
   // 2.

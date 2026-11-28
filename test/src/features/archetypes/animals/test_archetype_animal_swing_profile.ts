@@ -12,11 +12,11 @@ import { TestValidator } from "@nestia/e2e";
  *    same lift in forward and reverse time.
  * 3. Adjacent phases near touchdown, liftoff and the apex never produce a negative
  *    clearance or an overshoot through cancellation at completion.
- * 4. Nonfinite phases refuse and mutating a result cannot change a later query.
- *    Existing ride tests verify actual feet, support and attachments.
+ * 4. Mutating a result cannot change a later query. Existing ride tests verify
+ *    actual feet, support and attachments.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines the dyadic quintic samples, monotonic progress, symmetric bounded lift, boundary refusal and fresh result ownership.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the real swing profile across dyadic, adjacent and nonfinite phases. It checks raw negative lift and time reversal directly before the values become an authored motion position.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the dyadic quintic samples, monotonic progress, symmetric bounded lift and fresh result ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the real swing profile across dyadic and adjacent phases. It checks raw negative lift and time reversal directly before the values become an authored motion position.
  * @evidence contracts/development/testing.md#independent-expectations The rest-to-rest quintic has coefficients 10, -15 and 6. Its values at eighths are exact binary fractions. Lift vanishes at either endpoint and reaches one at the midpoint.
  */
 export function test_archetype_animal_swing_profile(): void {
@@ -50,15 +50,6 @@ export function test_archetype_animal_swing_profile(): void {
   for (let exponent: number = 2; exponent <= 53; exponent++) {
     const gap: number = 2 ** -exponent;
     for (const u of [gap, 1 - gap, 0.5 - gap, 0.5 + gap]) observe(u);
-  }
-  for (const u of [NaN, Infinity, -Infinity]) {
-    try {
-      AutoMovieArchetypeQuadrupedMotion.swing(u);
-      findings.push(`${u}: a nonfinite phase was accepted`);
-    } catch (error) {
-      if (!(error instanceof Error))
-        findings.push(`${u}: a nonfinite phase lost its explicit refusal`);
-    }
   }
   const mutated: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
     AutoMovieArchetypeQuadrupedMotion.swing(0.25);

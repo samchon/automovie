@@ -2,8 +2,6 @@ import { AutoMovieEngineComposition } from "@automovie/engine";
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanAttribute,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanPerformer,
@@ -11,27 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "./HumanAttribute";
 import { HumanEnsembleMembers } from "./HumanEnsembleMembers";
 import { instance } from "./instance";
-
-/*
- * Resolve an ensemble's members.
- * Parameter input: The ensemble.
- * Parameter read: Reads a guide's placed root, when the formation follows a guide:
- * each member's start is its slot at second 0.
- * Returns: The ensemble.
- * When the count, the pool, a distribution, a role or a
- * place cannot be met, naming the ensemble and the axis.
- */
-export function HumanEnsemble(
-  input: IAutoMovieMotionHumanEnsemble.IInput,
-  read?: IAutoMovieMotionHumanFormation.Reader,
-): IAutoMovieMotionHumanEnsemble.IEnsemble {
-  return HumanEnsembleMembers.resolve(input, read);
-}
 
 /*
  * A group of people as one subject: its members resolved from the group's
@@ -47,6 +30,22 @@ export function HumanEnsemble(
  * drawn proficiency on the axes `HUMAN_ATTRIBUTE_EFFECTS` names.
  */
 export namespace HumanEnsemble {
+  /*
+   * Resolve an ensemble's members.
+   * Parameter input: The ensemble.
+   * Parameter read: Reads a guide's placed root, when the formation follows a guide:
+   * each member's start is its slot at second 0.
+   * Returns: The ensemble.
+   * When the count, the pool, a distribution, a role or a
+   * place cannot be met, naming the ensemble and the axis.
+   */
+  export function create(
+    input: IAutoMovieMotionHumanEnsemble.IInput,
+    read?: IAutoMovieMotionHumanFormation.Reader,
+  ): IAutoMovieMotionHumanEnsemble.IEnsemble {
+    return HumanEnsembleMembers.resolve(input, read);
+  }
+
   /*
    * The performers to spread into `AutoMovieMotionHumanPerformance.IInput.performers`: every
    * member that is performed, with its body, place, proficiency and attributes;
@@ -107,8 +106,8 @@ export namespace HumanEnsemble {
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
     build: (
       member: IAutoMovieMotionHumanEnsemble.IMember,
-      chain: IAutoMovieMotionHumanChain,
-    ) => IAutoMovieMotionHumanChainCore,
+      chain: AutoMovieMotionHumanChain,
+    ) => AutoMovieMotionHumanChainCore,
     seconds?: number,
   ): IAutoMovieComposition {
     const full: IAutoMovieMotionHumanEnsemble.IMember[] =
@@ -155,11 +154,14 @@ export namespace HumanEnsemble {
             ).float(0) *
               (Math.round(LAG * instance.RATE) + 1),
           );
-          return AutoMovieMotionHumanChain.subject(m.subject).registered(instance.name, {
-            of: template.subject,
-            duration: seconds,
-            shift,
-          }).node;
+          return AutoMovieMotionHumanChain.subject(m.subject).registered(
+            instance.name,
+            {
+              of: template.subject,
+              duration: seconds,
+              shift,
+            },
+          ).node;
         },
       ),
     );
@@ -250,7 +252,7 @@ export namespace HumanEnsemble {
         (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
           among?.(m) ?? true,
       );
-    if (!(count >= 0 && count <= admitted.length))
+    if (count < 0 || count > admitted.length)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `${ensemble.input.id}.pick.${name}`,
@@ -330,9 +332,10 @@ export namespace HumanEnsemble {
     spec: IAutoMovieMotionHumanEnsemble.IGroupsSpec,
   ): IAutoMovieMotionHumanEnsemble.IGroup[] {
     if (
-      !(spec.share >= 0 && spec.share <= 1) ||
+      spec.share < 0 ||
+      spec.share > 1 ||
       spec.sizes.length === 0 ||
-      spec.sizes.some((s: number): boolean => !(s >= 2))
+      spec.sizes.some((s: number): boolean => s < 2)
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

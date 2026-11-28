@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMoviePolarSector,
+  IAutoMovieResult,
   IAutoMovieViewChain,
   IAutoMovieViewConic,
   IAutoMovieViewSectionField,
@@ -25,18 +26,18 @@ import { AutoMovieEngineViewSectionReading } from "./AutoMovieEngineViewSectionR
  *
  * A source that declares touch offsets or quarter split points
  * (`IAutoMovieViewPart.ITop`) is read as its conic chain
- * (`AutoMovieEngineViewChain`): the guide on support line q stands at its extent
- * along the chart axis and its touch offset across it, with the tangent of that
- * support line; each split point of a quarter stands at its own (u, v) with the
- * tangent at its angle, in the quarter's order; each arc keeps its own
+ * (`AutoMovieEngineViewChain`): the guide on support line q stands at its
+ * extent along the chart axis and its touch offset across it, with the tangent
+ * of that support line; each split point of a quarter stands at its own (u, v)
+ * with the tangent at its angle, in the quarter's order; each arc keeps its own
  * shoulder. Every chain reading takes its point and direction from the chain's
  * one ray reader, so Point0 and value read the arc point alone and the
  * derivative capabilities add their jets on that same ray. The chain is G1, so
  * its radius is C1 in phase; at a join whose curvatures differ the second phase
  * derivatives are the starting arc's alone. Such a source therefore has no
- * eight-scalar boundary law (`AutoMovieEngineLoftSectionBoundary` refuses it) and its
- * loft declares C1 (`AutoMovieEngineViewLoft`). A source without them keeps the
- * four-quarter reading unchanged.
+ * eight-scalar boundary law (`AutoMovieEngineLoftSectionBoundary` refuses it)
+ * and its loft declares C1 (`AutoMovieEngineViewLoft`). A source without them
+ * keeps the four-quarter reading unchanged.
  */
 export namespace AutoMovieEngineLoftSectionNative {
   /**
@@ -65,21 +66,22 @@ export namespace AutoMovieEngineLoftSectionNative {
     return phaseFrom(prepare(inputs));
   }
 
-  /** Prepare the existing radial phase jet without inspection partitions. */
+  /**
+   * Prepare the existing radial phase jet without inspection partitions.
+   *
+   * @throws AutoMovieEngineLoftAdmissionError when a split-quarter chain's
+   *   inputs or jets are refused, or a phase has no admitted reading; Error
+   *   from `AutoMovieEngineViewConic.radius` for a four-quarter phase without
+   *   an admitted ray.
+   */
   export function radial(
     inputs: IAutoMovieLoftViewRead.IValues,
   ): (phi: number) => IAutoMoviePolarSector.Jet {
     if (declares(inputs)) {
-      const input: IAutoMovieViewChain.IFieldInput | string = valued(inputs);
-      const read: Reader | string =
-        typeof input === "string" ? input : AutoMovieEngineViewChain.jets(input);
-      if (typeof read === "string")
-        return (): IAutoMoviePolarSector.Jet => [NaN, NaN, NaN];
+      const read: Reader = reader(need(valued(inputs)));
       return (phi: number): IAutoMoviePolarSector.Jet => {
-        const at: IAutoMovieViewChain.IReading | null = read(phi);
-        return at === null
-          ? [NaN, NaN, NaN]
-          : [at.radial[0], at.radial[2], at.radial[5]];
+        const at: IAutoMovieViewChain.IReading = met(read, phi);
+        return [at.radial[0], at.radial[2], at.radial[5]];
       };
     }
     const geometry: IAutoMovieViewConic.ICurve = prepare(inputs);
@@ -87,34 +89,53 @@ export namespace AutoMovieEngineLoftSectionNative {
       AutoMovieEngineViewConic.radius(geometry, phi);
   }
 
-  /** Prepare the original radius value required by scalar dimension constraints. */
+  /**
+   * Prepare the original radius value required by scalar dimension constraints.
+   *
+   * @throws AutoMovieEngineLoftAdmissionError when a split-quarter chain's
+   *   inputs or chain are refused, or a phase has no admitted reading; Error
+   *   from `AutoMovieEngineViewConic.value` for a four-quarter phase without a
+   *   positive admitted radius.
+   */
   export function value(
     inputs: IAutoMovieLoftViewRead.IValues,
   ): (phi: number) => number {
     if (declares(inputs)) {
-      const input: IAutoMovieViewChain.IFieldInput | string = valued(inputs);
-      if (typeof input === "string") return (): number => NaN;
-      const chain: IAutoMovieViewChain.ISection = AutoMovieEngineViewChain.of(
-        AutoMovieEngineViewChain.primal(input),
-      );
-      return (phi: number): number => AutoMovieEngineViewChain.radius(chain, phi);
+      const chain: IAutoMovieViewChain.ISection = section(need(valued(inputs)));
+      return (phi: number): number => {
+        const at: IAutoMovieViewChain.IRead | null =
+          AutoMovieEngineViewChain.read(chain, phi);
+        if (at === null)
+          throw new AutoMovieEngineLoftAdmissionError(
+            "The split-quarter chain has no admitted phase reading.",
+          );
+        return Math.hypot(...at.point);
+      };
     }
     const geometry: IAutoMovieViewConic.ICurve = prepare(inputs);
-    return (phi: number): number => AutoMovieEngineViewConic.value(geometry, phi);
+    return (phi: number): number =>
+      AutoMovieEngineViewConic.value(geometry, phi);
   }
 
   /** The numeric chain of a source declaring touch offsets or split points. */
   export function chain(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): IAutoMovieViewChain.ISection | string {
+  ): IAutoMovieResult<IAutoMovieViewChain.ISection> {
     if (!declares(inputs))
-      return "the source declares no touch offset or split; it is a four-quarter section";
-    const input: IAutoMovieViewChain.IFieldInput | string = valued(inputs);
-    if (typeof input === "string") return input;
+      return {
+        success: false,
+        reason:
+          "the source declares no touch offset or split; it is a four-quarter section",
+      };
+    const input: IAutoMovieResult<IAutoMovieViewChain.IFieldInput> =
+      valued(inputs);
+    if (!input.success) return input;
     const prepared: IAutoMovieViewChain.ISection = AutoMovieEngineViewChain.of(
-      AutoMovieEngineViewChain.primal(input),
+      AutoMovieEngineViewChain.primal(input.value),
     );
-    return prepared.fault ?? prepared;
+    return prepared.fault === null
+      ? { success: true, value: prepared }
+      : { success: false, reason: prepared.fault };
   }
 
   /** Prepare exactly the finite Cartesian value capability of the native source. */
@@ -147,11 +168,9 @@ export namespace AutoMovieEngineLoftSectionNative {
     }
     const source:
       | IAutoMovieViewSectionField.IPrepared
-      | IAutoMovieConicArcField.IFailure = AutoMovieEngineViewSectionField.prepare(
-      inputs.extents,
-      inputs.shoulders,
-    );
-    if (source.kind === "failure")
+      | IAutoMovieConicArcField.IFailure =
+      AutoMovieEngineViewSectionField.prepare(inputs.extents, inputs.shoulders);
+    if (!source.success)
       throw new AutoMovieEngineLoftAdmissionError(
         `Native physical source2: ${source.detail}`,
       );
@@ -170,12 +189,12 @@ export namespace AutoMovieEngineLoftSectionNative {
       const radial: IAutoMovieViewSectionField.IRead =
         fault === null
           ? AutoMovieEngineViewSectionReading.evaluate(source, ray)
-          : { kind: "failure", detail: fault };
-      if ("kind" in radial)
+          : { success: false, detail: fault };
+      if (!radial.success)
         throw new AutoMovieEngineLoftAdmissionError(
           `Native physical source2: ${radial.detail}`,
         );
-      return cartesianJet(direction(ray), radial);
+      return cartesianJet(direction(ray), radial.value);
     };
   }
 }
@@ -202,11 +221,7 @@ type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
 /*
  * A source declaring touch offsets, splits or split lists is read as its chain.
  */
-function declares(inputs: {
-  touch?: unknown;
-  splits?: unknown;
-  pieces?: unknown;
-}): boolean {
+function declares(inputs: IDeclaresInputs): boolean {
   return (
     inputs.touch !== undefined ||
     inputs.splits !== undefined ||
@@ -221,24 +236,30 @@ function declares(inputs: {
 function lists<T>(
   splits: readonly T[] | undefined,
   pieces: readonly (readonly T[])[] | undefined,
-): (readonly T[])[] | undefined | string {
+): IAutoMovieResult<(readonly T[])[] | undefined> {
   if (splits !== undefined && pieces !== undefined)
-    return "the source declares both one split per quarter and a split list per quarter";
-  if (splits !== undefined) return splits.map((split: T): T[] => [split]);
-  return pieces === undefined
-    ? undefined
-    : pieces.map((list: readonly T[]): readonly T[] => list);
+    return {
+      success: false,
+      reason:
+        "the source declares both one split per quarter and a split list per quarter",
+    };
+  if (splits !== undefined)
+    return { success: true, value: splits.map((split: T): T[] => [split]) };
+  return {
+    success: true,
+    value: pieces?.map((list: readonly T[]): readonly T[] => list),
+  };
 }
 
 /*
  * A chain fault is an admission refusal for the readers that require a section.
  */
-function need<T>(value: T | string): T {
-  if (typeof value === "string")
+function need<T>(result: IAutoMovieResult<T>): T {
+  if (!result.success)
     throw new AutoMovieEngineLoftAdmissionError(
-      `Native split-quarter chain: ${value}`,
+      `Native split-quarter chain: ${result.reason}`,
     );
-  return value;
+  return result.value;
 }
 
 /*
@@ -246,18 +267,20 @@ function need<T>(value: T | string): T {
  */
 function valued(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieViewChain.IFieldInput | string {
-  const lift = (v: number): Station => [v, 0, 0];
-  const quarters: (readonly number[][])[] | undefined | string = lists(
+): IAutoMovieResult<IAutoMovieViewChain.IFieldInput> {
+  function lift(v: number): Station {
+    return [v, 0, 0];
+  }
+  const quarters: IAutoMovieResult<(readonly number[][])[] | undefined> = lists(
     inputs.splits,
     inputs.pieces,
   );
-  if (typeof quarters === "string") return quarters;
+  if (!quarters.success) return quarters;
   return controls(
     inputs.extents.map(lift),
     inputs.shoulders.map(lift),
     inputs.touch?.map(lift),
-    quarters?.map((list: readonly number[][]): Station[][] =>
+    quarters.value?.map((list: readonly number[][]): Station[][] =>
       list.map((split: number[]): Station[] => split.map(lift)),
     ),
   );
@@ -277,7 +300,7 @@ function controls(
   shoulders: readonly Station[],
   touch: readonly Station[] | undefined,
   quarters: readonly (readonly (readonly Station[])[])[] | undefined,
-): IAutoMovieViewChain.IFieldInput | string {
+): IAutoMovieResult<IAutoMovieViewChain.IFieldInput> {
   if (
     extents.length !== 4 ||
     shoulders.length !== 4 ||
@@ -288,13 +311,22 @@ function controls(
           list.some((split: readonly Station[]): boolean => split.length !== 4),
         )))
   )
-    return "a chain section needs four extents, shoulders and touch offsets and four quarters of four-role split points";
+    return {
+      success: false,
+      reason:
+        "a chain section needs four extents, shoulders and touch offsets and four quarters of four-role split points",
+    };
   type R = IAutoMovieConicFieldJet.IJet;
   const J = AutoMovieEngineConicFieldJet.fromStation;
-  const constant = (c: number): R => [c, 0, 0, 0, 0, 0];
-  const negate = (j: R): R => [-j[0], -j[1], -j[2], -j[3], -j[4], -j[5]];
-  const across = (q: number): R =>
-    touch === undefined ? constant(0) : J(touch[q]!);
+  function constant(c: number): R {
+    return [c, 0, 0, 0, 0, 0];
+  }
+  function negate(j: R): R {
+    return [-j[0], -j[1], -j[2], -j[3], -j[4], -j[5]];
+  }
+  function across(q: number): R {
+    return touch === undefined ? constant(0) : J(touch[q]!);
+  }
   const guides: [R, R][] = [
     [J(extents[0]!), across(0)],
     [across(1), J(extents[1]!)],
@@ -334,7 +366,7 @@ function controls(
       pieces.push(J(shoulder));
     }
   }
-  return { points, tangents, shoulders: pieces };
+  return { success: true, value: { points, tangents, shoulders: pieces } };
 }
 
 /*
@@ -367,7 +399,7 @@ function met(read: Reader, phi: number): IAutoMovieViewChain.IReading {
   const at: IAutoMovieViewChain.IReading | null = read(phi);
   if (at === null)
     throw new AutoMovieEngineLoftAdmissionError(
-      "The split-quarter chain has no admitted finite phase reading.",
+      "The split-quarter chain has no admitted phase reading.",
     );
   return at;
 }
@@ -385,7 +417,7 @@ function chainPoint(
     );
     if (at === null)
       throw new AutoMovieEngineLoftAdmissionError(
-        "The split-quarter chain has no admitted finite phase reading.",
+        "The split-quarter chain has no admitted phase reading.",
       );
     return towards(at.point).p;
   };
@@ -407,14 +439,14 @@ function chainPhase(read: Reader): (phi: number) => IAutoMovieLoftSectionPhase {
 }
 
 /*
- * The direction of an arc point, admitted finite and away from the course
+ * The direction of an arc point, admitted and away from the course
  * point.
  */
 function towards(point: readonly [number, number]): Direction {
   const size: number = Math.hypot(point[0], point[1]);
-  if (!(size > 0))
+  if (size <= 0)
     throw new AutoMovieEngineLoftAdmissionError(
-      "The native primal point has no finite positive norm.",
+      "The native primal point has no positive norm.",
     );
   const radial: [number, number] = [point[0] / size, point[1] / size];
   return { p: [point[0], point[1]], radial, turn: [-radial[1], radial[0]] };
@@ -478,13 +510,13 @@ function pointFrom(
       AutoMovieEngineViewConic.point(geometry, phi);
     if (ray === null)
       throw new AutoMovieEngineLoftAdmissionError(
-        "The native source has no admitted finite phase reading.",
+        "The native source has no admitted phase reading.",
       );
     const p: [number, number] = cartesian(ray);
     const size: number = Math.hypot(p[0], p[1]);
-    if (!(size > 0))
+    if (size <= 0)
       throw new AutoMovieEngineLoftAdmissionError(
-        "The native primal point has no finite positive norm.",
+        "The native primal point has no positive norm.",
       );
     return p;
   };
@@ -505,7 +537,12 @@ function prepare(
   const curvatures: [number, number, number, number] =
     AutoMovieEngineViewConic.curvatures(ops, inputs.extents, inputs.shoulders);
   const geometry: IAutoMovieViewConic.ICurve =
-    AutoMovieEngineViewConic.prepareGeometry(ops, extents, shoulders, curvatures);
+    AutoMovieEngineViewConic.prepareGeometry(
+      ops,
+      extents,
+      shoulders,
+      curvatures,
+    );
   if (geometry.failure === null) return geometry;
 
   // This tuple was computed by this numeric preparation. Do not reread
@@ -531,7 +568,7 @@ function locate(
   );
   if (ray === null)
     throw new AutoMovieEngineLoftAdmissionError(
-      "The native source has no admitted finite phase reading.",
+      "The native source has no admitted phase reading.",
     );
   return ray;
 }
@@ -543,9 +580,9 @@ function locate(
 function direction(ray: IAutoMovieViewConic.IRay): Direction {
   const p: [number, number] = cartesian(ray);
   const size: number = Math.hypot(p[0], p[1]);
-  if (!(size > 0))
+  if (size <= 0)
     throw new AutoMovieEngineLoftAdmissionError(
-      "The native primal point has no finite positive norm.",
+      "The native primal point has no positive norm.",
     );
   const radial: [number, number] = [p[0] / size, p[1] / size];
   return { p, radial, turn: [-radial[1], radial[0]] };
@@ -595,4 +632,10 @@ function polarPhase(
  */
 function admit<T extends IAutoMovieLoftSectionPhase>(out: T): T {
   return out;
+}
+
+interface IDeclaresInputs {
+  touch?: unknown;
+  splits?: unknown;
+  pieces?: unknown;
 }

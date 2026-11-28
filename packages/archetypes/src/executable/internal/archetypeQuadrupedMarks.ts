@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieMark,
@@ -10,7 +13,7 @@ import type {
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedRestFloor } from "../../animals/quadruped/QuadrupedRestFloor";
-import type { AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /*
  * Prepare quadruped bone, attachment, sole and floor observations.
@@ -95,7 +98,10 @@ export function archetypeQuadrupedMarks(
       const current: Bar = bars.get(node.bone)!;
       const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         parent.frame.translation,
-        AutoMovieEngineQuaternion.rotateVector(parent.frame.rotation, node.rest.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.frame.rotation,
+          node.rest.translation,
+        ),
       );
       const gap: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(expected, current.from),
@@ -160,7 +166,9 @@ export function archetypeQuadrupedMarks(
       const actual: Bar | undefined = bars.get(bone);
       if (actual === undefined)
         throw new RangeError(`No actual bar for inspection goal ${bone}`);
-      const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(actual.to, target));
+      const gap: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(actual.to, target),
+      );
       marks.push(
         mark(
           `effector-goal/${bone}`,
@@ -230,7 +238,6 @@ function bar(part: IAutoMovieModelPart | undefined): Bar {
   if (
     part === undefined ||
     part.transform === null ||
-    part.transform === undefined ||
     part.geometry.type !== "primitive" ||
     (part.geometry.shape.type !== "cylinder" &&
       part.geometry.shape.type !== "capsule")
@@ -239,12 +246,18 @@ function bar(part: IAutoMovieModelPart | undefined): Bar {
       "Quadruped inspection requires each actual transformed bar",
     );
   const frame: IAutoMovieTransform = part.transform;
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-    x: 0,
-    y: part.geometry.shape.height / 2,
-    z: 0,
-  });
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(frame.translation, half);
+  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    {
+      x: 0,
+      y: part.geometry.shape.height / 2,
+      z: 0,
+    },
+  );
+  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    frame.translation,
+    half,
+  );
   return {
     from,
     to: AutoMovieEngineVector3.add(frame.translation, half),
@@ -287,5 +300,8 @@ function sole(part: IAutoMovieModelPart): IAutoMovieVector3 {
   const length: number = AutoMovieEngineVector3.length(projected);
   return length === 0
     ? { ...end }
-    : AutoMovieEngineVector3.add(end, AutoMovieEngineVector3.scale(projected, shape.radius / length));
+    : AutoMovieEngineVector3.add(
+        end,
+        AutoMovieEngineVector3.scale(projected, shape.radius / length),
+      );
 }

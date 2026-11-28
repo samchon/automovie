@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePlanarPoint,
@@ -10,11 +9,12 @@ import type {
 import { triangulatePolygon } from "../../drawing/internal/triangulatePolygon";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { physicalShapeGjkWitness } from "./physicalShapeGjkWitness";
+import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
+import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
+import { physicalShapeGjkWitness } from "./physicalShapeGjkWitness";
 import { physicalShapeHull } from "./physicalShapeHull";
 import { physicalShapeSupport } from "./physicalShapeSupport";
-import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -22,14 +22,11 @@ import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceC
 /*
  * Internal typed runtime implementations shared by the query entry modules.
  */
-export const physicalShapeFaceContactImplementation: {
-  physicalShapeFaceContact: typeof physicalShapeFaceContact;
-  physicalShapeFaceContactPrepare: typeof physicalShapeFaceContactPrepare;
-} = {
-  physicalShapeFaceContact,
-  physicalShapeFaceContactPrepare,
-};
-
+export const physicalShapeFaceContactImplementation: IPhysicalShapeFaceContactImplementation =
+  {
+    physicalShapeFaceContact,
+    physicalShapeFaceContactPrepare,
+  };
 
 /*
  * Prepare a face outline for repeated shape placements. The column direction
@@ -41,16 +38,26 @@ function physicalShapeFaceContactPrepare(
   face: IAutoMovieRigidTransform,
   outline: readonly IAutoMovieVector3[],
   column: IAutoMovieVector3 = PhysicalShapeFaceContactImplementationData.UP,
-): (pose: IAutoMovieRigidTransform, shape: AutoMovieEnginePhysicsFaceContactTypes.Shape) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(face.rotation);
+): (
+  pose: IAutoMovieRigidTransform,
+  shape: AutoMovieEnginePhysicsFaceContactTypes.Shape,
+) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    face.rotation,
+  );
   const pieces: readonly (readonly ISide[])[] = partition(outline);
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(column, 1 / column.y);
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    column,
+    1 / column.y,
+  );
   const orthogonal: boolean = axis.x === 0 && axis.z === 0;
-  const project = (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-    x: point.x - point.y * axis.x,
-    y: 0,
-    z: point.z - point.y * axis.z,
-  });
+  function project(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: point.x - point.y * axis.x,
+      y: 0,
+      z: point.z - point.y * axis.z,
+    };
+  }
   return (
     pose: IAutoMovieRigidTransform,
     shape: AutoMovieEnginePhysicsFaceContactTypes.Shape,
@@ -65,14 +72,21 @@ function physicalShapeFaceContactPrepare(
     };
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       parent.position,
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, shape.transform.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        parent.rotation,
+        shape.transform.position,
+      ),
     );
     const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       parent.rotation,
       shape.transform.rotation,
     );
-    const place = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(at, AutoMovieEngineQuaternion.rotateVector(q, point));
+    function place(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(q, point),
+      );
+    }
     const support: AutoMovieEnginePhysicsGjkTypes.Support = (
       direction: IAutoMovieVector3,
     ): IAutoMovieVector3 =>
@@ -87,8 +101,13 @@ function physicalShapeFaceContactPrepare(
         : shape.kind === "hull"
           ? physicalShapeHull(shape).faces.map(({ loop }) => loop)
           : undefined;
-    const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, PhysicalShapeFaceContactImplementationData.UP);
-    const read = (sides: readonly ISide[]): AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined => {
+    const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      q,
+      PhysicalShapeFaceContactImplementationData.UP,
+    );
+    function read(
+      sides: readonly ISide[],
+    ): AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
       if (loops !== undefined) return polytope(loops, place, sides, project);
       if (
         shape.kind === "capsule" &&
@@ -99,8 +118,16 @@ function physicalShapeFaceContactPrepare(
         const interval:
           | readonly [IAutoMovieVector3, IAutoMovieVector3]
           | undefined = clipSegment(
-          project(AutoMovieEngineVector3.addScaled(lowest, tangent, -shape.halfLength)),
-          project(AutoMovieEngineVector3.addScaled(lowest, tangent, shape.halfLength)),
+          project(
+            AutoMovieEngineVector3.addScaled(
+              lowest,
+              tangent,
+              -shape.halfLength,
+            ),
+          ),
+          project(
+            AutoMovieEngineVector3.addScaled(lowest, tangent, shape.halfLength),
+          ),
           sides,
         );
         if (interval !== undefined)
@@ -127,10 +154,12 @@ function physicalShapeFaceContactPrepare(
         bottom.y,
         support(PhysicalShapeFaceContactImplementationData.UP).y,
       );
-    };
+    }
     let best: AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined;
     for (const sides of pieces) {
-      const candidate: AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined = read(sides);
+      const candidate:
+        | AutoMovieEnginePhysicsFaceContactTypes.IContact
+        | undefined = read(sides);
       if (candidate === undefined) continue;
       if (best === undefined || candidate.clearance < best.clearance)
         best = candidate;
@@ -219,7 +248,10 @@ function polygon(outline: readonly IAutoMovieVector3[]): ISide[] {
  * Signed distance inside the side in metres.
  */
 function offset(side: ISide, point: IAutoMovieVector3): number {
-  return AutoMovieEngineVector3.dot(side.inward, AutoMovieEngineVector3.subtract(point, side.a));
+  return AutoMovieEngineVector3.dot(
+    side.inward,
+    AutoMovieEngineVector3.subtract(point, side.a),
+  );
 }
 
 /*
@@ -240,7 +272,10 @@ function clipSegment(
     if (db < 0) to = Math.min(to, da / (da - db));
     if (from > to) return undefined;
   }
-  return [AutoMovieEngineVector3.lerp(a, b, from), AutoMovieEngineVector3.lerp(a, b, to)];
+  return [
+    AutoMovieEngineVector3.lerp(a, b, from),
+    AutoMovieEngineVector3.lerp(a, b, to),
+  ];
 }
 
 /*
@@ -259,11 +294,17 @@ function sphere(
       0,
       Math.min(
         1,
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(centre, a), edge) /
-          AutoMovieEngineVector3.dot(edge, edge),
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(centre, a),
+          edge,
+        ) / AutoMovieEngineVector3.dot(edge, edge),
       ),
     );
-    const candidate: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(a, edge, t);
+    const candidate: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      a,
+      edge,
+      t,
+    );
     const distance: number =
       (candidate.x - centre.x) ** 2 + (candidate.z - centre.z) ** 2;
     if (distance < squared) {
@@ -297,7 +338,13 @@ function polytope(
       for (const point of clipped) {
         const current: number = offset(side, project(point));
         if ((current < 0 && prior > 0) || (current > 0 && prior < 0))
-          next.push(AutoMovieEngineVector3.lerp(previous, point, prior / (prior - current)));
+          next.push(
+            AutoMovieEngineVector3.lerp(
+              previous,
+              point,
+              prior / (prior - current),
+            ),
+          );
         if (current >= 0) next.push(point);
         previous = point;
         prior = current;
@@ -374,7 +421,10 @@ function box(half: IAutoMovieVector3): IAutoMovieVector3[][] {
  * solid.
  */
 function roundSupport(
-  shape: Exclude<AutoMovieEnginePhysicsFaceContactTypes.Shape, IAutoMoviePhysicalShape>,
+  shape: Exclude<
+    AutoMovieEnginePhysicsFaceContactTypes.Shape,
+    IAutoMoviePhysicalShape
+  >,
   centre: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   direction: IAutoMovieVector3,
@@ -395,7 +445,10 @@ function roundSupport(
     p.y = -half;
     p.z = 0;
   }
-  return AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, p));
+  return AutoMovieEngineVector3.add(
+    centre,
+    AutoMovieEngineQuaternion.rotateVector(rotation, p),
+  );
 }
 
 /*
@@ -411,10 +464,10 @@ function roundPrism(
 ): AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
   const tolerance: number =
     64 * Number.EPSILON * Math.max(1, Math.abs(bottom), Math.abs(top));
-  const intersects = (
+  function intersects(
     height: number,
-  ): ReturnType<typeof physicalShapeGjkWitness> =>
-    physicalShapeGjkWitness(
+  ): ReturnType<typeof physicalShapeGjkWitness> {
+    return physicalShapeGjkWitness(
       support,
       (direction: IAutoMovieVector3): IAutoMovieVector3 => {
         let point: IAutoMovieVector3 = sides[0]!.a;
@@ -427,11 +480,14 @@ function roundPrism(
           }
         }
         const y: number =
-          AutoMovieEngineVector3.dot(direction, column) >= 0 ? height : bottom - tolerance;
+          AutoMovieEngineVector3.dot(direction, column) >= 0
+            ? height
+            : bottom - tolerance;
         return AutoMovieEngineVector3.addScaled(point, column, y);
       },
       tolerance,
     );
+  }
   let lo: number = bottom;
   let hi: number = top;
   let found: ReturnType<typeof intersects> = intersects(hi);
@@ -463,4 +519,9 @@ interface ISide {
    * The edge's unit inward direction.
    */
   inward: IAutoMovieVector3;
+}
+
+interface IPhysicalShapeFaceContactImplementation {
+  physicalShapeFaceContact: typeof physicalShapeFaceContact;
+  physicalShapeFaceContactPrepare: typeof physicalShapeFaceContactPrepare;
 }

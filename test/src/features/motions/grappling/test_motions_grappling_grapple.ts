@@ -1,20 +1,10 @@
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  grappleArms
-} from "../../../../../packages/motions/src/grappling/internal/grappleArms";
-import {
-  grappleFront
-} from "../../../../../packages/motions/src/grappling/internal/grappleFront";
-import {
-  grappleStances
-} from "../../../../../packages/motions/src/grappling/internal/grappleStances";
-import {
-  grappleSumo
-} from "../../../../../packages/motions/src/grappling/internal/grappleSumo";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { grappleArms } from "../../../../../packages/motions/src/grappling/internal/grappleArms";
+import { grappleFront } from "../../../../../packages/motions/src/grappling/internal/grappleFront";
+import { grappleStances } from "../../../../../packages/motions/src/grappling/internal/grappleStances";
+import { grappleSumo } from "../../../../../packages/motions/src/grappling/internal/grappleSumo";
 import { nclose } from "../../internal/nclose";
 
 /** A body's heights, depth and head radius, metres. */
@@ -28,8 +18,8 @@ const MEASURE: Parameters<typeof grappleFront.chest>[0]["measure"] &
 };
 
 /** A duration refusal of the arms' plan asking a least duration. */
-const short = (minimum: number): AutoMovieMotionHumanRefusal =>
-  new AutoMovieMotionHumanRefusal({
+function short(minimum: number): AutoMovieMotionHumanRefusal {
+  return new AutoMovieMotionHumanRefusal({
     kind: "parameter",
     axis: "duration",
     value: 4,
@@ -37,6 +27,7 @@ const short = (minimum: number): AutoMovieMotionHumanRefusal =>
     reason: "too short",
     fix: "lengthen it",
   });
+}
 
 /**
  * Check grapple selection, staging, front extent and rest adjustment.
@@ -45,11 +36,11 @@ const short = (minimum: number): AutoMovieMotionHumanRefusal =>
  *
  * 1. Compare the right shoulder throw and single-leg grip records and compare
  *    shoulder throw and yori-kiri durations.
- * 2. Identify oshi-dashi as a sumo bout and read its crouch, meeting, finish
- *    and rest shares.
- * 3. Calculate front extent for a chest leaning 30 degrees and head leaning
- *    90. Scale a 0.6 s rest after release to 0.75 s and refuse a rest beyond
- *    the scene.
+ * 2. Identify oshi-dashi as a sumo bout and read its crouch, meeting, finish and
+ *    rest shares.
+ * 3. Calculate front extent for a chest leaning 30 degrees and head leaning 90.
+ *    Scale a 0.6 s rest after release to 0.75 s and refuse a rest beyond the
+ *    scene.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify the exact bout, grip, phase and scene-length inputs.
  * @evidence contracts/development/testing.md#behavioral-verification The fixture exercises the grappling functions for authored choices, posed front and rest placed against a scene cut.

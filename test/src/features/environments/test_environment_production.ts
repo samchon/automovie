@@ -1,4 +1,12 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineWorld, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineFilm, AutoMovieEngineSequence, AutoMovieEngineSpace } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSequence,
+  AutoMovieEngineSpace,
+  AutoMovieEngineVector3,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotion,
   IAutoMovieMotionHumanBody,
@@ -8,14 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
-import {
-  HumanFoot
-} from "../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  poseBones
-} from "../../../../packages/motions/src/posture/internal/poseBones";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
+import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
 import { nclose, vclose } from "../internal/predicates";
 import { bankedParkRide } from "./bankedParkRide";
 import { bridgeCampus } from "./bridgeCampus";
@@ -114,8 +118,14 @@ export function test_environment_production(): void {
     compiled.shot.source.shot.objectMotions;
   const door: string = "hill/station/ground/entry";
   const channel: string = `node:${door}:rotation`;
-  const before: number[] = AutoMovieEngineSequence.sampleClipSequence(motion, 0.65).get(channel)!.value;
-  const after: number[] = AutoMovieEngineSequence.sampleClipSequence(motion, 6.65).get(channel)!.value;
+  const before: number[] = AutoMovieEngineSequence.sampleClipSequence(
+    motion,
+    0.65,
+  ).get(channel)!.value;
+  const after: number[] = AutoMovieEngineSequence.sampleClipSequence(
+    motion,
+    6.65,
+  ).get(channel)!.value;
   const alignment: number = Math.abs(
     before.reduce(
       (sum: number, component: number, index: number): number =>
@@ -142,7 +152,9 @@ export function test_environment_production(): void {
     (time: number): IAutoMovieVector3 => {
       const pose: IAutoMoviePose = actorPose(compiled, "opener", time);
       const wrist = readHand(pose).get("rightHand")!.worldPosition;
-      const turn = AutoMovieEngineSequence.sampleClipSequence(motion, time).get(channel)!.value;
+      const turn = AutoMovieEngineSequence.sampleClipSequence(motion, time).get(
+        channel,
+      )!.value;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse({
           x: turn[0]!,
@@ -157,10 +169,14 @@ export function test_environment_production(): void {
   TestValidator.predicate(
     "the compiled wrist holds within 5 mm of its first grip throughout the leaf's turn",
     nclose(alignment, Math.SQRT1_2, 0.001) &&
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrists[0]!, handle)) < 0.1 &&
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(wrists[0]!, handle),
+      ) < 0.1 &&
       wrists.every(
         (wrist: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, wrists[0]!)) < 0.005,
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(wrist, wrists[0]!),
+          ) < 0.005,
       ),
   );
   const through: IAutoMoviePose = actorPose(compiled, "visitor", 9.8);
@@ -266,21 +282,27 @@ export function test_environment_production(): void {
   const bridge: compileEnvironmentExample.IOutput =
     compileEnvironmentExample(campus);
   const floors = bridge.shot.continuity.closing.actors;
-  const getFloor = (node: string): IAutoMovieVector3 =>
-    floors.find((actor) => actor.node === node)!.transform.translation;
-  const cab = (time: number): IAutoMovieVector3 =>
-    AutoMovieEngineFilm.bakedTransformFromClipsAt(
+  function getFloor(node: string): IAutoMovieVector3 {
+    return floors.find((actor) => actor.node === node)!.transform.translation;
+  }
+  function cab(time: number): IAutoMovieVector3 {
+    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
       bridge.shot.source.shot.objectMotions,
       "campus/lift/cab",
       time,
     )!.translation;
+  }
   TestValidator.predicate(
     "the same starting plan point feeds separate levels and the upper route crosses the span",
     vclose(campus.actors[0]!.position, { x: 4, y: 0, z: 4 }, 0.001) &&
       vclose(campus.actors[1]!.position, { x: 4, y: 3.4, z: 4 }, 0.001) &&
       vclose(getFloor("resident"), { x: 4, y: 0, z: 6 }, 0.03) &&
       vclose(getFloor("traveller"), { x: 15, y: 3.4, z: 4 }, 0.03) &&
-      nclose(AutoMovieEngineSpace.heightAt(bridge.shot.source.scene.space!, 9.5, 4)!, 3.4, 0.001),
+      nclose(
+        AutoMovieEngineSpace.heightAt(bridge.shot.source.scene.space!, 9.5, 4)!,
+        3.4,
+        0.001,
+      ),
   );
   // The cab is docked at the upper stop from the schedule's first key there.
   const docked: number = environmentLiftSchedule.find(
@@ -297,12 +319,13 @@ export function test_environment_production(): void {
   const parkInput: compileEnvironmentExample.IInput = bankedParkRide();
   const park: compileEnvironmentExample.IOutput =
     compileEnvironmentExample(parkInput);
-  const coaster = (time: number): IAutoMovieVector3 =>
-    AutoMovieEngineFilm.bakedTransformFromClipsAt(
+  function coaster(time: number): IAutoMovieVector3 {
+    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
       park.shot.source.shot.objectMotions,
       "park/coaster/carrier",
       time,
     )!.translation;
+  }
   TestValidator.predicate(
     "the occupied ride leaves and returns to the same station during its shot",
     vclose(coaster(1), { x: 4, y: 0, z: -7 }, 0.01) &&
@@ -325,12 +348,13 @@ export function test_environment_production(): void {
   const train: compileEnvironmentExample.IOutput =
     compileEnvironmentExample(trainInput);
   const rider: string = trainInput.actors[0]!.node;
-  const coach = (time: number): IAutoMovieVector3 =>
-    AutoMovieEngineFilm.bakedTransformFromClipsAt(
+  function coach(time: number): IAutoMovieVector3 {
+    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
       train.shot.source.shot.objectMotions,
       "rail/shuttle/carrier",
       time,
     )!.translation;
+  }
   TestValidator.predicate(
     "the same course producer carries the boarded commuter to a distinct platform",
     vclose(coach(0.5), { x: 0, y: -1.016, z: 12 }, 0.01) &&
@@ -374,9 +398,15 @@ function actorPose(
     root: {
       translation: AutoMovieEngineVector3.add(
         placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, pose.root.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          placement.rotation,
+          pose.root.translation,
+        ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(placement.rotation, pose.root.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        placement.rotation,
+        pose.root.rotation,
+      ),
       scale: pose.root.scale,
     },
   };

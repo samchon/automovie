@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
@@ -30,8 +29,9 @@ import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieM
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { exercise } from "../../exercise/internal/exercise";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -156,8 +156,9 @@ export namespace AutoMovieMotionHumanBaseball {
     );
     const clock: IAutoMovieMotionClock = timetable(hold, modifiers);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const into: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], s);
+    function into(s: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], s);
+    }
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.at("start"),
@@ -165,30 +166,26 @@ export namespace AutoMovieMotionHumanBaseball {
       relax: clock.at("relax"),
       end: clock.at("end"),
     };
-    const local: (
+    function local(
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
-    ) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-      v: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, v);
-    const rest: (
+    ): IAutoMovieVector3 {
+      return HumanFrame.point(
+        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+        v,
+      );
+    }
+    function rest(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanArmAngles.IAngles = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmAngles.IAngles =>
-      AutoMovieMotionHumanArm.angles(context.entry.pose, side);
-    const crouch: (
+    ): IAutoMovieMotionHumanArmAngles.IAngles {
+      return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+    }
+    function crouch(
       depth: number,
       pitch: number,
       legs?: readonly AutoMovieHumanSide[],
-    ) => IAutoMovieMotionHumanPrimitive = (
-      depth: number,
-      pitch: number,
-      legs?: readonly AutoMovieHumanSide[],
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanTrunk.crouch({
+    ): IAutoMovieMotionHumanPrimitive {
+      return AutoMovieMotionHumanTrunk.crouch({
         body,
         standing: entry,
         clock,
@@ -198,22 +195,17 @@ export namespace AutoMovieMotionHumanBaseball {
         pitch,
         ...(legs === undefined ? {} : { legs }),
       });
+    }
     /*
      * Build a placed arm over the prepared baseball clock.
      */
-    const placed: (
+    function placed(
       side: AutoMovieHumanSide,
       place: IAutoMovieMotionHumanPlaced.IArm["place"],
       shape: IAutoMovieMotionHumanHand.Shape,
       bend: IAutoMovieMotionHumanPlaced.IArm["bend"],
       together?: IAutoMovieMotionHumanArmPlanned.ITogether,
-    ) => IAutoMovieMotionHumanPrimitive[] = (
-      side: AutoMovieHumanSide,
-      place: IAutoMovieMotionHumanPlaced.IArm["place"],
-      shape: IAutoMovieMotionHumanHand.Shape,
-      bend: IAutoMovieMotionHumanPlaced.IArm["bend"],
-      together?: IAutoMovieMotionHumanArmPlanned.ITogether,
-    ): IAutoMovieMotionHumanPrimitive[] => {
+    ): IAutoMovieMotionHumanPrimitive[] {
       return AutoMovieMotionHumanPlaced.arm({
         body,
         side,
@@ -236,7 +228,7 @@ export namespace AutoMovieMotionHumanBaseball {
         shape,
         bend,
       });
-    };
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let contacts: IAutoMovieMotionHumanContactWindow[] =
       AutoMovieMotionHumanBase.plants();
@@ -376,7 +368,10 @@ export namespace AutoMovieMotionHumanBaseball {
               AutoMovieMotionHumanLeg.arc(
                 from,
                 {
-                  ankle: AutoMovieEngineVector3.add(from.ankle, AutoMovieEngineVector3.scale(leftward, out)),
+                  ankle: AutoMovieEngineVector3.add(
+                    from.ankle,
+                    AutoMovieEngineVector3.scale(leftward, out),
+                  ),
                   rotation: from.rotation,
                 },
                 0.03 * m.stature,

@@ -1,21 +1,11 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import {
-  HumanPopulationAccess
-} from "../../../../../packages/motions/src/executable/population/HumanPopulationAccess";
-import {
-  HumanPopulationAnchors
-} from "../../../../../packages/motions/src/executable/population/HumanPopulationAnchors";
-import {
-  HumanPopulationAudit
-} from "../../../../../packages/motions/src/executable/population/HumanPopulationAudit";
-import {
-  f1
-} from "../../../../../packages/motions/src/executable/population/human-parameters/internal/f1";
-import {
-  f2
-} from "../../../../../packages/motions/src/executable/population/human-parameters/internal/f2";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPopulationAccess } from "../../../../../packages/motions/src/executable/population/HumanPopulationAccess";
+import { HumanPopulationAnchors } from "../../../../../packages/motions/src/executable/population/HumanPopulationAnchors";
+import { HumanPopulationAudit } from "../../../../../packages/motions/src/executable/population/HumanPopulationAudit";
+import { f1 } from "../../../../../packages/motions/src/executable/population/human-parameters/internal/f1";
+import { f2 } from "../../../../../packages/motions/src/executable/population/human-parameters/internal/f2";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -27,9 +17,15 @@ import { nclose } from "../../internal/nclose";
 const RAMANUJAN: number = (Math.PI * 15 * (1 / 9) ** 3) / 256;
 
 /**
- * Exercise the stock population's measurement audit, bilateral input coverage and the unsurveyed thumb anchor. Compare the reference woman's waist-to-hip row with the survey band, count the rows with and without extremities, and check the ellipse approximation used for perimeters.
+ * Exercise the stock population's measurement audit, bilateral input coverage
+ * and the unsurveyed thumb anchor. Compare the reference woman's waist-to-hip
+ * row with the survey band, count the rows with and without extremities, and
+ * check the ellipse approximation used for perimeters.
  *
- * The waist-to-hip band uses the ANSUR 1988 women's mean of 0.7503 and standard deviation of 0.0431. The upper endpoint passes and a value 0.001 past it fails. The ellipse with 10 mm and 5 mm semi-axes checks the circumference independently of the approximation.
+ * The waist-to-hip band uses the ANSUR 1988 women's mean of 0.7503 and standard
+ * deviation of 0.0431. The upper endpoint passes and a value 0.001 past it
+ * fails. The ellipse with 10 mm and 5 mm semi-axes checks the circumference
+ * independently of the approximation.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the ratio and its adjacent boundary, the presence and absence of paired inputs, the thumb reference and the perimeter approximation.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the stock audit on the reference woman's published Human input and a clone with extremities removed. Reads the reported row and range/relation counts, calls the audit's pass predicate at and past the upper bound, then reads the thumb anchor and ellipse perimeter at their owners.
@@ -63,10 +59,11 @@ export function test_motions_executable_human_population_audit(): void {
     "female",
     bare,
   );
-  const count = (of: HumanPopulationAudit.IRow[], prefix: string): number =>
-    of.filter((row: HumanPopulationAudit.IRow): boolean =>
+  function count(of: HumanPopulationAudit.IRow[], prefix: string): number {
+    return of.filter((row: HumanPopulationAudit.IRow): boolean =>
       row.site.startsWith(prefix),
     ).length;
+  }
   TestValidator.equals(
     "a row per side of a paired input",
     [
@@ -79,9 +76,12 @@ export function test_motions_executable_human_population_audit(): void {
   );
 
   // 3. An anchor.
-  const thumb = (p: IAutoMovieHumanParameters): number =>
-    p.extremities!.hands!.left.thumbLength /
-    p.extremities!.hands!.left.handLength;
+  function thumb(p: IAutoMovieHumanParameters): number {
+    return (
+      p.extremities!.hands!.left.thumbLength /
+      p.extremities!.hands!.left.handLength
+    );
+  }
   TestValidator.predicate(
     "the mean thumb over hand length",
     nclose(

@@ -1,23 +1,34 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame, type AutoMovieArchetypeSpan } from "../../core";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
-import type { AutoMovieArchetypeQuadrupedJoints } from "../AutoMovieArchetypeQuadrupedJoints";
-import type { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
-import { AutoMovieArchetypeQuadrupedRootRange } from "../AutoMovieArchetypeQuadrupedRootRange";
 import { PrepareQuadrupedPose } from "./PrepareQuadrupedPose";
 import { QuadrupedCarriage } from "./QuadrupedCarriage";
+import type { QuadrupedJoints } from "./QuadrupedJoints";
+import type { QuadrupedLimb } from "./QuadrupedLimb";
 import { QuadrupedPelvis } from "./QuadrupedPelvis";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
 import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
+import type { QuadrupedRidePoseGoals } from "./QuadrupedRidePoseGoals";
+import { QuadrupedRidePoseTypes } from "./QuadrupedRidePoseTypes";
 import { QuadrupedRideTerminal } from "./QuadrupedRideTerminal";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
+import { QuadrupedRootRange } from "./QuadrupedRootRange";
 import { QuadrupedScapula } from "./QuadrupedScapula";
 import { chooseQuadrupedBodyRoot } from "./chooseQuadrupedBodyRoot";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
-import { QuadrupedRidePoseTypes } from "./QuadrupedRidePoseTypes";
-import type { QuadrupedRidePoseGoals } from "./QuadrupedRidePoseGoals";
 
 /*
  * Fixed-attachment locomotion lowered through the animal's shared rig.
@@ -46,7 +57,7 @@ export namespace QuadrupedRidePose {
   export function prepare<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,
     species: AutoMovieArchetypeQuadruped.ISpecies,
-    source: ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read>,
+    source: ReturnType<typeof QuadrupedJoints.read>,
   ): IPrepared<Id, Dimension> {
     const bindings: ReturnType<typeof QuadrupedCarriage.of> =
       QuadrupedCarriage.of(animal, species);
@@ -61,14 +72,15 @@ export namespace QuadrupedRidePose {
         ],
       ),
     );
-    const end = (
+    function end(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): QuadrupedRideTerminal.Binding =>
-      QuadrupedRideTerminal.of(
+    ): QuadrupedRideTerminal.Binding {
+      return QuadrupedRideTerminal.of(
         limb,
         source.limbs[limb],
         parts.get(AutoMovieArchetypeQuadrupedBody.BONES[limb][3]!),
       );
+    }
     const ends: Readonly<
       Record<
         AutoMovieArchetypeQuadrupedBody.Limb,
@@ -150,7 +162,10 @@ export namespace QuadrupedRidePose {
             {
               kind: "rotation",
               rotation: AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, nod),
+                AutoMovieEngineQuaternion.fromAxisAngle(
+                  { x: 1, y: 0, z: 0 },
+                  nod,
+                ),
                 neutral.frames.get("neck")!.rotation,
               ),
             },
@@ -162,7 +177,7 @@ export namespace QuadrupedRidePose {
       const constraints: Readonly<
         Record<
           AutoMovieArchetypeQuadrupedBody.Limb,
-          AutoMovieArchetypeQuadrupedRootRange.IConstraint
+          QuadrupedRootRange.IConstraint
         >
       > = {
         leftFore: constraint("leftFore"),
@@ -182,17 +197,15 @@ export namespace QuadrupedRidePose {
         ]),
       );
       // A swinging limb unfolds only as far as the common root requires, keeping twice the root chooser's roundoff erosion of reach.
-      const settled: AutoMovieArchetypeQuadrupedRootRange.IRelaxed =
-        AutoMovieArchetypeQuadrupedRootRange.relax(
-          constraints,
-          floor,
-          (
-            limb: AutoMovieArchetypeQuadrupedBody.Limb,
-            fold: number,
-          ): AutoMovieArchetypeQuadrupedLimb.IRange =>
-            targets.get(limb)!.solver.range(fold),
-          512 * Number.EPSILON * Math.max(1, coordinateScale, Math.abs(floor)),
-        );
+      const settled: QuadrupedRootRange.IRelaxed = QuadrupedRootRange.relax(
+        constraints,
+        floor,
+        (
+          limb: AutoMovieArchetypeQuadrupedBody.Limb,
+          fold: number,
+        ): QuadrupedLimb.IRange => targets.get(limb)!.solver.range(fold),
+        512 * Number.EPSILON * Math.max(1, coordinateScale, Math.abs(floor)),
+      );
       for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
         const target: Target = targets.get(limb)!;
         target.constraint = settled.constraints[limb];
@@ -241,7 +254,7 @@ export namespace QuadrupedRidePose {
             (
               limb: AutoMovieArchetypeQuadrupedBody.Limb,
             ): QuadrupedPelvis.IHip => {
-              const constraint: AutoMovieArchetypeQuadrupedRootRange.IConstraint =
+              const constraint: QuadrupedRootRange.IConstraint =
                 targets.get(limb)!.constraint;
               return {
                 joint: constraint.pelvis!,
@@ -259,11 +272,11 @@ export namespace QuadrupedRidePose {
        */
       function constraint(
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
-      ): AutoMovieArchetypeQuadrupedRootRange.IConstraint {
-        const goal: IGoal | undefined = goals?.[limb];
-        if (goal === undefined || goal === null || goal.lift < 0)
+      ): QuadrupedRootRange.IConstraint {
+        const goal: IGoal = goals[limb];
+        if (goal.lift < 0)
           throw new RangeError(
-            `The ${limb} footprint goal must be finite with nonnegative lift`,
+            `The ${limb} footprint goal must have nonnegative lift`,
           );
         const attachment: IAutoMovieVector3 = preview.frames.get(
           AutoMovieArchetypeQuadrupedBody.BONES[limb][0]!,
@@ -281,7 +294,7 @@ export namespace QuadrupedRidePose {
         let endpoint: IAutoMovieVector3 = { x, y: offset, z: goal.z };
         if (surface !== undefined) {
           const { normal, point } = surface;
-          if (!(normal.y > 0))
+          if (normal.y <= 0)
             throw new RangeError(`The ${limb} support plane faces down`);
           const run: number =
             normal.x * (x - point.x) + normal.z * (goal.z - point.z);
@@ -295,7 +308,7 @@ export namespace QuadrupedRidePose {
           limb === "leftFore" || limb === "rightFore"
             ? QuadrupedScapula.BONES[limb]
             : undefined;
-        const result: AutoMovieArchetypeQuadrupedRootRange.IConstraint = {
+        const result: QuadrupedRootRange.IConstraint = {
           attachment,
           goal: support.solver.target(endpoint),
           reach: support.solver.range(goal.fold),
@@ -347,7 +360,7 @@ export namespace QuadrupedRidePose {
       /*
        * Solve the shared-root limbs and prove their canonical FK.
        */
-      const geometry = (): ReturnType<typeof pose.position> => {
+      function geometry(): ReturnType<typeof pose.position> {
         const height: number = chooseQuadrupedBodyRoot(
           range,
           preferredRoot,
@@ -386,7 +399,7 @@ export namespace QuadrupedRidePose {
           );
         }
         return pose.position(solved, root, turned);
-      };
+      }
 
       /*
        * A swinging hoof's endpoint where its leg reaches at the chosen root:

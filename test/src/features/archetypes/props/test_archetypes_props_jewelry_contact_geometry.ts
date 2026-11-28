@@ -24,8 +24,9 @@ export function test_archetypes_props_jewelry_contact_geometry(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const near = (label: string, actual: number, expected: number): void =>
-    TestValidator.predicate(label, Math.abs(actual - expected) <= 1e-9);
+  function near(label: string, actual: number, expected: number): void {
+    return TestValidator.predicate(label, Math.abs(actual - expected) <= 1e-9);
+  }
   const medalCases: {
     params: AutoMovieArchetypeMedal.IParams;
     seed?: number;

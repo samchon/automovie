@@ -24,13 +24,10 @@ import type { IAutoMovieRenderFormationCycleTake } from "../IAutoMovieRenderForm
  * integration uses the bake's stride estimate; it does not prove exact foot
  * contact or no-slip motion for arbitrary gait paths.
  */
-export const formationCycleCadence: (
+export function formationCycleCadence(
   cycle: IAutoMovieRenderFormationCycle,
   segments: readonly IAutoMovieFormationCadenceSegment[],
-) => IAutoMovieRenderFormationCadence = (
-  cycle: IAutoMovieRenderFormationCycle,
-  segments: readonly IAutoMovieFormationCadenceSegment[],
-): IAutoMovieRenderFormationCadence => {
+): IAutoMovieRenderFormationCadence {
   let take: IAutoMovieRenderFormationCycleTake = cycle.fallback;
   let advance: number = 0;
   let turn: number = 0;
@@ -44,4 +41,4 @@ export const formationCycleCadence: (
     } else advance += segment.seconds / take.periodSeconds;
   }
   return { take, advance, turn };
-};
+}

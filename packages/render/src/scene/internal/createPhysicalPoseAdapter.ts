@@ -21,7 +21,7 @@ export function createPhysicalPoseAdapter(
       ] => [object, name],
     ),
   );
-  const ordered: { name: string; object: THREE.Object3D }[] = [];
+  const ordered: ICreatePhysicalPoseAdapterOrderedItem[] = [];
   const skins: THREE.SkinnedMesh[] = [];
   const skeletons: Set<THREE.Skeleton> = new Set();
   model.object.traverse((object: THREE.Object3D): void => {
@@ -105,4 +105,9 @@ export function createPhysicalPoseAdapter(
       else AutoMovieRenderSkinnedMesh.clearBounds(skin);
     }
   };
+}
+
+interface ICreatePhysicalPoseAdapterOrderedItem {
+  name: string;
+  object: THREE.Object3D;
 }

@@ -60,8 +60,11 @@ export namespace pickUpAlong {
     /*
      * A prop's affordances by subject.
      */
-    prop: (subject: string) => {
-      prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
-    };
+    prop: (subject: string) => IContextPropResult;
+  }
+
+  /** The result of `prop` of `IContext`. */
+  export interface IContextPropResult {
+    prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
   }
 }

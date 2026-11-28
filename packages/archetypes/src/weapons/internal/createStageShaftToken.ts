@@ -1,15 +1,11 @@
-import { AutoMovieArchetypeStageShaftToken } from "../AutoMovieArchetypeStageShaftToken";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageShaftToken } from "../AutoMovieArchetypeStageShaftToken";
+import { ProjectileRecipe } from "./ProjectileRecipe";
 import { StageTokenConstruction } from "./StageTokenConstruction";
-import { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import { projectileFlight } from "./projectileFlight";
 
 /*
  * Slender shaft stage token.
@@ -30,14 +26,10 @@ export function createStageShaftToken(
   AutoMovieArchetypeStageShaftToken.Affordance,
   AutoMovieArchetypeStageShaftToken.Dimension
 > {
-  const kind: AutoMovieArchetypeStageShaftToken.Kind = ArchetypeDraw.choice(
-    "projectile",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageShaftToken.KINDS,
-  );
+  const kind: AutoMovieArchetypeStageShaftToken.Kind = params.kind;
   return StageTokenConstruction(kind, params, seed, (builder, d, model) => {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const length: number = d.length!;
     const head: number = kind === "bolt" ? d.head! : 0;
     const r: number = d.diameter! / 2;
@@ -53,7 +45,7 @@ export function createStageShaftToken(
         v(0, length, 0),
         {
           color: "#55595f",
-          density: AutoMovieArchetypeProjectile.STEEL_OVER_ASH,
+          density: ProjectileRecipe.STEEL_OVER_ASH,
           surface: "steel",
         },
       );
@@ -106,7 +98,7 @@ export function createStageShaftToken(
     });
     return builder.build(d.mass!, {
       rests: "wood",
-      ...AutoMovieArchetypeProjectile.flight(kind, model, r),
+      ...projectileFlight(kind, model, r),
     });
   });
 }

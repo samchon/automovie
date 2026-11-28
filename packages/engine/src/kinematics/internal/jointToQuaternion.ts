@@ -42,24 +42,20 @@ import { normalizeJointAxes } from "./normalizeJointAxes";
  * rig. decomposeJointRotation is the inverse for the same `axes` and
  * `frame`.
  *
- * Throws on a non-finite angle, an invalid axis basis (see
- * normalizeJointAxes), or an invalid frame sign or neutral.
+ * Throws on an invalid axis basis (see normalizeJointAxes).
  * Parameter joint: Clinical angles in degrees; `null` axes are at rest.
  * Parameter axes: Clinical axis basis; defaults to `AutoMovieEngineDefaultJointAxes`.
  * Parameter frame: Rest frame mapping clinical angles to rest-relative ones;
  * omitted, the angles are already rest-relative.
  */
-export const jointToQuaternion: (
-  joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-  axes?: IAutoMovieJointAxes,
-  frame?: IAutoMovieRestFrame | undefined,
-) => IAutoMovieQuaternion = (
+export function jointToQuaternion(
   joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
   axes: IAutoMovieJointAxes = AutoMovieEngineDefaultJointAxes,
-  frame?: IAutoMovieRestFrame,
-): IAutoMovieQuaternion =>
-  jointToQuaternionOnBasis.run(
+  frame?: IAutoMovieRestFrame | undefined,
+): IAutoMovieQuaternion {
+  return jointToQuaternionOnBasis.run(
     joint,
     normalizeJointAxes(axes, "jointToQuaternion axes"),
     frame,
   );
+}

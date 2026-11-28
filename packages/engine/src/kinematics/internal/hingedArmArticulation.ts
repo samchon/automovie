@@ -1,8 +1,14 @@
-import type { IAutoMovieHingedArmSwivel, IAutoMovieHingedArticulation, IAutoMovieQuaternion, IAutoMovieSwivelNear, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedArticulation,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
-import type { hingedArmCandidate } from "./hingedArmCandidate";
-import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
+import type { AutoMovieEngineKinematicsTypes } from "../AutoMovieEngineKinematicsTypes";
+import type { hingedArmCandidate } from "./hingedArmCandidate";
 import { hingedSwivelAhead } from "./hingedSwivelAhead";
 import { hingedSwivelBounded } from "./hingedSwivelBounded";
 import { hingedSwivelNear } from "./hingedSwivelNear";
@@ -125,16 +131,24 @@ export function hingedArmArticulation(
   // the line to the target, as it does on the geometric shell. Of two
   // branches the one stopping nearer the target is kept; branches inside the
   // range stop nowhere and tie.
-  const found: IAutoMovieHingedArmSwivel.IStop[] | null =
+  const branched: IAutoMovieHingedArmSwivel.IStop[] | null =
     props.prepared === undefined
       ? AutoMovieEngineHingedArmSwivel.branches(props)
       : props.prepared.branches();
-  if (found === null) return null;
-  const pose: (theta: number) => ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =
+  if (branched === null) return null;
+  // A hoisted function declaration does not see the narrowing above.
+  const found: IAutoMovieHingedArmSwivel.IStop[] = branched;
+  const pose: (
+    theta: number,
+  ) => ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =
     props.prepared === undefined
-      ? (theta: number): ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =>
+      ? (
+          theta: number,
+        ): ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =>
           AutoMovieEngineHingedArmSwivel.pose(props, theta)
-      : (theta: number): ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =>
+      : (
+          theta: number,
+        ): ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =>
           props.prepared!.pose(theta);
   const stops: IBranch[] = found
     .map(
@@ -186,17 +200,19 @@ export function hingedArmArticulation(
         second: undefined,
       };
     };
-  const better = (a: IScored, b: IScored): boolean =>
-    hingedSwivelAhead(a, b, props.tie);
+  function better(a: IScored, b: IScored): boolean {
+    return hingedSwivelAhead(a, b, props.tie);
+  }
 
   // A failed refusal pass must still run the whole sweep. Its unchanged
   // branch, step and refinement bracket have already produced the same pure
   // candidates, so retain that completed work for this solve's fallback.
   const completed: Map<IBranch, ISweep> = new Map<IBranch, ISweep>();
-  const record = (stop: IBranch): ISweep => {
+  function record(stop: IBranch): ISweep {
     let branch: ISweep | undefined = completed.get(stop);
     if (branch === undefined) {
-      const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> = pose(stop.theta);
+      const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> =
+        pose(stop.theta);
       branch = {
         posed,
         probe: prober(stop, posed),
@@ -206,18 +222,19 @@ export function hingedArmArticulation(
       completed.set(stop, branch);
     }
     return branch;
-  };
+  }
 
   // The caller's certified refusal on a branch, built once for the solve:
   // the closed, pole and sweep stages all read the same unchanged arcs.
-  const refusal = (
+  function refusal(
     branch: ISweep,
-  ): ((low: number, high: number) => boolean) | null =>
-    props.excluded === undefined
+  ): ((low: number, high: number) => boolean) | null {
+    return props.excluded === undefined
       ? null
       : (branch.refused ??= props.excluded(
           (angle: number): IAutoMovieQuaternion => branch.posed(angle).upper,
         ));
+  }
 
   // The sweep, with or without the steps `excluded` refuses
   // (`hingedSwivelSwept`). With a certified bound, branch and bound gives the
@@ -232,11 +249,10 @@ export function hingedArmArticulation(
           candidate.deviation === props.minimum!.deviation &&
           hingedSwivelAhead.exact(candidate) === props.minimum!.deviation
       : undefined;
-  const refine = (probe: (angle: number) => IScored, angle: number): IScored =>
-    refineHingedSwivel(probe, better, angle, REFINEMENTS);
-  const sweep = (
-    excluding: boolean,
-  ): { chosen: IScored | null; skipped: boolean } => {
+  function refine(probe: (angle: number) => IScored, angle: number): IScored {
+    return refineHingedSwivel(probe, better, angle, REFINEMENTS);
+  }
+  function sweep(excluding: boolean): IHingedArmArticulationSweepResult {
     const branches: IPass[] = stops
       .filter((stop: IBranch): boolean => stop.shortfall === shortfall)
       .map((stop: IBranch): IPass => {
@@ -258,7 +274,7 @@ export function hingedArmArticulation(
         ...(certified === undefined ? {} : { certified }),
       });
     if (certified !== undefined) {
-      const opening: { candidate: IScored | null; skipped: boolean } =
+      const opening: IHingedArmArticulationOpening =
         hingedSwivelSwept.first<IScored>(branches);
       if (opening.candidate !== null && certified(opening.candidate))
         return { chosen: opening.candidate, skipped: opening.skipped };
@@ -302,13 +318,13 @@ export function hingedArmArticulation(
       refine,
       ...(props.tie === undefined ? {} : { tie: props.tie }),
     });
-  };
+  }
   // A chosen candidate's result, with its own branch's shortfall when continued.
   // The caller reads the answer's branch at its swivel once (`IProps.chosen`).
-  const answer = (
+  function answer(
     chosen: IScored,
     at: number = shortfall,
-  ): IAutoMovieHingedArticulation => {
+  ): IAutoMovieHingedArticulation {
     props.chosen?.(pose(found[chosen.branch]!.theta), chosen.swivel);
     return {
       upper: chosen.upper,
@@ -322,7 +338,7 @@ export function hingedArmArticulation(
         ? {}
         : { second: hingedSwivelAhead.second(chosen) }),
     };
-  };
+  }
 
   // A placed pole (`IProps.placed`) is the answer where it is legal, and
   // otherwise the legal swivel nearest it: the mid joint keeps as close to
@@ -330,17 +346,20 @@ export function hingedArmArticulation(
   // allow (Tolani, Goswami and Badler 2000, section 3.2.4), instead of the
   // sweep's best swivel anywhere, which leaves the place for the far side
   // and snaps back when the place turns legal again.
-  const legal = (candidate: IScored): boolean =>
-    candidate.overshoot === 0 &&
-    (props.met === undefined || props.met(candidate.upper, candidate.lower));
+  function legal(candidate: IScored): boolean {
+    return (
+      candidate.overshoot === 0 &&
+      (props.met === undefined || props.met(candidate.upper, candidate.lower))
+    );
+  }
   // The legal swivel nearest `to` walking from `from` along the shorter
   // turn: `to` itself where every step is legal, the legality edge, found by
   // bisection, where a step is not; null where `from` itself is not legal.
-  const walkToward = (
+  function walkToward(
     probe: (angle: number) => IScored,
     from: number,
     to: number,
-  ): IPlacedEdge | null => {
+  ): IPlacedEdge | null {
     if (!legal(probe(from))) return null;
     const turn: number = to - from - 360 * Math.round((to - from) / 360);
     const sign: number = turn < 0 ? -1 : 1;
@@ -364,7 +383,7 @@ export function hingedArmArticulation(
       candidate: probe(from + sign * inside),
       distance: length - inside,
     };
-  };
+  }
 
   // The least overshoot of a cold fit no swivel can make legal, or null
   // where the caller's analysis does not certify that or give the starts:
@@ -372,7 +391,7 @@ export function hingedArmArticulation(
   // violated (`least`) starts a local search of the full score
   // (`hingedSwivelPole`, with nothing refused, since everything is), and the
   // better branch result is the answer.
-  const leastOvershoot = (): IScored | null => {
+  function leastOvershoot(): IScored | null {
     const least: typeof props.least = props.least;
     if (least === undefined || props.excluded === undefined) return null;
     const swept: IBranch[] = stops.filter(
@@ -409,16 +428,18 @@ export function hingedArmArticulation(
       refine,
       step: SWIVEL_STEP,
     });
-  };
+  }
 
   // A continued fit refines its seed on the seed's branch alone.
   if (props.near !== undefined) {
     const near: IAutoMovieSwivelNear = props.near;
-    if (!Number.isFinite(near.tolerance) || near.tolerance <= 0)
-      throw new Error("A continued fit needs a positive finite tolerance");
+    if (near.tolerance <= 0)
+      throw new Error("A continued fit needs a positive tolerance");
     const branch: number = Math.min(near.branch, found.length - 1);
     const stop: IBranch = { ...found[branch]!, branch };
-    const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> = pose(stop.theta);
+    const posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose> = pose(
+      stop.theta,
+    );
 
     // A continued placed fit answers at its pole where the pole is legal,
     // and otherwise follows it from the seed within the legal interval the
@@ -590,7 +611,7 @@ export function hingedArmArticulation(
 
   // Pruned, the sweep is the full one whenever it finds a legal candidate;
   // otherwise the full sweep decides.
-  const pruned: { chosen: IScored | null; skipped: boolean } = sweep(
+  const pruned: IHingedArmArticulationPruned = sweep(
     props.excluded !== undefined,
   );
   const chosen: IScored | null =
@@ -658,3 +679,18 @@ type IPass = hingedSwivelSwept.IBranch<IScored> & {
   posed: ISweep["posed"];
   record: ISweep;
 };
+
+interface IHingedArmArticulationSweepResult {
+  chosen: IScored | null;
+  skipped: boolean;
+}
+
+interface IHingedArmArticulationOpening {
+  candidate: IScored | null;
+  skipped: boolean;
+}
+
+interface IHingedArmArticulationPruned {
+  chosen: IScored | null;
+  skipped: boolean;
+}

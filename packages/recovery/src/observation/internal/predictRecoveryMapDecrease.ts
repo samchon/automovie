@@ -17,7 +17,7 @@ export function predictRecoveryMapDecrease(
     increment.length !== gradient.length
   )
     throw new Error(
-      "camera-regularization: finite matching physical coordinates required",
+      "camera-regularization: matching physical coordinates required",
     );
   let linear: number = 0,
     quadratic: number = 0;
@@ -37,7 +37,7 @@ export function predictRecoveryMapDecrease(
       const local: readonly number[] = block.pointRows[row]!;
       if (camera.length !== cameraWidth || local.length !== 3)
         throw new Error(
-          "camera-regularization: finite original block layout required",
+          "camera-regularization: original block layout required",
         );
       let value: number = 0;
       for (let axis: number = 0; axis < cameraWidth; axis++)
@@ -48,8 +48,9 @@ export function predictRecoveryMapDecrease(
     }
   }
   const predicted: number = -linear - 0.5 * quadratic;
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   return [linear, quadratic, predicted].some(
-    (value: number): boolean => value === Infinity || value === -Infinity,
+    (value: number): boolean => Math.abs(value) === Infinity,
   )
     ? null
     : predicted;

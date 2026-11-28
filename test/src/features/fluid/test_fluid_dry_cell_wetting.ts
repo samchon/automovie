@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
@@ -10,17 +8,17 @@ import { TestValidator } from "@nestia/e2e";
 import { atLeast, flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
-/** Build the original one-row strand from borrowed bed/depth arrays with the optional dry threshold; the owning cases derive reachable and blocked cells from these authored levels. */
-const strand: (props: {
+/**
+ * Build the original one-row strand from borrowed bed/depth arrays with the
+ * optional dry threshold; the owning cases derive reachable and blocked cells
+ * from these authored levels.
+ */
+function strand(props: {
   bed: number[];
   depth: number[];
   dryDepth?: number;
-}) => IAutoMovieFluidDomain = (props: {
-  bed: number[];
-  depth: number[];
-  dryDepth?: number;
-}): IAutoMovieFluidDomain =>
-  flatBasin({
+}): IAutoMovieFluidDomain {
+  return flatBasin({
     columns: props.bed.length,
     rows: 1,
     depth: 0,
@@ -39,6 +37,7 @@ const strand: (props: {
       },
     },
   });
+}
 
 /**
  * Water wets a dry cell it can actually reach, refuses to climb ground standing
@@ -55,7 +54,9 @@ const strand: (props: {
  * 1. A column of water beside three dry cells over a flat bed spreads into all of
  *    them, and the total volume is unchanged.
  * 2. No depth is ever negative across the sampled steps.
- * 3. Two cells holding 0.5 m depth beside two cells with a 2 m bed height retain zero depth on the raised shore and zero separating-face velocity at step 600, with their authored 0.25 m³ volume conserved.
+ * 3. Two cells holding 0.5 m depth beside two cells with a 2 m bed height retain
+ *    zero depth on the raised shore and zero separating-face velocity at step
+ *    600, with their authored 0.25 m³ volume conserved.
  * 4. `dryDepth` is a real threshold, not decoration: a 0.05 m film in a cell whose
  *    domain calls anything at or under 0.10 m dry cannot itself feed the next
  *    cell along, which stays exactly zero after the first step.
@@ -71,7 +72,9 @@ export function test_fluid_dry_cell_wetting(): void {
   });
   const authored: number = 0.5 * 0.25;
   const states: IAutoMovieFluidState[] = [1, 20, 120, 600].map(
-    (step: number): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
+    (
+      step: number,
+    ): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
       AutoMovieEngineFluid.simulateFluidDomain(spreading, step),
   );
   const settled: IAutoMovieFluidState = states[states.length - 1];
@@ -90,10 +93,11 @@ export function test_fluid_dry_cell_wetting(): void {
     ),
   );
 
-  const stepped: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    strand({ bed: [0, 0, 2, 2], depth: [0.5, 0.5, 0, 0] }),
-    600,
-  );
+  const stepped: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(
+      strand({ bed: [0, 0, 2, 2], depth: [0.5, 0.5, 0, 0] }),
+      600,
+    );
   TestValidator.predicate(
     "raised shore stays dry",
     Object.is(stepped.depth[2], 0) && nclose(stepped.depth[2], 0, 0),
@@ -111,10 +115,11 @@ export function test_fluid_dry_cell_wetting(): void {
     nclose(stepped.volume, 0.25, 1e-12),
   );
 
-  const filmed: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    strand({ bed: [0, 0, 0, 0], depth: [0.5, 0.05, 0, 0], dryDepth: 0.1 }),
-    1,
-  );
+  const filmed: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(
+      strand({ bed: [0, 0, 0, 0], depth: [0.5, 0.05, 0, 0], dryDepth: 0.1 }),
+      1,
+    );
   TestValidator.predicate(
     "sub-threshold film receives upstream water",
     filmed.depth[1] > 0.05,

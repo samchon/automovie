@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
@@ -62,22 +62,25 @@ export function HumanHeldEffector(
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
     });
 
-  const named: ReturnType<typeof motionHumanHeld.point> =
-    motionHumanHeld.point(held, name);
+  const named: ReturnType<typeof motionHumanHeld.point> = motionHumanHeld.point(
+    held,
+    name,
+  );
   const socket: IAutoMovieVector3 = HumanHand.offset(
     context.body,
     side,
     "grip",
   ).point;
   const normal: IAutoMovieVector3 = named.direction;
-  const own: (
+  function own(
     direction: IAutoMovieMotionHumanTouchEffector.Direction | undefined,
     otherwise: IAutoMovieMotionHumanTouchEffector.Axis,
-  ) => IAutoMovieVector3 = (
-    direction: IAutoMovieMotionHumanTouchEffector.Direction | undefined,
-    otherwise: IAutoMovieMotionHumanTouchEffector.Axis,
-  ): IAutoMovieVector3 =>
-    AutoMovieMotionHumanTouchEffector.direction(side, direction ?? otherwise);
+  ): IAutoMovieVector3 {
+    return AutoMovieMotionHumanTouchEffector.direction(
+      side,
+      direction ?? otherwise,
+    );
+  }
   const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(socket, named.point);
   const along: IAutoMovieVector3 = across(
     side,
@@ -86,18 +89,35 @@ export function HumanHeldEffector(
   );
   let ring: IGeometry["ring"];
   if (row.upright === true) {
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(socket, held.frame.position);
+    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      socket,
+      held.frame.position,
+    );
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       origin,
-      AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at, origin), normal)),
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(at, origin),
+          normal,
+        ),
+      ),
     );
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, centre);
+    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      at,
+      centre,
+    );
     const radius: number = AutoMovieEngineVector3.length(radial);
     const toward: IAutoMovieVector3 =
       namedRim && radius > 0
         ? AutoMovieEngineVector3.scale(radial, 1 / radius)
         : across(side, normal, own(row.effector.facing, "palm"));
-    ring = { centre, radius, toward, across: AutoMovieEngineVector3.cross(normal, toward) };
+    ring = {
+      centre,
+      radius,
+      toward,
+      across: AutoMovieEngineVector3.cross(normal, toward),
+    };
   }
   const offset: IAutoMovieVector3 = HumanHand.offset(
     context.body,
@@ -215,15 +235,18 @@ function across(
   normal: IAutoMovieVector3,
   direction: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const flat: (vector: IAutoMovieVector3) => IAutoMovieVector3 = (
-    vector: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(
+  function flat(vector: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.subtract(
       vector,
-      AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(vector, normal)),
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(vector, normal),
+      ),
     );
+  }
   const projected: IAutoMovieVector3 = flat(direction);
-  if (AutoMovieEngineVector3.length(projected) > ACROSS) return AutoMovieEngineVector3.normalize(projected);
+  if (AutoMovieEngineVector3.length(projected) > ACROSS)
+    return AutoMovieEngineVector3.normalize(projected);
   const spare: IAutoMovieVector3 = (["fingers", "palm", "thumb"] as const)
     .map(
       (axis: AcrossSpareAxis): IAutoMovieVector3 =>
@@ -231,7 +254,8 @@ function across(
     )
     .sort(
       (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-        Math.abs(AutoMovieEngineVector3.dot(a, normal)) - Math.abs(AutoMovieEngineVector3.dot(b, normal)),
+        Math.abs(AutoMovieEngineVector3.dot(a, normal)) -
+        Math.abs(AutoMovieEngineVector3.dot(b, normal)),
     )[0]!;
   return AutoMovieEngineVector3.normalize(flat(spare));
 }
@@ -257,11 +281,17 @@ function turning(
         AutoMovieEngineVector3.scale(facing, fixed.ring.radius),
       );
     }
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, fixed.offset);
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      at,
+      fixed.offset,
+    );
     return {
       surface: fixed.surface,
       shape: fixed.shape,
-      tool: weights(AutoMovieEngineVector3.scale(from, fixed.scale), fixed.axes),
+      tool: weights(
+        AutoMovieEngineVector3.scale(from, fixed.scale),
+        fixed.axes,
+      ),
       facing: weights(facing, fixed.axes),
       along: weights(fixed.along, fixed.axes),
     };

@@ -1,4 +1,11 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -22,33 +29,33 @@ import { AutoMovieHumanCanonicalProfile as Profile } from "./AutoMovieHumanCanon
 import type { AutoMovieHumanJointStrength } from "./internal/AutoMovieHumanJointStrength";
 
 /**
- * Prepare and pose the stock polygon body on the canonical VRM T-pose rig. The rig
- * is right-handed with +Y up, +Z forward, and +X toward the body's left. The draw
- * data uses Human's registered axes (+X forward, +Y up, +Z left). The two frames
- * are related by swapping X and Z.
+ * Prepare and pose the stock polygon body on the canonical VRM T-pose rig. The
+ * rig is right-handed with +Y up, +Z forward, and +X toward the body's left.
+ * The draw data uses Human's registered axes (+X forward, +Y up, +Z left). The
+ * two frames are related by swapping X and Z.
  */
 export namespace AutoMovieHumanCanonicalBody {
-
   /**
    * Prepare the stock skeleton, joint map and contact profile once for a
    * performer. Preparation scales the Human bind to metres, reflects it and
    * straightens the arms, fingers and legs into the canonical T-pose. The feet
-   * keep their bind orientation. The lowest foot joint or tip sphere touches Y =
-   * 0, and each measured heel plane follows the final ankle translation.
+   * keep their bind orientation. The lowest foot joint or tip sphere touches Y
+   * = 0, and each measured heel plane follows the final ankle translation.
    *
    * Each humanoid joint has identity rest rotation. Extra Human joints follow
-   * their rig carriers, and the hallux root sets the toes pivot. The stock profile
-   * reads the same joint centres, girth radii and heel planes as the drawing.
-   * The ear ray starts at the measured upper ear station relative to the head.
-   * Girth radii use the resolved circumferences divided by 2π, with the stock jaw,
-   * eye and digit radii supplied by their respective model conventions.
+   * their rig carriers, and the hallux root sets the toes pivot. The stock
+   * profile reads the same joint centres, girth radii and heel planes as the
+   * drawing. The ear ray starts at the measured upper ear station relative to
+   * the head. Girth radii use the resolved circumferences divided by 2π, with
+   * the stock jaw, eye and digit radii supplied by their respective model
+   * conventions.
    *
-   * @param params Human measurements and shape parameters used by the stock bind
-   * and girth laws.
+   * @param params Human measurements and shape parameters used by the stock
+   *   bind and girth laws.
    * @param options Required positive body mass in kilograms and the
-   * skeleton/profile id.
+   *   skeleton/profile id.
    * @returns A canonical T-pose body in metres, reusable for placement, drawing
-   * and contact.
+   *   and contact.
    */
   export function prepare(
     params: IAutoMovieHumanParameters,
@@ -59,10 +66,11 @@ export namespace AutoMovieHumanCanonicalBody {
     const measures: IAutoMovieHumanBodyMeasures =
       AutoMovieHumanBodyAnatomy.resolve(params);
     const scale: number = measures.stature / anatomy.stature / 1000;
-    const girth = (millimetres: number): number =>
-      millimetres / 1000 / (2 * Math.PI);
+    function girth(millimetres: number): number {
+      return millimetres / 1000 / (2 * Math.PI);
+    }
     const headRadius: number = girth(params.head.circumference);
-    const radius = (bone: string): number => {
+    function radius(bone: string): number {
       const part: string = bone.replace(/^(left|right)/u, "");
       if (bone === "hips") return girth(measures.hipCircumference);
       if (bone === "spine") return girth(measures.waistCircumference);
@@ -84,27 +92,35 @@ export namespace AutoMovieHumanCanonicalBody {
         return 0.8 * girth(measures.ballOfFootCircumference);
       if (part.startsWith("Hallux")) return girth(0.04 * measures.stature);
       return girth(0.03 * measures.stature);
-    };
+    }
     const body: IAutoMovieHumanCanonicalBody.IBody = canonical(
-      anatomy.bones.map((b): IBind => ({
-        bone: b.bone,
-        parent: b.parent,
-        position: AutoMovieEngineVector3.scale(vector(b.position), scale),
-        tip: b.tip === null ? null : AutoMovieEngineVector3.scale(vector(b.tip), scale),
-        radius: radius(b.bone),
-        ...(b.bone === "leftFoot" || b.bone === "rightFoot"
-          ? {
-              heel: AutoMovieEngineVector3.scale(
-                vector(anatomy.heels[b.bone === "leftFoot" ? "left" : "right"]),
-                scale,
-              ),
-            }
-          : {}),
-      })),
+      anatomy.bones.map(
+        (b): IBind => ({
+          bone: b.bone,
+          parent: b.parent,
+          position: AutoMovieEngineVector3.scale(vector(b.position), scale),
+          tip:
+            b.tip === null
+              ? null
+              : AutoMovieEngineVector3.scale(vector(b.tip), scale),
+          radius: radius(b.bone),
+          ...(b.bone === "leftFoot" || b.bone === "rightFoot"
+            ? {
+                heel: AutoMovieEngineVector3.scale(
+                  vector(
+                    anatomy.heels[b.bone === "leftFoot" ? "left" : "right"],
+                  ),
+                  scale,
+                ),
+              }
+            : {}),
+        }),
+      ),
       {
         ...options,
         person: {
-          male: AutoMovieHumanBodyAnatomy.sexOf(params) === AutoMovieHumanSex.Male,
+          male:
+            AutoMovieHumanBodyAnatomy.sexOf(params) === AutoMovieHumanSex.Male,
           height: measures.stature / 1000,
           mass: options.mass,
         },
@@ -116,15 +132,139 @@ export namespace AutoMovieHumanCanonicalBody {
   }
 
   /**
-   * Place the original Human joints under a canonical rig pose. Each joint's rest
-   * offset follows the world rotation and translation of its carrier. Placements
-   * use canonical world axes and metres.
+   * Place the original Human joints under a canonical rig pose. Each joint's
+   * rest offset follows the world rotation and translation of its carrier.
+   * Placements use canonical world axes and metres.
    *
    * @param body The canonical body returned by prepare.
-   * @param pose The pose of that body's skeleton in the canonical clinical axes.
+   * @param pose The pose of that body's skeleton in the canonical clinical
+   *   axes.
    * @returns Current joint centres and carrier rotations in body.joints order.
    */
-  export function place(body: IAutoMovieHumanCanonicalBody.IBody, pose: IAutoMoviePose): IAutoMovieHumanCanonicalBody.IPlacement[] {
+  export function place(
+    body: IAutoMovieHumanCanonicalBody.IBody,
+    pose: IAutoMoviePose,
+  ): IAutoMovieHumanCanonicalBody.IPlacement[] {
+    return placer(body)(pose);
+  }
+
+  /**
+   * Read rest bones and current placements in Human's registered frame, in
+   * metres. The rest data always describe the canonical T-pose expressed in
+   * that frame. An omitted pose yields the rest centres with identity placement
+   * rotations. With a pose, the output rotates and places each rig-carried
+   * joint before converting its world transform to the display frame.
+   *
+   * Render the records under REFLECTION to put them in the canonical scene.
+   * Three.js reverses face winding for that reflected world matrix.
+   *
+   * @param body The canonical body returned by prepare.
+   * @param pose A pose of the body's canonical skeleton, or omit it for the
+   *   T-pose.
+   * @returns Rest bones with their radii, tips and any stock heel planes, plus
+   *   the current placements.
+   */
+  export function display(
+    body: IAutoMovieHumanCanonicalBody.IBody,
+    pose?: IAutoMoviePose,
+  ): Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed"> {
+    const prepared: IAutoMovieHumanCanonicalBody.IDisplay =
+      prepareDisplay(body);
+    const posed: IAutoMovieHumanBonePlacement[] =
+      pose === undefined
+        ? prepared.bones.map(
+            (b: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
+              bone: b.bone,
+              position: [...b.position],
+              rotation: [0, 0, 0, 1],
+            }),
+          )
+        : prepared.posed(pose);
+    return { bones: prepared.bones, posed };
+  }
+
+  /**
+   * Prepare a body's display once for many poses, as a take samples every
+   * frame. The rest bones and each joint's offset from its carrier are computed
+   * here; each pose then only resolves the rig and places the joints.
+   *
+   * The placements equal display(body, pose).posed exactly. The returned ones
+   * are shared by every call; the placements are fresh.
+   *
+   * @param body The canonical body returned by prepare.
+   * @returns The rest bones and the posed placement of the body.
+   */
+  export function prepareDisplay(
+    body: IAutoMovieHumanCanonicalBody.IBody,
+  ): IAutoMovieHumanCanonicalBody.IDisplay {
+    const bones: IAutoMovieHumanBindBone[] = body.joints.map(
+      (j: IAutoMovieHumanCanonicalBody.IJoint): IAutoMovieHumanBindBone => ({
+        bone: j.bone,
+        parent: j.parent,
+        position: flip(j.position),
+        tip: j.tip === null ? null : flip(j.tip),
+        radius: j.radius,
+        ...(j.heel === undefined ? {} : { heel: flip(j.heel) }),
+      }),
+    );
+    const placed: (
+      pose: IAutoMoviePose,
+    ) => IAutoMovieHumanCanonicalBody.IPlacement[] = placer(body);
+    return {
+      bones,
+      posed: (pose: IAutoMoviePose): IAutoMovieHumanBonePlacement[] =>
+        placed(pose).map(
+          (
+            p: IAutoMovieHumanCanonicalBody.IPlacement,
+          ): IAutoMovieHumanBonePlacement => {
+            const q: IAutoMovieQuaternion = reflectRotation(p.rotation);
+            return {
+              bone: p.bone,
+              position: flip([p.position.x, p.position.y, p.position.z]),
+              rotation: [q.x, q.y, q.z, q.w],
+            };
+          },
+        ),
+    };
+  }
+
+  /**
+   * Column-major 4 × 4 reflection that maps (x, y, z) to (z, y, x). Apply it to
+   * the parent of a display result to move the Human-frame drawing into the
+   * canonical scene.
+   */
+  export const REFLECTION: readonly number[] = [
+    0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1,
+  ];
+}
+
+/*
+ * Place a body's joints under poses. The rig's rest origins and each joint's
+ * offset from its carrier's are the same for every pose, so they are computed
+ * once; a pose resolves the rig and carries each offset with its bone.
+ */
+function placer(
+  body: IAutoMovieHumanCanonicalBody.IBody,
+): (pose: IAutoMoviePose) => IAutoMovieHumanCanonicalBody.IPlacement[] {
+  const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
+  for (const bone of body.skeleton.bones)
+    rest.set(
+      bone.bone,
+      AutoMovieEngineVector3.add(
+        bone.parent === null
+          ? AutoMovieEngineVector3.create(0, 0, 0)
+          : rest.get(bone.parent)!,
+        bone.rest.translation,
+      ),
+    );
+  const offsets: IAutoMovieVector3[] = body.joints.map(
+    (joint: IAutoMovieHumanCanonicalBody.IJoint): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(
+        vector(joint.position),
+        rest.get(joint.carrier)!,
+      ),
+  );
+  return (pose: IAutoMoviePose): IAutoMovieHumanCanonicalBody.IPlacement[] => {
     const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       new Map(
         AutoMovieEngineKinematics.resolvePose(
@@ -138,102 +278,32 @@ export namespace AutoMovieHumanCanonicalBody {
           ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [r.bone, r],
         ),
       );
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
-    for (const bone of body.skeleton.bones)
-      rest.set(
-        bone.bone,
-        AutoMovieEngineVector3.add(
-          bone.parent === null
-            ? AutoMovieEngineVector3.create(0, 0, 0)
-            : rest.get(bone.parent)!,
-          bone.rest.translation,
-        ),
-      );
-    return body.joints.map((joint: IAutoMovieHumanCanonicalBody.IJoint): IAutoMovieHumanCanonicalBody.IPlacement => {
-      const r: IAutoMovieResolvedBone = resolved.get(joint.carrier)!;
-      return {
-        bone: joint.bone,
-        position: AutoMovieEngineVector3.add(
-          r.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            r.worldRotation,
-            AutoMovieEngineVector3.subtract(vector(joint.position), rest.get(joint.carrier)!),
+    return body.joints.map(
+      (
+        joint: IAutoMovieHumanCanonicalBody.IJoint,
+        index: number,
+      ): IAutoMovieHumanCanonicalBody.IPlacement => {
+        const r: IAutoMovieResolvedBone = resolved.get(joint.carrier)!;
+        return {
+          bone: joint.bone,
+          position: AutoMovieEngineVector3.add(
+            r.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(
+              r.worldRotation,
+              offsets[index]!,
+            ),
           ),
-        ),
-        rotation: r.worldRotation,
-      };
-    });
-  }
-
-  /**
-   * Read rest bones and current placements in Human's registered frame, in metres.
-   * The rest data always describe the canonical T-pose expressed in that frame. An
-   * omitted pose yields the rest centres with identity placement rotations. With a
-   * pose, the output rotates and places each rig-carried joint before converting
-   * its world transform to the display frame.
-   *
-   * Render the records under REFLECTION to put them in the canonical scene.
-   * Three.js reverses face winding for that reflected world matrix.
-   *
-   * @param body The canonical body returned by prepare.
-   * @param pose A pose of the body's canonical skeleton, or omit it for the
-   * T-pose.
-   * @returns Rest bones with their radii, tips and any stock heel planes, plus the
-   * current placements.
-   */
-  export function display(
-    body: IAutoMovieHumanCanonicalBody.IBody,
-    pose?: IAutoMoviePose,
-  ): Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed"> {
-    const flip = (p: readonly number[]): [number, number, number] => [
-      p[2]!,
-      p[1]!,
-      p[0]!,
-    ];
-    const bones: IAutoMovieHumanBindBone[] = body.joints.map(
-      (j: IAutoMovieHumanCanonicalBody.IJoint): IAutoMovieHumanBindBone => ({
-        bone: j.bone,
-        parent: j.parent,
-        position: flip(j.position),
-        tip: j.tip === null ? null : flip(j.tip),
-        radius: j.radius,
-        ...(j.heel === undefined ? {} : { heel: flip(j.heel) }),
-      }),
+          rotation: r.worldRotation,
+        };
+      },
     );
-    const posed: IAutoMovieHumanBonePlacement[] =
-      pose === undefined
-        ? bones.map(
-            (
-              b: IAutoMovieHumanBindBone,
-            ): IAutoMovieHumanBonePlacement => ({
-              bone: b.bone,
-              position: [...b.position],
-              rotation: [0, 0, 0, 1],
-            }),
-          )
-        : place(body, pose).map(
-            (p: IAutoMovieHumanCanonicalBody.IPlacement): IAutoMovieHumanBonePlacement => {
-              const q: IAutoMovieQuaternion = reflectRotation(p.rotation);
-              return {
-                bone: p.bone,
-                position: flip([p.position.x, p.position.y, p.position.z]),
-                rotation: [q.x, q.y, q.z, q.w],
-              };
-            },
-          );
-    return { bones, posed };
-  }
-
-  /**
-   * Column-major 4 × 4 reflection that maps (x, y, z) to (z, y, x). Apply it to
-   * the parent of a display result to move the Human-frame drawing into the
-   * canonical scene.
-   */
-  export const REFLECTION: readonly number[] = [
-    0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1,
-  ];
+  };
 }
 
+/* Swap a point between Human's frame and the canonical one. */
+function flip(p: readonly number[]): [number, number, number] {
+  return [p[2]!, p[1]!, p[0]!];
+}
 /*
  * One bind joint in Human's frame, metres.
  */
@@ -251,7 +321,7 @@ interface IBind {
  */
 function canonical(
   bind: readonly IBind[],
-  options: { mass: number; id: string; person: AutoMovieHumanJointStrength.IPerson },
+  options: ICanonicalOptions,
 ): IAutoMovieHumanCanonicalBody.IBody {
   const children: Map<string, string[]> = new Map();
   for (const bone of bind)
@@ -268,33 +338,39 @@ function canonical(
     tip.set(bone.bone, bone.tip === null ? null : reflect(bone.tip));
     turnOf.set(bone.bone, AutoMovieEngineQuaternion.identity());
   }
-  const descendants = (root: string): string[] => [
-    root,
-    ...(children.get(root) ?? []).flatMap(descendants),
-  ];
-  const turn = (
+  function descendants(root: string): string[] {
+    return [root, ...(children.get(root) ?? []).flatMap(descendants)];
+  }
+  function turn(
     bones: readonly string[],
     rotation: IAutoMovieQuaternion,
     pivot: IAutoMovieVector3,
-  ): void => {
-    const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+  ): void {
+    function move(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(rotation, AutoMovieEngineVector3.subtract(p, pivot)),
+        AutoMovieEngineQuaternion.rotateVector(
+          rotation,
+          AutoMovieEngineVector3.subtract(p, pivot),
+        ),
       );
+    }
     for (const bone of bones) {
       position.set(bone, move(position.get(bone)!));
       const end: IAutoMovieVector3 | null = tip.get(bone)!;
       tip.set(bone, end === null ? null : move(end));
-      turnOf.set(bone, AutoMovieEngineQuaternion.multiply(rotation, turnOf.get(bone)!));
+      turnOf.set(
+        bone,
+        AutoMovieEngineQuaternion.multiply(rotation, turnOf.get(bone)!),
+      );
     }
-  };
-  const align = (
+  }
+  function align(
     side: string,
     from: string,
     to: string,
     direction: IAutoMovieVector3,
-  ): void => {
+  ): void {
     const pivot: IAutoMovieVector3 = position.get(`${side}${from}`)!;
     turn(
       descendants(`${side}${from}`),
@@ -304,11 +380,11 @@ function canonical(
       ),
       pivot,
     );
-  };
-  const straighten = (
+  }
+  function straighten(
     chain: readonly string[],
     direction: IAutoMovieVector3,
-  ): void => {
+  ): void {
     chain.forEach((bone: string, i: number): void => {
       const pivot: IAutoMovieVector3 = position.get(bone)!;
       const end: IAutoMovieVector3 | null =
@@ -316,17 +392,24 @@ function canonical(
       if (end === null) return;
       turn(
         descendants(bone),
-        AutoMovieEngineMath.rotationBetween(AutoMovieEngineVector3.subtract(end, pivot), direction),
+        AutoMovieEngineMath.rotationBetween(
+          AutoMovieEngineVector3.subtract(end, pivot),
+          direction,
+        ),
         pivot,
       );
     });
-  };
+  }
   const down: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, -1, 0);
   for (const [side, sign] of [
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.create(sign, 0, 0);
+    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      sign,
+      0,
+      0,
+    );
     align(side, "UpperArm", "LowerArm", lateral);
     align(side, "LowerArm", "Hand", lateral);
     align(side, "Hand", "MiddleProximal", lateral);
@@ -335,18 +418,27 @@ function canonical(
     // sign * (along x (index - little)), faces -Y.
     const hand: IAutoMovieVector3 = position.get(`${side}Hand`)!;
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(position.get(`${side}MiddleProximal`)!, hand),
+      AutoMovieEngineVector3.subtract(
+        position.get(`${side}MiddleProximal`)!,
+        hand,
+      ),
     );
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       position.get(`${side}IndexProximal`)!,
       position.get(`${side}LittleProximal`)!,
     );
     const volar: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(along, across), sign),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.cross(along, across),
+        sign,
+      ),
     );
     const angle: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(volar, down), lateral),
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.cross(volar, down),
+          lateral,
+        ),
         AutoMovieEngineVector3.dot(volar, down),
       ) *
         180) /
@@ -372,7 +464,9 @@ function canonical(
           `${side}${finger}Intermediate`,
           `${side}${finger}Distal`,
         ],
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.create(line.x, 0, line.z)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.create(line.x, 0, line.z),
+        ),
       );
     }
     straighten(
@@ -401,11 +495,13 @@ function canonical(
     if (/(Foot|Subtalar|Midfoot|Hallux|Toe\d)/.test(bone.bone))
       for (const p of [position.get(bone.bone)!, tip.get(bone.bone)!])
         if (p !== null) floor = Math.min(floor, p.y - bone.radius);
-  const lift = (p: IAutoMovieVector3): IAutoMovieVector3 => ({
-    x: p.x,
-    y: p.y - floor,
-    z: p.z,
-  });
+  function lift(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: p.x,
+      y: p.y - floor,
+      z: p.z,
+    };
+  }
   for (const bone of bind) {
     position.set(bone.bone, lift(position.get(bone.bone)!));
     const end: IAutoMovieVector3 | null = tip.get(bone.bone)!;
@@ -439,11 +535,11 @@ function canonical(
   }
   const bones: IAutoMovieBone[] = [];
   const placed: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
-  const add = (
+  function add(
     bone: AutoMovieHumanoidBone,
     parent: AutoMovieHumanoidBone | null,
     at: IAutoMovieVector3,
-  ): void => {
+  ): void {
     placed.set(bone, at);
     bones.push({
       bone,
@@ -451,14 +547,16 @@ function canonical(
       rest: {
         translation: AutoMovieEngineVector3.subtract(
           at,
-          parent === null ? AutoMovieEngineVector3.create(0, 0, 0) : placed.get(parent)!,
+          parent === null
+            ? AutoMovieEngineVector3.create(0, 0, 0)
+            : placed.get(parent)!,
         ),
         rotation: AutoMovieEngineQuaternion.identity(),
         scale: AutoMovieEngineVector3.create(1, 1, 1),
       },
       constraint: null,
     });
-  };
+  }
   for (const bone of bind) {
     const toe: string | null = toeSide(bone.bone);
     if (toe !== null && bone.bone === `${toe}HalluxProximal`)
@@ -478,20 +576,22 @@ function canonical(
     skeleton: { id: options.id, bones },
     profile: Profile.build(
       new Map(
-        bind.map((bone: IBind): [string, IAutoMovieHumanCanonicalSolids.IJoint] => {
-          const heel: IAutoMovieVector3 | undefined = heels.get(bone.bone);
-          return [
-            bone.bone,
-            {
-              parent: bone.parent,
-              carrier: carrier.get(bone.bone)!,
-              position: position.get(bone.bone)!,
-              tip: tip.get(bone.bone)!,
-              radius: bone.radius,
-              ...(heel === undefined ? {} : { heel }),
-            },
-          ];
-        }),
+        bind.map(
+          (bone: IBind): [string, IAutoMovieHumanCanonicalSolids.IJoint] => {
+            const heel: IAutoMovieVector3 | undefined = heels.get(bone.bone);
+            return [
+              bone.bone,
+              {
+                parent: bone.parent,
+                carrier: carrier.get(bone.bone)!,
+                position: position.get(bone.bone)!,
+                tip: tip.get(bone.bone)!,
+                radius: bone.radius,
+                ...(heel === undefined ? {} : { heel }),
+              },
+            ];
+          },
+        ),
       ),
       options.mass,
       options.id,
@@ -576,4 +676,10 @@ function toeSide(bone: string): string | null {
  */
 function vector(p: readonly number[]): IAutoMovieVector3 {
   return { x: p[0]!, y: p[1]!, z: p[2]! };
+}
+
+interface ICanonicalOptions {
+  mass: number;
+  id: string;
+  person: AutoMovieHumanJointStrength.IPerson;
 }

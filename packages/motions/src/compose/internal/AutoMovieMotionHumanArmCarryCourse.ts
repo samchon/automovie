@@ -107,9 +107,7 @@ export namespace AutoMovieMotionHumanArmCarryCourse {
       const held: IAutoMovieMotionHumanArmAngles.IAngles = from[side]!;
       const goal: IAutoMovieMotionHumanArmAngles.IAngles =
         AutoMovieMotionHumanArmAngles.angles(solved, side);
-      const blended: (to: IAutoMovieMotionHumanArmAngles.IAngles) => Arm = (
-        to: IAutoMovieMotionHumanArmAngles.IAngles,
-      ): Arm => {
+      function blended(to: IAutoMovieMotionHumanArmAngles.IAngles): Arm {
         const upper: ReturnType<typeof blendHumanJoint.between> =
           blendHumanJoint.between(
             body,
@@ -131,7 +129,7 @@ export namespace AutoMovieMotionHumanArmCarryCourse {
           lower: lower(share),
           hand: hand(share),
         });
-      };
+      }
       const plain: Arm = blended(goal);
       plains[side] = plain;
       const aimed: IAutoMovieMotionHumanArmAngles.IAngles =
@@ -142,7 +140,7 @@ export namespace AutoMovieMotionHumanArmCarryCourse {
       const others: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
         limbs[`${side}Arm`]?.clear ?? [];
       const posed: Map<number, IAutoMoviePose> = new Map();
-      const pose = (share: number): IAutoMoviePose => {
+      function pose(share: number): IAutoMoviePose {
         let at: IAutoMoviePose | undefined = posed.get(share);
         if (at === undefined) {
           at = planning;
@@ -161,16 +159,16 @@ export namespace AutoMovieMotionHumanArmCarryCourse {
           posed.set(share, at);
         }
         return at;
-      };
+      }
       // Each of the room's two readings keeps the share's blend of its own
       // two ends: the depth an end's upper arm lies in the chest is not
       // room for the forearm on the way.
-      const reading = (
+      function reading(
         of: IAutoMovieMotionHumanArmClearance.IArm,
         share: number,
         fingers?: IAutoMovieMotionHumanArmAngles.IAngles["fingers"],
-      ): IAutoMovieMotionHumanArmClearance.IBaseline =>
-        HumanArmClearance.baseline(
+      ): IAutoMovieMotionHumanArmClearance.IBaseline {
+        return HumanArmClearance.baseline(
           body,
           fingers === undefined
             ? pose(share)
@@ -180,6 +178,7 @@ export namespace AutoMovieMotionHumanArmCarryCourse {
           others,
           resolution(),
         );
+      }
       let ends:
         | readonly [
             IAutoMovieMotionHumanArmClearance.IBaseline,
@@ -200,10 +199,11 @@ export namespace AutoMovieMotionHumanArmCarryCourse {
         ends ??= [reading(held, 0, held.fingers), reading(aimed, 1)];
         // Beside the arrival a key may keep at least the arrival's own room,
         // so the place's contact is never read as room to clear.
-        const beside = (from: number, to: number): number =>
-          key > HumanArmClearing.BESIDE
+        function beside(from: number, to: number): number {
+          return key > HumanArmClearing.BESIDE
             ? Math.max(from * (1 - key) + to * key, to)
             : from * (1 - key) + to * key;
+        }
         // The fingers as the carry shows them at the key, on their way from
         // the held shape to the place's, so the room read is the room of
         // the hand that is drawn.

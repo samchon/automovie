@@ -31,9 +31,9 @@ export namespace AutoMovieEngineEnvironment {
    * Validate a typed external environment context against building-owned IDs.
    *
    * Version 1 uses metres. Instant times are finite and strictly increasing.
-   * Supply finite nonnegative direct and diffuse illuminance, and null or
-   * fractional outdoor humidity. A positive direct beam requires the sun above
-   * the reference horizon.
+   * Supply nonnegative direct and diffuse illuminance, and null or fractional
+   * outdoor humidity. A positive direct beam requires the sun above the
+   * reference horizon.
    *
    * Directions need a finite measured length above 1e-12. Occluder planes and
    * reserved IDs are checked at their fields. Findings use $input paths and
@@ -60,10 +60,10 @@ export namespace AutoMovieEngineEnvironment {
   /**
    * Estimate dew point in degrees Celsius with the Magnus water-pressure fit.
    *
-   * Supply finite dry-bulb temperature in degrees Celsius and finite relative
-   * humidity in (0, 1]. Inputs outside that domain throw. The fitted
-   * coefficients apply over roughly -45 to 60 degrees Celsius. Extrapolation
-   * retains the equation's singularities.
+   * Supply dry-bulb temperature in degrees Celsius and finite relative humidity
+   * in (0, 1]. Inputs outside that domain throw. The fitted coefficients apply
+   * over roughly -45 to 60 degrees Celsius. Extrapolation retains the
+   * equation's singularities.
    */
   export function dewPoint(
     temperature: number,
@@ -168,9 +168,9 @@ export namespace AutoMovieEngineEnvironment {
    * 1,013.25 millibars and 10 degrees Celsius. Observer elevation defaults to
    * zero metres.
    *
-   * Inputs require finite site and atmosphere scalars, integer UTC calendar
-   * fields and seconds from zero through 60, including fractional seconds. The
-   * solver allows finite east longitudes of any sign and applies a refraction
+   * Inputs require site and atmosphere scalars, integer UTC calendar fields and
+   * seconds from zero through 60, including fractional seconds. The solver
+   * allows finite east longitudes of any sign and applies a refraction
    * correction at and above its geometric cutoff. The low-accuracy orbital
    * approximation is intended for dates within a few centuries of 2000. Extreme
    * dates or atmosphere inputs can exceed the formulas' numeric range.

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBernstein64 as B, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineBernstein64 as B,
+} from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieCompactCurveApproximation,
@@ -42,22 +45,15 @@ export function approximateRecoveryCompactCurves(
     maximumArcs: options.maximumPieces,
     maximumDepth: options.maximumDepth,
   });
-  if (
-    ![3, 4, 5, "mixed"].includes(options.degree) ||
-    !Number.isSafeInteger(options.maximumQueries) ||
-    options.maximumQueries < 1
-  )
-    diagnostics.push(
-      "A supported degree and positive safe-integer query budget are required.",
-    );
+  if (options.maximumQueries < 1)
+    diagnostics.push("A query budget of at least one is required.");
   if (
     curve.knots.some(
-      (t: number): boolean =>
-        !Number.isFinite(t) || t <= curve.domain.start || t >= curve.domain.end,
+      (t: number): boolean => t <= curve.domain.start || t >= curve.domain.end,
     )
   )
     diagnostics.push(
-      "Source observation knots must lie strictly inside the finite domain.",
+      "Source observation knots must lie strictly inside the domain.",
     );
   const pieces: IAutoMovieRegisteredPlanarCurvePiece[] = [];
   let queries: number = 0;
@@ -154,7 +150,7 @@ export function approximateRecoveryCompactCurves(
   function nodes(
     a: number,
     b: number,
-  ): { fitting: number[]; validation: number[] } {
+  ): IApproximateRecoveryCompactCurvesNodesResult {
     const partition: number[] = [a];
     for (let i: number = upper(a); i < support.length && support[i]! < b; ++i)
       partition.push(support[i]!);
@@ -249,10 +245,9 @@ export function approximateRecoveryCompactCurves(
       for (let j: number = 0; j < width; ++j)
         solution[j] += projection * decomposition.rightColumns[k]![j]!;
     }
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
-      solution.some(
-        (value: number): boolean => value === Infinity || value === -Infinity,
-      ) ||
+      solution.some((value: number): boolean => Math.abs(value) === Infinity) ||
       solution[0]! <= 0 ||
       solution[1]! <= 0
     )
@@ -394,7 +389,7 @@ export function approximateRecoveryCompactCurves(
     while (pending.length !== 0) {
       const interval: Interval = pending.pop()!;
       const { a, b, depth } = interval;
-      const sample: { fitting: number[]; validation: number[] } = nodes(a, b);
+      const sample: IApproximateRecoveryCompactCurvesSample = nodes(a, b);
       const validation: number[] = [
         ...new Set([...sample.fitting, ...sample.validation]),
       ].sort((x: number, y: number): number => x - y);
@@ -420,7 +415,11 @@ export function approximateRecoveryCompactCurves(
               maximumDepth: 1,
             },
           );
-        if (conic.status === "complete" && conic.arcs.length === 1) {
+        if (
+          conic.success &&
+          conic.type === "complete" &&
+          conic.arcs.length === 1
+        ) {
           const candidate: IAutoMovieRegisteredPlanarCurvePiece & {
             kind: "conic";
           } = { ...conic.arcs[0]!, kind: "conic" };
@@ -482,4 +481,14 @@ export function approximateRecoveryCompactCurves(
       `${omitted} source domain(s) omitted after piece, depth, query or numerical admission limits.`,
     );
   return result();
+}
+
+interface IApproximateRecoveryCompactCurvesNodesResult {
+  fitting: number[];
+  validation: number[];
+}
+
+interface IApproximateRecoveryCompactCurvesSample {
+  fitting: number[];
+  validation: number[];
 }

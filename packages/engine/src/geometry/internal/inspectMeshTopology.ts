@@ -6,6 +6,7 @@ import {
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
 import { createMeshEdgeKey } from "../../math/internal/createMeshEdgeKey";
 import { decomposeFiniteBinary64 } from "../../math/internal/decomposeFiniteBinary64";
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { weldMeshCorners } from "./weldMeshCorners";
 
 /*
@@ -20,8 +21,7 @@ import { weldMeshCorners } from "./weldMeshCorners";
  * degenerate, by ordinal, and contributes no edges in either mode. A closed
  * solid reports `watertight`; an assembly whose members share faces, or a
  * surface meant to stay open, reports its boundary and non-manifold edge counts
- * rather than passing. Non-finite components are counted across positions,
- * normals, UVs, colours and relief weights. Coordinates are metres and the
+ * rather than passing. Coordinates are metres and the
  * volume, by the divergence theorem, is cubic metres, positive for an
  * outward-wound closed shell.
  *
@@ -33,18 +33,18 @@ import { weldMeshCorners } from "./weldMeshCorners";
  * Parameter mesh: Mesh to measure.
  * Returns: Counts, degenerate ordinals, closure and volume.
  */
-export const inspectMeshTopology: (
+export function inspectMeshTopology(
   mesh: IAutoMovieMesh,
-) => IAutoMovieMeshTopology = (
-  mesh: IAutoMovieMesh,
-): IAutoMovieMeshTopology => {
+): IAutoMovieMeshTopology {
   const p: number[] = mesh.positions;
   let needsWeldCheck: boolean = false;
+  let largest: number = 0;
   for (const coordinate of p) {
-    if (!Number.isFinite(coordinate))
-      throw new Error("mesh topology positions must be finite");
-    if (!Number.isFinite(coordinate * AutoMovieEngineMeshWeldGrid))
+    // Detects overflow of this code's own weld-grid scaling, not an invalid
+    // input, and selects the exact weld check.
+    if (overflowsBinary64(coordinate * AutoMovieEngineMeshWeldGrid))
       needsWeldCheck = true;
+    largest = Math.max(largest, Math.abs(coordinate));
   }
   const {
     indices,
@@ -56,10 +56,12 @@ export const inspectMeshTopology: (
     needsWeldCheck &&
     indices.some((index: number): boolean => {
       const at: number = index * 3;
+      // Detects overflow of this code's own weld-grid scaling, not an
+      // invalid input.
       return (
-        !Number.isFinite(p[at]! * AutoMovieEngineMeshWeldGrid) ||
-        !Number.isFinite(p[at + 1]! * AutoMovieEngineMeshWeldGrid) ||
-        !Number.isFinite(p[at + 2]! * AutoMovieEngineMeshWeldGrid)
+        overflowsBinary64(p[at]! * AutoMovieEngineMeshWeldGrid) ||
+        overflowsBinary64(p[at + 1]! * AutoMovieEngineMeshWeldGrid) ||
+        overflowsBinary64(p[at + 2]! * AutoMovieEngineMeshWeldGrid)
       );
     })
   )
@@ -84,21 +86,26 @@ export const inspectMeshTopology: (
   for (const count of edges.values())
     if (count === 1) boundaryEdges += 1;
     else if (count > 2) nonManifoldEdges += 1;
+  // Every intermediate of the direct sum is bounded by 6 M^3 per triangle,
+  // with M the largest coordinate magnitude. When twice that total overflows,
+  // this code's own sum could overflow, so the exact recomputation runs.
+  const direct: boolean =
+    12 * largest * largest * largest * (indices.length / 3) !== Infinity;
   let sixVolume: number = 0;
-  for (let index: number = 0; index < indices.length; index += 3) {
-    const a: number = indices[index]! * 3;
-    const b: number = indices[index + 1]! * 3;
-    const c: number = indices[index + 2]! * 3;
-    sixVolume +=
-      p[a]! * (p[b + 1]! * p[c + 2]! - p[b + 2]! * p[c + 1]!) +
-      p[a + 1]! * (p[b + 2]! * p[c]! - p[b]! * p[c + 2]!) +
-      p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
-  }
-  const volume: number = Number.isFinite(sixVolume)
-    ? sixVolume / 6
-    : exactSignedVolume(p, indices);
-  if (!Number.isFinite(volume))
-    throw new Error("mesh topology signed volume is outside finite range");
+  if (direct)
+    for (let index: number = 0; index < indices.length; index += 3) {
+      const a: number = indices[index]! * 3;
+      const b: number = indices[index + 1]! * 3;
+      const c: number = indices[index + 2]! * 3;
+      sixVolume +=
+        p[a]! * (p[b + 1]! * p[c + 2]! - p[b + 2]! * p[c + 1]!) +
+        p[a + 1]! * (p[b + 2]! * p[c]! - p[b]! * p[c + 2]!) +
+        p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
+    }
+  const volume: number = direct ? sixVolume / 6 : exactSignedVolume(p, indices);
+  // Detects overflow of this code's own exact rounding, not an invalid input.
+  if (overflowsBinary64(volume))
+    throw new Error("mesh topology signed volume overflows");
   return {
     triangles: indices.length / 3,
     degenerate: degenerateTriangles.length,
@@ -108,7 +115,7 @@ export const inspectMeshTopology: (
     watertight: edges.size > 0 && boundaryEdges === 0 && nonManifoldEdges === 0,
     volume,
   };
-};
+}
 
 /* Sum the actual origin tetrahedra when the direct intermediate overflows. */
 function exactSignedVolume(

@@ -103,12 +103,8 @@ export namespace walkLocomoteLowering {
     foot: number,
     exact: (t: number) => Readonly<Record<AutoMovieHumanSide, number>>,
   ): (seconds: number) => Record<AutoMovieHumanSide, number> {
-    const course: (
-      side: AutoMovieHumanSide,
-    ) => (seconds: number) => number[] = (
-      side: AutoMovieHumanSide,
-    ): ((seconds: number) => number[]) =>
-      prepareHumanSampledCourse({
+    function course(side: AutoMovieHumanSide): (seconds: number) => number[] {
+      return prepareHumanSampledCourse({
         from: 0,
         to: duration,
         marks: marks(swings),
@@ -121,6 +117,7 @@ export namespace walkLocomoteLowering {
         tolerance: { kind: "absolute", absolute: pitchTolerance(foot) },
         step: AutoMovieMotionHumanArmCourse.STEP,
       });
+    }
     const left: (seconds: number) => number[] = course("left");
     const right: (seconds: number) => number[] = course("right");
     return (seconds: number): Record<AutoMovieHumanSide, number> => ({
@@ -152,7 +149,9 @@ export namespace walkLocomoteLowering {
     drop: number,
     pitches: Readonly<Record<AutoMovieHumanSide, number>>,
   ): walkReach.IGround {
-    const read: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> | undefined =
+    const read:
+      | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+      | undefined =
       resolution === undefined
         ? undefined
         : prepareHumanPoseResolution.read(resolution);

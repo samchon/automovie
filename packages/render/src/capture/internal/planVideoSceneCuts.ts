@@ -30,7 +30,7 @@ import { videoStreamMap } from "./videoStreamMap";
 export function planVideoSceneCuts(
   props: IAutoMoviePlanVideoSceneCutsProps,
 ): string[] {
-  if (!(props.threshold >= 0 && props.threshold <= 100))
+  if (props.threshold < 0 || props.threshold > 100)
     throw new Error(
       `A scene-cut threshold of ${props.threshold} is not a score from 0 to 100`,
     );

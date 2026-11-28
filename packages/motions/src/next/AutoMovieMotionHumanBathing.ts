@@ -1,8 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBathing,
-  IAutoMovieMotionHumanChainCore,
 } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 
 /**
  * Bathing (`IAutoMovieMotionHumanBathing`) composed from shipped actions:
@@ -42,7 +43,7 @@ export namespace AutoMovieMotionHumanBathing {
    *   about +Y, along the tub.
    * @returns The chain with the entry appended.
    */
-  export function intoTub<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function intoTub<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     params: IAutoMovieMotionHumanBathing.IIntoTub,
   ): Chain {
@@ -68,7 +69,7 @@ export namespace AutoMovieMotionHumanBathing {
    *   `onto` outside it both feet land on.
    * @returns The chain with the exit appended.
    */
-  export function outOfTub<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function outOfTub<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     params: IAutoMovieMotionHumanBathing.IOutOfTub,
   ): Chain {
@@ -83,22 +84,23 @@ export namespace AutoMovieMotionHumanBathing {
    * @param params The `tap` knob.
    * @returns The chain with the wash appended.
    */
-  export function shower<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function shower<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     params: IAutoMovieMotionHumanBathing.IShower,
   ): Chain {
     const tap = params.tap;
-    const scrub = (
+    function scrub(
       current: Chain,
       side: AutoMovieHumanSide,
       region: IAutoMovieMotionHumanBathing.IWashed,
-    ): Chain =>
-      current.act("touch", {
+    ): Chain {
+      return current.act("touch", {
         target: { kind: "self", region },
         hand: side,
         kind: "rub",
         count: SCRUBS,
       });
+    }
     const opened: Chain = chain.act("operate", {
       kind: { kind: "knob", at: tap, turn: TAP_TURN },
     });
@@ -125,7 +127,7 @@ export namespace AutoMovieMotionHumanBathing {
    * @param params The `towel` subject and its `handle` grip.
    * @returns The chain with the drying appended.
    */
-  export function towelDry<Chain extends IAutoMovieMotionHumanChainCore>(
+  export function towelDry<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     params: IAutoMovieMotionHumanBathing.ITowelDry,
   ): Chain {

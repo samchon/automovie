@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createViolin as createViolinImplementation } from "./internal/createViolin";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import { createViolin as createViolinImplementation } from "./internal/createViolin";
 
 /** Public operations for Auto Movie Archetype Violin. */
 export namespace AutoMovieArchetypeViolin {
@@ -8,17 +8,24 @@ export namespace AutoMovieArchetypeViolin {
    * A violin with four bowed-string contacts and a neck grasp.
    *
    * The violin lies on its back with the neck along +X and string1 on its -Z
-   * edge. The bow is made separately with AutoMovieArchetypeInstrument.createViolinBow.
+   * edge. The bow is made separately with
+   * AutoMovieArchetypeInstrument.createViolinBow.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypeViolin.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeViolin.Affordance, AutoMovieArchetypeViolin.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeViolin.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeViolin.Affordance,
+    AutoMovieArchetypeViolin.Dimension
+  > {
     return createViolinImplementation(params, seed);
   }
 
@@ -61,4 +68,5 @@ export namespace AutoMovieArchetypeViolin {
     | "bridgeSpacing"
     | "bridgeHeight"
     | "mass"
-  >;}
+  >;
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
@@ -11,9 +14,10 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
- * `AutoMovieEngineKinematics.gazeChainJoints({ rig, flexionDeg, twistDeg })` splits one aim over the neck
- * and head: the head takes what its range holds on each axis, the neck the rest
- * up to its own range, and anything left stays on the head unclamped.
+ * `AutoMovieEngineKinematics.gazeChainJoints({ rig, flexionDeg, twistDeg })`
+ * splits one aim over the neck and head: the head takes what its range holds on
+ * each axis, the neck the rest up to its own range, and anything left stays on
+ * the head unclamped.
  *
  * Fixture: the average adult rig, its head and neck ranges H and N (declared,
  * else the humanoid defaults).
@@ -33,34 +37,51 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const rig: IAutoMovieSkeleton = body.skeleton;
-  const range = (name: "head" | "neck"): IAutoMovieJointConstraint => {
+  function range(name: "head" | "neck"): IAutoMovieJointConstraint {
     const override: IAutoMovieJointConstraint | null = rig.bones.find(
       (bone: IAutoMovieBone): boolean => bone.bone === name,
     )!.constraint;
-    return override === null ? AutoMovieEngineDefaultHumanoidRom[name]! : override;
-  };
+    return override === null
+      ? AutoMovieEngineDefaultHumanoidRom[name]!
+      : override;
+  }
   const H: number = range("head").flexion!.max;
   const N: number = range("neck").flexion!.max;
-  const flexion = (joints: IAutoMovieJointPose[]): [string, number | null][] =>
-    joints.map((j) => [j.bone, j.flexion]);
+  function flexion(joints: IAutoMovieJointPose[]): [string, number | null][] {
+    return joints.map((j) => [j.bone, j.flexion]);
+  }
 
   // 1.
   TestValidator.equals(
     "no rig",
-    AutoMovieEngineKinematics.gazeChainJoints({ rig: null, flexionDeg: 10, twistDeg: 5 }),
+    AutoMovieEngineKinematics.gazeChainJoints({
+      rig: null,
+      flexionDeg: 10,
+      twistDeg: 5,
+    }),
     [{ bone: "head", flexion: 10, abduction: null, twist: 5 }],
   );
 
   // 2.
   TestValidator.equals(
     "head alone",
-    flexion(AutoMovieEngineKinematics.gazeChainJoints({ rig, flexionDeg: H / 2, twistDeg: 0 })),
+    flexion(
+      AutoMovieEngineKinematics.gazeChainJoints({
+        rig,
+        flexionDeg: H / 2,
+        twistDeg: 0,
+      }),
+    ),
     [["head", H / 2]],
   );
 
   // 3.
   const split: [string, number | null][] = flexion(
-    AutoMovieEngineKinematics.gazeChainJoints({ rig, flexionDeg: H + 1, twistDeg: 0 }),
+    AutoMovieEngineKinematics.gazeChainJoints({
+      rig,
+      flexionDeg: H + 1,
+      twistDeg: 0,
+    }),
   );
   TestValidator.predicate(
     "split",
@@ -73,7 +94,11 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
 
   // 4.
   const beyond: [string, number | null][] = flexion(
-    AutoMovieEngineKinematics.gazeChainJoints({ rig, flexionDeg: H + N + 7, twistDeg: 0 }),
+    AutoMovieEngineKinematics.gazeChainJoints({
+      rig,
+      flexionDeg: H + N + 7,
+      twistDeg: 0,
+    }),
   );
   TestValidator.predicate(
     "residual",
@@ -84,6 +109,10 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
   TestValidator.equals(
     "prepared",
     AutoMovieEngineKinematics.prepareGazeChainJoints(rig)(H + 1, 3),
-    AutoMovieEngineKinematics.gazeChainJoints({ rig, flexionDeg: H + 1, twistDeg: 3 }),
+    AutoMovieEngineKinematics.gazeChainJoints({
+      rig,
+      flexionDeg: H + 1,
+      twistDeg: 3,
+    }),
   );
 }

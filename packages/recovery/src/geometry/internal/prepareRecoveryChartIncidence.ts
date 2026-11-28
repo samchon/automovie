@@ -3,7 +3,10 @@ import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
 } from "@automovie/interface";
 
-import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
+import {
+  type IRecoveryMeasuredChartFace,
+  measureRecoveryChartFace,
+} from "./measureRecoveryChartFace";
 
 /*
  * Build oriented edge incidence and per-vertex links once in source order.
@@ -20,14 +23,13 @@ export function prepareRecoveryChartIncidence(
   );
   const faces: Set<string> = new Set();
   for (const [face, triangle] of input.triangles.entries()) {
-    const measurement: ReturnType<typeof measureRecoveryChartFace> =
-      measureRecoveryChartFace(
-        input.vertices,
-        triangle,
-        input.fail,
-        input.invalidArea,
-        input.invalidAddress,
-      );
+    const measurement: IRecoveryMeasuredChartFace = measureRecoveryChartFace(
+      input.vertices,
+      triangle,
+      input.fail,
+      input.invalidArea,
+      input.invalidAddress,
+    );
     const word: string = [...triangle]
       .sort((a: number, b: number): number => a - b)
       .join(":");
@@ -63,14 +65,14 @@ interface IRecoveryChartIncidenceInput {
   onFace: (
     face: number,
     triangle: readonly [number, number, number],
-    geometry: ReturnType<typeof measureRecoveryChartFace>,
+    geometry: IRecoveryMeasuredChartFace,
   ) => void;
   invalidArea: string;
   invalidAddress?: string;
   duplicate: string;
 }
 
-interface IRecoveryChartIncidence {
+export interface IRecoveryChartIncidence {
   edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]>;
   links: Map<number, Set<number>>[];
 }

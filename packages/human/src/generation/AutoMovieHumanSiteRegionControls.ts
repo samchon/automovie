@@ -230,8 +230,9 @@ export namespace AutoMovieHumanSiteRegionControls {
         station: number,
         normalization: number,
       ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> => {
+        const readingResult = AutoMovieEngineViewOutline.at(outline, station);
         const reading: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(outline, station);
+          readingResult.success ? readingResult.value : readingResult.reason;
         if (typeof reading === "string")
           throw new Error(`Shared distal parameter jet: ${reading}`);
         return {

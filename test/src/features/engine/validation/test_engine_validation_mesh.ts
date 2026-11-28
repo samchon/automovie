@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineValidation,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -23,18 +26,26 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Three XYZ vertices use nine position scalars and six UV scalars. Vertex index three is out of bounds, an empty mesh has no vertex, and color value two exceeds the admitted range.
  */
 export function test_engine_validation_mesh(): void {
-  const base = (): IAutoMovieMesh => ({
-    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-    normals: null,
-    uvs: null,
-    indices: [0, 1, 2],
-    skin: null,
-  });
-  const paths = (mesh: IAutoMovieMesh): string[] => {
-    const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
-    AutoMovieEngineValidation.validateMesh(mesh, "m", new Set<string>(), collector);
+  function base(): IAutoMovieMesh {
+    return {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: null,
+      uvs: null,
+      indices: [0, 1, 2],
+      skin: null,
+    };
+  }
+  function paths(mesh: IAutoMovieMesh): string[] {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    AutoMovieEngineValidation.validateMesh(
+      mesh,
+      "m",
+      new Set<string>(),
+      collector,
+    );
     return collector.items.map((row: { path: string }): string => row.path);
-  };
+  }
   TestValidator.equals("base", paths(base()), []);
   TestValidator.predicate(
     "positions arity",

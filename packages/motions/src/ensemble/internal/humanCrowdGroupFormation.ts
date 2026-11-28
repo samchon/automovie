@@ -42,21 +42,21 @@ export function humanCrowdGroupFormation(
       reason: "walking group measurements cover two through four members",
       fix: "give a group of two through four members",
     });
-  if (!(density >= 0))
+  if (density < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "group.density",
       value: density,
-      reason: "pedestrian density must be finite and nonnegative",
+      reason: "pedestrian density must be nonnegative",
       fix: "give a density in pedestrians per square metre",
     });
   for (const halfBreadth of halfBreadths)
-    if (!(halfBreadth > 0))
+    if (halfBreadth <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "group.halfBreadths",
         value: halfBreadth,
-        reason: "each member must have a finite positive shoulder half breadth",
+        reason: "each member must have a positive shoulder half breadth",
         fix: "give each member's shoulder half breadth in metres",
       });
 
@@ -114,7 +114,7 @@ export function humanCrowdGroupFormation(
       },
     }),
   );
-  return HumanFormation({ frame, blocks });
+  return HumanFormation.create({ frame, blocks });
 }
 
 /*

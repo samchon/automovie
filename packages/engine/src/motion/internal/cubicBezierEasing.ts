@@ -15,26 +15,18 @@ export function cubicBezierEasing(
 ): number {
   const [x1, y1, x2, y2]: readonly [number, number, number, number] = control;
   const x: number = Math.min(1, Math.max(0, t));
-  const bez: (a: number, b: number, s: number) => number = (
-    a: number,
-    b: number,
-    s: number,
-  ): number => {
+  function bez(a: number, b: number, s: number): number {
     const c: number = 3 * a;
     const d: number = 3 * (b - a) - c;
     const e: number = 1 - c - d;
     return ((e * s + d) * s + c) * s;
-  };
-  const dbez: (a: number, b: number, s: number) => number = (
-    a: number,
-    b: number,
-    s: number,
-  ): number => {
+  }
+  function dbez(a: number, b: number, s: number): number {
     const c: number = 3 * a;
     const d: number = 3 * (b - a) - c;
     const e: number = 1 - c - d;
     return (3 * e * s + 2 * d) * s + c;
-  };
+  }
 
   let s: number = x;
   for (let i: number = 0; i < 8; ++i) {
@@ -52,9 +44,9 @@ export function cubicBezierEasing(
     // The bracket is closed to the width 32 bisections leave
     // (`bracketedCrossing`: false position on the cubic, then bisection for
     // whatever width that leaves), and its middle taken as before.
-    const closed: { low: number; high: number } = bracketedCrossing({
+    const closed: ICubicBezierEasingClosed = bracketedCrossing({
       f: (at: number): number => bez(x1, x2, at) - x,
-      past: (excess: number): boolean => !(excess < 0),
+      past: (excess: number): boolean => excess >= 0,
       low: 0,
       high: 1,
       tolerance: 2 ** -HALVINGS,
@@ -68,3 +60,8 @@ export function cubicBezierEasing(
  * The bisections whose final bracket width the fallback closes to.
  */
 const HALVINGS: number = 32;
+
+interface ICubicBezierEasingClosed {
+  low: number;
+  high: number;
+}

@@ -1,12 +1,6 @@
-import { AutoMovieArchetypeScenicBasket } from "../AutoMovieArchetypeScenicBasket";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeScenicBasket } from "../AutoMovieArchetypeScenicBasket";
 import { ScenicContainerConstruction } from "./ScenicContainerConstruction";
-
 
 /*
  * A closed coil basket or open fish basket, with a supported placement surface.
@@ -24,14 +18,5 @@ export function createScenicBasket(
   AutoMovieArchetypeScenicBasket.Affordance,
   AutoMovieArchetypeScenicBasket.Dimension
 > {
-  return ScenicContainerConstruction.baskets(
-    ArchetypeDraw.choice(
-      "scenicContainer",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeScenicBasket.KINDS,
-    ),
-    params,
-    seed,
-  );
+  return ScenicContainerConstruction.baskets(params.kind, params, seed);
 }

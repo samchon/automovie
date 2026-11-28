@@ -1,19 +1,21 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeClimbingHoldData } from "./internal/AutoMovieArchetypeClimbingHoldData";
 
-/** Creates a deterministic climbing hold fixture and exposes its construction parameters. */
+/**
+ * Creates a deterministic climbing hold fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeClimbingHold {
   /**
-   * A wall-mounted climbing ledge with a lip grip and a separate flat toe patch.
+   * A wall-mounted climbing ledge with a lip grip and a separate flat toe
+   * patch.
    *
    * The mounting face lies at Z = 0, the base is at Y = 0, and the occupied
    * rectangle projects along +Z toward the performer. Width runs along X. The
@@ -115,9 +117,30 @@ export namespace AutoMovieArchetypeClimbingHold {
 
   /** Authored size limits for the coarse set geometry. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(0.05, 0.28, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
-    rise: AutoMovieArchetypeBand.metres(0.02, 0.08, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
-    depth: AutoMovieArchetypeBand.metres(0.04, 0.24, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.1, 2, AutoMovieArchetypeClimbingHoldData.PROFILE, true),
+    width: AutoMovieArchetypeBand.metres(
+      0.05,
+      0.28,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
+    rise: AutoMovieArchetypeBand.metres(
+      0.02,
+      0.08,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
+    depth: AutoMovieArchetypeBand.metres(
+      0.04,
+      0.24,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.1,
+      2,
+      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      true,
+    ),
   };
 }

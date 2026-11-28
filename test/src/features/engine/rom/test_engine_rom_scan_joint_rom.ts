@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -8,8 +6,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineKinematics.scanJointRom` reports each axis fault in axis order with its distance past
- * the limit; `overshoot` sums them.
+ * `AutoMovieEngineKinematics.scanJointRom` reports each axis fault in axis
+ * order with its distance past the limit; `overshoot` sums them.
  *
  * Constraint: flexion [-10, 20], abduction [0, 30], twist immobile.
  *
@@ -30,25 +28,31 @@ export function test_engine_rom_scan_joint_rom(): void {
     abduction: { min: 0, max: 30 },
     twist: null,
   };
-  const pose = (
+  function pose(
     flexion: number | null,
     abduction: number | null,
     twist: number | null,
-  ): IAutoMovieJointPose => ({
-    bone: "leftUpperArm",
-    flexion,
-    abduction,
-    twist,
-  });
-  const scan = (
+  ): IAutoMovieJointPose {
+    return {
+      bone: "leftUpperArm",
+      flexion,
+      abduction,
+      twist,
+    };
+  }
+  function scan(
     joint: IAutoMovieJointPose,
-  ): [string, number, number | undefined][] => {
+  ): [string, number, number | undefined][] {
     const faults: [string, number, number | undefined][] = [];
-    AutoMovieEngineKinematics.scanJointRom(joint, constraint, (part, actual, overshoot) => {
-      faults.push([part, actual, overshoot]);
-    });
+    AutoMovieEngineKinematics.scanJointRom(
+      joint,
+      constraint,
+      (part, actual, overshoot) => {
+        faults.push([part, actual, overshoot]);
+      },
+    );
     return faults;
-  };
+  }
   TestValidator.equals("inside", scan(pose(5, 10, 0)), []);
   TestValidator.equals("rest", scan(pose(null, null, null)), []);
   TestValidator.equals("faults", scan(pose(50, -5, 7)), [
@@ -58,7 +62,10 @@ export function test_engine_rom_scan_joint_rom(): void {
   ]);
   TestValidator.equals(
     "sum",
-    AutoMovieEngineKinematics.scanJointRomOvershoot(pose(50, -5, 7), constraint),
+    AutoMovieEngineKinematics.scanJointRomOvershoot(
+      pose(50, -5, 7),
+      constraint,
+    ),
     42,
   );
 }

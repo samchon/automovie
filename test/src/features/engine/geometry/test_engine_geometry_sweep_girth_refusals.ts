@@ -13,8 +13,8 @@ import { throwsError } from "../../internal/throwsError";
 
 /**
  * Without a declared perimeter the subdivided limit falls short of a ring's
- * girth, and `sampleSurfaceNetwork` refuses a perimeter on a ring that
- * cannot hold it.
+ * girth, and `sampleSurfaceNetwork` refuses a perimeter on a ring that cannot
+ * hold it.
  *
  * Fixture: the elliptic girth tube (exponent 2); its middle ring's section
  * perimeter is the 4096-segment polyline of the compiled sweep at u = 0.5.
@@ -57,32 +57,42 @@ export function test_engine_geometry_sweep_girth_refusals(): void {
     exponent: 2,
     perimeter,
   });
-  const girth = (
+  function girth(
     change: (
       ring: IAutoMovieSurfaceNetwork.IRing,
     ) => IAutoMovieSurfaceNetwork.IRing,
-  ): IAutoMovieSurfaceNetwork => ({
-    ...tube,
-    rings: tube.rings!.map((ring: IAutoMovieSurfaceNetwork.IRing) =>
-      ring.name === "girth" ? change(ring) : ring,
-    ),
-  });
-  const bare = (
+  ): IAutoMovieSurfaceNetwork {
+    return {
+      ...tube,
+      rings: tube.rings!.map((ring: IAutoMovieSurfaceNetwork.IRing) =>
+        ring.name === "girth" ? change(ring) : ring,
+      ),
+    };
+  }
+  function bare(
     ring: IAutoMovieSurfaceNetwork.IRing,
-  ): IAutoMovieSurfaceNetwork.IRing => ({ name: ring.name, edges: ring.edges });
-  const edge = (from: number, to: number, n: number): IAutoMovieSurfaceNetwork.IRing["edges"][number] => ({
-    type: "sweep",
-    sweep: "tube",
-    from: { u: 0.5, v: from },
-    to: { u: 0.5, v: to },
-    segments: { lowest: n, low: (3 * n) / 2, medium: 2 * n, high: 2 * n },
-  });
+  ): IAutoMovieSurfaceNetwork.IRing {
+    return { name: ring.name, edges: ring.edges };
+  }
+  function edge(
+    from: number,
+    to: number,
+    n: number,
+  ): IAutoMovieSurfaceNetwork.IRing["edges"][number] {
+    return {
+      type: "sweep",
+      sweep: "tube",
+      from: { u: 0.5, v: from },
+      to: { u: 0.5, v: to },
+      segments: { lowest: n, low: (3 * n) / 2, medium: 2 * n, high: 2 * n },
+    };
+  }
   const banded: IAutoMovieSurfaceNetwork = sweepTransitionTube();
   for (const [label, network, message] of [
     [
       "not positive",
       girth((ring) => ({ ...ring, perimeter: -1 })),
-      "positive and finite",
+      "perimeter must be positive",
     ],
     [
       "beside positions",
@@ -164,7 +174,10 @@ export function test_engine_geometry_sweep_girth_refusals(): void {
       label,
       throwsError(
         (): unknown =>
-          AutoMovieEngineSweep.sampleSurfaceNetwork({ network, tier: "medium" }),
+          AutoMovieEngineSweep.sampleSurfaceNetwork({
+            network,
+            tier: "medium",
+          }),
         message,
       ),
     );

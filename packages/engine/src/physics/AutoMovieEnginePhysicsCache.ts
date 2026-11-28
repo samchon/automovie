@@ -73,9 +73,9 @@ export class AutoMovieEnginePhysicsCache {
   /**
    * Interpolate completed world-space cache frames at local film seconds.
    *
-   * Rejects nonfinite/out-of-film time, an empty cache or missing bracketing
-   * frames. Every frame must retain the same body/segment schema; direct cache
-   * writes do not validate that invariant. Returns fresh poses and velocities.
+   * Rejects out-of-film time, an empty cache or missing bracketing frames.
+   * Every frame must retain the same body/segment schema; direct cache writes
+   * do not validate that invariant. Returns fresh poses and velocities.
    */
   public at(seconds: number): IAutoMoviePhysicalFrame {
     if (seconds < 0 || seconds > this.duration || this.frames.length === 0)
@@ -109,7 +109,10 @@ export class AutoMovieEnginePhysicsCache {
                       position: AutoMovieEngineVector3.add(
                         state.position,
                         AutoMovieEngineVector3.scale(
-                          AutoMovieEngineVector3.subtract(next.position, state.position),
+                          AutoMovieEngineVector3.subtract(
+                            next.position,
+                            state.position,
+                          ),
                           t,
                         ),
                       ),
@@ -121,7 +124,10 @@ export class AutoMovieEnginePhysicsCache {
                       velocity: AutoMovieEngineVector3.add(
                         state.velocity,
                         AutoMovieEngineVector3.scale(
-                          AutoMovieEngineVector3.subtract(next.velocity, state.velocity),
+                          AutoMovieEngineVector3.subtract(
+                            next.velocity,
+                            state.velocity,
+                          ),
                           t,
                         ),
                       ),

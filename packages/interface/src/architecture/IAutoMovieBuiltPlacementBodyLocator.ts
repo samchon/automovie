@@ -10,20 +10,26 @@
  * performing full building validation themselves.
  */
 export type IAutoMovieBuiltPlacementBodyLocator =
-  | {
-      /** Address an individual visible building element. */
-      kind: "element";
+  | IAutoMovieBuiltPlacementBodyLocator.IElement
+  | IAutoMovieBuiltPlacementBodyLocator.IPopulation;
 
-      /** Stable element identity inside the queried built environment. */
-      id: string;
-    }
-  | {
-      /** Address one compact repeated population without expanding its members. */
-      kind: "population";
+export namespace IAutoMovieBuiltPlacementBodyLocator {
+  export interface IElement {
+    /** Address an individual visible building element. */
+    kind: "element";
 
-      /**
-       * Stable instance-set identity (`set.id`) inside the queried built
-       * environment.
-       */
-      id: string;
-    };
+    /** Stable element identity inside the queried built environment. */
+    id: string;
+  }
+
+  export interface IPopulation {
+    /** Address one compact repeated population without expanding its members. */
+    kind: "population";
+
+    /**
+     * Stable instance-set identity (`set.id`) inside the queried built
+     * environment.
+     */
+    id: string;
+  }
+}

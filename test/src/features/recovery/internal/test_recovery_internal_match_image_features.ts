@@ -23,13 +23,13 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Equal unit descriptors have distance zero and the other axis is the distinct positive-distance competitor. A single target has no runner-up. Two targets require exactly two comparisons for one source.
  */
 export function test_recovery_internal_match_image_features(): void {
-  const feature = (
+  function feature(
     channel: number,
     x: number,
     y: number,
   ): Parameters<
     typeof AutoMovieRecoveryTrackLineage.matchImageFeatures
-  >[0][number] => {
+  >[0][number] {
     const descriptor: Float64Array = new Float64Array(128);
     descriptor[channel] = 1;
     return {
@@ -39,7 +39,7 @@ export function test_recovery_internal_match_image_features(): void {
       response: 1,
       descriptor,
     };
-  };
+  }
   const first = [feature(0, 10, 20), feature(1, 30, 40)];
   const second = [feature(1, 31, 41), feature(0, 11, 21)];
   const matches: ReturnType<

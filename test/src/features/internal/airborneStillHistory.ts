@@ -14,13 +14,12 @@ import { airbornePlaced } from "./airbornePlaced";
  * @param body The body, one part riding the hips.
  * @returns The history of that body over any span.
  */
-export const airborneStillHistory: (
+export function airborneStillHistory(
   body: IAutoMovieResolveCenterOfMass.IModel,
-) => AutoMovieEngineMotionAirborneRotation.ICachedHistory = (
-  body: IAutoMovieResolveCenterOfMass.IModel,
-): AutoMovieEngineMotionAirborneRotation.ICachedHistory =>
-  AutoMovieEngineMotionAirborneRotation.history(
+): AutoMovieEngineMotionAirborneRotation.ICachedHistory {
+  return AutoMovieEngineMotionAirborneRotation.history(
     body,
     (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
       airbornePlaced({ hips: { x: 0, y: 0, z: 0 } }),
   );
+}

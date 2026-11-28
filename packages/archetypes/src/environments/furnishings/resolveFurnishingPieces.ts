@@ -51,15 +51,11 @@ export function resolveFurnishingPieces(
   const clearances: Set<string> = new Set();
 
   // Name why a relation's reference to another role cannot be read yet.
-  const earlier: (
+  function earlier(
     role: string,
     field: string,
     name: string,
-  ) => FurnishingRect.IPlacement = (
-    role: string,
-    field: string,
-    name: string,
-  ): FurnishingRect.IPlacement => {
+  ): FurnishingRect.IPlacement {
     const found: FurnishingRect.IPlacement | undefined = placed.get(name);
     if (found !== undefined) return found;
     throw new Error(
@@ -67,13 +63,12 @@ export function resolveFurnishingPieces(
         ? `${id} ${role} place.${field} "${name}" is a later piece; a relation names only an earlier one`
         : `${id} ${role} place.${field} "${name}" names no piece of the room`,
     );
-  };
+  }
 
   for (const role of roles) {
     const piece: resolveFurnishingPieces.IPiece = props.pieces[role]!;
-    const override:
-      | IAutoMovieFurnishingOverride
-      | undefined = props.overrides?.[role];
+    const override: IAutoMovieFurnishingOverride | undefined =
+      props.overrides?.[role];
     let placement: FurnishingRect.IPlacement;
     let heading: number;
     if (override !== undefined) {
@@ -97,9 +92,9 @@ export function resolveFurnishingPieces(
     } else if (piece.place.kind === "facing") {
       const place: IAutoMovieFurnishingRelation.IFacing = piece.place;
       const offset: number = place.offset ?? 0;
-      if (!(place.distance >= 0))
+      if (place.distance < 0)
         throw new Error(
-          `${id} ${role} place.distance needs a finite nonnegative distance`,
+          `${id} ${role} place.distance needs a nonnegative distance`,
         );
       const target: FurnishingRect.IPlacement = earlier(
         role,
@@ -138,7 +133,7 @@ export function resolveFurnishingPieces(
       const elevation: number = place.elevation ?? (lowest > 0 ? lowest : 0);
       if (elevation < 0)
         throw new Error(
-          `${id} ${role} place needs a finite offset and gap and a finite nonnegative elevation`,
+          `${id} ${role} place needs an offset, a gap and a nonnegative elevation`,
         );
       let start: number = offset;
       if (place.after !== undefined) {
@@ -310,9 +305,9 @@ function reserve(
     const front: boolean = side === "front";
     const face: number = front ? max.x - min.x : max.z - min.z;
     const span: number = clear.width ?? Math.max(face, aisle);
-    if (!(clear.depth > 0) || !(span > 0))
+    if (clear.depth <= 0 || span <= 0)
       throw new Error(
-        `${id} ${role} ${name} clearance needs a positive finite depth and width`,
+        `${id} ${role} ${name} clearance needs a positive depth and width`,
       );
     const centre: number = front ? (min.x + max.x) / 2 : (min.z + max.z) / 2;
     const local: FurnishingRect.IRect = front

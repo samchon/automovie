@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicsCache as Cache, AutoMovieEnginePhysicalPlayback as Playback, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEnginePhysicsCache as Cache,
+  AutoMovieEnginePhysicalPlayback as Playback,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalSimulation,
@@ -177,7 +182,7 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
    * Own only codec metadata; the existing numeric frame stream is borrowed
    * unchanged.
    */
-  const copy: () => IAutoMoviePhysicsCache = (): IAutoMoviePhysicsCache => {
+  function copy(): IAutoMoviePhysicsCache {
     const cache: IAutoMoviePhysicsCache = new Cache(
       simulation.cache.identity,
       120,
@@ -191,7 +196,7 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
     );
     cache.recovery.ball = structuredClone(recovery);
     return cache;
-  };
+  }
   const ordered: IAutoMoviePhysicalPlayback = await Playback.decode(
     await Playback.encode(copy(), 1_000_000),
     simulation.cache.identity,
@@ -199,7 +204,11 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
   );
   TestValidator.equals(
     "latest admitted landing retains its independent endpoint offset",
-    AutoMovieEnginePhysics.samplePhysicalRecoverySupport(ordered.recovery.ball, "root", 0.8).offset.x,
+    AutoMovieEnginePhysics.samplePhysicalRecoverySupport(
+      ordered.recovery.ball,
+      "root",
+      0.8,
+    ).offset.x,
     0.3,
   );
   const cancelled: IAutoMoviePhysicsCache = copy();

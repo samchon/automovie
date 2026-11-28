@@ -8,9 +8,9 @@ import { TestValidator } from "@nestia/e2e";
 import { outwardBoxMesh } from "../../internal/outwardBoxMesh";
 
 /**
- * `createMeshWindingQuery` reads a point's generalized winding number:
- * the solid angle the surface subtends over 4 pi, telling solid from empty
- * space on closed, nearly closed, overlapping and reversed surfaces.
+ * `createMeshWindingQuery` reads a point's generalized winding number: the
+ * solid angle the surface subtends over 4 pi, telling solid from empty space on
+ * closed, nearly closed, overlapping and reversed surfaces.
  *
  * Fixture: the outward unit cube [0, 1]^3 (`outwardBoxMesh`), its top face its
  * last two triangles. A missing face seen from the centre is a sixth of the
@@ -32,53 +32,86 @@ import { outwardBoxMesh } from "../../internal/outwardBoxMesh";
  * @evidence contracts/development/testing.md#independent-expectations A closed cube subtends 4π at its centre. Removing one symmetric face removes a sixth. Overlap adds signed solid angles and reversing faces negates winding.
  */
 export function test_engine_geometry_mesh_winding(): void {
-  const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-12;
-  const cube: IAutoMovieMesh = outwardBoxMesh({ x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 });
+  function close(a: number, b: number): boolean {
+    return Math.abs(a - b) <= 1e-12;
+  }
+  const cube: IAutoMovieMesh = outwardBoxMesh(
+    { x: 0, y: 0, z: 0 },
+    { x: 1, y: 1, z: 1 },
+  );
   const closed = AutoMovieEngineGeometry.createMeshWindingQuery(cube);
 
   // 1.
   const centre: IAutoMovieMeshWinding = closed([0.5, 0.5, 0.5]);
-  TestValidator.predicate("centre", close(centre.winding, 1) && centre.inside && !centre.surface);
+  TestValidator.predicate(
+    "centre",
+    close(centre.winding, 1) && centre.inside && !centre.surface,
+  );
   const beside: IAutoMovieMeshWinding = closed([2, 0.5, 0.5]);
-  TestValidator.predicate("beside", close(beside.winding, 0) && !beside.inside && !beside.surface);
+  TestValidator.predicate(
+    "beside",
+    close(beside.winding, 0) && !beside.inside && !beside.surface,
+  );
 
   // 2.
-  const open = AutoMovieEngineGeometry.createMeshWindingQuery({ ...cube, indices: cube.indices!.slice(0, 30) });
+  const open = AutoMovieEngineGeometry.createMeshWindingQuery({
+    ...cube,
+    indices: cube.indices!.slice(0, 30),
+  });
   const held: IAutoMovieMeshWinding = open([0.5, 0.5, 0.5]);
   TestValidator.predicate("held", close(held.winding, 5 / 6) && held.inside);
   const above: IAutoMovieMeshWinding = open([0.5, 0.5, 1.5]);
-  TestValidator.predicate("above the hole", close(Math.abs(above.winding), 1 / 6) && !above.inside);
+  TestValidator.predicate(
+    "above the hole",
+    close(Math.abs(above.winding), 1 / 6) && !above.inside,
+  );
 
   // 3.
-  const shifted: IAutoMovieMesh = outwardBoxMesh({ x: 0.5, y: 0, z: 0 }, { x: 1.5, y: 1, z: 1 });
+  const shifted: IAutoMovieMesh = outwardBoxMesh(
+    { x: 0.5, y: 0, z: 0 },
+    { x: 1.5, y: 1, z: 1 },
+  );
   const pair = AutoMovieEngineGeometry.createMeshWindingQuery({
     ...cube,
     positions: [...cube.positions, ...shifted.positions],
-    indices: [...cube.indices!, ...shifted.indices!.map((i: number): number => i + 8)],
+    indices: [
+      ...cube.indices!,
+      ...shifted.indices!.map((i: number): number => i + 8),
+    ],
   });
   TestValidator.equals(
     "overlap",
-    [pair([0.75, 0.5, 0.5]).winding, pair([0.25, 0.5, 0.5]).winding, pair([2, 0.5, 0.5]).winding].map(
-      (w: number): number => Math.round(w * 1e9) / 1e9,
-    ),
+    [
+      pair([0.75, 0.5, 0.5]).winding,
+      pair([0.25, 0.5, 0.5]).winding,
+      pair([2, 0.5, 0.5]).winding,
+    ].map((w: number): number => Math.round(w * 1e9) / 1e9),
     [2, 1, 0],
   );
 
   // 4.
-  const reversed: IAutoMovieMeshWinding = AutoMovieEngineGeometry.createMeshWindingQuery({
-    ...cube,
-    indices: cube.indices!.map((_: number, at: number): number => cube.indices![at - (at % 3) + (2 - (at % 3))]!),
-  })([0.5, 0.5, 0.5]);
-  TestValidator.predicate("reversed", close(reversed.winding, -1) && reversed.inside);
+  const reversed: IAutoMovieMeshWinding =
+    AutoMovieEngineGeometry.createMeshWindingQuery({
+      ...cube,
+      indices: cube.indices!.map(
+        (_: number, at: number): number =>
+          cube.indices![at - (at % 3) + (2 - (at % 3))]!,
+      ),
+    })([0.5, 0.5, 0.5]);
+  TestValidator.predicate(
+    "reversed",
+    close(reversed.winding, -1) && reversed.inside,
+  );
 
   // 5.
   const top: IAutoMovieMeshWinding = closed([0.5, 0.5, 1]);
   TestValidator.predicate("on the face", top.surface && !top.inside);
 
   // 6.
-  const flat: IAutoMovieMeshWinding = AutoMovieEngineGeometry.createMeshWindingQuery({
-    ...cube,
-    indices: [...cube.indices!, 0, 0, 7],
-  })([0.5, 0.5, 0.5]);
+  const flat: IAutoMovieMeshWinding =
+    AutoMovieEngineGeometry.createMeshWindingQuery({
+      ...cube,
+      indices: [...cube.indices!, 0, 0, 7],
+    })([0.5, 0.5, 0.5]);
   TestValidator.predicate("zero area", close(flat.winding, 1) && flat.inside);
 }

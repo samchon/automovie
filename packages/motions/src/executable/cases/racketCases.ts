@@ -2,13 +2,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanRacket,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -57,7 +56,7 @@ export function racketCases(
       "golfAddress",
     ] as const satisfies readonly IAutoMovieMotionHumanRacket.Position[]) {
       const name: string = `racket-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -72,7 +71,9 @@ export function racketCases(
               proficiency: { level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("racket", { kind }).node,
+          composition: AutoMovieMotionHumanChain.subject("a").act("racket", {
+            kind,
+          }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -91,10 +92,12 @@ export function racketCases(
         "strokeEnd",
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
-      const width = (t: number): number =>
-        Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return performance.bones("a", t).get(bone)!.worldPosition;
+      }
+      function width(t: number): number {
+        return Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
@@ -105,7 +108,10 @@ export function racketCases(
             everydayVerdicts.within(
               "fists apart on the handle",
               AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(at(mid, "leftHand"), at(mid, "rightHand")),
+                AutoMovieEngineVector3.subtract(
+                  at(mid, "leftHand"),
+                  at(mid, "rightHand"),
+                ),
               ),
               1.5 * m.hand,
               "mm",
@@ -159,18 +165,25 @@ export function racketCases(
             at(mid, "hips"),
           );
           const lean: number =
-            (Math.acos(trunk.y / AutoMovieEngineVector3.length(trunk)) * 180) / Math.PI;
+            (Math.acos(trunk.y / AutoMovieEngineVector3.length(trunk)) * 180) /
+            Math.PI;
           verdicts.push({
             name: "trunk 25 to 45 deg from the vertical",
             passed: lean >= 25 && lean <= 45,
             detail: `${lean.toFixed(1)} deg`,
           });
           const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(at(mid, "leftUpperArm"), at(mid, "rightUpperArm")),
+            AutoMovieEngineVector3.add(
+              at(mid, "leftUpperArm"),
+              at(mid, "rightUpperArm"),
+            ),
             0.5,
           );
           const hands: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(at(mid, "leftHand"), at(mid, "rightHand")),
+            AutoMovieEngineVector3.add(
+              at(mid, "leftHand"),
+              at(mid, "rightHand"),
+            ),
             0.5,
           );
           verdicts.push(

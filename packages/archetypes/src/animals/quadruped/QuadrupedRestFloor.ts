@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
@@ -8,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeConvexCell } from "../../core";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
 /*
  * Exact lowest world Y of one posed rigid solid used by a rest cycle.
@@ -23,8 +26,10 @@ export function QuadrupedRestFloor(
   part: IAutoMovieModelPart,
   cells?: AutoMovieArchetypeConvexCell.Table,
 ): number {
-  if (part.transform === null || part.transform === undefined)
-    throw new RangeError(`Rest requires transformed rigid geometry: ${part.id}`);
+  if (part.transform === null)
+    throw new RangeError(
+      `Rest requires transformed rigid geometry: ${part.id}`,
+    );
   const shape: IAutoMoviePrimitiveShape | undefined =
     part.geometry.type === "primitive" ? part.geometry.shape : undefined;
   if (shape?.type === "plane") return Infinity;
@@ -35,14 +40,12 @@ export function QuadrupedRestFloor(
         : shape.type === "sphere"
           ? [shape.radius]
           : [shape.height, shape.radius];
-    if (dimensions.some((value: number): boolean => !(value > 0)))
-      throw new RangeError(
-        `Rest requires positive finite dimensions: ${part.id}`,
-      );
+    if (dimensions.some((value: number): boolean => value <= 0))
+      throw new RangeError(`Rest requires positive dimensions: ${part.id}`);
   }
   for (const axis of ["x", "y", "z"] as const)
     if (part.transform.scale[axis] !== 1)
-      throw new RangeError(`Rest requires a finite rigid part: ${part.id}`);
+      throw new RangeError(`Rest requires a rigid part: ${part.id}`);
   const rotation: IAutoMovieQuaternion = part.transform.rotation;
   const norm: number = Math.hypot(
     rotation.x,
@@ -50,17 +53,25 @@ export function QuadrupedRestFloor(
     rotation.z,
     rotation.w,
   );
-  if (!(Math.abs(norm - 1) <= 64 * Number.EPSILON))
+  if (Math.abs(norm - 1) > 64 * Number.EPSILON)
     throw new RangeError(`Rest requires a unit rotation: ${part.id}`);
-  const unit: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(rotation);
+  const unit: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.normalize(rotation);
   if (shape === undefined) {
-    const cell: AutoMovieArchetypeConvexCell.ICell | undefined = cells?.get(part.id);
+    const cell: AutoMovieArchetypeConvexCell.ICell | undefined = cells?.get(
+      part.id,
+    );
     if (cell === undefined || cell.geometry !== part.geometry)
-      throw new RangeError(`Rest requires matching convex material: ${part.id}`);
+      throw new RangeError(
+        `Rest requires matching convex material: ${part.id}`,
+      );
     // A linear coordinate on a closed convex cell takes its minimum at a corner.
     let minimum: number = Infinity;
     for (const point of cell.points)
-      minimum = Math.min(minimum, AutoMovieEngineQuaternion.rotateVectorY(unit, point));
+      minimum = Math.min(
+        minimum,
+        AutoMovieEngineQuaternion.rotateVectorY(unit, point),
+      );
     return part.transform.translation.y + minimum;
   }
   const base: Pick<IAutoMoviePhysicalShape, "id" | "material" | "transform"> = {

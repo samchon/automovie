@@ -92,7 +92,8 @@ export function appendServiceNetworkSegments(
         if (
           port !== undefined &&
           port.section !== null &&
-          Math.abs(port.section - segment.section) > AutoMovieEngineServiceEpsilon
+          Math.abs(port.section - segment.section) >
+            AutoMovieEngineServiceEpsilon
         )
           out.push(
             "range",
@@ -109,25 +110,9 @@ export function appendServiceNetworkSegments(
           `a run needs at least 2 route points, but had ${segment.route.length}`,
           segment.route.length,
         );
-      let finiteRoute: boolean = true;
       let previous: IAutoMovieVector3 | undefined;
       for (const [at, point] of segment.route.entries()) {
-        let finitePoint: boolean = true;
-        for (const axis of ["x", "y", "z"] as const) {
-          const coordinate: number = point[axis];
-          if (!(coordinate > -Infinity && coordinate < Infinity)) {
-            finitePoint = false;
-            finiteRoute = false;
-            out.push(
-              "range",
-              `${path}.route[${at}].${axis}`,
-              "a service route coordinate must be finite in world metres",
-              coordinate,
-            );
-          }
-        }
         if (
-          finitePoint &&
           previous !== undefined &&
           distance(previous, point) <= AutoMovieEngineServiceEpsilon
         )
@@ -137,13 +122,13 @@ export function appendServiceNetworkSegments(
             "consecutive route points must be distinct",
             point,
           );
-        previous = finitePoint ? point : undefined;
+        previous = point;
       }
       const head: IAutoMovieVector3 = segment.route[0];
       const tail: IAutoMovieVector3 = segment.route[segment.route.length - 1];
-      if (finiteRoute && from !== undefined && head !== undefined)
+      if (from !== undefined && head !== undefined)
         coincident(head, from.position, `${path}.route[0]`, from.id, out);
-      if (finiteRoute && to !== undefined && tail !== undefined)
+      if (to !== undefined && tail !== undefined)
         coincident(
           tail,
           to.position,
@@ -185,7 +170,7 @@ export function appendServiceNetworkSegments(
             segment.radius,
             segment.radius - sleeve.radius,
           );
-        if (finiteRoute && segment.route.length >= 2) {
+        if (segment.route.length >= 2) {
           const reach: number = sleeve.radius + segment.radius;
           if (routeDistanceSquared(segment, sleeve.position) > reach * reach)
             out.push(
@@ -197,8 +182,7 @@ export function appendServiceNetworkSegments(
         }
       });
 
-      if (finiteRoute)
-        appendServiceCrossings(network, environment, segment, path, out);
+      appendServiceCrossings(network, environment, segment, path, out);
     },
   );
 

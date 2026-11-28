@@ -197,8 +197,14 @@ export namespace receive {
             shared.receiverAt.point,
             handshake.arm(body, side, shoulder).limit,
           );
-    const leaned = (share: number): IAutoMovieMotionHumanPosture =>
-      HumanSeatedReach.posed(body, held, lean.joints, lean.share * share);
+    function leaned(share: number): IAutoMovieMotionHumanPosture {
+      return HumanSeatedReach.posed(
+        body,
+        held,
+        lean.joints,
+        lean.share * share,
+      );
+    }
     const setback: number = HumanPrehension.aperture(shared.target.width);
     const short: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       shared.receiverAt.point,
@@ -227,17 +233,16 @@ export namespace receive {
     );
     let carry: IAutoMovieVector3 = shared.receiverFrom.point;
     if (takes) {
-      const carryAt: (pitch?: number) => IAutoMovieVector3 = (
-        pitch: number = 0,
-      ): IAutoMovieVector3 => HumanHandover.carried(body, held, side, pitch);
+      function carryAt(pitch: number = 0): IAutoMovieVector3 {
+        return HumanHandover.carried(body, held, side, pitch);
+      }
       carry = carryAt();
-      const tipped: (goal: IAutoMovieHumanLimbGoal) => number = (
-        goal: IAutoMovieHumanLimbGoal,
-      ): number =>
-        HumanHandover.tipped(body, side, {
+      function tipped(goal: IAutoMovieHumanLimbGoal): number {
+        return HumanHandover.tipped(body, side, {
           ...held,
           limbs: { ...held.limbs, [`${side}Arm`]: goal },
         });
+      }
       let least: number = Infinity;
       for (const pitch of PITCHES) {
         const place: IAutoMovieVector3 = carryAt(pitch);
@@ -246,7 +251,10 @@ export namespace receive {
             tipped({
               point: place,
               rotation: AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+                AutoMovieEngineQuaternion.fromAxisAngle(
+                  { x: 0, y: 1, z: 0 },
+                  yaw,
+                ),
                 shared.receiverShown.rotation,
               ),
               bend,
@@ -261,7 +269,9 @@ export namespace receive {
     }
     const end: IAutoMovieVector3 = takes ? carry : shared.receiverFrom.point;
     // A hand that took the prop carries it; an empty one returns as it reached.
-    const travel: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(end, arrive));
+    const travel: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(end, arrive),
+    );
     const back: number = takes
       ? HumanPrehension.carry(travel)
       : HumanPrehension.nominal(travel, 0);
@@ -334,9 +344,7 @@ export namespace receive {
     // the turn about the vertical, which the take-away chooses
     // (`HumanHandoverUpright`). Each original yaw callback re-reads its raw
     // transport, digits, direct body and complete other goals.
-    const frameAt: (seconds: number) => HumanHandoverUpright.IFrame = (
-      seconds: number,
-    ): HumanHandoverUpright.IFrame => {
+    function frameAt(seconds: number): HumanHandoverUpright.IFrame {
       const t: number = Math.min(duration, Math.max(0, seconds));
       let wrist: IAutoMovieVector3;
       let rotation: IAutoMovieQuaternion;
@@ -412,12 +420,15 @@ export namespace receive {
         rotation: (yaw: number): IAutoMovieQuaternion =>
           takes && t > leave
             ? AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+                AutoMovieEngineQuaternion.fromAxisAngle(
+                  { x: 0, y: 1, z: 0 },
+                  yaw,
+                ),
                 rotation,
               )
             : rotation,
       };
-    };
+    }
     const turn: (seconds: number) => number = takes
       ? HumanHandover.upright(
           body,

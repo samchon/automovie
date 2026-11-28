@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeStageCartridgeProp } from "../AutoMovieArchetypeStageCartridgeProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageCartridgeProp } from "../AutoMovieArchetypeStageCartridgeProp";
 import { StageTokenConstruction } from "./StageTokenConstruction";
-
 
 /*
  * Paper cylinder stage silhouette.
@@ -25,7 +25,8 @@ export function createStageCartridgeProp(
   AutoMovieArchetypeStageCartridgeProp.Dimension
 > {
   return StageTokenConstruction("cartridge", params, seed, (builder, d) => {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const r: number = d.diameter! / 2;
     builder.rod("paper", r, v(0, 0, 0), v(0, d.length!, 0), {
       color: "#d8cfb8",

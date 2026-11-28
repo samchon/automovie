@@ -11,17 +11,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../../kinematics/internal/indexSkeletonTopology";
 import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
-import type { IPlantStanceFeetProps } from "./IPlantStanceFeetProps";
 import { groundFunction } from "../../space/internal/groundFunction";
-import { assemblePlantedFeet } from "./assemblePlantedFeet";
 import { AutoMovieEngineHumanoidLegChains } from "../AutoMovieEngineHumanoidLegChains";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
+import type { IPlantStanceFeetProps } from "./IPlantStanceFeetProps";
+import { assemblePlantedFeet } from "./assemblePlantedFeet";
 import { pinStanceTargets } from "./pinStanceTargets";
 import { rekeyPlantedFeet } from "./rekeyPlantedFeet";
 import { resolveBoneMap } from "./resolveBoneMap";
-import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import { sampleStanceTimes } from "./sampleStanceTimes";
 
 /*
@@ -39,19 +39,17 @@ export function plantStanceFeet(
   );
   const tolerance: number = props.tolerance ?? DEFAULT_TOLERANCE;
   const legs: readonly IAutoMovieFootLeg[] = props.legs ?? DEFAULT_LEGS;
-  if (tolerance < 0)
-    throw new Error("contact tolerance must be finite and non-negative");
+  if (tolerance < 0) throw new Error("contact tolerance must be non-negative");
 
   if (props.sampleRate !== undefined && props.sampleRate <= 0)
-    throw new Error(
-      `sampleRate must be a finite number > 0, but was ${props.sampleRate}`,
-    );
+    throw new Error(`sampleRate must be > 0, but was ${props.sampleRate}`);
 
   const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
     props.skeleton,
   );
-  const resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-    AutoMovieEngineKinematics.preparePoseResolution();
+  const resolution: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  > = AutoMovieEngineKinematics.preparePoseResolution();
   const demand: prepareSkeletonPoseResolution.IBoneDemand | undefined =
     props.poseResolution?.prepareBones(
       new Set(
@@ -65,7 +63,8 @@ export function plantStanceFeet(
     support?.boundaries,
   );
   const poses: IAutoMovieMotionSample[] = times.map(
-    (time: number): IAutoMovieMotionSample => AutoMovieEngineMotionSampling.sampleMotion(props.motion, time),
+    (time: number): IAutoMovieMotionSample =>
+      AutoMovieEngineMotionSampling.sampleMotion(props.motion, time),
   );
   if (support !== undefined)
     poses.forEach((sampled: IAutoMovieMotionSample, i: number): void => {
@@ -138,10 +137,13 @@ const DEFAULT_TOLERANCE: number = 0.02;
  * The humanoid legs, named from the shared chain table so the ground-IK pass
  * and the retarget contact pass cannot disagree about which bones a leg is.
  */
-const DEFAULT_LEGS: readonly IAutoMovieFootLeg[] = AutoMovieEngineHumanoidLegChains.map(
-  (chain: (typeof AutoMovieEngineHumanoidLegChains)[number]): IAutoMovieFootLeg => ({
-    foot: chain.effector,
-    upper: chain.upper,
-    lower: chain.lower,
-  }),
-);
+const DEFAULT_LEGS: readonly IAutoMovieFootLeg[] =
+  AutoMovieEngineHumanoidLegChains.map(
+    (
+      chain: (typeof AutoMovieEngineHumanoidLegChains)[number],
+    ): IAutoMovieFootLeg => ({
+      foot: chain.effector,
+      upper: chain.upper,
+      lower: chain.lower,
+    }),
+  );

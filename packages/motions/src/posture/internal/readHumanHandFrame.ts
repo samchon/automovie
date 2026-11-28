@@ -1,5 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Read a hand surface using its actual body-declared digit region bone.
@@ -15,9 +29,9 @@ export function readHumanHandFrame(
 ): IAutoMovieMotionHumanHand.IFrame {
   const hand: WorldBone = bones.get(`${side}Hand`)!;
   const local: IAutoMovieMotionHumanHand.IFrame = offset();
-  const turn: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-    v: IAutoMovieVector3,
-  ): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, v);
+  function turn(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, v);
+  }
   if (!digital)
     return {
       point: worldPoint(hand.worldPosition, local.point, hand.worldRotation),
@@ -25,8 +39,12 @@ export function readHumanHandFrame(
       forward: turn(local.forward),
     };
   const actual: IAutoMovieHumanoidSurfaces.IFrame = region(body, side, surface);
-  const placed: ReturnType<typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace> =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(actual, bones.get(actual.bone)!);
+  const placed: ReturnType<
+    typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    actual,
+    bones.get(actual.bone)!,
+  );
   return {
     point: placed.point,
     normal: placed.normal,
@@ -119,7 +137,10 @@ function worldPoint(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(position, AutoMovieEngineQuaternion.rotateVector(rotation, point));
+  return AutoMovieEngineVector3.add(
+    position,
+    AutoMovieEngineQuaternion.rotateVector(rotation, point),
+  );
 }
 
 /*

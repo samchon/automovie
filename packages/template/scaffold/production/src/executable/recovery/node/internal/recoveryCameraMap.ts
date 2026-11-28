@@ -32,26 +32,23 @@ export function recoveryCameraMap(args: string[], sourceEpoch: string): void {
     throw new Error(
       "Usage: cameras map input.json new-output.json maxInputBytes",
     );
-  const bytes: Buffer = readRecoveryBoundedFile(
-    inputPath,
-    maxInputBytes,
-  );
+  const bytes: Buffer = readRecoveryBoundedFile(inputPath, maxInputBytes);
   const inputSha256: string = createHash("sha256").update(bytes).digest("hex");
   const spec: IAutoMovieRecoveryCameraMapFiles = JSON.parse(
     bytes.toString("utf8"),
   ) as IAutoMovieRecoveryCameraMapFiles;
-  const closed: (value: object, expected: readonly string[]) => boolean = (
-    value: object,
-    expected: readonly string[],
-  ): boolean =>
-    !!value &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Reflect.ownKeys(value).length === expected.length &&
-    Reflect.ownKeys(value).every(
-      (key: string | symbol): boolean =>
-        typeof key === "string" && expected.includes(key),
+  function closed(value: object, expected: readonly string[]): boolean {
+    return (
+      !!value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      Reflect.ownKeys(value).length === expected.length &&
+      Reflect.ownKeys(value).every(
+        (key: string | symbol): boolean =>
+          typeof key === "string" && expected.includes(key),
+      )
     );
+  }
   if (
     !closed(spec, [
       "schema",
@@ -90,8 +87,12 @@ export function recoveryCameraMap(args: string[], sourceEpoch: string): void {
       spec.capture.budget.maxPixels,
       spec.maxHeaderBytes,
     );
-  const outcome: ReturnType<typeof AutoMovieRecoveryObservation.estimateCameraMap> =
-    AutoMovieRecoveryObservation.estimateCameraMap({ ...spec.capture, views });
+  const outcome: ReturnType<
+    typeof AutoMovieRecoveryObservation.estimateCameraMap
+  > = AutoMovieRecoveryObservation.estimateCameraMap({
+    ...spec.capture,
+    views,
+  });
   if (!("value" in outcome)) throw new Error(outcome.diagnostics.join("; "));
   writeRecoveryArtifact(outputPath, {
     schema: "automovie-recovery-camera-map-artifact-v1",
@@ -100,7 +101,7 @@ export function recoveryCameraMap(args: string[], sourceEpoch: string): void {
     inputSha256,
     operation: {
       operator: outcome.operator,
-      status: outcome.status,
+      status: outcome.type,
       diagnostics: outcome.diagnostics,
     },
     value: outcome.value,

@@ -9,31 +9,32 @@ import { TestValidator } from "@nestia/e2e";
 import { vclose } from "../internal/vclose";
 
 /**
- * The engine's crowd steering pass keeps agents apart by anticipation,
- * brings each to its goal, does not depend on the order agents are listed
- * in, and never enters an obstacle that moves.
+ * The engine's crowd steering pass keeps agents apart by anticipation, brings
+ * each to its goal, does not depend on the order agents are listed in, and
+ * never enters an obstacle that moves.
  *
  * Scenarios, agents of 0.25 m radius at 1.34 m/s, the mean desired speed of
  * Helbing and Molnar 1995:
- * 1. Two agents head-on along one line 10 m apart: they never come within
- *    their summed radii, they pass on opposite sides (the lateral offset of
- *    each changes sign relative to the other), and both arrive.
- * 2. Two flows of six crossing at 90 degrees, each agent going 20 m along
- *    its flow to a goal of its own: no two agents overlap at any step and
- *    every agent arrives.
+ *
+ * 1. Two agents head-on along one line 10 m apart: they never come within their
+ *    summed radii, they pass on opposite sides (the lateral offset of each
+ *    changes sign relative to the other), and both arrive.
+ * 2. Two flows of six crossing at 90 degrees, each agent going 20 m along its flow
+ *    to a goal of its own: no two agents overlap at any step and every agent
+ *    arrives.
  * 3. A random crossing of 60 agents: the share of agent pairs whose time to
  *    collision falls under 1 s at some sample is smaller with the interaction
- *    than without it (the power law's qualitative oracle; Karamouzas,
- *    Skinner and Guy 2014 calibrate the force's scale on trajectories this
- *    test does not have).
+ *    than without it (the power law's qualitative oracle; Karamouzas, Skinner
+ *    and Guy 2014 calibrate the force's scale on trajectories this test does
+ *    not have).
  * 4. Listing the agents of scenario 2 in reverse order gives bit-identical
  *    courses.
  * 5. A 2 by 1 m box crossing a walker's way at 2 m/s: the walker's disc never
  *    enters the box at any 1/24 s sample, and the walker arrives.
- * 6. Moving and turning the whole of scenario 1 by 3 m and 37 degrees moves
- *    every course rigidly, within 1e-6 m.
- * 7. Course reads at the same off-grid time and after a seek own their
- *    position and velocity, even after the caller mutates an earlier read.
+ * 6. Moving and turning the whole of scenario 1 by 3 m and 37 degrees moves every
+ *    course rigidly, within 1e-6 m.
+ * 7. Course reads at the same off-grid time and after a seek own their position
+ *    and velocity, even after the caller mutates an earlier read.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the pass and reads its courses at every step: overlap, a wrong side, an agent that never arrives, an order-dependent sum, a moving obstacle entered, or a frame-dependent law is caught.
  * @evidence contracts/development/testing.md#independent-expectations Non-penetration and arrival are the requirement; the head-on side change and the order and frame invariances follow from the law's symmetry; the close-call comparison is the paper's qualitative finding against a non-interacting control, since the force scale is uncalibrated.
@@ -43,16 +44,20 @@ export function test_engine_steer_crowd(): void {
   const findings: string[] = [];
   const R: number = 0.25;
   const v: number = 1.34;
-  const agent = (
+  function agent(
     at: IAutoMovieVector3,
     goal: IAutoMovieVector3,
-  ): IAutoMovieCrowdAgent => ({ at, goal, radius: R, speed: v, start: 0 });
-  const point = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });
-  const gap = (
+  ): IAutoMovieCrowdAgent {
+    return { at, goal, radius: R, speed: v, start: 0 };
+  }
+  function point(x: number, z: number): IAutoMovieVector3 {
+    return { x, y: 0, z };
+  }
+  function gap(
     result: IAutoMovieSteerCrowd.IResult,
     n: number,
     t: number,
-  ): number => {
+  ): number {
     let least: number = Infinity;
     for (let i: number = 0; i < n; ++i)
       for (let j: number = i + 1; j < n; ++j) {
@@ -61,7 +66,7 @@ export function test_engine_steer_crowd(): void {
         least = Math.min(least, Math.hypot(a.x - b.x, a.z - b.z));
       }
     return least;
-  };
+  }
 
   // 1. Head-on.
   const ends: IAutoMovieVector3[] = [point(0, 10), point(0.01, 0)];
@@ -69,11 +74,13 @@ export function test_engine_steer_crowd(): void {
     agent(point(0, 0), ends[0]!),
     agent(point(0.01, 10), ends[1]!),
   ];
-  const headOn: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-    agents: pair,
-    from: 0,
-    to: 14,
-  });
+  const headOn: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer(
+    {
+      agents: pair,
+      from: 0,
+      to: 14,
+    },
+  );
   let closest: number = Infinity;
   for (let t: number = 0; t <= 14; t += 1 / 24)
     closest = Math.min(closest, gap(headOn, 2, t));
@@ -82,8 +89,11 @@ export function test_engine_steer_crowd(): void {
       `head-on: the agents came ${closest.toFixed(3)} m apart, at least ${2 * R} m expected`,
     );
   // They pass when their order along the line flips while each keeps to its own side of the other.
-  const along = (t: number): number =>
-    headOn.courses[0]!.at(t).position.z - headOn.courses[1]!.at(t).position.z;
+  function along(t: number): number {
+    return (
+      headOn.courses[0]!.at(t).position.z - headOn.courses[1]!.at(t).position.z
+    );
+  }
   if (!(along(0) < 0 && along(14) > 0))
     findings.push("head-on: the agents did not pass each other");
   for (const [i, c] of headOn.courses.entries())
@@ -123,11 +133,12 @@ export function test_engine_steer_crowd(): void {
       ),
     );
   }
-  const crossing: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-    agents: flows,
-    from: 0,
-    to: 30,
-  });
+  const crossing: IAutoMovieSteerCrowd.IResult =
+    AutoMovieEngineMotionCrowd.steer({
+      agents: flows,
+      from: 0,
+      to: 30,
+    });
   for (let t: number = 0; t <= 30; t += 1 / 24) {
     const d: number = gap(crossing, flows.length, t);
     if (d < 2 * R - 1e-6) {
@@ -150,10 +161,10 @@ export function test_engine_steer_crowd(): void {
 
   // 3. Close calls against a non-interacting control.
   let seed: number = 12345;
-  const random = (): number => {
+  function random(): number {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
-  };
+  }
   const crowd: IAutoMovieCrowdAgent[] = [];
   const goals: IAutoMovieVector3[] = [];
   for (let k: number = 0; k < 60; ++k) {
@@ -166,12 +177,12 @@ export function test_engine_steer_crowd(): void {
       ),
     );
   }
-  const ttc = (result: IAutoMovieSteerCrowd.IResult | null): number => {
+  function ttc(result: IAutoMovieSteerCrowd.IResult | null): number {
     let close: number = 0;
     for (let i: number = 0; i < crowd.length; ++i)
       for (let j: number = i + 1; j < crowd.length; ++j)
         for (let t: number = 0; t <= 20; t += 0.25) {
-          const at = (k: number): IKinematic => {
+          function at(k: number): IKinematic {
             if (result !== null) {
               const s: {
                 position: IAutoMovieVector3;
@@ -193,7 +204,7 @@ export function test_engine_steer_crowd(): void {
                   ? point(((g.x - c.at.x) * v) / L, ((g.z - c.at.z) * v) / L)
                   : point(0, 0),
             };
-          };
+          }
           const a: IKinematic = at(i);
           const b: IKinematic = at(j);
           const dx: number = b.p.x - a.p.x;
@@ -210,7 +221,7 @@ export function test_engine_steer_crowd(): void {
           }
         }
     return close;
-  };
+  }
   const steered: number = ttc(
     AutoMovieEngineMotionCrowd.steer({ agents: crowd, from: 0, to: 20 }),
   );
@@ -221,11 +232,12 @@ export function test_engine_steer_crowd(): void {
     );
 
   // 4. Order independence.
-  const reversed: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-    agents: [...flows].reverse(),
-    from: 0,
-    to: 30,
-  });
+  const reversed: IAutoMovieSteerCrowd.IResult =
+    AutoMovieEngineMotionCrowd.steer({
+      agents: [...flows].reverse(),
+      from: 0,
+      to: 30,
+    });
   for (let t: number = 0; t <= 30; t += 0.5)
     flows.forEach((_: IAutoMovieCrowdAgent, i: number): void => {
       const a: IAutoMovieVector3 = crossing.courses[i]!.at(t).position;
@@ -267,11 +279,12 @@ export function test_engine_steer_crowd(): void {
 
   // 6. A moved and turned frame.
   const turn: number = (37 * Math.PI) / 180;
-  const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    point(
+  function move(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return point(
       3 + p.x * Math.cos(turn) + p.z * Math.sin(turn),
       -1 - p.x * Math.sin(turn) + p.z * Math.cos(turn),
     );
+  }
   const moved: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
     agents: pair.map(
       (a: IAutoMovieCrowdAgent, i: number): IAutoMovieCrowdAgent => ({
@@ -294,7 +307,49 @@ export function test_engine_steer_crowd(): void {
         break;
       }
     }
+  const waypoints: readonly IAutoMovieVector3[] = [point(0, 2), point(2, 2)];
+  const decorated: readonly IAutoMovieVector3[] = Object.assign(
+    [...waypoints],
+    point(12, 0),
+  );
+  const baseline: IAutoMovieCrowdAgent.ICourse = course(waypoints);
+  const samePath: IAutoMovieCrowdAgent.ICourse = course(decorated);
+  const destination: IAutoMovieVector3 = point(0, 2);
+  const direct: IAutoMovieCrowdAgent.ICourse = course(destination);
+  const single: IAutoMovieCrowdAgent.ICourse = course([destination]);
+  for (const seconds of [0, 0.7, 1.8, 3, 5]) {
+    TestValidator.predicate(
+      "an array with point fields follows every waypoint",
+      vclose(
+        baseline.at(seconds).position,
+        samePath.at(seconds).position,
+        1e-10,
+      ),
+    );
+    TestValidator.predicate(
+      "one waypoint and a direct goal agree",
+      vclose(direct.at(seconds).position, single.at(seconds).position, 1e-10),
+    );
+  }
+  TestValidator.equals(
+    "decorated path arrival",
+    samePath.arrival,
+    baseline.arrival,
+  );
+  TestValidator.error("an empty array has no goal even with point fields", () =>
+    course(Object.assign([], destination)),
+  );
   TestValidator.equals("the crowd steering pass", findings, []);
+
+  function course(
+    goal: IAutoMovieCrowdAgent["goal"],
+  ): IAutoMovieCrowdAgent.ICourse {
+    return AutoMovieEngineMotionCrowd.steer({
+      agents: [{ ...agent(point(0, 0), point(0, 0)), goal }],
+      from: 0,
+      to: 5,
+    }).courses[0]!;
+  }
 }
 
 /** A position and a velocity, world metres and metres per second. */

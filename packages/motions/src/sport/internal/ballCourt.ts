@@ -28,6 +28,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
+import { ballCourtChamber } from "./ballCourtChamber";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtHand } from "./ballCourtHand";
 import { ballCourtShotFinish } from "./ballCourtShotFinish";
@@ -42,6 +43,13 @@ import { ballCourtSphere } from "./ballCourtSphere";
  * 10:73–80, distinguishes grounded and airborne handball delivery. This first
  * grounded version uses a planted base and a separate arm cocking and delivery
  * phase. Phase durations and limb targets are provisional staging values.
+ *
+ * Pace and skill. The release falls on the `stroke` instant that a staged
+ * catch and the aimed flight read, so skill never retimes it and never
+ * scatters the release, which would turn an authored score or pass into a
+ * miss: an intended miss is authored through `at`. Pace reaches the phrase
+ * through `manner` and the performance's tempo, which move the release with
+ * the phrase as one clock.
  * Parameter context: The ball-sport action instance and its actor and prop readers.
  * Parameter kind: The checked court phrase selected by ballSport.
  * Returns: Planted motion with named beats and, for a release, a grip window
@@ -69,8 +77,9 @@ export function ballCourt(
 
   const release: number = clock.at("stroke");
   const arm: number = body.measure.upperArm + body.measure.forearm;
-  const weight = (t: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], t);
+  function weight(t: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], t);
+  }
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: clock.at("ready"),
@@ -100,6 +109,13 @@ export function ballCourt(
       ? undefined
       : ballCourtSphere(context, prop, hands);
   const radius: number = ball?.sphere.radius ?? 0;
+  // Both palms carry the sphere ahead of the trunk, so its own surface must
+  // clear the chest and the face through the chamber and the stroke.
+  const chambered: boolean =
+    ball !== undefined &&
+    (kind === "chestPass" || kind === "bouncePass" || kind === "setShot") &&
+    context.entry.holds.left === prop &&
+    context.entry.holds.right === prop;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
     AutoMovieMotionHumanTrunk.crouch({
       body,
@@ -114,12 +130,12 @@ export function ballCourt(
       pitch: row.lean,
     }),
   ];
-  const place = (
+  function place(
     side: AutoMovieHumanSide,
     posture: IAutoMovieMotionHumanPosture,
     t: number,
     resolution?: Parameters<IAutoMovieMotionHumanPlaced.IArm["place"]>[2],
-  ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
+  ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> {
     const u: number = clock.progress("strokeStart", "stroke", t);
     const follow: number = clock.progress("stroke", "strokeEnd", t);
     const shoulders: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.shoulders(
@@ -137,12 +153,31 @@ export function ballCourt(
       arm,
       radius,
     );
+    // The palms stay either side of the sphere, so its centre shares their
+    // height and forward reach on the midline.
+    const reach: number = chambered
+      ? ballCourtChamber(
+          body,
+          posture,
+          resolution,
+          AutoMovieEngineVector3.add(
+            shoulders,
+            turn(yaw, { x: 0, y: offset.y, z: 0 }),
+          ),
+          turn(yaw, { x: 0, y: 0, z: 1 }),
+          offset.z,
+          radius,
+        )
+      : offset.z;
     return {
-      point: AutoMovieEngineVector3.add(shoulders, turn(yaw, offset)),
+      point: AutoMovieEngineVector3.add(
+        shoulders,
+        turn(yaw, { ...offset, z: reach }),
+      ),
       facing: AutoMovieEngineVector3.normalize(turn(yaw, facing)),
       forward: dribble ? turn(yaw, { x: 0, y: 0, z: 1 }) : { x: 0, y: 1, z: 0 },
     };
-  };
+  }
   for (const side of hands)
     primitives.push(
       ...AutoMovieMotionHumanPlaced.arm({
@@ -160,7 +195,11 @@ export function ballCourt(
           context.tempo,
         ),
         bend: guard || kind === "handballThrow" ? "raised" : "forward",
-        place: (posture, seconds, resolution) =>
+        place: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+          resolution?: Parameters<IAutoMovieMotionHumanPlaced.IArm["place"]>[2],
+        ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =>
           place(side, posture, seconds, resolution),
       }),
     );

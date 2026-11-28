@@ -10,13 +10,13 @@
  * (100 × 1.2 × π) = 0.1194` linear before the tone curve, at any light level.
  * Parameter lux: Metered illuminance in lux; finite and above zero.
  * Returns: EV100, in stops.
- * Error when `lux` is not finite and above zero, which no meter can set
+ * Error when `lux` is not above zero, which no meter can set
  * an exposure for.
  */
 export function incidentEv100(lux: number): number {
-  if (!(lux > 0))
+  if (lux <= 0)
     throw new Error(
-      `autoMovieIncidentEv100: lux must be finite and above zero, got ${lux}.`,
+      `autoMovieIncidentEv100: lux must be above zero, got ${lux}.`,
     );
   return Math.log2((lux * 100) / CALIBRATION);
 }

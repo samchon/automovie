@@ -1,10 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
@@ -16,14 +18,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  type AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanPropFrame
-} from "../../../../packages/motions/src/perform/internal/HumanPropFrame";
 
+import { HumanPropFrame } from "../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { assertTakeClean } from "./assertTakeClean";
 
 /**
@@ -85,11 +86,11 @@ export namespace everydayTake {
     seed: string,
     body: IAutoMovieMotionHumanBody,
     props: readonly IAutoMovieMotionHumanProp[],
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     laws: IAutoMovieMotionHumanPerformance.IInput["laws"] = [],
     others: readonly IOther[] = [],
   ): AutoMovieMotionHumanPerformance {
-    let composition: IAutoMovieMotionHumanChain = chain;
+    let composition: AutoMovieMotionHumanChain = chain;
     for (const other of others) composition = composition.with(other.chain);
     return new AutoMovieMotionHumanPerformance({
       seed,
@@ -136,9 +137,7 @@ export namespace everydayTake {
     to: number,
     performer: string = "actor",
   ): number {
-    const read: (t: number) => IAutoMovieRigidTransform = (
-      t: number,
-    ): IAutoMovieRigidTransform => {
+    function read(t: number): IAutoMovieRigidTransform {
       const hand: IAutoMovieResolvedBone = take
         .bones(performer, t)
         .get(`${side}Hand`)!;
@@ -146,12 +145,15 @@ export namespace everydayTake {
         HumanPropFrame.bone(hand),
         take.prop(subject, t),
       );
-    };
+    }
     const rest: IAutoMovieRigidTransform = read(from);
     let most: number = 0;
     for (let i: number = 1; i <= 24; ++i) {
       const t: number = from + ((to - from) * i) / 24;
-      most = Math.max(most, AutoMovieEngineVector3.distance(read(t).position, rest.position));
+      most = Math.max(
+        most,
+        AutoMovieEngineVector3.distance(read(t).position, rest.position),
+      );
     }
     return most;
   }
@@ -185,7 +187,10 @@ export namespace everydayTake {
     const frame: IAutoMovieRigidTransform = take.prop(subject, t);
     return AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, site.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        site.frame.translation,
+      ),
     );
   }
 
@@ -214,7 +219,9 @@ export namespace everydayTake {
    * @param build The build.
    * @returns The refusal, or undefined when it built.
    */
-  export function refusal(build: () => unknown): AutoMovieMotionHumanRefusal | undefined {
+  export function refusal(
+    build: () => unknown,
+  ): AutoMovieMotionHumanRefusal | undefined {
     try {
       build();
     } catch (error: unknown) {
@@ -232,7 +239,10 @@ export namespace everydayTake {
    * @param label What the take is.
    * @param take The placed take.
    */
-  export function clean(label: string, take: AutoMovieMotionHumanPerformance): void {
+  export function clean(
+    label: string,
+    take: AutoMovieMotionHumanPerformance,
+  ): void {
     try {
       assertTakeClean(label, take);
     } catch (error: unknown) {
@@ -264,7 +274,10 @@ export namespace everydayTake {
    * @returns The text.
    */
   export function describe(error: unknown): string {
-    if (error instanceof AutoMovieMotionHumanRefusal || !(error instanceof Error))
+    if (
+      error instanceof AutoMovieMotionHumanRefusal ||
+      !(error instanceof Error)
+    )
       return String(error);
     return [String(error), ...(error.stack ?? "").split("\n").slice(1, 9)].join(
       " | ",
@@ -298,6 +311,6 @@ export namespace everydayTake {
     yaw: number;
 
     /** Its chain. */
-    chain: IAutoMovieMotionHumanChain;
+    chain: AutoMovieMotionHumanChain;
   }
 }

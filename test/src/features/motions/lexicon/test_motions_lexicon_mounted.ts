@@ -3,41 +3,39 @@ import type {
   IAutoMovieMotionHumanMounted,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-import {
-  HumanMountedStirrups
-} from "../../../../../packages/motions/src/lexicon/internal/HumanMountedStirrups";
-import {
-  HumanMountedTimeline
-} from "../../../../../packages/motions/src/lexicon/internal/HumanMountedTimeline";
-import {
-  HumanMountedWhip
-} from "../../../../../packages/motions/src/lexicon/internal/HumanMountedWhip";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanMountedStirrups } from "../../../../../packages/motions/src/lexicon/internal/HumanMountedStirrups";
+import { HumanMountedTimeline } from "../../../../../packages/motions/src/lexicon/internal/HumanMountedTimeline";
+import { HumanMountedWhip } from "../../../../../packages/motions/src/lexicon/internal/HumanMountedWhip";
 import { nclose } from "../../internal/nclose";
 
 /** A figure of a transfer and a hold, its hands on the named contacts. */
-const figure = (
+function figure(
   transfer: number,
   hold: number,
   supports: IAutoMovieMotionHumanMounted.ISupports,
-): IAutoMovieMotionHumanMounted.IFigure => ({
-  seat: "basic",
-  transfer,
-  hold,
-  supports,
-});
+): IAutoMovieMotionHumanMounted.IFigure {
+  return {
+    seat: "basic",
+    transfer,
+    hold,
+    supports,
+  };
+}
 
 /** A hand's grip window on a contact. */
-const grip = (
+function grip(
   part: IAutoMovieMotionHumanContactWindow["part"],
-): IAutoMovieMotionHumanContactWindow => ({
-  part,
-  kind: "grip",
-  from: 0,
-  to: 1,
-  support: { kind: "ground" },
-});
+): IAutoMovieMotionHumanContactWindow {
+  return {
+    part,
+    kind: "grip",
+    from: 0,
+    to: 1,
+    support: { kind: "ground" },
+  };
+}
 
 /**
  * `HumanMountedTimeline` lays a mounted performance's clock out: each figure's
@@ -116,16 +114,18 @@ function scenario_test_motions_lexicon_mounted_timeline(): void {
 }
 
 /** A figureMountedWhip on a seat, its right hand on the rein, striking on a cue. */
-const figureMountedWhip = (
+function figureMountedWhip(
   seat: IAutoMovieMotionHumanMounted.Seat,
   whip?: IAutoMovieMotionHumanMounted.IWhip,
-): IAutoMovieMotionHumanMounted.IFigure => ({
-  seat,
-  transfer: 1,
-  hold: 2,
-  supports: { rightHand: "rein" },
-  ...(whip === undefined ? {} : { whip }),
-});
+): IAutoMovieMotionHumanMounted.IFigure {
+  return {
+    seat,
+    transfer: 1,
+    hold: 2,
+    supports: { rightHand: "rein" },
+    ...(whip === undefined ? {} : { whip }),
+  };
+}
 
 /** The seats out of the saddle. */
 const SEATS: readonly IAutoMovieMotionHumanMounted.Seat[] = [
@@ -228,9 +228,9 @@ function scenario_test_motions_lexicon_mounted_whip(): void {
     figureMountedWhip("basic"),
     figureMountedWhip("crouch"),
   ];
-  const pitch: (p: HumanMountedStirrups.IProfile) => number = (
-    p: HumanMountedStirrups.IProfile,
-  ): number => p.pitch;
+  function pitch(p: HumanMountedStirrups.IProfile): number {
+    return p.pitch;
+  }
   TestValidator.predicate(
     "the pitch blended",
     HumanMountedStirrups.blend(crouching, 1, 0, pitch) === 0 &&

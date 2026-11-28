@@ -6,9 +6,9 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
+import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
-import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
 import { physicalContactSupportGoals } from "./physicalContactSupportGoals";
 import { planPhysicalContactTargets } from "./planPhysicalContactTargets";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
@@ -33,18 +33,7 @@ export function trackPhysicalContactTargets(
   revision: number = 0,
   scene?: Record<string, Record<string, IAutoMovieRigidTransform>>,
   state?: IAutoMoviePhysicalRecoveryState,
-  peers?: {
-    /*
-     * Receipts that can withdraw another group member's target.
-     */
-    readonly contacts: readonly IAutoMovieContactReceipt[];
-    /*
-     * Every body's balance state, for the other group members.
-     */
-    readonly recovery: Readonly<
-      Record<string, IAutoMoviePhysicalRecoveryState>
-    >;
-  },
+  peers?: ITrackPhysicalContactTargetsPeers,
 ): Record<string, Record<string, IAutoMovieRigidTransform>> | undefined {
   if (
     (!target.bindings?.length &&
@@ -123,4 +112,15 @@ export function trackPhysicalContactTargets(
   }
   Object.assign(goals, Interval.sample(planned, seconds, input.rate));
   return scene;
+}
+
+interface ITrackPhysicalContactTargetsPeers {
+  /*
+   * Receipts that can withdraw another group member's target.
+   */
+  readonly contacts: readonly IAutoMovieContactReceipt[];
+  /*
+   * Every body's balance state, for the other group members.
+   */
+  readonly recovery: Readonly<Record<string, IAutoMoviePhysicalRecoveryState>>;
 }

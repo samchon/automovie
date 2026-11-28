@@ -1,8 +1,8 @@
 import {
   AutoMovieEnginePhysicalBalance,
-  AutoMovieEngineQuaternion,
   AutoMovieEnginePhysicalStanceBalance,
   AutoMovieEnginePhysicalStanceSwing,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -50,17 +50,27 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  */
 export function test_engine_physics_physical_stance_swing(): void {
   const failures: string[] = [];
-  const check = (name: string, actual: boolean, expected: boolean): void => {
+  function check(name: string, actual: boolean, expected: boolean): void {
     if (actual !== expected) failures.push(`${name}: ${actual}`);
-  };
+  }
   const W: number = 700;
-  const { RELEASE, TOUCH, DWELL, TORSO_ERROR }: typeof AutoMovieEnginePhysicalStanceBalance =
+  const {
+    RELEASE,
+    TOUCH,
+    DWELL,
+    TORSO_ERROR,
+  }: typeof AutoMovieEnginePhysicalStanceBalance =
     AutoMovieEnginePhysicalStanceBalance;
   const dt: number = 1 / 960;
 
   // 1. Lift-off on the measured load alone.
-  const release = (bearing: number, load: number): boolean =>
-    AutoMovieEnginePhysicalStanceBalance.release({ bearing, load, weight: W });
+  function release(bearing: number, load: number): boolean {
+    return AutoMovieEnginePhysicalStanceBalance.release({
+      bearing,
+      load,
+      weight: W,
+    });
+  }
   check("ramping limb", release(0.4, 0), false);
   check("loaded limb", release(0, 1.5 * RELEASE * W), false);
   check("unloaded limb", release(0, 0.5 * RELEASE * W), true);
@@ -96,10 +106,10 @@ export function test_engine_physics_physical_stance_swing(): void {
     dt,
   });
   check("scuff restarts", scuff.since === undefined && !scuff.landed, true);
-  const pressing = (
+  function pressing(
     cleared: boolean,
     descending: boolean,
-  ): { since?: number; landed: boolean } => {
+  ): { since?: number; landed: boolean } {
     let since: number | undefined = undefined;
     let landed: boolean = false;
     for (let i: number = 0; i < 8; i++) {
@@ -117,7 +127,7 @@ export function test_engine_physics_physical_stance_swing(): void {
       landed ||= pressed.landed;
     }
     return { ...(since !== undefined ? { since } : {}), landed };
-  };
+  }
   const reloaded: { since?: number; landed: boolean } = pressing(false, true);
   check(
     "reloaded before clearing stays swinging",
@@ -139,53 +149,80 @@ export function test_engine_physics_physical_stance_swing(): void {
   // 3. The second step waits for the landing ramp and the dwell.
   check(
     "ramping landing",
-    AutoMovieEnginePhysicalStanceBalance.ready({ landing: 0.5, outside: 0, seconds: 1 }),
+    AutoMovieEnginePhysicalStanceBalance.ready({
+      landing: 0.5,
+      outside: 0,
+      seconds: 1,
+    }),
     false,
   );
   check(
     "fresh excursion",
-    AutoMovieEnginePhysicalStanceBalance.ready({ outside: 1, seconds: 1 + DWELL / 2 }),
+    AutoMovieEnginePhysicalStanceBalance.ready({
+      outside: 1,
+      seconds: 1 + DWELL / 2,
+    }),
     false,
   );
   check(
     "held excursion",
-    AutoMovieEnginePhysicalStanceBalance.ready({ landing: 1, outside: 1, seconds: 1 + DWELL }),
+    AutoMovieEnginePhysicalStanceBalance.ready({
+      landing: 1,
+      outside: 1,
+      seconds: 1 + DWELL,
+    }),
     true,
   );
   check(
     "inside",
-    AutoMovieEnginePhysicalStanceBalance.ready({ outside: undefined, seconds: 1 }),
+    AutoMovieEnginePhysicalStanceBalance.ready({
+      outside: undefined,
+      seconds: 1,
+    }),
     false,
   );
 
   // 4. Tilt guard: 0.3 rad tilt, rate |k_h| / I_h = 2 rad/s, omega 4: 0.8.
-  const tipping = (momentum: { x: number; y: number; z: number }): boolean =>
-    AutoMovieEnginePhysicalStanceBalance.tipping({
+  function tipping(momentum: { x: number; y: number; z: number }): boolean {
+    return AutoMovieEnginePhysicalStanceBalance.tipping({
       tilt: 0.3,
       momentum,
       inertia: 10,
       omega: 4,
       range: 0.5,
     });
+  }
   check("horizontal spin tips", tipping({ x: 12, y: 0, z: 16 }), true);
   check("vertical spin does not", tipping({ x: 0, y: 100, z: 0 }), false);
   check("slow spin does not", tipping({ x: 3, y: 0, z: 4 }), false);
 
   // 5. Saturation keeps a small error and shortens a large one.
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const angleOf = (q: { x: number; y: number; z: number; w: number }) =>
-    2 * Math.atan2(Math.hypot(q.x, q.y, q.z), Math.abs(q.w));
+  function angleOf(q: { x: number; y: number; z: number; w: number }) {
+    return 2 * Math.atan2(Math.hypot(q.x, q.y, q.z), Math.abs(q.w));
+  }
   const small = AutoMovieEngineQuaternion.fromAxisAngle(
     { x: 1, y: 0, z: 0 },
     ((TORSO_ERROR / 2) * 180) / Math.PI,
   );
-  const kept = AutoMovieEnginePhysicalStanceBalance.saturate(identity, small, TORSO_ERROR);
+  const kept = AutoMovieEnginePhysicalStanceBalance.saturate(
+    identity,
+    small,
+    TORSO_ERROR,
+  );
   if (
     !(Math.abs(angleOf(kept) - TORSO_ERROR / 2) < PhysicalTolerance.ACCUMULATED)
   )
     failures.push(`a small error became ${angleOf(kept)}`);
-  const large = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 60);
-  const cut = AutoMovieEnginePhysicalStanceBalance.saturate(identity, large, TORSO_ERROR);
+  const large = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 0, z: 1 },
+    60,
+  );
+  const cut = AutoMovieEnginePhysicalStanceBalance.saturate(
+    identity,
+    large,
+    TORSO_ERROR,
+  );
   if (
     !(Math.abs(angleOf(cut) - TORSO_ERROR) < PhysicalTolerance.ACCUMULATED) ||
     !(cut.z > 0)
@@ -219,7 +256,7 @@ export function test_engine_physics_physical_stance_swing(): void {
     );
 
   // 7. Bounds.
-  const near = (name: string, actual: number, expected: number): void => {
+  function near(name: string, actual: number, expected: number): void {
     if (
       !(
         Math.abs(actual - expected) <=
@@ -227,13 +264,21 @@ export function test_engine_physics_physical_stance_swing(): void {
       )
     )
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
+  }
   near(
     "hip-bound swing",
-    AutoMovieEnginePhysicalStanceSwing.swingBound({ effective: 2, length: 0.8, torque: 160 }),
+    AutoMovieEnginePhysicalStanceSwing.swingBound({
+      effective: 2,
+      length: 0.8,
+      torque: 160,
+    }),
     160 / (2 * 0.8),
   );
-  near("shortest swing", AutoMovieEnginePhysicalBalance.duration(0.01, 0, 100), 0.3);
+  near(
+    "shortest swing",
+    AutoMovieEnginePhysicalBalance.duration(0.01, 0, 100),
+    0.3,
+  );
   near(
     "distance-bound swing",
     AutoMovieEnginePhysicalBalance.duration(0.5, 0, 10),

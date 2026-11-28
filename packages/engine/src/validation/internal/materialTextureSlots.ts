@@ -5,6 +5,8 @@ import {
   type IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
 } from "@automovie/interface";
 
+import { normalizeMaterialTextureBinding } from "../../render/internal/materialTextureBinding";
+
 /*
  * Enumerate present baseColor, metalRough, normal, detailNormal, occlusion,
  * emissive and thickness bindings, the anisotropy direction binding, then
@@ -14,18 +16,19 @@ export function materialTextureSlots(
   material: IAutoMovieMaterial,
 ): IAutoMovieMaterialTextureSlotsMaterialTextureSlot[] {
   const slots: IAutoMovieMaterialTextureSlotsMaterialTextureSlot[] = [];
-  const add: (
+  // The one place a bare id meets its slot, so the one place it is normalized.
+  function add(
     path: string,
     binding: AutoMovieTextureBinding | null | undefined,
     colorSpace: "srgb" | "linear",
-  ) => void = (
-    path: string,
-    binding: AutoMovieTextureBinding | null | undefined,
-    colorSpace: "srgb" | "linear",
-  ): void => {
+  ): void {
     if (binding !== null && binding !== undefined)
-      slots.push({ path, binding, colorSpace });
-  };
+      slots.push({
+        path,
+        reference: normalizeMaterialTextureBinding(binding, colorSpace),
+        colorSpace,
+      });
+  }
   for (const slot of OWN_SLOTS)
     add(`.${slot.field}`, material[slot.field], slot.colorSpace);
   if (material.anisotropy !== undefined)
@@ -47,7 +50,17 @@ export function materialTextureSlots(
  * Own-slot order: base color, metallic-roughness, normal, detail normal,
  * occlusion, emissive, then thickness.
  */
-const OWN_SLOTS: ReadonlyArray<{
+const OWN_SLOTS: ReadonlyArray<IOwnSlot> = [
+  { field: "baseColorTexture", colorSpace: "srgb" },
+  { field: "metallicRoughnessTexture", colorSpace: "linear" },
+  { field: "normalTexture", colorSpace: "linear" },
+  { field: "detailNormalTexture", colorSpace: "linear" },
+  { field: "occlusionTexture", colorSpace: "linear" },
+  { field: "emissiveTexture", colorSpace: "srgb" },
+  { field: "thicknessTexture", colorSpace: "linear" },
+];
+
+interface IOwnSlot {
   field:
     | "baseColorTexture"
     | "metallicRoughnessTexture"
@@ -57,12 +70,4 @@ const OWN_SLOTS: ReadonlyArray<{
     | "emissiveTexture"
     | "thicknessTexture";
   colorSpace: "srgb" | "linear";
-}> = [
-  { field: "baseColorTexture", colorSpace: "srgb" },
-  { field: "metallicRoughnessTexture", colorSpace: "linear" },
-  { field: "normalTexture", colorSpace: "linear" },
-  { field: "detailNormalTexture", colorSpace: "linear" },
-  { field: "occlusionTexture", colorSpace: "linear" },
-  { field: "emissiveTexture", colorSpace: "srgb" },
-  { field: "thicknessTexture", colorSpace: "linear" },
-];
+}

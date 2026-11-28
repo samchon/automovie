@@ -22,11 +22,12 @@ export function createRandomImplementation(seed: string): IAutoMovieRandom {
     parseInt(seed.slice(8), 16) >>> 0,
     parseInt(seed.slice(0, 8), 16) >>> 0,
   ];
-  const block = (index: number): [number, number, number, number] =>
-    philox4x32Implementation(
+  function block(index: number): [number, number, number, number] {
+    return philox4x32Implementation(
       [index >>> 0, Math.floor(index / 0x100000000) >>> 0, 0, 0],
       key,
     );
+  }
   return {
     seed: seed.toLowerCase(),
     block,

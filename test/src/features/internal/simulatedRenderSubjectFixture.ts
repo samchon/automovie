@@ -17,8 +17,8 @@ const BRANCH: { vertices: number; triangles: number } = {
 };
 
 /** Build the composed render subject used by resource-budget scenarios. */
-export const simulatedRenderSubjectFixture: () => IAutoMovieRenderSubject =
-  (): IAutoMovieRenderSubject => ({
+export function simulatedRenderSubjectFixture(): IAutoMovieRenderSubject {
+  return {
     scene: scene(),
     models: modelsFixture(),
     softBodies: [
@@ -50,4 +50,5 @@ export const simulatedRenderSubjectFixture: () => IAutoMovieRenderSubject =
         material: null,
       },
     ],
-  });
+  };
+}

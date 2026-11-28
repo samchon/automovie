@@ -1,6 +1,5 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanManoeuvre,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { run } from "../../gait/internal/run";
 import { walk } from "../../gait/internal/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -150,14 +150,15 @@ export namespace HumanManoeuvre {
       (m: IAutoMovieMotionHumanEnsemble.IMember): number =>
         HumanFormation.local(manoeuvre.from, m.index).block,
     );
-    const length = (way: readonly IAutoMovieVector3[]): number =>
-      way
+    function length(way: readonly IAutoMovieVector3[]): number {
+      return way
         .slice(1)
         .reduce(
           (sum: number, p: IAutoMovieVector3, k: number): number =>
             sum + Math.hypot(p.x - way[k]!.x, p.z - way[k]!.z),
           0,
         );
+    }
     const reach: Map<number, number> = new Map();
     blocks.forEach((b: number, i: number): void => {
       reach.set(b, Math.max(reach.get(b) ?? 0, length(ways[i]!)));
@@ -247,7 +248,7 @@ export namespace HumanManoeuvre {
    * Parameter manoeuvre: The manoeuvre.
    * Returns: The chain.
    */
-  export function append<C extends IAutoMovieMotionHumanChainCore>(
+  export function append<C extends AutoMovieMotionHumanChainCore>(
     chain: C,
     part: IAutoMovieMotionHumanManoeuvre.IPart,
     manoeuvre: IAutoMovieMotionHumanManoeuvre,
@@ -312,8 +313,9 @@ function flanked(
     y: 0,
     z: from.z + across * lz,
   };
-  const empty = (a: IAutoMovieVector3, b: IAutoMovieVector3): boolean =>
-    Math.hypot(a.x - b.x, a.z - b.z) < 1e-6;
+  function empty(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+    return Math.hypot(a.x - b.x, a.z - b.z) < 1e-6;
+  }
   return empty(from, corner) || empty(corner, to)
     ? [from, to]
     : [from, corner, to];
@@ -348,9 +350,13 @@ function travelSpeeds(
   return members.map((m: IAutoMovieMotionHumanEnsemble.IMember): number => {
     const l: number = m.body.measure.hipHeight;
     if (manoeuvre.gait === "walk")
-      return Math.sqrt(walk.FROUDE.normal * AutoMovieEngineGravity.STANDARD * l);
+      return Math.sqrt(
+        walk.FROUDE.normal * AutoMovieEngineGravity.STANDARD * l,
+      );
     if (manoeuvre.gait === "run")
-      return Math.sqrt(run.GAITS.run.froude * AutoMovieEngineGravity.STANDARD * l);
+      return Math.sqrt(
+        run.GAITS.run.froude * AutoMovieEngineGravity.STANDARD * l,
+      );
     const drill: ITravelSpeedsDrill =
       manoeuvre.gait === "double" ? HumanGait.DOUBLE : HumanGait.MARCH;
     return (drill.step * drill.cadence) / 60;

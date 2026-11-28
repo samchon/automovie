@@ -1,13 +1,18 @@
-import { AutoMovieEngineGravity, AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import type { IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import {
-  GymnasticsFlight
-} from "../../../../../packages/motions/src/sport/internal/GymnasticsFlight";
-import {
-  GymnasticsPalmRise
-} from "../../../../../packages/motions/src/sport/internal/GymnasticsPalmRise";
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineGravity,
+} from "@automovie/engine";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { GymnasticsFlight } from "../../../../../packages/motions/src/sport/internal/GymnasticsFlight";
+import { GymnasticsPalmRise } from "../../../../../packages/motions/src/sport/internal/GymnasticsPalmRise";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -169,8 +174,10 @@ export async function test_motions_sport_gymnastics(): Promise<void> {
   );
 
   // 6. The palm.
-  const wrist: number = -AutoMovieEngineDefaultHumanoidRom.leftHand!.flexion!.min;
-  const range: number = -AutoMovieEngineDefaultHumanoidRom.leftIndexProximal!.flexion!.min;
+  const wrist: number =
+    -AutoMovieEngineDefaultHumanoidRom.leftHand!.flexion!.min;
+  const range: number =
+    -AutoMovieEngineDefaultHumanoidRom.leftIndexProximal!.flexion!.min;
   const expected: number = Math.min(range, Math.max(0, 90 - (wrist - 5)));
   const rise: GymnasticsPalmRise.IRise = GymnasticsPalmRise(
     "left",
@@ -183,12 +190,14 @@ export async function test_motions_sport_gymnastics(): Promise<void> {
     { x: 0, y: 0, z: 0.08 },
     { x: 0, y: 0, z: 1 },
   );
-  const hand = (worldPosition: IAutoMovieVector3): IAutoMovieResolvedBone => ({
-    bone: "leftHand",
-    localRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-    worldPosition,
-    worldRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-  });
+  function hand(worldPosition: IAutoMovieVector3): IAutoMovieResolvedBone {
+    return {
+      bone: "leftHand",
+      localRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+      worldPosition,
+      worldRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    };
+  }
   TestValidator.predicate(
     "the palm's rise and its knuckle",
     expected > 0 &&

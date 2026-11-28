@@ -25,52 +25,47 @@ export function transportRecoveryObservationChart(
   current: IAutoMovieRecoveryObservationChart,
   relation: string,
 ): IAutoMovieRecoveryObservationTransport {
-  const refuse: (
+  function refuse(
     reason: string,
-  ) => IAutoMovieRecoveryObservationTransportRefused = (
-    reason: string,
-  ): IAutoMovieRecoveryObservationTransportRefused => ({
-    admitted: false,
-    diagnostics: [reason],
-    originalCourseRetainedByCaller: true,
-  });
-  const sub: (
+  ): IAutoMovieRecoveryObservationTransportRefused {
+    return {
+      success: false,
+      diagnostics: [reason],
+      originalCourseRetainedByCaller: true,
+    };
+  }
+  function sub(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
-  ) => Readonly<AutoMovieVector3Tuple> = (
+  ): Readonly<AutoMovieVector3Tuple> {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function norm(a: Readonly<AutoMovieVector3Tuple>): number {
+    return Math.hypot(...a);
+  }
+  function unit(
     a: Readonly<AutoMovieVector3Tuple>,
-    b: Readonly<AutoMovieVector3Tuple>,
-  ): Readonly<AutoMovieVector3Tuple> => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const norm: (a: Readonly<AutoMovieVector3Tuple>) => number = (
-    a: Readonly<AutoMovieVector3Tuple>,
-  ): number => Math.hypot(...a);
-  const unit: (
-    a: Readonly<AutoMovieVector3Tuple>,
-  ) => Readonly<AutoMovieVector3Tuple> = (
-    a: Readonly<AutoMovieVector3Tuple>,
-  ): Readonly<AutoMovieVector3Tuple> => {
+  ): Readonly<AutoMovieVector3Tuple> {
     const size: number = norm(a);
-    if (!(size > 0)) throw new Error("Unresolved observed tangent");
+    if (size <= 0) throw new Error("Unresolved observed tangent");
     return [a[0] / size, a[1] / size, a[2] / size];
-  };
-  const negate: (
+  }
+  function negate(
     a: Readonly<AutoMovieVector3Tuple>,
-  ) => Readonly<AutoMovieVector3Tuple> = (
-    a: Readonly<AutoMovieVector3Tuple>,
-  ): Readonly<AutoMovieVector3Tuple> => [-a[0], -a[1], -a[2]];
-  const mix: (
-    a: Readonly<AutoMovieVector3Tuple>,
-    b: Readonly<AutoMovieVector3Tuple>,
-    t: number,
-  ) => Readonly<AutoMovieVector3Tuple> = (
+  ): Readonly<AutoMovieVector3Tuple> {
+    return [-a[0], -a[1], -a[2]];
+  }
+  function mix(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
     t: number,
-  ): Readonly<AutoMovieVector3Tuple> => [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
-  ];
+  ): Readonly<AutoMovieVector3Tuple> {
+    return [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t,
+    ];
+  }
   if (relation !== "ordinary-ordered")
     return refuse(
       "This transport requires an observed ordinary ordered relation; it does not infer event attachments",
@@ -84,16 +79,6 @@ export function transportRecoveryObservationChart(
     current.anchorIds.length !== n
   )
     throw new Error("Malformed closed observation chart");
-  const finite: (
-    points: readonly Readonly<AutoMovieVector3Tuple>[],
-  ) => boolean = (
-    points: readonly Readonly<AutoMovieVector3Tuple>[],
-  ): boolean =>
-    points.every(
-      (point: Readonly<AutoMovieVector3Tuple>): boolean => point.length === 3,
-    );
-  if (!finite(previous.pointsMm) || !finite(current.pointsMm))
-    throw new Error("Nonfinite physical observation");
   for (const index of [...current.corners, ...current.schedule])
     if (index < 0 || index >= n)
       throw new Error(
@@ -108,7 +93,7 @@ export function transportRecoveryObservationChart(
           norm(sub(previous.pointsMm[(i + 1) % np]!, previous.pointsMm[i]!)),
       );
     const length: number = cumulative.at(-1)!;
-    if (!(length > 0))
+    if (length <= 0)
       return refuse("The seed observed cycle has no physical length");
     const normalized: number[] = cumulative.map(
       (value: number): number => value / length,
@@ -125,17 +110,15 @@ export function transportRecoveryObservationChart(
     )
   )
     return refuse(
-      "The incoming canonical chart is not finite, periodic and strictly increasing",
+      "The incoming canonical chart overflows, periodic and strictly increasing",
     );
-  const unique: (ids: readonly (string | null)[]) => Map<string, number> = (
-    ids: readonly (string | null)[],
-  ): Map<string, number> => {
+  function unique(ids: readonly (string | null)[]): Map<string, number> {
     const map: Map<string, number> = new Map();
     ids.forEach((id: string | null, i: number): void => {
       if (id !== null) map.set(id, map.has(id) ? -1 : i);
     });
     return map;
-  };
+  }
   const pm: Map<string, number> = unique(previous.anchorIds),
     cm: Map<string, number> = unique(current.anchorIds);
   const anchors: IAutoMovieRecoveryObservationAnchor[] = [...pm]
@@ -165,16 +148,15 @@ export function transportRecoveryObservationChart(
     ),
     selected: Set<string> = new Set(ids),
     start: number = anchors[0]!.currentIndex;
-  const ordered: (direction: 1 | -1) => string[] = (
-    direction: 1 | -1,
-  ): string[] =>
-    Array.from(
+  function ordered(direction: 1 | -1): string[] {
+    return Array.from(
       { length: n },
       (_: unknown, j: number): string | null =>
         current.anchorIds[(start + direction * j + n) % n]!,
     ).filter(
       (id: string | null): id is string => id !== null && selected.has(id),
     );
+  }
   let direction: 1 | -1 = 1;
   if (!ordered(1).every((id: string, i: number): boolean => id === ids[i])) {
     direction = -1;
@@ -197,9 +179,9 @@ export function transportRecoveryObservationChart(
   for (let i: number = 0; i < n; i++) {
     const distance: number = norm(sub(points[(i + 1) % n]!, points[i]!)),
       sum: number = cumulative.at(-1)! + distance;
-    if (!(distance > 0 && sum > cumulative.at(-1)!))
+    if (distance <= 0 || sum <= cumulative.at(-1)!)
       return refuse(
-        "Current observed edges are not finite and representably increasing",
+        "Current observed edges overflow and representably increasing",
       );
     cumulative.push(sum);
   }
@@ -269,10 +251,10 @@ export function transportRecoveryObservationChart(
   ) {
     let i: number = 0;
     while (i < n && unwrapped[i + 1]! < 1) i++;
-    if (i >= n || !(unwrapped[i]! < 1 && unwrapped[i + 1]! > 1))
+    if (i >= n || unwrapped[i]! >= 1 || unwrapped[i + 1]! <= 1)
       return refuse("Canonical seam has no representable source-edge inverse");
     const t: number = (1 - unwrapped[i]!) / (unwrapped[i + 1]! - unwrapped[i]!);
-    if (!(t > 0 && t < 1))
+    if (t <= 0 || t >= 1)
       return refuse(
         "The inferred seam inverse collapses onto an endpoint in finite arithmetic",
       );
@@ -316,7 +298,7 @@ export function transportRecoveryObservationChart(
   );
   phase.push(1);
   return {
-    admitted: true,
+    success: true,
     row: {
       name: current.name,
       pointsMm: entries.map(

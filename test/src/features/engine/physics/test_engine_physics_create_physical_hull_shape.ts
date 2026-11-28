@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalHull, AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalHull,
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
@@ -54,8 +60,8 @@ export function test_engine_physics_create_physical_hull_shape(): void {
     rotation: AutoMovieEngineQuaternion.identity(),
   };
   const half: IAutoMovieVector3 = { x: 0.5, y: 0.2, z: 0.1 };
-  const corners = (h: IAutoMovieVector3): IAutoMovieVector3[] =>
-    [-1, 1].flatMap((x: number): IAutoMovieVector3[] =>
+  function corners(h: IAutoMovieVector3): IAutoMovieVector3[] {
+    return [-1, 1].flatMap((x: number): IAutoMovieVector3[] =>
       [-1, 1].flatMap((y: number): IAutoMovieVector3[] =>
         [-1, 1].map(
           (z: number): IAutoMovieVector3 => ({
@@ -66,38 +72,48 @@ export function test_engine_physics_create_physical_hull_shape(): void {
         ),
       ),
     );
-  const close = (
+  }
+  function close(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     e: number = PhysicalTolerance.ACCUMULATED,
-  ): boolean => AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <= e;
-  const hullOf = (
+  ): boolean {
+    return (
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <= e
+    );
+  }
+  function hullOf(
     points: IAutoMovieVector3[],
     transform: IAutoMovieRigidTransform = still,
-  ): IAutoMoviePhysicalShape => ({
-    id: "hull",
-    material: "solid",
-    transform,
-    kind: "hull",
-    points,
-  });
-  const boxOf = (
+  ): IAutoMoviePhysicalShape {
+    return {
+      id: "hull",
+      material: "solid",
+      transform,
+      kind: "hull",
+      points,
+    };
+  }
+  function boxOf(
     h: IAutoMovieVector3,
     transform: IAutoMovieRigidTransform = still,
-  ): IAutoMoviePhysicalShape => ({
-    id: "box",
-    material: "solid",
-    transform,
-    kind: "box",
-    halfExtents: h,
-  });
+  ): IAutoMoviePhysicalShape {
+    return {
+      id: "box",
+      material: "solid",
+      transform,
+      kind: "box",
+      halfExtents: h,
+    };
+  }
 
   // 1. Faces, vertices and the buried point.
-  const faces: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build([
-    ...corners(half),
-    { x: 0.5, y: 0, z: 0 },
-    { x: 0.1, y: 0, z: 0 },
-  ]);
+  const faces: IAutoMoviePhysicalHullFaces.IHull =
+    AutoMovieEnginePhysicalHullFaces.build([
+      ...corners(half),
+      { x: 0.5, y: 0, z: 0 },
+      { x: 0.1, y: 0, z: 0 },
+    ]);
   TestValidator.predicate(
     "box hull faces",
     faces.faces.length === 6 &&
@@ -110,12 +126,14 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       close(faces.centre, { x: 0, y: 0, z: 0 }, PhysicalTolerance.ROUNDING) &&
       Math.abs(faces.radius - Math.sqrt(0.3)) < PhysicalTolerance.ROUNDING &&
       Math.abs(faces.depth - 0.1) < PhysicalTolerance.ROUNDING &&
-      AutoMovieEnginePhysicalHullFaces.build(corners(half)).buried <= faces.tolerance,
+      AutoMovieEnginePhysicalHullFaces.build(corners(half)).buried <=
+        faces.tolerance,
   );
 
   // A factory hull shares the group's rotation and reads its scalar distance.
-  const factory: ReturnType<typeof AutoMovieEnginePhysicalHull.createShapeFactory> =
-    AutoMovieEnginePhysicalHull.createShapeFactory();
+  const factory: ReturnType<
+    typeof AutoMovieEnginePhysicalHull.createShapeFactory
+  > = AutoMovieEnginePhysicalHull.createShapeFactory();
   const native: IAutoMoviePhysicalShape = factory.shape(
     "native",
     "solid",
@@ -125,8 +143,9 @@ export function test_engine_physics_create_physical_hull_shape(): void {
     ),
     corners(half),
   );
-  const scalar: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> =
-    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(still, native);
+  const scalar: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(still, native);
   const inward: IAutoMovieVector3 = { x: 0, y: 0, z: 0.07 };
   assert.equal(native.transform.rotation, factory.rotation);
   assert(Math.abs(scalar(inward, inward) + 0.03) < PhysicalTolerance.ROUNDING);
@@ -135,7 +154,8 @@ export function test_engine_physics_create_physical_hull_shape(): void {
     (p: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(p, { x: 1, y: 2, z: 3 }),
   );
-  const mass: ReturnType<typeof AutoMovieEnginePhysics.hullMass> = AutoMovieEnginePhysics.hullMass(moved);
+  const mass: ReturnType<typeof AutoMovieEnginePhysics.hullMass> =
+    AutoMovieEnginePhysics.hullMass(moved);
   const axes: IAutoMovieVector3[] = [
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },
@@ -158,17 +178,18 @@ export function test_engine_physics_create_physical_hull_shape(): void {
           Math.abs(
             Math.abs(
               AutoMovieEngineVector3.dot(
-                AutoMovieEngineQuaternion.rotateVector(mass.inertiaRotation, axis),
+                AutoMovieEngineQuaternion.rotateVector(
+                  mass.inertiaRotation,
+                  axis,
+                ),
                 axis,
               ),
             ) - 1,
           ) < PhysicalTolerance.ACCUMULATED,
       ),
   );
-  const tetrahedron: ReturnType<typeof AutoMovieEnginePhysics.hullMass> = AutoMovieEnginePhysics.hullMass([
-    { x: 0, y: 0, z: 0 },
-    ...axes,
-  ]);
+  const tetrahedron: ReturnType<typeof AutoMovieEnginePhysics.hullMass> =
+    AutoMovieEnginePhysics.hullMass([{ x: 0, y: 0, z: 0 }, ...axes]);
   TestValidator.predicate(
     "tetrahedron volume and centroid",
     Math.abs(tetrahedron.volume - 1 / 6) < PhysicalTolerance.ROUNDING &&
@@ -186,11 +207,12 @@ export function test_engine_physics_create_physical_hull_shape(): void {
     rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
   };
   const hull: IAutoMoviePhysicalShape = hullOf(corners(half));
-  const point = (
+  function point(
     pose: IAutoMovieRigidTransform,
     p: IAutoMovieVector3,
-  ): IAutoMoviePhysicalShapeNearest.IResult =>
-    AutoMovieEnginePhysics.physicalShapeNearest(pose, hull, p, p);
+  ): IAutoMoviePhysicalShapeNearest.IResult {
+    return AutoMovieEnginePhysics.physicalShapeNearest(pose, hull, p, p);
+  }
   const off: IAutoMoviePhysicalShapeNearest.IResult = point(quarter, {
     x: 0,
     y: 0,
@@ -219,7 +241,10 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       close(corner.point, half) &&
       close(
         corner.normal,
-        AutoMovieEngineVector3.scale({ x: 0.3, y: 0.4, z: 0.3 }, 1 / Math.sqrt(0.34)),
+        AutoMovieEngineVector3.scale(
+          { x: 0.3, y: 0.4, z: 0.3 },
+          1 / Math.sqrt(0.34),
+        ),
       ),
   );
   const pose: IAutoMovieRigidTransform = {
@@ -233,15 +258,17 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   const turnedHull: IAutoMoviePhysicalShape = hullOf(corners(half), transform);
   const turnedBox: IAutoMoviePhysicalShape = boxOf(half, transform);
   let seed: number = 12345;
-  const random = (): number => {
+  function random(): number {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
-  };
-  const around = (): IAutoMovieVector3 => ({
-    x: 1 + 2 * (random() - 0.5),
-    y: 2 + 2 * (random() - 0.5),
-    z: 3 + 2 * (random() - 0.5),
-  });
+  }
+  function around(): IAutoMovieVector3 {
+    return {
+      x: 1 + 2 * (random() - 0.5),
+      y: 2 + 2 * (random() - 0.5),
+      z: 3 + 2 * (random() - 0.5),
+    };
+  }
   let worst: number = 0;
   for (let i: number = 0; i < 200; i++) {
     const a: IAutoMovieVector3 = around();
@@ -249,8 +276,10 @@ export function test_engine_physics_create_physical_hull_shape(): void {
     worst = Math.max(
       worst,
       Math.abs(
-        AutoMovieEnginePhysics.physicalShapeNearest(pose, turnedHull, a, b).distance -
-          AutoMovieEnginePhysics.physicalShapeNearest(pose, turnedBox, a, b).distance,
+        AutoMovieEnginePhysics.physicalShapeNearest(pose, turnedHull, a, b)
+          .distance -
+          AutoMovieEnginePhysics.physicalShapeNearest(pose, turnedBox, a, b)
+            .distance,
       ),
     );
   }
@@ -260,33 +289,30 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   );
 
   // 4. Bounds and spans.
-  const hullBounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-    AutoMovieEnginePhysics.physicalShapeBounds(pose, turnedHull);
-  const boxBounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> = AutoMovieEnginePhysics.physicalShapeBounds(
-    pose,
-    turnedBox,
-  );
+  const hullBounds: ReturnType<
+    typeof AutoMovieEnginePhysics.physicalShapeBounds
+  > = AutoMovieEnginePhysics.physicalShapeBounds(pose, turnedHull);
+  const boxBounds: ReturnType<
+    typeof AutoMovieEnginePhysics.physicalShapeBounds
+  > = AutoMovieEnginePhysics.physicalShapeBounds(pose, turnedBox);
   const diagonal: IAutoMovieVector3 = {
     x: Math.SQRT1_2,
     y: Math.SQRT1_2,
     z: 0,
   };
-  const spans = (
+  function spans(
     shape: IAutoMoviePhysicalShape,
     axis: IAutoMovieVector3,
     low: number,
     high: number,
-  ): boolean => {
-    const [lo, hi]: readonly [number, number] = AutoMovieEnginePhysics.physicalShapeSpan(
-      still,
-      shape,
-      axis,
-    );
+  ): boolean {
+    const [lo, hi]: readonly [number, number] =
+      AutoMovieEnginePhysics.physicalShapeSpan(still, shape, axis);
     return (
       Math.abs(lo - low) < PhysicalTolerance.ROUNDING &&
       Math.abs(hi - high) < PhysicalTolerance.ROUNDING
     );
-  };
+  }
   const along: number = 0.7 * Math.SQRT1_2;
   TestValidator.predicate(
     "bounds and spans",
@@ -342,12 +368,14 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   const eroded: IAutoMoviePhysicalShape = hullOf(
     AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.05),
   );
-  const erodedBounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-    AutoMovieEnginePhysics.physicalShapeBounds(still, eroded);
+  const erodedBounds: ReturnType<
+    typeof AutoMovieEnginePhysics.physicalShapeBounds
+  > = AutoMovieEnginePhysics.physicalShapeBounds(still, eroded);
   TestValidator.predicate(
     "eroded box",
-    AutoMovieEnginePhysicalHullFaces.build(AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.05)).vertices
-      .length === 8 &&
+    AutoMovieEnginePhysicalHullFaces.build(
+      AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.05),
+    ).vertices.length === 8 &&
       close(
         erodedBounds.max,
         { x: 0.45, y: 0.15, z: 0.05 },
@@ -360,38 +388,50 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       ),
   );
   assert.throws(
-    (): IAutoMovieVector3[] => AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.1),
+    (): IAutoMovieVector3[] =>
+      AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.1),
     /volume/i,
   );
 
   // 6. Shape pairs.
-  const at = (
+  function at(
     x: number,
     degrees: number,
     axis: IAutoMovieVector3,
-  ): IAutoMovieRigidTransform => ({
-    position: { x, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
-  });
+  ): IAutoMovieRigidTransform {
+    return {
+      position: { x, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+    };
+  }
   const cube: IAutoMovieVector3 = { x: 0.5, y: 0.5, z: 0.5 };
-  const pair = (
+  function pair(
     poseA: IAutoMovieRigidTransform,
     a: IAutoMoviePhysicalShape,
     poseB: IAutoMovieRigidTransform,
     b: IAutoMoviePhysicalShape,
     expected: number,
-  ): boolean =>
-    Math.abs(AutoMovieEnginePhysics.physicalShapePairDistance(poseA, a, poseB, b) - expected) <
-      NATIVE_DISTANCE &&
-    Math.abs(AutoMovieEnginePhysics.physicalShapePairDistance(poseB, b, poseA, a) - expected) <
-      NATIVE_DISTANCE;
-  const ball = (radius: number): IAutoMoviePhysicalShape => ({
-    id: "sphere",
-    material: "solid",
-    transform: still,
-    kind: "sphere",
-    radius,
-  });
+  ): boolean {
+    return (
+      Math.abs(
+        AutoMovieEnginePhysics.physicalShapePairDistance(poseA, a, poseB, b) -
+          expected,
+      ) < NATIVE_DISTANCE &&
+      Math.abs(
+        AutoMovieEnginePhysics.physicalShapePairDistance(poseB, b, poseA, a) -
+          expected,
+      ) < NATIVE_DISTANCE
+    );
+  }
+  function ball(radius: number): IAutoMoviePhysicalShape {
+    return {
+      id: "sphere",
+      material: "solid",
+      transform: still,
+      kind: "sphere",
+      radius,
+    };
+  }
   const rod: IAutoMoviePhysicalShape = {
     id: "capsule",
     material: "solid",

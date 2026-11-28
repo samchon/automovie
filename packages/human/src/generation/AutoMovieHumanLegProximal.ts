@@ -189,12 +189,15 @@ export namespace AutoMovieHumanLegProximal {
       parentFrame,
       childFrame,
     };
-    const original:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+    const originalResult = AutoMovieEngineViewOutline.create(
       outward === 1 ? child.side.positive : child.side.negative,
       { bottom: child.stations[0]!, top: child.stations.at(-1)! },
     );
+    const original:
+      | IAutoMovieViewOutline.IOutline
+      | IAutoMovieViewOutline.IFailure = originalResult.success
+      ? originalResult.value
+      : originalResult;
     if ("detail" in original) throw new Error(original.detail);
     if (
       original.knots.some(
@@ -234,8 +237,12 @@ export namespace AutoMovieHumanLegProximal {
     for (const knot of original.knots.filter(
       (value: IAutoMovieViewPart.IKnot): boolean => value.station >= thigh,
     )) {
+      const readingResult = AutoMovieEngineViewOutline.at(
+        original,
+        knot.station,
+      );
       const reading: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(original, knot.station);
+        readingResult.success ? readingResult.value : readingResult.reason;
       if (typeof reading === "string") throw new Error(reading);
       knots.push({
         ...knot,

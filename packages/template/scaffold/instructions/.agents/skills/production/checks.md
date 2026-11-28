@@ -4,13 +4,15 @@ Before drafting, define verifiable phase and delivery criteria. Register the sub
 
 ## First witness
 
-Run the first relevant check as soon as the film's [first passage](director.md#first-programming-assignment) provides a witness.
+Run the first relevant check as soon as the first staged passage provides its witness.
 
 ```text
-automovie check --subject <id> --only <check> --run
+pnpm run check --subject <id> --only <check> --run
 ```
 
-Import the measurement source when the check module loads. Declare that source and its real file inputs, or the manifest that identifies them. The CLI binds the loaded source and files before invoking the measurement. Record the exact participant, effector, prop and interval. A missing observation leaves the criterion pending. When several conditions form one criterion, require them on the same effector at the same realized occurrence. Locate an interrupted action from what played and use a [bounded capture](../visual-debugging/capture.md#times) for a picture question.
+Import the measuring code statically from the check module and name that module as the check's `source`. The CLI binds the loaded source graph before the callback runs, so it refuses a `source` that the check module did not load. List every file the result depends on in `inputs`, including data outside the loaded graph. A directory input is refused.
+
+Name the participant, effector, prop and interval in the check's `scope`. When the witness is missing, throw an error that names it instead of returning a number. Keep that criterion pending until the witness exists. When several conditions form one criterion, require them on the same effector at the same played occurrence. Locate an interrupted action from what played, not from its planned time. Use a [bounded capture](../visual-debugging/capture.md#times) for a picture question.
 
 ## Handoff
 

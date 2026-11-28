@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeServingTray } from "../AutoMovieArchetypeServingTray";
-import type { AutoMovieArchetype } from "../../core/index";
 import { TrayConstruction } from "./TrayConstruction";
-
 
 /*
  * A low serving tray with a real floor and side grips at its short ends, a

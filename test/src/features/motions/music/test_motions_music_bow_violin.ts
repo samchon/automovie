@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionClock,
@@ -7,36 +10,22 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBowViolinParams,
+  IAutoMovieProficiency,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  HumanHand
-} from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import {
-  bowViolin
-} from "../../../../../packages/motions/src/music/internal/bowViolin";
-import {
-  bowViolinGrip
-} from "../../../../../packages/motions/src/music/internal/bowViolinGrip";
-import {
-  bowViolinHairAxis
-} from "../../../../../packages/motions/src/music/internal/bowViolinHairAxis";
-import {
-  bowViolinStroke
-} from "../../../../../packages/motions/src/music/internal/bowViolinStroke";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { bowViolin } from "../../../../../packages/motions/src/music/internal/bowViolin";
+import { bowViolinGrip } from "../../../../../packages/motions/src/music/internal/bowViolinGrip";
+import { bowViolinHairAxis } from "../../../../../packages/motions/src/music/internal/bowViolinHairAxis";
+import { bowViolinStroke } from "../../../../../packages/motions/src/music/internal/bowViolinStroke";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -53,13 +42,14 @@ const HALF: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
  *
  * Scenarios:
  *
- * 1. Read down-bow and up-bow shares through approach, contact and lift in
- *    the specified 2.4 s phrase.
- * 2. Compare opposite hair tilts for strings one and four. Given the stated
- *    frog offset and half a revolution, place the grip for the centre of the
- *    hair.
+ * 1. Read down-bow and up-bow shares through approach, contact and lift in the
+ *    specified 2.4 s phrase.
+ * 2. Compare opposite hair tilts for strings one and four. Given the stated frog
+ *    offset and half a revolution, place the grip for the centre of the hair.
  * 3. Fit the hand on a reachable fixed string. Read contact endpoints and an
  *    interior sample in shuffled order.
+ * 4. At the same fixed stroke a novice's bowing elbow wanders by more than 5 mm
+ *    from an elite's while both hands keep the same grip within 2 mm.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify phases, string axes, held bow geometry and actual playback samples.
  * @evidence contracts/development/testing.md#behavioral-verification The schedule, string-side projection and grip solving are tested directly, including a fitted arm with a fixed instrument.
@@ -83,12 +73,15 @@ export async function test_motions_music_bow_violin(): Promise<void> {
     "up",
     CLEARANCE,
   );
-  const at = (
+  function at(
     stroke: bowViolinStroke.IStroke,
     share: number,
     lift: number,
-  ): boolean =>
-    nclose(stroke.share, share, 1e-12) && nclose(stroke.lift, lift, 1e-12);
+  ): boolean {
+    return (
+      nclose(stroke.share, share, 1e-12) && nclose(stroke.lift, lift, 1e-12)
+    );
+  }
   TestValidator.predicate(
     "the down- and up-bow",
     at(down(0.5), 0.18, CLEARANCE) &&
@@ -167,7 +160,10 @@ async function activeHair(): Promise<void> {
   const transverse: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.scale(outward, -1),
-      AutoMovieEngineVector3.scale(hair, -AutoMovieEngineVector3.dot(outward, hair)),
+      AutoMovieEngineVector3.scale(
+        hair,
+        -AutoMovieEngineVector3.dot(outward, hair),
+      ),
     ),
   );
   const hairRotation: IAutoMovieQuaternion = HumanHand.align(
@@ -179,14 +175,16 @@ async function activeHair(): Promise<void> {
   );
   const frog: IAutoMovieVector3 = AutoMovieEngineVector3.scale(localHair, -0.3);
   const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(frog, localHair);
-  const frame = (
+  function frame(
     translation: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-  ): IAutoMovieAffordance["frame"] => ({
-    translation,
-    rotation,
-    scale: { x: 1, y: 1, z: 1 },
-  });
+  ): IAutoMovieAffordance["frame"] {
+    return {
+      translation,
+      rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
   const string: IAutoMovieAffordance = {
     id: "string1",
     kind: "bar",
@@ -207,7 +205,10 @@ async function activeHair(): Promise<void> {
         {
           subject: "violin",
           fixed: true,
-          frame: { position: grip, rotation: AutoMovieEngineQuaternion.identity() },
+          frame: {
+            position: grip,
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
           points: {},
           affordances: [string],
         },
@@ -233,10 +234,13 @@ async function activeHair(): Promise<void> {
       ],
     });
   const plan: IAutoMovieMotionHumanActionPlan = bowViolin.plan(staged);
-  const instant = (name: string): number =>
-    plan.events.find(
-      (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )!.share * plan.duration;
+  function instant(name: string): number {
+    return (
+      plan.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === name,
+      )!.share * plan.duration
+    );
+  }
   const touch: number = instant("contact");
   const release: number = instant("lift");
   for (const u of [1, 0.37, 0, 1]) {
@@ -257,7 +261,10 @@ async function activeHair(): Promise<void> {
       handGrip,
       AutoMovieEngineQuaternion.rotateVector(
         hand.worldRotation,
-        AutoMovieEngineVector3.add(frog, AutoMovieEngineVector3.scale(localHair, share)),
+        AutoMovieEngineVector3.add(
+          frog,
+          AutoMovieEngineVector3.scale(localHair, share),
+        ),
       ),
     );
     TestValidator.predicate(
@@ -265,4 +272,47 @@ async function activeHair(): Promise<void> {
       vclose(placed, grip, 0.002),
     );
   }
+
+  // 4. Skill steadies the bowing elbow while the hand keeps its contact.
+  function played(
+    level: IAutoMovieProficiency.Level,
+  ): IAutoMovieMotionHumanActionPlan {
+    return bowViolin.plan({
+      ...staged,
+      skill: HumanSkill.resolve({ level }, "unit"),
+    });
+  }
+  const novice: IAutoMovieMotionHumanActionPlan = played("novice");
+  const elite: IAutoMovieMotionHumanActionPlan = played("elite");
+  let apart: number = 0;
+  let slip: number = 0;
+  for (let k: number = 0; k <= 8; ++k) {
+    const seconds: number = touch + ((release - touch) * k) / 8;
+    const a: ReturnType<typeof poseBones> = poseBones(
+      body,
+      resolveHumanPosture(body, novice.posture(seconds)),
+    );
+    const b: ReturnType<typeof poseBones> = poseBones(
+      body,
+      resolveHumanPosture(body, elite.posture(seconds)),
+    );
+    apart = Math.max(
+      apart,
+      AutoMovieEngineVector3.distance(
+        a.get("rightLowerArm")!.worldPosition,
+        b.get("rightLowerArm")!.worldPosition,
+      ),
+    );
+    slip = Math.max(
+      slip,
+      AutoMovieEngineVector3.distance(
+        HumanHand.frame(body, a, "right", "grip").point,
+        HumanHand.frame(body, b, "right", "grip").point,
+      ),
+    );
+  }
+  TestValidator.predicate(
+    "the novice's elbow wanders where the elite's holds, on the same contact",
+    apart > 0.005 && slip < 0.002,
+  );
 }

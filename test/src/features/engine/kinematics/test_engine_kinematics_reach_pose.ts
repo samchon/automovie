@@ -1,4 +1,10 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineVector3, AutoMovieEngineSkeletonPose } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineSkeletonPose,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -15,7 +21,8 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 /**
  * `reachPose(skeleton, side, target)` poses an arm so the hand lands on the
  * target, the elbow turning only about its flexion axis, and extends the arm
- * toward an unreachable target; `AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution` is the prepared
+ * toward an unreachable target;
+ * `AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution` is the prepared
  * forward kinematics the pose is read back through.
  *
  * Fixture: the average adult body (`humanFixtureBody`), resolved with the
@@ -39,41 +46,64 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 export async function test_engine_kinematics_reach_pose(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const skeleton: IAutoMovieSkeleton = body.skeleton;
-  const axes = AutoMovieEngineKinematics.skeletonJointAxes(skeleton, AutoMovieEngineHumanoidJointAxes);
-  const resolve = (pose: IAutoMoviePose): IAutoMovieResolvedBone[] =>
-    AutoMovieEngineKinematics.resolvePose(pose, skeleton, axes, AutoMovieEngineHumanoidRestFrame);
-  const at = (
+  const axes = AutoMovieEngineKinematics.skeletonJointAxes(
+    skeleton,
+    AutoMovieEngineHumanoidJointAxes,
+  );
+  function resolve(pose: IAutoMoviePose): IAutoMovieResolvedBone[] {
+    return AutoMovieEngineKinematics.resolvePose(
+      pose,
+      skeleton,
+      axes,
+      AutoMovieEngineHumanoidRestFrame,
+    );
+  }
+  function at(
     bones: IAutoMovieResolvedBone[],
     name: AutoMovieHumanoidBone,
-  ): IAutoMovieVector3 =>
-    bones.find((b: IAutoMovieResolvedBone): boolean => b.bone === name)!
+  ): IAutoMovieVector3 {
+    return bones.find((b: IAutoMovieResolvedBone): boolean => b.bone === name)!
       .worldPosition;
+  }
   const rest: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,
     joints: [],
   });
   const S: IAutoMovieVector3 = at(rest, "leftUpperArm");
-  const offset = (name: AutoMovieHumanoidBone): number =>
-    AutoMovieEngineVector3.length(
+  function offset(name: AutoMovieHumanoidBone): number {
+    return AutoMovieEngineVector3.length(
       skeleton.bones.find((b: IAutoMovieBone): boolean => b.bone === name)!.rest
         .translation,
     );
+  }
   const L: number = offset("leftLowerArm") + offset("leftHand");
 
   // 1.
   TestValidator.equals(
     "no fault",
-    [AutoMovieEngineKinematics.armChainFault(skeleton, "left"), AutoMovieEngineKinematics.armChainFault(skeleton, "right")],
+    [
+      AutoMovieEngineKinematics.armChainFault(skeleton, "left"),
+      AutoMovieEngineKinematics.armChainFault(skeleton, "right"),
+    ],
     [null, null],
   );
 
   // 2.
-  const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(S, { x: 0, y: -0.3, z: 0.3 });
-  const pose: IAutoMoviePose = AutoMovieEngineKinematics.reachPose(skeleton, "left", target)!;
+  const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(S, {
+    x: 0,
+    y: -0.3,
+    z: 0.3,
+  });
+  const pose: IAutoMoviePose = AutoMovieEngineKinematics.reachPose(
+    skeleton,
+    "left",
+    target,
+  )!;
   TestValidator.predicate(
     "lands",
-    AutoMovieEngineVector3.distance(at(resolve(pose), "leftHand"), target) <= 1e-6,
+    AutoMovieEngineVector3.distance(at(resolve(pose), "leftHand"), target) <=
+      1e-6,
   );
   const elbow = pose.joints.find((j): boolean => j.bone === "leftLowerArm")!;
   TestValidator.predicate(

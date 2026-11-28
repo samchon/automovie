@@ -1,12 +1,15 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPlayback,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
-import { rangeSteppingFoot } from "./rangeSteppingFoot";
 import { JumpGroundPostureData } from "./JumpGroundPostureData";
+import { rangeSteppingFoot } from "./rangeSteppingFoot";
 
 /*
  * Fit the reaching foot during push-off and clear the arms against the bent
@@ -99,12 +102,12 @@ export namespace jumpGroundPosture {
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
     solved?: number,
     hinted?: HumanArmSwing.Angles,
-  ): HumanPreparedPlayback.ISample {
+  ): IAutoMovieMotionHumanPlayback.ISample {
     const lowered: IAutoMovieMotionHumanPosture =
       phase === "landing"
         ? posture
         : rangeSteppingFoot(body, posture, phase, read, undefined, solved);
-    const assembled: resolveHumanPostureSource.IAssembled =
+    const assembled: IAutoMovieMotionHumanPosture.IAssembled =
       resolveHumanPostureSource.assemble(body, lowered, undefined, projection);
     const seeded: ReturnType<typeof resolveHumanPostureSource.fit> =
       resolveHumanPostureSource.fit(body, assembled, undefined, {}, read);

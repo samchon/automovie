@@ -5,6 +5,8 @@ import type {
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryReconstruction,
+  IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorRealization,
 } from "@automovie/interface";
 
@@ -24,9 +26,9 @@ import { realizeRecoveryTensorFamilies } from "./realizeRecoveryTensorFamilies";
  * generating inputs are immutable.
  */
 export function reconstructRecovery(
-  bundle: Parameters<IAutoMovieReconstructRecovery.Operation>[0],
-  options: Parameters<IAutoMovieReconstructRecovery.Operation>[1] = {},
-): ReturnType<IAutoMovieReconstructRecovery.Operation> {
+  bundle: IAutoMovieRecoveryTensorFamiliesInput,
+  options: IAutoMovieReconstructRecovery.IOptions = {},
+): IAutoMovieRecoveryReconstruction {
   if (
     bundle.reports.length !== bundle.loft.sections.length ||
     !bundle.loft.intervals

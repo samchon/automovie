@@ -12,9 +12,11 @@ import {
   type IAutoMovieRenderDrawPage,
   type IAutoMovieRenderDrawPageRequest,
 } from "@automovie/render";
+import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { createCaptureMemory } from "../../capture/createCaptureMemory";
+import { nrows } from "../../internal/nrows";
 
 /**
  * Retains the exact source-backed motion samples of a drawn still and compares
@@ -81,7 +83,7 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
             ndc: { x: 0.25, y: -0.5, z: 0.75 },
           },
           support: {
-            status: "observed",
+            success: true,
             path: "deck",
             local: { x: 0.25, y: 0.005, z: -0.5 },
             gap: 0.005,
@@ -92,7 +94,7 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
           time: { filmSeconds: 1.75, outputFrame: 42 },
           entry: null,
           projection: { status: "unprojectable" },
-          support: { status: "unavailable" },
+          support: { success: false },
         },
       ],
     },
@@ -124,7 +126,10 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
     ]);
     const unselected = await capture(undefined, false);
     const unsolicited = await capture([trail], false);
-    assert.deepEqual(times, [1.5, 1.5, 1.5, 1.5, 1.5]);
+    TestValidator.predicate(
+      "retained sample clocks",
+      nrows([times], [[1.5, 1.5, 1.5, 1.5, 1.5]]),
+    );
     assert.equal(unsolicited.bytes, unselected.bytes);
     assert.deepEqual(unsolicited.stills, unselected.stills);
     assert.equal("motionTrails" in unsolicited.row, false);
@@ -138,12 +143,12 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
       selected.record.rows,
     );
     const observed = AutoMovieEngineCaptureRecord.observe(selected.record);
-    assert.equal(observed.type, "observed");
-    assert.equal(observed.rows[0]?.type, "drawn");
+    assert.equal(observed.success, true);
+    assert.equal(observed.rows[0]?.success, true);
     assert.deepEqual(observed.rows[0]?.motionTrails, [trail]);
     assert.equal(
-      AutoMovieEngineCaptureRecord.observe(legacy.record).type,
-      "observed",
+      AutoMovieEngineCaptureRecord.observe(legacy.record).success,
+      true,
     );
     assert(AutoMovieEngineCaptureRecord.comparison(legacy.record));
 
@@ -185,18 +190,18 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
         rows: [{ ...selected.row, motionTrails: value }],
       };
       assert.deepEqual(AutoMovieEngineCaptureRecord.observe(corrupt), {
-        type: "unobserved",
+        success: false,
         reason: "malformed",
       });
       assert.equal(AutoMovieEngineCaptureRecord.comparison(corrupt), null);
     }
     const failed = {
       ...selected.record,
-      rows: [{ ...selected.row, state: "failed", cause: "aborted" }],
+      rows: [{ ...selected.row, success: false, cause: "aborted" }],
     };
     assert.equal(AutoMovieEngineCaptureRecord.comparison(failed), null);
     assert.deepEqual(AutoMovieEngineCaptureRecord.observe(failed), {
-      type: "unobserved",
+      success: false,
       reason: "malformed",
     });
   } finally {
@@ -230,7 +235,7 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
     const bytes: string = memory.text("capture/record.json");
     const record = JSON.parse(bytes) as typeof result;
     const row = record.rows[0];
-    assert(row?.state === "drawn");
+    assert(row?.success === true);
     return {
       bytes,
       record,
@@ -280,6 +285,7 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
         far: 100,
       },
       diagnostics: {
+        scope: "film",
         time: { filmSeconds, outputFrame: 36 },
         findings: [],
         coverage: [],

@@ -3,8 +3,8 @@ import type { IAutoMovieSpace } from "../scene/IAutoMovieSpace";
 /** Data and callback contracts shared by the ValidateSpace operations. */
 export namespace IAutoMovieValidateSpace {
   /**
-   * Admit ids/kinds, simple finite XZ footprint rings, strictly interior
-   * disjoint holes and exactly one supported ground statement.
+   * Admit ids/kinds, simple XZ footprint rings, strictly interior disjoint
+   * holes and exactly one supported ground statement.
    */
   export type IProps = {
     /**

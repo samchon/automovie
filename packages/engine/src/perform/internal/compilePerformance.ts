@@ -17,11 +17,11 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { arrangeMotion } from "../../motion/internal/arrangeMotion";
 import { sequenceMotion } from "../../motion/internal/sequenceMotion";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { bodyRegionBones } from "./bodyRegionBones";
 
 /*
@@ -57,7 +57,8 @@ export function compilePerformance(
             )
           : base;
 
-      const region: AutoMovieBodyRegion = AutoMovieEngineKinematics.actionRegion(action);
+      const region: AutoMovieBodyRegion =
+        AutoMovieEngineKinematics.actionRegion(action);
       const regions: Map<AutoMovieBodyRegion, IAutoMovieRegionPlacement[]> =
         byActor.get(actor) ??
         new Map<AutoMovieBodyRegion, IAutoMovieRegionPlacement[]>();
@@ -82,10 +83,7 @@ export function compilePerformance(
         IAutoMovieRegionPlacement[],
       ]): IAutoMovieMotion[] => {
         const keepRoot: boolean = !layered || ROOT_REGIONS.has(region);
-        const lanes: Array<{
-          end: number;
-          placements: IAutoMoviePlacement[];
-        }> = [];
+        const lanes: Array<ICompilePerformanceLane> = [];
         for (const placement of [...placements].sort(
           (
             a: IAutoMovieRegionPlacement,
@@ -104,13 +102,11 @@ export function compilePerformance(
               root: trimmed.root,
               expression: trimmed.expression,
             });
-          const item: { start: number; motion: IAutoMovieMotion } = {
+          const item: ICompilePerformanceItem = {
             start: placement.start,
             motion: trimmed.motion,
           };
-          const lane:
-            | { end: number; placements: IAutoMoviePlacement[] }
-            | undefined = lanes.find(
+          const lane: ICompilePerformanceLaneShape | undefined = lanes.find(
             (candidate: {
               end: number;
               placements: IAutoMoviePlacement[];
@@ -215,17 +211,7 @@ function maskMotionToRegion(
   const dropped: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
   let droppedRoot: boolean = false;
   let droppedExpression: boolean = false;
-  const keyframes: {
-    expression: IAutoMovieExpression | null;
-    pose: {
-      root: IAutoMovieTransform | null;
-      joints: IAutoMovieJointPose[];
-      skeleton: string;
-    };
-    time: number;
-    easing: AutoMovieEasing;
-    bezier: [number, number, number, number] | null;
-  }[] = motion.keyframes.map(
+  const keyframes: IMaskMotionToRegionKeyframe[] = motion.keyframes.map(
     (
       keyframe: IAutoMovieKeyframe,
     ): {
@@ -285,16 +271,15 @@ function maskMotionToRegion(
  * rather than making discontinuous envelopes.
  */
 function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMotion {
-  const envelopes: { clip: IAutoMovieMotion; first: number; last: number }[] =
-    clips.map(
-      (
-        clip: IAutoMovieMotion,
-      ): { clip: IAutoMovieMotion; first: number; last: number } => ({
-        clip,
-        first: clip.keyframes[0]!.time,
-        last: clip.keyframes[clip.keyframes.length - 1]!.time,
-      }),
-    );
+  const envelopes: ILayerClipsEnvelope[] = clips.map(
+    (
+      clip: IAutoMovieMotion,
+    ): { clip: IAutoMovieMotion; first: number; last: number } => ({
+      clip,
+      first: clip.keyframes[0]!.time,
+      last: clip.keyframes[clip.keyframes.length - 1]!.time,
+    }),
+  );
   const timeSet: Set<number> = new Set(
     clips.flatMap((c: IAutoMovieMotion): number[] =>
       c.keyframes.map((k: IAutoMovieKeyframe): number => k.time),
@@ -332,11 +317,12 @@ function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMotion {
     } => {
       // An inserted boundary time may fall where NO envelope contributes (all
       // clips rootless and out of span). That instant is honestly rest.
-      const samples: { pose: IAutoMoviePose; weight: number }[] = [];
+      const samples: ILayerClipsSample[] = [];
       let expression: IAutoMovieExpression | null = null;
       for (const { clip, first, last } of envelopes) {
         if (time < first - 1e-9) continue; // not started: no claim yet
-        const s: IAutoMovieMotionSample = AutoMovieEngineMotionSampling.sampleMotion(clip, time);
+        const s: IAutoMovieMotionSample =
+          AutoMovieEngineMotionSampling.sampleMotion(clip, time);
         if (time > last + 1e-9) {
           if (s.pose.root !== null)
             samples.push({
@@ -394,19 +380,18 @@ function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMotion {
 function padRestLeadIn(motion: IAutoMovieMotion): IAutoMovieMotion {
   const first: number = motion.keyframes[0]!.time;
   if (first <= 1e-9) return motion;
-  const rest: (
+  function rest(
     time: number,
     easing: IAutoMovieKeyframe["easing"],
-  ) => IAutoMovieKeyframe = (
-    time: number,
-    easing: IAutoMovieKeyframe["easing"],
-  ): IAutoMovieKeyframe => ({
-    time,
-    pose: { skeleton: motion.skeleton, root: null, joints: [] },
-    expression: null,
-    easing,
-    bezier: null,
-  });
+  ): IAutoMovieKeyframe {
+    return {
+      time,
+      pose: { skeleton: motion.skeleton, root: null, joints: [] },
+      expression: null,
+      easing,
+      bezier: null,
+    };
+  }
   return {
     ...motion,
     keyframes: [
@@ -417,4 +402,44 @@ function padRestLeadIn(motion: IAutoMovieMotion): IAutoMovieMotion {
       ...motion.keyframes,
     ],
   };
+}
+
+interface ICompilePerformanceLane {
+  end: number;
+  placements: IAutoMoviePlacement[];
+}
+
+interface ICompilePerformanceItem {
+  start: number;
+  motion: IAutoMovieMotion;
+}
+
+interface IMaskMotionToRegionKeyframePose {
+  root: IAutoMovieTransform | null;
+  joints: IAutoMovieJointPose[];
+  skeleton: string;
+}
+
+interface ILayerClipsEnvelope {
+  clip: IAutoMovieMotion;
+  first: number;
+  last: number;
+}
+
+interface ILayerClipsSample {
+  pose: IAutoMoviePose;
+  weight: number;
+}
+
+interface IMaskMotionToRegionKeyframe {
+  expression: IAutoMovieExpression | null;
+  pose: IMaskMotionToRegionKeyframePose;
+  time: number;
+  easing: AutoMovieEasing;
+  bezier: [number, number, number, number] | null;
+}
+
+interface ICompilePerformanceLaneShape {
+  end: number;
+  placements: IAutoMoviePlacement[];
 }

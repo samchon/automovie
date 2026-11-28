@@ -12,7 +12,7 @@ export function readVideoPresentation(
   ].map((mapping: RegExpMatchArray): number => Number(mapping[1]));
   if (maps.length !== 1 || maps[0] !== streamIndex)
     return {
-      type: "unavailable",
+      success: false,
       reason: "The decoder did not confirm the selected video stream.",
     };
 
@@ -34,7 +34,7 @@ export function readVideoPresentation(
         denominator <= 0
       )
         return {
-          type: "unavailable",
+          success: false,
           reason:
             "The selected frames do not share one exact decoder time base.",
         };
@@ -51,7 +51,7 @@ export function readVideoPresentation(
       !Number.isSafeInteger(ticks)
     )
       return {
-        type: "unavailable",
+        success: false,
         reason: "A selected frame has missing or invalid presentation ticks.",
       };
     frames.push({ frame, ticks });
@@ -62,8 +62,8 @@ export function readVideoPresentation(
     frames.length === 0
   )
     return {
-      type: "unavailable",
+      success: false,
       reason: "The decoded frame clock does not cover the complete selection.",
     };
-  return { type: "decoded", fileSha256, streamIndex, timeBase, frames };
+  return { success: true, fileSha256, streamIndex, timeBase, frames };
 }

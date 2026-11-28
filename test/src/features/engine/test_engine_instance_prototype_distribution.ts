@@ -8,11 +8,9 @@ import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanc
 
 const COUNT: number = 2_000;
 /** Share of members that selected each prototype id. */
-const shares: (
+function shares(
   members: ReadonlyArray<{ prototype?: string }>,
-) => Record<string, number> = (
-  members: ReadonlyArray<{ prototype?: string }>,
-): Record<string, number> => {
+): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const member of members) {
     const id: string = member.prototype ?? "(none)";
@@ -26,14 +24,18 @@ const shares: (
       ],
     ),
   );
-};
+}
 
 /**
- * A two-thousand-member weighted table accounts for the default once through both direct and compiled instance regeneration. Proportions and model ownership keep the original statistical bounds.
+ * A two-thousand-member weighted table accounts for the default once through
+ * both direct and compiled instance regeneration. Proportions and model
+ * ownership keep the original statistical bounds.
  *
  * Scenarios:
+ *
  * 1. Default/tall/short weights 1/2/1 produce 25/50/25 percent within four points.
- * 2. Compilation prepends the default once and retains the same population and law.
+ * 2. Compilation prepends the default once and retains the same population and
+ *    law.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Regenerates all 2000 addressed slots through the actual member owner and repeats through actual compiled instance materialization, observing weighted prototype shares, model linkage and one default entry.
  * @evidence contracts/development/testing.md#independent-expectations Literal weights 1/2/1 imply shares .25/.5/.25, each under the original strict four-percentage-point bound. This is one fixed-seed population witness rather than an exhaustive probability or independence proof; the share counter only summarizes observed choices.
@@ -103,11 +105,12 @@ export function test_engine_instance_prototype_distribution(): void {
     seed: 12_345,
     variation: crowd().variation,
   };
-  const compiled: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet> =
-    AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
-      instanceSet: design,
-      world: { routes: [] },
-    });
+  const compiled: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet
+  > = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
+    instanceSet: design,
+    world: { routes: [] },
+  });
   const compiledShares: ReturnType<typeof shares> = shares(slots(compiled));
   TestValidator.equals(
     "a compiled table regenerates with the default counted once",

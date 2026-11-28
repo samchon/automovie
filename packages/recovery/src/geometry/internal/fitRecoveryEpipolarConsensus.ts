@@ -1,14 +1,16 @@
 import type {
-  IAutoMovieRecoveryCameraResidualsScoreOperation,
-  IAutoMovieRecoveryEpipolarConsensusFittingOperation,
-  IAutoMovieRecoveryEpipolarErrorsMeasurementOperation,
-  IAutoMovieRecoveryEpipolarMatrixFittingOperation,
-  IAutoMovieRecoveryEpipolarModelRefinementOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryCameraResidualsScore,
+  IAutoMovieRecoveryEpipolarConsensusFitting,
+  IAutoMovieRecoveryEpipolarErrorsMeasurement,
+  IAutoMovieRecoveryEpipolarMatrixFitting,
+  IAutoMovieRecoveryEpipolarModelRefinement,
 } from "@automovie/interface";
 
+import { isRecoveryCameraNumericalRefusal } from "../../observation/internal/isRecoveryCameraNumericalRefusal";
 import { calibrateRecoveryEpipolarMatrix } from "./calibrateRecoveryEpipolarMatrix";
 import { fitRecoveryEpipolarMatrix } from "./fitRecoveryEpipolarMatrix";
-import { isRecoveryCameraNumericalRefusal } from "../../observation/internal/isRecoveryCameraNumericalRefusal";
 import { measureRecoveryEpipolarErrors } from "./measureRecoveryEpipolarErrors";
 import { refineRecoveryEpipolarModel } from "./refineRecoveryEpipolarModel";
 import { requiredRecoveryCameraTrials } from "./requiredRecoveryCameraTrials";
@@ -25,30 +27,29 @@ import { scoreRecoveryCameraResiduals } from "./scoreRecoveryCameraResiduals";
  * within the same total trial budget.
  */
 export function fitRecoveryEpipolarConsensus(
-  firstPoints: Parameters<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation>[0],
-  secondPoints: Parameters<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation>[1],
-  first: Parameters<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation>[2],
-  second: Parameters<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation>[3],
-  policy: Parameters<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation>[4],
-  budget: Parameters<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation>[5],
-  checkpoint: Parameters<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation>[6],
-): ReturnType<IAutoMovieRecoveryEpipolarConsensusFittingOperation.Operation> {
+  firstPoints: readonly (readonly [number, number])[],
+  secondPoints: readonly (readonly [number, number])[],
+  first: IAutoMovieRecoveryCameraChartCreation.IResult,
+  second: IAutoMovieRecoveryCameraChartCreation.IResult,
+  policy: IAutoMovieRecoveryCameraPairInput["policy"],
+  budget: IAutoMovieRecoveryCameraPairInput["budget"],
+  checkpoint: (completed: number, total: number) => void,
+): IAutoMovieRecoveryEpipolarConsensusFitting.IResult {
   if (firstPoints.length !== secondPoints.length || firstPoints.length < 8)
     throw new Error("camera-design: at least eight tentative pairs required");
   let matrix: number[] | null = null;
-  let score: ReturnType<IAutoMovieRecoveryCameraResidualsScoreOperation.Operation> =
-    {
-      indices: [],
-      medianPx: null,
-      p90Px: null,
-    };
+  let score: IAutoMovieRecoveryCameraResidualsScore.IResult = {
+    indices: [],
+    medianPx: null,
+    p90Px: null,
+  };
   let trials: number = 0,
     numericalRefusals: number = 0,
     localRefinements: number = 0;
   let localRefinementRefusals: number = 0,
     finalReestimations: number = 0;
   let required: number = Infinity;
-  let finalRefinement: ReturnType<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation> | null =
+  let finalRefinement: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null =
     null;
   while (trials < budget.maxRansacTrials) {
     while (
@@ -68,7 +69,7 @@ export function fitRecoveryEpipolarConsensus(
       let candidate: number[];
       let candidateScore: typeof score;
       try {
-        const original: ReturnType<IAutoMovieRecoveryEpipolarMatrixFittingOperation.Operation> =
+        const original: IAutoMovieRecoveryEpipolarMatrixFitting.IResult =
           fitRecoveryEpipolarMatrix(
             sample.map(
               (at: number): readonly [number, number] => firstPoints[at]!,
@@ -85,7 +86,7 @@ export function fitRecoveryEpipolarConsensus(
           second,
           budget.maxSingularSweeps,
         ).fundamental;
-        const errors: ReturnType<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation> =
+        const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
           measureRecoveryEpipolarErrors(candidate, firstPoints, secondPoints);
         candidateScore = scoreRecoveryCameraResiduals(
           errors.map(
@@ -105,7 +106,7 @@ export function fitRecoveryEpipolarConsensus(
       ) {
         localRefinements++;
         try {
-          const refined: ReturnType<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation> =
+          const refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult =
             refineRecoveryEpipolarModel(
               candidate,
               candidateScore,

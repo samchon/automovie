@@ -1,4 +1,8 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewJointedCourse, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineViewJointedCourse,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
@@ -23,30 +27,45 @@ import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 
 /**
- * f1 at the neutral pose, before anything is realized: what the pose law (`AutoMovieHumanConicPose`) makes of every family's course and
- * what every port's loop reads on the trunk's chart, beside the reference pose.
+ * F1 at the neutral pose, before anything is realized: what the pose law
+ * (`AutoMovieHumanConicPose`) makes of every family's course and what every
+ * port's loop reads on the trunk's chart, beside the reference pose.
  *
- * Usage, from `test/` after `pnpm conic:build`: `node .shots/esbuild/FamilyConicNeutral.cjs`. It writes `precheck.txt` under
- * `test/.shots/family-conic-neutral/<time>/` and reads only f1's tables, never the reference.
+ * Usage, from `test/` after `pnpm conic:build`: `node
+ * .shots/esbuild/FamilyConicNeutral.cjs`. It writes `precheck.txt` under
+ * `test/.shots/family-conic-neutral/<time>/` and reads only f1's tables, never
+ * the reference.
  *
- * `--realize` then realizes the neutral figure once (`AutoMovieHumanF1.construction` at `AutoMovieHumanF1Placement.NEUTRAL`) into the same
- * directory: `realization.json` (the refusal that stopped the declaration or the realization, or the mesh's size and the diagnostics
- * list), the whole figure from the front, the back, both sides and the top, and each joint's zone (both shoulders and armpits, the
- * elbow, the wrist, the hand, the hip, the knee, the ankle and the foot, framed on the neutral datums) in clay and coloured by owner,
- * and `folds.json`: every 30 mm cell with each owner's area and the sharpest fold between two triangles on an edge in the cell, the
- * sharpest first. The reference is not read: a comparison with it means nothing at another pose.
+ * `--realize` then realizes the neutral figure once
+ * (`AutoMovieHumanF1.construction` at `AutoMovieHumanF1Placement.NEUTRAL`) into
+ * the same directory: `realization.json` (the refusal that stopped the
+ * declaration or the realization, or the mesh's size and the diagnostics list),
+ * the whole figure from the front, the back, both sides and the top, and each
+ * joint's zone (both shoulders and armpits, the elbow, the wrist, the hand, the
+ * hip, the knee, the ankle and the foot, framed on the neutral datums) in clay
+ * and coloured by owner, and `folds.json`: every 30 mm cell with each owner's
+ * area and the sharpest fold between two triangles on an edge in the cell, the
+ * sharpest first. The reference is not read: a comparison with it means nothing
+ * at another pose.
  *
- * `--measure` writes `measures.txt`, the joints' premises read on the lofted walls at both poses, nothing realized: the thumb capsule's
- * seed line against the hand's wall, the axilla cutter's seed line against the arm's and the trunk's walls (the band it is sought on
- * spans between the two and exists only in a realization), the leg's first ring against the trunk's end ring, and the arm's first
- * sections against the armscye's plane. A signed distance is read in the wall's own section: the point's distance from the course
- * less the wall's along the same ray, positive outside.
+ * `--measure` writes `measures.txt`, the joints' premises read on the lofted
+ * walls at both poses, nothing realized: the thumb capsule's seed line against
+ * the hand's wall, the axilla cutter's seed line against the arm's and the
+ * trunk's walls (the band it is sought on spans between the two and exists only
+ * in a realization), the leg's first ring against the trunk's end ring, and the
+ * arm's first sections against the armscye's plane. A signed distance is read
+ * in the wall's own section: the point's distance from the course less the
+ * wall's along the same ray, positive outside.
  *
- * The table lists, per family: every run's owning segment with its basis and its segment's length at both poses; per turn its angle,
- * its half, its set-back, the span the station map gives it with its ratio, and the shift of the stations past it; the engine's own
- * admission of the posed course; and the roll the joints' twists ask for. Then the station every rail and reach reads beside its
- * course's first turn. Then each port's loop (`armscye`, `nostril`, `mammary`) at both poses: its centre and half extents in station and
- * phase, or the refusal that stopped it, and whether the armscye's and the breast's loops' boxes stay apart.
+ * The table lists, per family: every run's owning segment with its basis and
+ * its segment's length at both poses; per turn its angle, its half, its
+ * set-back, the span the station map gives it with its ratio, and the shift of
+ * the stations past it; the engine's own admission of the posed course; and the
+ * roll the joints' twists ask for. Then the station every rail and reach reads
+ * beside its course's first turn. Then each port's loop (`armscye`, `nostril`,
+ * `mammary`) at both poses: its centre and half extents in station and phase,
+ * or the refusal that stopped it, and whether the armscye's and the breast's
+ * loops' boxes stay apart.
  */
 namespace FamilyConicNeutral {
   type IFamily = IAutoMovieHumanConicLoft.IFamily;
@@ -113,8 +132,12 @@ namespace FamilyConicNeutral {
         Q.course(posed.centres, posed.halves),
       ];
       const segments: string[] = P.runs(stored.name);
+      const admittedResult = AutoMovieEngineViewJointedCourse.prepare(
+        posed.centres,
+        posed.halves,
+      );
       const admitted: IAutoMovieViewJointedCourse.ICourse | string =
-        AutoMovieEngineViewJointedCourse.prepare(posed.centres, posed.halves);
+        admittedResult.success ? admittedResult.value : admittedResult.reason;
       lines.push(
         stored.name +
           ": engine " +
@@ -362,8 +385,7 @@ namespace FamilyConicNeutral {
         ["neutral", neutral],
       ] as [string, IAutoMovieHumanF1.IAssembly][]) {
         try {
-          const loop: IAutoMovieConstructionPortLoop =
-            read(placed);
+          const loop: IAutoMovieConstructionPortLoop = read(placed);
           const [s, t, ds, dt]: number[] = [
             loop.centre.station * 1000,
             loop.centre.phase,
@@ -457,7 +479,10 @@ namespace FamilyConicNeutral {
     chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]>;
   }
 
-  /** Loft a family at its own knots; a family the engine refuses is refused here with its rule. */
+  /**
+   * Loft a family at its own knots; a family the engine refuses is refused here
+   * with its rule.
+   */
   function wall(family: IFamily): IWall {
     const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
       family,
@@ -473,9 +498,12 @@ namespace FamilyConicNeutral {
   }
 
   /**
-   * A point's signed distance from a wall, mm, positive outside, with the station it is read at: the station between the wall's first and
-   * last knots whose section plane holds the point nearest the course (scanned every millimetre, refined by bisection), and there the
-   * point's distance from the course less the ring's along the same ray. Null when no section plane between the knots holds the point.
+   * A point's signed distance from a wall, mm, positive outside, with the
+   * station it is read at: the station between the wall's first and last knots
+   * whose section plane holds the point nearest the course (scanned every
+   * millimetre, refined by bisection), and there the point's distance from the
+   * course less the ring's along the same ray. Null when no section plane
+   * between the knots holds the point.
    */
   function signed(
     against: IWall,
@@ -723,7 +751,11 @@ namespace FamilyConicNeutral {
       const heights: number[] = Array.from(
         { length: 72 },
         (_: unknown, j: number): number =>
-          AutoMovieEngineLoftChain.point(leg.chain, at, (2 * Math.PI * j) / 72)[1]!,
+          AutoMovieEngineLoftChain.point(
+            leg.chain,
+            at,
+            (2 * Math.PI * j) / 72,
+          )[1]!,
       );
       lines.push(
         "  " +
@@ -811,10 +843,16 @@ namespace FamilyConicNeutral {
     );
   }
 
-  /** Edge of the cells the folds are listed in, mm, as the deviation map's owner cells. */
+  /**
+   * Edge of the cells the folds are listed in, mm, as the deviation map's owner
+   * cells.
+   */
   const CELL_MM: number = 30;
 
-  /** `--realize`: the neutral figure realized once, its diagnostics, frames and folds. */
+  /**
+   * `--realize`: the neutral figure realized once, its diagnostics, frames and
+   * folds.
+   */
   async function realize(
     out: string,
     neutral: IAutoMovieHumanF1.IAssembly,

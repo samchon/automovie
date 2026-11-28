@@ -31,10 +31,7 @@ import { resolvePreparedChainEffector } from "./resolvePreparedChainEffector";
 export function fitHingedChainBend(
   props: IAutoMovieFitChainToTargetProps,
   workspace: prepareChainFit.IWorkspace,
-): {
-  candidate: IAutoMovieSolvedChainPlant;
-  fitted: IAutoMovieSeededChainFit | null;
-} | null {
+): IFitHingedChainBendResult | null {
   const prepared: prepareChainFit.IWorkspace["prepared"] = workspace.prepared;
   if (
     prepared === null ||
@@ -67,7 +64,8 @@ export function fitHingedChainBend(
   );
   const admitted: boolean =
     Math.floor(
-      Math.abs(residual - (candidate.shortfall ?? 0)) / AutoMovieEnginePlantResidualEpsilon,
+      Math.abs(residual - (candidate.shortfall ?? 0)) /
+        AutoMovieEnginePlantResidualEpsilon,
     ) === 0;
   return {
     candidate,
@@ -79,4 +77,9 @@ export function fitHingedChainBend(
         }
       : null,
   };
+}
+
+interface IFitHingedChainBendResult {
+  candidate: IAutoMovieSolvedChainPlant;
+  fitted: IAutoMovieSeededChainFit | null;
 }

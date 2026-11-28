@@ -29,9 +29,7 @@ export function assertRecoverySceneLinearRetention(
       transientEntries,
       slots,
       budget.maxResidentLinearEntries,
-    ].every(
-      (value: number): boolean => Number.isSafeInteger(value) && value >= 0,
-    ) ||
+    ].some((value: number): boolean => value < 0) ||
     slots > budget.maxResidentLinearEntries
   ) {
     const error: Error = new Error(

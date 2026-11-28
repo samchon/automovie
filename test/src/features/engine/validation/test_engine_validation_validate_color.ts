@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineValidation,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieColor,
   IAutoMovieConstraintViolation,
@@ -23,13 +26,14 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations White encodes white irrespective of hex letter case. The malformed word cannot be a six-digit swatch, black contradicts white, and an invalid numeric triple does not supply a comparison swatch.
  */
 export function test_engine_validation_validate_color(): void {
-  const findings = (color: IAutoMovieColor): string[][] => {
-    const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  function findings(color: IAutoMovieColor): string[][] {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
     AutoMovieEngineValidation.validateColor(color, "$c", collector);
     return collector.items.map(
       (item: IAutoMovieConstraintViolation): string[] => [item.kind, item.path],
     );
-  };
+  }
   const white: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
   TestValidator.equals(
     "each color's findings",

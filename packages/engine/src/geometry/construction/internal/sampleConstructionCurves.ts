@@ -46,7 +46,7 @@ import { AutoMovieEngineConstructionViews } from "../../AutoMovieEngineConstruct
  * It throws an `Error` unless `phases` is a safe integer of at least 8 that
  * four divides and `steps` is a positive safe integer. It also throws for a
  * chain with no surface of its name, and for a chain whose owned range is not
- * finite and ordered. An error thrown by the surface itself propagates.
+ * ordered. An error thrown by the surface itself propagates.
  * Parameter realization: The chains, their surfaces and the diagnostics of one
  * realization. It is read and not changed.
  * Parameter options: `phases` is the samples per ring, default 48. `steps` is the
@@ -72,13 +72,13 @@ export function sampleConstructionCurves(
   const steps: number = options?.steps ?? 8;
 
   // Four must divide the phase count so that every quarter phase is one of the ring's own samples.
-  if (!(Number.isSafeInteger(phases) && phases >= 8 && phases % 4 === 0))
+  if (phases < 8 || phases % 4 !== 0)
     throw new Error(
-      `sampleAutoMovieConstructionCurves: phases ${phases} is not a safe integer of at least 8 that four divides`,
+      `sampleAutoMovieConstructionCurves: phases ${phases} is not at least 8 and divisible by four`,
     );
-  if (!Number.isSafeInteger(steps) || steps < 1)
+  if (steps < 1)
     throw new Error(
-      `sampleAutoMovieConstructionCurves: steps ${steps} is not a positive safe integer`,
+      `sampleAutoMovieConstructionCurves: steps ${steps} is not positive`,
     );
 
   /*
@@ -151,7 +151,7 @@ function sampleChain(
    */
   const high: number | undefined =
     surface.domain?.[1] ?? chain.layers[chain.layers.length - 1]?.y;
-  if (low === undefined || high === undefined || !(low <= high))
+  if (low === undefined || high === undefined || low > high)
     throw new Error(
       `sampleAutoMovieConstructionCurves: chain "${chain.name}" owns no station range, from ${low} to ${high}`,
     );
@@ -287,7 +287,7 @@ function stationsOf(
      * This layer's station, mm.
      */
     const station: number = layers[ordinal]!.y;
-    if (!(station >= low && station <= high)) continue;
+    if (station < low || station > high) continue;
     if (station === knots[knots.length - 1])
       owners[owners.length - 1] = ordinal;
     else {
@@ -364,6 +364,7 @@ function sampleRing(
         ? surface.point(station, phase)
         : surface.jet(station, phase).p;
     for (let axis: number = 0; axis < 3; ++axis)
-      ring[3 * k + axis] = point[axis]! / AutoMovieEngineConstructionViews.SCALE;
+      ring[3 * k + axis] =
+        point[axis]! / AutoMovieEngineConstructionViews.SCALE;
   }
 }

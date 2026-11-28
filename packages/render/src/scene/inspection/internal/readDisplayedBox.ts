@@ -10,9 +10,8 @@ import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../IAutoMovieRenderMaterialShaderPatch";
 import "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
 import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatches";
-import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
-import { isFloat32Point } from "../isFloat32Point";
 import { ReadAutoMovieDisplayedBoxData } from "./ReadAutoMovieDisplayedBoxData";
+import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 
 /*
  * Read the original twelve triangles as one affine closed box. The caller
@@ -116,7 +115,8 @@ export namespace readDisplayedBox {
     return (
       patches.length === 1 &&
       patches[0]!.key === ReadAutoMovieDisplayedBoxData.DUAL_QUATERNION_KEY &&
-      material.customProgramCacheKey() === ReadAutoMovieDisplayedBoxData.DUAL_QUATERNION_KEY
+      material.customProgramCacheKey() ===
+        ReadAutoMovieDisplayedBoxData.DUAL_QUATERNION_KEY
     );
   }
 }
@@ -142,9 +142,9 @@ function proveLocalBox(geometry: THREE.BufferGeometry): THREE.Box3 | null {
     return null;
   const box: THREE.Box3 = new THREE.Box3().setFromBufferAttribute(points);
   if (
-    !isFloat32Point(box.min) ||
-    !isFloat32Point(box.max) ||
-    ReadAutoMovieDisplayedBoxData.AXES.some((axis) => box.min[axis] >= box.max[axis])
+    ReadAutoMovieDisplayedBoxData.AXES.some(
+      (axis) => box.min[axis] >= box.max[axis],
+    )
   )
     return null;
   const codes: number[] = [];
@@ -169,8 +169,9 @@ function proveLocalBox(geometry: THREE.BufferGeometry): THREE.Box3 | null {
     if (axis < 0) return null;
     const u: number = (axis + 1) % 3;
     const v: number = (axis + 2) % 3;
-    const delta = (p: number, j: number): number =>
-      ((p >> j) & 1) - ((a >> j) & 1);
+    function delta(p: number, j: number): number {
+      return ((p >> j) & 1) - ((a >> j) & 1);
+    }
     const winding: number =
       delta(b, u) * delta(c, v) - delta(b, v) * delta(c, u);
     const side: number = (a >> axis) & 1;
@@ -200,8 +201,11 @@ function placeBox(
   const center: THREE.Vector3 = box
     .getCenter(new THREE.Vector3())
     .applyMatrix4(matrix);
-  if (!isFloat32Point(center)) return null;
-  const shapeBase = { id, material: "displayed", transform: ReadAutoMovieDisplayedBoxData.IDENTITY };
+  const shapeBase = {
+    id,
+    material: "displayed",
+    transform: ReadAutoMovieDisplayedBoxData.IDENTITY,
+  };
   let shape: IAutoMoviePhysicalShape;
   if ([e[1], e[2], e[4], e[6], e[8], e[9]].every((x) => x === 0)) {
     const halfExtents: THREE.Vector3 = box
@@ -211,8 +215,9 @@ function placeBox(
       new THREE.Vector3(Math.abs(e[0]!), Math.abs(e[5]!), Math.abs(e[10]!)),
     );
     if (
-      !isFloat32Point(halfExtents) ||
-      ReadAutoMovieDisplayedBoxData.AXES.some((key) => Math.fround(halfExtents[key]) <= 0)
+      ReadAutoMovieDisplayedBoxData.AXES.some(
+        (key) => Math.fround(halfExtents[key]) <= 0,
+      )
     )
       return null;
     shape = { ...shapeBase, kind: "box", halfExtents };
@@ -224,7 +229,6 @@ function placeBox(
           points.push(
             new THREE.Vector3(x, y, z).applyMatrix4(matrix).sub(center),
           );
-    if (!points.every(isFloat32Point)) return null;
     shape = { ...shapeBase, kind: "hull", points };
   }
   return {

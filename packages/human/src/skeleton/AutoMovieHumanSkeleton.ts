@@ -26,15 +26,15 @@ import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMa
 /**
  * Lightweight Human forward kinematics in a +X forward, +Y up and +Z
  * anatomical-left frame. The bind supplies the rest bones a skin follows.
- * Clinical values start at anatomical neutral, and exported placement
- * rotations are relative to the bind.
+ * Clinical values start at anatomical neutral, and exported placement rotations
+ * are relative to the bind.
  */
 export namespace AutoMovieHumanSkeleton {
   /**
    * Derive one lightweight Human skeleton and apply its supplied pose. Omitted
    * pose fields use anatomical neutral. Bounds are applied by default. Pass
-   * false to evaluate the requested scalars directly. Returns bind bones,
-   * posed placements and the changed clamp requests.
+   * false to evaluate the requested scalars directly. Returns bind bones, posed
+   * placements and the changed clamp requests.
    */
   export function generate(
     params: IAutoMovieHumanParameters,
@@ -55,7 +55,7 @@ export namespace AutoMovieHumanSkeleton {
     options: IAutoMovieHumanSkeleton.IPrepareOptions = {},
   ): IAutoMovieHumanPoseEvaluator {
     const height: number = AutoMovieHumanBodyAnatomy.resolve(params).stature;
-    if (!(height > 0))
+    if (height <= 0)
       throw new Error("Human stickman requires a positive stature");
 
     // The skeleton is derived from the same calibration the skin is lofted

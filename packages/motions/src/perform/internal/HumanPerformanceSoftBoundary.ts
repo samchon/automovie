@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineSoftBody } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSoftBody,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -96,7 +100,10 @@ export function HumanPerformanceSoftBoundary(
       particle: anchor.particle,
       position: AutoMovieEngineVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, binding.offset),
+        AutoMovieEngineQuaternion.rotateVector(
+          bone.worldRotation,
+          binding.offset,
+        ),
       ),
     });
   }
@@ -191,11 +198,11 @@ export namespace HumanPerformanceSoftBoundary {
     dt: number,
   ): BoneReader {
     const steps: Map<string, Set<number>> = new Map();
-    const need = (person: string, from: number, to: number): void => {
+    function need(person: string, from: number, to: number): void {
       const wanted: Set<number> = steps.get(person) ?? new Set();
       for (let k: number = from; k <= to; ++k) wanted.add(k);
       steps.set(person, wanted);
-    };
+    }
     for (const anchor of domain.anchors)
       if (anchor.binding?.kind === "actor-bone")
         need(anchor.binding.actor, 0, count);
@@ -333,21 +340,19 @@ export namespace HumanPerformanceSoftBoundary {
    * Step 0's positions: the rest with the first boundary's anchors applied, as
    * the engine starts.
    */
-  export const rest: (
+  export function rest(
     domain: IAutoMovieSoftBodyDomain,
     first: IAutoMovieSoftBodyBoundarySample,
-  ) => number[] = (
-    domain: IAutoMovieSoftBodyDomain,
-    first: IAutoMovieSoftBodyBoundarySample,
-  ): number[] => {
-    const out: number[] = AutoMovieEngineSoftBody.softBodyRestConfiguration(domain);
+  ): number[] {
+    const out: number[] =
+      AutoMovieEngineSoftBody.softBodyRestConfiguration(domain);
     for (const a of first.anchors) {
       out[a.particle * 3] = a.position.x;
       out[a.particle * 3 + 1] = a.position.y;
       out[a.particle * 3 + 2] = a.position.z;
     }
     return out;
-  };
+  }
 
   /*
    * The record of `IHumanPerformanceSoftBoundarySeedResult`'s site.
@@ -375,12 +380,11 @@ export namespace HumanPerformanceSoftBoundary {
       binding.owner,
       seconds,
     );
-    if (
-      owner?.articulate !== undefined &&
-      HumanPerformanceObject.writers(state, owner).length !== 0
-    ) {
-      const posed: IAutoMovieMotionHumanProp.IPosed =
-        HumanPerformanceObject.pose(state, owner, seconds);
+    const posed: IAutoMovieMotionHumanProp.IPosed | undefined =
+      owner === undefined
+        ? undefined
+        : HumanPerformanceObject.driven(state, owner, seconds);
+    if (posed !== undefined) {
       if (posed.span === undefined)
         throw new Error(
           `Prop "${binding.owner}" does not supply posed endpoints for span "${binding.id}".`,

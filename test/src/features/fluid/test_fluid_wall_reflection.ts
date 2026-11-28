@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
@@ -11,25 +9,28 @@ import { flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
 /** A basin with a symmetric bump, walled all round. */
-const sloshingBasin: () => IAutoMovieFluidDomain =
-  (): IAutoMovieFluidDomain => {
-    const columns: number = 8;
-    const rows: number = 1;
-    const depth: number[] = new Array<number>(columns * rows).fill(0.25);
-    depth[3] = 0.5;
-    depth[4] = 0.5;
-    return flatBasin({
-      columns,
-      rows,
-      depth: 0.25,
-      overrides: { id: "sloshing", depth },
-    });
-  };
+function sloshingBasin(): IAutoMovieFluidDomain {
+  const columns: number = 8;
+  const rows: number = 1;
+  const depth: number[] = new Array<number>(columns * rows).fill(0.25);
+  depth[3] = 0.5;
+  depth[4] = 0.5;
+  return flatBasin({
+    columns,
+    rows,
+    depth: 0.25,
+    overrides: { id: "sloshing", depth },
+  });
+}
 
 /**
- * A disturbed walled basin has zero boundary-normal velocity and mirror-symmetric depths at the selected integration steps.
+ * A disturbed walled basin has zero boundary-normal velocity and
+ * mirror-symmetric depths at the selected integration steps.
  *
- * Opposite surface gradients and paired fluxes supply the symmetry oracle; an asymmetric update can change the final bits. The test observes sampled depths and wall faces, not a reversal of wave travel direction or every intervening step.
+ * Opposite surface gradients and paired fluxes supply the symmetry oracle; an
+ * asymmetric update can change the final bits. The test observes sampled depths
+ * and wall faces, not a reversal of wave travel direction or every intervening
+ * step.
  *
  * Scenarios:
  *
@@ -54,7 +55,9 @@ export function test_fluid_wall_reflection(): void {
     0,
   );
   const samples: IAutoMovieFluidState[] = [40, 160, 400].map(
-    (step: number): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
+    (
+      step: number,
+    ): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
       AutoMovieEngineFluid.simulateFluidDomain(domain, step),
   );
 

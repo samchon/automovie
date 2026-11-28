@@ -21,6 +21,7 @@ import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEngi
  * that frame (x forward, y to the left, metres), as the reference's
  * `supportFootPolygonsInSoleZUpFrame` and a footstep's predicted contact points
  * or default foot polygon (l.522-544). Pivots are world floor points.
+ *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/ReferenceCentroidalMomentumPivotLocationsCalculator.java
  */
 export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
@@ -205,7 +206,7 @@ function constrain(
   foot: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot,
   consider: Polygon.IPoint,
   offset: Polygon.IPoint,
-  bounds: { min: number; max: number },
+  bounds: IConstrainBounds,
   parameters: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters,
 ): Polygon.IPoint {
   const hull: Polygon.IPoint[] = Polygon.hull(foot.polygon);
@@ -221,4 +222,9 @@ function constrain(
     x: center.x + forward,
     y: center.y + offset.y,
   });
+}
+
+interface IConstrainBounds {
+  min: number;
+  max: number;
 }

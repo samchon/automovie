@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
-import {
-  HumanSequentialConvex
-} from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSequentialConvex } from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 import { nclose } from "../../internal/nclose";
 
 /** Twelve rounded updates at the largest state and box magnitude of three. */
@@ -25,21 +23,21 @@ const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;
  *    0.25, so the box shrinks to 0.2; the step to 0.8 predicts 0.8 and improves
  *    by `1 − 0.8⁴ = 0.5904`, a ratio of 0.738, and is taken. One iteration then
  *    ends the solve at its limit.
- * 3. Starting the exact constrained quadratic at zero with penalty one
- *    gives the unconstrained penalized minimum at `x = 1/2`. TrajOpt's outer
- *    penalty loop multiplies by ten and reaches `x = 1`; a single allowed
- *    coefficient leaves `x = 1/2` and reports the penalty iteration limit.
- *
- * @see https://escholarship.org/content/qt6km506db/qt6km506db.pdf Schulman et al. 2014, §3, Algorithm 1.
+ * 3. Starting the exact constrained quadratic at zero with penalty one gives the
+ *    unconstrained penalized minimum at `x = 1/2`. TrajOpt's outer penalty loop
+ *    multiplies by ten and reaches `x = 1`; a single allowed coefficient leaves
+ *    `x = 1/2` and reports the penalty iteration limit.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines trust-region acceptance and shrink, outer penalty increase and explicit iteration limits.
  * @evidence contracts/development/testing.md#behavioral-verification Minimizes a constrained quadratic with exact model and a quartic with overoptimistic first-order model, then restricts penalty iterations.
  * @evidence contracts/development/testing.md#independent-expectations Trial arithmetic fixes the rejected ratio zero and accepted improvement 0.5904. A single penalty gives x = 1/2, while increased penalty attains the x = 1 constraint.
+ * @see https://escholarship.org/content/qt6km506db/qt6km506db.pdf Schulman et al. 2014, §3, Algorithm 1.
  */
 export function test_motions_posture_sequential_convex(): void {
   type IReading = IAutoMovieMotionHumanSequentialConvex.IEvaluation;
-  const clamp = (v: number, box: number): number =>
-    Math.min(box, Math.max(-box, v));
+  function clamp(v: number, box: number): number {
+    return Math.min(box, Math.max(-box, v));
+  }
 
   // 1. An exact model.
   const visited: number[] = [];

@@ -2,13 +2,10 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  workoutContacts
-} from "../../../../../packages/motions/src/exercise/workout/workoutContacts";
 import { TestValidator } from "@nestia/e2e";
+
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { workoutContacts } from "../../../../../packages/motions/src/exercise/workout/workoutContacts";
 
 /**
  * `workoutContacts` is a workout's support windows: each support of the
@@ -56,10 +53,11 @@ export function test_motions_exercise_workout_contacts(): void {
     to: 0.9,
     recovers: false,
   };
-  const windows = (
+  function windows(
     props: Partial<workoutContacts.IProps>,
-  ): IAutoMovieMotionHumanContactWindow[] =>
-    workoutContacts({ ...base, ...props });
+  ): IAutoMovieMotionHumanContactWindow[] {
+    return workoutContacts({ ...base, ...props });
+  }
 
   // 1. Over the work, on the prop.
   TestValidator.equals(

@@ -1,7 +1,5 @@
 import * as THREE from "three";
 
-import { AUTOMOVIE_FLOAT32_MAX } from "./AUTOMOVIE_FLOAT32_MAX";
-
 /*
  * Create a complete sphere with one exact positional sample at its periodic
  * seam.
@@ -9,11 +7,10 @@ import { AUTOMOVIE_FLOAT32_MAX } from "./AUTOMOVIE_FLOAT32_MAX";
  * Finite segment counts use Three's floor/minimum normalization. The two UV
  * columns still have separate indices and texture coordinates, but the last
  * column reuses the first column's position and normal at the same longitude.
- * This preserves exact closure after a shared rigid world transform. Nonfinite
- * Float32 output, zero normals or collapsed indexed triangles refuse; the
- * admissible radius therefore also depends on the requested tessellation.
- * Parameter radius: Positive finite local-metre radius with representable,
- * nondegenerate output.
+ * This preserves exact closure after a shared rigid world transform. Collapsed
+ * indexed triangles refuse, so the admissible radius also depends on the
+ * requested tessellation.
+ * Parameter radius: Positive local-metre radius with nondegenerate output.
  * Parameter widthSegments: Finite longitude count, floored with minimum three.
  * Parameter heightSegments: Finite latitude count, floored with minimum two.
  * Returns: Caller-owned SphereGeometry; dispose it when its consumers retire.
@@ -23,11 +20,8 @@ export function createClosedSphereGeometry(
   widthSegments: number = 32,
   heightSegments: number = 16,
 ): THREE.SphereGeometry {
-  // Every position has magnitude at most the radius, stored as float32.
-  if (!(radius > 0 && radius <= AUTOMOVIE_FLOAT32_MAX))
-    throw new Error(
-      "A closed sphere requires a positive finite radius and finite segment counts",
-    );
+  if (radius <= 0)
+    throw new Error("A closed sphere requires a positive radius");
   const geometry: THREE.SphereGeometry = new THREE.SphereGeometry(
     radius,
     widthSegments,
@@ -63,7 +57,8 @@ export function createClosedSphereGeometry(
   const firstEdge: THREE.Vector3 = new THREE.Vector3();
   const secondEdge: THREE.Vector3 = new THREE.Vector3();
 
-  // A radius that fits Float32 keeps every position finite, and a normal is a unit vector; only a tiny radius can collapse a triangle at stored precision.
+  // A normal is a unit vector; only a tiny radius can collapse a triangle at
+  // stored precision.
   const indices: THREE.BufferAttribute = geometry.index!;
 
   // Float32 edge products and their squares fit in doubles even at subnormal scale.

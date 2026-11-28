@@ -5,9 +5,9 @@ import type { IAutoMovieEllipticLoft } from "../model/IAutoMovieEllipticLoft";
  * Open lateral bicubic geometry from cubic elliptic-section profiles.
  *
  * Profiles and the circular-arc bound use model-local metres. Angular U runs
- * clockwise and V follows increasing Y. The producer validates finite centres,
- * positive finite radii, adjacent stations and exact shared endpoints. The
- * caller owns C1 continuity, source fit and end caps.
+ * clockwise and V follows increasing Y. The producer validates positive radii,
+ * adjacent stations and exact shared endpoints. The caller owns C1 continuity,
+ * source fit and end caps.
  */
 export namespace IAutoMovieCreateEllipticLoftAtlas {
   /**
@@ -39,9 +39,9 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
     topologyDomain: string;
 
     /**
-     * Positive finite atlas-to-triangle tolerance in metres, forwarded for
-     * later tessellation and separate from circular-arc approximation error;
-     * later atlas admission also requires finite millimetre conversion.
+     * Positive atlas-to-triangle tolerance in metres, forwarded for later
+     * tessellation and separate from circular-arc approximation error; later
+     * atlas admission also requires millimetre conversion.
      */
     tolerance: number;
 

@@ -1,21 +1,18 @@
 import type { AutoMovieHumanHairStyle as AutoMovieHumanHairStyleContract } from "@automovie/interface";
 
-/**
- * Cut labels for the scalp-hair record.
- *
- * The style describes the intended cut. The record supplies the longest
- * straightened fiber length in millimeters.
- */
+/** Closed hair style choices; serialized values are unchanged. */
 export namespace AutoMovieHumanHairStyle {
   /**
-   * A close cut over the scalp, with hair directed away from the crown whorl.
+   * Cropped scalp-hair style category; this label does not itself specify fibre
+   * length.
    */
   export const Crop: "crop" = "crop" satisfies AutoMovieHumanHairStyleContract;
-  /** A short cut with tapered back and sides and a longer top. */
-  export const Short: "short" = "short" satisfies
-    AutoMovieHumanHairStyleContract;
   /**
-   * A center-parted cut with a level lower edge, at most shoulder length.
+   * Short scalp-hair style category; numerical dimensions remain producer
+   * controls.
    */
+  export const Short: "short" =
+    "short" satisfies AutoMovieHumanHairStyleContract;
+  /** Bob-cut scalp-hair style category with a lower cut line around the head. */
   export const Bob: "bob" = "bob" satisfies AutoMovieHumanHairStyleContract;
 }

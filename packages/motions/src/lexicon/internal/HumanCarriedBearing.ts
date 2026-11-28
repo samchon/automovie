@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -22,12 +26,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -149,13 +153,17 @@ export namespace HumanCarriedBearing {
         ? []
         : [{ name: "released", seconds: released }]),
     ]);
-    const weight = (at: number): number =>
-      (ready === 0
-        ? 1
-        : clock.progress(motionClock.START, "held", at)) *
-      (released >= seconds
-        ? 1
-        : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((at - released) / (seconds - released)));
+    function weight(at: number): number {
+      return (
+        (ready === 0 ? 1 : clock.progress(motionClock.START, "held", at)) *
+        (released >= seconds
+          ? 1
+          : 1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (at - released) / (seconds - released),
+            ))
+      );
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     const anchorBones: ReadonlySet<AutoMovieHumanoidBone> | undefined =
       coupled === null
@@ -244,16 +252,17 @@ export namespace HumanCarriedBearing {
                       resolution,
                       anchorBones,
                     ).get(coupled.anchor)!;
-                  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-                    anchor.worldRotation,
-                  );
-                  const toBone = (
-                    point: IAutoMovieVector3,
-                  ): IAutoMovieVector3 =>
-                    AutoMovieEngineQuaternion.rotateVector(
+                  const inverse: IAutoMovieQuaternion =
+                    AutoMovieEngineQuaternion.inverse(anchor.worldRotation);
+                  function toBone(point: IAutoMovieVector3): IAutoMovieVector3 {
+                    return AutoMovieEngineQuaternion.rotateVector(
                       inverse,
-                      AutoMovieEngineVector3.subtract(point, anchor.worldPosition),
+                      AutoMovieEngineVector3.subtract(
+                        point,
+                        anchor.worldPosition,
+                      ),
                     );
+                  }
                   const moving: boolean =
                     cradle !== undefined &&
                     region !== undefined &&
@@ -284,7 +293,10 @@ export namespace HumanCarriedBearing {
                   const forward: IAutoMovieVector3 | undefined =
                     tangent === undefined
                       ? undefined
-                      : AutoMovieEngineQuaternion.rotateVector(anchor.worldRotation, tangent);
+                      : AutoMovieEngineQuaternion.rotateVector(
+                          anchor.worldRotation,
+                          tangent,
+                        );
                   let world: IAutoMovieHumanLimbGoal = palm(
                     posture,
                     current,
@@ -298,11 +310,18 @@ export namespace HumanCarriedBearing {
                       resolution,
                       shoulders,
                     ).get(shoulder)!.worldPosition;
-                    const reach = (
+                    // Bound after narrowing: the hoisted `reach` below reads it.
+                    const fitPalm: ReturnType<
+                      typeof HumanHandTarget.prepareGoal
+                    > = palm;
+                    function reach(
                       place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
                       grip: IAutoMovieHumanLimbGoal,
-                    ): IAutoMovieHumanLimbGoal => {
-                      if (AutoMovieEngineVector3.distance(grip.point, origin) <= arm)
+                    ): IAutoMovieHumanLimbGoal {
+                      if (
+                        AutoMovieEngineVector3.distance(grip.point, origin) <=
+                        arm
+                      )
                         return grip;
                       const circle: ReturnType<typeof HumanCarriedWristCircle> =
                         HumanCarriedWristCircle(
@@ -317,7 +336,7 @@ export namespace HumanCarriedBearing {
                           grip.rotation!,
                           surface.forward!,
                         );
-                      return palm(
+                      return fitPalm(
                         posture,
                         place,
                         AutoMovieEngineQuaternion.rotateVector(
@@ -328,7 +347,7 @@ export namespace HumanCarriedBearing {
                           direction,
                         ),
                       );
-                    };
+                    }
                     world = reach(current, world);
                   }
                   return {
@@ -406,16 +425,16 @@ export namespace HumanCarriedBearing {
     // trunk inclined and its knees lowered as the hands take the body
     // (`bendLower.lower`, the stance's own lowering); upright it keeps its
     // base.
-    const stance: IAutoMovieMotionCoupling["key"]["stance"] = !directsBody
+    const stance: IAutoMovieMotionCoupling.IStance = !directsBody
       ? { incline: 0, depth: 0 }
       : coupling!.key.stance;
-    const bent = (
+    function bent(
       posture: IAutoMovieMotionHumanPosture,
       w: number,
-    ): IAutoMovieMotionHumanPosture =>
-      (stance.incline === 0 && stance.depth === 0) ||
-      posture.limbs.leftLeg === undefined ||
-      posture.limbs.rightLeg === undefined
+    ): IAutoMovieMotionHumanPosture {
+      return (stance.incline === 0 && stance.depth === 0) ||
+        posture.limbs.leftLeg === undefined ||
+        posture.limbs.rightLeg === undefined
         ? posture
         : bendLower.lower(
             body,
@@ -425,75 +444,69 @@ export namespace HumanCarriedBearing {
             stance.depth * w,
             0,
           );
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: {
-          ...base,
-          // The coupling declares the borne side of every bearing contact.
-          // Its holding palms declare the same closed contacts from this
-          // side, so overlays and transitions retain them until release.
-          contacts: [
-            ...base.contacts,
-            ...(of === undefined || coupling === undefined
-              ? []
-              : coupling.contacts
-                  .filter(
-                    (contact): boolean =>
-                      contact.kind === "bear" &&
-                      contact.on.role === role &&
-                      (contact.on.region === "palmLeft" ||
-                        contact.on.region === "palmRight"),
-                  )
-                  .map(
-                    (contact): IAutoMovieMotionHumanContactWindow => ({
-                      part:
-                        contact.on.region === "palmLeft"
-                          ? "leftHand"
-                          : "rightHand",
-                      kind: "grip",
-                      from: clock.at("held") / seconds,
-                      to: released / seconds,
-                      load: 0,
-                      support: {
-                        kind: "person",
-                        subject: of,
-                        region: contact.region,
-                      },
-                    }),
-                  )),
-          ],
-          posture: (
-            at: number,
-            _channels?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[1],
-            source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-            projection?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[3],
-          ): IAutoMovieMotionHumanPosture => {
-            const underlying: IAutoMovieMotionHumanPosture = base.posture(
-              at,
-              undefined,
-              source,
-              projection,
-            );
-            if (!directsBody) return underlying;
-            const w: number = clock.progress(
-              motionClock.START,
-              "held",
-              at,
-            );
-            return HumanCarriedLean.tipped(
-              bent(underlying, w),
-              tip.pitch * w,
-              tip.roll * w,
-            );
-          },
+    }
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: {
+        ...base,
+        // The coupling declares the borne side of every bearing contact.
+        // Its holding palms declare the same closed contacts from this
+        // side, so overlays and transitions retain them until release.
+        contacts: [
+          ...base.contacts,
+          ...(of === undefined || coupling === undefined
+            ? []
+            : coupling.contacts
+                .filter(
+                  (contact): boolean =>
+                    contact.kind === "bear" &&
+                    contact.on.role === role &&
+                    (contact.on.region === "palmLeft" ||
+                      contact.on.region === "palmRight"),
+                )
+                .map(
+                  (contact): IAutoMovieMotionHumanContactWindow => ({
+                    part:
+                      contact.on.region === "palmLeft"
+                        ? "leftHand"
+                        : "rightHand",
+                    kind: "grip",
+                    from: clock.at("held") / seconds,
+                    to: released / seconds,
+                    load: 0,
+                    support: {
+                      kind: "person",
+                      subject: of,
+                      region: contact.region,
+                    },
+                  }),
+                )),
+        ],
+        posture: (
+          at: number,
+          _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+          source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+          projection?: Parameters<
+            IAutoMovieMotionHumanActionPlan["posture"]
+          >[3],
+        ): IAutoMovieMotionHumanPosture => {
+          const underlying: IAutoMovieMotionHumanPosture = base.posture(
+            at,
+            undefined,
+            source,
+            projection,
+          );
+          if (!directsBody) return underlying;
+          const w: number = clock.progress(motionClock.START, "held", at);
+          return HumanCarriedLean.tipped(
+            bent(underlying, w),
+            tip.pitch * w,
+            tip.roll * w,
+          );
         },
-        clock,
-        primitives,
-      });
+      },
+      clock,
+      primitives,
+    });
     return {
       ...composed,
       posture: (

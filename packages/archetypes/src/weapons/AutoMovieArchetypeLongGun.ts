@@ -1,34 +1,41 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { LongGunRecipe } from "./internal/LongGunRecipe";
 import { createLongGun as createLongGunImplementation } from "./internal/createLongGun";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand } from "../core";
-import { LONG_GUN_MODELS } from "./constants/LONG_GUN_MODELS";
-import { LONG_GUN_BANDS } from "./constants/LONG_GUN_BANDS";
 
 /** Public operations for Auto Movie Archetype Long Gun. */
 export namespace AutoMovieArchetypeLongGun {
   /**
-   * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun, a
-   * flintlock musket, a bolt-action rifle or a lever action. It models no effect;
-   * the period and repeating kinds' mechanisms are `LongGunLock`'s.
+   * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun,
+   * a flintlock musket, a bolt-action rifle or a lever action. It models no
+   * effect; the period and repeating kinds' mechanisms are `LongGunLock`'s.
    *
-   * The gun lies along `+Z` from its butt plate at the origin to its muzzle, the
-   * barrel's line at `y = 0`. The firing hand takes the `grip` behind the trigger
-   * and the other hand the `foreEnd` from below; the `butt` goes to the shoulder.
-   * The trigger's face is the length of pull ahead of the butt, as gunmakers
-   * measure it. The stock ends behind the grip and a round neck joins it to the
-   * receiver: a carbine's fixed buffer tube, a shotgun's wrist. A carbine's
-   * `stock` slides back along its tube to lengthen the pull, carrying the butt; a
-   * shotgun's `pump` slides back, carrying the fore-end.
+   * The gun lies along `+Z` from its butt plate at the origin to its muzzle,
+   * the barrel's line at `y = 0`. The firing hand takes the `grip` behind the
+   * trigger and the other hand the `foreEnd` from below; the `butt` goes to the
+   * shoulder. The trigger's face is the length of pull ahead of the butt, as
+   * gunmakers measure it. The stock ends behind the grip and a round neck joins
+   * it to the receiver: a carbine's fixed buffer tube, a shotgun's wrist. A
+   * carbine's `stock` slides back along its tube to lengthen the pull, carrying
+   * the butt; a shotgun's `pump` slides back, carrying the fore-end.
    *
-   * @param params The kind, a carbine's model and any dimension the author fixes.
-   * @param seed The seed that picks the model left free and draws every dimension
-   *   left free inside its band; absent, the first model and the middle of each
-   *   band.
+   * @param params The kind, a carbine's model and any dimension the author
+   *   fixes.
+   * @param seed The seed that picks the model left free and draws every
+   *   dimension left free inside its band; absent, the first model and the
+   *   middle of each band.
    * @returns The long gun.
    * @throws {AutoMovieArchetypeRefusal} For a model not of the kind, a fixed
    *   dimension outside its band, or one the model gives.
    */
-  export function create(params: AutoMovieArchetypeLongGun.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeLongGun.Affordance, AutoMovieArchetypeLongGun.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeLongGun.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeLongGun.Affordance,
+    AutoMovieArchetypeLongGun.Dimension
+  > {
     return createLongGunImplementation(params, seed);
   }
 
@@ -36,32 +43,20 @@ export namespace AutoMovieArchetypeLongGun {
   export type Kind = "carbine" | "shotgun" | "musket" | "rifle" | "leverAction";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "carbine",
-    "shotgun",
-    "musket",
-    "rifle",
-    "leverAction",
-  ];
+  export const KINDS: readonly Kind[] = LongGunRecipe.KINDS;
 
   /** Each kind's model name. */
-  export const NAMES: Readonly<Record<Kind, string>> = {
-    carbine: "carbine",
-    shotgun: "pump shotgun",
-    musket: "flintlock musket",
-    rifle: "bolt-action rifle",
-    leverAction: "lever-action rifle",
-  };
+  export const NAMES: Readonly<Record<Kind, string>> = LongGunRecipe.NAMES;
 
   /**
    * The fore-end's diameter where the hand holds it, metres: an estimate inside
    * the 30 to 50 mm power grip range of CCOHS
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
-  export const FORE_END: number = 0.05;
+  export const FORE_END: number = LongGunRecipe.FORE_END;
 
   /** The trigger's pull, metres: an estimate, not published for either gun. */
-  export const TRIGGER: number = 0.006;
+  export const TRIGGER: number = LongGunRecipe.TRIGGER;
 
   /**
    * The affordance ids:
@@ -137,29 +132,25 @@ export namespace AutoMovieArchetypeLongGun {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    barrel: "m",
-    lengthOfPull: "m",
-    travel: "m",
-    sightHeight: "m",
-    muzzleVelocity: "m/s",
-    lockTime: "s",
-    ball: "m",
-    mass: "kg",
-  };
+  > = LongGunRecipe.UNITS;
+
+  /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    carbine: "r0977hb" | "r0979" | "cr6921";
+    shotgun: never;
+    musket: "shortLand";
+    rifle: "m1903" | "kar98k";
+    leverAction: never;
+  }
 
   /**
    * The read models: Colt's carbines R0977HB heavy barrel, R0979 and CR6921;
    * the Short Land musket; the M1903 and the Kar 98k.
    */
-  export type Model =
-    | "r0977hb"
-    | "r0979"
-    | "cr6921"
-    | "shortLand"
-    | "m1903"
-    | "kar98k";
+  export type Model = IKindModels[Kind];
 
   /**
    * Each kind's models whole, the default first: the Colt sheet's weights, 6.9
@@ -173,30 +164,32 @@ export namespace AutoMovieArchetypeLongGun {
    * a US assessment, not the maker's). A shotgun and a lever action have one
    * read gun each, their bands.
    */
-  export const MODELS: Readonly<
-    Partial<
-      Record<
-        Kind,
-        Readonly<
-          Partial<Record<Model, Readonly<Partial<Record<Dimension, number>>>>>
-        >
-      >
-    >
-  > = LONG_GUN_MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+    >;
+  }> = LongGunRecipe.MODELS;
 
   /**
    * The parameters: the kind, a carbine's model, and any free dimension fixed
    * to a value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which long gun. */
-    kind: Kind;
+    kind: K;
 
     /**
      * Which of Colt's carbines; picked from the seed when absent. A shotgun has
      * none.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `longGun` when absent. */
     id?: string;
@@ -205,4 +198,5 @@ export namespace AutoMovieArchetypeLongGun {
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = LONG_GUN_BANDS;}
+  > = LongGunRecipe.BANDS;
+}

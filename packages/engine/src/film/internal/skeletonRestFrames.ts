@@ -27,13 +27,12 @@ export function skeletonRestFrames(
   AutoMovieHumanoidBone,
   Pick<IAutoMovieTransform, "translation" | "rotation">
 > {
-  const byName: Map<
-    AutoMovieHumanoidBone,
-    { bone: IAutoMovieBone; index: number }
-  > = new Map();
+  const byName: Map<AutoMovieHumanoidBone, ISkeletonRestFramesByNameEntry> =
+    new Map();
   skeleton.bones.forEach((bone: IAutoMovieBone, index: number): void => {
-    const existing: { bone: IAutoMovieBone; index: number } | undefined =
-      byName.get(bone.bone);
+    const existing: ISkeletonRestFramesExisting | undefined = byName.get(
+      bone.bone,
+    );
     if (existing !== undefined)
       throw new Error(
         `skeleton "${skeleton.id}" bone "${bone.bone}" is duplicated at bones[${index}].bone; first declared at bones[${existing.index}].bone`,
@@ -56,8 +55,7 @@ export function skeletonRestFrames(
       throw new Error(
         `skeleton "${skeleton.id}" bone parent cycle includes "${name}"`,
       );
-    const entry: { bone: IAutoMovieBone; index: number } | undefined =
-      byName.get(name);
+    const entry: ISkeletonRestFramesEntry | undefined = byName.get(name);
     if (entry === undefined)
       throw new Error(
         `skeleton "${skeleton.id}" bone "${name}" was not provided`,
@@ -76,9 +74,15 @@ export function skeletonRestFrames(
       frame = {
         translation: AutoMovieEngineVector3.add(
           parent.translation,
-          AutoMovieEngineQuaternion.rotateVector(parent.rotation, bone.rest.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            parent.rotation,
+            bone.rest.translation,
+          ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, bone.rest.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          parent.rotation,
+          bone.rest.rotation,
+        ),
       };
     }
     resolving.delete(name);
@@ -87,4 +91,19 @@ export function skeletonRestFrames(
   }
   for (const bone of skeleton.bones) resolve(bone.bone);
   return frames;
+}
+
+interface ISkeletonRestFramesByNameEntry {
+  bone: IAutoMovieBone;
+  index: number;
+}
+
+interface ISkeletonRestFramesExisting {
+  bone: IAutoMovieBone;
+  index: number;
+}
+
+interface ISkeletonRestFramesEntry {
+  bone: IAutoMovieBone;
+  index: number;
 }

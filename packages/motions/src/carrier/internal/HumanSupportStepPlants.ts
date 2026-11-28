@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -151,16 +154,7 @@ export namespace HumanSupportStepPlants {
     /*
      * A support's affordances and its frame at a film second.
      */
-    prop(subject: string): {
-      prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
-      frame(
-        seconds: number,
-      ): Pick<IAutoMovieRigidTransform, "position" | "rotation">;
-      /*
-       * Optional displayed material frame of an articulated surface.
-       */
-      site?(id: string, seconds: number): IAutoMovieRigidTransform;
-    };
+    prop(subject: string): ISurfacesContextPropResult;
   }
 
   /*
@@ -180,16 +174,22 @@ export namespace HumanSupportStepPlants {
     let frame:
       | Pick<IAutoMovieRigidTransform, "position" | "rotation">
       | undefined;
-    const placed = (item: IAutoMovieAffordance): IAutoMovieRigidTransform => {
+    function placed(item: IAutoMovieAffordance): IAutoMovieRigidTransform {
       frame ??= reader.frame(seconds);
       return {
         position: AutoMovieEngineVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, item.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            item.frame.translation,
+          ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, item.frame.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          item.frame.rotation,
+        ),
       };
-    };
+    }
     return (reader.prop.affordances ?? [])
       .filter((item: IAutoMovieAffordance): boolean => item.kind === "surface")
       .map((item: IAutoMovieAffordance): ISurface => {
@@ -205,7 +205,11 @@ export namespace HumanSupportStepPlants {
       })
       .filter(
         (surface: ISurface): boolean =>
-          AutoMovieEngineQuaternion.rotateVector(surface.rotation, { x: 0, y: 1, z: 0 }).y >=
+          AutoMovieEngineQuaternion.rotateVector(surface.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }).y >=
           1 - 1e-8,
       );
   }
@@ -261,7 +265,11 @@ export namespace HumanSupportStepPlants {
     );
     return x === null || z === null
       ? null
-      : AutoMovieEngineQuaternion.rotateVector(surface.rotation, { x, y: 0, z });
+      : AutoMovieEngineQuaternion.rotateVector(surface.rotation, {
+          x,
+          y: 0,
+          z,
+        });
   }
 
   /*
@@ -329,9 +337,16 @@ export namespace HumanSupportStepPlants {
           ankle: goal.point,
           rotation:
             goal.rotation ??
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, middle.yaw),
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              middle.yaw,
+            ),
         });
-        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(sole[0]!, sole[2]!, 0.5);
+        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          sole[0]!,
+          sole[2]!,
+          0.5,
+        );
         if (window.from > 0)
           plant.arrived =
             onto !== undefined
@@ -341,10 +356,11 @@ export namespace HumanSupportStepPlants {
               : from !== undefined &&
                 !leftSurfaces.some((s: ISurface): boolean => holds(s, centre));
         // Where the plant lands in the world at its touchdown.
-        const placed = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          plant.arrived
+        function placed(point: IAutoMovieVector3): IAutoMovieVector3 {
+          return plant.arrived
             ? moved(onto, land, down, moved(from, 0, leave, point))
             : moved(from, 0, down, point);
+        }
         const bearing: string | undefined = plant.arrived ? onto : from;
         const beside: string | undefined = plant.arrived ? from : onto;
         const mid: IAutoMovieVector3 = placed(centre);
@@ -360,7 +376,7 @@ export namespace HumanSupportStepPlants {
         const own: ISurface | undefined =
           candidates.find(
             (surface: ISurface): boolean =>
-              Number.isFinite(surface.width) && Number.isFinite(surface.depth),
+              surface.width < Infinity && surface.depth < Infinity,
           ) ?? candidates[0];
         if (own?.id !== undefined) plant.site = own.id;
         if (window.from > 0) {
@@ -381,14 +397,19 @@ export namespace HumanSupportStepPlants {
               : correction;
           } else if (bearing === undefined && beside !== undefined) {
             for (const s of surfaces(context, beside, down)) {
-              const edge: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-                s.rotation,
-                { x: 0, y: 0, z: 1 },
-              );
+              const edge: IAutoMovieVector3 =
+                AutoMovieEngineQuaternion.rotateVector(s.rotation, {
+                  x: 0,
+                  y: 0,
+                  z: 1,
+                });
               const ahead: boolean =
                 AutoMovieEngineVector3.dot(
                   edge,
-                  AutoMovieEngineVector3.subtract(to, context.entry.posture.root),
+                  AutoMovieEngineVector3.subtract(
+                    to,
+                    context.entry.posture.root,
+                  ),
                 ) > 0;
               const shifted: IAutoMovieVector3[] = footprint.map(
                 (p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -399,9 +420,10 @@ export namespace HumanSupportStepPlants {
                 shifted,
                 ahead === plant.arrived,
               );
-              const length: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.subtract(footprint[2]!, footprint[0]!),
-              );
+              const length: IAutoMovieVector3 =
+                AutoMovieEngineVector3.normalize(
+                  AutoMovieEngineVector3.subtract(footprint[2]!, footprint[0]!),
+                );
               const facing: number = AutoMovieEngineVector3.dot(length, edge);
               shift = AutoMovieEngineVector3.add(
                 shift,
@@ -413,10 +435,11 @@ export namespace HumanSupportStepPlants {
           }
           // The travel reader applies a plant's shift before carrying it.
           // Convert the displacement seen at touchdown back to that frame.
-          const unplace = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-            plant.arrived
+          function unplace(point: IAutoMovieVector3): IAutoMovieVector3 {
+            return plant.arrived
               ? moved(from, leave, 0, moved(onto, down, land, point))
               : moved(from, down, 0, point);
+          }
           plant.shift = AutoMovieEngineVector3.subtract(
             unplace(AutoMovieEngineVector3.add(mid, shift)),
             unplace(mid),
@@ -431,6 +454,18 @@ export namespace HumanSupportStepPlants {
     for (const side of ["left", "right"] as const)
       plants[side].sort((a: IPlant, b: IPlant): number => a.down - b.down);
     return plants;
+  }
+
+  /** The result of `ISurfacesContext.prop`. */
+  export interface ISurfacesContextPropResult {
+    prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
+    frame(
+      seconds: number,
+    ): Pick<IAutoMovieRigidTransform, "position" | "rotation">;
+    /*
+     * Optional displayed material frame of an articulated surface.
+     */
+    site?(id: string, seconds: number): IAutoMovieRigidTransform;
   }
 }
 
@@ -451,7 +486,9 @@ function bounds(
   surface: HumanSupportStepPlants.ISurface,
   sole: readonly IAutoMovieVector3[],
 ): IBounds {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(surface.rotation);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    surface.rotation,
+  );
   let left: number = Infinity;
   let right: number = -Infinity;
   let back: number = Infinity;
@@ -488,7 +525,7 @@ function outside(
   const at: IBounds = bounds(surface, sole);
   const half: number = surface.depth / 2;
   if (
-    !Number.isFinite(half) ||
+    half === Infinity ||
     at.right <= -surface.width / 2 ||
     at.left >= surface.width / 2 ||
     at.front <= -half ||

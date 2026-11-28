@@ -2,7 +2,6 @@ import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../IAutoMovieRenderViewerSubjectBounds";
-import { isFloat32Point } from "../isFloat32Point";
 
 /*
  * Measure the world-space box of what a scene draws now, so a view can be
@@ -15,7 +14,7 @@ import { isFloat32Point } from "../isFloat32Point";
  * instance, which contains the instances and can exceed them. Lines and points
  * are measured by their position buffers, and a screen-space `LineSegments2`,
  * such as an inspection mark, by its segment ends. Sprites and batched meshes
- * are not measured, and neither is a vertex that is not finite. A section does
+ * are not measured. A section does
  * not reduce the box.
  *
  * It returns null when nothing measured is drawn. World matrices are brought up
@@ -27,12 +26,10 @@ export function measureInspectionBounds(
   root.updateWorldMatrix(true, true);
   const box: THREE.Box3 = new THREE.Box3();
   const point: THREE.Vector3 = new THREE.Vector3();
-  const include: (matrix: THREE.Matrix4) => void = (
-    matrix: THREE.Matrix4,
-  ): void => {
+  function include(matrix: THREE.Matrix4): void {
     point.applyMatrix4(matrix);
-    if (isFloat32Point(point)) box.expandByPoint(point);
-  };
+    box.expandByPoint(point);
+  }
 
   root.traverseVisible((object: THREE.Object3D): void => {
     if (object.layers.mask === 0) return;
@@ -67,7 +64,7 @@ export function measureInspectionBounds(
       const local: THREE.Box3 = new THREE.Box3();
       for (let i: number = 0; i < count; i++) {
         object.getVertexPosition(i, point);
-        if (isFloat32Point(point)) local.expandByPoint(point);
+        local.expandByPoint(point);
       }
       if (local.isEmpty()) return;
       const placement: THREE.Matrix4 = new THREE.Matrix4();

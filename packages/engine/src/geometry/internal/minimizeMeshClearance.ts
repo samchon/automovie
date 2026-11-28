@@ -28,7 +28,7 @@ import { measureMeshClearance } from "./measureMeshClearance";
  * Travel is normalized by the largest cap and masses by their mean, scalar
  * changes that keep the minimizer. The solver accepts a row residual of 1e-7 in
  * normalized travel units within 40 rounds; that is solver precision, not added
- * clearance. A negative or non-finite clearance throws, as do the measurement's
+ * clearance. A negative clearance throws, as do the measurement's
  * refusals and an incomplete or infeasible solve, rather than returning the
  * conservative or a relaxed result. Callers must re-check after propagating the
  * travel through a shared skin and after Float32 export.
@@ -45,17 +45,16 @@ export function minimizeMeshClearance(
   clearance: number = 0,
 ): IAutoMovieMinimizeMeshClearance.IResult {
   if (clearance < 0)
-    throw new Error("Minimum mesh clearance must be finite and nonnegative.");
+    throw new Error("Minimum mesh clearance must be nonnegative.");
   const witnesses: IAutoMovieMeshClearanceWitness[] = [];
-  const measured: { triangle: number; minimum: number }[] =
-    measureMeshClearance(
-      front,
-      back,
-      axis,
-      (witness: IAutoMovieMeshClearanceWitness): void => {
-        witnesses.push(witness);
-      },
-    );
+  const measured: IMinimizeMeshClearanceMeasuredItem[] = measureMeshClearance(
+    front,
+    back,
+    axis,
+    (witness: IAutoMovieMeshClearanceWitness): void => {
+      witnesses.push(witness);
+    },
+  );
   // The measurement admitted the index buffer; null means vertex triples.
   const indices: number[] =
     front.indices ??
@@ -115,32 +114,31 @@ export function minimizeMeshClearance(
     unit = Math.max(unit, upper[i]!);
     mean += mass[i]! / mass.length;
   }
-  const constraints: { group: number; row: IAutoMovieQuadraticRow }[] =
-    witnesses.map(
-      (
-        witness: IAutoMovieMeshClearanceWitness,
-      ): { group: number; row: IAutoMovieQuadraticRow } => {
-        const ids: number[] = [];
-        const weights: number[] = [];
-        for (let i: number = 0; i < witness.vertices.length; i++) {
-          const id: number | undefined = lookup.get(witness.vertices[i]!);
-          if (id !== undefined) {
-            ids.push(id);
-            weights.push(witness.weights[i]!);
-          }
+  const constraints: IMinimizeMeshClearanceConstraint[] = witnesses.map(
+    (
+      witness: IAutoMovieMeshClearanceWitness,
+    ): { group: number; row: IAutoMovieQuadraticRow } => {
+      const ids: number[] = [];
+      const weights: number[] = [];
+      for (let i: number = 0; i < witness.vertices.length; i++) {
+        const id: number | undefined = lookup.get(witness.vertices[i]!);
+        if (id !== undefined) {
+          ids.push(id);
+          weights.push(witness.weights[i]!);
         }
-        return {
-          group: witness.triangle,
-          row: {
-            indices: ids,
-            weights,
-            lower: (clearance - witness.gap) / unit,
-            upper: null,
-          },
-        };
-      },
-    );
-  const solved: { travel: number[] } = solveBoundedDisplacement({
+      }
+      return {
+        group: witness.triangle,
+        row: {
+          indices: ids,
+          weights,
+          lower: (clearance - witness.gap) / unit,
+          upper: null,
+        },
+      };
+    },
+  );
+  const solved: IMinimizeMeshClearanceSolved = solveBoundedDisplacement({
     mass: mass.map((value: number): number => value / mean),
     upper: upper.map((value: number): number => value / unit),
     constraints,
@@ -153,4 +151,18 @@ export function minimizeMeshClearance(
       distance: solved.travel[i]! * unit,
     }),
   );
+}
+
+interface IMinimizeMeshClearanceMeasuredItem {
+  triangle: number;
+  minimum: number;
+}
+
+interface IMinimizeMeshClearanceConstraint {
+  group: number;
+  row: IAutoMovieQuadraticRow;
+}
+
+interface IMinimizeMeshClearanceSolved {
+  travel: number[];
 }

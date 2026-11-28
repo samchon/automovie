@@ -28,9 +28,9 @@ import { turnHumanPosture } from "./turnHumanPosture";
  */
 export function deriveHumanPosture(
   body: IAutoMovieMotionHumanBody,
-  assembled: resolveHumanPostureSource.IAssembled,
+  assembled: IAutoMovieMotionHumanPosture.IAssembled,
   posture: IAutoMovieMotionHumanPosture,
-): resolveHumanPostureSource.IAssembled {
+): IAutoMovieMotionHumanPosture.IAssembled {
   const from: IAutoMovieMotionHumanPosture = assembled.posture;
   const clamp: ReturnType<typeof prepareHumanPostureProjection.joints> =
     prepareHumanPostureProjection.joints(body, body.projection);
@@ -105,7 +105,7 @@ export namespace deriveHumanPosture {
     /*
      * The assembly the fit ran on.
      */
-    assembled: resolveHumanPostureSource.IAssembled;
+    assembled: IAutoMovieMotionHumanPosture.IAssembled;
 
     /*
      * What `resolveHumanPostureSource.fit` returned for that assembly's own

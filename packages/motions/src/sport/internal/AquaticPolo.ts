@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -60,14 +64,16 @@ export namespace AquaticPolo {
      * One leg's researched cycle topology, with provisional angle ranges in
      * clinical degrees.
      */
-    const kick = (phase: number) => ({
-      hip: 51 + 13 * Math.cos(phase),
-      spread: 27 + 9 * Math.sin(phase),
-      turn: 16 + 12 * Math.cos(phase),
-      knee: 82 + 21 * Math.sin(phase + 0.8),
-      // Kept within the dorsiflexion an unloaded ankle takes (20 degrees).
-      ankle: 6 + 14 * Math.cos(phase - 0.5),
-    });
+    function kick(phase: number) {
+      return {
+        hip: 51 + 13 * Math.cos(phase),
+        spread: 27 + 9 * Math.sin(phase),
+        turn: 16 + 12 * Math.cos(phase),
+        knee: 82 + 21 * Math.sin(phase + 0.8),
+        // Kept within the dorsiflexion an unloaded ankle takes (20 degrees).
+        ankle: 6 + 14 * Math.cos(phase - 0.5),
+      };
+    }
     const tuck: IAutoMovieMotionHumanPosture = AquaticPosture.key(
       entry.posture,
       ExerciseKey.from(
@@ -124,7 +130,7 @@ export namespace AquaticPolo {
       base,
     );
 
-    const posture = (seconds: number): IAutoMovieMotionHumanPosture => {
+    function posture(seconds: number): IAutoMovieMotionHumanPosture {
       const t: number = Math.max(0, Math.min(duration, seconds));
       const u: number = Math.PI * 2 * (t / 0.92 + (params.phase ?? 0));
       const upper: IAutoMovieMotionHumanPosture =
@@ -147,7 +153,10 @@ export namespace AquaticPolo {
         root: AquaticPosture.along(
           entry.posture,
           attack
-            ? 0.24 * AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / performanceSeconds))
+            ? 0.24 *
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  Math.min(1, t / performanceSeconds),
+                )
             : 0,
           water +
             0.055 -
@@ -165,16 +174,17 @@ export namespace AquaticPolo {
           rightFoot: legs.rightFoot,
         },
       };
-    };
+    }
 
     let launches: IAutoMovieMotionPropLaunch[] = [];
     if (attack && params.prop !== undefined) {
-      const grip = (seconds: number): IAutoMovieRigidTransform =>
-        HumanPropHold.frame(
+      function grip(seconds: number): IAutoMovieRigidTransform {
+        return HumanPropHold.frame(
           body,
           poseBones(body, resolveHumanPosture(body, posture(seconds))),
           { side },
         );
+      }
       const first: IAutoMovieRigidTransform = grip(0);
       const last: IAutoMovieRigidTransform = grip(release);
       const ballProp: ReturnType<typeof context.prop> = context.prop(

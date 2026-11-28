@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeCourse } from "../../core";
+import { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import type { QuadrupedRideClock } from "./QuadrupedRideClock";
 import { QuadrupedTimedCues } from "./QuadrupedTimedCues";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * The route a quadruped ride follows: an authored course of legs, or a planned
@@ -58,7 +58,9 @@ export namespace QuadrupedTimedRoute {
         course: {
           ...named.course,
           legs: named.course.legs.map(
-            (leg: AutoMovieArchetypeQuadruped.IRideLeg): AutoMovieArchetypeQuadruped.IRideLeg =>
+            (
+              leg: AutoMovieArchetypeQuadruped.IRideLeg,
+            ): AutoMovieArchetypeQuadruped.IRideLeg =>
               leg.gait === undefined ? { ...leg, gait } : leg,
           ),
         },

@@ -39,18 +39,16 @@ export function buildBlock(
   };
   for (const axis of ["x", "y", "z"] as const) {
     const span: number = bounds.max[axis] - bounds.min[axis];
-    if (!(span > 0 && span < Infinity))
+    if (span <= 0 || span >= Infinity)
       throw new Error(
-        `World block "${input.id}" base must be finite and its bounds must span a representable positive distance on ${axis}.`,
+        `World block "${input.id}" bounds must span a representable positive distance on ${axis}.`,
       );
   }
   if (
-    !(
-      input.base.y < centerY &&
-      centerY < input.base.y + input.size.y &&
-      bounds.min.y < centerY &&
-      centerY < bounds.max.y
-    )
+    input.base.y >= centerY ||
+    centerY >= input.base.y + input.size.y ||
+    bounds.min.y >= centerY ||
+    centerY >= bounds.max.y
   )
     throw new Error(
       `World block "${input.id}" needs a representable center above its base and below its top.`,

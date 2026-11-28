@@ -20,9 +20,9 @@ import type { IAutoMovieSolveSubdivisionLimit } from "@automovie/interface";
  * Returns: The largest remaining residual of a free vertex, in the targets'
  * unit; 0 when none is free.
  */
-export const solveSubdivisionLimit: (
+export function solveSubdivisionLimit(
   props: IAutoMovieSolveSubdivisionLimit.IProps,
-) => number = (props: IAutoMovieSolveSubdivisionLimit.IProps): number => {
+): number {
   const { stencil, targets, free } = props;
   const count: number = stencil.count;
   let extent: number = 0;
@@ -35,8 +35,8 @@ export const solveSubdivisionLimit: (
     }
     extent = Math.max(extent, high - low);
   }
-  let positions: { [index: number]: number; length: number } = props.positions;
-  let next: { [index: number]: number; length: number } = props.scratch;
+  let positions: ISolveSubdivisionLimitPositions = props.positions;
+  let next: ISolveSubdivisionLimitNext = props.scratch;
   for (let k: number = 0; k < 3 * count; ++k) {
     positions[k] = targets[k]!;
     next[k] = targets[k]!;
@@ -74,7 +74,7 @@ export const solveSubdivisionLimit: (
       iteration === MAX_ITERATIONS
     )
       break;
-    const swap: { [index: number]: number; length: number } = positions;
+    const swap: ISolveSubdivisionLimitSwap = positions;
     positions = next;
     next = swap;
   }
@@ -83,7 +83,7 @@ export const solveSubdivisionLimit: (
     for (let k: number = 0; k < 3 * count; ++k)
       props.positions[k] = positions[k]!;
   return residual;
-};
+}
 
 /*
  * Most Jacobi sweeps one solve runs.
@@ -95,3 +95,18 @@ const MAX_ITERATIONS: number = 2000;
  * extent.
  */
 const TOLERANCE: number = 1e-10;
+
+interface ISolveSubdivisionLimitPositions {
+  [index: number]: number;
+  length: number;
+}
+
+interface ISolveSubdivisionLimitNext {
+  [index: number]: number;
+  length: number;
+}
+
+interface ISolveSubdivisionLimitSwap {
+  [index: number]: number;
+  length: number;
+}

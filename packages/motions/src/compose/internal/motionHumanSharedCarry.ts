@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanEffectorPointLimit,
@@ -49,10 +52,7 @@ export function motionHumanSharedCarry(
     to,
   }: IAutoMovieMotionHumanSharedCarry.IInput = input;
   const duration: number = to - from;
-  if (
-    !(from >= 0) ||
-    !(duration > 0 && duration <= MAX_DURATION)
-  )
+  if (from < 0 || duration <= 0 || duration > MAX_DURATION)
     throw new RangeError(
       `Shared carry needs a film interval from 0 to ${MAX_DURATION} s in length, excluding zero.`,
     );
@@ -77,7 +77,9 @@ export function motionHumanSharedCarry(
     first.performer.subject === second.performer.subject ||
     firstPoint === undefined ||
     secondPoint === undefined ||
-    !(AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(firstPoint, secondPoint)) > 0)
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(firstPoint, secondPoint),
+    ) <= 0
   )
     throw new RangeError(
       "Shared carry needs distinct performers and distinct authored grip points.",
@@ -86,11 +88,10 @@ export function motionHumanSharedCarry(
   const path: IAutoMovieMotionHumanSharedCarry.IInput["path"] = input.path;
   const start: IAutoMovieRigidTransform = path(from);
   if (
-    !(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(prop.frame.position, start.position)) <=
-      1e-9
-    ) ||
-    !(AutoMovieEngineQuaternion.angle(prop.frame.rotation, start.rotation) <= 1e-9)
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(prop.frame.position, start.position),
+    ) > 1e-9 ||
+    AutoMovieEngineQuaternion.angle(prop.frame.rotation, start.rotation) > 1e-9
   )
     throw new RangeError(
       `Shared carry must start at the authored frame of ${prop.subject}.`,
@@ -127,12 +128,13 @@ function prepareCarrier(
     rotation,
   }: IAutoMovieMotionHumanSharedCarry.ICarrier = carrier;
   const duration: number = to - from;
-  const filmSecond = (seconds: number): number =>
-    seconds <= 0
+  function filmSecond(seconds: number): number {
+    return seconds <= 0
       ? from
       : seconds >= duration
         ? to
         : Math.min(to, from + seconds);
+  }
   const bounds: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: 0,
@@ -164,7 +166,10 @@ function prepareCarrier(
     { x: 0, y: 0, z: 0 },
     AutoMovieEngineVector3.add(
       contact,
-      AutoMovieEngineVector3.scale(socket.forward, AutoMovieEngineVector3.length(contact)),
+      AutoMovieEngineVector3.scale(
+        socket.forward,
+        AutoMovieEngineVector3.length(contact),
+      ),
     ),
   ];
   const limits: IAutoMovieHumanEffectorPointLimit[] = probes.map(
@@ -173,10 +178,10 @@ function prepareCarrier(
       bound: tolerance,
     }),
   );
-  const goal = (
+  function goal(
     base: IAutoMovieMotionHumanPosture,
     seconds: number,
-  ): IAutoMovieHumanLimbGoal => {
+  ): IAutoMovieHumanLimbGoal {
     const frame: IAutoMovieRigidTransform = motion(filmSecond(seconds));
     const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       frame.rotation,
@@ -188,12 +193,15 @@ function prepareCarrier(
     );
     return {
       bend: AutoMovieEngineVector3.add(base.root, elbow),
-      point: AutoMovieEngineVector3.subtract(site, AutoMovieEngineQuaternion.rotateVector(hand, contact)),
+      point: AutoMovieEngineVector3.subtract(
+        site,
+        AutoMovieEngineQuaternion.rotateVector(hand, contact),
+      ),
       rotation: hand,
       contact,
       limits,
     };
-  };
+  }
 
   // The arm planner fixes its first configuration to the supplied entry.
   const entry: IAutoMovieHumanLimbGoal = goal(initialRoot, 0);
@@ -207,7 +215,11 @@ function prepareCarrier(
       entry.point,
       AutoMovieEngineQuaternion.rotateVector(entry.rotation!, probe),
     );
-    if (!(AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(observed, expected)) <= tolerance))
+    if (
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(observed, expected),
+      ) > tolerance
+    )
       throw new RangeError(
         `${carrier.performer.subject} must already grip ${carrier.site} at the shared carry's start.`,
       );
@@ -231,7 +243,7 @@ function prepareCarrier(
     ).get(side)!;
 
   return (seconds: number): IAutoMovieMotionHumanPosture => {
-    if (!(seconds >= from && seconds <= to))
+    if (seconds < from || seconds > to)
       throw new RangeError(
         `Shared carry posture is only available from ${from} to ${to} s.`,
       );

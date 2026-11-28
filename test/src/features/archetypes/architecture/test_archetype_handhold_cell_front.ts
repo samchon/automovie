@@ -1,4 +1,9 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeUnits, AutoMovieArchetypeCellFront, AutoMovieArchetypeHandhold } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeCellFront,
+  AutoMovieArchetypeHandhold,
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
@@ -9,12 +14,22 @@ import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 const MM: number = 1e-3;
 
 /**
- * Transit handholds stand at the federal rule's diameter and the bus specification's height, and a cell front at the detention maker's bars and centres.
+ * Transit handholds stand at the federal rule's diameter and the bus
+ * specification's height, and a cell front at the detention maker's bars and
+ * centres.
  *
  * Scenarios:
- * 1. A pole and an overhead rail are 1 1/4 to 1 1/2 in across (49 CFR 38.29), the pole up to and the rail at 70 in (the Duluth specification's least).
- * 2. Over 200 seeds a strap is exactly one of HAPPICH's six, its loop foot 625 or 673 mm below the rail with its own clamping piece's mass, 100, 125 or 150 g and 110, 135 or 160 g, each drawn.
- * 3. A cell front has 7/8 in bars at 4 in centres to 8 ft, each a `bar` contact as long as the grille, as many as fit inside the cell's width and centred on it: 7 across the reference's 2 ft 4 in door (Illinois 720.160) and 24 across an 8 ft cell; a width too narrow for two bars is refused on `width`.
+ *
+ * 1. A pole and an overhead rail are 1 1/4 to 1 1/2 in across (49 CFR 38.29), the
+ *    pole up to and the rail at 70 in (the Duluth specification's least).
+ * 2. Over 200 seeds a strap is exactly one of HAPPICH's six, its loop foot 625 or
+ *    673 mm below the rail with its own clamping piece's mass, 100, 125 or 150
+ *    g and 110, 135 or 160 g, each drawn.
+ * 3. A cell front has 7/8 in bars at 4 in centres to 8 ft, each a `bar` contact as
+ *    long as the grille, as many as fit inside the cell's width and centred on
+ *    it: 7 across the reference's 2 ft 4 in door (Illinois 720.160) and 24
+ *    across an 8 ft cell; a width too narrow for two bars is refused on
+ *    `width`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the pole and overhead rail diameter, six strap options, grille span and bar spacing, and the width refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Measures public colliders and named contacts throughout the seed sweep. The hanging strap's drop and mass must match one whole catalogue entry. The grille cases compare different widths and a too-narrow refusal.
@@ -22,10 +37,10 @@ const MM: number = 1e-3;
  */
 export function test_archetype_handhold_cell_front(): void {
   const findings: string[] = [];
-  const near = (what: string, got: number, wanted: number): void => {
+  function near(what: string, got: number, wanted: number): void {
     if (!(Math.abs(got - wanted) <= MM))
       findings.push(`${what}: ${got}, ${wanted} expected`);
-  };
+  }
   const inch: number = AutoMovieArchetypeUnits.INCH;
 
   // 1. and 2. The handholds.
@@ -34,7 +49,10 @@ export function test_archetype_handhold_cell_front(): void {
       {
         name: "pole diameter",
         measure: (seed: number): number =>
-          archetypeExtent(AutoMovieArchetypeHandhold.create({ kind: "pole" }, seed), "x").size,
+          archetypeExtent(
+            AutoMovieArchetypeHandhold.create({ kind: "pole" }, seed),
+            "x",
+          ).size,
         minimum: 1.25 * inch,
         maximum: 1.5 * inch,
         source: "49 CFR 38.29",
@@ -44,10 +62,8 @@ export function test_archetype_handhold_cell_front(): void {
       {
         name: "strap length and mass",
         measure: (seed: number): readonly number[] => {
-          const strap: ReturnType<typeof AutoMovieArchetypeHandhold.create> = AutoMovieArchetypeHandhold.create(
-            { kind: "strap" },
-            seed,
-          );
+          const strap: ReturnType<typeof AutoMovieArchetypeHandhold.create> =
+            AutoMovieArchetypeHandhold.create({ kind: "strap" }, seed);
           return [
             strap.affordance("rail").frame.translation.y -
               strap.affordance("strap").frame.translation.y,
@@ -66,16 +82,12 @@ export function test_archetype_handhold_cell_front(): void {
       },
     ]),
   );
-  const pole: ReturnType<typeof AutoMovieArchetypeHandhold.create> = AutoMovieArchetypeHandhold.create(
-    { kind: "pole" },
-    3,
-  );
+  const pole: ReturnType<typeof AutoMovieArchetypeHandhold.create> =
+    AutoMovieArchetypeHandhold.create({ kind: "pole" }, 3);
   near("the pole's top", archetypeExtent(pole, "y").high, 70 * inch);
   near("the pole's bar", pole.affordance("pole").length!, 70 * inch);
-  const strap: ReturnType<typeof AutoMovieArchetypeHandhold.create> = AutoMovieArchetypeHandhold.create(
-    { kind: "strap" },
-    3,
-  );
+  const strap: ReturnType<typeof AutoMovieArchetypeHandhold.create> =
+    AutoMovieArchetypeHandhold.create({ kind: "strap" }, 3);
   near(
     "the overhead rail",
     strap.affordance("rail").frame.translation.y,
@@ -83,22 +95,22 @@ export function test_archetype_handhold_cell_front(): void {
   );
 
   // 3. The cell front.
-  const front: ReturnType<typeof AutoMovieArchetypeCellFront.create> = AutoMovieArchetypeCellFront.create(
-    AutoMovieArchetypeCellFront.REFERENCE,
-    3,
-  );
+  const front: ReturnType<typeof AutoMovieArchetypeCellFront.create> =
+    AutoMovieArchetypeCellFront.create(
+      AutoMovieArchetypeCellFront.REFERENCE,
+      3,
+    );
   // As many 7/8 in bars as fit a width at 4 in centres: the first bar's
   // section, then one centre per further bar.
-  const fits = (width: number): number =>
-    Math.floor((width - (7 / 8) * inch) / (4 * inch)) + 1;
+  function fits(width: number): number {
+    return Math.floor((width - (7 / 8) * inch) / (4 * inch)) + 1;
+  }
   for (const [label, width, count] of [
     ["the reference", 28 * inch, 7],
     ["an 8 ft cell", 8 * AutoMovieArchetypeUnits.FOOT, 24],
   ] as const) {
-    const built: ReturnType<typeof AutoMovieArchetypeCellFront.create> = AutoMovieArchetypeCellFront.create(
-      { width },
-      3,
-    );
+    const built: ReturnType<typeof AutoMovieArchetypeCellFront.create> =
+      AutoMovieArchetypeCellFront.create({ width }, 3);
     const bars: number = built.affordances.length;
     if (bars !== count || fits(width) !== count)
       findings.push(`${label}: ${bars} bars, ${count} expected`);

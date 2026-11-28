@@ -44,15 +44,30 @@ export function test_material_procedural_sample(): void {
 
   // 1 and 2. Determinism and seed sensitivity, every kind.
   for (const kind of KINDS) {
-    const surface: IAutoMovieProceduralSurface = make(kind, 0.05, 11);
-    const reseeded: IAutoMovieProceduralSurface = { ...surface, seed: 12 };
+    const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+      kind,
+      0.05,
+      11,
+    );
+    const reseeded: IAutoMovieSampleProceduralSurface.IObjectSurface = {
+      ...surface,
+      seed: 12,
+    };
     let changed: number = 0;
     let equal: boolean = true;
     for (const point of points) {
       const a: IAutoMovieSampleProceduralSurface.IResult =
-        AutoMovieEngineMaterial.sampleProceduralSurface({ surface, point });
+        AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
+          surface,
+          point,
+        });
       const b: IAutoMovieSampleProceduralSurface.IResult =
-        AutoMovieEngineMaterial.sampleProceduralSurface({ surface, point });
+        AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
+          surface,
+          point,
+        });
       equal &&=
         a.color.r === b.color.r &&
         a.color.g === b.color.g &&
@@ -61,6 +76,7 @@ export function test_material_procedural_sample(): void {
         a.height === b.height;
       const c: IAutoMovieSampleProceduralSurface.IResult =
         AutoMovieEngineMaterial.sampleProceduralSurface({
+          type: "object",
           surface: reseeded,
           point,
         });
@@ -74,11 +90,16 @@ export function test_material_procedural_sample(): void {
   }
 
   // 3. Wood rings along a radial segment from the axis line.
-  const wood: IAutoMovieProceduralSurface = make("wood", 0.01, 3);
+  const wood: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "wood",
+    0.01,
+    3,
+  );
   let rings: number = 0;
   let low: boolean = true;
   for (let step: number = 0; step <= 100000; ++step) {
     const value: number = AutoMovieEngineMaterial.sampleProceduralSurface({
+      type: "object",
       surface: wood,
       point: { x: step / 100000, y: 0.37, z: 0 },
     }).value;
@@ -94,15 +115,7 @@ export function test_material_procedural_sample(): void {
 
   // 4. Stone feature points and the midpoint between two of them.
   const seed: number = 5;
-  const feature: (
-    i: number,
-    j: number,
-    k: number,
-  ) => [number, number, number] = (
-    i: number,
-    j: number,
-    k: number,
-  ): [number, number, number] => {
+  function feature(i: number, j: number, k: number): [number, number, number] {
     const h: [number, number, number] = AutoMovieEngineMaterial.proceduralHash(
       seed,
       16,
@@ -115,7 +128,7 @@ export function test_material_procedural_sample(): void {
       j + h[1] / 4294967296,
       k + h[2] / 4294967296,
     ];
-  };
+  }
   let zeroAtFeatures: boolean = true;
   let midpoints: number = 0;
   let zeroAtMidpoints: boolean = true;
@@ -161,9 +174,14 @@ export function test_material_procedural_sample(): void {
   );
   // At scale 0.1 the stone reads the same cells at p / 0.1: a midpoint between
   // two feature points is a joint, whose cellular term is zero.
-  const stone: IAutoMovieProceduralSurface = make("stone", 0.1, seed);
+  const stone: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "stone",
+    0.1,
+    seed,
+  );
   const [a, b]: [[number, number, number], [number, number, number]] = pair!;
   const joint: number = AutoMovieEngineMaterial.sampleProceduralSurface({
+    type: "object",
     surface: stone,
     point: {
       x: ((a[0] + b[0]) / 2) * 0.1,
@@ -177,9 +195,14 @@ export function test_material_procedural_sample(): void {
   );
 
   // 5. Interpolation by the reported value.
-  const clay: IAutoMovieProceduralSurface = make("clay", 0.2, 9);
+  const clay: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
+    "clay",
+    0.2,
+    9,
+  );
   const sample: IAutoMovieSampleProceduralSurface.IResult =
     AutoMovieEngineMaterial.sampleProceduralSurface({
+      type: "object",
       surface: clay,
       point: points[7]!,
     });
@@ -208,18 +231,16 @@ function make(
   kind: IAutoMovieProceduralSurface["kind"],
   scale: number,
   seed: number,
-): IAutoMovieProceduralSurface {
-  const color: (r: number, g: number, b: number) => IAutoMovieColor = (
-    r: number,
-    g: number,
-    b: number,
-  ): IAutoMovieColor => ({
-    r,
-    g,
-    b,
-    a: 1,
-    hex: null,
-  });
+): IAutoMovieSampleProceduralSurface.IObjectSurface {
+  function color(r: number, g: number, b: number): IAutoMovieColor {
+    return {
+      r,
+      g,
+      b,
+      a: 1,
+      hex: null,
+    };
+  }
   return {
     kind,
     seed,

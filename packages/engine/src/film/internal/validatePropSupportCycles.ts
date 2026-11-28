@@ -2,7 +2,7 @@ import {
   IAutoMoviePropRelation,
   IAutoMoviePropRelationTarget,
   IAutoMoviePropSpec,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
@@ -20,7 +20,7 @@ import {
  */
 export function validatePropSupportCycles(
   props: readonly IAutoMoviePropSpec[],
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   const counts: Map<string, number> = new Map();
   for (const prop of props)
@@ -31,7 +31,7 @@ export function validatePropSupportCycles(
   });
   const visiting: Set<string> = new Set<string>();
   const visited: Set<string> = new Set<string>();
-  const visit: (index: number) => void = (index: number): void => {
+  function visit(index: number): void {
     const prop: IAutoMoviePropSpec = props[index]!;
     if (visited.has(prop.node)) return;
     visiting.add(prop.node);
@@ -54,6 +54,6 @@ export function validatePropSupportCycles(
     );
     visiting.delete(prop.node);
     visited.add(prop.node);
-  };
+  }
   for (const index of byNode.values()) visit(index);
 }

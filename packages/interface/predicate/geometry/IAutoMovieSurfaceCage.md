@@ -43,3 +43,4 @@ The packed control coordinates are in metres and aligned to vertex ordinals.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Each face carries four vertex indices with outward counterclockwise winding.
+

@@ -101,14 +101,26 @@ export function markInspectionTrails(
 /*
  * Legend entry of the trail kind.
  */
-const TRAIL: { readonly label: string; readonly color: number } =
-  AutoMovieRenderInspectionKinds.trail!;
+const TRAIL: ITrail = AutoMovieRenderInspectionKinds.trail!;
 
 /*
  * Legend entry of the emphasised tick.
  */
-const NOW: { readonly label: string; readonly color: number } =
-  AutoMovieRenderInspectionKinds["trail/now"]!;
+const NOW: INow = AutoMovieRenderInspectionKinds["trail/now"]!;
 
-const ROUTE: { readonly label: string; readonly color: number } =
-  AutoMovieRenderInspectionKinds["trail/route"]!;
+const ROUTE: IRoute = AutoMovieRenderInspectionKinds["trail/route"]!;
+
+interface ITrail {
+  readonly label: string;
+  readonly color: number;
+}
+
+interface INow {
+  readonly label: string;
+  readonly color: number;
+}
+
+interface IRoute {
+  readonly label: string;
+  readonly color: number;
+}

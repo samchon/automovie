@@ -77,9 +77,9 @@ export function clipTrackShapeFaults(
   // `cubicspline`, which stores in-tangent / value / out-tangent per keyframe.
   // `undefined` for a `weights` channel, whose width is the model's morph
   // target count and therefore not the track's to state.
-  const perKeyframe: (channelWidth: number) => number = (
-    channelWidth: number,
-  ): number => (cubic ? channelWidth * 3 : channelWidth);
+  function perKeyframe(channelWidth: number): number {
+    return cubic ? channelWidth * 3 : channelWidth;
+  }
   // Every number this fault judges rides the message (#1362): the width
   // belongs HERE rather than one check later, because the width arithmetic
   // below is meaningless on a fractional stride, so continuing would report a

@@ -275,18 +275,32 @@ export namespace AutoMovieHumanHeadEarRidge {
       throw new Error(
         `Ear ridge ${owner.name} has no admitted original port field`,
       );
-    const inputs: IAutoMovieLoftViewRead.IValues | string =
-      AutoMovieEngineLoftViewRead.values(admitted.source, knot.station);
+    const inputsResult = AutoMovieEngineLoftViewRead.values(
+      admitted.source,
+      knot.station,
+    );
+    const inputs: IAutoMovieLoftViewRead.IValues | string = inputsResult.success
+      ? inputsResult.value
+      : inputsResult.reason;
     if (typeof inputs === "string")
       throw new Error(`Ear port ${site}: ${inputs}`);
-    const jets: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftViewRead.jets(admitted.source, knot.station);
+    const jetsResult = AutoMovieEngineLoftViewRead.jets(
+      admitted.source,
+      knot.station,
+    );
+    const jets: IAutoMovieLoftViewRead.IJets | string = jetsResult.success
+      ? jetsResult.value
+      : jetsResult.reason;
     const coordinate: IAutoMovieViewOutline.IReading[] = owner.coordinates.map(
       (
         outline: IAutoMovieViewOutline.IOutline,
       ): IAutoMovieViewOutline.IReading => {
+        const readingResult = AutoMovieEngineViewOutline.at(
+          outline,
+          knot.station,
+        );
         const reading: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(outline, knot.station);
+          readingResult.success ? readingResult.value : readingResult.reason;
         if (typeof reading === "string" || reading.stationJet === null)
           throw new Error(
             `Ear port ${site} has no finite original coordinate2`,

@@ -60,7 +60,7 @@ export namespace HumanSegmentPlant {
         toe.z - goal.contact.z,
       );
       // Identify the same authored socket despite round-off in local placement.
-      if (!(error <= 1e-10)) continue;
+      if (error > 1e-10) continue;
       const index = offset.joints.findIndex((joint) => joint.bone === bone);
       if (index < 0) continue;
       const shifted = offset.joints[index]!;
@@ -96,7 +96,7 @@ export namespace HumanSegmentPlant {
     before: IAutoMoviePose,
     clamped: IAutoMoviePose,
     limbs: IAutoMovieMotionHumanPosture["limbs"],
-    seeds: HumanSegmentPose.IFits,
+    seeds: HumanSegmentPoseSeeds.IFits,
   ): boolean {
     const planted: AutoMovieHumanLimb[] = [];
     const bones: Set<string> = new Set();
@@ -144,7 +144,7 @@ export namespace HumanSegmentPlant {
     body: IAutoMovieMotionHumanBody,
     pose: IAutoMoviePose,
     limbs: IAutoMovieMotionHumanPosture["limbs"],
-    near?: HumanSegmentPose.INear,
+    near?: HumanSegmentPoseSeeds.INear,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
     const selected: [string, IAutoMovieHumanLimbGoal][] = Object.entries(

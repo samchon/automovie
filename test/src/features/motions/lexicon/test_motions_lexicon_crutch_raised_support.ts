@@ -10,23 +10,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanCrutchWalk
-} from "../../../../../packages/motions/src/lexicon/internal/HumanCrutchWalk";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  crutchWalkCourse
-} from "../../../../../packages/motions/src/lexicon/internal/crutchWalkCourse";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanCrutchWalk } from "../../../../../packages/motions/src/lexicon/internal/HumanCrutchWalk";
+import { crutchWalkCourse } from "../../../../../packages/motions/src/lexicon/internal/crutchWalkCourse";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -57,20 +47,22 @@ function prop(
   side: AutoMovieHumanSide,
   slip: number,
 ): IAutoMovieMotionHumanProp {
-  const site = (
+  function site(
     id: "grip" | "tip",
     kind: "handle" | "surface",
     translation: IAutoMovieVector3,
-  ): IAutoMovieAffordance => ({
-    id,
-    kind,
-    frame: {
-      translation,
-      rotation: UPRIGHT,
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-  });
+  ): IAutoMovieAffordance {
+    return {
+      id,
+      kind,
+      frame: {
+        translation,
+        rotation: UPRIGHT,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      extent: null,
+    };
+  }
   const frame: IAutoMovieRigidTransform = {
     position: {
       x: side === "left" ? 0.32 : -0.32,
@@ -106,13 +98,14 @@ function prop(
  */
 export async function test_motions_lexicon_crutch_raised_support(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const plan = (slip: number): IAutoMovieMotionHumanActionPlan =>
-    HumanCrutchWalk.plan(
+  function plan(slip: number): IAutoMovieMotionHumanActionPlan {
+    return HumanCrutchWalk.plan(
       motionActionContext(body, WALK, {
         at: { x: 0, y: HEIGHT, z: 0 },
         props: [prop("left", 0), prop("right", slip)],
       }),
     );
+  }
   const admitted: IAutoMovieMotionHumanActionPlan = plan(0);
   const sound: IAutoMovieResolvedBone = poseBones(
     body,

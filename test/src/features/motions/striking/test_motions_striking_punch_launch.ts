@@ -1,28 +1,28 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
-import {
-  punchLaunch
-} from "../../../../../packages/motions/src/striking/internal/punchLaunch";
 import { TestValidator } from "@nestia/e2e";
 
+import { punchLaunch } from "../../../../../packages/motions/src/striking/internal/punchLaunch";
 import { nclose } from "../../internal/nclose";
 
 /** A skill at one proficiency on every axis. */
-const at = (x: number): IAutoMovieMotionHumanSkill => ({
-  p: x,
-  seed: "punch-launch",
-  axes: {
-    timing: x,
-    path: x,
-    balance: x,
-    guard: x,
-    power: x,
-    speed: x,
-    recovery: x,
-    reaction: x,
-    anticipation: x,
-    sequencing: x,
-  },
-});
+function at(x: number): IAutoMovieMotionHumanSkill {
+  return {
+    p: x,
+    seed: "punch-launch",
+    axes: {
+      timing: x,
+      path: x,
+      balance: x,
+      guard: x,
+      power: x,
+      speed: x,
+      recovery: x,
+      reaction: x,
+      anticipation: x,
+      sequencing: x,
+    },
+  };
+}
 
 /**
  * A punch's trunk turn at the launch (`punchLaunch.turn`): the technique's turn

@@ -1,4 +1,3 @@
-import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import {
   IAutoMovieCompiledShotSource,
   type IAutoMovieDeliveryCrop,
@@ -16,17 +15,19 @@ import {
   type IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { createGeometryActorReader } from "./createGeometryActorReader";
+
 import { intersectsPerspectiveFrustumSphere } from "../film/internal/intersectsPerspectiveFrustumSphere";
 import { placeTransformedPoint } from "../film/internal/placeTransformedPoint";
 import { projectToNdc } from "../film/internal/projectToNdc";
-import { resolveDeliveryCrop } from "../film/internal/resolveDeliveryCrop";
 import { resolveCameraAt } from "../film/internal/resolveCameraAt";
+import { resolveDeliveryCrop } from "../film/internal/resolveDeliveryCrop";
+import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { composeFormationHeroTransform } from "../populationRuntime/formation/internal/composeFormationHeroTransform";
 import { formationSlotPosition } from "../populationRuntime/formation/internal/formationSlotPosition";
 import { placeFormationSlot } from "../populationRuntime/formation/internal/placeFormationSlot";
 import { transformFormationBounds } from "../populationRuntime/formation/internal/transformFormationBounds";
 import { transformFormationPoint } from "../populationRuntime/formation/internal/transformFormationPoint";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 import { readGeometryGround } from "./readGeometryGround";
 
 /*
@@ -36,10 +37,11 @@ import { readGeometryGround } from "./readGeometryGround";
  */
 export function measureGeometryFormation(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "formation" }>,
+  request: IAutoMovieGeometryQuery.IFormation,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
   const shots: ReadonlyMap<string, IAutoMovieCompiledShotSource> =
     props.compiled;
 
@@ -121,24 +123,24 @@ export function measureGeometryFormation(
 
   if (sampledTime < 0 || sampledTime > compiled.shot.duration)
     throw new Error(
-      `Formation sample time ${sampledTime} is outside current shot "${selectedShot}". Choose a finite time from 0 through ${compiled.shot.duration}.`,
+      `Formation sample time ${sampledTime} is outside current shot "${selectedShot}". Choose a time from 0 through ${compiled.shot.duration}.`,
     );
 
-  const sampledMotion: IAutoMovieSampledFormationMotion = AutoMovieEnginePopulationFormation.sampleFormationMotion(
-    compiled.formationMotions,
-    formation.id,
-    sampledTime,
-  );
+  const sampledMotion: IAutoMovieSampledFormationMotion =
+    AutoMovieEnginePopulationFormation.sampleFormationMotion(
+      compiled.formationMotions,
+      formation.id,
+      sampledTime,
+    );
 
-  const transformPoint: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    transformFormationPoint(
+  function transformPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return transformFormationPoint(
       point,
       runtime.anchor,
       sampledMotion,
       runtime.facingDeg,
     );
+  }
 
   const representative: number[] = [
     ...new Set(
@@ -172,8 +174,10 @@ export function measureGeometryFormation(
         ),
       });
       if (placed.present === false) return false;
-      const sample: IAutoMovieReadGeometryGround.IResult =
-        readGeometryGround(props.design.world, placed.position);
+      const sample: IAutoMovieReadGeometryGround.IResult = readGeometryGround(
+        props.design.world,
+        placed.position,
+      );
       return (
         sample.walkable === false ||
         Math.abs(sample.height - placed.position.y) > 1e-6
@@ -245,74 +249,73 @@ export function measureGeometryFormation(
     production.frameFormat.crop,
   );
 
-  const chunkMeasurements: {
-    distance: number;
-    projectedPixels: number;
-    visible: boolean;
-  }[] = runtime.chunks.map(
-    (
-      chunk: (typeof runtime.chunks)[number],
-    ): { distance: number; projectedPixels: number; visible: boolean } => {
-      const center: IAutoMovieVector3 = transformPoint(chunk.centroid);
-      const transformedBounds: IAutoMovieFormationBounds =
-        transformFormationBounds(
-          chunk.bounds,
-          runtime.anchor,
-          sampledMotion,
-          runtime.facingDeg,
+  const chunkMeasurements: IMeasureGeometryFormationChunkMeasurement[] =
+    runtime.chunks.map(
+      (
+        chunk: (typeof runtime.chunks)[number],
+      ): { distance: number; projectedPixels: number; visible: boolean } => {
+        const center: IAutoMovieVector3 = transformPoint(chunk.centroid);
+        const transformedBounds: IAutoMovieFormationBounds =
+          transformFormationBounds(
+            chunk.bounds,
+            runtime.anchor,
+            sampledMotion,
+            runtime.facingDeg,
+          );
+        const radius: number =
+          Math.max(
+            0.01,
+            Math.hypot(
+              Math.max(
+                Math.abs(transformedBounds.min.x - center.x),
+                Math.abs(transformedBounds.max.x - center.x),
+              ),
+              Math.max(
+                Math.abs(transformedBounds.min.y - center.y),
+                Math.abs(transformedBounds.max.y - center.y),
+              ),
+              Math.max(
+                Math.abs(transformedBounds.min.z - center.z),
+                Math.abs(transformedBounds.max.z - center.z),
+              ),
+            ),
+          ) + runtime.projectionRadius;
+        const distance: number = Math.hypot(
+          center.x - resolvedCamera.position.x,
+          center.y - resolvedCamera.position.y,
+          center.z - resolvedCamera.position.z,
         );
-      const radius: number =
-        Math.max(
-          0.01,
-          Math.hypot(
-            Math.max(
-              Math.abs(transformedBounds.min.x - center.x),
-              Math.abs(transformedBounds.max.x - center.x),
-            ),
-            Math.max(
-              Math.abs(transformedBounds.min.y - center.y),
-              Math.abs(transformedBounds.max.y - center.y),
-            ),
-            Math.max(
-              Math.abs(transformedBounds.min.z - center.z),
-              Math.abs(transformedBounds.max.z - center.z),
-            ),
-          ),
-        ) + runtime.projectionRadius;
-      const distance: number = Math.hypot(
-        center.x - resolvedCamera.position.x,
-        center.y - resolvedCamera.position.y,
-        center.z - resolvedCamera.position.z,
-      );
-      const projection: IAutoMovieProjectToNdc.IResult = projectToNdc(
-        resolvedCamera,
-        center,
-        halfY,
-        aspect,
-        crop,
-      );
-      const projectedPixels: number =
-        (runtime.projectionRadius * production.frameFormat.height) /
-        (halfY * Math.max(0.001, projection.depth) * (crop.bottom - crop.top));
-      const visible: boolean = intersectsPerspectiveFrustumSphere({
-        camera: resolvedCamera,
-        center,
-        radius,
-        near: camera.near,
-        far: camera.far,
-        halfY,
-        aspect,
-        crop,
-      });
-      return {
-        distance,
-        projectedPixels,
-        visible,
-      };
-    },
-  );
+        const projection: IAutoMovieProjectToNdc.IResult = projectToNdc(
+          resolvedCamera,
+          center,
+          halfY,
+          aspect,
+          crop,
+        );
+        const projectedPixels: number =
+          (runtime.projectionRadius * production.frameFormat.height) /
+          (halfY *
+            Math.max(0.001, projection.depth) *
+            (crop.bottom - crop.top));
+        const visible: boolean = intersectsPerspectiveFrustumSphere({
+          camera: resolvedCamera,
+          center,
+          radius,
+          near: camera.near,
+          far: camera.far,
+          halfY,
+          aspect,
+          crop,
+        });
+        return {
+          distance,
+          projectedPixels,
+          visible,
+        };
+      },
+    );
 
-  const tierCounts: { hero: number; near: number; far: number } = {
+  const tierCounts: IMeasureGeometryFormationTierCounts = {
     hero: 0,
     near: 0,
     far: 0,
@@ -341,12 +344,13 @@ export function measureGeometryFormation(
         culled += chunk.anonymousCount;
         return;
       }
-      const lod: IAutoMovieFormationLodSelection["lod"] = AutoMovieEnginePopulationFormation.selectFormationLod({
-        lod: runtime.lod,
-        distance: measurement.distance,
-        projectedPixels: measurement.projectedPixels,
-        previous: null,
-      }).lod;
+      const lod: IAutoMovieFormationLodSelection["lod"] =
+        AutoMovieEnginePopulationFormation.selectFormationLod({
+          lod: runtime.lod,
+          distance: measurement.distance,
+          projectedPixels: measurement.projectedPixels,
+          previous: null,
+        }).lod;
       tierCounts[lod.tier] += chunk.anonymousCount;
     },
   );
@@ -439,4 +443,16 @@ export function measureGeometryFormation(
       state: "compiled",
     },
   };
+}
+
+interface IMeasureGeometryFormationChunkMeasurement {
+  distance: number;
+  projectedPixels: number;
+  visible: boolean;
+}
+
+interface IMeasureGeometryFormationTierCounts {
+  hero: number;
+  near: number;
+  far: number;
 }

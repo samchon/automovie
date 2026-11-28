@@ -7,10 +7,9 @@ import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
  *
  * CutSequence folds it into an IAutoMovieSequence and reports its accumulated
  * runtime in seconds; pacing and continuity rationale are review prose. The cut
- * refuses invalid edit spans and a non-finite runtime. A placement may use two
- * exact built event ids as its source bounds. Optional requirements check that
- * a chosen play retains an interaction event or that a prop channel matches
- * across a hard cut.
+ * refuses invalid edit spans. A placement may use two exact built event ids as
+ * its source bounds. Optional requirements check that a chosen play retains an
+ * interaction event or that a prop channel matches across a hard cut.
  */
 export interface IAutoMovieEditPlan {
   /** Stable finished-film identity and display name. */
@@ -20,21 +19,7 @@ export interface IAutoMovieEditPlan {
   fps: number;
 
   /** Shot placements in playback order; at least one is required. */
-  entries: (Omit<IAutoMovieSequenceEntry, "exactSourceEnd"> & {
-    /**
-     * Resolve both bounds in the referenced shot's built events before applying
-     * the normal trim and seam rules. The edit gate requires `trim: null` with
-     * these bounds. Each id must match exactly once. The end must follow the
-     * start on the shot clock.
-     */
-    trimByEvents?: {
-      /** Exact id of the event at the trim start. */
-      startEvent: string;
-
-      /** Exact id of the event at the trim end. */
-      endEvent: string;
-    };
-  })[];
+  entries: IAutoMovieEditPlan.IEntry[];
 
   /**
    * Require exactly one event with the given id in the given playback entry,
@@ -42,13 +27,7 @@ export interface IAutoMovieEditPlan {
    * the built shot's `events` field, such as an authored prop handoff. Omitting
    * this list or giving an empty list adds no requirements.
    */
-  requiredEvents?: readonly {
-    /** Zero-based index into `entries` in playback order. */
-    entry: number;
-
-    /** Exact id of the shot interaction event. */
-    event: string;
-  }[];
+  requiredEvents?: readonly IAutoMovieEditPlan.IRequiredEvent[];
 
   /**
    * Compare one sampled prop channel on the two sides of a declared hard cut.
@@ -61,7 +40,46 @@ export interface IAutoMovieEditPlan {
    * that boundary because the inclusive sampler would read the discarded side.
    * There is no fallback to an unstored staged value.
    */
-  requiredPropContinuity?: readonly {
+  requiredPropContinuity?: readonly IAutoMovieEditPlan.IPropContinuity[];
+
+  /** Why the trims and transitions serve the film's rhythm; never read. */
+  pacing: string;
+
+  /**
+   * How the end state of each shot connects to the opening of the next across
+   * each cut; never read.
+   */
+  continuity: string;
+}
+
+export namespace IAutoMovieEditPlan {
+  export type IEntry = Omit<IAutoMovieSequenceEntry, "exactSourceEnd"> & {
+    /**
+     * Resolve both bounds in the referenced shot's built events before applying
+     * the normal trim and seam rules. The edit gate requires `trim: null` with
+     * these bounds. Each id must match exactly once. The end must follow the
+     * start on the shot clock.
+     */
+    trimByEvents?: IEventTrim;
+  };
+
+  export type IEventTrim = {
+    /** Exact id of the event at the trim start. */
+    startEvent: string;
+
+    /** Exact id of the event at the trim end. */
+    endEvent: string;
+  };
+
+  export type IRequiredEvent = {
+    /** Zero-based index into `entries` in playback order. */
+    entry: number;
+
+    /** Exact id of the shot interaction event. */
+    event: string;
+  };
+
+  export type IPropContinuity = {
     /** Zero-based index of the incoming play, at least 1. */
     entry: number;
 
@@ -78,14 +96,5 @@ export interface IAutoMovieEditPlan {
      * dimensionless. Nonnegative.
      */
     tolerance: number;
-  }[];
-
-  /** Why the trims and transitions serve the film's rhythm; never read. */
-  pacing: string;
-
-  /**
-   * How the end state of each shot connects to the opening of the next across
-   * each cut; never read.
-   */
-  continuity: string;
+  };
 }

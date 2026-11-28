@@ -1,10 +1,7 @@
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  backToBackTogether
-} from "../../../../../packages/motions/src/touch/internal/backToBackTogether";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { backToBackTogether } from "../../../../../packages/motions/src/touch/internal/backToBackTogether";
 
 /**
  * Check when two back-to-back bear intervals can support each other.
@@ -21,16 +18,18 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_touch_back_to_back(): void {
   const mine: backToBackTogether.IWindow = { ready: 1, relax: 3 };
-  const refused = (
+  function refused(
     partner: backToBackTogether.IWindow,
-  ): AutoMovieMotionHumanRefusal["axis"] | undefined => {
+  ): AutoMovieMotionHumanRefusal["axis"] | undefined {
     try {
       backToBackTogether(mine, partner, "partner-lean", 1);
       return undefined;
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal ? error.axis : undefined;
+      return error instanceof AutoMovieMotionHumanRefusal
+        ? error.axis
+        : undefined;
     }
-  };
+  }
   TestValidator.equals(
     "leans within a frame pair, others are refused on their axis",
     [

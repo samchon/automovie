@@ -26,17 +26,9 @@ import { filmResponseMatrix } from "./filmResponseMatrix";
  * quantizes. `color` is linear Rec. 709 scene light in nits, red, green and
  * blue. The caller admits `optics` first.
  */
-export function respondFilmColor(props: {
-  /*
-   * Linear scene value, nits per channel.
-   */
-  color: readonly [number, number, number];
-
-  /*
-   * The film's optics at the drawn second.
-   */
-  optics: IAutoMovieFilmOptics;
-}): [number, number, number] {
+export function respondFilmColor(
+  props: IRespondFilmColorProps,
+): [number, number, number] {
   const m: number[] = filmResponseMatrix(props.optics);
   const [r, g, b]: readonly [number, number, number] = props.color;
   let c: [number, number, number] = [
@@ -90,7 +82,10 @@ function acesFilmic(
 /*
  * Clamp to [0, 1].
  */
-function channel(values: IAutoMovieFilmOptics.IChannels, index: number): number {
+function channel(
+  values: IAutoMovieFilmOptics.IChannels,
+  index: number,
+): number {
   return index === 0 ? values.r : index === 1 ? values.g : values.b;
 }
 
@@ -105,4 +100,16 @@ function encode(value: number): number {
   return value <= 0.0031308
     ? 12.92 * value
     : 1.055 * value ** (1 / 2.4) - 0.055;
+}
+
+interface IRespondFilmColorProps {
+  /*
+   * Linear scene value, nits per channel.
+   */
+  color: readonly [number, number, number];
+
+  /*
+   * The film's optics at the drawn second.
+   */
+  optics: IAutoMovieFilmOptics;
 }

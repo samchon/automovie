@@ -9,6 +9,7 @@ import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
 import type { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
 import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
+import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -419,7 +420,7 @@ export namespace HumanArmTrajectoryModel {
      * them; no entry at a waypoint that is not solved for, and none for one
      * arm.
      */
-    crossing: Map<string, P.ICrossing>[];
+    crossing: Map<string, HumanArmTrajectoryOverlap.ICrossing>[];
     /*
      * Whether each waypoint takes part in a violation past its slack and
      * `TOLERANCE`, the test a trajectory is refused by: the waypoint a site, a
@@ -534,7 +535,7 @@ type InnerC = "n" | "open";
  */
 type IPairsItemItem = {
   deepest: Map<number, P.IPair>;
-  embedded: Map<number, P.IEmbedded>;
+  embedded: Map<number, HumanArmTrajectoryOverlap.IEmbedded>;
 };
 
 /*

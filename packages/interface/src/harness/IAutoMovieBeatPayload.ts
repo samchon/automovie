@@ -7,10 +7,9 @@ import type { IAutoMovieDialogueLine } from "./IAutoMovieDialogueLine";
  * may differ.
  *
  * `validateScriptTree` refuses a `beat` that names no script beat or one
- * another beat node already claims, a dialogue anchor that is negative or not
- * finite, and, when a tree is present, a script beat no beat node refines.
- * Project validation also requires a non-empty `direction` and, when present, a
- * non-blank `caption`.
+ * another beat node already claims, a negative dialogue anchor, and, when a
+ * tree is present, a script beat no beat node refines. Project validation also
+ * requires a non-empty `direction` and, when present, a non-blank `caption`.
  */
 export interface IAutoMovieBeatPayload {
   /** Id of the flat {@link IAutoMovieScript.beats} entry this node refines. */
@@ -27,9 +26,9 @@ export interface IAutoMovieBeatPayload {
 
   /**
    * How this shot should read, for the human reviewer and the diffusion pass,
-   * or `null` for no caption. `AutoMovieRenderCaption.planSidecar` exports it through
-   * `AutoMovieRenderCaption.beatCaptions`, and `AutoMovieRenderScreenplay.render` prints it as a
-   * `[Shot: ...]` line.
+   * or `null` for no caption. `AutoMovieRenderCaption.planSidecar` exports it
+   * through `AutoMovieRenderCaption.beatCaptions`, and
+   * `AutoMovieRenderScreenplay.render` prints it as a `[Shot: ...]` line.
    */
   caption: string | null;
 }

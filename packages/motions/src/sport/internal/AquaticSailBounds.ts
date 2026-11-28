@@ -1,4 +1,4 @@
-import { AquaticCrew } from "./AquaticCrew";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 
 /*
  * The sailing law's bounds: the close-hauled limit, the ease, the helm and hand
@@ -54,7 +54,7 @@ export namespace AquaticSailBounds {
     /*
      * The holding hand.
      */
-    side: AquaticCrew.Side;
+    side: AutoMovieHumanSide;
 
     /*
      * The craft's handle affordance id, such as the tiller or the mainsheet.

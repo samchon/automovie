@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
+import type { QuadrupedLimb } from "./QuadrupedLimb";
 
 /*
  * A fore limb's shoulder blade, turning in the sagittal plane about its upper
@@ -144,18 +144,19 @@ export namespace QuadrupedScapula {
   export function high(
     joint: IJoint,
     goal: IAutoMovieVector3,
-    reach: AutoMovieArchetypeQuadrupedLimb.IRange,
+    reach: QuadrupedLimb.IRange,
     range: number = RANGE,
   ): number {
-    const planar: number = leg(reach.maximum, goal.x - joint.glenoid.x);
-    if (!(planar >= 0)) return -Infinity;
+    const across: number = goal.x - joint.glenoid.x;
+    if (Math.abs(across) > reach.maximum) return -Infinity;
+    const planar: number = leg(reach.maximum, across);
     const radius: number = Math.hypot(
       joint.glenoid.y - joint.pivot.y,
       joint.glenoid.z - joint.pivot.z,
     );
     const along: number = goal.z - joint.pivot.z;
     const span: number = planar + radius;
-    if (!(Math.abs(along) <= span)) return -Infinity;
+    if (Math.abs(along) > span) return -Infinity;
     const lift: number = goal.y - joint.pivot.y + leg(span, along);
     const angle: number = clamp(
       turn(joint, { y: goal.y - joint.pivot.y - lift, z: along }),
@@ -163,7 +164,7 @@ export namespace QuadrupedScapula {
     );
     const moved: IAutoMovieVector3 = glenoid(joint, angle);
     const dz: number = goal.z - moved.z;
-    if (!(Math.abs(dz) <= planar)) return -Infinity;
+    if (Math.abs(dz) > planar) return -Infinity;
     return goal.y - moved.y + leg(planar, dz);
   }
 
@@ -183,7 +184,7 @@ export namespace QuadrupedScapula {
   export function least(
     joint: IJoint,
     goal: IAutoMovieVector3,
-    reach: AutoMovieArchetypeQuadrupedLimb.IRange,
+    reach: QuadrupedLimb.IRange,
     height: number,
     margin: number,
     range: number = RANGE,
@@ -191,7 +192,7 @@ export namespace QuadrupedScapula {
     const planar: number = leg(reach.maximum, goal.x - joint.glenoid.x);
     const y: number = goal.y - joint.glenoid.y - height;
     const z: number = goal.z - joint.glenoid.z;
-    if (!(Math.hypot(y, z) > planar)) return 0;
+    if (Math.hypot(y, z) <= planar) return 0;
     const radius: number = Math.hypot(
       joint.glenoid.y - joint.pivot.y,
       joint.glenoid.z - joint.pivot.z,
@@ -244,9 +245,10 @@ export namespace QuadrupedScapula {
   }
 
   /*
-   * The leg of a right triangle, NaN when the side exceeds the hypotenuse.
+   * The leg of a right triangle; zero when the side reaches the hypotenuse,
+   * which callers bound beforehand.
    */
   function leg(hypotenuse: number, side: number): number {
-    return Math.sqrt(hypotenuse * hypotenuse - side * side);
+    return Math.sqrt(Math.max(0, hypotenuse * hypotenuse - side * side));
   }
 }

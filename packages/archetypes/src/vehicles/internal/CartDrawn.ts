@@ -3,13 +3,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { EquineHarness } from "../../animals/equine/EquineHarness";
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
+import { CartRecipe } from "./CartRecipe";
 import { CartWheel } from "./CartWheel";
-import { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 
 /*
  * The drawn carriers on one axle: a horse's cart, a runner's rickshaw and a
@@ -31,7 +30,8 @@ export namespace CartDrawn {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter! / 2;
     const horse: AutoMovieArchetypeEquine.IRig = AutoMovieArchetypeEquine.rig({
       withersHeight: d.withersHeight!,
@@ -39,7 +39,7 @@ export namespace CartDrawn {
     });
     const barrel: number = horse.barrel;
     const tug: number = horse.back - barrel;
-    const tree: number = AutoMovieArchetypeCart.SINGLE_TREE;
+    const tree: number = CartRecipe.SINGLE_TREE;
     const tip: number = tree + d.shaftLength!;
     const coupling: number = tip - AutoMovieArchetypeEquine.SADDLE;
     const seat: number = d.seatHeight!;
@@ -138,10 +138,14 @@ export namespace CartDrawn {
       EquineHarness.passes(horse);
     const ahead: number = coupling - horse.hitch.z;
     const used: number =
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(pass.ring, pass.bit)) +
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(pass.terret, pass.ring));
-    const run: number = AutoMovieArchetypeCart.LINES - used;
-    const rest: IAutoMovieVector3 = v(0, seat + AutoMovieArchetypeCart.REST.elbow, edge);
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(pass.ring, pass.bit),
+      ) +
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(pass.terret, pass.ring),
+      );
+    const run: number = CartRecipe.LINES - used;
+    const rest: IAutoMovieVector3 = v(0, seat + CartRecipe.REST.elbow, edge);
     for (const [side, sign] of EquineHarness.SIDES) {
       const terret: IAutoMovieVector3 = v(
         sign * pass.terret.x,
@@ -161,13 +165,16 @@ export namespace CartDrawn {
         symmetry: "round",
         // `+X` runs forward along the run to the terret, `+Y` up, square to it.
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(terret, AutoMovieEngineVector3.scale(along, run / 2)),
+          AutoMovieEngineVector3.add(
+            terret,
+            AutoMovieEngineVector3.scale(along, run / 2),
+          ),
           up,
           AutoMovieEngineVector3.scale(along, -1),
         ),
         extent: null,
         grip: "power",
-        aperture: AutoMovieArchetypeCart.LINE,
+        aperture: CartRecipe.LINE,
         length: run,
       });
 
@@ -206,7 +213,7 @@ export namespace CartDrawn {
         ),
         extent: null,
         grip: "power",
-        aperture: AutoMovieArchetypeCart.LINE,
+        aperture: CartRecipe.LINE,
       });
       builder.affordance({
         id: `${side}LineEnd`,
@@ -243,13 +250,14 @@ export namespace CartDrawn {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter! / 2;
     const track: number = d.width! - TYRE;
-    const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
-    const seat: number = AutoMovieArchetypeCart.RICKSHAW_SEAT;
+    const half: number = CartRecipe.RICKSHAW_SEAT_WIDTH / 2;
+    const seat: number = CartRecipe.RICKSHAW_SEAT;
     const front: number = 0.2;
-    const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
+    const board: number = front + CartRecipe.RICKSHAW_FOOTBOARD;
     const tip: number = d.length! - radius;
     const grip: number = d.gripHeight!;
     builder.box(
@@ -303,7 +311,7 @@ export namespace CartDrawn {
       ["left", 1],
       ["right", -1],
     ] as const) {
-      const x: number = (sign * AutoMovieArchetypeCart.RICKSHAW_SHAFTS) / 2;
+      const x: number = (sign * CartRecipe.RICKSHAW_SHAFTS) / 2;
       builder.rod(`shaft-${side}`, SHAFT, v(x, grip, board), v(x, grip, tip), {
         color: WOOD,
       });
@@ -358,7 +366,8 @@ export namespace CartDrawn {
     >,
     d: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const radius: number = d.wheelDiameter! / 2;
     const width: number = d.floorWidth!;
     const depth: number = d.floorDepth!;

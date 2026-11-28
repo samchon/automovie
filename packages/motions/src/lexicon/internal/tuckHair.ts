@@ -5,7 +5,7 @@ import type {
 
 import { armPhrase } from "../../everyday/internal/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_HAND_TO_BODY_TUCK_HAIR } from "../../next/presets/HUMAN_HAND_TO_BODY_TUCK_HAIR";
+import { HUMAN_HAND_TO_BODY_TUCK_HAIR } from "../presets/HUMAN_HAND_TO_BODY_TUCK_HAIR";
 
 /*
  * The relaxed index fingertip sweeps from in front of the same-side ear to

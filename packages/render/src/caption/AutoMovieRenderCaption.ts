@@ -11,22 +11,17 @@ import type {
 } from "@automovie/interface";
 
 import { beatCaptions as internalBeatCaptions } from "./internal/beatCaptions";
-import { captionLanguageComparisonKey } from "./internal/captionLanguageComparisonKey";
 import { canonicalProductionWebVtt as internalCanonicalProductionWebVtt } from "./internal/canonicalProductionWebVtt";
-import { canonicalizeCaptionText } from "./internal/canonicalizeCaptionText";
 import { inspectCaptionReadabilityWithRuntime } from "./internal/inspectCaptionReadabilityWithRuntime";
 import { isWebVttIdentifierImplementation } from "./internal/isWebVttIdentifierImplementation";
 import { parseCaptionLanguage } from "./internal/parseCaptionLanguage";
 import { planCaptionSidecar } from "./internal/planCaptionSidecar";
 import { renderCaptionSidecar } from "./internal/renderCaptionSidecar";
-import { serializeWebVttCueTextImplementation } from "./internal/serializeWebVttCueTextImplementation";
 import { serializeWebVttIdentifierImplementation } from "./internal/serializeWebVttIdentifierImplementation";
-import { serializeWebVttSingleLineTextImplementation } from "./internal/serializeWebVttSingleLineTextImplementation";
 import { sliceCaptionSidecar } from "./internal/sliceCaptionSidecar";
 
 /** Caption planning, validation, measurement and serialization for Render. */
 export namespace AutoMovieRenderCaption {
-
   /**
    * Index each beat's authored caption and enclosing scene slug by beat id.
    * Scripts without a tree yield an empty map.
@@ -55,18 +50,6 @@ export namespace AutoMovieRenderCaption {
   }
 
   /**
-   * Normalize caption text for readability measurement and WebVTT delivery.
-   * Newlines become LF, prohibited controls become spaces, and lines are not
-   * reflowed or trimmed.
-   *
-   * @param value Authored caption text.
-   * @returns The canonical presentation text.
-   */
-  export function canonicalizeText(value: string): string {
-    return canonicalizeCaptionText(value);
-  }
-
-  /**
    * Measure and judge every caption using the supplied grapheme runtime and
    * language profiles. Unsupported or missing profiles remain `not-run`.
    *
@@ -80,11 +63,7 @@ export namespace AutoMovieRenderCaption {
     profiles: readonly IAutoMovieCaptionReadabilityProfile[],
     runtime: IAutoMovieCaptionGraphemeRuntime,
   ): IAutoMovieCaptionReadabilityReport {
-    return inspectCaptionReadabilityWithRuntime(
-      timeline,
-      profiles,
-      runtime,
-    );
+    return inspectCaptionReadabilityWithRuntime(timeline, profiles, runtime);
   }
 
   /**
@@ -110,27 +89,6 @@ export namespace AutoMovieRenderCaption {
   }
 
   /**
-   * Return the ASCII case-folded identity of a well-formed language tag.
-   *
-   * @param value The authored language tag.
-   * @returns Its comparison key, or `null` when malformed.
-   */
-  export function languageComparisonKey(value: string): string | null {
-    return captionLanguageComparisonKey(value);
-  }
-
-  /**
-   * Serialize one caption as a WebVTT cue payload, preserving line breaks and
-   * escaping authored text after canonicalization.
-   *
-   * @param value The authored caption.
-   * @returns The cue payload.
-   */
-  export function serializeWebVttCueText(value: string): string {
-    return serializeWebVttCueTextImplementation(value);
-  }
-
-  /**
    * Return valid WebVTT header text or a cue identifier verbatim, or throw.
    *
    * @param value The authored identifier.
@@ -138,17 +96,6 @@ export namespace AutoMovieRenderCaption {
    */
   export function serializeWebVttIdentifier(value: string): string {
     return serializeWebVttIdentifierImplementation(value);
-  }
-
-  /**
-   * Serialize one-line WebVTT annotation text, replacing controls with spaces
-   * and escaping markup characters.
-   *
-   * @param value The authored annotation.
-   * @returns The safe single-line annotation.
-   */
-  export function serializeWebVttSingleLineText(value: string): string {
-    return serializeWebVttSingleLineTextImplementation(value);
   }
 
   /**

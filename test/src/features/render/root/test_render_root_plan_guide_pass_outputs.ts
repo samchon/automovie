@@ -1,6 +1,7 @@
 import type { IAutoMovieGuidePassOutput } from "@automovie/interface";
-import { AutoMovieRenderMedia } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { planGuidePassOutputs } from "../../../../../packages/render/src/internal/planGuidePassOutputs";
 
 /**
  * `planGuidePassOutputs` gives each distinct pass, in first-occurrence order,
@@ -20,7 +21,7 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_root_plan_guide_pass_outputs(): void {
   TestValidator.equals(
     "depth then beauty",
-    AutoMovieRenderMedia.planGuidePassOutputs({
+    planGuidePassOutputs({
       frameDir: "f",
       frameCount: 10,
       passes: ["depth", "beauty", "depth"],
@@ -42,13 +43,13 @@ export function test_render_root_plan_guide_pass_outputs(): void {
   );
   TestValidator.equals(
     "no passes",
-    AutoMovieRenderMedia.planGuidePassOutputs({ frameDir: "f", frameCount: 1, passes: [] }),
+    planGuidePassOutputs({ frameDir: "f", frameCount: 1, passes: [] }),
     [],
   );
   TestValidator.error("zero frames", (): IAutoMovieGuidePassOutput[] =>
-    AutoMovieRenderMedia.planGuidePassOutputs({ frameDir: "f", frameCount: 0, passes: [] }),
+    planGuidePassOutputs({ frameDir: "f", frameCount: 0, passes: [] }),
   );
   TestValidator.error("an unknown pass", (): IAutoMovieGuidePassOutput[] =>
-    AutoMovieRenderMedia.planGuidePassOutputs({ frameDir: "f", frameCount: 1, passes: ["sketch"] }),
+    planGuidePassOutputs({ frameDir: "f", frameCount: 1, passes: ["sketch"] }),
   );
 }

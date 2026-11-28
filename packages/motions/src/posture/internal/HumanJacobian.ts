@@ -1,9 +1,9 @@
 import {
   AutoMovieEngineDefaultJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -99,7 +99,10 @@ export namespace HumanJacobian {
     );
     const pitched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       yawed,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, posture.pitch),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        posture.pitch,
+      ),
     );
     const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
     let clamp:
@@ -107,19 +110,20 @@ export namespace HumanJacobian {
       | undefined = projection;
     let prepared: Map<AutoMovieHumanoidBone, IJointReading> | undefined;
     const clamped: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map();
-    const turning: (
+    function turning(
       axis: IAutoMovieVector3,
       pivot: IAutoMovieVector3,
       moves: ReadonlySet<AutoMovieHumanoidBone> | null,
-    ) => IAutoMovieMotionHumanJacobian.IMotion = (
-      axis: IAutoMovieVector3,
-      pivot: IAutoMovieVector3,
-      moves: ReadonlySet<AutoMovieHumanoidBone> | null,
-    ): IAutoMovieMotionHumanJacobian.IMotion => ({
-      angular: axis,
-      linear: AutoMovieEngineVector3.cross(axis, AutoMovieEngineVector3.scale(pivot, -1)),
-      moves,
-    });
+    ): IAutoMovieMotionHumanJacobian.IMotion {
+      return {
+        angular: axis,
+        linear: AutoMovieEngineVector3.cross(
+          axis,
+          AutoMovieEngineVector3.scale(pivot, -1),
+        ),
+        moves,
+      };
+    }
     const motions: IAutoMovieMotionHumanJacobian.IMotion[] = variables.map(
       (
         variable: IAutoMovieMotionHumanJacobian.IVariable,
@@ -140,8 +144,16 @@ export namespace HumanJacobian {
               variable.axis === "yaw"
                 ? { x: 0, y: 1, z: 0 }
                 : variable.axis === "pitch"
-                  ? AutoMovieEngineQuaternion.rotateVector(yawed, { x: 1, y: 0, z: 0 })
-                  : AutoMovieEngineQuaternion.rotateVector(pitched, { x: 0, y: 0, z: 1 }),
+                  ? AutoMovieEngineQuaternion.rotateVector(yawed, {
+                      x: 1,
+                      y: 0,
+                      z: 0,
+                    })
+                  : AutoMovieEngineQuaternion.rotateVector(pitched, {
+                      x: 0,
+                      y: 0,
+                      z: 1,
+                    }),
               RADIAN,
             ),
             posture.root,
@@ -151,14 +163,18 @@ export namespace HumanJacobian {
         let reading: IJointReading | undefined = prepared?.get(bone);
         if (reading === undefined) {
           const def: IAutoMovieBone = body.bones.get(bone)!;
-          const basis: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
-            body.poseResolution.jointAxes[bone] ?? AutoMovieEngineDefaultJointAxes,
-            bone,
-          );
+          const basis: IAutoMovieJointAxes =
+            AutoMovieEngineKinematics.normalizeJointAxes(
+              body.poseResolution.jointAxes[bone] ??
+                AutoMovieEngineDefaultJointAxes,
+              bone,
+            );
           const set: readonly [number, number, number] = posture.joints[
             bone
           ] ?? [0, 0, 0];
-          clamp ??= AutoMovieEngineKinematics.prepareClampJointToSkeleton(body.skeleton);
+          clamp ??= AutoMovieEngineKinematics.prepareClampJointToSkeleton(
+            body.skeleton,
+          );
           const joint: IAutoMovieJointPose = clamp({
             bone,
             flexion: set[0],
@@ -182,7 +198,9 @@ export namespace HumanJacobian {
             basis,
             frame,
             order,
-            prefix: [AutoMovieEngineQuaternion.multiply(parent, def.rest.rotation)],
+            prefix: [
+              AutoMovieEngineQuaternion.multiply(parent, def.rest.rotation),
+            ],
             carried: carriedBy(body, bone),
           };
           clamped.set(bone, joint);
@@ -196,12 +214,13 @@ export namespace HumanJacobian {
         // variable on this unchanged joint reuses the completed same prefix.
         while (reading.prefix.length <= depth) {
           const earlier: Name = reading.order[reading.prefix.length - 1]!;
-          const factor: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-            reading.basis[earlier],
-            ((reading.joint[earlier] ?? 0) -
-              (reading.frame?.[earlier]?.neutral ?? 0)) /
-              (reading.frame?.[earlier]?.sign ?? 1),
-          );
+          const factor: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              reading.basis[earlier],
+              ((reading.joint[earlier] ?? 0) -
+                (reading.frame?.[earlier]?.neutral ?? 0)) /
+                (reading.frame?.[earlier]?.sign ?? 1),
+            );
           reading.prefix.push(
             AutoMovieEngineQuaternion.multiply(
               reading.prefix[reading.prefix.length - 1]!,
@@ -242,7 +261,10 @@ export namespace HumanJacobian {
       return { angular: ZERO, linear: ZERO };
     return {
       angular: motion.angular,
-      linear: AutoMovieEngineVector3.add(motion.linear, AutoMovieEngineVector3.cross(motion.angular, origin)),
+      linear: AutoMovieEngineVector3.add(
+        motion.linear,
+        AutoMovieEngineVector3.cross(motion.angular, origin),
+      ),
     };
   }
 
@@ -260,7 +282,10 @@ export namespace HumanJacobian {
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     if (motion.moves !== null && !motion.moves.has(bone)) return ZERO;
-    return AutoMovieEngineVector3.add(motion.linear, AutoMovieEngineVector3.cross(motion.angular, point));
+    return AutoMovieEngineVector3.add(
+      motion.linear,
+      AutoMovieEngineVector3.cross(motion.angular, point),
+    );
   }
 
   /*

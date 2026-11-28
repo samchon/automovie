@@ -16,17 +16,12 @@ import { segmentSphere } from "./segmentSphere";
  * test exact per segment (the projectile is smooth, so a modest `steps`
  * resolves the contact time closely).
  */
-export const projectileSphereHit: (
-  projectile: IAutoMovieProjectile,
-  sphere: IAutoMovieSphere,
-  tMax: number,
-  steps?: number,
-) => IAutoMovieHit | null = (
+export function projectileSphereHit(
   projectile: IAutoMovieProjectile,
   sphere: IAutoMovieSphere,
   tMax: number,
   steps: number = 120,
-): IAutoMovieHit | null => {
+): IAutoMovieHit | null {
   if (tMax <= 0)
     throw new RangeError(`projectile hit tMax must be > 0, but was ${tMax}`);
   if (steps < 1)
@@ -51,4 +46,4 @@ export const projectileSphereHit: (
     prev = cur;
   }
   return null;
-};
+}

@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineValidation,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRig,
@@ -9,12 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeSpan,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
@@ -113,9 +116,10 @@ function prepare<Id extends string, Dimension extends string>(
 ):
   | QuadrupedPosePlan.IPrepared<Id, Dimension>
   | PrepareQuadrupedPose.IPrepared<Id, Dimension> {
-  const validation: ReturnType<typeof AutoMovieEngineValidation.validateModel> = AutoMovieEngineValidation.validateModel({
-    model: animal,
-  });
+  const validation: ReturnType<typeof AutoMovieEngineValidation.validateModel> =
+    AutoMovieEngineValidation.validateModel({
+      model: animal,
+    });
   if (!validation.success)
     throw new RangeError(
       `Quadruped pose requires an admitted model: ${validation.violations
@@ -307,7 +311,7 @@ function prepare<Id extends string, Dimension extends string>(
     }
     if (lowest === Infinity)
       throw new RangeError(
-        "Quadruped body floor requires actual finite non-limb solids",
+        "Quadruped body floor requires actual non-limb solids",
       );
     return lowest;
   }
@@ -338,8 +342,6 @@ function prepare<Id extends string, Dimension extends string>(
     root?: IAutoMovieTransform,
     axial?: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>,
   ): PrepareQuadrupedPose.IPosition<Id, Dimension> {
-    if (limbs === undefined || limbs === null)
-      throw new RangeError("A quadruped sample requires all four solved limbs");
     const state: QuadrupedPosePlan.IState = lower(root, limbs, axial);
     const scale: number = Math.max(
       sourceScale,
@@ -401,7 +403,11 @@ function endpoint(
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.add(
     frame.translation,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: length, z: 0 }),
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: 0,
+      y: length,
+      z: 0,
+    }),
   );
 }
 

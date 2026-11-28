@@ -8,6 +8,7 @@ import type {
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -51,15 +52,15 @@ function caps(failures: string[], input: IAutoMovieViewPart): void {
   // Keep the same tiny cap support in an admitted knot span: h/end=1/2
   // satisfies the existing 1e-6 relative spline-gap premise.
   const end: number = 2 * h;
-  const outline: (sign: number) => IAutoMovieViewPart.IOutline = (
-    sign: number,
-  ): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      { site: "pole", station: 0, value: 0 },
-      { site: "near", station: h, value: sign },
-      { site: "end", station: end, value: sign },
-    ],
-  });
+  function outline(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        { site: "pole", station: 0, value: 0 },
+        { site: "near", station: h, value: sign },
+        { site: "end", station: end, value: sign },
+      ],
+    };
+  }
   const constant: IAutoMovieViewPart.IOutline = {
     knots: [
       { site: "start", station: 0, value: 0.3 },
@@ -82,15 +83,15 @@ function caps(failures: string[], input: IAutoMovieViewPart): void {
     );
   const source: IAutoMovieLoftViewSource.ISource = admitted.source;
   const station: number = h * (1 - y);
-  const reading: IAutoMovieLoftViewRead.IJets | string =
+  const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
     AutoMovieEngineLoftViewRead.jets(source, station);
-  if (typeof reading === "string") throw new Error(reading);
+  if (!reading.success) throw new Error(reading.reason);
   const difference: number = Math.SQRT2 - 1 - 0.3;
   const q: number = 10 * y ** 3 - 15 * y ** 4 + 6 * y ** 5;
   const first: number = -(30 * y ** 2 - 60 * y ** 3 + 30 * y ** 4) / h;
   const second: number = (60 * y - 180 * y ** 2 + 120 * y ** 3) / (h * h);
   check(
-    reading.shoulders[0]!,
+    reading.value.shoulders[0]!,
     [0.3 + q * difference, first * difference, second * difference],
     "near-far cap source2",
     failures,
@@ -112,8 +113,10 @@ function caps(failures: string[], input: IAutoMovieViewPart): void {
     AutoMovieEngineLoftViewRead.values,
     AutoMovieEngineLoftViewRead.jets,
   ]) {
-    const result: ReturnType<typeof read> = read(malformed, h);
-    if (typeof result !== "string" || !result.includes("overlap"))
+    const result: IAutoMovieResult<
+      IAutoMovieLoftViewRead.IValues | IAutoMovieLoftViewRead.IJets
+    > = read(malformed, h);
+    if (result.success || !result.reason.includes("overlap"))
       failures.push(
         "Overlapping present cap supports lost their named admission failure.",
       );
@@ -125,11 +128,11 @@ function caps(failures: string[], input: IAutoMovieViewPart): void {
       { pole: end, near: 0, span: end },
     ],
   };
-  const ellipse: IAutoMovieLoftViewRead.IJets | string =
+  const ellipse: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
     AutoMovieEngineLoftViewRead.jets(constantCap, h);
-  if (typeof ellipse === "string") throw new Error(ellipse);
+  if (!ellipse.success) throw new Error(ellipse.reason);
   check(
-    ellipse.shoulders[0]!,
+    ellipse.value.shoulders[0]!,
     [Math.SQRT2 - 1, 0, 0],
     "constant cap maximum",
     failures,
@@ -141,16 +144,15 @@ function caps(failures: string[], input: IAutoMovieViewPart): void {
  * form.
  */
 function bridge(failures: string[]): void {
-  const inputs: (
+  function inputs(
     extent: number,
     shoulder: number,
-  ) => IAutoMovieLoftViewRead.IJets = (
-    extent: number,
-    shoulder: number,
-  ): IAutoMovieLoftViewRead.IJets => ({
-    extents: Array.from({ length: 4 }, (): Scalar => [extent, 0, 0]),
-    shoulders: Array.from({ length: 4 }, (): Scalar => [shoulder, 0, 0]),
-  });
+  ): IAutoMovieLoftViewRead.IJets {
+    return {
+      extents: Array.from({ length: 4 }, (): Scalar => [extent, 0, 0]),
+      shoulders: Array.from({ length: 4 }, (): Scalar => [shoulder, 0, 0]),
+    };
+  }
   const a: IAutoMovieLoftSectionBoundary.IEnd = {
     station: 2,
     inputs: inputs(2, 0.3),
@@ -159,13 +161,16 @@ function bridge(failures: string[]): void {
     station: 5,
     inputs: inputs(5, 0.6),
   };
-  const made: IAutoMovieLoftSectionBoundary.IBridge | string =
+  const made: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge> =
     AutoMovieEngineLoftSectionBoundary.create(a, b);
-  if (typeof made === "string") throw new Error(made);
+  if (!made.success) throw new Error(made.reason);
   for (const end of [a, b]) {
-    const value: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftSectionBoundary.read(made, end.station);
-    if (JSON.stringify(value) !== JSON.stringify(end.inputs))
+    const result: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
+      AutoMovieEngineLoftSectionBoundary.read(made.value, end.station);
+    if (
+      !result.success ||
+      JSON.stringify(result.value) !== JSON.stringify(end.inputs)
+    )
       failures.push(
         "A scalar bridge changed an exact retained endpoint tuple.",
       );
@@ -179,17 +184,17 @@ function bridge(failures: string[]): void {
     const du: number = Math.log(0.6 / 0.4) - Math.log(0.3 / 0.7);
     const shoulder: number =
       1 / (1 + Math.exp(-(Math.log(0.3 / 0.7) + du * q)));
-    const result: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftSectionBoundary.read(made, 2 + 3 * u);
-    if (typeof result === "string") throw new Error(result);
+    const result: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
+      AutoMovieEngineLoftSectionBoundary.read(made.value, 2 + 3 * u);
+    if (!result.success) throw new Error(result.reason);
     check(
-      result.extents[0]!,
+      result.value.extents[0]!,
       [extent, extent * dz * qs, extent * (dz * qss + (dz * qs) ** 2)],
       "log bridge",
       failures,
     );
     check(
-      result.shoulders[0]!,
+      result.value.shoulders[0]!,
       [
         shoulder,
         shoulder * (1 - shoulder) * du * qs,
@@ -201,15 +206,15 @@ function bridge(failures: string[]): void {
       failures,
     );
   }
-  const tiny: IAutoMovieLoftSectionBoundary.IBridge | string =
+  const tiny: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge> =
     AutoMovieEngineLoftSectionBoundary.create(
       { ...a, station: 0 },
       { ...b, station: 1e-200 },
     );
-  if (typeof tiny === "string") throw new Error(tiny);
-  if (typeof AutoMovieEngineLoftSectionBoundary.values(tiny, 5e-201) === "string")
+  if (!tiny.success) throw new Error(tiny.reason);
+  if (!AutoMovieEngineLoftSectionBoundary.values(tiny.value, 5e-201).success)
     failures.push("Finite scalar bridge values incorrectly require physical2.");
-  if (typeof AutoMovieEngineLoftSectionBoundary.read(tiny, 5e-201) !== "string")
+  if (AutoMovieEngineLoftSectionBoundary.read(tiny.value, 5e-201).success)
     failures.push("An unrepresentable physical bridge2 was admitted.");
 }
 
@@ -231,7 +236,10 @@ function finite(failures: string[]): void {
     );
     failures.push("An overflowing basis extension value row was admitted.");
   } catch (error: unknown) {
-    if (!(error instanceof Error) || !error.message.includes("finite value"))
+    if (
+      !(error instanceof Error) ||
+      !error.message.includes("value row overflows")
+    )
       failures.push("Basis extension overflow lost its named value failure.");
   }
 }

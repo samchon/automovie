@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -139,18 +142,20 @@ export namespace StrikingRide {
   export function create(props: IProps): IRide {
     const met: IContact | null = contact(props);
     if (met === null) return { carry: unchanged };
+    // Bound after narrowing: the hoisted `frame` below reads it.
+    const bone: AutoMovieHumanoidBone = met.bone;
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([met.bone]);
-    const frame = (seconds: number): IFrame => {
+      new Set<AutoMovieHumanoidBone>([bone]);
+    function frame(seconds: number): IFrame {
       const resolved: IAutoMovieResolvedBone = props
         .other()
         .bones(seconds, requested)
-        .get(met.bone)!;
+        .get(bone)!;
       return {
         position: resolved.worldPosition,
         rotation: resolved.worldRotation,
       };
-    };
+    }
     const first: IFrame = frame(props.stop);
     const held: IAutoMovieVector3 = props.goal(props.stop);
     return {
@@ -161,20 +166,22 @@ export namespace StrikingRide {
       ): IAutoMovieMotionHumanPosture => {
         const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
         const lagged: number = seconds - 2 * STEP;
-        if (
-          goal === undefined ||
-          goal.on !== undefined ||
-          !(lagged > props.stop)
-        )
+        if (goal === undefined || goal.on !== undefined || lagged <= props.stop)
           return posture;
         const pushed: number = push(
           met,
           first,
           frame(lagged),
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(goal.point, held), met.normal),
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(goal.point, held),
+            met.normal,
+          ),
         );
         if (pushed === 0) return posture;
-        const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(met.normal, pushed);
+        const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          met.normal,
+          pushed,
+        );
         return {
           ...posture,
           limbs: {
@@ -253,25 +260,36 @@ export namespace StrikingRide {
     const geometry: ReturnType<typeof HumanColliders.reading> =
       HumanColliders.reading(other.body, bones);
     const [a, b] = props.axis(props.stop);
-    const gap = (shift: IAutoMovieVector3): number =>
-      geometry.segment(AutoMovieEngineVector3.add(a, shift), AutoMovieEngineVector3.add(b, shift)).distance;
-    const axis = (k: ContactAxisK): IAutoMovieVector3 => ({
-      x: k === 0 ? NORMAL_STEP : 0,
-      y: k === 1 ? NORMAL_STEP : 0,
-      z: k === 2 ? NORMAL_STEP : 0,
-    });
-    const slope = (k: ContactSlopeK): number =>
-      gap(axis(k)) - gap(AutoMovieEngineVector3.scale(axis(k), -1));
+    function gap(shift: IAutoMovieVector3): number {
+      return geometry.segment(
+        AutoMovieEngineVector3.add(a, shift),
+        AutoMovieEngineVector3.add(b, shift),
+      ).distance;
+    }
+    function axis(k: ContactAxisK): IAutoMovieVector3 {
+      return {
+        x: k === 0 ? NORMAL_STEP : 0,
+        y: k === 1 ? NORMAL_STEP : 0,
+        z: k === 2 ? NORMAL_STEP : 0,
+      };
+    }
+    function slope(k: ContactSlopeK): number {
+      return gap(axis(k)) - gap(AutoMovieEngineVector3.scale(axis(k), -1));
+    }
     const gradient: IAutoMovieVector3 = {
       x: slope(0),
       y: slope(1),
       z: slope(2),
     };
-    if (!(AutoMovieEngineVector3.length(gradient) > 1e-9)) return null;
+    if (AutoMovieEngineVector3.length(gradient) <= 1e-9) return null;
     let point: IAutoMovieVector3 = a;
     let least: number = Number.POSITIVE_INFINITY;
     for (let i: number = 0; i <= AXIS_SAMPLES; i++) {
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(a, b, i / AXIS_SAMPLES);
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        a,
+        b,
+        i / AXIS_SAMPLES,
+      );
       const d: number = geometry.segment(at, at).distance;
       if (d < least) {
         least = d;

@@ -106,7 +106,7 @@ export function prepareSurfaceConstruction(
         samples.feature *
           Math.max(1, sweep.features![index]!.points.length - 1),
         (t: number): IWriter => {
-          const domain: { u: number; v: number } = rig.surface.feature(
+          const domain: IPrepareSurfaceConstructionDomain = rig.surface.feature(
             index,
             t,
           );
@@ -159,4 +159,9 @@ interface IEntry {
   name: string;
   closed: boolean;
   writers: IWriter[];
+}
+
+interface IPrepareSurfaceConstructionDomain {
+  u: number;
+  v: number;
 }

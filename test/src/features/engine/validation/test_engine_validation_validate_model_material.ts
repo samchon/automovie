@@ -13,9 +13,9 @@ import { createModel } from "../../internal/fixtures";
 import { hasViolation } from "../../internal/predicates";
 
 /**
- * Selected `validateModel` material branches: texture bindings,
- * scalar ranges, alpha and transmission coverage, colours, lobes, overlays,
- * procedural surfaces and wear.
+ * Selected `validateModel` material branches: texture bindings, scalar ranges,
+ * alpha and transmission coverage, colours, lobes, overlays, procedural
+ * surfaces and wear.
  *
  * Fixture: the standard one-part generated model, its material mat-1 changed
  * one field at a time; a one-triangle mesh with UVs for the lobes.
@@ -41,20 +41,22 @@ import { hasViolation } from "../../internal/predicates";
 export function test_engine_validation_validate_model_material(): void {
   const base: IAutoMovieModel = createModel();
   const misses: string[] = [];
-  const material = (
+  function material(
     patch: Partial<IAutoMovieMaterial>,
     parts: IAutoMovieModelPart[] = base.parts,
-  ): IAutoMovieModel => ({
-    ...base,
-    parts,
-    materials: [{ ...base.materials[0]!, ...patch }],
-  });
-  const refused = (
+  ): IAutoMovieModel {
+    return {
+      ...base,
+      parts,
+      materials: [{ ...base.materials[0]!, ...patch }],
+    };
+  }
+  function refused(
     label: string,
     model: IAutoMovieModel,
     kinds: AutoMovieViolationKind[],
     path: string,
-  ): void => {
+  ): void {
     const result: IAutoMovieValidation =
       AutoMovieEngineValidation.validateModel({ model });
     if (
@@ -65,11 +67,13 @@ export function test_engine_validation_validate_model_material(): void {
       misses.push(
         `${label} at ${path}: ${JSON.stringify(result.success ? [] : result.violations.map((v) => [v.kind, v.path]))}`,
       );
-  };
-  const color = (patch: Partial<IAutoMovieColor>): IAutoMovieColor => ({
-    ...base.materials[0]!.baseColor,
-    ...patch,
-  });
+  }
+  function color(patch: Partial<IAutoMovieColor>): IAutoMovieColor {
+    return {
+      ...base.materials[0]!.baseColor,
+      ...patch,
+    };
+  }
   const lobes: Partial<IAutoMovieMaterial> = {
     anisotropy: { strength: 1, rotationDeg: -720, texture: "flow.png" },
     sheen: { color: { r: 0, g: 1, b: 0.5, a: null, hex: null }, roughness: 0 },

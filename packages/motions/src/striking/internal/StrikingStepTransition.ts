@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -49,7 +53,7 @@ export namespace StrikingStepTransition {
     const { body, entry, params } = context;
     const { count, stride, turn, length, lead, support } = props;
     const duration: number = count * stride;
-    const exitLead: Side = params.lead ?? lead;
+    const exitLead: AutoMovieHumanSide = params.lead ?? lead;
     const entryTurn: number = StrikingStance.heading({ line: 0, lead });
     const baseLine: number = entry.posture.yaw - entryTurn;
     const turnPerBeat: number = turn / count;
@@ -64,13 +68,14 @@ export namespace StrikingStepTransition {
     let feet: Feet = StrikingTarget.feet(entry);
     let root: IAutoMovieVector3 = entry.posture.root;
     for (let index: number = 0; index < count; ++index) {
-      const nextLead: Side = index === count - 1 ? exitLead : lead;
+      const nextLead: AutoMovieHumanSide =
+        index === count - 1 ? exitLead : lead;
       const swap: boolean = nextLead !== lead;
       const line: number = baseLine + index * turnPerBeat;
       const still: boolean = length === 0 && turnPerBeat === 0 && !swap;
-      const carried: IStrikingStepSupport | undefined =
+      const carried: strikingStepSupport.ISupport | undefined =
         index === 0 ? support : undefined;
-      const pivotSide: Side | undefined =
+      const pivotSide: AutoMovieHumanSide | undefined =
         carried === undefined ? lead : carried.bearing;
       const pivot: IPivot | undefined =
         length === 0 && turnPerBeat !== 0 && !swap && pivotSide !== undefined
@@ -109,13 +114,13 @@ export namespace StrikingStepTransition {
         next[pivot.side] = HumanFoot.pivot(
           body,
           pivot.side,
-          "ball",
+          { type: "socket", socket: "ball" },
           pivot.ball,
           HumanFoot.heading(feet[pivot.side].rotation) + turnPerBeat,
           pivot.pitch,
         );
 
-      const first: Side =
+      const first: AutoMovieHumanSide =
         carried?.bearing !== undefined
           ? StrikingStance.rear({ lead: carried.bearing })
           : swap
@@ -190,7 +195,7 @@ export namespace StrikingStepTransition {
           left: placement(context, beat, "left", local, lift),
           right: placement(context, beat, "right", local, lift),
         };
-        const down: Record<Side, boolean> = {
+        const down: Record<AutoMovieHumanSide, boolean> = {
           left: bearingAt(beat, "left", local),
           right: bearingAt(beat, "right", local),
         };
@@ -247,7 +252,7 @@ export namespace StrikingStepTransition {
     /*
      * The foot that pivots, if any.
      */
-    pivot: { side: AutoMovieHumanSide } | undefined;
+    pivot: IFootworkPivot | undefined;
 
     /*
      * The feet still landing from a cut step, if any.
@@ -324,7 +329,9 @@ export namespace StrikingStepTransition {
     window: readonly [from: number, to: number],
     local: number,
   ): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare((local - window[0]) / (window[1] - window[0]));
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      (local - window[0]) / (window[1] - window[0]),
+    );
   }
 
   /*
@@ -355,7 +362,7 @@ export namespace StrikingStepTransition {
     index: number,
     count: number,
   ): void {
-    const add = (kind: "plant" | "pivot", from: number, to: number): void => {
+    function add(kind: "plant" | "pivot", from: number, to: number): void {
       if (from < to)
         contacts.push({
           part: `${side}Foot`,
@@ -364,7 +371,7 @@ export namespace StrikingStepTransition {
           to: (index + to) / count,
           support: { kind: "ground" },
         });
-    };
+    }
     const window: readonly [from: number, to: number] | undefined =
       beat.windows[side];
     if (window === undefined) add("plant", 0, 1);
@@ -373,6 +380,11 @@ export namespace StrikingStepTransition {
       if (beat.pivot?.side === side) add("pivot", window[0], window[1]);
       add("plant", window[1], 1);
     }
+  }
+
+  /** The `pivot` of `IFootwork`. */
+  export interface IFootworkPivot {
+    side: AutoMovieHumanSide;
   }
 }
 
@@ -402,7 +414,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 function placement(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
   beat: IBeat,
-  side: Side,
+  side: AutoMovieHumanSide,
   local: number,
   lift: number,
 ): IAutoMovieMotionHumanFoot.IPlacement {
@@ -415,7 +427,7 @@ function placement(
     return HumanFoot.pivot(
       context.body,
       side,
-      "ball",
+      { type: "socket", socket: "ball" },
       beat.pivot.ball,
       HumanFoot.heading(beat.from[side].rotation) + beat.delta * share,
       beat.pivot.pitch - 12 * 4 * share * (1 - share),
@@ -429,27 +441,18 @@ function placement(
 }
 
 /*
- * A single stance side.
- */
-type Side = AutoMovieHumanSide;
-
-/*
  * Both feet in world metres with their actual rotations.
  */
-type Feet = Record<Side, IAutoMovieMotionHumanFoot.IPlacement>;
+type Feet = Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 /*
  * A foot's normalized motion interval within one beat.
  */
 type Window = readonly [from: number, to: number];
 /*
- * The inherited support only present at a cut with at least one airborne foot.
- */
-type IStrikingStepSupport = strikingStepSupport.ISupport;
-/*
  * The original planted sole point and pitch of the lead foot.
  */
 interface IPivot {
-  side: Side;
+  side: AutoMovieHumanSide;
   ball: IAutoMovieVector3;
   pitch: number;
 }
@@ -464,11 +467,11 @@ interface IBeat {
   destination: IAutoMovieVector3;
   line: number;
   delta: number;
-  lead: Side;
-  nextLead: Side;
-  windows: Record<Side, Window | undefined>;
+  lead: AutoMovieHumanSide;
+  nextLead: AutoMovieHumanSide;
+  windows: Record<AutoMovieHumanSide, Window | undefined>;
   pivot: IPivot | undefined;
-  airborne: IStrikingStepSupport["landings"] | undefined;
+  airborne: strikingStepSupport.ISupport["landings"] | undefined;
 }
 
 /*
@@ -479,6 +482,6 @@ interface IProps {
   stride: number;
   length: number;
   turn: number;
-  lead: Side;
-  support: IStrikingStepSupport | undefined;
+  lead: AutoMovieHumanSide;
+  support: strikingStepSupport.ISupport | undefined;
 }

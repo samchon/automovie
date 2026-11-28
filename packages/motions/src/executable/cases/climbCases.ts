@@ -1,9 +1,14 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanClimbLadder, IAutoMovieMotionHumanLadder, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanClimbLadder,
+  IAutoMovieMotionHumanLadder,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { climbLadder } from "../../climbing/internal/climbLadder";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -38,41 +43,44 @@ export function climbCases(
       ladder: "ladder",
       rungs: 3,
     };
-    const performance: IAutoMovieMotionHumanPerformance = FamilyCaseKit.perform(
-      "climb",
-      [{ subject: "a", body: who.body }],
-      AutoMovieMotionHumanChain.subject("a").act("climbLadder", params).node,
-      [climbCaseLadder()],
-    );
+    const performance: AutoMovieMotionHumanPerformance.IView =
+      FamilyCaseKit.perform(
+        "climb",
+        [{ subject: "a", body: who.body }],
+        AutoMovieMotionHumanChain.subject("a").act("climbLadder", params).node,
+        [climbCaseLadder()],
+      );
     const segment = performance.segments("a")[0]!;
     const ladder: IAutoMovieMotionHumanLadder.ILadder = (
       segment.plan as IAutoMovieMotionHumanClimbLadder.IPlan
     ).ladder;
-    const local = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      HumanFrame.local(ladder.frame, p);
+    function local(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return HumanFrame.local(ladder.frame, p);
+    }
 
     // Distance of a point to the nearest rung's axis, and height over its top.
-    const toRung = (p: IAutoMovieVector3): number => {
+    function toRung(p: IAutoMovieVector3): number {
       const q: IAutoMovieVector3 = local(p);
       const i: number = Math.max(1, Math.round(q.y / ladder.spacing));
       return Math.hypot(q.y - i * ladder.spacing, q.z - ladder.ahead);
-    };
-    const onTop = (p: IAutoMovieVector3): number => {
+    }
+    function onTop(p: IAutoMovieVector3): number {
       const q: IAutoMovieVector3 = local(p);
       if (Math.abs(q.z - ladder.ahead) > 0.05) return Math.abs(q.y);
       const i: number = Math.round(q.y / ladder.spacing);
       return Math.abs(q.y - (i * ladder.spacing + climbLadder.RUNG));
-    };
-    const grip = (side: AutoMovieHumanSide, t: number): IAutoMovieVector3 => {
+    }
+    function grip(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
       const frame =
         who.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         frame,
         performance.bones("a", t).get(frame.bone)!,
       ).point;
-    };
-    const at = (share: number): number =>
-      segment.start + share * segment.plan.duration;
+    }
+    function at(share: number): number {
+      return segment.start + share * segment.plan.duration;
+    }
 
     let held: IClimbCasesHeld = { value: 0, where: "none" };
     for (const c of segment.plan.contacts) {

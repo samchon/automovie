@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionNode,
@@ -65,7 +64,9 @@ export function test_engine_geometry_construction_split(): void {
   const turn: number = 2 * Math.PI;
   const n: number = 32;
   const m: number = n / 2;
-  const clock = (k: number): number => (turn * k) / n;
+  function clock(k: number): number {
+    return (turn * k) / n;
+  }
   const R: number = 25 * Math.sqrt(1 - (30 / 80) ** 2);
 
   const host: IAutoMovieConstructionNode = ConstructionShapes.part(
@@ -78,8 +79,8 @@ export function test_engine_geometry_construction_split(): void {
     },
     "open",
   );
-  const leg = (name: string, y: number): IAutoMovieConstructionNode =>
-    ConstructionShapes.part(
+  function leg(name: string, y: number): IAutoMovieConstructionNode {
+    return ConstructionShapes.part(
       name,
       { ...ConstructionShapes.DOWN, origin: { x: 0, y, z: -0.03 } },
       ConstructionShapes.uniform(0, 0.08, 9),
@@ -89,58 +90,65 @@ export function test_engine_geometry_construction_split(): void {
       },
       "open",
     );
+  }
   interface IOptions {
     seam?: IAutoMovieConstructionSplit.ISeamPhases;
     rail?: number;
     yb?: number;
     crease?: IAutoMovieConstructionSplit.ICrease;
   }
-  const split = (options: IOptions): IAutoMovieConstructionSplit => ({
-    type: "split",
-    name: "split.legs",
-    host,
-    hostFace: "trunk",
-    hostEnd: "top",
-    seam: options.seam ?? { startPhaseRad: 0, endPhaseRad: Math.PI },
-    count: n,
-    rows: 4,
-    children: [
-      {
-        band: "band.a",
-        part: leg("leg.a", 0.0105),
-        partFace: "leg.a",
-        partEnd: "bottom",
-        rail: options.rail ?? 0.03,
-        ...(options.crease === undefined ? {} : { crease: options.crease }),
-      },
-      {
-        band: "band.b",
-        part: leg("leg.b", options.yb ?? -0.0105),
-        partFace: "leg.b",
-        partEnd: "bottom",
-        rail: options.rail ?? 0.03,
-      },
-    ],
-  });
-  const realize = (
+  function split(options: IOptions): IAutoMovieConstructionSplit {
+    return {
+      type: "split",
+      name: "split.legs",
+      host,
+      hostFace: "trunk",
+      hostEnd: "top",
+      seam: options.seam ?? { startPhaseRad: 0, endPhaseRad: Math.PI },
+      count: n,
+      rows: 4,
+      children: [
+        {
+          band: "band.a",
+          part: leg("leg.a", 0.0105),
+          partFace: "leg.a",
+          partEnd: "bottom",
+          rail: options.rail ?? 0.03,
+          ...(options.crease === undefined ? {} : { crease: options.crease }),
+        },
+        {
+          band: "band.b",
+          part: leg("leg.b", options.yb ?? -0.0105),
+          partFace: "leg.b",
+          partEnd: "bottom",
+          rail: options.rail ?? 0.03,
+        },
+      ],
+    };
+  }
+  function realize(
     root: IAutoMovieConstructionNode,
-  ): IAutoMovieConstructionRealization.IRealization =>
-    AutoMovieEngineConstruction.realize({ name: "made", root }, { chord: 1e-4 });
-  const sub = (a: readonly number[], b: readonly number[]): V3 => [
-    a[0]! - b[0]!,
-    a[1]! - b[1]!,
-    a[2]! - b[2]!,
-  ];
-  const len = (a: readonly number[]): number => Math.hypot(a[0]!, a[1]!, a[2]!);
-  const scaled = (a: readonly number[], k: number): V3 => [
-    a[0]! * k,
-    a[1]! * k,
-    a[2]! * k,
-  ];
-  const angle = (a: readonly number[], b: readonly number[]): number =>
-    len(sub(scaled(a, 1 / len(a)), scaled(b, 1 / len(b))));
-  const bend = (j: IAutoMovieSolidSurface.IJet): V3 =>
-    scaled(j.uu, 1 / (len(j.u) * len(j.u)));
+  ): IAutoMovieConstructionRealization.IRealization {
+    return AutoMovieEngineConstruction.realize(
+      { name: "made", root },
+      { chord: 1e-4 },
+    );
+  }
+  function sub(a: readonly number[], b: readonly number[]): V3 {
+    return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  }
+  function len(a: readonly number[]): number {
+    return Math.hypot(a[0]!, a[1]!, a[2]!);
+  }
+  function scaled(a: readonly number[], k: number): V3 {
+    return [a[0]! * k, a[1]! * k, a[2]! * k];
+  }
+  function angle(a: readonly number[], b: readonly number[]): number {
+    return len(sub(scaled(a, 1 / len(a)), scaled(b, 1 / len(b))));
+  }
+  function bend(j: IAutoMovieSolidSurface.IJet): V3 {
+    return scaled(j.uu, 1 / (len(j.u) * len(j.u)));
+  }
 
   // 1.
   const real: IAutoMovieConstructionRealization.IRealization = realize(
@@ -159,7 +167,7 @@ export function test_engine_geometry_construction_split(): void {
     ["band.a", 0],
     ["band.b", Math.PI],
   ];
-  const arcGaps = (station: number): number => {
+  function arcGaps(station: number): number {
     let worst: number = 0;
     for (const [name, alpha] of bands) {
       const band: IAutoMovieSolidSurface = ConstructionRead.surface(real, name);
@@ -176,7 +184,7 @@ export function test_engine_geometry_construction_split(): void {
       }
     }
     return worst;
-  };
+  }
   TestValidator.predicate("arc", arcGaps(30) <= 1e-6);
 
   // 3.
@@ -200,13 +208,13 @@ export function test_engine_geometry_construction_split(): void {
   }
 
   // 4.
-  const rail = (
+  function rail(
     r: IAutoMovieConstructionRealization.IRealization,
     name: string,
     child: string,
     y: number,
     k: number,
-  ) => {
+  ) {
     const band: IAutoMovieSolidSurface = ConstructionRead.surface(r, name);
     const L: number = r.chains.find(
       (c: { name: string }): boolean => c.name === name,
@@ -227,7 +235,7 @@ export function test_engine_geometry_construction_split(): void {
       bend: len(sub(bend(b), bend(c))),
       chord: angle(b.u, sub(b.p, band.jet(0, clock(k)).p)),
     };
-  };
+  }
   const children: [string, string, number][] = [
     ["band.a", "leg.a", 0.0105 * 1000],
     ["band.b", "leg.b", -0.0105 * 1000],
@@ -243,19 +251,23 @@ export function test_engine_geometry_construction_split(): void {
     }
 
   // 5.
-  const cycle = (face: string, kind: string): number[] =>
-    real.body.faces
-      .find((f: { chain: string }): boolean => f.chain === face)
-      ?.cycles.find((c: { kind: string }): boolean => c.kind === kind)
-      ?.points ?? [];
+  function cycle(face: string, kind: string): number[] {
+    return (
+      real.body.faces
+        .find((f: { chain: string }): boolean => f.chain === face)
+        ?.cycles.find((c: { kind: string }): boolean => c.kind === kind)
+        ?.points ?? []
+    );
+  }
   const startA: number[] = cycle("band.a", "start");
   const startB: number[] = cycle("band.b", "start");
   for (let k: number = m + 1; k < n; ++k)
     TestValidator.equals(`shared chord ${k}`, startA[k], startB[3 * m - k]);
   TestValidator.equals("corner a", startA[m], startB[0]);
   TestValidator.equals("corner b", startB[m], startA[0]);
-  const sorted = (a: number[]): number[] =>
-    [...a].sort((x: number, z: number): number => x - z);
+  function sorted(a: number[]): number[] {
+    return [...a].sort((x: number, z: number): number => x - z);
+  }
   TestValidator.equals(
     "host end",
     sorted(cycle("trunk", "end")),
@@ -282,11 +294,12 @@ export function test_engine_geometry_construction_split(): void {
       const key: string = a < b ? `${a},${b}` : `${b},${a}`;
       uses.set(key, (uses.get(key) ?? 0) + 1);
     }
-  const free = (v: number): boolean =>
-    [0.06, -0.11].some(
+  function free(v: number): boolean {
+    return [0.06, -0.11].some(
       (z: number): boolean =>
         Math.abs(real.mesh.positions[3 * v + 2]! - z) < 1e-7,
     );
+  }
   let open: number = 0;
   let over: number = 0;
   for (const [key, count] of uses) {

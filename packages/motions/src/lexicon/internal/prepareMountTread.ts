@@ -1,7 +1,27 @@
-import { AutoMovieEngineKinematics, type AutoMovieEnginePhysicsContactTypes, type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalPlanarPolygon, AutoMovieEngineMath } from "@automovie/engine";
-
-
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysicalPlanarPolygon,
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsContactTypes,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -29,24 +49,31 @@ export function prepareMountTread(
   input: prepareMountTread.IInput,
 ): readonly prepareMountTread.ICandidate[] {
   const { body, side, pose, plate, iron, rotation, depth } = input;
-  const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-    plate.pose,
-    plate.shape,
-  );
+  const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+    AutoMovieEnginePhysics.physicalShapeBounds(plate.pose, plate.shape);
   // Bound only transform and projection roundoff in the local material.
   const precision: number =
     64 *
     Number.EPSILON *
-    Math.max(1, AutoMovieEngineVector3.length(bounds.min), AutoMovieEngineVector3.length(bounds.max));
+    Math.max(
+      1,
+      AutoMovieEngineVector3.length(bounds.min),
+      AutoMovieEngineVector3.length(bounds.max),
+    );
   const top: IAutoMovieRigidTransform = HumanPropFrame.compose(
     plate.pose,
     plate.shape.transform,
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(top.rotation, ACROSS);
+  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    top.rotation,
+    ACROSS,
+  );
   if (
     Math.abs(bounds.max.y) > precision ||
-    AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(top.rotation, DOWN), DOWN) >
-      precision ||
+    AutoMovieEngineVector3.distance(
+      AutoMovieEngineQuaternion.rotateVector(top.rotation, DOWN),
+      DOWN,
+    ) > precision ||
     Math.min(Math.abs(across.x), Math.abs(across.z)) > precision ||
     depth < bounds.min.z ||
     depth > bounds.max.z
@@ -64,11 +91,14 @@ export function prepareMountTread(
     );
   const foot: IAutoMovieResolvedBone = bones.get(socket.bone)!;
   const reference: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(socket, foot),
+    position: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+      socket,
+      foot,
+    ),
     rotation: foot.worldRotation,
   };
   const x: number | undefined = input.x;
-  if (x !== undefined && !(x >= bounds.min.x && x <= bounds.max.x)) return [];
+  if (x !== undefined && (x < bounds.min.x || x > bounds.max.x)) return [];
   const ball: IAutoMovieVector3 = {
     x: x ?? 0,
     y: x === undefined ? 0 : (input.y ?? 0),
@@ -81,29 +111,29 @@ export function prepareMountTread(
         proposed,
         HumanPropFrame.relative(reference, part.pose),
       );
-      return part.shapes.map((shape: IAutoMoviePhysicalShape): ICell => ({
-        bone: part.bone,
-        pose,
-        shape,
-        bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
-      }));
+      return part.shapes.map(
+        (shape: IAutoMoviePhysicalShape): ICell => ({
+          bone: part.bone,
+          pose,
+          shape,
+          bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
+        }),
+      );
     },
   );
   if (actors.length === 0) return [];
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, socket.point);
-  const placement = (
+  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    socket.point,
+  );
+  function placement(
     ball: IAutoMovieVector3,
     range: Span,
     shift: number,
-  ): prepareMountTread.ICandidate[] => {
+  ): prepareMountTread.ICandidate[] {
     for (const actor of actors) {
-      const witness: AutoMovieEnginePhysicsContactTypes.IPoint | undefined = onPlate(
-        actor,
-        plate,
-        ball,
-        shift,
-        precision,
-      );
+      const witness: AutoMovieEnginePhysicsContactTypes.IPoint | undefined =
+        onPlate(actor, plate, ball, shift, precision);
       if (witness === undefined) continue;
 
       const owner: IAutoMovieRigidTransform = HumanPropFrame.compose(
@@ -118,7 +148,10 @@ export function prepareMountTread(
           ball,
           range,
           contact: socket.point,
-          ankle: { position: AutoMovieEngineVector3.subtract(ball, offset), rotation },
+          ankle: {
+            position: AutoMovieEngineVector3.subtract(ball, offset),
+            rotation,
+          },
           anchor: {
             bone: actor.bone,
             point: AutoMovieEngineQuaternion.rotateVector(
@@ -131,7 +164,7 @@ export function prepareMountTread(
       ];
     }
     return [];
-  };
+  }
   if (x !== undefined)
     return clearsPlaced(actors, plate, iron, precision)
       ? placement(ball, [x, x], 0)
@@ -141,14 +174,13 @@ export function prepareMountTread(
     return [];
   let open: Span[] = [[bounds.min.x, bounds.max.x]];
   for (const hardware of iron) {
-    const host: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-      hardware.pose,
-      hardware.shape,
-    );
-    const limits: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-      hardware.pose,
-      hardware.shape,
-    );
+    const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
+      AutoMovieEnginePhysics.physicalShapeGjkSolid(
+        hardware.pose,
+        hardware.shape,
+      );
+    const limits: IAutoMoviePhysicalShapeBounds.IResult =
+      AutoMovieEnginePhysics.physicalShapeBounds(hardware.pose, hardware.shape);
     for (const actor of actors) {
       if (
         actor.bounds.max.y <= limits.min.y ||
@@ -166,7 +198,7 @@ export function prepareMountTread(
         limits.max.x - actor.bounds.min.x,
       );
       if (
-        !(from < to) ||
+        from >= to ||
         !open.some((range: Span): boolean => range[0] < to && range[1] > from)
       )
         continue;
@@ -332,10 +364,8 @@ function clearsPlaced(
   precision: number,
 ): boolean {
   for (const obstacle of [plate, ...iron]) {
-    const other: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-      obstacle.pose,
-      obstacle.shape,
-    );
+    const other: IAutoMoviePhysicalShapeBounds.IResult =
+      AutoMovieEnginePhysics.physicalShapeBounds(obstacle.pose, obstacle.shape);
     const near: ICell[] = actors.filter(
       ({ bounds }: ICell): boolean =>
         bounds.max.x > other.min.x &&
@@ -346,16 +376,18 @@ function clearsPlaced(
         bounds.min.z < other.max.z,
     );
     if (near.length === 0) continue;
-    const host: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-      obstacle.pose,
-      obstacle.shape,
-    );
-    for (const actor of near) {
-      const gap: AutoMovieEnginePhysicsGjkTypes.IBound = AutoMovieEnginePhysics.physicalShapeGjk(
-        AutoMovieEnginePhysics.physicalShapeGjkSolid(actor.pose, actor.shape),
-        host,
-        precision,
+    const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
+      AutoMovieEnginePhysics.physicalShapeGjkSolid(
+        obstacle.pose,
+        obstacle.shape,
       );
+    for (const actor of near) {
+      const gap: AutoMovieEnginePhysicsGjkTypes.IBound =
+        AutoMovieEnginePhysics.physicalShapeGjk(
+          AutoMovieEnginePhysics.physicalShapeGjkSolid(actor.pose, actor.shape),
+          host,
+          precision,
+        );
       if (gap.lower >= 0) continue;
       if (
         gap.upper < -precision ||
@@ -399,21 +431,24 @@ function onPlate(
   )) {
     const { pointA, pointB } = witness;
     if (
-      !(
-        Math.abs(pointB.y) <= precision &&
-        AutoMovieEngineVector3.distance(pointA, pointB) <= HumanFoot.BEARING
-      )
+      Math.abs(pointB.y) > precision ||
+      AutoMovieEngineVector3.distance(pointA, pointB) > HumanFoot.BEARING
     )
       continue;
 
     patch.push({ x: pointB.x, y: pointB.z });
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pointB, ball);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      pointB,
+      ball,
+    );
     const squared: number = AutoMovieEngineVector3.dot(delta, delta);
     if (squared >= nearest) continue;
     nearest = squared;
     selected = witness;
   }
-  return AutoMovieEnginePhysicalPlanarPolygon.area(AutoMovieEnginePhysicalPlanarPolygon.hull(patch)) > 0
+  return AutoMovieEnginePhysicalPlanarPolygon.area(
+    AutoMovieEnginePhysicalPlanarPolygon.hull(patch),
+  ) > 0
     ? selected
     : undefined;
 }
@@ -426,7 +461,7 @@ type Span = readonly [number, number];
 /*
  * The physical box whose exposed upper face is the named tread.
  */
-type PlateShape = Extract<IAutoMoviePhysicalShape, { kind: "box" }>;
+type PlateShape = IAutoMoviePhysicalShape.IBox;
 
 /*
  * A placed profile cell and its actual axis projections.

@@ -31,18 +31,18 @@ const MILLIMETRE: number = 0.001;
  */
 export function test_archetype_scenic_standard(): void {
   /** Compare positioned contacts within the stage's millimetre tolerance. */
-  const close = (actual: number, expected: number): boolean =>
-    nclose(actual, expected, MILLIMETRE);
+  function close(actual: number, expected: number): boolean {
+    return nclose(actual, expected, MILLIMETRE);
+  }
   for (const kind of ["banner", "roundel"] as const) {
-    const model: ReturnType<typeof AutoMovieArchetypeScenicStandard.create> = AutoMovieArchetypeScenicStandard.create(
-      {
+    const model: ReturnType<typeof AutoMovieArchetypeScenicStandard.create> =
+      AutoMovieArchetypeScenicStandard.create({
         kind,
         length: 1.7,
         shaftDiameter: 0.036,
         headSpan: 0.53,
         faceDepth: 0.016,
-      },
-    );
+      });
     const shapes: IAutoMoviePhysicalShape[] = model.shapes();
     const shaft: ReturnType<typeof archetypeExtent> = archetypeExtent(
       shapes,
@@ -120,8 +120,18 @@ export function test_archetype_scenic_standard(): void {
   }
   TestValidator.equals(
     "the same seed returns the same visible geometry",
-    JSON.stringify(AutoMovieArchetypeScenicStandard.create({ kind: "banner" }, 1009).shapes()),
-    JSON.stringify(AutoMovieArchetypeScenicStandard.create({ kind: "banner" }, 1009).shapes()),
+    JSON.stringify(
+      AutoMovieArchetypeScenicStandard.create(
+        { kind: "banner" },
+        1009,
+      ).shapes(),
+    ),
+    JSON.stringify(
+      AutoMovieArchetypeScenicStandard.create(
+        { kind: "banner" },
+        1009,
+      ).shapes(),
+    ),
   );
   TestValidator.error("head size must be positive", () =>
     AutoMovieArchetypeScenicStandard.create({ kind: "roundel", headSpan: 0 }),

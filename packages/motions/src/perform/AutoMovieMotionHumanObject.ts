@@ -1,10 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidCarrierSample, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidCarrierSample,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
+  IAutoMovieMotionObstacleAperture,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -37,15 +42,73 @@ export namespace AutoMovieMotionHumanObject {
   export function frame(
     placement: IAutoMovieMotionHumanObject.Placement,
   ): IAutoMovieRigidTransform {
-    return "position" in placement
-      ? { position: placement.position, rotation: placement.rotation }
+    const selected: IAutoMovieMotionHumanObject.PlacementSelection =
+      admitPlacement(placement);
+    return selected.type === "rigid"
+      ? { position: selected.position, rotation: selected.rotation }
       : {
-          position: placement.at,
+          position: selected.at,
           rotation: AutoMovieEngineQuaternion.fromAxisAngle(
             { x: 0, y: 1, z: 0 },
-            placement.yaw,
+            selected.yaw,
           ),
         };
+  }
+
+  /**
+   * The openings an object declares, placed in the world.
+   *
+   * Each `aperture` affordance keeps its width along the contact's `+X` and its
+   * height along `+Y`, as the affordance record states them. An aperture that
+   * states no width or no height is left out, since nothing says how much it
+   * clears, and so is one whose width axis stands vertical.
+   *
+   * @param model The object.
+   * @param placement Where the scene puts it.
+   * @returns Fresh placed openings in affordance order.
+   */
+  export function apertures(
+    model: IAutoMovieMotionHumanObject.IModel,
+    placement: IAutoMovieMotionHumanObject.Placement,
+  ): IAutoMovieMotionObstacleAperture[] {
+    const placed: IAutoMovieRigidTransform = frame(placement);
+    const out: IAutoMovieMotionObstacleAperture[] = [];
+    for (const affordance of model.affordances ?? []) {
+      if (
+        affordance.kind !== "aperture" ||
+        affordance.width === undefined ||
+        affordance.height === undefined
+      )
+        continue;
+      const local: IAutoMovieAffordance["frame"] = affordance.frame;
+      const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        placed.rotation,
+        local.translation,
+      );
+      const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        placed.rotation,
+        AutoMovieEngineQuaternion.rotateVector(local.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
+      );
+      const level: number = Math.hypot(x.x, x.z);
+      // A vertical width axis can acquire a horizontal component from rounding.
+      if (level <= 1e-9) continue;
+      out.push({
+        id: affordance.id,
+        at: {
+          x: placed.position.x + origin.x,
+          y: placed.position.y + origin.y,
+          z: placed.position.z + origin.z,
+        },
+        across: { x: x.x / level, y: 0, z: x.z / level },
+        width: affordance.width,
+        height: affordance.height,
+      });
+    }
+    return out;
   }
 
   /**
@@ -110,11 +173,14 @@ export namespace AutoMovieMotionHumanObject {
           affordance.id,
           {
             point: affordance.frame.translation,
-            normal: AutoMovieEngineQuaternion.rotateVector(affordance.frame.rotation, {
-              x: 0,
-              y: 1,
-              z: 0,
-            }),
+            normal: AutoMovieEngineQuaternion.rotateVector(
+              affordance.frame.rotation,
+              {
+                x: 0,
+                y: 1,
+                z: 0,
+              },
+            ),
           },
         ]),
       ),
@@ -212,8 +278,8 @@ export namespace AutoMovieMotionHumanObject {
    *   (`IAutoMovieMotionHumanSeated.ISeat.carrier` and `point`); absent for a
    *   seat in the world.
    * @returns The seat.
-   * @throws {AutoMovieMotionHumanRefusal} When the object has no such seat, or several and
-   *   none is named, listing its seats.
+   * @throws {AutoMovieMotionHumanRefusal} When the object has no such seat, or
+   *   several and none is named, listing its seats.
    */
   export function seat(
     model: IAutoMovieMotionHumanObject.IModel,
@@ -264,10 +330,18 @@ export namespace AutoMovieMotionHumanObject {
     return {
       at: AutoMovieEngineVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, found.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          world.rotation,
+          found.frame.translation,
+        ),
       ),
       yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
-      ...tilted(AutoMovieEngineQuaternion.multiply(world.rotation, found.frame.rotation)),
+      ...tilted(
+        AutoMovieEngineQuaternion.multiply(
+          world.rotation,
+          found.frame.rotation,
+        ),
+      ),
       ...(found.depth === undefined ? {} : { depth: found.depth }),
       ...(found.back === undefined ? {} : { back: found.back }),
       ...(found.workingSeat === undefined
@@ -300,21 +374,22 @@ export namespace AutoMovieMotionHumanObject {
     seat: IAutoMovieAffordance,
     world: IAutoMovieRigidTransform,
   ): ISeatFootrests {
-    const inverse: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.inverse(
-      seat.frame.rotation,
-    );
-    const seated = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    const inverse: IAutoMovieTransform["rotation"] =
+      AutoMovieEngineQuaternion.inverse(seat.frame.rotation);
+    function seated(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(point, seat.frame.translation),
       );
-    const placed = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    }
+    function placed(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         world.position,
         AutoMovieEngineQuaternion.rotateVector(world.rotation, point),
       );
-    const below = (kinds: readonly string[]): IAutoMovieAffordance[] =>
-      affordances
+    }
+    function below(kinds: readonly string[]): IAutoMovieAffordance[] {
+      return affordances
         .filter(
           (affordance: IAutoMovieAffordance): boolean =>
             kinds.includes(affordance.kind) &&
@@ -325,6 +400,7 @@ export namespace AutoMovieMotionHumanObject {
             AutoMovieEngineVector3.length(seated(a.frame.translation)) -
             AutoMovieEngineVector3.length(seated(b.frame.translation)),
         );
+    }
     const out: ISeatFootrests = { at: {}, ids: {} };
 
     // The nearest tread on each side comes first in the sorted list.
@@ -356,6 +432,20 @@ export namespace AutoMovieMotionHumanObject {
   }
 }
 
+/*
+ * The tagged frame of a placement, for authored props and sampled placement
+ * callbacks alike. Untagged frames predate the tag; the type gives each the
+ * other frame's fields as `never`, so its `position` tells them apart. The
+ * caller's nested rigid components and options are retained.
+ */
+function admitPlacement(
+  placement: IAutoMovieMotionHumanObject.Placement,
+): IAutoMovieMotionHumanObject.PlacementSelection {
+  if (placement.type !== undefined) return placement;
+  return placement.position === undefined
+    ? { ...placement, type: "floor" }
+    : { ...placement, type: "rigid" };
+}
 /*
  * One model's derived projection belongs to its full articulation provider.
  */

@@ -108,9 +108,10 @@ export namespace IAutoMovieSolidBody {
 
     /**
      * The part: a new face, or the index of a face already in the body (a part
-     * merged again at its other end).
+     * merged again at its other end). The untagged face and bare index are the
+     * earlier spellings of the tagged variants.
      */
-    part: IAutoMovieSolidBody.IFaceInput | number;
+    part: IMergePart | ILegacyMergeFace | number;
 
     /** The join's seed, parameter, trace limits and widths. */
     join: Omit<IAutoMovieSolidJoin.IInput, "part" | "host">;
@@ -126,6 +127,33 @@ export namespace IAutoMovieSolidBody {
      * station samples; BodyMerge relies on this caller premise.
      */
     rows: number;
+  }
+
+  /** A merge's part, selected by `type`: a new face or an existing face. */
+  export type IMergePart = IMergeFace | IMergeIndex;
+
+  /** A new face merged into the body. */
+  export interface IMergeFace {
+    /** Discriminator of a new face. */
+    type: "face";
+
+    /** The new face. */
+    face: IFaceInput;
+  }
+
+  /** A face already in the body, merged again at its other end. */
+  export interface IMergeIndex {
+    /** Discriminator of an existing face. */
+    type: "index";
+
+    /** Zero-based index of an existing body face. */
+    index: number;
+  }
+
+  /** The earlier untagged spelling of a new face. */
+  export interface ILegacyMergeFace extends IFaceInput {
+    /** Absent on the untagged spelling. */
+    type?: undefined;
   }
 
   /** A merge's outcome. */
@@ -156,70 +184,10 @@ export namespace IAutoMovieSolidBody {
      * The shared boundary points: the chain that evaluates each, and its chart
      * point there.
      */
-    points: {
-      /**
-       * Name of the registered source surface that evaluates this shared
-       * vertex.
-       */
-      chain: string;
-
-      /**
-       * [u,v] in that source's actual chart units; this authority may differ
-       * from an incident face's chart below.
-       */
-      chart: [number, number];
-    }[];
+    points: IPublishedPoint[];
 
     /** The faces, each a chain of the calibration. */
-    faces: {
-      /** The chain's name: the face's surface name. */
-      chain: string;
-
-      /** Its trim cycles, as points. */
-      cycles: {
-        /** Retained-side role copied from the original cut cycle or domain loop. */
-        kind: IAutoMovieSolidCycle.ICycle["kind"];
-
-        /**
-         * Indices into this publication's points array, in boundary traversal
-         * order.
-         */
-        points: number[];
-
-        /**
-         * Matching boundary coordinates in this face's chart, in the same order
-         * as points.
-         */
-        chart: [number, number][];
-      }[];
-
-      /**
-       * Original grid-side authorities, separate from actual cuts; absent in
-       * legacy publications. Same shared point IDs and this-face charts are
-       * retained. Mesh admission still requires actual domain sides and
-       * supported roles.
-       */
-      domainLoops?: IAutoMovieSolidBody.IPublished["faces"][number]["cycles"];
-
-      /**
-       * Sampling chart bounds published with domainLoops, distinct from
-       * original source ownership. Periodic phases are first/last unrepeated
-       * samples; their period remains the actual surface period.
-       */
-      grid?: {
-        /**
-         * First/last regular u sample in the surface's own chart units, usually
-         * kernel millimetres.
-         */
-        stations: [number, number];
-
-        /** First/last sampling phase in the source chart's actual units. */
-        phases: [number, number];
-      };
-
-      /** Whether it is a diff's cutter. */
-      inverted?: boolean;
-    }[];
+    faces: IPublishedFace[];
   }
 
   /**
@@ -242,4 +210,73 @@ export namespace IAutoMovieSolidBody {
      */
     index: number[];
   };
+
+  /** One element of `points` of `IPublished`. */
+  export interface IPublishedPoint {
+    /** Name of the registered source surface that evaluates this shared vertex. */
+    chain: string;
+
+    /**
+     * [u,v] in that source's actual chart units; this authority may differ from
+     * an incident face's chart below.
+     */
+    chart: [number, number];
+  }
+
+  /** One element of `cycles` of one element of `faces` of `IPublished`. */
+  export interface IPublishedFaceCycle {
+    /** Retained-side role copied from the original cut cycle or domain loop. */
+    kind: IAutoMovieSolidCycle.ICycle["kind"];
+
+    /**
+     * Indices into this publication's points array, in boundary traversal
+     * order.
+     */
+    points: number[];
+
+    /**
+     * Matching boundary coordinates in this face's chart, in the same order as
+     * points.
+     */
+    chart: [number, number][];
+  }
+
+  /** The `grid` of one element of `faces` of `IPublished`. */
+  export interface IPublishedFaceGrid {
+    /**
+     * First/last regular u sample in the surface's own chart units, usually
+     * kernel millimetres.
+     */
+    stations: [number, number];
+
+    /** First/last sampling phase in the source chart's actual units. */
+    phases: [number, number];
+  }
+
+  /** One element of `faces` of `IPublished`. */
+  export interface IPublishedFace {
+    /** The chain's name: the face's surface name. */
+    chain: string;
+
+    /** Its trim cycles, as points. */
+    cycles: IPublishedFaceCycle[];
+
+    /**
+     * Original grid-side authorities, separate from actual cuts; absent in
+     * legacy publications. Same shared point IDs and this-face charts are
+     * retained. Mesh admission still requires actual domain sides and supported
+     * roles.
+     */
+    domainLoops?: IAutoMovieSolidBody.IPublished["faces"][number]["cycles"];
+
+    /**
+     * Sampling chart bounds published with domainLoops, distinct from original
+     * source ownership. Periodic phases are first/last unrepeated samples;
+     * their period remains the actual surface period.
+     */
+    grid?: IPublishedFaceGrid;
+
+    /** Whether it is a diff's cutter. */
+    inverted?: boolean;
+  }
 }

@@ -6,23 +6,24 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Build the architecture test's centred X row of faceted shafts, using one metre-based revolve profile and placements spaced by the authored distance. Callers supply positive integral count, positive radius/height/spacing and a supported segment count; production revolve/merge own their refusals.
+ * Build the architecture test's centred X row of faceted shafts, using one
+ * metre-based revolve profile and placements spaced by the authored distance.
+ * Callers supply positive integral count, positive radius/height/spacing and a
+ * supported segment count; production revolve/merge own their refusals.
  *
- * The same shaft mesh is reused as input for every placement, while the final merge owns its emitted buffers/groups. Cost/output scale with count times shaft tessellation, and no shaft cache survives this call. This fixture constructs inputs rather than providing an independent revolve oracle; the parent asserts literal n-gon volume and bounds.
+ * The same shaft mesh is reused as input for every placement, while the final
+ * merge owns its emitted buffers/groups. Cost/output scale with count times
+ * shaft tessellation, and no shaft cache survives this call. This fixture
+ * constructs inputs rather than providing an independent revolve oracle; the
+ * parent asserts literal n-gon volume and bounds.
  */
-export const colonnade: (props: {
+export function colonnade(props: {
   count: number;
   spacing: number;
   radius: number;
   height: number;
   segments: number;
-}) => IAutoMovieMeshAssembly = (props: {
-  count: number;
-  spacing: number;
-  radius: number;
-  height: number;
-  segments: number;
-}): IAutoMovieMeshAssembly => {
+}): IAutoMovieMeshAssembly {
   const shaft: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({
     profile: [
       { x: 0, y: 0 },
@@ -52,4 +53,4 @@ export const colonnade: (props: {
       }),
     ),
   );
-};
+}

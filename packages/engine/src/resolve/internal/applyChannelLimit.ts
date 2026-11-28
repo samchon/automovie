@@ -9,7 +9,7 @@ import { channelKey } from "./channelKey";
 /*
  * Clamp one sampled channel component-wise and report crossed bounds with
  * original values. Null bounds and omitted tails leave directions free;
- * sparse/nonfinite supplied bounds and reversed intervals throw. This does not
+ * bounds past the value width and reversed intervals throw. This does not
  * normalize a quaternion or impose coupled anatomical ROM.
  */
 export function applyChannelLimit(
@@ -17,8 +17,8 @@ export function applyChannelLimit(
   limit: IAutoMovieChannelLimit,
 ): IAutoMovieClampOutcome {
   const key: string = channelKey(limit.channel);
-  validateFiniteBounds(limit.min, key, "min", value.length);
-  validateFiniteBounds(limit.max, key, "max", value.length);
+  validateBoundWidth(limit.min, key, "min", value.length);
+  validateBoundWidth(limit.max, key, "max", value.length);
   validateOrderedBounds(limit.min, limit.max, key);
 
   const out: number[] = value.slice();
@@ -50,17 +50,12 @@ export function applyChannelLimit(
   return { value: out, violations };
 }
 
-const validateFiniteBounds: (
+function validateBoundWidth(
   bounds: (number | null)[] | null,
   key: string,
   side: "min" | "max",
   width: number,
-) => void = (
-  bounds: (number | null)[] | null,
-  key: string,
-  side: "min" | "max",
-  width: number,
-): void => {
+): void {
   if (bounds === null) return;
   for (let i: number = 0; i < bounds.length; ++i) {
     const bound: number | null | undefined = bounds[i];
@@ -69,22 +64,14 @@ const validateFiniteBounds: (
       throw new Error(
         `channel limit "${key}" ${side}[${i}] is outside value width ${width}, but was ${bound}`,
       );
-    if (!Number.isFinite(bound))
-      throw new Error(
-        `channel limit "${key}" ${side}[${i}] must be finite or null, but was ${bound}`,
-      );
   }
-};
+}
 
-const validateOrderedBounds: (
+function validateOrderedBounds(
   min: (number | null)[] | null,
   max: (number | null)[] | null,
   key: string,
-) => void = (
-  min: (number | null)[] | null,
-  max: (number | null)[] | null,
-  key: string,
-): void => {
+): void {
   if (min === null || max === null) return;
   const length: number = Math.max(min.length, max.length);
   for (let i: number = 0; i < length; ++i) {
@@ -95,4 +82,4 @@ const validateOrderedBounds: (
         `channel limit "${key}" min[${i}] must be <= max[${i}], but was ${lo} > ${hi}`,
       );
   }
-};
+}

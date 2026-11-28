@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeLipstick } from "../AutoMovieArchetypeLipstick";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeLipstick } from "../AutoMovieArchetypeLipstick";
 import { GroomingPropDraw } from "./GroomingPropDraw";
 
 /*
@@ -20,16 +21,20 @@ export function createLipstick(
     "id" | "length" | "width" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLipstick.Affordance, AutoMovieArchetypeLipstick.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeLipstick.Affordance,
+  AutoMovieArchetypeLipstick.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>> =
-    GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>(
-      "lipstick",
-      params,
-      seed,
-    );
+  }: ReturnType<
+    typeof GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>
+  > = GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>(
+    "lipstick",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const width: number = d.width!;
 
@@ -38,13 +43,21 @@ export function createLipstick(
     "case",
     width / 2,
     AutoMovieEngineVector3.create(0, width / 2, 0),
-    AutoMovieEngineVector3.create(0, width / 2, length - GroomingPropDraw.BULLET),
+    AutoMovieEngineVector3.create(
+      0,
+      width / 2,
+      length - GroomingPropDraw.BULLET,
+    ),
     { color: "#1d1f22" },
   );
   builder.rod(
     "bullet",
     width * 0.3,
-    AutoMovieEngineVector3.create(0, width / 2, length - GroomingPropDraw.BULLET),
+    AutoMovieEngineVector3.create(
+      0,
+      width / 2,
+      length - GroomingPropDraw.BULLET,
+    ),
     AutoMovieEngineVector3.create(0, width / 2, length),
     { color: "#b22234" },
   );
@@ -53,7 +66,11 @@ export function createLipstick(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, width / 2, (length - GroomingPropDraw.BULLET) / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        width / 2,
+        (length - GroomingPropDraw.BULLET) / 2,
+      ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),

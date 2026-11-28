@@ -14,20 +14,18 @@ import type {
  * report would read as fresh. A host that answered but withheld a field is a
  * different case and keeps the `unknown` the target contract documents.
  */
-export const renderTargetRendererOfGraphics: (
+export function renderTargetRendererOfGraphics(
   graphics: IAutoMovieRenderGraphicsIdentity | null | undefined,
-) => IAutoMovieRenderTargetRenderer | null = (
-  graphics: IAutoMovieRenderGraphicsIdentity | null | undefined,
-): IAutoMovieRenderTargetRenderer | null =>
-  graphics === null || graphics === undefined
+): IAutoMovieRenderTargetRenderer | null {
+  return graphics === null || graphics === undefined
     ? null
     : {
         api: blankAs(graphics.api, "unknown"),
         vendor: blankAs(graphics.vendor, "unknown"),
         device: blankAs(graphics.renderer, "unknown"),
       };
+}
 
-const blankAs: (value: string, fallback: string) => string = (
-  value: string,
-  fallback: string,
-): string => (value.trim().length === 0 ? fallback : value);
+function blankAs(value: string, fallback: string): string {
+  return value.trim().length === 0 ? fallback : value;
+}

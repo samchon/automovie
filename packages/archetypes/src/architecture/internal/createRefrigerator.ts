@@ -1,9 +1,9 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRefrigerator } from "../AutoMovieArchetypeRefrigerator";
-import type { AutoMovieArchetype } from "../../core/index";
 import { APPLIANCE_BANDS } from "../constants/APPLIANCE_BANDS";
 import { ApplianceConstruction } from "./ApplianceConstruction";
 import { FixtureDraw } from "./FixtureDraw";
-import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
 
 /*
  * A wall-backed fridge-freezer with right-hinged doors, attached handles and

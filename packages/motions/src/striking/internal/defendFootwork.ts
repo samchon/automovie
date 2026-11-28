@@ -24,9 +24,11 @@ export function defendFootwork(
   timing: defendGeometry.ITiming,
   checking: AutoMovieHumanSide | undefined,
 ): defendFootwork.ISupport | undefined {
-  const recovery: strikingStepSupport.ISupport | undefined =
+  const stepped: strikingStepSupport.ISupport | undefined =
     strikingStepSupport(context);
-  if (recovery === undefined) return undefined;
+  if (stepped === undefined) return undefined;
+  // Bound after narrowing: the hoisted `foot` below reads it.
+  const recovery: strikingStepSupport.ISupport = stepped;
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     {
       ...StrikingTarget.feet(context.entry),
@@ -46,9 +48,9 @@ export function defendFootwork(
     touchdown,
     release,
     legs: (seconds: number): ReturnType<typeof StrikingStance.legs> => {
-      const foot = (
+      function foot(
         side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanFoot.IPlacement => {
+      ): IAutoMovieMotionHumanFoot.IPlacement {
         const placement: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
         const rise: number = recovery.rise(side, seconds, touchdown[side]);
         return rise === 0
@@ -57,15 +59,16 @@ export function defendFootwork(
               ...placement,
               ankle: { ...placement.ankle, y: placement.ankle.y + rise },
             };
-      };
-      const down = (side: AutoMovieHumanSide): boolean =>
-        defendFootwork.down(
+      }
+      function down(side: AutoMovieHumanSide): boolean {
+        return defendFootwork.down(
           side,
           seconds,
           { touchdown, release },
           checking,
           timing.duration,
         );
+      }
       return StrikingStance.legs(
         context.body,
         { left: foot("left"), right: foot("right") },

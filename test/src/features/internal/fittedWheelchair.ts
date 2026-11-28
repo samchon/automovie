@@ -1,13 +1,18 @@
-import { AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBuilder,
+  AutoMovieArchetypeDrawSession,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeWheelchair,
+} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Build an authored propulsion chair with the seat at 16 inches and the
- * rear axle 4 inches ahead of the back posts, within TiLite Aero Z's seat
- * height and centre-of-gravity adjustments (TiLite Z Order Form, June 2025,
- * p. 2, https://www.spinlife.com/files/tilite-z-us-of_0725.pdf). The wheels, pushrim tubes,
- * articulation pivots and contact frames use the same axle coordinates.
+ * Build an authored propulsion chair with the seat at 16 inches and the rear
+ * axle 4 inches ahead of the back posts, within TiLite Aero Z's seat height and
+ * centre-of-gravity adjustments (TiLite Z Order Form, June 2025, p. 2,
+ * https://www.spinlife.com/files/tilite-z-us-of_0725.pdf). The wheels, pushrim
+ * tubes, articulation pivots and contact frames use the same axle coordinates.
  */
 export function fittedWheelchair(
   depth: number,
@@ -74,14 +79,14 @@ export function fittedWheelchair(
       v(sign * 0.18, seat, 0),
     );
     /** A vertex of the pushrim's rendered tube centreline, in chair metres. */
-    const point = (index: number): IAutoMovieVector3 => {
+    function point(index: number): IAutoMovieVector3 {
       const angle: number = (2 * Math.PI * index) / segments;
       return v(
         rim.x,
         rim.y + rimRadius * Math.cos(angle),
         rim.z + rimRadius * Math.sin(angle),
       );
-    };
+    }
     for (let i: number = 0; i < segments; ++i) {
       const piece: string = `${side}Rim${i}`;
       chair.rod(piece, 0.008, point(i), point(i + 1));

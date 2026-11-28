@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieFluidDomain,
@@ -20,14 +18,8 @@ import {
 } from "../internal/predicates";
 
 /** A 4×4 lattice of the given cell size, cornered on the given origin. */
-const placed: (props: {
-  cell: number;
-  x: number;
-}) => IAutoMovieFluidDomain = (props: {
-  cell: number;
-  x: number;
-}): IAutoMovieFluidDomain =>
-  pondDomain({
+function placed(props: { cell: number; x: number }): IAutoMovieFluidDomain {
+  return pondDomain({
     grid: {
       columns: 4,
       rows: 4,
@@ -36,6 +28,7 @@ const placed: (props: {
       origin: { x: props.x, y: 0, z: -1 },
     },
   });
+}
 
 /**
  * Validate the joins between an authored building, independent fluid domains
@@ -55,8 +48,8 @@ const placed: (props: {
  * 2. Every unresolved or mismatched name is refused: a foreign environment id, a
  *    space that does not exist, a domain that was not supplied, a rim that does
  *    not exist, and a rim that bounds some other room.
- * 3. Identity is enforced across features and domains: duplicated feature ids,
- *    a duplicated rim, and duplicated domain ids.
+ * 3. Identity is enforced across features and domains: duplicated feature ids, a
+ *    duplicated rim, and duplicated domain ids.
  * 4. A domain that is invalid on its own terms fails the binding too, with its
  *    range finding re-pathed onto its depth field; an unstable solver carries
  *    an error-severity range finding and the independently computed overshoot.
@@ -65,12 +58,12 @@ const placed: (props: {
  *    is deliberately not geometrically checked. The same 3×3 lattice is
  *    admitted with flat bed, but refused when only its centre bed rises above
  *    the convex basin ceiling while all four corner beds remain inside.
- * 6. A basin written as several convex cells is checked at every bed centre: a lattice bridging the notch
- *    between two halves is refused even though all four of its corners stand in
- *    the room, while a lattice wholly inside one half is accepted. An unsound
- *    domain is not measured at all — a grid that failed its own validation has
- *    no placement to answer for, and a second verdict derived from the first
- *    bad one would be a finding about nothing.
+ * 6. A basin written as several convex cells is checked at every bed centre: a
+ *    lattice bridging the notch between two halves is refused even though all
+ *    four of its corners stand in the room, while a lattice wholly inside one
+ *    half is accepted. An unsound domain is not measured at all — a grid that
+ *    failed its own validation has no placement to answer for, and a second
+ *    verdict derived from the first bad one would be a finding about nothing.
  * 7. `lowerWaterFeature` gives a renderer the state, the surface and the spray in
  *    one frame; a `static` feature always reads step 0 while `flowing` and
  *    `simulated` read the fixed-step solve at that second.
@@ -96,8 +89,8 @@ export function test_fluid_water_feature_binding(): void {
     true,
   );
 
-  const names: ReturnType<typeof AutoMovieEngineFluid.validateWaterFeatures> = AutoMovieEngineFluid.validateWaterFeatures(
-    {
+  const names: ReturnType<typeof AutoMovieEngineFluid.validateWaterFeatures> =
+    AutoMovieEngineFluid.validateWaterFeatures({
       environment,
       features: [
         waterFeature({ id: "foreign", environment: "somewhere-else" }),
@@ -107,8 +100,7 @@ export function test_fluid_water_feature_binding(): void {
         waterFeature({ id: "wrong-rim", boundaries: ["elsewhere"] }),
       ],
       domains: [domain],
-    },
-  );
+    });
   TestValidator.equals(
     "every repeated name must resolve to the thing it claims",
     namedFacts([
@@ -145,19 +137,20 @@ export function test_fluid_water_feature_binding(): void {
     },
   );
 
-  const identity: ReturnType<typeof AutoMovieEngineFluid.validateWaterFeatures> =
-    AutoMovieEngineFluid.validateWaterFeatures({
-      environment,
-      features: [
-        waterFeature({ id: "first" }),
-        waterFeature({ id: "twin" }),
-        waterFeature({ id: "twin" }),
-        waterFeature({ id: "double-rim", boundaries: ["coping", "coping"] }),
-        waterFeature({ id: "blank-material", material: "  " }),
-        waterFeature({ id: "named-material", material: "water-glass" }),
-      ],
-      domains: [domain, { ...domain }],
-    });
+  const identity: ReturnType<
+    typeof AutoMovieEngineFluid.validateWaterFeatures
+  > = AutoMovieEngineFluid.validateWaterFeatures({
+    environment,
+    features: [
+      waterFeature({ id: "first" }),
+      waterFeature({ id: "twin" }),
+      waterFeature({ id: "twin" }),
+      waterFeature({ id: "double-rim", boundaries: ["coping", "coping"] }),
+      waterFeature({ id: "blank-material", material: "  " }),
+      waterFeature({ id: "named-material", material: "water-glass" }),
+    ],
+    domains: [domain, { ...domain }],
+  });
   TestValidator.equals(
     "identity is enforced across features, rims and domains",
     namedFacts([
@@ -195,23 +188,24 @@ export function test_fluid_water_feature_binding(): void {
       features: [waterFeature()],
       domains: [pondDomain({ depth: new Array<number>(16).fill(-1) })],
     });
-  const unstable: ReturnType<typeof AutoMovieEngineFluid.validateWaterFeatures> =
-    AutoMovieEngineFluid.validateWaterFeatures({
-      environment,
-      features: [waterFeature()],
-      domains: [
-        pondDomain({
-          solver: {
-            fixedStepSeconds: 1,
-            gravity: 8,
-            drag: 0,
-            dryDepth: 0,
-            referenceDepth: 2,
-            maxSteps: 100,
-          },
-        }),
-      ],
-    });
+  const unstable: ReturnType<
+    typeof AutoMovieEngineFluid.validateWaterFeatures
+  > = AutoMovieEngineFluid.validateWaterFeatures({
+    environment,
+    features: [waterFeature()],
+    domains: [
+      pondDomain({
+        solver: {
+          fixedStepSeconds: 1,
+          gravity: 8,
+          drag: 0,
+          dryDepth: 0,
+          referenceDepth: 2,
+          maxSteps: 100,
+        },
+      }),
+    ],
+  });
   TestValidator.predicate(
     "the binding reports the independently computed Courant overshoot",
     (): boolean =>
@@ -254,22 +248,23 @@ export function test_fluid_water_feature_binding(): void {
         }),
       ],
     });
-  const semantic: ReturnType<typeof AutoMovieEngineFluid.validateWaterFeatures> =
-    AutoMovieEngineFluid.validateWaterFeatures({
-      environment: withoutCells(),
-      features: [waterFeature()],
-      domains: [
-        pondDomain({
-          grid: {
-            columns: 4,
-            rows: 4,
-            cellX: 0.5,
-            cellZ: 0.5,
-            origin: { x: 100, y: 0, z: 0 },
-          },
-        }),
-      ],
-    });
+  const semantic: ReturnType<
+    typeof AutoMovieEngineFluid.validateWaterFeatures
+  > = AutoMovieEngineFluid.validateWaterFeatures({
+    environment: withoutCells(),
+    features: [waterFeature()],
+    domains: [
+      pondDomain({
+        grid: {
+          columns: 4,
+          rows: 4,
+          cellX: 0.5,
+          cellZ: 0.5,
+          origin: { x: 100, y: 0, z: 0 },
+        },
+      }),
+    ],
+  });
   TestValidator.equals(
     "a lattice must sit in its basin, unless the basin states no volume",
     namedFacts([
@@ -313,11 +308,12 @@ export function test_fluid_water_feature_binding(): void {
       index === 4 ? 100 : height,
     ),
   };
-  const interiorRefusal: IAutoMovieValidation = AutoMovieEngineFluid.validateWaterFeatures({
-    environment,
-    features: [waterFeature()],
-    domains: [raisedInterior],
-  });
+  const interiorRefusal: IAutoMovieValidation =
+    AutoMovieEngineFluid.validateWaterFeatures({
+      environment,
+      features: [waterFeature()],
+      domains: [raisedInterior],
+    });
   TestValidator.predicate(
     "an outside interior bed is refused even with inside corner beds",
     hasViolation(interiorRefusal, "type", "$input.features[0].domain"),
@@ -327,12 +323,13 @@ export function test_fluid_water_feature_binding(): void {
   // of the notched basin while the middle two stand over the notch, so the
   // lattice's own corners say nothing about where its water is.
   const notched: ReturnType<typeof notchedEnvironment> = notchedEnvironment();
-  const bridging: ReturnType<typeof AutoMovieEngineFluid.validateWaterFeatures> =
-    AutoMovieEngineFluid.validateWaterFeatures({
-      environment: notched,
-      features: [waterFeature()],
-      domains: [placed({ cell: 0.5, x: -1 })],
-    });
+  const bridging: ReturnType<
+    typeof AutoMovieEngineFluid.validateWaterFeatures
+  > = AutoMovieEngineFluid.validateWaterFeatures({
+    environment: notched,
+    features: [waterFeature()],
+    domains: [placed({ cell: 0.5, x: -1 })],
+  });
   // Centres −1.75, −1.5, −1.25, −1: wholly inside the west half.
   const seated: ReturnType<typeof AutoMovieEngineFluid.validateWaterFeatures> =
     AutoMovieEngineFluid.validateWaterFeatures({
@@ -385,22 +382,25 @@ export function test_fluid_water_feature_binding(): void {
     },
   );
 
-  const still: ReturnType<typeof AutoMovieEngineFluid.lowerWaterFeature> = AutoMovieEngineFluid.lowerWaterFeature({
-    feature: waterFeature({ mode: "static" }),
-    domain,
-    time: 4,
-  });
-  const solved: ReturnType<typeof AutoMovieEngineFluid.lowerWaterFeature> = AutoMovieEngineFluid.lowerWaterFeature({
-    feature: waterFeature({ mode: "simulated" }),
-    domain,
-    time: 4,
-    cameraDistance: 0,
-  });
-  const flowing: ReturnType<typeof AutoMovieEngineFluid.lowerWaterFeature> = AutoMovieEngineFluid.lowerWaterFeature({
-    feature: waterFeature({ mode: "flowing" }),
-    domain,
-    time: 4,
-  });
+  const still: ReturnType<typeof AutoMovieEngineFluid.lowerWaterFeature> =
+    AutoMovieEngineFluid.lowerWaterFeature({
+      feature: waterFeature({ mode: "static" }),
+      domain,
+      time: 4,
+    });
+  const solved: ReturnType<typeof AutoMovieEngineFluid.lowerWaterFeature> =
+    AutoMovieEngineFluid.lowerWaterFeature({
+      feature: waterFeature({ mode: "simulated" }),
+      domain,
+      time: 4,
+      cameraDistance: 0,
+    });
+  const flowing: ReturnType<typeof AutoMovieEngineFluid.lowerWaterFeature> =
+    AutoMovieEngineFluid.lowerWaterFeature({
+      feature: waterFeature({ mode: "flowing" }),
+      domain,
+      time: 4,
+    });
   TestValidator.predicate(
     "one frame carries the state, the surface and the spray together",
     (): boolean =>

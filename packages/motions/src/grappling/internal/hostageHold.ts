@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -57,15 +61,12 @@ export namespace hostageHold {
       ["duration", seconds],
       ["back", back],
     ] as const)
-      if (
-        !(value >= 0) ||
-        (axis === "duration" && value === 0)
-      )
+      if (value < 0 || (axis === "duration" && value === 0))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
           value,
-          reason: `a hostage hold's ${axis} is a ${axis === "duration" ? "positive" : "non-negative"} finite value`,
+          reason: `a hostage hold's ${axis} is a ${axis === "duration" ? "positive" : "non-negative"} value`,
           fix: `give ${axis} in ${axis === "duration" ? "seconds" : "metres"}`,
         });
     if ((params.prop === undefined) !== (params.point === undefined))
@@ -122,10 +123,16 @@ export namespace hostageHold {
 
     // The walk back: away from the hostage, over the hold.
     const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, context.entry.posture.yaw),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        context.entry.posture.yaw,
+      ),
       { x: 0, y: 0, z: 1 },
     );
-    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(facing, -back);
+    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      facing,
+      -back,
+    );
     const end: number = placed + seconds;
     const steps: PairWalk.IStep[] = PairWalk.steps(
       context.entry,
@@ -133,21 +140,24 @@ export namespace hostageHold {
       placed,
       end,
     );
-    const moved: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(
+    function moved(t: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.scale(
         travel,
-        AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, (t - placed) / seconds))),
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.min(1, Math.max(0, (t - placed) / seconds)),
+        ),
       );
+    }
     const hip: number = context.body.measure.hipHeight;
-    const knee: (ankle: IAutoMovieVector3) => IAutoMovieVector3 = (
-      ankle: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function knee(ankle: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         ankle,
-        AutoMovieEngineVector3.add({ x: 0, y: 0.45 * hip, z: 0 }, AutoMovieEngineVector3.scale(facing, 0.3)),
+        AutoMovieEngineVector3.add(
+          { x: 0, y: 0.45 * hip, z: 0 },
+          AutoMovieEngineVector3.scale(facing, 0.3),
+        ),
       );
+    }
     const { base: _base, ...holding }: IAutoMovieMotionHumanActionPlan = held;
     return {
       ...holding,

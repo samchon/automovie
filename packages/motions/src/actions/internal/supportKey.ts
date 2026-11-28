@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -161,27 +161,24 @@ export namespace supportKey {
           start = aligned;
       }
     }
-    const fitted: (
-      on: IAutoMovieMotionHumanBodyFitTypes.ITarget[],
-      seed?: IAutoMovieMotionHumanPosture,
-    ) => IAutoMovieMotionHumanBodyFitTypes.IResult = (
+    function fitted(
       on: IAutoMovieMotionHumanBodyFitTypes.ITarget[],
       seed: IAutoMovieMotionHumanPosture = start,
-    ): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-      HumanBodyFit.fit({
+    ): IAutoMovieMotionHumanBodyFitTypes.IResult {
+      return HumanBodyFit.fit({
         body,
         posture: preferred,
         start: seed,
         targets: on,
         bearing,
       });
-    const misses: (r: IAutoMovieMotionHumanBodyFitTypes.IResult) => boolean = (
-      r: IAutoMovieMotionHumanBodyFitTypes.IResult,
-    ): boolean =>
-      r.residuals.some(
+    }
+    function misses(r: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
+      return r.residuals.some(
         (residual: Residual, k: number): boolean =>
           k < contacts.length && points[k] !== null && residual.point > miss,
       );
+    }
     // A stepping part's swing is an aim of the step, never one of what
     // bears: where its top cannot be reached with every contact kept (a
     // large body's leg brought forward from the hands and knees), the key

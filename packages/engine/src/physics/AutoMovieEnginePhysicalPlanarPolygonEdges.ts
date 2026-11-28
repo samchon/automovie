@@ -6,8 +6,10 @@ import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhys
 
 /**
  * The edge geometry convex planar polygons are read with
- * (`AutoMovieEnginePhysicalPlanarPolygon`): cross products, the outer side of an edge, the
- * edges a point can see, and points' distances to segments and boundaries.
+ * (`AutoMovieEnginePhysicalPlanarPolygon`): cross products, the outer side of
+ * an edge, the edges a point can see, and points' distances to segments and
+ * boundaries.
+ *
  * @see https://github.com/ihmcrobotics/euclid/blob/0.11.0/src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
  */
 export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
@@ -21,8 +23,8 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
   }
 
   /**
-   * Whether a point is strictly on the outer side of a clockwise polygon's edge a
-   * -> b, its left (Euclid `canObserverSeeEdge`, `isPoint2DOnSideOfLine2D`).
+   * Whether a point is strictly on the outer side of a clockwise polygon's edge
+   * a -> b, its left (Euclid `canObserverSeeEdge`, `isPoint2DOnSideOfLine2D`).
    */
   export function outer(
     a: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
@@ -34,15 +36,15 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
 
   /**
    * The indices of a clockwise polygon's line-of-sight start and end vertices
-   * from an observer (Euclid `lineOfSightStartIndex`, `lineOfSightEndIndex`): the
-   * start begins the first visible edge after an invisible one, the end begins
-   * the first invisible edge after a visible one; undefined when the observer
-   * sees no edge.
+   * from an observer (Euclid `lineOfSightStartIndex`, `lineOfSightEndIndex`):
+   * the start begins the first visible edge after an invisible one, the end
+   * begins the first invisible edge after a visible one; undefined when the
+   * observer sees no edge.
    */
   export function lineOfSight(
     polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     observer: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  ): { start: number; end: number } | undefined {
+  ): ILineOfSightResult | undefined {
     const n: number = polygon.length;
     if (n === 0) return undefined;
     if (n === 1)
@@ -54,8 +56,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
       const onSide: boolean = outer(polygon[0]!, polygon[1]!, observer);
       return onSide ? { start: 0, end: 1 } : { start: 1, end: 0 };
     }
-    const sees = (edge: number): boolean =>
-      outer(polygon[edge]!, polygon[(edge + 1) % n]!, observer);
+    function sees(edge: number): boolean {
+      return outer(polygon[edge]!, polygon[(edge + 1) % n]!, observer);
+    }
     let start: number = -1;
     let end: number = -1;
     let previous: boolean = sees(n - 1);
@@ -82,13 +85,13 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
   export function boundary(
     polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  ): { nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint; distance: number } {
+  ): IBoundaryResult {
     if (polygon.length === 1)
       return {
         nearest: { ...polygon[0]! },
         distance: Math.hypot(point.x - polygon[0]!.x, point.y - polygon[0]!.y),
       };
-    let best: { nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint; distance: number } = {
+    let best: IBoundaryBest = {
       nearest: { ...point },
       distance: Infinity,
     };
@@ -109,7 +112,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
     a: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
     b: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
     point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  ): { nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint; distance: number } {
+  ): INearestOnSegmentResult {
     const dx: number = b.x - a.x;
     const dy: number = b.y - a.y;
     const length2: number = dx * dx + dy * dy;
@@ -131,5 +134,28 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
       nearest,
       distance: Math.hypot(point.x - nearest.x, point.y - nearest.y),
     };
+  }
+
+  /** The result of `lineOfSight`. */
+  export interface ILineOfSightResult {
+    start: number;
+    end: number;
+  }
+
+  /** The result of `boundary`. */
+  export interface IBoundaryResult {
+    nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+    distance: number;
+  }
+
+  interface IBoundaryBest {
+    nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+    distance: number;
+  }
+
+  /** The result of `nearestOnSegment`. */
+  export interface INearestOnSegmentResult {
+    nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+    distance: number;
   }
 }

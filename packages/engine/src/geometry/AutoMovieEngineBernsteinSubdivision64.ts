@@ -73,7 +73,7 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
     a: number,
     b: number,
   ): AutoMovieBernsteinPolynomial64 {
-    if (!(0 <= a && a < b && b <= 1))
+    if (0 > a || a >= b || b > 1)
       throw new Error("A restriction must lie in its original chart");
     const left: AutoMovieBernsteinPolynomial64 =
       b === 1 ? c.map(V.clone) : split(c, b)[0];

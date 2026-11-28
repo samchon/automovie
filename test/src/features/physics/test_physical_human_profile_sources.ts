@@ -4,9 +4,9 @@ import {
   AutoMovieEngineDefaultJointAxes,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineQuaternion,
-  AutoMovieEnginePhysics,
   AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import {
   AutoMovieHumanCanonicalBody,
@@ -95,14 +95,14 @@ export async function test_physical_human_profile_sources(): Promise<void> {
       ],
     ),
   );
-  const segment = (bone: string): IAutoMoviePhysicalSegment => {
+  function segment(bone: string): IAutoMoviePhysicalSegment {
     const found: IAutoMoviePhysicalSegment | undefined = profile.segments.find(
       (candidate: IAutoMoviePhysicalSegment): boolean =>
         candidate.bone === bone,
     );
     if (found === undefined) throw new Error(`No profile segment ${bone}`);
     return found;
-  };
+  }
 
   // 1. Dempster shares (Winter, Table 4.1) with de Leva's (1996) head.
   const groups: IGroup[] = [
@@ -156,9 +156,9 @@ export async function test_physical_human_profile_sources(): Promise<void> {
   const solids: IAutoMovieHumanCanonicalSolids.ISolid[] =
     AutoMovieHumanCanonicalSolids.build(joints);
   const parts: Map<string, IPart[]> = new Map();
-  const put = (bone: string, part: IPart): void => {
+  function put(bone: string, part: IPart): void {
     parts.set(bone, [...(parts.get(bone) ?? []), part]);
-  };
+  }
   for (const solid of solids)
     put(solid.carrier, {
       volume: solid.volume,
@@ -239,7 +239,10 @@ export async function test_physical_human_profile_sources(): Promise<void> {
     for (const shape of s.shapes) {
       const origin: IAutoMovieVector3 = add(
         s.neutral.position,
-        AutoMovieEngineQuaternion.rotateVector(s.neutral.rotation, shape.transform.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          s.neutral.rotation,
+          shape.transform.position,
+        ),
       );
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         s.neutral.rotation,
@@ -283,11 +286,14 @@ export async function test_physical_human_profile_sources(): Promise<void> {
           colliderDefects.push(`${s.bone} capsule has no phalanx source`);
           continue;
         }
-        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-          x: 0,
-          y: shape.halfLength,
-          z: 0,
-        });
+        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          rotation,
+          {
+            x: 0,
+            y: shape.halfLength,
+            z: 0,
+          },
+        );
         const ends: IAutoMovieVector3[] = [
           subtract(origin, axis),
           add(origin, axis),
@@ -339,17 +345,19 @@ export async function test_physical_human_profile_sources(): Promise<void> {
     const rom: IAutoMovieJointConstraint | undefined =
       AutoMovieEngineDefaultHumanoidRom[bone];
     if (rom === undefined) continue;
-    const pose = (
+    function pose(
       angles: IAutoMovieJointPose,
-    ): IAutoMovieMeasurePhysicalJointLimits.IResult =>
-      AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, REST, {
+    ): IAutoMovieMeasurePhysicalJointLimits.IResult {
+      return AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, REST, {
         position: REST.position,
         rotation: AutoMovieEngineKinematics.jointToQuaternion(
           angles,
-          AutoMovieEngineHumanoidJointAxes[bone] ?? AutoMovieEngineDefaultJointAxes,
+          AutoMovieEngineHumanoidJointAxes[bone] ??
+            AutoMovieEngineDefaultJointAxes,
           AutoMovieEngineHumanoidRestFrame[bone],
         ),
       });
+    }
     const gate: IAutoMovieJointConstraint["swingTwist"] = rom.swingTwist;
     if (joint.range !== undefined && gate !== undefined && gate !== null) {
       // A joint gated by swing and twist is held on the displayed gate:
@@ -415,7 +423,8 @@ export async function test_physical_human_profile_sources(): Promise<void> {
             0,
           );
           const displayed: number =
-            AutoMovieEngineKinematics.scanJointRomOvershoot(posedAngles, rom) * radian;
+            AutoMovieEngineKinematics.scanJointRomOvershoot(posedAngles, rom) *
+            radian;
           posed++;
           if (!close(native, displayed, 1e-9))
             romDefects.push(
@@ -441,10 +450,11 @@ export async function test_physical_human_profile_sources(): Promise<void> {
         [range.min, -1],
         [range.max, 1],
       ] as const) {
-        const measure = (
+        function measure(
           degrees: number,
-        ): IAutoMovieMeasurePhysicalJointLimits.IResult =>
-          pose(angles(bone, clinical, degrees));
+        ): IAutoMovieMeasurePhysicalJointLimits.IResult {
+          return pose(angles(bone, clinical, degrees));
+        }
         const at: IAutoMovieMeasurePhysicalJointLimits.IResult = measure(end);
         posed++;
         const own: IAutoMovieMeasurePhysicalJointLimits.IResult[number] =
@@ -515,10 +525,10 @@ export async function test_physical_human_profile_sources(): Promise<void> {
       ),
     },
   };
-  const audit = async (
+  async function audit(
     floor: number,
-  ): Promise<IAutoMovieMotionAudit.IFinding[]> =>
-    (
+  ): Promise<IAutoMovieMotionAudit.IFinding[]> {
+    return (
       await Audit.run({
         bodies: [
           {
@@ -542,6 +552,7 @@ export async function test_physical_human_profile_sources(): Promise<void> {
       (finding: IAutoMovieMotionAudit.IFinding): boolean =>
         finding.kind === "floor",
     );
+  }
   const raised: IAutoMovieMotionAudit.IFinding[] = await audit(
     lowest + millimetre,
   );

@@ -1,7 +1,7 @@
 import type { AutoMovieViewerDisplay } from "../AutoMovieViewerDisplay";
 
 /*
- * Set finite positive CSS dimensions on a capture canvas; leave invalid sizes unchanged.
+ * Set positive CSS dimensions on a capture canvas; leave nonpositive sizes unchanged.
  */
 export function applyCaptureCanvasSize(
   request: AutoMovieViewerDisplay.IApplyCaptureCanvasSizeRequest,

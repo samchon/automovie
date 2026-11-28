@@ -7,8 +7,8 @@ export function selectInspectionDiagnostics(
   props: AutoMovieRenderInspectionMarks.ISelectDiagnosticsProps,
 ): AutoMovieRenderInspectionMarks.ISelectedDiagnostics {
   const { observations, paths, scope, check, key } = props;
-  const selects = (owned: readonly string[]): boolean =>
-    paths.every((path) =>
+  function selects(owned: readonly string[]): boolean {
+    return paths.every((path) =>
       owned.some(
         (candidate) =>
           candidate === path ||
@@ -16,23 +16,29 @@ export function selectInspectionDiagnostics(
           candidate.startsWith(path + ".children["),
       ),
     );
-  const matches = (
+  }
+  function matches(
     owner: string,
     row: Pick<Diagnostics.ICoverage, "check" | "key">,
-  ): boolean =>
-    (scope === undefined || scope === owner) &&
-    (check === undefined || check === row.check) &&
-    (key === undefined || key === row.key);
+  ): boolean {
+    return (
+      (scope === undefined || scope === owner) &&
+      (check === undefined || check === row.check) &&
+      (key === undefined || key === row.key)
+    );
+  }
   const episodes: readonly Diagnostics.IEpisode[] =
     observations.episodes.filter(
       (episode) =>
         matches(episode.scope, episode.first.finding) &&
         selects(episode.first.finding.paths),
     );
-  const address = (
+  function address(
     owner: string,
     row: Pick<Diagnostics.ICoverage, "check" | "key">,
-  ): string => JSON.stringify([owner, row.check, row.key]);
+  ): string {
+    return JSON.stringify([owner, row.check, row.key]);
+  }
   const byFinding: Map<string, Diagnostics.IEpisode[]> = new Map();
   for (const episode of observations.episodes) {
     const identity = address(episode.scope, episode.first.finding);
@@ -51,12 +57,11 @@ export function selectInspectionDiagnostics(
     if (!selects(row.paths ?? [])) continue;
     coverage.push({
       range,
-      status:
-        row.status === "checked"
-          ? hasFindings
-            ? "checked-with-findings"
-            : "checked-clear"
-          : row.status,
+      status: row.success
+        ? hasFindings
+          ? "checked-with-findings"
+          : "checked-clear"
+        : row.type,
     });
   }
   return {
@@ -67,18 +72,19 @@ export function selectInspectionDiagnostics(
   };
 }
 
-/* Keep only times both records observed. Witness times can lie between frames. */
+/*
+ * Both records join consecutive samples of one scope, so they share a sample
+ * exactly when their clock intervals meet. Sparse captures leave native gaps
+ * inside an episode, so its sample count cannot recover its first frame. The
+ * first witness can precede its enclosing sample but lies after the sample
+ * before it, so it still bounds the episode's first sample from below.
+ */
 function sharesSample(
   range: Diagnostics.ICoverageRange,
   episode: Diagnostics.IEpisode,
 ): boolean {
-  const first: number | undefined = range.first.outputFrame;
-  const last: number | undefined = range.last.outputFrame;
-  const sampled: number | undefined = episode.last.outputFrame;
-  if (first !== undefined && last !== undefined && sampled !== undefined)
-    return sampled >= first && sampled - episode.samples + 1 <= last;
   return (
-    episode.last.filmSeconds >= range.first.filmSeconds &&
-    episode.last.filmSeconds <= range.last.filmSeconds
+    episode.first.time.filmSeconds <= range.last.filmSeconds &&
+    episode.last.filmSeconds >= range.first.filmSeconds
   );
 }

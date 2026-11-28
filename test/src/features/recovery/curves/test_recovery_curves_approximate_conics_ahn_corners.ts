@@ -28,24 +28,25 @@ export function test_recovery_curves_approximate_conics_ahn_corners(): void {
     RecoveryConicSources.options();
 
   const line: IAutoMoviePlanarCurveSource = RecoveryConicSources.line;
-  const translated: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    {
-      ...line,
-      domain: { start: 0, end: 1 },
-      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [
-        1e6 + 2 * t,
-        -1e6 + 3 * t,
-      ],
-      derivative: (
-        _t: number,
-        order: 1 | 2 | 3 | 4 | 5,
-      ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [2, 3] : [0, 0]),
-    },
-    options,
-  );
+  const translated: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(
+      {
+        ...line,
+        domain: { start: 0, end: 1 },
+        evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [
+          1e6 + 2 * t,
+          -1e6 + 3 * t,
+        ],
+        derivative: (
+          _t: number,
+          order: 1 | 2 | 3 | 4 | 5,
+        ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [2, 3] : [0, 0]),
+      },
+      options,
+    );
   TestValidator.equals(
     "translated line complete",
-    translated.status,
+    translated.success ? translated.type : "refused",
     "complete",
   );
   TestValidator.equals(
@@ -81,11 +82,13 @@ export function test_recovery_curves_approximate_conics_ahn_corners(): void {
           : [0, 0];
     },
   };
-  const cornered: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    corner,
-    options,
+  const cornered: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(corner, options);
+  TestValidator.equals(
+    "corner complete",
+    cornered.success ? cornered.type : "refused",
+    "complete",
   );
-  TestValidator.equals("corner complete", cornered.status, "complete");
   TestValidator.equals("corner exact primitives", cornered.arcs.length, 2);
   TestValidator.predicate(
     "corner left tangent preserved",

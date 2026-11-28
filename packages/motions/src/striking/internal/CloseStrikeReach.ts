@@ -1,5 +1,20 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCloseStrike, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCloseStrike,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -56,18 +71,28 @@ export function CloseStrikeReach(
     Math.max(0, room),
   );
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const read = (
+  function read(
     posture: IAutoMovieMotionHumanPosture,
     bone: AutoMovieHumanoidBone,
-  ): ReturnType<typeof HumanTrunk.resolve> =>
-    HumanTrunk.resolve(body, posture, undefined, undefined, new Set([bone]));
+  ): ReturnType<typeof HumanTrunk.resolve> {
+    return HumanTrunk.resolve(
+      body,
+      posture,
+      undefined,
+      undefined,
+      new Set([bone]),
+    );
+  }
 
   if (technique === "headbutt") {
-    const forehead = (lean: number, shift: number): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    function forehead(lean: number, shift: number): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.regions.forehead,
-        read(at(lean, AutoMovieEngineVector3.scale(line, shift)), "head").get("head")!,
+        read(at(lean, AutoMovieEngineVector3.scale(line, shift)), "head").get(
+          "head",
+        )!,
       ).point;
+    }
     let lo: number = -CloseStrikeReach.BACK;
     let hi: number = CloseStrikeReach.LEAN;
     if (forehead(lo, 0).y < target.y || forehead(hi, 0).y > target.y)
@@ -82,9 +107,16 @@ export function CloseStrikeReach(
       AutoMovieEngineVector3.subtract(target, forehead(lean, 0)),
       line,
     );
-    shift += AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(target, forehead(lean, shift)), line);
+    shift += AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(target, forehead(lean, shift)),
+      line,
+    );
     if (Math.abs(shift) > limit) refuse("reach", shift, -limit, limit);
-    return { lean, shift: AutoMovieEngineVector3.scale(line, shift), arm: null };
+    return {
+      lean,
+      shift: AutoMovieEngineVector3.scale(line, shift),
+      arm: null,
+    };
   }
 
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -93,20 +125,23 @@ export function CloseStrikeReach(
   // struck. A lean lowers the shoulder too, so an elbow at or above the
   // shoulder (the chin of a person one's own height) keeps the trunk upright:
   // the elbow cannot rise more than one upper arm above the shoulder.
-  const upright = (shift: IAutoMovieVector3): IAutoMovieVector3 =>
-    read(at(0, shift), `${side}UpperArm`).get(`${side}UpperArm`)!.worldPosition;
+  function upright(shift: IAutoMovieVector3): IAutoMovieVector3 {
+    return read(at(0, shift), `${side}UpperArm`).get(`${side}UpperArm`)!
+      .worldPosition;
+  }
   const bowed: number =
     technique === "spinningBackfist" || target.y >= upright(still).y
       ? 0
       : CloseStrikeReach.ELBOW_LEAN;
-  const shoulderAt = (
+  function shoulderAt(
     shift: IAutoMovieVector3,
     lean: number,
-  ): IAutoMovieVector3 =>
-    lean === 0
+  ): IAutoMovieVector3 {
+    return lean === 0
       ? upright(shift)
       : read(at(lean, shift), `${side}UpperArm`).get(`${side}UpperArm`)!
           .worldPosition;
+  }
   const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     shoulderAt(still, bowed),
     read(at(bowed, still), "chest").get("chest")!.worldPosition,
@@ -122,7 +157,10 @@ export function CloseStrikeReach(
     // the travel, the arm's reach from the shoulder.
     const reach: number = m.upperArm + m.forearm;
     const shoulder: IAutoMovieVector3 = shoulderAt(still, bowed);
-    const along: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(target, shoulder), line);
+    const along: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(target, shoulder),
+      line,
+    );
     const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       line,
       Math.max(-limit, Math.min(limit, along - 0.9 * reach)),
@@ -148,7 +186,10 @@ export function CloseStrikeReach(
         bend: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.lerp(from, target, 0.5),
           AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(travel, -1), AutoMovieEngineVector3.scale(up, -0.5)),
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(travel, -1),
+              AutoMovieEngineVector3.scale(up, -0.5),
+            ),
             0.5 * m.forearm,
           ),
         ),
@@ -162,24 +203,29 @@ export function CloseStrikeReach(
   // The pelvis shifts horizontally toward the elbow's place, so only the
   // height between the shoulder and the elbow is left to the upper arm's
   // circle; the forearm then folds `FOLD` degrees in the technique's plane.
-  const level = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
-    x: v.x,
-    y: 0,
-    z: v.z,
-  });
-  const fit = (
-    elbow: IAutoMovieVector3,
-    lean: number,
-  ): CloseStrikeReach.IFold => {
+  function level(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: v.x,
+      y: 0,
+      z: v.z,
+    };
+  }
+  function fit(elbow: IAutoMovieVector3, lean: number): CloseStrikeReach.IFold {
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       level(AutoMovieEngineVector3.subtract(elbow, shoulderAt(still, lean))),
     );
-    const solve = (shoulder: IAutoMovieVector3): number =>
-      CloseStrikeReach.closing(elbow, shoulder, toward, m.upperArm);
+    function solve(shoulder: IAutoMovieVector3): number {
+      return CloseStrikeReach.closing(elbow, shoulder, toward, m.upperArm);
+    }
     let distance: number = solve(shoulderAt(still, lean));
-    distance += solve(shoulderAt(AutoMovieEngineVector3.scale(toward, distance), lean));
+    distance += solve(
+      shoulderAt(AutoMovieEngineVector3.scale(toward, distance), lean),
+    );
     if (Math.abs(distance) > limit) refuse("shift", distance, -limit, limit);
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, distance);
+    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      toward,
+      distance,
+    );
     const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(elbow, shoulderAt(shift, lean)),
     );
@@ -196,7 +242,7 @@ export function CloseStrikeReach(
       shift,
       forearm: CloseStrikeReach.forearm(u, plane, CloseStrikeReach.FOLD),
     };
-  };
+  }
 
   // The elbow region lies off the joint on the lower arm, carried by the
   // forearm's direction: the joint is placed so the region, not the joint,
@@ -209,7 +255,7 @@ export function CloseStrikeReach(
       body.rest.get(`${side}LowerArm`)!,
     ),
   );
-  const landed = (lean: number): CloseStrikeReach.ILanded => {
+  function landed(lean: number): CloseStrikeReach.ILanded {
     let folded: CloseStrikeReach.IFold = fit(target, lean);
     for (let i: number = 0; i < 2; ++i)
       folded = fit(
@@ -223,7 +269,7 @@ export function CloseStrikeReach(
         lean,
       );
     return { lean, fold: folded };
-  };
+  }
   // An elbow the stance cannot shift to upright leans the trunk in: the
   // leans are the law's candidates in its order, the stance's own, half the
   // lean and then all of it, and the first one the elbow lands from is
@@ -254,7 +300,10 @@ export function CloseStrikeReach(
       surface: "wrist",
       region: side === "left" ? "elbowLeft" : "elbowRight",
       elbow: true,
-      point: AutoMovieEngineVector3.add(elbow, AutoMovieEngineVector3.scale(forearm, m.forearm)),
+      point: AutoMovieEngineVector3.add(
+        elbow,
+        AutoMovieEngineVector3.scale(forearm, m.forearm),
+      ),
       rotation: StrikingBody.fist(body, side, forearm, palm),
       bend: elbow,
       reach: m.upperArm,
@@ -285,9 +334,13 @@ export namespace CloseStrikeReach {
     toward: IAutoMovieVector3,
     upperArm: number,
   ): number {
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(elbow, shoulder);
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      elbow,
+      shoulder,
+    );
     const along: number = AutoMovieEngineVector3.dot(v, toward);
-    const perpendicular: number = AutoMovieEngineVector3.dot(v, v) - along * along;
+    const perpendicular: number =
+      AutoMovieEngineVector3.dot(v, v) - along * along;
     if (perpendicular > upperArm * upperArm)
       refuse("reach", Math.sqrt(perpendicular), 0, upperArm);
     return along - Math.sqrt(upperArm * upperArm - perpendicular);
@@ -307,7 +360,13 @@ export namespace CloseStrikeReach {
     fold: number,
   ): IAutoMovieVector3 {
     const w: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(plane, AutoMovieEngineVector3.scale(upper, AutoMovieEngineVector3.dot(plane, upper))),
+      AutoMovieEngineVector3.subtract(
+        plane,
+        AutoMovieEngineVector3.scale(
+          upper,
+          AutoMovieEngineVector3.dot(plane, upper),
+        ),
+      ),
     );
     const angle: number = (fold * Math.PI) / 180;
     return AutoMovieEngineVector3.add(

@@ -38,8 +38,9 @@ export function test_engine_validation_clip_track_clock(): void {
     [],
   );
 
-  const locations = (faults: readonly IAutoMovieClipShapeFault[]): unknown[] =>
-    faults.map(({ kind, field, value }) => [kind, field, value]);
+  function locations(faults: readonly IAutoMovieClipShapeFault[]): unknown[] {
+    return faults.map(({ kind, field, value }) => [kind, field, value]);
+  }
   TestValidator.equals(
     "clock bounds precede ordering and value-width faults",
     locations(
@@ -62,7 +63,12 @@ export function test_engine_validation_clip_track_clock(): void {
   );
   TestValidator.equals(
     "each empty input is reported without trying to divide by it",
-    locations(AutoMovieEngineValidation.clipTrackShapeFaults({ ...track, times: [], values: [] }, 2)),
+    locations(
+      AutoMovieEngineValidation.clipTrackShapeFaults(
+        { ...track, times: [], values: [] },
+        2,
+      ),
+    ),
     [
       ["type", "times", []],
       ["type", "values", []],
@@ -70,7 +76,12 @@ export function test_engine_validation_clip_track_clock(): void {
   );
   TestValidator.equals(
     "a nonpositive clip duration applies no upper bound to the track",
-    locations(AutoMovieEngineValidation.clipTrackShapeFaults({ ...track, times: [-1, 2] }, 0)),
+    locations(
+      AutoMovieEngineValidation.clipTrackShapeFaults(
+        { ...track, times: [-1, 2] },
+        0,
+      ),
+    ),
     [["temporal", "times[0]", -1]],
   );
 }

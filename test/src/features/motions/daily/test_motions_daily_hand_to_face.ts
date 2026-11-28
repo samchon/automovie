@@ -1,32 +1,30 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHandToFaceRows, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanTrunk
-} from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import {
-  coverFace
-} from "../../../../../packages/motions/src/daily/internal/coverFace";
-import {
-  handToFaceRegion
-} from "../../../../../packages/motions/src/daily/internal/handToFaceRegion";
-import {
-  handToFaceRows
-} from "../../../../../packages/motions/src/daily/internal/handToFaceRows";
-import {
-  handToFaceSheet
-} from "../../../../../packages/motions/src/daily/internal/handToFaceSheet";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  wipeTears
-} from "../../../../../packages/motions/src/daily/internal/wipeTears";
-import { AutoMovieMotionHumanTouchEffector } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTouchEffector";
-import { handToFacePhone } from "../../../../../packages/motions/src/daily/internal/handToFacePhone";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHandToFace,
+  IAutoMovieMotionHumanHandToFaceRows,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanTouchEffector } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTouchEffector";
+import { coverFace } from "../../../../../packages/motions/src/daily/internal/coverFace";
+import { handToFace } from "../../../../../packages/motions/src/daily/internal/handToFace";
+import { handToFacePhone } from "../../../../../packages/motions/src/daily/internal/handToFacePhone";
+import { handToFaceRegion } from "../../../../../packages/motions/src/daily/internal/handToFaceRegion";
+import { handToFaceRows } from "../../../../../packages/motions/src/daily/internal/handToFaceRows";
+import { handToFaceSheet } from "../../../../../packages/motions/src/daily/internal/handToFaceSheet";
+import { wipeTears } from "../../../../../packages/motions/src/daily/internal/wipeTears";
+import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -205,25 +203,57 @@ async function checkPhoneSupport(): Promise<void> {
   for (const name of ["m-average", "f-small"] as const) {
     const body = await humanFixtureBody(name);
     for (const side of ["left", "right"] as const) {
-      const joints: IAutoMovieJointPose[] = Object.entries(HumanHand.shape(side, row.effector.shape)).map(
-        ([bone, angles]): IAutoMovieJointPose => ({ bone: bone as AutoMovieHumanoidBone, flexion: angles![0], abduction: angles![1], twist: angles![2] }),
+      const joints: IAutoMovieJointPose[] = Object.entries(
+        HumanHand.shape(side, row.effector.shape),
+      ).map(
+        ([bone, angles]): IAutoMovieJointPose => ({
+          bone: bone as AutoMovieHumanoidBone,
+          flexion: angles![0],
+          abduction: angles![1],
+          twist: angles![2],
+        }),
       );
-      const requested: Set<AutoMovieHumanoidBone> = new Set(joints.map((joint) => joint.bone));
+      const requested: Set<AutoMovieHumanoidBone> = new Set(
+        joints.map((joint) => joint.bone),
+      );
       requested.add(side === "left" ? "leftHand" : "rightHand");
-      const bones = poseBones(body, { skeleton: body.skeleton.id, root: null, joints }, undefined, requested);
-      const ends: number[] = HumanColliders.placed(body, bones).flatMap((part) =>
-        part.shapes.map((shape) => AutoMovieEnginePhysics.physicalShapeBounds(part.pose, shape).min.y),
+      const bones = poseBones(
+        body,
+        { skeleton: body.skeleton.id, root: null, joints },
+        undefined,
+        requested,
+      );
+      const ends: number[] = HumanColliders.placed(body, bones).flatMap(
+        (part) =>
+          part.shapes.map(
+            (shape) =>
+              AutoMovieEnginePhysics.physicalShapeBounds(part.pose, shape).min
+                .y,
+          ),
       );
       const tool = handToFacePhone(body, side, row.effector);
-      const point: IAutoMovieVector3 = AutoMovieMotionHumanTouchEffector.point(body, bones, side, tool);
+      const point: IAutoMovieVector3 = AutoMovieMotionHumanTouchEffector.point(
+        body,
+        bones,
+        side,
+        tool,
+      );
       const stated: number = body.measure.hand * row.effector.tool!.palm!;
       TestValidator.predicate(
-        name + " " + side + " implied phone stands beyond the actual palm-side skin",
+        name +
+          " " +
+          side +
+          " implied phone stands beyond the actual palm-side skin",
         nclose(Math.min(...ends) - point.y, stated, 1e-9),
       );
       TestValidator.predicate(
-        name + " " + side + " implied handset uses the same laid hand directions",
-        tool.shape === row.effector.shape && tool.facing === row.effector.facing && tool.along === row.effector.along,
+        name +
+          " " +
+          side +
+          " implied handset uses the same laid hand directions",
+        tool.shape === row.effector.shape &&
+          tool.facing === row.effector.facing &&
+          tool.along === row.effector.along,
       );
     }
   }
@@ -234,13 +264,14 @@ async function checkPhoneSupport(): Promise<void> {
  *
  * Scenarios:
  *
- * 1. Level the mouth normal while preserving its point. When the preset has
- *    no region, use the held-sheet target.
- * 2. Place the sheet at reading distance in the right shoulder plane facing
- *    the eyes, and check the minimum head flexion.
- * 3. Identify the cover-face and wipe-tears rows by their own names and
- *    shared family.
- * 4. Place the unheld phone beyond the posed hand's palm-side support on both hands.
+ * 1. Level the mouth normal while preserving its point. When the preset has no
+ *    region, use the held-sheet target.
+ * 2. Place the sheet at reading distance in the right shoulder plane facing the
+ *    eyes, and check the minimum head flexion.
+ * 3. Identify the cover-face and wipe-tears rows by their own names and shared
+ *    family.
+ * 4. Place the unheld phone beyond the posed hand's palm-side support on both
+ *    hands.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the displayed surface, anatomical frame, two typed presets and implied phone support.
  * @evidence contracts/development/testing.md#behavioral-verification The region and sheet readers use a posed canonical body, and the preset check inspects the registered rows. The phone case poses both hands for the two stored bodies and reads the actual effector point from their resolved bones.
@@ -251,4 +282,65 @@ export async function test_motions_daily_hand_to_face(): Promise<void> {
   await part_hand_to_face_sheet.verify();
   part_rows.verify();
   await checkPhoneSupport();
+  await checkAuthoredForms();
+}
+
+async function checkAuthoredForms(): Promise<void> {
+  type Params = IAutoMovieMotionHumanHandToFace.IParams;
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const row: IAutoMovieMotionHumanHandToFaceRows.IRow =
+    handToFaceRows.ROWS.read;
+  const range: IAutoMovieMotionHumanHandToFace.ISecondsRange = {
+    minimumSeconds: 0.5,
+    maximumSeconds: 0.7,
+  };
+  const pairs: readonly [Params, Params, string][] = [
+    [
+      { kind: "phone", hold: 0.6 },
+      {
+        kind: { type: "named", name: "phone" },
+        hold: { type: "seconds", seconds: 0.6 },
+      },
+      "atEar",
+    ],
+    [
+      { kind: row, hold: { between: range } },
+      { kind: { type: "row", row }, hold: { type: "range", between: range } },
+      row.at,
+    ],
+  ];
+  for (const [legacy, tagged, contact] of pairs) {
+    const left: IAutoMovieMotionHumanActionPlan = handToFace.plan(
+      motionActionContext(body, legacy),
+    );
+    const right: IAutoMovieMotionHumanActionPlan = handToFace.plan(
+      motionActionContext(body, tagged),
+    );
+    TestValidator.predicate(
+      `the ${contact} plan preserves its clock and contact instant`,
+      nclose(left.duration, right.duration, 1e-9) &&
+        left.events.some((event) => event.name === contact) &&
+        left.events.length === right.events.length &&
+        left.events.every(
+          (event, i) =>
+            event.name === right.events[i]!.name &&
+            nclose(event.share, right.events[i]!.share, 1e-9),
+        ),
+    );
+  }
+
+  const bad: Params = {
+    kind: "phone",
+    hold: { type: "seconds", seconds: 0.6, between: range },
+  } as unknown as Params;
+  let refused: boolean = false;
+  try {
+    handToFace.plan(motionActionContext(body, bad));
+  } catch (error: unknown) {
+    refused =
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "parameter" &&
+      error.axis === "hold";
+  }
+  TestValidator.predicate("a fixed hold cannot also name a range", refused);
 }

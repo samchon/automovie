@@ -1,11 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilm } from "@automovie/engine";
-import type { AutoMovieFurnishingWall, IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule, IAutoMovieFurnishingLayout, IAutoMovieModel, IAutoMoviePropBox, IAutoMoviePropSpec, IAutoMovieStageSetPiece, IAutoMovieTransform, IAutoMovieWallMount } from "@automovie/interface";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieFurnishingWall,
+  IAutoMovieEnvironmentContribution,
+  IAutoMovieEnvironmentModule,
+  IAutoMovieFurnishingLayout,
+  IAutoMovieModel,
+  IAutoMoviePropBox,
+  IAutoMoviePropSpec,
+  IAutoMovieStageSetPiece,
+  IAutoMovieTransform,
+  IAutoMovieWallMount,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { FurnishingRect } from "./FurnishingRect";
+import { FurnishRoomData } from "./internal/FurnishRoomData";
 import { createEnvironmentProp } from "./internal/createEnvironmentProp";
 import { resolveFurnishingPieces } from "./resolveFurnishingPieces";
-import { FurnishRoomData } from "./internal/FurnishRoomData";
 
 /*
  * Furnish a rectangular room with related pieces and a grid of repeated prop
@@ -36,9 +50,7 @@ export function furnishRoom(
   const { width, depth } = layout.room;
   const aisle: number = layout.aisle ?? furnishRoom.DEFAULT_AISLE;
   if (![width, depth, aisle].every((n: number): boolean => n > 0))
-    throw new Error(
-      `${context.id} room and aisle need positive finite dimensions`,
-    );
+    throw new Error(`${context.id} room and aisle need positive dimensions`);
   const grid: furnishRoom.IGrid | undefined = params.grid;
   if (grid !== undefined && grid.count < 1)
     throw new Error(`${context.id} ${grid.capacity} needs a positive integer`);
@@ -50,14 +62,16 @@ export function furnishRoom(
     maxZ: depth / 2,
   };
   const blocked: Map<string, FurnishingRect.IRect> = new Map();
-  for (const [id, { x, z, width, depth }] of Object.entries(layout.keepClear ?? {})) {
+  for (const [id, { x, z, width, depth }] of Object.entries(
+    layout.keepClear ?? {},
+  )) {
     const box: FurnishingRect.IRect = {
       minX: x,
       maxX: x + width,
       minZ: z,
       maxZ: z + depth,
     };
-    if (!(box.maxX > x && box.maxZ > z && FurnishingRect.within(box, room)))
+    if (box.maxX <= x || box.maxZ <= z || !FurnishingRect.within(box, room))
       throw new Error(
         `${context.id} keepClear.${id} needs a positive rectangle within the room`,
       );
@@ -160,7 +174,10 @@ export function furnishRoom(
         node: `${context.id}/${role}`,
         wall: `${context.id}/walls/${wall}`,
         point: AutoMovieArchetypeFrame.point(context.frame, point),
-        normal: AutoMovieEngineQuaternion.rotateVector(context.frame.rotation, normal),
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          context.frame.rotation,
+          normal,
+        ),
       });
     }
   }
@@ -279,7 +296,8 @@ export namespace furnishRoom {
    * If the model has no measurable rest extent.
    */
   export function measure(model: IAutoMovieModel): IAutoMoviePropBox {
-    const result: IAutoMoviePropBox | null = AutoMovieEngineFilm.computeModelRestExtent(model);
+    const result: IAutoMoviePropBox | null =
+      AutoMovieEngineFilm.computeModelRestExtent(model);
     if (result === null)
       throw new Error(`${model.id} has no measurable furniture geometry`);
     return result;

@@ -7,6 +7,9 @@ export namespace IAutoMovieMotionHumanSearch {
 
   /** Search the bag and extract the named item. */
   export interface ISearchBag {
+    /** The found outcome; saved searches without a type find their item. */
+    type?: "find";
+
     /** The open bag's subject. */
     bag: string;
 

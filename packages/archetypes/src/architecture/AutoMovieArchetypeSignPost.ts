@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createSignPost as createSignPostImplementation } from "./internal/createSignPost";
 
 /** Public operations for Auto Movie Archetype Sign Post. */
@@ -8,11 +8,12 @@ export namespace AutoMovieArchetypeSignPost {
    *
    * The sign faces +Z, and its measured lower edge bounds the upright post
    * contact. The lowest point of the fixture stands on Y = 0. The blank is the
-   * R1-1 regular octagon, its across-flats size the model's. `face` is a surface
-   * on the blank's front, read with model `+Y` up, whose width and depth are the
-   * across-flats size and whose outline is the octagon, so graphics placed in the
-   * square's four corners are clipped at the blank's edge. The legend is not
-   * drawn here; a production letters it on `face` with its own font.
+   * R1-1 regular octagon, its across-flats size the model's. `face` is a
+   * surface on the blank's front, read with model `+Y` up, whose width and
+   * depth are the across-flats size and whose outline is the octagon, so
+   * graphics placed in the square's four corners are clipped at the blank's
+   * edge. The legend is not drawn here; a production letters it on `face` with
+   * its own font.
    *
    * @param params The scene identifier, model choice and supported dimension
    *   overrides.
@@ -21,7 +22,13 @@ export namespace AutoMovieArchetypeSignPost {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeSignPost.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeSignPost.Affordance, AutoMovieArchetypeSignPost.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeSignPost.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeSignPost.Affordance,
+    AutoMovieArchetypeSignPost.Dimension
+  > {
     return createSignPostImplementation(params, seed);
   }
 
@@ -53,4 +60,5 @@ export namespace AutoMovieArchetypeSignPost {
 
     /** The STOP road class, drawn from the seed when omitted. */
     model?: Model;
-  }}
+  }
+}

@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import {
-  HumanSegmentEntry
-} from "../../../../../packages/motions/src/perform/internal/HumanSegmentEntry";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSegmentEntry } from "../../../../../packages/motions/src/perform/internal/HumanSegmentEntry";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -22,8 +20,8 @@ function window(
  * at a second: the contact windows open at the second's share of the plan, `(t
  * − start) / duration` held within [0, 1], ends included, a grip and a strike
  * aside. Each open contact keeps its support frame and optional anatomical
- * region, sole socket and weight share. Before any action both feet are
- * planted on the ground.
+ * region, sole socket and weight share. Before any action both feet are planted
+ * on the ground.
  *
  * A plan from 2 s lasting 4 s: the left foot planted over shares 0 to 0.5, the
  * right foot from 0.25 to 1, the right hand gripping and the left hand striking
@@ -77,11 +75,12 @@ export function test_motions_perform_segment_entry_supports(): void {
       ],
     },
   };
-  const parts = (seconds: number): string[] =>
-    HumanSegmentEntry.supports(previous, seconds).map(
+  function parts(seconds: number): string[] {
+    return HumanSegmentEntry.supports(previous, seconds).map(
       (s: ReturnType<typeof HumanSegmentEntry.supports>[number]): string =>
         s.part,
     );
+  }
   TestValidator.equals(
     "the open windows at each share",
     [parts(3), parts(4), parts(5), parts(1), parts(9)],
@@ -112,6 +111,7 @@ export function test_motions_perform_segment_entry_supports(): void {
       right.socket !== "heel" &&
       right.socket !== "ball" &&
       right.socket !== "toe" &&
+      right.socket.type === undefined &&
       vclose(right.socket, { x: 0, y: -1 / 16, z: 1 / 8 }, 0),
   );
 }

@@ -24,7 +24,7 @@ export function createQuadraticConicProgram(
 ): IAutoMovieQuadraticConicProgram {
   const n: number = input.diagonal.length;
   const count: number = input.lower.length;
-  const mapping: { original: number; sign: number; bound: number }[] = [];
+  const mapping: ICreateQuadraticConicProgramMappingItem[] = [];
   const sides: number[][] = Array.from({ length: count }, (): number[] => []);
   for (let row: number = 0; row < count; row++)
     if (input.lower[row] === input.upper[row])
@@ -43,7 +43,7 @@ export function createQuadraticConicProgram(
   const rows: number[] = [];
   const values: number[] = [];
   for (let column: number = 0; column < n; column++) {
-    const entries: { row: number; value: number }[] = [];
+    const entries: ICreateQuadraticConicProgramEntry[] = [];
     for (
       let at: number = input.columns[column]!;
       at < input.columns[column + 1]!;
@@ -96,4 +96,15 @@ export function createQuadraticConicProgram(
       0,
     ),
   };
+}
+
+interface ICreateQuadraticConicProgramMappingItem {
+  original: number;
+  sign: number;
+  bound: number;
+}
+
+interface ICreateQuadraticConicProgramEntry {
+  row: number;
+  value: number;
 }

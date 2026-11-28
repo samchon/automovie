@@ -1,33 +1,25 @@
 import type { AutoMovieRecoverySourceTopologyIssueCode } from "./AutoMovieRecoverySourceTopologyIssueCode";
 import type { IAutoMovieRecoveryEventRegion } from "./IAutoMovieRecoveryEventRegion";
-import type { IAutoMovieRecoveryEventRegionSource } from "./IAutoMovieRecoveryEventRegionSource";
 import type { IAutoMovieRecoverySourceCellNode } from "./IAutoMovieRecoverySourceCellNode";
 
 /** Callable creation of clipped source cells and local observation indices. */
 
 export namespace IAutoMovieRecoveryEventRegionCells {
   /**
-   * Clip the supplied complete candidate overlap population against both closed
-   * scalar planes. Retain reference-domain dimension and original physical rank
-   * independently. Return per-cell and face lookup tables plus an issue
-   * collector.
+   * Result of the operation: Clip the supplied complete candidate overlap
+   * population against both closed scalar planes.
    */
-
-  export type Operation = (
-    source: Parameters<IAutoMovieRecoveryEventRegion.Operation>[0],
-    prepared: ReturnType<IAutoMovieRecoveryEventRegionSource.Operation>,
-    query: Parameters<ReturnType<IAutoMovieRecoveryEventRegion.Operation>>[0],
-  ) => {
+  export interface IResult {
     /**
      * Mutable per-query result populated by subsequent topology and port
      * stages.
      */
-    result: ReturnType<ReturnType<IAutoMovieRecoveryEventRegion.Operation>>;
+    result: IAutoMovieRecoveryEventRegion.Result;
 
-    /** Admitted finite lower scalar level in millimetres. */
+    /** Admitted lower scalar level in millimetres. */
     lower: number;
 
-    /** Admitted finite upper scalar level in millimetres. */
+    /** Admitted upper scalar level in millimetres. */
     upper: number;
 
     /** Lookup from raw clipped node ID to its original node record. */
@@ -49,5 +41,5 @@ export namespace IAutoMovieRecoveryEventRegionCells {
       occurrences?: string[],
       ports?: string[],
     ) => number;
-  };
+  }
 }

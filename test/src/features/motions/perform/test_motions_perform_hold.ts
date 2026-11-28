@@ -9,12 +9,9 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanPerformanceHold
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceHold";
-
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceHold } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceHold";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -25,7 +22,9 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
 const HELD: number = 1e-9;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** No turn. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -52,13 +51,13 @@ type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
  *
  * Scenarios:
  *
- * 1. Ungripped, the cup rests; a self-moving cart is where its motion puts it
- *    and has no holder or mount.
+ * 1. Ungripped, the cup rests; a self-moving cart is where its motion puts it and
+ *    has no holder or mount.
  * 2. A right hand moving `(t, 1, 0)` holds the cup from 1 to 2 s at an offset of
- *    0.1 m up, rolled a quarter: at 1.5 s the cup is at (1.5, 1.1, 0) rolled; at
- *    the grip's opening second it still rests. After release it stays where the
- *    hand let go, at (2, 1.1, 0). The holder is the actor's right hand inside
- *    the grip, none after.
+ *    0.1 m up, rolled a quarter: at 1.5 s the cup is at (1.5, 1.1, 0) rolled;
+ *    at the grip's opening second it still rests. After release it stays where
+ *    the hand let go, at (2, 1.1, 0). The holder is the actor's right hand
+ *    inside the grip, none after.
  * 3. An in-hand motion sliding the cup 0.2 m along the hand's `+Z` over the grip
  *    adds 0.1 m at its middle.
  * 4. Two hands closing at once hold it between them, and keep that fit at their
@@ -70,8 +69,8 @@ type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
  *    the peg, it has no holder.
  * 7. A hand setting the cup onto the peg at its grip's end brings it there: the
  *    cup meets the seated mount with no step.
- * 8. Refused: a prop not in the performance, and a socket chain revisiting the
- *    cup at the same second.
+ * 8. Refused: a prop not in the performance, and a socket chain revisiting the cup
+ *    at the same second.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The fixture separates resting, self-moving, carried, fitted and mounted world frames, including release continuity, offsets and recursive read refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Prepared hand and prop courses feed the hold readers. The assertions read world position and axes, holder and mount records, the two-hand fit and both sides of the transfer boundary, then check refusal axes.
@@ -109,16 +108,18 @@ export async function test_motions_perform_hold(): Promise<void> {
     hand: line(P(0, 1, 0)),
     offset: { position: P(0, 0.1, 0), rotation: ROLL },
   };
-  const holding = (
-    ...grips: IGrip[]
-  ): IAutoMovieMotionHumanPerformanceState => ({
-    ...state,
-    grips: new Map([["cup", grips]]),
-  });
-  const at = (
+  function holding(...grips: IGrip[]): IAutoMovieMotionHumanPerformanceState {
+    return {
+      ...state,
+      grips: new Map([["cup", grips]]),
+    };
+  }
+  function at(
     self: IAutoMovieMotionHumanPerformanceState,
     seconds: number,
-  ): IAutoMovieRigidTransform => HumanPerformanceHold.prop(self, "cup", seconds);
+  ): IAutoMovieRigidTransform {
+    return HumanPerformanceHold.prop(self, "cup", seconds);
+  }
 
   // 1. Resting and self-moving.
   TestValidator.predicate(
@@ -159,8 +160,8 @@ export async function test_motions_perform_hold(): Promise<void> {
   );
 
   // 4. Two hands.
-  const pair = (from: number): IAutoMovieMotionHumanPerformanceState =>
-    holding(
+  function pair(from: number): IAutoMovieMotionHumanPerformanceState {
+    return holding(
       {
         subject: "actor",
         side: "right",
@@ -178,6 +179,7 @@ export async function test_motions_perform_hold(): Promise<void> {
         offset: { position: P(-0.3, 0, 0), rotation: IDENTITY },
       },
     );
+  }
   TestValidator.predicate(
     "two hands at once fit the cup between them",
     near(at(pair(1), 1.5).position, P(0.5, 1, 0)) &&
@@ -268,7 +270,11 @@ export async function test_motions_perform_hold(): Promise<void> {
   const setting = holding(right, onto);
   TestValidator.predicate(
     "brought onto the socket without a step",
-    near(at(setting, 1.999999).position, at(setting, 2.000001).position, 1e-5) &&
+    near(
+      at(setting, 1.999999).position,
+      at(setting, 2.000001).position,
+      1e-5,
+    ) &&
       near(at(setting, 2.5).position, P(3, 1.05, 0)) &&
       near(at(setting, 1).position, P(0, 0, 2)),
   );
@@ -292,7 +298,10 @@ export async function test_motions_perform_hold(): Promise<void> {
 }
 
 /** A vector turned. */
-function turn(q: IAutoMovieQuaternion, v: IAutoMovieVector3): IAutoMovieVector3 {
+function turn(
+  q: IAutoMovieQuaternion,
+  v: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const tx: number = 2 * (q.y * v.z - q.z * v.y);
   const ty: number = 2 * (q.z * v.x - q.x * v.z);
   const tz: number = 2 * (q.x * v.y - q.y * v.x);

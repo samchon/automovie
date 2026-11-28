@@ -39,9 +39,7 @@ export function analysisRunDigest(
  * scale with encoded characters and entries; no encoding or verdict is cached,
  * and only the text escapes to the digest caller.
  */
-const runDigestText: (run: Omit<IAutoMovieAnalysisRun, "digest">) => string = (
-  run: Omit<IAutoMovieAnalysisRun, "digest">,
-): string => {
+function runDigestText(run: Omit<IAutoMovieAnalysisRun, "digest">): string {
   const lines: string[] = [
     JSON.stringify([
       run.protocol,
@@ -54,10 +52,10 @@ const runDigestText: (run: Omit<IAutoMovieAnalysisRun, "digest">) => string = (
       run.solver.version,
       run.solver.model,
       run.settings,
-      run.outcome.status,
+      run.outcome.success ? "solved" : run.outcome.type,
     ]),
   ];
-  if (run.outcome.status === "solved") {
+  if (run.outcome.success) {
     run.outcome.metrics.forEach((metric: IAutoMovieAnalysisMetric): void => {
       lines.push(
         JSON.stringify([
@@ -91,4 +89,4 @@ const runDigestText: (run: Omit<IAutoMovieAnalysisRun, "digest">) => string = (
     });
   } else lines.push(JSON.stringify([run.outcome.reason, run.outcome.remedy]));
   return lines.join("\n");
-};
+}

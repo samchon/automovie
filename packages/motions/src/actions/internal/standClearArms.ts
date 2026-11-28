@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -60,10 +63,11 @@ export function standClearArms(
   for (const side of ["left", "right"] as const) {
     const from: number = quiet[`${side}UpperArm`]![1];
     if (!sinks(side, from)) continue;
-    const range: IAutoMovieAngleRange | null | undefined = AutoMovieEngineKinematics.getConstraint(
-      `${side}UpperArm`,
-      readHumanBone(body, `${side}UpperArm`)?.constraint ?? null,
-    )?.abduction;
+    const range: IAutoMovieAngleRange | null | undefined =
+      AutoMovieEngineKinematics.getConstraint(
+        `${side}UpperArm`,
+        readHumanBone(body, `${side}UpperArm`)?.constraint ?? null,
+      )?.abduction;
     if (range === null || range === undefined)
       throw new Error("The shoulder has no abduction range to hang the arm in");
     let lo: number = from;
@@ -128,10 +132,7 @@ function sinking(
   // A candidate differs from the resolved stance in one upper arm's direct
   // record; without the projector's one-joint owner the whole stance
   // resolves again.
-  const posed = (
-    side: AutoMovieHumanSide,
-    abduction: number,
-  ): IAutoMoviePose => {
+  function posed(side: AutoMovieHumanSide, abduction: number): IAutoMoviePose {
     const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
     if (clampJoint !== undefined)
       return {
@@ -166,7 +167,7 @@ function sinking(
             : j,
       ),
     };
-  };
+  }
   return (side: AutoMovieHumanSide, abduction: number): boolean =>
     HumanDigitFit.depth(
       body,

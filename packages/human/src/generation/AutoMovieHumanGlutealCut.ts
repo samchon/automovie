@@ -1,4 +1,12 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineSolidVector, AutoMovieEngineViewOutline, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineIllinois,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanGlutealCut,
@@ -61,8 +69,9 @@ export namespace AutoMovieHumanGlutealCut {
       function at(s: number, phi: number): Reading | string {
         let station: Station | string | undefined = cache.get(s);
         if (station === undefined) {
+          const valuesResult = AutoMovieEngineLoftViewRead.values(source, s);
           const values: IAutoMovieLoftViewRead.IValues | string =
-            AutoMovieEngineLoftViewRead.values(source, s);
+            valuesResult.success ? valuesResult.value : valuesResult.reason;
           station =
             typeof values === "string"
               ? values
@@ -137,8 +146,15 @@ export namespace AutoMovieHumanGlutealCut {
           return `${part.name}: the level cut collapses to its actual axis point at phase ${phi}.`;
         if (Math.abs(read.point[1] - y) > TOLERANCE)
           return `${part.name}: level cut has no admitted height residual.`;
-        const jet: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
-          AutoMovieEngineConstruction.loftViewWorldJet(source, part.axis, s, phi);
+        const jetResult: ReturnType<
+          typeof AutoMovieEngineConstruction.loftViewWorldJet
+        > = AutoMovieEngineConstruction.loftViewWorldJet(
+          source,
+          part.axis,
+          s,
+          phi,
+        );
+        const jet = jetResult.success ? jetResult.value : jetResult.reason;
         if (typeof jet === "string")
           return `${part.name}: level cut transversality is unavailable: ${jet}`;
         if (

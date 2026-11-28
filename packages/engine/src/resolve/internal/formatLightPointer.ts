@@ -13,6 +13,6 @@ export function formatLightPointer(
 /*
  * RFC-6901: `~` becomes `~0` and `/` becomes `~1`, in that order.
  */
-const escapePointerSegment: (segment: string) => string = (
-  segment: string,
-): string => segment.replaceAll("~", "~0").replaceAll("/", "~1");
+function escapePointerSegment(segment: string): string {
+  return segment.replaceAll("~", "~0").replaceAll("/", "~1");
+}

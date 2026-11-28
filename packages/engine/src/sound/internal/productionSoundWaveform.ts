@@ -6,15 +6,12 @@ import { assertProductionSoundRasterInput } from "./assertProductionSoundRasterI
 /*
  * Draw stereo peak bars on a bounded opaque RGBA viewport.
  */
-export const productionSoundWaveform: (
+export function productionSoundWaveform(
   pcm: Float32Array<ArrayBufferLike>,
-  width?: number,
-  height?: number,
-) => IAutoMovieProductionSoundRaster = (
-  pcm: Float32Array,
   width: number = AutoMovieEngineProductionSoundEvidenceRasters.waveform.width,
-  height: number = AutoMovieEngineProductionSoundEvidenceRasters.waveform.height,
-): IAutoMovieProductionSoundRaster => {
+  height: number = AutoMovieEngineProductionSoundEvidenceRasters.waveform
+    .height,
+): IAutoMovieProductionSoundRaster {
   assertProductionSoundRasterInput(pcm, width, height, "waveform");
   const rgba: Uint8Array<ArrayBufferLike> = rasterBackground(width, height);
   const frames: number = pcm.length / 2;
@@ -41,19 +38,16 @@ export const productionSoundWaveform: (
       setPixel(rgba, width, x, y, 75, 222, 190);
   }
   return { width, height, rgba };
-};
+}
 
 /*
  * Allocate a fresh opaque dark RGBA canvas; allocation failure propagates
  * before any raster is published.
  */
-const rasterBackground: (
+function rasterBackground(
   width: number,
   height: number,
-) => Uint8Array<ArrayBufferLike> = (
-  width: number,
-  height: number,
-): Uint8Array => {
+): Uint8Array<ArrayBufferLike> {
   const rgba: Uint8Array<ArrayBuffer> = new Uint8Array(width * height * 4);
   for (let index: number = 0; index < rgba.length; index += 4) {
     rgba[index] = 8;
@@ -62,13 +56,13 @@ const rasterBackground: (
     rgba[index + 3] = 255;
   }
   return rgba;
-};
+}
 
 /*
  * Write one admitted in-viewport row-major pixel with the drawer's bounded byte
  * palette; this private writer performs no independent coordinate admission.
  */
-const setPixel: (
+function setPixel(
   rgba: Uint8Array<ArrayBufferLike>,
   width: number,
   x: number,
@@ -76,18 +70,10 @@ const setPixel: (
   red: number,
   green: number,
   blue: number,
-) => void = (
-  rgba: Uint8Array,
-  width: number,
-  x: number,
-  y: number,
-  red: number,
-  green: number,
-  blue: number,
-): void => {
+): void {
   const index: number = (y * width + x) * 4;
   rgba[index] = red;
   rgba[index + 1] = green;
   rgba[index + 2] = blue;
   rgba[index + 3] = 255;
-};
+}

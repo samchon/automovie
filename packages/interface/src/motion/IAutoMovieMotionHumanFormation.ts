@@ -151,7 +151,7 @@ export namespace IAutoMovieMotionHumanFormation {
      * Its heading: along the path, or a fixed heading in degrees; along when
      * absent.
      */
-    heading?: "along" | number;
+    heading?: IAutoMovieMotionHumanFormation.HeadingInput;
 
     /** The film second it starts moving; 0 when absent. */
     start?: number;
@@ -162,16 +162,7 @@ export namespace IAutoMovieMotionHumanFormation {
      * 3.4 m/s); or speed marks, each the speed it changes to from a film second
      * on, the last held until it brakes to a stop at the end.
      */
-    speed:
-      | number
-      | {
-          /**
-           * Ordered speed-change marks: each supplies metres per second from
-           * its film second onward; the last speed is held until final
-           * braking.
-           */
-          marks: readonly IAutoMovieMotionHumanFormation.IMark[];
-        };
+    speed: IAutoMovieMotionHumanFormation.SpeedInput;
 
     /**
      * Its acceleration and braking, metres per second squared;
@@ -187,6 +178,42 @@ export namespace IAutoMovieMotionHumanFormation {
      * marching steps, provisional).
      */
     turn?: number;
+  }
+
+  export type SpeedInput = Speed | number | ILegacySpeedMarks;
+
+  export type Speed = ICruiseSpeed | IMarkedSpeed;
+
+  export interface ICruiseSpeed {
+    type: "cruise";
+    speed: number;
+    marks?: never;
+  }
+
+  export interface IMarkedSpeed {
+    type: "marks";
+    marks: readonly IMark[];
+    speed?: never;
+  }
+
+  export interface ILegacySpeedMarks {
+    type?: never;
+    marks: readonly IMark[];
+    speed?: never;
+  }
+
+  export type HeadingInput = Heading | "along" | number;
+
+  export type Heading = IAlongHeading | IFixedHeading;
+
+  export interface IAlongHeading {
+    type: "along";
+    heading?: never;
+  }
+
+  export interface IFixedHeading {
+    type: "fixed";
+    heading: number;
   }
 
   /** One speed mark of a path frame. */

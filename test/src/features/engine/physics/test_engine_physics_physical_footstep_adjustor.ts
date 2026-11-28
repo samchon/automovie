@@ -1,6 +1,6 @@
 import {
-  AutoMovieEnginePhysicalPlanarPolygon as Polygon,
   AutoMovieEnginePhysicalFootstepAdjustor,
+  AutoMovieEnginePhysicalPlanarPolygon as Polygon,
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
@@ -37,23 +37,25 @@ export function test_engine_physics_physical_footstep_adjustor(): void {
     { x: 2, y: 0.5 },
     { x: 1, y: 0.5 },
   ]);
-  const outline = (x: number): Polygon.IPoint[] =>
-    Polygon.hull([
+  function outline(x: number): Polygon.IPoint[] {
+    return Polygon.hull([
       { x: x - 0.1, y: -0.1 },
       { x: x + 0.1, y: -0.1 },
       { x: x + 0.1, y: 0.1 },
       { x: x - 0.1, y: 0.1 },
     ]);
-  const adjust = (
+  }
+  function adjust(
     x: number,
     within: readonly Polygon.IPoint[] = region,
-  ): AutoMovieEnginePhysicalFootstepAdjustor.IResult =>
-    AutoMovieEnginePhysicalFootstepAdjustor.adjust({
+  ): AutoMovieEnginePhysicalFootstepAdjustor.IResult {
+    return AutoMovieEnginePhysicalFootstepAdjustor.adjust({
       position: { x, y: 0 },
       outline: outline(x),
       support: { x: -1, y: 0 },
       region: within,
     });
+  }
 
   const moved: AutoMovieEnginePhysicalFootstepAdjustor.IResult = adjust(0);
   TestValidator.predicate(

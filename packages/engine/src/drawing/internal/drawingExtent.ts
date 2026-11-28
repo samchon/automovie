@@ -19,12 +19,12 @@ import {
  * Parameter drawing: The drawing's placed content.
  * Returns: The page box in metres, or `null`.
  */
-export const drawingExtent = (
+export function drawingExtent(
   drawing: Pick<
     IAutoMovieDrawing,
     "lines" | "regions" | "openings" | "dimensions" | "annotations"
   >,
-): IAutoMovieDrawingExtent | null => {
+): IAutoMovieDrawingExtent | null {
   let minX: number = Number.POSITIVE_INFINITY;
   let minY: number = Number.POSITIVE_INFINITY;
   let maxX: number = Number.NEGATIVE_INFINITY;
@@ -37,7 +37,7 @@ export const drawingExtent = (
   }
   if (minX > maxX) return null;
   return { min: { x: minX, y: minY }, max: { x: maxX, y: maxY } };
-};
+}
 
 /*
  * Every page point the drawing places, without building an array.

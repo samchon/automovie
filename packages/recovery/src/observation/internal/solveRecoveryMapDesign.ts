@@ -1,7 +1,10 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapDesignFactor,
-  IAutoMovieRecoveryMapDesignSolutionOperation,
+  IAutoMovieRecoveryMapDesignFit,
+  IAutoMovieSingularDecomposition,
+  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import { factorRecoveryMapDesign } from "./factorRecoveryMapDesign";
@@ -12,13 +15,13 @@ import { factorRecoveryMapDesign } from "./factorRecoveryMapDesign";
  * supplies evidence of local observability. The right side is minus residual.
  */
 export function solveRecoveryMapDesign(
-  design: Parameters<IAutoMovieRecoveryMapDesignSolutionOperation.Operation>[0],
-  right: Parameters<IAutoMovieRecoveryMapDesignSolutionOperation.Operation>[1],
-  minimumRatio: Parameters<IAutoMovieRecoveryMapDesignSolutionOperation.Operation>[2],
-  damping: Parameters<IAutoMovieRecoveryMapDesignSolutionOperation.Operation>[3],
-  budget: Parameters<IAutoMovieRecoveryMapDesignSolutionOperation.Operation>[4],
-): ReturnType<IAutoMovieRecoveryMapDesignSolutionOperation.Operation> {
-  if (!(damping >= 0))
+  design: readonly (readonly number[])[],
+  right: readonly number[],
+  minimumRatio: number,
+  damping: number,
+  budget: IAutoMovieRecoveryCameraMapBudget,
+): IAutoMovieRecoveryMapDesignFit {
+  if (damping < 0)
     throw new Error(
       "camera-map: inadmissible local design dimensions or damping",
     );
@@ -35,7 +38,7 @@ export function solveRecoveryMapDesign(
   const solveRight: readonly number[] = factor.solveRight;
   const rank: IAutoMovieRecoveryMapDesignFactor["rank"] = factor.rank;
   const designRatio: number = factor.designRatio;
-  const options: Parameters<typeof AutoMovieEngineMath.decomposeSingularMatrix>[1] = {
+  const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: budget.maxLinearEntries,
     maxSweeps: budget.maxSingularSweeps,
     orthogonalityTolerance: 1e-12,
@@ -60,8 +63,10 @@ export function solveRecoveryMapDesign(
           at === row ? Math.sqrt(damping) : 0,
         ),
       );
-  const factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
-    damping === 0 ? rank : AutoMovieEngineMath.decomposeSingularMatrix(augmented, options);
+  const factors: IAutoMovieSingularDecomposition =
+    damping === 0
+      ? rank
+      : AutoMovieEngineMath.decomposeSingularMatrix(augmented, options);
   const step: number[] = new Array<number>(width).fill(0);
   for (let component: number = 0; component < width; component++) {
     const coefficient: number =

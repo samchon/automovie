@@ -1,4 +1,9 @@
-import { AutoMovieEngineNativeCoordinate, AutoMovieEngineViewOutline, AutoMovieEngineViewSection, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineNativeCoordinate,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckBaseTrial,
   IAutoMovieHumanHeadNeckCurves,
@@ -11,15 +16,18 @@ import type {
 
 import { AutoMovieHumanHeadNeckScalars } from "./AutoMovieHumanHeadNeckScalars";
 
-/** A complete radius-dependent original neck trial, before any emitted curve or loft. */
+/**
+ * A complete radius-dependent original neck trial, before any emitted curve or
+ * loft.
+ */
 export namespace AutoMovieHumanHeadNeckBaseTrial {
   /**
    * Reuse only identical binary64 theta readings of this immutable template.
    * Fixed native-piece intervals use the engine's unchanged K/2K nodes;
-   * variable height/site/preimage intervals are evaluated without retention.
-   * No world radius, station, height, side phase or frame enters this map.
-   * Its size is bounded by the fixed source-piece intervals' GL8 K=4/8 nodes,
-   * and it is released with this one base solve.
+   * variable height/site/preimage intervals are evaluated without retention. No
+   * world radius, station, height, side phase or frame enters this map. Its
+   * size is bounded by the fixed source-piece intervals' GL8 K=4/8 nodes, and
+   * it is released with this one base solve.
    */
   export function prepareNative(
     template: IAutoMovieViewSection.ISection,
@@ -64,16 +72,16 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
   }
 
   /**
-   * ISO 8559-1 3.1.7 identifies an anterior trapezius border, not a fixed
-   * polar angle. IEEE's 2021 Landmarking for Product Development report,
-   * Table 5 and section 4.21, uses an AP-depth quarter as a manual starting
-   * location together with greatest width and the neck/shoulder inflection.
-   * Here the posterior quarter-depth plane is a declared caliper proxy;
-   * its posterior orientation is an authoring choice, not the report's
-   * specified direction or a measured clinical landmark. Actual greatest
-   * width, ridge anatomy and whole course still require observation.
-   * The plane intersects this same native family at the public side height.
-   * No f1 tape residual, reference coordinate or finished curve chooses it.
+   * ISO 8559-1 3.1.7 identifies an anterior trapezius border, not a fixed polar
+   * angle. IEEE's 2021 Landmarking for Product Development report, Table 5 and
+   * section 4.21, uses an AP-depth quarter as a manual starting location
+   * together with greatest width and the neck/shoulder inflection. Here the
+   * posterior quarter-depth plane is a declared caliper proxy; its posterior
+   * orientation is an authoring choice, not the report's specified direction or
+   * a measured clinical landmark. Actual greatest width, ridge anatomy and
+   * whole course still require observation. The plane intersects this same
+   * native family at the public side height. No f1 tape residual, reference
+   * coordinate or finished curve chooses it.
    *
    * @evidence contracts/common.md#principled-implementation Intersects a declared AP plane with the same original native section, authors that trial's height spans, and measures their full physical derivative through the existing engine GL8 owner.
    * @evidence contracts/common.md#clear-and-simple-design One trial returns its radius, shared centre, height, actual named points and integral; no emitted geometry or second neck source supplies them.
@@ -172,55 +180,55 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
     );
     const turn: number = (2 * Math.PI) / family.clock;
     if (work !== undefined) work.baseMeasurements++;
-    const measured: ReturnType<typeof AutoMovieEngineCurve.measureCurveLength64> =
-      AutoMovieEngineCurve.measureCurveLength64(
-        partition
-          .slice(1)
-          .map(
-            (
-              end: number,
-              i: number,
-            ): Parameters<typeof AutoMovieEngineCurve.measureCurveLength64>[0][number] => ({
-              domain: { start: partition[i]!, end },
-              derivative(s: number): [number, number, number] {
-                if (work !== undefined) {
-                  work.baseFixedQueries++;
-                  work.baseRadiusQueries++;
-                }
-                const y: IAutoMovieViewOutline.IReading = read(
-                  preparedHeight,
-                  s,
-                );
-                const radiusAt: IAutoMovieViewOutline.IReading = read(
-                  radial,
-                  y.value,
-                );
-                const origin: IAutoMovieViewOutline.IReading = read(
-                  axis,
-                  y.value,
-                );
-                const theta: number = (2 * Math.PI * s) / family.clock;
-                const polar: IAutoMovieHumanHeadNeckBaseTrial.IPolarReading =
-                  native.at(theta, fixed.has(partition[i]!) && fixed.has(end));
-                const jet: IAutoMovieHumanHeadNeckBaseTrial.IPolarReading["jet"] =
-                  polar.jet;
-                const u: number = jet[0] * polar.cos;
-                const v: number = jet[0] * polar.sin;
-                const du: number = jet[1] * polar.cos - jet[0] * polar.sin;
-                const dv: number = jet[1] * polar.sin + jet[0] * polar.cos;
-                const dy: number = y.stationJet![0];
-                const q: number = radiusAt.value / r;
-                const dq: number = (radiusAt.stationJet![0] * dy) / r;
-                return [
-                  origin.stationJet![0] * dy + dq * u + q * du * turn,
-                  dy,
-                  dq * v + q * dv * turn,
-                ];
-              },
-            }),
-          ),
-        4,
-      );
+    const measured: ReturnType<
+      typeof AutoMovieEngineCurve.measureCurveLength64
+    > = AutoMovieEngineCurve.measureCurveLength64(
+      partition
+        .slice(1)
+        .map(
+          (
+            end: number,
+            i: number,
+          ): Parameters<
+            typeof AutoMovieEngineCurve.measureCurveLength64
+          >[0][number] => ({
+            domain: { start: partition[i]!, end },
+            derivative(s: number): [number, number, number] {
+              if (work !== undefined) {
+                work.baseFixedQueries++;
+                work.baseRadiusQueries++;
+              }
+              const y: IAutoMovieViewOutline.IReading = read(preparedHeight, s);
+              const radiusAt: IAutoMovieViewOutline.IReading = read(
+                radial,
+                y.value,
+              );
+              const origin: IAutoMovieViewOutline.IReading = read(
+                axis,
+                y.value,
+              );
+              const theta: number = (2 * Math.PI * s) / family.clock;
+              const polar: IAutoMovieHumanHeadNeckBaseTrial.IPolarReading =
+                native.at(theta, fixed.has(partition[i]!) && fixed.has(end));
+              const jet: IAutoMovieHumanHeadNeckBaseTrial.IPolarReading["jet"] =
+                polar.jet;
+              const u: number = jet[0] * polar.cos;
+              const v: number = jet[0] * polar.sin;
+              const du: number = jet[1] * polar.cos - jet[0] * polar.sin;
+              const dv: number = jet[1] * polar.sin + jet[0] * polar.cos;
+              const dy: number = y.stationJet![0];
+              const q: number = radiusAt.value / r;
+              const dq: number = (radiusAt.stationJet![0] * dy) / r;
+              return [
+                origin.stationJet![0] * dy + dq * u + q * du * turn,
+                dy,
+                dq * v + q * dv * turn,
+              ];
+            },
+          }),
+        ),
+      4,
+    );
     const points: [number, number, number][] = height.knots
       .slice(0, 4)
       .map((knot: IAutoMovieViewPart.IKnot): [number, number, number] => {
@@ -267,7 +275,7 @@ function prepareScalar(
     AutoMovieEngineViewOutline.create(outline);
   if ("detail" in prepared)
     throw new Error("Neck original source: " + prepared.detail);
-  return prepared;
+  return prepared.value;
 }
 
 /*
@@ -279,8 +287,8 @@ function read(
 ): IAutoMovieViewOutline.IReading {
   const result: ReturnType<typeof AutoMovieEngineViewOutline.at> =
     AutoMovieEngineViewOutline.at(outline, station);
-  if (typeof result === "string") throw new Error(result);
-  if (result.stationJet === null)
+  if (!result.success) throw new Error(result.reason);
+  if (result.value.stationJet === null)
     throw new Error("Neck original course has no regular derivative");
-  return result;
+  return result.value;
 }

@@ -3,6 +3,7 @@ import {
   IAutoMovieConstraintViolation,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstanceSetDesign,
+  IAutoMovieInstanceSetLayout,
   IAutoMovieQuaternion,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
@@ -49,7 +50,8 @@ export function builtInstanceSetPlacementBounds(
     throw new Error(
       `instance set "${set.id}" is placed along world route "${layout.route}", which a built environment carries no field to resolve`,
     );
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   validateBuiltPopulation({ set, prototypeBounds }, "$input", collector);
   const first: IAutoMovieConstraintViolation | undefined = collector.items[0];
   if (first !== undefined)
@@ -69,12 +71,13 @@ export function builtInstanceSetPlacementBounds(
               set,
               transform.translation,
             );
-            const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
-                transform.rotation,
-              ),
-            );
+            const rotation: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.normalize(
+                AutoMovieEngineQuaternion.multiply(
+                  AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
+                  transform.rotation,
+                ),
+              );
             return corners.map(
               (corner: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieEngineVector3.add(
@@ -123,21 +126,17 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 /*
  * A grid or lattice layout, the two kinds bounded by their hull slots.
  */
-type IGridLayout = Extract<
-  IAutoMovieInstanceSetDesign["layout"],
-  { kind: "grid" } | { kind: "lattice" }
->;
+type IGridLayout =
+  | IAutoMovieInstanceSetLayout.IGrid
+  | IAutoMovieInstanceSetLayout.ILattice;
 
 /*
  * Place one layout-local point under the set's anchor and base heading.
  */
-const placeInstancePoint: (
+function placeInstancePoint(
   set: IAutoMovieInstanceSetDesign,
   point: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  set: IAutoMovieInstanceSetDesign,
-  point: IAutoMovieVector3,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   const radians: number = (set.facingDeg * Math.PI) / 180;
   const cosine: number = Math.cos(radians);
   const sine: number = Math.sin(radians);
@@ -146,58 +145,52 @@ const placeInstancePoint: (
     y: set.anchor.y + point.y,
     z: set.anchor.z - point.x * sine + point.z * cosine,
   };
-};
+}
 
 /*
  * Scale one model-local point per axis.
  */
-const scaled: (
+function scaled(
   point: IAutoMovieVector3,
   scale: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  point: IAutoMovieVector3,
-  scale: IAutoMovieVector3,
-): IAutoMovieVector3 => ({
-  x: point.x * scale.x,
-  y: point.y * scale.y,
-  z: point.z * scale.z,
-});
+): IAutoMovieVector3 {
+  return {
+    x: point.x * scale.x,
+    y: point.y * scale.y,
+    z: point.z * scale.z,
+  };
+}
 
 /*
  * The eight corners of one model-local box, duplicates included when flat.
  */
-const prototypeBoxCorners: (
+function prototypeBoxCorners(
   bounds: IAutoMovieBuiltPopulation["prototypeBounds"],
-) => IAutoMovieVector3[] = (
-  bounds: IAutoMovieBuiltPopulation["prototypeBounds"],
-): IAutoMovieVector3[] => boxCorners(bounds.min, bounds.max);
+): IAutoMovieVector3[] {
+  return boxCorners(bounds.min, bounds.max);
+}
 
 /*
  * Every combination of per-axis extremes between two corners.
  */
-const boxCorners: (
+function boxCorners(
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
-) => IAutoMovieVector3[] = (
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieVector3[] =>
-  [min.x, max.x].flatMap((x: number): IAutoMovieVector3[] =>
+): IAutoMovieVector3[] {
+  return [min.x, max.x].flatMap((x: number): IAutoMovieVector3[] =>
     [min.y, max.y].flatMap((y: number): IAutoMovieVector3[] =>
       [min.z, max.z].map((z: number): IAutoMovieVector3 => ({ x, y, z })),
     ),
   );
+}
 
 /*
  * The prototype offset shared by every compact, non-explicit layout slot.
  */
-const prototypeOffsetBounds: (
+function prototypeOffsetBounds(
   set: IAutoMovieInstanceSetDesign,
   corners: readonly IAutoMovieVector3[],
-) => IAutoMovieSubjectBox = (
-  set: IAutoMovieInstanceSetDesign,
-  corners: readonly IAutoMovieVector3[],
-): IAutoMovieSubjectBox => {
+): IAutoMovieSubjectBox {
   const scaleRange: IAutoMovieInstanceSetDesign["variation"]["scale3"] =
     set.variation.scale3;
   const scales: IAutoMovieVector3[] =
@@ -248,11 +241,14 @@ const prototypeOffsetBounds: (
     corners.flatMap((corner: IAutoMovieVector3): IAutoMovieVector3[] =>
       scales.map(
         (scale: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineQuaternion.rotateVector(rotation, scaled(corner, scale)),
+          AutoMovieEngineQuaternion.rotateVector(
+            rotation,
+            scaled(corner, scale),
+          ),
       ),
     ),
   )!;
-};
+}
 
 /*
  * The set-local points that can carry a deterministic layout's extremes.
@@ -265,13 +261,10 @@ const prototypeOffsetBounds: (
  * layer reuses the full layer's corners; the heading turns only about the
  * vertical, so the full layer below already sets the horizontal extent.
  */
-const instanceSetExtremeSlots: (
+function instanceSetExtremeSlots(
   set: IAutoMovieInstanceSetDesign,
   layout: IGridLayout,
-) => IAutoMovieVector3[] = (
-  set: IAutoMovieInstanceSetDesign,
-  layout: IGridLayout,
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   const perLayer: number = layout.rows * layout.columns;
   const layers: number =
     layout.kind === "lattice" ? Math.ceil(set.count / perLayer) : 1;
@@ -290,18 +283,15 @@ const instanceSetExtremeSlots: (
         }),
       ),
   );
-};
+}
 
 /*
  * The hull corners of `count` slots laid row-major into `columns` columns.
  */
-const gridExtremeCells: (
+function gridExtremeCells(
   count: number,
   columns: number,
-) => Array<{ column: number; row: number }> = (
-  count: number,
-  columns: number,
-): Array<{ column: number; row: number }> => {
+): Array<IGridExtremeCellsResultItem> {
   const rows: number = Math.ceil(count / columns);
   const last: number = count - (rows - 1) * columns;
   if (rows === 1)
@@ -316,4 +306,9 @@ const gridExtremeCells: (
     { column: last - 1, row: rows - 1 },
     ...(last === columns ? [] : [{ column: columns - 1, row: rows - 2 }]),
   ];
-};
+}
+
+interface IGridExtremeCellsResultItem {
+  column: number;
+  row: number;
+}

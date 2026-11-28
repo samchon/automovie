@@ -1,16 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import {
-  motionHumanFootSwing
-} from "../../../../../packages/motions/src/compose/internal/motionHumanFootSwing";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionHumanFootSwing } from "../../../../../packages/motions/src/compose/internal/motionHumanFootSwing";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -22,12 +21,12 @@ const ROUNDING: number = 1e-9;
 const CLEARANCE: number = 0.05;
 
 /**
- * `motionHumanFootSwing` places a stepping foot through its swing: it
- * travels and turns on the minimum-jerk share of the swing's time, and its
- * sole's lowest point rises `clearance sin(πu)` above the line joining that
- * point's heights at the ends, the ankle raised further by however far the
- * foot's turn carries the sole below that line, so no sole point slides on the
- * support at lift-off or touch-down.
+ * `motionHumanFootSwing` places a stepping foot through its swing: it travels
+ * and turns on the minimum-jerk share of the swing's time, and its sole's
+ * lowest point rises `clearance sin(πu)` above the line joining that point's
+ * heights at the ends, the ankle raised further by however far the foot's turn
+ * carries the sole below that line, so no sole point slides on the support at
+ * lift-off or touch-down.
  *
  * The body is built whole (`humanFixtureBody`) for the left foot's sole.
  *
@@ -53,11 +52,12 @@ export async function test_motions_compose_foot_swing(): Promise<void> {
     ankle: { x: 0.1, y: 0.08, z: 0.4 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const at = (
+  function at(
     end: IAutoMovieMotionHumanFoot.IPlacement,
     u: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement =>
-    motionHumanFootSwing(body, "left", from, end, CLEARANCE, u);
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return motionHumanFootSwing(body, "left", from, end, CLEARANCE, u);
+  }
 
   // 1. The ends.
   TestValidator.predicate(
@@ -79,7 +79,10 @@ export async function test_motions_compose_foot_swing(): Promise<void> {
   // 3. A turning foot's sole.
   const tipped: IAutoMovieMotionHumanFoot.IPlacement = {
     ...to,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -30),
+    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 1, y: 0, z: 0 },
+      -30,
+    ),
   };
   const low0: number = HumanFoot.lowest(body, "left", from);
   const low1: number = HumanFoot.lowest(body, "left", tipped);
@@ -97,6 +100,11 @@ export async function test_motions_compose_foot_swing(): Promise<void> {
             ROUNDING
         );
       },
-    ) && nclose(AutoMovieEngineVector3.distance(at(tipped, 1).ankle, to.ankle), 0, ROUNDING),
+    ) &&
+      nclose(
+        AutoMovieEngineVector3.distance(at(tipped, 1).ankle, to.ankle),
+        0,
+        ROUNDING,
+      ),
   );
 }

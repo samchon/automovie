@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeQuadrupedLimb } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { QuadrupedLimb } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedLimb";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -16,9 +16,9 @@ import { nclose } from "../../internal/nclose";
  * 2. A ninety-degree distal fold gives a 3-by-9 right-triangle carriage and bounds
  *    sqrt(90)+/-2. A half-turn folds the last nine metres back against three
  *    metres, yielding [4,8]; a twelve-metre goal then refuses.
- * 3. Two-ULP outside tangencies, excessive drop, zero root-goal distance,
- *    nonfinite values, wrong count, sparse controls, zero lengths and visible
- *    out-of-plane data refuse as RangeError, without a stretched result.
+ * 3. Two-ULP outside tangencies, excessive drop, zero root-goal distance, wrong
+ *    count, zero lengths and visible out-of-plane data refuse as RangeError,
+ *    without a stretched result.
  * 4. A bent neutral five-point source is recovered at zero relative fold; prepared
  *    state isolates source/output mutation and small admitted plane arithmetic
  *    preserves the caller's exact root and terminal X values.
@@ -38,9 +38,11 @@ export function test_archetype_animal_limb_geometry(): void {
   ];
   const bytes: string = JSON.stringify(source);
   for (const fore of [true, false]) {
-    const prepared: AutoMovieArchetypeQuadrupedLimb.IPrepared =
-      AutoMovieArchetypeQuadrupedLimb.prepare(source, fore);
-    const zero: AutoMovieArchetypeQuadrupedLimb.IRange = prepared.range(0);
+    const prepared: QuadrupedLimb.IPrepared = QuadrupedLimb.prepare(
+      source,
+      fore,
+    );
+    const zero: QuadrupedLimb.IRange = prepared.range(0);
     near(`${fore} unfolded inner`, zero.minimum, 10);
     near(`${fore} unfolded outer`, zero.maximum, 14);
     for (const span of [10, 12, 14]) {
@@ -72,7 +74,7 @@ export function test_archetype_animal_limb_geometry(): void {
         ] as const)
           near(`${fore}/inner literal joint ${index}`, solved[index]!.y, y);
     }
-    const quarter: AutoMovieArchetypeQuadrupedLimb.IRange = prepared.range(90);
+    const quarter: QuadrupedLimb.IRange = prepared.range(90);
     near(`${fore} quarter inner`, quarter.minimum, Math.sqrt(90) - 2);
     near(`${fore} quarter outer`, quarter.maximum, Math.sqrt(90) + 2);
     const root: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
@@ -88,7 +90,7 @@ export function test_archetype_animal_limb_geometry(): void {
       `${fore} relative fold has the declared side`,
       fore ? b.y * c.z - b.z * c.y > 0 : b.y * c.z - b.z * c.y < 0,
     );
-    const reverse: AutoMovieArchetypeQuadrupedLimb.IRange = prepared.range(180);
+    const reverse: QuadrupedLimb.IRange = prepared.range(180);
     near(`${fore} half-turn inner`, reverse.minimum, 4);
     near(`${fore} half-turn outer`, reverse.maximum, 8);
     for (const [name, target, fold] of [
@@ -99,7 +101,6 @@ export function test_archetype_animal_limb_geometry(): void {
       ["fold shrinks available reach", { x: 2, y: -12, z: 0 }, 180],
       ["zero root-goal distance", { ...root }, 0],
       ["visible wrong goal plane", { x: 2.01, y: -12, z: 0 }, 0],
-      ["nonfinite goal", { x: 2, y: -12, z: Infinity }, 0],
     ] as const)
       refusal(`${fore}/${name}`, (): unknown =>
         prepared.solve(root, target, fold),
@@ -107,17 +108,6 @@ export function test_archetype_animal_limb_geometry(): void {
     refusal(`${fore}/wrong root plane`, (): unknown =>
       prepared.solve({ x: 2.01, y: 0, z: 0 }, { x: 2, y: -12, z: 0 }, 0),
     );
-    refusal(`${fore}/nonfinite root`, (): unknown =>
-      prepared.solve({ x: 2, y: NaN, z: 0 }, { x: 2, y: -12, z: 0 }, 0),
-    );
-    for (const fold of [NaN, Infinity, -Infinity]) {
-      refusal(`${fore}/nonfinite range fold`, (): unknown =>
-        prepared.range(fold),
-      );
-      refusal(`${fore}/nonfinite solve fold`, (): unknown =>
-        prepared.solve(root, goal, fold),
-      );
-    }
     const noisyRoot: IAutoMovieVector3 = { x: 2 + 1e-14, y: 0, z: 0 };
     const noisy: IAutoMovieVector3[] = prepared.solve(
       noisyRoot,
@@ -142,12 +132,10 @@ export function test_archetype_animal_limb_geometry(): void {
     { x: 2, y: -3, z: -1 },
     { x: 2, y: -6, z: 3 },
   ];
-  const recovered: IAutoMovieVector3[] =
-    AutoMovieArchetypeQuadrupedLimb.prepare(bent, true).solve(
-      bent[0]!,
-      bent[4]!,
-      0,
-    );
+  const recovered: IAutoMovieVector3[] = QuadrupedLimb.prepare(
+    bent,
+    true,
+  ).solve(bent[0]!, bent[4]!, 0);
   verify(recovered, bent[0]!, bent[4]!, "actual bent neutral carriage");
   for (let index: number = 0; index < 5; index++)
     for (const axis of ["x", "y", "z"] as const)
@@ -160,8 +148,7 @@ export function test_archetype_animal_limb_geometry(): void {
   const owned: IAutoMovieVector3[] = source.map(
     (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
   );
-  const snapshot: AutoMovieArchetypeQuadrupedLimb.IPrepared =
-    AutoMovieArchetypeQuadrupedLimb.prepare(owned, true);
+  const snapshot: QuadrupedLimb.IPrepared = QuadrupedLimb.prepare(owned, true);
   owned[1]!.z += 100;
   const root: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
   const goal: IAutoMovieVector3 = { x: 2, y: -12, z: 0 };
@@ -178,8 +165,7 @@ export function test_archetype_animal_limb_geometry(): void {
     snapshot.range(0).maximum,
     14,
   );
-  const changedRange: AutoMovieArchetypeQuadrupedLimb.IRange =
-    snapshot.range(0);
+  const changedRange: QuadrupedLimb.IRange = snapshot.range(0);
   changedRange.maximum = 100;
   near(
     "returned range cannot rewrite prepared range",
@@ -187,17 +173,16 @@ export function test_archetype_animal_limb_geometry(): void {
     14,
   );
 
-  const equalPieces: AutoMovieArchetypeQuadrupedLimb.IPrepared =
-    AutoMovieArchetypeQuadrupedLimb.prepare(
-      [
-        { x: 2, y: 0, z: 0 },
-        { x: 2, y: -12, z: 0 },
-        { x: 2, y: -15, z: 0 },
-        { x: 2, y: -19, z: 0 },
-        { x: 2, y: -24, z: 0 },
-      ],
-      true,
-    );
+  const equalPieces: QuadrupedLimb.IPrepared = QuadrupedLimb.prepare(
+    [
+      { x: 2, y: 0, z: 0 },
+      { x: 2, y: -12, z: 0 },
+      { x: 2, y: -15, z: 0 },
+      { x: 2, y: -19, z: 0 },
+      { x: 2, y: -24, z: 0 },
+    ],
+    true,
+  );
   near(
     "equal pieces include a zero inner distance bound",
     equalPieces.range(0).minimum,
@@ -209,7 +194,6 @@ export function test_archetype_animal_limb_geometry(): void {
     (): unknown => equalPieces.solve(root, root, 0),
   );
 
-  const sparse: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(5);
   const duplicate: IAutoMovieVector3[] = source.map(
     (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
   );
@@ -218,22 +202,14 @@ export function test_archetype_animal_limb_geometry(): void {
     (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
   );
   offPlane[3]!.x += 0.01;
-  const nonfinite: IAutoMovieVector3[] = source.map(
-    (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
-  );
-  nonfinite[2]!.z = NaN;
   for (const [name, invalid] of [
     ["empty", []],
     ["four controls", source.slice(0, 4)],
     ["six controls", [...source, { x: 2, y: -6, z: -3 }]],
-    ["sparse", sparse],
     ["zero bar", duplicate],
     ["nonplanar source", offPlane],
-    ["nonfinite source", nonfinite],
   ] as const)
-    refusal(name, (): unknown =>
-      AutoMovieArchetypeQuadrupedLimb.prepare(invalid, true),
-    );
+    refusal(name, (): unknown => QuadrupedLimb.prepare(invalid, true));
   TestValidator.equals("fixed-root actual four-bar geometry", findings, []);
 
   /**

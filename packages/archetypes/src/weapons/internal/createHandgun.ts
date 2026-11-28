@@ -1,18 +1,14 @@
-import { AutoMovieArchetypeHandgun } from "../AutoMovieArchetypeHandgun";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeHandgun } from "../AutoMovieArchetypeHandgun";
 import "../constants/HANDGUN_BANDS";
 import "../constants/HANDGUN_MODELS";
 import { HandgunActions } from "./HandgunActions";
+import { HandgunRecipe } from "./HandgunRecipe";
 
 /*
  * A handgun as a film prop: a self-loading pistol, a slide over a frame with a
@@ -39,35 +35,31 @@ import { HandgunActions } from "./HandgunActions";
 export function createHandgun(
   params: AutoMovieArchetypeHandgun.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeHandgun.Affordance, AutoMovieArchetypeHandgun.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeHandgun.Affordance,
+  AutoMovieArchetypeHandgun.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>(
       "handgun",
-      AutoMovieArchetypeHandgun.UNITS,
+      HandgunRecipe.UNITS,
       seed,
       params,
     );
-  const frame: AutoMovieArchetypeHandgun.Frame = ArchetypeDraw.choice(
-    "handgun",
-    "frame",
-    params.frame,
-    AutoMovieArchetypeHandgun.FRAMES,
-  );
+  const frame: AutoMovieArchetypeHandgun.Frame = params.frame;
   // One of the frame's two read pistols whole, and a GLOCK's sights, which set its sight radius.
-  const model: {
-    name: AutoMovieArchetypeHandgun.Model | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeHandgun.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeHandgun.MODELS[frame],
-  );
+  const model: ICreateHandgunModel =
+    draw.model<AutoMovieArchetypeHandgun.Model>(
+      "model",
+      params.model,
+      HandgunRecipe.MODELS[frame],
+    );
   draw.model<AutoMovieArchetypeHandgun.Sights>(
     "sights",
     params.sights,
-    model.name === undefined ? undefined : AutoMovieArchetypeHandgun.SIGHTS[model.name],
+    model.name === undefined ? undefined : HandgunRecipe.SIGHTS[model.name],
   );
-  draw.dimensions(AutoMovieArchetypeHandgun.BANDS[frame], AutoMovieArchetypeHandgun.BANDS);
+  draw.dimensions(HandgunRecipe.BANDS[frame], HandgunRecipe.BANDS);
   // A revolver's or a flintlock pistol's sight line, where no maker gives its radius: a revolver's from the top strap's groove to the muzzle, a flintlock's along its barrel, which carries no sights.
   if (frame === "revolver" && draw.values.sightRadius === undefined)
     draw.derive("sightRadius", HandgunActions.radius(draw.values));
@@ -81,11 +73,11 @@ export function createHandgun(
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
     id: params.id,
-    name: AutoMovieArchetypeHandgun.NAMES[frame],
+    name: HandgunRecipe.NAMES[frame],
     draw,
   });
   const loaded: number =
-    params.loaded === true ? AutoMovieArchetypeHandgun.AMMUNITION[frame] : 0;
+    params.loaded === true ? HandgunRecipe.AMMUNITION[frame] : 0;
   if (frame === "revolver" || frame === "flintlock") {
     if (frame === "revolver") HandgunActions.revolver(builder, d);
     else HandgunActions.flintlock(builder, d);
@@ -154,7 +146,7 @@ export function createHandgun(
     extent: null,
     grip: "power",
     aperture: d.width!,
-    travel: AutoMovieArchetypeHandgun.RACK,
+    travel: HandgunRecipe.RACK,
     parts: ["slide"],
   });
   for (const [id, z] of [
@@ -190,4 +182,11 @@ export function createHandgun(
     extent: null,
   });
   return builder.build(d.mass! + loaded);
+}
+
+interface ICreateHandgunModel {
+  name: AutoMovieArchetypeHandgun.Model | undefined;
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>
+  >;
 }

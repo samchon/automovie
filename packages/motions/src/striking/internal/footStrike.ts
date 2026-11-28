@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,10 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -161,18 +164,19 @@ export namespace footStrike {
       { name: "impact", seconds: shown },
       { name: "recovered", seconds: duration },
     ]);
-    const share = (seconds: number): number =>
-      seconds <= shown
+    function share(seconds: number): number {
+      return seconds <= shown
         ? AutoMovieEngineMotionSampling.minimumJerkShare(seconds / shown)
         : 1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (seconds - shown) / recoil,
-          );
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (seconds - shown) / recoil,
+            );
+    }
 
     // The geometry reads the target as the placed performance shows it: the
     // plan solves it when it is prepared, as the close strike's is, and each
     // read before that builds it cold on the performance as placed so far.
-    const build = (): IAutoMovieMotionHumanActionPlan => {
+    function build(): IAutoMovieMotionHumanActionPlan {
       // The target, the line and the form's directions.
       const target: IAutoMovieVector3 = StrikingTarget.aim(
         context,
@@ -204,29 +208,35 @@ export namespace footStrike {
       const turn: number = p.technique === "side" ? 90 * sign : 0;
       const away: number = p.technique === "back" ? 180 * sign : 0;
       const whole: number = p.spin === true ? 360 * sign : 0;
-      const spun = (seconds: number): number =>
-        whole *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, seconds / Math.max(1e-6, spinTime * strike)),
-          ) +
-        away * share(seconds);
+      function spun(seconds: number): number {
+        return (
+          whole *
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              Math.min(1, seconds / Math.max(1e-6, spinTime * strike)),
+            ) +
+          away * share(seconds)
+        );
+      }
       const lift: number = JUMP[1] * (m.thigh + m.shank);
-      const hop = (seconds: number): number =>
-        p.jump === true && seconds > chamber && seconds < shown + 0.5 * JUMP[0]
+      function hop(seconds: number): number {
+        return p.jump === true &&
+          seconds > chamber &&
+          seconds < shown + 0.5 * JUMP[0]
           ? lift *
-            Math.sin(
-              (Math.PI * (seconds - chamber)) /
-                (shown + 0.5 * JUMP[0] - chamber),
-            )
+              Math.sin(
+                (Math.PI * (seconds - chamber)) /
+                  (shown + 0.5 * JUMP[0] - chamber),
+              )
           : 0;
+      }
       const feet: ReturnType<typeof StrikingTarget.feet> = StrikingTarget.feet(
         context.entry,
       );
-      const lowerWith = (
+      function lowerWith(
         drop: number,
         tilt?: CloseStrikeLegs.ITilt,
-      ): IAutoMovieMotionHumanPrimitive =>
-        CloseStrikeLegs(body, entry, feet, support, {
+      ): IAutoMovieMotionHumanPrimitive {
+        return CloseStrikeLegs(body, entry, feet, support, {
           duration,
           turn,
           lean: 0,
@@ -241,17 +251,19 @@ export namespace footStrike {
           raise: KickForm.PIVOT.raise,
           ...(tilt === undefined ? {} : { tilt }),
         });
-      const hipOf = (
+      }
+      function hipOf(
         primitive: IAutoMovieMotionHumanPrimitive,
         seconds: number = shown,
-      ): IAutoMovieVector3 =>
-        HumanTrunk.resolve(
+      ): IAutoMovieVector3 {
+        return HumanTrunk.resolve(
           body,
           primitive.write(entry, seconds),
           undefined,
           undefined,
           new Set<AutoMovieHumanoidBone>([`${side}UpperLeg`]),
         ).get(`${side}UpperLeg`)!.worldPosition;
+      }
       const offset: IAutoMovieVector3 = HumanFoot.point(
         body,
         side,
@@ -261,7 +273,10 @@ export namespace footStrike {
           rotation,
         },
       );
-      let ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, offset);
+      let ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        target,
+        offset,
+      );
       const reach: number = m.thigh + m.shank;
 
       // A low target drops the hips, the support knee bending, until the leg
@@ -273,7 +288,8 @@ export namespace footStrike {
       );
       const straight: number = STRAIGHT * reach;
       const drop: number =
-        level < straight && AutoMovieEngineVector3.distance(ankle, standing) > straight
+        level < straight &&
+        AutoMovieEngineVector3.distance(ankle, standing) > straight
           ? Math.min(
               DROP * reach,
               Math.max(
@@ -315,16 +331,19 @@ export namespace footStrike {
           reason: `the sweep needs ${AutoMovieEngineVector3.distance(ankle, hip).toFixed(3)} m from the hip to the partner's ankle, beyond the leg's ${reach.toFixed(3)} m`,
           fix: "stand closer to the partner, or sweep a nearer leg",
         });
-      const clamp = (goal: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.distance(goal, hip) > reach
+      function clamp(goal: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.distance(goal, hip) > reach
           ? AutoMovieEngineVector3.add(
               hip,
               AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(goal, hip)),
+                AutoMovieEngineVector3.normalize(
+                  AutoMovieEngineVector3.subtract(goal, hip),
+                ),
                 reach,
               ),
             )
           : goal;
+      }
       ankle = clamp(ankle);
 
       // The knee bends toward the line between the hip and the ankle, raised,
@@ -333,8 +352,8 @@ export namespace footStrike {
       const pelvis: IAutoMovieQuaternion = humanPostureHeading(
         lower.write(entry, shown),
       );
-      const hinted = (at: IAutoMovieVector3): IAutoMovieVector3 =>
-        FootStrikeTilt.knee(
+      function hinted(at: IAutoMovieVector3): IAutoMovieVector3 {
+        return FootStrikeTilt.knee(
           side,
           pelvis,
           hip,
@@ -344,16 +363,24 @@ export namespace footStrike {
             AutoMovieEngineVector3.scale(FootStrikeForms.UP, 0.25 * m.thigh),
           ),
         );
+      }
       // The foot's attitude is the form's, turned square to the shank it
       // ends (the knee placed toward its hint by the two links' closed form),
       // so the ankle stays near neutral at the contact whatever the target's
       // height and however far the knee is bent there; the ankle is placed
       // again for that attitude.
-      const square = (
+      function square(
         v: IAutoMovieVector3,
         along: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(along, AutoMovieEngineVector3.dot(v, along)));
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.subtract(
+          v,
+          AutoMovieEngineVector3.scale(
+            along,
+            AutoMovieEngineVector3.dot(v, along),
+          ),
+        );
+      }
       for (let i: number = 0; i < 2; ++i) {
         const leg: IAutoMovieVector3 = FootStrikeTilt.shank(
           hip,
@@ -367,7 +394,8 @@ export namespace footStrike {
           leg,
         );
         if (AutoMovieEngineVector3.length(toes) < 1e-3) break;
-        const pointing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(toes);
+        const pointing: IAutoMovieVector3 =
+          AutoMovieEngineVector3.normalize(toes);
         rotation = StrikingBody.foot(
           pointing,
           AutoMovieEngineVector3.normalize(
@@ -471,7 +499,7 @@ export namespace footStrike {
         clock,
         primitives: [lower, leg],
       });
-    };
+    }
     const shape: motionPrepared.IValue<IAutoMovieMotionHumanActionPlan> =
       motionPrepared(build);
     return {

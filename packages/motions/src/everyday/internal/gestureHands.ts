@@ -91,9 +91,7 @@ export namespace gestureHands {
     const emblem: ReturnType<typeof HumanHand.shape> | undefined =
       p.shape === undefined ? undefined : HumanHandShape.emblem(side, p.shape);
     // The finger table of a goal's shape: the emblem's when one is given.
-    const table = (
-      shape: IAutoMovieMotionHumanHand.Shape,
-    ): readonly IFinger[] => {
+    function table(shape: IAutoMovieMotionHumanHand.Shape): readonly IFinger[] {
       const angles: ReturnType<typeof HumanHand.shape> =
         emblem ?? HumanHand.shape(side, shape);
       return (Object.keys(angles) as AutoMovieHumanoidBone[]).map(
@@ -104,7 +102,7 @@ export namespace gestureHands {
           curls: !bone.includes("Thumb") && emblem === undefined,
         }),
       );
-    };
+    }
     // The stroke's own shape and surface, fixed by its kind, prepared here;
     // any other goal is read as it comes.
     const strokeFingers: readonly IFinger[] = table(stroke.shape);

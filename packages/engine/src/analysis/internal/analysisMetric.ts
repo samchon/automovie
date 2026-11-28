@@ -19,8 +19,8 @@ import { analysisTargetMet } from "./analysisTargetMet";
  *
  * A metric with no value must say why. Passing a value and a gap together, or
  * neither, throws: those are the two shapes that let an absent measurement
- * masquerade as a result. A non-finite value also throws. A metric with no
- * value never carries a target, whatever was declared for its key.
+ * masquerade as a result. A metric with no value never carries a target,
+ * whatever was declared for its key.
  *
  * Units are compared as exact strings with no conversion, so `lx` and `lux` are
  * different units. The first target with the metric's key decides; duplicate
@@ -52,8 +52,6 @@ export function analysisMetric(
     throw new Error(
       `analysis metric "${key}" carries both a value and a gap; a measured metric has no gap`,
     );
-  if (!Number.isFinite(value))
-    throw new Error(`analysis metric "${key}" value must be finite, but was ${value}`);
   const target: IAutoMovieAnalysisTarget | undefined = props.targets.find(
     (entry: IAutoMovieAnalysisTarget): boolean => entry.key === key,
   );

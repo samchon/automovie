@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionPlan,
@@ -38,14 +41,16 @@ export function HumanPerformanceFlightFailure(
   start: number,
   takeoff: number,
   unturned: (seconds: number) => IAutoMoviePose,
-  resolution?: () => ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  resolution?: () => ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  >,
 ): Error {
   const boundary: IHumanPerformanceFlightFailureBoundaryItem[] = [];
-  const view: DataView = new DataView(new ArrayBuffer(8));
+  // Adjacent finite film times, without an authored time offset.
   for (const time of [
-    neighbour(takeoff, -1, view),
+    AutoMovieEngineMath.adjacentFloat64(takeoff, false),
     takeoff,
-    neighbour(takeoff, 1, view),
+    AutoMovieEngineMath.adjacentFloat64(takeoff, true),
   ]) {
     const local: number = Math.min(plan.duration, Math.max(0, time - start));
     try {
@@ -206,23 +211,4 @@ function rotation(value: IAutoMovieQuaternion): Rotation {
  */
 function boneNumbers(bone: IAutoMovieResolvedBone): IShape["bones"][number] {
   return [bone.bone, vector(bone.worldPosition), rotation(bone.worldRotation)];
-}
-/*
- * The alternatives of `NeighbourDirection`'s site.
- */
-type NeighbourDirection = -1 | 1;
-
-/*
- * Adjacent finite-film time by IEEE encoding, without an authored time offset.
- */
-function neighbour(
-  value: number,
-  direction: NeighbourDirection,
-  view: DataView,
-): number {
-  if (value === 0) return direction * Number.MIN_VALUE;
-  view.setFloat64(0, value, false);
-  const change: bigint = BigInt(value > 0 ? direction : -direction);
-  view.setBigUint64(0, view.getBigUint64(0, false) + change, false);
-  return view.getFloat64(0, false);
 }

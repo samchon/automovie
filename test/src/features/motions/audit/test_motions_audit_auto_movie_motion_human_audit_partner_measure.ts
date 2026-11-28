@@ -1,4 +1,4 @@
-﻿import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
@@ -6,20 +6,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditPartner
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanAuditPartner } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -30,8 +22,9 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * @param body The body.
  * @returns Metres.
  */
-const deep = (body: IAutoMovieMotionHumanBody): number =>
-  body.measure.chestDepth / 4;
+function deep(body: IAutoMovieMotionHumanBody): number {
+  return body.measure.chestDepth / 4;
+}
 
 /**
  * `AutoMovieMotionHumanAuditPartner.measure` reads how deep two people pass
@@ -59,33 +52,36 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
     body,
     resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
   );
-  const motion = (
-    x: (t: number) => number,
-  ): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 1,
-    segments: () => [],
-    bones: (subject: string, t: number) =>
-      subject === "a"
-        ? still
-        : new Map(
-            [...still].map(
-              ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-                AutoMovieHumanoidBone,
-                IAutoMovieResolvedBone,
-              ] => [
-                name,
-                {
-                  ...bone,
-                  worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, {
-                    x: x(t),
-                    y: 0,
-                    z: 0,
-                  }),
-                },
-              ],
+  function motion(x: (t: number) => number): IAutoMovieMotionHumanAuditMotion {
+    return {
+      duration: 1,
+      segments: () => [],
+      bones: (subject: string, t: number) =>
+        subject === "a"
+          ? still
+          : new Map(
+              [...still].map(
+                ([name, bone]: [
+                  AutoMovieHumanoidBone,
+                  IAutoMovieResolvedBone,
+                ]): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
+                  name,
+                  {
+                    ...bone,
+                    worldPosition: AutoMovieEngineVector3.add(
+                      bone.worldPosition,
+                      {
+                        x: x(t),
+                        y: 0,
+                        z: 0,
+                      },
+                    ),
+                  },
+                ],
+              ),
             ),
-          ),
-  });
+    };
+  }
   const a: IAutoMovieMotionHumanAuditPartner.IPerson = { subject: "a", body };
   const b: IAutoMovieMotionHumanAuditPartner.IPerson = { subject: "b", body };
   TestValidator.equals(

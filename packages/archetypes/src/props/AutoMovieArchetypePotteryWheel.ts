@@ -1,28 +1,30 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createPotteryWheel as createPotteryWheelImplementation } from "./internal/createPotteryWheel";
 
 /** Public operations for Auto Movie Archetype Pottery Wheel. */
 export namespace AutoMovieArchetypePotteryWheel {
   /**
-   * A potter's wheel: a wheel head turning on a stand, with a form of clay thrown
-   * on it whose wall rises as the hands draw it up.
+   * A potter's wheel: a wheel head turning on a stand, with a form of clay
+   * thrown on it whose wall rises as the hands draw it up.
    *
    * The wheel stands on the floor at the origin, its head's axis along `+Y`.
    * `head` is the head's articulation, a crank that turns without limit, so an
    * act spins it. The clay is centred on the head: a lump and a wall of `clay`
    * radius whose top stands `start` above the head and rises by up to `rise` on
-   * the `raise` slider as it is drawn up. Clay is round about the head's axis, so
-   * every point of its wall at one height is the same contact in the turning
+   * the `raise` slider as it is drawn up. Clay is round about the head's axis,
+   * so every point of its wall at one height is the same contact in the turning
    * head's frame: `outside` is the wall's outer face at its top, facing `+Z`,
    * `inside` its inner face, facing `-Z`, both riding the rise.
    *
    * @param params The optional scene id.
    * @returns The wheel and its contacts, metres.
    */
-  export function create(params?: AutoMovieArchetypePotteryWheel.IParams): AutoMovieArchetype<
-  AutoMovieArchetypePotteryWheel.Affordance,
-  AutoMovieArchetypePotteryWheel.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypePotteryWheel.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePotteryWheel.Affordance,
+    AutoMovieArchetypePotteryWheel.Dimension
+  > {
     return createPotteryWheelImplementation(params);
   }
 
@@ -60,4 +62,5 @@ export namespace AutoMovieArchetypePotteryWheel {
 
     /** The mass. */
     mass: number;
-  }}
+  }
+}

@@ -2,7 +2,7 @@ import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { configurePhysicalJointMotor } from "./configurePhysicalJointMotor";
 
 /*
  * Withdraw all default actuator effort once: clear the body's forces and
@@ -21,7 +21,7 @@ export function releasePhysicalTracking(
   }
   if (bound.released.has(body.id)) return;
   for (const joint of body.profile.joints)
-    AutoMovieEnginePhysics.configurePhysicalJointMotor({
+    configurePhysicalJointMotor({
       world,
       native: bound.joints.get(`${body.id}/${joint.id}`)!,
       joint,

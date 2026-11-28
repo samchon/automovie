@@ -1,21 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { StationeryDrawData } from "./StationeryDrawData";
 
 /**
- * Shared measurement records, geometry preparation and panel contacts for stationery producers.
+ * Shared measurement records, geometry preparation and panel contacts for
+ * stationery producers.
  */
 export namespace StationeryDraw {
-  /**
-   * Saved selectors for the book, loose sheet, pen, clipboard and folded map.
-   */
+  /** Saved selectors for the book, loose sheet, pen, clipboard and folded map. */
   export type Kind = "book" | "paper" | "pen" | "clipboard" | "map";
 
   /** Saved selectors used by the stationery gallery and replay entry. */
@@ -28,7 +25,8 @@ export namespace StationeryDraw {
   ];
 
   /**
-   * Available grip, face, cover, page and fold contact names across stationery models.
+   * Available grip, face, cover, page and fold contact names across stationery
+   * models.
    */
   export type Affordance =
     | "grip"
@@ -42,8 +40,8 @@ export namespace StationeryDraw {
     | "support-grip";
 
   /**
-   * Panel width along X, length along Z and thickness along Y in metres.
-   * A pen uses length and barrel diameter as `thickness`. Mass is in kilograms.
+   * Panel width along X, length along Z and thickness along Y in metres. A pen
+   * uses length and barrel diameter as `thickness`. Mass is in kilograms.
    */
   export type Dimension = "width" | "length" | "thickness" | "mass";
 
@@ -58,40 +56,59 @@ export namespace StationeryDraw {
   };
 
   /**
-   * Saved kind, optional scene ID and compatible fixed dimensions or clipboard model.
+   * Saved kind, optional scene ID and compatible fixed dimensions or clipboard
+   * model.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Selects the named construction and its measurement table. */
-    kind: Kind;
+    kind: K;
 
     /**
-     * Catalogue model for clipboard recipes. Other kinds have an empty model table.
+     * Catalogue model for clipboard recipes. Other kinds have an empty model
+     * table.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;
   }
 
-  /**
-   * One clipboard model's correlated numbers in the declared dimension units.
-   */
+  /** One clipboard model's correlated numbers in the declared dimension units. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
+  /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    book: never;
+    paper: never;
+    pen: never;
+    clipboard: "56055" | "604037";
+    map: never;
+  }
+
   /** Esselte A4 model labels `56055` and `604037`. */
-  export type Model = "56055" | "604037";
+  export type Model = IKindModels[Kind];
 
   /**
-   * Whole board dimensions and mass for the two Esselte clipboards.
-   * Both bodies share a 232 by 349 millimetre face and 3 millimetre
-   * thickness. `56055` comes first and has the seedless default mass.
+   * Whole board dimensions and mass for the two Esselte clipboards. Both bodies
+   * share a 232 by 349 millimetre face and 3 millimetre thickness. `56055`
+   * comes first and has the seedless default mass.
    *
    * @see https://docs.rs-online.com/6055/A700000015150044.pdf
    * @see https://docs.rs-online.com/86b9/A700000015142764.pdf
    */
-  export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Record<Model, Figures>>>>
-  > = {
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
     clipboard: {
       "56055": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.168 },
       "604037": { width: 0.232, length: 0.349, thickness: 0.003, mass: 0.19 },
@@ -99,15 +116,31 @@ export namespace StationeryDraw {
   };
 
   /**
-   * Free dimensions by saved kind. Clipboard geometry and mass come from the catalogue.
+   * Free dimensions by saved kind. Clipboard geometry and mass come from the
+   * catalogue.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = {
     book: {
-      width: AutoMovieArchetypeBand.metres(0.11, 0.156, StationeryDrawData.BOOK, true),
-      length: AutoMovieArchetypeBand.metres(0.178, 0.234, StationeryDrawData.BOOK, true),
-      thickness: AutoMovieArchetypeBand.metres(0.009, 0.039, StationeryDrawData.THICKNESS, true),
+      width: AutoMovieArchetypeBand.metres(
+        0.11,
+        0.156,
+        StationeryDrawData.BOOK,
+        true,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        0.178,
+        0.234,
+        StationeryDrawData.BOOK,
+        true,
+      ),
+      thickness: AutoMovieArchetypeBand.metres(
+        0.009,
+        0.039,
+        StationeryDrawData.THICKNESS,
+        true,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.17,
@@ -117,8 +150,18 @@ export namespace StationeryDraw {
       ),
     },
     paper: {
-      width: AutoMovieArchetypeBand.metres(0.21, 0.216, StationeryDrawData.PAPER, true),
-      length: AutoMovieArchetypeBand.metres(0.279, 0.297, StationeryDrawData.PAPER, true),
+      width: AutoMovieArchetypeBand.metres(
+        0.21,
+        0.216,
+        StationeryDrawData.PAPER,
+        true,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        0.279,
+        0.297,
+        StationeryDrawData.PAPER,
+        true,
+      ),
       thickness: AutoMovieArchetypeBand.metres(
         0.0001,
         0.0001,
@@ -134,8 +177,18 @@ export namespace StationeryDraw {
       ),
     },
     pen: {
-      length: AutoMovieArchetypeBand.metres(0.1445, 0.149, StationeryDrawData.PEN, true),
-      thickness: AutoMovieArchetypeBand.metres(0.006, 0.013, StationeryDrawData.PEN, true),
+      length: AutoMovieArchetypeBand.metres(
+        0.1445,
+        0.149,
+        StationeryDrawData.PEN,
+        true,
+      ),
+      thickness: AutoMovieArchetypeBand.metres(
+        0.006,
+        0.013,
+        StationeryDrawData.PEN,
+        true,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.005,
@@ -148,13 +201,25 @@ export namespace StationeryDraw {
     map: {
       width: AutoMovieArchetypeBand.metres(0.11, 0.11, StationeryDrawData.MAP),
       length: AutoMovieArchetypeBand.metres(0.25, 0.25, StationeryDrawData.MAP),
-      thickness: AutoMovieArchetypeBand.metres(0.007, 0.007, StationeryDrawData.MAP, true),
-      mass: AutoMovieArchetypeBand.of("kg", 0.089, 0.09, StationeryDrawData.MAP, true),
+      thickness: AutoMovieArchetypeBand.metres(
+        0.007,
+        0.007,
+        StationeryDrawData.MAP,
+        true,
+      ),
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        0.089,
+        0.09,
+        StationeryDrawData.MAP,
+        true,
+      ),
     },
   };
 
   /**
-   * The applicable admitted dimensions and a builder carrying the same draw provenance.
+   * The applicable admitted dimensions and a builder carrying the same draw
+   * provenance.
    */
   export interface IPrepareResult<Id extends Affordance> {
     /** Model builder initialized with the owner's recorded dimensions. */
@@ -190,10 +255,11 @@ export namespace StationeryDraw {
       BANDS,
     );
     // A clipboard is one of Esselte's two models whole.
-    const model: {
-      name: Model | undefined;
-      figures: Figures;
-    } = draw.model<Model>("model", params.model, MODELS[kind]);
+    const model: IPrepareModel = draw.model<Model>(
+      "model",
+      params.model,
+      MODELS[kind],
+    );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,
       ...model.figures,
@@ -225,7 +291,8 @@ export namespace StationeryDraw {
    *
    * @param builder The prop under construction.
    * @param dimensions Model panel dimensions in metres.
-   * @param gripInset Distance in metres from the near `+Z` boundary toward centre.
+   * @param gripInset Distance in metres from the near `+Z` boundary toward
+   *   centre.
    * @param rides Optional `fold` mechanism carrying the face frame.
    */
   export function addPanelContacts(
@@ -253,12 +320,19 @@ export namespace StationeryDraw {
       id: "face",
       kind: "surface",
       direction: "normal",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, thick, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, thick, 0),
+      ),
       extent: null,
       width,
       depth: length,
       ...(rides === undefined ? {} : { rides }),
     });
+  }
+
+  interface IPrepareModel {
+    name: Model | undefined;
+    figures: Figures;
   }
 }
 

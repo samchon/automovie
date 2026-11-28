@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanCarryHumanPosture,
@@ -27,19 +30,26 @@ export function carryHumanPosture(
     now.rotation,
     AutoMovieEngineQuaternion.inverse(origin.rotation),
   );
-  const carry = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function carry(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       now.position,
-      AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(point, origin.position)),
+      AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        AutoMovieEngineVector3.subtract(point, origin.position),
+      ),
     );
-  const heading = (rotation: IAutoMovieQuaternion): number => {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+  }
+  function heading(rotation: IAutoMovieQuaternion): number {
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
-  };
+  }
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
   for (const limb of ["leftLeg", "rightLeg", "leftArm", "rightArm"] as const) {
     const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
@@ -53,7 +63,12 @@ export function carryHumanPosture(
             bend: carry(goal.bend),
             ...(goal.rotation === undefined
               ? {}
-              : { rotation: AutoMovieEngineQuaternion.multiply(turn, goal.rotation) }),
+              : {
+                  rotation: AutoMovieEngineQuaternion.multiply(
+                    turn,
+                    goal.rotation,
+                  ),
+                }),
           };
   }
   return {

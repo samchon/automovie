@@ -26,7 +26,8 @@ export function carrySeatTransition(
       contact.part !== "seat" ||
       contact.kind !== "seat" ||
       contact.support.kind !== "prop" ||
-      !(contact.from <= window.from && contact.to >= window.until)
+      contact.from > window.from ||
+      contact.to < window.until
     )
       return false;
     if (previous.kind === "ground")

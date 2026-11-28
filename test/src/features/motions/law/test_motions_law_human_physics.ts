@@ -1,10 +1,11 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanPhysics
-} from "../../../../../packages/motions/src/law/internal/HumanPhysics";
+import type {
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPhysics } from "../../../../../packages/motions/src/law/internal/HumanPhysics";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -16,13 +17,13 @@ const ROUNDING: number = 1e-12;
  *
  * Scenarios:
  *
- * 1. Use the law's recommended bounds with an explicit 0.5 request. Refuse
- *    missing bounds, invalid weight and a positive request on an immobile
- *    part. Admit zero there.
- * 2. Sample a weight of 0.8 over 1 to 3 s with half-second ramps, then
- *    restrict it to a narrower support phase.
- * 3. Project a centre against the 0.2 m square along the chosen direction.
- *    Compare an outside correction, an inside centre and a line that misses.
+ * 1. Use the law's recommended bounds with an explicit 0.5 request. Refuse missing
+ *    bounds, invalid weight and a positive request on an immobile part. Admit
+ *    zero there.
+ * 2. Sample a weight of 0.8 over 1 to 3 s with half-second ramps, then restrict it
+ *    to a narrower support phase.
+ * 3. Project a centre against the 0.2 m square along the chosen direction. Compare
+ *    an outside correction, an inside centre and a line that misses.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the defaulted fields, timing and support footprint.
  * @evidence contracts/development/testing.md#behavioral-verification Shift, fixed, envelope and support-offset routines receive distinct small typed fixtures.
@@ -73,14 +74,15 @@ export function test_motions_law_human_physics(): void {
   );
 
   // 3. The window's weight.
-  const window: NonNullable<HumanPhysics.Window> = {
+  const window: NonNullable<IAutoMovieMotionHumanBalance.Window> = {
     by: "hips",
     weight: 0.8,
     from: 1,
     to: 3,
     ramp: { in: 0.5, out: 0.5 },
   };
-  const edge: number = 0.8 * AutoMovieEngineMotionSampling.minimumJerkShare(0.5);
+  const edge: number =
+    0.8 * AutoMovieEngineMotionSampling.minimumJerkShare(0.5);
   TestValidator.predicate(
     "eased over the ramps, none outside or off the phase",
     nclose(HumanPhysics.weightAt(window, 1.25), edge, ROUNDING) &&
@@ -94,18 +96,20 @@ export function test_motions_law_human_physics(): void {
   );
 
   // 4. The support offset.
-  const square = (
+  function square(
     x: number,
     z: number,
-  ): Parameters<typeof HumanPhysics.supportOffset>[0] => ({
-    centre: { x, y: 0.9, z },
-    points: [
-      { x: -0.1, y: 0, z: -0.1 },
-      { x: 0.1, y: 0, z: -0.1 },
-      { x: 0.1, y: 0, z: 0.1 },
-      { x: -0.1, y: 0, z: 0.1 },
-    ],
-  });
+  ): Parameters<typeof HumanPhysics.supportOffset>[0] {
+    return {
+      centre: { x, y: 0.9, z },
+      points: [
+        { x: -0.1, y: 0, z: -0.1 },
+        { x: 0.1, y: 0, z: -0.1 },
+        { x: 0.1, y: 0, z: 0.1 },
+        { x: -0.1, y: 0, z: 0.1 },
+      ],
+    };
+  }
   const left: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
   TestValidator.predicate(
     "the least move onto the hull",

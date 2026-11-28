@@ -3,36 +3,45 @@
  * production query.
  */
 export type IAutoMovieGeometryResult =
-  | {
-      /** Distance in meters. */
-      kind: "distance";
+  | IAutoMovieGeometryResult.IDistance
+  | IAutoMovieGeometryResult.IGround
+  | IAutoMovieGeometryResult.IMeasurement;
 
-      /** Measured value. */
-      meters: number;
-    }
-  | {
-      /** Ground sample. */
-      kind: "ground";
+/** Named shapes of `IAutoMovieGeometryResult`. */
+export namespace IAutoMovieGeometryResult {
+  /** The `kind: "distance"` variant of `IAutoMovieGeometryResult`. */
+  export interface IDistance {
+    /** Distance in meters. */
+    kind: "distance";
 
-      /**
-       * Surface height in world meters; zero when no surface contains the
-       * point.
-       */
-      height: number;
+    /** Measured value. */
+    meters: number;
+  }
 
-      /** Matching surface id, or null. */
-      surface: string | null;
+  /** The `kind: "ground"` variant of `IAutoMovieGeometryResult`. */
+  export interface IGround {
+    /** Ground sample. */
+    kind: "ground";
 
-      /** Whether the surface is walkable. */
-      walkable: boolean;
-    }
-  | {
-      /** Generic current-compile measurement. */
-      kind: "measurement";
+    /** Surface height in world meters; zero when no surface contains the point. */
+    height: number;
 
-      /**
-       * Query-specific named metrics; each metric's units and meaning belong to
-       * that query.
-       */
-      values: Record<string, number | string | boolean>;
-    };
+    /** Matching surface id, or null. */
+    surface: string | null;
+
+    /** Whether the surface is walkable. */
+    walkable: boolean;
+  }
+
+  /** The `kind: "measurement"` variant of `IAutoMovieGeometryResult`. */
+  export interface IMeasurement {
+    /** Generic current-compile measurement. */
+    kind: "measurement";
+
+    /**
+     * Query-specific named metrics; each metric's units and meaning belong to
+     * that query.
+     */
+    values: Record<string, number | string | boolean>;
+  }
+}

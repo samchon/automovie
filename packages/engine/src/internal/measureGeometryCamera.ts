@@ -9,9 +9,9 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createGeometryActorReader } from "./createGeometryActorReader";
 import { projectToNdc } from "../film/internal/projectToNdc";
 import { resolveCameraAt } from "../film/internal/resolveCameraAt";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
  * Project unique requested actor root points through the sampled camera and
@@ -20,10 +20,11 @@ import { resolveCameraAt } from "../film/internal/resolveCameraAt";
  */
 export function measureGeometryCamera(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "camera" }>,
+  request: IAutoMovieGeometryQuery.ICamera,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
   const shots: ReadonlyMap<string, IAutoMovieCompiledShotSource> =
     props.compiled;
 
@@ -85,32 +86,31 @@ export function measureGeometryCamera(
   const crop: typeof props.design.production.frameFormat.crop =
     props.design.production.frameFormat.crop;
 
-  const samples: { projection: IAutoMovieProjectToNdc.IResult }[] =
-    request.subjects.flatMap(
-      (subject: string): { projection: IAutoMovieProjectToNdc.IResult }[] => {
-        const node:
-          | IAutoMovieCompiledShotSource["scene"]["nodes"][number]
-          | undefined = compiled.scene.nodes.find(
-          (
-            item: IAutoMovieCompiledShotSource["scene"]["nodes"][number],
-          ): boolean => item.id === subject,
-        );
-        if (node === undefined) return [];
-        const point: IAutoMovieVector3 = reader.position(
-          compiled,
-          subject,
-          request.time,
-        );
-        const projection: IAutoMovieProjectToNdc.IResult = projectToNdc(
-          resolvedCamera,
-          point,
-          halfY,
-          aspect,
-          crop,
-        );
-        return [{ projection }];
-      },
-    );
+  const samples: IMeasureGeometryCameraSample[] = request.subjects.flatMap(
+    (subject: string): { projection: IAutoMovieProjectToNdc.IResult }[] => {
+      const node:
+        | IAutoMovieCompiledShotSource["scene"]["nodes"][number]
+        | undefined = compiled.scene.nodes.find(
+        (
+          item: IAutoMovieCompiledShotSource["scene"]["nodes"][number],
+        ): boolean => item.id === subject,
+      );
+      if (node === undefined) return [];
+      const point: IAutoMovieVector3 = reader.position(
+        compiled,
+        subject,
+        request.time,
+      );
+      const projection: IAutoMovieProjectToNdc.IResult = projectToNdc(
+        resolvedCamera,
+        point,
+        halfY,
+        aspect,
+        crop,
+      );
+      return [{ projection }];
+    },
+  );
 
   const inDepth: typeof samples = samples.filter(
     ({ projection }: (typeof samples)[number]): boolean =>
@@ -151,4 +151,8 @@ export function measureGeometryCamera(
       sampledTime: request.time,
     },
   };
+}
+
+interface IMeasureGeometryCameraSample {
+  projection: IAutoMovieProjectToNdc.IResult;
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -8,15 +11,13 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 1e-12;
 
 /** A pure translation. */
-const move: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function move(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
  * `recompose` writes each descendant's world matrix as its parent's world
@@ -32,7 +33,9 @@ const move: (x: number, y: number, z: number) => IAutoMovieTransform = (
  * @evidence contracts/development/testing.md#independent-expectations Identity parent plus child offset (1, 2, 3) yields (1, 2, 3). Adding the grandchild's local (0, 1, 0) yields (1, 3, 3), where a traversal that skipped parent accumulation would give (0, 1, 0).
  */
 export function test_engine_resolve_recompose(): void {
-  const world: Map<string, number[]> = new Map([["root", AutoMovieEngineMatrix4.identity()]]);
+  const world: Map<string, number[]> = new Map([
+    ["root", AutoMovieEngineMatrix4.identity()],
+  ]);
   AutoMovieEngineResolve.recompose(
     "root",
     world,

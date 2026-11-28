@@ -23,11 +23,11 @@ export function splitContourLeaf64(
   phase: number,
   toleranceMm: number,
 ): IAutoMovieSplitContourLeaf64.IResult {
-  if (!(phase > source.start && phase < source.end))
+  if (phase <= source.start || phase >= source.end)
     throw new Error("A source slit needs a strict interior generating phase");
   const parameter: number =
     (phase - source.start) / (source.end - source.start);
-  if (!(parameter > 0 && parameter < 1))
+  if (parameter <= 0 || parameter >= 1)
     throw new Error("Interior source slit parameter is not representable");
   const halves: [AutoMovieVector3Tuple[], AutoMovieVector3Tuple[]] = S.split(
     C.controls(source),

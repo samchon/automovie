@@ -1,5 +1,28 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionAirborneRotation, AutoMovieEngineMotionTrajectory, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanForceSite, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieIntegrateAirborneRotation, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanForceExchange, IAutoMovieMotionHumanForceResponse, IAutoMovieMotionHumanForceThrow, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionAirborneRotation,
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanForceSite,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanForceExchange,
+  IAutoMovieMotionHumanForceResponse,
+  IAutoMovieMotionHumanForceThrow,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -61,7 +84,7 @@ export namespace HumanForceThrow {
     const point: IAutoMovieVector3 = site(
       thrower.body,
       HumanTrunk.resolve(thrower.body, placed),
-      fulcrum,
+      { type: "region", region: fulcrum },
     );
 
     // The swing's plane holds the vertical and the pull; its axis turns
@@ -70,10 +93,8 @@ export namespace HumanForceThrow {
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, direction);
     const shape: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       HumanTrunk.resolve(body, frozen);
-    const centre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      shape,
-    );
+    const centre: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, shape);
     const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, point);
     const radius: number = Math.hypot(
       AutoMovieEngineVector3.dot(r, direction),
@@ -87,7 +108,8 @@ export namespace HumanForceThrow {
       AutoMovieEngineVector3.scale(direction, Math.cos(start)),
       AutoMovieEngineVector3.scale(up, -Math.sin(start)),
     );
-    const tensor: number[][] = AutoMovieEngineKinematics.resolveAutoMovieMomentumInertia(model, shape);
+    const tensor: number[][] =
+      AutoMovieEngineKinematics.resolveAutoMovieMomentumInertia(model, shape);
     const about: number = [0, 1, 2].reduce(
       (s: number, i: number): number =>
         s +
@@ -104,7 +126,9 @@ export namespace HumanForceThrow {
         inertia: about,
         radius,
         angle: start,
-        rate: (props.speed * AutoMovieEngineVector3.dot(direction, tangent)) / radius,
+        rate:
+          (props.speed * AutoMovieEngineVector3.dot(direction, tangent)) /
+          radius,
 
         // A horizontal pull at the grips turns the body about the fulcrum by
         // its force times the grips' height above it.
@@ -120,10 +144,12 @@ export namespace HumanForceThrow {
         reason: `the momentum the pull left does not carry the body over the thrower's ${fulcrum}: at the broken base (${broken.toFixed(3)} s) the centre stands ${(centre.y - point.y).toFixed(3)} m above the fulcrum and ${AutoMovieEngineVector3.dot(r, direction).toFixed(3)} m along the pull, ${((start * 180) / Math.PI).toFixed(1)} degrees from its vertical, turning at ${((props.speed * AutoMovieEngineVector3.dot(direction, tangent)) / radius).toFixed(3)} rad/s`,
         fix: "pull harder, or bring the fulcrum under the body's centre",
       });
-    const turnAt: (angle: number) => IAutoMovieQuaternion = (
-      angle: number,
-    ): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.fromAxisAngle(axis, ((angle - start) * 180) / Math.PI);
+    function turnAt(angle: number): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.fromAxisAngle(
+        axis,
+        ((angle - start) * 180) / Math.PI,
+      );
+    }
     const release: number = broken + swing.release;
     const state: IPlanState = swing.sample?.(swing.release) ?? {
       angle: swing.angle(swing.release),
@@ -136,7 +162,10 @@ export namespace HumanForceThrow {
       AutoMovieEngineQuaternion.rotateVector(turned, r),
     );
     const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.cross(axis, AutoMovieEngineQuaternion.rotateVector(turned, r)),
+      AutoMovieEngineVector3.cross(
+        axis,
+        AutoMovieEngineQuaternion.rotateVector(turned, r),
+      ),
       rate,
     );
     const g: number = AutoMovieEngineGravity.STANDARD;
@@ -144,15 +173,16 @@ export namespace HumanForceThrow {
     // The flight lasts at most until the centre itself reaches the floor.
     const fall: number =
       (velocity.y + Math.sqrt(velocity.y * velocity.y + 2 * g * from.y)) / g;
-    const path: (tau: number) => IAutoMovieVector3 = (
-      tau: number,
-    ): IAutoMovieVector3 => ({
-      x: from.x + velocity.x * tau,
-      y: from.y + velocity.y * tau - (g * tau * tau) / 2,
-      z: from.z + velocity.z * tau,
-    });
+    function path(tau: number): IAutoMovieVector3 {
+      return {
+        x: from.x + velocity.x * tau,
+        y: from.y + velocity.y * tau - (g * tau * tau) / 2,
+        z: from.z + velocity.z * tau,
+      };
+    }
     const heading: IAutoMovieQuaternion = humanPostureHeading(frozen);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(heading);
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(heading);
     const own: IAutoMovieMotionHumanPosture = {
       ...frozen,
       root: { x: 0, y: 0, z: 0 },
@@ -169,13 +199,23 @@ export namespace HumanForceThrow {
 
     // The rigid flight holds this geometry. Each history read uses the same
     // resolved bone frames.
-    const end: number = Math.max(fall, AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep());
-    const fixed: AutoMovieEngineMotionAirborneRotation.ICachedHistory | undefined =
+    const end: number = Math.max(
+      fall,
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+    );
+    const fixed:
+      | AutoMovieEngineMotionAirborneRotation.ICachedHistory
+      | undefined =
       end < Infinity
-        ? AutoMovieEngineMotionAirborneRotation.fixed(model, body.skeleton, local, {
-            from: 0,
-            to: end,
-          })
+        ? AutoMovieEngineMotionAirborneRotation.fixed(
+            model,
+            body.skeleton,
+            local,
+            {
+              from: 0,
+              to: end,
+            },
+          )
         : undefined;
     let rigid: IAutoMovieIntegrateAirborneRotation.IInstant | undefined;
     if (fixed === undefined) {
@@ -194,18 +234,19 @@ export namespace HumanForceThrow {
           fixed ?? ((): IAutoMovieIntegrateAirborneRotation.IInstant => rigid!),
         t0: 0,
         t1: end,
-        q0: AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(turned, heading)),
+        q0: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(turned, heading),
+        ),
         momentum,
       });
     } finally {
       fixed?.clear();
     }
-    const turnIn: (tau: number) => IAutoMovieQuaternion = (
-      tau: number,
-    ): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.normalize(
+    function turnIn(tau: number): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(flight.orientation(tau), inverse),
       );
+    }
 
     // The landing: the first step at which the lowest joint reaches the floor.
     const offsets: IAutoMovieVector3[] = Array.from(
@@ -213,14 +254,17 @@ export namespace HumanForceThrow {
       (bone: IAutoMovieResolvedBone): IAutoMovieVector3 =>
         AutoMovieEngineVector3.subtract(bone.worldPosition, centre),
     );
-    const lowest: (tau: number) => number = (tau: number): number => {
+    function lowest(tau: number): number {
       const c: IAutoMovieVector3 = path(tau);
       const q: IAutoMovieQuaternion = turnIn(tau);
       let low: number = Number.POSITIVE_INFINITY;
       for (const offset of offsets)
-        low = Math.min(low, c.y + AutoMovieEngineQuaternion.rotateVectorY(q, offset));
+        low = Math.min(
+          low,
+          c.y + AutoMovieEngineQuaternion.rotateVectorY(q, offset),
+        );
       return low;
-    };
+    }
     let land: number = fall;
     for (
       let tau: number = 0;
@@ -266,7 +310,10 @@ export namespace HumanForceThrow {
         const c: IAutoMovieVector3 = path(tau);
         return {
           ...frozen,
-          root: AutoMovieEngineVector3.add(frozen.root, AutoMovieEngineVector3.subtract(c, centre)),
+          root: AutoMovieEngineVector3.add(
+            frozen.root,
+            AutoMovieEngineVector3.subtract(c, centre),
+          ),
           rotation: { about: c, turn: turnIn(tau) },
         };
       },
@@ -285,7 +332,7 @@ export namespace HumanForceThrow {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     at: AutoMovieHumanForceSite,
   ): IAutoMovieVector3 {
-    if (typeof at !== "string") {
+    if (at.type === "bone") {
       const bone: IAutoMovieResolvedBone = bones.get(at.bone)!;
       return AutoMovieEngineVector3.add(
         bone.worldPosition,
@@ -293,7 +340,7 @@ export namespace HumanForceThrow {
       );
     }
     const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-      body.surfaces.regions[at];
+      body.surfaces.regions[at.region];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
       frame,
       bones.get(frame.bone)!,

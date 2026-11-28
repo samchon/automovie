@@ -1,18 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the adult cricket wicket from its recipe. */
 export namespace AutoMovieArchetypeCricketWicket {
   /**
-   * An adult cricket wicket at the origin, with three separately named stumps and
-   * two separately named bails across X.
+   * An adult cricket wicket at the origin, with three separately named stumps
+   * and two separately named bails across X.
    *
    * @param params Optional scene id.
    * @param seed Seed for stump diameter.
@@ -21,7 +19,10 @@ export namespace AutoMovieArchetypeCricketWicket {
   export function create(
     params: AutoMovieArchetypeCricketWicket.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeCricketWicket.Affordance, "diameter"> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCricketWicket.Affordance,
+    "diameter"
+  > {
     const draw: AutoMovieArchetypeDrawSession<"diameter"> =
       new AutoMovieArchetypeDrawSession(
         "cricketWicket",
@@ -45,7 +46,8 @@ export namespace AutoMovieArchetypeCricketWicket {
       name: "cricket wicket",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const height: number = 0.7112;
     const offset: number = (0.2286 - diameter) / 2;
     for (const [id, x] of [

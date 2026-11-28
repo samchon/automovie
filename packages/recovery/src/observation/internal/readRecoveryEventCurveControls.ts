@@ -29,7 +29,7 @@ export function readRecoveryEventCurveControls(
     end < 0 ||
     end > 1 ||
     start === end ||
-    !(piece.width > 0)
+    piece.width <= 0
   )
     throw new Error(
       "An occurrence requires a positive chart width and nonempty oriented normalized native interval",

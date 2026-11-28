@@ -65,10 +65,8 @@ const AXIS_EPSILON: number = 1e-12;
 /*
  * Normalize an axis longer than the threshold; otherwise return it unchanged.
  */
-const unit: (value: IAutoMovieVector3) => IAutoMovieVector3 = (
-  value: IAutoMovieVector3,
-): IAutoMovieVector3 => {
+function unit(value: IAutoMovieVector3): IAutoMovieVector3 {
   const length: number = Math.hypot(value.x, value.y, value.z);
   if (length <= AXIS_EPSILON) return value;
   return { x: value.x / length, y: value.y / length, z: value.z / length };
-};
+}

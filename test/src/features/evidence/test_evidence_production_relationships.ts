@@ -1,25 +1,24 @@
 import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createProductionClaims
-} from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
-import type {
   IEvidenceCheckAnalysis,
   IEvidenceClaim,
 } from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createProductionClaims } from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
- * Factory relationships allow event braiding while preserving script-scene lineage.
+ * Factory relationships allow event braiding while preserving script-scene
+ * lineage.
  *
  * Scenarios:
+ *
  * 1. Two scripts share an event and one script realizes two treatment files.
  * 2. Removing every citation of the second event exposes missing coverage.
- * 3. A script episode of two scenes becomes a screenplay episode folder of two scene files, each realizing exactly one script scene H2.
+ * 3. A script episode of two scenes becomes a screenplay episode folder of two
+ *    scene files, each realizing exactly one script scene H2.
  * 4. A screenplay scene file claiming a second script scene is refused.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Submits the factory's actual file-relationship claims to EvidenceChecker with authored Markdown citations and asserts accepted many-to-many coverage, uncovered-event failure, accepted scene-file lineage and rejection of multiple lineage parents.
@@ -102,8 +101,9 @@ export async function test_evidence_production_relationships(): Promise<void> {
       "docs/body/scripts/001-part/001-scene.md",
       "<!--\n@evidence docs/body/treatments/001-arrival.md Opens with the arrival.\n@evidence docs/body/treatments/002-departure.md Ends with the departure.\n-->\n# First\n\n## Arrival {#arrival}\n\nThe guest arrives.\n\n## Doorway {#doorway}\n\nThe guest turns back at the door.\n",
     );
-    const scene = (citations: string[], title: string): string =>
-      `<!--\n${citations.join("\n")}\n-->\n# ${title}\n\n## Entry {#s01}\n\nThe guest moves.\n`;
+    function scene(citations: string[], title: string): string {
+      return `<!--\n${citations.join("\n")}\n-->\n# ${title}\n\n## Entry {#s01}\n\nThe guest moves.\n`;
+    }
     ProductionWorkflowFixture.write(
       root,
       "docs/body/screenplay/001-part/001-scene/001-arrival.md",

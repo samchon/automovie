@@ -20,7 +20,7 @@ export function recordPhysicalContact(
     input.normal,
     forward ? 1 : -1,
   );
-  const actual: { a: number; b: number } = input.appliedImpulse ?? {
+  const actual: IRecordPhysicalContactActual = input.appliedImpulse ?? {
     a: input.impulse,
     b: input.impulse,
   };
@@ -82,4 +82,9 @@ export function recordPhysicalContact(
       compression: Math.max(0, -input.separation),
     });
   return receipt;
+}
+
+interface IRecordPhysicalContactActual {
+  a: number;
+  b: number;
 }

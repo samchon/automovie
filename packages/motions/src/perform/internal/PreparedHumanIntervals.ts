@@ -65,7 +65,9 @@ export namespace PreparedHumanIntervals {
           index === 0 || phase.from >= admitted[index - 1]!.to,
       )
     ) {
-      const endAt = (index: number): number => admitted[index]!.to;
+      function endAt(index: number): number {
+        return admitted[index]!.to;
+      }
       return (second: number): T | undefined => {
         const phase: T | undefined =
           admitted[lowerBound(admitted.length, endAt, second)];
@@ -79,7 +81,9 @@ export namespace PreparedHumanIntervals {
     ].sort((a: number, b: number): number => a - b);
     const size: number = 2 ** Math.ceil(Math.log2(2 * times.length - 1));
     const owners: number[] = new Array<number>(2 * size).fill(admitted.length);
-    const timeAt = (index: number): number => times[index]!;
+    function timeAt(index: number): number {
+      return times[index]!;
+    }
     admitted.forEach((entry: T, owner: number): void => {
       let left: number =
         size + 2 * lowerBound(times.length, timeAt, entry.from);
@@ -100,7 +104,7 @@ export namespace PreparedHumanIntervals {
     for (let node: number = 2; node < owners.length; ++node)
       owners[node] = Math.min(owners[node]!, owners[Math.floor(node / 2)]!);
     return (second: number): T | undefined => {
-      if (!(second >= times[0]! && second <= times[times.length - 1]!))
+      if (second < times[0]! || second > times[times.length - 1]!)
         return undefined;
       const upper: number = lowerBound(times.length, timeAt, second);
       const slot: number = 2 * upper - (times[upper] === second ? 0 : 1);

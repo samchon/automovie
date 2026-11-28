@@ -29,10 +29,11 @@ export function workoutSpans(
             i === 0 ? step.key : ExerciseKey.mirror(step.key),
         )
       : undefined;
-  const stayed: (step: IAutoMovieMotionHumanWorkoutKind.IStep) => number = (
-    step: IAutoMovieMotionHumanWorkoutKind.IStep,
-  ): number =>
-    step.held === true && props.hold !== undefined ? props.hold : step.hold;
+  function stayed(step: IAutoMovieMotionHumanWorkoutKind.IStep): number {
+    return step.held === true && props.hold !== undefined
+      ? props.hold
+      : step.hold;
+  }
 
   // The spans: down from standing, the repetitions, up again.
   const planned: workoutSpans.IPlanned = {
@@ -41,20 +42,15 @@ export function workoutSpans(
     between: [],
     held: [],
   };
-  const span: (
+  function span(
     from: string,
     seconds: number,
     a: IAutoMovieMotionHumanExerciseKey.IKey,
     b: IAutoMovieMotionHumanExerciseKey.IKey,
-  ) => void = (
-    from: string,
-    seconds: number,
-    a: IAutoMovieMotionHumanExerciseKey.IKey,
-    b: IAutoMovieMotionHumanExerciseKey.IKey,
-  ): void => {
+  ): void {
     planned.phases.push({ name: from, seconds });
     planned.spans.push({ from, a, b });
-  };
+  }
   span("enter", props.setup, props.stood, first.key);
 
   // Each repetition's span with the postures it goes between, by their

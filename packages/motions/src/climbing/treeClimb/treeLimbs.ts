@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -121,16 +124,21 @@ export namespace treeLimbs {
         `${subject} is no fixed tree with a bole and branches`,
       );
     const world: IAutoMovieRigidTransform = reader.frame(context.start);
-    const place = (item: IAutoMovieAffordance): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function place(item: IAutoMovieAffordance): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, item.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          world.rotation,
+          item.frame.translation,
+        ),
       );
-    const axis = (item: IAutoMovieAffordance): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    }
+    function axis(item: IAutoMovieAffordance): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(world.rotation, item.frame.rotation),
         { x: 1, y: 0, z: 0 },
       );
+    }
     const centre: IAutoMovieVector3 = place(bole);
     const branches: IBranch[] = [];
     for (let k: number = 0; ; k++) {
@@ -188,7 +196,10 @@ export namespace treeLimbs {
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         branch.root,
-        AutoMovieEngineVector3.scale(branch.direction, Math.min(branch.length, out)),
+        AutoMovieEngineVector3.scale(
+          branch.direction,
+          Math.min(branch.length, out),
+        ),
       ),
       { x: 0, y: lift * branch.radius, z: 0 },
     );

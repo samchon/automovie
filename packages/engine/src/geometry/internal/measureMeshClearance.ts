@@ -4,8 +4,9 @@ import {
   type IAutoMovieMeshClearanceWitness,
 } from "@automovie/interface";
 
-import { triangleIndicesOf } from "./triangleIndicesOf";
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
+import { clipPlanarPolygonEdge } from "./clipPlanarPolygonEdge";
+import { triangleIndicesOf } from "./triangleIndicesOf";
 
 /*
  * Measure front-minus-back depth along one axis over the complete projected
@@ -24,7 +25,7 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * The optional `visit` receives every overlap polygon vertex as a witness,
  * clear ones included, so a later coupled displacement can keep every one of
  * those inequalities and not only the violated ones. Throws on an invalid axis,
- * a malformed index buffer, a non-finite position, and projected area, clipping
+ * a malformed index buffer, and projected area, clipping
  * or depth arithmetic that overflows.
  * Parameter front: Mesh that should lie in front.
  * Parameter back: Mesh that should lie behind.
@@ -46,7 +47,7 @@ export function measureMeshClearance(
   const tree: ITriangleTree | null = triangleTree(
     backs.filter((t: IProjectedTriangle): boolean => t.area !== 0),
   );
-  const result: { triangle: number; minimum: number }[] = [];
+  const result: IMeasureMeshClearanceResultItem[] = [];
   fronts.forEach((a: IProjectedTriangle, triangle: number): void => {
     if (a.area === 0) return;
     let minimum: number = Infinity;
@@ -110,15 +111,22 @@ interface IProjectedTriangle {
 /*
  * A node of the back-triangle tree: a leaf of triangles or two children.
  */
-type ITriangleTree = {
+type ITriangleTree = ITriangleLeaf | ITriangleBranch;
+
+interface ITriangleLeaf {
+  type: "leaf";
   /*
    * Projected box as `[minU, minV, maxU, maxV]` enclosing the subtree.
    */
   bounds: number[];
-} & (
-  | { triangles: IProjectedTriangle[] }
-  | { children: [ITriangleTree, ITriangleTree] }
-);
+  triangles: IProjectedTriangle[];
+}
+
+interface ITriangleBranch {
+  type: "branch";
+  bounds: number[];
+  children: [ITriangleTree, ITriangleTree];
+}
 
 /*
  * Build a balanced index over projected triangles by widest-axis median. Eight
@@ -127,7 +135,7 @@ type ITriangleTree = {
  * spans and quarter-coordinate centre differences keep ordering arithmetic
  * finite even when the full coordinate range would overflow.
  */
-const triangleTree = (list: IProjectedTriangle[]): ITriangleTree | null => {
+function triangleTree(list: IProjectedTriangle[]): ITriangleTree | null {
   if (list.length === 0) return null;
   const bounds: number[] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const triangle of list)
@@ -138,7 +146,7 @@ const triangleTree = (list: IProjectedTriangle[]): ITriangleTree | null => {
         triangle.bounds[axis + 2]!,
       );
     }
-  if (list.length <= 8) return { bounds, triangles: list };
+  if (list.length <= 8) return { type: "leaf", bounds, triangles: list };
   const axis: number =
     bounds[2]! / 2 - bounds[0]! / 2 >= bounds[3]! / 2 - bounds[1]! / 2 ? 0 : 1;
   const ordered: IProjectedTriangle[] = [...list].sort(
@@ -150,19 +158,21 @@ const triangleTree = (list: IProjectedTriangle[]): ITriangleTree | null => {
   const middle: number = Math.floor(ordered.length / 2);
   // Both nonempty children follow from length > 8 and the interior median.
   return {
+    type: "branch",
     bounds,
     children: [
       triangleTree(ordered.slice(0, middle))!,
       triangleTree(ordered.slice(middle))!,
     ],
   };
-};
+}
 
 /*
  * Inclusive overlap preserves boundary contacts and rejects only proven gaps.
  */
-const overlaps = (a: number[], b: number[]): boolean =>
-  a[0]! <= b[2]! && a[2]! >= b[0]! && a[1]! <= b[3]! && a[3]! >= b[1]!;
+function overlaps(a: number[], b: number[]): boolean {
+  return a[0]! <= b[2]! && a[2]! >= b[0]! && a[1]! <= b[3]! && a[3]! >= b[1]!;
+}
 
 /*
  * Every tree triangle whose projected box overlaps `bounds`, inclusively.
@@ -172,7 +182,7 @@ function* overlappingTriangles(
   bounds: number[],
 ): Generator<IProjectedTriangle> {
   if (tree === null || !overlaps(tree.bounds, bounds)) return;
-  if ("triangles" in tree) {
+  if (tree.type === "leaf") {
     for (const triangle of tree.triangles)
       if (overlaps(triangle.bounds, bounds)) yield triangle;
   } else
@@ -183,19 +193,17 @@ function* overlappingTriangles(
 /*
  * The projected `[u, v, depth]` component order for one depth axis.
  */
-const depthAxes = (axis: "x" | "y" | "z"): readonly number[] => {
-  if (axis !== "x" && axis !== "y" && axis !== "z")
-    throw new Error("Mesh clearance needs an X, Y or Z depth axis.");
+function depthAxes(axis: "x" | "y" | "z"): readonly number[] {
   return { x: [1, 2, 0], y: [2, 0, 1], z: [0, 1, 2] }[axis];
-};
+}
 
 /*
  * Admit a mesh and project each of its triangles.
  */
-const triangles = (
+function triangles(
   mesh: IAutoMovieMesh,
   axes: readonly number[],
-): IProjectedTriangle[] => {
+): IProjectedTriangle[] {
   const indices: number[] = triangleIndicesOf(
     mesh,
     "Mesh clearance (complete triangle buffers)",
@@ -228,67 +236,78 @@ const triangles = (
     });
   }
   return result;
-};
+}
 
 /*
  * Twice the signed area of `(a, b, p)` in the projection plane.
  */
-const side = (a: number[], b: number[], p: number[]): number =>
-  (b[0]! - a[0]!) * (p[1]! - a[1]!) - (b[1]! - a[1]!) * (p[0]! - a[0]!);
+function side(a: number[], b: number[], p: number[]): number {
+  return (b[0]! - a[0]!) * (p[1]! - a[1]!) - (b[1]! - a[1]!) * (p[0]! - a[0]!);
+}
 
 /*
  * Barycentric weights of a projected point in a projected triangle.
  */
-const barycentric = (triangle: IProjectedTriangle, p: number[]): number[] => {
+function barycentric(triangle: IProjectedTriangle, p: number[]): number[] {
   const a: number[] = triangle.points[0]!;
   const b: number[] = triangle.points[1]!;
   const c: number[] = triangle.points[2]!;
   const beta: number = side(a, p, c) / triangle.area;
   const gamma: number = side(a, b, p) / triangle.area;
   return [1 - beta - gamma, beta, gamma];
-};
+}
 
 /*
  * The triangle's depth at the given barycentric weights.
  */
-const depth = (triangle: IProjectedTriangle, weights: number[]): number =>
-  triangle.points[0]![2]! * weights[0]! +
-  triangle.points[1]![2]! * weights[1]! +
-  triangle.points[2]![2]! * weights[2]!;
+function depth(triangle: IProjectedTriangle, weights: number[]): number {
+  return (
+    triangle.points[0]![2]! * weights[0]! +
+    triangle.points[1]![2]! * weights[1]! +
+    triangle.points[2]![2]! * weights[2]!
+  );
+}
 
 /*
  * Sutherland-Hodgman clipping of a projected polygon against one triangle,
  * keeping the inclusive inside so touching boundaries survive.
  */
-const clip = (points: number[][], triangle: IProjectedTriangle): number[][] => {
+function clip(points: number[][], triangle: IProjectedTriangle): number[][] {
   let polygon: number[][] = points;
   const sign: number = Math.sign(triangle.area);
   for (let edge: number = 0; edge < 3; edge++) {
     const a: number[] = triangle.points[edge]!;
     const b: number[] = triangle.points[(edge + 1) % 3]!;
-    const input: number[][] = polygon;
-    polygon = [];
-    for (let i: number = 0; i < input.length; i++) {
-      const current: number[] = input[i]!;
-      const previous: number[] = input[(i + input.length - 1) % input.length]!;
-      const dc: number = sign * side(a, b, current);
-      const dp: number = sign * side(a, b, previous);
-      if (overflowsBinary64(dc) || overflowsBinary64(dp))
-        throw new Error("Mesh clearance clipping must remain finite.");
-      if (dc >= 0 !== dp >= 0) {
+    polygon = clipPlanarPolygonEdge(
+      polygon,
+      (point: number[]): number => {
+        const distance: number = sign * side(a, b, point);
+        if (overflowsBinary64(distance))
+          throw new Error("Mesh clearance clipping must remain finite.");
+        return distance;
+      },
+      0,
+      (
+        previous: number[],
+        current: number[],
+        dp: number,
+        dc: number,
+      ): number[] => {
         // Normalize before dividing: dp-dc can overflow for finite opposite
         // signs, whereas these bounded signed ratios retain the same crossing.
         const scale: number = Math.max(Math.abs(dp), Math.abs(dc));
         const t: number = dp / scale / (dp / scale - dc / scale);
-        polygon.push(
-          [0, 1].map(
-            (axis: number): number =>
-              previous[axis]! * (1 - t) + current[axis]! * t,
-          ),
+        return [0, 1].map(
+          (axis: number): number =>
+            previous[axis]! * (1 - t) + current[axis]! * t,
         );
-      }
-      if (dc >= 0) polygon.push(current);
-    }
+      },
+    );
   }
   return polygon;
-};
+}
+
+interface IMeasureMeshClearanceResultItem {
+  triangle: number;
+  minimum: number;
+}

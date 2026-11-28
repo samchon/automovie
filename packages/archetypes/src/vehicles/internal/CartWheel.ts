@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeFriction,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 
 /*
@@ -45,7 +43,10 @@ export namespace CartWheel {
     /*
      * The left and right wheels' spin knobs.
      */
-    spins: readonly [AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Affordance];
+    spins: readonly [
+      AutoMovieArchetypeCart.Affordance,
+      AutoMovieArchetypeCart.Affordance,
+    ];
 
     /*
      * The articulation the pair rides, such as a turning front axle.
@@ -73,7 +74,8 @@ export namespace CartWheel {
     >,
     pair: IPair,
   ): string[] {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const { track, radius, z, prefix } = pair;
     const axle: string = `${prefix}axle`;
     builder.rod(axle, 0.03, v(-track / 2, radius, z), v(track / 2, radius, z), {

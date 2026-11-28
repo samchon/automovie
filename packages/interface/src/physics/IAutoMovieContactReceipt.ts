@@ -20,19 +20,7 @@ export interface IAutoMovieContactReceipt {
   /** Film second of final contact in this episode. */
   endSeconds: number;
   /** Actor, bone and shape of the first collider. */
-  a: {
-    /** Physical body identity in the producing scene. */
-    body: string;
-
-    /** Collider's segment bone identity. */
-    bone: string;
-
-    /** Collider identity within that segment. */
-    shape: string;
-
-    /** Physical material identity in that body's profile. */
-    material: string;
-  };
+  a: IAutoMovieContactReceipt.IA;
   /** Actor, bone and shape of the second collider. */
   b: IAutoMovieContactReceipt["a"];
   /** World contact point, metres. */
@@ -53,7 +41,40 @@ export interface IAutoMovieContactReceipt {
    * Solver-only completed-step measurements; geometric receipts omit these or
    * retain an empty list. An earlier inspection never reads a later impulse.
    */
-  samples?: {
+  samples?: IAutoMovieContactReceipt.ISample[];
+}
+
+/** Named shapes of `IAutoMovieContactReceipt`. */
+export namespace IAutoMovieContactReceipt {
+  /** The `a` of `IAutoMovieContactReceipt`. */
+  export interface IA {
+    /** Physical body identity in the producing scene. */
+    body: string;
+
+    /** Collider's segment bone identity. */
+    bone: string;
+
+    /** Collider identity within that segment. */
+    shape: string;
+
+    /** Physical material identity in that body's profile. */
+    material: string;
+  }
+
+  /**
+   * The `appliedImpulse` of one element of `samples` of
+   * `IAutoMovieContactReceipt`.
+   */
+  export interface ISampleAppliedImpulse {
+    /** Impulse delivered to side a, newton seconds. */
+    a: number;
+
+    /** Impulse delivered to side b, newton seconds. */
+    b: number;
+  }
+
+  /** One element of `samples` of `IAutoMovieContactReceipt`. */
+  export interface ISample {
     /** Completed fixed-step second. */ seconds: number;
     /** Step duration used to convert impulse to mean force. */ duration: number;
     /** This step's normal impulse, N s. */ impulse: number;
@@ -61,16 +82,10 @@ export interface IAutoMovieContactReceipt {
      * Normal impulse actually transferred to each canonical side after explicit
      * response gain. Omission identifies a direct solver manifold measurement;
      * compliant-solver support requires this authority explicitly.
-     */ appliedImpulse?: {
-      /** Impulse delivered to side a, newton seconds. */
-      a: number;
-
-      /** Impulse delivered to side b, newton seconds. */
-      b: number;
-    };
+     */ appliedImpulse?: IAutoMovieContactReceipt.ISampleAppliedImpulse;
     /** This step's world application point. */ point: IAutoMovieVector3;
     /** This step's normal from a toward b. */ normal: IAutoMovieVector3;
     /** This step's signed surface separation, metres. */ separation: number;
     /** This step's surface compression, metres. */ compression: number;
-  }[];
+  }
 }

@@ -1,26 +1,24 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  guitarNoteEntry
-} from "../../../../../packages/motions/src/handling/internal/guitarNoteEntry";
-import {
-  resolveGuitarStringContact
-} from "../../../../../packages/motions/src/handling/internal/resolveGuitarStringContact";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
+import { guitarNoteEntry } from "../../../../../packages/motions/src/handling/internal/guitarNoteEntry";
+import { resolveGuitarStringContact } from "../../../../../packages/motions/src/handling/internal/resolveGuitarStringContact";
 import { vclose } from "../../internal/vclose";
 
 /** Rounding of a few products, metres. */
 const ROUNDING: number = 1e-12;
 
 /**
- * A stopped note's admission reads its times and contact ownership: times
- * must rise strictly from entry to clearance (`0 < stopAt < pluckAt < releaseAt
- * < duration`), both hands must be free, and the guitar must stand fixed on its
+ * A stopped note's admission reads its times and contact ownership: times must
+ * rise strictly from entry to clearance (`0 < stopAt < pluckAt < releaseAt <
+ * duration`), both hands must be free, and the guitar must stand fixed on its
  * own support.
  *
  * Scenarios:
@@ -48,7 +46,10 @@ export function test_motions_handling_guitar_note(): void {
     refused("parameter", "stopAt"),
   );
   for (const holds of [{ left: "pick" }, { right: "pick" }])
-    assert.throws(() => guitarNoteEntry.hands(holds), refused("channel", "hands"));
+    assert.throws(
+      () => guitarNoteEntry.hands(holds),
+      refused("channel", "hands"),
+    );
   assert.throws(
     () => guitarNoteEntry.instrument("guitar", { fixed: false }),
     refused("affordance", "prop"),
@@ -57,18 +58,20 @@ export function test_motions_handling_guitar_note(): void {
   // 4. Where a fret crosses a string (`resolveGuitarStringContact`): two 0.6 m
   // strings along X centred at x = 0.3 m, 10 mm apart, a 60 mm fret along -Z
   // at x = 0.1 m and the soundboard's centre at x = 0.5 m.
-  const bar = (
+  function bar(
     id: string,
     at: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     length: number,
-  ): IAutoMovieAffordance => ({
-    id,
-    kind: "bar",
-    frame: { translation: at, rotation, scale: { x: 1, y: 1, z: 1 } },
-    extent: null,
-    length,
-  });
+  ): IAutoMovieAffordance {
+    return {
+      id,
+      kind: "bar",
+      frame: { translation: at, rotation, scale: { x: 1, y: 1, z: 1 } },
+      extent: null,
+      length,
+    };
+  }
   const along: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
   const across: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     { x: 0, y: 1, z: 0 },
@@ -107,7 +110,7 @@ export function test_motions_handling_guitar_note(): void {
       vclose(sites.normal, { x: 0, y: 1, z: 0 }, ROUNDING) &&
       vclose(sites.sweep, { x: 0, y: 0, z: -0.005 }, ROUNDING),
   );
-  const unsited = (affordances: IAutoMovieAffordance[]): string => {
+  function unsited(affordances: IAutoMovieAffordance[]): string {
     try {
       resolveGuitarStringContact(
         { fret: "fret1", string: "string1" },
@@ -117,7 +120,7 @@ export function test_motions_handling_guitar_note(): void {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
     }
     return "admitted";
-  };
+  }
   TestValidator.equals(
     "the site refusals",
     [
@@ -134,7 +137,12 @@ export function test_motions_handling_guitar_note(): void {
 }
 
 /** Match the note input that failed admission. */
-function refused(kind: AutoMovieMotionHumanRefusal["kind"], axis: string): (error: unknown) => boolean {
+function refused(
+  kind: AutoMovieMotionHumanRefusal["kind"],
+  axis: string,
+): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === axis;
+    error instanceof AutoMovieMotionHumanRefusal &&
+    error.kind === kind &&
+    error.axis === axis;
 }

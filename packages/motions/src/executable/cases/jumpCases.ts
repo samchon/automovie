@@ -1,8 +1,18 @@
-import { AutoMovieEngineGravity, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanChain, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPerformance, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -45,10 +55,10 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   );
   const l: number = body.measure.hipHeight;
   const goal: IAutoMovieVector3 = { x: 0, y: 0, z: 6 };
-  const perform = (
-    chain: IAutoMovieMotionHumanChain,
-  ): IAutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  function perform(
+    chain: AutoMovieMotionHumanChain,
+  ): AutoMovieMotionHumanPerformance.IView {
+    return new AutoMovieMotionHumanPerformance({
       seed: "jump",
       performers: [
         {
@@ -61,21 +71,26 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       ],
       composition: chain.node,
     });
-  const walking: IAutoMovieMotionHumanPerformance = perform(
+  }
+  const walking: AutoMovieMotionHumanPerformance.IView = perform(
     AutoMovieMotionHumanChain.subject("a").walk({ to: goal }),
   );
   const walk = walking.segments("a")[0]!;
-  const share = (name: string): number =>
-    walk.plan.events.find((e) => e.name === name)!.share;
+  function share(name: string): number {
+    return walk.plan.events.find((e) => e.name === name)!.share;
+  }
   const s0: number = share("leftHeelStrike2");
   const s1: number = share("leftHeelStrike3");
-  const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
+  const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+    body.skeleton,
+    body.profile,
+  );
   let illegal: string[] = [];
   let slip: IJumpCasesSlip = { value: 0, where: "none" };
   let jumpRatio: IJumpCasesJumpRatio = { value: 0, where: "none" };
   let pop: IJumpCasesPop = { value: 0, where: "none" };
   // A displayed pose's channels: the root translation and every clinical angle.
-  const channels = (pose: IAutoMoviePose): Map<string, number> => {
+  function channels(pose: IAutoMoviePose): Map<string, number> {
     const out: Map<string, number> = new Map();
     const r: IAutoMovieVector3 = pose.root?.translation ?? { x: 0, y: 0, z: 0 };
     out.set("root.tx", r.x);
@@ -87,19 +102,19 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       out.set(`${j.bone}.twist`, j.twist ?? 0);
     }
     return out;
-  };
+  }
   let flight: IJumpCasesFlight = { value: 0, where: "none" };
   let sink: IJumpCasesSink = { value: 0, where: "none" };
   const tuck: string[] = [];
   let tuckOk: boolean = true;
-  let drawn: IAutoMovieMotionHumanPerformance | undefined;
+  let drawn: AutoMovieMotionHumanPerformance.IView | undefined;
   for (let k: number = 0; k <= 20; k++) {
     const cut: number = s0 + ((s1 - s0) * k) / 20;
     const at: number = walk.start + cut * walk.plan.duration;
     const hips: IAutoMovieVector3 = walking
       .bones("a", at)
       .get("hips")!.worldPosition;
-    let performance: IAutoMovieMotionHumanPerformance;
+    let performance: AutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a jump the law refuses at this k is recorded as illegal with its message, and the scan goes on to the next k.
     try {
@@ -119,16 +134,21 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     if (k === 10) drawn = performance;
     const segments = performance.segments("a");
     const leap = segments[1]!;
-    const event = (name: string): number =>
-      leap.start +
-      leap.plan.events.find((e) => e.name === name)!.share * leap.plan.duration;
+    function event(name: string): number {
+      return (
+        leap.start +
+        leap.plan.events.find((e) => e.name === name)!.share *
+          leap.plan.duration
+      );
+    }
     const takeoff: number = event("takeoff");
     const touchdown: number = event("touchdown");
     const end: number = performance.duration;
-    const bones = (
+    function bones(
       t: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      performance.bones("a", t);
+    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+      return performance.bones("a", t);
+    }
 
     // Slip: the planted point on the floor inside either action's plant window.
     const windows = segments.flatMap((seg) =>
@@ -177,10 +197,10 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     }
 
     // Velocity jump at the cut against the window's peak bone speed.
-    const velocity = (
+    function velocity(
       t: number,
       h: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieVector3> => {
+    ): Map<AutoMovieHumanoidBone, IAutoMovieVector3> {
       const a = bones(t - h);
       const b = bones(t + h);
       const out: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
@@ -193,7 +213,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
         });
       }
       return out;
-    };
+    }
     const h: number = 1 / 480;
     const before = velocity(at - 2 * h, h);
     const after = velocity(at + 2 * h, h);
@@ -210,8 +230,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     // The displayed channel whose velocity changes most across the cut: the
     // root translation (m/s) and every clinical angle (deg/s), by symmetric
     // difference at the cut -/+ 1/240 s.
-    const channel = (cut: number): string => {
-      const rate = (t: number): Map<string, number> => {
+    function channel(cut: number): string {
+      function rate(t: number): Map<string, number> {
         const a = channels(performance.pose("a", t - h));
         const b = channels(performance.pose("a", t + h));
         return new Map(
@@ -220,7 +240,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
             ((b.get(key) ?? 0) - x) / (2 * h),
           ]),
         );
-      };
+      }
       const v0 = rate(cut - 2 * h);
       const v1 = rate(cut + 2 * h);
       let best: IJumpCasesChannelBest = { key: "", score: -1 };
@@ -233,7 +253,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       }
       const unit: string = best.key.startsWith("root.t") ? "m/s" : "deg/s";
       return `channel ${best.key} ${v0.get(best.key)!.toFixed(2)}->${(v1.get(best.key) ?? 0).toFixed(2)} ${unit}`;
-    };
+    }
     let peak: number = 0;
     for (
       let t: number = Math.max(h, at - 0.5);
@@ -270,9 +290,12 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     )
       samples.push({
         t: t - takeoff,
-        p: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones(t)),
+        p: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+          model,
+          bones(t),
+        ),
       });
-    const fit = (value: (s: IFitValueS) => number): ((t: number) => number) => {
+    function fit(value: (s: IFitValueS) => number): (t: number) => number {
       const n: number = samples.length;
       const st: number = samples.reduce((a, s) => a + s.t, 0);
       const stt: number = samples.reduce((a, s) => a + s.t * s.t, 0);
@@ -281,7 +304,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       const slope: number = (n * stv - st * sv) / (n * stt - st * st);
       const intercept: number = (sv - slope * st) / n;
       return (t: number): number => intercept + slope * t;
-    };
+    }
     if (samples.length >= 3) {
       const fx = fit((s) => s.p.x);
       const fz = fit((s) => s.p.z);
@@ -336,7 +359,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       label: `${(n * 0.1).toFixed(1)} s`,
     }),
   ).filter((g) => g.seconds >= leap.entryTime - 0.6);
-  const performance: IAutoMovieMotionHumanPerformance = drawn;
+  const performance: AutoMovieMotionHumanPerformance.IView = drawn;
   return [
     {
       name: `jump-e1-${who}`,

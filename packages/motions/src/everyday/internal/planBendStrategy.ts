@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,14 +22,14 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -109,7 +112,9 @@ export function planBendStrategy(
     side,
     "palm",
   ).point;
-  const D: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(target, hand));
+  const D: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(target, hand),
+  );
   const speed: number = HumanSkill.quantity(context.skill, "speed", 1.4, 1.0);
   const down: number = speed * motionHumanTiming.aimed(D, 0);
   const duration: number = 2 * down + hold;
@@ -118,7 +123,7 @@ export function planBendStrategy(
     { name: "deepest", seconds: down },
     { name: "upright", seconds: duration },
   ]);
-  const window: HumanPhysics.Window = HumanPhysics.prepare(
+  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     context.params,
     bend,
     context.start,
@@ -209,10 +214,15 @@ export function planBendStrategy(
 
   // How far down the bend is at a second: down over the descent, held,
   // and up again over as long.
-  const share: (seconds: number) => number = (seconds: number): number => {
+  function share(seconds: number): number {
     const t: number = Math.min(moving, Math.max(0, seconds));
-    return 1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(down - t, t - rise, 0) / down);
-  };
+    return (
+      1 -
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.max(down - t, t - rise, 0) / down,
+      )
+    );
+  }
 
   const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const lowerAt: ReturnType<typeof bendLower.prepare> = bendLower.prepare(
@@ -397,12 +407,8 @@ export function planBendStrategy(
     apart,
     squat === undefined ? undefined : { x: 0, y: 1, z: 0 },
   );
-  const fingers: (
-    hand: AutoMovieHumanSide,
-  ) => IAutoMovieMotionHumanPrimitive = (
-    hand: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPrimitive =>
-    hand !== side || !floorContact
+  function fingers(hand: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    return hand !== side || !floorContact
       ? AutoMovieMotionHumanHand.shape({
           side: hand,
           shape: "flat",
@@ -411,18 +417,18 @@ export function planBendStrategy(
           weight: share,
         })
       : bendFloorHand(body, upright, hand, moving, share);
+  }
   const travel: IAutoMovieMotionClock = motionClock(moving, [
     { name: "contact", seconds: down },
     { name: "deepest", seconds: down },
     { name: "upright", seconds: moving },
   ]);
-  const armCourse: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock: travel,
-      contact: "contact",
-      primitives: [sink, reach, brace, fingers(side), fingers(free)],
-    });
+  const armCourse: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: travel,
+    contact: "contact",
+    primitives: [sink, reach, brace, fingers(side), fingers(free)],
+  });
   const course: IAutoMovieMotionHumanActionPlan = floorContact
     ? composeMotionHumanAction({
         base: armCourse,

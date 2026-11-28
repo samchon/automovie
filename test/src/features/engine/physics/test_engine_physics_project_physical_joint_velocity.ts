@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
@@ -64,21 +68,21 @@ export function test_engine_physics_project_physical_joint_velocity(): void {
       }),
     ),
   ];
-  const projected: IAutoMovieVector3 = AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-    current,
-    axes,
-    requested,
-    dt,
-  );
-  const opposite: IAutoMovieVector3 = AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-    { x: -current.x, y: -current.y, z: -current.z, w: -current.w },
-    axes,
-    requested,
-    dt,
-  );
-  const advance: (velocity: IAutoMovieVector3) => number = (
-    velocity: IAutoMovieVector3,
-  ): number => {
+  const projected: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+      current,
+      axes,
+      requested,
+      dt,
+    );
+  const opposite: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+      { x: -current.x, y: -current.y, z: -current.z, w: -current.w },
+      axes,
+      requested,
+      dt,
+    );
+  function advance(velocity: IAutoMovieVector3): number {
     const speed: number = AutoMovieEngineVector3.length(velocity);
     const after: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.fromAxisAngle(
@@ -88,7 +92,7 @@ export function test_engine_physics_project_physical_joint_velocity(): void {
       current,
     );
     return 2 * Math.atan2(after.y, after.w);
-  };
+  }
   TestValidator.predicate(
     "plain bend velocity drives the transverse coordinate outside its bound",
     advance(requested) > axis.maximum + PhysicalTolerance.CONVERGED,
@@ -100,26 +104,31 @@ export function test_engine_physics_project_physical_joint_velocity(): void {
   );
   TestValidator.predicate(
     "quaternion sign cannot change the velocity policy",
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(projected, opposite)) <
-      PhysicalTolerance.ACCUMULATED,
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(projected, opposite),
+    ) < PhysicalTolerance.ACCUMULATED,
   );
-  const free: IAutoMovieVector3 = AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-    AutoMovieEngineQuaternion.identity(),
-    [{ ...axis, minimum: -Math.PI, maximum: Math.PI }],
-    requested,
-    dt,
-  );
-  const interior: IAutoMovieVector3 = AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-    AutoMovieEngineQuaternion.identity(),
-    [axis],
-    requested,
-    dt,
-  );
+  const free: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+      AutoMovieEngineQuaternion.identity(),
+      [{ ...axis, minimum: -Math.PI, maximum: Math.PI }],
+      requested,
+      dt,
+    );
+  const interior: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+      AutoMovieEngineQuaternion.identity(),
+      [axis],
+      requested,
+      dt,
+    );
   TestValidator.predicate(
     "interior and full-turn intent stay unchanged",
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(free, requested)) <
-      PhysicalTolerance.ACCUMULATED &&
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(interior, requested)) <
-        PhysicalTolerance.ACCUMULATED,
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(free, requested),
+    ) < PhysicalTolerance.ACCUMULATED &&
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(interior, requested),
+      ) < PhysicalTolerance.ACCUMULATED,
   );
 }

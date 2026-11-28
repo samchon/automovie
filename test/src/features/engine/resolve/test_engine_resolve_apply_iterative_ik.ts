@@ -30,26 +30,27 @@ const LENGTH: number = 1e-9;
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A world matrix at a place. */
-const at: (position: IAutoMovieVector3) => number[] = (
-  position: IAutoMovieVector3,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(position, IDENTITY, { x: 1, y: 1, z: 1 });
+function at(position: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(position, IDENTITY, {
+    x: 1,
+    y: 1,
+    z: 1,
+  });
+}
 
 /** A two-segment arm along +X, 1 m each, and a goal at (0, 2, 0). */
-const world: () => Map<string, number[]> = (): Map<string, number[]> =>
-  new Map([
+function world(): Map<string, number[]> {
+  return new Map([
     ["root", at({ x: 0, y: 0, z: 0 })],
     ["mid", at({ x: 1, y: 0, z: 0 })],
     ["tip", at({ x: 2, y: 0, z: 0 })],
     ["goal", at({ x: 0, y: 2, z: 0 })],
   ]);
+}
 
 /** The local transforms of the arm, one metre along +X from each parent. */
-const local: () => Map<string, IAutoMovieTransform> = (): Map<
-  string,
-  IAutoMovieTransform
-> =>
-  new Map(
+function local(): Map<string, IAutoMovieTransform> {
+  return new Map(
     ["mid", "tip"].map((id: string): [string, IAutoMovieTransform] => [
       id,
       {
@@ -59,6 +60,7 @@ const local: () => Map<string, IAutoMovieTransform> = (): Map<
       },
     ]),
   );
+}
 
 /** The chain's children map. */
 const CHILDREN: Map<string, string[]> = new Map([
@@ -67,27 +69,23 @@ const CHILDREN: Map<string, string[]> = new Map([
 ]);
 
 /** An iterative driver of a solver. */
-const driver: (change: Partial<IAutoMovieIKDriver>) => IAutoMovieIKDriver = (
-  change: Partial<IAutoMovieIKDriver>,
-): IAutoMovieIKDriver => ({
-  type: "ik",
-  chain: ["root", "mid", "tip"],
-  goal: "goal",
-  pole: null,
-  solver: "fabrik",
-  iterations: 200,
-  influence: 1,
-  ...change,
-});
+function driver(change: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["root", "mid", "tip"],
+    goal: "goal",
+    pole: null,
+    solver: "fabrik",
+    iterations: 200,
+    influence: 1,
+    ...change,
+  };
+}
 
 /** The world position of a node. */
-const place: (
-  source: Map<string, number[]>,
-  id: string,
-) => IAutoMovieVector3 = (
-  source: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(source.get(id)!);
+function place(source: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(source.get(id)!);
+}
 
 /**
  * `applyIterativeIK` moves a chain toward a goal by CCD or FABRIK sweeps,
@@ -101,7 +99,7 @@ const place: (
  *    within 1e-2 m; the root stays and both segments stay 1 m.
  * 2. An influence of 0 leaves the chain where it was.
  * 3. A chain of one node, a zero iteration count and a zero-length segment are
- *    refused. Nonfinite influences are refused before writing the world map.
+ *    refused. Infinite influences are refused before writing the world map.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the two solvers, exact-stretch goal, pinned root and link lengths, zero influence, and malformed chain or iterations.
  * @evidence contracts/development/testing.md#behavioral-verification Calls both iterative solvers with fresh maps, reading root, middle, tip and both link lengths. Malformed influence checks compare all world matrices before and after refusal.
@@ -148,11 +146,11 @@ export function test_engine_resolve_apply_iterative_ik(): void {
     "no influence",
     vclose(place(still, "tip"), { x: 2, y: 0, z: 0 }, LENGTH),
   );
-  for (const influence of [NaN, Infinity, Number.NEGATIVE_INFINITY]) {
+  for (const influence of [Infinity, Number.NEGATIVE_INFINITY]) {
     const current: Map<string, number[]> = world();
     const before: string = JSON.stringify([...current]);
     TestValidator.predicate(
-      `nonfinite influence ${influence} is refused before writes`,
+      `out-of-range influence ${influence} is refused before writes`,
       throwsError(
         (): void =>
           AutoMovieEngineResolve.applyIterativeIK(

@@ -30,10 +30,7 @@ export function compilePerformShotFocusPull(
   props: IAutoMovieCompilePerformShotCameras.IProps,
   job: IAutoMoviePerformShotFrameJob,
   nextStart: number,
-): {
-  focus: IAutoMovieVector3;
-  focusPull: NonNullable<IAutoMovieCameraIntent["focusPull"]>;
-} | null {
+): ICompilePerformShotFocusPullResult | null {
   const action: IAutoMoviePerformShotFrameJob["action"] = job.action;
   const pull: NonNullable<
     IAutoMoviePerformShotFrameJob["action"]["focusPull"]
@@ -56,14 +53,14 @@ export function compilePerformShotFocusPull(
     context.out.push(
       "range",
       `${pullPath}.start`,
-      "a focus pull start must be finite seconds >= 0 from the frame start",
+      "a focus pull start must be seconds >= 0 from the frame start",
       pull.start,
     );
   if (!validDuration)
     context.out.push(
       "range",
       `${pullPath}.duration`,
-      "a focus pull duration must be finite seconds > 0",
+      "a focus pull duration must be seconds > 0",
       pull.duration,
     );
   if (!validOffset || !validDuration) return null;
@@ -169,10 +166,19 @@ function sampledPoint(
         transformFormationPoint(
           formation.centroid,
           formation.anchor,
-          AutoMovieEnginePopulationFormation.sampleFormationMotion(props.formationMotions, id, seconds),
+          AutoMovieEnginePopulationFormation.sampleFormationMotion(
+            props.formationMotions,
+            id,
+            seconds,
+          ),
           formation.facingDeg,
         ),
       );
     }
   return resolveTargetPoint(target, positions, formations);
+}
+
+interface ICompilePerformShotFocusPullResult {
+  focus: IAutoMovieVector3;
+  focusPull: NonNullable<IAutoMovieCameraIntent["focusPull"]>;
 }

@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createTrafficCone as createTrafficConeImplementation } from "./internal/createTrafficCone";
 
 /** Public operations for Auto Movie Archetype Traffic Cone. */
@@ -16,10 +16,13 @@ export namespace AutoMovieArchetypeTrafficCone {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeTrafficCone.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeTrafficCone.Affordance,
-  AutoMovieArchetypeTrafficCone.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeTrafficCone.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTrafficCone.Affordance,
+    AutoMovieArchetypeTrafficCone.Dimension
+  > {
     return createTrafficConeImplementation(params, seed);
   }
 
@@ -48,4 +51,5 @@ export namespace AutoMovieArchetypeTrafficCone {
 
     /** The road-class model, drawn from the seed when omitted. */
     model?: Model;
-  }}
+  }
+}

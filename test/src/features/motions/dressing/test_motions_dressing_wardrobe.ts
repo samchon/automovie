@@ -4,18 +4,12 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  motionHumanTiming
-} from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  wardrobeHands
-} from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
+import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
+import { wardrobeHands } from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
@@ -31,12 +25,12 @@ const SHORTEST: number = 0.23;
  *
  * Scenarios:
  *
- * 1. Admit a collar reach at 0.12 m. Reject a farther reach, an occupied
- *    hand, wrong or missing sites and an opening without width.
+ * 1. Admit a collar reach at 0.12 m. Reject a farther reach, an occupied hand,
+ *    wrong or missing sites and an opening without width.
  * 2. Read the turned collar and mirrored opening centres. Blend frames along
  *    minimum jerk and translate a frame while keeping its rotation.
- * 3. Check carrying and steadying grip windows, four typed refusal
- *    categories, and transport timing across a metre and at rest.
+ * 3. Check carrying and steadying grip windows, four typed refusal categories, and
+ *    transport timing across a metre and at rest.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the admission boundaries, frame controls, contact roles and timing inputs.
  * @evidence contracts/development/testing.md#behavioral-verification The wardrobe helper tests call the named reader, interpolation, contact, refusal and transport operations on literal records.
@@ -49,45 +43,53 @@ export function test_motions_dressing_wardrobe(): void {
   assert.throws(
     () => wardrobeHands.sleeveMount("coat", 0.121),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "prop" && error.value === "coat",
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.axis === "prop" &&
+      error.value === "coat",
   );
   assert.throws(
     () => wardrobeHands.closureHand("right", "coat"),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "side" && error.value === "right",
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.axis === "side" &&
+      error.value === "right",
   );
 
   // 2. Sites.
-  const point = (
+  function point(
     id: string,
     kind: IAutoMovieAffordance["kind"],
-  ): IAutoMovieAffordance => ({
-    id,
-    kind,
-    frame: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-  });
+  ): IAutoMovieAffordance {
+    return {
+      id,
+      kind,
+      frame: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      extent: null,
+    };
+  }
   const jacket: IAutoMovieMotionHumanProp = {
     subject: "jacket",
-    frame: { position: { x: 0, y: 1, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: { x: 0, y: 1, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
     affordances: [point("collar", "handle"), point("sleeve", "aperture")],
   };
-  const unsited = (
-    id: string,
-    kind?: IAutoMovieAffordance["kind"],
-  ): boolean => {
+  function unsited(id: string, kind?: IAutoMovieAffordance["kind"]): boolean {
     try {
       wardrobeHands.site(jacket, id, kind);
       return false;
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === "opening";
+      return (
+        error instanceof AutoMovieMotionHumanRefusal && error.axis === "opening"
+      );
     }
-  };
+  }
   TestValidator.predicate(
     "the sites",
     wardrobeHands.site(jacket, "collar").id === "collar" &&
@@ -114,26 +116,29 @@ export function test_motions_dressing_wardrobe(): void {
   );
 
   // 4. An aperture's middle.
-  const opening = (
+  function opening(
     rotation: IAutoMovieAffordance["frame"]["rotation"],
     width?: number,
-  ): IAutoMovieAffordance => ({
-    id: "sleeve",
-    kind: "aperture",
-    frame: {
-      translation: { x: 0, y: 1, z: 0 },
-      rotation,
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-    height: 0.2,
-    ...(width === undefined ? {} : { width }),
-  });
+  ): IAutoMovieAffordance {
+    return {
+      id: "sleeve",
+      kind: "aperture",
+      frame: {
+        translation: { x: 0, y: 1, z: 0 },
+        rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      extent: null,
+      height: 0.2,
+      ...(width === undefined ? {} : { width }),
+    };
+  }
   let narrow: boolean = false;
   try {
     wardrobeHands.middle(opening({ x: 0, y: 0, z: 0, w: 1 }));
   } catch (error: unknown) {
-    narrow = error instanceof AutoMovieMotionHumanRefusal && error.axis === "opening";
+    narrow =
+      error instanceof AutoMovieMotionHumanRefusal && error.axis === "opening";
   }
   TestValidator.predicate(
     "the middles",
@@ -226,7 +231,11 @@ export function test_motions_dressing_wardrobe(): void {
   TestValidator.equals(
     "the refusals",
     ["opening", "reach", "base", "side"].map((axis: string) => {
-      const r: AutoMovieMotionHumanRefusal = wardrobeHands.refusal(axis, 0.3, `no ${axis}`);
+      const r: AutoMovieMotionHumanRefusal = wardrobeHands.refusal(
+        axis,
+        0.3,
+        `no ${axis}`,
+      );
       return [r.kind, r.axis, r.value, r.reason];
     }),
     [
@@ -238,10 +247,12 @@ export function test_motions_dressing_wardrobe(): void {
   );
 
   // 9. Durations.
-  const at = (x: number): IAutoMovieRigidTransform => ({
-    position: { x, y: 1, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  });
+  function at(x: number): IAutoMovieRigidTransform {
+    return {
+      position: { x, y: 1, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    };
+  }
   TestValidator.equals(
     "the durations",
     [

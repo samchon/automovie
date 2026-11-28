@@ -91,3 +91,4 @@ Sorting the two material names selects the same key in either order. The record 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 One key construction and table lookup suffice to borrow a successful row. The refusal lists the fixed catalogue keys only on failure.
+

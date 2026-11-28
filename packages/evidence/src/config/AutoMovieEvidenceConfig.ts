@@ -8,7 +8,6 @@ import { assertProductionContractLayout } from "../internal/assertProductionCont
 import { createReferenceRoot } from "../internal/createReferenceRoot";
 import { hasMatchingFile } from "../internal/hasMatchingFile";
 import { resolveSkillsDirectory } from "../internal/resolveSkillsDirectory";
-import { assertNarrativeScope } from "../narrative/internal/assertNarrativeScope";
 import { createProductionConfig } from "../narrative/internal/createProductionConfig";
 import type { IAutoMovieEvidenceConfigProps } from "./IAutoMovieEvidenceConfigProps";
 import { createEngineeringClaims } from "./claims/createEngineeringClaims";
@@ -31,8 +30,8 @@ export namespace AutoMovieEvidenceConfig {
    * @param props Absolute production location and optional contract selection.
    * @returns Native Evidence configuration for the selected production
    *   contracts.
-   * @throws If the path, required contract layout, narrative scope or stage
-   *   selection is invalid.
+   * @throws If the path, required contract layout or pilot part name is
+   *   invalid.
    */
   export function create(
     props: IAutoMovieEvidenceConfigProps,
@@ -44,8 +43,6 @@ export namespace AutoMovieEvidenceConfig {
     assertProductionContractLayout(props.location);
     const narrative: IAutoMovieEvidenceConfigProps["narrative"] =
       props.narrative;
-    if (narrative?.scope !== undefined)
-      assertNarrativeScope(narrative.scope, narrative.mode);
     const catalog: boolean =
       (props.development?.catalog === "evidence" ||
         (props.development?.catalog === undefined &&

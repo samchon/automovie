@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,24 +24,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
 import { HumanWornItem } from "./HumanWornItem";
+import { PlaceOverHeadData } from "./PlaceOverHeadData";
 import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
 import { placeOverHeadLean } from "./placeOverHeadLean";
 import { placeOverHeadPartner } from "./placeOverHeadPartner";
 import { placeOverHeadPath } from "./placeOverHeadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
-import { PlaceOverHeadData } from "./PlaceOverHeadData";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is
@@ -114,7 +117,7 @@ function planPlaceOverHead(
     side,
     p.prop,
   );
-  const site = (id: string): IAutoMovieAffordance => {
+  function site(id: string): IAutoMovieAffordance {
     const found: IAutoMovieAffordance | undefined = held.affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
@@ -127,7 +130,7 @@ function planPlaceOverHead(
         fix: "give the loop wear, front, opening, holdLeft and holdRight contacts",
       });
     return found;
-  };
+  }
 
   // The handle the holding hand has: the one nearest its grip socket.
   const socket: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -167,11 +170,11 @@ function planPlaceOverHead(
     }),
   );
   const inner: number = (opening.width ?? 0) / 2;
-  const along = (
+  function along(
     from: IAutoMovieRigidTransform,
     handGap?: placeOverHeadPath.IProps["handGap"],
-  ): placeOverHeadPath.IPath =>
-    placeOverHeadPath.prepare({
+  ): placeOverHeadPath.IPath {
+    return placeOverHeadPath.prepare({
       start: from,
       wear,
       front: site("front").frame.translation,
@@ -189,6 +192,7 @@ function planPlaceOverHead(
           HumanHand.offset(body, side, "palm").point,
         ) + AutoMovieMotionHumanAuditSkin.BUILT,
     });
+  }
   // The holding hand first presents the loop level before the chest,
   // turned as it will go over the head, where the other hand takes it:
   // its nearest edge `PRESENT` off the chest, `BELOW` the shoulders.
@@ -201,11 +205,17 @@ function planPlaceOverHead(
       {
         x: 0,
         y: body.measure.shoulderHeight - PlaceOverHeadData.BELOW - lead.root.y,
-        z: body.measure.chestDepth / 2 + PlaceOverHeadData.PRESENT + (opening.height ?? 0) / 2,
+        z:
+          body.measure.chestDepth / 2 +
+          PlaceOverHeadData.PRESENT +
+          (opening.height ?? 0) / 2,
       },
     );
     return {
-      position: AutoMovieEngineVector3.subtract(at, AutoMovieEngineQuaternion.rotateVector(rotation, centre)),
+      position: AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, centre),
+      ),
       rotation,
     };
   })();
@@ -225,16 +235,19 @@ function planPlaceOverHead(
     });
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bend = (arm: AutoMovieHumanSide): IAutoMovieVector3 =>
-    AutoMovieMotionHumanBend.hang(body, entry, arm);
-  const holding = (
+  function bend(arm: AutoMovieHumanSide): IAutoMovieVector3 {
+    return AutoMovieMotionHumanBend.hang(body, entry, arm);
+  }
+  function holding(
     frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget =>
-    HumanWornItem.holding(body, side, held, frame, bend(side));
-  const grasping = (
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
+    return HumanWornItem.holding(body, side, held, frame, bend(side));
+  }
+  function grasping(
     frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget =>
-    HumanWornItem.grasping(body, other, frame, taken, bend(other));
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
+    return HumanWornItem.grasping(body, other, frame, taken, bend(other));
+  }
 
   // The hands' highest places, above the crown, within each arm's reach.
   const pose: ReturnType<typeof poseBones> = poseBones(

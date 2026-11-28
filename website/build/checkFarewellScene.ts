@@ -9,12 +9,12 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { AutoMovieMotionHumanAuditPartner } from "../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
@@ -114,7 +114,7 @@ export function checkFarewellScene(): void {
 
 /** Check one take's kisses, hand meetings, clearances and continuity. */
 function checkTake(
-  film: IAutoMovieMotionHumanPerformance,
+  film: AutoMovieMotionHumanPerformance.IView,
   composition: IPlaygroundComposition,
 ): void {
   const tia: readonly IAutoMovieMotionHumanSegment[] = film.segments("tia");
@@ -139,11 +139,12 @@ function checkTake(
     lastContact = rebound;
     assert(Math.abs(meet - at(b, "meet")) < 1e-9);
     assert(Math.abs(rebound - at(b, "rebound")) < 1e-9);
-    const gap: (seconds: number) => number = (seconds: number): number =>
-      AutoMovieEngineVector3.distance(
+    function gap(seconds: number): number {
+      return AutoMovieEngineVector3.distance(
         fist(film, "tia", seconds),
         fist(film, "val", seconds),
       );
+    }
     assert(
       [meet, (meet + rebound) / 2, rebound].every(
         (seconds: number): boolean => gap(seconds) <= TOUCH,
@@ -184,7 +185,7 @@ function checkTake(
 
 /** Check the pat's actual palm, shoulder and toe positions at arrival. */
 function checkShoulder(
-  film: IAutoMovieMotionHumanPerformance,
+  film: AutoMovieMotionHumanPerformance.IView,
   pat: IAutoMovieMotionHumanSegment,
   heart: IAutoMovieMotionHumanSegment,
 ): void {
@@ -246,7 +247,7 @@ function checkShoulder(
  * @returns The film second the lips part.
  */
 function kiss(
-  film: IAutoMovieMotionHumanPerformance,
+  film: AutoMovieMotionHumanPerformance.IView,
   actor: string,
   target: string,
   name: string,
@@ -259,11 +260,12 @@ function kiss(
   const contact: number = at(segment, "contact");
   const part: number = at(segment, "part");
   assert(contact < part, name + " holds");
-  const gap: (seconds: number) => number = (seconds: number): number =>
-    AutoMovieEngineVector3.distance(
+  function gap(seconds: number): number {
+    return AutoMovieEngineVector3.distance(
       skin(film, actor, "mouth", seconds),
       skin(film, target, region, seconds),
     );
+  }
   assert(
     [contact, (contact + part) / 2, part].every(
       (seconds: number): boolean => gap(seconds) <= FACE,
@@ -301,7 +303,7 @@ function at(segment: IAutoMovieMotionHumanSegment, name: string): number {
 
 /** A performer's body. */
 function body(
-  film: IAutoMovieMotionHumanPerformance,
+  film: AutoMovieMotionHumanPerformance.IView,
   subject: string,
 ): IAutoMovieMotionHumanBody {
   return film.segments(subject)[0]!.context.body;
@@ -309,7 +311,7 @@ function body(
 
 /** A named facial skin point in the displayed pose. */
 function skin(
-  film: IAutoMovieMotionHumanPerformance,
+  film: AutoMovieMotionHumanPerformance.IView,
   subject: string,
   region: AutoMovieHumanoidRegion,
   seconds: number,
@@ -324,7 +326,7 @@ function skin(
 
 /** The contact surface of the closed right hand. */
 function fist(
-  film: IAutoMovieMotionHumanPerformance,
+  film: AutoMovieMotionHumanPerformance.IView,
   subject: string,
   seconds: number,
 ): IAutoMovieVector3 {
@@ -339,7 +341,7 @@ function fist(
 
 /** No landmark jumps across a segment boundary inside the film. */
 function continuous(
-  film: IAutoMovieMotionHumanPerformance,
+  film: AutoMovieMotionHumanPerformance.IView,
   subject: string,
   entry: number,
   exit: number,

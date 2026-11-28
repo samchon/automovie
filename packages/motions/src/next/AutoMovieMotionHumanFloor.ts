@@ -9,10 +9,10 @@ import { lyingTurn as lyingTurnLaw } from "../floor/internal/lyingTurn";
 import { roll as rollLaw } from "../floor/internal/roll";
 import { turnOver as turnOverLaw } from "../floor/internal/turnOver";
 import { HumanFloorRoll as HumanFloorRollSource } from "../lexicon/internal/HumanFloorRoll";
-import { HUMAN_FLOOR_LIE_STILL } from "./presets/HUMAN_FLOOR_LIE_STILL";
-import { HUMAN_FLOOR_SIT_CROSS_LEGGED } from "./presets/HUMAN_FLOOR_SIT_CROSS_LEGGED";
-import { HUMAN_FLOOR_SIT_ON_FLOOR } from "./presets/HUMAN_FLOOR_SIT_ON_FLOOR";
-import { HUMAN_FLOOR_SIT_SIDEWAYS } from "./presets/HUMAN_FLOOR_SIT_SIDEWAYS";
+import { HUMAN_FLOOR_LIE_STILL } from "../lexicon/presets/HUMAN_FLOOR_LIE_STILL";
+import { HUMAN_FLOOR_SIT_CROSS_LEGGED } from "../lexicon/presets/HUMAN_FLOOR_SIT_CROSS_LEGGED";
+import { HUMAN_FLOOR_SIT_ON_FLOOR } from "../lexicon/presets/HUMAN_FLOOR_SIT_ON_FLOOR";
+import { HUMAN_FLOOR_SIT_SIDEWAYS } from "../lexicon/presets/HUMAN_FLOOR_SIT_SIDEWAYS";
 
 /**
  * The actions on and from the floor: lying down, rolling, crawling and getting
@@ -55,7 +55,7 @@ import { HUMAN_FLOOR_SIT_SIDEWAYS } from "./presets/HUMAN_FLOOR_SIT_SIDEWAYS";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanFloorRoll`: Rolls on the floor, each a row of the roll law.
+ * - `Roll`: Rolls on the floor, each a row of the roll law.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -251,9 +251,9 @@ export namespace AutoMovieMotionHumanFloor {
    * Toe-off, in a dive: over the crouch's last `TOE_OFF` seconds each planted
    * foot rolls about its ball, the heel rising, by the angle (solved on the
    * planted take-off, `SECANT`) that brings the take-off's ankle to what a
-   * weightless ankle reaches (`AutoMovieEngineAnkleDorsiflexion.unloaded`), so the feet leave
-   * the floor plantarflexed, as the push-off's plantarflexion leaves them, and
-   * stay so in the air.
+   * weightless ankle reaches (`AutoMovieEngineAnkleDorsiflexion.unloaded`), so
+   * the feet leave the floor plantarflexed, as the push-off's plantarflexion
+   * leaves them, and stay so in the air.
    *
    * Contact windows: the feet plant through the crouch; in a slide they then
    * bear on the floor, sliding with the body, to the end; landed, the seat lies
@@ -312,7 +312,7 @@ export namespace AutoMovieMotionHumanFloor {
    * Rolls on the floor, each a row of the roll law. Register the rows a film
    * uses.
    */
-  export import HumanFloorRoll = HumanFloorRollSource;
+  export import Roll = HumanFloorRollSource;
 
   /**
    * A lying body's turn about its own long axis. A lying body is the supine

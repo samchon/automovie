@@ -43,32 +43,37 @@ import { makePose } from "../../internal/makePose";
 export function test_engine_validation_validate_motion(): void {
   const motion: IAutoMovieMotion = createValidMotion();
   const skeleton = createSkeleton();
-  const validate = (change: Partial<IAutoMovieMotion>): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateMotion({ skeleton, motion: { ...motion, ...change } });
-  const refused = (
+  function validate(change: Partial<IAutoMovieMotion>): IAutoMovieValidation {
+    return AutoMovieEngineValidation.validateMotion({
+      skeleton,
+      motion: { ...motion, ...change },
+    });
+  }
+  function refused(
     label: string,
     change: Partial<IAutoMovieMotion>,
     kind: AutoMovieViolationKind,
     path: string,
-  ): void => {
+  ): void {
     const result: IAutoMovieValidation = validate(change);
     TestValidator.predicate(
       label,
       !result.success && hasViolation(result, kind, path),
     );
-  };
-  const clock = (
-    duration: number,
-    times: number[],
-  ): Partial<IAutoMovieMotion> => ({
-    duration,
-    keyframes: times.map((time: number) => keyframe(time, makePose([]))),
-  });
-  const eased = (
+  }
+  function clock(duration: number, times: number[]): Partial<IAutoMovieMotion> {
+    return {
+      duration,
+      keyframes: times.map((time: number) => keyframe(time, makePose([]))),
+    };
+  }
+  function eased(
     patch: Partial<IAutoMovieKeyframe>,
-  ): Partial<IAutoMovieMotion> => ({
-    keyframes: [{ ...motion.keyframes[0]!, ...patch }, motion.keyframes[1]!],
-  });
+  ): Partial<IAutoMovieMotion> {
+    return {
+      keyframes: [{ ...motion.keyframes[0]!, ...patch }, motion.keyframes[1]!],
+    };
+  }
 
   // 1.
   TestValidator.equals("endpoints", validate(clock(1, [0, 1])).success, true);

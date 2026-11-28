@@ -8,113 +8,143 @@ import type { IAutoMovieGeometrySelector } from "./IAutoMovieGeometrySelector";
  * visibility.
  */
 export type IAutoMovieGeometryQuery =
-  | {
-      /** Distance query. */
-      query: "distance";
+  | IAutoMovieGeometryQuery.IDistance
+  | IAutoMovieGeometryQuery.IReach
+  | IAutoMovieGeometryQuery.IPose
+  | IAutoMovieGeometryQuery.IGround
+  | IAutoMovieGeometryQuery.IFormation
+  | IAutoMovieGeometryQuery.IEffect
+  | IAutoMovieGeometryQuery.IFilmTime
+  | IAutoMovieGeometryQuery.ICamera;
 
-      /** First selector. */
-      from: IAutoMovieGeometrySelector;
+/** Named shapes of `IAutoMovieGeometryQuery`. */
+export namespace IAutoMovieGeometryQuery {
+  /** The `query: "distance"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IDistance {
+    /** Distance query. */
+    query: "distance";
 
-      /** Second selector. */
-      to: IAutoMovieGeometrySelector;
+    /** First selector. */
+    from: IAutoMovieGeometrySelector;
 
-      /** Optional shot that disambiguates recurring actors. */
-      shot?: string;
+    /** Second selector. */
+    to: IAutoMovieGeometrySelector;
 
-      /** Optional shot-local sample time, zero by default. */
-      time?: number;
-    }
-  | {
-      /** Reachability query. */
-      query: "reach";
+    /** Optional shot that disambiguates recurring actors. */
+    shot?: string;
 
-      /** Actor id. */
-      actor: string;
+    /** Optional shot-local sample time, zero by default. */
+    time?: number;
+  }
 
-      /** Optional shot that disambiguates actors appearing more than once. */
-      shot?: string;
+  /** The `query: "reach"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IReach {
+    /** Reachability query. */
+    query: "reach";
 
-      /** Target selector. */
-      target: IAutoMovieGeometrySelector;
+    /** Actor id. */
+    actor: string;
 
-      /** Optional shot time in seconds. */
-      time?: number;
-    }
-  | {
-      /** Resolved pose query. */
-      query: "pose";
+    /** Optional shot that disambiguates actors appearing more than once. */
+    shot?: string;
 
-      /** Actor id. */
-      actor: string;
+    /** Target selector. */
+    target: IAutoMovieGeometrySelector;
 
-      /** Optional shot id. */
-      shot?: string;
+    /** Optional shot time in seconds. */
+    time?: number;
+  }
 
-      /** Time in seconds. */
-      time: number;
-    }
-  | {
-      /** World-ground query. */
-      query: "ground";
+  /** The `query: "pose"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IPose {
+    /** Resolved pose query. */
+    query: "pose";
 
-      /** Horizontal world point. */
-      point: {
-        /** World X in meters. */
-        x: number;
+    /** Actor id. */
+    actor: string;
 
-        /** World Z in meters. */
-        z: number;
-      };
-    }
-  | {
-      /** Compact formation bounds, budget, representative and LOD query. */
-      query: "formation";
+    /** Optional shot id. */
+    shot?: string;
 
-      /** Formation id. */
-      formation: string;
+    /** Time in seconds. */
+    time: number;
+  }
 
-      /** Optional participating shot used for camera-distance LOD summary. */
-      shot?: string;
+  /** The `point` of the `query: "ground"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IGroundPoint {
+    /** World X in meters. */
+    x: number;
 
-      /** Optional shot-local sample time, zero by default. */
-      time?: number;
-    }
-  | {
-      /** Bounded deterministic effect activity and visibility-risk query. */
-      query: "effect";
+    /** World Z in meters. */
+    z: number;
+  }
 
-      /** Existing world effect-zone id. */
-      zone: string;
+  /** The `query: "formation"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IFormation {
+    /** Compact formation bounds, budget, representative and LOD query. */
+    query: "formation";
 
-      /** Participating compiled shot id. */
-      shot: string;
+    /** Formation id. */
+    formation: string;
 
-      /** Shot-local sample time. */
-      time: number;
+    /** Optional participating shot used for camera-distance LOD summary. */
+    shot?: string;
 
-      /** Optional compiled scene-node ids tested against the zone. */
-      subjects?: string[];
-    }
-  | {
-      /** Resolve one film-global frame through the canonical edit timeline. */
-      query: "film-time";
+    /** Optional shot-local sample time, zero by default. */
+    time?: number;
+  }
 
-      /** Exact global frame or frame-grid second. */
-      at: IAutoMovieFilmTime;
-    }
-  | {
-      /**
-       * Camera root-point projection query; pixel occlusion remains a
-       * frame-review concern.
-       */
-      query: "camera";
+  /** The `query: "effect"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IEffect {
+    /** Bounded deterministic effect activity and visibility-risk query. */
+    query: "effect";
 
-      /** Shot id. */
-      shot: string;
+    /** Existing world effect-zone id. */
+    zone: string;
 
-      /** Time in seconds. */
-      time: number;
+    /** Participating compiled shot id. */
+    shot: string;
 
-      /** Unique compiled scene-node ids whose animated roots are projected. */
-      subjects: string[];
-    };
+    /** Shot-local sample time. */
+    time: number;
+
+    /** Optional compiled scene-node ids tested against the zone. */
+    subjects?: string[];
+  }
+
+  /** The `query: "film-time"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IFilmTime {
+    /** Resolve one film-global frame through the canonical edit timeline. */
+    query: "film-time";
+
+    /** Exact global frame or frame-grid second. */
+    at: IAutoMovieFilmTime;
+  }
+
+  /** The `query: "camera"` variant of `IAutoMovieGeometryQuery`. */
+  export interface ICamera {
+    /**
+     * Camera root-point projection query; pixel occlusion remains a
+     * frame-review concern.
+     */
+    query: "camera";
+
+    /** Shot id. */
+    shot: string;
+
+    /** Time in seconds. */
+    time: number;
+
+    /** Unique compiled scene-node ids whose animated roots are projected. */
+    subjects: string[];
+  }
+
+  /** The `query: "ground"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IGround {
+    /** World-ground query. */
+    query: "ground";
+
+    /** Horizontal world point. */
+    point: IAutoMovieGeometryQuery.IGroundPoint;
+  }
+}

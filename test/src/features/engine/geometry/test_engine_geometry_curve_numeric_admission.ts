@@ -15,7 +15,7 @@ import { throwsError } from "../../internal/throwsError";
  * A line keeps both endpoint values and its derivative. Scaled polynomial and
  * rational controls recover representable midpoint values. Interior seams
  * select the following span, and the final endpoint retains the last. Oval
- * positions and tangents use turns. Nonfinite local values, unsupported
+ * positions and tangents use turns. Out-of-range parameters, unsupported
  * arithmetic and independently malformed cache fields are refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names endpoints and seams, scaled polynomial and rational arithmetic, oval units and explicit refusal classes.
@@ -59,24 +59,29 @@ export function test_engine_geometry_curve_numeric_admission(): void {
     ),
     { point: [0, 0, 0], derivative: [0, 0, 0] },
   );
-  const rational = (scale: number): IAutoMovieBernsteinCurvePiece64 => ({
-    primitive: "rationalBezier",
-    degree: 1,
-    homogeneousNumerator: [
-      [0, 0, 0],
-      [2 * scale, 0, 0],
-    ],
-    weights: [scale, 2 * scale],
-    controls: [
-      [0, 0, 0],
-      [1, 0, 0],
-    ],
-  });
-  const matchesRational = (
+  function rational(scale: number): IAutoMovieBernsteinCurvePiece64 {
+    return {
+      primitive: "rationalBezier",
+      degree: 1,
+      homogeneousNumerator: [
+        [0, 0, 0],
+        [2 * scale, 0, 0],
+      ],
+      weights: [scale, 2 * scale],
+      controls: [
+        [0, 0, 0],
+        [1, 0, 0],
+      ],
+    };
+  }
+  function matchesRational(
     result: IAutoMovieEvaluateBernstein64.IResult,
-  ): boolean =>
-    Math.abs(result.point[0] - 2 / 3) <= 1e-15 &&
-    Math.abs(result.derivative[0] - 8 / 9) <= 1e-15;
+  ): boolean {
+    return (
+      Math.abs(result.point[0] - 2 / 3) <= 1e-15 &&
+      Math.abs(result.derivative[0] - 8 / 9) <= 1e-15
+    );
+  }
   TestValidator.predicate(
     "common rational scale leaves the value and derivative",
     [1, 1e200].every((scale) =>
@@ -163,24 +168,9 @@ export function test_engine_geometry_curve_numeric_admission(): void {
   };
   const bad: [string, () => unknown, string][] = [
     [
-      "NaN local parameter",
-      () => engine.evaluateBernstein64(piece, NaN),
+      "local parameter above one",
+      () => engine.evaluateBernstein64(piece, 1.5),
       "local parameter",
-    ],
-    [
-      "nonfinite control",
-      () =>
-        engine.evaluateBernstein64(
-          {
-            ...piece,
-            controls: [
-              [0, 0, 0],
-              [1, 0, NaN],
-            ],
-          },
-          0,
-        ),
-      "Finite Bernstein control triples",
     ],
     [
       "unrepresentable derivative",
@@ -213,14 +203,14 @@ export function test_engine_geometry_curve_numeric_admission(): void {
       "Unresolved rational cache quotient",
     ],
     [
-      "NaN curve phase",
-      () => engine.evaluateCurve64(line, NaN),
-      "finite nonnegative curve parameter",
+      "negative curve phase",
+      () => engine.evaluateCurve64(line, -1),
+      "nonnegative curve parameter",
     ],
     [
-      "NaN oval phase",
-      () => engine.evaluateCurve64(oval, NaN),
-      "finite nonnegative curve parameter",
+      "negative oval phase",
+      () => engine.evaluateCurve64(oval, -1),
+      "nonnegative curve parameter",
     ],
     [
       "unrepresentable phase-scaled derivative",

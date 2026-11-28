@@ -24,7 +24,7 @@ export function createMetricOrthographicCamera(
     input.farMeters <= input.nearMeters
   )
     throw new Error(
-      "A finite horizontal metric pixel chart and positive ordered depth limits are required",
+      "A horizontal metric pixel chart and positive ordered depth limits are required",
     );
   const left: number = -input.principalPointPx.x * input.pixelPitchMeters;
   const right: number =
@@ -32,9 +32,9 @@ export function createMetricOrthographicCamera(
   const top: number = input.principalPointPx.y * input.pixelPitchMeters;
   const bottom: number =
     (input.principalPointPx.y - input.height) * input.pixelPitchMeters;
-  if (!(left < right) || !(bottom < top))
+  if (left >= right || bottom >= top)
     throw new Error(
-      "Metric orthographic frustum exceeds finite representable chart limits",
+      "Metric orthographic frustum exceeds representable chart limits",
     );
   const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(
     left,
@@ -61,7 +61,7 @@ export function createMetricOrthographicCamera(
       ...camera.projectionMatrixInverse.elements,
     ].some(
       (value: number): boolean =>
-        !(Math.abs(value) <= AUTOMOVIE_MATRIX_ELEMENT_LIMIT),
+        Math.abs(value) > AUTOMOVIE_MATRIX_ELEMENT_LIMIT,
     ) ||
     camera.projectionMatrix.determinant() === 0
   )

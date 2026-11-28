@@ -10,11 +10,11 @@ Confirm [scope and authority](project-context.md#intake). [Register required pro
 
 ### First programming assignment
 
-At the start of commissioned performance, choose the smallest passage of the registered film that lets you judge the decisive screen relationship. Give the film author its lead-in, consequence and delivery view. Name the people and props that can change contact, placement or visibility. Mark layout-only participants separately. Preserve the screenplay and the commissioned timeline.
+At the start of commissioned performance, choose the smallest passage of the registered film that lets you judge the decisive screen relationship. Give the film author its lead-in, consequence and delivery view. Name the people and props that can change contact, placement or visibility. Mark layout-only participants separately. Keep the screenplay, the commissioned running time and every required role.
 
-Use the film's source, camera and participant identities. Mount the needed actions and entry state before preparing unrelated work. Inspect the [passage](../motion/judgment.md#before-widening) and ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
+Have the author stage the passage under [passage judgment](../motion/judgment.md#before-widening). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
 
-Route an offscreen release to staging or camera, a refused law to its package owner and missing story intent to the author. Accept a deliberate hold when its lead-in and consequence make it readable at speed. Keep independent playable work moving when another role or package is unavailable. Keep a dependent event pending when its missing role can change the action or view. Replay the affected interval and its joins after repair.
+Route each finding by its cause. Send an offscreen action to staging or camera, a refused law to its package owner and missing story intent to the author. Send a check that cannot bind its source or inputs to its author. Send a dropped or truncated delivery frame to [assembly](assembly.md#render). Accept a deliberate hold when its lead-in and consequence make it readable at speed. Keep independent playable work moving when another role or package is unavailable. Keep a dependent event pending when its missing role can change the action or view.
 
 ## Judgment and revision
 

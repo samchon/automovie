@@ -1,27 +1,38 @@
 import type { AutoMovieHumanHairCurl as AutoMovieHumanHairCurlContract } from "@automovie/interface";
 
 /**
- * The eight L'Oréal fiber-shape labels for scalp hair.
- *
- * The source classification groups I through IV by curve diameter. V through
- * VIII also consider curl index, waves and twists. The caller supplies a class
- * label. Length is a separate scalp-hair field.
+ * L'Oreal's eight fibre-shape classes, as recorded in Human's
+ * docs/anatomy/hair.md. Class labels do not define helix radius/pitch; the
+ * source record does not supply numerical class thresholds. Serialized labels
+ * remain I through VIII.
  */
 export namespace AutoMovieHumanHairCurl {
-  /** Class I, the straight end of the L'Oréal scale. */
+  /** L'Oreal curl class I; one of the curve-diameter-defined classes I-IV. */
   export const I: "I" = "I" satisfies AutoMovieHumanHairCurlContract;
-  /** Class II in the curve-diameter group. */
+  /** L'Oreal curl class II; one of the curve-diameter-defined classes I-IV. */
   export const II: "II" = "II" satisfies AutoMovieHumanHairCurlContract;
-  /** Class III in the curve-diameter group. */
+  /** L'Oreal curl class III; one of the curve-diameter-defined classes I-IV. */
   export const III: "III" = "III" satisfies AutoMovieHumanHairCurlContract;
-  /** Class IV in the curve-diameter group. */
+  /** L'Oreal curl class IV; one of the curve-diameter-defined classes I-IV. */
   export const IV: "IV" = "IV" satisfies AutoMovieHumanHairCurlContract;
-  /** Class V in the curly and coily group. */
+  /**
+   * L'Oreal curly/coily class V, distinguished using curl index, waves and
+   * twists as well as diameter.
+   */
   export const V: "V" = "V" satisfies AutoMovieHumanHairCurlContract;
-  /** Class VI in the curly and coily group. */
+  /**
+   * L'Oreal curly/coily class VI, distinguished using curl index, waves and
+   * twists as well as diameter.
+   */
   export const VI: "VI" = "VI" satisfies AutoMovieHumanHairCurlContract;
-  /** Class VII in the curly and coily group. */
+  /**
+   * L'Oreal curly/coily class VII, distinguished using curl index, waves and
+   * twists as well as diameter.
+   */
   export const VII: "VII" = "VII" satisfies AutoMovieHumanHairCurlContract;
-  /** Class VIII, the tightly coiled end of the scale. */
+  /**
+   * L'Oreal curly/coily class VIII, distinguished using curl index, waves and
+   * twists as well as diameter.
+   */
   export const VIII: "VIII" = "VIII" satisfies AutoMovieHumanHairCurlContract;
 }

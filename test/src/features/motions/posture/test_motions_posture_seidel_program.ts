@@ -1,8 +1,6 @@
-import {
-  HumanSeidelProgram
-} from "../../../../../packages/motions/src/posture/internal/HumanSeidelProgram";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSeidelProgram } from "../../../../../packages/motions/src/posture/internal/HumanSeidelProgram";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a line's projection and one quotient, unitless. */
@@ -33,11 +31,17 @@ export function test_motions_posture_seidel_program(): void {
     [1, -3],
     [-1, -1],
   ];
-  TestValidator.predicate(
+  function optimum(solution: HumanSeidelProgram.Solution1): number | null {
+    return solution.feasible ? solution.optvar : null;
+  }
+  TestValidator.equals(
     "the one-variable optimum by the objective's sign",
-    HumanSeidelProgram.solve1([1, 0], between).optvar === 3 &&
-      HumanSeidelProgram.solve1([-1, 0], between).optvar === -1 &&
-      HumanSeidelProgram.solve1([0, 0], between).optvar === 1,
+    [
+      optimum(HumanSeidelProgram.solve1([1, 0], between)),
+      optimum(HumanSeidelProgram.solve1([-1, 0], between)),
+      optimum(HumanSeidelProgram.solve1([0, 0], between)),
+    ],
+    [3, -1, 1],
   );
 
   // 2. Crossed bounds.
@@ -54,13 +58,13 @@ export function test_motions_posture_seidel_program(): void {
 
   // 3. Two variables.
   const cut: HumanSeidelProgram.Row[] = [[1, 1, -1]];
-  const up: HumanSeidelProgram.ISolution2 = HumanSeidelProgram.solve2(
+  const up: HumanSeidelProgram.Solution2 = HumanSeidelProgram.solve2(
     [1, 2],
     cut,
     [0, 0],
     [1, 1],
   );
-  const right: HumanSeidelProgram.ISolution2 = HumanSeidelProgram.solve2(
+  const right: HumanSeidelProgram.Solution2 = HumanSeidelProgram.solve2(
     [1, 0],
     cut,
     [0, 0],

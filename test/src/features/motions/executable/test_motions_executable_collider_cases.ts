@@ -1,17 +1,14 @@
-import {
-  colliderCaseInside
-} from "../../../../../packages/motions/src/executable/cases/internal/colliderCaseInside";
-import {
-  colliderCaseNearest
-} from "../../../../../packages/motions/src/executable/cases/internal/colliderCaseNearest";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { colliderCaseInside } from "../../../../../packages/motions/src/executable/cases/internal/colliderCaseInside";
+import { colliderCaseNearest } from "../../../../../packages/motions/src/executable/cases/internal/colliderCaseNearest";
 import { nclose } from "../../internal/nclose";
 
 /** A corner of the unit cube. */
-const corner = (x: number, y: number, z: number): THREE.Vector3 =>
-  new THREE.Vector3(x, y, z);
+function corner(x: number, y: number, z: number): THREE.Vector3 {
+  return new THREE.Vector3(x, y, z);
+}
 
 /** The unit cube's twelve triangles, two per face. */
 const CUBE: THREE.Triangle[] = (

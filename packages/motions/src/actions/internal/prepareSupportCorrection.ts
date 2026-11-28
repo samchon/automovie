@@ -1,5 +1,20 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -19,7 +34,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  */
 export function prepareSupportCorrection(
   body: IAutoMovieMotionHumanBody,
-  window: NonNullable<HumanPhysics.Window>,
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   plan: Pick<IAutoMovieMotionHumanActionPlan, "duration"> &
     Pick<IAutoMovieMotionHumanActionPlan, "contacts">,
   pins: readonly AutoMovieHumanoidBone[] = [],
@@ -72,20 +87,14 @@ export function prepareSupportCorrection(
       bearing.flatMap((c) => HumanSupportPatch(body, bones, c)),
     );
     if (hull.length === 0) return posture;
-    const centre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      bones,
-    );
-    if (hull.length >= 3 && AutoMovieEngineMath.pointInHull(centre, hull)) return posture;
-    const edge: ReturnType<typeof AutoMovieEngineMath.nearestHullEdge> = AutoMovieEngineMath.nearestHullEdge(
-      centre,
-      hull,
-    );
-    const target: IAutoMovieVector3 = AutoMovieEngineMath.closestPointOnSegmentXZ(
-      centre,
-      edge.start,
-      edge.end,
-    );
+    const centre: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+    if (hull.length >= 3 && AutoMovieEngineMath.pointInHull(centre, hull))
+      return posture;
+    const edge: ReturnType<typeof AutoMovieEngineMath.nearestHullEdge> =
+      AutoMovieEngineMath.nearestHullEdge(centre, hull);
+    const target: IAutoMovieVector3 =
+      AutoMovieEngineMath.closestPointOnSegmentXZ(centre, edge.start, edge.end);
     const allowed: Set<AutoMovieHumanoidBone> = new Set(
       window.by === "trunk" ? ["spine"] : [],
     );
@@ -142,7 +151,13 @@ export function prepareSupportCorrection(
       posture: { ...posture, joints, limbs: {} },
       variables,
       targets,
-      centre: { point: AutoMovieEngineVector3.lerp(centre, target, weight), axes: ["x", "z"] },
+      centre: {
+        point: AutoMovieEngineVector3.lerp(centre, target, weight),
+        axes: [
+          { type: "axis", axis: "x" },
+          { type: "axis", axis: "z" },
+        ],
+      },
     });
     if (!fitted.feasible)
       HumanPhysics.unsupported(

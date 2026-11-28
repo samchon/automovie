@@ -31,12 +31,12 @@ export function test_engine_composition_played_cue(): void {
     subject: "partner",
     capability: "respond",
   };
-  const resolve = (
+  function resolve(
     anchor: string,
     index: number,
     until?: IAutoMovieIntent["until"],
-  ): IAutoMovieSchedule =>
-    AutoMovieEngineSchedule.resolve(
+  ): IAutoMovieSchedule {
+    return AutoMovieEngineSchedule.resolve(
       AutoMovieEngineComposition.sequence(
         { ...source, ...(until === undefined ? {} : { until }) },
         AutoMovieEngineComposition.at(anchor, response, 0, {
@@ -58,6 +58,7 @@ export function test_engine_composition_played_cue(): void {
         cues: { "intended-seat": [{ name: "contact", seconds: 0.5 }] },
       },
     );
+  }
 
   const full: IAutoMovieSchedule = resolve("seat", 1);
   TestValidator.equals("second played contact", full.entries[1]!.start, 1.5);

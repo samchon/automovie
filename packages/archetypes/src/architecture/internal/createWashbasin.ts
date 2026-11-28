@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeWashbasin } from "../AutoMovieArchetypeWashbasin";
-import type { AutoMovieArchetype } from "../../core/index";
-import { FixtureDraw } from "./FixtureDraw";
-import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
-import { SanitaryConstruction } from "./SanitaryConstruction";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeWashbasin } from "../AutoMovieArchetypeWashbasin";
+import { SANITARY_BANDS } from "../constants/SANITARY_BANDS";
+import { FixtureDraw } from "./FixtureDraw";
+import { SanitaryConstruction } from "./SanitaryConstruction";
 
 /*
  * A wall-backed washbasin with a rim, tap lever and spout contact.
@@ -21,7 +21,10 @@ import type { AutoMovieArchetypeSanitary } from "../AutoMovieArchetypeSanitary";
 export function createWashbasin(
   params: AutoMovieArchetypeWashbasin.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeWashbasin.Affordance, AutoMovieArchetypeWashbasin.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeWashbasin.Affordance,
+  AutoMovieArchetypeWashbasin.Dimension
+> {
   return FixtureDraw.installed<
     AutoMovieArchetypeWashbasin.Affordance,
     AutoMovieArchetypeSanitary.Dimension

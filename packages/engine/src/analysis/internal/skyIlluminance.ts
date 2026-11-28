@@ -23,16 +23,14 @@ import { skyward } from "./skyward";
  * full-sky fraction is one. A tilted or shaded plane's estimate depends on
  * `count`. Throws, through
  * `hemisphereDirections`, when `count` is not a positive safe integer
- * or `normal` is zero or non-finite.
+ * or `normal` is zero.
  * Parameter props: Plane normal, ground, direction count, sky illuminance and
  * solids.
  * Returns: The sky illuminance in lux at a world point on the plane.
  */
-export const skyIlluminance: (
+export function skyIlluminance(
   props: IAutoMovieSkyIlluminance.IProps,
-) => (point: IAutoMovieVector3) => number = (
-  props: IAutoMovieSkyIlluminance.IProps,
-): ((point: IAutoMovieVector3) => number) => {
+): (point: IAutoMovieVector3) => number {
   const open: IAutoMovieVector3[] = hemisphereDirections({
     normal: props.normal,
     count: props.count,
@@ -53,8 +51,8 @@ export const skyIlluminance: (
         ++visible;
     const illuminance: number = props.illuminance;
     const scaled: number = illuminance * visible;
-    return Number.isFinite(scaled) || !Number.isFinite(illuminance)
+    return Math.abs(scaled) !== Infinity || Math.abs(illuminance) === Infinity
       ? scaled / props.count
       : illuminance * (visible / props.count);
   };
-};
+}

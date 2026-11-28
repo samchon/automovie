@@ -1,9 +1,7 @@
 import type { AutoMovieArchetypeCourse } from "@automovie/archetypes";
-import {
-  ArchetypeCoursePath
-} from "../../../../../packages/archetypes/src/core/internal/ArchetypeCoursePath";
 import { TestValidator } from "@nestia/e2e";
 
+import { ArchetypeCoursePath } from "../../../../../packages/archetypes/src/core/internal/ArchetypeCoursePath";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -49,8 +47,8 @@ export function test_archetypes_internal_course_path(): void {
       nclose(exit!.heading, 0, PATH_ROUNDING),
   );
 
-  const grade = (run: number, rise: number) =>
-    ArchetypeCoursePath.lay(
+  function grade(run: number, rise: number) {
+    return ArchetypeCoursePath.lay(
       {
         ...course,
         start: { x: 0, z: 0, heading: 0 },
@@ -60,6 +58,7 @@ export function test_archetypes_internal_course_path(): void {
         throw new Error(`Unexpected grade refusal at ${axis}`);
       },
     );
+  }
   const nearVertical = grade(2 ** -300, 2 ** 300);
   TestValidator.equals(
     "a steep grade can have representable length even when its slope squared overflows",

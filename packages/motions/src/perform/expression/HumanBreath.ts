@@ -193,7 +193,10 @@ export namespace HumanBreath {
     const shape: number =
       f < INSPIRATION
         ? AutoMovieEngineMotionSampling.minimumJerkShare(f / INSPIRATION)
-        : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((f - INSPIRATION) / (1 - INSPIRATION));
+        : 1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (f - INSPIRATION) / (1 - INSPIRATION),
+          );
     const period: number = 60 / perMinute;
     const sighs: boolean =
       sigh.float(Math.max(0, cycle)) < period / SIGH_INTERVAL;
@@ -339,7 +342,7 @@ function envelope(bouts: readonly IBout[], t: number): number {
  * bouts, a handful.
  */
 function integral(bouts: readonly IBout[], lo: number, hi: number): number {
-  if (bouts.length === 0 || !(hi > lo)) return 0;
+  if (bouts.length === 0 || hi <= lo) return 0;
   const knots: number[] = [lo, hi];
   for (const bout of bouts) {
     const own: number[] = [
@@ -357,7 +360,7 @@ function integral(bouts: readonly IBout[], lo: number, hi: number): number {
   for (let k: number = 1; k < knots.length; k++) {
     const a: number = knots[k - 1]!;
     const b: number = knots[k]!;
-    if (!(b > a)) continue;
+    if (b <= a) continue;
 
     // Where two bouts' lines cross inside this span, the envelope changes line.
     const cuts: number[] = [a, b];

@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionNode,
@@ -31,8 +30,8 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations The offset post is disjoint from the beam, so its failed join adds only a diagnostic. An intersecting post changes the host's skin topology.
  */
 export function test_engine_geometry_construction_rollback(): void {
-  const beam = (): IAutoMovieConstructionView =>
-    ConstructionShapes.cylinder(
+  function beam(): IAutoMovieConstructionView {
+    return ConstructionShapes.cylinder(
       "beam",
       {
         origin: { x: -0.1, y: 0, z: 0 },
@@ -42,8 +41,9 @@ export function test_engine_geometry_construction_rollback(): void {
       0.03,
       0.2,
     );
-  const join = (y: number): IAutoMovieConstructionNode =>
-    ConstructionShapes.join(
+  }
+  function join(y: number): IAutoMovieConstructionNode {
+    return ConstructionShapes.join(
       "merge",
       "blend.post",
       beam(),
@@ -68,10 +68,15 @@ export function test_engine_geometry_construction_rollback(): void {
         host: { type: "chord", value: 0.005 },
       },
     );
-  const realize = (
+  }
+  function realize(
     root: IAutoMovieConstructionNode,
-  ): IAutoMovieConstructionRealization.IRealization =>
-    AutoMovieEngineConstruction.realize({ name: "made", root }, { chord: 1e-4 });
+  ): IAutoMovieConstructionRealization.IRealization {
+    return AutoMovieEngineConstruction.realize(
+      { name: "made", root },
+      { chord: 1e-4 },
+    );
+  }
   const alone: IAutoMovieConstructionRealization.IRealization = realize(beam());
 
   // 1.

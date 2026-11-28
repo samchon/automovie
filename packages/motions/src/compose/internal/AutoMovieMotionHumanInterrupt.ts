@@ -63,7 +63,7 @@ export namespace AutoMovieMotionHumanInterrupt {
     window: IAutoMovieMotionHumanInterrupt.Window,
     blend: IAutoMovieMotionHumanInterrupt.Blend,
   ): IAutoMovieMotionHumanInterruptRow {
-    const opens = (): IAutoMovieMotionHumanInterruptRow["window"] => {
+    function opens(): IAutoMovieMotionHumanInterruptRow["window"] {
       switch (window) {
         case "anytime":
           return { start: 0, end: 1 };
@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanInterrupt {
         case "fromRelax":
           return { start: "relax", end: 1 };
       }
-    };
+    }
     return {
       window: opens(),
       kind: "inertialize",

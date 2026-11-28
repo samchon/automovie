@@ -14,8 +14,8 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { crawlFrame } from "./crawlFrame";
 import { CrawlChainData } from "./CrawlChainData";
+import { crawlFrame } from "./crawlFrame";
 
 /*
  * Build the chain for a body.
@@ -44,9 +44,9 @@ export function crawlChain(
   );
   const floor: ReturnType<typeof HumanFrame.prepare> =
     HumanFrame.prepare(frame);
-  const at: (bone: AutoMovieHumanoidBone) => IAutoMovieVector3 = (
-    bone: AutoMovieHumanoidBone,
-  ): IAutoMovieVector3 => floor.local(upright.get(bone)!.worldPosition);
+  function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    return floor.local(upright.get(bone)!.worldPosition);
+  }
   const chest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.lerp(at("leftUpperArm"), at("rightUpperArm"), 0.5),
     AutoMovieEngineVector3.lerp(at("leftUpperLeg"), at("rightUpperLeg"), 0.5),
@@ -60,7 +60,7 @@ export function crawlChain(
   const wrists: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     crawlFrame.wrists(body, standing, forward);
   const wv: number = (wrists.left.y + wrists.right.y) / 2;
-  const ball = (side: AutoMovieHumanSide): IAutoMovieVector3 => {
+  function ball(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const from: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
     return floor.local(
       HumanFoot.point(body, side, "mtp", {
@@ -68,7 +68,7 @@ export function crawlChain(
         rotation: from.rotation ?? HumanFrame.turn(yaw),
       }),
     );
-  };
+  }
   const balls: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: ball("left"),
     right: ball("right"),
@@ -116,7 +116,7 @@ export function crawlChain(
      */
     up: number;
   }
-  const geometryAt: (lam: number) => IGeometry = (lam: number): IGeometry => {
+  function geometryAt(lam: number): IGeometry {
     const heel: number = Math.min(extension, Math.max(0, 90 - lam + kappa));
     return {
       heel,
@@ -124,20 +124,15 @@ export function crawlChain(
       along: l * Math.cos(lam / DEG),
       up: l * Math.sin(lam / DEG),
     };
-  };
-  const upper: (
+  }
+  function upper(
     u: number,
     v: number,
     geometry: IGeometry,
-  ) => crawlChain.IPlanar = (
-    u: number,
-    v: number,
-    geometry: IGeometry,
-  ): crawlChain.IPlanar => ({ u: u + geometry.along, v: v + geometry.up });
-  const legAt: (mu: number, lam: number) => crawlChain.ILeg = (
-    mu: number,
-    lam: number,
-  ): crawlChain.ILeg => {
+  ): crawlChain.IPlanar {
+    return { u: u + geometry.along, v: v + geometry.up };
+  }
+  function legAt(mu: number, lam: number): crawlChain.ILeg {
     const geometry: IGeometry = geometryAt(lam);
     const a: crawlChain.IPlanar = {
       u: mu + geometry.ankle.z,
@@ -149,26 +144,28 @@ export function crawlChain(
       ankle: a,
       hips: upper(a.u, a.v, geometry),
     };
-  };
-  const planar = (p: IAutoMovieVector3): crawlChain.IPlanar => ({
-    u: p.z,
-    v: p.y,
-  });
-  const angle = (
+  }
+  function planar(p: IAutoMovieVector3): crawlChain.IPlanar {
+    return {
+      u: p.z,
+      v: p.y,
+    };
+  }
+  function angle(
     a: crawlChain.IPlanar,
     vertex: crawlChain.IPlanar,
     b: crawlChain.IPlanar,
-  ): number => {
+  ): number {
     const x: crawlChain.IPlanar = { u: a.u - vertex.u, v: a.v - vertex.v };
     const y: crawlChain.IPlanar = { u: b.u - vertex.u, v: b.v - vertex.v };
     const cosine: number =
       (x.u * y.u + x.v * y.v) / (Math.hypot(x.u, x.v) * Math.hypot(y.u, y.v));
     return Math.acos(Math.max(-1, Math.min(1, cosine))) * DEG;
-  };
+  }
   // The first elevation, scanning down by a degree, at which a residual
   // stops being positive, refined by bisection; the one nearest to it
   // when none is (the shoulders a hair beyond the straight leg's reach).
-  const descend = (residual: (lam: number) => number, from: number): number => {
+  function descend(residual: (lam: number) => number, from: number): number {
     let hi: number = from;
     let lo: number | null = null;
     let nearest: IOfDescendNearest = {
@@ -191,7 +188,7 @@ export function crawlChain(
       else hi = mid;
     }
     return (lo + hi) / 2;
-  };
+  }
 
   // The plank: the straight body whose shoulders stand an arm over the
   // wrists, and how far before the balls they stand.
@@ -213,7 +210,7 @@ export function crawlChain(
 
   // The shoulders plumb over the wrists, no further out than the plank;
   // the hips a trunk from them on the leg's arc, the higher place.
-  const shape = (mu: number, wristU: number): crawlChain.IShape => {
+  function shape(mu: number, wristU: number): crawlChain.IShape {
     const shoulders: crawlChain.IPlanar = {
       u: Math.min(wristU, mu + plank),
       v: wv + r,
@@ -231,7 +228,7 @@ export function crawlChain(
       }, 120),
     );
     return { ...leg, shoulders, hip: angle(leg.ankle, leg.hips, shoulders) };
-  };
+  }
 
   // The fold: how far before the balls the wrists stand when the hip
   // flexes to `SPARE` short of its range. The pelvis turns with the

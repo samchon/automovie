@@ -6,9 +6,10 @@ import type { IAutoMovieHumanHipPoseSchema } from "./IAutoMovieHumanHipPoseSchem
 import type { IAutoMovieHumanKneePoseSchema } from "./IAutoMovieHumanKneePoseSchema";
 
 /**
- * Optional pose controls for one leg, in degrees from anatomical neutral.
- * Supply hip, knee, ankle and foot records independently. The parent pose
- * assigns the anatomical side.
+ * Typia admission/schema metadata for IAutoMovieHumanLegPose. The canonical
+ * shape belongs to interface; this refinement adds its existing ranges and
+ * nested schema metadata. Import this schema type when generating validators or
+ * schemas: the plain canonical type intentionally carries no typia dependency.
  */
 export type IAutoMovieHumanLegPoseSchema = IAutoMovieHumanLegPose & {
   /** Hip joint. */

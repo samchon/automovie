@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
@@ -24,8 +23,9 @@ import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { ballCourt } from "./ballCourt";
@@ -197,8 +197,9 @@ export namespace ballSport {
       modifiers,
     );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const into: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], s);
+    function into(s: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], s);
+    }
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.at("start"),
@@ -206,36 +207,38 @@ export namespace ballSport {
       relax: clock.at("relax"),
       end: clock.at("end"),
     };
-    const stroke: (s: number) => number = (s: number): number =>
-      clock.progress("strokeStart", "stroke", s);
+    function stroke(s: number): number {
+      return clock.progress("strokeStart", "stroke", s);
+    }
     const arm: number = m.upperArm + m.forearm;
-    const local: (
+    function local(
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
-    ) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-      v: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, v);
-    const rest: (
+    ): IAutoMovieVector3 {
+      return HumanFrame.point(
+        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+        v,
+      );
+    }
+    function rest(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanArmAngles.IAngles = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmAngles.IAngles =>
-      AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+    ): IAutoMovieMotionHumanArmAngles.IAngles {
+      return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+    }
     // Each arm's group: the clock is the law's own, lengthened by a slower
     // tempo, so a course too fast for its pace is handed back at once.
-    const stretching: () => IAutoMovieMotionHumanArmPlanned.ITogether =
-      (): IAutoMovieMotionHumanArmPlanned.ITogether =>
-        AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
-    const crouch: (
+    function stretching(): IAutoMovieMotionHumanArmPlanned.ITogether {
+      return AutoMovieMotionHumanArm.together(
+        context.handover,
+        true,
+        context.tempo,
+      );
+    }
+    function crouch(
       depth: number,
       pitch: number,
-    ) => IAutoMovieMotionHumanPrimitive = (
-      depth: number,
-      pitch: number,
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanTrunk.crouch({
+    ): IAutoMovieMotionHumanPrimitive {
+      return AutoMovieMotionHumanTrunk.crouch({
         body,
         standing: entry,
         clock,
@@ -247,6 +250,7 @@ export namespace ballSport {
         depth: depth * m.stature * modifiers.extent,
         pitch,
       });
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
 
     // A throw-in's real ball: its grips and its launch.
@@ -407,18 +411,23 @@ export namespace ballSport {
           }),
         );
         const heading: IAutoMovieVector3 = local(entry, { x: 0, y: 0, z: 1 });
-        const tilted: (pitch: number) => IAutoMovieMotionHumanPosture = (
-          pitch: number,
-        ): IAutoMovieMotionHumanPosture =>
-          AutoMovieMotionHumanLean.pivot(body, entry, { pitch, roll: 0 });
+        function tilted(pitch: number): IAutoMovieMotionHumanPosture {
+          return AutoMovieMotionHumanLean.pivot(body, entry, {
+            pitch,
+            roll: 0,
+          });
+        }
         // Behind the head as the arched trunk carries it, at the head's middle.
         const drawn: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           AutoMovieMotionHumanPlaced.joint(body, tilted(-ARCH), "head"),
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(heading, -BEHIND * arm), {
-            x: 0,
-            y: m.headRadius,
-            z: 0,
-          }),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(heading, -BEHIND * arm),
+            {
+              x: 0,
+              y: m.headRadius,
+              z: 0,
+            },
+          ),
         );
         // The release lies where the line rising at RELEASE from there meets the arms' reach about the flexed shoulders.
         const rise: number = (RELEASE * Math.PI) / 180;
@@ -434,7 +443,12 @@ export namespace ballSport {
         const travel: number =
           -b +
           Math.sqrt(
-            Math.max(0, b * b - AutoMovieEngineVector3.dot(from, from) + (REACH * arm) ** 2),
+            Math.max(
+              0,
+              b * b -
+                AutoMovieEngineVector3.dot(from, from) +
+                (REACH * arm) ** 2,
+            ),
           );
         const released: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           drawn,
@@ -477,17 +491,16 @@ export namespace ballSport {
         break;
       }
     }
-    const planned: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(
-          clock.duration,
-          entry,
-          AutoMovieMotionHumanBase.plants(),
-        ),
-        clock,
-        primitives,
-        contact: "stroke",
-      });
+    const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(
+        clock.duration,
+        entry,
+        AutoMovieMotionHumanBase.plants(),
+      ),
+      clock,
+      primitives,
+      contact: "stroke",
+    });
     return thrown === undefined
       ? planned
       : {

@@ -25,8 +25,8 @@ import { ease } from "./ease";
  */
 export namespace sampleMotion {
   /*
-   * Sample caller-admitted clinical motion at finite seconds using clamped or
-   * looping clip time and the outgoing segment's easing. Ordered finite keyframes
+   * Sample caller-admitted clinical motion at seconds using clamped or
+   * looping clip time and the outgoing segment's easing. Ordered keyframes
    * and valid pose/easing data are validateMotion's premise. End samples
    * shallowly share frame data; interior samples interpolate joints, roots and
    * expressions, treating unauthored values as neutral.
@@ -61,7 +61,8 @@ export namespace sampleMotion {
   }
 }
 
-const IDENTITY_TRANSFORM: IAutoMovieTransform = AutoMovieEngineTransform.identity();
+const IDENTITY_TRANSFORM: IAutoMovieTransform =
+  AutoMovieEngineTransform.identity();
 
 /*
  * Select the clamped or wrapped key or eased segment for the requested
@@ -153,28 +154,22 @@ function between(
   };
 }
 
-const toSample: (
+function toSample(
   motion: IAutoMovieMotion,
   frame: IAutoMovieKeyframe,
-) => IAutoMovieMotionSample = (
-  motion: IAutoMovieMotion,
-  frame: IAutoMovieKeyframe,
-): IAutoMovieMotionSample => ({
-  pose: poseAtKey(motion, frame),
-  expression: frame.expression,
-});
+): IAutoMovieMotionSample {
+  return {
+    pose: poseAtKey(motion, frame),
+    expression: frame.expression,
+  };
+}
 
-const interpolatePose: (
+function interpolatePose(
   skeleton: string,
   a: IAutoMoviePose,
   b: IAutoMoviePose,
   t: number,
-) => IAutoMoviePose = (
-  skeleton: string,
-  a: IAutoMoviePose,
-  b: IAutoMoviePose,
-  t: number,
-): IAutoMoviePose => {
+): IAutoMoviePose {
   const aJoints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
     a.joints.map(
       (
@@ -211,34 +206,26 @@ const interpolatePose: (
     root: lerpTransform(a.root, b.root, t),
     joints,
   };
-};
+}
 
 /*
  * Interpolate one axis; `null` is treated as 0 but preserved when both sides
  * are null.
  */
-const lerpAxis: (
+function lerpAxis(
   a: number | null,
   b: number | null,
   t: number,
-) => number | null = (
-  a: number | null,
-  b: number | null,
-  t: number,
-): number | null => {
+): number | null {
   if (a === null && b === null) return null;
   return (a ?? 0) + ((b ?? 0) - (a ?? 0)) * t;
-};
+}
 
-const lerpTransform: (
+function lerpTransform(
   a: IAutoMovieTransform | null,
   b: IAutoMovieTransform | null,
   t: number,
-) => IAutoMovieTransform | null = (
-  a: IAutoMovieTransform | null,
-  b: IAutoMovieTransform | null,
-  t: number,
-): IAutoMovieTransform | null => {
+): IAutoMovieTransform | null {
   if (a === null && b === null) return null;
   const ta: IAutoMovieTransform = a ?? IDENTITY_TRANSFORM;
   const tb: IAutoMovieTransform = b ?? IDENTITY_TRANSFORM;
@@ -247,17 +234,13 @@ const lerpTransform: (
     rotation: AutoMovieEngineQuaternion.slerp(ta.rotation, tb.rotation, t),
     scale: AutoMovieEngineVector3.lerp(ta.scale, tb.scale, t),
   };
-};
+}
 
-const interpolateExpression: (
+function interpolateExpression(
   a: IAutoMovieExpression | null,
   b: IAutoMovieExpression | null,
   t: number,
-) => IAutoMovieExpression | null = (
-  a: IAutoMovieExpression | null,
-  b: IAutoMovieExpression | null,
-  t: number,
-): IAutoMovieExpression | null => {
+): IAutoMovieExpression | null {
   // `null` is the NEUTRAL side (intensity 0 of the authored preset), blended
   // toward like a resting joint axis (`lerpAxis` null → 0) or a resting
   // transform (`lerpTransform` null → identity), the same "unauthored side"
@@ -276,28 +259,24 @@ const interpolateExpression: (
     intensity: ea.intensity + (eb.intensity - ea.intensity) * t,
     blendshapes: blendChannels(ea, eb, t),
   };
-};
+}
 
 /*
  * The rest expression of a preset: present but with zero intensity/channels.
  */
-const neutral: (preset: AutoMovieExpressionPreset) => IAutoMovieExpression = (
-  preset: AutoMovieExpressionPreset,
-): IAutoMovieExpression => ({
-  preset,
-  intensity: 0,
-  blendshapes: null,
-});
+function neutral(preset: AutoMovieExpressionPreset): IAutoMovieExpression {
+  return {
+    preset,
+    intensity: 0,
+    blendshapes: null,
+  };
+}
 
-const blendChannels: (
+function blendChannels(
   a: IAutoMovieExpression,
   b: IAutoMovieExpression,
   t: number,
-) => IAutoMovieBlendshapeChannel[] | null = (
-  a: IAutoMovieExpression,
-  b: IAutoMovieExpression,
-  t: number,
-): IAutoMovieBlendshapeChannel[] | null => {
+): IAutoMovieBlendshapeChannel[] | null {
   if (a.blendshapes === null && b.blendshapes === null) return null;
   const weights: Map<AutoMovieArkitChannel, number> = new Map();
   for (const c of a.blendshapes ?? [])
@@ -310,4 +289,4 @@ const blendChannels: (
       number,
     ]): IAutoMovieBlendshapeChannel => ({ channel, weight }),
   );
-};
+}

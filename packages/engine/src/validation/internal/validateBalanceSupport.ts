@@ -16,8 +16,8 @@ import { pointHullDistance } from "../../math/internal/pointHullDistance";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { windowSampleTimes } from "../../motion/internal/windowSampleTimes";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
-import { fkReachableBones } from "./fkReachableBones";
 import { admitMotionSampleRate } from "./admitMotionSampleRate";
+import { fkReachableBones } from "./fkReachableBones";
 
 /*
  * Sample FK within valid support windows, project a single-bone or weighted
@@ -27,7 +27,8 @@ import { admitMotionSampleRate } from "./admitMotionSampleRate";
 export function validateBalanceSupport(
   props: IAutoMovieValidateBalanceSupport.IProps,
 ): IAutoMovieValidation {
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const suppressed: boolean = props.physicsIntent !== undefined;
   const sampleRate: number =
     props.sampleRate === undefined ? DEFAULT_SAMPLE_RATE : props.sampleRate;
@@ -70,12 +71,8 @@ export function validateBalanceSupport(
     const emptySupport: boolean = support.supportBones.length === 0;
     let missingSupport: boolean = false;
     let unreachableSupport: boolean = false;
-    const temporalInvalid: boolean = !(
-      support.start > -Infinity &&
-      support.end < Infinity &&
-      support.end > support.start
-    );
-    const marginInvalid: boolean = !Number.isFinite(margin) || margin < 0;
+    const temporalInvalid: boolean = support.end <= support.start;
+    const marginInvalid: boolean = margin < 0;
 
     if (centerMissing)
       collector.push(
@@ -121,7 +118,7 @@ export function validateBalanceSupport(
       collector.push(
         "temporal",
         sp,
-        `support window must have finite start/end with end > start, but was [${support.start}, ${support.end}]`,
+        `support window must have end > start, but was [${support.start}, ${support.end}]`,
         { start: support.start, end: support.end },
       );
     if (marginInvalid)
@@ -156,13 +153,14 @@ export function validateBalanceSupport(
         AutoMovieHumanoidBone,
         IAutoMovieVector3
       >();
-      const pose: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.resolvePose(
-        AutoMovieEngineMotionSampling.samplePose(props.motion, time),
-        props.skeleton,
-        props.jointAxes,
-        props.restFrames,
-        topology,
-      );
+      const pose: IAutoMovieResolvedBone[] =
+        AutoMovieEngineKinematics.resolvePose(
+          AutoMovieEngineMotionSampling.samplePose(props.motion, time),
+          props.skeleton,
+          props.jointAxes,
+          props.restFrames,
+          topology,
+        );
       for (const bone of pose) resolved.set(bone.bone, bone.worldPosition);
       const centerPosition: IAutoMovieVector3 =
         centerBone === undefined
@@ -234,7 +232,7 @@ const CENTER_BONE_EXPECTED: string =
 const CENTER_BONE_REACHABLE: string =
   "center bone is declared but not reachable from a root bone via forward kinematics";
 
-const MARGIN_EXPECTED: string = "margin must be a finite number >= 0";
+const MARGIN_EXPECTED: string = "margin must be >= 0";
 
 const SUPPORT_BONES_EXPECTED: string =
   "supportBones must contain at least one contact bone";
@@ -264,11 +262,9 @@ const SUPPORT_BONE_REACHABLE: string =
  *
  * Only a fresh point returns; resolved maps and source rig are not retained.
  */
-const weightedCenterOfMass: (
+function weightedCenterOfMass(
   resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>,
-) => IAutoMovieVector3 = (
-  resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   let mass: number = 0;
   let x: number = 0;
   let y: number = 0;
@@ -282,7 +278,7 @@ const weightedCenterOfMass: (
     z += weight * position.z;
   }
   return { x: x / mass, y: y / mass, z: z / mass };
-};
+}
 
 /*
  * Round a diagnostic quantity to three decimals with
@@ -304,5 +300,6 @@ const weightedCenterOfMass: (
  *
  * Only a number returns and no sampled state is retained.
  */
-const round: (value: number) => number = (value: number): number =>
-  Math.round(value * 1_000) / 1_000;
+function round(value: number): number {
+  return Math.round(value * 1_000) / 1_000;
+}

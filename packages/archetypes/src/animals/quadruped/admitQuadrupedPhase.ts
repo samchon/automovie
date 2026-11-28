@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /*
  * Admit one phase-cell advance before the ride enumerates stride boundaries.
@@ -34,18 +34,16 @@ export function admitQuadrupedPhase(
   const to: number = Math.floor(next);
   const crossed: number = to - from;
   if (
-    !(
-      cells > 0 &&
-      phase >= 0 &&
-      seconds > 0 &&
-      stride > 0 &&
-      advance > 0 &&
-      advance <= 1 &&
-      next > phase &&
-      next <= cells &&
-      crossed >= 0 &&
-      crossed <= 1
-    )
+    cells <= 0 ||
+    phase < 0 ||
+    seconds <= 0 ||
+    stride <= 0 ||
+    advance <= 0 ||
+    advance > 1 ||
+    next <= phase ||
+    next > cells ||
+    crossed < 0 ||
+    crossed > 1
   )
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
@@ -58,7 +56,7 @@ export function admitQuadrupedPhase(
         maximum: null,
         unit: "s",
       },
-      reason: `the ${cells}-cell phase plan permits one stride decision per cell; advance ${advance} and next phase ${next} must be finite, representable and within that capacity`,
+      reason: `the ${cells}-cell phase plan permits one stride decision per cell; advance ${advance} and next phase ${next} must be representable and within that capacity`,
       fix: "Shorten the course or supply a declared stride no shorter than its phase-cell width.",
     });
   return next;

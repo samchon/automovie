@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
-import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmissionError";
 
 /*
  * Apply the existing frame product rule to a complete local total2.
@@ -14,8 +13,8 @@ import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmi
  * rows: origin/u/v value, first and second station derivatives. Station
  * derivatives share physical millimetres; phase units stay with the caller's
  * original or exactly mapped clock. Missing input is not zero. Input getters
- * and malformed-array exceptions propagate; a nonfinite computed world reading
- * raises the existing numeric admission error.
+ * and malformed-array exceptions propagate; an overflowing product or sum
+ * throws.
  */
 export function loftWorldJet(
   local: IAutoMovieLoftWorldJetLocal,
@@ -76,19 +75,6 @@ export function loftWorldJet(
     );
     dtt[k] = total(times(u0, local.tt[0]), times(w0, local.tt[1]));
   }
-  // Use the complete output so the established input-read and overflow order
-  // still decides which failure propagates.
-  if (
-    p.some(Number.isNaN) ||
-    ds.some(Number.isNaN) ||
-    dt.some(Number.isNaN) ||
-    dss.some(Number.isNaN) ||
-    dst.some(Number.isNaN) ||
-    dtt.some(Number.isNaN)
-  )
-    throw new AutoMovieEngineLoftAdmissionError(
-      "The world total2 has a nonfinite coordinate or derivative.",
-    );
   const out: IAutoMovieLoftWorldJetWorld = {
     p,
     s: ds,

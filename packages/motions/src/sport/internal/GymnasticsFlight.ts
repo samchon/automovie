@@ -1,5 +1,24 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieJointPose, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanGymnasticsFlight, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGymnasticsFlight,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -149,7 +168,10 @@ export namespace GymnasticsFlight {
       read(),
       requested,
     );
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      model,
+      bones,
+    );
   }
 
   /*
@@ -169,7 +191,10 @@ export namespace GymnasticsFlight {
     const c: IAutoMovieVector3 = centre(body, model, posture);
     return {
       ...posture,
-      root: AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.subtract(at, c)),
+      root: AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineVector3.subtract(at, c),
+      ),
     };
   }
 
@@ -216,11 +241,16 @@ export namespace GymnasticsFlight {
     const before: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       humanPostureHeading(posture),
     );
-    const rootOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(posture.root, pivot);
-    const rootAt: (turn: IAutoMovieQuaternion) => IAutoMovieVector3 = (
-      turn: IAutoMovieQuaternion,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(pivot, AutoMovieEngineQuaternion.rotateVector(turn, rootOffset));
+    const rootOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      posture.root,
+      pivot,
+    );
+    function rootAt(turn: IAutoMovieQuaternion): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        pivot,
+        AutoMovieEngineQuaternion.rotateVector(turn, rootOffset),
+      );
+    }
     return (yaw: number, pitch: number): IAutoMovieMotionHumanPosture => {
       const after: Pick<IAutoMovieMotionHumanPosture, PrepareTurnedAfter> = {
         yaw: posture.yaw + yaw,
@@ -228,14 +258,19 @@ export namespace GymnasticsFlight {
         roll: 0,
       };
       const heading: IAutoMovieQuaternion = humanPostureHeading(after);
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(heading, before);
-      const round: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
+      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        heading,
+        before,
+      );
+      function round(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
           pivot,
-          AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(point, pivot)),
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(point, pivot),
+          ),
         );
+      }
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
       for (const [limb, goal] of Object.entries(posture.limbs) as [
         AutoMovieHumanLimb,
@@ -250,7 +285,12 @@ export namespace GymnasticsFlight {
                 bend: round(goal.bend),
                 ...(goal.rotation === undefined
                   ? {}
-                  : { rotation: AutoMovieEngineQuaternion.multiply(turn, goal.rotation) }),
+                  : {
+                      rotation: AutoMovieEngineQuaternion.multiply(
+                        turn,
+                        goal.rotation,
+                      ),
+                    }),
               };
       return { ...posture, ...after, root: rootAt(turn), limbs };
     };
@@ -288,7 +328,8 @@ export namespace GymnasticsFlight {
   ): IAutoMovieVector3 {
     return {
       x: from.x + velocity.x * t,
-      y: from.y + velocity.y * t - 0.5 * AutoMovieEngineGravity.STANDARD * t * t,
+      y:
+        from.y + velocity.y * t - 0.5 * AutoMovieEngineGravity.STANDARD * t * t,
       z: from.z + velocity.z * t,
     };
   }

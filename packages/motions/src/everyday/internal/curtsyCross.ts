@@ -70,7 +70,7 @@ export namespace curtsyCross {
     /*
      * The crossed rear foot.
      */
-    crossed: { ankle: IAutoMovieVector3; rotation: IAutoMovieQuaternion };
+    crossed: ICrossCrossed;
 
     /*
      * The pelvis over the lead foot, in the frame.
@@ -81,5 +81,11 @@ export namespace curtsyCross {
      * Where the pelvis approaches it from, in the frame.
      */
     approach: IAutoMovieVector3;
+  }
+
+  /** The `crossed` of `ICross`. */
+  export interface ICrossCrossed {
+    ankle: IAutoMovieVector3;
+    rotation: IAutoMovieQuaternion;
   }
 }

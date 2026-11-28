@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -16,11 +19,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -28,8 +31,8 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { curtsyCross } from "./curtsyCross";
 import { CurtsyData } from "./CurtsyData";
+import { curtsyCross } from "./curtsyCross";
 
 /*
  * A small ceremonial curtsy. The Royal Household describes a small curtsy as a
@@ -168,10 +171,10 @@ function plan(
 
   // Fit the shifted standing height separately from the landing height so
   // the pelvis lowers for the rear footprint only once the foot leaves.
-  const reach = (
+  function reach(
     offset: IAutoMovieVector3,
     trailing: IAutoMovieMotionHumanFoot.IPlacement,
-  ): number => {
+  ): number {
     const carried: IAutoMovieMotionHumanPosture =
       AutoMovieMotionHumanRoot.place(entry.posture, { point: offset, yaw: 0 });
     const ready: IAutoMovieMotionHumanPosture = lowerHumanPosture(body, {
@@ -195,7 +198,7 @@ function plan(
       },
     });
     return ready.root.y - carried.root.y;
-  };
+  }
   const transferDrop: number = reach(transfer, rearEntry);
   const landingDrop: number = reach(approach, crossed);
 
@@ -237,16 +240,20 @@ function plan(
   // The return retraces the outward swing. A rearward bow keeps the path
   // farther behind the supporting foot during the lateral crossover.
   const forward: IAutoMovieVector3 = HumanFrame.forward(frame.yaw);
-  const stepping = (seconds: number): number =>
-    clock.envelope(
+  function stepping(seconds: number): number {
+    return clock.envelope(
       ["stepOff", "crossed"],
       ["uncrossOff", "uncrossed"],
       seconds,
     );
-  const traveling = (seconds: number): boolean =>
-    (seconds > clock.at("stepOff") && seconds < clock.at("crossed")) ||
-    (seconds > clock.at("uncrossOff") && seconds < clock.at("uncrossed"));
-  const rearAt = (seconds: number): IAutoMovieMotionHumanFoot.IPlacement => {
+  }
+  function traveling(seconds: number): boolean {
+    return (
+      (seconds > clock.at("stepOff") && seconds < clock.at("crossed")) ||
+      (seconds > clock.at("uncrossOff") && seconds < clock.at("uncrossed"))
+    );
+  }
+  function rearAt(seconds: number): IAutoMovieMotionHumanFoot.IPlacement {
     const share: number = stepping(seconds);
     const arc: IAutoMovieMotionHumanFoot.IPlacement =
       AutoMovieMotionHumanLeg.arc(rearEntry, crossed, 0.2 * length, share);
@@ -257,79 +264,74 @@ function plan(
         AutoMovieEngineVector3.scale(forward, length * share * (1 - share)),
       ),
     };
-  };
-  const plant = (
+  }
+  function plant(
     side: AutoMovieHumanSide,
     start: string,
     end: string,
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part: `${side}Foot`,
-    kind: "plant",
-    from: clock.at(start) / duration,
-    to: clock.at(end) / duration,
-    support: { kind: "ground" },
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part: `${side}Foot`,
+      kind: "plant",
+      from: clock.at(start) / duration,
+      to: clock.at(end) / duration,
+      support: { kind: "ground" },
+    };
+  }
+  const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    clock,
+    base: AutoMovieMotionHumanBase.still(duration, entry.posture, [
+      plant(lead, "start", "end"),
+      plant(rear, "start", "stepOff"),
+      plant(rear, "crossed", "uncrossOff"),
+      plant(rear, "uncrossed", "end"),
+    ]),
+    primitives: [
+      AutoMovieMotionHumanRoot.travel({
+        from: 0,
+        to: duration,
+        offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset => {
+          const weight: number = clock.envelope(
+            ["start", "stepOff"],
+            ["uncrossed", "returned"],
+            seconds,
+          );
+          const dip: number = clock.envelope(
+            ["crossed", "dip"],
+            ["dip", "uncrossOff"],
+            seconds,
+          );
+          const crossing: number = stepping(seconds);
+          return {
+            yaw: 0,
+            point: {
+              x: transfer.x * weight,
+              y:
+                transferDrop * weight +
+                (landingDrop - transferDrop) * crossing -
+                depth * body.measure.hipHeight * dip,
+              z:
+                transfer.z * weight +
+                (approach.z - transfer.z) * crossing -
+                0.3 * length * dip,
+            },
+          };
+        },
+      }),
+      AutoMovieMotionHumanLeg.plant(body, clock, lead, ["start", "end"], front),
+      AutoMovieMotionHumanLeg.place({
+        body,
+        side: rear,
+        from: 0,
+        to: duration,
+        placement: (
+          _: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement => rearAt(seconds),
+        planted: (seconds: number): boolean => !traveling(seconds),
+      }),
+    ],
   });
-  const planned: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      clock,
-      base: AutoMovieMotionHumanBase.still(duration, entry.posture, [
-        plant(lead, "start", "end"),
-        plant(rear, "start", "stepOff"),
-        plant(rear, "crossed", "uncrossOff"),
-        plant(rear, "uncrossed", "end"),
-      ]),
-      primitives: [
-        AutoMovieMotionHumanRoot.travel({
-          from: 0,
-          to: duration,
-          offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset => {
-            const weight: number = clock.envelope(
-              ["start", "stepOff"],
-              ["uncrossed", "returned"],
-              seconds,
-            );
-            const dip: number = clock.envelope(
-              ["crossed", "dip"],
-              ["dip", "uncrossOff"],
-              seconds,
-            );
-            const crossing: number = stepping(seconds);
-            return {
-              yaw: 0,
-              point: {
-                x: transfer.x * weight,
-                y:
-                  transferDrop * weight +
-                  (landingDrop - transferDrop) * crossing -
-                  depth * body.measure.hipHeight * dip,
-                z:
-                  transfer.z * weight +
-                  (approach.z - transfer.z) * crossing -
-                  0.3 * length * dip,
-              },
-            };
-          },
-        }),
-        AutoMovieMotionHumanLeg.plant(
-          body,
-          clock,
-          lead,
-          ["start", "end"],
-          front,
-        ),
-        AutoMovieMotionHumanLeg.place({
-          body,
-          side: rear,
-          from: 0,
-          to: duration,
-          placement: (
-            _: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanFoot.IPlacement => rearAt(seconds),
-          planted: (seconds: number): boolean => !traveling(seconds),
-        }),
-      ],
-    });
 
   // The return retraces the first half. Check each stage boundary and the
   // middle of each stage, using the bones after the rig limits apply.
@@ -418,7 +420,11 @@ function fitsFoot(
       (swinging
         ? point.y > floor
         : i >= HumanFoot.SOCKETS.length || point.y <= floor + CurtsyData.FIT) &&
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, AutoMovieEngineVector3.add(entry[i]!, offset))) <=
-        CurtsyData.FIT,
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          point,
+          AutoMovieEngineVector3.add(entry[i]!, offset),
+        ),
+      ) <= CurtsyData.FIT,
   );
 }

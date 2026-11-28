@@ -49,7 +49,7 @@ export function writeRecoveryArtifact(
     staged: number = 0,
     bytes: number = 0,
     closed: boolean = false;
-  const writeBuffer: (buffer: Buffer) => void = (buffer: Buffer): void => {
+  function writeBuffer(buffer: Buffer): void {
     let offset: number = 0;
     while (offset < buffer.length) {
       const written: number = fs.writeSync(
@@ -63,19 +63,19 @@ export function writeRecoveryArtifact(
     }
     hash.update(buffer);
     bytes += buffer.length;
-  };
-  const flush: () => void = (): void => {
+  }
+  function flush(): void {
     if (!staged) return;
     writeBuffer(Buffer.from(chunks.join(""), "utf8"));
     chunks = [];
     staged = 0;
-  };
-  const emit: (token: string) => void = (token: string): void => {
+  }
+  function emit(token: string): void {
     chunks.push(token);
     staged += token.length;
     if (staged >= 65_536) flush();
-  };
-  const primitive: (value: unknown) => boolean = (value: unknown): boolean => {
+  }
+  function primitive(value: unknown): boolean {
     if (typeof value === "function") {
       for (const owner of [value, Function.prototype, Object.prototype]) {
         const hook: PropertyDescriptor | undefined =
@@ -85,8 +85,8 @@ export function writeRecoveryArtifact(
       }
     }
     return value === null || typeof value !== "object";
-  };
-  const admit: (value: object) => void = (value: object): void => {
+  }
+  function admit(value: object): void {
     const prototype: object | null = Object.getPrototypeOf(value);
     if (
       Array.isArray(value)
@@ -106,18 +106,15 @@ export function writeRecoveryArtifact(
       if (hook && (!("value" in hook) || typeof hook.value === "function"))
         throw new Error("Custom JSON hooks are outside artifact publication");
     }
-  };
-  const ownValue: (value: object, key: string) => unknown = (
-    value: object,
-    key: string,
-  ): unknown => {
+  }
+  function ownValue(value: object, key: string): unknown {
     const descriptor: PropertyDescriptor | undefined =
       Object.getOwnPropertyDescriptor(value, key);
     if (descriptor && !("value" in descriptor))
       throw new Error("Artifact accessors are outside data publication");
     return descriptor?.value as unknown;
-  };
-  const encode: (value: unknown) => void = (value: unknown): void => {
+  }
+  function encode(value: unknown): void {
     if (primitive(value)) {
       emit(JSON.stringify(value) ?? "null");
       return;
@@ -201,14 +198,14 @@ export function writeRecoveryArtifact(
       const items: unknown[] = value;
       let bulk: unknown[] = [],
         written: number = 0;
-      const flushBulk: () => void = (): void => {
+      function flushBulk(): void {
         if (!bulk.length) return;
         if (written) emit(",");
         const token: string = JSON.stringify(bulk);
         emit(token.slice(1, -1));
         written += bulk.length;
         bulk = [];
-      };
+      }
       emit("[");
       for (let i: number = 0; i < items.length; i++) {
         const item: unknown = ownValue(items, String(i));
@@ -269,7 +266,7 @@ export function writeRecoveryArtifact(
       emit("}");
     }
     ancestors.delete(current);
-  };
+  }
   let result: IAutoMovieByteDigest;
   try {
     encode(artifact);

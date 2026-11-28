@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
 } from "@automovie/interface";
 
@@ -14,7 +15,7 @@ export function HumanPhysicsActionSecond(
   field: string,
   start: number,
   timing: Timing,
-  resolve: HumanPhysics.Instant | undefined,
+  resolve: IAutoMovieMotionHumanActionContext.Instant | undefined,
 ): HumanPhysicsActionSecond.Bound {
   const index: number = bound.index ?? 0;
   const offset: number = bound.offset ?? 0;
@@ -63,29 +64,33 @@ export namespace HumanPhysicsActionSecond {
   /*
    * A resolved direct bound or a named occurrence to read from the clock.
    */
-  export type Bound =
-    | {
-        /*
-         * A start, end or resolved external instant.
-         */
-        kind: "second";
+  export type Bound = IBoundSecond | IBoundEvents;
 
-        /*
-         * Its action-local second.
-         */
-        value: number;
-      }
-    | {
-        /*
-         * A named occurrence of the current action.
-         */
-        kind: "events";
+  /** The `kind: "second"` variant of `Bound`. */
+  export interface IBoundSecond {
+    /*
+     * A start, end or resolved external instant.
+     */
+    kind: "second";
 
-        /*
-         * Resolve the occurrence against the local named events in order.
-         */
-        read(events: readonly IAutoMovieMotionEvent[]): number;
-      };
+    /*
+     * Its action-local second.
+     */
+    value: number;
+  }
+
+  /** The `kind: "events"` variant of `Bound`. */
+  export interface IBoundEvents {
+    /*
+     * A named occurrence of the current action.
+     */
+    kind: "events";
+
+    /*
+     * Resolve the occurrence against the local named events in order.
+     */
+    read(events: readonly IAutoMovieMotionEvent[]): number;
+  }
 }
 
 /*

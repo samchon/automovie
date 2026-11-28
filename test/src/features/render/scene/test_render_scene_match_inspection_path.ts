@@ -1,13 +1,14 @@
-import { AutoMovieRenderInspectionPath } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { matchInspectionPath } from "../../../../../packages/render/src/scene/inspection/internal/matchInspectionPath";
 
 /**
  * `matchInspectionPath` matches an object path against a pattern.
  *
  * A pattern of one name matches that name at any depth and so does everything
  * below it; a pattern of several names is anchored at the root and also covers
- * what lies below; `*` stands for any run of characters inside one name and `**`
- * for any number of whole names.
+ * what lies below; `*` stands for any run of characters inside one name and
+ * `**` for any number of whole names.
  *
  * Scenarios:
  *
@@ -38,10 +39,10 @@ export function test_render_scene_match_inspection_path(): void {
   for (const [path, pattern, expected] of cases)
     TestValidator.equals(
       `${path} ~ ${pattern}`,
-      AutoMovieRenderInspectionPath.matchPath(path, pattern),
+      matchInspectionPath(path, pattern),
       expected,
     );
   TestValidator.error("empty pattern", (): void => {
-    AutoMovieRenderInspectionPath.matchPath("a", "");
+    matchInspectionPath("a", "");
   });
 }

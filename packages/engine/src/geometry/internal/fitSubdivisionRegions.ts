@@ -5,6 +5,7 @@ import type {
   IAutoMovieSubdivisionLevel,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { admitSubdivisionCage } from "./admitSubdivisionCage";
 import { fitSubdivisionDomain } from "./fitSubdivisionDomain";
 import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
@@ -31,7 +32,7 @@ export function fitSubdivisionRegions(
   props: IAutoMovieFitSubdivisionRegions.IProps,
 ): IAutoMovieFitSubdivisionRegions.IResult {
   const requested: number = props.levels === undefined ? 2 : props.levels;
-  if (!Number.isSafeInteger(requested) || requested < 2 || requested > 6)
+  if (requested < 2 || requested > 6)
     throw new Error("fitted subdivision levels must be an integer from 2 to 6");
   const source: IAutoMovieSubdivisionLevel = admitSubdivisionCage(props.cage);
   const levels: IAutoMovieSubdivisionLevel[] = [source];
@@ -60,7 +61,7 @@ export function fitSubdivisionRegions(
   for (const region of props.regions) {
     const inside: Set<number> = new Set();
     for (const f of region.faces) {
-      if (!Number.isSafeInteger(f) || f < 0 || f >= faceCount || owned.has(f))
+      if (f < 0 || f >= faceCount || owned.has(f))
         throw new Error(
           "fitting regions must name disjoint valid source faces",
         );
@@ -81,7 +82,7 @@ export function fitSubdivisionRegions(
     for (const targets of [region.samples, region.limitTargets])
       for (const target of targets.values())
         // Validate grouping before samples become flat cage positions.
-        if (!Array.isArray(target) || target.length !== 3)
+        if (target.length !== 3)
           throw new Error("Fitting constraints must contain metre triples");
     const selected: Set<number> = new Set(region.faces);
     let front: number[] = [...region.faces];
@@ -100,7 +101,7 @@ export function fitSubdivisionRegions(
     );
     const globalVertices: number[] = [];
     const localVertex: Map<number, number> = new Map();
-    const index: (v: number) => number = (v: number): number => {
+    function index(v: number): number {
       let found: number | undefined = localVertex.get(v);
       if (found === undefined) {
         found = globalVertices.length;
@@ -108,7 +109,7 @@ export function fitSubdivisionRegions(
         localVertex.set(v, found);
       }
       return found;
-    };
+    }
     const faces: number[][] = globalFaces.map((f: number): number[] =>
       props.cage.faces[f]!.map(index),
     );
@@ -195,22 +196,29 @@ export function fitSubdivisionRegions(
       faceMap = nextFaces;
     }
     vertexMap.forEach((global: number, local: number): void => {
-      for (let axis: number = 0; axis < 3; axis++)
-        output.positions[3 * global + axis]! +=
+      for (let axis: number = 0; axis < 3; axis++) {
+        const delta: number =
           fitted.level.positions[3 * local + axis]! -
           crop.positions[3 * local + axis]!;
+        output.positions[3 * global + axis]! += delta;
+        // Detects overflow of this code's own delta composition, not an
+        // invalid input, before an opposite infinity can meet it.
+        if (
+          overflowsBinary64(delta) ||
+          overflowsBinary64(output.positions[3 * global + axis]!)
+        )
+          throw new Error("Fitted subdivision arithmetic must remain finite");
+      }
     });
   }
   for (let step: number = 2; step < requested; step++)
     output = refineSubdivisionLevel(output);
+  // Detects overflow of this code's own fit and refinement, not an invalid
+  // input.
   if (
-    !Number.isFinite(maximumEqualityError) ||
-    output.positions.some(
-      (coordinate: number): boolean => !Number.isFinite(coordinate),
-    ) ||
-    output.uvs?.some(
-      (coordinate: number): boolean => !Number.isFinite(coordinate),
-    )
+    maximumEqualityError === Infinity ||
+    output.positions.some(overflowsBinary64) ||
+    output.uvs?.some(overflowsBinary64)
   )
     throw new Error("Fitted subdivision arithmetic must remain finite");
   return { level: output, maximumEqualityError };

@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /*
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
@@ -16,11 +14,11 @@ import {
  * Stick diameter, frog width, grip placement and ribbon section are coarse
  * estimates. The stick is rigid. The hair contacts mark the underside of the
  * ribbon at the frog and tip, with outward normals facing the string.
- * Parameter params: The model id, supplied as an option or as a positional string.
+ * Parameter params: The scene id.
  * Returns: A bow with grip, hairFrog and hairTip affordances.
  */
 export function createViolinBow(
-  params: { id?: string } | string = {},
+  params: ICreateViolinBowParams = {},
 ): AutoMovieArchetype<"grip" | "hairFrog" | "hairTip", never> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const overall: number = 0.745;
@@ -35,7 +33,7 @@ export function createViolinBow(
     "grip" | "hairFrog" | "hairTip",
     never
   > = new AutoMovieArchetypeBuilder({
-    id: typeof params === "string" ? params : params.id,
+    id: params.id,
     name: "violin bow",
     material: "composite",
     draw: new AutoMovieArchetypeDrawSession<never>("violin bow", {}, undefined),
@@ -89,4 +87,8 @@ export function createViolinBow(
       extent: null,
     });
   return builder.build(0.061);
+}
+
+interface ICreateViolinBowParams {
+  id?: string;
 }

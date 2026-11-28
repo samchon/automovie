@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -42,23 +42,24 @@ export function treeClimbDrop(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const release: number = plan.duration;
-  const capture = (): IDrop => {
+  function capture(): IDrop {
     const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
       GymnasticsFlight.freeze(body, plan.posture(release));
     const hang: IAutoMovieMotionHumanPosture = frozen.posture;
     const bones: ReturnType<typeof poseBones> = poseBones(body, frozen.pose);
     const left: IAutoMovieVector3 = bones.get("leftToes")!.worldPosition;
     const right: IAutoMovieVector3 = bones.get("rightToes")!.worldPosition;
-    const lowest = (
+    function lowest(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.ISocket =>
-      HumanFoot.sockets(body, bones, side).reduce(
+    ): IAutoMovieMotionHumanFoot.ISocket {
+      return HumanFoot.sockets(body, bones, side).reduce(
         (
           a: IAutoMovieMotionHumanFoot.ISocket,
           b: IAutoMovieMotionHumanFoot.ISocket,
         ): IAutoMovieMotionHumanFoot.ISocket =>
           a.point.y <= b.point.y ? a : b,
       );
+    }
     const soles: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket> =
       { left: lowest("left"), right: lowest("right") };
     const scheduled: number = Math.max(0, Math.min(left.y, right.y) - ground);
@@ -82,7 +83,7 @@ export function treeClimbDrop(
       ...Object.keys(landed.joints),
       ...Object.keys(end.joints),
     ] as (keyof IAutoMovieMotionHumanPosture["joints"])[]);
-    const foot = (side: AutoMovieHumanSide): IFoot => {
+    function foot(side: AutoMovieHumanSide): IFoot {
       const { socket, point }: IAutoMovieMotionHumanFoot.ISocket = soles[side];
       const rotation: IAutoMovieQuaternion = bones.get(
         `${side}Foot`,
@@ -101,7 +102,7 @@ export function treeClimbDrop(
         remaining,
         after: remaining <= 1e-8 ? 0 : SECOND_FOOT,
       };
-    };
+    }
     return {
       hang,
       height,
@@ -111,12 +112,14 @@ export function treeClimbDrop(
       joints,
       feet: { left: foot("left"), right: foot("right") },
     };
-  };
+  }
   let drop: IDrop = capture();
   const fall: number = Math.sqrt((2 * drop.scheduled) / g);
   const touchdown: number = release + fall;
   const duration: number = touchdown + ABSORB;
-  const scale = (share: number): number => (share * release) / duration;
+  function scale(share: number): number {
+    return (share * release) / duration;
+  }
 
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
@@ -135,7 +138,9 @@ export function treeClimbDrop(
         root: { ...hang.root, y: hang.root.y + rate * s - 0.5 * g * s * s },
       };
     }
-    const w: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - touchdown) / ABSORB);
+    const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - touchdown) / ABSORB,
+    );
     const dip: number = DIP * body.measure.hipHeight * Math.sin(Math.PI * w);
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...end.joints };
     for (const bone of drop.joints) {
@@ -151,7 +156,11 @@ export function treeClimbDrop(
         a[2] + (b[2] - a[2]) * w,
       ];
     }
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(landed.root, end.root, w);
+    const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      landed.root,
+      end.root,
+      w,
+    );
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const side of SIDES) {
       const foot: IFoot = drop.feet[side];
@@ -177,7 +186,10 @@ export function treeClimbDrop(
               (planted
                 ? 0
                 : foot.remaining *
-                  (1 - AutoMovieEngineMotionSampling.minimumJerkShare(elapsed / foot.after))),
+                  (1 -
+                    AutoMovieEngineMotionSampling.minimumJerkShare(
+                      elapsed / foot.after,
+                    ))),
           },
           AutoMovieEngineQuaternion.rotateVector(rotation, offset),
         ),
@@ -196,27 +208,29 @@ export function treeClimbDrop(
       limbs,
     };
   };
-  const windows = (): IAutoMovieMotionHumanContactWindow[] => [
-    ...plan.contacts.map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow => ({
-        ...window,
-        from: scale(window.from),
-        to: scale(window.to),
-      }),
-    ),
-    ...SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-        part: `${side}Foot`,
-        kind: "plant",
-        socket: drop.feet[side].socket,
-        support: { kind: "ground" },
-        from: (touchdown + drop.feet[side].after) / duration,
-        to: 1,
-      }),
-    ),
-  ];
+  function windows(): IAutoMovieMotionHumanContactWindow[] {
+    return [
+      ...plan.contacts.map(
+        (
+          window: IAutoMovieMotionHumanContactWindow,
+        ): IAutoMovieMotionHumanContactWindow => ({
+          ...window,
+          from: scale(window.from),
+          to: scale(window.to),
+        }),
+      ),
+      ...SIDES.map(
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
+          part: `${side}Foot`,
+          kind: "plant",
+          socket: drop.feet[side].socket,
+          support: { kind: "ground" },
+          from: (touchdown + drop.feet[side].after) / duration,
+          to: 1,
+        }),
+      ),
+    ];
+  }
   let contacts: IAutoMovieMotionHumanContactWindow[] = windows();
   const result: IAutoMovieMotionHumanActionPlan = {
     duration,

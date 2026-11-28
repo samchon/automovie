@@ -20,8 +20,8 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { channelKey } from "../../resolve/internal/channelKey";
 import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
-import { bakedTransformFromChannels } from "./bakedTransformFromChannels";
 import { AutoMovieEngineVelocityDt } from "../AutoMovieEngineVelocityDt";
+import { bakedTransformFromChannels } from "./bakedTransformFromChannels";
 import { foldRoot } from "./foldRoot";
 import { gaitPhaseOf } from "./gaitPhaseOf";
 import { plantsAtEnd } from "./plantsAtEnd";
@@ -64,11 +64,12 @@ export function resolveBeatSnapshot(
   props: IAutoMovieResolveBeatProps,
   instant: number,
 ): IAutoMovieBeatEndState {
-  const motionById: Map<string, { motion: IAutoMovieMotion; index: number }> =
+  const motionById: Map<string, IResolveBeatSnapshotMotionByIdEntry> =
     new Map();
   props.motions.forEach((motion: IAutoMovieMotion, index: number): void => {
-    const existing: { motion: IAutoMovieMotion; index: number } | undefined =
-      motionById.get(motion.id);
+    const existing: IResolveBeatSnapshotExisting | undefined = motionById.get(
+      motion.id,
+    );
     if (existing !== undefined)
       throw new Error(
         `motion "${motion.id}" is duplicated at props.motions[${index}].id; first declared at props.motions[${existing.index}].id`,
@@ -198,7 +199,7 @@ interface IResolveContext {
   /*
    * Accepted motion identities with their original input positions.
    */
-  motionById: ReadonlyMap<string, { motion: IAutoMovieMotion; index: number }>;
+  motionById: ReadonlyMap<string, IResolveContext.IMotionByIdEntry>;
 
   /*
    * Unique node performances with pose clocks and duplicate-report positions.
@@ -214,6 +215,14 @@ interface IResolveContext {
    * Borrowed world-space plant runs per uniquely admitted plant entry.
    */
   plantsByNode: ReadonlyMap<string, readonly IAutoMovieBeatEndFootPlant[]>;
+}
+
+/** Named shapes of `IResolveContext`. */
+namespace IResolveContext {
+  export interface IMotionByIdEntry {
+    motion: IAutoMovieMotion;
+    index: number;
+  }
 }
 
 /*
@@ -276,7 +285,7 @@ function actorAt(
             Math.max(0, performed?.performance.startOffset ?? 0),
           ),
         };
-  const motion: { motion: IAutoMovieMotion; index: number } | undefined =
+  const motion: IActorAtMotion | undefined =
     motionId === null ? undefined : context.motionById.get(motionId);
   if (motionId !== null && motion === undefined)
     throw new Error(`motion "${motionId}" was not provided`);
@@ -336,15 +345,7 @@ function vectorOf(value: readonly number[]): IAutoMovieVector3 {
 /*
  * Assemble one actor's state from what actorAt resolved.
  */
-function actorState(props: {
-  node: IAutoMovieSceneNode;
-  motion: { id: string; clip: IAutoMovieMotion } | null;
-  localTime: number;
-  pose: IAutoMoviePose | null;
-  mount: IAutoMovieMountBinding | null;
-  plants: readonly IAutoMovieBeatEndFootPlant[] | undefined;
-  world: IWorldOverride | null;
-}): IAutoMovieBeatEndActorState {
+function actorState(props: IActorStateProps): IAutoMovieBeatEndActorState {
   const transform: IAutoMovieTransform =
     props.world !== null
       ? props.world.transform
@@ -378,4 +379,34 @@ function actorState(props: {
     footPlants: plantsAtEnd(props.plants, props.localTime),
     mount: props.mount,
   };
+}
+
+interface IResolveBeatSnapshotMotionByIdEntry {
+  motion: IAutoMovieMotion;
+  index: number;
+}
+
+interface IResolveBeatSnapshotExisting {
+  motion: IAutoMovieMotion;
+  index: number;
+}
+
+interface IActorAtMotion {
+  motion: IAutoMovieMotion;
+  index: number;
+}
+
+interface IActorStatePropsMotion {
+  id: string;
+  clip: IAutoMovieMotion;
+}
+
+interface IActorStateProps {
+  node: IAutoMovieSceneNode;
+  motion: IActorStatePropsMotion | null;
+  localTime: number;
+  pose: IAutoMoviePose | null;
+  mount: IAutoMovieMountBinding | null;
+  plants: readonly IAutoMovieBeatEndFootPlant[] | undefined;
+  world: IWorldOverride | null;
 }

@@ -26,7 +26,7 @@ export function collapseClock(
     ["hold", lie],
   ];
   for (const [axis, value] of times)
-    if (!(value >= 0))
+    if (value < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis,
@@ -35,7 +35,7 @@ export function collapseClock(
           kind: "range",
           unit: "s",
           minimum: 0,
-          maximum: Number.MAX_VALUE,
+          maximum: null,
         },
         reason: "a collapse's times are non-negative seconds",
         fix: `give a non-negative ${axis}`,

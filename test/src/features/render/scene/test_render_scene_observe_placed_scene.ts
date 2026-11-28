@@ -4,8 +4,8 @@ import type {
   IAutoMoviePhysicalFrame,
 } from "@automovie/interface";
 import {
-  type IAutoMovieRenderObservePlacedSceneCheck,
   AutoMovieRenderInspection,
+  type IAutoMovieRenderObservePlacedSceneCheck,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Group, PerspectiveCamera, Scene } from "three";
@@ -83,7 +83,8 @@ export function test_render_scene_observe_placed_scene(): void {
           (entry) =>
             entry.check === check &&
             !entry.required &&
-            entry.status === "unsupported",
+            !entry.success &&
+            entry.type === "unsupported",
         ),
       ),
   );
@@ -113,7 +114,10 @@ export function test_render_scene_observe_placed_scene(): void {
       },
     ],
   };
-  const received = AutoMovieEnginePhysics.samplePhysicalContactEvents(receipt, time.filmSeconds)[0]!;
+  const received = AutoMovieEnginePhysics.samplePhysicalContactEvents(
+    receipt,
+    time.filmSeconds,
+  )[0]!;
   const edge = {
     kind: "step",
     path: "lantern.transform",
@@ -138,7 +142,8 @@ export function test_render_scene_observe_placed_scene(): void {
         sample: { socket: sole, support: deck, anchor: { x: 2, y: 0, z: 1 } },
       },
       observedContact: {
-        status: "measured",
+        success: true,
+        type: "measured",
         seconds: received.seconds,
         separation: received.separation,
         impulse: received.impulse,
@@ -165,7 +170,12 @@ export function test_render_scene_observe_placed_scene(): void {
     { key: "lantern:continuous", required: true, input: edge },
     { key: "lantern:cut", required: true, input: { ...edge, boundary: "cut" } },
   ];
-  const placed = AutoMovieRenderInspection.observePlacedScene({ scene, camera, time, checks });
+  const placed = AutoMovieRenderInspection.observePlacedScene({
+    scene,
+    camera,
+    time,
+    checks,
+  });
   const gap = placed.findings.find(({ check }) => check === "support");
   const grip = placed.findings.find(({ check }) => check === "grip");
   const step = placed.findings.find(
@@ -202,7 +212,8 @@ export function test_render_scene_observe_placed_scene(): void {
       step.witness.time?.filmSeconds === 1.375 &&
       step.witness.time.outputFrame === undefined &&
       placed.coverage.some(
-        ({ key, status }) => key === "lantern:cut" && status === "excluded",
+        (row) =>
+          row.key === "lantern:cut" && !row.success && row.type === "excluded",
       ),
   );
   const earlier = AutoMovieRenderInspection.observePlacedScene({

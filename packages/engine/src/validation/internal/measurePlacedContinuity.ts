@@ -18,9 +18,11 @@ export function measurePlacedContinuity(
   if (props.kind === "step") return measureStep(props);
 
   const { path } = props;
-  const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   if (props.kind === "transform") {
-    if (props.observation === undefined) return { status: "unsupported" };
+    if (props.observation === undefined)
+      return { success: false, type: "unsupported" };
     if (props.observation.kind === "present")
       validateTransformScalars({
         transform: props.observation.transform,
@@ -36,7 +38,8 @@ export function measurePlacedContinuity(
         undefined,
       );
   } else {
-    if (props.holder === undefined) return { status: "unsupported" };
+    if (props.holder === undefined)
+      return { success: false, type: "unsupported" };
     if (props.allowed.length === 0)
       collector.push(
         "type",
@@ -52,7 +55,7 @@ export function measurePlacedContinuity(
         props.holder,
       );
   }
-  return { status: "checked", violations: collector.items };
+  return { success: true, violations: collector.items };
 }
 
 /*
@@ -62,15 +65,16 @@ export function measurePlacedContinuity(
  * endpoint is unsupported.
  */
 function measureStep(
-  props: Extract<IAutoMoviePlacedContinuity.IProps, { kind: "step" }>,
+  props: IAutoMoviePlacedContinuity.IStepProps,
 ): IAutoMoviePlacedContinuity.IResult {
   const { path, boundary, before, after, maxDistance, maxAngle } = props;
   if (boundary === "cut" || boundary === "discontinuity")
-    return { status: "excluded" };
+    return { success: false, type: "excluded" };
   if (boundary === "unavailable" || before === undefined || after === undefined)
-    return { status: "unsupported" };
+    return { success: false, type: "unsupported" };
 
-  const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   collector.range(
     `${path}.before.seconds`,
     before.seconds,
@@ -121,7 +125,7 @@ function measureStep(
       "angular displacement limit",
     );
   if (collector.items.length !== 0)
-    return { status: "checked", violations: collector.items };
+    return { success: true, violations: collector.items };
 
   const distance: number = AutoMovieEngineVector3.distance(
     before.transform.translation,
@@ -146,7 +150,7 @@ function measureStep(
     "shortest angular displacement in radians",
   );
   return {
-    status: "checked",
+    success: true,
     violations: collector.items,
     motion: { distance, angle },
   };

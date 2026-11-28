@@ -1,4 +1,10 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -35,10 +41,11 @@ export function bendFloorThumb(
   side: AutoMovieHumanSide,
 ): number {
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
-  const range: IAutoMovieAngleRange | null | undefined = AutoMovieEngineKinematics.getConstraint(
-    thumb,
-    body.bones.get(thumb)?.constraint ?? null,
-  )?.twist;
+  const range: IAutoMovieAngleRange | null | undefined =
+    AutoMovieEngineKinematics.getConstraint(
+      thumb,
+      body.bones.get(thumb)?.constraint ?? null,
+    )?.twist;
   if (range === null || range === undefined) return 0;
   const requested: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([
@@ -58,7 +65,7 @@ export function bendFloorThumb(
     "flat",
   );
   const base: readonly [number, number, number] = straight[thumb]!;
-  const penetration: (twist: number) => number = (twist: number): number => {
+  function penetration(twist: number): number {
     const pose: IAutoMovieMotionHumanPosture = {
       ...shape,
       limbs: {},
@@ -88,10 +95,14 @@ export function bendFloorThumb(
         for (const collider of part.shapes)
           highest = Math.max(
             highest,
-            AutoMovieEnginePhysics.physicalShapeSpan(part.pose, collider, palm.normal)[1],
+            AutoMovieEnginePhysics.physicalShapeSpan(
+              part.pose,
+              collider,
+              palm.normal,
+            )[1],
           );
     return highest - AutoMovieEngineVector3.dot(palm.point, palm.normal);
-  };
+  }
   if (penetration(base[2]) <= 0) return 0;
   const lower: number = penetration(range.min);
   const upper: number = penetration(range.max);

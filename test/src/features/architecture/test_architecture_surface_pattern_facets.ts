@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineArchitecture, AutoMovieEngineSurfaceMaterial } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSurfaceMaterial,
+} from "@automovie/engine";
 import type {
   AutoMovieSurfacePatternGenerator,
   IAutoMovieExplicitInstanceTransform,
@@ -33,7 +37,7 @@ const FLAT: {
 };
 
 /** One 0.49 m brick per lattice cell, on the row through the wall. */
-const bricks: (width: number) => AutoMovieSurfacePatternGenerator =
+const bricks =
   (width: number): AutoMovieSurfacePatternGenerator =>
   ({
     column,
@@ -65,18 +69,13 @@ const bricks: (width: number) => AutoMovieSurfacePatternGenerator =
           },
         ];
 
-const wall: (
+function wall(
   id: string,
   from: number,
   to: number,
   width: number,
-) => IAutoMovieSurfacePatternZone = (
-  id: string,
-  from: number,
-  to: number,
-  width: number,
-): IAutoMovieSurfacePatternZone =>
-  zone({
+): IAutoMovieSurfacePatternZone {
+  return zone({
     id,
     region: rectangle(from, 0, to, 0.6),
     origin: { u: from, v: 0 },
@@ -85,11 +84,10 @@ const wall: (
     material: "brick",
     generate: bricks(width),
   });
+}
 
-const corner: (width: number) => IAutoMovieSurfacePatternResult = (
-  width: number,
-): IAutoMovieSurfacePatternResult =>
-  AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+function corner(width: number): IAutoMovieSurfacePatternResult {
+  return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
     pattern: pattern({
       id: "corner",
       zones: [wall("south", 0, 2, 0.49), wall("east", 2, 3, width)],
@@ -99,76 +97,74 @@ const corner: (width: number) => IAutoMovieSurfacePatternResult = (
       minimumPiece: 0.5,
     }),
   });
+}
 
 /** The panel directions of a facade folded 15 degrees at every seam. */
-const heading: (index: number) => IAutoMovieVector3 = (
-  index: number,
-): IAutoMovieVector3 => {
+function heading(index: number): IAutoMovieVector3 {
   const angle: number = index * 15 * AutoMovieEngineQuaternion.DEG2RAD;
   return { x: Math.cos(angle), y: 0, z: Math.sin(angle) };
-};
+}
 
 /** Where the seam before panel `index` stands in the world. */
-const seam: (index: number) => IAutoMovieVector3 = (
-  index: number,
-): IAutoMovieVector3 => {
+function seam(index: number): IAutoMovieVector3 {
   const point: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
   for (let panel: number = 0; panel < index; ++panel) {
     point.x += heading(panel).x;
     point.z += heading(panel).z;
   }
   return point;
-};
+}
 
-const facade: IAutoMovieSurfacePatternResult = AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
-  pattern: pattern({
-    id: "facade",
-    zones: [0, 1, 2, 3].map(
-      (index: number): IAutoMovieSurfacePatternZone =>
-        zone({
-          id: `p${index}`,
-          region: rectangle(index, 0, index + 1, 0.5),
-          origin: { u: index, v: 0 },
-          period: { u: 1, v: 1 },
-          reach: { u: 1, v: 0.6 },
-          material: "panel",
-          generate: ({
-            column,
-            row,
-            origin,
-          }: {
-            column: number;
-            row: number;
-            origin: IAutoMoviePatternPoint;
-            period: { u: number; v: number };
-          }): {
-            id: string;
-            center: { u: number; v: number };
-            size: { u: number; v: number };
-            rotationDeg: number;
-            grainDeg: number;
-            mirror: false;
-          }[] =>
-            row !== 0
-              ? []
-              : [
-                  {
-                    id: `p${column}`,
-                    center: { u: origin.u + 0.5, v: 0.25 },
-                    size: { u: 0.98, v: 0.5 },
-                    rotationDeg: 0,
-                    grainDeg: 0,
-                    mirror: false,
-                  },
-                ],
-        }),
-    ),
-    joint: 0.02,
-    jointTolerance: 0.001,
-    adjacency: 0.05,
-    minimumPiece: 0.9,
-  }),
-});
+const facade: IAutoMovieSurfacePatternResult =
+  AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+    pattern: pattern({
+      id: "facade",
+      zones: [0, 1, 2, 3].map(
+        (index: number): IAutoMovieSurfacePatternZone =>
+          zone({
+            id: `p${index}`,
+            region: rectangle(index, 0, index + 1, 0.5),
+            origin: { u: index, v: 0 },
+            period: { u: 1, v: 1 },
+            reach: { u: 1, v: 0.6 },
+            material: "panel",
+            generate: ({
+              column,
+              row,
+              origin,
+            }: {
+              column: number;
+              row: number;
+              origin: IAutoMoviePatternPoint;
+              period: { u: number; v: number };
+            }): {
+              id: string;
+              center: { u: number; v: number };
+              size: { u: number; v: number };
+              rotationDeg: number;
+              grainDeg: number;
+              mirror: false;
+            }[] =>
+              row !== 0
+                ? []
+                : [
+                    {
+                      id: `p${column}`,
+                      center: { u: origin.u + 0.5, v: 0.25 },
+                      size: { u: 0.98, v: 0.5 },
+                      rotationDeg: 0,
+                      grainDeg: 0,
+                      mirror: false,
+                    },
+                  ],
+          }),
+      ),
+      joint: 0.02,
+      jointTolerance: 0.001,
+      adjacency: 0.05,
+      minimumPiece: 0.9,
+    }),
+  });
 
 const panels: IAutoMoviePatternFacet[] = [1, 2, 3].map(
   (
@@ -195,7 +191,8 @@ const panels: IAutoMoviePatternFacet[] = [1, 2, 3].map(
 /**
  * One pattern laid around a corner and across a curved facade.
  *
- * Per-zone facets fold the developed corner and four facade panels into world space.
+ * Per-zone facets fold the developed corner and four facade panels into world
+ * space.
  *
  * Scenarios:
  *
@@ -215,9 +212,9 @@ const panels: IAutoMoviePatternFacet[] = [1, 2, 3].map(
  * 6. Folding shortens the world: developed centres are 1 m apart while the world
  *    centres are a chord of `cos 7.5°` apart, and the developed take-off is
  *    unchanged by the fold.
- * 7. A facet naming an unknown zone, a zone named twice, a non-finite
- *    anchor, an axis that is not a unit vector, and axes that are not
- *    perpendicular are each refused.
+ * 7. A facet naming an unknown zone, a zone named twice, a non-finite anchor, an
+ *    axis that is not a unit vector, and axes that are not perpendicular are
+ *    each refused.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Generates developed corner/facade patterns and instances them with or without facets, checking quantities, cross-zone joint findings, world positions, selected local axes, folded chords, and malformed facet refusals.
  * @evidence contracts/development/testing.md#independent-expectations Six authored 0.49-by-0.6 bricks cover 1.764 of 1.8 square metres; literal corner positions/axes and trigonometric 15-degree panel headings independently determine folded placements. Four 0.98-by-0.5 panels cover 1.96 of two square metres, and adjacent centres have chord cos(7.5 degrees).
@@ -366,11 +363,14 @@ export function test_architecture_surface_pattern_facets(): void {
         "first",
         (): boolean =>
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(folded.transforms[0]!.rotation, {
-              x: 0,
-              y: 0,
-              z: 1,
-            }),
+            AutoMovieEngineQuaternion.rotateVector(
+              folded.transforms[0]!.rotation,
+              {
+                x: 0,
+                y: 0,
+                z: 1,
+              },
+            ),
             { x: 0, y: 0, z: 1 },
           ),
       ],
@@ -378,11 +378,14 @@ export function test_architecture_surface_pattern_facets(): void {
         "return",
         (): boolean =>
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(folded.transforms[4]!.rotation, {
-              x: 0,
-              y: 0,
-              z: 1,
-            }),
+            AutoMovieEngineQuaternion.rotateVector(
+              folded.transforms[4]!.rotation,
+              {
+                x: 0,
+                y: 0,
+                z: 1,
+              },
+            ),
             { x: 1, y: 0, z: 0 },
           ),
       ],
@@ -390,11 +393,14 @@ export function test_architecture_surface_pattern_facets(): void {
         "along",
         (): boolean =>
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(folded.transforms[4]!.rotation, {
-              x: 1,
-              y: 0,
-              z: 0,
-            }),
+            AutoMovieEngineQuaternion.rotateVector(
+              folded.transforms[4]!.rotation,
+              {
+                x: 1,
+                y: 0,
+                z: 0,
+              },
+            ),
             { x: 0, y: 0, z: -1 },
           ),
       ],
@@ -449,15 +455,14 @@ export function test_architecture_surface_pattern_facets(): void {
               one: IAutoMovieExplicitInstanceTransform,
               index: number,
             ): boolean => {
-              const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-                one.rotation,
-                {
+              const normal: IAutoMovieVector3 =
+                AutoMovieEngineQuaternion.rotateVector(one.rotation, {
                   x: 0,
                   y: 0,
                   z: 1,
-                },
-              );
-              const angle: number = index * 15 * AutoMovieEngineQuaternion.DEG2RAD;
+                });
+              const angle: number =
+                index * 15 * AutoMovieEngineQuaternion.DEG2RAD;
               return vclose(normal, {
                 x: -Math.sin(angle),
                 y: 0,
@@ -526,11 +531,8 @@ export function test_architecture_surface_pattern_facets(): void {
     },
   );
 
-  const refuse: (facet: IAutoMoviePatternFacet, message: string) => boolean = (
-    facet: IAutoMoviePatternFacet,
-    message: string,
-  ): boolean =>
-    throwsError(
+  function refuse(facet: IAutoMoviePatternFacet, message: string): boolean {
+    return throwsError(
       (): IAutoMoviePatternInstancing =>
         AutoMovieEngineArchitecture.patternInstanceTransforms({
           result: laid,
@@ -540,6 +542,7 @@ export function test_architecture_surface_pattern_facets(): void {
         }),
       message,
     );
+  }
   TestValidator.equals(
     "a facet must name one zone that was laid, once, on an orthonormal panel",
     namedFacts([

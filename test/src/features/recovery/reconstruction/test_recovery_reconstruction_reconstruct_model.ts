@@ -43,14 +43,11 @@ export function test_recovery_reconstruction_reconstruct_model(): void {
     > = AutoMovieRecoveryReconstruction.reconstructModel(input);
     TestValidator.equals(
       "declared coverage determines terminal",
-      result.status,
+      result.success ? result.type : result.type,
       input === completeInput ? "complete" : "partial",
     );
     prism.measure(result);
-    if (
-      input === partialInput &&
-      (result.status === "complete" || result.status === "partial")
-    )
+    if (input === partialInput && result.success)
       TestValidator.predicate(
         "unsupported independent domain remains explicit",
         result.value.unresolved.some(

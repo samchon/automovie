@@ -12,20 +12,20 @@ import { nclose } from "../../internal/nclose";
 const DIMENSION: number = 1e-9;
 
 /** The row of a kind, or null. */
-const row: (
+function row(
   schedule: IAutoMovieDrawingSchedule,
   kind: string,
-) => IAutoMovieDrawingScheduleRow | null = (
-  schedule: IAutoMovieDrawingSchedule,
-  kind: string,
-): IAutoMovieDrawingScheduleRow | null =>
-  schedule.rows.find(
-    (entry: IAutoMovieDrawingScheduleRow): boolean => entry.kind === kind,
-  ) ?? null;
+): IAutoMovieDrawingScheduleRow | null {
+  return (
+    schedule.rows.find(
+      (entry: IAutoMovieDrawingScheduleRow): boolean => entry.kind === kind,
+    ) ?? null
+  );
+}
 
 /**
- * `deriveDrawingSchedule` lists the openings (or the rooms,
- * connectors) of a built environment as rows of one kind, with their size.
+ * `deriveDrawingSchedule` lists the openings (or the rooms, connectors) of a
+ * built environment as rows of one kind, with their size.
  *
  * Scenarios, on the authored atelier whose openings are a rectangular door of
  * 0.9 x 2.1 m, an oculus of two half circles of radius 0.3 m, and a vent that

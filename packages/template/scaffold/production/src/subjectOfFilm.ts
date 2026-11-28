@@ -24,6 +24,7 @@ import { clampProductionSeconds } from "./clampProductionSeconds";
 import { inspectFilmProduction } from "./inspectFilmProduction";
 import { markFilmProduction } from "./markFilmProduction";
 import { readFilmVerdicts } from "./readFilmVerdicts";
+import { traceFilmPath } from "./traceFilmPath";
 
 /**
  * One registered film as a draw subject: what the capture, the render and the
@@ -37,15 +38,17 @@ import { readFilmVerdicts } from "./readFilmVerdicts";
  * the same state through the same camera response. A film with `playback` hands
  * its timeline over as the subject's `cut`, which the render records in its
  * report, and its sequence, whose transitions every film picture draws through
- * the film's `seekShot`. It forwards declared shot-local discontinuities to
- * the shared motion trail sampler. The shot and its shot-local time pass through
+ * the film's `seekShot`. It forwards declared shot-local discontinuities to the
+ * shared motion trail sampler. The shot and its shot-local time pass through
  * unclamped, a sample's handle before the trim included, and the film second is
  * clamped. When the playback includes the shots used to approve the cut, the
  * Engine places their interaction cues on the output clock once per mount.
  * Playback without those shots leaves cues absent. A refused projection
  * disposes the mounted film before returning the failure. A film with `speak`
  * takes the dialogue mouths the capture and the render hand the subject, and
- * reads them in its own placements.
+ * reads them in its own placements. Its trails read their exact clocks,
+ * projection and, for a film with `pathWalks`, authored route, pace and
+ * baseline through `traceFilmPath`.
  *
  * @param name The film's registered name, which the subject is drawn under.
  * @param film The registered film.
@@ -88,8 +91,9 @@ export function subjectOfFilm(
       // performance once, and the viewer never asks.
       const verdicts: ReturnType<typeof readFilmVerdicts> =
         readFilmVerdicts(production);
-      const clamp: (seconds: number) => number = (seconds: number): number =>
-        clampProductionSeconds(seconds, film.durationSeconds);
+      function clamp(seconds: number): number {
+        return clampProductionSeconds(seconds, film.durationSeconds);
+      }
       const subject: IAutoMovieRenderDrawScene = {
         scene: production.scene,
         camera: production.camera,
@@ -116,6 +120,10 @@ export function subjectOfFilm(
                 : { trailDiscontinuities: playback.discontinuities }),
             }),
         ...(playedCues === undefined ? {} : { playedCues }),
+        // Every film reads its trails through the source, so a selected trail
+        // keeps its exact clocks and projection for retained comparison even
+        // without path walks.
+        inspectMotionTrail: traceFilmPath(production.pathWalks ?? []),
         height: film.height ?? 720,
         markKinds: [
           ...(production.markKinds ?? []),

@@ -54,58 +54,68 @@ export function ropeTraverse(
     );
   const sign: number = p.along >= 0 ? 1 : -1;
   const staged: Map<string, IAutoMovieVector3> = new Map();
-  const at = (key: string, s: number): IAutoMovieMotionTarget => {
+  function at(key: string, s: number): IAutoMovieMotionTarget {
     staged.set(
       key,
       AutoMovieEngineVector3.add(
         line.low,
-        AutoMovieEngineVector3.scale(line.axis, Math.max(0, Math.min(line.length, s))),
+        AutoMovieEngineVector3.scale(
+          line.axis,
+          Math.max(0, Math.min(line.length, s)),
+        ),
       ),
     );
     return { kind: "prop", subject: p.rope, point: key };
-  };
-  const hand = (
+  }
+  function hand(
     side: AutoMovieHumanSide,
     s: number,
-  ): IAutoMovieMotionHumanSupport.IContact => ({
-    part: `${side}Hand`,
-    kind: "grip",
-    target: at(`${side}Hand${s.toFixed(3)}`, s),
-  });
-  const hook = (
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part: `${side}Hand`,
+      kind: "grip",
+      target: at(`${side}Hand${s.toFixed(3)}`, s),
+    };
+  }
+  function hook(
     side: AutoMovieHumanSide,
     s: number,
-  ): IAutoMovieMotionHumanSupport.IContact => ({
-    part: `${side}Foot`,
-    kind: "bear",
-    target: at(`${side}Foot${s.toFixed(3)}`, s),
-  });
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part: `${side}Foot`,
+      kind: "bear",
+      target: at(`${side}Foot${s.toFixed(3)}`, s),
+    };
+  }
   const entry: ReturnType<typeof poseBones> = poseBones(
     body,
     context.entry.pose,
   );
-  const ground = (
+  function ground(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanSupport.IContact => ({
-    part: `${side}Foot`,
-    kind: "bear",
-    target: {
-      kind: "point",
-      frame: "world",
-      at: entry.get(`${side}Toes`)!.worldPosition,
-      normal: { x: 0, y: 1, z: 0 },
-    },
-  });
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part: `${side}Foot`,
+      kind: "bear",
+      target: {
+        kind: "point",
+        frame: "world",
+        at: entry.get(`${side}Toes`)!.worldPosition,
+        normal: { x: 0, y: 1, z: 0 },
+      },
+    };
+  }
   const monkey: boolean = p.style === "monkey";
   const lead: number = here + (sign * step) / 2;
   let rear: number = here - (sign * step) / 2;
-  const feet = (): IAutoMovieMotionHumanSupport.IContact[] =>
-    monkey
+  function feet(): IAutoMovieMotionHumanSupport.IContact[] {
+    return monkey
       ? [
           hook("left", rear - sign * HOOKED * measure.hipHeight),
           hook("right", rear - sign * HOOKED * measure.hipHeight),
         ]
       : [];
+  }
   // The hanging body tucks clear of what it stood on; a monkey crawl's
   // hooked feet shape it instead.
   const hanging: IAutoMovieMotionHumanLieDown.IPose | undefined = monkey

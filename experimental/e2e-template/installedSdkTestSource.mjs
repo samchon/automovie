@@ -12,6 +12,8 @@ import {
 import { AutoMovieArchetypeCargoPod } from "@automovie/archetypes/props";
 import { AutoMovieArchetypeRing } from "@automovie/archetypes/gym";
 import * as props from "@automovie/archetypes/props";
+import * as root from "@automovie/archetypes";
+import * as animals from "@automovie/archetypes/animals";
 import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
@@ -23,8 +25,9 @@ import { starter } from "../../../src/composition/films/starter";
 /**
  * Execute installed SDK consumers through the generated nested test project.
  *
- * Scenarios: the saved selector and named props, two displayed phone swipes and the
- * compiled furnished room run after dynamic test discovery.
+ * Scenarios: the saved selector and named props, the packed boundary that keeps
+ * implementation names and workspace paths out of reach, two displayed phone
+ * swipes and the compiled furnished room run after dynamic test discovery.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the nested runtime integration and actual installed SDK consumers.
  * @evidence contracts/development/testing.md#behavioral-verification The generated test runner and dynamic loader exercise the packed SDK's public entry points, a posed fingertip on an installed phone and two named models in a furnished room. The installed package boundary and test discovery are the behavior under test.
@@ -45,6 +48,29 @@ export async function test_installed_sdk(): Promise<void> {
   assert.deepEqual(oldPod.affordances.map((contact) => contact.id), ["top"]);
   assert.deepEqual(pod.affordance("top"), oldPod.affordance("top"));
   assert.equal(pod.affordance("mount").frame.translation.y, 0);
+
+  // The packed manifest exports topic owners only: implementation names stay
+  // off every barrel and workspace paths fail to resolve.
+  for (const [entry, exported] of [
+    ["@automovie/archetypes", root],
+    ["@automovie/archetypes/animals", animals],
+    ["@automovie/archetypes/props", props],
+  ] as const)
+    for (const name of [
+      "AutoMovieArchetypeEquineSaddleProp",
+      "EquineSaddleProp",
+      "ArchetypeDraw",
+      "createScenicContainer",
+      "ScenicContainerRecipe",
+    ])
+      assert.equal(Object.keys(exported).includes(name), false, entry + " exports " + name);
+  for (const specifier of [
+    "@automovie/archetypes/internal",
+    "@automovie/archetypes/executable/subjects",
+    "@automovie/archetypes/src/index.ts",
+    "@automovie/archetypes/lib/animals/equine/EquineSaddleProp.js",
+  ])
+    await assert.rejects(import(specifier), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" }, specifier);
 
   const params: IAutoMovieHumanParameters = ${JSON.stringify(contactBody.params)};
   const prepared = AutoMovieHumanCanonicalBody.prepare(params, { id: "f-average", mass: ${contactBody.mass} });

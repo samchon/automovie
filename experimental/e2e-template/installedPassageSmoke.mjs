@@ -73,6 +73,15 @@ export function installedPassageSmoke(root, run, verify) {
     /No played receiving/iu,
   );
   check(subject + "-withdraw", "retained-grip", "passed", ["--run"]);
+  // The paired grip and wrist condition names the right hand. The same
+  // exchange taken with the left hand must reach that predicate and fail.
+  check(
+    subject + "-hand",
+    "receiving-grip",
+    "failed",
+    ["--run"],
+    /right-hand grip/iu,
+  );
   check(
     subject + "-layout",
     "layout-ready",
@@ -185,7 +194,8 @@ export function installedPassageSmoke(root, run, verify) {
         "the obstructing screen must change the delivery view",
       );
       const observation =
-        `Observed ${subject} in film view at frames ${bounded[0].time.frame}–${bounded.at(-1).time.frame}. ` +
+        `Observed ${subject} as capture stills in the film view at frames ${bounded[0].time.frame}–${bounded.at(-1).time.frame} ` +
+        `(${bounded[0].time.seconds}–${bounded.at(-1).time.seconds} s). ` +
         `Source ${filmSource} SHA-256 ${hash(root, filmSource)}. ` +
         "The wider capture retained the shared frames. The alternate staging places a screen across the contact ray. Pace and audience judgment are pending.";
       console.log(observation);

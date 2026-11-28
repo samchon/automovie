@@ -149,9 +149,9 @@ export namespace pickUpPosture {
     // audit's skin, since the pick-up shows its key as solved. A squat
     // lowers the trunk on the knees and hips rather than folding the lumbar
     // spine onto the thighs (`bendLowerFold`; Kingma et al. 2010).
-    const lowering = (
+    function lowering(
       strategy: pickUpPosture.Lowering,
-    ): IAutoMovieMotionHumanBendLower.ISolved => {
+    ): IAutoMovieMotionHumanBendLower.ISolved {
       const candidate: IAutoMovieMotionHumanBendLower.ISolved = bend.lowering(
         context.body,
         entry,
@@ -184,7 +184,7 @@ export namespace pickUpPosture {
           fix: "step closer to the prop first",
         });
       return candidate;
-    };
+    }
     let solved: IAutoMovieMotionHumanBendLower.ISolved;
     try {
       solved = AutoMovieMotionHumanTouchStance.choose<
@@ -249,7 +249,10 @@ export namespace pickUpPosture {
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;
     return (wrist: IAutoMovieMotionHumanHand.IWrist): boolean =>
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist.point, from)) <= limit + 1e-6;
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(wrist.point, from),
+      ) <=
+      limit + 1e-6;
   }
 
   /*
@@ -269,7 +272,10 @@ export namespace pickUpPosture {
     posture: IAutoMovieMotionHumanPosture = context.entry.posture,
   ): void {
     const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(wrist, pickUpPostureShoulder(context, side, posture)),
+      AutoMovieEngineVector3.subtract(
+        wrist,
+        pickUpPostureShoulder(context, side, posture),
+      ),
     );
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;

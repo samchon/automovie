@@ -14,10 +14,9 @@ export namespace IAutoMovieSolvePhysicalChainTarget {
    * in [1,64] and tolerance a positive finite metre residual.
    * solvePhysicalChainTarget borrows the admitted profile and pose record, then
    * detaches only pose shells it writes; omitted localPoint targets the
-   * terminal bone origin. The producer validates the budget, finite goal and
-   * chain length of at least two; caller admission owns coherent chain topology
-   * and complete poses. The original endpoint goal remains unchanged when
-   * unreachable.
+   * terminal bone origin. The producer validates the budget and a chain length
+   * of at least two; caller admission owns coherent chain topology and complete
+   * poses. The original endpoint goal remains unchanged when unreachable.
    */
   export type IInput = {
     /** Admitted physical tree and angular coordinates. */

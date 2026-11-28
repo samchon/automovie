@@ -20,11 +20,12 @@ export function swingConeBlend(
 ): number {
   const end: number = swingConeAngle(flexion, abduction);
   if (end <= swingDeg) return 1;
-  const at: (t: number) => number = (t: number): number =>
-    swingConeAngle(
+  function at(t: number): number {
+    return swingConeAngle(
       anchorFlexion + (flexion - anchorFlexion) * t,
       anchorAbduction + (abduction - anchorAbduction) * t,
     );
+  }
 
   // Under a feasible anchor and monotonic segment, the retained lower end is
   // an admitted cone value.

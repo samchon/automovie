@@ -29,7 +29,7 @@ import { regionsOfGlyph } from "./regionsOfGlyph";
  * part, which appears in every mesh pass.
  *
  * The same inputs always give identical buffers.
- * A nonpositive or non-finite depth; the layout's refusals; a
+ * A nonpositive depth; the layout's refusals; a
  * glyph whose contours touch or cross, or which the extrusion refuses, with
  * the code point named.
  */
@@ -38,7 +38,7 @@ export function buildRaisedLettering(
 ): IAutoMovieMesh {
   if (props.depth <= 0)
     throw new Error(
-      `Raised lettering depth must be finite and positive, not ${props.depth}`,
+      `Raised lettering depth must be positive, not ${props.depth}`,
     );
   const tolerance: number = props.tolerance ?? TOLERANCE;
   const layout: IAutoMovieLayoutText.IResult = layoutText(props);

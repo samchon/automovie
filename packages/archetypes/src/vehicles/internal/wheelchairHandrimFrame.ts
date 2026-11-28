@@ -1,11 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWheelchair } from "../AutoMovieArchetypeWheelchair";
 
 /*
@@ -29,7 +32,10 @@ export function wheelchairHandrimFrame(
   ride: ReturnType<typeof AutoMovieArchetypeWheelchair.ride>,
   catchAt: number,
   degrees: number,
-): (id: AutoMovieArchetypeWheelchair.Affordance, seconds: number) => IAutoMovieTransform {
+): (
+  id: AutoMovieArchetypeWheelchair.Affordance,
+  seconds: number,
+) => IAutoMovieTransform {
   if (catchAt < 0 || catchAt > ride.duration || Math.abs(degrees) > 180)
     throw new RangeError(
       "handrim catch needs a ride second and an angle in [-180, 180] degrees",
@@ -45,8 +51,10 @@ export function wheelchairHandrimFrame(
       z: Math.sin(angle),
     },
   );
-  const selections: Map<AutoMovieArchetypeWheelchair.Affordance, IAutoMovieVector3> =
-    new Map();
+  const selections: Map<
+    AutoMovieArchetypeWheelchair.Affordance,
+    IAutoMovieVector3
+  > = new Map();
   for (const rim of ["leftRim", "rightRim"] as const) {
     const radius: number | undefined = at.archetype.affordances.find(
       (part: IAutoMovieAffordance): boolean =>
@@ -72,11 +80,14 @@ export function wheelchairHandrimFrame(
       frame.rotation,
       selected,
     );
-    const axle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const axle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     return AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.add(frame.translation, spoke),
       spoke,

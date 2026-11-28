@@ -65,3 +65,4 @@ The array gives the first local coordinate in each retained chart.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The array gives the second local coordinate in each retained chart.
+

@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,11 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
@@ -59,10 +61,16 @@ export namespace EquineObstacle {
     );
     const obstacles: IObstacle[] = [];
     for (const pole of footing?.poles ?? []) {
-      const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pole.to, pole.from);
+      const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pole.to,
+        pole.from,
+      );
       const cross: number = ahead.x * along.z - ahead.z * along.x;
       if (cross === 0) continue;
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pole.from, start);
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pole.from,
+        start,
+      );
       const distance: number =
         (offset.x * along.z - offset.z * along.x) / cross;
       const share: number = (offset.x * ahead.z - offset.z * ahead.x) / cross;

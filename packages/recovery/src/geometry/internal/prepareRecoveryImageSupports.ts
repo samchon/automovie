@@ -1,11 +1,10 @@
 import type {
-  IAutoMovieRecoveryImageChartAssertOperation,
+  IAutoMovieRecoveryImageChartAssert,
   IAutoMovieRecoveryImageObservation,
-  IAutoMovieRecoveryImageSupportsPreparationOperation,
+  IAutoMovieRecoveryImageSupportsPreparation,
 } from "@automovie/interface";
 
 import { assertRecoveryImageChart } from "./assertRecoveryImageChart";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
 
 /*
  * Admit measured image supports and prepare their common physical row chart.
@@ -15,24 +14,19 @@ import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositive
  * inputs.
  */
 export function prepareRecoveryImageSupports(
-  observation: Parameters<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation>[0],
-  limits: Parameters<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation> {
+  observation: IAutoMovieRecoveryImageObservation,
+  limits: IAutoMovieRecoveryImageSupportsPreparation.ILimits,
+): IAutoMovieRecoveryImageSupportsPreparation.IResult {
   if (
-    !observation ||
-    observation.method !== "fixed-background-channel-distance-v1" ||
     !observation.objectId.trim() ||
     !observation.frame.trim() ||
-    !["analytic", "photograph", "inconsistent-stress"].includes(
-      observation.cohort,
-    ) ||
-    !isRecoveryPositiveSafeInteger(limits.maxViews) ||
-    !isRecoveryPositiveSafeInteger(limits.maxRows) ||
+    limits.maxViews < 1 ||
+    limits.maxRows < 1 ||
     observation.views.length < 3 ||
     observation.views.length > limits.maxViews
   )
     throw new Error(
-      "invalid-image-support: measured rows and finite budgets required",
+      "invalid-image-support: named observation, three to maxViews views and positive budgets required",
     );
   const names: Set<string> = new Set();
   let rowCount: number = 0,
@@ -64,35 +58,36 @@ export function prepareRecoveryImageSupports(
     if (rowCount > limits.maxRows)
       throw new Error("budget-exhausted: observed rows exceed maxRows");
     names.add(view.id);
-    const chart: ReturnType<IAutoMovieRecoveryImageChartAssertOperation.Operation> =
+    const chart: IAutoMovieRecoveryImageChartAssert.IResult =
       assertRecoveryImageChart(view);
     for (let row: number = 0; row < view.rows.length; row++) {
       const current: (typeof view.rows)[number] = view.rows[row];
       if (
         !current ||
-        !(current.lowerMm < current.upperMm) ||
-        (row > 0 && !(view.rows[row - 1].yMm < current.yMm))
+        current.lowerMm >= current.upperMm ||
+        (row > 0 && view.rows[row - 1].yMm >= current.yMm)
       )
         throw new Error(
-          "invalid-observation: finite, ordered, positive-width support rows required",
+          "invalid-observation: ordered, positive-width support rows required",
         );
       chart.assertRow(current, row > 0 ? view.rows[row - 1] : undefined);
     }
     lower = Math.max(lower, view.rows[0].yMm);
     upper = Math.min(upper, view.rows.at(-1)!.yMm);
   }
-  if (!(lower < upper))
+  if (lower >= upper)
     throw new Error(
-      "missing-common-support: views have no shared finite physical station interval",
+      "missing-common-support: views have no shared physical station interval",
     );
-  const directions: { c: number; s: number }[] = observation.views.map(
-    (
-      view: IAutoMovieRecoveryImageObservation["views"][number],
-    ): { c: number; s: number } => ({
-      c: Math.cos(view.camera.azimuthRadians),
-      s: Math.sin(view.camera.azimuthRadians),
-    }),
-  );
+  const directions: IPrepareRecoveryImageSupportsDirection[] =
+    observation.views.map(
+      (
+        view: IAutoMovieRecoveryImageObservation["views"][number],
+      ): { c: number; s: number } => ({
+        c: Math.cos(view.camera.azimuthRadians),
+        s: Math.sin(view.camera.azimuthRadians),
+      }),
+    );
   const stations: number[] = [
     ...new Set(
       observation.views.flatMap(
@@ -110,7 +105,7 @@ export function prepareRecoveryImageSupports(
     throw new Error(
       "insufficient-common-support: four common-domain stations required",
     );
-  const supports: { lowerMm: number; upperMm: number }[][] =
+  const supports: IPrepareRecoveryImageSupportsSupportItem[][] =
     observation.views.map(
       (
         view: IAutoMovieRecoveryImageObservation["views"][number],
@@ -137,4 +132,14 @@ export function prepareRecoveryImageSupports(
       },
     );
   return { lower, upper, directions, stations, supports };
+}
+
+interface IPrepareRecoveryImageSupportsDirection {
+  c: number;
+  s: number;
+}
+
+interface IPrepareRecoveryImageSupportsSupportItem {
+  lowerMm: number;
+  upperMm: number;
 }

@@ -9,10 +9,11 @@ import {
   AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import type {
+  IAutoMovieFamily,
   IAutoMovieLoftChain,
-  IAutoMovieLoftSectionSource,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieLoftViewRead,
+  IAutoMovieResult,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -48,15 +49,15 @@ export namespace ConstructionLoftSectionAdapters {
  * compatibility jets.
  */
 function clipped(failures: string[], input: IAutoMovieViewPart): void {
-  const outline: (sign: number) => IAutoMovieViewPart.IOutline = (
-    sign: number,
-  ): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      { site: "start", station: 0, value: sign },
-      { site: "middle", station: 0.5, value: 2 * sign },
-      { site: "end", station: 1, value: sign },
-    ],
-  });
+  function outline(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        { site: "start", station: 0, value: sign },
+        { site: "middle", station: 0.5, value: 2 * sign },
+        { site: "end", station: 1, value: sign },
+      ],
+    };
+  }
   const result: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create({
     ...input,
     stations: [0, 0.5, 1],
@@ -69,7 +70,8 @@ function clipped(failures: string[], input: IAutoMovieViewPart): void {
     ...original,
     layers: original.layers.slice(0, 2),
   };
-  const continuous: IAutoMovieLoftChain = AutoMovieEngineSeamStation.continuous(copy);
+  const continuous: IAutoMovieLoftChain =
+    AutoMovieEngineSeamStation.continuous(copy);
   if (continuous.nativeSource !== copy.nativeSource)
     failures.push(
       "The coordinator replaced the original clipped scalar owner.",
@@ -97,7 +99,8 @@ function clipped(failures: string[], input: IAutoMovieViewPart): void {
       },
     ),
   };
-  const framed: IAutoMovieLoftChain = AutoMovieEngineSolidChain.framed(unframed);
+  const framed: IAutoMovieLoftChain =
+    AutoMovieEngineSolidChain.framed(unframed);
   if (
     !AutoMovieEngineLoftJet.carries(framed) ||
     AutoMovieEngineSolidChain.surface(framed) === null
@@ -218,15 +221,19 @@ function endpoints(failures: string[]): void {
  * read the old base field.
  */
 function incomplete(failures: string[], input: IAutoMovieViewPart): void {
-  const result: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(input);
+  const result: IAutoMovieViewLoft.IResult =
+    AutoMovieEngineViewLoft.create(input);
   if (result.chain === null)
     throw new Error(JSON.stringify(result.diagnostics));
   const original: IAutoMovieLoftChain = result.chain;
-  const field: IAutoMovieLoftSectionSource.IEndpoint["field"] | string =
+  const field: IAutoMovieResult<IAutoMovieFamily> =
     AutoMovieEngineLoftSectionConnect.capture(original, 0);
-  if (typeof field === "string") throw new Error(field);
+  if (!field.success) throw new Error(field.reason);
   const first: IAutoMovieLoftChain.ILayer = { ...original.layers[0]! };
-  first.sectionSource = AutoMovieEngineLoftSectionSource.bind(first, field);
+  first.sectionSource = AutoMovieEngineLoftSectionSource.bind(
+    first,
+    field.value,
+  );
   const broken: IAutoMovieLoftChain = {
     ...original,
     layers: [first, ...original.layers.slice(1)],

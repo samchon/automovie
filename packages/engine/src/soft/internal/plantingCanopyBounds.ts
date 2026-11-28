@@ -30,17 +30,14 @@ export function plantingCanopyBounds(
    * Fold one point and its axis-aligned radial support into this fresh
    * envelope.
    */
-  const include: (
-    point: IAutoMovieVector3,
-    support: IAutoMovieVector3,
-  ) => void = (point: IAutoMovieVector3, support: IAutoMovieVector3): void => {
+  function include(point: IAutoMovieVector3, support: IAutoMovieVector3): void {
     min.x = Math.min(min.x, point.x - support.x);
     min.y = Math.min(min.y, point.y - support.y);
     min.z = Math.min(min.z, point.z - support.z);
     max.x = Math.max(max.x, point.x + support.x);
     max.y = Math.max(max.y, point.y + support.y);
     max.z = Math.max(max.z, point.z + support.z);
-  };
+  }
   for (const branch of branches) {
     const dx: number = branch.end.x - branch.start.x;
     const dy: number = branch.end.y - branch.start.y;
@@ -62,14 +59,12 @@ export function plantingCanopyBounds(
   for (const leaf of leaves)
     for (let x: number = -1; x <= 1; x += 2)
       for (let y: number = -1; y <= 1; y += 2) {
-        const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          leaf.rotation,
-          {
+        const offset: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(leaf.rotation, {
             x: (x * leaf.scale.x) / 2,
             y: (y * leaf.scale.y) / 2,
             z: 0,
-          },
-        );
+          });
         const corner: IAutoMovieVector3 = {
           x: leaf.translation.x + offset.x,
           y: leaf.translation.y + offset.y,

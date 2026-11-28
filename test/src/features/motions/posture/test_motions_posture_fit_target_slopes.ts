@@ -1,15 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFitTargetSlopes
-} from "../../../../../packages/motions/src/posture/internal/HumanFitTargetSlopes";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFitTargetSlopes } from "../../../../../packages/motions/src/posture/internal/HumanFitTargetSlopes";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
@@ -76,19 +77,29 @@ export function test_motions_posture_fit_target_slopes(): void {
   ];
 
   // 1 and 2. The inverse right Jacobian.
-  const matches = (e: IAutoMovieVector3): boolean =>
-    HumanFitTargetSlopes.rotation(e, motions).every(
+  function matches(e: IAutoMovieVector3): boolean {
+    return HumanFitTargetSlopes.rotation(e, motions).every(
       (slope: IAutoMovieVector3, k: number): boolean => {
         const omega: IAutoMovieVector3 = motions[k]!.angular;
-        const at = (h: number): IAutoMovieVector3 =>
-          log(AutoMovieEngineQuaternion.multiply(exp(e), exp(AutoMovieEngineVector3.scale(omega, h))));
+        function at(h: number): IAutoMovieVector3 {
+          return log(
+            AutoMovieEngineQuaternion.multiply(
+              exp(e),
+              exp(AutoMovieEngineVector3.scale(omega, h)),
+            ),
+          );
+        }
         return vclose(
           slope,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)), 1 / (2 * STEP)),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)),
+            1 / (2 * STEP),
+          ),
           DIFFERENCE,
         );
       },
     );
+  }
   const e: IAutoMovieVector3 = { x: 0.3, y: -0.5, z: 0.8 };
   TestValidator.predicate(
     "the inverse right Jacobian",
@@ -104,29 +115,39 @@ export function test_motions_posture_fit_target_slopes(): void {
       world: { x: 0, y: 1, z: 0 },
       local: { x: 0, y: 1, z: 0 },
     };
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    40,
-  );
-  const turn = (q: IAutoMovieQuaternion): IAutoMovieVector3 => {
-    const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, goal.local);
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 40);
+  function turn(q: IAutoMovieQuaternion): IAutoMovieVector3 {
+    const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      q,
+      goal.local,
+    );
     const c: IAutoMovieVector3 = AutoMovieEngineVector3.cross(goal.world, n);
     const sine: number = AutoMovieEngineVector3.length(c);
     return AutoMovieEngineVector3.scale(
       c,
       Math.atan2(sine, AutoMovieEngineVector3.dot(goal.world, n)) / sine,
     );
-  };
+  }
   TestValidator.predicate(
     "the least turn's slopes",
     HumanFitTargetSlopes.normal(goal, rotation, motions).every(
       (slope: IAutoMovieVector3, k: number): boolean => {
         const omega: IAutoMovieVector3 = motions[k]!.angular;
-        const at = (h: number): IAutoMovieVector3 =>
-          turn(AutoMovieEngineQuaternion.multiply(exp(AutoMovieEngineVector3.scale(omega, h)), rotation));
+        function at(h: number): IAutoMovieVector3 {
+          return turn(
+            AutoMovieEngineQuaternion.multiply(
+              exp(AutoMovieEngineVector3.scale(omega, h)),
+              rotation,
+            ),
+          );
+        }
         return vclose(
           slope,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)), 1 / (2 * STEP)),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(at(STEP), at(-STEP)),
+            1 / (2 * STEP),
+          ),
           DIFFERENCE,
         );
       },

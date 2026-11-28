@@ -1,7 +1,11 @@
-import { AutoMovieArchetypePoloMallet } from "../AutoMovieArchetypePoloMallet";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypePoloMallet } from "../AutoMovieArchetypePoloMallet";
+import { PoloMalletRecipe } from "./PoloMalletRecipe";
 
 /*
  * A polo mallet: a cane shaft with a rubber-wrapped grip and a wrist sling at
@@ -24,17 +28,19 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createPoloMallet(
   params: AutoMovieArchetypePoloMallet.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypePoloMallet.Affordance, AutoMovieArchetypePoloMallet.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypePoloMallet.Affordance,
+  AutoMovieArchetypePoloMallet.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoloMallet.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePoloMallet.Dimension>(
       "poloMallet",
-      AutoMovieArchetypePoloMallet.UNITS,
+      PoloMalletRecipe.UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypePoloMallet.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypePoloMallet.BANDS,
-  );
+  const d: Record<AutoMovieArchetypePoloMallet.Dimension, number> =
+    draw.dimensions(PoloMalletRecipe.BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePoloMallet.Affordance,
     AutoMovieArchetypePoloMallet.Dimension
@@ -46,7 +52,7 @@ export function createPoloMallet(
   });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const r: number = d.headDiameter / 2;
-  const hold: number = AutoMovieArchetypePoloMallet.GRIP_LENGTH;
+  const hold: number = PoloMalletRecipe.GRIP_LENGTH;
   builder.rod(
     "head",
     r,
@@ -56,7 +62,7 @@ export function createPoloMallet(
   );
   builder.rod(
     "shaft",
-    AutoMovieArchetypePoloMallet.CANE / 2,
+    PoloMalletRecipe.CANE / 2,
     v(0, 2 * r, 0),
     v(0, d.length - hold, 0),
     {
@@ -73,7 +79,7 @@ export function createPoloMallet(
     },
   );
   // The sling: a flat loop hanging from the grip's end, drawn as four thin rods.
-  const s: number = AutoMovieArchetypePoloMallet.SLING;
+  const s: number = PoloMalletRecipe.SLING;
   const top: number = d.length;
   const corners: readonly ReturnType<typeof v>[] = [
     v(0, top, 0),

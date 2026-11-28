@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -36,12 +40,14 @@ export function crutchSitKit(
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const injured: AutoMovieHumanSide = p.injured ?? "left";
-  const subject = (side: AutoMovieHumanSide): string =>
-    side === "left" ? p.left : p.right;
-  const affordances = (
+  function subject(side: AutoMovieHumanSide): string {
+    return side === "left" ? p.left : p.right;
+  }
+  function affordances(
     side: AutoMovieHumanSide,
-  ): readonly IAutoMovieAffordance[] =>
-    context.prop(subject(side)).prop.affordances ?? [];
+  ): readonly IAutoMovieAffordance[] {
+    return context.prop(subject(side)).prop.affordances ?? [];
+  }
   return {
     body,
     entry,
@@ -60,12 +66,13 @@ export function crutchSitKit(
       held: IAutoMovieMotionHumanHeld.IHeld,
       frame: IAutoMovieRigidTransform,
     ): IAutoMovieHumanLimbGoal => {
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          frame.rotation,
-          AutoMovieEngineQuaternion.inverse(held.frame.rotation),
-        ),
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            frame.rotation,
+            AutoMovieEngineQuaternion.inverse(held.frame.rotation),
+          ),
+        );
       const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(rotation, held.frame.position),
@@ -285,15 +292,19 @@ export namespace crutchSitKit {
     from: IAutoMovieHumanLimbReference,
     to: IAutoMovieHumanLimbReference,
   ): IAutoMovieHumanLimbReference {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share)));
-    const mix = (
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, share)),
+    );
+    function mix(
       a: readonly [number, number, number],
       b: readonly [number, number, number],
-    ): [number, number, number] => [
-      a[0] + (b[0] - a[0]) * s,
-      a[1] + (b[1] - a[1]) * s,
-      a[2] + (b[2] - a[2]) * s,
-    ];
+    ): [number, number, number] {
+      return [
+        a[0] + (b[0] - a[0]) * s,
+        a[1] + (b[1] - a[1]) * s,
+        a[2] + (b[2] - a[2]) * s,
+      ];
+    }
     return {
       upper: mix(from.upper, to.upper),
       lower: mix(from.lower, to.lower),
@@ -312,7 +323,9 @@ export namespace crutchSitKit {
     b: IAutoMovieHumanLimbGoal,
     share: number,
   ): IAutoMovieHumanLimbGoal {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share)));
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, share)),
+    );
     return {
       ...b,
       point: AutoMovieEngineVector3.lerp(a.point, b.point, s),

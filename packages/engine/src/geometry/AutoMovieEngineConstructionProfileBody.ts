@@ -55,11 +55,7 @@ export namespace AutoMovieEngineConstructionProfileBody {
        * Boundary equality was checked against both source endpoints before one
        * authority is assigned.
        */
-      const vertex: (i: number, row: number, column: number) => number = (
-        i: number,
-        row: number,
-        column: number,
-      ): number => {
+      function vertex(i: number, row: number, column: number): number {
         const piece: (typeof pieces)[number] = pieces[i]!;
         const phases: number[] = grid.phases.get(piece.id)!;
         if (column === phases.length - 1)
@@ -81,7 +77,7 @@ export namespace AutoMovieEngineConstructionProfileBody {
         );
         known.set(key, id);
         return id;
-      };
+      }
       for (const station of grid.stations)
         for (const piece of pieces)
           for (const phase of grid.phases.get(piece.id)!)

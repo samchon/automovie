@@ -33,14 +33,11 @@ import { hasViolation } from "../internal/hasViolation";
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each naming the input and the behavior it pins.
  */
 export function test_material_procedural_admission(): void {
-  const check: (
-    procedural: unknown,
-    extra?: Partial<IAutoMovieMaterial>,
-  ) => IAutoMovieValidation = (
+  function check(
     procedural: unknown,
     extra: Partial<IAutoMovieMaterial> = {},
-  ): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateModel({
+  ): IAutoMovieValidation {
+    return AutoMovieEngineValidation.validateModel({
       model: boxModel({
         id: "card",
         materials: [
@@ -52,6 +49,7 @@ export function test_material_procedural_admission(): void {
         ],
       }),
     });
+  }
 
   // 1. Admitted.
   TestValidator.predicate("stone is admitted", check(stone()).success);

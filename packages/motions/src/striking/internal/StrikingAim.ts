@@ -53,7 +53,7 @@ export namespace StrikingAim {
   export function observations(
     timing: IAutoMovieMotionHumanStrikingAim.ITiming,
   ): number[] {
-    if (!(timing.impact > timing.launch))
+    if (timing.impact <= timing.launch)
       throw new Error("A strike's contact comes after its launch");
     const last: number = timing.impact - timing.latency - timing.shortest;
     const out: number[] = [timing.launch];
@@ -113,25 +113,23 @@ export namespace StrikingAim {
     // the knots of the corrections the tracker superposes.
     const predictions: readonly IAutoMovieVector3[] = times.map(
       (t: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(predict(aim, t, timing.impact, timing.step), offset),
+        AutoMovieEngineVector3.add(
+          predict(aim, t, timing.impact, timing.step),
+          offset,
+        ),
     );
-    const prediction = (k: number): IAutoMovieVector3 => predictions[k]!;
+    function prediction(k: number): IAutoMovieVector3 {
+      return predictions[k]!;
+    }
     const planned: IAutoMovieVector3 = prediction(0);
-    const started: (
+    function started(
       seconds: number,
       emit: (
         displacement: IAutoMovieVector3,
         start: number,
         duration: number,
       ) => void,
-    ) => void = (
-      seconds: number,
-      emit: (
-        displacement: IAutoMovieVector3,
-        start: number,
-        duration: number,
-      ) => void,
-    ): void => {
+    ): void {
       for (let k: number = 1; k < times.length; k++) {
         const start: number = times[k]! + timing.latency;
         if (start > seconds) break;
@@ -141,7 +139,7 @@ export namespace StrikingAim {
           timing.impact - start,
         );
       }
-    };
+    }
     const units: IAutoMovieMotionHumanStrikingAim.ITracker["units"] = (
       seconds: number,
     ): IAutoMovieSuperposeMinimumJerk.IUnit[] => {

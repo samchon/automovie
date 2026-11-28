@@ -25,8 +25,8 @@ export namespace IAutoMovieMarkMeshClearance {
    * object that frame belongs to, or null for world space.
    *
    * Each witness must have three safe vertex ordinals and three finite weights.
-   * Affine weights may extrapolate. Invalid axes, nonfinite gaps, referenced
-   * positions or endpoints throw.
+   * Affine weights may extrapolate. Invalid axes and endpoints whose arithmetic
+   * overflows throw.
    */
   export type IProps = {
     /**

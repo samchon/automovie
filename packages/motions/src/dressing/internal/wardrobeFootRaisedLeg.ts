@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -67,9 +71,7 @@ export function wardrobeFootRaisedLeg(
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...start.limbs };
   delete limbs[limb];
   const seat: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.seat;
-  const socket: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 => {
+  function socket(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     const bone: IAutoMovieRigidTransform = wardrobeHands.bone(
       body,
       posture,
@@ -79,14 +81,12 @@ export function wardrobeFootRaisedLeg(
       bone.position,
       AutoMovieEngineQuaternion.rotateVector(bone.rotation, seat.point),
     );
-  };
+  }
   const occupied: IAutoMovieVector3 = socket(start);
   const up: number = 0.62 * (context.tempo ?? 1);
   const wait: number = 2.4 * (context.tempo ?? 1);
   const total: number = 2 * up + wait;
-  const posture: (seconds: number) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture => {
+  function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const share: number = AutoMovieEngineMotionSampling.minimumJerk(
       Math.min(1, Math.max(0, Math.min(seconds, total - seconds) / up)),
     ).s;
@@ -116,7 +116,7 @@ export function wardrobeFootRaisedLeg(
         [knee]: [shin[0] + 6 * share, shin[1], shin[2]],
       },
     };
-  };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = entry.supports
     .filter(
       (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>

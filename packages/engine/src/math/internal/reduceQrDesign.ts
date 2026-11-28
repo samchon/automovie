@@ -28,12 +28,10 @@ export function reduceQrDesign(
     retainedEntries > budget.maxEntries ||
     work > budget.maxWork
   )
-    throw new Error(
-      "qr-design: finite rectangular rows and bounded work required",
-    );
+    throw new Error("qr-design: rectangular rows and bounded work required");
   for (const row of rows)
     if (row.length !== width)
-      throw new Error("qr-design: finite rectangular rows required");
+      throw new Error("qr-design: rectangular rows required");
   const upper: number[][] = Array.from({ length: width }, (): number[] =>
     new Array<number>(width + 1).fill(0),
   );
@@ -46,7 +44,7 @@ export function reduceQrDesign(
       if (b === 0) continue;
       const a: number = upper[column]![column]!;
       const norm: number = Math.hypot(a, b);
-      if (!(norm > 0) || overflowsBinary64(norm))
+      if (norm <= 0 || overflowsBinary64(norm))
         throw new Error("qr-design: unrepresentable orthogonal rotation");
       const cosine: number = a / norm;
       const sine: number = b / norm;

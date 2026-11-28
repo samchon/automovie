@@ -18,7 +18,7 @@ import { admitPhysicalPointBounds } from "./admitPhysicalPointBounds";
 import { initialPhysicalContactTargets } from "./initialPhysicalContactTargets";
 import { isPhysicalProfilePairExcluded } from "./isPhysicalProfilePairExcluded";
 import { linearizePhysicalInterval } from "./linearizePhysicalInterval";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { linearizePhysicalSeparation } from "./linearizePhysicalSeparation";
 import { physicalContactBindingRows } from "./physicalContactBindingRows";
 import { physicalContactSupportRows } from "./physicalContactSupportRows";
 import { physicalPointProjection } from "./physicalPointProjection";
@@ -60,33 +60,34 @@ export function preparePhysicalContactTargetRows(
   );
   const key: (bone: string) => string =
     scope?.key ?? ((bone: string): string => bone);
-  const shapes: {
-    bone: string;
-    key: string;
-    shape: IAutoMoviePhysicalShape;
-  }[] = profile.segments.flatMap(
-    (segment: IAutoMoviePhysicalSegment): typeof shapes =>
-      segment.shapes.map(
-        (shape: IAutoMoviePhysicalShape): (typeof shapes)[number] => ({
-          bone: segment.bone,
-          key: key(segment.bone),
-          shape,
-        }),
-      ),
-  );
-  const pairs: { a: (typeof shapes)[number]; b: (typeof shapes)[number] }[] =
-    input.selfAvoidance
-      ? shapes.flatMap(
-          (a: (typeof shapes)[number], index: number): typeof pairs =>
-            shapes
-              .slice(index + 1)
-              .filter(
-                (b: typeof a): boolean =>
-                  !isPhysicalProfilePairExcluded(profile, a.bone, b.bone),
-              )
-              .map((b: typeof a): { a: typeof a; b: typeof a } => ({ a, b })),
-        )
-      : [];
+  const shapes: IPreparePhysicalContactTargetRowsShape[] =
+    profile.segments.flatMap(
+      (segment: IAutoMoviePhysicalSegment): typeof shapes =>
+        segment.shapes.map(
+          (shape: IAutoMoviePhysicalShape): (typeof shapes)[number] => ({
+            bone: segment.bone,
+            key: key(segment.bone),
+            shape,
+          }),
+        ),
+    );
+
+  interface IPair {
+    a: (typeof shapes)[number];
+    b: (typeof shapes)[number];
+  }
+  const pairs: IPair[] = input.selfAvoidance
+    ? shapes.flatMap(
+        (a: (typeof shapes)[number], index: number): typeof pairs =>
+          shapes
+            .slice(index + 1)
+            .filter(
+              (b: typeof a): boolean =>
+                !isPhysicalProfilePairExcluded(profile, a.bone, b.bone),
+            )
+            .map((b: typeof a): { a: typeof a; b: typeof a } => ({ a, b })),
+      )
+    : [];
   const relationships: IAutoMoviePhysicalContactBindingRows.IResult =
     scope === undefined
       ? physicalContactBindingRows({ ...input, bindings, initial: seed })
@@ -170,7 +171,7 @@ export function preparePhysicalContactTargetRows(
         const model: (
           first: IAutoMovieRigidTransform,
           second: IAutoMovieRigidTransform,
-        ) => number = AutoMovieEnginePhysics.linearizePhysicalSeparation(
+        ) => number = linearizePhysicalSeparation(
           input.geometry,
           collider(pair.a, poses),
           collider(pair.b, poses),
@@ -293,8 +294,27 @@ type IPrepared = {
   initial: Record<string, IAutoMovieRigidTransform>;
   rows: Rows[];
   bindings: IAutoMoviePhysicalContactBindingRows.IResult;
-  points: { id: string; rows: Rows }[];
+  points: IPrepared.IPoint[];
   iterations: number;
   tolerance: number;
   coupledScalarRows: number;
 };
+
+interface IPreparePhysicalContactTargetRowsShape {
+  bone: string;
+  key: string;
+  shape: IAutoMoviePhysicalShape;
+}
+
+/*
+ * Named shapes of `IPrepared`.
+ */
+namespace IPrepared {
+  /*
+   * One bounded point's id and its linearized rows.
+   */
+  export interface IPoint {
+    id: string;
+    rows: Rows;
+  }
+}

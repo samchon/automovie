@@ -16,8 +16,8 @@ import type {
 
 import { renderDigest } from "../../render/internal/renderDigest";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
-import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { AutoMovieEngineInstanceChunkSize } from "../AutoMovieEngineInstanceChunkSize";
+import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { instanceSlot } from "./instanceSlot";
 import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
 
@@ -33,8 +33,8 @@ import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
  * member is regenerated against afterwards.
  *
  * Bounds are measured by regenerating each slot through instanceSlot, so
- * a member whose seeded variation is non-finite, or whose route is missing or
- * has no length, refuses compilation instead of producing a set no consumer can
+ * a member whose route is missing or
+ * has no length refuses compilation instead of producing a set no consumer can
  * regenerate. Member radii are supplied host estimates that this kernel does
  * not verify against geometry; missing estimates use the base then 0.5m. The
  * digest is SHA-256 over canonical JSON v2 computed without a Node built-in,
@@ -75,9 +75,9 @@ export function materializeCompiledInstanceSet(
           ],
         }),
   };
-  const position: (slot: number) => IAutoMovieVector3 = (
-    slot: number,
-  ): IAutoMovieVector3 => instanceSlot(placement, slot).position;
+  function position(slot: number): IAutoMovieVector3 {
+    return instanceSlot(placement, slot).position;
+  }
   const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
     summarizeCompiledSlotChunks(
       instanceSet.count,
@@ -86,38 +86,16 @@ export function materializeCompiledInstanceSet(
     );
   const chunks: typeof measured.chunks = measured.chunks;
   const summary: typeof measured.summary = measured.summary;
-  const compilePrototype: (prototype: {
-    id: string;
-    model: string;
-    weight: number;
-    lod?: IAutoMovieModelLod[] | undefined;
-  }) => {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-    id: string;
-    model: string;
-    weight: number;
-  } = (prototype: {
-    id: string;
-    model: string;
-    weight: number;
-    lod?: IAutoMovieModelLod[] | undefined;
-  }): {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-    id: string;
-    model: string;
-    weight: number;
-  } => {
-    const representation: {
-      lod: IAutoMovieCompiledFormationLod[];
-      projectionRadius: number;
-    } = compiledPopulationRepresentation({
-      model: prototype.model,
-      tiers: prototype.lod ?? [],
-      models,
-      projectionRadii,
-    });
+  function compilePrototype(
+    prototype: IMaterializeCompiledInstanceSetCompilePrototype,
+  ): IMaterializeCompiledInstanceSetCompilePrototypeResult {
+    const representation: IMaterializeCompiledInstanceSetRepresentation =
+      compiledPopulationRepresentation({
+        model: prototype.model,
+        tiers: prototype.lod ?? [],
+        models,
+        projectionRadii,
+      });
     return {
       id: prototype.id,
       model: prototype.model,
@@ -125,63 +103,19 @@ export function materializeCompiledInstanceSet(
       lod: representation.lod,
       projectionRadius: representation.projectionRadius,
     };
-  };
-  const defaultPrototype: {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-    id: string;
-    model: string;
-    weight: number;
-  } = compilePrototype({
-    id: "default",
-    model: instanceSet.model,
-    weight: 1,
-    lod: instanceSet.lod,
-  });
-  const prototypes:
-    | {
-        lod: IAutoMovieCompiledFormationLod[];
-        projectionRadius: number;
-        id: string;
-        model: string;
-        weight: number;
-      }[]
-    | undefined =
+  }
+  const defaultPrototype: IMaterializeCompiledInstanceSetDefaultPrototype =
+    compilePrototype({
+      id: "default",
+      model: instanceSet.model,
+      weight: 1,
+      lod: instanceSet.lod,
+    });
+  const prototypes: IMaterializeCompiledInstanceSetPrototype[] | undefined =
     instanceSet.prototypes === undefined
       ? undefined
       : [defaultPrototype, ...instanceSet.prototypes.map(compilePrototype)];
-  const core: {
-    projectionRadius: number;
-    chunks: {
-      bounds: IAutoMovieFormationBounds;
-      centroid: IAutoMovieVector3;
-      index: number;
-      start: number;
-      count: number;
-    }[];
-    lod: IAutoMovieCompiledFormationLod[];
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    layout: IAutoMovieInstanceSetLayout;
-    route: IAutoMovieWorldRoute | null;
-    anchor: IAutoMovieVector3;
-    facingDeg: number;
-    seed: number;
-    variation: IAutoMovieInstanceVariation;
-    prototypes?:
-      | {
-          lod: IAutoMovieCompiledFormationLod[];
-          projectionRadius: number;
-          id: string;
-          model: string;
-          weight: number;
-        }[]
-      | undefined;
-    version: 1;
-    id: string;
-    count: number;
-    model: string;
-  } = {
+  const core: IMaterializeCompiledInstanceSetCore = {
     version: 1 as const,
     id: instanceSet.id,
     count: instanceSet.count,
@@ -213,8 +147,77 @@ export function materializeCompiledInstanceSet(
   };
   return {
     ...core,
-    digest: renderDigest(
-      AutoMovieEngineCanonicalJson.canonicalize(core),
-    ),
+    digest: renderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
   };
+}
+
+interface IMaterializeCompiledInstanceSetCompilePrototype {
+  id: string;
+  model: string;
+  weight: number;
+  lod?: IAutoMovieModelLod[] | undefined;
+}
+
+interface IMaterializeCompiledInstanceSetCompilePrototypeResult {
+  lod: IAutoMovieCompiledFormationLod[];
+  projectionRadius: number;
+  id: string;
+  model: string;
+  weight: number;
+}
+
+interface IMaterializeCompiledInstanceSetRepresentation {
+  lod: IAutoMovieCompiledFormationLod[];
+  projectionRadius: number;
+}
+
+interface IMaterializeCompiledInstanceSetDefaultPrototype {
+  lod: IAutoMovieCompiledFormationLod[];
+  projectionRadius: number;
+  id: string;
+  model: string;
+  weight: number;
+}
+
+interface IMaterializeCompiledInstanceSetPrototype {
+  lod: IAutoMovieCompiledFormationLod[];
+  projectionRadius: number;
+  id: string;
+  model: string;
+  weight: number;
+}
+
+interface IMaterializeCompiledInstanceSetCoreChunk {
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
+  index: number;
+  start: number;
+  count: number;
+}
+
+interface IMaterializeCompiledInstanceSetCorePrototype {
+  lod: IAutoMovieCompiledFormationLod[];
+  projectionRadius: number;
+  id: string;
+  model: string;
+  weight: number;
+}
+
+interface IMaterializeCompiledInstanceSetCore {
+  projectionRadius: number;
+  chunks: IMaterializeCompiledInstanceSetCoreChunk[];
+  lod: IAutoMovieCompiledFormationLod[];
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
+  layout: IAutoMovieInstanceSetLayout;
+  route: IAutoMovieWorldRoute | null;
+  anchor: IAutoMovieVector3;
+  facingDeg: number;
+  seed: number;
+  variation: IAutoMovieInstanceVariation;
+  prototypes?: IMaterializeCompiledInstanceSetCorePrototype[] | undefined;
+  version: 1;
+  id: string;
+  count: number;
+  model: string;
 }

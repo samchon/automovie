@@ -6,7 +6,7 @@ import { IAutoMovieVector3 } from "@automovie/interface";
  * Omitted keeps the model's authored size, a number scales uniformly, and a
  * vector scales per axis and is returned as given. One forged primitive can
  * therefore stand in for a wall, a step and a table top, the same box at three
- * sizes. The result is not validated here: `stageScene` refuses a non-finite or
+ * sizes. The result is not validated here: `stageScene` refuses a
  * non-positive axis.
  * Parameter scale: The authored multiplier, or `undefined`.
  * Returns: The per-axis scale.

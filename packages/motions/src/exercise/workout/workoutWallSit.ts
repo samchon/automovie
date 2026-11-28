@@ -1,5 +1,20 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanWorkout, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanWorkout,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -34,7 +49,7 @@ export function workoutWallSit(
     reader.prop.hasArticulations === true ||
     reader.prop.mounted !== undefined
   )
-    throw refusal(on.affordance, "a wall sit needs a fixed finite wall face");
+    throw refusal(on.affordance, "a wall sit needs a fixed wall face");
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
     HumanMaterialContact.NORMAL,
@@ -52,15 +67,23 @@ export function workoutWallSit(
   const approach: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     measure(source, face);
   if (approach === undefined)
-    throw refusal(on.affordance, "the sitter's back misses the finite wall");
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -approach.clearance);
-  const fit = (
+    throw refusal(on.affordance, "the sitter's back misses the wall");
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    normal,
+    -approach.clearance,
+  );
+  function fit(
     posture: IAutoMovieMotionHumanPosture,
     blend: number,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...posture,
-    root: AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.scale(delta, blend)),
-  });
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      ...posture,
+      root: AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineVector3.scale(delta, blend),
+      ),
+    };
+  }
   const held: IAutoMovieMotionHumanPosture = fit(source, 1);
   const original: ReturnType<typeof poseBones> = poseBones(
     context.body,
@@ -73,7 +96,10 @@ export function workoutWallSit(
   for (const bone of ["leftFoot", "rightFoot"] as const) {
     const a: IAutoMovieResolvedBone = original.get(bone)!;
     const b: IAutoMovieResolvedBone = shown.get(bone)!;
-    if (AutoMovieEngineVector3.distance(a.worldPosition, b.worldPosition) > HumanFoot.BEARING)
+    if (
+      AutoMovieEngineVector3.distance(a.worldPosition, b.worldPosition) >
+      HumanFoot.BEARING
+    )
       throw refusal(
         on.affordance,
         "the sitter cannot reach the wall with both feet planted",
@@ -83,10 +109,11 @@ export function workoutWallSit(
     measure(held, face);
   if (bearing === undefined || Math.abs(bearing.clearance) > 1e-5)
     throw refusal(on.affordance, "the held back misses the wall");
-  const center: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    context.body.massModel,
-    shown,
-  );
+  const center: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      context.body.massModel,
+      shown,
+    );
   const floor: IAutoMovieVector3[] = HumanFoot.base(context.body, shown, [
     "left",
     "right",
@@ -110,14 +137,7 @@ export function workoutWallSit(
     0,
     touch.y - floorHeight,
   );
-  if (
-    !Number.isFinite(friction) ||
-    friction < 0 ||
-    foot === undefined ||
-    lever > foot[1] ||
-    !Number.isFinite(ratio) ||
-    ratio > friction
-  )
+  if (friction < 0 || foot === undefined || lever > foot[1] || ratio > friction)
     throw refusal(
       on.affordance,
       "the wall sit exceeds available floor friction or support",
@@ -144,10 +164,15 @@ export function workoutWallSit(
     ): IAutoMovieMotionHumanPosture => {
       const time: number = args[0];
       const envelope: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(ready > 0 ? time / ready : 1) *
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          ready > 0 ? time / ready : 1,
+        ) *
         (release >= duration
           ? 1
-          : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((time - release) / (duration - release)));
+          : 1 -
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (time - release) / (duration - release),
+            ));
       return fit(plan.posture(...args), envelope);
     },
   };
@@ -186,10 +211,15 @@ function pressureRange(
     HumanMaterialContact.NORMAL,
     normal,
   );
-  const ring: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D([...floor]);
+  const ring: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D([
+    ...floor,
+  ]);
   const projected: IAutoMovieVector3[] = ring.map(
     (point: IAutoMovieVector3): IAutoMovieVector3 => {
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, center);
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point,
+        center,
+      );
       return {
         x: AutoMovieEngineVector3.dot(delta, normal),
         y: 0,

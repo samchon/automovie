@@ -1,4 +1,5 @@
 import type { IAutoMoviePlanAlphaWrapProps } from "@automovie/interface";
+
 import { guidePassFramePattern } from "../../internal/guidePassFramePattern";
 
 /*
@@ -17,7 +18,7 @@ import { guidePassFramePattern } from "../../internal/guidePassFramePattern";
  * It throws for a frame count that is not a positive whole number.
  */
 export function planAlphaWrap(props: IAutoMoviePlanAlphaWrapProps): string[] {
-  if (!(props.frameCount > 0))
+  if (props.frameCount <= 0)
     throw new Error(
       `An alpha wrap needs a positive whole number of frames, not ${props.frameCount}`,
     );

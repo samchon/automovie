@@ -5,25 +5,24 @@ import { createSurfaceAppearance as createImplementation } from "./internal/crea
 
 /** Public operations for Auto Movie Render Surface Appearance. */
 export namespace AutoMovieRenderSurfaceAppearance {
-  /** Inputs sampled in a mesh frame to produce provider-local surface colors and offsets. */
+  /**
+   * Inputs sampled in a mesh frame to produce provider-local surface colors and
+   * offsets.
+   */
   export interface ICreateSurfaceAppearanceProps {
     /** Actual local surfaces and the physical bones carrying their vertices. */
-    surfaces: {
-      /** Physical bone whose local frame defines this surface's sample frame. */
-      bone: string;
-      /** Surface mesh whose geometry and material are temporarily owned. */
-      mesh: THREE.Mesh;
-    }[];
+    surfaces: AutoMovieRenderSurfaceAppearance.IBoneSurface[];
 
     /**
-     * Default bone-local rigid vertices; posed-mesh samples the actual linear/DQ
-     * skin and inverts its displacement.
+     * Default bone-local rigid vertices; posed-mesh samples the actual
+     * linear/DQ skin and inverts its displacement.
      */
     space?: "bone-local" | "posed-mesh";
 
     /**
      * Sampler in the selected metre frame; mesh.matrixWorld maps posed-mesh
      * points into scene world.
+     *
      * @param bone Physical bone associated with the surface.
      * @param point Sample location in the selected metre frame.
      * @param seconds Time at which to sample the provider appearance.
@@ -50,7 +49,10 @@ export namespace AutoMovieRenderSurfaceAppearance {
   export interface ISurfaceAppearanceResult {
     /** Apply sampled color and displacement at the requested time. */
     update: (seconds: number) => void;
-    /** Restore original mesh geometry and materials, then release owned resources. */
+    /**
+     * Restore original mesh geometry and materials, then release owned
+     * resources.
+     */
     dispose: () => void;
   }
 
@@ -62,5 +64,12 @@ export namespace AutoMovieRenderSurfaceAppearance {
     props: ICreateSurfaceAppearanceProps,
   ): ISurfaceAppearanceResult {
     return createImplementation(props);
+  }
+
+  export interface IBoneSurface {
+    /** Physical bone whose local frame defines this surface's sample frame. */
+    bone: string;
+    /** Surface mesh whose geometry and material are temporarily owned. */
+    mesh: THREE.Mesh;
   }
 }

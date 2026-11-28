@@ -7,10 +7,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `evaluateSchedule` reads one instant: the entries running at it,
- * each with its local time and phase over the half-open span [start, end), and
- * each subject's state from its latest ended entry, where of two ending
- * together the later-indexed one wins.
+ * `evaluateSchedule` reads one instant: the entries running at it, each with
+ * its local time and phase over the half-open span [start, end), and each
+ * subject's state from its latest ended entry, where of two ending together the
+ * later-indexed one wins.
  *
  * Schedule: `a` reaches 0–1 then turns 1–1.5 and nods 1.25–1.5; `b` dodges
  * 0.5–0.75 then walks 0.75–1 without a state.
@@ -29,21 +29,23 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations At 1.25 s the 0.5 s turn has local time 0.25 and phase 0.5, while the nod is new. Later-indexed nod and last stateful dodge independently determine the final states.
  */
 export function test_engine_composition_evaluate_schedule(): void {
-  const entry = (
+  function entry(
     index: number,
     subject: string,
     capability: string,
     start: number,
     end: number,
     state?: string,
-  ): IAutoMovieScheduleEntry => ({
-    index,
-    subject,
-    intent: { subject, capability },
-    start,
-    end,
-    ...(state === undefined ? {} : { state }),
-  });
+  ): IAutoMovieScheduleEntry {
+    return {
+      index,
+      subject,
+      intent: { subject, capability },
+      start,
+      end,
+      ...(state === undefined ? {} : { state }),
+    };
+  }
   const reach: IAutoMovieScheduleEntry = entry(0, "a", "reach", 0, 1, "reach");
   const dodge: IAutoMovieScheduleEntry = entry(
     1,
@@ -60,11 +62,13 @@ export function test_engine_composition_evaluate_schedule(): void {
     entries: [reach, dodge, walk, turn, nod],
     duration: 1.5,
   };
-  const expected = (
+  function expected(
     seconds: number,
     active: IAutoMovieEvaluateSchedule.IActive[],
     states: Record<string, unknown>,
-  ): IAutoMovieEvaluateSchedule.IInstant => ({ seconds, active, states });
+  ): IAutoMovieEvaluateSchedule.IInstant {
+    return { seconds, active, states };
+  }
 
   TestValidator.equals(
     "at an end the next entry begins",

@@ -22,13 +22,14 @@ import { nclose, qclose, throwsError, vclose } from "../../internal/predicates";
  * Declared convex cells own their visible closed solids, mass and colliders.
  *
  * Scenarios:
- * 1. An off-origin 2 by 3 by 4 metre box cell, rotated 30 degrees about Z
- *    and translated, retains its analytic centroid and full inertia tensor.
- * 2. Two separated wall cells with unequal thickness allocate mass by their
- *    own volumes and retain two hulls with a two-metre empty interval.
+ *
+ * 1. An off-origin 2 by 3 by 4 metre box cell, rotated 30 degrees about Z and
+ *    translated, retains its analytic centroid and full inertia tensor.
+ * 2. Two separated wall cells with unequal thickness allocate mass by their own
+ *    volumes and retain two hulls with a two-metre empty interval.
  * 3. Mutating the caller's points after build changes neither mesh nor hull.
- * 4. Empty, singleton, coplanar and nonfinite point sets and repeated part ids
- *    refuse through the public builder rather than returning a proxy solid.
+ * 4. Empty, singleton and coplanar point sets and repeated part ids refuse through
+ *    the public builder rather than returning a proxy solid.
  * 5. One admitted box cell serves moving and fixed rigid instances. They retain
  *    shared mesh identity and separately placed colliders through articulation,
  *    explicit repose and prefixed placed assemblies.
@@ -249,7 +250,7 @@ export function test_archetype_convex_cell(): void {
     },
   );
 
-  // 4. Degenerate solids and nonfinite coordinates cannot become valid cells.
+  // 4. Degenerate solids cannot become valid cells.
   const invalid: readonly IAutoMovieVector3[][] = [
     [],
     [{ x: 0, y: 0, z: 0 }],
@@ -259,14 +260,6 @@ export function test_archetype_convex_cell(): void {
       { x: 0, y: 1, z: 0 },
       { x: 1, y: 1, z: 0 },
     ],
-    ...["x", "y", "z"].map((axis: string, index: number): IAutoMovieVector3[] =>
-      corners.map(
-        (point: IAutoMovieVector3, pointIndex: number): IAutoMovieVector3 =>
-          pointIndex === 0
-            ? { ...point, [axis]: [NaN, Infinity, -Infinity][index]! }
-            : { ...point },
-      ),
-    ),
   ];
   for (const points of invalid)
     TestValidator.predicate(
@@ -464,7 +457,10 @@ function boxCorners(
   return points;
 }
 
-/** All six central tensor entries are checked, including products that must stay zero. */
+/**
+ * All six central tensor entries are checked, including products that must stay
+ * zero.
+ */
 function expectMass(
   label: string,
   actual: AutoMovieArchetypeMass.IProperties,

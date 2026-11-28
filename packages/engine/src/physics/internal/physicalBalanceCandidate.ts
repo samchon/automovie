@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
-import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { physicalBalanceAssessment as Assessment } from "./physicalBalanceAssessment";
+import { physicalBalanceOutline } from "./physicalBalanceOutline";
 
 /*
  * One limb's recovery step (`AutoMovieEnginePhysicalBalance.assess`): where it lands,
@@ -80,17 +80,18 @@ export namespace physicalBalanceCandidate {
       direction,
       denominator,
     }: Assessment.IAssessment = scope;
-    const held = (outline: IAutoMovieVector3[]): IAutoMovieVector3[] =>
-      AutoMovieEnginePhysicalBalance.held(scope, outline);
-    const swing = (distance: number): number =>
-      AutoMovieEnginePhysicalBalance.swing(scope, distance);
-    const until = (distance: number): number =>
-      AutoMovieEnginePhysicalBalance.until(scope, distance);
-    const {
-      PASSES,
-      SETTLED,
-    }: Pick<typeof Assessment, "PASSES" | "SETTLED"> = Assessment;
-    const excess = AutoMovieEnginePhysicalBalance.excess;
+    function held(outline: IAutoMovieVector3[]): IAutoMovieVector3[] {
+      return Assessment.held(scope, outline);
+    }
+    function swing(distance: number): number {
+      return Assessment.swing(scope, distance);
+    }
+    function until(distance: number): number {
+      return Assessment.until(scope, distance);
+    }
+    const { PASSES, SETTLED }: Pick<typeof Assessment, "PASSES" | "SETTLED"> =
+      Assessment;
+    const excess = physicalBalanceOutline.excess;
     const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined =
       input.pattern.limbs.find(
         (candidate: (typeof input.pattern.limbs)[number]): boolean =>
@@ -103,7 +104,9 @@ export namespace physicalBalanceCandidate {
       z: support.position.z - centroid.z,
     };
     const along: number =
-      denominator > 0 ? AutoMovieEngineVector3.dot(offset, direction) / denominator : 0;
+      denominator > 0
+        ? AutoMovieEngineVector3.dot(offset, direction) / denominator
+        : 0;
     // The remaining supports hold the centre of pressure on their
     // shrunken outline, at its point nearest the capture point, while this
     // limb swings; the capture point diverges from it by e^(omega t) (Hof
@@ -161,13 +164,14 @@ export namespace physicalBalanceCandidate {
         ? { x: facing.x / length2, y: 0, z: facing.z / length2 }
         : { x: 0, y: 0, z: 1 };
     const side: IAutoMovieVector3 = { x: -forward.z, y: 0, z: forward.x };
-    const across = (p: IAutoMovieVector3): number =>
-      (p.x - stance.x) * side.x + (p.z - stance.z) * side.z;
+    function across(p: IAutoMovieVector3): number {
+      return (p.x - stance.x) * side.x + (p.z - stance.z) * side.z;
+    }
     const width: number = across(support.position);
     const sign: number = width < 0 ? -1 : 1;
     // The new support with this limb's patch moved to a target.
-    const after = (target: IAutoMovieVector3): IAutoMovieVector3[] =>
-      held(
+    function after(target: IAutoMovieVector3): IAutoMovieVector3[] {
+      return held(
         convexHull2D([
           ...rest,
           ...support.points.map(
@@ -179,6 +183,7 @@ export namespace physicalBalanceCandidate {
           ),
         ]),
       );
+    }
     // The step puts the foot's middle on the capture point at landing,
     // the limb kept on its own side so it never crosses over: stopping
     // puts the centre of pressure on the capture point (Koolen et al.,
@@ -187,7 +192,7 @@ export namespace physicalBalanceCandidate {
     // al., M2V2, Sections VII-C2, VII-E1 and IX-G). Out of reach, or when
     // the side clamp leaves the capture point outside, the shortest step
     // that still captures, forward, backward or aside.
-    const keep = (p: IAutoMovieVector3): IAutoMovieVector3 => {
+    function keep(p: IAutoMovieVector3): IAutoMovieVector3 {
       const lateral: number = across(p);
       const fixed: number = sign * Math.max(sign * lateral, Math.abs(width));
       return {
@@ -195,8 +200,8 @@ export namespace physicalBalanceCandidate {
         y: p.y,
         z: p.z + side.z * (fixed - lateral),
       };
-    };
-    const place = (xi: IAutoMovieVector3): IAutoMovieVector3 => {
+    }
+    function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
       if (excess(after(support.position), xi) <= 0)
         return { ...support.position };
       // Toward the capture point as seen on the limb's own side, so the
@@ -217,12 +222,13 @@ export namespace physicalBalanceCandidate {
               z: (aim.z - support.position.z) / gap,
             }
           : forward;
-      const step = (d: number): IAutoMovieVector3 =>
-        keep({
+      function step(d: number): IAutoMovieVector3 {
+        return keep({
           x: support.position.x + toward.x * d,
           y: support.position.y,
           z: support.position.z + toward.z * d,
         });
+      }
       let near: number = 0;
       let far: number = input.maximumStep;
       if (excess(after(step(far)), xi) > 0) return step(far);
@@ -232,7 +238,7 @@ export namespace physicalBalanceCandidate {
         else near = middle;
       }
       return step(far);
-    };
+    }
     let distance: number = Math.min(
       input.maximumStep,
       Math.hypot(
@@ -245,7 +251,7 @@ export namespace physicalBalanceCandidate {
     let length: number = 0;
     for (let pass: number = 0; pass < PASSES; pass++) {
       const before: IAutoMovieVector3 = target;
-      landing = AutoMovieEnginePhysicalBalance.diverge(
+      landing = Assessment.diverge(
         capturePoint,
         holding,
         omega * until(distance),

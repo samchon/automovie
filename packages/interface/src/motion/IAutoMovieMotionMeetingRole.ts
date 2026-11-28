@@ -39,5 +39,14 @@ export interface IAutoMovieMotionMeetingRole {
    * arm's own reach on (`touchReach.place`); a timing that needs no arm reads
    * none.
    */
-  entry?: { posture: IAutoMovieMotionHumanPosture; pose: IAutoMoviePose };
+  entry?: IAutoMovieMotionMeetingRole.IEntry;
+}
+
+/** Named shapes of `IAutoMovieMotionMeetingRole`. */
+export namespace IAutoMovieMotionMeetingRole {
+  /** The `entry` of `IAutoMovieMotionMeetingRole`. */
+  export interface IEntry {
+    posture: IAutoMovieMotionHumanPosture;
+    pose: IAutoMoviePose;
+  }
 }

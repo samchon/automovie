@@ -1,6 +1,7 @@
 import type { IAutoMovieRenderSpec } from "@automovie/interface";
-import { AutoMovieRenderVideo } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { ffmpegArgs } from "../../../../../packages/render/src/internal/ffmpegArgs";
 
 /**
  * `ffmpegArgs` encodes a render spec as the pinned ffmpeg command: H.264 at the
@@ -26,7 +27,7 @@ export function test_render_root_ffmpeg_args(): void {
   };
   TestValidator.equals(
     "the command",
-    AutoMovieRenderVideo.ffmpegArgs(spec, "in/frame_%05d.png", "out.mp4"),
+    ffmpegArgs(spec, "in/frame_%05d.png", "out.mp4"),
     [
       "-y",
       "-framerate",

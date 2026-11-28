@@ -1,4 +1,8 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -153,7 +157,12 @@ export namespace HumanUnseatPose {
         ),
         ...(goal.rotation === undefined
           ? {}
-          : { rotation: AutoMovieEngineQuaternion.multiply(carry, goal.rotation) }),
+          : {
+              rotation: AutoMovieEngineQuaternion.multiply(
+                carry,
+                goal.rotation,
+              ),
+            }),
         planted: false,
       };
     // A foot let go of its stirrup bears no weight: it turns toes-down about its ball as far as the shank leans past the unloaded dorsiflexion.
@@ -229,7 +238,11 @@ export namespace HumanUnseatPose {
             posture.limbs[`${side}Arm`]?.bend ??
             AutoMovieEngineVector3.add(
               hanging,
-              AutoMovieEngineQuaternion.rotateVector(turn, { x: sign * 0.3, y: 0, z: -0.3 }),
+              AutoMovieEngineQuaternion.rotateVector(turn, {
+                x: sign * 0.3,
+                y: 0,
+                z: -0.3,
+              }),
             ),
           point: AutoMovieEngineVector3.lerp(hanging, point, share),
           planted: share >= 1,
@@ -291,14 +304,15 @@ export namespace HumanUnseatPose {
     release: number,
     flight: HumanUnseatFlight.IFlight,
   ): void {
-    const local = (
+    function local(
       frame: IAutoMovieRigidTransform,
       point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(frame.rotation),
         AutoMovieEngineVector3.subtract(point, frame.position),
       );
+    }
     const feet: number[] = (["left", "right"] as const)
       .map((side) => entry.limbs[`${side}Leg`]?.point)
       .filter((p): p is IAutoMovieVector3 => p !== undefined)
@@ -379,7 +393,12 @@ export namespace HumanUnseatPose {
     const arm: number = m.upperArm + m.forearm + 0.5 * m.hand;
     for (let k: number = 0; k <= 16; ++k) {
       const t: number = from + ((to - from) * k) / 16;
-      if (AutoMovieEngineVector3.distance(shoulder(body, posture(t), side), target(t)) <= arm)
+      if (
+        AutoMovieEngineVector3.distance(
+          shoulder(body, posture(t), side),
+          target(t),
+        ) <= arm
+      )
         return t;
     }
     return undefined;

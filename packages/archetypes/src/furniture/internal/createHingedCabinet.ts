@@ -1,12 +1,6 @@
-import { AutoMovieArchetypeHingedCabinet } from "../AutoMovieArchetypeHingedCabinet";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHingedCabinet } from "../AutoMovieArchetypeHingedCabinet";
 import { StorageMechanisms } from "./StorageMechanisms";
-
 
 /*
  * A wardrobe with movable leaves or a locker with a resting hinge frame.
@@ -24,14 +18,5 @@ export function createHingedCabinet(
   AutoMovieArchetypeHingedCabinet.Affordance,
   AutoMovieArchetypeHingedCabinet.Dimension
 > {
-  return StorageMechanisms.hinged(
-    ArchetypeDraw.choice(
-      "storage",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeHingedCabinet.KINDS,
-    ),
-    params,
-    seed,
-  );
+  return StorageMechanisms.hinged(params.kind, params, seed);
 }

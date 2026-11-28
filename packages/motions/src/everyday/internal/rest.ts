@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRest,
   IAutoMovieQuaternion,
@@ -25,10 +26,10 @@ import type {
 import { stand } from "../../actions/internal/stand";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmCarryCourse } from "../../compose/internal/AutoMovieMotionHumanArmCarryCourse";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
+import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -231,7 +232,10 @@ export namespace rest {
       local[side] = {
         ...goal,
         point: reference!.local(goal.point),
-        rotation: AutoMovieEngineQuaternion.multiply(inverseTurn!, goal.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          inverseTurn!,
+          goal.rotation,
+        ),
         elbow: reference!.local(goal.elbow),
       };
     }
@@ -252,11 +256,9 @@ export namespace rest {
 
     // Each moving hand's goal on a posture: its place in the performer's
     // frame, carried by the posture's root and heading.
-    const requests: (
+    function requests(
       posture: IAutoMovieMotionHumanPosture,
-    ) => IAutoMovieMotionHumanArmTarget.ISided[] = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanArmTarget.ISided[] => {
+    ): IAutoMovieMotionHumanArmTarget.ISided[] {
       const turn: IAutoMovieQuaternion = HumanFrame.turn(posture.yaw);
       const frame: HumanFrame.IPrepared = HumanFrame.prepare({
         origin: { x: 0, y: 0, z: 0 },
@@ -275,7 +277,7 @@ export namespace rest {
           };
         },
       );
-    };
+    }
 
     // The arms on their places, solved once, on the body as it stands when
     // the last hand arrives: the places lie on the body the arms hang from,
@@ -309,11 +311,9 @@ export namespace rest {
       from[side] = begin[side]!.angles;
     }
     // A posture with the arms on their solved places and their goals gone.
-    const holding: (
+    function holding(
       posture: IAutoMovieMotionHumanPosture,
-    ) => Pick<IAutoMovieMotionHumanPosture, PlanHolding> = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): Pick<IAutoMovieMotionHumanPosture, PlanHoldingResult> => {
+    ): Pick<IAutoMovieMotionHumanPosture, PlanHolding> {
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
       };
@@ -326,7 +326,7 @@ export namespace rest {
         delete limbs[`${side}Arm`];
       }
       return { joints, limbs };
-    };
+    }
     const planned: IAutoMovieMotionHumanPosture | undefined =
       arrived === undefined ? undefined : { ...arrived, ...holding(arrived) };
 
@@ -338,12 +338,12 @@ export namespace rest {
     /*
      * Write the live base and finger envelope before the selected arm course.
      */
-    const write = (
+    function write(
       seconds: number,
       resolution: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
       projection: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
       prepared?: ReturnType<typeof AutoMovieMotionHumanArmCarryCourse.fixed>,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const read: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution(resolution);
       const t: number = Math.min(duration, Math.max(0, seconds));
@@ -401,7 +401,7 @@ export namespace rest {
         read,
         projection ?? (s > 0 ? prepareHumanPostureProjection(body) : undefined),
       );
-    };
+    }
 
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
@@ -456,7 +456,7 @@ export namespace rest {
               _channels,
               resolution,
               projection,
-            ): HumanPreparedPlayback.ISample | undefined =>
+            ): IAutoMovieMotionHumanPlayback.ISample | undefined =>
               projection !== undefined && projection !== body.projection
                 ? undefined
                 : { posture: write(seconds, resolution, projection, prepared) },
@@ -488,11 +488,6 @@ export namespace rest {
  * The alternatives of `PlanWriteKept`'s site.
  */
 type PlanWriteKept = "joints" | "limbs";
-
-/*
- * The alternatives of `PlanHoldingResult`'s site.
- */
-type PlanHoldingResult = "joints" | "limbs";
 
 /*
  * The alternatives of `PlanHolding`'s site.

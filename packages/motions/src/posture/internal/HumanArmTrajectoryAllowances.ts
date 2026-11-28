@@ -42,21 +42,22 @@ export function HumanArmTrajectoryAllowances(
   }: HumanArmTrajectoryAllowances.IScope = scope;
 
   // An arm's own declared rest of a segment on a bone (`IRest`).
-  const rests = (a: number, own: M.Segment, bone: string): boolean =>
-    (problem.arms[a]!.rests ?? []).some(
+  function rests(a: number, own: M.Segment, bone: string): boolean {
+    return (problem.arms[a]!.rests ?? []).some(
       (r: M.IRest): boolean => r.part === own && r.on === bone,
     );
+  }
 
   // A declared rest, on the hold: a segment of one arm lying on a bone. A
   // contact is one pair whichever way it is read, so a rest an arm
   // declares on the other arm's segment admits that segment's probes in
   // the first arm too, as the audit reads the deeper of the two.
-  const declared = (
+  function declared(
     a: number,
     k: number,
     own: M.Segment,
     bone: string,
-  ): boolean => {
+  ): boolean {
     if (sites[a]![k] === undefined) return false;
     if (rests(a, own, bone)) return true;
     const b: number = problem.arms.findIndex(
@@ -71,7 +72,7 @@ export function HumanArmTrajectoryAllowances(
         : "hand";
     const mine: string = `${problem.arms[a]!.side}${own === "upperArm" ? "UpperArm" : own === "lowerArm" ? "LowerArm" : "Hand"}`;
     return rests(b, theirs, mine);
-  };
+  }
   const rested: M.IContext["rested"] = (
     a: number,
     k: number,
@@ -103,17 +104,20 @@ export function HumanArmTrajectoryAllowances(
   // external collider has no own-body reference. An axis sphere keeps the
   // depth the arm resting at the waypoint has
   // (`HumanArmTrajectoryWaypoint.IWaypoint.placed`).
-  const give = (still: boolean): number => (still ? 0 : T.DEPTH);
-  const corner = (
+  function give(still: boolean): number {
+    return still ? 0 : T.DEPTH;
+  }
+  function corner(
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
     probe: number,
     part: number,
-  ): number =>
-    AutoMovieMotionHumanAuditTangleModel.reference(
+  ): number {
+    return AutoMovieMotionHumanAuditTangleModel.reference(
       model,
       frame.segments[probe - G.SURFACE]!,
       part,
     )[frame.corners[probe - G.SURFACE]!]!;
+  }
 
   // Each probe against each shape of its frame, by `probe * shapes +
   // shape`. An axis sphere's depth is read from the arm resting there; a
@@ -203,7 +207,12 @@ export function HumanArmTrajectoryAllowances(
                   v =
                     Math.min(
                       0,
-                      AutoMovieEnginePhysics.physicalShapeSegmentDistance(s.pose, s.shape, p, p) - r,
+                      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+                        s.pose,
+                        s.shape,
+                        p,
+                        p,
+                      ) - r,
                     ) - slack;
                 }
                 out[probe * theirs.length + shape] = v;
@@ -307,7 +316,7 @@ export function HumanArmTrajectoryAllowances(
       : undefined;
   const depths: (Float64Array | undefined)[][][] = problem.times.map(
     (_: number, k: number): (Float64Array | undefined)[][] => {
-      if (guessed === undefined || !(shares[k]! > 0)) return [];
+      if (guessed === undefined || shares[k]! <= 0) return [];
       const held: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
         (
           setup: IAutoMovieMotionHumanArmGeometry.ISetup,
@@ -374,7 +383,7 @@ export function HumanArmTrajectoryAllowances(
       return undefined;
     if (holding[k]!) return Infinity;
     const share: number = shares[k]!;
-    if (!(share > 0)) return 0;
+    if (share <= 0) return 0;
     const depth: Float64Array | undefined = depths[k]![a]?.[SEGMENT[own]];
     return depth === undefined ? 0 : share * depth[shape]!;
   };

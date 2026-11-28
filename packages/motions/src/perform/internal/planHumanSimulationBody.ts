@@ -58,16 +58,16 @@ export function planHumanSimulationBody(
   )!.bone;
 
   // The subtrees below a set of bones, the root excepted, in code-unit order.
-  const closure = (bones: ReadonlySet<string>): string[] => {
+  function closure(bones: ReadonlySet<string>): string[] {
     const found: Set<string> = new Set();
-    const visit = (bone: string): void => {
+    function visit(bone: string): void {
       if (found.has(bone)) return;
       found.add(bone);
       for (const child of children.get(bone) ?? []) visit(child);
-    };
+    }
     for (const bone of bones) if (bone !== root) visit(bone);
     return [...found].sort(ordinal);
-  };
+  }
   const own: readonly bindHumanSimulationGrips.IGrip[] = props.grips.filter(
     (grip: bindHumanSimulationGrips.IGrip): boolean =>
       grip.subject === props.subject,
@@ -76,10 +76,13 @@ export function planHumanSimulationBody(
 
   // Whether a grip binds at a step: inside its span, its partner not yet
   // released.
-  const binds = (grip: bindHumanSimulationGrips.IGrip, step: number): boolean =>
-    grip.from <= step &&
-    step <= grip.to &&
-    step < props.releases.get(grip.partner)!;
+  function binds(grip: bindHumanSimulationGrips.IGrip, step: number): boolean {
+    return (
+      grip.from <= step &&
+      step <= grip.to &&
+      step < props.releases.get(grip.partner)!
+    );
+  }
 
   // The steps where the struck set or the bindings can change, each the first
   // step of a span.

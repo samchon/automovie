@@ -1,7 +1,7 @@
 import type {
   IAutoMovieEllipticLoft,
-  IAutoMovieRecoveryImageProfilesFittingOperation,
-  IAutoMovieRecoveryScalarProfilesFittingOperation,
+  IAutoMovieRecoveryImageProfilesFitting,
+  IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
 
 import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
@@ -13,11 +13,11 @@ import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
  * field.
  */
 export function fitRecoveryImageProfiles(
-  samples: Parameters<IAutoMovieRecoveryImageProfilesFittingOperation.Operation>[0],
-  spans: Parameters<IAutoMovieRecoveryImageProfilesFittingOperation.Operation>[1],
-  minimumRankRatio: Parameters<IAutoMovieRecoveryImageProfilesFittingOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryImageProfilesFittingOperation.Operation> {
-  const fitted: ReturnType<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation> =
+  samples: IAutoMovieRecoveryImageProfilesFitting.ISamples,
+  spans: number,
+  minimumRankRatio: number,
+): IAutoMovieRecoveryImageProfilesFitting.IResult {
+  const fitted: IAutoMovieRecoveryScalarProfilesFitting.IResult =
     fitRecoveryScalarProfiles(samples, spans, minimumRankRatio);
   const result: IAutoMovieEllipticLoft = {
     spans: fitted.spans.map(
@@ -29,7 +29,7 @@ export function fitRecoveryImageProfiles(
           span.profiles
             .slice(0, 2)
             .some((profile: number[]): boolean =>
-              profile.some((value: number): boolean => !(value > 0)),
+              profile.some((value: number): boolean => value <= 0),
             )
         )
           throw new Error(

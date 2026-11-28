@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSpringDriver,
@@ -18,16 +21,21 @@ const ROUNDING: number = 1e-12;
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A world matrix at a place. */
-const at: (position: IAutoMovieVector3) => number[] = (
-  position: IAutoMovieVector3,
-): number[] => AutoMovieEngineMatrix4.compose(position, IDENTITY, { x: 1, y: 1, z: 1 });
+function at(position: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(position, IDENTITY, {
+    x: 1,
+    y: 1,
+    z: 1,
+  });
+}
 
 /** A pendulum: root "a" at the origin and joint "b" one metre below it. */
-const world: () => Map<string, number[]> = (): Map<string, number[]> =>
-  new Map([
+function world(): Map<string, number[]> {
+  return new Map([
     ["a", at({ x: 0, y: 0, z: 0 })],
     ["b", at({ x: 0, y: -1, z: 0 })],
   ]);
+}
 
 /** The local transform of the joint, one metre below its parent. */
 const LOCAL: Map<string, IAutoMovieTransform> = new Map([
@@ -42,21 +50,21 @@ const LOCAL: Map<string, IAutoMovieTransform> = new Map([
 ]);
 
 /** A spring driver with no pull, no drag and no gravity unless given. */
-const driver: (
+function driver(
   change: Partial<IAutoMovieSpringDriver>,
-) => IAutoMovieSpringDriver = (
-  change: Partial<IAutoMovieSpringDriver>,
-): IAutoMovieSpringDriver => ({
-  type: "spring",
-  chain: ["a", "b"],
-  stiffness: 0,
-  drag: 0,
-  gravityPower: 0,
-  gravityDir: { x: 1, y: 0, z: 0 },
-  hitRadius: 0.1,
-  center: null,
-  ...change,
-});
+): IAutoMovieSpringDriver {
+  return {
+    type: "spring",
+    chain: ["a", "b"],
+    stiffness: 0,
+    drag: 0,
+    gravityPower: 0,
+    gravityDir: { x: 1, y: 0, z: 0 },
+    hitRadius: 0.1,
+    center: null,
+    ...change,
+  };
+}
 
 /**
  * `stepSpring` advances a chain of spring joints by one Verlet step: inertia
@@ -80,16 +88,28 @@ const driver: (
  * @evidence contracts/development/testing.md#independent-expectations Gravity advances the joint to (1, -1, 0) before projecting to unit length, giving (1, -1, 0)/√2. A half-strength pull gives (1, -2, 0)/√5 after projection. Collider separation is the sphere radius plus hit radius, 0.5 m.
  */
 export function test_engine_resolve_step_spring(): void {
-  const rest: IAutoMovieSpringState = AutoMovieEngineResolve.createSpringState();
+  const rest: IAutoMovieSpringState =
+    AutoMovieEngineResolve.createSpringState();
   const still: Map<string, number[]> = world();
   AutoMovieEngineResolve.stepSpring(driver({}), still, rest, 1, LOCAL);
   TestValidator.predicate(
     "no gravity, no pull",
-    vclose(AutoMovieEngineMatrix4.position(still.get("b")!), { x: 0, y: -1, z: 0 }, ROUNDING),
+    vclose(
+      AutoMovieEngineMatrix4.position(still.get("b")!),
+      { x: 0, y: -1, z: 0 },
+      ROUNDING,
+    ),
   );
   const swung: Map<string, number[]> = world();
-  const state: IAutoMovieSpringState = AutoMovieEngineResolve.createSpringState();
-  AutoMovieEngineResolve.stepSpring(driver({ gravityPower: 1 }), swung, state, 1, LOCAL);
+  const state: IAutoMovieSpringState =
+    AutoMovieEngineResolve.createSpringState();
+  AutoMovieEngineResolve.stepSpring(
+    driver({ gravityPower: 1 }),
+    swung,
+    state,
+    1,
+    LOCAL,
+  );
   TestValidator.predicate(
     "gravity along X",
     vclose(
@@ -99,7 +119,8 @@ export function test_engine_resolve_step_spring(): void {
     ),
   );
   const pulled: Map<string, number[]> = world();
-  const pulledState: IAutoMovieSpringState = AutoMovieEngineResolve.createSpringState();
+  const pulledState: IAutoMovieSpringState =
+    AutoMovieEngineResolve.createSpringState();
   AutoMovieEngineResolve.stepSpring(
     driver({ gravityPower: 1, stiffness: 0.5 }),
     pulled,
@@ -131,7 +152,9 @@ export function test_engine_resolve_step_spring(): void {
     LOCAL,
     [{ center: { x: 0, y: -1, z: 0 }, radius: 0.4 }],
   );
-  const place: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(hit.get("b")!);
+  const place: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(
+    hit.get("b")!,
+  );
   TestValidator.predicate(
     "pushed out to the surface of the sphere",
     nclose(Math.hypot(place.x, place.y + 1, place.z), 0.5, ROUNDING) &&

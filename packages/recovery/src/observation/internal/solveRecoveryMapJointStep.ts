@@ -1,7 +1,10 @@
 import type {
-  IAutoMovieRecoveryMapDesignSolutionOperation,
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryMapDesignFit,
+  IAutoMovieRecoveryMapElimination,
+  IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointPreparation,
-  IAutoMovieRecoveryMapJointStepSolutionOperation,
+  IAutoMovieRecoveryMapJointStep,
 } from "@automovie/interface";
 
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
@@ -17,14 +20,13 @@ import { solveRecoveryMapDesign } from "./solveRecoveryMapDesign";
  * separately admits and charges its factor.
  */
 export function solveRecoveryMapJointStep(
-  blocks: Parameters<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation>[0],
-  minimumRatio: Parameters<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation>[1],
-  damping: Parameters<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation>[2],
-  budget: Parameters<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation>[3],
-  retainMetric: Parameters<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation>[4] = false,
-): ReturnType<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation> {
-  if (!(damping >= 0))
-    throw new Error("camera-map: bounded joint blocks required");
+  blocks: readonly IAutoMovieRecoveryMapJointBlock[],
+  minimumRatio: number,
+  damping: number,
+  budget: IAutoMovieRecoveryCameraMapBudget,
+  retainMetric: boolean | undefined = false,
+): IAutoMovieRecoveryMapJointStep {
+  if (damping < 0) throw new Error("camera-map: bounded joint blocks required");
   const prepared: IAutoMovieRecoveryMapJointPreparation =
     prepareRecoveryMapJointBlocks(blocks, minimumRatio, budget, true);
   const cameraWidth: number = prepared.cameraWidth;
@@ -34,18 +36,17 @@ export function solveRecoveryMapJointStep(
   const gradient: number = prepared.gradient!;
   const eliminate: IAutoMovieRecoveryMapJointPreparation["eliminate"] =
     prepared.eliminate;
-  const original: ReturnType<typeof eliminate> = eliminate(0);
-  const qualified: ReturnType<IAutoMovieRecoveryMapDesignSolutionOperation.Operation> =
-    solveRecoveryMapDesign(
-      original.rows,
-      original.right,
-      minimumRatio,
-      0,
-      budget,
-    );
-  const damped: ReturnType<typeof eliminate> =
+  const original: IAutoMovieRecoveryMapElimination = eliminate(0);
+  const qualified: IAutoMovieRecoveryMapDesignFit = solveRecoveryMapDesign(
+    original.rows,
+    original.right,
+    minimumRatio,
+    0,
+    budget,
+  );
+  const damped: IAutoMovieRecoveryMapElimination =
     damping > 0 ? eliminate(damping) : original;
-  const solution: ReturnType<IAutoMovieRecoveryMapDesignSolutionOperation.Operation> =
+  const solution: IAutoMovieRecoveryMapDesignFit =
     damping > 0
       ? solveRecoveryMapDesign(damped.rows, damped.right, 0, 0, budget)
       : qualified;

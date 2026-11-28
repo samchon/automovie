@@ -1,13 +1,4 @@
 import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createProductionClaims
-} from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
-import type {
   IEvidenceCheckAnalysis,
   IEvidenceClaim,
 } from "@wrtnlabs/evidence";
@@ -15,16 +6,22 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createProductionClaims } from "../../../../packages/evidence/src/narrative/internal/createProductionClaims";
+import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
- * Current reviews replace legacy rounds as one exclusive, scope-bound population.
+ * Current reviews replace legacy rounds as one exclusive, scope-bound
+ * population.
  *
  * Scenarios:
+ *
  * 1. The highest numeric legacy round remains valid without current files.
  * 2. A current unit or verdict selects the direct root without legacy backfill.
  * 3. Invalid current bytes and changed authored action remain unapproved.
- * 4. Disabled passes preserve their native selection flags; absent reviews remain an inactive population.
+ * 4. Disabled passes preserve their native selection flags; absent reviews remain
+ *    an inactive population.
  * 5. Out-of-scope pilot files do not replace legacy; missing H2 coverage fails.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Uses actual native graph evaluation to check current versus legacy review selection, unreadable captures, fingerprint staleness and missing H2 coverage, with exact selected-root assertions.
@@ -43,18 +40,19 @@ export async function test_evidence_production_current_review(): Promise<void> {
     const base: string = path.join(root, "docs/review/draft/screenplay");
     const unit: string = ProductionWorkflowFixture.scene("short");
     const verdict: string = "verdict/index.md";
-    const inspect: () => Promise<IEvidenceCheckAnalysis> =
-      async (): Promise<IEvidenceCheckAnalysis> =>
-        ProductionWorkflowFixture.evaluate(
-          root,
-          createProductionConfig(props).claims,
-        );
-    const selected: () => IEvidenceClaim[] = (): IEvidenceClaim[] =>
-      createProductionClaims(props).filter(
+    async function inspect(): Promise<IEvidenceCheckAnalysis> {
+      return ProductionWorkflowFixture.evaluate(
+        root,
+        createProductionConfig(props).claims,
+      );
+    }
+    function selected(): IEvidenceClaim[] {
+      return createProductionClaims(props).filter(
         (claim: IEvidenceClaim): boolean =>
           (claim.name?.startsWith("screenplay construction review") ?? false) ||
           (claim.name?.startsWith("screenplay construction verdict") ?? false),
       );
+    }
 
     // Numeric legacy selection remains supported even beside a broken older round.
     fs.cpSync(path.join(base, "round-1"), path.join(base, "round-10"), {

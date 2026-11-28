@@ -25,9 +25,9 @@ import { drawingPartTriangles } from "./drawingPartTriangles";
  * Parameter environment: Validated design to index.
  * Returns: The index, owned by the caller for one derivation.
  */
-export const indexDrawingDesign = (
+export function indexDrawingDesign(
   environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieDrawingDesignIndex => {
+): IAutoMovieDrawingDesignIndex {
   const tessellated: Map<
     IAutoMovieModelPart,
     readonly IAutoMovieDrawingTriangle[]
@@ -64,10 +64,12 @@ export const indexDrawingDesign = (
       const cached: readonly IAutoMovieDrawingTriangle[] | undefined =
         tessellated.get(part);
       if (cached !== undefined) return cached;
-      const triangles: IAutoMovieDrawingTriangle[] =
-        drawingPartTriangles(model, part);
+      const triangles: IAutoMovieDrawingTriangle[] = drawingPartTriangles(
+        model,
+        part,
+      );
       tessellated.set(part, triangles);
       return triangles;
     },
   };
-};
+}

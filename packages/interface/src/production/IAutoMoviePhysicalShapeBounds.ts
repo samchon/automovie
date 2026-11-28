@@ -13,9 +13,9 @@ export namespace IAutoMoviePhysicalShapeBounds {
      */
     min: IAutoMovieVector3;
     /**
-     * New maximum world corner in metres. Finite ordered components depend on
-     * admitted shapes and representable composed arithmetic; the caller owns
-     * both returned vectors.
+     * New maximum world corner in metres. Ordered components depend on admitted
+     * shapes and representable composed arithmetic; the caller owns both
+     * returned vectors.
      */
     max: IAutoMovieVector3;
   };

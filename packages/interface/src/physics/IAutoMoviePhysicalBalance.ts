@@ -53,8 +53,8 @@ export namespace IAutoMoviePhysicalBalance {
 
     /**
      * Whether this one step captures the body (Koolen et al., Eq. 25); a step
-     * is asked for either way, and the body steps again if it does not.
-     * Absent without a `swing` timing.
+     * is asked for either way, and the body steps again if it does not. Absent
+     * without a `swing` timing.
      */
     viable?: boolean;
 
@@ -73,13 +73,15 @@ export namespace IAutoMoviePhysicalBalance {
      * of pressure (Chen et al. 2022, Section 2.1, Example 1). Absent for a
      * single step.
      */
-    pair?: {
-      /** The partner's supported endpoint. */
-      bone: string;
+    pair?: IResultStepPair;
+  };
 
-      /** Its proposed support-point position, world metres on the floor plane. */
-      target: IAutoMovieVector3;
-    };
+  export type IResultStepPair = {
+    /** The partner's supported endpoint. */
+    bone: string;
+
+    /** Its proposed support-point position, world metres on the floor plane. */
+    target: IAutoMovieVector3;
   };
 
   /**
@@ -189,7 +191,8 @@ export namespace IAutoMoviePhysicalBalance {
 
     /**
      * The capture point's shift for the body's angular momentum, world metres
-     * (`AutoMovieEnginePhysicalStanceSwing.spin`); absent leaves it at the pendulum's.
+     * (`AutoMovieEnginePhysicalStanceSwing.spin`); absent leaves it at the
+     * pendulum's.
      */
     spin?: IAutoMovieVector3;
 

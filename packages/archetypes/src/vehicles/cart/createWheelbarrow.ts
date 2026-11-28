@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWheelbarrow } from "../AutoMovieArchetypeWheelbarrow";
 import { CartConstruction } from "../internal/CartConstruction";
 import { CartPushed } from "../internal/CartPushed";
-import type { AutoMovieArchetypeWheelbarrow } from "../AutoMovieArchetypeWheelbarrow";
 
 /*
  * Wheelbarrow.

@@ -32,8 +32,10 @@ import { AutoMovieEngineTransform } from "../../../math/AutoMovieEngineTransform
  * Returns: The scene light of the placement's kind.
  */
 export function lowerLightPlacement(
-  light: IAutoMovieStageLight,
+  input: IAutoMovieStageLight.IInput,
 ): IAutoMovieLight {
+  const light: IAutoMovieStageLight =
+    input.type === undefined ? { ...input, type: "directional" } : input;
   const transform: IAutoMovieTransform = AutoMovieEngineTransform.of(
     light.position ?? { x: 0, y: 0, z: 0 },
     light.direction === undefined

@@ -1,7 +1,12 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /*
  * The trunk's height and pitch through a jump: the push-off, a flight about the
@@ -149,7 +154,7 @@ export namespace EquinePitch {
   export function at(pitch: IPlan, seconds: number): ITilt {
     const { push, takeoff, landing, absorb, centre, rise, turn, launch } =
       pitch;
-    if (!(seconds > push && seconds < absorb)) return { y: 0, z: 0, pitch: 0 };
+    if (seconds <= push || seconds >= absorb) return { y: 0, z: 0, pitch: 0 };
     const g: number = AutoMovieEngineGravity.STANDARD;
     const flight: number = landing - takeoff;
     let height: number;
@@ -157,18 +162,25 @@ export namespace EquinePitch {
     if (seconds <= takeoff) {
       const tau: number = seconds - push;
       height = (launch * tau * tau) / (2 * (takeoff - push));
-      angle = hermite(0, 0, rise, turn, tau / (takeoff - push), takeoff - push);
+      angle = AutoMovieEngineMath.cubicHermiteValue(
+        0,
+        0,
+        rise,
+        turn,
+        takeoff - push,
+        tau / (takeoff - push),
+      );
     } else if (seconds >= landing) {
       const left: number = absorb - seconds;
       height =
         (-(launch - g * flight) * left * left) / (2 * (absorb - landing));
-      angle = hermite(
+      angle = AutoMovieEngineMath.cubicHermiteValue(
         rise + turn * flight,
         turn,
         0,
         0,
-        (seconds - landing) / (absorb - landing),
         absorb - landing,
+        (seconds - landing) / (absorb - landing),
       );
     } else {
       const tau: number = seconds - takeoff;
@@ -264,27 +276,6 @@ export namespace EquinePitch {
       tilt.z -
       point.y * Math.sin(tilt.pitch) +
       point.z * (Math.cos(tilt.pitch) - 1)
-    );
-  }
-
-  /*
-   * The cubic Hermite value at a share of an interval.
-   */
-  function hermite(
-    p0: number,
-    m0: number,
-    p1: number,
-    m1: number,
-    s: number,
-    length: number,
-  ): number {
-    const s2: number = s * s;
-    const s3: number = s2 * s;
-    return (
-      (2 * s3 - 3 * s2 + 1) * p0 +
-      (s3 - 2 * s2 + s) * length * m0 +
-      (-2 * s3 + 3 * s2) * p1 +
-      (s3 - s2) * length * m1
     );
   }
 }

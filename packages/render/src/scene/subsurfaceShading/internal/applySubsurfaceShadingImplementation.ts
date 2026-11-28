@@ -1,25 +1,25 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 import { getSubsurfaceTexture } from "./getSubsurfaceTexture";
 import { subsurfaceFragment } from "./subsurfaceFragment";
 
 /*
  * Register the existing direct-diffuse subsurface shader approximation on a new
  * physical material, borrowing one shared lookup texture. Radius channels are
- * admitted nonnegative finite distances in metres by Engine validation; this
+ * admitted nonnegative distances in metres by Engine validation; this
  * helper does not independently validate them or prove measured tissue
  * response.
  */
 export function applySubsurfaceShadingImplementation(
   material: THREE.MeshPhysicalMaterial,
-  radius: { r: number; g: number; b: number },
+  radius: IApplySubsurfaceShadingImplementationRadius,
 ): void {
-  const radiusUniform: { value: THREE.Vector3 } = {
+  const radiusUniform: IApplySubsurfaceShadingImplementationRadiusUniform = {
     value: new THREE.Vector3(radius.r, radius.g, radius.b),
   };
-  const tableUniform: { value: THREE.DataTexture } = {
+  const tableUniform: IApplySubsurfaceShadingImplementationTableUniform = {
     value: getSubsurfaceTexture(),
   };
   material.userData.autoMovieSubsurfaceTexture = tableUniform.value;
@@ -32,4 +32,18 @@ export function applySubsurfaceShadingImplementation(
       shader.fragmentShader = subsurfaceFragment(shader.fragmentShader);
     },
   });
+}
+
+interface IApplySubsurfaceShadingImplementationRadius {
+  r: number;
+  g: number;
+  b: number;
+}
+
+interface IApplySubsurfaceShadingImplementationRadiusUniform {
+  value: THREE.Vector3;
+}
+
+interface IApplySubsurfaceShadingImplementationTableUniform {
+  value: THREE.DataTexture;
 }

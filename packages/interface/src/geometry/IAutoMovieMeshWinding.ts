@@ -5,8 +5,8 @@
  * The generalized winding number describes open and overlapping surfaces
  * through their signed solid-angle contributions. Overlapping outward shells
  * add, inward shells subtract and a hole can leave a fractional winding. The
- * query snapshots finite mesh positions, requires three finite query
- * coordinates and returns a finite winding value for an admitted result.
+ * query snapshots mesh positions, requires three query coordinates and returns
+ * a winding value for an admitted result.
  */
 export interface IAutoMovieMeshWinding {
   /**

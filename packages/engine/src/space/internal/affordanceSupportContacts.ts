@@ -27,11 +27,9 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * support judgment is a mis-wired pipeline, not a skippable frame
  * (validateModel rejects such data before it gets here).
  */
-export const affordanceSupportContacts: (
+export function affordanceSupportContacts(
   props: IAutoMovieAffordanceSupportContacts.IProps,
-) => IAutoMovieVector3[] = (
-  props: IAutoMovieAffordanceSupportContacts.IProps,
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   const { affordance, parentWorld }: typeof props = props;
   if (affordance.kind !== "stack-top")
     throw new Error(
@@ -59,4 +57,4 @@ export const affordanceSupportContacts: (
       );
     },
   );
-};
+}

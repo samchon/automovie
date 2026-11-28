@@ -1,6 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetype, AutoMovieArchetypeRide } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 
 /*
@@ -26,7 +27,7 @@ export namespace archetypeCaptureSubject {
         ]): archetypeCaptureCatalog.IMember => ({
           name,
           reference: archetype,
-          at: (): { archetype: AutoMovieArchetype } => ({ archetype }),
+          at: (): IStillAtResult => ({ archetype }),
         }),
       ),
     };
@@ -71,16 +72,20 @@ export namespace archetypeCaptureSubject {
         {
           name,
           reference,
-          at: (
-            seconds: number,
-          ): {
-            archetype: AutoMovieArchetype;
-            placement: IAutoMovieTransform;
-          } => ride.at(seconds),
+          at: (seconds: number): IMovingAtResult => ride.at(seconds),
         },
       ],
       duration: ride.duration,
       instants: ride.instants,
     };
+  }
+
+  interface IStillAtResult {
+    archetype: AutoMovieArchetype;
+  }
+
+  interface IMovingAtResult {
+    archetype: AutoMovieArchetype;
+    placement: IAutoMovieTransform;
   }
 }

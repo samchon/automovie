@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBuilder } from "../core";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedLeadPlan } from "./quadruped/QuadrupedLeadPlan";
 
@@ -13,14 +13,11 @@ export namespace AutoMovieArchetypeQuadrupedLead {
    * @param id Name for the rein affordance on the actual lead midpoint.
    * @param tack Positive finite lengths in metres. Width must fit the neck.
    * @param archetype Producer name used in admission reports.
-   * @throws {AutoMovieArchetypeRefusal} For nonpositive lengths, a collar
-   *   wider than the neck, or an unrepresentable lead aperture.
+   * @throws {AutoMovieArchetypeRefusal} For nonpositive lengths, a collar wider
+   *   than the neck, or an unrepresentable lead aperture.
    * @throws {RangeError} For degenerate neck geometry.
    */
-  export function lay<
-    Id extends string,
-    Dimension extends string,
-  >(
+  export function lay<Id extends string, Dimension extends string>(
     builder: AutoMovieArchetypeBuilder<Id, Dimension>,
     rig: AutoMovieArchetypeQuadrupedBody.IRig,
     id: Id,
@@ -33,24 +30,19 @@ export namespace AutoMovieArchetypeQuadrupedLead {
   /**
    * Four positive finite metre dimensions of a collar and straight lead.
    *
-   * Width must fit the neck. The complete lead extends from the collar and
-   * the aperture of its midpoint grip is twice its radius.
+   * Width must fit the neck. The complete lead extends from the collar and the
+   * aperture of its midpoint grip is twice its radius.
    */
   export interface IParams {
-    /**
-     * Collar's along-neck length, metres. It must fit between neck and poll.
-     */
+    /** Collar's along-neck length, metres. It must fit between neck and poll. */
     width: number;
     /** Material thickness outward from the neck's radius, in metres. */
     thickness: number;
-    /**
-     * Complete length of the straight lead measured from the collar, in
-     * metres.
-     */
+    /** Complete length of the straight lead measured from the collar, in metres. */
     leadLength: number;
     /**
-     * Radius of the circular lead shaft, in metres. The grip aperture is
-     * twice this.
+     * Radius of the circular lead shaft, in metres. The grip aperture is twice
+     * this.
      */
     leadRadius: number;
   }

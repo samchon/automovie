@@ -41,3 +41,4 @@ Every row is aligned to its geometric polygon, with an independent index for eac
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The optional list assigns sharpness only to authored undirected cage edges. Absent entries use smooth interior rules.
+

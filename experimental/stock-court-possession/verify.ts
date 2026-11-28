@@ -1,8 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
+  AutoMovieMotionHumanThrowCatch,
+  AutoMovieMotionHumanVerdicts,
+} from "@automovie/motions";
 
 import { stage } from "./stage";
 
@@ -22,7 +21,7 @@ export function verify(
   route: stage.Route = "score",
   bodyBounds: boolean = false,
 ) {
-  const { take, cast, filmWindow, rim, ring } = stage(route);
+  const { take, cast, filmWindow, rim, gate } = stage(route);
   const flights = take.flights("ball");
   if (
     cast.length !== 10 ||
@@ -65,38 +64,31 @@ export function verify(
     (recovery === undefined ||
       recovery.hands.length !== 2 ||
       recovery.from !== shot!.capturedAt ||
-      !(recovery.from > shot!.end) ||
+      recovery.from <= shot!.end ||
       recovery.from >= filmWindow.end)
   )
     throw new Error(
       "The rebounder failed to take physical custody inside the cut.",
     );
 
-  const crossing = shot!.launch + 1.05;
+  // The whole ball's centre must pass down through the hoop's published
+  // opening, less the ball's radius, before its first bounce.
   const sphere = shot!.published.sphere!;
-  const centre = (seconds: number) => {
-    const frame = take.prop("ball", seconds);
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
-    );
-  };
-  const middle = centre(crossing);
-  const offset = Math.hypot(middle.x - rim.x, middle.z - rim.z);
-  const aperture = ring.dimensions.ring! / 2 - sphere.radius;
-  if (
-    !(
-      offset < aperture &&
-      Math.abs(middle.y - rim.y) <= 1e-8 &&
-      centre(crossing - 0.01).y > rim.y &&
-      centre(crossing + 0.01).y < rim.y &&
-      shot!.end > crossing &&
-      shot!.end <= filmWindow.end
-    )
-  )
+  const passed = AutoMovieMotionHumanThrowCatch.BallPlay.crossing(
+    take,
+    "ball",
+    gate,
+    shot!.launch,
+    shot!.end,
+    sphere.centre,
+  );
+  if (passed === undefined || shot!.end > filmWindow.end)
     throw new Error(
       "The ball must cross down inside the clear ring before bouncing.",
     );
+  const crossing = passed.seconds;
+  const offset = Math.hypot(passed.point.x - rim.x, passed.point.z - rim.z);
+  const aperture = gate.radius;
 
   const contest = take
     .segments("defender")

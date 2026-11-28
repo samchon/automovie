@@ -8,22 +8,15 @@ import { softBodyStepAt } from "./softBodyStepAt";
 
 /*
  * Sample the static cloth trajectory at a shot second by snapping to its
- * fixed-clock step. Nonfinite time throws; negative finite time samples rest.
- * This public sampling API currently has no production/viewer caller.
+ * fixed-clock step. Negative time samples rest; a step past the declared budget
+ * throws from the solve. This public sampling API currently has no
+ * production/viewer caller.
  */
-export const sampleSoftBody: (
-  domain: IAutoMovieSoftBodyDomain,
-  time: number,
-  state?: string | null,
-) => IAutoMovieSoftBodyState = (
+export function sampleSoftBody(
   domain: IAutoMovieSoftBodyDomain,
   time: number,
   state: string | null = null,
-): IAutoMovieSoftBodyState => {
-  const step: number | null = softBodyStepAt(domain, time);
-  if (step === null)
-    throw new Error(
-      `soft body "${domain.id}" cannot be sampled at a non-finite time`,
-    );
+): IAutoMovieSoftBodyState {
+  const step: number = softBodyStepAt(domain, time);
   return simulateSoftBody(domain, step, state);
-};
+}

@@ -28,7 +28,9 @@ export namespace IAutoMovieMaterializeCompiledEffects {
    * intensity are deep copies, so editing a stream never edits the world or the
    * cue.
    */
-  export type IProps = {
+  export type IProps = IShot | IFilm;
+
+  export interface IInputs {
     /**
      * Borrowed recipe and zone tables. IDs are resolved by maps, with the last
      * duplicate winning here; owner validation must reject ambiguous
@@ -47,41 +49,48 @@ export namespace IAutoMovieMaterializeCompiledEffects {
      * unresolved zone/recipe cues are omitted.
      */
     cues: readonly IAutoMovieShotEffectCue[];
-  } & (
-    | {
-        /**
-         * Shot owner whose id seeds shot-local streams; absent only in the
-         * film-owner branch.
-         */
-        contract: IAutoMovieShotContract;
-        /**
-         * Film seed identity; forbidden in the shot-contract branch. Both
-         * strings enter the film seed hash unchanged.
-         */
-        seedOwner?: never;
-      }
-    | {
-        /**
-         * Shot owner whose id seeds shot-local streams; absent only in the
-         * film-owner branch.
-         */
-        contract?: never;
-        /**
-         * Film seed identity; forbidden in the shot-contract branch. Both
-         * strings enter the film seed hash unchanged.
-         */
-        seedOwner: {
-          /**
-           * Production identity in the film seed domain; identity admission
-           * belongs to materializeProductionFilmEffects.
-           */
-          production: string;
-          /**
-           * Film identity within the production, included in the seed
-           * independently of the cue id.
-           */
-          film: string;
-        };
-      }
-  );
+  }
+
+  export interface IShot extends IInputs {
+    type: "shot";
+
+    /**
+     * Shot owner whose id seeds shot-local streams; absent only in the
+     * film-owner branch.
+     */
+    contract: IAutoMovieShotContract;
+    /**
+     * Film seed identity; forbidden in the shot-contract branch. Both
+     * strings enter the film seed hash unchanged.
+     */
+    seedOwner?: never;
+  }
+
+  export interface IFilm extends IInputs {
+    type: "film";
+
+    /**
+     * Shot owner whose id seeds shot-local streams; absent only in the
+     * film-owner branch.
+     */
+    contract?: never;
+    /**
+     * Film seed identity; forbidden in the shot-contract branch. Both
+     * strings enter the film seed hash unchanged.
+     */
+    seedOwner: IFilmSeedOwner;
+  }
+
+  export interface IFilmSeedOwner {
+    /**
+     * Production identity in the film seed domain; identity admission
+     * belongs to materializeProductionFilmEffects.
+     */
+    production: string;
+    /**
+     * Film identity within the production, included in the seed
+     * independently of the cue id.
+     */
+    film: string;
+  }
 }

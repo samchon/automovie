@@ -27,14 +27,14 @@ export function planSwimSurfacePaddle(
   props: IProps,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, water, tempo, turn } = props;
-  const reach = ExerciseKey.from(
+  const reach: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
     body,
     { pitch: 67, neck: -37 },
     { ankle: -25, raise: 20 },
     { shoulder: 32, elbow: 76, hip: 12, knee: 29 },
     { shoulder: 91, elbow: 25, hip: -6, knee: 13 },
   );
-  const pull = ExerciseKey.from(
+  const pull: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
     body,
     { pitch: 67, neck: -37 },
     { ankle: -25, raise: 20 },
@@ -66,28 +66,33 @@ export function planSwimSurfacePaddle(
         { share: 0.75, key: ExerciseKey.mirror(pull), air: 0.03 },
         { share: 1, key: reach, air: 0.025 },
       ];
-  const spans = phases.slice(1).map((to, index) => {
-    const from = phases[index]!;
-    return { from, to, blend: ExerciseKey.prepareBlend(from.key, to.key) };
-  });
-  const last = spans[spans.length - 1]!;
+  const spans: ISpan[] = phases
+    .slice(1)
+    .map((to: IPhase, index: number): ISpan => {
+      const from: IPhase = phases[index]!;
+      return { from, to, blend: ExerciseKey.prepareBlend(from.key, to.key) };
+    });
+  const last: ISpan = spans[spans.length - 1]!;
   const period: number = (props.falter ? 1.65 : 1.1) * tempo;
   const duration: number = period * props.cycles;
   const course: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
-  const radians = (degrees: number): number => (degrees * Math.PI) / 180;
-  const mouth = HumanTrunk.preparePoint(body, "mouth");
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds,
-    _channels,
-    resolution,
-    projection,
-  ) => {
+  const mouth: ReturnType<typeof HumanTrunk.preparePoint> =
+    HumanTrunk.preparePoint(body, "mouth");
+  function posture(
+    seconds: number,
+    _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    _evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+  ): IAutoMovieMotionHumanPosture {
     const t: number = Math.max(0, Math.min(duration, seconds));
     const elapsed: number = t / period;
     const phase: number = props.falter
       ? elapsed
       : elapsed - Math.floor(elapsed);
-    const span = spans.find(({ to }) => phase <= to.share) ?? last;
+    const span: ISpan =
+      spans.find((candidate: ISpan): boolean => phase <= candidate.to.share) ??
+      last;
     const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(
         1,
@@ -97,8 +102,8 @@ export function planSwimSurfacePaddle(
     const progress: number = t / duration;
     const headed: number = turn * progress;
     // The chord of a constant-curvature path lies along the midpoint heading.
-    const half: number = radians(headed) / 2;
-    const along: number = radians(entry.yaw) + half;
+    const half: number = (headed * Math.PI) / 360;
+    const along: number = (entry.yaw * Math.PI) / 180 + half;
     const distance: number =
       course * progress * (half === 0 ? 1 : Math.sin(half) / half);
     const hip: IAutoMovieVector3 = {
@@ -125,18 +130,21 @@ export function planSwimSurfacePaddle(
         y: posed.root.y + water + clearance - mouth(posed, resolution).y,
       },
     };
-  };
+  }
   const events: IAutoMovieMotionEvent[] = props.falter
     ? [
         { name: "falter", share: 0.31 },
         { name: "dip", share: DIP },
         { name: "breath", share: 0.8 },
       ]
-    : Array.from({ length: props.cycles }, (_, i): IAutoMovieMotionEvent[] => [
-        { name: "reachRight" + (i + 1), share: i / props.cycles },
-        { name: "reachLeft" + (i + 1), share: (i + 0.5) / props.cycles },
-        { name: "breath" + (i + 1), share: (i + 0.75) / props.cycles },
-      ]).flat();
+    : Array.from(
+        { length: props.cycles },
+        (_: unknown, i: number): IAutoMovieMotionEvent[] => [
+          { name: "reachRight" + (i + 1), share: i / props.cycles },
+          { name: "reachLeft" + (i + 1), share: (i + 0.5) / props.cycles },
+          { name: "breath" + (i + 1), share: (i + 0.75) / props.cycles },
+        ],
+      ).flat();
   events.push({ name: "relax", share: 1 });
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
@@ -150,7 +158,11 @@ export function planSwimSurfacePaddle(
       {
         from: 0,
         to: duration,
-        sample: (...args) => ({ posture: posture(...args) }),
+        sample: (
+          ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
+        ): IPlanSwimSurfacePaddleSampleResult => ({
+          posture: posture(...args),
+        }),
       },
     ],
   });
@@ -173,10 +185,22 @@ interface IPhase {
   air: number;
 }
 
-const TRAVEL_PER_CYCLE = 0.6;
-const DIP = 0.58;
+interface ISpan {
+  from: IPhase;
+  to: IPhase;
+  blend: ReturnType<typeof ExerciseKey.prepareBlend>;
+}
+
+// Provisional neutral-pace advance per dog-paddle cycle, metres.
+const TRAVEL_PER_CYCLE: number = 0.6;
+// The falter's dip, as a share of its single cycle.
+const DIP: number = 0.58;
 const HIPS: readonly AutoMovieHumanoidBone[] = [
   "leftUpperLeg",
   "rightUpperLeg",
 ];
 const HIP_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set(HIPS);
+
+interface IPlanSwimSurfacePaddleSampleResult {
+  posture: IAutoMovieMotionHumanPosture;
+}

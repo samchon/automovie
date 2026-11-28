@@ -14,14 +14,14 @@ import {
  * at a negative distance to its own plane, which the viewer builds from the
  * negated normal, so this number and the drawn pixel agree at the boundary.
  *
- * Throws a `RangeError` when the plane's normal is zero or not finite, or its
- * point is not finite, because such a plane names no half-space. A non-finite
+ * Throws a `RangeError` when the plane's normal is zero,
+ * because such a plane names no half-space. A non-finite
  * query point is not refused and yields `NaN`.
  */
-export const sectionPlaneDistance = (
+export function sectionPlaneDistance(
   plane: IAutoMovieSectionPlane,
   point: IAutoMovieVector3,
-): number => {
+): number {
   const length: number = Math.hypot(
     plane.normal.x,
     plane.normal.y,
@@ -36,4 +36,4 @@ export const sectionPlaneDistance = (
       plane.normal.z * (point.z - plane.point.z)) /
     length
   );
-};
+}

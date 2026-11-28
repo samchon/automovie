@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeInstrument } from "../AutoMovieArchetypeInstrument";
 
 /*
@@ -16,10 +14,7 @@ export namespace MarchingConstruction {
    * act reads and no band declares: `tube`, a bugle's tube diameter; `flare`,
    * its bell's depth.
    */
-  export const ESTIMATES: Readonly<{
-    tube: number;
-    flare: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     tube: 0.013,
     flare: 0.06,
   };
@@ -113,6 +108,12 @@ export namespace MarchingConstruction {
       ),
       extent: null,
     });
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    tube: number;
+    flare: number;
   }
 }
 

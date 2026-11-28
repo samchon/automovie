@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeVendingMachine } from "../AutoMovieArchetypeVendingMachine";
-import { type AutoMovieArchetype } from "../../core/index";
 import { ServiceCabinet } from "./ServiceCabinet";
-
 
 /*
  * A snack vending machine with the front and right side of its standing cabinet

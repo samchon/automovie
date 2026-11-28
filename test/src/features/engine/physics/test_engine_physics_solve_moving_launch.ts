@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity, AutoMovieEngineAir } from "@automovie/engine";
+import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -22,7 +22,8 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 1.6, z: 0 };
 function flown(velocity: IAutoMovieVector3, t: number): IAutoMovieVector3 {
   return {
     x: ORIGIN.x + velocity.x * t,
-    y: ORIGIN.y + velocity.y * t - (AutoMovieEngineGravity.STANDARD * t * t) / 2,
+    y:
+      ORIGIN.y + velocity.y * t - (AutoMovieEngineGravity.STANDARD * t * t) / 2,
     z: ORIGIN.z + velocity.z * t,
   };
 }
@@ -55,7 +56,11 @@ function flown(velocity: IAutoMovieVector3, t: number): IAutoMovieVector3 {
 export function test_engine_physics_solve_moving_launch(): void {
   // 1. A held target.
   const still: IAutoMovieVector3 = { x: 7, y: 1, z: 2 };
-  const held = AutoMovieEngineAir.solveMovingLaunch(ORIGIN, (): IAutoMovieVector3 => still, 16)!;
+  const held = AutoMovieEngineAir.solveMovingLaunch(
+    ORIGIN,
+    (): IAutoMovieVector3 => still,
+    16,
+  )!;
   const fixed = AutoMovieEngineAir.solveBallisticLaunch(ORIGIN, still, 16)!;
   TestValidator.predicate(
     "a held target",
@@ -74,13 +79,22 @@ export function test_engine_physics_solve_moving_launch(): void {
   );
 
   // 2. A sliding target.
-  const slide = (t: number): IAutoMovieVector3 => ({
-    x: 6 + 3 * t,
-    y: 1,
-    z: 0,
-  });
+  function slide(t: number): IAutoMovieVector3 {
+    return {
+      x: 6 + 3 * t,
+      y: 1,
+      z: 0,
+    };
+  }
   const lead = AutoMovieEngineAir.solveMovingLaunch(ORIGIN, slide, 20)!;
-  const partial = AutoMovieEngineAir.solveMovingLaunch(ORIGIN, slide, 20, GRAVITY, "direct", 1);
+  const partial = AutoMovieEngineAir.solveMovingLaunch(
+    ORIGIN,
+    slide,
+    20,
+    GRAVITY,
+    "direct",
+    1,
+  );
   TestValidator.predicate(
     "a sliding target",
     lead.hitTime > 0 &&
@@ -96,17 +110,26 @@ export function test_engine_physics_solve_moving_launch(): void {
   TestValidator.equals(
     "no iteration",
     [0, -1].map((iterations: number) =>
-      AutoMovieEngineAir.solveMovingLaunch(ORIGIN, slide, 20, GRAVITY, "direct", iterations),
+      AutoMovieEngineAir.solveMovingLaunch(
+        ORIGIN,
+        slide,
+        20,
+        GRAVITY,
+        "direct",
+        iterations,
+      ),
     ),
     [null, null],
   );
 
   // 3. The closest iterate.
-  const accel = (t: number): IAutoMovieVector3 => ({
-    x: 20 + 5 * t * t,
-    y: 1,
-    z: 0,
-  });
+  function accel(t: number): IAutoMovieVector3 {
+    return {
+      x: 20 + 5 * t * t,
+      y: 1,
+      z: 0,
+    };
+  }
   let guess: number = Math.hypot(20, 1 - ORIGIN.y) / 20;
   const iterates: { hitTime: number; residual: number }[] = [];
   for (let i: number = 0; i < 4; ++i) {
@@ -147,7 +170,11 @@ export function test_engine_physics_solve_moving_launch(): void {
         (t: number): IAutoMovieVector3 => ({ x: 40 + 30 * t, y: 1, z: 0 }),
         10,
       ),
-      AutoMovieEngineAir.solveMovingLaunch(ORIGIN, (): IAutoMovieVector3 => still, 0),
+      AutoMovieEngineAir.solveMovingLaunch(
+        ORIGIN,
+        (): IAutoMovieVector3 => still,
+        0,
+      ),
     ],
     [null, null],
   );

@@ -1,6 +1,6 @@
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
@@ -39,44 +39,44 @@ type Target = { closest(selectors: string): unknown } | null;
  * @evidence contracts/development/testing.md#independent-expectations The authored keys define play and frame steps. A single step uses the fixture's stated frame cadence, while the unused key and suppressed inputs leave the supplied position and playback unchanged.
  */
 export function test_viewer_inspector_handle_inspector_key(): void {
-  const playhead: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playhead: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   playhead.setDuration(4);
 
   // A test element: `closest` matches a simple selector of the list, its tag,
   // its tag with one of its attributes, or its role, against the element and
   // then its ancestors.
-  const element: (
-    tag: string,
-    more?: { attribute?: string; role?: string; parent?: Target },
-  ) => Target = (
+  function element(
     tag: string,
     more: { attribute?: string; role?: string; parent?: Target } = {},
-  ): Target => ({
-    closest: (selectors: string): unknown => {
-      const listed: string[] = selectors
-        .split(",")
-        .map((selector: string): string => selector.trim());
-      const own: string[] = [
-        tag,
-        ...(more.attribute === undefined ? [] : [`${tag}[${more.attribute}]`]),
-        ...(more.role === undefined ? [] : [`[role=${more.role}]`]),
-      ];
-      return own.some((selector: string): boolean => listed.includes(selector))
-        ? {}
-        : (more.parent?.closest(selectors) ?? null);
-    },
-  });
+  ): Target {
+    return {
+      closest: (selectors: string): unknown => {
+        const listed: string[] = selectors
+          .split(",")
+          .map((selector: string): string => selector.trim());
+        const own: string[] = [
+          tag,
+          ...(more.attribute === undefined
+            ? []
+            : [`${tag}[${more.attribute}]`]),
+          ...(more.role === undefined ? [] : [`[role=${more.role}]`]),
+        ];
+        return own.some((selector: string): boolean =>
+          listed.includes(selector),
+        )
+          ? {}
+          : (more.parent?.closest(selectors) ?? null);
+      },
+    };
+  }
   const canvas: Target = element("canvas");
-  const press: (
-    key: string,
-    fps?: number | null,
-    more?: { modifier?: "ctrlKey" | "metaKey" | "altKey"; target?: Target },
-  ) => AutoMovieViewerInspector.IHandleKeyResult = (
+  function press(
     key: string,
     fps: number | null = 24,
     more: { modifier?: "ctrlKey" | "metaKey" | "altKey"; target?: Target } = {},
-  ): AutoMovieViewerInspector.IHandleKeyResult =>
-    AutoMovieViewerInspector.handleKey(
+  ): AutoMovieViewerInspector.IHandleKeyResult {
+    return AutoMovieViewerInspector.handleKey(
       {
         key,
         ctrlKey: more.modifier === "ctrlKey",
@@ -87,15 +87,13 @@ export function test_viewer_inspector_handle_inspector_key(): void {
       playhead,
       fps,
     );
-  const near: (
-    title: string,
-    actual: number | null,
-    expected: number,
-  ) => void = (title: string, actual: number | null, expected: number): void =>
-    TestValidator.predicate(
+  }
+  function near(title: string, actual: number | null, expected: number): void {
+    return TestValidator.predicate(
       `${title}: ${actual} is ${expected}`,
       actual !== null && Math.abs(actual - expected) < 1e-9,
     );
+  }
 
   // 1. Play and pause.
   for (const key of [" ", "k", "K"]) {

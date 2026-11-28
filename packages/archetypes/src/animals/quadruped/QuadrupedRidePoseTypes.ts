@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
-import { AutoMovieArchetypeQuadrupedRootRange } from "../AutoMovieArchetypeQuadrupedRootRange";
+import type { QuadrupedLimb } from "./QuadrupedLimb";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
+import { QuadrupedRootRange } from "./QuadrupedRootRange";
 import { QuadrupedScapula } from "./QuadrupedScapula";
 
 /*
@@ -28,7 +28,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * Chain and terminal-axis binding used for this sample.
      */
-    solver: AutoMovieArchetypeQuadrupedLimb.IOriented;
+    solver: QuadrupedLimb.IOriented;
     /*
      * Terminal endpoint, already including its sole clearance.
      */
@@ -48,7 +48,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * The root constraint this target yields, read again once the root is chosen.
      */
-    constraint: AutoMovieArchetypeQuadrupedRootRange.IConstraint;
+    constraint: QuadrupedRootRange.IConstraint;
   }
 
   /*
@@ -99,7 +99,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * The common root interval.
      */
-    range: AutoMovieArchetypeQuadrupedRootRange.IRange;
+    range: QuadrupedRootRange.IRange;
 
     /*
      * An axial bar's goal turned by an angle about model X.

@@ -1,8 +1,25 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanGuard, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStrikingStance, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanGuard,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStrikingStance,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -72,8 +89,11 @@ export namespace StrikingGuardYield {
       z: root.position.z - context.entry.posture.root.z,
     };
     const apart: number = AutoMovieEngineVector3.length(toward);
-    if (!(apart > 0)) return null;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / apart);
+    if (apart <= 0) return null;
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      toward,
+      1 / apart,
+    );
 
     // The other's guard held, facing this fighter's own faced region.
     const region: IAutoMovieMotionHumanBody["surfaces"]["regions"][keyof IAutoMovieMotionHumanBody["surfaces"]["regions"]] =
@@ -84,10 +104,11 @@ export namespace StrikingGuardYield {
       undefined,
       new Set([region.bone]),
     );
-    const face: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      region,
-      mine.get(region.bone)!,
-    ).point;
+    const face: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        region,
+        mine.get(region.bone)!,
+      ).point;
     const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: shown.get("leftFoot")!.worldPosition,
       right: shown.get("rightFoot")!.worldPosition,
@@ -129,7 +150,7 @@ export namespace StrikingGuardYield {
 
     // Translate each query point instead of placing either body's colliders
     // again. The two poses remain fixed throughout the separation search.
-    const gap: (step: number) => number = (step: number): number => {
+    function gap(step: number): number {
       const move: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, step);
       let least: number = Infinity;
       for (const bone of ours.values()) {
@@ -140,11 +161,14 @@ export namespace StrikingGuardYield {
         least = Math.min(least, otherDistance(point, point).distance);
       }
       for (const bone of theirs.values()) {
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(bone.worldPosition, move);
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          bone.worldPosition,
+          move,
+        );
         least = Math.min(least, ownDistance(point, point).distance);
       }
       return least;
-    };
+    }
     return separate(axis, apart, gap);
   }
 
@@ -268,7 +292,10 @@ export namespace StrikingGuardYield {
     try {
       return other.posture(seconds).joints;
     } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal && error.kind === "participant")
+      if (
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "participant"
+      )
         return {};
       throw error;
     }

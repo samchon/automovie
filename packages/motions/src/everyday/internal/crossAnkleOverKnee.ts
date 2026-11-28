@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -13,9 +16,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { CrossAnkleOverKneeData } from "./CrossAnkleOverKneeData";
 import { crossAnkleEntry } from "./crossAnkleEntry";
 import { fitSeatedAnkleCross } from "./fitSeatedAnkleCross";
-import { CrossAnkleOverKneeData } from "./CrossAnkleOverKneeData";
 
 /*
  * Cross one ankle over the other knee while seated, hold, and put the foot
@@ -105,21 +108,27 @@ function planCrossAnkleOverKnee(
   const travel: number = CrossAnkleOverKneeData.TRAVEL * (context.tempo ?? 1);
   const release: number = travel + hold;
   const duration: number = release + travel;
-  if (!(travel > 0 && release < duration))
+  if (travel <= 0 || release >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "hold",
       value: hold,
       feasible: null,
-      reason: "the hold and travel must yield distinct finite times",
-      fix: "specify a finite hold that leaves time to return the foot",
+      reason: "the hold and travel must yield distinct times",
+      fix: "specify a hold that leaves time to return the foot",
     });
   const posture: IAutoMovieMotionHumanPosture = entry.posture;
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, posture.yaw),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
-  const path = fitSeatedAnkleCross(body, entry, side, outward, CrossAnkleOverKneeData.FIT_GAP);
+  const path = fitSeatedAnkleCross(
+    body,
+    entry,
+    side,
+    outward,
+    CrossAnkleOverKneeData.FIT_GAP,
+  );
   if (path === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",

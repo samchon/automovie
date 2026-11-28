@@ -33,24 +33,26 @@ export function observeRecoveryPolyline<
     "ordered-polyline-v1";
   let cancellationRequested: boolean = false;
   let probe: (() => boolean) | undefined;
-  const cancelled: () => boolean = (): boolean => {
+  function cancelled(): boolean {
     const requested: boolean | undefined = probe?.();
     cancellationRequested = requested === true;
     return cancellationRequested;
-  };
+  }
   try {
     probe = options.cancelled;
 
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before fitting"],
       };
     if (!input.name.trim())
       return {
         operator,
-        status: "refused",
+        success: false,
+        type: "refused",
         diagnostics: [
           "A named ordered physical polyline, declared closure/corners and supported coefficient basis are required",
         ],
@@ -60,7 +62,8 @@ export function observeRecoveryPolyline<
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before fitting"],
       };
     const fit: IAutoMoviePolylineFit = AutoMovieRecoveryBezierFit.fit(input);
@@ -69,19 +72,22 @@ export function observeRecoveryPolyline<
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before coefficient return"],
       };
     options.onProgress?.("polyline-fit", 1, 1);
     if (cancelled())
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before coefficient return"],
       };
     return {
       operator,
-      status: fit.toleranceMet ? "complete" : "partial",
+      success: true,
+      type: fit.toleranceMet ? "complete" : "partial",
       value,
       diagnostics: fit.toleranceMet
         ? []
@@ -90,7 +96,8 @@ export function observeRecoveryPolyline<
   } catch (error) {
     return {
       operator,
-      status: cancellationRequested ? "cancelled" : "failed",
+      success: false,
+      type: cancellationRequested ? "cancelled" : "failed",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

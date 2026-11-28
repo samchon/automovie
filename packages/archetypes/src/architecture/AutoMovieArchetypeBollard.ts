@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createBollard as createBollardImplementation } from "./internal/createBollard";
 
 /** Public operations for Auto Movie Archetype Bollard. */
@@ -17,7 +17,13 @@ export namespace AutoMovieArchetypeBollard {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeBollard.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeBollard.Affordance, AutoMovieArchetypeBollard.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeBollard.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeBollard.Affordance,
+    AutoMovieArchetypeBollard.Dimension
+  > {
     return createBollardImplementation(params, seed);
   }
 
@@ -46,4 +52,5 @@ export namespace AutoMovieArchetypeBollard {
 
     /** The measured pipe model, drawn from the seed when omitted. */
     model?: Model;
-  }}
+  }
+}

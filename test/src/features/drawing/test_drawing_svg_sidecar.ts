@@ -394,7 +394,7 @@ export function test_drawing_svg_sidecar(): void {
                   weights: { ...drawingStyle().weights, overhead: 0 },
                 }),
               }),
-            "overhead stroke weight must be a finite number > 0, but was 0",
+            "overhead stroke weight must be > 0, but was 0",
           ),
       ],
       [
@@ -409,7 +409,7 @@ export function test_drawing_svg_sidecar(): void {
                   dashes: { ...drawingStyle().dashes, hidden: [1, -1] },
                 }),
               }),
-            "hidden dash pattern must hold only finite numbers > 0, but held -1",
+            "hidden dash pattern must hold only numbers > 0, but held -1",
           ),
       ],
       [
@@ -421,7 +421,7 @@ export function test_drawing_svg_sidecar(): void {
                 drawing,
                 view: withStyle(view, { ...drawingStyle(), textHeight: 0 }),
               }),
-            "text height must be a finite number > 0, but was 0",
+            "text height must be > 0, but was 0",
           ),
       ],
       [
@@ -447,10 +447,9 @@ export function test_drawing_svg_sidecar(): void {
 }
 
 /** The same view holding a different pen. */
-const withStyle: (
+function withStyle(
   view: IAutoMovieDrawingView,
   style: IAutoMovieDrawingView["style"],
-) => IAutoMovieDrawingView = (
-  view: IAutoMovieDrawingView,
-  style: IAutoMovieDrawingView["style"],
-): IAutoMovieDrawingView => ({ ...view, style });
+): IAutoMovieDrawingView {
+  return { ...view, style };
+}

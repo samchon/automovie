@@ -1,12 +1,14 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { HandheldDevice } from "./internal/HandheldDevice";
 
 /**
- * Constructs an upright iPad-sized case with a front screen and full-height rear grasp.
+ * Constructs an upright iPad-sized case with a front screen and full-height
+ * rear grasp.
  */
 export namespace AutoMovieArchetypeTablet {
   /**
-   * Build the tablet resting on its bottom edge with `screen` facing model `+Z`.
+   * Build the tablet resting on its bottom edge with `screen` facing model
+   * `+Z`.
    *
    * Both catalogue configurations use a 179.5 by 248.6 by 7 millimetre body.
    * The rear grip is centred through the thickness and spans the full height.
@@ -31,20 +33,20 @@ export namespace AutoMovieArchetypeTablet {
   export type Model = "wifi" | "cellular";
 
   /**
-   * Catalogue case width, height and thickness in metres, and configuration mass in kilograms.
+   * Catalogue case width, height and thickness in metres, and configuration
+   * mass in kilograms.
    */
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
   /**
-   * Centred full-height rear `grip` and the front `screen` covering the case face.
+   * Centred full-height rear `grip` and the front `screen` covering the case
+   * face.
    */
   export type Affordance = "grip" | "screen";
 
   /** Optional scene ID and Wi-Fi or cellular configuration. */
   export interface IParams extends Pick<HandheldDevice.IParams, "id"> {
-    /**
-     * Selects the dimension and mass record. Defaults to `wifi` without a seed.
-     */
+    /** Selects the dimension and mass record. Defaults to `wifi` without a seed. */
     model?: Model;
   }
 }

@@ -69,10 +69,11 @@ export namespace HumanInteractionMesh {
     const n: number = props.reference.length;
     if (n < 4)
       throw new Error("An interaction mesh needs at least four points");
-    const inside: (index: number) => boolean = (index: number): boolean =>
-      index >= 0 && index < n;
+    function inside(index: number): boolean {
+      return index >= 0 && index < n;
+    }
     for (const bone of props.bones)
-      if (!(bone.length > 0) || !inside(bone.from) || !inside(bone.to))
+      if (bone.length <= 0 || !inside(bone.from) || !inside(bone.to))
         throw new Error(
           `A bone ${bone.from}-${bone.to} needs two points and a positive length`,
         );
@@ -198,7 +199,7 @@ export namespace HumanInteractionMesh {
           else if (altitude < (nearSides.get(side) ?? -Infinity))
             closing = true;
         }
-        if (!(altitude > 0)) ++flipped;
+        if (altitude <= 0) ++flipped;
         else if (altitude < side.activation) {
           const log: number = Math.log(altitude / side.activation);
           const gap: number = altitude - side.activation;
@@ -223,8 +224,9 @@ export namespace HumanInteractionMesh {
         closing,
       };
     }
-    const feasible: (at: IEvaluation) => boolean = (at: IEvaluation): boolean =>
-      at.worst <= accuracy && at.flipped === 0;
+    function feasible(at: IEvaluation): boolean {
+      return at.worst <= accuracy && at.flipped === 0;
+    }
     const original: IEvaluation = evaluate(
       reference,
       baseStiffness,
@@ -322,11 +324,7 @@ export namespace HumanInteractionMesh {
         }
         current.energy += (stiffness - 1) * current.barrier;
       }
-      const displacement: Float64Array = Step(
-        x.length,
-        terms,
-        baseStiffness,
-      );
+      const displacement: Float64Array = Step(x.length, terms, baseStiffness);
       const magnitude: number = displacement.reduce(
         (maximum: number, value: number): number =>
           Math.max(maximum, Math.abs(value)),
@@ -499,19 +497,16 @@ export namespace HumanInteractionMesh {
   /*
    * Points as one array, x then y then z by point.
    */
-  const flat: (points: readonly IAutoMovieVector3[]) => Float64Array = (
-    points: readonly IAutoMovieVector3[],
-  ): Float64Array =>
-    Float64Array.from(
+  function flat(points: readonly IAutoMovieVector3[]): Float64Array {
+    return Float64Array.from(
       points.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]),
     );
+  }
 
   /*
    * A contact's world-metre relative offset.
    */
-  const offset: (
-    c: IAutoMovieMotionHumanInteractionMesh.IContact,
-  ) => number[] = (
-    c: IAutoMovieMotionHumanInteractionMesh.IContact,
-  ): number[] => [c.offset?.x ?? 0, c.offset?.y ?? 0, c.offset?.z ?? 0];
+  function offset(c: IAutoMovieMotionHumanInteractionMesh.IContact): number[] {
+    return [c.offset?.x ?? 0, c.offset?.y ?? 0, c.offset?.z ?? 0];
+  }
 }

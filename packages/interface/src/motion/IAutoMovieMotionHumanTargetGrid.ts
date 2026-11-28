@@ -34,14 +34,35 @@ export namespace IAutoMovieMotionHumanTargetGrid {
    * explicit share record with its source.
    */
   export type Place =
-    | IAutoMovieMotionHumanTarget.Name
-    | IAutoMovieMotionHumanTargetGrid.IGrid
-    | IAutoMovieMotionHumanTargetGrid.INudged
-    | IAutoMovieMotionHumanTargetGrid.IBetween
-    | IAutoMovieMotionHumanTargetGrid.IExplicit;
+    | Base
+    | INudged
+    | IBetween
+    | IExplicit
+    | ISavedNudged
+    | ISavedBetween
+    | ISavedExplicit;
+
+  export type PlaceSource = BaseSource | INudged | IBetween | IExplicit;
+
+  export type Base = IAutoMovieMotionHumanTarget.Name | IGrid | BaseSource;
+
+  export type BaseSource = INamed | IGridPlace;
+
+  export interface INamed
+    extends IWithoutGrid, IWithoutAdjustment, IWithoutExplicit {
+    type: "named";
+    name: IAutoMovieMotionHumanTarget.Name;
+  }
+
+  export interface IGridPlace extends Omit<IGrid, "type"> {
+    type: "grid";
+  }
 
   /** A place of the air around the performer, by three names. */
-  export interface IGrid {
+  export interface IGrid extends IWithoutAdjustment, IWithoutExplicit {
+    type?: never;
+    name?: never;
+
     /** How high. */
     height: IAutoMovieMotionHumanTargetGrid.Height;
 
@@ -84,23 +105,27 @@ export namespace IAutoMovieMotionHumanTargetGrid {
   export type Distance = (readonly ["close", "near", "mid", "far"])[number];
 
   /** A named place with a nudge. */
-  export interface INudged {
+  export interface INudged extends IWithoutGrid, IWithoutExplicit {
+    type: "nudged";
+    name?: never;
+    between?: never;
+    share?: never;
+
     /** The place nudged. */
-    at:
-      | IAutoMovieMotionHumanTarget.Name
-      | IAutoMovieMotionHumanTargetGrid.IGrid;
+    at: Base;
 
     /** The nudge. */
     nudge: IAutoMovieMotionHumanTargetGrid.INudge;
   }
 
   /** A place a share of the way from one named place to another. */
-  export interface IBetween {
+  export interface IBetween extends IWithoutGrid, IWithoutExplicit {
+    type: "between";
+    name?: never;
+    at?: never;
+
     /** The two places. */
-    between: readonly [
-      IAutoMovieMotionHumanTarget.Name | IAutoMovieMotionHumanTargetGrid.IGrid,
-      IAutoMovieMotionHumanTarget.Name | IAutoMovieMotionHumanTargetGrid.IGrid,
-    ];
+    between: readonly [Base, Base];
 
     /** How far from the first to the second, in [0, 1]. */
     share: number;
@@ -110,11 +135,45 @@ export namespace IAutoMovieMotionHumanTargetGrid {
   }
 
   /** A place stated as its share record, with where the shares come from. */
-  export interface IExplicit {
+  export interface IExplicit extends IWithoutGrid, IWithoutAdjustment {
+    type: "explicit";
+    name?: never;
+
     /** The share record. */
     explicit: IAutoMovieMotionHumanTarget.IDefault;
 
     /** A citation, or `provisional: <capture case name>`. */
     source: string;
+  }
+
+  interface IWithoutGrid {
+    height?: never;
+    lateral?: never;
+    distance?: never;
+    facing?: never;
+  }
+
+  interface IWithoutAdjustment {
+    at?: never;
+    between?: never;
+    share?: never;
+    nudge?: never;
+  }
+
+  interface IWithoutExplicit {
+    explicit?: never;
+    source?: never;
+  }
+
+  interface ISavedNudged extends Omit<INudged, "type"> {
+    type?: never;
+  }
+
+  interface ISavedBetween extends Omit<IBetween, "type"> {
+    type?: never;
+  }
+
+  interface ISavedExplicit extends Omit<IExplicit, "type"> {
+    type?: never;
   }
 }

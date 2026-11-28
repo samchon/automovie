@@ -103,13 +103,10 @@ export function test_engine_film_production_sound_score_ducking(): void {
       ],
     ),
   );
-  const mix: (
-    plan: IAutoMovieProductionSoundPlan,
-    lines?: ReadonlyMap<string, Float32Array>,
-  ) => Float32Array = (
+  function mix(
     plan: IAutoMovieProductionSoundPlan,
     lines: ReadonlyMap<string, Float32Array> = dialogue,
-  ): Float32Array => {
+  ): Float32Array {
     const full: Float32Array = AutoMovieEngineSound.renderProductionSound({
       plan,
       assets,
@@ -123,7 +120,7 @@ export function test_engine_film_production_sound_score_ducking(): void {
     return full.map(
       (value: number, index: number): number => value - speech[index]!,
     );
-  };
+  }
   const actual: Float32Array = mix(ducked);
   const dryPcm: Float32Array = mix(dry);
   const expected: ReadonlyArray<readonly [number, number]> = [

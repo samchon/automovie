@@ -1,4 +1,3 @@
-import { nclose, vclose } from "../../internal/predicates";
 import {
   AutoMovieHumanHipSupportPlacement,
   AutoMovieHumanSegmentFrame as F,
@@ -8,16 +7,24 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import { nclose, vclose } from "../../internal/predicates";
+
 /**
  * A provided mechanical support breadth determines only its signed half-span.
  *
  * Scenarios:
- * 1. B60 retains a made chain whose support offset is30; B80 places it at40 and its reflected twin at-40 while AP/Y, other offsets and reference rotations stay independent.
- * 2. Zero, negative, nonfinite and over-800mm values are refused by the existing identity field's range.
+ *
+ * 1. B60 retains a made chain whose support offset is30; B80 places it at40 and
+ *    its reflected twin at-40 while AP/Y, other offsets and reference rotations
+ *    stay independent.
+ * 2. Zero, negative, nonfinite and over-800mm values are refused by the existing
+ *    identity field's range.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual support owner and reads its chain and existing frame/reflection consumers; ignored breadth and silent invalid input both fail.
  * @evidence contracts/development/testing.md#independent-expectations A symmetric separation B gives signed coordinates plus/minus B/2; the literal translated root and support offset independently give world [13,24,40].
- * @evidence contracts/development/common.md#meaningful-documentation Reference breadth retains the made chain. Broader support changes the signed half span through world placement and reflection, while invalid breadth has a named refusal.
+ * @evidence contracts/development/testing.md#distinguishing-cases Keeps the unchanged B60 counterpart beside changed B80, independent AP/Y/rotation records, a descendant and five invalid values, collecting every finding.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous unit on three made joint records, no person, reference, loft or realization, with no process or shared cache.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the supplied field's precise geometric effect, preserved inputs and two numbered scenarios.
  */
 export function test_human_hip_support_placement(): void {
   const chain: IAutoMovieHumanSegmentJoint[] = [
@@ -40,18 +47,20 @@ export function test_human_hip_support_placement(): void {
     },
   ];
   const failures: string[] = [];
-  const unchanged: readonly IAutoMovieHumanSegmentJoint[] = AutoMovieHumanHipSupportPlacement.place(
-    { hipJointCentreBreadth: 60 },
-    chain,
-    "support",
-  );
+  const unchanged: readonly IAutoMovieHumanSegmentJoint[] =
+    AutoMovieHumanHipSupportPlacement.place(
+      { hipJointCentreBreadth: 60 },
+      chain,
+      "support",
+    );
   if (unchanged !== chain)
     failures.push("the unchanged B60 chain lost identity");
-  const placed: readonly IAutoMovieHumanSegmentJoint[] = AutoMovieHumanHipSupportPlacement.place(
-    { hipJointCentreBreadth: 80 },
-    chain,
-    "support",
-  );
+  const placed: readonly IAutoMovieHumanSegmentJoint[] =
+    AutoMovieHumanHipSupportPlacement.place(
+      { hipJointCentreBreadth: 80 },
+      chain,
+      "support",
+    );
   const support: IAutoMovieHumanSegmentJoint | undefined = placed.find(
     (joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === "support",
   );

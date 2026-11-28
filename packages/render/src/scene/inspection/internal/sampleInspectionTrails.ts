@@ -9,36 +9,18 @@ import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPa
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "./MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import { matchInspectionPath } from "./matchInspectionPath";
 
-const MAXIMUM_TRACKS: number = 64;
-const STILL: number = 1e-6;
-
 /*
  * Read the selected paths after each awaited placement. The seek may return
  * the actual playback occurrence. Occurrence, object and ancestor changes
  * and missing samples end the current segment. An explicit supported remount
  * can continue inside one uninterrupted occurrence.
  */
-export async function sampleInspectionTrails(props: {
-  scene: THREE.Scene;
-  patterns: readonly string[];
-  times: readonly number[];
-  seek: (seconds: number) => Promise<number | null>;
-  current?: () => boolean;
-  interrupted?: (before: number, after: number) => boolean;
-  inspect?: (
-    path: string,
-    object: THREE.Object3D,
-    origin: THREE.Vector3,
-  ) => sampleInspectionTrails.IRead;
-}): Promise<IAutoMovieInspectionTrail[]> {
+export async function sampleInspectionTrails(
+  props: ISampleInspectionTrailsProps,
+): Promise<IAutoMovieInspectionTrail[]> {
   if (props.patterns.length === 0) return [];
-  if (
-    props.times.length === 0 ||
-    props.times.some((time) => !Number.isFinite(time) || time < 0)
-  )
-    throw new Error(
-      "Trail times must be one or more finite nonnegative seconds",
-    );
+  if (props.times.length === 0 || props.times.some((time) => time < 0))
+    throw new Error("Trail times must be one or more nonnegative seconds");
   if (props.times.length > MAXIMUM_INSPECTION_TRAIL_SAMPLES)
     throw new Error(
       "A trail can request at most " +
@@ -91,16 +73,6 @@ export async function sampleInspectionTrails(props: {
         continue;
       }
       at.setFromMatrixPosition(track.object.matrixWorld);
-      if (
-        !Number.isFinite(at.x) ||
-        !Number.isFinite(at.y) ||
-        !Number.isFinite(at.z)
-      ) {
-        track.active = undefined;
-        track.previous = undefined;
-        track.placed = undefined;
-        continue;
-      }
       const reading: sampleInspectionTrails.IRead | undefined = props.inspect?.(
         track.path,
         track.object,
@@ -167,6 +139,20 @@ export async function sampleInspectionTrails(props: {
   );
 }
 
+export namespace sampleInspectionTrails {
+  /* The result owns numeric evidence and borrows the current support identity. */
+  export interface IRead {
+    route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined;
+    supportFrame: THREE.Object3D | undefined;
+    supportAnchor?: IAutoMovieVector3;
+    compatibleRemount?: IAutoMovieRenderMotionTrailSource.ICompatibleRemount;
+    sample: IAutoMovieInspectionTrail.ISample;
+  }
+}
+
+const MAXIMUM_TRACKS: number = 64;
+const STILL: number = 1e-6;
+
 /* Both sampled nodes must occupy the same supported anchor at this handoff. */
 function compatibleRemount(
   positions: readonly number[],
@@ -183,8 +169,8 @@ function compatibleRemount(
     previous.route === current.route &&
     previous.supportFrame !== undefined &&
     previous.supportFrame === current.supportFrame &&
-    before?.status === "observed" &&
-    after?.status === "observed" &&
+    before?.success === true &&
+    after?.success === true &&
     before.path === after.path &&
     before.gap === 0 &&
     after.gap === 0 &&
@@ -271,20 +257,14 @@ interface ITrack {
 interface ISegment {
   times: number[];
   positions: number[];
-  motion?: {
-    route?: IAutoMovieInspectionTrail.IAuthoredRoute;
-    samples: IAutoMovieInspectionTrail.ISample[];
-  };
+  motion?: ISegment.IMotion;
 }
 
-export namespace sampleInspectionTrails {
-  /* The result owns numeric evidence and borrows the current support identity. */
-  export interface IRead {
-    route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined;
-    supportFrame: THREE.Object3D | undefined;
-    supportAnchor?: IAutoMovieVector3;
-    compatibleRemount?: IAutoMovieRenderMotionTrailSource.ICompatibleRemount;
-    sample: IAutoMovieInspectionTrail.ISample;
+/** Named shapes of `ISegment`. */
+namespace ISegment {
+  export interface IMotion {
+    route?: IAutoMovieInspectionTrail.IAuthoredRoute;
+    samples: IAutoMovieInspectionTrail.ISample[];
   }
 }
 
@@ -326,4 +306,18 @@ function sameAncestors(
     parent = parent.parent;
   }
   return parent === null;
+}
+
+interface ISampleInspectionTrailsProps {
+  scene: THREE.Scene;
+  patterns: readonly string[];
+  times: readonly number[];
+  seek: (seconds: number) => Promise<number | null>;
+  current?: () => boolean;
+  interrupted?: (before: number, after: number) => boolean;
+  inspect?: (
+    path: string,
+    object: THREE.Object3D,
+    origin: THREE.Vector3,
+  ) => sampleInspectionTrails.IRead;
 }

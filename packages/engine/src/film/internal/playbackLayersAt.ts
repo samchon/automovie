@@ -49,26 +49,26 @@ export function playbackLayersAt(
     live,
     seconds,
   );
-  const incoming: (weight: number) => IAutoMoviePlaybackLayer = (
-    weight: number,
-  ): IAutoMoviePlaybackLayer => ({
-    entry: live.entry,
-    shot: sample.shot,
-    time: sample.time,
-    weight,
-    live: true,
-  });
-  const blend: IAutoMoviePlaybackSample["blend"] = sample.blend;
-  if (blend === null) return [incoming(1)];
-  const outgoing: (weight: number) => IAutoMoviePlaybackLayer = (
-    weight: number,
-  ): IAutoMoviePlaybackLayer => ({
-    entry: live.entry - 1,
-    shot: blend.shot,
-    time: blend.time,
-    weight,
-    live: false,
-  });
+  function incoming(weight: number): IAutoMoviePlaybackLayer {
+    return {
+      entry: live.entry,
+      shot: sample.shot,
+      time: sample.time,
+      weight,
+      live: true,
+    };
+  }
+  if (sample.blend === null) return [incoming(1)];
+  const blend: IAutoMoviePlaybackSample.IBlend = sample.blend;
+  function outgoing(weight: number): IAutoMoviePlaybackLayer {
+    return {
+      entry: live.entry - 1,
+      shot: blend.shot,
+      time: blend.time,
+      weight,
+      live: false,
+    };
+  }
   if (blend.kind === "crossDissolve")
     return [outgoing(1 - blend.alpha), incoming(blend.alpha)];
   return blend.alpha < 0.5

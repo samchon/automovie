@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   IAutoMovieResolveBalanceOutcome,
   IAutoMovieVector3,
@@ -8,11 +11,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `resolveBalanceOutcome(props)` classifies a push on a standing
- * linear inverted pendulum: the extrapolated centre x + v / w0 inside the base
- * absorbs it (Hof 2005), outside it the capture point diverges as d0 exp(w0 t)
- * until a foot lands within reach + margin, and past the fixed point d* =
- * (reach + margin) a / (a - 1), a = exp(w0 step), the body falls.
+ * `resolveBalanceOutcome(props)` classifies a push on a standing linear
+ * inverted pendulum: the extrapolated centre x + v / w0 inside the base absorbs
+ * it (Hof 2005), outside it the capture point diverges as d0 exp(w0 t) until a
+ * foot lands within reach + margin, and past the fixed point d* = (reach +
+ * margin) a / (a - 1), a = exp(w0 step), the body falls.
  *
  * Fixture: 70 kg, pendulum 1 m (w0 = sqrt g), centre (0, 1, 0) at rest, the
  * base the square [-0.1, 0.1]^2 on the floor, reach 0.5, margin 0.1, step 0.4
@@ -41,31 +44,37 @@ export function test_engine_kinematics_balance_outcome(): void {
     { x: 0.1, y: 0, z: 0.1 },
     { x: -0.1, y: 0, z: 0.1 },
   ];
-  const props = (j: number): IAutoMovieResolveBalanceOutcome.IProps => ({
-    mass: 70,
-    length: 1,
-    reach: 0.5,
-    margin: 0.1,
-    step: 0.4,
-    centre: { x: 0, y: 1, z: 0 },
-    velocity: { x: 0, y: 0, z: 0 },
-    impulse: { x: j, y: 0, z: 0 },
-    at: { x: 0, y: 1.5, z: 0 },
-    support,
-  });
+  function props(j: number): IAutoMovieResolveBalanceOutcome.IProps {
+    return {
+      mass: 70,
+      length: 1,
+      reach: 0.5,
+      margin: 0.1,
+      step: 0.4,
+      centre: { x: 0, y: 1, z: 0 },
+      velocity: { x: 0, y: 0, z: 0 },
+      impulse: { x: j, y: 0, z: 0 },
+      at: { x: 0, y: 1.5, z: 0 },
+      support,
+    };
+  }
   const a: number = Math.exp(w0 * 0.4);
   const absorb: number = 70 * w0 * 0.1;
   const stepBound: number =
     70 * w0 * (0.1 + ((0.6 * a) / (a - 1)) * Math.exp(-w0 * 0.4));
 
   // 1.
-  const bounds = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(props(1)).bounds;
+  const bounds = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(
+    props(1),
+  ).bounds;
   TestValidator.predicate(
     "bounds",
     Math.abs(bounds.absorb - absorb) <= 1e-9 &&
       Math.abs(bounds.step - stepBound) <= 1e-9,
   );
-  const still = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(props(0));
+  const still = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(
+    props(0),
+  );
   TestValidator.equals(
     "still",
     [still.outcome, still.bounds.absorb, still.bounds.step],
@@ -74,7 +83,9 @@ export function test_engine_kinematics_balance_outcome(): void {
 
   // 2.
   const j: number = 0.9 * absorb;
-  const absorbed = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(props(j));
+  const absorbed = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(
+    props(j),
+  );
   TestValidator.equals(
     "absorbed",
     [absorbed.outcome, absorbed.steps],
@@ -88,7 +99,9 @@ export function test_engine_kinematics_balance_outcome(): void {
   );
 
   // 3.
-  const stepped = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(props(1.1 * absorb));
+  const stepped = AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(
+    props(1.1 * absorb),
+  );
   TestValidator.predicate(
     "one step",
     stepped.outcome === "step" &&
@@ -100,8 +113,12 @@ export function test_engine_kinematics_balance_outcome(): void {
   TestValidator.equals(
     "fall",
     [
-      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(props(2 * stepBound)).outcome,
-      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(props(2 * stepBound)).steps,
+      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(
+        props(2 * stepBound),
+      ).outcome,
+      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(
+        props(2 * stepBound),
+      ).steps,
     ],
     ["fall", []],
   );
@@ -110,7 +127,11 @@ export function test_engine_kinematics_balance_outcome(): void {
   TestValidator.predicate(
     "mass",
     throwsError(
-      (): unknown => AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({ ...props(1), mass: 0 }),
+      (): unknown =>
+        AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+          ...props(1),
+          mass: 0,
+        }),
       "positive mass",
     ),
   );
@@ -118,7 +139,10 @@ export function test_engine_kinematics_balance_outcome(): void {
     "support",
     throwsError(
       (): unknown =>
-        AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({ ...props(1), support: [] }),
+        AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+          ...props(1),
+          support: [],
+        }),
       "support point",
     ),
   );

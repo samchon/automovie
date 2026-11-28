@@ -1,9 +1,10 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import type { AutoMovieArchetypeRowboat } from "../AutoMovieArchetypeRowboat";
-import { type AutoMovieArchetype } from "../../core/index";
-import { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import { BoatConstruction } from "./BoatConstruction";
 import { BoatHull } from "./BoatHull";
 import { BoatOars } from "./BoatOars";
+import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * Fixed-seat rowboat.
@@ -20,11 +21,12 @@ import { BoatOars } from "./BoatOars";
 export function createRowboat(
   params: AutoMovieArchetypeRowboat.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRowboat.Affordance, AutoMovieArchetypeRowboat.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeRowboat.Affordance,
+  AutoMovieArchetypeRowboat.Dimension
+> {
   return BoatConstruction("rowboat", params, seed, outfit);
 }
-
-
 
 /*
  * Record this hull's fixed seats and articulated rowing station.
@@ -33,10 +35,9 @@ function outfit(
   builder: Parameters<BoatConstruction.Outfit>[0],
   { d, length, beam, gunwale, stern }: BoatConstruction.IHull,
 ): void {
-  const e: typeof AutoMovieArchetypeBoat.ESTIMATES =
-    AutoMovieArchetypeBoat.ESTIMATES;
+  const e: typeof AutoMovieArchetypeBoat.ESTIMATES = BoatRecipe.ESTIMATES;
   const span: number = beam;
-  const pivot: number = gunwale + AutoMovieArchetypeBoat.LOCK;
+  const pivot: number = gunwale + BoatRecipe.LOCK;
   const seat: number = pivot - BoatOars.HEIGHT * span;
   const aft: number = BoatOars.AFT * span;
   // The rowing station's height comes from the oarlock geometry rather
@@ -54,7 +55,7 @@ function outfit(
     builder,
     "thwart1",
     seat,
-    aft + AutoMovieArchetypeBoat.ROWBOAT.forward,
+    aft + BoatRecipe.ROWBOAT.forward,
     beam * e.seats.forward,
     -1,
   );
@@ -62,7 +63,7 @@ function outfit(
     builder,
     "sternSeat",
     seat,
-    -length / 2 + AutoMovieArchetypeBoat.ROWBOAT.stern,
+    -length / 2 + BoatRecipe.ROWBOAT.stern,
     2 * stern,
     1,
   );

@@ -28,8 +28,9 @@ export namespace HumanInteractionMeshLaplacian {
     neighbours: readonly (readonly number[])[],
     bones: readonly IAutoMovieMotionHumanInteractionMesh.IBone[],
   ): Row[] {
-    const edge = (a: number, b: number): string =>
-      a < b ? `${a}|${b}` : `${b}|${a}`;
+    function edge(a: number, b: number): string {
+      return a < b ? `${a}|${b}` : `${b}|${a}`;
+    }
     const omitted: Set<string> = new Set(
       bones.map((bone: IAutoMovieMotionHumanInteractionMesh.IBone): string =>
         edge(bone.from, bone.to),
@@ -41,7 +42,9 @@ export namespace HumanInteractionMeshLaplacian {
       );
       if (kept.length === 0) return [];
       const distances: number[] = kept.map((j: number): number =>
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(reference[i]!, reference[j]!)),
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(reference[i]!, reference[j]!),
+        ),
       );
       const closest: number = Math.min(...distances);
       const weights: number[] = distances.map((distance: number): number =>

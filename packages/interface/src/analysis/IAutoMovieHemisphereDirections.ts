@@ -17,12 +17,11 @@ export namespace IAutoMovieHemisphereDirections {
    * horizon, and the fraction it loses does carry sampling error.
    *
    * `normal` need not be unit length; it is normalized first. Throws when
-   * `count` is not a positive safe integer, or when `normal` has a non-finite
-   * component or a measured norm that is nonfinite or `1e-12` or less. Memory
+   * `count` is not a positive safe integer, or when `normal` is zero. Memory
    * grows with `count`, which has no upper bound here.
    */
   export type IProps = {
-    /** Axis of the hemisphere; any finite non-zero length. */
+    /** Axis of the hemisphere; any non-zero length. */
     normal: IAutoMovieVector3;
 
     /** Number of directions, a positive safe integer. */

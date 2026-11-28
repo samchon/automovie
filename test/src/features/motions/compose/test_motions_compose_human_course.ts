@@ -3,14 +3,10 @@ import type {
   IAutoMovieMotionHumanCourse,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanCourse
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanCourse";
-import {
-  HumanBalance
-} from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanCourse } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanCourse";
+import { HumanBalance } from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -52,14 +48,16 @@ const CLAMP_TOLERANCE: number = 0;
  */
 export async function test_motions_compose_human_course(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const posture = (_: number, along: number): IAutoMovieMotionHumanPosture => ({
-    root: { x: 0, y: 0, z: along },
-    yaw: 0,
-    pitch: 0,
-    roll: 0,
-    joints: {},
-    limbs: {},
-  });
+  function posture(_: number, along: number): IAutoMovieMotionHumanPosture {
+    return {
+      root: { x: 0, y: 0, z: along },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+      limbs: {},
+    };
+  }
   const k: number = HumanBalance.centre(body, posture(0, 0)).z;
   const omega: number = Math.sqrt(9.80665 / (1.34 * body.measure.hipHeight));
   const props: IAutoMovieMotionHumanCourse.IProps = {
@@ -86,8 +84,9 @@ export async function test_motions_compose_human_course(): Promise<void> {
     64 *
     (body.massModel.segments.length + 1) *
     (INTERVALS + 1);
-  const expected = (t: number): number =>
-    0.3 - k + (k - 0.3) * Math.exp(-omega * t);
+  function expected(t: number): number {
+    return 0.3 - k + (k - 0.3) * Math.exp(-omega * t);
+  }
 
   // 1. The knots.
   TestValidator.predicate(
@@ -129,8 +128,9 @@ export async function test_motions_compose_human_course(): Promise<void> {
   );
 
   // 4. Between knots, the Catmull-Rom cubic at s = ½: (a + b)/2 + (ma − mb)/8.
-  const knot = (i: number): number =>
-    expected(Math.min(INTERVALS, Math.max(0, i)) / INTERVALS);
+  function knot(i: number): number {
+    return expected(Math.min(INTERVALS, Math.max(0, i)) / INTERVALS);
+  }
   TestValidator.predicate(
     "the cubic between knots",
     [0, 7, INTERVALS - 1].every((i: number): boolean => {

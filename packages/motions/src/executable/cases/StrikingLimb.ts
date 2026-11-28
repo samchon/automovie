@@ -1,6 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { StrikingRecord } from "../../striking/internal/StrikingRecord";
 import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
@@ -106,7 +119,7 @@ export namespace StrikingLimb {
    * Returns: The end joint.
    */
   export function end(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     segment: IAutoMovieMotionHumanSegment,
     until: number,
@@ -119,7 +132,7 @@ export namespace StrikingLimb {
     const candidates: readonly End[] = punch
       ? ["leftHand", "rightHand"]
       : ["leftFoot", "rightFoot"];
-    const seen = (bones: Bones, bone: End): IAutoMovieVector3 => {
+    function seen(bones: Bones, bone: End): IAutoMovieVector3 {
       const world: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
       if (!punch) return world;
       const chest: IAutoMovieResolvedBone = (bones.get("upperChest") ??
@@ -128,7 +141,7 @@ export namespace StrikingLimb {
         AutoMovieEngineQuaternion.inverse(chest.worldRotation),
         AutoMovieEngineVector3.subtract(world, chest.worldPosition),
       );
-    };
+    }
     let best: End = candidates[0]!;
     let far: number = -1;
     for (const bone of candidates) {
@@ -180,22 +193,7 @@ export namespace StrikingLimb {
    * Parameter knee: Whether the strike is a knee, which ends at the kneecap.
    * Returns: The length.
    */
-  export function length(
-    body: {
-      measure: Pick<
-        IAutoMovieMotionHumanBody["measure"],
-        | "upperArm"
-        | "forearm"
-        | "hand"
-        | "thigh"
-        | "shank"
-        | "footLength"
-        | "thighRadius"
-      >;
-    },
-    limb: End,
-    knee: boolean,
-  ): number {
+  export function length(body: ILengthBody, limb: End, knee: boolean): number {
     const m: typeof body.measure = body.measure;
     if (knee) return m.thigh + m.thighRadius;
     return leg(limb)
@@ -288,7 +286,10 @@ export namespace StrikingLimb {
         a: hand.worldPosition,
         b: AutoMovieEngineVector3.add(
           hand.worldPosition,
-          AutoMovieEngineVector3.scale(reach, Math.max(0, span - r) / Math.max(1e-9, span)),
+          AutoMovieEngineVector3.scale(
+            reach,
+            Math.max(0, span - r) / Math.max(1e-9, span),
+          ),
         ),
         radius: r,
         tail: r,
@@ -310,25 +311,39 @@ export namespace StrikingLimb {
    * Returns: Metres, negative inside.
    */
   export function surface(point: IAutoMovieVector3, capsule: ICapsule): number {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(capsule.b, capsule.a);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      capsule.b,
+      capsule.a,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
-    const at = (u: number): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          point,
-          length > 1e-12
-            ? AutoMovieEngineVector3.add(capsule.a, AutoMovieEngineVector3.scale(axis, u / length))
-            : capsule.a,
-        ),
-      ) -
-      (capsule.radius +
-        (length > 1e-12 ? ((capsule.tail - capsule.radius) * u) / length : 0));
-    if (!(length > 1e-12)) return at(0);
+    function at(u: number): number {
+      return (
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            point,
+            length > 1e-12
+              ? AutoMovieEngineVector3.add(
+                  capsule.a,
+                  AutoMovieEngineVector3.scale(axis, u / length),
+                )
+              : capsule.a,
+          ),
+        ) -
+        (capsule.radius +
+          (length > 1e-12 ? ((capsule.tail - capsule.radius) * u) / length : 0))
+      );
+    }
+    if (length <= 1e-12) return at(0);
     const k: number = (capsule.tail - capsule.radius) / length;
-    if (!(Math.abs(k) < 1)) return Math.min(at(0), at(length));
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, capsule.a);
+    if (Math.abs(k) >= 1) return Math.min(at(0), at(length));
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      capsule.a,
+    );
     const s: number = AutoMovieEngineVector3.dot(from, axis) / length;
-    const h: number = Math.sqrt(Math.max(0, AutoMovieEngineVector3.dot(from, from) - s * s));
+    const h: number = Math.sqrt(
+      Math.max(0, AutoMovieEngineVector3.dot(from, from) - s * s),
+    );
     return at(
       Math.min(length, Math.max(0, s + (k * h) / Math.sqrt(1 - k * k))),
     );
@@ -368,5 +383,19 @@ export namespace StrikingLimb {
         };
     }
     return best;
+  }
+
+  /** The `body` argument of `length`. */
+  export interface ILengthBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      | "upperArm"
+      | "forearm"
+      | "hand"
+      | "thigh"
+      | "shank"
+      | "footLength"
+      | "thighRadius"
+    >;
   }
 }

@@ -32,7 +32,8 @@ export function validateSoftBodyDomain(
   props: IAutoMovieValidateSoftBodyDomain.IProps,
 ): IAutoMovieValidation {
   const { domain }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (domain.version !== 1)
@@ -338,13 +339,10 @@ export function validateSoftBodyDomain(
 /*
  * Whether a point lies strictly inside one collider.
  */
-const embedded: (
+function embedded(
   collider: IAutoMovieSoftCollider,
   point: IAutoMovieVector3,
-) => boolean = (
-  collider: IAutoMovieSoftCollider,
-  point: IAutoMovieVector3,
-): boolean => {
+): boolean {
   if (collider.kind === "plane") {
     const length: number = magnitude(collider.normal);
     if (length === 0) return false;
@@ -374,32 +372,27 @@ const embedded: (
     point.z > collider.min.z &&
     point.z < collider.max.z
   );
-};
+}
 
 /*
  * Euclidean length of one authored vector.
  */
-const magnitude: (vector: IAutoMovieVector3) => number = (
-  vector: IAutoMovieVector3,
-): number =>
-  Math.sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
+function magnitude(vector: IAutoMovieVector3): number {
+  return Math.sqrt(
+    vector.x * vector.x + vector.y * vector.y + vector.z * vector.z,
+  );
+}
 
 /*
  * A particle-indexed array whose length must equal the lattice's own.
  */
-const length: (
+function length(
   out: IAutoMovieViolationCollector,
   path: string,
   label: string,
   actual: number,
   expected: number,
-) => void = (
-  out: IAutoMovieViolationCollector,
-  path: string,
-  label: string,
-  actual: number,
-  expected: number,
-): void => {
+): void {
   if (actual !== expected)
     out.push(
       "type",
@@ -407,4 +400,4 @@ const length: (
       `${label} must hold exactly ${expected} values, but held ${actual}`,
       actual,
     );
-};
+}

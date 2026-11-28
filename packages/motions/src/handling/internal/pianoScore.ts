@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
@@ -30,11 +30,11 @@ import { typeText } from "../../everyday/internal/typeText";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { PianoScoreData } from "./PianoScoreData";
 import { fitPianoScoreContact } from "./fitPianoScoreContact";
 import { pianoScoreEvents } from "./pianoScoreEvents";
 import { pianoScoreHand } from "./pianoScoreHand";
 import { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
-import { PianoScoreData } from "./PianoScoreData";
 
 /*
  * Play named keys on a fixed upright piano from a seated base. The authored
@@ -134,12 +134,10 @@ function plan(
       refuse("notes.digit", score.digit, "name one of the hand's five digits");
     const previous: resolvePianoScoreVoicing.Key | undefined = notes.at(-1);
     if (
-      !(
-        0 < score.from &&
-        score.from < score.at &&
-        score.at <= score.release &&
-        score.release < score.to
-      ) ||
+      0 >= score.from ||
+      score.from >= score.at ||
+      score.at > score.release ||
+      score.release >= score.to ||
       (previous !== undefined && previous.score.from > score.from)
     )
       refuse(
@@ -187,10 +185,11 @@ function plan(
       !/^key(?:[1-9]|[1-7][0-9]|8[0-8])$/.test(score.key) ||
       key?.kind !== "button" ||
       key.travel === undefined ||
-      !(key.travel > 0) ||
+      key.travel <= 0 ||
       key.rides !== undefined ||
       key.follows !== undefined ||
-      AutoMovieEngineAffordanceArticulation.travel(sites, state, score.key) !== 0
+      AutoMovieEngineAffordanceArticulation.travel(sites, state, score.key) !==
+        0
     )
       refuse(
         "notes.key",
@@ -213,13 +212,14 @@ function plan(
     context.body,
     entry.pose,
   );
-  const byHand: Record<AutoMovieHumanSide, IVoicing[]> = {
-    left: [],
-    right: [],
-  };
+  const byHand: Record<AutoMovieHumanSide, resolvePianoScoreVoicing.Voicing[]> =
+    {
+      left: [],
+      right: [],
+    };
   for (const side of sides)
     byHand[side] = groups[side].map(
-      (keys): IVoicing =>
+      (keys): resolvePianoScoreVoicing.Voicing =>
         resolvePianoScoreVoicing(context, frame, keys, bends[side]),
     );
   const hands: AutoMovieHumanSide[] = sides.filter(
@@ -229,7 +229,7 @@ function plan(
   // end of the score or a later strike on one of those keys.
   const returns: Partial<Record<AutoMovieHumanSide, number>> = {};
   for (const side of hands) {
-    const last: IVoicing = byHand[side].at(-1)!;
+    const last: resolvePianoScoreVoicing.Voicing = byHand[side].at(-1)!;
     const { release, to } = last.score;
     let end: number = Math.min(duration, to + (to - release));
     for (const { score } of notes)
@@ -240,20 +240,22 @@ function plan(
         end = Math.min(end, score.from);
     returns[side] = end;
   }
-  const sample = (
+  function sample(
     side: AutoMovieHumanSide,
     seconds: number,
-  ): pianoScoreHand.ISample =>
-    pianoScoreHand(byHand[side], returns[side]!, seconds);
-  const arm = (
+  ): pianoScoreHand.ISample {
+    return pianoScoreHand(byHand[side], returns[side]!, seconds);
+  }
+  function arm(
     side: AutoMovieHumanSide,
     hand: pianoScoreHand.ISample,
-  ): IAutoMovieHumanLimbGoal =>
-    movingArm(
+  ): IAutoMovieHumanLimbGoal {
+    return movingArm(
       hand,
       bones.get(`${side}Hand`)!,
       bones.get(`${side}LowerArm`)!.worldPosition,
     );
+  }
 
   // Simultaneous boundaries share a single arm fit, with the same pair of
   // goals as the displayed pose. Transport uses these actual contact angles.
@@ -379,7 +381,11 @@ function movingArm(
         typeText.HOVER * Math.sin(Math.PI * transport),
       ),
     ),
-    bend: AutoMovieEngineVector3.lerp(previous?.arm.bend ?? elbow, note.arm.bend, transport),
+    bend: AutoMovieEngineVector3.lerp(
+      previous?.arm.bend ?? elbow,
+      note.arm.bend,
+      transport,
+    ),
     rotation: AutoMovieEngineQuaternion.slerp(
       previous?.arm.rotation ?? entry.worldRotation,
       note.arm.rotation!,
@@ -419,7 +425,11 @@ function sampleFingers(
     const travel: number = depression(note.score, seconds);
     for (const contact of note.notes)
       digits[contact.digit] = goal(
-        AutoMovieEngineVector3.lerp(contact.points[0], contact.points[1], travel),
+        AutoMovieEngineVector3.lerp(
+          contact.points[0],
+          contact.points[1],
+          travel,
+        ),
         contact.normal,
       );
   }
@@ -449,14 +459,12 @@ function refuse(axis: string, value: RefuseValue, fix: string): never {
 }
 
 /*
- * A hand placement shared by every key in a voicing.
- */
-type IVoicing = resolvePianoScoreVoicing.Voicing;
-
-/*
  * The record of `IPlanContactsItem`'s site.
  */
-type IPlanContactsItem = { voicing: IVoicing; end?: ContactsEndItem };
+type IPlanContactsItem = {
+  voicing: resolvePianoScoreVoicing.Voicing;
+  end?: ContactsEndItem;
+};
 
 /*
  * The alternatives of `ContactsEndItem`'s site.
@@ -476,7 +484,10 @@ type CheckedEndItem = 0 | 1;
 /*
  * The record of `IBoundariesItemEntry`'s site.
  */
-type IBoundariesItemEntry = { voicing: IVoicing; end?: EndItemEntry };
+type IBoundariesItemEntry = {
+  voicing: resolvePianoScoreVoicing.Voicing;
+  end?: EndItemEntry;
+};
 /*
  * The alternatives of `EndItemEntry`'s site.
  */

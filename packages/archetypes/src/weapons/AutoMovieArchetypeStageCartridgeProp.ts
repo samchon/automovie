@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageCartridgeProp as createStageCartridgePropImplementation } from "./internal/createStageCartridgeProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import { createStageCartridgeProp as createStageCartridgePropImplementation } from "./internal/createStageCartridgeProp";
 
 /** Public operations for Auto Movie Archetype Stage Cartridge Prop. */
 export namespace AutoMovieArchetypeStageCartridgeProp {
@@ -12,15 +12,19 @@ export namespace AutoMovieArchetypeStageCartridgeProp {
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageCartridgeProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageCartridgeProp.Affordance,
-  AutoMovieArchetypeStageCartridgeProp.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageCartridgeProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageCartridgeProp.Affordance,
+    AutoMovieArchetypeStageCartridgeProp.Dimension
+  > {
     return createStageCartridgePropImplementation(params, seed);
   }
 
@@ -40,4 +44,5 @@ export namespace AutoMovieArchetypeStageCartridgeProp {
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IParams,
     "id" | "diameter" | "length" | "mass"
-  >;}
+  >;
+}

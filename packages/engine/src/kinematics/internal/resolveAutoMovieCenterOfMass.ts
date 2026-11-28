@@ -75,7 +75,7 @@ export namespace resolveAutoMovieCenterOfMass {
     length: number,
     gravity: number = AutoMovieEngineGravity.STANDARD,
   ): number {
-    if (!(length > 0) || !(gravity > 0))
+    if (length <= 0 || gravity <= 0)
       throw new Error(
         `The inverted pendulum needs a positive length and gravity, got ${length} and ${gravity}`,
       );
@@ -283,7 +283,10 @@ function fromRest(
           axes: AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
               unturn,
-              AutoMovieEngineQuaternion.multiply(s.neutral.rotation, s.inertiaRotation),
+              AutoMovieEngineQuaternion.multiply(
+                s.neutral.rotation,
+                s.inertiaRotation,
+              ),
             ),
           ),
         };
@@ -294,7 +297,6 @@ function fromRest(
       sum + s.mass,
     0,
   );
-  if (!(mass > 0))
-    throw new Error("The mass model needs a positive total mass");
+  if (mass <= 0) throw new Error("The mass model needs a positive total mass");
   return { mass, segments };
 }

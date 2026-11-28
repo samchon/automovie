@@ -1,24 +1,24 @@
 import type { IAutoMovieIntent, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
-import {
-  HumanTabletop
-} from "../../../../../packages/motions/src/lexicon/internal/HumanTabletop";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanTabletop } from "../../../../../packages/motions/src/lexicon/internal/HumanTabletop";
 import { compositionIntents } from "../../internal/compositionIntents";
 
 /** Each intent's capability and its parameters, in order. */
-const steps = (chain: ReturnType<typeof AutoMovieMotionHumanChain.subject>): unknown[] =>
-  compositionIntents(chain.node).map((i: IAutoMovieIntent): unknown => [
+function steps(
+  chain: ReturnType<typeof AutoMovieMotionHumanChain.subject>,
+): unknown[] {
+  return compositionIntents(chain.node).map((i: IAutoMovieIntent): unknown => [
     i.capability,
     i.parameters?.params,
   ]);
+}
 
 /** A lift of a prop by its grip in the right hand. */
-const lift = (prop: string, height: number): unknown => [
-  "pickUp",
-  { prop, handle: "grip", hand: "right", lift: height },
-];
+function lift(prop: string, height: number): unknown {
+  return ["pickUp", { prop, handle: "grip", hand: "right", lift: height }];
+}
 
 /** Two seats at the table. */
 const SEATS: IAutoMovieVector3[] = [
@@ -48,14 +48,16 @@ const SEATS: IAutoMovieVector3[] = [
  */
 export function test_motions_lexicon_tabletop(): void {
   const occupancy: Record<string, string> = { g1: "knight", f3: "pawn" };
-  const onto = (square: string): unknown => [
-    "putDown",
-    {
-      prop: "knight",
-      onto: { prop: "board", point: square, via: "base" },
-      hand: "right",
-    },
-  ];
+  function onto(square: string): unknown {
+    return [
+      "putDown",
+      {
+        prop: "knight",
+        onto: { prop: "board", point: square, via: "base" },
+        hand: "right",
+      },
+    ];
+  }
   TestValidator.equals(
     "a quiet move",
     steps(
@@ -128,7 +130,10 @@ export function test_motions_lexicon_tabletop(): void {
     ]),
   );
   TestValidator.error("no seat", () =>
-    HumanTabletop.deal(AutoMovieMotionHumanChain.subject("a"), { cards: ["c1"], seats: [] }),
+    HumanTabletop.deal(AutoMovieMotionHumanChain.subject("a"), {
+      cards: ["c1"],
+      seats: [],
+    }),
   );
   TestValidator.error("two cards on one place", () =>
     HumanTabletop.lay(AutoMovieMotionHumanChain.subject("a"), {

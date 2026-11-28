@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -103,7 +106,8 @@ export function walkPoleFrame(
   const tip: IAutoMovieVector3 = at;
   hands.sort(
     (a: walkPoleFrame.IHand, b: walkPoleFrame.IHand): number =>
-      AutoMovieEngineVector3.distance(b.grip, tip) - AutoMovieEngineVector3.distance(a.grip, tip),
+      AutoMovieEngineVector3.distance(b.grip, tip) -
+      AutoMovieEngineVector3.distance(a.grip, tip),
   );
   const carrying: walkPoleFrame.IHand = hands[0]!;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -117,7 +121,10 @@ export function walkPoleFrame(
     length: AutoMovieEngineVector3.distance(tip, carrying.grip),
     fulcrum:
       hands.length > 1
-        ? AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(hands[1]!.grip, carrying.grip), axis)
+        ? AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(hands[1]!.grip, carrying.grip),
+            axis,
+          )
         : 0,
   };
 }
@@ -271,12 +278,18 @@ export namespace walkPoleFrame {
       const t: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(shoulder(hand.side), at),
       );
-      a += AutoMovieEngineVector3.dot(v, t) - AutoMovieEngineVector3.dot(axis, v) * AutoMovieEngineVector3.dot(axis, t);
+      a +=
+        AutoMovieEngineVector3.dot(v, t) -
+        AutoMovieEngineVector3.dot(axis, v) *
+          AutoMovieEngineVector3.dot(axis, t);
       b += AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, v), t);
     }
     const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, (Math.atan2(b, a) * 180) / Math.PI),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          axis,
+          (Math.atan2(b, a) * 180) / Math.PI,
+        ),
         turn,
       ),
     );
@@ -285,9 +298,13 @@ export namespace walkPoleFrame {
       AutoMovieEngineQuaternion.rotateVector(frame, carrying.grip),
     );
     return pole.hands.map((hand: IHand): IGoal => {
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(frame, AutoMovieEngineQuaternion.inverse(hand.held.rotation)),
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            frame,
+            AutoMovieEngineQuaternion.inverse(hand.held.rotation),
+          ),
+        );
       const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         origin,
         AutoMovieEngineQuaternion.rotateVector(frame, hand.grip),
@@ -346,7 +363,13 @@ export namespace walkPoleFrame {
       (Math.acos(
         Math.max(
           -1,
-          Math.min(1, -AutoMovieEngineVector3.dot(hand.proximal, AutoMovieEngineVector3.normalize(along))),
+          Math.min(
+            1,
+            -AutoMovieEngineVector3.dot(
+              hand.proximal,
+              AutoMovieEngineVector3.normalize(along),
+            ),
+          ),
         ),
       ) *
         180) /
@@ -375,11 +398,16 @@ export namespace walkPoleFrame {
       "grip",
       "flat",
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(grip.normal);
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      grip.normal,
+    );
     const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         grip.forward,
-        AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(grip.forward, normal)),
+        AutoMovieEngineVector3.scale(
+          normal,
+          AutoMovieEngineVector3.dot(grip.forward, normal),
+        ),
       ),
     );
     const posture: IAutoMovieMotionHumanPosture = {
@@ -413,7 +441,10 @@ export namespace walkPoleFrame {
       ),
     );
     const angle: number =
-      (Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(fore, forward)))) * 180) /
+      (Math.acos(
+        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(fore, forward))),
+      ) *
+        180) /
       Math.PI;
     return Math.min(angle, 180 - angle);
   }
@@ -445,8 +476,11 @@ export namespace walkPoleFrame {
     const top: number =
       (length * Math.cos((lean * Math.PI) / 180) - shoulder) / reach;
     if (top < -1) return undefined;
-    const angle = (e: number): number =>
-      e + Math.asin(Math.min(1, (shoulder + reach * Math.sin(e)) / length));
+    function angle(e: number): number {
+      return (
+        e + Math.asin(Math.min(1, (shoulder + reach * Math.sin(e)) / length))
+      );
+    }
     const want: number = (neutral * Math.PI) / 180;
     let low: number = -Math.PI / 2;
     let high: number = Math.asin(Math.min(1, top));
@@ -504,7 +538,10 @@ export namespace walkPoleFrame {
       ? AutoMovieEngineQuaternion.identity()
       : AutoMovieEngineQuaternion.fromAxisAngle(
           axis,
-          (Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to)))) * 180) /
+          (Math.acos(
+            Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to))),
+          ) *
+            180) /
             Math.PI,
         );
   }

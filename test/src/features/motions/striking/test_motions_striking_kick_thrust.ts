@@ -1,13 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  KickForm
-} from "../../../../../packages/motions/src/striking/internal/KickForm";
-import {
-  KickThrust
-} from "../../../../../packages/motions/src/striking/internal/KickThrust";
 import { TestValidator } from "@nestia/e2e";
 
+import { KickForm } from "../../../../../packages/motions/src/striking/internal/KickForm";
+import { KickThrust } from "../../../../../packages/motions/src/striking/internal/KickThrust";
 import { vclose } from "../../internal/vclose";
 
 /** A leg of two 0.5 m segments. */
@@ -78,11 +74,13 @@ export function test_motions_striking_kick_thrust(): void {
     vclose(over.thigh, { x: 0, y: -0.5, z: 0 }, 1e-12),
   );
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const segment = (length: number, angle: number): IAutoMovieVector3 => ({
-    x: 0,
-    y: length * Math.sin(angle),
-    z: length * Math.cos(angle),
-  });
+  function segment(length: number, angle: number): IAutoMovieVector3 {
+    return {
+      x: 0,
+      y: length * Math.sin(angle),
+      z: length * Math.cos(angle),
+    };
+  }
   const low: number = Math.asin(0.3);
   const lowDrawn = KickThrust.drawn(
     { thigh: { x: 0, y: 0.15, z: 0.3 }, shank: { x: 0, y: 0, z: 0.3 } },

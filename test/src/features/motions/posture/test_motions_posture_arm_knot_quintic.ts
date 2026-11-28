@@ -1,15 +1,13 @@
-import {
-  HumanArmTrajectoryKnots
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { nclose } from "../../internal/nclose";
 
 /**
  * A six-term basis evaluated on inputs below 50 in scale, with polynomial
- * coefficient magnitude below 200 and a derivative rescaling of at most
- * sixteen on the shortest segment. Thirty-two rounded operations bound the
- * position and derivative comparisons at that scale.
+ * coefficient magnitude below 200 and a derivative rescaling of at most sixteen
+ * on the shortest segment. Thirty-two rounded operations bound the position and
+ * derivative comparisons at that scale.
  */
 const ROUNDING: number = 32 * 50 * 200 * 16 * Number.EPSILON;
 
@@ -83,14 +81,14 @@ export function test_motions_posture_arm_knot_quintic(): void {
     X,
     rates,
   )[0]!;
-  const value = (w: HumanArmTrajectoryKnots.IWeight, d: number): number => {
+  function value(w: HumanArmTrajectoryKnots.IWeight, d: number): number {
     const s: number = HumanArmTrajectoryKnots.span(KNOTS, w.knot);
     return w.block === 0
       ? X[0]![w.knot]![d]!
       : w.block === 1
         ? s * rates.velocities[0]![w.knot]![d]!
         : s * s * rates.accelerations[0]![w.knot]![d]!;
-  };
+  }
   TestValidator.predicate(
     "the weights reproduce the course",
     GRID.every((_: number, g: number): boolean =>

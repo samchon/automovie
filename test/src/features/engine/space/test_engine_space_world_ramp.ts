@@ -84,7 +84,7 @@ export function test_engine_space_world_ramp(): void {
       label,
       throwsError(
         () => AutoMovieEngineWorld.ramp({ ...input, ...overrides }),
-        "requires finite distinct endpoints",
+        "distinct endpoints a representable distance apart",
       ),
     );
   for (const [label, overrides] of [

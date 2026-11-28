@@ -44,34 +44,37 @@ export function resolveHumanoidRingModules(
     if (bone.parent !== null)
       children.set(bone.parent, [...(children.get(bone.parent) ?? []), bone]);
   }
-  const boneAt = (name: string): IAutoMovieResolveHumanoidRingModules.IBone => {
+  function boneAt(name: string): IAutoMovieResolveHumanoidRingModules.IBone {
     const bone: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
       byName.get(name);
     if (bone === undefined)
       throw new Error(`Missing ring module skeleton bone: ${name}`);
     return bone;
-  };
-  const at = (
+  }
+  function at(
     bone: IAutoMovieResolveHumanoidRingModules.IBone,
-  ): IAutoMovieVector3 => vector(bone.position);
-  const average = (
+  ): IAutoMovieVector3 {
+    return vector(bone.position);
+  }
+  function average(
     list: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     if (list.length === 0)
       throw new Error("A ring module requires joint endpoints");
     let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const bone of list) centre = AutoMovieEngineVector3.add(centre, at(bone));
+    for (const bone of list)
+      centre = AutoMovieEngineVector3.add(centre, at(bone));
     return AutoMovieEngineVector3.scale(centre, 1 / list.length);
-  };
+  }
   const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
   const drawn: Set<string> = new Set();
-  const add = (
+  function add(
     bone: IAutoMovieResolveHumanoidRingModules.IBone,
     sections: ISection[],
     axis: IAutoMovieVector3,
     breadth: IAutoMovieVector3 | null,
     pole: IAutoMovieVector3 | null,
-  ): void => {
+  ): void {
     // The section frame: the axis as normal, the first in-plane axis across
     // the breadth axis (forward when none is given), the second along it.
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -79,8 +82,16 @@ export function resolveHumanoidRingModules(
       1 / AutoMovieEngineVector3.length(axis),
     );
     let u: IAutoMovieVector3 =
-      breadth === null ? { x: 1, y: 0, z: 0 } : AutoMovieEngineVector3.cross(breadth, normal);
-    u = AutoMovieEngineVector3.subtract(u, AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(u, normal)));
+      breadth === null
+        ? { x: 1, y: 0, z: 0 }
+        : AutoMovieEngineVector3.cross(breadth, normal);
+    u = AutoMovieEngineVector3.subtract(
+      u,
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(u, normal),
+      ),
+    );
     if (AutoMovieEngineVector3.dot(u, u) < Number.EPSILON)
       u = AutoMovieEngineVector3.subtract(
         { x: 0, y: 1, z: 0 },
@@ -108,7 +119,10 @@ export function resolveHumanoidRingModules(
                 ring.centre,
                 AutoMovieEngineVector3.add(
                   AutoMovieEngineVector3.scale(u, Math.cos(angle) * ring.depth),
-                  AutoMovieEngineVector3.scale(v, Math.sin(angle) * ring.breadth),
+                  AutoMovieEngineVector3.scale(
+                    v,
+                    Math.sin(angle) * ring.breadth,
+                  ),
                 ),
               );
             },
@@ -117,7 +131,7 @@ export function resolveHumanoidRingModules(
       ),
     });
     drawn.add(bone.bone);
-  };
+  }
 
   // Shared horizontal boundaries keep the rest torso's adjoining modules
   // aligned.
@@ -126,12 +140,13 @@ export function resolveHumanoidRingModules(
   const chest: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("chest");
   const neck: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("neck");
   const head: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("head");
-  const span = (left: string, right: string, floor: number): number =>
-    Math.max(
+  function span(left: string, right: string, floor: number): number {
+    return Math.max(
       floor,
       Math.abs(boneAt(left).position[2] - boneAt(right).position[2]) / 2 +
         Math.max(boneAt(left).radius, boneAt(right).radius),
     );
+  }
   const hipBreadth: number = span("leftUpperLeg", "rightUpperLeg", hips.radius);
   const shoulderBreadth: number = span(
     "leftUpperArm",
@@ -175,14 +190,19 @@ export function resolveHumanoidRingModules(
   const crown: IAutoMovieVector3 =
     head.tip !== null
       ? vector(head.tip)
-      : AutoMovieEngineVector3.add(at(head), { x: 0, y: 2 * head.radius, z: 0 });
+      : AutoMovieEngineVector3.add(at(head), {
+          x: 0,
+          y: 2 * head.radius,
+          z: 0,
+        });
   const neckTop: number = neck.radius * 0.92;
   const neckRings: ISection[] = [
     section(at(neck), neck.radius, neck.radius),
     section(at(head), neckTop, neckTop),
   ];
   const headCentre: IAutoMovieVector3 = at(head);
-  const jawTip: readonly [number, number, number] | null | undefined = byName.get("jaw")?.tip;
+  const jawTip: readonly [number, number, number] | null | undefined =
+    byName.get("jaw")?.tip;
   const behind: number = headCentre.x - neckTop;
   let headAxis: IAutoMovieVector3 = UP;
   let jawRing: ISection = neckRings[1]!;
@@ -192,9 +212,8 @@ export function resolveHumanoidRingModules(
     0.75,
   );
   if (
-    jawTip !== null && jawTip !== undefined &&
-    Number.isFinite(jawTip[0]) &&
-    Number.isFinite(jawTip[1]) &&
+    jawTip !== null &&
+    jawTip !== undefined &&
     jawTip[0] > headCentre.x &&
     jawTip[1] < headCentre.y
   ) {
@@ -227,11 +246,7 @@ export function resolveHumanoidRingModules(
         head.radius,
         head.radius * 0.92,
       ),
-      section(
-        crownRingCentre,
-        head.radius * 0.85,
-        head.radius * 0.8,
-      ),
+      section(crownRingCentre, head.radius * 0.85, head.radius * 0.8),
     ],
     headAxis,
     null,
@@ -268,14 +283,20 @@ export function resolveHumanoidRingModules(
     // section sits at the farthest root along that axis, so every finger
     // starts on or inside the palm and no knuckle is left bare beyond it.
     const mean: IAutoMovieVector3 = average(roots);
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(mean, at(hand));
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      mean,
+      at(hand),
+    );
     const reach: number = AutoMovieEngineVector3.length(toward);
-    if (!(reach > 0))
+    if (reach <= 0)
       throw new Error(`The palm of ${hand.bone} has no length to its fingers`);
     const farthest: number = Math.max(
       ...roots.map(
         (root: IAutoMovieResolveHumanoidRingModules.IBone): number =>
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at(root), at(hand)), toward) / reach,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(at(root), at(hand)),
+            toward,
+          ) / reach,
       ),
     );
     const knuckles: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -287,7 +308,8 @@ export function resolveHumanoidRingModules(
       at(roots[3]!),
     );
     const width: number =
-      AutoMovieEngineVector3.length(across) / 2 + Math.max(roots[0]!.radius, roots[3]!.radius);
+      AutoMovieEngineVector3.length(across) / 2 +
+      Math.max(roots[0]!.radius, roots[3]!.radius);
     const wrist: number = Math.min(
       hand.radius,
       boneAt(`${side}LowerArm`).radius,
@@ -312,16 +334,22 @@ export function resolveHumanoidRingModules(
     const toes: IAutoMovieResolveHumanoidRingModules.IBone[] =
       children.get(midfoot.bone) ?? [];
     const toeCentre: IAutoMovieVector3 = average(toes);
-    const foot: IAutoMovieResolveHumanoidRingModules.IBone | undefined = byName.get(`${side}Foot`);
-    const tip: readonly [number, number, number] | null | undefined = byName.get(`${side}HalluxDistal`)?.tip;
+    const foot: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
+      byName.get(`${side}Foot`);
+    const tip: readonly [number, number, number] | null | undefined =
+      byName.get(`${side}HalluxDistal`)?.tip;
     const heel: IAutoMovieVector3 = at(subtalar);
     let lateral: IAutoMovieVector3 = LEFT;
     let footAxis: IAutoMovieVector3 | undefined;
     if (foot?.heel !== undefined && tip !== null && tip !== undefined) {
       const rear: IAutoMovieVector3 = vector(foot.heel);
-      const axis: IAutoMovieVector3 = { x: tip[0] - rear.x, y: 0, z: tip[2] - rear.z };
+      const axis: IAutoMovieVector3 = {
+        x: tip[0] - rear.x,
+        y: 0,
+        z: tip[2] - rear.z,
+      };
       const length: number = AutoMovieEngineVector3.length(axis);
-      if (!(length > 0 && Number.isFinite(length)))
+      if (length === 0)
         throw new Error(`Invalid polygon foot outline: ${foot.bone}`);
       footAxis = AutoMovieEngineVector3.scale(axis, 1 / length);
       footAxes.set(side, footAxis);
@@ -388,13 +416,18 @@ export function resolveHumanoidRingModules(
     if (end === undefined) continue;
     const start: IAutoMovieVector3 = at(bone);
     const finish: IAutoMovieVector3 = vector(end);
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(finish, start);
-    if (!(AutoMovieEngineVector3.dot(axis, axis) > 0)) continue;
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      finish,
+      start,
+    );
+    if (AutoMovieEngineVector3.dot(axis, axis) <= 0) continue;
     const distal: number =
       bone.tip === null
         ? Math.min(bone.radius, next?.radius ?? bone.radius)
         : bone.radius * TIP_BEVEL;
-    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe[2-5])/.exec(bone.bone);
+    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe[2-5])/.exec(
+      bone.bone,
+    );
     const outlineAxis: IAutoMovieVector3 | undefined =
       toe === null ? undefined : footAxes.get(toe[1]!);
     add(
@@ -409,7 +442,9 @@ export function resolveHumanoidRingModules(
         { centre: finish, depth: distal, breadth: distal },
       ],
       outlineAxis ?? axis,
-      outlineAxis === undefined ? null : AutoMovieEngineVector3.cross(outlineAxis, UP),
+      outlineAxis === undefined
+        ? null
+        : AutoMovieEngineVector3.cross(outlineAxis, UP),
       null,
     );
   }
@@ -424,23 +459,21 @@ type ISection = Omit<IAutoMovieResolveHumanoidRingModules.IRing, "points">;
 /*
  * A position tuple as a vector.
  */
-const vector = (
-  tuple: readonly [number, number, number],
-): IAutoMovieVector3 => ({
-  x: tuple[0],
-  y: tuple[1],
-  z: tuple[2],
-});
+function vector(tuple: readonly [number, number, number]): IAutoMovieVector3 {
+  return { x: tuple[0], y: tuple[1], z: tuple[2] };
+}
 
 /*
  * A section that keeps its girth circle's area pi r² when its lateral half
  * width becomes `breadth`: depth = r²/breadth.
  */
-const section = (
+function section(
   centre: IAutoMovieVector3,
   radius: number,
   breadth: number,
-): ISection => ({ centre, depth: (radius * radius) / breadth, breadth });
+): ISection {
+  return { centre, depth: (radius * radius) / breadth, breadth };
+}
 
 /*
  * Points per ring: the body's one level of detail, independent of its

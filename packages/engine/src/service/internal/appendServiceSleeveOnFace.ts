@@ -6,7 +6,7 @@ import {
   IAutoMoviePlanarPoint,
   IAutoMovieServicePenetration,
   IAutoMovieVector3,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { outlineHull } from "../../architecture/internal/outlineHull";
@@ -39,7 +39,7 @@ export function appendServiceSleeveOnFace(
   environment: IAutoMovieBuiltEnvironment,
   sleeve: IAutoMovieServicePenetration,
   path: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   const boundary: IAutoMovieBuiltBoundary | undefined =
     environment.boundaries.find(
@@ -50,7 +50,7 @@ export function appendServiceSleeveOnFace(
   if (face === undefined) return;
   if (sleeve.radius <= 0) return;
 
-  const offset: { x: number; y: number; z: number } = {
+  const offset: IAppendServiceSleeveOnFaceOffset = {
     x: sleeve.position.x - face.origin.x,
     y: sleeve.position.y - face.origin.y,
     z: sleeve.position.z - face.origin.z,
@@ -96,15 +96,25 @@ export function appendServiceSleeveOnFace(
 /*
  * The four corners of the square bounding a sleeve in its face's own frame.
  */
-const sleeveCorners: (
-  local: { x: number; y: number },
+function sleeveCorners(
+  local: ISleeveCornersLocal,
   radius: number,
-) => IAutoMoviePlanarPoint[] = (
-  local: { x: number; y: number },
-  radius: number,
-): IAutoMoviePlanarPoint[] => [
-  { x: local.x - radius, y: local.y - radius },
-  { x: local.x + radius, y: local.y - radius },
-  { x: local.x + radius, y: local.y + radius },
-  { x: local.x - radius, y: local.y + radius },
-];
+): IAutoMoviePlanarPoint[] {
+  return [
+    { x: local.x - radius, y: local.y - radius },
+    { x: local.x + radius, y: local.y - radius },
+    { x: local.x + radius, y: local.y + radius },
+    { x: local.x - radius, y: local.y + radius },
+  ];
+}
+
+interface IAppendServiceSleeveOnFaceOffset {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISleeveCornersLocal {
+  x: number;
+  y: number;
+}

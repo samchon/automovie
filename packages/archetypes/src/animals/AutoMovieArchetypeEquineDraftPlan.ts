@@ -1,12 +1,10 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type {
-  AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-} from "../core";
-import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 
 /**
  * The authored stages, the visible trace states and the displayed samples of a

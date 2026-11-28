@@ -7,7 +7,7 @@ import { linearColorToSrgbHex } from "../../math/internal/linearColorToSrgbHex";
 
 /*
  * Append every out-of-range linear RGBA field and contradictory display label.
- * RGB and non-null alpha must be finite within [0,1]. Hex is null or #RRGGBB
+ * RGB and non-null alpha must be within [0,1]. Hex is null or #RRGGBB
  * and, when present, must equal the quantized sRGB encoding of the linear RGB
  * values, ignoring letter case. Alpha does not enter that display swatch.
  *

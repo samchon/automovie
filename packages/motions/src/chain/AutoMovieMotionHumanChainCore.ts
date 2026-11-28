@@ -1,4 +1,7 @@
-import { AutoMovieEngineChain, AutoMovieEngineComposition } from "@automovie/engine";
+import {
+  AutoMovieEngineChain,
+  AutoMovieEngineComposition,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieComposition,
@@ -13,10 +16,11 @@ import { HumanHitTrack } from "../perform/internal/HumanHitTrack";
  * action is appended by name with that action's own parameter type, and how the
  * last action is cut.
  *
- * `AutoMovieMotionHumanChain` is this class with one vocabulary method per action, added by
- * the family classes between them. Each of those methods is `act` under the
- * action's name, so `chain.touch(params)` and `chain.act("touch", params)`
- * append the same intent and are checked against the same parameter type.
+ * `AutoMovieMotionHumanChain` is this class with one vocabulary method per
+ * action, added by the family classes between them. Each of those methods is
+ * `act` under the action's name, so `chain.touch(params)` and
+ * `chain.act("touch", params)` append the same intent and are checked against
+ * the same parameter type.
  */
 export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   /** The person whose actions this chain appends. */
@@ -56,10 +60,10 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
 
   /**
    * Append an action a production registered with the performance
-   * (`AutoMovieMotionHumanPerformance.IInput.laws`), by the name its law carries. The
-   * parameters are the registered law's own and are not checked here;
-   * `AutoMovieMotionHumanChain.extend` gives the same action a typed method, which is the way
-   * to call it from code that knows the law.
+   * (`AutoMovieMotionHumanPerformance.IInput.laws`), by the name its law
+   * carries. The parameters are the registered law's own and are not checked
+   * here; `AutoMovieMotionHumanChain.extend` gives the same action a typed
+   * method, which is the way to call it from code that knows the law.
    *
    * @param name The registered law's name.
    * @param params Its parameters.
@@ -149,8 +153,8 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
     // A drawn latency rides on the synced action's own parameters, as `over`
     // does, and the action is aligned by its start when it names no instant,
     // so the performance's alignment hook places it and adds the draw.
-    const latency = (node: IAutoMovieComposition): IAutoMovieComposition =>
-      node.type === "intent"
+    function latency(node: IAutoMovieComposition): IAutoMovieComposition {
+      return node.type === "intent"
         ? {
             type: "intent",
             intent: {
@@ -164,6 +168,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
               parts: [latency(node.parts[0]!), ...node.parts.slice(1)],
             }
           : node;
+    }
     const align: string | undefined =
       sync.align ?? (sync.latency === undefined ? undefined : "start");
 
@@ -214,7 +219,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * @throws {Error} When the chain ends in no action, or in one already synced
    *   (put the overlays on it before syncing it).
    */
-  public over(build: (overlay: this) => IAutoMovieMotionHumanChainCore): this {
+  public over(build: (overlay: this) => AutoMovieMotionHumanChainCore): this {
     const parts: readonly IAutoMovieComposition[] =
       this.node.type === "sequence" ? this.node.parts : [this.node];
     const last: IAutoMovieComposition | undefined = parts.at(-1);
@@ -232,7 +237,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
 
     // Every intent of the overlaid chain is marked, so the performance plans
     // it on the carrier instead of after it.
-    const mark = (node: IAutoMovieComposition): IAutoMovieComposition => {
+    function mark(node: IAutoMovieComposition): IAutoMovieComposition {
       switch (node.type) {
         case "intent":
           return {
@@ -248,7 +253,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
         case "at":
           return { ...node, part: mark(node.part) };
       }
-    };
+    }
     const overlay: IAutoMovieComposition = mark(
       build(this.derive({ type: "sequence", parts: [] })).node,
     );

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
@@ -110,9 +113,13 @@ export namespace HumanSwordThrust {
             // to the target: where the hand stands before the shoulder with
             // the tool on that line, behind it when negative.
             const room: number =
-              AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a.target, a.reach)) -
-              s.tool.length;
-            if (!(error instanceof AutoMovieMotionHumanRefusal) || room >= NEAR * s.arm)
+              AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(a.target, a.reach),
+              ) - s.tool.length;
+            if (
+              !(error instanceof AutoMovieMotionHumanRefusal) ||
+              room >= NEAR * s.arm
+            )
               throw error;
             throw new AutoMovieMotionHumanRefusal({
               kind: "reach",
@@ -153,15 +160,16 @@ export namespace HumanSwordThrust {
         // displayed shoulder of the advanced body there against the entry's,
         // each read on the whole fitted posture, since the trunk-only read
         // leaves out the fit's own placement of the root.
-        const shoulderOf = (
+        function shoulderOf(
           posture: IAutoMovieMotionHumanPosture,
-        ): IAutoMovieVector3 =>
-          poseBones(
+        ): IAutoMovieVector3 {
+          return poseBones(
             context.body,
             resolveHumanPosture(context.body, posture),
             undefined,
             new Set<AutoMovieHumanoidBone>([`${s.tool.side}UpperArm`]),
           ).get(`${s.tool.side}UpperArm`)!.worldPosition;
+        }
         const travel: IAutoMovieVector3 =
           a.advance === "none"
             ? { x: 0, y: 0, z: 0 }
@@ -194,20 +202,28 @@ export namespace HumanSwordThrust {
         // above), so the chamber is the deepest draw the arm holds within the
         // held-tool bound, found to that bound's own resolution by bisection
         // between the landing and the hilt's depth.
-        const drawnAt = (
+        function drawnAt(
           depth: number,
-        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-          point: AutoMovieEngineVector3.subtract(reached, AutoMovieEngineVector3.scale(line, depth)),
-          rotation: landed.rotation,
-        });
-        const holds = (depth: number): boolean =>
-          StrikingRoll.miss(
-            context,
-            s.tool,
-            drawnAt(depth),
-            0,
-            context.entry.posture,
-          ) <= StrikingRoll.MISS;
+        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+          return {
+            point: AutoMovieEngineVector3.subtract(
+              reached,
+              AutoMovieEngineVector3.scale(line, depth),
+            ),
+            rotation: landed.rotation,
+          };
+        }
+        function holds(depth: number): boolean {
+          return (
+            StrikingRoll.miss(
+              context,
+              s.tool,
+              drawnAt(depth),
+              0,
+              context.entry.posture,
+            ) <= StrikingRoll.MISS
+          );
+        }
         let deepest: number = chamberDepth(s.shoulder, hilt, reached, line);
         if (!holds(deepest)) {
           let held: number = 0;
@@ -240,7 +256,10 @@ export namespace HumanSwordThrust {
         const clock: IAutoMovieMotionClock = HumanSword.timed(
           context,
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(a.target, StrikingHeld.point(s.tool, drawn)),
+            AutoMovieEngineVector3.subtract(
+              a.target,
+              StrikingHeld.point(s.tool, drawn),
+            ),
           ),
           s.skill(HumanSword.SPEED.thrust),
           0,
@@ -269,7 +288,11 @@ export namespace HumanSwordThrust {
             path: (
               progress: number,
             ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-              point: AutoMovieEngineVector3.lerp(drawn.point, landed.point, progress),
+              point: AutoMovieEngineVector3.lerp(
+                drawn.point,
+                landed.point,
+                progress,
+              ),
               rotation: AutoMovieEngineQuaternion.slerp(
                 drawn.rotation,
                 landed.rotation,
@@ -326,12 +349,19 @@ function chamberDepth(
 ): number {
   const depth: number = Math.max(
     0,
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(reached, hilt), line),
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(reached, hilt),
+      line,
+    ),
   );
   const radius: number = AutoMovieEngineVector3.distance(hilt, shoulder);
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(reached, shoulder);
+  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    reached,
+    shoulder,
+  );
   const along: number = AutoMovieEngineVector3.dot(from, line);
-  const beyond: number = AutoMovieEngineVector3.dot(from, from) - radius * radius;
+  const beyond: number =
+    AutoMovieEngineVector3.dot(from, from) - radius * radius;
   if (beyond <= 0) return 0;
   const discriminant: number = along * along - beyond;
   return discriminant < 0

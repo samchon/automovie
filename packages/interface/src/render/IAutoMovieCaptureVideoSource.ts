@@ -3,7 +3,7 @@
  * threshold its cuts were detected at, and every cut with its score.
  *
  * The capture request parser admits the threshold on the 0 to 100 scdet scale;
- * the report reader requires finite cut seconds and scores. The source path is
+ * the report reader requires cut seconds and scores. The source path is
  * descriptive text, not a file handle or permission to read it.
  */
 export interface IAutoMovieCaptureVideoSource {
@@ -14,26 +14,29 @@ export interface IAutoMovieCaptureVideoSource {
   threshold: number;
 
   /** Every detected cut: the second its new scene starts and its score. */
-  cuts: {
-    /** Video-local second of the first frame after the detected cut. */
-    seconds: number;
+  cuts: IAutoMovieCaptureVideoSource.ICut[];
 
-    /** FFmpeg scdet change score on its 0 to 100 scale. */
-    score: number;
-  }[];
-
-  /** Exact evidence from the selected picture extraction when the host supplied it. */
+  /**
+   * Exact evidence from the selected picture extraction when the host supplied
+   * it.
+   */
   presentation?: IAutoMovieCaptureVideoSource.Presentation;
 }
 
 export namespace IAutoMovieCaptureVideoSource {
-  /** Exact decoder observations or the reason the host could supply only estimated times. */
+  /**
+   * Exact decoder observations or the reason the host could supply only
+   * estimated times.
+   */
   export type Presentation = IDecoded | IUnavailable;
 
-  /** Presentation ticks from the same stream and extraction that produced the stills. */
+  /**
+   * Presentation ticks from the same stream and extraction that produced the
+   * stills.
+   */
   export interface IDecoded {
     /** The extraction confirmed the stream and every requested frame clock. */
-    readonly type: "decoded";
+    readonly success: true;
 
     /** SHA-256 of the encoded input bytes, lowercase hexadecimal. */
     readonly fileSha256: string;
@@ -51,7 +54,7 @@ export namespace IAutoMovieCaptureVideoSource {
   /** Why the current capture can supply only its estimated sampling clock. */
   export interface IUnavailable {
     /** The extraction did not supply a complete exact clock. */
-    readonly type: "unavailable";
+    readonly success: false;
 
     /** The first refused stream or frame-clock condition. */
     readonly reason: string;
@@ -64,5 +67,12 @@ export namespace IAutoMovieCaptureVideoSource {
 
     /** Signed presentation ticks in the parent record's time base. */
     readonly ticks: number;
+  }
+
+  export interface ICut {
+    /** Video-local second of the first frame after the detected cut. */
+    seconds: number;
+    /** FFmpeg scdet change score on its 0 to 100 scale. */
+    score: number;
   }
 }

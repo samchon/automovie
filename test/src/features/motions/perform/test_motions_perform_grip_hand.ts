@@ -5,11 +5,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareHumanGripHand
-} from "../../../../../packages/motions/src/perform/internal/prepareHumanGripHand";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanGripHand } from "../../../../../packages/motions/src/perform/internal/prepareHumanGripHand";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -32,13 +30,14 @@ const TURN: number = 0.02;
  *
  * Scenarios:
  *
- * 1. Over a span from 0.2 to 1.6 s the course stays within a millimetre and
- *    0.02 rad of the displayed socket at every tenth of a second.
+ * 1. Over a span from 0.2 to 1.6 s the course stays within a millimetre and 0.02
+ *    rad of the displayed socket at every tenth of a second.
  * 2. Before the span it reads the span's start, after it the span's end.
  * 3. A span running past the film ends at the film's end.
  * 4. An empty span reads its start everywhere.
  * 5. Replacing the second action preserves the earlier frame and the shared entry.
- * 6. An action boundary inside a span only a few clock values wide is still readable.
+ * 6. An action boundary inside a span only a few clock values wide is still
+ *    readable.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the prepared grip reader, the metre and radian bounds, its endpoint behavior and the preserved entry of a changed action.
  * @evidence contracts/development/testing.md#behavioral-verification Calls prepareHumanGripHand on a supplied placed performer, reads its frames and detects whether a later action changes already-authored frame components.
@@ -47,13 +46,14 @@ const TURN: number = 0.02;
 export async function test_motions_perform_grip_hand(): Promise<void> {
   const { state } = await standingPerformanceState();
   // An empty span reads the displayed socket itself at its start.
-  const displayed = (seconds: number): IAutoMovieRigidTransform =>
-    prepareHumanGripHand(state, {
+  function displayed(seconds: number): IAutoMovieRigidTransform {
+    return prepareHumanGripHand(state, {
       subject: "actor",
       side: "right",
       from: seconds,
       to: seconds,
     })(seconds);
+  }
   const course = prepareHumanGripHand(state, {
     subject: "actor",
     side: "right",
@@ -90,8 +90,10 @@ export async function test_motions_perform_grip_hand(): Promise<void> {
   });
   TestValidator.predicate(
     "clipped to the film's end",
-    distance(open(state.duration + 3).position, open(state.duration).position) ===
-      0,
+    distance(
+      open(state.duration + 3).position,
+      open(state.duration).position,
+    ) === 0,
   );
 
   // 4. Empty.
@@ -124,15 +126,13 @@ export async function test_motions_perform_grip_hand(): Promise<void> {
             },
     },
   };
-  const replaced: ReturnType<typeof prepareHumanGripHand> = prepareHumanGripHand(
-    state,
-    {
+  const replaced: ReturnType<typeof prepareHumanGripHand> =
+    prepareHumanGripHand(state, {
       subject: "actor",
       side: "right",
       from: 0.2,
       to: 1.6,
-    },
-  );
+    });
   const join: number = tail.entryTime;
   for (const at of [join / Math.SQRT2, join - 0.001, join]) {
     const original: IAutoMovieRigidTransform = course(at);

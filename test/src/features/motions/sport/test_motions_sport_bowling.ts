@@ -4,14 +4,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  bowlingPinfall
-} from "../../../../../packages/motions/src/sport/internal/bowlingPinfall";
-import {
-  bowlingSlideSchedule
-} from "../../../../../packages/motions/src/sport/internal/bowlingSlideSchedule";
 import { TestValidator } from "@nestia/e2e";
 
+import { bowlingPinfall } from "../../../../../packages/motions/src/sport/internal/bowlingPinfall";
+import { bowlingSlideSchedule } from "../../../../../packages/motions/src/sport/internal/bowlingSlideSchedule";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -25,44 +21,48 @@ const HULL: IAutoMovieVector3[] = [
 ];
 
 /** A pin with its centre of mass at a height above its base. */
-const pin = (id: string, centre: number): bowlingPinfall.IPin => ({
-  id,
-  profile: {
-    segments: [
-      {
-        centerOfMass: { x: 0, y: centre, z: 0 },
-        shapes: [
-          {
-            id: "hull",
-            material: "maple",
-            transform: {
-              position: { x: 0, y: 0, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
+function pin(id: string, centre: number): bowlingPinfall.IPin {
+  return {
+    id,
+    profile: {
+      segments: [
+        {
+          centerOfMass: { x: 0, y: centre, z: 0 },
+          shapes: [
+            {
+              id: "hull",
+              material: "maple",
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              kind: "hull",
+              points: HULL,
             },
-            kind: "hull",
-            points: HULL,
-          },
-        ],
-      },
-    ],
-  },
-});
+          ],
+        },
+      ],
+    },
+  };
+}
 
 /** A pin's root at rest at the origin, turned. */
-const resting = (
+function resting(
   rotation: IAutoMovieQuaternion,
-): IAutoMoviePhysicalSegmentState => ({
-  position: { x: 0, y: 0, z: 0 },
-  rotation,
-  velocity: { x: 0, y: 0, z: 0 },
-  angularVelocity: { x: 0, y: 0, z: 0 },
-});
+): IAutoMoviePhysicalSegmentState {
+  return {
+    position: { x: 0, y: 0, z: 0 },
+    rotation,
+    velocity: { x: 0, y: 0, z: 0 },
+    angularVelocity: { x: 0, y: 0, z: 0 },
+  };
+}
 
 /** A tilt about +X by degrees. */
-const tilt = (degrees: number): IAutoMovieQuaternion => {
+function tilt(degrees: number): IAutoMovieQuaternion {
   const half: number = (degrees * Math.PI) / 360;
   return { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) };
-};
+}
 
 /**
  * `bowlingPinfall` credits the pins down at the end of a baked delivery: a pin
@@ -136,12 +136,13 @@ function slide(): void {
 }
 
 /**
- * Bowling's slide timing and final pin orientations determine the scored result.
+ * Bowling's slide timing and final pin orientations determine the scored
+ * result.
  *
  * Scenarios:
  *
- * 1. The slide schedules its three events and trailing foot drag. A slide past
- *    its reach or outside the action's time is refused.
+ * 1. The slide schedules its three events and trailing foot drag. A slide past its
+ *    reach or outside the action's time is refused.
  * 2. Of pins at 0, 10 and 30 degrees, only the last passes its tipping angle.
  * 3. A missing pin or one without a positive base radius is refused.
  *
@@ -151,24 +152,26 @@ function slide(): void {
  */
 export function test_motions_sport_bowling(): void {
   slide();
-  const end = (
+  function end(
     rotations: Record<string, IAutoMovieQuaternion>,
-  ): bowlingPinfall.IRead["result"] => ({
-    cache: {
-      duration: 2,
-      at: (seconds: number): IAutoMoviePhysicalFrame => ({
-        seconds,
-        bodies: Object.fromEntries(
-          Object.entries(rotations).map(
-            ([id, rotation]: [string, IAutoMovieQuaternion]): [
-              string,
-              Record<string, IAutoMoviePhysicalSegmentState>,
-            ] => [id, { root: resting(rotation) }],
+  ): bowlingPinfall.IRead["result"] {
+    return {
+      cache: {
+        duration: 2,
+        at: (seconds: number): IAutoMoviePhysicalFrame => ({
+          seconds,
+          bodies: Object.fromEntries(
+            Object.entries(rotations).map(
+              ([id, rotation]: [string, IAutoMovieQuaternion]): [
+                string,
+                Record<string, IAutoMoviePhysicalSegmentState>,
+              ] => [id, { root: resting(rotation) }],
+            ),
           ),
-        ),
-      }),
-    },
-  });
+        }),
+      },
+    };
+  }
   const pins: bowlingPinfall.IPin[] = [
     pin("1", 0.15),
     pin("2", 0.15),

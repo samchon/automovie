@@ -44,8 +44,11 @@ export function distalEndSwivelMiss(
   const read: AutoMovieEngineDistalEndSwivelReadings.IReadings | null =
     AutoMovieEngineDistalEndSwivelReadings.of(props);
   if (read === null) return null;
-  const { onFlexion, onAbduction, onTwist }: AutoMovieEngineDistalEndSwivelReadings.IReadings =
-    read;
+  const {
+    onFlexion,
+    onAbduction,
+    onTwist,
+  }: AutoMovieEngineDistalEndSwivelReadings.IReadings = read;
   const box: readonly [number, number] = read.abduction ?? [-90, 90];
   const flexion: readonly [number, number] | null = read.flexion;
   const radius: number = Math.max(
@@ -56,25 +59,28 @@ export function distalEndSwivelMiss(
 
   // The direction's distance from the box at one swivel, degrees
   // (`sphericalBoxMiss`).
-  const at = (swivel: number): number => {
+  function at(swivel: number): number {
     const cos: number = Math.cos(swivel * D);
     const sin: number = Math.sin(swivel * D);
-    const value = (f: IAutoMovieSwivelArcs.ISinusoid): number =>
-      f.a + f.b * cos + f.c * sin;
+    function value(f: IAutoMovieSwivelArcs.ISinusoid): number {
+      return f.a + f.b * cos + f.c * sin;
+    }
     const length: number = Math.hypot(
       value(onFlexion),
       value(onAbduction),
       value(onTwist),
     );
-    if (!(length > 1e-9)) return 0;
+    if (length <= 1e-9) return 0;
     const x: number = value(onFlexion) / length;
     const y: number = value(onAbduction) / length;
     const z: number = value(onTwist) / length;
     return sphericalBoxMiss(x, y, z, box, flexion);
-  };
+  }
   return (low: number, high: number): number =>
     Math.max(
       0,
-      at((low + high) / 2) - (radius * (high - low)) / 2 - AutoMovieEngineRomTolerance,
+      at((low + high) / 2) -
+        (radius * (high - low)) / 2 -
+        AutoMovieEngineRomTolerance,
     );
 }

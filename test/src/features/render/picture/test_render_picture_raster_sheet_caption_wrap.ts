@@ -89,10 +89,9 @@ export function test_render_picture_raster_sheet_caption_wrap(): void {
   );
   two.add(picture, "1 1");
   const sheet: IAutoMovieRasterImage = two.finish();
-  const red: (x: number, y: number) => number = (
-    x: number,
-    y: number,
-  ): number => sheet.pixels[(y * 8 + x) * 4]!;
+  function red(x: number, y: number): number {
+    return sheet.pixels[(y * 8 + x) * 4]!;
+  }
   TestValidator.equals(
     "a two-line strip is 15 px under the 12 px cell",
     [sheet.width, sheet.height],

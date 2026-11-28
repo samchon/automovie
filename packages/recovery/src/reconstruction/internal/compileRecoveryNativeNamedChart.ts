@@ -68,7 +68,7 @@ export function compileRecoveryNativeNamedChart(
     }
   const owners: Map<string, IAutoMovieRecoveryNativeCurveOwner> = new Map();
   const endpoints: Map<string, IAutoMovieRecoveryNativeEndpoint> = new Map();
-  const find: (id: number) => number = (id: number): number => {
+  function find(id: number): number {
     let root: number = id;
     while (parent[root] !== root) root = parent[root]!;
     while (parent[id] !== id) {
@@ -77,8 +77,8 @@ export function compileRecoveryNativeNamedChart(
       id = next;
     }
     return root;
-  };
-  const join: (a: number, b: number) => void = (a: number, b: number): void => {
+  }
+  function join(a: number, b: number): void {
     a = find(a);
     b = find(b);
     if (a === b) return;
@@ -93,10 +93,8 @@ export function compileRecoveryNativeNamedChart(
     if (rank[a]! < rank[b]!) [a, b] = [b, a];
     parent[b] = a;
     if (rank[a] === rank[b]) rank[a] = rank[a]! + 1;
-  };
-  const add: (point: Readonly<AutoMovieVector3Tuple>) => number = (
-    point: Readonly<AutoMovieVector3Tuple>,
-  ): number => {
+  }
+  function add(point: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;
     recipe.controls.push({
       x: point[0] * 0.001,
@@ -106,12 +104,10 @@ export function compileRecoveryNativeNamedChart(
     parent.push(id);
     rank.push(0);
     return id;
-  };
-  const native: (
+  }
+  function native(
     source: IAutoMovieRecoveryEventCurveSource,
-  ) => IAutoMovieRecoveryNativeCurveOwner = (
-    source: IAutoMovieRecoveryEventCurveSource,
-  ): IAutoMovieRecoveryNativeCurveOwner => {
+  ): IAutoMovieRecoveryNativeCurveOwner {
     const nativeNet: AutoMovieCubicBezierControls3 =
       E.fullparentControls(source);
     if (
@@ -123,7 +119,7 @@ export function compileRecoveryNativeNamedChart(
       source.endpointAuthorities.length !== 2
     )
       throw new Error(
-        "A native cubic needs a name, four finite controls and two endpoint names",
+        "A native cubic needs a name, four controls and two endpoint names",
       );
     if (
       source.start < 0 ||
@@ -174,7 +170,7 @@ export function compileRecoveryNativeNamedChart(
         });
     }
     return owner;
-  };
+  }
   const slots: number[][] = [
     [0, 1, 2, 3],
     [3, 7, 11, 15],
@@ -236,7 +232,7 @@ export function compileRecoveryNativeNamedChart(
   }
   recipe.boundaryAuthorities = [...owners.values()].map(
     (
-      owner: ReturnType<typeof native>,
+      owner: IAutoMovieRecoveryNativeCurveOwner,
     ): NonNullable<
       IAutoMovieBicubicAtlasGeometry["boundaryAuthorities"]
     >[number] => ({
@@ -247,14 +243,14 @@ export function compileRecoveryNativeNamedChart(
   recipe.boundaryBindings = bindings;
   const compact: Map<number, number> = new Map(),
     controls: IAutoMovieBicubicAtlasGeometry["controls"] = [];
-  const id: (value: number) => number = (value: number): number => {
+  function id(value: number): number {
     const root: number = find(value);
     if (!compact.has(root)) {
       compact.set(root, controls.length);
       controls.push(recipe.controls[root]!);
     }
     return compact.get(root)!;
-  };
+  }
   for (const patch of recipe.patches)
     patch.controlIds = patch.controlIds.map(id);
   for (const owner of recipe.boundaryAuthorities)

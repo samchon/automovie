@@ -55,16 +55,16 @@ export namespace swingTwistReachBound {
 
     /*
      * The least swing of the interval of reached swings that holds `cell`,
-     * joined with those overlapping it; NaN when no interval is reported.
+     * joined with those overlapping it; null when no interval is reported.
      */
-    low: number;
+    low: number | null;
 
     /*
-     * That interval's greatest swing; NaN when none is reported: the circle
+     * That interval's greatest swing; null when none is reported: the circle
      * passes the abduction axis, where the longitude's closed form does not
      * hold, or another interval reaches into the cell past it.
      */
-    high: number;
+    high: number | null;
   }
   /*
    * Prepare a joint's bound.
@@ -161,7 +161,7 @@ export namespace swingTwistReachBound {
           for (const latitude of latitudes) {
             const high: number = Math.min(latitude.high, longitude.high);
             const low: number = Math.max(latitude.low, longitude.low);
-            if (!(high >= low)) continue;
+            if (high < low) continue;
             reached.push({ low, high });
             most = Math.max(most, high);
           }
@@ -183,8 +183,8 @@ export namespace swingTwistReachBound {
           }
         }
         span.cell = cell;
-        span.low = NaN;
-        span.high = NaN;
+        span.low = null;
+        span.high = null;
         if (held !== null && exact) {
           // The interval that holds that step, joined with every other one
           // that overlaps it by more than the margins: each is reached
@@ -277,7 +277,7 @@ function admitted(
   const second: number = (range.max - neutral) / sign;
   const low: number = Math.min(first, second) - swingTwistReachBound.MARGIN;
   const high: number = Math.max(first, second) + swingTwistReachBound.MARGIN;
-  if (!(high - low < 360)) return [{ low: from, high: to }];
+  if (high - low >= 360) return [{ low: from, high: to }];
   const out: IInterval[] = [];
   for (
     let turn: number = Math.ceil((from - high) / 360);
@@ -335,8 +335,9 @@ function swingsOfLongitude(
   const least: number = Math.max(0, Math.min(first, second));
   const most: number = Math.min(180, Math.max(first, second));
   if (least > most) return null;
-  const at = (t: number): number =>
-    Math.atan2(Math.sin(t / DEG), Math.abs(c) * Math.cos(t / DEG)) * DEG;
+  function at(t: number): number {
+    return Math.atan2(Math.sin(t / DEG), Math.abs(c) * Math.cos(t / DEG)) * DEG;
+  }
   return {
     low: Math.max(0, at(least) - margin),
     high: Math.min(180, at(most) + margin),

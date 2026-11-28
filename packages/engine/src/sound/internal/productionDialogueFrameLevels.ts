@@ -30,13 +30,14 @@ export function productionDialogueFrameLevels(
   >,
   samples: ArrayLike<number>,
 ): Float64Array {
-  const tick: (frame: number) => number = (frame: number): number =>
-    productionFrameBoundaryToGridTick({
+  function tick(frame: number): number {
+    return productionFrameBoundaryToGridTick({
       frame,
       frameRate: resolveProductionFrameRate(clock),
       ticksPerSecond: clock.sampleRate,
       rounding: "nearest",
     });
+  }
   const origin: number = tick(line.startFrame);
   const levels: Float64Array = new Float64Array(
     Math.max(0, line.endFrame - line.startFrame),

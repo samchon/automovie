@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -63,7 +67,7 @@ export namespace pickUpOver {
     const steadied: boolean =
       context.entry.holds[other] === context.params.prop;
     const lift: number = context.params.lift ?? (steadied ? 0 : 0.1);
-    if (!(lift >= 0) || (steadied && lift > 0))
+    if (lift < 0 || (steadied && lift > 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "lift",
@@ -123,21 +127,21 @@ export namespace pickUpOver {
       at === undefined
         ? AutoMovieEngineQuaternion.identity()
         : AutoMovieEngineQuaternion.inverse(at.worldRotation);
-    const local: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-      p: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      at === undefined
+    function local(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return at === undefined
         ? p
         : AutoMovieEngineQuaternion.rotateVector(
             inverse,
             AutoMovieEngineVector3.subtract(p, at.worldPosition),
           );
-    const turn: (q: IAutoMovieQuaternion) => IAutoMovieQuaternion = (
-      q: IAutoMovieQuaternion,
-    ): IAutoMovieQuaternion =>
-      at === undefined
+    }
+    function turn(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+      return at === undefined
         ? q
-        : AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(inverse, q));
+        : AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(inverse, q),
+          );
+    }
 
     // The timing: the reach, the load and the lift, as standing.
     const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
@@ -232,7 +236,9 @@ export namespace pickUpOver {
                   up,
                   rise > 0
                     ? lift *
-                        AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (t - liftOff) / rise))
+                        AutoMovieEngineMotionSampling.minimumJerkShare(
+                          Math.min(1, (t - liftOff) / rise),
+                        )
                     : 0,
                 ),
               );

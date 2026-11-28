@@ -34,7 +34,7 @@ export function copyRecoveryUntiltedEstimate(
       id < 1 ||
       id >= rowCount ||
       (at > 0 && id <= estimate.selected[at - 1]!) ||
-      !(multiplier >= 0)
+      multiplier < 0
     )
       throw new Error(
         "camera-curvature: qualified ordered original dual required",

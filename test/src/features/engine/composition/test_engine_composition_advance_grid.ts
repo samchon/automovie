@@ -4,8 +4,8 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/predicates";
 
 /**
- * `advanceGrid` returns the first grid index after a read one that a
- * movement bound does not certify.
+ * `advanceGrid` returns the first grid index after a read one that a movement
+ * bound does not certify.
  *
  * Bound: travel(at, j) = j - at, so with margin 5 the indices 1..4 are
  * certified and 5 is the first not.
@@ -25,7 +25,9 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations For a distance of j minus the read index, 5 is the first uncertified index at margin 5, and 7 is the first from index 4 at margin 2.5. Full coverage returns 11, and no certificate advances a single index.
  */
 export function test_engine_composition_advance_grid(): void {
-  const linear = (from: number, to: number): number => to - from;
+  function linear(from: number, to: number): number {
+    return to - from;
+  }
   TestValidator.equals(
     "first uncertified",
     AutoMovieEngineSchedule.advanceGrid(0, 10, 5, linear),
@@ -36,7 +38,11 @@ export function test_engine_composition_advance_grid(): void {
     AutoMovieEngineSchedule.advanceGrid(0, 10, 100, linear),
     11,
   );
-  TestValidator.equals("no margin", AutoMovieEngineSchedule.advanceGrid(0, 10, 0, linear), 1);
+  TestValidator.equals(
+    "no margin",
+    AutoMovieEngineSchedule.advanceGrid(0, 10, 0, linear),
+    1,
+  );
   TestValidator.equals(
     "at the end",
     AutoMovieEngineSchedule.advanceGrid(10, 10, 5, linear),

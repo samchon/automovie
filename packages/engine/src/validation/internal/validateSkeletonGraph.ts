@@ -2,7 +2,7 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
@@ -12,7 +12,7 @@ import {
 export function validateSkeletonGraph(
   skeleton: IAutoMovieSkeleton,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const names: Set<AutoMovieHumanoidBone> = new Set(
     skeleton.bones.map(

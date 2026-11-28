@@ -2,7 +2,10 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
 } from "@automovie/interface";
-import { type IAutoMovieRenderInspectionDiagnosticOverlay, AutoMovieRenderInspectionOverlay } from "@automovie/render";
+import {
+  AutoMovieRenderInspectionOverlay,
+  type IAutoMovieRenderInspectionDiagnosticOverlay,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -30,12 +33,10 @@ export function test_render_scene_create_inspection_diagnostic_overlay(): void {
   const overlay: IAutoMovieRenderInspectionDiagnosticOverlay =
     AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
   const seen: { object: THREE.Object3D | undefined; start: number }[] = [];
-  const draw: (
+  function draw(
     points: { x: number; confidence: "confirmed" | "candidate" }[],
-  ) => IAutoMovieInspectionLegendEntry[] = (
-    points: { x: number; confidence: "confirmed" | "candidate" }[],
-  ): IAutoMovieInspectionLegendEntry[] =>
-    overlay.render({
+  ): IAutoMovieInspectionLegendEntry[] {
+    return overlay.render({
       scene,
       diagnostics: packet(points),
       width: 640,
@@ -46,6 +47,7 @@ export function test_render_scene_create_inspection_diagnostic_overlay(): void {
         seen.push({ object, start: firstStart(object) });
       },
     });
+  }
 
   // 1. Moved in place.
   draw([{ x: 1, confidence: "confirmed" }]);

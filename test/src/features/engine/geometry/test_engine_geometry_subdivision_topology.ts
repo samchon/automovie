@@ -30,16 +30,16 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The written corner order fixes all seven edge identities, the shared edge and the open fan start. Boundary edges have one incidence and the two shared traversals are opposite.
  */
 export function test_engine_geometry_subdivision_topology(): void {
-  const rows = (faces: number[][]): [number[], number[]] => {
+  function rows(faces: number[][]): [number[], number[]] {
     const offsets: number[] = [0];
     for (const face of faces)
       offsets.push(offsets[offsets.length - 1]! + face.length);
     return [offsets, faces.flat()];
-  };
-  const build = (
+  }
+  function build(
     count: number,
     faces: number[][],
-  ): IAutoMovieSubdivisionTopology => {
+  ): IAutoMovieSubdivisionTopology {
     const [offsets, vertices] = rows(faces);
     return AutoMovieEngineGeometry.buildSubdivisionTopology(
       count,
@@ -47,7 +47,7 @@ export function test_engine_geometry_subdivision_topology(): void {
       vertices,
       (): number => 0.5,
     );
-  };
+  }
   const t: IAutoMovieSubdivisionTopology = build(6, [
     [0, 1, 4, 3],
     [1, 2, 5, 4],

@@ -103,11 +103,9 @@ function planStageDeflect(
     holds: (caught.holds ?? []).filter((hold): boolean => hold.prop !== ball),
     contacts: caught.contacts.filter(
       (window: IAutoMovieMotionHumanContactWindow): boolean =>
-        !(
-          window.support.kind === "prop" &&
-          window.support.subject === ball &&
-          window.from >= share - 1e-9
-        ),
+        window.support.kind !== "prop" ||
+        window.support.subject !== ball ||
+        window.from < share - 1e-9,
     ),
     launches: [...(caught.launches ?? []), launch],
   };

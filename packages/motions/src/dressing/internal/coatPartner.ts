@@ -1,15 +1,32 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanCoatPartner, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBone, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanCoatPartner,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanPartnerClear } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
-import { wardrobeHands } from "./wardrobeHands";
 import { CoatPartnerData } from "./CoatPartnerData";
+import { wardrobeHands } from "./wardrobeHands";
 
 /*
  * Help a partner into a coat. The dresser's holding hand carries the jacket's
@@ -51,7 +68,7 @@ function planCoatPartner(
     params.partner,
     "a performer puts on its own jacket with wardrobe",
   );
-  if (!(params.hold > 0))
+  if (params.hold <= 0)
     throw wardrobeHands.refusal(
       "hold",
       params.hold,
@@ -89,14 +106,11 @@ function planCoatPartner(
   const arrival: number = wardrobeHands.duration(carrying, kept);
   const release: number = arrival + params.hold + CoatPartnerData.SETTLE;
   const duration: number = release + wardrobeHands.duration(kept, carrying);
-  const posture: (
+  function posture(
     t: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-  ) => IAutoMovieMotionHumanPosture = (
-    t: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-  ): IAutoMovieMotionHumanPosture =>
-    wardrobeHands.arm(
+  ): IAutoMovieMotionHumanPosture {
+    return wardrobeHands.arm(
       body,
       entry.posture,
       hand,
@@ -109,6 +123,7 @@ function planCoatPartner(
           ),
       channels,
     );
+  }
   wardrobeHands.verify(
     context,
     posture(arrival),
@@ -200,7 +215,10 @@ function collar(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     partner.bones(seconds, new Set(names));
   const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, partner.root(seconds).yaw);
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      partner.root(seconds).yaw,
+    );
   return {
     position: AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.lerp(

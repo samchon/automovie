@@ -35,3 +35,4 @@ The first normalized coordinate follows the source chart's defined corner direct
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The second normalized coordinate follows the other direction of the same chart.
+

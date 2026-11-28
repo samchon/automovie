@@ -1,4 +1,11 @@
-import { AutoMovieEngineSubjects, AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineFilm, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSubjects,
+  AutoMovieEngineTransform,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieClip,
@@ -41,7 +48,8 @@ export function createEnvironment(
   recipe: IAutoMovieEnvironmentRecipe,
 ): IAutoMovieEnvironment {
   requirePath(recipe.id, "$input.id");
-  const root: IAutoMovieTransform = recipe.frame ?? AutoMovieEngineTransform.identity();
+  const root: IAutoMovieTransform =
+    recipe.frame ?? AutoMovieEngineTransform.identity();
   requireEnvironmentFrame(root, "$input.frame");
 
   const items: Map<string, IAutoMovieEnvironmentItem> = new Map(
@@ -124,10 +132,11 @@ export function createEnvironment(
       let offset: IAutoMovieVector3 = localOrigin;
       let parent: IAutoMovieTransform = root;
       if (at !== undefined) {
-        if ("anchor" in at) {
+        // Tagged and saved untagged anchor placements both name an anchor, which an absolute point never has.
+        if (at.anchor !== undefined) {
           offset = at.offset ?? localOrigin;
           parent = anchor(at.anchor, `${path}.at`);
-        } else offset = at;
+        } else offset = { x: at.x, y: at.y, z: at.z };
       }
       const local: IAutoMovieTransform = AutoMovieEngineTransform.of(
         offset,
@@ -244,13 +253,25 @@ export function createEnvironment(
       );
   }
   if (props.length !== 0)
-    requireValid(AutoMovieEngineFilm.validatePropPlacements({ set, props, builtEnvironments }));
+    requireValid(
+      AutoMovieEngineFilm.validatePropPlacements({
+        set,
+        props,
+        builtEnvironments,
+      }),
+    );
 
   const spaces: readonly IAutoMovieSpace[] = merged.spaces ?? [];
   requireUnique(spaces, (space: IAutoMovieSpace): string => space.id, "spaces");
   const space: IAutoMovieSpace | undefined =
-    spaces.length !== 0 ? AutoMovieEngineBuiltEnvironmentWorkflow.mergeAutoMovieSpaces(recipe.id, spaces) : undefined;
-  if (space !== undefined) requireValid(AutoMovieEngineValidation.validateSpace({ space }));
+    spaces.length !== 0
+      ? AutoMovieEngineBuiltEnvironmentWorkflow.mergeAutoMovieSpaces(
+          recipe.id,
+          spaces,
+        )
+      : undefined;
+  if (space !== undefined)
+    requireValid(AutoMovieEngineValidation.validateSpace({ space }));
 
   const worldIds: ReadonlyArray<
     readonly [string, readonly { readonly id: string }[] | undefined]

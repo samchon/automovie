@@ -7,15 +7,14 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  HumanMaterialContact
-} from "../../../../../packages/motions/src/posture/internal/HumanMaterialContact";
-import {
-  seated
-} from "../../../../../packages/motions/src/everyday/internal/seated";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { seated } from "../../../../../packages/motions/src/everyday/internal/seated";
+import { HumanMaterialContact } from "../../../../../packages/motions/src/posture/internal/HumanMaterialContact";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -34,7 +33,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 export async function test_motions_everyday_seat_material(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const front: IAutoMovieVector3 = { x: 0, y: seated.popliteal(body), z: 0 };
-  const upright = (width: number, offset: number = 0): AutoMovieMotionHumanPerformance => {
+  function upright(
+    width: number,
+    offset: number = 0,
+  ): AutoMovieMotionHumanPerformance {
     const face: IAutoMovieAffordance = {
       id: "seat",
       kind: "seat",
@@ -85,10 +87,11 @@ export async function test_motions_everyday_seat_material(): Promise<void> {
         },
       ],
       props: [prop],
-      composition: AutoMovieMotionHumanChain.subject("actor").sit({ seat, hold: 0.4 }).rise()
-        .node,
+      composition: AutoMovieMotionHumanChain.subject("actor")
+        .sit({ seat, hold: 0.4 })
+        .rise().node,
     });
-  };
+  }
   const wide: AutoMovieMotionHumanPerformance = upright(0.65);
   const windows: IAutoMovieMotionHumanContactWindow[][] = wide
     .segments("actor")

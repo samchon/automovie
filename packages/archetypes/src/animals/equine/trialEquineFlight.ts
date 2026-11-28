@@ -1,14 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type {
-  AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-} from "../../core/index";
-import type { EquineJump } from "./EquineJump";
-import type { EquineObstacle } from "./EquineObstacle";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { QuadrupedRideClock } from "../quadruped/QuadrupedRideClock";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
+import type { EquineJump } from "./EquineJump";
+import type { EquineObstacle } from "./EquineObstacle";
 
 /*
  * One trial assembly of a jump's ride, as the flight planner measures it: its
@@ -43,7 +41,11 @@ export function trialEquineFlight<
         seconds,
       );
       const model: AutoMovieArchetype<Affordance, Dimension> = shown.archetype;
-      return { parts: model.parts, cells: model.convexCells, placement: shown.placement };
+      return {
+        parts: model.parts,
+        cells: model.convexCells,
+        placement: shown.placement,
+      };
     },
   };
 }

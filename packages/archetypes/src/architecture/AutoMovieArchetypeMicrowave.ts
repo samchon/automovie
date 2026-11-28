@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createMicrowave as createMicrowaveImplementation } from "./internal/createMicrowave";
 
 /** Public operations for Auto Movie Archetype Microwave. */
@@ -18,7 +18,13 @@ export namespace AutoMovieArchetypeMicrowave {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeMicrowave.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeMicrowave.Affordance, AutoMovieArchetypeMicrowave.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeMicrowave.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeMicrowave.Affordance,
+    AutoMovieArchetypeMicrowave.Dimension
+  > {
     return createMicrowaveImplementation(params, seed);
   }
 
@@ -39,4 +45,5 @@ export namespace AutoMovieArchetypeMicrowave {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

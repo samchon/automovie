@@ -5,14 +5,13 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderDrawView } from "../../../draw/IAutoMovieRenderDrawView";
-
+import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../IAutoMovieRenderViewerViewpoint";
-import { viewerNamedViewpoints } from "../../subjectViewpoint/internal/viewerNamedViewpoints";
 import { frameViewerSubject } from "../../subjectViewpoint/internal/frameViewerSubject";
+import { viewerNamedViewpoints } from "../../subjectViewpoint/internal/viewerNamedViewpoints";
 
 /*
  * Turn an inspection view into the camera that draws it and the record that
@@ -62,7 +61,7 @@ import { frameViewerSubject } from "../../subjectViewpoint/internal/frameViewerS
 export function resolveInspectionView(
   props: AutoMovieRenderInspectionCamera.IResolveViewProps,
 ): AutoMovieRenderInspectionCamera.IResolveViewResult {
-  if (!(props.width > 0) || !(props.height > 0))
+  if (props.width <= 0 || props.height <= 0)
     throw new Error(
       `Inspection picture ${props.width} x ${props.height} is not a positive size`,
     );
@@ -77,9 +76,7 @@ export function resolveInspectionView(
     };
 
   // A fixed camera and a subject's view are a position and a target.
-  const own:
-    | ((seconds: number) => IAutoMovieRenderDrawView)
-    | undefined =
+  const own: ((seconds: number) => IAutoMovieRenderDrawView) | undefined =
     view.type === "named" ? props.views?.[view.name] : undefined;
   if (view.type === "fixed" || own !== undefined) {
     if (
@@ -132,12 +129,12 @@ export function resolveInspectionView(
   }
 
   // A named viewpoint is fitted to the bounds.
-  const viewpoints: IAutoMovieRenderViewerViewpoint[] =
-    viewerNamedViewpoints();
-  const viewpoint: IAutoMovieRenderViewerViewpoint | undefined = viewpoints.find(
-    (candidate: IAutoMovieRenderViewerViewpoint): boolean =>
-      candidate.id === view.name,
-  );
+  const viewpoints: IAutoMovieRenderViewerViewpoint[] = viewerNamedViewpoints();
+  const viewpoint: IAutoMovieRenderViewerViewpoint | undefined =
+    viewpoints.find(
+      (candidate: IAutoMovieRenderViewerViewpoint): boolean =>
+        candidate.id === view.name,
+    );
   if (viewpoint === undefined)
     throw new Error(
       `Inspection view "${props.text}" names no view; the names are ${[
@@ -274,7 +271,10 @@ function aim(
 function record(
   text: string,
   camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
-  raster: Pick<AutoMovieRenderInspectionCamera.IResolveViewProps, "width" | "height">,
+  raster: Pick<
+    AutoMovieRenderInspectionCamera.IResolveViewProps,
+    "width" | "height"
+  >,
   target?: IAutoMovieVector3,
 ): IAutoMovieInspectionCamera {
   camera.updateMatrixWorld(true);
@@ -286,16 +286,20 @@ function record(
   const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0)
     .transformDirection(camera.matrixWorld)
     .normalize();
-  const orthographic: boolean = AutoMovieRenderThreeKind.isOrthographicCamera(camera);
-  const projectionIdentity: IAutoMovieInspectionCamera.IProjectionIdentity | undefined =
-    observedProjection(camera, raster);
+  const orthographic: boolean =
+    AutoMovieRenderThreeKind.isOrthographicCamera(camera);
+  const projectionIdentity:
+    | IAutoMovieInspectionCamera.IProjectionIdentity
+    | undefined = observedProjection(camera, raster);
   return {
     view: text,
     projection: orthographic ? "orthographic" : "perspective",
     position: { x: position.x, y: position.y, z: position.z },
     target: target ?? { x: ahead.x, y: ahead.y, z: ahead.z },
     up: { x: up.x, y: up.y, z: up.z },
-    fovDeg: AutoMovieRenderThreeKind.isPerspectiveCamera(camera) ? camera.fov : null,
+    fovDeg: AutoMovieRenderThreeKind.isPerspectiveCamera(camera)
+      ? camera.fov
+      : null,
     metresPerPixel: AutoMovieRenderThreeKind.isOrthographicCamera(camera)
       ? (camera.top - camera.bottom) / raster.height
       : null,
@@ -308,16 +312,26 @@ function record(
 /* Use the applied camera matrices so window offsets and zoom survive the summary. */
 function observedProjection(
   camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
-  { width, height }: Pick<AutoMovieRenderInspectionCamera.IResolveViewProps, "width" | "height">,
+  {
+    width,
+    height,
+  }: Pick<
+    AutoMovieRenderInspectionCamera.IResolveViewProps,
+    "width" | "height"
+  >,
 ): IAutoMovieInspectionCamera.IProjectionIdentity | undefined {
-  if (![width, height].every((size: number): boolean => Number.isSafeInteger(size) && size > 0))
+  // A singular matrix projects distinct points onto one, so it names no
+  // exact projection to compare against.
+  const matrices: readonly THREE.Matrix4[] = [
+    camera.matrixWorldInverse,
+    camera.projectionMatrix,
+  ];
+  if (
+    matrices.some(
+      (matrix: THREE.Matrix4): boolean => matrix.determinant() === 0,
+    )
+  )
     return undefined;
-  const matrices: readonly THREE.Matrix4[] = [camera.matrixWorldInverse, camera.projectionMatrix];
-  for (const matrix of matrices) {
-    const determinant: number = matrix.determinant();
-    if (!matrix.elements.every(Number.isFinite) || !Number.isFinite(determinant) || determinant === 0)
-      return undefined;
-  }
   return {
     width,
     height,

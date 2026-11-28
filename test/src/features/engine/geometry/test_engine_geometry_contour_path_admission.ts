@@ -8,13 +8,13 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * A contour strip admits finite saved geometry and reports only representable
- * generated areas.
+ * A contour strip admits saved geometry on its station planes and reports only
+ * representable generated areas.
  *
  * The triangular prism preserves metre positions, saved ordinals, closed rings
  * and an independent wall area. Rotating both starting ordinals changes the
  * first triangle. Repeated strips preserve finite faces and report incidence.
- * Sparse coordinates, nonfinite stations or objectives and malformed starts
+ * Points off their station plane, negative objectives and out-of-range starts
  * throw. Tests distinguish collapsed faces, cross-product overflow,
  * square-millimetre conversion overflow and overflow of the whole pair's area.
  *
@@ -85,46 +85,39 @@ export function test_engine_geometry_contour_path_admission(): void {
   );
 
   const upper = ordinary.polygons[1]!;
-  const sparse = [0, 1000, 0] satisfies AutoMovieVector3Tuple;
-  Reflect.deleteProperty(sparse, 0);
-  const wrongPoints = (
+  function wrongPoints(
     point: AutoMovieVector3Tuple,
-  ): IAutoMovieTessellateContourPath64.IInput => ({
-    ...ordinary,
-    polygons: [
-      ordinary.polygons[0]!,
-      { ...upper, pointsMm: [upper.pointsMm[0]!, point, upper.pointsMm[2]!] },
-    ],
-  });
+  ): IAutoMovieTessellateContourPath64.IInput {
+    return {
+      ...ordinary,
+      polygons: [
+        ordinary.polygons[0]!,
+        { ...upper, pointsMm: [upper.pointsMm[0]!, point, upper.pointsMm[2]!] },
+      ],
+    };
+  }
   const invalid: [string, IAutoMovieTessellateContourPath64.IInput, string][] =
     [
       [
-        "fractional start P",
-        { ...ordinary, pairs: [{ ...pair, startP: 0.5 }] },
-        "complete finite path",
+        "start P past its ring",
+        { ...ordinary, pairs: [{ ...pair, startP: 3 }] },
+        "A complete path",
       ],
       [
-        "fractional start Q",
-        { ...ordinary, pairs: [{ ...pair, startQ: 0.5 }] },
-        "complete finite path",
+        "negative start Q",
+        { ...ordinary, pairs: [{ ...pair, startQ: -1 }] },
+        "A complete path",
       ],
       [
-        "NaN start",
-        { ...ordinary, pairs: [{ ...pair, startP: Number.NaN }] },
-        "complete finite path",
+        "negative objective",
+        { ...ordinary, pairs: [{ ...pair, objectiveAreaMm2: -1 }] },
+        "A complete path",
       ],
       [
-        "infinite objective",
-        { ...ordinary, pairs: [{ ...pair, objectiveAreaMm2: Infinity }] },
-        "complete finite path",
+        "point off its station plane",
+        wrongPoints([0, 999, 0]),
+        "Y-plane polygons",
       ],
-      ["infinite station", contourStrip(1000, Infinity), "finite Y-plane"],
-      [
-        "nonfinite coordinate",
-        wrongPoints([Infinity, 1000, 0]),
-        "finite Y-plane",
-      ],
-      ["sparse coordinate", wrongPoints(sparse), "finite Y-plane"],
       [
         "whole pair area overflow",
         contourStrip(1e154, 8e153),

@@ -1,13 +1,13 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorAction,
   type IAutoMovieViewerInspectorState,
-
-
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
+
+import { locateInspectorFinding } from "../../../../../packages/viewer/src/inspector/internal/locateInspectorFinding";
 
 /**
  * Showing a finding during playback leaves the request, the playhead and the
@@ -77,7 +77,7 @@ export function test_viewer_inspector_show_inspector_finding(): void {
   const earlier: IRun = run(
     (playhead: AutoMovieViewerInspectorPlayhead, dispatch: IDispatch): void => {
       playhead.pause();
-      dispatch(AutoMovieViewerInspector.locateFinding({ observation: witness, paths }));
+      dispatch(locateInspectorFinding({ observation: witness, paths }));
     },
   );
   TestValidator.equals(
@@ -87,7 +87,8 @@ export function test_viewer_inspector_show_inspector_finding(): void {
   );
 
   // 3. No stop, no edit.
-  const playing: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playing: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   playing.setDuration(4);
   playing.play();
   TestValidator.equals(
@@ -117,9 +118,13 @@ interface IRun {
  * then the readout's stop rule, and reduce every edit in order.
  */
 function run(
-  handler: (playhead: AutoMovieViewerInspectorPlayhead, dispatch: IDispatch) => void,
+  handler: (
+    playhead: AutoMovieViewerInspectorPlayhead,
+    dispatch: IDispatch,
+  ) => void,
 ): IRun {
-  const playhead: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playhead: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   playhead.setDuration(4);
   playhead.seek(3);
   playhead.play();

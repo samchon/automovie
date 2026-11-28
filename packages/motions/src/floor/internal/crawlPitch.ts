@@ -37,9 +37,7 @@ export function crawlPitch(
     MEASURED,
   );
   let source: HumanPosturePreparation.IPrepared | undefined;
-  const at: (degrees: number) => ReturnType<typeof poseBones> = (
-    degrees: number,
-  ): ReturnType<typeof poseBones> => {
+  function at(degrees: number): ReturnType<typeof poseBones> {
     const tilted: IAutoMovieMotionHumanPosture = {
       ...template,
       pitch: degrees,
@@ -67,7 +65,7 @@ export function crawlPitch(
       ).fit().pose;
     }
     return read(pose, resolution());
-  };
+  }
   const pitch: number = crawlFrame.pitched((degrees: number): boolean => {
     const bones: ReturnType<typeof poseBones> = at(degrees);
     return (

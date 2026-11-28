@@ -31,26 +31,8 @@ export interface IAutoMovieRecoverySourceCell {
 
   /** Physical ownership address by open interval or exact boundary plane. */
   stratum:
-    | {
-        /** Interval ownership of an interior or varying clipped source cell. */
-        kind: "open-slab";
-        /** Lower physical boundary of the owning scalar interval in millimetres. */
-        beforeMm: number;
-        /** Upper physical boundary of the owning scalar interval in millimetres. */
-        afterMm: number;
-      }
-    | {
-        /**
-         * Ownership by an exact physical plane for a flat bound or boundary
-         * contact.
-         */
-        kind: "plane";
-        /**
-         * Physical millimetre coordinate at which this cell's scalar stratum
-         * lies.
-         */
-        coordinateMm: number;
-      };
+    | IAutoMovieRecoverySourceCell.IStratumOpenSlab
+    | IAutoMovieRecoverySourceCell.IStratumPlane;
 
   /** Ordered original node IDs around the clipped reference cell. */
   nodes: string[];
@@ -60,4 +42,31 @@ export interface IAutoMovieRecoverySourceCell {
 
   /** Resolved orientation parity flip, or null where qualification is absent. */
   orientationFlip: boolean | null;
+}
+
+/** Named shapes of `IAutoMovieRecoverySourceCell`. */
+export namespace IAutoMovieRecoverySourceCell {
+  /**
+   * The `kind: "open-slab"` variant of `stratum` of
+   * `IAutoMovieRecoverySourceCell`.
+   */
+  export interface IStratumOpenSlab {
+    /** Interval ownership of an interior or varying clipped source cell. */
+    kind: "open-slab";
+    /** Lower physical boundary of the owning scalar interval in millimetres. */
+    beforeMm: number;
+    /** Upper physical boundary of the owning scalar interval in millimetres. */
+    afterMm: number;
+  }
+
+  /** The `kind: "plane"` variant of `stratum` of `IAutoMovieRecoverySourceCell`. */
+  export interface IStratumPlane {
+    /**
+     * Ownership by an exact physical plane for a flat bound or boundary
+     * contact.
+     */
+    kind: "plane";
+    /** Physical millimetre coordinate at which this cell's scalar stratum lies. */
+    coordinateMm: number;
+  }
 }

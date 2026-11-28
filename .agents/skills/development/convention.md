@@ -24,7 +24,16 @@ Group public SDK operations in classes or namespaces. Use one namespace block pe
 
 Rare curried arrows may infer the function type. Annotate their parameters and final return type.
 
-Name object types. Give each object variant in a union a named interface with a literal discriminant. Use `type` for a new tag.
+Name object types. Give each object variant in a union a named interface with a literal discriminant. Use `type` for a new tag. Discriminate a success or failure result by a `success` boolean. When several variants share one `success` value, also tag each of them with `type`.
+
+## Inputs
+
+Trust declared types. Callers match the contract, so runtime checks of a typed value only clutter the code.
+
+- Never test a typed value for its type, shape or `NaN`.
+- Never reject `Infinity`. IEEE 754 gives it a limit meaning, as three.js does for an empty `Box3`.
+- Branch at runtime only to narrow a declared union, to choose an integer-dependent calculation or to enforce a domain condition the types cannot express.
+- Decode external bytes or text by their grammar alone. Do not test the decoded numbers for `NaN` or `Infinity`.
 
 ## Comments
 

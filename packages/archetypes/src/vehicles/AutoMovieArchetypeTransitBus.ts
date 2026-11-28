@@ -1,25 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { addTransitBusSeating } from "./internal/addTransitBusSeating";
 
 /** Constructs a low-floor city bus with passenger contacts and door controls. */
 export namespace AutoMovieArchetypeTransitBus {
   /**
-   * Builds a rigid, two-door low-floor city bus for boarding, standing and seated
-   * passenger scenes. The origin is at road height under the center of the body.
-   * +Z points forward and −X faces the curb in right-hand traffic. Open either
-   * door by advancing its leader to half the doorway width, in metres. The
-   * threshold and aisle are level with one another. Board the front door toward
-   * +X, travel along the aisle and exit the rear door toward −X.
+   * Builds a rigid, two-door low-floor city bus for boarding, standing and
+   * seated passenger scenes. The origin is at road height under the center of
+   * the body. +Z points forward and −X faces the curb in right-hand traffic.
+   * Open either door by advancing its leader to half the doorway width, in
+   * metres. The threshold and aisle are level with one another. Board the front
+   * door toward +X, travel along the aisle and exit the rear door toward −X.
    *
    * The New Flyer 40-foot Xcelsior supplies the nominal envelope, floor height
    * and wheelbase
@@ -30,23 +28,34 @@ export namespace AutoMovieArchetypeTransitBus {
    * passenger routes and handhold use. The grasping diameter follows
    * [§1192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/).
    *
-   * @param params The model id, supplied as an option or as a positional string.
+   * @param params The scene id.
    * @param seed Draws the aisle width in the Xcelsior seat-model range. Omit it
    *   for the nominal 0.59 m aisle.
    * @returns A bus at rest with both passenger doors shut.
    */
   export function create(
-    params: AutoMovieArchetypeTransitBus.IParams | string = {},
+    params: AutoMovieArchetypeTransitBus.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeTransitBus.Affordance, AutoMovieArchetypeTransitBus.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTransitBus.Affordance,
+    AutoMovieArchetypeTransitBus.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTransitBus.Dimension> =
-      new AutoMovieArchetypeDrawSession("transitBus", { aisleWidth: "m" }, seed, {
-        aisleWidth: seed === undefined ? 0.59 : undefined,
-      });
-    const { aisleWidth }: Record<AutoMovieArchetypeTransitBus.Dimension, number> =
-      draw.dimensions({ aisleWidth: AISLE_BAND });
+      new AutoMovieArchetypeDrawSession(
+        "transitBus",
+        { aisleWidth: "m" },
+        seed,
+        {
+          aisleWidth: seed === undefined ? 0.59 : undefined,
+        },
+      );
+    const {
+      aisleWidth,
+    }: Record<AutoMovieArchetypeTransitBus.Dimension, number> = draw.dimensions(
+      { aisleWidth: AISLE_BAND },
+    );
     const builder: BusBuilder = new AutoMovieArchetypeBuilder({
-      id: (typeof params === "string" ? params : params.id) ?? "transitBus",
+      id: params.id ?? "transitBus",
       name: "low-floor transit bus",
       material: "steel",
       draw,
@@ -149,7 +158,6 @@ export namespace AutoMovieArchetypeTransitBus {
     return builder.build(27_750 * AutoMovieArchetypeUnits.POUND);
   }
 
-
   /* Authorable passenger contacts and door controls in the bus frame. */
   /** Optional scene identifier for the bus. */
   export interface IParams {
@@ -191,15 +199,20 @@ type BusBuilder = AutoMovieArchetypeBuilder<
 /*
  * A curbside bay binds its geometry to both moving and fixed affordances.
  */
-type DoorBay = Readonly<{
-  z: number;
-  leader: "frontDoor" | "rearDoor";
-  follower: "frontDoorFollower" | "rearDoorFollower";
-  aperture: "frontDoorway" | "rearDoorway";
-  threshold: "frontThreshold" | "rearThreshold";
-  rail: "frontGrabRail" | "rearGrabRail";
-  railDirection: -1 | 1;
-}>;
+type DoorBay = Readonly<DoorBay.IValue>;
+
+/** Named shapes of `DoorBay`. */
+namespace DoorBay {
+  export interface IValue {
+    z: number;
+    leader: "frontDoor" | "rearDoor";
+    follower: "frontDoorFollower" | "rearDoorFollower";
+    aperture: "frontDoorway" | "rearDoorway";
+    threshold: "frontThreshold" | "rearThreshold";
+    rail: "frontGrabRail" | "rearGrabRail";
+    railDirection: -1 | 1;
+  }
+}
 
 /*
  * Extends the deck to both side walls where no tyre crosses floor height.
@@ -300,7 +313,9 @@ function addDoor(builder: BusBuilder, bay: DoorBay): void {
       extent: null,
       travel: LEAF,
       parts: [panel, pane, cap],
-      ...(dir === -1 ? { follows: { id: bay.leader, ratio: 1 } } : {}),
+      ...(dir === -1
+        ? { follows: { type: "ratio" as const, id: bay.leader, ratio: 1 } }
+        : {}),
     });
   }
 
@@ -502,7 +517,7 @@ const ARCH_TOP: number = 2 * RADIUS + 0.055;
 /*
  * Axle stations on the 283.75-inch wheelbase.
  */
-const AXLES: Readonly<{ front: number; rear: number }> = {
+const AXLES: Readonly<IAxles> = {
   front: 3.5,
   rear: 3.5 - 283.75 * AutoMovieArchetypeUnits.INCH,
 };
@@ -557,3 +572,8 @@ const HEADLAMP: AutoMovieArchetypeBuilder.IOptions = { color: "#e4e4df" };
  * Rear lamp lens marker.
  */
 const TAILLAMP: AutoMovieArchetypeBuilder.IOptions = { color: "#a53f39" };
+
+interface IAxles {
+  front: number;
+  rear: number;
+}

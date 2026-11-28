@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -118,31 +122,31 @@ export namespace HumanCarriedCouplingRigid {
         { x: arm, y: 0, z: 0 },
         { x: 0, y: 0, z: arm },
       ]) {
-        const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          heading,
-          axis,
-        );
+        const turned: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(heading, axis);
         from.push(turned);
         to.push(turned);
       }
     }
-    const mirrored = (
+    function mirrored(
       origin: IAutoMovieVector3,
       directions: readonly IAutoMovieVector3[],
-    ): number[] =>
-      directions.flatMap((d: IAutoMovieVector3): number[] => {
+    ): number[] {
+      return directions.flatMap((d: IAutoMovieVector3): number[] => {
         const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, d);
         const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(origin, d);
         return [a.x, a.y, a.z, b.x, b.y, b.z];
       });
-    const registered: IAutoMovieQuaternion = AutoMovieEngineMath.fitRigidMeshTransform({
-      reference: mirrored(restB, from),
-      target: mirrored(restT, to),
-      vertices: Array.from(
-        { length: 2 * from.length },
-        (_: unknown, i: number): number => i,
-      ),
-    }).rotation;
+    }
+    const registered: IAutoMovieQuaternion =
+      AutoMovieEngineMath.fitRigidMeshTransform({
+        reference: mirrored(restB, from),
+        target: mirrored(restT, to),
+        vertices: Array.from(
+          { length: 2 * from.length },
+          (_: unknown, i: number): number => i,
+        ),
+      }).rotation;
     const support: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       bearer.surfaces.regions[row.theirs];
     const turn: IAutoMovieQuaternion =
@@ -167,7 +171,10 @@ export namespace HumanCarriedCouplingRigid {
       place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
           restT,
-          AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(point, restB)),
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(point, restB),
+          ),
         ),
     };
     return { fit, bones: mine };

@@ -39,13 +39,14 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 export function test_engine_physics_physical_icp_controller_optimality(): void {
   const omega: number = Math.sqrt(9.81 / 0.9);
   const dt: number = 0.004;
-  const parameters: Partial<AutoMovieEnginePhysicalIcpController.IParameters> = {
-    rateWeight: 1e-5,
-    copCmpRateWeight: 1e-6,
-    maxFeedbackParallel: 0.05,
-    maxFeedbackOrthogonal: 0.03,
-    maxFeedbackRate: 2.0,
-  };
+  const parameters: Partial<AutoMovieEnginePhysicalIcpController.IParameters> =
+    {
+      rateWeight: 1e-5,
+      copCmpRateWeight: 1e-6,
+      maxFeedbackParallel: 0.05,
+      maxFeedbackOrthogonal: 0.03,
+      maxFeedbackRate: 2.0,
+    };
   const p: AutoMovieEnginePhysicalIcpController.IParameters = {
     ...AutoMovieEnginePhysicalIcpController.ZULU,
     ...parameters,
@@ -90,22 +91,23 @@ export function test_engine_physics_physical_icp_controller_optimality(): void {
   ];
   for (const c of cases) {
     const desired = { x: 0, y: 0 };
-    const result: AutoMovieEnginePhysicalIcpController.IResult = AutoMovieEnginePhysicalIcpController.update({
-      state: c.state,
-      support: [
-        { x: c.box.x0, y: c.box.y0 },
-        { x: c.box.x1, y: c.box.y0 },
-        { x: c.box.x1, y: c.box.y1 },
-        { x: c.box.x0, y: c.box.y1 },
-      ],
-      desired,
-      desiredVelocity: c.velocity,
-      capture: c.error,
-      center: { x: 0, y: 0 },
-      omega,
-      dt,
-      parameters,
-    });
+    const result: AutoMovieEnginePhysicalIcpController.IResult =
+      AutoMovieEnginePhysicalIcpController.update({
+        state: c.state,
+        support: [
+          { x: c.box.x0, y: c.box.y0 },
+          { x: c.box.x1, y: c.box.y0 },
+          { x: c.box.x1, y: c.box.y1 },
+          { x: c.box.x0, y: c.box.y1 },
+        ],
+        desired,
+        desiredVelocity: c.velocity,
+        capture: c.error,
+        center: { x: 0, y: 0 },
+        omega,
+        dt,
+        parameters,
+      });
 
     // The motion frame and the reference's matrices in it.
     const speed: number = Math.hypot(c.velocity.x, c.velocity.y);
@@ -113,10 +115,12 @@ export function test_engine_physics_physical_icp_controller_optimality(): void {
     const uy: number = speed > 0 ? c.velocity.y / speed : 0;
     const along: number = speed > 0 ? 1 + p.kpParallel : 1 + p.kpOrthogonal;
     const across: number = 1 + p.kpOrthogonal;
-    const frame = (u: number, v: number): number[][] => [
-      [u * ux * ux + v * uy * uy, (u - v) * ux * uy],
-      [(u - v) * ux * uy, u * uy * uy + v * ux * ux],
-    ];
+    function frame(u: number, v: number): number[][] {
+      return [
+        [u * ux * ux + v * uy * uy, (u - v) * ux * uy],
+        [(u - v) * ux * uy, u * uy * uy + v * ux * ux],
+      ];
+    }
     const kGain: number[][] = frame(along, across);
     const magnitude: number =
       speed > 0 ? Math.hypot(along, across) : Math.sqrt(2) * across;
@@ -143,10 +147,13 @@ export function test_engine_physics_physical_icp_controller_optimality(): void {
     const pt = [pc[0]! + pm[0]!, pc[1]! + pm[1]!];
     const q: number = p.copCmpRateWeight / (dt * dt);
     const r: number = p.rateWeight / (dt * dt);
-    const quad = (m: number[][], v: number[]): number =>
-      v[0]! * (m[0]![0]! * v[0]! + m[0]![1]! * v[1]!) +
-      v[1]! * (m[1]![0]! * v[0]! + m[1]![1]! * v[1]!);
-    const cost = (x: number[]): number => {
+    function quad(m: number[][], v: number[]): number {
+      return (
+        v[0]! * (m[0]![0]! * v[0]! + m[0]![1]! * v[1]!) +
+        v[1]! * (m[1]![0]! * v[0]! + m[1]![1]! * v[1]!)
+      );
+    }
+    function cost(x: number[]): number {
       const dc = [x[0]!, x[1]!];
       const dm = [x[2]!, x[3]!];
       const s = [dc[0]! + dm[0]!, dc[1]! + dm[1]!];
@@ -155,7 +162,9 @@ export function test_engine_physics_physical_icp_controller_optimality(): void {
         kInverse[1]![0]! * s[0]! + kInverse[1]![1]! * s[1]! - c.error.y,
       ];
       const cross: number = dir[1]! * s[0]! - dir[0]! * s[1]!;
-      const sq = (v: number[]): number => v[0]! * v[0]! + v[1]! * v[1]!;
+      function sq(v: number[]): number {
+        return v[0]! * v[0]! + v[1]! * v[1]!;
+      }
       return (
         0.5 * quad(copWeight, dc) +
         0.5 * p.cmpWeight * sq(dm) +
@@ -165,13 +174,15 @@ export function test_engine_physics_physical_icp_controller_optimality(): void {
         2 * 0.5 * p.dynamicsWeight * sq(residual) +
         0.5 * p.directionWeight * cross * cross
       );
-    };
+    }
 
     // H and h of J = 1/2 x^T H x - h^T x + c by polarization.
-    const unit = (i: number, scale: number = 1): number[] =>
-      [0, 1, 2, 3].map((j: number): number => (j === i ? scale : 0));
-    const add = (a: number[], b: number[]): number[] =>
-      a.map((v, i) => v + b[i]!);
+    function unit(i: number, scale: number = 1): number[] {
+      return [0, 1, 2, 3].map((j: number): number => (j === i ? scale : 0));
+    }
+    function add(a: number[], b: number[]): number[] {
+      return a.map((v, i) => v + b[i]!);
+    }
     const zero: number = cost([0, 0, 0, 0]);
     const h: number[][] = [0, 1, 2, 3].map((i) =>
       [0, 1, 2, 3].map(
@@ -265,7 +276,7 @@ function bruteForce(
   cost: (x: number[]) => number,
 ): number[] {
   const minima: { x: number[]; cost: number }[] = [];
-  const choose = (start: number, picked: number[]): void => {
+  function choose(start: number, picked: number[]): void {
     const n: number = 4 + picked.length;
     const m: number[][] = Array.from({ length: n }, (_, i) =>
       Array.from({ length: n + 1 }, (_, j): number => {
@@ -292,7 +303,7 @@ function bruteForce(
     if (picked.length === 4) return;
     for (let i: number = start; i < rows.length; i++)
       choose(i + 1, [...picked, i]);
-  };
+  }
   choose(0, []);
   minima.sort((a, b) => a.cost - b.cost);
   if (minima.length === 0) throw new Error("no feasible active set");

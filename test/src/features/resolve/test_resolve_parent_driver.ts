@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   type IAutoMovieDriver,
   IAutoMovieParentDriver,
@@ -12,50 +15,45 @@ import { qclose } from "../internal/qclose";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
 
-const W: (
-  pos: IAutoMovieVector3,
-  rot?: IAutoMovieQuaternion,
-  scl?: IAutoMovieVector3,
-) => number[] = (
+function W(
   pos: IAutoMovieVector3,
   rot: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
   scl: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
-): number[] => AutoMovieEngineMatrix4.compose(pos, rot, scl);
+): number[] {
+  return AutoMovieEngineMatrix4.compose(pos, rot, scl);
+}
 
-const parent: (
-  over: Partial<IAutoMovieParentDriver>,
-) => IAutoMovieParentDriver = (
-  over: Partial<IAutoMovieParentDriver>,
-): IAutoMovieParentDriver => ({
-  type: "parent",
-  owner: "o",
-  parent: "p",
-  translation: false,
-  rotation: false,
-  scale: false,
-  ...over,
-});
+function parent(over: Partial<IAutoMovieParentDriver>): IAutoMovieParentDriver {
+  return {
+    type: "parent",
+    owner: "o",
+    parent: "p",
+    translation: false,
+    rotation: false,
+    scale: false,
+    ...over,
+  };
+}
 
-const trs: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function trs(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
- * A parent driver inherits selected parent world components and recomposes descendants; disabled components retain the owner's values.
+ * A parent driver inherits selected parent world components and recomposes
+ * descendants; disabled components retain the owner's values.
  *
  * Scenarios:
  *
  * 1. All flags on: the owner snaps to the parent's full world frame in position,
  *    rotation (90° about Y), and scale (×2), and its child recomposes off the
  *    new frame.
- * 2. All flags off: the owner's position stays at (3,4,5). This assertion
- *    does not separately check retained rotation and scale.
+ * 2. All flags off: the owner's position stays at (3,4,5). This assertion does not
+ *    separately check retained rotation and scale.
  * 3. A missing owner or parent node rejects an incomplete world map.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Applies resolveWorldDrivers parent descriptors and observes inherited world TRS, descendant movement, unchanged owner position with all flags off and missing-input refusals.
@@ -105,7 +103,11 @@ export function test_resolve_parent_driver(): void {
   );
   TestValidator.predicate(
     "child recomposed off the new owner frame",
-    !vclose(AutoMovieEngineMatrix4.position(world.get("c")!), { x: 0, y: 1, z: 0 }, 1e-3),
+    !vclose(
+      AutoMovieEngineMatrix4.position(world.get("c")!),
+      { x: 0, y: 1, z: 0 },
+      1e-3,
+    ),
   );
 
   // 2. all flags off → owner unchanged
@@ -113,10 +115,19 @@ export function test_resolve_parent_driver(): void {
     ["o", W({ x: 3, y: 4, z: 5 })],
     ["p", W({ x: 10, y: 0, z: 0 }, parentRot, parentScale)],
   ]);
-  AutoMovieEngineResolve.resolveWorldDrivers([parent({})], world2, new Map(), new Map());
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [parent({})],
+    world2,
+    new Map(),
+    new Map(),
+  );
   TestValidator.predicate(
     "all flags off leaves the owner put",
-    vclose(AutoMovieEngineMatrix4.position(world2.get("o")!), { x: 3, y: 4, z: 5 }, 1e-5),
+    vclose(
+      AutoMovieEngineMatrix4.position(world2.get("o")!),
+      { x: 3, y: 4, z: 5 },
+      1e-5,
+    ),
   );
 
   TestValidator.predicate(

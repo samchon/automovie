@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypeStageMatchlock } from "../AutoMovieArchetypeStageMatchlock";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageMatchlock } from "../AutoMovieArchetypeStageMatchlock";
 import { StagePeriodGunConstruction } from "./StagePeriodGunConstruction";
 
 /*

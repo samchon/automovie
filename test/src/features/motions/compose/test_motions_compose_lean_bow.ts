@@ -1,18 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanLean
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
-import {
-  humanPostureHeading
-} from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanLean } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
+import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -53,14 +52,15 @@ export async function test_motions_compose_lean_bow(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const hip = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function hip(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       posture.root,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading(posture),
         body.rest.get("hips")!,
       ),
     );
+  }
 
   // 1. The pivot.
   const tipped: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanLean.tip(

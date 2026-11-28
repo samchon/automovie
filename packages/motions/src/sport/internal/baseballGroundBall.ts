@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -48,41 +48,42 @@ export function baseballGroundBall(
   return (): IAutoMovieMotionHumanPrimitive[] => {
     // The glove on the floor ahead of the shoulders, open forward and up with the fingers down.
     const front: IAutoMovieVector3 = local(entry, { x: 0, y: 0, z: 1 });
-    const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ ...front, y: 1 });
+    const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      ...front,
+      y: 1,
+    });
     const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       ...front,
       y: -1,
     });
-    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(front, baseball.AHEAD * arm);
-    const glovePoint: (
+    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      front,
+      baseball.AHEAD * arm,
+    );
+    function glovePoint(
       posture: IAutoMovieMotionHumanPosture,
       up: number,
       resolution?: baseballGroundBall.IFK,
-    ) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-      up: number,
-      resolution?: baseballGroundBall.IFK,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         {
           ...AutoMovieMotionHumanPlaced.shoulders(body, posture, resolution),
           y: up * arm,
         },
         ahead,
       );
-    const glove: (
+    }
+    function glove(
       posture: IAutoMovieMotionHumanPosture,
       up: number,
       resolution?: baseballGroundBall.IFK,
-    ) => IAutoMovieMotionHumanPlaced.IWristPlace = (
-      posture: IAutoMovieMotionHumanPosture,
-      up: number,
-      resolution?: baseballGroundBall.IFK,
-    ): IAutoMovieMotionHumanPlaced.IWristPlace => ({
-      point: glovePoint(posture, up, resolution),
-      facing,
-      forward: fingers,
-    });
+    ): IAutoMovieMotionHumanPlaced.IWristPlace {
+      return {
+        point: glovePoint(posture, up, resolution),
+        facing,
+        forward: fingers,
+      };
+    }
     // The glove's palm stands on its fingertips, which point 45 degrees down.
     const low: number = (Math.SQRT1_2 * m.hand) / 2 / arm;
     // The hips fall to the squat's depth. Find the trunk's remaining
@@ -105,7 +106,7 @@ export function baseballGroundBall(
         forward: fingers,
       },
     );
-    const outside: (pitch: number) => boolean = (pitch: number): boolean => {
+    function outside(pitch: number): boolean {
       const bones: ReturnType<typeof read> = read(
         AutoMovieMotionHumanTrunk.sunk(
           body,
@@ -130,16 +131,22 @@ export function baseballGroundBall(
         (left.x - wrist.x) ** 2 -
         (left.z - wrist.z) ** 2;
       return span < 0 || left.y - wrist.y > Math.sqrt(span);
-    };
+    }
     // Bound a pitch bracket by the contact skin over the upper body's
     // measured reach from the hips, and keep the reachable bracket end.
     const tolerance: number =
-      (180 * AutoMovieMotionHumanVerdicts.SKIN) / (Math.PI * (m.shoulderHeight - m.hipHeight));
+      (180 * AutoMovieMotionHumanVerdicts.SKIN) /
+      (Math.PI * (m.shoulderHeight - m.hipHeight));
     const inclination: number = !outside(0)
       ? 0
       : outside(baseball.INCLINED)
         ? baseball.INCLINED
-        : AutoMovieEngineMath.bracketedBisection(outside, 0, baseball.INCLINED, tolerance);
+        : AutoMovieEngineMath.bracketedBisection(
+            outside,
+            0,
+            baseball.INCLINED,
+            tolerance,
+          );
     const together: IAutoMovieMotionHumanArmPlanned.ITogether =
       AutoMovieMotionHumanArmPlanned.together(
         context.handover,

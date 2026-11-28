@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
@@ -60,9 +61,12 @@ export function insertSolidMeshPoints(
   keeps: (u: number, v: number) => boolean,
   period?: number,
   indexed: boolean = false,
-): IAutoMovieSolidMeshPlan.ITriangle[] | string {
-  if (period !== undefined && !(period > 0))
-    return "interior insertion needs a finite positive period";
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
+  if (period !== undefined && period <= 0)
+    return {
+      success: false,
+      reason: "interior insertion needs a positive period",
+    };
   const constrained: Set<number> = new Set(
     constraints.flatMap(
       (edge: IAutoMovieSolidMeshConstraints.ISegment): number[] => [
@@ -94,16 +98,34 @@ export function insertSolidMeshPoints(
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
     if (present.has(id) || constrained.has(id) || !keeps(point[0], point[1]))
       continue;
-    const located: Hit[] | string = locate(vertices, result, point, period);
-    const hits: Hit[] = typeof located === "string" ? [] : located;
+    const located: IAutoMovieResult<Hit[]> = locate(
+      vertices,
+      result,
+      point,
+      period,
+    );
+    const hits: Hit[] = !located.success ? [] : located.value;
 
     /*
      * A named refusal with the inserted point and the triangles that located
      * it.
      */
-    const refuse: (detail: string) => string = (detail: string): string =>
-      describe(detail, vertices, result, hits, id, point, period, indexed);
-    if (typeof located === "string") return refuse(located);
+    function refuse(detail: string): IAutoMovieResult.IFailure {
+      return {
+        success: false,
+        reason: describe(
+          detail,
+          vertices,
+          result,
+          hits,
+          id,
+          point,
+          period,
+          indexed,
+        ),
+      };
+    }
+    if (!located.success) return refuse(located.reason);
     if (hits.length === 0 || hits.length > 2)
       return refuse(
         "kept interior point has no unique manifold containing population",
@@ -150,17 +172,18 @@ export function insertSolidMeshPoints(
     for (let h: number = 0; h < hits.length; h++)
       for (let k: number = 0; k < 3; k++) {
         if (k === onEdges[h]) continue;
-        const triangle: IAutoMovieSolidMeshPlan.ITriangle | string = side(
-          result[hits[h]!.index]!,
-          hits[h]!,
-          k,
-          id,
-          point,
-          period,
-          indexed,
-        );
-        if (typeof triangle === "string") return refuse(triangle);
-        made.push(triangle);
+        const triangle: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle> =
+          side(
+            result[hits[h]!.index]!,
+            hits[h]!,
+            k,
+            id,
+            point,
+            period,
+            indexed,
+          );
+        if (!triangle.success) return refuse(triangle.reason);
+        made.push(triangle.value);
       }
     const split: Set<number> = new Set(
       hits.map((hit: Hit): number => hit.index),
@@ -180,14 +203,17 @@ export function insertSolidMeshPoints(
           indexed,
         ),
     );
-    const expanded: IAutoMovieSolidMeshPlan.ITriangle[] | string | null = thin
+    const expanded: IAutoMovieResult<
+      IAutoMovieSolidMeshPlan.ITriangle[] | null
+    > | null = thin
       ? cavity(vertices, result, hits, sourceEdges, id, point, period, indexed)
       : null;
-    if (typeof expanded === "string") return refuse(expanded);
+    // Only a thin split expands a cavity, and only that expansion can refuse.
+    if (expanded !== null && !expanded.success) return refuse(expanded.reason);
     // A strict cavity cannot cross a source constraint or erase an original point. Keep
     // the exact split in that case; the planner reads its constraint region for membership.
     result =
-      expanded ??
+      (expanded === null ? null : expanded.value) ??
       result
         .filter(
           (_: IAutoMovieSolidMeshPlan.ITriangle, index: number): boolean =>
@@ -196,7 +222,7 @@ export function insertSolidMeshPoints(
         .concat(made);
     present.add(id);
   }
-  return result;
+  return { success: true, value: result };
 }
 
 /*
@@ -239,11 +265,7 @@ interface Hit {
 
   /*
    * Three exact edge signs of the point's stored coordinates against `chart`.
-   */ signs: [
-    number,
-    number,
-    number,
-  ];
+   */ signs: [number, number, number];
 
   /*
    * The triangle's corners in the point's cover: each stored phase plus its
@@ -264,7 +286,7 @@ function locate(
   triangles: readonly IAutoMovieSolidMeshPlan.ITriangle[],
   point: Readonly<AutoMovieVector2Tuple>,
   period: number | undefined,
-): Hit[] | string {
+): IAutoMovieResult<Hit[]> {
   const hits: Hit[] = [];
   for (let index: number = 0; index < triangles.length; index++) {
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;
@@ -290,14 +312,20 @@ function locate(
       ];
       if (signs.some((sign: number): boolean => sign < 0)) continue;
       if (contained)
-        return "interior point has ambiguous periodic triangle occurrences";
+        return {
+          success: false,
+          reason: "interior point has ambiguous periodic triangle occurrences",
+        };
       if (signs.filter((sign: number): boolean => sign === 0).length > 1)
-        return "interior point coincides with another authoritative vertex";
+        return {
+          success: false,
+          reason: "interior point coincides with another authoritative vertex",
+        };
       hits.push({ index, lift, signs, chart });
       contained = true;
     }
   }
-  return hits;
+  return { success: true, value: hits };
 }
 
 /*
@@ -316,7 +344,7 @@ function side(
   point: Readonly<AutoMovieVector2Tuple>,
   period: number | undefined,
   indexed: boolean,
-): IAutoMovieSolidMeshPlan.ITriangle | string {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle> {
   const next: number = (k + 1) % 3;
   const phases: number[] = [point[1], hit.chart[k]![1], hit.chart[next]![1]];
   const span: number = Math.max(...phases) - Math.min(...phases);
@@ -324,10 +352,20 @@ function side(
     period !== undefined &&
     (span > period / 2 || (indexed && span === period / 2))
   )
-    return "interior split triangle spans half a period in its output cover";
+    return {
+      success: false,
+      reason: "interior split triangle spans half a period in its output cover",
+    };
   return {
-    vertices: [id, triangle.vertices[k]!, triangle.vertices[next]!],
-    lifts: [0, triangle.lifts[k]! - hit.lift, triangle.lifts[next]! - hit.lift],
+    success: true,
+    value: {
+      vertices: [id, triangle.vertices[k]!, triangle.vertices[next]!],
+      lifts: [
+        0,
+        triangle.lifts[k]! - hit.lift,
+        triangle.lifts[next]! - hit.lift,
+      ],
+    },
   };
 }
 
@@ -428,7 +466,7 @@ function cavity(
   point: Readonly<AutoMovieVector2Tuple>,
   period: number | undefined,
   indexed: boolean,
-): IAutoMovieSolidMeshPlan.ITriangle[] | string | null {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[] | null> {
   const adjacency: Map<string, number[]> = new Map();
   for (let index: number = 0; index < triangles.length; index++)
     for (let k: number = 0; k < 3; k++) {
@@ -436,22 +474,26 @@ function cavity(
       const owners: number[] = adjacency.get(identity) ?? [];
       owners.push(index);
       if (owners.length > 2)
-        return "interior cavity needs manifold original diagonal incidence";
+        return {
+          success: false,
+          reason: "interior cavity needs manifold original diagonal incidence",
+        };
       adjacency.set(identity, owners);
     }
   const selected: Map<number, Pick<Hit, "index" | "lift">> = new Map();
   const boundary: Map<string, Boundary> = new Map();
   const pending: Boundary[] = [];
-  const add: (hit: Pick<Hit, "index" | "lift">) => string | undefined = (
-    hit: Pick<Hit, "index" | "lift">,
-  ): string | undefined => {
+  function add(hit: Pick<Hit, "index" | "lift">): IAutoMovieResult<void> {
     const previousHit: Pick<Hit, "index" | "lift"> | undefined = selected.get(
       hit.index,
     );
     if (previousHit !== undefined)
       return previousHit.lift === hit.lift
-        ? undefined
-        : "interior cavity wraps into incompatible point sheets";
+        ? { success: true, value: undefined }
+        : {
+            success: false,
+            reason: "interior cavity wraps into incompatible point sheets",
+          };
     selected.set(hit.index, hit);
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[hit.index]!;
     for (let k: number = 0; k < 3; k++) {
@@ -466,25 +508,31 @@ function cavity(
       const previous: Boundary | undefined = boundary.get(identity);
       if (previous !== undefined) {
         if (constraints.has(identity))
-          return "interior cavity would erase an original source constraint";
+          return {
+            success: false,
+            reason: "interior cavity would erase an original source constraint",
+          };
         if (
           previous.a !== edge.b ||
           previous.b !== edge.a ||
           previous.first !== edge.last ||
           previous.last !== edge.first
         )
-          return "interior cavity has incompatible directed cover incidence";
+          return {
+            success: false,
+            reason: "interior cavity has incompatible directed cover incidence",
+          };
         boundary.delete(identity);
       } else {
         boundary.set(identity, edge);
         pending.push(edge);
       }
     }
-    return undefined;
-  };
+    return { success: true, value: undefined };
+  }
   for (const hit of hits) {
-    const failure: string | undefined = add(hit);
-    if (failure !== undefined) return failure;
+    const added: IAutoMovieResult<void> = add(hit);
+    if (!added.success) return added;
   }
   for (let cursor: number = 0; cursor < pending.length; cursor++) {
     const edge: Boundary = pending[cursor]!;
@@ -494,21 +542,24 @@ function cavity(
       admitted(vertices, edge, point, period, indexed)
     )
       continue;
-    if (constraints.has(identity)) return null;
+    if (constraints.has(identity)) return { success: true, value: null };
     const next: number | undefined = adjacency
       .get(identity)
       ?.find((index: number): boolean => !selected.has(index));
-    if (next === undefined) return null;
+    if (next === undefined) return { success: true, value: null };
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[next]!;
     const at: number = triangle.vertices.indexOf(edge.a);
     if (at < 0)
-      return "interior cavity neighbour lost its shared original endpoint";
+      return {
+        success: false,
+        reason: "interior cavity neighbour lost its shared original endpoint",
+      };
     const lift: number = triangle.lifts[at]! - edge.first;
-    const failure: string | undefined = add({
+    const added: IAutoMovieResult<void> = add({
       index: next,
       lift,
     });
-    if (failure !== undefined) return failure;
+    if (!added.success) return added;
   }
   const retained: Set<string> = new Set();
   for (const edge of boundary.values()) {
@@ -523,7 +574,7 @@ function cavity(
           `${triangle.vertices[k]}/${triangle.lifts[k]! - hit.lift}`,
         )
       )
-        return null;
+        return { success: true, value: null };
     }
   const result: IAutoMovieSolidMeshPlan.ITriangle[] = triangles.filter(
     (_: IAutoMovieSolidMeshPlan.ITriangle, index: number): boolean =>
@@ -533,7 +584,7 @@ function cavity(
     const lifts: [number, number, number] = [0, edge.first, edge.last];
     result.push({ vertices: [id, edge.a, edge.b], lifts });
   }
-  return result;
+  return { success: true, value: result };
 }
 
 /*

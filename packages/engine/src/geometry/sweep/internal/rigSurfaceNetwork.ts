@@ -103,11 +103,9 @@ import { stencilSubdivisionLimit } from "./stencilSubdivisionLimit";
  * points no patch made, a ring's positions do not match its loop, patches
  * overlap, or the rest fit does not converge.
  */
-export const rigSurfaceNetwork: (
+export function rigSurfaceNetwork(
   props: IAutoMovieRigSurfaceNetwork.IProps,
-) => IAutoMovieSurfaceRig = (
-  props: IAutoMovieRigSurfaceNetwork.IProps,
-): IAutoMovieSurfaceRig => {
+): IAutoMovieSurfaceRig {
   const { network, tier }: typeof props = props;
   const bindings: NonNullable<typeof props.bindings> = props.bindings ?? {};
   function known(
@@ -270,8 +268,7 @@ export const rigSurfaceNetwork: (
     return r;
   }
 
-  const registry: IAutoMovieSurfaceRegistry =
-    registerSurfaceVertices(sweepRig);
+  const registry: IAutoMovieSurfaceRegistry = registerSurfaceVertices(sweepRig);
   const { writers, existing }: IAutoMovieSurfaceRegistry = registry;
   function sample(
     edge: IAutoMovieSurfaceNetwork.IEdge,
@@ -523,7 +520,7 @@ export const rigSurfaceNetwork: (
       return place(positions);
     },
   };
-};
+}
 
 /*
  * Decimal places domain parameters are rounded to when they name a shared

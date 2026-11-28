@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  KickPlans
-} from "../../../../../packages/motions/src/striking/internal/KickPlans";
 import { TestValidator } from "@nestia/e2e";
 
+import { KickPlans } from "../../../../../packages/motions/src/striking/internal/KickPlans";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -15,15 +13,17 @@ import { vclose } from "../../internal/vclose";
  * A plan whose carriage turns ten degrees a metre of goal, its ankle at the
  * goal.
  */
-const plan = (goal: IAutoMovieVector3): KickPlans.IPlan => ({
-  goal,
-  carriage: { turn: 10 * goal.x, lean: 0, pitch: 0, step: goal.x, drive: 0 },
-  leg: (): IAutoMovieMotionHumanKickGeometry.ILeg => ({
-    ankle: goal,
-    hint: { x: 0, y: 1, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  }),
-});
+function plan(goal: IAutoMovieVector3): KickPlans.IPlan {
+  return {
+    goal,
+    carriage: { turn: 10 * goal.x, lean: 0, pitch: 0, step: goal.x, drive: 0 },
+    leg: (): IAutoMovieMotionHumanKickGeometry.ILeg => ({
+      ankle: goal,
+      hint: { x: 0, y: 1, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }),
+  };
+}
 
 /** Standing at the origin. */
 const BASE: IAutoMovieMotionHumanPosture = {

@@ -118,22 +118,53 @@ export namespace IAutoMovieMotionHumanObject {
    * `fixed` sets it as a fixture, which hands grip and never carry
    * (`IAutoMovieMotionHumanProp.fixed`).
    */
-  export type Placement = (
-    | IAutoMovieRigidTransform
-    | {
-        /**
-         * World floor point beneath the object's origin, metres; the object
-         * builder places its origin above this floor point.
-         */
-        at: IAutoMovieVector3;
-        /** Object yaw in degrees about world +Y. */
-        yaw: number;
-      }
-  ) & {
+  export type Placement = PlacementSelection | LegacyPlacement;
+
+  export type PlacementSelection = IRigidPlacement | IFloorPlacement;
+
+  export type LegacyPlacement = ILegacyRigidPlacement | ILegacyFloorPlacement;
+
+  export interface IRigidPlacement extends IRigidPlacementFields {
+    type: "rigid";
+  }
+
+  export interface IFloorPlacement extends IFloorPlacementFields {
+    type: "floor";
+  }
+
+  export interface ILegacyRigidPlacement extends IRigidPlacementFields {
+    type?: never;
+  }
+
+  export interface ILegacyFloorPlacement extends IFloorPlacementFields {
+    type?: never;
+  }
+
+  interface IPlacementOptions {
     /**
      * Whether the object is immovable; omitted leaves the normal movable
      * placement behavior.
      */
     fixed?: boolean;
-  };
+  }
+
+  interface IRigidPlacementFields
+    extends IAutoMovieRigidTransform, IPlacementOptions {
+    at?: never;
+    yaw?: never;
+  }
+
+  interface IFloorPlacementFields extends IPlacementOptions {
+    position?: never;
+    rotation?: never;
+
+    /**
+     * World floor point beneath the object's origin, metres; the object builder
+     * places its origin above this floor point.
+     */
+    at: IAutoMovieVector3;
+
+    /** Object yaw in degrees about world +Y. */
+    yaw: number;
+  }
 }

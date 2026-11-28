@@ -9,35 +9,47 @@ import { AutoMovieRecoveryConicApproximation } from "@automovie/recovery";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 
 /**
- * The fairing step before a section's conic conversion (#3401; lofting.md, Fitting and verification: "fair each section to the scale of
- * the form, which means removing the ripples smaller than the features the form keeps ... The arcs that remain after fairing set the
- * family's layout").
+ * The fairing step before a section's conic conversion (#3401; lofting.md,
+ * Fitting and verification: "fair each section to the scale of the form, which
+ * means removing the ripples smaller than the features the form keeps ... The
+ * arcs that remain after fairing set the family's layout").
  *
- * The section is read as its radius about the course point by phase, and that radius is faired as the periodic smoothing spline of
- * curvature penalty: harmonic n shrunk by 1 / (1 + (n / cut)^4), cut = girth / fairMm, so the harmonic whose wavelength is `fairMm` mm of
- * girth keeps half its amplitude and a ripple of half that wavelength a seventeenth. The faired curve's inflections are the converter's
- * breaks, and so are the two phases where an invented closure meets the skin. The conversion is Ahn's
- * (`approximateRecoveryConicsAhn`), unchanged. `FamilyConicSection.converted` reads its sections through `curve` at `FAIR_MM`.
+ * The section is read as its radius about the course point by phase, and that
+ * radius is faired as the periodic smoothing spline of curvature penalty:
+ * harmonic n shrunk by 1 / (1 + (n / cut)^4), cut = girth / fairMm, so the
+ * harmonic whose wavelength is `fairMm` mm of girth keeps half its amplitude
+ * and a ripple of half that wavelength a seventeenth. The faired curve's
+ * inflections are the converter's breaks, and so are the two phases where an
+ * invented closure meets the skin. The conversion is Ahn's
+ * (`approximateRecoveryConicsAhn`), unchanged. `FamilyConicSection.converted`
+ * reads its sections through `curve` at `FAIR_MM`.
  */
 export namespace FamilyConicFair {
   /**
-   * Fairing cutoff of a trunk section before its conversion, mm of girth: the wavelength the fairing halves. lofting.md: "fair each section to
-   * the scale of the form, which means removing the ripples smaller than the features the form keeps". f1's ripple is its facets': the
-   * sections' turning per unit arclength peaks at 9 to 14 mm of wavelength on the trunk (the median of each 100 mm stretch). The narrowest
-   * grooves the form keeps, the linea alba's and the sternal groove's, are 12 to 20 mm wide. A cutoff at the grooves' upper width takes a
-   * 14 mm ripple to a fifth while the front median and back grooves keep their inflections on the chest (450 to 600 mm), and on the abdomen (300 to 400 mm) it leaves
-   * 2.4 inflections on a side's back quarter where the least-squares cubic B-spline with a control every 6 mm left 11.8: that ripple, cut
-   * by the converter into arcs at every inflection, spent its arc budget and the rest of the turn was dropped (a partial conversion).
-   * Another region sets its own cutoff from its own narrowest kept feature (`FamilyConicConvert.cutoff`).
+   * Fairing cutoff of a trunk section before its conversion, mm of girth: the
+   * wavelength the fairing halves. lofting.md: "fair each section to the scale
+   * of the form, which means removing the ripples smaller than the features the
+   * form keeps". f1's ripple is its facets': the sections' turning per unit
+   * arclength peaks at 9 to 14 mm of wavelength on the trunk (the median of
+   * each 100 mm stretch). The narrowest grooves the form keeps, the linea
+   * alba's and the sternal groove's, are 12 to 20 mm wide. A cutoff at the
+   * grooves' upper width takes a 14 mm ripple to a fifth while the front median
+   * and back grooves keep their inflections on the chest (450 to 600 mm), and
+   * on the abdomen (300 to 400 mm) it leaves 2.4 inflections on a side's back
+   * quarter where the least-squares cubic B-spline with a control every 6 mm
+   * left 11.8: that ripple, cut by the converter into arcs at every inflection,
+   * spent its arc budget and the rest of the turn was dropped (a partial
+   * conversion). Another region sets its own cutoff from its own narrowest kept
+   * feature (`FamilyConicConvert.cutoff`).
    */
   export const FAIR_MM: number = 20;
 
   /**
    * Radius of a closed polygon along one ray from the chart origin.
    *
-   * A star-shaped section meets every ray once. Where a faceted source meets
-   * it more than once the outermost hit is returned and `folds` counts the
-   * event, so the caller reports the non-star interval instead of losing it.
+   * A star-shaped section meets every ray once. Where a faceted source meets it
+   * more than once the outermost hit is returned and `folds` counts the event,
+   * so the caller reports the non-star interval instead of losing it.
    */
   export function radius(
     points: readonly C.P[],
@@ -69,13 +81,19 @@ export namespace FamilyConicFair {
     /** Its phase interval about the course point, radians, increasing. */
     domain: readonly [number, number];
 
-    /** Its rational quadratic: endpoint, tangent intersection, endpoint, chart mm. */
+    /**
+     * Its rational quadratic: endpoint, tangent intersection, endpoint, chart
+     * mm.
+     */
     controls: IAutoMovieRegisteredConicArc["controls"];
 
     /** Its middle weight; the shoulder `rho = w / (1 + w)`. */
     weight: number;
 
-    /** +1 where it bends as the section does round its course (outward), -1 inward, 0 a line. */
+    /**
+     * +1 where it bends as the section does round its course (outward), -1
+     * inward, 0 a line.
+     */
     bend: number;
 
     /** Its turn, radians: the angle between its control legs. */
@@ -85,7 +103,10 @@ export namespace FamilyConicFair {
     closure: boolean;
   }
 
-  /** One groove of the faired, converted section: a maximal run of inward arcs on skin. */
+  /**
+   * One groove of the faired, converted section: a maximal run of inward arcs
+   * on skin.
+   */
   export interface IGroove {
     /** Phase of its start inflection, radians. */
     from: number;
@@ -93,20 +114,26 @@ export namespace FamilyConicFair {
     /** Phase of its end inflection, radians. */
     to: number;
 
-    /** Phase of its floor, the point farthest inside the chord of its inflections, radians. */
+    /**
+     * Phase of its floor, the point farthest inside the chord of its
+     * inflections, radians.
+     */
     floor: number;
 
     /** Its whole inward turn, radians. */
     turn: number;
 
-    /** Its depth, mm: how far its floor lies inside the chord of its two inflections. */
+    /**
+     * Its depth, mm: how far its floor lies inside the chord of its two
+     * inflections.
+     */
     depthMm: number;
   }
 
   /** A faired section's conversion. */
   export interface IConversion {
     /** The converter's status: complete, partial or refused. */
-    status: IAutoMovieConicApproximation.IResult["status"];
+    status: IAutoMovieConicApproximation.IFitted["type"] | "refused";
 
     /** The converter's largest sampled error against the faired section, mm. */
     errorMm: number;
@@ -117,13 +144,22 @@ export namespace FamilyConicFair {
     /** Its grooves, every maximal run of inward skin arcs, in phase order. */
     grooves: IGroove[];
 
-    /** The faired radius's largest departure from the source's, mm, over 720 phases. */
+    /**
+     * The faired radius's largest departure from the source's, mm, over 720
+     * phases.
+     */
     fairMaxMm: number;
 
-    /** The faired radius's mean departure from the source's, mm, over 720 phases. */
+    /**
+     * The faired radius's mean departure from the source's, mm, over 720
+     * phases.
+     */
     fairMeanMm: number;
 
-    /** Rays from the course that meet the source more than once, of 720: zero for a star-shaped section. */
+    /**
+     * Rays from the course that meet the source more than once, of 720: zero
+     * for a star-shaped section.
+     */
     folds: number;
 
     /** The source's girth, mm. */
@@ -133,9 +169,11 @@ export namespace FamilyConicFair {
     diagnostics: string[];
 
     /**
-     * The closure guard: the largest gap, mm, between the skin faired with its closures and the skin faired alone (`skinAlone`), within one
-     * cutoff of arclength on the skin's side of each closure's edges; zero without a closure. Over the layout tolerance, the closure pulls
-     * the skin beside it.
+     * The closure guard: the largest gap, mm, between the skin faired with its
+     * closures and the skin faired alone (`skinAlone`), within one cutoff of
+     * arclength on the skin's side of each closure's edges; zero without a
+     * closure. Over the layout tolerance, the closure pulls the skin beside
+     * it.
      */
     closureGuardMm: number;
 
@@ -145,19 +183,27 @@ export namespace FamilyConicFair {
 
   /** Options of a conversion. */
   export interface IOptions {
-    /** The converter's sampled tolerance, mm; `FamilyConicSection`'s own conversion uses 0.25. */
+    /**
+     * The converter's sampled tolerance, mm; `FamilyConicSection`'s own
+     * conversion uses 0.25.
+     */
     toleranceMm: number;
 
     /** The fairing cutoff wavelength, mm of girth; default `FAIR_MM`. */
     fairMm?: number;
 
     /**
-     * Each invented closure's phases, radians, where it leaves and rejoins the skin, running counter-clockwise from the first to the second:
-     * one for a part closed across its root, two for a trunk loop closed across both arm cuts.
+     * Each invented closure's phases, radians, where it leaves and rejoins the
+     * skin, running counter-clockwise from the first to the second: one for a
+     * part closed across its root, two for a trunk loop closed across both arm
+     * cuts.
      */
     closures?: readonly (readonly [number, number])[];
 
-    /** Whether to read the closure guard (`IConversion.closureGuardMm`); a measure of the source and its fairing, so read once, at one tolerance. */
+    /**
+     * Whether to read the closure guard (`IConversion.closureGuardMm`); a
+     * measure of the source and its fairing, so read once, at one tolerance.
+     */
     guard?: boolean;
   }
 
@@ -171,16 +217,21 @@ export namespace FamilyConicFair {
   };
 
   /**
-   * The closed curve's seam, where the converter starts and ends, at an eighth of a turn: started on the median line (phase 0), the
-   * converter cut dozens of short arcs there whose bends flipped sign, a concavity and inflections on the front median of a section with
-   * none (f1's made falling groove at 0 mm).
+   * The closed curve's seam, where the converter starts and ends, at an eighth
+   * of a turn: started on the median line (phase 0), the converter cut dozens
+   * of short arcs there whose bends flipped sign, a concavity and inflections
+   * on the front median of a section with none (f1's made falling groove at 0
+   * mm).
    */
   const SEAM: number = Math.PI / 4;
 
   const wrap = (x: number): number =>
     ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 
-  /** The faired section as the converter's source: radius by phase about the origin, faired; breaks at its inflections and the closure's ends. */
+  /**
+   * The faired section as the converter's source: radius by phase about the
+   * origin, faired; breaks at its inflections and the closure's ends.
+   */
   export function curve(
     points: readonly C.P[],
     options: Pick<IOptions, "fairMm" | "closures"> = {},
@@ -343,11 +394,16 @@ export namespace FamilyConicFair {
   }
 
   /**
-   * The section's skin faired alone, as an open curve: the radius of each skin arc between two closures (or round the whole section without
-   * one) by phase, a discrete smoothing spline with natural ends, its second-difference penalty `lambda` set so the harmonic whose
-   * wavelength is `fairMm` of arclength keeps half its amplitude, as the periodic spline of `curve` does (a response 1 / (1 + lambda
-   * (2 - 2 cos w)^2) at the frequency w per sample). The closure guard's reference (`IConversion.closureGuardMm`); never a source of the
-   * conversion. Read as the closed spline with the closure unweighted instead, the reference swung across the opening by itself.
+   * The section's skin faired alone, as an open curve: the radius of each skin
+   * arc between two closures (or round the whole section without one) by phase,
+   * a discrete smoothing spline with natural ends, its second-difference
+   * penalty `lambda` set so the harmonic whose wavelength is `fairMm` of
+   * arclength keeps half its amplitude, as the periodic spline of `curve` does
+   * (a response 1 / (1 + lambda (2 - 2 cos w)^2) at the frequency w per
+   * sample). The closure guard's reference (`IConversion.closureGuardMm`);
+   * never a source of the conversion. Read as the closed spline with the
+   * closure unweighted instead, the reference swung across the opening by
+   * itself.
    */
   export function skinAlone(
     points: readonly C.P[],
@@ -462,7 +518,10 @@ export namespace FamilyConicFair {
     return most;
   }
 
-  /** Fair a section about its course point (the chart's origin), convert it, and read its arcs as grooves. */ export function convert(
+  /**
+   * Fair a section about its course point (the chart's origin), convert it, and
+   * read its arcs as grooves.
+   */ export function convert(
     points: readonly C.P[],
     options: IOptions,
   ): IConversion {
@@ -517,7 +576,7 @@ export namespace FamilyConicFair {
         };
       });
     return {
-      status: result.status,
+      status: result.success ? result.type : "refused",
       errorMm: result.maximumSampleErrorMm,
       arcs,
       grooves: grooves(arcs),
@@ -538,7 +597,10 @@ export namespace FamilyConicFair {
     };
   }
 
-  /** The maximal runs of inward skin arcs, round the closed chain (a line inside a run belongs to it). */
+  /**
+   * The maximal runs of inward skin arcs, round the closed chain (a line inside
+   * a run belongs to it).
+   */
   export function grooves(arcs: readonly IArc[]): IGroove[] {
     const n: number = arcs.length;
     if (n === 0) return [];

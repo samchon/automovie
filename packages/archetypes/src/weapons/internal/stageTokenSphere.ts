@@ -1,8 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetypeFrame } from "../../core/index";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
 import type { StageTokenConstruction } from "./StageTokenConstruction";
-import { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
+import { projectileFlight } from "./projectileFlight";
 
 /*
  * Record the round screen-prop body.
@@ -51,7 +52,7 @@ export function stageTokenSphere(
     ...(kind === "ball"
       ? {}
       : { rests: stone ? ("stone" as const) : ("steel" as const) }),
-    ...AutoMovieArchetypeProjectile.flight(kind, model, r),
+    ...projectileFlight(kind, model, r),
   });
 }
 

@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createFoldingKnife as createFoldingKnifeImplementation } from "./internal/createFoldingKnife";
 
 /** Public operations for Auto Movie Archetype Folding Knife. */
@@ -12,16 +12,18 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * `blade` hinge, from folded into the handle's slot at 0, its edge inside, to
    * open and locked at 180 degrees, pointing along `+Z`: a lock holds the blade
    * at the hinge's end, which the drive's last travel keeps. `grip` is the
-   * handle, taken from below; `stud` is the thumb stud on the blade's spine that
-   * opens it; `point` the blade's tip.
+   * handle, taken from below; `stud` is the thumb stud on the blade's spine
+   * that opens it; `point` the blade's tip.
    *
    * @param params The optional scene id.
    * @returns The knife and its contacts, metres.
    */
-  export function create(params?: AutoMovieArchetypeFoldingKnife.IParams): AutoMovieArchetype<
-  AutoMovieArchetypeFoldingKnife.Affordance,
-  AutoMovieArchetypeFoldingKnife.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeFoldingKnife.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeFoldingKnife.Affordance,
+    AutoMovieArchetypeFoldingKnife.Dimension
+  > {
     return createFoldingKnifeImplementation(params);
   }
 
@@ -53,4 +55,5 @@ export namespace AutoMovieArchetypeFoldingKnife {
 
     /** The mass. */
     mass: number;
-  }}
+  }
+}

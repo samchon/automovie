@@ -6,23 +6,13 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanArm
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
-import {
-  motionHumanArmJointCourse
-} from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointCourse";
-import {
-  AutoMovieMotionHumanBend
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanArm } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
+import { motionHumanArmJointCourse } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointCourse";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -87,32 +77,36 @@ export async function test_motions_compose_arm_joint_course(): Promise<void> {
       },
     },
   };
-  const input = (
-    seconds: number,
-  ): motionHumanArmJointCourse.IInput => ({
-    posture: reaching,
-    sides: ["left"],
-    held,
-    share: seconds,
-  });
-  const course: motionHumanArmJointCourse.Course =
-    motionHumanArmJointCourse(body, [STRETCH], input);
+  function input(seconds: number): motionHumanArmJointCourse.IInput {
+    return {
+      posture: reaching,
+      sides: ["left"],
+      held,
+      share: seconds,
+    };
+  }
+  const course: motionHumanArmJointCourse.Course = motionHumanArmJointCourse(
+    body,
+    [STRETCH],
+    input,
+  );
   const carried: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanArm.carry(
     body,
     reaching,
     held,
     0.5,
   );
-  const same = (
+  function same(
     a: IAutoMovieMotionHumanPosture,
     b: IAutoMovieMotionHumanPosture,
-  ): boolean =>
-    (["leftUpperArm", "leftLowerArm", "leftHand"] as const).every(
+  ): boolean {
+    return (["leftUpperArm", "leftLowerArm", "leftHand"] as const).every(
       (bone: "leftUpperArm" | "leftLowerArm" | "leftHand"): boolean =>
         [0, 1, 2].every((i: number): boolean =>
           nclose(a.joints[bone]![i]!, b.joints[bone]![i]!, ROUNDING),
         ),
     );
+  }
 
   // 1. At a knot.
   const middle: IAutoMovieMotionHumanPosture = course(0.5, reaching, 0.5);
@@ -134,8 +128,9 @@ export async function test_motions_compose_arm_joint_course(): Promise<void> {
   // 3. A carrier.
   const carrier: motionHumanArmJointCourse.ICarrier =
     motionHumanArmJointCourse.carrier(body);
-  const posture = (seconds: number): IAutoMovieMotionHumanPosture =>
-    carrier.carry(seconds, input(seconds));
+  function posture(seconds: number): IAutoMovieMotionHumanPosture {
+    return carrier.carry(seconds, input(seconds));
+  }
   const before: IAutoMovieMotionHumanPosture = posture(0.5);
   carrier.prepare([STRETCH], posture);
   TestValidator.predicate(

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 import { createChariot } from "./cart/createChariot";
 
@@ -7,15 +7,16 @@ export namespace AutoMovieArchetypeChariot {
   /**
    * Two-wheeled standing chariot.
    *
-   * The pole coupling leads along +Z from the axle. The platform and rail support
-   * standing performers.
+   * The pole coupling leads along +Z from the axle. The platform and rail
+   * support standing performers.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeChariot.IParams = {},

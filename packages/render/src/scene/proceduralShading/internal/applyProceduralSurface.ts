@@ -2,8 +2,8 @@ import { AutoMovieEngineMaterial } from "@automovie/engine";
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderProceduralNoiseGlsl } from "../../AutoMovieRenderProceduralNoiseGlsl";
 import { AutoMovieRenderMaterial } from "../../AutoMovieRenderMaterial";
+import { AutoMovieRenderProceduralNoiseGlsl } from "../../AutoMovieRenderProceduralNoiseGlsl";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../IAutoMovieRenderMaterialShaderSource";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
@@ -30,13 +30,10 @@ import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
  * once here from the surface; the program key names the kind and whether a
  * piece is sampled, so materials of one kind share a program.
  */
-export const applyProceduralSurface: (
+export function applyProceduralSurface(
   material: THREE.MeshStandardMaterial,
   surface: IAutoMovieProceduralSurface,
-) => void = (
-  material: THREE.MeshStandardMaterial,
-  surface: IAutoMovieProceduralSurface,
-): void => {
+): void {
   const frame: ReturnType<
     typeof AutoMovieEngineMaterial.proceduralFrame
   > | null =
@@ -176,4 +173,4 @@ export const applyProceduralSurface: (
         );
     },
   });
-};
+}

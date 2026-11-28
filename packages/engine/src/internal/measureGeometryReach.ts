@@ -10,7 +10,6 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createGeometryActorReader } from "./createGeometryActorReader";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { reachPose } from "../kinematics/internal/reachPose";
 import { resolvePose } from "../kinematics/internal/resolvePose";
@@ -18,6 +17,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { validatePose } from "../validation/internal/validatePose";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
  * Measure each available arm's rest-chain reach gap in model metres at
@@ -26,10 +26,11 @@ import { validatePose } from "../validation/internal/validatePose";
  */
 export function measureGeometryReach(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "reach" }>,
+  request: IAutoMovieGeometryQuery.IReach,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
 
   const sampledTime: number = request.time ?? 0;
 
@@ -63,7 +64,10 @@ export function measureGeometryReach(
       ? nodeLocal
       : toModelPoint(
           nodeLocal,
-          AutoMovieEngineTransform.of(spatial.poseRoot.translation, spatial.poseRoot.rotation),
+          AutoMovieEngineTransform.of(
+            spatial.poseRoot.translation,
+            spatial.poseRoot.rotation,
+          ),
         );
 
   if (localTarget === null)
@@ -124,15 +128,11 @@ interface IArmReachMeasurement {
   poseWithinRom: boolean;
 }
 
-const measureArmReach: (
+function measureArmReach(
   skeleton: IAutoMovieSkeleton,
   side: "left" | "right",
   target: IAutoMovieVector3,
-) => IArmReachMeasurement | null = (
-  skeleton: IAutoMovieSkeleton,
-  side: "left" | "right",
-  target: IAutoMovieVector3,
-): IArmReachMeasurement | null => {
+): IArmReachMeasurement | null {
   const upperName: "leftUpperArm" | "rightUpperArm" =
     side === "left" ? "leftUpperArm" : "rightUpperArm";
   const lowerName: "leftLowerArm" | "rightLowerArm" =
@@ -173,15 +173,12 @@ const measureArmReach: (
     poseWithinRom:
       pose !== null && validatePose({ pose, skeleton }).items.length === 0,
   };
-};
+}
 
-const toModelPoint: (
+function toModelPoint(
   point: IAutoMovieVector3,
   transform: IAutoMovieTransform,
-) => IAutoMovieVector3 | null = (
-  point: IAutoMovieVector3,
-  transform: IAutoMovieTransform,
-): IAutoMovieVector3 | null => {
+): IAutoMovieVector3 | null {
   if (
     Math.abs(transform.scale.x) < 1e-6 ||
     Math.abs(transform.scale.y) < 1e-6 ||
@@ -197,4 +194,4 @@ const toModelPoint: (
     y: unrotated.y / transform.scale.y,
     z: unrotated.z / transform.scale.z,
   };
-};
+}

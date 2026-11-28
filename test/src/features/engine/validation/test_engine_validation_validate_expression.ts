@@ -1,8 +1,12 @@
-import {
-  validateExpression
-} from "../../../../../packages/engine/src/validation/internal/validateExpression";
-import type { IAutoMovieConstraintViolation } from "@automovie/interface";
+import { AutoMovieEngineViolationCollector } from "@automovie/engine";
+import type {
+  AutoMovieViolationKind,
+  IAutoMovieConstraintViolation,
+  IAutoMovieViolationAppendRangeSink,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { validateExpression } from "../../../../../packages/engine/src/validation/internal/validateExpression";
 
 /**
  * `validateExpression` holds an expression's intensity and every blendshape
@@ -20,8 +24,38 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The accepted intensity and weight are both one half. Values 1.5 and two exceed [0, 1], and the two rows name the same channel, requiring a distinct duplicate finding.
  */
 export function test_engine_validation_validate_expression(): void {
-  const findings = (intensity: number, weights: number[]): string[][] =>
-    validateExpression({
+  const created: AutoMovieEngineViolationCollector = validateExpression({
+    expression: { preset: "neutral", intensity: 1, blendshapes: null },
+  });
+  TestValidator.predicate(
+    "omitting the sink creates the canonical runtime collector",
+    created instanceof AutoMovieEngineViolationCollector,
+  );
+  const appended: string[] = [];
+  const sink: IAutoMovieViolationAppendRangeSink = {
+    push(_kind: AutoMovieViolationKind, path: string): void {
+      appended.push(path);
+    },
+    range(path: string, value: number, min: number, max: number): void {
+      if (value < min || value > max) appended.push(path);
+    },
+  };
+  const injected: IAutoMovieViolationAppendRangeSink = validateExpression({
+    expression: { preset: "neutral", intensity: 2, blendshapes: null },
+    collector: sink,
+  });
+  TestValidator.predicate(
+    "an independently supplied sink retains its identity",
+    injected === sink,
+  );
+  TestValidator.equals(
+    "a narrow sink observes only the expression check",
+    appended,
+    ["$input.intensity"],
+  );
+
+  function findings(intensity: number, weights: number[]): string[][] {
+    return validateExpression({
       expression: {
         preset: "neutral",
         intensity,
@@ -34,6 +68,7 @@ export function test_engine_validation_validate_expression(): void {
       item.kind,
       item.path,
     ]);
+  }
   TestValidator.equals(
     "each expression's findings",
     [findings(0.5, [0.5]), findings(1.5, [0.5, 2])],

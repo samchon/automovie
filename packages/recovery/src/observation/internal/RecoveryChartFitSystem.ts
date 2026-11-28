@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
   IAutoMovieRecoveryChartFitSystem,
 } from "@automovie/interface";
@@ -9,11 +10,10 @@ import { RecoveryChartFitRows as O } from "./RecoveryChartFitRows";
  * Assemble the same sparse weighted system and its bounded rank diagnostics.
  */
 export function RecoveryChartFitSystem(
-  input: Parameters<IAutoMovieRecoveryChartFitSystem.Operation>[0],
-  prepared: Parameters<IAutoMovieRecoveryChartFitSystem.Operation>[1],
-): ReturnType<IAutoMovieRecoveryChartFitSystem.Operation> {
+  input: IAutoMovieRecoveryChartFit.Input,
+  prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
+): IAutoMovieRecoveryChartFitSystem.IResult {
   const {
-    finite,
     lower,
     upper,
     origin,
@@ -24,7 +24,7 @@ export function RecoveryChartFitSystem(
     unknowns,
     normalizedConstants,
     totalWeight,
-  }: ReturnType<IAutoMovieRecoveryChartFitPrepare.Operation> = prepared;
+  }: IAutoMovieRecoveryChartFitPrepare.IResult = prepared;
   const diagonal: Float64Array = new Float64Array(unknowns);
   const hessian: Map<number, number>[] = Array.from(
     { length: unknowns },
@@ -38,17 +38,16 @@ export function RecoveryChartFitSystem(
     if (
       sample.patch < 0 ||
       sample.patch >= input.patches.length ||
-      !finite(sample.pointMm) ||
       sample.pointMm.some(
         (x: number, k: number): boolean => x < lower[k]! || x > upper[k]!,
       ) ||
-      !(sample.weight > 0) ||
+      sample.weight <= 0 ||
       sample.u < 0 ||
       sample.u > 1 ||
       sample.v < 0 ||
       sample.v > 1
     )
-      throw new Error("Finite chart-local point correspondences are required");
+      throw new Error("Chart-local point correspondences are required");
     for (const row of O(sample)) {
       if (row.kind === "physical-gradient") physicalJetRows++;
       const terms: Map<number, number> = new Map();
@@ -74,7 +73,7 @@ export function RecoveryChartFitSystem(
         throw new Error(
           "Reduced observation stencil exceeds its explicit assembly-work budget",
         );
-      if (!(weight > 0))
+      if (weight <= 0)
         throw new Error(
           "An observation weight cannot be represented after normalization",
         );
@@ -199,7 +198,7 @@ export function RecoveryChartFitSystem(
       for (let i: number = 0; i < unknowns; i++)
         if (!selected.has(i) && (pivot < 0 || residual[i]! > residual[pivot]!))
           pivot = i;
-      if (pivot < 0 || !(residual[pivot]! > rankTolerance * largest)) break;
+      if (pivot < 0 || residual[pivot]! <= rankTolerance * largest) break;
       const value: number = residual[pivot]!;
       smallest = Math.min(smallest, value);
       selected.add(pivot);

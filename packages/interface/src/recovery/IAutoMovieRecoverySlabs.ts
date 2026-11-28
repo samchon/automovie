@@ -49,7 +49,37 @@ export interface IAutoMovieRecoverySlabs {
    * Bound saved sections in request order, each carrying independent source
    * lineage and raw contour facts.
    */
-  sections: Array<{
+  sections: Array<IAutoMovieRecoverySlabs.ISection>;
+
+  /**
+   * Source slab observations keyed by the requested increasing physical cut
+   * pairs.
+   */
+  slabs: IAutoMovieRecoverySlabObservation[];
+}
+
+/** Named shapes of `IAutoMovieRecoverySlabs`. */
+export namespace IAutoMovieRecoverySlabs {
+  /** The `rawContours` of `sections` of `IAutoMovieRecoverySlabs`. */
+  export interface ISectionRawContour {
+    /** Original ordinal of the contour in the repeated exact cut. */
+    contourIndex: number;
+
+    /** Whether the repeated raw cut is closed. */
+    closed: boolean;
+
+    /** Number of raw cut points in this contour. */
+    observationCount: number;
+
+    /**
+     * Whether saved publication supported a closure comparison. A saved fit
+     * failure provides no closure evidence.
+     */
+    savedClosureCompared: boolean;
+  }
+
+  /** The `sections` of `IAutoMovieRecoverySlabs`. */
+  export interface ISection {
     /** Physical millimetre station at which the saved section was recut. */
     coordinateMm: number;
 
@@ -60,27 +90,6 @@ export interface IAutoMovieRecoverySlabs {
     sourceLineage: IAutoMovieRecoverySourceLineage[];
 
     /** Freshly recut contour observations in original contour order. */
-    rawContours: Array<{
-      /** Original ordinal of the contour in the repeated exact cut. */
-      contourIndex: number;
-
-      /** Whether the repeated raw cut is closed. */
-      closed: boolean;
-
-      /** Number of raw cut points in this contour. */
-      observationCount: number;
-
-      /**
-       * Whether saved publication supported a closure comparison. A saved fit
-       * failure provides no closure evidence.
-       */
-      savedClosureCompared: boolean;
-    }>;
-  }>;
-
-  /**
-   * Source slab observations keyed by the requested increasing physical cut
-   * pairs.
-   */
-  slabs: IAutoMovieRecoverySlabObservation[];
+    rawContours: Array<IAutoMovieRecoverySlabs.ISectionRawContour>;
+  }
 }

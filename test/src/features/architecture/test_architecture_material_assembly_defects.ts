@@ -14,37 +14,41 @@ import {
   violationCount,
 } from "../internal/predicates";
 
-const judge: (
+function judge(
   one: IAutoMovieMaterialAssembly,
   host?: { thickness: number },
-) => IAutoMovieValidation = (
-  one: IAutoMovieMaterialAssembly,
-  host?: { thickness: number },
-): IAutoMovieValidation =>
-  AutoMovieEngineArchitecture.validateMaterialAssembly({ assembly: one, host });
+): IAutoMovieValidation {
+  return AutoMovieEngineArchitecture.validateMaterialAssembly({
+    assembly: one,
+    host,
+  });
+}
 
-const twoLayer: (
-  overrides?: Partial<IAutoMovieMaterialAssembly>,
-) => IAutoMovieMaterialAssembly = (
+function twoLayer(
   overrides: Partial<IAutoMovieMaterialAssembly> = {},
-): IAutoMovieMaterialAssembly =>
-  assembly([layer("core", 0.1), layer("skin", 0.01, { finish: true })], {
+): IAutoMovieMaterialAssembly {
+  return assembly([layer("core", 0.1), layer("skin", 0.01, { finish: true })], {
     faces: { first: "concealed", last: "exposed" },
     ...overrides,
   });
+}
 
 /**
- * Validate layer, finish and host-dimension contradictions beside admitted neighbors.
+ * Validate layer, finish and host-dimension contradictions beside admitted
+ * neighbors.
  *
- * Layer fields, stack-end finishes and host dimensions have distinct corrective actions, so cases observe located violations as well as admission. The finish helper retains the multi-layer and single-layer assertions under this discoverable entry.
+ * Layer fields, stack-end finishes and host dimensions have distinct corrective
+ * actions, so cases observe located violations as well as admission. The finish
+ * helper retains the multi-layer and single-layer assertions under this
+ * discoverable entry.
  *
  * Scenarios:
  *
  * 1. A clean two-layer stack with one exposed face produces no violation and
  *    anchors the defective neighboring declarations.
- * 2. Envelope fields are refused one at a time: unknown axis, unknown
- *    sense, non-finite offset, unknown face exposure, and an empty stack, whose
- *    single violation proves the finish rules stay silent with nothing to say.
+ * 2. Envelope fields are refused one at a time: unknown axis, unknown sense,
+ *    non-finite offset, unknown face exposure, and an empty stack, whose single
+ *    violation proves the finish rules stay silent with nothing to say.
  * 3. Layer identity is refused: a duplicate id and a blank role.
  * 4. Layer substance conflicts are refused: an unknown substance word, a negative
  *    thickness, a non-finite thickness, a zero-thickness solid, a
@@ -200,17 +204,15 @@ export function test_architecture_material_assembly_defects(): void {
     { duplicateId: true, blankRole: true },
   );
 
-  const withCore: (
-    core: Partial<IAutoMovieMaterialAssembly["layers"][number]>,
-    thickness?: number,
-  ) => IAutoMovieMaterialAssembly = (
+  function withCore(
     core: Partial<IAutoMovieMaterialAssembly["layers"][number]>,
     thickness: number = 0.1,
-  ): IAutoMovieMaterialAssembly =>
-    assembly(
+  ): IAutoMovieMaterialAssembly {
+    return assembly(
       [layer("core", thickness, core), layer("skin", 0.01, { finish: true })],
       { faces: { first: "concealed", last: "exposed" } },
     );
+  }
   TestValidator.equals(
     "layer substance conflicts are refused, and a zero-thickness membrane is not",
     namedFacts([
@@ -335,16 +337,15 @@ export function test_architecture_material_assembly_defects(): void {
 
   assertMaterialAssemblyFinishDefects(judge);
 
-  const wrapped: (wraps: readonly boolean[]) => IAutoMovieMaterialAssembly = (
-    wraps: readonly boolean[],
-  ): IAutoMovieMaterialAssembly =>
-    assembly(
+  function wrapped(wraps: readonly boolean[]): IAutoMovieMaterialAssembly {
+    return assembly(
       ["outer", "middle", "inner"].map(
         (id: string, index: number): IAutoMovieMaterialLayer =>
           layer(id, 0.05, { wrapsOpening: wraps[index] }),
       ),
       { faces: { first: "concealed", last: "concealed" } },
     );
+  }
   TestValidator.equals(
     "a wrapping run must start at a face",
     namedFacts([
@@ -402,7 +403,7 @@ export function test_architecture_material_assembly_defects(): void {
             judged.success === false &&
             judged.violations.length === 1 &&
             judged.violations[0]!.expected.includes(
-              "host thickness must be a finite number > 0",
+              "host thickness must be > 0",
             )
           );
         },

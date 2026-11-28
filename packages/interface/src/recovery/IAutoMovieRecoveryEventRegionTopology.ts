@@ -1,6 +1,3 @@
-import type { IAutoMovieRecoveryEventRegion } from "./IAutoMovieRecoveryEventRegion";
-import type { IAutoMovieRecoveryEventRegionCells } from "./IAutoMovieRecoveryEventRegionCells";
-import type { IAutoMovieRecoveryEventRegionSource } from "./IAutoMovieRecoveryEventRegionSource";
 import type { IAutoMovieRecoverySourceHalfedge } from "./IAutoMovieRecoverySourceHalfedge";
 
 /**
@@ -10,16 +7,10 @@ import type { IAutoMovieRecoverySourceHalfedge } from "./IAutoMovieRecoverySourc
 
 export namespace IAutoMovieRecoveryEventRegionTopology {
   /**
-   * Join dimension-two clipped cells through source-relative edge incidence.
-   * Assign components, orientation and qualified boundary cycles. Return
-   * indexed edge and vertex facts for subsequent port attachment.
+   * Result of the operation: Join dimension-two clipped cells through
+   * source-relative edge incidence.
    */
-
-  export type Operation = (
-    _source: Parameters<IAutoMovieRecoveryEventRegion.Operation>[0],
-    prepared: ReturnType<IAutoMovieRecoveryEventRegionSource.Operation>,
-    work: ReturnType<IAutoMovieRecoveryEventRegionCells.Operation>,
-  ) => {
+  export interface IResult {
     /** Declared edge incidence keys and their directed source occurrences. */
     edges: Map<string, IAutoMovieRecoverySourceHalfedge[]>;
 
@@ -34,5 +25,5 @@ export namespace IAutoMovieRecoveryEventRegionTopology {
 
     /** Translate a raw clipping node ID to its prepared incidence key. */
     incidence: (raw: string) => string;
-  };
+  }
 }

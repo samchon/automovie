@@ -4,18 +4,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
+import { physicalBalanceOutline } from "./internal/physicalBalanceOutline";
 import { physicalSupportPoint } from "./internal/physicalSupportPoint";
 
 /**
- * The stance's weighted objective (`AutoMovieEnginePhysicalStanceBalance`): the momentum, yaw
- * and centre-of-pressure weights and the centre-of-pressure command row.
+ * The stance's weighted objective (`AutoMovieEnginePhysicalStanceBalance`): the
+ * momentum, yaw and centre-of-pressure weights and the centre-of-pressure
+ * command row.
  */
 export namespace AutoMovieEnginePhysicalStancePressure {
   /**
    * IHMC's weighted whole-body objective over the contact wrench
-   * (`AutoMovieEngineXpbdWorld.IObjective`), the centre of pressure command's foot
-   * named by its endpoint bone, all the stance's when absent.
+   * (`AutoMovieEngineXpbdWorld.IObjective`), the centre of pressure command's
+   * foot named by its endpoint bone, all the stance's when absent.
    */
   export interface IObjective {
     /** Each axis's weight on the force's residual, world x, y and z. */
@@ -29,7 +30,11 @@ export namespace AutoMovieEnginePhysicalStancePressure {
   }
 
   /** The pressure object of {@link IObjective}. */
-  export type IObjectivePressure = { point: IAutoMovieVector3; weight: number; bone?: string };
+  export type IObjectivePressure = {
+    point: IAutoMovieVector3;
+    weight: number;
+    bone?: string;
+  };
 
   /** The yaw object of {@link IObjective}. */
   export type IObjectiveYaw = { center: IAutoMovieVector3; weight: number };
@@ -68,20 +73,14 @@ export namespace AutoMovieEnginePhysicalStancePressure {
    * for their linear momentum rate, aimed through the pivot (develop
    * `LinearMomentumRateControlModule.computeDesiredLinearMomentumRateOfChange`
    * l.603-628), as weighted objectives over the contact wrench rather than a
-   * moment (`AutoMovieEngineXpbdWorld.IObjective`); the trunk's orientation stays the
-   * root task's spin row, its own task.
+   * moment (`AutoMovieEngineXpbdWorld.IObjective`); the trunk's orientation
+   * stays the root task's spin row, its own task.
    *
    * @param input The centre of mass, whether a limb swings, the planted
    *   outlines and poses, and the controller's centre of pressure.
    * @returns The objective's weights and rows.
    */
-  export function objective(input: {
-    center: IAutoMovieVector3;
-    swinging: boolean;
-    outlines: readonly { limb: Limb; outline: IAutoMovieVector3[] }[];
-    planted: Readonly<Record<string, IAutoMovieRigidTransform>>;
-    point: IAutoMovieVector3;
-  }): IObjective {
+  export function objective(input: IObjectiveInput): IObjective {
     return {
       force: BIPED_MOMENTUM_WEIGHT,
       ...(input.swinging
@@ -89,6 +88,21 @@ export namespace AutoMovieEnginePhysicalStancePressure {
         : {}),
       ...pressureCommand(input.outlines, input.planted, input.point),
     };
+  }
+
+  /** One element of `outlines` of the `input` argument of `objective`. */
+  export interface IObjectiveInputOutline {
+    limb: Limb;
+    outline: IAutoMovieVector3[];
+  }
+
+  /** The `input` argument of `objective`. */
+  export interface IObjectiveInput {
+    center: IAutoMovieVector3;
+    swinging: boolean;
+    outlines: readonly IObjectiveInputOutline[];
+    planted: Readonly<Record<string, IAutoMovieRigidTransform>>;
+    point: IAutoMovieVector3;
   }
 
   /*
@@ -106,20 +120,20 @@ export namespace AutoMovieEnginePhysicalStancePressure {
    * Returns: The command, or none.
    */
   function pressureCommand(
-    outlines: readonly { limb: Limb; outline: IAutoMovieVector3[] }[],
+    outlines: readonly IPressureCommandOutline[],
     planted: Readonly<Record<string, IAutoMovieRigidTransform>>,
     point: IAutoMovieVector3,
-  ): { pressure?: NonNullable<IObjective["pressure"]> } {
+  ): IPressureCommandResult {
     if (outlines.length === 0) return {};
-    const command = (
-      bone?: string,
-    ): { pressure: NonNullable<IObjective["pressure"]> } => ({
-      pressure: {
-        point,
-        weight: CENTER_OF_PRESSURE_WEIGHT,
-        ...(bone !== undefined ? { bone } : {}),
-      },
-    });
+    function command(bone?: string): IPressureCommandResultShape {
+      return {
+        pressure: {
+          point,
+          weight: CENTER_OF_PRESSURE_WEIGHT,
+          ...(bone !== undefined ? { bone } : {}),
+        },
+      };
+    }
     if (outlines.length === 1) return command(outlines[0]!.limb.bone);
     const soles = outlines.map(
       (entry: { limb: Limb; outline: IAutoMovieVector3[] }) => ({
@@ -135,7 +149,7 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     for (const [index, sole] of soles.entries()) {
       const outward: number =
         (index === 0 ? 1 : -1) * (point.x - sole.origin.x);
-      const nearest: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
+      const nearest: IAutoMovieVector3 = physicalBalanceOutline.nearest(
         sole.entry.outline,
         point,
       );
@@ -143,6 +157,19 @@ export namespace AutoMovieEnginePhysicalStancePressure {
         return command(sole.entry.limb.bone);
     }
     return command();
+  }
+
+  interface IPressureCommandOutline {
+    limb: Limb;
+    outline: IAutoMovieVector3[];
+  }
+
+  interface IPressureCommandResult {
+    pressure?: NonNullable<IObjective["pressure"]>;
+  }
+
+  interface IPressureCommandResultShape {
+    pressure: NonNullable<IObjective["pressure"]>;
   }
 }
 

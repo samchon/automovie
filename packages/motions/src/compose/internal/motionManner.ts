@@ -115,17 +115,18 @@ export namespace motionManner {
     HumanBound.within("manner.variation", variation, 0, 1);
     const effort: IAutoMovieMotionHumanEffort.IModifiers =
       HumanEffort.modifiers(manner.effort);
-    const offset = (
+    function offset(
       bounds: readonly [number, number],
       index: number,
       skill: number,
-    ): number =>
-      variation === 0
+    ): number {
+      return variation === 0
         ? 1
         : 1 +
-          variation *
-            (bounds[0] + (bounds[1] - bounds[0]) * skill) *
-            (2 * random.float(index) - 1);
+            variation *
+              (bounds[0] + (bounds[1] - bounds[0]) * skill) *
+              (2 * random.float(index) - 1);
+    }
     const tempo: number =
       (effort.tempo / pace) *
       offset(BOUNDS.tempo, 0, consistency ?? axes?.timing ?? 1);

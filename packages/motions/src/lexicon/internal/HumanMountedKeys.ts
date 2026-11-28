@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -47,20 +47,18 @@ export function HumanMountedKeys(
   slack: number,
   planted: Record<AutoMovieHumanSide, boolean>,
 ): HumanMountedKeys.IKeys {
-  const back: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  function back(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       AutoMovieEngineVector3.subtract(point, origin.position),
     );
-  const world: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  }
+  function world(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       origin.position,
       AutoMovieEngineQuaternion.rotateVector(origin.rotation, point),
     );
+  }
   const seats: HumanMountedSeats.IContext = {
     body: context.body,
     entry,
@@ -76,7 +74,12 @@ export function HumanMountedKeys(
       for (const shape of support.prop.shapes ?? [])
         least = Math.min(
           least,
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(placed, shape, world(a), world(b)),
+          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+            placed,
+            shape,
+            world(a),
+            world(b),
+          ),
         );
       return least;
     },
@@ -117,9 +120,9 @@ export function HumanMountedKeys(
     },
   );
 
-  const hipsOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 => HumanMountedPaths.hips(context.body, posture);
+  function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return HumanMountedPaths.hips(context.body, posture);
+  }
   const middles: IAutoMovieVector3[] = keys.map(hipsOf);
   const arcs: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>[] =
     HumanMountedPaths.arcs(seats, entry, keys, context.params.figures, planted);

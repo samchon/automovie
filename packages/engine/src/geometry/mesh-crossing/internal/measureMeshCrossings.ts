@@ -23,10 +23,8 @@ export function measureMeshCrossings(
 ): IAutoMovieMeshCrossing[] {
   const allPairs: boolean = options?.allPairs === true;
   const tolerance: number = options?.interiorTolerance ?? 0;
-  if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance >= 0.5)
-    throw new Error(
-      "Mesh crossing interior tolerance needs a finite [0, 0.5) value.",
-    );
+  if (tolerance < 0 || tolerance >= 0.5)
+    throw new Error("Mesh crossing interior tolerance needs a [0, 0.5) value.");
   const ours: IAutoMovieMeshCrossingTriangle[] =
     AutoMovieMeshCrossingGeometry.index(first);
   if (ours.length === 0 || hierarchy === undefined) return [];
@@ -35,12 +33,7 @@ export function measureMeshCrossings(
   const crossings: IAutoMovieMeshCrossing[] = [];
   for (const triangle of ours) {
     const candidates: IAutoMovieMeshCrossingTriangle[] =
-      collectSpatialQueryCandidates(
-        hierarchy,
-        triangle,
-        cell,
-        "overlap",
-      );
+      collectSpatialQueryCandidates(hierarchy, triangle, cell, "overlap");
     let pierced: IAutoMovieMeshCrossingTriangle | undefined;
     let flat: IAutoMovieMeshCrossingTriangle | undefined;
     for (const candidate of candidates) {
@@ -153,7 +146,7 @@ function segmentPierces(
   const v: number = (dx * ax + dy * ay + dz * az) * inverse;
   if (v <= tolerance || u + v >= 1 - tolerance) return false;
   const distance: number = (e2x * ax + e2y * ay + e2z * az) * inverse;
-  if (!(distance > tolerance && distance < 1 - tolerance)) return false;
+  if (distance <= tolerance || distance >= 1 - tolerance) return false;
   return (
     acceptPoint === undefined ||
     acceptPoint([
@@ -298,14 +291,12 @@ function sharePlaneAndOverlap(first: number[][], second: number[][]): boolean {
   if (length < 1e-15) return false;
   for (const point of second)
     if (
-      !(
-        Math.abs(
-          ((point[0]! - f0[0]!) * nx +
-            (point[1]! - f0[1]!) * ny +
-            (point[2]! - f0[2]!) * nz) /
-            length,
-        ) < 1e-9
-      )
+      Math.abs(
+        ((point[0]! - f0[0]!) * nx +
+          (point[1]! - f0[1]!) * ny +
+          (point[2]! - f0[2]!) * nz) /
+          length,
+      ) >= 1e-9
     )
       return false;
   const drop: number = dominant([nx, ny, nz]);

@@ -1,10 +1,10 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
-import type { IAutoMovieRenderSemanticMaskHandle } from "../IAutoMovieRenderSemanticMaskHandle";
 import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
+import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderSemanticMaskHandle } from "../IAutoMovieRenderSemanticMaskHandle";
+import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 
 /*
  * Mask pass over the stable semantic palette the scene was handed.
@@ -17,18 +17,16 @@ import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
  * counts scene membership and palette resolution, not visible or rasterized
  * pixels.
  */
-export const applySemanticMaskMode: (
+export function applySemanticMaskMode(
   scene: THREE.Scene,
   binding: IAutoMovieSemanticMaskBinding,
-) => IAutoMovieRenderModeHandle = (
-  scene: THREE.Scene,
-  binding: IAutoMovieSemanticMaskBinding,
-): IAutoMovieRenderModeHandle => {
-  const handle: IAutoMovieRenderSemanticMaskHandle = AutoMovieRenderSemanticMask.apply({
-    scene,
-    design: binding.design,
-    mask: binding.mask,
-  });
+): IAutoMovieRenderModeHandle {
+  const handle: IAutoMovieRenderSemanticMaskHandle =
+    AutoMovieRenderSemanticMask.apply({
+      scene,
+      design: binding.design,
+      mask: binding.mask,
+    });
   return {
     mode: "mask",
     semantic: {
@@ -38,4 +36,4 @@ export const applySemanticMaskMode: (
     },
     restore: restoreRenderModeOnce(handle.restore),
   };
-};
+}

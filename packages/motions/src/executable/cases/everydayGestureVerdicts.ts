@@ -1,6 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanGestureStroke, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanTargetGrid, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -47,7 +60,7 @@ import { everydayGestureSwings } from "./internal/everydayGestureSwings";
  */
 export function everydayGestureVerdicts(
   kind: IAutoMovieMotionHumanGestureStroke.Kind,
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   body: IAutoMovieMotionHumanBody,
   from: number,
   to: number,
@@ -56,43 +69,61 @@ export function everydayGestureVerdicts(
   const times: number[] = [];
   for (let t: number = from; t <= to + 1e-9; t += 1 / 48) times.push(t);
   const mid: number = (from + to) / 2;
-  const deg = (r: number): number => (r * 180) / Math.PI;
-  const forwardOf = (
+  function deg(r: number): number {
+    return (r * 180) / Math.PI;
+  }
+  function forwardOf(
     t: number,
     bone: AutoMovieHumanoidBone,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       performance.bones("a", t).get(bone)!.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
-  const pitch = (t: number, bone: AutoMovieHumanoidBone): number =>
-    deg(Math.asin(Math.max(-1, Math.min(1, -forwardOf(t, bone).y))));
-  const yaw = (t: number, bone: AutoMovieHumanoidBone): number =>
-    deg(Math.atan2(forwardOf(t, bone).x, forwardOf(t, bone).z));
-  const palm = (t: number, side: AutoMovieHumanSide) =>
-    HumanHand.frame(body, performance.bones("a", t), side, "palm");
-  const joint = (t: number, bone: AutoMovieHumanoidBone): number =>
-    (performance.pose("a", t).joints as IAutoMovieJointPose[]).find(
-      (j) => j.bone === bone,
-    )?.flexion ?? 0;
-  const verdict = (
+  }
+  function pitch(t: number, bone: AutoMovieHumanoidBone): number {
+    return deg(Math.asin(Math.max(-1, Math.min(1, -forwardOf(t, bone).y))));
+  }
+  function yaw(t: number, bone: AutoMovieHumanoidBone): number {
+    return deg(Math.atan2(forwardOf(t, bone).x, forwardOf(t, bone).z));
+  }
+  function palm(t: number, side: AutoMovieHumanSide) {
+    return HumanHand.frame(body, performance.bones("a", t), side, "palm");
+  }
+  function joint(t: number, bone: AutoMovieHumanoidBone): number {
+    return (
+      (performance.pose("a", t).joints as IAutoMovieJointPose[]).find(
+        (j) => j.bone === bone,
+      )?.flexion ?? 0
+    );
+  }
+  function verdict(
     name: string,
     passed: boolean,
     detail: string,
-  ): IMotionCaptureCase.IVerdict => ({ name, passed, detail });
-  const facing = (v: IAutoMovieVector3, d: IAutoMovieVector3): number =>
-    deg(
+  ): IMotionCaptureCase.IVerdict {
+    return { name, passed, detail };
+  }
+  function facing(v: IAutoMovieVector3, d: IAutoMovieVector3): number {
+    return deg(
       Math.acos(
         Math.max(
           -1,
-          Math.min(1, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(v), AutoMovieEngineVector3.normalize(d))),
+          Math.min(
+            1,
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.normalize(v),
+              AutoMovieEngineVector3.normalize(d),
+            ),
+          ),
         ),
       ),
     );
-  const placed = (
+  }
+  function placed(
     name: string,
     expected: IAutoMovieMotionHumanTargetGrid.IGrid,
-  ): IMotionCaptureCase.IVerdict => {
+  ): IMotionCaptureCase.IVerdict {
     // The law places the hand from the rig origin, not from the hips bone.
     const root = performance.pose("a", mid).root;
     if (root === null) throw new Error("A performed pose has a root");
@@ -107,7 +138,7 @@ export function everydayGestureVerdicts(
       palm(mid, "right").point,
       expected,
     );
-  };
+  }
   switch (kind) {
     case "nod":
     case "shakeHead": {
@@ -198,7 +229,10 @@ export function everydayGestureVerdicts(
       const gaps: number[] = times.map((t: number): number =>
         Math.abs(
           AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(palm(t, "left").point, palm(t, "right").point),
+            AutoMovieEngineVector3.subtract(
+              palm(t, "left").point,
+              palm(t, "right").point,
+            ),
             palm(t, "right").normal,
           ),
         ),
@@ -267,10 +301,11 @@ export function everydayGestureVerdicts(
     case "raiseHand":
     case "cheer": {
       const crown = body.surfaces.regions.crown;
-      const top: number = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        crown,
-        performance.bones("a", mid).get(crown.bone)!,
-      ).point.y;
+      const top: number =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          crown,
+          performance.bones("a", mid).get(crown.bone)!,
+        ).point.y;
       const hand: number = performance.bones("a", mid).get("rightHand")!
         .worldPosition.y;
       return [
@@ -317,10 +352,11 @@ export function everydayGestureVerdicts(
       });
     case "scratchHead": {
       const temple = body.surfaces.regions.templeRight;
-      const at: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        temple,
-        performance.bones("a", mid).get(temple.bone)!,
-      ).point;
+      const at: IAutoMovieVector3 =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          temple,
+          performance.bones("a", mid).get(temple.bone)!,
+        ).point;
       const tip: IAutoMovieVector3 = HumanHand.frame(
         body,
         performance.bones("a", mid),
@@ -331,7 +367,10 @@ export function everydayGestureVerdicts(
       return [
         verdict(
           "fingertip at the temple",
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(tip, at)) <= 0.015 + 0.012,
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(tip, at),
+          ) <=
+            0.015 + 0.012,
           `${(AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(tip, at)) * 1000).toFixed(1)} mm`,
         ),
       ];

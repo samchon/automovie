@@ -11,46 +11,40 @@ import { nclose, throwsError } from "../../internal/predicates";
 import { sameFilmProductionRenderFrames } from "../../internal/sameFilmProductionRenderFrames";
 import { sameFilmProductionRenderLayers } from "../../internal/sameFilmProductionRenderLayers";
 
-const segment: (
+function segment(
   partial: Partial<IAutoMovieFilmTimelineSegment> &
     Pick<
       IAutoMovieFilmTimelineSegment,
       "shot" | "sourceInFrame" | "sourceOutFrame" | "startFrame" | "endFrame"
     >,
-) => IAutoMovieFilmTimelineSegment = (
-  partial: Partial<IAutoMovieFilmTimelineSegment> &
-    Pick<
-      IAutoMovieFilmTimelineSegment,
-      "shot" | "sourceInFrame" | "sourceOutFrame" | "startFrame" | "endFrame"
-    >,
-): IAutoMovieFilmTimelineSegment => ({
-  headHandleFrames: 0,
-  tailHandleFrames: 0,
-  transitionIn: { kind: "cut" },
-  transitionOut: { kind: "cut" },
-  ...partial,
-});
+): IAutoMovieFilmTimelineSegment {
+  return {
+    headHandleFrames: 0,
+    tailHandleFrames: 0,
+    transitionIn: { kind: "cut" },
+    transitionOut: { kind: "cut" },
+    ...partial,
+  };
+}
 
-const timeline: (
-  segments: IAutoMovieFilmTimelineSegment[],
-  totalFrames: number,
-  clock?: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate">,
-) => IAutoMovieFilmTimeline = (
+function timeline(
   segments: IAutoMovieFilmTimelineSegment[],
   totalFrames: number,
   clock: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate"> = { fps: 24 },
-): IAutoMovieFilmTimeline => ({
-  version: 1,
-  builder: "test",
-  inputFingerprint: `sha256:${"a".repeat(64)}`,
-  sourceDigest: `sha256:${"b".repeat(64)}`,
-  id: "film",
-  ...clock,
-  totalFrames,
-  segments,
-  omissions: [],
-  tracks: { audio: [], captions: [], effects: [] },
-});
+): IAutoMovieFilmTimeline {
+  return {
+    version: 1,
+    builder: "test",
+    inputFingerprint: `sha256:${"a".repeat(64)}`,
+    sourceDigest: `sha256:${"b".repeat(64)}`,
+    id: "film",
+    ...clock,
+    totalFrames,
+    segments,
+    omissions: [],
+    tracks: { audio: [], captions: [], effects: [] },
+  };
+}
 
 /**
  * Samples a film timeline and checks fade/dissolve layers, hard-cut source
@@ -96,10 +90,9 @@ export function test_engine_film_production_frame_sampling(): void {
     ],
     20,
   );
-  const layers: (frame: number) => IAutoMovieProductionRenderLayer[] = (
-    frame: number,
-  ): IAutoMovieProductionRenderLayer[] =>
-    AutoMovieEngineFilm.sampleProductionRenderFrame(edit, frame).layers;
+  function layers(frame: number): IAutoMovieProductionRenderLayer[] {
+    return AutoMovieEngineFilm.sampleProductionRenderFrame(edit, frame).layers;
+  }
 
   TestValidator.predicate(
     "a fade-in opens at zero and reaches full weight at its duration",
@@ -175,7 +168,8 @@ export function test_engine_film_production_frame_sampling(): void {
     [0, 1, 2, 3]
       .map(
         (frame: number): number =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(shortFade, frame).layers[0]!.weight,
+          AutoMovieEngineFilm.sampleProductionRenderFrame(shortFade, frame)
+            .layers[0]!.weight,
       )
       .every((weight: number, index: number): boolean =>
         nclose(weight, [0, 0.25, 0.5, 0.25][index]!),
@@ -209,7 +203,8 @@ export function test_engine_film_production_frame_sampling(): void {
     ].every(
       (expected: IAutoMovieProductionRenderLayer[], index: number): boolean =>
         sameFilmProductionRenderLayers(
-          AutoMovieEngineFilm.sampleProductionRenderFrame(cut, [5, 6][index]!).layers,
+          AutoMovieEngineFilm.sampleProductionRenderFrame(cut, [5, 6][index]!)
+            .layers,
           expected,
         ),
     ),

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -46,43 +49,36 @@ export function edgeRescueRescuer(
     context.body.measure;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const staged: Map<string, IStaged> = new Map();
-  const back: (behind: number, aside: number) => IAutoMovieVector3 = (
-    behind: number,
-    aside: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(scene.lip, AutoMovieEngineVector3.scale(scene.out, -behind)),
+  function back(behind: number, aside: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        scene.lip,
+        AutoMovieEngineVector3.scale(scene.out, -behind),
+      ),
       AutoMovieEngineVector3.scale(scene.along, aside),
     );
-  const on: (
-    key: string,
-    point: IAutoMovieVector3,
-    normal?: IAutoMovieVector3,
-  ) => IAutoMovieMotionTarget = (
+  }
+  function on(
     key: string,
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3 = up,
-  ): IAutoMovieMotionTarget => {
+  ): IAutoMovieMotionTarget {
     staged.set(key, { point, normal });
     return { kind: "prop", subject: p.ledge, point: key };
-  };
-  const bear: (
+  }
+  function bear(
     part: IAutoMovieMotionHumanSupport.Part,
     key: string,
     point: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanSupport.IContact = (
-    part: IAutoMovieMotionHumanSupport.Part,
-    key: string,
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupport.IContact => ({
-    part,
-    kind: "bear",
-    target: on(key, point),
-  });
-  const knees: (behind: number) => IAutoMovieMotionHumanSupport.IContact[] = (
-    behind: number,
-  ): IAutoMovieMotionHumanSupport.IContact[] =>
-    (["left", "right"] as const).map(
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part,
+      kind: "bear",
+      target: on(key, point),
+    };
+  }
+  function knees(behind: number): IAutoMovieMotionHumanSupport.IContact[] {
+    return (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanSupport.IContact =>
         bear(
           `${side}Knee`,
@@ -90,17 +86,17 @@ export function edgeRescueRescuer(
           back(behind, side === "left" ? KNEES : -KNEES),
         ),
     );
-  const grip: (
+  }
+  function grip(
     key: string,
     point: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanSupport.IContact = (
-    key: string,
-    point: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupport.IContact => ({
-    part: "rightHand",
-    kind: "grip",
-    target: on(key, point, AutoMovieEngineVector3.scale(scene.out, -1)),
-  });
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part: "rightHand",
+      kind: "grip",
+      target: on(key, point, AutoMovieEngineVector3.scale(scene.out, -1)),
+    };
+  }
   const entry: ReturnType<typeof poseBones> = poseBones(
     context.body,
     context.entry.pose,
@@ -139,9 +135,7 @@ export function edgeRescueRescuer(
     ...prone0,
     joints: lieDown.POSES.prone.joints,
   });
-  const surface: (region: AutoMovieHumanoidRegion) => IAutoMovieVector3 = (
-    region: AutoMovieHumanoidRegion,
-  ): IAutoMovieVector3 => {
+  function surface(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const area: IAutoMovieMotionHumanActionContext["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       context.body.surfaces.regions[region];
     const bone: IAutoMovieResolvedBone = lying.get(area.bone)!;
@@ -149,13 +143,11 @@ export function edgeRescueRescuer(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, area.point),
     );
-  };
+  }
   const palm: IAutoMovieVector3 = surface("palmRight");
   // At yaw 0 the prone head lies toward +Z, the edge's `out` for a body
   // facing out over it, and its left toward +X, along the edge's `along`.
-  const lain: (region: AutoMovieHumanoidRegion) => IAutoMovieVector3 = (
-    region: AutoMovieHumanoidRegion,
-  ): IAutoMovieVector3 => {
+  function lain(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const at: IAutoMovieVector3 = surface(region);
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -164,7 +156,7 @@ export function edgeRescueRescuer(
       ),
       AutoMovieEngineVector3.scale(scene.along, at.x - palm.x),
     );
-  };
+  }
   // The free hand braces on the top where the reaching pose lays it beside
   // the head, prone and through the haul.
   const shoulder: IAutoMovieVector3 = surface("palmLeft");
@@ -178,11 +170,19 @@ export function edgeRescueRescuer(
   // A brace that would lie out over the lip is drawn back a hand's length
   // behind it.
   const past: number =
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(under, scene.lip), scene.out) + measure.hand;
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(under, scene.lip),
+      scene.out,
+    ) + measure.hand;
   const brace: IAutoMovieMotionHumanSupport.IContact = bear(
     "leftHand",
     "brace",
-    past > 0 ? AutoMovieEngineVector3.subtract(under, AutoMovieEngineVector3.scale(scene.out, past)) : under,
+    past > 0
+      ? AutoMovieEngineVector3.subtract(
+          under,
+          AutoMovieEngineVector3.scale(scene.out, past),
+        )
+      : under,
   );
   const prone: IAutoMovieMotionHumanSupport.IContact[] = [
     bear("front", "chest", lain("abdomen")),
@@ -266,11 +266,14 @@ export function edgeRescueRescuer(
 
   // The shared grip: the right hand on the scene's grip path from the catch to the haul's end.
   const span: number = plan.duration;
-  const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(scene.out, -0.2), {
-    x: 0,
-    y: 0.25,
-    z: 0,
-  });
+  const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    AutoMovieEngineVector3.scale(scene.out, -0.2),
+    {
+      x: 0,
+      y: 0.25,
+      z: 0,
+    },
+  );
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
@@ -299,13 +302,17 @@ export function edgeRescueRescuer(
             : {
                 ...own,
                 point,
-                bend: AutoMovieEngineVector3.add(own.bend, AutoMovieEngineVector3.subtract(point, own.point)),
+                bend: AutoMovieEngineVector3.add(
+                  own.bend,
+                  AutoMovieEngineVector3.subtract(point, own.point),
+                ),
               },
       },
     };
   };
-  const share: (seconds: number) => number = (seconds: number): number =>
-    Math.min(1, seconds / span);
+  function share(seconds: number): number {
+    return Math.min(1, seconds / span);
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.filter(
     (window: IAutoMovieMotionHumanContactWindow): boolean =>
       !(window.part === "rightHand" && window.kind === "grip"),

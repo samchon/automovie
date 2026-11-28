@@ -21,19 +21,7 @@ export interface IAutoMovieRecoverySections {
   reference: Readonly<AutoMovieVector3Tuple>;
 
   /** Origin and right-handed orthonormal axes used for all requested cuts. */
-  frame: {
-    /** Common registered frame origin in millimetres before station translation. */
-    originMm: Readonly<AutoMovieVector3Tuple>;
-
-    /** Unit cutting normal along the signed physical station axis. */
-    n: Readonly<AutoMovieVector3Tuple>;
-
-    /** Unit in-plane U axis forming a right-handed frame with V and N. */
-    u: Readonly<AutoMovieVector3Tuple>;
-
-    /** Unit in-plane V axis aligned with the projected caller reference. */
-    v: Readonly<AutoMovieVector3Tuple>;
-  };
+  frame: IAutoMovieRecoverySections.IFrame;
 
   /** Fitted closed-loop sections in observation order. */
   sections: IAutoMovieContourLoft64.ISection[];
@@ -55,15 +43,36 @@ export interface IAutoMovieRecoverySections {
   >;
 
   /** Counts of retained planes, fitting observations and cubic spans. */
-  summary: {
+  summary: IAutoMovieRecoverySections.ISummary;
+
+  /** Source terminal results when the caller supplied terminal seeds. */
+  terminals?: IAutoMovieRecoverySourceTerminal[];
+}
+
+/** Named shapes of `IAutoMovieRecoverySections`. */
+export namespace IAutoMovieRecoverySections {
+  /** The `frame` of `IAutoMovieRecoverySections`. */
+  export interface IFrame {
+    /** Common registered frame origin in millimetres before station translation. */
+    originMm: Readonly<AutoMovieVector3Tuple>;
+
+    /** Unit cutting normal along the signed physical station axis. */
+    n: Readonly<AutoMovieVector3Tuple>;
+
+    /** Unit in-plane U axis forming a right-handed frame with V and N. */
+    u: Readonly<AutoMovieVector3Tuple>;
+
+    /** Unit in-plane V axis aligned with the projected caller reference. */
+    v: Readonly<AutoMovieVector3Tuple>;
+  }
+
+  /** The `summary` of `IAutoMovieRecoverySections`. */
+  export interface ISummary {
     /** Number of planes retained in the observed collection. */
     sections: number;
     /** Number of physical sample observations used by successful contour fits. */
     observations: number;
     /** Number of emitted cubic spans across successful contour fits. */
     spans: number;
-  };
-
-  /** Source terminal results when the caller supplied terminal seeds. */
-  terminals?: IAutoMovieRecoverySourceTerminal[];
+  }
 }

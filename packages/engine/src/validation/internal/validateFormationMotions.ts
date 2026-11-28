@@ -17,19 +17,16 @@ import { engineDiagnostic } from "./engineDiagnostic";
 
 /*
  * Check bounded formation cues against participating compiled formations,
- * runtime gait repertoire, finite state, layout and nonoverlapping intervals.
+ * runtime gait repertoire, state, layout and nonoverlapping intervals.
  */
 export function validateFormationMotions(
   contract: IAutoMovieShotContract,
   value: IAutoMovieCompiledShotSource,
 ): IAutoMovieDiagnostic[] {
   const diagnostics: IAutoMovieDiagnostic[] = [];
-  const fail: (field: string, expectation: string) => void = (
-    field: string,
-    expectation: string,
-  ): void => {
+  function fail(field: string, expectation: string): void {
     diagnostics.push(engineDiagnostic(contract.id, field, expectation));
-  };
+  }
   if (value.formationMotions.length > 256)
     fail(
       "formationMotions",
@@ -115,7 +112,7 @@ export function validateFormationMotions(
         formation.id === cue.formation,
     );
     if (target !== undefined && unit !== undefined) {
-      const lattice: { ranks: number; files: number } | null =
+      const lattice: IValidateFormationMotionsLattice | null =
         target.kind === "line" || target.kind === "column"
           ? { ranks: target.ranks, files: target.files }
           : null;
@@ -187,4 +184,9 @@ export function validateFormationMotions(
     priorByFormation.set(cue.formation, cue);
   }
   return diagnostics;
+}
+
+interface IValidateFormationMotionsLattice {
+  ranks: number;
+  files: number;
 }

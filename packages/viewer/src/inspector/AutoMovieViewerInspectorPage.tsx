@@ -1,5 +1,6 @@
 import type {
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
@@ -241,9 +242,9 @@ export function AutoMovieViewerInspectorPage(
 
   // The playback keys, while focus is in the inspector; the handler leaves a
   // shortcut and a key a control answers itself to the page.
-  const keys: (event: KeyboardEvent<HTMLDivElement>) => void = (
+  function keys(
     event: KeyboardEvent<HTMLDivElement>,
-  ): void => {
+  ): void {
     const result: AutoMovieViewerInspector.IHandleKeyResult =
       AutoMovieViewerInspector.handleKey(
         {
@@ -261,7 +262,7 @@ export function AutoMovieViewerInspectorPage(
     event.preventDefault();
     if (result.seconds !== null)
       dispatch({ type: "time", seconds: result.seconds });
-  };
+  }
 
   const inspection: IAutoMovieViewerInspectorState["request"]["inspection"] =
     request.inspection;
@@ -325,9 +326,13 @@ export function AutoMovieViewerInspectorPage(
           <details>
             <summary>{labels.dropped} requested labels omitted from the picture</summary>
             <ul>
-              {labels.droppedPaths?.map((path) => (
-                <li key={path}>{path || "(root)"}</li>
-              ))}
+              {labels.droppedLabels.map(
+                (label: IAutoMovieInspectionDroppedLabel): JSX.Element => (
+                  <li key={label.path}>
+                    {label.path || "(root)"}: {DROP_REASONS[label.reason]}
+                  </li>
+                ),
+              )}
             </ul>
           </details>
         )}
@@ -477,10 +482,22 @@ export function AutoMovieViewerInspectorPage(
 /*
  * No labels, the state before a paused picture places any.
  */
+/*
+ * Plain words for why a requested label is missing, so the omission reads
+ * without hue or the picture.
+ */
+const DROP_REASONS: Readonly<Record<IAutoMovieInspectionDroppedLabel.Reason, string>> = {
+  overlap: "overlaps a kept label",
+  offscreen: "outside the picture",
+  "behind-camera": "behind the camera",
+  "depth-clipped": "outside the camera's depth range",
+};
+
 const UNLABELLED: IAutoMovieViewerInspectorScene.ILabels = {
   labels: [],
   lineHeight: 0,
   dropped: 0,
+  droppedLabels: [],
 };
 
 /*
@@ -498,12 +515,7 @@ const INCIDENT_LIMIT: number = 50;
  * One collapsible section of the column: a heading that says what is active,
  * over its panel.
  */
-function Section(props: {
-  title: string;
-  note?: string;
-  open?: boolean;
-  children: ReactNode;
-}): JSX.Element {
+function Section(props: ISectionProps): JSX.Element {
   return (
     <details
       open={props.open === true}
@@ -567,8 +579,8 @@ function describeDiagnostics(
   const unavailable: string[] = [];
   for (const row of packet.coverage)
     if (
-      row.status === "deferred" ||
-      (row.status === "unsupported" && row.required)
+      !row.success &&
+      (row.type === "deferred" || (row.type === "unsupported" && row.required))
     )
       if (!unavailable.includes(row.reason)) unavailable.push(row.reason);
   const messages: string[] = [];
@@ -584,4 +596,11 @@ function describeDiagnostics(
       `At ${describeTime(packet.time)}. Inspection incomplete · ${unavailable.join(" · ")}`,
     );
   return messages.length === 0 ? null : messages.join(" · ");
+}
+
+interface ISectionProps {
+  title: string;
+  note?: string;
+  open?: boolean;
+  children: ReactNode;
 }

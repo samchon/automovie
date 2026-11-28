@@ -159,72 +159,83 @@ export function assertAnalysisRunContractPart6(
     })(),
   );
 
-  const missing: IAutoMovieAnalysisReport = AutoMovieEngineAnalysis.summarizeAnalysis({
-    runs: [clean],
-    revision: "r7",
-    required: ["acoustic", "air"],
-  });
-  const stale: IAutoMovieAnalysisReport = AutoMovieEngineAnalysis.summarizeAnalysis({
-    runs: [run("stale", { inputRevision: "r6" })],
-    revision: "r7",
-    required: ["acoustic"],
-  });
-  const refused: IAutoMovieAnalysisReport = AutoMovieEngineAnalysis.summarizeAnalysis({
-    runs: [
-      run("unsupported", {
-        outcome: {
-          status: "unsupported",
-          reason: "no adapter",
-          remedy: "bind one",
-        },
-      }),
-      run("skipped", {
-        domain: "air",
-        outcome: {
-          status: "not-run",
-          reason: "no flow declared",
-          remedy: "declare the supply flow",
-        },
-      }),
-    ],
-    revision: "r7",
-    required: ["acoustic", "air"],
-  });
-  const gapped: IAutoMovieAnalysisReport = AutoMovieEngineAnalysis.summarizeAnalysis({
-    runs: [
-      run("gapped", {
-        outcome: {
-          status: "solved",
-          metrics: [
-            measured(),
-            absent({ key: "room.speechTransmissionIndex" }),
-            absent({ key: "room.impulseResponse", status: "unsupported" }),
-          ],
-          samples: [],
-          warnings: [],
-        },
-      }),
-    ],
-    revision: "r7",
-    required: ["acoustic"],
-  });
-  const failing: IAutoMovieAnalysisReport = AutoMovieEngineAnalysis.summarizeAnalysis({
-    runs: [
-      run("failing", {
-        outcome: {
-          status: "solved",
-          metrics: [
-            measured({ status: "misses", target: 0.5, comparison: "at-most" }),
-            absent({ key: "room.speechTransmissionIndex" }),
-          ],
-          samples: [],
-          warnings: [],
-        },
-      }),
-    ],
-    revision: "r7",
-    required: ["acoustic"],
-  });
+  const missing: IAutoMovieAnalysisReport =
+    AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: [clean],
+      revision: "r7",
+      required: ["acoustic", "air"],
+    });
+  const stale: IAutoMovieAnalysisReport =
+    AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: [run("stale", { inputRevision: "r6" })],
+      revision: "r7",
+      required: ["acoustic"],
+    });
+  const refused: IAutoMovieAnalysisReport =
+    AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: [
+        run("unsupported", {
+          outcome: {
+            success: false,
+            type: "unsupported",
+            reason: "no adapter",
+            remedy: "bind one",
+          },
+        }),
+        run("skipped", {
+          domain: "air",
+          outcome: {
+            success: false,
+            type: "not-run",
+            reason: "no flow declared",
+            remedy: "declare the supply flow",
+          },
+        }),
+      ],
+      revision: "r7",
+      required: ["acoustic", "air"],
+    });
+  const gapped: IAutoMovieAnalysisReport =
+    AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: [
+        run("gapped", {
+          outcome: {
+            success: true,
+            metrics: [
+              measured(),
+              absent({ key: "room.speechTransmissionIndex" }),
+              absent({ key: "room.impulseResponse", status: "unsupported" }),
+            ],
+            samples: [],
+            warnings: [],
+          },
+        }),
+      ],
+      revision: "r7",
+      required: ["acoustic"],
+    });
+  const failing: IAutoMovieAnalysisReport =
+    AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: [
+        run("failing", {
+          outcome: {
+            success: true,
+            metrics: [
+              measured({
+                status: "misses",
+                target: 0.5,
+                comparison: "at-most",
+              }),
+              absent({ key: "room.speechTransmissionIndex" }),
+            ],
+            samples: [],
+            warnings: [],
+          },
+        }),
+      ],
+      revision: "r7",
+      required: ["acoustic"],
+    });
   TestValidator.predicate(
     "a missing, stale, refused or gapped answer is incomplete, and a miss outranks it",
     ((): boolean => {
@@ -363,22 +374,24 @@ export function assertAnalysisRunContractPart6(
     })(),
   );
 
-  const crowded: IAutoMovieAnalysisReport = AutoMovieEngineAnalysis.summarizeAnalysis({
-    runs: Array.from(
-      { length: 5 },
-      (_: unknown, index: number): IAutoMovieAnalysisRun =>
-        run(`skip-${index}`, {
-          outcome: {
-            status: "not-run",
-            reason: `no input ${index}`,
-            remedy: "declare it",
-          },
-        }),
-    ),
-    revision: "r7",
-    required: ["acoustic"],
-    maxGaps: 2,
-  });
+  const crowded: IAutoMovieAnalysisReport =
+    AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: Array.from(
+        { length: 5 },
+        (_: unknown, index: number): IAutoMovieAnalysisRun =>
+          run(`skip-${index}`, {
+            outcome: {
+              success: false,
+              type: "not-run",
+              reason: `no input ${index}`,
+              remedy: "declare it",
+            },
+          }),
+      ),
+      revision: "r7",
+      required: ["acoustic"],
+      maxGaps: 2,
+    });
   TestValidator.predicate(
     "the report bounds its gap list and counts the rest",
     ((): boolean => {
@@ -412,15 +425,17 @@ export function assertAnalysisRunContractPart6(
     })(),
   );
 
-  const refusal: (reason: string, remedy: string) => string = (
-    reason: string,
-    remedy: string,
-  ): string =>
-    AutoMovieEngineAnalysis.summarizeAnalysis({
-      runs: [run("skip", { outcome: { status: "not-run", reason, remedy } })],
+  function refusal(reason: string, remedy: string): string {
+    return AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: [
+        run("skip", {
+          outcome: { success: false, type: "not-run", reason, remedy },
+        }),
+      ],
       revision: "r7",
       required: ["acoustic"],
     }).digest;
+  }
   TestValidator.equals(
     "moving a separator between a gap's reason and remedy changes the report digest",
     refusal("no input|declare", "it") !== refusal("no input", "declare|it"),

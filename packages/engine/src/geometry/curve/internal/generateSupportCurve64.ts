@@ -4,6 +4,8 @@ import type {
   IAutoMovieGenerateSupportCurve64,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
+
 /*
  * Generate a planar convex curve from a finite Fourier support function. For
  * the outward normal n=(cos(theta),sin(theta)) and tangent t=(-sin,cos),
@@ -25,7 +27,6 @@ export function generateSupportCurve64(
   if (
     props.harmonics.length === 0 ||
     props.harmonics.length > 17 ||
-    !Number.isSafeInteger(props.spans) ||
     props.spans < 4 ||
     props.spans > 4096 ||
     (props.spans & (props.spans - 1)) !== 0
@@ -35,13 +36,6 @@ export function generateSupportCurve64(
     );
   const coefficients: IAutoMovieGenerateSupportCurve64.IHarmonic[] = [];
   for (const pair of props.harmonics) {
-    if (
-      pair === undefined ||
-      pair === null ||
-      !Number.isFinite(pair.cosine) ||
-      !Number.isFinite(pair.sine)
-    )
-      throw new Error("Support harmonic coefficient pairs must be finite");
     coefficients.push({ cosine: pair.cosine, sine: pair.sine });
   }
   if (coefficients[0]!.sine !== 0 || coefficients[0]!.cosine <= 0)
@@ -68,10 +62,12 @@ export function generateSupportCurve64(
       (Math.abs(1 - n) * (n + 1) ** 4 + (n + 1) * Math.abs(1 - n) ** 4) / 2;
     error += amplitude * (errorFactor * majorantFactor);
   }
+  // Detects overflow of this code's own qualification sums, not an invalid
+  // input.
   if (
-    !Number.isFinite(perimeter) ||
-    !Number.isFinite(error) ||
-    !Number.isFinite(radiusRemainder)
+    perimeter === Infinity ||
+    error === Infinity ||
+    radiusRemainder === Infinity
   )
     throw new Error("Support curve qualifications must remain finite");
   let lower: number = -Infinity;
@@ -80,17 +76,23 @@ export function generateSupportCurve64(
     for (let i: number = 0; i < count; ++i) {
       const angle: number = (2 * Math.PI * i) / count;
       let radius: number = coefficients[0]!.cosine;
-      for (let n: number = 2; n < coefficients.length; ++n)
+      for (let n: number = 2; n < coefficients.length; ++n) {
         radius +=
           (1 - n * n) *
           (coefficients[n]!.cosine * Math.cos(n * angle) +
             coefficients[n]!.sine * Math.sin(n * angle));
+        // Detects overflow of this code's own radius sum, not an invalid
+        // input.
+        if (overflowsBinary64(radius))
+          throw new Error("Support curve qualifications must remain finite");
+      }
       minimum = Math.min(minimum, radius);
     }
     lower = minimum - radiusRemainder * (maximumSamples / count);
     if (lower > 0) break;
   }
-  if (!Number.isFinite(lower) || lower <= 0)
+  // The -Infinity start is this code's unresolved sentinel.
+  if (lower <= 0)
     throw new Error(
       "Positive curvature radius remains unresolved for this support family",
     );
@@ -110,6 +112,14 @@ export function generateSupportCurve64(
       derivative +=
         n * (-coefficients[n]!.cosine * s + coefficients[n]!.sine * c);
       radius += (1 - n * n) * value;
+      // Detects overflow of this code's own Fourier sums, not an invalid
+      // input, before opposite infinities can meet.
+      if (
+        overflowsBinary64(h) ||
+        overflowsBinary64(derivative) ||
+        overflowsBinary64(radius)
+      )
+        throw new Error("Support curve controls must remain finite");
     }
     const c: number = Math.cos(angle);
     const s: number = Math.sin(angle);
@@ -140,9 +150,11 @@ export function generateSupportCurve64(
         ],
         b,
       ];
+      // Detects overflow of this code's own handle arithmetic, not an invalid
+      // input.
       if (
         controls.some((point: Readonly<AutoMovieVector3Tuple>): boolean =>
-          point.some((value: number): boolean => !Number.isFinite(value)),
+          point.some(overflowsBinary64),
         )
       )
         throw new Error("Support curve controls must remain finite");

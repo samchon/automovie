@@ -41,8 +41,8 @@ import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMesh
  *
  * It throws a named `Error` for a position count not divisible by three, a
  * corner count not divisible by three, an index that is not a whole number
- * inside the position buffer, a `weld` or `sliver` that is not positive and
- * finite, a vertex whose lattice coordinate is not finite, and more than 94 906
+ * inside the position buffer, a `weld` or `sliver` that is not positive,
+ * a vertex whose lattice coordinate overflows, and more than 94 906
  * 265 vertices. Only edge incidence is measured: a vertex where two fans touch
  * and surfaces that cross each other are not found here.
  * Parameter mesh: Position and index buffers to measure.
@@ -96,13 +96,13 @@ export function measureMeshDefects(
     throw new Error(
       `measureAutoMovieMeshDefects: ${cornerCount} triangle corners are not in threes`,
     );
-  if (!Number.isFinite(weld) || weld <= 0)
+  if (weld <= 0)
     throw new Error(
-      `measureAutoMovieMeshDefects: weld ${weld} is not a positive finite cell count`,
+      `measureAutoMovieMeshDefects: weld ${weld} is not a positive cell count`,
     );
-  if (sliver !== undefined && (!Number.isFinite(sliver) || sliver <= 0))
+  if (sliver !== undefined && sliver <= 0)
     throw new Error(
-      `measureAutoMovieMeshDefects: sliver limit ${sliver} is not a positive finite aspect`,
+      `measureAutoMovieMeshDefects: sliver limit ${sliver} is not a positive aspect`,
     );
 
   // Every packed key is at most `vertexCount * vertexCount - 1`, so the keys are exact integers only while that square is a safe integer.
@@ -115,8 +115,9 @@ export function measureMeshDefects(
    * The stored vertex index at a corner slot, which for a non-indexed list is
    * the slot itself.
    */
-  const vertexAt: (slot: number) => number = (slot: number): number =>
-    indices === null ? slot : indices[slot]!;
+  function vertexAt(slot: number): number {
+    return indices === null ? slot : indices[slot]!;
+  }
 
   /*
    * Welded corner id of every vertex.
@@ -173,7 +174,7 @@ export function measureMeshDefects(
        * buffer.
        */
       const vertex: number = vertexAt(3 * triangle + k);
-      if (!Number.isSafeInteger(vertex) || vertex < 0 || vertex >= vertexCount)
+      if (vertex < 0 || vertex >= vertexCount)
         throw new Error(
           `measureAutoMovieMeshDefects: index ${vertex} at corner ${3 * triangle + k} is not one of the ${vertexCount} vertices`,
         );
@@ -337,9 +338,10 @@ function weldCells(
        */
       const coordinate: number = positions[3 * vertex + axis]!;
       const lattice: number = Math.round(coordinate * weld);
-      if (!Number.isFinite(coordinate) || !Number.isFinite(lattice))
+      // Scaling to the weld lattice can overflow a finite coordinate.
+      if (Math.abs(lattice) === Infinity)
         throw new Error(
-          `measureAutoMovieMeshDefects: vertex ${vertex} has no finite lattice cell`,
+          `measureAutoMovieMeshDefects: vertex ${vertex} has no lattice cell`,
         );
       ordinal[axis] = intern(axes[axis]!, lattice);
     }
@@ -414,8 +416,8 @@ function aspectOf(
     positions[3 * c + 2]! - positions[3 * a + 2]!,
   ];
 
-  const edgeRange = (): number =>
-    Math.max(
+  function edgeRange(): number {
+    return Math.max(
       Math.abs(ab[0]),
       Math.abs(ab[1]),
       Math.abs(ab[2]),
@@ -423,8 +425,11 @@ function aspectOf(
       Math.abs(ac[1]),
       Math.abs(ac[2]),
     );
+  }
   let range: number = edgeRange();
-  if (!Number.isFinite(range)) {
+  // Detects overflow of this code's own edge range, not an invalid input, and
+  // selects the rescaled measure.
+  if (range === Infinity) {
     let maximum: number = 0;
     for (const vertex of [a, b, c])
       for (let axis: number = 0; axis < 3; ++axis)

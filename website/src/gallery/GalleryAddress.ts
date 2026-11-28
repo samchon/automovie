@@ -12,6 +12,9 @@ export namespace GalleryAddress {
   /** The prefix of an articulation's key. */
   const MOVE: string = "move.";
 
+  /** A decimal number token, as encode writes one. */
+  const DECIMAL: RegExp = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
+
   /**
    * The request a catalogue opens with: its first subject in its first variant.
    *
@@ -59,9 +62,9 @@ export namespace GalleryAddress {
     const seed: string | null = query.get("seed");
     const state: Record<string, number> = {};
     for (const [key, text] of query) {
-      const value: number = Number(text);
-      if (key.startsWith(MOVE) && text !== "" && Number.isFinite(value))
-        state[key.slice(MOVE.length)] = value;
+      // The address grammar writes a decimal number, so only that token is read.
+      if (key.startsWith(MOVE) && DECIMAL.test(text))
+        state[key.slice(MOVE.length)] = Number(text);
     }
     return {
       subject: subject.id,

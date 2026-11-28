@@ -21,11 +21,15 @@ export interface IAutoMovieRenderSoftBodyObject {
    * update that carried only geometry would leave the earlier claim standing
    * over the later panel.
    */
-  update: (props: {
-    surface: IAutoMovieSoftBodySurface;
-    status: AutoMovieSoftAnalysisStatus;
-  }) => void;
+  update: (props: IAutoMovieRenderSoftBodyObject.ISurfaceUpdate) => void;
 
   /** Release the geometry, and the material when this object created it. */
   dispose: () => void;
+}
+
+export namespace IAutoMovieRenderSoftBodyObject {
+  export interface ISurfaceUpdate {
+    surface: IAutoMovieSoftBodySurface;
+    status: AutoMovieSoftAnalysisStatus;
+  }
 }

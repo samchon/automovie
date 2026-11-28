@@ -12,8 +12,8 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import type { prepareSupportInterval } from "./prepareSupportInterval";
 import { prepareSupportFootCourse } from "./prepareSupportFootCourse";
+import type { prepareSupportInterval } from "./prepareSupportInterval";
 import { supportContact } from "./supportContact";
 import { supportWindows } from "./supportWindows";
 
@@ -271,12 +271,11 @@ export namespace supportCourse {
       ankle: { x: 0, y: body.measure.ankleHeight, z: 0 },
       rotation: HumanFoot.rotation(0, 0),
     }).y;
-    const toes: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      supportContact.onFloorTarget(point)
+    function toes(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return supportContact.onFloorTarget(point)
         ? { ...point, y: point.y + joint }
         : point;
+    }
     return prepareSupportFootCourse(
       body,
       leg.side,
@@ -306,13 +305,10 @@ export namespace supportCourse {
     // A foot holds one heading on its place for as long as it bears there:
     // the heading the first key placing it there solved.
     const held: IHeldHeading[] = [];
-    const headingOf: (
+    function headingOf(
       key: IKey,
       contact: IAutoMovieMotionHumanSupport.IContact,
-    ) => number = (
-      key: IKey,
-      contact: IAutoMovieMotionHumanSupport.IContact,
-    ): number => {
+    ): number {
       const known: IHeldHeading | undefined = held.find(
         (h: IHeldHeading): boolean => supportContact.same(h.contact, contact),
       );
@@ -320,7 +316,7 @@ export namespace supportCourse {
       const heading: number = footHeading(body, key.posture, side(contact));
       held.push({ contact, heading });
       return heading;
-    };
+    }
     const placed: IPlacedBearing[][] = keys.map((key: IKey): IPlacedBearing[] =>
       key.contacts.flatMap(
         (contact: IAutoMovieMotionHumanSupport.IContact): IPlacedBearing[] => {

@@ -9,7 +9,7 @@ import {
  *
  * Twenty-four projected pixels are neutral. A prior tier retains a 10% boundary
  * deadband so camera jitter cannot thrash instance buffers. The caller supplies
- * an ordered admitted tier list, finite distance/pixel values and an optional
+ * an ordered admitted tier list, distance/pixel values and an optional
  * fractional hysteresis. Returned lod aliases that list.
  */
 export function selectFormationLod(

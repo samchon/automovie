@@ -69,7 +69,6 @@ export type * from "./IAutoMoviePlanarCurveSource";
 export type * from "./IAutoMoviePlanarRegion";
 export type * from "./IAutoMoviePlanarRegionExtrusion";
 export type * from "./IAutoMoviePlaneFrame";
-export type * from "./IAutoMoviePlaneFrameConstruction";
 export type * from "./IAutoMoviePolylineFit";
 export type * from "./IAutoMoviePolylineFitInput";
 export type * from "./IAutoMoviePoses";

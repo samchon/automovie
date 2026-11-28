@@ -35,7 +35,8 @@ export function HumanPerformanceStagedFlightRotation(
   const somersault: number = somersaultTurns * 360;
   const twistTurns: number = request.twist;
   const twist: number = twistTurns * 360;
-  const supplied: IAutoMovieQuaternion = request.frame ?? AutoMovieEngineQuaternion.identity();
+  const supplied: IAutoMovieQuaternion =
+    request.frame ?? AutoMovieEngineQuaternion.identity();
   const start: number = props.start;
   const frame: IAutoMovieQuaternion = {
     x: supplied.x,
@@ -43,17 +44,14 @@ export function HumanPerformanceStagedFlightRotation(
     z: supplied.z,
     w: supplied.w,
   };
-  if (
-    !(to > from) ||
-    !(Math.hypot(frame.x, frame.y, frame.z, frame.w) > 0)
-  )
+  if (to <= from || Math.hypot(frame.x, frame.y, frame.z, frame.w) <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "turns",
       value: { somersault: somersaultTurns, twist: twistTurns },
       reason:
-        "staged flight needs finite turns, a positive finite span and a nonzero finite axis frame",
-      fix: "give finite turn counts and a valid flight interval and frame",
+        "staged flight needs turns, a positive span and a nonzero axis frame",
+      fix: "give turn counts and a valid flight interval and frame",
     });
   // The whole flight's turn must close onto the landing's orientation: a
   // rotation of angle zero, whose quaternion's scalar part is plus or minus one.
@@ -80,13 +78,19 @@ export function HumanPerformanceStagedFlightRotation(
   ): IAutoMovieQuaternion => {
     const u: number = (seconds - from) / (to - from);
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, somersault * u),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        somersault * u,
+      ),
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, twist * u),
     );
     return AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         root,
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.multiply(axes, turn), back),
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(axes, turn),
+          back,
+        ),
       ),
     );
   };

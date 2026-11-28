@@ -25,7 +25,7 @@ export function bakeTerrainHeight(
   size: IAutoMovieTerrainRecipe.ISize,
   pitch: number,
   tolerance: number,
-  height: (point: { x: number; z: number }) => number,
+  height: (point: IBakeTerrainHeightPoint) => number,
   advice?: string,
 ): IHeightfield {
   let columns: number = Math.ceil(size.width / pitch);
@@ -58,7 +58,7 @@ export function bakeTerrainHeight(
       spacing: { x, z },
       columns: columns + 1,
       rows: rows + 1,
-      height: (point: { x: number; z: number }): number => {
+      height: (point: IBakeTerrainHeightPointShape): number => {
         const row: number = Math.floor(index / (columns + 1));
         const column: number = index % (columns + 1);
         ++index;
@@ -85,7 +85,7 @@ const MAX_SAMPLES: number = 1_000_000;
 /*
  * A stored bilinear terrain lattice.
  */
-type IHeightfield = Extract<IAutoMovieHeightRule, { kind: "heightfield" }>;
+type IHeightfield = IAutoMovieHeightRule.IHeightfield;
 
 /*
  * Conservative maximum linear-interpolation error over all complete lattice
@@ -104,4 +104,14 @@ function maximumBilinearError(rule: IHeightfield): number {
       error = Math.max(error, Math.abs(mixed) / 4);
     }
   return error;
+}
+
+interface IBakeTerrainHeightPoint {
+  x: number;
+  z: number;
+}
+
+interface IBakeTerrainHeightPointShape {
+  x: number;
+  z: number;
 }

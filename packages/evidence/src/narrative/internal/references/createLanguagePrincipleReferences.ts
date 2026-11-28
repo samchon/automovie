@@ -3,7 +3,7 @@ import type {
   IEvidenceReference,
 } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../../AuthoredLayer";
+import type { AuthoredLayer } from "../AuthoredLayer";
 import { createLocalContractReference } from "./createLocalContractReference";
 import { layerFiles } from "./layerFiles";
 
@@ -13,10 +13,9 @@ import { layerFiles } from "./layerFiles";
  * Language-specific screenplay questions follow the same unit scope as the
  * shared ones.
  */
-export function createLanguagePrincipleReferences(props: {
-  location: string;
-  layer: AuthoredLayer;
-}): IEvidenceReference[] {
+export function createLanguagePrincipleReferences(
+  props: ICreateLanguagePrincipleReferencesProps,
+): IEvidenceReference[] {
   return layerFiles(props.layer)
     .map((file: string): IEvidenceMarkdownReference | undefined =>
       createLocalContractReference({
@@ -32,4 +31,9 @@ export function createLanguagePrincipleReferences(props: {
         reference: IEvidenceMarkdownReference | undefined,
       ): reference is IEvidenceMarkdownReference => reference !== undefined,
     );
+}
+
+interface ICreateLanguagePrincipleReferencesProps {
+  location: string;
+  layer: AuthoredLayer;
 }

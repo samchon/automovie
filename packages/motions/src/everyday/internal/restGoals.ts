@@ -1,5 +1,23 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanRest, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRest,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -108,14 +126,14 @@ export function restGoals(
   const neck:
     | ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>
     | undefined = laid.includes("chinRest") ? necked(body, posture) : undefined;
-  const region = (side: AutoMovieHumanSide): HumanTrunk.ISurface => {
+  function region(side: AutoMovieHumanSide): HumanTrunk.ISurface {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[targets[side]!];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
       frame,
       anatomy!.get(frame.bone)!,
     );
-  };
+  }
   const frame: IAutoMovieMotionHumanFrame = {
     origin: posture.root,
     yaw: posture.yaw,
@@ -124,27 +142,23 @@ export function restGoals(
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   });
-  const dir: (x: number, y: number, z: number) => IAutoMovieVector3 = (
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieVector3 => direction.direction({ x, y, z });
+  function dir(x: number, y: number, z: number): IAutoMovieVector3 {
+    return direction.direction({ x, y, z });
+  }
   // The hint rides the root and the heading only, as the rest places were
   // captured: a standing rest does not pitch or roll the trunk.
-  const elbow: (
+  function elbow(
     side: AutoMovieHumanSide,
     place: keyof typeof BENDS,
-  ) => IAutoMovieVector3 = (
-    side: AutoMovieHumanSide,
-    place: keyof typeof BENDS,
-  ): IAutoMovieVector3 =>
-    AutoMovieMotionHumanBend.arm(
+  ): IAutoMovieVector3 {
+    return AutoMovieMotionHumanBend.arm(
       body,
       { root: posture.root, yaw: posture.yaw },
       side,
       BENDS[place],
     );
-  const lay: (
+  }
+  function lay(
     side: AutoMovieHumanSide,
     place: keyof typeof BENDS,
     surface: IAutoMovieMotionHumanHand.Surface,
@@ -152,15 +166,7 @@ export function restGoals(
     point: IAutoMovieVector3,
     fingers: IAutoMovieVector3,
     palm: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanRest.IGoal = (
-    side: AutoMovieHumanSide,
-    place: keyof typeof BENDS,
-    surface: IAutoMovieMotionHumanHand.Surface,
-    shape: IAutoMovieMotionHumanHand.Shape,
-    point: IAutoMovieVector3,
-    fingers: IAutoMovieVector3,
-    palm: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanRest.IGoal => {
+  ): IAutoMovieMotionHumanRest.IGoal {
     const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
       fingers,
       palm,
@@ -206,7 +212,7 @@ export function restGoals(
       rotation,
       elbow: elbow(side, place),
     };
-  };
+  }
   for (const side of ["left", "right"] as const) {
     const sign: number = side === "left" ? 1 : -1;
     const place: IAutoMovieMotionHumanRest.Place = places[side];
@@ -263,7 +269,10 @@ export function restGoals(
       case "behindHead": {
         const head: HumanTrunk.ISurface = region(side);
         const fingers: IAutoMovieVector3 = dir(-sign, NAPE, 0);
-        const palm: IAutoMovieVector3 = AutoMovieEngineVector3.scale(head.normal, -1);
+        const palm: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          head.normal,
+          -1,
+        );
         const inward: IAutoMovieVector3 = dir(-sign, 0, 0);
         const width: number = handReach(
           body,
@@ -316,7 +325,8 @@ export function restGoals(
             : AutoMovieEngineVector3.addScaled(
                 chin.point,
                 back,
-                AutoMovieEngineVector3.distance(throat.point, chin.point) - rear,
+                AutoMovieEngineVector3.distance(throat.point, chin.point) -
+                  rear,
               );
         out[side] = lay(
           side,

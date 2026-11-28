@@ -43,33 +43,35 @@ export function test_engine_physics_materialize_compiled_effects(): void {
       budget: { maxParticles: 1, lodDistance: 100 },
       blend: "alpha",
     };
-    const effect: IAutoMovieCompiledEffect = AutoMovieEngineEffect.materializeCompiledEffects({
-      world: {
-        effectRecipes: [recipe],
-        effectZones: [
-          {
-            id: recipe.id,
-            recipe: recipe.id,
-            seed: 1,
-            bounds: {
-              min: { x: 0, y: height, z: 0 },
-              max: { x: 0, y: height, z: 0 },
+    const effect: IAutoMovieCompiledEffect =
+      AutoMovieEngineEffect.materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [recipe],
+          effectZones: [
+            {
+              id: recipe.id,
+              recipe: recipe.id,
+              seed: 1,
+              bounds: {
+                min: { x: 0, y: height, z: 0 },
+                max: { x: 0, y: height, z: 0 },
+              },
             },
+          ],
+        },
+        seedOwner: { production: "independent-lifecycle", film: "surface" },
+        fixedStepSeconds: 1 / 120,
+        cues: [
+          {
+            id: "lifecycle",
+            zone: recipe.id,
+            start: 0,
+            end: 10,
+            intensity: { from: 1, to: 1 },
           },
         ],
-      },
-      seedOwner: { production: "independent-lifecycle", film: "surface" },
-      fixedStepSeconds: 1 / 120,
-      cues: [
-        {
-          id: "lifecycle",
-          zone: recipe.id,
-          start: 0,
-          end: 10,
-          intensity: { from: 1, to: 1 },
-        },
-      ],
-    })[0]!;
+      })[0]!;
     const late: IAutoMovieEffectSample = AutoMovieEngineEffect.sample(
       effect,
       8,

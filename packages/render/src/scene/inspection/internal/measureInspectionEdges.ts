@@ -20,17 +20,9 @@ import type { IAutoMovieRenderInspectionMeasured } from "../../IAutoMovieRenderI
  * and linear-blend skinning included, through the first stored vertex of each
  * welded corner.
  */
-export function measureInspectionEdges(props: {
-  /*
-   * The mesh to read, drawn and with a position buffer.
-   */
-  mesh: THREE.Mesh;
-
-  /*
-   * The mesh's inspection path.
-   */
-  path: string;
-}): IAutoMovieRenderInspectionMeasured {
+export function measureInspectionEdges(
+  props: IMeasureInspectionEdgesProps,
+): IAutoMovieRenderInspectionMeasured {
   const mesh: THREE.Mesh = props.mesh;
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     mesh.geometry.getAttribute("position");
@@ -48,8 +40,9 @@ export function measureInspectionEdges(props: {
   // Each triangle side once, keyed by its welded ends.
   const index: THREE.BufferAttribute | null = mesh.geometry.getIndex();
   const count: number = index === null ? position.count : index.count;
-  const at: (k: number) => number = (k: number): number =>
-    corner[index === null ? k : index.getX(k)]!;
+  function at(k: number): number {
+    return corner[index === null ? k : index.getX(k)]!;
+  }
   const seen: Set<number> = new Set<number>();
   const ends: number[] = [];
   for (let k: number = 0; k + 2 < count; k += 3)
@@ -74,14 +67,14 @@ export function measureInspectionEdges(props: {
       anchor: props.path,
     });
   const posed: THREE.Vector3 = new THREE.Vector3();
-  const refresh: () => void = (): void => {
+  function refresh(): void {
     ends.forEach((vertex: number, k: number): void => {
       mesh.getVertexPosition(vertex, posed);
       points[k * 3] = posed.x;
       points[k * 3 + 1] = posed.y;
       points[k * 3 + 2] = posed.z;
     });
-  };
+  }
   refresh();
   return { anchor: mesh, marks, refresh };
 }
@@ -95,4 +88,16 @@ function sides(a: number, b: number, c: number): [number, number][] {
     [b, c],
     [c, a],
   ];
+}
+
+interface IMeasureInspectionEdgesProps {
+  /*
+   * The mesh to read, drawn and with a position buffer.
+   */
+  mesh: THREE.Mesh;
+
+  /*
+   * The mesh's inspection path.
+   */
+  path: string;
 }

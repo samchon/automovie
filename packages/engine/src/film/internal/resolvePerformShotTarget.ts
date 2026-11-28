@@ -32,7 +32,7 @@ import { resolveTargetPoint } from "../../perform/internal/resolveTargetPoint";
  *    are refused before invoking the live resolver.
  * 4. The point comes from the live resolver at `seconds` when it answers, and
  *    otherwise from the staged placements and opening formation points; a
- *    missing or non-finite point is refused naming the id that failed.
+ *    missing point is refused naming the id that failed.
  * Parameter context: The shot's staged tables and collector.
  * Parameter props.target: The target as authored.
  * Parameter props.path: Violation path of the target.

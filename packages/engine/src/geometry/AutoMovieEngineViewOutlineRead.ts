@@ -1,4 +1,7 @@
-import type { IAutoMovieViewOutline } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
 
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineViewHermite } from "./AutoMovieEngineViewHermite";
@@ -10,11 +13,17 @@ export namespace AutoMovieEngineViewOutlineRead {
   export function value(
     outline: IAutoMovieViewOutline.IOutline,
     station: number,
-  ): number | string {
+  ): IAutoMovieResult<number> {
     if (!AutoMovieEngineViewParameter.contains(outline.parameter, station))
-      return `station ${station} is not finite inside the source parameter domain`;
-    const x: number = AutoMovieEngineViewParameter.at(outline.parameter, station);
-    return valueAt(outline, station, x);
+      return {
+        success: false,
+        reason: `station ${station} overflows inside the source parameter domain`,
+      };
+    const x: number = AutoMovieEngineViewParameter.at(
+      outline.parameter,
+      station,
+    );
+    return { success: true, value: valueAt(outline, station, x) };
   }
 
   /**
@@ -24,11 +33,17 @@ export namespace AutoMovieEngineViewOutlineRead {
   export function at(
     outline: IAutoMovieViewOutline.IOutline,
     station: number,
-  ): IAutoMovieViewOutline.IReading | string {
+  ): IAutoMovieResult<IAutoMovieViewOutline.IReading> {
     const { bottom, top }: IAutoMovieViewOutline.IEnds = outline.ends;
     if (!AutoMovieEngineViewParameter.contains(outline.parameter, station))
-      return `station ${station} is not finite inside the source parameter domain`;
-    const x: number = AutoMovieEngineViewParameter.at(outline.parameter, station);
+      return {
+        success: false,
+        reason: `station ${station} overflows inside the source parameter domain`,
+      };
+    const x: number = AutoMovieEngineViewParameter.at(
+      outline.parameter,
+      station,
+    );
     const pole: boolean = station === bottom || station === top;
     const polynomial: [number, number, number] | null = pole
       ? null
@@ -53,10 +68,14 @@ export namespace AutoMovieEngineViewOutlineRead {
     if (change !== null && !pole) {
       // The chain rule's products overflow binary64 before they are formed
       // where the parameter's change does near a pole.
-      const fits = (x: number, y: number): boolean =>
-        y === 0 || Math.abs(x) <= Number.MAX_VALUE / Math.abs(y);
+      function fits(x: number, y: number): boolean {
+        return y === 0 || Math.abs(x) <= Number.MAX_VALUE / Math.abs(y);
+      }
       const representable: boolean =
-        AutoMovieEngineViewParameter.jetRepresentable(outline.parameter, station) &&
+        AutoMovieEngineViewParameter.jetRepresentable(
+          outline.parameter,
+          station,
+        ) &&
         fits(jet[0], change[0]) &&
         fits(change[0], change[0]) &&
         fits(jet[1], change[0] * change[0]) &&
@@ -69,25 +88,28 @@ export namespace AutoMovieEngineViewOutlineRead {
           jet[1] * change[0] * change[0] + jet[0] * change[1],
         ];
         stationJetStatus = "regular";
-      } else stationJetStatus = "nonfinite";
+      } else stationJetStatus = "overflowed";
     }
     const [lo, hi]: readonly [number, number] = outline.domain;
     return {
-      station,
-      parameter: x,
-      value,
-      parameterJet: jet,
-      stationJet,
-      stationJetStatus,
-      location: pole
-        ? "pole"
-        : change === null
-          ? "parameter-endpoint"
-          : station < lo || station > hi
-            ? "extension"
-            : station === lo || station === hi
-              ? "endpoint"
-              : "interior",
+      success: true,
+      value: {
+        station,
+        parameter: x,
+        value,
+        parameterJet: jet,
+        stationJet,
+        stationJetStatus,
+        location: pole
+          ? "pole"
+          : change === null
+            ? "parameter-endpoint"
+            : station < lo || station > hi
+              ? "extension"
+              : station === lo || station === hi
+                ? "endpoint"
+                : "interior",
+      },
     };
   }
 

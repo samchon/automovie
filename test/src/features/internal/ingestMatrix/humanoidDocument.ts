@@ -1,10 +1,11 @@
 import type { ExternalModelMatrixObject } from "./ExternalModelMatrixObject";
 
 /**
- * Declare three vertices with independently sized POSITION, JOINTS_0 and normalized WEIGHTS_0 views.
+ * Declare three vertices with independently sized POSITION, JOINTS_0 and
+ * normalized WEIGHTS_0 views.
  */
-export const humanoidDocument: () => ExternalModelMatrixObject =
-  (): ExternalModelMatrixObject => ({
+export function humanoidDocument(): ExternalModelMatrixObject {
+  return {
     asset: { version: "2.0" },
     buffers: [{ byteLength: 60, uri: "human.bin" }],
     bufferViews: [
@@ -33,4 +34,5 @@ export const humanoidDocument: () => ExternalModelMatrixObject =
     nodes: [{ mesh: 0, skin: 0 }, { name: "Hips" }],
     skins: [{ joints: [1] }],
     scenes: [{ nodes: [0, 1] }],
-  });
+  };
+}

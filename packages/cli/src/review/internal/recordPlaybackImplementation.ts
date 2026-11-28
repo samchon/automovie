@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 
-import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
 import { planChromiumLaunchImplementation } from "../../capture/internal/planChromiumLaunchImplementation";
+import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
 
 /*
  * Record real-time playback of the running inspector page: load it, press its
@@ -44,7 +44,7 @@ export async function recordPlaybackImplementation(
       : { executablePath: plan.executablePath }),
   });
   try {
-    const viewport: { width: number; height: number } = {
+    const viewport: IRecordPlaybackImplementationViewport = {
       width: 1280,
       height: 900,
     };
@@ -87,7 +87,7 @@ export async function recordPlaybackImplementation(
     // Press Play and read the readout for the observed seconds.
     await play.click();
     const started: number = performance.now();
-    const readings: { elapsedSeconds: number; text: string }[] = [];
+    const readings: IRecordPlaybackImplementationReading[] = [];
     while (performance.now() - started < props.seconds * 1000) {
       readings.push({
         elapsedSeconds: (performance.now() - started) / 1000,
@@ -100,7 +100,7 @@ export async function recordPlaybackImplementation(
         ),
       );
     }
-    const video: { path(): Promise<string> } | null = page.video();
+    const video: IRecordPlaybackImplementationVideo | null = page.video();
     await context.close();
     if (video === null)
       throw new Error("The browser produced no playback recording");
@@ -131,22 +131,51 @@ const READOUT: RegExp = /\d+\.\d+ \/ \d+\.\d+ s/u;
  * The part of `playwright-core`'s `chromium` a playback recording calls.
  */
 interface IRecordingChromium {
-  launch(options: {
+  launch(
+    options: IRecordingChromium.ILaunchOptions,
+  ): Promise<IRecordingBrowser>;
+}
+
+/** Named shapes of `IRecordingChromium`. */
+namespace IRecordingChromium {
+  export interface ILaunchOptions {
     headless: true;
     args: string[];
     executablePath?: string;
-  }): Promise<IRecordingBrowser>;
+  }
 }
 
 /*
  * A launched browser that opens recording contexts.
  */
 interface IRecordingBrowser {
-  newContext(options: {
-    viewport: { width: number; height: number };
-    recordVideo: { dir: string; size: { width: number; height: number } };
-  }): Promise<IRecordingContext>;
+  newContext(
+    options: IRecordingBrowser.INewContextOptions,
+  ): Promise<IRecordingContext>;
   close(): Promise<void>;
+}
+
+/** Named shapes of `IRecordingBrowser`. */
+namespace IRecordingBrowser {
+  export interface INewContextOptions {
+    viewport: IRecordingBrowser.INewContextOptionsViewport;
+    recordVideo: IRecordingBrowser.INewContextOptionsRecordVideo;
+  }
+
+  export interface INewContextOptionsRecordVideo {
+    dir: string;
+    size: IRecordingBrowser.INewContextOptionsRecordVideoSize;
+  }
+
+  export interface INewContextOptionsViewport {
+    width: number;
+    height: number;
+  }
+
+  export interface INewContextOptionsRecordVideoSize {
+    width: number;
+    height: number;
+  }
 }
 
 /*
@@ -162,17 +191,38 @@ interface IRecordingContext {
  */
 interface IRecordingPage {
   on(event: "pageerror", listener: (error: Error) => void): unknown;
-  goto(
-    url: string,
-    options: { waitUntil: "domcontentloaded"; timeout: number },
-  ): Promise<unknown>;
+  goto(url: string, options: IRecordingPage.IGotoOptions): Promise<unknown>;
   getByRole(
     role: "button",
-    options: { name: string; exact: true },
+    options: IRecordingPage.IGetByRoleOptions,
   ): IRecordingLocator;
-  locator(selector: string, options: { hasText: RegExp }): IRecordingLocator;
+  locator(
+    selector: string,
+    options: IRecordingPage.ILocatorOptions,
+  ): IRecordingLocator;
   waitForTimeout(milliseconds: number): Promise<void>;
-  video(): { path(): Promise<string> } | null;
+  video(): IRecordingPage.IVideoResult | null;
+}
+
+/** Named shapes of `IRecordingPage`. */
+namespace IRecordingPage {
+  export interface IGotoOptions {
+    waitUntil: "domcontentloaded";
+    timeout: number;
+  }
+
+  export interface IGetByRoleOptions {
+    name: string;
+    exact: true;
+  }
+
+  export interface ILocatorOptions {
+    hasText: RegExp;
+  }
+
+  export interface IVideoResult {
+    path(): Promise<string>;
+  }
 }
 
 /*
@@ -180,7 +230,28 @@ interface IRecordingPage {
  */
 interface IRecordingLocator {
   first(): IRecordingLocator;
-  waitFor(options: { timeout: number }): Promise<void>;
+  waitFor(options: IRecordingLocator.IWaitForOptions): Promise<void>;
   click(): Promise<void>;
   innerText(): Promise<string>;
+}
+
+interface IRecordPlaybackImplementationViewport {
+  width: number;
+  height: number;
+}
+
+interface IRecordPlaybackImplementationReading {
+  elapsedSeconds: number;
+  text: string;
+}
+
+interface IRecordPlaybackImplementationVideo {
+  path(): Promise<string>;
+}
+
+/** Named shapes of `IRecordingLocator`. */
+namespace IRecordingLocator {
+  export interface IWaitForOptions {
+    timeout: number;
+  }
 }

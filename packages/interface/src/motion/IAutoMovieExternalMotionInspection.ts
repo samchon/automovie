@@ -28,8 +28,8 @@ export interface IAutoMovieExternalMotionInspection {
    * Nonempty list: one clip clip_{index} per animation in source order, tracks
    * in channel order, FLOAT keyframes copied exactly, duration the latest
    * keyframe time in seconds, and loop false. The motion profile refuses empty
-   * takes/channels, nonfinite data, nonincreasing or negative times,
-   * unsupported interpolation and duplicate target paths.
+   * takes/channels, nonincreasing or negative times, unsupported interpolation
+   * and duplicate target paths.
    */
   takes: IAutoMovieClip[];
 }

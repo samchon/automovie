@@ -12,11 +12,11 @@ import { TestValidator } from "@nestia/e2e";
  *    order [0, 1], whole bounds [0, 20], one excluded.
  * 2. A window touching only the end, [30, 40], selects none.
  * 3. No window selects all.
- * 4. Unordered or nonfinite levels and invalid order indices refuse.
+ * 4. Unordered levels and invalid order indices refuse.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the positive-overlap decision, whole slab extent, default selection and invalid inputs.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the package selector on fixed scalar planes and checks selected indices, retained extent and admission exceptions.
- * @evidence contracts/development/testing.md#independent-expectations Enumerates the slabs intersecting [5, 15] by hand and distinguishes overlap from endpoint contact and a missing window. NaN levels or noninteger addresses cannot define a saved interval.
+ * @evidence contracts/development/testing.md#independent-expectations Enumerates the slabs intersecting [5, 15] by hand and distinguishes overlap from endpoint contact and a missing window. Decreasing levels or an address past the saved intervals cannot define one.
  */
 export function test_recovery_internal_select_scalar_intervals(): void {
   TestValidator.equals(
@@ -64,20 +64,12 @@ export function test_recovery_internal_select_scalar_intervals(): void {
   );
   const invalid: [number[], number[]][] = [
     [
-      [0, NaN, 20],
-      [0, 1],
-    ],
-    [
-      [0, 10, Infinity],
+      [0, 20, 10],
       [0, 1],
     ],
     [
       [0, 10, 20],
-      [NaN, 1],
-    ],
-    [
-      [0, 10, 20],
-      [0.5, 1],
+      [2, 1],
     ],
   ];
   const unrefused: number[] = [];

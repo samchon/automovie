@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionAirborneRotation,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -28,17 +28,17 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const SPAN: { from: number; to: number } = { from: 0.5, to: 1 };
 
 /** A unit-mass point of moment 2 on a bone. */
-const segment: (
+function segment(
   bone: AutoMovieHumanoidBone,
-) => IAutoMovieResolveCenterOfMass.ISegment = (
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieResolveCenterOfMass.ISegment => ({
-  bone,
-  mass: 1,
-  point: ORIGIN,
-  inertia: { x: 2, y: 2, z: 2 },
-  axes: IDENTITY,
-});
+): IAutoMovieResolveCenterOfMass.ISegment {
+  return {
+    bone,
+    mass: 1,
+    point: ORIGIN,
+    inertia: { x: 2, y: 2, z: 2 },
+    axes: IDENTITY,
+  };
+}
 
 /** The two-mass model: a hip at rest and a head at (0, 1, t^3). */
 const MODEL: IAutoMovieResolveCenterOfMass.IModel = {
@@ -47,12 +47,10 @@ const MODEL: IAutoMovieResolveCenterOfMass.IModel = {
 };
 
 /** The posed bones at a time, the head's z a cube of it. */
-const bones: (
+function bones(
   t: number,
-) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-  t: number,
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-  new Map(
+): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  return new Map(
     MODEL.segments.map(
       (
         part: IAutoMovieResolveCenterOfMass.ISegment,
@@ -68,28 +66,30 @@ const bones: (
       ],
     ),
   );
+}
 
 /** The ten numbers of an instant: moments, frame and relative momentum. */
-const values: (
+function values(
   value: IAutoMovieIntegrateAirborneRotation.IInstant,
-) => readonly number[] = (
-  value: IAutoMovieIntegrateAirborneRotation.IInstant,
-): readonly number[] => [
-  value.inertia.moments.x,
-  value.inertia.moments.y,
-  value.inertia.moments.z,
-  value.inertia.rotation.x,
-  value.inertia.rotation.y,
-  value.inertia.rotation.z,
-  value.inertia.rotation.w,
-  value.relative.x,
-  value.relative.y,
-  value.relative.z,
-];
+): readonly number[] {
+  return [
+    value.inertia.moments.x,
+    value.inertia.moments.y,
+    value.inertia.moments.z,
+    value.inertia.rotation.x,
+    value.inertia.rotation.y,
+    value.inertia.rotation.z,
+    value.inertia.rotation.w,
+    value.relative.x,
+    value.relative.y,
+    value.relative.z,
+  ];
+}
 
 /**
- * `AutoMovieEngineMotionAirborneRotation.history` reads a shape history from posed bones:
- * the body's inertia and its relative angular momentum at any time.
+ * `AutoMovieEngineMotionAirborneRotation.history` reads a shape history from
+ * posed bones: the body's inertia and its relative angular momentum at any
+ * time.
  *
  * Two unit masses, a hip at rest and a head at (0, 1, t^3), have relative
  * angular momentum (3 t^2 / 2, 0, 0): the hip has zero speed, the y offsets are
@@ -184,15 +184,14 @@ function rings(): void {
       }),
     ),
   };
-  const posed: (
+  function posed(
     t: number,
-  ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-    t: number,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
-      (0.25 * t * 180) / Math.PI,
-    );
+  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        (0.25 * t * 180) / Math.PI,
+      );
     return new Map(
       model.segments.map(
         (
@@ -209,19 +208,30 @@ function rings(): void {
         ],
       ),
     );
-  };
+  }
   const history: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
-    AutoMovieEngineMotionAirborneRotation.history(model, posed, { from: 0, to: 1 });
+    AutoMovieEngineMotionAirborneRotation.history(model, posed, {
+      from: 0,
+      to: 1,
+    });
   try {
     const instant: IAutoMovieIntegrateAirborneRotation.IInstant = history(0.5);
     TestValidator.predicate(
       "the ring pair's composite moments and momentum",
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(instant.inertia.moments, { x: 4, y: 4, z: 4 }),
+        AutoMovieEngineVector3.subtract(instant.inertia.moments, {
+          x: 4,
+          y: 4,
+          z: 4,
+        }),
       ) <= 1e-12 &&
         qunit(instant.inertia.rotation) &&
         AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(instant.relative, { x: 1, y: 0, z: 0 }),
+          AutoMovieEngineVector3.subtract(instant.relative, {
+            x: 1,
+            y: 0,
+            z: 0,
+          }),
         ) <= 1e-9,
     );
   } finally {
@@ -248,21 +258,19 @@ function span(): boolean {
         leftFoot: { x: 0, y: -0.6, z: 0 },
       });
   const sides: { from: number; to: number } = { from: 0.5, to: 1 };
-  const lag: (
+  function lag(
     shape: (
       t: number,
     ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     at: number,
     within?: { from: number; to: number },
-  ) => IAutoMovieVector3 = (
-    shape: (
-      t: number,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    at: number,
-    within?: { from: number; to: number },
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineMotionAirborneRotation.history(AIRBORNE_CORE, shape, within)(at)
-      .relative;
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineMotionAirborneRotation.history(
+      AIRBORNE_CORE,
+      shape,
+      within,
+    )(at).relative;
+  }
   const pushed = nodding((t: number): number => 0.3 * Math.min(0, t - 0.5));
   const landed = nodding((t: number): number => 0.3 * Math.max(0, t - 1));
   let holds: boolean =
@@ -273,8 +281,11 @@ function span(): boolean {
   for (const at of [0.5, 1]) {
     const central: IAutoMovieVector3 = lag(smooth, at);
     holds &&=
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(lag(smooth, at, sides), central)) <=
-      AutoMovieEngineMotionAirborneRotation.DELTA ** 2 * AutoMovieEngineVector3.length(central);
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(lag(smooth, at, sides), central),
+      ) <=
+      AutoMovieEngineMotionAirborneRotation.DELTA ** 2 *
+        AutoMovieEngineVector3.length(central);
   }
   return holds;
 }

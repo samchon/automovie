@@ -34,11 +34,11 @@ export function validateBlockingClock(
       `beat "${clock.beat}" must be one of the script's beats`,
       clock.beat,
     );
-  if (!(clock.duration > 0))
+  if (clock.duration <= 0)
     out.push(
       "range",
       "$input.duration",
-      `beat duration must be a finite number > 0 seconds, but was ${clock.duration}`,
+      `beat duration must be > 0 seconds, but was ${clock.duration}`,
       clock.duration,
     );
 }

@@ -48,7 +48,10 @@ export function solvedHumanAuditSpans(
     const owned: solvedHumanAuditSpans.IOwned | null =
       solvedHumanAuditSpans.owned(record, subject);
     if (owned === null) continue;
-    const solved: IContact[] = contacts(record, subject);
+    const solved: splitSolvedHumanAuditSpan.IContact[] = contacts(
+      record,
+      subject,
+    );
     read = read.flatMap(
       (
         span: IAutoMovieMotionHumanAuditMotion.ISpan,
@@ -217,19 +220,14 @@ export namespace solvedHumanAuditSpans {
 }
 
 /*
- * A solver contact episode of the person as a bearing window, film seconds.
- */
-type IContact = splitSolvedHumanAuditSpan.IContact;
-
-/*
  * The person's solver contact episodes with the floor and the props: what bears
  * the body; a grip on another person is a grip, not a bearing.
  */
 function contacts(
   record: IAutoMovieMotionHumanSimulation,
   subject: string,
-): IContact[] {
-  const out: IContact[] = [];
+): splitSolvedHumanAuditSpan.IContact[] {
+  const out: splitSolvedHumanAuditSpan.IContact[] = [];
   for (const receipt of record.simulation.cache.contacts)
     for (const [own, other] of [
       [receipt.a, receipt.b],

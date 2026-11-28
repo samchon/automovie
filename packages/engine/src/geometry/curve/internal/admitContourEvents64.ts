@@ -37,33 +37,26 @@ export function admitContourEvents64(
         after: IAutoMovieContourLoft64.ISection | undefined = sections.get(
           event?.afterMm,
         );
-      if (!before || !after || !(event.beforeMm < event.afterMm))
+      if (!before || !after || event.beforeMm >= event.afterMm)
         throw new Error("Event brackets must address ordered saved sections");
       const reasons: string[] = [];
       if (!event.name.trim() || names.get(event.name)! > 1)
         reasons.push("Event name is empty or has conflicting owners");
       if (
-        !(
-          event.beforeMm < event.coordinateMm &&
-          event.coordinateMm < event.afterMm
-        )
+        event.beforeMm >= event.coordinateMm ||
+        event.coordinateMm >= event.afterMm
       )
         reasons.push("Event coordinate does not lie inside its saved bracket");
       if (!["minimum", "maximum", "saddle"].includes(event.kind))
         reasons.push("Event kind and regularity must be declared");
       const terminal: IAutoMovieContourLoft64.IEvent["terminal"] =
         event.terminal;
-      const finite: boolean =
-        terminal !== null &&
-        terminal.length === 3 &&
-        [0, 1, 2].every((axis: number): boolean =>
-          Object.hasOwn(terminal, axis),
-        );
+      const finite: boolean = terminal !== null && terminal.length === 3;
       if (
         (terminal !== null && !finite) ||
         (event.kind !== "saddle" && !finite)
       )
-        reasons.push("An extremum requires a dense finite generating terminal");
+        reasons.push("An extremum requires a dense generating terminal");
       const incidence: number[][] = [event.before, event.after].map(
         (raw: readonly number[], side: number): number[] => {
           const retained: Set<number> = new Set();

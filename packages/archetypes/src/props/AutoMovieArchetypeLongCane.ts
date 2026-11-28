@@ -1,102 +1,116 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeLongCaneData } from "./internal/AutoMovieArchetypeLongCaneData";
 
 /** Constructs the long cane archetype from its recipe. */
 export namespace AutoMovieArchetypeLongCane {
-/**
- * A long white cane: a straight rigid shaft swept ahead of a blind traveller's
- * feet, held at its grip at the top and touching the floor at its tip (#3994).
- *
- * It lies along `+Y` from its tip at the origin to its top. `tip` is the floor
- * contact facing down; `grip` is the handle below the top, its `+X` along the
- * shaft, where the hand holds it as a pencil-like extension of the index
- * finger.
- *
- * @param params Any dimension the author fixes inside its band, and an optional
- *   scene id.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, the middle of each band.
- * @returns The cane.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeLongCane.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLongCane.Affordance, AutoMovieArchetypeLongCane.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension>(
-      "longCane",
-      AutoMovieArchetypeLongCane.UNITS,
-      seed,
-      params,
-    );
-  const d: Record<AutoMovieArchetypeLongCane.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeLongCane.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A long white cane: a straight rigid shaft swept ahead of a blind traveller's
+   * feet, held at its grip at the top and touching the floor at its tip (#3994).
+   *
+   * It lies along `+Y` from its tip at the origin to its top. `tip` is the floor
+   * contact facing down; `grip` is the handle below the top, its `+X` along the
+   * shaft, where the hand holds it as a pencil-like extension of the index
+   * finger.
+   *
+   * @param params Any dimension the author fixes inside its band, and an optional
+   *   scene id.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, the middle of each band.
+   * @returns The cane.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeLongCane.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeLongCane.Affordance,
     AutoMovieArchetypeLongCane.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: "long cane",
-    draw,
-  });
-  const r: number = d.diameter / 2;
-  const grip: number = d.length - AutoMovieArchetypeLongCane.GRIP / 2;
-  builder.rod("shaft", r, AutoMovieEngineVector3.create(0, 0, 0), AutoMovieEngineVector3.create(0, 0.25, 0), {
-    color: "#c0262d",
-  });
-  builder.rod(
-    "white",
-    r,
-    AutoMovieEngineVector3.create(0, 0.25, 0),
-    AutoMovieEngineVector3.create(0, d.length - AutoMovieArchetypeLongCane.GRIP, 0),
-    { color: "#f2f2f2" },
-  );
-  builder.rod(
-    "handle",
-    r * 1.4,
-    AutoMovieEngineVector3.create(0, d.length - AutoMovieArchetypeLongCane.GRIP, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
-    { color: "#202020" },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, grip, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2.8 * r,
-    length: AutoMovieArchetypeLongCane.GRIP,
-  });
-  builder.affordance({
-    id: "tip",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension>(
+        "longCane",
+        AutoMovieArchetypeLongCane.UNITS,
+        seed,
+        params,
+      );
+    const d: Record<AutoMovieArchetypeLongCane.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeLongCane.BANDS);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeLongCane.Affordance,
+      AutoMovieArchetypeLongCane.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      id: params.id,
+      name: "long cane",
+      draw,
+    });
+    const r: number = d.diameter / 2;
+    const grip: number = d.length - AutoMovieArchetypeLongCane.GRIP / 2;
+    builder.rod(
+      "shaft",
+      r,
       AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return builder.build(d.mass);
-}
+      AutoMovieEngineVector3.create(0, 0.25, 0),
+      {
+        color: "#c0262d",
+      },
+    );
+    builder.rod(
+      "white",
+      r,
+      AutoMovieEngineVector3.create(0, 0.25, 0),
+      AutoMovieEngineVector3.create(
+        0,
+        d.length - AutoMovieArchetypeLongCane.GRIP,
+        0,
+      ),
+      { color: "#f2f2f2" },
+    );
+    builder.rod(
+      "handle",
+      r * 1.4,
+      AutoMovieEngineVector3.create(
+        0,
+        d.length - AutoMovieArchetypeLongCane.GRIP,
+        0,
+      ),
+      AutoMovieEngineVector3.create(0, d.length, 0),
+      { color: "#202020" },
+    );
+    builder.affordance({
+      id: "grip",
+      kind: "handle",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, grip, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
+      extent: null,
+      grip: "power",
+      aperture: 2.8 * r,
+      length: AutoMovieArchetypeLongCane.GRIP,
+    });
+    builder.affordance({
+      id: "tip",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+    });
+    return builder.build(d.mass);
+  }
 
   /** The contacts: the grip the hand holds and the floor tip. */
   export type Affordance = "grip" | "tip";
@@ -129,7 +143,16 @@ export function create(
       60 * AutoMovieArchetypeUnits.INCH,
       AutoMovieArchetypeLongCaneData.LENGTH,
     ),
-    diameter: AutoMovieArchetypeBand.metres(0.013, 0.013, AutoMovieArchetypeLongCaneData.SHAFT),
-    mass: AutoMovieArchetypeBand.of("kg", 0.2, 0.2, AutoMovieArchetypeLongCaneData.MASS),
+    diameter: AutoMovieArchetypeBand.metres(
+      0.013,
+      0.013,
+      AutoMovieArchetypeLongCaneData.SHAFT,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.2,
+      0.2,
+      AutoMovieArchetypeLongCaneData.MASS,
+    ),
   };
 }

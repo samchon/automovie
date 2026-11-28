@@ -22,8 +22,9 @@ export function walkDelayed(
   wait: number,
 ): IAutoMovieMotionHumanActionPlan {
   const duration: number = wait + plan.duration;
-  const share: (was: number) => number = (was: number): number =>
-    was <= 1e-12 ? 0 : (wait + was * plan.duration) / duration;
+  function share(was: number): number {
+    return was <= 1e-12 ? 0 : (wait + was * plan.duration) / duration;
+  }
   return {
     ...plan,
     duration,

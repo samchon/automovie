@@ -1,17 +1,12 @@
-import { AutoMovieArchetypeStageFootwear } from "../AutoMovieArchetypeStageFootwear";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeStageFootwear } from "../AutoMovieArchetypeStageFootwear";
 
 /*
  * An open-footwear stage prop with a clear upper cavity.
@@ -31,12 +26,7 @@ export function createStageFootwear(
   AutoMovieArchetypeStageFootwear.Affordance,
   AutoMovieArchetypeStageFootwear.Dimension
 > {
-  const kind: AutoMovieArchetypeStageFootwear.Kind = ArchetypeDraw.choice(
-    "stageFootwear",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageFootwear.KINDS,
-  );
+  const kind: AutoMovieArchetypeStageFootwear.Kind = params.kind;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageFootwear.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageFootwear",
@@ -48,8 +38,10 @@ export function createStageFootwear(
     length,
     width,
     height,
-  }: Record<AutoMovieArchetypeStageFootwear.Dimension, number> = draw.dimensions(BANDS);
-  const profile: (typeof PROFILES)[AutoMovieArchetypeStageFootwear.Kind] = PROFILES[kind];
+  }: Record<AutoMovieArchetypeStageFootwear.Dimension, number> =
+    draw.dimensions(BANDS);
+  const profile: (typeof PROFILES)[AutoMovieArchetypeStageFootwear.Kind] =
+    PROFILES[kind];
   const wall: number = profile.thickness;
   const half: number = length / 2;
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
@@ -193,7 +185,9 @@ interface IFootwearProfile {
  * The coarse shoe and the thinner soft-looking sock are the same geometric
  * family.
  */
-const PROFILES: Readonly<Record<AutoMovieArchetypeStageFootwear.Kind, IFootwearProfile>> = {
+const PROFILES: Readonly<
+  Record<AutoMovieArchetypeStageFootwear.Kind, IFootwearProfile>
+> = {
   shoe: { thickness: 0.012, tint: "#375d88", mass: 0.24 },
   sock: { thickness: 0.004, tint: "#a4645c", mass: 0.04 },
 };

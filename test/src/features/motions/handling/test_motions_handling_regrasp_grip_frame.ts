@@ -1,11 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanRegrasp, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanPrehension } from "@automovie/motions";
 import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanRegrasp,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanPrehension } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -32,7 +44,10 @@ export async function test_motions_handling_regrasp_grip_frame(): Promise<void> 
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 70);
   const prop: IAutoMovieMotionHumanProp = {
     subject: "mug",
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
     shapes: [
       {
@@ -74,18 +89,19 @@ export async function test_motions_handling_regrasp_grip_frame(): Promise<void> 
       body,
       context.entry.pose,
     ).get(`${side}Hand`)!;
-    const socket: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      body.surfaces.sockets[side === "right" ? "gripRight" : "gripLeft"],
-      wrist,
-    ).point;
+    const socket: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        body.surfaces.sockets[side === "right" ? "gripRight" : "gripLeft"],
+        wrist,
+      ).point;
     const start: IAutoMovieRigidTransform = context
       .prop("mug")
       .frame(context.start);
-    const { HumanGrasp, regrasp } = AutoMovieMotionHumanPrehension;
-    const fitted: IAutoMovieMotionHumanHand.IWrist = HumanGrasp.hand(
+    const { Grasp, regrasp } = AutoMovieMotionHumanPrehension;
+    const fitted: IAutoMovieMotionHumanHand.IWrist = Grasp.hand(
       body,
       side,
-      HumanGrasp.at(prop, "body", start),
+      Grasp.at(prop, "body", start),
     );
 
     // Match the held object to its second wrist fit, then take it with that
@@ -120,7 +136,11 @@ export async function test_motions_handling_regrasp_grip_frame(): Promise<void> 
       );
       TestValidator.predicate(
         `${side} grip follows the second grasp at share ${share}`,
-        vclose(displayed, AutoMovieEngineVector3.lerp(start.position, end, share), 1e-10),
+        vclose(
+          displayed,
+          AutoMovieEngineVector3.lerp(start.position, end, share),
+          1e-10,
+        ),
       );
     }
   }

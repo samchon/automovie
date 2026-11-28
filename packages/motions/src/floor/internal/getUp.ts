@@ -1,9 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -16,21 +18,20 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { standQuietKey } from "../../actions/internal/standQuietKey";
 import { support } from "../../actions/internal/support";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { floorEntry } from "./floorEntry";
+import { getUpPoses } from "./getUpPoses";
 import { lieDown } from "./lieDown";
 
 /*
@@ -77,7 +78,9 @@ export namespace getUp {
    * Cancel table: once standing, into anything a stand can become.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [{ window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 }],
+    any: [
+      { window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 },
+    ],
   };
   /*
    * The patterns of Pattern, as data.
@@ -88,41 +91,15 @@ export namespace getUp {
   ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanGetUp.Pattern>[];
   /*
    * The share of the trained young adult's supine-to-stand time a body takes,
-   * seconds (Ulbrich et al. 2000: 2.6 s).
+   * seconds (`getUpPoses.SECONDS`).
    */
-  export const SECONDS: number = 2.6;
+  export const SECONDS: number = getUpPoses.SECONDS;
 
   /*
-   * The postures of the routes, after `lieDown`'s floor postures (provisional
-   * angles): the deep squat with the trunk forward and the arms reaching ahead,
-   * the shanks leaning to the ankle's dorsiflexion range; the half kneel on the
-   * trailing knee with the leading foot flat ahead; standing.
+   * The postures of the routes (`getUpPoses.POSES`), owned below this law so
+   * the support planner's assist can read them without importing the rise.
    */
-  export const POSES: Readonly<
-    Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanLieDown.IPose>
-  > = {
-    sit: lieDown.POSES.sit,
-    squat: keyed(40, { hip: 120, knee: 100, ankle: 20, shoulder: 60 }),
-    prone: lieDown.POSES.prone,
-    quadruped: lieDown.POSES.quadruped,
-    halfKneel: {
-      pitch: 5,
-      roll: 0,
-      joints: {
-        ...HumanHand.shape("left", "relaxed"),
-        ...HumanHand.shape("right", "relaxed"),
-        rightUpperLeg: [90, 5, 0],
-        rightLowerLeg: [90, 0, 0],
-        rightFoot: [0, 0, 0],
-        leftUpperLeg: [0, 5, 0],
-        leftLowerLeg: [95, 0, 0],
-        leftFoot: [-30, 0, 0],
-        leftUpperArm: [20, 10, 0],
-        rightUpperArm: [20, 10, 0],
-      },
-    },
-    stood: { pitch: 0, roll: 0, joints: {} },
-  };
+  export const POSES: typeof getUpPoses.POSES = getUpPoses.POSES;
 
   /*
    * What each posture of the routes bears on (VanSant 1988's regions): the
@@ -208,7 +185,11 @@ export namespace getUp {
     const heading: IAutoMovieQuaternion = humanPostureHeading(entered);
 
     // On the back the chest faces up; anything else rises by the rotation.
-    const up: number = AutoMovieEngineQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 }).y;
+    const up: number = AutoMovieEngineQuaternion.rotateVector(heading, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }).y;
     const supine: boolean = kind === "lying" && up > 0;
     const pattern: IAutoMovieMotionHumanGetUp.Pattern = supine
       ? (context.params.pattern ?? "symmetric")
@@ -329,20 +310,7 @@ export namespace getUp {
   export function quiet(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanLieDown.IPose {
-    const pose: IAutoMoviePose = resolveHumanPosture(
-      body,
-      stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
-    );
-    const joints: IAutoMovieMotionHumanJoints.Angles = {};
-    for (let i: number = 0; i < pose.joints.length; ++i) {
-      const joint: IAutoMovieJointPose = pose.joints[i]!;
-      joints[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
-    }
-    return { pitch: 0, roll: 0, joints };
+    return standQuietKey(body);
   }
   /*
    * The half-kneeling key with the specified leading foot. The other knee is
@@ -352,28 +320,6 @@ export namespace getUp {
     lead: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanLieDown.IPose {
     return lead === "left" ? mirrored(POSES.halfKneel) : POSES.halfKneel;
-  }
-
-  /*
-   * A floor posture from its tilt and symmetric limb angles.
-   */
-  function keyed(
-    pitch: number,
-    a: IKeyedA,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    // The hands at rest; every arm angle is the key's own below.
-    const joints: IAutoMovieMotionHumanJoints.Angles = {
-      ...HumanHand.shape("left", "relaxed"),
-      ...HumanHand.shape("right", "relaxed"),
-    };
-    for (const side of ["left", "right"] as const) {
-      joints[`${side}UpperLeg`] = [a.hip, 8, 0];
-      joints[`${side}LowerLeg`] = [a.knee, 0, 0];
-      joints[`${side}Foot`] = [a.ankle, 0, 0];
-      joints[`${side}UpperArm`] = [a.shoulder, 10, 0];
-      joints[`${side}LowerArm`] = [10, 0, 0];
-    }
-    return { pitch, roll: 0, joints };
   }
 
   /*
@@ -395,11 +341,6 @@ export namespace getUp {
     return { ...pose, joints };
   }
 }
-
-/*
- * The record of `IKeyedA`'s site.
- */
-type IKeyedA = { hip: number; knee: number; ankle: number; shoulder: number };
 
 /*
  * The alternatives of `PlanStancesPart`'s site.
@@ -434,9 +375,9 @@ function symmetricFeet(
   stood: IAutoMovieMotionHumanLieDown.IPose,
 ): FootTargets {
   const seated = getUp.POSES.sit;
-  const feet = (
+  function feet(
     key: IAutoMovieMotionHumanLieDown.IPose,
-  ): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
+  ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
     const read = poseBones(
       body,
       resolveHumanPosture(body, { ...entry, ...key, limbs: {} }),
@@ -447,10 +388,13 @@ function symmetricFeet(
       left: read.get("leftToes")!.worldPosition,
       right: read.get("rightToes")!.worldPosition,
     };
-  };
+  }
   const sitting = feet(seated);
   const standing = feet(stood);
-  const centre = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(sitting.left, sitting.right), 0.5);
+  const centre = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.add(sitting.left, sitting.right),
+    0.5,
+  );
   const across = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.subtract(standing.left, standing.right),
     0.5,

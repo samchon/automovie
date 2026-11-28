@@ -34,6 +34,6 @@ export function resolveSequencePlayback(
     sequence,
     shots,
   );
-  if (!(seconds >= 0 && seconds < timeline.runtime)) return null;
+  if (seconds < 0 || seconds >= timeline.runtime) return null;
   return resolveFromTimeline(sequence, timeline, seconds);
 }

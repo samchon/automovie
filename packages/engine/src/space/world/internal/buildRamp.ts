@@ -13,17 +13,16 @@ export function buildRamp(
   const dz: number = input.to.z - input.from.z;
   const length: number = Math.hypot(dx, dz);
   const halfWidth: number = input.width / 2;
+  // A ramp's surface mesh needs bounded geometry, so an infinite width is refused.
   if (
-    !(
-      input.id.trim().length > 0 &&
-      length > 0 &&
-      length < Infinity &&
-      halfWidth > 0 &&
-      halfWidth < Infinity
-    )
+    input.id.trim().length <= 0 ||
+    length <= 0 ||
+    length >= Infinity ||
+    halfWidth <= 0 ||
+    halfWidth >= Infinity
   )
     throw new Error(
-      `World ramp "${input.id}" requires finite distinct endpoints, positive width, and finite baseHeight/rise.`,
+      `World ramp "${input.id}" requires an id, distinct endpoints a representable distance apart, and a positive bounded width.`,
     );
 
   // Unit directions keep the width and slope independent of a squared span
@@ -59,15 +58,13 @@ export function buildRamp(
   const originHeight: number =
     input.baseHeight - (slopeX * input.from.x + slopeZ * input.from.z);
   if (
-    !(
-      fromWidth > 0 &&
-      fromWidth < Infinity &&
-      toWidth > 0 &&
-      toWidth < Infinity &&
-      (grade !== 0 || input.rise === 0) &&
-      Math.abs(originHeight) < Infinity &&
-      Math.abs(input.baseHeight + input.rise) < Infinity
-    )
+    fromWidth <= 0 ||
+    fromWidth >= Infinity ||
+    toWidth <= 0 ||
+    toWidth >= Infinity ||
+    (grade === 0 && input.rise !== 0) ||
+    Math.abs(originHeight) >= Infinity ||
+    Math.abs(input.baseHeight + input.rise) >= Infinity
   )
     throw new Error(
       `World ramp "${input.id}" requires representable footprint widths and plane heights.`,

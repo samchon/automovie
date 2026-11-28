@@ -31,20 +31,20 @@ export namespace AutoMovieEngineViewSectionField {
   ): IAutoMovieViewSectionField.IPrepared | IAutoMovieConicArcField.IFailure {
     if (extents.length !== 4 || shoulders.length !== 4)
       return failure(
-        "A regular section field needs four finite positive extent 2-jets and four shoulder 2-jets inside (0,1).",
+        "A regular section field needs four positive extent 2-jets and four shoulder 2-jets inside (0,1).",
       );
     for (let q: number = 0; q < 4; q++) {
       const extent: IAutoMovieViewSectionField.IStationJet | undefined =
         extents[q];
-      if (!stationJet(extent) || !(extent[0] > 0))
+      if (!stationJet(extent) || extent[0] <= 0)
         return failure(
-          `A regular section field needs a finite positive extent ${q} 2-jet.`,
+          `A regular section field needs a positive extent ${q} 2-jet.`,
         );
       const shoulder: IAutoMovieViewSectionField.IStationJet | undefined =
         shoulders[q];
-      if (!stationJet(shoulder) || !(shoulder[0] > 0 && shoulder[0] < 1))
+      if (!stationJet(shoulder) || shoulder[0] <= 0 || shoulder[0] >= 1)
         return failure(
-          `A regular section field needs a finite shoulder ${q} 2-jet inside (0,1).`,
+          `A regular section field needs a shoulder ${q} 2-jet inside (0,1).`,
         );
     }
     const ops: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
@@ -59,7 +59,7 @@ export namespace AutoMovieEngineViewSectionField {
       AutoMovieEngineConicPreparation.source(e, r);
     if (source.failure !== null) return failure(source.failure);
     return {
-      kind: "prepared",
+      success: true,
       source,
       geometry: AutoMovieEngineViewConic.primal(ops, source),
     };
@@ -70,7 +70,8 @@ export namespace AutoMovieEngineViewSectionField {
     prepared: IAutoMovieViewSectionField.IPrepared,
     phi: number,
   ): IAutoMovieViewSectionField.IRead {
-    const fault: string | null = AutoMovieEngineViewSectionReading.validate(prepared);
+    const fault: string | null =
+      AutoMovieEngineViewSectionReading.validate(prepared);
     if (fault !== null) return failure(fault);
     const ray: IAutoMovieViewConic.IRay | null = AutoMovieEngineViewConic.read(
       prepared.geometry,
@@ -95,7 +96,8 @@ export namespace AutoMovieEngineViewSectionField {
     prepared: IAutoMovieViewSectionField.IPrepared,
     ray: IAutoMovieViewConic.IRay,
   ): IAutoMovieViewSectionField.IRead {
-    const fault: string | null = AutoMovieEngineViewSectionReading.validate(prepared);
+    const fault: string | null =
+      AutoMovieEngineViewSectionReading.validate(prepared);
     return fault === null
       ? AutoMovieEngineViewSectionReading.evaluate(prepared, ray)
       : failure(fault);
@@ -106,17 +108,14 @@ export namespace AutoMovieEngineViewSectionField {
  * Convert numerical admission into the existing named failure record.
  */
 function failure(detail: string): IAutoMovieConicArcField.IFailure {
-  return { kind: "failure", detail };
+  return { success: false, detail };
 }
 
 /*
- * Actual regular station jets contain three finite scalars.
+ * Actual regular station jets contain three scalars.
  */
 function stationJet(
   value: readonly number[] | undefined,
 ): value is IAutoMovieViewSectionField.IStationJet {
-  if (value === undefined || value.length !== 3) return false;
-  for (let k: number = 0; k < 3; k++)
-    if (!Object.hasOwn(value, k) || !Number.isFinite(value[k])) return false;
-  return true;
+  return value !== undefined && value.length === 3;
 }

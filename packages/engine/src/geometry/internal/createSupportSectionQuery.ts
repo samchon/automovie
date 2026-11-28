@@ -5,7 +5,7 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 
 /*
  * Prepare fixed half-plane directions for independent changing-offset queries.
- * Copy the admitted finite unit normals and compute every exact nonparallel
+ * Copy the admitted unit normals and compute every exact nonparallel
  * pair once. A successful polygon supplies only a cyclic active-edge seed. Its
  * next intersections must satisfy every current inequality before that seed can
  * be reused; otherwise full pair enumeration replaces it. Bounded active
@@ -26,7 +26,7 @@ export function createSupportSectionQuery(
     ],
   );
   const minimumDirectionSine: number = input.minimumDirectionSine;
-  const pairs: { i: number; j: number; determinant: number }[] = [];
+  const pairs: ICreateSupportSectionQueryPair[] = [];
   for (let i: number = 0; i < normals.length; i++)
     for (let j: number = i + 1; j < normals.length; j++) {
       const a: readonly [number, number] = normals[i],
@@ -76,14 +76,12 @@ export function createSupportSectionQuery(
     tight: number[];
     point: [number, number];
   }[] => {
-    const vertices: Map<
-      string,
-      { pair: [number, number]; tight: number[]; point: [number, number] }
-    > = new Map();
+    const vertices: Map<string, ICreateSupportSectionQueryVerticesEntry> =
+      new Map();
     const scale: number = Math.max(...offsets.map(Math.abs));
     const coordinates: Float64Array = new Float64Array(2 * pairs.length);
     const computed: Uint8Array = new Uint8Array(pairs.length);
-    const coordinate: (index: number) => void = (index: number): void => {
+    function coordinate(index: number): void {
       if (computed[index]) return;
       const pair: (typeof pairs)[number] = pairs[index];
       const a: readonly [number, number] = normals[pair.i],
@@ -95,24 +93,18 @@ export function createSupportSectionQuery(
       // A near-parallel pair's tiny determinant can overflow its quotient.
       if (overflowsBinary64(x) || overflowsBinary64(z))
         throw new Error(
-          "nonfinite-support-intersection: chart exceeds binary64 coordinates",
+          "overflowed-support-intersection: chart exceeds binary64 coordinates",
         );
       coordinates[2 * index] = x;
       coordinates[2 * index + 1] = z;
       computed[index] = 1;
-    };
-    if (!(finiteOffsetLimit > 0 && scale <= finiteOffsetLimit))
+    }
+    if (finiteOffsetLimit <= 0 || scale > finiteOffsetLimit)
       for (let index: number = 0; index < pairs.length; index++)
         coordinate(index);
-    const evaluate: (
+    function evaluate(
       index: number,
-    ) =>
-      | { pair: [number, number]; tight: number[]; point: [number, number] }
-      | undefined = (
-      index: number,
-    ):
-      | { pair: [number, number]; tight: number[]; point: [number, number] }
-      | undefined => {
+    ): ICreateSupportSectionQueryEvaluateResult | undefined {
       coordinate(index);
       const pair: (typeof pairs)[number] = pairs[index];
       const i: number = pair.i,
@@ -178,7 +170,7 @@ export function createSupportSectionQuery(
         tight,
         point: [coordinates[2 * canonical], coordinates[2 * canonical + 1]],
       };
-    };
+    }
     let seedFeasible: boolean = previous !== undefined;
     if (previous)
       for (const index of previous) {
@@ -205,7 +197,7 @@ export function createSupportSectionQuery(
     );
     if (result.length < 3)
       throw new Error(
-        "unsupported-support-section: finite positive-area polygon required",
+        "unsupported-support-section: positive-area polygon required",
       );
     const centre: [number, number] = result.reduce(
       (
@@ -230,7 +222,7 @@ export function createSupportSectionQuery(
         (a[0] - centre[0]) * (b[1] - centre[1]) -
         (a[1] - centre[1]) * (b[0] - centre[0]);
     }
-    if (!(area > 0) || overflowsBinary64(area))
+    if (area <= 0 || overflowsBinary64(area))
       throw new Error("unsupported-support-section: unresolved signed area");
     // With distinct feasible corners, the same bounded cyclic edge system still
     // owns the polygon. Only a collapse or full search requires a new seed.
@@ -274,4 +266,22 @@ export function createSupportSectionQuery(
       bounded && complete.length === seed.length ? complete : undefined;
     return result;
   };
+}
+
+interface ICreateSupportSectionQueryPair {
+  i: number;
+  j: number;
+  determinant: number;
+}
+
+interface ICreateSupportSectionQueryVerticesEntry {
+  pair: [number, number];
+  tight: number[];
+  point: [number, number];
+}
+
+interface ICreateSupportSectionQueryEvaluateResult {
+  pair: [number, number];
+  tight: number[];
+  point: [number, number];
 }

@@ -63,11 +63,17 @@ export interface IAutoMovieFormationDesign {
   capabilities: AutoMovieFormationCapability[];
 
   /** Slots promoted to named hero actors. */
-  heroOverrides: Array<{
+  heroOverrides: Array<IAutoMovieFormationDesign.IHeroOverride>;
+}
+
+/** Named shapes of `IAutoMovieFormationDesign`. */
+export namespace IAutoMovieFormationDesign {
+  /** The `heroOverrides` of `IAutoMovieFormationDesign`. */
+  export interface IHeroOverride {
     /** Unique zero-based slot strictly below this formation's count. */
     slot: number;
 
     /** Non-blank actor id, unique among this formation's hero overrides. */
     actor: string;
-  }>;
+  }
 }

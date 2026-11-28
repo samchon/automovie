@@ -30,13 +30,13 @@ export function solveDenseActiveSet(
       let sum: number = problem.quadratic[i]![j]!;
       for (let k: number = 0; k < j; k++) sum -= l[i]![k]! * l[j]![k]!;
       if (i === j) {
-        if (!(sum > 0)) return null;
+        if (sum <= 0) return null;
         l[i]![i] = Math.sqrt(sum);
       } else l[i]![j] = sum / l[j]![j]!;
     }
 
   // L^-1 v by forward substitution.
-  const forward = (v: readonly number[]): number[] => {
+  function forward(v: readonly number[]): number[] {
     const out: number[] = new Array<number>(n).fill(0);
     for (let i: number = 0; i < n; i++) {
       let sum: number = v[i]!;
@@ -44,26 +44,33 @@ export function solveDenseActiveSet(
       out[i] = sum / l[i]![i]!;
     }
     return out;
-  };
+  }
   const linear: number[] = forward(problem.linear).map(
     (value: number): number => -value,
   );
 
   // a x <= b becomes (L^-1 a^T)^T y <= b, written -(...) y >= -b.
-  const inequalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = problem.rows.map(
-    (row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
-      indices: Array.from({ length: n }, (_: unknown, i: number): number => i),
-      weights: forward(row.a).map((value: number): number => -value),
-      value: -row.b,
-    }),
-  );
-  const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null = solveXpbdDualActiveSet({
-    diagonal: new Array<number>(n).fill(1),
-    linear,
-    equalities: [],
-    inequalities,
-    prefer: [],
-  });
+  const inequalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =
+    problem.rows.map(
+      (
+        row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow,
+      ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
+        indices: Array.from(
+          { length: n },
+          (_: unknown, i: number): number => i,
+        ),
+        weights: forward(row.a).map((value: number): number => -value),
+        value: -row.b,
+      }),
+    );
+  const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
+    solveXpbdDualActiveSet({
+      diagonal: new Array<number>(n).fill(1),
+      linear,
+      equalities: [],
+      inequalities,
+      prefer: [],
+    });
   if (!solved) return null;
 
   // x = L^-T y by backward substitution.

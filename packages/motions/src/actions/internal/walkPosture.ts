@@ -72,13 +72,13 @@ export function walkPosture(
     left: body.rest.get("leftLowerLeg")!,
     right: body.rest.get("rightLowerLeg")!,
   };
-  const read = (
+  function read(
     seconds: number,
     legs: readonly AutoMovieHumanSide[] = walkReach.SIDES,
     channels?: readonly AutoMovieMotionHumanChannel[],
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     adjust?: ReturnType<typeof prepareWalkSwingSeams>,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(steps.duration, Math.max(0, seconds));
     const phase: number = steps.phase(t);
     const amount: number = steps.amount(t);
@@ -161,7 +161,7 @@ export function walkPosture(
       { root, yaw, pitch: 0, roll: 0, joints, limbs },
       { pitch: inclined.pitch, roll: 0 },
     );
-  };
+  }
   if (swings.length === 0) return read;
   const adjust: ReturnType<typeof prepareWalkSwingSeams> =
     prepareWalkSwingSeams(body, swings, (side, seconds) =>

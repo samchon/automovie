@@ -193,9 +193,9 @@ export namespace motionHumanArmJointCourse {
         // A knot's inputs, read through the plan's own posture at its second;
         // a second the posture does not carry at shows the arms as the
         // posture gives them, the carried arms those of its middle's carry.
-        const probe = (
+        function probe(
           seconds: number,
-        ): [IInput | undefined, IAutoMovieMotionHumanPosture] => {
+        ): [IInput | undefined, IAutoMovieMotionHumanPosture] {
           recording = true;
           recorded = undefined;
           let shown: IAutoMovieMotionHumanPosture;
@@ -205,7 +205,7 @@ export namespace motionHumanArmJointCourse {
             recording = false;
           }
           return [recorded, shown];
-        };
+        }
         const kept: (readonly [number, number])[] = stretches.filter(
           ([a, b]: readonly [number, number]): boolean => b > a,
         );
@@ -213,13 +213,13 @@ export namespace motionHumanArmJointCourse {
           kept.length === 0
             ? []
             : (probe((kept[0]![0] + kept[0]![1]) / 2)[0]?.sides ?? []);
-        const read = (seconds: number): IInput => {
+        function read(seconds: number): IInput {
           const [input, shown]: [
             IInput | undefined,
             IAutoMovieMotionHumanPosture,
           ] = probe(seconds);
           return input ?? { posture: shown, sides, held: {}, share: 1 };
-        };
+        }
         course = motionHumanArmJointCourse(body, stretches, read);
         out.solved = true;
       },

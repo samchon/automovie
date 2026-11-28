@@ -6,15 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 
 /*
  * Prepare exactly three finite, noncollinear metre points for rigid placement.
  * Their centroid is the origin, point 0 to point 1 is forward, and the ordered
  * edge cross product supplies the normal. Optional referenceNormal chooses its
- * sign; a zero, nonfinite or exactly perpendicular reference refuses. It does
+ * sign; a zero or exactly perpendicular reference refuses. It does
  * not tilt the triangle. The result owns its coordinates independently of
- * subsequent input edits. Finite inputs whose differences or coordinates
+ * subsequent input edits. Inputs whose differences or coordinates
  * overflow refuse; near-collinearity remains a binary64 conditioning limit.
  */
 export function prepareSurfaceFrame(
@@ -24,23 +25,27 @@ export function prepareSurfaceFrame(
   if (points.length !== 3)
     throw new Error("Surface preparation requires exactly three points.");
 
-  const first: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(points[1], points[0]);
-  const second: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(points[2], points[0]);
+  const first: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    points[1],
+    points[0],
+  );
+  const second: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    points[2],
+    points[0],
+  );
 
-  // Differences of finite points can overflow binary64.
-  if (!AutoMovieEngineVector3.isFinite(first) || !AutoMovieEngineVector3.isFinite(second))
-    throw new Error("Surface point differences exceed finite coordinates.");
+  // Detects overflow of this code's own point differences, not an invalid
+  // input.
+  if (!representable(first) || !representable(second))
+    throw new Error("Surface point differences overflow.");
 
   let normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
     AutoMovieEngineVector3.normalize(first),
     AutoMovieEngineVector3.normalize(second),
   );
   if (referenceNormal !== undefined) {
-    if (
-      !AutoMovieEngineVector3.isFinite(referenceNormal) ||
-      AutoMovieEngineVector3.length(referenceNormal) === 0
-    )
-      throw new Error("Surface reference normal must be finite and nonzero.");
+    if (AutoMovieEngineVector3.length(referenceNormal) === 0)
+      throw new Error("Surface reference normal must be nonzero.");
 
     const alignment: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.normalize(normal),
@@ -64,14 +69,17 @@ export function prepareSurfaceFrame(
   });
   const offsets: IAutoMovieVector3[] = points.map(
     (point: IAutoMovieVector3): IAutoMovieVector3 => {
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, origin);
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point,
+        origin,
+      );
       const offset: IAutoMovieVector3 = {
         x: AutoMovieEngineVector3.dot(delta, basis.x),
         y: AutoMovieEngineVector3.dot(delta, basis.y),
         z: AutoMovieEngineVector3.dot(delta, basis.normal),
       };
-      if (!AutoMovieEngineVector3.isFinite(offset))
-        throw new Error("Surface offsets exceed finite coordinates.");
+      // Detects overflow of this code's own projection, not an invalid input.
+      if (!representable(offset)) throw new Error("Surface offsets overflow.");
       return offset;
     },
   );
@@ -84,4 +92,15 @@ export function prepareSurfaceFrame(
     frame,
     offsets: [offsets[0], offsets[1], offsets[2]] as const,
   };
+}
+
+/*
+ * Whether a vector this code computed is still representable binary64.
+ */
+function representable(vector: IAutoMovieVector3): boolean {
+  return !(
+    overflowsBinary64(vector.x) ||
+    overflowsBinary64(vector.y) ||
+    overflowsBinary64(vector.z)
+  );
 }

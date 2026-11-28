@@ -11,7 +11,7 @@ export interface IAutoMovieMotionHumanHandrimStroke {
    * Wheel affordance ids on their respective sides of the seat, each with a
    * moving rim point.
    */
-  rims: { left: string; right: string };
+  rims: IAutoMovieMotionHumanHandrimStroke.IRims;
 
   /** Active hand when the other remains at rest. Both push when omitted. */
   hand?: "left" | "right";
@@ -24,4 +24,13 @@ export interface IAutoMovieMotionHumanHandrimStroke {
 
   /** Seconds from release to the seated arm pose. Positive and finite. */
   recovery: number;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanHandrimStroke`. */
+export namespace IAutoMovieMotionHumanHandrimStroke {
+  /** The `rims` of `IAutoMovieMotionHumanHandrimStroke`. */
+  export interface IRims {
+    left: string;
+    right: string;
+  }
 }

@@ -58,14 +58,15 @@ export namespace IAutoMovieViewSection {
     fullness: IAutoMovieQuarters<number>;
 
     /**
-     * Numerical native perimeter in millimetres. Bare preparation leaves zero;
-     * a failed measurement can be nonfinite.
+     * Numerical native perimeter in millimetres. Bare preparation leaves an
+     * unmeasured zero, which the source diagnostic does not judge; a quadrature
+     * that admits no finite length measures Infinity.
      */
     girth: number;
 
     /**
      * Native radii in millimetres along the four box corner directions. Bare
-     * preparation leaves zeros.
+     * preparation leaves zeros, as does a direction without an admitted ray.
      */
     diagonals: IAutoMovieQuarters<number>;
   }

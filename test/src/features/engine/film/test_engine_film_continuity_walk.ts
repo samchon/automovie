@@ -50,15 +50,13 @@ const walk: IAutoMovieMotion = {
  * 0.5 s beat advances the hero one metre (x = 2t), so its END is `stagedX + 1`
  * and its OPENING is `stagedX`.
  */
-const beatProps: (
+function beatProps(
   beat: string,
   stagedX: number,
   duration: number,
-) => Parameters<typeof AutoMovieEngineValidation.validateFilmContinuity>[0]["beats"][number] = (
-  beat: string,
-  stagedX: number,
-  duration: number,
-): Parameters<typeof AutoMovieEngineValidation.validateFilmContinuity>[0]["beats"][number] => {
+): Parameters<
+  typeof AutoMovieEngineValidation.validateFilmContinuity
+>[0]["beats"][number] {
   const scene: IAutoMovieScene = {
     id: "scene",
     name: null,
@@ -88,7 +86,7 @@ const beatProps: (
     duration,
   };
   return { beat, scene, shot, motions: [walk] };
-};
+}
 
 /**
  * The whole-film continuity linter (#1172): walk the film in playback order and
@@ -120,23 +118,27 @@ export function test_engine_film_continuity_walk(): void {
   );
   TestValidator.equals(
     "a single-beat film has no cut",
-    AutoMovieEngineValidation.validateFilmContinuity({ beats: [beatProps("b1", 0, 0.5)] }),
+    AutoMovieEngineValidation.validateFilmContinuity({
+      beats: [beatProps("b1", 0, 0.5)],
+    }),
     { success: true },
   );
 
-  const resumed: ReturnType<typeof AutoMovieEngineValidation.validateFilmContinuity> =
-    AutoMovieEngineValidation.validateFilmContinuity({
-      beats: [beatProps("b1", 0, 0.5), beatProps("b2", 1, 0.5)],
-    });
+  const resumed: ReturnType<
+    typeof AutoMovieEngineValidation.validateFilmContinuity
+  > = AutoMovieEngineValidation.validateFilmContinuity({
+    beats: [beatProps("b1", 0, 0.5), beatProps("b2", 1, 0.5)],
+  });
   TestValidator.predicate(
     "a resumed cut has no drift",
     validationHasNoWarnings("resumed film cut", resumed),
   );
 
-  const drifted: ReturnType<typeof AutoMovieEngineValidation.validateFilmContinuity> =
-    AutoMovieEngineValidation.validateFilmContinuity({
-      beats: [beatProps("b1", 0, 0.5), beatProps("b2", 0, 0.5)],
-    });
+  const drifted: ReturnType<
+    typeof AutoMovieEngineValidation.validateFilmContinuity
+  > = AutoMovieEngineValidation.validateFilmContinuity({
+    beats: [beatProps("b1", 0, 0.5), beatProps("b2", 0, 0.5)],
+  });
   TestValidator.predicate(
     "a cut back to the origin warns, keyed by beat index",
     validationHasWarning(

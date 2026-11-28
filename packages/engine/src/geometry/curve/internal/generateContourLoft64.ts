@@ -23,6 +23,7 @@ import { prepareContourDocument64 } from "./prepareContourDocument64";
 import { sampleContourRing64 } from "./sampleContourRing64";
 import { splitContourLeaf64 } from "./splitContourLeaf64";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
+
 /*
  * Generate an indexed contour loft from actual cubic coefficients and declared
  * signed topology.
@@ -48,7 +49,7 @@ import { tessellateContourStrip64 } from "./tessellateContourStrip64";
  * positive-area tiles remain displayable when incidence, links or orientation
  * are unqualified. Strip observations distinguish quality diagnostics and
  * computational work from missing geometry. A failed millimetre cubic retains
- * its dense finite endpoint in construction only; an untrusted endpoint leaves
+ * its dense endpoint in construction only; an untrusted endpoint leaves
  * empty construction. Addressable malformed events remain local diagnostics. A
  * closest polygon-chord slit selects a source phase; its actual point and child
  * restrictions come from that saved polynomial. Child chord bounds and shared
@@ -66,9 +67,7 @@ export function generateContourLoft64(
     triangleCount: number = 0,
     outputFailed: boolean = false;
   let outputFailure: unknown;
-  const deliver: (operation: () => void) => void = (
-    operation: () => void,
-  ): void => {
+  function deliver(operation: () => void): void {
     try {
       operation();
     } catch (primary: unknown) {
@@ -76,7 +75,7 @@ export function generateContourLoft64(
       outputFailure = primary;
       throw primary;
     }
-  };
+  }
   const unresolved: IAutoMovieContourLoft64.IResult["unresolved"] = [];
   const primitiveRanges: NonNullable<
     IAutoMovieContourLoft64.IResult["primitiveRanges"]
@@ -89,15 +88,15 @@ export function generateContourLoft64(
   const keys: Map<V3, string> = new Map();
   const phases: Map<Readonly<AutoMovieVector3Tuple>, number> = new Map();
   const leaves: Map<V3, IAutoMovieContourLoftCurves64.Leaf> = new Map();
-  const register: (
+  function register(
     ring: Ring,
     knot: IAutoMovieContourLoftCurves64.Knot,
-  ) => void = (ring: Ring, knot: IAutoMovieContourLoftCurves64.Knot): void => {
+  ): void {
     owners.set(knot.p, ring);
     phases.set(knot.p, knot.phase);
     keys.set(knot.p, `${ring.id}:phase:${knot.phase}`);
     if (knot.leaf !== undefined) leaves.set(knot.p, knot.leaf);
-  };
+  }
   const sampleToleranceMm: number = input.chordToleranceMm;
   const allRings: Ring[][] = document.slices.map(
     (slice: Slice, si: number): Ring[] =>
@@ -122,7 +121,7 @@ export function generateContourLoft64(
       }),
   );
 
-  const index: (p: V3) => number = (p: V3): number => {
+  function index(p: V3): number {
     const key: string | undefined = keys.get(p);
     if (key === undefined)
       throw new Error(
@@ -134,25 +133,16 @@ export function generateContourLoft64(
       vertexCount++;
     }
     return vertexMap.get(key)!;
-  };
-  const triangle: (a: V3, b: V3, c: V3) => void = (
-    a: V3,
-    b: V3,
-    c: V3,
-  ): void => {
+  }
+  function triangle(a: V3, b: V3, c: V3): void {
     const ia: number = index(a),
       ib: number = index(b),
       ic: number = index(c);
     deliver((): void => sink.triangle(ia, ib, ic));
     triangleCount++;
-  };
+  }
   let contourMutable: boolean = true;
-  const inserted: (p: V3, a: V3, b: V3, t: number) => void = (
-    p: V3,
-    a: V3,
-    b: V3,
-    t: number,
-  ): void => {
+  function inserted(p: V3, a: V3, b: V3, t: number): void {
     const owner: Ring | undefined = owners.get(a);
     if (!owner || owners.get(b) !== owner)
       throw new Error(
@@ -181,7 +171,7 @@ export function generateContourLoft64(
     if (
       t > 0 &&
       t < 1 &&
-      !(unwrapped > Math.min(start, end) && unwrapped < Math.max(start, end))
+      (unwrapped <= Math.min(start, end) || unwrapped >= Math.max(start, end))
     )
       throw new Error(
         "Interior contour slit exceeds the scalar phase representation",
@@ -195,7 +185,7 @@ export function generateContourLoft64(
           : remainder < 0
             ? remainder + owner.period
             : remainder;
-    if (!(phase >= 0 && phase < owner.period))
+    if (phase < 0 || phase >= owner.period)
       throw new Error(
         "Interior contour slit exceeds the canonical scalar phase range",
       );
@@ -215,8 +205,11 @@ export function generateContourLoft64(
         throw new Error(
           "Interior source slit has no retained polynomial restriction",
         );
-      const split: IAutoMovieSplitContourLeaf64.IResult =
-        splitContourLeaf64(source, unwrapped, sampleToleranceMm);
+      const split: IAutoMovieSplitContourLeaf64.IResult = splitContourLeaf64(
+        source,
+        unwrapped,
+        sampleToleranceMm,
+      );
       // join owns this fresh point. Its chord fraction chooses a phase, while
       // the source restriction owns the physical point used by every incident walk.
       for (let axis: number = 0; axis < 3; axis++) p[axis] = split.point[axis];
@@ -264,13 +257,12 @@ export function generateContourLoft64(
       phases.set(p, phase);
       keys.set(p, key);
     }
-  };
-  const walks: IAutoMoviePlanContourWalks64Plans<Ring> =
-    planContourWalks64(
-      (point: V3): Ring | undefined => owners.get(point),
-      (point: V3): string | undefined => keys.get(point),
-      inserted,
-    );
+  }
+  const walks: IAutoMoviePlanContourWalks64Plans<Ring> = planContourWalks64(
+    (point: V3): Ring | undefined => owners.get(point),
+    (point: V3): string | undefined => keys.get(point),
+    inserted,
+  );
   const plans: Slab[] = planContourSlabs64({
     slices: document.slices,
     rings: allRings,
@@ -311,13 +303,9 @@ export function generateContourLoft64(
       let omitted: number = 0;
       let observation: StripObservation | undefined;
       const pendingFaces: Set<string> = new Set();
-      const pendingEdges: Map<string, { uses: number; orientation: number }> =
+      const pendingEdges: Map<string, IGenerateContourLoft64PendingEdgesEntry> =
         new Map();
-      const stage: (p: V3, q: V3, r: V3) => void = (
-        p: V3,
-        q: V3,
-        r: V3,
-      ): void => {
+      function stage(p: V3, q: V3, r: V3): void {
         const ids: (string | undefined)[] = [
           keys.get(p),
           keys.get(q),
@@ -328,12 +316,12 @@ export function generateContourLoft64(
         if (
           ids.some((id: string | undefined): boolean => id === undefined) ||
           new Set(ids).size !== 3 ||
-          !(area.millimetresSquared > 0) ||
-          !(area.metresSquared > 0)
+          area.millimetresSquared <= 0 ||
+          area.metresSquared <= 0
         ) {
           omitted++;
           quality.add(
-            "Unrenderable tile omitted: unresolved identity, repeated index, or nonpositive/nonfinite published area",
+            "Unrenderable tile omitted: unresolved identity, repeated index, or nonpositive/overflowed published area",
           );
           return;
         }
@@ -352,8 +340,7 @@ export function generateContourLoft64(
           const key: string = JSON.stringify(a < b ? [a, b] : [b, a]);
           if (!pendingEdges.has(key))
             pendingEdges.set(key, { uses: 0, orientation: 0 });
-          const edge: { uses: number; orientation: number } =
-            pendingEdges.get(key)!;
+          const edge: IGenerateContourLoft64Edge = pendingEdges.get(key)!;
           edge.uses++;
           edge.orientation += a < b ? 1 : -1;
           if (edge.uses > 2 || (edge.uses === 2 && edge.orientation !== 0))
@@ -362,7 +349,7 @@ export function generateContourLoft64(
             );
         }
         pending.push([p, q, r]);
-      };
+      }
       try {
         if (group.a.length && group.b.length)
           tessellateContourStrip64(
@@ -452,7 +439,7 @@ export function generateContourLoft64(
               ...quality,
               ...(omitted
                 ? [
-                    `Unrenderable primitive count: ${omitted}; retained finite tile count: ${pending.length}`,
+                    `Unrenderable primitive count: ${omitted}; retained tile count: ${pending.length}`,
                   ]
                 : []),
             ],
@@ -510,3 +497,13 @@ type Critical = Document["events"][number];
 type Ring = IAutoMovieContourLoftWork64.Ring;
 type Group = IAutoMovieContourLoftWork64.Group;
 type Slab = IAutoMovieContourLoftWork64.Slab;
+
+interface IGenerateContourLoft64PendingEdgesEntry {
+  uses: number;
+  orientation: number;
+}
+
+interface IGenerateContourLoft64Edge {
+  uses: number;
+  orientation: number;
+}

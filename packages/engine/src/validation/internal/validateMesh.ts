@@ -5,24 +5,20 @@ import {
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMovieMorphTargetDriver,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendRangeSink,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { appendMeshTopology } from "./appendMeshTopology";
 import { AutoMovieEngineArkitChannels } from "../AutoMovieEngineArkitChannels";
 import { AutoMovieEngineExpressionPresets } from "../AutoMovieEngineExpressionPresets";
+import { appendMeshTopology } from "./appendMeshTopology";
 
 /*
- * Admit tuple/cardinality buffers, dense finite numeric elements, vertex
+ * Admit tuple/cardinality buffers, dense numeric elements, vertex
  * references, skin bindings, morph targets and their drivers, and shared welded
  * topology.
  */
-export const validateMesh: (
-  mesh: IAutoMovieMesh,
-  path: string,
-  boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
-) => void = (
+export function validateMesh(
   /*
    * Typed array/null and skin-record structure; this owner admits entries and
    * cardinality without a total unknown-object schema gate.
@@ -30,8 +26,8 @@ export const validateMesh: (
   mesh: IAutoMovieMesh,
   path: string,
   boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendRangeSink,
+): void {
   validateTupleBuffer(mesh.positions, 3, `${path}.positions`, collector);
   // An empty buffer is a multiple of 3, so validateTupleBuffer accepts it; a
   // mesh with no vertices is degenerate geometry (empty GLB export, empty
@@ -102,7 +98,7 @@ export const validateMesh: (
         collector.push(
           "range",
           `${path}.reliefWeights[${index}]`,
-          "relief weights must be finite and nonnegative",
+          "relief weights must be nonnegative",
           value,
         );
     }
@@ -146,11 +142,10 @@ export const validateMesh: (
   // never reads a malformed index. Watertightness is not demanded here: an
   // open mesh (plane, decal) is a valid model geometry.
   appendMeshTopology(mesh, path, collector, false);
-};
+}
 
 /*
- * Require length divisible by tuple arity and inspect every indexed scalar for
- * finiteness.
+ * Require length divisible by tuple arity and inspect every indexed scalar.
  *
  * One owner serves position/normal/UV/color/index tuple layout checks.
  *
@@ -167,17 +162,12 @@ export const validateMesh: (
  * Only collector rows remain; numeric buffers stay borrowed and no copy is
  * retained.
  */
-const validateTupleBuffer: (
+function validateTupleBuffer(
   buffer: number[],
   tupleSize: number,
   path: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  buffer: number[],
-  tupleSize: number,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   if (buffer.length % tupleSize !== 0)
     collector.push(
       "type",
@@ -185,7 +175,7 @@ const validateTupleBuffer: (
       `buffer length must be a multiple of ${tupleSize}, but was ${buffer.length}`,
       buffer.length,
     );
-};
+}
 
 /*
  * Require exact scalar count against the supplied per-vertex cardinality.
@@ -202,19 +192,13 @@ const validateTupleBuffer: (
  *
  * Buffers remain borrowed and only caller-owned diagnostics escape.
  */
-const validateBufferLength: (
+function validateBufferLength(
   buffer: number[],
   expected: number,
   path: string,
   message: string,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  buffer: number[],
-  expected: number,
-  path: string,
-  message: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   if (buffer.length !== expected)
     collector.push(
       "type",
@@ -222,11 +206,11 @@ const validateBufferLength: (
       `${message}; expected length ${expected}, but was ${buffer.length}`,
       buffer.length,
     );
-};
+}
 
 /*
  * Require four references/weights per vertex, declared unique joints, dense
- * bounded weights/references and finite weight sums within1e-6 of one.
+ * bounded weights/references and weight sums within1e-6 of one.
  *
  * Shared length/range owners supply scalar diagnostics while this helper owns
  * skin packing.
@@ -245,19 +229,13 @@ const validateBufferLength: (
  * Seen/slice storage releases and the collector owns faults; no skeletal
  * renderer or buffer handle remains.
  */
-const validateMeshSkin: (
+function validateMeshSkin(
   skin: IAutoMovieMeshSkin,
   vertexCount: number,
   path: string,
   boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  skin: IAutoMovieMeshSkin,
-  vertexCount: number,
-  path: string,
-  boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendRangeSink,
+): void {
   const expectedInfluences: number = vertexCount * 4;
   validateBufferLength(
     skin.boneIndices,
@@ -326,12 +304,12 @@ const validateMeshSkin: (
         );
     }
   }
-};
+}
 
 /*
- * Require each morph target to carry a unique name, one finite delta triple per
+ * Require each morph target to carry a unique name, one delta triple per
  * vertex for positions and for non-null normals, and, when driven, a skeleton
- * bone, a nonempty finite strictly increasing curve and a name no expression
+ * bone, a nonempty strictly increasing curve and a name no expression
  * writes.
  *
  * Expressions write preset and ARKit names after the pose, matching ignoring
@@ -343,19 +321,13 @@ const validateMeshSkin: (
  *
  * Only collector rows remain; buffers stay borrowed.
  */
-const validateMeshTargets: (
+function validateMeshTargets(
   targets: IAutoMovieMeshMorphTarget[],
   vertexCount: number,
   path: string,
   boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
-) => void = (
-  targets: IAutoMovieMeshMorphTarget[],
-  vertexCount: number,
-  path: string,
-  boneNames: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
-): void => {
+  collector: IAutoMovieViolationAppendSink,
+): void {
   const names: Set<string> = new Set<string>();
   const expressionNames: Set<string> = new Set<string>(
     [...AutoMovieEngineExpressionPresets, ...AutoMovieEngineArkitChannels].map(
@@ -416,7 +388,7 @@ const validateMeshTargets: (
       );
     points.forEach((point: IAutoMovieDrivenCurvePoint, k: number): void => {
       const pp: string = `${tp}.driver.curve.points[${k}]`;
-      if (k > 0 && !(point.source > points[k - 1]!.source))
+      if (k > 0 && point.source <= points[k - 1]!.source)
         collector.push(
           "range",
           `${pp}.source`,
@@ -425,4 +397,4 @@ const validateMeshTargets: (
         );
     });
   });
-};
+}

@@ -5,8 +5,8 @@ import type {
 
 import { dive } from "../../floor/internal/dive";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_FALL_GOALKEEPER_DIVE_LEFT } from "../../next/presets/HUMAN_FALL_GOALKEEPER_DIVE_LEFT";
-import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "../../next/presets/HUMAN_FALL_GOALKEEPER_DIVE_RIGHT";
+import { HUMAN_FALL_GOALKEEPER_DIVE_LEFT } from "../presets/HUMAN_FALL_GOALKEEPER_DIVE_LEFT";
+import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "../presets/HUMAN_FALL_GOALKEEPER_DIVE_RIGHT";
 
 /*
  * Falls onto the floor on purpose, each a row of the dive law. Register the

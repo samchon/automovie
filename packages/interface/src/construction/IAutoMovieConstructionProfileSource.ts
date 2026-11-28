@@ -17,19 +17,7 @@ export interface IAutoMovieConstructionProfileSource {
    * use its frame value; complete surface derivatives also need its
    * physical-station jet.
    */
-  plane: {
-    /**
-     * Must equal definition.plane; Profile.create rejects a different owner
-     * address.
-     */
-    id: string;
-
-    /**
-     * Borrowed physical-station frame owner, queried in millimetres;
-     * point/phase need at, total2 additionally needs jet.
-     */
-    axis: IAutoMovieViewAxis.IAxis;
-  };
+  plane: IAutoMovieConstructionProfileSource.IPlane;
 
   /** Original curve functions indexed by the declared piece source keys. */
   curves: ReadonlyMap<string, IAutoMovieConstructionProfileSource.ICurve>;
@@ -159,5 +147,20 @@ export namespace IAutoMovieConstructionProfileSource {
       station: number,
       clock: number,
     ): IAutoMovieConstructionProfileSource.IJet | null;
+  }
+
+  /** The `plane` of `IAutoMovieConstructionProfileSource`. */
+  export interface IPlane {
+    /**
+     * Must equal definition.plane; Profile.create rejects a different owner
+     * address.
+     */
+    id: string;
+
+    /**
+     * Borrowed physical-station frame owner, queried in millimetres;
+     * point/phase need at, total2 additionally needs jet.
+     */
+    axis: IAutoMovieViewAxis.IAxis;
   }
 }

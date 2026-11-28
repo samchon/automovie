@@ -1,14 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanBallPlay,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
 import { HumanPropFlight } from "../../perform/internal/HumanPropFlight";
 
@@ -113,6 +117,56 @@ export namespace HumanBallPlay {
   }
 
   /*
+   * The scoring gate of a placed prop's published circular opening for a whole
+   * ball. The opening states its centre, its +Y normal out of the side a ball
+   * enters from and the clear radius inside its material. The gate credits a
+   * passage from that side, against +Y, and a ball's centre inside its disc
+   * clears the rim with its whole sphere. A grasp site, a cup or any other
+   * role is no opening, and a ball wider than the opening cannot score.
+   * Parameter opening: The prop's `circular-aperture` affordance.
+   * Parameter frame: The prop's world frame.
+   * Parameter ball: The ball's sphere radius, metres.
+   * Returns: The disc gate for the ball's centre.
+   * When the affordance is not a circular aperture with a radius, or the ball
+   * does not fit through it.
+   */
+  export function opening(
+    opening: IAutoMovieAffordance,
+    frame: IAutoMovieRigidTransform,
+    ball: number,
+  ): IAutoMovieMotionHumanBallPlay.IDisc {
+    if (opening.kind !== "circular-aperture" || opening.radius === undefined)
+      throw new RangeError(
+        `${opening.id} is a ${opening.kind}, not a circular opening a ball scores through`,
+      );
+    const radius: number = opening.radius - ball;
+    if (radius <= 0)
+      throw new RangeError(
+        `a ${(2 * ball).toFixed(3)} m ball does not fit through ${opening.id}'s ${(2 * opening.radius).toFixed(3)} m clear opening`,
+      );
+    return {
+      kind: "disc",
+      centre: AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          opening.frame.translation,
+        ),
+      ),
+      normal: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.multiply(
+            frame.rotation,
+            opening.frame.rotation,
+          ),
+          { x: 0, y: -1, z: 0 },
+        ),
+      ),
+      radius,
+    };
+  }
+
+  /*
    * The first film second in a window at which a point fixed in the ball's
    * frame passes through a gate toward its credited side.
    *
@@ -134,15 +188,14 @@ export namespace HumanBallPlay {
    * rectangle whose up is not in its plane.
    */
   export function crossing(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "prop">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "prop">,
     ball: string,
     gate: IAutoMovieMotionHumanBallPlay.Gate,
     from: number,
     to: number,
     offset: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
   ): IAutoMovieMotionHumanBallPlay.ICrossing | undefined {
-    if (!(to > from))
-      throw new RangeError("A gate window needs finite seconds with to > from");
+    if (to <= from) throw new RangeError("A gate window needs to > from");
     if (Math.abs(AutoMovieEngineVector3.length(gate.normal) - 1) > 1e-9)
       throw new RangeError("A gate normal must be a unit vector");
     if (
@@ -154,15 +207,19 @@ export namespace HumanBallPlay {
         "A rectangle gate's up must be a unit vector in its plane",
       );
 
-    const point = (seconds: number): IAutoMovieVector3 => {
+    function point(seconds: number): IAutoMovieVector3 {
       const frame: IAutoMovieRigidTransform = performance.prop(ball, seconds);
       return AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, offset),
       );
-    };
-    const side = (at: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at, gate.centre), gate.normal);
+    }
+    function side(at: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(at, gate.centre),
+        gate.normal,
+      );
+    }
 
     const count: number = Math.ceil((to - from) / STEP);
     let before: number = from;
@@ -194,14 +251,21 @@ export namespace HumanBallPlay {
     gate: IAutoMovieMotionHumanBallPlay.Gate,
     at: IAutoMovieVector3,
   ): boolean {
-    const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, gate.centre);
+    const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      at,
+      gate.centre,
+    );
     if (gate.kind === "disc") {
       const along: number = AutoMovieEngineVector3.dot(local, gate.normal);
       return (
-        AutoMovieEngineVector3.length(local) ** 2 - along ** 2 <= gate.radius ** 2 + 1e-12
+        AutoMovieEngineVector3.length(local) ** 2 - along ** 2 <=
+        gate.radius ** 2 + 1e-12
       );
     }
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(gate.up, gate.normal);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      gate.up,
+      gate.normal,
+    );
     return (
       Math.abs(AutoMovieEngineVector3.dot(local, across)) <= gate.halfWidth &&
       Math.abs(AutoMovieEngineVector3.dot(local, gate.up)) <= gate.halfHeight

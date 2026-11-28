@@ -1,12 +1,12 @@
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform } from "@automovie/interface";
 import type {
-  AthleticsRunUp
-} from "../../../../../packages/motions/src/sport/internal/AthleticsRunUp";
-import {
-  highJumpBar
-} from "../../../../../packages/motions/src/sport/internal/highJumpBar";
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import type { AthleticsRunUp } from "../../../../../packages/motions/src/sport/internal/AthleticsRunUp";
+import { highJumpBar } from "../../../../../packages/motions/src/sport/internal/highJumpBar";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
@@ -24,14 +24,16 @@ const BAR: IAutoMovieAffordance = {
 };
 
 /** A runner's approach along +X taking off from a foot at the origin. */
-const approach = (foot: "left" | "right"): AthleticsRunUp.IApproach => ({
-  foot,
-  speed: 7,
-  heading: { x: 1, y: 0, z: 0 },
-  ankle: { x: 0, y: 0.08, z: 0 },
-  stance: 0.15,
-  toeOff: { x: 0.2, y: 0.05, z: 0 },
-});
+function approach(foot: "left" | "right"): AthleticsRunUp.IApproach {
+  return {
+    foot,
+    speed: 7,
+    heading: { x: 1, y: 0, z: 0 },
+    ankle: { x: 0, y: 0.08, z: 0 },
+    stance: 0.15,
+    toeOff: { x: 0.2, y: 0.05, z: 0 },
+  };
+}
 
 /**
  * The high jump's own logic: the crossbar where the high jump stands at the

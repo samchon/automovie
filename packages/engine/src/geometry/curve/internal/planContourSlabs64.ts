@@ -22,32 +22,32 @@ import { admitContourIntervals64 } from "./admitContourIntervals64";
 export function planContourSlabs64(
   props: IAutoMoviePlanContourSlabs64Props,
 ): IAutoMoviePlanContourSlabs64Slab[] {
-  const separation: (
+  function separation(
     a: IAutoMoviePlanContourSlabs64Ring,
     b: IAutoMoviePlanContourSlabs64Ring,
-  ) => number = (
-    a: IAutoMoviePlanContourSlabs64Ring,
-    b: IAutoMoviePlanContourSlabs64Ring,
-  ): number => {
+  ): number {
     if (a.unsupported !== undefined || b.unsupported !== undefined)
       return Infinity;
     if (a === b) return 0;
     const ap: V3[] = curves.sample(curves.curve(a.points), 16),
       bp: V3[] = curves.sample(curves.curve(b.points), 16);
-    const directed: (p: V3[], q: V3[]) => number = (p: V3[], q: V3[]): number =>
-      p.reduce(
-        (sum: number, v: V3): number =>
-          sum +
-          Math.min(
-            ...q.map(
-              (w: V3, i: number): number =>
-                curves.closest(v, w, q[(i + 1) % q.length]).distance,
+    function directed(p: V3[], q: V3[]): number {
+      return (
+        p.reduce(
+          (sum: number, v: V3): number =>
+            sum +
+            Math.min(
+              ...q.map(
+                (w: V3, i: number): number =>
+                  curves.closest(v, w, q[(i + 1) % q.length]).distance,
+              ),
             ),
-          ),
-        0,
-      ) / p.length;
+          0,
+        ) / p.length
+      );
+    }
     return (directed(ap, b.points) + directed(bp, a.points)) / 2;
-  };
+  }
   const referenceSlice: Map<number, number> = new Map(
     props.slices.map((s: Slice, i: number): [number, number] => [s.y, i]),
   );
@@ -76,16 +76,13 @@ export function planContourSlabs64(
       { length: a.length + b.length },
       (_: unknown, i: number): number => i,
     );
-    const root: (i: number) => number = (i: number): number => {
+    function root(i: number): number {
       while (parent[i] !== i) i = parent[i];
       return i;
-    };
-    const connect: (i: number, j: number) => void = (
-      i: number,
-      j: number,
-    ): void => {
+    }
+    function connect(i: number, j: number): void {
       parent[root(j)] = root(i);
-    };
+    }
     const reserved: Set<number> = new Set();
     const critical: IAutoMoviePreparedContourEvent64[] = (
       props.events ?? []
@@ -137,7 +134,7 @@ export function planContourSlabs64(
         const assigned: Set<number> = new Set();
         for (const incident of incidents) {
           const original: IAutoMoviePlanContourSlabs64Ring = ref[incident.loop];
-          const candidates: { i: number; error: number }[] = current
+          const candidates: IPlanContourSlabs64Candidate[] = current
             .map(
               (
                 r: IAutoMoviePlanContourSlabs64Ring,
@@ -171,7 +168,7 @@ export function planContourSlabs64(
       }
       eventNodes.set(event, nodes);
     }
-    const candidates: { i: number; j: number; error: number }[] = [];
+    const candidates: IPlanContourSlabs64CandidatesCandidate[] = [];
     for (let i: number = 0; i < a.length; i++)
       for (let j: number = 0; j < b.length; j++)
         if (
@@ -296,16 +293,13 @@ function explicitGroups(
           reason = "Critical clusters require explicit sector topology";
         else {
           const event: IAutoMovieContourLoft64.IEvent = events[selected[0]!]!;
-          const same: (
-            x: readonly number[],
-            y: readonly number[],
-          ) => boolean = (
-            x: readonly number[],
-            y: readonly number[],
-          ): boolean =>
-            x.length === y.length &&
-            x.every((id: number): boolean => y.includes(id)) &&
-            y.every((id: number): boolean => x.includes(id));
+          function same(x: readonly number[], y: readonly number[]): boolean {
+            return (
+              x.length === y.length &&
+              x.every((id: number): boolean => y.includes(id)) &&
+              y.every((id: number): boolean => x.includes(id))
+            );
+          }
           if (
             !event.regular ||
             !same(event.before, group.before) ||
@@ -354,4 +348,15 @@ function explicitGroups(
         unsupported: critical[i].unsupported,
       });
   return groups;
+}
+
+interface IPlanContourSlabs64Candidate {
+  i: number;
+  error: number;
+}
+
+interface IPlanContourSlabs64CandidatesCandidate {
+  i: number;
+  j: number;
+  error: number;
 }

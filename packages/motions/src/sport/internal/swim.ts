@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionClock,
@@ -17,22 +20,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { SwimStroke } from "./SwimStroke";
-import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
+import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 
 /*
  * Swimming on a declared water plane: treading water and the front crawl. There
@@ -165,14 +168,15 @@ export namespace swim {
       { name: "relax", seconds: duration },
     ]);
   }
-  /**
+  /*
    * Plan one surface action from its displayed entry on a horizontal plane.
    * A dog paddle advances along its course. A falter dips and reaches a
    * breathing cue before a separately chosen recovery.
-   *
-   * @param context The body, entry state, water height and action parameters.
-   * @returns Timed postures and played stroke or recovery cues. Contacts are empty.
-   * @throws {AutoMovieMotionHumanRefusal} For an invalid cycle count or turn.
+   * Parameter context: The body, entry state, water height and action
+   * parameters.
+   * Returns: Timed postures and played stroke or recovery cues; contacts are
+   * empty.
+   * When the cycle count or the turn is out of range.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
@@ -245,13 +249,10 @@ export namespace swim {
       : 0;
     const clock: IAutoMovieMotionClock = strokes(prone, cycles, period, lag);
     const duration: number = clock.duration;
-    const phase: (s: number, offset?: number) => number = (
-      s: number,
-      offset: number = 0,
-    ): number => {
+    function phase(s: number, offset: number = 0): number {
       const u: number = s / period + offset;
       return u - Math.floor(u);
-    };
+    }
     const hipsRest: IAutoMovieVector3 | undefined = prone
       ? body.rest.get("hips")!
       : undefined;
@@ -276,39 +277,42 @@ export namespace swim {
     const hipOffset: IAutoMovieVector3 | undefined = prone
       ? AutoMovieEngineQuaternion.rotateVector(proneHeading!, hipsRest!)
       : undefined;
-    const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> | undefined =
-      prone
-        ? AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineQuaternion.rotateVector(proneHeading!, { x: 0, y: 1, z: 0 }),
-          )
-        : undefined;
+    const turn:
+      | ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>
+      | undefined = prone
+      ? AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieEngineQuaternion.rotateVector(proneHeading!, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }),
+        )
+      : undefined;
     // The body's roll about its long axis, a whole-body rotation about the
     // hips: toward the right at the right arm's mid recovery.
-    const roll: (s: number) => number = (s: number): number =>
-      -ROLL *
-      Math.sin(2 * Math.PI * (phase(s) - (PULL + (1 - PULL) / 2) + 0.25));
-    const rolled: (
+    function roll(s: number): number {
+      return (
+        -ROLL *
+        Math.sin(2 * Math.PI * (phase(s) - (PULL + (1 - PULL) / 2) + 0.25))
+      );
+    }
+    function rolled(
       posture: IAutoMovieMotionHumanPosture,
       degrees: number,
       about: IAutoMovieVector3,
-    ) => IAutoMovieMotionHumanPosture = (
-      posture: IAutoMovieMotionHumanPosture,
-      degrees: number,
-      about: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...posture,
-      rotation: {
-        about,
-        turn: turn!(degrees),
-      },
-    });
-    const turned: (
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        ...posture,
+        rotation: {
+          about,
+          turn: turn!(degrees),
+        },
+      };
+    }
+    function turned(
       joints: IAutoMovieMotionHumanPosture["joints"],
       w: number,
-    ) => IAutoMovieMotionHumanPosture["joints"] = (
-      joints: IAutoMovieMotionHumanPosture["joints"],
-      w: number,
-    ): IAutoMovieMotionHumanPosture["joints"] => {
+    ): IAutoMovieMotionHumanPosture["joints"] {
       const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
       const delta: IAutoMovieMotionHumanJoints.Angles =
         AutoMovieMotionHumanHead.share(2, -TURN * w);
@@ -318,7 +322,7 @@ export namespace swim {
         out[bone] = [at[0] + by[0], at[1] + by[1], at[2] + by[2]];
       }
       return out;
-    };
+    }
     // The hips' depth: a chest's half depth, or as shallow as the breathing mouth needs.
     const depth: number = prone
       ? ((): number => {
@@ -327,7 +331,10 @@ export namespace swim {
             pitch: 90,
             joints: turned(entry.joints, 1),
           };
-          const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(breath.root, hipOffset!);
+          const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            breath.root,
+            hipOffset!,
+          );
           const rise: number =
             HumanTrunk.region(body, rolled(breath, -ROLL, hips), "mouth").point
               .y - hips.y;

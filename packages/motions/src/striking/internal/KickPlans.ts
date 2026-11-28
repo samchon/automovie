@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanKickGeometry,
   IAutoMovieMotionHumanPosture,
@@ -113,7 +117,7 @@ export namespace KickPlans {
    */
   export function create(props: IProps): IPlans {
     const plans: IPlan[] = [props.first];
-    const started = (clock: number): IStarted[] => {
+    function started(clock: number): IStarted[] {
       const units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[] =
         props.units(props.t0 + clock);
       for (let k: number = plans.length; k <= units.length; k++) {
@@ -122,7 +126,10 @@ export namespace KickPlans {
         plans.push(
           AutoMovieEngineVector3.length(moved) < 1e-9
             ? previous
-            : props.next(previous, AutoMovieEngineVector3.add(previous.goal, moved)),
+            : props.next(
+                previous,
+                AutoMovieEngineVector3.add(previous.goal, moved),
+              ),
         );
       }
       return units.map(
@@ -134,7 +141,7 @@ export namespace KickPlans {
           ),
         }),
       );
-    };
+    }
     return {
       shown: (turning: number): IAutoMovieMotionHumanKickGeometry.ICarriage =>
         started(turning).reduce(

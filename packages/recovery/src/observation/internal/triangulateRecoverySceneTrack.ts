@@ -1,10 +1,13 @@
-import { AutoMovieEngineMatrix3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryCameraChartCreationOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryScenePointEvaluationOperation,
-  IAutoMovieRecoverySceneTrackTriangulationOperation,
+  IAutoMovieRecoveryScenePointEvaluation,
+  IAutoMovieRecoverySceneTriangulation,
+  IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
@@ -16,12 +19,12 @@ import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
  * gauge.
  */
 export function triangulateRecoverySceneTrack(
-  observations: Parameters<IAutoMovieRecoverySceneTrackTriangulationOperation.Operation>[0],
-  poses: Parameters<IAutoMovieRecoverySceneTrackTriangulationOperation.Operation>[1],
-  charts: Parameters<IAutoMovieRecoverySceneTrackTriangulationOperation.Operation>[2],
-  policy: Parameters<IAutoMovieRecoverySceneTrackTriangulationOperation.Operation>[3],
-  budget: Parameters<IAutoMovieRecoverySceneTrackTriangulationOperation.Operation>[4],
-): ReturnType<IAutoMovieRecoverySceneTrackTriangulationOperation.Operation> {
+  observations: readonly IAutoMovieRecoveryMapObservation[],
+  poses: readonly (IAutoMovieRecoveryMapPose | null)[],
+  charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  budget: IAutoMovieRecoveryCameraMapBudget,
+): IAutoMovieRecoverySceneTriangulation {
   if (
     observations.length < 2 ||
     observations.length * 8 > budget.maxLinearEntries ||
@@ -40,9 +43,8 @@ export function triangulateRecoverySceneTrack(
   for (const observation of observations) {
     const pose: IAutoMovieRecoveryMapPose | null | undefined =
       poses[observation.viewIndex];
-    const chart:
-      | ReturnType<IAutoMovieRecoveryCameraChartCreationOperation.Operation>
-      | undefined = charts[observation.viewIndex];
+    const chart: IAutoMovieRecoveryCameraChartCreation.IResult | undefined =
+      charts[observation.viewIndex];
     if (!pose || !chart)
       return { point: null, reasons: ["unregistered-point-observation"] };
     const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(
@@ -60,7 +62,7 @@ export function triangulateRecoverySceneTrack(
         (ray[axis]! / ray[2]) * pose.translation[2] - pose.translation[axis]!,
       ]);
   }
-  let factors: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix>;
+  let factors: IAutoMovieSingularDecomposition;
   try {
     factors = AutoMovieEngineMath.decomposeSingularMatrix(rows, {
       maxEntries: budget.maxLinearEntries,
@@ -77,14 +79,10 @@ export function triangulateRecoverySceneTrack(
     return { point: null, reasons: [`point-design-refusal: ${error.message}`] };
   }
   if (
-    !(
-      factors.singularValues[2]! / factors.singularValues[0]! >=
-      policy.minimumDesignSingularRatio
-    ) ||
-    !(
-      factors.singularValues[3]! / factors.singularValues[2]! <=
+    factors.singularValues[2]! / factors.singularValues[0]! <
+      policy.minimumDesignSingularRatio ||
+    factors.singularValues[3]! / factors.singularValues[2]! >
       policy.maximumDltNullRatio
-    )
   )
     return { point: null, reasons: ["unresolved-point-design"] };
   const homogeneous: number[] = factors.rightColumns[3]!;
@@ -96,13 +94,10 @@ export function triangulateRecoverySceneTrack(
     homogeneous[2]! / homogeneous[3]!,
   ];
   // A near-zero homogeneous weight overflows the point it divides.
-  if (
-    point.some(
-      (value: number): boolean => value === Infinity || value === -Infinity,
-    )
-  )
-    return { point: null, reasons: ["nonfinite-point"] };
-  const measured: ReturnType<IAutoMovieRecoveryScenePointEvaluationOperation.Operation> =
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+  if (point.some((value: number): boolean => Math.abs(value) === Infinity))
+    return { point: null, reasons: ["overflowed-point"] };
+  const measured: IAutoMovieRecoveryScenePointEvaluation =
     evaluateRecoveryScenePoint(point, observations, poses, charts, policy);
   return { point: measured.accepted ? point : null, reasons: measured.reasons };
 }

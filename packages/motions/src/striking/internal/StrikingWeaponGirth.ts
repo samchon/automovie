@@ -17,12 +17,9 @@ export namespace StrikingWeaponGirth {
    * Parameter body: The leg's body.
    * Returns: The thigh's, the shank's and the foot's end radii.
    */
-  export function legRadii(body: {
-    measure: Pick<
-      IAutoMovieMotionHumanBody["measure"],
-      "thighRadius" | "shankRadius" | "ankleHeight"
-    >;
-  }): [GirthRadii, GirthRadii, GirthRadii] {
+  export function legRadii(
+    body: ILegRadiiBody,
+  ): [GirthRadii, GirthRadii, GirthRadii] {
     const m: typeof body.measure = body.measure;
     const foot: number = KickForm.FOOT_RADIUS_SHARE * m.ankleHeight;
     return [
@@ -41,12 +38,9 @@ export namespace StrikingWeaponGirth {
    * Parameter body: The arm's body.
    * Returns: The upper arm's, the forearm's and the fist's end radii.
    */
-  export function armRadii(body: {
-    measure: Pick<
-      IAutoMovieMotionHumanBody["measure"],
-      "upperArmRadius" | "forearmRadius"
-    >;
-  }): [GirthRadii, GirthRadii, GirthRadii] {
+  export function armRadii(
+    body: IArmRadiiBody,
+  ): [GirthRadii, GirthRadii, GirthRadii] {
     const m: typeof body.measure = body.measure;
     return [
       [m.upperArmRadius, m.forearmRadius],
@@ -63,6 +57,22 @@ export namespace StrikingWeaponGirth {
    */
   export function girth(radii: GirthRadii, share: number): number {
     return radii[0] + (radii[1] - radii[0]) * share;
+  }
+
+  /** The `body` argument of `legRadii`. */
+  export interface ILegRadiiBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      "thighRadius" | "shankRadius" | "ankleHeight"
+    >;
+  }
+
+  /** The `body` argument of `armRadii`. */
+  export interface IArmRadiiBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      "upperArmRadius" | "forearmRadius"
+    >;
   }
 }
 

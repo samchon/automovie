@@ -4,8 +4,8 @@ import type {
   IAutoMovieViewSectionRange,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
 import { AutoMovieEngineViewSectionConic } from "./AutoMovieEngineViewSectionConic";
+import { viewSectionEllipse } from "./curve/internal/viewSectionEllipse";
 
 /**
  * Existing finite native shoulder reach and its numerical source preparation.
@@ -51,14 +51,13 @@ export namespace AutoMovieEngineViewSectionRange {
       trials.set(shoulder, result);
       return result;
     };
-    const allowed: (shoulder: number) => boolean = (
-      shoulder: number,
-    ): boolean =>
-      departures.every(
+    function allowed(shoulder: number): boolean {
+      return departures.every(
         (d: number): boolean => shoulder + d > 0 && shoulder + d < 1,
       );
+    }
     let range: IAutoMovieViewSectionRange.IFamily["range"] = null;
-    const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
+    const ellipse: number = viewSectionEllipse;
     if (allowed(ellipse)) {
       const anchor: IAutoMovieViewSectionRange.ITrial = at(ellipse);
       if (anchor.fault === null) {
@@ -87,22 +86,22 @@ export namespace AutoMovieEngineViewSectionRange {
     return { range, at };
   }
 
-  /** Finite admitted common-shoulder reach with original quarter departures. */
+  /** Admitted common-shoulder reach with original quarter departures. */
   export function create(
     box: IAutoMovieViewSection.IBox,
     departures: IAutoMovieViewSection.ISection["shoulders"] = [0, 0, 0, 0],
   ): IAutoMovieViewSection.IRange | null {
-    const at: (r: number) => IAutoMovieSource | null = (
-      r: number,
-    ): IAutoMovieSource | null => {
+    function at(r: number): IAutoMovieSource | null {
       const s: IAutoMovieViewSection.ISection["shoulders"] = departures.map(
         (d: number): number => r + d,
       ) as IAutoMovieViewSection.ISection["shoulders"];
       if (!s.every((x: number): boolean => x > 0 && x < 1)) return null;
       const section: IAutoMovieSource = measure(box, s);
-      return AutoMovieEngineViewSectionConic.fault(section) === null ? section : null;
-    };
-    if (at(AutoMovieEngineViewSection.ELLIPSE) === null) return null;
+      return AutoMovieEngineViewSectionConic.fault(section) === null
+        ? section
+        : null;
+    }
+    if (at(viewSectionEllipse) === null) return null;
 
     // Scale the finite shoulder bracket's bisection count by the box's
     // perimeter. This is a numerical reach search, not a derivative or
@@ -115,10 +114,7 @@ export namespace AutoMovieEngineViewSectionRange {
         Math.ceil(Math.log2((2 * (e[0] + e[1] + e[2] + e[3])) / TOLERANCE)),
       ),
     );
-    const edge: (inside: number, outside: number) => number = (
-      inside: number,
-      outside: number,
-    ): number => {
+    function edge(inside: number, outside: number): number {
       let a: number = inside;
       let b: number = outside;
       for (let i: number = 0; i < steps; i++) {
@@ -128,18 +124,17 @@ export namespace AutoMovieEngineViewSectionRange {
         else b = m;
       }
       return a;
-    };
-    const lo: number = edge(AutoMovieEngineViewSection.ELLIPSE, 0);
-    const hi: number = edge(AutoMovieEngineViewSection.ELLIPSE, 1);
-    const shaped: (r: number) => IAutoMovieSource = (
-      r: number,
-    ): IAutoMovieSource =>
-      measure(
+    }
+    const lo: number = edge(viewSectionEllipse, 0);
+    const hi: number = edge(viewSectionEllipse, 1);
+    function shaped(r: number): IAutoMovieSource {
+      return measure(
         box,
         departures.map(
           (d: number): number => r + d,
         ) as IAutoMovieViewSection.ISection["shoulders"],
       );
+    }
     const girths: [number, number] = [shaped(lo).girth, shaped(hi).girth];
     return girths[0] < girths[1] ? { shoulder: [lo, hi], girth: girths } : null;
   }
@@ -153,7 +148,9 @@ export namespace AutoMovieEngineViewSectionRange {
       box,
       shoulders,
     );
-    value.girth = AutoMovieEngineViewSectionConic.length(value);
+    // A quadrature that admits no finite length measures Infinity, which
+    // orders after every admitted girth and which `fault` reports.
+    value.girth = AutoMovieEngineViewSectionConic.length(value) ?? Infinity;
     return value;
   }
 }

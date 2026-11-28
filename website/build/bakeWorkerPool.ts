@@ -1,15 +1,39 @@
 import { type ChildProcess, spawn } from "node:child_process";
 
+/** One take a worker computes: its result key and its id for reports. */
 export interface IBakeWorkerJob {
   key: string;
   id: string;
 }
 
+/** What a worker reports about the take it was assigned. */
 export type BakeWorkerMessage =
-  | { type: "stage"; key: string; stage: "computing" | "encoding" }
-  | { type: "complete"; key: string }
-  | { type: "failed"; key: string; message: string };
+  | BakeWorkerMessage.IStage
+  | BakeWorkerMessage.IComplete
+  | BakeWorkerMessage.IFailed;
+export namespace BakeWorkerMessage {
+  /** The worker entered a phase of the take. */
+  export interface IStage {
+    type: "stage";
+    key: string;
+    stage: "computing" | "encoding";
+  }
 
+  /** The worker staged the take's result. */
+  export interface IComplete {
+    type: "complete";
+    key: string;
+  }
+
+  /** The computation threw instead of returning a take or a refusal. */
+  export interface IFailed {
+    type: "failed";
+    key: string;
+    message: string;
+  }
+}
+
+/** A take the queue did not complete, with its last known phase. */
 export interface IBakeWorkerFailure {
   job: IBakeWorkerJob;
   type: "worker-failure" | "timeout";
@@ -40,7 +64,8 @@ interface IWorker {
  *
  * Startup, take and queue budgets are milliseconds. A take starts when its
  * worker reports computation. Startup and active work both count toward the
- * queue budget.
+ * queue budget. A failed worker is killed and replaced. A take whose resident
+ * worker fails before acknowledging it is retried once on a fresh worker.
  *
  * @returns Per-take timeouts and process failures, including queued work when
  *   the queue's budget expires.
@@ -56,22 +81,40 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
 
   async function drain(): Promise<void> {
     let worker: IWorker | null = null;
+    // Takes the current worker completed. A worker acknowledges a take before
+    // computing it, so a resident worker that fails before the acknowledgment
+    // died idle, and its take is retried once on a fresh worker.
+    let served: number = 0;
     try {
       while (next < options.jobs.length && performance.now() < deadline) {
         const job: Job = options.jobs[next++]!;
-        worker ??= start(options.args);
-        const failure: IBakeWorkerFailure | null = await dispatch(
-          worker.child,
-          job,
-          deadline,
-          options,
-        );
-        if (failure !== null) {
-          failures.push(failure);
-          options.report(formatFailure(failure));
+        for (;;) {
+          worker ??= start(options.args);
+          const failure: IBakeWorkerFailure | null = await dispatch(
+            worker.child,
+            job,
+            deadline,
+            options,
+          );
+          if (failure === null) {
+            ++served;
+            break;
+          }
+          const retry: boolean =
+            failure.stage === "starting" &&
+            served !== 0 &&
+            performance.now() < deadline;
+          options.report(
+            `${formatFailure(failure)}${retry ? "; retrying on a fresh worker" : ""}`,
+          );
           const failed: IWorker = worker;
           worker = null;
+          served = 0;
           await stop(failed);
+          if (!retry) {
+            failures.push(failure);
+            break;
+          }
         }
       }
     } finally {
@@ -154,8 +197,10 @@ function dispatch<Job extends IBakeWorkerJob>(
       queueDeadline,
       started + options.startupTimeout,
     );
-    const elapsed = (): number => Math.round(performance.now() - started);
-    const settle = (failure: IBakeWorkerFailure | null): void => {
+    function elapsed(): number {
+      return Math.round(performance.now() - started);
+    }
+    function settle(failure: IBakeWorkerFailure | null): void {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
@@ -163,11 +208,12 @@ function dispatch<Job extends IBakeWorkerJob>(
       child.off("error", onError);
       child.off("close", onClose);
       resolve(failure);
-    };
-    const fail = (type: IBakeWorkerFailure["type"], message: string): void =>
-      settle({ job, type, message, stage, elapsed: elapsed() });
-    const expired = (): void =>
-      fail(
+    }
+    function fail(type: IBakeWorkerFailure["type"], message: string): void {
+      return settle({ job, type, message, stage, elapsed: elapsed() });
+    }
+    function expired(): void {
+      return fail(
         "timeout",
         deadline === queueDeadline
           ? "bake budget expired"
@@ -175,19 +221,20 @@ function dispatch<Job extends IBakeWorkerJob>(
             ? "worker startup budget expired"
             : "take budget expired",
       );
-    const onError = (error: unknown): void =>
-      fail(
+    }
+    function onError(error: unknown): void {
+      return fail(
         "worker-failure",
         error instanceof Error ? error.message : String(error),
       );
-    const onClose = (
-      code: number | null,
-      signal: NodeJS.Signals | null,
-    ): void => fail("worker-failure", `process exited with ${signal ?? code}`);
-    const onMessage = (message: BakeWorkerMessage): void => {
+    }
+    function onClose(code: number | null, signal: NodeJS.Signals | null): void {
+      return fail("worker-failure", `process exited with ${signal ?? code}`);
+    }
+    function onMessage(message: BakeWorkerMessage): void {
       const received: number = performance.now();
       if (received >= deadline) return expired();
-      if (message?.key !== job.key)
+      if (message.key !== job.key)
         return fail("worker-failure", "unexpected result identity");
       if (
         message.type === "stage" &&
@@ -217,7 +264,7 @@ function dispatch<Job extends IBakeWorkerJob>(
       } else {
         fail("worker-failure", "unexpected worker message");
       }
-    };
+    }
     let timer: NodeJS.Timeout = setTimeout(expired, deadline - started);
     options.report(`  assigned ${job.id} to worker ${child.pid ?? "starting"}`);
     child.on("message", onMessage);

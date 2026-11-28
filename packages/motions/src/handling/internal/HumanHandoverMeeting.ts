@@ -1,5 +1,19 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineCompositionPose } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanHandover, IAutoMovieMotionHumanProp, IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeetingTiming, IAutoMovieResolveMutualGoal, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHandover,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieResolveMutualGoal,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
@@ -66,13 +80,12 @@ export namespace HumanHandoverMeeting {
       input.handle,
       input.frame,
     );
-    const sternum: (person: IAutoMovieMotionHumanHandover.IPerson) => number = (
-      person: IAutoMovieMotionHumanHandover.IPerson,
-    ): number =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    function sternum(person: IAutoMovieMotionHumanHandover.IPerson): number {
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         person.body.surfaces.regions.sternum,
         person.bones.get(person.body.surfaces.regions.sternum.bone)!,
       ).point.y;
+    }
     const [bottom, top]: readonly [number, number] = HumanGrasp.span(
       atStart.colliders,
       { x: 0, y: 1, z: 0 },
@@ -103,15 +116,15 @@ export namespace HumanHandoverMeeting {
    * over.
    */
   export function kind(props: IKindProps): IAutoMovieMotionMeetingKind {
-    const person: (
+    function person(
       role: IAutoMovieMotionMeetingRole,
-    ) => IAutoMovieMotionHumanHandover.IPerson = (
-      role: IAutoMovieMotionMeetingRole,
-    ): IAutoMovieMotionHumanHandover.IPerson => ({
-      body: role.body,
-      side: role.name === GIVER ? props.giver : props.receiver,
-      bones: role.bones,
-    });
+    ): IAutoMovieMotionHumanHandover.IPerson {
+      return {
+        body: role.body,
+        side: role.name === GIVER ? props.giver : props.receiver,
+        bones: role.bones,
+      };
+    }
     return {
       name: "handover",
       roles: [GIVER, RECEIVER],
@@ -143,7 +156,11 @@ export namespace HumanHandoverMeeting {
               a: IAutoMovieResolveMutualGoal.ISide,
               b: IAutoMovieResolveMutualGoal.ISide,
             ): IAutoMovieVector3 =>
-              AutoMovieEngineCompositionPose.mutualGoal({ height: inputs.height, a, b }).point,
+              AutoMovieEngineCompositionPose.mutualGoal({
+                height: inputs.height,
+                a,
+                b,
+              }).point,
           ),
         };
       },

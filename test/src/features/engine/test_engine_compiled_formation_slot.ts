@@ -1,4 +1,8 @@
-import { AutoMovieEngineWorld, AutoMovieEnginePopulationRuntime, AutoMovieEnginePopulationFormation } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationFormation,
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationDesign,
@@ -11,8 +15,8 @@ import { namedFacts, nclose, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 /** Thirty dressed members in five files, two of them promoted to heroes. */
-const unit: () => IAutoMovieFormationDesign =
-  (): IAutoMovieFormationDesign => ({
+function unit(): IAutoMovieFormationDesign {
+  return {
     id: "levy",
     model: "member",
     count: 30,
@@ -31,7 +35,8 @@ const unit: () => IAutoMovieFormationDesign =
       { slot: 7, actor: "captain" },
       { slot: 22, actor: "standard" },
     ],
-  });
+  };
+}
 
 /** A bank rising half a metre per metre toward +z under the whole unit. */
 const bank: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
@@ -72,10 +77,11 @@ const bank: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
  */
 export function test_engine_compiled_formation_slot(): void {
   const design: IAutoMovieFormationDesign = unit();
-  const compiled: IAutoMovieCompiledFormation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-    formation: design,
-    surfaces: [bank],
-  });
+  const compiled: IAutoMovieCompiledFormation =
+    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+      formation: design,
+      surfaces: [bank],
+    });
   const regenerated: IAutoMovieFormationSlot[] = Array.from(
     { length: design.count },
     (_: unknown, slot: number): IAutoMovieFormationSlot =>
@@ -89,7 +95,10 @@ export function test_engine_compiled_formation_slot(): void {
       Array.from(
         { length: design.count },
         (_: unknown, slot: number): IAutoMovieFormationSlot =>
-          AutoMovieEnginePopulationFormation.formationSlot({ ...design, ground: compiled.ground }, slot),
+          AutoMovieEnginePopulationFormation.formationSlot(
+            { ...design, ground: compiled.ground },
+            slot,
+          ),
       ),
     ),
   );
@@ -133,7 +142,10 @@ export function test_engine_compiled_formation_slot(): void {
         "flatWithoutTerrain",
         (): boolean =>
           nclose(
-            AutoMovieEnginePopulationFormation.formationSlot(design, upTheBank.slot).position.y,
+            AutoMovieEnginePopulationFormation.formationSlot(
+              design,
+              upTheBank.slot,
+            ).position.y,
             design.anchor.y,
             1e-12,
           ),
@@ -141,20 +153,28 @@ export function test_engine_compiled_formation_slot(): void {
       [
         "designHero",
         (): boolean =>
-          AutoMovieEnginePopulationFormation.formationSlot(design, 7).node === "captain" &&
-          AutoMovieEnginePopulationFormation.formationSlot(design, 7).actor === "captain",
+          AutoMovieEnginePopulationFormation.formationSlot(design, 7).node ===
+            "captain" &&
+          AutoMovieEnginePopulationFormation.formationSlot(design, 7).actor ===
+            "captain",
       ],
       [
         "designAnonymous",
         (): boolean =>
-          AutoMovieEnginePopulationFormation.formationSlot(design, 3).node === "formation:levy:slot:000003" &&
-          AutoMovieEnginePopulationFormation.formationSlot(design, 3).actor === null,
+          AutoMovieEnginePopulationFormation.formationSlot(design, 3).node ===
+            "formation:levy:slot:000003" &&
+          AutoMovieEnginePopulationFormation.formationSlot(design, 3).actor ===
+            null,
       ],
       [
         "outside",
         (): boolean =>
           throwsError(
-            (): IAutoMovieFormationSlot => AutoMovieEnginePopulationRuntime.compiledFormationSlot(compiled, 30),
+            (): IAutoMovieFormationSlot =>
+              AutoMovieEnginePopulationRuntime.compiledFormationSlot(
+                compiled,
+                30,
+              ),
             'Formation "levy" slot 30 is outside 0..29',
           ),
       ],

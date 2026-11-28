@@ -8,7 +8,11 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { rejectsError } from "../internal/rejectsError";
@@ -110,22 +114,17 @@ export async function test_capture_video_pairing(): Promise<void> {
           await AutoMovieRenderPicture.encodeRasterPng(flat(n * 10)),
         );
     };
-  const request: (
+  function request(
     text: string,
-  ) => ReturnType<typeof AutoMovieRenderCapture.parsePlanRequest> = (
-    text: string,
-  ): ReturnType<typeof AutoMovieRenderCapture.parsePlanRequest> =>
-    AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text));
-  const video: (
-    text: string,
-    report: string,
-    held: number,
-  ) => Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> = (
+  ): ReturnType<typeof AutoMovieRenderCapture.parsePlanRequest> {
+    return AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text));
+  }
+  function video(
     text: string,
     report: string,
     held: number,
-  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> =>
-    AutoMovieRenderCapture.runVideo({
+  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
+    return AutoMovieRenderCapture.runVideo({
       file: "clip.mp4",
       subject: SOURCE,
       request: request(text),
@@ -134,11 +133,10 @@ export async function test_capture_video_pairing(): Promise<void> {
       run: runner(report, held),
       revision: "r",
     });
+  }
 
   /** Write a round that draws the source in a different backend. */
-  const source: (text: string) => Promise<void> = async (
-    text: string,
-  ): Promise<void> => {
+  async function source(text: string): Promise<void> {
     const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
       request: request(text),
       subject: SOURCE,
@@ -162,7 +160,7 @@ export async function test_capture_video_pairing(): Promise<void> {
         backend: "swiftshader",
       }),
     });
-  };
+  }
   await source("rate=2&round=source");
 
   // 1 and 2. Two runs, frames around the cut, the cut recorded.

@@ -42,8 +42,12 @@ export function test_archetype_chopsticks_tip_contact(): void {
     12,
   );
 
-  const near = (title: string, observed: number, expected: number): void =>
-    TestValidator.predicate(title, Math.abs(observed - expected) <= roundoff);
+  function near(title: string, observed: number, expected: number): void {
+    return TestValidator.predicate(
+      title,
+      Math.abs(observed - expected) <= roundoff,
+    );
+  }
 
   for (let degrees: number = 0; degrees <= 12; degrees += 0.5) {
     const posed = model.articulate({ pinch: degrees });

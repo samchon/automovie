@@ -22,9 +22,9 @@ import type {
  * `unsupported-video-profile.<field>` and names the expected and observed
  * values.
  */
-export const assertProductionVideoProfile: (
+export function assertProductionVideoProfile(
   props: IAutoMovieAssertProductionVideoProfileProps,
-) => void = (props: IAutoMovieAssertProductionVideoProfileProps): void => {
+): void {
   const expected: IAutoMovieProductionVideoProfile = props.expected;
   const actual: IAutoMovieProductionVideoProbe = props.actual;
   const clockValid: boolean =
@@ -66,8 +66,14 @@ export const assertProductionVideoProfile: (
       "frameRate",
       true,
       clockValid &&
-        AutoMovieEngineFilm.equalProductionFrameRates(expected.frameRate, actualRate) &&
-        AutoMovieEngineFilm.equalProductionFrameRates(actual.frameRate, actualRate),
+        AutoMovieEngineFilm.equalProductionFrameRates(
+          expected.frameRate,
+          actualRate,
+        ) &&
+        AutoMovieEngineFilm.equalProductionFrameRates(
+          actual.frameRate,
+          actualRate,
+        ),
     ],
     ["samples.firstDts", 0, actual.samples.firstDts],
     ["samples.lastDts", lastSampleTime, actual.samples.lastDts],
@@ -158,10 +164,11 @@ export const assertProductionVideoProfile: (
     throw new Error(
       `unsupported-video-profile.${mismatch[0]}: expected ${String(mismatch[1])}, observed ${String(mismatch[2])}.`,
     );
-};
+}
 
 /*
  * Whether a sample-clock term is a positive safe integer.
  */
-const positiveClock: (value: number) => boolean = (value: number): boolean =>
-  value > 0;
+function positiveClock(value: number): boolean {
+  return value > 0;
+}

@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeLungeWhip } from "../AutoMovieArchetypeLungeWhip";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeLungeWhip } from "../AutoMovieArchetypeLungeWhip";
 
 /*
  * A lunge whip: a handle at the butt and a long stock up `+Y`, the shaft a
@@ -25,13 +23,15 @@ export function createLungeWhip(
 ): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {
   const draw: AutoMovieArchetypeDrawSession<never> =
     new AutoMovieArchetypeDrawSession<never>("lungeWhip", {}, undefined, {});
-  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeLungeWhip.Affordance, never> =
-    new AutoMovieArchetypeBuilder({
-      material: "wood",
-      id: params.id,
-      name: "lungeWhip",
-      draw,
-    });
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeLungeWhip.Affordance,
+    never
+  > = new AutoMovieArchetypeBuilder({
+    material: "wood",
+    id: params.id,
+    name: "lungeWhip",
+    draw,
+  });
   builder.rod(
     "handle",
     HANDLE.radius,

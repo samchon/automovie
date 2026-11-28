@@ -20,7 +20,7 @@ import { measureProjectionIntervals } from "./measureProjectionIntervals";
  * mutated.
  *
  * Throws on an empty run and, through `measureProjectionIntervals`, on
- * a non-finite coordinate or an overflowing enclosure.
+ * an overflowing enclosure.
  * `boundConvexSeparation` and the resident separation query's box
  * pruning are the consumers; their approximate witnesses only choose the
  * direction.
@@ -36,10 +36,13 @@ export function boundProjectionSeparation(
 ): number {
   if (a.length === 0 || b.length === 0)
     throw new Error(
-      "Projection separation requires nonempty finite vertices and direction.",
+      "Projection separation requires nonempty vertices and direction.",
     );
-  const measured: IAutoMovieProjectionIntervals =
-    measureProjectionIntervals(a.concat(b), raw, a[0]);
+  const measured: IAutoMovieProjectionIntervals = measureProjectionIntervals(
+    a.concat(b),
+    raw,
+    a[0],
+  );
   if (measured.normUpper === 0) return 0;
   let leftLow: number = Infinity;
   let leftHigh: number = -Infinity;

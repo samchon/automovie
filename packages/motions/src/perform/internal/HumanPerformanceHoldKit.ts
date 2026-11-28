@@ -38,11 +38,11 @@ export function HumanPerformanceHoldKit(
   // it holds, so no action boundary moves the prop in the hand.
   // A worn span rides its bone; a mounted one, the other prop's socket; a
   // held one, its hand's grip socket.
-  const carrier = (
+  function carrier(
     w: IAutoMovieMotionHumanPerformanceState.IGrip,
     at: number,
     supplied?: typeof own,
-  ): IAutoMovieRigidTransform => {
+  ): IAutoMovieRigidTransform {
     if (w.mount !== undefined) {
       const visited: HumanPerformanceHoldKit.IMountPath = path ?? new Map();
       const times: Set<number> = visited.get(subject) ?? new Set();
@@ -70,10 +70,10 @@ export function HumanPerformanceHoldKit(
       new Set([w.bone]),
     ).get(w.bone)!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
-  };
-  const seat = (
+  }
+  function seat(
     w: IAutoMovieMotionHumanPerformanceState.IGrip,
-  ): IAutoMovieRigidTransform => {
+  ): IAutoMovieRigidTransform {
     // A prop set exactly on its socket keeps the offset its action set it
     // at (`IAutoMovieMotionPropMount.offset`), as a parented node does.
     if (w.offset !== undefined) return w.offset;
@@ -134,14 +134,14 @@ export function HumanPerformanceHoldKit(
       ),
       rotation: AutoMovieEngineQuaternion.multiply(inverse, before.rotation),
     };
-  };
+  }
   // The offset at a second, with the grip's in-hand motion composed
   // before the stored one: R_d p + t_d and R_d R.
-  const moved = (
+  function moved(
     w: IAutoMovieMotionHumanPerformanceState.IGrip,
     at: number,
     displayed: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform => {
+  ): IAutoMovieRigidTransform {
     const kept: IAutoMovieRigidTransform = inHand(w, at, displayed);
     // A hand that sets the prop exactly on a socket at its grip's end
     // brings it there over the grip, on a minimum-jerk share: its offset
@@ -155,7 +155,7 @@ export function HumanPerformanceHoldKit(
               g.mount?.seated === true && Math.abs(g.from - w.to) <= 1e-6,
           )
         : undefined;
-    if (next === undefined || !(w.to > w.from)) return kept;
+    if (next === undefined || w.to <= w.from) return kept;
     const hand: IAutoMovieRigidTransform = carrier(w, w.to);
     const receiving: IAutoMovieRigidTransform = carrier(next, next.from);
     const set: IAutoMovieRigidTransform = seat(next);
@@ -193,13 +193,13 @@ export function HumanPerformanceHoldKit(
         k,
       ),
     };
-  };
+  }
   // The grip's offset at a second with its in-hand motion composed.
-  const inHand = (
+  function inHand(
     w: IAutoMovieMotionHumanPerformanceState.IGrip,
     at: number,
     displayed?: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform => {
+  ): IAutoMovieRigidTransform {
     const stored: IAutoMovieRigidTransform = seat(w);
     if (w.inHand === undefined) return stored;
     const span: number = w.to - w.from;
@@ -216,7 +216,7 @@ export function HumanPerformanceHoldKit(
         AutoMovieEngineQuaternion.multiply(d.rotation, stored.rotation),
       ),
     };
-  };
+  }
   return { carrier, seat, moved };
 }
 
@@ -295,7 +295,10 @@ export namespace HumanPerformanceHoldKit {
       }
   }
 
-  export function sharedRefusal(episode: Episode, reason: string): never {
+  export function sharedRefusal(
+    episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
+    reason: string,
+  ): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: `sharedCarry.${episode.prop}`,
@@ -411,7 +414,7 @@ type ISocketMount = { prop: string; point: string };
 /* Use the realized segment and its named material grip, not a nominal event. */
 function admitRole(
   self: IAutoMovieMotionHumanPerformanceState,
-  episode: Episode,
+  episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
   role: IAutoMovieMotionHumanSharedCarry.IPreparedRole,
 ): void {
   const person = HumanPerformanceRead.person(self, role.subject);
@@ -484,5 +487,4 @@ function sameSharedSecond(a: number, b: number): boolean {
   return Math.abs(a - b) <= SHARED_CLOCK;
 }
 
-type Episode = IAutoMovieMotionHumanSharedCarry.IPreparedEpisode;
 const SHARED_CLOCK: number = 1e-9;

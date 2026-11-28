@@ -14,13 +14,11 @@ import { assertGrammarPositive } from "./assertGrammarPositive";
  * film-grammar read inspects.
  *
  * Throws an `Error` naming the offending field at the first defect, in this
- * order: a duration that is not finite and positive; at each camera boundary, a
- * field of view outside `(0, 180)`, an aspect that is not finite and positive,
- * or a non-finite or missing position or rotation component; then per subject
- * in id order, a repeated id, a non-finite or missing point component, a height
- * that is not finite and positive, a radius that is negative or not finite, or
- * a non-finite eyeline point; a primary subject that is not observed; an action
- * axis that repeats or misses an observed subject; and repeated style intents.
+ * order: a duration that is not positive; at each camera boundary, a field of
+ * view outside `(0, 180)` or an aspect that is not positive; then per subject
+ * in id order, a repeated id, a height that is not positive, or a negative
+ * radius; a primary subject that is not observed; an action axis that repeats
+ * or misses an observed subject; and repeated style intents.
  * Parameter input: One observed shot as the production grammar pass built it.
  * Returns: A new record whose subjects are sorted and indexed by id and whose
  * axis endpoints are sorted; the camera and subject objects are shared with
@@ -57,9 +55,7 @@ export function normalizeGrammarShot(
     const path: string = `${input.id}.${subject.id}`;
     assertGrammarPositive(subject.height, `${path}.height`);
     if (subject.radius < 0)
-      throw new Error(`${path}.radius must be finite and non-negative.`);
-    if (subject.eyeline !== null) {
-    }
+      throw new Error(`${path}.radius must be non-negative.`);
   }
   if (
     input.primarySubject !== null &&

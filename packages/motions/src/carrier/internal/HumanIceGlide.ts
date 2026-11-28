@@ -19,8 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
@@ -48,7 +48,10 @@ export namespace HumanIceGlide {
    * When a request lies outside its range.
    */
   export function admit(
-    params: Pick<Skate, "edge" | "step" | "duration">,
+    params: Pick<
+      IAutoMovieMotionHumanSurface.ISkateParams,
+      "edge" | "step" | "duration"
+    >,
     measure: Pick<IAutoMovieMotionHumanBody["measure"], "thigh" | "shank">,
   ): void {
     const { edge, step } = params;
@@ -82,11 +85,13 @@ export namespace HumanIceGlide {
    * Returns: A glide with the actual edge goals and new step events.
    */
   export function skate(
-    context: IAutoMovieMotionHumanActionContext<Skate>,
-  ): Plan {
-    const { edge, step }: Skate = context.params;
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISkateParams>,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { edge, step }: IAutoMovieMotionHumanSurface.ISkateParams =
+      context.params;
     admit(context.params, context.body.measure);
-    const base: Plan = HumanSurfaceGlide.plan(context);
+    const base: IAutoMovieMotionHumanActionPlan =
+      HumanSurfaceGlide.plan(context);
     if (edge === undefined && step === undefined) return base;
     const grazing: number =
       step === undefined
@@ -127,8 +132,8 @@ export namespace HumanIceGlide {
                     ]
                   : [contact],
             ),
-      posture: (at: number): Posture => {
-        const posture: Posture = base.posture(at);
+      posture: (at: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(at);
         const share: number = Math.min(1, Math.max(0, at / base.duration));
         const cant: number =
           edge === undefined
@@ -144,8 +149,12 @@ export namespace HumanIceGlide {
                       HumanSurfaceGlide.BRAKE,
                   )
                 : 1);
-        const limbs: Posture["limbs"] = { ...posture.limbs };
-        const joints: Posture["joints"] = { ...posture.joints };
+        const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+          ...posture.limbs,
+        };
+        const joints: IAutoMovieMotionHumanPosture["joints"] = {
+          ...posture.joints,
+        };
         for (const side of SIDES) {
           const id: AutoMovieHumanLimb = `${side}Leg`;
           const goal: IAutoMovieHumanLimbGoal = limbs[id]!;
@@ -166,15 +175,14 @@ export namespace HumanIceGlide {
           );
           const phase: number =
             AutoMovieEngineMotionSampling.minimumJerkShare(u);
-          const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-            UP,
-            posture.yaw,
-          );
-          const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-            x: step.offset.x * phase,
-            y: step.clearance * Math.sin(Math.PI * u),
-            z: step.offset.z * phase,
-          });
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.fromAxisAngle(UP, posture.yaw);
+          const shift: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(rotation, {
+              x: step.offset.x * phase,
+              y: step.clearance * Math.sin(Math.PI * u),
+              z: step.offset.z * phase,
+            });
           const moved: IAutoMovieHumanLimbGoal = shifted(canted, shift);
           limbs[id] = sheds(
             context.body,
@@ -184,11 +192,7 @@ export namespace HumanIceGlide {
             at <= step.window.start
               ? motionHumanFootRelax.load(at, step.window.start)
               : at >= step.window.end
-                ? motionHumanFootRelax.load(
-                    at,
-                    Infinity,
-                    step.window.end,
-                  )
+                ? motionHumanFootRelax.load(at, Infinity, step.window.end)
                 : 0,
           );
           // The toes extend by the heel's rise, so they stay on the ice
@@ -215,10 +219,11 @@ export namespace HumanIceGlide {
    * Returns: The straight glide with a distinct forefoot and loaded sole.
    */
   export function curl(
-    context: IAutoMovieMotionHumanActionContext<Curl>,
-  ): Plan {
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ICurlDeliveryParams>,
+  ): IAutoMovieMotionHumanActionPlan {
     const { body, params }: typeof context = context;
-    const base: Plan = HumanSurfaceGlide.plan(context);
+    const base: IAutoMovieMotionHumanActionPlan =
+      HumanSurfaceGlide.plan(context);
     const leg: number = body.measure.thigh + body.measure.shank;
     HumanBound.within("drop", params.drop, 0, leg, "m", "minimum");
     HumanBound.within("trail", params.trail, 0, leg, "m", "minimum");
@@ -245,8 +250,8 @@ export namespace HumanIceGlide {
         (left: IAutoMovieMotionEvent, right: IAutoMovieMotionEvent): number =>
           left.share - right.share,
       ),
-      posture: (at: number): Posture => {
-        const posture: Posture = base.posture(at);
+      posture: (at: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(at);
         const share: number = at / base.duration;
         const set: number =
           AutoMovieEngineMotionSampling.minimumJerkShare(share / CURL_SET) *
@@ -256,15 +261,16 @@ export namespace HumanIceGlide {
                 (share - 1 + HumanSurfaceGlide.BRAKE) / HumanSurfaceGlide.BRAKE,
               )
             : 1);
-        const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          UP,
-          posture.yaw,
+        const facing: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.fromAxisAngle(UP, posture.yaw);
+        const back: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          facing,
+          {
+            x: 0,
+            y: 0,
+            z: -params.trail * set,
+          },
         );
-        const back: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(facing, {
-          x: 0,
-          y: 0,
-          z: -params.trail * set,
-        });
         const goal: IAutoMovieHumanLimbGoal = posture.limbs[trailing]!;
         return {
           ...posture,
@@ -325,20 +331,19 @@ const CURL_DELIVERY: number = 0.5;
  */
 function sheds(
   body: IAutoMovieMotionHumanBody,
-  posture: Posture,
+  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   goal: IAutoMovieHumanLimbGoal,
   share: number,
 ): IAutoMovieHumanLimbGoal {
   if (goal.rotation === undefined) return goal;
-  const placed: IAutoMovieMotionHumanFoot.IPlacement =
-    motionHumanFootRelax(
-      body,
-      posture,
-      side,
-      { ankle: goal.point, rotation: goal.rotation },
-      share,
-    );
+  const placed: IAutoMovieMotionHumanFoot.IPlacement = motionHumanFootRelax(
+    body,
+    posture,
+    side,
+    { ankle: goal.point, rotation: goal.rotation },
+    share,
+  );
   return {
     ...shifted(goal, AutoMovieEngineVector3.subtract(placed.ankle, goal.point)),
     rotation: placed.rotation,
@@ -357,10 +362,3 @@ function shifted(
     bend: AutoMovieEngineVector3.add(goal.bend, by),
   };
 }
-type Skate = IAutoMovieMotionHumanSurface.ISkateParams;
-
-type Curl = IAutoMovieMotionHumanSurface.ICurlDeliveryParams;
-
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;

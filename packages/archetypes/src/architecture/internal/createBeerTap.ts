@@ -1,7 +1,12 @@
-import { AutoMovieArchetypeBeerTap } from "../AutoMovieArchetypeBeerTap";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBeerTap } from "../AutoMovieArchetypeBeerTap";
+import { BeerTapRecipe } from "./BeerTapRecipe";
 
 /*
  * A two-faucet beer tower on a bar counter: a column on a round base under a
@@ -25,17 +30,19 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeBeerTap.Affordance, AutoMovieArchetypeBeerTap.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeBeerTap.Affordance,
+  AutoMovieArchetypeBeerTap.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension>(
       "beerTap",
-      AutoMovieArchetypeBeerTap.UNITS,
+      BeerTapRecipe.UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeBeerTap.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeBeerTap.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeBeerTap.Dimension, number> =
+    draw.dimensions(BeerTapRecipe.BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension
@@ -126,13 +133,7 @@ export function createBeerTap(
  * `spacing`, the faucets' centres 5-1/2 in apart on a two-faucet tower
  * (https://api.perlick.com/Data/PDFFiles//EA2110-6Bfba2768c662b1c0d5b52433686318804b7918c83_Z2459_Air_Cooled_Tee_Towers_Spec_Rev_07_12_24.pdf).
  */
-const TOWER: Readonly<{
-  height: number;
-  column: number;
-  base: number;
-  head: number;
-  spacing: number;
-}> = {
+const TOWER: Readonly<ITower> = {
   height: (12 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
   column: (4 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
   base: 6 * AutoMovieArchetypeUnits.INCH,
@@ -147,12 +148,7 @@ const TOWER: Readonly<{
  * centre; and `stud`, the lever stud's top 97.64 mm over the spout's tip
  * (https://res.katom.com/products/711/711-4933BR/711-4933BR.pdf).
  */
-const FAUCET: Readonly<{
-  length: number;
-  spout: number;
-  drop: number;
-  stud: number;
-}> = {
+const FAUCET: Readonly<IFaucet> = {
   length: 62.67 * AutoMovieArchetypeUnits.MILLIMETRE,
   spout: 44.03 * AutoMovieArchetypeUnits.MILLIMETRE,
   drop: 42.15 * AutoMovieArchetypeUnits.MILLIMETRE,
@@ -164,8 +160,29 @@ const FAUCET: Readonly<{
  * reads and no band declares: `plate`, the base plate's thickness; `body`, a
  * faucet body's diameter; `stud`, the lever stud's diameter.
  */
-const ESTIMATES: Readonly<{ plate: number; body: number; stud: number }> = {
+const ESTIMATES: Readonly<IEstimates> = {
   plate: 0.01,
   body: 0.025,
   stud: 0.01,
 };
+
+interface ITower {
+  height: number;
+  column: number;
+  base: number;
+  head: number;
+  spacing: number;
+}
+
+interface IFaucet {
+  length: number;
+  spout: number;
+  drop: number;
+  stud: number;
+}
+
+interface IEstimates {
+  plate: number;
+  body: number;
+  stud: number;
+}

@@ -1,5 +1,5 @@
 import { EquineHarness } from "../../animals/equine/EquineHarness";
-import { AutoMovieArchetypeUnits } from "../../core/index";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /*
  * The measurements of cart grips, couplings and rider supports.
@@ -27,7 +27,7 @@ export namespace createCartMeasures {
    * (https://www.openlab.psu.edu/ansur2/). It shapes the lines at rest only; a
    * driver's hands choose where along the held runs they hold.
    */
-  export const REST: Readonly<{ elbow: number }> = {
+  export const REST: Readonly<IRest> = {
     elbow: (0.2324 + 0.245) / 2,
   };
 
@@ -81,4 +81,9 @@ export namespace createCartMeasures {
    * front of the footboard, the same rules, taken along the rickshaw.
    */
   export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
+
+  /** The `REST`. */
+  export interface IRest {
+    elbow: number;
+  }
 }

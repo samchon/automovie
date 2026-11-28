@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -9,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanRide } from "../../lexicon/internal/HumanRide";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -32,9 +36,15 @@ import { HumanSwingPumpData } from "./HumanSwingPumpData";
  * the seat refuses.
  */
 export function HumanSwingPump(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): Plan {
-  const { on, seat, hands, duration: seconds, lean }: Params = context.params;
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.ISwingPumpParams>,
+): IAutoMovieMotionHumanActionPlan {
+  const {
+    on,
+    seat,
+    hands,
+    duration: seconds,
+    lean,
+  }: IAutoMovieMotionHumanPlayground.ISwingPumpParams = context.params;
   HumanBound.within("lean", lean, 0, 45, "deg");
 
   // A rider wider across the seated thighs than the seat is refused.
@@ -54,27 +64,41 @@ export function HumanSwingPump(
       reason: `the rider's seated breadth of ${breadth.toFixed(3)} m exceeds the ${width.toFixed(3)} m seat`,
       fix: "seat a smaller rider or choose a wider seat",
     });
-  const ride: Plan = HumanRide.ride.plan({
+  const ride: IAutoMovieMotionHumanActionPlan = HumanRide.ride.plan({
     ...context,
     params: { on, duration: seconds, seat, hands },
   });
   const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(HumanSwingPumpData.UP, context.entry.posture.yaw),
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      HumanSwingPumpData.UP,
+      context.entry.posture.yaw,
+    ),
     { x: 0, y: 0, z: 1 },
   );
-  const seatAt = (at: number): IAutoMovieVector3 =>
-    context.aim({ kind: "prop", subject: on, point: seat }, context.start + at)
-      .point;
-  const forward = (at: number): number =>
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(seatAt(at + HumanSwingPumpData.STEP / 2), seatAt(at - HumanSwingPumpData.STEP / 2)),
+  function seatAt(at: number): IAutoMovieVector3 {
+    return context.aim(
+      { kind: "prop", subject: on, point: seat },
+      context.start + at,
+    ).point;
+  }
+  function forward(at: number): number {
+    return AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(
+        seatAt(at + HumanSwingPumpData.STEP / 2),
+        seatAt(at - HumanSwingPumpData.STEP / 2),
+      ),
       facing,
     );
+  }
 
   // The turning points: where the seat's velocity along the facing changes sign.
   const turns: number[] = [];
   let previous: number = forward(0);
-  for (let at: number = HumanSwingPumpData.STEP; at <= ride.duration; at += HumanSwingPumpData.STEP) {
+  for (
+    let at: number = HumanSwingPumpData.STEP;
+    at <= ride.duration;
+    at += HumanSwingPumpData.STEP
+  ) {
     const now: number = forward(at);
     if (now !== 0 && previous !== 0 && Math.sign(now) !== Math.sign(previous))
       turns.push(at - HumanSwingPumpData.STEP / 2);
@@ -83,7 +107,7 @@ export function HumanSwingPump(
   const first: number = forward(HumanSwingPumpData.STEP) > 0 ? 1 : 0;
 
   // 1 leaning back with the legs extended, 0 sitting up tucked.
-  const pumped = (at: number): number => {
+  function pumped(at: number): number {
     let share: number = first;
     for (const turn of turns) {
       const progress: number = AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -94,17 +118,22 @@ export function HumanSwingPump(
       if (progress < 1) break;
     }
     return share;
-  };
-  const pumping = (at: number): Posture => {
-    const posture: Posture = ride.posture(at);
+  }
+  function pumping(at: number): IAutoMovieMotionHumanPosture {
+    const posture: IAutoMovieMotionHumanPosture = ride.posture(at);
     // The pumping posture grows from the seated entry while the hands take
     // the chains, so the ride begins where the sit ended.
     const share: number =
-      pumped(at) * AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, at / HumanRide.TAKE));
+      pumped(at) *
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, at / HumanRide.TAKE),
+      );
     const spine: readonly [number, number, number] = posture.joints.spine ?? [
       0, 0, 0,
     ];
-    const knee: number = HumanSwingPumpData.TUCKED + (HumanSwingPumpData.EXTENDED - HumanSwingPumpData.TUCKED) * share;
+    const knee: number =
+      HumanSwingPumpData.TUCKED +
+      (HumanSwingPumpData.EXTENDED - HumanSwingPumpData.TUCKED) * share;
     const left: readonly [number, number, number] = posture.joints
       .leftLowerLeg ?? [0, 0, 0];
     const right: readonly [number, number, number] = posture.joints
@@ -118,7 +147,7 @@ export function HumanSwingPump(
         rightLowerLeg: [knee, right[1], right[2]],
       },
     };
-  };
+  }
 
   // The hands must keep the chains at full lean: a lean that carries a
   // shoulder further from the wrist its chain grip takes than the
@@ -134,7 +163,7 @@ export function HumanSwingPump(
     (at: number): boolean => pumped(at) === 1,
   );
   if (full !== undefined) {
-    const leaning: Posture = pumping(full);
+    const leaning: IAutoMovieMotionHumanPosture = pumping(full);
     const bones: ReturnType<typeof poseBones> = poseBones(
       context.body,
       resolveHumanPosture(context.body, leaning),
@@ -146,7 +175,10 @@ export function HumanSwingPump(
           : leaning.limbs[`${side}Arm`]?.point;
       if (wrist === undefined) continue;
       const slip: number =
-        AutoMovieEngineVector3.distance(bones.get(`${side}UpperArm`)!.worldPosition, wrist) -
+        AutoMovieEngineVector3.distance(
+          bones.get(`${side}UpperArm`)!.worldPosition,
+          wrist,
+        ) -
         (context.body.measure.upperArm + context.body.measure.forearm);
       if (slip > HumanSwingPumpData.SLIP)
         throw new AutoMovieMotionHumanRefusal({
@@ -254,12 +286,6 @@ export namespace HumanSwingPump {
     return Math.abs(swept / inertia) / AutoMovieEngineQuaternion.DEG2RAD;
   }
 }
-
-type Params = IAutoMovieMotionHumanPlayground.ISwingPumpParams;
-
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;
 
 /*
  * A point in the swing's plane: forward `z` then up `y`, metres from the pivot.

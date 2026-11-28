@@ -8,7 +8,8 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose, throwsError } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineCurveMath64` is binary64 vector and cubic Bernstein arithmetic.
+ * `AutoMovieEngineCurveMath64` is binary64 vector and cubic Bernstein
+ * arithmetic.
  *
  * Throughout, the straight cubic L has controls (0,0,0), (1,0,0), (2,0,0),
  * (3,0,0), so that x(t) = 3t.
@@ -37,11 +38,9 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The net represents x = 3t. Its derivative scales inversely with chart width, and its half split and width partition follow directly from this line.
  */
 export function test_engine_geometry_curve_math(): void {
-  const p = (x: number, y: number, z: number): AutoMovieVector3Tuple => [
-    x,
-    y,
-    z,
-  ];
+  function p(x: number, y: number, z: number): AutoMovieVector3Tuple {
+    return [x, y, z];
+  }
   const line: IAutoMovieCurveMath64.Span = [
     p(0, 0, 0),
     p(1, 0, 0),

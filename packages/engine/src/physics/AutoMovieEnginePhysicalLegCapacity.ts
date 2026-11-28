@@ -10,7 +10,6 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../math/internal/convexHull2D";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
-
 /** The centre-of-pressure region the feet's capacities leave. */
 export namespace AutoMovieEnginePhysicalLegCapacity {
   /**
@@ -41,16 +40,17 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
    * the points (1 - w) r + w q, w <= c, r on the other feet's hull, q on its
    * own outline, the hull of the other feet and of that hull drawn a share c
    * toward the foot's outline; the region is the support's hull cut by each
-   * such bound. A single foot, or every share unbounded, leaves the support
-   * as it is (derived from the per-foot force bound of `AutoMovieEnginePhysicalLegCapacity`).
+   * such bound. A single foot, or every share unbounded, leaves the support as
+   * it is (derived from the per-foot force bound of
+   * `AutoMovieEnginePhysicalLegCapacity`).
    *
    * @param feet Each bearing foot's outline points, world metres, and the
    *   largest share of the vertical force it may carry.
-   * @returns The region, a convex polygon, or undefined when nothing bounds
-   *   it or the bounds leave nothing.
+   * @returns The region, a convex polygon, or undefined when nothing bounds it
+   *   or the bounds leave nothing.
    */
   export function region(
-    feet: readonly { points: readonly IAutoMovieVector3[]; share: number }[],
+    feet: readonly IRegionFeetItem[],
   ): IAutoMovieVector3[] | undefined {
     if (feet.length < 2) return undefined;
     let out: IAutoMovieVector3[] = convexHull2D(
@@ -58,19 +58,20 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     );
     let bounded: boolean = false;
     feet.forEach((foot, i: number): void => {
-      if (!(foot.share < 1)) return;
+      if (foot.share >= 1) return;
       const others: IAutoMovieVector3[] = convexHull2D(
         feet.flatMap((other, j: number) => (j === i ? [] : [...other.points])),
       );
       const share: number = Math.max(0, foot.share);
-      const drawn: IAutoMovieVector3[] = others.flatMap((r: IAutoMovieVector3) =>
-        foot.points.map(
-          (q: IAutoMovieVector3): IAutoMovieVector3 => ({
-            x: (1 - share) * r.x + share * q.x,
-            y: r.y,
-            z: (1 - share) * r.z + share * q.z,
-          }),
-        ),
+      const drawn: IAutoMovieVector3[] = others.flatMap(
+        (r: IAutoMovieVector3) =>
+          foot.points.map(
+            (q: IAutoMovieVector3): IAutoMovieVector3 => ({
+              x: (1 - share) * r.x + share * q.x,
+              y: r.y,
+              z: (1 - share) * r.z + share * q.z,
+            }),
+          ),
       );
       out = intersect(out, convexHull2D([...others, ...drawn]));
       bounded = true;
@@ -79,8 +80,8 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
   }
 
   /**
-   * Two convex floor polygons' intersection, the first clipped by each edge
-   * of the second on the side of its centroid (Sutherland and Hodgman 1974).
+   * Two convex floor polygons' intersection, the first clipped by each edge of
+   * the second on the side of its centroid (Sutherland and Hodgman 1974).
    */
   export function intersect(
     first: readonly IAutoMovieVector3[],
@@ -101,8 +102,9 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
       let normal: IAutoMovieVector3 = { x: -(b.z - a.z), y: 0, z: b.x - a.x };
       if ((middle.x - a.x) * normal.x + (middle.z - a.z) * normal.z < 0)
         normal = { x: -normal.x, y: 0, z: -normal.z };
-      const side = (q: IAutoMovieVector3): number =>
-        (q.x - a.x) * normal.x + (q.z - a.z) * normal.z;
+      function side(q: IAutoMovieVector3): number {
+        return (q.x - a.x) * normal.x + (q.z - a.z) * normal.z;
+      }
       const kept: IAutoMovieVector3[] = [];
       out.forEach((p: IAutoMovieVector3, i: number): void => {
         const q: IAutoMovieVector3 = out[(i + 1) % out.length]!;
@@ -122,24 +124,26 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     });
     return out;
   }
+
+  /** One element of the `feet` argument of `region`. */
+  export interface IRegionFeetItem {
+    points: readonly IAutoMovieVector3[];
+    share: number;
+  }
 }
 
-function computeLegCapacity(input: {
-  profile: Pick<IAutoMoviePhysicalProfile, "joints">;
-  segments: ReadonlyMap<string, Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">>;
-  chain: readonly string[];
-  point: IAutoMovieVector3;
-  normal?: IAutoMovieVector3;
-}): number {
+function computeLegCapacity(input: IComputeLegCapacityInput): number {
   const normal: IAutoMovieVector3 = input.normal ?? { x: 0, y: 1, z: 0 };
   let force: number = Infinity;
   for (const bone of input.chain) {
-    const joint: IAutoMoviePhysicalJoint | undefined = input.profile.joints.find(
-      (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === bone,
-    );
-    const parent: Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> | undefined = joint
-      ? input.segments.get(joint.parent)
-      : undefined;
+    const joint: IAutoMoviePhysicalJoint | undefined =
+      input.profile.joints.find(
+        (candidate: IAutoMoviePhysicalJoint): boolean =>
+          candidate.child === bone,
+      );
+    const parent:
+      | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
+      | undefined = joint ? input.segments.get(joint.parent) : undefined;
     if (!joint || !parent) continue;
     const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       parent.rotation(),
@@ -147,7 +151,10 @@ function computeLegCapacity(input: {
     );
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       parent.translation(),
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation(), joint.parentFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        parent.rotation(),
+        joint.parentFrame.position,
+      ),
     );
     const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       AutoMovieEngineVector3.subtract(input.point, centre),
@@ -162,13 +169,26 @@ function computeLegCapacity(input: {
         }),
         moment,
       );
-      if (!(Math.abs(turn) > 1e-9)) continue;
+      if (Math.abs(turn) <= 1e-9) continue;
       // The motor's torque per newton is -turn: positive needs the axis's
       // forward cap, negative its reverse one.
       const cap: number =
-        -turn > 0 ? axis.maximumTorque : (axis.reverseTorque ?? axis.maximumTorque);
+        -turn > 0
+          ? axis.maximumTorque
+          : (axis.reverseTorque ?? axis.maximumTorque);
       force = Math.min(force, Math.max(0, cap) / Math.abs(turn));
     }
   }
   return force;
+}
+
+interface IComputeLegCapacityInput {
+  profile: Pick<IAutoMoviePhysicalProfile, "joints">;
+  segments: ReadonlyMap<
+    string,
+    Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
+  >;
+  chain: readonly string[];
+  point: IAutoMovieVector3;
+  normal?: IAutoMovieVector3;
 }

@@ -23,39 +23,20 @@ export function bicubicAtlasPlan64(
   SIDES: readonly (readonly number[])[],
   CORNERS: readonly (readonly [number, number, number])[],
 ): IAutoMovieBicubicAtlasPlan64.IResult {
-  if (
-    (input.retainPatchCoefficients !== undefined &&
-      typeof input.retainPatchCoefficients !== "boolean") ||
-    (input.retainTriangleParameters !== undefined &&
-      typeof input.retainTriangleParameters !== "boolean")
-  )
-    throw new Error("Atlas retention flags must be boolean when supplied");
   const vertexOffset: number = input.vertexOffset ?? 0;
   if (
     !input.topologyDomain.trim() ||
-    !Number.isFinite(input.toleranceMm) ||
     input.toleranceMm <= 0 ||
-    !Number.isSafeInteger(input.maxCells) ||
     input.maxCells < 1 ||
-    !Number.isSafeInteger(input.maxVerticesPerChunk) ||
     input.maxVerticesPerChunk < 3 ||
-    !Number.isSafeInteger(vertexOffset) ||
-    vertexOffset < 0 ||
-    (input.cellBudgetPolicy !== undefined &&
-      input.cellBudgetPolicy !== "retain-coarse" &&
-      input.cellBudgetPolicy !== "omit-unresolved")
+    vertexOffset < 0
   )
     throw new Error(
-      "A physical domain, positive finite tolerance and safe atlas budgets are required",
+      "A physical domain, positive tolerance and atlas budgets are required",
     );
-  for (let i: number = 0; i < input.controlsMm.length; i++) {
-    const p: Readonly<AutoMovieVector3Tuple> = input.controlsMm[i]!;
-    if (!p) throw new Error("Complete millimetre controls required");
-  }
   const names: Set<string> = new Set();
   for (const patch of input.patches) {
     if (
-      !patch ||
       !patch.id.trim() ||
       names.has(patch.id) ||
       patch.controlIds.length !== 16
@@ -66,10 +47,8 @@ export function bicubicAtlasPlan64(
     names.add(patch.id);
     for (let i: number = 0; i < 16; i++) {
       const id: number = patch.controlIds[i]!;
-      if (!Number.isSafeInteger(id) || id < 0 || id >= input.controlsMm.length)
-        throw new Error(
-          "A patch control ID must be a safe integer in the declared registry",
-        );
+      if (id < 0 || id >= input.controlsMm.length)
+        throw new Error("A patch control ID must index the declared registry");
     }
   }
   const boundary: IAutoMoviePrepareBicubicAtlasBoundary64.IResult =
@@ -86,17 +65,16 @@ export function bicubicAtlasPlan64(
     string,
     Map<string, IAutoMovieBicubicAtlas64.Vertex>
   > = new Map();
-  const cross: (
+  function cross(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
-  ) => AutoMovieVector3Tuple = (
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
+  ): AutoMovieVector3Tuple {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+  }
   let allocated: number = Math.min(input.maxCells, input.patches.length);
   const plans: IAutoMovieBicubicAtlas64.Plan[] = input.patches.map(
     (patch: Patch, p: number): IAutoMovieBicubicAtlas64.Plan => {
@@ -124,7 +102,7 @@ export function bicubicAtlasPlan64(
           grid,
           cells: [],
           diagnostics: [
-            "canonical-coefficient-conflict: declared endpoint or handle authorities disagree or are nonfinite",
+            "canonical-coefficient-conflict: declared endpoint or handle authorities disagree or overflowed",
           ],
         };
       for (let side: number = 0; side < 4; side++) {
@@ -186,7 +164,7 @@ export function bicubicAtlasPlan64(
             if (input.cellBudgetPolicy === "retain-coarse") {
               cells.push(cell);
               diagnostics.push(
-                `approximation-unqualified: retained finite cell [${cell.u0},${cell.u1}]x[${cell.v0},${cell.v1}], error estimate ${cell.error} mm exceeds ${input.toleranceMm} mm`,
+                `approximation-unqualified: retained cell [${cell.u0},${cell.u1}]x[${cell.v0},${cell.v1}], error estimate ${cell.error} mm exceeds ${input.toleranceMm} mm`,
               );
             } else
               diagnostics.push(
@@ -200,8 +178,8 @@ export function bicubicAtlasPlan64(
               : (cell.v0 + cell.v1) / 2;
           if (
             alongU
-              ? !(middle > cell.u0 && middle < cell.u1)
-              : !(middle > cell.v0 && middle < cell.v1)
+              ? middle <= cell.u0 || middle >= cell.u1
+              : middle <= cell.v0 || middle >= cell.v1
           )
             throw new Error("unrepresentable subdivision chart");
           const a: AutoMovieBernsteinGrid64 = [],

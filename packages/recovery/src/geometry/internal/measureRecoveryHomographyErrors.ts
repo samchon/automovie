@@ -1,5 +1,7 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
-import type { IAutoMovieRecoveryHomographyErrorsMeasurementOperation } from "@automovie/interface";
+import type { IAutoMovieRecoveryHomographyErrorsMeasurement } from "@automovie/interface";
+
+import { isRecoveryCameraNumericalRefusal } from "../../observation/internal/isRecoveryCameraNumericalRefusal";
 
 /*
  * Measure the root-mean-square forward/backward homography transfer in pixels.
@@ -7,23 +9,25 @@ import type { IAutoMovieRecoveryHomographyErrorsMeasurementOperation } from "@au
  * null, which never counts as finite support for the planar competitor.
  */
 export function measureRecoveryHomographyErrors(
-  model: Parameters<IAutoMovieRecoveryHomographyErrorsMeasurementOperation.Operation>[0],
-  first: Parameters<IAutoMovieRecoveryHomographyErrorsMeasurementOperation.Operation>[1],
-  second: Parameters<IAutoMovieRecoveryHomographyErrorsMeasurementOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryHomographyErrorsMeasurementOperation.Operation> {
+  model: IAutoMovieRecoveryHomographyErrorsMeasurement.IModel,
+  first: readonly (readonly [number, number])[],
+  second: readonly (readonly [number, number])[],
+): (number | null)[] {
   if (first.length !== second.length)
     throw new Error("camera-homography: paired transfer points required");
   return first.map(
     (point: readonly [number, number], at: number): number | null => {
       const other: readonly [number, number] = second[at]!;
-      const forward: [number, number, number] = AutoMovieEngineMatrix3.apply(
-        model.matrix,
-        [...point, 1],
-      );
-      const backward: [number, number, number] = AutoMovieEngineMatrix3.apply(
-        model.inverse,
-        [...other, 1],
-      );
+      let forward: [number, number, number];
+      let backward: [number, number, number];
+      // Finite coordinates can overflow the matrix action.
+      try {
+        forward = AutoMovieEngineMatrix3.apply(model.matrix, [...point, 1]);
+        backward = AutoMovieEngineMatrix3.apply(model.inverse, [...other, 1]);
+      } catch (error: unknown) {
+        if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+        return null;
+      }
       if (forward[2] === 0 || backward[2] === 0) return null;
       const distance: number =
         Math.hypot(
@@ -32,7 +36,8 @@ export function measureRecoveryHomographyErrors(
           backward[0] / backward[2] - point[0],
           backward[1] / backward[2] - point[1],
         ) / Math.SQRT2;
-      return Number.isFinite(distance) ? distance : null;
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+      return distance !== Infinity ? distance : null;
     },
   );
 }

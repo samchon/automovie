@@ -11,10 +11,10 @@ export namespace IAutoMovieSimulateWearableSoftBody {
    * anchors/body capsules and replaying cloth from rest. The resolver checks
    * the subject slot, target step, inclusive frame coverage, frame indices and
    * nonblank unique node/actor ids. Every required bone must resolve uniquely.
-   * Used anchor transforms require finite positions/offsets and unit
-   * quaternions within 1e-6 squared-length error; offsets rotate and translate
-   * without scale. Resolved boundary vectors and capsule radii are admitted
-   * before integration.
+   * Used anchor transforms require positions/offsets and unit quaternions
+   * within 1e-6 squared-length error; offsets rotate and translate without
+   * scale. Resolved boundary vectors and capsule radii are admitted before
+   * integration.
    *
    * General domain admission is the caller's responsibility. At least one
    * moving anchor or body capsule is required. Missing/duplicate targets,

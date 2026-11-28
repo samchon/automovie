@@ -5,13 +5,13 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { IAutoMovieRenderTextureResolver } from "../IAutoMovieRenderTextureResolver";
-import { constructOwnedResources } from "./constructOwnedResources";
 import { AutoMovieRenderDetailNormalShading } from "../AutoMovieRenderDetailNormalShading";
 import { AutoMovieRenderMaterialOverlayShading } from "../AutoMovieRenderMaterialOverlayShading";
 import { AutoMovieRenderProceduralShading } from "../AutoMovieRenderProceduralShading";
-import { resolveMaterialTexture } from "./resolveMaterialTexture";
 import { AutoMovieRenderSubsurfaceShading } from "../AutoMovieRenderSubsurfaceShading";
+import { IAutoMovieRenderTextureResolver } from "../IAutoMovieRenderTextureResolver";
+import { constructOwnedResources } from "./constructOwnedResources";
+import { resolveMaterialTexture } from "./resolveMaterialTexture";
 
 /*
  * Build a `three.js` physical PBR material from an automovie material, mapping
@@ -25,13 +25,10 @@ import { AutoMovieRenderSubsurfaceShading } from "../AutoMovieRenderSubsurfaceSh
  * that material and preserves cleanup causes; resolver textures and shared
  * shader tables remain owned by their actual producers.
  */
-export const buildMaterial: (
+export function buildMaterial(
   material: IAutoMovieMaterial,
   resolveTexture?: IAutoMovieRenderTextureResolver,
-) => THREE.MeshPhysicalMaterial = (
-  material: IAutoMovieMaterial,
-  resolveTexture?: IAutoMovieRenderTextureResolver,
-): THREE.MeshPhysicalMaterial => {
+): THREE.MeshPhysicalMaterial {
   return constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
@@ -113,22 +110,18 @@ export const buildMaterial: (
         );
       if (detailNormal !== null) {
         if (std.normalMap !== null)
-          AutoMovieRenderDetailNormalShading.apply(std, detailNormal, material.detailNormalScale ?? 1);
+          AutoMovieRenderDetailNormalShading.apply(
+            std,
+            detailNormal,
+            material.detailNormalScale ?? 1,
+          );
         else {
           // a detail map alone stands in as the normal map
           std.normalMap = detailNormal;
           std.normalScale.setScalar(material.detailNormalScale ?? 1);
         }
       }
-      const overlays: {
-        color: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-        blend: "multiply" | "replace";
-        colorFactor: { r: number; g: number; b: number };
-        roughness: number | null;
-        normal: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-        normalScale: number;
-        strength: number;
-      }[] = (material.overlays ?? []).map(
+      const overlays: IBuildMaterialOverlay[] = (material.overlays ?? []).map(
         (
           overlay: IAutoMovieMaterialOverlay,
         ): {
@@ -215,4 +208,20 @@ export const buildMaterial: (
       return std;
     },
   );
-};
+}
+
+interface IBuildMaterialOverlayColorFactor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+interface IBuildMaterialOverlay {
+  color: THREE.Texture<unknown, THREE.TextureEventMap> | null;
+  blend: "multiply" | "replace";
+  colorFactor: IBuildMaterialOverlayColorFactor;
+  roughness: number | null;
+  normal: THREE.Texture<unknown, THREE.TextureEventMap> | null;
+  normalScale: number;
+  strength: number;
+}

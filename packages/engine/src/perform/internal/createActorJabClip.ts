@@ -16,21 +16,19 @@ export function createActorJabClip(
   duration: number,
 ): IAutoMovieMotion {
   const rest: IAutoMoviePose = { skeleton, root: null, joints: [] };
-  const key: (
+  function key(
     time: number,
     p: IAutoMoviePose,
     easing: IAutoMovieKeyframe["easing"],
-  ) => IAutoMovieKeyframe = (
-    time: number,
-    p: IAutoMoviePose,
-    easing: IAutoMovieKeyframe["easing"],
-  ): IAutoMovieKeyframe => ({
-    time,
-    pose: p,
-    expression: null,
-    easing,
-    bezier: null,
-  });
+  ): IAutoMovieKeyframe {
+    return {
+      time,
+      pose: p,
+      expression: null,
+      easing,
+      bezier: null,
+    };
+  }
   return {
     id,
     skeleton,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -8,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { walkLegBinding } from "../../actions/internal/walkLegBinding";
 import { walkLegCapsules } from "../../actions/internal/walkLegCapsules";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 
 /*
  * How far two legs of one body pass into each other, read as the tangle audit
@@ -67,53 +70,56 @@ export namespace walkLegClearance {
     // Each segment's capsule as posed: along the thigh's or the shank's line
     // from its joint, and carried rigidly with the foot for the foot and the
     // toes.
-    const axes: (
+    function axes(
       leg: IAutoMovieMotionHumanWalkLegClearance.ILeg,
-    ) => [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] = (
-      leg: IAutoMovieMotionHumanWalkLegClearance.ILeg,
-    ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] => {
+    ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] {
       const names: Record<string, AutoMovieHumanoidBone> =
         walkLegCapsules.NAMES[leg.side];
-      const lined: (
+      function lined(
         bone: AutoMovieHumanoidBone,
         joint: IAutoMovieVector3,
         end: IAutoMovieVector3,
-      ) => [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] = (
-        bone: AutoMovieHumanoidBone,
-        joint: IAutoMovieVector3,
-        end: IAutoMovieVector3,
-      ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] => {
+      ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] {
         const fit: walkLegCapsules.ICapsule = fits.get(bone)!;
         const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(end, joint),
         );
         return [
           bone,
-          AutoMovieEngineVector3.add(joint, AutoMovieEngineVector3.scale(along, fit.lo)),
-          AutoMovieEngineVector3.add(joint, AutoMovieEngineVector3.scale(along, fit.hi)),
+          AutoMovieEngineVector3.add(
+            joint,
+            AutoMovieEngineVector3.scale(along, fit.lo),
+          ),
+          AutoMovieEngineVector3.add(
+            joint,
+            AutoMovieEngineVector3.scale(along, fit.hi),
+          ),
         ];
-      };
-      const rigid: (
+      }
+      function rigid(
         bone: AutoMovieHumanoidBone,
         joint: IAutoMovieVector3,
-      ) => [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] = (
-        bone: AutoMovieHumanoidBone,
-        joint: IAutoMovieVector3,
-      ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] => {
+      ): [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3] {
         const fit: walkLegCapsules.ICapsule = fits.get(bone)!;
         return [
           bone,
-          AutoMovieEngineVector3.add(joint, AutoMovieEngineQuaternion.rotateVector(leg.rotation, fit.from)),
-          AutoMovieEngineVector3.add(joint, AutoMovieEngineQuaternion.rotateVector(leg.rotation, fit.to)),
+          AutoMovieEngineVector3.add(
+            joint,
+            AutoMovieEngineQuaternion.rotateVector(leg.rotation, fit.from),
+          ),
+          AutoMovieEngineVector3.add(
+            joint,
+            AutoMovieEngineQuaternion.rotateVector(leg.rotation, fit.to),
+          ),
         ];
-      };
+      }
       return [
         lined(names.UpperLeg!, leg.hip, leg.knee),
         lined(names.LowerLeg!, leg.knee, leg.ankle),
         rigid(names.Foot!, leg.ankle),
         rigid(names.Toes!, walkLegCapsules.toes(prepared, leg)),
       ];
-    };
+    }
 
     // A probe whose reference depth is unbounded, a corner of two colliders
     // that share one volume by their build, is set aside by the audit
@@ -219,8 +225,9 @@ export namespace walkLegClearance {
       for (let k: number = 0; k < pair.probes.length; k++) {
         const local: IAutoMovieVector3 = relative(pair.probes[k]!);
         if (
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(local, sphere.centre)) >=
-          sphere.radius
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(local, sphere.centre),
+          ) >= sphere.radius
         )
           continue;
         for (const shape of b.shapes) {

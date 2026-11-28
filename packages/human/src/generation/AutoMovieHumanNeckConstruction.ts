@@ -93,8 +93,9 @@ export namespace AutoMovieHumanNeckConstruction {
       prepared: IAutoMovieViewOutline.IOutline,
     ): IAutoMovieViewPart.IOutline {
       function read(station: number): IAutoMovieViewOutline.IReading {
+        const valueResult = AutoMovieEngineViewOutline.at(prepared, station);
         const value: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(prepared, station);
+          valueResult.success ? valueResult.value : valueResult.reason;
         if (typeof value === "string")
           throw new Error(`Neck interval source: ${value}`);
         return value;
@@ -160,9 +161,12 @@ export namespace AutoMovieHumanNeckConstruction {
     function fullness(
       outline: IAutoMovieViewPart.IOutline,
     ): IAutoMovieViewPart.IOutline {
+      const preparedResult = AutoMovieEngineViewOutline.create(outline);
       const prepared:
         | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(outline);
+        | IAutoMovieViewOutline.IFailure = preparedResult.success
+        ? preparedResult.value
+        : preparedResult;
       if ("detail" in prepared)
         throw new Error(`Neck interval fullness: ${prepared.detail}`);
       return interval(outline, prepared);

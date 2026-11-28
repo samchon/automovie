@@ -51,11 +51,7 @@ export namespace ArchetypeShapes {
   ): IAutoMoviePhysicalShape[] {
     const shapes: IAutoMoviePhysicalShape[] = [];
     for (const part of parts) {
-      const base: {
-        id: string;
-        material: string;
-        transform: IAutoMovieRigidTransform;
-      } = {
+      const base: IOfBase = {
         id: part.id,
         material: MATERIAL,
         transform: {
@@ -146,6 +142,12 @@ export namespace ArchetypeShapes {
       }
     }
     return shapes;
+  }
+
+  interface IOfBase {
+    id: string;
+    material: string;
+    transform: IAutoMovieRigidTransform;
   }
 }
 

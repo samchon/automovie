@@ -10,24 +10,22 @@ import type {
  * Clip one ordered candidate population into fresh private query cells.
  */
 export function RecoveryEventRegionCells(
-  source: Parameters<IAutoMovieRecoveryEventRegionCells.Operation>[0],
-  prepared: Parameters<IAutoMovieRecoveryEventRegionCells.Operation>[1],
-  query: Parameters<IAutoMovieRecoveryEventRegionCells.Operation>[2],
-): ReturnType<IAutoMovieRecoveryEventRegionCells.Operation> {
+  source: IAutoMovieRecoveryEventRegion.Source,
+  prepared: IAutoMovieRecoveryEventRegionSource.IResult,
+  query: IAutoMovieRecoveryEventRegion.Query,
+): IAutoMovieRecoveryEventRegionCells.IResult {
   const {
     address,
     pair,
     ranks,
     collapsed,
     duplicate,
-  }: ReturnType<IAutoMovieRecoveryEventRegionSource.Operation> = prepared;
+  }: IAutoMovieRecoveryEventRegionSource.IResult = prepared;
   const lower: number = query.beforeMm,
     upper: number = query.afterMm;
-  if (!(lower < upper))
-    throw new Error("Finite increasing event-region bounds are required");
-  const result: ReturnType<
-    ReturnType<IAutoMovieRecoveryEventRegion.Operation>
-  > = {
+  if (lower >= upper)
+    throw new Error("Increasing event-region bounds are required");
+  const result: IAutoMovieRecoveryEventRegion.Result = {
     incidence: source.incidence,
     boundsMm: [lower, upper],
     coverage: {
@@ -47,17 +45,12 @@ export function RecoveryEventRegionCells(
   const nodeMap: Map<string, IAutoMovieRecoverySourceCellNode> = new Map(),
     cellNodes: Map<number, IAutoMovieRecoverySourceCellNode[]> = new Map(),
     faceCells: Map<number, number> = new Map();
-  const issue: (
-    code: AutoMovieRecoverySourceTopologyIssueCode,
-    cells: number[],
-    occurrences?: string[],
-    ports?: string[],
-  ) => number = (
+  function issue(
     code: AutoMovieRecoverySourceTopologyIssueCode,
     cells: number[],
     occurrences: string[] = [],
     ports: string[] = [],
-  ): number => {
+  ): number {
     const id: number = result.issues.length;
     result.issues.push({
       code,
@@ -69,24 +62,20 @@ export function RecoveryEventRegionCells(
       ports,
     });
     return id;
-  };
-  const vertex: (id: number) => IAutoMovieRecoverySourceCellNode = (
-    id: number,
-  ): IAutoMovieRecoverySourceCellNode => ({
-    id: `v:${id}`,
-    incidenceId: `v:${address(id)}`,
-    vertices: [id],
-    scalar: source.heights[id],
-  });
-  const clip: (
+  }
+  function vertex(id: number): IAutoMovieRecoverySourceCellNode {
+    return {
+      id: `v:${id}`,
+      incidenceId: `v:${address(id)}`,
+      vertices: [id],
+      scalar: source.heights[id],
+    };
+  }
+  function clip(
     polygon: IAutoMovieRecoverySourceCellNode[],
     level: number,
     above: boolean,
-  ) => IAutoMovieRecoverySourceCellNode[] = (
-    polygon: IAutoMovieRecoverySourceCellNode[],
-    level: number,
-    above: boolean,
-  ): IAutoMovieRecoverySourceCellNode[] => {
+  ): IAutoMovieRecoverySourceCellNode[] {
     const output: IAutoMovieRecoverySourceCellNode[] = [];
     for (let i: number = 0; i < polygon.length; i++) {
       const a: IAutoMovieRecoverySourceCellNode =
@@ -112,7 +101,7 @@ export function RecoveryEventRegionCells(
       if (insideB) output.push(b);
     }
     return output;
-  };
+  }
   let previous: number = -1;
   for (const face of query.candidates) {
     if (face <= previous || face >= source.triangles.length)
@@ -192,9 +181,7 @@ export function RecoveryEventRegionCells(
     .map(
       (
         node: IAutoMovieRecoverySourceCellNode,
-      ): ReturnType<
-        ReturnType<IAutoMovieRecoveryEventRegion.Operation>
-      >["aliases"][number] => ({
+      ): IAutoMovieRecoveryEventRegion.Result["aliases"][number] => ({
         rawNode: node.id,
         incidenceId: node.incidenceId,
       }),
@@ -202,9 +189,6 @@ export function RecoveryEventRegionCells(
 
   return { result, lower, upper, nodeMap, cellNodes, faceCells, issue };
 }
-type Triangle =
-  Parameters<IAutoMovieRecoveryEventRegion.Operation>[0]["triangles"][number];
+type Triangle = IAutoMovieRecoveryEventRegion.Source["triangles"][number];
 
-type Cell = ReturnType<
-  ReturnType<IAutoMovieRecoveryEventRegion.Operation>
->["cells"][number];
+type Cell = IAutoMovieRecoveryEventRegion.Result["cells"][number];

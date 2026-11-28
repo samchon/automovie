@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix3,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -80,9 +83,9 @@ export namespace HumanMountReach {
     );
     const circles: Map<AutoMovieHumanSide, ICircle> = new Map(
       sides.map((side: AutoMovieHumanSide): [AutoMovieHumanSide, ICircle] => {
-        const at: (k: number) => IAutoMovieVector3 = (
-          k: number,
-        ): IAutoMovieVector3 => read[k]!.get(`${side}UpperArm`)!.worldPosition;
+        function at(k: number): IAutoMovieVector3 {
+          return read[k]!.get(`${side}UpperArm`)!.worldPosition;
+        }
         const elbow: IAutoMovieVector3 = read[0]!.get(
           `${side}LowerArm`,
         )!.worldPosition;
@@ -95,8 +98,12 @@ export namespace HumanMountReach {
             ...frame([at(0), at(1), at(2)]),
             reach:
               HumanMountRider.ARM *
-              (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(elbow, at(0))) +
-                AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, elbow))),
+              (AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(elbow, at(0)),
+              ) +
+                AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.subtract(wrist, elbow),
+                )),
           },
         ];
       }),
@@ -110,9 +117,15 @@ export namespace HumanMountReach {
       for (const [side, c] of circles) {
         const point: IAutoMovieVector3 | undefined = points[side];
         if (point === undefined) continue;
-        const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c.a, point);
+        const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          c.a,
+          point,
+        );
         arms.push({
-          k: AutoMovieEngineVector3.dot(off, off) + AutoMovieEngineVector3.dot(c.b, c.b) - c.reach * c.reach,
+          k:
+            AutoMovieEngineVector3.dot(off, off) +
+            AutoMovieEngineVector3.dot(c.b, c.b) -
+            c.reach * c.reach,
           cos: 2 * AutoMovieEngineVector3.dot(off, c.b),
           sin: 2 * AutoMovieEngineVector3.dot(off, c.c),
         });
@@ -122,18 +135,18 @@ export namespace HumanMountReach {
         return 0;
       const candidates: number[] = neutral ? [0, least, most] : [least, most];
       const period: number = 2 * Math.PI;
-      const add = (t: number): void => {
+      function add(t: number): void {
         const angle: number = t + period * Math.ceil((least - t) / period);
         if (angle <= most) candidates.push(angle);
-      };
-      const zeroes = (arc: IArc): void => {
+      }
+      function zeroes(arc: IArc): void {
         const amplitude: number = Math.hypot(arc.cos, arc.sin);
         if (amplitude === 0 || Math.abs(arc.k) > amplitude) return;
         const phase: number = Math.atan2(arc.sin, arc.cos);
         const t: number = Math.acos(-arc.k / amplitude);
         add(phase - t);
         add(phase + t);
-      };
+      }
       // The maximum of the two excesses can turn only at a stationary
       // point of an arm or where the arms tie. Include the zeros to find
       // the nearest point inside their overlap (zero excess).
@@ -278,13 +291,7 @@ export namespace HumanMountReach {
     const rows: [number, number, number][] = angles.map(
       (t: number): [number, number, number] => [1, Math.cos(t), Math.sin(t)],
     );
-    const det: (m: readonly (readonly number[])[]) => number = (
-      m: readonly (readonly number[])[],
-    ): number =>
-      m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) -
-      m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) +
-      m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
-    const whole: number = det(rows);
+    const whole: number = AutoMovieEngineMatrix3.determinantOfRows(rows);
     return (
       points: readonly [
         IAutoMovieVector3,
@@ -292,14 +299,10 @@ export namespace HumanMountReach {
         IAutoMovieVector3,
       ],
     ): Omit<ICircle, "reach"> => {
-      const solve: (
-        axis: keyof IAutoMovieVector3,
-      ) => [number, number, number] = (
-        axis: keyof IAutoMovieVector3,
-      ): [number, number, number] =>
-        [0, 1, 2].map(
+      function solve(axis: keyof IAutoMovieVector3): [number, number, number] {
+        return [0, 1, 2].map(
           (column: number): number =>
-            det(
+            AutoMovieEngineMatrix3.determinantOfRows(
               rows.map((row: [number, number, number], i: number): number[] =>
                 row.map((v: number, j: number): number =>
                   j === column ? points[i]![axis] : v,
@@ -307,6 +310,7 @@ export namespace HumanMountReach {
               ),
             ) / whole,
         ) as [number, number, number];
+      }
       const x: [number, number, number] = solve("x");
       const y: [number, number, number] = solve("y");
       const z: [number, number, number] = solve("z");

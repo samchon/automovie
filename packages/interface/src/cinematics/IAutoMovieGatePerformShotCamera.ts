@@ -33,7 +33,7 @@ export namespace IAutoMovieGatePerformShotCamera {
 
     /**
      * Hero frame jobs; nonempty enables camera lens/position checks, and any
-     * whip also requires finite quaternion components.
+     * whip also requires quaternion components.
      */
     frames: readonly IAutoMoviePerformShotFrameJob[];
 

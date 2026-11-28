@@ -1,16 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
 import { EquineSaddleTree } from "./EquineSaddleTree";
 import { EquineStirrup } from "./EquineStirrup";
 import type { EquineTack } from "./EquineTack";
-import { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
 
 /*
  * An equid's riding tack, laid on its body: a riding saddle with its seat,
@@ -35,7 +33,7 @@ export namespace EquineSaddle {
    * rope: a hand's breadth and a half, and two; estimates, no source read gives
    * them.
    */
-  export const HELD: Readonly<{ rein: number; lead: number }> = {
+  export const HELD: Readonly<IHeld> = {
     rein: 0.2,
     lead: 0.3,
   };
@@ -44,7 +42,7 @@ export namespace EquineSaddle {
    * A pillion pad's depth along the back and its thickness, metres: estimates,
    * no source read gives them.
    */
-  export const PILLION: Readonly<{ depth: number; thick: number }> = {
+  export const PILLION: Readonly<IPillion> = {
     depth: 0.32,
     thick: 0.03,
   };
@@ -96,7 +94,8 @@ export namespace EquineSaddle {
     rig: AutoMovieArchetypeEquine.IRig,
     trick: boolean,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const back: number = rig.back;
     // The saddle on the back behind the withers, and what the rider holds and stands in.
     const top: number = back + 0.04;
@@ -119,11 +118,7 @@ export namespace EquineSaddle {
     ] as const) {
       EquineStirrup(builder, {
         side,
-        tread: v(
-          sign * (barrel.radius + 0.03),
-          top - d.stirrupDrop,
-          bar,
-        ),
+        tread: v(sign * (barrel.radius + 0.03), top - d.stirrupDrop, bar),
         width: d.stirrupWidth,
         drop: d.stirrupDrop,
         saddle: edge,
@@ -152,7 +147,8 @@ export namespace EquineSaddle {
     rig: AutoMovieArchetypeEquine.IRig,
     side: "left" | "right",
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const sign: number = side === "left" ? 1 : -1;
     const hand: IAutoMovieVector3 = v(
       sign * 0.08,
@@ -182,7 +178,11 @@ export namespace EquineSaddle {
     // The occupied held run stays on the line even as the bit moves.
     builder.span(
       `rein-${side}`,
-      { type: "affordance", affordance: `${side}Rein`, overhang: HELD.rein / 2 },
+      {
+        type: "affordance",
+        affordance: `${side}Rein`,
+        overhang: HELD.rein / 2,
+      },
       builder.anchor("head", bit),
       d.reinWidth / 2,
       { color: "#4a3324", share: 0 },
@@ -245,7 +245,8 @@ export namespace EquineSaddle {
     d: EquineTack.Dimensions,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const front: number = rig.hitch.z - d.seatSize / 2 - SADDLE_GAP;
     const top: number = rig.back + PILLION.thick;
     builder.box(
@@ -271,11 +272,7 @@ export namespace EquineSaddle {
    * side strap's drop below the seat and the hippodrome strap's height over it;
    * estimates, no source read gives them.
    */
-  export const TRICK: Readonly<{
-    horn: number;
-    strap: number;
-    hippodrome: number;
-  }> = {
+  export const TRICK: Readonly<ITrick> = {
     horn: 0.12,
     strap: 0.25,
     hippodrome: 0.03,
@@ -298,7 +295,8 @@ export namespace EquineSaddle {
     d: EquineTack.Dimensions,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const top: number = rig.back + 0.04;
     const pommel: number = rig.hitch.z + d.seatSize / 2;
     const hornTop: number = top + 0.03 + TRICK.horn;
@@ -390,7 +388,8 @@ export namespace EquineSaddle {
     nose: IAutoMovieVector3,
     h: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const held: IAutoMovieVector3 = v(0.25, nose.y - 0.35, nose.z - 0.05);
     const halter: IAutoMovieVector3 = v(0.03 * h, nose.y, nose.z - 0.05 * h);
     builder.affordance({
@@ -414,5 +413,24 @@ export namespace EquineSaddle {
       LEAD / 2,
       { color: "#d8d2c4", share: 0 },
     );
+  }
+
+  /** The `HELD`. */
+  export interface IHeld {
+    rein: number;
+    lead: number;
+  }
+
+  /** The `PILLION`. */
+  export interface IPillion {
+    depth: number;
+    thick: number;
+  }
+
+  /** The `TRICK`. */
+  export interface ITrick {
+    horn: number;
+    strap: number;
+    hippodrome: number;
   }
 }

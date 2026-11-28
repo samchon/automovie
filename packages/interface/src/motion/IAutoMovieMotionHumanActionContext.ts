@@ -1,27 +1,27 @@
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
-import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
-import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
-import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
-import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
-import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
-import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlacedAction } from "./IAutoMovieMotionHumanPlacedAction";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
+import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
+import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 
 /**
  * Everything one action instance plans from: whose body, with which parameters
@@ -72,10 +72,10 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
 
   /**
    * A factor on every span of the action that physics does not fix, over its
-   * manner's own tempo (`motionManner.of`): 1 when absent, and more
-   * where the action is replanned to take the time its planned motion needs
-   * within the speed bound (Hollerbach 1984's time scaling, applied where the
-   * action is placed).
+   * manner's own tempo (`motionManner.of`): 1 when absent, and more where the
+   * action is replanned to take the time its planned motion needs within the
+   * speed bound (Hollerbach 1984's time scaling, applied where the action is
+   * placed).
    */
   tempo?: number;
 
@@ -110,12 +110,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   aim(
     target: IAutoMovieMotionTarget,
     seconds: number,
-  ): {
-    /** Resolved target point in world metres. */
-    point: IAutoMovieVector3;
-    /** Resolved target's outward surface normal in world coordinates. */
-    normal: IAutoMovieVector3;
-  };
+  ): IAutoMovieMotionHumanPerformanceAim.IResult;
 
   /**
    * Another action already placed in the performance, by its anchor: a defence
@@ -169,8 +164,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *   when absent.
    * @returns The meeting.
    * @throws {Error} When no such performer exists, or the kind lacks a role.
-   * @throws {AutoMovieMotionHumanRefusal} When the window closes before the contact can be
-   *   made.
+   * @throws {AutoMovieMotionHumanRefusal} When the window closes before the
+   *   contact can be made.
    */
   meeting(
     kind: IAutoMovieMotionMeetingKind,
@@ -191,8 +186,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *
    * @param track The track's name.
    * @returns The track's instants, each with its event name and film second.
-   * @throws {AutoMovieMotionHumanRefusal} A `participant` refusal when the performance has no
-   *   such track.
+   * @throws {AutoMovieMotionHumanRefusal} A `participant` refusal when the
+   *   performance has no such track.
    */
   cue(track: string): readonly IAutoMovieScheduleCue[];
 
@@ -292,7 +287,7 @@ export namespace IAutoMovieMotionHumanActionContext {
       seconds: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       resolution?: IAutoMoviePoseResolution.ISource,
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture;
 
     /**

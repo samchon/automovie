@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { walkFoot } from "../../actions/internal/walkFoot";
+import { walk } from "../../gait/internal/walk";
 import { walkSteps } from "../../gait/internal/walkSteps";
 import { HumanBound } from "../../law/internal/HumanBound";
 
@@ -112,10 +112,9 @@ export namespace HumanFrailWalk {
           1,
           "1",
         );
-        const toward: (ordinary: number, frail: number) => number = (
-          ordinary: number,
-          frail: number,
-        ): number => ordinary + (frail - ordinary) * s;
+        function toward(ordinary: number, frail: number): number {
+          return ordinary + (frail - ordinary) * s;
+        }
         const base: IAutoMovieMotionHumanWalkGait = walk.walking(
           toward(walk.FROUDE.normal, FROUDE),
         );

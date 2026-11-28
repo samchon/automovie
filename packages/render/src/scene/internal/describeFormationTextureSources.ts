@@ -16,21 +16,14 @@ import { readTextureSource } from "./readTextureSource";
  * observations empty. Failed release retains that map as conservative potential
  * ownership.
  */
-export const describeFormationTextureSources: (
+export function describeFormationTextureSources(
   formation: string,
   representations: ReadonlyMap<
     IAutoMovieCompiledFormationLod["tier"],
     IFormationTierRepresentation
   >,
   drawableTiers: ReadonlySet<IAutoMovieCompiledFormationLod["tier"]>,
-) => NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]> = (
-  formation: string,
-  representations: ReadonlyMap<
-    IAutoMovieCompiledFormationLod["tier"],
-    IFormationTierRepresentation
-  >,
-  drawableTiers: ReadonlySet<IAutoMovieCompiledFormationLod["tier"]>,
-): NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]> => {
+): NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]> {
   const sources: NonNullable<
     IAutoMovieRenderTextureResidency["runtimeTextures"]
   >[number][] = [];
@@ -44,4 +37,4 @@ export const describeFormationTextureSources: (
     }
   }
   return sources;
-};
+}

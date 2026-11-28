@@ -12,11 +12,9 @@ import { convexHull2D } from "../../math/internal/convexHull2D";
 /*
  * Produce convex pieces for the footprint's exact-region contract.
  */
-export const footprintConvexPieces: (
+export function footprintConvexPieces(
   footprint: IAutoMovieFootprint,
-) => IAutoMovieVector3[][] = (
-  footprint: IAutoMovieFootprint,
-): IAutoMovieVector3[][] => {
+): IAutoMovieVector3[][] {
   const failure: string | null = AutoMovieEnginePlanarRegion.failure(
     {
       outer: footprint.outer.plan,
@@ -34,15 +32,13 @@ export const footprintConvexPieces: (
     return [hull];
   }
   return slabPieces(footprint);
-};
+}
 
 /*
  * An admitted simple ring is convex when every nonzero turn follows its
  * winding.
  */
-const isConvexRing: (ring: IAutoMovieFootprintRing) => boolean = (
-  ring: IAutoMovieFootprintRing,
-): boolean => {
+function isConvexRing(ring: IAutoMovieFootprintRing): boolean {
   for (let index: number = 0; index < ring.plan.length; ++index) {
     const turn: number = planarCross(
       ring.plan[index]!,
@@ -52,7 +48,7 @@ const isConvexRing: (ring: IAutoMovieFootprintRing) => boolean = (
     if (ring.doubleArea > 0 ? turn < 0 : turn > 0) return false;
   }
   return true;
-};
+}
 
 /*
  * One ring edge crossing a slab, kept with the edge that produced it.
@@ -84,9 +80,7 @@ interface ISlabCrossing {
  * no separate treatment: its two rims are simply the crossings that close one
  * band and open the next.
  */
-const slabPieces: (footprint: IAutoMovieFootprint) => IAutoMovieVector3[][] = (
-  footprint: IAutoMovieFootprint,
-): IAutoMovieVector3[][] => {
+function slabPieces(footprint: IAutoMovieFootprint): IAutoMovieVector3[][] {
   const rings: IAutoMovieFootprintRing[] = [
     footprint.outer,
     ...footprint.holes,
@@ -126,26 +120,23 @@ const slabPieces: (footprint: IAutoMovieFootprint) => IAutoMovieVector3[][] = (
     }
   }
   return pieces;
-};
+}
 
 /*
  * Plan z of the edge from its first point to its second at abscissa x, which it
  * spans.
  */
-const edgeZAt: (
+function edgeZAt(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
   x: number,
-) => number = (
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-  x: number,
-): number =>
-  x === from.x
+): number {
+  return x === from.x
     ? from.z
     : x === to.x
       ? to.z
       : from.z + ((x - from.x) / (to.x - from.x)) * (to.z - from.z);
+}
 
 /*
  * The trapezoid between two crossings over one slab, wound positively.
@@ -156,33 +147,28 @@ const edgeZAt: (
  * at both ends encloses nothing and comes back as the two points it is, which
  * the sweep drops.
  */
-const slabPiece: (
+function slabPiece(
   lower: ISlabCrossing,
   upper: ISlabCrossing,
   left: number,
   right: number,
-) => IAutoMovieVector3[] = (
-  lower: ISlabCrossing,
-  upper: ISlabCrossing,
-  left: number,
-  right: number,
-): IAutoMovieVector3[] => {
-  const lowerLeft: { x: number; y: number; z: number } = {
+): IAutoMovieVector3[] {
+  const lowerLeft: ISlabPieceLowerLeft = {
     x: left,
     y: 0,
     z: edgeZAt(lower.from, lower.to, left),
   };
-  const lowerRight: { x: number; y: number; z: number } = {
+  const lowerRight: ISlabPieceLowerRight = {
     x: right,
     y: 0,
     z: edgeZAt(lower.from, lower.to, right),
   };
-  const upperRight: { x: number; y: number; z: number } = {
+  const upperRight: ISlabPieceUpperRight = {
     x: right,
     y: 0,
     z: edgeZAt(upper.from, upper.to, right),
   };
-  const upperLeft: { x: number; y: number; z: number } = {
+  const upperLeft: ISlabPieceUpperLeft = {
     x: left,
     y: 0,
     z: edgeZAt(upper.from, upper.to, left),
@@ -191,4 +177,28 @@ const slabPiece: (
   if (upperRight.z !== lowerRight.z) piece.push(upperRight);
   if (upperLeft.z !== lowerLeft.z) piece.push(upperLeft);
   return piece;
-};
+}
+
+interface ISlabPieceLowerLeft {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISlabPieceLowerRight {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISlabPieceUpperRight {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ISlabPieceUpperLeft {
+  x: number;
+  y: number;
+  z: number;
+}

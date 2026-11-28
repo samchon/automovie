@@ -10,34 +10,49 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, nclose, vclose } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-const find: (bones: IAutoMovieBone[], bone: string) => IAutoMovieBone = (
-  bones: IAutoMovieBone[],
-  bone: string,
-): IAutoMovieBone => {
+function find(bones: IAutoMovieBone[], bone: string): IAutoMovieBone {
   const b: IAutoMovieBone | undefined = bones.find(
     (x: IAutoMovieBone): boolean => x.bone === bone,
   );
   if (b === undefined) throw new Error(`bone ${bone} missing`);
   return b;
-};
+}
 
 /**
- * Retarget an imported skin's joints onto the humanoid slots by name, rebuilding the hierarchy over the mapped bones only.
+ * Retarget an imported skin's joints onto the humanoid slots by name,
+ * rebuilding the hierarchy over the mapped bones only.
  *
- * The synthetic rig (Mixamo-style names): `Hips → HelperBone → Spine → LeftArm`, plus a duplicate `Spine` and an unmapped `RandomThing`, all in the skin.
+ * The synthetic rig (Mixamo-style names): `Hips → HelperBone → Spine →
+ * LeftArm`, plus a duplicate `Spine` and an unmapped `RandomThing`, all in the
+ * skin.
  *
  * Scenarios:
  *
  * 1. A document with no skin yields `null`.
  * 2. A skin without a hips joint yields `null` (no humanoid root).
- * 3. The full rig maps `Hips→hips`, `Spine→spine`, `LeftArm→leftUpperArm`; the `mixamorig:` prefix and separators are normalized away.
- * 4. The unmapped `HelperBone` is skipped, but `Spine`'s parent resolves to `hips` through it (nearest mapped ancestor), and `LeftArm`'s parent is `spine`; hips itself is parentless.
- * 5. The duplicate `Spine` and the unmapped `RandomThing` joints are dropped, so only three bones remain, and the hips rest translation is carried through.
- * 6. A translated helper's offset composes into the child's emitted rest (#1042): `Hips(0,1,0) → Helper(+0.1y) → Spine(+0.05y)` emits spine rest y = 0.15 (relative to hips, per the `IAutoMovieBone.rest` contract), and FK through `resolvePose` places the spine at world y = 1.15.
- * 7. A rotated helper (90° about z) rotates the child's offset and rolls its rest rotation: spine local (0,0.2,0) emits rest t ≈ (−0.2,0,0) with the helper's quaternion, and FK lands at world (−0.2,1,0).
- * 8. A root bone does not compose its unmapped ancestors (an armature's transform belongs to the imported object, not the skeleton): hips under a translated `Armature` keeps its own local rest.
- * 9. UE-mannequin naming maps in-chain: `pelvis → spine_01 → spine_02 → spine_03` land on hips/spine/chest/upperChest (#1042's amplifier: an unmapped spine chain made dropped helper offsets the common case).
- * 10. A joint named `constructor`, an `Object.prototype` member, maps to no slot, so the skeleton keeps only the hips it really names.
+ * 3. The full rig maps `Hips→hips`, `Spine→spine`, `LeftArm→leftUpperArm`; the
+ *    `mixamorig:` prefix and separators are normalized away.
+ * 4. The unmapped `HelperBone` is skipped, but `Spine`'s parent resolves to `hips`
+ *    through it (nearest mapped ancestor), and `LeftArm`'s parent is `spine`;
+ *    hips itself is parentless.
+ * 5. The duplicate `Spine` and the unmapped `RandomThing` joints are dropped, so
+ *    only three bones remain, and the hips rest translation is carried
+ *    through.
+ * 6. A translated helper's offset composes into the child's emitted rest (#1042):
+ *    `Hips(0,1,0) → Helper(+0.1y) → Spine(+0.05y)` emits spine rest y = 0.15
+ *    (relative to hips, per the `IAutoMovieBone.rest` contract), and FK through
+ *    `resolvePose` places the spine at world y = 1.15.
+ * 7. A rotated helper (90° about z) rotates the child's offset and rolls its rest
+ *    rotation: spine local (0,0.2,0) emits rest t ≈ (−0.2,0,0) with the
+ *    helper's quaternion, and FK lands at world (−0.2,1,0).
+ * 8. A root bone does not compose its unmapped ancestors (an armature's transform
+ *    belongs to the imported object, not the skeleton): hips under a translated
+ *    `Armature` keeps its own local rest.
+ * 9. UE-mannequin naming maps in-chain: `pelvis → spine_01 → spine_02 → spine_03`
+ *    land on hips/spine/chest/upperChest (#1042's amplifier: an unmapped spine
+ *    chain made dropped helper offsets the common case).
+ * 10. A joint named `constructor`, an `Object.prototype` member, maps to no slot,
+ *     so the skeleton keeps only the hips it really names.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls naming-based skeleton mapping and forward kinematics, observing mapped hierarchy/rest transforms and null cases; lost helper translation/rotation or inherited alias keys fails.
  * @evidence contracts/development/testing.md#independent-expectations Authored helper offsets and a 90-degree Z rotation determine local/world positions by independent rigid-transform arithmetic; naming expectations follow the declared alias vocabulary rather than anatomical inference.
@@ -114,25 +129,26 @@ export function test_ingest_humanoid_skeleton(): void {
   );
 
   // 6. a translated helper's offset survives into the emitted rest
-  const restPose: (id: string) => {
+  function restPose(id: string): {
     skeleton: string;
     root: null;
     joints: never[];
-  } = (id: string): { skeleton: string; root: null; joints: never[] } => ({
-    skeleton: id,
-    root: null,
-    joints: [],
-  });
-  const worldOf: (
+  } {
+    return {
+      skeleton: id,
+      root: null,
+      joints: [],
+    };
+  }
+  function worldOf(
     skeleton: { id: string; bones: IAutoMovieBone[] },
     bone: string,
-  ) => IAutoMovieResolvedBone = (
-    skeleton: { id: string; bones: IAutoMovieBone[] },
-    bone: string,
-  ): IAutoMovieResolvedBone =>
-    AutoMovieEngineKinematics.resolvePose(restPose(skeleton.id), skeleton).find(
-      (r: IAutoMovieResolvedBone): boolean => r.bone === bone,
-    )!;
+  ): IAutoMovieResolvedBone {
+    return AutoMovieEngineKinematics.resolvePose(
+      restPose(skeleton.id),
+      skeleton,
+    ).find((r: IAutoMovieResolvedBone): boolean => r.bone === bone)!;
+  }
 
   const shifted: Document = new Document();
   const sHips: GLTFNode = shifted.createNode("Hips").setTranslation([0, 1, 0]);
@@ -272,9 +288,10 @@ export function test_ingest_humanoid_skeleton(): void {
   TestValidator.predicate(
     "a joint named after an Object.prototype member maps to no slot",
     test12ValuesClose(
-      AutoMovieIngestDocument.humanoidSkeleton(inherited, "inherited")?.bones.map(
-        (bone: IAutoMovieBone): string => bone.bone,
-      ),
+      AutoMovieIngestDocument.humanoidSkeleton(
+        inherited,
+        "inherited",
+      )?.bones.map((bone: IAutoMovieBone): string => bone.bone),
       ["hips"],
     ),
   );

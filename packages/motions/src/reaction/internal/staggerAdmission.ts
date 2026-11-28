@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -13,10 +16,10 @@ import type {
 import type { walkFoot } from "../../actions/internal/walkFoot";
 import { walkLeg } from "../../actions/internal/walkLeg";
 import { walkLegCapsules } from "../../actions/internal/walkLegCapsules";
-import { walkLegClearance } from "../../gait/internal/walkLegClearance";
 import { walkReach } from "../../actions/internal/walkReach";
 import { walkReachGround } from "../../actions/internal/walkReachGround";
 import { readHumanBone } from "../../body/internal/readHumanBone";
+import { walkLegClearance } from "../../gait/internal/walkLegClearance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanLegChain } from "../../posture/internal/HumanLegChain";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -79,13 +82,14 @@ export function staggerAdmission(
   > = StrikingTarget.feet(entry);
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
-  const knee: (side: AutoMovieHumanSide) => number = (
-    side: AutoMovieHumanSide,
-  ): number =>
-    AutoMovieEngineKinematics.getConstraint(
-      `${side}LowerLeg`,
-      readHumanBone(body, `${side}LowerLeg`)?.constraint ?? null,
-    )?.flexion?.max ?? 180;
+  function knee(side: AutoMovieHumanSide): number {
+    return (
+      AutoMovieEngineKinematics.getConstraint(
+        `${side}LowerLeg`,
+        readHumanBone(body, `${side}LowerLeg`)?.constraint ?? null,
+      )?.flexion?.max ?? 180
+    );
+  }
 
   // Crossed legs clear in closed form: each leg a two-bone chain whose knee
   // lies on its circle about the hip-to-ankle axis toward its knee hint
@@ -99,17 +103,12 @@ export function staggerAdmission(
   const clearance: walkLegCapsules.IPrepared | undefined = crossing
     ? walkLegClearance.prepare(body)
     : undefined;
-  const segment: (
+  function segment(
     p: IAutoMovieVector3,
     q: IAutoMovieVector3,
     r: IAutoMovieVector3,
     s: IAutoMovieVector3,
-  ) => number = (
-    p: IAutoMovieVector3,
-    q: IAutoMovieVector3,
-    r: IAutoMovieVector3,
-    s: IAutoMovieVector3,
-  ): number => {
+  ): number {
     // The closest points of two segments (Ericson 2005, section 5.1.9).
     const d1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(q, p);
     const d2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(s, r);
@@ -136,7 +135,7 @@ export function staggerAdmission(
       AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d1, u)),
       AutoMovieEngineVector3.add(r, AutoMovieEngineVector3.scale(d2, v)),
     );
-  };
+  }
   function apart(
     ground: walkReach.IGround,
     capsules: walkLegCapsules.IPrepared["capsules"],
@@ -148,7 +147,10 @@ export function staggerAdmission(
     for (const side of ["left", "right"] as const) {
       const hip: IAutoMovieVector3 = ground.hips[side];
       const ankle: IAutoMovieVector3 = ground.feet[side].ankle;
-      const d: number = Math.max(1e-9, AutoMovieEngineVector3.distance(hip, ankle));
+      const d: number = Math.max(
+        1e-9,
+        AutoMovieEngineVector3.distance(hip, ankle),
+      );
       const n: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(ankle, hip),
         1 / d,
@@ -192,8 +194,14 @@ export function staggerAdmission(
           AutoMovieEngineVector3.subtract(to, from),
         );
         parts[side].push({
-          from: AutoMovieEngineVector3.add(from, AutoMovieEngineVector3.scale(dir, capsule.lo)),
-          to: AutoMovieEngineVector3.add(from, AutoMovieEngineVector3.scale(dir, capsule.hi)),
+          from: AutoMovieEngineVector3.add(
+            from,
+            AutoMovieEngineVector3.scale(dir, capsule.lo),
+          ),
+          to: AutoMovieEngineVector3.add(
+            from,
+            AutoMovieEngineVector3.scale(dir, capsule.hi),
+          ),
           radius: capsule.radius,
         });
       }
@@ -259,7 +267,7 @@ export function staggerAdmission(
       const hip: IAutoMovieVector3 = ground.hips[side];
       const ankle: IAutoMovieVector3 = ground.feet[side].ankle;
       const reach: number = AutoMovieEngineVector3.distance(hip, ankle);
-      if (!(reach <= thigh + shank + 1e-9)) return false;
+      if (reach > thigh + shank + 1e-9) return false;
 
       // The knee's flexion by the cosine law: 180 degrees less the angle
       // between the thigh and the shank at the knee.
@@ -290,7 +298,10 @@ export function staggerAdmission(
           placement: { ankle: foot.ankle, rotation: foot.rotation },
           toes: foot.toes,
         });
-        if (AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) > staggerBounds.SETTLED)
+        if (
+          AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) >
+          staggerBounds.SETTLED
+        )
           return false;
       }
     }

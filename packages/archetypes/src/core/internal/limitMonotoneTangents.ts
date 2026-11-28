@@ -33,8 +33,11 @@ export function limitMonotoneTangents(
       1 / (times[i + 1]! - times[i]!),
     );
     const squared: number = AutoMovieEngineVector3.dot(c, c);
-    if (!(squared > 0)) continue;
-    const alpha: number = Math.max(0, AutoMovieEngineVector3.dot(tangents[i]!, c) / squared);
+    if (squared <= 0) continue;
+    const alpha: number = Math.max(
+      0,
+      AutoMovieEngineVector3.dot(tangents[i]!, c) / squared,
+    );
     const beta: number = Math.max(
       0,
       AutoMovieEngineVector3.dot(tangents[i + 1]!, c) / squared,
@@ -48,6 +51,7 @@ export function limitMonotoneTangents(
     limit[i + 1] = Math.min(limit[i + 1]!, scale);
   }
   limit.forEach((scale: number, i: number): void => {
-    if (scale < 1) tangents[i] = AutoMovieEngineVector3.scale(tangents[i]!, scale);
+    if (scale < 1)
+      tangents[i] = AutoMovieEngineVector3.scale(tangents[i]!, scale);
   });
 }

@@ -58,7 +58,7 @@ export function promoteDesignObservations(
   const floor: number = props.minimumConfidence ?? 1;
   if (floor < 0 || floor > 1)
     throw new Error(
-      `design reference "${props.reference.id}" cannot be promoted at confidence floor ${floor}: a floor is a finite number within [0, 1].`,
+      `design reference "${props.reference.id}" cannot be promoted at confidence floor ${floor}: a floor is within [0, 1].`,
     );
 
   const reference: IAutoMovieDesignReference = props.reference;
@@ -77,11 +77,14 @@ export function promoteDesignObservations(
       )
       .map((frame: IAutoMovieDesignSourceFrame): string => frame.id),
   );
-  const primitives: Map<string, IAutoMovieObservedPrimitive> = new Map(
+  const primitives: Map<string, IAutoMovieObservedPrimitive.IInput> = new Map(
     reference.primitives.map(
       (
-        primitive: IAutoMovieObservedPrimitive,
-      ): [string, IAutoMovieObservedPrimitive] => [primitive.id, primitive],
+        primitive: IAutoMovieObservedPrimitive.IInput,
+      ): [string, IAutoMovieObservedPrimitive.IInput] => [
+        primitive.id,
+        primitive,
+      ],
     ),
   );
   const openIssues: Set<string> = new Set(
@@ -96,27 +99,24 @@ export function promoteDesignObservations(
     skipped: [],
   };
   for (const analysis of reference.analyses) {
-    if (analysis.outcome.status === "observed")
+    if (analysis.outcome.success)
       for (const candidate of analysis.outcome.candidates)
         produced.add(candidate);
     else
       promotion.skipped.push({
         analysis: analysis.id,
-        status: analysis.outcome.status,
+        status: analysis.outcome.type,
         reason: analysis.outcome.reason,
       });
   }
 
   for (const candidate of reference.candidates) {
-    const withhold: (
+    function withhold(
       reason: IAutoMovieDesignWithholding["reason"],
       detail: string,
-    ) => void = (
-      reason: IAutoMovieDesignWithholding["reason"],
-      detail: string,
-    ): void => {
+    ): void {
       promotion.withheld.push({ candidate: candidate.id, reason, detail });
-    };
+    }
     if (!produced.has(candidate.id)) {
       withhold(
         "unobserved",
@@ -148,22 +148,26 @@ export function promoteDesignObservations(
       );
       continue;
     }
-    const marks: IAutoMovieObservedPrimitive[] = candidate.primitives.map(
-      (id: string): IAutoMovieObservedPrimitive => primitives.get(id)!,
-    );
-    const ungeometric: IAutoMovieObservedPrimitive | undefined = marks.find(
-      (primitive: IAutoMovieObservedPrimitive): boolean =>
-        !GEOMETRIC_PRIMITIVES.has(primitive.kind),
-    );
+    const marks: IAutoMovieObservedPrimitive.IInput[] =
+      candidate.primitives.map(
+        (id: string): IAutoMovieObservedPrimitive.IInput => primitives.get(id)!,
+      );
+    const ungeometric: IAutoMovieObservedPrimitive.IInput | undefined =
+      marks.find(
+        (primitive: IAutoMovieObservedPrimitive.IInput): boolean =>
+          !GEOMETRIC_PRIMITIVES.has(
+            primitive.type === undefined ? primitive.kind : primitive.type,
+          ),
+      );
     if (ungeometric !== undefined) {
       withhold(
         "unsupported-geometry",
-        `Candidate "${candidate.id}" reads "${ungeometric.kind}" primitive "${ungeometric.id}", which carries no metric outline.`,
+        `Candidate "${candidate.id}" reads "${ungeometric.type === undefined ? ungeometric.kind : ungeometric.type}" primitive "${ungeometric.id}", which carries no metric outline.`,
       );
       continue;
     }
-    const unscaled: IAutoMovieObservedPrimitive | undefined = marks.find(
-      (primitive: IAutoMovieObservedPrimitive): boolean =>
+    const unscaled: IAutoMovieObservedPrimitive.IInput | undefined = marks.find(
+      (primitive: IAutoMovieObservedPrimitive.IInput): boolean =>
         !scaled.has(primitive.frame),
     );
     if (unscaled !== undefined) {
@@ -177,7 +181,9 @@ export function promoteDesignObservations(
       candidate: candidate.id,
       semantic: candidate.semantic,
       outlines: marks.map(
-        (primitive: IAutoMovieObservedPrimitive): IAutoMovieVector3[] => {
+        (
+          primitive: IAutoMovieObservedPrimitive.IInput,
+        ): IAutoMovieVector3[] => {
           const frame: IAutoMovieDesignSourceFrame = frames.get(
             primitive.frame,
           )!;

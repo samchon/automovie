@@ -22,9 +22,23 @@ export namespace IAutoMovieMotionHumanFitGoals {
       IAutoMovieMotionHumanFitGoals.Landmark,
     ];
     /** Desired included angle or ordered inclusive bounds, degrees in (0, 180). */
-    degrees: number | IRange;
+    degrees: Degrees;
     /** Price per milliradian missed; the fit's price when absent. */
     price?: number;
+  }
+
+  export type Degrees = IExactDegrees | IRangeDegrees;
+
+  export interface IExactDegrees {
+    type: "exact";
+    value: number;
+    minimum?: never;
+    maximum?: never;
+  }
+
+  export interface IRangeDegrees extends IRange {
+    type: "range";
+    value?: never;
   }
 
   /** Ordered inclusive angle bounds, each strictly between 0 and 180 degrees. */
@@ -58,8 +72,22 @@ export namespace IAutoMovieMotionHumanFitGoals {
      * Projection axes held: world axes or finite nonzero world directions,
      * normalized by the reading; all three world axes when absent.
      */
-    axes?: readonly ("x" | "y" | "z" | IAutoMovieVector3)[];
+    axes?: readonly Axis[];
     /** Price per millimetre missed; the fit's price when absent. */
     price?: number;
+  }
+
+  export type Axis = ICardinalAxis | IDirectionAxis;
+
+  export interface ICardinalAxis {
+    type: "axis";
+    axis: "x" | "y" | "z";
+    direction?: never;
+  }
+
+  export interface IDirectionAxis {
+    type: "direction";
+    direction: IAutoMovieVector3;
+    axis?: never;
   }
 }

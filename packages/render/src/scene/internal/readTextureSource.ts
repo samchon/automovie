@@ -40,13 +40,14 @@ export function readTextureSource(
     );
   const mipmaps: THREE.Texture["mipmaps"] = texture.mipmaps;
   const manual: boolean = mipmaps.length !== 0;
-  const framebuffer: boolean = AutoMovieRenderThreeKind.isFramebufferTexture(texture);
+  const framebuffer: boolean =
+    AutoMovieRenderThreeKind.isFramebufferTexture(texture);
   const usesManualBase: boolean =
     manual &&
     !framebuffer &&
     !AutoMovieRenderThreeKind.isDepthTexture(texture) &&
     !texture.isRenderTargetTexture;
-  const extent: { width: number; height: number } = usesManualBase
+  const extent: IReadTextureSourceExtent = usesManualBase
     ? (extentOf(mipmaps[0]!) ?? original)
     : original;
   const unsupportedExtent: boolean =
@@ -55,20 +56,20 @@ export function readTextureSource(
     AutoMovieRenderThreeKind.isData3DTexture(texture) ||
     AutoMovieRenderThreeKind.isCompressedArrayTexture(texture) ||
     texture.isRenderTargetTexture;
-  const format: ReturnType<typeof readTextureUploadFormat> =
-    unsupportedExtent ? undefined : readTextureUploadFormat(texture);
-  const wrap: (
+  const format: ReturnType<typeof readTextureUploadFormat> = unsupportedExtent
+    ? undefined
+    : readTextureUploadFormat(texture);
+  function wrap(
     value: THREE.Wrapping,
-  ) => "clamp" | "repeat" | "mirror" | undefined = (
-    value: THREE.Wrapping,
-  ): "clamp" | "repeat" | "mirror" | undefined =>
-    value === THREE.RepeatWrapping
+  ): "clamp" | "repeat" | "mirror" | undefined {
+    return value === THREE.RepeatWrapping
       ? "repeat"
       : value === THREE.MirroredRepeatWrapping
         ? "mirror"
         : value === THREE.ClampToEdgeWrapping
           ? "clamp"
           : undefined;
+  }
   const minFilter:
     | NonNullable<IAutoMovieTextureReference["sampler"]>["minFilter"]
     | undefined =
@@ -212,11 +213,23 @@ export function readTextureSource(
  * declares on it: a texture's or cube level's `width`/`height`, a compressed
  * level's or canvas's own fields. Manual history remains uncertified.
  */
-function extentOf(source: {
-  width: number;
-  height: number;
-}): { width: number; height: number } | undefined {
+function extentOf(source: IExtentOfSource): IExtentOfResult | undefined {
   return source.width > 0 && source.height > 0
     ? { width: source.width, height: source.height }
     : undefined;
+}
+
+interface IReadTextureSourceExtent {
+  width: number;
+  height: number;
+}
+
+interface IExtentOfSource {
+  width: number;
+  height: number;
+}
+
+interface IExtentOfResult {
+  width: number;
+  height: number;
 }

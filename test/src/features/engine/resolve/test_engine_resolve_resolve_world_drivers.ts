@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type {
   IAutoMovieDriver,
   IAutoMovieNode,
@@ -21,15 +24,11 @@ const ROUNDING: number = 1e-9;
 const STRETCHED: number = 1e-4;
 
 /** The composed world of the scene, and what resolving needs of it. */
-const prepare: () => {
+function prepare(): {
   world: Map<string, number[]>;
   local: Map<string, IAutoMovieTransform>;
   children: Map<string, string[]>;
-} = (): {
-  world: Map<string, number[]>;
-  local: Map<string, IAutoMovieTransform>;
-  children: Map<string, string[]>;
-} => {
+} {
   const nodes: IAutoMovieNode[] = resolveScene();
   return {
     world: AutoMovieEngineResolve.composeScene(nodes, new Map()),
@@ -41,13 +40,12 @@ const prepare: () => {
     ),
     children: AutoMovieEngineResolve.childrenIndex(nodes),
   };
-};
+}
 
 /** The world place of a node. */
-const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(world.get(id)!);
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
+}
 
 /** Root aims its +X axis at the goal, keeping +Z as its up. */
 const AIM: IAutoMovieDriver = {
@@ -84,7 +82,12 @@ const AIM: IAutoMovieDriver = {
  */
 export function test_engine_resolve_resolve_world_drivers(): void {
   const aimed = prepare();
-  AutoMovieEngineResolve.resolveWorldDrivers([AIM], aimed.world, aimed.local, aimed.children);
+  AutoMovieEngineResolve.resolveWorldDrivers(
+    [AIM],
+    aimed.world,
+    aimed.local,
+    aimed.children,
+  );
   TestValidator.predicate(
     "an aim at the goal",
     vclose(at(aimed.world, "mid"), { x: 0, y: 1, z: 0 }, ROUNDING) &&

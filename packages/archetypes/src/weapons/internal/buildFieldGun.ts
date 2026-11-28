@@ -1,15 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import { FIELD_GUN } from "../constants/FIELD_GUN";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
+import { FIELD_GUN } from "../constants/FIELD_GUN";
 
 /*
  * Builds `FIELD_GUN`, the 6-pdr field gun, on the producer's builder: the tube
@@ -126,7 +127,10 @@ export function buildFieldGun(
   const vWood: number = vStock + vTrail + vCheeks + vScrew;
   builder.box("stock", v(width, depth, run), stockCentre, {
     color: wood,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), (-slope * 180) / Math.PI),
+    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      v(1, 0, 0),
+      (-slope * 180) / Math.PI,
+    ),
     share: (wooden * vStock) / vWood / total,
   });
   builder.box(
@@ -257,14 +261,16 @@ export function buildFieldGun(
   // behind*sin(angle) - radius*(1-cos(angle)). This is monotone over the field
   // of fire; the inverse table makes the screw the independent input.
   const behind: number = trunnions - base;
-  const sinking = (degrees: number): number => {
+  function sinking(degrees: number): number {
     const turn: number = (degrees * Math.PI) / 180;
     return behind * Math.sin(turn) - breech * (1 - Math.cos(turn));
-  };
+  }
   const degrees: number[] = [];
   for (let k: number = -c.depression; k <= c.elevation; k++) degrees.push(k);
   const advance: number = FIELD_GUN.SCREW.pitch / 360;
-  const turns = (k: number): number => sinking(k) / advance;
+  function turns(k: number): number {
+    return sinking(k) / advance;
+  }
 
   // The dependent elevation can also be named as a desired input through the
   // reversible coupling, without a second law for existing launch consumers.
@@ -282,6 +288,7 @@ export function buildFieldGun(
     parts: ["breech", "cascabel", "chase", "trunnions"],
     rides: "recoil",
     follows: {
+      type: "table",
       id: "screw",
       table: degrees.map(
         (k: number): IAutoMovieAffordanceCoupling.IPoint => ({
@@ -385,6 +392,7 @@ export function buildFieldGun(
     parts: ["screw"],
     rides: "recoil",
     follows: {
+      type: "ratio",
       id: "screw",
       ratio: advance,
     },

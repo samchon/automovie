@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanCrutchWalk,
@@ -99,7 +103,7 @@ export namespace crutchWalkCourse {
       axis,
       value,
       reason,
-      fix: "stage both crutches on the floor beside the body, each with a grip and a tip, and give finite stations",
+      fix: "stage both crutches on the floor beside the body, each with a grip and a tip, and give stations",
     });
   }
 
@@ -124,12 +128,8 @@ export namespace crutchWalkCourse {
           station: IAutoMovieMotionHumanAidWalk.IStation,
           i: number,
         ): IStationClock => {
-          if (!(station.seconds > 0))
-            return refuse(
-              "stations",
-              i,
-              "the station coordinates and heading must be finite and its time positive",
-            );
+          if (station.seconds <= 0)
+            return refuse("stations", i, "the station time must be positive");
           const at: IStationClock = {
             lift: t,
             plant: t + ADVANCE * station.seconds,
@@ -164,7 +164,10 @@ export namespace crutchWalkCourse {
     return {
       position: AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(pivot, { x: station.x, y: 0, z: station.z }),
-        AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(start.position, pivot)),
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(start.position, pivot),
+        ),
       ),
       rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
     };
@@ -257,7 +260,8 @@ export namespace crutchWalkCourse {
       if (seconds <= move.from) return stable;
       if (seconds < move.to) {
         const share: number = (seconds - move.from) / (move.to - move.from);
-        const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(share);
+        const blend: number =
+          AutoMovieEngineMotionSampling.minimumJerkShare(share);
         const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
           move.floor[0].position,
           move.floor[1].position,
@@ -268,7 +272,10 @@ export namespace crutchWalkCourse {
             ...position,
             y:
               position.y +
-              LIFT * AutoMovieEngineMotionSampling.minimumJerkShare(2 * Math.min(share, 1 - share)),
+              LIFT *
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  2 * Math.min(share, 1 - share),
+                ),
           },
           rotation: AutoMovieEngineQuaternion.slerp(
             move.floor[0].rotation,

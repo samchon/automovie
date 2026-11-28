@@ -11,13 +11,14 @@ import { TestValidator } from "@nestia/e2e";
  * The chest and the digits take their own segment's girth.
  *
  * Scenarios:
- * 1. A trunk of circular sections, 150 mm in radius from the lumbar station to
- *    100 mm below the neck seat and 60 mm at the seat itself, gives the chest
- *    the girth at its segment's middle, the 150 mm thorax, not the 60 mm seat.
- * 2. An arm chain whose distal end narrows to a 2 mm cap stands in for the
- *    hand while the fingers have no chain of their own; every finger phalanx
- *    then takes the stature girth of a finger, 0.03 S / 2π, instead of the
- *    host's palm-wide or needle-thin ring.
+ *
+ * 1. A trunk of circular sections, 150 mm in radius from the lumbar station to 100
+ *    mm below the neck seat and 60 mm at the seat itself, gives the chest the
+ *    girth at its segment's middle, the 150 mm thorax, not the 60 mm seat.
+ * 2. An arm chain whose distal end narrows to a 2 mm cap stands in for the hand
+ *    while the fingers have no chain of their own; every finger phalanx then
+ *    takes the stature girth of a finger, 0.03 S / 2π, instead of the host's
+ *    palm-wide or needle-thin ring.
  * 3. The hand itself, inside the arm chain, keeps the arm's ring around it.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieHumanJointCentres.derive` on a small made calibration and reads the radius it reports per joint; the old rules returned the 60 mm neck seat for the chest and the 2 mm cap for a distal phalanx.
@@ -26,19 +27,21 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_human_joint_girth(): void {
   const S: number = 1800;
-  const bone = (
+  function bone(
     name: string,
     parent: string | null,
     position: [number, number, number],
     toward: [number, number, number],
     tip: [number, number, number] | null = null,
-  ): IAutoMovieHumanCalibrationBone => ({
-    bone: name,
-    parent,
-    position,
-    toward,
-    tip,
-  });
+  ): IAutoMovieHumanCalibrationBone {
+    return {
+      bone: name,
+      parent,
+      position,
+      toward,
+      tip,
+    };
+  }
   const calibration: IAutoMovieHumanBodyCalibration = {
     stature: S,
     chains: [
@@ -108,7 +111,10 @@ export function test_human_joint_girth(): void {
   );
 }
 
-/** A vertical chain of circular horizontal sections at (x, z), each `[height, radius]` in mm. */
+/**
+ * A vertical chain of circular horizontal sections at (x, z), each `[height,
+ * radius]` in mm.
+ */
 function tube(
   name: string,
   centre: [number, number],

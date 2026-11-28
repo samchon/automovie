@@ -37,11 +37,7 @@ export function proceduralNoiseImplementation(
   // One corner's gradient dotted with the offset from it (Perlin 2002, `grad`);
   // the key is hashed once for the eight corners.
   const key: [number, number, number] = hashPcg3d(seed, salt, 0x9e3779b9);
-  const corner: (di: number, dj: number, dk: number) => number = (
-    di: number,
-    dj: number,
-    dk: number,
-  ): number => {
+  function corner(di: number, dj: number, dk: number): number {
     const h: number =
       hashPcg3d(
         ((i + di) ^ key[0]) >>> 0,
@@ -54,7 +50,7 @@ export function proceduralNoiseImplementation(
     const a: number = h < 8 ? px : py;
     const b: number = h < 4 ? py : h === 12 || h === 14 ? px : pz;
     return ((h & 1) === 0 ? a : -a) + ((h & 2) === 0 ? b : -b);
-  };
+  }
   const fu: number = fade(u);
   const fv: number = fade(v);
   const fw: number = fade(w);

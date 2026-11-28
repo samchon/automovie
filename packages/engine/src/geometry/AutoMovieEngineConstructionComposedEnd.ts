@@ -2,6 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -37,14 +38,21 @@ export namespace AutoMovieEngineConstructionComposedEnd {
    */
   export function create(
     input: IAutoMovieConstructionComposedEnd.IInput,
-  ): IAutoMovieConstructionComposedEnd.IComposition | string {
+  ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition> {
     const { sections, normal }: IAutoMovieConstructionComposedEnd.IInput =
       input;
     const m: number = input.samples;
     const turn: number = 2 * Math.PI;
     if (sections.length < 2)
-      return "an end is composed of at least two sections";
-    if (!(m >= 8)) return `the composition's ${m} samples are fewer than 8`;
+      return {
+        success: false,
+        reason: "an end is composed of at least two sections",
+      };
+    if (m < 8)
+      return {
+        success: false,
+        reason: `the composition's ${m} samples are fewer than 8`,
+      };
 
     // The plane's own axes: the world axis least along the normal, made square to it, and their cross product.
     const least: number = [0, 1, 2].reduce(
@@ -57,14 +65,21 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       least === 1 ? 1 : 0,
       least === 2 ? 1 : 0,
     ];
-    const e1: Vec3 | null = unit(sub(seed, scale(normal, dot(seed, normal))));
-    if (e1 === null) return "the end plane has no normal";
+    const axis: Vec3 | null = unit(sub(seed, scale(normal, dot(seed, normal))));
+    if (axis === null)
+      return {
+        success: false,
+        reason: "the end plane has no normal",
+      };
+    // Bound after the refusal, so the hoisted readers below see a present axis.
+    const e1: Vec3 = axis;
     const e2: Vec3 = cross(normal, e1);
-    const flat = (p: Vec3): V2 => [
-      dot(sub(p, input.point), e1),
-      dot(sub(p, input.point), e2),
-    ];
-    const lean = (d: Vec3): V2 => [dot(d, e1), dot(d, e2)];
+    function flat(p: Vec3): V2 {
+      return [dot(sub(p, input.point), e1), dot(sub(p, input.point), e2)];
+    }
+    function lean(d: Vec3): V2 {
+      return [dot(d, e1), dot(d, e2)];
+    }
 
     const polygons: V2[][] = sections.map(
       (s: IAutoMovieConstructionComposedEnd.ISection): V2[] =>
@@ -83,7 +98,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     /*
      * Whether a point lies inside a polygon, by crossing parity.
      */
-    const inside = (q: V2[], p: V2): boolean => {
+    function inside(q: V2[], p: V2): boolean {
       let odd: boolean = false;
       for (let k: number = 0; k < q.length; ++k) {
         const a: V2 = q[k]!;
@@ -95,13 +110,16 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           odd = !odd;
       }
       return odd;
-    };
+    }
 
     /*
      * The crossings of two sections' polygons as phase pairs, each then solved
      * on the curves; or the refusal.
      */
-    const crossings = (i: number, k: number): [number, number][] | string => {
+    function crossings(
+      i: number,
+      k: number,
+    ): IAutoMovieResult<[number, number][]> {
       const found: [number, number][] = [];
       for (let a: number = 0; a < m; ++a) {
         const p: V2 = polygons[i]![a]!;
@@ -119,7 +137,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           if (den === 0) continue;
           const t: number = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / den;
           const w: number = ((q[0] - p[0]) * r[1] - (q[1] - p[1]) * r[0]) / den;
-          if (!(t >= 0 && t < 1 && w >= 0 && w < 1)) continue;
+          if (t < 0 || t >= 1 || w < 0 || w >= 1) continue;
 
           // Newton on both phases from the edges' crossing: P_i(x) - P_k(y) = 0 in the plane.
           let [x, y]: [number, number] = [
@@ -146,24 +164,31 @@ export namespace AutoMovieEngineConstructionComposedEnd {
             Math.abs(x - (turn * (a + t)) / m) > turn / m ||
             Math.abs(y - (turn * (b + w)) / m) > turn / m
           )
-            return `the sections of ${sections[i]!.name} and ${sections[k]!.name} touch where they cross, near phase ${(turn * (a + t)) / m} rad of the first`;
+            return {
+              success: false,
+              reason: `the sections of ${sections[i]!.name} and ${sections[k]!.name} touch where they cross, near phase ${(turn * (a + t)) / m} rad of the first`,
+            };
           found.push([((x % turn) + turn) % turn, ((y % turn) + turn) % turn]);
         }
       }
-      return found;
-    };
+      return { success: true, value: found };
+    }
 
     // Sections that are not neighbours stand apart.
     for (let i: number = 0; i < sections.length; ++i)
       for (let k: number = i + 2; k < sections.length; ++k) {
-        const met: [number, number][] | string = crossings(i, k);
-        if (typeof met === "string") return met;
+        const crossing = crossings(i, k);
+        if (!crossing.success) return crossing;
+        const met = crossing.value;
         if (
           met.length !== 0 ||
           inside(polygons[k]!, centres[i]!) ||
           inside(polygons[i]!, centres[k]!)
         )
-          return `the sections of ${sections[i]!.name} and ${sections[k]!.name}, which are not neighbours, overlap in the end plane`;
+          return {
+            success: false,
+            reason: `the sections of ${sections[i]!.name} and ${sections[k]!.name}, which are not neighbours, overlap in the end plane`,
+          };
       }
 
     // Each neighbouring pair's forks and seam plane.
@@ -173,10 +198,14 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         IAutoMovieConstructionComposedEnd.ISection,
         IAutoMovieConstructionComposedEnd.ISection,
       ] = [sections[i]!, sections[i + 1]!];
-      const met: [number, number][] | string = crossings(i, i + 1);
-      if (typeof met === "string") return met;
+      const crossing = crossings(i, i + 1);
+      if (!crossing.success) return crossing;
+      const met = crossing.value;
       if (met.length !== 2)
-        return `the sections of ${lower.name} and ${upper.name} cross ${met.length} times in the end plane, not twice`;
+        return {
+          success: false,
+          reason: `the sections of ${lower.name} and ${upper.name} cross ${met.length} times in the end plane, not twice`,
+        };
       const forks: IAutoMovieConstructionComposedEnd.IFork[] = met.map(
         (
           phases: [number, number],
@@ -189,13 +218,13 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         centres[i + 1]![0] - centres[i]![0],
         centres[i + 1]![1] - centres[i]![1],
       ];
-      const side = (f: IAutoMovieConstructionComposedEnd.IFork): number => {
+      function side(f: IAutoMovieConstructionComposedEnd.IFork): number {
         const p: V2 = flat(f.point);
         return (
           across[0] * (p[1] - centres[i]![1]) -
           across[1] * (p[0] - centres[i]![0])
         );
-      };
+      }
       const [first, second]: [
         IAutoMovieConstructionComposedEnd.IFork,
         IAutoMovieConstructionComposedEnd.IFork,
@@ -206,22 +235,34 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       const chord: Vec3 | null = unit(sub(second.point, first.point));
       const heading: Vec3 | null = unit(add(lower.axis, upper.axis));
       if (chord === null)
-        return `the forks between ${lower.name} and ${upper.name} coincide`;
+        return {
+          success: false,
+          reason: `the forks between ${lower.name} and ${upper.name} coincide`,
+        };
       if (heading === null)
-        return `the axes of ${lower.name} and ${upper.name} are opposite, so they have no bisector`;
+        return {
+          success: false,
+          reason: `the axes of ${lower.name} and ${upper.name} are opposite, so they have no bisector`,
+        };
       // The bisector's part square to the chord, the sine of their angle: at the rounding of two unit vectors it is no direction.
       const across2: Vec3 = sub(heading, scale(chord, dot(heading, chord)));
       const square: Vec3 | null =
         norm(across2) > 64 * Number.EPSILON ? unit(across2) : null;
       if (square === null)
-        return `the bisector of the axes of ${lower.name} and ${upper.name} runs along the chord between their forks, so no seam plane stands`;
+        return {
+          success: false,
+          reason: `the bisector of the axes of ${lower.name} and ${upper.name} runs along the chord between their forks, so no seam plane stands`,
+        };
       const raw: Vec3 = cross(chord, square);
       const toward: number = dot(
         raw,
         add(scale(e1, across[0]), scale(e2, across[1])),
       );
       if (toward === 0)
-        return `the seam plane between ${lower.name} and ${upper.name} holds the line through their centres`;
+        return {
+          success: false,
+          reason: `the seam plane between ${lower.name} and ${upper.name} holds the line through their centres`,
+        };
       seams.push({
         forks: [first, second],
         normal: scale(raw, Math.sign(toward)),
@@ -234,7 +275,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     type Lobe = { from: number; to: number; first: number; last: number };
     const tagged: Lobe[][] = sections.map(
       (s: IAutoMovieConstructionComposedEnd.ISection, i: number): Lobe[] => {
-        const cuts: { phase: number; fork: number }[] = [
+        const cuts: ICreateCut[] = [
           ...(i > 0
             ? seams[i - 1]!.forks.map(
                 (
@@ -264,8 +305,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         const out: Lobe[] = [];
         cuts.forEach(
           (from: { phase: number; fork: number }, k: number): void => {
-            const next: { phase: number; fork: number } =
-              cuts[(k + 1) % cuts.length]!;
+            const next: ICreateNext = cuts[(k + 1) % cuts.length]!;
             const to: number =
               k + 1 < cuts.length ? next.phase : next.phase + turn;
             const middle: V2 = flat(s.at((from.phase + to) / 2).point);
@@ -292,7 +332,10 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       0,
     );
     if (tagged[0]!.length !== 1)
-      return `the section of ${sections[0]!.name} keeps ${tagged[0]!.length} lobes on the outline, not one`;
+      return {
+        success: false,
+        reason: `the section of ${sections[0]!.name} keeps ${tagged[0]!.length} lobes on the outline, not one`,
+      };
     let section: number = 0;
     let fork: number = tagged[0]![0]!.last;
     pieces.push({
@@ -321,12 +364,15 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       section !== 1 ||
       fork !== tagged[0]![0]!.first
     )
-      return "the sections' lobes do not close into one outline";
+      return {
+        success: false,
+        reason: "the sections' lobes do not close into one outline",
+      };
 
-    const read = (
+    function read(
       piece: IAutoMovieConstructionComposedEnd.IPiece,
       share: number,
-    ): { point: Vec3; first: Vec3; second?: Vec3 } => {
+    ): ICreateReadResult {
       const span: number = piece.to - piece.from;
       const r: { point: Vec3; first: Vec3; second?: Vec3 } = sections[
         piece.section
@@ -338,7 +384,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           ? {}
           : { second: scale(r.second, span * span) }),
       };
-    };
+    }
     // Each piece at `samples + 1` equal shares, in the plane: where a distance to the outline starts from.
     const samples: V2[][] = pieces.map(
       (piece: IAutoMovieConstructionComposedEnd.IPiece): V2[] =>
@@ -347,7 +393,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           (_: unknown, k: number): V2 => flat(read(piece, k / m).point),
         ),
     );
-    return {
+    const composition: IAutoMovieConstructionComposedEnd.IComposition = {
       seams,
       lobes: tagged.map((list: Lobe[]): [number, number][] =>
         list.map((l: Lobe): [number, number] => [l.from, l.to]),
@@ -358,7 +404,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       ),
       outline: {
         pieces,
-        at: (t: number): { point: Vec3; first: Vec3; second?: Vec3 } => {
+        at: (t: number): ICreateAtResult => {
           const x: number =
             ((t % pieces.length) + pieces.length) % pieces.length;
           const i: number = Math.min(pieces.length - 1, Math.floor(x));
@@ -369,7 +415,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
           // Each piece's nearest sample; then, on the two pieces whose samples stand nearest, the foot on the section itself: each
           // step moves the share by the gap's part along the tangent over the tangent's length, held inside the piece, until it
           // moves by under 1e-14 of the piece.
-          const nearest: { piece: number; share: number; d: number }[] = samples
+          const nearest: ICreateNearestItem[] = samples
             .map(
               (
                 list: V2[],
@@ -394,7 +440,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
               const [p, d]: [V2, V2] = [flat(r.point), lean(r.first)];
               best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1]));
               const speed: number = d[0] * d[0] + d[1] * d[1];
-              if (!(speed > 0)) break;
+              if (speed <= 0) break;
               const next: number = Math.min(
                 1,
                 Math.max(
@@ -410,6 +456,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         },
       },
     };
+    return { success: true, value: composition };
   }
 
   /**
@@ -430,7 +477,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     cut: IAutoMovieConstructionSkinCut.ICut,
     into: 1 | -1,
     samples: number,
-  ): IAutoMovieConstructionComposedEnd.ISection | string {
+  ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection> {
     let sum: Vec3 = [0, 0, 0];
     for (let k: number = 0; k < samples; ++k) {
       const psi: number = (2 * Math.PI * k) / samples;
@@ -439,11 +486,14 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     }
     const axis: Vec3 | null = unit(sum);
     if (axis === null)
-      return `the stations of ${name} have no mean direction across its section`;
-    return {
+      return {
+        success: false,
+        reason: `the stations of ${name} have no mean direction across its section`,
+      };
+    const section: IAutoMovieConstructionComposedEnd.ISection = {
       name,
       axis,
-      at: (psi: number): { point: Vec3; first: Vec3; second: Vec3 } => {
+      at: (psi: number): ISectionAtResult => {
         const [u, slope, bend]: [number, number, number] = cut.at(psi);
         const j: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
         return {
@@ -458,6 +508,41 @@ export namespace AutoMovieEngineConstructionComposedEnd {
         };
       },
     };
+    return { success: true, value: section };
+  }
+
+  interface ICreateCut {
+    phase: number;
+    fork: number;
+  }
+
+  interface ICreateNext {
+    phase: number;
+    fork: number;
+  }
+
+  interface ICreateReadResult {
+    point: Vec3;
+    first: Vec3;
+    second?: Vec3;
+  }
+
+  interface ICreateAtResult {
+    point: Vec3;
+    first: Vec3;
+    second?: Vec3;
+  }
+
+  interface ICreateNearestItem {
+    piece: number;
+    share: number;
+    d: number;
+  }
+
+  interface ISectionAtResult {
+    point: Vec3;
+    first: Vec3;
+    second: Vec3;
   }
 }
 

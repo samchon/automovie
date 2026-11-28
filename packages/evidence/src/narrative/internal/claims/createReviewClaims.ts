@@ -6,8 +6,8 @@ import {
 import fs from "node:fs";
 import path from "node:path";
 
-import type { AuthoredLayer } from "../../AuthoredLayer";
-import type { IProductionConfigProps } from "../../IProductionConfigProps";
+import type { AuthoredLayer } from "../AuthoredLayer";
+import type { IProductionConfigProps } from "../IProductionConfigProps";
 import { constructionStage } from "../constructionStage";
 import { createLineageReference } from "../references/createLineageReference";
 import { createSharedReference } from "../references/createSharedReference";
@@ -50,7 +50,7 @@ export function createReviewClaims(
     file.slice(layer.length + 1),
   );
   const base: string = `${PACKAGE_DOCS_ROOT}/review/draft/${layer}`;
-  const selected: { root: string; files: string[] } | null = selectReviewRoot(
+  const selected: ICreateReviewClaimsSelected | null = selectReviewRoot(
     path.join(props.location, base),
     inside,
   );
@@ -147,7 +147,7 @@ export function createReviewClaims(
 function selectReviewRoot(
   directory: string,
   files: string[],
-): { root: string; files: string[] } | null {
+): ISelectReviewRootResult | null {
   if (!fs.existsSync(directory)) return null;
   const selectors: string[] = [...files, "verdict/index.md"];
   const glob: EvidenceFileGlob = new EvidenceFileGlob(selectors);
@@ -239,4 +239,14 @@ function hasCurrentReview(
       return true;
   }
   return false;
+}
+
+interface ICreateReviewClaimsSelected {
+  root: string;
+  files: string[];
+}
+
+interface ISelectReviewRootResult {
+  root: string;
+  files: string[];
 }

@@ -1,7 +1,7 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { distalEndSwivelNearest } from "./distalEndSwivelNearest";
 import type { AutoMovieEngineDistalTwistSwivelRange } from "../AutoMovieEngineDistalTwistSwivelRange";
+import { distalEndSwivelNearest } from "./distalEndSwivelNearest";
 
 /*
  * The arc of swivels around a given one over which a chain whose mid segment
@@ -42,15 +42,18 @@ export function distalEndSwivelAdmitted(
   resolution: number = 0,
 ): IAutoMovieSwivelArcs.IArc | null {
   if (arcs === "all") return null;
-  const refused = (at: number): boolean => {
+  // A hoisted function declaration does not see the narrowing above.
+  const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
+  function refused(at: number): boolean {
     const turned: number = at - 360 * Math.floor(at / 360);
-    return arcs.some(
+    return refusals.some(
       (arc: IAutoMovieSwivelArcs.IArc): boolean =>
         arc.from < turned && turned < arc.to,
     );
-  };
-  const admitted = (at: number): boolean =>
-    !refused(at) && (range === null || range.admits(at));
+  }
+  function admitted(at: number): boolean {
+    return !refused(at) && (range === null || range.admits(at));
+  }
 
   // The admitted swivel the interval is read around: the swivel itself, or
   // the admitted one nearest it within the resolution.
@@ -60,7 +63,7 @@ export function distalEndSwivelAdmitted(
     if (nearest === null || !admitted(nearest)) return null;
     const turn: number = nearest - swivel;
     const offset: number = turn - 360 * Math.round(turn / 360);
-    if (!(Math.abs(offset) <= resolution)) return null;
+    if (Math.abs(offset) > resolution) return null;
     around = swivel + offset;
   }
 

@@ -28,14 +28,10 @@ export async function test_render_scene_read_texture_source_texture_native_sampl
   a.minFilter = THREE.NearestMipmapNearestFilter;
   const b: DataTexture = a.clone();
   b.minFilter = THREE.LinearMipmapNearestFilter;
-  const first: IAutoMovieRenderTextureSource = AutoMovieRenderSceneTexture.readSource(
-    "a",
-    a,
-  );
-  const second: IAutoMovieRenderTextureSource = AutoMovieRenderSceneTexture.readSource(
-    "b",
-    b,
-  );
+  const first: IAutoMovieRenderTextureSource =
+    AutoMovieRenderSceneTexture.readSource("a", a);
+  const second: IAutoMovieRenderTextureSource =
+    AutoMovieRenderSceneTexture.readSource("b", b);
   TestValidator.equals(
     "arranged shared pixels",
     first.sourceIdentity,
@@ -45,20 +41,23 @@ export async function test_render_scene_read_texture_source_texture_native_sampl
     "arranged native filters split",
     first.samplerState !== second.samplerState,
   );
-  const close: (
-    source?: IAutoMovieRenderTextureSource,
-  ) => ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure> = (
+  function close(
     source: IAutoMovieRenderTextureSource = second,
-  ): ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure> =>
-    AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+  ): ReturnType<
+    typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
+  > {
+    return AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
       materials: [material("first", "a"), material("second", "b")],
       sources: [first, source],
       environment: null,
     }).filter(
       (
-        row: ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure>[number],
+        row: ReturnType<
+          typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
+        >[number],
       ): boolean => row.asset !== null,
     );
+  }
   TestValidator.equals(
     "native filter variants",
     close().map(
@@ -73,10 +72,13 @@ export async function test_render_scene_read_texture_source_texture_native_sampl
     ),
     [84],
   );
-  const digest: string = AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest([second]);
+  const digest: string =
+    AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest([second]);
   TestValidator.predicate(
     "native filter changes freshness",
-    AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest([{ ...first, asset: "b" }]) !== digest,
+    AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest([
+      { ...first, asset: "b" },
+    ]) !== digest,
   );
   const fixed: [DataTexture, DataTexture] = [a.clone(), a.clone()];
   fixed[0].anisotropy = 2;

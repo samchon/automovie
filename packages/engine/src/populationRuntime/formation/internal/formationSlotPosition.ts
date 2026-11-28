@@ -33,7 +33,7 @@ import { formationGroundRelief } from "./formationGroundRelief";
  * before the same heading and relief; a re-form reads the one layout and is not
  * applied to blocks.
  *
- * Throws a `RangeError` for a slot that is not a safe integer in `[0, count)`.
+ * Throws a `RangeError` for a slot outside `[0, count)`.
  */
 export function formationSlotPosition(
   formation: IAutoMovieFormationPlacement,
@@ -43,10 +43,6 @@ export function formationSlotPosition(
   if (slot < 0 || slot >= formation.count)
     throw new RangeError(
       `Formation "${formation.id}" slot ${slot} is outside 0..${formation.count - 1}.`,
-    );
-  if (!Number.isSafeInteger(slot))
-    throw new RangeError(
-      `Formation "${formation.id}" slot ${slot} must be a safe integer.`,
     );
   // A design laid in blocks places the slot by its block's layout, then the block's facing and offset in the design's frame.
   const blocked: ILocalPoint | null =
@@ -151,8 +147,7 @@ function dressedFormationPoint(
   layout: Exclude<IAutoMovieFormationLayout, { kind: "scatter" }>,
   point: ILocalPoint,
 ): ILocalPoint {
-  const dressing: { lateral: number; depth: number } | undefined =
-    layout.dressing;
+  const dressing: IDressedFormationPointDressing | undefined = layout.dressing;
   if (dressing === undefined) return point;
   function deviation(salt: number, bound: number): number {
     return bound === 0
@@ -213,4 +208,9 @@ function localFormationPoint(
     x: Math.cos(angle) * radius,
     z: Math.sin(angle) * radius,
   };
+}
+
+interface IDressedFormationPointDressing {
+  lateral: number;
+  depth: number;
 }

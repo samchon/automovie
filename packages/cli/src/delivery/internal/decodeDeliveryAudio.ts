@@ -3,9 +3,9 @@ import type {
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
 
+import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 import { createDeliveryAudioScan } from "./createDeliveryAudioScan";
-import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 
 /*
  * Runs one FFmpeg audio decode that writes f32le PCM to stdout and an
@@ -30,17 +30,16 @@ export async function decodeDeliveryAudio(
   streamIndex: number,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   run: typeof runFfmpeg,
-  presented: { timescale: number; duration: number } | undefined,
+  presented: IDecodeDeliveryAudioPresented | undefined,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.Stream> {
   const audioLog = createDeliveryAudioLog();
   let partialLine = "";
   let pendingBytes = 0;
   const pending: Buffer[] = [];
-  const state: { scan?: ReturnType<typeof createDeliveryAudioScan> } =
-    {};
+  const state: IDecodeDeliveryAudioState = {};
 
-  const consumeLine = (line: string): void => {
+  function consumeLine(line: string): void {
     audioLog.push(line);
     const format = audioLog.format();
     if (state.scan !== undefined || format === undefined) return;
@@ -52,7 +51,7 @@ export async function decodeDeliveryAudio(
     );
     for (const chunk of pending) state.scan.push(chunk);
     pending.length = 0;
-  };
+  }
 
   try {
     await run(binary, args, undefined, {
@@ -77,14 +76,16 @@ export async function decodeDeliveryAudio(
     if (partialLine.length > 0) consumeLine(partialLine);
   } catch (error) {
     return {
-      status: "uncovered",
+      success: false,
+      type: "uncovered",
       reason: error instanceof Error ? error.message : String(error),
     };
   }
 
   if (state.scan === undefined)
     return {
-      status: "uncovered",
+      success: false,
+      type: "uncovered",
       reason: "No decoded audio sample format was established",
     };
   return audioLog.finish(streamIndex, state.scan.finish(), presented);
@@ -94,3 +95,12 @@ export async function decodeDeliveryAudio(
  * Caps PCM received before the first matching frame log reaches the other pipe.
  */
 const MAXIMUM_PENDING_PCM = 1024 * 1024;
+
+interface IDecodeDeliveryAudioPresented {
+  timescale: number;
+  duration: number;
+}
+
+interface IDecodeDeliveryAudioState {
+  scan?: ReturnType<typeof createDeliveryAudioScan>;
+}

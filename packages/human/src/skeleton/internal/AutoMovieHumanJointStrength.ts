@@ -6,26 +6,25 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  */
 export namespace AutoMovieHumanJointStrength {
   /**
-   * Adult reference age in years for the stock torque regressions. The model fixes this age at 40 across performers.
+   * Adult reference age in years for the stock torque regressions. The model
+   * fixes this age at 40 across performers.
    */
   export const AGE: number = 40;
 
   /**
-   * Inputs to the adult stock joint-strength model. The profile uses the person's
-   * sex to select the regression coefficients and supplies stature in metres and
-   * mass in kilograms. Use the same body's mass for segment distribution and
-   * strength when building a profile.
+   * Inputs to the adult stock joint-strength model. The profile uses the
+   * person's sex to select the regression coefficients and supplies stature in
+   * metres and mass in kilograms. Use the same body's mass for segment
+   * distribution and strength when building a profile.
    */
   export interface IPerson {
     /**
-     * Selects the male regression when true and the female regression when false.
-     * The hip torque measurements that scale with mass share their coefficient
-     * across both branches.
+     * Selects the male regression when true and the female regression when
+     * false. The hip torque measurements that scale with mass share their
+     * coefficient across both branches.
      */
     male: boolean;
-    /**
-     * Stature in metres for the torque regressions that use height.
-     */
+    /** Stature in metres for the torque regressions that use height. */
     height: number;
     /**
      * Body mass in kilograms for the regression terms and the per-kilogram hip
@@ -49,11 +48,11 @@ export namespace AutoMovieHumanJointStrength {
     person: IPerson,
     bone: AutoMovieHumanoidBone,
     channel: "flexion" | "abduction" | "twist",
-  ): { toMaximum: number; toMinimum: number } | undefined {
+  ): IOfResult | undefined {
     const motions: [string, string] | undefined =
       COVERED[bone.replace(/^(left|right)/, "")]?.[channel];
     if (motions === undefined) return undefined;
-    const torque = (name: string): number => {
+    function torque(name: string): number {
       const share: number | undefined = MCNABB[name];
       if (share !== undefined) return share * person.mass;
       const [intercept, age, height, mass] = person.male
@@ -63,8 +62,14 @@ export namespace AutoMovieHumanJointStrength {
         0,
         intercept + age * AGE + height * person.height + mass * person.mass,
       );
-    };
+    }
     return { toMaximum: torque(motions[0]), toMinimum: torque(motions[1]) };
+  }
+
+  /** The result of `of`. */
+  export interface IOfResult {
+    toMaximum: number;
+    toMinimum: number;
   }
 }
 

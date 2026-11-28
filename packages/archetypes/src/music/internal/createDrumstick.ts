@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /*
  * A scenic wooden drumstick along +Y, with its butt at the origin. The overall
@@ -15,11 +13,11 @@ import {
  * estimates. `face` is the bead's tangent point on +Z. The grip frame is offset
  * by the same amount, so the line to the face follows the stick and the shaft
  * clears the head when the bead lands.
- * Parameter params: The model id, supplied as an option or as a positional string.
+ * Parameter params: The scene id.
  * Returns: A rigid wooden stick with `grip` and `face` contacts.
  */
 export function createDrumstick(
-  params: { id?: string } | string = {},
+  params: ICreateDrumstickParams = {},
 ): AutoMovieArchetype<"grip" | "face", never> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = 0.4064;
@@ -30,7 +28,7 @@ export function createDrumstick(
   const color: string = "#c58b54";
   const builder: AutoMovieArchetypeBuilder<"grip" | "face", never> =
     new AutoMovieArchetypeBuilder({
-      id: typeof params === "string" ? params : params.id,
+      id: params.id,
       name: "drumstick",
       material: "wood",
       draw: new AutoMovieArchetypeDrawSession<never>(
@@ -67,4 +65,8 @@ export function createDrumstick(
     extent: null,
   });
   return builder.build(0.05);
+}
+
+interface ICreateDrumstickParams {
+  id?: string;
 }

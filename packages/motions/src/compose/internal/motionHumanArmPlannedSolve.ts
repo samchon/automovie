@@ -10,12 +10,13 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
+import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { certifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
 import type { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
 import type { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
+import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import type { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
-import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
 
 /*
@@ -64,7 +65,8 @@ export function motionHumanArmPlannedSolve(
       carries
         .map((c: IAutoMovieMotionHumanArmPlanned.IPlanned): string => c.side)
         .join("+");
-    const earlier: IWarm | undefined = plan?.warm?.get(key);
+    const earlier: IAutoMovieMotionHumanArmPlanned.IWarm | undefined =
+      plan?.warm?.get(key);
     const separate:
       | IAutoMovieMotionHumanArmTrajectory.Trajectory[]
       | undefined =
@@ -114,7 +116,8 @@ export function motionHumanArmPlannedSolve(
         if (plan !== undefined && told.state !== undefined)
           (plan.last ??= new Map()).set(key, { span, state: told.state });
         // The plan's replan reads which group refused (`within`).
-        const refused: IRefusal | undefined = refusal();
+        const refused: AutoMovieMotionHumanArmPlanned.IRefusal | undefined =
+          refusal();
         if (refused !== undefined) {
           refused.group = key;
           refused.error = error;
@@ -164,14 +167,14 @@ export function motionHumanArmPlannedSolve(
    * completed inputs only.
    */
   function independent(
-    course: HumanArmTrajectory.IAdmitted,
+    course: HumanArmTrajectoryLaid.IAdmitted,
   ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
     const outside: symbol = Symbol();
-    const prior = (seconds: number): IAutoMovieMotionHumanPosture => {
+    function prior(seconds: number): IAutoMovieMotionHumanPosture {
       // A completed base at this time proves both original goals were read.
       if (!bases.has(seconds)) throw outside;
       return without(read.get(seconds)!.posture);
-    };
+    }
     try {
       const tracks: IAutoMovieMotionHumanArmTrajectory.Trajectory[] =
         carries.map(
@@ -201,7 +204,8 @@ export function motionHumanArmPlannedSolve(
         );
       return certifyHumanArmTracks(course.read.context, tracks);
     } catch (error: unknown) {
-      if (error === outside || error instanceof AutoMovieMotionHumanRefusal) return undefined;
+      if (error === outside || error instanceof AutoMovieMotionHumanRefusal)
+        return undefined;
       throw error;
     }
   }
@@ -296,7 +300,7 @@ export namespace motionHumanArmPlannedSolve {
      * (`AutoMovieMotionHumanArmPlanned.within`).
      * Returns: The refusal record; none outside a plan or when none is asked.
      */
-    refusal: () => IRefusal | undefined;
+    refusal: () => AutoMovieMotionHumanArmPlanned.IRefusal | undefined;
 
     /*
      * The planner, for each arm's own plan
@@ -305,13 +309,3 @@ export namespace motionHumanArmPlannedSolve {
     planned: typeof AutoMovieMotionHumanArmPlanned.planned;
   }
 }
-
-/*
- * An earlier plan's solution (`AutoMovieMotionHumanArmPlanned.IWarm`).
- */
-type IWarm = AutoMovieMotionHumanArmPlanned.IWarm;
-
-/*
- * A refusing group's record (`AutoMovieMotionHumanArmPlanned.IRefusal`).
- */
-type IRefusal = AutoMovieMotionHumanArmPlanned.IRefusal;

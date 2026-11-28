@@ -66,7 +66,7 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
 
   // The table directory; every record must lie inside the bytes.
   const count: number = reader.u16(4, "sfnt header");
-  const tables: Map<string, { offset: number; length: number }> = new Map();
+  const tables: Map<string, IDecodeTrueTypeFontTablesEntry> = new Map();
   for (let index: number = 0; index < count; ++index) {
     const record: number = 12 + index * 16;
     const name: string = reader.tag(record, "table record");
@@ -79,7 +79,7 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
     if (!tables.has(name))
       throw new Error(`The TrueType font is missing required table "${name}"`);
   function table(name: string, minimum: number): TrueTypeByteReader {
-    const found: { offset: number; length: number } = tables.get(name)!;
+    const found: IDecodeTrueTypeFontFound = tables.get(name)!;
     if (found.length < minimum)
       throw new Error(
         `TrueType table "${name}" is ${found.length} bytes and requires at least ${minimum}`,
@@ -118,7 +118,7 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
   }
 
   // loca: one offset per glyph and one past the last, increasing within glyf.
-  const glyf: { offset: number; length: number } = tables.get("glyf")!;
+  const glyf: IDecodeTrueTypeFontGlyf = tables.get("glyf")!;
   const locaTable: TrueTypeByteReader = table(
     "loca",
     (glyphCount + 1) * (longOffsets ? 4 : 2),
@@ -213,3 +213,18 @@ const REQUIRED: readonly string[] = [
   "loca",
   "glyf",
 ];
+
+interface IDecodeTrueTypeFontTablesEntry {
+  offset: number;
+  length: number;
+}
+
+interface IDecodeTrueTypeFontFound {
+  offset: number;
+  length: number;
+}
+
+interface IDecodeTrueTypeFontGlyf {
+  offset: number;
+  length: number;
+}

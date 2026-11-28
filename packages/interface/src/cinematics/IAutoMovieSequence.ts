@@ -12,12 +12,11 @@ import type { IAutoMovieSequenceEntry } from "./IAutoMovieSequenceEntry";
  * incoming transition, so reordering or retiming a shot edits one entry and
  * never a stored downstream time.
  *
- * `cutSequence` admits the edit plan's ids, references, finite positive spans,
- * frame rate and entry rates, trim containment and transition fit, and refuses
- * a nonfinite accumulated runtime. `sequenceTimeline` expects that admission;
- * it still refuses empty cuts, missing referenced shots, duplicate supplied
- * shot ids a first-entry transition and a playback rate that cannot produce a
- * representable output span.
+ * `cutSequence` admits the edit plan's ids, references, positive spans, frame
+ * rate and entry rates, trim containment and transition fit. `sequenceTimeline`
+ * expects that admission; it still refuses empty cuts, missing referenced
+ * shots, duplicate supplied shot ids a first-entry transition and a playback
+ * rate that cannot produce a representable output span.
  */
 export interface IAutoMovieSequence {
   /** Stable id. */

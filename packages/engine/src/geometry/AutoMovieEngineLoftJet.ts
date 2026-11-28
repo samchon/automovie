@@ -15,9 +15,9 @@ import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoeff
 import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
 import { AutoMovieEngineLoftReliefCompose } from "./AutoMovieEngineLoftReliefCompose";
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
-import { loftWorldJet } from "./construction/internal/loftWorldJet";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
+import { loftWorldJet } from "./construction/internal/loftWorldJet";
 
 /**
  * A chain's surface point with its exact first and second derivatives in
@@ -172,14 +172,15 @@ export namespace AutoMovieEngineLoftJet {
    * A station's part of a jet: its section, plane and lift controls.
    */
   function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
-    const cap: IAutoMovieLoftCapRead.IJetResult = AutoMovieEngineLoftCapRead.jet(
-      chain,
-      s,
-    );
+    const cap: IAutoMovieLoftCapRead.IJetResult =
+      AutoMovieEngineLoftCapRead.jet(chain, s);
     if (cap !== null) {
       return { controls: null, ...cap };
     }
-    const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(chain, s);
+    const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(
+      chain,
+      s,
+    );
     const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
     const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
     const H: number = b.y - a.y;
@@ -274,7 +275,12 @@ export namespace AutoMovieEngineLoftJet {
         ...(quintic ? { curvature: b.liftCurvatures! } : {}),
       };
       const weights: number[][] = [0, 1, 2].map((order: number): number[] =>
-        AutoMovieEngineStationHermite.weights(u, H, order as 0 | 1 | 2, quintic),
+        AutoMovieEngineStationHermite.weights(
+          u,
+          H,
+          order as 0 | 1 | 2,
+          quintic,
+        ),
       );
       const rows: number[][] = weights.map((x: number[]): number[] => {
         if (lazy) return new Array<number>(2 * n);
@@ -376,7 +382,7 @@ type J = [number, number, number, number, number, number];
  * basis.
  */
 function section(
-  controls: { c: number[][] },
+  controls: ISectionControls,
   n: number,
   t: number,
 ): IAutoMovieLoftSectionJet {
@@ -400,7 +406,7 @@ function section(
  */
 function lift(
   jet: IAutoMovieLoftSurfaceJet,
-  prepared: { c: number[][]; directions: AutoMovieVector3Tuple[] },
+  prepared: ILiftPrepared,
   n: number,
   t: number,
 ): void {
@@ -454,4 +460,13 @@ function cross(
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
+}
+
+interface ISectionControls {
+  c: number[][];
+}
+
+interface ILiftPrepared {
+  c: number[][];
+  directions: AutoMovieVector3Tuple[];
 }

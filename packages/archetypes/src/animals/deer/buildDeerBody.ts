@@ -28,7 +28,7 @@ import { DeerCohorts } from "./DeerCohorts";
  * transfer is supported.
  * Returns: Fresh coarse controls, with unknown segment mass fractions and foot
  * material absent.
- * For a nonpositive or nonfinite instance height.
+ * For a nonpositive instance height.
  */
 export function buildDeerBody(
   withersHeight?: number,

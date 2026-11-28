@@ -1,5 +1,8 @@
 import { AutoMovieEngineConstruction } from "@automovie/engine";
-import type { IAutoMovieSolidMeshPlan } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidMeshPlan,
+} from "@automovie/interface";
 
 import { nclose } from "../nclose";
 
@@ -11,7 +14,10 @@ type WorldPoint = readonly [number, number, number];
 
 /** Independent concave geometry and represented-cut preservation regressions. */
 export namespace ConstructionMeshSelectionGeometry {
-  /** A diagonal already used on another face must leave the other quad diagonal available. */
+  /**
+   * A diagonal already used on another face must leave the other quad diagonal
+   * available.
+   */
   export function occupied(failures: string[]): void {
     for (const scale of [0.001, 1, 1000]) {
       const vertices: Map<number, Point> = new Map([
@@ -20,7 +26,7 @@ export namespace ConstructionMeshSelectionGeometry {
         [2, [2 * scale, 1]],
         [3, [0, 1]],
       ]);
-      const made: IAutoMovieSolidMeshPlan.ITriangle[] | string =
+      const built: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
         AutoMovieEngineConstruction.triangulateSolidBoundary(
           vertices,
           { vertices: [0, 1, 2, 3], lifts: [0, 0, 0, 0], winding: 0 },
@@ -28,14 +34,16 @@ export namespace ConstructionMeshSelectionGeometry {
           true,
           new Set<string>(["1/3"]),
         );
-      if (typeof made === "string" || keys(made) !== "0/1/2;0/2/3")
-        failures.push(
-          `Occupied shared diagonal at scale ${scale}: ${typeof made === "string" ? made : keys(made)}`,
-        );
+      const outcome: string = !built.success ? built.reason : keys(built.value);
+      if (!built.success || outcome !== "0/1/2;0/2/3")
+        failures.push(`Occupied shared diagonal at scale ${scale}: ${outcome}`);
     }
   }
 
-  /** Compare oriented populations modulo cyclic corner and triangle publication order. */
+  /**
+   * Compare oriented populations modulo cyclic corner and triangle publication
+   * order.
+   */
   export function keys(
     triangles: readonly IAutoMovieSolidMeshPlan.ITriangle[],
   ): string {
@@ -50,7 +58,10 @@ export namespace ConstructionMeshSelectionGeometry {
     return result.join(";");
   }
 
-  /** Periodic sampling locality must preserve an independently specified concave region. */
+  /**
+   * Periodic sampling locality must preserve an independently specified concave
+   * region.
+   */
   export function concave(failures: string[]): void {
     let reference: string | undefined;
     for (const scale of [0.001, 1, 1000])
@@ -79,7 +90,7 @@ export namespace ConstructionMeshSelectionGeometry {
           const ring: number[] = points.map(
             (_: Point, id: number): number => id,
           );
-          const made: IAutoMovieSolidMeshPlan.ITriangle[] | string =
+          const built: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
             AutoMovieEngineConstruction.triangulateSolidBoundary(
               vertices,
               {
@@ -89,12 +100,13 @@ export namespace ConstructionMeshSelectionGeometry {
               },
               8,
             );
-          if (typeof made === "string") {
+          if (!built.success) {
             failures.push(
-              `concave sampling selection/${scale}/${offset}/${first}: ${made}`,
+              `concave sampling selection/${scale}/${offset}/${first}: ${built.reason}`,
             );
             continue;
           }
+          const made: IAutoMovieSolidMeshPlan.ITriangle[] = built.value;
           const topology: string = keys(made);
           if (reference === undefined) reference = topology;
           else if (reference !== topology)
@@ -150,7 +162,10 @@ export namespace ConstructionMeshSelectionGeometry {
       }
   }
 
-  /** The captured three-point sliver is not snapped or dropped behind a new diagonal. */
+  /**
+   * The captured three-point sliver is not snapped or dropped behind a new
+   * diagonal.
+   */
   export function thin(failures: string[]): void {
     const points: Point[] = [
       [6.3, -1],
@@ -164,16 +179,17 @@ export namespace ConstructionMeshSelectionGeometry {
     );
     const ring: number[] = [1, 2, 3, 0, 4];
     const before: string = JSON.stringify([...vertices]);
-    const made: IAutoMovieSolidMeshPlan.ITriangle[] | string =
+    const built: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
       AutoMovieEngineConstruction.triangulateSolidBoundary(vertices, {
         vertices: ring,
         lifts: [0, 0, 0, 0, 0],
         winding: 0,
       });
-    if (typeof made === "string") {
-      failures.push(`representable diagonal protection: ${made}`);
+    if (!built.success) {
+      failures.push(`representable diagonal protection: ${built.reason}`);
       return;
     }
+    const made: IAutoMovieSolidMeshPlan.ITriangle[] = built.value;
     if (
       made.length !== 3 ||
       new Set(
@@ -222,7 +238,10 @@ export namespace ConstructionMeshSelectionGeometry {
       failures.push("Thin diagonal protection changed an original coordinate.");
   }
 
-  /** Unequally sampled cylinder rims need local chords as well as scale-covariant ID choices. */
+  /**
+   * Unequally sampled cylinder rims need local chords as well as
+   * scale-covariant ID choices.
+   */
   export function strip(failures: string[]): void {
     const references: Map<number, string> = new Map();
     for (const scale of [0.001, 1, 1000])
@@ -243,7 +262,7 @@ export namespace ConstructionMeshSelectionGeometry {
           const ring: number[] = points
             .map((_point: Point, id: number): number => id)
             .reverse();
-          const made: IAutoMovieSolidMeshPlan.ITriangle[] | string =
+          const built: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
             AutoMovieEngineConstruction.triangulateSolidBoundary(
               vertices,
               {
@@ -254,12 +273,13 @@ export namespace ConstructionMeshSelectionGeometry {
               2 * Math.PI,
               true,
             );
-          if (typeof made === "string") {
+          if (!built.success) {
             failures.push(
-              `cylinder strip/${scale}/${offset}/${first}: ${made}`,
+              `cylinder strip/${scale}/${offset}/${first}: ${built.reason}`,
             );
             continue;
           }
+          const made: IAutoMovieSolidMeshPlan.ITriangle[] = built.value;
           const topology: string = keys(made);
           const reference: string | undefined = references.get(offset);
           if (reference === undefined) references.set(offset, topology);

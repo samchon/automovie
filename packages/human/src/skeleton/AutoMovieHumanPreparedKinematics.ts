@@ -17,14 +17,17 @@ import { AutoMovieHumanPoseChannels } from "./AutoMovieHumanPoseChannels";
 import { AutoMovieHumanRigControls as Controls } from "./AutoMovieHumanRigControls";
 import { AutoMovieHumanSkeletonMath as M } from "./AutoMovieHumanSkeletonMath";
 
-/** One body's clinical FK law, shared by complete snapshots and fixed-bone projections. */
+/**
+ * One body's clinical FK law, shared by complete snapshots and fixed-bone
+ * projections.
+ */
 export namespace AutoMovieHumanPreparedKinematics {
   /**
    * Prepare forward kinematics for fixed neutral joints and their body scale.
    * Supply the fixed neutral frame data, calibration-to-metre scale and
-   * dimensionless body scale. The returned evaluator can project selected
-   * bones and their ancestors. Pose evaluations return placements and clamp
-   * records with owned arrays.
+   * dimensionless body scale. The returned evaluator can project selected bones
+   * and their ancestors. Pose evaluations return placements and clamp records
+   * with owned arrays.
    */
   export function prepare(
     joints: IAutoMovieHumanJointCentres.IJoint[],
@@ -129,8 +132,10 @@ export namespace AutoMovieHumanPreparedKinematics {
           let min: number = row[4];
           let max: number = row[5];
           if (clamp && path.endsWith("knee.rotation")) {
-            const interval: { minimum: number; maximum: number } =
-              Controls.bounds(Controls.channel(path), input);
+            const interval: IPrepareInterval = Controls.bounds(
+              Controls.channel(path),
+              input,
+            );
             min = interval.minimum;
             max = interval.maximum;
           }
@@ -348,6 +353,11 @@ export namespace AutoMovieHumanPreparedKinematics {
         return { posed, clamped };
       },
     };
+  }
+
+  interface IPrepareInterval {
+    minimum: number;
+    maximum: number;
   }
 }
 

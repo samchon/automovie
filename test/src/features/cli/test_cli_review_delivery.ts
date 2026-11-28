@@ -1,5 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieCliFile, AutoMovieCliReview } from "automovie";
+import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -23,6 +24,9 @@ import path from "node:path";
  * 5. The receipt reader rejects a whole-film Boolean verdict, an invalid clock and
  *    a mark whose observed clock excludes the selected time. A still decision
  *    covers only one verified frame.
+ * 6. Untagged direct options take the command line's mode for the same fields: a
+ *    file, time and note create a mark, and a time without a file names no
+ *    mode.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the exact decoded clock, repeated cut occurrence, scoped retake, stale publication and unresolved timing cases.
  * @evidence contracts/development/testing.md#behavioral-verification Runs the file review command and receipt parser on temporary movie and producer-shaped reports. Checks scoped decisions and retakes, exact time and occurrence, unchanged history and refusals for invalid or stale evidence.
@@ -47,7 +51,7 @@ export async function test_cli_review_delivery(): Promise<void> {
       expected: { frameCount: 6, frameRate: [24000, 1001] },
       streams: {
         video: {
-          status: "decoded",
+          success: true,
           continuous: true,
           start: { ticks: 0, timeBase: [1, 24000] },
           end: { ticks: 6006, timeBase: [1, 24000] },
@@ -78,20 +82,21 @@ export async function test_cli_review_delivery(): Promise<void> {
       },
     ],
   };
-  const request = async (
+  async function request(
     pairs: [string, string][],
-  ): ReturnType<typeof AutoMovieCliReview.reviewFile> => {
+  ): ReturnType<typeof AutoMovieCliReview.reviewFile> {
     const options = AutoMovieCliReview.readOptions(new Map(pairs));
-    if ("url" in options) throw new Error("The fixture requires file mode");
+    if (options.type === "inspector")
+      throw new Error("The fixture requires file mode");
     return AutoMovieCliReview.reviewFile({ options, root, env: {} });
-  };
-  const publish = async (bytes: string): Promise<void> => {
+  }
+  async function publish(bytes: string): Promise<void> {
     await fs.writeFile(file, bytes);
     const digest: string = await AutoMovieCliFile.hash(file);
     original.source.sha256 = digest;
     original.delivery.source.sha256 = digest;
     await fs.writeFile(report, JSON.stringify(original));
-  };
+  }
   const before: [string, string][] = [
     ["file", "film.mp4"],
     ["at", "0.18"],
@@ -99,7 +104,41 @@ export async function test_cli_review_delivery(): Promise<void> {
     ["out", "before"],
   ];
   try {
+    type ReviewInput = Parameters<
+      typeof AutoMovieCliReview.reviewFile
+    >[0]["options"];
+    const legacy: ReviewInput = {
+      file: "film.mp4",
+      mark: null,
+      requested: { from: 0.18, to: null },
+      note: "Legacy direct file mark",
+      reviewer: null,
+      decision: null,
+      viewed: null,
+      out: "legacy",
+    };
+    await assert.rejects(
+      AutoMovieCliReview.reviewFile({
+        options: { ...legacy, file: null },
+        root,
+        env: {},
+      }),
+      /needs --at or --from and --to, and --note/u,
+    );
     await publish("original");
+    const legacyMark = await AutoMovieCliReview.reviewFile({
+      options: legacy,
+      root,
+      env: {},
+    });
+    assert.equal(legacyMark.note, legacy.note);
+    assert.deepEqual(legacyMark.requested, legacy.requested);
+    const untagged = await AutoMovieCliReview.reviewFile({
+      options: { ...legacy, type: undefined, out: "legacy-untagged" },
+      root,
+      env: {},
+    });
+    assert.deepEqual(untagged.requested, legacy.requested);
     const first = await request(before);
     if (process.platform === "win32") {
       const alias = await request([
@@ -142,7 +181,7 @@ export async function test_cli_review_delivery(): Promise<void> {
       "the second occurrence is identified by entry",
       first.cut,
       {
-        state: "resolved",
+        success: true,
         entry: 2,
         shot: "repeat",
       },
@@ -246,7 +285,7 @@ export async function test_cli_review_delivery(): Promise<void> {
         viewed: rebound.viewed,
       },
       {
-        cut: { state: "resolved", entry: 3, shot: "repeat" },
+        cut: { success: true, entry: 3, shot: "repeat" },
         firstFrame: 5,
         previous: "before/review.json",
         note: first.note,
@@ -284,7 +323,7 @@ export async function test_cli_review_delivery(): Promise<void> {
     ]);
     TestValidator.equals(
       "two cut occurrences stay ambiguous",
-      crossing.cut.state,
+      crossing.cut.success ? "resolved" : crossing.cut.type,
       "ambiguous",
     );
     await fs.writeFile(report, JSON.stringify({ ...original, cut: [] }));
@@ -294,7 +333,10 @@ export async function test_cli_review_delivery(): Promise<void> {
     ]);
     TestValidator.equals(
       "no cut does not lose native clock evidence",
-      [noCut.observed?.firstFrame, noCut.cut.state],
+      [
+        noCut.observed?.firstFrame,
+        noCut.cut.success ? "resolved" : noCut.cut.type,
+      ],
       [4, "unavailable"],
     );
     await fs.writeFile(report, JSON.stringify({ ...original, delivery: null }));
@@ -304,7 +346,10 @@ export async function test_cli_review_delivery(): Promise<void> {
     ]);
     TestValidator.equals(
       "no timing does not guess a frame",
-      [noTiming.observed, noTiming.cut.state],
+      [
+        noTiming.observed,
+        noTiming.cut.success ? "resolved" : noTiming.cut.type,
+      ],
       [null, "unavailable"],
     );
     TestValidator.predicate(

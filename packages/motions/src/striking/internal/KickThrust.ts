@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -44,7 +48,10 @@ export namespace KickThrust {
     forward: IAutoMovieVector3,
   ): ILeg {
     const [upper, lower]: readonly [number, number] = lengths;
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      ankle,
+      hip,
+    );
     const distance: number = AutoMovieEngineVector3.length(reach);
     const axis: IAutoMovieVector3 =
       distance > 1e-9
@@ -57,15 +64,27 @@ export namespace KickThrust {
     const along: number =
       (upper * upper - lower * lower + span * span) / (2 * span);
     const out: number = Math.sqrt(Math.max(0, upper * upper - along * along));
-    const side = (toward: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(toward, AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(toward, axis)));
-    const read: IAutoMovieVector3 = side(AutoMovieEngineVector3.subtract(knee, hip));
+    function side(toward: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        toward,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(toward, axis),
+        ),
+      );
+    }
+    const read: IAutoMovieVector3 = side(
+      AutoMovieEngineVector3.subtract(knee, hip),
+    );
     const bend: IAutoMovieVector3 =
       AutoMovieEngineVector3.length(read) > 1e-6 ? read : side(forward);
     const thigh: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(axis, along),
       AutoMovieEngineVector3.length(bend) > 1e-9
-        ? AutoMovieEngineVector3.scale(bend, out / AutoMovieEngineVector3.length(bend))
+        ? AutoMovieEngineVector3.scale(
+            bend,
+            out / AutoMovieEngineVector3.length(bend),
+          )
         : { x: 0, y: 0, z: 0 },
     );
     return { thigh, shank: AutoMovieEngineVector3.subtract(reach, thigh) };
@@ -87,7 +106,10 @@ export namespace KickThrust {
     flexion: number,
     up: IAutoMovieVector3,
   ): ILeg {
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.add(reached.thigh, reached.shank);
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      reached.thigh,
+      reached.shank,
+    );
     const height: number = AutoMovieEngineVector3.dot(reach, up);
     const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       reach,
@@ -96,18 +118,22 @@ export namespace KickThrust {
     const ahead: IAutoMovieVector3 =
       AutoMovieEngineVector3.length(level) > 1e-9
         ? AutoMovieEngineVector3.normalize(level)
-        : AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross({ x: 1, y: 0, z: 0 }, up));
-    const most: number = KickForm.PUSH_RAISE_MOST * AutoMovieEngineQuaternion.DEG2RAD;
+        : AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.cross({ x: 1, y: 0, z: 0 }, up),
+          );
+    const most: number =
+      KickForm.PUSH_RAISE_MOST * AutoMovieEngineQuaternion.DEG2RAD;
     const raise: number = Math.min(
       most,
       Math.asin(Math.max(-1, Math.min(1, height / lengths[0]))),
     );
     const fold: number = raise - flexion * AutoMovieEngineQuaternion.DEG2RAD;
-    const segment = (length: number, angle: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function segment(length: number, angle: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(ahead, length * Math.cos(angle)),
         AutoMovieEngineVector3.scale(up, length * Math.sin(angle)),
       );
+    }
     return {
       thigh: segment(lengths[0], raise),
       shank: segment(lengths[1], fold),
@@ -134,8 +160,9 @@ export namespace KickThrust {
     const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(reached);
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(carried);
     const angle: number =
-      Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to)))) /
-      AutoMovieEngineQuaternion.DEG2RAD;
+      Math.acos(
+        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to))),
+      ) / AutoMovieEngineQuaternion.DEG2RAD;
     const none: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     return angle <= KickForm.PUSH_ANKLE_GIVE
       ? none
@@ -159,7 +186,10 @@ export namespace KickThrust {
     least: number,
   ): (share: number) => ILeg {
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const start: IAutoMovieVector3 = AutoMovieEngineVector3.add(from.thigh, from.shank);
+    const start: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      from.thigh,
+      from.shank,
+    );
     const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.add(to.thigh, to.shank),
       start,
@@ -167,7 +197,10 @@ export namespace KickThrust {
     const longest: number = Math.sqrt(
       lengths[0] ** 2 +
         lengths[1] ** 2 +
-        2 * lengths[0] * lengths[1] * Math.cos(least * AutoMovieEngineQuaternion.DEG2RAD),
+        2 *
+          lengths[0] *
+          lengths[1] *
+          Math.cos(least * AutoMovieEngineQuaternion.DEG2RAD),
     );
     return (share: number): ILeg => {
       const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -178,7 +211,9 @@ export namespace KickThrust {
       const within: number = Math.min(1, Math.max(0, share));
       return planted(
         origin,
-        distance > longest ? AutoMovieEngineVector3.scale(at, longest / distance) : at,
+        distance > longest
+          ? AutoMovieEngineVector3.scale(at, longest / distance)
+          : at,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(from.thigh, 1 - within),
           AutoMovieEngineVector3.scale(to.thigh, within),

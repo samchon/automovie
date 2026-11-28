@@ -1,6 +1,6 @@
 import type {
   IAutoMovieInspectionFocus,
-  IAutoMovieInspectionLabel,
+  IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
@@ -8,31 +8,29 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
-import type { IAutoMovieRenderSectionRenderer } from "../../IAutoMovieRenderSectionRenderer";
-import { applySectionPlanes } from "../../internal/applySectionPlanes";
-import { restoreRenderModeOnce } from "../../internal/restoreRenderModeOnce";
-import { restoreRenderModeState } from "../../internal/restoreRenderModeState";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../IAutoMovieRenderViewerSubjectBounds";
+import { AutoMovieRenderInspection } from "../../AutoMovieRenderInspection";
+import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
+import { AutoMovieRenderInspectionMarks } from "../../AutoMovieRenderInspectionMarks";
+import { AutoMovieRenderInspectionMaterial } from "../../AutoMovieRenderInspectionMaterial";
 import { AutoMovieRenderInspectionPalette } from "../../AutoMovieRenderInspectionPalette";
+import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPath";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderApplyInspectionProps } from "../../IAutoMovieRenderApplyInspectionProps";
 import type { IAutoMovieRenderInspectionHandle } from "../../IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionMarkSet } from "../../IAutoMovieRenderInspectionMarkSet";
 import type { IAutoMovieRenderInspectionMeasured } from "../../IAutoMovieRenderInspectionMeasured";
 import type { IAutoMovieRenderInspectionOverlay } from "../../IAutoMovieRenderInspectionOverlay";
 import type { IAutoMovieRenderInspectionPath } from "../../IAutoMovieRenderInspectionPath";
+import type { IAutoMovieRenderSectionRenderer } from "../../IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../IAutoMovieRenderViewerSubjectBounds";
+import { applySectionPlanes } from "../../internal/applySectionPlanes";
+import { restoreRenderModeOnce } from "../../internal/restoreRenderModeOnce";
+import { restoreRenderModeState } from "../../internal/restoreRenderModeState";
 import { admitInspectionPatterns } from "./admitInspectionPatterns";
 import { buildInspectionMarks } from "./buildInspectionMarks";
-import { AutoMovieRenderInspectionMarks } from "../../AutoMovieRenderInspectionMarks";
-import { AutoMovieRenderInspection } from "../../AutoMovieRenderInspection";
-import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPath";
-import { AutoMovieRenderInspectionMaterial } from "../../AutoMovieRenderInspectionMaterial";
 import { legendInspectionMarks } from "./legendInspectionMarks";
 import { listInspectionPaths } from "./listInspectionPaths";
 import { matchInspectionPath } from "./matchInspectionPath";
-import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
-
-
 import { mergeInspectionLegends } from "./mergeInspectionLegends";
 import { placeInspectionLabels } from "./placeInspectionLabels";
 import { resolveInspectionColors } from "./resolveInspectionColors";
@@ -112,7 +110,7 @@ export function applyInspection(
 ): IAutoMovieRenderInspectionHandle {
   const scene: THREE.Scene = props.scene;
   const request: IAutoMovieInspectionRequest = props.request;
-  if (!(request.stroke > 0))
+  if (request.stroke <= 0)
     throw new Error(
       `Inspection stroke ${request.stroke} is not a positive width`,
     );
@@ -125,57 +123,76 @@ export function applyInspection(
   );
   const admitPaths: ReturnType<typeof admitInspectionPatterns> =
     admitInspectionPatterns(request, supplied, props.markKinds);
-  const asks: (kind: string) => boolean = (kind: string): boolean =>
-    request.marks.some((pattern: string): boolean =>
+  function asks(kind: string): boolean {
+    return request.marks.some((pattern: string): boolean =>
       matchInspectionPath(kind, pattern),
     );
-  const hidden: (path: string) => boolean = (path: string): boolean =>
-    request.hide.some((pattern: string): boolean =>
+  }
+  function hidden(path: string): boolean {
+    return request.hide.some((pattern: string): boolean =>
       matchInspectionPath(path, pattern),
     );
+  }
 
   // Measured marks on every drawn, visible mesh the request does not hide, read before any state changes.
   const drawn: IAutoMovieRenderInspectionPath[] = listInspectionPaths(scene);
   const {
     meshes,
     measured,
-  }: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult = AutoMovieRenderInspectionGeometry.measureMeshes({
-    drawn,
-    defects,
-    sliver: request.sliver,
-    asks,
-    hidden,
-  });
+  }: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult =
+    AutoMovieRenderInspectionGeometry.measureMeshes({
+      drawn,
+      defects,
+      sliver: request.sliver,
+      asks,
+      hidden,
+    });
 
   admitPaths(drawn, measured, asks);
-  const selects: (path: string) => boolean = (path: string): boolean =>
-    (request.parts.length === 0 ||
-      request.parts.some((pattern: string): boolean =>
-        matchInspectionPath(path, pattern),
-      )) &&
-    !hidden(path);
+  function selects(path: string): boolean {
+    return (
+      (request.parts.length === 0 ||
+        request.parts.some((pattern: string): boolean =>
+          matchInspectionPath(path, pattern),
+        )) &&
+      !hidden(path)
+    );
+  }
   const anchors: Map<string, THREE.Object3D> = new Map<
     string,
     THREE.Object3D
   >();
   scene.traverse((object: THREE.Object3D): void => {
-    const path: string = AutoMovieRenderInspectionPath.pathOf({ root: scene, object });
+    const path: string = AutoMovieRenderInspectionPath.pathOf({
+      root: scene,
+      object,
+    });
     if (!anchors.has(path)) anchors.set(path, object);
   });
 
   // The supplied marks a picture draws, grouped by the object their frame belongs to.
-  const choose: (marks: readonly IAutoMovieMark[]) => IChosen = (
-    marks: readonly IAutoMovieMark[],
-  ): IChosen =>
-    AutoMovieRenderInspectionMarks.choose({ marks, asks, selects, hidden, anchors });
+  function choose(marks: readonly IAutoMovieMark[]): IChosen {
+    return AutoMovieRenderInspectionMarks.choose({
+      marks,
+      asks,
+      selects,
+      hidden,
+      anchors,
+    });
+  }
   const ownMarks: IAutoMovieMark[] = measured.flatMap(
     (set: IAutoMovieRenderInspectionMeasured): IAutoMovieMark[] =>
       set.marks.filter((mark: IAutoMovieMark): boolean => selects(mark.path)),
   );
-  const reserved: { use: string; color: number }[] = [
+  const reserved: IApplyInspectionReservedItem[] = [
     { use: "the flag", color: AutoMovieRenderInspectionPalette.flagged },
     ...(request.shade === "clay"
-      ? [{ use: "the clay shade", color: AutoMovieRenderInspectionPalette.clay }]
+      ? [
+          {
+            use: "the clay shade",
+            color: AutoMovieRenderInspectionPalette.clay,
+          },
+        ]
       : request.shade === "faces"
         ? [
             {
@@ -189,18 +206,15 @@ export function applyInspection(
           ]
         : []),
   ];
-  const style: { stroke: number; xray: boolean } = {
+  const style: IApplyInspectionStyle = {
     stroke: request.stroke,
     xray: request.xray,
   };
-  const paint: (
+  function paint(
     sets: Iterable<[THREE.Object3D | null, readonly IAutoMovieMark[]]>,
-    kinds: ReadonlyMap<string, { color: number }>,
-  ) => IAutoMovieRenderInspectionMarkSet[] = (
-    sets: Iterable<[THREE.Object3D | null, readonly IAutoMovieMark[]]>,
-    kinds: ReadonlyMap<string, { color: number }>,
-  ): IAutoMovieRenderInspectionMarkSet[] =>
-    [...sets].map(
+    kinds: ReadonlyMap<string, IApplyInspectionPaintKindsEntry>,
+  ): IAutoMovieRenderInspectionMarkSet[] {
+    return [...sets].map(
       ([anchor, marks]: [
         THREE.Object3D | null,
         readonly IAutoMovieMark[],
@@ -216,6 +230,7 @@ export function applyInspection(
         ),
       }),
     );
+  }
   const objectPaths: string[] = [
     ...new Set<string>(
       drawn.map((entry: IAutoMovieRenderInspectionPath): string => entry.path),
@@ -247,8 +262,10 @@ export function applyInspection(
       }
 
     // Shade: the override owns its own failure, so the undo is recorded once it stands.
-    const shade: { update: () => void; restore: () => void } =
-      AutoMovieRenderInspection.applyShade({ scene, shade: request.shade });
+    const shade: IApplyInspectionShade = AutoMovieRenderInspection.applyShade({
+      scene,
+      shade: request.shade,
+    });
     undo.push(shade.restore);
 
     // Colours: the meshes the request colours take their colour over the shade.
@@ -270,7 +287,7 @@ export function applyInspection(
       scene.remove(group);
     });
     let current: IChosen = choose(supplied);
-    let kinds: Map<string, { label: string; color: number }> =
+    let kinds: Map<string, IApplyInspectionKindsEntry> =
       resolveInspectionColors({
         marks: [...current.marks, ...ownMarks],
         reserved,
@@ -317,7 +334,7 @@ export function applyInspection(
     // The legend and the selection are rewritten in place whenever the supplied marks change.
     const legend: IAutoMovieInspectionLegendEntry[] = [];
     const selected: string[] = [];
-    const describe: () => void = (): void => {
+    function describe(): void {
       const marks: IAutoMovieMark[] = [...current.marks, ...ownMarks];
       legend.splice(
         0,
@@ -335,24 +352,24 @@ export function applyInspection(
           marks.map((mark: IAutoMovieMark): string => mark.path),
         ),
       );
-    };
+    }
     describe();
 
     let size: [number, number] | null = null;
-    const update: (marks?: readonly IAutoMovieMark[]) => void = (
-      marks?: readonly IAutoMovieMark[],
-    ): void => {
+    function update(marks?: readonly IAutoMovieMark[]): void {
       if (marks !== undefined) {
         // Check the new marks before the current ones are released.
         const next: IChosen = choose(marks);
-        const nextKinds: Map<string, { label: string; color: number }> =
+        const nextKinds: Map<string, IApplyInspectionNextKindsEntry> =
           resolveInspectionColors({
             marks: [...next.marks, ...ownMarks],
             reserved,
             recolor: request.color,
           });
-        const built: IAutoMovieRenderInspectionOverlay =
-          buildInspectionMarks(paint(next.sets, nextKinds), style);
+        const built: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
+          paint(next.sets, nextKinds),
+          style,
+        );
         if (request.section !== null)
           applySectionPlanes({
             renderer,
@@ -372,26 +389,32 @@ export function applyInspection(
       for (const set of measured) set.refresh();
       own.update();
       overlay.update();
-    };
+    }
     update();
 
     // The drawn marks with the objects their frames belong to, for labels and focus.
-    const placed: () => IPlaced[] = (): IPlaced[] => [
-      ...[...current.sets].flatMap(
-        ([anchor, marks]: [
-          THREE.Object3D | null,
-          IAutoMovieMark[],
-        ]): IPlaced[] =>
-          marks.map((mark: IAutoMovieMark): IPlaced => ({ mark, anchor })),
-      ),
-      ...measured.flatMap((set: IAutoMovieRenderInspectionMeasured): IPlaced[] =>
-        set.marks
-          .filter((mark: IAutoMovieMark): boolean => selects(mark.path))
-          .map(
-            (mark: IAutoMovieMark): IPlaced => ({ mark, anchor: set.anchor }),
-          ),
-      ),
-    ];
+    function placed(): IPlaced[] {
+      return [
+        ...[...current.sets].flatMap(
+          ([anchor, marks]: [
+            THREE.Object3D | null,
+            IAutoMovieMark[],
+          ]): IPlaced[] =>
+            marks.map((mark: IAutoMovieMark): IPlaced => ({ mark, anchor })),
+        ),
+        ...measured.flatMap(
+          (set: IAutoMovieRenderInspectionMeasured): IPlaced[] =>
+            set.marks
+              .filter((mark: IAutoMovieMark): boolean => selects(mark.path))
+              .map(
+                (mark: IAutoMovieMark): IPlaced => ({
+                  mark,
+                  anchor: set.anchor,
+                }),
+              ),
+        ),
+      ];
+    }
     const shownObjects: IAutoMovieRenderInspectionPath[] = drawn.filter(
       (entry: IAutoMovieRenderInspectionPath): boolean => selects(entry.path),
     );
@@ -405,10 +428,7 @@ export function applyInspection(
         width: number,
         height: number,
         scale: number,
-      ): {
-        labels: IAutoMovieInspectionLabel[];
-        dropped: IAutoMovieInspectionLabel[];
-      } =>
+      ): IAutoMovieInspectionLabelPlacement =>
         placeInspectionLabels({
           boxes: AutoMovieRenderInspectionGeometry.measurePaths({
             objects: shownObjects,
@@ -424,7 +444,7 @@ export function applyInspection(
           scale,
         }),
       resize: (width: number, height: number): void => {
-        if (!(width > 0) || !(height > 0))
+        if (width <= 0 || height <= 0)
           throw new Error(
             `Inspection target ${width} x ${height} is not a positive size`,
           );
@@ -508,6 +528,39 @@ function surfaceLegend(
       color: AutoMovieRenderInspectionPalette.front,
       count,
     },
-    { label: "surface back", color: AutoMovieRenderInspectionPalette.back, count },
+    {
+      label: "surface back",
+      color: AutoMovieRenderInspectionPalette.back,
+      count,
+    },
   ];
+}
+
+interface IApplyInspectionReservedItem {
+  use: string;
+  color: number;
+}
+
+interface IApplyInspectionStyle {
+  stroke: number;
+  xray: boolean;
+}
+
+interface IApplyInspectionPaintKindsEntry {
+  color: number;
+}
+
+interface IApplyInspectionShade {
+  update: () => void;
+  restore: () => void;
+}
+
+interface IApplyInspectionKindsEntry {
+  label: string;
+  color: number;
+}
+
+interface IApplyInspectionNextKindsEntry {
+  label: string;
+  color: number;
 }

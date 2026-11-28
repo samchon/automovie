@@ -1,7 +1,9 @@
-import { AutoMovieArchetypeJerseyBarrier } from "../AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeUnits } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeJerseyBarrier } from "../AutoMovieArchetypeJerseyBarrier";
+import { JerseyBarrierRecipe } from "./JerseyBarrierRecipe";
 import { ObstacleDraw } from "./ObstacleDraw";
 
 /*
@@ -25,7 +27,10 @@ export function createJerseyBarrier(
   AutoMovieArchetypeJerseyBarrier.Affordance,
   AutoMovieArchetypeJerseyBarrier.Dimension
 > {
-  const { builder, d }: ObstacleDraw.IObstacle<AutoMovieArchetypeJerseyBarrier.Affordance> =
+  const {
+    builder,
+    d,
+  }: ObstacleDraw.IObstacle<AutoMovieArchetypeJerseyBarrier.Affordance> =
     ObstacleDraw.begin(
       "jerseyBarrier",
       "concrete barrier",
@@ -43,7 +48,7 @@ export function createJerseyBarrier(
   const middle: number =
     base -
     (2 * lower) /
-      Math.tan(AutoMovieArchetypeJerseyBarrier.LOWER_FACE * AutoMovieArchetypeUnits.DEGREE);
+      Math.tan(JerseyBarrierRecipe.LOWER_FACE * AutoMovieArchetypeUnits.DEGREE);
   const centre: number = base / 2;
   builder.box("curb", v(length, curb, base), v(0, curb / 2, centre), {
     color: "#b5b2aa",

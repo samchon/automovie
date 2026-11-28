@@ -1,17 +1,9 @@
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmTrajectoryKnots
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
-import {
-  HumanArmTrajectoryRangeExcess
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRangeExcess";
-import {
-  HumanArmTrajectoryRateProjection
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRateProjection";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRangeExcess";
+import { HumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRateProjection";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -125,13 +117,14 @@ export function test_motions_posture_arm_trajectory_ranges(): void {
     fit.velocities[0]![1],
     [0, 2 * scale, 2.5],
   );
-  const point = (rates: HumanArmTrajectoryKnots.IRates): number =>
-    HumanArmTrajectoryKnots.positions(
+  function point(rates: HumanArmTrajectoryKnots.IRates): number {
+    return HumanArmTrajectoryKnots.positions(
       interior.times,
       points[0]!,
       rates.velocities[0]!,
       rates.accelerations[0]!,
     )(1.2).coordinates[2]!;
+  }
   TestValidator.predicate(
     "the between-knot curve stays within its box",
     point(raw) > 10 && point(fit) < 10,

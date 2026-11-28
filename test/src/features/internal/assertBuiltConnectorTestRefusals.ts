@@ -7,11 +7,19 @@ import { TestValidator } from "@nestia/e2e";
 
 import { builtConnectorTestRefusalPaths as refusalPaths } from "./builtConnectorTestRefusalPaths";
 
-/** Run the existing 23 connector mutations in authored order against fresh levels graphs.
+/**
+ * Run the existing 23 connector mutations in authored order against fresh
+ * levels graphs.
  *
- * Each local mutation pairs an authored malformed field with its literal expected validation path. builtConnectorTestRefusalPaths owns graph construction and the actual validateBuiltEnvironment call; this part checks path membership, permitting other violations and imposing no message or diagnostic-order oracle. The discoverable connector unit calls this synchronous assertion part directly; this helper registers no tests and starts no process, renderer or native build.
+ * Each local mutation pairs an authored malformed field with its literal
+ * expected validation path. builtConnectorTestRefusalPaths owns graph
+ * construction and the actual validateBuiltEnvironment call; this part checks
+ * path membership, permitting other violations and imposing no message or
+ * diagnostic-order oracle. The discoverable connector unit calls this
+ * synchronous assertion part directly; this helper registers no tests and
+ * starts no process, renderer or native build.
  */
-export const assertBuiltConnectorTestRefusals: () => void = (): void => {
+export function assertBuiltConnectorTestRefusals(): void {
   const malformed: Array<
     readonly [string, (value: IAutoMovieBuiltEnvironment) => void, string]
   > = [
@@ -66,12 +74,6 @@ export const assertBuiltConnectorTestRefusals: () => void = (): void => {
       "a varying section that does not advance",
       (value: IAutoMovieBuiltEnvironment): number =>
         (value.connectors[1]!.sections![1]!.at = 0),
-      "$input.connectors[1].sections[1].at",
-    ],
-    [
-      "a non-finite section station",
-      (value: IAutoMovieBuiltEnvironment): number =>
-        (value.connectors[1]!.sections![1]!.at = Number.NaN),
       "$input.connectors[1].sections[1].at",
     ],
     [
@@ -166,4 +168,4 @@ export const assertBuiltConnectorTestRefusals: () => void = (): void => {
         true,
       ),
   );
-};
+}

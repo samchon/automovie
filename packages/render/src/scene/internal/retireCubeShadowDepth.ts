@@ -11,13 +11,10 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * supplemental delete. Public resetState reconciles native bindings, then the
  * caller's separate target, face and mip are restored independently.
  */
-export const retireCubeShadowDepth: (
+export function retireCubeShadowDepth(
   renderer: IAutoMovieRenderFramebufferRenderer,
   handle: WebGLTexture,
-) => void = (
-  renderer: IAutoMovieRenderFramebufferRenderer,
-  handle: WebGLTexture,
-): void => {
+): void {
   const restore: () => void = captureFramebufferRestore(renderer);
   const gl: IAutoMovieRenderFramebufferContext = renderer.getContext();
   restoreRenderModeState([
@@ -29,4 +26,4 @@ export const retireCubeShadowDepth: (
     },
     restore,
   ]);
-};
+}

@@ -155,3 +155,4 @@ The public catalogue names its source records, values and default order. Each be
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The table gives a sourced range for each free dimension and kind. The draw session refuses dimension overrides that fall outside the active band's range.
+

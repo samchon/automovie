@@ -4,6 +4,8 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
+import type { AutoMovieCliRender } from "../AutoMovieCliRender";
+
 /*
  * Selects the first usable cursor in each audit while retaining complete
  * details in the report.
@@ -12,6 +14,7 @@ import type {
  * render skips `black`, which reads a transparent frame as black.
  */
 export function listReleaseFindings(
+  gate: AutoMovieCliRender.IRenderVideoReleasePolicy,
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null,
   delivery: IAutoMovieDeliveryContentAudit.IResult,
   skip: readonly string[] = [],
@@ -23,11 +26,11 @@ export function listReleaseFindings(
         ({
           worst: { finding },
         }: IAutoMovieInspectionDiagnostics.IEpisode): boolean =>
-          finding.category === "error" && finding.confidence === "confirmed",
+          gate.isBlockingInspectionFinding(finding),
       );
     const first: IAutoMovieInspectionDiagnostics.IObservation | undefined =
-      blocking?.first.finding.category === "error" &&
-      blocking.first.finding.confidence === "confirmed"
+      blocking !== undefined &&
+      gate.isBlockingInspectionFinding(blocking.first.finding)
         ? blocking.first
         : blocking?.worst;
     details.push(
@@ -42,8 +45,7 @@ export function listReleaseFindings(
       | IAutoMovieInspectionDiagnostics.ICoverageRange
       | undefined = diagnostics.coverage.find(
       ({ coverage }: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>
-        coverage.required &&
-        (coverage.status === "deferred" || coverage.status === "unsupported"),
+        gate.isUnresolvedRequiredCoverage(coverage),
     );
     details.push(
       unresolved === undefined

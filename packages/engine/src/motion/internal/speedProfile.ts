@@ -26,7 +26,7 @@ import type { IAutoMovieSpeedProfile } from "@automovie/interface";
  * Parameter props: The start, the rates and the stretches.
  * Returns: The profile.
  * When the start, a given rate, a speed, a length, a duration
- * or a cap is not finite or not in its range, a stretch that changes speed
+ * or a cap is not in its range, a stretch that changes speed
  * lacks a rate it needs, a distance stretch's mark lies outside what its
  * length can reach from its entry speed (`speedProfileReach`), its cap is
  * below its entry or its mark, or a seconds stretch changes speed faster than
@@ -36,21 +36,20 @@ import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 export function speedProfile(
   props: IAutoMovieSpeedProfile.IProps,
 ): IAutoMovieSpeedProfile.IProfile {
-  const fail = (what: string): never => {
+  function fail(what: string): never {
     throw new Error(`speedProfile: ${what}`);
-  };
+  }
   for (const [name, rate] of [
     ["acceleration", props.acceleration],
     ["deceleration", props.deceleration],
   ] as const)
-    if (rate !== undefined && !(rate > 0))
+    if (rate !== undefined && rate <= 0)
       fail(`${name} ${rate} is not positive`);
   // A rate is read only by a stretch that changes speed; one that needs a missing rate fails there.
   const rate = (name: "acceleration" | "deceleration", k: number): number =>
     props[name] ??
     fail(`stretch ${k} changes speed, which needs the profile's ${name}`);
-  if (!(props.speed >= 0))
-    fail(`the start speed ${props.speed} is negative or not finite`);
+  if (props.speed < 0) fail(`the start speed ${props.speed} is negative`);
 
   const phases: IAutoMovieSpeedProfile.IPhase[] = [];
   const stretches: IAutoMovieSpeedProfile.IStretch[] = [];
@@ -60,12 +59,11 @@ export function speedProfile(
   props.stretches.forEach(
     (stretch: IAutoMovieSpeedProfile.Stretch, k: number): void => {
       const end: number = stretch.speed;
-      if (!(end >= 0))
-        fail(`stretch ${k}'s speed ${end} is negative or not finite`);
+      if (end < 0) fail(`stretch ${k}'s speed ${end} is negative`);
       if (stretch.kind === "seconds") {
         // One constant rate from the entry speed to the mark over the stated time.
         const seconds: number = stretch.seconds;
-        if (!(seconds > 0))
+        if (seconds <= 0)
           fail(`stretch ${k}'s duration ${seconds} is not positive`);
         const change: number = (end - v) / seconds;
         if (change > 0 && change > rate("acceleration", k))
@@ -106,9 +104,8 @@ export function speedProfile(
       // A distance stretch: accelerate toward the cap, hold, brake onto the mark.
       const length: number = stretch.length;
       const cap: number = stretch.cap;
-      if (!(length > 0))
-        fail(`stretch ${k}'s length ${length} is not positive`);
-      if (!(cap > 0 && cap >= v && cap >= end))
+      if (length <= 0) fail(`stretch ${k}'s length ${length} is not positive`);
+      if (cap <= 0 || cap < v || cap < end)
         fail(
           `stretch ${k}'s cap ${cap} is not positive or lies below its entry ${v} or its mark ${end}`,
         );
@@ -198,7 +195,7 @@ export function speedProfile(
   const length: number = s;
   const first: number = props.start;
   const last: number = t;
-  const at = (seconds: number): IAutoMovieSpeedProfile.IState => {
+  function at(seconds: number): IAutoMovieSpeedProfile.IState {
     // Held at the start before the first second, then moving at the start speed from it.
     if (seconds < first) return { distance: 0, speed: 0, acceleration: 0 };
     if (phases.length === 0 || seconds === first)
@@ -229,8 +226,8 @@ export function speedProfile(
       speed: phase.speed + phase.acceleration * into,
       acceleration: seconds > last ? 0 : phase.acceleration,
     };
-  };
-  const when = (distance: number): number => {
+  }
+  function when(distance: number): number {
     const d: number = Math.max(0, Math.min(length, distance));
     const phase: IAutoMovieSpeedProfile.IPhase | undefined = phases.find(
       (p: IAutoMovieSpeedProfile.IPhase): boolean => d <= p.to,
@@ -264,7 +261,7 @@ export function speedProfile(
             ),
           ))
     );
-  };
+  }
   return {
     phases,
     stretches,

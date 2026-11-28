@@ -8,17 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanStance } from "@automovie/motions";
-import {
-  AutoMovieMotionHumanLean
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanLean } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** Rounding of the hips' placed shift, metres. */
@@ -57,12 +51,14 @@ const FEET: readonly AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
  */
 export async function test_motions_compose_lean_sway(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const bones = (
+  function bones(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture));
-  const hips = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    bones(posture).get("hips")!.worldPosition;
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return poseBones(body, resolveHumanPosture(body, posture));
+  }
+  function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return bones(posture).get("hips")!.worldPosition;
+  }
   const standing: IAutoMovieMotionHumanPosture =
     AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 0);
 

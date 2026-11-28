@@ -41,3 +41,4 @@ The caller-owned barycentric vector aligns with vertices and preserves small neg
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The signed metre value is front minus back depth, with zero at contact and negative when order reverses.
+

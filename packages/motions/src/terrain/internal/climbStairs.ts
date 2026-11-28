@@ -22,11 +22,11 @@ import { standUpright } from "../../actions/internal/standUpright";
 import { walkRoot } from "../../actions/internal/walkRoot";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { swungArms } from "../../carrier/internal/swungArms";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { motionManner } from "../../compose/internal/motionManner";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { walk } from "../../gait/internal/walk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -224,9 +224,9 @@ export namespace climbStairs {
       EDGE - climbStairsBounds.EDGE_MARGIN,
       CLEARANCE,
     );
-    const required: (side: AutoMovieHumanSide) => (z: number) => number = (
-      side: AutoMovieHumanSide,
-    ): ((z: number) => number) => footing.required(side, profile);
+    function required(side: AutoMovieHumanSide): (z: number) => number {
+      return footing.required(side, profile);
+    }
 
     // The step schedule: which foot goes to which tread, in order.
     const steps: climbStairsPrints.IStep[] = climbStairsPrints.schedule(
@@ -247,10 +247,7 @@ export namespace climbStairs {
     });
     instants.push({ name: "arrived", seconds: steps.length * period });
     const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock(
-        (steps.length + climbStairsBounds.SETTLE) * period,
-        instants,
-      ),
+      motionClock((steps.length + climbStairsBounds.SETTLE) * period, instants),
       modifiers,
       { holds: [] },
     );
@@ -284,7 +281,7 @@ export namespace climbStairs {
       ).root;
     }
     const stance: IAutoMovieVector3[] = [standing.root];
-    const now: Record<AutoMovieHumanSide, IPrint> = {
+    const now: Record<AutoMovieHumanSide, climbStairsPrints.IPrint> = {
       left: print("left", 0),
       right: print("right", 0),
     };
@@ -296,7 +293,7 @@ export namespace climbStairs {
       const resolution: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution();
       for (const [index, { side, level }] of steps.entries()) {
-        const footprint: IPrint = print(side, level);
+        const footprint: climbStairsPrints.IPrint = print(side, level);
         now[side] = footprint;
         prints[side].push({ print: footprint, step: index + 1 });
         const root: IAutoMovieVector3 = stand.root(
@@ -454,13 +451,12 @@ export namespace climbStairs {
       },
     );
 
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
-        clock,
-        contact: "arrived",
-        primitives: [climb],
-      });
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
+      clock,
+      contact: "arrived",
+      primitives: [climb],
+    });
     const railed: IAutoMovieMotionHumanActionPlan =
       p.rail === undefined ? plan : climbStairsRail(context, plan, p.rail);
 
@@ -491,10 +487,5 @@ export namespace climbStairs {
   /*
    * The record of `IPrintsItemEntry`'s site.
    */
-  type IPrintsItemEntry = { print: IPrint; step: number };
-
-  /*
-   * A footprint: the foot's placement and the tread it is on, 0 for the floor.
-   */
-  type IPrint = climbStairsPrints.IPrint;
+  type IPrintsItemEntry = { print: climbStairsPrints.IPrint; step: number };
 }

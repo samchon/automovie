@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -41,16 +42,22 @@ export namespace AutoMovieEngineConstructionSkinCut {
    */
   export function create(
     input: IAutoMovieConstructionSkinCut.IInput,
-  ): IAutoMovieConstructionSkinCut.ICut | string {
+  ): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> {
     const { surface, planes, into }: IAutoMovieConstructionSkinCut.IInput =
       input;
     const turn: number = 2 * Math.PI;
     const m: number = input.samples;
-    if (planes.length === 0) return "the cut has no plane";
-    if (!(m >= 8)) return `the cut's ${m} samples are fewer than 8`;
+    if (planes.length === 0)
+      return { success: false, reason: "the cut has no plane" };
+    if (m < 8)
+      return {
+        success: false,
+        reason: `the cut's ${m} samples are fewer than 8`,
+      };
     const ordered: number[] =
       into === 1 ? [...input.stations] : [...input.stations].reverse();
-    if (ordered.length < 2) return "the face has fewer than two stations";
+    if (ordered.length < 2)
+      return { success: false, reason: "the face has fewer than two stations" };
     const [low, high]: [number, number] = [
       Math.min(ordered[0]!, ordered[ordered.length - 1]!),
       Math.max(ordered[0]!, ordered[ordered.length - 1]!),
@@ -61,9 +68,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
      * The region's function at a point with each plane's weight in its
      * gradient.
      */
-    const field = (
-      p: readonly number[],
-    ): { value: number; weights: number[] } => {
+    function field(p: readonly number[]): ICreateFieldResult {
       const g: number[] = planes.map(
         (plane: IAutoMovieConstructionSkinCut.IPlane): number =>
           plane.normal[0] * (p[0]! - plane.point[0]) +
@@ -88,25 +93,16 @@ export namespace AutoMovieEngineConstructionSkinCut {
         value: least - round * Math.log(sum),
         weights: e.map((x: number): number => x / sum),
       };
-    };
-    const residual = (u: number, psi: number): number =>
-      field(surface.jet(u, psi).p).value;
+    }
+    function residual(u: number, psi: number): number {
+      return field(surface.jet(u, psi).p).value;
+    }
 
     /*
      * The residual's first and second partial derivatives on the skin at a
      * chart point.
      */
-    const partials = (
-      u: number,
-      psi: number,
-    ): {
-      F: number;
-      Fu: number;
-      Fv: number;
-      Fuu: number;
-      Fuv: number;
-      Fvv: number;
-    } => {
+    function partials(u: number, psi: number): ICreatePartialsResult {
       const j: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
       const { value, weights }: { value: number; weights: number[] } = field(
         j.p,
@@ -121,7 +117,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
           ];
         },
       );
-      const Q = (a: Vec3, b: Vec3): number => {
+      function Q(a: Vec3, b: Vec3): number {
         if (round === undefined) return 0;
         let sum: number = 0;
         planes.forEach(
@@ -130,7 +126,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
           },
         );
         return -(sum - dot(grad, a) * dot(grad, b)) / round;
-      };
+      }
       return {
         F: value,
         Fu: dot(grad, j.u),
@@ -139,16 +135,19 @@ export namespace AutoMovieEngineConstructionSkinCut {
         Fuv: Q(j.u, j.v) + dot(grad, j.uv),
         Fvv: Q(j.v, j.v) + dot(grad, j.vv),
       };
-    };
+    }
 
     /*
      * The first root from the facing end by the stations' bracket and
      * bisection, or why there is none.
      */
-    const bracketed = (psi: number): number | string => {
+    function bracketed(psi: number): IAutoMovieResult<number> {
       let before: number = ordered[0]!;
-      if (!(residual(before, psi) < 0))
-        return `at phase ${psi} rad the skin is already inside the cut at the end that faces the band`;
+      if (residual(before, psi) >= 0)
+        return {
+          success: false,
+          reason: `at phase ${psi} rad the skin is already inside the cut at the end that faces the band`,
+        };
       for (let i: number = 1; i < ordered.length; ++i) {
         const here: number = ordered[i]!;
         if (residual(here, psi) > 0) {
@@ -159,47 +158,55 @@ export namespace AutoMovieEngineConstructionSkinCut {
             if (residual(mid, psi) > 0) hi = mid;
             else lo = mid;
           }
-          return hi;
+          return { success: true, value: hi };
         }
         before = here;
       }
-      return `at phase ${psi} rad the skin never enters the cut inside its domain [${low}, ${high}] mm`;
-    };
+      return {
+        success: false,
+        reason: `at phase ${psi} rad the skin never enters the cut inside its domain [${low}, ${high}] mm`,
+      };
+    }
 
     // The admitted roots at the sample phases.
     const table: number[] = [];
     for (let k: number = 0; k < m; ++k) {
       const psi: number = (turn * k) / m;
-      const root: number | string = bracketed(psi);
-      if (typeof root === "string") return root;
-      if (!(into * partials(root, psi).Fu > 0))
-        return `at phase ${psi} rad the skin is tangent to the cut`;
-      table.push(root);
+      const root: IAutoMovieResult<number> = bracketed(psi);
+      if (!root.success) return root;
+      if (into * partials(root.value, psi).Fu <= 0)
+        return {
+          success: false,
+          reason: `at phase ${psi} rad the skin is tangent to the cut`,
+        };
+      table.push(root.value);
     }
 
     /*
      * The root at any phase: Newton from the admitted roots, else the bracket.
      */
-    const solve = (psi: number): number => {
+    function solve(psi: number): number {
       const x: number = (((psi % turn) + turn) % turn) * (m / turn);
       const k: number = Math.min(m - 1, Math.floor(x));
       const f: number = x - k;
       let u: number = table[k]! * (1 - f) + table[(k + 1) % m]! * f;
       for (let step: number = 0; step < 24; ++step) {
         const { F, Fu }: { F: number; Fu: number } = partials(u, psi);
-        if (!(into * Fu > 0)) break;
+        if (into * Fu <= 0) break;
         const next: number = u - F / Fu;
-        if (!(next >= low && next <= high)) break;
+        if (next < low || next > high) break;
         if (Math.abs(next - u) <= 4 * Number.EPSILON * Math.max(1, Math.abs(u)))
           return next;
         u = next;
       }
-      const root: number | string = bracketed(psi);
-      if (typeof root === "string")
-        throw new AutoMovieEngineLoftAdmissionError(`${surface.name}'s cut: ${root}`);
-      return root;
-    };
-    return {
+      const root: IAutoMovieResult<number> = bracketed(psi);
+      if (!root.success)
+        throw new AutoMovieEngineLoftAdmissionError(
+          `${surface.name}'s cut: ${root.reason}`,
+        );
+      return root.value;
+    }
+    const value: IAutoMovieConstructionSkinCut.ICut = {
       reach: [Math.min(...table), Math.max(...table)],
       at: (psi: number): [number, number, number] => {
         const u: number = solve(psi);
@@ -210,7 +217,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
           Fuv: number;
           Fvv: number;
         } = partials(u, psi);
-        if (!(into * d.Fu > 0))
+        if (into * d.Fu <= 0)
           throw new AutoMovieEngineLoftAdmissionError(
             `${surface.name}'s cut: at phase ${psi} rad the skin is tangent to the cut`,
           );
@@ -222,6 +229,21 @@ export namespace AutoMovieEngineConstructionSkinCut {
         ];
       },
     };
+    return { success: true, value };
+  }
+
+  interface ICreateFieldResult {
+    value: number;
+    weights: number[];
+  }
+
+  interface ICreatePartialsResult {
+    F: number;
+    Fu: number;
+    Fv: number;
+    Fuu: number;
+    Fuv: number;
+    Fvv: number;
   }
 }
 

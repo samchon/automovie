@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -129,7 +132,7 @@ import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
     body: IAutoMovieMotionHumanBody,
     frozen: Frozen,
   ): void {
-    if (!(course.to > course.from)) {
+    if (course.to <= course.from) {
       course.knots = [
         { seconds: course.from, reading: own(frozen(course.from)) },
       ];

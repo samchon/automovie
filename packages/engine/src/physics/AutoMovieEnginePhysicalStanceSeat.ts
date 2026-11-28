@@ -2,7 +2,6 @@ import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 
-
 /** The seat and the load filter of {@link AutoMovieEnginePhysicalStanceSeat}. */
 export namespace AutoMovieEnginePhysicalStanceSeat {
   /**
@@ -10,10 +9,11 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    *
    * - Seated: its sole's far edge rises by the outline's span times the sine of
    *   its turn from the plant; it leaves seated above
-   *   `AutoMovieEnginePhysicalStanceBalance.UNSEAT` and returns below `RESEAT`, each held for
-   *   `DWELL` (Coros, Beaudoin and van de Panne 2010, Section 3.3).
-   * - Load: the floor's measured normal force, low-passed over
-   *   `LOAD_SECONDS`; it decides lift-off and touchdown only.
+   *   `AutoMovieEnginePhysicalStanceBalance.UNSEAT` and returns below `RESEAT`,
+   *   each held for `DWELL` (Coros, Beaudoin and van de Panne 2010, Section
+   *   3.3).
+   * - Load: the floor's measured normal force, low-passed over `LOAD_SECONDS`; it
+   *   decides lift-off and touchdown only.
    * - Bearing: whether the foot can carry the centre of pressure is geometry, a
    *   sole point within the contact skin of the floor, never its measured load,
    *   which is itself the result of where the command put the centre of
@@ -25,8 +25,8 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    * - Entry: a foot out of contact, no floor constraint on it and its load under
    *   `RELEASE` of the weight, has left the holds, and its share is zero; once
    *   it touches again the share ramps toward one over `FADE`, the upper bound
-   *   of its normal force ramping in with it, mirrored at lift-off, and the foot
-   *   is added with zero error at the pose it touched in (design-4017-qp3,
+   *   of its normal force ramping in with it, mirrored at lift-off, and the
+   *   foot is added with zero error at the pose it touched in (design-4017-qp3,
    *   Section 3, rules 2 and 3; Herzog et al. 2016, Section 5.3).
    *
    * @param input The seat, the sole's present height spread, metres, the
@@ -37,7 +37,9 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    * @returns Whether the foot touched again this substep after it had left the
    *   holds, so its anchor is latched where it stands.
    */
-  export function advance(input: Parameters<typeof updateSeat>[0]): ReturnType<typeof updateSeat> {
+  export function advance(
+    input: Parameters<typeof updateSeat>[0],
+  ): ReturnType<typeof updateSeat> {
     return updateSeat(input);
   }
   /** One stance foot's seating, as the recovery state keeps it. */
@@ -46,8 +48,8 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
   >[string];
 
   /**
-   * A load low-passed over `AutoMovieEnginePhysicalStanceBalance.LOAD_SECONDS`, so a single
-   * substep's contact flicker does not decide it.
+   * A load low-passed over `AutoMovieEnginePhysicalStanceBalance.LOAD_SECONDS`,
+   * so a single substep's contact flicker does not decide it.
    *
    * @param previous The filtered load so far, newtons.
    * @param measured This substep's load, newtons.
@@ -67,33 +69,35 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
   }
 }
 
-function updateSeat(input: {
-  seat: AutoMovieEnginePhysicalStanceSeat.ISeat;
-  spread: number;
-  load: number;
-  grounded: boolean;
-  touching: boolean;
-  weight: number;
-  seconds: number;
-  dt: number;
-}): boolean {
+function updateSeat(input: IUpdateSeatInput): boolean {
   const { seat } = input;
 
   // The sole's own relief is latched when its stance begins, so a curved
   // sole is not read as lifted; an edge lifting raises the spread past it.
-  const lift: number = Math.max(0, input.spread - (seat.relief ?? input.spread));
+  const lift: number = Math.max(
+    0,
+    input.spread - (seat.relief ?? input.spread),
+  );
   const opposite: boolean = seat.seated
     ? lift > AutoMovieEnginePhysicalStanceBalance.UNSEAT
     : lift < AutoMovieEnginePhysicalStanceBalance.RESEAT;
   if (!opposite) seat.since = input.seconds;
-  else if (input.seconds - seat.since >= AutoMovieEnginePhysicalStanceBalance.DWELL) {
+  else if (
+    input.seconds - seat.since >=
+    AutoMovieEnginePhysicalStanceBalance.DWELL
+  ) {
     seat.seated = !seat.seated;
     seat.since = input.seconds;
   }
-  seat.load = AutoMovieEnginePhysicalStanceSeat.lowPass(seat.load ?? 0, input.load, input.dt);
+  seat.load = AutoMovieEnginePhysicalStanceSeat.lowPass(
+    seat.load ?? 0,
+    input.load,
+    input.dt,
+  );
   const step: number = input.dt / AutoMovieEnginePhysicalStanceBalance.FADE;
-  const toward = (share: number, target: number): number =>
-    share + Math.max(-step, Math.min(step, target - share));
+  function toward(share: number, target: number): number {
+    return share + Math.max(-step, Math.min(step, target - share));
+  }
   seat.bearing = input.grounded ? toward(seat.bearing ?? 1, 1) : 0;
   seat.flat = toward(seat.flat ?? 1, input.grounded && seat.seated ? 1 : 0);
   const left: boolean =
@@ -102,4 +106,15 @@ function updateSeat(input: {
   const entered: boolean = seat.entry === 0 && !left;
   seat.entry = left ? 0 : toward(seat.entry ?? 1, 1);
   return entered;
+}
+
+interface IUpdateSeatInput {
+  seat: AutoMovieEnginePhysicalStanceSeat.ISeat;
+  spread: number;
+  load: number;
+  grounded: boolean;
+  touching: boolean;
+  weight: number;
+  seconds: number;
+  dt: number;
 }

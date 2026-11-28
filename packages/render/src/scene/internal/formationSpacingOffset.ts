@@ -19,33 +19,29 @@ import * as THREE from "three";
  * later narrow to Float32, while chunk-centre culling keeps double values;
  * sharing one placement law avoids independently rounded coordinates.
  */
-export const formationSpacingOffset: (
-  point: { x: number; y: number; z: number },
+export function formationSpacingOffset(
+  point: IFormationSpacingOffsetPoint,
   anchor: IAutoMovieCompiledFormation["anchor"],
-  spacing: { lateral: number; depth: number },
+  spacing: IFormationSpacingOffsetSpacing,
   baseFacingDeg: number,
-) => THREE.Vector3 = (
-  point: { x: number; y: number; z: number },
-  anchor: IAutoMovieCompiledFormation["anchor"],
-  spacing: { lateral: number; depth: number },
-  baseFacingDeg: number,
-): THREE.Vector3 => {
-  const placed: IAutoMovieVector3 = AutoMovieEnginePopulationFormation.transformFormationPoint(
-    {
-      x: point.x - anchor.x,
-      y: point.y - anchor.y,
-      z: point.z - anchor.z,
-    },
-    ROOT_ORIGIN,
-    {
-      translation: ROOT_ORIGIN,
-      facingOffsetDeg: 0,
-      spacingScale: spacing,
-    },
-    baseFacingDeg,
-  );
+): THREE.Vector3 {
+  const placed: IAutoMovieVector3 =
+    AutoMovieEnginePopulationFormation.transformFormationPoint(
+      {
+        x: point.x - anchor.x,
+        y: point.y - anchor.y,
+        z: point.z - anchor.z,
+      },
+      ROOT_ORIGIN,
+      {
+        translation: ROOT_ORIGIN,
+        facingOffsetDeg: 0,
+        spacingScale: spacing,
+      },
+      baseFacingDeg,
+    );
   return new THREE.Vector3(placed.x, placed.y, placed.z);
-};
+}
 
 /*
  * The group node's own origin, which every local offset is measured about.
@@ -55,3 +51,14 @@ export const formationSpacingOffset: (
  * either slot would move the origin of every crowd at the same time.
  */
 const ROOT_ORIGIN: IAutoMovieVector3 = Object.freeze({ x: 0, y: 0, z: 0 });
+
+interface IFormationSpacingOffsetPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IFormationSpacingOffsetSpacing {
+  lateral: number;
+  depth: number;
+}

@@ -10,8 +10,7 @@ import type {
  * to that coupling's flexion and held beyond (`IAutoMovieFlexedAbduction`);
  * extension keeps the neutral ceiling.
  * Parameter constraint: The joint's range.
- * Parameter flexion: Its flexion, degrees, or null at rest; a non-finite flexion
- * reads as rest.
+ * Parameter flexion: Its flexion, degrees, or null at rest.
  * Returns: The interval, the constraint's own when it has no coupling or the
  * flexion adds nothing; null for an immobile axis.
  */

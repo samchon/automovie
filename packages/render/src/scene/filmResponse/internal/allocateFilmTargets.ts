@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
 import type { IAutoMovieRenderFilmGlareKernel } from "../../IAutoMovieRenderFilmGlareKernel";
+import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
 
 /*
  * Make the film response stage's targets of a raster: the linear half-float
@@ -13,16 +13,12 @@ export function allocateFilmTargets(
   width: number,
   height: number,
 ): allocateFilmTargets.ITargets {
-  const target: (
+  function target(
     w: number,
     h: number,
     depth: boolean,
-  ) => THREE.WebGLRenderTarget = (
-    w: number,
-    h: number,
-    depth: boolean,
-  ): THREE.WebGLRenderTarget =>
-    new THREE.WebGLRenderTarget(w, h, {
+  ): THREE.WebGLRenderTarget {
+    return new THREE.WebGLRenderTarget(w, h, {
       type: THREE.HalfFloatType,
       format: THREE.RGBAFormat,
       minFilter: THREE.LinearFilter,
@@ -33,12 +29,13 @@ export function allocateFilmTargets(
       depthBuffer: depth,
       ...(depth ? { depthTexture: new THREE.DepthTexture(w, h) } : {}),
     });
-  const size: (level: number) => [number, number] = (
-    level: number,
-  ): [number, number] => [
-    Math.max(1, Math.ceil(width / 2 ** level)),
-    Math.max(1, Math.ceil(height / 2 ** level)),
-  ];
+  }
+  function size(level: number): [number, number] {
+    return [
+      Math.max(1, Math.ceil(width / 2 ** level)),
+      Math.max(1, Math.ceil(height / 2 ** level)),
+    ];
+  }
   const plans: IAutoMovieRenderFilmGlareKernel[] =
     planFilmGlareImplementation(height);
   const deepest: number = Math.max(

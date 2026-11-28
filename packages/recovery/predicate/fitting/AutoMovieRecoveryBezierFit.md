@@ -11,3 +11,4 @@ Arc-length-weighted endpoint-handle normal equations retain the declared one-sid
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The fit copies the borrowed point tuples once and accumulates physical length before fitting. Each candidate visits only its observation interval and gets at most four accepted-improvement rounds. Splitting increases the span partition while the allowed span count bounds queued and emitted work. Workspace is local and the observer receives only a copy of accepted local parameters.
+

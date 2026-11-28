@@ -1,16 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeDinghyData } from "./internal/AutoMovieArchetypeDinghyData";
-
 
 /** The canonical producer and authoring contract for a sailing dinghy. */
 export namespace AutoMovieArchetypeDinghy {
@@ -29,7 +26,8 @@ export namespace AutoMovieArchetypeDinghy {
    * @param params Optional scene ID and fixed figures in metres or kilograms.
    * @param seed Optional seed for the factory. The dimension bands are fixed.
    * @returns The hull with its standing surfaces and articulated controls.
-   * @throws {AutoMovieArchetypeRefusal} For a value other than the fixed figure.
+   * @throws {AutoMovieArchetypeRefusal} For a value other than the fixed
+   *   figure.
    */
   export function create(
     params: AutoMovieArchetypeDinghy.IParams = {},
@@ -87,17 +85,11 @@ export namespace AutoMovieArchetypeDinghy {
    */
   export const EXTENSION: number = 0.75;
 
-  /**
-   * Overall length and beam in metres, hull and rig mass in kilograms.
-   */
+  /** Overall length and beam in metres, hull and rig mass in kilograms. */
   export type Dimension = "length" | "beam" | "mass";
-  /**
-   * Optional scene ID and values equal to the figures in {@link BANDS}.
-   */
+  /** Optional scene ID and values equal to the figures in {@link BANDS}. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    /**
-     * Scene subject ID. Defaults to `dinghy`.
-     */
+    /** Scene subject ID. Defaults to `dinghy`. */
     id?: string;
   }
   /** Units of fixed reference dimensions. */
@@ -114,8 +106,16 @@ export namespace AutoMovieArchetypeDinghy {
    * The 82 kg includes the published 73 kg hull and a staged 9 kg rig.
    */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(3.64, 3.64, AutoMovieArchetypeDinghyData.HULL),
-    beam: AutoMovieArchetypeBand.metres(1.42, 1.42, AutoMovieArchetypeDinghyData.HULL),
+    length: AutoMovieArchetypeBand.metres(
+      3.64,
+      3.64,
+      AutoMovieArchetypeDinghyData.HULL,
+    ),
+    beam: AutoMovieArchetypeBand.metres(
+      1.42,
+      1.42,
+      AutoMovieArchetypeDinghyData.HULL,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       82,
@@ -145,7 +145,7 @@ function hull(builder: Build, length: number, beam: number): void {
     { z: length * 0.38, half: beam * 0.32, keel: -0.125 },
     { z: length / 2, half: 0.02, keel: 0.12 },
   ];
-  const ring = (s: ISection, inner: boolean): IAutoMovieVector3[] => {
+  function ring(s: ISection, inner: boolean): IAutoMovieVector3[] {
     const width: number = s.half * (inner ? 0.94 : 1);
     const keel: number = s.keel + (inner ? 0.017 : 0);
     return [
@@ -156,7 +156,7 @@ function hull(builder: Build, length: number, beam: number): void {
       AutoMovieArchetypeDinghyData.v(width * 0.76, keel + 0.06, s.z),
       AutoMovieArchetypeDinghyData.v(width, rim, s.z),
     ];
-  };
+  }
   const frames: readonly IRing[] = panels.map(
     (p: ISection): IRing => ({
       inner: ring(p, true),
@@ -206,21 +206,32 @@ function hull(builder: Build, length: number, beam: number): void {
     builder.affordance({
       id,
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(AutoMovieArchetypeDinghyData.v(0, FLOOR, z)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieArchetypeDinghyData.v(0, FLOOR, z),
+      ),
       extent: null,
       width,
       depth: 0.76,
     });
-  builder.box("daggerboard", AutoMovieArchetypeDinghyData.v(0.046, 0.56, 0.29), AutoMovieArchetypeDinghyData.v(0, -0.37, 0.51), {
-    color: SPARS,
-  });
+  builder.box(
+    "daggerboard",
+    AutoMovieArchetypeDinghyData.v(0.046, 0.56, 0.29),
+    AutoMovieArchetypeDinghyData.v(0, -0.37, 0.51),
+    {
+      color: SPARS,
+    },
+  );
 }
 
 /*
  * Main sail, boom and sheet, sharing the mast pivot and a posed hand end.
  */
 function mainRig(builder: Build, length: number): void {
-  const tack: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(0, 1.18, length * 0.25);
+  const tack: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
+    0,
+    1.18,
+    length * 0.25,
+  );
   const boomLength: number = length * 0.64;
   const clew: IAutoMovieVector3 = { ...tack, z: tack.z - boomLength };
   const head: IAutoMovieVector3 = {
@@ -253,7 +264,11 @@ function mainRig(builder: Build, length: number): void {
   builder.affordance({
     id: "boom",
     kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(tack, AutoMovieArchetypeDinghyData.v(0, 1, 0), AutoMovieArchetypeDinghyData.v(0, 0, -1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      tack,
+      AutoMovieArchetypeDinghyData.v(0, 1, 0),
+      AutoMovieArchetypeDinghyData.v(0, 0, -1),
+    ),
     extent: null,
     reverse: 65,
     travel: 65,
@@ -268,7 +283,11 @@ function mainRig(builder: Build, length: number): void {
   });
   // Centre mainsheet: the sheet runs from the clew down to a floor block,
   // and its tail leads up from the block to the helm's forward hand.
-  const block: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(0, FLOOR + 0.11, -0.05);
+  const block: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
+    0,
+    FLOOR + 0.11,
+    -0.05,
+  );
   const take: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(0, 0.7, 0.45);
   builder.ball("sheet-block", 0.049, block, { color: SPARS });
   builder.affordance({
@@ -282,14 +301,22 @@ function mainRig(builder: Build, length: number): void {
   builder.affordance({
     id: "sheetSwing",
     kind: "wheel",
-    frame: AutoMovieArchetypeFrame.facing(block, AutoMovieArchetypeDinghyData.v(0, 1, 0), AutoMovieArchetypeDinghyData.v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      block,
+      AutoMovieArchetypeDinghyData.v(0, 1, 0),
+      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+    ),
     extent: null,
     travel: 180,
   });
   builder.affordance({
     id: "sheetLift",
     kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(block, AutoMovieArchetypeDinghyData.v(-1, 0, 0), AutoMovieArchetypeDinghyData.v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      block,
+      AutoMovieArchetypeDinghyData.v(-1, 0, 0),
+      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+    ),
     extent: null,
     reverse: 60,
     travel: 40,
@@ -339,7 +366,11 @@ function mainRig(builder: Build, length: number): void {
  * hinged tiller extension does.
  */
 function helm(builder: Build, length: number): void {
-  const pivot: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(0, 0.32, -length / 2);
+  const pivot: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
+    0,
+    0.32,
+    -length / 2,
+  );
   const end: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(0, 0.42, -0.95);
   const tip: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
     0,
@@ -360,7 +391,11 @@ function helm(builder: Build, length: number): void {
   builder.affordance({
     id: "rudder",
     kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(pivot, AutoMovieArchetypeDinghyData.v(0, 1, 0), AutoMovieArchetypeDinghyData.v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      pivot,
+      AutoMovieArchetypeDinghyData.v(0, 1, 0),
+      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+    ),
     extent: null,
     reverse: 40,
     travel: 40,
@@ -376,7 +411,11 @@ function helm(builder: Build, length: number): void {
   builder.affordance({
     id: "extensionSwing",
     kind: "wheel",
-    frame: AutoMovieArchetypeFrame.facing(end, AutoMovieArchetypeDinghyData.v(0, 1, 0), AutoMovieArchetypeDinghyData.v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      end,
+      AutoMovieArchetypeDinghyData.v(0, 1, 0),
+      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+    ),
     extent: null,
     travel: 120,
     rides: "rudder",
@@ -384,7 +423,11 @@ function helm(builder: Build, length: number): void {
   builder.affordance({
     id: "extensionLift",
     kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(end, AutoMovieArchetypeDinghyData.v(-1, 0, 0), AutoMovieArchetypeDinghyData.v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      end,
+      AutoMovieArchetypeDinghyData.v(-1, 0, 0),
+      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+    ),
     extent: null,
     reverse: 20,
     travel: 90,
@@ -395,7 +438,11 @@ function helm(builder: Build, length: number): void {
     id: "tiller",
     kind: "handle",
     symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(grip, AutoMovieArchetypeDinghyData.v(0, 1, 0), AutoMovieArchetypeDinghyData.v(0, 0, 1)),
+    frame: AutoMovieArchetypeFrame.facing(
+      grip,
+      AutoMovieArchetypeDinghyData.v(0, 1, 0),
+      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+    ),
     extent: null,
     grip: "power",
     aperture: 0.025,

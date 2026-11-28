@@ -21,18 +21,26 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The parallel and skew fixtures have one-unit perpendicular gaps, crossing gives zero and the collinear endpoints leave a gap of two. A collapsed segment acts as its single point.
  */
 export function test_engine_math_segment_segment_distance(): void {
-  const p = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
-  const near = (
+  function p(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
+  function near(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     c: IAutoMovieVector3,
     d: IAutoMovieVector3,
     expected: number,
-  ): boolean => nclose(AutoMovieEngineMath.segmentSegmentDistance(a, b, c, d), expected, 1e-12);
+  ): boolean {
+    return nclose(
+      AutoMovieEngineMath.segmentSegmentDistance(a, b, c, d),
+      expected,
+      1e-12,
+    );
+  }
   TestValidator.predicate(
     "parallel",
     near(p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), p(1, 1, 0), 1),

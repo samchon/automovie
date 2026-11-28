@@ -77,21 +77,7 @@ const JITTER_Z: number = 0x7370727a;
  * advancing. Scratch storage becomes collectible on return; appended particles
  * belong to the caller's output list.
  */
-const emit: (props: {
-  domain: IAutoMovieFluidDomain;
-  state: IAutoMovieFluidState;
-  spray: IAutoMovieFluidSpray;
-  time: number;
-  cameraDistance: number;
-  particles: IAutoMovieFluidSprayParticle[];
-}) => void = (props: {
-  domain: IAutoMovieFluidDomain;
-  state: IAutoMovieFluidState;
-  spray: IAutoMovieFluidSpray;
-  time: number;
-  cameraDistance: number;
-  particles: IAutoMovieFluidSprayParticle[];
-}): void => {
+function emit(props: IEmitProps): void {
   const domain: IAutoMovieFluidDomain = props.domain;
   const spray: IAutoMovieFluidSpray = props.spray;
   const cell: number = spray.row * domain.grid.columns + spray.column;
@@ -100,13 +86,8 @@ const emit: (props: {
     y: domain.grid.origin.y + domain.bed[cell]! + props.state.depth[cell]!,
     z: domain.grid.origin.z + (spray.row + 0.5) * domain.grid.cellZ,
   };
-  // Reject a stride that cannot select spawn indices before taking a remainder.
   const stride: number =
     1 + Math.floor(Math.max(0, props.cameraDistance) / spray.lodDistance);
-  if (!(stride > 0 && stride < Infinity))
-    throw new Error(
-      `fluid domain "${domain.id}" cannot sample spray at a non-finite camera distance or LOD stride`,
-    );
   const newest: number = Math.floor(props.time * spray.rate);
   const oldest: number = Math.floor((props.time - spray.lifetime) * spray.rate);
   const gravity: number = domain.solver.gravity;
@@ -144,26 +125,21 @@ const emit: (props: {
   }
   for (let at: number = collected.length - 1; at >= 0; --at)
     props.particles.push(collected[at]!);
-};
+}
 
 /*
  * Normalize the axis using the per-emitter borrowed norm, add three
  * domain-salted seeded components, then normalize the result. Constant scalar
- * work allocates one direction with no random-stream state. A finite nonzero
- * axis norm and finite nonzero jitter norm are premises, not checks made here;
- * invalid derived norms can yield nonunit or non-finite directions.
+ * work allocates one direction with no random-stream state. A nonzero
+ * axis norm and nonzero jitter norm are premises, not checks made here;
+ * invalid derived norms can yield nonunit directions.
  */
-const jitter: (
+function jitter(
   spray: IAutoMovieFluidSpray,
   axis: IAutoMovieVector3,
   axisLength: number,
   index: number,
-) => IAutoMovieVector3 = (
-  spray: IAutoMovieFluidSpray,
-  axis: IAutoMovieVector3,
-  axisLength: number,
-  index: number,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   const x: number =
     axis.x / axisLength +
     spray.spread * (2 * seededValue(spray.seed, index, JITTER_X) - 1);
@@ -175,4 +151,13 @@ const jitter: (
     spray.spread * (2 * seededValue(spray.seed, index, JITTER_Z) - 1);
   const length: number = Math.sqrt(x * x + y * y + z * z);
   return { x: x / length, y: y / length, z: z / length };
-};
+}
+
+interface IEmitProps {
+  domain: IAutoMovieFluidDomain;
+  state: IAutoMovieFluidState;
+  spray: IAutoMovieFluidSpray;
+  time: number;
+  cameraDistance: number;
+  particles: IAutoMovieFluidSprayParticle[];
+}

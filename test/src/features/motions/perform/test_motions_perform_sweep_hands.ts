@@ -9,17 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPerformanceRead
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import {
-  HumanPropCatchHands
-} from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
-import {
-  HumanPropSweepHands
-} from "../../../../../packages/motions/src/perform/internal/HumanPropSweepHands";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import { HumanPropCatchHands } from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
+import { HumanPropSweepHands } from "../../../../../packages/motions/src/perform/internal/HumanPropSweepHands";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -47,10 +41,10 @@ type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
  *    though gripped.
  * 5. The grips spanning a sweep carry the cup; a mount among them, or a line, or
  *    its own motion leaves none.
- * 6. A capture's approach is the grip closing at the capture with that launch
- *    and a hand contact; without a sphere or a capture, none.
- * 7. Within an approach the hand and its fingers are omitted from a reading,
- *    the other hand and the arm kept; outside it nothing is.
+ * 6. A capture's approach is the grip closing at the capture with that launch and
+ *    a hand contact; without a sphere or a capture, none.
+ * 7. Within an approach the hand and its fingers are omitted from a reading, the
+ *    other hand and the arm kept; outside it nothing is.
  * 8. A reserved hold closes on a ball centred at the fitted hand, not on one ten
  *    metres off; a hold without a capture always closes.
  *
@@ -60,8 +54,9 @@ type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
  */
 export async function test_motions_perform_sweep_hands(): Promise<void> {
   const origin = { at: { x: 0, y: 0, z: 0 }, yaw: 0 };
-  const plain = (subject: string, at = origin): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop(subject, { affordances: [] }, at);
+  function plain(subject: string, at = origin): IAutoMovieMotionHumanProp {
+    return AutoMovieMotionHumanObject.prop(subject, { affordances: [] }, at);
+  }
   const launch: IAutoMovieMotionPropLaunch = {
     prop: "ball",
     seconds: 1,
@@ -93,7 +88,9 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
         hook,
         AutoMovieMotionHumanObject.prop(
           "bell",
-          { affordances: [testAffordance("loop", "hook", { x: 0, y: 0, z: 0 })] },
+          {
+            affordances: [testAffordance("loop", "hook", { x: 0, y: 0, z: 0 })],
+          },
           origin,
         ),
       ],
@@ -253,8 +250,9 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   );
 
   // 7. Omitted bones.
-  const reading = (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    HumanPerformanceRead.bones(self, "actor", 0.5);
+  function reading(): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return HumanPerformanceRead.bones(self, "actor", 0.5);
+  }
   const all: number = reading().size;
   const inside = HumanPropCatchHands.omit(reading(), approach, 1.3);
   const outside = HumanPropCatchHands.omit(reading(), approach, 1.5);
@@ -280,14 +278,16 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     1.4,
   ).get("leftHand")!;
   const catching: IGrip = { ...capture, subject: "actor" };
-  const placed = (offset: number): IAutoMovieRigidTransform => ({
-    position: {
-      x: hand.worldPosition.x + offset,
-      y: hand.worldPosition.y,
-      z: hand.worldPosition.z,
-    },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  });
+  function placed(offset: number): IAutoMovieRigidTransform {
+    return {
+      position: {
+        x: hand.worldPosition.x + offset,
+        y: hand.worldPosition.y,
+        z: hand.worldPosition.z,
+      },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
   TestValidator.predicate(
     "a hold closes where the fitted hand reaches the ball",
     HumanPropCatchHands.closes(self, catching, placed(0)) &&

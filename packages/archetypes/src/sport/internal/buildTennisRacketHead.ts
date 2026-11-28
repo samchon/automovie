@@ -18,7 +18,7 @@ export function buildTennisRacketHead(
   thickness: number,
   gripTop: number,
   gripRadius: number,
-): { rim: IAutoMovieMesh; strings: IAutoMovieMesh } {
+): IBuildTennisRacketHeadResult {
   const outer: IAutoMovieProfilePoint[] = [];
   const inner: IAutoMovieProfilePoint[] = [];
   const throat: IAutoMovieProfilePoint[] = [];
@@ -134,3 +134,8 @@ const STRING_SEAT_DEPTH: number = 0.00035;
  * Length in metres over which a front string approaches its seat.
  */
 const STRING_SEAT_LENGTH: number = 4 * STRING_GAUGE;
+
+interface IBuildTennisRacketHeadResult {
+  rim: IAutoMovieMesh;
+  strings: IAutoMovieMesh;
+}

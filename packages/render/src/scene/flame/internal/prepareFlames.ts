@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModelObject } from "../../IAutoMovieRenderModelObject";
-import { readBufferAttribute } from "../../internal/readBufferAttribute";
 import type { IAutoMovieRenderFlamesObject } from "../../IAutoMovieRenderFlamesObject";
+import type { IAutoMovieRenderModelObject } from "../../IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../IAutoMovieRenderPrepareFlamesProps";
+import { readBufferAttribute } from "../../internal/readBufferAttribute";
 import { createFlameMaterial } from "./createFlameMaterial";
 
 /*
@@ -64,14 +64,14 @@ export function prepareFlames(
   );
   const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] =
     [];
-  const emissions: { color: IAutoMovieColor; luminance: number }[] = [];
-  const release: () => void = (): void => {
+  const emissions: IPrepareFlamesEmission[] = [];
+  function release(): void {
     for (const mesh of meshes) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
-  };
+  }
 
   try {
     for (const cue of cues) {
@@ -92,7 +92,7 @@ export function prepareFlames(
       if (object === undefined || emitter === undefined)
         throw new Error(`Flame "${name}" has no mounted prop or emitter`);
 
-      const emission: { color: IAutoMovieColor; luminance: number } =
+      const emission: IPrepareFlamesEmissionShape =
         cue.light === undefined ? cue.emission! : boundEmission(cue, props);
       const geometry: THREE.BufferGeometry = toGeometry(
         AutoMovieEngineFlame.sampleAutoMovieFlame(cue, 0).mesh,
@@ -128,7 +128,7 @@ export function prepareFlames(
           cue.on === undefined ||
           (cue.on.start <= seconds && seconds < cue.on.end);
         if (!mesh.visible) return;
-        const sample: { mesh: IAutoMovieMesh; area: number } =
+        const sample: IPrepareFlamesSample =
           AutoMovieEngineFlame.sampleAutoMovieFlame(cue, seconds);
         const position: THREE.BufferAttribute = readBufferAttribute(
           mesh.geometry,
@@ -192,7 +192,7 @@ function toGeometry(mesh: IAutoMovieMesh): THREE.BufferGeometry {
 function boundEmission(
   cue: IAutoMovieFlameCue,
   props: IAutoMovieRenderPrepareFlamesProps,
-): { color: IAutoMovieColor; luminance: number } {
+): IBoundEmissionResult {
   const clip: IAutoMovieClip | undefined = props.shot.lightMotions?.find(
     (entry: IAutoMovieClip): boolean => entry.id === cue.light,
   );
@@ -221,4 +221,24 @@ function boundEmission(
     props.shot.duration,
   ).mean;
   return { color: light.color, luminance: light.intensity / mean };
+}
+
+interface IPrepareFlamesEmission {
+  color: IAutoMovieColor;
+  luminance: number;
+}
+
+interface IPrepareFlamesSample {
+  mesh: IAutoMovieMesh;
+  area: number;
+}
+
+interface IBoundEmissionResult {
+  color: IAutoMovieColor;
+  luminance: number;
+}
+
+interface IPrepareFlamesEmissionShape {
+  color: IAutoMovieColor;
+  luminance: number;
 }

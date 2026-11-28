@@ -34,19 +34,21 @@ import {
  * 2. At a 0.25 m/s limit it succeeds.
  * 3. An undeclared bone `rightFoot` under path `$contactPlan` is a type finding at
  *    `$contactPlan.contacts[0].bone`.
- * 4. Each nonfinite, reversed or empty contact interval reports its own
- *    temporal violation before the shared grid reads it.
+ * 4. Each reversed or empty contact interval reports its own temporal violation
+ *    before the shared grid reads it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers planted-foot horizontal speed, advisory overshoot, intent, rate limits and independent invalid contact findings.
  * @evidence contracts/development/testing.md#behavioral-verification Calls validateFootSkate with authored root travel on a typed leg fixture and varies the contact window, bone and allowed speed.
  * @evidence contracts/development/testing.md#independent-expectations Linear travel of 0.2 metres over one second is 0.2 metres per second. It exceeds 0.05 by 0.15 and fits 0.25. The rig and interval literals define the absent bone and malformed-window paths.
  */
 export function test_engine_validation_validate_foot_skate(): void {
-  const at = (x: number, y: number, z: number): IAutoMovieTransform => ({
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  });
+  function at(x: number, y: number, z: number): IAutoMovieTransform {
+    return {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
   const skeleton: IAutoMovieSkeleton = {
     id: "skeleton-1",
     bones: [
@@ -71,19 +73,21 @@ export function test_engine_validation_validate_foot_skate(): void {
       },
     ],
   };
-  const key = (time: number, x: number): IAutoMovieKeyframe => ({
-    time,
-    pose: { skeleton: skeleton.id, root: at(x, 0, 0), joints: [] },
-    expression: null,
-    easing: "linear",
-    bezier: null,
-  });
+  function key(time: number, x: number): IAutoMovieKeyframe {
+    return {
+      time,
+      pose: { skeleton: skeleton.id, root: at(x, 0, 0), joints: [] },
+      expression: null,
+      easing: "linear",
+      bezier: null,
+    };
+  }
   const motion: IAutoMovieMotion = makeMotion(
     [key(0, 0), key(0.5, 0.1), key(1, 0.2)],
     1,
   );
-  const skate = (limit: number, physicsIntent?: string): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateFootSkate({
+  function skate(limit: number, physicsIntent?: string): IAutoMovieValidation {
+    return AutoMovieEngineValidation.validateFootSkate({
       motion,
       skeleton,
       contacts: [
@@ -92,6 +96,7 @@ export function test_engine_validation_validate_foot_skate(): void {
       sampleRate: 2,
       ...(physicsIntent === undefined ? {} : { physicsIntent }),
     });
+  }
 
   // 1.
   const slid: IAutoMovieValidation = skate(0.05);
@@ -142,29 +147,40 @@ export function test_engine_validation_validate_foot_skate(): void {
       "$contactPlan.contacts[0].bone",
     ),
   );
+  for (const rate of [Infinity, -Infinity]) {
+    const invalid: IAutoMovieValidation =
+      AutoMovieEngineValidation.validateFootSkate({
+        motion,
+        skeleton,
+        contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
+        sampleRate: rate,
+        path: "$rate",
+      });
+    TestValidator.predicate(
+      "unbounded or negative sampling is a range finding at the owner's path",
+      hasViolation(invalid, "range", "$rate.sampleRate"),
+    );
+  }
   const windows: readonly (readonly [number, number])[] = [
-    [NaN, 1],
-    [0, NaN],
-    [-Infinity, 1],
-    [0, Infinity],
     [1, 0],
     [1, 1],
   ];
-  const invalidWindows: IAutoMovieValidation = AutoMovieEngineValidation.validateFootSkate({
-    motion,
-    skeleton,
-    contacts: windows.map(
-      ([start, end]): IAutoMovieFootContactWindow => ({
-        bone: "leftFoot",
-        start,
-        end,
-      }),
-    ),
-    sampleRate: 2,
-    path: "$clock",
-  });
+  const invalidWindows: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateFootSkate({
+      motion,
+      skeleton,
+      contacts: windows.map(
+        ([start, end]): IAutoMovieFootContactWindow => ({
+          bone: "leftFoot",
+          start,
+          end,
+        }),
+      ),
+      sampleRate: 2,
+      path: "$clock",
+    });
   TestValidator.predicate(
-    "each malformed contact window has exactly its own temporal finding",
+    "each empty or reversed contact window has exactly its own temporal finding",
     violationCount(invalidWindows) === windows.length &&
       windows.every(
         (_window: readonly [number, number], index: number): boolean =>

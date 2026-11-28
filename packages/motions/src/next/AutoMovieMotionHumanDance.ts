@@ -35,9 +35,9 @@ import { composeHumanSlowDanceSway as composeHumanSlowDanceSwayLaw } from "../to
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanDanceStyles`: Dance styles beyond the social steps: tap, classical
- *   ballet, street grooves and social group dances, each a row of its law on
- *   the dance law's beat clock, the step left open.
+ * - `Styles`: Dance styles beyond the social steps: tap, classical ballet, street
+ *   grooves and social group dances, each a row of its law on the dance law's
+ *   beat clock, the step left open.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -177,7 +177,8 @@ export namespace AutoMovieMotionHumanDance {
    * @param chain The swaying performer's chain.
    * @param params How far the pelvis goes, the beat and how many sways.
    * @returns The same kind of chain with the shifts appended.
-   * @throws {AutoMovieMotionHumanRefusal} When the count is not a whole number of one or more.
+   * @throws {AutoMovieMotionHumanRefusal} When the count is not a whole number
+   *   of one or more.
    */
   export const slowDanceSway: typeof composeHumanSlowDanceSwayLaw =
     composeHumanSlowDanceSwayLaw;
@@ -211,5 +212,5 @@ export namespace AutoMovieMotionHumanDance {
    * beats of a street groove and of ballet's position. No tempo by style (a
    * waltz, a hip-hop groove) is defined: choose `bpm` (provisional, missing).
    */
-  export import HumanDanceStyles = HumanDanceStylesSource;
+  export import Styles = HumanDanceStylesSource;
 }

@@ -36,15 +36,20 @@ function plan(
   speedX: number,
   yaw: number,
 ): AutoMovieArchetypeCourse.IPlan {
-  const position = (seconds: number): IAutoMovieVector3 => ({
-    ...origin,
-    x: origin.x + speedX * Math.min(4, Math.max(0, seconds)),
-  });
+  function position(seconds: number): IAutoMovieVector3 {
+    return {
+      ...origin,
+      x: origin.x + speedX * Math.min(4, Math.max(0, seconds)),
+    };
+  }
   return {
     kind: "plan",
     course: {
       kind: "timed",
-      samples: [{ seconds: 0, ...origin }, { seconds: 4, ...position(4) }],
+      samples: [
+        { seconds: 0, ...origin },
+        { seconds: 4, ...position(4) },
+      ],
     },
     duration: 4,
     length: 4 * speedX,
@@ -64,7 +69,10 @@ function plan(
         reverse: false,
         placement: {
           translation: position(seconds),
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            yaw,
+          ),
           scale: { x: 1, y: 1, z: 1 },
         },
       };
@@ -84,20 +92,20 @@ function refusal(task: () => unknown): AutoMovieArchetypeRefusal | undefined {
 }
 
 /**
- * A passage translates its participant outlines, measures the greater of
- * their margins, names the earliest conflicting route, and binds a polygon
- * obstacle to the participant's placement.
+ * A passage translates its participant outlines, measures the greater of their
+ * margins, names the earliest conflicting route, and binds a polygon obstacle
+ * to the participant's placement.
  *
  * Scenarios:
  *
- * 1. Two quarter-metre discs on crossing and offset lines. The crossing
- *    violates the half-metre margin over one analytic interval. With a unit
- *    offset the exact tangent is admitted.
- * 2. The same crossing routes a refusal to the later moving participant or
- *    to the sole participant when the second disc is a fixed obstacle.
- * 3. A rectangle grows by its own margin on all four sides. Two reads in
- *    reverse time order follow its world placement. A separately rounded
- *    steering footprint is refused.
+ * 1. Two quarter-metre discs on crossing and offset lines. The crossing violates
+ *    the half-metre margin over one analytic interval. With a unit offset the
+ *    exact tangent is admitted.
+ * 2. The same crossing routes a refusal to the later moving participant or to the
+ *    sole participant when the second disc is a fixed obstacle.
+ * 3. A rectangle grows by its own margin on all four sides. Two reads in reverse
+ *    time order follow its world placement. A separately rounded steering
+ *    footprint is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the planar footprints, clearance threshold, route refusals and the obstacle's local and world frames.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `conflicts`, `admit` and `obstacle` directly. The cases detect summed margins, wrong refusal routes, unordered conflicts, missing corners and a frozen obstacle.
@@ -155,17 +163,17 @@ export function test_archetypes_core_passage(): void {
     AutoMovieArchetypePassage.admit("cross", {
       ...cross,
       participants: [moving],
-      obstacles: [
-        { id: "resting", footprint: disc, margin: resting.margin },
-      ],
+      obstacles: [{ id: "resting", footprint: disc, margin: resting.margin }],
     }),
   );
   TestValidator.predicate(
     "a refusal names the route that must change and retains both bodies",
     pair?.axis === "participants[1].plan" &&
       fixed?.axis === "participants[0].plan" &&
-      [pair, fixed].every((failure: AutoMovieArchetypeRefusal): boolean =>
-        failure.reason.includes("moving") && failure.reason.includes("resting"),
+      [pair, fixed].every(
+        (failure: AutoMovieArchetypeRefusal): boolean =>
+          failure.reason.includes("moving") &&
+          failure.reason.includes("resting"),
       ),
   );
 
@@ -230,7 +238,8 @@ export function test_archetypes_core_passage(): void {
       { seconds: 3, x: 1 },
       { seconds: 1, x: -1 },
     ].every(({ seconds, x }: { seconds: number; x: number }): boolean => {
-      const at: ReturnType<NonNullable<IAutoMovieCrowdAgent.IObstacle["motion"]>>
+      const at:
+        | ReturnType<NonNullable<IAutoMovieCrowdAgent.IObstacle["motion"]>>
         | undefined = obstacle.motion?.(seconds);
       return (
         at !== undefined &&

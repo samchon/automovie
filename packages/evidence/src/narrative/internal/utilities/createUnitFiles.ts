@@ -1,5 +1,5 @@
-import type { AuthoredLayer } from "../../AuthoredLayer";
 import type { AutoMovieEvidenceNarrativeScope } from "../../AutoMovieEvidenceNarrativeScope";
+import type { AuthoredLayer } from "../AuthoredLayer";
 import { createBriefFiles } from "../createBriefFiles";
 import { createNarrativeUnitFiles } from "../createNarrativeUnitFiles";
 import { createSettingsFiles } from "../createSettingsFiles";

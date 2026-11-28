@@ -6,16 +6,13 @@ import { assertProductionSoundRasterInput } from "./assertProductionSoundRasterI
 /*
  * Draw a fixed 256-sample Hann-window log-magnitude stereo spectrum.
  */
-export const productionSoundSpectrogram: (
+export function productionSoundSpectrogram(
   pcm: Float32Array<ArrayBufferLike>,
-  width?: number,
-  height?: number,
-) => IAutoMovieProductionSoundRaster = (
-  pcm: Float32Array,
-  width: number = AutoMovieEngineProductionSoundEvidenceRasters.spectrogram.width,
+  width: number = AutoMovieEngineProductionSoundEvidenceRasters.spectrogram
+    .width,
   height: number = AutoMovieEngineProductionSoundEvidenceRasters.spectrogram
     .height,
-): IAutoMovieProductionSoundRaster => {
+): IAutoMovieProductionSoundRaster {
   assertProductionSoundRasterInput(pcm, width, height, "spectrogram");
   const rgba: Uint8Array<ArrayBuffer> = new Uint8Array(width * height * 4);
   const frames: number = pcm.length / 2;
@@ -54,13 +51,13 @@ export const productionSoundSpectrogram: (
     }
   }
   return { width, height, rgba };
-};
+}
 
 /*
  * Write one row-major opaque RGBA pixel at the loop's admitted coordinates
  * using the bounded level palette.
  */
-const setPixel: (
+function setPixel(
   rgba: Uint8Array<ArrayBufferLike>,
   width: number,
   x: number,
@@ -68,28 +65,18 @@ const setPixel: (
   red: number,
   green: number,
   blue: number,
-) => void = (
-  rgba: Uint8Array,
-  width: number,
-  x: number,
-  y: number,
-  red: number,
-  green: number,
-  blue: number,
-): void => {
+): void {
   const index: number = (y * width + x) * 4;
   rgba[index] = red;
   rgba[index + 1] = green;
   rgba[index + 2] = blue;
   rgba[index + 3] = 255;
-};
+}
 
 /*
  * Bound the fixed-window logarithmic display level to [0,1]; this maps display
  * contrast without changing the supplied PCM.
  */
-const clamp: (value: number, minimum: number, maximum: number) => number = (
-  value: number,
-  minimum: number,
-  maximum: number,
-): number => Math.min(maximum, Math.max(minimum, value));
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.min(maximum, Math.max(minimum, value));
+}

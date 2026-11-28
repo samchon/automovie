@@ -5,9 +5,9 @@ import { HumanForceTrunk as HumanForceTrunkLaw } from "../grappling/internal/Hum
 import { clinch as clinchLaw } from "../grappling/internal/clinch";
 import { grapple as grappleLaw } from "../grappling/internal/grapple";
 import { kuzushi as kuzushiLaw } from "../grappling/internal/kuzushi";
+import { HUMAN_GRAPPLE_JUDO_GRIP } from "../lexicon/presets/HUMAN_GRAPPLE_JUDO_GRIP";
 import { armWrestle as armWrestleLaw } from "../touch/internal/armWrestle";
 import { lungeGrab as lungeGrabLaw } from "../touch/internal/lungeGrab";
-import { HUMAN_GRAPPLE_JUDO_GRIP } from "./presets/HUMAN_GRAPPLE_JUDO_GRIP";
 
 /**
  * Holds, throws, clinches and arm wrestling between two bodies. The grappling
@@ -191,10 +191,10 @@ export namespace AutoMovieMotionHumanGrapple {
    *   swing's law from the momentum the pull left, leaves it at `release` where
    *   its centre comes level with the fulcrum, and flies, its centre on the
    *   parabola from the release and its orientation from the conserved angular
-   *   momentum (`AutoMovieEngineMotionAirborneRotation`), until its lowest joint reaches
-   *   the floor (`land`). A throw with no fulcrum, or whose swing stops before
-   *   the vertical, is refused. The composition cuts into the fall or the
-   *   breakfall at `land`.
+   *   momentum (`AutoMovieEngineMotionAirborneRotation`), until its lowest
+   *   joint reaches the floor (`land`). A throw with no fulcrum, or whose swing
+   *   stops before the vertical, is refused. The composition cuts into the fall
+   *   or the breakfall at `land`.
    *
    * The centre moves as standing balance moves it with the feet side by side
    * (Winter 1995): along the facing by the whole body's tip about the ankles,
@@ -212,7 +212,8 @@ export namespace AutoMovieMotionHumanGrapple {
    * throw's rotation about the thrower's fulcrum.
    *
    * - **Off-balancing.** The partner is a linear inverted pendulum of its own
-   *   mass `M` and length `l` (`AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum`), with
+   *   mass `M` and length `l`
+   *   (`AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum`), with
    *   eigenfrequency `ω = sqrt(g / l)` (Hof, Gazendam and Sinke 2005). A
    *   constant horizontal pull `F` at rest gives `x'' = ω² x + F / M`, so the
    *   centre moves `x(t) = (F / M ω²)(cosh ωt - 1)` along the pull and its

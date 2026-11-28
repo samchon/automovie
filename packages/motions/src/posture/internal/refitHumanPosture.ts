@@ -155,13 +155,12 @@ function fitted(
       left: limbs.leftArm,
       right: limbs.rightArm,
     };
-  const riding: (
+  function riding(
     goal: IAutoMovieHumanLimbGoal | undefined,
     other: AutoMovieHumanSide,
-  ) => boolean = (
-    goal: IAutoMovieHumanLimbGoal | undefined,
-    other: AutoMovieHumanSide,
-  ): boolean => goal?.on !== undefined && goal.on.startsWith(other);
+  ): boolean {
+    return goal?.on !== undefined && goal.on.startsWith(other);
+  }
   const paired: boolean =
     arms.left !== undefined &&
     arms.right !== undefined &&

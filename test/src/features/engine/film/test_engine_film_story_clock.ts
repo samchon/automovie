@@ -36,22 +36,15 @@ const REALIZED: Readonly<Record<string, number>> = {
  * explicit refusal overrides; the owning entry derives expected story seconds
  * and messages from these inputs.
  */
-const sync: (
-  events: ReadonlyArray<{ shot: string; event: string }>,
-  toleranceSeconds: number,
-  overrides?: {
-    pin?: (shot: string) => IAutoMovieShotStoryTime | null;
-    realized?: (shot: string, event: string) => number | null;
-  },
-) => ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieStorySync> = (
+function sync(
   events: ReadonlyArray<{ shot: string; event: string }>,
   toleranceSeconds: number,
   overrides: {
     pin?: (shot: string) => IAutoMovieShotStoryTime | null;
     realized?: (shot: string, event: string) => number | null;
   } = {},
-): ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieStorySync> =>
-  AutoMovieEngineFilm.evaluateAutoMovieStorySync({
+): ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieStorySync> {
+  return AutoMovieEngineFilm.evaluateAutoMovieStorySync({
     events,
     toleranceSeconds,
     pin:
@@ -62,6 +55,7 @@ const sync: (
       ((shot: string, event: string): number | null =>
         REALIZED[`${shot} ${event}`] ?? null),
   });
+}
 
 /**
  * The production story clock: what the film asserts happened, as opposed to the
@@ -86,7 +80,10 @@ const sync: (
  * @evidence contracts/development/testing.md#independent-expectations An origin and explicit multiplier map each authored local instant and interval by affine arithmetic. Pins chosen to meet create zero gap, and separated pins give a fixed gap compared to an inclusive tolerance. Each missing pin, realization or invalid arithmetic case lacks a specific independently required operand.
  */
 export function test_engine_film_story_clock(): void {
-  const defaultTime: number = AutoMovieEngineFilm.autoMovieStoryTime({ originSeconds: 10 }, 4);
+  const defaultTime: number = AutoMovieEngineFilm.autoMovieStoryTime(
+    { originSeconds: 10 },
+    4,
+  );
   const explicitTime: number = AutoMovieEngineFilm.autoMovieStoryTime(
     { originSeconds: 10, rate: 0.5 },
     4,
@@ -270,7 +267,7 @@ export function test_engine_film_story_clock(): void {
       [
         "overflowedNamesReason",
         (): boolean =>
-          overflowed.summary.includes("is not a finite number") &&
+          overflowed.summary.includes("overflows binary64") &&
           overflowed.points[0]?.storySeconds === null,
       ],
       ["emptyRefused", (): boolean => empty.passed === false],

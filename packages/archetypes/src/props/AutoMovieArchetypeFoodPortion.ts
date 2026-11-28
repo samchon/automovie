@@ -1,11 +1,12 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { FoodPortionRecipe } from "./internal/FoodPortionRecipe";
 import { createFoodPortion as createFoodPortionImplementation } from "./internal/createFoodPortion";
 
 /** Public operations for Auto Movie Archetype Food Portion. */
 export namespace AutoMovieArchetypeFoodPortion {
   /**
-   * A plated portion of food: a steak cut at the table, a bite-sized piece of it,
-   * or a morsel taken with chopsticks or a serving spoon.
+   * A plated portion of food: a steak cut at the table, a bite-sized piece of
+   * it, or a morsel taken with chopsticks or a serving spoon.
    *
    * The portion is a slab standing on its underside at the origin, its width
    * along `X`. `top` is its upper face, the surface a knife saws and a fork's
@@ -17,10 +18,12 @@ export namespace AutoMovieArchetypeFoodPortion {
    * @returns The portion and its contacts, metres.
    * @throws {AutoMovieArchetypeRefusal} For a kind outside the set.
    */
-  export function create(params: AutoMovieArchetypeFoodPortion.IParams): AutoMovieArchetype<
-  AutoMovieArchetypeFoodPortion.Affordance,
-  AutoMovieArchetypeFoodPortion.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeFoodPortion.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeFoodPortion.Affordance,
+    AutoMovieArchetypeFoodPortion.Dimension
+  > {
     return createFoodPortionImplementation(params);
   }
 
@@ -28,7 +31,7 @@ export namespace AutoMovieArchetypeFoodPortion {
   export type Kind = "steak" | "piece" | "morsel";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = ["steak", "piece", "morsel"];
+  export const KINDS: readonly Kind[] = FoodPortionRecipe.KINDS;
 
   /** The upper face, the underside and the pick point. */
   export type Affordance = "top" | "base" | "pick";
@@ -58,4 +61,5 @@ export namespace AutoMovieArchetypeFoodPortion {
 
     /** The mass. */
     mass: number;
-  }}
+  }
+}

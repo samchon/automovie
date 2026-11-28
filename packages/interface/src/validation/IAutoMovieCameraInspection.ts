@@ -14,7 +14,7 @@ export interface IAutoMovieCameraInspection {
   /** Source-authored maximum occluded fraction, inclusive and in [0, 1]. */
   maxOcclusionRatio?: number;
 
-  /** Finite checked rays that meet the subject's admitted surface. */
+  /** Checked rays that meet the subject's admitted surface. */
   witnesses?: IAutoMovieCameraInspection.IWitnesses;
 
   /** Exact counts from matching isolated and composite delivery observations. */
@@ -59,13 +59,36 @@ export namespace IAutoMovieCameraInspection {
 
   /** Occlusion grade and the evidence that supports its scope. */
   export type Occlusion =
-    | { status: "not-applicable" | "unmeasured" | "no-target-pixels" }
-    | { status: "witnesses"; samples: IWitnesses }
-    | {
-        status: "measured" | "within-limit" | "above-limit";
-        pixels: IPixels;
-        ratio: number;
-      };
+    | IUngradedOcclusion
+    | IWitnessedOcclusion
+    | IMeasuredOcclusion;
+
+  /** Occlusion that was not graded, with the reason. */
+  export interface IUngradedOcclusion {
+    /** Why no grade applies. */
+    status: "not-applicable" | "unmeasured" | "no-target-pixels";
+  }
+
+  /** Occlusion evidenced by witness samples. */
+  export interface IWitnessedOcclusion {
+    /** Graded by witnesses. */
+    status: "witnesses";
+
+    /** The witness samples. */
+    samples: IWitnesses;
+  }
+
+  /** Occlusion measured over isolated pixels. */
+  export interface IMeasuredOcclusion {
+    /** The measured grade. */
+    status: "measured" | "within-limit" | "above-limit";
+
+    /** The isolated and visible pixel counts. */
+    pixels: IPixels;
+
+    /** Visible share of the isolated pixels. */
+    ratio: number;
+  }
 
   /** Independent framing and occlusion grades. */
   export interface IResult {

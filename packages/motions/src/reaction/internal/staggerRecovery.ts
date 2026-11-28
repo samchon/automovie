@@ -28,7 +28,7 @@ export function staggerRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,
 ): staggerRecovery.IAdmitted {
   const p: IAutoMovieMotionHumanStagger.IParams = context.params;
-  if (!(p.speed > 0)) throw new Error("A stagger's speed is positive");
+  if (p.speed <= 0) throw new Error("A stagger's speed is positive");
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const righting: number =
     motionManner(context, p.manner).tempo *

@@ -1,4 +1,9 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineFilm, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieActionCall,
   IAutoMovieActorContext,
@@ -50,11 +55,12 @@ function gaitPeriod(): void {
     duration: "auto",
     to: { kind: "node", node: "unplaced" },
   };
-  const resume = (given: IAutoMovieActorContext): IAutoMovieMotion =>
-    AutoMovieEngineFilm.makeActorSynthesizer(new Map([["runner", given]]), new Map())(
-      call,
-      "runner",
-    )!;
+  function resume(given: IAutoMovieActorContext): IAutoMovieMotion {
+    return AutoMovieEngineFilm.makeActorSynthesizer(
+      new Map([["runner", given]]),
+      new Map(),
+    )(call, "runner")!;
+  }
   TestValidator.predicate(
     "walk phase maps to the same normalized sprint phase",
     nclose(
@@ -217,10 +223,14 @@ export function test_perform_motion_actor_context(): void {
       facingDeg: 0,
     }),
   );
-  const off = (time: number) =>
-    AutoMovieEngineMotionSampling.sampleMotion(moving(look, "walker")!, time).pose.joints.find(
-      (j) => j.bone === "head",
-    )!.twist ?? 0;
+  function off(time: number) {
+    return (
+      AutoMovieEngineMotionSampling.sampleMotion(
+        moving(look, "walker")!,
+        time,
+      ).pose.joints.find((j) => j.bone === "head")!.twist ?? 0
+    );
+  }
   TestValidator.predicate(
     "changing observer changes gaze",
     Math.abs(off(4) - off(0)) > 1,

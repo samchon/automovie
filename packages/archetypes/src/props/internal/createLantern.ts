@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLantern } from "../AutoMovieArchetypeLantern";
-import type { AutoMovieArchetype } from "../../core/index";
 import { PracticalLightConstruction } from "./PracticalLightConstruction";
-
 
 /*
  * A standing or hung lantern with a raised bail and a burner light binding.
@@ -15,6 +14,9 @@ import { PracticalLightConstruction } from "./PracticalLightConstruction";
 export function createLantern(
   params: AutoMovieArchetypeLantern.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLantern.Affordance, AutoMovieArchetypeLantern.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeLantern.Affordance,
+  AutoMovieArchetypeLantern.Dimension
+> {
   return PracticalLightConstruction.lantern(params, seed);
 }

@@ -9,7 +9,8 @@ import { TestValidator } from "@nestia/e2e";
  * anisotropy) linear, in declaration order, skipping unbound slots.
  *
  * Scenario: a material binding base colour, normal and emissive, with one
- * overlay binding base colour and no normal, lists exactly those four.
+ * overlay binding base colour and no normal, lists exactly those four, each
+ * bare id normalized once to UV set 0 in its slot's color space.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers bound base-color, normal, emissive and overlay texture slots and their reading spaces.
  * @evidence contracts/development/testing.md#behavioral-verification Calls materialTextureSlots on a literal material binding the three base slots and only the overlay's color slot.
@@ -41,12 +42,24 @@ export function test_engine_validation_material_texture_slots(): void {
     "every bound slot and its color space",
     AutoMovieEngineValidation.materialTextureSlots(material),
     [
-      { path: ".baseColorTexture", binding: "oak-albedo", colorSpace: "srgb" },
-      { path: ".normalTexture", binding: "oak-normal", colorSpace: "linear" },
-      { path: ".emissiveTexture", binding: "oak-glow", colorSpace: "srgb" },
+      {
+        path: ".baseColorTexture",
+        reference: { asset: "oak-albedo", texCoord: 0, colorSpace: "srgb" },
+        colorSpace: "srgb",
+      },
+      {
+        path: ".normalTexture",
+        reference: { asset: "oak-normal", texCoord: 0, colorSpace: "linear" },
+        colorSpace: "linear",
+      },
+      {
+        path: ".emissiveTexture",
+        reference: { asset: "oak-glow", texCoord: 0, colorSpace: "srgb" },
+        colorSpace: "srgb",
+      },
       {
         path: ".overlays[0].baseColorTexture",
-        binding: "grime",
+        reference: { asset: "grime", texCoord: 0, colorSpace: "srgb" },
         colorSpace: "srgb",
       },
     ],

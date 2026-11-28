@@ -24,19 +24,18 @@ export function lowerPlantingInstallation(
    * Create one recipe-attributed planting derivation status without retaining a
    * partial tree.
    */
-  const analysis: (
+  function analysis(
     status: AutoMovieSoftAnalysisStatus,
     reason: string | null,
-  ) => IAutoMovieSoftAnalysis = (
-    status: IAutoMovieSoftAnalysis["status"],
-    reason: string | null,
-  ): IAutoMovieSoftAnalysis => ({
-    domain: domain.id,
-    kind: "planting",
-    status,
-    reason,
-    unsupported: [],
-  });
+  ): IAutoMovieSoftAnalysis {
+    return {
+      domain: domain.id,
+      kind: "planting",
+      status,
+      reason,
+      unsupported: [],
+    };
+  }
   if (validatePlantingDomain({ domain }).success === false)
     return {
       installation: installation.id,

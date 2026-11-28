@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
@@ -23,6 +22,7 @@ import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { CollapseFold } from "./CollapseFold";
@@ -31,6 +31,8 @@ import { ReactionFeet } from "./ReactionFeet";
 import { ReactionSource } from "./ReactionSource";
 import { collapseClock } from "./collapseClock";
 import { knockdown } from "./knockdown";
+import { reactionFloor } from "./reactionFloor";
+import { wrapReactionDegrees } from "./wrapReactionDegrees";
 
 /*
  * A staged collapse in a chosen direction and tone, for a faint or a fatal hit
@@ -76,9 +78,9 @@ export namespace collapse {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    const direction: IAutoMovieMotionHumanCollapse.Direction =
+    const authored: IAutoMovieMotionHumanCollapse.Direction =
       context.params.direction ?? "forward";
-    if (direction === "backward")
+    if (authored === "backward")
       return knockdown.plan({
         ...context,
         params: {
@@ -90,6 +92,11 @@ export namespace collapse {
             : { hold: context.params.hold }),
         },
       });
+    // Bound after narrowing: the hoisted `fold` below reads a staged fall.
+    const direction: Exclude<
+      IAutoMovieMotionHumanCollapse.Direction,
+      "backward"
+    > = authored;
     const clock: IAutoMovieMotionClock = collapseClock(context.params);
 
     const body: IAutoMovieMotionHumanBody = context.body;
@@ -137,10 +144,12 @@ export namespace collapse {
       context.params.side ?? (local.x >= 0 ? "left" : "right");
     const turn: number =
       direction === "forward"
-        ? angle((Math.atan2(away.x, away.z) * 180) / Math.PI - entry.yaw)
+        ? wrapReactionDegrees(
+            (Math.atan2(away.x, away.z) * 180) / Math.PI - entry.yaw,
+          )
         : 0;
-    const fold = (seconds: number): CollapseFold.IFold =>
-      CollapseFold(
+    function fold(seconds: number): CollapseFold.IFold {
+      return CollapseFold(
         direction,
         tone,
         side,
@@ -148,105 +157,108 @@ export namespace collapse {
         drop(seconds),
         lay(seconds),
       );
+    }
     const rest: ReturnType<typeof knockdown.prepareRest> =
       knockdown.prepareRest(body);
+    // The rest height is above the floor the entry stands on, not the world's
+    // zero plane, so a collapse on a raised deck lands on the deck.
+    const floor: number = reactionFloor(context.entry, body);
 
     // The feet stay where they stood until the knees land: the root moves
     // back along the heading by the ankles' travel in the trunk's frame.
     const measure: ReturnType<typeof KnockdownFloor.prepareMeasure> =
       KnockdownFloor.prepareMeasure(body);
-    const ankle = (seconds: number): number => {
+    function ankle(seconds: number): number {
       const now: CollapseFold.IFold = fold(seconds);
       return measure({ pitch: now.pitch, joints: now.joints }).ankle;
-    };
+    }
     const standing: number = ankle(0);
     const landed: number = ankle(kneel);
 
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: {
-          ...AutoMovieMotionHumanBase.still(
-            duration,
-            {
-              root: entry.root,
-              yaw: entry.yaw,
-              pitch: 0,
-              roll: 0,
-              joints: {},
-              limbs: {},
-            },
-            [
-              ...ReactionFeet.plants(kneel / duration),
-              ...contacts(direction, tone, side, kneel, down, duration),
-            ],
-          ),
-        },
-        clock,
-        primitives: [
-          // The pelvis drops where it stood, the body turning away from the
-          // blow; the height rests the pose of each second on the floor.
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: {
+        ...AutoMovieMotionHumanBase.still(
+          duration,
           {
-            channels: ["root"],
-            reads: ["root"],
-            from: 0,
-            to: duration,
-            write: (
-              posture: IAutoMovieMotionHumanPosture,
-              seconds: number,
-              _before?: IAutoMovieMotionHumanPrimitive.Reader,
-              resolution?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[2],
-              projection?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[3],
-            ): IAutoMovieMotionHumanPosture => {
-              const now: CollapseFold.IFold = fold(seconds);
-              const shaped: IAutoMovieMotionHumanPosture = {
-                ...posture,
-                pitch: now.pitch,
-                roll: now.roll,
-                joints: { ...posture.joints, ...now.joints },
-              };
-              const back: number =
-                standing -
-                (seconds < kneel || direction === "inPlace"
-                  ? ankle(seconds)
-                  : landed);
-              const yaw: number = entry.yaw + turn * drop(seconds);
-              const world: IAutoMovieVector3 = HumanFrame.point(
-                { origin: { x: 0, y: 0, z: 0 }, yaw },
-                { x: 0, y: 0, z: back },
-              );
-              return AutoMovieMotionHumanRoot.place(posture, {
-                point: {
-                  ...HumanFrame.local(
-                    { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-                    world,
-                  ),
-                  y: rest(shaped, resolution, projection) - entry.root.y,
-                },
-                yaw: turn * drop(seconds),
-              });
-            },
+            root: entry.root,
+            yaw: entry.yaw,
+            pitch: 0,
+            roll: 0,
+            joints: {},
+            limbs: {},
           },
-          AutoMovieMotionHumanLean.tilt({
-            from: 0,
-            to: duration,
-            angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => {
-              const now: CollapseFold.IFold = fold(seconds);
-              return { pitch: now.pitch, roll: now.roll };
-            },
-          }),
-          AutoMovieMotionHumanJoints.add({
-            channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
-            from: 0,
-            to: duration,
-            delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles =>
-              fold(seconds).joints,
-          }),
-        ],
-      });
+          [
+            ...ReactionFeet.plants(kneel / duration),
+            ...contacts(direction, tone, side, kneel, down, duration),
+          ],
+        ),
+      },
+      clock,
+      primitives: [
+        // The pelvis drops where it stood, the body turning away from the
+        // blow; the height rests the pose of each second on the floor.
+        {
+          channels: ["root"],
+          reads: ["root"],
+          from: 0,
+          to: duration,
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+            seconds: number,
+            _before?: IAutoMovieMotionHumanPrimitive.Reader,
+            resolution?: Parameters<
+              IAutoMovieMotionHumanActionPlan["posture"]
+            >[2],
+            projection?: Parameters<
+              IAutoMovieMotionHumanActionPlan["posture"]
+            >[3],
+          ): IAutoMovieMotionHumanPosture => {
+            const now: CollapseFold.IFold = fold(seconds);
+            const shaped: IAutoMovieMotionHumanPosture = {
+              ...posture,
+              pitch: now.pitch,
+              roll: now.roll,
+              joints: { ...posture.joints, ...now.joints },
+            };
+            const back: number =
+              standing -
+              (seconds < kneel || direction === "inPlace"
+                ? ankle(seconds)
+                : landed);
+            const yaw: number = entry.yaw + turn * drop(seconds);
+            const world: IAutoMovieVector3 = HumanFrame.point(
+              { origin: { x: 0, y: 0, z: 0 }, yaw },
+              { x: 0, y: 0, z: back },
+            );
+            return AutoMovieMotionHumanRoot.place(posture, {
+              point: {
+                ...HumanFrame.local(
+                  { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
+                  world,
+                ),
+                y: floor + rest(shaped, resolution, projection) - entry.root.y,
+              },
+              yaw: turn * drop(seconds),
+            });
+          },
+        },
+        AutoMovieMotionHumanLean.tilt({
+          from: 0,
+          to: duration,
+          angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => {
+            const now: CollapseFold.IFold = fold(seconds);
+            return { pitch: now.pitch, roll: now.roll };
+          },
+        }),
+        AutoMovieMotionHumanJoints.add({
+          channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
+          from: 0,
+          to: duration,
+          delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles =>
+            fold(seconds).joints,
+        }),
+      ],
+    });
     // The fold pitches and rolls the body about its root; the feet stay
     // flat where they stood until the knees land, so no heel skates.
     return {
@@ -316,12 +328,5 @@ export namespace collapse {
             },
           ];
     return [...knees, ...hands, ...trunk];
-  }
-
-  /*
-   * A heading difference wrapped into (-180, 180].
-   */
-  function angle(degrees: number): number {
-    return ((((degrees + 180) % 360) + 360) % 360) - 180;
   }
 }

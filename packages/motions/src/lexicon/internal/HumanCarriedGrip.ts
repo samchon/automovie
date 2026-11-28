@@ -1,5 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarried, IAutoMovieMotionHumanCarriedCouplingPose, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalShape, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -40,7 +59,9 @@ export function HumanCarriedGrip(
   const anchors: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(body, source, undefined, new Set([anchor, shoulder]));
   const frame: IAutoMovieResolvedBone = anchors.get(anchor)!;
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame.worldRotation);
+  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    frame.worldRotation,
+  );
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, grip.point),
@@ -58,22 +79,28 @@ export function HumanCarriedGrip(
       bend: grip.forward === undefined ? "hang" : "front",
       shape: hold.shape,
     });
-  const transform: (
+  function transform(
     part: IAutoMovieMotionHumanColliders.IPlaced,
-  ) => IAutoMovieMotionHumanColliders.IPlaced = (
-    part: IAutoMovieMotionHumanColliders.IPlaced,
-  ): IAutoMovieMotionHumanColliders.IPlaced => ({
-    ...part,
-    pose: {
-      position: AutoMovieEngineVector3.add(
-        frame.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, part.pose.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(frame.worldRotation, part.pose.rotation),
-      ),
-    },
-  });
+  ): IAutoMovieMotionHumanColliders.IPlaced {
+    return {
+      ...part,
+      pose: {
+        position: AutoMovieEngineVector3.add(
+          frame.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.worldRotation,
+            part.pose.position,
+          ),
+        ),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            frame.worldRotation,
+            part.pose.rotation,
+          ),
+        ),
+      },
+    };
+  }
   const clear: IAutoMovieMotionHumanColliders.IPlaced[] =
     grip.clearance.clear.map(transform);
   const rests: IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -82,7 +109,10 @@ export function HumanCarriedGrip(
     (part: IAutoMovieMotionHumanColliders.IPlaced): Distance[] =>
       part.shapes.map(
         (shape: IAutoMoviePhysicalShape): Distance =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(part.pose, shape),
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+            part.pose,
+            shape,
+          ),
       ),
   );
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
@@ -99,7 +129,10 @@ export function HumanCarriedGrip(
   const preferred: IAutoMovieVector3 | undefined =
     grip.forward === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, grip.forward);
+      : AutoMovieEngineQuaternion.rotateVector(
+          frame.worldRotation,
+          grip.forward,
+        );
   let tangent: IAutoMovieVector3 | undefined;
   let radius: number = 0;
   function error(forward?: IAutoMovieVector3): number {
@@ -111,17 +144,24 @@ export function HumanCarriedGrip(
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       read(HumanLimbFit.fit(body, source, `${side}Arm`, goal, placed).pose);
     const wrist: IAutoMovieResolvedBone = bones.get(hand)!;
-    const met: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      surface,
-      wrist,
-    );
+    const met: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        surface,
+        wrist,
+      );
     const miss: number = AutoMovieEngineVector3.distance(met, point);
     let violation: number = miss > AutoMovieMotionHumanVerdicts.SKIN ? miss : 0;
     if (tangent === undefined)
-      tangent = AutoMovieEngineQuaternion.rotateVector(goal.rotation!, surface.forward!);
+      tangent = AutoMovieEngineQuaternion.rotateVector(
+        goal.rotation!,
+        surface.forward!,
+      );
     for (const [name, bone] of bones) {
       if (name === hand) continue;
-      radius = Math.max(radius, AutoMovieEngineVector3.distance(met, bone.worldPosition));
+      radius = Math.max(
+        radius,
+        AutoMovieEngineVector3.distance(met, bone.worldPosition),
+      );
       for (const distance of distances)
         violation = Math.max(
           violation,
@@ -136,11 +176,18 @@ export function HumanCarriedGrip(
     );
     return Math.max(
       violation,
-      radius * AutoMovieEngineVector3.length(AutoMovieEngineVector3.add(actual, normal)),
+      radius *
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.add(actual, normal),
+        ),
     );
   }
   let best: number = error(preferred);
-  if (best <= AutoMovieMotionHumanVerdicts.SKIN || tangent === undefined || radius === 0)
+  if (
+    best <= AutoMovieMotionHumanVerdicts.SKIN ||
+    tangent === undefined ||
+    radius === 0
+  )
     return grip.forward;
   let chosen: IAutoMovieVector3 | undefined = grip.forward;
   if (preferred === undefined) {
@@ -172,12 +219,16 @@ export function HumanCarriedGrip(
   }
   // Adjacent sampled rotations displace even the farthest digit by at most one contact skin.
   const intervals: number = Math.ceil(
-    Math.PI / Math.asin(Math.min(1, AutoMovieMotionHumanVerdicts.SKIN / (2 * radius))),
+    Math.PI /
+      Math.asin(Math.min(1, AutoMovieMotionHumanVerdicts.SKIN / (2 * radius))),
   );
   for (let step: number = 1; step <= Math.ceil(intervals / 2); ++step)
     for (const sign of [-1, 1]) {
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(normal, (sign * step * 360) / intervals),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          normal,
+          (sign * step * 360) / intervals,
+        ),
         tangent,
       );
       const violation: number = error(forward);
@@ -192,4 +243,6 @@ export function HumanCarriedGrip(
 /*
  * A shape's signed distance to a pair of world points.
  */
-type Distance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
+type Distance = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+>;

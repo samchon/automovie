@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -40,7 +40,7 @@ export namespace HumanSwordTiming {
    * `back` are the tool's ways (`travel`) from the entry hold to the path's
    * start and from the follow-through's end back to the entry hold, metres.
    */
-  export const timed = (
+  export function timed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
     length: number,
     speed: number,
@@ -48,7 +48,7 @@ export namespace HumanSwordTiming {
     carried: number,
     ready: number,
     back: number,
-  ): IAutoMovieMotionClock => {
+  ): IAutoMovieMotionClock {
     const attack: number = HumanSkill.jitter(
       context.skill,
       context.random("attack"),
@@ -65,7 +65,7 @@ export namespace HumanSwordTiming {
       }),
       motionManner(context, context.params.manner),
     );
-  };
+  }
 
   /*
    * How far a held tool goes between two hand frames, metres: the greater
@@ -73,11 +73,13 @@ export namespace HumanSwordTiming {
    * (`StrikingHeld.strayed`), the chord a phase's minimum-jerk unit is timed
    * on, as the attack is timed on its chord.
    */
-  export const travel = (
+  export function travel(
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     from: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     to: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-  ): number => StrikingHeld.strayed(tool, from, to, 0);
+  ): number {
+    return StrikingHeld.strayed(tool, from, to, 0);
+  }
 
   /*
    * How far the arm travels as it sets from the entry hold to the path's start,
@@ -87,25 +89,25 @@ export namespace HumanSwordTiming {
    * hand, so a setting that swings the elbow from the hold's arm to the
    * landing's takes as long as the arm needs.
    */
-  export const setting = (
+  export function setting(
     context: Pick<IAutoMovieMotionHumanActionContext, SettingContext>,
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     start: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     posture: IAutoMovieMotionHumanPosture,
-  ): number => {
+  ): number {
     const side: AutoMovieHumanSide = tool.side;
     const elbows: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${side}LowerArm`]);
     const goalAt: ReturnType<typeof StrikingHeld.prepareGoal> =
       StrikingHeld.prepareGoal(context, tool, 0);
-    const elbowOf = (
+    function elbowOf(
       on: IAutoMovieMotionHumanPosture,
       frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       bend: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      poseBones(
+    ): IAutoMovieVector3 {
+      return poseBones(
         context.body,
         resolveHumanPosture(context.body, {
           ...on,
@@ -114,6 +116,7 @@ export namespace HumanSwordTiming {
         undefined,
         elbows,
       ).get(`${side}LowerArm`)!.worldPosition;
+    }
     const landedElbow: IAutoMovieVector3 = elbowOf(
       posture,
       landed,
@@ -122,7 +125,10 @@ export namespace HumanSwordTiming {
     const startElbow: IAutoMovieVector3 = elbowOf(
       context.entry.posture,
       start,
-      AutoMovieEngineVector3.add(landedElbow, AutoMovieEngineVector3.subtract(start.point, landed.point)),
+      AutoMovieEngineVector3.add(
+        landedElbow,
+        AutoMovieEngineVector3.subtract(start.point, landed.point),
+      ),
     );
     return Math.max(
       travel(tool, entered, start),
@@ -133,7 +139,7 @@ export namespace HumanSwordTiming {
         startElbow,
       ),
     );
-  };
+  }
 
   /*
    * An attack's peak speed over its peak speed per metre, metres: with no
@@ -146,8 +152,10 @@ export namespace HumanSwordTiming {
    * Parameter carried: The part of it an advancing body covers, metres.
    * Returns: The attack's duration times its peak speed, metres.
    */
-  export const peak = (length: number, carried: number): number => {
-    const rate = (u: number): number => 30 * u * u * (1 - u) * (1 - u);
+  export function peak(length: number, carried: number): number {
+    function rate(u: number): number {
+      return 30 * u * u * (1 - u) * (1 - u);
+    }
     let most: number = carried > 0 ? 0 : UNIT * length;
     for (let i: number = 1; carried > 0 && i <= 50; i++)
       most = Math.max(
@@ -155,7 +163,7 @@ export namespace HumanSwordTiming {
         (length - carried) * rate(i / 100) + carried * rate(i / 50),
       );
     return most;
-  };
+  }
 
   /*
    * A minimum-jerk unit's peak speed over its mean speed, `30/16`: the profile

@@ -4,23 +4,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  poleVaultBend
-} from "../../../../../packages/motions/src/sport/poleVault/poleVaultBend";
-import {
-  poleVaultOnLine
-} from "../../../../../packages/motions/src/sport/poleVault/poleVaultOnLine";
-import {
-  poleVaultSwing
-} from "../../../../../packages/motions/src/sport/poleVault/poleVaultSwing";
-import {
-  poleVaultTakeoffAngle
-} from "../../../../../packages/motions/src/sport/poleVault/poleVaultTakeoffAngle";
-import {
-  preparePoleVaultLinks
-} from "../../../../../packages/motions/src/sport/poleVault/preparePoleVaultLinks";
 import { TestValidator } from "@nestia/e2e";
 
+import { poleVaultBend } from "../../../../../packages/motions/src/sport/poleVault/poleVaultBend";
+import { poleVaultOnLine } from "../../../../../packages/motions/src/sport/poleVault/poleVaultOnLine";
+import { poleVaultSwing } from "../../../../../packages/motions/src/sport/poleVault/poleVaultSwing";
+import { poleVaultTakeoffAngle } from "../../../../../packages/motions/src/sport/poleVault/poleVaultTakeoffAngle";
+import { preparePoleVaultLinks } from "../../../../../packages/motions/src/sport/poleVault/preparePoleVaultLinks";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -70,7 +60,11 @@ function materialContact(): void {
         1e-12,
       ) &&
         vclose(
-          AutoMovieEngineQuaternion.rotateVector(moved!.rotation, { x: 0, y: 1, z: 0 }),
+          AutoMovieEngineQuaternion.rotateVector(moved!.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }),
           { x: 0, y: Math.cos(radians), z: Math.sin(radians) },
           1e-12,
         ) &&
@@ -80,31 +74,35 @@ function materialContact(): void {
 }
 
 /** A pole hinge at a height along the pole from its tip. */
-const hinge = (id: string, y: number): IAutoMovieAffordance => ({
-  id,
-  kind: "hinge",
-  frame: {
-    translation: { x: 0, y, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  extent: null,
-});
+function hinge(id: string, y: number): IAutoMovieAffordance {
+  return {
+    id,
+    kind: "hinge",
+    frame: {
+      translation: { x: 0, y, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+  };
+}
 
 /** A plant 3 m behind and 3 m above the planted tip, at a run's speed. */
-const plant = (
+function plant(
   forward: number,
   up: number,
   buckling: number,
-): poleVaultSwing.IProps => ({
-  radius: { forward: -3, up: 3 },
-  velocity: { forward, up },
-  mass: 70,
-  buckling,
-  gravity: 9.81,
-  upright: 0,
-  run: Math.hypot(forward, up),
-});
+): poleVaultSwing.IProps {
+  return {
+    radius: { forward: -3, up: 3 },
+    velocity: { forward, up },
+    mass: 70,
+    buckling,
+    gravity: 9.81,
+    upright: 0,
+    run: Math.hypot(forward, up),
+  };
+}
 
 /**
  * The pole vault: the take-off angle, the elastic-pole swing (Linthorne 2000),

@@ -9,15 +9,17 @@ import { AutoMovieEnginePhysicalPlanarPolygonEdges as Edges } from "./AutoMovieE
 /**
  * Convex polygons in a horizontal frame of their own, with the semantics of
  * IHMC's Euclid `ConvexPolygon2D`, which the ported balance modules read
- * (`AutoMovieEnginePhysicalOneStepCaptureRegion`, `AutoMovieEnginePhysicalFootstepAdjustor`): vertices
- * clockwise, an empty polygon's area zero and centroid not a number, a polygon
- * of one or two vertices of area zero with its vertices' mean as centroid, and
- * a point on an edge inside.
+ * (`AutoMovieEnginePhysicalOneStepCaptureRegion`,
+ * `AutoMovieEnginePhysicalFootstepAdjustor`): vertices clockwise, an empty
+ * polygon's area zero and centroid not a number, a polygon of one or two
+ * vertices of area zero with its vertices' mean as centroid, and a point on an
+ * edge inside.
  *
  * Points are `{ x, y }` in a right-handed frame with z up, as IHMC's sole and
  * mid-feet frames: x forward, y to the left. A world point maps into it by
  * `local` and back by `world`, the frame given by an origin and a forward
  * direction on the floor of the engine's y-up world, left being up x forward.
+ *
  * @see https://github.com/ihmcrobotics/euclid/blob/0.11.0/src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
  */
 export namespace AutoMovieEnginePhysicalPlanarPolygon {
@@ -53,10 +55,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * @param point The world point; its y is ignored.
    * @returns The point in the frame.
    */
-  export function local(
-    frame: IFrame,
-    point: { x: number; z: number },
-  ): IPoint {
+  export function local(frame: IFrame, point: ILocalPoint): IPoint {
     const dx: number = point.x - frame.origin.x;
     const dz: number = point.z - frame.origin.z;
     return {
@@ -72,10 +71,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * @param point The point in the frame.
    * @returns The world x and z.
    */
-  export function world(
-    frame: IFrame,
-    point: IPoint,
-  ): { x: number; z: number } {
+  export function world(frame: IFrame, point: IPoint): IWorldResult {
     return {
       x: frame.origin.x + point.x * frame.forward.x + point.y * frame.forward.z,
       z: frame.origin.z + point.x * frame.forward.z - point.y * frame.forward.x,
@@ -178,7 +174,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     polygon: readonly IPoint[],
     observer: IPoint,
   ): IPoint[] | undefined {
-    const sight: { start: number; end: number } | undefined = Edges.lineOfSight(
+    const sight: IVisibleSight | undefined = Edges.lineOfSight(
       polygon,
       observer,
     );
@@ -269,7 +265,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
       const b: IPoint = second[(k + 1) % second.length]!;
 
       // Inside a clockwise polygon is right of each edge: cross <= 0.
-      const side = (p: IPoint): number => -Edges.cross(a, b, p);
+      function side(p: IPoint): number {
+        return -Edges.cross(a, b, p);
+      }
       const kept: IPoint[] = [];
       out.forEach((p: IPoint, i: number): void => {
         const q: IPoint = out[(i + 1) % out.length]!;
@@ -347,8 +345,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
       // Inside a clockwise polygon is right of each edge; the moved line
       // keeps the points at least the distance to the right.
-      const side = (p: IPoint): number =>
-        -Edges.cross(a, b, p) / length - distance;
+      function side(p: IPoint): number {
+        return -Edges.cross(a, b, p) / length - distance;
+      }
       const kept: IPoint[] = [];
       out.forEach((p: IPoint, i: number): void => {
         const q: IPoint = out[(i + 1) % out.length]!;
@@ -380,16 +379,15 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   export function rows(
     polygon: readonly IPoint[],
     inside: number = 0,
-  ): { a: [number, number]; b: number }[] {
-    const point = (
-      x: number,
-      y: number,
-    ): { a: [number, number]; b: number }[] => [
-      { a: [1, 0], b: x },
-      { a: [0, 1], b: y },
-      { a: [-1, 0], b: -x },
-      { a: [0, -1], b: -y },
-    ];
+  ): IRowsResultItem[] {
+    function point(x: number, y: number): IRowsPointResultItem[] {
+      return [
+        { a: [1, 0], b: x },
+        { a: [0, 1], b: y },
+        { a: [-1, 0], b: -x },
+        { a: [0, -1], b: -y },
+      ];
+    }
     if (polygon.length === 1) return point(polygon[0]!.x, polygon[0]!.y);
     if (polygon.length === 2) {
       const first: IPoint = polygon[0]!;
@@ -419,4 +417,32 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
   /** Euclid's polygon tolerance for coincident vertices, metres. */
   export const EPSILON: number = 1.0e-7;
+
+  /** The `point` argument of `local`. */
+  export interface ILocalPoint {
+    x: number;
+    z: number;
+  }
+
+  /** The result of `world`. */
+  export interface IWorldResult {
+    x: number;
+    z: number;
+  }
+
+  interface IVisibleSight {
+    start: number;
+    end: number;
+  }
+
+  /** One element of the result of `rows`. */
+  export interface IRowsResultItem {
+    a: [number, number];
+    b: number;
+  }
+
+  interface IRowsPointResultItem {
+    a: [number, number];
+    b: number;
+  }
 }

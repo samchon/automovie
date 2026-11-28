@@ -10,9 +10,9 @@ import {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSupportTolerance } from "../AutoMovieEngineSupportTolerance";
 import { builtEnvironmentPartBoxes } from "./builtEnvironmentPartBoxes";
 import { builtFootprintsOverlap } from "./builtFootprintsOverlap";
-import { AutoMovieEngineSupportTolerance } from "../AutoMovieEngineSupportTolerance";
 import { resolveBuiltPlacementBody } from "./resolveBuiltPlacementBody";
 
 /*
@@ -45,8 +45,8 @@ import { resolveBuiltPlacementBody } from "./resolveBuiltPlacementBody";
  * classifications rather than mesh-contact certificates. `groundY` defaults to
  * zero, and the point basis accompanies degenerate bounds.
  *
- * Throws a `RangeError` when the tolerance is negative or non-finite, or
- * `groundY` is not finite. `measured` counts resolved bodies, `compared` the
+ * Throws a `RangeError` when the tolerance is negative.
+ * `measured` counts resolved bodies, `compared` the
  * candidate parts examined, and `unresolved` lists the bodies that occupy no
  * place.
  * Parameter props.environment: Building record to sweep.
@@ -61,7 +61,7 @@ export function builtEnvironmentSupportSweep(
   const tolerance: number = props.tolerance ?? AutoMovieEngineSupportTolerance;
   if (tolerance < 0)
     throw new RangeError(
-      `building support tolerance must be finite and non-negative, but was ${String(tolerance)}`,
+      `building support tolerance must be non-negative, but was ${String(tolerance)}`,
     );
   const groundY: number = props.groundY ?? 0;
 
@@ -168,15 +168,9 @@ interface ICandidateSolid {
  * and walking its transform chain, so repeating it per body is the cost that
  * would make a whole-building sweep unusable.
  */
-const resolveBodies: (environment: IAutoMovieBuiltEnvironment) => {
-  resolved: IResolvedBody[];
-  unresolved: IAutoMovieBuiltPlacementBodyLocator[];
-} = (
+function resolveBodies(
   environment: IAutoMovieBuiltEnvironment,
-): {
-  resolved: IResolvedBody[];
-  unresolved: IAutoMovieBuiltPlacementBodyLocator[];
-} => {
+): IResolveBodiesResult {
   const parts: Map<string, IAutoMovieSubjectBox[]> =
     builtEnvironmentPartBoxes(environment);
   const locators: IAutoMovieBuiltPlacementBodyLocator[] = [
@@ -212,7 +206,7 @@ const resolveBodies: (environment: IAutoMovieBuiltEnvironment) => {
     else resolved.push({ locator, body });
   }
   return { resolved, unresolved };
-};
+}
 
 /*
  * The first index of a top-height-descending list at or below one height.
@@ -221,13 +215,10 @@ const resolveBodies: (environment: IAutoMovieBuiltEnvironment) => {
  * the many in a tall building and reading past them is the cost this ordering
  * exists to avoid.
  */
-const firstAtOrBelow: (
+function firstAtOrBelow(
   descending: readonly ICandidateSolid[],
   ceiling: number,
-) => number = (
-  descending: readonly ICandidateSolid[],
-  ceiling: number,
-): number => {
+): number {
   let low: number = 0;
   let high: number = descending.length;
   while (low < high) {
@@ -236,4 +227,9 @@ const firstAtOrBelow: (
     else high = middle;
   }
   return low;
-};
+}
+
+interface IResolveBodiesResult {
+  resolved: IResolvedBody[];
+  unresolved: IAutoMovieBuiltPlacementBodyLocator[];
+}

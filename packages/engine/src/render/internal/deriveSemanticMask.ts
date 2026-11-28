@@ -14,17 +14,17 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderNode } from "../AutoMovieEngineRenderNode";
+import { AutoMovieEngineSemanticMaskColors } from "../AutoMovieEngineSemanticMaskColors";
+import { AutoMovieEngineSemanticMaskMaxEntries } from "../AutoMovieEngineSemanticMaskMaxEntries";
+import { AutoMovieEngineSemanticMaskSpaceNode } from "../AutoMovieEngineSemanticMaskSpaceNode";
 import { assertSemanticMaskCapacity } from "./assertSemanticMaskCapacity";
+import { compareRenderIds } from "./compareRenderIds";
+import { digestSemanticMask } from "./digestSemanticMask";
 import { fluidSurfaceNodeName } from "./fluidSurfaceNodeName";
 import { plantingNodeName } from "./plantingNodeName";
 import { renderHash32 } from "./renderHash32";
 import { softBodyNodeName } from "./softBodyNodeName";
 import { surfaceGraphicNodeName } from "./surfaceGraphicNodeName";
-import { compareRenderIds } from "./compareRenderIds";
-import { AutoMovieEngineSemanticMaskColors } from "../AutoMovieEngineSemanticMaskColors";
-import { AutoMovieEngineSemanticMaskMaxEntries } from "../AutoMovieEngineSemanticMaskMaxEntries";
-import { AutoMovieEngineSemanticMaskSpaceNode } from "../AutoMovieEngineSemanticMaskSpaceNode";
-import { digestSemanticMask } from "./digestSemanticMask";
 
 /*
  * Derive the stable semantic palette for one render subject.
@@ -78,8 +78,10 @@ export function deriveSemanticMask(
     claimed.add(claim.id);
   }
   assertSemanticMaskCapacity(claims.length);
-  const slots: { claims: IClaim[]; unaddressed: IAutoMovieSemanticMaskGap[] } =
-    collectSlotClaims(subject, claims.length);
+  const slots: IDeriveSemanticMaskSlots = collectSlotClaims(
+    subject,
+    claims.length,
+  );
   const entries: IAutoMovieSemanticMaskEntry[] = allocate([
     ...claims,
     ...slots.claims,
@@ -123,9 +125,7 @@ interface IClaim {
  * colour" tie-break is structural rather than a comparison written out: the
  * first claimant of a colour is by construction the smallest id that wants it.
  */
-const allocate: (claims: readonly IClaim[]) => IAutoMovieSemanticMaskEntry[] = (
-  claims: readonly IClaim[],
-): IAutoMovieSemanticMaskEntry[] => {
+function allocate(claims: readonly IClaim[]): IAutoMovieSemanticMaskEntry[] {
   const used: Set<number> = new Set<number>();
   return [...claims]
     .sort((left: IClaim, right: IClaim): number =>
@@ -144,8 +144,7 @@ const allocate: (claims: readonly IClaim[]) => IAutoMovieSemanticMaskEntry[] = (
         slot: IAutoMovieSemanticMaskSlot | null;
       } => {
         let color: number =
-          1 +
-          (renderHash32(claim.id) % AutoMovieEngineSemanticMaskColors);
+          1 + (renderHash32(claim.id) % AutoMovieEngineSemanticMaskColors);
         // Linear probe wrapped inside `[1, COLORS]`, so the sequence visits every
         // assignable colour and `#000000` stays reserved. The entry count is
         // bounded below the palette size, so a free colour always exists and this
@@ -164,14 +163,12 @@ const allocate: (claims: readonly IClaim[]) => IAutoMovieSemanticMaskEntry[] = (
         };
       },
     );
-};
+}
 
 /*
  * Every entity-level claim in the subject, excluding instanced slots.
  */
-const collectClaims: (subject: IAutoMovieRenderSubject) => IClaim[] = (
-  subject: IAutoMovieRenderSubject,
-): IClaim[] => {
+function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
   const claims: IClaim[] = [];
   const owned: Set<string> = new Set<string>();
   for (const environment of subject.environments ?? [])
@@ -250,10 +247,7 @@ const collectClaims: (subject: IAutoMovieRenderSubject) => IClaim[] = (
   // A surface graphic paints its whole face under its own id, whatever its
   // layers hold, so a regional prompt can target the screen or the sign.
   for (const track of subject.surfaceGraphics ?? []) {
-    const name: string = surfaceGraphicNodeName(
-      track.node,
-      track.surface,
-    );
+    const name: string = surfaceGraphicNodeName(track.node, track.surface);
     claims.push({
       id: name,
       kind: "surface-graphic",
@@ -279,18 +273,15 @@ const collectClaims: (subject: IAutoMovieRenderSubject) => IClaim[] = (
     });
   }
   return claims;
-};
+}
 
 /*
  * Claims for one built environment's buildings, spaces, and drawables.
  */
-const environmentClaims: (
+function environmentClaims(
   environment: IAutoMovieBuiltEnvironment,
   owned: Set<string>,
-) => IClaim[] = (
-  environment: IAutoMovieBuiltEnvironment,
-  owned: Set<string>,
-): IClaim[] => {
+): IClaim[] {
   const scope: string = environment.id;
   const buildingOfElement: Map<string, string> = new Map(
     environment.buildings.map(
@@ -402,16 +393,14 @@ const environmentClaims: (
     });
   }
   return claims;
-};
+}
 
-const buildingOwner: (
+function buildingOwner(
   scope: string,
   building: string | undefined,
-) => string | null = (
-  scope: string,
-  building: string | undefined,
-): string | null =>
-  building === undefined ? null : `building:${scope}/${building}`;
+): string | null {
+  return building === undefined ? null : `building:${scope}/${building}`;
+}
 
 /*
  * Per-slot claims for instanced sets, and the sets that did not fit.
@@ -421,13 +410,10 @@ const buildingOwner: (
  * addressed never depends on how the caller ordered the array. A set that does
  * not fit keeps its set-level colour and is listed in `unaddressed`.
  */
-const collectSlotClaims: (
+function collectSlotClaims(
   subject: IAutoMovieRenderSubject,
   entities: number,
-) => { claims: IClaim[]; unaddressed: IAutoMovieSemanticMaskGap[] } = (
-  subject: IAutoMovieRenderSubject,
-  entities: number,
-): { claims: IClaim[]; unaddressed: IAutoMovieSemanticMaskGap[] } => {
+): ICollectSlotClaimsResult {
   const claims: IClaim[] = [];
   const unaddressed: IAutoMovieSemanticMaskGap[] = [];
   let total: number = entities;
@@ -458,4 +444,14 @@ const collectSlotClaims: (
       });
   }
   return { claims, unaddressed };
-};
+}
+
+interface IDeriveSemanticMaskSlots {
+  claims: IClaim[];
+  unaddressed: IAutoMovieSemanticMaskGap[];
+}
+
+interface ICollectSlotClaimsResult {
+  claims: IClaim[];
+  unaddressed: IAutoMovieSemanticMaskGap[];
+}

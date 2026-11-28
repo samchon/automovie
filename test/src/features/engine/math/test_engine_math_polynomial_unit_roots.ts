@@ -20,25 +20,46 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Factoring gives 1/2 for the linear case, plus and minus 1/2 for x^2 - 1/4, 1/4 and 3/4 for the two-root case, and zero and one for x(x - 1). The interval excludes the negative and outlying roots.
  */
 export function test_engine_math_polynomial_unit_roots(): void {
-  const near = (roots: number[], expected: number[]): boolean =>
-    roots.length === expected.length &&
-    roots.every((r: number, i: number): boolean =>
-      nclose(r, expected[i]!, 1e-12),
+  function near(roots: number[], expected: number[]): boolean {
+    return (
+      roots.length === expected.length &&
+      roots.every((r: number, i: number): boolean =>
+        nclose(r, expected[i]!, 1e-12),
+      )
     );
-  TestValidator.equals("constant", AutoMovieEngineMath.polynomialUnitRoots([5]), []);
-  TestValidator.equals("zero", AutoMovieEngineMath.polynomialUnitRoots([0, 0, 0]), []);
-  TestValidator.predicate("linear", near(AutoMovieEngineMath.polynomialUnitRoots([-1, 2]), [0.5]));
+  }
+  TestValidator.equals(
+    "constant",
+    AutoMovieEngineMath.polynomialUnitRoots([5]),
+    [],
+  );
+  TestValidator.equals(
+    "zero",
+    AutoMovieEngineMath.polynomialUnitRoots([0, 0, 0]),
+    [],
+  );
+  TestValidator.predicate(
+    "linear",
+    near(AutoMovieEngineMath.polynomialUnitRoots([-1, 2]), [0.5]),
+  );
   TestValidator.predicate(
     "one inside",
     near(AutoMovieEngineMath.polynomialUnitRoots([-0.25, 0, 1]), [0.5]),
   );
   TestValidator.predicate(
     "two",
-    near(AutoMovieEngineMath.polynomialUnitRoots([0.1875, -1, 1]), [0.25, 0.75]),
+    near(
+      AutoMovieEngineMath.polynomialUnitRoots([0.1875, -1, 1]),
+      [0.25, 0.75],
+    ),
   );
   TestValidator.predicate(
     "ends",
     near(AutoMovieEngineMath.polynomialUnitRoots([0, -1, 1]), [0, 1]),
   );
-  TestValidator.equals("none inside", AutoMovieEngineMath.polynomialUnitRoots([1, 0, 1]), []);
+  TestValidator.equals(
+    "none inside",
+    AutoMovieEngineMath.polynomialUnitRoots([1, 0, 1]),
+    [],
+  );
 }

@@ -1,5 +1,28 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMotionTrajectoryFailure, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionAirborneRotation, AutoMovieEngineKinematics, AutoMovieEngineMotionAirborneTakeoff } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieIntegrateAirborneRotation, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanFlightTurns, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieSolveAirborneTakeoff, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionAirborneRotation,
+  AutoMovieEngineMotionAirborneTakeoff,
+  AutoMovieEngineMotionTrajectoryFailure,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanFlightTurns,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieSolveAirborneTakeoff,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { jump } from "../../actions/internal/jump";
 import { jumpAirborne } from "../../actions/internal/jumpAirborne";
@@ -30,7 +53,9 @@ export function flyPerformanceFlight(
   prepared: AutoMovieEngineKinematics.IPreparedMassModel,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
   readBones: ReturnType<typeof poseBones.prepare>,
-  observation?: ReturnType<typeof AutoMovieEngineMotionAirborneRotation.observe>,
+  observation?: ReturnType<
+    typeof AutoMovieEngineMotionAirborneRotation.observe
+  >,
 ): void {
   const plan: IAutoMovieMotionHumanActionPlan = segment.plan;
   const declared: IAutoMovieMotionHumanFlight = plan.flight!;
@@ -48,15 +73,14 @@ export function flyPerformanceFlight(
     person.stops.size === 0;
   // The mass-bearing frames alone, read before the flight's turn changes the
   // displayed pose.
-  const unturned: (seconds: number) => IAutoMoviePose = (
-    seconds: number,
-  ): IAutoMoviePose =>
-    HumanSegmentShown(person, seconds, requested, evaluation);
+  function unturned(seconds: number): IAutoMoviePose {
+    return HumanSegmentShown(person, seconds, requested, evaluation);
+  }
   const readResolution: prepareHumanSegmentPose.IPrepared["resolution"] =
     evaluation.resolution;
-  const root: (pose: IAutoMoviePose) => IAutoMovieQuaternion = (
-    pose: IAutoMoviePose,
-  ): IAutoMovieQuaternion => pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
+  function root(pose: IAutoMoviePose): IAutoMovieQuaternion {
+    return pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
+  }
 
   // Contacts and IK have already resolved the composed joints. FK with no
   // rigid world root gives their root-frame shape directly, rather than
@@ -79,15 +103,13 @@ export function flyPerformanceFlight(
   // table reduces each inserted knot immediately and owns that reduction.
   const posed: Map<number, UniformPose> = new Map();
   for (const knot of knots) posed.set(knot, null);
-  const at: (seconds: number) => IAutoMoviePose = (
-    seconds: number,
-  ): IAutoMoviePose => {
+  function at(seconds: number): IAutoMoviePose {
     const known: UniformPose | undefined = posed.get(seconds);
     if (known !== null) return known ?? unturned(seconds);
     const pose: IAutoMoviePose = unturned(seconds);
     posed.set(seconds, pose);
     return pose;
-  };
+  }
 
   // The shape's inertia and relative momentum are tabulated once at the
   // knots for every stage and shooting trial
@@ -134,7 +156,10 @@ export function flyPerformanceFlight(
       try {
         run(
           mass,
-          poseBones.prepare(body, AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(mass)),
+          poseBones.prepare(
+            body,
+            AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(mass),
+          ),
           grouped,
         );
         return;
@@ -156,31 +181,30 @@ export function flyPerformanceFlight(
     readShape: ReturnType<typeof poseBones.prepare>,
     grouped?: prepareRigidFlightMass.IPrepared,
   ): void {
-    const shape: (
+    function shape(
       seconds: number,
-    ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-      seconds: number,
-    ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+    ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
       const pose: IAutoMoviePose = at(seconds);
       if (grouped !== undefined && !grouped.matches(pose)) throw changed;
       return readShape({ ...pose, root: null }, readResolution());
-    };
+    }
     const centres: IAutoMovieVector3[] = [];
-    const history: ReturnType<typeof AutoMovieEngineMotionAirborneRotation.history> =
-      AutoMovieEngineMotionAirborneRotation.tabulated(
-        mass,
-        shape,
-        {
-          from: t0,
-          to: t1,
-          step,
-          turn: Math.sqrt(6 * MOMENTUM_ACCURACY.relative),
-        },
-        observation,
-        (index: number, centre: IAutoMovieVector3): void => {
-          centres[index] = centre;
-        },
-      );
+    const history: ReturnType<
+      typeof AutoMovieEngineMotionAirborneRotation.history
+    > = AutoMovieEngineMotionAirborneRotation.tabulated(
+      mass,
+      shape,
+      {
+        from: t0,
+        to: t1,
+        step,
+        turn: Math.sqrt(6 * MOMENTUM_ACCURACY.relative),
+      },
+      observation,
+      (index: number, centre: IAutoMovieVector3): void => {
+        centres[index] = centre;
+      },
+    );
     const errorScope: symbol = Symbol("human flight");
     try {
       const q0: IAutoMovieQuaternion = root(at(t0));
@@ -194,28 +218,31 @@ export function flyPerformanceFlight(
       // 3 g δ / 2` vertically). First pass: the push's share bearing the
       // weight is left out of `|J|`, so the bound is the impulse of the
       // take-off velocity alone.
-      const ceiling: (at: number) => number = (at: number): number => {
+      function ceiling(at: number): number {
         const delta: number = AutoMovieEngineMotionAirborneRotation.DELTA;
-        const centre: (t: number) => IAutoMovieVector3 = (
-          t: number,
-        ): IAutoMovieVector3 =>
-          AutoMovieEngineKinematics.prepareAutoMovieMassModelPlace(
+        function centre(t: number): IAutoMovieVector3 {
+          return AutoMovieEngineKinematics.prepareAutoMovieMassModelPlace(
             prepared,
             readBones(unturned(t), readResolution()),
           );
+        }
         const one: IAutoMovieVector3 = centre(at + delta);
         const two: IAutoMovieVector3 = centre(at + 2 * delta);
         const v0: IAutoMovieVector3 = {
           x: (two.x - one.x) / delta,
-          y: (two.y - one.y) / delta + 1.5 * AutoMovieEngineGravity.STANDARD * delta,
+          y:
+            (two.y - one.y) / delta +
+            1.5 * AutoMovieEngineGravity.STANDARD * delta,
           z: (two.z - one.z) / delta,
         };
         return (
           model.mass *
           AutoMovieEngineVector3.length(v0) *
-          AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight)
+          AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+            body.measure.hipHeight,
+          )
         );
-      };
+      }
 
       // The momentum: given, or solved from the turns.
       let momentum: IAutoMovieVector3;
@@ -231,7 +258,10 @@ export function flyPerformanceFlight(
         const tolerance: number | undefined =
           geometry === undefined
             ? undefined
-            : Math.min(geometry, AutoMovieEngineMotionAirborneTakeoff.TOLERANCE);
+            : Math.min(
+                geometry,
+                AutoMovieEngineMotionAirborneTakeoff.TOLERANCE,
+              );
 
         // The search and the momentum-judged flight use different error
         // controls. Give both the same small-step integration budget so
@@ -306,7 +336,10 @@ export function flyPerformanceFlight(
                   ? centre
                   : AutoMovieEngineVector3.add(
                       pose.root.translation,
-                      AutoMovieEngineQuaternion.rotateVector(pose.root.rotation, centre),
+                      AutoMovieEngineQuaternion.rotateVector(
+                        pose.root.rotation,
+                        centre,
+                      ),
                     ),
               root: root(pose),
             };

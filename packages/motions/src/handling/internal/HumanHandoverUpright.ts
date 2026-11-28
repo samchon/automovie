@@ -101,13 +101,18 @@ export namespace HumanHandoverUpright {
     if (asked === undefined || reached === undefined) return Infinity;
     const off: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.normalize(reached),
-      AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.normalize(asked)),
+      AutoMovieEngineQuaternion.inverse(
+        AutoMovieEngineQuaternion.normalize(asked),
+      ),
     );
     return (
       (Math.acos(
         Math.max(
           -1,
-          Math.min(1, AutoMovieEngineQuaternion.rotateVector(off, { x: 0, y: 1, z: 0 }).y),
+          Math.min(
+            1,
+            AutoMovieEngineQuaternion.rotateVector(off, { x: 0, y: 1, z: 0 }).y,
+          ),
         ),
       ) *
         180) /
@@ -192,7 +197,7 @@ function interpolate(
   turns: readonly number[],
 ): (seconds: number) => number {
   return (seconds: number): number => {
-    if (!(seconds > from)) return turns[0]!;
+    if (seconds <= from) return turns[0]!;
     let low: number = 1;
     let high: number = times.length;
     while (low < high) {

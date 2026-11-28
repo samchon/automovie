@@ -25,7 +25,7 @@ export function resolveArchetypeSpanParts(
     span: AutoMovieArchetypeSpan.ISpan,
     current: readonly IAutoMovieModelPart[],
   ) => AutoMovieArchetypeSpan.IState,
-): { parts: IAutoMovieModelPart[]; states: AutoMovieArchetypeSpan.IState[] } {
+): IResolveArchetypeSpanPartsResult {
   const indices: Map<string, number> = new Map();
   const partIndices: Map<string, number> = new Map(
     parts.map((part: IAutoMovieModelPart, index: number): [string, number] => [
@@ -133,7 +133,7 @@ export function resolveArchetypeSpanParts(
   function midpoint(a: number, b: number): number {
     const sum: number = a + b;
     // An overflowing sum halves each term instead.
-    return sum !== Infinity && sum !== -Infinity ? sum / 2 : a / 2 + b / 2;
+    return Math.abs(sum) === Infinity ? a / 2 + b / 2 : sum / 2;
   }
 
   /*
@@ -151,4 +151,9 @@ export function resolveArchetypeSpanParts(
       fix: "declare unique cylinder spans with existing carriers and an acyclic attachment graph",
     });
   }
+}
+
+interface IResolveArchetypeSpanPartsResult {
+  parts: IAutoMovieModelPart[];
+  states: AutoMovieArchetypeSpan.IState[];
 }

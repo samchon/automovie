@@ -12,12 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeDragged } from "../vehicles/AutoMovieArchetypeDragged";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
@@ -32,26 +30,27 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
    * trace line and its coupling kept a trace's length behind the horse's points
    * of draft.
    *
-   * The pull point is the middle of the collar's two points of draft, carried by
-   * the horse's course placement (the stride's bob and nod, millimetres, are left
-   * to the laid traces). The load's coupling is held `length` metres behind it in
-   * plan, moving only along the line to it, the pursuit curve a load on a fixed
-   * trace traces (a tractrix on a turn), integrated once by the engine's
-   * trajectory integrator from a start straight behind the horse. The load's
-   * heading is that line, so it follows the trace; its body lies on the authored
-   * ground plane under its coupling (`AutoMovieArchetypeQuadrupedFooting`, or
-   * level Y=0), lowered by the plough's working `depth` so its share runs that
-   * deep in the furrow. Over each headland interval in `lifts` the plough is
-   * lifted out, its share raised to `lift` metres above the ground on
-   * minimum-jerk transitions of `raise` seconds at each end. The traces are laid
-   * from the points of draft to the whippletree's two ends on the coupling, as
-   * far apart as the points of draft, and `lines` lays the driving lines from the
-   * bit rings to the point a walking driver holds them at.
+   * The pull point is the middle of the collar's two points of draft, carried
+   * by the horse's course placement (the stride's bob and nod, millimetres, are
+   * left to the laid traces). The load's coupling is held `length` metres
+   * behind it in plan, moving only along the line to it, the pursuit curve a
+   * load on a fixed trace traces (a tractrix on a turn), integrated once by the
+   * engine's trajectory integrator from a start straight behind the horse. The
+   * load's heading is that line, so it follows the trace; its body lies on the
+   * authored ground plane under its coupling
+   * (`AutoMovieArchetypeQuadrupedFooting`, or level Y=0), lowered by the
+   * plough's working `depth` so its share runs that deep in the furrow. Over
+   * each headland interval in `lifts` the plough is lifted out, its share
+   * raised to `lift` metres above the ground on minimum-jerk transitions of
+   * `raise` seconds at each end. The traces are laid from the points of draft
+   * to the whippletree's two ends on the coupling, as far apart as the points
+   * of draft, and `lines` lays the driving lines from the bit rings to the
+   * point a walking driver holds them at.
    *
    * Draught is declared, not simulated: a plough's draught grows linearly with
-   * its depth (Davies, J. Agric. Sci.), and the author states the load's draught
-   * and the horse's capacity; a load whose draught exceeds that capacity is
-   * refused.
+   * its depth (Davies, J. Agric. Sci.), and the author states the load's
+   * draught and the horse's capacity; a load whose draught exceeds that
+   * capacity is refused.
    *
    * @param ride The horse's ride.
    * @param horse The harnessed horse it rides.
@@ -59,9 +58,9 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
    * @param params The trace length, depth, headland lifts, declared draught and
    *   capacity, and footing.
    * @returns The load's ride by film second.
-   * @throws {AutoMovieArchetypeRefusal} For a horse without the harness's points
-   *   of draft, nonpositive lengths, a negative depth, a draught over capacity,
-   *   and a ground plane missing under the load.
+   * @throws {AutoMovieArchetypeRefusal} For a horse without the harness's
+   *   points of draft, nonpositive lengths, a negative depth, a draught over
+   *   capacity, and a ground plane missing under the load.
    */
   export function create(
     ride: AutoMovieArchetypeRide.IRide<
@@ -78,12 +77,12 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     >,
     params: AutoMovieArchetypeEquineDraggedLoad.IParams,
   ): AutoMovieArchetypeEquineDraggedLoad.IRide {
-    const refuse = (
+    function refuse(
       axis: string,
       value: unknown,
       reason: string,
       maximum: number | null = null,
-    ): never => {
+    ): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: load.archetype,
@@ -96,19 +95,19 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
         reason,
         fix: "Declare a draught the horse can pull and a positive trace length.",
       });
-    };
+    }
     const depth: number = params.depth ?? 0;
     const lift: number = params.lift ?? 0;
     const raise: number = params.raise ?? 1;
-    if (!(params.length > 0))
+    if (params.length <= 0)
       refuse("length", params.length, "the trace must be a positive length");
-    if (!(depth >= 0) || !(lift >= 0) || !(raise > 0))
+    if (depth < 0 || lift < 0 || raise <= 0)
       refuse(
         "depth",
         depth,
         "depth and lift must be nonnegative and the raise positive",
       );
-    if (!(params.draught >= 0 && params.capacity > 0))
+    if (params.draught < 0 || params.capacity <= 0)
       refuse(
         "draught",
         params.draught,
@@ -133,7 +132,11 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
         );
       },
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(ends[0]!, ends[1]!, 0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      ends[0]!,
+      ends[1]!,
+      0.5,
+    );
     const spread: number = ends[0]!.x;
     const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
       params.footing === undefined
@@ -147,8 +150,12 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
       load.affordance("coupling").frame.translation;
 
     // The pull point in plan, from the horse's course placement.
-    const pull = (seconds: number): IAutoMovieVector3 =>
-      AutoMovieArchetypeFrame.point(ride.plan.at(seconds).placement, middle);
+    function pull(seconds: number): IAutoMovieVector3 {
+      return AutoMovieArchetypeFrame.point(
+        ride.plan.at(seconds).placement,
+        middle,
+      );
+    }
     const start: IAutoMovieVector3 = pull(0);
     const ahead: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
       ride.plan.at(0).placement,
@@ -420,6 +427,11 @@ function turn(
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
   return AutoMovieEngineQuaternion.fromAxisAngle(
     axis,
-    (Math.atan2(AutoMovieEngineVector3.length(axis), AutoMovieEngineVector3.dot(from, to)) * 180) / Math.PI,
+    (Math.atan2(
+      AutoMovieEngineVector3.length(axis),
+      AutoMovieEngineVector3.dot(from, to),
+    ) *
+      180) /
+      Math.PI,
   );
 }

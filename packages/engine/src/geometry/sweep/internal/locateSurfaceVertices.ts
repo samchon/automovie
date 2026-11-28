@@ -1,11 +1,13 @@
 import type {
   IAutoMovieLocateSurfaceVertices,
   IAutoMovieSubdivisionParameter,
+  IAutoMovieSurfaceCage,
   IAutoMovieSurfaceCoordinate,
   IAutoMovieSurfaceLocation,
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { readSurfaceFaceCoordinates } from "./readSurfaceFaceCoordinates";
 
 /*
@@ -32,17 +34,15 @@ import { readSurfaceFaceCoordinates } from "./readSurfaceFaceCoordinates";
  * Error when the network's patches are not the cage's, a parameter's
  * face is out of range or not a quad, or its coordinates leave 0 to 1.
  */
-export const locateSurfaceVertices: (
+export function locateSurfaceVertices(
   props: IAutoMovieLocateSurfaceVertices.IProps,
-) => IAutoMovieSurfaceLocation[] = (
-  props: IAutoMovieLocateSurfaceVertices.IProps,
-): IAutoMovieSurfaceLocation[] => {
+): IAutoMovieSurfaceLocation[] {
   const patches: IAutoMovieSurfaceNetwork.IPatch[] = props.network.patches;
   if (
     patches.length !== props.cage.patches.length ||
     patches.findIndex(
       (p: IAutoMovieSurfaceNetwork.IPatch, k: number): boolean =>
-        !p || !props.cage.patches[k] || p.name !== props.cage.patches[k]!.name,
+        p.name !== props.cage.patches[k]!.name,
     ) !== -1
   )
     throw new Error("the cage was not sampled from this network");
@@ -52,23 +52,14 @@ export const locateSurfaceVertices: (
       at: IAutoMovieSubdivisionParameter,
       index: number,
     ): IAutoMovieSurfaceLocation => {
-      if (!at)
-        throw new Error(`vertex ${index} has no incident-face parameter`);
-      const corners = readSurfaceFaceCoordinates(
-        props.cage,
-        at.face,
-        `vertex ${index}`,
-      );
+      const corners: IAutoMovieSurfaceCage["corners"][number] =
+        readSurfaceFaceCoordinates(props.cage, at.face, `vertex ${index}`);
       if (at.corner !== null)
         throw new Error(
           `vertex ${index} lies on face ${at.face}, which is not a quad`,
         );
       const { u, v }: typeof at = at;
-      if (
-        !Number.isFinite(u) ||
-        !Number.isFinite(v) ||
-        !(u >= 0 && u <= 1 && v >= 0 && v <= 1)
-      )
+      if (u < 0 || u > 1 || v < 0 || v > 1)
         throw new Error(`vertex ${index} has face coordinates outside 0 to 1`);
       const w0: number = (1 - u) * (1 - v);
       const w1: number = u * (1 - v);
@@ -94,12 +85,19 @@ export const locateSurfaceVertices: (
       const patch: IAutoMovieSurfaceNetwork.IPatch = patches[coordinate.patch]!;
       if (patch.type !== "sweep" && patch.type !== "transition")
         return { coordinate, name: patch.name, sweep: null };
-      const sweepU: number =
-          patch.u.start + coordinate.t * (patch.u.end - patch.u.start),
-        sweepV: number =
-          patch.v.start + coordinate.s * (patch.v.end - patch.v.start);
-      if (!Number.isFinite(sweepU) || !Number.isFinite(sweepV))
-        throw new Error(`vertex ${index} has a nonfinite sweep coordinate`);
+      const rangeU: number = patch.u.end - patch.u.start,
+        rangeV: number = patch.v.end - patch.v.start;
+      const sweepU: number = patch.u.start + coordinate.t * rangeU,
+        sweepV: number = patch.v.start + coordinate.s * rangeV;
+      // Detects overflow of this code's own chart mapping, not an invalid
+      // input, with each range tested before a zero coordinate meets it.
+      if (
+        overflowsBinary64(rangeU) ||
+        overflowsBinary64(rangeV) ||
+        overflowsBinary64(sweepU) ||
+        overflowsBinary64(sweepV)
+      )
+        throw new Error(`vertex ${index} has an overflowed sweep coordinate`);
       return {
         coordinate,
         name: patch.name,
@@ -107,4 +105,4 @@ export const locateSurfaceVertices: (
       };
     },
   );
-};
+}

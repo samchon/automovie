@@ -6,7 +6,10 @@ import type {
   IAutoMovieCaptureRecord,
   IAutoMovieCaptureSubject,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { createCaptureMemory } from "./createCaptureMemory";
@@ -28,12 +31,19 @@ const SUBJECT: IAutoMovieCaptureSubject = {
 };
 
 /**
- * A cell drawn at an instant the subject names carries the instant's label, in its caption after the second and in its record row, and a cell at any other second carries none.
+ * A cell drawn at an instant the subject names carries the instant's label, in
+ * its caption after the second and in its record row, and a cell at any other
+ * second carries none.
  *
  * Scenarios:
  *
- * 1. Seconds 0.62022, 1 and 2 through `front` and `film` plan six cells: those at 0.62022 are labelled `heel strike` and captioned `0.620s heel strike front` and `… film`, those at 2 are labelled `arrive` and captioned `f60 2.000s arrive front`, and those at 1 are labelled null and captioned `f30 1.000s front`.
- * 2. A second written the same to the millisecond as a named instant, 0.6202, takes its label; one a millisecond away, 0.621, does not.
+ * 1. Seconds 0.62022, 1 and 2 through `front` and `film` plan six cells: those at
+ *    0.62022 are labelled `heel strike` and captioned `0.620s heel strike
+ *    front` and `… film`, those at 2 are labelled `arrive` and captioned `f60
+ *    2.000s arrive front`, and those at 1 are labelled null and captioned `f30
+ *    1.000s front`.
+ * 2. A second written the same to the millisecond as a named instant, 0.6202,
+ *    takes its label; one a millisecond away, 0.621, does not.
  * 3. A subject that names no instant labels no cell.
  * 4. A capture run records each row's label as its cell's.
  *
@@ -42,18 +52,18 @@ const SUBJECT: IAutoMovieCaptureSubject = {
  * @evidence contracts/development/common.md#meaningful-documentation Named and unnamed seconds exercise caption labels, millisecond ties and near misses, and propagation into the saved row.
  */
 export async function test_capture_plan_instants(): Promise<void> {
-  const plan: (
-    text: string,
-    subject?: IAutoMovieCaptureSubject,
-  ) => IAutoMovieCapturePlan = (
+  function plan(
     text: string,
     subject: IAutoMovieCaptureSubject = SUBJECT,
-  ): IAutoMovieCapturePlan =>
-    AutoMovieRenderCapture.plan({
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text)),
+  ): IAutoMovieCapturePlan {
+    return AutoMovieRenderCapture.plan({
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ),
       subject,
       cuts: [],
     });
+  }
 
   // 1. Labels and captions.
   const six: IAutoMovieCapturePlan = plan(

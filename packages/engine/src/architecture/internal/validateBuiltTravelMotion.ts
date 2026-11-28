@@ -13,8 +13,8 @@ import { AutoMovieEngineFullTurnEpsilon } from "../AutoMovieEngineFullTurnEpsilo
  * door leaf and a lift car share this arithmetic, and a message that called a
  * car a panel would send its author looking through the openings for it.
  *
- * Axis components/computed length must be finite, length above 1e-12, and a
- * revolute pivot finite. Rest-relative `min` must be finite and at most zero,
+ * Axis components/computed length must be length above 1e-12, and a
+ * revolute pivot finite. Rest-relative `min` must be at most zero,
  * `max` finite and at least zero, with `max > min`. Revolute span is capped at
  * `2 * PI + AutoMovieEngineFullTurnEpsilon` radians for the swept-envelope solver.
  * Prismatic values are metres and revolute values radians. Findings use
@@ -35,21 +35,21 @@ export function validateBuiltTravelMotion(
     collector.push(
       "range",
       `${path}.axis`,
-      `${label} travel axis must have finite non-zero computed length`,
+      `${label} travel axis must have non-zero computed length`,
       motion.axis,
     );
   if (motion.min > 0)
     collector.push(
       "range",
       `${path}.min`,
-      `${label} travel is measured from its rest pose, so the lowest value must be a finite number <= 0, but was ${motion.min}`,
+      `${label} travel is measured from its rest pose, so the lowest value must be <= 0, but was ${motion.min}`,
       motion.min,
     );
   if (motion.max < 0)
     collector.push(
       "range",
       `${path}.max`,
-      `${label} travel is measured from its rest pose, so the highest value must be a finite number >= 0, but was ${motion.max}`,
+      `${label} travel is measured from its rest pose, so the highest value must be >= 0, but was ${motion.max}`,
       motion.max,
     );
   else if (motion.max <= motion.min)

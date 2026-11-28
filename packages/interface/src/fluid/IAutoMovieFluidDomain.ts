@@ -27,11 +27,11 @@ import type { IAutoMovieFluidSpray } from "./IAutoMovieFluidSpray";
  * exposes no initial velocity field.
  *
  * The solver assumes caller-run validateFluidDomain admission for version 1,
- * metre units, identity, array lengths, finite authored values, initial depths
- * within design depth, nonsolid flow sites and count budgets. It does not
- * repeat those checks. Admission requires a Courant value at most one at the
- * design depth. Integration, surface and spray arithmetic retain separate
- * finite-result and representation limits.
+ * metre units, identity, array lengths, authored values, initial depths within
+ * design depth, nonsolid flow sites and count budgets. It does not repeat those
+ * checks. Admission requires a Courant value at most one at the design depth.
+ * Integration, surface and spray arithmetic retain separate finite-result and
+ * representation limits.
  */
 export interface IAutoMovieFluidDomain {
   /** Schema version; the validator accepts only `1`. */

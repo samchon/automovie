@@ -1,4 +1,7 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMassPart,
@@ -104,15 +107,21 @@ export namespace AutoMovieHumanMassPart {
 
     // The frame at the centre: the axis along the host's outward normal (levelled
     // where the caller asks) and the caller's up.
-    const j: IAutoMovieSolidSurface.IJet | string | undefined =
+    const worldJet =
       input.originalSource === undefined
-        ? input.host?.jet(input.centre[0], input.centre[1])
+        ? null
         : AutoMovieEngineConstruction.loftViewWorldJet(
             input.originalSource.source,
             input.originalSource.part.axis,
             input.centre[0],
             input.centre[1],
           );
+    const j: IAutoMovieSolidSurface.IJet | string | undefined =
+      worldJet === null
+        ? input.host?.jet(input.centre[0], input.centre[1])
+        : worldJet.success
+          ? worldJet.value
+          : worldJet.reason;
     if (j === undefined || typeof j === "string")
       return fail(
         typeof j === "string"

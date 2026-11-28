@@ -17,8 +17,8 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * pins put the events together, and two adjacent shots fail when their pins do
  * not.
  *
- * The verdict is refusable. An unpinned shot, a missing or non-finite
- * realization, or a story time that is not finite leaves an operand unresolved,
+ * The verdict is refusable. An unpinned shot or a missing realization
+ * leaves an operand unresolved,
  * and the claim then fails with a summary naming the first such operand and
  * why, because a claim nobody can measure is not a claim that holds. An empty
  * event list fails too. Otherwise the summary names the earliest and latest
@@ -52,7 +52,7 @@ export function evaluateStorySync(
               ? "that shot has no compiled realization for it"
               : pin === null
                 ? "that shot is not pinned to the production story clock"
-                : "its pinned story time is not a finite number",
+                : "its pinned story time overflows binary64",
       };
     },
   );

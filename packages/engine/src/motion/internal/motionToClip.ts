@@ -36,11 +36,11 @@ export function motionToClip(
   const sampleRate: number = props.sampleRate ?? DEFAULT_SAMPLE_RATE;
   if (sampleRate <= 0)
     throw new Error(
-      `motionToClip sampleRate must be a finite number > 0, but was ${sampleRate}`,
+      `motionToClip sampleRate must be > 0, but was ${sampleRate}`,
     );
   if (motion.duration <= 0)
     throw new Error(
-      `motionToClip motion "${motion.id}" duration must be a finite number > 0, but was ${motion.duration}`,
+      `motionToClip motion "${motion.id}" duration must be > 0, but was ${motion.duration}`,
     );
   if (motion.keyframes.length === 0)
     throw new Error(
@@ -73,7 +73,8 @@ export function motionToClip(
     skeletonJointAxes(skeleton, props.jointAxes);
   const times: number[] = sampleTimes(motion.duration, sampleRate);
   const samples: IAutoMoviePose[] = times.map(
-    (time: number): IAutoMoviePose => AutoMovieEngineMotionSampling.samplePose(motion, time),
+    (time: number): IAutoMoviePose =>
+      AutoMovieEngineMotionSampling.samplePose(motion, time),
   );
   const jointsBySample: Map<AutoMovieHumanoidBone, IAutoMovieJointPose>[] =
     samples.map(
@@ -146,17 +147,12 @@ const DEFAULT_SAMPLE_RATE: number = 24;
 /*
  * The root node's translation or rotation track from the sampled root.
  */
-const rootTrack: (
+function rootTrack(
   times: number[],
   samples: IAutoMoviePose[],
   path: "translation" | "rotation",
   prefix: string,
-) => IAutoMovieTrack = (
-  times: number[],
-  samples: IAutoMoviePose[],
-  path: "translation" | "rotation",
-  prefix: string,
-): IAutoMovieTrack => {
+): IAutoMovieTrack {
   const values: number[] = [];
   for (const pose of samples) {
     if (path === "translation") {
@@ -173,9 +169,13 @@ const rootTrack: (
     }
   }
   return {
-    channel: { kind: "node", node: `${prefix}${AutoMovieEngineMotionRootNodeId}`, path },
+    channel: {
+      kind: "node",
+      node: `${prefix}${AutoMovieEngineMotionRootNodeId}`,
+      path,
+    },
     times: [...times],
     values,
     interpolation: "linear",
   };
-};
+}

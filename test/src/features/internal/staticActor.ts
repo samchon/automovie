@@ -7,7 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Place the original hips-to-spine capsule at the requested world endpoints with an identity pose and one static keyframe. */
+/**
+ * Place the original hips-to-spine capsule at the requested world endpoints
+ * with an identity pose and one static keyframe.
+ */
 export const staticActor: (props: {
   /** Actor identity retained by collision observations. */
   node: string;
@@ -68,12 +71,10 @@ export const staticActor: (props: {
 };
 
 /** Build an identity rotation and scale at the given local translation. */
-const T: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function T(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}

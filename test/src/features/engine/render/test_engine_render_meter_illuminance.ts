@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineExposure } from "@automovie/engine";
+import {
+  AutoMovieEngineExposure,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieColor,
   IAutoMovieLight,
@@ -18,19 +21,13 @@ const ROUNDING: number = 1e-12;
 const WHITE: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
 
 /** A light of a type at a place facing a rotation. */
-const light: (
-  type: "point" | "directional" | "spot",
-  intensity: number,
-  place: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-  color?: IAutoMovieColor,
-) => IAutoMovieLight = (
+function light(
   type: "point" | "directional" | "spot",
   intensity: number,
   place: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   color: IAutoMovieColor = WHITE,
-): IAutoMovieLight => {
+): IAutoMovieLight {
   const transform: IAutoMovieLight["transform"] = {
     translation: place,
     rotation,
@@ -49,15 +46,19 @@ const light: (
           range: 0,
           coneAngle: 30,
         };
-};
+}
 
 /** The illuminance on a surface at the origin facing +Y. */
-const lux: (lights: IAutoMovieLight[], point?: IAutoMovieVector3) => number = (
+function lux(
   lights: IAutoMovieLight[],
   point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
-): number =>
-  AutoMovieEngineExposure.meterAutoMovieIlluminance({ lights, point, normal: { x: 0, y: 1, z: 0 } })
-    .lux;
+): number {
+  return AutoMovieEngineExposure.meterAutoMovieIlluminance({
+    lights,
+    point,
+    normal: { x: 0, y: 1, z: 0 },
+  }).lux;
+}
 
 /** Facing straight down, -Y. */
 const DOWN: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
@@ -66,9 +67,9 @@ const DOWN: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
 );
 
 /**
- * `meterIlluminance` sums the illuminance a set of lights puts on a
- * surface: intensity times luminance (0.2126, 0.7152, 0.0722) times the
- * incidence (inverse square and cosine for a point or spot, cosine alone for a
+ * `meterIlluminance` sums the illuminance a set of lights puts on a surface:
+ * intensity times luminance (0.2126, 0.7152, 0.0722) times the incidence
+ * (inverse square and cosine for a point or spot, cosine alone for a
  * directional light).
  *
  * Scenarios, on a surface at the origin facing +Y:
@@ -131,14 +132,15 @@ export function test_engine_render_meter_illuminance(): void {
     nclose(lux([spot]), 25, ROUNDING) &&
       lux([spot], { x: 5, y: 0, z: 0 }) === 0,
   );
-  const both: IAutoMovieMeterIlluminance.IResult = AutoMovieEngineExposure.meterAutoMovieIlluminance({
-    lights: [
-      light("point", 100, { x: 0, y: 2, z: 0 }, identity),
-      light("directional", 80, { x: 0, y: 5, z: 0 }, DOWN),
-    ],
-    point: { x: 0, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-  });
+  const both: IAutoMovieMeterIlluminance.IResult =
+    AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [
+        light("point", 100, { x: 0, y: 2, z: 0 }, identity),
+        light("directional", 80, { x: 0, y: 5, z: 0 }, DOWN),
+      ],
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+    });
   TestValidator.predicate(
     "the sum and its parts",
     nclose(both.lux, 105, ROUNDING) &&

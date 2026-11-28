@@ -1,15 +1,23 @@
-import { samplePhysicalTracking as samplePhysicalTrackingImplementation } from "./internal/samplePhysicalTracking";
-import { physicalTrackingWithdrawn as physicalTrackingWithdrawnImplementation } from "./internal/physicalTrackingWithdrawn";
-import { samplePhysicalTrackingTarget as samplePhysicalTrackingTargetImplementation } from "./internal/samplePhysicalTrackingTarget";
-import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { type IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { releasePhysicalTracking as releasePhysicalTrackingImplementation } from "./internal/releasePhysicalTracking";
-import { admitPhysicalReleasePolicy as admitPhysicalReleasePolicyImplementation } from "./internal/admitPhysicalReleasePolicy";
-
-import { type IAutoMoviePhysicalJointAxis, type IAutoMoviePhysicalTracking, type IAutoMovieQuaternion, type IAutoMovieVector3, type IAutoMoviePhysicalSimulationInput, type IAutoMoviePhysicsCache, type IAutoMoviePhysicalTrackingWithdrawn, type IAutoMovieContactReceipt } from "@automovie/interface";
+import {
+  type IAutoMovieContactReceipt,
+  type IAutoMoviePhysicalJointAxis,
+  type IAutoMoviePhysicalSimulationInput,
+  type IAutoMoviePhysicalTracking,
+  type IAutoMoviePhysicalTrackingWithdrawn,
+  type IAutoMoviePhysicsCache,
+  type IAutoMovieQuaternion,
+  type IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
+import { type IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
+import { admitPhysicalReleasePolicy as admitPhysicalReleasePolicyImplementation } from "./internal/admitPhysicalReleasePolicy";
+import { physicalTrackingForce as physicalTrackingForceImplementation } from "./internal/physicalTrackingForce";
+import { physicalTrackingWithdrawn as physicalTrackingWithdrawnImplementation } from "./internal/physicalTrackingWithdrawn";
+import { releasePhysicalTracking as releasePhysicalTrackingImplementation } from "./internal/releasePhysicalTracking";
+import { samplePhysicalTracking as samplePhysicalTrackingImplementation } from "./internal/samplePhysicalTracking";
+import { samplePhysicalTrackingTarget as samplePhysicalTrackingTargetImplementation } from "./internal/samplePhysicalTrackingTarget";
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,
@@ -77,17 +85,15 @@ export namespace AutoMovieEnginePhysicalTracking {
     maximumForce: number,
     dt: number,
   ): IAutoMovieVector3 {
-    const value: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(error, stiffness),
-        AutoMovieEngineVector3.scale(velocity, damping + stiffness * dt),
-      ),
-      1 / (1 + (damping * dt + stiffness * dt * dt) / mass),
+    return physicalTrackingForceImplementation(
+      error,
+      velocity,
+      mass,
+      stiffness,
+      damping,
+      maximumForce,
+      dt,
     );
-    const length: number = AutoMovieEngineVector3.length(value);
-    return length > maximumForce
-      ? AutoMovieEngineVector3.scale(value, maximumForce / length)
-      : value;
   }
 
   /**
@@ -98,8 +104,18 @@ export namespace AutoMovieEnginePhysicalTracking {
    * step's pre-solve demand forecasts, never a claim to a native motor impulse
    * that the pinned SDK does not expose.
    */
-  export function sample(input: IAutoMoviePhysicalSimulationInput.IInput, cache: IAutoMoviePhysicsCache, diagnostics: readonly IAutoMoviePhysicalSimulationInput.IDiagnostic[], seconds: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
-    return samplePhysicalTrackingImplementation(input, cache, diagnostics, seconds);
+  export function sample(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    cache: IAutoMoviePhysicsCache,
+    diagnostics: readonly IAutoMoviePhysicalSimulationInput.IDiagnostic[],
+    seconds: number,
+  ): IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
+    return samplePhysicalTrackingImplementation(
+      input,
+      cache,
+      diagnostics,
+      seconds,
+    );
   }
 
   /**
@@ -109,7 +125,9 @@ export namespace AutoMovieEnginePhysicalTracking {
    * explicit per-joint protective strength stays positive; an explicit joint
    * keeps its own motor and therefore keeps the body under tracking.
    */
-  export function withdrawn(target: IAutoMoviePhysicalTrackingWithdrawn.ITarget): boolean {
+  export function withdrawn(
+    target: IAutoMoviePhysicalTrackingWithdrawn.ITarget,
+  ): boolean {
     return physicalTrackingWithdrawnImplementation(target);
   }
 
@@ -119,8 +137,20 @@ export namespace AutoMovieEnginePhysicalTracking {
    * checkpoint-owned state. Geometric, future and zero-impulse observations
    * cannot trigger release.
    */
-  export function sampleTarget(body: IAutoMoviePhysicalSimulationInput.IBody, target: IAutoMoviePhysicalSimulationInput.ITarget, contacts: readonly IAutoMovieContactReceipt[], seconds: number, released: Set<string>): IAutoMoviePhysicalSimulationInput.ITarget {
-    return samplePhysicalTrackingTargetImplementation(body, target, contacts, seconds, released);
+  export function sampleTarget(
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+    target: IAutoMoviePhysicalSimulationInput.ITarget,
+    contacts: readonly IAutoMovieContactReceipt[],
+    seconds: number,
+    released: Set<string>,
+  ): IAutoMoviePhysicalSimulationInput.ITarget {
+    return samplePhysicalTrackingTargetImplementation(
+      body,
+      target,
+      contacts,
+      seconds,
+      released,
+    );
   }
 
   /**
@@ -129,12 +159,22 @@ export namespace AutoMovieEnginePhysicalTracking {
    * damping and the joint constraints. The caller verifies that no explicit
    * protective joint remains active.
    */
-  export function release(world: AutoMovieEngineXpbdWorld, body: IAutoMoviePhysicalSimulationInput.IBody, bound: Bound): void {
+  export function release(
+    world: AutoMovieEngineXpbdWorld,
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+    bound: Bound,
+  ): void {
     releasePhysicalTrackingImplementation(world, body, bound);
   }
 
-  /** Contact withdrawal names actual other-body geometry and a local-time window. */
-  export function admitReleasePolicy(input: IAutoMoviePhysicalSimulationInput.IInput, body: IAutoMoviePhysicalSimulationInput.IBody): void {
+  /**
+   * Contact withdrawal names actual other-body geometry and a local-time
+   * window.
+   */
+  export function admitReleasePolicy(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+  ): void {
     admitPhysicalReleasePolicyImplementation(input, body);
   }
 }

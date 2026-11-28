@@ -1,6 +1,9 @@
 import type {
-  IAutoMovieRecoveryCameraTracksLinkageOperation,
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapObservation,
+  IAutoMovieRecoveryTrackLinkage,
+  IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 
 /*
@@ -10,10 +13,10 @@ import type {
  * appearance linkage rather than material truth or a geometric landmark.
  */
 export function linkRecoveryCameraTracks(
-  features: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[0],
-  pairs: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[1],
-  budget: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation> {
+  features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
+  pairs: readonly IAutoMovieRecoveryTrackPair[],
+  budget: IAutoMovieRecoveryCameraMapBudget,
+): IAutoMovieRecoveryTrackLinkage {
   const offsets: number[] = [0];
   for (const feature of features)
     offsets.push(offsets[offsets.length - 1]! + feature.points.length);
@@ -22,7 +25,7 @@ export function linkRecoveryCameraTracks(
     (_: unknown, at: number): number => at,
   );
   const linked: Set<number> = new Set<number>();
-  const find: (at: number) => number = (at: number): number => {
+  function find(at: number): number {
     let root: number = at;
     while (parent[root] !== root) root = parent[root]!;
     while (parent[at] !== at) {
@@ -31,7 +34,7 @@ export function linkRecoveryCameraTracks(
       at = next;
     }
     return root;
-  };
+  }
   let intersectionMatches: number = 0;
   for (const pair of pairs) {
     const reverse: Set<string> = new Set(
@@ -73,8 +76,7 @@ export function linkRecoveryCameraTracks(
     if (grouped.size > budget.maxTracks)
       throw new Error("camera-map: linked track budget exhausted");
   }
-  const tracks: ReturnType<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>["tracks"] =
-    [];
+  const tracks: IAutoMovieRecoveryTrackLinkage["tracks"] = [];
   let conflictingComponents: number = 0;
   for (const [id, observations] of grouped) {
     if (

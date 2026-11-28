@@ -27,7 +27,9 @@ export namespace AutoMovieEngineConstructionRing {
   ): void {
     const host: IAutoMovieSolidSurface = body.faces[r.host]!.surface;
     const owner: number = AutoMovieEngineSolidMesh.owner(body.mesh, host);
-    const phase = (k: number): number => (2 * Math.PI * k) / r.count;
+    function phase(k: number): number {
+      return (2 * Math.PI * k) / r.count;
+    }
     const vertices: number[] = Array.from(
       { length: r.count },
       (_: unknown, k: number): number =>

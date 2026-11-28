@@ -1,23 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanGesture,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGesture,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
 import { motionHandleShapes } from "./motionHandleShapes";
 
-const { HumanUpperRows } = AutoMovieMotionHumanGesture;
+const { UpperRows } = AutoMovieMotionHumanGesture;
 
 /**
  * The cast the upper-body phrase specs share (#3361): the rows of
@@ -33,7 +35,7 @@ const { HumanUpperRows } = AutoMovieMotionHumanGesture;
 export namespace motionUpperPhrase {
   /** The rows of `HumanUpperRows`, the phrase law among them. */
   export const ROWS: IAutoMovieMotionHumanActionLaw<never>[] =
-    Object.values(HumanUpperRows);
+    Object.values(UpperRows);
 
   /**
    * The region given to each row whose target is open, written for the right
@@ -91,7 +93,7 @@ export namespace motionUpperPhrase {
     params: object,
     pick: boolean,
     hand: AutoMovieHumanSide = "right",
-  ): IAutoMovieMotionHumanPerformance {
+  ): AutoMovieMotionHumanPerformance.IView {
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const affordances: IAutoMovieAffordance[] = [
       {

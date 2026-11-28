@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
-
-import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import type { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
+import type {
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
+} from "@automovie/interface";
 
 /*
  * An earlier plan's solution on a new span's seconds: each knot keeps its share
@@ -15,17 +15,19 @@ import type { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPl
  * would not stay in order, a phrase the new span has no time for.
  */
 export function motionHumanArmRetimed(
-  earlier: AutoMovieMotionHumanArmPlanned.IWarm,
+  earlier: IAutoMovieMotionHumanArmPlanned.IWarm,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
-): HumanArmTrajectory.IState | undefined {
+): IAutoMovieMotionHumanArmTrajectory.IState | undefined {
   const from: IAutoMovieMotionHumanArmPlanned.ISpan = earlier.span;
-  const carried = (
+  function carried(
     t: number,
     a: number,
     b: number,
     p: number,
     q: number,
-  ): number => (b > a ? p + ((t - a) / (b - a)) * (q - p) : p);
+  ): number {
+    return b > a ? p + ((t - a) / (b - a)) * (q - p) : p;
+  }
   const times: number[] = earlier.state.times.map((t: number): number =>
     t <= from.ready
       ? carried(t, from.start, from.ready, span.start, span.ready)
@@ -34,6 +36,6 @@ export function motionHumanArmRetimed(
         : carried(t, from.relax, from.end, span.relax, span.end),
   );
   for (let k: number = 1; k < times.length; ++k)
-    if (!(times[k]! > times[k - 1]!)) return undefined;
+    if (times[k]! <= times[k - 1]!) return undefined;
   return { times, x: earlier.state.x, penalty: earlier.state.penalty };
 }

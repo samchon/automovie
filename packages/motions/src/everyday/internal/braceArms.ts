@@ -1,5 +1,25 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanArmAngles, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanArmTrajectory, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBrace, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBrace,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
@@ -74,7 +94,10 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
   );
   const leftOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: AutoMovieEngineVector3.scale(left, m.shoulderHalfWidth * SPREAD),
-    right: AutoMovieEngineVector3.scale(left, -1 * m.shoulderHalfWidth * SPREAD),
+    right: AutoMovieEngineVector3.scale(
+      left,
+      -1 * m.shoulderHalfWidth * SPREAD,
+    ),
   };
   const aheadOffset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.scale(toward, reach),
@@ -84,15 +107,11 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
       z: 0,
     },
   );
-  const requests: (
+  function requests(
     posture: IAutoMovieMotionHumanPosture,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ) => IAutoMovieMotionHumanArmTarget.ISided[] = (
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanArmTarget.ISided[] => {
+  ): IAutoMovieMotionHumanArmTarget.ISided[] {
     // Canonical demand selection keeps admission intact and omits limb
     // fits only when it proves they cannot move the sternum's ancestry.
     const readResolution: ReturnType<typeof prepareHumanPoseResolution> =
@@ -110,10 +129,11 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
       pose,
       readResolution(),
     );
-    const sternum: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      region,
-      bones.get(region.bone)!,
-    ).point;
+    const sternum: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        region,
+        bones.get(region.bone)!,
+      ).point;
     return (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmTarget.ISided => ({
         side,
@@ -127,7 +147,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
         bend: AutoMovieMotionHumanBend.hang(body, posture, side, ELBOW_OUT),
       }),
     );
-  };
+  }
   const entryArms: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
@@ -135,8 +155,11 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     left: AutoMovieMotionHumanArm.angles(context.entry.pose, "left"),
     right: AutoMovieMotionHumanArm.angles(context.entry.pose, "right"),
   };
-  const envelope: (at: number) => number = (at: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, at) / SET));
+  function envelope(at: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, at) / SET),
+    );
+  }
   const arms: Map<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmTrajectory.Played
@@ -271,7 +294,7 @@ export namespace braceArms {
     /*
      * The physical window.
      */
-    window: HumanPhysics.Window;
+    window: IAutoMovieMotionHumanBalance.Window;
 
     /*
      * The posture without its arms (`braceBody`).

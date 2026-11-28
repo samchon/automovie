@@ -44,7 +44,7 @@ export async function test_motions_touch_kiss_coupled_refinement(): Promise<void
     left: HumanFoot.pivot(
       body,
       "left",
-      "ball",
+      { type: "socket", socket: "ball" },
       { x: 0.1, y: 0, z: 0.125 },
       0,
       0,
@@ -52,7 +52,7 @@ export async function test_motions_touch_kiss_coupled_refinement(): Promise<void
     right: HumanFoot.pivot(
       body,
       "right",
-      "ball",
+      { type: "socket", socket: "ball" },
       { x: -0.1, y: 0, z: 0.125 },
       0,
       0,
@@ -66,8 +66,9 @@ export async function test_motions_touch_kiss_coupled_refinement(): Promise<void
     y: 1.7062896460875203,
     z: 0.3946929791687313,
   };
-  const solve = (point: IAutoMovieVector3): IAutoMovieMotionHumanKiss.ISolved =>
-    kiss.solve({ body }, entry, stance, 30, point);
+  function solve(point: IAutoMovieVector3): IAutoMovieMotionHumanKiss.ISolved {
+    return kiss.solve({ body }, entry, stance, 30, point);
+  }
   const fitted: IAutoMovieMotionHumanKiss.ISolved = solve(target);
   const displayed: IAutoMovieVector3 = HumanTrunk.preparePoint(body, "mouth")(
     kissPose(body, entry, stance, 30, false)(fitted),

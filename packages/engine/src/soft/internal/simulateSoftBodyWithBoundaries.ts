@@ -17,19 +17,13 @@ import { simulateSoftBodyCore } from "./simulateSoftBodyCore";
  * through the wearable resolver; no production/viewer host wires that live
  * solver.
  */
-export const simulateSoftBodyWithBoundaries: (
-  domain: IAutoMovieSoftBodyDomain,
-  step: number,
-  boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
-  state?: string | null,
-  observer?: IAutoMovieSoftBodyObserver | null,
-) => IAutoMovieSoftBodyState = (
+export function simulateSoftBodyWithBoundaries(
   domain: IAutoMovieSoftBodyDomain,
   step: number,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   state: string | null = null,
   observer: IAutoMovieSoftBodyObserver | null = null,
-): IAutoMovieSoftBodyState => {
+): IAutoMovieSoftBodyState {
   if (boundaries.length !== step + 1)
     throw new Error(
       `soft body "${domain.id}" needs one moving boundary for every step from 0 through ${step}`,
@@ -107,7 +101,7 @@ export const simulateSoftBodyWithBoundaries: (
       capsules.add(capsule.id);
       if (capsule.radius <= 0)
         throw new Error(
-          `soft body "${domain.id}" moving boundary[${index}] capsule radius must be finite and positive`,
+          `soft body "${domain.id}" moving boundary[${index}] capsule radius must be positive`,
         );
     }
     for (const id of bodyCapsuleIds)
@@ -117,4 +111,4 @@ export const simulateSoftBodyWithBoundaries: (
         );
   }
   return simulateSoftBodyCore(domain, step, state, boundaries, observer);
-};
+}

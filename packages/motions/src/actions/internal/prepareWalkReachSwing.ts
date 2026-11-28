@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -69,7 +74,7 @@ export function prepareWalkReachSwing(
     // the thigh stopped at its extension and the shank folded toward the
     // point, the early swing's heel recovery, the knee bending as the foot
     // trails (on the boundary itself it is the point).
-    const reachOf = (point: IAutoMovieVector3): IAutoMovieVector3 => {
+    function reachOf(point: IAutoMovieVector3): IAutoMovieVector3 {
       let v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, h);
       const d: number = AutoMovieEngineVector3.length(v);
       if (d > limit) v = AutoMovieEngineVector3.scale(v, limit / d);
@@ -80,7 +85,8 @@ export function prepareWalkReachSwing(
       // The leg's own plane includes its abduction.
       const down: number = Math.hypot(local.x, local.y);
       const beta: number = Math.atan2(local.x, -local.y);
-      const extension: number = extensionAt + behind(AutoMovieEngineVector3.length(v));
+      const extension: number =
+        extensionAt + behind(AutoMovieEngineVector3.length(v));
       // A walking leg keeps the hip-to-ankle distance and its knee angle at
       // the extension boundary; a running one (given its departure) folds.
       if (
@@ -101,20 +107,28 @@ export function prepareWalkReachSwing(
           y: -m.thigh * Math.cos(extensionAt) * Math.cos(beta),
           z: -m.thigh * Math.sin(extensionAt),
         };
-        const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(local, knee);
+        const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          local,
+          knee,
+        );
         const length: number = AutoMovieEngineVector3.length(shank);
         v = AutoMovieEngineQuaternion.rotateVector(
           frame,
           length > 0
-            ? AutoMovieEngineVector3.add(knee, AutoMovieEngineVector3.scale(shank, m.shank / length))
+            ? AutoMovieEngineVector3.add(
+                knee,
+                AutoMovieEngineVector3.scale(shank, m.shank / length),
+              )
             : knee,
         );
       }
       return AutoMovieEngineVector3.add(h, v);
-    };
+    }
     let ankle: IAutoMovieVector3 = reachOf(foot.placement.ankle);
     let rotation: IAutoMovieQuaternion = foot.placement.rotation;
-    const off: number = AutoMovieEngineMath.wrapDegrees(HumanFoot.heading(rotation) - settled.yaw);
+    const off: number = AutoMovieEngineMath.wrapDegrees(
+      HumanFoot.heading(rotation) - settled.yaw,
+    );
     if (Math.abs(off) > bounds.twist)
       rotation = HumanFoot.rotation(
         settled.yaw + Math.sign(off) * bounds.twist,
@@ -144,10 +158,9 @@ export function prepareWalkReachSwing(
     // least toe clearance: restoring a higher scheduled clearance would feed
     // the turn it answers (a raised ankle leans the shank further).
     const toe: ReturnType<typeof HumanFoot.prepareHeight> = toeAt(foot.toes);
-    const lowest: (
-      placement: IAutoMovieMotionHumanFoot.IPlacement,
-    ) => number = (placement: IAutoMovieMotionHumanFoot.IPlacement): number =>
-      Math.min(toe(placement), heel(placement));
+    function lowest(placement: IAutoMovieMotionHumanFoot.IPlacement): number {
+      return Math.min(toe(placement), heel(placement));
+    }
     const ankleRange: ReturnType<typeof walkLeg.prepareAnkleRange> =
       walkLeg.prepareAnkleRange(body, HumanFoot.heading(rotation));
 
@@ -168,9 +181,7 @@ export function prepareWalkReachSwing(
       Math.max(0, lowest(foot.placement)),
       walkFoot.CLEARANCE,
     );
-    const placed: (lift: number) => IPrepareWalkReachSwingPlaced = (
-      lift: number,
-    ): IPrepareWalkReachSwingPlacedResult => {
+    function placed(lift: number): IPrepareWalkReachSwingPlaced {
       const at: IAutoMovieVector3 =
         lift === 0 ? ankle : { ...ankle, y: ankle.y + lift };
       const turned: IAutoMovieQuaternion = ankleRange(h, at, own);
@@ -179,7 +190,7 @@ export function prepareWalkReachSwing(
         rotation: turned,
         low: lowest({ ankle: at, rotation: turned }),
       };
-    };
+    }
 
     // The lift that puts the ranged foot's lowest point on its target
     // (search), or the lift prepared for this instant raised by what still
@@ -201,8 +212,12 @@ export function prepareWalkReachSwing(
     // inside the unloaded limit (`walkReachStance`), so a quickly folding knee
     // cannot carry it past the limit while the reach ranges come in.
     const held: number = Math.min(
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share) / bounds.fade)),
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, 1 - share) / bounds.fade)),
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, share) / bounds.fade),
+      ),
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, 1 - share) / bounds.fade),
+      ),
     );
     let joined: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       foot.placement.ankle,
@@ -221,7 +236,9 @@ export function prepareWalkReachSwing(
     );
     const ranged: IAutoMovieQuaternion = ankleRange(h, joined, asked);
     let turned: IAutoMovieQuaternion =
-      share > 0.5 ? AutoMovieEngineQuaternion.slerp(asked, ranged, held) : ranged;
+      share > 0.5
+        ? AutoMovieEngineQuaternion.slerp(asked, ranged, held)
+        : ranged;
     const low: number = lowest({ ankle: joined, rotation: turned });
     if (low < target) joined = { ...joined, y: joined.y + target - low };
 
@@ -294,13 +311,23 @@ export function prepareWalkReachSwing(
       // The sole-anchor blend can pull the ankle beyond the leg's length as
       // the pelvis recedes from a backward step. Keep the boundary at full
       // extension, bringing in the swing's knee limit with its reach weight.
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(joined, h);
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        joined,
+        h,
+      );
       const squared: number = AutoMovieEngineVector3.dot(span, span);
       const maximum: number = straight + (limit - straight) * held;
       if (squared > maximum * maximum) {
-        joined = AutoMovieEngineVector3.addScaled(h, span, maximum / Math.sqrt(squared));
+        joined = AutoMovieEngineVector3.addScaled(
+          h,
+          span,
+          maximum / Math.sqrt(squared),
+        );
         const bounded: IAutoMovieQuaternion = ankleRange(h, joined, asked);
-        turned = share > 0.5 ? AutoMovieEngineQuaternion.slerp(asked, bounded, held) : bounded;
+        turned =
+          share > 0.5
+            ? AutoMovieEngineQuaternion.slerp(asked, bounded, held)
+            : bounded;
       }
     }
     return { ankle: joined, rotation: turned, toes: foot.toes, lift: raised };
@@ -361,14 +388,14 @@ const SETTLED: number = 1e-6;
  * Returns: The foot at the lift found.
  */
 function search(
-  placed: (lift: number) => IPlacedFoot,
+  placed: (lift: number) => IPrepareWalkReachSwingRead,
   target: number,
   ceiling: number,
-): IPlacedFoot {
+): IPrepareWalkReachSwingRead {
   let lift: number = 0;
-  let read: IPlacedFoot = placed(0);
+  let read: IPrepareWalkReachSwingRead = placed(0);
   while (read.low < target - SETTLED) {
-    const next: IPlacedFoot = placed(lift + target - read.low);
+    const next: IPrepareWalkReachSwingRead = placed(lift + target - read.low);
     if (
       next.low >= target - SETTLED ||
       target - next.low <= (target - read.low) / 2
@@ -379,10 +406,10 @@ function search(
     }
     let low: number = lift + target - read.low;
     let high: number = Math.max(low, ceiling);
-    let above: IPlacedFoot = placed(high);
+    let above: IPrepareWalkReachSwingRead = placed(high);
     while (high - low > SETTLED) {
       const middle: number = (low + high) / 2;
-      const probe: IPlacedFoot = placed(middle);
+      const probe: IPrepareWalkReachSwingRead = placed(middle);
       if (probe.low >= target) {
         high = middle;
         above = probe;
@@ -403,7 +430,10 @@ function search(
  * Parameter target: The lowest point's target height, metres.
  * Returns: The foot, its lowest point no lower than the target.
  */
-function raise(read: IPlacedFoot, target: number): IPlacedFoot {
+function raise(
+  read: IPrepareWalkReachSwingRead,
+  target: number,
+): IPrepareWalkReachSwingRead {
   return read.low >= target - SETTLED
     ? read
     : {
@@ -453,15 +483,6 @@ type IPrepareWalkReachSwingRead = {
 };
 
 /*
- * The record of `IPrepareWalkReachSwingPlacedResult`'s site.
- */
-type IPrepareWalkReachSwingPlacedResult = {
-  ankle: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  low: number;
-};
-
-/*
  * The record of `IPrepareWalkReachSwingPlaced`'s site.
  */
 type IPrepareWalkReachSwingPlaced = {
@@ -469,8 +490,3 @@ type IPrepareWalkReachSwingPlaced = {
   rotation: IAutoMovieQuaternion;
   low: number;
 };
-
-/*
- * A ranged foot at a lift: its ankle, rotation and lowest point's height.
- */
-type IPlacedFoot = IPrepareWalkReachSwingRead;

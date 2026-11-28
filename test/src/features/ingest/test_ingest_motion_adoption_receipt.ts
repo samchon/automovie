@@ -1,7 +1,9 @@
 import { AutoMovieIngestExternalModel } from "@automovie/ingest";
-import type { IAutoMovieExternalMotionAdoptionDecision } from "@automovie/interface";
+import type {
+  IAutoMovieExternalMotionAdoptionDecision,
+  IAutoMovieExternalMotionAdoptionReceipt,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import assert from "node:assert/strict";
 
 import { test12MotionFixture } from "../internal/test12Motion/test12MotionFixture";
 import { test12MotionInspect } from "../internal/test12Motion/test12MotionInspect";
@@ -18,9 +20,9 @@ import { throwsError } from "../internal/throwsError";
  *    track samples remain independently mutable.
  * 2. Retarget keeps its declared scale and target. Malformed provenance and an
  *    unbound track refuse adoption.
- * 3. A native input with a target or scale refuses instead of discarding it.
+ * 3. The decision type excludes a retarget target or scale from native use.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Adopts the resident fixture through the public owner, mutates the returned handoff and original independently, and calls the same owner as an untyped consumer to test native option admission.
+ * @evidence contracts/development/testing.md#behavioral-verification Adopts the resident fixture through the public owner and mutates the returned handoff and original independently. The type checker refuses native decisions with retarget options.
  * @evidence contracts/development/testing.md#independent-expectations The fixture supplies the byte count, map, rig axes and reach range. Native use replays the source rig and each retarget-only option must be absent, while retarget use preserves its authored identity and scale.
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the copied records and public refusals.
  */
@@ -57,12 +59,13 @@ export function test_ingest_motion_adoption_receipt(): void {
             translationScale: 1.25,
             target: "actor/main",
           };
-    const adopt = () =>
-      AutoMovieIngestExternalModel.adoptMotion({
+    function adopt(): IAutoMovieExternalMotionAdoptionReceipt {
+      return AutoMovieIngestExternalModel.adoptMotion({
         inspection,
         source,
         decision,
       });
+    }
     const receipt = adopt(),
       copied = receipt.handoff.sourceRig.bones[1]!;
     TestValidator.equals(
@@ -126,21 +129,17 @@ export function test_ingest_motion_adoption_receipt(): void {
       ),
     );
   }
-  const native: IAutoMovieExternalMotionAdoptionDecision = {
-    mode: "native",
+  const native = {
+    mode: "native" as const,
     take: "clip_0",
     sourceRig: test12MotionSkeleton(),
     mapping,
   };
-  for (const [field, value] of [
-    ["target", "actor/main"],
-    ["translationScale", 1.25],
-  ] as const)
-    assert.throws(
-      () =>
-        Reflect.apply(AutoMovieIngestExternalModel.adoptMotion, undefined, [
-          { inspection, source, decision: { ...native, [field]: value } },
-        ]),
-      new RegExp(field, "u"),
-    );
+  const targeted = { ...native, target: "actor/main" };
+  const scaled = { ...native, translationScale: 1.25 };
+  // @ts-expect-error A native decision excludes the retarget target identity.
+  const withTarget: IAutoMovieExternalMotionAdoptionDecision = targeted;
+  // @ts-expect-error A native decision excludes the retarget translation scale.
+  const withScale: IAutoMovieExternalMotionAdoptionDecision = scaled;
+  void [withTarget, withScale];
 }

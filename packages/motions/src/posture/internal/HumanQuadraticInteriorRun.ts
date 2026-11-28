@@ -17,7 +17,8 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
  */
 export function HumanQuadraticInteriorRun(
   scope: HumanQuadraticInteriorRun.IScope,
-): HumanQuadraticInteriorRun.IResult {  const {
+): HumanQuadraticInteriorRun.IResult {
+  const {
     s,
     session,
     n,
@@ -58,10 +59,7 @@ export function HumanQuadraticInteriorRun(
   /*
    * Each row's product with a vector of the variables.
    */
-  const products: (of: Float64Array, into: Float64Array) => void = (
-    of: Float64Array,
-    into: Float64Array,
-  ): void => {
+  function products(of: Float64Array, into: Float64Array): void {
     for (let r: number = 0; r < m; ++r) {
       let sum: number = 0;
       const end: number = start[r + 1]!;
@@ -69,22 +67,18 @@ export function HumanQuadraticInteriorRun(
         sum += vals[a]! * of[cols[a]!]!;
       into[r] = sum;
     }
-  };
+  }
 
   /*
    * The step for a centring `target` of the products, `second` adding the
    * predictor's products: `rho` per end, the reduced system's solve, then each
    * end's own steps. The factor is the iteration's.
    */
-  const direction: (
+  function direction(
     factor: Workspace.IFactor,
     target: number,
     second: boolean,
-  ) => void = (
-    factor: Workspace.IFactor,
-    target: number,
-    second: boolean,
-  ): void => {
+  ): void {
     for (let i: number = 0; i < n; ++i) rhs[i] = -dual[i]!;
     for (let r: number = 0; r < m; ++r) {
       let push: number = 0;
@@ -126,13 +120,13 @@ export function HumanQuadraticInteriorRun(
         dE[j] = (-rs - e[j]! * dNu[j]!) / nu[j]!;
       }
     }
-  };
+  }
 
   /*
    * The longest step that keeps every slack and multiplier nonnegative;
    * unbounded where none falls.
    */
-  const longest: () => number = (): number => {
+  function longest(): number {
     let step: number = Infinity;
     for (let j: number = 0; j < ends; ++j) {
       if (live[j] === 0 || free[j] === 1) continue;
@@ -143,8 +137,7 @@ export function HumanQuadraticInteriorRun(
       if (dNu[j]! < 0) step = Math.min(step, -nu[j]! / dNu[j]!);
     }
     return step;
-  };
-
+  }
 
   let fair: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
 
@@ -154,11 +147,11 @@ export function HumanQuadraticInteriorRun(
   // and a step through them can raise the residuals again) or the solve
   // ends otherwise short, this iterate is the solve's answer, converged.
   let kept: IHumanQuadraticInteriorRunKept | undefined;
-  const ended = (): IRunEndedResult => {
+  function ended(): IRunEndedResult {
     if (kept === undefined) return { state: fair, converged: false };
     if (session !== undefined) session.point = kept.point;
     return { state: kept.state, converged: true };
-  };
+  }
 
   // The last step's size against the iterate's, largest components. The
   // residuals alone do not bound the iterate's error where the curvature is
@@ -227,17 +220,22 @@ export function HumanQuadraticInteriorRun(
       stationary = Math.max(stationary, Math.abs(dual[i]!));
     }
     const mu: number = pairs === 0 ? 0 : gap / pairs;
-    // A diverged step leaves no reading below infinity (NaN compares false).
-    if (!(stationary < Infinity && missed < Infinity && mu < Infinity))
+    // Only a step whose readings all stay below infinity continues. A
+    // diverged step's own 0 / 0 or Infinity - Infinity stiffness reads no
+    // value at all, which this bound refuses as well.
+    const readable: boolean =
+      stationary < Infinity && missed < Infinity && mu < Infinity;
+    if (!readable)
       return kept === undefined
         ? { state: undefined, converged: false }
         : ended();
-    const within: (accuracy: number) => boolean = (
-      accuracy: number,
-    ): boolean =>
-      stationary <= accuracy * Math.max(1, curved, drawn, s.qNorm) &&
-      missed <= accuracy * Math.max(1, reached) &&
-      mu <= accuracy;
+    function within(accuracy: number): boolean {
+      return (
+        stationary <= accuracy * Math.max(1, curved, drawn, s.qNorm) &&
+        missed <= accuracy * Math.max(1, reached) &&
+        mu <= accuracy
+      );
+    }
     if (within(ACCURACY)) {
       kept = {
         state: Session.unscaled(s, x, value, lambda),
@@ -274,8 +272,7 @@ export function HumanQuadraticInteriorRun(
       let left: number = 0;
       for (let j: number = 0; j < ends; ++j) {
         if (live[j] === 0 || free[j] === 1) continue;
-        left +=
-          (lambda[j]! + affine * dLambda[j]!) * (t[j]! + affine * dT[j]!);
+        left += (lambda[j]! + affine * dLambda[j]!) * (t[j]! + affine * dT[j]!);
         secondT[j] = dLambda[j]! * dT[j]!;
         if (soft[j] === 0) continue;
         left += (nu[j]! + affine * dNu[j]!) * (e[j]! + affine * dE[j]!);
@@ -287,7 +284,7 @@ export function HumanQuadraticInteriorRun(
 
     // One step for every variable, short of the boundary.
     const step: number = Math.min(1, BOUNDARY * longest());
-    if (!(step > LEAST)) return ended();
+    if (step <= LEAST) return ended();
     let far: number = 0;
     let size: number = 1;
     for (let i: number = 0; i < n; ++i) {

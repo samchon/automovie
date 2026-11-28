@@ -97,13 +97,10 @@ export function designLineagePhaseSnapshot(
  * The named phase and every phase that must complete before it, or a thrown
  * `Error` when the lineage declares no such phase.
  */
-const reachedPhases: (
+function reachedPhases(
   lineage: IAutoMovieDesignLineage,
   phase: string,
-) => Set<string> = (
-  lineage: IAutoMovieDesignLineage,
-  phase: string,
-): Set<string> => {
+): Set<string> {
   const byId: Map<string, IAutoMovieDesignPhase> = new Map(
     lineage.phases.map(
       (entry: IAutoMovieDesignPhase): [string, IAutoMovieDesignPhase] => [
@@ -125,4 +122,4 @@ const reachedPhases: (
         queue.push(required);
       }
   return reached;
-};
+}

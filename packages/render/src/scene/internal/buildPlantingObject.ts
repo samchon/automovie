@@ -32,18 +32,13 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * both radii for anything that needs them. A leaf is a unit plane scaled by its
  * per-axis size, which is exactly the prototype the derivation emitted.
  */
-export const buildPlantingObject: (
+export function buildPlantingObject(
   props: IBuildPlantingObjectProps,
-) => IAutoMovieRenderPlantingObject = (
-  props: IBuildPlantingObjectProps,
-): IAutoMovieRenderPlantingObject => {
+): IAutoMovieRenderPlantingObject {
   const geometryDisposals: (() => void)[] = [];
   const instanceDisposals: (() => void)[] = [];
   const dispose: () => void = restoreRenderModeOnce((): void => {
-    restoreRenderModeState([
-      ...geometryDisposals,
-      ...instanceDisposals,
-    ]);
+    restoreRenderModeState([...geometryDisposals, ...instanceDisposals]);
   });
   try {
     const group: THREE.Group = new THREE.Group();
@@ -88,10 +83,7 @@ export const buildPlantingObject: (
       props.arrangement.placements.length * props.plant.leaves.length;
     const ownedLeafMaterial: boolean =
       leafCount > 0 && props.leafMaterial === undefined;
-    const foliage: {
-      geometry: THREE.PlaneGeometry;
-      material: THREE.Material;
-    } | null =
+    const foliage: IBuildPlantingObjectFoliage | null =
       leafCount === 0
         ? null
         : ((): { geometry: THREE.PlaneGeometry; material: THREE.Material } => {
@@ -239,4 +231,9 @@ export const buildPlantingObject: (
   } catch (error) {
     restoreRenderModeState([dispose], { error });
   }
-};
+}
+
+interface IBuildPlantingObjectFoliage {
+  geometry: THREE.PlaneGeometry;
+  material: THREE.Material;
+}

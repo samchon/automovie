@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -21,9 +25,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { PianoPedalData } from "./PianoPedalData";
 import { pianoPedalStroke } from "./pianoPedalStroke";
 import { readPianoPedal } from "./readPianoPedal";
-import { PianoPedalData } from "./PianoPedalData";
 
 /*
  * Stage the right forefoot on an upright piano's damper pedal, depress and
@@ -69,8 +73,10 @@ function plan(
     );
 
   const duration: number = params.duration;
-  const presses: Press[] = params.presses.map(
-    (press: Press): Press => ({ ...press }),
+  const presses: IAutoMovieMotionHumanPianoPedal.IPress[] = params.presses.map(
+    (
+      press: IAutoMovieMotionHumanPianoPedal.IPress,
+    ): IAutoMovieMotionHumanPianoPedal.IPress => ({ ...press }),
   );
   pianoPedalStroke.admit(presses, duration);
   const first: number = presses[0]!.from;
@@ -101,21 +107,27 @@ function plan(
     );
   const heelOffset: IAutoMovieVector3 = HumanFoot.offset(body, "right", "heel");
   const ballOffset: IAutoMovieVector3 = HumanFoot.offset(body, "right", "ball");
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ballOffset, heelOffset);
+  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    ballOffset,
+    heelOffset,
+  );
   const radius: number = Math.hypot(span.y, span.z);
   const lift: number = pedal.point.y - floor;
-  if (!(0 < lift && lift < radius) || span.z <= 0)
+  if (0 >= lift || lift >= radius || span.z <= 0)
     refuse(
       "prop",
       params.prop,
       "align the pedal above the heel and within the forefoot's rocking range",
     );
 
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(pedal.rotation, {
-    x: 0,
-    y: 0,
-    z: -1,
-  });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    pedal.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: -1,
+    },
+  );
   const heading: number = (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
   const phase: number = Math.atan2(span.y, span.z);
 
@@ -136,23 +148,29 @@ function plan(
     rim,
     AutoMovieEngineQuaternion.rotateVector(restRotation, span),
   );
-  const heelToPivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pedal.pivot, heel);
+  const heelToPivot: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    pedal.pivot,
+    heel,
+  );
 
   /*
    * Intersect the ball's arc around the fixed heel with the rotated plate.
    */
-  const placed = (degrees: number): IAutoMovieMotionHumanFoot.IPlacement => {
+  function placed(degrees: number): IAutoMovieMotionHumanFoot.IPlacement {
     const angle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
       pedal.axis,
       degrees,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(angle, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      angle,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     const height: number = AutoMovieEngineVector3.dot(heelToPivot, normal);
-    if (!(Math.abs(height) < radius))
+    if (Math.abs(height) >= radius)
       refuse(
         "prop",
         params.prop,
@@ -160,8 +178,15 @@ function plan(
       );
     const pitch: number =
       degrees + ((Math.asin(height / radius) - phase) * 180) / Math.PI;
-    return HumanFoot.pivot(body, "right", "heel", heel, heading, pitch);
-  };
+    return HumanFoot.pivot(
+      body,
+      "right",
+      { type: "socket", socket: "heel" },
+      heel,
+      heading,
+      pitch,
+    );
+  }
   const staged: IAutoMovieMotionHumanFoot.IPlacement = placed(0);
   const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.still(
     duration,
@@ -185,8 +210,9 @@ function plan(
   /*
    * Raise the shoe over the floor and plate during approach and recovery.
    */
-  const move = (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
-    const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(progress);
+  function move(progress: number): IAutoMovieMotionHumanFoot.IPlacement {
+    const blend: number =
+      AutoMovieEngineMotionSampling.minimumJerkShare(progress);
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       foot.worldPosition,
       staged.ankle,
@@ -197,18 +223,22 @@ function plan(
         ...ankle,
         y: ankle.y + PianoPedalData.SWING_CLEARANCE * 4 * blend * (1 - blend),
       },
-      rotation: AutoMovieEngineQuaternion.slerp(foot.worldRotation, staged.rotation, blend),
+      rotation: AutoMovieEngineQuaternion.slerp(
+        foot.worldRotation,
+        staged.rotation,
+        blend,
+      ),
     };
-  };
+  }
 
   /*
    * Replace just the right leg on the existing seated posture.
    */
-  const withFoot = (
+  function withFoot(
     held: IAutoMovieMotionHumanPosture,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
     grounded: boolean,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const leg: IAutoMovieHumanLimbGoal = {
       point: placement.ankle,
       rotation: placement.rotation,
@@ -220,7 +250,7 @@ function plan(
       joints: { ...held.joints, rightToes: [0, 0, 0] },
       limbs: { ...held.limbs, rightLeg: leg },
     };
-  };
+  }
 
   // Check the realised fit at three angles of the shared rocker.
   for (const degrees of [0, pedal.travel / 2, pedal.travel]) {
@@ -243,14 +273,18 @@ function plan(
     );
     const onPlate: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(pedal.rotation),
-      AutoMovieEngineVector3.subtract(untilted, AutoMovieEngineVector3.subtract(pedal.point, pedal.pivot)),
+      AutoMovieEngineVector3.subtract(
+        untilted,
+        AutoMovieEngineVector3.subtract(pedal.point, pedal.pivot),
+      ),
     );
     if (
       Math.abs(onPlate.x) > pedal.width / 2 ||
       Math.abs(onPlate.z) > pedal.depth / 2 ||
       Math.abs(onPlate.y) > HumanFoot.BEARING ||
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(actual[0]!.point, heel)) >
-        HumanFoot.BEARING
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(actual[0]!.point, heel),
+      ) > HumanFoot.BEARING
     )
       refuse(
         "prop",
@@ -269,8 +303,9 @@ function plan(
       );
     const actual: IAutoMovieVector3 = resolved.get("rightFoot")!.worldPosition;
     if (
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(actual, target.ankle)) >
-        HumanFoot.BEARING ||
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(actual, target.ankle),
+      ) > HumanFoot.BEARING ||
       HumanFoot.sockets(body, resolved, "right").some(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
           socket.point.y < floor - HumanFoot.BEARING,
@@ -300,7 +335,10 @@ function plan(
       { ...support, from: 1, to: 1 },
     ],
     events: presses.flatMap(
-      (press: Press, i: number): IAutoMovieMotionEvent[] => [
+      (
+        press: IAutoMovieMotionHumanPianoPedal.IPress,
+        i: number,
+      ): IAutoMovieMotionEvent[] => [
         { name: `pedalDown${i + 1}`, share: press.at / duration },
         { name: `pedalUp${i + 1}`, share: press.to / duration },
       ],
@@ -346,11 +384,6 @@ function refuse(axis: string, value: RefuseValue, fix: string): never {
     fix,
   });
 }
-
-/*
- * The foot clock's independently authored stroke.
- */
-type Press = IAutoMovieMotionHumanPianoPedal.IPress;
 
 /*
  * The alternatives of `RefuseValue`'s site.

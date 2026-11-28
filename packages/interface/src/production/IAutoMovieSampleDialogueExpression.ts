@@ -6,12 +6,11 @@ export namespace IAutoMovieSampleDialogueExpression {
   /**
    * A joined timeline, a film frame and the authored expression.
    *
-   * Engine's `sampleDialogueExpression` blends the timeline's visemes
-   * at the frame by coarticulation (`sampleDialogueVisemeWeights`) and
-   * returns them beside the authored expression, retained by reference. A
-   * non-finite frame or a rate that is not positive throws; the timeline is
-   * assumed to have passed the join and is not revalidated. Any frame may be
-   * sampled in any order.
+   * Engine's `sampleDialogueExpression` blends the timeline's visemes at the
+   * frame by coarticulation (`sampleDialogueVisemeWeights`) and returns them
+   * beside the authored expression, retained by reference. A rate that is not
+   * positive throws; the timeline is assumed to have passed the join and is not
+   * revalidated. Any frame may be sampled in any order.
    */
   export type IProps = {
     /** Borrowed joined actor mouth timeline. */

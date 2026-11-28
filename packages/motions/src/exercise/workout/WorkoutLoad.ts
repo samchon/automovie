@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -58,13 +62,15 @@ export function WorkoutLoad(
   // writes every joint, the fingers among them.
   const closed: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(
     Object.entries(context.entry.posture.joints).filter(
-      ([bone]: [string, unknown]): boolean =>
-        bone.startsWith(side) && /(Thumb|Index|Middle|Ring|Little)/.test(bone),
+      ([bone]: [string, unknown]): boolean => GRIP_BONES[side].has(bone),
     ),
   );
   if (load.other === undefined) {
-    const held: ReturnType<typeof motionHumanHeld> =
-      motionHumanHeld(context, side, load.prop);
+    const held: ReturnType<typeof motionHumanHeld> = motionHumanHeld(
+      context,
+      side,
+      load.prop,
+    );
     return {
       apply: (
         posture: IAutoMovieMotionHumanPosture,
@@ -253,13 +259,21 @@ export function WorkoutLoad(
       const shoulder: IAutoMovieVector3 = bones.get(
         `${side}UpperArm`,
       )!.worldPosition;
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(keyed.point, shoulder);
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        keyed.point,
+        shoulder,
+      );
       const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         balance ?? posture.root,
-        AutoMovieEngineVector3.lerp(keyed.point, StrikingHeld.point(tool, keyed, 0), 0.5),
+        AutoMovieEngineVector3.lerp(
+          keyed.point,
+          StrikingHeld.point(tool, keyed, 0),
+          0.5,
+        ),
       );
       const aside: number =
-        AutoMovieEngineVector3.dot(reach, across) + AutoMovieEngineVector3.dot(off, across);
+        AutoMovieEngineVector3.dot(reach, across) +
+        AutoMovieEngineVector3.dot(off, across);
       const squaredReach: number = AutoMovieEngineVector3.dot(reach, reach);
       const remaining: number = squaredReach - aside * aside;
       if (remaining < 0) {
@@ -272,12 +286,21 @@ export function WorkoutLoad(
           new Set<AutoMovieHumanoidBone>([`${other}UpperArm`]),
           projection,
         ).get(`${other}UpperArm`)!.worldPosition;
-        let maximum: number = AutoMovieEngineVector3.distance(shoulder, partner);
+        let maximum: number = AutoMovieEngineVector3.distance(
+          shoulder,
+          partner,
+        );
         for (const arm of [side, other]) {
           const elbow: IAutoMovieVector3 = body.rest.get(`${arm}LowerArm`)!;
           maximum +=
-            AutoMovieEngineVector3.distance(body.rest.get(`${arm}UpperArm`)!, elbow) +
-            AutoMovieEngineVector3.distance(elbow, body.rest.get(`${arm}Hand`)!) +
+            AutoMovieEngineVector3.distance(
+              body.rest.get(`${arm}UpperArm`)!,
+              elbow,
+            ) +
+            AutoMovieEngineVector3.distance(
+              elbow,
+              body.rest.get(`${arm}Hand`)!,
+            ) +
             AutoMovieEngineVector3.length(
               HumanHand.offset(
                 body,
@@ -313,21 +336,29 @@ export function WorkoutLoad(
             Math.min(
               radius,
               keyedForth +
-                (balance === undefined ? 0 : AutoMovieEngineVector3.dot(off, ahead)),
+                (balance === undefined
+                  ? 0
+                  : AutoMovieEngineVector3.dot(off, ahead)),
             ),
           );
       const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
         ...keyed,
         point: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(across, aside)),
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(ahead, forth), {
-            x: 0,
-            y: turnover
-              ? reach.y * fit
-              : (reach.y > 0 ? 1 : -1) *
-                Math.sqrt(radius * radius - forth * forth),
-            z: 0,
-          }),
+          AutoMovieEngineVector3.add(
+            shoulder,
+            AutoMovieEngineVector3.scale(across, aside),
+          ),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(ahead, forth),
+            {
+              x: 0,
+              y: turnover
+                ? reach.y * fit
+                : (reach.y > 0 ? 1 : -1) *
+                  Math.sqrt(radius * radius - forth * forth),
+              z: 0,
+            },
+          ),
         ),
       };
       const first: IAutoMovieHumanLimbGoal = StrikingHeld.goal(
@@ -358,18 +389,16 @@ export function WorkoutLoad(
       );
       const both: ReturnType<typeof AutoMovieMotionHumanBend.prepareBoth> =
         AutoMovieMotionHumanBend.prepareBoth({ body, posture }, read);
-      const bend: (
+      function bend(
         arm: AutoMovieHumanSide,
         goal: Pick<IAutoMovieHumanLimbGoal, OfBendGoal>,
-      ) => IAutoMovieVector3 = (
-        arm: AutoMovieHumanSide,
-        goal: Pick<IAutoMovieHumanLimbGoal, OfBendGoal2>,
-      ): IAutoMovieVector3 =>
-        both(arm).solve({
+      ): IAutoMovieVector3 {
+        return both(arm).solve({
           point: goal.point,
           ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
           fallback: "hang",
         });
+      }
       return {
         ...posture,
         joints: {
@@ -431,7 +460,10 @@ export namespace WorkoutLoad {
     );
     const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       forearm,
-      AutoMovieEngineVector3.scale(across, AutoMovieEngineVector3.dot(forearm, across)),
+      AutoMovieEngineVector3.scale(
+        across,
+        AutoMovieEngineVector3.dot(forearm, across),
+      ),
     );
     return {
       across,
@@ -444,11 +476,6 @@ export namespace WorkoutLoad {
 }
 
 /*
- * The alternatives of `OfBendGoal2`'s site.
- */
-type OfBendGoal2 = "point" | "rotation";
-
-/*
  * The alternatives of `OfBendGoal`'s site.
  */
 type OfBendGoal = "point" | "rotation";
@@ -457,3 +484,35 @@ type OfBendGoal = "point" | "rotation";
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "body" | "entry" | "prop" | "subject";
+
+/*
+ * The digit names a side prefixes. Declared before GRIP_BONES, which reads it
+ * while the module loads.
+ */
+const DIGITS: readonly ["Thumb", "Index", "Middle", "Ring", "Little"] = [
+  "Thumb",
+  "Index",
+  "Middle",
+  "Ring",
+  "Little",
+];
+
+/*
+ * Each side's digit joints from the Engine's handed digit mapping. Closing a
+ * grip keeps only these authored angles, each under its own bone.
+ */
+const GRIP_BONES: Record<AutoMovieHumanSide, ReadonlySet<string>> = {
+  left: gripBones("left"),
+  right: gripBones("right"),
+};
+
+/*
+ * The thumb and finger bones of one side.
+ */
+function gripBones(side: AutoMovieHumanSide): ReadonlySet<string> {
+  return new Set(
+    DIGITS.flatMap((digit: (typeof DIGITS)[number]): AutoMovieHumanoidBone[] =>
+      AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+    ),
+  );
+}

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,
@@ -27,10 +31,16 @@ export function HumanShapeFraming(
           faces: planes(shape),
           origin: AutoMovieEngineVector3.add(
             pose.position,
-            AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+            AutoMovieEngineQuaternion.rotateVector(
+              pose.rotation,
+              shape.transform.position,
+            ),
           ),
           inverse: AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(pose.rotation, shape.transform.rotation),
+            AutoMovieEngineQuaternion.multiply(
+              pose.rotation,
+              shape.transform.rotation,
+            ),
           ),
         }
       : {}),
@@ -157,7 +167,10 @@ export namespace HumanShapeFraming {
           pose.rotation,
           AutoMovieEngineVector3.add(
             shape.transform.position,
-            AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, local.centre),
+            AutoMovieEngineQuaternion.rotateVector(
+              shape.transform.rotation,
+              local.centre,
+            ),
           ),
         ),
       ),
@@ -171,9 +184,7 @@ export namespace HumanShapeFraming {
  * the hull's own frame: the same for every posed frame of the same hull (a fit
  * frames a fresh pose's colliders, the planes do not move with it).
  */
-function planes(
-  shape: Extract<IAutoMoviePhysicalShape, { kind: "hull" }>,
-): Float64Array {
+function planes(shape: IAutoMoviePhysicalShape.IHull): Float64Array {
   const faces: IAutoMoviePhysicalHullFaces.IHull["faces"] =
     AutoMovieEnginePhysics.physicalShapeHull(shape).faces;
   const packed: Float64Array = new Float64Array(4 * faces.length);

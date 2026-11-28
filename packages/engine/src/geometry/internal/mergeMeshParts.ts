@@ -32,9 +32,9 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * Parameter parts: Members in merge order.
  * Returns: The merged mesh and one group per member.
  */
-export const mergeMeshParts = (
+export function mergeMeshParts(
   parts: readonly IAutoMovieMeshPart[],
-): IAutoMovieMeshAssembly => {
+): IAutoMovieMeshAssembly {
   const seen: Set<string> = new Set();
   for (const part of parts) {
     if (seen.has(part.id))
@@ -57,4 +57,4 @@ export const mergeMeshParts = (
     start += count;
   });
   return { mesh: mergeMeshes(placed), groups };
-};
+}

@@ -9,26 +9,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPerformancePropSnapshot
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
-import {
-  HumanPerformanceSite
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformancePropSnapshot } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
+import { HumanPerformanceSite } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /** The neutral rotation, exact in binary64. */
 const NEUTRAL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
- * An externally posed model supplies the snapshot at the very same film
- * second as the displayed frame. It owns even an absent collider list. An
- * internally driven model supplies local geometry only without an external
- * pose; a rigid model uses its declared rest geometry.
- * A named world site uses the same posed payload when no explicit world point
- * owns it, including a site that the payload removes.
+ * An externally posed model supplies the snapshot at the very same film second
+ * as the displayed frame. It owns even an absent collider list. An internally
+ * driven model supplies local geometry only without an external pose; a rigid
+ * model uses its declared rest geometry. A named world site uses the same posed
+ * payload when no explicit world point owns it, including a site that the
+ * payload removes.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names carrier time, external geometry precedence, absent colliders, driven and rigid fallbacks, and world site ownership.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the snapshot and site owners with literal carrier, posed model and articulation callbacks, recording which reader runs and at what seconds. It checks geometry, removes the external site's payload, and tests the explicit world point without a model read.
@@ -61,26 +57,25 @@ export function test_motions_perform_prop_snapshot(): void {
         : model(seconds / 8, seconds < 3);
     },
   );
-  const articulated: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "articulated",
-    stateful,
-    atRest,
-  );
+  const articulated: IAutoMovieMotionHumanProp =
+    AutoMovieMotionHumanObject.prop("articulated", stateful, atRest);
   const rigid: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "rigid",
     model(1 / 8),
     atRest,
   );
-  const frame = (seconds: number): IAutoMovieRigidTransform => ({
-    position: x(16 + seconds),
-    rotation: NEUTRAL,
-  });
-  const driven = (
+  function frame(seconds: number): IAutoMovieRigidTransform {
+    return {
+      position: x(16 + seconds),
+      rotation: NEUTRAL,
+    };
+  }
+  function driven(
     seconds: number,
-  ): IAutoMovieMotionHumanProp.IPosed | undefined => {
+  ): IAutoMovieMotionHumanProp.IPosed | undefined {
     drivenReads.push(seconds);
     return articulated.articulate?.({ slide: seconds / 2 });
-  };
+  }
 
   moving.motion?.(2);
   TestValidator.equals(
@@ -108,7 +103,11 @@ export function test_motions_perform_prop_snapshot(): void {
     "the external pose owns missing colliders too",
     absent.posed.shapes === undefined,
   );
-  TestValidator.equals("exactly one external pose per sample", modelReads, [2, 3]);
+  TestValidator.equals(
+    "exactly one external pose per sample",
+    modelReads,
+    [2, 3],
+  );
   TestValidator.equals(
     "the external pose bypasses articulation",
     drivenReads,
@@ -145,7 +144,10 @@ export function test_motions_perform_prop_snapshot(): void {
     }),
   };
   const state: IAutoMovieMotionHumanPerformanceState = {
-    props: new Map([[moving.subject, moving], [override.subject, override]]),
+    props: new Map([
+      [moving.subject, moving],
+      [override.subject, override],
+    ]),
     schedule: { entries: [], duration: 4 },
     duration: 4,
     performers: [],
@@ -192,12 +194,11 @@ export function test_motions_perform_prop_snapshot(): void {
   TestValidator.error("the external payload can remove the named site", () =>
     HumanPerformanceSite(state, moving.subject, "saddle", 4, frame),
   );
-  TestValidator.equals("one pose per demanded external site", modelReads, [
-    2,
-    3,
-    2,
-    4,
-  ]);
+  TestValidator.equals(
+    "one pose per demanded external site",
+    modelReads,
+    [2, 3, 2, 4],
+  );
 }
 
 /** The model's named seat and collider maintain a quarter-metre offset. */

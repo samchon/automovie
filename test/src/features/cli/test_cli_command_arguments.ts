@@ -27,8 +27,62 @@ import { throwsError } from "../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Uses hand-written request objects and literal token lists, with distinct message fragments for unknown commands, conflicting options and invalid name or target forms.
  */
 export function test_cli_command_arguments(): void {
-  const read = (...args: string[]): AutoMovieCliCommand.Request =>
-    AutoMovieCliCommand.readArguments(args);
+  interface ICommand<Name extends string> {
+    command: Name;
+  }
+  interface ICreateRequest extends ICommand<"create"> {
+    directory: string;
+    workspace: boolean;
+    force: boolean;
+    name?: string;
+  }
+  interface IAddRequest extends ICommand<"add"> {
+    family: "shorts" | "series";
+    directory: string;
+    force: boolean;
+    name?: string;
+  }
+  interface IProductionRequest<Name extends string> extends ICommand<Name> {
+    args: string[];
+  }
+  interface IExpectedRequests {
+    help: ICommand<"help">;
+    version: ICommand<"version">;
+    create: ICreateRequest;
+    add: IAddRequest;
+    capture: IProductionRequest<"capture">;
+    inspect: IProductionRequest<"inspect">;
+    render: IProductionRequest<"render">;
+    review: IProductionRequest<"review">;
+    check: IProductionRequest<"check">;
+  }
+
+  type Request = AutoMovieCliCommand.Request;
+  type Command = keyof IExpectedRequests;
+  type Fields<Value> = { [Key in keyof Value]: Value[Key] };
+  type Equal<Left, Right> =
+    (<Value>() => Value extends Left ? 1 : 2) extends <
+      Value,
+    >() => Value extends Right ? 1 : 2
+      ? true
+      : false;
+  type BranchChecks = {
+    [Name in Command]: Equal<
+      Fields<Extract<Request, ICommand<Name>>>,
+      Fields<IExpectedRequests[Name]>
+    >;
+  };
+  type VerifiedRequest<Passed extends true> = Passed extends true
+    ? Request
+    : never;
+  type RequestChecks =
+    | Equal<Request["command"], Command>
+    | Equal<ReturnType<typeof AutoMovieCliCommand.readArguments>, Request>
+    | BranchChecks[Command];
+
+  function read(...args: string[]): VerifiedRequest<RequestChecks> {
+    return AutoMovieCliCommand.readArguments(args);
+  }
   for (const args of [[], ["-h"], ["--help"]] as const)
     TestValidator.equals("standalone help", read(...args), { command: "help" });
   for (const flag of ["-v", "--version"] as const)

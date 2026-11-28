@@ -18,17 +18,12 @@ export function RecoveryFeatureChartCutsFans(
   triangles: readonly (readonly [number, number, number])[],
   cuts: ReadonlyMap<string, Feature>,
 ) => Map<number, string>[] {
-  const fanLabels: (
+  function fanLabels(
     topology: Topology,
     keys: readonly string[],
     triangles: readonly (readonly [number, number, number])[],
     cuts: ReadonlyMap<string, Feature>,
-  ) => Map<number, string>[] = (
-    topology: Topology,
-    keys: readonly string[],
-    triangles: readonly (readonly [number, number, number])[],
-    cuts: ReadonlyMap<string, Feature>,
-  ): Map<number, string>[] => {
+  ): Map<number, string>[] {
     const words: string[] = faceWords(triangles, keys),
       labels: Map<number, string>[] = Array.from(
         keys,
@@ -65,12 +60,12 @@ export function RecoveryFeatureChartCutsFans(
       }
     }
     return labels;
-  };
+  }
 
   return fanLabels;
 }
 
-type Input = Parameters<IAutoMovieRecoveryFeatureChartCuts.Operation>[0];
+type Input = IAutoMovieRecoveryFeatureChartCuts.IInput;
 type Row = { a: number; b: number; face: number };
 type Topology = {
   edges: Map<string, Row[]>;

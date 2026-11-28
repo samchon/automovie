@@ -40,21 +40,14 @@ import { nclose } from "../../internal/nclose";
  */
 export function test_recovery_internal_select_feasible_trial(): void {
   const marker: Error = new Error("actual-candidate-core");
-  const run: (
-    baseline: number,
-    mixed: number | null,
-    correction: number | null,
-    remaining: number,
-    mode?: string,
-    scale?: number,
-  ) => IRecoveryFeasibleTrialObservation = (
+  function run(
     baseline: number,
     mixed: number | null,
     correction: number | null,
     remaining: number,
     mode: string = "ordinary",
     scale: number = 1,
-  ): IRecoveryFeasibleTrialObservation => {
+  ): IRecoveryFeasibleTrialObservation {
     const states: number[] = [];
     const increments: (readonly number[])[] = [];
     const baselineVector: number[] = [baseline];
@@ -75,11 +68,14 @@ export function test_recovery_internal_select_feasible_trial(): void {
       lastFailure: null,
       work: 0,
     };
-    const costAt: (x: number) => number = (x: number): number =>
-      scale * x * x +
-      (mode === "half-armijo"
-        ? (((15 / 16 - 1e-4) * 256) / 81) * (x - 1) ** 2 * (x + 0.5) ** 2
-        : 0);
+    function costAt(x: number): number {
+      return (
+        scale * x * x +
+        (mode === "half-armijo"
+          ? (((15 / 16 - 1e-4) * 256) / 81) * (x - 1) ** 2 * (x + 0.5) ** 2
+          : 0)
+      );
+    }
     const problem: IAutoMovieRecoveryFeasibleProblem<number> = {
       initial: 1,
       evaluate: (x: number): number | null => {
@@ -182,7 +178,7 @@ export function test_recovery_internal_select_feasible_trial(): void {
         directionsBefore ===
         JSON.stringify({ baselineVector, mixed: arc?.step }),
     };
-  };
+  }
   const observations: IRecoveryFeasibleTrialObservation[] = [];
   const checks: boolean[] = [];
   for (let remaining: number = 1; remaining <= 4; remaining++) {
@@ -406,9 +402,9 @@ export function test_recovery_internal_select_feasible_trial(): void {
     lastFailure: null,
     work: 0,
   };
-  const sideCost: (x: readonly number[]) => number = (
-    x: readonly number[],
-  ): number => 0.5 * (x[0]! - 1) ** 2 + 0.75 * x[1]! ** 2;
+  function sideCost(x: readonly number[]): number {
+    return 0.5 * (x[0]! - 1) ** 2 + 0.75 * x[1]! ** 2;
+  }
   const sideArc: IAutoMovieRecoverySqpArc = {
     step: mixture,
     sqpStep: null,

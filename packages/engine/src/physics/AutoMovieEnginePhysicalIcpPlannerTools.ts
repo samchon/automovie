@@ -19,6 +19,7 @@ import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEngi
  * engine's floor: points and vectors are world x and z in metres (metres per
  * second for rates), times in seconds and omega the pendulum's rate per second;
  * and the frames its plan points ride on.
+ *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/CapturePointTools.java
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-robotics-toolkit/src/main/java/us/ihmc/robotics/math/trajectories/VelocityConstrainedPositionTrajectoryGenerator.java
  */
@@ -65,7 +66,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
     initial: IFloor,
     pivot: IFloor,
   ): IState {
-    if (!(Math.hypot(initial.x - pivot.x, initial.z - pivot.z) > EPSILON))
+    if (Math.hypot(initial.x - pivot.x, initial.z - pivot.z) <= EPSILON)
       return { position: { ...initial }, velocity: { x: 0, z: 0 } };
     const growth: number = Math.exp(omega * time);
     const rate: number = omega * growth;
@@ -95,16 +96,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    *   pairs; and omega.
    * @returns The entry and exit corner points, undefined where skipped.
    */
-  export function cornerPoints(input: {
-    entries: readonly IFloor[];
-    exits: readonly IFloor[];
-    swings: readonly (number | undefined)[];
-    swingSplits: readonly number[];
-    transfers: readonly number[];
-    transferSplits: readonly number[];
-    count: number;
-    omega: number;
-  }): { entries: (IFloor | undefined)[]; exits: (IFloor | undefined)[] } {
+  export function cornerPoints(input: ICornerPointsInput): ICornerPointsResult {
     const entries: (IFloor | undefined)[] = new Array<IFloor | undefined>(
       input.count,
     );
@@ -185,19 +177,19 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
         position: { ...cubic.initial },
         velocity: { ...cubic.initialVelocity },
       };
-    const axis = (
+    function axis(
       z0: number,
       v0: number,
       z1: number,
       v1: number,
-    ): [number, number] => {
+    ): [number, number] {
       const a2: number = ((3 * (z1 - z0)) / T - 2 * v0 - v1) / T;
       const a3: number = ((2 * (z0 - z1)) / T + v0 + v1) / (T * T);
       return [
         z0 + v0 * time + a2 * time * time + a3 * time * time * time,
         v0 + 2 * a2 * time + 3 * a3 * time * time,
       ];
-    };
+    }
     const [x, vx] = axis(
       cubic.initial.x,
       cubic.initialVelocity.x,
@@ -327,5 +319,23 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
       x: (1.0 - alpha) * a.x + alpha * b.x,
       z: (1.0 - alpha) * a.z + alpha * b.z,
     };
+  }
+
+  /** The `input` argument of `cornerPoints`. */
+  export interface ICornerPointsInput {
+    entries: readonly IFloor[];
+    exits: readonly IFloor[];
+    swings: readonly (number | undefined)[];
+    swingSplits: readonly number[];
+    transfers: readonly number[];
+    transferSplits: readonly number[];
+    count: number;
+    omega: number;
+  }
+
+  /** The result of `cornerPoints`. */
+  export interface ICornerPointsResult {
+    entries: (IFloor | undefined)[];
+    exits: (IFloor | undefined)[];
   }
 }

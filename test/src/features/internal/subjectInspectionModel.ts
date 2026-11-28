@@ -1,20 +1,14 @@
 import { IAutoMovieModel, IAutoMovieVector3 } from "@automovie/interface";
 
 /** Minimal mesh-backed model whose resident positions state one exact box. */
-export const subjectInspectionModel: (props: {
+export function subjectInspectionModel(props: {
   id: string;
   min: IAutoMovieVector3;
   max: IAutoMovieVector3;
   name?: string | null;
   material?: string | null;
-}) => IAutoMovieModel = (props: {
-  id: string;
-  min: IAutoMovieVector3;
-  max: IAutoMovieVector3;
-  name?: string | null;
-  material?: string | null;
-}): IAutoMovieModel =>
-  ({
+}): IAutoMovieModel {
+  return {
     id: props.id,
     name: props.name ?? props.id,
     origin: "generated",
@@ -56,4 +50,5 @@ export const subjectInspectionModel: (props: {
             },
           ],
     asset: null,
-  }) as unknown as IAutoMovieModel;
+  } as unknown as IAutoMovieModel;
+}

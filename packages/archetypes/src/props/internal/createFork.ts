@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeFork } from "../AutoMovieArchetypeFork";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeFork } from "../AutoMovieArchetypeFork";
 import { HandToolDraw } from "./HandToolDraw";
 
 /*
@@ -20,12 +21,20 @@ export function createFork(
     "id" | "length" | "gripDiameter" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeFork.Affordance, AutoMovieArchetypeFork.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeFork.Affordance,
+  AutoMovieArchetypeFork.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof HandToolDraw.prepare<AutoMovieArchetypeFork.Affordance>> =
-    HandToolDraw.prepare<AutoMovieArchetypeFork.Affordance>("fork", params, seed);
+  }: ReturnType<
+    typeof HandToolDraw.prepare<AutoMovieArchetypeFork.Affordance>
+  > = HandToolDraw.prepare<AutoMovieArchetypeFork.Affordance>(
+    "fork",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const radius: number = d.gripDiameter! / 2;
 

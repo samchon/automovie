@@ -75,17 +75,12 @@ function rotate(value: number, bits: number): number {
  * Run the 64 SHA-256 rounds over the 64-byte block at `offset`, updating
  * `state`.
  */
-const compress: (
+function compress(
   state: Uint32Array,
   schedule: Uint32Array,
   bytes: Uint8Array,
   offset: number,
-) => void = (
-  state: Uint32Array,
-  schedule: Uint32Array,
-  bytes: Uint8Array,
-  offset: number,
-): void => {
+): void {
   for (let word: number = 0; word < 16; ++word) {
     const at: number = offset + word * 4;
     schedule[word] =
@@ -135,4 +130,4 @@ const compress: (
   state[5] = state[5]! + f;
   state[6] = state[6]! + g;
   state[7] = state[7]! + h;
-};
+}

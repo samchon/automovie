@@ -5,17 +5,17 @@ import { TestValidator } from "@nestia/e2e";
 import { createDialogueReceiptFixture } from "../../internal/createDialogueReceiptFixture";
 
 /**
- * `AutoMovieRenderAudio.planDialogueMouths` gives each line bound to exactly one actor a
- * jaw opening per film frame from its loudness.
+ * `AutoMovieRenderAudio.planDialogueMouths` gives each line bound to exactly
+ * one actor a jaw opening per film frame from its loudness.
  *
  * Scenarios:
  *
- * 1. A two-frame line of silence then full scale, spoken by `ann` who is bound
- *    to actor `actor-a`, becomes a line for that actor on its frames with jaw 0
+ * 1. A two-frame line of silence then full scale, spoken by `ann` who is bound to
+ *    actor `actor-a`, becomes a line for that actor on its frames with jaw 0
  *    for the silent frame and an open jaw for the loud one, and no viseme
  *    ranges without phoneme chunks.
- * 2. A line whose speaker has no binding, or two bindings, or no speaker, is
- *    left out.
+ * 2. A line whose speaker has no binding, or two bindings, or no speaker, is left
+ *    out.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Only uniquely bound dialogue drives an actor's frame-by-frame jaw, with viseme ranges supplied by phoneme data.
  * @evidence contracts/development/testing.md#behavioral-verification Calls mouth planning with a two-frame quiet/loud line and several missing or ambiguous actor bindings.
@@ -24,23 +24,28 @@ import { createDialogueReceiptFixture } from "../../internal/createDialogueRecei
 export function test_render_audio_plan_dialogue_mouths_lines(): void {
   const samples: Float32Array = new Float32Array(4000).fill(0);
   samples.fill(1, 2000);
-  const entry = (id: string, speaker: string | undefined): IAutoMovieMixFilmSound.ILine => ({
-    line: {
-      id,
-      text: "hello",
-      language: "en",
-      ...(speaker === undefined ? {} : { speaker }),
-      startFrame: 0,
-      endFrame: 2,
-    },
-    receipt: createDialogueReceiptFixture({
-      line: id,
-      text: "hello",
+  function entry(
+    id: string,
+    speaker: string | undefined,
+  ): IAutoMovieMixFilmSound.ILine {
+    return {
+      line: {
+        id,
+        text: "hello",
+        language: "en",
+        ...(speaker === undefined ? {} : { speaker }),
+        startFrame: 0,
+        endFrame: 2,
+      },
+      receipt: createDialogueReceiptFixture({
+        line: id,
+        text: "hello",
+        samples,
+        sampleRate: 48_000,
+      }).receipt,
       samples,
-      sampleRate: 48_000,
-    }).receipt,
-    samples,
-  });
+    };
+  }
   const plan = AutoMovieRenderAudio.planDialogueMouths({
     lines: [
       entry("l1", "ann"),

@@ -1,8 +1,8 @@
 import {
+  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
-  AutoMovieEngineHingedArmSwivel,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -124,8 +124,9 @@ export function HumanFreeCurveFit(
         AutoMovieEngineVector3.distance(knee.worldPosition, foot.worldPosition);
       const precision: number = length * radians;
       if (
-        !(precision > 0) ||
-        AutoMovieEngineVector3.distance(foot.worldPosition, goal.point) > precision
+        precision <= 0 ||
+        AutoMovieEngineVector3.distance(foot.worldPosition, goal.point) >
+          precision
       )
         return undefined;
       if (
@@ -144,26 +145,30 @@ export function HumanFreeCurveFit(
         hip.worldPosition,
       );
       const distance: number = AutoMovieEngineVector3.length(reach);
-      if (!(distance > precision)) return undefined;
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / distance);
-      const off: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 => {
+      if (distance <= precision) return undefined;
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        reach,
+        1 / distance,
+      );
+      function off(point: IAutoMovieVector3): IAutoMovieVector3 {
         const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           point,
           hip.worldPosition,
         );
         return AutoMovieEngineVector3.subtract(
           offset,
-          AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(offset, axis)),
+          AutoMovieEngineVector3.scale(
+            axis,
+            AutoMovieEngineVector3.dot(offset, axis),
+          ),
         );
-      };
+      }
       const bent: IAutoMovieVector3 = off(knee.worldPosition);
       const asked: IAutoMovieVector3 = off(goal.bend);
       if (
-        !(AutoMovieEngineVector3.length(bent) > precision) ||
-        !(AutoMovieEngineVector3.length(asked) > precision) ||
-        !(AutoMovieEngineVector3.dot(bent, asked) > 0)
+        AutoMovieEngineVector3.length(bent) <= precision ||
+        AutoMovieEngineVector3.length(asked) <= precision ||
+        AutoMovieEngineVector3.dot(bent, asked) <= 0
       )
         return undefined;
       rotations.push(hip.worldRotation, knee.worldRotation, foot.worldRotation);
@@ -190,8 +195,8 @@ export function HumanFreeCurveFit(
     twist: number | null,
   ): boolean {
     return (
-      (legality.get(bone)?.({ bone, flexion, abduction, twist }) ??
-        Infinity) <= AutoMovieEngineRomTolerance
+      (legality.get(bone)?.({ bone, flexion, abduction, twist }) ?? Infinity) <=
+      AutoMovieEngineRomTolerance
     );
   }
 
@@ -260,7 +265,10 @@ export function HumanFreeCurveFit(
       value.rotations.length === prior.rotations.length &&
       value.rotations.every(
         (rotation: IAutoMovieQuaternion, i: number): boolean =>
-          (AutoMovieEngineQuaternion.angleAfterNormalize(rotation, prior.rotations[i]!) *
+          (AutoMovieEngineQuaternion.angleAfterNormalize(
+            rotation,
+            prior.rotations[i]!,
+          ) *
             180) /
             Math.PI <=
           AutoMovieEngineHingedArmSwivel.STEP,
@@ -397,7 +405,10 @@ export namespace HumanFreeCurveFit {
    * Only a validated correction carries a current preparation and numerical
    * anchor.
    */
-  export type ICorrection = ICorrection2 | ICorrection3;
+  export type ICorrection =
+    | IAcceptedCorrection
+    | IRefineCorrection
+    | IUnusableCorrection;
 }
 
 /*
@@ -414,15 +425,13 @@ type IAnchor = HumanFreeCurveFit.IAnchor;
  * A curve's correction (`HumanFreeCurveFit.ICorrection`).
  */
 type ICorrection = HumanFreeCurveFit.ICorrection;
-/*
- * The record of `ICorrection3`'s site.
- */
-type ICorrection3 = { kind: CorrectionKind };
+interface IRefineCorrection {
+  kind: "refine";
+}
 
-/*
- * The alternatives of `CorrectionKind`'s site.
- */
-type CorrectionKind = "refine" | "unusable";
+interface IUnusableCorrection {
+  kind: "unusable";
+}
 
 /*
  * Which legs' goals a posture holds.
@@ -445,11 +454,8 @@ function observedOf(
   return { names, read: poseBones.prepare(body, names) };
 }
 
-/*
- * The record of `ICorrection2`'s site.
- */
-type ICorrection2 = {
+interface IAcceptedCorrection {
   kind: "accepted";
   prepared: HumanPosturePreparation.IPrepared;
   anchor: IAnchor;
-};
+}

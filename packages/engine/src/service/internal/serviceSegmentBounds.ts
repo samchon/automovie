@@ -22,12 +22,12 @@ export function serviceSegmentBounds(
     throw new Error(
       `service segment "${segment.id}" has no route to take a bound from`,
     );
-  const min: { x: number; y: number; z: number } = {
+  const min: IServiceSegmentBoundsMin = {
     x: first.x,
     y: first.y,
     z: first.z,
   };
-  const max: { x: number; y: number; z: number } = {
+  const max: IServiceSegmentBoundsMax = {
     x: first.x,
     y: first.y,
     z: first.z,
@@ -49,4 +49,16 @@ export function serviceSegmentBounds(
       z: max.z + segment.radius,
     },
   };
+}
+
+interface IServiceSegmentBoundsMin {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IServiceSegmentBoundsMax {
+  x: number;
+  y: number;
+  z: number;
 }

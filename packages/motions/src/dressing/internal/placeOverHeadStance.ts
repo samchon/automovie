@@ -62,9 +62,9 @@ export function placeOverHeadStance(
   // its arm of the hand's place at the path's apex, or brought within it
   // by the hip hinge the descent takes (`HumanTrunkLean`). A crown no
   // hinge brings within the arm is refused, naming the partner.
-  const crowned = (
+  function crowned(
     stance: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const placed: ReturnType<typeof poseBones> =
       stance === entry
         ? pose
@@ -86,7 +86,8 @@ export function placeOverHeadStance(
       const shoulder: IAutoMovieVector3 = placed.get(
         `${arm}UpperArm`,
       )!.worldPosition;
-      const miss: number = AutoMovieEngineVector3.distance(shoulder, target.point) - reach;
+      const miss: number =
+        AutoMovieEngineVector3.distance(shoulder, target.point) - reach;
       if (miss <= 0) continue;
       if (
         !AutoMovieMotionHumanTouchStance.reaches(
@@ -114,16 +115,17 @@ export function placeOverHeadStance(
         });
     }
     return stance;
-  };
+  }
 
   // The context as the stance a candidate stands in: the hip hinge is
   // solved on it.
-  const on = (
+  function on(
     stance: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanActionContext<object> =>
-    stance === entry
+  ): IAutoMovieMotionHumanActionContext<object> {
+    return stance === entry
       ? context
       : { ...context, entry: { ...context.entry, posture: stance } };
+  }
 
   // The dresser's stance is chosen as Vahrenkamp et al. 2013's Algorithm 1
   // tries base poses (`AutoMovieMotionHumanTouchStance.choose`)

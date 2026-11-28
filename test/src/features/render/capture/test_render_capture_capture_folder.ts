@@ -31,8 +31,9 @@ import { rejectsError } from "../../internal/rejectsError";
  * @evidence contracts/development/testing.md#independent-expectations Only prior records give removable paths. Previous files survive a missing or incomplete comparison, malformed path names refuse, and retained rounds are observed after the operations.
  */
 export async function test_render_capture_capture_folder(): Promise<void> {
-  const complete: (files: string[]) => string = (files: string[]): string =>
-    JSON.stringify({ state: "complete", files, rows: [] });
+  function complete(files: string[]): string {
+    return JSON.stringify({ state: "complete", files, rows: [] });
+  }
 
   // 1. A foreign file.
   const foreign: createCaptureMemory.IMemory = createCaptureMemory({
@@ -213,8 +214,14 @@ export async function test_render_capture_capture_folder(): Promise<void> {
     ...aliases.storage,
     realpath: async (path: string): Promise<string> => locations[path]!,
   };
-  const open = (round: string, compare: string | null): Promise<unknown> =>
-    AutoMovieRenderCaptureFolder.open({ storage, root: "out", round, compare });
+  function open(round: string, compare: string | null): Promise<unknown> {
+    return AutoMovieRenderCaptureFolder.open({
+      storage,
+      root: "out",
+      round,
+      compare,
+    });
+  }
   TestValidator.predicate(
     "using the same name twice is refused even without host resolution",
     await rejectsError(
@@ -255,12 +262,13 @@ export async function test_render_capture_capture_folder(): Promise<void> {
     ["prior still", false],
   );
 
-  const folder: AutoMovieRenderCaptureFolder = await AutoMovieRenderCaptureFolder.open({
-    storage: createCaptureMemory().storage,
-    root: "out",
-    round: null,
-    compare: null,
-  });
+  const folder: AutoMovieRenderCaptureFolder =
+    await AutoMovieRenderCaptureFolder.open({
+      storage: createCaptureMemory().storage,
+      root: "out",
+      round: null,
+      compare: null,
+    });
   for (const name of ["../x.png", "a/b.png", "..", "record.json"])
     TestValidator.predicate(
       `claiming ${name} is refused`,

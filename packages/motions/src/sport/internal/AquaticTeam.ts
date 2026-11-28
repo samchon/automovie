@@ -201,7 +201,7 @@ export namespace AquaticTeam {
         const phase: number = (2 * Math.PI * (t - lag)) / 0.66;
         const active: number =
           1 - 0.97 * Math.max(0, 1 - Math.abs(t - tHigh) / 0.47);
-        const joint = (part: AutoMovieHumanoidBone, change: number) => {
+        function joint(part: AutoMovieHumanoidBone, change: number) {
           const [x, y, z]: readonly [number, number, number] = result.joints[
             part
           ] ?? [0, 0, 0];
@@ -210,7 +210,7 @@ export namespace AquaticTeam {
             y + change * active * Math.sin(phase),
             z + (change * active * Math.cos(phase)) / 2,
           ] as const;
-        };
+        }
         const shaped: IAutoMovieMotionHumanPosture = {
           ...result,
           joints: {
@@ -258,17 +258,20 @@ export namespace AquaticTeam {
           return shaped;
         const legs: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
           legsAt(shaped);
-        const limb = (
+        // Bound after narrowing: the hoisted `limb` below reads both.
+        const readers: NonNullable<typeof partners> = partners;
+        const palms: NonNullable<typeof hands> = hands;
+        function limb(
           side: AutoMovieHumanSide,
           index: PlanLimbIndex,
-        ): IAutoMovieHumanLimbGoal => {
-          const base: IAutoMovieMotionHumanPerformerReader = partners[index];
+        ): IAutoMovieHumanLimbGoal {
+          const base: IAutoMovieMotionHumanPerformerReader = readers[index];
           const region: IAutoMovieHumanoidSurfaces.IFrame =
             base.body.surfaces.regions[
               side === "left" ? "palmRight" : "palmLeft"
             ];
           const bone: IAutoMovieResolvedBone = base
-            .bones(context.start + t, hands[index])
+            .bones(context.start + t, palms[index])
             .get(region.bone)!;
           const palm: ReturnType<
             typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
@@ -301,7 +304,7 @@ export namespace AquaticTeam {
             flat,
             blendContact,
           );
-        };
+        }
         return {
           ...shaped,
           limbs: { leftLeg: limb("left", 0), rightLeg: limb("right", 1) },

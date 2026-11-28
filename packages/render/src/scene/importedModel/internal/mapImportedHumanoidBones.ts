@@ -9,13 +9,10 @@ import type * as THREE from "three";
  * requested slot for a normalized name and the first loaded node for each slot
  * win, so separate clothing skins cannot replace the body rig accidentally.
  */
-export const mapImportedHumanoidBones: (
+export function mapImportedHumanoidBones(
   object: THREE.Object3D,
   slots: readonly AutoMovieHumanoidBone[],
-) => Map<AutoMovieHumanoidBone, THREE.Object3D> = (
-  object: THREE.Object3D,
-  slots: readonly AutoMovieHumanoidBone[],
-): Map<AutoMovieHumanoidBone, THREE.Object3D> => {
+): Map<AutoMovieHumanoidBone, THREE.Object3D> {
   const requested: Set<AutoMovieHumanoidBone> = new Set(slots);
   const directSlots: Map<string, AutoMovieHumanoidBone> = new Map();
   for (const slot of slots) {
@@ -34,15 +31,14 @@ export const mapImportedHumanoidBones: (
       bones.set(slot, node);
   });
   return bones;
-};
+}
 
-const normalizeImportedBoneName: (name: string) => string = (
-  name: string,
-): string =>
-  name
+function normalizeImportedBoneName(name: string): string {
+  return name
     .toLowerCase()
     .replace(/^mixamorig:?/u, "")
     .replace(/[\s_.:|-]/gu, "");
+}
 
 const IMPORTED_HUMANOID_ALIASES: Readonly<
   Record<string, AutoMovieHumanoidBone | undefined>

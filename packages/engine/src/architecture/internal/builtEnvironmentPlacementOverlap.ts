@@ -30,10 +30,9 @@ import { resolveBuiltPlacementBody } from "./resolveBuiltPlacementBody";
 export function builtEnvironmentPlacementOverlap(
   props: IAutoMovieBuiltEnvironmentPlacementOverlap.IProps,
 ): IAutoMovieBuiltPlacementOverlapResult {
-  const parts: (elementId: string) => IAutoMovieSubjectBox[] | null = (
-    elementId: string,
-  ): IAutoMovieSubjectBox[] | null =>
-    builtEnvironmentElementPartBounds(props.environment, elementId);
+  function parts(elementId: string): IAutoMovieSubjectBox[] | null {
+    return builtEnvironmentElementPartBounds(props.environment, elementId);
+  }
   const left: IAutoMovieBuiltPlacementBody | null = resolveBuiltPlacementBody({
     environment: props.environment,
     target: props.left,

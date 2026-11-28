@@ -182,10 +182,7 @@ export namespace AutoMovieMp4Boxes {
    * before the duration; `tkhd` stores a track id and a reserved word there and
    * no timescale, so its timescale is reported as 0.
    */
-  export function clock(
-    buffer: Buffer,
-    box: IBox,
-  ): { timescale: number; duration: bigint } {
+  export function clock(buffer: Buffer, box: IBox): IClockResult {
     const version: number = buffer[field(box, 0, 1)]!;
     const wide: boolean = version === 1;
     if (box.type === "tkhd")
@@ -242,6 +239,12 @@ export namespace AutoMovieMp4Boxes {
   export function handler(buffer: Buffer, track: IBox): string {
     const box: IBox = only(buffer, only(buffer, track, "mdia"), "hdlr");
     return buffer.toString("latin1", field(box, 8, 4), box.start + 12);
+  }
+
+  /** The result of `clock`. */
+  export interface IClockResult {
+    timescale: number;
+    duration: bigint;
   }
 
   /*

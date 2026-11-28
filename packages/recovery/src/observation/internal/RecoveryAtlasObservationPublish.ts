@@ -1,5 +1,6 @@
 import type {
   IAutoMovieBicubicAtlasGeometry,
+  IAutoMovieRecoveryAtlasObservation,
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryAtlasObservationPublish,
   IAutoMovieRecoveryChartAssembly,
@@ -7,7 +8,7 @@ import type {
   IAutoMovieRecoveryChartBoundary,
   IAutoMovieRecoveryChartInventory,
   IAutoMovieRecoveryPendingChartObservation,
-  IAutoMovieRecoveryScalarIntervalsSelectionOperation,
+  IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
 import { RecoveryChartAssembly } from "./RecoveryChartAssembly";
@@ -18,8 +19,8 @@ import { RecoveryChartBatch as B } from "./RecoveryChartBatch";
  * assembly and coverage.
  */
 export function RecoveryAtlasObservationPublish(
-  context: Parameters<IAutoMovieRecoveryAtlasObservationPublish.Operation>[0],
-): ReturnType<IAutoMovieRecoveryAtlasObservationPublish.Operation> {
+  context: IAutoMovieRecoveryAtlasObservationPublish.IContext,
+): IAutoMovieRecoveryAtlasObservation {
   const {
     input,
     pending,
@@ -45,8 +46,8 @@ export function RecoveryAtlasObservationPublish(
   }: {
     input: IAutoMovieRecoveryAtlasObservationInput;
     pending: IAutoMovieRecoveryPendingChartObservation[];
-    boundaryOwner: ReturnType<IAutoMovieRecoveryChartBoundary.Operation>;
-    fittedCharts: Parameters<IAutoMovieRecoveryChartAssembly.Operation>[0][number][];
+    boundaryOwner: IAutoMovieRecoveryChartBoundary.IResult;
+    fittedCharts: IAutoMovieRecoveryChartAssembly.ICharts[number][];
     controls: IAutoMovieBicubicAtlasGeometry["controls"];
     patches: IAutoMovieBicubicAtlasGeometry["patches"];
     charts: object[];
@@ -57,7 +58,7 @@ export function RecoveryAtlasObservationPublish(
     sourceNormals: number[][];
     inventory: IAutoMovieRecoveryChartInventory[];
     order: readonly number[];
-    selection: ReturnType<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation>;
+    selection: IAutoMovieRecoveryScalarIntervalsSelection.IResult;
     visitedIntervalIds: number[];
     visitedIntervals: number;
     visitedComponents: number;
@@ -94,38 +95,26 @@ export function RecoveryAtlasObservationPublish(
       physicalGradientLengthMm: input.physicalGradientLengthMm,
     },
   });
-  const fitReports: {
-    id: string;
-    qualified: boolean;
-    externalBoundaryAuthorityQualified: boolean;
-    patches: string[];
-    joint: { maximumMm: number; diagnostics: string[] };
-    sourceAreaMm2: number | null;
-  }[] = [];
+  const fitReports: IRecoveryAtlasObservationPublishFitReport[] = [];
   for (const result of batch) {
     const prepared: IAutoMovieRecoveryPendingChartObservation | undefined =
       pendingByName.get(result.name);
     if (!prepared)
       throw new Error("A common-network result lost its private source owner");
-    switch (result.type) {
-      case "boundary-network-refused":
-      case "chart-fit-refused": {
-        prepared.outcomes.push({
-          component: prepared.component,
-          chart: null,
-          proposedChart: result.name,
-          sourceFaces: prepared.sourceFaces,
-          reason: result.reason,
-        });
-        const key: string = `${prepared.interval}:${prepared.component}`;
-        if (!failedSelectedComponents.has(key)) {
-          failedSelectedComponents.add(key);
-          incrementUnsupported();
-        }
-        continue;
+    if (!result.success) {
+      prepared.outcomes.push({
+        component: prepared.component,
+        chart: null,
+        proposedChart: result.name,
+        sourceFaces: prepared.sourceFaces,
+        reason: result.reason,
+      });
+      const key: string = `${prepared.interval}:${prepared.component}`;
+      if (!failedSelectedComponents.has(key)) {
+        failedSelectedComponents.add(key);
+        incrementUnsupported();
       }
-      case "fitted":
-        break;
+      continue;
     }
     const { fit, chart } = result;
     fittedCharts.push({
@@ -245,22 +234,16 @@ export function RecoveryAtlasObservationPublish(
     });
   }
   let assembly:
-    | Omit<
-        ReturnType<IAutoMovieRecoveryChartAssembly.Operation>,
-        "controlsMm" | "patches"
-      >
-    | { diagnostics: string[]; failed: true };
+    | Omit<IAutoMovieRecoveryChartAssembly.IResult, "controlsMm" | "patches">
+    | IRecoveryAtlasObservationPublishAssembly;
   // The successful assembly alone, absent when assembly failed.
   let assembled:
-    | Omit<
-        ReturnType<IAutoMovieRecoveryChartAssembly.Operation>,
-        "controlsMm" | "patches"
-      >
+    | Omit<IAutoMovieRecoveryChartAssembly.IResult, "controlsMm" | "patches">
     | undefined;
   let boundaryAuthorities: IAutoMovieBicubicAtlasGeometry["boundaryAuthorities"],
     boundaryBindings: IAutoMovieBicubicAtlasGeometry["boundaryBindings"];
   try {
-    const merged: ReturnType<IAutoMovieRecoveryChartAssembly.Operation> =
+    const merged: IAutoMovieRecoveryChartAssembly.IResult =
       RecoveryChartAssembly(fittedCharts);
     boundaryAuthorities = merged.boundaryAuthorities;
     boundaryBindings = merged.boundaryBindings;
@@ -414,5 +397,23 @@ export function RecoveryAtlasObservationPublish(
     privateLedger,
   };
 }
-type Prepared =
-  IAutoMovieRecoveryChartBatch.IInput["charts"][number];
+type Prepared = IAutoMovieRecoveryChartBatch.IInput["charts"][number];
+
+interface IRecoveryAtlasObservationPublishFitReportJoint {
+  maximumMm: number;
+  diagnostics: string[];
+}
+
+interface IRecoveryAtlasObservationPublishAssembly {
+  diagnostics: string[];
+  failed: true;
+}
+
+interface IRecoveryAtlasObservationPublishFitReport {
+  id: string;
+  qualified: boolean;
+  externalBoundaryAuthorityQualified: boolean;
+  patches: string[];
+  joint: IRecoveryAtlasObservationPublishFitReportJoint;
+  sourceAreaMm2: number | null;
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -34,7 +37,10 @@ export function HumanPoloHand(
   const shaft: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(
       tool.axis,
-      AutoMovieEngineVector3.scale(fingers, AutoMovieEngineVector3.dot(tool.axis, fingers)),
+      AutoMovieEngineVector3.scale(
+        fingers,
+        AutoMovieEngineVector3.dot(tool.axis, fingers),
+      ),
     ),
   );
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -46,7 +52,10 @@ export function HumanPoloHand(
     shaft,
     along: AutoMovieEngineVector3.dot(point, fingers),
     out: AutoMovieEngineVector3.dot(point, shaft),
-    across: AutoMovieEngineVector3.dot(point, AutoMovieEngineVector3.cross(fingers, shaft)),
+    across: AutoMovieEngineVector3.dot(
+      point,
+      AutoMovieEngineVector3.cross(fingers, shaft),
+    ),
   };
 }
 
@@ -171,7 +180,10 @@ export namespace HumanPoloHand {
       -1,
     );
     const joint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(plane.normal, hand.across)),
+      AutoMovieEngineVector3.add(
+        shoulder,
+        AutoMovieEngineVector3.scale(plane.normal, hand.across),
+      ),
       AutoMovieEngineVector3.scale(r, wrist),
     );
     return {
@@ -238,14 +250,14 @@ export namespace HumanPoloHand {
    * Parameter hand: The held tool in the hand's frame.
    * Parameter wrist: The wrist's distance from the shoulder, metres.
    * Parameter distance: The working point's distance asked, metres.
-   * Returns: The deviation, radians, positive ulnar; NaN when no deviation
+   * Returns: The deviation, radians, positive ulnar; null when no deviation
    * gives that distance.
    */
   export function deviation(
     hand: IHand,
     wrist: number,
     distance: number,
-  ): number {
+  ): number | null {
     const cosine: number =
       (distance * distance -
         wrist * wrist -
@@ -254,6 +266,6 @@ export namespace HumanPoloHand {
       (2 * wrist * Math.hypot(hand.along, hand.out));
     return Math.abs(cosine) <= 1
       ? Math.acos(cosine) - Math.atan2(hand.out, hand.along)
-      : NaN;
+      : null;
   }
 }

@@ -2,19 +2,19 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  humanRomanStance
-} from "../../../../../packages/motions/src/lexicon/internal/humanRomanStance";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanRomanStance } from "../../../../../packages/motions/src/lexicon/internal/humanRomanStance";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /** A seat at a place, heading +Z. */
-const seat = (x: number): IAutoMovieRigidTransform => ({
-  position: { x, y: 1.6, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-});
+function seat(x: number): IAutoMovieRigidTransform {
+  return {
+    position: { x, y: 1.6, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+}
 
 /** Standing at the origin. */
 const ENTRY: IAutoMovieMotionHumanPosture = {

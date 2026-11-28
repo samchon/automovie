@@ -4,23 +4,13 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleContext,
 } from "@automovie/interface";
-import {
-  HumanPerformanceHold
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceHold";
-import {
-  HumanPerformanceRead
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSegment
-} from "../../../../../packages/motions/src/perform/internal/HumanSegment";
-import {
-  readPlacedHumanPosture
-} from "../../../../../packages/motions/src/perform/internal/readPlacedHumanPosture";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceHold } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceHold";
+import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import { HumanSegment } from "../../../../../packages/motions/src/perform/internal/HumanSegment";
+import { readPlacedHumanPosture } from "../../../../../packages/motions/src/perform/internal/readPlacedHumanPosture";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -37,11 +27,11 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
  *
  * 1. An unknown person is refused, offering the people.
  * 2. Segments and overlays are the person's own; the pose is the displayed one;
- *    the requested and prepared head agree with its full-bone record. The
- *    hand quaternion's W component agrees with the grip bone's. The root
- *    and projectile root agree with the placed posture where checked.
- * 3. A cup missing from both the performance and its holds raises an
- *    affordance refusal through both readers.
+ *    the requested and prepared head agree with its full-bone record. The hand
+ *    quaternion's W component agrees with the grip bone's. The root and
+ *    projectile root agree with the placed posture where checked.
+ * 3. A cup missing from both the performance and its holds raises an affordance
+ *    refusal through both readers.
  * 4. Not resolving, any second is read as asked; resolving, a second within the
  *    placed actions is.
  * 5. Resolving past them, with nothing to place the waiting part, the read is
@@ -61,16 +51,18 @@ export async function test_motions_perform_read(): Promise<void> {
   const { state } = await standingPerformanceState();
   const person: IAutoMovieMotionHumanSegment.IPerson =
     state.people.get("actor")!;
-  const ended = (end: number, index: number): IAutoMovieMotionHumanSegment => ({
-    ...person.segments[index]!,
-    end,
-  });
+  function ended(end: number, index: number): IAutoMovieMotionHumanSegment {
+    return {
+      ...person.segments[index]!,
+      end,
+    };
+  }
   const intent: IAutoMovieIntent = { subject: "actor", capability: "stand" };
-  const resolving = (
+  function resolving(
     context: Partial<
       Pick<IAutoMovieScheduleContext, "demand" | "horizon">
     > = {},
-  ): IAutoMovieMotionHumanPerformanceState => {
+  ): IAutoMovieMotionHumanPerformanceState {
     const self: IAutoMovieMotionHumanPerformanceState = {
       ...state,
       people: new Map([
@@ -84,8 +76,10 @@ export async function test_motions_perform_read(): Promise<void> {
     self.demand = context.demand;
     self.horizon = context.horizon;
     return self;
-  };
-  const axis = (): string => "partner";
+  }
+  function axis(): string {
+    return "partner";
+  }
 
   // 1. Unknown people.
   TestValidator.predicate(
@@ -131,8 +125,9 @@ export async function test_motions_perform_read(): Promise<void> {
         HumanPerformanceRead.root(state, "actor", 0.5, axis).position,
       ) === JSON.stringify(placed.root) &&
       HumanPerformanceRead.root(state, "actor", 0.5, axis).yaw === placed.yaw &&
-      JSON.stringify(HumanPerformanceRead.projectileRoot(state, "actor", 0.5)) ===
-        JSON.stringify(placed.root),
+      JSON.stringify(
+        HumanPerformanceRead.projectileRoot(state, "actor", 0.5),
+      ) === JSON.stringify(placed.root),
   );
 
   // 3. A prop.
@@ -140,11 +135,13 @@ export async function test_motions_perform_read(): Promise<void> {
     "a prop without a line",
     refused(
       () => HumanPerformanceRead.prop(state, "cup", 0.5),
-      (error: AutoMovieMotionHumanRefusal): boolean => error.kind === "affordance",
+      (error: AutoMovieMotionHumanRefusal): boolean =>
+        error.kind === "affordance",
     ) &&
       refused(
         () => HumanPerformanceHold.prop(state, "cup", 0.5),
-        (error: AutoMovieMotionHumanRefusal): boolean => error.kind === "affordance",
+        (error: AutoMovieMotionHumanRefusal): boolean =>
+          error.kind === "affordance",
       ),
   );
 
@@ -203,12 +200,19 @@ export async function test_motions_perform_read(): Promise<void> {
   TestValidator.equals("asked once", asked, 1);
 
   // 8. A cycle.
-  const cycle = (): IAutoMovieScheduleContext.Demand => "cycle";
+  function cycle(): IAutoMovieScheduleContext.Demand {
+    return "cycle";
+  }
   TestValidator.predicate(
     "a cycle of reads",
     refused(
       () =>
-        HumanPerformanceRead.when(resolving({ demand: cycle }), "actor", 4, axis),
+        HumanPerformanceRead.when(
+          resolving({ demand: cycle }),
+          "actor",
+          4,
+          axis,
+        ),
       (error: AutoMovieMotionHumanRefusal): boolean =>
         error.axis === "partner" && error.feasible === null,
     ) &&

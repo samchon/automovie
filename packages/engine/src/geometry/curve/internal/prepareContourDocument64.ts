@@ -24,7 +24,7 @@ export function prepareContourDocument64(
         i > 0 && section.coordinateMm <= input.sections[i - 1]!.coordinateMm,
     )
   )
-    throw new Error("Finite increasing section coordinates required");
+    throw new Error("Increasing section coordinates required");
   const admittedEvents: IAutoMovieAdmitContourEvents64.IResult =
     admitContourEvents64(input);
   const events: IAutoMovieContourLoft64.IEvent[] = admittedEvents.events;

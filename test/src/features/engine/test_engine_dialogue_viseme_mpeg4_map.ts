@@ -66,12 +66,11 @@ export function test_engine_dialogue_viseme_mpeg4_map(): void {
     ["ʊ", "U"],
     ["w", "U"],
   ];
-  const map: (phonemes: string) => IAutoMovieProductionViseme[] = (
-    phonemes: string,
-  ): IAutoMovieProductionViseme[] =>
-    AutoMovieEngineSound.phonemesToVisemes({
+  function map(phonemes: string): IAutoMovieProductionViseme[] {
+    return AutoMovieEngineSound.phonemesToVisemes({
       chunks: [{ phonemes, startSample: 0, endSample: 1200 }],
     });
+  }
   TestValidator.equals(
     "each IPA row maps to its MPEG-4 viseme",
     rows.map(([symbol]: [string, AutoMovieViseme]): string[] =>

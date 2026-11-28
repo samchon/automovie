@@ -37,18 +37,24 @@ export function pickUpStance(
   carried?: IAutoMovieVector3,
   closure?: IAutoMovieRigidTransform,
 ): pickUpStance.IChosen {
-  const search: (stance: pickUpPosture.IStance) => pickUpSearch.ISearched = (
-    stance: pickUpPosture.IStance,
-  ): pickUpSearch.ISearched =>
-    pickUpSearch(context, side, lift, authored, stance, carried, closure);
-  const missed: (found: pickUpSearch.ISearched) => boolean = (
-    found: pickUpSearch.ISearched,
-  ): boolean =>
-    !pickUpPosture.reaches(
+  function search(stance: pickUpPosture.IStance): pickUpSearch.ISearched {
+    return pickUpSearch(
+      context,
+      side,
+      lift,
+      authored,
+      stance,
+      carried,
+      closure,
+    );
+  }
+  function missed(found: pickUpSearch.ISearched): boolean {
+    return !pickUpPosture.reaches(
       context,
       side,
       found.stance.posture,
     )(found.chosen.wrist);
+  }
 
   // The grasp chosen from the entry's body; where its arm does not reach,
   // from the body lowered toward the grip (`pickUpPosture`).
@@ -65,8 +71,9 @@ export function pickUpStance(
   // refusal (`AutoMovieMotionHumanTouchStance.attempt`); anything else the
   // lowering refuses stands.
   const standing: boolean = context.entry.base.kind === "standing";
-  const lower = (grip: IAutoMovieVector3): pickUpPosture.IStance =>
-    pickUpPosture.lowered(context, side, grip);
+  function lower(grip: IAutoMovieVector3): pickUpPosture.IStance {
+    return pickUpPosture.lowered(context, side, grip);
+  }
   let lowered: pickUpPosture.IStance | null = !missed(found)
     ? null
     : standing
@@ -89,11 +96,9 @@ export function pickUpStance(
   // where the lift is still out of reach of every freedom of the body,
   // the step is taken for the grasp and the lift together.
   const before: pickUpSearch.ISearched = found;
-  const step: (
+  function step(
     lifted?: IAutoMovieVector3,
-  ) => Omit<pickUpStance.IChosen, "raise"> | null = (
-    lifted?: IAutoMovieVector3,
-  ): Omit<pickUpStance.IChosen, "raise"> | null => {
+  ): Omit<pickUpStance.IChosen, "raise"> | null {
     const stepped: pickUpPosture.IStance | null = pickUpAdjust.stepped(
       context,
       side,
@@ -107,7 +112,7 @@ export function pickUpStance(
           lowered: stepped,
           found: search(stepped),
         };
-  };
+  }
   if (standing && missed(found)) {
     const taken: Omit<pickUpStance.IChosen, "raise"> | null = step();
     if (taken !== null) ({ found, lowered } = taken);
@@ -116,11 +121,13 @@ export function pickUpStance(
   /*
    * The lifted wrist goal after the load phase's travel.
    */
-  const place = (searched: pickUpSearch.ISearched): IAutoMovieVector3 => {
+  function place(searched: pickUpSearch.ISearched): IAutoMovieVector3 {
     const { point } = searched.chosen.wrist;
     const raised: IAutoMovieVector3 = { ...point, y: point.y + lift };
-    return carried === undefined ? raised : AutoMovieEngineVector3.add(raised, carried);
-  };
+    return carried === undefined
+      ? raised
+      : AutoMovieEngineVector3.add(raised, carried);
+  }
   const raise: pickUpLift.IRaise | null = pickUpLift.raise(
     context,
     side,

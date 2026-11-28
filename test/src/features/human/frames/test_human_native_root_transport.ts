@@ -1,4 +1,3 @@
-import { nclose } from "../../internal/nclose";
 import { AutoMovieEngineViewAxis } from "@automovie/engine";
 import { AutoMovieHumanF1NativeRootLaw as Root } from "@automovie/human";
 import type {
@@ -12,25 +11,30 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../../internal/nclose";
+
 /**
  * Original controls survive native root transport without a new identity solve.
  *
  * Scenarios:
- * 1. Unit calipers retain a literal wall and a held child. A one-ulp carry
- *    beside a much larger parent retains the small child's literal offset.
+ *
+ * 1. Unit calipers retain a literal wall and a held child. A one-ulp carry beside
+ *    a much larger parent retains the small child's literal offset.
  * 2. Actual complete circle descriptors calibrate through the existing angle
  *    correspondence. Their unchanged clocks, rail, seed shares and phase stay
  *    literal controls even when a new interpolated phase graph would refuse.
- * 3. Final physical source2 retains a cylinder's unit station derivative and
- *    zero station bend; target clock2 remains a distinct periodic curve jet.
+ * 3. Final physical source2 retains a cylinder's unit station derivative and zero
+ *    station bend; target clock2 remains a distinct periodic curve jet.
  * 4. The candidate axis owns physical2 and its root/angle parameter conversion;
  *    absent original axis2 remains unavailable rather than being invented.
- * 5. Uniform increasing/decreasing clocks and a rotated radial graph have
- *    closed inverses; reversed, nonfinite and nonmonotone graphs refuse.
+ * 5. Uniform increasing/decreasing clocks and a rotated radial graph have closed
+ *    inverses; reversed, nonfinite and nonmonotone graphs refuse.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls targets, actual calibrate/prepare/resolve/seed/inspect, phaseCurve and reclock on complete in-memory native descriptors. All scenario failures are collected before one verdict, without a chain, person or renderer.
  * @evidence contracts/development/testing.md#independent-expectations Unit calipers require literal wall identity; a held wall retains its literal child, and the binary64 ulp at 1e20 is 16384, so adding that carry to child 1 gives literal 16385. These are generic Float64 control contracts, not physical measurements. Unchanged seed/source clocks are original controls, checked with Object.is. Circle derivatives, s=1+q^2, s=1+3*sin(q/2)^2, and a rotated constant-radius ellipse give the other closed expectations; no finite differences or copied implementation supplies an oracle.
- * @evidence contracts/development/common.md#meaningful-documentation The tests distinguish exact wall and child controls, finite cancellation, source-parameter conversion, final physical derivatives and forward or reverse clock direction.
+ * @evidence contracts/development/testing.md#distinguishing-cases Includes tiny-wall cancellation, held small child, positive/negative one-ulp large carry, a representable subnormal, nonzero-bottom seed domain, an admitted discrete clock whose new cubic has negative derivative, both windings, wrapped inverse phases, radial provenance, missing physical2 and unsupported graphs. Whole-figure geometry and the numeric root solver belong to other gates.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous portable CPU unit discovered as human_native_root_transport. The supervisor runs it with the other independent RED fixtures; this file starts no process and reads no reference.
+ * @evidence contracts/development/common.md#meaningful-documentation States the five scenarios, exact-control versus approximate arithmetic assertions, physical mm/radian derivative units and the independent geometry behind each expectation.
  */
 export function test_human_native_root_transport(): void {
   const failures: string[] = [];
@@ -206,7 +210,11 @@ export function test_human_native_root_transport(): void {
         "made stricter graph",
       ),
     );
-    const prepared: IAutoMovieHumanF1NativeRoot.IPrepared = Root.prepare(original, parent, [1, 1]);
+    const prepared: IAutoMovieHumanF1NativeRoot.IPrepared = Root.prepare(
+      original,
+      parent,
+      [1, 1],
+    );
     if (prepared.axis !== child.axis)
       failures.push("unchanged candidate replaced its original course");
     const root: IAutoMovieHumanF1NativeRoot.IRootSpec = prepared.resolve(child);
@@ -219,15 +227,24 @@ export function test_human_native_root_transport(): void {
         root.rows[k]!.sourceClock,
         (turn * k) / 4,
       );
-    const seed: IAutoMovieHumanF1NativeRoot.ISeed = { phase: 0.17, from: 0.1, to: 0.9 };
-    const transported: IAutoMovieHumanF1NativeRoot.ISeedTransport = root.seed(child, child, seed);
+    const seed: IAutoMovieHumanF1NativeRoot.ISeed = {
+      phase: 0.17,
+      from: 0.1,
+      to: 0.9,
+    };
+    const transported: IAutoMovieHumanF1NativeRoot.ISeedTransport = root.seed(
+      child,
+      child,
+      seed,
+    );
     exact("unchanged seed phase", transported.seed.phase, seed.phase);
     exact("unchanged seed from", transported.seed.from, seed.from);
     exact("unchanged seed to", transported.seed.to, seed.to);
     for (const control of transported.controls)
       close("unchanged seed physical residual", control.residual, [0, 0, 0]);
 
-    const inspection: readonly IAutoMovieHumanF1NativeRoot.IInspection[] = root.inspect(child);
+    const inspection: readonly IAutoMovieHumanF1NativeRoot.IInspection[] =
+      root.inspect(child);
     if (inspection.length !== 4)
       failures.push("actual source2 inspection lost a column");
     for (const row of inspection) {
@@ -299,17 +316,18 @@ export function test_human_native_root_transport(): void {
       ...child,
       axis: { at: (s: number): IAutoMovieLoftSectionFrame => child.axis.at(s) },
     };
-    const valueOriginal: IAutoMovieHumanF1NativeRoot.ICalibration = Root.calibrate({
-      name: "made-value-only",
-      parent,
-      child: without2,
-      loop,
-      rails: [2],
-      count: 4,
-      correspondence: "angle",
-      metric: { station: 2, depth: 0.4, breadth: 0.4 },
-      basis,
-    });
+    const valueOriginal: IAutoMovieHumanF1NativeRoot.ICalibration =
+      Root.calibrate({
+        name: "made-value-only",
+        parent,
+        child: without2,
+        loop,
+        rails: [2],
+        count: 4,
+        correspondence: "angle",
+        metric: { station: 2, depth: 0.4, breadth: 0.4 },
+        basis,
+      });
     const valuePrepared: IAutoMovieHumanF1NativeRoot.IPrepared = Root.prepare(
       valueOriginal,
       parent,

@@ -99,8 +99,9 @@ export namespace punchReach {
    * Returns: True when nothing differs.
    */
   export function same(a: ISame, b: ISame): boolean {
-    const equal = (u: IAutoMovieVector3, v: IAutoMovieVector3): boolean =>
-      u.x === v.x && u.y === v.y && u.z === v.z;
+    function equal(u: IAutoMovieVector3, v: IAutoMovieVector3): boolean {
+      return u.x === v.x && u.y === v.y && u.z === v.z;
+    }
     return (
       a.advance === b.advance &&
       equal(a.solved.end, b.solved.end) &&

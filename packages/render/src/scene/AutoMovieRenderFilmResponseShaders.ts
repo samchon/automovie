@@ -5,8 +5,8 @@
  * Every program draws one full-frame quad whose fragments each read the texel
  * or texels at their own centre, so a fragment depends only on its pixel and
  * the stage's uniforms, never on an earlier frame. The final shader mirrors
- * `respondFilmColor`, the engine's CPU reference of the same response,
- * step for step.
+ * `respondFilmColor`, the engine's CPU reference of the same response, step for
+ * step.
  *
  * The linear frame holds colour associated with alpha, as blending over a
  * cleared target leaves it. The pyramid, blur and accumulation steps are linear
@@ -20,49 +20,9 @@
  * written separately from their alpha so an opaque frame's colour is computed
  * exactly as before alpha was carried.
  */
-export const AutoMovieRenderFilmResponseShaders: {
-  /**
-   * Full-frame quad: a plane of side two in clip space, with its texture
-   * coordinates passed on.
-   */
-  readonly vertex: string;
-
-  /**
-   * One pyramid step: sampling the level above at this level's texel centre
-   * with linear filtering is the mean of the 2 × 2 texels it covers when the
-   * level halves exactly.
-   */
-  readonly downsample: string;
-
-  /**
-   * One separable Gaussian pass along `uStep`, with `uWeights[0]` at the centre
-   * and `uRadius` taps on each side.
-   */
-  readonly blur: string;
-
-  /**
-   * The final pass: glare, exposure and white balance, tone curve, clamp, sRGB
-   * encoding and grade, with the linear frame's depth written so display
-   * overlays drawn afterwards are occluded by the scene.
-   *
-   * With `uAlpha` zero the picture is opaque: alpha is written as 1 and colour
-   * is responded as it is held. With `uAlpha` one the glare spreads alpha with
-   * the colour, the colour is divided by that alpha into straight colour, the
-   * response's colour steps run on it, and the result is associated with the
-   * alpha again, which passes the response unchanged; colour is 0 where alpha
-   * is 0.
-   */
-  readonly final: string;
-
-  /**
-   * One accumulation step: the running sum `tSum`, or zero when `uFirst` is
-   * one, plus the sample `tSample`, times `uScale`, for associated colour and
-   * alpha alike. Summing at unit scale and scaling once at the end keeps the
-   * sum of equal samples exact.
-   */
-  readonly accumulate: string;
-} = {
-  vertex: /* glsl */ `
+export const AutoMovieRenderFilmResponseShaders: IAutoMovieRenderFilmResponseShaderSources =
+  {
+    vertex: /* glsl */ `
 precision highp float;
 in vec3 position;
 in vec2 uv;
@@ -72,7 +32,7 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }
 `,
-  downsample: /* glsl */ `
+    downsample: /* glsl */ `
 precision highp float;
 uniform sampler2D tSource;
 in vec2 vUv;
@@ -82,7 +42,7 @@ void main() {
   outColor = vec4(texel.rgb, texel.a);
 }
 `,
-  blur: /* glsl */ `
+    blur: /* glsl */ `
 precision highp float;
 uniform sampler2D tSource;
 uniform vec2 uStep;
@@ -105,7 +65,7 @@ void main() {
   outColor = vec4(sum, alpha);
 }
 `,
-  final: /* glsl */ `
+    final: /* glsl */ `
 precision highp float;
 uniform sampler2D tLinear;
 uniform sampler2D tDepth;
@@ -180,7 +140,7 @@ void main() {
   gl_FragDepth = texture(tDepth, vUv).r;
 }
 `,
-  accumulate: /* glsl */ `
+    accumulate: /* glsl */ `
 precision highp float;
 uniform sampler2D tSum;
 uniform sampler2D tSample;
@@ -195,4 +155,43 @@ void main() {
   outColor = vec4(uScale * (sum + drawn.rgb), uScale * (held.a + drawn.a));
 }
 `,
-};
+  };
+
+export interface IAutoMovieRenderFilmResponseShaderSources {
+  /**
+   * Full-frame quad: a plane of side two in clip space, with its texture
+   * coordinates passed on.
+   */
+  readonly vertex: string;
+  /**
+   * One pyramid step: sampling the level above at this level's texel centre
+   * with linear filtering is the mean of the 2 × 2 texels it covers when the
+   * level halves exactly.
+   */
+  readonly downsample: string;
+  /**
+   * One separable Gaussian pass along `uStep`, with `uWeights[0]` at the
+   * centre and `uRadius` taps on each side.
+   */
+  readonly blur: string;
+  /**
+   * The final pass: glare, exposure and white balance, tone curve, clamp,
+   * sRGB encoding and grade, with the linear frame's depth written so display
+   * overlays drawn afterwards are occluded by the scene.
+   *
+   * With `uAlpha` zero the picture is opaque: alpha is written as 1 and
+   * colour is responded as it is held. With `uAlpha` one the glare spreads
+   * alpha with the colour, the colour is divided by that alpha into straight
+   * colour, the response's colour steps run on it, and the result is
+   * associated with the alpha again, which passes the response unchanged;
+   * colour is 0 where alpha is 0.
+   */
+  readonly final: string;
+  /**
+   * One accumulation step: the running sum `tSum`, or zero when `uFirst` is
+   * one, plus the sample `tSample`, times `uScale`, for associated colour and
+   * alpha alike. Summing at unit scale and scaling once at the end keeps the
+   * sum of equal samples exact.
+   */
+  readonly accumulate: string;
+}

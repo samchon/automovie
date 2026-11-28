@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCarryBasket } from "../AutoMovieArchetypeCarryBasket";
-import type { AutoMovieArchetype } from "../../core/index";
 import { TrayConstruction } from "./TrayConstruction";
-
 
 /*
  * A carry basket with an open floor and a raised bar grip.

@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicsContactTypes } from "../AutoMovieEnginePhysicsContactTypes";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -8,6 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicsContactTypes } from "../AutoMovieEnginePhysicsContactTypes";
 
 /*
  * The contact manifold of two touching convex colliders along a known normal:
@@ -54,10 +54,12 @@ export function physicalShapeContactManifold(
   );
   const u: IAutoMovieVector3 = perpendicular(normal);
   const w: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, u);
-  const flat = (p: IAutoMovieVector3): IFlat => ({
-    x: AutoMovieEngineVector3.dot(p, u),
-    y: AutoMovieEngineVector3.dot(p, w),
-  });
+  function flat(p: IAutoMovieVector3): IFlat {
+    return {
+      x: AutoMovieEngineVector3.dot(p, u),
+      y: AutoMovieEngineVector3.dot(p, w),
+    };
+  }
   const a: IFlat[] = hull(first.map(flat), band);
   const b: IFlat[] = hull(second.map(flat), band);
   const patch: IFlat[] = intersect(a, b, band);
@@ -67,8 +69,14 @@ export function physicalShapeContactManifold(
       AutoMovieEngineVector3.scale(w, v.y),
     );
     return {
-      pointA: AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(normal, height(first, normal, p))),
-      pointB: AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(normal, height(second, normal, p))),
+      pointA: AutoMovieEngineVector3.add(
+        p,
+        AutoMovieEngineVector3.scale(normal, height(first, normal, p)),
+      ),
+      pointB: AutoMovieEngineVector3.add(
+        p,
+        AutoMovieEngineVector3.scale(normal, height(second, normal, p)),
+      ),
     };
   });
 }
@@ -76,7 +84,6 @@ export function physicalShapeContactManifold(
 /*
  * Companion types of physicalShapeContactManifold.
  */
-
 
 /*
  * A point in the contact plane.
@@ -108,10 +115,17 @@ function feature(
   );
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     pose.position,
-    AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+    AutoMovieEngineQuaternion.rotateVector(
+      pose.rotation,
+      shape.transform.position,
+    ),
   );
-  const world = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, local));
+  function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      centre,
+      AutoMovieEngineQuaternion.rotateVector(rotation, local),
+    );
+  }
   let core: IAutoMovieVector3[];
   let radius: number = 0;
   if (shape.kind === "sphere") {
@@ -141,7 +155,9 @@ function feature(
     throw new Error("Unknown physical shape kind");
   }
   const reach: number = Math.max(
-    ...core.map((p: IAutoMovieVector3): number => AutoMovieEngineVector3.dot(p, direction)),
+    ...core.map((p: IAutoMovieVector3): number =>
+      AutoMovieEngineVector3.dot(p, direction),
+    ),
   );
   return core
     .filter(
@@ -150,7 +166,10 @@ function feature(
     )
     .map(
       (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(direction, radius)),
+        AutoMovieEngineVector3.add(
+          p,
+          AutoMovieEngineVector3.scale(direction, radius),
+        ),
     );
 }
 
@@ -180,19 +199,35 @@ function height(
     }
   const facing: number = AutoMovieEngineVector3.dot(best, n);
   if (area > 0 && Math.abs(facing) > 0)
-    return AutoMovieEngineVector3.dot(best, AutoMovieEngineVector3.subtract(first, p)) / facing;
+    return (
+      AutoMovieEngineVector3.dot(
+        best,
+        AutoMovieEngineVector3.subtract(first, p),
+      ) / facing
+    );
   if (feature.length >= 2) {
     // A segment: the point of the segment whose projection is nearest p's.
     let far: IAutoMovieVector3 = first;
     for (const q of feature)
       if (
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(q, first)) >
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(far, first))
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(q, first),
+        ) >
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(far, first),
+        )
       )
         far = q;
-    const flat = (q: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(q, AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(q, n)));
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(flat(far), flat(first));
+    function flat(q: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        q,
+        AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(q, n)),
+      );
+    }
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      flat(far),
+      flat(first),
+    );
     const length: number = AutoMovieEngineVector3.dot(d, d);
     const s: number =
       length > 0
@@ -200,12 +235,18 @@ function height(
             0,
             Math.min(
               1,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(flat(p), flat(first)), d) / length,
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.subtract(flat(p), flat(first)),
+                d,
+              ) / length,
             ),
           )
         : 0;
     return (
-      AutoMovieEngineVector3.dot(first, n) + s * (AutoMovieEngineVector3.dot(far, n) - AutoMovieEngineVector3.dot(first, n))
+      AutoMovieEngineVector3.dot(first, n) +
+      s *
+        (AutoMovieEngineVector3.dot(far, n) -
+          AutoMovieEngineVector3.dot(first, n))
     );
   }
   return AutoMovieEngineVector3.dot(first, n);
@@ -242,7 +283,7 @@ function hull(points: readonly IFlat[], band: number): IFlat[] {
     )
       unique.push(p);
   if (unique.length <= 2) return unique;
-  const half = (list: readonly IFlat[]): IFlat[] => {
+  function half(list: readonly IFlat[]): IFlat[] {
     const chain: IFlat[] = [];
     for (const p of list) {
       while (
@@ -254,7 +295,7 @@ function hull(points: readonly IFlat[], band: number): IFlat[] {
     }
     chain.pop();
     return chain;
-  };
+  }
   const result: IFlat[] = [...half(unique), ...half([...unique].reverse())];
   if (result.length >= 3) return result;
   // Collinear: the two extreme points.
@@ -278,15 +319,18 @@ function intersect(a: IFlat[], b: IFlat[], band: number): IFlat[] {
       Math.abs(da.x * (p.y - a[0]!.y) - da.y * (p.x - a[0]!.x)) / la,
   );
   if (offsets.some((offset: number): boolean => offset > band)) return [];
-  const along = (p: IFlat): number =>
-    ((p.x - a[0]!.x) * da.x + (p.y - a[0]!.y) * da.y) / (la * la);
+  function along(p: IFlat): number {
+    return ((p.x - a[0]!.x) * da.x + (p.y - a[0]!.y) * da.y) / (la * la);
+  }
   const low: number = Math.max(0, Math.min(along(b[0]!), along(b[1]!)));
   const high: number = Math.min(1, Math.max(along(b[0]!), along(b[1]!)));
   if (low > high) return [];
-  const at = (t: number): IFlat => ({
-    x: a[0]!.x + da.x * t,
-    y: a[0]!.y + da.y * t,
-  });
+  function at(t: number): IFlat {
+    return {
+      x: a[0]!.x + da.x * t,
+      y: a[0]!.y + da.y * t,
+    };
+  }
   return low === high ? [at(low)] : [at(low), at(high)];
 }
 
@@ -310,10 +354,12 @@ function clip(subject: IFlat[], window: IFlat[]): IFlat[] {
       else if (de < 0) high = Math.min(high, ds / (ds - de));
     }
     if (low > high) return [];
-    const at = (t: number): IFlat => ({
-      x: s.x + (e.x - s.x) * t,
-      y: s.y + (e.y - s.y) * t,
-    });
+    function at(t: number): IFlat {
+      return {
+        x: s.x + (e.x - s.x) * t,
+        y: s.y + (e.y - s.y) * t,
+      };
+    }
     return low === high ? [at(low)] : [at(low), at(high)];
   }
   let output: IFlat[] = subject;

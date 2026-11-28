@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieBody,
   IAutoMovieTrack,
@@ -52,8 +55,8 @@ export function test_engine_validation_detect_free_fall(): void {
     { x: 1, y: 0, z: 1 },
     { x: -1, y: 0, z: 1 },
   ];
-  const fall = (over: Partial<Input>): Result =>
-    AutoMovieEngineValidation.detectFreeFall({
+  function fall(over: Partial<Input>): Result {
+    return AutoMovieEngineValidation.detectFreeFall({
       node: "crate",
       body,
       centerOfMass: { x: 0, y: 5, z: 0 },
@@ -62,6 +65,7 @@ export function test_engine_validation_detect_free_fall(): void {
       falling: false,
       ...over,
     });
+  }
 
   // 1.
   const unheld: Result = fall({});

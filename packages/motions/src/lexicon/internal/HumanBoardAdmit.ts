@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBoard,
@@ -8,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanBoardAdmitData } from "./HumanBoardAdmitData";
+import type { HumanMountedFrame } from "./HumanMountedFrame";
 
 /*
  * Admit a boarding: the performer's take-off velocity against the seat (the
@@ -31,19 +34,16 @@ export function HumanBoardAdmit(
 ): void {
   // The take-off's velocity against the seat, and the way's reach, rise and drop.
   const h: number = 1 / 60;
-  const self: (film: number) => IAutoMovieVector3 = (
-    film: number,
-  ): IAutoMovieVector3 =>
-    context.performer(context.subject).root(film).position;
-  const relative: (film: number) => IAutoMovieVector3 = (
-    film: number,
-  ): IAutoMovieVector3 => {
+  function self(film: number): IAutoMovieVector3 {
+    return context.performer(context.subject).root(film).position;
+  }
+  function relative(film: number): IAutoMovieVector3 {
     const frame: IAutoMovieRigidTransform = carrier(film);
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(frame.rotation),
       AutoMovieEngineVector3.subtract(self(film), frame.position),
     );
-  };
+  }
   // A performer with no motion of its own before the act has none against the
   // seat: the performance refuses a read of where they are before their first
   // placed act (`participant`), and that refusal alone reads as no slip. Any
@@ -52,12 +52,20 @@ export function HumanBoardAdmit(
   try {
     slip = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(relative(context.start), relative(context.start - h)),
+        AutoMovieEngineVector3.subtract(
+          relative(context.start),
+          relative(context.start - h),
+        ),
         1 / h,
       ),
     );
   } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal && error.kind === "participant"))
+    if (
+      !(
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "participant"
+      )
+    )
       throw error;
   }
   HumanBoardAdmit.way(slip, from, key);
@@ -101,7 +109,10 @@ export namespace HumanBoardAdmit {
     from: Pick<IAutoMovieMotionHumanPosture, "root">,
     key: Pick<IAutoMovieMotionHumanPosture, "root">,
   ): void {
-    const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(key.root, from.root);
+    const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      key.root,
+      from.root,
+    );
     const checks: readonly [string, number, number][] = [
       ["speed", slip, HumanBoardAdmitData.BOUNDS.speed],
       ["reach", Math.hypot(way.x, way.z), HumanBoardAdmitData.BOUNDS.reach],

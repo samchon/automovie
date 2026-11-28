@@ -8,7 +8,9 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * Schedules walks for two or four supports. A reservation holds all swings clear of its interval. Between swings, each foot stays planted and starts its next swing at its last landing.
+ * Schedules walks for two or four supports. A reservation holds all swings
+ * clear of its interval. Between swings, each foot stays planted and starts its
+ * next swing at its last landing.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Checks that two- and four-support schedules honor a reserved interval and keep planted coordinates through the next departure.
  * @evidence contracts/development/testing.md#behavioral-verification Creates the step planner for a five-second forward path with two or four limbs and one reservation, then queries two times between successive phases.
@@ -17,12 +19,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 export function test_engine_physics_step_planner(): void {
   for (const count of [2, 4]) {
     const pattern: IAutoMovieFootfallPattern = supports(count);
-    const desired: (
+    function desired(
       seconds: number,
-    ) => Record<string, IAutoMovieStepPlanner.IPlacement> = (
-      seconds: number,
-    ): Record<string, IAutoMovieStepPlanner.IPlacement> =>
-      Object.fromEntries(
+    ): Record<string, IAutoMovieStepPlanner.IPlacement> {
+      return Object.fromEntries(
         pattern.limbs.map(
           (
             limb: (typeof pattern.limbs)[number],
@@ -40,6 +40,7 @@ export function test_engine_physics_step_planner(): void {
           ],
         ),
       );
+    }
     const planner: IAutoMovieStepPlanner = new Planner({
       pattern,
       start: 0,

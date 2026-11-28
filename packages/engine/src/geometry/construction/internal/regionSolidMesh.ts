@@ -43,14 +43,14 @@ export function regionSolidMesh(
   /*
    * The region's least index, halving the path on the way.
    */
-  const find: (index: number) => number = (index: number): number => {
+  function find(index: number): number {
     let at: number = index;
     while (parent[at] !== at) {
       parent[at] = parent[parent[at]!]!;
       at = parent[at]!;
     }
     return at;
-  };
+  }
   const first: Map<string, number> = new Map();
   for (let index: number = 0; index < triangles.length; index++)
     for (let corner: number = 0; corner < 3; corner++) {

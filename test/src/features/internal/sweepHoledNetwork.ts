@@ -19,7 +19,10 @@ const SPOKE: IAutoMovieSurfaceNetwork.ICounts = {
   high: 3,
 };
 
-/** Interior points each arc and spoke passes through, so every curve lies on the dome. */
+/**
+ * Interior points each arc and spoke passes through, so every curve lies on the
+ * dome.
+ */
 const THROUGH: number = 3;
 
 /**
@@ -30,10 +33,10 @@ const THROUGH: number = 3;
  * The inner loops are left open and reported as rings, and so is the
  * rectangle's outer boundary.
  *
- * Every node and curve point lies on the dome `z = height (1 - (x^2 + y^2) / 0.5)`,
- * so the Coons patches fill a surface bounded by curves on it. Corners of each
- * rectangle half and loop run counterclockwise seen from `+Z`, and each patch
- * lists its sides counterclockwise, so its faces face `+Z`.
+ * Every node and curve point lies on the dome `z = height (1 - (x^2 + y^2) /
+ * 0.5)`, so the Coons patches fill a surface bounded by curves on it. Corners
+ * of each rectangle half and loop run counterclockwise seen from `+Z`, and each
+ * patch lists its sides counterclockwise, so its faces face `+Z`.
  *
  * `height` changes the shape without touching the layout, so every value gives
  * the same topology at a tier.
@@ -44,25 +47,27 @@ const THROUGH: number = 3;
 export function sweepHoledNetwork(
   height: number = 0.1,
 ): IAutoMovieSurfaceNetwork {
-  const dome = (x: number, y: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z: height * (1 - (x * x + y * y) / 0.5),
-  });
+  function dome(x: number, y: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z: height * (1 - (x * x + y * y) / 0.5),
+    };
+  }
   const nodes: Record<string, IAutoMovieSurfaceNetwork.INode> = {};
   const curves: Record<string, IAutoMovieSurfaceNetwork.ICurve> = {};
   const patches: IAutoMovieSurfaceNetwork.IPatch[] = [];
-  const at = (name: string, x: number, y: number): string => {
+  function at(name: string, x: number, y: number): string {
     nodes[name] = { type: "point", position: dome(x, y) };
     return name;
-  };
+  }
   // a curve between two nodes through points on the dome, straight in plan or round an arc
-  const curve = (
+  function curve(
     from: string,
     to: string,
     segments: IAutoMovieSurfaceNetwork.ICounts,
     plan: (t: number) => [number, number],
-  ): string => {
+  ): string {
     const name: string = `${from}-${to}`;
     curves[name] = {
       from,
@@ -75,32 +80,36 @@ export function sweepHoledNetwork(
       ),
     };
     return name;
-  };
-  const position = (name: string): [number, number] => {
+  }
+  function position(name: string): [number, number] {
     const n = nodes[name] as IAutoMovieSurfaceNetwork.IFreeNode;
     return [n.position.x, n.position.y];
-  };
-  const line = (
+  }
+  function line(
     from: string,
     to: string,
     segments: IAutoMovieSurfaceNetwork.ICounts,
-  ): string => {
+  ): string {
     const [ax, ay] = position(from);
     const [bx, by] = position(to);
     return curve(from, to, segments, (t: number): [number, number] => [
       ax + (bx - ax) * t,
       ay + (by - ay) * t,
     ]);
-  };
-  const forward = (name: string): IAutoMovieSurfaceNetwork.ICurveEdge => ({
-    type: "curve",
-    curve: name,
-  });
-  const backward = (name: string): IAutoMovieSurfaceNetwork.ICurveEdge => ({
-    type: "curve",
-    curve: name,
-    reverse: true,
-  });
+  }
+  function forward(name: string): IAutoMovieSurfaceNetwork.ICurveEdge {
+    return {
+      type: "curve",
+      curve: name,
+    };
+  }
+  function backward(name: string): IAutoMovieSurfaceNetwork.ICurveEdge {
+    return {
+      type: "curve",
+      curve: name,
+      reverse: true,
+    };
+  }
 
   // the rectangle, its middle side shared by both halves
   const corners: Record<string, string> = {

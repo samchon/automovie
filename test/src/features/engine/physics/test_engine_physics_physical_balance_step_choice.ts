@@ -17,12 +17,12 @@ const ROUNDING: number = 1e-9;
 type Step = IAutoMoviePhysicalBalance.IResult["step"];
 
 /**
- * Which limb `AutoMovieEnginePhysicalBalance.assess` steps, and how `retarget` keeps
- * a committed request: among capturing steps the one whose remaining supports
- * already hold the commanded centre of pressure (Pratt et al., M2V2, VII-A); a
- * diagonal pair when no capturing single step can be unloaded at once (Chen et
- * al. 2022, Section 2.1); past every capturing step the one leaving the capture
- * point least past its new support (Khadiv et al. 2017, III-B).
+ * Which limb `AutoMovieEnginePhysicalBalance.assess` steps, and how `retarget`
+ * keeps a committed request: among capturing steps the one whose remaining
+ * supports already hold the commanded centre of pressure (Pratt et al., M2V2,
+ * VII-A); a diagonal pair when no capturing single step can be unloaded at once
+ * (Chen et al. 2022, Section 2.1); past every capturing step the one leaving
+ * the capture point least past its new support (Khadiv et al. 2017, III-B).
  *
  * Scenarios, a biped's feet and a four-support body's at (±0.25, ±0.35):
  *
@@ -79,8 +79,9 @@ export function test_engine_physics_physical_balance_step_choice(): void {
   );
 
   // 2. The unloaded foot steps.
-  const unloaded = (pressure: IAutoMovieVector3): string | undefined =>
-    S.assess(biped, { x: 0.02, y: 0, z: 0.3 }, { pressure }).step?.bone;
+  function unloaded(pressure: IAutoMovieVector3): string | undefined {
+    return S.assess(biped, { x: 0.02, y: 0, z: 0.3 }, { pressure }).step?.bone;
+  }
   TestValidator.equals(
     "the unloaded foot",
     [unloaded({ x: 0.1, y: 0, z: 0.1 }), unloaded({ x: -0.1, y: 0, z: 0.1 })],
@@ -88,8 +89,8 @@ export function test_engine_physics_physical_balance_step_choice(): void {
   );
 
   // 3. A swing under way.
-  const inFlight = (elapsed: number, x: number): Step =>
-    S.assess(
+  function inFlight(elapsed: number, x: number): Step {
+    return S.assess(
       biped,
       { x, y: 0, z: 0.3 },
       {
@@ -98,6 +99,7 @@ export function test_engine_physics_physical_balance_step_choice(): void {
         force: true,
       },
     ).step;
+  }
   const kept: Step = inFlight(0.1, 0.3);
   const fresh: Step = inFlight(0, 0.02);
   const late: Step = inFlight(0.1, 0.02);
@@ -142,32 +144,40 @@ export function test_engine_physics_physical_balance_step_choice(): void {
   TestValidator.equals(
     "retarget",
     [
-      AutoMovieEnginePhysicalBalance.retarget({ unloading: true, own, best: better })
-        ?.bone,
-      AutoMovieEnginePhysicalBalance.retarget({ unloading: true, best: better }),
-      AutoMovieEnginePhysicalBalance.retarget({ unloading: false, own, best: better })
-        ?.bone,
+      AutoMovieEnginePhysicalBalance.retarget({
+        unloading: true,
+        own,
+        best: better,
+      })?.bone,
+      AutoMovieEnginePhysicalBalance.retarget({
+        unloading: true,
+        best: better,
+      }),
+      AutoMovieEnginePhysicalBalance.retarget({
+        unloading: false,
+        own,
+        best: better,
+      })?.bone,
     ],
     [own.bone, undefined, better.bone],
   );
 
   // 6. Pairs.
-  const forward = (
+  function forward(
     pressure: IAutoMovieVector3,
     extra: Partial<IAutoMoviePhysicalBalance.IAssessInput> = {},
-  ): Step =>
-    S.assess(four, { x: 0.02, y: 0, z: 0.42 }, { pressure, ...extra }).step;
-  const moved = (
-    bone: string,
-    target: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
+  ): Step {
+    return S.assess(four, { x: 0.02, y: 0, z: 0.42 }, { pressure, ...extra })
+      .step;
+  }
+  function moved(bone: string, target: IAutoMovieVector3): IAutoMovieVector3 {
     const support = four.find((candidate) => candidate.bone === bone)!;
     return {
       x: target.x - support.position.x,
       y: 0,
       z: target.z - support.position.z,
     };
-  };
+  }
   const paired: Step = forward({ x: 0, y: 0, z: 0.38 });
   const lead: IAutoMovieVector3 | undefined =
     paired === undefined ? undefined : moved(paired.bone, paired.target);
@@ -199,13 +209,14 @@ export function test_engine_physics_physical_balance_step_choice(): void {
       flying?.bone === "frontLeft" &&
       flying.pair?.bone === "backRight",
   );
-  const hopeless = (
+  function hopeless(
     extra: Partial<IAutoMoviePhysicalBalance.IAssessInput> = {},
-  ): Step =>
-    forward(
+  ): Step {
+    return forward(
       { x: 0, y: 0, z: 0.38 },
       { center: { x: 0.02, y: S.HEIGHT, z: 1.2 }, ...extra },
     );
+  }
   const bones: string[] = four.map((support) => support.bone);
   const best: Step = bones
     .map(
@@ -239,21 +250,23 @@ export function test_engine_physics_physical_balance_step_choice(): void {
   );
 
   // 7. Swing phases and divergence.
-  const swung = (
+  function swung(
     bone: string,
     start: number,
     resolved?: number,
-  ): IAutoMoviePhysicalRecoveryState["steps"][number] => ({
-    bone,
-    kind: "swing",
-    start,
-    end: start + 0.3,
-    from: { point: [0, 0], yaw: 0, pitch: 0, clearance: 0 },
-    to: { point: [0, 0.3], yaw: 0, pitch: 0, clearance: 0 },
-    ...(resolved === undefined
-      ? {}
-      : { resolved: { seconds: resolved, status: "landed" as const } }),
-  });
+  ): IAutoMoviePhysicalRecoveryState["steps"][number] {
+    return {
+      bone,
+      kind: "swing",
+      start,
+      end: start + 0.3,
+      from: { point: [0, 0], yaw: 0, pitch: 0, clearance: 0 },
+      to: { point: [0, 0.3], yaw: 0, pitch: 0, clearance: 0 },
+      ...(resolved === undefined
+        ? {}
+        : { resolved: { seconds: resolved, status: "landed" as const } }),
+    };
+  }
   const pair = [swung("frontLeft", 1, 1.3), swung("backRight", 1, 1.35)];
   const early = [...pair, swung("frontRight", 1.32, 1.6)];
   TestValidator.equals(

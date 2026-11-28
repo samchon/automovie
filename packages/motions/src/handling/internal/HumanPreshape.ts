@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -54,11 +52,9 @@ export namespace HumanPreshape {
     // opening share of a shape monotone in it; `ITERATIONS` halvings leave
     // the share within 2^-30 of the crossing. A shape that stays narrower
     // at its full opening is returned there.
-    const solve: (
+    function solve(
       shape: (x: number) => IAutoMovieMotionHumanPosture["joints"],
-    ) => IAutoMovieMotionHumanPreshape.IOpenResult = (
-      shape: (x: number) => IAutoMovieMotionHumanPosture["joints"],
-    ): IAutoMovieMotionHumanPreshape.IOpenResult => {
+    ): IAutoMovieMotionHumanPreshape.IOpenResult {
       const full: IAutoMovieMotionHumanPosture["joints"] = shape(1);
       const widest: number = aperture(full);
       if (widest <= want) return { joints: full, aperture: widest };
@@ -71,7 +67,7 @@ export namespace HumanPreshape {
       }
       const joints: IAutoMovieMotionHumanPosture["joints"] = shape(top);
       return { joints, aperture: aperture(joints) };
-    };
+    }
     if (aperture(flat) >= want)
       return solve(prepareHumanShapeBlend(closed, flat));
 
@@ -80,22 +76,23 @@ export namespace HumanPreshape {
     // that sense, so every trial is a pose the joint can take.
     const thumb: AutoMovieHumanoidBone =
       `${side}ThumbMetacarpal` as AutoMovieHumanoidBone;
-    const limit: (sense: number) => number = (sense: number): number =>
-      AutoMovieEngineKinematics.clampJointToSkeleton(
-        { bone: thumb, flexion: 0, abduction: sense * 180, twist: 0 },
-        body.skeleton,
-      ).abduction ?? 0;
-    const abducted: (
+    function limit(sense: number): number {
+      return (
+        AutoMovieEngineKinematics.clampJointToSkeleton(
+          { bone: thumb, flexion: 0, abduction: sense * 180, twist: 0 },
+          body.skeleton,
+        ).abduction ?? 0
+      );
+    }
+    function abducted(
       sense: number,
-    ) => (x: number) => IAutoMovieMotionHumanPosture["joints"] = (
-      sense: number,
-    ): ((x: number) => IAutoMovieMotionHumanPosture["joints"]) => {
+    ): (x: number) => IAutoMovieMotionHumanPosture["joints"] {
       const end: number = limit(sense);
       return (x: number): IAutoMovieMotionHumanPosture["joints"] => ({
         ...flat,
         [thumb]: [0, end * x, 0] as const,
       });
-    };
+    }
     const sense: number =
       aperture(abducted(1)(0.5)) >= aperture(abducted(-1)(0.5)) ? 1 : -1;
     return solve(abducted(sense));

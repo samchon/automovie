@@ -18,25 +18,25 @@ import { normalizeRenderTier } from "./normalizeRenderTier";
  * source frame rate is invalid on the proxy branch. Final returns the source
  * copy before rate resolution and performs no raster or rate admission.
  */
-export const resolveProductionRenderTierFrameFormat: (
+export function resolveProductionRenderTierFrameFormat(
   source: IAutoMovieProductionDesign["frameFormat"],
   tier: IAutoMovieProductionRenderTier,
-) => IAutoMovieProductionDesign["frameFormat"] = (
-  source: IAutoMovieProductionDesign["frameFormat"],
-  tier: IAutoMovieProductionRenderTier,
-): IAutoMovieProductionDesign["frameFormat"] => {
+): IAutoMovieProductionDesign["frameFormat"] {
   const normalized: IAutoMovieProductionRenderTier = normalizeRenderTier(tier);
   if (normalized.kind === "final") return structuredClone(source);
-  const even: (value: number) => number = (value: number): number =>
-    Math.max(2, Math.floor((value * normalized.resolutionScale) / 2) * 2);
+  function even(value: number): number {
+    return Math.max(
+      2,
+      Math.floor((value * normalized.resolutionScale) / 2) * 2,
+    );
+  }
   const sourceRate: IAutoMovieProductionFrameRate =
     AutoMovieEngineFilm.resolveProductionFrameRate(source);
-  const frameRate: IAutoMovieProductionFrameRate = AutoMovieEngineFilm.canonicalProductionFrameRate(
-    {
+  const frameRate: IAutoMovieProductionFrameRate =
+    AutoMovieEngineFilm.canonicalProductionFrameRate({
       numerator: sourceRate.numerator,
       denominator: sourceRate.denominator * normalized.frameStep,
-    },
-  );
+    });
   return {
     width: even(source.width),
     height: even(source.height),
@@ -47,4 +47,4 @@ export const resolveProductionRenderTierFrameFormat: (
       ? {}
       : { crop: structuredClone(source.crop) }),
   };
-};
+}

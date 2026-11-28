@@ -10,15 +10,16 @@ import { modelsFixture, sceneFixture } from "../../internal/renderFixtures";
 import { throwsError } from "../../internal/throwsError";
 
 /** The five-node tower scene with its box models. */
-const subject: () => IAutoMovieRenderSubject = (): IAutoMovieRenderSubject => ({
-  scene: sceneFixture(),
-  models: modelsFixture(),
-});
+function subject(): IAutoMovieRenderSubject {
+  return {
+    scene: sceneFixture(),
+    models: modelsFixture(),
+  };
+}
 
 /**
- * `deriveSemanticMask` gives every drawable of a render subject its
- * own colour under its own id, so a pixel can be read back as the thing it
- * shows.
+ * `deriveSemanticMask` gives every drawable of a render subject its own colour
+ * under its own id, so a pixel can be read back as the thing it shows.
  *
  * Scenarios, on the tower scene of five nodes:
  *
@@ -33,7 +34,8 @@ const subject: () => IAutoMovieRenderSubject = (): IAutoMovieRenderSubject => ({
  * @evidence contracts/development/testing.md#independent-expectations Five authored nodes and one added node determine the expected cardinalities. Entry order and color uniqueness are checked directly. Reusing the same id creates two ownership claims and must produce the indicated refusal.
  */
 export function test_engine_render_derive_semantic_mask(): void {
-  const mask: IAutoMovieSemanticMask = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject());
+  const mask: IAutoMovieSemanticMask =
+    AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject());
   TestValidator.equals(
     "protocol and background",
     [mask.protocol, mask.background],
@@ -55,13 +57,15 @@ export function test_engine_render_derive_semantic_mask(): void {
         ),
       ).size === 5,
   );
-  const grown: IAutoMovieSemanticMask = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask({
-    scene: sceneFixture({ extra: true }),
-    models: modelsFixture(),
-  });
+  const grown: IAutoMovieSemanticMask =
+    AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask({
+      scene: sceneFixture({ extra: true }),
+      models: modelsFixture(),
+    });
   TestValidator.predicate(
     "a stable digest and a larger mask",
-    AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject()).digest === mask.digest &&
+    AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject())
+      .digest === mask.digest &&
       grown.entries.length === 6 &&
       grown.digest !== mask.digest,
   );

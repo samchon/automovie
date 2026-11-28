@@ -27,8 +27,8 @@ export interface IAutoMovieDrawingSpacePlace {
   /**
    * Rounded shell-vertex box or aggregate cell-axis-limit box for this space
    * alone. Null means no stated volume or failure of the helper's 1e-9
-   * axis-component/finite-limit checks; a non-null box does not prove a
-   * nonempty exact cell intersection.
+   * axis-component checks; a non-null box does not prove a nonempty exact cell
+   * intersection.
    */
   declared: IAutoMovieDrawingScheduleBox | null;
 

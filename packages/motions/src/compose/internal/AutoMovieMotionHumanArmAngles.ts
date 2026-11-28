@@ -24,13 +24,11 @@ export namespace AutoMovieMotionHumanArmAngles {
     pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
-    const read: (
+    function read(
       joint: IAutoMovieJointPose | undefined,
-    ) => readonly [number, number, number] = (
-      joint: IAutoMovieJointPose | undefined,
-    ): readonly [number, number, number] => {
+    ): readonly [number, number, number] {
       return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
-    };
+    }
     const upperBone: AutoMovieHumanoidBone = `${side}UpperArm`;
     const lowerBone: AutoMovieHumanoidBone = `${side}LowerArm`;
     const handBone: AutoMovieHumanoidBone = `${side}Hand`;

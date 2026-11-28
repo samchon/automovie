@@ -7,7 +7,7 @@ import {
   IAutoMovieConnectorCarriage,
   IAutoMovieConnectorState,
   IAutoMovieVector3,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
@@ -38,9 +38,9 @@ import { builtSpaceSubtree } from "./builtSpaceSubtree";
 export function validateBuiltCarriageService(
   environment: IAutoMovieBuiltEnvironment,
   root: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
-  const bounded: (spaceId: string) => boolean = (spaceId: string): boolean => {
+  function bounded(spaceId: string): boolean {
     const included: Set<string> = builtSpaceSubtree(
       environment.spaces,
       spaceId,
@@ -49,7 +49,7 @@ export function validateBuiltCarriageService(
       (space: IAutoMovieBuiltSpace): boolean =>
         included.has(space.id) && builtSpaceStatesVolume(space),
     );
-  };
+  }
   environment.connectors.forEach(
     (connector: IAutoMovieBuiltConnector, index: number): void => {
       const operation: IAutoMovieBuiltConnector["operation"] =
@@ -64,7 +64,7 @@ export function validateBuiltCarriageService(
       );
       operation.states.forEach(
         (state: IAutoMovieConnectorState, stateIndex: number): void => {
-          const claims: { space: string; carriage: string; at: number }[] = [];
+          const claims: IValidateBuiltCarriageServiceClaim[] = [];
           state.carriages.forEach(
             (entry: IAutoMovieCarriageValue, valueIndex: number): void => {
               if (entry.serves !== null && bounded(entry.serves))
@@ -105,4 +105,10 @@ export function validateBuiltCarriageService(
       );
     },
   );
+}
+
+interface IValidateBuiltCarriageServiceClaim {
+  space: string;
+  carriage: string;
+  at: number;
 }

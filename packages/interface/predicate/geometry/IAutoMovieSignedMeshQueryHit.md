@@ -53,3 +53,4 @@ The discriminant describes face interior, edge interior or corner support, corre
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The flag marks an open sheet's rim edge or vertex. Closed surfaces always report false.
+

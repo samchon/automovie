@@ -1,15 +1,15 @@
 import {
+  AutoMovieEngineQuaternion,
   type AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdWorld,
-  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
  * A restored world snapshot is the world it was taken from, bit for bit, and
- * steps as it does (`AutoMovieEngineXpbdWorld.takeSnapshot`, `.restoreSnapshot`,
- * `.step`): what a resumed bake rests on.
+ * steps as it does (`AutoMovieEngineXpbdWorld.takeSnapshot`,
+ * `.restoreSnapshot`, `.step`): what a resumed bake rests on.
  *
  * One dynamic body with off-axis mass properties, a tilted pose, linear and
  * angular velocities, one velocity component a negative zero, a pending force
@@ -37,7 +37,10 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
     true,
     {
       position: { x: 0.1, y: 1, z: -0.2 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0.6, y: 0, z: 0.8 }, 30),
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0.6, y: 0, z: 0.8 },
+        30,
+      ),
     },
     0.5,
   );
@@ -55,8 +58,8 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
   const snapshot: Uint8Array = world.takeSnapshot();
   const restored: AutoMovieEngineXpbdWorld =
     AutoMovieEngineXpbdWorld.restoreSnapshot(snapshot);
-  const values = (from: AutoMovieEngineXpbdWorld): number[] =>
-    from.bodies.flatMap((each: AutoMovieEngineXpbdBody): number[] =>
+  function values(from: AutoMovieEngineXpbdWorld): number[] {
+    return from.bodies.flatMap((each: AutoMovieEngineXpbdBody): number[] =>
       [
         each.translation(),
         each.rotation(),
@@ -69,11 +72,15 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
         v.w === undefined ? [v.x, v.y, v.z] : [v.x, v.y, v.z, v.w],
       ),
     );
+  }
   const original: number[] = values(world);
   const copy: number[] = values(restored);
-  const same = (a: Uint8Array, b: Uint8Array): boolean =>
-    a.length === b.length &&
-    a.every((byte: number, i: number) => byte === b[i]);
+  function same(a: Uint8Array, b: Uint8Array): boolean {
+    return (
+      a.length === b.length &&
+      a.every((byte: number, i: number) => byte === b[i])
+    );
+  }
   const bytes: boolean = same(restored.takeSnapshot(), snapshot);
   const state: boolean =
     original.length === copy.length &&

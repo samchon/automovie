@@ -23,13 +23,7 @@ import type { IAutoMovieConstructionView } from "./IAutoMovieConstructionView";
  * onto the trunk, then a foot onto the leg).
  */
 export type IAutoMovieConstructionNode =
-  | (IAutoMovieConstructionProfile & {
-      /**
-       * Original profile functions resolve from this invocation by the family
-       * name.
-       */
-      type: "profile";
-    })
+  | IAutoMovieConstructionNode.IProfile
   | IAutoMovieConstructionView
   | IAutoMovieConstructionSource
   | IAutoMovieConstructionJoin
@@ -37,3 +31,15 @@ export type IAutoMovieConstructionNode =
   | IAutoMovieConstructionSplit
   | IAutoMovieConstructionPort
   | IAutoMovieConstructionTrim;
+
+/** Named shapes of `IAutoMovieConstructionNode`. */
+export namespace IAutoMovieConstructionNode {
+  /** The `type: "profile"` variant of `IAutoMovieConstructionNode`. */
+  export interface IProfile extends IAutoMovieConstructionProfile {
+    /**
+     * Original profile functions resolve from this invocation by the family
+     * name.
+     */
+    type: "profile";
+  }
+}

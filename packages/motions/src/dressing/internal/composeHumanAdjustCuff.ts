@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanGetDressed,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanGetDressed } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 
 /*
  * Stage a cuff adjustment by presenting the sleeved wrist across the waist and
@@ -13,7 +12,7 @@ import type {
  * Returns: The same kind of chain with one touch appended.
  */
 export function composeHumanAdjustCuff<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(
   chain: Chain,
   params: IAutoMovieMotionHumanGetDressed.IAdjustCuff,

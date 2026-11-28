@@ -9,7 +9,8 @@ import type {
 import { isDeepStrictEqual } from "node:util";
 
 /**
- * Refuse a branch that changes the original editorial view through the Human join.
+ * Refuse a branch that changes the original editorial view through the Human
+ * join.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the boundary whose placement and cues must remain fixed.
  * @evidence contracts/development/implementation.md#principled-implementation Compares the admitted affine placement, visible bounds, prior shots and projected event ownership on the original output clock. A matching snapshot alone cannot admit an edit that changes a prior rate, trim, transition or event.
@@ -106,10 +107,13 @@ export function verifyMotionTakeEditPrefix(
   }
 
   /** Project the event plays that the audience has reached at the join. */
-  const events = (cut: typeof original): IAutoMoviePlaybackEvent[] =>
-    AutoMovieEngineFilm.sequenceEventTimeline(cut.sequence, [...cut.shots]).filter(
+  function events(cut: typeof original): IAutoMoviePlaybackEvent[] {
+    return AutoMovieEngineFilm.sequenceEventTimeline(cut.sequence, [
+      ...cut.shots,
+    ]).filter(
       (event: IAutoMoviePlaybackEvent): boolean => event.globalTime <= seam,
     );
+  }
   if (!isDeepStrictEqual(events(original), events(branch)))
     throw new Error(
       "take-anchor: branch changes event ownership through the edit prefix",

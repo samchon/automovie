@@ -1,10 +1,7 @@
-import {
-  HumanMinimumJerkSpline
-} from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
-import {
-  HumanQuinticSegment
-} from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanMinimumJerkSpline } from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
+import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 
 /** Relative rounding of the block elimination and one quintic's derivatives. */
 const ROUNDING: number = 1e-9;
@@ -157,10 +154,7 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
 
   // 2. The least integrated squared jerk.
   const least: number = cost(segments);
-  const nudged = (
-    field: "velocities" | "accelerations",
-    sign: number,
-  ): number => {
+  function nudged(field: "velocities" | "accelerations", sign: number): number {
     const moved: HumanMinimumJerkSpline.IDerivatives = {
       velocities: derived.velocities.map((v: number[]): number[] => [...v]),
       accelerations: derived.accelerations.map((a: number[]): number[] => [
@@ -169,7 +163,7 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
     };
     moved[field][1]![0] = moved[field][1]![0]! + sign * NUDGE;
     return cost(join(times, x, moved));
-  };
+  }
   const fields: readonly ("velocities" | "accelerations")[] = [
     "velocities",
     "accelerations",

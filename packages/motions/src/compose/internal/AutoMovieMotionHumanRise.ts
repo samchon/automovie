@@ -41,7 +41,7 @@ export namespace AutoMovieMotionHumanRise {
     return HumanFoot.pivot(
       body,
       side,
-      "mtp",
+      { type: "socket", socket: "mtp" },
       HumanFoot.point(body, side, "mtp", flat),
       HumanFoot.heading(flat.rotation),
       -degrees,
@@ -61,12 +61,16 @@ export namespace AutoMovieMotionHumanRise {
     stance: IAutoMovieMotionHumanRise.Stance,
     degrees: number,
   ): IAutoMovieVector3 {
-    const travel = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
+    function travel(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
         foot(body, side, stance[side], degrees).ankle,
         stance[side].ankle,
       );
-    return AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(travel("left"), travel("right")), 0.5);
+    }
+    return AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(travel("left"), travel("right")),
+      0.5,
+    );
   }
 
   /*

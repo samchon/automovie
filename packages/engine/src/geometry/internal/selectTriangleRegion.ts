@@ -26,8 +26,9 @@ export function selectTriangleRegion(
   props: IAutoMovieSelectTriangleRegion.IProps,
 ): number[] {
   const { indices, boundary }: typeof props = props;
-  const invalidIndex: (index: number) => boolean = (index: number): boolean =>
-    !Number.isSafeInteger(index) || index < 0;
+  function invalidIndex(index: number): boolean {
+    return index < 0;
+  }
   if (
     indices.length % 3 !== 0 ||
     boundary.length < 3 ||
@@ -36,12 +37,11 @@ export function selectTriangleRegion(
     boundary.findIndex(invalidIndex) !== -1
   )
     throw new Error(
-      "A triangle region needs complete triangles and distinct boundary vertices with nonnegative safe integer indices.",
+      "A triangle region needs complete triangles and distinct boundary vertices with nonnegative indices.",
     );
-  const key: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => Math.min(a, b) + "/" + Math.max(a, b);
+  function key(a: number, b: number): string {
+    return Math.min(a, b) + "/" + Math.max(a, b);
+  }
   const barriers: Set<string> = new Set(
     boundary.map((a: number, i: number): string =>
       key(a, boundary[(i + 1) % boundary.length]!),

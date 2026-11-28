@@ -24,13 +24,13 @@ export function fluidStateDigest(state: IAutoMovieFluidState): string {
    * order into the call-local unsigned hash; constant work retains no per-value
    * history.
    */
-  const absorb: (value: number) => void = (value: number): void => {
+  function absorb(value: number): void {
     view.setFloat64(0, value, true);
     for (let byte: number = 0; byte < 8; ++byte) {
       hash = (hash ^ view.getUint8(byte)) >>> 0;
       hash = Math.imul(hash, 0x01000193) >>> 0;
     }
-  };
+  }
   absorb(state.step);
   for (const value of state.depth) absorb(value);
   for (const value of state.velocityX) absorb(value);

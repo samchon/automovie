@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCameraDepthPrecisionConstraint,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
@@ -19,7 +19,7 @@ import type {
 export function validateCameraDepthPrecision(
   value: IAutoMovieCameraDepthPrecisionConstraint,
   path: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   const bits: number = value.minimumDepthBits;
   if (bits <= 0 || bits > 53)

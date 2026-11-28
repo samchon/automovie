@@ -1,10 +1,27 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanRide, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidSocket,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanRide,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMovieMotionHumanSeat } from "@automovie/motions";
-import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
-import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
+import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
+import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SceneTake } from "../src/scenes/SceneTake";
@@ -43,13 +60,14 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  *
  * Scenarios, for every vehicle scene and, for the bicycle and car, its
  * alternate bodies:
- * 1. Through the ride the seat bones sit at the seated height within the
- *    seat's depth, each authored foot rest bears the ball of its foot and
- *    each authored grip holds its hand.
+ *
+ * 1. Through the ride the seat bones sit at the seated height within the seat's
+ *    depth, each authored foot rest bears the ball of its foot and each
+ *    authored grip holds its hand.
  * 2. Through the trolley push both wrists stay on their handle rods.
- * 3. The vehicle travels and stands still for its last 0.3 s. The car's
- *    driver door is open at 3.15 s and shut at the end; the bicycle ride
- *    begins and ends with a stopped transfer.
+ * 3. The vehicle travels and stands still for its last 0.3 s. The car's driver
+ *    door is open at 3.15 s and shut at the end; the bicycle ride begins and
+ *    ends with a stopped transfer.
  * 4. A bicycle course that starts during the transfer refuses.
  */
 export function checkVehicleScenes(): void {
@@ -102,7 +120,7 @@ export function checkVehicleScenes(): void {
 
 /** Seat, foot rests and grips of one rider on the displayed vehicle. */
 function checkRide(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   model: SceneArchetype.Model,
   subject: string,
   actor: IAutoMovieMotionHumanPerformer,
@@ -124,10 +142,11 @@ function checkRide(
     );
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       actor.body.surfaces.sockets.seat;
-    const seatPoint: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      socket,
-      bones.get(socket.bone)!,
-    );
+    const seatPoint: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        socket,
+        bones.get(socket.bone)!,
+      );
     const onSeat: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(support.pose.rotation),
       AutoMovieEngineVector3.subtract(seatPoint, support.pose.translation),
@@ -195,7 +214,7 @@ function checkRide(
 
 /** Both wrists stay on the trolley's two handle rods through the push. */
 function checkPush(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   model: SceneArchetype.Model,
   subject: string,
   actor: IAutoMovieMotionHumanPerformer,
@@ -213,10 +232,11 @@ function checkPush(
     for (const [id, key] of PUSH_HANDLES) {
       const hand: IAutoMovieHumanoidSurfaces.IFrame =
         actor.body.surfaces.sockets[key];
-      const wrist: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-        hand,
-        bones.get(hand.bone)!,
-      );
+      const wrist: IAutoMovieVector3 =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+          hand,
+          bones.get(hand.bone)!,
+        );
       const handle: sceneAffordanceFrame.IPlaced = sceneAffordanceFrame(
         performance,
         model,
@@ -237,9 +257,12 @@ function checkPush(
   }
 }
 
-/** The vehicle travels, stops, and the car's door and bicycle's transfers frame the trip. */
+/**
+ * The vehicle travels, stops, and the car's door and bicycle's transfers frame
+ * the trip.
+ */
 function checkTravel(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   subject: string,
   label: string,
 ): void {
@@ -248,7 +271,10 @@ function checkTravel(
     subject,
     performance.duration,
   );
-  assert(AutoMovieEngineVector3.distance(start.position, stopped.position) > TRAVEL, label);
+  assert(
+    AutoMovieEngineVector3.distance(start.position, stopped.position) > TRAVEL,
+    label,
+  );
   assert.deepEqual(
     performance.prop(subject, performance.duration - STOPPED),
     stopped,

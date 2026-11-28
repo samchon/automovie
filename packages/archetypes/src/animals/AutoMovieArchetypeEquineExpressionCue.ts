@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRide } from "../core";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 
 /**
  * The authored cues of an equid's expression layer: where it looks and puts its

@@ -10,14 +10,19 @@ import { assertPlantingValidationLimits } from "../internal/assertPlantingValida
 import { hasViolation, namedFacts } from "../internal/predicates";
 import { plantingCluster, plantingRecipe } from "../internal/softFixtures";
 
-/** Whether the changed recipe reports the requested kind/path; other findings may coexist. */
+/**
+ * Whether the changed recipe reports the requested kind/path; other findings
+ * may coexist.
+ */
 const refuses: Parameters<typeof assertPlantingValidationLimits>[0] = (
   overrides: Partial<IAutoMoviePlantingDomain>,
   kind: AutoMovieViolationKind,
   path: string,
 ): boolean =>
   hasViolation(
-    AutoMovieEnginePlanting.validatePlantingDomain({ domain: plantingRecipe(overrides) }),
+    AutoMovieEnginePlanting.validatePlantingDomain({
+      domain: plantingRecipe(overrides),
+    }),
     kind,
     path,
   );
@@ -29,19 +34,21 @@ const refusesCluster: Parameters<typeof assertPlantingValidationLimits>[1] = (
   path: string,
 ): boolean =>
   hasViolation(
-    AutoMovieEnginePlanting.validatePlantingCluster({ cluster: plantingCluster(overrides) }),
+    AutoMovieEnginePlanting.validatePlantingCluster({
+      cluster: plantingCluster(overrides),
+    }),
     kind,
     path,
   );
 
 /** A structure patch that keeps the rest of the branching law intact. */
-const structure: (
+function structure(
   patch: Partial<IAutoMoviePlantingDomain["structure"]>,
-) => Partial<IAutoMoviePlantingDomain> = (
-  patch: Partial<IAutoMoviePlantingDomain["structure"]>,
-): Partial<IAutoMoviePlantingDomain> => ({
-  structure: { ...plantingRecipe().structure, ...patch },
-});
+): Partial<IAutoMoviePlantingDomain> {
+  return {
+    structure: { ...plantingRecipe().structure, ...patch },
+  };
+}
 
 /**
  * The selected planting authoring mistakes report the kind and path of the
@@ -51,9 +58,9 @@ const structure: (
  * complete recipe and the complete cluster are asserted successful first and
  * selected refusal inputs change authored fields. The pass is what lets the
  * derivation grow without second-guessing its input: a ratio above one, a
- * growth span that leaves the deepest level unreachable, a zero
- * direction vector, or a branching law larger than the cap the recipe set for
- * itself are all refused rather than quietly clamped.
+ * growth span that leaves the deepest level unreachable, a zero direction
+ * vector, or a branching law larger than the cap the recipe set for itself are
+ * all refused rather than quietly clamped.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs recipe/cluster admission on selected header, structure, growth, envelope, foliage and budget defects plus a real over-cap grow call; requested kind/path and cap-error assertions expose ignored authoring constraints.
  * @evidence contracts/development/testing.md#independent-expectations Authored ranges, reference paths and the complete binary tree/density counts provide expectations independently of validator output; hasViolation checks presence rather than exactly one finding, and success does not assert absence of warnings.
@@ -95,13 +102,16 @@ export function test_planting_validation(): void {
       [
         "recipe",
         () =>
-          AutoMovieEnginePlanting.validatePlantingDomain({ domain: plantingRecipe() }).success === true,
+          AutoMovieEnginePlanting.validatePlantingDomain({
+            domain: plantingRecipe(),
+          }).success === true,
       ],
       [
         "cluster",
         () =>
-          AutoMovieEnginePlanting.validatePlantingCluster({ cluster: plantingCluster() }).success ===
-          true,
+          AutoMovieEnginePlanting.validatePlantingCluster({
+            cluster: plantingCluster(),
+          }).success === true,
       ],
     ]),
     { recipe: true, cluster: true },
@@ -109,9 +119,7 @@ export function test_planting_validation(): void {
 
   TestValidator.equals(
     "identity and schema are named",
-    namedFacts([
-      ["seed", () => refuses({ seed: 1.5 }, "type", "$input.seed")],
-    ]),
+    namedFacts([["seed", () => refuses({ seed: 1.5 }, "type", "$input.seed")]]),
     { seed: true },
   );
 

@@ -8,8 +8,7 @@ import { clampJointRomValues } from "./clampJointRomValues";
 
 /*
  * Project one joint into admitted axis intervals, preserving null rest and
- * forcing specified immobile axes to zero. Specified nonfinite angles first
- * become neutral. A swing cap blends toward the box point nearest neutral;
+ * forcing specified immobile axes to zero. A swing cap blends toward the box point nearest neutral;
  * unrestricted multi-turn overrides are outside the bisection's
  * monotonic-segment guarantee.
  *

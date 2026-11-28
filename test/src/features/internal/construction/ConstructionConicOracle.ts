@@ -314,15 +314,15 @@ export namespace ConstructionConicOracle {
         for (let coordinate: number = 0; coordinate < 2; coordinate++)
           n[coordinate]![k]! += coefficient * patch.points[i]![coordinate]!;
       }
-    const shifted: (p: readonly number[]) => number[] = (
-      p: readonly number[],
-    ): number[] => [
-      p[0]! + t * (p[1]! + t * (p[2]! + t * p[3]!)),
-      p[1]! + t * (2 * p[2]! + 3 * t * p[3]!),
-      p[2]! + 3 * t * p[3]!,
-      p[3]!,
-      0,
-    ];
+    function shifted(p: readonly number[]): number[] {
+      return [
+        p[0]! + t * (p[1]! + t * (p[2]! + t * p[3]!)),
+        p[1]! + t * (2 * p[2]! + 3 * t * p[3]!),
+        p[2]! + 3 * t * p[3]!,
+        p[3]!,
+        0,
+      ];
+    }
     const denominator: number[] = shifted(d);
     const result: number[][] = n.map((p: number[]): number[] => {
       const numerator: number[] = shifted(p);
@@ -438,13 +438,7 @@ export namespace ConstructionConicOracle {
         _: unknown,
         g: number,
       ): [IAutoMoviePolarSector.Jet, IAutoMoviePolarSector.Jet] => {
-        const one: (
-          q: number,
-          reverse: boolean,
-        ) => IAutoMoviePolarSector.Jet = (
-          q: number,
-          reverse: boolean,
-        ): IAutoMoviePolarSector.Jet => {
+        function one(q: number, reverse: boolean): IAutoMoviePolarSector.Jet {
           const arc: (typeof section.conics.quarters)[number] =
             section.conics.quarters[q]!;
           const patch: IAutoMovieConicHermite.IPatch | null = reverse
@@ -475,7 +469,7 @@ export namespace ConstructionConicOracle {
             slope,
             (e * e + 2 * slope * slope - kappa * Math.hypot(e, slope) ** 3) / e,
           ];
-        };
+        }
         return [one((g + 3) % 4, true), one(g, false)];
       },
     );

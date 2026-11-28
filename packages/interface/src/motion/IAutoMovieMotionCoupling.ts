@@ -36,31 +36,45 @@ export interface IAutoMovieMotionCoupling {
    * the key pose, by role, with that anchor bone: a borne body walked between
    * two helpers. None when one body bears alone.
    */
-  bearers?: Readonly<
-    Record<
-      string,
-      {
-        /**
-         * Further bearer's anchor position in the first bearer's anchor frame,
-         * metres.
-         */
-        position: IAutoMovieVector3;
-        /**
-         * Further bearer's anchor rotation relative to the first bearer's
-         * anchor, unit quaternion.
-         */
-        rotation: IAutoMovieQuaternion;
-        /** Bone anchoring this bearer to the shared coupling. */
-        anchor: AutoMovieHumanoidBone;
-      }
-    >
-  >;
+  bearers?: Readonly<Record<string, IAutoMovieMotionCoupling.IBearerFrame>>;
 
   /**
    * The borne body's root frame in the bearer's anchor frame at the coupling's
    * key pose, its legs there and the bearer's stance it was placed on.
    */
-  key: {
+  key: IAutoMovieMotionCoupling.IKey;
+}
+
+/**
+ * The meeting of an action two or more performers do together: one frame with
+ * the place of each shared contact, and the film seconds all arrive at, hold
+ * and leave.
+ *
+ * A meeting is computed once, by a pure function of where the roles stand when
+ * it starts, and every role's law reads the same record, so no law derives its
+ * partner's side of a contact. The roles are put in one order (by role name,
+ * then by subject) before anything is computed, so the record is the same
+ * whichever role asks first. A role with no performer is left out: the contacts
+ * are then the present role's default places and the meeting is not solid, so
+ * each role's law performs alone in the air.
+ */
+export namespace IAutoMovieMotionCoupling {
+  export type IBearerFrame = {
+    /**
+     * Further bearer's anchor position in the first bearer's anchor frame,
+     * metres.
+     */
+    position: IAutoMovieVector3;
+    /**
+     * Further bearer's anchor rotation relative to the first bearer's anchor,
+     * unit quaternion.
+     */
+    rotation: IAutoMovieQuaternion;
+    /** Bone anchoring this bearer to the shared coupling. */
+    anchor: AutoMovieHumanoidBone;
+  };
+
+  export type IKey = {
     /** Metres. */
     position: IAutoMovieVector3;
 
@@ -79,32 +93,19 @@ export interface IAutoMovieMotionCoupling {
      * knees, a share of a squat's drop in [0, 1]. Upright, both none, changed
      * least so its arms reach the holds.
      */
-    stance: {
-      /** Forward trunk inclination in degrees. */
-      incline: number;
-      /**
-       * Lowering as a share of the body's squat drop in [0, 1]; zero is the
-       * standing alignment.
-       */
-      depth: number;
-    };
+    stance: IStance;
   };
-}
 
-/**
- * The meeting of an action two or more performers do together: one frame with
- * the place of each shared contact, and the film seconds all arrive at, hold
- * and leave.
- *
- * A meeting is computed once, by a pure function of where the roles stand when
- * it starts, and every role's law reads the same record, so no law derives its
- * partner's side of a contact. The roles are put in one order (by role name,
- * then by subject) before anything is computed, so the record is the same
- * whichever role asks first. A role with no performer is left out: the contacts
- * are then the present role's default places and the meeting is not solid, so
- * each role's law performs alone in the air.
- */
-export namespace IAutoMovieMotionCoupling {
+  export type IStance = {
+    /** Forward trunk inclination in degrees. */
+    incline: number;
+    /**
+     * Lowering as a share of the body's squat drop in [0, 1]; zero is the
+     * standing alignment.
+     */
+    depth: number;
+  };
+
   /** One contact of a borne body on its bearer. */
   export interface IContact {
     /** The borne body's part. */

@@ -1,16 +1,5 @@
 /** Contracts for bounding one affine row over an independent-control box. */
 export namespace IAutoMovieAffineBoxBound {
-  /**
-   * Bound the row image and compare its exact squared target distance with the
-   * squared tolerance.
-   *
-   * Repeated control IDs combine in input order with binary64 addition. The
-   * calculation then uses the resulting finite values as exact dyadic numbers.
-   * The result describes this row alone. Invalid fields, reversed bounds,
-   * exhausted budgets or an unrepresentable numeric result throw.
-   */
-  export type Operation = (input: IInput) => IResult;
-
   /** A finite three-dimensional affine row and its shared control bounds. */
   export type IInput = {
     /** Constant part of the substituted position row, in millimetres. */

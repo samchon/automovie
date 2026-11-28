@@ -1,10 +1,10 @@
-import type { AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { EquineFootwork } from "../equine/EquineFootwork";
 import type { QuadrupedRideClock } from "./QuadrupedRideClock";
 import { admitQuadrupedPhase } from "./admitQuadrupedPhase";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * The bounded stride-phase plan of a quadruped ride: the hoof phase against
@@ -131,9 +131,10 @@ export namespace QuadrupedStridePlan {
         entry.phase,
       ]),
     );
-    const strideOf = (index: number): IStride =>
-      strides[Math.max(0, Math.min(strides.length - 1, index))]!;
-    const secondsAtPhase = (phase: number): number => {
+    function strideOf(index: number): IStride {
+      return strides[Math.max(0, Math.min(strides.length - 1, index))]!;
+    }
+    function secondsAtPhase(phase: number): number {
       let low: number = 0;
       let high: number = STEPS;
       while (high - low > 1) {
@@ -146,7 +147,7 @@ export namespace QuadrupedStridePlan {
           (low + (phase - phases[low]!) / (phases[high]! - phases[low]!)) *
             step,
       );
-    };
+    }
     // Each change of gait or lead turns the landing pattern by a shift chosen at its stride start, so no swing is stretched or squeezed past the steady spans of the two gaits (`gaitChangeShift`); the shift holds until the next change.
     const shifts: number[] = [0];
     for (let n: number = 1; n < strides.length; n++)
@@ -166,10 +167,10 @@ export namespace QuadrupedStridePlan {
             ),
           ),
       );
-    const landing = (
+    function landing(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
       index: number,
-    ): number => {
+    ): number {
       const stride: IStride = strideOf(index);
       return (
         overrides.get(`${limb}:${index}`) ??
@@ -179,13 +180,11 @@ export namespace QuadrupedStridePlan {
             ? EquineFootwork.reinBackPhase(limb)
             : AutoMovieArchetypeQuadrupedGait.phase(species, stride, limb))
       );
-    };
+    }
     for (const entry of moved)
       if (
-        !(
-          landing(entry.limb, entry.index - 1) < entry.phase &&
-          entry.phase < landing(entry.limb, entry.index + 1)
-        )
+        landing(entry.limb, entry.index - 1) >= entry.phase ||
+        entry.phase >= landing(entry.limb, entry.index + 1)
       )
         throw new RangeError(
           `A moved ${entry.limb} landing must stay between its neighbours`,

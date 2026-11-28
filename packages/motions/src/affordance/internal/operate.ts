@@ -22,16 +22,16 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanLeanInto } from "../../compose/internal/AutoMovieMotionHumanLeanInto";
 import { AutoMovieMotionHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -343,7 +343,7 @@ export namespace operate {
           fix: "operate it as an action of its own, or bring the body nearer first",
         });
     }
-    const window: HumanPhysics.Window = HumanPhysics.prepare(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
       operate,
       context.start,
@@ -380,10 +380,10 @@ export namespace operate {
       ): IAutoMovieMotionHumanArmTarget.ITarget =>
         target(posture, progress, seconds),
     };
-    const compose = (
+    function compose(
       arm: IAutoMovieMotionHumanPrimitive,
-    ): IAutoMovieMotionHumanActionPlan =>
-      composeMotionHumanAction({
+    ): IAutoMovieMotionHumanActionPlan {
+      return composeMotionHumanAction({
         base,
         clock,
         contact: "strokeEnd",
@@ -394,6 +394,7 @@ export namespace operate {
           arm,
         ],
       });
+    }
     const plan: IAutoMovieMotionHumanActionPlan = {
       ...compose(AutoMovieMotionHumanArm.stroke(stroke)),
       ...HumanPhysics.declared(context.params, window),

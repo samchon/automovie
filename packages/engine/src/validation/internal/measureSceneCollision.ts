@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { unionSubjectBoxes } from "../../film/internal/unionSubjectBoxes";
+import { subjectBoxesOverlap } from "../../geometry/internal/subjectBoxesOverlap";
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
 
 /*
@@ -42,20 +43,20 @@ export function measureSceneCollision(
     internalGroups,
   );
   const findings: Collision.IFinding[] = [];
-  const unavailablePairs: { first: string; second: string }[] = [];
-  const compared: {
-    groups: number;
-    regions: number;
-    parts: number;
-    shapes: number;
-  } = { groups: 0, regions: 0, parts: 0, shapes: 0 };
+  const unavailablePairs: IMeasureSceneCollisionUnavailablePair[] = [];
+  const compared: IMeasureSceneCollisionCompared = {
+    groups: 0,
+    regions: 0,
+    parts: 0,
+    shapes: 0,
+  };
   let remaining: number = props.maxComparisons;
   let budgetExhausted: boolean = false;
 
   /*
    * Account for an actual attempted comparison, before reading its result.
    */
-  const spend = (kind: keyof typeof compared): boolean => {
+  function spend(kind: keyof typeof compared): boolean {
     if (remaining === 0) {
       budgetExhausted = true;
       return false;
@@ -63,16 +64,16 @@ export function measureSceneCollision(
     --remaining;
     ++compared[kind];
     return true;
-  };
+  }
 
   /*
    * Refine a surviving group or region with the common leaf predicate.
    */
-  const visitParts = (left: IRegion, right: IRegion): void => {
+  function visitParts(left: IRegion, right: IRegion): void {
     for (const a of left.parts)
       for (const b of right.parts) {
         if (!spend("parts")) return;
-        if (!overlaps(a.bounds, b.bounds)) continue;
+        if (!subjectBoxesOverlap(a.bounds, b.bounds)) continue;
         const [first, second]: [IPreparedPart, IPreparedPart] =
           comparePaths(a.source.id, b.source.id) < 0 ? [a, b] : [b, a];
         const allowance: number | null =
@@ -94,7 +95,7 @@ export function measureSceneCollision(
         }
         if (!spend("shapes")) return;
         const margin: number = Math.max(first.margin, second.margin);
-        const pair: { first: string; second: string } = {
+        const pair: IMeasureSceneCollisionPair = {
           first: first.source.id,
           second: second.source.id,
         };
@@ -139,13 +140,13 @@ export function measureSceneCollision(
           allowance,
         });
       }
-  };
+  }
 
   /*
    * Visit region pairs only when refinement was requested, building them on
    * first overlap.
    */
-  const visitGroupPair = (left: IGroup, right: IGroup): void => {
+  function visitGroupPair(left: IGroup, right: IGroup): void {
     if (left.regions === null || right.regions === null) {
       visitParts(left, right);
       return;
@@ -155,17 +156,18 @@ export function measureSceneCollision(
     for (const a of leftRegions)
       for (const b of rightRegions) {
         if (!spend("regions")) return;
-        if (overlaps(a.bounds, b.bounds)) visitParts(a, b);
+        if (subjectBoxesOverlap(a.bounds, b.bounds)) visitParts(a, b);
         if (budgetExhausted) return;
       }
-  };
+  }
 
   for (const [index, left] of groups.entries()) {
     for (let other: number = index + 1; other < groups.length; ++other) {
       const right: IGroup = groups[other]!;
       if (!spend("groups")) break;
       if (right.bounds.min.x > left.bounds.max.x) break;
-      if (overlaps(left.bounds, right.bounds)) visitGroupPair(left, right);
+      if (subjectBoxesOverlap(left.bounds, right.bounds))
+        visitGroupPair(left, right);
       if (budgetExhausted) break;
     }
     if (budgetExhausted) break;
@@ -334,7 +336,10 @@ function preparePart(part: Collision.IPart): IPreparedPart | null {
     bounds =
       source.kind === "envelope"
         ? source.bounds
-        : physicalShapeBoundsImplementation.physicalShapeBounds(source.collider.pose, source.collider.shape);
+        : physicalShapeBoundsImplementation.physicalShapeBounds(
+            source.collider.pose,
+            source.collider.shape,
+          );
   } catch (_error) {
     return null;
   }
@@ -412,20 +417,6 @@ function activeAllowances(
 }
 
 /*
- * Keep contact candidates at inclusive boundaries.
- */
-function overlaps(a: IAutoMovieSubjectBox, b: IAutoMovieSubjectBox): boolean {
-  return (
-    a.min.x <= b.max.x &&
-    b.min.x <= a.max.x &&
-    a.min.y <= b.max.y &&
-    b.min.y <= a.max.y &&
-    a.min.z <= b.max.z &&
-    b.min.z <= a.max.z
-  );
-}
-
-/*
  * Compare paths without environment-specific collation.
  */
 function comparePaths(a: string, b: string): number {
@@ -449,4 +440,21 @@ function pairKey(first: string, second: string): string {
   return JSON.stringify(
     comparePaths(first, second) < 0 ? [first, second] : [second, first],
   );
+}
+
+interface IMeasureSceneCollisionUnavailablePair {
+  first: string;
+  second: string;
+}
+
+interface IMeasureSceneCollisionCompared {
+  groups: number;
+  regions: number;
+  parts: number;
+  shapes: number;
+}
+
+interface IMeasureSceneCollisionPair {
+  first: string;
+  second: string;
 }

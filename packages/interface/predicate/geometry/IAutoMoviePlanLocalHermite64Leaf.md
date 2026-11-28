@@ -49,3 +49,4 @@ The planner splits the longitudinal region of a borrowed field cell and attaches
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The restriction carries only the four adaptive planning values. The borrowed Cell contract owns the sampled field bounds and Bernstein grid.
+

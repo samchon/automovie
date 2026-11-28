@@ -14,12 +14,10 @@ import {
 
 import { propSupportGap } from "../../film/internal/propSupportGap";
 import { AutoMovieEngineSpace } from "../../space/index";
-
-
+import { AutoMovieEngineSupportTolerance } from "../AutoMovieEngineSupportTolerance";
 import { builtEnvironmentElementPartBounds } from "./builtEnvironmentElementPartBounds";
 import { builtEnvironmentPlacementBounds } from "./builtEnvironmentPlacementBounds";
 import { builtFootprintsOverlap } from "./builtFootprintsOverlap";
-import { AutoMovieEngineSupportTolerance } from "../AutoMovieEngineSupportTolerance";
 import { resolveBuiltPlacementBody } from "./resolveBuiltPlacementBody";
 
 /*
@@ -31,7 +29,7 @@ import { resolveBuiltPlacementBody } from "./resolveBuiltPlacementBody";
  * only after both named sides resolve. The query is a deterministic visual
  * placement check, not a structural load or safety analysis.
  *
- * A negative or non-finite tolerance throws a `RangeError` rather than
+ * A negative tolerance throws a `RangeError` rather than
  * resolving to a default, because it does not narrow or widen what "touching"
  * means, it withdraws the meaning: every distance would be outside a negative
  * band, so the answer would be a confident `floating` or `sunk` for a member
@@ -69,7 +67,7 @@ export function builtEnvironmentSupportStatus(
     props.query.tolerance ?? AutoMovieEngineSupportTolerance;
   if (tolerance < 0)
     throw new RangeError(
-      `building support tolerance must be finite and non-negative, but was ${String(tolerance)}`,
+      `building support tolerance must be non-negative, but was ${String(tolerance)}`,
     );
   const subject: IAutoMovieBuiltPlacementBounds | null =
     builtEnvironmentPlacementBounds({
@@ -144,23 +142,22 @@ interface IResolvedSupport {
  * of a part it is nowhere near. The face is therefore the top of the part
  * bearingSolid picks.
  */
-const resolveSupport: (
+function resolveSupport(
   environment: IAutoMovieBuiltEnvironment,
   locator: IAutoMovieBuiltPlacementSupportLocator,
   subject: IAutoMovieBuiltPlacementBounds | null,
-) => IResolvedSupport | null = (
-  environment: IAutoMovieBuiltEnvironment,
-  locator: IAutoMovieBuiltPlacementSupportLocator,
-  subject: IAutoMovieBuiltPlacementBounds | null,
-): IResolvedSupport | null => {
+): IResolvedSupport | null {
   if (locator.kind === "surface") {
     const entry: IAutoMovieBuiltSurface | undefined = environment.surfaces.find(
       (candidate: IAutoMovieBuiltSurface): boolean =>
         candidate.surface.id === locator.id,
     );
     if (entry === undefined) return null;
-    const polygon: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(entry.surface);
-    if (AutoMovieEngineSpace.footprintConvexPieces(polygon).length === 0) return null;
+    const polygon: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(
+      entry.surface,
+    );
+    if (AutoMovieEngineSpace.footprintConvexPieces(polygon).length === 0)
+      return null;
     return {
       face: { polygon, height: entry.surface },
       basis: "surface-height-rule",
@@ -189,7 +186,7 @@ const resolveSupport: (
     },
     basis: body.bounds.basis,
   };
-};
+}
 
 /*
  * The solid a subject bears on, chosen from the solids it stands over.
@@ -204,13 +201,10 @@ const resolveSupport: (
  * an L-shaped body is exactly where that reappears. A single-solid body, and a
  * subject that did not resolve, yield the body's own box.
  */
-const bearingSolid: (
+function bearingSolid(
   body: IAutoMovieBuiltPlacementBody,
   subject: IAutoMovieBuiltPlacementBounds | null,
-) => IAutoMovieSubjectBox = (
-  body: IAutoMovieBuiltPlacementBody,
-  subject: IAutoMovieBuiltPlacementBounds | null,
-): IAutoMovieSubjectBox => {
+): IAutoMovieSubjectBox {
   if (subject === null || body.solids.length < 2) return body.bounds;
   const over: IAutoMovieSubjectBox[] = body.solids.filter(
     (solid: IAutoMovieSubjectBox): boolean =>
@@ -227,4 +221,4 @@ const bearingSolid: (
         ? solid
         : best,
   );
-};
+}

@@ -98,8 +98,8 @@ export namespace IAutoMovieMotionHumanPropOutcome {
     /** Initial projectile whose zero is the original launch. */
     projectile: IAutoMovieProjectile;
     /**
-     * First observed contact; hit.time is finite nonnegative seconds from the
-     * original launch, checked by legs.
+     * First observed contact; hit.time is nonnegative seconds from the original
+     * launch, checked by legs.
      */
     meeting: IAutoMovieMotionHumanPropOutcome.IMeeting;
     /**
@@ -114,8 +114,8 @@ export namespace IAutoMovieMotionHumanPropOutcome {
      * to this projectile's own zero. null means no further contact. leave
      * excludes a passed collider; departing is only the resolved bounce's
      * departure collider. The callback owns horizon clipping; legs checks
-     * finite nonnegative hit time and strict absolute progress. Borrowed inputs
-     * are call-stable; exceptions propagate and the callback is not retained.
+     * nonnegative hit time and strict absolute progress. Borrowed inputs are
+     * call-stable; exceptions propagate and the callback is not retained.
      */
     meet: (
       projectile: IAutoMovieProjectile,

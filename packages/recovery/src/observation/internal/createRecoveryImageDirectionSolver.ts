@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageDirectionSolverCreationOperation } from "@automovie/interface";
+import type { IAutoMovieRecoveryImageDirectionSolverCreation } from "@automovie/interface";
 
 /*
  * Factor a two-column camera-direction design without normal equations.
@@ -8,12 +8,12 @@ import type { IAutoMovieRecoveryImageDirectionSolverCreationOperation } from "@a
  * not a certified interval bound or uncertainty distribution.
  */
 export function createRecoveryImageDirectionSolver(
-  directions: Parameters<IAutoMovieRecoveryImageDirectionSolverCreationOperation.Operation>[0],
-  minimumRatio: Parameters<IAutoMovieRecoveryImageDirectionSolverCreationOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryImageDirectionSolverCreationOperation.Operation> {
+  directions: readonly [number, number][],
+  minimumRatio: number,
+): IAutoMovieRecoveryImageDirectionSolverCreation.IResult {
   let r00: number = 0;
   for (const row of directions) r00 = Math.hypot(r00, row[0]);
-  if (!(r00 > 0))
+  if (r00 <= 0)
     throw new Error(
       "weak-support-directions: first direction column is degenerate",
     );
@@ -43,7 +43,7 @@ export function createRecoveryImageDirectionSolver(
   const largest: number =
     (Math.hypot(r00 + r11, r01) + Math.hypot(r00 - r11, r01)) / 2;
   const ratio: number = (r00 / largest) * (r11 / largest);
-  if (!(ratio >= minimumRatio))
+  if (ratio < minimumRatio)
     throw new Error(
       "weak-support-directions: supplied camera columns do not identify both section axes",
     );

@@ -19,11 +19,7 @@ import { nclose } from "../../internal/predicates";
 export function test_viewer_root_create_display_clock(): void {
   const clock: AutoMovieViewerDisplay.IClock =
     AutoMovieViewerDisplay.createClock();
-  const refused: (title: string, work: () => void, expected?: Error) => void = (
-    title: string,
-    work: () => void,
-    expected?: Error,
-  ): void => {
+  function refused(title: string, work: () => void, expected?: Error): void {
     let cause: unknown;
     try {
       work();
@@ -36,7 +32,7 @@ export function test_viewer_root_create_display_clock(): void {
         title + " preserves original failure",
         cause === expected,
       );
-  };
+  }
   TestValidator.equals("initial clock", clock.current(), 0);
   clock.run(10, (): void => {});
   TestValidator.equals(

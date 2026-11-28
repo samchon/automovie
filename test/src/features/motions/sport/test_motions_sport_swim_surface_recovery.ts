@@ -157,7 +157,7 @@ export function test_motions_sport_swim_surface_recovery(): void {
 }
 
 function edgeRecovery(body: IAutoMovieMotionHumanBody): void {
-  const perform = (deckHeight: number): AutoMovieMotionHumanPerformance => {
+  function perform(deckHeight: number): AutoMovieMotionHumanPerformance {
     const edge = AutoMovieMotionHumanObject.prop(
       "pool",
       AutoMovieArchetypePoolEdge.create({ kind: "deckEdge" }),
@@ -185,7 +185,7 @@ function edgeRecovery(body: IAutoMovieMotionHumanBody): void {
           "exit",
         ).node,
     });
-  };
+  }
   const film = perform(0.2);
   const handsAt = film.instant({ of: "exit", event: "hands" });
   const standingsAt = film.instant({ of: "exit", event: "standing" });
@@ -268,8 +268,9 @@ function read(
   seconds: number,
 ) {
   const bones = film.bones(SUBJECT, seconds);
-  const position = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-    bones.get(bone)!.worldPosition;
+  function position(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    return bones.get(bone)!.worldPosition;
+  }
   const mouth = body.surfaces.regions.mouth;
   const hips = position("hips");
   return {

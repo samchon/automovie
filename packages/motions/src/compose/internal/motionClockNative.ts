@@ -12,9 +12,9 @@ import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
  */
 export function motionClockNative(
   duration: number,
-  instants: readonly IInstant[],
-): IClock {
-  if (!(duration > 0)) throw new Error("A clock lasts a positive time");
+  instants: readonly IAutoMovieMotionClockInstant[],
+): IAutoMovieMotionClock {
+  if (duration <= 0) throw new Error("A clock lasts a positive time");
   const times: Map<string, number> = new Map([
     [motionClockNative.START, 0],
     [motionClockNative.END, duration],
@@ -22,31 +22,40 @@ export function motionClockNative(
   for (const instant of instants) {
     if (times.has(instant.name))
       throw new Error(`A clock names "${instant.name}" once`);
-    if (!(instant.seconds >= 0 && instant.seconds <= duration + 1e-9))
+    if (instant.seconds < 0 || instant.seconds > duration + 1e-9)
       throw new Error(
         `The instant "${instant.name}" lies outside the clock's duration`,
       );
     times.set(instant.name, Math.min(duration, instant.seconds));
   }
-  const sorted: IInstant[] = instants
+  const sorted: IAutoMovieMotionClockInstant[] = instants
     .map(
-      (i: IInstant): IInstant => ({
+      (i: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant => ({
         name: i.name,
         seconds: times.get(i.name)!,
       }),
     )
-    .sort((a: IInstant, b: IInstant): number => a.seconds - b.seconds);
-  const at = (name: string): number => {
+    .sort(
+      (
+        a: IAutoMovieMotionClockInstant,
+        b: IAutoMovieMotionClockInstant,
+      ): number => a.seconds - b.seconds,
+    );
+  function at(name: string): number {
     const seconds: number | undefined = times.get(name);
     if (seconds === undefined)
       throw new Error(`The clock has no instant "${name}"`);
     return seconds;
-  };
-  const linear = (from: string, to: string, seconds: number): number =>
-    AutoMovieMotionInterval.linear(at(from), at(to), seconds);
-  const progress = (from: string, to: string, seconds: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(linear(from, to, seconds));
-  const envelope: IClock["envelope"] = (
+  }
+  function linear(from: string, to: string, seconds: number): number {
+    return AutoMovieMotionInterval.linear(at(from), at(to), seconds);
+  }
+  function progress(from: string, to: string, seconds: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(
+      linear(from, to, seconds),
+    );
+  }
+  const envelope: IAutoMovieMotionClock["envelope"] = (
     rise: readonly [string, string],
     fall: readonly [string, string],
     seconds: number,
@@ -64,7 +73,7 @@ export function motionClockNative(
     envelope,
     events: (): IAutoMovieMotionEvent[] =>
       sorted.map(
-        (i: IInstant): IAutoMovieMotionEvent => ({
+        (i: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
           name: i.name,
           share: i.seconds / duration,
         }),
@@ -97,7 +106,7 @@ export namespace motionClockNative {
    * Returns: The readers.
    */
   export function prepare(
-    clock: Pick<IClock, "linear" | "progress">,
+    clock: Pick<IAutoMovieMotionClock, "linear" | "progress">,
     from: string,
     to: string,
   ): AutoMovieMotionInterval.IPrepared {
@@ -116,19 +125,10 @@ export namespace motionClockNative {
    * Returns: The envelope at a second.
    */
   export function prepareEnvelope(
-    clock: Pick<IClock, "envelope">,
+    clock: Pick<IAutoMovieMotionClock, "envelope">,
     rise: readonly [string, string],
     fall: readonly [string, string],
   ): (seconds: number) => number {
     return (seconds: number): number => clock.envelope(rise, fall, seconds);
   }
 }
-/*
- * The clock record, the interface's.
- */
-type IClock = IAutoMovieMotionClock;
-
-/*
- * A named instant, the interface's.
- */
-type IInstant = IAutoMovieMotionClockInstant;

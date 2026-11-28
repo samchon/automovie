@@ -3,12 +3,10 @@ import type {
   IAutoMovieMark,
 } from "@automovie/interface";
 
-
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../IAutoMovieRenderViewerSubjectBounds";
-
-import { matchInspectionPath } from "./matchInspectionPath";
 import type { AutoMovieRenderInspection } from "../../AutoMovieRenderInspection";
 import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../IAutoMovieRenderViewerSubjectBounds";
+import { matchInspectionPath } from "./matchInspectionPath";
 
 /*
  * Measure the world-space box a view's focus frames: the drawn objects and
@@ -19,25 +17,24 @@ import { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspecti
  * one. It throws when a pattern matches nothing drawn, and when the flagged
  * focus finds no flagged mark, saying no mark is flagged.
  */
-export function focusInspection(props: AutoMovieRenderInspection.IFocusProps): IAutoMovieRenderViewerSubjectBounds {
+export function focusInspection(
+  props: AutoMovieRenderInspection.IFocusProps,
+): IAutoMovieRenderViewerSubjectBounds {
   const focus: IAutoMovieInspectionFocus = props.focus;
   const flagged: boolean = focus.type === "flagged";
-  const boxes: {
-    min: { x: number; y: number; z: number };
-    max: { x: number; y: number; z: number };
-  }[] = AutoMovieRenderInspectionGeometry.measurePaths({
-    objects: flagged ? [] : props.objects,
-    marks: flagged
-      ? props.marks.filter(
-          (entry: { mark: IAutoMovieMark }): boolean => entry.mark.flagged,
-        )
-      : props.marks,
-    choose:
-      focus.type === "pattern"
-        ? (path: string): boolean =>
-            matchInspectionPath(path, focus.pattern)
-        : (): boolean => true,
-  });
+  const boxes: IFocusInspectionBox[] =
+    AutoMovieRenderInspectionGeometry.measurePaths({
+      objects: flagged ? [] : props.objects,
+      marks: flagged
+        ? props.marks.filter(
+            (entry: { mark: IAutoMovieMark }): boolean => entry.mark.flagged,
+          )
+        : props.marks,
+      choose:
+        focus.type === "pattern"
+          ? (path: string): boolean => matchInspectionPath(path, focus.pattern)
+          : (): boolean => true,
+    });
   if (boxes.length === 0)
     throw new Error(
       focus.type === "flagged"
@@ -68,4 +65,21 @@ export function focusInspection(props: AutoMovieRenderInspection.IFocusProps): I
       ),
     },
   };
+}
+
+interface IFocusInspectionBoxMin {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IFocusInspectionBoxMax {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IFocusInspectionBox {
+  min: IFocusInspectionBoxMin;
+  max: IFocusInspectionBoxMax;
 }

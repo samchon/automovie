@@ -3,16 +3,16 @@ import {
   IAutoMovieSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
+import { surfaceFootprint } from "./surfaceFootprint";
 
 /*
  * Prepare one borrowed surface and its actual outer-and-hole footprint.
  */
-export const prepareSurface: (
+export function prepareSurface(
   surface: IAutoMovieSurface,
-) => IAutoMoviePreparedSurface = (
-  surface: IAutoMovieSurface,
-): IAutoMoviePreparedSurface => ({
-  surface,
-  footprint: AutoMovieEngineSpace.surfaceFootprint(surface),
-});
+): IAutoMoviePreparedSurface {
+  return {
+    surface,
+    footprint: surfaceFootprint(surface),
+  };
+}

@@ -15,11 +15,11 @@ import type {
 
 import { stand } from "../../actions/internal/stand";
 import { standUpright } from "../../actions/internal/standUpright";
-import { walk } from "../../gait/internal/walk";
 import { walkFoot } from "../../actions/internal/walkFoot";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { walk } from "../../gait/internal/walk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -98,7 +98,13 @@ export namespace stepOver {
    * Cancel table: a crossing completes before anything else.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [{ window: { start: "trailContact", end: 1 }, kind: "inertialize", entry: 0 }],
+    stand: [
+      {
+        window: { start: "trailContact", end: 1 },
+        kind: "inertialize",
+        entry: 0,
+      },
+    ],
     walk: [
       {
         window: { start: "trailContact", end: 1 },
@@ -191,8 +197,9 @@ export namespace stepOver {
       heeled(trail, feet[trail], -PUSH).ankle.y -
       flat(trail, feet[trail]).ankle.y;
     const trailMiddle: number = (windows[trail][0] + windows[trail][1]) / 2;
-    const hiked: (t: number) => number = (t: number): number =>
-      rising(t) * (1 - smooth(t, windows[trail][0], trailMiddle));
+    function hiked(t: number): number {
+      return rising(t) * (1 - smooth(t, windows[trail][0], trailMiddle));
+    }
     // The pelvis goes halfway to the landed feet from TRANSFER[0] over
     // TRANSFER[1] of the action, then over the lead support during the
     // first half of the trail swing.
@@ -202,18 +209,22 @@ export namespace stepOver {
       windows[trail][0],
       trailMiddle - windows[trail][0],
     ];
-    const rootAt: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => {
+    function rootAt(t: number): IAutoMovieVector3 {
       const s: number =
-        0.5 * AutoMovieEngineMotionSampling.minimumJerkShare((t - transfers[0]) / transfers[1]) +
-        0.5 * AutoMovieEngineMotionSampling.minimumJerkShare((t - transfers[2]) / transfers[3]);
+        0.5 *
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - transfers[0]) / transfers[1],
+          ) +
+        0.5 *
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - transfers[2]) / transfers[3],
+          );
       return {
         x: startRoot.x + (endMid.x - startRoot.x) * s,
         y: startRoot.y + (endMid.y - startRoot.y) * s + hike * hiked(t),
         z: startRoot.z + (endMid.z - startRoot.z) * s,
       };
-    };
+    }
 
     const inclined: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
       standUpright(body).joints,
@@ -243,12 +254,10 @@ export namespace stepOver {
       left: HumanFoot.offset(body, "left", "mtp"),
       right: HumanFoot.offset(body, "right", "mtp"),
     };
-    const sockets: (
+    function sockets(
       side: AutoMovieHumanSide,
-    ) => ReadonlySet<AutoMovieHumanoidBone> = (
-      side: AutoMovieHumanSide,
-    ): ReadonlySet<AutoMovieHumanoidBone> =>
-      new Set(
+    ): ReadonlySet<AutoMovieHumanoidBone> {
+      return new Set(
         HumanFoot.SOCKETS.map(
           (socket): AutoMovieHumanoidBone =>
             body.surfaces.sockets[
@@ -256,6 +265,7 @@ export namespace stepOver {
             ].bone,
         ),
       );
+    }
     const requested: Record<
       AutoMovieHumanSide,
       ReadonlySet<AutoMovieHumanoidBone>
@@ -270,7 +280,9 @@ export namespace stepOver {
       left: poseBones.prepare(body, requested.left),
       right: poseBones.prepare(body, requested.right),
     };
-    const share: (t: number) => number = (t: number): number => t / duration;
+    function share(t: number): number {
+      return t / duration;
+    }
 
     // The pitch the trail foot meets the floor with on its ball, read once
     // from the plan's own posture at the trail's contact; its plant then

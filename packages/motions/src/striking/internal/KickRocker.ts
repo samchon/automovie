@@ -62,7 +62,7 @@ export function KickRocker(
           : HumanFoot.pivot(
               body,
               side,
-              "mtp",
+              { type: "socket", socket: "mtp" },
               pivot,
               sole.heading,
               pitch,

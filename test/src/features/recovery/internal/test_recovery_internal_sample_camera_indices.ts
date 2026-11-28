@@ -12,11 +12,7 @@ import { TestValidator } from "@nestia/e2e";
  * 1. Four of 20: four distinct indices in [0, 20).
  * 2. The same identity draws the same subset.
  * 3. A sample of the whole population is a permutation of it.
- * 4. Oversized or fractional samples and nonfinite draw identities refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names deterministic sampling identity, uniqueness and bounded populations.
- * @evidence contracts/development/testing.md#behavioral-verification Samples four of twenty twice and takes a full-population sample. It submits invalid sample sizes and nonfinite seed, domain and trial inputs.
- * @evidence contracts/development/testing.md#independent-expectations The sample population supplies exact allowed indices. Distinctness gives four unique slots and a full-size sample must be a permutation.
+ * 4. A sample larger than the population refuses.
  */
 export function test_recovery_internal_sample_camera_indices(): void {
   const drawn: number[] = AutoMovieRecoveryCameraGeometry.sampleCameraIndices(
@@ -47,21 +43,4 @@ export function test_recovery_internal_sample_camera_indices(): void {
   TestValidator.error("an oversized sample", (): number[] =>
     AutoMovieRecoveryCameraGeometry.sampleCameraIndices(3, 4, 7, 1, 3),
   );
-  for (const [population, size, seed, domain, trial] of [
-    [10, 2.5, 4, 5, 6],
-    [10, 2, NaN, 5, 6],
-    [10, 2, 4, Infinity, 6],
-    [10, 2, 4, 5, NaN],
-  ])
-    TestValidator.error(
-      "sample cardinalities and identities must be integral",
-      (): number[] =>
-        AutoMovieRecoveryCameraGeometry.sampleCameraIndices(
-          population!,
-          size!,
-          seed!,
-          domain!,
-          trial!,
-        ),
-    );
 }

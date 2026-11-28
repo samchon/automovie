@@ -2,10 +2,9 @@
  * Solved forward-axis vertex travel restoring directional mesh clearance.
  *
  * Distances are nonnegative metres along the chosen positive axis and vertices
- * retain original front-mesh identities. Negative or nonfinite clearance and
- * incomplete solves refuse; results require remeasurement after skin
- * propagation or Float32 conversion and do not certify volume collision
- * freedom.
+ * retain original front-mesh identities. Negative clearance and incomplete
+ * solves refuse; results require remeasurement after skin propagation or
+ * Float32 conversion and do not certify volume collision freedom.
  */
 export namespace IAutoMovieMinimizeMeshClearance {
   /**
@@ -29,10 +28,10 @@ export namespace IAutoMovieMinimizeMeshClearance {
    * Travel is normalized by the largest cap and masses by their mean, scalar
    * changes that keep the minimizer. The solver accepts a row residual of 1e-7
    * in normalized travel units within 40 rounds; that is solver precision, not
-   * added clearance. A negative or non-finite clearance throws, as do the
-   * measurement's refusals and an incomplete or infeasible solve, rather than
-   * returning the conservative or a relaxed result. Callers must re-check after
-   * propagating the travel through a shared skin and after Float32 export.
+   * added clearance. A negative clearance throws, as do the measurement's
+   * refusals and an incomplete or infeasible solve, rather than returning the
+   * conservative or a relaxed result. Callers must re-check after propagating
+   * the travel through a shared skin and after Float32 export.
    *
    * The list and entries transfer to the caller without changing either mesh.
    * An empty list means no positive directional deficit was found;

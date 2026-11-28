@@ -3,7 +3,7 @@ import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltBoundaryIndex,
   IAutoMovieBuiltEnvironment,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds";
@@ -32,7 +32,7 @@ export function validateBuiltBoundaries(
   root: string,
   spaceIds: ReadonlySet<string>,
   elementIds: ReadonlySet<string>,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink.IPlacementTextItems,
 ): IAutoMovieBuiltBoundaryIndex.IMutable {
   const ids: Set<string> = collectDeclaredIds(
     environment.boundaries,

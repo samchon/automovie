@@ -1,17 +1,17 @@
-import type {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineFilm, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../packages/motions/src/posture/internal/HumanFoot";
 import { TestValidator } from "@nestia/e2e";
 
+import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
 import { motionHumanBody } from "../internal/motionHumanBody";
 import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";
@@ -44,12 +44,13 @@ export function test_location_lift(): void {
   const { film, actor }: ReturnType<typeof environmentLiftActor> =
     environmentLiftActor(fixture);
   const cab: string = `${fixture.id}/cab`;
-  const at = (node: string, time: number): IAutoMovieTransform =>
-    AutoMovieEngineFilm.bakedTransformFromClipsAt(
+  function at(node: string, time: number): IAutoMovieTransform {
+    return AutoMovieEngineFilm.bakedTransformFromClipsAt(
       fixture.environment.runtime.objectMotions,
       node,
       time,
     )!;
+  }
   const calls: IAutoMovieMotionHumanSegment[] = film
     .overlays(actor.node)
     .filter(
@@ -86,14 +87,14 @@ export function test_location_lift(): void {
     ),
   );
   const body: ReturnType<typeof motionHumanBody> = motionHumanBody("m-average");
-  const soles = (time: number): IAutoMovieVector3[] => {
+  function soles(time: number): IAutoMovieVector3[] {
     const bones: ReturnType<typeof film.bones> = film.bones(actor.node, time);
     return (["left", "right"] as const).flatMap((side: "left" | "right") =>
       HumanFoot.sockets(body, bones, side).map(
         (socket): IAutoMovieVector3 => socket.point,
       ),
     );
-  };
+  }
   // The cab leaves the ground at the schedule's first closed key there,
   // arrives at its first upper key and opens at its first open one; the
   // rider steps out over the exit's 2 s crossing from that opening.
@@ -153,7 +154,10 @@ export function test_location_lift(): void {
     vclose(
       AutoMovieEngineVector3.add(
         plate.position,
-        AutoMovieEngineQuaternion.rotateVector(plate.rotation, button.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          plate.rotation,
+          button.frame.translation,
+        ),
       ),
       fixture.environment.anchors["lift/ground/call"]!.translation,
     ),

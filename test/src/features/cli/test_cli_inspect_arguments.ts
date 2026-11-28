@@ -8,14 +8,23 @@ import {
 } from "automovie";
 
 /**
- * `automovie inspect` keeps its tokens for the production's request reader, takes `--module` and `--port` for itself, refuses what it cannot serve, and prints an address whose query reads back to the request it was given.
+ * `automovie inspect` keeps its tokens for the production's request reader,
+ * takes `--module` and `--port` for itself, refuses what it cannot serve, and
+ * prints an address whose query reads back to the request it was given.
  *
  * Scenarios:
  *
  * 1. `inspect` keeps every token after it, in order, including none.
- * 2. The command's own options are taken out of the read options, with the port as a number and the props file as its path, and every other option, such as `at` and `views`, is left for the request reader; every name in `AutoMovieCliInspect.OPTIONS` is taken and an unlisted one is not.
- * 3. A missing `--module`, an empty `--module`, `--port` or `--props`, and a port of 0, 65536, 1.5 or text are refused naming the option.
- * 4. The request left by the command, read by the plan reader, written by its writer and joined into the address, reads back from the address's query to an equal request, special characters included; the request that asks for nothing is the base address alone.
+ * 2. The command's own options are taken out of the read options, with the port as
+ *    a number and the props file as its path, and every other option, such as
+ *    `at` and `views`, is left for the request reader; every name in
+ *    `AutoMovieCliInspect.OPTIONS` is taken and an unlisted one is not.
+ * 3. A missing `--module`, an empty `--module`, `--port` or `--props`, and a port
+ *    of 0, 65536, 1.5 or text are refused naming the option.
+ * 4. The request left by the command, read by the plan reader, written by its
+ *    writer and joined into the address, reads back from the address's query to
+ *    an equal request, special characters included; the request that asks for
+ *    nothing is the base address alone.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes token forwarding, command-only options, port and module refusals, and the browser query round trip.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the exported command reader, option splitter and address writer, then uses the production request reader to check the decoded URL. Verifies the port boundaries, missing fields, forwarded options and bare address.
@@ -53,12 +62,11 @@ export function test_cli_inspect_arguments(): void {
   );
 
   // 2. The command's own options.
-  const read: (
-    ...args: string[]
-  ) => AutoMovieCliInspectTypes.HostOptions = (
-    ...args: string[]
-  ): AutoMovieCliInspectTypes.HostOptions =>
-    AutoMovieCliInspect.readHostOptions(AutoMovieRenderCapture.readArguments(args));
+  function read(...args: string[]): AutoMovieCliInspectTypes.HostOptions {
+    return AutoMovieCliInspect.readHostOptions(
+      AutoMovieRenderCapture.readArguments(args),
+    );
+  }
   const options: AutoMovieCliInspectTypes.HostOptions = read(
     "--module",
     "src/subjects.ts",

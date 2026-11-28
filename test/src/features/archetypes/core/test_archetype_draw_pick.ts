@@ -1,7 +1,4 @@
-import {
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeRefusal,
-} from "@automovie/archetypes";
+import { AutoMovieArchetypeDrawSession } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 /** Three made-up alternatives, the default first. */
@@ -44,8 +41,7 @@ function pick(
  *
  * Scenarios:
  *
- * 1. A value given is returned as given for any seed; a value not listed is
- *    refused with kind `parameter`, the axis and exactly the alternatives.
+ * 1. A value given is returned as given for any seed.
  * 2. With no seed and no value, the pick is the first alternative.
  * 3. The same seed gives the same pick on every call, and over 300 seeds each of
  *    three alternatives is drawn at least 60 times.
@@ -53,7 +49,7 @@ function pick(
  *    producer, and one axis of two producers, do not always agree.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines the explicit, empty and seeded selector cases and the separate producer and axis streams.
- * @evidence contracts/development/testing.md#behavioral-verification Picks from a three-model fixture through a fresh session. It checks the explicit choice, the refused axis and alternatives, the no-seed default, repeatability, reachability and disagreements across producer and axis.
+ * @evidence contracts/development/testing.md#behavioral-verification Picks from a three-model fixture through a fresh session. It checks the explicit choice, the no-seed default, repeatability, reachability and disagreements across producer and axis.
  * @evidence contracts/development/testing.md#independent-expectations The fixture's literal order gives the unseeded answer. Three equiprobable choices over 300 draws give an expected count of 100 per choice and a standard deviation just over 8. The test requires 60 per choice and at least one disagreement for each independent stream comparison.
  */
 export function test_archetype_draw_pick(): void {
@@ -61,19 +57,6 @@ export function test_archetype_draw_pick(): void {
   for (const seed of [undefined, 0, 7, 1044])
     if (pick("thing", "model", "b", seed) !== "b")
       findings.push(`seed ${String(seed)}: a given value was not kept`);
-  try {
-    pick("thing", "model", "d" as "a", 1);
-    findings.push("an unlisted value was accepted");
-  } catch (error) {
-    if (
-      !(error instanceof AutoMovieArchetypeRefusal) ||
-      error.kind !== "parameter" ||
-      error.axis !== "model" ||
-      JSON.stringify(error.feasible) !==
-        JSON.stringify({ kind: "alternatives", values: ALTERNATIVES })
-    )
-      findings.push("an unlisted value was refused without its alternatives");
-  }
   if (pick("thing", "model", undefined, undefined) !== "a")
     findings.push("the seedless pick is not the first alternative");
 

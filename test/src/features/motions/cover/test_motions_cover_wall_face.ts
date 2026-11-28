@@ -3,14 +3,10 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  coverWall
-} from "../../../../../packages/motions/src/cover/internal/coverWall";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { coverWall } from "../../../../../packages/motions/src/cover/internal/coverWall";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -22,8 +18,8 @@ const ROUNDING: number = 64 * Number.EPSILON;
  *
  * Scenarios:
  *
- * 1. Translate and quarter-turn a five-metre wall. Read its floor-level
- *    centre, +X normal, -Z length axis and 2.5 m half width.
+ * 1. Translate and quarter-turn a five-metre wall. Read its floor-level centre, +X
+ *    normal, -Z length axis and 2.5 m half width.
  * 2. Refuse a zero-width named element, missing name and moving element.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the named element, world frame and missing fixed-face conditions.
@@ -74,7 +70,7 @@ export function test_motions_cover_wall_face(): void {
       vclose(plane.axis, { x: 0, y: 0, z: -1 }, ROUNDING) &&
       nclose(plane.half, 2.5, ROUNDING),
   );
-  const refuses = (use: coverWall.IContext, id: string): boolean => {
+  function refuses(use: coverWall.IContext, id: string): boolean {
     try {
       coverWall.read(use, "flat", id);
     } catch (error: unknown) {
@@ -82,7 +78,7 @@ export function test_motions_cover_wall_face(): void {
       return error.axis === "face" && error.value === id;
     }
     return false;
-  };
+  }
   const moving: coverWall.IContext = {
     ...context,
     prop: (): IAutoMovieMotionHumanPropReader => ({

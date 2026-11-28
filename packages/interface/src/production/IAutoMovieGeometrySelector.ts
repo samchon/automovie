@@ -5,27 +5,39 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * geometry queries.
  */
 export type IAutoMovieGeometrySelector =
-  | {
-      /** Explicit world-space point. */
-      kind: "point";
+  | IAutoMovieGeometrySelector.IPoint
+  | IAutoMovieGeometrySelector.IActor
+  | IAutoMovieGeometrySelector.ILandmark;
 
-      /** Position in meters. */
-      position: IAutoMovieVector3;
-    }
-  | {
-      /** Named actor root or bone. */
-      kind: "actor";
+/** Named shapes of `IAutoMovieGeometrySelector`. */
+export namespace IAutoMovieGeometrySelector {
+  /** The `kind: "point"` variant of `IAutoMovieGeometrySelector`. */
+  export interface IPoint {
+    /** Explicit world-space point. */
+    kind: "point";
 
-      /** Actor id. */
-      actor: string;
+    /** Position in meters. */
+    position: IAutoMovieVector3;
+  }
 
-      /** Existing bone id; omission selects the sampled actor root. */
-      bone?: string;
-    }
-  | {
-      /** Named world landmark. */
-      kind: "landmark";
+  /** The `kind: "actor"` variant of `IAutoMovieGeometrySelector`. */
+  export interface IActor {
+    /** Named actor root or bone. */
+    kind: "actor";
 
-      /** Landmark id. */
-      landmark: string;
-    };
+    /** Actor id. */
+    actor: string;
+
+    /** Existing bone id; omission selects the sampled actor root. */
+    bone?: string;
+  }
+
+  /** The `kind: "landmark"` variant of `IAutoMovieGeometrySelector`. */
+  export interface ILandmark {
+    /** Named world landmark. */
+    kind: "landmark";
+
+    /** Landmark id. */
+    landmark: string;
+  }
+}

@@ -6,7 +6,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { createInteriorAcousticTestInputs } from "../internal/audio/createInteriorAcousticTestInputs";
-import { throwsError } from "../internal/predicates";
+import { failureType, throwsError } from "../internal/predicates";
 
 /**
  * Unavailable analysis, revision mismatch and malformed room inputs are refused
@@ -106,19 +106,20 @@ export function test_engine_interior_acoustic_derivation_admission(): void {
         "SHA-256",
       ),
       otherOutdoorEndpoint:
-        derive({ sourceSpace: null, listenerSpace: "room-a", request: null })
-          .status === "unsupported",
-      missingAnalysis: derive({ request: null }).status === "not-run",
+        failureType(
+          derive({ sourceSpace: null, listenerSpace: "room-a", request: null }),
+        ) === "unsupported",
+      missingAnalysis: failureType(derive({ request: null })) === "not-run",
       subjectMismatch: throwsError(
         (): ReturnType<typeof derive> =>
           derive({ request: { ...request(), subject: "room-b" } }),
         "does not match source space",
       ),
       missingSource:
-        derive({ request: { ...request(), sources: [] } }).status ===
+        failureType(derive({ request: { ...request(), sources: [] } })) ===
         "unsupported",
       missingReceiver:
-        derive({ request: { ...request(), receivers: [] } }).status ===
+        failureType(derive({ request: { ...request(), receivers: [] } })) ===
         "unsupported",
       coincident: throwsError(
         (): ReturnType<typeof derive> =>
@@ -131,10 +132,12 @@ export function test_engine_interior_acoustic_derivation_admission(): void {
         "inverse square law has no value",
       ),
       noPartition:
-        derive({
-          listenerSpace: "room-b",
-          request: { ...request(), partitions: [] },
-        }).status === "unsupported",
+        failureType(
+          derive({
+            listenerSpace: "room-b",
+            request: { ...request(), partitions: [] },
+          }),
+        ) === "unsupported",
     },
     {
       badRevision: true,

@@ -4,13 +4,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  launchPropProjectile
-} from "../../../../../packages/motions/src/perform/internal/launchPropProjectile";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { launchPropProjectile } from "../../../../../packages/motions/src/perform/internal/launchPropProjectile";
 
 /**
  * How far a launched centre or velocity may stand from its closed form: a few
@@ -22,7 +19,9 @@ const LAUNCH: number = 1e-12;
 const G: number = 9.80665;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** A quarter turn about `+Y`, taking `+X` to `-Z`. */
 const QUARTER: IAutoMovieQuaternion = {
@@ -40,8 +39,8 @@ const QUARTER: IAutoMovieQuaternion = {
  *
  * Scenarios, for a prop released at (0, 1, 0) turned a quarter about `+Y`:
  *
- * 1. A plain release flies from the origin at the published velocity, fixed at
- *    the displayed turn, under (0, -9.80665, 0), without drag or a flight.
+ * 1. A plain release flies from the origin at the published velocity, fixed at the
+ *    displayed turn, under (0, -9.80665, 0), without drag or a flight.
  * 2. A sphere centred 0.1 m along the prop's `+X` flies from (0, 1, -0.1).
  * 3. An aim at (3, 1, 4) in 0.5 s launches at (6, 2.4516625, 8), and the flight
  *    then meets the point: `centre + v t + g t² / 2`.
@@ -62,11 +61,17 @@ export function test_motions_perform_launch_prop_projectile(): void {
     point: origin,
     velocity: P(1, 2, 3),
   };
-  const fly = (
+  function fly(
     changes: Partial<IAutoMovieMotionPropLaunch>,
     drag?: IAutoMovieProjectile.IDrag,
-  ): IAutoMovieProjectile =>
-    launchPropProjectile({ ...launch, ...changes }, origin, QUARTER, drag);
+  ): IAutoMovieProjectile {
+    return launchPropProjectile(
+      { ...launch, ...changes },
+      origin,
+      QUARTER,
+      drag,
+    );
+  }
 
   // 1. Plain.
   const plain: IAutoMovieProjectile = fly({});
@@ -135,7 +140,11 @@ export function test_motions_perform_launch_prop_projectile(): void {
 
   // 6. Refusals.
   const refusals: [string, () => unknown, string][] = [
-    ["no radius", () => fly({ sphere: { radius: 0, centre: origin } }), "sphere"],
+    [
+      "no radius",
+      () => fly({ sphere: { radius: 0, centre: origin } }),
+      "sphere",
+    ],
     [
       "negative friction",
       () =>
@@ -158,7 +167,11 @@ export function test_motions_perform_launch_prop_projectile(): void {
       () => fly({ aim: { point: origin, seconds: 1 } }, drag),
       "aim",
     ],
-    ["an aim in no time", () => fly({ aim: { point: origin, seconds: 0 } }), "aim"],
+    [
+      "an aim in no time",
+      () => fly({ aim: { point: origin, seconds: 0 } }),
+      "aim",
+    ],
   ];
   for (const [title, task, axis] of refusals)
     TestValidator.predicate(`refused: ${title}`, refused(task, axis));

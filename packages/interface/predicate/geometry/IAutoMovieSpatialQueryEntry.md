@@ -35,3 +35,4 @@ The array gives actual XYZ upper bounds in the same frame.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The array gives the finite partition point and explains the overflow-safe half-sums used by the crossing owner.
+

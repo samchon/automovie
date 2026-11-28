@@ -23,3 +23,4 @@ The reported scalar is the doubled-panel integral of physical speed in millimetr
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The scalar gives the absolute difference between the coarse and fine populations. Shared missed features or cancellation can make it small.
+

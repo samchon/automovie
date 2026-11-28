@@ -20,7 +20,8 @@ import { readContinuityTolerances } from "./readContinuityTolerances";
 export function validateFilmContinuity(
   props: IAutoMovieValidateFilmContinuity.IProps,
 ): IAutoMovieValidation {
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const tolerances: IAutoMovieContinuityTolerances | null =
     readContinuityTolerances(
       props.positionTolerance,
@@ -31,10 +32,7 @@ export function validateFilmContinuity(
   if (tolerances === null || props.beats.length < 2)
     return collector.toValidation();
 
-  const snapshots: {
-    end: IAutoMovieBeatEndState;
-    opening: IAutoMovieBeatEndState;
-  }[] = props.beats.map(
+  const snapshots: IValidateFilmContinuitySnapshot[] = props.beats.map(
     (
       beat: IAutoMovieResolveBeatProps,
     ): { end: IAutoMovieBeatEndState; opening: IAutoMovieBeatEndState } => ({
@@ -51,4 +49,9 @@ export function validateFilmContinuity(
       collector,
     );
   return collector.toValidation();
+}
+
+interface IValidateFilmContinuitySnapshot {
+  end: IAutoMovieBeatEndState;
+  opening: IAutoMovieBeatEndState;
 }

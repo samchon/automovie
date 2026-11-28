@@ -153,8 +153,8 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      */
     approximationQualified: boolean;
     /**
-     * Planned finite leaves retained above toleranceMm, including leaves whose
-     * later emission may fail.
+     * Planned leaves retained above toleranceMm, including leaves whose later
+     * emission may fail.
      */
     retainedCoarseCells: number;
     /** Actual published render vertex count. */

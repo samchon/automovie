@@ -17,13 +17,16 @@ export namespace IAutoMovieSamplePhysicalAuthoredTargets {
     >;
     /** Bone coefficient ownership with value-aware mutation checks. */ bones: Map<
       string,
-      {
-        /** Bound start-transform reference, with scalar invalidation. */ before: IAutoMovieRigidTransform;
-        /** Bound end-transform reference, with scalar invalidation. */ after: IAutoMovieRigidTransform;
-        /** Per-bone prepared interpolation and twist. */ sample: (
-          fraction: number,
-        ) => IAutoMovieSamplePhysicalTarget.IResult;
-      }
+      IPlanBonesEntry
     >;
+  }
+
+  /** The `bones` of `IPlan`. */
+  export interface IPlanBonesEntry {
+    /** Bound start-transform reference, with scalar invalidation. */ before: IAutoMovieRigidTransform;
+    /** Bound end-transform reference, with scalar invalidation. */ after: IAutoMovieRigidTransform;
+    /** Per-bone prepared interpolation and twist. */ sample: (
+      fraction: number,
+    ) => IAutoMovieSamplePhysicalTarget.IResult;
   }
 }

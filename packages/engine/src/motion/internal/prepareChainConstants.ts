@@ -36,28 +36,9 @@ import { prepareChainRigConstants } from "./prepareChainRigConstants";
  * parent to child twice (a chain with a fixed bone between two of its own
  * keeps `prepareChainPlant`).
  */
-export function prepareChainConstants(props: {
-  /*
-   * The rig, unchanged for the record's life.
-   */
-  skeleton: IAutoMovieSkeleton;
-
-  /*
-   * The chain: its root, mid and end bones.
-   */
-  chain: IAutoMoviePlantChain;
-
-  /*
-   * The merged clinical axes the fit reads the mid joint's hinge by.
-   */
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-
-  /*
-   * The rest frames every fit of a chain placed from this record passes; the
-   * record's fit readers (`rig`) are built for them.
-   */
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-}): IAutoMoviePrepareChainConstants.IConstants | null {
+export function prepareChainConstants(
+  props: IPrepareChainConstantsProps,
+): IAutoMoviePrepareChainConstants.IConstants | null {
   const { chain }: typeof props = props;
   let upper: IAutoMovieBone | undefined;
   let lower: IAutoMovieBone | undefined;
@@ -115,4 +96,27 @@ export function prepareChainConstants(props: {
       },
     ),
   };
+}
+
+interface IPrepareChainConstantsProps {
+  /*
+   * The rig, unchanged for the record's life.
+   */
+  skeleton: IAutoMovieSkeleton;
+
+  /*
+   * The chain: its root, mid and end bones.
+   */
+  chain: IAutoMoviePlantChain;
+
+  /*
+   * The merged clinical axes the fit reads the mid joint's hinge by.
+   */
+  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+
+  /*
+   * The rest frames every fit of a chain placed from this record passes; the
+   * record's fit readers (`rig`) are built for them.
+   */
+  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
 }

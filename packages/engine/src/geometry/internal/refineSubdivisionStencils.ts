@@ -22,19 +22,15 @@ export function refineSubdivisionStencils(
     { length: faceBase + topology.faceOffsets.length - 1 },
     (): Map<number, number> => new Map(),
   );
-  const add: (
+  function add(
     row: Map<number, number>,
     input: ReadonlyMap<number, number>,
     weight: number,
-  ) => void = (
-    row: Map<number, number>,
-    input: ReadonlyMap<number, number>,
-    weight: number,
-  ): void => {
+  ): void {
     if (weight === 0) return;
     for (const [index, value] of input)
       row.set(index, (row.get(index) ?? 0) + value * weight);
-  };
+  }
   for (let f: number = 0; f < topology.faceOffsets.length - 1; f++) {
     const begin: number = topology.faceOffsets[f]!;
     const end: number = topology.faceOffsets[f + 1]!;

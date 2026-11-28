@@ -15,7 +15,11 @@ export interface IAutoMovieMeshPlaneContour {
   exactSourceTriangleIds?: readonly number[];
 
   /** Optional directed contour segment witnesses in observed traversal order. */
-  orderedSegments?: Array<{
+  orderedSegments?: IAutoMovieMeshPlaneContour.ISegment[];
+}
+
+export namespace IAutoMovieMeshPlaneContour {
+  export type ISegment = {
     /** Source cut occurrence identity for the corresponding ordered segment. */
     id: string;
 
@@ -24,5 +28,5 @@ export interface IAutoMovieMeshPlaneContour {
      * order.
      */
     sourceTriangleIds: number[];
-  }>;
+  };
 }

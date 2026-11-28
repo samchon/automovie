@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type WornPropDraw } from "./internal/WornPropDraw";
 import { createHat as createHatImplementation } from "./internal/createHat";
 
@@ -7,21 +7,26 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Build a hat standing on a circular brim with its crown toward `+Y`.
    *
-   * The `hold` pinches the brim near its right edge at `-X`. The `wear`
-   * socket faces down from the inner crown.
+   * The `hold` pinches the brim near its right edge at `-X`. The `wear` socket
+   * faces down from the inner crown.
    *
-   * @param params Optional ID and finite brim and crown diameters, height or mass
+   * @param params Optional ID and brim and crown diameters, height or mass
    *   admitted by the bands. The default ID is `wearable`.
-   * @param seed Numeric seed for omitted values. Omit it for
-   *   a 0.32738 metre brim
-   *   diameter, 0.17181 metre crown diameter and 0.104775 metre height.
+   * @param seed Numeric seed for omitted values. Omit it for a 0.32738 metre
+   *   brim diameter, 0.17181 metre crown diameter and 0.104775 metre height.
    * @returns The brim and crown with their grasp and wearing frames.
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
-  export function create(params?: Pick<
-    WornPropDraw.IParams,
-    "id" | "width" | "depth" | "height" | "mass"
-  >, seed?: number): AutoMovieArchetype<AutoMovieArchetypeHat.Affordance, AutoMovieArchetypeHat.Dimension> {
+  export function create(
+    params?: Pick<
+      WornPropDraw.IParams,
+      "id" | "width" | "depth" | "height" | "mass"
+    >,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeHat.Affordance,
+    AutoMovieArchetypeHat.Dimension
+  > {
     return createHatImplementation(params, seed);
   }
 
@@ -29,6 +34,8 @@ export namespace AutoMovieArchetypeHat {
   export type Affordance = "hold" | "wear";
 
   /**
-   * Brim diameter as width, crown diameter as depth and height in metres. Mass is in kilograms.
+   * Brim diameter as width, crown diameter as depth and height in metres. Mass
+   * is in kilograms.
    */
-  export type Dimension = "depth" | "height" | "mass" | "width";}
+  export type Dimension = "depth" | "height" | "mass" | "width";
+}

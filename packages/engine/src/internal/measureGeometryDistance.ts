@@ -6,8 +6,8 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createGeometryActorReader } from "./createGeometryActorReader";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
  * Measure Euclidean distance in world metres between point, landmark or
@@ -15,17 +15,18 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
  */
 export function measureGeometryDistance(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "distance" }>,
+  request: IAutoMovieGeometryQuery.IDistance,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
 
   if (request.time !== undefined && request.time < 0)
     throw new Error(
-      `Distance sample time ${request.time} is invalid. Choose a finite non-negative shot time.`,
+      `Distance sample time ${request.time} is invalid. Choose a non-negative shot time.`,
     );
 
-  const options: { shot?: string; time?: number } = {
+  const options: IMeasureGeometryDistanceOptions = {
     shot: request.shot,
     time: request.time,
   };
@@ -44,6 +45,13 @@ export function measureGeometryDistance(
 
   return {
     kind: "distance",
-    meters: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(left, right)),
+    meters: AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(left, right),
+    ),
   };
+}
+
+interface IMeasureGeometryDistanceOptions {
+  shot?: string;
+  time?: number;
 }

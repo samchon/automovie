@@ -1,10 +1,10 @@
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
 /*
  * Append a type violation for a value outside a safe-integer interval.
  */
 export function validateSoftInteger(
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
   path: string,
   label: string,
   value: number,
@@ -12,12 +12,10 @@ export function validateSoftInteger(
   max: number,
 ): void {
   if (
-    !(
-      value >= min &&
-      value <= max &&
-      Math.abs(value) <= Number.MAX_SAFE_INTEGER &&
-      Math.floor(value) === value
-    )
+    value < min ||
+    value > max ||
+    Math.abs(value) > Number.MAX_SAFE_INTEGER ||
+    Math.floor(value) !== value
   )
     out.push(
       "type",

@@ -9,61 +9,21 @@ import type {
 
 export namespace IAutoMovieRecoveryChartAssembly {
   /**
-   * Merge chart controls and patch references with chart-scoped patch IDs and
-   * explicit boundary orientation. Reconcile matching shared boundary
-   * authorities with canonical bindings, and keep unmatched boundary evidence
-   * visible. Registered controls remain in millimetres.
+   * Input `charts` of the operation: Merge chart controls and patch references
+   * with chart-scoped patch IDs and explicit boundary orientation.
    */
+  export type ICharts = readonly IChartsItem[];
 
-  export type Operation = (
-    charts: readonly {
-      /** Stable chart name used to address its generated patches. */
-      name: string;
-
-      /** Fitted chart-local control positions in registered millimetres. */
-      controlsMm: readonly Readonly<AutoMovieVector3Tuple>[];
-
-      /** Local patch nets addressed through the chart's fitted registry. */
-      patches: readonly {
-        /** Local fitted patch identifier within this chart. */
-        id: string;
-        /** Sixteen local control indices per patch in U-fastest order. */
-        controlIds: readonly number[];
-      }[];
-
-      /** Tensor knot coordinates used to map chart patch and boundary ordinals. */
-      partition: {
-        /** Ordered normalized U partition knots. */
-        u: readonly number[];
-        /** Ordered normalized V partition knots. */
-        v: readonly number[];
-      };
-
-      /**
-       * Declared sides and oriented curve spans that supply canonical boundary
-       * authority.
-       */
-      boundaries: readonly ReturnType<
-        ReturnType<IAutoMovieRecoveryChartBoundary.Operation>["get"]
-      >[];
-
-      /**
-       * Optional rectangular leaf registries. Complete leaf layouts select leaf
-       * assembly.
-       */
-      leafLayout?: ReturnType<IAutoMovieRecoveryChartLeafFit.Operation>["leafLayout"];
-    }[],
-  ) => {
+  /**
+   * Result of the operation: Merge chart controls and patch references with
+   * chart-scoped patch IDs and explicit boundary orientation.
+   */
+  export interface IResult {
     /** Combined generated control registry in registered millimetres. */
     controlsMm: Readonly<AutoMovieVector3Tuple>[];
 
     /** Combined patch list addressing the returned registry. */
-    patches: {
-      /** Generated patch id scoped to its source chart. */
-      id: string;
-      /** Sixteen combined control indices in U-fastest Bernstein order. */
-      controlIds: number[];
-    }[];
+    patches: IResultPatch[];
 
     /** Available unmatched-span, boundary and numerical assembly findings. */
     diagnostics: string[];
@@ -91,5 +51,56 @@ export namespace IAutoMovieRecoveryChartAssembly {
 
     /** Oriented patch-side bindings into the canonical authorities. */
     boundaryBindings?: IAutoMovieBicubicAtlasGeometry["boundaryBindings"];
-  };
+  }
+
+  /** One element of `patches` of one element of `ICharts`. */
+  export interface IChartsItemPatch {
+    /** Local fitted patch identifier within this chart. */
+    id: string;
+    /** Sixteen local control indices per patch in U-fastest order. */
+    controlIds: readonly number[];
+  }
+
+  /** The `partition` of one element of `ICharts`. */
+  export interface IChartsItemPartition {
+    /** Ordered normalized U partition knots. */
+    u: readonly number[];
+    /** Ordered normalized V partition knots. */
+    v: readonly number[];
+  }
+
+  /** One element of `patches` of `IResult`. */
+  export interface IResultPatch {
+    /** Generated patch id scoped to its source chart. */
+    id: string;
+    /** Sixteen combined control indices in U-fastest Bernstein order. */
+    controlIds: number[];
+  }
+
+  /** One element of `ICharts`. */
+  export interface IChartsItem {
+    /** Stable chart name used to address its generated patches. */
+    name: string;
+
+    /** Fitted chart-local control positions in registered millimetres. */
+    controlsMm: readonly Readonly<AutoMovieVector3Tuple>[];
+
+    /** Local patch nets addressed through the chart's fitted registry. */
+    patches: readonly IChartsItemPatch[];
+
+    /** Tensor knot coordinates used to map chart patch and boundary ordinals. */
+    partition: IChartsItemPartition;
+
+    /**
+     * Declared sides and oriented curve spans that supply canonical boundary
+     * authority.
+     */
+    boundaries: readonly IAutoMovieRecoveryChartBoundary.IFittedBoundary[];
+
+    /**
+     * Optional rectangular leaf registries. Complete leaf layouts select leaf
+     * assembly.
+     */
+    leafLayout?: IAutoMovieRecoveryChartLeafFit.Result["leafLayout"];
+  }
 }

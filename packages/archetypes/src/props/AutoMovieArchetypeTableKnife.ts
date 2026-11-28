@@ -1,31 +1,42 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { HandToolDraw } from "./internal/HandToolDraw";
 
 /**
- * Constructs a table knife proxy with a precision grip and a food-side edge contact.
+ * Constructs a table knife proxy with a precision grip and a food-side edge
+ * contact.
  */
 export namespace AutoMovieArchetypeTableKnife {
   /**
    * Build a table knife with its butt at the origin and blade toward `+Y`.
    *
-   * @param params Optional scene ID, finite 0.006 to 0.013 metre grip
-   *   diameter and an Eichenlaub or Robert Welch model. ID defaults to `tool`.
+   * @param params Optional scene ID, finite 0.006 to 0.013 metre grip diameter
+   *   and an Eichenlaub or Robert Welch model. ID defaults to `tool`.
    * @param seed Numeric seed for the omitted model and grip diameter. The
    *   default is Eichenlaub at 0.225 metres long with a 0.0095 metre grip.
    * @returns The knife with `grip` facing `-Z` and edge `face` facing `+Z`.
-   * @throws {AutoMovieArchetypeRefusal} If the model or grip diameter is inadmissible.
+   * @throws {AutoMovieArchetypeRefusal} If the model or grip diameter is
+   *   inadmissible.
    */
   export function create(
     params: AutoMovieArchetypeTableKnife.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeTableKnife.Affordance, AutoMovieArchetypeTableKnife.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTableKnife.Affordance,
+    AutoMovieArchetypeTableKnife.Dimension
+  > {
     const {
       builder,
       d,
-    }: ReturnType<typeof HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>> =
-      HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>("knife", params, seed);
+    }: ReturnType<
+      typeof HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>
+    > = HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>(
+      "knife",
+      params,
+      seed,
+    );
     const length: number = d.length!;
     const radius: number = d.gripDiameter! / 2;
 
@@ -36,7 +47,11 @@ export namespace AutoMovieArchetypeTableKnife {
     const width: number = d.bladeWidth!;
     builder.box(
       "blade",
-      AutoMovieEngineVector3.create(width * HandToolDraw.KNIFE_THICKNESS, d.blade!, width),
+      AutoMovieEngineVector3.create(
+        width * HandToolDraw.KNIFE_THICKNESS,
+        d.blade!,
+        width,
+      ),
       AutoMovieEngineVector3.create(0, handle + d.blade! / 2, 0),
       { color: "#b9bcc0" },
     );
@@ -60,9 +75,9 @@ export namespace AutoMovieArchetypeTableKnife {
   export type Affordance = "face" | "grip";
 
   /**
-   * Length and blade length follow Y. Blade width spans Z from spine to
-   * edge. The handle diameter and blade measurements use metres and the
-   * model's mass uses kilograms.
+   * Length and blade length follow Y. Blade width spans Z from spine to edge.
+   * The handle diameter and blade measurements use metres and the model's mass
+   * uses kilograms.
    */
   export type Dimension =
     | "blade"
@@ -71,17 +86,15 @@ export namespace AutoMovieArchetypeTableKnife {
     | "length"
     | "mass";
 
-
-  /**
-   * Optional identity, grip diameter and a complete manufacturer's knife model.
-   */
+  /** Optional identity, grip diameter and a complete manufacturer's knife model. */
   export interface IParams {
     /** Scene object ID, defaulting to `tool`. */
     id?: string;
     /** Finite handle diameter in metres within the 0.006 to 0.013 band. */
     gripDiameter?: number;
     /**
-     * Selects `eichenlaub` or `robertWelch`. Omit it and the seed for `eichenlaub`.
+     * Selects `eichenlaub` or `robertWelch`. Omit it and the seed for
+     * `eichenlaub`.
      */
     model?: HandToolDraw.Model;
   }

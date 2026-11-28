@@ -5,10 +5,10 @@ import * as THREE from "three";
  * Caller owns this new material; no decoded texture or shader table is
  * acquired.
  */
-export const defaultMaterial: () => THREE.MeshStandardMaterial =
-  (): THREE.MeshStandardMaterial =>
-    new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0.8, 0.8, 0.8),
-      metalness: 0,
-      roughness: 0.9,
-    });
+export function defaultMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0.8, 0.8, 0.8),
+    metalness: 0,
+    roughness: 0.9,
+  });
+}

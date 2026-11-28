@@ -2,10 +2,10 @@ import type { IAutoMovieCrowdAgent } from "./IAutoMovieCrowdAgent";
 
 /**
  * Plan-time floor steering inputs and retained trajectory readers.
- * AutoMovieEngineMotionCrowd.steer admits finite positive agent radii and desired speeds,
- * finite starts and nonempty goals; integrateMotionTrajectory admits the
- * interval and step for a nonempty crowd. Other geometry and law ranges remain
- * caller obligations.
+ * AutoMovieEngineMotionCrowd.steer admits positive agent radii and desired
+ * speeds and nonempty goals; integrateMotionTrajectory admits the interval and
+ * step for a nonempty crowd. Other geometry and law ranges remain caller
+ * obligations.
  */
 export namespace IAutoMovieSteerCrowd {
   /** What a pass is planned from. */
@@ -27,7 +27,8 @@ export namespace IAutoMovieSteerCrowd {
     to: number;
 
     /**
-     * The integrator's step, seconds; AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() when
+     * The integrator's step, seconds;
+     * AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() when
      * absent.
      */
     step?: number;
@@ -42,9 +43,8 @@ export namespace IAutoMovieSteerCrowd {
   /** The law object of {@link IProps}. */
   export type IPropsLaw = {
     /**
-     * Positive finite response time in seconds for desired-velocity
-     * relaxation; defaults to 0.5 seconds when law is absent. Not
-     * range-checked here.
+     * Positive finite response time in seconds for desired-velocity relaxation;
+     * defaults to 0.5 seconds when law is absent. Not range-checked here.
      */
     relaxation: number;
     /**

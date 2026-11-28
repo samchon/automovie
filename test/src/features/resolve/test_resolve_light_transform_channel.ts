@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   AutoMovieChannelValueType,
   IAutoMovieChannel,
@@ -16,8 +19,8 @@ import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
 
 /**
- * An offset lamp with nonidentity rotation and nonuniform scale distinguishes retained staged fields from accidental identity defaults.
- *
+ * An offset lamp with nonidentity rotation and nonuniform scale distinguishes
+ * retained staged fields from accidental identity defaults.
  */
 const lamp: IAutoMovieLight = {
   id: "lamp",
@@ -52,73 +55,71 @@ const bulb: IAutoMovieLight = {
 
 const LIGHTS: IAutoMovieLight[] = [lamp, sun, bulb];
 
-const pointer: (
+function pointer(
   target: string,
   valueType: AutoMovieChannelValueType,
-) => IAutoMovieChannel = (
-  target: string,
-  valueType: AutoMovieChannelValueType,
-): IAutoMovieChannel => ({ kind: "pointer", pointer: target, valueType });
+): IAutoMovieChannel {
+  return { kind: "pointer", pointer: target, valueType };
+}
 
 /** A one-track light clip on a four-second beat. */
-const clip: (
-  id: string,
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-  interpolation?: "step" | "linear",
-) => IAutoMovieClip = (
+function clip(
   id: string,
   channel: IAutoMovieChannel,
   times: number[],
   values: number[],
   interpolation: "step" | "linear" = "linear",
-): IAutoMovieClip => ({
-  id,
-  name: null,
-  duration: 4,
-  loop: false,
-  tracks: [{ channel, times, values, interpolation }],
-});
+): IAutoMovieClip {
+  return {
+    id,
+    name: null,
+    duration: 4,
+    loop: false,
+    tracks: [{ channel, times, values, interpolation }],
+  };
+}
 
 /** A quaternion as the flat `[x, y, z, w]` a keyframe stores. */
-const keyed: (q: IAutoMovieQuaternion) => number[] = (
-  q: IAutoMovieQuaternion,
-): number[] => [q.x, q.y, q.z, q.w];
+function keyed(q: IAutoMovieQuaternion): number[] {
+  return [q.x, q.y, q.z, q.w];
+}
 
 /** Rotation of `deg` about world Y, the axis a light swings across a sky on. */
-const aboutY: (deg: number) => IAutoMovieQuaternion = (
-  deg: number,
-): IAutoMovieQuaternion => AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, deg);
+function aboutY(deg: number): IAutoMovieQuaternion {
+  return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, deg);
+}
 
 /** The direction a light shines: its local −Z, carried by its rotation. */
-const directionOf: (light: IAutoMovieLight) => IAutoMovieVector3 = (
-  light: IAutoMovieLight,
-): IAutoMovieVector3 =>
-  AutoMovieEngineQuaternion.rotateVector(light.transform.rotation, { x: 0, y: 0, z: -1 });
+function directionOf(light: IAutoMovieLight): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(light.transform.rotation, {
+    x: 0,
+    y: 0,
+    z: -1,
+  });
+}
 
 /** Angle in degrees between two unit vectors. */
-const angleBetween: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => {
+function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   const dot: number = a.x * b.x + a.y * b.y + a.z * b.z;
   return (Math.acos(Math.min(1, Math.max(-1, dot))) * 180) / Math.PI;
-};
+}
 
 /** One light of a resolved set, by id. */
-const lightOf: (lights: IAutoMovieLight[], id: string) => IAutoMovieLight = (
-  lights: IAutoMovieLight[],
-  id: string,
-): IAutoMovieLight =>
-  lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
+function lightOf(lights: IAutoMovieLight[], id: string): IAutoMovieLight {
+  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
+}
 
 /** The lamp resolved at `seconds` under `clips`. */
-const lampAt: (clips: IAutoMovieClip[], seconds: number) => IAutoMovieLight = (
-  clips: IAutoMovieClip[],
-  seconds: number,
-): IAutoMovieLight =>
-  lightOf(AutoMovieEngineResolve.resolveShotLighting({ lights: LIGHTS, clips, seconds }), "lamp");
+function lampAt(clips: IAutoMovieClip[], seconds: number): IAutoMovieLight {
+  return lightOf(
+    AutoMovieEngineResolve.resolveShotLighting({
+      lights: LIGHTS,
+      clips,
+      seconds,
+    }),
+    "lamp",
+  );
+}
 
 /** A lamp turning a quarter turn about Y across the beat. */
 const SWING: IAutoMovieClip = clip(
@@ -129,11 +130,16 @@ const SWING: IAutoMovieClip = clip(
 );
 
 /**
- * Light position and rotation tracks change placement while retaining unaddressed staged values.
+ * Light position and rotation tracks change placement while retaining
+ * unaddressed staged values.
  *
- * Existing placement/value tracks accumulate on one light through the shot-lighting pass, and property-kind mismatches must reject.
+ * Existing placement/value tracks accumulate on one light through the
+ * shot-lighting pass, and property-kind mismatches must reject.
  *
- * A positive quarter-turn about Y carries local negative Z to negative X, with midpoint direction (-sin45,0,-cos45). Endpoints and the symmetric midpoint also match normalized lerp, so these checks do not independently establish constant angular speed.
+ * A positive quarter-turn about Y carries local negative Z to negative X, with
+ * midpoint direction (-sin45,0,-cos45). Endpoints and the symmetric midpoint
+ * also match normalized lerp, so these checks do not independently establish
+ * constant angular speed.
  *
  * Scenarios:
  *
@@ -290,15 +296,17 @@ export function test_resolve_light_transform_channel(): void {
   );
 
   // 4. the kind split, in both directions.
-  const throwsOn: (clips: IAutoMovieClip[], fragment: string) => boolean = (
-    clips: IAutoMovieClip[],
-    fragment: string,
-  ): boolean =>
-    throwsError(
+  function throwsOn(clips: IAutoMovieClip[], fragment: string): boolean {
+    return throwsError(
       (): IAutoMovieLight[] =>
-        AutoMovieEngineResolve.resolveShotLighting({ lights: LIGHTS, clips, seconds: 1 }),
+        AutoMovieEngineResolve.resolveShotLighting({
+          lights: LIGHTS,
+          clips,
+          seconds: 1,
+        }),
       [fragment],
     );
+  }
   TestValidator.equals(
     "a directional light has no position and a point light has no rotation",
     namedFacts([

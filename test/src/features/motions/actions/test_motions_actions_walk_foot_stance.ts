@@ -4,17 +4,11 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  humanFootOffset
-} from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
-import {
-  walkFootStance
-} from "../../../../../packages/motions/src/actions/internal/walkFootStance";
 import { TestValidator } from "@nestia/e2e";
 
+import { walkFootStance } from "../../../../../packages/motions/src/actions/internal/walkFootStance";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -65,8 +59,9 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   };
   const foot: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
     walkFootStance(body, "left", flat, 0, 1, 2, -40, 1);
-  const pitch: (seconds: number) => number = (seconds: number): number =>
-    HumanFoot.headingPitch(foot(seconds).placement.rotation).pitch;
+  function pitch(seconds: number): number {
+    return HumanFoot.headingPitch(foot(seconds).placement.rotation).pitch;
+  }
 
   // 1. The strike.
   TestValidator.predicate(

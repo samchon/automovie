@@ -21,9 +21,9 @@ import type {
 import { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../../motion/constants/STATIC_SUPPORT_HEIGHT_EPSILON";
 import { AutoMovieEngineMotionPlanting } from "../../motion";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../../motion/constants/STATIC_SUPPORT_HEIGHT_EPSILON";
 import { sampleStanceTimes } from "../../motion/internal/sampleStanceTimes";
 import { spaceGround } from "../../space/internal/spaceGround";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
@@ -67,10 +67,7 @@ import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
  */
 export function plantPerformShotStanceFeet(
   props: IAutoMoviePlantPerformShotStanceFeet.IProps,
-  admission?: {
-    duration: number;
-    out: IAutoMovieViolationAppendSink;
-  },
+  admission?: IPlantPerformShotStanceFeetAdmission,
 ): IAutoMoviePerformedShot.ISuccess["plants"] {
   const plants: IAutoMoviePerformedShot.ISuccess["plants"] = [];
   const previousByNode: Map<string, IAutoMovieBeatEndActorState> = new Map(
@@ -105,7 +102,8 @@ export function plantPerformShotStanceFeet(
     if (node === undefined) continue;
     const translation: IAutoMovieVector3 = node.transform.translation;
     const rotation: IAutoMovieQuaternion = node.transform.rotation;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(rotation);
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(rotation);
     function toModel(point: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineQuaternion.rotateVector(
         inverse,
@@ -113,7 +111,10 @@ export function plantPerformShotStanceFeet(
       );
     }
     function toWorld(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(translation, AutoMovieEngineQuaternion.rotateVector(rotation, point));
+      return AutoMovieEngineVector3.add(
+        translation,
+        AutoMovieEngineQuaternion.rotateVector(rotation, point),
+      );
     }
 
     let support: IAutoMovieTimedGround | undefined;
@@ -204,7 +205,10 @@ export function plantPerformShotStanceFeet(
         terminalRoot ??=
           motion === undefined
             ? { x: 0, y: 0, z: 0 }
-            : (AutoMovieEngineMotionSampling.sampleMotion(motion, motion.duration).pose.root?.translation ?? {
+            : (AutoMovieEngineMotionSampling.sampleMotion(
+                motion,
+                motion.duration,
+              ).pose.root?.translation ?? {
                 x: 0,
                 y: 0,
                 z: 0,
@@ -226,7 +230,8 @@ export function plantPerformShotStanceFeet(
         ))
           support.at(
             time,
-            AutoMovieEngineMotionSampling.sampleMotion(motion, time).pose.root?.translation ?? {
+            AutoMovieEngineMotionSampling.sampleMotion(motion, time).pose.root
+              ?.translation ?? {
               x: 0,
               y: 0,
               z: 0,
@@ -249,23 +254,28 @@ export function plantPerformShotStanceFeet(
     const restFrames:
       | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
       | undefined = props.restFrames?.(actor);
-    const planted: IAutoMoviePlantedFeet = AutoMovieEngineMotionPlanting.plantStanceFeet({
-      skeleton: rig,
-      motion,
-      jointAxes,
-      restFrames,
-      poseResolution: prepareSkeletonPoseResolution.run(rig, jointAxes, restFrames),
-      groundY: modelGround,
-      support,
-      openingPlants: (prior ?? []).map(
-        (
-          plant: IAutoMovieBeatEndFootPlant,
-        ): Pick<IAutoMovieFootPlant, "foot" | "position"> => ({
-          foot: plant.foot,
-          position: toModel(plant.position),
-        }),
-      ),
-    });
+    const planted: IAutoMoviePlantedFeet =
+      AutoMovieEngineMotionPlanting.plantStanceFeet({
+        skeleton: rig,
+        motion,
+        jointAxes,
+        restFrames,
+        poseResolution: prepareSkeletonPoseResolution.run(
+          rig,
+          jointAxes,
+          restFrames,
+        ),
+        groundY: modelGround,
+        support,
+        openingPlants: (prior ?? []).map(
+          (
+            plant: IAutoMovieBeatEndFootPlant,
+          ): Pick<IAutoMovieFootPlant, "foot" | "position"> => ({
+            foot: plant.foot,
+            position: toModel(plant.position),
+          }),
+        ),
+      });
     if (
       admission !== undefined &&
       scope !== undefined &&
@@ -321,15 +331,7 @@ interface IScopedGaitGround {
  * unsupported sole. In the reference gait the root moves the model's ground
  * plane (local Y=0 before articulation) and may bob around that plane.
  */
-function checkScopedGaitContacts(props: {
-  scope: IStageGround;
-  period: number;
-  duration: number;
-  plants: readonly IAutoMovieFootPlant[];
-  groundEvidence: ReadonlyMap<number, IScopedGaitGround>;
-  out: IAutoMovieViolationAppendSink;
-  path: string;
-}): void {
+function checkScopedGaitContacts(props: ICheckScopedGaitContactsProps): void {
   if (props.period <= 0) return;
   const { indexAt, windowStarts } = props.scope;
   const contacted: Set<number> = new Set();
@@ -359,4 +361,19 @@ function checkScopedGaitContacts(props: {
         { ...foot, rootOffset: { low, high } },
       );
   }
+}
+
+interface IPlantPerformShotStanceFeetAdmission {
+  duration: number;
+  out: IAutoMovieViolationAppendSink;
+}
+
+interface ICheckScopedGaitContactsProps {
+  scope: IStageGround;
+  period: number;
+  duration: number;
+  plants: readonly IAutoMovieFootPlant[];
+  groundEvidence: ReadonlyMap<number, IScopedGaitGround>;
+  out: IAutoMovieViolationAppendSink;
+  path: string;
 }

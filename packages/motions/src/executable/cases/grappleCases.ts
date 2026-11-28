@@ -1,8 +1,16 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidSocket, IAutoMovieComposition, IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidSocket,
+  IAutoMovieComposition,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { clinch } from "../../grappling/internal/clinch";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -31,11 +39,14 @@ export function grappleCases(
       const composition: IAutoMovieComposition = {
         type: "parallel",
         parts: [
-          AutoMovieMotionHumanChain.subject("a").act("clinch", { partner: "b", grip }).node,
+          AutoMovieMotionHumanChain.subject("a").act("clinch", {
+            partner: "b",
+            grip,
+          }).node,
           AutoMovieMotionHumanChain.subject("b").act("stand", { hold: 4 }).node,
         ],
       };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "grapple",
           [
@@ -68,17 +79,20 @@ export function grappleCases(
         const to: number = segment.start + c.to * segment.plan.duration;
         for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
           const frame = who.body.surfaces.sockets[name];
-          const hand = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            frame,
-            performance.bones("a", t).get(frame.bone)!,
-          ).point;
+          const hand =
+            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+              frame,
+              performance.bones("a", t).get(frame.bone)!,
+            ).point;
           const want = clinch.place(
             who.body,
             performance.bones("b", t),
             table[side].region,
             table[side].across,
           ).point;
-          const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hand, want));
+          const gap: number = AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(hand, want),
+          );
           if (gap > worst.value)
             worst = { value: gap, where: `${side} at ${t.toFixed(2)} s` };
         }

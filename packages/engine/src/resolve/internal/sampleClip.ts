@@ -18,7 +18,7 @@ import { lerpChannelValues } from "./lerpChannelValues";
 import { slerpChannelValues } from "./slerpChannelValues";
 
 /*
- * Sample every admitted track at finite clip-local seconds, clamped or
+ * Sample every admitted track at clip-local seconds, clamped or
  * duration-wrapped. STEP changes at exact keys, LINEAR uses quaternion slerp
  * where declared, and cubic Hermite scales tangents by segment duration and
  * normalizes interpolated rotations. Before/after-key endpoints copy authored
@@ -29,8 +29,6 @@ export function sampleClip(
   seconds: number,
 ): Map<string, IAutoMovieSampledChannel> {
   validateClipDuration(clip.duration);
-  if (!Number.isFinite(seconds))
-    throw new Error(`sampleClip seconds must be finite, but was ${seconds}`);
   const time: number = normalizeClipTime(seconds, clip.duration, clip.loop);
   const out: Map<string, IAutoMovieSampledChannel> = new Map<
     string,
@@ -53,17 +51,12 @@ export function sampleClip(
  * `cubicspline` evaluates the glTF cubic Hermite spline from the keyframes'
  * tangents.
  */
-const sampleTrack: (
+function sampleTrack(
   track: IAutoMovieTrack,
   key: string,
   time: number,
   duration: number,
-) => number[] = (
-  track: IAutoMovieTrack,
-  key: string,
-  time: number,
-  duration: number,
-): number[] => {
+): number[] {
   const { times, values, interpolation, channel }: IAutoMovieTrack = track;
   validateTrackShape(track, key, duration);
 
@@ -73,10 +66,10 @@ const sampleTrack: (
   const width: number = cubic ? stride / 3 : stride;
 
   // For cubicspline the value sits between the two tangents, offset by `width`.
-  const valueAt: (i: number) => number[] = (i: number): number[] => {
+  function valueAt(i: number): number[] {
     const base: number = i * stride + (cubic ? width : 0);
     return values.slice(base, base + width);
-  };
+  }
 
   if (time <= times[0]!) return valueAt(0);
   const lastIdx: number = times.length - 1;
@@ -104,7 +97,7 @@ const sampleTrack: (
   return channelIsRotation(channel)
     ? slerpChannelValues(valueAt(lo), valueAt(hi), localT)
     : lerpChannelValues(valueAt(lo), valueAt(hi), localT);
-};
+}
 
 /*
  * GlTF cubic-spline (Hermite) evaluation between keyframes `lo` and `hi`. Each
@@ -113,7 +106,7 @@ const sampleTrack: (
  * results are renormalized (interpolated quaternions drift off the unit
  * sphere).
  */
-const cubicHermite: (
+function cubicHermite(
   track: IAutoMovieTrack,
   lo: number,
   hi: number,
@@ -121,15 +114,7 @@ const cubicHermite: (
   t: number,
   width: number,
   stride: number,
-) => number[] = (
-  track: IAutoMovieTrack,
-  lo: number,
-  hi: number,
-  span: number,
-  t: number,
-  width: number,
-  stride: number,
-): number[] => {
+): number[] {
   const { values, channel }: IAutoMovieTrack = track;
   const out: number[] = new Array<number>(width);
   for (let c: number = 0; c < width; ++c) {
@@ -140,11 +125,9 @@ const cubicHermite: (
     out[c] = cubicHermiteValue(vLo, bLo, vHi, aHi, span, t);
   }
   return channelIsRotation(channel) ? normalizeQuatArray(out) : out;
-};
+}
 
-const normalizeQuatArray: (q: number[]) => number[] = (
-  q: number[],
-): number[] => {
+function normalizeQuatArray(q: number[]): number[] {
   const n: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({
     x: q[0]!,
     y: q[1]!,
@@ -152,19 +135,17 @@ const normalizeQuatArray: (q: number[]) => number[] = (
     w: q[3]!,
   });
   return [n.x, n.y, n.z, n.w];
-};
+}
 
 /*
  * The clip's own duration. Duration comes from the shared contract
  * (clipDurationFault), so the artifact gate that exists to spare a
  * consumer this throw refuses exactly what would reach it (#1353).
  */
-const validateClipDuration: (duration: number) => void = (
-  duration: number,
-): void => {
+function validateClipDuration(duration: number): void {
   const fault: IAutoMovieClipShapeFault | null = clipDurationFault(duration);
   if (fault !== null) throw new Error(`sampleClip clip ${fault.message}`);
-};
+}
 
 /*
  * One track's keyframe payload, read through the shared contract. The sampler
@@ -172,14 +153,14 @@ const validateClipDuration: (duration: number) => void = (
  * front of this one let it through, which is an engine defect rather than an
  * authoring one, and one sentence is what a stack trace can carry (#1353).
  */
-const validateTrackShape: (
+function validateTrackShape(
   track: IAutoMovieTrack,
   key: string,
   duration: number,
-) => void = (track: IAutoMovieTrack, key: string, duration: number): void => {
+): void {
   const fault: IAutoMovieClipShapeFault = clipTrackShapeFaults(
     track,
     duration,
   )[0];
   if (fault !== undefined) throw new Error(`track "${key}" ${fault.message}`);
-};
+}

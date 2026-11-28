@@ -20,7 +20,7 @@ import { sectionPlaneDistance } from "./sectionPlaneDistance";
  * distance arithmetic remain; finite box coordinates alone do not certify exact
  * distances.
  *
- * Throws a `RangeError` when a corner coordinate is not finite or `min` exceeds
+ * Throws a `RangeError` when `min` exceeds
  * `max` on an axis, because the support corners of such a box are swapped and a
  * box wholly kept would read as cut; a degenerate plane throws as
  * sectionPlaneDistance does.
@@ -37,7 +37,7 @@ export function classifySectionPlaneBox(
   for (const axis of AXES)
     if (props.min[axis] > props.max[axis])
       throw new RangeError(
-        `Section box ${axis} range [${props.min[axis]}, ${props.max[axis]}] must be finite with min not above max.`,
+        `Section box ${axis} range [${props.min[axis]}, ${props.max[axis]}] must have min not above max.`,
       );
   let crossed: boolean = false;
   for (const plane of props.planes) {

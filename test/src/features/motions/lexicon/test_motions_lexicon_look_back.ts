@@ -51,8 +51,8 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
     { at: { ...origin, y: 0.73, z: 0.37 }, yaw: 0 },
   );
   const actor = AutoMovieMotionHumanChain.subject("actor");
-  const take = (chain: typeof actor, carries: boolean = false) =>
-    new AutoMovieMotionHumanPerformance({
+  function take(chain: typeof actor, carries: boolean = false) {
+    return new AutoMovieMotionHumanPerformance({
       seed: "return glance",
       performers: [
         {
@@ -66,17 +66,20 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
       props: carries ? [carton] : [],
       composition: chain.node,
     });
+  }
   const quick = take(
     actor.look({ target: flank, cue: "signal", duration: 0.85 }, "look"),
   );
   const deliberate = take(
     actor.look({ target: flank, cue: "seen", duration: 1.35 }, "look"),
   );
-  const at = (
+  function at(
     scene: AutoMovieMotionHumanPerformance,
     of: string,
     event: string,
-  ): number => scene.instant({ of, event });
+  ): number {
+    return scene.instant({ of, event });
+  }
   TestValidator.predicate(
     "the signal draws a quicker response at the same target",
     at(quick, "look", "gazeOn") < at(deliberate, "look", "gazeOn") &&
@@ -122,14 +125,15 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
   const settled = at(scene, "rear", "settled");
   // The displayed overlay fades out at its end. Sample inside its gaze shift.
   const rear = (gazeOn + settled) / 2;
-  const heading = (
+  function heading(
     performance: AutoMovieMotionHumanPerformance,
     seconds: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       performance.bones("actor", seconds).get("head")!.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
+  }
   TestValidator.predicate(
     "the displayed rear glance turns the head during the carrier walk",
     at(scene, "out", "start") < gazeOn &&
@@ -171,7 +175,7 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
     "the first resumed heel strike reaches the floor",
     Math.abs(placedHeel.point.y) < 0.015,
   );
-  const localCarton = (seconds: number): IAutoMovieVector3 => {
+  function localCarton(seconds: number): IAutoMovieVector3 {
     const hand = scene.bones("actor", seconds).get("leftHand")!;
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(hand.worldRotation),
@@ -180,7 +184,7 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
         hand.worldPosition,
       ),
     );
-  };
+  }
   const held = localCarton(at(scene, "out", "start") + 0.05);
   for (const seconds of [rear, quarter, reverse, firstStep, end]) {
     TestValidator.predicate(

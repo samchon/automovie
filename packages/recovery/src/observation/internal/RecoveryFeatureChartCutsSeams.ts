@@ -10,11 +10,11 @@ import type {
  * Publish maximal feature arcs with their two actual coherent boundary banks.
  */
 export function RecoveryFeatureChartCutsSeams(
-  context: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[0],
-  fail: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[1],
-  edge: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[2],
-  lex: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[3],
-): ReturnType<IAutoMovieRecoveryFeatureChartCutsSeams.Operation> {
+  context: IAutoMovieRecoveryFeatureChartCutsSeams.IContext,
+  fail: (reason: string) => never,
+  edge: (a: number, b: number) => string,
+  lex: (a: string, b: string) => number,
+): IAutoMovieRecoveryFeatureChartCuts.IResult {
   const {
     subdivided,
     expanded,
@@ -38,9 +38,9 @@ export function RecoveryFeatureChartCutsSeams(
     actual: IAutoMovieRecoveryObservedMeshTopology;
     localOf: Map<number, number>;
     chartOf: Map<number, number>;
-    charts: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["charts"];
+    charts: IAutoMovieRecoveryFeatureChartCuts.IResult["charts"];
     triangles: [number, number, number][];
-    insertions: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["insertions"];
+    insertions: IAutoMovieRecoveryFeatureChartCuts.IResult["insertions"];
     diagnostics: string[];
     observationDisplacementUpperMm: number;
   } = context;
@@ -54,8 +54,9 @@ export function RecoveryFeatureChartCutsSeams(
     visited: Set<string> = new Set(),
     arcs: Arc[] = [],
     physicalBoundary: Set<number> = new Set(subdivided.cycles.flat());
-  const vertexWord: (id: number) => string = (id: number): string =>
-    JSON.stringify([physical[id], occurrences[id]]);
+  function vertexWord(id: number): string {
+    return JSON.stringify([physical[id], occurrences[id]]);
+  }
   for (const [key, feature] of expanded)
     for (const id of [feature.a, feature.b]) {
       const rows: string[] = featureAt.get(id) ?? [];
@@ -64,13 +65,10 @@ export function RecoveryFeatureChartCutsSeams(
     }
   // Two feature edges at an existing physical boundary have three incident fans.
   // They cannot continue one two-bank arc through that boundary junction.
-  const junction: (id: number) => boolean = (id: number): boolean =>
-    featureAt.get(id)!.length !== 2 || physicalBoundary.has(id);
-  const installArc: (
-    path: number[],
-    edges: string[],
-    closed: boolean,
-  ) => void = (path: number[], edges: string[], closed: boolean): void => {
+  function junction(id: number): boolean {
+    return featureAt.get(id)!.length !== 2 || physicalBoundary.has(id);
+  }
+  function installArc(path: number[], edges: string[], closed: boolean): void {
     const forward: string = JSON.stringify(path.map(vertexWord)),
       reverse: string = JSON.stringify([...path].reverse().map(vertexWord)),
       reversed: boolean = reverse < forward;
@@ -80,11 +78,8 @@ export function RecoveryFeatureChartCutsSeams(
       closed,
       word: reversed ? reverse : forward,
     });
-  };
-  const walk: (first: number, firstEdge: string) => void = (
-    first: number,
-    firstEdge: string,
-  ): void => {
+  }
+  function walk(first: number, firstEdge: string): void {
     const path: number[] = [first],
       edges: string[] = [];
     let current: number = first,
@@ -107,7 +102,7 @@ export function RecoveryFeatureChartCutsSeams(
                 path[1]!,
               ),
             at: number = path.indexOf(anchor);
-          if (!(at > 0 && at < path.length - 1))
+          if (at <= 0 || at >= path.length - 1)
             fail(
               "a junction-return feature loop lacks a distinct interior arc anchor",
             );
@@ -127,7 +122,7 @@ export function RecoveryFeatureChartCutsSeams(
       current = next;
       key = outgoing[0] === key ? outgoing[1]! : outgoing[0]!;
     }
-  };
+  }
   const orderedVertices: number[] = [...featureAt.keys()].sort(
     (a: number, b: number): number => lex(vertexWord(a), vertexWord(b)),
   );
@@ -147,8 +142,7 @@ export function RecoveryFeatureChartCutsSeams(
   for (const id of orderedVertices)
     for (const key of featureAt.get(id)!) if (!visited.has(key)) walk(id, key);
   arcs.sort((a: Arc, b: Arc): number => lex(a.word, b.word));
-  const seams: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["seams"] =
-    [];
+  const seams: IAutoMovieRecoveryFeatureChartCuts.IResult["seams"] = [];
   for (const arc of arcs) {
     const banks: [number[], number[]] = [[], []];
     for (let k: number = 0; k < arc.edges.length; k++) {
@@ -191,7 +185,7 @@ export function RecoveryFeatureChartCutsSeams(
         banks[bank]!.push(to);
       }
     }
-    const bind = (path: number[]): { chart: number; path: number[] } => {
+    function bind(path: number[]): IRecoveryFeatureChartCutsSeamsBindResult {
       const chart: number = chartOf.get(path[0]!)!;
       if (
         path.some((id: number): boolean => chartOf.get(id) !== chart) ||
@@ -202,8 +196,8 @@ export function RecoveryFeatureChartCutsSeams(
         chart,
         path: path.map((id: number): number => localOf.get(id)!),
       };
-    };
-    const bindings: ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation>["seams"][number]["banks"] =
+    }
+    const bindings: IAutoMovieRecoveryFeatureChartCuts.IResult["seams"][number]["banks"] =
       [bind(banks[0]), bind(banks[1])];
     seams.push({
       id: `feature-arc.${seams.length}`,
@@ -232,4 +226,9 @@ export function RecoveryFeatureChartCutsSeams(
     observationDisplacementUpperMm,
     diagnostics,
   };
+}
+
+interface IRecoveryFeatureChartCutsSeamsBindResult {
+  chart: number;
+  path: number[];
 }

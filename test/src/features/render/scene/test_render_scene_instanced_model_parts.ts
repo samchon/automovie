@@ -1,6 +1,7 @@
-import { AutoMovieRenderFormationGeometry } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
+
+import { instancedModelParts } from "../../../../../packages/render/src/scene/internal/instancedModelParts";
 
 /**
  * `instancedModelParts` lists the meshes of a model in traversal order.
@@ -21,7 +22,7 @@ export function test_render_scene_instanced_model_parts(): void {
   const second: THREE.Mesh = new THREE.Mesh();
   root.add(first, nested, new THREE.Line());
   nested.add(second);
-  const parts: THREE.Mesh[] = AutoMovieRenderFormationGeometry.instancedModelParts(root);
+  const parts: THREE.Mesh[] = instancedModelParts(root);
   TestValidator.predicate(
     "meshes in order",
     parts.length === 2 && parts[0] === first && parts[1] === second,

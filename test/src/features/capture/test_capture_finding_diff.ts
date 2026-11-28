@@ -7,7 +7,10 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { createCaptureMemory } from "./createCaptureMemory";
@@ -78,21 +81,17 @@ export async function test_capture_finding_diff(): Promise<void> {
   const pixels: Uint8ClampedArray = new Uint8ClampedArray(32 * 18 * 4).fill(
     128,
   );
-  const capture: (
-    text: string,
-    sample: ((seconds: number) => ISample) | null,
-    scope?: string,
-    fps?: number,
-    shotSeconds?: (seconds: number) => number,
-  ) => Promise<IAutoMovieCaptureFindingDiff | undefined> = async (
+  async function capture(
     text: string,
     sample: ((seconds: number) => ISample) | null,
     scope: string = "shot",
     fps: number = SUBJECT.fps,
     shotSeconds?: (seconds: number) => number,
-  ): Promise<IAutoMovieCaptureFindingDiff | undefined> => {
+  ): Promise<IAutoMovieCaptureFindingDiff | undefined> {
     const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text)),
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ),
       subject: { ...SUBJECT, fps },
       cuts: [],
     });
@@ -135,37 +134,39 @@ export async function test_capture_finding_diff(): Promise<void> {
         match: "cell",
       });
     return record.comparison?.findings;
-  };
-  const finding: (
-    key: string,
-    rank?: number,
-    confidence?: "candidate" | "confirmed",
-    category?: "error" | "warning",
-  ) => IAutoMovieInspectionDiagnostics.IFinding = (
+  }
+  function finding(
     key: string,
     rank?: number,
     confidence: "candidate" | "confirmed" = "confirmed",
     category: "error" | "warning" = "error",
-  ): IAutoMovieInspectionDiagnostics.IFinding => ({
-    check: "probe",
-    key,
-    code: `probe-${key}`,
-    paths: [key],
-    category,
-    confidence,
-    message: `probe ${key}`,
-    witness: rank === undefined ? {} : { rank },
-  });
-  const row: (
-    key: string,
-    status?: "checked" | "deferred",
-  ) => IAutoMovieInspectionDiagnostics.ICoverage = (
+  ): IAutoMovieInspectionDiagnostics.IFinding {
+    return {
+      check: "probe",
+      key,
+      code: `probe-${key}`,
+      paths: [key],
+      category,
+      confidence,
+      message: `probe ${key}`,
+      witness: rank === undefined ? {} : { rank },
+    };
+  }
+  function row(
     key: string,
     status: "checked" | "deferred" = "checked",
-  ): IAutoMovieInspectionDiagnostics.ICoverage =>
-    status === "checked"
-      ? { check: "probe", key, required: true, status }
-      : { check: "probe", key, required: true, status, reason: "budget" };
+  ): IAutoMovieInspectionDiagnostics.ICoverage {
+    return status === "checked"
+      ? { check: "probe", key, required: true, success: true }
+      : {
+          check: "probe",
+          key,
+          required: true,
+          success: false,
+          type: status,
+          reason: "budget",
+        };
+  }
   const fixed: (
     findings: IAutoMovieInspectionDiagnostics.IFinding[],
     coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
@@ -175,12 +176,10 @@ export async function test_capture_finding_diff(): Promise<void> {
       coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
     ): ((seconds: number) => ISample) =>
     (): ISample => ({ findings, coverage });
-  const states: (
+  function states(
     diff: IAutoMovieCaptureFindingDiff | undefined,
-  ) => [string, string[]] | null = (
-    diff: IAutoMovieCaptureFindingDiff | undefined,
-  ): [string, string[]] | null =>
-    diff?.state === "compared"
+  ): [string, string[]] | null {
+    return diff?.success === true
       ? [
           diff.outcome,
           diff.entries.map(
@@ -195,6 +194,7 @@ export async function test_capture_finding_diff(): Promise<void> {
           ),
         ]
       : null;
+  }
 
   // 1. A fixed error.
   await capture("at=1&round=f1", fixed([finding("a")], [row("a")]));
@@ -323,7 +323,7 @@ export async function test_capture_finding_diff(): Promise<void> {
   );
   TestValidator.equals(
     "two episodes give one entry at the worse observation",
-    split?.state === "compared"
+    split?.success === true
       ? split.entries.map(
           (entry: IAutoMovieCaptureFindingDiff.IEntry): unknown[] => [
             entry.state,
@@ -341,7 +341,7 @@ export async function test_capture_finding_diff(): Promise<void> {
   TestValidator.equals(
     "a record without diagnostics omits the diff and names it",
     await capture("at=1&round=o2&compare=o1", fixed([], [row("a")])),
-    { state: "omitted", lacking: ["earlier"] },
+    { success: false, lacking: ["earlier"] },
   );
 
   // 12. A lower rank at a different time is not a measured improvement.
@@ -356,7 +356,7 @@ export async function test_capture_finding_diff(): Promise<void> {
     ["same", ["a:unmatched:not-sampled"]],
   );
   const unmatched: IAutoMovieCaptureFindingDiff.IEntry | undefined =
-    disjoint?.state === "compared" ? disjoint.entries[0] : undefined;
+    disjoint?.success === true ? disjoint.entries[0] : undefined;
   TestValidator.equals(
     "both observations remain available",
     [
@@ -377,7 +377,7 @@ export async function test_capture_finding_diff(): Promise<void> {
     ["same", ["a:unmatched:not-sampled"]],
   );
   const omittedWorst: IAutoMovieCaptureFindingDiff.IEntry | undefined =
-    partial?.state === "compared" ? partial.entries[0] : undefined;
+    partial?.success === true ? partial.entries[0] : undefined;
   TestValidator.equals(
     "the omitted earlier witness still points at two seconds",
     omittedWorst?.earlier?.time.filmSeconds,
@@ -446,10 +446,12 @@ export async function test_capture_finding_diff(): Promise<void> {
   // 18. Equal elapsed bounds can enclose different sampled frames.
   const dense: string = "at=0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1";
   const sparse: string = "at=0,0.5,1";
-  const atTenth: (seconds: number) => ISample = (seconds: number): ISample => ({
-    findings: seconds === 0.1 ? [finding("a", 9)] : [],
-    coverage: [row("a")],
-  });
+  function atTenth(seconds: number): ISample {
+    return {
+      findings: seconds === 0.1 ? [finding("a", 9)] : [],
+      coverage: [row("a")],
+    };
+  }
   await capture(`${dense}&round=g1`, atTenth);
   const carriedAcrossGrids: IAutoMovieCaptureFindingDiff | undefined =
     await capture(
@@ -499,7 +501,9 @@ export async function test_capture_finding_diff(): Promise<void> {
     ["better", ["a:fixed"]],
   );
 
-  const shotTime = (seconds: number): number => seconds;
+  function shotTime(seconds: number): number {
+    return seconds;
+  }
   await capture(
     "at=1&round=k1",
     fixed([finding("a", 5)], [row("a")]),
@@ -507,17 +511,18 @@ export async function test_capture_finding_diff(): Promise<void> {
     2,
     shotTime,
   );
-  const rebuilt = async (
+  async function rebuilt(
     round: string,
     shotSeconds: (seconds: number) => number,
-  ): Promise<IAutoMovieCaptureFindingDiff | undefined> =>
-    capture(
+  ): Promise<IAutoMovieCaptureFindingDiff | undefined> {
+    return capture(
       `at=0.5,1,1.5&round=${round}&compare=k1`,
       fixed([], [row("a")]),
       "shot",
       2,
       shotSeconds,
     );
+  }
   TestValidator.equals(
     "only the matching shot clock covers the interior former error",
     [
@@ -550,17 +555,18 @@ export async function test_capture_finding_diff(): Promise<void> {
       },
     }),
   );
-  const atLegacy = async (
+  async function atLegacy(
     seconds: string,
     round: string,
-  ): Promise<IAutoMovieCaptureFindingDiff | undefined> =>
-    capture(
+  ): Promise<IAutoMovieCaptureFindingDiff | undefined> {
+    return capture(
       `at=${seconds}&round=${round}&compare=k4`,
       fixed([finding("a", 5)], [row("a")]),
       "shot",
       2,
       shotTime,
     );
+  }
   TestValidator.equals(
     "a legacy range can prove a recorded endpoint but not its interior clock",
     [await atLegacy("1", "k5"), await atLegacy("0.5", "k6")].map(states),
@@ -581,10 +587,12 @@ export async function test_capture_finding_diff(): Promise<void> {
       },
     },
   };
-  const layered = (seconds: number): ISample => ({
-    findings: [seconds === 1 ? addressed : finding("a", 9)],
-    coverage: [row("a")],
-  });
+  function layered(seconds: number): ISample {
+    return {
+      findings: [seconds === 1 ? addressed : finding("a", 9)],
+      coverage: [row("a")],
+    };
+  }
   await capture("at=0.5,1,1.5&round=l1", layered, "shot", 2);
   const filmOnly: IAutoMovieCaptureFindingDiff | undefined = await capture(
     "at=0.5,1,1.5&round=l2&compare=l1",

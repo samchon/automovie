@@ -28,39 +28,32 @@ const TURN: IAutoMovieChannel = {
 };
 
 /** A one second clip of the given tracks. */
-const clip: (
-  tracks: IAutoMovieClip["tracks"],
-  loop?: boolean,
-) => IAutoMovieClip = (
+function clip(
   tracks: IAutoMovieClip["tracks"],
   loop: boolean = false,
-): IAutoMovieClip => ({ id: "clip", name: null, duration: 1, loop, tracks });
+): IAutoMovieClip {
+  return { id: "clip", name: null, duration: 1, loop, tracks };
+}
 
 /** One translation track from 0 to 10 in x over [0, 1] under an interpolation. */
-const slide: (
+function slide(
   interpolation: AutoMovieInterpolation,
   values: number[],
-) => IAutoMovieClip["tracks"][number] = (
-  interpolation: AutoMovieInterpolation,
-  values: number[],
-): IAutoMovieClip["tracks"][number] => ({
-  channel: SLIDE,
-  times: [0, 1],
-  values,
-  interpolation,
-});
+): IAutoMovieClip["tracks"][number] {
+  return {
+    channel: SLIDE,
+    times: [0, 1],
+    values,
+    interpolation,
+  };
+}
 
 /** The sampled value of the first channel at a time. */
-const value: (source: IAutoMovieClip, seconds: number) => number[] = (
-  source: IAutoMovieClip,
-  seconds: number,
-): number[] => {
-  const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClip(
-    source,
-    seconds,
-  );
+function value(source: IAutoMovieClip, seconds: number): number[] {
+  const sampled: Map<string, IAutoMovieSampledChannel> =
+    AutoMovieEngineSequence.sampleClip(source, seconds);
   return [...sampled.values()][0]!.value;
-};
+}
 
 /**
  * `sampleClip` reads every track of a clip at a time: linear, step, cubic
@@ -74,8 +67,8 @@ const value: (source: IAutoMovieClip, seconds: number) => number[] = (
  *    exactly 1 s.
  * 3. A cubic spline with zero tangents (in, value, out) from 0 to 10 is the
  *    smoothstep 10 (3 t^2 - 2 t^3), so 5 at 0.5 s and 1.5625 at 0.25 s.
- * 4. A rotation from the identity to a quarter turn about Z reads the eighth
- *    turn as the quaternion (0, 0, sin 22.5°, cos 22.5°) at 0.5 s.
+ * 4. A rotation from the identity to a quarter turn about Z reads the eighth turn
+ *    as the quaternion (0, 0, sin 22.5°, cos 22.5°) at 0.5 s.
  * 5. A looping clip reads 1.25 s as 0.25 s and -0.75 s as 0.25 s.
  * 6. Two tracks on one channel, and a clip of a negative duration, are refused.
  *
@@ -154,7 +147,8 @@ export function test_engine_resolve_sample_clip(): void {
       "duplicate track channel",
     ) &&
       throwsError(
-        (): unknown => AutoMovieEngineSequence.sampleClip({ ...linear, duration: -1 }, 0),
+        (): unknown =>
+          AutoMovieEngineSequence.sampleClip({ ...linear, duration: -1 }, 0),
         "non-negative",
       ),
   );

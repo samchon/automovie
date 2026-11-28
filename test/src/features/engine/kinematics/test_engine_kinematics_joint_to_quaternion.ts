@@ -29,15 +29,17 @@ const HALF_ROOT_TWO: number = Math.SQRT1_2;
  * @evidence contracts/development/testing.md#independent-expectations Quarter turns give sin and cos of 45 degrees on the expected axis. Hamilton multiplication of Y90 times X90 gives (0.5, 0.5, -0.5, 0.5). The custom axis direction retains the 30-degree half-angle.
  */
 export function test_engine_kinematics_joint_to_quaternion(): void {
-  const pose = (
+  function pose(
     flexion: number | null,
     abduction: number | null,
     twist: number | null,
-  ): Parameters<typeof AutoMovieEngineKinematics.jointToQuaternion>[0] => ({
-    flexion,
-    abduction,
-    twist,
-  });
+  ): Parameters<typeof AutoMovieEngineKinematics.jointToQuaternion>[0] {
+    return {
+      flexion,
+      abduction,
+      twist,
+    };
+  }
   TestValidator.predicate(
     "flexion",
     qclose(

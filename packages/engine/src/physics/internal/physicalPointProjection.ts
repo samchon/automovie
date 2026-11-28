@@ -26,31 +26,33 @@ export function physicalPointProjection(
   bound: IAutoMoviePhysicalPointBound,
   poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ): number {
+  const source: physicalPointProjection.IReference =
+    physicalPointProjection.reference(bound.reference);
   const reference: IAutoMovieRigidTransform | undefined =
-    bound.reference.body === body
-      ? poses[bound.reference.bone]
-      : actual[bound.reference.body]?.[bound.reference.bone];
+    source.body === body
+      ? poses[source.bone]
+      : actual[source.body]?.[source.bone];
   if (!reference)
     throw new Error(
       "Point relationship is missing its actual reference: " + bound.id,
     );
   const point: IAutoMovieVector3 =
-    bound.reference.shape !== undefined
+    source.type === "shape"
       ? physicalShapeSurfaceAnchor(
           reference,
-          profiles[bound.reference.body]!.segments.find(
+          profiles[source.body]!.segments.find(
             (segment: IAutoMoviePhysicalSegment): boolean =>
-              segment.bone === bound.reference.bone,
+              segment.bone === source.bone,
           )!.shapes.find(
             (shape: IAutoMoviePhysicalShape): boolean =>
-              shape.id === bound.reference.shape,
+              shape.id === source.shape,
           )!,
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(reference.rotation),
             bound.axis,
           ),
         ).point
-      : physicalSupportPoint(reference, bound.reference.localPoint);
+      : physicalSupportPoint(reference, source.localPoint);
   return AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(
       physicalSupportPoint(poses[bound.source.bone]!, bound.source.localPoint),
@@ -58,4 +60,38 @@ export function physicalPointProjection(
     ),
     bound.axis,
   );
+}
+
+export namespace physicalPointProjection {
+  export type IReference = ILocal | IShape;
+
+  export interface ILocal extends IAutoMoviePhysicalPointBound.ILocalReference {
+    type: "local";
+  }
+
+  export interface IShape extends IAutoMoviePhysicalPointBound.IShapeReference {
+    type: "shape";
+  }
+
+  /*
+   * Tag an authored reference once. An earlier untagged reference follows its
+   * one supplied member, which the reference types keep exclusive.
+   */
+  export function reference(
+    input: IAutoMoviePhysicalPointBound.IReference,
+  ): IReference {
+    return input.shape !== undefined
+      ? {
+          type: "shape",
+          body: input.body,
+          bone: input.bone,
+          shape: input.shape,
+        }
+      : {
+          type: "local",
+          body: input.body,
+          bone: input.bone,
+          localPoint: input.localPoint,
+        };
+  }
 }

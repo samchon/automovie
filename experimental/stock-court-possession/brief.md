@@ -18,4 +18,4 @@ One silent ten-second wide shot carries the possession. Start with blue's ball h
 
 ### Judgments
 
-Check actual ball custody on the dribble gather and pass, two planted feet leaving and returning on the vertical contest, and the descending ball inside the ring aperture. Review the body bounds and the delivered movie on their own timelines. Use an uninterrupted 1횞 playback of the exact movie for the final visual judgment.
+Check actual ball custody on the dribble gather and pass, two planted feet leaving and returning on the vertical contest, and the descending ball inside the ring aperture. Review the body bounds and the delivered movie on their own timelines. Use an uninterrupted 1× playback of the exact movie for the final visual judgment.

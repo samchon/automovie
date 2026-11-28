@@ -1,8 +1,5 @@
 /* Observe the performer inputs of a native plan's synchronous preparation. */
 export namespace humanPreparationReads {
-  const observers: WeakMap<object, Observer> = new WeakMap();
-  const retained: WeakMap<object, WeakMap<object, Set<string>>> = new WeakMap();
-
   export function begin(state: object): void {
     retained.set(state, new WeakMap());
   }
@@ -53,6 +50,9 @@ export namespace humanPreparationReads {
   ): ReadonlySet<string> | undefined {
     return retained.get(state)?.get(context);
   }
+
+  const observers: WeakMap<object, Observer> = new WeakMap();
+  const retained: WeakMap<object, WeakMap<object, Set<string>>> = new WeakMap();
 }
 
 type Observer = (subject: string) => void;

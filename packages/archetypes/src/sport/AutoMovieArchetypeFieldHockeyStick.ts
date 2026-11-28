@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core";
-import { StickBuild } from "./internal/StickBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
+import { StickBuild } from "./internal/StickBuild";
 
 /** Canonical producer and authoring contract for FieldHockeyStick. */
 export namespace AutoMovieArchetypeFieldHockeyStick {
@@ -15,8 +15,8 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
@@ -31,8 +31,9 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     const {
       builder,
       d,
-    }: ReturnType<typeof StickBuild.draw<AutoMovieArchetypeFieldHockeyStick.Affordance>> =
-      StickBuild.draw("fieldHockey", params, seed);
+    }: ReturnType<
+      typeof StickBuild.draw<AutoMovieArchetypeFieldHockeyStick.Affordance>
+    > = StickBuild.draw("fieldHockey", params, seed);
     const length: number = d.length!;
     const head: number = d.head!;
     const width: number = d.width!;

@@ -109,9 +109,7 @@ export namespace AquaticRescue {
     // The crawl's strokes shorten over the last `NEAR` seconds of the
     // approach, so the arms do not reach into the victim the rescuer comes
     // up behind.
-    const swimAt: (t: number) => IAutoMovieMotionHumanPosture = (
-      t: number,
-    ): IAutoMovieMotionHumanPosture => {
+    function swimAt(t: number): IAutoMovieMotionHumanPosture {
       const near: number = Math.max(
         0,
         Math.min(
@@ -132,7 +130,7 @@ export namespace AquaticRescue {
           { shoulder: 95 - 50 * stroke },
         ),
       );
-    };
+    }
     const swim: IAutoMovieMotionHumanPosture = swimAt(
       approach / AquaticRescueBounds.SWIM,
     );
@@ -150,8 +148,9 @@ export namespace AquaticRescue {
     );
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
-    const hipsOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      hipsAt(posture).get("hips")!.worldPosition;
+    function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+      return hipsAt(posture).get("hips")!.worldPosition;
+    }
     // Both kicks change only descendants of the hips. The transition is
     // the only interval where the hips follow a varying trunk attitude.
     const crawlHips: IAutoMovieVector3 = hipsOf(swim);
@@ -166,9 +165,7 @@ export namespace AquaticRescue {
     });
 
     // The body without the holding arm's goal.
-    const bodyAt: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    function bodyAt(seconds: number): IAutoMovieMotionHumanPosture {
       const t: number = Math.max(0, Math.min(duration, seconds));
       const shaped: IAutoMovieMotionHumanPosture =
         t < arrive ? swimAt(t) : turn((t - arrive) / AquaticRescueBounds.GRIP);
@@ -227,13 +224,10 @@ export namespace AquaticRescue {
       const separation: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(1, Math.max(0, (t - hold) / AquaticRescueBounds.GRIP)),
       );
-      const kicked: (
+      function kicked(
         bone: AutoMovieHumanoidBone,
         degrees: number,
-      ) => readonly [number, number, number] = (
-        bone: AutoMovieHumanoidBone,
-        degrees: number,
-      ): readonly [number, number, number] => {
+      ): readonly [number, number, number] {
         const [x, y, z]: readonly [number, number, number] = placed.joints[
           bone
         ] ?? [0, 0, 0];
@@ -244,7 +238,7 @@ export namespace AquaticRescue {
               ? 30 * separation
               : 0;
         return [x + degrees, y + spread, z];
-      };
+      }
       return {
         ...placed,
         joints: {
@@ -255,7 +249,7 @@ export namespace AquaticRescue {
           rightLowerLeg: kicked("rightLowerLeg", -20 * swing),
         },
       };
-    };
+    }
     const swimming: IAutoMovieMotionHumanActionPlan = {
       duration,
       contacts: [],
@@ -298,7 +292,7 @@ export namespace AquaticRescue {
       ...HumanColliders.bones(victim.body),
       sternum.bone,
     ]);
-    const holdWorld = (seconds: number): IHoldWorld => {
+    function holdWorld(seconds: number): IHoldWorld {
       const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
         victim.bones(start + Math.max(hold, seconds), requested);
       const placed: ReturnType<
@@ -342,24 +336,23 @@ export namespace AquaticRescue {
           },
         ),
       };
-    };
+    }
     const firstGrip: IHoldWorld = holdWorld(hold);
     let plannedGrip: ((seconds: number) => IHoldWorld) | undefined;
     // The hold in the rescuer's chest frame `own`.
-    const inFrame = (
+    function inFrame(
       own: IAutoMovieResolvedBone,
       w: IHoldWorld,
-    ): IAutoMovieHumanLimbGoal => {
+    ): IAutoMovieHumanLimbGoal {
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         own.worldRotation,
       );
-      const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(
+      function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineQuaternion.rotateVector(
           inverse,
           AutoMovieEngineVector3.subtract(point, own.worldPosition),
         );
+      }
       return {
         on: "chest",
         point: local(w.wrist),
@@ -386,7 +379,7 @@ export namespace AquaticRescue {
         },
         bend: local(w.bend),
       };
-    };
+    }
     const chestAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["chest"]);
     const firstLocal: IAutoMovieHumanLimbGoal = inFrame(
@@ -400,11 +393,11 @@ export namespace AquaticRescue {
     // both the wrist attitude and its offset from the retained skin point.
     // Move alongside on the water plane when that change draws the held
     // wrist outside the current shoulder's reach.
-    const drawAlongside = (
+    function drawAlongside(
       posture: IAutoMovieMotionHumanPosture,
       wrist: IAutoMovieVector3,
       reach: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const shoulder: IAutoMovieVector3 =
         shoulderAt(posture).get("leftUpperArm")!.worldPosition;
       const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -420,20 +413,21 @@ export namespace AquaticRescue {
         y: posture.root.y,
         z: posture.root.z + delta.z * share,
       });
-    };
+    }
     // The near arm reaches from its last crawl stroke to the victim's
     // sternum as one admitted course and holds it through the tow
     // (`courseArmGoal`); the victim never reads the rescuer.
     const opening: IAutoMovieMotionHumanPosture = swimming.posture(arrive);
     const rest = AquaticPosture.rest(body, opening, "left");
-    const course = (): IAutoMovieMotionHumanActionPlan =>
-      courseArmGoal({
+    function course(): IAutoMovieMotionHumanActionPlan {
+      return courseArmGoal({
         context,
         plan: swimming,
         side: "left",
         rest,
         span: { start: arrive, ready: hold, relax: duration, end: duration },
       });
+    }
     // Resolve the cue on a provisional course so the victim can align its
     // takeover to it. Rebuild the arm trajectory after both actions have
     // been placed, when the victim's moving sternum can be read.

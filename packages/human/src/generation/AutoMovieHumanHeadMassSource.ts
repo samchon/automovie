@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
@@ -11,12 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadBackProfile } from "./AutoMovieHumanHeadBackProfile";
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
-import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 import { AutoMovieHumanHeadFrontSource } from "./AutoMovieHumanHeadFrontSource";
 import { AutoMovieHumanHeadMassProfile } from "./AutoMovieHumanHeadMassProfile";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadSectionConstraints } from "./AutoMovieHumanHeadSectionConstraints";
 import { AutoMovieHumanHeadSourceAxis } from "./AutoMovieHumanHeadSourceAxis";
+import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 
 /**
  * Original mass outlines, fullness and placement, retaining the existing source
@@ -62,11 +65,19 @@ export namespace AutoMovieHumanHeadMassSource {
     const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
     const g: number = m.glabella[1];
     const neck: typeof plan.neck.curves = plan.neck.curves;
+    const preparedRadiusResult =
+      neck === undefined
+        ? null
+        : AutoMovieEngineViewOutline.create(neck.radius);
     const preparedRadius:
       | IAutoMovieViewOutline.IOutline
       | IAutoMovieViewOutline.IFailure
       | null =
-      neck === undefined ? null : AutoMovieEngineViewOutline.create(neck.radius);
+      preparedRadiusResult === null
+        ? null
+        : preparedRadiusResult.success
+          ? preparedRadiusResult.value
+          : preparedRadiusResult;
     if (preparedRadius !== null && "detail" in preparedRadius)
       throw new Error(`Head neck radius: ${preparedRadius.detail}`);
     const radius: IAutoMovieViewOutline.IOutline | null = preparedRadius;
@@ -192,18 +203,21 @@ export namespace AutoMovieHumanHeadMassSource {
       ),
       radius,
     );
-    const preparedFront:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(front, {
+    const preparedFrontResult = AutoMovieEngineViewOutline.create(front, {
       top: last,
     });
+    const preparedFront:
+      | IAutoMovieViewOutline.IOutline
+      | IAutoMovieViewOutline.IFailure = preparedFrontResult.success
+      ? preparedFrontResult.value
+      : preparedFrontResult;
     if ("detail" in preparedFront)
       throw new Error(`Head front declaration: ${preparedFront.detail}`);
     const readFront: (y: number) => number = (y: number): number => {
-      const value: number | string = AutoMovieEngineViewOutline.value(
-        preparedFront,
-        y,
-      );
+      const valueResult = AutoMovieEngineViewOutline.value(preparedFront, y);
+      const value: number | string = valueResult.success
+        ? valueResult.value
+        : valueResult.reason;
       if (typeof value === "string")
         throw new Error(`Head front declaration: ${value}`);
       return value;
@@ -270,10 +284,16 @@ export namespace AutoMovieHumanHeadMassSource {
       const site: string = named.get(station) ?? `head.${k}`;
       const frame: IAutoMovieLoftSectionFrame = axis.at(station);
       const atPole: boolean = site === "vertex";
-      const radial: IAutoMovieViewOutline.IReading | string | null =
+      const radialResult =
         radius !== null && station <= neck!.band[1]
           ? AutoMovieEngineViewOutline.at(radius, station)
           : null;
+      const radial: IAutoMovieViewOutline.IReading | string | null =
+        radialResult === null
+          ? null
+          : radialResult.success
+            ? radialResult.value
+            : radialResult.reason;
       if (typeof radial === "string")
         throw new Error(`Head neck radial source: ${radial}`);
       const p: number = readFront(station);
@@ -435,7 +455,9 @@ export namespace AutoMovieHumanHeadMassSource {
                   knots: [
                     [
                       first,
-                      neck === undefined ? vault : AutoMovieEngineViewSection.ELLIPSE,
+                      neck === undefined
+                        ? vault
+                        : AutoMovieEngineViewSection.ELLIPSE,
                     ],
                     ...(neck === undefined
                       ? []

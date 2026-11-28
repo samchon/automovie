@@ -8,14 +8,14 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Strict curve length checks whole panels, finite charts and complete finite
- * derivatives, including the previously sampled endpoints.
+ * Strict curve length checks whole panels, increasing representable charts and
+ * representable speeds, including the previously sampled endpoints.
  *
  * Unit and zero speed preserve exact length within quadrature rounding. One
  * panel reads both endpoints first and then the original interior nodes in
- * order. Invalid panels, coordinates and collapsed charts are diagnosed. A
- * callback's own exception propagates. The legacy cubic path still yields its
- * unit line length.
+ * order. Out-of-range panel counts, reversed or overflowing charts, overflowing
+ * speed and collapsed charts are diagnosed. A callback's own exception
+ * propagates. The legacy cubic path still yields its unit line length.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names strict endpoints and panel count, finite derivative shape, callback exceptions and legacy cubic compatibility.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public strict and cubic length measures, records strict callback parameters and exercises invalid counts, domain and returned derivative values.
@@ -24,10 +24,10 @@ import { throwsError } from "../../internal/throwsError";
 export function test_engine_geometry_curve_length_admission(): void {
   const length = AutoMovieEngineCurve.measureCurveLength64;
   const reads: number[] = [];
-  const derivative = (t: number): readonly [number, number, number] => {
+  function derivative(t: number): readonly [number, number, number] {
     reads.push(t);
     return [1, 0, 0];
-  };
+  }
   const domain = { start: 0, end: 1 };
   const sample: IAutoMovieMeasureCurveLength64.IPiece = { domain, derivative };
   const measured = length([sample]);
@@ -62,6 +62,21 @@ export function test_engine_geometry_curve_length_admission(): void {
       length([{ domain, derivative: () => [1, 0, 0] }], 1024).lengthMm - 1,
     ) <= tolerance,
   );
+  const degreeFifteen: { lengthMm: number; differenceMm: number } = length([
+    {
+      domain,
+      derivative: (t: number): readonly [number, number, number] => [
+        t ** 15,
+        0,
+        0,
+      ],
+    },
+  ]);
+  TestValidator.predicate(
+    "eight-point quadrature integrates positive degree-fifteen speed",
+    Math.abs(degreeFifteen.lengthMm - 1 / 16) <= tolerance &&
+      degreeFifteen.differenceMm <= tolerance,
+  );
   TestValidator.equals(
     "finite zero speed",
     length([{ domain, derivative: () => [0, 0, 0] }]),
@@ -90,53 +105,38 @@ export function test_engine_geometry_curve_length_admission(): void {
     ) <= tolerance,
   );
 
-  const malformedDerivative = new Array<number>(3) as unknown as readonly [
-    number,
-    number,
-    number,
-  ];
   const bad: [string, () => unknown, string][] = [
-    ...[0, 1.5, NaN, Infinity, 1025].map(
-      (n): [string, () => unknown, string] => [
-        String(n),
-        () => length([sample], n),
-        "integer in [1,1024]",
-      ],
-    ),
+    ...[0, 1025].map((n): [string, () => unknown, string] => [
+      String(n),
+      () => length([sample], n),
+      "integer in [1,1024]",
+    ]),
     [
-      "nonfinite domain",
-      () => length([{ ...sample, domain: { start: 0, end: Infinity } }]),
-      "finite increasing representable domains",
+      "reversed domain",
+      () => length([{ ...sample, domain: { start: 1, end: 0 } }]),
+      "increasing representable domains",
     ],
     [
-      "nonfinite endpoint",
-      () => length([{ domain, derivative: (t) => [t === 0 ? NaN : 1, 0, 0] }]),
-      "finite original world derivatives",
-    ],
-    [
-      "nonfinite interior",
+      "domain width overflow",
       () =>
         length([
-          { domain, derivative: (t) => [t === 0 || t === 1 ? 1 : NaN, 0, 0] },
+          {
+            ...sample,
+            domain: { start: -Number.MAX_VALUE, end: Number.MAX_VALUE },
+          },
         ]),
-      "finite original world derivatives",
+      "increasing representable domains",
     ],
     [
-      "sparse derivative",
-      () => length([{ domain, derivative: () => malformedDerivative }]),
-      "finite original world derivatives",
-    ],
-    [
-      "short derivative",
+      "speed overflow",
       () =>
         length([
           {
             domain,
-            derivative: () =>
-              [1] as unknown as readonly [number, number, number],
+            derivative: () => [Number.MAX_VALUE, Number.MAX_VALUE, 0],
           },
         ]),
-      "finite original world derivatives",
+      "original world derivatives or speed overflow",
     ],
     [
       "collapsed chart",

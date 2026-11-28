@@ -1,5 +1,16 @@
-import { AutoMovieEngineGravity, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -40,9 +51,7 @@ export function prepareGymnasticsLaunch(
       prepareHumanPoseResolution();
     const projection: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const observe: (at: number) => IAutoMovieVector3 = (
-      at: number,
-    ): IAutoMovieVector3 => {
+    function observe(at: number): IAutoMovieVector3 {
       const raw: IAutoMovieMotionHumanPosture = plan.posture(
         at,
         undefined,
@@ -62,12 +71,13 @@ export function prepareGymnasticsLaunch(
         model,
         readBones(pose, resolution()),
       );
-    };
+    }
     const one: IAutoMovieVector3 = observe(seconds + delta);
     const two: IAutoMovieVector3 = observe(seconds + 2 * delta);
     const velocity: IAutoMovieVector3 = {
       x: (two.x - one.x) / delta,
-      y: (two.y - one.y) / delta + 1.5 * AutoMovieEngineGravity.STANDARD * delta,
+      y:
+        (two.y - one.y) / delta + 1.5 * AutoMovieEngineGravity.STANDARD * delta,
       z: (two.z - one.z) / delta,
     };
     return {

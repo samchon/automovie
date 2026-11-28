@@ -108,8 +108,9 @@ export namespace AutoMovieMotionHumanDrinkingSwivel {
       resolution(),
       requested,
     );
-    const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-      bones.get(bone)!.worldPosition;
+    function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return bones.get(bone)!.worldPosition;
+    }
     const shoulder: IAutoMovieVector3 = at(`${side}UpperArm`);
     const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       at(`${side}UpperLeg`),
@@ -141,11 +142,13 @@ export namespace AutoMovieMotionHumanDrinkingSwivel {
           AutoMovieEngineVector3.dot(hip, along),
           AutoMovieEngineVector3.dot(hip, up),
         ];
-        if (!(Math.hypot(...h) > 1e-9)) return [];
-        const turn = (by: number): [number, number] => [
-          h[0] * Math.cos(by) - h[1] * Math.sin(by),
-          h[0] * Math.sin(by) + h[1] * Math.cos(by),
-        ];
+        if (Math.hypot(...h) <= 1e-9) return [];
+        function turn(by: number): [number, number] {
+          return [
+            h[0] * Math.cos(by) - h[1] * Math.sin(by),
+            h[0] * Math.sin(by) + h[1] * Math.cos(by),
+          ];
+        }
         const b: number = (bound * Math.PI) / 180;
         const p: [number, number] = turn(b);
         const q: [number, number] = turn(-b);
@@ -155,7 +158,10 @@ export namespace AutoMovieMotionHumanDrinkingSwivel {
         ];
         return sides.map(
           ([x, y]: [number, number]): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(along, x), AutoMovieEngineVector3.scale(up, y)),
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(along, x),
+              AutoMovieEngineVector3.scale(up, y),
+            ),
         );
       },
     );

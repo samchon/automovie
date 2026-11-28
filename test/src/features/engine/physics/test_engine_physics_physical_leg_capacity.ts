@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineXpbdBody,
   AutoMovieEnginePhysicalLegCapacity,
   AutoMovieEnginePhysicalStanceAllocation,
+  AutoMovieEngineXpbdBody,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
@@ -36,12 +36,14 @@ export function test_engine_physics_physical_leg_capacity(): void {
   const failures: string[] = [];
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const rigid = (
+  function rigid(
     position: IAutoMovieVector3,
-  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> => ({
-    translation: (): IAutoMovieVector3 => position,
-    rotation: (): IAutoMovieQuaternion => identity,
-  });
+  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> {
+    return {
+      translation: (): IAutoMovieVector3 => position,
+      rotation: (): IAutoMovieQuaternion => identity,
+    };
+  }
 
   // 1. The bent leg's capacity.
   const segments: ReadonlyMap<
@@ -52,29 +54,31 @@ export function test_engine_physics_physical_leg_capacity(): void {
     ["thigh", rigid({ x: 0, y: 0.55, z: 0.3 })],
     ["shin", rigid({ x: 0, y: 0.1, z: 0.2 })],
   ]);
-  const joint = (
+  function joint(
     parent: string,
     child: string,
     reverse: number,
-  ): IAutoMoviePhysicalJoint => ({
-    id: child,
-    parent,
-    child,
-    parentFrame: { position: zero, rotation: identity },
-    childFrame: { position: zero, rotation: identity },
-    axes: [
-      {
-        axis: "x",
-        minimum: -Math.PI,
-        maximum: Math.PI,
-        stiffness: 0,
-        damping: 0,
-        maximumTorque: 100,
-        reverseTorque: reverse,
-        channel: "flexion",
-      },
-    ],
-  });
+  ): IAutoMoviePhysicalJoint {
+    return {
+      id: child,
+      parent,
+      child,
+      parentFrame: { position: zero, rotation: identity },
+      childFrame: { position: zero, rotation: identity },
+      axes: [
+        {
+          axis: "x",
+          minimum: -Math.PI,
+          maximum: Math.PI,
+          stiffness: 0,
+          damping: 0,
+          maximumTorque: 100,
+          reverseTorque: reverse,
+          channel: "flexion",
+        },
+      ],
+    };
+  }
   const profile: Pick<IAutoMoviePhysicalProfile, "joints"> = {
     joints: [joint("pelvis", "thigh", 80), joint("thigh", "shin", 60)],
   };
@@ -88,16 +92,19 @@ export function test_engine_physics_physical_leg_capacity(): void {
     failures.push(`the bent leg holds ${force} N against 500`);
 
   // 2. A front foot bounded at 0.6 of the weight.
-  const strip = (back: number, front: number): IAutoMovieVector3[] => [
-    { x: -0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: front },
-    { x: -0.5, y: 0, z: front },
-  ];
-  const region: IAutoMovieVector3[] | undefined = AutoMovieEnginePhysicalLegCapacity.region([
-    { points: strip(0.2, 0.4), share: 0.6 },
-    { points: strip(-0.4, -0.2), share: 2 },
-  ]);
+  function strip(back: number, front: number): IAutoMovieVector3[] {
+    return [
+      { x: -0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: front },
+      { x: -0.5, y: 0, z: front },
+    ];
+  }
+  const region: IAutoMovieVector3[] | undefined =
+    AutoMovieEnginePhysicalLegCapacity.region([
+      { points: strip(0.2, 0.4), share: 0.6 },
+      { points: strip(-0.4, -0.2), share: 2 },
+    ]);
   if (!region) failures.push("a bounded front foot leaves no region");
   else {
     const front: number = Math.max(...region.map((p) => p.z));

@@ -17,15 +17,13 @@ export function solidJoinCrossing(
   /*
    * Oriented chart cross product used by the strict crossing test.
    */
-  const turn: (
+  function turn(
     a: readonly [number, number],
     b: readonly [number, number],
     c: readonly [number, number],
-  ) => number = (
-    a: readonly [number, number],
-    b: readonly [number, number],
-    c: readonly [number, number],
-  ): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  ): number {
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  }
   for (let i: number = 0; i < edges; i++) {
     const a: [number, number] = points[i]!;
     const b: [number, number] = points[(i + 1) % n]!;

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
@@ -23,11 +26,11 @@ import type {
 
 import { stand } from "../../actions/internal/stand";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -178,11 +181,11 @@ export namespace climbLadder {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = stood.settled;
-    const flat: (
+    function flat(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => flats[side];
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return flats[side];
+    }
 
     // Admit the stance against the ladder before preparing limb moves.
     const admitted: climbLadderHolds.IAdmitted = climbLadderHolds.admit(
@@ -193,9 +196,9 @@ export namespace climbLadder {
       count,
       { facing: FACING, near: NEAR, gripDrop: climbLadderHolds.GRIP_DROP },
     );
-    const lateral: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number => admitted.lateral[side];
+    function lateral(side: AutoMovieHumanSide): number {
+      return admitted.lateral[side];
+    }
     const reach: number = admitted.reach;
     const atRung: ReturnType<typeof HumanLadder.prepareRung> =
       HumanLadder.prepareRung(ladder);
@@ -236,7 +239,11 @@ export namespace climbLadder {
       (
         rung: IAutoMovieMotionHumanLadder.IRung,
       ): ReturnType<typeof climbLadderHands> =>
-        climbLadderHands(body, rung.normal, AutoMovieEngineVector3.scale(rung.axis, -1)),
+        climbLadderHands(
+          body,
+          rung.normal,
+          AutoMovieEngineVector3.scale(rung.axis, -1),
+        ),
     );
     const radius: number = Math.max(
       ladder.radius,
@@ -246,11 +253,12 @@ export namespace climbLadder {
     );
 
     // Clear the rung by the toe's reach past the ball or the fingers' wrap.
-    const toeReach: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number =>
-      HumanFoot.offset(body, side, "toe").z -
-      HumanFoot.offset(body, side, "ball").z;
+    function toeReach(side: AutoMovieHumanSide): number {
+      return (
+        HumanFoot.offset(body, side, "toe").z -
+        HumanFoot.offset(body, side, "ball").z
+      );
+    }
     const footBack: Record<AutoMovieHumanSide, number> = {
       left: toeReach("left") + radius + CLEARANCE,
       right: toeReach("right") + radius + CLEARANCE,
@@ -438,7 +446,11 @@ export namespace climbLadder {
           limbs[`${side}Arm`] = {
             ...target,
             point: AutoMovieEngineVector3.lerp(start.point, target.point, at.u),
-            rotation: AutoMovieEngineQuaternion.slerp(start.rotation!, target.rotation!, at.u),
+            rotation: AutoMovieEngineQuaternion.slerp(
+              start.rotation!,
+              target.rotation!,
+              at.u,
+            ),
           };
         }
       }

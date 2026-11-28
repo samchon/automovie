@@ -156,7 +156,7 @@ export namespace HumanPopulation {
       segment === undefined ||
       start === undefined ||
       next === undefined ||
-      !(samples > 0)
+      samples <= 0
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -198,17 +198,23 @@ export namespace HumanPopulation {
         poses.push(pose);
         continue;
       }
-      const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(back, {
-        x: pose.root.translation.x - origin.x,
-        y: pose.root.translation.y,
-        z: pose.root.translation.z - origin.z,
-      });
+      const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        back,
+        {
+          x: pose.root.translation.x - origin.x,
+          y: pose.root.translation.y,
+          z: pose.root.translation.z - origin.z,
+        },
+      );
       poses.push({
         ...pose,
         root: {
           ...pose.root,
           translation: { x: moved.x, y: moved.y, z: moved.z - u * stride },
-          rotation: AutoMovieEngineQuaternion.multiply(back, pose.root.rotation),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            back,
+            pose.root.rotation,
+          ),
         },
       });
     }
@@ -242,7 +248,7 @@ export namespace HumanPopulation {
     from: number,
     samples: number,
   ): IAutoMovieMotionHumanPopulation.ICycle {
-    if (!(samples > 0 && samples < 2 ** 32))
+    if (samples <= 0 || samples >= 2 ** 32)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         performer: template,
@@ -261,15 +267,17 @@ export namespace HumanPopulation {
       segment?.plan.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === "settled",
       );
-    const at: number =
+    const at: number | null =
       segment === undefined || settled === undefined
-        ? Number.NaN
+        ? null
         : segment.start + settled.share * segment.plan.duration;
     // Display treats a successor at the settled instant as the active action,
     // within the same placement tolerance used by HumanSegmentPose.displayed.
     if (
       segment?.name !== "stand" ||
-      !(segment.entryTime <= at && at <= segment.end) ||
+      at === null ||
+      at < segment.entryTime ||
+      at > segment.end ||
       segments.some(
         (next: HumanPopulation.ISegment): boolean =>
           next.index > segment.index && next.entryTime <= at + 1e-12,

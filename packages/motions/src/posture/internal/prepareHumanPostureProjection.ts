@@ -1,8 +1,7 @@
-import {
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 
@@ -17,7 +16,7 @@ import type {
  */
 export function prepareHumanPostureProjection(
   body: IAutoMovieMotionHumanBody,
-): (pose: IAutoMoviePose) => IAutoMoviePose {
+): IAutoMovieMotionHumanPosture.Projection {
   return body.projection;
 }
 
@@ -40,8 +39,10 @@ export namespace prepareHumanPostureProjection {
    */
   export function joints(
     body: IAutoMovieMotionHumanBody,
-    source?: (pose: IAutoMoviePose) => IAutoMoviePose,
-  ): ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose>["joints"] | undefined {
+    source?: IAutoMovieMotionHumanPosture.Projection,
+  ):
+    | ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose>["joints"]
+    | undefined {
     return source !== undefined && source === body.projection
       ? body.projection.joints
       : undefined;
@@ -60,8 +61,10 @@ export namespace prepareHumanPostureProjection {
    */
   export function values(
     body: IAutoMovieMotionHumanBody,
-    source?: (pose: IAutoMoviePose) => IAutoMoviePose,
-  ): ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose>["values"] | undefined {
+    source?: IAutoMovieMotionHumanPosture.Projection,
+  ):
+    | ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose>["values"]
+    | undefined {
     return source !== undefined && source === body.projection
       ? body.projection.values
       : undefined;
@@ -75,7 +78,7 @@ export namespace prepareHumanPostureProjection {
   export function project(
     body: IAutoMovieMotionHumanBody,
     pose: IAutoMoviePose,
-    _source?: (pose: IAutoMoviePose) => IAutoMoviePose,
+    _source?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMoviePose {
     return body.projection(pose);
   }

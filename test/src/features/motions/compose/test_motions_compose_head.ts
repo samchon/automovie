@@ -3,14 +3,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  AutoMovieMotionHumanHead
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHead";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanHead } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHead";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 
@@ -183,11 +179,14 @@ function scenario_test_motions_compose_head_tilt(): void {
     ["relax", "end"],
     -20,
   );
-  const cervical = (
+  function cervical(
     posture: IAutoMovieMotionHumanPosture,
     axis: 0 | 1 | 2,
-  ): number =>
-    (posture.joints.neck?.[axis] ?? 0) + (posture.joints.head?.[axis] ?? 0);
+  ): number {
+    return (
+      (posture.joints.neck?.[axis] ?? 0) + (posture.joints.head?.[axis] ?? 0)
+    );
+  }
 
   // 1. The hold.
   const held: IAutoMovieMotionHumanPosture = tilt.write(CARRIER, 1.5);

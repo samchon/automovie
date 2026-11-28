@@ -53,3 +53,4 @@ The widths align one-to-one with spans and resolve the finite cumulative partiti
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Each entry gives exactly four ordered XYZ Bernstein control coefficients for that cubic span.
+

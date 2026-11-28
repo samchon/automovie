@@ -1,12 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
-import { AutoMovieEngineXpbdSupportRows as Rows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
+import { readXpbdArticulationContactResponse as ContactResponse } from "./readXpbdArticulationContactResponse";
+import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
+import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
+import type { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
 import { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
 
 /*
@@ -50,25 +51,24 @@ export namespace solveXpbdArticulationTask {
     h: number,
     task: AutoMovieEngineXpbdWorld.IRootTask,
     warm: solveXpbdSupportCascade.IWarm,
+    propagate: typeof AutoMovieEngineXpbdArticulation.propagate,
   ): IHeld | null {
     const actuators: IActuator[] = chain(tree, set, h, task.stance ?? []);
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
       ...set.rows.map(
         (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
-          AutoMovieEngineXpbdArticulation.propagate(tree, factored, false, {
+          propagate(tree, factored, false, {
             state: row.state,
             impulse: Rows.impulse(row),
           }),
       ),
       ...actuators.map(
         (actuator: IActuator): AutoMovieEngineXpbdArticulation.IResponse =>
-          AutoMovieEngineXpbdArticulation.propagate(
-            tree,
-            factored,
-            false,
-            undefined,
-            { edge: actuator.edge, axis: actuator.axis, impulse: 1 },
-          ),
+          propagate(tree, factored, false, undefined, {
+            edge: actuator.edge,
+            axis: actuator.axis,
+            impulse: 1,
+          }),
       ),
     ];
     // The support chains' own motor impulses leave the base response and
@@ -77,15 +77,17 @@ export namespace solveXpbdArticulationTask {
       (actuator: IActuator): number =>
         factored.edges[actuator.edge]!.impulse[actuator.axis]!,
     );
-    const free: AutoMovieEngineXpbdArticulation.IResponse = Contacts.combine(
-      base,
-      responses.slice(set.rows.length),
-      drive.map((value: number): number => -value),
-      { rows: [], patches: [] },
-    ).response;
+    const free: AutoMovieEngineXpbdArticulation.IResponse =
+      ContactResponse.combine(
+        base,
+        responses.slice(set.rows.length),
+        drive.map((value: number): number => -value),
+        { rows: [], patches: [] },
+      ).response;
     const k: number[][] = set.rows.map((row: IRow): number[] =>
-      responses.map((response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-        Rows.along(row, response),
+      responses.map(
+        (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
+          Rows.along(row, response),
       ),
     );
     const u: number[] = set.rows.map((row: IRow): number =>
@@ -95,7 +97,10 @@ export namespace solveXpbdArticulationTask {
     // origin over the longest lever, so both read in newton seconds.
     const levers: IAutoMovieVector3[] = set.rows.map(
       (row: IRow): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.add(row.point, tree.origin), task.origin),
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(row.point, tree.origin),
+          task.origin,
+        ),
     );
     const length: number = Math.max(
       Number.EPSILON,
@@ -103,7 +108,7 @@ export namespace solveXpbdArticulationTask {
         AutoMovieEngineVector3.length(lever),
       ),
     );
-    const wrench = (row: IRow, lever: IAutoMovieVector3): number[] => {
+    function wrench(row: IRow, lever: IAutoMovieVector3): number[] {
       if (row.moment === true)
         return [
           0,
@@ -119,11 +124,12 @@ export namespace solveXpbdArticulationTask {
         1 / length,
       );
       return [force.x, force.y, force.z, moment.x, moment.y, moment.z];
-    };
+    }
     // With IHMC's objective, the rows are its tasks instead (`objective`):
     // the force, the yaw moment about the centre of mass when selected, and
     // the moment about the desired centre of pressure over its body's rows.
-    const objective: AutoMovieEngineXpbdWorld.IObjective | undefined = task.objective;
+    const objective: AutoMovieEngineXpbdWorld.IObjective | undefined =
+      task.objective;
     const width: number = objective
       ? 3 + (objective.yaw ? 1 : 0) + (objective.pressure ? 2 : 0)
       : 6;
@@ -132,7 +138,7 @@ export namespace solveXpbdArticulationTask {
         s >= set.rows.length
           ? new Array<number>(width).fill(0)
           : objective
-            ? Contacts.objectiveRow(
+            ? ContactResponse.objectiveRow(
                 set.rows[s]!,
                 AutoMovieEngineVector3.add(set.rows[s]!.point, tree.origin),
                 tree.states[set.rows[s]!.state]!.body,
@@ -194,7 +200,9 @@ export namespace solveXpbdArticulationTask {
     // A bounded group's normal rows add at most the room its bound leaves
     // (`room`).
     const bounds: solveXpbdSupportCascade.IBound[] = (task.bounds ?? []).map(
-      (bound: AutoMovieEngineXpbdWorld.IBound): solveXpbdSupportCascade.IBound => {
+      (
+        bound: AutoMovieEngineXpbdWorld.IBound,
+      ): solveXpbdSupportCascade.IBound => {
         const patches: IPatch[] = set.patches.filter((patch: IPatch): boolean =>
           bound.bodies.includes(
             tree.states[set.rows[patch.normals[0]!]!.state]!.body,
@@ -202,7 +210,7 @@ export namespace solveXpbdArticulationTask {
         );
         return {
           rows: patches.flatMap((patch: IPatch): number[] => patch.normals),
-          impulse: Contacts.room({
+          impulse: ContactResponse.room({
             force: bound.force,
             h,
             given: patches.reduce(
@@ -266,7 +274,7 @@ export namespace solveXpbdArticulationTask {
       warm,
     });
     if (x === null) return null;
-    return Contacts.combine(free, responses, x, set);
+    return ContactResponse.combine(free, responses, x, set);
   }
 
   /*
@@ -322,8 +330,8 @@ export namespace solveXpbdArticulationTask {
                   {
                     edge,
                     axis: index,
-                    cap: AutoMovieEngineXpbdJoint.cap(axis.motor, 1, h),
-                    reverse: AutoMovieEngineXpbdJoint.cap(axis.motor, -1, h),
+                    cap: readXpbdMotorImpulseCap(axis.motor, 1, h),
+                    reverse: readXpbdMotorImpulseCap(axis.motor, -1, h),
                   },
                 ],
         ),

@@ -21,11 +21,11 @@ import { AutoMovieHumanToePart } from "./AutoMovieHumanToePart";
 
 /**
  * Across support of the actual foot-plus-toe source in its metatarsal region.
- * Fixed up/across planes and explicitly affine horizontal projections reduce each side
- * guide's projection to a constant plus slope*s + scale*edge(s). The engine
- * owns critical candidates, including the both-pole angle's sine term.
- * These binary64 observations are not an interval certificate or a claim
- * about a final loft, join, tape or skeletal foot.
+ * Fixed up/across planes and explicitly affine horizontal projections reduce
+ * each side guide's projection to a constant plus slope_s + scale_edge(s). The
+ * engine owns critical candidates, including the both-pole angle's sine term.
+ * These binary64 observations are not an interval certificate or a claim about
+ * a final loft, join, tape or skeletal foot.
  *
  * @evidence contracts/common.md#principled-implementation Reads the exact production source declarations and the shared scalar support owner in the public foot-axis measuring frame.
  * @evidence contracts/common.md#clear-and-simple-design One regional support reading supplies the coupled across scale without changing source length, height or parameter.
@@ -145,29 +145,38 @@ export namespace AutoMovieHumanFootBreadth {
       ];
       if (domain[0] > domain[1]) continue;
       for (const quarter of [1, 3] as const) {
-        const outline:
-          | IAutoMovieViewOutline.IOutline
-          | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+        const outlineResult = AutoMovieEngineViewOutline.create(
           quarter === 1 ? part.side.positive : part.side.negative,
           { bottom: first, top: last },
         );
+        const outline:
+          | IAutoMovieViewOutline.IOutline
+          | IAutoMovieViewOutline.IFailure = outlineResult.success
+          ? outlineResult.value
+          : outlineResult;
         if ("detail" in outline) return `${part.name}: ${outline.detail}`;
-        const candidates: number[] | string =
+        const supportResult =
           domain[0] === domain[1]
-            ? [domain[0]]
+            ? null
             : AutoMovieEngineViewOutline.supportStations(
                 outline,
                 velocity.across,
                 dot(start.v, across),
                 domain,
               );
+        const candidates: number[] | string =
+          supportResult === null
+            ? [domain[0]]
+            : supportResult.success
+              ? supportResult.value
+              : supportResult.reason;
         if (typeof candidates === "string")
           return `${part.name}: ${candidates}`;
         for (const station of candidates) {
-          const edge: number | string = AutoMovieEngineViewOutline.value(
-            outline,
-            station,
-          );
+          const edgeResult = AutoMovieEngineViewOutline.value(outline, station);
+          const edge: number | string = edgeResult.success
+            ? edgeResult.value
+            : edgeResult.reason;
           if (typeof edge === "string") return `${part.name}: ${edge}`;
           const frame: IAutoMovieLoftSectionFrame = axis.at(station);
           const point: AutoMovieVector3Tuple = frame.origin.map(

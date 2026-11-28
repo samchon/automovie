@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineKinematicsChains,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineKinematicsChains,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
@@ -11,9 +11,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineKinematicsChains.twoBoneChainArticulation(props)` returns the bone-local deltas of a resolved
- * two-segment chain that land its end on the target, bending toward world-down
- * by default; `.prepare` shares the source and target geometry.
+ * `AutoMovieEngineKinematicsChains.twoBoneChainArticulation(props)` returns the
+ * bone-local deltas of a resolved two-segment chain that land its end on the
+ * target, bending toward world-down by default; `.prepare` shares the source
+ * and target geometry.
  *
  * Fixture: unit segments hanging from the origin, (0,0,0) to (0,-1,0) to
  * (0,-2,0), every rest rotation the identity. Forward kinematics with identity
@@ -35,26 +36,40 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_kinematics_two_bone_chain_articulation(): void {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const bone = (y: number) => ({
-    worldPosition: { x: 0, y, z: 0 },
-    worldRotation: identity,
-  });
+  function bone(y: number) {
+    return {
+      worldPosition: { x: 0, y, z: 0 },
+      worldRotation: identity,
+    };
+  }
   const chain = { upper: bone(0), lower: bone(-1), end: { x: 0, y: -2, z: 0 } };
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-  const end = (a: IAutoMovieTwoBoneArticulation): IAutoMovieVector3 => {
-    const mid: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(a.upper, down);
+  function end(a: IAutoMovieTwoBoneArticulation): IAutoMovieVector3 {
+    const mid: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      a.upper,
+      down,
+    );
     return AutoMovieEngineVector3.add(
       mid,
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.multiply(a.upper, a.lower), down),
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(a.upper, a.lower),
+        down,
+      ),
     );
-  };
-  const close = (a: IAutoMovieVector3, b: IAutoMovieVector3): boolean =>
-    AutoMovieEngineVector3.distance(a, b) <= 1e-12;
-  const solve = (
+  }
+  function close(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+    return AutoMovieEngineVector3.distance(a, b) <= 1e-12;
+  }
+  function solve(
     target: IAutoMovieVector3,
     bendNormal?: IAutoMovieVector3,
-  ): IAutoMovieTwoBoneArticulation =>
-    AutoMovieEngineKinematicsChains.twoBoneChainArticulation({ ...chain, target, bendNormal })!;
+  ): IAutoMovieTwoBoneArticulation {
+    return AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
+      ...chain,
+      target,
+      bendNormal,
+    })!;
+  }
 
   // 1.
   const straight: IAutoMovieTwoBoneArticulation = solve({ x: 0, y: -2, z: 0 });
@@ -91,7 +106,9 @@ export function test_engine_kinematics_two_bone_chain_articulation(): void {
   // 4.
   TestValidator.equals(
     "prepared",
-    AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(chain)!.target(target)!.solve(),
+    AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(chain)!
+      .target(target)!
+      .solve(),
     solve(target),
   );
 
@@ -99,8 +116,15 @@ export function test_engine_kinematics_two_bone_chain_articulation(): void {
   TestValidator.equals(
     "degenerate",
     [
-      AutoMovieEngineKinematicsChains.twoBoneChainArticulation({ ...chain, target: { x: 0, y: 0, z: 0 } }),
-      AutoMovieEngineKinematicsChains.twoBoneChainArticulation({ ...chain, lower: bone(0), target }),
+      AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
+        ...chain,
+        target: { x: 0, y: 0, z: 0 },
+      }),
+      AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
+        ...chain,
+        lower: bone(0),
+        target,
+      }),
       AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
         ...chain,
         end: { x: 0, y: -1, z: 0 },

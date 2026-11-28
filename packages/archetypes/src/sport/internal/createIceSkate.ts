@@ -1,14 +1,12 @@
-import type { AutoMovieArchetypeIceSkate } from "../AutoMovieArchetypeIceSkate";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeIceSkate } from "../AutoMovieArchetypeIceSkate";
 
 /*
  * One coarse hockey skate, resting on the runner with the toe toward +Z. Its
@@ -34,13 +32,15 @@ export function createIceSkate(
       true,
     ),
   });
-  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeIceSkate.Affordance, "mass"> =
-    new AutoMovieArchetypeBuilder({
-      material: "composite",
-      id: params.id,
-      name: "hockey skate",
-      draw,
-    });
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeIceSkate.Affordance,
+    "mass"
+  > = new AutoMovieArchetypeBuilder({
+    material: "composite",
+    id: params.id,
+    name: "hockey skate",
+    draw,
+  });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const d: typeof GEOMETRY = GEOMETRY;
   const sole: number = d.steel + d.holder;
@@ -97,7 +97,7 @@ export function createIceSkate(
 /*
  * CCM 2016 men's size 6 chart, in metres.
  */
-const FIT: Readonly<{ foot: number; blade: number }> = {
+const FIT: Readonly<IFit> = {
   foot: 0.252,
   blade: 0.263,
 };
@@ -105,14 +105,7 @@ const FIT: Readonly<{ foot: number; blade: number }> = {
 /*
  * Provisional outer dimensions of the shell, holder and runner, in metres.
  */
-const GEOMETRY: Readonly<{
-  width: number;
-  sole: number;
-  collar: number;
-  holder: number;
-  steel: number;
-  thickness: number;
-}> = {
+const GEOMETRY: Readonly<IGeometry> = {
   width: 0.1,
   sole: 0.045,
   collar: 0.115,
@@ -120,3 +113,17 @@ const GEOMETRY: Readonly<{
   steel: 0.015,
   thickness: 0.003,
 };
+
+interface IFit {
+  foot: number;
+  blade: number;
+}
+
+interface IGeometry {
+  width: number;
+  sole: number;
+  collar: number;
+  holder: number;
+  steel: number;
+  thickness: number;
+}

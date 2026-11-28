@@ -32,8 +32,83 @@ export namespace AutoMovieCliReviewTypes {
     out: string | null;
   }
 
+  /** Admitted Inspector playback recording. */
+  export interface IInspectorOperation extends InspectorOptions {
+    /** Discriminates Inspector recording from file review. */
+    type: "inspector";
+  }
+
+  /** Admitted new mark at a selected time of a published file. */
+  export interface ICreateMark extends FileOptions {
+    /** Discriminates a new mark. */
+    type: "create";
+    /** The published production artifact to mark. */
+    file: string;
+    /** A new mark has no earlier receipt. */
+    mark: null;
+    /** The film second or half-open range to mark. */
+    requested: IAutoMovieCliReviewObservation["requested"];
+    /** Reviewer notes to store. */
+    note: string;
+  }
+
+  /**
+   * Admitted explicit rebind of an earlier mark to a selected time of a file.
+   *
+   * A null `note` reuses the earlier receipt's note.
+   */
+  export interface IRebindMark extends FileOptions {
+    /** Discriminates an explicit rebind. */
+    type: "rebind";
+    /** The published production artifact to mark. */
+    file: string;
+    /** The earlier receipt to rebind. */
+    mark: string;
+    /** The film second or half-open range to mark. */
+    requested: IAutoMovieCliReviewObservation["requested"];
+  }
+
+  /**
+   * Admitted replay of an earlier mark.
+   *
+   * A non-null `file` replaces the receipt's file, such as an archived copy,
+   * and must still have the recorded SHA-256.
+   */
+  export interface IReplayMark extends FileOptions {
+    /** Discriminates a replay. */
+    type: "replay";
+    /** The earlier receipt to replay. */
+    mark: string;
+    /** A replay selects the receipt's own time. */
+    requested: null;
+    /** A replay stores no note. */
+    note: null;
+    /** A replay records no reviewer. */
+    reviewer: null;
+    /** A replay records no decision. */
+    decision: null;
+    /** A replay records no inspected scope. */
+    viewed: null;
+  }
+
+  /** One admitted file review operation. */
+  export type FileOperation = ICreateMark | IRebindMark | IReplayMark;
+
+  /**
+   * File review options without a mode, as direct callers passed them before
+   * operations were named.
+   *
+   * `AutoMovieCliReview.reviewFile` replays a mark without a requested time,
+   * rebinds a mark given a file and time, and creates a mark from a file, time
+   * and note. Other untagged combinations name no mode and are refused.
+   */
+  export interface ILegacyFileOptions extends FileOptions {
+    /** Absent, so the mode is derived from the other fields. */
+    type?: never;
+  }
+
   /** The admitted Inspector or file review option shape. */
-  export type Options = InspectorOptions | FileOptions;
+  export type Options = IInspectorOperation | FileOperation;
 
   /** Inputs for running `automovie review`. */
   export interface ReviewProps {
@@ -49,8 +124,11 @@ export namespace AutoMovieCliReviewTypes {
 
   /** Inputs for creating, rebinding or replaying a file review mark. */
   export interface ReviewFileProps {
-    /** Admitted file review options. */
-    options: FileOptions;
+    /**
+     * A named file review operation, used as given, or older untagged options,
+     * which take the mode the command line gives the same fields.
+     */
+    options: FileOperation | ILegacyFileOptions;
 
     /** The production root for user paths and project-installed packages. */
     root: string;

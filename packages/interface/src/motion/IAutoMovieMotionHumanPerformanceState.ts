@@ -80,13 +80,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
    */
   readonly anchors: Map<
     string,
-    IAutoMovieMotionHumanSegment & {
-      /**
-       * Scene subject id of the performer owning the anchored action, or of the
-       * performer that first computed the cached meeting.
-       */
-      subject: string;
-    }
+    IAutoMovieMotionHumanPerformanceState.IPlacedSubject
   >;
 
   /**
@@ -103,15 +97,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
    */
   readonly meetings: Map<
     string,
-    {
-      /**
-       * Scene subject id of the performer owning the anchored action, or of the
-       * performer that first computed the cached meeting.
-       */
-      subject: string;
-      /** Resolved mutual-action meeting shared by the two performers. */
-      meeting: IAutoMovieMotionMeeting;
-    }
+    IAutoMovieMotionHumanPerformanceState.IMeetingEntry
   >;
 
   /**
@@ -270,18 +256,19 @@ export interface IAutoMovieMotionHumanPerformanceState {
 }
 /** Companion types of {@link HumanPerformanceState}. */
 export namespace IAutoMovieMotionHumanPerformanceState {
-  /** The callable constructor and static factories. */
-  export interface IConstructor {
+  export type IPlacedSubject = IAutoMovieMotionHumanSegment & {
+    subject: string;
+  };
+
+  export type IMeetingEntry = {
     /**
-     * Resolve a performance.
-     *
-     * @param input The chain seed, the performers, the props and the
-     *   composition.
+     * Scene subject id of the performer owning the anchored action, or of the
+     * performer that first computed the cached meeting.
      */
-    new (
-      input: IAutoMovieMotionHumanPerformance.IInput,
-    ): IAutoMovieMotionHumanPerformanceState;
-  }
+    subject: string;
+    /** Resolved mutual-action meeting shared by the two performers. */
+    meeting: IAutoMovieMotionMeeting;
+  };
 
   /** One span in which a prop is held in a hand or worn on a bone. */
   export interface IGrip {
@@ -373,10 +360,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     travel(seconds: number): number;
 
     /** The action that drives it, or undefined for the prop's own track. */
-    source?: IAutoMovieMotionHumanSegment & {
-      /** The driving performer's subject id. */
-      subject: string;
-    };
+    source?: IPlacedSubject;
   }
 
   /** A line found by its far prop: the prop that declares it, and the line. */

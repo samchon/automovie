@@ -44,19 +44,19 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
  * directional light, which is already one of `lights`.
  * Parameter props: Lights, point, normal, environment and daylight.
  * Returns: The total, one contribution per light and the unmetered sources.
- * Error when the point is not finite or the normal is zero or not
- * finite.
+ * Error when the normal is zero.
  */
 export function meterIlluminance(
   props: IAutoMovieMeterIlluminance.IProps,
 ): IAutoMovieMeterIlluminance.IResult {
   const { point }: IAutoMovieMeterIlluminance.IProps = props;
   const length: number = AutoMovieEngineVector3.length(props.normal);
-  if (!(length > 0))
-    throw new Error(
-      "meterAutoMovieIlluminance: normal must be finite and non-zero.",
-    );
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(props.normal, 1 / length);
+  if (length <= 0)
+    throw new Error("meterAutoMovieIlluminance: normal must be non-zero.");
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    props.normal,
+    1 / length,
+  );
 
   const contributions: IAutoMovieMeterIlluminance.IContribution[] =
     props.lights.map(
@@ -119,21 +119,23 @@ const NEAREST_SQUARED: number = 0.01;
  * inverse square law for point and spot lights, and the projected solid angle
  * for an area panel.
  */
-const incidence: (
+function incidence(
   light: IAutoMovieLight,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
-) => number = (
-  light: IAutoMovieLight,
-  point: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-): number => {
+): number {
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     light.transform.rotation,
     FORWARD,
   );
   if (light.type === "directional")
-    return Math.max(0, -AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.normalize(forward)));
+    return Math.max(
+      0,
+      -AutoMovieEngineVector3.dot(
+        normal,
+        AutoMovieEngineVector3.normalize(forward),
+      ),
+    );
   if (light.type === "area") return projectedSolidAngle(light, point, normal);
 
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -143,10 +145,16 @@ const incidence: (
   const squared: number = AutoMovieEngineVector3.dot(offset, offset);
   if (squared === 0) return 0;
   const distance: number = Math.sqrt(squared);
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(offset, 1 / distance);
+  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    offset,
+    1 / distance,
+  );
   if (light.type === "spot") {
-    const axis: number = -AutoMovieEngineVector3.dot(toward, AutoMovieEngineVector3.normalize(forward));
-    if (!(axis > Math.cos((light.coneAngle * Math.PI) / 180))) return 0;
+    const axis: number = -AutoMovieEngineVector3.dot(
+      toward,
+      AutoMovieEngineVector3.normalize(forward),
+    );
+    if (axis <= Math.cos((light.coneAngle * Math.PI) / 180)) return 0;
   }
   const window: number =
     light.range > 0
@@ -156,7 +164,7 @@ const incidence: (
     (Math.max(0, AutoMovieEngineVector3.dot(normal, toward)) * window) /
     Math.max(squared, NEAREST_SQUARED)
   );
-};
+}
 
 /*
  * The projected solid angle of an area panel seen from the point, clipped to
@@ -164,19 +172,24 @@ const incidence: (
  * panel's luminance to give illuminance (Lambert's polygon formula, after Arvo
  * 1995). Zero behind the panel's emitting face.
  */
-const projectedSolidAngle: (
+function projectedSolidAngle(
   light: IAutoMovieAreaLight,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
-) => number = (
-  light: IAutoMovieAreaLight,
-  point: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-): number => {
+): number {
   const rotation: IAutoMovieQuaternion = light.transform.rotation;
   const centre: IAutoMovieVector3 = light.transform.translation;
-  const front: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD);
-  if (AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, centre), front) <= 0) return 0;
+  const front: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    FORWARD,
+  );
+  if (
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(point, centre),
+      front,
+    ) <= 0
+  )
+    return 0;
 
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
@@ -198,7 +211,10 @@ const projectedSolidAngle: (
       AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.add(
           centre,
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(across, u!), AutoMovieEngineVector3.scale(up, v!)),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(across, u!),
+            AutoMovieEngineVector3.scale(up, v!),
+          ),
         ),
         point,
       ),
@@ -219,20 +235,17 @@ const projectedSolidAngle: (
     sum += (angle * AutoMovieEngineVector3.dot(cross, normal)) / sine;
   }
   return Math.abs(sum) / 2;
-};
+}
 
 /*
  * Clip a polygon, given as vectors from the point, to the half-space where
  * `dot(v, normal) >= 0` (Sutherland and Hodgman 1974, "Reentrant polygon
  * clipping", CACM).
  */
-const clipAbove: (
+function clipAbove(
   polygon: readonly IAutoMovieVector3[],
   normal: IAutoMovieVector3,
-) => IAutoMovieVector3[] = (
-  polygon: readonly IAutoMovieVector3[],
-  normal: IAutoMovieVector3,
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   const output: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < polygon.length; ++i) {
     const current: IAutoMovieVector3 = polygon[i]!;
@@ -243,9 +256,15 @@ const clipAbove: (
     if (here >= 0 !== there >= 0) {
       const t: number = here / (here - there);
       output.push(
-        AutoMovieEngineVector3.add(current, AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(next, current), t)),
+        AutoMovieEngineVector3.add(
+          current,
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(next, current),
+            t,
+          ),
+        ),
       );
     }
   }
   return output;
-};
+}

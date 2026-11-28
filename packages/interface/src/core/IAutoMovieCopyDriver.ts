@@ -29,8 +29,8 @@ export interface IAutoMovieCopyDriver {
   scale: boolean;
 
   /**
-   * Blend factor [0, 1] between prior and copied values; nonfinite or
-   * out-of-range influence throws even when every component is disabled.
+   * Blend factor [0, 1] between prior and copied values; out-of-range influence
+   * throws even when every component is disabled.
    */
   influence: number;
 }

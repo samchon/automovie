@@ -35,3 +35,4 @@ The gradient carries Cartesian field derivatives per millimetre in the seed fram
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The Hessian carries Cartesian second derivatives in field units per square millimetre. The caller supplies all three rows when the chain rule needs them.
+

@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /*
  * A ten-pin bowling pin standing at its own base origin, so ten independent
@@ -18,7 +16,7 @@ import {
  * Returns: The pin, including its base and the widest part to use as targets.
  */
 export function createBowlingPin(
-  params: { id?: string } = {},
+  params: ICreateBowlingPinParams = {},
   seed?: number,
 ): AutoMovieArchetype<"base" | "belly", "mass"> {
   const inch: number = AutoMovieArchetypeUnits.INCH;
@@ -66,13 +64,17 @@ export function createBowlingPin(
   builder.affordance({
     id: "base",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
   builder.affordance({
     id: "belly",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 4.5 * inch, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 4.5 * inch, 0),
+    ),
     extent: null,
   });
   return builder.build(mass);
@@ -107,3 +109,7 @@ const CROWN: readonly [number, number][] = [
   [14.8, 1.4],
   [15, 0.2],
 ];
+
+interface ICreateBowlingPinParams {
+  id?: string;
+}

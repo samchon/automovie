@@ -7,28 +7,38 @@
  * exact positive buffer lengths and nonempty image bytes; it does not decode
  * image media.
  */
-export type IAutoMovieExternalModelResource = {
-  /** URI exactly as the glTF declares it, unresolved and undecoded. */
-  uri: string;
-} & (
-  | {
-      /** A buffers entry declares this URI and its required extent. */
-      kind: "buffer";
+export type IAutoMovieExternalModelResource =
+  IAutoMovieExternalModelResource.IUri &
+    (
+      | IAutoMovieExternalModelResource.IBuffer
+      | IAutoMovieExternalModelResource.IImage
+    );
 
-      /**
-       * Positive safe-integer glTF byteLength; resolved resident bytes must
-       * equal this count.
-       */
-      byteLength: number;
-    }
-  | {
-      /** An images entry declares this URI without a byte-length field. */
-      kind: "image";
+export namespace IAutoMovieExternalModelResource {
+  export type IUri = {
+    /** URI exactly as the glTF declares it, unresolved and undecoded. */
+    uri: string;
+  };
 
-      /**
-       * No length is declared for an image; the payload gate still requires
-       * nonempty resident bytes.
-       */
-      byteLength: null;
-    }
-);
+  export type IBuffer = {
+    /** A buffers entry declares this URI and its required extent. */
+    kind: "buffer";
+
+    /**
+     * Positive safe-integer glTF byteLength; resolved resident bytes must equal
+     * this count.
+     */
+    byteLength: number;
+  };
+
+  export type IImage = {
+    /** An images entry declares this URI without a byte-length field. */
+    kind: "image";
+
+    /**
+     * No length is declared for an image; the payload gate still requires
+     * nonempty resident bytes.
+     */
+    byteLength: null;
+  };
+}

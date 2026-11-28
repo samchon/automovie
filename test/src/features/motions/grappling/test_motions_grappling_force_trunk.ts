@@ -1,37 +1,40 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBone } from "@automovie/interface";
-import {
-  HumanForceTrunk
-} from "../../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBone,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanForceTrunk } from "../../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
 import { nclose } from "../../internal/nclose";
 
 /** A trunk bone's rig record with a declared side-bending range, degrees. */
-const trunk = (
+function trunk(
   bone: AutoMovieHumanoidBone,
   parent: AutoMovieHumanoidBone,
   min: number,
   max: number,
-): IAutoMovieBone => ({
-  bone,
-  parent,
-  rest: {
-    translation: { x: 0, y: 0.1, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  constraint: { flexion: null, abduction: { min, max }, twist: null },
-});
+): IAutoMovieBone {
+  return {
+    bone,
+    parent,
+    rest: {
+      translation: { x: 0, y: 0.1, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    constraint: { flexion: null, abduction: { min, max }, twist: null },
+  };
+}
 
 /**
  * Check side-specific trunk range and torque-driven bending.
  *
  * Scenarios:
  *
- * 1. Sum the specified spine and chest limits to 30 degrees left and 40
- *    degrees right.
- * 2. Over a 40 degree range, 7.35 N m reaches three eighths. Torque beyond
- *    the total stiffness capacity reaches the whole range.
+ * 1. Sum the specified spine and chest limits to 30 degrees left and 40 degrees
+ *    right.
+ * 2. Over a 40 degree range, 7.35 N m reaches three eighths. Torque beyond the
+ *    total stiffness capacity reaches the whole range.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify the asymmetric range and partial and saturated bending.
  * @evidence contracts/development/testing.md#behavioral-verification The trunk helper reads two segment limits and evaluates torque at two useful magnitudes.

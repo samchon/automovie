@@ -15,9 +15,7 @@ import { AutoMovieEngineContourLoftCurves64 } from "../../AutoMovieEngineContour
  * that walk without recomputing a nearest point or welding separate sheets by
  * their coordinates.
  */
-export function planContourWalks64<
-  R extends IAutoMoviePlanContourWalks64Ring,
->(
+export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
   owner: (point: AutoMovieVector3Tuple) => R | undefined,
   identity: (point: AutoMovieVector3Tuple) => string | undefined,
   inserted: (
@@ -30,15 +28,12 @@ export function planContourWalks64<
   const walks: Map<string, AutoMovieVector3Tuple[]> = new Map();
   const indices: Map<R, Map<string, number>> = new Map();
   let resolving: boolean = false;
-  const name: (rings: R[], selection: number[]) => string = (
-    rings: R[],
-    selection: number[],
-  ): string =>
-    JSON.stringify(selection.map((index: number): string => rings[index].id));
-  const prepare: (rings: R[], selection: number[]) => void = (
-    rings: R[],
-    selection: number[],
-  ): void => {
+  function name(rings: R[], selection: number[]): string {
+    return JSON.stringify(
+      selection.map((index: number): string => rings[index].id),
+    );
+  }
+  function prepare(rings: R[], selection: number[]): void {
     if (resolving)
       throw new Error("Contour walk preparation followed surface resolution");
     if (selection.length < 2) return;
@@ -52,14 +47,8 @@ export function planContourWalks64<
         inserted,
       );
     walks.set(key, points);
-  };
-  const resolve: (
-    rings: R[],
-    selection: number[],
-  ) => AutoMovieVector3Tuple[] = (
-    rings: R[],
-    selection: number[],
-  ): AutoMovieVector3Tuple[] => {
+  }
+  function resolve(rings: R[], selection: number[]): AutoMovieVector3Tuple[] {
     resolving = true;
     if (selection.length === 1) return rings[selection[0]].points;
     const walk: AutoMovieVector3Tuple[] | undefined = walks.get(
@@ -108,6 +97,6 @@ export function planContourWalks64<
         output.push(ring.points[j]);
     }
     return output;
-  };
+  }
   return { prepare, resolve };
 }

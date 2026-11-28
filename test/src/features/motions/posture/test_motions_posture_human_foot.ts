@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,17 +9,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -66,13 +63,12 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
   // 1. Rotations read back.
-  const read = (q: ReturnType<typeof HumanFoot.rotation>): number[] => [
-    HumanFoot.heading(q),
-    HumanFoot.pitch(q),
-    HumanFoot.roll(q),
-  ];
-  const close = (a: number[], b: number[]): boolean =>
-    a.every((v: number, i: number): boolean => nclose(v, b[i]!, 1e-7));
+  function read(q: ReturnType<typeof HumanFoot.rotation>): number[] {
+    return [HumanFoot.heading(q), HumanFoot.pitch(q), HumanFoot.roll(q)];
+  }
+  function close(a: number[], b: number[]): boolean {
+    return a.every((v: number, i: number): boolean => nclose(v, b[i]!, 1e-7));
+  }
   TestValidator.predicate(
     "heading, pitch and roll read back",
     close(read(HumanFoot.rotation(30, 20)), [30, 20, 0]) &&
@@ -89,7 +85,7 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   const rocked: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
     body,
     "left",
-    "ball",
+    { type: "socket", socket: "ball" },
     at,
     0,
     -30,
@@ -98,7 +94,7 @@ export async function test_motions_posture_human_foot(): Promise<void> {
   const about: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
     body,
     "left",
-    local,
+    { type: "offset", offset: local },
     at,
     10,
     5,
@@ -108,7 +104,10 @@ export async function test_motions_posture_human_foot(): Promise<void> {
     vclose(HumanFoot.point(body, "left", "ball", rocked), at, ROUNDING) &&
       vclose(
         about.ankle,
-        AutoMovieEngineVector3.subtract(at, AutoMovieEngineQuaternion.rotateVector(about.rotation, local)),
+        AutoMovieEngineVector3.subtract(
+          at,
+          AutoMovieEngineQuaternion.rotateVector(about.rotation, local),
+        ),
         ROUNDING,
       ),
   );
@@ -160,7 +159,10 @@ export async function test_motions_posture_human_foot(): Promise<void> {
     "the contact stays, the toes take back the pitch",
     nclose(off.toes, 20, 1e-7) &&
       vclose(
-        AutoMovieEngineVector3.add(off.ankle, AutoMovieEngineQuaternion.rotateVector(reached, ball)),
+        AutoMovieEngineVector3.add(
+          off.ankle,
+          AutoMovieEngineQuaternion.rotateVector(reached, ball),
+        ),
         at,
         ROUNDING,
       ) &&

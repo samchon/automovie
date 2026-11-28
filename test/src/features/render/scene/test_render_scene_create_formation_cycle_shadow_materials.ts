@@ -25,15 +25,16 @@ export function test_render_scene_create_formation_cycle_shadow_materials(): voi
   const a: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
   const b: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
   const shadows: AutoMovieRenderFormationCycle.IShadowMaterials =
-    AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(createFormationCycleLiteral(), [
-      a,
-      b,
-      a,
-    ]);
-  const keys: () => string[] = (): string[] => [
-    shadows.depth.customProgramCacheKey(),
-    shadows.distance.customProgramCacheKey(),
-  ];
+    AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(
+      createFormationCycleLiteral(),
+      [a, b, a],
+    );
+  function keys(): string[] {
+    return [
+      shadows.depth.customProgramCacheKey(),
+      shadows.distance.customProgramCacheKey(),
+    ];
+  }
   const first: string = "automovie-formation-cycle:shadow-palette:0";
   TestValidator.equals("before any draw", keys(), [first, first]);
   const version: number = shadows.depth.version;

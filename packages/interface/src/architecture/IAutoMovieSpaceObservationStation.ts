@@ -30,7 +30,11 @@ export interface IAutoMovieSpaceObservationStation {
    * Where the eye stands and what it looks at, or null when no interior point
    * could be placed for it or the eye would coincide with its target.
    */
-  pose: {
+  pose: IAutoMovieSpaceObservationStation.IPose | null;
+}
+
+export namespace IAutoMovieSpaceObservationStation {
+  export type IPose = {
     /**
      * World eye position in metres, accepted by the space's numerical
      * containment predicate.
@@ -42,5 +46,5 @@ export interface IAutoMovieSpaceObservationStation {
 
     /** World point the eye is aimed at, in metres. */
     target: IAutoMovieVector3;
-  } | null;
+  };
 }

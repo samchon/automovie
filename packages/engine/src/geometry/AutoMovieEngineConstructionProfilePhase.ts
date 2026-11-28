@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
 
 /**
@@ -29,7 +30,7 @@ export namespace AutoMovieEngineConstructionProfilePhase {
    * @returns Reader of finite world value and phase derivatives. A null second
    *   derivative keeps the value and first derivative available.
    * @throws AutoMovieEngineLoftAdmissionError from a read with an unavailable
-   *   chart, malformed source operands or an unrepresentable world result.
+   *   chart or derivatives, or an unrepresentable world result.
    */
   export function create(
     source: IAutoMovieConstructionProfileSource,
@@ -55,8 +56,10 @@ export namespace AutoMovieEngineConstructionProfilePhase {
       const chart: Chart | undefined = charts.get(piece);
       if (
         chart === undefined ||
-        !(station >= chart.domain[0] && station <= chart.domain[1]) ||
-        !(coordinate >= 0 && coordinate <= 1)
+        station < chart.domain[0] ||
+        station > chart.domain[1] ||
+        coordinate < 0 ||
+        coordinate > 1
       )
         fail("Original phase query is outside its actual piece chart.");
       const original: IAutoMovieConstructionProfilePiece = chart!.piece;
@@ -70,35 +73,20 @@ export namespace AutoMovieEngineConstructionProfilePhase {
           : chart!.curve.phase(station, clock);
       if (local === null)
         fail("Original profile phase derivatives are unavailable.");
-      pair(local!.p);
-      pair(local!.t);
-      if (local!.tt !== null) pair(local!.tt);
       const frame: IAutoMovieLoftSectionFrame = source.plane.axis.at(station);
-      for (const value of [frame.origin, frame.u, frame.v])
-        if (
-          value.length !== 3 ||
-          !Number.isFinite(value[0]) ||
-          !Number.isFinite(value[1]) ||
-          !Number.isFinite(value[2])
-        )
-          fail(
-            "Original phase query needs three finite components per plane vector.",
-          );
 
       /*
        * At fixed station only the actual local curve differentiates in phase.
        */
-      const world: (
+      function world(
         value: readonly [number, number],
         scale: number,
-      ) => [number, number, number] = (
-        value: readonly [number, number],
-        scale: number,
-      ): [number, number, number] =>
-        [0, 1, 2].map(
+      ): [number, number, number] {
+        return [0, 1, 2].map(
           (k: number): number =>
             scale * (frame.u[k]! * value[0] + frame.v[k]! * value[1]),
         ) as [number, number, number];
+      }
       const p: [number, number, number] = world(local!.p, 1);
       for (let k: number = 0; k < 3; k++) p[k]! += frame.origin[k]!;
       const result: IAutoMovieConstructionProfilePhase.IReading = {
@@ -107,10 +95,12 @@ export namespace AutoMovieEngineConstructionProfilePhase {
         tt: local!.tt === null ? null : world(local!.tt, factor * factor),
       };
 
+      // Detects overflow of this code's own world placement, not an invalid
+      // input.
       if (
-        !result.p.every(Number.isFinite) ||
-        !result.t.every(Number.isFinite) ||
-        (result.tt !== null && !result.tt.every(Number.isFinite))
+        result.p.some(overflowsBinary64) ||
+        result.t.some(overflowsBinary64) ||
+        (result.tt !== null && result.tt.some(overflowsBinary64))
       )
         fail("Original phase query has an unrepresentable world result.");
       return result;
@@ -135,18 +125,6 @@ type Chart = {
    */
   curve: IAutoMovieConstructionProfileSource.ICurve;
 };
-
-/*
- * Every provided local derivative owns both components.
- */
-function pair(value: readonly number[]): void {
-  if (
-    value.length !== 2 ||
-    !Number.isFinite(value[0]) ||
-    !Number.isFinite(value[1])
-  )
-    fail("Original phase reading requires two finite local components.");
-}
 
 /*
  * Numeric/unavailable admission remains separate from original callback

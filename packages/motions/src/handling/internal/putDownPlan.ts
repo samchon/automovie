@@ -33,6 +33,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanCarriedHand } from "./HumanCarriedHand";
 import { HumanGrip } from "./HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
+import { admitPutDown } from "./admitPutDown";
 import { pickUp } from "./pickUp";
 import { putDown } from "./putDown";
 import { putDownTarget } from "./putDownTarget";
@@ -41,7 +42,7 @@ import { putDownWrist } from "./putDownWrist";
 
 /*
  * Plan a put down.
- * Parameter context: The action's context.
+ * Parameter input: The action's context.
  * Parameter aperture: Offset from the seat to the opening, world metres, when the
  * registered aperture law shares this planner.
  * Parameter route: Optional waypoint offsets in metres from the seating frame.
@@ -51,10 +52,12 @@ import { putDownWrist } from "./putDownWrist";
  * on the receiver.
  */
 export function putDownPlan(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
+  input: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   aperture?: IAutoMovieVector3,
   route?: putDownTravel.IRoute,
 ): IAutoMovieMotionHumanActionPlan {
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.Placement> =
+    { ...input, params: admitPutDown(input.params) };
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const body: IAutoMovieMotionHumanBody = context.body;
   const held: IAutoMovieMotionHumanPosture = context.entry.posture;

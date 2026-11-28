@@ -1,21 +1,30 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal, type AutoMovieArchetypeRide } from "../core";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
+import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
 import { EquineHeadClearance } from "./equine/EquineHeadClearance";
 import { EquineHeadCourse } from "./equine/EquineHeadCourse";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
-import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
 
 /**
  * An equid's expression layer over any of its rides: attention, muzzle reaches
@@ -77,7 +86,8 @@ export namespace AutoMovieArchetypeEquineExpression {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly AutoMovieArchetypeEquineExpressionCue.Cue[],
   ): IRide<Id, D> {
-    const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(animal);
+    const species: AutoMovieArchetypeQuadruped.ISpecies =
+      AutoMovieArchetypeQuadruped.species(animal);
     if (species.nodding !== AutoMovieArchetypeQuadruped.BRIDLED)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
@@ -129,12 +139,14 @@ export namespace AutoMovieArchetypeEquineExpression {
     const head: IAutoMovieModelPart = animal.parts.find(
       (part: IAutoMovieModelPart): boolean => part.id === "head",
     )!;
+    if (
+      head.geometry.type !== "primitive" ||
+      head.geometry.shape.type !== "capsule"
+    )
+      throw new Error("the equine head is not a capsule");
     const muzzle: number =
-      head.geometry.type === "primitive" &&
-      head.geometry.shape.type === "capsule"
-        ? head.geometry.shape.height + head.geometry.shape.radius
-        : NaN;
-    const radius = (id: string): number => {
+      head.geometry.shape.height + head.geometry.shape.radius;
+    function radius(id: string): number {
       const part: IAutoMovieModelPart = animal.parts.find(
         (each: IAutoMovieModelPart): boolean => each.id === id,
       )!;
@@ -143,7 +155,7 @@ export namespace AutoMovieArchetypeEquineExpression {
           part.geometry.shape.type === "cylinder")
         ? part.geometry.shape.radius
         : 0;
-    };
+    }
     const radii: EquineHeadCourse.IRadii = {
       neck: radius("neck"),
       head: radius("head"),
@@ -162,7 +174,7 @@ export namespace AutoMovieArchetypeEquineExpression {
     /*
      * The layered sample at a film second.
      */
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
       const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
       const channels: EquineExpressionPose.IChannels = {
         ears: {},
@@ -250,7 +262,7 @@ export namespace AutoMovieArchetypeEquineExpression {
           ),
         );
       return { ...posed, course: base.course };
-    };
+    }
 
     /*
      * The head channel's turns at a second: the active cue's full turns, eased
@@ -333,25 +345,31 @@ export namespace AutoMovieArchetypeEquineExpression {
         (part: IAutoMovieModelPart): EquineHeadCourse.IObstacle[] => {
           const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
           if (
-            part.transform === undefined ||
             part.transform === null ||
             geometry.type !== "primitive" ||
             (geometry.shape.type !== "capsule" &&
               geometry.shape.type !== "cylinder")
           )
             return [];
-          const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            part.transform.rotation,
-            { x: 0, y: geometry.shape.height / 2, z: 0 },
-          );
-          const end = (sign: number): IAutoMovieVector3 =>
-            EquineExpressionAdmission.local(
+          const half: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, {
+              x: 0,
+              y: geometry.shape.height / 2,
+              z: 0,
+            });
+          function end(sign: number): IAutoMovieVector3 {
+            return EquineExpressionAdmission.local(
               base,
               AutoMovieArchetypeFrame.point(
                 other.placement,
-                AutoMovieEngineVector3.addScaled(part.transform!.translation, half, sign),
+                AutoMovieEngineVector3.addScaled(
+                  part.transform!.translation,
+                  half,
+                  sign,
+                ),
               ),
             );
+          }
           return [
             {
               id: part.id,
@@ -460,7 +478,19 @@ export namespace AutoMovieArchetypeEquineExpression {
   }
 }
 
-const { CHEW_HZ, CHEW_DEGREES, OPEN_DEGREES, YAWN_DEGREES, SLACK_DEGREES, CURL_DEGREES, SHAKE, CARRIAGES, SWISH, EARS, TAILS } = EquineExpressionConstants;
+const {
+  CHEW_HZ,
+  CHEW_DEGREES,
+  OPEN_DEGREES,
+  YAWN_DEGREES,
+  SLACK_DEGREES,
+  CURL_DEGREES,
+  SHAKE,
+  CARRIAGES,
+  SWISH,
+  EARS,
+  TAILS,
+} = EquineExpressionConstants;
 type Held = EquineExpressionConstants.Held;
 type Heading = EquineExpressionConstants.Heading;
 

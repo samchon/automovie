@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanCrutchStairs,
   IAutoMovieRigidTransform,
@@ -178,16 +182,25 @@ export namespace crutchStairsFlight {
     seconds: number,
   ): IAutoMovieRigidTransform {
     const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-      ...AutoMovieEngineQuaternion.rotateVector(start.rotation, { x: 0, y: 0, z: 1 }),
+      ...AutoMovieEngineQuaternion.rotateVector(start.rotation, {
+        x: 0,
+        y: 0,
+        z: 1,
+      }),
       y: 0,
     });
-    const place = (offset: IAutoMovieVector3): IAutoMovieRigidTransform => ({
-      position: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(start.position, AutoMovieEngineVector3.scale(forward, offset.z)),
-        AutoMovieEngineVector3.scale(UP, offset.y),
-      ),
-      rotation: start.rotation,
-    });
+    function place(offset: IAutoMovieVector3): IAutoMovieRigidTransform {
+      return {
+        position: AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(
+            start.position,
+            AutoMovieEngineVector3.scale(forward, offset.z),
+          ),
+          AutoMovieEngineVector3.scale(UP, offset.y),
+        ),
+        rotation: start.rotation,
+      };
+    }
     let k: number = 0;
     for (const move of climb.moves) {
       if (seconds <= move.from) break;
@@ -195,8 +208,11 @@ export namespace crutchStairsFlight {
         const s: number = (seconds - move.from) / (move.to - move.from);
         const a: IAutoMovieVector3 = level(climb, move.level);
         const b: IAutoMovieVector3 = level(climb, move.level + 1);
-        const clamp = (v: number): number =>
-          AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, v)));
+        function clamp(v: number): number {
+          return AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, Math.max(0, v)),
+          );
+        }
         const along: number =
           climb.sign > 0 ? clamp((s - 0.3) / 0.7) : clamp(s / 0.6);
         const rise: number =

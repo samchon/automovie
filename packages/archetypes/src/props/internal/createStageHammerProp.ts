@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeStageHammerProp } from "../AutoMovieArchetypeStageHammerProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStageHammerProp } from "../AutoMovieArchetypeStageHammerProp";
 import { StageShaftConstruction } from "./StageShaftConstruction";
-
 
 /*
  * Padded offset stage hammer.
@@ -29,7 +29,8 @@ export function createStageHammerProp(
     seed,
     0.8,
     (builder, height) => {
-      const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+      const v: typeof AutoMovieEngineVector3.create =
+        AutoMovieEngineVector3.create;
       const width: number = 0.24 * height;
       const centre: number = 0.06 * height;
       builder.box(

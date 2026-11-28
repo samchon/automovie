@@ -7,11 +7,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanWater
-} from "../../../../../packages/motions/src/perform/internal/HumanWater";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanWater } from "../../../../../packages/motions/src/perform/internal/HumanWater";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -28,38 +26,40 @@ const DRAG: number = 0.47;
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A body of one sphere on the hips, its mass given. */
-const sphere = (mass: number): HumanWater.IBody => ({
-  profile: {
-    mass,
-    segments: [
-      {
-        bone: "hips",
-        neutral: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
-        mass,
-        centerOfMass: { x: 0, y: 0, z: 0 },
-        inertia: { x: 1, y: 1, z: 1 },
-        inertiaRotation: IDENTITY,
-        shapes: [
-          {
-            id: "ball",
-            material: "flesh",
-            transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
-            kind: "sphere",
-            radius: R,
-          },
-        ],
-      },
-    ],
-  },
-  massModel: { segments: [{ bone: "hips", point: { x: 0, y: 0, z: 0 } }] },
-  measure: { stature: 1.8 },
-});
+function sphere(mass: number): HumanWater.IBody {
+  return {
+    profile: {
+      mass,
+      segments: [
+        {
+          bone: "hips",
+          neutral: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+          mass,
+          centerOfMass: { x: 0, y: 0, z: 0 },
+          inertia: { x: 1, y: 1, z: 1 },
+          inertiaRotation: IDENTITY,
+          shapes: [
+            {
+              id: "ball",
+              material: "flesh",
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+              kind: "sphere",
+              radius: R,
+            },
+          ],
+        },
+      ],
+    },
+    massModel: { segments: [{ bone: "hips", point: { x: 0, y: 0, z: 0 } }] },
+    measure: { stature: 1.8 },
+  };
+}
 
 /** The hips at a height, and a foot under the water. */
-const posed = (
+function posed(
   height: number,
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-  new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
+): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  return new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
     [
       "hips",
       {
@@ -79,6 +79,7 @@ const posed = (
       },
     ],
   ]);
+}
 
 /** Still fresh water at height 0. */
 const WATER: IAutoMovieMotionHumanWater = { surface: 0 };

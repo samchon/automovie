@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineViolationCollector } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -14,6 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * so admission samples at intervals of at most 1/120 s. Co-moving admission
  * allows 1 mm at the deck centre and at all four corners, and 0.1 degrees of
  * relative rotation. Stationary docking uses these bounds at each prop frame.
+ * A support whose reader proves rest is read once; any other is sampled.
  * Parameter from: The source support and its prop's live world frame reader.
  * Parameter to: The destination support and its prop's live world frame reader.
  * Parameter start: The film second of entry.
@@ -31,7 +36,8 @@ export function checkSupportTransferDock(
   coMoving: boolean,
 ): void {
   const endpoints: readonly Endpoint[] = [from, to];
-  const admission: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const admission: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   for (const endpoint of endpoints) {
     checkFrame(admission, endpoint, endpoint.propFrame, start);
     checkFrame(
@@ -43,9 +49,8 @@ export function checkSupportTransferDock(
     checkLevel(endpoint, endpoint.rotation, start);
   }
   const samples: number = Math.ceil(duration * 120);
-  const inversePlatform: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    from.propFrame.rotation,
-  );
+  const inversePlatform: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(from.propFrame.rotation);
   const inverseDeck: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     to.propFrame.rotation,
   );
@@ -62,10 +67,18 @@ export function checkSupportTransferDock(
         [-to.z, to.z].map((z: number): IAutoMovieVector3 => ({ x, y: 0, z })),
       )
     : [];
-  for (let index: number = 1; index <= samples; ++index) {
+  // A support proven at rest through touchdown gives its start frame at every
+  // sample. With both at rest every sample reads the same frames, so the first
+  // decides them all, including the second a refusal names.
+  const last: number = from.rests && to.rests ? Math.min(1, samples) : samples;
+  for (let index: number = 1; index <= last; ++index) {
     const time: number = start + (index / samples) * duration;
-    const platform: IAutoMovieRigidTransform = from.frame(time);
-    const deck: IAutoMovieRigidTransform = to.frame(time);
+    const platform: IAutoMovieRigidTransform = from.rests
+      ? from.propFrame
+      : from.frame(time);
+    const deck: IAutoMovieRigidTransform = to.rests
+      ? to.propFrame
+      : to.frame(time);
     if (!coMoving) {
       for (const [endpoint, frame] of [
         [from, platform],
@@ -87,22 +100,16 @@ export function checkSupportTransferDock(
 
     checkFrame(admission, from, platform, time);
     checkFrame(admission, to, deck, time);
-    const platformTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      platform.rotation,
-      inversePlatform,
-    );
+    const platformTurn: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(platform.rotation, inversePlatform);
     const deckTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       deck.rotation,
       inverseDeck,
     );
-    const platformRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      platformTurn,
-      from.rotation,
-    );
-    const deckRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      deckTurn,
-      to.rotation,
-    );
+    const platformRotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(platformTurn, from.rotation);
+    const deckRotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(deckTurn, to.rotation);
     checkLevel(from, platformRotation, time);
     checkLevel(to, deckRotation, time);
 
@@ -171,6 +178,11 @@ interface Endpoint {
    */
   propFrame: IAutoMovieRigidTransform;
   /*
+   * Whether the prop is proven to stay at this frame through trailing
+   * touchdown (`IAutoMovieMotionHumanPropReader.restsThrough`).
+   */
+  rests: boolean;
+  /*
    * The rectangle's world origin at the transfer start, metres.
    */
   origin: IAutoMovieVector3;
@@ -189,7 +201,7 @@ interface Endpoint {
 }
 
 /*
- * Require finite position and unit rotation before quaternion products.
+ * Require a unit rotation before quaternion products.
  */
 function checkFrame(
   admission: AutoMovieEngineViolationCollector,
@@ -204,8 +216,8 @@ function checkFrame(
       axis: endpoint.axis,
       value: time,
       feasible: null,
-      reason: "A support frame has a nonfinite position or a non-unit rotation",
-      fix: "Provide finite positions and unit quaternions on the film clock",
+      reason: "A support frame has a non-unit rotation",
+      fix: "Provide unit quaternions on the film clock",
     });
 }
 
@@ -217,7 +229,10 @@ function checkLevel(
   rotation: IAutoMovieQuaternion,
   time: number,
 ): void {
-  if (!(AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }).y >= 0.999999))
+  if (
+    AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }).y <
+    0.999999
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: endpoint.axis,
@@ -235,7 +250,11 @@ function closePoint(
   expected: IAutoMovieVector3,
   actual: IAutoMovieVector3,
 ): boolean {
-  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(actual, expected)) <= 0.001;
+  return (
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(actual, expected),
+    ) <= 0.001
+  );
 }
 
 /*

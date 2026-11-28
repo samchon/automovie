@@ -20,10 +20,7 @@ export function admitStageSupport(
   space: IAutoMovieSpace | undefined,
   out: IAutoMovieViolationCollector,
 ): NonNullable<IAutoMovieStagedSet.ISuccess["supports"]> {
-  const admitted: Array<{
-    node: string;
-    windows: readonly IAutoMovieStageSupportWindow[];
-  }> = [];
+  const admitted: Array<IAdmitStageSupportAdmittedItem> = [];
   if (
     !actors.some(
       (actor: IAutoMovieStageActor): boolean => actor.support !== undefined,
@@ -94,7 +91,7 @@ export function admitStageSupport(
             out.push(
               "range",
               field,
-              "a scoped surface's availableFrom must be finite and nonnegative",
+              "a scoped surface's availableFrom must be nonnegative",
               available,
             );
         }
@@ -123,4 +120,9 @@ export function admitStageSupport(
     admitted.push({ node: actor.node, windows });
   });
   return admitted;
+}
+
+interface IAdmitStageSupportAdmittedItem {
+  node: string;
+  windows: readonly IAutoMovieStageSupportWindow[];
 }

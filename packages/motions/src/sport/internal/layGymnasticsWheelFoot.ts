@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -49,24 +49,23 @@ export function layGymnasticsWheelFoot(
   const minima: ReturnType<typeof HumanColliders.prepareMinima> =
     HumanColliders.prepareMinima(body, [bones]);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
-    const placed: IAutoMovieMotionHumanFoot.IPlacement =
-      motionHumanFootRelax(
+    const placed: IAutoMovieMotionHumanFoot.IPlacement = motionHumanFootRelax(
+      body,
+      posture,
+      side,
+      HumanFoot.pivot(
         body,
-        posture,
         side,
-        HumanFoot.pivot(
-          body,
-          side,
-          "ball",
-          ball,
-          heading + (posture.yaw - yaw),
-          0,
-        ),
-        1,
-        true,
-        true,
-        edge,
-      );
+        { type: "socket", socket: "ball" },
+        ball,
+        heading + (posture.yaw - yaw),
+        0,
+      ),
+      1,
+      true,
+      true,
+      edge,
+    );
     const low: number = minima(
       poseBones(
         body,

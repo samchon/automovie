@@ -5,8 +5,8 @@ import type {
 
 import { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
 import { readNormalizedQuaternion } from "../../math/internal/readNormalizedQuaternion";
-import { prepareJointProjectionClamp } from "./prepareJointProjectionClamp";
 import type { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
+import { prepareJointProjectionClamp } from "./prepareJointProjectionClamp";
 
 /*
  * Rank the analytic box projector's actual admitted candidates under its
@@ -57,19 +57,13 @@ export function prepareJointProjectionScores(
       /*
        * One normalized-score visitor per query, never one per candidate.
        */
-      const normalizedScore: (
-        x: number,
-        y: number,
-        z: number,
-        w: number,
-        joint: IAutoMovieJointPose,
-      ) => number = (
+      function normalizedScore(
         normalizedX: number,
         normalizedY: number,
         normalizedZ: number,
         normalizedW: number,
         joint: IAutoMovieJointPose,
-      ): number => {
+      ): number {
         const x: number = local.x * normalizedX;
         const y: number = local.y * normalizedY;
         const z: number = local.z * normalizedZ;
@@ -93,20 +87,14 @@ export function prepareJointProjectionScores(
           -1,
         );
         return index;
-      };
-      const scoreScalars: (
+      }
+      function scoreScalars(
         x: number,
         y: number,
         z: number,
         w: number,
         joint: IAutoMovieJointPose,
-      ) => number = (
-        x: number,
-        y: number,
-        z: number,
-        w: number,
-        joint: IAutoMovieJointPose,
-      ): number => {
+      ): number {
         const index: number = readNormalizedQuaternion.fromScalars(
           x,
           y,
@@ -117,10 +105,10 @@ export function prepareJointProjectionScores(
         );
         scores.push(x, y, z, w);
         return index;
-      };
-      const score: (joint: IAutoMovieJointPose) => number = (
-        joint: IAutoMovieJointPose,
-      ): number => compose(joint, scoreScalars, joint);
+      }
+      function score(joint: IAutoMovieJointPose): number {
+        return compose(joint, scoreScalars, joint);
+      }
       score(reference);
       buckets.set(reference[first], 0);
       let maximum: number = 0;
@@ -304,16 +292,7 @@ interface IWorkspace {
 /*
  * Lease primary capacity exclusively and discard temporary nested storage.
  */
-function createStorage(): {
-  /*
-   * Acquire empty exclusive arrays/map for one synchronous query.
-   */
-  acquire(): IWorkspace;
-  /*
-   * Clear all query references and release any primary lease.
-   */
-  release(workspace: IWorkspace): void;
-} {
+function createStorage(): ICreateStorageResult {
   const primary: IWorkspace = createWorkspace();
   let active: boolean = false;
   return {
@@ -336,4 +315,15 @@ function createStorage(): {
  */
 function createWorkspace(): IWorkspace {
   return { joints: [], scores: [], buckets: new Map<number | null, number>() };
+}
+
+interface ICreateStorageResult {
+  /*
+   * Acquire empty exclusive arrays/map for one synchronous query.
+   */
+  acquire(): IWorkspace;
+  /*
+   * Clear all query references and release any primary lease.
+   */
+  release(workspace: IWorkspace): void;
 }

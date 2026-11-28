@@ -28,11 +28,11 @@ import { syntheticTrueTypeFont } from "../internal/syntheticTrueTypeFont";
  * @evidence contracts/development/common.md#meaningful-documentation Names the malformed inputs and the independent edited and unedited cases in seven scenarios.
  */
 export function test_ingest_truetype_font_refusals(): void {
-  const tagged: (tag: string) => Uint8Array = (tag: string): Uint8Array => {
+  function tagged(tag: string): Uint8Array {
     const bytes: Uint8Array = syntheticTrueTypeFont();
     for (let at: number = 0; at < 4; ++at) bytes[at] = tag.charCodeAt(at);
     return bytes;
-  };
+  }
   for (const [tag, words] of [
     ["OTTO", "CFF outlines"],
     ["ttcf", "font collection"],

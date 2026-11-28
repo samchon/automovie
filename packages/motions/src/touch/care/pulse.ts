@@ -2,9 +2,9 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanCare,
-  IAutoMovieMotionHumanChainCore,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { PULSE_HOLD } from "./PULSE_HOLD";
 
 /*
@@ -14,7 +14,7 @@ import { PULSE_HOLD } from "./PULSE_HOLD";
  * right hand when absent.
  * Returns: The chain with the check appended.
  */
-export function pulse<Chain extends IAutoMovieMotionHumanChainCore>(
+export function pulse<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanCare.IPulse,
 ): Chain {

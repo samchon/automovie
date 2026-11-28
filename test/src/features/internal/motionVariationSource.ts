@@ -2,12 +2,9 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-import {
-  motionHumanVariation
-} from "../../../../packages/motions/src/compose/internal/motionHumanVariation";
-import {
-  HumanSkill
-} from "../../../../packages/motions/src/skill/internal/HumanSkill";
+
+import { motionHumanVariation } from "../../../../packages/motions/src/compose/internal/motionHumanVariation";
+import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";
 
 /**
  * Build the variation source of one action instance from real seeded streams,
@@ -17,14 +14,7 @@ import {
  * the key it changes. The variation must be positive; the result is fresh and
  * nothing persists between calls.
  */
-export const motionVariationSource: (props?: {
-  seed?: string;
-  subject?: string;
-  action?: string;
-  index?: number;
-  skill?: number;
-  variation?: number;
-}) => IAutoMovieMotionHumanVariation.ISource = (
+export function motionVariationSource(
   props: {
     seed?: string;
     subject?: string;
@@ -33,7 +23,7 @@ export const motionVariationSource: (props?: {
     skill?: number;
     variation?: number;
   } = {},
-): IAutoMovieMotionHumanVariation.ISource => {
+): IAutoMovieMotionHumanVariation.ISource {
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
     { p: props.skill ?? 0 },
     props.seed ?? "film",
@@ -53,4 +43,4 @@ export const motionVariationSource: (props?: {
     },
     { variation: props.variation ?? 1 },
   )!;
-};
+}

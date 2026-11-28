@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
-import { AutoMovieArchetypeFirearm } from "./AutoMovieArchetypeFirearm";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHandgun } from "../AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeFirearm } from "./AutoMovieArchetypeFirearm";
 
 /*
  * The revolver's and the flintlock pistol's bodies and mechanisms, the handgun
@@ -53,29 +51,7 @@ export namespace HandgunActions {
    * (records-firearms-revolver.md, records-firearms-flintlock.md); none gives
    * these.
    */
-  export const ESTIMATES: Readonly<{
-    bore: number;
-    spur: number;
-    chamber: number;
-    cylinder: number;
-    gate: number;
-    stock: number;
-    fore: number;
-    grip: number;
-    density: number;
-    frame: number;
-    barrel: number;
-    hammer: number;
-    tip: number;
-    door: Readonly<{ thickness: number; height: number; length: number }>;
-    trigger: Readonly<{
-      width: number;
-      height: number;
-      depth: number;
-      drop: number;
-    }>;
-    sight: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     bore: 0.015,
     spur: 0.045,
     chamber: 0.012,
@@ -101,7 +77,7 @@ export namespace HandgunActions {
    * Colt's Single Action Army instruction manual (1993), Sections 3 and 4
    * (https://vdoc.pub/documents/colt-single-action-army-6ej6kgerjtg0).
    */
-  export const HAMMER: Readonly<{ half: number; full: number }> = {
+  export const HAMMER: Readonly<IHammer> = {
     half: (0.25 + 0.75) * AutoMovieArchetypeUnits.INCH,
     full: 1.75 * AutoMovieArchetypeUnits.INCH,
   };
@@ -139,9 +115,10 @@ export namespace HandgunActions {
    * Parameter d: The handgun's dimensions.
    */
   export function revolver(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
-    const steel: { color: string } = { color: "#2c2f33" };
+    const steel: IRevolverSteel = { color: "#2c2f33" };
     const top: number = d.height!;
     const bore: number = top - e.bore;
     const muzzle: number = d.length! - e.bore;
@@ -208,7 +185,7 @@ export namespace HandgunActions {
       extent: null,
       travel: 360,
       parts: ["cylinder"],
-      follows: { id: "hammer", ratio: 360 / CHAMBERS / full },
+      follows: { type: "ratio", id: "hammer", ratio: 360 / CHAMBERS / full },
     });
     builder.affordance({
       id: "gate",
@@ -257,12 +234,13 @@ export namespace HandgunActions {
    * Parameter d: The handgun's dimensions.
    */
   export function flintlock(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
     const bore: number = d.height! - e.bore;
     const muzzle: number = d.length! - e.bore;
     const breech: number = muzzle - d.barrel!;
-    const wood: { color: string; density: number } = {
+    const wood: IFlintlockWood = {
       color: "#6b4a2f",
       density: e.density,
     };
@@ -293,6 +271,47 @@ export namespace HandgunActions {
     contacts(builder, d, bore, breech, muzzle, "socket");
   }
 
+  /** The `door` of `ESTIMATES`. */
+  export interface IEstimatesDoor {
+    thickness: number;
+    height: number;
+    length: number;
+  }
+
+  /** The `trigger` of `ESTIMATES`. */
+  export interface IEstimatesTrigger {
+    width: number;
+    height: number;
+    depth: number;
+    drop: number;
+  }
+
+  /** The `HAMMER`. */
+  export interface IHammer {
+    half: number;
+    full: number;
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    bore: number;
+    spur: number;
+    chamber: number;
+    cylinder: number;
+    gate: number;
+    stock: number;
+    fore: number;
+    grip: number;
+    density: number;
+    frame: number;
+    barrel: number;
+    hammer: number;
+    tip: number;
+    door: Readonly<IEstimatesDoor>;
+    trigger: Readonly<IEstimatesTrigger>;
+    sight: number;
+  }
+
   /*
    * The trigger's part, its face at the read reach from the backstrap and
    * `ESTIMATES.trigger.drop` below the grip's top.
@@ -305,7 +324,11 @@ export namespace HandgunActions {
     builder.box(
       "trigger",
       AutoMovieEngineVector3.create(t.width, t.height, t.depth),
-      AutoMovieEngineVector3.create(0, grip - t.drop, d.triggerReach! - t.depth / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        grip - t.drop,
+        d.triggerReach! - t.depth / 2,
+      ),
       { color: "#55595f" },
     );
   }
@@ -329,7 +352,8 @@ export namespace HandgunActions {
     muzzle: number,
     mouth: "socket" | "surface",
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const grip: number = bore - ESTIMATES.bore;
     builder.affordance({
       id: "grip",
@@ -384,6 +408,15 @@ export namespace HandgunActions {
       extent: null,
     });
   }
+
+  interface IRevolverSteel {
+    color: string;
+  }
+
+  interface IFlintlockWood {
+    color: string;
+    density: number;
+  }
 }
 
 /*
@@ -397,4 +430,6 @@ type Builder = AutoMovieArchetypeBuilder<
 /*
  * A handgun's drawn and read dimensions.
  */
-type Drawn = Readonly<Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>>;
+type Drawn = Readonly<
+  Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>
+>;

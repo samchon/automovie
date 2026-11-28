@@ -2,11 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  typeTextPresses
-} from "../../../../../packages/motions/src/everyday/internal/typeTextPresses";
 import { TestValidator } from "@nestia/e2e";
 
+import { typeTextPresses } from "../../../../../packages/motions/src/everyday/internal/typeTextPresses";
 import { vclose } from "../../internal/vclose";
 
 /** Rounding of a few minimum-jerk products, metres. */
@@ -35,19 +33,18 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations A 40 percent approach and 60 percent release, bounded by each hand's neighboring gaps, fix the expected key travel at the queried times.
  */
 export async function test_motions_everyday_type_text(): Promise<void> {
-  const key: (
+  function key(
     x: number,
     side: AutoMovieHumanSide,
-  ) => {
+  ): {
     at: IAutoMovieVector3;
     side: AutoMovieHumanSide;
-  } = (
-    x: number,
-    side: AutoMovieHumanSide,
-  ): { at: IAutoMovieVector3; side: AutoMovieHumanSide } => ({
-    at: { x, y: 0, z: 0 },
-    side,
-  });
+  } {
+    return {
+      at: { x, y: 0, z: 0 },
+      side,
+    };
+  }
   const tip: (side: AutoMovieHumanSide, seconds: number) => IAutoMovieVector3 =
     typeTextPresses(
       [key(0.02, "right"), key(0.04, "right"), key(-0.05, "left")],

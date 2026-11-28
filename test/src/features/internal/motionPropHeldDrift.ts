@@ -1,10 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 /**
  * How far a prop the right hand of `a` picked up moves in that hand's own
@@ -28,7 +31,7 @@ import type {
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing past the call.
  */
 export function motionPropHeldDrift(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   prop: string,
 ): number {
   const pick: IAutoMovieMotionHumanSegment = performance.segments("a")[0]!;
@@ -38,7 +41,7 @@ export function motionPropHeldDrift(
       NaN) *
       pick.plan.duration +
     1e-3;
-  const seat = (seconds: number): IAutoMovieVector3 => {
+  function seat(seconds: number): IAutoMovieVector3 {
     const hand: IAutoMovieResolvedBone = performance
       .bones("a", seconds)
       .get("rightHand")!;
@@ -49,7 +52,7 @@ export function motionPropHeldDrift(
         hand.worldPosition,
       ),
     );
-  };
+  }
   const first: IAutoMovieVector3 = seat(from);
   let worst: number = 0;
   for (
@@ -59,7 +62,9 @@ export function motionPropHeldDrift(
   )
     worst = Math.max(
       worst,
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(seat(seconds), first)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(seat(seconds), first),
+      ),
     );
   return worst;
 }

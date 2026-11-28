@@ -1,5 +1,8 @@
 import { AutoMovieEngineMatrix3 } from "@automovie/engine";
-import type { IAutoMovieRecoveryPoseResidualsLinearizeOperation } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryPoseModelCreation,
+  IAutoMovieRecoveryPoseResidualsLinearize,
+} from "@automovie/interface";
 
 /*
  * Signed pixel Sampson residuals and analytic five-coordinate local Jacobian.
@@ -9,10 +12,10 @@ import type { IAutoMovieRecoveryPoseResidualsLinearizeOperation } from "@automov
  * lines refuse the fit.
  */
 export function linearizeRecoveryPoseResiduals(
-  model: Parameters<IAutoMovieRecoveryPoseResidualsLinearizeOperation.Operation>[0],
-  first: Parameters<IAutoMovieRecoveryPoseResidualsLinearizeOperation.Operation>[1],
-  second: Parameters<IAutoMovieRecoveryPoseResidualsLinearizeOperation.Operation>[2],
-): ReturnType<IAutoMovieRecoveryPoseResidualsLinearizeOperation.Operation> {
+  model: IAutoMovieRecoveryPoseModelCreation.IResult,
+  first: readonly (readonly [number, number])[],
+  second: readonly (readonly [number, number])[],
+): IAutoMovieRecoveryPoseResidualsLinearize.IResult {
   if (first.length !== second.length || model.derivatives.length !== 5)
     throw new Error(
       "camera-refinement: paired points and five derivatives required",
@@ -36,11 +39,11 @@ export function linearizeRecoveryPoseResiduals(
     );
     const denominator: number = Math.hypot(l1[0], l1[1], l2[0], l2[1]);
     const incidence: number = y[0]! * l2[0] + y[1]! * l2[1] + l2[2];
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
-      !(denominator > 0) ||
+      denominator <= 0 ||
       denominator === Infinity ||
-      incidence === Infinity ||
-      incidence === -Infinity
+      Math.abs(incidence) === Infinity
     )
       throw new Error("camera-refinement: undefined epipolar normal");
     const residual: number = incidence / denominator;

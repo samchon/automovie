@@ -9,31 +9,21 @@ export namespace AutoMovieRecoveryScalarIndex {
    * requires a face maximum above its lower bound and a minimum below its upper
    * bound, so it also retains a flat face strictly inside the slab.
    *
-   * @throws If source heights or addresses are malformed, or a query names a
-   *   nonfinite level or an unordered slab.
+   * @throws If no source height exists, an address leaves the height chart, or
+   *   a slab is unordered.
    */
   export function create(
-    triangles: Parameters<IAutoMovieRecoveryScalarIndex.Create>[0],
-    heights: Parameters<IAutoMovieRecoveryScalarIndex.Create>[1],
-  ): ReturnType<IAutoMovieRecoveryScalarIndex.Create> {
-    if (heights.length === 0)
-      throw new Error("Finite scalar heights are required");
-    for (const height of heights)
-      if (!Number.isFinite(height))
-        throw new Error("Finite scalar heights are required");
+    triangles: readonly (readonly [number, number, number])[],
+    heights: readonly number[],
+  ): IAutoMovieRecoveryScalarIndex.ICreateResult {
+    if (heights.length === 0) throw new Error("Scalar heights are required");
     const minimum: Float64Array = new Float64Array(triangles.length);
     const maximum: Float64Array = new Float64Array(triangles.length);
     const order: number[] = [];
     for (let ti: number = 0; ti < triangles.length; ti++) {
       const triangle: readonly [number, number, number] = triangles[ti]!;
-      if (triangle?.length !== 3)
-        throw new Error("Face addresses do not align with scalar heights");
       for (const address of triangle)
-        if (
-          !Number.isSafeInteger(address) ||
-          address < 0 ||
-          address >= heights.length
-        )
+        if (address < 0 || address >= heights.length)
           throw new Error("Face addresses do not align with scalar heights");
       const a: number = heights[triangle[0]]!,
         b: number = heights[triangle[1]]!,
@@ -57,21 +47,13 @@ export namespace AutoMovieRecoveryScalarIndex {
       maxima[i] = Math.max(maxima[i * 2]!, maxima[i * 2 + 1]!);
       minima[i] = Math.min(minima[i * 2]!, minima[i * 2 + 1]!);
     }
-    const query: (
+    function query(
       low: number,
       high: number,
       strict: boolean,
-    ) => readonly number[] = (
-      low: number,
-      high: number,
-      strict: boolean,
-    ): readonly number[] => {
-      if (
-        !Number.isFinite(low) ||
-        !Number.isFinite(high) ||
-        (strict && !(low < high))
-      )
-        throw new Error("Finite ordered scalar query required");
+    ): readonly number[] {
+      if (strict && low >= high)
+        throw new Error("Ordered scalar query required");
       const result: number[] = [],
         stack: number[] = [1];
       while (stack.length) {
@@ -92,7 +74,7 @@ export namespace AutoMovieRecoveryScalarIndex {
       }
       result.sort((a: number, b: number): number => a - b);
       return result;
-    };
+    }
     return {
       cut: (level: number): readonly number[] => query(level, level, false),
       slab: (before: number, after: number): readonly number[] =>

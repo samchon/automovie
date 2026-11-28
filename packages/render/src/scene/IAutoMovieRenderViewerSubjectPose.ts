@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IAutoMovieRenderViewerSubjectLens } from "./IAutoMovieRenderViewerSubjectLens";
 
 /**
@@ -7,10 +9,10 @@ import type { IAutoMovieRenderViewerSubjectLens } from "./IAutoMovieRenderViewer
  */
 export interface IAutoMovieRenderViewerSubjectPose {
   /** World position of the eye, in metres. */
-  position: { x: number; y: number; z: number };
+  position: IAutoMovieVector3;
 
   /** World point the eye looks at, in metres. */
-  target: { x: number; y: number; z: number };
+  target: IAutoMovieVector3;
 
   /** Lens this pose was resolved for. */
   lens: IAutoMovieRenderViewerSubjectLens;

@@ -74,7 +74,8 @@ export function validateInitialPropMounts(
         });
 
       const frame: IAutoMovieRigidTransform = mount.offset;
-      const admission: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+      const admission: AutoMovieEngineViolationCollector =
+        new AutoMovieEngineViolationCollector();
       admission.unitQuaternion(
         `${axis}.offset.rotation`,
         frame.rotation,
@@ -88,7 +89,7 @@ export function validateInitialPropMounts(
           reason: admission.items
             .map((item: IAutoMovieConstraintViolation): string => item.expected)
             .join(", "),
-          fix: "give a finite offset position and a unit rotation",
+          fix: "give an offset position and a unit rotation",
         });
       prop = parent;
     }

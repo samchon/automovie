@@ -29,8 +29,8 @@ export function orderHumanLimbs(
     "rightArm",
   ];
   // The limb a bone belongs to, when it belongs to one.
-  const owner = (bone: AutoMovieHumanoidBone): AutoMovieHumanLimb | undefined =>
-    all.find((limb: AutoMovieHumanLimb): boolean => {
+  function owner(bone: AutoMovieHumanoidBone): AutoMovieHumanLimb | undefined {
+    return all.find((limb: AutoMovieHumanLimb): boolean => {
       const side: string = limb.startsWith("left") ? "left" : "right";
       return limb.endsWith("Arm")
         ? bone.startsWith(side) &&
@@ -38,12 +38,13 @@ export function orderHumanLimbs(
         : bone.startsWith(side) &&
             /(UpperLeg|LowerLeg|Foot|Toes|Hallux)/.test(bone);
     });
-  const after = (limb: AutoMovieHumanLimb): AutoMovieHumanLimb | undefined => {
+  }
+  function after(limb: AutoMovieHumanLimb): AutoMovieHumanLimb | undefined {
     const on: AutoMovieHumanoidBone | undefined = limbs[limb]?.on;
     const first: AutoMovieHumanLimb | undefined =
       on === undefined ? undefined : owner(on);
     return first === limb ? undefined : first;
-  };
+  }
   for (const limb of all) {
     const first: AutoMovieHumanLimb | undefined = after(limb);
     if (first !== undefined && after(first) === limb)
@@ -54,14 +55,14 @@ export function orderHumanLimbs(
   // With at most one dependency per limb and no two-cycle, placing each limb
   // after its dependency in one pass is a topological order of four nodes.
   const out: AutoMovieHumanLimb[] = [];
-  const visit = (limb: AutoMovieHumanLimb, depth: number): void => {
+  function visit(limb: AutoMovieHumanLimb, depth: number): void {
     if (out.includes(limb)) return;
     if (depth > all.length)
       throw new Error("Limb goal attachments form a cycle");
     const first: AutoMovieHumanLimb | undefined = after(limb);
     if (first !== undefined) visit(first, depth + 1);
     out.push(limb);
-  };
+  }
   for (const limb of all) visit(limb, 0);
   return out;
 }

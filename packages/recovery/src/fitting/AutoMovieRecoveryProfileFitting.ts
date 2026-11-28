@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieRecoveryImageProfilesFittingOperation,
-  IAutoMovieRecoveryScalarIntervalsSelectionOperation,
-  IAutoMovieRecoveryScalarProfilesFittingOperation,
+  IAutoMovieRecoveryImageProfilesFitting,
+  IAutoMovieRecoveryScalarIntervalsSelection,
+  IAutoMovieRecoveryScalarProfilesFitting,
+  IAutoMovieRecoveryScalarWindow,
 } from "@automovie/interface";
 
 import { fitRecoveryImageProfiles as fitImageProfilesImplementation } from "./internal/fitRecoveryImageProfiles";
@@ -20,10 +21,10 @@ export namespace AutoMovieRecoveryProfileFitting {
    * nonpositive fitted radius controls throw.
    */
   export function fitImageProfiles(
-    samples: Parameters<IAutoMovieRecoveryImageProfilesFittingOperation.Operation>[0],
-    spans: Parameters<IAutoMovieRecoveryImageProfilesFittingOperation.Operation>[1],
-    minimumRankRatio: Parameters<IAutoMovieRecoveryImageProfilesFittingOperation.Operation>[2],
-  ): ReturnType<IAutoMovieRecoveryImageProfilesFittingOperation.Operation> {
+    samples: IAutoMovieRecoveryImageProfilesFitting.ISamples,
+    spans: number,
+    minimumRankRatio: number,
+  ): IAutoMovieRecoveryImageProfilesFitting.IResult {
     return fitImageProfilesImplementation(samples, spans, minimumRankRatio);
   }
 
@@ -38,10 +39,10 @@ export namespace AutoMovieRecoveryProfileFitting {
    * Bernstein controls use metres.
    */
   export function fitScalarProfiles(
-    samples: Parameters<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation>[0],
-    spans: Parameters<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation>[1],
-    minimumRankRatio: Parameters<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation>[2],
-  ): ReturnType<IAutoMovieRecoveryScalarProfilesFittingOperation.Operation> {
+    samples: IAutoMovieRecoveryScalarProfilesFitting.ISamples,
+    spans: number,
+    minimumRankRatio: number,
+  ): IAutoMovieRecoveryScalarProfilesFitting.IResult {
     return fitScalarProfilesImplementation(samples, spans, minimumRankRatio);
   }
 
@@ -55,10 +56,10 @@ export namespace AutoMovieRecoveryProfileFitting {
    * past the window. Invalid levels, ordering or window throw.
    */
   export function selectScalarIntervals(
-    levelsMm: Parameters<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation>[0],
-    order: Parameters<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation>[1],
-    windowMm?: Parameters<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation>[2],
-  ): ReturnType<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation> {
+    levelsMm: readonly number[],
+    order: readonly number[],
+    windowMm?: Readonly<IAutoMovieRecoveryScalarWindow> | undefined,
+  ): IAutoMovieRecoveryScalarIntervalsSelection.IResult {
     return selectScalarIntervalsImplementation(levelsMm, order, windowMm);
   }
 }

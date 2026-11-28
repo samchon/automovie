@@ -18,9 +18,9 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 
 /**
  * Toe skin from foot-axis observations, with parallel source section planes.
- * The retained across means and breadth gaps were measured in that foot
- * frame, not in planes normal to a toe bone. Its plan-affine centre may drift across the
- * foot while the fixed plane owns those original measurements. Station is
+ * The retained across means and breadth gaps were measured in that foot frame,
+ * not in planes normal to a toe bone. Its plan-affine centre may drift across
+ * the foot while the fixed plane owns those original measurements. Station is
  * foot-along distance, so every point of a section has that same foot-along
  * coordinate, including a cap whose centre course is oblique.
  *
@@ -71,12 +71,14 @@ export namespace AutoMovieHumanToePart {
     const prepared: IAutoMovieHumanSourceDefinition =
       AutoMovieHumanSiteViewPart.define(declaration);
     if (prepared.part === null) return prepared;
-    const axis: IAutoMovieViewAxis.IAxis | string =
-      AutoMovieEngineViewParallelAxis.create(
-        declaration.origin,
-        [0, 1, 0],
-        [input.along[2], 0, -input.along[0]],
-      );
+    const axisResult = AutoMovieEngineViewParallelAxis.create(
+      declaration.origin,
+      [0, 1, 0],
+      [input.along[2], 0, -input.along[0]],
+    );
+    const axis: IAutoMovieViewAxis.IAxis | string = axisResult.success
+      ? axisResult.value
+      : axisResult.reason;
     if (typeof axis === "string")
       return {
         part: null,
@@ -124,16 +126,16 @@ export namespace AutoMovieHumanToePart {
    * running any section or loft. Intermediate generating points name stations
    * on that horizontal line and the identical supplied height curve. That
    * vertical original owns its named station clock; world-point projection
-   * validates construction roundoff and never supplies a replacement end.
-   * their mismatch may only be binary64 coordinate-construction roundoff,
-   * admitted here within 64 EPSILON times the coordinate/length scale.
-   * The factor is an engineering roundoff policy: the current generating
-   * affine combinations take fewer than twenty basic roundings per
-   * coordinate, and projection/reconstruction adds roughly twenty more.
-   * Sixty-four leaves conservative headroom for the norm and unit bridge;
-   * it is not an interval error certificate or an anatomical tolerance.
-   * Degenerate/ill-conditioned input may still be refused. A failed
-   * premise returns its unavailable-source diagnostic without moving points.
+   * validates construction roundoff and never supplies a replacement end. their
+   * mismatch may only be binary64 coordinate-construction roundoff, admitted
+   * here within 64 EPSILON times the coordinate/length scale. The factor is an
+   * engineering roundoff policy: the current generating affine combinations
+   * take fewer than twenty basic roundings per coordinate, and
+   * projection/reconstruction adds roughly twenty more. Sixty-four leaves
+   * conservative headroom for the norm and unit bridge; it is not an interval
+   * error certificate or an anatomical tolerance. Degenerate/ill-conditioned
+   * input may still be refused. A failed premise returns its unavailable-source
+   * diagnostic without moving points.
    *
    * @evidence contracts/common.md#principled-implementation The original vertical source owns its station clock; two endpoint knots in X/Z share that exact mm clock and production Y retains its complete original. World projection checks the supplied points without redefining a closed parameter endpoint.
    * @evidence contracts/common.md#clear-and-simple-design Returns the exact SiteViewPart input that create consumes, so original metric queries need no temporary loft or alternate geometry.

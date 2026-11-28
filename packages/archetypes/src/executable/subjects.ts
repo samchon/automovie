@@ -1,15 +1,15 @@
 import type { IAutoMovieMark, IAutoMovieTransform } from "@automovie/interface";
 import {
   type AutoMovieRenderDrawSubjects,
+  AutoMovieRenderSceneLayout,
   AutoMovieRenderThreeKind,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
   type IAutoMovieRenderModelObject,
-  AutoMovieRenderSceneLayout,
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { AutoMovieArchetypeMarks } from "../core";
+import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
 
@@ -53,11 +53,12 @@ export const subjects: AutoMovieRenderDrawSubjects = (): Readonly<
         IAutoMovieRenderDrawSubject,
       ] => [
         name,
-        { create: async (): Promise<IAutoMovieRenderDrawScene> => build(entry) },
+        {
+          create: async (): Promise<IAutoMovieRenderDrawScene> => build(entry),
+        },
       ],
     ),
   );
-
 
 /*
  * Width and height of every picture drawn, pixels: square, because an archetype
@@ -84,7 +85,9 @@ const FPS: number = 30;
 /*
  * Build one subject's scene.
  */
-function build(entry: archetypeCaptureCatalog.ISubject): IAutoMovieRenderDrawScene {
+function build(
+  entry: archetypeCaptureCatalog.ISubject,
+): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   scene.add(new THREE.AmbientLight(0xffffff, 0.75));
@@ -98,14 +101,13 @@ function build(entry: archetypeCaptureCatalog.ISubject): IAutoMovieRenderDrawSce
   scene.add(set);
 
   // Members stand along a diagonal, each clear of the others along both X and Z, so a front and a side view each show every member apart.
-  const offsets: { x: number; z: number }[] = [];
+  const offsets: IBuildOffset[] = [];
   const arrows: number[] = [];
   let cursor: number = 0;
   let depth: number = 0;
   for (const member of entry.members) {
-    const probe: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(
-      member.at(0).archetype,
-    );
+    const probe: IAutoMovieRenderModelObject =
+      AutoMovieRenderSceneLayout.buildModel(member.at(0).archetype);
     const box: THREE.Box3 = new THREE.Box3().setFromObject(probe.object);
     offsets.push(
       entry.members.length === 1
@@ -136,7 +138,7 @@ function build(entry: archetypeCaptureCatalog.ISubject): IAutoMovieRenderDrawSce
     );
   let current: IAutoMovieRenderModelObject[] = [];
   let marks: IAutoMovieMark[] = [];
-  const place = (seconds: number): THREE.Object3D[] => {
+  function place(seconds: number): THREE.Object3D[] {
     for (const built of current) release(built);
     current = [];
     marks = [];
@@ -167,9 +169,8 @@ function build(entry: archetypeCaptureCatalog.ISubject): IAutoMovieRenderDrawSce
               arrows[index]!,
             ),
           ];
-          const built: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(
-            posed.archetype,
-          );
+          const built: IAutoMovieRenderModelObject =
+            AutoMovieRenderSceneLayout.buildModel(posed.archetype);
           built.object.name = member.name;
           built.object.position.set(
             placement.translation.x,
@@ -198,7 +199,7 @@ function build(entry: archetypeCaptureCatalog.ISubject): IAutoMovieRenderDrawSce
     return current.map(
       (built: IAutoMovieRenderModelObject): THREE.Object3D => built.object,
     );
-  };
+  }
 
   // The floor under everything drawn at any second, and the delivery camera framing it.
   const duration: number = entry.duration ?? 1 / FPS;
@@ -279,4 +280,9 @@ function release(built: IAutoMovieRenderModelObject): void {
     object.geometry.dispose();
     for (const material of [object.material].flat()) material.dispose();
   });
+}
+
+interface IBuildOffset {
+  x: number;
+  z: number;
 }

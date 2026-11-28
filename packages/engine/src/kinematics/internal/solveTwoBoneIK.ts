@@ -12,8 +12,8 @@ import type { IAutoMovieTwoBoneIK } from "@automovie/interface";
  * chain fully folds or extends instead of producing `NaN`. When both segments
  * are equal and the goal is at the root, `lift` is 0.
  *
- * Lengths and distance share one unit. Throws when a length is not finite and
- * positive, the distance is not finite and non-negative, or relative side
+ * Lengths and distance share one unit. Throws when a length is not positive,
+ * the distance is negative, or relative side
  * products cannot be represented after common rescaling. Extreme common units
  * are rescaled before squaring; ordinary lengths retain their arithmetic
  * order.
@@ -56,21 +56,16 @@ function acosDeg(x: number): number {
   return (Math.acos(Math.min(1, Math.max(-1, x))) * 180) / Math.PI;
 }
 
-const validateSegmentLength: (
-  label: "upper" | "lower",
-  value: number,
-) => void = (label: "upper" | "lower", value: number): void => {
+function validateSegmentLength(label: "upper" | "lower", value: number): void {
   if (value <= 0)
     throw new Error(
       `two-bone IK ${label} length must be > 0, but was ${value}`,
     );
-};
+}
 
-const validateDistance: (distance: number) => void = (
-  distance: number,
-): void => {
+function validateDistance(distance: number): void {
   if (distance < 0)
     throw new Error(
       `two-bone IK distance must be non-negative, but was ${distance}`,
     );
-};
+}

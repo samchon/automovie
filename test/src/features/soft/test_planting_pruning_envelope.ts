@@ -10,13 +10,13 @@ import { namedFacts, vclose } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
 /** A vertical trunk of unit length under one pruning envelope. */
-const clipped: (
-  pruning: IAutoMoviePruningEnvelope,
-) => IAutoMoviePlantingState = (
-  pruning: IAutoMoviePruningEnvelope,
-): IAutoMoviePlantingState => AutoMovieEnginePlanting.growPlanting(plantingRecipe({ pruning }));
+function clipped(pruning: IAutoMoviePruningEnvelope): IAutoMoviePlantingState {
+  return AutoMovieEnginePlanting.growPlanting(plantingRecipe({ pruning }));
+}
 
-/** Verify analytic box/sphere pruning and child survival through emitted branch endpoints and ids.
+/**
+ * Verify analytic box/sphere pruning and child survival through emitted branch
+ * endpoints and ids.
  *
  * Scenarios:
  *
@@ -33,12 +33,11 @@ const clipped: (
  *    `null` bounds rather than a stub at the origin.
  * 5. An envelope the whole plant fits inside — of either shape — cuts nothing and
  *    retains the unpruned branch count and flags, with the box trunk endpoint
- *    and sphere diagnostic checked separately; declaring an envelope alone
- *    does not make the pruned flag fire.
+ *    and sphere diagnostic checked separately; declaring an envelope alone does
+ *    not make the pruned flag fire.
  * 6. A cut structure digests differently from an uncut one and reproduces its own
  *    digest, so pruning is carried by the derived record rather than by a flag
  *    nobody reads.
-
  *
  * @evidence contracts/development/testing.md#behavioral-verification Real growth output catches changed cut distance, closed envelope membership, child emergence filtering, pruned flags and empty bounds; roomy and missed envelopes distinguish actual cutting from merely declaring an envelope.
  * @evidence contracts/development/testing.md#independent-expectations A one-metre +Y trunk crosses an authored ceiling/radius at .75; children emerge at .5 and 1, so only the former survives. Digest comparisons are auxiliary 32-bit diagnostics and cannot independently prove geometry identity.
@@ -203,7 +202,9 @@ export function test_planting_pruning_envelope(): void {
       ],
       [
         "sameAsUnpruned",
-        (): boolean => AutoMovieEnginePlanting.plantingStateDigest(wide) === AutoMovieEnginePlanting.plantingStateDigest(free),
+        (): boolean =>
+          AutoMovieEnginePlanting.plantingStateDigest(wide) ===
+          AutoMovieEnginePlanting.plantingStateDigest(free),
       ],
     ]),
     {
@@ -221,7 +222,9 @@ export function test_planting_pruning_envelope(): void {
     namedFacts([
       [
         "differs",
-        (): boolean => AutoMovieEnginePlanting.plantingStateDigest(boxed) !== AutoMovieEnginePlanting.plantingStateDigest(free),
+        (): boolean =>
+          AutoMovieEnginePlanting.plantingStateDigest(boxed) !==
+          AutoMovieEnginePlanting.plantingStateDigest(free),
       ],
       [
         "stable",

@@ -31,22 +31,21 @@ export function readsSwingTwistFrame(
     joint.axes,
     "swingTwistExcludedSwivels axes",
   );
-  const vector: (a: IAutoMovieVector3, b: IAutoMovieVector3) => boolean = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): boolean => a.x === b.x && a.y === b.y && a.z === b.z;
-  const axis: (
+  function vector(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+    return a.x === b.x && a.y === b.y && a.z === b.z;
+  }
+  function axis(
     a: IAutoMovieAxisFrame | undefined,
     b: IAutoMovieAxisFrame | undefined,
-  ) => boolean = (
-    a: IAutoMovieAxisFrame | undefined,
-    b: IAutoMovieAxisFrame | undefined,
-  ): boolean =>
-    a === b ||
-    (a !== undefined &&
-      b !== undefined &&
-      a.sign === b.sign &&
-      a.neutral === b.neutral);
+  ): boolean {
+    return (
+      a === b ||
+      (a !== undefined &&
+        b !== undefined &&
+        a.sign === b.sign &&
+        a.neutral === b.neutral)
+    );
+  }
   return (
     vector(basis.flexion, own.flexion) &&
     vector(basis.abduction, own.abduction) &&

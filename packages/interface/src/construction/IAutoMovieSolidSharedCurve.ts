@@ -1,5 +1,5 @@
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
-import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidRail } from "./IAutoMovieSolidRail";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
@@ -27,12 +27,12 @@ import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
  *
  * What the surfaces decide, with no arc declared: the turn between the two
  * outward normals at each point is the fold's angle, which a `fold` width law
- * reads (`AutoMovieEngineConstructionWidths`); a point where the tangent planes meet
- * under `grazing` is on a smooth arc and any other on a fold arc (`arc`). What
- * the loop decides is only what the normals cannot (`toward`): the host's rail
- * stands outside the loop at every point, and on a smooth arc the part's rail
- * stands where the part runs on from the host across the loop. On a fold arc
- * the part's side is the normals' own, as a traced join reads it. The two
+ * reads (`AutoMovieEngineConstructionWidths`); a point where the tangent planes
+ * meet under `grazing` is on a smooth arc and any other on a fold arc (`arc`).
+ * What the loop decides is only what the normals cannot (`toward`): the host's
+ * rail stands outside the loop at every point, and on a smooth arc the part's
+ * rail stands where the part runs on from the host across the loop. On a fold
+ * arc the part's side is the normals' own, as a traced join reads it. The two
  * readings of the part's side agree wherever both are defined and the part
  * rises from the host inside the loop; a part whose side reverses between
  * neighbouring points passes under its host along an arc and is refused.
@@ -42,11 +42,7 @@ export namespace IAutoMovieSolidSharedCurve {
    * A closed loop on a host face's chart at a clock, radians, with its first
    * and second clock derivatives: one turn over `2 pi`.
    */
-  export type Loop = (t: number) => {
-    point: [number, number];
-    first: [number, number];
-    second: [number, number];
-  };
+  export type Loop = (t: number) => ILoopResult;
 
   /** What a shared contact is built from. */
   export interface IInput {
@@ -54,7 +50,7 @@ export namespace IAutoMovieSolidSharedCurve {
     part: IAutoMovieSolidSurface;
 
     /** The host: one surface, or an atlas of which `face` carries the loop. */
-    host: IAutoMovieSolidSurface | IAutoMovieSolidAtlas;
+    host: IAutoMovieSolidHost.IInput;
 
     /** The host face the loop lies on; absent, 0. */
     face?: number;
@@ -123,5 +119,12 @@ export namespace IAutoMovieSolidSharedCurve {
      * `one kept side`.
      */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
+  }
+
+  /** The result of `Loop`. */
+  export interface ILoopResult {
+    point: [number, number];
+    first: [number, number];
+    second: [number, number];
   }
 }

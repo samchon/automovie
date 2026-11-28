@@ -6,12 +6,9 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-
-import {
-  validateInitialPropMounts
-} from "../../../../../packages/motions/src/perform/internal/validateInitialPropMounts";
 import { TestValidator } from "@nestia/e2e";
 
+import { validateInitialPropMounts } from "../../../../../packages/motions/src/perform/internal/validateInitialPropMounts";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { softPanel } from "../../internal/softPanel";
 
@@ -24,8 +21,8 @@ const AT: IAutoMovieRigidTransform = {
 /**
  * `validateInitialPropMounts` admits props mounted on another prop's socket
  * before any frame is read: each mounted prop rigid with no other placement
- * authority, on a declared prop's declared affordance, at a unit offset, and
- * no chain of mounts returning to itself.
+ * authority, on a declared prop's declared affordance, at a unit offset, and no
+ * chain of mounts returning to itself.
  *
  * Scenarios, for a rack with a `peg` and a `shelf`:
  *
@@ -54,21 +51,28 @@ export function test_motions_perform_initial_prop_mounts(): void {
     },
     origin,
   );
-  const holder = (
+  function holder(
     subject: string,
     mounted?: IAutoMovieMotionHumanProp.IMounted,
-  ): IAutoMovieMotionHumanProp => ({
-    ...AutoMovieMotionHumanObject.prop(
-      subject,
-      { affordances: [testAffordance("rim", "socket", { x: 0, y: 0.1, z: 0 })] },
-      origin,
-    ),
-    ...(mounted === undefined ? {} : { mounted }),
-  });
-  const map = (
+  ): IAutoMovieMotionHumanProp {
+    return {
+      ...AutoMovieMotionHumanObject.prop(
+        subject,
+        {
+          affordances: [
+            testAffordance("rim", "socket", { x: 0, y: 0.1, z: 0 }),
+          ],
+        },
+        origin,
+      ),
+      ...(mounted === undefined ? {} : { mounted }),
+    };
+  }
+  function map(
     ...props: IAutoMovieMotionHumanProp[]
-  ): Map<string, IAutoMovieMotionHumanProp> =>
-    new Map(props.map((prop) => [prop.subject, prop]));
+  ): Map<string, IAutoMovieMotionHumanProp> {
+    return new Map(props.map((prop) => [prop.subject, prop]));
+  }
   const cup: IAutoMovieMotionHumanProp = holder("cup", {
     prop: "rack",
     point: "peg",
@@ -105,10 +109,7 @@ export function test_motions_perform_initial_prop_mounts(): void {
   // 3. Another placement authority.
   for (const [title, change] of [
     ["fixed", { fixed: true }],
-    [
-      "worn",
-      { worn: { subject: "actor", bone: "head", offset: AT } },
-    ],
+    ["worn", { worn: { subject: "actor", bone: "head", offset: AT } }],
     ["soft", { soft: softPanel({ columns: 2, rows: 2 }) }],
     ["moving", { motion: (): IAutoMovieRigidTransform => AT }],
   ] as const)
@@ -133,7 +134,10 @@ export function test_motions_perform_initial_prop_mounts(): void {
       refused(
         () =>
           validateInitialPropMounts(
-            map(rack, holder("cup", { prop: "rack", point: "hook", offset: AT })),
+            map(
+              rack,
+              holder("cup", { prop: "rack", point: "hook", offset: AT }),
+            ),
           ),
         "props.cup.mounted.point",
       ),
@@ -170,7 +174,9 @@ function refused(
     return false;
   } catch (error) {
     return (
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === axis && value(error.value)
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.axis === axis &&
+      value(error.value)
     );
   }
 }

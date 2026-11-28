@@ -1,7 +1,7 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEnginePopulationRuntime, AutoMovieEngineSpace } from "@automovie/engine";
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieExplicitInstanceTransform,
@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
 /** The terrain's placement: world X, Y and Z of its local origin. */
@@ -62,16 +63,12 @@ const PATH: IAutoMovieTerrainRecipe.IPath = {
  * @evidence contracts/development/common.md#meaningful-documentation Checks seeded tree instances, trunk spacing, corridor clearance and regenerated tree heights. Exercises one or two species, an optional path, admissible and excessive counts, and malformed stand recipes.
  */
 export function test_location_terrain_woods(): void {
-  const build: (
-    seed: number,
-    woods?: Partial<IAutoMovieTerrainRecipe.IWoods>,
-    path?: boolean,
-  ) => IAutoMovieEnvironment = (
+  function build(
     seed: number,
     woods: Partial<IAutoMovieTerrainRecipe.IWoods> = {},
     path: boolean = true,
-  ): IAutoMovieEnvironment =>
-    AutoMovieArchetypeEnvironment.create({
+  ): IAutoMovieEnvironment {
+    return AutoMovieArchetypeEnvironment.create({
       id: "forest",
       seed,
       items: {
@@ -86,30 +83,26 @@ export function test_location_terrain_woods(): void {
         },
       },
     });
-  const woodsOf: (
+  }
+  function woodsOf(
     environment: IAutoMovieEnvironment,
-  ) => IAutoMovieInstanceSetDesign = (
-    environment: IAutoMovieEnvironment,
-  ): IAutoMovieInstanceSetDesign =>
-    environment.runtime.world.instanceSets!.find(
+  ): IAutoMovieInstanceSetDesign {
+    return environment.runtime.world.instanceSets!.find(
       (set: IAutoMovieInstanceSetDesign): boolean =>
         set.id === "forest/land/woods/stand",
     )!;
-  const transformsOf: (
+  }
+  function transformsOf(
     environment: IAutoMovieEnvironment,
-  ) => readonly IAutoMovieExplicitInstanceTransform[] = (
-    environment: IAutoMovieEnvironment,
-  ): readonly IAutoMovieExplicitInstanceTransform[] => {
+  ): readonly IAutoMovieExplicitInstanceTransform[] {
     const layout: IAutoMovieInstanceSetDesign["layout"] =
       woodsOf(environment).layout;
     return layout.kind === "explicit" ? layout.transforms : [];
-  };
+  }
 
   // The largest drawn trunk radius among a set's prototype models.
-  const trunkOf: (environment: IAutoMovieEnvironment) => number = (
-    environment: IAutoMovieEnvironment,
-  ): number =>
-    Math.max(
+  function trunkOf(environment: IAutoMovieEnvironment): number {
+    return Math.max(
       ...woodsOf(environment).prototypes!.map(
         (prototype: IAutoMovieInstancePrototypeDesign): number => {
           const model: IAutoMovieModel = environment.runtime.models.find(
@@ -127,6 +120,7 @@ export function test_location_terrain_woods(): void {
         },
       ),
     );
+  }
 
   const trail: IAutoMovieEnvironment = build(1);
   const planted: readonly IAutoMovieExplicitInstanceTransform[] =
@@ -140,8 +134,11 @@ export function test_location_terrain_woods(): void {
   });
   const rule: IAutoMovieHeightRule = trail.stage.space!.surfaces[0]!.height!;
   const anchor: IAutoMovieInstanceSetDesign["anchor"] = woodsOf(trail).anchor;
-  const compiled: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory> =
-    AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({ world: trail.runtime.world });
+  const compiled: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory
+  > = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({
+    world: trail.runtime.world,
+  });
   const facts: Record<string, boolean> = namedFacts([
     [
       "the wood plants trees with every trunk pair at least the spacing apart",
@@ -249,10 +246,11 @@ export function test_location_terrain_woods(): void {
         anchor.y === 0 &&
         planted.every(
           (t: IAutoMovieExplicitInstanceTransform, slot: number): boolean => {
-            const position: { x: number; y: number; z: number } = AutoMovieEnginePopulationRuntime.instanceSlot(
-              compiled["forest/land/woods/stand"]!,
-              slot,
-            ).position;
+            const position: { x: number; y: number; z: number } =
+              AutoMovieEnginePopulationRuntime.instanceSlot(
+                compiled["forest/land/woods/stand"]!,
+                slot,
+              ).position;
             return (
               nclose(
                 t.translation.y,
@@ -265,7 +263,11 @@ export function test_location_terrain_woods(): void {
               ) &&
               nclose(
                 position.y,
-                AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, position.x, position.z),
+                AutoMovieEngineSpace.surfaceHeightAt(
+                  { height: rule },
+                  position.x,
+                  position.z,
+                ),
                 1e-12,
               )
             );

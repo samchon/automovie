@@ -1,12 +1,13 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
-import { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhysicalDisturbanceResponse";
+import type { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhysicalDisturbanceResponse";
 import { AutoMovieEnginePhysicalFootstepAdjustor } from "./AutoMovieEnginePhysicalFootstepAdjustor";
 import { AutoMovieEnginePhysicalIcpPlanner } from "./AutoMovieEnginePhysicalIcpPlanner";
 import type { AutoMovieEnginePhysicalIcpPlannerTools as Tools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 import { AutoMovieEnginePhysicalPushRecovery as Recovery } from "./AutoMovieEnginePhysicalPushRecovery";
 import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
+import { disturbanceSupport } from "./internal/disturbanceSupport";
 
 /**
  * Where a disturbance response's swinging limb can step
@@ -41,7 +42,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
         ),
       });
     return Contacts.captureRegion({
-      polygon: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance),
+      polygon: disturbanceSupport(stance),
       capture: toLocal(scope.state.xi),
       omega: scope.omega,
       remaining,
@@ -51,7 +52,8 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
 
   /**
    * The swing time a recovery prefers: the time left, reduced by tenths of it
-   * while the region is empty (`AutoMovieEnginePhysicalPushRecovery.preferredSwingTime`,
+   * while the region is empty
+   * (`AutoMovieEnginePhysicalPushRecovery.preferredSwingTime`,
    * `computePreferredSwingTimeForRecovering` l.197-220).
    */
   export function preferred(
@@ -79,12 +81,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     swing: Foot,
     from: Tools.IFloor,
     remaining: number,
-  ): {
-    target: Tools.IFloor;
-    viable: boolean;
-    adjusted: boolean;
-    preferred: number;
-  } {
+  ): IPlaceResult {
     const time: number = preferred(scope, stance, swing, remaining);
     const region: Polygon.IPoint[] =
       time > 0 ? reachable(scope, stance, swing, time) : [];
@@ -101,20 +98,17 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
       remaining < Recovery.MINIMUM_TIME_TO_REPLAN
     )
       return kept;
-    const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult = AutoMovieEnginePhysicalFootstepAdjustor.adjust(
-      {
+    const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
+      AutoMovieEnginePhysicalFootstepAdjustor.adjust({
         position: toLocal(from),
         outline: Polygon.hull(
           outline({ ...swing, frame: { ...swing.frame, origin: from } }).map(
             toLocal,
           ),
         ),
-        support: Polygon.centroid(
-          AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance),
-        ),
+        support: Polygon.centroid(disturbanceSupport(stance)),
         region,
-      },
-    );
+      });
     if (!adjusted.adjusted) return kept;
     scope.recovery = { ...scope.recovery, recovering: true };
     return {
@@ -144,13 +138,26 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
       parameters: { swing: duration },
     });
   }
-}
 
+  /** The result of `place`. */
+  export interface IPlaceResult {
+    target: Tools.IFloor;
+    viable: boolean;
+    adjusted: boolean;
+    preferred: number;
+  }
+}
 
 /*
  * The closed forms a placement reads.
  */
-const { ZULU, add, outline, toLocal, toWorld }: typeof AutoMovieEnginePhysicalDisturbanceForm =
+const {
+  ZULU,
+  add,
+  outline,
+  toLocal,
+  toWorld,
+}: typeof AutoMovieEnginePhysicalDisturbanceForm =
   AutoMovieEnginePhysicalDisturbanceForm;
 
 /** A planted foot. */

@@ -57,28 +57,36 @@ export function resolveMutualGoal(
   const a: IAutoMovieResolveMutualGoal.ISide = input.a;
   const b: IAutoMovieResolveMutualGoal.ISide = input.b;
   for (const side of [a, b])
-    if (!(side.reach > 0 && side.limit >= side.reach))
+    if (side.reach <= 0 || side.limit < side.reach)
       throw new Error(
         `A mutual goal needs 0 < reach <= limit, but had reach ${side.reach} and limit ${side.limit}`,
       );
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b.shoulder, a.shoulder);
+  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    b.shoulder,
+    a.shoulder,
+  );
   const apart: number = AutoMovieEngineVector3.length(span);
-  if (!(apart > 1e-9))
+  if (apart <= 1e-9)
     throw new Error("A mutual goal needs two shoulders at different places");
   const gap: number = Math.hypot(span.x, span.z);
-  const refuse = (closable: number): Error =>
-    new Error(
+  function refuse(closable: number): Error {
+    return new Error(
       `The hands cannot meet: no point lies within both arms' reach of ${a.limit.toFixed(3)} m and ${b.limit.toFixed(3)} m at a shoulder gap of ${gap.toFixed(3)} m; bring the shoulders within about ${closable.toFixed(3)} m of each other`,
     );
-  const done = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieResolveMutualGoal.IGoal => ({
-    point,
-    distance: [
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, a.shoulder)),
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, b.shoulder)),
-    ],
-  });
+  }
+  function done(point: IAutoMovieVector3): IAutoMovieResolveMutualGoal.IGoal {
+    return {
+      point,
+      distance: [
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(point, a.shoulder),
+        ),
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(point, b.shoulder),
+        ),
+      ],
+    };
+  }
 
   if (input.height === undefined) {
     // The common factor both comfortable reaches are scaled by: 1 while the
@@ -92,7 +100,10 @@ export function resolveMutualGoal(
       const widest: number = most * (a.reach + b.reach);
       throw refuse(Math.sqrt(Math.max(0, widest * widest - span.y * span.y)));
     }
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(span, 1 / apart);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      span,
+      1 / apart,
+    );
     const reach: number = factor * a.reach;
     const along: number =
       (reach * reach - factor * factor * b.reach * b.reach + apart * apart) /
@@ -107,7 +118,10 @@ export function resolveMutualGoal(
     const length: number = AutoMovieEngineVector3.length(down);
     return done(
       AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(a.shoulder, AutoMovieEngineVector3.scale(axis, along)),
+        AutoMovieEngineVector3.add(
+          a.shoulder,
+          AutoMovieEngineVector3.scale(axis, along),
+        ),
         length > 1e-9
           ? AutoMovieEngineVector3.scale(down, off / length)
           : { x: 0, y: 0, z: 0 },
@@ -118,10 +132,13 @@ export function resolveMutualGoal(
   // A preferred height: along the horizontal line between the shoulders, the
   // place where both arms are the same fraction of their comfortable reaches.
   const preferred: number = input.height;
-  const meet = (g: number): { share: number; low: number; high: number } => {
-    const excess = (t: number): number =>
-      Math.hypot(t, preferred - a.shoulder.y) * b.reach -
-      Math.hypot(g - t, preferred - b.shoulder.y) * a.reach;
+  function meet(g: number): IResolveMutualGoalMeetResult {
+    function excess(t: number): number {
+      return (
+        Math.hypot(t, preferred - a.shoulder.y) * b.reach -
+        Math.hypot(g - t, preferred - b.shoulder.y) * a.reach
+      );
+    }
     let lo: number = 0;
     let hi: number = g;
     const near: number = excess(lo);
@@ -132,9 +149,9 @@ export function resolveMutualGoal(
       // The excess is continuous along the line, so its crossing is closed
       // to the width `HALVINGS` bisections leave by false position and, for
       // whatever width that leaves, by bisection (`bracketedCrossing`).
-      const closed: { low: number; high: number } = bracketedCrossing({
+      const closed: IResolveMutualGoalClosed = bracketedCrossing({
         f: excess,
-        past: (value: number): boolean => !(value < 0),
+        past: (value: number): boolean => value >= 0,
         low: lo,
         high: hi,
         known: { low: near, high: far },
@@ -159,7 +176,7 @@ export function resolveMutualGoal(
         ? -Infinity
         : Math.min(a.shoulder.y + reachA, b.shoulder.y + reachB),
     };
-  };
+  }
   const { share, low, high } = meet(gap);
   if (low > high) {
     // The widest closable gap, by bisection: the shared band only narrows as
@@ -170,10 +187,10 @@ export function resolveMutualGoal(
     throw refuse(
       bracketedCrossing({
         f: (mid: number): number => {
-          const band: { low: number; high: number } = meet(mid);
+          const band: IResolveMutualGoalBand = meet(mid);
           return band.low - band.high;
         },
-        past: (short: number): boolean => !(short <= 0),
+        past: (short: number): boolean => short > 0,
         low: 0,
         high: widest,
         tolerance: widest * 2 ** -HALVINGS,
@@ -192,3 +209,19 @@ export function resolveMutualGoal(
  * bracket of metres to the last digits of a double.
  */
 const HALVINGS: number = 50;
+
+interface IResolveMutualGoalMeetResult {
+  share: number;
+  low: number;
+  high: number;
+}
+
+interface IResolveMutualGoalClosed {
+  low: number;
+  high: number;
+}
+
+interface IResolveMutualGoalBand {
+  low: number;
+  high: number;
+}

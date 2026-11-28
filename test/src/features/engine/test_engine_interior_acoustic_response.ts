@@ -50,19 +50,17 @@ export function test_engine_interior_acoustic_response(): void {
   TestValidator.equals(
     "same-room and cross-room paths consume the shared Sabine analysis",
     {
-      sameStatus: same.status,
-      samePath: same.status === "available" ? same.path : null,
-      reverberation:
-        same.status === "available"
-          ? nclose(same.reverberationTimeSeconds!, 0.322)
-          : false,
-      ratio: same.status === "available" && same.directToDiffuseRatio! > 0,
-      acrossStatus: across.status,
-      acrossPath: across.status === "available" ? across.path : null,
-      transmission:
-        across.status === "available"
-          ? nclose(across.transmissionGain!, 0.1)
-          : false,
+      sameStatus: same.success ? "available" : same.type,
+      samePath: same.success ? same.path : null,
+      reverberation: same.success
+        ? nclose(same.reverberationTimeSeconds!, 0.322)
+        : false,
+      ratio: same.success && same.directToDiffuseRatio! > 0,
+      acrossStatus: across.success ? "available" : across.type,
+      acrossPath: across.success ? across.path : null,
+      transmission: across.success
+        ? nclose(across.transmissionGain!, 0.1)
+        : false,
     },
     {
       sameStatus: "available",
@@ -117,10 +115,12 @@ export function test_engine_interior_acoustic_response(): void {
   TestValidator.equals(
     "outdoor, unresolved, and adopted-byte paths stay distinct",
     {
-      outdoor: outdoor.status === "available" ? outdoor.path : null,
+      outdoor: outdoor.success ? outdoor.path : null,
       unresolved:
-        unresolved.status === "unsupported" ? unresolved.path : "wrong",
-      adopted: adopted.status,
+        !unresolved.success && unresolved.type === "unsupported"
+          ? unresolved.path
+          : "wrong",
+      adopted: adopted.success ? "available" : adopted.type,
     },
     { outdoor: "outdoor", unresolved: null, adopted: "not-run" },
   );
@@ -137,7 +137,7 @@ export function test_engine_interior_acoustic_response(): void {
 
   TestValidator.equals(
     "a room without a bounded diffuse result remains unsupported",
-    gap.status,
+    gap.success ? "available" : gap.type,
     "unsupported",
   );
 }

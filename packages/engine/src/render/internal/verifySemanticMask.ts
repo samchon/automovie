@@ -12,9 +12,7 @@ import { digestSemanticMask } from "./digestSemanticMask";
  * consumer cannot accidentally reinterpret a v1 sidecar as current v2
  * evidence.
  */
-export function verifySemanticMask(
-  mask: IAutoMovieSemanticMask,
-): void {
+export function verifySemanticMask(mask: IAutoMovieSemanticMask): void {
   if (
     Object.hasOwn(mask, "version") === false ||
     Object.hasOwn(mask, "protocol") === false
@@ -51,9 +49,7 @@ const SEMANTIC_MASK_PROTOCOL: string = "automovie.semantic-mask.v2";
 /*
  * Refuse unknown or missing fields before canonical projection can erase them.
  */
-const verifySemanticMaskSchema: (mask: IAutoMovieSemanticMask) => void = (
-  mask: IAutoMovieSemanticMask,
-): void => {
+function verifySemanticMaskSchema(mask: IAutoMovieSemanticMask): void {
   exactSemanticMaskKeys(
     mask,
     ["version", "protocol", "background", "entries", "unaddressed", "digest"],
@@ -78,20 +74,16 @@ const verifySemanticMaskSchema: (mask: IAutoMovieSemanticMask) => void = (
       ["instanceSet", "slots", "reason", "remedy"],
       `gap ${index}`,
     );
-};
+}
 
 /*
  * Compare one semantic record's complete key set without normalizing it.
  */
-const exactSemanticMaskKeys: (
+function exactSemanticMaskKeys(
   value: object,
   expected: readonly string[],
   name: string,
-) => void = (
-  value: object,
-  expected: readonly string[],
-  name: string,
-): void => {
+): void {
   const actual: string[] = Object.keys(value).sort(compareRenderIds);
   const canonical: string[] = [...expected].sort(compareRenderIds);
   if (
@@ -103,13 +95,11 @@ const exactSemanticMaskKeys: (
     invalidSemanticMask(
       `semantic mask ${name} keys are invalid; expected ${canonical.join(", ")}`,
     );
-};
+}
 
 /*
  * Raise one typed current-schema refusal.
  */
-const invalidSemanticMask: (message: string) => never = (
-  message: string,
-): never => {
+function invalidSemanticMask(message: string): never {
   throw new AutoMovieEngineSemanticMaskVerificationError("invalid", message);
-};
+}

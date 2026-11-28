@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { createScenicContainer } from "./createScenicContainer";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { ScenicContainerRecipe } from "./ScenicContainerRecipe";
+import type { createScenicContainer } from "./createScenicContainer";
 
 /*
  * Scenic container shells and their supported placement surfaces or cargo
@@ -183,12 +182,12 @@ function draw<Id extends DrawContact>(
   const session: AutoMovieArchetypeDrawSession<createScenicContainer.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "scenicContainer",
-      createScenicContainer.UNITS,
+      ScenicContainerRecipe.UNITS,
       seed,
       params,
     );
   const dimensions: Record<createScenicContainer.Dimension, number> =
-    session.dimensions(createScenicContainer.BANDS[kind]);
+    session.dimensions(ScenicContainerRecipe.BANDS[kind]);
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
     id: params.id,

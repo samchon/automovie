@@ -1,24 +1,24 @@
-import { HUMAN_GESTURE_BECKON } from "../presets/HUMAN_GESTURE_BECKON";
-import { HUMAN_GESTURE_BOW } from "../presets/HUMAN_GESTURE_BOW";
-import { HUMAN_GESTURE_CHEER } from "../presets/HUMAN_GESTURE_CHEER";
-import { HUMAN_GESTURE_CHIN_LIFT } from "../presets/HUMAN_GESTURE_CHIN_LIFT";
-import { HUMAN_GESTURE_CLAP } from "../presets/HUMAN_GESTURE_CLAP";
-import { HUMAN_GESTURE_NOD } from "../presets/HUMAN_GESTURE_NOD";
-import { HUMAN_GESTURE_PALMS_TOGETHER } from "../presets/HUMAN_GESTURE_PALMS_TOGETHER";
-import { HUMAN_GESTURE_PALMS_UP } from "../presets/HUMAN_GESTURE_PALMS_UP";
-import { HUMAN_GESTURE_POINT } from "../presets/HUMAN_GESTURE_POINT";
-import { HUMAN_GESTURE_PUSH_GLASSES } from "../presets/HUMAN_GESTURE_PUSH_GLASSES";
-import { HUMAN_GESTURE_RAISE_HAND } from "../presets/HUMAN_GESTURE_RAISE_HAND";
-import { HUMAN_GESTURE_RUB_HANDS } from "../presets/HUMAN_GESTURE_RUB_HANDS";
-import { HUMAN_GESTURE_SCRATCH_HEAD } from "../presets/HUMAN_GESTURE_SCRATCH_HEAD";
-import { HUMAN_GESTURE_SHAKE_HEAD } from "../presets/HUMAN_GESTURE_SHAKE_HEAD";
-import { HUMAN_GESTURE_SHRUG } from "../presets/HUMAN_GESTURE_SHRUG";
-import { HUMAN_GESTURE_SLUMP } from "../presets/HUMAN_GESTURE_SLUMP";
-import { HUMAN_GESTURE_SQUARE_SHOULDERS } from "../presets/HUMAN_GESTURE_SQUARE_SHOULDERS";
-import { HUMAN_GESTURE_STOP_PALM } from "../presets/HUMAN_GESTURE_STOP_PALM";
-import { HUMAN_GESTURE_THUMBS_DOWN } from "../presets/HUMAN_GESTURE_THUMBS_DOWN";
-import { HUMAN_GESTURE_TOUCH_FACE } from "../presets/HUMAN_GESTURE_TOUCH_FACE";
-import { HUMAN_GESTURE_WAVE } from "../presets/HUMAN_GESTURE_WAVE";
+import { HUMAN_GESTURE_BECKON } from "../../lexicon/presets/HUMAN_GESTURE_BECKON";
+import { HUMAN_GESTURE_BOW } from "../../lexicon/presets/HUMAN_GESTURE_BOW";
+import { HUMAN_GESTURE_CHEER } from "../../lexicon/presets/HUMAN_GESTURE_CHEER";
+import { HUMAN_GESTURE_CHIN_LIFT } from "../../lexicon/presets/HUMAN_GESTURE_CHIN_LIFT";
+import { HUMAN_GESTURE_CLAP } from "../../lexicon/presets/HUMAN_GESTURE_CLAP";
+import { HUMAN_GESTURE_NOD } from "../../lexicon/presets/HUMAN_GESTURE_NOD";
+import { HUMAN_GESTURE_PALMS_TOGETHER } from "../../lexicon/presets/HUMAN_GESTURE_PALMS_TOGETHER";
+import { HUMAN_GESTURE_PALMS_UP } from "../../lexicon/presets/HUMAN_GESTURE_PALMS_UP";
+import { HUMAN_GESTURE_POINT } from "../../lexicon/presets/HUMAN_GESTURE_POINT";
+import { HUMAN_GESTURE_PUSH_GLASSES } from "../../lexicon/presets/HUMAN_GESTURE_PUSH_GLASSES";
+import { HUMAN_GESTURE_RAISE_HAND } from "../../lexicon/presets/HUMAN_GESTURE_RAISE_HAND";
+import { HUMAN_GESTURE_RUB_HANDS } from "../../lexicon/presets/HUMAN_GESTURE_RUB_HANDS";
+import { HUMAN_GESTURE_SCRATCH_HEAD } from "../../lexicon/presets/HUMAN_GESTURE_SCRATCH_HEAD";
+import { HUMAN_GESTURE_SHAKE_HEAD } from "../../lexicon/presets/HUMAN_GESTURE_SHAKE_HEAD";
+import { HUMAN_GESTURE_SHRUG } from "../../lexicon/presets/HUMAN_GESTURE_SHRUG";
+import { HUMAN_GESTURE_SLUMP } from "../../lexicon/presets/HUMAN_GESTURE_SLUMP";
+import { HUMAN_GESTURE_SQUARE_SHOULDERS } from "../../lexicon/presets/HUMAN_GESTURE_SQUARE_SHOULDERS";
+import { HUMAN_GESTURE_STOP_PALM } from "../../lexicon/presets/HUMAN_GESTURE_STOP_PALM";
+import { HUMAN_GESTURE_THUMBS_DOWN } from "../../lexicon/presets/HUMAN_GESTURE_THUMBS_DOWN";
+import { HUMAN_GESTURE_TOUCH_FACE } from "../../lexicon/presets/HUMAN_GESTURE_TOUCH_FACE";
+import { HUMAN_GESTURE_WAVE } from "../../lexicon/presets/HUMAN_GESTURE_WAVE";
 
 /*
  * The gesture family's beats and body gestures (`AutoMovieMotionHumanGesture`).

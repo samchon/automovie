@@ -2,21 +2,19 @@ import { AutoMovieEngineResolve } from "@automovie/engine";
 import { IAutoMovieChannel } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-const node: (
+function node(
   id: string,
   path: "translation" | "rotation" | "scale" | "weights",
-) => IAutoMovieChannel = (
-  id: string,
-  path: "translation" | "rotation" | "scale" | "weights",
-): IAutoMovieChannel => ({ kind: "node", node: id, path });
+): IAutoMovieChannel {
+  return { kind: "node", node: id, path };
+}
 
-const pointer: (
+function pointer(
   ptr: string,
   valueType: "scalar" | "vec2" | "vec3" | "vec4" | "quaternion" | "weights",
-) => IAutoMovieChannel = (
-  ptr: string,
-  valueType: "scalar" | "vec2" | "vec3" | "vec4" | "quaternion" | "weights",
-): IAutoMovieChannel => ({ kind: "pointer", pointer: ptr, valueType });
+): IAutoMovieChannel {
+  return { kind: "pointer", pointer: ptr, valueType };
+}
 
 /**
  * Canonical channel keys and the rotation test that decides slerp vs lerp.
@@ -26,9 +24,9 @@ const pointer: (
  * 1. A node channel keys to `node:{id}:{path}`; a pointer channel keys to
  *    `ptr:{pointer}`. The two namespaces are disjoint, so a node and a pointer
  *    can never collide.
- * 2. Positive node rotation and pointer quaternion examples contrast with
- *    node translation and scalar pointer negatives; other valid path/type
- *    neighbors are not enumerated in this test.
+ * 2. Positive node rotation and pointer quaternion examples contrast with node
+ *    translation and scalar pointer negatives; other valid path/type neighbors
+ *    are not enumerated in this test.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls channelKey and channelIsRotation on authored node/pointer records; asserts address namespaces and rotation classification.
  * @evidence contracts/development/testing.md#independent-expectations Literal node:id:path and ptr:pointer spellings and the declared rotation/quaternion kinds supply expectations independently of the helpers' results; this does not establish target existence or pointer syntax.
@@ -60,12 +58,16 @@ export function test_resolve_channel(): void {
   );
   TestValidator.equals(
     "pointer quaternion is rotation",
-    AutoMovieEngineResolve.channelIsRotation(pointer("/nodes/0/rotation", "quaternion")),
+    AutoMovieEngineResolve.channelIsRotation(
+      pointer("/nodes/0/rotation", "quaternion"),
+    ),
     true,
   );
   TestValidator.equals(
     "pointer scalar is not rotation",
-    AutoMovieEngineResolve.channelIsRotation(pointer("/materials/0/metallic", "scalar")),
+    AutoMovieEngineResolve.channelIsRotation(
+      pointer("/materials/0/metallic", "scalar"),
+    ),
     false,
   );
 }

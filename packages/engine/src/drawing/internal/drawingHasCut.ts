@@ -11,6 +11,6 @@ import { AutoMovieDrawingProjection } from "@automovie/interface";
  * Parameter projection: The view's projection.
  * Returns: `true` for every projection other than `elevation`.
  */
-export const drawingHasCut = (
-  projection: AutoMovieDrawingProjection,
-): boolean => projection !== "elevation";
+export function drawingHasCut(projection: AutoMovieDrawingProjection): boolean {
+  return projection !== "elevation";
+}

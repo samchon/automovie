@@ -44,8 +44,9 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  *    rather than omissions or zeros.
  * 6. A convex cell's volume is its own arithmetic: a box, a box with a corner cut
  *    off, a cell written with unnormalized normals, and a cell nothing bounds.
- * 7. A cell's cross-section has its expected area where the cut passes through it, empty where
- *    it does not, and reported as unbounded where the design never closed it.
+ * 7. A cell's cross-section has its expected area where the cut passes through it,
+ *    empty where it does not, and reported as unbounded where the design never
+ *    closed it.
  * 8. A malformed bound is refused at its own message.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs measureQuantities plus the existing cell volume/section probes, checking full subject/unit/value/basis rows, contributor ordering/truncation/reconciliation, approximation/gap policy, empty subjects, repeated digest and malformed-input refusal. Original scenarios 6/7 are delegated sequentially to test02DrawingQuantityGeometry.
@@ -58,12 +59,11 @@ export function test_drawing_quantity_report(): void {
     AutoMovieEngineDrawing.measureAutoMovieQuantities({
       environment,
     });
-  const finding: (subject: string) => IAutoMovieQuantityFinding = (
-    subject: string,
-  ): IAutoMovieQuantityFinding =>
-    report.findings.find(
+  function finding(subject: string): IAutoMovieQuantityFinding {
+    return report.findings.find(
       (entry: IAutoMovieQuantityFinding): boolean => entry.subject === subject,
     )!;
+  }
 
   // 1-2. Every subject, at the fixture's own dimensions.
   TestValidator.equals(
@@ -313,7 +313,7 @@ export function test_drawing_quantity_report(): void {
                 environment,
                 maxContributors: 0,
               }),
-            "must be a positive safe integer",
+            "must be at least 1",
           ),
       ],
       [
@@ -336,11 +336,11 @@ export function test_drawing_quantity_report(): void {
 }
 
 /** The same design with every opening removed. */
-const withoutOpenings: (
+function withoutOpenings(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({ ...environment, openings: [] });
+): IAutoMovieBuiltEnvironment {
+  return { ...environment, openings: [] };
+}
 
 /**
  * The same design with an extra logical space nothing closes.
@@ -349,29 +349,29 @@ const withoutOpenings: (
  * is a real authoring mistake and the one case a cross-section and a volume
  * both have to decline rather than answer.
  */
-const unboundedCell: (
+function unboundedCell(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  spaces: [
-    ...environment.spaces,
-    {
-      id: "open-air",
-      kind: "void",
-      parent: "site",
-      cells: [
-        {
-          id: "open-cell",
-          planes: [
-            { normal: { x: 1, y: 0, z: 0 }, offset: 10 },
-            { normal: { x: -1, y: 0, z: 0 }, offset: 0 },
-            { normal: { x: 0, y: 1, z: 0 }, offset: 3 },
-            { normal: { x: 0, y: -1, z: 0 }, offset: 0 },
-          ],
-        },
-      ],
-    },
-  ],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    spaces: [
+      ...environment.spaces,
+      {
+        id: "open-air",
+        kind: "void",
+        parent: "site",
+        cells: [
+          {
+            id: "open-cell",
+            planes: [
+              { normal: { x: 1, y: 0, z: 0 }, offset: 10 },
+              { normal: { x: -1, y: 0, z: 0 }, offset: 0 },
+              { normal: { x: 0, y: 1, z: 0 }, offset: 3 },
+              { normal: { x: 0, y: -1, z: 0 }, offset: 0 },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}

@@ -1,9 +1,9 @@
+import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
-import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
 
-import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { AutoMovieRenderInspectionOverlay } from "../../AutoMovieRenderInspectionOverlay";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionMarkSet } from "../../IAutoMovieRenderInspectionMarkSet";
 import type { IAutoMovieRenderInspectionOverlay } from "../../IAutoMovieRenderInspectionOverlay";
 import { createInspectionStrokes } from "./createInspectionStrokes";
@@ -33,7 +33,7 @@ import { followInspectionSource } from "./followInspectionSource";
  */
 export function buildInspectionMarks(
   sets: readonly IAutoMovieRenderInspectionMarkSet[],
-  options: { stroke: number; xray: boolean },
+  options: IBuildInspectionMarksOptions,
 ): IAutoMovieRenderInspectionOverlay {
   const group: THREE.Group = new THREE.Group();
   const built: IBuilt[] = [];
@@ -43,7 +43,7 @@ export function buildInspectionMarks(
     let segments: number = 0;
     let points: number = 0;
     for (const { mark } of set.marks) {
-      const count: { segments: number; points: number } = admit(mark);
+      const count: IBuildInspectionMarksCount = admit(mark);
       segments += count.segments;
       points += count.points;
     }
@@ -57,7 +57,7 @@ export function buildInspectionMarks(
     let dot: number = 0;
     for (const { mark, color: hex } of set.marks) {
       color.setHex(hex);
-      const count: { segments: number; points: number } = admit(mark);
+      const count: IBuildInspectionMarksCountShape = admit(mark);
       for (let v: number = 0; v < count.segments * 2; v++, line++)
         lineColors.set([color.r, color.g, color.b], line * 3);
       for (let v: number = 0; v < count.points; v++, dot++)
@@ -78,7 +78,11 @@ export function buildInspectionMarks(
       points:
         points === 0
           ? null
-          : AutoMovieRenderInspectionOverlay.createDots({ positions: dots, colors: dotColors, options }),
+          : AutoMovieRenderInspectionOverlay.createDots({
+              positions: dots,
+              colors: dotColors,
+              options,
+            }),
     };
     write(entry);
     if (entry.strokes !== null) group.add(entry.strokes);
@@ -152,18 +156,15 @@ interface IBuilt {
 /*
  * The line segments and dots a mark draws, after refusing a malformed mark.
  */
-function admit(mark: IAutoMovieMark): { segments: number; points: number } {
-  const refuse: (problem: string) => never = (problem: string): never => {
+function admit(mark: IAutoMovieMark): IAdmitResult {
+  function refuse(problem: string): never {
     throw new Error(`Mark "${mark.path}" of kind ${mark.kind} ${problem}`);
-  };
-  const triples: (values: readonly number[], name: string) => number = (
-    values: readonly number[],
-    name: string,
-  ): number => {
+  }
+  function triples(values: readonly number[], name: string): number {
     if (values.length % 3 !== 0)
       refuse(`holds ${values.length} ${name} components, not xyz triples`);
     return values.length / 3;
-  };
+  }
   const shape: IAutoMovieMark.Shape = mark.shape;
   if (shape.type === "points") {
     const n: number = triples(shape.points, "point");
@@ -194,11 +195,7 @@ function admit(mark: IAutoMovieMark): { segments: number; points: number } {
 function write(entry: IBuilt): void {
   let line: number = 0;
   let dot: number = 0;
-  const segment: (values: readonly number[], a: number, b: number) => void = (
-    values: readonly number[],
-    a: number,
-    b: number,
-  ): void => {
+  function segment(values: readonly number[], a: number, b: number): void {
     entry.lines.set(
       [
         values[a * 3]!,
@@ -211,7 +208,7 @@ function write(entry: IBuilt): void {
       line * 6,
     );
     line++;
-  };
+  }
   for (const mark of entry.marks) {
     const shape: IAutoMovieMark.Shape = mark.shape;
     if (shape.type === "points") {
@@ -308,8 +305,31 @@ function place(
     if (object.parent !== null)
       object.matrix.copy(object.parent.matrixWorld).invert();
     object.updateMatrixWorld(true);
-  } else if (AutoMovieRenderThreeKind.isInstancedMesh(anchor) && anchor.count > 0) {
+  } else if (
+    AutoMovieRenderThreeKind.isInstancedMesh(anchor) &&
+    anchor.count > 0
+  ) {
     anchor.getMatrixAt(0, instance);
     followInspectionSource(object, anchor, instance);
   } else followInspectionSource(object, anchor);
+}
+
+interface IBuildInspectionMarksOptions {
+  stroke: number;
+  xray: boolean;
+}
+
+interface IBuildInspectionMarksCount {
+  segments: number;
+  points: number;
+}
+
+interface IAdmitResult {
+  segments: number;
+  points: number;
+}
+
+interface IBuildInspectionMarksCountShape {
+  segments: number;
+  points: number;
 }

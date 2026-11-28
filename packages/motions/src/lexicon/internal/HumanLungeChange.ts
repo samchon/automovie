@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
@@ -90,8 +93,11 @@ export namespace HumanLungeChange {
     time: number,
   ): ITarget {
     const { change, transition } = timeline;
-    const phase = (start: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, (time - start) / transition)));
+    function phase(start: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.max(0, Math.min(1, (time - start) / transition)),
+      );
+    }
     if (side === timeline.line)
       return {
         line: change === undefined ? 1 : 1 - phase(change + 2 * transition),
@@ -119,7 +125,7 @@ export namespace HumanLungeChange {
   ): void {
     if (
       change !== undefined &&
-      (!whip || !(change >= transition && change + 4 * transition <= seconds))
+      (!whip || change < transition || change + 4 * transition > seconds)
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -200,18 +206,20 @@ export namespace HumanLungeChange {
     const take: number = transition / seconds;
     const pass: number =
       change === undefined ? 1 - take : (change + 2 * transition) / seconds;
-    const grip = (
+    function grip(
       side: AutoMovieHumanSide,
       subject: string,
       from: number,
       to: number,
-    ): IAutoMovieMotionHumanContactWindow => ({
-      part: `${side}Hand`,
-      kind: "grip",
-      from,
-      to,
-      support: { kind: "prop", subject },
-    });
+    ): IAutoMovieMotionHumanContactWindow {
+      return {
+        part: `${side}Hand`,
+        kind: "grip",
+        from,
+        to,
+        support: { kind: "prop", subject },
+      };
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       grip(line, on, take, pass),
     ];
@@ -256,26 +264,37 @@ export namespace HumanLungeChange {
   ): HumanRideHands.IMaterialGrip {
     const axis: IAutoMovieVector3 = line.axis ?? out;
     const toward: IAutoMovieVector3 =
-      AutoMovieEngineVector3.dot(axis, out) >= 0 ? axis : AutoMovieEngineVector3.scale(axis, -1);
+      AutoMovieEngineVector3.dot(axis, out) >= 0
+        ? axis
+        : AutoMovieEngineVector3.scale(axis, -1);
     const held: HumanRideHands.IMaterialGrip =
       target.along === 0
         ? line
         : {
             ...line,
-            point: AutoMovieEngineVector3.addScaled(line.point, toward, target.along),
+            point: AutoMovieEngineVector3.addScaled(
+              line.point,
+              toward,
+              target.along,
+            ),
           };
     if (target.line >= 1) return held;
     if (target.line <= 0) return { ...aim, reinPalm: line.reinPalm };
     const w: number = target.line;
     const sense: IAutoMovieVector3 =
-      aim.axis === undefined || AutoMovieEngineVector3.dot(toward, aim.axis) >= 0
+      aim.axis === undefined ||
+      AutoMovieEngineVector3.dot(toward, aim.axis) >= 0
         ? toward
         : AutoMovieEngineVector3.scale(toward, -1);
     return {
       ...held,
       point: AutoMovieEngineVector3.lerp(aim.point, held.point, w),
-      axis: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.lerp(aim.axis ?? sense, sense, w)),
-      normal: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.lerp(aim.normal, held.normal, w)),
+      axis: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.lerp(aim.axis ?? sense, sense, w),
+      ),
+      normal: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.lerp(aim.normal, held.normal, w),
+      ),
     };
   }
 

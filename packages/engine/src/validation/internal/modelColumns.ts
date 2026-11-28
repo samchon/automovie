@@ -50,11 +50,9 @@ export function modelColumns(
  * resolves because a parent is missing, off-axis or cyclic simply stops adding
  * heights instead of needing a separate cycle guard.
  */
-const axialBoneHeights: (
+function axialBoneHeights(
   skeleton: IAutoMovieSkeleton | null,
-) => Map<AutoMovieHumanoidBone, number> = (
-  skeleton: IAutoMovieModel["skeleton"],
-): Map<AutoMovieHumanoidBone, number> => {
+): Map<AutoMovieHumanoidBone, number> {
   const heights: Map<AutoMovieHumanoidBone, number> = new Map<
     AutoMovieHumanoidBone,
     number
@@ -81,7 +79,7 @@ const axialBoneHeights: (
     }
   }
   return heights;
-};
+}
 
 /*
  * The column one part fills on its model's axis, or `null` when it fills none.
@@ -93,19 +91,11 @@ const axialBoneHeights: (
  * reading at the end enough: a nonpositive dimension or a scale that erases one
  * arrives here as a column with nothing inside it.
  */
-const axialPartColumn: (
+function axialPartColumn(
   part: IAutoMovieModelPart,
   heights: ReadonlyMap<AutoMovieHumanoidBone, number>,
-) => IAutoMovieModelColumn | null = (
-  part: IAutoMovieModel["parts"][number],
-  heights: ReadonlyMap<AutoMovieHumanoidBone, number>,
-): IAutoMovieModelColumn | null => {
-  const solid: {
-    across: number;
-    deep: number;
-    centre: number;
-    half: number;
-  } | null = columnOfShape(part.geometry);
+): IAutoMovieModelColumn | null {
+  const solid: IAxialPartColumnSolid | null = columnOfShape(part.geometry);
   if (solid === null) return null;
   const base: number | null = axialPartHeight(part, heights);
   if (base === null) return null;
@@ -123,7 +113,7 @@ const axialPartColumn: (
   const bottom: number = centre - half;
   const top: number = centre + half;
   return radius > 0 && half > 0 ? { radius, bottom, top } : null;
-};
+}
 
 /*
  * The scale a part with no transform of its own is drawn at.
@@ -132,7 +122,7 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
 /*
  * Half-extents of the primitive envelope for scaled-envelope admission; the
- * capsule's conservative admission requires a finite total H+2R.
+ * capsule's conservative admission requires a total H+2R.
  */
 function primitiveOuterExtents(
   geometry: IAutoMovieGeometry,
@@ -166,13 +156,10 @@ function primitiveOuterExtents(
  * this gate measures about, and a part it cannot place is a part it does not
  * measure.
  */
-const axialPartHeight: (
+function axialPartHeight(
   part: IAutoMovieModelPart,
   heights: ReadonlyMap<AutoMovieHumanoidBone, number>,
-) => number | null = (
-  part: IAutoMovieModel["parts"][number],
-  heights: ReadonlyMap<AutoMovieHumanoidBone, number>,
-): number | null => {
+): number | null {
   const bone: number | undefined =
     part.attachedBone === null ? 0 : heights.get(part.attachedBone);
   if (bone === undefined) return null;
@@ -181,7 +168,7 @@ const axialPartHeight: (
   return vertical(local.translation) && axialIsometry(local.rotation)
     ? bone + local.translation.y
     : null;
-};
+}
 
 /*
  * True when one displacement or turn leaves the model's vertical axis alone.
@@ -191,10 +178,9 @@ const axialPartHeight: (
  * A displacement with neither is a move straight up or down the axis it already
  * stood on.
  */
-const vertical: (value: { x: number; z: number }) => boolean = (value: {
-  x: number;
-  z: number;
-}): boolean => value.x === 0 && value.z === 0;
+function vertical(value: IVerticalValue): boolean {
+  return value.x === 0 && value.z === 0;
+}
 
 /*
  * A pure axial TRS matrix preserves horizontal lengths only when
@@ -225,14 +211,14 @@ function axialIsometry(rotation: IAutoMovieQuaternion): boolean {
  * thickness, so nothing is ever inside one; a mesh states no dimensions here
  * and is left to the parts that do.
  */
-const columnOfShape: (
+function columnOfShape(
   geometry: IAutoMovieGeometry,
-) => { across: number; deep: number; centre: number; half: number } | null = (
-  geometry: IAutoMovieModel["parts"][number]["geometry"],
-): { across: number; deep: number; centre: number; half: number } | null => {
+): IColumnOfShapeResult | null {
   if (geometry.type !== "primitive") return null;
   const shape: IAutoMoviePrimitiveShape = geometry.shape;
-  const radialApothem: number = Math.cos(Math.PI / AutoMovieEnginePrimitiveRadialSegments);
+  const radialApothem: number = Math.cos(
+    Math.PI / AutoMovieEnginePrimitiveRadialSegments,
+  );
   if (shape.type === "sphere") {
     // Each latitude-cell plane is sin(mu)*u/cos(delta) + cos(mu)*y =
     // R*cos(epsilon), and its normal length is at most 1/cos(delta).
@@ -272,4 +258,23 @@ const columnOfShape: (
       half: shape.height / 2,
     };
   return null;
-};
+}
+
+interface IAxialPartColumnSolid {
+  across: number;
+  deep: number;
+  centre: number;
+  half: number;
+}
+
+interface IVerticalValue {
+  x: number;
+  z: number;
+}
+
+interface IColumnOfShapeResult {
+  across: number;
+  deep: number;
+  centre: number;
+  half: number;
+}

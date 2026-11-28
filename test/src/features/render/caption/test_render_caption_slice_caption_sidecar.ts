@@ -3,13 +3,14 @@ import { AutoMovieRenderCaption } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieRenderCaption.sliceSidecar` cuts the captions of a frame window and renumbers them
- * from the window's start.
+ * `AutoMovieRenderCaption.sliceSidecar` cuts the captions of a frame window and
+ * renumbers them from the window's start.
  *
  * Scenarios:
  *
  * 1. The window [2, 6) of three spans over [0, 4), [4, 8) and [8, 10) keeps the
- *    first two, clipped and shifted to [0, 2) and [2, 4), in a 4-frame sidecar.
+ *    first two, clipped and shifted to [0, 2) and [2, 4), in a 4-frame
+ *    sidecar.
  * 2. A window past the end is clamped to the sidecar's frames.
  * 3. A negative start, an empty window and a start at or beyond the frame count
  *    are refused.
@@ -19,24 +20,30 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Intersecting the authored spans with frames 2–6 yields local intervals 0–2 and 2–4. The known frame count fixes clamping at the end.
  */
 export function test_render_caption_slice_caption_sidecar(): void {
-  const span = (
+  function span(
     frameStart: number,
     frameEnd: number,
     beat: string,
-  ): IAutoMovieCaptionSidecar["entries"][number] => ({
-    frameStart,
-    frameEnd,
-    beat,
-    caption: `${beat} caption`,
-    slug: null,
-  });
+  ): IAutoMovieCaptionSidecar["entries"][number] {
+    return {
+      frameStart,
+      frameEnd,
+      beat,
+      caption: `${beat} caption`,
+      slug: null,
+    };
+  }
   const sidecar: IAutoMovieCaptionSidecar = {
     target: "seq:duel",
     fps: 4,
     frameCount: 10,
     entries: [span(0, 4, "a"), span(4, 8, "b"), span(8, 10, "c")],
   };
-  const sliced: IAutoMovieCaptionSidecar = AutoMovieRenderCaption.sliceSidecar(sidecar, 2, 6);
+  const sliced: IAutoMovieCaptionSidecar = AutoMovieRenderCaption.sliceSidecar(
+    sidecar,
+    2,
+    6,
+  );
   TestValidator.equals("frames", sliced.frameCount, 4);
   TestValidator.equals(
     "entries",
@@ -50,7 +57,11 @@ export function test_render_caption_slice_caption_sidecar(): void {
       ["b", 2, 4],
     ],
   );
-  const tail: IAutoMovieCaptionSidecar = AutoMovieRenderCaption.sliceSidecar(sidecar, 6, 20);
+  const tail: IAutoMovieCaptionSidecar = AutoMovieRenderCaption.sliceSidecar(
+    sidecar,
+    6,
+    20,
+  );
   TestValidator.equals("clamped", tail.frameCount, 4);
   TestValidator.equals(
     "tail entries",

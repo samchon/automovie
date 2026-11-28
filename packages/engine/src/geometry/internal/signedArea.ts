@@ -12,7 +12,6 @@ import { AutoMovieEnginePlanarArea } from "../AutoMovieEnginePlanarArea";
  * Parameter points: Ring corners in order.
  * Returns: Signed area in square metres.
  */
-export const signedArea: (
-  points: readonly IAutoMovieProfilePoint[],
-) => number = (points: readonly IAutoMovieProfilePoint[]): number =>
-  AutoMovieEnginePlanarArea.measure(points);
+export function signedArea(points: readonly IAutoMovieProfilePoint[]): number {
+  return AutoMovieEnginePlanarArea.measure(points);
+}

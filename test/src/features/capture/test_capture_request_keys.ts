@@ -1,8 +1,15 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
-import { AutoMovieRenderCapturePlanKeys, AutoMovieRenderInspectionKeys, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCapturePlanKeys,
+  AutoMovieRenderInspectionKeys,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-/** A value for every key that differs from its absent value, with the keys it needs beside it. */
+/**
+ * A value for every key that differs from its absent value, with the keys it
+ * needs beside it.
+ */
 const SAMPLES: Readonly<Record<string, readonly [string, string][]>> = {
   subject: [["subject", "duel"]],
   from: [["from", "1"]],
@@ -50,13 +57,20 @@ const SAMPLES: Readonly<Record<string, readonly [string, string][]>> = {
 };
 
 /**
- * Every option of the grammar exists in both hosts: each key of `AutoMovieRenderCapturePlanKeys` reaches the request through the address mapping and through the command-line mapping alike, and no host has an option of its own.
+ * Every option of the grammar exists in both hosts: each key of
+ * `AutoMovieRenderCapturePlanKeys` reaches the request through the address
+ * mapping and through the command-line mapping alike, and no host has an option
+ * of its own.
  *
  * Scenarios:
  *
- * 1. The key list is the capture's own keys followed by `AutoMovieRenderInspectionKeys`, each once, and this test has a sample for exactly those keys.
- * 2. For every key, its sample read through `URLSearchParams` and through `AutoMovieRenderCapture.readArguments` gives equal requests.
- * 3. For every key, the request with the key differs from the request with only the keys it needs, so the key is not ignored by either host.
+ * 1. The key list is the capture's own keys followed by
+ *    `AutoMovieRenderInspectionKeys`, each once, and this test has a sample for
+ *    exactly those keys.
+ * 2. For every key, its sample read through `URLSearchParams` and through
+ *    `AutoMovieRenderCapture.readArguments` gives equal requests.
+ * 3. For every key, the request with the key differs from the request with only
+ *    the keys it needs, so the key is not ignored by either host.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Reads each key through both host mappings into the public reader and compares the requests; a key that one mapping dropped, or that the reader ignored, fails scenario 2 or 3.
  * @evidence contracts/development/testing.md#independent-expectations The hand-written samples define which keys require another option and how they differ from their absent values. For example, entry 1 requires the seat.contact cue, and deleting only entry leaves the cue itself in the request.
@@ -85,24 +99,24 @@ export function test_capture_request_keys(): void {
   );
 
   // 2 and 3. Each key through both hosts, and against its absence.
-  const address: (
+  function address(
     pairs: readonly [string, string][],
-  ) => IAutoMovieCapturePlanRequest = (
+  ): IAutoMovieCapturePlanRequest {
+    return AutoMovieRenderCapture.parsePlanRequest(
+      new URLSearchParams([...pairs]),
+    );
+  }
+  function command(
     pairs: readonly [string, string][],
-  ): IAutoMovieCapturePlanRequest =>
-    AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams([...pairs]));
-  const command: (
-    pairs: readonly [string, string][],
-  ) => IAutoMovieCapturePlanRequest = (
-    pairs: readonly [string, string][],
-  ): IAutoMovieCapturePlanRequest =>
-    AutoMovieRenderCapture.parsePlanRequest(
+  ): IAutoMovieCapturePlanRequest {
+    return AutoMovieRenderCapture.parsePlanRequest(
       AutoMovieRenderCapture.readArguments(
         pairs.flatMap(([key, value]: readonly [string, string]): string[] => [
           `--${key}=${value}`,
         ]),
       ),
     );
+  }
   for (const key of AutoMovieRenderCapturePlanKeys) {
     const pairs: readonly [string, string][] = SAMPLES[key]!;
     const without: readonly [string, string][] = pairs.filter(

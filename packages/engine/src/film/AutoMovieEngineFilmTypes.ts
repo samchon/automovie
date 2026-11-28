@@ -12,10 +12,21 @@ export namespace AutoMovieEngineFilmTypes {
   /** Staged inputs for framing one gated camera subject. */
   export type ICreatePerformShotSubjectFramerContext = Pick<
     IAutoMovieEnginePerformShotGateContext,
-    "nodePositions" | "formationById" | "formationPoints" | "skeleton" | "targetAt"
-  > & {
+    | "nodePositions"
+    | "formationById"
+    | "formationPoints"
+    | "skeleton"
+    | "targetAt"
+  > &
+    IStagedFramerNodes;
+
+  export type IStagedFramerNodes = {
     /** The admitted node placements. */
-    staged: { scene: Pick<IAutoMovieScene, "nodes"> };
+    staged: IFramerScene;
+  };
+
+  export type IFramerScene = {
+    scene: Pick<IAutoMovieScene, "nodes">;
   };
 
   /** Staged inputs for reading an already-gated target at shot opening. */

@@ -12,25 +12,16 @@ interface IChoice {
 }
 
 /** Preserve the authored prototype identity, model spelling and scalar weight. */
-const choice: (id: string, weight: number) => IChoice = (
-  id: string,
-  weight: number,
-): IChoice => ({
-  id,
-  model: `${id}-model`,
-  weight,
-});
+function choice(id: string, weight: number): IChoice {
+  return {
+    id,
+    model: `${id}-model`,
+    weight,
+  };
+}
 
 /** A grove drawing from `prototypes`, or from its base model without them. */
-const grove: (
-  prototypes?: IChoice[],
-  seed?: number,
-) => {
-  id: string;
-  seed: number;
-  model: string;
-  prototypes: IChoice[] | undefined;
-} = (
+function grove(
   prototypes?: IChoice[],
   seed: number = 31,
 ): {
@@ -38,31 +29,38 @@ const grove: (
   seed: number;
   model: string;
   prototypes: IChoice[] | undefined;
-} => ({
-  id: "grove",
-  seed,
-  model: "oak",
-  prototypes,
-});
+} {
+  return {
+    id: "grove",
+    seed,
+    model: "oak",
+    prototypes,
+  };
+}
 
 /** The choice each of the first `count` slots draws by weight. */
-const draws: (source: ReturnType<typeof grove>, count?: number) => IChoice[] = (
+function draws(
   source: ReturnType<typeof grove>,
   count: number = SLOTS,
-): IChoice[] =>
-  Array.from(
+): IChoice[] {
+  return Array.from(
     { length: count },
     (_: unknown, slot: number): IChoice =>
-      AutoMovieEnginePopulationRuntime.selectInstancePrototype(source, slot, undefined),
+      AutoMovieEnginePopulationRuntime.selectInstancePrototype(
+        source,
+        slot,
+        undefined,
+      ),
   );
+}
 
 /** Observe one prototype's frequency without predicting any individual draw. */
-const share: (drawn: readonly IChoice[], id: string) => number = (
-  drawn: readonly IChoice[],
-  id: string,
-): number =>
-  drawn.filter((value: IChoice): boolean => value.id === id).length /
-  drawn.length;
+function share(drawn: readonly IChoice[], id: string): number {
+  return (
+    drawn.filter((value: IChoice): boolean => value.id === id).length /
+    drawn.length
+  );
+}
 
 /**
  * One instance slot draws its prototype by the weights its table declares, or
@@ -77,13 +75,13 @@ const share: (drawn: readonly IChoice[], id: string) => number = (
  *
  * Scenarios:
  *
- * 1. A set without a table draws its base model as `default` on every slot, and
- *    a one-entry table draws that entry, the table's own object, on every slot.
+ * 1. A set without a table draws its base model as `default` on every slot, and a
+ *    one-entry table draws that entry, the table's own object, on every slot.
  * 2. Weights 1:2:1 are drawn in about those shares. A zero-weight choice between
- *    two others is never drawn while its twin of weight one takes about a third;
- *    a zero-weight first choice is never drawn; a table whose weights are all zero
- *    draws its last choice on every slot; and quadrupling every weight changes no
- *    slot's choice.
+ *    two others is never drawn while its twin of weight one takes about a
+ *    third; a zero-weight first choice is never drawn; a table whose weights
+ *    are all zero draws its last choice on every slot; and quadrupling every
+ *    weight changes no slot's choice.
  * 3. The same seed draws the same choice on every slot again, and another seed
  *    draws a different choice on most slots.
  * 4. An explicit member takes the entry it names, even one of weight zero, and a
@@ -229,24 +227,43 @@ export function test_engine_prototype_selection(): void {
     namedFacts([
       [
         "namedZeroWeight",
-        (): boolean => AutoMovieEnginePopulationRuntime.selectInstancePrototype(named, 3, "sleeper") === sleeper,
+        (): boolean =>
+          AutoMovieEnginePopulationRuntime.selectInstancePrototype(
+            named,
+            3,
+            "sleeper",
+          ) === sleeper,
       ],
       [
         "namedDefault",
         (): boolean =>
-          AutoMovieEnginePopulationRuntime.selectInstancePrototype(grove(), 3, "default").id === "default",
+          AutoMovieEnginePopulationRuntime.selectInstancePrototype(
+            grove(),
+            3,
+            "default",
+          ).id === "default",
       ],
       [
         "missingRefuses",
         (): boolean =>
           throwsError(
-            (): IChoice => AutoMovieEnginePopulationRuntime.selectInstancePrototype(named, 3, "ghost"),
+            (): IChoice =>
+              AutoMovieEnginePopulationRuntime.selectInstancePrototype(
+                named,
+                3,
+                "ghost",
+              ),
             'Instance set "grove" slot 3 references missing prototype "ghost".',
           ),
       ],
       [
         "presentTwinAnswered",
-        (): boolean => AutoMovieEnginePopulationRuntime.selectInstancePrototype(named, 3, "a").id === "a",
+        (): boolean =>
+          AutoMovieEnginePopulationRuntime.selectInstancePrototype(
+            named,
+            3,
+            "a",
+          ).id === "a",
       ],
     ]),
     {

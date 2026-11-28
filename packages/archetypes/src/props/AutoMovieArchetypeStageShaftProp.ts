@@ -1,26 +1,31 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageShaftProp as createStageShaftPropImplementation } from "./internal/createStageShaftProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
+import { StageShaftPropRecipe } from "./internal/StageShaftPropRecipe";
+import { createStageShaftProp as createStageShaftPropImplementation } from "./internal/createStageShaftProp";
 
 /** Public operations for Auto Movie Archetype Stage Shaft Prop. */
 export namespace AutoMovieArchetypeStageShaftProp {
   /**
    * Padded shaft stage prop.
    *
-   * A digital upright shaft with a solid padded outline and one primary grip for
-   * actor posing.
+   * A digital upright shaft with a solid padded outline and one primary grip
+   * for actor posing.
    *
-   * @param params The scene identity and optional total display height in metres,
-   *   with a choice of profile.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene identity and optional total display height in
+   *   metres, with a choice of profile.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params: AutoMovieArchetypeStageShaftProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageShaftProp.Affordance,
-  AutoMovieArchetypeStageShaftProp.Dimension
-> {
+  export function create(
+    params: AutoMovieArchetypeStageShaftProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageShaftProp.Affordance,
+    AutoMovieArchetypeStageShaftProp.Dimension
+  > {
     return createStageShaftPropImplementation(params, seed);
   }
 
@@ -37,7 +42,7 @@ export namespace AutoMovieArchetypeStageShaftProp {
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = ["pike", "shuo", "halberd"] as const;
+  export const KINDS = StageShaftPropRecipe.KINDS;
 
   /** The selected profile within this form. */
   export type Kind = (typeof KINDS)[number];
@@ -49,4 +54,5 @@ export namespace AutoMovieArchetypeStageShaftProp {
   > {
     /** The profile with the required outline. */
     kind: Kind;
-  }}
+  }
+}

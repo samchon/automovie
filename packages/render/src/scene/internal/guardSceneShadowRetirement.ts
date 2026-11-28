@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderShadowRetirementHost } from "../IAutoMovieRenderShadowRetirementHost";
 import type { IAutoMovieRenderShadowRetirement } from "../IAutoMovieRenderShadowRetirement";
+import type { IAutoMovieRenderShadowRetirementHost } from "../IAutoMovieRenderShadowRetirementHost";
 
 /*
  * Guard an exclusive renderer owner's shadow retirement, subsequent scene
@@ -16,11 +16,7 @@ import type { IAutoMovieRenderShadowRetirement } from "../IAutoMovieRenderShadow
 export function guardSceneShadowRetirement(
   scene: THREE.Scene | undefined,
   renderer: IAutoMovieRenderShadowRetirementHost,
-  attempt?: {
-    resources: readonly (THREE.RenderTarget | THREE.Texture)[];
-    nativeDepth: readonly WebGLTexture[];
-    run: () => void;
-  },
+  attempt?: IGuardSceneShadowRetirementAttempt,
 ): void {
   const previous: IAutoMovieRenderShadowRetirement | undefined =
     renderer.autoMovieShadowRetirement;
@@ -40,4 +36,10 @@ export function guardSceneShadowRetirement(
     current.error = error;
     throw error;
   }
+}
+
+interface IGuardSceneShadowRetirementAttempt {
+  resources: readonly (THREE.RenderTarget | THREE.Texture)[];
+  nativeDepth: readonly WebGLTexture[];
+  run: () => void;
 }

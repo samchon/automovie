@@ -40,7 +40,8 @@ export function validateMaterialAssembly(
   props: IAutoMovieValidateMaterialAssembly.IProps,
 ): IAutoMovieValidation {
   const assembly: IAutoMovieMaterialAssembly = props.assembly;
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
   const layers: readonly IAutoMovieMaterialLayer[] = assembly.layers;
 
@@ -105,7 +106,7 @@ export function validateMaterialAssembly(
       collector.push(
         "range",
         `${path}.thickness`,
-        `material layer thickness must be a finite number >= 0, but was ${layer.thickness}`,
+        `material layer thickness must be >= 0, but was ${layer.thickness}`,
         layer.thickness,
       );
     else if (layer.substance !== "membrane" && layer.thickness === 0)
@@ -169,7 +170,7 @@ export function validateMaterialAssembly(
       collector.push(
         "range",
         `${root}.layers`,
-        `host thickness must be a finite number > 0, but was ${props.host.thickness}`,
+        `host thickness must be > 0, but was ${props.host.thickness}`,
         props.host.thickness,
       );
     else if (Math.abs(total - props.host.thickness) > THICKNESS_EPSILON)
@@ -217,15 +218,11 @@ const THICKNESS_EPSILON: number = 1e-9;
  * it; both are defects, and naming them apart is what tells the author whether
  * to delete a layer or move it.
  */
-const appendFinishDefects: (
+function appendFinishDefects(
   assembly: IAutoMovieMaterialAssembly,
   collector: IAutoMovieViolationCollector,
   root: string,
-) => void = (
-  assembly: IAutoMovieMaterialAssembly,
-  collector: IAutoMovieViolationCollector,
-  root: string,
-): void => {
+): void {
   const layers: readonly IAutoMovieMaterialLayer[] = assembly.layers;
   if (layers.length === 0) return;
   const last: number = layers.length - 1;
@@ -267,7 +264,7 @@ const appendFinishDefects: (
         layer.finish,
       );
   }
-};
+}
 
 /*
  * Refuse a wrapping layer that sits behind a layer stopping at the jamb.
@@ -277,15 +274,11 @@ const appendFinishDefects: (
  * buried wrap would otherwise be counted into the finished opening size and
  * quietly narrow a door nothing actually lines.
  */
-const appendWrapDefects: (
+function appendWrapDefects(
   layers: readonly IAutoMovieMaterialLayer[],
   collector: IAutoMovieViolationCollector,
   root: string,
-) => void = (
-  layers: readonly IAutoMovieMaterialLayer[],
-  collector: IAutoMovieViolationCollector,
-  root: string,
-): void => {
+): void {
   // The wrapping runs that start at the first and at the last face; the tail
   // never reaches into the lead, so an all-wrapping stack is counted once.
   let lead: number = 0;
@@ -306,4 +299,4 @@ const appendWrapDefects: (
       layer.wrapsOpening,
     );
   });
-};
+}

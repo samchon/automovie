@@ -3,8 +3,8 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `countMeshComponents` counts triangle connectivity by shared
- * indices, not by coincident positions.
+ * `countMeshComponents` counts triangle connectivity by shared indices, not by
+ * coincident positions.
  *
  * Scenarios:
  *
@@ -20,7 +20,7 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Connectivity follows the incident vertex indices of triangles. Unused vertices contribute no face component and coincident positions do not identify indices.
  */
 export function test_engine_geometry_mesh_components(): void {
-  const count = (positions: number[], indices: number[]): number => {
+  function count(positions: number[], indices: number[]): number {
     const mesh: IAutoMovieMesh = {
       positions,
       indices,
@@ -29,7 +29,7 @@ export function test_engine_geometry_mesh_components(): void {
       skin: null,
     };
     return AutoMovieEngineGeometry.countMeshComponents(mesh);
-  };
+  }
   TestValidator.equals(
     "shared",
     count([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], [0, 1, 2, 1, 3, 2]),

@@ -1,4 +1,8 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftStations, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftStations,
+} from "@automovie/engine";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -7,10 +11,10 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
 type V3 = [number, number, number];
 
 /**
- * `AutoMovieEngineLoftStations.bisect` keeps every flat band within its tolerance:
- * every principal layer is a station, and between two consecutive stations the
- * section at their midpoint departs from the average of their end rings by at
- * most the tolerance.
+ * `AutoMovieEngineLoftStations.bisect` keeps every flat band within its
+ * tolerance: every principal layer is a station, and between two consecutive
+ * stations the section at their midpoint departs from the average of their end
+ * rings by at most the tolerance.
  *
  * Fixture: the chain of an ellipsoid of half axes 0.03, 0.02 and 0.05 m
  * (realized without its skin), read at 48 probe phases; its curvature keeps
@@ -48,8 +52,8 @@ export function test_engine_geometry_loft_stations(): void {
     (_: unknown, i: number): number => (2 * Math.PI * i) / 48,
   );
   // The worst midpoint departure from the straight band over each interval, mm.
-  const departures = (stations: readonly number[]): number[] =>
-    stations.slice(1).map((b: number, i: number): number => {
+  function departures(stations: readonly number[]): number[] {
+    return stations.slice(1).map((b: number, i: number): number => {
       const a: number = stations[i]!;
       const ra: V3[] = AutoMovieEngineLoftChain.ring(chain, a, probes);
       const rb: V3[] = AutoMovieEngineLoftChain.ring(chain, b, probes);
@@ -64,6 +68,7 @@ export function test_engine_geometry_loft_stations(): void {
         ),
       );
     });
+  }
 
   // 1.
   for (const tolerance of [0.1, 0.01]) {
@@ -87,7 +92,12 @@ export function test_engine_geometry_loft_stations(): void {
   }
 
   // 2.
-  const fine: number[] = AutoMovieEngineLoftStations.bisect(chain, first, last, 0.01);
+  const fine: number[] = AutoMovieEngineLoftStations.bisect(
+    chain,
+    first,
+    last,
+    0.01,
+  );
   TestValidator.predicate(
     "thinned stations leave a band",
     departures(

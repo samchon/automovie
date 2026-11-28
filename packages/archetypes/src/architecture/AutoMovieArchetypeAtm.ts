@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createAtm as createAtmImplementation } from "./internal/createAtm";
 
 /** Public operations for Auto Movie Archetype Atm. */
@@ -9,9 +9,9 @@ export namespace AutoMovieArchetypeAtm {
    *
    * The shelf and fascia controls retain their measured NCR installation
    * locations. The cabinet rests on the floor at the origin and faces +Z. The
-   * touchscreen keeps its read height and lies on the cabinet's front face, read
-   * with model `+Y` up: the real screen sits recessed behind the fascia, and the
-   * coarse cabinet box has no recess, so the recess is dropped.
+   * touchscreen keeps its read height and lies on the cabinet's front face,
+   * read with model `+Y` up: the real screen sits recessed behind the fascia,
+   * and the coarse cabinet box has no recess, so the recess is dropped.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -20,7 +20,13 @@ export namespace AutoMovieArchetypeAtm {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeAtm.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeAtm.Affordance, AutoMovieArchetypeAtm.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeAtm.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeAtm.Affordance,
+    AutoMovieArchetypeAtm.Dimension
+  > {
     return createAtmImplementation(params, seed);
   }
 
@@ -41,4 +47,5 @@ export namespace AutoMovieArchetypeAtm {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

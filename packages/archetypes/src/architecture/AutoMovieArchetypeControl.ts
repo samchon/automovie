@@ -1,21 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "./constants/ADA_RANGES";
 
-/** Creates a deterministic control fixture and exposes its construction parameters. */
+/**
+ * Creates a deterministic control fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeControl {
   /**
    * A hand control on a panel: a ball lever or a selector dial.
@@ -31,16 +28,16 @@ export namespace AutoMovieArchetypeControl {
    *   turn about `+Z`; the shaft states no travel, since no source read gives a
    *   lever's throw.
    * - A dial is a selector head, its handle standing proud of the panel; `dial`
-   *   turns it about `+Z` by the maker's 45 degrees, and as far the other way as
-   *   its `reverse`.
+   *   turns it about `+Z` by the maker's 45 degrees, and as far the other way
+   *   as its `reverse`.
    *
    * @param params The kind, a lever's model and any dimension the author fixes.
    * @param seed The seed that draws a lever's model when it is not given and
-   *   every dimension left free inside its band; absent, the first lever and the
-   *   middle of each band.
+   *   every dimension left free inside its band; absent, the first lever and
+   *   the middle of each band.
    * @returns The control.
-   * @throws {AutoMovieArchetypeRefusal} For a lever the sheet does not list, a
-   *   lever named for a dial, or a fixed dimension outside its band.
+   * @throws {AutoMovieArchetypeRefusal} For a lever the sheet does not list or
+   *   a fixed dimension outside its band.
    */
   export function create(
     params: AutoMovieArchetypeControl.IParams,
@@ -56,22 +53,7 @@ export namespace AutoMovieArchetypeControl {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeControl.Kind = ArchetypeDraw.choice(
-      "control",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeControl.KINDS,
-    );
-    if (kind === "dial" && params.lever !== undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "control",
-        axis: "lever",
-        value: params.lever,
-        feasible: null,
-        reason: "a dial has no lever",
-        fix: "leave lever out for a dial",
-      });
+    const kind: AutoMovieArchetypeControl.Kind = params.kind;
     const d: Record<"height", number> = draw.dimensions(
       AutoMovieArchetypeControl.BANDS,
     );
@@ -84,7 +66,8 @@ export namespace AutoMovieArchetypeControl {
       name: kind === "lever" ? "ball lever" : "selector dial",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const y: number = d.height;
     const black: string = "#1d1d1d";
     if (kind === "dial") {
@@ -109,12 +92,7 @@ export namespace AutoMovieArchetypeControl {
       });
       return builder.build(AutoMovieArchetypeControl.SELECTOR.mass);
     }
-    const model: {
-      name: AutoMovieArchetypeControl.Lever | undefined;
-      figures: Readonly<
-        Partial<Record<AutoMovieArchetypeControl.Dimension, number>>
-      >;
-    } = draw.model<AutoMovieArchetypeControl.Lever>(
+    const model: ICreateModel = draw.model<AutoMovieArchetypeControl.Lever>(
       "lever",
       params.lever,
       AutoMovieArchetypeControl.LEVERS,
@@ -208,12 +186,7 @@ export namespace AutoMovieArchetypeControl {
    * "3 positions +/- 45°", product weight 0.04 kg
    * (https://assets.cef.co.uk/downloads/pdg/tele_zb4bd3_datasheet/tele_zb4bd3_datasheet.pdf).
    */
-  export const SELECTOR: Readonly<{
-    head: number;
-    proud: number;
-    turn: number;
-    mass: number;
-  }> = {
+  export const SELECTOR: Readonly<ISelector> = {
     head: 28.5 * AutoMovieArchetypeUnits.MILLIMETRE,
     proud: 27 * AutoMovieArchetypeUnits.MILLIMETRE,
     turn: 45,
@@ -250,15 +223,17 @@ export namespace AutoMovieArchetypeControl {
   };
 
   /** The parameters: the kind, and the height fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<"height", number>> {
-    /** Which control. */
-    kind: Kind;
+  export type IParams = ILeverParams | IDialParams;
 
-    /** A lever's model; drawn from the seed when absent. A dial has none. */
-    lever?: Lever;
+  /** A DIN 6337 lever, optionally with a fixed lever model. */
+  export interface ILeverParams extends ISharedParams {
+    kind: "lever";
+  }
 
-    /** The model's id, unique in a scene; `control` when absent. */
-    id?: string;
+  /** A selector dial, which has no lever model. */
+  export interface IDialParams extends ISharedParams {
+    kind: "dial";
+    lever?: never;
   }
 
   /** The band of the free dimension. */
@@ -269,6 +244,32 @@ export namespace AutoMovieArchetypeControl {
       ADA_RANGES.reach.source,
     ),
   };
+
+  /** The `SELECTOR`. */
+  export interface ISelector {
+    head: number;
+    proud: number;
+    turn: number;
+    mass: number;
+  }
+
+  interface ISharedParams extends Partial<Record<"height", number>> {
+    /** Which control. */
+    kind: Kind;
+
+    /** A lever's model; drawn from the seed when absent. A dial has none. */
+    lever?: Lever;
+
+    /** The model's id, unique in a scene; `control` when absent. */
+    id?: string;
+  }
+
+  interface ICreateModel {
+    name: AutoMovieArchetypeControl.Lever | undefined;
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeControl.Dimension, number>>
+    >;
+  }
 }
 
 /*

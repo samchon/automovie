@@ -9,9 +9,11 @@ import type { IAutoMovieMeshTarget } from "@automovie/interface";
  * filled target as its mesh, handing the arrays over without a copy.
  * Returns: Empty positions, normals, UVs and indices.
  */
-export const emptyMeshTarget = (): IAutoMovieMeshTarget => ({
-  positions: [],
-  normals: [],
-  uvs: [],
-  indices: [],
-});
+export function emptyMeshTarget(): IAutoMovieMeshTarget {
+  return {
+    positions: [],
+    normals: [],
+    uvs: [],
+    indices: [],
+  };
+}

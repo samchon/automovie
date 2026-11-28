@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieChain,
   IAutoMovieComposition,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanStageBladeFootwork,
   IAutoMovieMotionHumanSword,
@@ -14,8 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanBound } from "../../law/internal/HumanBound";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanBlade } from "./HumanBlade";
 import { HumanPisteTarget } from "./HumanPisteTarget";
 import { stageBladeFootwork } from "./stageBladeFootwork";
@@ -65,7 +65,7 @@ export namespace HumanStagePiste {
      * Chain that prepares the performer on its opening mark, the blade taken in
      * hand.
      */
-    chain: IAutoMovieMotionHumanChainCore;
+    chain: AutoMovieMotionHumanChainCore;
 
     /*
      * Direction of the mark shift from the performer's heading on its opening
@@ -251,8 +251,12 @@ export namespace HumanStagePiste {
           index === 0
             ? { first: take.first.chain, second: take.second.chain }
             : {
-                first: AutoMovieMotionHumanChain.subject(take.first.chain.subject),
-                second: AutoMovieMotionHumanChain.subject(take.second.chain.subject),
+                first: AutoMovieMotionHumanChain.subject(
+                  take.first.chain.subject,
+                ),
+                second: AutoMovieMotionHumanChain.subject(
+                  take.second.chain.subject,
+                ),
               },
           { take, index, count },
           index === 0 ? take.anchor : `${take.anchor}.${index}`,
@@ -357,24 +361,24 @@ export namespace HumanStagePiste {
   function bout(take: ITake): IAutoMovieChain {
     const { anchor, kind, first, second } = take;
     const carry: IAutoMovieMotionHumanSword.IAttack["advance"] = CARRY[kind];
-    const strike = (
+    function strike(
       actor: IActor,
       outcome: IAutoMovieMotionHumanSword.IAttack["outcome"],
-    ): IAutoMovieMotionHumanSword.IAttack => ({
-      blade: actor.blade,
-      target: actor.target,
-      outcome,
-      ...(carry === undefined ? {} : { advance: carry }),
-    });
-    const attacker: IAutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(
-      first.chain.subject,
-    );
-    const answerer: IAutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(
-      second.chain.subject,
-    );
+    ): IAutoMovieMotionHumanSword.IAttack {
+      return {
+        blade: actor.blade,
+        target: actor.target,
+        outcome,
+        ...(carry === undefined ? {} : { advance: carry }),
+      };
+    }
+    const attacker: AutoMovieMotionHumanChainCore =
+      AutoMovieMotionHumanChain.subject(first.chain.subject);
+    const answerer: AutoMovieMotionHumanChainCore =
+      AutoMovieMotionHumanChain.subject(second.chain.subject);
     const attack: string = `${anchor}.attack`;
     const lands: boolean = take.result === "first" || take.result === "both";
-    const opening: IAutoMovieMotionHumanChainCore = attacker.registered(
+    const opening: AutoMovieMotionHumanChainCore = attacker.registered(
       ATTACK[kind],
       strike(first, lands ? "lands" : "parried"),
       attack,
@@ -394,7 +398,7 @@ export namespace HumanStagePiste {
       blade: second.blade,
       against: attack,
     };
-    const closed: IAutoMovieMotionHumanChainCore = answerer
+    const closed: AutoMovieMotionHumanChainCore = answerer
       .registered(HumanBlade.parry.name, parry, `${anchor}.parry`)
       .sync({ of: attack, align: "stroke" });
     if (take.result === "none") return opening.with(closed);

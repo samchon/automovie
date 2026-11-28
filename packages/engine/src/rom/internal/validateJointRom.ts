@@ -9,8 +9,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
-import { abductionRange } from "./abductionRange";
 import { AutoMovieEngineJointRomScan } from "./AutoMovieEngineJointRomScan";
+import { abductionRange } from "./abductionRange";
 
 /*
  * Append axis range/ROM violations and a combined swing violation to the
@@ -40,11 +40,11 @@ export function validateJointRom(
     (
       part: IAutoMovieScanJointRom.Part,
       actual: number,
-      overshoot: number | undefined,
+      overshoot: number,
     ): void => {
       const swingTwist: IAutoMovieSwingTwistLimit | null =
         constraint.swingTwist ?? null;
-      if (swingTwist !== null && overshoot !== undefined) {
+      if (swingTwist !== null) {
         collector.push(
           "rom",
           `${path}.${part}`,
@@ -60,7 +60,7 @@ export function validateJointRom(
         collector.push(
           "rom",
           `${path}.swing`,
-          `${joint.bone} combined flexion+abduction swing must be within ${constraint.swingDeg}° of neutral (the joint's reachable cone), but was ${actual.toFixed(1)}° (${overshoot!.toFixed(1)}° past the cone)`,
+          `${joint.bone} combined flexion+abduction swing must be within ${constraint.swingDeg}° of neutral (the joint's reachable cone), but was ${actual.toFixed(1)}° (${overshoot.toFixed(1)}° past the cone)`,
           actual,
           overshoot,
         );
@@ -70,14 +70,7 @@ export function validateJointRom(
         part === "abduction"
           ? abductionRange(constraint, joint.flexion)
           : constraint[part];
-      if (overshoot === undefined)
-        collector.push(
-          "range",
-          `${path}.${part}`,
-          `${joint.bone} ${part} must be finite or null, but was ${actual}`,
-          actual,
-        );
-      else if (allowed === null)
+      if (allowed === null)
         collector.push(
           "rom",
           `${path}.${part}`,
@@ -98,6 +91,10 @@ export function validateJointRom(
       constraint.swingTwist === undefined ||
       constraint.swingTwist === null
       ? undefined
-      : AutoMovieEngineSwingTwistRange.prepare(joint.bone, props.rig, constraint),
+      : AutoMovieEngineSwingTwistRange.prepare(
+          joint.bone,
+          props.rig,
+          constraint,
+        ),
   );
 }

@@ -68,11 +68,8 @@ export function builtConnectorCarriagePlacements(
         throw new Error(
           `built environment "${environment.id}" has no element "${carriage.element}" for carriage "${carriage.id}"`,
         );
-      const world: {
-        position: IAutoMovieVector3;
-        rotation: IAutoMovieQuaternion;
-        scale: IAutoMovieVector3;
-      } = AutoMovieEngineMatrix4.decompose(matrix);
+      const world: IBuiltConnectorCarriagePlacementsWorld =
+        AutoMovieEngineMatrix4.decompose(matrix);
       return {
         carriage: carriage.id,
         element: carriage.element,
@@ -84,4 +81,10 @@ export function builtConnectorCarriagePlacements(
       };
     },
   );
+}
+
+interface IBuiltConnectorCarriagePlacementsWorld {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
 }

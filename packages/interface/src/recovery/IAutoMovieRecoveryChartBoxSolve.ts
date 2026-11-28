@@ -2,14 +2,10 @@
 
 export namespace IAutoMovieRecoveryChartBoxSolve {
   /**
-   * Minimize `0.5 xᵀ H x - bᵀ x` on the supplied componentwise box. Supply a
-   * finite symmetric Gram matrix and feasible finite warm start when present.
-   * Solve by diagonally scaled projected acceleration, restart rising momentum,
-   * and return the best feasible iterate with its original projected-gradient
-   * diagnostic.
+   * Input `input` of the operation: Minimize `0.5 xᵀ H x - bᵀ x` on the
+   * supplied componentwise box.
    */
-
-  export type Operation = (input: {
+  export interface IInput {
     /**
      * Sparse symmetric normalized Gram rows, with column index and coefficient
      * for each stored entry.
@@ -39,7 +35,13 @@ export namespace IAutoMovieRecoveryChartBoxSolve {
      * control. Omission starts at projected zero.
      */
     initialValues?: readonly number[];
-  }) => {
+  }
+
+  /**
+   * Result of the operation: Minimize `0.5 xᵀ H x - bᵀ x` on the supplied
+   * componentwise box.
+   */
+  export interface IResult {
     /**
      * Best returned feasible coordinates in the original normalized component
      * order.
@@ -81,5 +83,5 @@ export namespace IAutoMovieRecoveryChartBoxSolve {
 
     /** Absolute row-sum upper estimate after diagonal congruence. */
     scaledLipschitz: number;
-  };
+  }
 }

@@ -3,20 +3,16 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExercise,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  FamilyCaseKit
-} from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import {
-  everydayVerdicts
-} from "../../../../../packages/motions/src/executable/cases/internal/everydayVerdicts";
-import {
-  AutoMovieMotionHumanTrunk
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
+import { everydayVerdicts } from "../../../../../packages/motions/src/executable/cases/internal/everydayVerdicts";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 
 const ACTOR = "a";
 const THIGH = { quarter: 60, half: 45, parallel: 0 } as const;
@@ -55,12 +51,17 @@ export function test_motions_exercise_squat_geometry(): void {
   const brisk: AutoMovieMotionHumanPerformance = squat(body, {
     manner: { pace: 1.25, intensity: 0.65 },
   });
-  const hips = (take: AutoMovieMotionHumanPerformance, share: number) =>
-    take.bones(ACTOR, take.duration * share).get("hips")!.worldPosition;
+  function hips(take: AutoMovieMotionHumanPerformance, share: number) {
+    return take.bones(ACTOR, take.duration * share).get("hips")!.worldPosition;
+  }
   for (const share of [0, 0.25, 0.5, 0.8, 1])
     TestValidator.predicate(
       `cadences preserve the pose at phase ${share}`,
-      () => AutoMovieEngineVector3.distance(hips(slow, share), hips(brisk, share)) <= 1e-9,
+      () =>
+        AutoMovieEngineVector3.distance(
+          hips(slow, share),
+          hips(brisk, share),
+        ) <= 1e-9,
     );
   soles(body, brisk, "brisk reduced-depth squat");
 

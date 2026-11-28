@@ -12,8 +12,9 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
   const c: number = -3 * q[0]! + 3 * q[1]!;
   const d: number = q[0]!;
   if (a === 0 && b === 0 && c === 0 && d === 0) return [];
-  const f: (t: number) => number = (t: number): number =>
-    ((a * t + b) * t + c) * t + d;
+  function f(t: number): number {
+    return ((a * t + b) * t + c) * t + d;
+  }
   const scale: number = Math.max(
     ...q.map((v: number): number => Math.abs(v)),
     1,
@@ -37,10 +38,10 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
     .filter((v: number): boolean => v >= 0 && v <= 1)
     .sort((u: number, v: number): number => u - v);
   const result: number[] = [];
-  const put: (t: number) => void = (t: number): void => {
+  function put(t: number): void {
     if (!result.some((v: number): boolean => Math.abs(t - v) < 1e-10))
       result.push(t);
-  };
+  }
   for (const t of cuts) if (Math.abs(f(t)) <= tolerance) put(t);
   for (let i: number = 1; i < cuts.length; i++) {
     let lo: number = cuts[i - 1]!;

@@ -5,9 +5,9 @@ import { rise as riseLaw } from "../everyday/internal/rise";
 import { seated as seatedLaw } from "../everyday/internal/seated";
 import { seatedHeelBounce as seatedHeelBounceLaw } from "../everyday/internal/seatedHeelBounce";
 import { sit as sitLaw } from "../everyday/internal/sit";
-import { HUMAN_SEAT_KNEEL_BRIEFLY } from "./presets/HUMAN_SEAT_KNEEL_BRIEFLY";
-import { HUMAN_SEAT_KNEEL_SIT } from "./presets/HUMAN_SEAT_KNEEL_SIT";
-import { HUMAN_SEAT_TAKE_A_KNEE } from "./presets/HUMAN_SEAT_TAKE_A_KNEE";
+import { HUMAN_SEAT_KNEEL_BRIEFLY } from "../lexicon/presets/HUMAN_SEAT_KNEEL_BRIEFLY";
+import { HUMAN_SEAT_KNEEL_SIT } from "../lexicon/presets/HUMAN_SEAT_KNEEL_SIT";
+import { HUMAN_SEAT_TAKE_A_KNEE } from "../lexicon/presets/HUMAN_SEAT_TAKE_A_KNEE";
 
 /**
  * The seated postures and their transitions: sitting down, rising and kneeling.
@@ -241,8 +241,9 @@ export namespace AutoMovieMotionHumanSeat {
    * @param seconds Time seated after settling, in seconds. Defaults to one
    *   second.
    * @returns A chain with the sit and rise appended.
-   * @throws {AutoMovieMotionHumanRefusal} If the chosen edge has no seat affordance. The sit
-   *   and rise can also refuse unreachable supports at planning time.
+   * @throws {AutoMovieMotionHumanRefusal} If the chosen edge has no seat
+   *   affordance. The sit and rise can also refuse unreachable supports at
+   *   planning time.
    */
   export const bedsidePerch: typeof bedsidePerchLaw = bedsidePerchLaw;
 

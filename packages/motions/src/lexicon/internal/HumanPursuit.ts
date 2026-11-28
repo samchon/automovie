@@ -10,16 +10,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { run } from "../../gait/internal/run";
 import { HumanGaze } from "../../everyday/internal/HumanGaze";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
 import { approach } from "../../everyday/internal/approach";
+import { HUMAN_GAIT_CONFRONT } from "../../gait/internal/HUMAN_GAIT_CONFRONT";
+import { HUMAN_GAIT_ESCORT } from "../../gait/internal/HUMAN_GAIT_ESCORT";
+import { HUMAN_GAIT_FOLLOW } from "../../gait/internal/HUMAN_GAIT_FOLLOW";
+import { run } from "../../gait/internal/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_GAIT_CONFRONT } from "../../next/presets/HUMAN_GAIT_CONFRONT";
-import { HUMAN_GAIT_ESCORT } from "../../next/presets/HUMAN_GAIT_ESCORT";
-import { HUMAN_GAIT_FOLLOW } from "../../next/presets/HUMAN_GAIT_FOLLOW";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Travel relative to another person, each a row of `approach`: the composition
@@ -100,7 +100,7 @@ export namespace HumanPursuit {
             leader.body.measure,
           ) + approach.chest(context.body);
         const here: IAutoMovieVector3 = context.entry.posture.root;
-        const runTo = (seconds: number): IAutoMovieMotionHumanActionPlan => {
+        function runTo(seconds: number): IAutoMovieMotionHumanActionPlan {
           const there: IAutoMovieVector3 = leader.root(seconds).position;
           const far: number = Math.hypot(there.x - here.x, there.z - here.z);
           const short: number = Math.max(0, far - gap) / Math.max(far, 1e-9);
@@ -120,7 +120,7 @@ export namespace HumanPursuit {
                 : { pace: context.params.pace }),
             },
           });
-        };
+        }
         let meets: number = context.start;
         let planned: IAutoMovieMotionHumanActionPlan = runTo(meets);
         for (let tries: number = 0; tries < 8; ++tries) {
@@ -245,11 +245,13 @@ export namespace HumanPursuit {
     name: string = "search",
     pause: number = SEARCH.pause,
   ): IAutoMovieMotionHumanLayer.IScheduled[] {
-    const to = (sign: number): IAutoMovieVector3 => ({
-      x: 2 * sign * Math.sin((SEARCH.aside * Math.PI) / 180),
-      y: 1.5,
-      z: 2 * Math.cos((SEARCH.aside * Math.PI) / 180),
-    });
+    function to(sign: number): IAutoMovieVector3 {
+      return {
+        x: 2 * sign * Math.sin((SEARCH.aside * Math.PI) / 180),
+        y: 1.5,
+        z: 2 * Math.cos((SEARCH.aside * Math.PI) / 180),
+      };
+    }
     return Array.from(
       { length: count },
       (_: unknown, index: number): IAutoMovieMotionHumanLayer.IScheduled => ({

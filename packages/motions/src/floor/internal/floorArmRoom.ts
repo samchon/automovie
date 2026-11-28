@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
@@ -57,10 +61,12 @@ export namespace floorArmRoom {
     project: ReturnType<typeof prepareHumanPostureProjection>,
   ) => IAutoMovieMotionHumanPosture {
     const reached: readonly IJointReach[] = reaches(body);
-    const allowed = (ends: IPrepareAllowedEnds, w: number): Rooms => ({
-      left: ends.from.left + (ends.to.left - ends.from.left) * w,
-      right: ends.from.right + (ends.to.right - ends.from.right) * w,
-    });
+    function allowed(ends: IPrepareAllowedEnds, w: number): Rooms {
+      return {
+        left: ends.from.left + (ends.to.left - ends.from.left) * w,
+        right: ends.from.right + (ends.to.right - ends.from.right) * w,
+      };
+    }
     const blends: readonly IPrepareBlendsItem[] = keys.map(
       (
         keyed: (weight: number) => IAutoMovieMotionHumanPosture,
@@ -82,7 +88,7 @@ export namespace floorArmRoom {
     );
     return (index, weight, keyed, read, project) => {
       const posture: IAutoMovieMotionHumanPosture = keyed(weight);
-      if (!(weight > 0 && weight < 1)) return posture;
+      if (weight <= 0 || weight >= 1) return posture;
       const blend: IPrepareBlend = blends[index]!;
       return blend.flagged
         ? cleared(body, posture, allowed(blend, weight), read, project)
@@ -190,20 +196,25 @@ function reaches(
   body: Pick<IAutoMovieMotionHumanBody, "profile">,
 ): IJointReach[] {
   const profile: IAutoMovieMotionHumanBody["profile"] = body.profile;
-  const pose = (bone: string): IAutoMovieRigidTransform =>
-    profile.segments.find((segment): boolean => segment.bone === bone)!.neutral;
-  const anchor = (bone: string): IAutoMovieVector3 => {
+  function pose(bone: string): IAutoMovieRigidTransform {
+    return profile.segments.find((segment): boolean => segment.bone === bone)!
+      .neutral;
+  }
+  function anchor(bone: string): IAutoMovieVector3 {
     const joint = profile.joints.find(
       (candidate): boolean => candidate.child === bone,
     )!;
     return AutoMovieEngineVector3.add(
       pose(bone).position,
-      AutoMovieEngineQuaternion.rotateVector(pose(bone).rotation, joint.childFrame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        pose(bone).rotation,
+        joint.childFrame.position,
+      ),
     );
-  };
+  }
   // A segment's own reach: the farthest corner of its colliders' bounds
   // from its joint.
-  const extent = (bone: string): number => {
+  function extent(bone: string): number {
     const from: IAutoMovieVector3 = anchor(bone);
     let out: number = 0;
     for (const shape of profile.segments.find(
@@ -213,14 +224,17 @@ function reaches(
       for (const x of [box.min.x, box.max.x])
         for (const y of [box.min.y, box.max.y])
           for (const z of [box.min.z, box.max.z])
-            out = Math.max(out, AutoMovieEngineVector3.distance(from, { x, y, z }));
+            out = Math.max(
+              out,
+              AutoMovieEngineVector3.distance(from, { x, y, z }),
+            );
     }
     return out;
-  };
+  }
   // The reach of the joint into `bone`: its read collider's extent and,
   // through each child joint, the length to it plus that joint's reach.
   const memo: Map<string, number> = new Map();
-  const reach = (bone: string): number => {
+  function reach(bone: string): number {
     const cached: number | undefined = memo.get(bone);
     if (cached !== undefined) return cached;
     let out: number = READ.has(bone) ? extent(bone) : 0;
@@ -230,14 +244,15 @@ function reaches(
       if (below > 0)
         out = Math.max(
           out,
-          AutoMovieEngineVector3.distance(anchor(bone), anchor(joint.child)) + below,
+          AutoMovieEngineVector3.distance(anchor(bone), anchor(joint.child)) +
+            below,
         );
     }
     memo.set(bone, out);
     return out;
-  };
-  const carried = (bone: string): number =>
-    [...READ].filter((read: string): boolean => {
+  }
+  function carried(bone: string): number {
+    return [...READ].filter((read: string): boolean => {
       for (let at: string | undefined = read; at !== undefined; )
         if (at === bone) return true;
         else
@@ -246,6 +261,7 @@ function reaches(
           )?.parent;
       return false;
     }).length;
+  }
   const out: IJointReach[] = [];
   for (const joint of profile.joints) {
     const count: number = carried(joint.child);
@@ -322,14 +338,14 @@ function arm(
   pose: IAutoMoviePose,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanArmClearance.IArm {
-  const angles = (bone: string): readonly [number, number, number] => {
+  function angles(bone: string): readonly [number, number, number] {
     const joint: IAutoMoviePose["joints"][number] | undefined =
       pose.joints.find(
         (candidate: IAutoMoviePose["joints"][number]): boolean =>
           candidate.bone === bone,
       );
     return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
-  };
+  }
   return {
     upper: angles(`${side}UpperArm`),
     lower: angles(`${side}LowerArm`),

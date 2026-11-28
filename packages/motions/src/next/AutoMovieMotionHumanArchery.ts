@@ -1,9 +1,9 @@
 import { HumanArchery as HumanArcherySource } from "../lexicon/internal/HumanArchery";
 import { HumanLasso as HumanLassoSource } from "../lexicon/internal/HumanLasso";
 import { HumanThrownWeapon as HumanThrownWeaponSource } from "../lexicon/internal/HumanThrownWeapon";
-import { HUMAN_ARCHERY_PRESENT_BOW } from "./presets/HUMAN_ARCHERY_PRESENT_BOW";
-import { HUMAN_ARCHERY_THROW_JAVELIN } from "./presets/HUMAN_ARCHERY_THROW_JAVELIN";
-import { HUMAN_ARCHERY_THROW_KNIFE } from "./presets/HUMAN_ARCHERY_THROW_KNIFE";
+import { HUMAN_ARCHERY_PRESENT_BOW } from "../lexicon/presets/HUMAN_ARCHERY_PRESENT_BOW";
+import { HUMAN_ARCHERY_THROW_JAVELIN } from "../lexicon/presets/HUMAN_ARCHERY_THROW_JAVELIN";
+import { HUMAN_ARCHERY_THROW_KNIFE } from "../lexicon/presets/HUMAN_ARCHERY_THROW_KNIFE";
 
 /**
  * Archery and the thrown weapons: taking and nocking an arrow, presenting and
@@ -40,12 +40,12 @@ import { HUMAN_ARCHERY_THROW_KNIFE } from "./presets/HUMAN_ARCHERY_THROW_KNIFE";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanArchery`: Archery under its own names.
- * - `HumanThrownWeapon`: Thrown weapons as rows of `throwObject`, each throwing
- *   the held prop the composition names (`prop`), which rides the hand to the
+ * - `Lexicon`: Archery under its own names.
+ * - `ThrownWeapon`: Thrown weapons as rows of `throwObject`, each throwing the
+ *   held prop the composition names (`prop`), which rides the hand to the
  *   release and then flies.
- * - `HumanLasso`: Rope from the saddle (`IAutoMovieMotionHumanLasso`): carried on
- *   the saddle, the rider's wrist circles over the right shoulder, one turn per
+ * - `lasso`: Rope from the saddle (`IAutoMovieMotionHumanLasso`): carried on the
+ *   saddle, the rider's wrist circles over the right shoulder, one turn per
  *   stride of the horse's own stride cue (or per second); the hand takes the
  *   turn its arm strains least in, and the held lariat goes where the hand
  *   holds it (`StrikingHeld`); at the release the wrist reaches out toward the
@@ -80,13 +80,14 @@ export namespace AutoMovieMotionHumanArchery {
    *   line (`extended`), as the shot cycle's set-up raises it toward the
    *   target.
    * - `drawBow`: an operation of the bow's `string` slider by the drawing hand,
-   *   performed over `presentBow` (`AutoMovieMotionHumanChain.over`) from the set-up, so the
-   *   string is drawn while the bow rises and the bow arm extends (the shot
-   *   cycle's set-up and pre-draw, KSL Shot Cycle); the hand takes the string
-   *   where the bow arm carries the bow (`onBowArm`: the grip the bow arm's own
-   *   goal asks, never the bow's displayed frame) and draws it to the anchor
-   *   under the chin, at most the travel given (`toAnchor`), and the string's
-   *   drive moves the nock and, by `follows`, bends the limbs.
+   *   performed over `presentBow` (`AutoMovieMotionHumanChain.over`) from the
+   *   set-up, so the string is drawn while the bow rises and the bow arm
+   *   extends (the shot cycle's set-up and pre-draw, KSL Shot Cycle); the hand
+   *   takes the string where the bow arm carries the bow (`onBowArm`: the grip
+   *   the bow arm's own goal asks, never the bow's displayed frame) and draws
+   *   it to the anchor under the chin, at most the travel given (`toAnchor`),
+   *   and the string's drive moves the nock and, by `follows`, bends the
+   *   limbs.
    * - `loose`: a release of the drawing hand, or a staged hand-off at `open` and
    *   visible string recovery when a continuation is supplied.
    * - `spanCrossbow`: an operation of the crossbow's `string` (a straight pull
@@ -102,7 +103,7 @@ export namespace AutoMovieMotionHumanArchery {
    * tradition (the Mediterranean draw, the thumb draw of a horse bow) is the
    * composition's choice of hand and anchor, not a law.
    */
-  export import HumanArchery = HumanArcherySource;
+  export import Lexicon = HumanArcherySource;
 
   /**
    * Thrown weapons as rows of `throwObject`, each throwing the held prop the
@@ -127,7 +128,7 @@ export namespace AutoMovieMotionHumanArchery {
    *   (`implement`, a sling's pouch, an atlatl's spur), which lengthens the
    *   lever the launch leaves from (`throwObjectLever`).
    */
-  export import HumanThrownWeapon = HumanThrownWeaponSource;
+  export import ThrownWeapon = HumanThrownWeaponSource;
 
   /**
    * Rope from the saddle (`IAutoMovieMotionHumanLasso`): carried on the saddle,
@@ -139,7 +140,7 @@ export namespace AutoMovieMotionHumanArchery {
    * meets the target's contact at the catch; with a dally the hand then circles
    * the horn its turns and holds there. Register `HumanLasso` to use it.
    */
-  export const HumanLasso: typeof HumanLassoSource = HumanLassoSource;
+  export const lasso: typeof HumanLassoSource = HumanLassoSource;
 
   /**
    * The present bow preset: the bow held out in one hand with the line of aim

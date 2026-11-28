@@ -21,7 +21,6 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieMotionMeeting,
   IAutoMovieSchedule,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleCue,
@@ -30,6 +29,7 @@ import type {
 import { AutoMovieMotionHumanActions } from "../../actions/AutoMovieMotionHumanActions";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanForce } from "./HumanForce";
 import { HumanPerformanceBonds } from "./HumanPerformanceBonds";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceFlight } from "./HumanPerformanceFlight";
@@ -46,6 +46,8 @@ import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { canTraceHumanPreparation } from "./canTraceHumanPreparation";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
 import { humanPreparationReads } from "./humanPreparationReads";
+import { humanPreparationSwitches } from "./humanPreparationSwitches";
+import { normalizeHumanPerformanceLayers } from "./normalizeHumanPerformanceLayers";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
 import { prepareHumanPerformancePlans } from "./prepareHumanPerformancePlans";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
@@ -106,7 +108,7 @@ export class HumanPerformanceState {
    */
   public readonly anchors: Map<
     string,
-    IAutoMovieMotionHumanSegment & IHumanPerformanceStateAnchorsEntry
+    IAutoMovieMotionHumanPerformanceState.IPlacedSubject
   >;
 
   /*
@@ -123,8 +125,10 @@ export class HumanPerformanceState {
    * The meetings of the mutual actions, by their kind, start and performers:
    * the performer who computed each and the meeting every role reads.
    */
-  public readonly meetings: Map<string, IHumanPerformanceStateMeetingsEntry> =
-    new Map();
+  public readonly meetings: Map<
+    string,
+    IAutoMovieMotionHumanPerformanceState.IMeetingEntry
+  > = new Map();
 
   /*
    * Every law the performance runs, by name: the vocabulary's and the ones it
@@ -320,7 +324,7 @@ export class HumanPerformanceState {
     this.performers = [...input.performers];
     this.cues = input.cues ?? {};
     this.obstacles = input.obstacles ?? [];
-    this.forces = input.forces ?? [];
+    this.forces = input.forces?.map(HumanForce.prepare) ?? [];
     this.blasts = input.blasts ?? [];
     this.laws = new Map(Object.entries(AutoMovieMotionHumanActions));
     for (const law of input.laws ?? []) {
@@ -339,6 +343,7 @@ export class HumanPerformanceState {
         });
       this.laws.set(law.name, law as IAutoMovieMotionHumanActionLaw<never>);
     }
+    const layerSources = normalizeHumanPerformanceLayers.input(input.layers);
     this.people = new Map();
     this.anchors = new Map();
     for (const performer of input.performers) {
@@ -353,7 +358,12 @@ export class HumanPerformanceState {
         });
       this.people.set(
         performer.subject,
-        createHumanPerformancePerson(this, performer, input),
+        createHumanPerformancePerson(
+          this,
+          performer,
+          input.seed,
+          layerSources.get(performer.subject) ?? [],
+        ),
       );
     }
     // Listed before anything is placed, so a law that reads another
@@ -374,12 +384,16 @@ export class HumanPerformanceState {
     // An anchored layer whose window waits for no action has its instants
     // before anything is placed, so actions can be synced to them: they are
     // given to the resolver as one more cue track.
-    anchorHumanPerformanceLayers(this, input);
-    const tracked: boolean = canTraceHumanPreparation(input);
+    anchorHumanPerformanceLayers(this, layerSources);
+    // Opaque inputs keep the original full computation. Each reuse has its
+    // own switch, so its benefit can be measured alone.
+    const traceable: boolean = canTraceHumanPreparation(input);
+    const tracked: boolean = traceable && humanPreparationSwitches.trace;
+    const reuse: boolean = traceable && humanPreparationSwitches.reuse;
     if (tracked) humanPreparationReads.begin(this);
     this.schedule = motionPrepared.evaluate(
       (): IAutoMovieSchedule => HumanPerformanceSchedule.resolve(this, input),
-      tracked,
+      reuse,
     );
     for (const person of this.people.values())
       HumanPerformanceOverlays.validate(person);
@@ -407,16 +421,16 @@ export class HumanPerformanceState {
       });
     // The schedule gives every instant, so the windowed layers take their
     // places among the others, in the order given.
-    for (const [subject, layers] of Object.entries(input.layers ?? {})) {
+    for (const [subject, layers] of layerSources) {
       const person: IAutoMovieMotionHumanSegment.IPerson =
         HumanPerformanceRead.person(this, subject);
       person.layers = layers.map(
         (
-          layer: HumanPerformanceStateLayer2,
+          source: IAutoMovieMotionHumanLayer.Source,
         ): IAutoMovieMotionHumanSegment.ILayered =>
-          "apply" in layer
-            ? { layer, from: -Infinity, to: Infinity, fade: 0 }
-            : HumanPerformanceLayers.window(this, person, layer),
+          source.type === "wholeFilm"
+            ? { layer: source.layer, from: -Infinity, to: Infinity, fade: 0 }
+            : HumanPerformanceLayers.window(this, person, source),
       );
     }
     // A linked wear binds its wearer's limbs from where the schedule puts it.
@@ -427,7 +441,7 @@ export class HumanPerformanceState {
     // shows it, so every plan is solved on it first, and again whenever the
     // stops the resolution installs change.
     const prepare: ReturnType<typeof prepareHumanPerformancePlans> =
-      prepareHumanPerformancePlans(this, tracked);
+      prepareHumanPerformancePlans(this, tracked, reuse);
     prepare();
     const changed: Set<string> = HumanPerformanceContacts.contacts(
       this,
@@ -471,23 +485,3 @@ export class HumanPerformanceState {
     prepareHumanPerformance(this);
   }
 }
-
-/*
- * The alternatives of `HumanPerformanceStateLayer2`'s site.
- */
-type HumanPerformanceStateLayer2 =
-  | IAutoMovieMotionHumanLayer
-  | IAutoMovieMotionHumanLayer.IScheduled;
-
-/*
- * The record of `IHumanPerformanceStateMeetingsEntry`'s site.
- */
-type IHumanPerformanceStateMeetingsEntry = {
-  subject: string;
-  meeting: IAutoMovieMotionMeeting;
-};
-
-/*
- * The record of `IHumanPerformanceStateAnchorsEntry`'s site.
- */
-type IHumanPerformanceStateAnchorsEntry = { subject: string };

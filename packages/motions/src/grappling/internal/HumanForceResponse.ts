@@ -74,9 +74,11 @@ export namespace HumanForceResponse {
   ): IAutoMovieMotionHumanActionPlan {
     // A pull that opens after the start, as one through grips that close
     // after it does, is answered from its onset: the body stands until then.
-    const sustained = (
+    function sustained(
       f: IAutoMovieMotionHumanForce,
-    ): f is IAutoMovieMotionHumanSustainedForce => f.kind === "sustained";
+    ): f is IAutoMovieMotionHumanSustainedForce {
+      return f.kind === "sustained";
+    }
     const onset: number = (context.forces?.(0, 0) ?? []).some(sustained)
       ? 0
       : Math.min(
@@ -88,7 +90,7 @@ export namespace HumanForceResponse {
                 f.from - context.start,
             ),
         );
-    if (!(onset > 0 && onset < Infinity))
+    if (onset <= 0 || onset === Infinity)
       return humanForceRespond(context, chosen, outcome);
     const answer: IAutoMovieMotionHumanActionPlan = humanForceRespond(
       {
@@ -106,8 +108,9 @@ export namespace HumanForceResponse {
     const standing: IAutoMovieMotionHumanActionPlan =
       AutoMovieMotionHumanBase.under(context, onset);
     const duration: number = onset + answer.duration;
-    const later = (share: number): number =>
-      (onset + share * answer.duration) / duration;
+    function later(share: number): number {
+      return (onset + share * answer.duration) / duration;
+    }
     return {
       ...answer,
       duration,

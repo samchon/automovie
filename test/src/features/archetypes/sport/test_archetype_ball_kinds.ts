@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeBall } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBall,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -9,13 +12,20 @@ import { archetypeExtent } from "../../internal/archetypeExtent";
 const MM: number = 1e-3;
 
 /**
- * Cricket and bowling balls, rugby balls, American footballs and pucks are their rules' sizes, and each is taken at its middle with its height as the aperture.
+ * Cricket and bowling balls, rugby balls, American footballs and pucks are
+ * their rules' sizes, and each is taken at its middle with its height as the
+ * aperture.
  *
  * Scenarios:
- * 1. A cricket ball is the MCC's 22.4 to 22.9 cm round; a bowling ball the USBC's 8.500 to 8.595 in across.
- * 2. A rugby ball is World Rugby's 280 to 300 mm long and 580 to 620 mm round its width; an American football the NFL's 11 to 11 1/4 in long and 21 to 21 1/4 in round; each lies with its long axis along `X`.
+ *
+ * 1. A cricket ball is the MCC's 22.4 to 22.9 cm round; a bowling ball the USBC's
+ *    8.500 to 8.595 in across.
+ * 2. A rugby ball is World Rugby's 280 to 300 mm long and 580 to 620 mm round its
+ *    width; an American football the NFL's 11 to 11 1/4 in long and 21 to 21
+ *    1/4 in round; each lies with its long axis along `X`.
  * 3. A puck is the IIHF's 7.6 cm across and 2.5 cm thick, lying flat.
- * 4. Each new kind's `grip` lies at its middle with its height as the aperture, and its `top` on its top.
+ * 4. Each new kind's `grip` lies at its middle with its height as the aperture,
+ *    and its `top` on its top.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Lists spherical, oval and flat kinds with regulation sizes, rest positions and central grip and top contacts.
  * @evidence contracts/development/testing.md#behavioral-verification Builds each selected ball or puck through the public factory and measures its extents and contact frames. The oval bodies must lie along X and the puck must lie flat.
@@ -23,20 +33,23 @@ const MM: number = 1e-3;
  */
 export function test_archetype_ball_kinds(): void {
   const findings: string[] = [];
-  const size = (
+  function size(
     kind: AutoMovieArchetypeBall.Kind,
     axis: "x" | "y" | "z",
     minimum: number,
     maximum: number,
     source: string,
-  ): archetypeBandSweep.IRow => ({
-    name: `${kind} along ${axis}`,
-    measure: (seed: number): number =>
-      archetypeExtent(AutoMovieArchetypeBall.create({ kind }, seed), axis).size,
-    minimum,
-    maximum,
-    source,
-  });
+  ): archetypeBandSweep.IRow {
+    return {
+      name: `${kind} along ${axis}`,
+      measure: (seed: number): number =>
+        archetypeExtent(AutoMovieArchetypeBall.create({ kind }, seed), axis)
+          .size,
+      minimum,
+      maximum,
+      source,
+    };
+  }
 
   // 1. to 3. The sizes.
   findings.push(
@@ -67,7 +80,8 @@ export function test_archetype_ball_kinds(): void {
       ),
     ]),
   );
-  const puck: ReturnType<typeof AutoMovieArchetypeBall.create> = AutoMovieArchetypeBall.create({ kind: "puck" }, 3);
+  const puck: ReturnType<typeof AutoMovieArchetypeBall.create> =
+    AutoMovieArchetypeBall.create({ kind: "puck" }, 3);
   if (!(Math.abs(archetypeExtent(puck, "x").size - 0.076) <= MM))
     findings.push("the puck is not 7.6 cm across");
   if (!(Math.abs(archetypeExtent(puck, "y").size - 0.025) <= MM))
@@ -82,7 +96,8 @@ export function test_archetype_ball_kinds(): void {
     "puck",
   ] as const)
     for (const seed of [0, 12]) {
-      const ball: ReturnType<typeof AutoMovieArchetypeBall.create> = AutoMovieArchetypeBall.create({ kind }, seed);
+      const ball: ReturnType<typeof AutoMovieArchetypeBall.create> =
+        AutoMovieArchetypeBall.create({ kind }, seed);
       const y: { low: number; high: number; size: number } = archetypeExtent(
         ball,
         "y",

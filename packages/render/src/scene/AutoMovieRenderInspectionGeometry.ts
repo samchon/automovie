@@ -1,18 +1,18 @@
-import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
-import type * as THREE from "three";
-import { measureInspectionDefectsImplementation } from "./inspection/internal/measureInspectionDefectsImplementation";
-import { measureInspectionMeshesImplementation } from "./inspection/internal/measureInspectionMeshesImplementation";
-import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 import type {
   IAutoMovieInspectionDrawable,
   IAutoMovieMark,
   IAutoMovieMeshDefect,
 } from "@automovie/interface";
-import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
+import type * as THREE from "three";
 
-import { measureInspectionBounds as measureBoundsImplementation } from "./inspection/internal/measureInspectionBounds";
+import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
+import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
+import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 import { collectCollisionParts as collectCollisionPartsImplementation } from "./inspection/internal/collectCollisionParts";
+import { measureInspectionBounds as measureBoundsImplementation } from "./inspection/internal/measureInspectionBounds";
+import { measureInspectionDefectsImplementation } from "./inspection/internal/measureInspectionDefectsImplementation";
 import { measureInspectionEdges as measureEdgesImplementation } from "./inspection/internal/measureInspectionEdges";
+import { measureInspectionMeshesImplementation } from "./inspection/internal/measureInspectionMeshesImplementation";
 import { measureInspectionPaths as measurePathsImplementation } from "./inspection/internal/measureInspectionPaths";
 
 /** Public operations for Auto Movie Render Inspection Geometry. */
@@ -22,7 +22,7 @@ export namespace AutoMovieRenderInspectionGeometry {
     /** Drawn objects with their paths. */
     objects: readonly IAutoMovieRenderInspectionPath[];
     /** Drawn marks with their anchor, or null for world space. */
-    marks: readonly { mark: IAutoMovieMark; anchor: THREE.Object3D | null }[];
+    marks: readonly AutoMovieRenderInspectionGeometry.IAnchoredMark[];
     /** Whether a path is measured. */
     choose: (path: string) => boolean;
   }
@@ -39,12 +39,13 @@ export namespace AutoMovieRenderInspectionGeometry {
    * Measure the world-space bounds of what the scene currently draws.
    *
    * Visible objects on an active layer contribute their posed geometry; screen
-   * space inspection lines contribute their segment ends. Sprites, batched
-   * meshes and non-finite vertices do not contribute. World matrices are
-   * updated before measurement. An empty result means nothing measurable draws.
+   * space inspection lines contribute their segment ends. Sprites and batched
+   * meshes do not contribute. World matrices are updated before measurement. An
+   * empty result means nothing measurable draws.
    *
    * @param root The scene object whose drawn descendants are measured.
-   * @returns The finite world-space bounds, or null when nothing measured draws.
+   * @returns The finite world-space bounds, or null when nothing measured
+   *   draws.
    */
   export function measureBounds(
     root: THREE.Object3D,
@@ -69,7 +70,8 @@ export namespace AutoMovieRenderInspectionGeometry {
    * mesh's current posed vertices.
    *
    * @param props The drawn mesh and its inspection path.
-   * @returns The mesh anchor, its edge mark when nonempty, and its pose refresh.
+   * @returns The mesh anchor, its edge mark when nonempty, and its pose
+   *   refresh.
    */
   export function measureEdges(
     props: IMeasureEdgesProps,
@@ -88,7 +90,7 @@ export namespace AutoMovieRenderInspectionGeometry {
    */
   export function collectCollisionParts(
     layer: ILayer,
-    budget: { posedVertices: number; parts?: number },
+    budget: AutoMovieRenderInspectionGeometry.ICollisionCollectionBudget,
   ): IResult {
     return collectCollisionPartsImplementation(layer, budget);
   }
@@ -105,40 +107,40 @@ export namespace AutoMovieRenderInspectionGeometry {
     return measurePathsImplementation(props);
   }
   /** Named input contract for measuring a mesh's defects. */
-    /** Mesh, defect selection and geometry cache for one measurement. */
-    export interface IMeasureDefectsProps {
-      /** Drawn mesh with a position buffer. */
-      mesh: THREE.Mesh;
-      /** Inspection path used when reporting a refusal. */
-      path: string;
-      /** Engine defect kinds to retain. */
-      kinds: ReadonlySet<IAutoMovieMeshDefect.Kind>;
-      /** Sliver aspect limit, or null when disabled. */
-      sliver: number | null;
-      /** Cached engine defects by geometry. */
-      measured: Map<THREE.BufferGeometry, IAutoMovieMeshDefect[]>;
-    }
+  /** Mesh, defect selection and geometry cache for one measurement. */
+  export interface IMeasureDefectsProps {
+    /** Drawn mesh with a position buffer. */
+    mesh: THREE.Mesh;
+    /** Inspection path used when reporting a refusal. */
+    path: string;
+    /** Engine defect kinds to retain. */
+    kinds: ReadonlySet<IAutoMovieMeshDefect.Kind>;
+    /** Sliver aspect limit, or null when disabled. */
+    sliver: number | null;
+    /** Cached engine defects by geometry. */
+    measured: Map<THREE.BufferGeometry, IAutoMovieMeshDefect[]>;
+  }
   /** Named input and result contracts for inspection mesh measurement. */
-    /** Drawn paths and request predicates used to select meshes and defects. */
-    export interface IMeasureMeshesProps {
-      /** Drawn objects and their inspection paths. */
-      drawn: readonly IAutoMovieRenderInspectionPath[];
-      /** Engine defect kinds enabled by the request. */
-      defects: readonly IAutoMovieMeshDefect.Kind[];
-      /** Sliver aspect limit, or null. */
-      sliver: number | null;
-      /** Whether an inspection kind is requested. */
-      asks: (kind: string) => boolean;
-      /** Whether a path is hidden. */
-      hidden: (path: string) => boolean;
-    }
-    /** Meshes found in the drawing and measurements retained by the request. */
-    export interface IMeasureMeshesResult {
-      /** Drawn, visible-position meshes before path hiding. */
-      meshes: { path: string; mesh: THREE.Mesh }[];
-      /** Measurements retained after request filtering. */
-      measured: IAutoMovieRenderInspectionMeasured[];
-    }
+  /** Drawn paths and request predicates used to select meshes and defects. */
+  export interface IMeasureMeshesProps {
+    /** Drawn objects and their inspection paths. */
+    drawn: readonly IAutoMovieRenderInspectionPath[];
+    /** Engine defect kinds enabled by the request. */
+    defects: readonly IAutoMovieMeshDefect.Kind[];
+    /** Sliver aspect limit, or null. */
+    sliver: number | null;
+    /** Whether an inspection kind is requested. */
+    asks: (kind: string) => boolean;
+    /** Whether a path is hidden. */
+    hidden: (path: string) => boolean;
+  }
+  /** Meshes found in the drawing and measurements retained by the request. */
+  export interface IMeasureMeshesResult {
+    /** Drawn, visible-position meshes before path hiding. */
+    meshes: AutoMovieRenderInspectionGeometry.IMeasuredMesh[];
+    /** Measurements retained after request filtering. */
+    measured: IAutoMovieRenderInspectionMeasured[];
+  }
   /** Measure engine defects on one mesh and return posed inspection marks. */
   export function measureDefects(
     props: IMeasureDefectsProps,
@@ -150,5 +152,20 @@ export namespace AutoMovieRenderInspectionGeometry {
     props: IMeasureMeshesProps,
   ): IMeasureMeshesResult {
     return measureInspectionMeshesImplementation(props);
+  }
+
+  export interface IAnchoredMark {
+    mark: IAutoMovieMark;
+    anchor: THREE.Object3D | null;
+  }
+
+  export interface ICollisionCollectionBudget {
+    posedVertices: number;
+    parts?: number;
+  }
+
+  export interface IMeasuredMesh {
+    path: string;
+    mesh: THREE.Mesh;
   }
 }

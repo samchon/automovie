@@ -1,11 +1,17 @@
-import { AutoMovieArchetypeLandingMat, AutoMovieArchetypeVaultingPole } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieArchetypeLandingMat,
+  AutoMovieArchetypeVaultingPole,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAcrobatics,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanJump,
-  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
@@ -44,9 +50,10 @@ export function stageVaultingPole(
   body: IAutoMovieMotionHumanBody,
   seed: string,
 ): IStagedVault {
-  const pole: ReturnType<typeof AutoMovieArchetypeVaultingPole.create> = AutoMovieArchetypeVaultingPole.create({
-    series: "305",
-  });
+  const pole: ReturnType<typeof AutoMovieArchetypeVaultingPole.create> =
+    AutoMovieArchetypeVaultingPole.create({
+      series: "305",
+    });
   const length: number = AutoMovieArchetypeVaultingPole.SERIES["305"].length!;
   const rating: number = pole.dimensions.rating!;
   const top: number = AutoMovieMotionHumanJump.poleVault.grip(
@@ -65,52 +72,62 @@ export function stageVaultingPole(
   // A share along the shaft's band, measured along its wrapped axis.
   const shaft: ReturnType<typeof pole.affordance> = pole.affordance("shaft");
   const upward: boolean =
-    AutoMovieEngineQuaternion.rotateVector(shaft.frame.rotation, { x: 1, y: 0, z: 0 }).y > 0;
-  const along = (fromTip: number): number =>
-    upward ? fromTip / length : 1 - fromTip / length;
+    AutoMovieEngineQuaternion.rotateVector(shaft.frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+    }).y > 0;
+  function along(fromTip: number): number {
+    return upward ? fromTip / length : 1 - fromTip / length;
+  }
   // Across the rack, its top to the right (the pole's +Y turned onto -X),
   // the top hand's place 0.2 m right of the middle.
-  const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed,
-    laws: [AutoMovieMotionHumanAcrobatics.HumanGymnastics.vaultOnPole],
-    performers: [
-      {
-        subject: "a",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { level: "trained" },
-      },
-    ],
-    props: [
-      AutoMovieMotionHumanObject.prop("pole", pole, {
-        position: { x: top - 0.2, y: 1, z: 0.3 },
-        rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-      }),
-      AutoMovieMotionHumanObject.prop("mat", AutoMovieArchetypeLandingMat.create({ kind: "poleVault" }), {
-        at: { x: 0, y: 0, z: 20 },
-        yaw: 0,
-      }),
-    ],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .stand({ hold: 0.3 })
-      .pickUp({
-        prop: "pole",
-        handle: "shaft",
-        hand: "right",
-        lift: 0.05,
-        along: along(top),
-      })
-      .pickUp({
-        prop: "pole",
-        handle: "shaft",
-        hand: "left",
-        along: along(lower),
-      })
-      .stand({ hold: 0.3 })
-      .run({ to: { x: 0, y: 0, z: 10 }, pace: "sprint" })
-      .until({ type: "event", event: "leftHeelStrike3" })
-      .registered("vaultOnPole", { pole: "pole", rating }).node,
-  });
+  const film: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed,
+      laws: [AutoMovieMotionHumanAcrobatics.Gymnastics.vaultOnPole],
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      props: [
+        AutoMovieMotionHumanObject.prop("pole", pole, {
+          position: { x: top - 0.2, y: 1, z: 0.3 },
+          rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+        }),
+        AutoMovieMotionHumanObject.prop(
+          "mat",
+          AutoMovieArchetypeLandingMat.create({ kind: "poleVault" }),
+          {
+            at: { x: 0, y: 0, z: 20 },
+            yaw: 0,
+          },
+        ),
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .stand({ hold: 0.3 })
+        .pickUp({
+          prop: "pole",
+          handle: "shaft",
+          hand: "right",
+          lift: 0.05,
+          along: along(top),
+        })
+        .pickUp({
+          prop: "pole",
+          handle: "shaft",
+          hand: "left",
+          along: along(lower),
+        })
+        .stand({ hold: 0.3 })
+        .run({ to: { x: 0, y: 0, z: 10 }, pace: "sprint" })
+        .until({ type: "event", event: "leftHeelStrike3" })
+        .registered("vaultOnPole", { pole: "pole", rating }).node,
+    });
   return { film, pole };
 }

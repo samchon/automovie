@@ -73,8 +73,9 @@ export function embraceTrunkClear(
       HumanColliders.placed(partner.body, partner.bones(t, requested)),
   );
   return (posture: IAutoMovieMotionHumanPosture, head: boolean): number[] => {
-    const read = (bone: AutoMovieHumanoidBone): boolean =>
-      !ARMS.test(M.group(bone)) && (head || !HEAD.test(bone));
+    function read(bone: AutoMovieHumanoidBone): boolean {
+      return !ARMS.test(M.group(bone)) && (head || !HEAD.test(bone));
+    }
     const segments: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(
         body,
@@ -83,18 +84,14 @@ export function embraceTrunkClear(
     const deepest: number[] = new Array<number>(mine.parts.length * count).fill(
       0,
     );
-    const record: (
+    function record(
       a: AutoMovieHumanoidBone,
       b: AutoMovieHumanoidBone,
       depth: number,
-    ) => void = (
-      a: AutoMovieHumanoidBone,
-      b: AutoMovieHumanoidBone,
-      depth: number,
-    ): void => {
+    ): void {
       const k: number = own.get(a)! * count + other.get(b)!;
       deepest[k] = Math.max(deepest[k]!, depth);
-    };
+    }
     for (const frame of placed) {
       for (const pair of Margin.entering(mine, segments, theirs, frame))
         if (read(pair.a)) record(pair.a, pair.b, pair.depth);

@@ -129,6 +129,29 @@ export function test_engine_film_production_sound_raster(): void {
   );
   const silentColumn: IAutoMovieProductionSoundRaster =
     AutoMovieEngineSound.soundWaveform(new Float32Array(), 1, 8);
+  // Scenarios:
+  // 1. Both drawers reject non-integer viewport dimensions.
+  // 2. A viewport whose packed RGBA count is unsafe refuses before allocation.
+  for (const [name, raster] of [
+    ["waveform", AutoMovieEngineSound.soundWaveform],
+    ["spectrogram", AutoMovieEngineSound.soundSpectrogram],
+  ] as const) {
+    for (const size of [2.5, Number.POSITIVE_INFINITY])
+      TestValidator.predicate(
+        `${name} refuses dimension ${String(size)}`,
+        productionSoundRefused(
+          () => raster(mixed.pcm, size, 3),
+          "positive integers",
+        ),
+      );
+    TestValidator.predicate(
+      `${name} refuses dimensions without a safe RGBA span`,
+      productionSoundRefused(
+        () => raster(mixed.pcm, Number.MAX_SAFE_INTEGER, 2),
+        "safe RGBA byte count",
+      ),
+    );
+  }
   const painted: Uint8Array<ArrayBufferLike> = silentColumn.rgba.subarray(
     4 * 4,
     4 * 4 + 3,

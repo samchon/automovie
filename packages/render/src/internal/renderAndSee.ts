@@ -11,18 +11,18 @@ import { renderVideo } from "./renderVideo";
  * host I/O; its value is the metadata contract that lets an agent inspect what
  * was captured without guessing paths or sample times.
  */
-export const renderAndSee: (
+export async function renderAndSee(
   request: IAutoMovieRenderAndSeeRequest,
-) => Promise<IAutoMovieRenderAndSeeResult> = async (
-  request: IAutoMovieRenderAndSeeRequest,
-): Promise<IAutoMovieRenderAndSeeResult> => ({
-  spec: { ...request.spec },
-  durationSeconds: request.durationSeconds,
-  ...(await renderVideo(
-    request.spec,
-    request.durationSeconds,
-    request.frameDir,
-    request.outputPath,
-    request.adapters,
-  )),
-});
+): Promise<IAutoMovieRenderAndSeeResult> {
+  return {
+    spec: { ...request.spec },
+    durationSeconds: request.durationSeconds,
+    ...(await renderVideo(
+      request.spec,
+      request.durationSeconds,
+      request.frameDir,
+      request.outputPath,
+      request.adapters,
+    )),
+  };
+}

@@ -1,9 +1,11 @@
-﻿import type * as THREE from "three";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "./IAutoMovieRenderPrepareSurfaceGraphicsProps";
+import type { IAutoMovieRenderSurfaceGraphicLegibility } from "./IAutoMovieRenderSurfaceGraphicLegibility";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "./IAutoMovieRenderSurfaceGraphicsObject";
 import { hideSurfaceGraphics } from "./surfaceGraphic/internal/hideSurfaceGraphics";
 import { prepareSurfaceGraphics } from "./surfaceGraphic/internal/prepareSurfaceGraphics";
+import { readSurfaceGraphicLegibility } from "./surfaceGraphic/internal/readSurfaceGraphicLegibility";
 
 /** Mount surface graphics and control their pass visibility. */
 export namespace AutoMovieRenderSurfaceGraphic {
@@ -47,5 +49,39 @@ export namespace AutoMovieRenderSurfaceGraphic {
     props: IAutoMovieRenderPrepareSurfaceGraphicsProps,
   ): Promise<IAutoMovieRenderSurfaceGraphicsObject> {
     return prepareSurfaceGraphics(props);
+  }
+
+  /**
+   * Read how a mounted graphic shows through a delivery camera at the current
+   * pose: whether the surface's whole rectangle is in frame with its printed
+   * side toward the camera, how squarely it faces the camera and how many
+   * pixels it spans. A graphic on an articulated panel is read where the panel
+   * is posed now. Update the scene's world matrices and the camera's projection
+   * first.
+   *
+   * @param scene The scene holding the mounted graphics.
+   * @param camera The delivery camera.
+   * @param node The placed prop's node id.
+   * @param surface The surface affordance id.
+   * @param size The surface's width and depth, metres.
+   * @param viewport The delivered frame's size, pixels.
+   * @returns The reading; ound is false when the graphic is not mounted.
+   */
+  export function legibility(
+    scene: THREE.Object3D,
+    camera: THREE.Camera,
+    node: string,
+    surface: string,
+    size: IAutoMovieRenderSurfaceGraphicLegibility.ISize,
+    viewport: IAutoMovieRenderSurfaceGraphicLegibility.IViewport,
+  ): IAutoMovieRenderSurfaceGraphicLegibility {
+    return readSurfaceGraphicLegibility(
+      scene,
+      camera,
+      node,
+      surface,
+      size,
+      viewport,
+    );
   }
 }

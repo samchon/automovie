@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import { BoatModelsData } from "./internal/BoatModelsData";
 
@@ -33,27 +33,7 @@ import { BoatModelsData } from "./internal/BoatModelsData";
  * with the oar whose length is nearest the one Shaw and Tenney's rule gives its
  * span (`BoatOars`), so its blade is that oar's.
  */
-export const BOAT_MODELS: Readonly<{
-  hulls: Readonly<
-    Record<
-      AutoMovieArchetypeBoat.Kind,
-      Readonly<Partial<Record<AutoMovieArchetypeBoat.Model, Figures>>>
-    >
-  >;
-  layups: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeBoat.Model,
-        Readonly<Partial<Record<AutoMovieArchetypeBoat.Layup, Figures>>>
-      >
-    >
-  >;
-  oars: readonly Readonly<{
-    length: number;
-    bladeLength: number;
-    bladeWidth: number;
-  }>[];
-}> = {
+export const BOAT_MODELS: Readonly<IBoatModels> = {
   hulls: {
     rowboat: {
       thamesSkiff: {
@@ -179,3 +159,27 @@ export const BOAT_MODELS: Readonly<{
 type Figures = Readonly<
   Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>
 >;
+
+interface IBoatModelsOar {
+  length: number;
+  bladeLength: number;
+  bladeWidth: number;
+}
+
+interface IBoatModels {
+  hulls: Readonly<
+    Record<
+      AutoMovieArchetypeBoat.Kind,
+      Readonly<Partial<Record<AutoMovieArchetypeBoat.Model, Figures>>>
+    >
+  >;
+  layups: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeBoat.Model,
+        Readonly<Partial<Record<AutoMovieArchetypeBoat.Layup, Figures>>>
+      >
+    >
+  >;
+  oars: readonly Readonly<IBoatModelsOar>[];
+}

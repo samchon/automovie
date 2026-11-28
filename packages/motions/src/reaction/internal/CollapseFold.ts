@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
+
 import { CollapseFoldData } from "./CollapseFoldData";
 
 /*
@@ -41,22 +42,30 @@ export function CollapseFold(
     0,
     (lay - CollapseFold.HANDS) / (1 - CollapseFold.HANDS),
   );
-  const bracing = (
-    arm: AutoMovieHumanSide,
-  ): readonly [number, number, number] =>
-    protective && (direction !== "sideways" || arm === side)
+  function bracing(arm: AutoMovieHumanSide): readonly [number, number, number] {
+    return protective && (direction !== "sideways" || arm === side)
       ? [
           // As far forward as the trunk pitches, so the arm points down to
           // the floor, then swept back along the trunk as the elbow gives.
           direction === "sideways"
             ? CollapseFoldData.ARMS.reach * drop * 0.5 * (1 - giving)
-            : pitch + CollapseFoldData.ARMS.ahead - CollapseFoldData.ARMS.sweep * giving,
+            : pitch +
+              CollapseFoldData.ARMS.ahead -
+              CollapseFoldData.ARMS.sweep * giving,
           direction === "sideways"
-            ? CollapseFoldData.ARMS.brace * drop * (1 - giving) + CollapseFoldData.ARMS.open * giving
+            ? CollapseFoldData.ARMS.brace * drop * (1 - giving) +
+              CollapseFoldData.ARMS.open * giving
             : CollapseFoldData.ARMS.open,
-          CollapseFoldData.ARMS.elbow + (CollapseFoldData.ARMS.yield - CollapseFoldData.ARMS.elbow) * giving,
+          CollapseFoldData.ARMS.elbow +
+            (CollapseFoldData.ARMS.yield - CollapseFoldData.ARMS.elbow) *
+              giving,
         ]
-      : [CollapseFoldData.ARMS.limp, CollapseFoldData.ARMS.open, CollapseFoldData.ARMS.limpElbow];
+      : [
+          CollapseFoldData.ARMS.limp,
+          CollapseFoldData.ARMS.open,
+          CollapseFoldData.ARMS.limpElbow,
+        ];
+  }
   const [leftArm, leftOpen, leftElbow] = bracing("left");
   const [rightArm, rightOpen, rightElbow] = bracing("right");
   const neck: number = protective ? -CollapseFoldData.ARMS.neck * lay : 0;

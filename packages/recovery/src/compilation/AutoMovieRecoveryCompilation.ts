@@ -21,9 +21,9 @@ export namespace AutoMovieRecoveryCompilation {
    * scales about the lowest saved station. The construction samples the same
    * atlas as the model, including its circular-cubic arc approximation.
    *
-   * The budget requires positive finite tolerance in metres, a positive safe
-   * cell cap, and a safe vertex cap of at least three. The atlas stores these
-   * controls for later realization.
+   * The budget requires positive tolerance in metres, a positive safe cell cap,
+   * and a safe vertex cap of at least three. The atlas stores these controls
+   * for later realization.
    *
    * A valid recipe returns partial coverage with unobserved caps and interior.
    * An invalid recipe or budget returns a refusal without model data.

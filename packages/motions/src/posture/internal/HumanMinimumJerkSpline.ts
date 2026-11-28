@@ -1,3 +1,5 @@
+import { AutoMovieEngineMatrix2 } from "@automovie/engine";
+
 /*
  * The minimum-jerk path through via points at given times (Flash and Hogan
  * 1985, "The coordination of arm movements: an experimentally confirmed
@@ -93,7 +95,10 @@ export namespace HumanMinimumJerkSpline {
         sides.push([[...r[0]![0]], [...r[0]![1]]]);
         continue;
       }
-      const factor: Block = multiply(A[i]!, inverse(pivots[i - 1]!));
+      const factor: Block = multiply(
+        A[i]!,
+        AutoMovieEngineMatrix2.inverse(pivots[i - 1]!),
+      );
       pivots.push(subtract(B[i]!, multiply(factor, C[i - 1]!)));
       sides.push([
         r[i]![0].map(
@@ -114,7 +119,7 @@ export namespace HumanMinimumJerkSpline {
     // Back substitution: z(i) = B'(i)⁻¹ (r'(i) - C(i) z(i+1)).
     for (let i: number = m - 1; i >= 0; --i) {
       const k: number = i + 1;
-      const inv: Block = inverse(pivots[i]!);
+      const inv: Block = AutoMovieEngineMatrix2.inverse(pivots[i]!);
       for (let c: number = 0; c < d; ++c) {
         let s0: number = sides[i]![0][c]!;
         let s1: number = sides[i]![1][c]!;
@@ -149,11 +154,11 @@ export namespace HumanMinimumJerkSpline {
     const m: number = times.length;
     const d: number = x[0]?.length ?? 0;
     const size: number = 2 * m;
-    const span: (k: number) => number = (k: number): number => {
+    function span(k: number): number {
       // The interval from point k to point k + 1, across the period at the end.
       const next: number = k + 1 < m ? times[k + 1]! : times[0]! + period;
       return next - times[k]!;
-    };
+    }
     const matrix: number[][] = Array.from({ length: size }, (): number[] =>
       new Array<number>(size).fill(0),
     );
@@ -165,14 +170,10 @@ export namespace HumanMinimumJerkSpline {
       const after: number = (k + 1) % m;
       const hl: number = span(before);
       const hr: number = span(k);
-      const add: (row: number, point: number, block: Pair) => void = (
-        row: number,
-        point: number,
-        block: Pair,
-      ): void => {
+      function add(row: number, point: number, block: Pair): void {
         matrix[row]![2 * point] = matrix[row]![2 * point]! + block[0];
         matrix[row]![2 * point + 1] = matrix[row]![2 * point + 1]! + block[1];
-      };
+      }
       // Jerk continuity, then snap continuity, as in `derivatives`.
       add(2 * k, before, [-24 / hl ** 2, -3 / hl]);
       add(2 * k, k, [-36 / hl ** 2 + 36 / hr ** 2, 9 / hl + 9 / hr]);
@@ -301,16 +302,5 @@ function subtract(a: Block, b: Block): Block {
   return [
     [a[0][0] - b[0][0], a[0][1] - b[0][1]],
     [a[1][0] - b[1][0], a[1][1] - b[1][1]],
-  ];
-}
-
-/*
- * A block's inverse.
- */
-function inverse(a: Block): Block {
-  const det: number = a[0][0] * a[1][1] - a[0][1] * a[1][0];
-  return [
-    [a[1][1] / det, -a[0][1] / det],
-    [-a[1][0] / det, a[0][0] / det],
   ];
 }

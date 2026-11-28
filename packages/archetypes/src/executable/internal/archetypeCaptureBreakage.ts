@@ -1,13 +1,11 @@
-import { AutoMovieEngineGravity, AutoMovieEngineAir } from "@automovie/engine";
+import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieProjectileState } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeAssembly,
-  type AutoMovieArchetypeFracture,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { AutoMovieArchetypeDrinkware } from "../../props";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
+import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 
 /*
@@ -21,10 +19,11 @@ import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 export function archetypeCaptureBreakage(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const bottle: ReturnType<typeof AutoMovieArchetypeDrinkware.create> = AutoMovieArchetypeDrinkware.create({
-    kind: "beerBottle",
-    fill: 0,
-  });
+  const bottle: ReturnType<typeof AutoMovieArchetypeDrinkware.create> =
+    AutoMovieArchetypeDrinkware.create({
+      kind: "beerBottle",
+      fill: 0,
+    });
   const broken: AutoMovieArchetypeFracture.IPieces<
     AutoMovieArchetypeDrinkware.Affordance,
     AutoMovieArchetypeDrinkware.Dimension
@@ -36,33 +35,28 @@ export function archetypeCaptureBreakage(): Readonly<
   const event: number = 1;
   const placement: ReturnType<typeof AutoMovieArchetypeFrame.upright> =
     AutoMovieArchetypeFrame.upright({ x: 0, y: 1.2, z: 0 });
-  const fragments: readonly {
-    piece: AutoMovieArchetypeFracture.IPiece<
-      AutoMovieArchetypeDrinkware.Dimension,
-      AutoMovieArchetypeDrinkware.Affordance
-    >;
-    flight: Parameters<typeof AutoMovieEngineAir.projectileAt>[0];
-  }[] = broken.fragments.map(
-    (
-      piece: AutoMovieArchetypeFracture.IPiece<
-        AutoMovieArchetypeDrinkware.Dimension,
-        AutoMovieArchetypeDrinkware.Affordance
-      >,
-    ): {
-      piece: AutoMovieArchetypeFracture.IPiece<
-        AutoMovieArchetypeDrinkware.Dimension,
-        AutoMovieArchetypeDrinkware.Affordance
-      >;
-      flight: Parameters<typeof AutoMovieEngineAir.projectileAt>[0];
-    } => ({
-      piece,
-      flight: {
-        origin: { ...placement.translation },
-        velocity: { ...piece.velocity },
-        gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
-      },
-    }),
-  );
+  const fragments: readonly IArchetypeCaptureBreakageFragment[] =
+    broken.fragments.map(
+      (
+        piece: AutoMovieArchetypeFracture.IPiece<
+          AutoMovieArchetypeDrinkware.Dimension,
+          AutoMovieArchetypeDrinkware.Affordance
+        >,
+      ): {
+        piece: AutoMovieArchetypeFracture.IPiece<
+          AutoMovieArchetypeDrinkware.Dimension,
+          AutoMovieArchetypeDrinkware.Affordance
+        >;
+        flight: Parameters<typeof AutoMovieEngineAir.projectileAt>[0];
+      } => ({
+        piece,
+        flight: {
+          origin: { ...placement.translation },
+          velocity: { ...piece.velocity },
+          gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
+        },
+      }),
+    );
   return {
     "fracture-beer-bottle": {
       duration: event + 0.35,
@@ -74,7 +68,7 @@ export function archetypeCaptureBreakage(): Readonly<
       members: [
         {
           name: "actual-bottle-fracture",
-          at: (seconds: number): { archetype: AutoMovieArchetype } => {
+          at: (seconds: number): IArchetypeCaptureBreakageAtResult => {
             if (seconds < event)
               return {
                 archetype: AutoMovieArchetypeAssembly.of(
@@ -90,10 +84,11 @@ export function archetypeCaptureBreakage(): Readonly<
             if (broken.remainder !== null)
               members.remainder = { archetype: broken.remainder, placement };
             for (const fragment of fragments) {
-              const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-                fragment.flight,
-                seconds - event,
-              );
+              const state: IAutoMovieProjectileState =
+                AutoMovieEngineAir.projectileAt(
+                  fragment.flight,
+                  seconds - event,
+                );
               members[`fragment-${fragment.piece.id}`] = {
                 archetype: fragment.piece.archetype,
                 placement: AutoMovieArchetypeFrame.upright(state.position),
@@ -111,4 +106,16 @@ export function archetypeCaptureBreakage(): Readonly<
       ],
     },
   };
+}
+
+interface IArchetypeCaptureBreakageFragment {
+  piece: AutoMovieArchetypeFracture.IPiece<
+    AutoMovieArchetypeDrinkware.Dimension,
+    AutoMovieArchetypeDrinkware.Affordance
+  >;
+  flight: Parameters<typeof AutoMovieEngineAir.projectileAt>[0];
+}
+
+interface IArchetypeCaptureBreakageAtResult {
+  archetype: AutoMovieArchetype;
 }

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -43,21 +47,30 @@ export async function test_engine_physics_physical_shape_normal(): Promise<void>
   };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const findings: string[] = [];
-  const near = (
+  function near(
     label: string,
     got: IAutoMovieVector3,
     want: IAutoMovieVector3,
     tolerance: number,
-  ): void => {
+  ): void {
     const angle: number =
       (Math.acos(
-        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(got, AutoMovieEngineVector3.normalize(want)))),
+        Math.max(
+          -1,
+          Math.min(
+            1,
+            AutoMovieEngineVector3.dot(
+              got,
+              AutoMovieEngineVector3.normalize(want),
+            ),
+          ),
+        ),
       ) *
         180) /
       Math.PI;
     if (angle > tolerance)
       findings.push(`${label}: ${angle.toFixed(3)} degrees off`);
-  };
+  }
 
   // 1. The sphere and the capsule, under a turned pose.
   const sphere: IAutoMoviePhysicalShape = {
@@ -67,13 +80,20 @@ export async function test_engine_physics_physical_shape_normal(): Promise<void>
     radius: 0.1,
     transform: still,
   };
-  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ x: 1, y: -2, z: 0.5 });
+  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    x: 1,
+    y: -2,
+    z: 0.5,
+  });
   near(
     "sphere",
     AutoMovieEnginePhysics.physicalShapeNormal(
       turned,
       sphere,
-      AutoMovieEngineVector3.add(turned.position, AutoMovieEngineVector3.scale(radial, 0.1)),
+      AutoMovieEngineVector3.add(
+        turned.position,
+        AutoMovieEngineVector3.scale(radial, 0.1),
+      ),
       up,
     ),
     radial,
@@ -88,11 +108,14 @@ export async function test_engine_physics_physical_shape_normal(): Promise<void>
     transform: still,
   };
   // The capsule's axis is the pose's +Y; its side faces the pose's +X.
-  const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turned.rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    turned.rotation,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   near(
     "capsule side",
     AutoMovieEnginePhysics.physicalShapeNormal(
@@ -100,20 +123,31 @@ export async function test_engine_physics_physical_shape_normal(): Promise<void>
       capsule,
       AutoMovieEngineVector3.add(
         turned.position,
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(side, 0.05), { x: 0, y: 0.1, z: 0 }),
+        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(side, 0.05), {
+          x: 0,
+          y: 0.1,
+          z: 0,
+        }),
       ),
       up,
     ),
     side,
     NORMAL,
   );
-  const cap: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ x: 0.6, y: 0.8, z: 0 });
+  const cap: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    x: 0.6,
+    y: 0.8,
+    z: 0,
+  });
   near(
     "capsule cap",
     AutoMovieEnginePhysics.physicalShapeNormal(
       still,
       capsule,
-      AutoMovieEngineVector3.add({ x: 0, y: 0.2, z: 0 }, AutoMovieEngineVector3.scale(cap, 0.05)),
+      AutoMovieEngineVector3.add(
+        { x: 0, y: 0.2, z: 0 },
+        AutoMovieEngineVector3.scale(cap, 0.05),
+      ),
       up,
     ),
     cap,
@@ -142,7 +176,12 @@ export async function test_engine_physics_physical_shape_normal(): Promise<void>
   for (const shape of [box, hull])
     near(
       `${shape.kind} face`,
-      AutoMovieEnginePhysics.physicalShapeNormal(still, shape, { x: 0.1, y: 0.02, z: -0.03 }, up),
+      AutoMovieEnginePhysics.physicalShapeNormal(
+        still,
+        shape,
+        { x: 0.1, y: 0.02, z: -0.03 },
+        up,
+      ),
       { x: 1, y: 0, z: 0 },
       0.5,
     );
@@ -150,7 +189,12 @@ export async function test_engine_physics_physical_shape_normal(): Promise<void>
   // 3. The edge between the +X and the +Z faces.
   near(
     "box edge",
-    AutoMovieEnginePhysics.physicalShapeNormal(still, box, { x: 0.1, y: 0, z: 0.1 }, up),
+    AutoMovieEnginePhysics.physicalShapeNormal(
+      still,
+      box,
+      { x: 0.1, y: 0, z: 0.1 },
+      up,
+    ),
     { x: 1, y: 0, z: 1 },
     NORMAL,
   );
@@ -177,12 +221,8 @@ export async function test_engine_physics_physical_shape_normal(): Promise<void>
   ];
   let previous: IAutoMovieVector3 | null = null;
   for (const point of path) {
-    const normal: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
-      still,
-      box,
-      point,
-      up,
-    );
+    const normal: IAutoMovieVector3 =
+      AutoMovieEnginePhysics.physicalShapeNormal(still, box, point, up);
     if (previous !== null)
       near(`step to ${JSON.stringify(point)}`, normal, previous, 10);
     previous = normal;

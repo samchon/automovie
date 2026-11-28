@@ -38,9 +38,7 @@ import { AutoMovieRenderSpaceGroupName } from "../AutoMovieRenderSpaceGroupName"
  * `validateSpace`, but a hand-built space may still carry one) encloses no area
  * and contributes no mesh rather than an invalid geometry.
  */
-export const buildSpaceObject: (space: IAutoMovieSpace) => THREE.Group = (
-  space: IAutoMovieSpace,
-): THREE.Group => {
+export function buildSpaceObject(space: IAutoMovieSpace): THREE.Group {
   const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
   group.name = AutoMovieRenderSpaceGroupName;
   for (const surface of space.surfaces) {
@@ -74,18 +72,17 @@ export const buildSpaceObject: (space: IAutoMovieSpace) => THREE.Group = (
     group.add(mesh);
   }
   return group;
-};
+}
 
 /*
  * One surface footprint as a triangulated planar patch, or `null` when the
  * footprint encloses no area.
  */
-const buildSurfaceGeometry: (
+function buildSurfaceGeometry(
   surface: IAutoMovieSurface,
-) => THREE.BufferGeometry | null = (
-  surface: IAutoMovieSurface,
-): THREE.BufferGeometry | null => {
-  const mesh: IAutoMovieTessellation | null = AutoMovieEngineGeometry.tessellateSurface(surface);
+): THREE.BufferGeometry | null {
+  const mesh: IAutoMovieTessellation | null =
+    AutoMovieEngineGeometry.tessellateSurface(surface);
   if (mesh === null) return null;
   const geometry: THREE.BufferGeometry<
     THREE.NormalBufferAttributes,
@@ -101,4 +98,4 @@ const buildSurfaceGeometry: (
   );
   geometry.setIndex(mesh.indices);
   return geometry;
-};
+}

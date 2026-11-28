@@ -31,8 +31,8 @@ export namespace AutoMovieMotionHumanDining {
    * @param scene The prop subject, shelf number from bottom to top, additional
    *   opening in degrees and optional operating hand (right by default).
    * @returns The chain with the handle operation followed by the shelf look.
-   * @throws {AutoMovieMotionHumanRefusal} If the requested additional opening is nonpositive
-   *   or nonfinite.
+   * @throws {AutoMovieMotionHumanRefusal} If the requested additional opening
+   *   is nonpositive.
    */
   export const inspectRefrigerator: typeof inspectRefrigeratorLaw =
     inspectRefrigeratorLaw;

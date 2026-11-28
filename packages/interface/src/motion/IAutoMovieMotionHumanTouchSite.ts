@@ -18,36 +18,64 @@ export namespace IAutoMovieMotionHumanTouchSite {
    * the place nearest the touching arm's shoulder, the shortest reach (reach
    * rule).
    */
-  export type ISite =
-    | {
-        /** Along the surface toward the head, metres; 0 when absent. */
-        up?: number;
+  export type ISite = Site | LegacySite;
 
-        /** To the right of someone facing the surface, metres; 0 when absent. */
-        out?: number;
-      }
-    | {
-        /**
-         * The radius the seed draws the place within, metres, uniform over the
-         * disc.
-         */
-        draw: number;
-      }
-    | {
-        /** The rule. */
-        rule: "reach";
+  export type Site = IOffset | IDraw | IReach | IAlong;
 
-        /** The radius the rule chooses within, metres. */
-        within: number;
-      }
-    | {
-        /**
-         * On a prop's contact that has a length (a handle, a bar, a ledge): how
-         * far along it from its middle, as a share of that length in [-0.5,
-         * 0.5], toward the contact's own `+X`.
-         */
-        along: number;
-      };
+  export interface IOffset extends ILegacyOffset {
+    type: "offset";
+  }
+
+  export interface IDraw extends ILegacyDraw {
+    type: "draw";
+  }
+
+  export interface IReach {
+    type: "reach";
+    within: number;
+  }
+
+  export interface IAlong extends ILegacyAlong {
+    type: "along";
+  }
+
+  export type LegacySite = (
+    | ILegacyOffset
+    | ILegacyDraw
+    | ILegacyReach
+    | ILegacyAlong
+  ) & { type?: never };
+
+  export interface ILegacyOffset {
+    /** Along the surface toward the head, metres; 0 when absent. */
+    up?: number;
+
+    /** To the right of someone facing the surface, metres; 0 when absent. */
+    out?: number;
+  }
+
+  export interface ILegacyDraw {
+    /**
+     * The radius the seed draws the place within, metres, uniform over the
+     * disc.
+     */
+    draw: number;
+  }
+
+  export interface ILegacyReach {
+    rule: "reach";
+    /** The radius the rule chooses within, metres. */
+    within: number;
+  }
+
+  export interface ILegacyAlong {
+    /**
+     * On a prop's contact that has a length (a handle, a bar, a ledge): how far
+     * along it from its middle, as a share of that length in [-0.5, 0.5],
+     * toward the contact's own `+X`.
+     */
+    along: number;
+  }
 
   /** A region's point and outward unit normal. */
   export type IFrame = Pick<

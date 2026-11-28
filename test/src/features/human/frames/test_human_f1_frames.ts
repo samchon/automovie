@@ -13,25 +13,37 @@ import type {
 } from "@automovie/interface";
 
 /**
- * f1's segment-frame tree: well formed, on its joints, and returned exactly by its chain.
+ * F1's segment-frame tree: well formed, on its joints, and returned exactly by
+ * its chain.
  *
  * Scenarios:
- * 1. Every segment's parent precedes it, and the tree holds the segments the brief names: pelvis, thorax, head, ear, nose, breast, the arm
- *    to each finger's three phalanges and the thumb's three bones, and the leg to each toe's two.
- * 2. Every frame is orthonormal and right-handed (X . (Y x Z) = +1), so the stored side's Z points to +Z.
- * 3. Every articulated segment's origin is the joint centre it pivots about, from the joint table: GH, the elbow, the wrist, each finger's
- *    and the thumb's joints, the hip, the knee, the ankle and each toe's joints; the thorax's origin is IJ and the head's the bitragion
- *    midpoint on the median plane.
- * 4. The stored chain (`joints`) at the reference rotations returns every frame the rules build (`segments`) within 1e-12 of the stature
- *    (1,700 mm); at identity rotations every axis is parallel to the pelvis's (the neutral body) while each origin keeps its offset in
- *    its parent.
- * 5. The twin: every mirrored frame is right-handed and its joint rotation is `D R D`.
- * 6. The rules stay the stored chain's definition: `AutoMovieHumanSegmentFrame.chain` of the frames the rules build has every segment
- *    of the stored chain, with the same parent, its offset within 1e-12 of the stature and its rotation within 1e-12.
+ *
+ * 1. Every segment's parent precedes it, and the tree holds the segments the brief
+ *    names: pelvis, thorax, head, ear, nose, breast, the arm to each finger's
+ *    three phalanges and the thumb's three bones, and the leg to each toe's
+ *    two.
+ * 2. Every frame is orthonormal and right-handed (X . (Y x Z) = +1), so the stored
+ *    side's Z points to +Z.
+ * 3. Every articulated segment's origin is the joint centre it pivots about, from
+ *    the joint table: GH, the elbow, the wrist, each finger's and the thumb's
+ *    joints, the hip, the knee, the ankle and each toe's joints; the thorax's
+ *    origin is IJ and the head's the bitragion midpoint on the median plane.
+ * 4. The stored chain (`joints`) at the reference rotations returns every frame
+ *    the rules build (`segments`) within 1e-12 of the stature (1,700 mm); at
+ *    identity rotations every axis is parallel to the pelvis's (the neutral
+ *    body) while each origin keeps its offset in its parent.
+ * 5. The twin: every mirrored frame is right-handed and its joint rotation is `D R
+ *    D`.
+ * 6. The rules stay the stored chain's definition:
+ *    `AutoMovieHumanSegmentFrame.chain` of the frames the rules build has every
+ *    segment of the stored chain, with the same parent, its offset within 1e-12
+ *    of the stature and its rotation within 1e-12.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieHumanF1Frames.segments`, `joints` and `world` and the law's `mirror` and `relative`.
  * @evidence contracts/development/testing.md#independent-expectations Joint centres from the joint table, the triple product of a right-handed frame and a reflection's effect on a rotation owe nothing to the tree's rules.
- * @evidence contracts/development/common.md#meaningful-documentation The checks cover parent order, handedness, stored joint centres, reference-chain parity and the reflected frame and relative joint rotation.
+ * @evidence contracts/development/testing.md#distinguishing-cases The trunk's parallel frames, ISB's limb frames, the phalanges' chains and the rigid face parts.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on the f1 tables, reached by `--include human_f1_frames`, with no reference body or figure.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists each scenario with the expectation it is checked against.
  */
 export function test_human_f1_frames(): void {
   const failures: string[] = [];

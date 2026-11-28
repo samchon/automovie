@@ -35,8 +35,9 @@ type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;
 export function test_engine_kinematics_prepare_articulated_rig(): void {
   const findings: string[] = [];
   const source: IAutoMovieArticulatedRig<Bone> = rig();
-  const reader: ReturnType<typeof AutoMovieEngineKinematics.prepareArticulatedRig<Bone>> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(source);
+  const reader: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareArticulatedRig<Bone>
+  > = AutoMovieEngineKinematics.prepareArticulatedRig(source);
   const joints: Map<Bone, Rotation> = new Map();
   points("neutral", reader.read(), [
     [0, 0],
@@ -92,7 +93,7 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
 
   for (const value of [90.001]) {
     joints.set("link", { flexion: 0, abduction: value, twist: 0 });
-    refuses(`box/finite ${value}`, (): unknown => reader.read(joints));
+    refuses(`box limit ${value}`, (): unknown => reader.read(joints));
   }
   joints.set("link", { flexion: 0, abduction: 0, twist: 1 });
   refuses("immobile axis", (): unknown => reader.read(joints));
@@ -124,7 +125,9 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
   ]) {
     const invalid: IAutoMovieArticulatedRig<Bone> = rig();
     damage(invalid);
-    refuses("malformed rig", (): unknown => AutoMovieEngineKinematics.prepareArticulatedRig(invalid));
+    refuses("malformed rig", (): unknown =>
+      AutoMovieEngineKinematics.prepareArticulatedRig(invalid),
+    );
   }
   TestValidator.equals("named articulated FK and admission", findings, []);
 

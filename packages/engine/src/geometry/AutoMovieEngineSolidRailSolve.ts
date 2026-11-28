@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
-import { solidTraceTrial } from "./construction/internal/solidTraceTrial";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { solidTraceTrial } from "./construction/internal/solidTraceTrial";
 
 /** Local normal-section/chord rail solves on owned surface charts. */
 export namespace AutoMovieEngineSolidRailSolve {
@@ -45,10 +45,7 @@ export namespace AutoMovieEngineSolidRailSolve {
     report?: IAutoMovieSolidRailSolve.IAtlasReport,
   ): IAutoMovieSolidRailSolveAtlasSection | null {
     const visited: number[] = [face];
-    const fail = (
-      reason: string,
-      numbers: Record<string, number> = {},
-    ): null => {
+    function fail(reason: string, numbers: Record<string, number> = {}): null {
       if (report !== undefined) {
         report.reason = reason;
         report.numbers = {
@@ -62,12 +59,17 @@ export namespace AutoMovieEngineSolidRailSolve {
         };
       }
       return null;
-    };
-    if (!(width > 0) || !(norm(m) > 0))
+    }
+    if (width <= 0 || norm(m) <= 0)
       return fail("no positive chord or no section plane");
     let left: number = switches;
-    let current: IAutoMovieSolidTraceTrialTrial | null =
-      solidTraceTrial(host, face, start[0], start[1], left > 0);
+    let current: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+      host,
+      face,
+      start[0],
+      start[1],
+      left > 0,
+    );
     if (current === null)
       return fail("the start chart lies on no face", {
         face,
@@ -82,20 +84,20 @@ export namespace AutoMovieEngineSolidRailSolve {
     /*
      * The plane-and-chord residual of an admitted trial, mm.
      */
-    const residual = (trial: { jet: IAutoMovieSolidSurface.IJet }): number => {
+    function residual(trial: IAtlasResidualTrial): number {
       const q: AutoMovieVector3Tuple = sub(trial.jet.p, from);
       return Math.hypot(dot(q, m), (dot(q, q) - width * width) / (2 * width));
-    };
+    }
 
     /*
      * The foot itself, or one Newton step on its face from it, halved within
      * that face's region (kept when the foot is kept), whose residual is below
      * bound; null when none is.
      */
-    const onward = (
+    function onward(
       foot: NonNullable<IAutoMovieSolidTraceTrialTrial | null>,
       bound: number,
-    ): IAutoMovieSolidTraceTrialTrial | null => {
+    ): IAutoMovieSolidTraceTrialTrial | null {
       if (residual(foot) < bound) return foot;
       const j: IAutoMovieSolidSurface.IJet = foot.jet;
       const r: AutoMovieVector3Tuple = sub(j.p, from);
@@ -120,12 +122,17 @@ export namespace AutoMovieEngineSolidRailSolve {
           (held && !host.kept(foot.face, u1, v1))
         )
           continue;
-        const next: IAutoMovieSolidTraceTrialTrial | null =
-          solidTraceTrial(host, foot.face, u1, v1, false);
+        const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+          host,
+          foot.face,
+          u1,
+          v1,
+          false,
+        );
         if (next !== null && residual(next) < bound) return next;
       }
       return null;
-    };
+    }
     for (let step: number = 0; step < steps; step++) {
       const j: IAutoMovieSolidSurface.IJet = current.jet;
       const r: AutoMovieVector3Tuple = sub(j.p, from);
@@ -185,13 +192,7 @@ export namespace AutoMovieEngineSolidRailSolve {
             "solved on a trimmed-away part of a face with no neighbour across",
             here,
           );
-        current = solidTraceTrial(
-          host,
-          next.face,
-          next.u,
-          next.v,
-          false,
-        );
+        current = solidTraceTrial(host, next.face, next.u, next.v, false);
         if (current === null)
           return fail("the neighbour's foot lies on no face", {
             ...here,
@@ -213,16 +214,20 @@ export namespace AutoMovieEngineSolidRailSolve {
       if (dx === null)
         return fail("the plane-and-chord Jacobian is singular", here);
       const merit: number = Math.hypot(f1, f2 / (2 * width));
-      const lower = (trial: { jet: IAutoMovieSolidSurface.IJet }): boolean =>
-        residual(trial) < merit;
+      function lower(trial: IAtlasLowerTrial): boolean {
+        return residual(trial) < merit;
+      }
       // The region a step stays in: the face's kept chart when the iterate is kept, else its owned chart. A first-order start or a mapped
       // foot can stand on a trimmed-away part of its face (the operator body test's beam starts on the column's trimmed part), and from
       // there no step is kept; it moves in the chart as before and leaves by the solved-but-not-kept crossing.
       const face0: number = current.face;
       const held: boolean = host.kept(face0, current.u, current.v);
-      const inside = (u: number, v: number): boolean =>
-        AutoMovieEngineSolidDomain.contains(host.faces[face0]!, u) &&
-        (!held || host.kept(face0, u, v));
+      function inside(u: number, v: number): boolean {
+        return (
+          AutoMovieEngineSolidDomain.contains(host.faces[face0]!, u) &&
+          (!held || host.kept(face0, u, v))
+        );
+      }
       let accepted: boolean = false;
       let k: number = 1;
       for (let trial: number = 0; trial < 20; trial++, k /= 2) {
@@ -273,13 +278,7 @@ export namespace AutoMovieEngineSolidRailSolve {
           const reached: IAutoMovieSolidTraceTrialTrial | null =
             beyond === null
               ? null
-              : solidTraceTrial(
-                  host,
-                  beyond.face,
-                  beyond.u,
-                  beyond.v,
-                  false,
-                );
+              : solidTraceTrial(host, beyond.face, beyond.u, beyond.v, false);
           const crossed: IAutoMovieSolidTraceTrialTrial | null =
             reached !== null
               ? { ...reached, crossed: true }
@@ -304,8 +303,13 @@ export namespace AutoMovieEngineSolidRailSolve {
           }
           continue;
         }
-        const next: IAutoMovieSolidTraceTrialTrial | null =
-          solidTraceTrial(host, face0, u1, v1, false);
+        const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
+          host,
+          face0,
+          u1,
+          v1,
+          false,
+        );
         if (next === null) continue;
         if (lower(next)) {
           current = next;
@@ -332,15 +336,12 @@ export namespace AutoMovieEngineSolidRailSolve {
     steps: number,
     rounding: number,
   ): [number, number] | null {
-    if (!(norm(m) > 0)) return null;
+    if (norm(m) <= 0) return null;
     const scale: number = width + norm(from);
     let x: [number, number] = [start[0], start[1]];
     for (let step: number = 0; step < steps; step++) {
-      const j: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-        surface,
-        x[0],
-        x[1],
-      );
+      const j: IAutoMovieSolidSurface.IJet | null =
+        AutoMovieEngineSolidDomain.jet(surface, x[0], x[1]);
       if (j === null) return null;
       const r: AutoMovieVector3Tuple = sub(j.p, from);
       const f1: number = dot(r, m);
@@ -381,7 +382,7 @@ export namespace AutoMovieEngineSolidRailSolve {
     rounding: number,
     start?: number,
   ): number | null {
-    if (!(width > 0)) return null;
+    if (width <= 0) return null;
     const j0: IAutoMovieSolidSurface.IJet | null = along(0);
     if (j0 === null) return null;
     const speed: number = norm(
@@ -390,7 +391,7 @@ export namespace AutoMovieEngineSolidRailSolve {
         [d[1], j0.v],
       ]),
     );
-    if (!(speed > 0)) return null;
+    if (speed <= 0) return null;
     let l: number = (start ?? width) / speed;
     for (let step: number = 0; step < steps; step++) {
       const j: IAutoMovieSolidSurface.IJet | null = along(l);
@@ -406,7 +407,7 @@ export namespace AutoMovieEngineSolidRailSolve {
             [d[1], j.v],
           ]),
         ) / chord;
-      if (!(rate > 0)) return null;
+      if (rate <= 0) return null;
       const converged: boolean =
         Math.abs(miss) <= rounding * (width + norm(from));
       l -= miss / rate;
@@ -437,6 +438,14 @@ export namespace AutoMovieEngineSolidRailSolve {
       ]),
     );
     return speed > 0 ? [d[0] / speed, d[1] / speed] : null;
+  }
+
+  interface IAtlasResidualTrial {
+    jet: IAutoMovieSolidSurface.IJet;
+  }
+
+  interface IAtlasLowerTrial {
+    jet: IAutoMovieSolidSurface.IJet;
   }
 }
 

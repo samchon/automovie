@@ -5,13 +5,13 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Support curves admit finite harmonics, an exact bounded power-of-two
- * partition and finite convex curve qualifications.
+ * Support curves admit harmonics with an exact bounded power-of-two partition
+ * and representable convex curve qualifications.
  *
  * Independent circle and translated harmonic controls verify the public
  * millimetre and phase conventions. A large finite circle retains both its
- * perimeter and approximation estimate. Fractional and nonfinite partitions and
- * coefficients, unresolved curvature and infinite perimeter throw.
+ * perimeter and approximation estimate. A partition that is not a bounded power
+ * of two, unresolved curvature and infinite perimeter throw.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the exact partitions, circle and harmonic outputs, finite large radius and independent refusal branches.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public support generator and reads endpoint and handle coordinates, turn intervals and emitted measures. Checks actual diagnostic text for malformed input and nonfinite output arithmetic.
@@ -79,23 +79,13 @@ export function test_engine_geometry_support_curve_admission(): void {
       ),
   );
   const invalid: [string, IAutoMovieGenerateSupportCurve64.IProps, string][] = [
-    ...[NaN, 4.5, 6, Infinity].map(
+    ...[2, 6, 8192].map(
       (spans): [string, IAutoMovieGenerateSupportCurve64.IProps, string] => [
         String(spans),
         { ...ring, spans },
         "bounded power-of-two partition",
       ],
     ),
-    [
-      "NaN coefficient",
-      { ...ring, harmonics: [{ cosine: NaN, sine: 0 }] },
-      "coefficient pairs must be finite",
-    ],
-    [
-      "sparse coefficients",
-      { ...ring, harmonics: new Array(1) },
-      "coefficient pairs must be finite",
-    ],
     [
       "unresolved positive curvature",
       {

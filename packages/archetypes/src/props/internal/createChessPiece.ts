@@ -1,15 +1,10 @@
-import { AutoMovieArchetypeChessPiece } from "../AutoMovieArchetypeChessPiece";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeChessPiece } from "../AutoMovieArchetypeChessPiece";
 
 /*
  * One chess piece standing on its base.
@@ -24,19 +19,12 @@ import {
  */
 export function createChessPiece(
   params: AutoMovieArchetypeChessPiece.IParams,
-): AutoMovieArchetype<AutoMovieArchetypeChessPiece.Affordance, AutoMovieArchetypeChessPiece.Dimension> {
-  const kind: AutoMovieArchetypeChessPiece.Kind = ArchetypeDraw.choice(
-    "chessPiece",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeChessPiece.KINDS,
-  );
-  const side: AutoMovieArchetypeChessPiece.Side = ArchetypeDraw.choice(
-    "chessPiece",
-    "side",
-    params.side ?? "white",
-    AutoMovieArchetypeChessPiece.SIDES,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeChessPiece.Affordance,
+  AutoMovieArchetypeChessPiece.Dimension
+> {
+  const kind: AutoMovieArchetypeChessPiece.Kind = params.kind;
+  const side: AutoMovieArchetypeChessPiece.Side = params.side ?? "white";
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = HEIGHTS[kind];
   const base: number = BASE * height;

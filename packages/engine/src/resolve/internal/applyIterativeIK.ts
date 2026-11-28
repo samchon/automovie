@@ -5,10 +5,10 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { blendVec } from "./blendVec";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
@@ -45,7 +45,7 @@ export function applyIterativeIK(
     const length: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(before[i + 1]!, before[i]!),
     );
-    if (!(length > 0))
+    if (length <= 0)
       throw new Error(
         `world driver iterative IK segment ${i} length must be > 0, but was ${length}`,
       );
@@ -83,54 +83,59 @@ const CONVERGENCE_EPSILON: number = 1e-6;
  */
 const FALLBACK_DIR: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-const readIterations: (iterations: number | null) => number = (
-  iterations: number | null,
-): number => {
+function readIterations(iterations: number | null): number {
   if (iterations === null) return DEFAULT_ITERATIONS;
   if (iterations <= 0)
     throw new Error(
       `world driver iterative IK iterations must be a positive integer within the safe-integer range, but was ${iterations}`,
     );
   return iterations;
-};
+}
 
 /*
  * Cyclic coordinate descent: back-to-front, rotate each joint so the tip swings
  * toward the goal, positions only (rotations are lowered afterward).
  */
-const solveCcd: (
+function solveCcd(
   before: readonly IAutoMovieVector3[],
   goal: IAutoMovieVector3,
   iterations: number,
-) => IAutoMovieVector3[] = (
-  before: readonly IAutoMovieVector3[],
-  goal: IAutoMovieVector3,
-  iterations: number,
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   const p: { x: number; y: number; z: number }[] = before.map(
     (v: IAutoMovieVector3): { x: number; y: number; z: number } => ({ ...v }),
   );
   const tip: number = p.length - 1;
   for (let it: number = 0; it < iterations; ++it) {
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p[tip]!, goal)) <= CONVERGENCE_EPSILON)
+    if (
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(p[tip]!, goal),
+      ) <= CONVERGENCE_EPSILON
+    )
       break;
     for (let j: number = tip - 1; j >= 0; --j) {
       // A degenerate direction (tip or goal exactly on the pivot) normalizes to
       // the zero vector, and rotationBetween of a zero vector is the identity.
       // The pivot simply contributes nothing that sweep, no guard needed.
       const rot: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(p[tip]!, p[j]!)),
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(goal, p[j]!)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(p[tip]!, p[j]!),
+        ),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(goal, p[j]!),
+        ),
       );
       for (let k: number = j + 1; k <= tip; ++k)
         p[k] = AutoMovieEngineVector3.add(
           p[j]!,
-          AutoMovieEngineQuaternion.rotateVector(rot, AutoMovieEngineVector3.subtract(p[k]!, p[j]!)),
+          AutoMovieEngineQuaternion.rotateVector(
+            rot,
+            AutoMovieEngineVector3.subtract(p[k]!, p[j]!),
+          ),
         );
     }
   }
   return p;
-};
+}
 
 /*
  * FABRIK: alternate backward (tip pinned to the goal) and forward (root pinned
@@ -139,22 +144,17 @@ const solveCcd: (
  * canonical unreachable handling, and exactly "the chain points at what it
  * cannot touch".
  */
-const solveFabrik: (
+function solveFabrik(
   before: readonly IAutoMovieVector3[],
   lengths: readonly number[],
   goal: IAutoMovieVector3,
   iterations: number,
-) => IAutoMovieVector3[] = (
-  before: readonly IAutoMovieVector3[],
-  lengths: readonly number[],
-  goal: IAutoMovieVector3,
-  iterations: number,
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   const p: { x: number; y: number; z: number }[] = before.map(
     (v: IAutoMovieVector3): { x: number; y: number; z: number } => ({ ...v }),
   );
   const tip: number = p.length - 1;
-  const root: { x: number; y: number; z: number } = { ...p[0]! };
+  const root: ISolveFabrikRoot = { ...p[0]! };
   const total: number = lengths.reduce(
     (sum: number, l: number): number => sum + l,
     0,
@@ -165,24 +165,37 @@ const solveFabrik: (
   if (goalDistance >= total) {
     // Segment lengths are validated strictly positive, so total > 0 and the
     // division below is always safe here.
-    const dir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toGoal, 1 / goalDistance);
+    const dir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      toGoal,
+      1 / goalDistance,
+    );
     let cumulative: number = 0;
     for (let i: number = 1; i <= tip; ++i) {
       cumulative += lengths[i - 1]!;
-      p[i] = AutoMovieEngineVector3.add(root, AutoMovieEngineVector3.scale(dir, cumulative));
+      p[i] = AutoMovieEngineVector3.add(
+        root,
+        AutoMovieEngineVector3.scale(dir, cumulative),
+      );
     }
     return p;
   }
 
   for (let it: number = 0; it < iterations; ++it) {
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p[tip]!, goal)) <= CONVERGENCE_EPSILON)
+    if (
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(p[tip]!, goal),
+      ) <= CONVERGENCE_EPSILON
+    )
       break;
     // backward: pin the tip on the goal, walk to the root
     p[tip] = { ...goal };
     for (let j: number = tip - 1; j >= 0; --j)
       p[j] = AutoMovieEngineVector3.add(
         p[j + 1]!,
-        AutoMovieEngineVector3.scale(unitOr(AutoMovieEngineVector3.subtract(p[j]!, p[j + 1]!)), lengths[j]!),
+        AutoMovieEngineVector3.scale(
+          unitOr(AutoMovieEngineVector3.subtract(p[j]!, p[j + 1]!)),
+          lengths[j]!,
+        ),
       );
     // forward: pin the root home, walk to the tip
     p[0] = { ...root };
@@ -196,15 +209,16 @@ const solveFabrik: (
       );
   }
   return p;
-};
+}
 
 /*
  * Unit vector of `v`, or the deterministic fallback when `v` is degenerate.
  */
-const unitOr: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-  v: IAutoMovieVector3,
-): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.length(v) < 1e-12 ? FALLBACK_DIR : AutoMovieEngineVector3.normalize(v);
+function unitOr(v: IAutoMovieVector3): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.length(v) < 1e-12
+    ? FALLBACK_DIR
+    : AutoMovieEngineVector3.normalize(v);
+}
 
 // The exact shortest-arc rotation now lives in worldShared.rotationBetween,
 // promoted there (#643) so the iterative solvers, the analytic twoBone
@@ -215,7 +229,7 @@ const unitOr: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
  * gets its segment's shortest-arc delta, everything blends by `influence`, and
  * the tip's subtree recomposes (the two-bone convention).
  */
-const writeChain: (
+function writeChain(
   d: IAutoMovieIKDriver,
   world: Map<string, number[]>,
   matrices: readonly number[][],
@@ -223,31 +237,23 @@ const writeChain: (
   after: readonly IAutoMovieVector3[],
   childrenById: Map<string, string[]>,
   localById: Map<string, IAutoMovieTransform>,
-) => void = (
-  d: IAutoMovieIKDriver,
-  world: Map<string, number[]>,
-  matrices: readonly number[][],
-  before: readonly IAutoMovieVector3[],
-  after: readonly IAutoMovieVector3[],
-  childrenById: Map<string, string[]>,
-  localById: Map<string, IAutoMovieTransform>,
-): void => {
+): void {
   const t: number = d.influence;
   const tip: number = d.chain.length - 1;
   for (let j: number = 0; j <= tip; ++j) {
-    const dec: {
-      position: IAutoMovieVector3;
-      rotation: IAutoMovieQuaternion;
-      scale: IAutoMovieVector3;
-    } = AutoMovieEngineMatrix4.decompose(matrices[j]!);
+    const dec: IWriteChainDec = AutoMovieEngineMatrix4.decompose(matrices[j]!);
     const rotation: IAutoMovieQuaternion =
       j < tip
         ? AutoMovieEngineQuaternion.slerp(
             dec.rotation,
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineMath.rotationBetween(
-                unitOr(AutoMovieEngineVector3.subtract(before[j + 1]!, before[j]!)),
-                unitOr(AutoMovieEngineVector3.subtract(after[j + 1]!, after[j]!)),
+                unitOr(
+                  AutoMovieEngineVector3.subtract(before[j + 1]!, before[j]!),
+                ),
+                unitOr(
+                  AutoMovieEngineVector3.subtract(after[j + 1]!, after[j]!),
+                ),
               ),
               dec.rotation,
             ),
@@ -256,8 +262,24 @@ const writeChain: (
         : dec.rotation;
     world.set(
       d.chain[j]!,
-      AutoMovieEngineMatrix4.compose(blendVec(before[j]!, after[j]!, t), rotation, dec.scale),
+      AutoMovieEngineMatrix4.compose(
+        blendVec(before[j]!, after[j]!, t),
+        rotation,
+        dec.scale,
+      ),
     );
   }
   recompose(d.chain[tip]!, world, localById, childrenById);
-};
+}
+
+interface ISolveFabrikRoot {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IWriteChainDec {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}

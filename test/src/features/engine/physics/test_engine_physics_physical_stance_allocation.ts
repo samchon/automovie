@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineXpbdBody,
+  AutoMovieEnginePhysicalRootTracking,
   AutoMovieEnginePhysicalStanceAllocation,
   AutoMovieEnginePhysicalStanceBalance,
   AutoMovieEnginePhysicalStanceHip,
-  AutoMovieEnginePhysicalRootTracking,
+  AutoMovieEngineXpbdBody,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
@@ -51,7 +51,7 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  */
 export function test_engine_physics_physical_stance_allocation(): void {
   const failures: string[] = [];
-  const near = (name: string, actual: number, expected: number): void => {
+  function near(name: string, actual: number, expected: number): void {
     if (
       !(
         Math.abs(actual - expected) <=
@@ -59,7 +59,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       )
     )
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
+  }
   const k: number = AutoMovieEnginePhysicalStanceBalance.GAIN;
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -75,18 +75,20 @@ export function test_engine_physics_physical_stance_allocation(): void {
   // 1b. The allocation along one axis: a wide strip whose shrunken extent is
   // [-0.10, 0.38] and whose support reaches 0.40 forward, the reference at
   // the origin.
-  const strip = (back: number, front: number): IAutoMovieVector3[] => [
-    { x: -0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: front },
-    { x: -0.5, y: 0, z: front },
-  ];
-  const allocate = (
+  function strip(back: number, front: number): IAutoMovieVector3[] {
+    return [
+      { x: -0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: front },
+      { x: -0.5, y: 0, z: front },
+    ];
+  }
+  function allocate(
     xi: number,
     delta: number,
     hip?: number,
-  ): ReturnType<typeof AutoMovieEnginePhysicalStanceAllocation.allocate> =>
-    AutoMovieEnginePhysicalStanceAllocation.allocate({
+  ): ReturnType<typeof AutoMovieEnginePhysicalStanceAllocation.allocate> {
+    return AutoMovieEnginePhysicalStanceAllocation.allocate({
       capture: { x: 0, y: 0, z: xi },
       reference: origin,
       command: { x: 0, y: 0, z: xi * (1 + k) },
@@ -95,6 +97,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       support: strip(-0.12, 0.4),
       ...(hip !== undefined ? { hip: (): number => hip } : {}),
     });
+  }
   const cases: [string, ReturnType<typeof allocate>, number, number][] = [
     // The trunk is served and the braking trimmed.
     ["trunk served", allocate(0.29, 0.05), 0.38, 0.33],
@@ -186,33 +189,39 @@ export function test_engine_physics_physical_stance_allocation(): void {
   // 30 = 70 N m of the 100 about x (tau = J^T f; Herzog et al. 2016, Section
   // 2.1). A trunk asking 0.5 m of pivot offset under 600 N gets 140 / 600 m.
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const body = (
+  function body(
     position: IAutoMovieVector3,
-  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> => ({
-    translation: (): IAutoMovieVector3 => position,
-    rotation: (): IAutoMovieQuaternion => identity,
-  });
-  const axis = (name: "x" | "z"): IAutoMoviePhysicalJointAxis => ({
-    axis: name,
-    minimum: -Math.PI,
-    maximum: Math.PI,
-    stiffness: 0,
-    damping: 0,
-    maximumTorque: 100,
-    reverseTorque: 100,
-    channel: name === "x" ? "flexion" : "abduction",
-  });
-  const hipJoint = (
+  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> {
+    return {
+      translation: (): IAutoMovieVector3 => position,
+      rotation: (): IAutoMovieQuaternion => identity,
+    };
+  }
+  function axis(name: "x" | "z"): IAutoMoviePhysicalJointAxis {
+    return {
+      axis: name,
+      minimum: -Math.PI,
+      maximum: Math.PI,
+      stiffness: 0,
+      damping: 0,
+      maximumTorque: 100,
+      reverseTorque: 100,
+      channel: name === "x" ? "flexion" : "abduction",
+    };
+  }
+  function hipJoint(
     child: string,
     at: IAutoMovieVector3,
-  ): IAutoMoviePhysicalJoint => ({
-    id: child,
-    parent: "trunk",
-    child,
-    parentFrame: { position: at, rotation: identity },
-    childFrame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
-    axes: [axis("x"), axis("z")],
-  });
+  ): IAutoMoviePhysicalJoint {
+    return {
+      id: child,
+      parent: "trunk",
+      child,
+      parentFrame: { position: at, rotation: identity },
+      childFrame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      axes: [axis("x"), axis("z")],
+    };
+  }
   const quad: Pick<IAutoMoviePhysicalProfile, "joints"> = {
     joints: [
       hipJoint("frontLeft", { x: 0.35, y: 0, z: 0.3 }),
@@ -223,8 +232,8 @@ export function test_engine_physics_physical_stance_allocation(): void {
     string,
     Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
   > = new Map([["trunk", body({ x: 0, y: 0.5, z: 0 })]]);
-  const diagonal = (force: number) =>
-    (["frontLeft", "backRight"] as const).map((bone) => ({
+  function diagonal(force: number) {
+    return (["frontLeft", "backRight"] as const).map((bone) => ({
       limb: {
         bone,
         chain: [bone],
@@ -240,6 +249,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       },
       force,
     }));
+  }
   const pitch: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const raw: number = AutoMovieEnginePhysicalStanceHip.hipRoom({
     profile: quad,
@@ -279,18 +289,21 @@ export function test_engine_physics_physical_stance_allocation(): void {
   // centre of pressure's offset from the pivot, (M_z, -M_x) / F_y, kept on the
   // sole.
   const hip: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
-  const sole = (back: number, front: number, side: number) => [
-    { x: -side, y: 0, z: back },
-    { x: side, y: 0, z: back },
-    { x: side, y: 0, z: front },
-    { x: -side, y: 0, z: front },
-  ];
+  function sole(back: number, front: number, side: number) {
+    return [
+      { x: -side, y: 0, z: back },
+      { x: side, y: 0, z: back },
+      { x: side, y: 0, z: front },
+      { x: -side, y: 0, z: front },
+    ];
+  }
   const lift: number = 700;
-  const single = (trunk: IAutoMovieVector3) => {
-    const moment: IAutoMovieVector3 = AutoMovieEnginePhysicalRootTracking.moment({
-      trunk,
-      swings: [hip],
-    });
+  function single(trunk: IAutoMovieVector3) {
+    const moment: IAutoMovieVector3 =
+      AutoMovieEnginePhysicalRootTracking.moment({
+        trunk,
+        swings: [hip],
+      });
     return {
       moment,
       allocated: AutoMovieEnginePhysicalStanceAllocation.allocate({
@@ -302,7 +315,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
         support: sole(-0.05, 0.2, 0.05),
       }),
     };
-  };
+  }
   const held = single({ x: -7, y: 2, z: 14 });
   near("single moment x", held.moment.x, -7 + 3);
   near("single moment z", held.moment.z, 14);

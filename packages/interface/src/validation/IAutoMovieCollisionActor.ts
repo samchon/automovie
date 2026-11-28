@@ -25,8 +25,7 @@ export interface IAutoMovieCollisionActor {
 
   /**
    * Authored physical body; null permits contact observations but a requested
-   * response requires an explicit finite positive mass and finite restitution
-   * in [0,1].
+   * response requires an explicit positive mass and a restitution in [0,1].
    */
   body: IAutoMovieBody | null;
 

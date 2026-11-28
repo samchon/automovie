@@ -10,14 +10,21 @@
  * the contract's, not fitted to any lens; at a 720-pixel frame the deviations
  * are 1.44, 7.2 and 36 pixels and the combined centre weight is 0.0470.
  */
-export const AutoMovieEngineFilmGlareKernels: readonly {
-  /** Standard deviation as a fraction of the frame height. */
-  readonly sigma: number;
+export const AutoMovieEngineFilmGlareKernels: readonly AutoMovieEngineFilmGlareKernels.IKernel[] =
+  [
+    { sigma: 0.002, weight: 0.6 },
+    { sigma: 0.01, weight: 0.3 },
+    { sigma: 0.05, weight: 0.1 },
+  ];
 
-  /** Share of the spread energy, the three summing to one. */
-  readonly weight: number;
-}[] = [
-  { sigma: 0.002, weight: 0.6 },
-  { sigma: 0.01, weight: 0.3 },
-  { sigma: 0.05, weight: 0.1 },
-];
+/** Named shapes of `AutoMovieEngineFilmGlareKernels`. */
+export namespace AutoMovieEngineFilmGlareKernels {
+  /** One Gaussian glare kernel: its spread and its share of the energy. */
+  export interface IKernel {
+    /** Standard deviation as a fraction of the frame height. */
+    readonly sigma: number;
+
+    /** Share of the spread energy, the three summing to one. */
+    readonly weight: number;
+  }
+}

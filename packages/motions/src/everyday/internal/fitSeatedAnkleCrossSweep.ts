@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -77,21 +81,33 @@ function sweepPlane(
   fixed: fitSeatedAnkleCrossShape.IShape,
 ): ISweepPlane | undefined {
   const normal = AutoMovieEngineVector3.normalize(direction);
-  if (!(AutoMovieEngineVector3.length(normal) > 0)) return undefined;
+  if (AutoMovieEngineVector3.length(normal) <= 0) return undefined;
   const axis = AutoMovieEngineVector3.cross(normal, { x: 0, y: 1, z: 0 });
   const sine = AutoMovieEngineVector3.length(axis);
   const rotation =
     sine > Number.EPSILON
-      ? AutoMovieEngineQuaternion.fromAxisAngle(axis, Math.atan2(sine, normal.y) / RAD)
-      : AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, normal.y >= 0 ? 0 : 180);
+      ? AutoMovieEngineQuaternion.fromAxisAngle(
+          axis,
+          Math.atan2(sine, normal.y) / RAD,
+        )
+      : AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 1, y: 0, z: 0 },
+          normal.y >= 0 ? 0 : 180,
+        );
   const fixedMaximum = AutoMovieEnginePhysics.physicalShapeBounds(
     {
       position: {
         x: 0,
-        y: AutoMovieEngineQuaternion.rotateVectorY(rotation, fixed.pose.position),
+        y: AutoMovieEngineQuaternion.rotateVectorY(
+          rotation,
+          fixed.pose.position,
+        ),
         z: 0,
       },
-      rotation: AutoMovieEngineQuaternion.multiply(rotation, fixed.pose.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        rotation,
+        fixed.pose.rotation,
+      ),
     },
     fixed.shape,
   ).max.y;
@@ -103,11 +119,15 @@ function projectedGap(
   moving: fitSeatedAnkleCrossShape.IShape,
 ): number {
   if (plane === undefined) return -Infinity;
-  const movingMinimum = AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
-    AutoMovieEngineQuaternion.rotateVectorY(plane.rotation, moving.pose.position),
-    AutoMovieEngineQuaternion.multiply(plane.rotation, moving.pose.rotation),
-    moving.shape,
-  );
+  const movingMinimum =
+    AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
+      AutoMovieEngineQuaternion.rotateVectorY(
+        plane.rotation,
+        moving.pose.position,
+      ),
+      AutoMovieEngineQuaternion.multiply(plane.rotation, moving.pose.rotation),
+      moving.shape,
+    );
   // Both extrema use the same rotated axis. Bound roundoff against the terms
   // before cancellation, using a 64-operation binary64 error bound for the
   // quaternion compositions, projections, normalization and subtraction.

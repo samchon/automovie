@@ -1,10 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
-  KickSwing
-} from "../../../../../packages/motions/src/striking/internal/KickSwing";
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { KickSwing } from "../../../../../packages/motions/src/striking/internal/KickSwing";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -56,8 +57,13 @@ export function test_motions_striking_kick_swing(): void {
       nclose(AutoMovieEngineVector3.length(half.thigh), 0.5, 1e-12) &&
       nclose(AutoMovieEngineVector3.length(half.shank), 0.5, 1e-12),
   );
-  const same = (v: IAutoMovieVector3): IAutoMovieVector3 => v;
-  const quarter = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90);
+  function same(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return v;
+  }
+  const quarter = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 1, z: 0 },
+    90,
+  );
   const hinge = KickSwing.turn(quarter, same);
   const negated = KickSwing.turn(
     { x: -quarter.x, y: -quarter.y, z: -quarter.z, w: -quarter.w },

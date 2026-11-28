@@ -7,9 +7,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `checkLegality` asks every rule about every entry and reports each
- * non-null answer with the rule id and the entry's index, entry by entry and
- * rule by rule in their declared order.
+ * `checkLegality` asks every rule about every entry and reports each non-null
+ * answer with the rule id and the entry's index, entry by entry and rule by
+ * rule in their declared order.
  *
  * Scenarios, three entries over 3 s:
  *
@@ -23,18 +23,20 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The middle and final entries are turns. Only the final entry ends at duration 3. Their ordered intersection predicts the three exact rule, entry and detail records.
  */
 export function test_engine_composition_check_legality(): void {
-  const entry = (
+  function entry(
     index: number,
     capability: string,
     start: number,
     end: number,
-  ): IAutoMovieScheduleEntry => ({
-    index,
-    subject: "a",
-    intent: { subject: "a", capability },
-    start,
-    end,
-  });
+  ): IAutoMovieScheduleEntry {
+    return {
+      index,
+      subject: "a",
+      intent: { subject: "a", capability },
+      start,
+      end,
+    };
+  }
   const schedule: IAutoMovieSchedule = {
     entries: [
       entry(0, "reach", 0, 1),

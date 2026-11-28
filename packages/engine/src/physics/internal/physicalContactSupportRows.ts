@@ -32,13 +32,14 @@ export function physicalContactSupportRows(
           (
             shape: IAutoMoviePhysicalShape,
           ): IAutoMovieLinearizePhysicalTargetRows.IRows => {
-            const minimum: (poses: Poses) => number = (poses: Poses): number =>
-              input.geometry.minimumY({
+            function minimum(poses: Poses): number {
+              return input.geometry.minimumY({
                 body: input.body,
                 bone: segment.bone,
                 shape,
                 pose: poses[segment.bone]!,
               });
+            }
             return {
               bones: new Set([segment.bone]),
               measure: (poses: Poses): number[] => [
@@ -92,19 +93,21 @@ export function physicalContactSupportRows(
           (segment: IAutoMoviePhysicalSegment): boolean =>
             patch?.contacts.includes(segment.bone) ?? false,
         );
-        const minimum: (poses: Poses) => number = (poses: Poses): number =>
-          Math.min(
+        function minimum(poses: Poses): number {
+          return Math.min(
             ...carriers.flatMap(
               (segment: IAutoMoviePhysicalSegment): number[] =>
                 segment.shapes.map(
                   (shape: IAutoMoviePhysicalShape): number =>
-                    physicalShapeBoundsImplementation.physicalShapeBounds(poses[segment.bone]!, shape).min.y,
+                    physicalShapeBoundsImplementation.physicalShapeBounds(
+                      poses[segment.bone]!,
+                      shape,
+                    ).min.y,
                 ),
             ),
           );
-        const measure: (poses: Poses) => number[] = (
-          poses: Poses,
-        ): number[] => {
+        }
+        function measure(poses: Poses): number[] {
           const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             physicalSupportPoint(poses[support.bone]!, support.localPoint),
             support.point,
@@ -125,7 +128,7 @@ export function physicalContactSupportRows(
             ),
             patch.floorPoints?.length ? Math.min(0, clearance) : clearance,
           ];
-        };
+        }
         return {
           bones: names,
           measure,

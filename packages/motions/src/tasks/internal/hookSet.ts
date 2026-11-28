@@ -26,7 +26,9 @@ export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSe
   {
     name: "hookSet",
     interrupts: {
-      any: [{ window: { start: "set", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [
+        { window: { start: "set", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
     },
     plan: planHookSet,
   };
@@ -46,8 +48,11 @@ function planHookSet(
   const { body, entry, params }: typeof context = context;
   const hand: AutoMovieHumanSide =
     params.hand ?? (entry.holds.right === params.rod ? "right" : "left");
-  const held: ReturnType<typeof motionHumanHeld> =
-    motionHumanHeld(context, hand, params.rod);
+  const held: ReturnType<typeof motionHumanHeld> = motionHumanHeld(
+    context,
+    hand,
+    params.rod,
+  );
   const grip: IAutoMovieRigidTransform = wardrobeHands.grip(
     body,
     entry.posture,
@@ -69,9 +74,9 @@ function planHookSet(
       duration,
       [params.duration],
     );
-  const posture: (t: number) => IAutoMovieMotionHumanPosture = (
-    t: number,
-  ): IAutoMovieMotionHumanPosture => arm(entry.posture, t);
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    return arm(entry.posture, t);
+  }
   wardrobeHands.verify(
     context,
     posture(params.duration),

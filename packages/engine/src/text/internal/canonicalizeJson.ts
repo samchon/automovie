@@ -7,10 +7,7 @@ import { AutoMovieEngineText } from "../AutoMovieEngineText";
  */
 export function canonicalizeJson(value: unknown): string {
   const active: Set<object> = new Set<object>();
-  const encode: (current: unknown, arrayItem: boolean) => string | undefined = (
-    current: unknown,
-    arrayItem: boolean,
-  ): string | undefined => {
+  function encode(current: unknown, arrayItem: boolean): string | undefined {
     if (
       current === undefined ||
       typeof current === "function" ||
@@ -89,7 +86,7 @@ export function canonicalizeJson(value: unknown): string {
     } finally {
       active.delete(container);
     }
-  };
+  }
   const encoded: string | undefined = encode(value, false);
   if (encoded === undefined)
     throw new AutoMovieEngineCanonicalJsonError(
@@ -102,25 +99,19 @@ export function canonicalizeJson(value: unknown): string {
 /*
  * Refuse cycles while permitting repeated, non-recursive references.
  */
-const enterCanonicalContainer: (active: Set<object>, value: object) => void = (
-  active: Set<object>,
-  value: object,
-): void => {
+function enterCanonicalContainer(active: Set<object>, value: object): void {
   if (active.has(value))
     throw new AutoMovieEngineCanonicalJsonError(
       "cyclic-value",
       "a container refers to itself through its active ancestry",
     );
   active.add(value);
-};
+}
 
 /*
  * JSON escape syntax can encode lone surrogates, but this protocol cannot.
  */
-const assertScalarString: (value: string, role: string) => void = (
-  value: string,
-  role: string,
-): void => {
+function assertScalarString(value: string, role: string): void {
   for (let index: number = 0; index < value.length; ++index) {
     const unit: number = value.charCodeAt(index);
     if (unit >= 0xd800 && unit <= 0xdbff) {
@@ -142,4 +133,4 @@ const assertScalarString: (value: string, role: string) => void = (
         `a lone surrogate occurs in ${role}`,
       );
   }
-};
+}

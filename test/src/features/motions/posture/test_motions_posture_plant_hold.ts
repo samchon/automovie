@@ -5,14 +5,10 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -64,8 +60,9 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
     body,
     resolveHumanPosture(body, standing),
   );
-  const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-    rest.get(bone)!.worldPosition;
+  function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    return rest.get(bone)!.worldPosition;
+  }
   const foot: IAutoMovieVector3 = at("leftFoot");
   const knee: IAutoMovieVector3 = at("leftLowerLeg");
   const wrist: IAutoMovieVector3 = at("leftHand");

@@ -83,13 +83,12 @@ export function projectileShapeDeparture(
       : upper(bound.angularSpeed * shapeReach(shape));
   const acceleration: number = oneNorm(projectile.gravity);
   const uncertainty: number = upper(bound.velocityError + rotation);
-  const initial: { speed: number; offsetNorm: number; projection: number } =
-    relativeMotion(
-      projectile,
-      contact.from,
-      nearest.point,
-      bound.referenceVelocity,
-    );
+  const initial: IProjectileShapeDepartureInitial = relativeMotion(
+    projectile,
+    contact.from,
+    nearest.point,
+    bound.referenceVelocity,
+  );
   const opening: number = lower(
     lower(initial.projection / initial.offsetNorm) - uncertainty,
   );
@@ -117,11 +116,9 @@ export function projectileShapeDeparture(
   const seconds: number = Math.min(bound.to, contact.from + duration);
   const elapsed: number = upper(seconds - contact.from);
   if (
-    !(
-      seconds > contact.from &&
-      upper(elapsed * movement) <= room &&
-      upper(elapsed * acceleration) <= accelerationBudget
-    )
+    seconds <= contact.from ||
+    upper(elapsed * movement) > room ||
+    upper(elapsed * acceleration) > accelerationBudget
   )
     return undefined;
 
@@ -132,13 +129,13 @@ export function projectileShapeDeparture(
 }
 
 /*
- * Frame admission for bounded finite projectile colliders.
+ * Frame admission for bounded projectile colliders.
  */
 export namespace projectileShapeDeparture {
   /*
    * Admit a sampled rigid frame before the actual shape query uses it. The
    * returned borrowed metre translation and normalized rotation describe the
-   * sampled pose; a nonfinite or materially non-unit frame throws RangeError,
+   * sampled pose; a materially non-unit rotation throws RangeError,
    * even at a claimed clearance endpoint. Admitting individual poses
    * establishes no bound between them.
    * Parameter frame: A sampled parent pose in world metres.
@@ -152,7 +149,10 @@ export namespace projectileShapeDeparture {
       throw new RangeError(
         "Projectile shape departure needs a unit pose rotation.",
       );
-    return { position: frame.position, rotation: AutoMovieEngineQuaternion.normalize(q) };
+    return {
+      position: frame.position,
+      rotation: AutoMovieEngineQuaternion.normalize(q),
+    };
   }
 }
 
@@ -164,7 +164,7 @@ function relativeMotion(
   from: number,
   anchor: IAutoMovieVector3,
   reference: IAutoMovieVector3,
-): { speed: number; offsetNorm: number; projection: number } {
+): IRelativeMotionResult {
   let speed2: number = 0;
   let offset2: number = 0;
   let projection: number = 0;
@@ -250,9 +250,7 @@ function oneNorm(vector: IAutoMovieVector3): number {
  * Round upward, making an unrepresentable enclosure inconclusive.
  */
 function upper(rounded: number): number {
-  return rounded < Number.MAX_VALUE
-    ? adjacentFloat64(rounded, true)
-    : Infinity;
+  return rounded < Number.MAX_VALUE ? adjacentFloat64(rounded, true) : Infinity;
 }
 
 /*
@@ -266,3 +264,15 @@ function lower(rounded: number): number {
  * Fixed coordinate order for the componentwise enclosures.
  */
 const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
+
+interface IProjectileShapeDepartureInitial {
+  speed: number;
+  offsetNorm: number;
+  projection: number;
+}
+
+interface IRelativeMotionResult {
+  speed: number;
+  offsetNorm: number;
+  projection: number;
+}

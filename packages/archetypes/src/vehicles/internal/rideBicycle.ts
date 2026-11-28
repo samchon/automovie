@@ -1,13 +1,9 @@
-import type {
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeRide,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeBicycle } from "../AutoMovieArchetypeBicycle";
 
 /*
@@ -58,7 +54,7 @@ export function rideBicycle(
     ["chainring", gear.chainring],
     ["sprocket", gear.sprocket],
   ] as const)
-    if (!(teeth > 0))
+    if (teeth <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "bicycle",
@@ -106,11 +102,9 @@ export function rideBicycle(
     (coast: AutoMovieArchetypeBicycle.ICoastInterval, index: number): void => {
       const previous: number = index === 0 ? 0 : coasts[index - 1]!.endMeters;
       if (
-        !(
-          coast.startMeters >= previous &&
-          coast.endMeters > coast.startMeters &&
-          coast.endMeters <= plan.length
-        )
+        coast.startMeters < previous ||
+        coast.endMeters <= coast.startMeters ||
+        coast.endMeters > plan.length
       )
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
@@ -120,8 +114,7 @@ export function rideBicycle(
           feasible: null,
           reason:
             "each coast span must increase in course order and start after the previous span",
-          fix:
-            "give startMeters and endMeters for each increasing, non-overlapping course span",
+          fix: "give startMeters and endMeters for each increasing, non-overlapping course span",
         });
     },
   );
@@ -129,9 +122,12 @@ export function rideBicycle(
   /*
    * Distance of chain-driven travel up to a course position, metres.
    */
-  const pedalled = (distance: number): number =>
-    coasts.reduce(
-      (driven: number, coast: AutoMovieArchetypeBicycle.ICoastInterval): number =>
+  function pedalled(distance: number): number {
+    return coasts.reduce(
+      (
+        driven: number,
+        coast: AutoMovieArchetypeBicycle.ICoastInterval,
+      ): number =>
         driven -
         Math.min(
           coast.endMeters - coast.startMeters,
@@ -139,18 +135,23 @@ export function rideBicycle(
         ),
       distance,
     );
+  }
 
   /*
    * The course position at a distance of chain-driven travel, metres.
    */
-  const position = (powered: number): number =>
-    coasts.reduce(
-      (distance: number, coast: AutoMovieArchetypeBicycle.ICoastInterval): number =>
+  function position(powered: number): number {
+    return coasts.reduce(
+      (
+        distance: number,
+        coast: AutoMovieArchetypeBicycle.ICoastInterval,
+      ): number =>
         distance > coast.startMeters
           ? distance + coast.endMeters - coast.startMeters
           : distance,
       powered,
     );
+  }
 
   // A crank arm is straight up every half turn: the left at whole turns, the right between them.
   const instants: AutoMovieArchetypeBicycle.IRideInstant[] = [];
@@ -165,8 +166,10 @@ export function rideBicycle(
       { seconds: plan.when(coast.endMeters), label: "coastEnd" },
     );
   instants.sort(
-    (left: AutoMovieArchetypeBicycle.IRideInstant, right: AutoMovieArchetypeBicycle.IRideInstant): number =>
-      left.seconds - right.seconds,
+    (
+      left: AutoMovieArchetypeBicycle.IRideInstant,
+      right: AutoMovieArchetypeBicycle.IRideInstant,
+    ): number => left.seconds - right.seconds,
   );
   return AutoMovieArchetypeRide.articulated(
     bicycle,

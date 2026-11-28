@@ -59,8 +59,8 @@ export namespace AutoMovieArchetypeSpan {
     at?: never;
 
     /**
-     * Metres beyond the grip away from the opposite anchor. When present,
-     * the grip's +X follows the span's unoriented line.
+     * Metres beyond the grip away from the opposite anchor. When present, the
+     * grip's +X follows the span's unoriented line.
      */
     overhang?: number;
   }
@@ -178,9 +178,9 @@ export namespace AutoMovieArchetypeSpan {
    * @param parts The posed parts.
    * @param affordances The posed affordances.
    * @returns Its state.
-   * @throws {AutoMovieArchetypeRefusal} For a missing anchor,
-   *   coincident/nonfinite geometry or invalid physical radius, rest length or
-   *   held extension.
+   * @throws {AutoMovieArchetypeRefusal} For a missing anchor, coincident or
+   *   unrepresentable geometry or invalid physical radius, rest length or held
+   *   extension.
    */
   export function state(
     archetype: string,
@@ -202,18 +202,22 @@ export namespace AutoMovieArchetypeSpan {
     );
     const fromOverhang: number = overhang(archetype, span.id, span.from);
     const toOverhang: number = overhang(archetype, span.id, span.to);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, start);
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      end,
+      start,
+    );
     const distance: number = Math.hypot(offset.x, offset.y, offset.z);
     if (
-      !(span.radius > 0) ||
-      (span.length !== null && !(span.length >= 0)) ||
-      !(distance > 0 && distance < Infinity)
+      span.radius <= 0 ||
+      (span.length !== null && span.length < 0) ||
+      distance === 0 ||
+      Math.abs(distance) === Infinity
     )
       refuse(
         archetype,
         span.id,
         distance,
-        "span geometry and held overhang must be finite, with distinct anchors for an extension",
+        "span geometry and held overhang need distinct anchors for an extension",
       );
     let from: IAutoMovieVector3 = start;
     let to: IAutoMovieVector3 = end;
@@ -225,16 +229,22 @@ export namespace AutoMovieArchetypeSpan {
         z: offset.z / distance,
       };
       if (fromOverhang > 0)
-        from = AutoMovieEngineVector3.subtract(start, AutoMovieEngineVector3.scale(direction, fromOverhang));
+        from = AutoMovieEngineVector3.subtract(
+          start,
+          AutoMovieEngineVector3.scale(direction, fromOverhang),
+        );
       if (toOverhang > 0)
-        to = AutoMovieEngineVector3.add(end, AutoMovieEngineVector3.scale(direction, toOverhang));
+        to = AutoMovieEngineVector3.add(
+          end,
+          AutoMovieEngineVector3.scale(direction, toOverhang),
+        );
       length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-      if (!(length > 0 && length < Infinity))
+      if (length === 0 || Math.abs(length) === Infinity)
         refuse(
           archetype,
           span.id,
           length,
-          "the extended span cannot be represented as finite geometry",
+          "the extended span cannot be represented as geometry",
         );
     }
     return {
@@ -328,14 +338,14 @@ export namespace AutoMovieArchetypeSpan {
   function overhang(archetype: string, id: string, end: IEnd): number {
     const value: number = end.overhang === undefined ? 0 : end.overhang;
     if (
-      !(value >= 0) ||
+      value < 0 ||
       (end.affordance === undefined && end.overhang !== undefined)
     )
       refuse(
         archetype,
         id,
         value,
-        "held overhang must be a finite nonnegative affordance-end length",
+        "held overhang must be a nonnegative affordance-end length",
       );
     return value;
   }
@@ -356,7 +366,7 @@ export namespace AutoMovieArchetypeSpan {
       value,
       feasible: null,
       reason,
-      fix: "supply finite distinct anchors and compatible explicitly held line directions",
+      fix: "supply distinct anchors and compatible explicitly held line directions",
     });
   }
 }

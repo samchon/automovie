@@ -20,12 +20,11 @@ export function composeScene(
   nodes: IAutoMovieNode[],
   localOverrides?: Map<string, IAutoMovieTransform>,
 ): Map<string, number[]> {
-  const byId: Map<string, { node: IAutoMovieNode; index: number }> =
-    indexNodes(nodes);
+  const byId: Map<string, IComposeSceneByIdEntry> = indexNodes(nodes);
   const world: Map<string, number[]> = new Map<string, number[]>();
   const resolving: Set<string> = new Set<string>();
 
-  const resolve: (id: string) => number[] = (id: string): number[] => {
+  function resolve(id: string): number[] {
     const cached: number[] | undefined = world.get(id);
     if (cached !== undefined) return cached;
     if (resolving.has(id))
@@ -33,7 +32,11 @@ export function composeScene(
     resolving.add(id);
     const node: IAutoMovieNode = byId.get(id)!.node;
     const t: IAutoMovieTransform = localOverrides?.get(id) ?? node.transform;
-    const local: number[] = AutoMovieEngineMatrix4.compose(t.translation, t.rotation, t.scale);
+    const local: number[] = AutoMovieEngineMatrix4.compose(
+      t.translation,
+      t.rotation,
+      t.scale,
+    );
     const m: number[] =
       node.parent === null
         ? local
@@ -41,7 +44,7 @@ export function composeScene(
     world.set(id, m);
     resolving.delete(id);
     return m;
-  };
+  }
 
   for (const node of nodes) resolve(node.id);
   return world;
@@ -49,14 +52,13 @@ export function composeScene(
 
 function indexNodes(
   nodes: readonly IAutoMovieNode[],
-): Map<string, { node: IAutoMovieNode; index: number }> {
-  const byId: Map<string, { node: IAutoMovieNode; index: number }> = new Map<
+): Map<string, IIndexNodesResultEntry> {
+  const byId: Map<string, IIndexNodesByIdEntry> = new Map<
     string,
     { node: IAutoMovieNode; index: number }
   >();
   nodes.forEach((node: IAutoMovieNode, index: number): void => {
-    const existing: { node: IAutoMovieNode; index: number } | undefined =
-      byId.get(node.id);
+    const existing: IIndexNodesExisting | undefined = byId.get(node.id);
     if (existing !== undefined)
       throw new Error(
         `node id "${node.id}" is duplicated at nodes[${index}].id; first declared at nodes[${existing.index}].id`,
@@ -70,4 +72,24 @@ function indexNodes(
       );
   });
   return byId;
+}
+
+interface IComposeSceneByIdEntry {
+  node: IAutoMovieNode;
+  index: number;
+}
+
+interface IIndexNodesResultEntry {
+  node: IAutoMovieNode;
+  index: number;
+}
+
+interface IIndexNodesByIdEntry {
+  node: IAutoMovieNode;
+  index: number;
+}
+
+interface IIndexNodesExisting {
+  node: IAutoMovieNode;
+  index: number;
 }

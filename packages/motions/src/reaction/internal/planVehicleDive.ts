@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -65,17 +69,21 @@ export function planVehicleDive(
   const at: IAutoMovieVector3 = vehicleFront.local(frame, hips);
   // Away from the car's centre line, toward the nearer edge of its path.
   const out: number = at.x >= 0 ? 1 : -1;
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-    x: out,
-    y: 0,
-    z: 0,
-  });
+  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    {
+      x: out,
+      y: 0,
+      z: 0,
+    },
+  );
   const left: IAutoMovieVector3 = HumanFrame.point(
     { origin: { x: 0, y: 0, z: 0 }, yaw: context.entry.posture.yaw },
     { x: 1, y: 0, z: 0 },
   );
   const side: AutoMovieHumanSide =
-    p.side ?? (AutoMovieEngineVector3.dot(left, outward) >= 0 ? "left" : "right");
+    p.side ??
+    (AutoMovieEngineVector3.dot(left, outward) >= 0 ? "left" : "right");
   const params: IAutoMovieMotionHumanDive.IParams = { kind: "dive", side };
   const leap: IAutoMovieMotionHumanActionPlan = dive.plan({
     ...context,
@@ -84,7 +92,7 @@ export function planVehicleDive(
 
   // The body is clear while every collider lies outside the car's width,
   // on the side it dives to, in the car's frame at the arrival.
-  const clear: (seconds: number) => boolean = (seconds: number): boolean => {
+  function clear(seconds: number): boolean {
     const posed: IAutoMovieMotionHumanPosture = leap.posture(seconds);
     const bones: ReturnType<typeof poseBones> = poseBones(
       body,
@@ -92,10 +100,8 @@ export function planVehicleDive(
     );
     for (const { pose, shapes } of HumanColliders.placed(body, bones))
       for (const shape of shapes) {
-        const box: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-          pose,
-          shape,
-        );
+        const box: IAutoMoviePhysicalShapeBounds.IResult =
+          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
         for (const x of [box.min.x, box.max.x])
           for (const z of [box.min.z, box.max.z]) {
             const corner: IAutoMovieVector3 = vehicleFront.local(frame, {
@@ -107,7 +113,7 @@ export function planVehicleDive(
           }
       }
     return true;
-  };
+  }
   let clearing: number | undefined;
   for (
     let k: number = Math.ceil(leap.duration / vehicleFront.STEP);
@@ -135,8 +141,9 @@ export function planVehicleDive(
 
   // The dive, shifted to start `delay` after the action's start.
   const duration: number = delay + leap.duration;
-  const shift: (share: number) => number = (share: number): number =>
-    (delay + share * leap.duration) / duration;
+  function shift(share: number): number {
+    return (delay + share * leap.duration) / duration;
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = leap.contacts.map(
     (
       window: IAutoMovieMotionHumanContactWindow,

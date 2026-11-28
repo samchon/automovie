@@ -5,27 +5,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  kiss
-} from "../../../../../packages/motions/src/touch/internal/kiss";
-import {
-  kissClock
-} from "../../../../../packages/motions/src/touch/internal/kissClock";
-import {
-  kissPitch
-} from "../../../../../packages/motions/src/touch/internal/kissPitch";
-import {
-  kissProjection
-} from "../../../../../packages/motions/src/touch/internal/kissProjection";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { kiss } from "../../../../../packages/motions/src/touch/internal/kiss";
+import { kissClock } from "../../../../../packages/motions/src/touch/internal/kissClock";
+import { kissPitch } from "../../../../../packages/motions/src/touch/internal/kissPitch";
+import { kissProjection } from "../../../../../packages/motions/src/touch/internal/kissProjection";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few trigonometric identities, degrees and seconds. */
@@ -36,10 +24,10 @@ const ROUNDING: number = 1e-9;
  *
  * Scenarios:
  *
- * 1. Admit the 5 mm contact limit. Refuse a larger gap and assigning a hand
- *    role to a cheek. Map the named hand regions to their sides.
- * 2. A phrase with 0.4 s approach, 1 s hold and 0.4 s return sets contact at
- *    0.4 s and parting at 1.4 s.
+ * 1. Admit the 5 mm contact limit. Refuse a larger gap and assigning a hand role
+ *    to a cheek. Map the named hand regions to their sides.
+ * 2. A phrase with 0.4 s approach, 1 s hold and 0.4 s return sets contact at 0.4 s
+ *    and parting at 1.4 s.
  * 3. Check front and rear pitch, changed heading and axis offset. Project
  *    unchanged, pitched and rolled targets, and reject an unreachable lateral
  *    point.
@@ -51,13 +39,19 @@ const ROUNDING: number = 1e-9;
 export function test_motions_touch_kiss(): void {
   // 1. Contact and roles.
   const at: IAutoMovieMotionHumanKiss.ISolved = {
-    pitch: 0, roll: 0, flexion: 0, raise: 0, miss: 0.005,
+    pitch: 0,
+    roll: 0,
+    flexion: 0,
+    raise: 0,
+    miss: 0.005,
   };
   kiss.admitReach("cheekRight", at);
   assert.throws(
     () => kiss.admitReach("cheekRight", { ...at, miss: 0.006 }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "reach" && error.axis === "region",
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "reach" &&
+      error.axis === "region",
   );
   assert.equal(kiss.handFor("handBackRight", "kisser"), "right");
   assert.equal(kiss.handFor("handBackLeft", "presenter"), "left");
@@ -65,7 +59,9 @@ export function test_motions_touch_kiss(): void {
   assert.throws(
     () => kiss.handFor("cheekRight", "kisser"),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "region",
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "parameter" &&
+      error.axis === "region",
   );
 
   // 2. Clock.
@@ -88,17 +84,17 @@ export function test_motions_touch_kiss(): void {
   // 3. Pitch.
   const hip: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const above: IAutoMovieVector3 = { x: 0, y: 1.8, z: 0 };
-  const tilted = (
+  function tilted(
     degrees: number,
     forward: "x" | "z",
     aside: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const a: number = (degrees * Math.PI) / 180;
     const ahead: number = 0.6 * Math.sin(a);
     return forward === "z"
       ? { x: aside, y: 1 + 0.6 * Math.cos(a), z: ahead }
       : { x: ahead, y: 1 + 0.6 * Math.cos(a), z: aside };
-  };
+  }
   TestValidator.predicate(
     "the bows",
     nclose(kissPitch(hip, 0, above, tilted(30, "z", 0)), 30, ROUNDING) &&

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -19,6 +22,7 @@ import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { humanRig } from "../../posture/internal/humanRig";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSegmentPose } from "./HumanSegmentPose";
+import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
 import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 
 /*
@@ -56,7 +60,7 @@ export namespace HumanSegmentEntry {
     // inertialization asks, the reading the cut's offset takes too; a body
     // with no previous action, or one entered over it, reads its samples as
     // shown.
-    const read: HumanSegmentPose.IContinued =
+    const read: HumanSegmentPoseSeeds.IContinued =
       previous !== undefined && blend !== undefined
         ? left(person, previous, seconds, blend, prepared)
         : shown(person, previous, seconds, step, prepared);
@@ -87,9 +91,7 @@ export namespace HumanSegmentEntry {
       prepared.resolution(),
       HumanBoneGroups.FEET,
     );
-    const planted: (part: EntryPlantedPart) => boolean = (
-      part: EntryPlantedPart2,
-    ): boolean => {
+    function planted(part: EntryPlantedPart): boolean {
       if (previous === undefined) return true;
       const u: number = Math.min(
         1,
@@ -102,45 +104,39 @@ export namespace HumanSegmentEntry {
           u >= c.from - 1e-9 &&
           u <= c.to + 1e-9,
       );
-    };
+    }
 
     // The same three samples the pose velocity was read from, so a foot's
     // rate is the one-sided difference of the motion that ends here.
-    const frames = (pose: IAutoMoviePose): ReturnType<typeof poseBones> =>
-      pose === state.pose
+    function frames(pose: IAutoMoviePose): ReturnType<typeof poseBones> {
+      return pose === state.pose
         ? bones
         : poseBones(body, pose, prepared.resolution(), HumanBoneGroups.FEET);
+    }
     const instant: ReturnType<typeof poseBones> = frames(read.samples[0]);
     const near: ReturnType<typeof poseBones> = frames(read.samples[1]);
     const far: ReturnType<typeof poseBones> = frames(read.samples[2]);
-    const foot: (
+    function foot(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanEntryState.IFoot = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanEntryState.IFoot => {
+    ): IAutoMovieMotionHumanEntryState.IFoot {
       const here: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
       const from: IAutoMovieResolvedBone = instant.get(`${side}Foot`)!;
       const a: IAutoMovieResolvedBone = near.get(`${side}Foot`)!;
       const b: IAutoMovieResolvedBone = far.get(`${side}Foot`)!;
-      const rate: (x: number, y: number, z: number) => number = (
-        x: number,
-        y: number,
-        z: number,
-      ): number => (3 * x - 4 * y + z) / (2 * step);
-      const bend: (x: number, y: number, z: number) => number = (
-        x: number,
-        y: number,
-        z: number,
-      ): number => (x - 2 * y + z) / (step * step);
+      function rate(x: number, y: number, z: number): number {
+        return (3 * x - 4 * y + z) / (2 * step);
+      }
+      function bend(x: number, y: number, z: number): number {
+        return (x - 2 * y + z) / (step * step);
+      }
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         from.worldRotation,
       );
-      const turn: (bone: IAutoMovieResolvedBone) => IAutoMovieVector3 = (
-        bone: IAutoMovieResolvedBone,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+      function turn(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
+        return AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
           AutoMovieEngineQuaternion.multiply(bone.worldRotation, inverse),
         );
+      }
       const ar: IAutoMovieVector3 = turn(a);
       const br: IAutoMovieVector3 = turn(b);
       return {
@@ -163,7 +159,7 @@ export namespace HumanSegmentEntry {
           z: rate(0, ar.z, br.z),
         },
       };
-    };
+    }
 
     // The root's acceleration by the one-sided second difference of the same
     // three samples; a body with no previous action stands at rest.
@@ -182,11 +178,9 @@ export namespace HumanSegmentEntry {
       y: 0,
       z: 0,
     };
-    const second: (x: number, y: number, z: number) => number = (
-      x: number,
-      y: number,
-      z: number,
-    ): number => (x - 2 * y + z) / (step * step);
+    function second(x: number, y: number, z: number): number {
+      return (x - 2 * y + z) / (step * step);
+    }
     const acceleration: IAutoMovieVector3 =
       previous === undefined
         ? { x: 0, y: 0, z: 0 }
@@ -339,7 +333,7 @@ export namespace HumanSegmentEntry {
     seconds: number,
     step: number,
     prepared: prepareHumanSegmentPose.IPrepared,
-  ): HumanSegmentPose.IContinued {
+  ): HumanSegmentPoseSeeds.IContinued {
     const rig: ReturnType<typeof humanRig> = humanRig(person.performer.body);
     if (previous === undefined) {
       const pose: IAutoMoviePose = HumanSegmentPose.initial(
@@ -358,22 +352,25 @@ export namespace HumanSegmentEntry {
         samples: [pose, pose, pose],
       };
     }
+    // Bound after narrowing: the hoisted `read` below reads it.
+    const entered: IAutoMovieMotionHumanSegment = previous;
     const poses: Map<number, IAutoMoviePose> = new Map();
-    const read: (t: number) => IAutoMoviePose = (t: number): IAutoMoviePose => {
+    function read(t: number): IAutoMoviePose {
       let pose: IAutoMoviePose | undefined = poses.get(t);
       if (pose === undefined) {
-        pose = HumanSegmentPose(person, previous, t, prepared);
+        pose = HumanSegmentPose(person, entered, t, prepared);
         poses.set(t, pose);
       }
       return pose;
-    };
-    const state: IAutoMoviePoseState = AutoMovieEngineMotionSampling.samplePoseVelocity(
-      read,
-      seconds,
-      step,
-      "before",
-      rig,
-    );
+    }
+    const state: IAutoMoviePoseState =
+      AutoMovieEngineMotionSampling.samplePoseVelocity(
+        read,
+        seconds,
+        step,
+        "before",
+        rig,
+      );
     return {
       state,
       samples: [read(seconds), read(seconds - step), read(seconds - 2 * step)],
@@ -397,9 +394,12 @@ export namespace HumanSegmentEntry {
     seconds: number,
     blend: number,
     prepared: prepareHumanSegmentPose.IPrepared,
-  ): HumanSegmentPose.IContinued {
+  ): HumanSegmentPoseSeeds.IContinued {
     return HumanSegmentPose.continued(
-      (t: number, near?: HumanSegmentPose.INear): HumanSegmentPose.ISeeded =>
+      (
+        t: number,
+        near?: HumanSegmentPoseSeeds.INear,
+      ): HumanSegmentPose.ISeeded =>
         HumanSegmentPose.seeded(person, previous, t, near, prepared),
       seconds,
       "before",
@@ -420,11 +420,6 @@ type SupportsPart = "leftFoot" | "rightFoot";
 type EntryResult =
   | [[AutoMovieHumanSide, IAutoMovieMotionHumanGraspUse.IUse]]
   | [];
-
-/*
- * The alternatives of `EntryPlantedPart2`'s site.
- */
-type EntryPlantedPart2 = "leftFoot" | "rightFoot";
 
 /*
  * The alternatives of `EntryPlantedPart`'s site.

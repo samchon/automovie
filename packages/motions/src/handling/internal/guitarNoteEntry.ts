@@ -17,12 +17,18 @@ export namespace guitarNoteEntry {
     p: Pick<IAutoMovieMotionHumanGuitarNote, NoteTimes>,
   ): void {
     const { stopAt, pluckAt, releaseAt, duration } = p;
-    if (!(0 < stopAt && stopAt < pluckAt && pluckAt < releaseAt && releaseAt < duration))
+    if (
+      0 >= stopAt ||
+      stopAt >= pluckAt ||
+      pluckAt >= releaseAt ||
+      releaseAt >= duration
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "stopAt",
         value: [stopAt, pluckAt, releaseAt, duration],
-        reason: "the note needs strictly increasing finite times from entry to clearance",
+        reason:
+          "the note needs strictly increasing times from entry to clearance",
         fix: "give 0 < stopAt < pluckAt < releaseAt < duration in seconds",
       });
   }
@@ -46,9 +52,17 @@ export namespace guitarNoteEntry {
    */
   export function instrument(
     subject: string,
-    prop: Pick<IAutoMovieMotionHumanPropReader["prop"], "fixed" | "motion" | "worn" | "mounted">,
+    prop: Pick<
+      IAutoMovieMotionHumanPropReader["prop"],
+      "fixed" | "motion" | "worn" | "mounted"
+    >,
   ): void {
-    if (prop.fixed !== true || prop.motion !== undefined || prop.worn !== undefined || prop.mounted !== undefined)
+    if (
+      prop.fixed !== true ||
+      prop.motion !== undefined ||
+      prop.worn !== undefined ||
+      prop.mounted !== undefined
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "prop",

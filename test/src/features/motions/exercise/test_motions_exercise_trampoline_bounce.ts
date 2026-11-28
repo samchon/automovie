@@ -1,8 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import {
-  trampolineBounce
-} from "../../../../../packages/motions/src/exercise/internal/trampolineBounce";
 import { TestValidator } from "@nestia/e2e";
+
+import { trampolineBounce } from "../../../../../packages/motions/src/exercise/internal/trampolineBounce";
 
 /**
  * The `trampolineBounce` law's bed (`trampolineBounce.deflection`): the
@@ -18,10 +17,13 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_exercise_trampoline_bounce(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const balance = (fall: number, x: number): number =>
-    (trampolineBounce.K1 * x * x) / 2 +
-    (trampolineBounce.K3 * x ** 4) / 4 -
-    70 * g * (fall + x);
+  function balance(fall: number, x: number): number {
+    return (
+      (trampolineBounce.K1 * x * x) / 2 +
+      (trampolineBounce.K3 * x ** 4) / 4 -
+      70 * g * (fall + x)
+    );
+  }
   const one: number = trampolineBounce.deflection(70, 1);
   const two: number = trampolineBounce.deflection(70, 2);
   TestValidator.predicate(

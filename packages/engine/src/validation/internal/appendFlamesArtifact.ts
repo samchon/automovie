@@ -4,7 +4,7 @@ import type {
   IAutoMovieModel,
   IAutoMoviePracticalLightBinding,
   IAutoMovieSceneNode,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { heskestadFlameHeight } from "../../film/flame/internal/heskestadFlameHeight";
@@ -14,9 +14,9 @@ import { validateColor } from "./validateColor";
  * Check a shot's flame cues, appending findings under `$input.flames`.
  *
  * Every cue has an id unique in the shot, a staged node, a nonnegative
- * safe-integer seed and a positive finite size; an open fire also needs a
+ * safe-integer seed and a positive size; an open fire also needs a
  * diameter of at least 0.04 m and a positive Heskestad height. An `on` interval
- * is `0 <= start < end <= duration`. `emission`, a positive finite luminance
+ * is `0 <= start < end <= duration`. `emission`, a positive luminance
  * with a valid colour, is present exactly when `light` is absent, and no two
  * cues name one `light`.
  *
@@ -32,23 +32,8 @@ export function appendFlamesArtifact(
   flames: readonly IAutoMovieFlameCue[] | undefined,
   sceneNodes: readonly Pick<IAutoMovieSceneNode, "id" | "model">[],
   duration: number,
-  collector: IAutoMovieViolationCollector,
-  context: {
-    /*
-     * The registered models the cues' nodes stage.
-     */
-    models?: readonly FlameEmitterModel[];
-
-    /*
-     * The shot's practical light bindings, at performance admission.
-     */
-    bindings?: readonly IAutoMoviePracticalLightBinding[];
-
-    /*
-     * Ids of the compiled shot's light clips, at the artifact boundary.
-     */
-    lights?: ReadonlySet<string>;
-  } = {},
+  collector: IAutoMovieViolationAppendSink.IPositiveRangeItems,
+  context: IAppendFlamesArtifactContext = {},
 ): void {
   const root: string = "$input.flames";
   if (flames === undefined) return;
@@ -110,7 +95,10 @@ export function appendFlamesArtifact(
     appendSize(cue.size, `${path}.size`, collector);
 
     const on: IAutoMovieFlameCue["on"] = cue.on;
-    if (on !== undefined && !(0 <= on.start && on.start < on.end && on.end <= duration))
+    if (
+      on !== undefined &&
+      (0 > on.start || on.start >= on.end || on.end > duration)
+    )
       collector.push(
         "range",
         `${path}.on`,
@@ -173,7 +161,7 @@ function appendPlace(
   path: string,
   staged: ReadonlyMap<string, string>,
   models: ReadonlyMap<string, FlameEmitterModel> | undefined,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const modelId: string | undefined = staged.get(cue.node);
   if (modelId === undefined) {
@@ -215,12 +203,8 @@ function appendLight(
   cue: IAutoMovieFlameCue,
   light: string,
   path: string,
-  context: {
-    bindings: ReadonlyMap<string, IAutoMoviePracticalLightBinding> | undefined;
-    lights: ReadonlySet<string> | undefined;
-    bound: Set<string>;
-  },
-  collector: IAutoMovieViolationCollector,
+  context: IAppendLightContext,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const binding: IAutoMoviePracticalLightBinding | undefined =
     context.bindings?.get(light);
@@ -269,13 +253,13 @@ function appendLight(
 }
 
 /*
- * Check one flame size: positive finite dimensions, and for an open fire a
+ * Check one flame size: positive dimensions, and for an open fire a
  * diameter of at least 0.04 m and a positive Heskestad height.
  */
 function appendSize(
   size: IAutoMovieFlameCue["size"],
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink.IPositive,
 ): void {
   if (size.kind === "small") {
     collector.positive(`${path}.height`, size.height, "small flame height (m)");
@@ -291,7 +275,7 @@ function appendSize(
       "open fire heat release (kW)",
     );
     collector.positive(`${path}.diameter`, diameter, "open fire diameter (m)");
-    if (!(diameter >= MIN_OPEN_DIAMETER))
+    if (diameter < MIN_OPEN_DIAMETER)
       collector.push(
         "range",
         `${path}.diameter`,
@@ -300,7 +284,7 @@ function appendSize(
       );
     else if (
       heatRelease > 0 &&
-      !(heskestadFlameHeight(heatRelease, diameter) > 0)
+      heskestadFlameHeight(heatRelease, diameter) <= 0
     )
       collector.push(
         "range",
@@ -309,4 +293,27 @@ function appendSize(
         heatRelease,
       );
   }
+}
+
+interface IAppendFlamesArtifactContext {
+  /*
+   * The registered models the cues' nodes stage.
+   */
+  models?: readonly FlameEmitterModel[];
+
+  /*
+   * The shot's practical light bindings, at performance admission.
+   */
+  bindings?: readonly IAutoMoviePracticalLightBinding[];
+
+  /*
+   * Ids of the compiled shot's light clips, at the artifact boundary.
+   */
+  lights?: ReadonlySet<string>;
+}
+
+interface IAppendLightContext {
+  bindings: ReadonlyMap<string, IAutoMoviePracticalLightBinding> | undefined;
+  lights: ReadonlySet<string> | undefined;
+  bound: Set<string>;
 }

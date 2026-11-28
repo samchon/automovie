@@ -35,11 +35,12 @@ export function test_engine_geometry_split_fan_skin(): void {
       const key: string = a < b ? `${a},${b}` : `${b},${a}`;
       uses.set(key, (uses.get(key) ?? 0) + 1);
     }
-  const free = (v: number): boolean =>
-    [0.06, -0.09].some(
+  function free(v: number): boolean {
+    return [0.06, -0.09].some(
       (z: number): boolean =>
         Math.abs(real.mesh.positions[3 * v + 2]! - z) < 1e-7,
     );
+  }
   let open: number = 0;
   let over: number = 0;
   for (const [key, count] of uses) {

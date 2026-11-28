@@ -1,8 +1,8 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import type {
   IAutoMovieCollectPhysicalSupports,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSupportPatch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -10,12 +10,13 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEnginePhysicalStanceSeat } from "../AutoMovieEnginePhysicalStanceSeat";
+import { AutoMovieEnginePhysicalSwingReference } from "../AutoMovieEnginePhysicalSwingReference";
+import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalSupportFootprint } from "./physicalSupportFootprint";
 import { physicalSupportPoint } from "./physicalSupportPoint";
-import { AutoMovieEnginePhysicalSwingReference } from "../AutoMovieEnginePhysicalSwingReference";
 
 /*
  * What the balance controller reads of one body this substep, shared by its
@@ -45,7 +46,10 @@ export function physicalBalanceSense(
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
           rigid.translation(),
-          AutoMovieEngineQuaternion.rotateVector(rigid.rotation(), segment.centerOfMass),
+          AutoMovieEngineQuaternion.rotateVector(
+            rigid.rotation(),
+            segment.centerOfMass,
+          ),
         ),
         segment.mass / input.profile.mass,
       ),
@@ -56,7 +60,10 @@ export function physicalBalanceSense(
         rigid.velocityAtPoint(
           AutoMovieEngineVector3.add(
             rigid.translation(),
-            AutoMovieEngineQuaternion.rotateVector(rigid.rotation(), segment.centerOfMass),
+            AutoMovieEngineQuaternion.rotateVector(
+              rigid.rotation(),
+              segment.centerOfMass,
+            ),
           ),
         ),
         segment.mass / input.profile.mass,
@@ -70,27 +77,29 @@ export function physicalBalanceSense(
       !input.profile.joints.some((joint) => joint.child === segment.bone),
   )!;
 
-  const limb = (bone: string): AutoMovieEnginePhysicalBalanceTypes.ILimb =>
-    limbs.find(
+  function limb(bone: string): AutoMovieEnginePhysicalBalanceTypes.ILimb {
+    return limbs.find(
       (candidate: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
         candidate.bone === bone,
     )!;
-  const authored = (bone: string): IAutoMovieVector3 =>
-    physicalSupportPoint(input.targets[bone]!, limb(bone).localPoint);
-  const actual = (bone: string): IAutoMovieVector3 => {
+  }
+  function authored(bone: string): IAutoMovieVector3 {
+    return physicalSupportPoint(input.targets[bone]!, limb(bone).localPoint);
+  }
+  function actual(bone: string): IAutoMovieVector3 {
     const rigid: AutoMovieEngineXpbdBody = input.segments.get(bone)!;
     return physicalSupportPoint(
       { position: rigid.translation(), rotation: rigid.rotation() },
       limb(bone).localPoint,
     );
-  };
-  const footprint = (
+  }
+  function footprint(
     of: AutoMovieEnginePhysicalBalanceTypes.ILimb,
     state: Readonly<
       Pick<IAutoMoviePhysicalRecoveryState, "seating" | "offsets">
     >,
     at?: IAutoMovieVector3,
-  ): IAutoMoviePhysicalSupportPatch => {
+  ): IAutoMoviePhysicalSupportPatch {
     // A seated foot bears with its outline where it is planted: its authored
     // pose moved by its landed offset. An unseated one bears on its face at
     // its present pose, the edge it rolled onto (`AutoMovieEnginePhysicalStanceBalance
@@ -103,25 +112,21 @@ export function physicalBalanceSense(
     const points: IAutoMovieVector3[] = physicalSupportFootprint(
       input.profile,
       at !== undefined || (seat && (seat.flat ?? 1) > 0)
-        ? Object.fromEntries(
-            (of.contacts ?? [of.bone]).flatMap((carrier: string) =>
-              input.targets[carrier]
-                ? [
-                    [
-                      carrier,
-                      {
-                        position: AutoMovieEngineVector3.add(
-                          input.targets[carrier]!.position,
-                          { x: offset.x, y: 0, z: offset.z },
-                        ),
-                        rotation: input.targets[carrier]!.rotation,
-                      },
-                    ],
-                  ]
-                : [],
-            ),
-          )
-        : input.segments,
+        ? (carrier: string): IAutoMovieRigidTransform | undefined => {
+            const pose: IAutoMovieRigidTransform | undefined =
+              input.targets[carrier];
+            return pose === undefined
+              ? undefined
+              : {
+                  position: AutoMovieEngineVector3.add(pose.position, {
+                    x: offset.x,
+                    y: 0,
+                    z: offset.z,
+                  }),
+                  rotation: pose.rotation,
+                };
+          }
+        : physicalSupportFootprint.native(input.segments),
       of,
       input.floor,
     );
@@ -143,7 +148,7 @@ export function physicalBalanceSense(
         1 / points.length,
       ),
     };
-  };
+  }
 
   return {
     ...input,
@@ -166,7 +171,7 @@ export function physicalBalanceSense(
     grounded: (of: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
       physicalSupportFootprint.grounded(
         input.profile,
-        input.segments,
+        physicalSupportFootprint.native(input.segments),
         of,
         input.floor,
       ),
@@ -177,12 +182,13 @@ export function physicalBalanceSense(
             candidate.bone === bone,
         );
       const goal: IAutoMovieRigidTransform | undefined = input.targets[bone];
-      const rigid: AutoMovieEngineXpbdBody | undefined = input.segments.get(bone);
+      const rigid: AutoMovieEngineXpbdBody | undefined =
+        input.segments.get(bone);
       if (!segment || !goal || !rigid) return 0;
       const vertices: IAutoMovieVector3[] = physicalSupportFootprint
         .colliders(segment)
         .flatMap(
-          (shape): IAutoMovieVector3[] =>
+          (shape: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] =>
             physicalSupportFootprint.corners(shape) ?? [],
         );
       if (vertices.length === 0) return 0;
@@ -198,7 +204,8 @@ export function physicalBalanceSense(
       const heights: number[] = vertices
         .filter(
           (_: IAutoMovieVector3, index: number): boolean =>
-            planted[index]! <= lowest + AutoMovieEnginePhysicalStanceBalance.LIFT,
+            planted[index]! <=
+            lowest + AutoMovieEnginePhysicalStanceBalance.LIFT,
         )
         .map(
           (vertex: IAutoMovieVector3): number =>
@@ -226,7 +233,10 @@ export function physicalBalanceSense(
       ),
     hang: (of: AutoMovieEnginePhysicalBalanceTypes.ILimb): number => {
       const at: IAutoMovieVector3 = actual(of.bone);
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, authored(of.bone));
+      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        at,
+        authored(of.bone),
+      );
       return AutoMovieEnginePhysicalSwingReference.hang({
         profile: input.profile,
         carriers: of.contacts ?? [of.bone],
@@ -254,7 +264,10 @@ export function physicalBalanceSense(
       const patch: IAutoMoviePhysicalSupportPatch = footprint(
         limb(bone),
         { offsets },
-        AutoMovieEngineVector3.add(authored(bone), offsets[bone] ?? { x: 0, y: 0, z: 0 }),
+        AutoMovieEngineVector3.add(
+          authored(bone),
+          offsets[bone] ?? { x: 0, y: 0, z: 0 },
+        ),
       );
       const endpoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         authored(bone),

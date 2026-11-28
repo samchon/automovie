@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -15,17 +19,17 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /**
  * Read the direct goals of one placed water polo ball.
  *
- * The fixed goal's `mouth` aperture uses metres and a level frame with
- * `+Z` toward the field. Its origin is on the sill at the waterline. A
- * drag-free spherical flight must approach from the field and pass with
- * its entire sphere inside the mouth. Its centre crosses the goal line
- * for scoring at local `z = -radius`, before the flight ends, is captured,
- * or is superseded by another launch.
+ * The fixed goal's `mouth` aperture uses metres and a level frame with `+Z`
+ * toward the field. Its origin is on the sill at the waterline. A drag-free
+ * spherical flight must approach from the field and pass with its entire sphere
+ * inside the mouth. Its centre crosses the goal line for scoring at local `z =
+ * -radius`, before the flight ends, is captured, or is superseded by another
+ * launch.
  *
  * @param params Film, ball subject ID, and its fixed scoring goal.
  * @returns Credited goals in flight order.
- * @throws {AutoMovieMotionHumanRefusal} If the goal is movable or the
- *   mouth has no positive dimensions or level frame.
+ * @throws {AutoMovieMotionHumanRefusal} If the goal is movable or the mouth has
+ *   no positive dimensions or level frame.
  */
 export function scoreWaterPoloGoal(
   params: scoreWaterPoloGoal.IGoal,
@@ -39,13 +43,17 @@ export function scoreWaterPoloGoal(
     goal.motion !== undefined ||
     mouth?.width === undefined ||
     mouth.height === undefined ||
-    !(mouth.width > 0 && mouth.height > 0)
+    mouth.width <= 0 ||
+    mouth.height <= 0
   )
     throw invalidGoal(goal);
   const frame: IAutoMovieRigidTransform = film.prop(goal.subject, 0);
   const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, mouth.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      mouth.frame.translation,
+    ),
   );
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     frame.rotation,
@@ -54,16 +62,24 @@ export function scoreWaterPoloGoal(
 
   // The scoring plane must stand vertical with the waterline as its sill,
   // so a level mouth frame is required within rounding of a unit vector.
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   if (Math.abs(up.x) > LEVEL || Math.abs(up.z) > LEVEL || up.y < 1 - LEVEL)
     throw invalidGoal(goal);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(rotation);
-  const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(point, position));
+  const inverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(rotation);
+  function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(point, position),
+    );
+  }
   const cues: IAutoMovieMotionHumanWaterPolo.ICue[] = [];
   for (const flight of film.flights(ball)) {
     // A spherical launch's projectile is the ball's physical centre, so the
@@ -168,7 +184,9 @@ const LEVEL: number = 1e-8;
 /*
  * A fixed aperture and a level frame give the rule its scoring plane.
  */
-function invalidGoal(goal: IAutoMovieMotionHumanProp): AutoMovieMotionHumanRefusal {
+function invalidGoal(
+  goal: IAutoMovieMotionHumanProp,
+): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "affordance",
     axis: "goal",

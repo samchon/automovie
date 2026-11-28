@@ -1,17 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  humanTetherCatenary
-} from "../../../../../packages/motions/src/perform/internal/humanTetherCatenary";
-import {
-  humanTetherReach
-} from "../../../../../packages/motions/src/perform/internal/humanTetherReach";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanTetherCatenary } from "../../../../../packages/motions/src/perform/internal/humanTetherCatenary";
+import { humanTetherReach } from "../../../../../packages/motions/src/perform/internal/humanTetherReach";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /**
  * A line between props: `humanTetherCatenary` hangs a slack line as its

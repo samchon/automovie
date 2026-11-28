@@ -22,13 +22,11 @@ import {
  * to 1; `v`, the point's polar direction in that plane, a turn from 0 to 1;
  * and `offset`, its distance outside the surface along that direction in
  * metres, negative inside.
- * Error when the point is not finite or correspondence is parameter.
+ * Error when correspondence is parameter.
  */
-export const locateSweepPoint: (
+export function locateSweepPoint(
   props: IAutoMovieLocateSweepPoint.IProps,
-) => IAutoMovieLocateSweepPoint.IResult = (
-  props: IAutoMovieLocateSweepPoint.IProps,
-): IAutoMovieLocateSweepPoint.IResult => {
+): IAutoMovieLocateSweepPoint.IResult {
   const { surface, point }: typeof props = props;
   if (surface.sweep.correspondence === "parameter")
     throw new Error("sweep point location requires direction correspondence");
@@ -66,11 +64,7 @@ export const locateSweepPoint: (
   if (previous === 0) candidates.push(1);
   if (candidates.length === 0)
     candidates.push(Math.abs(plane(0)) <= Math.abs(plane(1)) ? 0 : 1);
-  let best: {
-    u: number;
-    v: number;
-    offset: number;
-  } | null = null;
+  let best: ILocateSweepPointBest | null = null;
   for (const u of candidates) {
     const f: IAutoMovieSweepFrame = surface.frame(u);
     const d: IAutoMovieVector3 = {
@@ -87,7 +81,7 @@ export const locateSweepPoint: (
       best = { u, v, offset };
   }
   return best!;
-};
+}
 
 /*
  * Even samples of the spine parameter a sign change of the plane distance is
@@ -98,3 +92,9 @@ const SAMPLES: number = 128;
  * Bisection steps that place the plane on the point; each halves the bracket.
  */
 const BISECTIONS: number = 48;
+
+interface ILocateSweepPointBest {
+  u: number;
+  v: number;
+  offset: number;
+}

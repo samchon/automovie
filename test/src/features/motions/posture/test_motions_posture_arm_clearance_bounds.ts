@@ -1,22 +1,15 @@
 import type { AutoMovieEngineMotionBound } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanArmShapeBox
-} from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
-import {
-  HumanArmSweepGradient
-} from "../../../../../packages/motions/src/posture/internal/HumanArmSweepGradient";
-import {
-  HumanArmTrajectoryClusters
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryClusters";
-import {
-  HumanArmTrajectoryLinks
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLinks";
-import {
-  HumanArmTrajectorySweepBound
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweepBound";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
+import { HumanArmSweepGradient } from "../../../../../packages/motions/src/posture/internal/HumanArmSweepGradient";
+import { HumanArmTrajectoryClusters } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryClusters";
+import { HumanArmTrajectoryLinks } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLinks";
+import { HumanArmTrajectorySweepBound } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweepBound";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
 
@@ -37,37 +30,36 @@ const BOX_ROUNDING: number = 1e-12 + 3 * Number.EPSILON;
  *
  * 1. Backwards frames at elapsed times 0, 2 and 3 travel 4 and 3 metres on
  *    orthogonal axes. Between 0.5 and 2.5 s the bound travels 4.5 metres.
- * 2. From elapsed second 1 a gap of 3 metres first closes at 2 + 1/3 s.
- *    With one frame there is no travel bound.
- * 3. Corners (-1, 0, 0) and (1, 0, 0) bound their part by a radius-one
- *    sphere at the origin. A different part at x = 7 stays separate. A
- *    probe sphere centred at x = 1.08 with radius 0.05 enters the first
- *    part's nominal 0.05-m reach, whereas one at x = 1.12 stays outside.
- * 4. A chord of length four has its closest point at three. The closest
- *    normal apportions to the two endpoints by one quarter and three
- *    quarters. A half-turn of the second endpoint reverses its local normal.
- *    With a collapsed chord the normal stays entirely on the first point.
- * 5. An eighth-metre ball turns 90 degrees one metre from its pivot. The
- *    obstacle is half a metre from the centre chord, and the probes can
- *    protrude another eighth. The widened gap is `1/4 − 9π²/256` metres,
- *    between the allowances −1/8 and −1/16. Missing material does not certify.
- * 6. A quarter-metre capsule's axis stays an eighth of a metre from a point.
- *    Its signed clearance is −1/8. An allowance of −3/8 must still locate
- *    the separating direction. A point on the axis has no core separation.
- * 7. Inside a unit cube, the chord from (1/2, 1/8, 0) to (1/4, 5/8, 0)
- *    minimizes the two active planes' maximum at (3/8, 3/8, 0). Their
- *    slopes along the chord are −1/4 and 1/2. The stationarity condition for
- *    this epigraph problem gives weights 2/3 and 1/3 on +X and +Y.
- * 8. A fixed hull's local box contains the origin one metre from its nearest
- *    face. The point (3, 6, 4) lies one and two metres past its x and y faces.
- *    Two half-turns and translations put both points in the world while
- *    preserving their signed clearances and the prepared local extrema.
- *
- * @see https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf Boyd and Vandenberghe, §5.5.3, Eq. (5.49).
+ * 2. From elapsed second 1 a gap of 3 metres first closes at 2 + 1/3 s. With one
+ *    frame there is no travel bound.
+ * 3. Corners (-1, 0, 0) and (1, 0, 0) bound their part by a radius-one sphere at
+ *    the origin. A different part at x = 7 stays separate. A probe sphere
+ *    centred at x = 1.08 with radius 0.05 enters the first part's nominal
+ *    0.05-m reach, whereas one at x = 1.12 stays outside.
+ * 4. A chord of length four has its closest point at three. The closest normal
+ *    apportions to the two endpoints by one quarter and three quarters. A
+ *    half-turn of the second endpoint reverses its local normal. With a
+ *    collapsed chord the normal stays entirely on the first point.
+ * 5. An eighth-metre ball turns 90 degrees one metre from its pivot. The obstacle
+ *    is half a metre from the centre chord, and the probes can protrude another
+ *    eighth. The widened gap is `1/4 − 9π²/256` metres, between the allowances
+ *    −1/8 and −1/16. Missing material does not certify.
+ * 6. A quarter-metre capsule's axis stays an eighth of a metre from a point. Its
+ *    signed clearance is −1/8. An allowance of −3/8 must still locate the
+ *    separating direction. A point on the axis has no core separation.
+ * 7. Inside a unit cube, the chord from (1/2, 1/8, 0) to (1/4, 5/8, 0) minimizes
+ *    the two active planes' maximum at (3/8, 3/8, 0). Their slopes along the
+ *    chord are −1/4 and 1/2. The stationarity condition for this epigraph
+ *    problem gives weights 2/3 and 1/3 on +X and +Y.
+ * 8. A fixed hull's local box contains the origin one metre from its nearest face.
+ *    The point (3, 6, 4) lies one and two metres past its x and y faces. Two
+ *    half-turns and translations put both points in the world while preserving
+ *    their signed clearances and the prepared local extrema.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes time-travel screens, per-part conservative bounds, angular growth and signed closest-feature witnesses.
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates typed travel chords, placed sphere and convex fixtures, signed allowances and endpoint-frame gradients.
  * @evidence contracts/development/testing.md#independent-expectations Orthogonal motion gives 4.5 m over the stated interval and first noncertified time 2⅓ s. The cube planes balance at (3/8, 3/8, 0) with independent KKT weights 2/3 and 1/3.
+ * @see https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf Boyd and Vandenberghe, §5.5.3, Eq. (5.49).
  */
 export function test_motions_posture_arm_clearance_bounds(): void {
   const clock: Parameters<typeof HumanArmTrajectorySweepBound.chords>[0] = {
@@ -81,7 +73,11 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   const bound: AutoMovieEngineMotionBound.IPrepared =
     HumanArmTrajectorySweepBound.chords(clock, 2, [2, 1, 0], course)!;
   TestValidator.equals("the elapsed times", bound.times, [0, 2, 3]);
-  TestValidator.equals("travel through both chords", bound.travel(0.5, 2.5), 4.5);
+  TestValidator.equals(
+    "travel through both chords",
+    bound.travel(0.5, 2.5),
+    4.5,
+  );
   TestValidator.predicate(
     "the first non-certified instant",
     nclose(bound.advance(1, 3), 2 + 1 / 3, TIME_ROUNDING),
@@ -105,8 +101,16 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   ]);
   TestValidator.predicate(
     "retain potentially close spheres and omit separated spheres",
-    HumanArmTrajectoryClusters.reaches(clusters[0]!, { x: 1.08, y: 0, z: 0 }, 0.05) &&
-      !HumanArmTrajectoryClusters.reaches(clusters[0]!, { x: 1.12, y: 0, z: 0 }, 0.05),
+    HumanArmTrajectoryClusters.reaches(
+      clusters[0]!,
+      { x: 1.08, y: 0, z: 0 },
+      0.05,
+    ) &&
+      !HumanArmTrajectoryClusters.reaches(
+        clusters[0]!,
+        { x: 1.12, y: 0, z: 0 },
+        0.05,
+      ),
   );
 
   const start: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -132,7 +136,10 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   TestValidator.equals(
     "the closest-point gradient in the two endpoint frames",
     HumanArmSweepGradient.ends(sphere, witness),
-    [{ x: 0, y: -1 / 4, z: 0 }, { x: 0, y: 3 / 4, z: 0 }],
+    [
+      { x: 0, y: -1 / 4, z: 0 },
+      { x: 0, y: 3 / 4, z: 0 },
+    ],
   );
   TestValidator.equals(
     "a collapsed chord reads only its first endpoint",
@@ -151,12 +158,13 @@ export function test_motions_posture_arm_clearance_bounds(): void {
     { points: [ball[0]!.points[0]!, { x: 0, y: 1, z: 0 }], radius: 1 / 8 },
   ];
   const diagonal: number = 0.5 + 0.5 / Math.sqrt(2);
-  const obstacle: Parameters<typeof HumanArmTrajectoryLinks.certifiesTurn>[4] = {
-    points: [{ x: diagonal, y: diagonal, z: 0 }],
-    radius: 0,
-  };
-  const keeps = (floor: number): boolean =>
-    HumanArmTrajectoryLinks.certifiesTurn(
+  const obstacle: Parameters<typeof HumanArmTrajectoryLinks.certifiesTurn>[4] =
+    {
+      points: [{ x: diagonal, y: diagonal, z: 0 }],
+      radius: 0,
+    };
+  function keeps(floor: number): boolean {
+    return HumanArmTrajectoryLinks.certifiesTurn(
       ball,
       cast,
       start,
@@ -165,6 +173,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
       1 / 8,
       floor,
     );
+  }
   TestValidator.predicate(
     "the physical angular bound respects the existing signed allowance",
     keeps(-1 / 8) && !keeps(-1 / 16),
@@ -184,10 +193,16 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   );
 
   const capsule: Parameters<typeof HumanArmTrajectoryLinks.certifiesTurn>[0] = [
-    { points: [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], radius: 1 / 4 },
+    {
+      points: [
+        { x: -1, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+      ],
+      radius: 1 / 4,
+    },
   ];
-  const separated = (y: number): boolean =>
-    HumanArmTrajectoryLinks.certifiesTurn(
+  function separated(y: number): boolean {
+    return HumanArmTrajectoryLinks.certifiesTurn(
       capsule,
       capsule,
       start,
@@ -196,6 +211,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
       0,
       -3 / 8,
     );
+  }
   TestValidator.predicate(
     "negative allowance still requires separation of the convex cores",
     separated(1 / 8) && !separated(0),
@@ -259,8 +275,9 @@ export function test_motions_posture_arm_clearance_bounds(): void {
     centre: { x: 4, y: 4, z: 10 },
     radius: 9,
   };
-  const hullBox: NonNullable<typeof hull.hullBox> =
-    HumanArmShapeBox.prepare(hull.shape)!;
+  const hullBox: NonNullable<typeof hull.hullBox> = HumanArmShapeBox.prepare(
+    hull.shape,
+  )!;
   TestValidator.equals(
     "the prepared local hull extrema",
     [...hullBox],

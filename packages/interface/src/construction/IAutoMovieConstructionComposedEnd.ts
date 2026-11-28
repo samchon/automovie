@@ -25,11 +25,7 @@ export namespace IAutoMovieConstructionComposedEnd {
      * The section's point at a child phase, mm, with its derivative in the
      * phase; period `2 pi`.
      */
-    at: (psi: number) => {
-      point: AutoMovieVector3Tuple;
-      first: AutoMovieVector3Tuple;
-      second?: AutoMovieVector3Tuple;
-    };
+    at: (psi: number) => ISectionAtResult;
 
     /** The child's axis at the section, unit, into the child. */
     axis: AutoMovieVector3Tuple;
@@ -75,11 +71,7 @@ export namespace IAutoMovieConstructionComposedEnd {
      * derivative in `t` and, where the section supplies one, its second; the
      * first derivative turns at each whole `t`, a fork.
      */
-    at: (t: number) => {
-      point: AutoMovieVector3Tuple;
-      first: AutoMovieVector3Tuple;
-      second?: AutoMovieVector3Tuple;
-    };
+    at: (t: number) => IOutlineAtResult;
 
     /**
      * The distance in the end plane from a point's foot on the plane to the
@@ -150,5 +142,19 @@ export namespace IAutoMovieConstructionComposedEnd {
 
     /** The composed outline as one closed curve. */
     outline: IOutline;
+  }
+
+  /** The result of `at` of `ISection`. */
+  export interface ISectionAtResult {
+    point: AutoMovieVector3Tuple;
+    first: AutoMovieVector3Tuple;
+    second?: AutoMovieVector3Tuple;
+  }
+
+  /** The result of `at` of `IOutline`. */
+  export interface IOutlineAtResult {
+    point: AutoMovieVector3Tuple;
+    first: AutoMovieVector3Tuple;
+    second?: AutoMovieVector3Tuple;
   }
 }

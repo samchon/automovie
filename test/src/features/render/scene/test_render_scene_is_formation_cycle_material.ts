@@ -1,12 +1,17 @@
-import { type IAutoMovieRenderFormationCycle, AutoMovieRenderFormationCycle, AutoMovieRenderDualQuaternionSkinning } from "@automovie/render";
+import {
+  AutoMovieRenderDualQuaternionSkinning,
+  AutoMovieRenderFormationCycle,
+  type IAutoMovieRenderFormationCycle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { isFormationCycleMaterial } from "../../../../../packages/render/src/scene/internal/isFormationCycleMaterial";
 import { createFormationCycleLiteral } from "../../internal/createFormationCycleLiteral";
 
 /**
- * `isFormationCycleMaterial` finds the formation cycle's shader patch
- * among a material's patches.
+ * `isFormationCycleMaterial` finds the formation cycle's shader patch among a
+ * material's patches.
  *
  * Scenarios:
  *
@@ -26,15 +31,15 @@ export function test_render_scene_is_formation_cycle_material(): void {
   AutoMovieRenderDualQuaternionSkinning.apply(skinned);
   const both: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
   AutoMovieRenderFormationCycle.applyFormationCycleMaterial(both, cycle);
-  const cycled: boolean = AutoMovieRenderFormationCycle.isAutoMovieFormationCycleMaterial(both);
+  const cycled: boolean = isFormationCycleMaterial(both);
   AutoMovieRenderDualQuaternionSkinning.apply(both);
   TestValidator.equals(
     "detections",
     [
-      AutoMovieRenderFormationCycle.isAutoMovieFormationCycleMaterial(plain),
-      AutoMovieRenderFormationCycle.isAutoMovieFormationCycleMaterial(skinned),
+      isFormationCycleMaterial(plain),
+      isFormationCycleMaterial(skinned),
       cycled,
-      AutoMovieRenderFormationCycle.isAutoMovieFormationCycleMaterial(both),
+      isFormationCycleMaterial(both),
       both.customProgramCacheKey() !== "automovie-formation-cycle",
     ],
     [false, false, true, true, true],

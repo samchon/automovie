@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypeFireHydrant } from "../AutoMovieArchetypeFireHydrant";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeFireHydrant } from "../AutoMovieArchetypeFireHydrant";
 import { StreetFixtureDraw } from "./StreetFixtureDraw";
 
 /*

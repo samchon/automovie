@@ -1,5 +1,7 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -7,11 +9,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanLinkCertificate
-} from "../../../../../packages/motions/src/posture/internal/HumanLinkCertificate";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanLinkCertificate } from "../../../../../packages/motions/src/posture/internal/HumanLinkCertificate";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a sphere pair's distance, metres. */
@@ -68,18 +68,21 @@ function part(offset: number): IAutoMovieMotionHumanAuditTangleModel.IPart {
  * @evidence contracts/development/testing.md#independent-expectations Subtracting radii and the required offset gives 0.65, 0.15 and 0.62 m for separated cases, −0.18 m for overlap, and negative infinity for coincident cores.
  */
 export function test_motions_posture_link_certificate(): void {
-  const a: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-    at({ x: 0, y: 0, z: 0 }),
-    sphere("a", 0.1),
-  );
-  const near: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-    at({ x: 0.5, y: 0, z: 0 }),
-    sphere("n", 0.1),
-  );
-  const b: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-    at({ x: 1, y: 0, z: 0 }),
-    sphere("b", 0.2),
-  );
+  const a: AutoMovieEnginePhysicsGjkTypes.ISolid =
+    AutoMovieEnginePhysics.physicalShapeGjkSolid(
+      at({ x: 0, y: 0, z: 0 }),
+      sphere("a", 0.1),
+    );
+  const near: AutoMovieEnginePhysicsGjkTypes.ISolid =
+    AutoMovieEnginePhysics.physicalShapeGjkSolid(
+      at({ x: 0.5, y: 0, z: 0 }),
+      sphere("n", 0.1),
+    );
+  const b: AutoMovieEnginePhysicsGjkTypes.ISolid =
+    AutoMovieEnginePhysics.physicalShapeGjkSolid(
+      at({ x: 1, y: 0, z: 0 }),
+      sphere("b", 0.2),
+    );
 
   // 1. Certify.
   TestValidator.predicate(
@@ -97,14 +100,16 @@ export function test_motions_posture_link_certificate(): void {
   );
 
   // 2. Clearance.
-  const placed = (
+  function placed(
     x: number,
     radius: number,
-  ): IAutoMovieMotionHumanColliders.IPlaced => ({
-    bone: "head",
-    pose: at({ x, y: 0, z: 0 }),
-    shapes: [sphere("s", radius)],
-  });
+  ): IAutoMovieMotionHumanColliders.IPlaced {
+    return {
+      bone: "head",
+      pose: at({ x, y: 0, z: 0 }),
+      shapes: [sphere("s", radius)],
+    };
+  }
   TestValidator.predicate(
     "two segments' clearance",
     nclose(

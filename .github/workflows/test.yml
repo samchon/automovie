@@ -26,6 +26,7 @@ jobs:
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-test-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: node --test scripts/test-sdk-public-structure.cjs scripts/test-sdk-duplicate-inventory.cjs scripts/test-motion-runtime-inventory.cjs
       - run: pnpm --filter @automovie/test start
         env:
           NODE_OPTIONS: --max-old-space-size=8192

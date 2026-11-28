@@ -1,18 +1,30 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { type AutoMovieArchetype, type AutoMovieArchetypeCourse, AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal, type AutoMovieArchetypeRide } from "../core";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedDatumRide } from "./AutoMovieArchetypeQuadrupedDatumRide";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import { EquineFordBarReads } from "./equine/EquineFordBarReads";
+import { EquineFordConstants } from "./equine/EquineFordConstants";
 import { EquineSwimPose } from "./equine/EquineSwimPose";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
 import { QuadrupedFootingClearance } from "./quadruped/QuadrupedFootingClearance";
 import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 import { QuadrupedWorldPose } from "./quadruped/QuadrupedWorldPose";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
-import { EquineFordConstants } from "./equine/EquineFordConstants";
-import { EquineFordBarReads } from "./equine/EquineFordBarReads";
 
 /** Operations for an equid crossing authored water and banks. */
 export namespace AutoMovieArchetypeEquineFord {
@@ -22,7 +34,9 @@ export namespace AutoMovieArchetypeEquineFord {
    * @param animal The equid, in its neutral pose.
    * @param params The water, footing, three courses and authored swim.
    * @returns The crossing, sampled by film second.
-   * @throws {AutoMovieArchetypeRefusal} For invalid water or swim conditions, unreachable banks, collision with the bed or water, and refusals from the grounded rides.
+   * @throws {AutoMovieArchetypeRefusal} For invalid water or swim conditions,
+   *   unreachable banks, collision with the bed or water, and refusals from the
+   *   grounded rides.
    */
   export function create<Id extends string, D extends string>(
     animal: AutoMovieArchetype<
@@ -93,10 +107,7 @@ const { part, top, shape } = EquineFordBarReads;
  * transition or a bed met while swimming; and as the grounded ride refuses
  * its courses and footing.
  */
-function equineFord<
-  Id extends string,
-  D extends string,
->(
+function equineFord<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension>,
   params: AutoMovieArchetypeEquineFordPlan.IParams,
 ): AutoMovieArchetypeEquineFordPlan.IClip<
@@ -105,7 +116,7 @@ function equineFord<
 > {
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
   const { water, transition, swim } = params;
-  const refuse = (axis: string, value: unknown, reason: string): never => {
+  function refuse(axis: string, value: unknown, reason: string): never {
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: animal.archetype,
@@ -115,16 +126,15 @@ function equineFord<
       reason,
       fix: "Author the water, banks and swim so the animal floats where it leaves the ford and can stand where it reaches the far bank.",
     });
-  };
-  if (!(transition > 0))
+  }
+  if (transition <= 0)
     refuse(
       "transition",
       transition,
       "the cut's decay must be positive seconds",
     );
   for (const key of ["length", "speed", "cycle"] as const)
-    if (!(swim[key] > 0))
-      refuse(`swim.${key}`, swim[key], "must be finite and positive");
+    if (swim[key] <= 0) refuse(`swim.${key}`, swim[key], "must be positive");
   if (swim.length / swim.speed < transition)
     refuse(
       "swim.length",
@@ -160,18 +170,18 @@ function equineFord<
   // The floating carriage: the neutral back `immersion` below the water.
   const trunk: IAutoMovieModelPart = part(animal, "trunk");
   const level: number = water - swim.immersion - top(trunk);
-  const yaw: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    heading,
-  );
-  const carriage = (seconds: number): IAutoMovieTransform => ({
-    translation: AutoMovieEngineVector3.add(
-      { x: end.translation.x, y: level, z: end.translation.z },
-      AutoMovieEngineVector3.scale(forward, swim.speed * (seconds - float)),
-    ),
-    rotation: { ...yaw },
-    scale: { ...AutoMovieArchetypeFrame.UNIT },
-  });
+  const yaw: IAutoMovieTransform["rotation"] =
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, heading);
+  function carriage(seconds: number): IAutoMovieTransform {
+    return {
+      translation: AutoMovieEngineVector3.add(
+        { x: end.translation.x, y: level, z: end.translation.z },
+        AutoMovieEngineVector3.scale(forward, swim.speed * (seconds - float)),
+      ),
+      rotation: { ...yaw },
+      scale: { ...AutoMovieArchetypeFrame.UNIT },
+    };
+  }
   const exit: IAutoMovieTransform = carriage(land);
   const left: IAutoMovieTransform = entry.at(float).placement;
 
@@ -183,18 +193,20 @@ function equineFord<
     params.recovery.speed ?? 0,
   );
 
-  const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(animal);
+  const species: AutoMovieArchetypeQuadruped.ISpecies =
+    AutoMovieArchetypeQuadruped.species(animal);
   const world: QuadrupedWorldPose.IPrepared<Id, Dimension> = QuadrupedWorldPose(
     animal,
     QuadrupedCarriage.of(animal, species),
   );
-  const swimming = (seconds: number): QuadrupedWorldPose.IPose =>
-    EquineSwimPose(
+  function swimming(seconds: number): QuadrupedWorldPose.IPose {
+    return EquineSwimPose(
       world.neutral,
       carriage(seconds),
       phases((seconds - float) / swim.cycle),
       swim.neck,
     );
+  }
 
   // Admission: the ford floats the animal, the stroke's lowest sole and the far bank's soles.
   const floating: AutoMovieArchetype<Id, Dimension> = world.emit(
@@ -262,9 +274,11 @@ function equineFord<
   head(floating, carriage(float));
 
   // Both cuts' offsets, captured once.
-  const read = (
+  function read(
     sample: AutoMovieArchetypeRide.ISample<Id, Dimension>,
-  ): QuadrupedWorldPose.IPose => world.read(sample.archetype, sample.placement);
+  ): QuadrupedWorldPose.IPose {
+    return world.read(sample.archetype, sample.placement);
+  }
   const into: QuadrupedWorldPose.IOffset = world.capture(
     read(entry.at(float)),
     read(entry.at(float - STEP)),
@@ -514,7 +528,7 @@ function equineFord<
       ...solid,
       transform: AutoMovieArchetypeFrame.compose(placement, solid.transform!),
     });
-    if (!(lowest > water))
+    if (lowest <= water)
       refuse(
         "swim.neck",
         swim.neck,

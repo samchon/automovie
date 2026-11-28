@@ -11,14 +11,13 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
+import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 import { parseInspectionView } from "../../scene/inspection/internal/parseInspectionView";
 import { renderWithInspectionDiagnostics } from "../../scene/inspection/internal/renderWithInspectionDiagnostics";
-import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
-import { AutoMovieRenderDrawGlobals } from "../AutoMovieRenderDrawGlobals";
-import { AutoMovieDrawBeauty } from "./AutoMovieDrawBeauty";
 import { AutoMovieRenderDrawFilm } from "../AutoMovieRenderDrawFilm";
+import { AutoMovieRenderDrawGlobals } from "../AutoMovieRenderDrawGlobals";
 import { AutoMovieRenderDrawPlacement } from "../AutoMovieRenderDrawPlacement";
 import type { AutoMovieRenderDrawSubjects } from "../AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawFunction } from "../IAutoMovieRenderDrawFunction";
@@ -26,6 +25,7 @@ import type { IAutoMovieRenderDrawGlobal } from "../IAutoMovieRenderDrawGlobal";
 import type { IAutoMovieRenderDrawProps } from "../IAutoMovieRenderDrawProps";
 import type { IAutoMovieRenderDrawScene } from "../IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../IAutoMovieRenderDrawSubject";
+import { AutoMovieDrawBeauty } from "./AutoMovieDrawBeauty";
 import { describeDrawScene } from "./describeDrawScene";
 import { isPlainBeautyRequest } from "./isPlainBeautyRequest";
 import { observePlacedInspection } from "./observePlacedInspection";
@@ -117,11 +117,10 @@ export function installDraw<Props = unknown>(
   };
   // Publish one preparation promise when the first call needs a scene.
   let loading: Promise<ILoaded> | undefined;
-  const load = (): Promise<ILoaded> =>
-    (loading ??= Promise.resolve().then(async (): Promise<ILoaded> => {
-      const offered: Readonly<Record<string, IAutoMovieRenderDrawSubject>> = subjects(
-        injected.props,
-      );
+  function load(): Promise<ILoaded> {
+    return (loading ??= Promise.resolve().then(async (): Promise<ILoaded> => {
+      const offered: Readonly<Record<string, IAutoMovieRenderDrawSubject>> =
+        subjects(injected.props);
       const name: string = selectDrawSubject(
         Object.keys(offered),
         injected.subject,
@@ -142,6 +141,7 @@ export function installDraw<Props = unknown>(
         beauty: new AutoMovieDrawBeauty(renderer),
       };
     }));
+  }
 
   const draw: IAutoMovieRenderDrawFunction = {
     describe: async (): Promise<IAutoMovieDrawDescription> => {
@@ -251,15 +251,13 @@ async function drawCall(
   const factor: number = shade === "beauty" ? SUPERSAMPLE : 1;
   const width: number = call.width * factor;
   const height: number = call.height * factor;
-  const prepare: () => void = (): void => {
+  function prepare(): void {
     renderer.setClearAlpha(transparent ? 0 : 1);
     renderer.setSize(width, height, false);
-  };
+  }
 
   // 2. A fitted view's framing over the call's seconds.
-  const view: IAutoMovieInspectionView = parseInspectionView(
-    call.view,
-  );
+  const view: IAutoMovieInspectionView = parseInspectionView(call.view);
   const fitted: boolean =
     view.type === "named" && scene.views?.[view.name] === undefined;
   const bounds: IAutoMovieRenderViewerSubjectBounds | null =
@@ -268,12 +266,10 @@ async function drawCall(
     scene.camera.aspect = call.width / call.height;
     scene.camera.updateProjectionMatrix();
   }
-  const resolveAt: (
+  function resolveAt(
     at: number,
-  ) => AutoMovieRenderInspectionCamera.IResolveViewResult = (
-    at: number,
-  ): AutoMovieRenderInspectionCamera.IResolveViewResult =>
-    AutoMovieRenderInspectionCamera.resolveView({
+  ): AutoMovieRenderInspectionCamera.IResolveViewResult {
+    return AutoMovieRenderInspectionCamera.resolveView({
       view,
       text: call.view,
       bounds,
@@ -283,8 +279,10 @@ async function drawCall(
       width: call.width,
       height: call.height,
     });
-  const cameraAt: (at: number) => THREE.Camera = (at: number): THREE.Camera =>
-    resolveAt(at).camera;
+  }
+  function cameraAt(at: number): THREE.Camera {
+    return resolveAt(at).camera;
+  }
 
   // 3. The picture's plan: the shot it shows and, for the film picture, every
   // other layer of its transition placed, drawn and held, and the shown
@@ -297,8 +295,7 @@ async function drawCall(
     transparent,
     film:
       (shade === "beauty" || shade === "graphics") &&
-      (delivery ||
-        isPlainBeautyRequest({ ...call.request, shade: "beauty" })),
+      (delivery || isPlainBeautyRequest({ ...call.request, shade: "beauty" })),
     camera: cameraAt,
     prepare,
     restore: (): void => placement.restore(),

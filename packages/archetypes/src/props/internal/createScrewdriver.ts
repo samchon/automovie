@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeScrewdriver } from "../AutoMovieArchetypeScrewdriver";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeScrewdriver } from "../AutoMovieArchetypeScrewdriver";
 import { HandToolDraw } from "./HandToolDraw";
 
 /*
@@ -27,12 +28,13 @@ export function createScrewdriver(
   const {
     builder,
     d,
-  }: ReturnType<typeof HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>> =
-    HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>(
-      "screwdriver",
-      params,
-      seed,
-    );
+  }: ReturnType<
+    typeof HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>
+  > = HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>(
+    "screwdriver",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const radius: number = d.gripDiameter! / 2;
 
@@ -50,7 +52,9 @@ export function createScrewdriver(
     id: "face",
     kind: "surface",
     direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, length, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, length, 0),
+    ),
     extent: null,
   });
   return builder.build(d.mass!);

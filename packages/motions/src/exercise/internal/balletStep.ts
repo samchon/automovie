@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { DanceFootwork } from "./DanceFootwork";
 import { balletJete } from "./balletJete";
 import { balletPirouette } from "./balletPirouette";
@@ -95,7 +95,7 @@ export namespace balletStep {
     outward: number,
   ): IAdmitted {
     const turnout: number = p.turnout ?? TURNOUT;
-    if (!(turnout >= 0 && turnout <= outward))
+    if (turnout < 0 || turnout > outward)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "turnout",
@@ -110,7 +110,7 @@ export namespace balletStep {
         fix: `turn out at most ${outward.toFixed(0)} degrees`,
       });
     const position: number = Math.round(p.position ?? 1);
-    if (!(position >= 1 && position <= 5))
+    if (position < 1 || position > 5)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "position",
@@ -165,7 +165,7 @@ export namespace balletStep {
           ) ?? 0,
         );
       const split: number = p.split ?? 150;
-      if (!(split > 0 && split <= reach))
+      if (split <= 0 || split > reach)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "split",

@@ -1,20 +1,24 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace HandheldDeviceData {
   /*
    * A band in kilograms.
    */
-  export const kg = (
+  export function kg(
     minimum: number,
     maximum: number,
     source: string,
     provisional?: boolean,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("kg", minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      "kg",
+      minimum,
+      maximum,
+      source,
+      provisional,
+    );
+  }
 
   /*
    * Apple's phone specification pages; the smallest and largest rows were read on

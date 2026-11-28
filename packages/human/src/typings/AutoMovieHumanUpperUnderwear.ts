@@ -1,16 +1,14 @@
 import type { AutoMovieHumanUpperUnderwear as AutoMovieHumanUpperUnderwearContract } from "@automovie/interface";
 
-/**
- * Upper garment labels for the underwear record.
- *
- * Set `top` explicitly. The same record supplies `bottom` and the garment
- * color.
- */
+/** Closed upper underwear choices; serialized values are unchanged. */
 export namespace AutoMovieHumanUpperUnderwear {
-  /** Request no upper garment. */
-  export const None: "none" = "none" satisfies
-    AutoMovieHumanUpperUnderwearContract;
-  /** Request a bra as the upper garment. */
-  export const Bra: "bra" = "bra" satisfies
-    AutoMovieHumanUpperUnderwearContract;
+  /** No upper undergarment requested. */
+  export const None: "none" =
+    "none" satisfies AutoMovieHumanUpperUnderwearContract;
+  /**
+   * Bra covering requested; sizing and material are separate appearance
+   * concerns.
+   */
+  export const Bra: "bra" =
+    "bra" satisfies AutoMovieHumanUpperUnderwearContract;
 }

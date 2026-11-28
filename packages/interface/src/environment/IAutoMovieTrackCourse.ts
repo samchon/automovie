@@ -45,7 +45,7 @@ export namespace IAutoMovieTrackCourse {
      *
      * @param distance Metres along the course, inclusive of both ends.
      * @returns The posed frame at the distance.
-     * @throws When distance is nonfinite or outside the prepared range.
+     * @throws When distance is outside the prepared range.
      */
     frame(distance: number): IAutoMovieTransform;
   }

@@ -16,11 +16,8 @@ export function createRecoveryFileVectorTable(
   input: RecoveryFileVectorTableInput,
 ): RecoveryFileVectorTable {
   if (
-    !input ||
     input.maxRows < 1 ||
-    input.maxRows > Math.floor(Number.MAX_SAFE_INTEGER / 24) ||
-    typeof input.read !== "function" ||
-    typeof input.write !== "function"
+    input.maxRows > Math.floor(Number.MAX_SAFE_INTEGER / 24)
   )
     throw new Error("A bounded exclusive binary64 vector table is required");
   /*
@@ -44,7 +41,7 @@ export function createRecoveryFileVectorTable(
   let finished: boolean = false,
     failed: boolean = false,
     primary: unknown;
-  const operation: <T>(run: () => T) => T = <T>(run: () => T): T => {
+  function operation<T>(run: () => T): T {
     if (failed) throw primary;
     if (finished) throw new Error("A finished vector table cannot be reused");
     try {
@@ -54,11 +51,8 @@ export function createRecoveryFileVectorTable(
       primary = error;
       throw error;
     }
-  };
-  const transfer: (page: Page, writing: boolean) => void = (
-    page: Page,
-    writing: boolean,
-  ): void => {
+  }
+  function transfer(page: Page, writing: boolean): void {
     const length: number = page.valid * 24;
     let done: number = 0;
     while (done < length) {
@@ -71,13 +65,13 @@ export function createRecoveryFileVectorTable(
         throw new Error("Vector table transfer made invalid or zero progress");
       done += count;
     }
-  };
-  const flush: (page: Page) => void = (page: Page): void => {
+  }
+  function flush(page: Page): void {
     if (!page.dirty) return;
     transfer(page, true);
     page.dirty = false;
-  };
-  const pageFor: (index: number) => Page = (index: number): Page => {
+  }
+  function pageFor(index: number): Page {
     const base: number = index - (index % pageRows);
     let page: Page | undefined = pages.get(base);
     if (page) {
@@ -103,19 +97,14 @@ export function createRecoveryFileVectorTable(
     transfer(page, false);
     pages.set(base, page);
     return page;
-  };
-  const vector: (value: readonly number[]) => [number, number, number] = (
-    value: readonly number[],
-  ): [number, number, number] => {
+  }
+  function vector(value: readonly number[]): [number, number, number] {
     if (!Array.isArray(value) || value.length !== 3)
       throw new Error("A complete three-scalar vector is required");
     const copy: [number, number, number] = [value[0]!, value[1]!, value[2]!];
     return copy;
-  };
-  const store: (index: number, value: readonly number[]) => void = (
-    index: number,
-    value: readonly number[],
-  ): void => {
+  }
+  function store(index: number, value: readonly number[]): void {
     const copy: [number, number, number] = vector(value);
     const page: Page = pageFor(index),
       offset: number = (index - page.base) * 24;
@@ -123,11 +112,11 @@ export function createRecoveryFileVectorTable(
       page.buffer.writeDoubleLE(copy[axis]!, offset + axis * 8);
     page.valid = Math.max(page.valid, index - page.base + 1);
     page.dirty = true;
-  };
-  const existing: (index: number) => void = (index: number): void => {
+  }
+  function existing(index: number): void {
     if (index < 0 || index >= rows)
       throw new Error("Vector table address is outside its logical rows");
-  };
+  }
   return {
     append: (value: readonly number[]): void =>
       operation((): void => {

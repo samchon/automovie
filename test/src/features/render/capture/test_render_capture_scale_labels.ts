@@ -1,9 +1,10 @@
-import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { scaleCaptureLabels } from "../../../../../packages/render/src/capture/internal/scaleCaptureLabels";
+
 /**
- * `scaleCaptureLabels` scales labels by how many cells' short sides
- * fit the raster's short side, rounded up and at least 1.
+ * `scaleCaptureLabels` scales labels by how many cells' short sides fit the
+ * raster's short side, rounded up and at least 1.
  *
  * Scenarios:
  *
@@ -23,7 +24,7 @@ export function test_render_capture_scale_labels(): void {
       [1000, 700, 300, 400],
       [100, 50, 320, 180],
     ].map(([width, height, cellWidth, cellHeight]): number =>
-      AutoMovieRenderCapture.scaleLabels(
+      scaleCaptureLabels(
         { width: width!, height: height! },
         { cell: { width: cellWidth!, height: cellHeight! } },
       ),

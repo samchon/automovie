@@ -1,20 +1,28 @@
-import { AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeEquine, AutoMovieArchetypeQuadrupedHead, AutoMovieArchetypeHorse, type AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBuilder,
+  AutoMovieArchetypeDrawSession,
+  AutoMovieArchetypeEquine,
+  AutoMovieArchetypeHorse,
+  type AutoMovieArchetypeQuadruped,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { QuadrupedHead } from "../../../../packages/archetypes/src/animals/quadruped/QuadrupedHead";
 import { nclose } from "./nclose";
 
 /**
  * Actual complete-body head allocation and real head/ear fragment masses.
  *
- * Kubo1992 Table5 source percentages are independently restated, including their
- * printed100.4 total. These are the existing equid model's provisional horse
- * shares, not new donkey/mule anatomy measurements. Actual solids determine uniform within-segment allocation;
- * no ear density or ear mass coefficient is supplied. A genuine three-solid
- * head fixture exposes retained per-part masses through the existing fracture
- * consumer using an explicitly authored unit threshold, not a biological claim.
+ * Kubo1992 Table5 source percentages are independently restated, including
+ * their printed100.4 total. These are the existing equid model's provisional
+ * horse shares, not new donkey/mule anatomy measurements. Actual solids
+ * determine uniform within-segment allocation; no ear density or ear mass
+ * coefficient is supplied. A genuine three-solid head fixture exposes retained
+ * per-part masses through the existing fracture consumer using an explicitly
+ * authored unit threshold, not a biological claim.
  */
 export namespace EquineEarMass {
   /** The real public quadruped model, including its aggregate physical output. */
@@ -68,7 +76,10 @@ export namespace EquineEarMass {
         );
   }
 
-  /** Existing fracture output exposes actual positive plate masses and the preserved head total. */
+  /**
+   * Existing fracture output exposes actual positive plate masses and the
+   * preserved head total.
+   */
   export function fragments(findings: string[]): void {
     const rig: AutoMovieArchetypeEquine.IRig = AutoMovieArchetypeEquine.rig({
       withersHeight: 1.6,
@@ -89,7 +100,7 @@ export namespace EquineEarMass {
           draw,
           material: "skin",
         });
-      AutoMovieArchetypeQuadrupedHead.lay(
+      QuadrupedHead.lay(
         builder,
         rig,
         1.6,
@@ -156,7 +167,10 @@ export namespace EquineEarMass {
     }
   }
 
-  /** Elementary actual symmetric-solid volume, independent of production mass helpers. */
+  /**
+   * Elementary actual symmetric-solid volume, independent of production mass
+   * helpers.
+   */
   function volume(part: IAutoMovieModelPart): number {
     if (part.geometry.type !== "primitive")
       throw new Error("Head allocation requires actual primitive solids");
@@ -173,7 +187,10 @@ export namespace EquineEarMass {
     throw new Error(`Unsupported actual head allocation solid: ${shape.type}`);
   }
 
-  /** A missing physical part is a real failed observation, never a zero placeholder. */
+  /**
+   * A missing physical part is a real failed observation, never a zero
+   * placeholder.
+   */
   function part(
     model: { parts: readonly IAutoMovieModelPart[] },
     id: string,

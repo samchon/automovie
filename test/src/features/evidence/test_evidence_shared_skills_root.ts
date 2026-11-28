@@ -2,27 +2,6 @@ import {
   AutoMovieEvidenceConfig,
   type IAutoMovieEvidenceConfigProps,
 } from "@automovie/evidence";
-import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createDevelopmentContractClaims
-} from "../../../../packages/evidence/src/development/claims/createDevelopmentContractClaims";
-import {
-  createEngineeringClaims
-} from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
-import {
-  createPackageChecklistClaim
-} from "../../../../packages/evidence/src/narrative/internal/createPackageChecklistClaim";
-import {
-  createPackagePopulationContract
-} from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
-import {
-  createResearchClaims
-} from "../../../../packages/evidence/src/config/claims/createResearchClaims";
 import { TestValidator } from "@nestia/e2e";
 import type {
   IEvidenceClaim,
@@ -32,6 +11,14 @@ import type {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+import { createEngineeringClaims } from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
+import { createResearchClaims } from "../../../../packages/evidence/src/config/claims/createResearchClaims";
+import { createDevelopmentContractClaims } from "../../../../packages/evidence/src/development/claims/createDevelopmentContractClaims";
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createPackageChecklistClaim } from "../../../../packages/evidence/src/narrative/internal/createPackageChecklistClaim";
+import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
+import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 
 /**
  * A workspace's shared skills tree roots the bundled contracts, the production
@@ -76,14 +63,16 @@ export function test_evidence_shared_skills_root(): void {
     const skills: string = path.join(workspace, ".agents", "skills");
     const location: string = path.join(workspace, "movies", "shorts", "demo");
     const local: string = path.join(location, ".agents", "skills");
-    const write = (file: string): void => {
+    function write(file: string): void {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, "# Contract\n\n## Item\n\nState it.\n");
-    };
-    const story = (root: string, file: string): string =>
-      path.join(root, "contracts", "story", file);
-    const own = (file: string): string =>
-      path.join(location, "docs", "contracts", file);
+    }
+    function story(root: string, file: string): string {
+      return path.join(root, "contracts", "story", file);
+    }
+    function own(file: string): string {
+      return path.join(location, "docs", "contracts", file);
+    }
     write(story(skills, "principles/realized.md"));
     write(story(skills, "obligations/screenplay.md"));
     write(story(skills, "language/principles/common.md"));

@@ -4,8 +4,8 @@ import type {
   IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
-import type { IAutoMovieEvidenceDevelopmentProps } from "../IAutoMovieEvidenceDevelopmentProps";
 import { SKILLS_ROOT } from "../../internal/SKILLS_ROOT";
+import type { IAutoMovieEvidenceDevelopmentProps } from "../IAutoMovieEvidenceDevelopmentProps";
 
 /*
  * Creates the claims of the enabled production-specific development contracts.
@@ -47,14 +47,7 @@ export function createDevelopmentContractClaims(
   } = {},
 ): IEvidenceClaim[] {
   const screenplay: string[] = ["docs/body/screenplay/**/*.md"];
-  const populations: {
-    stage: keyof IAutoMovieEvidenceDevelopmentProps;
-    name: string;
-    checklist: string;
-    files: string[];
-    symbol: EvidenceProgrammingSymbol[];
-    cited?: IEvidenceMarkdownReference;
-  }[] = [
+  const populations: ICreateDevelopmentContractClaimsPopulation[] = [
     {
       stage: "entities",
       name: "entities",
@@ -145,4 +138,13 @@ export function createDevelopmentContractClaims(
       },
     });
   return claims;
+}
+
+interface ICreateDevelopmentContractClaimsPopulation {
+  stage: keyof IAutoMovieEvidenceDevelopmentProps;
+  name: string;
+  checklist: string;
+  files: string[];
+  symbol: EvidenceProgrammingSymbol[];
+  cited?: IEvidenceMarkdownReference;
 }

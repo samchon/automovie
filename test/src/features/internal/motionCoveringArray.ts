@@ -45,34 +45,37 @@ function build(
   const strength: number = Math.max(1, Math.min(t, names.length));
   // Every t-subset of factors, and every value tuple over it, uncovered.
   const subsets: number[][] = [];
-  const choose = (from: number, picked: number[]): void => {
+  function choose(from: number, picked: number[]): void {
     if (picked.length === strength) {
       subsets.push([...picked]);
       return;
     }
     for (let i: number = from; i < names.length; i++)
       choose(i + 1, [...picked, i]);
-  };
+  }
   choose(0, []);
-  const key = (subset: number[], values: string[]): string =>
-    subset.map((f: number, i: number): string => `${f}=${values[i]}`).join("|");
+  function key(subset: number[], values: string[]): string {
+    return subset
+      .map((f: number, i: number): string => `${f}=${values[i]}`)
+      .join("|");
+  }
   const uncovered: Map<string, { subset: number[]; values: string[] }> =
     new Map();
   for (const subset of subsets) {
-    const product = (i: number, values: string[]): void => {
+    function product(i: number, values: string[]): void {
       if (i === subset.length) {
         uncovered.set(key(subset, values), { subset, values: [...values] });
         return;
       }
       for (const v of factors[names[subset[i]!]!]!)
         product(i + 1, [...values, v]);
-    };
+    }
     product(0, []);
   }
-  const covers = (
+  function covers(
     row: (string | undefined)[],
     subset: number[],
-  ): string | undefined => {
+  ): string | undefined {
     const values: string[] = [];
     for (const f of subset) {
       const v: string | undefined = row[f];
@@ -80,7 +83,7 @@ function build(
       values.push(v);
     }
     return key(subset, values);
-  };
+  }
   const rows: Record<string, string>[] = [];
   while (uncovered.size > 0) {
     const first = uncovered.values().next().value!;

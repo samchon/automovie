@@ -11,22 +11,23 @@ import type { IAutoMovieTemplateWorkspaceRequest } from "../IAutoMovieTemplateWo
  * values. A linked SDK supplies missing scoped packages when their sibling
  * manifests identify them. Other new entries use the installed scaffold's
  * ranges.
- * Parameter workspace: The new layout or the existing workspace whose catalogs the
- * CLI needs.
+ * Parameter input: The new layout or the existing workspace whose catalogs the
+ * CLI needs, read by `readRequest`.
  * Returns: Workspace YAML, byte-for-byte unchanged when every required entry
  * exists.
  * If the shipped settings or workspace YAML cannot be read as required.
  */
 export function renderWorkspace(
-  workspace: "production" | "workspace" | IAutoMovieTemplateWorkspaceRequest,
+  input: IAutoMovieTemplateWorkspaceRequest.Input,
 ): string {
+  const workspace: IAutoMovieTemplateWorkspaceRequest.Mode = readRequest(input);
   const settings: IScaffoldSettings = JSON.parse(
     fs.readFileSync(
       path.join(__dirname, "../../../generated/pnpm-workspace.json"),
       "utf8",
     ),
   );
-  const manifest: { version: string } = JSON.parse(
+  const manifest: IRenderWorkspaceManifest = JSON.parse(
     fs.readFileSync(path.join(__dirname, "../../../package.json"), "utf8"),
   );
   const catalogs: Record<string, Record<string, string>> = {
@@ -35,9 +36,9 @@ export function renderWorkspace(
     ),
     ...settings.catalogs,
   };
-  if (typeof workspace === "string")
+  if (workspace.type === "create")
     return stringify({
-      ...(workspace === "workspace"
+      ...(workspace.kind === "workspace"
         ? { packages: ["movies/shorts/*", "movies/series/*", "packages/*"] }
         : {}),
       catalogs,
@@ -95,6 +96,19 @@ export function renderWorkspace(
     changed = true;
   }
   return changed ? document.toString() : workspace.source;
+}
+
+/*
+ * Name the requested mode. The older bare kind string creates new settings,
+ * and an untagged request completes catalogs.
+ */
+function readRequest(
+  input: IAutoMovieTemplateWorkspaceRequest.Input,
+): IAutoMovieTemplateWorkspaceRequest.Mode {
+  if (input === "production" || input === "workspace")
+    return { type: "create", kind: input };
+  if (input.type === "create") return input;
+  return { type: "complete", directory: input.directory, source: input.source };
 }
 
 /*
@@ -161,4 +175,8 @@ function linkedSibling(
       return `link:${path.relative(root, candidate).split(path.sep).join("/")}`;
   }
   return undefined;
+}
+
+interface IRenderWorkspaceManifest {
+  version: string;
 }

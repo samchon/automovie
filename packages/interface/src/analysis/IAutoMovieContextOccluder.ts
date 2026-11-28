@@ -9,9 +9,8 @@ import type { IAutoMovieHalfSpacePlane } from "../architecture/IAutoMovieHalfSpa
  * own.
  *
  * Each plane keeps the points where `dot(normal, point) <= offset`, so normals
- * point out of the mass. Validation checks the plane count, non-zero finite
- * normals and finite offsets only; it does not prove the intersection is
- * non-empty or bounded.
+ * point out of the mass. Validation checks the plane count and non-zero normals
+ * only; it does not prove the intersection is non-empty or bounded.
  */
 export interface IAutoMovieContextOccluder {
   /**

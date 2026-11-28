@@ -27,20 +27,19 @@ export function prepareHumanSampledCourse(
 ): (seconds: number) => number[] {
   const { from, to }: prepareHumanSampledCourse.IProps = props;
   const gap: number = prepareHumanSampledCourse.GAP;
-  if (!(to - from > gap)) {
+  if (to - from <= gap) {
     const held: readonly number[] = props.sample(from);
     return (): number[] => [...held];
   }
-  const inside: (seconds: readonly number[]) => number[] = (
-    seconds: readonly number[],
-  ): number[] =>
-    seconds
+  function inside(seconds: readonly number[]): number[] {
+    return seconds
       .filter((t: number): boolean => t > from + gap && t < to - gap)
       .sort((a: number, b: number): number => a - b)
       .filter(
         (t: number, i: number, all: number[]): boolean =>
           i === 0 || t - all[i - 1]! > gap,
       );
+  }
   const breaks: number[] = [from, ...inside(props.breaks ?? []), to];
   const marks: number[] = inside(props.marks ?? []);
   const pieces: IPiece[] = breaks
@@ -73,12 +72,16 @@ export function prepareHumanSampledCourse(
       return { to: end, course: prepareHumanSampledCourse.through(knots) };
     });
   const last: IPiece = pieces[pieces.length - 1]!;
-  const endAt = (index: number): number => pieces[index]!.to;
+  function endAt(index: number): number {
+    return pieces[index]!.to;
+  }
   return (seconds: number): number[] => {
     const t: number = Math.min(to, Math.max(from, seconds));
-    const index: number = Number.isNaN(t)
-      ? pieces.length
-      : PreparedHumanIntervals.lowerBound(pieces.length, endAt, t);
+    const index: number = PreparedHumanIntervals.lowerBound(
+      pieces.length,
+      endAt,
+      t,
+    );
     return (pieces[index] ?? last).course(t);
   };
 }

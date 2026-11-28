@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  wireFlightTouches
-} from "../../../../../packages/motions/src/reaction/internal/wireFlightTouches";
 import { strict as assert } from "node:assert";
 
+import { wireFlightTouches } from "../../../../../packages/motions/src/reaction/internal/wireFlightTouches";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -21,12 +19,11 @@ const ROUNDING_METRES: number = 8 * Number.EPSILON;
  *
  * Scenarios:
  *
- * 1. Resolve the rail point once at film second 3.5 and read the four
- *    authored ramp endpoints. The left hand is planted from local second
- *    0.4375 through 0.5625.
- * 2. Query the two ramp midpoints out of order, then the plateau and a
- *    repeated midpoint. Each hand position and base read matches the
- *    requested second.
+ * 1. Resolve the rail point once at film second 3.5 and read the four authored
+ *    ramp endpoints. The left hand is planted from local second 0.4375 through
+ *    0.5625.
+ * 2. Query the two ramp midpoints out of order, then the plateau and a repeated
+ *    midpoint. Each hand position and base read matches the requested second.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish film observation, local contact window and repeatable ramp reads.
  * @evidence contracts/development/testing.md#behavioral-verification The test distinguishes touchdown, visible release and the preparation budget for the contact.
@@ -37,11 +34,13 @@ export async function test_motions_reaction_wire_flight_touches(): Promise<void>
   const keys: readonly number[] = [0.1875, 0.4375, 0.5625, 0.8125];
   const reads: number[] = [];
   const observations: number[] = [];
-  const root = (seconds: number): IAutoMovieVector3 => ({
-    x: seconds,
-    y: 0,
-    z: 0,
-  });
+  function root(seconds: number): IAutoMovieVector3 {
+    return {
+      x: seconds,
+      y: 0,
+      z: 0,
+    };
+  }
   const held: IAutoMovieMotionHumanActionPlan = {
     duration: 1,
     contacts: [],
@@ -80,7 +79,13 @@ export async function test_motions_reaction_wire_flight_touches(): Promise<void>
     held,
     1,
     root,
-    [{ part: "leftHand", target: { kind: "prop", subject: "rail", point: "rim" }, at: 0.5 }],
+    [
+      {
+        part: "leftHand",
+        target: { kind: "prop", subject: "rail", point: "rim" },
+        at: 0.5,
+      },
+    ],
   );
   assert.deepEqual(observations, [3.5]);
   assert.deepEqual(reads, keys);
@@ -94,12 +99,24 @@ export async function test_motions_reaction_wire_flight_touches(): Promise<void>
     },
   ]);
 
-  const out: IAutoMovieHumanLimbGoal | undefined = plan.posture(0.6875).limbs.leftArm;
-  const in_: IAutoMovieHumanLimbGoal | undefined = plan.posture(0.3125).limbs.leftArm;
-  const contact: IAutoMovieHumanLimbGoal | undefined = plan.posture(0.5).limbs.leftArm;
-  assert(out && vclose(out.point, { x: 0.59375, y: 0.7, z: 0.07625 }, ROUNDING_METRES));
-  assert(in_ && vclose(in_.point, { x: 0.40625, y: 0.7, z: 0.03875 }, ROUNDING_METRES));
-  assert(contact?.planted && vclose(contact.point, { x: 0.5, y: 1.4, z: 0.015 }, ROUNDING_METRES));
+  const out: IAutoMovieHumanLimbGoal | undefined =
+    plan.posture(0.6875).limbs.leftArm;
+  const in_: IAutoMovieHumanLimbGoal | undefined =
+    plan.posture(0.3125).limbs.leftArm;
+  const contact: IAutoMovieHumanLimbGoal | undefined =
+    plan.posture(0.5).limbs.leftArm;
+  assert(
+    out &&
+      vclose(out.point, { x: 0.59375, y: 0.7, z: 0.07625 }, ROUNDING_METRES),
+  );
+  assert(
+    in_ &&
+      vclose(in_.point, { x: 0.40625, y: 0.7, z: 0.03875 }, ROUNDING_METRES),
+  );
+  assert(
+    contact?.planted &&
+      vclose(contact.point, { x: 0.5, y: 1.4, z: 0.015 }, ROUNDING_METRES),
+  );
   assert.deepEqual(plan.posture(0.6875).limbs.leftArm, out);
   assert.deepEqual(reads, [...keys, 0.6875, 0.3125, 0.5, 0.6875]);
 }

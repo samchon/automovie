@@ -72,9 +72,8 @@ export namespace IAutoMovieMotionHumanHighJump {
      * zero. The vertical take-off speed is bounded by 5.05 m/s
      * (`highJump.RISE`), so the apex above take-off is at most 1.30 m (`v^2 /
      * 2g`, g 9.80665 m/s2); the flight time is the ballistic fall from that
-     * apex to the landing surface. The high-jump law requires a finite
-     * non-negative value and bounds the combined apex by the takeoff's vertical
-     * speed.
+     * apex to the landing surface. The high-jump law requires a non-negative
+     * value and bounds the combined apex by the takeoff's vertical speed.
      */
     apexReserve?: number;
 

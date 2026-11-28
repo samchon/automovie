@@ -14,11 +14,13 @@ import { applySectionPlanes } from "../../internal/applySectionPlanes";
  * so the prior state of every material under the scene is recorded first. A
  * material whose plane count changes back is marked for recompilation.
  */
-export function applyInspectionSectionImplementation(props: AutoMovieRenderInspection.IApplySectionProps): () => void {
+export function applyInspectionSectionImplementation(
+  props: AutoMovieRenderInspection.IApplySectionProps,
+): () => void {
   const enabled: boolean = props.renderer.localClippingEnabled;
   const clipping: Map<
     THREE.Material,
-    { planes: THREE.Plane[] | null; intersection: boolean }
+    IApplyInspectionSectionImplementationClippingEntry
   > = new Map<
     THREE.Material,
     { planes: THREE.Plane[] | null; intersection: boolean }
@@ -48,4 +50,9 @@ export function applyInspectionSectionImplementation(props: AutoMovieRenderInspe
     }
     props.renderer.localClippingEnabled = enabled;
   };
+}
+
+interface IApplyInspectionSectionImplementationClippingEntry {
+  planes: THREE.Plane[] | null;
+  intersection: boolean;
 }

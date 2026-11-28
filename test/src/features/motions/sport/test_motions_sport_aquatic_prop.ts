@@ -30,16 +30,22 @@ export function test_motions_sport_aquatic_prop(): void {
     position: { x: 10, y: 20, z: 30 },
     rotation: identity,
   };
-  const contact = (
+  function contact(
     id: string,
     kind: IAutoMovieAffordance["kind"],
     x: number,
-  ): IAutoMovieAffordance => ({
-    id,
-    kind,
-    extent: null,
-    frame: { translation: { x, y: 2, z: 3 }, rotation: identity },
-  });
+  ): IAutoMovieAffordance {
+    return {
+      id,
+      kind,
+      extent: null,
+      frame: {
+        translation: { x, y: 2, z: 3 },
+        rotation: identity,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+  }
   let full: number = 0;
   let narrow: number = 0;
   const prop: IAutoMovieMotionHumanProp = {

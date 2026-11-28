@@ -73,15 +73,11 @@ export function HumanGraspSearch(
   // quantity read at the chosen swivel jumps wherever two swivels trade
   // places. The elbow's departure from `bend` is measured for the report and
   // costs nothing.
-  const fit: (
-    key: IAutoMovieMotionHumanGrasp.IKey,
-    reference: IAutoMovieHumanLimbReference | undefined,
-    full?: boolean,
-  ) => IFitted = (
+  function fit(
     key: IAutoMovieMotionHumanGrasp.IKey,
     reference: IAutoMovieHumanLimbReference | undefined,
     full: boolean = false,
-  ): IFitted => {
+  ): IFitted {
     // A key another action asks is fitted as that action fits its pose:
     // its own goal, on its own arm solution, not the grasp's.
     const anchored: IAutoMovieHumanLimbReference | undefined =
@@ -135,11 +131,16 @@ export function HumanGraspSearch(
         (((resolved.values[limb]?.error ?? angle(dot)) * Math.PI) / 180) *
           lever +
         1000 *
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hand.worldPosition, key.wrist.point)),
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(
+              hand.worldPosition,
+              key.wrist.point,
+            ),
+          ),
       departure,
       judged: key.judge === undefined ? 0 : key.judge(bones),
     };
-  };
+  }
 
   return (
     goal: (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist,
@@ -399,25 +400,34 @@ function departureOf(
     shoulder,
   );
   const span: number = AutoMovieEngineVector3.dot(line, line);
-  const radial: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, shoulder);
+  function radial(point: IAutoMovieVector3): IAutoMovieVector3 {
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      shoulder,
+    );
     return span > 0
       ? AutoMovieEngineVector3.subtract(
           from,
-          AutoMovieEngineVector3.scale(line, AutoMovieEngineVector3.dot(from, line) / span),
+          AutoMovieEngineVector3.scale(
+            line,
+            AutoMovieEngineVector3.dot(from, line) / span,
+          ),
         )
       : from;
-  };
+  }
   const shownSide: IAutoMovieVector3 = radial(
     bones.get(`${side}LowerArm`)!.worldPosition,
   );
   const hintSide: IAutoMovieVector3 = radial(key.bend);
-  const sides: number = AutoMovieEngineVector3.length(shownSide) * AutoMovieEngineVector3.length(hintSide);
+  const sides: number =
+    AutoMovieEngineVector3.length(shownSide) *
+    AutoMovieEngineVector3.length(hintSide);
   return sides > 1e-12
     ? (Math.acos(
-        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(shownSide, hintSide) / sides)),
+        Math.max(
+          -1,
+          Math.min(1, AutoMovieEngineVector3.dot(shownSide, hintSide) / sides),
+        ),
       ) *
         180) /
         Math.PI

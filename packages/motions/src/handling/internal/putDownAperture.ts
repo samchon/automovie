@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -91,13 +95,12 @@ function plan(
     context,
     (): IAutoMoviePose => context.entry.pose,
   )!;
-  const through: (point: string) => IAutoMovieRigidTransform = (
-    point: string,
-  ): IAutoMovieRigidTransform =>
-    putDownTarget(
+  function through(point: string): IAutoMovieRigidTransform {
+    return putDownTarget(
       { ...context, params: { prop, onto: { ...onto, point } } },
       (): IAutoMoviePose => context.entry.pose,
     )!;
+  }
   const mouth: IAutoMovieRigidTransform = through(onto.aperture);
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     mouth.position,
@@ -106,8 +109,8 @@ function plan(
 
   // Preserve the original straight passage and its admission.
   if (
-    !(AutoMovieEngineVector3.length(offset) > Number.EPSILON) ||
-    !(AutoMovieEngineQuaternion.angle(mouth.rotation, seat.rotation) <= 1e-6)
+    AutoMovieEngineVector3.length(offset) <= Number.EPSILON ||
+    AutoMovieEngineQuaternion.angle(mouth.rotation, seat.rotation) > 1e-6
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -148,9 +151,9 @@ function plan(
         reader.prop.affordances?.find(
           (item: IAutoMovieAffordance): boolean => item.id === id,
         )?.rides !== undefined ||
-        !(AutoMovieEngineQuaternion.angle(posed.rotation, seat.rotation) <= 1e-6) ||
+        AutoMovieEngineQuaternion.angle(posed.rotation, seat.rotation) > 1e-6 ||
         (previous !== undefined &&
-          !(AutoMovieEngineVector3.distance(previous, next) > Number.EPSILON))
+          AutoMovieEngineVector3.distance(previous, next) <= Number.EPSILON)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -177,10 +180,11 @@ function plan(
   // A guided receptacle carries the object from the opening to the seat: the
   // object rides the guide's socket while the slider runs back to the seat,
   // on the insertion's own minimum-jerk clock, until the seat mount takes it.
-  const share: (name: string) => number = (name: string): number =>
-    plan.events.find(
+  function share(name: string): number {
+    return plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
     )!.share;
+  }
   const entry: number = share("aperture");
   const placed: number = share("placed");
   const length: number = AutoMovieEngineVector3.length(offset);

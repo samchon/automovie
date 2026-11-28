@@ -12,13 +12,14 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
  * reorder a runtime. The input array is left untouched; a new array is
  * returned.
  */
-export const sortProductionFilmEffectCues = (
+export function sortProductionFilmEffectCues(
   cues: IAutoMovieFilmTimeline["tracks"]["effects"],
-): IAutoMovieFilmTimeline["tracks"]["effects"] =>
-  [...cues].sort(
+): IAutoMovieFilmTimeline["tracks"]["effects"] {
+  return [...cues].sort(
     (left: FilmEffectCue, right: FilmEffectCue): number =>
       left.startFrame - right.startFrame ||
       AutoMovieEngineText.compareCodeUnits(left.id, right.id),
   );
+}
 
 type FilmEffectCue = IAutoMovieFilmTimeline["tracks"]["effects"][number];

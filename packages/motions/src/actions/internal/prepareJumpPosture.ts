@@ -2,7 +2,9 @@ import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieResolveCenterOfMass,
@@ -10,12 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpAirborne } from "./jumpAirborne";
 import { jumpAirborneTurning } from "./jumpAirborneTurning";
-import type { jumpTouchdownRotation } from "./jumpTouchdownRotation";
 import { prepareJumpFlight } from "./prepareJumpFlight";
 
 /*
@@ -43,7 +43,7 @@ export function prepareJumpPosture(
   phase: prepareJumpPosture.IFlight,
   rotation: IAutoMovieMotionHumanJumpAirborne.IRotation | undefined,
   ground: prepareJumpPosture.IGround,
-  touchdownRequirement?: jumpTouchdownRotation.IRequirement,
+  touchdownRequirement?: IAutoMovieMotionHumanFlight.ITouchdown,
 ): prepareJumpPosture.IConstruction {
   const flight: ReturnType<typeof prepareJumpFlight> = prepareJumpFlight(
     body,
@@ -82,7 +82,8 @@ export function prepareJumpPosture(
     const u: number = t === fixed.to ? fixed.flightSeconds : t - fixed.from;
     const at: IAutoMovieVector3 = {
       x: centre.x + launch.x * u,
-      y: centre.y + launch.y * u - 0.5 * AutoMovieEngineGravity.STANDARD * u * u,
+      y:
+        centre.y + launch.y * u - 0.5 * AutoMovieEngineGravity.STANDARD * u * u,
       z: centre.z + launch.z * u,
     };
     return turning.turned(
@@ -117,10 +118,10 @@ export function prepareJumpPosture(
    * A retained touchdown turn changes the leg-fit root, so it requires a normal
    * display fit.
    */
-  const landed: HumanPreparedPlayback.IPhase["sample"] = (
+  const landed: IAutoMovieMotionHumanPlayback.IPhase["sample"] = (
     ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-  ): HumanPreparedPlayback.ISample | undefined => {
-    const sample: HumanPreparedPlayback.ISample | undefined =
+  ): IAutoMovieMotionHumanPlayback.ISample | undefined => {
+    const sample: IAutoMovieMotionHumanPlayback.ISample | undefined =
       ground.sampleAfter(...args);
     if (sample === undefined) return undefined;
     const current: IAutoMovieMotionHumanPosture = turning.landed(
@@ -129,7 +130,7 @@ export function prepareJumpPosture(
     );
     return current === sample.posture ? sample : { posture: current };
   };
-  const playback: HumanPreparedPlayback.ISource = {
+  const playback: IAutoMovieMotionHumanPlayback = {
     mode: "fitted",
     prepare: (): void => {
       turning.prepareLanding();
@@ -143,7 +144,9 @@ export function prepareJumpPosture(
         // so both evaluate one joints-only posture by forward kinematics.
         sample: (
           ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-        ): HumanPreparedPlayback.ISample => ({ posture: flying(...args) }),
+        ): IAutoMovieMotionHumanPlayback.ISample => ({
+          posture: flying(...args),
+        }),
       },
       { from: fixed.to, to: phase.settled, sample: landed },
       { from: phase.settled, to: fixed.duration, sample: landed },
@@ -217,7 +220,7 @@ export namespace prepareJumpPosture {
      * The native bare-leaf source, aligned to exactly the same phase
      * boundaries.
      */
-    playback: HumanPreparedPlayback.ISource;
+    playback: IAutoMovieMotionHumanPlayback;
   }
 
   /*
@@ -235,11 +238,11 @@ export namespace prepareJumpPosture {
     /*
      * Push clearance and its current same-instant leg fit.
      */
-    sampleBefore: HumanPreparedPlayback.IPhase["sample"];
+    sampleBefore: IAutoMovieMotionHumanPlayback.IPhase["sample"];
     /*
      * Landing clearance and its current same-instant leg fit.
      */
-    sampleAfter: HumanPreparedPlayback.IPhase["sample"];
+    sampleAfter: IAutoMovieMotionHumanPlayback.IPhase["sample"];
   }
 
   /*

@@ -69,6 +69,13 @@ export namespace IAutoMovieCurlChainUntilContact {
 
     /** The phalanges' capsule radius, metres; positive. */
     radius: number;
+
+    /**
+     * Each phalanx's own capsule radius, proximal to distal, metres; positive.
+     * A phalanx without an entry uses `radius`. Give the drawn radii so a wider
+     * phalanx stops at its own surface.
+     */
+    radii?: readonly number[];
   }
 
   /** One collider of the object, in world metres. */

@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeSandbag } from "../AutoMovieArchetypeSandbag";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSandbag } from "../AutoMovieArchetypeSandbag";
 import { ObstacleDraw } from "./ObstacleDraw";
 
 /*
@@ -20,8 +21,14 @@ import { ObstacleDraw } from "./ObstacleDraw";
 export function createSandbag(
   params: AutoMovieArchetypeSandbag.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSandbag.Affordance, AutoMovieArchetypeSandbag.Dimension> {
-  const { builder, d }: ObstacleDraw.IObstacle<AutoMovieArchetypeSandbag.Affordance> =
+): AutoMovieArchetype<
+  AutoMovieArchetypeSandbag.Affordance,
+  AutoMovieArchetypeSandbag.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: ObstacleDraw.IObstacle<AutoMovieArchetypeSandbag.Affordance> =
     ObstacleDraw.begin("sandbag", "sandbag", "composite", params, seed);
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;

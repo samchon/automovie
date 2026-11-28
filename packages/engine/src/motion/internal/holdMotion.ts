@@ -15,18 +15,17 @@ export function holdMotion(
   pose: IAutoMoviePose,
   duration: number,
 ): IAutoMovieMotion {
-  if (duration <= 0)
-    throw new Error("hold duration must be finite and positive");
+  if (duration <= 0) throw new Error("hold duration must be positive");
 
-  const frame: (time: number) => IAutoMovieKeyframe = (
-    time: number,
-  ): IAutoMovieKeyframe => ({
-    time,
-    pose: { ...pose, skeleton },
-    expression: null,
-    easing: "linear",
-    bezier: null,
-  });
+  function frame(time: number): IAutoMovieKeyframe {
+    return {
+      time,
+      pose: { ...pose, skeleton },
+      expression: null,
+      easing: "linear",
+      bezier: null,
+    };
+  }
   return {
     id,
     skeleton,

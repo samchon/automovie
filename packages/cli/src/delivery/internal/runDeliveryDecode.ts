@@ -3,10 +3,10 @@ import type {
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
 
+import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
-import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 
 /*
  * Decodes one encoded delivery to obtain native timing and content evidence.
@@ -50,9 +50,10 @@ export async function runDeliveryDecode(
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return {
-      video: { status: "uncovered", reason },
+      video: { success: false, type: "uncovered", reason },
       audio: {
-        status: "uncovered",
+        success: false,
+        type: "uncovered",
         reason: "The delivery input stream listing was incomplete",
       },
     };

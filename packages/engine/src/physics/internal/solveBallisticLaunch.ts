@@ -23,22 +23,19 @@ import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
  * - 2h·s²))) / (g·d)`; a purely vertical target is handled on its own (no
  *   horizontal direction to aim along).
  */
-export const solveBallisticLaunch: (
-  origin: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-  speed: number,
-  gravity?: IAutoMovieVector3,
-  arc?: "direct" | "high",
-) => IAutoMovieBallisticSolution | null = (
+export function solveBallisticLaunch(
   origin: IAutoMovieVector3,
   target: IAutoMovieVector3,
   speed: number,
   gravity: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN,
   arc: "direct" | "high" = "direct",
-): IAutoMovieBallisticSolution | null => {
+): IAutoMovieBallisticSolution | null {
   if (speed <= 0) return null;
 
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, origin);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target,
+    origin,
+  );
   const g: number = AutoMovieEngineVector3.length(gravity);
 
   // No gravity: a straight shot down the sightline.
@@ -46,7 +43,10 @@ export const solveBallisticLaunch: (
     const range: number = AutoMovieEngineVector3.length(delta);
     if (range < 1e-9 || speed <= 0) return null;
     return {
-      velocity: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(delta), speed),
+      velocity: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.normalize(delta),
+        speed,
+      ),
       hitTime: range / speed,
     };
   }
@@ -95,10 +95,13 @@ export const solveBallisticLaunch: (
   const cosTheta: number = 1 / Math.sqrt(1 + tanTheta * tanTheta);
   const sinTheta: number = tanTheta * cosTheta;
 
-  const horizontalDir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(horizontal, 1 / d);
+  const horizontalDir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    horizontal,
+    1 / d,
+  );
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.scale(horizontalDir, speed * cosTheta),
     AutoMovieEngineVector3.scale(up, speed * sinTheta),
   );
   return { velocity, hitTime: d / (speed * cosTheta) };
-};
+}

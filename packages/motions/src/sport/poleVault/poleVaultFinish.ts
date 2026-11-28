@@ -1,4 +1,9 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,6 +16,7 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPoleVault,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
   IAutoMovieMotionPropLaunch,
   IAutoMoviePose,
@@ -32,9 +38,9 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { GymnasticsMat } from "../internal/GymnasticsMat";
 import { GymnasticsTakeoff } from "../internal/GymnasticsTakeoff";
+import { prepareGymnasticsPlacement } from "../internal/prepareGymnasticsPlacement";
 import type { poleVaultBend } from "./poleVaultBend";
 import type { poleVaultSwing } from "./poleVaultSwing";
-import { prepareGymnasticsPlacement } from "../internal/prepareGymnasticsPlacement";
 
 /*
  * A vault from its release on (`poleVault.plan`): the grip's state where the
@@ -85,7 +91,10 @@ export function poleVaultFinish(
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     cr,
     AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(tipAt, AutoMovieEngineVector3.scale(ahead, last.position.forward)),
+      AutoMovieEngineVector3.add(
+        tipAt,
+        AutoMovieEngineVector3.scale(ahead, last.position.forward),
+      ),
       {
         x: 0,
         y: last.position.up,
@@ -117,10 +126,8 @@ export function poleVaultFinish(
     ];
   const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
     prepareGymnasticsPlacement(body, model, articulation);
-  const flying: (t: number) => IAutoMovieMotionHumanPosture = (
-    t: number,
-  ): IAutoMovieMotionHumanPosture =>
-    placeFlight(
+  function flying(t: number): IAutoMovieMotionHumanPosture {
+    return placeFlight(
       {
         yaw: released.yaw,
         pitch: released.pitch + omega * degrees * t,
@@ -128,14 +135,17 @@ export function poleVaultFinish(
       },
       GymnasticsFlight.at(cr, velocity, t),
     );
+  }
 
   // The touchdown on the landing surface, and the landing.
   const release: number = off + swing.duration;
+  const reader: IAutoMovieMotionHumanPropReader | undefined =
+    p.on === undefined ? undefined : context.prop(p.on);
   const pad: HumanMaterialContact.ISite | undefined =
-    p.on === undefined
+    reader === undefined
       ? undefined
       : HumanMaterialContact.prepare(
-          context.prop(p.on),
+          reader,
           "surface",
           context.start + release,
         );
@@ -149,22 +159,32 @@ export function poleVaultFinish(
     | ReturnType<typeof HumanMaterialContact.preparePosture>
     | undefined =
     pad === undefined ? undefined : HumanMaterialContact.preparePosture(body);
+  // A mat proven at rest through the hold is read once during the descent.
+  const descent: HumanMaterialContact.ISite | undefined =
+    pad === undefined
+      ? undefined
+      : HumanMaterialContact.still(
+          reader!,
+          pad,
+          context.start + release,
+          context.start + release + fallen + GymnasticsMat.HOLD,
+        );
   const material: ReturnType<typeof HumanMaterialContact.arrival> =
-    pad === undefined || exterior === undefined
+    descent === undefined || exterior === undefined
       ? undefined
       : HumanMaterialContact.arrival(
           fallen + GymnasticsMat.HOLD,
           (
             time: number,
           ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
-            exterior(flying(time), pad.at(context.start + release + time)),
+            exterior(flying(time), descent.at(context.start + release + time)),
         );
   if (pad !== undefined && material === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "on",
       value: p.on,
-      reason: "the released body misses the finite landing surface",
+      reason: "the released body misses the landing surface",
       fix: "move the mat under the vaulter's flight",
     });
   const down: number =
@@ -173,13 +193,17 @@ export function poleVaultFinish(
       const [floorResolution, floorProjection]: [
         ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
         ReturnType<typeof prepareHumanPostureProjection>,
-      ] = [AutoMovieEngineKinematics.preparePoseResolution(), prepareHumanPostureProjection(body)];
+      ] = [
+        AutoMovieEngineKinematics.preparePoseResolution(),
+        prepareHumanPostureProjection(body),
+      ];
       const readLowest: ReturnType<typeof GymnasticsFlight.prepareLowest> =
         GymnasticsFlight.prepareLowest(body);
-      const lowest: (t: number) => number = (t: number): number =>
-        readLowest(flying(t), floorResolution, floorProjection);
+      function lowest(t: number): number {
+        return readLowest(flying(t), floorResolution, floorProjection);
+      }
       const releaseLowest: number = lowest(0);
-      if (!(releaseLowest > surface))
+      if (releaseLowest <= surface)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "on",
@@ -220,7 +244,7 @@ export function poleVaultFinish(
                 kind: "reach",
                 axis: "on",
                 value: p.on,
-                reason: "the settling body leaves the finite landing surface",
+                reason: "the settling body leaves the landing surface",
                 fix: "use a landing mat that covers the settling path",
               });
             if (up < 1 - 1e-12)
@@ -294,16 +318,22 @@ export function poleVaultFinish(
     },
     HumanPropFrame.compose(swingGripOffset(side, swing.duration), held.frame),
   );
-  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(poleFrame.position, tipAt);
+  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    poleFrame.position,
+    tipAt,
+  );
   const launch: IAutoMovieMotionPropLaunch = {
     prop: p.pole,
     seconds: release,
     point: poleFrame.position,
-    velocity: AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(ahead, omega * arm.y), {
-      x: 0,
-      y: -omega * AutoMovieEngineVector3.dot(arm, ahead),
-      z: 0,
-    }),
+    velocity: AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(ahead, omega * arm.y),
+      {
+        x: 0,
+        y: -omega * AutoMovieEngineVector3.dot(arm, ahead),
+        z: 0,
+      },
+    ),
     rotation: poleFrame.rotation,
   };
 

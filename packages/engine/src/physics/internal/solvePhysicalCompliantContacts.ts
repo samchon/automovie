@@ -29,9 +29,7 @@ import { physicalShapePairContact } from "./physicalShapePairContact";
  * slip, bounded by the mean friction times `j` and by the impulse that stops
  * the slip. Each dynamic body receives the combined impulse times its surface's
  * response gain, the first body along the normal's reverse; a kinematic body
- * receives none. A transferred impulse whose Float64 product overflows throws,
- * as does a non-finite effective mass or impulse. The next step integrates the
- * response.
+ * receives none. The next step integrates the response.
  * Parameter world: The world, after a step; its sensor overlaps and bodies.
  * Parameter surfaces: Each bound collider's compliance (m/N), damping (s), friction
  * and gain, by handle.
@@ -103,7 +101,7 @@ export function solvePhysicalCompliantContacts(
     const inverse: number =
       inverseMass(parentA, point, normal) + inverseMass(parentB, point, normal);
 
-    if (!(inverse > 0)) return null;
+    if (inverse <= 0) return null;
 
     // Normalize before adding compliances or multiplying by damping. Dividing
     // the implicit law by compliance first creates infinity/infinity for an
@@ -124,10 +122,13 @@ export function solvePhysicalCompliantContacts(
           (coefficient / scale) * inverse),
     );
 
-    if (!(impulse > 0)) return null;
+    if (impulse <= 0) return null;
     const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       velocity,
-      AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(velocity, normal)),
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(velocity, normal),
+      ),
     );
     const speed: number = AutoMovieEngineVector3.length(tangent);
     const direction: IAutoMovieVector3 =
@@ -198,7 +199,9 @@ function received(
   normal: IAutoMovieVector3,
   sign: number,
 ): number {
-  return impulse ? Math.max(0, sign * AutoMovieEngineVector3.dot(normal, impulse)) : 0;
+  return impulse
+    ? Math.max(0, sign * AutoMovieEngineVector3.dot(normal, impulse))
+    : 0;
 }
 
 /*
@@ -215,5 +218,8 @@ function inverseMass(
     AutoMovieEngineVector3.subtract(point, body.worldCom()),
     normal,
   );
-  return body.inverseMass() + AutoMovieEngineVector3.dot(cross, body.inverseInertia(cross));
+  return (
+    body.inverseMass() +
+    AutoMovieEngineVector3.dot(cross, body.inverseInertia(cross))
+  );
 }

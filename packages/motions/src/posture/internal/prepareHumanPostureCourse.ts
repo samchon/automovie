@@ -133,7 +133,7 @@ export function prepareHumanPostureCourse(
   /*
    * The last knot at or before a second, by binary search.
    */
-  const discrete = (seconds: number): IAutoMovieMotionHumanPosture => {
+  function discrete(seconds: number): IAutoMovieMotionHumanPosture {
     let low: number = 0;
     let high: number = knots.length - 1;
     while (low < high) {
@@ -142,16 +142,16 @@ export function prepareHumanPostureCourse(
       else high = middle - 1;
     }
     return knots[low]!.posture;
-  };
+  }
   return (seconds: number): IAutoMovieMotionHumanPosture => {
     const c: number[] = course.position(seconds);
     const keyed: IAutoMovieMotionHumanPosture = discrete(seconds);
     let k: number = 6;
-    const take = (): IAutoMovieVector3 => {
+    function take(): IAutoMovieVector3 {
       const v: IAutoMovieVector3 = { x: c[k]!, y: c[k + 1]!, z: c[k + 2]! };
       k += 3;
       return v;
-    };
+    }
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const bone of bones) {
       joints[bone] = [c[k]!, c[k + 1]!, c[k + 2]!];

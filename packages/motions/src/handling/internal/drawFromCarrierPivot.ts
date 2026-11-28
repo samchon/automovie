@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -62,9 +65,7 @@ export function drawFromCarrierPivot(
           ),
         );
   // The object's frame on the slide at a travel, the carrier unturned.
-  const slid: (distance: number) => IAutoMovieRigidTransform = (
-    distance: number,
-  ): IAutoMovieRigidTransform => {
+  function slid(distance: number): IAutoMovieRigidTransform {
     const posed: IAutoMovieMotionHumanProp.IPosed | undefined =
       reader.prop.articulate?.({ [from.slider]: distance });
     const slide: IAutoMovieAffordance | undefined = posed?.affordances.find(
@@ -81,13 +82,19 @@ export function drawFromCarrierPivot(
     return {
       position: AutoMovieEngineVector3.add(
         carrier.position,
-        AutoMovieEngineQuaternion.rotateVector(carrier.rotation, slide.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          carrier.rotation,
+          slide.frame.translation,
+        ),
       ),
       rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(carrier.rotation, slide.frame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          carrier.rotation,
+          slide.frame.rotation,
+        ),
       ),
     };
-  };
+  }
 
   // The shoulders the two hands work from, and the reach of each arm.
   const shoulders: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -120,18 +127,18 @@ export function drawFromCarrierPivot(
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(slid(travel).position, slid(0).position),
   );
-  const roots: (e: IAutoMovieVector3) => drawFromCarrierPivot.IRoots | null = (
-    e: IAutoMovieVector3,
-  ): drawFromCarrierPivot.IRoots | null => {
+  function roots(e: IAutoMovieVector3): drawFromCarrierPivot.IRoots | null {
     const de: number = AutoMovieEngineVector3.dot(along, e);
-    const disc: number = de * de - AutoMovieEngineVector3.dot(e, e) + reach * reach;
-    if (!(disc >= 0)) return null;
+    const disc: number =
+      de * de - AutoMovieEngineVector3.dot(e, e) + reach * reach;
+    if (disc < 0) return null;
     const root: number = Math.sqrt(disc);
     return { low: de - root, high: de + root };
-  };
+  }
   const most: number = Math.max(
     0,
-    roots(AutoMovieEngineVector3.subtract(pulled.wrist.position, holding))?.high ?? 0,
+    roots(AutoMovieEngineVector3.subtract(pulled.wrist.position, holding))
+      ?.high ?? 0,
   );
   const least: drawFromCarrierPivot.IRoots | null = roots(
     AutoMovieEngineVector3.subtract(drawn, shoulder),
@@ -140,9 +147,9 @@ export function drawFromCarrierPivot(
     most,
     least === null ? most : Math.max(0, least.low),
   );
-  const slide: (share: number) => IAutoMovieVector3 = (
-    share: number,
-  ): IAutoMovieVector3 => AutoMovieEngineVector3.scale(along, -back * share);
+  function slide(share: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.scale(along, -back * share);
+  }
 
   // Then the least turn about the slid hanger toward the drawing shoulder
   // that brings the drawn wrist the rest of the way within reach.
@@ -158,7 +165,7 @@ export function drawFromCarrierPivot(
   const angle: number = ((): number => {
     if (
       AutoMovieEngineVector3.distance(v, w) <= reach ||
-      !(AutoMovieEngineVector3.length(across) > Number.EPSILON * lv * lw)
+      AutoMovieEngineVector3.length(across) <= Number.EPSILON * lv * lw
     )
       return 0;
     const phi: number = Math.acos(
@@ -168,20 +175,21 @@ export function drawFromCarrierPivot(
     return c > 1 ? phi : phi - Math.acos(Math.max(-1, c));
   })();
   const axis: IAutoMovieVector3 =
-    angle === 0 ? { x: 1, y: 0, z: 0 } : AutoMovieEngineVector3.normalize(across);
-  const turn: (share: number) => IAutoMovieQuaternion = (
-    share: number,
-  ): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.fromAxisAngle(axis, (angle * share * 180) / Math.PI);
+    angle === 0
+      ? { x: 1, y: 0, z: 0 }
+      : AutoMovieEngineVector3.normalize(across);
+  function turn(share: number): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.fromAxisAngle(
+      axis,
+      (angle * share * 180) / Math.PI,
+    );
+  }
   // A frame carried with the carrier: slid back, then turned about the
   // slid hanger.
-  const carry: (
+  function carry(
     frame: IAutoMovieRigidTransform,
     share: number,
-  ) => IAutoMovieRigidTransform = (
-    frame: IAutoMovieRigidTransform,
-    share: number,
-  ): IAutoMovieRigidTransform => {
+  ): IAutoMovieRigidTransform {
     const q: IAutoMovieQuaternion = turn(share);
     const moved: IAutoMovieVector3 = slide(share);
     const about: IAutoMovieVector3 = AutoMovieEngineVector3.add(hanger, moved);
@@ -190,12 +198,17 @@ export function drawFromCarrierPivot(
         about,
         AutoMovieEngineQuaternion.rotateVector(
           q,
-          AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.add(frame.position, moved), about),
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.add(frame.position, moved),
+            about,
+          ),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(q, frame.rotation)),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(q, frame.rotation),
+      ),
     };
-  };
+  }
   return {
     carry,
     blade: (share: number, distance: number): IAutoMovieRigidTransform =>

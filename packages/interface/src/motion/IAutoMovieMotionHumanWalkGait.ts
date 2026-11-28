@@ -27,12 +27,7 @@ export interface IAutoMovieMotionHumanWalkGait {
    * absent. A gait with a flight rides its spring-mass stance's instead
    * (`runStance`).
    */
-  bob?: {
-    /** Mean pelvis displacement in hip-height units. */
-    mean: number;
-    /** Vertical oscillation amplitude in hip-height units. */
-    amplitude: number;
-  };
+  bob?: IAutoMovieMotionHumanWalkGait.IBob;
 
   /** Mid-swing ankle lift, hip heights. */
   lift: number;
@@ -57,14 +52,7 @@ export interface IAutoMovieMotionHumanWalkGait {
   turn?: number;
 
   /** Shoulder swing amplitude, elbow flexion and its swing, degrees. */
-  arms: {
-    /** Shoulder swing amplitude in clinical degrees. */
-    shoulder: number;
-    /** Mean elbow flexion in clinical degrees. */
-    elbow: number;
-    /** Elbow flexion swing amplitude in clinical degrees. */
-    swing: number;
-  };
+  arms: IAutoMovieMotionHumanWalkGait.IArms;
 
   /**
    * The trunk's forward inclination from the upright alignment, degrees, shared
@@ -106,7 +94,31 @@ export interface IAutoMovieMotionHumanWalkGait {
    * is stood on briefly (the antalgic gait of Perry and Burnfield's Gait
    * Analysis).
    */
-  limp?: {
+  limp?: IAutoMovieMotionHumanWalkGait.ILimp;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanWalkGait`. */
+export namespace IAutoMovieMotionHumanWalkGait {
+  /** The `bob` of `IAutoMovieMotionHumanWalkGait`. */
+  export interface IBob {
+    /** Mean pelvis displacement in hip-height units. */
+    mean: number;
+    /** Vertical oscillation amplitude in hip-height units. */
+    amplitude: number;
+  }
+
+  /** The `arms` of `IAutoMovieMotionHumanWalkGait`. */
+  export interface IArms {
+    /** Shoulder swing amplitude in clinical degrees. */
+    shoulder: number;
+    /** Mean elbow flexion in clinical degrees. */
+    elbow: number;
+    /** Elbow flexion swing amplitude in clinical degrees. */
+    swing: number;
+  }
+
+  /** The `limp` of `IAutoMovieMotionHumanWalkGait`. */
+  export interface ILimp {
     /** Leg whose stance is shortened to spare it. */
     side: "left" | "right";
     /**
@@ -114,5 +126,5 @@ export interface IAutoMovieMotionHumanWalkGait {
      * stance on the other leg.
      */
     share: number;
-  };
+  }
 }

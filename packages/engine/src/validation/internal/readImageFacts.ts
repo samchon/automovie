@@ -34,9 +34,7 @@ const PNG_SIGNATURE: number[] = [
  *
  * Only scalar facts escape; the source buffer remains borrowed.
  */
-const readPng: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
-  bytes: Uint8Array,
-): IAutoMovieTextureImageFacts | null => {
+function readPng(bytes: Uint8Array): IAutoMovieTextureImageFacts | null {
   if (bytes.length < 24) return null;
   if (
     PNG_SIGNATURE.some(
@@ -50,7 +48,7 @@ const readPng: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
     width: beUint32(bytes, 16),
     height: beUint32(bytes, 20),
   };
-};
+}
 
 /*
  * The frame-header markers that carry a JPEG's dimensions.
@@ -85,9 +83,7 @@ const SOF_MARKERS: ReadonlySet<number> = new Set([
  *
  * Only a facts row escapes; no decoded pixel or source buffer is retained.
  */
-const readJpeg: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
-  bytes: Uint8Array,
-): IAutoMovieTextureImageFacts | null => {
+function readJpeg(bytes: Uint8Array): IAutoMovieTextureImageFacts | null {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
   let cursor: number = 2;
   let restartInterval: number = 0;
@@ -125,7 +121,7 @@ const readJpeg: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
     cursor += length;
   }
   return null;
-};
+}
 
 /*
  * Read RIFF/WEBP first-chunk dimensions from VP8, VP8L or VP8X prefixes.
@@ -142,9 +138,7 @@ const readJpeg: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
  *
  * No decoder/byte buffer is retained after returning scalar facts.
  */
-const readWebp: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
-  bytes: Uint8Array,
-): IAutoMovieTextureImageFacts | null => {
+function readWebp(bytes: Uint8Array): IAutoMovieTextureImageFacts | null {
   if (bytes.length < 30) return null;
   if (ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 4) !== "WEBP")
     return null;
@@ -175,7 +169,7 @@ const readWebp: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
       height: leUint24(bytes, 27) + 1,
     };
   return null;
-};
+}
 
 /*
  * Inspect the capped ASCII header for the accepted Radiance signature and -Y/+X
@@ -197,9 +191,7 @@ const readWebp: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
  * Only width/height facts escape; temporary header text releases without a
  * decoder.
  */
-const readHdr: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
-  bytes: Uint8Array,
-): IAutoMovieTextureImageFacts | null => {
+function readHdr(bytes: Uint8Array): IAutoMovieTextureImageFacts | null {
   const head: string = ascii(bytes, 0, Math.min(bytes.length, 512));
   if (!head.startsWith("#?RADIANCE\n") && !head.startsWith("#?RGBE\n"))
     return null;
@@ -217,7 +209,7 @@ const readHdr: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
     width: Number.parseInt(parsed[2]!, 10),
     height: Number.parseInt(parsed[1]!, 10),
   };
-};
+}
 
 /*
  * Convert a bounded byte range to character codes for container header
@@ -236,11 +228,9 @@ const readHdr: (bytes: Uint8Array) => IAutoMovieTextureImageFacts | null = (
  *
  * Only the returned string survives; source bytes remain borrowed.
  */
-const ascii: (bytes: Uint8Array, offset: number, length: number) => string = (
-  bytes: Uint8Array,
-  offset: number,
-  length: number,
-): string => String.fromCharCode(...bytes.subarray(offset, offset + length));
+function ascii(bytes: Uint8Array, offset: number, length: number): string {
+  return String.fromCharCode(...bytes.subarray(offset, offset + length));
+}
 
 /*
  * Combine four big-endian bytes into an unsigned numeric header field.
@@ -259,14 +249,14 @@ const ascii: (bytes: Uint8Array, offset: number, length: number) => string = (
  *
  * Only a scalar returns, with no buffer or parser state retained.
  */
-const beUint32: (bytes: Uint8Array, offset: number) => number = (
-  bytes: Uint8Array,
-  offset: number,
-): number =>
-  bytes[offset]! * 0x1000000 +
-  (bytes[offset + 1]! << 16) +
-  (bytes[offset + 2]! << 8) +
-  bytes[offset + 3]!;
+function beUint32(bytes: Uint8Array, offset: number): number {
+  return (
+    bytes[offset]! * 0x1000000 +
+    (bytes[offset + 1]! << 16) +
+    (bytes[offset + 2]! << 8) +
+    bytes[offset + 3]!
+  );
+}
 
 /*
  * Combine two big-endian bytes for JPEG lengths and dimensions.
@@ -283,10 +273,9 @@ const beUint32: (bytes: Uint8Array, offset: number) => number = (
  *
  * The borrowed buffer is not retained and only a scalar escapes.
  */
-const beUint16: (bytes: Uint8Array, offset: number) => number = (
-  bytes: Uint8Array,
-  offset: number,
-): number => (bytes[offset]! << 8) | bytes[offset + 1]!;
+function beUint16(bytes: Uint8Array, offset: number): number {
+  return (bytes[offset]! << 8) | bytes[offset + 1]!;
+}
 
 /*
  * Combine two little-endian bytes for WebP dimension fields.
@@ -303,10 +292,9 @@ const beUint16: (bytes: Uint8Array, offset: number) => number = (
  *
  * Only the numeric result escapes; no buffer state remains.
  */
-const leUint16: (bytes: Uint8Array, offset: number) => number = (
-  bytes: Uint8Array,
-  offset: number,
-): number => bytes[offset]! | (bytes[offset + 1]! << 8);
+function leUint16(bytes: Uint8Array, offset: number): number {
+  return bytes[offset]! | (bytes[offset + 1]! << 8);
+}
 
 /*
  * Combine three little-endian bytes for extended WebP canvas fields.
@@ -324,8 +312,8 @@ const leUint16: (bytes: Uint8Array, offset: number) => number = (
  *
  * Only a scalar escapes and source bytes remain borrowed.
  */
-const leUint24: (bytes: Uint8Array, offset: number) => number = (
-  bytes: Uint8Array,
-  offset: number,
-): number =>
-  bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16);
+function leUint24(bytes: Uint8Array, offset: number): number {
+  return (
+    bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16)
+  );
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineSound, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineSound,
+} from "@automovie/engine";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledShotSource,
@@ -18,15 +21,7 @@ const digest: string =
   "sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
 /** Construct the authored identity-oriented emitter placement. */
-const transform: (
-  x: number,
-  y: number,
-  z: number,
-) => {
-  translation: { x: number; y: number; z: number };
-  rotation: { x: number; y: number; z: number; w: number };
-  scale: { x: number; y: number; z: number };
-} = (
+function transform(
   x: number,
   y: number,
   z: number,
@@ -34,11 +29,13 @@ const transform: (
   translation: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number; w: number };
   scale: { x: number; y: number; z: number };
-} => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+} {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
  * Two units share a footprint and differ only in member count.
@@ -51,16 +48,12 @@ const transform: (
  * point of the fixture: centroid, distance, spread and attenuation are held
  * fixed, and `memberCount` is the only thing left that can move the level.
  */
-const unit: (
+function unit(
   id: string,
   count: number,
   lateral: number,
-) => IAutoMovieCompiledFormation = (
-  id: string,
-  count: number,
-  lateral: number,
-): IAutoMovieCompiledFormation =>
-  AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+): IAutoMovieCompiledFormation {
+  return AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
     formation: {
       id,
       model: `${id}-model`,
@@ -78,6 +71,7 @@ const unit: (
       heroOverrides: [],
     },
   });
+}
 
 const SMALL_COUNT: number = 4;
 const LARGE_COUNT: number = 256;
@@ -90,8 +84,8 @@ const HALF_WIDTH: number = 3.984375;
  * Declare the three original event subjects; unrelated shot fields remain
  * unused by this planner test.
  */
-const contract: () => IAutoMovieShotContract = (): IAutoMovieShotContract =>
-  shotContractFixture(
+function contract(): IAutoMovieShotContract {
+  return shotContractFixture(
     "density-shot",
     [
       { id: "small", subjects: ["small-unit"] },
@@ -114,144 +108,144 @@ const contract: () => IAutoMovieShotContract = (): IAutoMovieShotContract =>
       }),
     ),
   );
+}
 
 /**
  * Build the original equal-footprint formations and one hero/crowd group
  * consumed by the sound planner.
  */
-const compiled: () => IAutoMovieCompiledShotSource =
-  (): IAutoMovieCompiledShotSource =>
-    ({
-      eventSamples: [
-        { id: "small", time: 0.25 },
-        { id: "large", time: 1.5 },
-        { id: "mixed", time: 2.5 },
+function compiled(): IAutoMovieCompiledShotSource {
+  return {
+    eventSamples: [
+      { id: "small", time: 0.25 },
+      { id: "large", time: 1.5 },
+      { id: "mixed", time: 2.5 },
+    ],
+    scene: {
+      id: "scene",
+      name: null,
+      nodes: [
+        {
+          // Off the crowd's own line in both axes. Sharing its depth would let
+          // weighting by member, by subject, or neither put the
+          // emitter at the crowd's `z`, and the depth fact would hold without
+          // measuring anything.
+          id: "hero",
+          model: "hero-model",
+          transform: transform(20, 0, -10),
+          motion: null,
+          pose: null,
+        },
       ],
-      scene: {
-        id: "scene",
-        name: null,
-        nodes: [
-          {
-            // Off the crowd's own line in both axes. Sharing its depth would let
-            // weighting by member, by subject, or neither put the
-            // emitter at the crowd's `z`, and the depth fact would hold without
-            // measuring anything.
-            id: "hero",
-            model: "hero-model",
-            transform: transform(20, 0, -10),
-            motion: null,
-            pose: null,
-          },
-        ],
-        cameras: [
-          {
-            id: "camera",
-            transform: transform(0, 1, 0),
-            fovY: 50,
-            near: 0.1,
-            far: 200,
-            depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-          },
-        ],
-        lights: [],
-      },
-      motions: [],
-      formationMotions: [],
-      formationSlotMotions: [],
-      effectCues: [],
-      shot: {
-        id: "density-shot",
-        name: null,
-        scene: "scene",
-        duration: 3,
-        camera: "camera",
-        cameraMotion: null,
-        performances: [],
-        objectMotions: [],
-      },
-      models: [],
-      formations: [
-        unit("small-unit", SMALL_COUNT, 2.65625),
-        unit("large-unit", LARGE_COUNT, 0.03125),
+      cameras: [
+        {
+          id: "camera",
+          transform: transform(0, 1, 0),
+          fovY: 50,
+          near: 0.1,
+          far: 200,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+        },
       ],
-      instanceSets: [
-        AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
-          instanceSet: {
-            id: "crowd",
-            model: "crowd-model",
-            count: CROWD_COUNT,
-            // One row, so every slot shares the anchor's depth and the set's
-            // centroid is the anchor itself: a grid centers its columns on the
-            // anchor but grows its rows toward +z, and a crowd whose centroid sat
-            // half a grid downrange would make the weighting check below measure
-            // the layout instead of the weighting.
-            layout: {
-              kind: "grid",
-              rows: 1,
-              columns: CROWD_COUNT,
-              spacing: { x: 1, z: 1 },
-            },
-            anchor: { x: 0, y: 0, z: -30 },
-            facingDeg: 0,
-            seed: 1,
-            variation: {
-              scale: { min: 1, max: 1 },
-              palette: ["#ffffff"],
-              traits: [],
-            },
+      lights: [],
+    },
+    motions: [],
+    formationMotions: [],
+    formationSlotMotions: [],
+    effectCues: [],
+    shot: {
+      id: "density-shot",
+      name: null,
+      scene: "scene",
+      duration: 3,
+      camera: "camera",
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+    },
+    models: [],
+    formations: [
+      unit("small-unit", SMALL_COUNT, 2.65625),
+      unit("large-unit", LARGE_COUNT, 0.03125),
+    ],
+    instanceSets: [
+      AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
+        instanceSet: {
+          id: "crowd",
+          model: "crowd-model",
+          count: CROWD_COUNT,
+          // One row, so every slot shares the anchor's depth and the set's
+          // centroid is the anchor itself: a grid centers its columns on the
+          // anchor but grows its rows toward +z, and a crowd whose centroid sat
+          // half a grid downrange would make the weighting check below measure
+          // the layout instead of the weighting.
+          layout: {
+            kind: "grid",
+            rows: 1,
+            columns: CROWD_COUNT,
+            spacing: { x: 1, z: 1 },
           },
-          world: { routes: [] },
-        }),
-      ],
-      effects: [],
-    }) satisfies IAutoMovieCompiledShotSource;
+          anchor: { x: 0, y: 0, z: -30 },
+          facingDeg: 0,
+          seed: 1,
+          variation: {
+            scale: { min: 1, max: 1 },
+            palette: ["#ffffff"],
+            traits: [],
+          },
+        },
+        world: { routes: [] },
+      }),
+    ],
+    effects: [],
+  } satisfies IAutoMovieCompiledShotSource;
+}
 
 /** Declare the original density shot duration and empty auxiliary tracks. */
-const timeline: () => IAutoMovieFilmTimeline = (): IAutoMovieFilmTimeline => ({
-  version: 1,
-  builder: "test",
-  inputFingerprint: digest,
-  sourceDigest: digest,
-  id: "film",
-  fps: 20,
-  totalFrames: 60,
-  segments: [
-    {
-      shot: "density-shot",
-      sourceInFrame: 0,
-      sourceOutFrame: 60,
-      startFrame: 0,
-      endFrame: 60,
-      headHandleFrames: 0,
-      tailHandleFrames: 0,
-      transitionIn: { kind: "cut" },
-      transitionOut: { kind: "cut" },
-    },
-  ],
-  omissions: [],
-  tracks: { audio: [], captions: [], effects: [] },
-});
+function timeline(): IAutoMovieFilmTimeline {
+  return {
+    version: 1,
+    builder: "test",
+    inputFingerprint: digest,
+    sourceDigest: digest,
+    id: "film",
+    fps: 20,
+    totalFrames: 60,
+    segments: [
+      {
+        shot: "density-shot",
+        sourceInFrame: 0,
+        sourceOutFrame: 60,
+        startFrame: 0,
+        endFrame: 60,
+        headHandleFrames: 0,
+        tailHandleFrames: 0,
+        transitionIn: { kind: "cut" },
+        transitionOut: { kind: "cut" },
+      },
+    ],
+    omissions: [],
+    tracks: { audio: [], captions: [], effects: [] },
+  };
+}
 
 /**
  * Read the required planned event by its authored id; a missing event fails the
  * owning assertions.
  */
-const eventOf: (
+function eventOf(
   plan: IAutoMovieProductionSoundPlan,
   id: string,
-) => IAutoMovieProductionSoundEvent = (
-  plan: IAutoMovieProductionSoundPlan,
-  id: string,
-): IAutoMovieProductionSoundEvent =>
-  plan.events.find(
+): IAutoMovieProductionSoundEvent {
+  return plan.events.find(
     (event: IAutoMovieProductionSoundEvent): boolean => event.event === id,
   )!;
+}
 
 /** Absolute amplitude of one mixed stereo frame, independent of its pan. */
-const amplitudeAt: (pcm: Float32Array, frame: number) => number = (
-  pcm: Float32Array,
-  frame: number,
-): number => Math.hypot(pcm[frame * 2]!, pcm[frame * 2 + 1]!);
+function amplitudeAt(pcm: Float32Array, frame: number): number {
+  return Math.hypot(pcm[frame * 2]!, pcm[frame * 2 + 1]!);
+}
 
 /**
  * Count scaling and the adopted uniform-box spread model affect planned and
@@ -341,11 +335,12 @@ export function test_engine_film_production_sound_density(): void {
    * Read stereo amplitude at the independently chosen offset after the planned
    * event frame.
    */
-  const sampleOf: (frame: number) => number = (frame: number): number =>
-    amplitudeAt(
+  function sampleOf(frame: number): number {
+    return amplitudeAt(
       rendered.pcm,
       Math.round((frame / plan.fps) * plan.sampleRate) + 1_000,
     );
+  }
   const smallSample: number = sampleOf(small.frame);
   const largeSample: number = sampleOf(large.frame);
   TestValidator.predicate(

@@ -93,15 +93,37 @@ export namespace IAutoMovieSolidRail {
    * part u-coordinate and requires station mode. The fixed station must lie
    * strictly toward the kept side of the intersection point.
    */
-  export type IAtPartWidth =
-    | number
-    | {
-        /**
-         * Absolute part u-coordinate, usually physical station millimetres,
-         * toward its kept side.
-         */
-        station: number;
-      };
+  export type IAtPartWidth = number | ILegacyStation | IPartWidth;
+
+  /** A tagged part rail request: a chord length or a fixed station. */
+  export type IPartWidth = IChord | IStation;
+
+  /** A part rail at a chord from the curve. */
+  export interface IChord {
+    /** Discriminator of a chord request. */
+    type: "chord";
+
+    /** Positive chord length in millimetres. */
+    chord: number;
+  }
+
+  /** A part rail fixed at one station, accepted only in station mode. */
+  export interface IStation {
+    /** Discriminator of a fixed station. */
+    type: "station";
+
+    /**
+     * Absolute part u-coordinate, usually physical station millimetres, toward
+     * its kept side.
+     */
+    station: number;
+  }
+
+  /** The earlier untagged spelling of a fixed station. */
+  export interface ILegacyStation extends Omit<IStation, "type"> {
+    /** Absent on the untagged spelling. */
+    type?: undefined;
+  }
 
   /**
    * The world directions the two rails leave the curve toward, where a declared
@@ -112,8 +134,9 @@ export namespace IAutoMovieSolidRail {
    * the normals cannot tell a rail's side. A contact declared as a closed loop
    * on the host knows both sides at every point: the host's rail stands outside
    * the loop, and the part's on the side its surface is kept
-   * (`AutoMovieEngineSolidSharedCurve`). Each rail then takes, of its two directions
-   * square to the curve, the one with a positive product with its vector here.
+   * (`AutoMovieEngineSolidSharedCurve`). Each rail then takes, of its two
+   * directions square to the curve, the one with a positive product with its
+   * vector here.
    */
   export interface IToward {
     /**

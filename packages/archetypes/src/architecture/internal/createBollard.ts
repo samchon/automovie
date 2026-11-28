@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeBollard } from "../AutoMovieArchetypeBollard";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeBollard } from "../AutoMovieArchetypeBollard";
 import { StreetFixtureDraw } from "./StreetFixtureDraw";
 
 /*
@@ -20,8 +21,14 @@ import { StreetFixtureDraw } from "./StreetFixtureDraw";
 export function createBollard(
   params: AutoMovieArchetypeBollard.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeBollard.Affordance, AutoMovieArchetypeBollard.Dimension> {
-  const { builder, d }: StreetFixtureDraw.IFixture<AutoMovieArchetypeBollard.Affordance> =
+): AutoMovieArchetype<
+  AutoMovieArchetypeBollard.Affordance,
+  AutoMovieArchetypeBollard.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: StreetFixtureDraw.IFixture<AutoMovieArchetypeBollard.Affordance> =
     StreetFixtureDraw.begin("bollard", "bollard", "steel", params, seed);
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;

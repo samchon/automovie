@@ -45,11 +45,7 @@ export function createPropPassageBlocker(
   const models: Map<string, IAutoMovieModel> = new Map();
   for (const model of environment.models)
     if (!models.has(model.id)) models.set(model.id, model);
-  const passages: {
-    kind: "opening" | "connector";
-    id: string;
-    bounds: readonly IAutoMoviePropBox[];
-  }[] = [];
+  const passages: ICreatePropPassageBlockerPassage[] = [];
   for (const opening of environment.openings) {
     if (opening.fill === null) continue;
     const element: IAutoMovieBuiltElement | undefined = elements.get(
@@ -146,4 +142,10 @@ function connectorCorridors(
     });
   }
   return boxes;
+}
+
+interface ICreatePropPassageBlockerPassage {
+  kind: "opening" | "connector";
+  id: string;
+  bounds: readonly IAutoMoviePropBox[];
 }

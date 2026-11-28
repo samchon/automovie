@@ -39,12 +39,7 @@ import { validateUniqueIds } from "./validateUniqueIds";
  * pivots and branch overlap on the same rig it will draw. Without a resolver,
  * cue checks cover staged node ids, duplicate targets and fields.
  */
-export const validateShotArtifact: (
-  shot: IAutoMovieShot,
-  scene: IAutoMovieScene,
-  motionIds: ReadonlySet<string> | null,
-  skeleton?: (subject: string) => IAutoMovieSkeleton | null,
-) => IAutoMovieValidation = (
+export function validateShotArtifact(
   shot: IAutoMovieShot,
   scene: IAutoMovieScene,
   /*
@@ -54,8 +49,9 @@ export const validateShotArtifact: (
    */
   motionIds: ReadonlySet<string> | null,
   skeleton?: (subject: string) => IAutoMovieSkeleton | null,
-): IAutoMovieValidation => {
-  const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+): IAutoMovieValidation {
+  const collector: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const violations: IAutoMovieConstraintViolation[] = collector.items;
   if (shot.scene !== scene.id)
     pushViolation(
@@ -174,7 +170,11 @@ export const validateShotArtifact: (
       (shot.lightMotions ?? []).map((clip: IAutoMovieClip): string => clip.id),
     ),
   });
-  AutoMovieEngineTypography.validateFontSources(shot.fonts, "$input.fonts", collector);
+  AutoMovieEngineTypography.validateFontSources(
+    shot.fonts,
+    "$input.fonts",
+    collector,
+  );
   appendSurfaceGraphicsArtifact(
     shot.surfaceGraphics,
     scene.nodes,
@@ -236,18 +236,16 @@ export const validateShotArtifact: (
       );
 
   return toValidation(violations);
-};
+}
 
 /*
  * Index scene lights by their authored kind for the light channel gate.
  * Duplicate ids use last map assignment; scene admission owns uniqueness.
  */
-const stagedLightKinds: (
+function stagedLightKinds(
   scene: IAutoMovieScene,
-) => ReadonlyMap<string, IAutoMovieLight["type"]> = (
-  scene: IAutoMovieScene,
-): ReadonlyMap<string, IAutoMovieLight["type"]> =>
-  new Map(
+): ReadonlyMap<string, IAutoMovieLight["type"]> {
+  return new Map(
     scene.lights.map(
       (light: IAutoMovieLight): [string, IAutoMovieLight["type"]] => [
         light.id,
@@ -255,3 +253,4 @@ const stagedLightKinds: (
       ],
     ),
   );
+}

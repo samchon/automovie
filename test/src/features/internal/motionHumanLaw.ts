@@ -6,21 +6,18 @@ import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion as IAutoMovieMotionHumanAuditMotionType,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  AutoMovieMotionHumanAudit
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
-import {
-  AutoMovieMotionHumanAuditMotion
-} from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+  type AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 
+import { AutoMovieMotionHumanAudit } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
+import { AutoMovieMotionHumanAuditMotion } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { motionHumanFrame } from "./motionHumanFrame";
 
 /**
@@ -54,7 +51,7 @@ export namespace motionHumanLaw {
    */
   export interface IFilm extends IAutoMovieMotionHumanAuditMotionType {
     /** The performance itself. */
-    performance: IAutoMovieMotionHumanPerformance;
+    performance: AutoMovieMotionHumanPerformance.IView;
   }
 
   /**
@@ -80,7 +77,7 @@ export namespace motionHumanLaw {
       at?: IAutoMovieVector3;
       yaw?: number;
     }[],
-    composition: IAutoMovieComposition | IAutoMovieMotionHumanChain,
+    composition: IAutoMovieComposition | AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
   ): IFilm {
     return film(
@@ -113,7 +110,9 @@ export namespace motionHumanLaw {
    * @evidence contracts/development/implementation.md#principled-implementation Admits the owning performance's duration before creating a reader. Each finite query reads the actual public FK map and checks reached world positions and rotations before caching it.
    * @evidence contracts/development/implementation.md#efficient-algorithms A distinct subject/second requires one FK read and O(B) validation over its bone map. Repeating the key returns the same map. The closure owns one map per distinct successful key until film release.
    */
-  export function film(performance: IAutoMovieMotionHumanPerformance): IFilm {
+  export function film(
+    performance: AutoMovieMotionHumanPerformance.IView,
+  ): IFilm {
     const duration: number = performance.duration;
     if (!Number.isFinite(duration) || duration < 0)
       throw new Error(`invalid film duration ${duration}`);
@@ -191,9 +190,9 @@ export namespace motionHumanLaw {
       film.duration,
       rate,
     );
-    const at: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => film.bones(subject, t).get(bone)!.worldPosition;
+    function at(t: number): IAutoMovieVector3 {
+      return film.bones(subject, t).get(bone)!.worldPosition;
+    }
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
       seconds: 0,

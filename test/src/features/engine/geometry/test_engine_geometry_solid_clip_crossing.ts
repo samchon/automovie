@@ -1,5 +1,9 @@
-import { AutoMovieEngineSolidBody, AutoMovieEngineSolidClip } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidBody,
+  AutoMovieEngineSolidClip,
+} from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
@@ -141,19 +145,19 @@ export function test_engine_geometry_solid_clip_crossing(): void {
         [1, 0],
       ],
     };
-    const rail: IAutoMovieSolidClip.IRailPoint[] | string =
+    const rail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
       AutoMovieEngineSolidClip.rail(body(shared), join, columns, [0, 1], 2);
     if (!accepted) {
       TestValidator.predicate(
         name,
-        typeof rail === "string" && rail.includes("no rail at t"),
+        !rail.success && rail.reason.includes("no rail at t"),
       );
       continue;
     }
-    if (typeof rail === "string") throw new Error(`${name}: ${rail}`);
+    if (!rail.success) throw new Error(`${name}: ${rail.reason}`);
     TestValidator.equals(
       name,
-      rail.map(({ faces }) => faces),
+      rail.value.map(({ faces }) => faces),
       [[0], [0, 1], [1], [1, 0]],
     );
   }
@@ -201,8 +205,8 @@ function verifySnap(): void {
   ];
   TestValidator.equals(
     "trim crosses both faces",
-    AutoMovieEngineSolidClip.trim(solid, rail, 2, "island"),
-    null,
+    AutoMovieEngineSolidClip.trim(solid, rail, 2, "island").success,
+    true,
   );
   for (const point of [first, last])
     for (const face of [0, 1])

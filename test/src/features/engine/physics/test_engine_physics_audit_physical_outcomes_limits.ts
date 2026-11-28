@@ -28,8 +28,8 @@ import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
  * @evidence contracts/development/testing.md#independent-expectations A finite floor violation must remain visible. Declared soft depth, rigid geometry and undeformed geometry give distinct outcomes, while negative tolerances and noncausal timing are refused.
  */
 export async function test_engine_physics_audit_physical_outcomes_limits(): Promise<void> {
-  const fixture: () => IAutoMovieMotionAudit.IInput =
-    (): IAutoMovieMotionAudit.IInput => ({
+  function fixture(): IAutoMovieMotionAudit.IInput {
+    return {
       bodies: [
         {
           id: "solid",
@@ -67,7 +67,8 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
           },
         },
       }),
-    });
+    };
+  }
   const baseline: Awaited<ReturnType<typeof Audit.run>> =
     await Audit.run(fixture());
   TestValidator.predicate(
@@ -110,7 +111,11 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
     missDistance: (): number => 0,
     allowUnplanned: (): boolean => false,
   };
-  TestValidator.equals("valid observed fall qualifies", AutoMovieEnginePhysicalSimulation.auditOutcomes(promise), []);
+  TestValidator.equals(
+    "valid observed fall qualifies",
+    AutoMovieEnginePhysicalSimulation.auditOutcomes(promise),
+    [],
+  );
   assert.throws((): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
     AutoMovieEnginePhysicalSimulation.auditOutcomes({
       ...promise,
@@ -119,7 +124,10 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
     }),
   );
   assert.throws((): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
-    AutoMovieEnginePhysicalSimulation.auditOutcomes({ ...promise, observedFalls: { solid: -1 } }),
+    AutoMovieEnginePhysicalSimulation.auditOutcomes({
+      ...promise,
+      observedFalls: { solid: -1 },
+    }),
   );
   const findings: number[] = [];
   for (const scenario of [

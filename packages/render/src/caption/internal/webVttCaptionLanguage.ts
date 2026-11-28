@@ -9,9 +9,7 @@ import { parseCaptionLanguage } from "./parseCaptionLanguage";
  * span it cannot interpret. The authored case is kept; only identity comparison
  * folds case.
  */
-export const webVttCaptionLanguage: (value: string) => string = (
-  value: string,
-): string => {
+export function webVttCaptionLanguage(value: string): string {
   const identity: ReturnType<typeof parseCaptionLanguage> =
     parseCaptionLanguage(value);
   if (identity === null)
@@ -19,4 +17,4 @@ export const webVttCaptionLanguage: (value: string) => string = (
       `Caption language "${value}" is not a well-formed RFC 5646 tag.`,
     );
   return identity.display;
-};
+}

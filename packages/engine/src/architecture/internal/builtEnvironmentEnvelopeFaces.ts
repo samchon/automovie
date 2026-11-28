@@ -1,4 +1,5 @@
 import {
+  IAutoMovieBoundaryFace,
   IAutoMovieBuiltBoundary,
   type IAutoMovieBuiltEnvelopeFace,
   IAutoMovieBuiltEnvironment,
@@ -10,10 +11,10 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
-import { builtEnvironmentBuildingOfSpace } from "./builtEnvironmentBuildingOfSpace";
-import { builtSpaceContainsPoint } from "./builtSpaceContainsPoint";
 import { AutoMovieEngineEnvelopeFacadeLimit } from "../AutoMovieEngineEnvelopeFacadeLimit";
 import { ObservationGeometry } from "./ObservationGeometry";
+import { builtEnvironmentBuildingOfSpace } from "./builtEnvironmentBuildingOfSpace";
+import { builtSpaceContainsPoint } from "./builtSpaceContainsPoint";
 import { outlineCentroid } from "./outlineCentroid";
 
 /*
@@ -50,18 +51,16 @@ export function builtEnvironmentEnvelopeFaces(
       boundary.spaces[0]!,
     );
     if (space === undefined) continue;
-    const place = (point: IAutoMoviePlanarPoint): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        face.origin,
-        AutoMovieEngineQuaternion.rotateVector(face.rotation, {
-          x: point.x,
-          y: point.y,
-          z: 0,
-        }),
-      );
-    const centroid: IAutoMovieVector3 = place(outlineCentroid(face.outline));
+    const centroid: IAutoMovieVector3 = placeOnFace(
+      face,
+      outlineCentroid(face.outline),
+    );
     const authored: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(face.rotation, { x: 0, y: 0, z: 1 }),
+      AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+        x: 0,
+        y: 0,
+        z: 1,
+      }),
     );
     const normal: IAutoMovieVector3 = builtSpaceContainsPoint(
       space,
@@ -91,7 +90,8 @@ export function builtEnvironmentEnvelopeFaces(
       normal,
       centroid,
       vertices: face.outline.map(
-        (point: IAutoMoviePlanarPoint): IAutoMovieVector3 => place(point),
+        (point: IAutoMoviePlanarPoint): IAutoMovieVector3 =>
+          placeOnFace(face, point),
       ),
       thickness: face.thickness,
     });
@@ -101,5 +101,22 @@ export function builtEnvironmentEnvelopeFaces(
       left: IAutoMovieBuiltEnvelopeFace,
       right: IAutoMovieBuiltEnvelopeFace,
     ): number => compareRenderIds(left.boundary, right.boundary),
+  );
+}
+
+/*
+ * Place a point of a face's planar outline in world space.
+ */
+function placeOnFace(
+  face: IAutoMovieBoundaryFace,
+  point: IAutoMoviePlanarPoint,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    face.origin,
+    AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+      x: point.x,
+      y: point.y,
+      z: 0,
+    }),
   );
 }

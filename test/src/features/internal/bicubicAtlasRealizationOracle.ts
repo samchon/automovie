@@ -11,22 +11,7 @@ export namespace bicubicAtlasRealizationOracle {
    * Independent indexed-face measurements for a curve translated along the y
    * station axis.
    */
-  export const translatedFaces: (
-    positions: readonly number[],
-    indices: readonly number[],
-    radiusM: number,
-    gapM: number,
-    periodic: boolean,
-  ) => {
-    finite: boolean;
-    flatAlongStation: boolean;
-    oriented: boolean;
-    conforming: boolean;
-    middleEdges: number;
-    seamEdges: number;
-    areaMatchesBoundary: boolean;
-    maximumStationNormal: number;
-  } = (
+  export function translatedFaces(
     positions: readonly number[],
     indices: readonly number[],
     radiusM: number,
@@ -41,18 +26,18 @@ export namespace bicubicAtlasRealizationOracle {
     seamEdges: number;
     areaMatchesBoundary: boolean;
     maximumStationNormal: number;
-  } => {
+  } {
     const gamma: number = (64 * Number.EPSILON) / (1 - 64 * Number.EPSILON);
     // Nested cubic evaluation, subtraction and the 2x2 determinant have a rounding
     // path shorter than 64 scalar operations. The absolute arithmetic allowance is
     // scaled by the squared transverse diameter, rather than an angle threshold.
     const determinantAllowance: number = gamma * (2 * radiusM) ** 2;
-    const atStation: (value: number, station: number) => boolean = (
-      value: number,
-      station: number,
-    ): boolean => nclose(value, station, gamma * gapM);
-    const point: (id: number) => number[] = (id: number): number[] =>
-      positions.slice(id * 3, id * 3 + 3);
+    function atStation(value: number, station: number): boolean {
+      return nclose(value, station, gamma * gapM);
+    }
+    function point(id: number): number[] {
+      return positions.slice(id * 3, id * 3 + 3);
+    }
     const edges: Map<
       string,
       { a: number; b: number; uses: number; direction: number }
@@ -163,17 +148,15 @@ export namespace bicubicAtlasRealizationOracle {
         ),
       maximumStationNormal,
     };
-  };
+  }
 
   /**
    * Measure physical area from the output itself without requiring one
    * particular square triangulation.
    */
-  export const squareArea: (
+  export function squareArea(
     result: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64>,
-  ) => number = (
-    result: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64>,
-  ): number => {
+  ): number {
     let area: number = 0;
     for (let i: number = 0; i < result.mesh.indices!.length; i += 3) {
       const p: number[][] = result.mesh
@@ -187,5 +170,5 @@ export namespace bicubicAtlasRealizationOracle {
         2;
     }
     return area;
-  };
+  }
 }

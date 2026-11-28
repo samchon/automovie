@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,10 +22,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -63,7 +66,9 @@ export namespace holdInfant {
    * The hold may be left at its end.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }],
+    any: [
+      { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+    ],
   };
 
   /*
@@ -82,10 +87,9 @@ export namespace holdInfant {
         : "right");
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const yaw: number = entry.posture.yaw;
-    const axes: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-      v: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
+    function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
+    }
     const forward: IAutoMovieVector3 = axes({ x: 0, y: 0, z: 1 });
     const toward: IAutoMovieVector3 = axes({
       x: side === "left" ? 1 : -1,
@@ -103,15 +107,15 @@ export namespace holdInfant {
           ? refuse("feed", "a feed holds a bottle in the other hand")
           : motionHumanHeld(context, other, params.bottle)
         : undefined;
-    const site: (
+    function site(
       held: IAutoMovieMotionHumanHeld.IHeld,
       id: string,
-    ) => IAutoMovieVector3 = (
-      held: IAutoMovieMotionHumanHeld.IHeld,
-      id: string,
-    ): IAutoMovieVector3 =>
-      held.affordances.find((a): boolean => a.id === id)?.frame.translation ??
-      refuse(id, `${held.prop} declares no ${id}`);
+    ): IAutoMovieVector3 {
+      return (
+        held.affordances.find((a): boolean => a.id === id)?.frame.translation ??
+        refuse(id, `${held.prop} declares no ${id}`)
+      );
+    }
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       entry.pose,
@@ -139,7 +143,10 @@ export namespace holdInfant {
         ? undefined
         : holdInfantCrook(body, side, params.kind, shoulder, forward, toward);
     const face: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.add(UP, AutoMovieEngineVector3.scale(forward, -0.25)),
+      AutoMovieEngineVector3.add(
+        UP,
+        AutoMovieEngineVector3.scale(forward, -0.25),
+      ),
     );
     // The infant's pose in the hold: its seat's place, its body's line
     // (seat to head) and its face's facing.
@@ -147,7 +154,10 @@ export namespace holdInfant {
       crook === undefined
         ? {
             seat: AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.add(chest, AutoMovieEngineVector3.scale(forward, 0.12)),
+              AutoMovieEngineVector3.add(
+                chest,
+                AutoMovieEngineVector3.scale(forward, 0.12),
+              ),
               AutoMovieEngineVector3.add(
                 AutoMovieEngineVector3.scale(UP, -0.22),
                 AutoMovieEngineVector3.scale(toward, 0.08),
@@ -162,46 +172,49 @@ export namespace holdInfant {
             );
             // The infant's origin that puts the gripping hand's wrist at the
             // arm's wrist.
-            const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-              holdInfantBasis(line, face),
-              AutoMovieEngineQuaternion.inverse(infant.frame.rotation),
-            );
+            const hand: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.multiply(
+                holdInfantBasis(line, face),
+                AutoMovieEngineQuaternion.inverse(infant.frame.rotation),
+              );
             return {
               seat: AutoMovieEngineVector3.add(
                 AutoMovieEngineVector3.add(
                   crook.wrist,
                   AutoMovieEngineQuaternion.rotateVector(hand, grip.point),
                 ),
-                AutoMovieEngineQuaternion.rotateVector(hand, infant.frame.position),
+                AutoMovieEngineQuaternion.rotateVector(
+                  hand,
+                  infant.frame.position,
+                ),
               ),
               line,
               face,
             };
           })();
-    const sway: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => holdInfantSway(params.rock, toward, SETTLE, t);
+    function sway(t: number): IAutoMovieVector3 {
+      return holdInfantSway(params.rock, toward, SETTLE, t);
+    }
 
-    const placed: (t: number) => IAutoMovieRigidTransform = (
-      t: number,
-    ): IAutoMovieRigidTransform => {
+    function placed(t: number): IAutoMovieRigidTransform {
       const rotation: IAutoMovieQuaternion = holdInfantBasis(
         pose.line,
         pose.face,
       );
-      return { position: AutoMovieEngineVector3.add(pose.seat, sway(t)), rotation };
-    };
-    const world: (
+      return {
+        position: AutoMovieEngineVector3.add(pose.seat, sway(t)),
+        rotation,
+      };
+    }
+    function world(
       frame: IAutoMovieRigidTransform,
       local: IAutoMovieVector3,
-    ) => IAutoMovieVector3 = (
-      frame: IAutoMovieRigidTransform,
-      local: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
       );
+    }
 
     const duration: number = SETTLE + seconds;
     const rate: number = params.pats ?? 1.5;
@@ -216,9 +229,7 @@ export namespace holdInfant {
     // the bundle centres.
     const back: IAutoMovieVector3 = site(infant, "back");
     const front: IAutoMovieVector3 = { ...back, z: -back.z };
-    const posture: (time: number) => IAutoMovieMotionHumanPosture = (
-      time: number,
-    ): IAutoMovieMotionHumanPosture => {
+    function posture(time: number): IAutoMovieMotionHumanPosture {
       const t: number = Math.max(0, Math.min(duration, time));
       const frame: IAutoMovieRigidTransform = placed(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
@@ -242,11 +253,14 @@ export namespace holdInfant {
         contact: grip.point,
         ...(crook === undefined
           ? {
-              bend: AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(socket, shoulder, 0.5), {
-                x: 0,
-                y: -0.15,
-                z: 0,
-              }),
+              bend: AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.lerp(socket, shoulder, 0.5),
+                {
+                  x: 0,
+                  y: -0.15,
+                  z: 0,
+                },
+              ),
             }
           : { bend: AutoMovieEngineVector3.add(crook.elbow, sway(t)) }),
       };
@@ -264,7 +278,11 @@ export namespace holdInfant {
                 body,
                 other,
                 world(frame, site(infant, "back")),
-                AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: -1 }),
+                AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+                  x: 0,
+                  y: 0,
+                  z: -1,
+                }),
                 UP,
                 PAT *
                   (0.5 -
@@ -278,12 +296,20 @@ export namespace holdInfant {
                 body,
                 other,
                 world(frame, front),
-                AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }),
-                AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }),
+                AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+                  x: 0,
+                  y: 0,
+                  z: 1,
+                }),
+                AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+                  x: 0,
+                  y: 1,
+                  z: 0,
+                }),
                 0,
               );
       return { ...entry.posture, limbs };
-    };
+    }
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events,
@@ -382,8 +408,16 @@ export namespace holdInfant {
     // from above the face and toward the feet.
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(infant.rotation, { x: 0, y: 0, z: -0.8 }),
-        AutoMovieEngineQuaternion.rotateVector(infant.rotation, { x: 0, y: 0.6, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(infant.rotation, {
+          x: 0,
+          y: 0,
+          z: -0.8,
+        }),
+        AutoMovieEngineQuaternion.rotateVector(infant.rotation, {
+          x: 0,
+          y: 0.6,
+          z: 0,
+        }),
       ),
     );
     const rotation: IAutoMovieQuaternion = holdInfantBasis(down, UP);

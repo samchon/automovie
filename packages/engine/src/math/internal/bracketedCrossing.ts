@@ -21,17 +21,12 @@ import { bracketedRoot } from "./bracketedRoot";
  * Returns: The final bracket: `low`, the greatest argument read that is not
  * past the threshold, and `high`, the least read that is.
  */
-export function bracketedCrossing(props: {
-  f: (x: number) => number;
-  past: (value: number) => boolean;
-  low: number;
-  high: number;
-  known?: { low: number; high: number };
-  tolerance: number;
-}): { low: number; high: number } {
+export function bracketedCrossing(
+  props: IBracketedCrossingProps,
+): IBracketedCrossingResult {
   let low: number = props.low;
   let high: number = props.high;
-  const read = (x: number): number => {
+  function read(x: number): number {
     const value: number =
       props.known !== undefined && x === props.low
         ? props.known.low
@@ -43,7 +38,7 @@ export function bracketedCrossing(props: {
       else low = x;
     }
     return value;
-  };
+  }
   const first: number = read(props.low);
   const last: number = read(props.high);
   if (
@@ -61,8 +56,27 @@ export function bracketedCrossing(props: {
     );
   while (high - low > props.tolerance) {
     const mid: number = (low + high) / 2;
-    if (!(mid > low && mid < high)) break;
+    if (mid <= low || mid >= high) break;
     read(mid);
   }
   return { low, high };
+}
+
+interface IBracketedCrossingPropsKnown {
+  low: number;
+  high: number;
+}
+
+interface IBracketedCrossingResult {
+  low: number;
+  high: number;
+}
+
+interface IBracketedCrossingProps {
+  f: (x: number) => number;
+  past: (value: number) => boolean;
+  low: number;
+  high: number;
+  known?: IBracketedCrossingPropsKnown;
+  tolerance: number;
 }

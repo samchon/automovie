@@ -6,17 +6,11 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  HumanLadder
-} from "../../../../../packages/motions/src/climbing/internal/HumanLadder";
-import {
-  climbLadderBeats
-} from "../../../../../packages/motions/src/climbing/internal/climbLadderBeats";
-import {
-  climbLadderContacts
-} from "../../../../../packages/motions/src/climbing/internal/climbLadderContacts";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanLadder } from "../../../../../packages/motions/src/climbing/internal/HumanLadder";
+import { climbLadderBeats } from "../../../../../packages/motions/src/climbing/internal/climbLadderBeats";
+import { climbLadderContacts } from "../../../../../packages/motions/src/climbing/internal/climbLadderContacts";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -36,7 +30,7 @@ function materialContact(): void {
   };
   const section: IAutoMovieAffordance["frame"]["rotation"] =
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90);
-  const ladder = (degrees: number): IAutoMovieMotionHumanLadder.ILadder => {
+  function ladder(degrees: number): IAutoMovieMotionHumanLadder.ILadder {
     const affordances: IAutoMovieAffordance[] = [0.3, 0.6, 0.92].map(
       (y: number, k: number): IAutoMovieAffordance => ({
         id: `rung${k + 1}`,
@@ -47,7 +41,10 @@ function materialContact(): void {
           rotation:
             k === 2
               ? AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, degrees),
+                  AutoMovieEngineQuaternion.fromAxisAngle(
+                    { x: 0, y: 0, z: 1 },
+                    degrees,
+                  ),
                   section,
                 )
               : section,
@@ -57,12 +54,20 @@ function materialContact(): void {
         length: k === 2 ? 0.28 : 0.42,
       }),
     );
-    const prop = (): IAutoMovieMotionHumanPropReader => ({
-      prop: { subject: "ladder", fixed: true, frame, points: {}, affordances },
-      frame: (): IAutoMovieRigidTransform => frame,
-    });
+    function prop(): IAutoMovieMotionHumanPropReader {
+      return {
+        prop: {
+          subject: "ladder",
+          fixed: true,
+          frame,
+          points: {},
+          affordances,
+        },
+        frame: (): IAutoMovieRigidTransform => frame,
+      };
+    }
     return HumanLadder({ prop, start: 0 }, "ladder");
-  };
+  }
   const upright: ReturnType<typeof HumanLadder.prepareRung> =
     HumanLadder.prepareRung(ladder(0));
   TestValidator.predicate(

@@ -16,10 +16,10 @@ export function auditOutcome(
   contacts: readonly IAutoMovieAuditOutcome.IContact[],
 ): string[] {
   const findings: string[] = [];
-  const matches = (
+  function matches(
     expectation: IAutoMovieAuditOutcome.IExpectation,
-  ): IAutoMovieAuditOutcome.IContact[] =>
-    contacts.filter(
+  ): IAutoMovieAuditOutcome.IContact[] {
+    return contacts.filter(
       (c: IAutoMovieAuditOutcome.IContact): boolean =>
         c.seconds >= expectation.window.start &&
         c.seconds <= expectation.window.end &&
@@ -36,8 +36,10 @@ export function auditOutcome(
               y!.region === expectation.b.region),
         ),
     );
-  const name = (e: IAutoMovieAuditOutcome.IExpectation): string =>
-    `${e.a.subject}${e.a.region ? `.${e.a.region}` : ""} - ${e.b.subject}${e.b.region ? `.${e.b.region}` : ""} in [${e.window.start}, ${e.window.end}] s`;
+  }
+  function name(e: IAutoMovieAuditOutcome.IExpectation): string {
+    return `${e.a.subject}${e.a.region ? `.${e.a.region}` : ""} - ${e.b.subject}${e.b.region ? `.${e.b.region}` : ""} in [${e.window.start}, ${e.window.end}] s`;
+  }
   for (const expectation of outcome.required) {
     const found: IAutoMovieAuditOutcome.IContact[] = matches(expectation);
     const impulse: number = Math.max(

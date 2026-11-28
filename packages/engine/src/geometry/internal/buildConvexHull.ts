@@ -24,12 +24,11 @@ import { buildPolyhedron } from "./buildPolyhedron";
  * of them in one plane, or a coordinate that is not finite, which leaves the
  * hull search no finite tolerance.
  */
-export const buildConvexHull: (
+export function buildConvexHull(
   points: readonly IAutoMovieVector3[],
-) => IAutoMovieMesh = (
-  points: readonly IAutoMovieVector3[],
-): IAutoMovieMesh => {
-  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(points);
+): IAutoMovieMesh {
+  const hull: IAutoMoviePhysicalHullFaces.IHull =
+    AutoMovieEnginePhysicalHullFaces.build(points);
   if (hull.faces.length === 0)
     throw new Error("A convex hull needs points spanning positive volume.");
   return buildPolyhedron(
@@ -38,4 +37,4 @@ export const buildConvexHull: (
         face.loop,
     ),
   );
-};
+}

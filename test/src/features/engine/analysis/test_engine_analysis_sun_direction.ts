@@ -8,8 +8,8 @@ import { TestValidator } from "@nestia/e2e";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `sunDirection` turns azimuth (eastward from north) and elevation
- * into `cos e (cos a · N + sin a · E) + sin e · U`, with E = N × U.
+ * `sunDirection` turns azimuth (eastward from north) and elevation into `cos e
+ * (cos a · N + sin a · E) + sin e · U`, with E = N × U.
  *
  * Scenarios:
  *
@@ -27,14 +27,12 @@ export function test_engine_analysis_sun_direction(): void {
     north: { x: 0, y: 0, z: -1 },
     ground: { up: { x: 0, y: 1, z: 0 }, elevation: 0 },
   };
-  const at: (azimuth: number, elevation: number) => IAutoMovieVector3 = (
-    azimuth: number,
-    elevation: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineEnvironment.sunDirection({
+  function at(azimuth: number, elevation: number): IAutoMovieVector3 {
+    return AutoMovieEngineEnvironment.sunDirection({
       context,
       position: { zenith: 90 - elevation, azimuth, elevation },
     });
+  }
   TestValidator.predicate(
     "east",
     vclose(at(90, 0), { x: 1, y: 0, z: 0 }, 1e-15),

@@ -13,10 +13,9 @@ export namespace IAutoMovieSolveQuadraticProgram {
    *
    * AdmitAutoMovieQuadraticProgram requires 1..2^31-1 variables and at most
    * 2^31-1 rows, complete aligned vectors, nonnegative diagonal, unique
-   * resident row indices, ordered bounds and finite scalars with magnitude
-   * below 1e30. Container shape and allocatable aggregate storage remain
-   * caller/host premises. Admission does not establish feasibility or
-   * convergence.
+   * resident row indices, ordered bounds and scalars with magnitude below 1e30.
+   * Container shape and allocatable aggregate storage remain caller/host
+   * premises. Admission does not establish feasibility or convergence.
    */
   export type IInput = {
     /**

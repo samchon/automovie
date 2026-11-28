@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -16,8 +19,8 @@ import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotio
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
-import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 import { BowlingSlideData } from "./BowlingSlideData";
+import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 
 /*
  * Carry the body on the sliding foot opposite the delivery hand.
@@ -32,21 +35,22 @@ import { BowlingSlideData } from "./BowlingSlideData";
  * comes down flat over its landing place. The lowering, short trailing step and
  * clip-length reach bound are provisional animation parameters.
  */
-export const bowlingSlide: IAutoMovieMotionHumanActionLaw<Parameters> = {
-  name: "bowlingSlide",
-  interrupts: {
-    stand: [
-      {
-        window: { start: "recoveryPlant", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.smooth,
-      },
-    ],
-  },
-  yields: ["leftArm", "leftHand", "rightArm", "rightHand", "trunk", "head"],
-  plan,
-};
+export const bowlingSlide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowlingSlide.IParams> =
+  {
+    name: "bowlingSlide",
+    interrupts: {
+      stand: [
+        {
+          window: { start: "recoveryPlant", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanInterrupt.BLENDS.smooth,
+        },
+      ],
+    },
+    yields: ["leftArm", "leftHand", "rightArm", "rightHand", "trunk", "head"],
+    plan,
+  };
 
 /*
  * Prepare the slide and the distinct recovery step without changing entry
@@ -57,7 +61,7 @@ export const bowlingSlide: IAutoMovieMotionHumanActionLaw<Parameters> = {
  * used.
  */
 function plan(
-  context: IAutoMovieMotionHumanActionContext<Parameters>,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowlingSlide.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, params } = context;
   const { distance, duration: seconds, from, to } = params;
@@ -75,11 +79,16 @@ function plan(
     { yaw: entry.yaw, origin: { x: 0, y: 0, z: 0 } },
     { x: 0, y: 0, z: 1 },
   );
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, distance);
+  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    direction,
+    distance,
+  );
   // The shank's tilt forward of the line from the hip down to an ankle as the
   // knee bends to fit the leg to it, degrees (law of cosines).
-  const tilt = (top: IAutoMovieVector3, ankle: IAutoMovieVector3): number => {
-    const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(top, ankle));
+  function tilt(top: IAutoMovieVector3, ankle: IAutoMovieVector3): number {
+    const d: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(top, ankle),
+    );
     const thigh: number = body.measure.thigh;
     const shank: number = body.measure.shank;
     return (
@@ -95,7 +104,7 @@ function plan(
         180) /
       Math.PI
     );
-  };
+  }
   // The trailing ankle's height where the slide stops.
   const stoppedHeight: number =
     feet[trail].ankle.y +
@@ -104,7 +113,10 @@ function plan(
   const stopped: IAutoMovieVector3 = hipJoints(
     body,
     {
-      ...AutoMovieEngineVector3.add(entry.root, AutoMovieEngineVector3.scale(shift, 0.65)),
+      ...AutoMovieEngineVector3.add(
+        entry.root,
+        AutoMovieEngineVector3.scale(shift, 0.65),
+      ),
       y: entry.root.y - 0.11 * leg,
     },
     HumanFrame.turn(entry.yaw),
@@ -116,21 +128,28 @@ function plan(
   )[trail];
   // How far the line from an ankle up to the root leans forward along the
   // delivery, degrees.
-  const lean = (top: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
-    (Math.atan2(
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(top, ankle), direction),
-      top.y - ankle.y,
-    ) *
-      180) /
-    Math.PI;
+  function lean(top: IAutoMovieVector3, ankle: IAutoMovieVector3): number {
+    return (
+      (Math.atan2(
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(top, ankle),
+          direction,
+        ),
+        top.y - ankle.y,
+      ) *
+        180) /
+      Math.PI
+    );
+  }
   // The lowest point of the trailing sole.
-  const lowest = (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-    Math.min(
+  function lowest(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
+    return Math.min(
       ...HumanFoot.SOCKETS.map(
         (point: IAutoMovieMotionHumanFoot.Socket): number =>
           HumanFoot.point(body, trail, point, foot).y,
       ),
     );
+  }
   return {
     duration: seconds,
     events: schedule.events,
@@ -192,14 +211,20 @@ function plan(
         ),
       );
       const behind: IAutoMovieVector3 = {
-        ...AutoMovieEngineVector3.subtract(reached, AutoMovieEngineVector3.scale(direction, back)),
+        ...AutoMovieEngineVector3.subtract(
+          reached,
+          AutoMovieEngineVector3.scale(direction, back),
+        ),
         y: height,
       };
       const sweep: number = travel * (1 - step);
       const trailingAnkle: IAutoMovieVector3 = {
         ...AutoMovieEngineVector3.add(
           stepped,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(behind, stepped), sweep),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(behind, stepped),
+            sweep,
+          ),
         ),
         y: height,
       };
@@ -211,18 +236,20 @@ function plan(
       // its toe, which stays where it is over the floor while the heel comes
       // down, and the foot is raised until its toe clears the floor while it
       // swings.
-      const turn = (share: number): IAutoMovieMotionHumanFoot.IPlacement => ({
-        ankle: trailingAnkle,
-        rotation: HumanFoot.rotation(
-          HumanFoot.heading(feet[trail].rotation),
-          HumanFoot.pitch(feet[trail].rotation) -
-            (lean(reached, trailingAnkle) +
-              tilt(reached, trailingAnkle) -
-              lean(rest, feet[trail].ankle) -
-              tilt(rest, feet[trail].ankle)) *
-              share,
-        ),
-      });
+      function turn(share: number): IAutoMovieMotionHumanFoot.IPlacement {
+        return {
+          ankle: trailingAnkle,
+          rotation: HumanFoot.rotation(
+            HumanFoot.heading(feet[trail].rotation),
+            HumanFoot.pitch(feet[trail].rotation) -
+              (lean(reached, trailingAnkle) +
+                tilt(reached, trailingAnkle) -
+                lean(rest, feet[trail].ankle) -
+                tilt(rest, feet[trail].ankle)) *
+                share,
+          ),
+        };
+      }
       const landing: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(
           1,
@@ -243,7 +270,11 @@ function plan(
         HumanFoot.point(body, trail, "toe", flattened),
       );
       const pitched: IAutoMovieMotionHumanFoot.IPlacement = {
-        ankle: AutoMovieEngineVector3.add(trailingAnkle, { x: toe.x, y: 0, z: toe.z }),
+        ankle: AutoMovieEngineVector3.add(trailingAnkle, {
+          x: toe.x,
+          y: 0,
+          z: toe.z,
+        }),
         rotation: flattened.rotation,
       }; // In the slide the toe drags on the approach (its declared bearing
       // contact) and is only kept out of the floor; in the recovery step it
@@ -253,7 +284,9 @@ function plan(
           Math.PI * Math.min(1, Math.max(0, (time - to) / (settle - to))),
         ) ** 2;
       const under: number =
-        lowest(feet[trail]) + BowlingSlideData.TOE_CLEARANCE * lifted - lowest(pitched);
+        lowest(feet[trail]) +
+        BowlingSlideData.TOE_CLEARANCE * lifted -
+        lowest(pitched);
       const trailingFoot: IAutoMovieMotionHumanFoot.IPlacement =
         under <= 0
           ? pitched
@@ -284,8 +317,3 @@ function plan(
     },
   };
 }
-
-/*
- * The authored final glide of a one-handed bowling approach.
- */
-type Parameters = IAutoMovieMotionHumanBowlingSlide.IParams;

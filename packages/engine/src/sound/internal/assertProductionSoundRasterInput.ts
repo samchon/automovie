@@ -1,5 +1,6 @@
 /*
- * Admit dimensions and finite interleaved stereo PCM before evidence drawing.
+ * Admit integer raster dimensions and interleaved stereo PCM before evidence
+ * drawing.
  */
 export function assertProductionSoundRasterInput(
   pcm: Float32Array,
@@ -7,9 +8,15 @@ export function assertProductionSoundRasterInput(
   height: number,
   source: string,
 ): void {
-  if (width <= 0 || height <= 0)
+  if (
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    !Number.isSafeInteger(width * height * 4)
+  )
     throw new Error(
-      "Sound evidence raster dimensions must be positive integers.",
+      "Sound evidence raster dimensions must be positive integers with a safe RGBA byte count.",
     );
   if (pcm.length % 2 !== 0)
     throw new Error(`Production ${source} requires interleaved stereo PCM.`);

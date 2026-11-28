@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -15,8 +18,8 @@ import type {
 
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -82,12 +85,14 @@ export namespace AutoMovieMotionHumanTrunk {
       resolution(),
       HumanBoneGroups.FEET,
     );
-    const at = (
+    function at(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: bones.get(`${side}Foot`)!.worldPosition,
-      rotation: bones.get(`${side}Foot`)!.worldRotation,
-    });
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return {
+        ankle: bones.get(`${side}Foot`)!.worldPosition,
+        rotation: bones.get(`${side}Foot`)!.worldRotation,
+      };
+    }
     return { left: at("left"), right: at("right") };
   }
 
@@ -188,7 +193,10 @@ export namespace AutoMovieMotionHumanTrunk {
     const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(posture),
+          hips,
+        ),
       ),
       HumanFrame.point(
         { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
@@ -223,7 +231,10 @@ export namespace AutoMovieMotionHumanTrunk {
       ...tipped,
       root: AutoMovieEngineVector3.subtract(
         goal,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tipped), hips),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(tipped),
+          hips,
+        ),
       ),
     };
   }
@@ -245,7 +256,7 @@ export namespace AutoMovieMotionHumanTrunk {
    */
   export function crouch(
     props: IAutoMovieMotionHumanTrunk.ICrouch,
-    window: HumanPhysics.Window = HumanPhysics.fromClock(
+    window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
       props,
       { balance: { by: "hips" } },
       0,
@@ -295,7 +306,7 @@ export namespace AutoMovieMotionHumanTrunk {
    */
   export function prepareCrouch(
     props: IAutoMovieMotionHumanTrunk.IShape,
-    window?: HumanPhysics.Window,
+    window?: IAutoMovieMotionHumanBalance.Window,
   ): (
     posture: IAutoMovieMotionHumanPosture,
     share: number,
@@ -306,11 +317,9 @@ export namespace AutoMovieMotionHumanTrunk {
         props,
         "a geometric crouch share has no event clock for a timed balance correction",
       );
-    if (!(props.depth >= 0) || !(props.pitch >= 0))
+    if (props.depth < 0 || props.pitch < 0)
       throw new Error("A crouch's depth and pitch are not negative");
     const displacement: number = props.back ?? 0;
-    if (!Number.isFinite(displacement))
-      throw new Error("A crouch's backward distance must be finite");
     const legs: readonly AutoMovieHumanSide[] = props.legs ?? ["left", "right"];
     const feet: Record<
       AutoMovieHumanSide,
@@ -325,12 +334,12 @@ export namespace AutoMovieMotionHumanTrunk {
     // The legs are planted before the hips sink, so `sunk` reads the thighs
     // the pelvis's share is limited by, and the knees bend as the root goes
     // down.
-    const low = (
+    function low(
       posture: IAutoMovieMotionHumanPosture,
       share: number,
       back: number,
-    ): IAutoMovieMotionHumanPosture =>
-      plant(
+    ): IAutoMovieMotionHumanPosture {
+      return plant(
         sunk(
           props.body,
           plant(posture),
@@ -339,6 +348,7 @@ export namespace AutoMovieMotionHumanTrunk {
           back + displacement * share,
         ),
       );
+    }
     // Optional balance adds one prepared correction to the geometric path.
     const back: number =
       window === undefined || window === null
@@ -382,7 +392,7 @@ export namespace AutoMovieMotionHumanTrunk {
   ): IAutoMovieMotionHumanPrimitive {
     // Without the balance option the hips stay where the action puts them:
     // no centre of mass is read and nothing is shifted.
-    const window: HumanPhysics.Window = HumanPhysics.fromClock(
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
       { balance },
       { balance: { by: "hips" } },
       0,
@@ -398,11 +408,12 @@ export namespace AutoMovieMotionHumanTrunk {
         point: { x: 0, y: 0, z: 0 },
         yaw: 0,
       });
-    const shifted = (b: number): IAutoMovieMotionHumanPosture =>
-      AutoMovieMotionHumanRoot.place(extended, {
+    function shifted(b: number): IAutoMovieMotionHumanPosture {
+      return AutoMovieMotionHumanRoot.place(extended, {
         point: { x: 0, y: 0, z: -b },
         yaw: 0,
       });
+    }
     const back: number = HumanBalance.shift(
       body,
       shifted,
@@ -414,7 +425,7 @@ export namespace AutoMovieMotionHumanTrunk {
     // No place of the hips holds the pose when the nearest one still leaves
     // the centre of mass outside the feet.
     const margin: number = HumanBalance.margin(body, shifted(back));
-    if (back !== 0 && !(margin > 0)) {
+    if (back !== 0 && margin <= 0) {
       const ahead: number = HumanBalance.offset(body, shifted(back));
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",

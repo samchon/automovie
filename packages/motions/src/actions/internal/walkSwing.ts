@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { walkSteps } from "../../gait/internal/walkSteps";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { WALK_TICK } from "./WALK_TICK";
 import { walkFoot } from "./walkFoot";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkSteps } from "../../gait/internal/walkSteps";
 
 /*
  * Prepare every swing of a plan from the stance reader that owns its endpoints:
@@ -205,22 +208,23 @@ function passing(
     y: 0,
     z: -sign * Math.sin(r),
   };
-  const along: (p: IAutoMovieVector3) => number = (
-    p: IAutoMovieVector3,
-  ): number =>
-    (p.x - stance.ankle.x) * forward.x + (p.z - stance.ankle.z) * forward.z;
-  const aside: (p: IAutoMovieVector3) => number = (
-    p: IAutoMovieVector3,
-  ): number => (p.x - stance.ankle.x) * out.x + (p.z - stance.ankle.z) * out.z;
+  function along(p: IAutoMovieVector3): number {
+    return (
+      (p.x - stance.ankle.x) * forward.x + (p.z - stance.ankle.z) * forward.z
+    );
+  }
+  function aside(p: IAutoMovieVector3): number {
+    return (p.x - stance.ankle.x) * out.x + (p.z - stance.ankle.z) * out.z;
+  }
   const a0: number = along(from);
   const a1: number = along(to);
-  if (!(a0 < 0 && a1 > 0)) return undefined;
+  if (a0 >= 0 || a1 <= 0) return undefined;
   const u: number = -a0 / (a1 - a0);
   const d0: number = aside(from);
   const d1: number = aside(to);
   const short: number =
     Math.max(Math.min(d0, d1), width) - (d0 + (d1 - d0) * u);
-  if (!(short > 0)) return undefined;
+  if (short <= 0) return undefined;
   // The swing lays the bow on its lift's raised-cosine profile over the
   // chord's progress (`walkFoot.prepareSwing`), so it is scaled to reach the
   // shortfall at the passing point, kept off the chord's ends.

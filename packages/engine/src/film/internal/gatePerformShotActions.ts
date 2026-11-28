@@ -20,13 +20,13 @@ import { validatePerformShotFraming } from "./validatePerformShotFraming";
  *
  * - Its actor: an id or a non-empty list of distinct ids, each a staged node or
  *   camera, and a camera only for a `frame` action;
- * - Its timing: a start inside `[0, duration]`, a positive finite duration or
+ * - Its timing: a start inside `[0, duration]`, a positive duration or
  *   `"auto"`, a span inside the shot, an `"auto"` span that is not empty
  *   because it starts at the shot's end, and a positive integer `repeat`.
  *
  * A `frame` action must also state a usable framing and move, name exactly one
  * staged camera, and frame a subject that resolves. Only a follow move admits
- * finite nonnegative aim lookahead seconds. Ordinary focus and focal length are
+ * nonnegative aim lookahead seconds. Ordinary focus and focal length are
  * gated as lens intents. Timed focus pulls resolve after object motion is
  * available. The first camera a `frame` action names becomes the live camera,
  * and a second camera is refused, because a take has one live camera. Every
@@ -74,7 +74,7 @@ export function gatePerformShotActions(
         context.out.push(
           "range",
           `${path}.lookahead`,
-          `camera aim lookahead must be finite and nonnegative seconds, but was ${describeInvalidValue(action.lookahead)}`,
+          `camera aim lookahead must be nonnegative seconds, but was ${describeInvalidValue(action.lookahead)}`,
           action.lookahead,
         );
     }
@@ -99,18 +99,18 @@ export function gatePerformShotActions(
         seconds: 0,
         formationsFramed: true,
       });
-    if (action.focalLength !== undefined && !(action.focalLength > 0))
+    if (action.focalLength !== undefined && action.focalLength <= 0)
       context.out.push(
         "range",
         `${path}.focalLength`,
-        `a focal length must be a finite number > 0 mm, but was ${describeInvalidValue(action.focalLength)}`,
+        `a focal length must be > 0 mm, but was ${describeInvalidValue(action.focalLength)}`,
         action.focalLength,
       );
-    if (action.fNumber !== undefined && !(action.fNumber > 0))
+    if (action.fNumber !== undefined && action.fNumber <= 0)
       context.out.push(
         "range",
         `${path}.fNumber`,
-        `a lens stop must be a finite f-number > 0, but was ${describeInvalidValue(action.fNumber)}`,
+        `a lens stop must be an f-number > 0, but was ${describeInvalidValue(action.fNumber)}`,
         action.fNumber,
       );
     if (typeof action.actor !== "string")
@@ -221,7 +221,7 @@ function gateTiming(
       context.out.push(
         "range",
         `${path}.duration`,
-        `action duration must be a finite number > 0 seconds or "auto", but was ${describeInvalidValue(action.duration)}`,
+        `action duration must be > 0 seconds or "auto", but was ${describeInvalidValue(action.duration)}`,
         action.duration,
       );
     if (action.start + action.duration > duration)

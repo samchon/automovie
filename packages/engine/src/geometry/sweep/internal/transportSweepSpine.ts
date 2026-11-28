@@ -29,14 +29,11 @@ import type { IAutoMovieSweepTransport } from "@automovie/interface";
  * the path reverses at a point, the normal is parallel to the first tangent,
  * or the tangent vanishes somewhere on the path.
  */
-export const transportSweepSpine: (
+export function transportSweepSpine(
   count: number,
   frames: boolean,
-) => IAutoMovieSweepTransport = (
-  count: number,
-  frames: boolean,
-): IAutoMovieSweepTransport => {
-  if (!(count >= 2)) throw new Error("sweep spine needs at least two points");
+): IAutoMovieSweepTransport {
+  if (count < 2) throw new Error("sweep spine needs at least two points");
   const n: number = count;
   const points: Float64Array = new Float64Array(3 * n);
   const normal: Float64Array = new Float64Array(3);
@@ -52,33 +49,38 @@ export const transportSweepSpine: (
   let length: number = 0;
 
   // the point k, or a phantom point beyond either end
-  const at = (k: number, axis: number): number =>
-    k < 0
+  function at(k: number, axis: number): number {
+    return k < 0
       ? 2 * points[axis]! - points[3 + axis]!
       : k >= n
         ? 2 * points[3 * (n - 1) + axis]! - points[3 * (n - 2) + axis]!
         : points[3 * k + axis]!;
+  }
   // centripetal spacing: the square root of a chord, phantom chords included
-  const spacing = (k: number): number =>
-    Math.sqrt(
+  function spacing(k: number): number {
+    return Math.sqrt(
       Math.hypot(
         at(k + 1, 0) - at(k, 0),
         at(k + 1, 1) - at(k, 1),
         at(k + 1, 2) - at(k, 2),
       ),
     );
+  }
   // the spline's derivative at point k per unit of centripetal parameter, one axis
-  const slope = (
+  function slope(
     k: number,
     axis: number,
     before: number,
     after: number,
-  ): number =>
-    (at(k, axis) - at(k - 1, axis)) / before -
-    (at(k + 1, axis) - at(k - 1, axis)) / (before + after) +
-    (at(k + 1, axis) - at(k, axis)) / after;
+  ): number {
+    return (
+      (at(k, axis) - at(k - 1, axis)) / before -
+      (at(k + 1, axis) - at(k - 1, axis)) / (before + after) +
+      (at(k + 1, axis) - at(k, axis)) / after
+    );
+  }
   // a declared end direction replaces the derivative's own and keeps its speed
-  const steer = (base: number, direction: Float64Array): void => {
+  function steer(base: number, direction: Float64Array): void {
     const size: number = Math.hypot(
       direction[0]!,
       direction[1]!,
@@ -92,14 +94,16 @@ export const transportSweepSpine: (
     );
     for (let a: number = 0; a < 3; ++a)
       segments[base + a] = (direction[a]! * speed) / size;
-  };
-  const locate = (c: number): number => {
+  }
+  function locate(c: number): number {
     let k: number = 0;
     while (k < n - 2 && knots[k + 1]! <= c) ++k;
     return k;
-  };
-  const clamp = (u: number): number => Math.min(1, Math.max(0, u));
-  const point = (u: number, out: Float64Array, offset: number): void => {
+  }
+  function clamp(u: number): number {
+    return Math.min(1, Math.max(0, u));
+  }
+  function point(u: number, out: Float64Array, offset: number): void {
     const c: number = clamp(u);
     const k: number = locate(c);
     const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
@@ -120,8 +124,8 @@ export const transportSweepSpine: (
         segments[g + a]! * h00 +
         segments[g + 6 + a]! * h10 +
         (segments[g + 3 + a]! * h01 + segments[g + 9 + a]! * h11);
-  };
-  const tangent = (u: number, out: Float64Array, offset: number): void => {
+  }
+  function tangent(u: number, out: Float64Array, offset: number): void {
     const c: number = clamp(u);
     const k: number = locate(c);
     const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
@@ -138,13 +142,12 @@ export const transportSweepSpine: (
       size += d * d;
     }
     size = Math.sqrt(size);
-    if (!(size > 0))
-      throw new Error(`sweep spine tangent vanishes at u = ${c}`);
+    if (size <= 0) throw new Error(`sweep spine tangent vanishes at u = ${c}`);
     for (let a: number = 0; a < 3; ++a)
       out[offset + a] = out[offset + a]! / size;
-  };
+  }
   // the first axis carried from table entry i to a point with the given origin and normal, written at out[offset]
-  const reflect = (
+  function reflect(
     i: number,
     origin: Float64Array,
     o: number,
@@ -152,7 +155,7 @@ export const transportSweepSpine: (
     t: number,
     out: Float64Array,
     offset: number,
-  ): void => {
+  ): void {
     const e: number = 9 * i;
     const v1x: number = origin[o]! - table[e]!;
     const v1y: number = origin[o + 1]! - table[e + 1]!;
@@ -189,9 +192,9 @@ export const transportSweepSpine: (
     out[offset] = x / size;
     out[offset + 1] = y / size;
     out[offset + 2] = z / size;
-  };
+  }
 
-  const update = (): void => {
+  function update(): void {
     let total: number = 0;
     knots[0] = 0;
     for (let k: number = 1; k < n; ++k) {
@@ -242,10 +245,8 @@ export const transportSweepSpine: (
     const fz: number = normal[2]! - scratch[5]! * dot;
     const size: number = Math.hypot(fx, fy, fz);
     if (
-      !(
-        size >
-        1e-9 * Math.max(1, Math.hypot(normal[0]!, normal[1]!, normal[2]!))
-      )
+      size <=
+      1e-9 * Math.max(1, Math.hypot(normal[0]!, normal[1]!, normal[2]!))
     )
       throw new Error(
         "sweep spine normal must not be parallel to its first tangent",
@@ -262,8 +263,8 @@ export const transportSweepSpine: (
       tangent(u, table, e + 6);
       reflect(i - 1, table, e, table, e + 6, table, e + 3);
     }
-  };
-  const frame = (u: number, out: Float64Array, offset: number): void => {
+  }
+  function frame(u: number, out: Float64Array, offset: number): void {
     if (!frames) throw new Error("this spine transport carries no frames");
     const c: number = clamp(u);
     const i: number = Math.min(samples, Math.floor(c * samples));
@@ -283,7 +284,7 @@ export const transportSweepSpine: (
     out[offset + 6] = ny * xz - nz * xy;
     out[offset + 7] = nz * xx - nx * xz;
     out[offset + 8] = nx * xy - ny * xx;
-  };
+  }
   return {
     count: n,
     points,
@@ -296,7 +297,7 @@ export const transportSweepSpine: (
     tangent,
     frame,
   };
-};
+}
 
 /*
  * Transport samples per spine segment; the frame between samples takes one more

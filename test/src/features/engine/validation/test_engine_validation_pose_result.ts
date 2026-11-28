@@ -44,47 +44,52 @@ export function test_engine_validation_pose_result(): void {
   const skeleton: IAutoMovieSkeleton = createSkeleton();
   TestValidator.equals(
     "valid",
-    AutoMovieEngineValidation.validatePoseResult(createValidPose(), skeleton).success,
+    AutoMovieEngineValidation.validatePoseResult(createValidPose(), skeleton)
+      .success,
     true,
   );
 
-  const relabelled: IAutoMovieValidation = AutoMovieEngineValidation.validatePoseResult(
-    { ...createValidPose(), skeleton: "skeleton-2" },
-    skeleton,
-  );
+  const relabelled: IAutoMovieValidation =
+    AutoMovieEngineValidation.validatePoseResult(
+      { ...createValidPose(), skeleton: "skeleton-2" },
+      skeleton,
+    );
   TestValidator.equals("relabelled fails", relabelled.success, false);
   TestValidator.predicate(
     "skeleton id",
     hasViolation(relabelled, "type", "$input.skeleton"),
   );
 
-  const unknown: IAutoMovieValidation = AutoMovieEngineValidation.validatePoseResult(
-    makePose([joint("jaw", { flexion: 10 })]),
-    skeleton,
-  );
+  const unknown: IAutoMovieValidation =
+    AutoMovieEngineValidation.validatePoseResult(
+      makePose([joint("jaw", { flexion: 10 })]),
+      skeleton,
+    );
   TestValidator.equals("unknown bone fails", unknown.success, false);
   TestValidator.predicate(
     "unknown bone",
     hasViolation(unknown, "type", ".bone"),
   );
 
-  const duplicate: IAutoMovieValidation = AutoMovieEngineValidation.validatePoseResult(
-    makePose([
-      joint("leftLowerArm", { flexion: 30 }),
-      joint("leftLowerArm", { flexion: 60 }),
-    ]),
-    skeleton,
-  );
+  const duplicate: IAutoMovieValidation =
+    AutoMovieEngineValidation.validatePoseResult(
+      makePose([
+        joint("leftLowerArm", { flexion: 30 }),
+        joint("leftLowerArm", { flexion: 60 }),
+      ]),
+      skeleton,
+    );
   TestValidator.equals("duplicate fails", duplicate.success, false);
   TestValidator.predicate(
     "duplicate bone",
     hasViolation(duplicate, "type", ".bone"),
   );
 
-  const impossible: IAutoMovieValidation = AutoMovieEngineValidation.validatePoseResult(
-    makePose([joint("leftLowerArm", { flexion: 175 })]),
-    skeleton,
-  );
+  const impossible: IAutoMovieValidation =
+    AutoMovieEngineValidation.validatePoseResult(
+      makePose([joint("leftLowerArm", { flexion: 175 })]),
+      skeleton,
+    );
   TestValidator.equals("impossible fails", impossible.success, false);
   TestValidator.predicate(
     "rom flexion",
@@ -120,26 +125,30 @@ export function test_engine_validation_pose_result(): void {
     rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 1, y: 1, z: 1 },
   };
-  const rooted = (transform: IAutoMovieTransform): IAutoMoviePose =>
-    makePose([joint("leftLowerArm", { flexion: 30 })], transform);
+  function rooted(transform: IAutoMovieTransform): IAutoMoviePose {
+    return makePose([joint("leftLowerArm", { flexion: 30 })], transform);
+  }
   TestValidator.equals(
     "valid root",
-    AutoMovieEngineValidation.validatePoseResult(rooted(root), skeleton).success,
+    AutoMovieEngineValidation.validatePoseResult(rooted(root), skeleton)
+      .success,
     true,
   );
-  const turned: IAutoMovieValidation = AutoMovieEngineValidation.validatePoseResult(
-    rooted({ ...root, rotation: { ...root.rotation, w: 2 } }),
-    skeleton,
-  );
+  const turned: IAutoMovieValidation =
+    AutoMovieEngineValidation.validatePoseResult(
+      rooted({ ...root, rotation: { ...root.rotation, w: 2 } }),
+      skeleton,
+    );
   TestValidator.equals("non-unit rotation fails", turned.success, false);
   TestValidator.predicate(
     "rotation length",
     hasViolation(turned, "range", "$input.root.rotation"),
   );
-  const flat: IAutoMovieValidation = AutoMovieEngineValidation.validatePoseResult(
-    rooted({ ...root, scale: { ...root.scale, y: 0 } }),
-    skeleton,
-  );
+  const flat: IAutoMovieValidation =
+    AutoMovieEngineValidation.validatePoseResult(
+      rooted({ ...root, scale: { ...root.scale, y: 0 } }),
+      skeleton,
+    );
   TestValidator.equals("zero scale fails", flat.success, false);
   TestValidator.predicate(
     "scale y",

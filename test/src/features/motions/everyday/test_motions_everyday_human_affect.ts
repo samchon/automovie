@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -8,20 +11,12 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanAffect
-} from "../../../../../packages/motions/src/perform/expression/HumanAffect";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanTrunk
-} from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import {
-  affectHeldHands
-} from "../../../../../packages/motions/src/perform/expression/affectHeldHands";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
+import { HumanAffect } from "../../../../../packages/motions/src/perform/expression/HumanAffect";
+import { affectHeldHands } from "../../../../../packages/motions/src/perform/expression/affectHeldHands";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -53,15 +48,15 @@ namespace part_human_affect_angles {
       ),
       [0, 0, 0, 0],
     );
-    const at: (
-      t: number,
-      intensity?: number,
-    ) => ReturnType<typeof HumanAffect.angles> = (
+    function at(
       t: number,
       intensity: number = 1,
-    ): ReturnType<typeof HumanAffect.angles> =>
-      HumanAffect.angles("laugh", t, 1.5, intensity);
-    const chest: (t: number) => number = (t: number): number => at(t).chest![0];
+    ): ReturnType<typeof HumanAffect.angles> {
+      return HumanAffect.angles("laugh", t, 1.5, intensity);
+    }
+    function chest(t: number): number {
+      return at(t).chest![0];
+    }
     TestValidator.predicate(
       "the pulse repeats every note",
       [0.6, 0.65, 0.7].every((t: number): boolean =>
@@ -79,7 +74,9 @@ namespace part_human_affect_angles {
     try {
       HumanAffect.angles("laugh", 0.5, 0);
     } catch (error: unknown) {
-      refused = error instanceof AutoMovieMotionHumanRefusal && error.axis === "seconds";
+      refused =
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.axis === "seconds";
     }
     TestValidator.predicate("no length", refused);
   }
@@ -106,8 +103,9 @@ namespace part_human_affect_crying {
    * % ramp out, at which the shoulder lift peaks.
    */
   function peaks(intensity: number, seed: string): number[] {
-    const lift = (t: number): number =>
-      HumanAffect.angles("sob", t, 4, intensity, seed).leftShoulder![1];
+    function lift(t: number): number {
+      return HumanAffect.angles("sob", t, 4, intensity, seed).leftShoulder![1];
+    }
     const found: number[] = [];
     for (let t: number = 0.32 + STEP; t < 3.2 - STEP; t += STEP)
       if (lift(t) > lift(t - STEP) && lift(t) >= lift(t + STEP)) found.push(t);
@@ -141,14 +139,12 @@ namespace part_human_affect_crying {
    *    refused by the layer on `seconds`.
    */
   export function verify(): void {
-    const sob: (
-      t: number,
-      seed?: string,
-    ) => IAutoMovieMotionHumanPosture["joints"] = (
+    function sob(
       t: number,
       seed: string = "tears",
-    ): IAutoMovieMotionHumanPosture["joints"] =>
-      HumanAffect.angles("sob", t, 4, 1, seed);
+    ): IAutoMovieMotionHumanPosture["joints"] {
+      return HumanAffect.angles("sob", t, 4, 1, seed);
+    }
     TestValidator.predicate(
       "a sob",
       [1, 1.3, 1.7, 2.1, 2.6].every((t: number): boolean => {
@@ -281,23 +277,25 @@ namespace part_affect_held_hands {
       to: 1,
       support: { kind: "ground" },
     };
-    const context = (
+    function context(
       contacts: readonly IAutoMovieMotionHumanContactWindow[] | undefined,
-    ): affectHeldHands.IContext => ({
-      subject: "a",
-      body,
-      action: (): IAutoMovieMotionHumanLayer.IAction | undefined =>
-        contacts === undefined
-          ? undefined
-          : {
-              name: "stand",
-              family: "stand",
-              from: 0,
-              to: 10,
-              events: [],
-              contacts,
-            },
-    });
+    ): affectHeldHands.IContext {
+      return {
+        subject: "a",
+        body,
+        action: (): IAutoMovieMotionHumanLayer.IAction | undefined =>
+          contacts === undefined
+            ? undefined
+            : {
+                name: "stand",
+                family: "stand",
+                from: 0,
+                to: 10,
+                events: [],
+                contacts,
+              },
+      };
+    }
     const held: IAutoMovieMotionHumanPosture = affectHeldHands(
       before,
       after,
@@ -354,27 +352,30 @@ namespace part_affect_held_hands {
       posture: IAutoMovieMotionHumanPosture,
     ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       HumanTrunk.prepareResolve(body, new Set<AutoMovieHumanoidBone>(["head"]));
-    const local = (
+    function local(
       posture: IAutoMovieMotionHumanPosture,
       goal: IAutoMovieMotionHumanPosture["limbs"]["leftArm"],
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const head: IAutoMovieResolvedBone = read(posture).get("head")!;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(head.worldRotation),
         AutoMovieEngineVector3.subtract(goal!.point, head.worldPosition),
       );
-    };
-    const turn = (
+    }
+    function turn(
       posture: IAutoMovieMotionHumanPosture,
       goal: IAutoMovieMotionHumanPosture["limbs"]["leftArm"],
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(read(posture).get("head")!.worldRotation),
+          AutoMovieEngineQuaternion.inverse(
+            read(posture).get("head")!.worldRotation,
+          ),
           goal!.rotation!,
         ),
         { x: 0, y: 0, z: 1 },
       );
+    }
     TestValidator.predicate(
       "a goal carried with its own bone",
       vclose(

@@ -1,13 +1,14 @@
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `probeSolidMesh` finds a point inside a boundary walk's face, beside
- * any of its edges, not only its first.
+ * `probeSolidMesh` finds a point inside a boundary walk's face, beside any of
+ * its edges, not only its first.
  *
  * Walk: the counter-clockwise square (0,1), (1,1), (1,2), (0,2).
  *
@@ -64,16 +65,15 @@ export function test_engine_geometry_solid_mesh_probe(): void {
       lifts: [0, 0, 0, 0],
       winding: 0,
     };
-    const probe: readonly [number, number] | string = AutoMovieEngineConstruction.probeSolidMesh(
-      vertices,
-      edges,
-      walk,
-      undefined,
-    );
-    if (typeof probe === "string") {
-      TestValidator.equals(`${name} refused`, probe, "");
-      continue;
-    }
+    const result: IAutoMovieResult<readonly [number, number]> =
+      AutoMovieEngineConstruction.probeSolidMesh(
+        vertices,
+        edges,
+        walk,
+        undefined,
+      );
+    if (!result.success) throw new Error(`${name}: ${result.reason}`);
+    const probe: readonly [number, number] = result.value;
     TestValidator.predicate(
       `${name} inside`,
       probe[0] > 0 && probe[0] < 1 && probe[1] > 1 && probe[1] < 2,

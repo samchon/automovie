@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { AutoMovieArchetype } from "../core";
-import { ClubBuild } from "../weapons/internal/ClubBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeClub } from "../weapons/AutoMovieArchetypeClub";
+import { ClubBuild } from "../weapons/internal/ClubBuild";
 
 /** Canonical producer and authoring contract for BaseballBat. */
 export namespace AutoMovieArchetypeBaseballBat {
@@ -15,7 +15,8 @@ export namespace AutoMovieArchetypeBaseballBat {
    * @param params The identifier, measured bat profile, and any free diameters
    *   set within their bands.
    * @param seed The seed selects an unspecified profile and draws free
-   *   dimensions. Without a seed, it uses the first profile and band midpoints.
+   *   dimensions. Without a seed, it uses the first profile and band
+   *   midpoints.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
@@ -38,7 +39,7 @@ export namespace AutoMovieArchetypeBaseballBat {
     const thick: number = d.diameter! / 2;
 
     const wood: string = "#c9a36b";
-    const rod = (id: string, radius: number, from: number, to: number): void => {
+    function rod(id: string, radius: number, from: number, to: number): void {
       builder.rod(
         id,
         radius,
@@ -48,7 +49,7 @@ export namespace AutoMovieArchetypeBaseballBat {
           color: wood,
         },
       );
-    };
+    }
 
     const slim: number = d.handleDiameter! / 2;
     const handle: number = 0.3 * length;

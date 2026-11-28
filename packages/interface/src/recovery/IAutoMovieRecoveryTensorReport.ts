@@ -1,6 +1,5 @@
 import type {
-  IAutoMovieRecoveryAtlasCounts,
-  IAutoMovieRecoveryAtlasPrimitiveRange,
+  IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryDomainAddress,
 } from "..";
 
@@ -23,10 +22,10 @@ export interface IAutoMovieRecoveryTensorReport {
   approximationQualified: boolean;
 
   /** Actual engine numerical populations and error bound. */
-  counts: IAutoMovieRecoveryAtlasCounts;
+  counts: IAutoMovieRealizeBicubicAtlas64.IResultCounts;
 
   /** Retained triangles and generating patch intervals. */
-  primitiveRanges: IAutoMovieRecoveryAtlasPrimitiveRange[];
+  primitiveRanges: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange[];
 
   /** Actual engine causes, independent of finite output. */
   diagnostics: string[];

@@ -29,7 +29,7 @@ export function createGeometryActorReader(
     selector: (
       selector: IAutoMovieGeometrySelector,
       world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
-      options?: { shot?: string; time?: number },
+      options?: ICreateGeometryActorReaderSelectorOptions,
     ): IAutoMovieVector3 => resolveSelector(selector, world, shots, options),
     find: (
       actor: string,
@@ -46,17 +46,12 @@ export function createGeometryActorReader(
       sampleActorPose(shots, actor, shot, time),
   };
 }
-const resolveSelector: (
+function resolveSelector(
   selector: IAutoMovieGeometrySelector,
   world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
   shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
-  options?: { shot?: string; time?: number },
-) => IAutoMovieVector3 = (
-  selector: IAutoMovieGeometrySelector,
-  world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
-  shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
-  options: { shot?: string; time?: number } = {},
-): IAutoMovieVector3 => {
+  options: IResolveSelectorOptions = {},
+): IAutoMovieVector3 {
   if (selector.kind === "point") return selector.position;
   if (selector.kind === "landmark") {
     const landmark: IAutoMovieWorldDesign["landmarks"][number] | undefined =
@@ -103,21 +98,20 @@ const resolveSelector: (
     spatial.poseRoot === null
       ? bone.worldPosition
       : placeTransformedPoint(
-          AutoMovieEngineTransform.of(spatial.poseRoot.translation, spatial.poseRoot.rotation),
+          AutoMovieEngineTransform.of(
+            spatial.poseRoot.translation,
+            spatial.poseRoot.rotation,
+          ),
           bone.worldPosition,
         );
   return placeTransformedPoint(spatial.nodeTransform, rootPoint);
-};
+}
 
-const findCompiledActor: (
+function findCompiledActor(
   shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
   actor: string,
   shotId?: string,
-) => IAutoMovieGeometryActorReader.ICompiledActor = (
-  shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
-  actor: string,
-  shotId?: string,
-): IAutoMovieGeometryActorReader.ICompiledActor => {
+): IAutoMovieGeometryActorReader.ICompiledActor {
   const candidates: IAutoMovieCompiledShotSource[] =
     shotId === undefined
       ? [...shots.values()]
@@ -163,7 +157,7 @@ const findCompiledActor: (
   throw new Error(
     `Actor "${actor}" does not exist${shotId === undefined ? "" : ` in shot "${shotId}"`} in current compiled scenes. Compile the owning shot or correct the selector.`,
   );
-};
+}
 
 function actorPoseAt(
   compiled: IAutoMovieCompiledShotSource,
@@ -175,11 +169,13 @@ function actorPoseAt(
     throw new Error(
       `Actor sample time ${time} is outside shot "${compiled.shot.id}" duration 0..${compiled.shot.duration}. Choose a current in-range time.`,
     );
-  const empty: () => IAutoMoviePose = (): IAutoMoviePose => ({
-    skeleton: skeleton?.id ?? "unrigged",
-    root: null,
-    joints: [],
-  });
+  function empty(): IAutoMoviePose {
+    return {
+      skeleton: skeleton?.id ?? "unrigged",
+      root: null,
+      joints: [],
+    };
+  }
   const node: IAutoMovieGeometryActorReader.ICompiledActor["node"] =
     compiled.scene.nodes.find(
       (item: IAutoMovieGeometryActorReader.ICompiledActor["node"]): boolean =>
@@ -212,17 +208,12 @@ function actorPoseAt(
   );
 }
 
-const actorSpatialAt: (
+function actorSpatialAt(
   compiled: IAutoMovieCompiledShotSource,
   actor: string,
   time: number,
   skeleton: IAutoMovieSkeleton | null,
-) => IAutoMovieGeometryActorReader.ISpatialSample = (
-  compiled: IAutoMovieCompiledShotSource,
-  actor: string,
-  time: number,
-  skeleton: IAutoMovieSkeleton | null,
-): IAutoMovieGeometryActorReader.ISpatialSample => {
+): IAutoMovieGeometryActorReader.ISpatialSample {
   const pose: IAutoMoviePose = actorPoseAt(compiled, actor, time, skeleton);
   const node: IAutoMovieGeometryActorReader.ICompiledActor["node"] =
     compiled.scene.nodes.find(
@@ -272,36 +263,27 @@ const actorSpatialAt: (
         ? nodeTransform.translation
         : placeTransformedPoint(nodeTransform, pose.root.translation),
   };
-};
+}
 
-const actorPositionAt: (
+function actorPositionAt(
   compiled: IAutoMovieCompiledShotSource,
   actor: string,
   time: number,
-) => IAutoMovieVector3 = (
-  compiled: IAutoMovieCompiledShotSource,
-  actor: string,
-  time: number,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   const found: IAutoMovieGeometryActorReader.ICompiledActor = findCompiledActor(
     new Map([[compiled.shot.id, compiled]]),
     actor,
     compiled.shot.id,
   );
   return actorSpatialAt(compiled, actor, time, found.model.skeleton).position;
-};
+}
 
-const sampleActorPose: (
+function sampleActorPose(
   shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
   actor: string,
   shotId: string | undefined,
   time: number,
-) => Record<string, number | string | boolean> = (
-  shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
-  actor: string,
-  shotId: string | undefined,
-  time: number,
-): Record<string, number | string | boolean> => {
+): Record<string, number | string | boolean> {
   const found: IAutoMovieGeometryActorReader.ICompiledActor = findCompiledActor(
     shots,
     actor,
@@ -331,4 +313,14 @@ const sampleActorPose: (
     rootZ: spatial.position.z,
     jointCount: spatial.pose.joints.length,
   };
-};
+}
+
+interface ICreateGeometryActorReaderSelectorOptions {
+  shot?: string;
+  time?: number;
+}
+
+interface IResolveSelectorOptions {
+  shot?: string;
+  time?: number;
+}

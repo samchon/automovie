@@ -8,12 +8,9 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanPerformanceSite
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
-
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceSite } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
@@ -25,7 +22,9 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
 const SITE: number = 1e-12;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** A quarter turn about `+Z`, taking `+Y` to `-X`. */
 const ROLL: IAutoMovieQuaternion = {
@@ -43,8 +42,8 @@ const ROLL: IAutoMovieQuaternion = {
  * Scenarios:
  *
  * 1. A crate turned 90 degrees about `+Y` at the origin has a tag at (1, 0, 0)
- *    rolled a quarter about `+Z`. The site is at (0, 0, -1). Applying the
- *    tag's local roll and then the crate's yaw takes `+Y` to `+Z`.
+ *    rolled a quarter about `+Z`. The site is at (0, 0, -1). Applying the tag's
+ *    local roll and then the crate's yaw takes `+Y` to `+Z`.
  * 2. A cart whose contacts the cart itself places reads the placed point and its
  *    turn.
  * 3. A door whose hinge an action drives to 10 degrees by 2 s has its handle at
@@ -132,10 +131,12 @@ export async function test_motions_perform_site(): Promise<void> {
   );
 
   // 5. A named point shares the displayed prop frame of its caller.
-  const onBase = (seconds: number): IAutoMovieRigidTransform => ({
-    position: P(4, 2, seconds),
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  });
+  function onBase(seconds: number): IAutoMovieRigidTransform {
+    return {
+      position: P(4, 2, seconds),
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
   const carried: IAutoMovieRigidTransform = HumanPerformanceSite(
     state,
     "crate",

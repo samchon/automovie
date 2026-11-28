@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
@@ -73,14 +72,15 @@ export function test_engine_geometry_construction_view_touch(): void {
       const surface: IAutoMovieSolidSurface = ConstructionRead.metres(
         ConstructionRead.surface(real, part.name),
       );
-      const touch = (s: IAutoMovieSolidSurface): string[] =>
-        ConstructionChecks.touch(
+      function touch(s: IAutoMovieSolidSurface): string[] {
+        return ConstructionChecks.touch(
           s,
           frame,
           part.stations,
           half,
           1e-9 * 0.05 * k,
         );
+      }
 
       // 1.
       TestValidator.equals(`${label} touch`, touch(surface), []);

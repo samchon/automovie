@@ -1,7 +1,11 @@
-import { AutoMovieArchetypeSurfboard } from "../AutoMovieArchetypeSurfboard";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSurfboard } from "../AutoMovieArchetypeSurfboard";
+import { SurfboardRecipe } from "./SurfboardRecipe";
 
 /*
  * A shortboard lying flat on the ground, its length along `Z` and its nose
@@ -24,24 +28,25 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createSurfboard(
   params: AutoMovieArchetypeSurfboard.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSurfboard.Affordance, AutoMovieArchetypeSurfboard.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeSurfboard.Affordance,
+  AutoMovieArchetypeSurfboard.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension>(
       "surfboard",
-      AutoMovieArchetypeSurfboard.UNITS,
+      SurfboardRecipe.UNITS,
       seed,
       params,
     );
-  const model: {
-    name: AutoMovieArchetypeSurfboard.Model | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeSurfboard.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeSurfboard.MODELS,
-  );
+  const model: ICreateSurfboardModel =
+    draw.model<AutoMovieArchetypeSurfboard.Model>(
+      "model",
+      params.model,
+      SurfboardRecipe.MODELS,
+    );
   const d: Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeSurfboard.BANDS),
+    ...draw.dimensions(SurfboardRecipe.BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -135,4 +140,11 @@ export function createSurfboard(
       length,
     });
   return builder.build(d.mass!);
+}
+
+interface ICreateSurfboardModel {
+  name: AutoMovieArchetypeSurfboard.Model | undefined;
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>>
+  >;
 }

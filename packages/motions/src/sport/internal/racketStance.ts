@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { motionClock } from "../../compose/internal/motionClock";
 import { racketStanceTransfer } from "./racketStanceTransfer";
 
 /*
@@ -38,9 +38,15 @@ export function racketStance(
   const follow: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const ready: number = clock.at("ready");
   const relax: number = clock.at("relax");
-  const flight: Window = [clock.at("strokeStart"), clock.at("stroke")];
+  const flight: racketStanceTransfer.Window = [
+    clock.at("strokeStart"),
+    clock.at("stroke"),
+  ];
   const width: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(entry.feet.left.ankle, entry.feet.right.ankle),
+    AutoMovieEngineVector3.subtract(
+      entry.feet.left.ankle,
+      entry.feet.right.ankle,
+    ),
     leftward,
   );
   const widening: number = Math.max(
@@ -50,17 +56,22 @@ export function racketStance(
   const spread: number = split ? body.measure.shoulderHalfWidth / 2 : 0;
   const clearance: number = CLEARANCE * body.measure.stature;
   const height: number = 0.03 * body.measure.stature * extent;
-  const load: (seconds: number) => number =
-    motionClock.prepareEnvelope(
-      clock,
-      ["start", "ready"],
-      ["relax", "end"],
+  const load: (seconds: number) => number = motionClock.prepareEnvelope(
+    clock,
+    ["start", "ready"],
+    ["relax", "end"],
+  );
+  function offset(foot: AutoMovieHumanSide, distance: number): number {
+    return (
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(
+          entry.feet[foot].ankle,
+          entry.posture.root,
+        ),
+        leftward,
+      ) + (foot === "left" ? distance : -distance)
     );
-  const offset = (foot: AutoMovieHumanSide, distance: number): number =>
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(entry.feet[foot].ankle, entry.posture.root),
-      leftward,
-    ) + (foot === "left" ? distance : -distance);
+  }
   const approach: racketStanceTransfer.ITransfer = racketStanceTransfer(
     0,
     ready,
@@ -73,15 +84,17 @@ export function racketStance(
     offset(lead, widening + spread),
     offset(follow, 0),
   );
-  const airborne = (seconds: number): boolean =>
-    split && racketStanceTransfer.inside(flight, seconds);
-  const progress = (seconds: number): number =>
-    racketStanceTransfer.share(flight, seconds);
-  const lift = (seconds: number): number => {
+  function airborne(seconds: number): boolean {
+    return split && racketStanceTransfer.inside(flight, seconds);
+  }
+  function progress(seconds: number): number {
+    return racketStanceTransfer.share(flight, seconds);
+  }
+  function lift(seconds: number): number {
     if (!airborne(seconds)) return 0;
     const t: number = progress(seconds);
     return 4 * height * t * (1 - t);
-  };
+  }
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
     {
       channels: ["root", "trunk"],
@@ -123,14 +136,24 @@ export function racketStance(
     const side: number = foot === "left" ? 1 : -1;
     const open: IAutoMovieMotionHumanFoot.IPlacement = {
       ...rest,
-      ankle: AutoMovieEngineVector3.addScaled(rest.ankle, leftward, side * widening),
+      ankle: AutoMovieEngineVector3.addScaled(
+        rest.ankle,
+        leftward,
+        side * widening,
+      ),
     };
     const landed: IAutoMovieMotionHumanFoot.IPlacement = {
       ...rest,
-      ankle: AutoMovieEngineVector3.addScaled(open.ankle, leftward, side * spread),
+      ankle: AutoMovieEngineVector3.addScaled(
+        open.ankle,
+        leftward,
+        side * spread,
+      ),
     };
-    const outward: Window = approach.swings[foot === lead ? 0 : 1];
-    const inward: Window = recovery.swings[foot === follow ? 0 : 1];
+    const outward: racketStanceTransfer.Window =
+      approach.swings[foot === lead ? 0 : 1];
+    const inward: racketStanceTransfer.Window =
+      recovery.swings[foot === follow ? 0 : 1];
     const stepOut: ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc> =
       AutoMovieMotionHumanLeg.prepareArc(
         rest,
@@ -143,7 +166,7 @@ export function racketStance(
         rest,
         widening + spread > 0 ? clearance : 0,
       );
-    const departures: Window[] = [];
+    const departures: racketStanceTransfer.Window[] = [];
     if (widening > 0) departures.push(outward);
     if (split) departures.push(flight);
     if (widening + spread > 0) departures.push(inward);
@@ -175,7 +198,7 @@ export function racketStance(
           };
         },
         planted: (seconds: number): boolean =>
-          !departures.some((window: Window): boolean =>
+          !departures.some((window: racketStanceTransfer.Window): boolean =>
             racketStanceTransfer.inside(window, seconds),
           ),
       }),
@@ -199,10 +222,6 @@ export function racketStance(
   return { primitives, contacts };
 }
 
-/*
- * Absolute action-local endpoints of a phase in seconds.
- */
-type Window = racketStanceTransfer.Window;
 /*
  * The height of each ready or recovery step above its ground baseline as a
  * fraction of stature.

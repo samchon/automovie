@@ -53,10 +53,13 @@ export function placeDemandedHumanPerformer(
   axis: DemandAxis,
   meeting: boolean,
 ): boolean {
-  const unplaced: () => boolean = (): boolean =>
-    self.resolving &&
-    (self.intended.get(subject)?.length ?? 0) - person.segments.length > 0 &&
-    seconds > (person.segments.at(-1)?.end ?? 0) + 1e-9;
+  function unplaced(): boolean {
+    return (
+      self.resolving &&
+      (self.intended.get(subject)?.length ?? 0) - person.segments.length > 0 &&
+      seconds > (person.segments.at(-1)?.end ?? 0) + 1e-9
+    );
+  }
   while (unplaced() && self.demand !== undefined) {
     const horizon: number | undefined = self.horizon?.(subject);
     if (horizon !== undefined && seconds <= horizon + 1e-9) return false;

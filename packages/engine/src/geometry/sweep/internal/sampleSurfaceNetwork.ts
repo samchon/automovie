@@ -19,8 +19,8 @@ import { rigSurfaceNetwork } from "./rigSurfaceNetwork";
  * Returns: The cage, its targets, coordinates, patch grids and rings.
  * Error as `rigSurfaceNetwork` documents.
  */
-export const sampleSurfaceNetwork: (
+export function sampleSurfaceNetwork(
   props: IAutoMovieSampleSurfaceNetwork.IProps,
-) => IAutoMovieSurfaceCage = (
-  props: IAutoMovieSampleSurfaceNetwork.IProps,
-): IAutoMovieSurfaceCage => rigSurfaceNetwork(props).cage;
+): IAutoMovieSurfaceCage {
+  return rigSurfaceNetwork(props).cage;
+}

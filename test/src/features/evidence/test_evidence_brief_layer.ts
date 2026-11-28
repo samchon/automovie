@@ -1,12 +1,11 @@
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";
-import {
-  createBriefFiles
-} from "../../../../packages/evidence/src/narrative/internal/createBriefFiles";
 import { TestValidator } from "@nestia/e2e";
 import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+import { createBriefFiles } from "../../../../packages/evidence/src/narrative/internal/createBriefFiles";
 
 /**
  * The short route's brief is canon like settings: its own unit, population and
@@ -33,10 +32,10 @@ import path from "node:path";
 export function test_evidence_brief_layer(): void {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "brief-"));
   try {
-    const write = (file: string, text: string): void => {
+    function write(file: string, text: string): void {
       fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       fs.writeFileSync(path.join(root, file), text);
-    };
+    }
     write("docs/body/brief/sets/ring.md", "# Ring\n\n## Landmarks\n");
     write("docs/body/brief/cast/carina.md", "# Carina\n\n## Temper\n");
     write(
@@ -95,21 +94,23 @@ export function test_evidence_brief_layer(): void {
       "no settings canon on the short route",
       !JSON.stringify(claims).includes('"settings/'),
     );
-    const realizes = (layer: string): boolean =>
-      claims.some(
+    function realizes(layer: string): boolean {
+      return claims.some(
         (claim: IEvidenceClaim): boolean =>
           claim.name === `the ${layer} canon realizes every user instruction`,
       );
+    }
     TestValidator.predicate(
       "the screenplay alone realizes the instructions",
       realizes("screenplay") && !realizes("brief"),
     );
 
     // 2. Selector admits domain files, not a top-level file.
-    const selects = (file: string): boolean =>
-      createBriefFiles().some((glob: string): boolean =>
+    function selects(file: string): boolean {
+      return createBriefFiles().some((glob: string): boolean =>
         path.posix.matchesGlob(file, glob),
       );
+    }
     TestValidator.equals(
       "admits sets/ring.md",
       selects("brief/sets/ring.md"),

@@ -16,9 +16,9 @@ import type {
 
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { getConstraint } from "../../rom/internal/getConstraint";
+import { AutoMovieEngineHumanoidJointAxes } from "../AutoMovieEngineHumanoidJointAxes";
 import { armChainFault } from "./armChainFault";
 import { clinicalDeviation } from "./clinicalDeviation";
-import { AutoMovieEngineHumanoidJointAxes } from "../AutoMovieEngineHumanoidJointAxes";
 import { decomposeJointRotation } from "./decomposeJointRotation";
 import { hingedArmArticulation } from "./hingedArmArticulation";
 import { jointRomOvershoot } from "./jointRomOvershoot";
@@ -75,12 +75,11 @@ export function reachPose(
     side === "left" ? "leftLowerArm" : "rightLowerArm";
   const handName: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";
-  const declared: (
-    name: AutoMovieHumanoidBone,
-  ) => IAutoMovieBone | undefined = (
-    name: AutoMovieHumanoidBone,
-  ): IAutoMovieBone | undefined =>
-    skeleton.bones.find((bone: IAutoMovieBone): boolean => bone.bone === name);
+  function declared(name: AutoMovieHumanoidBone): IAutoMovieBone | undefined {
+    return skeleton.bones.find(
+      (bone: IAutoMovieBone): boolean => bone.bone === name,
+    );
+  }
   const upperBone: IAutoMovieBone | undefined = declared(upperName);
   const lowerBone: IAutoMovieBone | undefined = declared(lowerName);
   const handBone: IAutoMovieBone | undefined = declared(handName);
@@ -132,32 +131,31 @@ export function reachPose(
     constraint: lowerConstraint,
   };
 
-  const jointsOf: (
+  function jointsOf(
     upperDelta: IAutoMovieQuaternion,
     lowerDelta: IAutoMovieQuaternion,
-  ) => [IAutoMovieClinicalJoint, IAutoMovieClinicalJoint] = (
-    upperDelta: IAutoMovieQuaternion,
-    lowerDelta: IAutoMovieQuaternion,
-  ): [IAutoMovieClinicalJoint, IAutoMovieClinicalJoint] => [
-    {
-      bone: upperName,
-      ...decomposeJointRotation(
-        upperDelta,
-        upperAxes,
-        restFrames[upperName],
-        upperDomain,
-      ),
-    },
-    {
-      bone: lowerName,
-      ...decomposeJointRotation(
-        lowerDelta,
-        lowerAxes,
-        restFrames[lowerName],
-        lowerDomain,
-      ),
-    },
-  ];
+  ): [IAutoMovieClinicalJoint, IAutoMovieClinicalJoint] {
+    return [
+      {
+        bone: upperName,
+        ...decomposeJointRotation(
+          upperDelta,
+          upperAxes,
+          restFrames[upperName],
+          upperDomain,
+        ),
+      },
+      {
+        bone: lowerName,
+        ...decomposeJointRotation(
+          lowerDelta,
+          lowerAxes,
+          restFrames[lowerName],
+          lowerDomain,
+        ),
+      },
+    ];
+  }
 
   const articulation: IAutoMovieHingedArticulation | null =
     hingedArmArticulation({
@@ -174,7 +172,7 @@ export function reachPose(
       score: (
         upperDelta: IAutoMovieQuaternion,
         lowerDelta: IAutoMovieQuaternion,
-      ): { overshoot: number; deviation: number } => {
+      ): IReachPoseScoreResult => {
         const [upperJoint, lowerJoint]: [
           IAutoMovieClinicalJoint,
           IAutoMovieClinicalJoint,
@@ -202,4 +200,9 @@ export function reachPose(
  */
 interface IAutoMovieClinicalJoint extends IAutoMovieResolvedJointAngles {
   bone: AutoMovieHumanoidBone;
+}
+
+interface IReachPoseScoreResult {
+  overshoot: number;
+  deviation: number;
 }

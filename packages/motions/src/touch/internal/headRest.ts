@@ -1,25 +1,50 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanLimbGoal, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHeadRest, IAutoMovieMotionHumanJoints, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanRise, IAutoMovieMotionHumanTarget, IAutoMovieMotionManner, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanHeadRest,
+  IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRise,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionManner,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { HeadRestData } from "./HeadRestData";
 import { headRestAim } from "./headRestAim";
 import { kissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
-import { HeadRestData } from "./HeadRestData";
 
 /*
  * Rest the head on a partner. The resting head's own region, the temple on the
@@ -110,13 +135,21 @@ function planHeadRest(
     // Where the region lies from the head's region at entry, in the performer's frame: left, up, ahead.
     const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -entry.yaw),
-      AutoMovieEngineVector3.subtract(at, HumanTrunk.region(body, entry, own).point),
+      AutoMovieEngineVector3.subtract(
+        at,
+        HumanTrunk.region(body, entry, own).point,
+      ),
     );
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "region",
       value: p.region,
-      feasible: { kind: "range", minimum: null, maximum: HeadRestData.NEAR, unit: "m" },
+      feasible: {
+        kind: "range",
+        minimum: null,
+        maximum: HeadRestData.NEAR,
+        unit: "m",
+      },
       reason: `the ${own} stays ${(solved.miss * 1000).toFixed(0)} mm from the partner's ${p.region} at a lean of ${solved.pitch.toFixed(0)} degrees forward and ${solved.roll.toFixed(0)} to the side, the neck flexed ${solved.flexion.toFixed(0)} and bent ${solved.tilt.toFixed(0)} to the side; the region lies ${(away.x * 1000).toFixed(0)} mm to the left, ${(away.y * 1000).toFixed(0)} mm up and ${(away.z * 1000).toFixed(0)} mm ahead of the ${own} at entry`,
       fix: "sit or stand nearer, or rest on a region within the lean's reach",
     });
@@ -126,7 +159,10 @@ function planHeadRest(
     p.manner,
   );
   const approach: number = motionHumanTiming.transport(
-    AutoMovieEngineVector3.distance(HumanTrunk.region(body, entry, own).point, at),
+    AutoMovieEngineVector3.distance(
+      HumanTrunk.region(body, entry, own).point,
+      at,
+    ),
   );
   const timed: IAutoMovieMotionClock = motionManner.time(
     motionClock.phrase({
@@ -142,8 +178,9 @@ function planHeadRest(
     { name: "contact", seconds: timed.at("ready") },
     { name: "part", seconds: timed.at("relax") },
   ]);
-  const share: (seconds: number) => number = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  function share(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
   const aimed: (seconds: number) => headRestAim.ISolved = following(
     context,
     p,
@@ -151,94 +188,95 @@ function planHeadRest(
     share,
   );
   const duration: number = clock.duration;
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, duration),
-      clock,
-      primitives: [
-        {
-          channels: ["root", "trunk", "head"],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture => {
-            const s: headRestAim.ISolved = aimed(seconds);
-            const k: number = share(seconds);
-            const leaned: IAutoMovieMotionHumanPosture = kissBody(
-              body,
-              posture,
-              stance,
-              s,
-              k,
-              seated,
-            );
-            const flexion: IAutoMovieMotionHumanJoints.Angles =
-              AutoMovieMotionHumanHead.share(0, s.flexion * k);
-            const bend: IAutoMovieMotionHumanJoints.Angles =
-              AutoMovieMotionHumanHead.share(1, s.tilt * k);
-            const added = (
-              bone: PlanAddedBone,
-            ): readonly [number, number, number] => {
-              const held: readonly [number, number, number] = posture.joints[
-                bone
-              ] ?? [0, 0, 0];
-              return [
-                held[0] + flexion[bone]![0],
-                held[1] + bend[bone]![1],
-                held[2],
-              ];
-            };
-            return {
-              ...leaned,
-              joints: {
-                ...leaned.joints,
-                neck: added("neck"),
-                head: added("head"),
-              },
-            };
-          },
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.under(context, duration),
+    clock,
+    primitives: [
+      {
+        channels: ["root", "trunk", "head"],
+        from: 0,
+        to: duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanPosture => {
+          const s: headRestAim.ISolved = aimed(seconds);
+          const k: number = share(seconds);
+          const leaned: IAutoMovieMotionHumanPosture = kissBody(
+            body,
+            posture,
+            stance,
+            s,
+            k,
+            seated,
+          );
+          const flexion: IAutoMovieMotionHumanJoints.Angles =
+            AutoMovieMotionHumanHead.share(0, s.flexion * k);
+          const bend: IAutoMovieMotionHumanJoints.Angles =
+            AutoMovieMotionHumanHead.share(1, s.tilt * k);
+          function added(
+            bone: PlanAddedBone,
+          ): readonly [number, number, number] {
+            const held: readonly [number, number, number] = posture.joints[
+              bone
+            ] ?? [0, 0, 0];
+            return [
+              held[0] + flexion[bone]![0],
+              held[1] + bend[bone]![1],
+              held[2],
+            ];
+          }
+          return {
+            ...leaned,
+            joints: {
+              ...leaned.joints,
+              neck: added("neck"),
+              head: added("head"),
+            },
+          };
         },
-        // The arm on the partner's side slides its hand down the thigh
-        // toward the knee as the body leans, carrying that upper arm forward
-        // of the partner's instead of into it.
-        {
-          channels: [near === "left" ? "leftArm" : "rightArm"],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture => {
-            const limb: PlanHeadRestPlanLimb =
-              near === "left" ? "leftArm" : "rightArm";
-            const goal: IAutoMovieHumanLimbGoal | undefined =
-              posture.limbs[limb];
-            if (goal === undefined) return posture;
-            const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-              AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw),
-                { x: 0, y: 0, z: 1 },
+      },
+      // The arm on the partner's side slides its hand down the thigh
+      // toward the knee as the body leans, carrying that upper arm forward
+      // of the partner's instead of into it.
+      {
+        channels: [near === "left" ? "leftArm" : "rightArm"],
+        from: 0,
+        to: duration,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieMotionHumanPosture => {
+          const limb: PlanHeadRestPlanLimb =
+            near === "left" ? "leftArm" : "rightArm";
+          const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+          if (goal === undefined) return posture;
+          const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+            AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineQuaternion.fromAxisAngle(
+                { x: 0, y: 1, z: 0 },
+                entry.yaw,
               ),
-              HeadRestData.SLIDE * share(seconds),
-            );
-            return {
-              ...posture,
-              limbs: {
-                ...posture.limbs,
-                [limb]: {
-                  ...goal,
-                  point: AutoMovieEngineVector3.add(goal.point, ahead),
-                  bend: AutoMovieEngineVector3.add(goal.bend, ahead),
-                },
+              { x: 0, y: 0, z: 1 },
+            ),
+            HeadRestData.SLIDE * share(seconds),
+          );
+          return {
+            ...posture,
+            limbs: {
+              ...posture.limbs,
+              [limb]: {
+                ...goal,
+                point: AutoMovieEngineVector3.add(goal.point, ahead),
+                bend: AutoMovieEngineVector3.add(goal.bend, ahead),
               },
-            };
-          },
+            },
+          };
         },
-      ],
-      contact: "contact",
-    });
+      },
+    ],
+    contact: "contact",
+  });
   const ownBone: AutoMovieHumanoidBone = body.surfaces.regions[own].bone;
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
@@ -258,9 +296,9 @@ function planHeadRest(
       plan.prepare?.();
       const ready: number = clock.at("ready");
       const relax: number = clock.at("relax");
-      const fit = (
+      function fit(
         time: number,
-      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
+      ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = ownBones(
           resolveHumanPosture(body, plan.posture(time)),
         );
@@ -273,7 +311,7 @@ function planHeadRest(
           StrikingBody.region(partner.body, b, p.region).normal,
           HeadRestData.NEAR,
         )?.first;
-      };
+      }
       const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
         fit(ready);
       if (
@@ -313,7 +351,10 @@ function planHeadRest(
  */
 function load(body: IAutoMovieMotionHumanActionContext["body"]): number {
   const model: IAutoMovieResolveCenterOfMass.IModel =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      body.skeleton,
+      body.profile,
+    );
   const head: number = model.segments
     .filter(
       (s: IAutoMovieResolveCenterOfMass.ISegment): boolean =>
@@ -363,7 +404,10 @@ function side(
   at: IAutoMovieVector3,
 ): AutoMovieHumanoidRegion {
   const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, context.entry.posture.yaw),
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      context.entry.posture.yaw,
+    ),
     { x: 1, y: 0, z: 0 },
   );
   const head: IAutoMovieVector3 = HumanTrunk.region(
@@ -371,7 +415,10 @@ function side(
     context.entry.posture,
     "crown",
   ).point;
-  return AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at, head), left) >= 0
+  return AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(at, head),
+    left,
+  ) >= 0
     ? "templeLeft"
     : "templeRight";
 }

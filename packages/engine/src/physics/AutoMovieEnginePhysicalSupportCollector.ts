@@ -13,8 +13,9 @@ import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import { physicalSupportPoint } from "./internal/physicalSupportPoint";
 
 /**
- * The input {@link AutoMovieEnginePhysicalSupportCollector.collect} reads: one body's limbs against the
- * world's last step and the run's compliant receipts at one local time.
+ * The input {@link AutoMovieEnginePhysicalSupportCollector.collect} reads: one
+ * body's limbs against the world's last step and the run's compliant receipts
+ * at one local time.
  */
 export namespace AutoMovieEnginePhysicalSupportCollector {
   /**
@@ -27,20 +28,20 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
    * limb's collider toward the floor, points down by more than 60 degrees (`y <
    * -0.5`, the cosine of that cone). Each of its points the step found pressing
    * (separation not positive where the contact was found) is a sample carrying
-   * the pair's combined friction as the step used it (`manifold.friction`), and a
-   * point that received a positive normal impulse marks the limb loaded. A
-   * compliant receipt counts only while its latest sample at or before `seconds`
-   * is still within its duration plus one substep, pressed with a positive
-   * impulse that the limb's side actually received, with the floor on the other
-   * side of the same 60-degree cone; it carries the mean of its material's
-   * friction and the floor's 0.7, the coefficient the binding gives the floor
-   * collider, and marks the limb loaded. Samples at the same horizontal position
-   * on the same carrier are one application point.
+   * the pair's combined friction as the step used it (`manifold.friction`), and
+   * a point that received a positive normal impulse marks the limb loaded. A
+   * compliant receipt counts only while its latest sample at or before
+   * `seconds` is still within its duration plus one substep, pressed with a
+   * positive impulse that the limb's side actually received, with the floor on
+   * the other side of the same 60-degree cone; it carries the mean of its
+   * material's friction and the floor's 0.7, the coefficient the binding gives
+   * the floor collider, and marks the limb loaded. Samples at the same
+   * horizontal position on the same carrier are one application point.
    *
    * @param input The world, owner, patch pattern, segment bodies, collider
    *   identities, receipts and clock.
-   * @returns One support per limb with samples: the limb's declared world point,
-   *   its sample points and samples, and whether it is loaded.
+   * @returns One support per limb with samples: the limb's declared world
+   *   point, its sample points and samples, and whether it is loaded.
    */
   export function collect(
     input: AutoMovieEnginePhysicalSupportCollector.IInput,
@@ -103,7 +104,7 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
           if (
             receipt.source !== "solver" ||
             !material ||
-            !(material.compliance > 0)
+            material.compliance <= 0
           )
             continue;
 
@@ -124,8 +125,8 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
           if (
             !sample ||
             input.seconds - sample.seconds > sample.duration + input.dt ||
-            !(sample.impulse > 0) ||
-            !((sample.appliedImpulse?.[first ? "a" : "b"] ?? 0) > 0) ||
+            sample.impulse <= 0 ||
+            (sample.appliedImpulse?.[first ? "a" : "b"] ?? 0) <= 0 ||
             sample.separation > 0 ||
             (first ? sample.normal.y >= -0.5 : sample.normal.y <= 0.5)
           )
@@ -158,7 +159,12 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
                 loaded,
                 impulse,
                 ...(weighted > 0
-                  ? { pressure: AutoMovieEngineVector3.scale(pressure, 1 / weighted) }
+                  ? {
+                      pressure: AutoMovieEngineVector3.scale(
+                        pressure,
+                        1 / weighted,
+                      ),
+                    }
                   : {}),
               },
             ]

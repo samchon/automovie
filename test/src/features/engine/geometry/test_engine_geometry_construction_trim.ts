@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
@@ -48,10 +47,12 @@ export function test_engine_geometry_construction_trim(): void {
     (_: unknown, m: number): number => (2 * Math.PI * m) / 8,
   );
   const steps: number[] = [1, 1, 0, -1, -1, -1, 0, 1];
-  const at = (m: number): [number, number] => [
-    0.05 + 0.01 * Math.sin(angles[m]!),
-    (steps[m]! * 2 * Math.PI) / tube.order,
-  ];
+  function at(m: number): [number, number] {
+    return [
+      0.05 + 0.01 * Math.sin(angles[m]!),
+      (steps[m]! * 2 * Math.PI) / tube.order,
+    ];
+  }
   const landmarks: IAutoMovieVector3[] = angles.map(
     (_: number, m: number): IAutoMovieVector3 => {
       const [s, phi]: [number, number] = at(m);
@@ -91,13 +92,14 @@ export function test_engine_geometry_construction_trim(): void {
       ];
     };
   const limit: number = 2 * 1000 * (1e-4 / 1000);
-  const feet = (shift: number): string[] =>
-    ConstructionChecks.feet(
+  function feet(shift: number): string[] {
+    return ConstructionChecks.feet(
       ConstructionRead.trim(real, "tube"),
       ConstructionRead.surface(real, "tube"),
       foot(shift),
       limit,
     );
+  }
 
   // 1.
   TestValidator.equals("diagnostics", real.diagnostics, []);

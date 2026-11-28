@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { segmentsCross } from "../../../architecture/internal/segmentsCross";
+import { clipAxisAlignedInterval } from "../../../math/internal/clipAxisAlignedInterval";
 import { closestPointOnSegmentXZ } from "../../../math/internal/closestPointOnSegmentXZ";
 import { readSurfaceHeight } from "./readSurfaceHeight";
 import { surfaceContainsPoint } from "./surfaceContainsPoint";
@@ -189,23 +190,16 @@ function segmentIntersectsBounds(
   bounds: IAutoMovieWorldBlock["bounds"],
   padding: number,
 ): boolean {
-  let minimum: number = 0;
-  let maximum: number = 1;
-  for (const axis of ["x", "z"] as const) {
-    const delta: number = to[axis] - from[axis];
-    const low: number = bounds.min[axis] - padding;
-    const high: number = bounds.max[axis] + padding;
-    if (Math.abs(delta) <= Number.EPSILON) {
-      if (from[axis] < low || from[axis] > high) return false;
-      continue;
-    }
-    const first: number = (low - from[axis]) / delta;
-    const second: number = (high - from[axis]) / delta;
-    minimum = Math.max(minimum, Math.min(first, second));
-    maximum = Math.min(maximum, Math.max(first, second));
-    if (minimum > maximum) return false;
-  }
-  return true;
+  return (
+    clipAxisAlignedInterval<"x" | "z">(["x", "z"], from, to, bounds, {
+      vector: "endpoint",
+      limit: 1,
+      padding,
+      parallelTolerance: Number.EPSILON,
+      parallelEquality: true,
+      acceptsTouch: true,
+    }) !== null
+  );
 }
 
 /*

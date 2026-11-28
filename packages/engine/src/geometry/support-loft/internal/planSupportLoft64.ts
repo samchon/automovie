@@ -104,7 +104,7 @@ export function planSupportLoft64(
               Number.EPSILON *
               Math.max(scale, Math.abs(curve.x[q]), Math.abs(curve.z[q]))) /
             curve.determinant ** 2;
-          if (!(slack > allowance)) {
+          if (slack <= allowance) {
             separated = false;
             break;
           }
@@ -115,21 +115,19 @@ export function planSupportLoft64(
         // field, independently of the rounded pair-curve coefficient screen.
         for (let q: number = 0; q < 4; q++)
           if (
-            !(
-              -Math.sign(curve.determinant) *
-                determinantMatrix3([
-                  normals[i][0],
-                  normals[i][1],
-                  field.offsets[i][q],
-                  normals[j][0],
-                  normals[j][1],
-                  field.offsets[j][q],
-                  normals[k][0],
-                  normals[k][1],
-                  field.offsets[k][q],
-                ]) >
-              0
-            )
+            -Math.sign(curve.determinant) *
+              determinantMatrix3([
+                normals[i][0],
+                normals[i][1],
+                field.offsets[i][q],
+                normals[j][0],
+                normals[j][1],
+                field.offsets[j][q],
+                normals[k][0],
+                normals[k][1],
+                field.offsets[k][q],
+              ]) <=
+            0
           ) {
             separated = false;
             break;
@@ -140,11 +138,11 @@ export function planSupportLoft64(
         }
       }
     }
-    const feasible = (
+    function feasible(
       pair: string,
       phase: number,
       triple: readonly number[],
-    ): boolean => {
+    ): boolean {
       const curve: IAutoMovieSupportLoftPlan64.ICurve = span.curves.get(pair)!;
       const x: number = B.scalar(curve.x, phase),
         z: number = B.scalar(curve.z, phase);
@@ -159,7 +157,7 @@ export function planSupportLoft64(
             : slack <= epsilon;
         },
       );
-    };
+    }
     const events: ISupportLoftEvent[] = [];
     for (let i: number = 0; i < normals.length; i++)
       for (let j: number = i + 1; j < normals.length; j++)
@@ -244,7 +242,7 @@ export function planSupportLoft64(
             failure.message.startsWith("unsupported-support-section:")
           )
             throw new Error(
-              "unsupported-support-collapse: event section has no finite positive area",
+              "unsupported-support-collapse: event section has no positive area",
             );
           throw failure;
         }
@@ -260,12 +258,10 @@ export function planSupportLoft64(
         field.interval.lowerY +
         after * (field.interval.upperY - field.interval.lowerY);
       if (
-        !(
-          before < middle &&
-          middle < after &&
-          physicalBefore < physicalMiddle &&
-          physicalMiddle < physicalAfter
-        )
+        before >= middle ||
+        middle >= after ||
+        physicalBefore >= physicalMiddle ||
+        physicalMiddle >= physicalAfter
       )
         throw new Error(
           "unresolved-support-events: interval midpoint is unrepresentable",

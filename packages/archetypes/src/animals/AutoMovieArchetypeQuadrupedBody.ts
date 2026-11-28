@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  type AutoMovieArchetypeFriction,
-  AutoMovieArchetypeUnits,
-} from "../core";
-import { AutoMovieArchetypeQuadrupedHead } from "./AutoMovieArchetypeQuadrupedHead";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { QuadrupedAttachments } from "./quadruped/QuadrupedAttachments";
+import { QuadrupedHead } from "./quadruped/QuadrupedHead";
 import type { QuadrupedProportions } from "./quadruped/QuadrupedProportions";
 import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
 
@@ -397,7 +395,8 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     withers: number,
     rig: IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const h: number = withers;
     const barrel: number = rig.barrel;
     const coat: string = body.colors.coat;
@@ -426,11 +425,16 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     > = QuadrupedAttachments.solids(rig);
     const rear: IAutoMovieVector3 = parents.trunk.from;
     const quarters: IAutoMovieVector3 = parents.hindquarters.to;
-    const capsule: (length: number) => number = (length: number): number =>
-      Math.PI * barrel * barrel * length + (4 / 3) * Math.PI * barrel ** 3;
+    function capsule(length: number): number {
+      return (
+        Math.PI * barrel * barrel * length + (4 / 3) * Math.PI * barrel ** 3
+      );
+    }
     const trunkVolume: number = capsule(2 * half);
     const quartersVolume: number = capsule(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(quarters, rear)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(quarters, rear),
+      ),
     );
     builder.rod("trunk", barrel, rear, parents.trunk.to, {
       color: coat,
@@ -463,7 +467,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
       color: coat,
       share: share === undefined ? undefined : scale * share.neck,
     });
-    AutoMovieArchetypeQuadrupedHead.lay(
+    QuadrupedHead.lay(
       builder,
       rig,
       h,

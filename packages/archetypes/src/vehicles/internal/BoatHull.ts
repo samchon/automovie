@@ -1,12 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
-import { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
+import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * An open boat's hull boards: its flat side panels and its thwarts with their
@@ -50,7 +52,7 @@ export namespace BoatHull {
     builder.box(
       id,
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeBoat.ESTIMATES.plank,
+        BoatRecipe.ESTIMATES.plank,
         gunwale - bottom,
         run,
       ),
@@ -61,7 +63,10 @@ export namespace BoatHull {
       ),
       {
         color: PAINT,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          yaw,
+        ),
       },
     );
   }
@@ -90,12 +95,16 @@ export namespace BoatHull {
     facing: number,
     workingSeat: boolean = false,
   ): void {
-    const depth: number = AutoMovieArchetypeBoat.THWART;
-    const board: number = AutoMovieArchetypeBoat.ESTIMATES.seat;
+    const depth: number = BoatRecipe.THWART;
+    const board: number = BoatRecipe.ESTIMATES.seat;
     builder.box(
       `seat-${id}`,
       AutoMovieEngineVector3.create(width, board, depth),
-      AutoMovieEngineVector3.create(0, height - board / 2, edge - (facing * depth) / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        height - board / 2,
+        edge - (facing * depth) / 2,
+      ),
       {
         color: WOOD,
         surface: "wood",

@@ -29,9 +29,9 @@ import { RecoveryChartBoundaryNetworkRegistry } from "./RecoveryChartBoundaryNet
  * to this operation.
  */
 export function RecoveryChartBoundaryNetwork(
-  input: Parameters<IAutoMovieRecoveryChartBoundaryNetwork.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation> {
-  const context: ReturnType<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation> =
+  input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+): IAutoMovieRecoveryChartBoundaryNetwork.IResult {
+  const context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult =
     RecoveryChartBoundaryNetworkRegistry(input);
   context.maximumPointChange = RecoveryChartBoundaryNetworkAugment(
     input,

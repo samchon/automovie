@@ -34,28 +34,26 @@ const RECIPE: IAutoMovieEffectRecipe = {
 };
 
 /** A ten-metre cube of fog centred on the origin, active from 1 s to 3 s. */
-const effect: (
+function effect(
   id: string,
   start: number,
   end: number,
-) => IAutoMovieCompiledEffect = (
-  id: string,
-  start: number,
-  end: number,
-): IAutoMovieCompiledEffect => ({
-  version: 1,
-  id,
-  zone: "haze",
-  kind: "fog",
-  bounds: { min: { x: -5, y: -5, z: -5 }, max: { x: 5, y: 5, z: 5 } },
-  seed: 7,
-  recipe: RECIPE,
-  start,
-  end,
-  intensity: { from: 1, to: 1 },
-  fixedStepSeconds: 0.25,
-  digest: `sha256:${"e".repeat(64)}`,
-});
+): IAutoMovieCompiledEffect {
+  return {
+    version: 1,
+    id,
+    zone: "haze",
+    kind: "fog",
+    bounds: { min: { x: -5, y: -5, z: -5 }, max: { x: 5, y: 5, z: 5 } },
+    seed: 7,
+    recipe: RECIPE,
+    start,
+    end,
+    intensity: { from: 1, to: 1 },
+    fixedStepSeconds: 0.25,
+    digest: `sha256:${"e".repeat(64)}`,
+  };
+}
 
 const FACING_NEGATIVE_Z: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** Turned 45 degrees clockwise seen from above, so it looks toward +x and -z. */
@@ -66,27 +64,24 @@ const TURNED_AWAY: IAutoMovieQuaternion = {
   w: Math.cos(Math.PI / 8),
 };
 
-const subject: (
+function subject(
   id: string,
   x: number,
   y: number,
   z: number,
-) => IAutoMovieSceneNode = (
-  id: string,
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieSceneNode => ({
-  id,
-  model: "prop",
-  transform: {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  motion: null,
-  pose: null,
-});
+): IAutoMovieSceneNode {
+  return {
+    id,
+    model: "prop",
+    transform: {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    motion: null,
+    pose: null,
+  };
+}
 
 /** One subject inside the cube, and one just past each of its six faces. */
 const SUBJECTS: IAutoMovieSceneNode[] = [
@@ -329,6 +324,15 @@ export function test_engine_geometry_query_effect(): void {
           ),
       ],
       [
+        "endpointTouchHasNoLength",
+        (): boolean =>
+          nclose(
+            measure({}, storm({ far: 5 })).cameraIntersectionLength as number,
+            0,
+            0,
+          ),
+      ],
+      [
         "lookingAway",
         (): boolean =>
           nclose(
@@ -346,6 +350,7 @@ export function test_engine_geometry_query_effect(): void {
       onlyStreamInactive: true,
       farPlane: true,
       besideAndParallel: true,
+      endpointTouchHasNoLength: true,
       lookingAway: true,
     },
   );

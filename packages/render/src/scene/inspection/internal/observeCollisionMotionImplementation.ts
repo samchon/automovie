@@ -1,9 +1,13 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieSceneCollision as Collision,
   IAutoMovieInspectionDiagnostics as Diagnostic,
   IAutoMoviePreparePhysicalGeometry as Geometry,
   IAutoMovieSubjectBox,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../AutoMovieRenderInspection";
@@ -44,29 +48,45 @@ export function observeCollisionMotionImplementation(
   const required: Map<string, boolean> = new Map();
   for (const layer of props.layers(to))
     required.set(layer.id, layer.required ?? false);
-  const row = (
+  function row(
     key: string,
     layer: string,
-    status: Diagnostic.ICoverage["status"],
+    status: "checked" | Diagnostic.IUnperformedCoverage["type"],
     reason: string,
     paths?: readonly string[],
-  ): void => {
+  ): void {
     const obligation: boolean = required.get(layer) ?? false;
-    const location = { basis: "swept" as const, ...(paths === undefined ? {} : { paths }) };
+    const location = {
+      basis: "swept" as const,
+      ...(paths === undefined ? {} : { paths }),
+    };
     coverage.push(
       status === "checked"
-        ? { check: "collision", key, required: obligation, status, ...location }
-        : { check: "collision", key, required: obligation, status, reason },
+        ? {
+            check: "collision",
+            key,
+            required: obligation,
+            success: true,
+            ...location,
+          }
+        : {
+            check: "collision",
+            key,
+            required: obligation,
+            success: false,
+            type: status,
+            reason,
+          },
     );
-  };
-  const layerRow = (
-    status: Diagnostic.ICoverage["status"],
+  }
+  function layerRow(
+    status: "checked" | Diagnostic.IUnperformedCoverage["type"],
     reason: string,
-  ): void => {
+  ): void {
     for (const id of required.keys())
       row(JSON.stringify([id, "motion"]), id, status, reason);
-  };
-  if (!(from < to)) {
+  }
+  if (from >= to) {
     layerRow("excluded", "no-preceding-motion");
     return { findings, coverage };
   }
@@ -77,30 +97,29 @@ export function observeCollisionMotionImplementation(
   const budget: ILimits = { ...props.limits };
   const instants: Map<number, IInstant> = new Map();
   let placed: IInstant;
-  const readPlaced = (seconds: number): IInstant =>
-    readInstant(seconds, props.layers(seconds), budget, props.geometry);
-  const place = (seconds: number): IInstant | "budget" => {
+  function readPlaced(seconds: number): IInstant {
+    return readInstant(seconds, props.layers(seconds), budget, props.geometry);
+  }
+  function place(seconds: number): IInstant | "budget" {
     if (budget.placements === 0) return "budget";
     --budget.placements;
     props.place(seconds);
     return (placed = readPlaced(seconds));
-  };
-  const exact = (state: ILayerState): ILayerState | "budget" | undefined => {
+  }
+  function exact(state: ILayerState): ILayerState | "budget" | undefined {
     if (placed.seconds !== state.seconds && place(state.seconds) === "budget")
       return "budget";
     const current: ILayerState | undefined = placed.layers.get(state.layerId);
-    return current?.localSeconds === state.localSeconds
-      ? current
-      : undefined;
-  };
-  const at = (seconds: number): IInstant | "budget" => {
+    return current?.localSeconds === state.localSeconds ? current : undefined;
+  }
+  function at(seconds: number): IInstant | "budget" {
     const known: IInstant | undefined = instants.get(seconds);
     if (known !== undefined) return known;
     const instant: IInstant | "budget" = place(seconds);
     if (instant === "budget") return instant;
     instants.set(seconds, instant);
     return instant;
-  };
+  }
   const limited: Set<string> = new Set();
   try {
     const end: IInstant = (placed = readPlaced(to));
@@ -220,17 +239,28 @@ const LIMIT_KINDS: readonly (keyof ILimits)[] = [
 /*
  * Result of bisecting one pair's span.
  */
-type IOutcome =
-  | { kind: "clear" }
-  | { kind: "limit"; reason: string }
-  | {
-      kind: "witness";
-      seconds: number;
-      from: number;
-      to: number;
-      point: { x: number; y: number; z: number };
-      separation: number;
-    };
+type IOutcome = IOutcome.IClear | IOutcome.ILimit | IOutcome.IWitness;
+
+/** Named shapes of `IOutcome`. */
+namespace IOutcome {
+  export interface IWitness {
+    kind: "witness";
+    seconds: number;
+    from: number;
+    to: number;
+    point: IAutoMovieVector3;
+    separation: number;
+  }
+
+  export interface IClear {
+    kind: "clear";
+  }
+
+  export interface ILimit {
+    kind: "limit";
+    reason: string;
+  }
+}
 
 /*
  * Collect every layer at the placed instant and record its feature poses.
@@ -238,7 +268,7 @@ type IOutcome =
 function readInstant(
   seconds: number,
   layers: readonly ILayer[],
-  budget: { posedVertices: number; parts?: number },
+  budget: IReadInstantBudget,
   geometry: Pick<Geometry.IQueries, "contact">,
 ): IInstant {
   const states: Map<string, ILayerState> = new Map();
@@ -255,8 +285,6 @@ function readInstant(
       const pose: readCollisionMotion.IPose | null = readCollisionMotion(part);
       if (pose !== null) motion.set(part.id, pose);
     }
-    const solids: Map<string, findCollisionWitness.ISolid | null | "budget"> =
-      new Map();
     states.set(layer.id, {
       seconds,
       layerId: layer.id,
@@ -266,17 +294,10 @@ function readInstant(
       collected,
       parts,
       motion,
-      solidOf: (id: string): findCollisionWitness.ISolid | null | "budget" => {
-        if (!solids.has(id))
-          solids.set(
-            id,
-            findCollisionWitness.solid(
-              parts.get(id),
-              collected.surfaces.get(id),
-            ),
-          );
-        return solids.get(id)!;
-      },
+      solidOf: findCollisionWitness.createSolidLookup(
+        parts,
+        collected.surfaces,
+      ),
     });
   }
   return { seconds, layers: states };
@@ -291,7 +312,7 @@ function candidates(
   first: ILayerState,
   last: ILayerState,
 ): readonly (readonly [string, string])[] {
-  const swept: { id: string; box: IAutoMovieSubjectBox; group?: string }[] = [];
+  const swept: ICandidatesSweptItem[] = [];
   for (const [id, end] of last.motion) {
     const begin: readCollisionMotion.IPose | undefined = first.motion.get(id);
     if (begin === undefined) continue;
@@ -310,7 +331,7 @@ function candidates(
       const b = swept[j]!;
       if (b.box.min.x > a.box.max.x) break;
       if (a.group !== undefined && a.group === b.group) continue;
-      if (!overlaps(a.box, b.box)) continue;
+      if (!AutoMovieEngineGeometry.subjectBoxesOverlap(a.box, b.box)) continue;
       const moved: number =
         readCollisionMotion.displacement(
           first.motion.get(a.id)!,
@@ -334,22 +355,8 @@ function candidates(
  * Bisect a pair's span at placed instants until a witness, clearance or a
  * limit.
  */
-function bisect(
-  pair: {
-    id: string;
-    a: string;
-    b: string;
-    at: (seconds: number) => IInstant | "budget";
-    exact: (state: ILayerState) => ILayerState | "budget" | undefined;
-    budget: ILimits;
-    depth: number;
-  },
-  from: number,
-  to: number,
-): IOutcome {
-  const spans: { from: number; to: number; depth: number }[] = [
-    { from, to, depth: 0 },
-  ];
+function bisect(pair: IBisectPair, from: number, to: number): IOutcome {
+  const spans: IBisectSpan[] = [{ from, to, depth: 0 }];
   while (spans.length !== 0) {
     const span = spans.shift()!;
     const begin: IInstant | "budget" = pair.at(span.from);
@@ -360,7 +367,7 @@ function bisect(
     if (span.depth >= pair.depth)
       return { kind: "limit", reason: "motion-subdivision-limit" };
     const middle: number = (span.from + span.to) / 2;
-    if (!(middle > span.from && middle < span.to)) continue;
+    if (middle <= span.from || middle >= span.to) continue;
     const placed: IInstant | "budget" = pair.at(middle);
     if (placed === "budget")
       return { kind: "limit", reason: "motion-placement-limit" };
@@ -389,7 +396,7 @@ function bisect(
  * Whether the pair's motion over a span can still hide a crossing.
  */
 function needsSplit(
-  pair: { id: string; a: string; b: string },
+  pair: INeedsSplitPair,
   begin: IInstant,
   end: IInstant,
 ): boolean {
@@ -401,7 +408,7 @@ function needsSplit(
   const b1 = last?.motion.get(pair.b);
   if (!a0 || !a1 || !b0 || !b1) return false;
   if (
-    !overlaps(
+    !AutoMovieEngineGeometry.subjectBoxesOverlap(
       readCollisionMotion.swept(a0, a1),
       readCollisionMotion.swept(b0, b1),
     )
@@ -415,13 +422,27 @@ function needsSplit(
 
 /* The outcome of resolving one pair at its actual placed instant. */
 type IAtOutcome =
-  | { kind: "clear" }
-  | { kind: "limit"; reason: string }
-  | {
-      kind: "witness";
-      point: { x: number; y: number; z: number };
-      separation: number;
-    };
+  | IAtOutcome.IAtOutcomeClear
+  | IAtOutcome.IAtOutcomeLimit
+  | IAtOutcome.IAtOutcomeWitness;
+
+/** Named shapes of `IAtOutcome`. */
+namespace IAtOutcome {
+  export interface IAtOutcomeWitness {
+    kind: "witness";
+    point: IAutoMovieVector3;
+    separation: number;
+  }
+
+  export interface IAtOutcomeClear {
+    kind: "clear";
+  }
+
+  export interface IAtOutcomeLimit {
+    kind: "limit";
+    reason: string;
+  }
+}
 
 /* Resolve the saved broad pair, replaying only when it needs a drawn surface. */
 function witnessAt(
@@ -468,10 +489,15 @@ function witnessAt(
       seconds: state.localSeconds,
       budget,
     });
-    if (outcome.kind === "witness") return outcome;
-    if (outcome.kind === "budget")
+    if (outcome.success && outcome.type === "witness")
+      return {
+        kind: "witness",
+        point: outcome.point,
+        separation: outcome.separation,
+      };
+    if (!outcome.success && outcome.type === "budget")
       return { kind: "limit", reason: "motion-surface-witness-limit" };
-    if (outcome.kind === "incomplete")
+    if (!outcome.success && outcome.type === "incomplete")
       return { kind: "limit", reason: "motion-surface-witness-incomplete" };
   }
   return result.budgetExhausted || result.unavailablePairs.length !== 0
@@ -484,16 +510,35 @@ function witnessAt(
     : { kind: "clear" };
 }
 
-/*
- * Closed boxes overlap.
- */
-function overlaps(a: IAutoMovieSubjectBox, b: IAutoMovieSubjectBox): boolean {
-  return (
-    a.min.x <= b.max.x &&
-    b.min.x <= a.max.x &&
-    a.min.y <= b.max.y &&
-    b.min.y <= a.max.y &&
-    a.min.z <= b.max.z &&
-    b.min.z <= a.max.z
-  );
+interface IReadInstantBudget {
+  posedVertices: number;
+  parts?: number;
+}
+
+interface ICandidatesSweptItem {
+  id: string;
+  box: IAutoMovieSubjectBox;
+  group?: string;
+}
+
+interface IBisectPair {
+  id: string;
+  a: string;
+  b: string;
+  at: (seconds: number) => IInstant | "budget";
+  exact: (state: ILayerState) => ILayerState | "budget" | undefined;
+  budget: ILimits;
+  depth: number;
+}
+
+interface IBisectSpan {
+  from: number;
+  to: number;
+  depth: number;
+}
+
+interface INeedsSplitPair {
+  id: string;
+  a: string;
+  b: string;
 }

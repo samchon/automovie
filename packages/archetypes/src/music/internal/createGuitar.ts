@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeGuitar } from "../AutoMovieArchetypeGuitar";
-import type { AutoMovieArchetype } from "../../core/index";
 import { InstrumentBuild } from "./InstrumentBuild";
 import { StringedConstruction } from "./StringedConstruction";
-
 
 /*
  * A steel-string guitar with numbered fret and string contacts.
@@ -21,7 +20,10 @@ import { StringedConstruction } from "./StringedConstruction";
 export function createGuitar(
   params: AutoMovieArchetypeGuitar.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeGuitar.Affordance, AutoMovieArchetypeGuitar.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeGuitar.Affordance,
+  AutoMovieArchetypeGuitar.Dimension
+> {
   return InstrumentBuild.create<AutoMovieArchetypeGuitar.Affordance>(
     "guitar",
     "guitar",

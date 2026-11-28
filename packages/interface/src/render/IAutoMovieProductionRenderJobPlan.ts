@@ -54,17 +54,18 @@ export interface IAutoMovieProductionRenderJobPlan {
   chunks: IAutoMovieProductionRenderChunk[];
 
   /** Planned non-video tracks; this value does not publish or execute them. */
-  tracks: {
+  tracks: IAutoMovieProductionRenderJobPlan.ITracks;
+}
+
+export namespace IAutoMovieProductionRenderJobPlan {
+  export interface ITracks {
     /** Canonical WebVTT text of the timeline's caption placements. */
     captions: string;
-
     /** The timeline's audio placements, copied unchanged. */
     audio: IAutoMovieFilmTimeline["tracks"]["audio"];
-
     /** Validated identity of every supplied audio asset, sorted by path. */
     audioAssets: IAutoMovieProductionAudioAssetIdentity[];
-
     /** The current film-global effect runtimes, copied unchanged. */
     effects: IAutoMovieCompiledFilmEffect[];
-  };
+  }
 }

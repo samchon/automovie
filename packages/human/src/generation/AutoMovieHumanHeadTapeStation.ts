@@ -25,8 +25,13 @@ export namespace AutoMovieHumanHeadTapeStation {
     reader: IAutoMovieHumanHeadTapeSource.IReader,
     station: number,
   ): IAutoMovieHumanHeadTapeStation.IPrepared {
-    const inputs: IAutoMovieLoftViewRead.IValues | string =
-      AutoMovieEngineLoftViewRead.values(reader.source, station);
+    const inputsResult = AutoMovieEngineLoftViewRead.values(
+      reader.source,
+      station,
+    );
+    const inputs: IAutoMovieLoftViewRead.IValues | string = inputsResult.success
+      ? inputsResult.value
+      : inputsResult.reason;
     if (typeof inputs === "string")
       throw new Error(`Head tape original value: ${inputs}`);
     let curve: IAutoMovieLoftSectionNative.ICurve | undefined;
@@ -167,8 +172,12 @@ export namespace AutoMovieHumanHeadTapeStation {
         station > plane.range.start && station < plane.range.end,
     );
     for (const station of stations) {
+      const inputsResult = AutoMovieEngineLoftViewRead.values(
+        reader.source,
+        station,
+      );
       const inputs: IAutoMovieLoftViewRead.IValues | string =
-        AutoMovieEngineLoftViewRead.values(reader.source, station);
+        inputsResult.success ? inputsResult.value : inputsResult.reason;
       if (typeof inputs === "string")
         throw new Error(`Head tape original span: ${inputs}`);
       const native: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =

@@ -4,17 +4,25 @@ import { FamilyConicCaseIdentity as Identity } from "../../../reference-conics/F
 import { FamilyConicCaseSelection as Selection } from "../../../reference-conics/FamilyConicCaseSelection";
 
 /**
- * The selected case and its per-case report must identify the same finite JSON fields and source scope.
+ * The selected case and its per-case report must identify the same finite JSON
+ * fields and source scope.
  *
  * Scenarios:
- * 1. An independently spelled canonical byte sequence fixes ordinal keys, and reordered fields match.
- * 2. Wrong case ids, declared hashes, actual fields and source scopes are all refused.
- * 3. Round aggregates and failure-only reports cannot stand in for per-case provenance.
- * 4. Nonfinite values fail rather than silently becoming JSON null; array order remains significant.
+ *
+ * 1. An independently spelled canonical byte sequence fixes ordinal keys, and
+ *    reordered fields match.
+ * 2. Wrong case ids, declared hashes, actual fields and source scopes are all
+ *    refused.
+ * 3. Round aggregates and failure-only reports cannot stand in for per-case
+ *    provenance.
+ * 4. Nonfinite values fail rather than silently becoming JSON null; array order
+ *    remains significant.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual shared digest and preflight admission using made metadata only, accumulating every refusal with its valid counterpart.
  * @evidence contracts/development/testing.md#independent-expectations The expected digest starts from literal UTF-8 bytes with ordinal keys; literal case/source mismatches and missing per-case fields independently distinguish invalid reports.
- * @evidence contracts/development/common.md#meaningful-documentation Canonical field order and stable digests admit reordered fields. Case, source and digest mismatches, aggregate records, non-finite values and array order have separate cases.
+ * @evidence contracts/development/testing.md#distinguishing-cases Reordered valid fields accompany changed content/hash/id/scope, aggregate/failure reports, nonfinite values and ordered arrays.
+ * @evidence contracts/development/testing.md#execution-ownership No figure, production constructor, filesystem, geometry solver or renderer runs.
+ * @evidence contracts/development/common.md#meaningful-documentation Four numbered scenarios distinguish metadata identity from geometry acceptance.
  */
 export function test_human_capture_case_identity(): void {
   const fields: { b: number; a: number } = { b: 2, a: 1 };

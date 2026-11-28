@@ -10,14 +10,15 @@ export function lerpChannelValues(
     const end: number = b[index]!;
     const difference: number = end - start;
     if (
-      Number.isFinite(difference) ||
-      !Number.isFinite(start) ||
-      !Number.isFinite(end)
+      Math.abs(difference) !== Infinity ||
+      Math.abs(start) === Infinity ||
+      Math.abs(end) === Infinity
     )
       return start + difference * t;
 
-    // The finite endpoints have opposite signs. Weight them before adding
-    // so their overflowing difference never enters the convex blend.
+    // The representable endpoints have opposite signs and their difference
+    // overflowed. Weight them before adding so the overflow never enters the
+    // convex blend.
     return (1 - t) * start + t * end;
   });
 }

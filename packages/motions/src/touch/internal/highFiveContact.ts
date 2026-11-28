@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineCompositionPose } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -20,8 +23,8 @@ import { operate } from "../../affordance/internal/operate";
 import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { handshake } from "../../handling/internal/handshake";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanSeatedReach } from "./HumanSeatedReach";
 
@@ -73,26 +76,31 @@ export namespace highFiveContact {
           },
           shoulder,
         );
-        shifts.push(AutoMovieEngineVector3.subtract(virtual.shoulder, shoulder));
+        shifts.push(
+          AutoMovieEngineVector3.subtract(virtual.shoulder, shoulder),
+        );
         return { ...virtual, shoulder };
       },
     );
     // The grid's height is a standing body's; a seated body's is that
     // height lowered by as much as its acting shoulder, leaned as the
     // reach leans it, sits below the standing body's.
-    const preferred = (
+    function preferred(
       leaned: readonly IAutoMovieResolveMutualGoal.ISide[],
-    ): number =>
-      roles.reduce(
-        (sum: number, r: IAutoMovieMotionMeetingRole, k: number): number =>
-          sum +
-          AutoMovieMotionHumanTargetGrid.height(r.body, height) *
-            r.body.measure.stature -
-          (r.seated === true
-            ? r.body.rest.get(`${side}UpperArm`)!.y - leaned[k]!.shoulder.y
-            : 0),
-        0,
-      ) / roles.length;
+    ): number {
+      return (
+        roles.reduce(
+          (sum: number, r: IAutoMovieMotionMeetingRole, k: number): number =>
+            sum +
+            AutoMovieMotionHumanTargetGrid.height(r.body, height) *
+              r.body.measure.stature -
+            (r.seated === true
+              ? r.body.rest.get(`${side}UpperArm`)!.y - leaned[k]!.shoulder.y
+              : 0),
+          0,
+        ) / roles.length
+      );
+    }
     // The engine refuses a pair no point lies within both arms of; its
     // message names the shoulder gap the pair can close.
     // A seated pair leans its trunks over the seat when the arms
@@ -208,7 +216,10 @@ export namespace highFiveContact {
     const limit: number =
       role.body.measure.upperArm + role.body.measure.forearm;
     return {
-      shoulder: AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.subtract(placement.point, wrist)),
+      shoulder: AutoMovieEngineVector3.add(
+        shoulder,
+        AutoMovieEngineVector3.subtract(placement.point, wrist),
+      ),
       reach: operate.REACH * limit,
       limit,
     };
@@ -267,13 +278,17 @@ function approachAxis(
   side: AutoMovieHumanSide,
   bare: boolean,
 ): IAutoMovieVector3 {
-  const origin = (role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-    bare ? role.bones.get(`${side}UpperArm`)!.worldPosition : role.posture.root;
+  function origin(role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
+    return bare
+      ? role.bones.get(`${side}UpperArm`)!.worldPosition
+      : role.posture.root;
+  }
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     origin(roles[1]!),
     origin(roles[0]!),
   );
-  if (bare && AutoMovieEngineVector3.length(delta) > 0) return AutoMovieEngineVector3.normalize(delta);
+  if (bare && AutoMovieEngineVector3.length(delta) > 0)
+    return AutoMovieEngineVector3.normalize(delta);
   const span: number = Math.hypot(delta.x, delta.z);
   if (span > 0) return { x: delta.x / span, y: 0, z: delta.z / span };
   const yaw: number = (roles[0]!.posture.yaw * Math.PI) / 180;

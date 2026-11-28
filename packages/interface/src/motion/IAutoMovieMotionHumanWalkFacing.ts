@@ -14,18 +14,45 @@ export namespace IAutoMovieMotionHumanWalkFacing {
    * turned by `turn` degrees (0 when absent), read where each footprint lies
    * (`walkSteps`).
    */
-  export type IFacing =
-    | {
-        /** Fixed heading in degrees about world +Y, zero toward +Z. */
-        yaw: number;
-      }
-    | {
-        /** World-space point, metres, toward which the walking body faces. */
-        toward: IAutoMovieVector3;
-        /**
-         * Additional yaw in degrees relative to the direction toward the point;
-         * zero when omitted.
-         */
-        turn?: number;
-      };
+  export type IFacing = Selection | Legacy;
+
+  export type Selection = IYaw | IToward;
+
+  export type Legacy = ILegacyYaw | ILegacyToward;
+
+  export interface IYaw extends IYawFields {
+    type: "yaw";
+  }
+
+  export interface IToward extends ITowardFields {
+    type: "toward";
+  }
+
+  export interface ILegacyYaw extends IYawFields {
+    type?: never;
+  }
+
+  export interface ILegacyToward extends ITowardFields {
+    type?: never;
+  }
+
+  interface IYawFields {
+    /** Fixed heading in degrees about world +Y, zero toward +Z. */
+    yaw: number;
+    toward?: never;
+    turn?: never;
+  }
+
+  interface ITowardFields {
+    yaw?: never;
+
+    /** World-space point, metres, toward which the walking body faces. */
+    toward: IAutoMovieVector3;
+
+    /**
+     * Additional yaw in degrees relative to the direction toward the point;
+     * zero when omitted.
+     */
+    turn?: number;
+  }
 }

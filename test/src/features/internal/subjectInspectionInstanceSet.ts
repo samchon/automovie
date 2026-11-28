@@ -1,18 +1,13 @@
 import { IAutoMovieCompiledInstanceSet } from "@automovie/interface";
 
 /** Compact compiled set fixture with enough facts for exact slot regeneration. */
-export const subjectInspectionInstanceSet: (props: {
+export function subjectInspectionInstanceSet(props: {
   id: string;
   model: string;
   count: number;
   overrides?: Partial<IAutoMovieCompiledInstanceSet>;
-}) => IAutoMovieCompiledInstanceSet = (props: {
-  id: string;
-  model: string;
-  count: number;
-  overrides?: Partial<IAutoMovieCompiledInstanceSet>;
-}): IAutoMovieCompiledInstanceSet =>
-  ({
+}): IAutoMovieCompiledInstanceSet {
+  return {
     version: 1,
     id: props.id,
     count: props.count,
@@ -50,4 +45,5 @@ export const subjectInspectionInstanceSet: (props: {
     ],
     digest: `sha256:${"2".repeat(64)}`,
     ...props.overrides,
-  }) as unknown as IAutoMovieCompiledInstanceSet;
+  } as unknown as IAutoMovieCompiledInstanceSet;
+}

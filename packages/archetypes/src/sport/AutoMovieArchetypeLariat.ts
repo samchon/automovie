@@ -1,9 +1,11 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createLariat as createLariatImplementation } from "./internal/createLariat";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand, AutoMovieArchetypeBand, AutoMovieArchetypeUnits } from "../core";
-import { type IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeLariatData } from "./internal/AutoMovieArchetypeLariatData";
+import { type IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { LariatRecipe } from "./internal/LariatRecipe";
+import { createLariat as createLariatImplementation } from "./internal/createLariat";
 
 /** Public operations for Auto Movie Archetype Lariat. */
 export namespace AutoMovieArchetypeLariat {
@@ -51,16 +53,16 @@ export namespace AutoMovieArchetypeLariat {
 
   /**
    * A lariat, a roper's catch rope: a loop running through the hondo, the eye
-   * tied at the rope's working end, the spoke from the hondo back to the swinging
-   * hand, and the coiled tail the other hand holds with the reins.
+   * tied at the rope's working end, the spoke from the hondo back to the
+   * swinging hand, and the coiled tail the other hand holds with the reins.
    *
    * It lies open on the floor: the loop a circle of the drawn diameter centred
    * over the origin in the `XZ` plane, the hondo at its `+Z` point, the spoke
    * running from it along `+Z`, and the coils lying beyond. The rope is rigid
-   * here: an act swings, throws and settles the loop by posing it. `spoke` is the
-   * swinging hand's hold, at the spoke's far end where the hand takes loop and
-   * spoke together; `coils` is the tail the rein hand holds; `hondo` is the eye;
-   * `loop` the loop's centre, its `+Y` the loop's normal.
+   * here: an act swings, throws and settles the loop by posing it. `spoke` is
+   * the swinging hand's hold, at the spoke's far end where the hand takes loop
+   * and spoke together; `coils` is the tail the rein hand holds; `hondo` is the
+   * eye; `loop` the loop's centre, its `+Y` the loop's normal.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -68,48 +70,33 @@ export namespace AutoMovieArchetypeLariat {
    * @returns The lariat.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
-  export function create(params?: AutoMovieArchetypeLariat.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeLariat.Affordance, AutoMovieArchetypeLariat.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeLariat.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeLariat.Affordance,
+    AutoMovieArchetypeLariat.Dimension
+  > {
     return createLariatImplementation(params, seed);
   }
 
   /** Rods a circle of rope is drawn with. */
-  export const SEGMENTS: number = 16;
+  export const SEGMENTS: number = LariatRecipe.SEGMENTS;
 
   /** The hondo's length along the rope, metres: an estimate. */
-  export const HONDO: number = 0.06;
+  export const HONDO: number = LariatRecipe.HONDO;
 
   /** The coil's radius, metres: an estimate, a hand's coils. */
-  export const COIL: number = 0.18;
+  export const COIL: number = LariatRecipe.COIL;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    loop: "m",
-    spoke: "m",
-    mass: "kg",
-  };
+  > = LariatRecipe.UNITS;
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      30 * AutoMovieArchetypeUnits.FOOT,
-      35 * AutoMovieArchetypeUnits.FOOT,
-      `ranch ropes are commonly sold 30 to 35 ft; ${AutoMovieArchetypeLariatData.UNREAD}`,
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      (5 / 16) * AutoMovieArchetypeUnits.INCH,
-      (3 / 8) * AutoMovieArchetypeUnits.INCH,
-      `ranch ropes 5/16 to 3/8 in; ${AutoMovieArchetypeLariatData.UNREAD}`,
-      true,
-    ),
-    loop: AutoMovieArchetypeBand.metres(1.2, 2.2, AutoMovieArchetypeLariatData.UNREAD, true),
-    spoke: AutoMovieArchetypeBand.metres(0.9, 1.5, AutoMovieArchetypeLariatData.UNREAD, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.6, 1.2, AutoMovieArchetypeLariatData.UNREAD, true),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    LariatRecipe.BANDS;
 
   /**
    * Lay the standing part of a caught lariat between its two held ends, the
@@ -145,4 +132,5 @@ export namespace AutoMovieArchetypeLariat {
       );
     }
     return { points, taut, sag };
-  }}
+  }
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -32,10 +35,7 @@ const FIT_ROUNDING: number = 8 * 24 * 6 * 32 * Number.EPSILON;
  */
 export function test_engine_math_rigid_mesh_transform(): void {
   const source: number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
-  const apply: (reference: number[], target: number[]) => number[] = (
-    reference: number[],
-    target: number[],
-  ): number[] => {
+  function apply(reference: number[], target: number[]): number[] {
     const result: ReturnType<typeof AutoMovieEngineMath.fitRigidMeshTransform> =
       AutoMovieEngineMath.fitRigidMeshTransform({
         reference,
@@ -50,14 +50,17 @@ export function test_engine_math_rigid_mesh_transform(): void {
     }: ReturnType<typeof AutoMovieEngineMath.fitRigidMeshTransform> = result;
     return reference.flatMap((_: number, i: number): number[] => {
       if (i % 3 !== 0) return [];
-      const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(result.rotation, {
-        x: reference[i] - a.x,
-        y: reference[i + 1] - a.y,
-        z: reference[i + 2] - a.z,
-      });
+      const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        result.rotation,
+        {
+          x: reference[i] - a.x,
+          y: reference[i + 1] - a.y,
+          z: reference[i + 2] - a.z,
+        },
+      );
       return [p.x + b.x, p.y + b.y, p.z + b.z];
     });
-  };
+  }
   const snapshot: number[] = source.slice();
   const turns: ((x: number, y: number, z: number) => number[])[] = [
     (x: number, y: number, z: number): number[] => [x, y, z],

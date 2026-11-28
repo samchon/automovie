@@ -15,7 +15,7 @@ import { validateColor } from "./validateColor";
  *
  * A declared image requires a null flat background. Color delegates to
  * validateColor's linear RGBA and matching sRGB label contract. Intensity is
- * finite and nonnegative, exposure finite and positive, and rotation finite
+ * nonnegative, exposure positive, and rotation finite
  * degrees.
  *
  * Supplying admitted light traits also checks the supported shadow profile,
@@ -25,7 +25,8 @@ import { validateColor } from "./validateColor";
 export function validateSceneEnvironment(
   props: IAutoMovieValidateSceneEnvironment.IProps,
 ): IAutoMovieValidation {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const value: IAutoMovieSceneEnvironment = props.environment;
   if (value.image !== null && value.background !== null)
     out.push(
@@ -36,8 +37,15 @@ export function validateSceneEnvironment(
     );
   if (value.background !== null)
     validateColor(value.background, "$input.background", out);
-  finiteRange(value.intensity, 0, false, "$input.intensity", "intensity", out);
-  finiteRange(value.exposure, 0, true, "$input.exposure", "exposure", out);
+  intervalRange(
+    value.intensity,
+    0,
+    false,
+    "$input.intensity",
+    "intensity",
+    out,
+  );
+  intervalRange(value.exposure, 0, true, "$input.exposure", "exposure", out);
   if (props.lights !== undefined) {
     const profile: IAutoMovieResolveShadowProfile.IResult =
       resolveShadowProfile({
@@ -50,9 +58,9 @@ export function validateSceneEnvironment(
 }
 
 /*
- * Check a finite scalar's inclusive or exclusive minimum without rewriting it.
+ * Check a scalar's inclusive or exclusive minimum without rewriting it.
  */
-function finiteRange(
+function intervalRange(
   value: number,
   min: number,
   exclusive: boolean,
@@ -65,7 +73,7 @@ function finiteRange(
     out.push(
       "range",
       path,
-      `${label} must be finite and within ${exclusive ? "(" : "["}${min}, ${max === Infinity ? "Infinity" : max}]`,
+      `${label} must be within ${exclusive ? "(" : "["}${min}, ${max === Infinity ? "Infinity" : max}]`,
       value,
     );
 }

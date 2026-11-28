@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -54,7 +54,10 @@ export function stuntFallStairs(
         id: item.id,
         centre: AutoMovieEngineVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(world.rotation, item.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            world.rotation,
+            item.frame.translation,
+          ),
         ),
         depth: item.depth ?? 0,
       }),
@@ -87,10 +90,12 @@ export function stuntFallStairs(
   });
   // The surface points the body rests on: the tread under the hips, each
   // lower nosing, and the floor past the flight.
-  const nosing: (tread: ITread) => IAutoMovieVector3 = (
-    tread: ITread,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(tread.centre, AutoMovieEngineVector3.scale(downhill, tread.depth / 2));
+  function nosing(tread: ITread): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      tread.centre,
+      AutoMovieEngineVector3.scale(downhill, tread.depth / 2),
+    );
+  }
   const hips0: IAutoMovieVector3 = entry.get("hips")!.worldPosition;
   const path: IAutoMovieVector3[] = [
     { ...hips0, y: sole },
@@ -98,7 +103,10 @@ export function stuntFallStairs(
   ];
   const last: IAutoMovieVector3 = path.at(-1)!;
   path.push({
-    ...AutoMovieEngineVector3.add(last, AutoMovieEngineVector3.scale(downhill, RUNOUT)),
+    ...AutoMovieEngineVector3.add(
+      last,
+      AutoMovieEngineVector3.scale(downhill, RUNOUT),
+    ),
     y: world.position.y,
   });
 
@@ -110,7 +118,10 @@ export function stuntFallStairs(
   // The body has come down onto the tread; it slides on from rest.
   let speed: number = 0;
   for (let i: number = 1; i < path.length; i++) {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(path[i]!, path[i - 1]!);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      path[i]!,
+      path[i - 1]!,
+    );
     const length: number = AutoMovieEngineVector3.length(delta);
     const slope: number = Math.atan2(-delta.y, Math.hypot(delta.x, delta.z));
     const accel: number = g * (Math.sin(slope) - mu * Math.cos(slope));
@@ -134,16 +145,18 @@ export function stuntFallStairs(
 
   // Feet first down the flight, the head uphill.
   const yaw: number = (Math.atan2(downhill.x, downhill.z) * 180) / Math.PI;
-  const pose = (
+  function pose(
     position: IAutoMovieMotionHumanLieDown.IPose,
-  ): IAutoMovieMotionHumanPosture => ({
-    root: { x: 0, y: 0, z: 0 },
-    yaw,
-    pitch: position.pitch,
-    roll: position.roll,
-    joints: position.joints,
-    limbs: {},
-  });
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      root: { x: 0, y: 0, z: 0 },
+      yaw,
+      pitch: position.pitch,
+      roll: position.roll,
+      joints: position.joints,
+      limbs: {},
+    };
+  }
   // A tumbling body braces with its arms out, the same on its back and its
   // side, so the roll turns the trunk and legs and never whips the arms.
   const braced: IAutoMovieMotionHumanPosture["joints"] = {
@@ -168,10 +181,10 @@ export function stuntFallStairs(
     prepareHumanShapeBlend(resting.joints, side.joints);
   const restOn: ReturnType<typeof stuntFallPose.prepareRest> =
     stuntFallPose.prepareRest(body);
-  const endAt = (i: number): number => times[i + 1]!;
-  const surfaceAt: (t: number) => IAutoMovieVector3 = (
-    t: number,
-  ): IAutoMovieVector3 => {
+  function endAt(i: number): number {
+    return times[i + 1]!;
+  }
+  function surfaceAt(t: number): IAutoMovieVector3 {
     const k: number = PreparedHumanIntervals.upperBound(
       times.length - 2,
       endAt,
@@ -181,7 +194,7 @@ export function stuntFallStairs(
     const w: number =
       span > 0 ? Math.max(0, Math.min(1, (t - times[k]!) / span)) : 1;
     return AutoMovieEngineVector3.lerp(path[k]!, path[k + 1]!, w);
-  };
+  }
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
   ): IAutoMovieMotionHumanPosture => {
@@ -198,7 +211,9 @@ export function stuntFallStairs(
             Math.cos(
               2 * Math.PI * Math.max(0, Math.min(1, (t - FALL) / (end - FALL))),
             );
-    const into: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / FALL));
+    const into: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, t / FALL),
+    );
     // On its back the body lies along the flight, the head uphill, so it is
     // its back that rests on the nosings and not its heels a leg further
     // down; it lies level again over the run to the floor.

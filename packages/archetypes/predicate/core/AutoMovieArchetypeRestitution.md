@@ -67,3 +67,4 @@ Exact role and speed comparison returns only the measurement matching that test.
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Visits at most the three published records. Each result is an immutable borrowed row or null.
+

@@ -10,10 +10,10 @@ import type { IAutoMovieRenderViewerSubjectPose } from "../../IAutoMovieRenderVi
  * comparisons.
  */
 export function viewerPoseFromHeadingImplementation(
-  position: { x: number; y: number; z: number },
-  headingDeg: { yaw: number; pitch: number },
+  position: IViewerPoseFromHeadingImplementationPosition,
+  headingDeg: IViewerPoseFromHeadingImplementationHeadingDeg,
   lens: IAutoMovieRenderViewerSubjectLens,
-  clip: { near: number; far: number },
+  clip: IViewerPoseFromHeadingImplementationClip,
 ): IAutoMovieRenderViewerSubjectPose {
   if (clip.near <= 0 || clip.far <= clip.near)
     throw new RangeError(
@@ -35,4 +35,20 @@ export function viewerPoseFromHeadingImplementation(
     near: clip.near,
     far: clip.far,
   };
+}
+
+interface IViewerPoseFromHeadingImplementationPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IViewerPoseFromHeadingImplementationHeadingDeg {
+  yaw: number;
+  pitch: number;
+}
+
+interface IViewerPoseFromHeadingImplementationClip {
+  near: number;
+  far: number;
 }

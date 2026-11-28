@@ -1,53 +1,72 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
-import { ClubBuild } from "./internal/ClubBuild";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
+import { ClubBuild } from "./internal/ClubBuild";
 
 /** Constructs the club archetype from its recipe. */
 export namespace AutoMovieArchetypeClub {
-/**
- * Reads a saved club recipe using its canonical producer.
- *
- * @param params The saved kind, optional identifier and any dimensions or
- *   choices the author supplied.
- * @param seed The seed used by the selected producer.
- * @returns The original model and its contacts.
- * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
- *   cannot be realized.
- */
-export function create(
-  params: AutoMovieArchetypeClub.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeClub.Affordance, AutoMovieArchetypeClub.Dimension> {
-  const kind: AutoMovieArchetypeClub.Kind = ArchetypeDraw.choice(
-    "club",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeClub.KINDS,
-  );
+  /**
+   * Reads a saved club recipe using its canonical producer.
+   *
+   * @param params The saved kind, optional identifier and any dimensions or
+   *   choices the author supplied.
+   * @param seed The seed used by the selected producer.
+   * @returns The original model and its contacts.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
+   *   cannot be realized.
+   */
+  export function create(
+    params: AutoMovieArchetypeClub.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeClub.Affordance,
+    AutoMovieArchetypeClub.Dimension
+  > {
+    const kind: AutoMovieArchetypeClub.Kind = params.kind;
 
-  // The stored input can carry any former choice. The selected draw admits only its own profile.
-  // The saved input spans every variant, so each variant narrows its own kind
-  // and model against the lists it makes before it draws.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeClub.Kind,
-      (
-        params: AutoMovieArchetypeClub.IParams,
-        seed?: number,
-      ) => AutoMovieArchetype<AutoMovieArchetypeClub.Affordance, AutoMovieArchetypeClub.Dimension>
-    >
-  > = {
-    bat: (p, s) => AutoMovieArchetypeBaseballBat.create({ ...p, model: ArchetypeDraw.admit("club", "model", p.model, ["s154", "s155", "t153", "t156"] as const) }, s),
-    baton: (p, s) => AutoMovieArchetypePracticeBaton.create({ ...p, model: ArchetypeDraw.admit("club", "model", p.model, ["mp24", "mp26"] as const) }, s),
-  };
-  return variants[kind](params, seed);
-}
+    // The stored input can carry any former choice. The selected draw admits only its own profile.
+    // The saved input spans every variant, so each variant narrows its own kind
+    // and model against the lists it makes before it draws.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeClub.Kind,
+        (
+          params: AutoMovieArchetypeClub.IParams,
+          seed?: number,
+        ) => AutoMovieArchetype<
+          AutoMovieArchetypeClub.Affordance,
+          AutoMovieArchetypeClub.Dimension
+        >
+      >
+    > = {
+      bat: (p, s) =>
+        AutoMovieArchetypeBaseballBat.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("club", "model", p.model, [
+              "s154",
+              "s155",
+              "t153",
+              "t156",
+            ] as const),
+          },
+          s,
+        ),
+      baton: (p, s) =>
+        AutoMovieArchetypePracticeBaton.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("club", "model", p.model, [
+              "mp24",
+              "mp26",
+            ] as const),
+          },
+          s,
+        ),
+    };
+    return variants[kind](params, seed);
+  }
 
   /** The kinds of club. */
   export type Kind = "bat" | "baton";
@@ -114,10 +133,19 @@ export function create(
   export const UNITS: typeof ClubBuild.UNITS = ClubBuild.UNITS;
 
   /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    bat: "s154" | "s155" | "t153" | "t156";
+    baton: "mp24" | "mp26";
+  }
+
+  /**
    * The read models: the four maple bats S154, S155, T153 and T156, and the
    * Monadnock MP24 and MP26 batons.
    */
-  export type Model = "s154" | "s155" | "t153" | "t156" | "mp24" | "mp26";
+  export type Model = IKindModels[Kind];
 
   /**
    * Each kind's models whole, the default first: the bats' length and weight in
@@ -125,18 +153,32 @@ export function create(
    * (https://baseball.physics.illinois.edu/ISEA2026-Torpedo-v7.pdf), and the
    * batons' lengths (https://www.defense-technology.com/?p=2138).
    */
-  export const MODELS: typeof ClubBuild.MODELS = ClubBuild.MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]: Readonly<
+      Record<
+        IKindModels[K],
+        Readonly<Partial<Record<AutoMovieArchetypeClub.Dimension, number>>>
+      >
+    >;
+  }> = ClubBuild.MODELS;
 
   /**
    * The parameters: the kind, the model, and any free dimension fixed to a
    * value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which club. */
-    kind: Kind;
+    kind: K;
 
     /** Which of the kind's read models; picked from the seed when absent. */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `club` when absent. */
     id?: string;

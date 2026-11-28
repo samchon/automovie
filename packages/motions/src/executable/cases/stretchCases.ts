@@ -2,13 +2,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanStretch,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
@@ -62,7 +61,7 @@ export function stretchCases(
       "tree",
     ] as IAutoMovieMotionHumanStretch.Kind[]) {
       const name: string = `stretch-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -90,12 +89,13 @@ export function stretchCases(
       const release: number = TouchVerdicts.event(performance, "a", "release");
       const mid: number = (reach + release) / 2;
       const bones = performance.bones("a", mid);
-      const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        bones.get(bone)!.worldPosition;
+      function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bones.get(bone)!.worldPosition;
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
-      const balanced = (): void => {
+      function balanced(): void {
         const w = StanceVerdicts.worstOutside(
           performance,
           "a",
@@ -109,7 +109,7 @@ export function stretchCases(
           passed: w.value <= 0,
           detail: `${(w.value * 1000).toFixed(1)} mm outside at ${w.at.toFixed(2)} s`,
         });
-      };
+      }
       switch (kind) {
         case "neckSide": {
           const bend: number = Math.abs(

@@ -10,7 +10,6 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-
 import { TestValidator } from "@nestia/e2e";
 
 import { testAffordance } from "../../internal/fixtures/testAffordance";
@@ -22,7 +21,9 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
 const PLACE: number = 1e-12;
 
 /** A point. */
-const P = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** No turn. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -36,21 +37,22 @@ const ROLL: IAutoMovieQuaternion = {
 };
 
 /**
- * `AutoMovieMotionHumanObject` places an object in a performance: `frame` reads a placement,
- * `prop` makes the prop whose named points are its affordances, and `seat`
- * places a seat in the world with its heading, declared fields and footrests.
+ * `AutoMovieMotionHumanObject` places an object in a performance: `frame` reads
+ * a placement, `prop` makes the prop whose named points are its affordances,
+ * and `seat` places a seat in the world with its heading, declared fields and
+ * footrests.
  *
  * Scenarios:
  *
  * 1. A rigid placement is its own frame; `{ at, yaw: 90 }` turns `+Z` to `+X`
- *    about `+Y`.
+ *    about `+Y`. Tagged forms keep the same positions and rotations.
  * 2. Each affordance is a named point at its translation, its normal the
  *    affordance's turned `+Y`: under a quarter roll about `+Z`, `-X`. A fixed
  *    placement stays fixed, a moving one is read through `frame`, and a contact
  *    reader places known points only.
  * 3. A seat at (0, 0.45, 0.2) of an object at (1, 0, 2) turned 90 degrees sits at
- *    (1.2, 0.45, 2) facing yaw 90, level, with its depth and back, and names its
- *    carrier and point when the object moves.
+ *    (1.2, 0.45, 2) facing yaw 90, level, with its depth and back, and names
+ *    its carrier and point when the object moves.
  * 4. Footrests are the nearest tread below the seat on each side, the seat's `+X`
  *    the left; a tread above the seat or farther on its side is not one.
  *    Without treads they are the nearest bar's quarter points. A carrier's
@@ -73,27 +75,48 @@ export function test_motions_perform_human_object(): void {
     at: P(1, 0, 2),
     yaw: 90,
   });
+  const taggedRigid: IAutoMovieRigidTransform =
+    AutoMovieMotionHumanObject.frame({ type: "rigid", ...rigid });
+  const taggedFloor: IAutoMovieRigidTransform =
+    AutoMovieMotionHumanObject.frame({
+      type: "floor",
+      at: P(1, 0, 2),
+      yaw: 90,
+    });
   TestValidator.predicate(
-    "placements as frames",
+    "tagged and retained placements produce the same rigid frames",
     AutoMovieMotionHumanObject.frame(rigid).position === rigid.position &&
       AutoMovieMotionHumanObject.frame(rigid).rotation === ROLL &&
+      taggedRigid.position === rigid.position &&
+      taggedRigid.rotation === ROLL &&
       near(turned.position, P(1, 0, 2)) &&
-      near(turn(turned.rotation, P(0, 0, 1)), P(1, 0, 0)),
+      near(taggedFloor.position, turned.position) &&
+      near(turn(turned.rotation, P(0, 0, 1)), P(1, 0, 0)) &&
+      near(turn(taggedFloor.rotation, P(0, 0, 1)), P(1, 0, 0)),
   );
 
   // 2. Props.
   const model: IAutoMovieMotionHumanObject.IModel = {
     affordances: [testAffordance("pull", "handle", P(0.1, 0.9, 0), ROLL)],
   };
-  const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("door", model, {
-    ...rigid,
-    fixed: true,
-  });
+  const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "door",
+    model,
+    {
+      type: "rigid",
+      ...rigid,
+      fixed: true,
+    },
+  );
   const moving: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "cart",
     model,
     rigid,
-    (seconds: number) => ({ at: P(seconds, 0, 0), yaw: 90 }),
+    (seconds: number): IAutoMovieMotionHumanObject.IFloorPlacement => ({
+      type: "floor",
+      at: P(seconds, 0, 0),
+      yaw: 90,
+    }),
     (_id: string, seconds: number) => ({
       translation: P(seconds, 1, 0),
       rotation: ROLL,
@@ -123,12 +146,13 @@ export function test_motions_perform_human_object(): void {
       }),
     ],
   };
-  const seat: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.seat(
-    chair,
-    { at: P(1, 0, 2), yaw: 90 },
-    undefined,
-    "chair",
-  );
+  const seat: IAutoMovieMotionHumanSeated.ISeat =
+    AutoMovieMotionHumanObject.seat(
+      chair,
+      { at: P(1, 0, 2), yaw: 90 },
+      undefined,
+      "chair",
+    );
   TestValidator.predicate(
     "a seat in the world",
     near(seat.at, P(1.2, 0.45, 2)) &&
@@ -140,8 +164,8 @@ export function test_motions_perform_human_object(): void {
       seat.carrier === "chair" &&
       seat.point === "seat" &&
       seat.footrests === undefined &&
-      AutoMovieMotionHumanObject.seat(chair, { at: P(0, 0, 0), yaw: 0 }).carrier ===
-        undefined,
+      AutoMovieMotionHumanObject.seat(chair, { at: P(0, 0, 0), yaw: 0 })
+        .carrier === undefined,
   );
 
   // 4. Footrests.
@@ -161,18 +185,10 @@ export function test_motions_perform_human_object(): void {
       testAffordance("rung", "bar", P(0, 0.2, 0.3), IDENTITY, { length: 0.4 }),
     ],
   };
-  const carriedBike: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.seat(
-    bike,
-    origin,
-    undefined,
-    "bike",
-  );
-  const carriedStool: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.seat(
-    stool,
-    origin,
-    undefined,
-    "stool",
-  );
+  const carriedBike: IAutoMovieMotionHumanSeated.ISeat =
+    AutoMovieMotionHumanObject.seat(bike, origin, undefined, "bike");
+  const carriedStool: IAutoMovieMotionHumanSeated.ISeat =
+    AutoMovieMotionHumanObject.seat(stool, origin, undefined, "stool");
   const pedals = carriedBike.footrests!;
   const rung = carriedStool.footrests!;
   TestValidator.predicate(
@@ -188,7 +204,8 @@ export function test_motions_perform_human_object(): void {
       carriedBike.footrestPoints.right === "right" &&
       carriedStool.footrestPoints?.left === "rung" &&
       carriedStool.footrestPoints.right === "rung" &&
-      AutoMovieMotionHumanObject.seat(bike, origin).footrestPoints === undefined,
+      AutoMovieMotionHumanObject.seat(bike, origin).footrestPoints ===
+        undefined,
   );
 
   // 5. A tilted seat.
@@ -216,14 +233,23 @@ export function test_motions_perform_human_object(): void {
   TestValidator.predicate(
     "seats refused",
     refused(() => AutoMovieMotionHumanObject.seat(two, origin), ["a", "b"]) &&
-      refused(() => AutoMovieMotionHumanObject.seat(two, origin, "c"), ["a", "b"]) &&
-      refused(() => AutoMovieMotionHumanObject.seat({ affordances: [] }, origin), []) &&
+      refused(
+        () => AutoMovieMotionHumanObject.seat(two, origin, "c"),
+        ["a", "b"],
+      ) &&
+      refused(
+        () => AutoMovieMotionHumanObject.seat({ affordances: [] }, origin),
+        [],
+      ) &&
       AutoMovieMotionHumanObject.seat(two, origin, "b").at.x === 0.5,
   );
 }
 
 /** A vector turned. */
-function turn(q: IAutoMovieQuaternion, v: IAutoMovieVector3): IAutoMovieVector3 {
+function turn(
+  q: IAutoMovieQuaternion,
+  v: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const tx: number = 2 * (q.y * v.z - q.z * v.y);
   const ty: number = 2 * (q.z * v.x - q.x * v.z);
   const tz: number = 2 * (q.x * v.y - q.y * v.x);

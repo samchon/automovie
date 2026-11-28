@@ -1,19 +1,21 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 import type { EquineJump } from "./EquineJump";
 import type { EquineObstacle } from "./EquineObstacle";
 import { EquinePitch } from "./EquinePitch";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
  * The least flight that lifts a candidate takeoff's displayed body over every
@@ -45,7 +47,9 @@ export function leastEquineFlight(
   landed: EquineObstacle.ISample | undefined,
   shift: number,
 ): number | undefined {
-  const at = (phase: number): number => unflown.strides.secondsAt(phase);
+  function at(phase: number): number {
+    return unflown.strides.secondsAt(phase);
+  }
   const lift: number = at(candidate.takeoff) + shift;
   const touch: number = at(candidate.landing) + shift;
   const push: number = at(candidate.takeoff) - at(candidate.push);
@@ -53,7 +57,7 @@ export function leastEquineFlight(
   const state: AutoMovieArchetypeCourse.IState = plan.at(lift);
   const u: number = state.speed;
   if (
-    !(u > 0) ||
+    u <= 0 ||
     plan.at(at(candidate.approach)).speed !== u ||
     plan.at(at(candidate.recovery) + shift).speed !== u
   )
@@ -115,7 +119,7 @@ export function leastEquineFlight(
     (-b + Math.sqrt(b * b + 4 * g * launch * (push + absorb))) / (2 * g);
 
   // The trunk's turn lifts the forehand early and the hindquarters late; the least flight that clears with it lies between the unheld one and the level bound.
-  const clears = (flight: number): boolean => {
+  function clears(flight: number): boolean {
     const speed: number =
       (g * flight * (flight + absorb)) / (2 * flight + push + absorb);
     return limits.every((limit: ILimit): boolean =>
@@ -138,7 +142,7 @@ export function leastEquineFlight(
         },
       ),
     );
-  };
+  }
   let short: number = touch - lift;
   let least: number = Math.max(short, level);
   if (clears(short)) least = short;

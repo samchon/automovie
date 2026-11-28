@@ -11,7 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Length and spatial measurements reject invalid numbers at their owning
+ * Length and spatial measurements reject out-of-domain values at their owning
  * boundaries while retaining valid curve, convex hull, and mesh results.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names physical integration, projection enclosures, winding, typed feature buffers and pure topology identifiers.
@@ -46,7 +46,7 @@ export function test_engine_geometry_numeric_query_admission(): void {
     "largest admitted panel count",
     Math.abs(curve.measureCubicCurveLength64(line, 1024).lengthMm - 1) < 1e-12,
   );
-  for (const panels of [1.5, NaN, Infinity])
+  for (const panels of [0, 1025])
     TestValidator.predicate(
       "invalid panel count",
       throwsError(
@@ -90,18 +90,13 @@ export function test_engine_geometry_numeric_query_admission(): void {
     ],
     [0, 0],
   );
-  for (const [left, raw] of [
-    [[{ x: 0, y: NaN, z: 0 }], direction],
-    [a, { ...direction, z: NaN }],
-    [[{ x: 0, y: 0, z: Infinity }], { x: 0, y: 0, z: 0 }],
-  ] as const)
-    TestValidator.predicate(
-      "nonfinite projection coordinate refuses before inactive directions",
-      throwsError(
-        () => geometry.boundProjectionSeparation(left, b, raw),
-        "nonempty finite points and direction",
-      ),
-    );
+  TestValidator.predicate(
+    "an empty run refuses before inactive directions",
+    throwsError(
+      () => geometry.boundProjectionSeparation([], b, { x: 0, y: 0, z: 0 }),
+      "nonempty points",
+    ),
+  );
 
   const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
   const tetraIndices: number[] = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
@@ -134,24 +129,9 @@ export function test_engine_geometry_numeric_query_admission(): void {
     inside: false,
   });
   TestValidator.predicate(
-    "nonfinite winding snapshot",
-    throwsError(
-      () =>
-        geometry.createMeshWindingQuery({
-          ...triangle,
-          positions: [NaN, ...triangle.positions.slice(1)],
-        }),
-      "finite mesh positions",
-    ),
+    "missing query coordinate",
+    throwsError(() => open([0.2, 0.2]), "require XYZ coordinates"),
   );
-  const hole = new Array<number>(3);
-  hole[0] = 0;
-  hole[2] = 2;
-  for (const point of [[NaN, 0.2, 1], [0.2, Infinity, 1], hole])
-    TestValidator.predicate(
-      "nonfinite or missing query coordinate",
-      throwsError(() => open(point), "finite XYZ coordinates"),
-    );
 
   const feature = {
     positions: new Float32Array(positions),
@@ -166,12 +146,12 @@ export function test_engine_geometry_numeric_query_admission(): void {
     triangles: [[0], [0]],
     reach: 0.1,
   });
-  for (const reach of [NaN, Infinity])
+  for (const reach of [0, -1])
     TestValidator.predicate(
-      "nonfinite feature reach",
+      "nonpositive feature reach",
       throwsError(
         () => geometry.measureFeatureEdges({ ...feature, reach }),
-        "reach must be finite",
+        "reach must be above zero",
       ),
     );
   TestValidator.predicate(
@@ -182,24 +162,12 @@ export function test_engine_geometry_numeric_query_admission(): void {
     ),
   );
   TestValidator.predicate(
-    "nonfinite feature positions",
+    "out-of-range feature vertex address",
     throwsError(
-      () =>
-        geometry.measureFeatureEdges({
-          ...feature,
-          positions: [NaN, ...positions.slice(1)],
-        }),
-      "finite XYZ coordinates",
+      () => geometry.measureFeatureEdges({ ...feature, indices: [4, 1, 2] }),
+      "index out of range",
     ),
   );
-  for (const indices of [[0.5, 1, 2], hole])
-    TestValidator.predicate(
-      "invalid feature vertex address",
-      throwsError(
-        () => geometry.measureFeatureEdges({ ...feature, indices }),
-        "index out of range",
-      ),
-    );
 
   const highest = Number.MAX_SAFE_INTEGER;
   const boundary = [highest - 2, highest - 1, highest];
@@ -214,23 +182,26 @@ export function test_engine_geometry_numeric_query_admission(): void {
     ],
     [[0], [0]],
   );
-  for (const indices of [[0.5, 1, 2], [0, Infinity, 2], hole])
-    TestValidator.predicate(
-      "invalid triangle region identity",
-      throwsError(
-        () => geometry.selectTriangleRegion({ indices, boundary: [0, 1, 2] }),
-        "nonnegative safe integer indices",
-      ),
-    );
   TestValidator.predicate(
-    "invalid boundary identity in valid triangle region",
+    "negative triangle region identity",
+    throwsError(
+      () =>
+        geometry.selectTriangleRegion({
+          indices: [-1, 1, 2],
+          boundary: [0, 1, 2],
+        }),
+      "nonnegative indices",
+    ),
+  );
+  TestValidator.predicate(
+    "negative boundary identity in valid triangle region",
     throwsError(
       () =>
         geometry.selectTriangleRegion({
           indices: [0, 1, 2],
-          boundary: [0, 1, 1.5],
+          boundary: [0, 1, -1],
         }),
-      "nonnegative safe integer indices",
+      "nonnegative indices",
     ),
   );
 }

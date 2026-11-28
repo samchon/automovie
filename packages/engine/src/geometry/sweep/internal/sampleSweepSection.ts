@@ -30,12 +30,12 @@ import { parameterizeSweepSection } from "./parameterizeSweepSection";
  * Parameter props.count: Number of angles, an integer of at least 3.
  * Returns: Radii in metres, one per angle, all positive.
  * Error when the count is not an integer of at least 3, the section's
- * numbers are not finite or out of range, or the curve passes through its
+ * numbers are out of range, or the curve passes through its
  * origin, winds clockwise or is not star-shaped about it.
  */
-export const sampleSweepSection: (
+export function sampleSweepSection(
   props: IAutoMovieSampleSweepSection.IProps,
-) => number[] = (props: IAutoMovieSampleSweepSection.IProps): number[] => {
+): number[] {
   const { section, count }: typeof props = props;
   if (count < 3)
     throw new Error("section sampling needs an integer count of at least 3");
@@ -48,9 +48,7 @@ export const sampleSweepSection: (
     if (m < 3) throw new Error("radial section needs at least three radii");
     section.radii.forEach((r: number, k: number): void => {
       if (r <= 0)
-        throw new Error(
-          `radial section radius ${k} must be positive and finite`,
-        );
+        throw new Error(`radial section radius ${k} must be positive`);
     });
     const radius: (angle: number) => number = interpolateSpline({
       knots: section.radii.map(
@@ -61,17 +59,12 @@ export const sampleSweepSection: (
     });
     return angles.map((angle: number): number => {
       const value: number = radius(angle);
-      if (!(value > 0))
-        throw new Error(
-          `radial section is not positive and finite at angle ${angle}`,
-        );
+      if (value <= 0)
+        throw new Error(`radial section is not positive at angle ${angle}`);
       return value;
     });
   }
-  const curve: {
-    point: (t: number) => IAutoMovieSweepSection.IPoint;
-    segments: number;
-  } = parameterizeSweepSection(section);
+  const curve: ISampleSweepSectionCurve = parameterizeSweepSection(section);
   if (
     section.type === "superellipse" &&
     (section.centre?.x ?? 0) === 0 &&
@@ -118,7 +111,7 @@ export const sampleSweepSection: (
     if (i > 0) {
       let step: number = raw - previousRaw;
       step -= 2 * Math.PI * Math.round(step / (2 * Math.PI));
-      if (!(step > 0))
+      if (step <= 0)
         throw new Error(
           "section curve must be star-shaped about its origin and counterclockwise",
         );
@@ -158,7 +151,7 @@ export const sampleSweepSection: (
     const p: IAutoMovieSweepSection.IPoint = curve.point((a + b) / 2);
     return Math.hypot(p.x, p.y);
   });
-};
+}
 
 /*
  * Curve samples per segment when bracketing a polar angle.
@@ -173,3 +166,8 @@ const MINIMUM_SAMPLES: number = 1024;
  * interval.
  */
 const BISECTIONS: number = 40;
+
+interface ISampleSweepSectionCurve {
+  point: (t: number) => IAutoMovieSweepSection.IPoint;
+  segments: number;
+}

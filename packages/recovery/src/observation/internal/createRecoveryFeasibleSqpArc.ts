@@ -1,11 +1,12 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieRecoveryFeasibleModel,
-  IAutoMovieRecoveryFeasibleSqpStepMixingOperation,
   IAutoMovieRecoverySqpArc,
+  IAutoMovieRecoverySqpMix,
   IAutoMovieRecoverySqpOptions,
   IAutoMovieRecoverySqpTightening,
   IAutoMovieSimplexAtom,
+  IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
 import { chooseRecoverySqpTightening } from "./chooseRecoverySqpTightening";
@@ -56,14 +57,12 @@ export function createRecoveryFeasibleSqpArc(
       work: 0,
     },
   };
-  const fail: (reason: string) => IAutoMovieRecoverySqpArc = (
-    reason: string,
-  ): IAutoMovieRecoverySqpArc => {
+  function fail(reason: string): IAutoMovieRecoverySqpArc {
     result.report.reason = reason;
     result.step = null;
     result.correct = null;
     return result;
-  };
+  }
   if (
     n < 1 ||
     n > 0x7fffffff ||
@@ -71,32 +70,32 @@ export function createRecoveryFeasibleSqpArc(
     model.physicalRows.length !== m ||
     weights.length !== m ||
     tilted.length !== n ||
-    !(tolerance > 0 && tolerance < 1) ||
+    tolerance <= 0 ||
+    tolerance >= 1 ||
     ![options.maxSweeps, options.maxEntries, options.maxResidentEntries].every(
       (value: number): boolean => value > 0,
     ) ||
     ![options.retainedEntries, options.maxWork].every(
       (value: number): boolean => value >= 0,
     ) ||
-    !(options.minimumSingularRatio > 0 && options.minimumSingularRatio < 1)
+    options.minimumSingularRatio <= 0 ||
+    options.minimumSingularRatio >= 1
   )
     throw new Error("camera-sqp: bounded current model and options required");
   if (model.toPhysicalCovector === undefined)
     return fail("covector-action-unavailable");
-  const length: (values: readonly number[]) => number = (
-    values: readonly number[],
-  ): number => {
+  function length(values: readonly number[]): number {
     let value: number = 0;
     for (const entry of values) value = Math.hypot(value, entry);
     return value;
-  };
-  const spend: (amount: number) => boolean = (amount: number): boolean => {
+  }
+  function spend(amount: number): boolean {
     if (amount < 0 || amount > options.maxWork - result.report.work)
       return false;
     charge(amount);
     result.report.work += amount;
     return true;
-  };
+  }
   if (!spend(8 * m)) return fail("auxiliary-work-unavailable");
   let Z: number = 0,
     physicalZ: number = 0,
@@ -105,9 +104,7 @@ export function createRecoveryFeasibleSqpArc(
     Z += model.rows[at]!.indices.length;
     physicalZ += model.physicalRows[at]!.indices.length;
     if (weights[at]! < 0)
-      throw new Error(
-        "camera-sqp: finite nonnegative baseline weights required",
-      );
+      throw new Error("camera-sqp: nonnegative baseline weights required");
     if (at > 0 && weights[at]! > 0) H++;
   }
   result.report.selectedRows = H;
@@ -139,7 +136,7 @@ export function createRecoveryFeasibleSqpArc(
       const axis: number = row.indices[entry]!,
         value: number = row.values[entry]!;
       if (axis < 0 || axis >= n)
-        throw new Error("camera-sqp: finite admitted coordinates required");
+        throw new Error("camera-sqp: admitted coordinates required");
       if (at === 0) c[axis] = value;
       else if (weights[at]! > 0 && value !== 0) map[axis] = -2;
     }
@@ -167,7 +164,7 @@ export function createRecoveryFeasibleSqpArc(
   )
     return fail("auxiliary-capacity-unavailable");
   if (!spend(reserve)) return fail("auxiliary-work-unavailable");
-  let factor: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> | null = null;
+  let factor: IAutoMovieSingularDecomposition | null = null;
   const z: number[] = c.map((value: number): number => -value);
   const lambda: number[] = new Array<number>(H).fill(0);
   if (H > 0) {
@@ -204,9 +201,9 @@ export function createRecoveryFeasibleSqpArc(
     const ratio: number = factor.singularValues[H - 1]! / largest;
     result.report.designRatio = largest > 0 ? ratio : null;
     if (
-      !(largest > 0) ||
+      largest <= 0 ||
       factor.numericalRank !== H ||
-      !(ratio > options.minimumSingularRatio)
+      ratio <= options.minimumSingularRatio
     )
       return fail("working-rank-unresolved");
     for (let k: number = 0; k < H; k++) {
@@ -221,16 +218,15 @@ export function createRecoveryFeasibleSqpArc(
   let physical: number[] = model.fromMetric(z);
   if (physical.length !== n)
     throw new Error("camera-sqp: physical metric action changed coordinates");
-  const equalityRight: (step: readonly number[]) => number[] = (
-    step: readonly number[],
-  ): number[] =>
-    result.selected.map((at: number): number => {
+  function equalityRight(step: readonly number[]): number[] {
+    return result.selected.map((at: number): number => {
       const row: IAutoMovieSimplexAtom = model.physicalRows[at]!;
       let value: number = row.offset;
       for (let entry: number = 0; entry < row.indices.length; entry++)
         value -= row.values[entry]! * step[row.indices[entry]!]!;
       return value;
     });
+  }
   const beforeRight: number[] = equalityRight(physical);
   const beforeError: number = beforeRight.reduce(
     (maximum: number, value: number): number =>
@@ -259,7 +255,7 @@ export function createRecoveryFeasibleSqpArc(
         Math.max(maximum, Math.abs(value)),
       0,
     );
-    if (!(afterError < beforeError))
+    if (afterError >= beforeError)
       return fail("working-equality-refinement-unresolved");
   }
   if (factor !== null)
@@ -294,11 +290,10 @@ export function createRecoveryFeasibleSqpArc(
       value += coefficient * physical[axis]!;
       stationarity[axis]! += multiplier * coefficient;
       // An overflowing dot would turn to NaN on its next opposite term.
+      // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (
-        value === Infinity ||
-        value === -Infinity ||
-        stationarity[axis] === Infinity ||
-        stationarity[axis] === -Infinity
+        Math.abs(value) === Infinity ||
+        Math.abs(stationarity[axis]) === Infinity
       )
         return fail("full-affine-qp-unqualified");
       if (at === 0) scale = Math.max(scale, Math.abs(coefficient));
@@ -319,9 +314,10 @@ export function createRecoveryFeasibleSqpArc(
     stationarityResidual: residual,
     stationarityScale: scale,
   });
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     [residual, violation, equality, scale].some(
-      (value: number): boolean => value === Infinity || value === -Infinity,
+      (value: number): boolean => Math.abs(value) === Infinity,
     ) ||
     violation > tolerance ||
     equality > tolerance ||
@@ -335,12 +331,16 @@ export function createRecoveryFeasibleSqpArc(
     weight: number = Math.min(1, norm * norm);
   result.report.mixWeight = weight;
   result.report.nominalMixWeight = weight;
-  if (!(weight > 0 && weight < 1))
+  if (weight <= 0 || weight >= 1)
     return fail(
       weight === 1 ? "baseline-weight-one" : "zero-or-unresolved-sqp-norm",
     );
-  const mixture: ReturnType<IAutoMovieRecoveryFeasibleSqpStepMixingOperation.Operation> =
-    mixRecoveryFeasibleSqpStep(model.physicalRows, physical, tilted, weight);
+  const mixture: IAutoMovieRecoverySqpMix = mixRecoveryFeasibleSqpStep(
+    model.physicalRows,
+    physical,
+    tilted,
+    weight,
+  );
   Object.assign(result.report, {
     mixWeight: mixture.weight,
     numericalMixAttempted: mixture.numericalAttempted,
@@ -384,7 +384,7 @@ export function createRecoveryFeasibleSqpArc(
         tightening.value;
       const value: number = -values[index]! - margin;
       // The desired negative margin must survive in this RHS; the RHS itself may be positive.
-      if (!(margin > 0) || !(value < -values[index]!)) {
+      if (margin <= 0 || value >= -values[index]!) {
         result.report.correctionFailure = "trial-target-unresolved";
         return null;
       }
@@ -405,7 +405,7 @@ export function createRecoveryFeasibleSqpArc(
       result.report.correctionFailure = "correction-unresolved";
       return null;
     }
-    if (!(length(answer) <= mixedNorm)) {
+    if (length(answer) > mixedNorm) {
       result.report.correctionFailure = "correction-too-large";
       return null;
     }

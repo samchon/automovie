@@ -3,22 +3,13 @@ import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 import { pushViolation } from "./pushViolation";
 
 /*
- * Require a finite value between independently configured open/closed
- * endpoints.
+ * Require a value between independently configured open/closed endpoints.
  *
- * Both endpoints default to inclusive. Infinite bounds are permitted, but the
- * tested value must be finite. Refusals retain the authored value.
+ * Both endpoints default to inclusive. An infinite bound is an unbounded end,
+ * and an infinite value is compared by IEEE order like any other. Refusals
+ * retain the authored value.
  */
-export const validateRange: (
-  value: number,
-  path: string,
-  min: number,
-  max: number,
-  label: string,
-  violations: IAutoMovieConstraintViolation[],
-  inclusiveMin?: boolean,
-  inclusiveMax?: boolean,
-) => void = (
+export function validateRange(
   value: number,
   path: string,
   min: number,
@@ -27,18 +18,18 @@ export const validateRange: (
   violations: IAutoMovieConstraintViolation[],
   inclusiveMin: boolean = true,
   inclusiveMax: boolean = true,
-): void => {
+): void {
   const aboveMin: boolean = inclusiveMin ? value >= min : value > min;
   const belowMax: boolean =
     max === Infinity ? true : inclusiveMax ? value <= max : value < max;
-  if (!Number.isFinite(value) || !aboveMin || !belowMax)
+  if (!aboveMin || !belowMax)
     pushViolation(
       violations,
       "range",
       path,
       max === Infinity
-        ? `${label} must be finite and ${inclusiveMin ? ">=" : ">"} ${min}, but was ${value}`
-        : `${label} must be finite and within ${inclusiveMin ? "[" : "("}${min}, ${max}${inclusiveMax ? "]" : ")"}, but was ${value}`,
+        ? `${label} must be ${inclusiveMin ? ">=" : ">"} ${min}, but was ${value}`
+        : `${label} must be within ${inclusiveMin ? "[" : "("}${min}, ${max}${inclusiveMax ? "]" : ")"}, but was ${value}`,
       value,
     );
-};
+}

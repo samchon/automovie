@@ -3,14 +3,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  composeMotionHumanAction
-} from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { TestValidator } from "@nestia/e2e";
 
+import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -49,22 +45,16 @@ export function test_motions_compose_composition_operator(): void {
   const nearby: number = t + Number.EPSILON;
   let mode: QueryMode = "plain";
   let depth: number = 0;
-  const check: (label: string, condition: boolean) => void = (
-    label: string,
-    condition: boolean,
-  ): void => {
+  function check(label: string, condition: boolean): void {
     if (!condition) failures.push(label);
-  };
-  const count: (map: Map<number, number>, seconds: number) => void = (
-    map: Map<number, number>,
-    seconds: number,
-  ): void => {
+  }
+  function count(map: Map<number, number>, seconds: number): void {
     map.set(seconds, (map.get(seconds) ?? 0) + 1);
-  };
-  const reset: () => void = (): void => {
+  }
+  function reset(): void {
     reads.clear();
     writes.clear();
-  };
+  }
   const base: IAutoMovieMotionHumanActionPlan = {
     duration: 1,
     contacts: [],
@@ -145,12 +135,11 @@ export function test_motions_compose_composition_operator(): void {
       };
     },
   };
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock: motionClock(1, []),
-      primitives: [head, trunk],
-    });
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: motionClock(1, []),
+    primitives: [head, trunk],
+  });
   check("prepare queries own separate exact-time work", reads.get(t) === 4);
   check(
     "prepare preserves adjacent exact time",

@@ -1,12 +1,19 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanChain, IAutoMovieMotionHumanGestureStroke, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayGestureVerdicts } from "./everydayGestureVerdicts";
+import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
@@ -23,9 +30,11 @@ export function everydayGestureCases(
   const out: IMotionCaptureCase[] = [];
   const within = everydayVerdicts.within;
   const { figure, event, angle } = everydayCaseKit;
-  const one = (
-    chain: IAutoMovieMotionHumanChain,
-  ): IAutoMovieMotionHumanPerformance => everydayCaseKit.one(c, chain);
+  function one(
+    chain: AutoMovieMotionHumanChain,
+  ): AutoMovieMotionHumanPerformance.IView {
+    return everydayCaseKit.one(c, chain);
+  }
   const goal: IAutoMovieVector3 = { x: 1.5, y: 2.2, z: 3 };
   const kinds: IAutoMovieMotionHumanGestureStroke.Kind[] = [
     "wave",
@@ -49,7 +58,7 @@ export function everydayGestureCases(
     "slump",
   ];
   for (const kind of kinds) {
-    const performance: IAutoMovieMotionHumanPerformance = one(
+    const performance: AutoMovieMotionHumanPerformance.IView = one(
       AutoMovieMotionHumanChain.subject("a").gesture({
         kind,
         ...(kind === "point"
@@ -109,10 +118,11 @@ export function everydayGestureCases(
         kind === "touchFace"
           ? body.surfaces.regions.forehead
           : body.surfaces.regions.noseBridge;
-      const at: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        region,
-        mid.get(region.bone)!,
-      ).point;
+      const at: IAutoMovieVector3 =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          region,
+          mid.get(region.bone)!,
+        ).point;
       verdicts.push(
         within(
           "fingertip at the face region",

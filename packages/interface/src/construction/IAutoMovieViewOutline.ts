@@ -84,8 +84,21 @@ export namespace IAutoMovieViewOutline {
    * category.
    */
   export type IResult =
-    | IAutoMovieViewOutline.IOutline
-    | IAutoMovieViewOutline.IFailure;
+    | IAutoMovieViewOutline.ISuccess
+    | IAutoMovieViewOutline.IRefused;
+
+  /** A prepared outline. */
+  export interface ISuccess {
+    /** Discriminator of a prepared outline. */
+    success: true;
+    value: IAutoMovieViewOutline.IOutline;
+  }
+
+  /** A source admission refusal. */
+  export interface IRefused extends IAutoMovieViewOutline.IFailure {
+    /** Discriminator of a refusal. */
+    success: false;
+  }
 
   /**
    * Original scalar outline value and derivative information at a physical
@@ -123,14 +136,14 @@ export namespace IAutoMovieViewOutline {
 
     /**
      * Regular when both station derivatives are available. Otherwise reports a
-     * closing pole, other singular parameter endpoint or unrepresentable
-     * station derivatives.
+     * closing pole, other singular parameter endpoint or station derivatives
+     * that would overflow binary64.
      */
     stationJetStatus:
       | "regular"
       | "singular-pole"
       | "singular-parameter"
-      | "nonfinite";
+      | "overflowed";
 
     /**
      * Physical source location as interior, knot endpoint, tangent extension,

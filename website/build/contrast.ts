@@ -8,7 +8,10 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** A pair that must reach a ratio: the foreground token, the background token and the least ratio. */
+/**
+ * A pair that must reach a ratio: the foreground token, the background token
+ * and the least ratio.
+ */
 const PAIRS: readonly (readonly [string, string, number])[] = [
   // Text on every surface it is set on.
   ["fg", "bg", 4.5],
@@ -58,23 +61,22 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
 ];
 
 /** The relative luminance of an sRGB colour written `#rrggbb`. */
-const luminance: (hex: string) => number = (hex: string): number => {
-  const channel: (at: number) => number = (at: number): number => {
+function luminance(hex: string): number {
+  function channel(at: number): number {
     const value: number = parseInt(hex.slice(at, at + 2), 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
+  }
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-};
+}
 
 /** The colour tokens of one rule block: every `--am-<name>: #rrggbb;`. */
-const tokens: (block: string) => Map<string, string> = (
-  block: string,
-): Map<string, string> =>
-  new Map(
+function tokens(block: string): Map<string, string> {
+  return new Map(
     [...block.matchAll(/--am-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map(
       (match: RegExpMatchArray): [string, string] => [match[1]!, match[2]!],
     ),
   );
+}
 
 const css: string = fs.readFileSync(
   path.resolve(__dirname, "..", "src", "app", "tokens.css"),

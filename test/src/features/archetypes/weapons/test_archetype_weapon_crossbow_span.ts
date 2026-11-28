@@ -1,16 +1,32 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeUnits, AutoMovieArchetypeBow } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBow,
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Turning a crossbow's cranequin spans its string: the string comes back by the crank's ratio, the bow's halves bend with it, and its trigger's travel is the trigger affordance's.
+ * Turning a crossbow's cranequin spans its string: the string comes back by the
+ * crank's ratio, the bow's halves bend with it, and its trigger's travel is the
+ * trigger affordance's.
  *
  * Scenarios, for the seedless crossbow:
- * 1. At 11 turns of the crank from rest to its full count, the string's travel is the crank's travel times the ratio Payne-Gallwey's cranequin gives, 5½ in over thirty turns (The Crossbow, p. 134), within 1e-12 m; at the full count it is the whole 5½ in.
- * 2. At each of them the nock has come back toward the butt by the string's travel along the stock, within 0.1 mm, each string half runs from its bow tip to the nock, within 1e-9 m, and each tip keeps its braced distance from the bow's centre, the arc of its hinge.
- * 3. The trigger's travel is the affordance's own, the trigger's ⅛ in into the nut (p. 98).
+ *
+ * 1. At 11 turns of the crank from rest to its full count, the string's travel is
+ *    the crank's travel times the ratio Payne-Gallwey's cranequin gives, 5½ in
+ *    over thirty turns (The Crossbow, p. 134), within 1e-12 m; at the full
+ *    count it is the whole 5½ in.
+ * 2. At each of them the nock has come back toward the butt by the string's travel
+ *    along the stock, within 0.1 mm, each string half runs from its bow tip to
+ *    the nock, within 1e-9 m, and each tip keeps its braced distance from the
+ *    bow's centre, the arc of its hinge.
+ * 3. The trigger's travel is the affordance's own, the trigger's ⅛ in into the nut
+ *    (p. 98).
  * 4. Naming the string in a state is refused, its leader being the crank.
- * 5. At each of the thirty whole turns each string half keeps its braced length within the string's radius (`createBow.STRING`), the tolerance the limbs' table is bisected to: the string does not stretch.
+ * 5. At each of the thirty whole turns each string half keeps its braced length
+ *    within the string's radius (`createBow.STRING`), the tolerance the limbs'
+ *    table is bisected to: the string does not stretch.
  * 6. Turning the crank back past rest or past its thirty turns is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the scene model's paired control poses, moving centre and retained span endpoints.
@@ -19,14 +35,14 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_archetype_weapon_crossbow_span(): void {
   const findings: string[] = [];
-  const bow: ReturnType<typeof AutoMovieArchetypeBow.create> = AutoMovieArchetypeBow.create({ kind: "crossbow" });
+  const bow: ReturnType<typeof AutoMovieArchetypeBow.create> =
+    AutoMovieArchetypeBow.create({ kind: "crossbow" });
   const full: number = 30 * 360;
   const ratio: number = (5.5 * AutoMovieArchetypeUnits.INCH) / full;
   const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
-  const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  }
   const centre: IAutoMovieVector3 =
     bow.affordance("upperLimb").frame.translation;
   const reach: Record<string, number> = {
@@ -35,9 +51,10 @@ export function test_archetype_weapon_crossbow_span(): void {
   };
   for (let k: number = 0; k <= 10; ++k) {
     const turned: number = (k / 10) * full;
-    const spanned: ReturnType<typeof AutoMovieArchetypeBow.create> = bow.articulate({
-      crank: turned,
-    });
+    const spanned: ReturnType<typeof AutoMovieArchetypeBow.create> =
+      bow.articulate({
+        crank: turned,
+      });
     const travel: number = spanned.travel("string");
     if (!(Math.abs(travel - turned * ratio) <= 1e-12))
       findings.push(
@@ -83,9 +100,10 @@ export function test_archetype_weapon_crossbow_span(): void {
     "string-lower": distance(bow.span("string-lower").from, braced),
   };
   for (let k: number = 0; k <= 30; ++k) {
-    const spanned: ReturnType<typeof AutoMovieArchetypeBow.create> = bow.articulate({
-      crank: (k / 30) * full,
-    });
+    const spanned: ReturnType<typeof AutoMovieArchetypeBow.create> =
+      bow.articulate({
+        crank: (k / 30) * full,
+      });
     for (const half of ["string-upper", "string-lower"] as const) {
       const line: ReturnType<typeof spanned.span> = spanned.span(half);
       const stretch: number = distance(line.from, line.to) - braceLength[half]!;

@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -50,7 +53,7 @@ export namespace touchRegion {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     side: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget,
-    site: IAutoMovieMotionHumanTouchSite.ISite | undefined,
+    site: IAutoMovieMotionHumanTouchSite.Site | undefined,
   ): (
     target: IAutoMovieMotionTarget,
     legs: boolean,
@@ -64,7 +67,7 @@ export namespace touchRegion {
 
     // A site along a prop's contact moves with the prop.
     let along: ((seconds: number) => IAutoMovieVector3) | undefined;
-    if (site !== undefined && "along" in site) {
+    if (site?.type === "along") {
       if (target.kind !== "prop")
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -161,7 +164,10 @@ export namespace touchRegion {
         return along === undefined
           ? sited(frame, shoulder)
           : {
-              point: AutoMovieEngineVector3.add(frame.point, along(context.start + seconds)),
+              point: AutoMovieEngineVector3.add(
+                frame.point,
+                along(context.start + seconds),
+              ),
               normal: frame.normal,
             };
       };
@@ -181,10 +187,10 @@ export namespace touchRegion {
   export function disc(
     context: Pick<IAutoMovieMotionHumanActionContext, DiscContext>,
     target: IAutoMovieMotionTarget,
-    site: IAutoMovieMotionHumanTouchSite.ISite | undefined,
+    site: IAutoMovieMotionHumanTouchSite.Site | undefined,
   ): number | undefined {
-    if (site !== undefined && "draw" in site) return site.draw;
-    if (site !== undefined && "within" in site) return site.within;
+    if (site?.type === "draw") return site.draw;
+    if (site?.type === "reach") return site.within;
     if (target.kind === "self")
       return context.body.surfaces.regions[target.region].radius;
     if (target.kind === "person")

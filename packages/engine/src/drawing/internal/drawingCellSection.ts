@@ -29,10 +29,10 @@ import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon"
  * Returns: The section's page corners in metres, counter-clockwise, and whether
  * the cell closed it.
  */
-export const drawingCellSection = (
+export function drawingCellSection(
   frame: IAutoMovieDrawingFrame,
   planes: readonly IAutoMovieHalfSpacePlane[],
-): IAutoMovieDrawingCellSection.IResult => {
+): IAutoMovieDrawingCellSection.IResult {
   const bound: number = AutoMovieEngineDrawingCellBound;
   let polygon: IAutoMovieDrawingPoint[] = [
     { x: -bound, y: -bound },
@@ -43,14 +43,16 @@ export const drawingCellSection = (
   for (const plane of planes) {
     const a: number = AutoMovieEngineVector3.dot(plane.normal, frame.right);
     const b: number = AutoMovieEngineVector3.dot(plane.normal, frame.up);
-    const c: number = plane.offset - AutoMovieEngineVector3.dot(plane.normal, frame.origin);
+    const c: number =
+      plane.offset - AutoMovieEngineVector3.dot(plane.normal, frame.origin);
     if (
       Math.abs(a) <= AutoMovieEngineDrawingEpsilon &&
       Math.abs(b) <= AutoMovieEngineDrawingEpsilon
     ) {
       // The plane is parallel to the page: it either contains the whole
       // cross-section or removes all of it, and there is no line to clip on.
-      if (c < -AutoMovieEngineDrawingEpsilon) return { polygon: [], bounded: true };
+      if (c < -AutoMovieEngineDrawingEpsilon)
+        return { polygon: [], bounded: true };
       continue;
     }
     polygon = clipHalfPlane(polygon, a, b, c);
@@ -62,17 +64,17 @@ export const drawingCellSection = (
       Math.abs(point.y) < bound - AutoMovieEngineDrawingEpsilon,
   );
   return { polygon, bounded };
-};
+}
 
 /*
  * Keep the part of a convex page polygon where `a x + b y <= c`.
  */
-const clipHalfPlane = (
+function clipHalfPlane(
   polygon: readonly IAutoMovieDrawingPoint[],
   a: number,
   b: number,
   c: number,
-): IAutoMovieDrawingPoint[] => {
+): IAutoMovieDrawingPoint[] {
   const out: IAutoMovieDrawingPoint[] = [];
   for (let index: number = 0; index < polygon.length; ++index) {
     const current: IAutoMovieDrawingPoint = polygon[index]!;
@@ -89,4 +91,4 @@ const clipHalfPlane = (
     }
   }
   return out;
-};
+}

@@ -3,8 +3,8 @@ import type {
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
-import { interpolateSpline } from "./interpolateSpline";
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
+import { interpolateSpline } from "./interpolateSpline";
 
 /*
  * Hold the limit perimeter of a surface network's girth rings, the rings that
@@ -31,7 +31,7 @@ import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
  * together converge together where updating each alone would oscillate or
  * crawl; a step that would make a factor non-positive is halved. It stops when
  * every perimeter is within 1e-9 of its declaration and refuses after 24 fits.
- * Non-finite measurements/steps and zero representable progress are refused
+ * Overflowing measurements/steps and zero representable progress are refused
  * before a factor update can enter nonterminating positivity backtracking. The
  * initial diagonal uses each measured perimeter directly, without
  * reconstructing it from a potentially cancellation-dominated residual.
@@ -51,9 +51,9 @@ import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
  * computed step is non-finite, no representable progress is possible, or the
  * solve does not converge.
  */
-export const holdSurfaceGirths: (
+export function holdSurfaceGirths(
   props: IAutoMovieHoldSurfaceGirths.IProps,
-) => void = (props: IAutoMovieHoldSurfaceGirths.IProps): void => {
+): void {
   const declared: IAutoMovieSurfaceNetwork.IRing[] = (
     props.network.rings ?? []
   ).filter(
@@ -65,7 +65,7 @@ export const holdSurfaceGirths: (
   // the sweep and u of a ring running round one sweep at one u, or null
   function level(
     ring: IAutoMovieSurfaceNetwork.IRing,
-  ): { sweep: string; u: number; turn: number } | null {
+  ): IHoldSurfaceGirthsLevelResult | null {
     const first: IAutoMovieSurfaceNetwork.IEdge | undefined = ring.edges[0];
     if (first === undefined || first.type !== "sweep") return null;
     let turn: number = 0;
@@ -120,10 +120,8 @@ export const holdSurfaceGirths: (
   const girths: IGirth[] = declared.map(
     (ring: IAutoMovieSurfaceNetwork.IRing): IGirth => {
       const perimeter: number = ring.perimeter!;
-      if (!(perimeter > 0))
-        throw new Error(
-          `ring ${ring.name} perimeter must be positive and finite`,
-        );
+      if (perimeter <= 0)
+        throw new Error(`ring ${ring.name} perimeter must be positive`);
       if (ring.positions !== undefined)
         throw new Error(
           `ring ${ring.name} cannot hold both positions and a perimeter`,
@@ -260,9 +258,9 @@ export const holdSurfaceGirths: (
     let worst: number = 0;
     girths.forEach((g: IGirth, i: number): void => {
       const measured: number = measure(g);
-      if (!(measured > 0) || overflowsBinary64(measured))
+      if (measured <= 0 || overflowsBinary64(measured))
         throw new Error(
-          `ring ${g.name} measured perimeter is not positive and finite`,
+          `ring ${g.name} measured perimeter is not positive or overflows`,
         );
       worst = Math.max(worst, Math.abs(measured - g.perimeter) / g.perimeter);
       previous[i] = residual[i]!;
@@ -274,8 +272,8 @@ export const holdSurfaceGirths: (
       // the rank-one update that makes the Jacobian map the last step onto the last change of the residuals
       let length: number = 0;
       for (let j: number = 0; j < n; ++j) length += step[j]! * step[j]!;
-      if (!(length > 0) || overflowsBinary64(length))
-        throw new Error("girth rings made no finite progress");
+      if (length <= 0 || overflowsBinary64(length))
+        throw new Error("girth rings made no progress");
       for (let i: number = 0; i < n; ++i) {
         let miss: number = residual[i]! - previous[i]!;
         for (let j: number = 0; j < n; ++j)
@@ -287,12 +285,12 @@ export const holdSurfaceGirths: (
     solve(jacobian, residual, step, n);
     // A quasi-Newton step of finite residuals can overflow binary64.
     if (step.some(overflowsBinary64))
-      throw new Error("girth ring solve step is not finite");
+      throw new Error("girth ring solve step overflows");
     let scale: number = 1;
     while (
       girths.some((g: IGirth, i: number): boolean => {
         const candidate: number = g.value - scale * step[i]!;
-        return !(candidate > 0) || overflowsBinary64(candidate);
+        return candidate <= 0 || overflowsBinary64(candidate);
       })
     ) {
       scale /= 2;
@@ -316,7 +314,7 @@ export const holdSurfaceGirths: (
   throw new Error(
     `girth rings ${girths.map((g: IGirth): string => g.name).join(", ")} did not converge`,
   );
-};
+}
 
 /*
  * Most rest fits the girth solve runs.
@@ -356,7 +354,7 @@ function solve(
     let pivot: number = c;
     for (let i: number = c + 1; i < n; ++i)
       if (Math.abs(m[i * n + c]!) > Math.abs(m[pivot * n + c]!)) pivot = i;
-    if (!(Math.abs(m[pivot * n + c]!) > 0))
+    if (Math.abs(m[pivot * n + c]!) <= 0)
       throw new Error("girth rings are not independent");
     if (pivot !== c) {
       for (let j: number = 0; j < n; ++j) {
@@ -379,4 +377,10 @@ function solve(
     for (let j: number = i + 1; j < n; ++j) s -= m[i * n + j]! * x[j]!;
     x[i] = s / m[i * n + i]!;
   }
+}
+
+interface IHoldSurfaceGirthsLevelResult {
+  sweep: string;
+  u: number;
+  turn: number;
 }

@@ -39,12 +39,14 @@ export function motionHumanArmBase(
       goal: IAutoMovieHumanLimbGoal,
     ): IAutoMovieMotionHumanColliders.IPlaced[] => [...(goal.clear ?? [])],
   );
-  const rested = (
+  function rested(
     a: number,
-  ): readonly IAutoMovieMotionHumanColliders.IPlaced[] =>
-    holding[a] === true ? (goals[a]!.rests ?? []) : [];
-  const owned = (a: number): IAutoMovieHumanLimbGoal.OwnRests =>
-    holding[a] === true ? (goals[a]!.restsOwn ?? []) : [];
+  ): readonly IAutoMovieMotionHumanColliders.IPlaced[] {
+    return holding[a] === true ? (goals[a]!.rests ?? []) : [];
+  }
+  function owned(a: number): IAutoMovieHumanLimbGoal.OwnRests {
+    return holding[a] === true ? (goals[a]!.restsOwn ?? []) : [];
+  }
   const rests: IAutoMovieMotionHumanColliders.IPlaced[] = goals.flatMap(
     (
       _: IAutoMovieHumanLimbGoal,
@@ -63,9 +65,7 @@ export function motionHumanArmBase(
       ...goals.flatMap(
         (
           goal: IAutoMovieHumanLimbGoal,
-        ): IAutoMovieMotionHumanColliders.IPlaced[] => [
-          ...(goal.rests ?? []),
-        ],
+        ): IAutoMovieMotionHumanColliders.IPlaced[] => [...(goal.rests ?? [])],
       ),
     ],
     ...(rests.length === 0 ? {} : { rests }),

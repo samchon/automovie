@@ -6,9 +6,10 @@ import { namedFacts, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 /**
- * A real static-profile control: one nondegenerate triangle with resident little-endian POSITION bytes and one mesh instance.
+ * A real static-profile control: one nondegenerate triangle with resident
+ * little-endian POSITION bytes and one mesh instance.
  */
-const document: () => object = (): object => {
+function document(): object {
   const positions: Buffer = Buffer.alloc(36);
   positions.writeFloatLE(1, 12);
   positions.writeFloatLE(1, 28);
@@ -25,11 +26,9 @@ const document: () => object = (): object => {
     meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
     nodes: [{ name: "root", mesh: 0 }],
   };
-};
+}
 
-/**
- * Build a GLB around one JSON chunk, with every header field addressable.
- */
+/** Build a GLB around one JSON chunk, with every header field addressable. */
 const container: (props: {
   binChunks?: readonly { length: number; type: number }[];
   declaredLength?: number;
@@ -44,9 +43,7 @@ const container: (props: {
   jsonChunkType?: number;
   jsonLength?: number;
   magic?: number;
-  /**
-   * Bytes after the last chunk, counted in the declared length.
-   */
+  /** Bytes after the last chunk, counted in the declared length. */
   trailingBytes?: number;
   version?: number;
 }): Buffer => {
@@ -81,28 +78,40 @@ const container: (props: {
   return output;
 };
 
-const inspect: (bytes: Uint8Array, path?: string) => void = (
+function inspect(
   bytes: Uint8Array,
   path: string = "public/models/actor.glb",
-): void => {
+): void {
   AutoMovieIngestExternalModel.inspectBytes({
     path,
     bytes,
     profile: "gltf-static-v1",
   });
-};
+}
 
 /**
- * GLB field refusals remain attributable to their owning boundary, with an accepted static mesh as the positive control.
+ * GLB field refusals remain attributable to their owning boundary, with an
+ * accepted static mesh as the positive control.
  *
- * An external model arrives as opaque bytes from outside this project, so the container header is the first thing standing between a host's file and the ingest pipeline. Each refusal below names the exact field that disagrees -- the magic, the version, the declared length, the JSON chunk's alignment or type, a truncated or unaligned trailing chunk, a second BIN chunk, and JSON that is not decodable UTF-8 -- because an ingest failure that says only "invalid model" leaves the author with a hex editor and no lead.
+ * An external model arrives as opaque bytes from outside this project, so the
+ * container header is the first thing standing between a host's file and the
+ * ingest pipeline. Each refusal below names the exact field that disagrees --
+ * the magic, the version, the declared length, the JSON chunk's alignment or
+ * type, a truncated or unaligned trailing chunk, a second BIN chunk, and JSON
+ * that is not decodable UTF-8 -- because an ingest failure that says only
+ * "invalid model" leaves the author with a hex editor and no lead.
  *
  * Scenarios:
  *
- * 1. Header: bytes shorter than the mandatory header, a wrong magic, a version other than 2, and a declared length that disagrees with the resident bytes.
- * 2. JSON chunk: a zero length, an unaligned length, a chunk type that is not JSON, and a length reaching past the container.
- * 3. Trailing chunks: a truncated header, an unaligned length, a chunk that is not BIN, and a second BIN chunk.
- * 4. Payload and profile: JSON that is not valid UTF-8, an unsupported profile, and a path whose extension names no container at all.
+ * 1. Header: bytes shorter than the mandatory header, a wrong magic, a version
+ *    other than 2, and a declared length that disagrees with the resident
+ *    bytes.
+ * 2. JSON chunk: a zero length, an unaligned length, a chunk type that is not
+ *    JSON, and a length reaching past the container.
+ * 3. Trailing chunks: a truncated header, an unaligned length, a chunk that is not
+ *    BIN, and a second BIN chunk.
+ * 4. Payload and profile: JSON that is not valid UTF-8, an unsupported profile,
+ *    and a path whose extension names no container at all.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls static byte inspection first on a real mesh-bearing positive control and then on individually malformed container fields, requiring their owning diagnostics; an invalid baseline or unrelated profile error cannot validate the negative cases.
  * @evidence contracts/development/testing.md#independent-expectations Authored GLB magic/version/length/alignment/chunk types and explicit glTF mesh POSITION storage define independent accepted and refused boundaries, including invalid UTF-8.

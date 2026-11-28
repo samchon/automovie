@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -8,26 +11,14 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  HumanColliders
-} from "../../../../../packages/motions/src/posture/internal/HumanColliders";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  crossingClearance
-} from "../../../../../packages/motions/src/terrain/internal/crossingClearance";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { crossingClearance } from "../../../../../packages/motions/src/terrain/internal/crossingClearance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
@@ -71,39 +62,41 @@ export async function test_motions_sport_hurdle_clearance(): Promise<void> {
     );
     const face: number = Math.max(...boxes.map((box): number => box.max.x));
     const edge = boxes.find((box): boolean => box.max.x === face)!;
-    const make = (
+    function make(
       shift: number,
       beyond: boolean,
-    ): IAutoMovieMotionHumanPropReader => ({
-      prop: {
-        subject: "bar",
-        frame,
-        fixed: true,
-        points: {},
-        shapes: [
-          {
-            kind: "box",
-            id: "bar",
-            material: "test",
-            halfExtents: {
-              x: 0.02,
-              y: edge.max.y - edge.min.y + 0.05,
-              z: edge.max.z - edge.min.z + 0.05,
-            },
-            transform: {
-              rotation: frame.rotation,
-              position: {
-                x: face + 0.02 + shift + (beyond ? 1 : 0),
-                y: (edge.min.y + edge.max.y) / 2,
-                z: (edge.min.z + edge.max.z) / 2,
+    ): IAutoMovieMotionHumanPropReader {
+      return {
+        prop: {
+          subject: "bar",
+          frame,
+          fixed: true,
+          points: {},
+          shapes: [
+            {
+              kind: "box",
+              id: "bar",
+              material: "test",
+              halfExtents: {
+                x: 0.02,
+                y: edge.max.y - edge.min.y + 0.05,
+                z: edge.max.z - edge.min.z + 0.05,
+              },
+              transform: {
+                rotation: frame.rotation,
+                position: {
+                  x: face + 0.02 + shift + (beyond ? 1 : 0),
+                  y: (edge.min.y + edge.max.y) / 2,
+                  z: (edge.min.z + edge.max.z) / 2,
+                },
               },
             },
-          },
-        ],
-      },
-      frame: (): IAutoMovieRigidTransform => frame,
-    });
-    const check = (shift: number, beyond: boolean): boolean => {
+          ],
+        },
+        frame: (): IAutoMovieRigidTransform => frame,
+      };
+    }
+    function check(shift: number, beyond: boolean): boolean {
       try {
         crossingClearance(
           { body, start: 0, prop: () => make(shift, beyond) },
@@ -117,11 +110,14 @@ export async function test_motions_sport_hurdle_clearance(): Promise<void> {
         );
         return true;
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal) || !error.reason.includes(bone))
+        if (
+          !(error instanceof AutoMovieMotionHumanRefusal) ||
+          !error.reason.includes(bone)
+        )
           throw error;
         return false;
       }
-    };
+    }
     TestValidator.predicate(
       `finite 5 mm gap and overlap on ${bone}`,
       check(0.005, false) && !check(-0.005, false) && check(-0.005, true),

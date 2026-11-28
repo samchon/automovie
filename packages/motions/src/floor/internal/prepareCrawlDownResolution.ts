@@ -40,10 +40,8 @@ export function prepareCrawlDownResolution(
   /*
    * Project and fit each actual candidate before reading its requested frames.
    */
-  const pose: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMoviePose =>
-    resolveHumanPosture.seeded(
+  function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    return resolveHumanPosture.seeded(
       body,
       posture,
       undefined,
@@ -52,6 +50,7 @@ export function prepareCrawlDownResolution(
       undefined,
       projection,
     ).pose;
+  }
   return {
     shoulders: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
       const bones: ReturnType<typeof poseBones> = shoulders(

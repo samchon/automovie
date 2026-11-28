@@ -55,9 +55,12 @@ export namespace AutoMovieMotionHumanToesOnFloor {
     // reaches down to the support (closed form, by the arcsine).
     const toe: IAutoMovieVector3 = HumanFoot.point(body, side, "toe", at);
     const length: number = AutoMovieEngineVector3.distance(ball, toe);
-    if (!(length > 1e-9)) return faded;
-    const down = (drop: number): number =>
-      (Math.asin(Math.max(-1, Math.min(1, drop / length))) * 180) / Math.PI;
+    if (length <= 1e-9) return faded;
+    function down(drop: number): number {
+      return (
+        (Math.asin(Math.max(-1, Math.min(1, drop / length))) * 180) / Math.PI
+      );
+    }
     return Math.max(faded, down(ball.y - toe.y) - down(ball.y - floor));
   }
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryFeasibleDirection,
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexBudget,
+  IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
 
 import { measureRecoveryFeasibleArithmetic } from "./measureRecoveryFeasibleArithmetic";
@@ -28,7 +29,7 @@ export function solveRecoveryFeasibleDirection(
   charge(metadataWork);
   if (
     rows[0]?.offset !== 0 ||
-    rows.some((row: IAutoMovieSimplexAtom): boolean => !(row.offset >= 0))
+    rows.some((row: IAutoMovieSimplexAtom): boolean => row.offset < 0)
   )
     throw new Error(
       "camera-feasible: objective first and feasible constraint offsets required",
@@ -48,7 +49,7 @@ export function solveRecoveryFeasibleDirection(
     width + 128 >= budget.maxEntries
   )
     throw new Error("camera-feasible: complete certificate work required");
-  const solution: ReturnType<typeof AutoMovieEngineMath.minimizeSimplexQuadratic> =
+  const solution: IAutoMovieSimplexMinimum =
     AutoMovieEngineMath.minimizeSimplexQuadratic(
       width,
       rows,
@@ -103,14 +104,17 @@ export function solveRecoveryFeasibleDirection(
     const reconstructionAllowance: number = AutoMovieEngineMath.adjacentFloat64(
       allowance +
         AutoMovieEngineMath.adjacentFloat64(
-          AutoMovieEngineMath.adjacentFloat64(rowNorm * reconstruction.aggregate, true) +
-            reconstruction.minimumPrice,
+          AutoMovieEngineMath.adjacentFloat64(
+            rowNorm * reconstruction.aggregate,
+            true,
+          ) + reconstruction.minimumPrice,
           true,
         ),
       true,
     );
     arithmeticAllowance = Math.max(arithmeticAllowance, allowance);
     // An overflowing allowance bounds nothing, so it qualifies no row.
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     rowsQualified &&=
       allowance !== Infinity &&
       reconstructionAllowance !== Infinity &&
@@ -155,8 +159,11 @@ export function solveRecoveryFeasibleDirection(
   const roundoffCandidate: boolean =
     solution.termination === "stalled" &&
     solution.gap <= tolerance + reconstruction.gap;
-  const unbounded: (value: number) => boolean = (value: number): boolean =>
-    value === Infinity || value === -Infinity;
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+  function unbounded(value: number): boolean {
+    return Math.abs(value) === Infinity;
+  }
+  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   const numericalChecks: boolean =
     !step.some(unbounded) &&
     ![gamma, objective, maximumViolation, complementarity].some(unbounded) &&

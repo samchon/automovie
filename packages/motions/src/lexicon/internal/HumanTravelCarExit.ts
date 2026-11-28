@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -67,18 +71,16 @@ export namespace HumanTravelCarExit {
           liftShare,
         }: typeof params = params;
         if (
-          !(
-            width > 0 &&
-            gap >= 0 &&
-            bench.depth > 2 * gap &&
-            landingDistance > 0 &&
-            duckDegrees >= 0 &&
-            turnSeconds > 0 &&
-            stagger >= 0 &&
-            stagger < 1 &&
-            liftShare > 0 &&
-            liftShare < 0.5
-          )
+          width <= 0 ||
+          gap < 0 ||
+          bench.depth <= 2 * gap ||
+          landingDistance <= 0 ||
+          duckDegrees < 0 ||
+          turnSeconds <= 0 ||
+          stagger < 0 ||
+          stagger >= 1 ||
+          liftShare <= 0 ||
+          liftShare >= 0.5
         )
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
@@ -116,13 +118,24 @@ export namespace HumanTravelCarExit {
         const across: IAutoMovieVector3 = through.across;
         const normal: IAutoMovieVector3 = { x: across.z, y: 0, z: -across.x };
         const out: IAutoMovieVector3 =
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(start, through.at), normal) > 0
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(start, through.at),
+            normal,
+          ) > 0
             ? AutoMovieEngineVector3.scale(normal, -1)
             : normal;
-        const outward = (point: IAutoMovieVector3): number =>
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, through.at), out);
-        const along = (point: IAutoMovieVector3): number =>
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, through.at), across);
+        function outward(point: IAutoMovieVector3): number {
+          return AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(point, through.at),
+            out,
+          );
+        }
+        function along(point: IAutoMovieVector3): number {
+          return AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(point, through.at),
+            across,
+          );
+        }
         const targetYaw: number = (Math.atan2(out.x, out.z) * 180) / Math.PI;
         const delta: number = targetYaw - entry.posture.yaw;
         const turn: number = delta - 360 * Math.round(delta / 360);
@@ -179,8 +192,8 @@ export namespace HumanTravelCarExit {
           ),
           y: ankleY,
         };
-        const level = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-          HumanFrame.point(
+        function level(side: AutoMovieHumanSide): IAutoMovieVector3 {
+          return HumanFrame.point(
             { origin: stance, yaw },
             {
               x: body.rest.get(`${side}Foot`)!.x,
@@ -188,6 +201,7 @@ export namespace HumanTravelCarExit {
               z: 0,
             },
           );
+        }
         const ankles: Ankles = { left: level("left"), right: level("right") };
         const support: IAutoMovieMotionHumanContactWindow.Support =
           entry.supports.find(
@@ -205,12 +219,14 @@ export namespace HumanTravelCarExit {
           limbs: {},
         };
         poseAtEdge.limbs = stand.legs(body, poseAtEdge.root, yaw, ankles);
-        const planted = (side: AutoMovieHumanSide): Feet["left"] => ({
-          ...entry.feet[side],
-          ankle: ankles[side],
-          rotation: poseAtEdge.limbs[`${side}Leg`]!.rotation!,
-          planted: true,
-        });
+        function planted(side: AutoMovieHumanSide): Feet["left"] {
+          return {
+            ...entry.feet[side],
+            ankle: ankles[side],
+            rotation: poseAtEdge.limbs[`${side}Leg`]!.rotation!,
+            planted: true,
+          };
+        }
         const { from: _previous, ...atBench }: IAutoMovieMotionHumanEntryState =
           entry;
         const up: IAutoMovieMotionHumanActionPlan = rise.plan({
@@ -258,10 +274,10 @@ export namespace HumanTravelCarExit {
           up.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "seatOff",
           )!.share * up.duration;
-        const ducked = (
+        function ducked(
           p: IAutoMovieMotionHumanPosture,
           amount: number,
-        ): IAutoMovieMotionHumanPosture => {
+        ): IAutoMovieMotionHumanPosture {
           const spine: readonly [number, number, number] = p.joints.spine ?? [
             0, 0, 0,
           ];
@@ -272,7 +288,7 @@ export namespace HumanTravelCarExit {
               spine: [spine[0] + amount, spine[1], spine[2]],
             },
           };
-        };
+        }
         // Keep the seat socket on its sliding course while the pelvis rocks
         // back into the seated lean to open the hips for the raised ankles.
         const firstSill: number = (1 - stagger) / 2;
@@ -281,7 +297,7 @@ export namespace HumanTravelCarExit {
           entry.posture.pitch,
           sitPlace.BACKS.lean.pitch,
         );
-        const posture = (time: number): IAutoMovieMotionHumanPosture => {
+        function posture(time: number): IAutoMovieMotionHumanPosture {
           if (time <= 0) return entry.posture;
           if (time >= prepare) {
             const elapsed: number = Math.min(up.duration, time - prepare);
@@ -291,11 +307,14 @@ export namespace HumanTravelCarExit {
             return ducked(up.posture(elapsed), duckDegrees * held);
           }
           const u: number = time / prepare;
-          const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
+          const share: number =
+            AutoMovieEngineMotionSampling.minimumJerkShare(u);
           const heading: number = entry.posture.yaw + turn * share;
           const rock: number =
             AutoMovieEngineMotionSampling.minimumJerkShare(u / firstSill) *
-            AutoMovieEngineMotionSampling.minimumJerkShare((1 - u) / (1 - lastSill));
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (1 - u) / (1 - lastSill),
+            );
           const pitch: number =
             entry.posture.pitch + (leaned - entry.posture.pitch) * rock;
           const root: IAutoMovieVector3 = seated.root(
@@ -334,7 +353,8 @@ export namespace HumanTravelCarExit {
               continue;
             }
 
-            const flight: number = AutoMovieEngineMotionSampling.minimumJerkShare(phase);
+            const flight: number =
+              AutoMovieEngineMotionSampling.minimumJerkShare(phase);
             limbs[part] = {
               point: carExitAnkleAt(
                 initial.ankle,
@@ -344,7 +364,11 @@ export namespace HumanTravelCarExit {
                 phase,
                 liftShare,
               ),
-              bend: AutoMovieEngineVector3.lerp(initial.bend, landed.bend, flight),
+              bend: AutoMovieEngineVector3.lerp(
+                initial.bend,
+                landed.bend,
+                flight,
+              ),
               rotation: AutoMovieEngineQuaternion.slerp(
                 entry.feet[side].rotation,
                 landed.rotation!,
@@ -355,9 +379,10 @@ export namespace HumanTravelCarExit {
           }
           return ducked(
             { ...entry.posture, root, yaw: heading, pitch, limbs },
-            duckDegrees * AutoMovieEngineMotionSampling.minimumJerkShare(u / lastSill),
+            duckDegrees *
+              AutoMovieEngineMotionSampling.minimumJerkShare(u / lastSill),
           );
-        };
+        }
 
         verifyCarExitSill(
           context,
@@ -410,8 +435,9 @@ export namespace HumanTravelCarExit {
             fix: "use a bench nearer the opening or an exit with a freer exterior stance",
           });
 
-        const share = (p: number): number =>
-          (prepare + p * up.duration) / duration;
+        function share(p: number): number {
+          return (prepare + p * up.duration) / duration;
+        }
         const contacts: IAutoMovieMotionHumanContactWindow[] = up.contacts.map(
           (
             c: IAutoMovieMotionHumanContactWindow,
@@ -445,8 +471,11 @@ export namespace HumanTravelCarExit {
             share: share(e.share),
           }),
         );
-        const cross = (side: AutoMovieHumanSide): number =>
-          (((timing[side][0] + timing[side][1]) / 2) * prepare) / duration;
+        function cross(side: AutoMovieHumanSide): number {
+          return (
+            (((timing[side][0] + timing[side][1]) / 2) * prepare) / duration
+          );
+        }
         events.unshift(
           { name: "leadSill", share: cross(lead) },
           {

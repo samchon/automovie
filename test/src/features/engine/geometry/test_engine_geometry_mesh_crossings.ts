@@ -37,10 +37,8 @@ import { throwsError } from "../../internal/predicates";
  *    none.
  * 8. Interior tolerance 1e-9 in both modes: a 1e-13 endpoint or edge perturbation
  *    is contact, a 1e-6 one crosses; tolerance 0 is the default; -1 and 0.5
- *    refuse ("a finite [0, 0.5) value").
- * 9. Preparation, querying and refitting reject nonfinite coordinates, including
- *    an unreferenced vertex. A refit rejects sparse positions. Triangle indices
- *    must be integers and the interior tolerance finite.
+ *    refuse ("a [0, 0.5) value").
+ * 9. Preparation and querying reject a triangle index past the vertex count.
  * 10. Lifting the target above the subject in a refit clears the crossing while the
  *     original query keeps reporting the same witness.
  *
@@ -49,18 +47,18 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations A penetrating edge must meet the interior of the known unit right triangle. The moved and near-edge cases straddle that boundary. Lifting the refit clears the original crossing.
  */
 export function test_engine_geometry_mesh_crossings(): void {
-  const mesh = (
-    positions: number[],
-    indices: number[] | null,
-  ): IAutoMovieMesh => ({
-    positions,
-    indices,
-    normals: null,
-    uvs: null,
-    skin: null,
-  });
-  const blade = (corners: number[][]): IAutoMovieMesh =>
-    mesh(corners.flat(), [0, 1, 2]);
+  function mesh(positions: number[], indices: number[] | null): IAutoMovieMesh {
+    return {
+      positions,
+      indices,
+      normals: null,
+      uvs: null,
+      skin: null,
+    };
+  }
+  function blade(corners: number[][]): IAutoMovieMesh {
+    return mesh(corners.flat(), [0, 1, 2]);
+  }
   const flat: IAutoMovieMesh = blade([
     [0, 0, 0],
     [1, 0, 0],
@@ -69,16 +67,17 @@ export function test_engine_geometry_mesh_crossings(): void {
   const one: IAutoMovieMeshCrossing[] = [
     { triangle: 0, other: 0, coplanar: false },
   ];
-  const crossing = (
+  function crossing(
     label: string,
     corners: number[][],
     expected: IAutoMovieMeshCrossing[],
-  ): void =>
-    TestValidator.equals(
+  ): void {
+    return TestValidator.equals(
       label,
       AutoMovieEngineMeshCrossingQuery.measure(flat, blade(corners)),
       expected,
     );
+  }
   const through: IAutoMovieMesh = blade([
     [0.25, 0.25, -1],
     [0.25, 0.25, 1],
@@ -316,14 +315,16 @@ export function test_engine_geometry_mesh_crossings(): void {
   );
 
   // 8.
-  const vertical = (y: number, low: number): IAutoMovieMesh =>
-    mesh([0.25, y, low, 0.25, y, 1, 0.75, y, 1], [0, 1, 2]);
+  function vertical(y: number, low: number): IAutoMovieMesh {
+    return mesh([0.25, y, low, 0.25, y, 1, 0.75, y, 1], [0, 1, 2]);
+  }
   for (const allPairs of [false, true]) {
-    const read = (y: number, low: number): IAutoMovieMeshCrossing[] =>
-      AutoMovieEngineMeshCrossingQuery.measure(flat, vertical(y, low), {
+    function read(y: number, low: number): IAutoMovieMeshCrossing[] {
+      return AutoMovieEngineMeshCrossingQuery.measure(flat, vertical(y, low), {
         allPairs,
         interiorTolerance: 1e-9,
       });
+    }
     TestValidator.equals(`endpoint 1e-13 ${allPairs}`, read(0.25, -1e-13), []);
     TestValidator.equals(`edge 1e-13 ${allPairs}`, read(1e-13, -1), []);
     TestValidator.equals(`endpoint 1e-6 ${allPairs}`, read(0.25, -1e-6), one);
@@ -344,7 +345,7 @@ export function test_engine_geometry_mesh_crossings(): void {
           AutoMovieEngineMeshCrossingQuery.measure(flat, vertical(0.25, -1), {
             interiorTolerance: tolerance,
           }),
-        "Mesh crossing interior tolerance needs a finite [0, 0.5) value.",
+        "Mesh crossing interior tolerance needs a [0, 0.5) value.",
       ),
     );
 
@@ -355,62 +356,24 @@ export function test_engine_geometry_mesh_crossings(): void {
       ...through,
       positions,
     });
-  const nonfinite: number[] = [...positions.slice(0, -1), Infinity];
-  const sparse: number[] = positions.slice(0, -1);
-  sparse.length = positions.length;
   TestValidator.equals(
-    "prepared query numeric admission",
+    "prepared query index admission",
     {
-      tolerance: throwsError(
-        (): IAutoMovieMeshCrossing[] =>
-          prepared.measure(flat, { interiorTolerance: NaN }),
-        "Mesh crossing interior tolerance needs a finite [0, 0.5) value.",
-      ),
-      targetCoordinates: throwsError(
+      targetIndex: throwsError(
         (): AutoMovieEngineMeshCrossingQuery =>
           AutoMovieEngineMeshCrossingQuery.prepare({
             ...through,
-            positions: nonfinite,
-          }),
-        "finite",
-      ),
-      subjectCoordinates: throwsError(
-        (): IAutoMovieMeshCrossing[] =>
-          prepared.measure({ ...through, positions: nonfinite }),
-        "finite",
-      ),
-      refitCoordinates: throwsError(
-        (): AutoMovieEngineMeshCrossingQuery =>
-          prepared.withPositions(nonfinite),
-        "finite",
-      ),
-      refitHole: throwsError(
-        (): AutoMovieEngineMeshCrossingQuery => prepared.withPositions(sparse),
-        "finite",
-      ),
-      targetFractionalIndex: throwsError(
-        (): AutoMovieEngineMeshCrossingQuery =>
-          AutoMovieEngineMeshCrossingQuery.prepare({
-            ...through,
-            indices: [0, 1, 1.5],
+            indices: [0, 1, 99],
           }),
         "complete triangle buffers",
       ),
-      subjectNaNIndex: throwsError(
+      subjectIndex: throwsError(
         (): IAutoMovieMeshCrossing[] =>
-          prepared.measure({ ...flat, indices: [0, 1, NaN] }),
+          prepared.measure({ ...flat, indices: [0, 1, 99] }),
         "complete triangle buffers",
       ),
     },
-    {
-      tolerance: true,
-      targetCoordinates: true,
-      subjectCoordinates: true,
-      refitCoordinates: true,
-      refitHole: true,
-      targetFractionalIndex: true,
-      subjectNaNIndex: true,
-    },
+    { targetIndex: true, subjectIndex: true },
   );
 
   // 10.

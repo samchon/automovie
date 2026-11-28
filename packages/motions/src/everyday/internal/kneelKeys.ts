@@ -126,7 +126,11 @@ export namespace kneelKeys {
    * Returns: Whether the toe joint stays within `STILL` of its place.
    */
   export function still(from: IFoot, to: IFoot): boolean {
-    return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(from.at, to.at)) <= STILL;
+    return (
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(from.at, to.at),
+      ) <= STILL
+    );
   }
 
   /*
@@ -157,32 +161,38 @@ export namespace kneelKeys {
         HumanFoot.offset(body, side, "mtp"),
       ),
     );
-    const atPitch: (pitch: number) => (d: number) => IAutoMovieVector3 = (
-      pitch: number,
-    ): ((d: number) => IAutoMovieVector3) => {
+    function atPitch(pitch: number): (d: number) => IAutoMovieVector3 {
       const height: number =
         floor +
         toe * Math.sin((Math.max(0, pitch - extension) * Math.PI) / 180);
       return (d: number): IAutoMovieVector3 => ({
-        ...AutoMovieEngineVector3.subtract(kneeAt, AutoMovieEngineVector3.scale(forward, d)),
+        ...AutoMovieEngineVector3.subtract(
+          kneeAt,
+          AutoMovieEngineVector3.scale(forward, d),
+        ),
         y: height,
       });
-    };
-    const foot: (d: number, pitch: number) => IFoot = (
-      d: number,
-      pitch: number,
-    ): IFoot => ({
-      at: atPitch(pitch)(d),
-      heading: yaw,
-      pitch: -pitch,
-      toes: Math.min(extension, pitch),
-      planted: true,
-    });
-    const ankle: (at: IFoot) => IAutoMovieVector3 = (
-      at: IFoot,
-    ): IAutoMovieVector3 =>
-      HumanFoot.pivot(body, side, "mtp", at.at, at.heading, at.pitch).ankle;
-    const back: (pitch: number) => number = (pitch: number): number => {
+    }
+    function foot(d: number, pitch: number): IFoot {
+      return {
+        at: atPitch(pitch)(d),
+        heading: yaw,
+        pitch: -pitch,
+        toes: Math.min(extension, pitch),
+        planted: true,
+      };
+    }
+    function ankle(at: IFoot): IAutoMovieVector3 {
+      return HumanFoot.pivot(
+        body,
+        side,
+        { type: "socket", socket: "mtp" },
+        at.at,
+        at.heading,
+        at.pitch,
+      ).ankle;
+    }
+    function back(pitch: number): number {
       const at: (d: number) => IAutoMovieVector3 = atPitch(pitch);
       const pivot: ReturnType<typeof HumanFoot.prepareAt> = HumanFoot.prepareAt(
         body,
@@ -198,14 +208,15 @@ export namespace kneelKeys {
       for (let i: number = 0; i < 40; i++) {
         const mid: number = (lo + hi) / 2;
         if (
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(pivot(at(mid)).ankle, kneeAt)) <
-          m.shank
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(pivot(at(mid)).ankle, kneeAt),
+          ) < m.shank
         )
           lo = mid;
         else hi = mid;
       }
       return (lo + hi) / 2;
-    };
+    }
     // Six substitutions of the pitch for the slope it gives the shank. The
     // map contracts: a degree of pitch moves the ankle by the toe-joint-to-
     // ankle lever times a radian's share, about 0.12 m / 0.43 m of the shank's
@@ -242,7 +253,9 @@ export namespace kneelKeys {
         -1,
         Math.min(
           1,
-          AutoMovieEngineVector3.dot(from, to) / (AutoMovieEngineVector3.length(from) * AutoMovieEngineVector3.length(to)),
+          AutoMovieEngineVector3.dot(from, to) /
+            (AutoMovieEngineVector3.length(from) *
+              AutoMovieEngineVector3.length(to)),
         ),
       ),
     );
@@ -279,12 +292,18 @@ export namespace kneelKeys {
     let most: number = -Infinity;
     for (const side of ["left", "right"] as const) {
       const range: number = -required(`${side}UpperLeg`, "extension");
-      const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankles[side], hips[side]);
+      const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        ankles[side],
+        hips[side],
+      );
       const length: number = Math.max(
         1e-6,
         Math.min(m.thigh + m.shank, AutoMovieEngineVector3.length(to)),
       );
-      const line: number = Math.atan2(-AutoMovieEngineVector3.dot(to, forward), -to.y);
+      const line: number = Math.atan2(
+        -AutoMovieEngineVector3.dot(to, forward),
+        -to.y,
+      );
       const inside: number = Math.acos(
         Math.max(
           -1,
@@ -329,15 +348,15 @@ export namespace kneelKeys {
     const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
 
     // Standing feet as toes' joints on the floor with their headings.
-    const flat = (
+    function flat(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => {
+    ): IAutoMovieMotionHumanFoot.IPlacement {
       const goal: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
       return {
         ankle: goal.point,
         rotation: goal.rotation ?? HumanFrame.turn(yaw),
       };
-    };
+    }
     const standingFeet: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -345,26 +364,29 @@ export namespace kneelKeys {
       left: flat("left"),
       right: flat("right"),
     };
-    const stood = (side: AutoMovieHumanSide): IFoot => ({
-      at: HumanFoot.point(body, side, "mtp", standingFeet[side]),
-      heading: HumanFoot.heading(standingFeet[side].rotation),
-      pitch: 0,
-      toes: 0,
-      planted: true,
-    });
+    function stood(side: AutoMovieHumanSide): IFoot {
+      return {
+        at: HumanFoot.point(body, side, "mtp", standingFeet[side]),
+        heading: HumanFoot.heading(standingFeet[side].rotation),
+        pitch: 0,
+        toes: 0,
+        planted: true,
+      };
+    }
     const foot0: Record<AutoMovieHumanSide, IFoot> = {
       left: stood("left"),
       right: stood("right"),
     };
-    const ankleOf: (
-      side: AutoMovieHumanSide,
-      foot: IFoot,
-    ) => IAutoMovieVector3 = (
-      side: AutoMovieHumanSide,
-      foot: IFoot,
-    ): IAutoMovieVector3 =>
-      HumanFoot.pivot(body, side, "mtp", foot.at, foot.heading, foot.pitch)
-        .ankle;
+    function ankleOf(side: AutoMovieHumanSide, foot: IFoot): IAutoMovieVector3 {
+      return HumanFoot.pivot(
+        body,
+        side,
+        { type: "socket", socket: "mtp" },
+        foot.at,
+        foot.heading,
+        foot.pitch,
+      ).ankle;
+    }
 
     // The kneeling height: the knee joint a shank radius over the floor, the
     // hip joint a thigh above it.
@@ -392,7 +414,10 @@ export namespace kneelKeys {
       across: AutoMovieEngineVector3.subtract(rest[f], rest[k]),
       ...(at === undefined ? {} : { at }),
     });
-    const rootKneel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hipK, rest[k]);
+    const rootKneel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      hipK,
+      rest[k],
+    );
 
     const kneeK: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       hipK,
@@ -400,12 +425,11 @@ export namespace kneelKeys {
     );
     const backFoot: IFoot = tucked(body, k, kneeK, yaw, foot0[k].at.y);
 
-    const feet: (front: IFoot) => IKey["feet"] = (
-      front: IFoot,
-    ): IKey["feet"] =>
-      f === "left"
+    function feet(front: IFoot): IKey["feet"] {
+      return f === "left"
         ? { left: front, right: backFoot }
         : { left: backFoot, right: front };
+    }
     // A front foot the knee came down ahead of trails it on its toes.
     const trail: IFoot = kneelTrailingFoot(
       body,
@@ -463,7 +487,9 @@ export namespace kneelKeys {
       pivot: AutoMovieEngineVector3.subtract(kneeK, rest[k]),
       extension: Math.min(
         1,
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(frontAnkle, standingHips[f])) /
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(frontAnkle, standingHips[f]),
+        ) /
           (m.thigh + m.shank),
       ),
     };

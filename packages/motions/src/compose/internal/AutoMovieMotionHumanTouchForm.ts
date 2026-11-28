@@ -137,8 +137,12 @@ export namespace AutoMovieMotionHumanTouchForm {
     side: AutoMovieHumanSide,
   ): IAutoMovieVector3 {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
-    const across = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)));
+    function across(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)),
+      );
+    }
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { x: 0, y: 0, z: 0 },
       yaw,
@@ -158,7 +162,9 @@ export namespace AutoMovieMotionHumanTouchForm {
     // 0.3 of the normal the second lies almost fully across it.
     const first: IAutoMovieVector3 = across(candidates[0]!);
     return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.length(first) > 0.3 ? first : across(candidates[1]!),
+      AutoMovieEngineVector3.length(first) > 0.3
+        ? first
+        : across(candidates[1]!),
     );
   }
 }

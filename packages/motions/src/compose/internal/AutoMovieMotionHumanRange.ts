@@ -76,40 +76,23 @@ export namespace AutoMovieMotionHumanRange {
 
   /*
    * The share of a level, scaled or not.
-   * Parameter amount: A level, or a level with a scale.
+   * Parameter input: A level, or a level with a scale.
    * Returns: The share, in (0, 1].
    * When the scale lies outside [0.5, 1.5] or the scaled share
    * exceeds 1.
    */
-  export function share(amount: ShareAmount): number {
-    if (typeof amount === "string") return LEVELS[amount];
-    if (!(amount.scale >= 0.5 && amount.scale <= 1.5)) {
-      const names: IAutoMovieMotionHumanRange.Level[] = Object.keys(
-        LEVELS,
-      ) as IAutoMovieMotionHumanRange.Level[];
-      const next: IAutoMovieMotionHumanRange.Level | undefined =
-        names[names.indexOf(amount.level) + (amount.scale > 1 ? 1 : -1)];
-      throw new Error(
-        `A scale of ${amount.scale} on ${amount.level} lies outside [0.5, 1.5]; ${
-          next === undefined
-            ? "state explicit degrees"
-            : `use the level ${next}`
-        }`,
-      );
-    }
-    const scaled: number = LEVELS[amount.level] * amount.scale;
-    if (scaled > 1)
-      throw new Error(
-        `${amount.level} scaled by ${amount.scale} exceeds the whole range`,
-      );
-    return scaled;
+  export function share(input: IAutoMovieMotionHumanRange.ShareAmount): number {
+    const amount: IAutoMovieMotionHumanRange.AmountSource = admitAmount(input);
+    if (amount.type === "explicit")
+      throw new Error("A range share needs a level or a scaled level");
+    return shareOf(amount);
   }
 
   /*
    * The clinical degrees of a joint's motion by an amount.
    * Parameter bone: The joint.
    * Parameter motion: The motion.
-   * Parameter amount: The amount, on any rung.
+   * Parameter input: The amount, on any rung.
    * Returns: Signed degrees, as the posture's clinical angles are.
    * When the joint has no range, the motion's axis is locked or
    * has no room, explicit degrees are negative or past the limit, or an
@@ -118,12 +101,12 @@ export namespace AutoMovieMotionHumanRange {
   export function degrees(
     bone: AutoMovieHumanoidBone,
     motion: IAutoMovieMotionHumanRange.Motion,
-    amount: IAutoMovieMotionHumanRange.Amount,
+    input: IAutoMovieMotionHumanRange.Amount,
   ): number {
     const end: number | null = limit(bone, motion);
     if (end === null) throw new Error(`${bone} has no range in ${motion}`);
-    if (typeof amount === "string" || "level" in amount)
-      return share(amount) * end;
+    const amount: IAutoMovieMotionHumanRange.AmountSource = admitAmount(input);
+    if (amount.type !== "explicit") return shareOf(amount) * end;
     checked(amount, Math.abs(end), `${bone} ${motion}`);
     return Math.sign(end) * amount.degrees;
   }
@@ -158,15 +141,15 @@ export namespace AutoMovieMotionHumanRange {
 
   /*
    * The trunk's lean by an amount: a share of the reach's lean limit.
-   * Parameter amount: The amount, on any rung.
+   * Parameter input: The amount, on any rung.
    * Returns: Degrees, not negative.
    * When explicit degrees are negative or past the limit, or an
    * explicit source is empty.
    */
-  export function lean(amount: IAutoMovieMotionHumanRange.Amount): number {
+  export function lean(input: IAutoMovieMotionHumanRange.Amount): number {
     const end: number = AutoMovieMotionHumanReach.LEAN_LIMIT;
-    if (typeof amount === "string" || "level" in amount)
-      return share(amount) * end;
+    const amount: IAutoMovieMotionHumanRange.AmountSource = admitAmount(input);
+    if (amount.type !== "explicit") return shareOf(amount) * end;
     checked(amount, end, "the trunk's lean");
     return amount.degrees;
   }
@@ -186,11 +169,42 @@ export namespace AutoMovieMotionHumanRange {
 }
 
 /*
- * The alternatives of `ShareAmount`'s site.
+ * The tagged source of an amount. A level name is the shorthand of the level
+ * form, and untagged scaled and explicit amounts predate the tag; the type
+ * gives each the other's fields as `never`, so its `level` tells them apart.
  */
-type ShareAmount =
-  | IAutoMovieMotionHumanRange.Level
-  | IAutoMovieMotionHumanRange.IScaled;
+function admitAmount(
+  input: IAutoMovieMotionHumanRange.Amount,
+): IAutoMovieMotionHumanRange.AmountSource {
+  if (typeof input === "string") return { type: "level", level: input };
+  if (input.type !== undefined) return input;
+  return input.level === undefined
+    ? { type: "explicit", degrees: input.degrees, source: input.source }
+    : { type: "scaled", level: input.level, scale: input.scale };
+}
+
+function shareOf(amount: IAutoMovieMotionHumanRange.LevelSource): number {
+  const { LEVELS, LEVEL_NAMES }: typeof AutoMovieMotionHumanRange =
+    AutoMovieMotionHumanRange;
+  if (amount.type === "level") return LEVELS[amount.level];
+  if (amount.scale < 0.5 || amount.scale > 1.5) {
+    const next: IAutoMovieMotionHumanRange.Level | undefined =
+      LEVEL_NAMES[
+        LEVEL_NAMES.indexOf(amount.level) + (amount.scale > 1 ? 1 : -1)
+      ];
+    throw new Error(
+      `A scale of ${amount.scale} on ${amount.level} lies outside [0.5, 1.5]; ${
+        next === undefined ? "state explicit degrees" : `use the level ${next}`
+      }`,
+    );
+  }
+  const scaled: number = LEVELS[amount.level] * amount.scale;
+  if (scaled > 1)
+    throw new Error(
+      `${amount.level} scaled by ${amount.scale} exceeds the whole range`,
+    );
+  return scaled;
+}
 
 /*
  * Refuses explicit degrees that are unsourced, negative or past a limit.

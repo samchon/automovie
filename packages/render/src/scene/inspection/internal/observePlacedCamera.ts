@@ -1,9 +1,12 @@
-import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { AutoMovieEngineValidation } from "@automovie/engine";
-import type { IAutoMovieCameraInspection, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieCameraInspection,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
 import type { Mesh } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../../draw/IAutoMovieRenderDrawScene";
+import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
@@ -32,20 +35,28 @@ export function observePlacedCamera(
   const { sample, targets } = props;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-  const distinct: Map<string, AutoMovieRenderInspectionCamera.IObservePlacedRequirement> = new Map(
+  const distinct: Map<
+    string,
+    AutoMovieRenderInspectionCamera.IObservePlacedRequirement
+  > = new Map(
     targets.map(
-      (requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement): [string, AutoMovieRenderInspectionCamera.IObservePlacedRequirement] => [
-        requirement.path,
-        requirement,
-      ],
+      (
+        requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
+      ): [
+        string,
+        AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
+      ] => [requirement.path, requirement],
     ),
   );
   if (distinct.size === 0) return { findings, coverage };
 
   // Only the interactive preview is budgeted; capture and delivery must finish.
   const preview: boolean = sample.mode === "viewer";
-  const share: (budget: number) => number = (budget: number): number =>
-    preview ? Math.floor(budget / distinct.size) : Number.MAX_SAFE_INTEGER;
+  function share(budget: number): number {
+    return preview
+      ? Math.floor(budget / distinct.size)
+      : Number.MAX_SAFE_INTEGER;
+  }
   const rayTriangles: number = share(PREVIEW_RAY_TRIANGLE_BUDGET);
   const clipTriangles: number = share(PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET);
   for (const requirement of distinct.values()) {
@@ -61,11 +72,12 @@ export function observePlacedCamera(
       !preview && maxOcclusionRatio !== undefined
         ? sample.auditRaster
         : undefined;
-    const initial: IAutoMovieCameraInspection.IResult =
-      observeCameraInspection({
+    const initial: IAutoMovieCameraInspection.IResult = observeCameraInspection(
+      {
         ...input,
         triangleBudget: raster === undefined ? rayTriangles : 0,
-      });
+      },
+    );
     const grade: IAutoMovieCameraInspection.Framing = initial.framing;
     const framing: IRow = {
       check: "camera-framing",
@@ -80,19 +92,28 @@ export function observePlacedCamera(
     if (grade === "unavailable") {
       const reason: string =
         "No certified placed subject bounds for the delivery projection.";
-      coverage.push({ ...framing, status: "unsupported", reason });
+      coverage.push({
+        ...framing,
+        success: false,
+        type: "unsupported",
+        reason,
+      });
       if (occlusion.required)
-        coverage.push({ ...occlusion, status: "unsupported", reason });
+        coverage.push({
+          ...occlusion,
+          success: false,
+          type: "unsupported",
+          reason,
+        });
       continue;
     }
-    coverage.push({ ...framing, status: "checked" });
+    coverage.push({ ...framing, success: true });
     if (
       grade === "outside" ||
       grade === "before-near" ||
       grade === "past-far"
     ) {
-      const failure: { code: string; description: string } =
-        FRAMING_FAILURES[grade];
+      const failure: IObservePlacedCameraFailure = FRAMING_FAILURES[grade];
       findings.push({
         check: framing.check,
         key: path,
@@ -106,7 +127,8 @@ export function observePlacedCamera(
       if (occlusion.required)
         coverage.push({
           ...occlusion,
-          status: "excluded",
+          success: false,
+          type: "excluded",
           reason: "Framing already excludes the required subject.",
         });
       continue;
@@ -130,13 +152,18 @@ export function observePlacedCamera(
         triangleBudget: clipTriangles,
       });
     coverage.push(
-      clip.status === "over-budget"
-        ? { ...nearClip, status: "deferred", reason: clip.reason }
-        : clip.status === "unmeasured"
-          ? { ...nearClip, status: "unsupported", reason: clip.reason }
-          : { ...nearClip, status: "checked" },
+      !clip.success && clip.type === "over-budget"
+        ? { ...nearClip, success: false, type: "deferred", reason: clip.reason }
+        : !clip.success && clip.type === "unmeasured"
+          ? {
+              ...nearClip,
+              success: false,
+              type: "unsupported",
+              reason: clip.reason,
+            }
+          : { ...nearClip, success: true },
     );
-    if (clip.status === "clipped")
+    if (clip.success && clip.type === "clipped")
       findings.push({
         check: nearClip.check,
         key: path,
@@ -166,7 +193,7 @@ export function observePlacedCamera(
       key: path,
       required: false,
     };
-    if (grade === "possible") coverage.push({ ...edge, status: "checked" });
+    if (grade === "possible") coverage.push({ ...edge, success: true });
     else
       coverage.push(
         reportFrameEdge(
@@ -177,9 +204,9 @@ export function observePlacedCamera(
             meshes,
             ...(targetBounds === undefined ? {} : { bounds: targetBounds }),
             triangleBudget:
-              clip.status === "over-budget"
+              !clip.success && clip.type === "over-budget"
                 ? 0
-                : clip.status === "unmeasured"
+                : !clip.success && clip.type === "unmeasured"
                   ? clipTriangles
                   : clipTriangles - clip.triangles,
           }),
@@ -187,11 +214,12 @@ export function observePlacedCamera(
       );
     if (
       maxOcclusionRatio !== undefined &&
-      (!Number.isFinite(maxOcclusionRatio) || maxOcclusionRatio < 0 || maxOcclusionRatio > 1)
+      (maxOcclusionRatio < 0 || maxOcclusionRatio > 1)
     ) {
       coverage.push({
         ...occlusion,
-        status: "unsupported",
+        success: false,
+        type: "unsupported",
         reason: "The authored maximum occlusion ratio must be in [0, 1].",
       });
       continue;
@@ -214,8 +242,8 @@ export function observePlacedCamera(
           width: sample.width,
           height: sample.height,
         });
-      if (attempt.status === "measured") {
-        coverage.push({ ...occlusion, status: "checked" });
+      if (attempt.success) {
+        coverage.push({ ...occlusion, success: true });
         reportPixels(findings, path, attempt, maxOcclusionRatio, grade);
         continue;
       }
@@ -260,14 +288,16 @@ export function observePlacedCamera(
       occlusion.required
         ? {
             ...occlusion,
-            status: raster === undefined ? "deferred" : "unsupported",
+            success: false,
+            type: raster === undefined ? "deferred" : "unsupported",
             reason: audit,
           }
         : observation.status === "witnesses"
-          ? { ...occlusion, status: "checked" }
+          ? { ...occlusion, success: true }
           : {
               ...occlusion,
-              status: preview ? "deferred" : "unsupported",
+              success: false,
+              type: preview ? "deferred" : "unsupported",
               reason: "No sparse delivery ray reached the subject's surface.",
             },
     );
@@ -305,10 +335,7 @@ type IRow = Pick<
  * A stable diagnostic text for each confirmed framing exclusion.
  */
 const FRAMING_FAILURES: Readonly<
-  Record<
-    "outside" | "before-near" | "past-far",
-    { code: string; description: string }
-  >
+  Record<"outside" | "before-near" | "past-far", IFramingFailuresEntry>
 > = {
   outside: {
     code: "camera-subject-outside-frame",
@@ -331,10 +358,7 @@ const FRAMING_FAILURES: Readonly<
 function reportPixels(
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
   path: string,
-  attempt: Extract<
-    measureCameraOcclusionPixels.IResult,
-    { status: "measured" }
-  >,
+  attempt: Extract<measureCameraOcclusionPixels.IResult, { success: true }>,
   maxOcclusionRatio: number,
   grade: IAutoMovieCameraInspection.Framing,
 ): void {
@@ -399,10 +423,18 @@ function reportFrameEdge(
   row: IRow,
   result: AutoMovieRenderInspectionCamera.IFrameEdgeResult,
 ): IAutoMovieInspectionDiagnostics.ICoverage {
-  if (result.status === "unmeasured")
-    return { ...row, status: "unsupported", reason: result.reason };
-  if (result.status === "inside" || result.surface.status === "clear")
-    return { ...row, status: "checked" };
+  if (!result.success)
+    return {
+      ...row,
+      success: false,
+      type: "unsupported",
+      reason: result.reason,
+    };
+  if (
+    result.type === "inside" ||
+    (result.surface.success && result.surface.type === "clear")
+  )
+    return { ...row, success: true };
   const { crossings, surface } = result;
   const extents: number[] = crossings.flatMap(
     (crossing: AutoMovieRenderInspectionCamera.IFrameEdgeCrossing): number[] =>
@@ -414,7 +446,8 @@ function reportFrameEdge(
         crossing.side,
     )
     .join(" ");
-  const confirmed: boolean = surface.status === "cut" && surface.opaque;
+  const confirmed: boolean =
+    surface.success && surface.type === "cut" && surface.opaque;
   findings.push({
     check: row.check,
     key: row.key,
@@ -441,7 +474,7 @@ function reportFrameEdge(
                   },
                 ],
         ),
-        ...(surface.status === "cut"
+        ...(surface.success && surface.type === "cut"
           ? [
               {
                 name: "frame-edge-triangles",
@@ -462,11 +495,22 @@ function reportFrameEdge(
       ],
     },
   });
-  return surface.status === "cut"
-    ? { ...row, status: "checked" }
+  return surface.success && surface.type === "cut"
+    ? { ...row, success: true }
     : {
         ...row,
-        status: surface.status === "over-budget" ? "deferred" : "unsupported",
+        success: false,
+        type: surface.type === "over-budget" ? "deferred" : "unsupported",
         reason: surface.reason,
       };
+}
+
+interface IObservePlacedCameraFailure {
+  code: string;
+  description: string;
+}
+
+interface IFramingFailuresEntry {
+  code: string;
+  description: string;
 }

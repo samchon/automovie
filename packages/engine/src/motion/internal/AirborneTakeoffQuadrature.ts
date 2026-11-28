@@ -21,57 +21,12 @@ import type { AirborneQuadratureAggregateTypes } from "./AirborneQuadratureAggre
  * Parameter props: The finite interval, pure integrand, output-error measure and
  * budget.
  * Returns: The Richardson-corrected integral vector.
- * When data are non-finite, dimensions change, the budget is
- * invalid, or a required panel cannot be bisected at machine resolution.
+ * When the interval is not forward, dimensions change, the budget is
+ * negative, or a required panel cannot be bisected at machine resolution.
  */
-export function AirborneTakeoffQuadrature(props: {
-  /*
-   * Interval start, seconds.
-   */
-  t0: number;
-
-  /*
-   * Interval end after t0, seconds.
-   */
-  t1: number;
-
-  /*
-   * Pure finite integrand with one fixed positive vector dimension.
-   */
-  read: (seconds: number) => readonly number[];
-
-  /*
-   * Nonnegative output-error budget in the measure's unit.
-   */
-  tolerance: number;
-
-  /*
-   * Pure nonnegative norm-like measure of one panel's absolute component
-   * errors, using the current whole integral. Infinity requests refinement; NaN
-   * and negative errors are invalid.
-   */
-  error: (value: readonly number[], error: readonly number[]) => number;
-
-  /*
-   * Optional exact decomposition
-   * error(value,e)=dot(weights(value),components(e)), with nonnegative
-   * fixed-dimension coordinates. The caller owns this mathematical premise;
-   * arbitrary measures retain the original full scan. Current weights are
-   * recomputed after every split and aggregate-addition roundoff is charged
-   * through error.
-   */
-  separable?: {
-    /*
-     * Fixed nonnegative panel-error coordinates independent of the whole
-     * integral.
-     */
-    components: (error: readonly number[]) => readonly number[];
-    /*
-     * Current nonnegative coordinate weights, recomputed once per integral.
-     */
-    weights: (value: readonly number[]) => readonly number[];
-  };
-}): number[] {
+export function AirborneTakeoffQuadrature(
+  props: IAirborneTakeoffQuadratureProps,
+): number[] {
   /*
    * One leaf's samples, half rules and corrected integral/error vectors.
    */
@@ -131,18 +86,14 @@ export function AirborneTakeoffQuadrature(props: {
      */
     error: number[];
   }
-  if (!(props.t1 > props.t0))
+  if (props.t1 <= props.t0)
+    throw new Error("AirborneTakeoffQuadrature needs a forward interval");
+  if (props.tolerance < 0)
     throw new Error(
-      "AirborneTakeoffQuadrature needs a finite forward interval",
-    );
-  if (!(props.tolerance >= 0))
-    throw new Error(
-      "AirborneTakeoffQuadrature needs a finite nonnegative error budget",
+      "AirborneTakeoffQuadrature needs a nonnegative error budget",
     );
   let dimensions: number | undefined;
-  const read: (t: number) => readonly number[] = (
-    t: number,
-  ): readonly number[] => {
+  function read(t: number): readonly number[] {
     const value: readonly number[] = props.read(t);
     dimensions ??= value.length;
     if (dimensions === 0 || value.length !== dimensions)
@@ -150,43 +101,31 @@ export function AirborneTakeoffQuadrature(props: {
         `AirborneTakeoffQuadrature needs a nonempty fixed-dimension vector at ${t} s`,
       );
     return [...value];
-  };
-  const simpson: (
+  }
+  function simpson(
     a: number,
     b: number,
     fa: readonly number[],
     fm: readonly number[],
     fb: readonly number[],
-  ) => number[] = (
-    a: number,
-    b: number,
-    fa: readonly number[],
-    fm: readonly number[],
-    fb: readonly number[],
-  ): number[] =>
-    fa.map(
+  ): number[] {
+    return fa.map(
       (v: number, i: number): number =>
         ((b - a) / 6) * (v + 4 * fm[i]! + fb[i]!),
     );
-  const panel: (
+  }
+  function panel(
     a: number,
     b: number,
     fa: readonly number[],
     fm: readonly number[],
     fb: readonly number[],
     coarse: readonly number[],
-  ) => IPanel = (
-    a: number,
-    b: number,
-    fa: readonly number[],
-    fm: readonly number[],
-    fb: readonly number[],
-    coarse: readonly number[],
-  ): IPanel => {
+  ): IPanel {
     const m: number = a + (b - a) / 2;
     const l: number = a + (m - a) / 2;
     const r: number = m + (b - m) / 2;
-    if (!(a < l && l < m && m < r && r < b))
+    if (a >= l || l >= m || m >= r || r >= b)
       throw new Error(
         `AirborneTakeoffQuadrature cannot resolve ${a} to ${b} s`,
       );
@@ -220,7 +159,7 @@ export function AirborneTakeoffQuadrature(props: {
         scale[i]! + Math.abs(v) === scale[i]! ? 0 : Math.abs(v),
       ),
     };
-  };
+  }
   const fa: readonly number[] = read(props.t0);
   const fm: readonly number[] = read(props.t0 + (props.t1 - props.t0) / 2);
   const fb: readonly number[] = read(props.t1);
@@ -251,7 +190,7 @@ export function AirborneTakeoffQuadrature(props: {
         tree.read();
       const weights: readonly number[] = props.separable.weights(value);
       const rounding: number = props.error(value, roundoff);
-      if (!(rounding >= 0))
+      if (rounding < 0)
         throw new Error(
           "AirborneTakeoffQuadrature received an invalid panel error",
         );
@@ -301,7 +240,7 @@ export function AirborneTakeoffQuadrature(props: {
     let largest: number = -1;
     for (let i: number = 0; i < leaves.length; i++) {
       const score: number = props.error(value, leaves[i]!.error);
-      if (!(score >= 0))
+      if (score < 0)
         throw new Error(
           "AirborneTakeoffQuadrature received an invalid panel error",
         );
@@ -321,4 +260,55 @@ export function AirborneTakeoffQuadrature(props: {
       panel(m, leaf.b, leaf.fm, leaf.fr, leaf.fb, leaf.right),
     );
   }
+}
+
+interface IAirborneTakeoffQuadraturePropsSeparable {
+  /*
+   * Fixed nonnegative panel-error coordinates independent of the whole
+   * integral.
+   */
+  components: (error: readonly number[]) => readonly number[];
+  /*
+   * Current nonnegative coordinate weights, recomputed once per integral.
+   */
+  weights: (value: readonly number[]) => readonly number[];
+}
+
+interface IAirborneTakeoffQuadratureProps {
+  /*
+   * Interval start, seconds.
+   */
+  t0: number;
+
+  /*
+   * Interval end after t0, seconds.
+   */
+  t1: number;
+
+  /*
+   * Pure finite integrand with one fixed positive vector dimension.
+   */
+  read: (seconds: number) => readonly number[];
+
+  /*
+   * Nonnegative output-error budget in the measure's unit.
+   */
+  tolerance: number;
+
+  /*
+   * Pure nonnegative norm-like measure of one panel's absolute component
+   * errors, using the current whole integral. Infinity requests refinement; Negative
+   * errors are invalid.
+   */
+  error: (value: readonly number[], error: readonly number[]) => number;
+
+  /*
+   * Optional exact decomposition
+   * error(value,e)=dot(weights(value),components(e)), with nonnegative
+   * fixed-dimension coordinates. The caller owns this mathematical premise;
+   * arbitrary measures retain the original full scan. Current weights are
+   * recomputed after every split and aggregate-addition roundoff is charged
+   * through error.
+   */
+  separable?: IAirborneTakeoffQuadraturePropsSeparable;
 }

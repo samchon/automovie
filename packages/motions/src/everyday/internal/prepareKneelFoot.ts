@@ -50,7 +50,7 @@ export function prepareKneelFoot(
     const start: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
       body,
       side,
-      "mtp",
+      { type: "socket", socket: "mtp" },
       from.at,
       from.heading,
       from.pitch,
@@ -58,7 +58,7 @@ export function prepareKneelFoot(
     const end: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
       body,
       side,
-      "mtp",
+      { type: "socket", socket: "mtp" },
       to.at,
       to.heading,
       to.pitch,
@@ -91,7 +91,9 @@ export function prepareKneelFoot(
     const l: number = timed
       ? Math.min(1, Math.max(0, (linear - lift) / (strike - lift)))
       : linear;
-    const s: number = timed ? AutoMovieEngineMotionSampling.minimumJerkShare(l) : share;
+    const s: number = timed
+      ? AutoMovieEngineMotionSampling.minimumJerkShare(l)
+      : share;
     return {
       placement: place(s, l),
       planted: !moves || s <= 0 || s >= 1,

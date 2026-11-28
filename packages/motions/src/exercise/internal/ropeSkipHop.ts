@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanRopeSkip,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A rope hop's timetable and lift: the flight (0.26 s by default, the rope's
@@ -158,7 +158,7 @@ export namespace ropeSkipHop {
 }
 
 /*
- * Check that every phase sample occupies a distinct finite clock instant.
+ * Check that every phase sample occupies a distinct clock instant.
  */
 function ordered(times: readonly number[]): boolean {
   return times.every(

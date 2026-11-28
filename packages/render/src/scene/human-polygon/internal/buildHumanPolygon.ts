@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { reportResourceRetirement } from "../../internal/reportResourceRetirement";
 import type { AutoMovieRenderHumanPolygon } from "../../AutoMovieRenderHumanPolygon";
+import { reportResourceRetirement } from "../../internal/reportResourceRetirement";
 import { applyHumanPolygonPose } from "./applyHumanPolygonPose";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
@@ -47,23 +47,13 @@ import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors
  */
 export function buildHumanPolygon(
   output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
-  options: {
-    /*
-     * RGB hex overrides for matching emitted parts; omitted parts retain clay.
-     */
-    partColors?: Readonly<Record<string, number>>;
-    /*
-     * Source pose, actor frame and authored polygon cues for optional
-     * time-based drawing.
-     */
-    presentation?: AutoMovieRenderHumanPolygon.IPresentation;
-  } = {},
+  options: IBuildHumanPolygonOptions = {},
 ): AutoMovieRenderHumanPolygon.IDrawing {
   createHumanPolygonPalette.validate(options.partColors);
   const bones: Map<string, IAutoMovieHumanBindBone> = new Map();
   const placements: Map<string, IAutoMovieHumanBonePlacement> = new Map();
   for (const bone of output.bones) {
-    if (bones.has(bone.bone) || !(bone.radius > 0))
+    if (bones.has(bone.bone) || bone.radius <= 0)
       throw new Error(`Invalid polygon skeleton bone: ${bone.bone}`);
     bones.set(bone.bone, bone);
   }
@@ -82,14 +72,12 @@ export function buildHumanPolygon(
    * the supplied rest bones. Bound retention and release resources: Borrows map
    * entries only for synchronous construction.
    */
-  const boneAt: (name: string) => IAutoMovieHumanBindBone = (
-    name: string,
-  ): IAutoMovieHumanBindBone => {
+  function boneAt(name: string): IAutoMovieHumanBindBone {
     const bone: IAutoMovieHumanBindBone | undefined = bones.get(name);
     if (bone === undefined)
       throw new Error(`Missing polygon skeleton bone: ${name}`);
     return bone;
-  };
+  }
   const object: THREE.Group = new THREE.Group();
   object.name = "human.polygon";
   const surface: THREE.Group = new THREE.Group();
@@ -124,7 +112,7 @@ export function buildHumanPolygon(
   let samplePresentation:
     | ReturnType<typeof prepareHumanPolygonPresentation>
     | undefined;
-  let retirementFailure: { error: unknown } | undefined;
+  let retirementFailure: IBuildHumanPolygonRetirementFailure | undefined;
 
   /*
    * Guard the existing palette lifetime before replacing display colours.
@@ -140,12 +128,10 @@ export function buildHumanPolygon(
    * palette owns current/uncertain material pools; this guard adds no native
    * resource.
    */
-  const setPartColors: (colors?: Readonly<Record<string, number>>) => void = (
-    colors?: Readonly<Record<string, number>>,
-  ): void => {
+  function setPartColors(colors?: Readonly<Record<string, number>>): void {
     if (disposed) throw new Error("Polygon drawing is disposed");
     palette.setPartColors(colors);
-  };
+  }
 
   /*
    * Register the original module's actual surface and diagnostic bone frames.
@@ -163,19 +149,13 @@ export function buildHumanPolygon(
    * inventory. Bound retention and release resources: Newly emitted buffers
    * transfer to the drawing inventory and registries until terminal disposal.
    */
-  const add: (
+  function add(
     bone: IAutoMovieHumanBindBone,
     rings: buildHumanPolygonModule.ISection[],
     axis: THREE.Vector3,
     breadth?: THREE.Vector3,
     topPole?: [number, number, number],
-  ) => THREE.Group = (
-    bone: IAutoMovieHumanBindBone,
-    rings: buildHumanPolygonModule.ISection[],
-    axis: THREE.Vector3,
-    breadth?: THREE.Vector3,
-    topPole?: [number, number, number],
-  ): THREE.Group => {
+  ): THREE.Group {
     const placement: IAutoMovieHumanBonePlacement | undefined = placements.get(
       bone.bone,
     );
@@ -202,7 +182,7 @@ export function buildHumanPolygon(
     groups.set(bone.bone, group);
     bindings.set(bone.bone, [group, diagnostic]);
     return group;
-  };
+  }
 
   /*
    * Preserve original one-attempt resource retirement and sticky failures.
@@ -222,9 +202,7 @@ export function buildHumanPolygon(
    * on success; failed retirement preserves the bounded uncertain owners and
    * original cause.
    */
-  const dispose: (primary?: { error: unknown }) => void = (primary?: {
-    error: unknown;
-  }): void => {
+  function dispose(primary?: IBuildHumanPolygonDisposePrimary): void {
     if (retirementFailure !== undefined) throw retirementFailure.error;
     if (disposed) return;
     disposed = true;
@@ -258,7 +236,7 @@ export function buildHumanPolygon(
       retirementFailure = { error };
       throw error;
     }
-  };
+  }
   let headObject: THREE.Group;
   let headMesh: THREE.Mesh;
   let headBox: THREE.Box3;
@@ -269,7 +247,11 @@ export function buildHumanPolygon(
       boneAt,
       add,
     ));
-    headAnchors = resolveHumanPolygonFaceAnchors(bones, headMesh.geometry, headBox);
+    headAnchors = resolveHumanPolygonFaceAnchors(
+      bones,
+      headMesh.geometry,
+      headBox,
+    );
     // Non-emitted driving joints remain real scene nodes for attachments and
     // world-space inspection, using the same admitted evaluator placements.
     for (const bone of output.bones) {
@@ -326,4 +308,24 @@ export function buildHumanPolygon(
       drawing.setPose(samplePresentation(seconds));
     };
   return drawing;
+}
+
+interface IBuildHumanPolygonOptions {
+  /*
+   * RGB hex overrides for matching emitted parts; omitted parts retain clay.
+   */
+  partColors?: Readonly<Record<string, number>>;
+  /*
+   * Source pose, actor frame and authored polygon cues for optional
+   * time-based drawing.
+   */
+  presentation?: AutoMovieRenderHumanPolygon.IPresentation;
+}
+
+interface IBuildHumanPolygonRetirementFailure {
+  error: unknown;
+}
+
+interface IBuildHumanPolygonDisposePrimary {
+  error: unknown;
 }

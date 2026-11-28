@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -17,9 +20,9 @@ import type {
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
@@ -45,7 +48,7 @@ export function climbStairsRail(
   rail: IAutoMovieMotionHumanClimbStairs.IRail,
 ): IAutoMovieMotionHumanActionPlan {
   const subject: string | undefined = context.params.on;
-  const refuse = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "rail.point",
@@ -53,7 +56,7 @@ export function climbStairsRail(
       reason,
       fix: "name a reachable fixed stair rail and stage the performer beside it",
     });
-  };
+  }
   if (subject === undefined)
     return refuse("a handrail needs the flight's prop subject");
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
@@ -66,7 +69,7 @@ export function climbStairsRail(
     read.prop.motion !== undefined ||
     read.prop.hasArticulations === true ||
     bar?.length === undefined ||
-    !(bar.length > 0)
+    bar.length <= 0
   )
     return refuse(subject + " has no stationary bar " + rail.point);
   const model: IAutoMovieRigidTransform = read.frame(context.start);
@@ -87,7 +90,8 @@ export function climbStairsRail(
     HumanHandTarget.prepareFrame(body, side, normal, {
       surface: "grip",
       shape: "relaxed",
-      forward: side === "left" ? AutoMovieEngineVector3.scale(along, -1) : along,
+      forward:
+        side === "left" ? AutoMovieEngineVector3.scale(along, -1) : along,
     });
   const offset: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
   const entry: Parameters<typeof AutoMovieMotionHumanArm.carry>[2] = {

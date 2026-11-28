@@ -19,10 +19,12 @@ import { storyTime } from "./storyTime";
  * here: a non-finite bound or pin yields a non-finite end, and an inverted
  * window yields an inverted interval, for the caller to refuse.
  */
-export const storyInterval = (
+export function storyInterval(
   pin: IAutoMovieShotStoryTime,
   window: IAutoMovieStoryInterval.IWindow,
-): IAutoMovieStoryInterval.IResult => ({
-  from: storyTime(pin, window.from),
-  to: storyTime(pin, window.to),
-});
+): IAutoMovieStoryInterval.IResult {
+  return {
+    from: storyTime(pin, window.from),
+    to: storyTime(pin, window.to),
+  };
+}

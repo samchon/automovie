@@ -21,10 +21,9 @@ import { give as giveLaw } from "../reaction/internal/give";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanReaction`: What a person reacts to without being touched: a gunshot's
- *   or a cannon's report reaches a listener when its sound has crossed the
- *   distance between them, so a startle synced to it begins that much after the
- *   shot.
+ * - `Model`: What a person reacts to without being touched: a gunshot's or a
+ *   cannon's report reaches a listener when its sound has crossed the distance
+ *   between them, so a startle synced to it begins that much after the shot.
  * - `ReactionSource`: Where the blow a reaction answers comes from: a person's
  *   region read where that person is at the second, not where the performer saw
  *   them a reaction time earlier (`HumanPerception.REACTION`).
@@ -96,11 +95,11 @@ export namespace AutoMovieMotionHumanReaction {
    * them, so a startle synced to it begins that much after the shot.
    *
    * The delay is the distance over the speed of sound of the engine's one air
-   * (`AutoMovieEngineAir.SOUND`, the ICAO Standard Atmosphere at sea level). The
-   * report is a cue instant, not a hit: it delivers no impulse, and the
+   * (`AutoMovieEngineAir.SOUND`, the ICAO Standard Atmosphere at sea level).
+   * The report is a cue instant, not a hit: it delivers no impulse, and the
    * reaction's own latency is the sync's to add (`latency: "reaction"`).
    */
-  export import HumanReaction = HumanReactionSource;
+  export import Model = HumanReactionSource;
 
   /**
    * Where the blow a reaction answers comes from: a person's region read where

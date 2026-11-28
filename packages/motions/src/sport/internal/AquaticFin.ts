@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -51,15 +54,11 @@ export namespace AquaticFin {
 
     // The flutter kick laid over a key's legs, at a share `k` of its
     // stroke, so a kick that starts from still legs grows in without a jump.
-    const kick: (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-      k?: number,
-    ) => IAutoMovieMotionHumanPosture = (
+    function kick(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
       k: number = 1,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const kicked: IAutoMovieMotionHumanPosture["joints"] = legs(
         2 * Math.PI * KICK * t,
       );
@@ -80,16 +79,20 @@ export namespace AquaticFin {
         ];
       }
       return { ...posture, joints };
-    };
-    const place = (
+    }
+    function place(
       posture: IAutoMovieMotionHumanPosture,
       hips: IAutoMovieVector3,
       at: IAutoMovieVector3 = hipsAt(posture).get("hips")!.worldPosition,
-    ): IAutoMovieMotionHumanPosture =>
-      AquaticPosture.translate(
+    ): IAutoMovieMotionHumanPosture {
+      return AquaticPosture.translate(
         posture,
-        AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.subtract(hips, at)),
+        AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineVector3.subtract(hips, at),
+        ),
       );
+    }
     const entered: IAutoMovieVector3 = hipsAt(entry.posture).get(
       "hips",
     )!.worldPosition;
@@ -146,7 +149,9 @@ export namespace AquaticFin {
         ],
         posture: (time: number): IAutoMovieMotionHumanPosture => {
           const t: number = Math.max(0, Math.min(seconds, time));
-          const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t));
+          const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, t),
+          );
           const travelled: number = speed * Math.max(0, t - 0.5);
           return place(
             kick(prone, t),
@@ -166,7 +171,7 @@ export namespace AquaticFin {
     const budget: number = params.duration ?? BREATH;
     const reachable: number =
       Math.max(0, budget - PIKE - LIFT - TURN) / (1 / DESCENT + 1 / ASCENT);
-    if (!(depth > 0) || depth > reachable)
+    if (depth <= 0 || depth > reachable)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "depth",
@@ -209,8 +214,11 @@ export namespace AquaticFin {
         { shoulder: 170, raise: 5, elbow: 5 },
       ),
     );
-    const grow: (seconds: number) => number = (seconds: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, seconds / KICK_IN)));
+    function grow(seconds: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.max(0, Math.min(1, seconds / KICK_IN)),
+      );
+    }
     const a: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       prone,
       pike,

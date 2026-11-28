@@ -13,13 +13,11 @@ import { AutoMovieEngineRec709Xyz } from "../../AutoMovieEngineRec709Xyz";
  * returned as computed, because clamping it would change the white the balance
  * adapts.
  *
- * Throws when `kelvin` is not finite or lies outside [1667, 25000], the
+ * Throws when `kelvin` lies outside [1667, 25000], the
  * approximation's range.
  */
-export function planckianWhite(
-  kelvin: number,
-): [number, number, number] {
-  if (!(kelvin >= 1667 && kelvin <= 25000))
+export function planckianWhite(kelvin: number): [number, number, number] {
+  if (kelvin < 1667 || kelvin > 25000)
     throw new Error(
       `A Planckian white needs a temperature within [1667, 25000] K, got ${kelvin}`,
     );

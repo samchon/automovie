@@ -75,7 +75,7 @@ export namespace AquaticTeamBase {
         ),
       )(apex);
     const arm: number = body.measure.upperArm + body.measure.forearm;
-    const offer = (side: AutoMovieHumanSide): IAutoMovieVector3 => {
+    function offer(side: AutoMovieHumanSide): IAutoMovieVector3 {
       const shoulder: IAutoMovieVector3 = shoulders.get(
         `${side}UpperArm`,
       )!.worldPosition;
@@ -91,7 +91,7 @@ export namespace AquaticTeamBase {
           { x: (side === "left" ? 1 : -1) * out, y: 0, z: ahead },
         ),
       );
-    };
+    }
     // Preserve the palm's set position. If the shoulder stays too high, the
     // arm reaches almost straight down and its wrist cannot offer a level palm.
     // Give the forearm room to turn by bringing the shoulder within one upper

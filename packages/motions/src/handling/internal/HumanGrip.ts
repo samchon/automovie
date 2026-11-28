@@ -1,9 +1,10 @@
 import {
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineKinematicsChains,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineKinematicsChains,
 } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
@@ -48,10 +49,10 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * carried into the rest hand's frame by the planned grasp (the hand's world
  * wrist and rotation), so the angles depend only on where the object sits in
  * the hand, which a grip keeps fixed, and are computed once per grasp. Each
- * chain reads the profile's phalanx capsules and distal core tip. Its uniform
- * radius is the minimum of those three capsule radii, so wider phalanges remain
- * an approximation to their drawn surface. Missing digit capsules are refused
- * rather than replaced with guessed thickness.
+ * chain reads the profile's phalanx capsules and distal core tip, and each
+ * phalanx closes on its own capsule radius, so no phalanx stops inside the
+ * object. Missing digit capsules are refused rather than replaced with guessed
+ * thickness.
  */
 export namespace HumanGrip {
   /*
@@ -77,14 +78,7 @@ export namespace HumanGrip {
     side: AutoMovieHumanSide,
     digit: IAutoMovieMotionHumanGrip.Digit,
   ): AutoMovieHumanoidBone[] {
-    const segments: string[] =
-      digit === "Thumb"
-        ? ["Metacarpal", "Proximal", "Distal"]
-        : ["Proximal", "Intermediate", "Distal"];
-    return segments.map(
-      (s: string): AutoMovieHumanoidBone =>
-        `${side}${digit}${s}` as AutoMovieHumanoidBone,
-    );
+    return AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`);
   }
 
   /*
@@ -103,11 +97,9 @@ export namespace HumanGrip {
     digit: IAutoMovieMotionHumanGrip.Digit,
   ): IAutoMovieCurlChainUntilContact.IChain {
     const list: AutoMovieHumanoidBone[] = bones(side, digit);
-    const capsule: (
+    function capsule(
       bone: AutoMovieHumanoidBone,
-    ) => Extract<IAutoMoviePhysicalShape, IChainCapsule> = (
-      bone: AutoMovieHumanoidBone,
-    ): Extract<IAutoMoviePhysicalShape, IChainCapsuleResult> => {
+    ): Extract<IAutoMoviePhysicalShape, IChainCapsule> {
       const shape: IAutoMoviePhysicalShape | undefined = body.profile.segments
         .find((s: IAutoMoviePhysicalSegment): boolean => s.bone === bone)
         ?.shapes.find(
@@ -118,7 +110,7 @@ export namespace HumanGrip {
           `The body's profile declares no capsule on ${bone}; a grasp needs its digits' colliders`,
         );
       return shape;
-    };
+    }
     const distal: Extract<IAutoMoviePhysicalShape, IChainDistal> = capsule(
       list[2]!,
     );
@@ -137,6 +129,13 @@ export namespace HumanGrip {
         capsule(list[1]!).radius,
         distal.radius,
       ),
+      // A wider proximal phalanx closing on the minimum radius would stop
+      // inside the object by the difference, so each closes on its own.
+      radii: [
+        capsule(list[0]!).radius,
+        capsule(list[1]!).radius,
+        distal.radius,
+      ],
     };
   }
 
@@ -307,35 +306,33 @@ export namespace HumanGrip {
       prepareHumanPoseResolution();
     const readTips: ReturnType<typeof poseBones.prepareTuples> =
       poseBones.prepareTuples(body, requested);
-    const tip: (
+    function tip(
       resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
       digit: PrepareApertureTipDigit,
-    ) => IAutoMovieVector3 = (
-      resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-      digit: PrepareApertureTipDigit2,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const prepared: IAutoMovieCurlChainUntilContact.IChain =
         digit === "Thumb" ? thumb : index;
       const distal: IAutoMovieResolvedBone = resolved.get(prepared.bones[2]!)!;
       return AutoMovieEngineVector3.add(
         distal.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(distal.worldRotation, prepared.tip),
+        AutoMovieEngineQuaternion.rotateVector(
+          distal.worldRotation,
+          prepared.tip,
+        ),
       );
-    };
+    }
     return (joints: IAutoMovieMotionHumanPosture["joints"]): number => {
       const skeleton: string = body.skeleton.id;
       const staged: ReturnType<typeof readTips> = readTips(joints);
       const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         staged({ skeleton, root: null }, resolution());
-      return AutoMovieEngineVector3.distance(tip(resolved, "Thumb"), tip(resolved, "Index"));
+      return AutoMovieEngineVector3.distance(
+        tip(resolved, "Thumb"),
+        tip(resolved, "Index"),
+      );
     };
   }
 }
-
-/*
- * The alternatives of `PrepareApertureTipDigit2`'s site.
- */
-type PrepareApertureTipDigit2 = "Thumb" | "Index";
 
 /*
  * The alternatives of `PrepareApertureTipDigit`'s site.
@@ -346,11 +343,6 @@ type PrepareApertureTipDigit = "Thumb" | "Index";
  * The record of `IChainDistal`'s site.
  */
 type IChainDistal = { kind: "capsule" };
-
-/*
- * The record of `IChainCapsuleResult`'s site.
- */
-type IChainCapsuleResult = { kind: "capsule" };
 
 /*
  * The record of `IChainCapsule`'s site.

@@ -10,10 +10,10 @@ export interface IAutoMovieMotionHumanBicycleEffort {
   seat: string;
 
   /** Left and right pedal point ids on the bicycle. */
-  feet: { left: string; right: string };
+  feet: IAutoMovieMotionHumanBicycleEffort.IFeet;
 
   /** Left and right bar grip point ids on the bicycle. */
-  hands: { left: string; right: string };
+  hands: IAutoMovieMotionHumanBicycleEffort.IHands;
 
   /**
    * Total action length in seconds; it holds `seatOff`, `up`, `lower` and
@@ -36,4 +36,19 @@ export interface IAutoMovieMotionHumanBicycleEffort {
 
   /** Saddle clearance at full standing effort, in metres. */
   lift: number;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanBicycleEffort`. */
+export namespace IAutoMovieMotionHumanBicycleEffort {
+  /** The `feet` of `IAutoMovieMotionHumanBicycleEffort`. */
+  export interface IFeet {
+    left: string;
+    right: string;
+  }
+
+  /** The `hands` of `IAutoMovieMotionHumanBicycleEffort`. */
+  export interface IHands {
+    left: string;
+    right: string;
+  }
 }

@@ -47,3 +47,4 @@ The comment names the commissioned development checks selected by the property. 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment names the short-route default after the first study appears, the other routes' disabled default and the explicit override.
+

@@ -16,10 +16,10 @@ import { AutoMovieEngineSubjectDiffDefaultTolerance } from "../../constants/Auto
 import { instancePrototypeChoices } from "../../populationRuntime/internal/instancePrototypeChoices";
 import { selectInstancePrototype } from "../../populationRuntime/internal/selectInstancePrototype";
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
-import { subjectAddress } from "./subjectAddress";
-import { subjectMemberSummary } from "./subjectMemberSummary";
 import { createSubjectPartIndex } from "./createSubjectPartIndex";
 import { describeSubjects } from "./describeSubjects";
+import { subjectAddress } from "./subjectAddress";
+import { subjectMemberSummary } from "./subjectMemberSummary";
 
 /*
  * Compare two compiled subject inventories without rendering either artifact.
@@ -43,26 +43,20 @@ import { describeSubjects } from "./describeSubjects";
  * |cos(half the angle between them)|`. Subjects are matched by id, and lists
  *
  * Come out in render-id order. `unchanged` is a summary: the total plus at most
- * `AutoMovieEngineSubjectMemberSampleLimit` sampled ids. A negative or non-finite
+ * `AutoMovieEngineSubjectMemberSampleLimit` sampled ids. A negative
  * tolerance throws a `RangeError`.
  * Parameter beforeArtifact: Compiled artifact of the earlier revision.
  * Parameter afterArtifact: Compiled artifact of the later revision.
  * Parameter tolerance: Absolute comparison tolerance, as described above.
  * Returns: The classified changes and the unchanged summary.
  */
-export const diffSubjects: (
-  beforeArtifact: IAutoMovieSubjectArtifact,
-  afterArtifact: IAutoMovieSubjectArtifact,
-  tolerance?: number,
-) => IAutoMovieSubjectDiff = (
+export function diffSubjects(
   beforeArtifact: IAutoMovieSubjectArtifact,
   afterArtifact: IAutoMovieSubjectArtifact,
   tolerance: number = AutoMovieEngineSubjectDiffDefaultTolerance,
-): IAutoMovieSubjectDiff => {
+): IAutoMovieSubjectDiff {
   if (tolerance < 0)
-    throw new RangeError(
-      "Subject diff tolerance must be finite and non-negative.",
-    );
+    throw new RangeError("Subject diff tolerance must be non-negative.");
   const before: IRevision = indexRevision(beforeArtifact);
   const after: IRevision = indexRevision(afterArtifact);
   const ids: string[] = [
@@ -120,7 +114,7 @@ export const diffSubjects: (
     reshaped,
     unchanged: subjectMemberSummary(unchanged, 0),
   };
-};
+}
 
 /*
  * One revision indexed once for every comparison of a diff.
@@ -144,9 +138,7 @@ interface IModelUsage {
   sets: string[];
 }
 
-const indexRevision: (artifact: IAutoMovieSubjectArtifact) => IRevision = (
-  artifact: IAutoMovieSubjectArtifact,
-): IRevision => {
+function indexRevision(artifact: IAutoMovieSubjectArtifact): IRevision {
   const models: Map<string, IAutoMovieModel> = new Map();
   const records: Map<string, IAutoMovieBuildingUnit | IAutoMovieBuiltSpace> =
     new Map();
@@ -154,10 +146,7 @@ const indexRevision: (artifact: IAutoMovieSubjectArtifact) => IRevision = (
   for (const environment of artifact.compiled.builtEnvironments ?? []) {
     for (const model of environment.models) models.set(model.id, model);
     for (const space of environment.spaces)
-      records.set(
-        subjectAddress("space", environment.id, space.id),
-        space,
-      );
+      records.set(subjectAddress("space", environment.id, space.id), space);
     for (const building of environment.buildings)
       records.set(
         subjectAddress("building", environment.id, building.id),
@@ -191,24 +180,21 @@ const indexRevision: (artifact: IAutoMovieSubjectArtifact) => IRevision = (
     records,
     usage: null,
   };
-};
+}
 
-const placementOf: (description: IAutoMovieSubjectDescription) => unknown = (
-  description: IAutoMovieSubjectDescription,
-): unknown => ({
-  transform: description.transform,
-  owner: description.owner,
-  space: description.space,
-  prototype: description.prototype,
-});
+function placementOf(description: IAutoMovieSubjectDescription): unknown {
+  return {
+    transform: description.transform,
+    owner: description.owner,
+    space: description.space,
+    prototype: description.prototype,
+  };
+}
 
-const shapeOf: (
+function shapeOf(
   revision: IRevision,
   description: IAutoMovieSubjectDescription,
-) => unknown = (
-  revision: IRevision,
-  description: IAutoMovieSubjectDescription,
-): unknown => {
+): unknown {
   if (description.kind === "prototype")
     return revision.models.get(description.model!);
   if (description.kind === "part")
@@ -239,19 +225,14 @@ const shapeOf: (
   // the elements it is measured over report their own movement; a unit would
   // otherwise be reshaped every time one wall it owns moved a millimetre.
   return revision.records.get(description.id);
-};
+}
 
-const changeOf: (
+function changeOf(
   previous: IAutoMovieSubjectDescription | null,
   next: IAutoMovieSubjectDescription | null,
   before: IRevision,
   after: IRevision,
-) => IAutoMovieSubjectChange = (
-  previous: IAutoMovieSubjectDescription | null,
-  next: IAutoMovieSubjectDescription | null,
-  before: IRevision,
-  after: IRevision,
-): IAutoMovieSubjectChange => {
+): IAutoMovieSubjectChange {
   const description: IAutoMovieSubjectDescription = (next ?? previous)!;
   return {
     id: description.id,
@@ -260,21 +241,15 @@ const changeOf: (
     after: next,
     fanout: fanoutOf(description, previous, next, before, after),
   };
-};
+}
 
-const fanoutOf: (
+function fanoutOf(
   description: IAutoMovieSubjectDescription,
   previous: IAutoMovieSubjectDescription | null,
   next: IAutoMovieSubjectDescription | null,
   before: IRevision,
   after: IRevision,
-) => IAutoMovieSubjectDiffFanout = (
-  description: IAutoMovieSubjectDescription,
-  previous: IAutoMovieSubjectDescription | null,
-  next: IAutoMovieSubjectDescription | null,
-  before: IRevision,
-  after: IRevision,
-): IAutoMovieSubjectDiffFanout => {
+): IAutoMovieSubjectDiffFanout {
   if (description.kind === "instance-set") {
     const from: IAutoMovieCompiledInstanceSet | undefined = before.sets.get(
       description.id,
@@ -311,27 +286,23 @@ const fanoutOf: (
     instanceSets: subjectMemberSummary(usage?.sets ?? [], 0),
     prototypeChanges: 0,
   };
-};
+}
 
 /*
  * Every runtime model's elements, compact members and drawing sets in one
  * revision, computed on first use by regenerating each slot's selection once.
  */
-const usageOf: (revision: IRevision) => Map<string, IModelUsage> = (
-  revision: IRevision,
-): Map<string, IModelUsage> => {
+function usageOf(revision: IRevision): Map<string, IModelUsage> {
   if (revision.usage !== null) return revision.usage;
   const usage: Map<string, IModelUsage> = new Map();
-  const entry: (model: string) => IModelUsage = (
-    model: string,
-  ): IModelUsage => {
+  function entry(model: string): IModelUsage {
     let found: IModelUsage | undefined = usage.get(model);
     if (found === undefined) {
       found = { elements: 0, instances: 0, sets: [] };
       usage.set(model, found);
     }
     return found;
-  };
+  }
   for (const node of revision.artifact.compiled.scene.nodes)
     entry(node.model).elements += 1;
   for (const set of revision.artifact.compiled.instanceSets) {
@@ -347,15 +318,12 @@ const usageOf: (revision: IRevision) => Map<string, IModelUsage> = (
   }
   revision.usage = usage;
   return usage;
-};
+}
 
-const changedPrototypeSelections: (
+function changedPrototypeSelections(
   before: IAutoMovieCompiledInstanceSet,
   after: IAutoMovieCompiledInstanceSet,
-) => number = (
-  before: IAutoMovieCompiledInstanceSet,
-  after: IAutoMovieCompiledInstanceSet,
-): number => {
+): number {
   let changed: number = Math.abs(before.count - after.count);
   const common: number = Math.min(before.count, after.count);
   for (let slot: number = 0; slot < common; ++slot)
@@ -364,7 +332,7 @@ const changedPrototypeSelections: (
     )
       ++changed;
   return changed;
-};
+}
 
 /*
  * The prototype one compiled slot draws, keyed with the runtime model it draws.
@@ -375,13 +343,10 @@ const changedPrototypeSelections: (
  * prototype its table lacks is read as that missing prototype, which equals
  * only the same missing name in another revision, and draws no model.
  */
-const selectedPrototype: (
+function selectedPrototype(
   set: IAutoMovieCompiledInstanceSet,
   slot: number,
-) => { key: string; model: string | null } = (
-  set: IAutoMovieCompiledInstanceSet,
-  slot: number,
-): { key: string; model: string | null } => {
+): ISelectedPrototypeResult {
   const explicit: string | undefined =
     set.layout.kind === "explicit"
       ? set.layout.transforms[slot]?.prototype
@@ -401,7 +366,7 @@ const selectedPrototype: (
   const model: string | null =
     ("lod" in selected ? selected.lod : set.lod)[0]?.runtimeModel ?? null;
   return { key: JSON.stringify(["selected", selected.id, model]), model };
-};
+}
 
 /*
  * Structural equality with an absolute numeric tolerance. Two quaternion-shaped
@@ -409,11 +374,11 @@ const selectedPrototype: (
  * element by element; records compare every key either side defines, ignoring
  * keys that are `undefined` on both.
  */
-const tolerantEqual: (
+function tolerantEqual(
   left: unknown,
   right: unknown,
   tolerance: number,
-) => boolean = (left: unknown, right: unknown, tolerance: number): boolean => {
+): boolean {
   if (typeof left === "number" && typeof right === "number")
     return Math.abs(left - right) <= tolerance;
   if (left === right) return true;
@@ -459,13 +424,11 @@ const tolerantEqual: (
     if (!tolerantEqual(leftRecord[key], rightRecord[key], tolerance))
       return false;
   return true;
-};
+}
 
-const isQuaternion: (
+function isQuaternion(
   value: unknown,
-) => value is { x: number; y: number; z: number; w: number } = (
-  value: unknown,
-): value is { x: number; y: number; z: number; w: number } => {
+): value is { x: number; y: number; z: number; w: number } {
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return false;
   const record: Record<string, unknown> = value as Record<string, unknown>;
@@ -476,4 +439,9 @@ const isQuaternion: (
     typeof record.z === "number" &&
     typeof record.w === "number"
   );
-};
+}
+
+interface ISelectedPrototypeResult {
+  key: string;
+  model: string | null;
+}

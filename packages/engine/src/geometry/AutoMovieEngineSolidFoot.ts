@@ -51,16 +51,13 @@ export namespace AutoMovieEngineSolidFoot {
     let v: number = guess[1];
 
     for (let step: number = 0; step < STEPS; step++) {
-      const j: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
-        surface,
-        u,
-        v,
-      );
+      const j: IAutoMovieSolidSurface.IJet | null =
+        AutoMovieEngineSolidDomain.jet(surface, u, v);
       if (j === null) return null;
       const r: AutoMovieVector3Tuple = sub(j.p, q);
       const lu: number = norm(j.u);
       const lv: number = norm(j.v);
-      if (!(lu > 0 && lv > 0)) return null;
+      if (lu <= 0 || lv <= 0) return null;
       const gu: number = dot(r, j.u);
       const gv: number = dot(r, j.v);
       if (Math.abs(gu) / lu <= tolerance && Math.abs(gv) / lv <= tolerance)
@@ -74,7 +71,7 @@ export namespace AutoMovieEngineSolidFoot {
       let a: number = E + dot(r, j.uu);
       let b: number = F + dot(r, j.uv);
       let d: number = G + dot(r, j.vv);
-      if (!(a > 0 && a * d - b * b > 0)) {
+      if (a <= 0 || a * d - b * b <= 0) {
         a = E;
         b = F;
         d = G;

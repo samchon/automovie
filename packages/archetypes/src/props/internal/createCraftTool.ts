@@ -1,15 +1,10 @@
-import { AutoMovieArchetypeCraftTool } from "../AutoMovieArchetypeCraftTool";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeCraftTool } from "../AutoMovieArchetypeCraftTool";
 
 /*
  * A slender hand tool worked by its tip: an artist's paintbrush, a conductor's
@@ -28,13 +23,11 @@ import {
  */
 export function createCraftTool(
   params: AutoMovieArchetypeCraftTool.IParams,
-): AutoMovieArchetype<AutoMovieArchetypeCraftTool.Affordance, AutoMovieArchetypeCraftTool.Dimension> {
-  const kind: AutoMovieArchetypeCraftTool.Kind = ArchetypeDraw.choice(
-    "craftTool",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeCraftTool.KINDS,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeCraftTool.Affordance,
+  AutoMovieArchetypeCraftTool.Dimension
+> {
+  const kind: AutoMovieArchetypeCraftTool.Kind = params.kind;
   const size: AutoMovieArchetypeCraftTool.ISize = KINDS[kind];
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCraftTool.Dimension> =
@@ -99,7 +92,9 @@ export function createCraftTool(
  * long-handled brush, a conductor's baton, a hand-sewing needle, a straight
  * knitting needle).
  */
-const KINDS: Readonly<Record<AutoMovieArchetypeCraftTool.Kind, AutoMovieArchetypeCraftTool.ISize>> = {
+const KINDS: Readonly<
+  Record<AutoMovieArchetypeCraftTool.Kind, AutoMovieArchetypeCraftTool.ISize>
+> = {
   paintbrush: { length: 0.3, radius: 0.004, grip: 0.12, mass: 0.015 },
   baton: { length: 0.4, radius: 0.004, grip: 0.04, mass: 0.02 },
   needle: { length: 0.04, radius: 0.0004, grip: 0.01, mass: 0.0005 },

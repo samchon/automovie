@@ -66,13 +66,7 @@ export function derivePhysicalProfile(
     );
     const shapes: IAutoMoviePhysicalShape[] = [];
     let unboundInverse: IAutoMovieQuaternion | undefined;
-    const values: {
-      mass: number;
-      center: IAutoMovieVector3;
-      extent: IAutoMovieVector3;
-      rotation: IAutoMovieQuaternion;
-      shape: IAutoMoviePhysicalShape;
-    }[] = [];
+    const values: IDerivePhysicalProfileValue[] = [];
     for (const part of parts) {
       if (part.geometry.type !== "primitive")
         throw new Error(
@@ -102,11 +96,14 @@ export function derivePhysicalProfile(
           `Physical provider requires a solid positive-volume part: ${part.id}`,
         );
       const centroid: IAutoMovieVector3 = primitiveCentroid(shape);
-      const center: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: centroid.x * scale.x,
-        y: centroid.y * scale.y,
-        z: centroid.z * scale.z,
-      });
+      const center: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        {
+          x: centroid.x * scale.x,
+          y: centroid.y * scale.y,
+          z: centroid.z * scale.z,
+        },
+      );
       center.x = position.x + center.x;
       center.y = position.y + center.y;
       center.z = position.z + center.z;
@@ -237,8 +234,9 @@ export function derivePhysicalProfile(
     );
   if (
     model.body?.centerOfMass &&
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(model.body.centerOfMass, centerOfMass)) >
-      1e-8
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(model.body.centerOfMass, centerOfMass),
+    ) > 1e-8
   )
     throw new Error(
       "Model body.centerOfMass and articulated segment totals disagree; provide consistent segment overrides",
@@ -265,4 +263,12 @@ export function derivePhysicalProfile(
   if (errors.length)
     throw new Error(`Derived physical profile: ${errors.join(", ")}`);
   return profile;
+}
+
+interface IDerivePhysicalProfileValue {
+  mass: number;
+  center: IAutoMovieVector3;
+  extent: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  shape: IAutoMoviePhysicalShape;
 }

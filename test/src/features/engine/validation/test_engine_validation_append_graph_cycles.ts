@@ -1,12 +1,11 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  appendGraphCycles
-} from "../../../../../packages/engine/src/validation/internal/appendGraphCycles";
 import type {
   IAutoMovieAppendGraphCycles,
   IAutoMovieConstraintViolation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { appendGraphCycles } from "../../../../../packages/engine/src/validation/internal/appendGraphCycles";
 
 /**
  * `appendGraphCycles` reports every link that closes a cycle, at the node the
@@ -28,22 +27,25 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The directed cycle returns to a and the self-link returns to f. The edge from d closes neither cycle, e lacks a declared target, and the second graph is acyclic.
  */
 export function test_engine_validation_append_graph_cycles(): void {
-  const node = (
+  function node(
     id: string,
     ...links: string[]
-  ): IAutoMovieAppendGraphCycles.INodes[number] => ({
-    id,
-    links,
-    path: `$input.${id}`,
-    value: id,
-  });
-  const cycles = (nodes: IAutoMovieAppendGraphCycles.INodes): string[] => {
-    const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  ): IAutoMovieAppendGraphCycles.INodes[number] {
+    return {
+      id,
+      links,
+      path: `$input.${id}`,
+      value: id,
+    };
+  }
+  function cycles(nodes: IAutoMovieAppendGraphCycles.INodes): string[] {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
     appendGraphCycles(nodes, "the graph must be acyclic", collector);
     return collector.items.map(
       (item: IAutoMovieConstraintViolation): string => item.path,
     );
-  };
+  }
   TestValidator.equals(
     "each cycle once, at the node it returns to",
     [

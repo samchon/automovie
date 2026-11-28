@@ -1,21 +1,22 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryAtlasObservationSource,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryScalarIndex,
-  IAutoMovieRecoveryScalarIntervalsSelectionOperation,
+  IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
-import { RecoveryEventRegion } from "./RecoveryEventRegion";
-import { AutoMovieRecoveryScalarIndex as I } from "../../geometry/AutoMovieRecoveryScalarIndex";
 import { AutoMovieRecoveryProfileFitting } from "../../fitting/AutoMovieRecoveryProfileFitting";
+import { AutoMovieRecoveryScalarIndex as I } from "../../geometry/AutoMovieRecoveryScalarIndex";
+import { RecoveryEventRegion } from "./RecoveryEventRegion";
 
 /*
  * Admit the immutable source and prepare the selected scalar interval index.
  */
 export function RecoveryAtlasObservationSource(
-  input: Parameters<IAutoMovieRecoveryAtlasObservationSource.Operation>[0],
-): ReturnType<IAutoMovieRecoveryAtlasObservationSource.Operation> {
+  input: IAutoMovieRecoveryAtlasObservationInput,
+): IAutoMovieRecoveryAtlasObservationSource.IResult {
   if (
     !input.topologyDomain ||
     input.maxIntervals < 1 ||
@@ -37,11 +38,11 @@ export function RecoveryAtlasObservationSource(
       input.tessellation.maxCells,
     ].every((value: number): boolean => value > 0) ||
     input.tessellation.maxVertices < 3 ||
-    !(input.toleranceMm > 0) ||
-    !(input.tessellation.toleranceMm * 0.001 > 0)
+    input.toleranceMm <= 0 ||
+    input.tessellation.toleranceMm * 0.001 <= 0
   )
     throw new Error(
-      "Finite positive fit and realization budgets are required before source observation",
+      "Positive fit and realization budgets are required before source observation",
     );
   const order: readonly number[] =
     input.intervalOrder ??
@@ -49,10 +50,14 @@ export function RecoveryAtlasObservationSource(
       { length: input.levelsMm.length - 1 },
       (_: unknown, i: number): number => i,
     );
-  const selection: ReturnType<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation> =
-    AutoMovieRecoveryProfileFitting.selectScalarIntervals(input.levelsMm, order, input.scalarWindowMm);
+  const selection: IAutoMovieRecoveryScalarIntervalsSelection.IResult =
+    AutoMovieRecoveryProfileFitting.selectScalarIntervals(
+      input.levelsMm,
+      order,
+      input.scalarWindowMm,
+    );
   const norm: number = Math.hypot(...input.axis);
-  if (!(norm > 0)) throw new Error("A finite sweep direction is required");
+  if (norm <= 0) throw new Error("A sweep direction is required");
   const heights: number[] = input.verticesMm.map(
     (point: Readonly<AutoMovieVector3Tuple>): number =>
       point.reduce(
@@ -74,15 +79,16 @@ export function RecoveryAtlasObservationSource(
         else aliases.set(key, i);
       },
     );
-  const region: ReturnType<IAutoMovieRecoveryEventRegion.Operation> =
-    RecoveryEventRegion({
-      verticesMm: input.verticesMm,
-      triangles: input.triangles,
-      canon,
-      heights,
-      incidence: input.exactCoordinateAliases ? "canonical" : "raw",
-    });
-  const index: ReturnType<IAutoMovieRecoveryScalarIndex.Create> = I.create(
+  const region: (
+    query: IAutoMovieRecoveryEventRegion.Query,
+  ) => IAutoMovieRecoveryEventRegion.Result = RecoveryEventRegion({
+    verticesMm: input.verticesMm,
+    triangles: input.triangles,
+    canon,
+    heights,
+    incidence: input.exactCoordinateAliases ? "canonical" : "raw",
+  });
+  const index: IAutoMovieRecoveryScalarIndex.ICreateResult = I.create(
     input.triangles,
     heights,
   );

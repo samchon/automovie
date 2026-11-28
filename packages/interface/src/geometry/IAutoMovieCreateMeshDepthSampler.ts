@@ -3,8 +3,8 @@
  *
  * Input plane coordinates and returned axial depths are mesh-local metres, with
  * Y/Z, Z/X or X/Y query planes for X, Y or Z depth. The factory rejects
- * malformed meshes and axes; queries reject nonfinite coordinates or depths,
- * return null on a miss and skip zero-area triangle projections.
+ * malformed meshes and axes; queries return null on a miss and skip zero-area
+ * triangle projections.
  */
 export namespace IAutoMovieCreateMeshDepthSampler {
   /**
@@ -21,8 +21,7 @@ export namespace IAutoMovieCreateMeshDepthSampler {
    *
    * The mesh is copied into the index at creation, so later caller mutations
    * never change an answer. Creation throws on an invalid axis, a malformed
-   * index buffer, a non-finite position, or projected area or extent arithmetic
-   * that overflows; a query throws on a non-finite coordinate or depth.
+   * index buffer, or projected area or extent arithmetic that overflows.
    *
    * The closure retains only its copied index until released; queries are
    * synchronous, return a fresh mutable pair or null, and retain no query

@@ -1,32 +1,40 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../../core";
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
 export namespace SeatBandsData {
   /*
    * A band in metres.
    */
-  export const band = (
+  export function band(
     minimum: number,
     maximum: number,
     source: string,
     provisional?: boolean,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("m", minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      "m",
+      minimum,
+      maximum,
+      source,
+      provisional,
+    );
+  }
 
   /*
    * A provisional mass band in kilograms per place.
    */
-  export const mass = (minimum: number, maximum: number): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of(
+  export function mass(
+    minimum: number,
+    maximum: number,
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
       "kg",
       minimum,
       maximum,
       AutoMovieArchetypeBand.TYPICAL_MASS,
       true,
     );
+  }
 
   /*
    * Seat heights of chairs and lounge chairs reviewed by Blackler et al. 2018.

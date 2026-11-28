@@ -155,13 +155,10 @@ export namespace operateInsert {
       "grip",
       "relaxed",
     ).point;
-    const placed: (
+    function placed(
       posture: IAutoMovieMotionHumanPosture,
       progress: number,
-    ) => IPrepareMovingPlaced = (
-      posture: IAutoMovieMotionHumanPosture,
-      progress: number,
-    ): ReturnType<typeof placed> => {
+    ): IPrepareMovingPlaced {
       const hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = read(
         AutoMovieEngineVector3.add(
           socket.point,
@@ -173,7 +170,7 @@ export namespace operateInsert {
         hand,
         wrist: placeHumanHandSurface(grip, hand.point, hand.rotation),
       };
-    };
+    }
     return {
       wrist: (
         posture: IAutoMovieMotionHumanPosture,

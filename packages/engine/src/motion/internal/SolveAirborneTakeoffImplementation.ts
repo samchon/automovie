@@ -58,29 +58,27 @@ export namespace SolveAirborneTakeoffImplementation {
    * Parameter props: The shape's history, the flight, the take-off frame, the request
    * and its bounds.
    * Returns: The momentum, its residual and whether the request is met.
-   * When the flight is not positive and finite, the tolerance is
-   * not positive and finite, the somersault or twist request is not finite, or
-   * a supplied failure scope is not a symbol.
+   * When the flight or the tolerance is not positive, or the shape history's
+   * linearized take-off cannot be solved.
    */
   export function solveAirborneTakeoff(
     props: IAutoMovieSolveAirborneTakeoff.IProps,
   ): IAutoMovieSolveAirborneTakeoff.ISolution {
     const flight: number = props.t1 - props.t0;
-    if (!(flight > 0))
-      throw new Error(
-        `The take-off needs a positive finite flight, got ${flight}`,
-      );
+    if (flight <= 0)
+      throw new Error(`The take-off needs a positive flight, got ${flight}`);
     const tolerance: number = props.tolerance ?? TOLERANCE;
 
     // The continuation halves a missed stage down to the share the tolerance
-    // resolves, tolerance / |request|; a tolerance or request that is not a
-    // positive finite number leaves no such share to stop at.
-    if (!(tolerance > 0))
+    // resolves, tolerance / |request|; a tolerance that is not positive leaves
+    // no such share to stop at.
+    if (tolerance <= 0)
       throw new Error(
-        `The take-off needs a positive finite tolerance, got ${tolerance}`,
+        `The take-off needs a positive tolerance, got ${tolerance}`,
       );
 
-    const axes: IAutoMovieQuaternion = props.frame ?? AutoMovieEngineQuaternion.identity();
+    const axes: IAutoMovieQuaternion =
+      props.frame ?? AutoMovieEngineQuaternion.identity();
     const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(props.q0, axes),
     );
@@ -94,33 +92,27 @@ export namespace SolveAirborneTakeoffImplementation {
       axes,
       frame,
     );
-    const norm: (r: readonly number[]) => number = (
-      r: readonly number[],
-    ): number => Math.hypot(...r);
+    function norm(r: readonly number[]): number {
+      return Math.hypot(...r);
+    }
 
     /*
      * Euclidean projection onto the admitted momentum ball, used only for search
      * points.
      */
-    const projected: (values: readonly number[]) => number[] = (
-      values: readonly number[],
-    ): number[] => {
+    function projected(values: readonly number[]): number[] {
       const magnitude: number = norm(values);
       const maximum: number = props.maximum ?? Number.POSITIVE_INFINITY;
       const scale: number = magnitude > maximum ? maximum / magnitude : 1;
       return values.map((v: number): number => scale * v);
-    };
+    }
 
     // Newton from a start toward one request, backtracking by halves.
-    const newton: (
+    function newton(
       start: readonly number[],
       target: readonly number[],
       known?: IPoint,
-    ) => IPoint = (
-      start: readonly number[],
-      target: readonly number[],
-      known?: IPoint,
-    ): IPoint => {
+    ): IPoint {
       let local: number[] = projected(start);
       let evaluated: IPoint = operation.evaluate(local, target, true, known);
       let error: number = norm(evaluated.r);
@@ -165,7 +157,7 @@ export namespace SolveAirborneTakeoffImplementation {
         evaluated = after;
       }
       return evaluated;
-    };
+    }
 
     try {
       const { turning, lagging } = AirborneTakeoffLinear(
@@ -175,9 +167,7 @@ export namespace SolveAirborneTakeoffImplementation {
       );
 
       // Continue the whole request, since even a plain somersault can couple to tilt.
-      const linearized: (share: number) => number[] = (
-        share: number,
-      ): number[] => {
+      function linearized(share: number): number[] {
         const start: number[] | null = AirborneTakeoffLinear.solve(turning, [
           2 * Math.PI * props.somersault * share + lagging[0]!,
           2 * Math.PI * props.twist * share + lagging[1]!,
@@ -185,17 +175,17 @@ export namespace SolveAirborneTakeoffImplementation {
         ]);
         if (start === null)
           throw new Error(
-            "The take-off's shape history gives no finite inertia over the flight",
+            "The take-off's shape history gives a singular inertia over the flight",
           );
         return start;
-      };
-      const request: (share: number) => number[] = (
-        share: number,
-      ): number[] => [
-        2 * Math.PI * props.somersault * share,
-        0,
-        2 * Math.PI * props.twist * share,
-      ];
+      }
+      function request(share: number): number[] {
+        return [
+          2 * Math.PI * props.somersault * share,
+          0,
+          2 * Math.PI * props.twist * share,
+        ];
+      }
       const smallest: number =
         tolerance / Math.max(tolerance, norm(request(1)));
       let reached: number = 0;
@@ -247,11 +237,12 @@ export namespace SolveAirborneTakeoffImplementation {
               true,
             );
       const { r } = judged;
-      const momentum: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame, {
-        x: local[0]!,
-        y: local[1]!,
-        z: local[2]!,
-      });
+      const momentum: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(frame, {
+          x: local[0]!,
+          y: local[1]!,
+          z: local[2]!,
+        });
       const magnitude: number = AutoMovieEngineVector3.length(momentum);
       return {
         momentum,

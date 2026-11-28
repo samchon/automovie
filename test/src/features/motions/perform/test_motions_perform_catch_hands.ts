@@ -6,14 +6,10 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanPerformanceRead
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import {
-  HumanPropCatchHands
-} from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import { HumanPropCatchHands } from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /** A point at the origin in the sphere and fixture frames. */
@@ -28,13 +24,13 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  *
  * Scenarios:
  *
- * 1. Only the exact launch and capture second reserve the hand. A release
- *    without a sphere, or a capture without a fitted approach, reserves none.
+ * 1. Only the exact launch and capture second reserve the hand. A release without
+ *    a sphere, or a capture without a fitted approach, reserves none.
  * 2. A left-hand approach omits the hand and its fingers at both ends of the
  *    approach. The forearm and right hand remain. Before and after the window
  *    every bone participates.
- * 3. The capture accepts a sphere within hand reach and refuses one far away.
- *    A grip without a fitted approach does not request a hand collision test.
+ * 3. The capture accepts a sphere within hand reach and refuses one far away. A
+ *    grip without a fitted approach does not request a hand collision test.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The capture cases cover eligible reservation, inclusive collider omission and reach, alongside the ordinary noncapture path.
  * @evidence contracts/development/testing.md#behavioral-verification Direct calls exercise launch-to-grip matching, filter actual named bones with the resulting approach, and invoke the close gate with near and far sphere samples.
@@ -53,36 +49,75 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     side: "left",
     from: 1,
     to: 2,
-    capture: { launch: ball, handContactFrom: 0.75, matches: (): boolean => true },
+    capture: {
+      launch: ball,
+      handContactFrom: 0.75,
+      matches: (): boolean => true,
+    },
   };
-  const approach: readonly HumanPropCatchHands.IApproach[] = HumanPropCatchHands.forLaunch(ball, [
-    { ...grip, from: 0.875 },
-    { ...grip, capture: { ...grip.capture!, launch: { ...ball } } },
-    grip,
-    { ...grip, capture: { launch: ball, matches: (): boolean => true } },
-  ], 1);
+  const approach: readonly HumanPropCatchHands.IApproach[] =
+    HumanPropCatchHands.forLaunch(
+      ball,
+      [
+        { ...grip, from: 0.875 },
+        { ...grip, capture: { ...grip.capture!, launch: { ...ball } } },
+        grip,
+        { ...grip, capture: { launch: ball, matches: (): boolean => true } },
+      ],
+      1,
+    );
   TestValidator.equals("only one exact reception is reserved", approach, [
     { subject: "actor", side: "left", from: 0.75, until: 1 },
   ]);
-  const plain: IAutoMovieMotionPropLaunch = { prop: "ball", seconds: 0, point: ZERO, velocity: ZERO };
+  const plain: IAutoMovieMotionPropLaunch = {
+    prop: "ball",
+    seconds: 0,
+    point: ZERO,
+    velocity: ZERO,
+  };
   TestValidator.predicate(
     "only a spherical prop with a capture can reserve a hand",
-    HumanPropCatchHands.forLaunch(plain, [{ ...grip, capture: { ...grip.capture!, launch: plain } }], 1).length === 0 &&
+    HumanPropCatchHands.forLaunch(
+      plain,
+      [{ ...grip, capture: { ...grip.capture!, launch: plain } }],
+      1,
+    ).length === 0 &&
       HumanPropCatchHands.forLaunch(ball, [grip], undefined).length === 0,
   );
 
-  const names: readonly AutoMovieHumanoidBone[] = ["leftLowerArm", "leftHand", "leftRingProximal", "rightHand"];
-  const omit = (seconds: number): readonly AutoMovieHumanoidBone[] => {
+  const names: readonly AutoMovieHumanoidBone[] = [
+    "leftLowerArm",
+    "leftHand",
+    "leftRingProximal",
+    "rightHand",
+  ];
+  function omit(seconds: number): readonly AutoMovieHumanoidBone[] {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-      names.map((bone: AutoMovieHumanoidBone): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-        bone,
-        { bone, localRotation: IDENTITY, worldRotation: IDENTITY, worldPosition: ZERO },
-      ]),
+      names.map(
+        (
+          bone: AutoMovieHumanoidBone,
+        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
+          bone,
+          {
+            bone,
+            localRotation: IDENTITY,
+            worldRotation: IDENTITY,
+            worldPosition: ZERO,
+          },
+        ],
+      ),
     );
     return [...HumanPropCatchHands.omit(bones, approach, seconds).keys()];
-  };
-  const remaining: readonly AutoMovieHumanoidBone[] = ["leftLowerArm", "rightHand"];
-  TestValidator.equals("the approach is inclusive", [omit(0.625), omit(0.75), omit(1), omit(1.125)], [names, remaining, remaining, names]);
+  }
+  const remaining: readonly AutoMovieHumanoidBone[] = [
+    "leftLowerArm",
+    "rightHand",
+  ];
+  TestValidator.equals(
+    "the approach is inclusive",
+    [omit(0.625), omit(0.75), omit(1), omit(1.125)],
+    [names, remaining, remaining, names],
+  );
 
   const { state } = await standingPerformanceState();
   const point: IAutoMovieVector3 = HumanPerformanceRead.bones(
@@ -97,6 +132,10 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     "only an observed sphere at the hand closes its fitted reception",
     HumanPropCatchHands.closes(state, grip, near) &&
       !HumanPropCatchHands.closes(state, grip, far) &&
-      HumanPropCatchHands.closes(state, { subject: "actor", side: "left", from: 1, to: 2 }, far),
+      HumanPropCatchHands.closes(
+        state,
+        { subject: "actor", side: "left", from: 1, to: 2 },
+        far,
+      ),
   );
 }

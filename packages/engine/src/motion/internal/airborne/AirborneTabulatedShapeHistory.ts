@@ -1,17 +1,20 @@
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieIntegrateAirborneRotation, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
-
-
-
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
-import { AirborneShapeInertia } from "./AirborneShapeInertia";
-import { AirborneShapeReduction } from "./AirborneShapeReduction";
-import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
+import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
 import { tabulateAirborneShapeKnots } from "../tabulateAirborneShapeKnots";
+import { AirborneShapeInertia } from "./AirborneShapeInertia";
+import { AirborneShapeReduction } from "./AirborneShapeReduction";
+import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
 import { AirborneTabulatedShapeHistoryData } from "./internal/AirborneTabulatedShapeHistoryData";
 
 /*
@@ -63,25 +66,23 @@ import { AirborneTabulatedShapeHistoryData } from "./internal/AirborneTabulatedS
  * (`AutoMovieEngineMotionAirborneRotation.observe`); omitted, nothing is counted.
  * Returns: The history, with `clear` releasing the table and the issued
  * instants; a later query builds the table again.
- * For a span that is not finite and increasing, a step that is
- * not positive and finite, a turn bound that is not positive, a released
+ * For a span that is not increasing, a step that is not positive, a turn
+ * bound that is not positive, a released
  * prepared model, or a knot whose tensor has no positive scale, or a grid
  * that exceeds timestamp precision or table capacity.
  */
 export function AirborneTabulatedShapeHistory(
-  model:
-    | IAutoMovieResolveCenterOfMass.IModel
-    | AutoMovieEngineKinematics.IPreparedMassModel,
+  model: AirborneShapeReduction.MassInput,
   shape: (seconds: number) => AirborneShapeReduction.IBones,
-  span: { from: number; to: number; step: number; turn?: number },
+  span: IAirborneTabulatedShapeHistorySpan,
   observation?: AirborneShapeStatistics.IObserver,
   uniformCentre?: (index: number, centre: IAutoMovieVector3) => void,
 ): AutoMovieEngineMotionAirborneRotation.ICachedHistory {
   const { from, to, step }: { from: number; to: number; step: number } = span;
-  if (!(to > from))
-    throw new Error("A tabulated shape history needs a finite increasing span");
-  if (!(step > 0))
-    throw new Error("A tabulated shape history needs a positive finite step");
+  if (to <= from)
+    throw new Error("A tabulated shape history needs an increasing span");
+  if (step <= 0)
+    throw new Error("A tabulated shape history needs a positive step");
   const statistics: AirborneShapeStatistics.IStatistics | undefined =
     AirborneShapeStatistics.borrow(observation);
   const reduction: AirborneShapeReduction.IReduction =
@@ -94,11 +95,11 @@ export function AirborneTabulatedShapeHistory(
   if (intervals >= AirborneTabulatedShapeHistoryData.MAX_KNOTS)
     throw new Error("A tabulated shape history step needs too many knots");
   const turn: number = span.turn ?? Infinity;
-  if (!(turn > 0))
+  if (turn <= 0)
     throw new Error("A tabulated shape history needs a positive turn bound");
   const instants: Map<number, IInstant> = new Map();
 
-  const build = (): ITable => {
+  function build(): ITable {
     const { times, knots }: ReturnType<typeof tabulateAirborneShapeKnots> =
       tabulateAirborneShapeKnots(
         { from, to, intervals, turn },
@@ -118,7 +119,9 @@ export function AirborneTabulatedShapeHistory(
       );
     const last: number = knots.length - 1;
 
-    const values: Float64Array = new Float64Array(AirborneTabulatedShapeHistoryData.WIDTH * knots.length);
+    const values: Float64Array = new Float64Array(
+      AirborneTabulatedShapeHistoryData.WIDTH * knots.length,
+    );
     for (let k: number = 0; k <= last; ++k) {
       const matrix: number[][] = reduction.tensor(knots[k]!);
       reduction.admit(matrix);
@@ -168,8 +171,14 @@ export function AirborneTabulatedShapeHistory(
     const slopes: Float64Array = new Float64Array(values.length);
     for (let k: number = 0; k <= last; ++k) {
       const stencil: IStencil | undefined = stencils[k];
-      for (let i: number = 0; i < AirborneTabulatedShapeHistoryData.WIDTH; ++i) {
-        const y = (knot: number): number => values[AirborneTabulatedShapeHistoryData.WIDTH * knot + i]!;
+      for (
+        let i: number = 0;
+        i < AirborneTabulatedShapeHistoryData.WIDTH;
+        ++i
+      ) {
+        function y(knot: number): number {
+          return values[AirborneTabulatedShapeHistoryData.WIDTH * knot + i]!;
+        }
         if (stencil !== undefined) {
           let sum: number = 0;
           for (const [knot, weight] of stencil) sum += weight * y(knot);
@@ -193,10 +202,11 @@ export function AirborneTabulatedShapeHistory(
       const at: number = AirborneTabulatedShapeHistoryData.WIDTH * k;
       const before: number = k === 0 ? 0 : (times[k - 1]! - times[k]!) / 3;
       const after: number = k === last ? 0 : (times[k + 1]! - times[k]!) / 3;
-      const control = (width: number): number[][] =>
-        symmetricTensor(
+      function control(width: number): number[][] {
+        return symmetricTensor(
           (i: number): number => values[at + i]! + width * slopes[at + i]!,
         );
+      }
       if (
         (k > 0 && physicalInertiaFactor(control(before)) === null) ||
         (k < last && physicalInertiaFactor(control(after)) === null)
@@ -204,12 +214,12 @@ export function AirborneTabulatedShapeHistory(
         slopes.fill(0, at, at + 6);
     }
     return { values, slopes, times };
-  };
+  }
   const built: ITable = build();
 
-  const numbers = (
+  function numbers(
     seconds: number,
-  ): { matrix: number[][]; relative: IAutoMovieVector3 } => {
+  ): IAirborneTabulatedShapeHistoryNumbersResult {
     const held: number = Math.min(to, Math.max(from, seconds));
 
     let index: number = 0;
@@ -230,21 +240,23 @@ export function AirborneTabulatedShapeHistory(
     const h11: number = s * s * (s - 1);
     const a: number = AirborneTabulatedShapeHistoryData.WIDTH * index;
     const b: number = a + AirborneTabulatedShapeHistoryData.WIDTH;
-    const y = (i: number): number =>
-      h00 * built.values[a + i]! +
-      h10 * width * built.slopes[a + i]! +
-      h01 * built.values[b + i]! +
-      h11 * width * built.slopes[b + i]!;
+    function y(i: number): number {
+      return (
+        h00 * built.values[a + i]! +
+        h10 * width * built.slopes[a + i]! +
+        h01 * built.values[b + i]! +
+        h11 * width * built.slopes[b + i]!
+      );
+    }
     return {
       matrix: symmetricTensor(y),
       relative: { x: y(6), y: y(7), z: y(8) },
     };
-  };
-  const evaluate = (seconds: number): IInstant => {
-    const read: { matrix: number[][]; relative: IAutoMovieVector3 } =
-      numbers(seconds);
+  }
+  function evaluate(seconds: number): IInstant {
+    const read: IAirborneTabulatedShapeHistoryRead = numbers(seconds);
     return AirborneShapeInertia(read.matrix, read.relative, statistics);
-  };
+  }
   const query: IHistory = (seconds: number): IInstant => {
     if (statistics !== undefined) statistics.queries++;
     const known: IInstant | undefined = instants.get(seconds);
@@ -274,14 +286,16 @@ export function AirborneTabulatedShapeHistory(
   // numbers and factorisation without an instant, counted as a query and a
   // factorisation as the instant's would be.
   const numerics: Map<number, INumeric> = new Map();
-  const numeric = (seconds: number): INumeric | IInstant => {
+  function numeric(
+    seconds: number,
+  ): AirborneTabulatedShapeHistory.NumericReading {
     const known: IInstant | undefined = instants.get(seconds);
     if (known !== undefined) {
       if (statistics !== undefined) {
         statistics.queries++;
         statistics.memoHits++;
       }
-      return known;
+      return { type: "instant", instant: known };
     }
     const kept: INumeric | undefined = numerics.get(seconds);
     if (statistics !== undefined) statistics.queries++;
@@ -289,8 +303,7 @@ export function AirborneTabulatedShapeHistory(
       if (statistics !== undefined) statistics.memoHits++;
       return kept;
     }
-    const read: { matrix: number[][]; relative: IAutoMovieVector3 } =
-      numbers(seconds);
+    const read: IAirborneTabulatedShapeHistoryReadShape = numbers(seconds);
     if (statistics !== undefined) statistics.factorizations++;
     const factor: physicalInertiaFactor.IPrepared | null =
       physicalInertiaFactor(read.matrix);
@@ -304,16 +317,17 @@ export function AirborneTabulatedShapeHistory(
         null,
       );
       instants.set(seconds, instant);
-      return instant;
+      return { type: "instant", instant };
     }
     const made: INumeric = {
+      type: "factor",
       matrix: read.matrix,
       relative: read.relative,
       factor,
     };
     numerics.set(seconds, made);
     return made;
-  };
+  }
   return Object.assign(query, {
     native: true as const,
     numericReading: numeric,
@@ -351,7 +365,7 @@ export namespace AirborneTabulatedShapeHistory {
     /*
      * The history's numeric reader; absent on any other reader.
      */
-    readonly numericReading?: (seconds: number) => IReading | IInstant;
+    readonly numericReading?: (seconds: number) => NumericReading;
   }
 
   /*
@@ -359,6 +373,8 @@ export namespace AirborneTabulatedShapeHistory {
    * read without issuing an instant.
    */
   export interface IReading {
+    type: "factor";
+
     /*
      * The relative angular momentum in the root frame, kg m²/s.
      */
@@ -380,8 +396,15 @@ export namespace AirborneTabulatedShapeHistory {
    */
   export function reading(
     history: IHistory & IReadable,
-  ): ((seconds: number) => IReading | IInstant) | undefined {
+  ): ((seconds: number) => NumericReading) | undefined {
     return history.numericReading;
+  }
+
+  export type NumericReading = IReading | IIssuedReading;
+
+  export interface IIssuedReading {
+    type: "instant";
+    instant: IInstant;
   }
 }
 
@@ -485,9 +508,10 @@ function pointMomentum(
       vy += weight * other.centerOfMass.y;
       vz += weight * other.centerOfMass.z;
       if (knot === k) continue;
-      const turn: IAutoMovieVector3 = AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-        AutoMovieEngineQuaternion.multiply(other.inertiaRotation, inverse),
-      );
+      const turn: IAutoMovieVector3 =
+        AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
+          AutoMovieEngineQuaternion.multiply(other.inertiaRotation, inverse),
+        );
       wx += weight * turn.x;
       wy += weight * turn.y;
       wz += weight * turn.z;
@@ -582,4 +606,26 @@ interface ITable {
    * Each knot's second, increasing.
    */
   times: readonly number[];
+}
+
+interface IAirborneTabulatedShapeHistorySpan {
+  from: number;
+  to: number;
+  step: number;
+  turn?: number;
+}
+
+interface IAirborneTabulatedShapeHistoryNumbersResult {
+  matrix: number[][];
+  relative: IAutoMovieVector3;
+}
+
+interface IAirborneTabulatedShapeHistoryRead {
+  matrix: number[][];
+  relative: IAutoMovieVector3;
+}
+
+interface IAirborneTabulatedShapeHistoryReadShape {
+  matrix: number[][];
+  relative: IAutoMovieVector3;
 }

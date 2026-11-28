@@ -1,9 +1,9 @@
-import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBezierCurve64";
 import type {
   IAutoMovieRecoveryAnalyticDomain,
   IAutoMovieRecoveryHermiteCurve,
   IAutoMovieRecoveryTensorFamily,
 } from "..";
+import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBezierCurve64";
 
 /**
  * A saved recovery record whose cubic curves a basis conversion rewrites: the
@@ -13,24 +13,24 @@ import type {
  * through a conversion unchanged.
  *
  * The runtime admission owner is `convertRecoveryCurves` in
- * `@automovie/recovery`, which refuses a cubic without one positive phase
- * width per span.
+ * `@automovie/recovery`, which refuses a cubic without one positive phase width
+ * per span.
  */
 export interface IAutoMovieRecoveryCurveBundle {
   /** The one curve of a polyline fit or a curve override. */
   curve?: IAutoMovieRecoveryCurveBundle.Curve;
 
   /** The closed loops of a contour loft, by section. */
-  loft?: { sections: readonly IAutoMovieRecoveryCurveBundle.ISection[] };
+  loft?: IAutoMovieRecoveryCurveBundle.ILoft;
 
   /** The closed loops of an observed section set, by section. */
   sections?: readonly IAutoMovieRecoveryCurveBundle.ISection[];
 
   /** The open arcs of each section's report. */
-  reports?: readonly { open: readonly { curve: IAutoMovieRecoveryCurveBundle.Curve }[] }[];
+  reports?: readonly IAutoMovieRecoveryCurveBundle.IReport[];
 
   /** The replacement curves of an analytic publication. */
-  curveOverrides?: readonly { curve: IAutoMovieRecoveryCurveBundle.Curve }[];
+  curveOverrides?: readonly IAutoMovieRecoveryCurveBundle.ICurveOverride[];
 
   /** Tensor families whose boundary controls a conversion reissues. */
   tensorFamilies?: readonly IAutoMovieRecoveryTensorFamily[];
@@ -41,11 +41,41 @@ export interface IAutoMovieRecoveryCurveBundle {
 
 export namespace IAutoMovieRecoveryCurveBundle {
   /** A saved cubic in either coefficient basis. */
-  export type Curve = IAutoMovieCubicBezierCurve64 | IAutoMovieRecoveryHermiteCurve;
+  export type Curve =
+    | IAutoMovieCubicBezierCurve64
+    | IAutoMovieRecoveryHermiteCurve;
 
   /** One section's closed loops. */
   export interface ISection {
     /** The loops, each with its curve. */
-    loops: readonly { curve: Curve }[];
+    loops: readonly ISectionLoop[];
+  }
+
+  /** The `loft` of `IAutoMovieRecoveryCurveBundle`. */
+  export interface ILoft {
+    sections: readonly IAutoMovieRecoveryCurveBundle.ISection[];
+  }
+
+  /**
+   * One element of `open` of one element of `reports` of
+   * `IAutoMovieRecoveryCurveBundle`.
+   */
+  export interface IReportOpenItem {
+    curve: IAutoMovieRecoveryCurveBundle.Curve;
+  }
+
+  /** One element of `curveOverrides` of `IAutoMovieRecoveryCurveBundle`. */
+  export interface ICurveOverride {
+    curve: IAutoMovieRecoveryCurveBundle.Curve;
+  }
+
+  /** One element of `loops` of `ISection`. */
+  export interface ISectionLoop {
+    curve: Curve;
+  }
+
+  /** One element of `reports` of `IAutoMovieRecoveryCurveBundle`. */
+  export interface IReport {
+    open: readonly IAutoMovieRecoveryCurveBundle.IReportOpenItem[];
   }
 }

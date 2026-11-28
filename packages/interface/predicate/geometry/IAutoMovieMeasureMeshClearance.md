@@ -37,3 +37,4 @@ The ordinal identifies a front face in the original mesh and explains omission f
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The signed front-minus-back depth uses metres, with zero at contact and a negative value for reversed order.
+

@@ -10,20 +10,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanBodyFit
-} from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
-import {
-  HumanFitExterior
-} from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
+import { HumanFitExterior } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -67,7 +59,12 @@ function surrounding(
   return {
     bones: new Set<AutoMovieHumanoidBone>(["hips"]),
     obstacles: [
-      { subject: "fixture", part: "sphere", pose: frame(position), shapes: [SPHERE] },
+      {
+        subject: "fixture",
+        part: "sphere",
+        pose: frame(position),
+        shapes: [SPHERE],
+      },
     ],
   };
 }
@@ -78,19 +75,19 @@ function surrounding(
  *
  * Scenarios:
  *
- * 1. Two spheres spaced 3/16 m apart give a −1/16 m gap, a −1 derivative for
- *    body translation toward the obstacle and a 62.5 mm lower row bound.
- * 2. A distant pair has no row. A pair at exact tangency remains observable,
- *    and reading it does not change the earlier pair's returned value.
- * 3. The body fit moves one root coordinate outward. A second fit that can
- *    only turn the head admits exact touching and refuses a sub-band
- *    exterior penetration.
- * 4. A turned fixed frame holds a point on material Y and Z inside its
- *    lateral range, with the attained coordinates read independently.
- * 5. A named support reads the least of its two actual pairs beyond the
- *    influence, with an angular slope of −1/4 m per radian. An independent
- *    right-angle offset sphere touches its named support. An ordinary
- *    tangent pair cannot satisfy a separated named contact.
+ * 1. Two spheres spaced 3/16 m apart give a −1/16 m gap, a −1 derivative for body
+ *    translation toward the obstacle and a 62.5 mm lower row bound.
+ * 2. A distant pair has no row. A pair at exact tangency remains observable, and
+ *    reading it does not change the earlier pair's returned value.
+ * 3. The body fit moves one root coordinate outward. A second fit that can only
+ *    turn the head admits exact touching and refuses a sub-band exterior
+ *    penetration.
+ * 4. A turned fixed frame holds a point on material Y and Z inside its lateral
+ *    range, with the attained coordinates read independently.
+ * 5. A named support reads the least of its two actual pairs beyond the influence,
+ *    with an angular slope of −1/4 m per radian. An independent right-angle
+ *    offset sphere touches its named support. An ordinary tangent pair cannot
+ *    satisfy a separated named contact.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines exterior nonpenetration, signed linearization, exact tangency, fixed material coordinates and named-contact ownership.
  * @evidence contracts/development/testing.md#behavioral-verification Measures signed sphere gaps, calls an independent body fit with movable and locked axes, then evaluates named contacts with transformed geometry and decoy pairs.
@@ -102,8 +99,11 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     surrounding({ x: separation, y: 0, z: 0 }).obstacles,
     1 / 16,
   );
-  const at = (x: number): HumanFitExterior.IPair[] =>
-    read([{ bone: "hips", pose: frame({ x, y: 0, z: 0 }), shapes: [SPHERE] }]);
+  function at(x: number): HumanFitExterior.IPair[] {
+    return read([
+      { bone: "hips", pose: frame({ x, y: 0, z: 0 }), shapes: [SPHERE] },
+    ]);
+  }
   const overlapping: HumanFitExterior.IPair = at(0)[0]!;
   const row: IAutoMovieMotionHumanQuadraticProgram.IRow = HumanFitExterior.row(
     {
@@ -129,12 +129,15 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
       overlapping.contact.distance === -1 / 16,
   );
 
-  const fixture: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const fixture: IAutoMovieMotionHumanBody =
+    await humanFixtureBody("m-average");
   const body: IAutoMovieMotionHumanBody = {
     ...fixture,
     colliders: {
       bones: new Set<AutoMovieHumanoidBone>(["hips"]),
-      segments: [{ bone: "hips", offset: ZERO, rotation: IDENTITY, shapes: [SPHERE] }],
+      segments: [
+        { bone: "hips", offset: ZERO, rotation: IDENTITY, shapes: [SPHERE] },
+      ],
     },
   };
   const posture: IAutoMovieMotionHumanPosture = {
@@ -160,18 +163,19 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     "the exterior row moves the preferred root outward to the physical boundary",
     nclose(fitted.posture.root.x, -1 / 16, HumanBodyFit.TOLERANCE) &&
       fitted.exteriorContacts === undefined &&
-      fitted.feasible === (axialGap >= 0),
+      fitted.feasible === axialGap >= 0,
   );
 
   // The body has no way of moving its hips through this one head variable.
   const overlap: number = HumanBodyFit.TOLERANCE / 8;
-  const held = (gap: number): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-    HumanBodyFit.fit({
+  function held(gap: number): IAutoMovieMotionHumanBodyFitTypes.IResult {
+    return HumanBodyFit.fit({
       body,
       posture,
       variables: [{ kind: "angle", bone: "head", axis: 0 }],
       exterior: surrounding({ ...hip, x: hip.x + 2 * RADIUS + gap }),
     });
+  }
   const touching: IAutoMovieMotionHumanBodyFitTypes.IResult = held(0);
   const penetrating: IAutoMovieMotionHumanBodyFitTypes.IResult = held(-overlap);
   TestValidator.predicate(
@@ -241,12 +245,14 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     goal: { x: 0, y: 0, z: 1 / 16 },
     required: true,
   };
-  const corrected: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
-    body,
-    posture: near,
-    variables: [{ kind: "place", axis: "x" }],
-    targets: [required],
-  });
+  const corrected: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit(
+    {
+      body,
+      posture: near,
+      variables: [{ kind: "place", axis: "x" }],
+      targets: [required],
+    },
+  );
   const locked: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
     body,
     posture: near,
@@ -393,7 +399,10 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
         ]),
       "Exterior contact part other.sphere has no collider",
     ) &&
-      throwsError(() => readHeld([]), "Exterior contact bone hips has no posed collider"),
+      throwsError(
+        () => readHeld([]),
+        "Exterior contact bone hips has no posed collider",
+      ),
   );
 
   const turned: IAutoMovieMotionHumanPosture = { ...posture, yaw: 90 };
@@ -412,15 +421,16 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
   ).get("hips")!.worldPosition;
   const tangent = surrounding({ ...turnedHip, z: turnedHip.z - 1 / 2 });
   const apart = surrounding({ ...turnedHip, z: turnedHip.z - 5 / 8 });
-  const heldFit = (
+  function heldFit(
     obstacles: IAutoMovieMotionHumanBodyFitTypes.IExterior["obstacles"],
-  ): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-    HumanBodyFit.fit({
+  ): IAutoMovieMotionHumanBodyFitTypes.IResult {
+    return HumanBodyFit.fit({
       body: turnedBody,
       posture: turned,
       variables: [{ kind: "angle", bone: "head", axis: 0 }],
       exterior: { ...tangent, obstacles, contacts: [group] },
     });
+  }
   const matches: IAutoMovieMotionHumanBodyFitTypes.IResult = heldFit(
     tangent.obstacles,
   );

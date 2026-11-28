@@ -1,19 +1,23 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMomentum,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMomentum, IAutoMovieIntegrateAirborneRotation, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-
-
 import type { AutoMovieEngineKinematicsTypes } from "../../../kinematics/AutoMovieEngineKinematicsTypes";
-
-import { resolveMomentumRates } from "../../../kinematics/internal/resolveMomentumRates";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AirborneConstantShapeHistory } from "./AirborneConstantShapeHistory";
 import { AirborneShapeInertia } from "./AirborneShapeInertia";
 import { AirborneShapeReduction } from "./AirborneShapeReduction";
 import { AirborneShapeStatistics } from "./AirborneShapeStatistics";
 import { AirborneTabulatedShapeHistory } from "./AirborneTabulatedShapeHistory";
-import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 
 /*
  * Reduce pure root-frame shapes to exact-time inertia and relative momentum.
@@ -33,14 +37,12 @@ import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngin
  * derivative path.
  */
 export function AirborneShapeHistory(
-  model:
-    | IAutoMovieResolveCenterOfMass.IModel
-    | AutoMovieEngineKinematics.IPreparedMassModel,
+  model: AirborneShapeReduction.MassInput,
   shape: (
     seconds: number,
   ) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   difference: number,
-  span?: { from: number; to: number },
+  span?: IAirborneShapeHistorySpan,
   observation?: AirborneShapeStatistics.IObserver,
   analytic?: AirborneShapeHistory.IRates,
 ): ICachedHistory {
@@ -56,14 +58,7 @@ export function AirborneShapeHistory(
     limits === undefined
       ? difference
       : Math.min(difference, (limits.to - limits.from) / 2);
-  const stencil:
-    | {
-        from: number;
-        to: number;
-        lower: number;
-        upper: number;
-      }
-    | undefined =
+  const stencil: IAirborneShapeHistoryStencil | undefined =
     limits === undefined
       ? undefined
       : {
@@ -74,38 +69,28 @@ export function AirborneShapeHistory(
         };
   // The mass snapshot and its reductions are selected together
   // (`AirborneShapeReduction`), which also refuses a released token here;
-  // its admission keeps the original zero/NaN refusal before rate or
+  // its admission keeps the original zero refusal before rate or
   // stencil callbacks.
   const {
     pose,
     between: interval,
     tensor,
     admit,
+    bones: requiredBones,
+    rates: momentumRates,
   }: AirborneShapeReduction.IReduction = AirborneShapeReduction(model);
   const required: ReadonlySet<AutoMovieHumanoidBone> | undefined =
-    analytic === undefined
-      ? undefined
-      : "segments" in model
-        ? new Set(
-            model.segments.map(
-              (
-                segment: IAutoMovieResolveCenterOfMass.ISegment,
-              ): AutoMovieHumanoidBone => segment.bone,
-            ),
-          )
-        : AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(model);
+    analytic === undefined ? undefined : requiredBones();
 
   // Only the two boundary stencils recur at different query times.
   // Their numeric moments are sufficient; their bones need not survive.
-  const boundaries: Map<
-    number,
-    { central: IAutoMovieVector3; change: IAutoMovieVector3 }
-  > = new Map();
+  const boundaries: Map<number, IAirborneShapeHistoryBoundariesEntry> =
+    new Map();
 
   // A pure shape's sufficient numeric node belongs to this entire history,
   // including endpoints revisited after other stages or shooting trials.
   // Raw bones and canonical poses do not enter this operation-owned map.
-  const read: (at: number) => INode = (at: number): INode => {
+  function read(at: number): INode {
     const known: INode | undefined = poses.get(at);
     if (known !== undefined) return known;
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -160,26 +145,19 @@ export function AirborneShapeHistory(
       const instantaneous: IAutoMovieBodyMomentum | undefined =
         rates === undefined || !complete
           ? undefined
-          : "segments" in model
-            ? resolveMomentumRates(model, posed, bones, rates)
-            : AutoMovieEngineKinematics.prepareAutoMovieMassModelRates(model, posed, bones, rates);
+          : momentumRates(posed, bones, rates);
       node.rated = { matrix, relative: instantaneous?.angular };
     }
     poses.set(at, node);
     if (statistics !== undefined) statistics.uniqueNumericNodes++;
     return node;
-  };
-  const momentum: (from: number, to: number) => IAutoMovieVector3 = (
-    from: number,
-    to: number,
-  ): IAutoMovieVector3 => {
+  }
+  function momentum(from: number, to: number): IAutoMovieVector3 {
     const before: AutoMovieEngineKinematics.IPosedBody = read(from);
     const after: AutoMovieEngineKinematics.IPosedBody = read(to);
     return interval(before, after, to - from).angular;
-  };
-  const evaluate: (seconds: number) => IInstant = (
-    seconds: number,
-  ): IInstant => {
+  }
+  function evaluate(seconds: number): IInstant {
     const node: INode = read(seconds);
     const matrix: number[][] = node.rated?.matrix ?? tensor(node);
     if (node.rated === undefined) admit(matrix);
@@ -209,13 +187,15 @@ export function AirborneShapeHistory(
     const b: number = Math.min(stencil.to, centre + delta);
     if (centre === seconds)
       return AirborneShapeInertia(matrix, momentum(a, b), statistics);
-    let boundary:
-      | { central: IAutoMovieVector3; change: IAutoMovieVector3 }
-      | undefined = boundaries.get(centre);
+    let boundary: IAirborneShapeHistoryBoundary | undefined =
+      boundaries.get(centre);
     if (boundary === undefined) {
       boundary = {
         central: momentum(a, b),
-        change: AutoMovieEngineVector3.subtract(momentum(centre, b), momentum(a, centre)),
+        change: AutoMovieEngineVector3.subtract(
+          momentum(centre, b),
+          momentum(a, centre),
+        ),
       };
       boundaries.set(centre, boundary);
     }
@@ -223,11 +203,14 @@ export function AirborneShapeHistory(
       matrix,
       AutoMovieEngineVector3.add(
         boundary.central,
-        AutoMovieEngineVector3.scale(boundary.change, (2 * (seconds - centre)) / (b - a)),
+        AutoMovieEngineVector3.scale(
+          boundary.change,
+          (2 * (seconds - centre)) / (b - a),
+        ),
       ),
       statistics,
     );
-  };
+  }
   const query: IHistory = (seconds: number): IInstant => {
     if (statistics !== undefined) statistics.queries++;
     const known: IInstant | undefined = instants.get(seconds);
@@ -268,7 +251,10 @@ export namespace AirborneShapeHistory {
     seconds: number,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ) =>
-    | ReadonlyMap<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate>
+    | ReadonlyMap<
+        AutoMovieHumanoidBone,
+        AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+      >
     | undefined;
 
   /*
@@ -386,7 +372,36 @@ interface INode extends AutoMovieEngineKinematics.IPosedBody {
   /*
    * Rated nodes admit their tensor before evaluating the current rate producer.
    */
-  rated?: {
+  rated?: INode.IRated;
+}
+
+interface IAirborneShapeHistorySpan {
+  from: number;
+  to: number;
+}
+
+interface IAirborneShapeHistoryStencil {
+  from: number;
+  to: number;
+  lower: number;
+  upper: number;
+}
+
+interface IAirborneShapeHistoryBoundariesEntry {
+  central: IAutoMovieVector3;
+  change: IAutoMovieVector3;
+}
+
+interface IAirborneShapeHistoryBoundary {
+  central: IAutoMovieVector3;
+  change: IAutoMovieVector3;
+}
+
+/*
+ * Named shapes of `INode`.
+ */
+namespace INode {
+  export interface IRated {
     /*
      * The same actual posed node's aggregate root-frame tensor.
      */
@@ -397,5 +412,5 @@ interface INode extends AutoMovieEngineKinematics.IPosedBody {
      * selection.
      */
     relative: IAutoMovieVector3 | undefined;
-  };
+  }
 }

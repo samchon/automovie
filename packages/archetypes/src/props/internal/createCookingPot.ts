@@ -1,12 +1,6 @@
-import { AutoMovieArchetypeCookingPot } from "../AutoMovieArchetypeCookingPot";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCookingPot } from "../AutoMovieArchetypeCookingPot";
 import { VesselConstruction } from "./VesselConstruction";
-
 
 /*
  * A saucepan with a long handle or a stockpot with paired side handles.
@@ -20,10 +14,9 @@ import { VesselConstruction } from "./VesselConstruction";
 export function createCookingPot(
   params: AutoMovieArchetypeCookingPot.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeCookingPot.Affordance, AutoMovieArchetypeCookingPot.Dimension> {
-  return VesselConstruction.cookingPot(
-    ArchetypeDraw.choice("vessel", "kind", params.kind, AutoMovieArchetypeCookingPot.KINDS),
-    params,
-    seed,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeCookingPot.Affordance,
+  AutoMovieArchetypeCookingPot.Dimension
+> {
+  return VesselConstruction.cookingPot(params.kind, params, seed);
 }

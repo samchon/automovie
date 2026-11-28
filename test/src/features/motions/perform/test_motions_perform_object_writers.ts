@@ -1,12 +1,8 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import {
-  HumanPerformanceObject
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 
 /**
@@ -36,12 +32,12 @@ const TRAVEL: number = 1e-12;
  * 3. `state` reads nothing before any writer, 10 degrees at 2 s, holds 15 after
  *    the first writer's end, reads the second's 8 at 4.4 s and, from 5.2 s, the
  *    mirror alone at -0.2, held at -0.5 after the track.
- * 4. `point` and `pose` place the handle where the hinge's travel moves it; a
- *    prop nothing drives, or that does not articulate, keeps its rest point,
- *    and a point it does not have is none.
- * 5. `admit` passes these drives; it refuses a mirror drive from 1 s overlapping
- *    a hinge drive to 1.2469 s, offering from 1.247 s, the first's end rounded
- *    up to the millisecond, and a drive to 200 degrees, past the hinge's 100.
+ * 4. `point` and `pose` place the handle where the hinge's travel moves it; a prop
+ *    nothing drives, or that does not articulate, keeps its rest point, and a
+ *    point it does not have is none.
+ * 5. `admit` passes these drives; it refuses a mirror drive from 1 s overlapping a
+ *    hinge drive to 1.2469 s, offering from 1.247 s, the first's end rounded up
+ *    to the millisecond, and a drive to 200 degrees, past the hinge's 100.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names clipped drives, the prop track and its leader, prepared writer identity, travel and posed-point reads, and the two admission refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls writer collection, state, point, pose and admission on a typed door fixture with actor drives and a prop track. It reads explicit windows and travel, checks prepared-array identity, tests through the reader, and observes `AutoMovieMotionHumanRefusal` fields for overlapping and out-of-range drives.
@@ -125,8 +121,7 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   );
   TestValidator.predicate(
     "drives keep their source, tracks none",
-    writers[0]!.source?.subject === "actor" &&
-      writers[2]!.source === undefined,
+    writers[0]!.source?.subject === "actor" && writers[2]!.source === undefined,
   );
 
   // 2. Prepared writers.
@@ -138,8 +133,9 @@ export async function test_motions_perform_object_writers(): Promise<void> {
   );
 
   // 3. State.
-  const at = (seconds: number): Record<string, number> =>
-    HumanPerformanceObject.state(prepared, door, seconds);
+  function at(seconds: number): Record<string, number> {
+    return HumanPerformanceObject.state(prepared, door, seconds);
+  }
   TestValidator.predicate(
     "the latest begun writer of each degree",
     Object.keys(at(1)).length === 0 &&

@@ -1,4 +1,4 @@
-import { AutoMovieEngineText, AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFilm, AutoMovieEngineText } from "@automovie/engine";
 import type {
   IAutoMovieFilmTimeline,
   IAutoMovieProductionFrameRate,
@@ -25,9 +25,9 @@ import { webVttTime } from "./webVttTime";
  * timeline's `fps` disagrees with its exact frame rate, or a cue interval is
  * empty or collapses on the millisecond clock, or a placement is unsupported.
  */
-export const canonicalProductionWebVtt: (
+export function canonicalProductionWebVtt(
   timeline: IAutoMovieFilmTimeline,
-) => string = (timeline: IAutoMovieFilmTimeline): string => {
+): string {
   const frameRate: IAutoMovieProductionFrameRate =
     AutoMovieEngineFilm.resolveProductionFrameRate(timeline);
   const cues: ICaptionCue[] = [...timeline.tracks.captions].sort(
@@ -40,7 +40,7 @@ export const canonicalProductionWebVtt: (
     `WEBVTT ${serializeWebVttIdentifierImplementation(timeline.id)}`,
     "",
     ...cues.flatMap((cue: ICaptionCue): string[] => {
-      const interval: { start: number; end: number } =
+      const interval: ICanonicalProductionWebVttInterval =
         AutoMovieEngineFilm.productionFrameIntervalToGridTicks({
           startFrame: cue.startFrame,
           endFrame: cue.endFrame,
@@ -61,7 +61,7 @@ export const canonicalProductionWebVtt: (
       ];
     }),
   ].join("\n");
-};
+}
 
 type ICaptionCue = IAutoMovieFilmTimeline["tracks"]["captions"][number];
 
@@ -69,7 +69,7 @@ type ICaptionCue = IAutoMovieFilmTimeline["tracks"]["captions"][number];
  * Map the authored edge to a snapped line, with automatic placement for legacy
  * cues.
  */
-const lineSetting = (cue: ICaptionCue): string => {
+function lineSetting(cue: ICaptionCue): string {
   switch (cue.placement) {
     case undefined:
       return "";
@@ -80,4 +80,9 @@ const lineSetting = (cue: ICaptionCue): string => {
     default:
       throw new Error(`Caption cue "${cue.id}" has an unsupported placement.`);
   }
-};
+}
+
+interface ICanonicalProductionWebVttInterval {
+  start: number;
+  end: number;
+}

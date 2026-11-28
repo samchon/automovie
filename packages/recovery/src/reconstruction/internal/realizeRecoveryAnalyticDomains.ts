@@ -1,8 +1,8 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   IAutoMovieContourLoft64,
-  IAutoMovieRecoveryAnalyticDomainsRealizationOperation,
   IAutoMovieRecoveryAnalyticRealization,
+  IAutoMovieRecoveryAnalyticRealizationInput,
   IAutoMovieRecoveryAtlasGeneration,
   IAutoMovieRecoveryOpenContinuation,
 } from "@automovie/interface";
@@ -15,9 +15,9 @@ import type {
  * mesh.
  */
 export function realizeRecoveryAnalyticDomains(
-  bundle: Parameters<IAutoMovieRecoveryAnalyticDomainsRealizationOperation.Operation>[0],
-  graph?: Parameters<IAutoMovieRecoveryAnalyticDomainsRealizationOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryAnalyticDomainsRealizationOperation.Operation> {
+  bundle: IAutoMovieRecoveryAnalyticRealizationInput,
+  graph?: IAutoMovieRecoveryOpenContinuation | undefined,
+): IAutoMovieRecoveryAnalyticRealization {
   const result: IAutoMovieRecoveryAnalyticRealization = {
     parts: [],
     construction: [],
@@ -32,15 +32,13 @@ export function realizeRecoveryAnalyticDomains(
       IAutoMovieContourLoft64.ISection["loops"][number]["curve"]
     > = new Map(),
     ambiguous: Set<string> = new Set();
-  const register: (
+  function register(
     curve: IAutoMovieContourLoft64.ISection["loops"][number]["curve"],
-  ) => void = (
-    curve: IAutoMovieContourLoft64.ISection["loops"][number]["curve"],
-  ): void => {
+  ): void {
     const name: string = curve.name;
     if (curves.has(name)) ambiguous.add(name);
     else curves.set(name, curve);
-  };
+  }
   for (const section of bundle.loft.sections)
     for (const loop of section.loops) register(loop.curve);
   for (const row of bundle.reports)
@@ -57,24 +55,18 @@ export function realizeRecoveryAnalyticDomains(
   const claims: Map<string, number[]> = new Map(),
     invalid: Map<number, string[]> = new Map(),
     names: Map<string, number[]> = new Map();
-  const refuse: (index: number, message: string) => void = (
-    index: number,
-    message: string,
-  ): void => {
+  function refuse(index: number, message: string): void {
     const rows: string[] = invalid.get(index) ?? [];
     rows.push(message);
     invalid.set(index, rows);
-  };
-  const claim: (index: number, key: string) => void = (
-    index: number,
-    key: string,
-  ): void => {
+  }
+  function claim(index: number, key: string): void {
     const rows: number[] = claims.get(key) ?? [];
     rows.push(index);
     claims.set(key, rows);
     if (occupied.has(key))
       refuse(index, `Occurrence already belongs to a tensor family: ${key}`);
-  };
+  }
   for (const [index, domain] of bundle.analyticDomains.entries()) {
     try {
       if (!domain.id || domain.geometry.topologyDomain !== domain.id)
@@ -95,15 +87,12 @@ export function realizeRecoveryAnalyticDomains(
           return `${port.side}:${port.curveName}`;
         }),
       );
-      const need: (
-        name: string | undefined,
-        side: "lower" | "upper",
-      ) => void = (name: string | undefined, side: "lower" | "upper"): void => {
+      function need(name: string | undefined, side: "lower" | "upper"): void {
         if (!name || !ports.has(`${side}:${name}`))
           throw new Error(
             "A delegated occurrence lacks a complete named port inventory",
           );
-      };
+      }
       for (const address of domain.closedGroups) {
         const group:
           | IAutoMovieContourLoft64.IInterval["groups"][number]
@@ -259,9 +248,8 @@ export function realizeRecoveryAnalyticDomains(
       continue;
     }
     try {
-      const generated: IAutoMovieRecoveryAtlasGeneration = AutoMovieEngineGeometry.realizeBicubicAtlas64(
-        domain.geometry,
-      );
+      const generated: IAutoMovieRecoveryAtlasGeneration =
+        AutoMovieEngineGeometry.realizeBicubicAtlas64(domain.geometry);
       if (generated.mesh.indices!.length)
         result.parts.push({
           id: domain.id,
@@ -298,14 +286,7 @@ export function realizeRecoveryAnalyticDomains(
         for (const id of owner.controlIds) {
           const point: (typeof domain.geometry.controls)[number] | undefined =
             domain.geometry.controls[id];
-          if (
-            point &&
-            ![point.x, point.y, point.z].some(
-              (value: number): boolean =>
-                value === Infinity || value === -Infinity,
-            )
-          )
-            points.push([point.x, point.y, point.z]);
+          if (point) points.push([point.x, point.y, point.z]);
         }
         if (points.length === 4)
           result.construction.push({

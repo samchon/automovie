@@ -1,16 +1,25 @@
 /** An explicitly required performing actor or compact formation in a shot. */
 export type IAutoMovieShotParticipant =
-  | {
-      /** Named actor participant. */
-      kind: "actor";
+  | IAutoMovieShotParticipant.IActor
+  | IAutoMovieShotParticipant.IFormation;
 
-      /** Actor id. */
-      id: string;
-    }
-  | {
-      /** Formation participant. */
-      kind: "formation";
+/** Named shapes of `IAutoMovieShotParticipant`. */
+export namespace IAutoMovieShotParticipant {
+  /** The `kind: "actor"` variant of `IAutoMovieShotParticipant`. */
+  export interface IActor {
+    /** Named actor participant. */
+    kind: "actor";
 
-      /** Formation id. */
-      id: string;
-    };
+    /** Actor id. */
+    id: string;
+  }
+
+  /** The `kind: "formation"` variant of `IAutoMovieShotParticipant`. */
+  export interface IFormation {
+    /** Formation participant. */
+    kind: "formation";
+
+    /** Formation id. */
+    id: string;
+  }
+}

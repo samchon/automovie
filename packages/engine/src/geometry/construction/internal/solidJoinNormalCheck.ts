@@ -62,61 +62,60 @@ export function solidJoinNormalCheck(
         AutoMovieEngineSolidBlend.jet(after.start, after.end, w).point,
         AutoMovieEngineSolidBlend.jet(before.start, before.end, w).point,
       );
-      const first: Vec3 = AutoMovieEngineSolidBlend.jet(c.start, c.end, w).first;
+      const first: Vec3 = AutoMovieEngineSolidBlend.jet(
+        c.start,
+        c.end,
+        w,
+      ).first;
       const n: Vec3 = cross(along, first);
       if (previous !== null) {
         const alignment: number = dot(previous, n);
-        if (!(alignment > 0)) {
+        if (alignment <= 0) {
           /*
            * Encode only this failed observation's three already evaluated
            * components.
            */
-          const vector: (value: Readonly<Vec3>) => number[] = (
-            value: Readonly<Vec3>,
-          ): number[] => [...value];
+          function vector(value: Readonly<Vec3>): number[] {
+            return [...value];
+          }
 
           /*
            * Identify actual kept-rail addresses without reevaluating either
            * surface.
            */
-          const rail: (value: IAutoMovieSolidRail.IRail) => object = (
-            value: IAutoMovieSolidRail.IRail,
-          ): object => ({
-            contact: {
-              t: value.curve.t,
-              part: [value.curve.s, value.curve.phi],
-              hostFace: value.curve.face,
-              host: [value.curve.y, value.curve.theta],
-              point: vector(value.curve.point),
-            },
-            part: {
-              address: [value.s, value.phi],
-              point: vector(value.partPoint),
-              across: value.partAcross.slice(),
-              side: value.sigma,
-            },
-            host: {
-              face: value.hostFace,
-              address: value.host.slice(),
-              point: vector(value.hostPoint),
-              across: value.across.slice(),
-            },
-          });
+          function rail(value: IAutoMovieSolidRail.IRail): object {
+            return {
+              contact: {
+                t: value.curve.t,
+                part: [value.curve.s, value.curve.phi],
+                hostFace: value.curve.face,
+                host: [value.curve.y, value.curve.theta],
+                point: vector(value.curve.point),
+              },
+              part: {
+                address: [value.s, value.phi],
+                point: vector(value.partPoint),
+                across: value.partAcross.slice(),
+                side: value.sigma,
+              },
+              host: {
+                face: value.hostFace,
+                address: value.host.slice(),
+                point: vector(value.hostPoint),
+                across: value.across.slice(),
+              },
+            };
+          }
 
           /*
            * A normal with its exact operands and norm.
            */
-          const observation: (
+          function observation(
             share: number,
             alongVector: Vec3,
             firstVector: Vec3,
             normal: Vec3,
-          ) => object = (
-            share: number,
-            alongVector: Vec3,
-            firstVector: Vec3,
-            normal: Vec3,
-          ): object => {
+          ): object {
             const length: number = norm(normal);
             return {
               share,
@@ -125,7 +124,7 @@ export function solidJoinNormalCheck(
               normal: vector(normal),
               norm: length,
             };
-          };
+          }
           const classification: "negative-dot" | "zero-dot" =
             alignment < 0 ? "negative-dot" : "zero-dot";
           const reason: string =

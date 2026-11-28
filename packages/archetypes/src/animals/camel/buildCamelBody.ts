@@ -30,7 +30,7 @@ import { CamelCohorts } from "./CamelCohorts";
  * default.
  * Returns: Fresh coarse body controls; the producer owns the separate hump and
  * tack.
- * For nonpositive or nonfinite instance height.
+ * For a nonpositive instance height.
  */
 export function buildCamelBody(
   withersHeight?: number,

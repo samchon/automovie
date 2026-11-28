@@ -2,22 +2,11 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartControlRelations,
 } from "..";
-import type { IAutoMovieRecoveryChartFit as IAutoMovieRecoveryChartFit_2 } from "./IAutoMovieRecoveryChartFit";
 
 /** Callable preparation of one constrained chart fit in normalized coordinates. */
 
 export namespace IAutoMovieRecoveryChartFitPrepare {
-  /**
-   * Prepare the physical enclosure, finite control registry and reduced affine
-   * identities. Use the enclosure midpoint and its largest extent to normalize
-   * positions. Assign one slot per independent control and choose the reduced
-   * row cap before assembly.
-   */
-
-  export type Operation = (input: IAutoMovieRecoveryChartFit_2.Input) => {
-    /** Dense finite XYZ check used by observation, warm-start and report stages. */
-    finite: (p: Readonly<AutoMovieVector3Tuple>) => boolean;
-
+  export type IResult = {
     /** Original lower physical control bound in millimetres. */
     lower: Readonly<AutoMovieVector3Tuple>;
 
@@ -46,7 +35,7 @@ export namespace IAutoMovieRecoveryChartFitPrepare {
      * Prepared fixed and independent affine expressions in original registry
      * order.
      */
-    reduced: ReturnType<IAutoMovieRecoveryChartControlRelations.Operation>;
+    reduced: IAutoMovieRecoveryChartControlRelations.IResult;
 
     /** Number of independent three-axis control slots. */
     unknowns: number;

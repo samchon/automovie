@@ -1,5 +1,8 @@
 import type { IAutoMovieInspectionLabel } from "@automovie/interface";
-import { AutoMovieRenderPicture, type IAutoMovieRenderInspectionHandle } from "@automovie/render";
+import {
+  AutoMovieRenderPicture,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import type * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorScene } from "../IAutoMovieViewerInspectorScene";
@@ -16,7 +19,50 @@ import type { IAutoMovieViewerInspectorSceneHost } from "../IAutoMovieViewerInsp
  * raster and the canvas size shown.
  * Returns: The kept labels, their line height and the number dropped.
  */
-export function placeInspectorLabels(props: {
+export function placeInspectorLabels(
+  props: IPlaceInspectorLabelsProps,
+): IAutoMovieViewerInspectorScene.ILabels {
+  const { width, height } = props.raster;
+  const { shown } = props;
+  if (shown.width <= 0 || shown.height <= 0)
+    return { labels: [], lineHeight: 0, dropped: 0, droppedLabels: [] };
+  const scale: number = Math.max(1, Math.ceil(height / shown.height));
+  const placed: ReturnType<IAutoMovieRenderInspectionHandle["labels"]> =
+    props.inspection.labels(props.camera, width, height, scale);
+  return {
+    labels: placed.labels.map(
+      (
+        label: IAutoMovieInspectionLabel,
+      ): IAutoMovieViewerInspectorScene.ILabels["labels"][number] => {
+        const box: AutoMovieRenderPicture.ILabelBox =
+          AutoMovieRenderPicture.labelBox(
+            props.raster,
+            label.text,
+            scale,
+            label,
+          );
+        return {
+          path: label.path,
+          text: label.text,
+          left: (box.left * shown.width) / width,
+          top: (box.top * shown.height) / height,
+          width: (box.width * shown.width) / width,
+        };
+      },
+    ),
+    // The stamp's box is nine font pixels high.
+    lineHeight: (Math.min(height, 9 * scale) * shown.height) / height,
+    dropped: placed.dropped.length,
+    droppedLabels: placed.dropped,
+  };
+}
+
+interface IPlaceInspectorLabelsPropsRaster {
+  width: number;
+  height: number;
+}
+
+interface IPlaceInspectorLabelsProps {
   /*
    * The inspection applied to the picture.
    */
@@ -30,38 +76,10 @@ export function placeInspectorLabels(props: {
   /*
    * The subject's raster in pixels.
    */
-  raster: { width: number; height: number };
+  raster: IPlaceInspectorLabelsPropsRaster;
 
   /*
    * The canvas as laid out.
    */
   shown: IAutoMovieViewerInspectorSceneHost.ISize;
-}): IAutoMovieViewerInspectorScene.ILabels {
-  const { width, height } = props.raster;
-  const { shown } = props;
-  if (!(shown.width > 0 && shown.height > 0))
-    return { labels: [], lineHeight: 0, dropped: 0 };
-  const scale: number = Math.max(1, Math.ceil(height / shown.height));
-  const placed: ReturnType<IAutoMovieRenderInspectionHandle["labels"]> =
-    props.inspection.labels(props.camera, width, height, scale);
-  return {
-    labels: placed.labels.map(
-      (
-        label: IAutoMovieInspectionLabel,
-      ): IAutoMovieViewerInspectorScene.ILabels["labels"][number] => {
-        const box = AutoMovieRenderPicture.labelBox(props.raster, label.text, scale, label);
-        return {
-          path: label.path,
-          text: label.text,
-          left: (box.left * shown.width) / width,
-          top: (box.top * shown.height) / height,
-          width: (box.width * shown.width) / width,
-        };
-      },
-    ),
-    // The stamp's box is nine font pixels high.
-    lineHeight: (Math.min(height, 9 * scale) * shown.height) / height,
-    dropped: placed.dropped.length,
-    droppedPaths: placed.dropped.map(({ path }) => path),
-  };
 }

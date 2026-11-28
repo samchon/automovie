@@ -259,3 +259,4 @@ The factory uses nominal sizes for the three sourced leaf dimensions. Its other 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The table lists applicable free dimensions by hinged hardware and sliding variant. The draw session applies its units and bounds.
+

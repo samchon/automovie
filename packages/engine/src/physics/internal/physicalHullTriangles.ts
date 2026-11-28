@@ -47,7 +47,7 @@ export function physicalHullTriangles(
       second = high;
     }
   }
-  if (!(span > tolerance)) return [];
+  if (span <= tolerance) return [];
   const a: IAutoMovieVector3 = points[first]!;
   const b: IAutoMovieVector3 = points[second]!;
   let third: number = -1;
@@ -94,14 +94,14 @@ export function physicalHullTriangles(
   join(faces[2]!, 2, faces[3]!, 1);
 
   const pending: ITriangle[] = [];
-  const file = (index: number, among: readonly ITriangle[]): void => {
+  function file(index: number, among: readonly ITriangle[]): void {
     for (const face of among)
       if (distance(face, points[index]!) > tolerance) {
         if (face.outside.length === 0) pending.push(face);
         face.outside.push(index);
         return;
       }
-  };
+  }
   for (let i: number = 0; i < count; i++)
     if (i !== first && i !== second && i !== third && i !== fourth)
       file(i, faces);

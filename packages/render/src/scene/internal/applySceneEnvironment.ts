@@ -20,15 +20,11 @@ import { readEnvironmentColorSpace } from "./readEnvironmentColorSpace";
  * Source. Shared ownership and failed retirement refuse before scene state
  * changes.
  */
-export const applySceneEnvironment: (
+export function applySceneEnvironment(
   scene: THREE.Scene,
   environment: IAutoMovieSceneEnvironment | null | undefined,
   texture?: THREE.Texture,
-) => void = (
-  scene: THREE.Scene,
-  environment: IAutoMovieSceneEnvironment | null | undefined,
-  texture?: THREE.Texture,
-): void => {
+): void {
   if (environment === null || environment === undefined) {
     scene.environment = null;
     scene.background = null;
@@ -59,7 +55,7 @@ export const applySceneEnvironment: (
     0,
   );
   scene.backgroundRotation.copy(scene.environmentRotation);
-};
+}
 
 /*
  * Choose the environment color-space convention from decoded texture storage.
@@ -70,9 +66,8 @@ export const applySceneEnvironment: (
  * transfer function or physical radiance, and this helper inspects none of
  * those properties. Material bindings have their own color-space role.
  */
-const environmentColorSpace: (texture: THREE.Texture) => THREE.ColorSpace = (
-  texture: THREE.Texture,
-): THREE.ColorSpace =>
-  readEnvironmentColorSpace(texture) === "srgb"
+function environmentColorSpace(texture: THREE.Texture): THREE.ColorSpace {
+  return readEnvironmentColorSpace(texture) === "srgb"
     ? THREE.SRGBColorSpace
     : THREE.LinearSRGBColorSpace;
+}

@@ -1,10 +1,10 @@
 import type {
   AutoMovieRecoveryOperator,
-  IAutoMovieRecoveryCameraPairAdmissionOperation,
+  IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
-  IAutoMovieRecoveryImageFeaturesExtractionOperation,
-  IAutoMovieRecoveryImageFeaturesMatchingOperation,
+  IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
@@ -44,14 +44,14 @@ export function estimateRecoveryCameraPair(
   try {
     const probe: typeof options.cancelled = options.cancelled;
     const observer: typeof options.onProgress = options.onProgress;
-    const cancelled: () => boolean = (): boolean => {
+    function cancelled(): boolean {
       callback = true;
       const requested: boolean = probe?.() === true;
       callback = false;
       return requested;
-    };
+    }
     if (cancelled()) throw cancellation;
-    const prepared: ReturnType<IAutoMovieRecoveryCameraPairAdmissionOperation.Operation> =
+    const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult =
       admitRecoveryCameraPair(input);
     const stable: IAutoMovieRecoveryCameraPairInput = {
       ...input,
@@ -69,19 +69,14 @@ export function estimateRecoveryCameraPair(
       ),
     };
     admitted = true;
-    const checkpoint: (
-      phase: string,
-      completed: number,
-      total: number,
-    ) => void = (phase: string, completed: number, total: number): void => {
+    function checkpoint(phase: string, completed: number, total: number): void {
       if (cancelled()) throw cancellation;
       callback = true;
       observer?.(phase, completed, total);
       callback = false;
       if (cancelled()) throw cancellation;
-    };
-    const features: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[] =
-      [];
+    }
+    const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
     checkpoint("image-features", 0, 2);
     for (const view of stable.views) {
       features.push(
@@ -90,7 +85,7 @@ export function estimateRecoveryCameraPair(
       checkpoint("image-features", features.length, 2);
     }
     checkpoint("descriptor-matching", 0, 1);
-    const matches: ReturnType<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation> =
+    const matches: IAutoMovieRecoveryImageFeaturesMatching.IResult =
       matchRecoveryImageFeatures(
         features[0]!.points,
         features[1]!.points,
@@ -109,10 +104,11 @@ export function estimateRecoveryCameraPair(
     checkpoint("observations-ready", 1, 1);
     return {
       operator,
-      status: "partial",
+      success: true,
+      type: "partial",
       value,
       diagnostics: [
-        value.status === "accepted-relative-pose"
+        value.success
           ? "Conditional calibrated relative pose accepted"
           : `Camera refused: ${value.refusalReasons.join(", ")}`,
         "Supplied intrinsics and scene rigidity are assertions; metric scale, unseen geometry and a recovered surface remain unobserved",
@@ -123,12 +119,14 @@ export function estimateRecoveryCameraPair(
     if (error === cancellation && !callback)
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: [cancellation.message],
       };
     return {
       operator,
-      status: admitted || callback ? "failed" : "refused",
+      success: false,
+      type: admitted || callback ? "failed" : "refused",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieMeshCriticalPoints,
-  IAutoMovieRecoveryCriticalBracketsPreparationOperation,
+  IAutoMovieMeshCriticalVertex,
+  IAutoMovieRecoveryCriticalBracketsPreparation,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
-  IAutoMovieRecoverySourceSlabsObservationOperation,
+  IAutoMovieRecoverySourceSlabsObservation,
 } from "@automovie/interface";
 
 import { RecoveryEventRegion } from "../../observation/internal/RecoveryEventRegion";
@@ -22,18 +22,19 @@ import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBracke
  * planes, exact material phase transport or transverse jets.
  */
 export function observeRecoverySourceSlabs(
-  input: Parameters<IAutoMovieRecoverySourceSlabsObservationOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoverySourceSlabsObservationOperation.Operation> {
+  input: IAutoMovieRecoverySourceSlabsObservation.IInput,
+): IAutoMovieRecoverySlabObservation[] {
   if (!input.pairs.length) return [];
-  const region: ReturnType<IAutoMovieRecoveryEventRegion.Operation> =
-    RecoveryEventRegion({
-      verticesMm: input.prepared.mesh.vertices,
-      triangles: input.prepared.mesh.triangles,
-      canon: input.prepared.canon,
-      heights: input.heights,
-      incidence: input.exactCoordinateAliases ? "canonical" : "raw",
-    });
-  const events: ReturnType<IAutoMovieMeshCriticalPoints.Operation> = critical(
+  const region: (
+    query: IAutoMovieRecoveryEventRegion.Query,
+  ) => IAutoMovieRecoveryEventRegion.Result = RecoveryEventRegion({
+    verticesMm: input.prepared.mesh.vertices,
+    triangles: input.prepared.mesh.triangles,
+    canon: input.prepared.canon,
+    heights: input.heights,
+    incidence: input.exactCoordinateAliases ? "canonical" : "raw",
+  });
+  const events: IAutoMovieMeshCriticalVertex[] = critical(
     input.prepared.mesh,
     input.axis,
     input.heights,
@@ -45,12 +46,7 @@ export function observeRecoverySourceSlabs(
   const records: IAutoMovieRecoverySlabObservation[] = [];
   for (const pair of input.pairs) {
     input.checkpoint?.();
-    const ports: Array<{
-      id: string;
-      side: "before" | "after";
-      record: IAutoMovieRecoverySourceLineage;
-      reference: Parameters<typeof region>[0]["ports"][number]["reference"];
-    }> = [];
+    const ports: Array<IObserveRecoverySourceSlabsPort> = [];
     for (const side of ["before", "after"] as const) {
       const coordinateMm: number =
         side === "before" ? pair.beforeMm : pair.afterMm;
@@ -67,9 +63,9 @@ export function observeRecoverySourceSlabs(
           record.publication;
         const id: string = `${side}.section.${section}.contour.${record.contourIndex}`;
         const reference: (typeof ports)[number]["reference"] =
-          publication.kind === "closed"
+          publication.success && publication.type === "closed"
             ? { kind: "closed", section, curve: publication.loopIndex }
-            : publication.kind === "open"
+            : publication.success && publication.type === "open"
               ? { kind: "open", section, curve: publication.reportIndex }
               : { kind: "boundary", name: id };
         ports.push({ id, side, record, reference });
@@ -82,14 +78,14 @@ export function observeRecoverySourceSlabs(
         ...input.index.cut(pair.afterMm),
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const observed: ReturnType<typeof region> = region({
+    const observed: IAutoMovieRecoveryEventRegion.Result = region({
       beforeMm: pair.beforeMm,
       afterMm: pair.afterMm,
       candidates,
       ports: ports.map(
         (
           port: (typeof ports)[number],
-        ): Parameters<typeof region>[0]["ports"][number] => ({
+        ): IAutoMovieRecoveryEventRegion.Query["ports"][number] => ({
           id: port.id,
           side: port.side,
           reference: port.reference,
@@ -225,13 +221,12 @@ export function observeRecoverySourceSlabs(
           ),
         portIds: [...issue.ports],
       });
-    const selected: ReturnType<IAutoMovieMeshCriticalPoints.Operation> =
-      events.filter(
-        (event: (typeof events)[number]): boolean =>
-          event.level >= pair.beforeMm && event.level <= pair.afterMm,
-      );
+    const selected: IAutoMovieMeshCriticalVertex[] = events.filter(
+      (event: (typeof events)[number]): boolean =>
+        event.level >= pair.beforeMm && event.level <= pair.afterMm,
+    );
     const diagnostics: string[] = [];
-    const brackets: ReturnType<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation> =
+    const brackets: IAutoMovieRecoveryCriticalBracketsPreparation.IResult =
       prepareRecoveryCriticalBrackets(
         selected,
         heights,
@@ -294,4 +289,11 @@ export function observeRecoverySourceSlabs(
     input.observe?.(record);
   }
   return records;
+}
+
+interface IObserveRecoverySourceSlabsPort {
+  id: string;
+  side: "before" | "after";
+  record: IAutoMovieRecoverySourceLineage;
+  reference: IAutoMovieRecoveryEventRegion.Query["ports"][number]["reference"];
 }

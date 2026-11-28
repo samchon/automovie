@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -70,7 +73,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         ball.centre,
       );
       const horizontal: IAutoMovieVector3 = { ...toward, y: 0 };
-      if (!(AutoMovieEngineVector3.length(horizontal) > 0))
+      if (AutoMovieEngineVector3.length(horizontal) <= 0)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "target",
@@ -78,7 +81,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
           reason: "the shot needs a horizontal direction away from the ball",
           fix: "give a target with a distinct horizontal position",
         });
-      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(horizontal);
+      const direction: IAutoMovieVector3 =
+        AutoMovieEngineVector3.normalize(horizontal);
 
       // The implement as the hand holds it, or the bare palm, read as the
       // address reads it (`precisionStrokeTool`).
@@ -101,7 +105,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
         ball.centre,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(direction, ball.radius),
-          AutoMovieEngineVector3.scale(up, params.miss === true ? 2 * ball.radius : 0),
+          AutoMovieEngineVector3.scale(
+            up,
+            params.miss === true ? 2 * ball.radius : 0,
+          ),
         ),
       );
       // The swing as the address judged it (`PrecisionStrokeForms.swing`):
@@ -199,10 +206,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
               ]),
             )
           : undefined;
-      const joined = (
+      function joined(
         current: IAutoMovieMotionHumanPosture,
         influence: number,
-      ): IAutoMovieMotionHumanPosture => {
+      ): IAutoMovieMotionHumanPosture {
         const goal: IAutoMovieHumanLimbGoal | undefined =
           current.limbs[`${guide}Arm`];
         if (freedBones === undefined || goal === undefined || influence >= 1)
@@ -214,7 +221,11 @@ export function createPrecisionSportStroke<P extends Stroke>(
             ...current.limbs,
             [`${guide}Arm`]: {
               ...goal,
-              point: AutoMovieEngineVector3.lerp(hand.worldPosition, goal.point, influence),
+              point: AutoMovieEngineVector3.lerp(
+                hand.worldPosition,
+                goal.point,
+                influence,
+              ),
               rotation: AutoMovieEngineQuaternion.slerp(
                 hand.worldRotation,
                 goal.rotation ?? hand.worldRotation,
@@ -228,7 +239,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
             },
           },
         };
-      };
+      }
       const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
         t,
         channels,
@@ -326,7 +337,9 @@ export function createPrecisionSportStroke<P extends Stroke>(
         rotation: posed.get(`${side}Hand`)!.worldRotation,
       };
       const actual: IAutoMovieVector3 = StrikingHeld.point(tool, achieved);
-      const error: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(actual, contact));
+      const error: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(actual, contact),
+      );
       const tolerance: number = Math.min(0.012, 0.2 * ball.radius);
       if (error > tolerance)
         throw new AutoMovieMotionHumanRefusal({
@@ -394,14 +407,20 @@ export function createPrecisionSportStroke<P extends Stroke>(
                   point: incoming.position,
                   rotation: incoming.rotation,
                   velocity: AutoMovieEngineVector3.add(
-                    AutoMovieEngineVector3.scale(direction, speed * Math.cos(loft)),
+                    AutoMovieEngineVector3.scale(
+                      direction,
+                      speed * Math.cos(loft),
+                    ),
                     AutoMovieEngineVector3.scale(up, speed * Math.sin(loft)),
                   ),
                   sphere: {
                     radius: ball.radius,
                     centre: AutoMovieEngineQuaternion.rotateVector(
                       AutoMovieEngineQuaternion.inverse(incoming.rotation),
-                      AutoMovieEngineVector3.subtract(ball.centre, incoming.position),
+                      AutoMovieEngineVector3.subtract(
+                        ball.centre,
+                        incoming.position,
+                      ),
                     ),
                   },
                 },
@@ -457,7 +476,7 @@ function implement(params: Stroke): string {
 const BRIDGE_INCLINE: number = 27;
 
 /*
- * Positive, finite authored timing and speed, with admission kept at the
+ * Positive authored timing and speed, with admission kept at the
  * stroke.
  */
 function positive(axis: string, value: number): number {
@@ -466,7 +485,7 @@ function positive(axis: string, value: number): number {
     kind: "parameter",
     axis,
     value,
-    reason: `${axis} must be finite and positive`,
+    reason: `${axis} must be positive`,
     fix: `give a positive ${axis}`,
   });
 }

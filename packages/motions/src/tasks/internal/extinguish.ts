@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -25,8 +29,8 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { heldDigits } from "../../handling/internal/heldDigits";
 import { writeWith } from "../../handling/internal/writeWith";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -90,9 +94,7 @@ function plan(
     p.prop,
   );
   const sites: readonly IAutoMovieAffordance[] = held.affordances;
-  const site: (id: string) => IAutoMovieAffordance = (
-    id: string,
-  ): IAutoMovieAffordance => {
+  function site(id: string): IAutoMovieAffordance {
     const found: IAutoMovieAffordance | undefined = sites.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
@@ -106,7 +108,7 @@ function plan(
         fix: "hold an extinguisher with a lever, a pin and a nozzle",
       });
     return found;
-  };
+  }
   const pin: IAutoMovieAffordance = site("pin");
   site("lever");
   const nozzle: IAutoMovieAffordance = site("nozzle");
@@ -146,7 +148,10 @@ function plan(
     .frame(context.entry.seconds);
   const outlet: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, nozzle.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      nozzle.frame.translation,
+    ),
   );
   const discharge: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(frame.rotation, nozzle.frame.rotation),
@@ -163,15 +168,17 @@ function plan(
   const clock: IAutoMovieMotionClock = sweep.clock;
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
-  const turn: (seconds: number) => IAutoMovieQuaternion = (
-    seconds: number,
-  ): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(
+  function turn(seconds: number): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, sweep.yaw(seconds)),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          sweep.yaw(seconds),
+        ),
         aimed,
       ),
     );
+  }
   const drive: IAutoMovieMotionHumanHeldWork.IDrive[] = [
     {
       articulation: "lever",
@@ -191,10 +198,7 @@ function plan(
     seconds: number,
   ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
     heldDigits(context, held, drive, squeeze);
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-    context,
-    held,
-  );
+  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
     context.entry.posture,
@@ -204,52 +208,51 @@ function plan(
     context,
     clock.duration,
   );
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: {
-        ...base,
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
-          return {
-            ...posture,
-            joints: { ...posture.joints, ...kept.fingers },
-            digits: { ...posture.digits, ...digits(seconds) },
-          };
-        },
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      ...base,
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
+        return {
+          ...posture,
+          joints: { ...posture.joints, ...kept.fingers },
+          digits: { ...posture.digits, ...digits(seconds) },
+        };
       },
-      clock,
-      primitives: [
-        AutoMovieMotionHumanArm.carried({
-          body: context.body,
-          side,
-          from: 0,
-          to: clock.duration,
-          span: { start: 0, ready, relax: done, end: clock.duration },
-          // The whole clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArm.together(
-            context.handover,
-            true,
-            context.tempo,
+    },
+    clock,
+    primitives: [
+      AutoMovieMotionHumanArm.carried({
+        body: context.body,
+        side,
+        from: 0,
+        to: clock.duration,
+        span: { start: 0, ready, relax: done, end: clock.duration },
+        // The whole clock is the law's own, lengthened by a slower tempo.
+        together: AutoMovieMotionHumanArm.together(
+          context.handover,
+          true,
+          context.tempo,
+        ),
+        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        weight: (seconds: number): number =>
+          clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        goal: (
+          _posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+        ): IAutoMovieHumanLimbGoal => ({
+          point: AutoMovieEngineVector3.subtract(
+            socket,
+            AutoMovieEngineQuaternion.rotateVector(turn(seconds), grip),
           ),
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-          weight: (seconds: number): number =>
-            clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-          goal: (
-            _posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieHumanLimbGoal => ({
-            point: AutoMovieEngineVector3.subtract(
-              socket,
-              AutoMovieEngineQuaternion.rotateVector(turn(seconds), grip),
-            ),
-            rotation: turn(seconds),
-            contact: grip,
-            bend,
-          }),
+          rotation: turn(seconds),
+          contact: grip,
+          bend,
         }),
-      ],
-      contact: "strokeStart",
-    });
+      }),
+    ],
+    contact: "strokeStart",
+  });
   // The lever is let go as the sweeps end.
   const release: IAutoMovieMotionPropDrive[] = writeWith
     .drives(

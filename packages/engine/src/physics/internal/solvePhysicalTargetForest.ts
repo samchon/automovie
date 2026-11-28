@@ -40,11 +40,9 @@ export function solvePhysicalTargetForest(
   /*
    * Residual dimensions and finiteness remain invariant during every probe.
    */
-  const measure: (
+  function measure(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ) => number[] = (
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ): number[] => {
+  ): number[] {
     const result: number[] = input.measure(poses);
     if (
       !result.length ||
@@ -54,14 +52,11 @@ export function solvePhysicalTargetForest(
       throw new Error("Invalid articulated target residual budget");
     rows = result.length;
     return result;
-  };
+  }
   const joints: IAutoMoviePhysicalJoint[] = input.joints.filter(
     (joint: IAutoMoviePhysicalJoint): boolean => selected.has(joint.child),
   );
-  const coordinates: {
-    joint: IAutoMoviePhysicalJoint;
-    axis: IAutoMoviePhysicalJointAxis;
-  }[] = joints.flatMap(
+  const coordinates: ISolvePhysicalTargetForestCoordinate[] = joints.flatMap(
     (
       joint: IAutoMoviePhysicalJoint,
     ): {
@@ -165,7 +160,7 @@ export function solvePhysicalTargetForest(
     // while a coordinate changes side, so its model is exact to first order
     // in the orthant the step lands in (the orthant-wise linearization of
     // Andrew and Gao 2007).
-    const probe = (index: number, direction: number): number[] => {
+    function probe(index: number, direction: number): number[] {
       const { joint, axis }: (typeof coordinates)[number] = coordinates[index]!;
       const room: number =
         direction > 0
@@ -193,7 +188,7 @@ export function solvePhysicalTargetForest(
       return residual.map(
         (value: number, row: number): number => (value - baseline[row]!) / step,
       );
-    };
+    }
     const forward: number[][] = coordinates.map(
       (_: (typeof coordinates)[number], index: number): number[] =>
         probe(index, 1),
@@ -212,17 +207,18 @@ export function solvePhysicalTargetForest(
           maximum: axis.maximum,
         }),
       );
-    const solve = (columns: number[][]): number[] =>
-      solvePhysicalTargetStep({
+    function solve(columns: number[][]): number[] {
+      return solvePhysicalTargetStep({
         columns,
         errors,
         coordinates: bounds,
         damping: 0.001,
       });
+    }
     // The ordinary step reads every slope forward; when no backtrack of it
     // lowers the measured residual, the one-sided step is tried.
     const plain: number[] = solve(forward);
-    const oneSided = (): number[] => {
+    function oneSided(): number[] {
       const sides: number[] = coordinates.map((): number => 1);
       let delta: number[] = plain;
       for (let round: number = 0; round < coordinates.length; round++) {
@@ -247,7 +243,7 @@ export function solvePhysicalTargetForest(
       return delta.map((value: number, index: number): number =>
         (value < 0 ? -1 : 1) === sides[index] ? value : 0,
       );
-    };
+    }
     let accepted: boolean = false;
     const before: number = Math.hypot(...errors);
     for (const direction of [(): number[] => plain, oneSided]) {
@@ -404,3 +400,8 @@ type IPhysicalTargetForestResult =
   IAutoMovieSolvePhysicalArticulationTargets.IResult & {
     readonly iterations: number;
   };
+
+interface ISolvePhysicalTargetForestCoordinate {
+  joint: IAutoMoviePhysicalJoint;
+  axis: IAutoMoviePhysicalJointAxis;
+}

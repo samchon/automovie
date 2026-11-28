@@ -2,6 +2,7 @@ import type {
   IAutoMovieSampleParameterSweep,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
+
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 
 /*
@@ -23,7 +24,7 @@ import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
  * Parameter props: The compiled unscaled surface, fixed footprint and live rig
  * views
  * Returns: The allocation-free writer in model metres
- * Error for nonfinite source coordinates, invalid or unrepresentable
+ * Error for invalid or unrepresentable
  * cell reaches/weights, scale products, signed means or world coordinates;
  * write failures preserve the output buffer.
  */
@@ -65,7 +66,7 @@ export function sampleParameterSweep(
       const x: number = xs[k]! * scale,
         y: number = ys[k]! * scale;
       if (
-        !(scale > 0) ||
+        scale <= 0 ||
         ((xs[k] !== 0 || ys[k] !== 0) && x === 0 && y === 0) ||
         overflowsBinary64(x) ||
         overflowsBinary64(y)
@@ -94,7 +95,7 @@ export function sampleParameterSweep(
  */
 function tent(below: number, above: number): Array<[number, number]> {
   if (below < 0 || above < 0)
-    throw new Error("parameter sweep cell must be finite and nonnegative");
+    throw new Error("parameter sweep cell must be nonnegative");
   const total: number = below + above;
   if (total === 0) return [[0, 1]];
   const left: number = below / total / 2,
@@ -124,8 +125,8 @@ function average(
     maximumY: number = 0,
     total: number = 0;
   for (let k: number = 0; k < xs.length; k++) {
-    if (!(weights[k]! > 0))
-      throw new Error("parameter sweep average input is not finite");
+    if (weights[k]! <= 0)
+      throw new Error("parameter sweep average input overflows");
     maximumX = Math.max(maximumX, Math.abs(xs[k]!));
     maximumY = Math.max(maximumY, Math.abs(ys[k]!));
     total += weights[k]!;

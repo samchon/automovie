@@ -30,7 +30,7 @@ export function bowlingSlideSchedule(
   leg: number,
 ): bowlingSlideSchedule.ISchedule {
   const { distance, duration: seconds, from, to } = params;
-  if (!(from > 0 && to > from && seconds > to))
+  if (from <= 0 || to <= from || seconds <= to)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",
@@ -38,9 +38,9 @@ export function bowlingSlideSchedule(
       feasible: null,
       reason:
         "the final slide needs an ordered preparation, glide and recovery",
-      fix: "give finite action-local times with 0 < from < to < seconds",
+      fix: "give action-local times with 0 < from < to < seconds",
     });
-  if (!(distance > 0 && distance <= 0.4 * leg))
+  if (distance <= 0 || distance > 0.4 * leg)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "distance",
@@ -52,18 +52,20 @@ export function bowlingSlideSchedule(
   const lead: AutoMovieHumanSide = params.hand === "left" ? "right" : "left";
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const settle: number = (to + seconds) / 2;
-  const window = (
+  function window(
     side: AutoMovieHumanSide,
     kind: "plant" | "bear",
     begin: number,
     end: number,
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part: `${side}Foot`,
-    kind,
-    from: begin / seconds,
-    to: end / seconds,
-    support: { kind: "ground" },
-  });
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part: `${side}Foot`,
+      kind,
+      from: begin / seconds,
+      to: end / seconds,
+      support: { kind: "ground" },
+    };
+  }
   return {
     lead,
     trail,

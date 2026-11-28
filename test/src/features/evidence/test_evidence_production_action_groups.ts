@@ -1,9 +1,3 @@
-import type {
-  IProductionConfigProps
-} from "../../../../packages/evidence/src/narrative/IProductionConfigProps";
-import {
-  createProductionConfig
-} from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import {
   EvidenceFingerprint,
   type IEvidenceCheckAnalysis,
@@ -15,15 +9,22 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
+import { createProductionConfig } from "../../../../packages/evidence/src/narrative/internal/createProductionConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**
- * Subordinate action groups retain their owning H2's native evidence and fingerprint.
+ * Subordinate action groups retain their owning H2's native evidence and
+ * fingerprint.
  *
  * Scenarios:
- * 1. A script scene H2 with an H3 action group and a screenplay section H2 with an H3 beat each stay one H2 respondent.
- * 2. Readdressing the script scene's detached answers to its H3 is refused, because the H3 is no claim unit.
- * 3. Changing an H3 action changes the owning H2 fingerprint and expires its review.
+ *
+ * 1. A script scene H2 with an H3 action group and a screenplay section H2 with an
+ *    H3 beat each stay one H2 respondent.
+ * 2. Readdressing the script scene's detached answers to its H3 is refused,
+ *    because the H3 is no claim unit.
+ * 3. Changing an H3 action changes the owning H2 fingerprint and expires its
+ *    review.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates a real long-form native graph, inspects actual selected units and parent IDs, readdresses detached answers and changes a scripted action.
  * @evidence contracts/development/testing.md#independent-expectations H2 selection remains one unit despite a subordinate H3. An action change must alter its ancestor fingerprint; existing current reviews must then fail.

@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createPullingBoat as createPullingBoatImplementation } from "./internal/createPullingBoat";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { createPullingBoat as createPullingBoatImplementation } from "./internal/createPullingBoat";
 
 /** Public operations for Auto Movie Archetype Pulling Boat. */
 export namespace AutoMovieArchetypePullingBoat {
@@ -12,15 +12,19 @@ export namespace AutoMovieArchetypePullingBoat {
    *
    * @param params The scene identity and this hull's accepted dimensions and
    *   catalogue choices.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypePullingBoat.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypePullingBoat.Affordance,
-  AutoMovieArchetypePullingBoat.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypePullingBoat.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypePullingBoat.Affordance,
+    AutoMovieArchetypePullingBoat.Dimension
+  > {
     return createPullingBoatImplementation(params, seed);
   }
 
@@ -41,4 +45,5 @@ export namespace AutoMovieArchetypePullingBoat {
   export type IParams = Pick<
     AutoMovieArchetypeBoat.IParams,
     "id" | "length" | "beam" | "depth" | "mass"
-  >;}
+  >;
+}

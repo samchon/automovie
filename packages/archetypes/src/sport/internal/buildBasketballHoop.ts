@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
 
 /*
@@ -23,8 +21,9 @@ export function buildBasketballHoop(
   const bottom: number = d.height! - BOARD_BELOW_RING;
   const metal: number = d.bar!;
   const y: number = d.height! - metal / 2;
-  const radius: number = d.ring! / 2 + metal / 2;
-  const centre: number = d.offset! + d.ring! / 2;
+  const insideRadius: number = d.ring! / 2;
+  const radius: number = insideRadius + metal / 2;
+  const centre: number = d.offset! + insideRadius;
   builder.box(
     "backboard",
     v(d.width!, d.board!, d.thickness!),
@@ -38,8 +37,9 @@ export function buildBasketballHoop(
   // Each rod a tangent to the ring's circle at its middle, so the rods' middles lie on the circle.
   const step: number = (2 * Math.PI) / RING_RODS;
   const corner: number = radius / Math.cos(step / 2);
-  const at = (angle: number): ReturnType<typeof AutoMovieEngineVector3.create> =>
-    v(corner * Math.sin(angle), y, centre + corner * Math.cos(angle));
+  function at(angle: number): ReturnType<typeof AutoMovieEngineVector3.create> {
+    return v(corner * Math.sin(angle), y, centre + corner * Math.cos(angle));
+  }
   for (let k: number = 0; k < RING_RODS; k++)
     builder.rod(
       `ring-${k + 1}`,
@@ -75,6 +75,13 @@ export function buildBasketballHoop(
     extent: null,
     width: d.width!,
     depth: d.board!,
+  });
+  builder.affordance({
+    id: "rimOpening",
+    kind: "circular-aperture",
+    frame: AutoMovieArchetypeFrame.facing(v(0, y, centre), v(0, 1, 0)),
+    extent: null,
+    radius: insideRadius,
   });
 }
 

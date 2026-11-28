@@ -5,8 +5,8 @@ import type {
 
 import { support } from "../../actions/internal/support";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_SUPPORT_SCRAMBLE } from "../../next/presets/HUMAN_SUPPORT_SCRAMBLE";
-import { HUMAN_SUPPORT_SLIDE_OFF } from "../../next/presets/HUMAN_SUPPORT_SLIDE_OFF";
+import { HUMAN_SUPPORT_SCRAMBLE } from "../presets/HUMAN_SUPPORT_SCRAMBLE";
+import { HUMAN_SUPPORT_SLIDE_OFF } from "../presets/HUMAN_SUPPORT_SLIDE_OFF";
 
 /*
  * Movements over a surface as rows of the support planner (`support`): each a

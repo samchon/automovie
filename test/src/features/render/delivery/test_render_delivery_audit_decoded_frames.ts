@@ -3,8 +3,8 @@ import { AutoMovieRenderDelivery } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieRenderDelivery.auditDecodedFrames` checks an FFmpeg framecrc report against the
- * commissioned frame count and rate.
+ * `AutoMovieRenderDelivery.auditDecodedFrames` checks an FFmpeg framecrc report
+ * against the commissioned frame count and rate.
  *
  * Scenarios:
  *
@@ -23,8 +23,9 @@ import { TestValidator } from "@nestia/e2e";
 export function test_render_delivery_audit_decoded_frames(): void {
   const a: string = "a".repeat(32);
   const b: string = "b".repeat(32);
-  const row = (index: number, md5: string): string =>
-    `0, ${index}, ${index}, 1, 100, ${md5}`;
+  function row(index: number, md5: string): string {
+    return `0, ${index}, ${index}, 1, 100, ${md5}`;
+  }
   const report: string = ["#tb 0: 1/24", row(0, a), row(1, a), row(2, b)].join(
     "\n",
   );
@@ -39,11 +40,12 @@ export function test_render_delivery_audit_decoded_frames(): void {
     ],
     [3, 0.125, [1, 24], [1]],
   );
-  const oneFrame: IAutoMovieDecodedFrameAudit = AutoMovieRenderDelivery.auditDecodedFrames(
-    ["#tb 0: 1/1", row(0, a)].join("\n"),
-    1,
-    1,
-  );
+  const oneFrame: IAutoMovieDecodedFrameAudit =
+    AutoMovieRenderDelivery.auditDecodedFrames(
+      ["#tb 0: 1/1", row(0, a)].join("\n"),
+      1,
+      1,
+    );
   TestValidator.equals(
     "one commissioned frame covers one exact tick",
     [oneFrame.timeBase, oneFrame.frames[0]?.pts, oneFrame.frames[0]?.duration],

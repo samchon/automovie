@@ -1,7 +1,6 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AUTOMOVIE_FLOAT32_MAX } from "./AUTOMOVIE_FLOAT32_MAX";
 import type { IAutoMovieRenderDepthPrecisionRenderer } from "../IAutoMovieRenderDepthPrecisionRenderer";
 import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../IAutoMovieRenderViewerCameraDepthPrecisionReport";
 
@@ -19,24 +18,9 @@ import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../IAutoM
  * error. The caller must have installed the declared standard projection before
  * use.
  */
-export const evaluateViewerCameraDepthPrecision: (props: {
-  renderer: IAutoMovieRenderDepthPrecisionRenderer;
-  source: Pick<IAutoMovieCamera, "id" | "near" | "far" | "depthPrecision">;
-  realized: THREE.PerspectiveCamera;
-}) => IAutoMovieRenderViewerCameraDepthPrecisionReport = (props: {
-  /*
-   * Viewer renderer whose currently bound draw framebuffer receives the shot.
-   */
-  renderer: IAutoMovieRenderDepthPrecisionRenderer;
-  /*
-   * Portable resolved camera declaration.
-   */
-  source: Pick<IAutoMovieCamera, "id" | "near" | "far" | "depthPrecision">;
-  /*
-   * Three camera built from that declaration.
-   */
-  realized: THREE.PerspectiveCamera;
-}): IAutoMovieRenderViewerCameraDepthPrecisionReport => {
+export function evaluateViewerCameraDepthPrecision(
+  props: IEvaluateViewerCameraDepthPrecisionProps,
+): IAutoMovieRenderViewerCameraDepthPrecisionReport {
   const logarithmic: boolean =
     props.renderer.capabilities.logarithmicDepthBuffer;
   const reversed: boolean = props.renderer.capabilities.reversedDepthBuffer;
@@ -54,28 +38,13 @@ export const evaluateViewerCameraDepthPrecision: (props: {
   const observedDepthBits: number | null = context.getParameter(
     context.DEPTH_BITS,
   );
-  const base: {
-    camera: string;
-    sourceNear: number | null;
-    sourceFar: number | null;
-    realizedNear: number | null;
-    realizedFar: number | null;
-    minimumDepthBits: number | null;
-    observedDepthBits: number | null;
-    projection:
-      | "standard"
-      | "logarithmic"
-      | "reversed"
-      | "logarithmic-reversed";
-  } = {
+  const base: IEvaluateViewerCameraDepthPrecisionBase = {
     camera: props.source.id,
-    sourceNear: finiteOrNull(props.source.near),
-    sourceFar: finiteOrNull(props.source.far),
-    realizedNear: finiteOrNull(props.realized.near),
-    realizedFar: finiteOrNull(props.realized.far),
-    minimumDepthBits: finiteOrNull(
-      props.source.depthPrecision.minimumDepthBits,
-    ),
+    sourceNear: props.source.near,
+    sourceFar: props.source.far,
+    realizedNear: props.realized.near,
+    realizedFar: props.realized.far,
+    minimumDepthBits: props.source.depthPrecision.minimumDepthBits,
     observedDepthBits,
     projection,
   };
@@ -101,13 +70,30 @@ export const evaluateViewerCameraDepthPrecision: (props: {
   if (observedDepthBits < props.source.depthPrecision.minimumDepthBits)
     return { ...base, status: "insufficient-capability", passed: false };
   return { ...base, status: "satisfied", passed: true };
-};
+}
 
-/*
- * A depth-report number the depth pipeline can represent, else null: planes and
- * bit counts reach the GPU as float32, so a magnitude beyond the float32
- * maximum, as an unbounded far plane has, is stated as absent.
- */
-const finiteOrNull: (value: number) => number | null = (
-  value: number,
-): number | null => (Math.abs(value) <= AUTOMOVIE_FLOAT32_MAX ? value : null);
+interface IEvaluateViewerCameraDepthPrecisionProps {
+  /*
+   * Viewer renderer whose currently bound draw framebuffer receives the shot.
+   */
+  renderer: IAutoMovieRenderDepthPrecisionRenderer;
+  /*
+   * Portable resolved camera declaration.
+   */
+  source: Pick<IAutoMovieCamera, "id" | "near" | "far" | "depthPrecision">;
+  /*
+   * Three camera built from that declaration.
+   */
+  realized: THREE.PerspectiveCamera;
+}
+
+interface IEvaluateViewerCameraDepthPrecisionBase {
+  camera: string;
+  sourceNear: number;
+  sourceFar: number;
+  realizedNear: number;
+  realizedFar: number;
+  minimumDepthBits: number;
+  observedDepthBits: number | null;
+  projection: "standard" | "logarithmic" | "reversed" | "logarithmic-reversed";
+}

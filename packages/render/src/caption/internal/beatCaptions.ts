@@ -17,11 +17,9 @@ import { screenplaySceneSlug } from "../../screenplay/internal/screenplaySceneSl
  * appears on two beat nodes keeps the later visit; commit validation refuses
  * both shapes, so neither reaches a committed script.
  */
-export const beatCaptions: (
+export function beatCaptions(
   script: IAutoMovieScript,
-) => Map<string, IAutoMovieBeatCaption> = (
-  script: IAutoMovieScript,
-): Map<string, IAutoMovieBeatCaption> => {
+): Map<string, IAutoMovieBeatCaption> {
   const map: Map<string, IAutoMovieBeatCaption> = new Map();
   const tree: IAutoMovieScriptNode[] | null | undefined = script.tree;
   if (tree === undefined || tree === null) return map;
@@ -33,10 +31,7 @@ export const beatCaptions: (
     children.set(node.parent, list);
   }
 
-  const walk: (node: IAutoMovieScriptNode, slug: string | null) => void = (
-    node: IAutoMovieScriptNode,
-    slug: string | null,
-  ): void => {
+  function walk(node: IAutoMovieScriptNode, slug: string | null): void {
     const current: string | null =
       node.kind === "scene" ? screenplaySceneSlug(node.payload) : slug;
     if (node.kind === "beat")
@@ -45,7 +40,7 @@ export const beatCaptions: (
         slug: current,
       });
     for (const child of children.get(node.id) ?? []) walk(child, current);
-  };
+  }
   for (const root of children.get(null) ?? []) walk(root, null);
   return map;
-};
+}

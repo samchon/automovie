@@ -35,3 +35,4 @@ Each signed integer term addresses its associated control vertex.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Each binary64 coefficient multiplies the control vertex named by the aligned index.
+

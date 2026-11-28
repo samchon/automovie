@@ -15,12 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { motionClock } from "./motionClock";
 import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
 import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { courseArmGoalBase } from "./courseArmGoalBase";
 import { courseArmGoalShownRests } from "./courseArmGoalShownRests";
+import { motionClock } from "./motionClock";
 
 /*
  * A law's arm goal, written afresh at every second of its plan, planned instead
@@ -79,13 +79,14 @@ export function courseArmGoal(
     courseArmGoal.Limb,
     IAutoMovieMotionHumanPosture["joints"]
   > = new Map();
-  const read = (
+  function read(
     seconds: number,
     resolution?: courseArmGoal.Resolution,
     projection?: courseArmGoal.Projection,
     channels?: readonly AutoMovieMotionHumanChannel[],
-  ): IAutoMovieMotionHumanPosture =>
-    plan.posture(seconds, channels, resolution, projection);
+  ): IAutoMovieMotionHumanPosture {
+    return plan.posture(seconds, channels, resolution, projection);
+  }
 
   for (const arm of arms) {
     const back: IAutoMoviePose = resolveHumanPosture(
@@ -122,8 +123,11 @@ export function courseArmGoal(
   // What the display shows of the arms before their courses, which a course
   // starting after its action leaves from (`courseArmGoalShownRests`): read
   // once per start the group's arms share.
-  const shownAt = (seconds: number): IAutoMovieMotionHumanPosture =>
-    props.base === undefined ? read(seconds) : props.base.posture(seconds);
+  function shownAt(seconds: number): IAutoMovieMotionHumanPosture {
+    return props.base === undefined
+      ? read(seconds)
+      : props.base.posture(seconds);
+  }
   const rests: Map<courseArmGoal.Limb, IAutoMovieMotionHumanArmAngles.IAngles> =
     new Map();
   const starts: Set<number> = new Set<number>(
@@ -219,20 +223,19 @@ export function courseArmGoal(
     },
   );
   // Read by the base only after the span, once the composition exists.
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock: motionClock(
-        plan.duration,
-        plan.events.map(
-          (e: IAutoMovieMotionEvent): courseArmGoal.Instant => ({
-            name: e.name,
-            seconds: e.share * plan.duration,
-          }),
-        ),
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: motionClock(
+      plan.duration,
+      plan.events.map(
+        (e: IAutoMovieMotionEvent): courseArmGoal.Instant => ({
+          name: e.name,
+          seconds: e.share * plan.duration,
+        }),
       ),
-      primitives,
-    });
+    ),
+    primitives,
+  });
   laid = true;
   // An arm that follows its partner live (`tracked`) is planned by its
   // follower; the composition names it (`IAutoMovieMotionHumanActionPlan.follows`),

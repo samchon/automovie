@@ -1,17 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { FIELD_IMPLEMENTS } from "../constants/FIELD_IMPLEMENTS";
 import { ForestAxe } from "./ForestAxe";
-import { Throwers } from "./Throwers";
 import { LongImplementDrawData } from "./LongImplementDrawData";
+import { Throwers } from "./Throwers";
 
 /*
  * The seeded recipes originally published as `createLongTool`.
@@ -163,16 +161,23 @@ export namespace LongImplementDraw {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /*
      * Which tool.
      */
-    kind: Kind;
+    kind: K;
 
     /*
      * A fishing rod's model; drawn from the seed when absent.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /*
      * The model's id, unique in a scene; `longTool` when absent.
@@ -189,14 +194,31 @@ export namespace LongImplementDraw {
    * The fishing rods read: Daiwa's seven Ninja X two-piece spinning rods, by
    * length and casting weight.
    */
-  export type Model =
-    | "NJX602MLFS"
-    | "NJX702MLFS"
-    | "NJX702MHFS"
-    | "NJX802MLFS"
-    | "NJX802MHFS"
-    | "NJX802HFS"
-    | "NJX902MLFS";
+  /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    broom: never;
+    mop: never;
+    shovel: never;
+    forestAxe: never;
+    fishingRod:
+      | "NJX602MLFS"
+      | "NJX702MLFS"
+      | "NJX702MHFS"
+      | "NJX802MLFS"
+      | "NJX802MHFS"
+      | "NJX802HFS"
+      | "NJX902MLFS";
+    spongeRammer: never;
+    worm: never;
+    trailHandspike: never;
+    sling: never;
+    atlatl: never;
+  }
+
+  export type Model = IKindModels[Kind];
 
   /*
    * Each kind's models whole, the default first, length and mass: 183 cm and
@@ -204,9 +226,9 @@ export namespace LongImplementDraw {
    * and 274 cm and 178 g (Daiwa Ninja X Spin specifications,
    * https://www.daiwa.com/scandinavia/product/n753a5g).
    */
-  export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Record<Model, Figures>>>>
-  > = {
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
     fishingRod: {
       NJX602MLFS: { length: 1.83, mass: 0.106 },
       NJX702MLFS: { length: 2.13, mass: 0.131 },
@@ -348,10 +370,11 @@ export namespace LongImplementDraw {
       BANDS,
     );
     // A fishing rod is one of Daiwa's Ninja X spinning rods whole.
-    const model: {
-      name: Model | undefined;
-      figures: Figures;
-    } = draw.model<Model>("model", params.model, MODELS[kind]);
+    const model: IPrepareModel = draw.model<Model>(
+      "model",
+      params.model,
+      MODELS[kind],
+    );
     const d: Partial<Record<Dimension, number>> = {
       ...drawn,
       ...model.figures,
@@ -476,5 +499,10 @@ export namespace LongImplementDraw {
       aperture: 2 * radius,
       length: top - height,
     });
+  }
+
+  interface IPrepareModel {
+    name: Model | undefined;
+    figures: Figures;
   }
 }

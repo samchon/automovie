@@ -2,11 +2,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  StrikingTarget
-} from "../../../../../packages/motions/src/striking/internal/StrikingTarget";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingTarget } from "../../../../../packages/motions/src/striking/internal/StrikingTarget";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -14,17 +12,15 @@ import { vclose } from "../../internal/vclose";
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** An entry heading a yaw, its feet at two ankles. */
-const entry = (
-  yaw: number,
-  left: IAutoMovieVector3,
-  right: IAutoMovieVector3,
-) => ({
-  posture: { yaw },
-  feet: {
-    left: { ankle: left, rotation: STILL },
-    right: { ankle: right, rotation: STILL },
-  },
-});
+function entry(yaw: number, left: IAutoMovieVector3, right: IAutoMovieVector3) {
+  return {
+    posture: { yaw },
+    feet: {
+      left: { ankle: left, rotation: STILL },
+      right: { ankle: right, rotation: STILL },
+    },
+  };
+}
 
 /** The striker's heights and lengths. */
 const M = {
@@ -111,7 +107,9 @@ export function test_motions_striking_target(): void {
       vclose(staggered.centre, { x: 0, y: 0, z: 0.15 }, 1e-12) &&
       vclose(staggered.forward, { x: -0.5, y: 0, z: Math.sqrt(3) / 2 }, 1e-12),
   );
-  const range = (): number => 0.8;
+  function range(): number {
+    return 0.8;
+  }
   TestValidator.predicate(
     "unaimed",
     vclose(

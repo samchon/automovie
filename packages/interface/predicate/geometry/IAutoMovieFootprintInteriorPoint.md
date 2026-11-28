@@ -37,3 +37,4 @@ The X member gives the chosen convex piece's arithmetic mean of world-metre X co
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The Z member gives the matching world-metre Z mean for the same piece.
+

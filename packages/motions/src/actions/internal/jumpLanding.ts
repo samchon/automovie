@@ -40,21 +40,21 @@ export function jumpLanding(
     origin: { x: 0, y: 0, z: 0 },
     yaw: heading,
   });
-  const footprint: (
+  function footprint(
     s: AutoMovieHumanSide,
-  ) => IAutoMovieMotionHumanFoot.IPlacement = (
-    s: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanFoot.IPlacement => ({
-    ankle: frame.point({
-      x: (s === "left" ? 1 : -1) * Math.abs(body.rest.get(`${s}Foot`)!.x),
-      y: m.ankleHeight + rise,
-      z: 0,
-    }),
-    rotation: HumanFoot.rotation(
-      heading + (s === "left" ? stand.TOE_OUT : -stand.TOE_OUT),
-      0,
-    ),
-  });
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return {
+      ankle: frame.point({
+        x: (s === "left" ? 1 : -1) * Math.abs(body.rest.get(`${s}Foot`)!.x),
+        y: m.ankleHeight + rise,
+        z: 0,
+      }),
+      rotation: HumanFoot.rotation(
+        heading + (s === "left" ? stand.TOE_OUT : -stand.TOE_OUT),
+        0,
+      ),
+    };
+  }
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     {
       left: footprint("left"),
@@ -69,12 +69,10 @@ export function jumpLanding(
     { left: feet.left.ankle, right: feet.right.ankle },
     heading,
   );
-  const offset: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
+  function offset(local: IAutoMovieVector3): IAutoMovieVector3 {
     const d: IAutoMovieVector3 = turn.point(local);
     return { x: stood.x + d.x, y: stood.y + d.y, z: stood.z + d.z };
-  };
+  }
   return {
     feet,
     touched: offset({

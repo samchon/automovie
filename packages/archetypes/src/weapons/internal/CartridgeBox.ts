@@ -4,11 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHolster } from "../AutoMovieArchetypeHolster";
 
 /*
@@ -24,15 +22,7 @@ export namespace CartridgeBox {
    * cartridges as rows along the box's length by columns across it, the
    * arrangement that fills each part's read size with its read count.
    */
-  export const TINS: Readonly<{
-    count: number;
-    parts: readonly Readonly<{
-      length: number;
-      across: number;
-      rows: number;
-      columns: number;
-    }>[];
-  }> = {
+  export const TINS: Readonly<ITins> = {
     count: 2,
     parts: [
       {
@@ -55,7 +45,7 @@ export namespace CartridgeBox {
    * estimates, the manual giving the flap's width only (searched: the 1841 and
    * 1850 Ordnance Manuals; records-cartridge-pouch.md).
    */
-  export const FLAP: Readonly<{ open: number; thickness: number }> = {
+  export const FLAP: Readonly<IFlap> = {
     open: 150,
     thickness: 0.004,
   };
@@ -80,7 +70,8 @@ export namespace CartridgeBox {
     slots: number,
     hang: (at: IAutoMovieVector3) => IAutoMovieTransform,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     // A cartridge box: the box on its bottom, its back to the wearer, the flap on a hinge along its back top edge.
     const length: number = d.length!;
     const deep: number = d.depth!;
@@ -149,5 +140,25 @@ export namespace CartridgeBox {
       frame: hang(v(0, deep / 2, 0)),
       extent: null,
     });
+  }
+
+  /** One element of `parts` of `TINS`. */
+  export interface ITinsPart {
+    length: number;
+    across: number;
+    rows: number;
+    columns: number;
+  }
+
+  /** The `FLAP`. */
+  export interface IFlap {
+    open: number;
+    thickness: number;
+  }
+
+  /** The `TINS`. */
+  export interface ITins {
+    count: number;
+    parts: readonly Readonly<ITinsPart>[];
   }
 }

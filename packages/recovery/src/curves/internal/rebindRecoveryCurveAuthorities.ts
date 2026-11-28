@@ -57,12 +57,12 @@ export function rebindRecoveryCurveAuthorities(
     IAutoMovieBicubicAtlasGeometry,
     Map<number, AutoMovieVector3Tuple>
   > = new Map();
-  const spans = (
+  function spans(
     name: string,
   ): readonly [
     readonly AutoMovieCubicBezierControls3[],
     readonly AutoMovieCubicBezierControls3[],
-  ] => {
+  ] {
     const first: readonly AutoMovieCubicBezierControls3[] | undefined =
       before.get(name);
     const second: readonly AutoMovieCubicBezierControls3[] | undefined =
@@ -70,14 +70,14 @@ export function rebindRecoveryCurveAuthorities(
     if (first === undefined || second === undefined)
       throw new Error("A surface binding names no unique saved curve");
     return [first, second];
-  };
-  const bind = (
+  }
+  function bind(
     source: IAutoMovieBicubicAtlasGeometry,
     target: IAutoMovieBicubicAtlasGeometry,
     id: number,
     was: Readonly<AutoMovieVector3Tuple>,
     now: Readonly<AutoMovieVector3Tuple>,
-  ): void => {
+  ): void {
     const point: IAutoMovieVector3 | undefined = source.controls[id];
     if (point === undefined || target.controls[id] === undefined || id < 0)
       throw new Error("A curve binding requires an in-range control ID");
@@ -109,7 +109,7 @@ export function rebindRecoveryCurveAuthorities(
         "Converted curves require conflicting values for one declared control authority",
       );
     owners.set(id, next);
-  };
+  }
 
   // Tensor families: each boundary's spans bind four controls each.
   (original.tensorFamilies ?? []).forEach((family, index: number): void => {

@@ -10,16 +10,16 @@ const CONSTRAINT: IAutoMovieCameraDepthPrecisionConstraint = {
   maximumStepMeters: 20,
 };
 
-const evaluate: (
-  overrides?: Partial<
-    Parameters<typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision>[0]
-  >,
-) => ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision> = (
+function evaluate(
   overrides: Partial<
-    Parameters<typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision>[0]
+    Parameters<
+      typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision
+    >[0]
   > = {},
-): ReturnType<typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision> =>
-  AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision({
+): ReturnType<
+  typeof AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision
+> {
+  return AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision({
     camera: "camera-main",
     time: 1.25,
     near: 1,
@@ -29,6 +29,7 @@ const evaluate: (
     constraint: CONSTRAINT,
     ...overrides,
   });
+}
 
 /**
  * Standard fixed-point depth precision reports an addressed far-end cell.
@@ -40,8 +41,8 @@ const evaluate: (
  * 2. Equality with the measured step passes; halving that maximum fails.
  * 3. Either required endpoint outside the clip range is refused.
  * 4. A million-to-one clip ratio exposes a coarse far-end step at 24 bits.
- * 5. Sixteen malformed or unmeasurable inputs report invalid status and null
- *    code/step measurements, and serialize with null fields.
+ * 5. Eleven malformed, absent or unmeasurable inputs report invalid status and
+ *    null code/step measurements, and serialize with null fields.
  * 6. A required point on the near plane has codes 0/0 and zero step.
  * 7. Repeated input preserves the report; camera and time remain addressed.
  *
@@ -130,6 +131,9 @@ export function test_engine_film_camera_depth_precision(): void {
     evaluate({ requiredNear: 51, requiredFar: 50 }),
     evaluate({ constraint: { ...CONSTRAINT, minimumDepthBits: 0 } }),
     evaluate({ constraint: { ...CONSTRAINT, minimumDepthBits: 54 } }),
+    evaluate({ constraint: { ...CONSTRAINT, minimumDepthBits: 7.5 } }),
+    evaluate({ constraint: null }),
+    evaluate({ requiredNear: null, requiredFar: null }),
     evaluate({ constraint: { ...CONSTRAINT, maximumStepMeters: 0 } }),
     evaluate({
       near: Number.MIN_VALUE,
@@ -177,10 +181,7 @@ export function test_engine_film_camera_depth_precision(): void {
         "camera",
         (): boolean => evaluate({ camera: "alternate" }).camera === "alternate",
       ],
-      [
-        "time",
-        (): boolean => nclose(evaluate({ time: 2 }).time ?? Number.NaN, 2),
-      ],
+      ["time", (): boolean => nclose(evaluate({ time: 2 }).time, 2)],
     ]),
     { same: true, camera: true, time: true },
   );

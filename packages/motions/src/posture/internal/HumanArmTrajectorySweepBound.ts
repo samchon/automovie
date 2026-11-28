@@ -1,5 +1,8 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEngineMotionBound, AutoMovieEngineVector3 } from "@automovie/engine";
-
+import {
+  AutoMovieEngineMotionBound,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
@@ -73,10 +76,8 @@ export namespace HumanArmTrajectorySweepBound {
     shape: number,
   ): AutoMovieEngineMotionBound.IPrepared | undefined {
     // The part's solids' points at a frame, carried, in solid and point order.
-    const carried = (
-      step: HumanArmTrajectoryLinks.IStep,
-    ): IAutoMovieVector3[] =>
-      (step.solids.get(part) ?? []).flatMap(
+    function carried(step: HumanArmTrajectoryLinks.IStep): IAutoMovieVector3[] {
+      return (step.solids.get(part) ?? []).flatMap(
         (solid: AutoMovieEnginePhysicsGjkTypes.ISolid): IAutoMovieVector3[] =>
           solid.points.map(
             (p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -84,6 +85,7 @@ export namespace HumanArmTrajectorySweepBound {
                 .point,
           ),
       );
+    }
 
     const along: number[] = steps.map(
       (step: HumanArmTrajectoryLinks.IStep): number =>
@@ -96,7 +98,10 @@ export namespace HumanArmTrajectorySweepBound {
       const after: IAutoMovieVector3[] = carried(steps[i + 1]!);
       let most: number = 0;
       for (let m: number = 0; m < after.length; ++m)
-        most = Math.max(most, AutoMovieEngineVector3.distance(before[m]!, after[m]!));
+        most = Math.max(
+          most,
+          AutoMovieEngineVector3.distance(before[m]!, after[m]!),
+        );
       speeds.push(most / h);
       before = after;
     }

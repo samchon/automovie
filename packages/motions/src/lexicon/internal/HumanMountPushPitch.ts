@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -44,28 +47,42 @@ export function HumanMountPushPitch(
   const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
   if (AutoMovieEngineVector3.length(reach) < 1e-9) return null;
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(reach);
-  const w: IAutoMovieVector3 | null = HumanMountPushSquare(
+  const squared: IAutoMovieVector3 | null = HumanMountPushSquare(
     AutoMovieEngineVector3.subtract(pole, hip),
     u,
   );
-  if (w === null) return null;
-  const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(u, w));
-  const flat = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(hinge, AutoMovieEngineVector3.dot(hinge, v)));
+  if (squared === null) return null;
+  // Bound after narrowing: the hoisted `plane` below reads it.
+  const w: IAutoMovieVector3 = squared;
+  const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(u, w),
+  );
+  function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.subtract(
+      v,
+      AutoMovieEngineVector3.scale(hinge, AutoMovieEngineVector3.dot(hinge, v)),
+    );
+  }
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    flat(AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 })),
+    flat(
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+    ),
   );
   const toes: IAutoMovieVector3 | null = HumanMountPushSquare(
-    flat(AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 })),
+    flat(
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+    ),
     normal,
   );
   if (toes === null) return null;
 
   // In-plane coordinates about the hip: x along the leg, y toward the pole.
-  const plane = (v: IAutoMovieVector3): IPoint => ({
-    x: AutoMovieEngineVector3.dot(v, u),
-    y: AutoMovieEngineVector3.dot(v, w),
-  });
+  function plane(v: IAutoMovieVector3): IPoint {
+    return {
+      x: AutoMovieEngineVector3.dot(v, u),
+      y: AutoMovieEngineVector3.dot(v, w),
+    };
+  }
   const radians: number = target * AutoMovieEngineQuaternion.DEG2RAD;
   const a: number = body.measure.thigh;
   const centre: IPoint = plane(AutoMovieEngineVector3.subtract(pivot, hip));
@@ -119,7 +136,9 @@ export function HumanMountPushPitch(
       x: centre.x + cos * a0.x - sin * a0.y,
       y: centre.y + sin * a0.x + cos * a0.y,
     };
-    const across = (q: IPoint): number => leg.x * q.y - leg.y * q.x;
+    function across(q: IPoint): number {
+      return leg.x * q.y - leg.y * q.x;
+    }
     return { angle, poled: across(k) * across(p) >= 0 };
   });
 
@@ -134,7 +153,12 @@ export function HumanMountPushPitch(
     axis: hinge,
     degrees,
     down:
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(normal, toes), hinge) >= 0 ? degrees : -degrees,
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.cross(normal, toes),
+        hinge,
+      ) >= 0
+        ? degrees
+        : -degrees,
   };
 }
 

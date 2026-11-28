@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMoviePhysicalJoint,
@@ -46,49 +51,52 @@ export namespace HumanPhysicalSolePlant {
     floor: number,
     axis: IAutoMovieVector3,
   ): IAutoMovieRigidTransform | undefined {
-    const at = (
+    function at(
       placed: IAutoMovieRigidTransform,
       region: NonNullable<IVertex["region"]>,
-    ): number =>
-      Math.min(
+    ): number {
+      return Math.min(
         ...own
           .filter((point: IVertex): boolean => point.region === region)
           .map(
             (point: IVertex): number =>
-              AutoMovieEnginePhysics.physicalSupportPoint(placed, point.local).y,
+              AutoMovieEnginePhysics.physicalSupportPoint(placed, point.local)
+                .y,
           ),
       );
-    const pivot: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-      pose,
-      lowest(own, { [own[0]!.bone]: pose }, "forefoot")!.local,
-    );
-    const turned = (degrees: number): IAutoMovieRigidTransform => {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        axis,
-        degrees,
+    }
+    const pivot: IAutoMovieVector3 =
+      AutoMovieEnginePhysics.physicalSupportPoint(
+        pose,
+        lowest(own, { [own[0]!.bone]: pose }, "forefoot")!.local,
       );
+    function turned(degrees: number): IAutoMovieRigidTransform {
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees);
       return {
         position: AutoMovieEngineVector3.add(
           pivot,
-          AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(pose.position, pivot)),
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(pose.position, pivot),
+          ),
         ),
         rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
       };
-    };
-    const gap = (degrees: number): number => {
+    }
+    function gap(degrees: number): number {
       const placed: IAutoMovieRigidTransform = turned(degrees);
       return at(placed, "heel") - at(placed, "forefoot");
-    };
+    }
 
     // The heel's height over the forefoot changes sign within the searched
     // turn for a foot whose two regions both lie under the ankle.
     const start: number = gap(0);
-    const end: number =
-      [-PLANT_RANGE, PLANT_RANGE].find(
-        (degrees: number): boolean =>
-          Math.sign(gap(degrees)) !== Math.sign(start),
-      ) ?? Number.NaN;
-    if (!Number.isFinite(end)) return start === 0 ? pose : undefined;
+    const end: number | undefined = [-PLANT_RANGE, PLANT_RANGE].find(
+      (degrees: number): boolean =>
+        Math.sign(gap(degrees)) !== Math.sign(start),
+    );
+    if (end === undefined) return start === 0 ? pose : undefined;
     let near: number = 0;
     let far: number = end;
     while (Math.abs(far - near) > PLANT_RESOLUTION) {
@@ -108,7 +116,7 @@ export namespace HumanPhysicalSolePlant {
   /*
    * How far a body must be set straight down for its knee to stand a shank's
    * length from the ankle of a planted foot, metres: the smaller root, so the
-   * shank stays as near its authored line as the planted ankle allows; NaN
+   * shank stays as near its authored line as the planted ankle allows; null
    * when no drop reaches it.
    */
   export function lowering(
@@ -116,7 +124,7 @@ export namespace HumanPhysicalSolePlant {
     poses: Poses,
     side: "left" | "right",
     foot: IAutoMovieRigidTransform,
-  ): number {
+  ): number | null {
     const knee: IAutoMovieVector3 = anchor(profile, poses, `${side}LowerLeg`);
     const ankle: IAutoMovieVector3 = anchor(profile, poses, `${side}Foot`);
     const target: IAutoMovieVector3 = anchor(
@@ -124,13 +132,19 @@ export namespace HumanPhysicalSolePlant {
       { ...poses, [`${side}Foot`]: foot },
       `${side}Foot`,
     );
-    const shank: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(knee, ankle));
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(knee, target);
+    const shank: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(knee, ankle),
+    );
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      knee,
+      target,
+    );
 
     // |offset - drop ŷ| = shank.
     const discriminant: number =
-      offset.y * offset.y - (AutoMovieEngineVector3.dot(offset, offset) - shank * shank);
-    return discriminant < 0 ? Number.NaN : offset.y - Math.sqrt(discriminant);
+      offset.y * offset.y -
+      (AutoMovieEngineVector3.dot(offset, offset) - shank * shank);
+    return discriminant < 0 ? null : offset.y - Math.sqrt(discriminant);
   }
 
   /*
@@ -159,19 +173,41 @@ export namespace HumanPhysicalSolePlant {
       { ...poses, [ankleBone]: foot },
       ankleBone,
     );
-    const thigh: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(knee, hip));
-    const shank: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ankle, knee));
+    const thigh: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(knee, hip),
+    );
+    const shank: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(ankle, knee),
+    );
     if (
-      Math.abs(AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(target, knee)) - shank) >
-      REACH_ROUNDOFF
+      Math.abs(
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(target, knee),
+        ) - shank,
+      ) > REACH_ROUNDOFF
     ) {
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, hip);
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        target,
+        hip,
+      );
       const distance: number = AutoMovieEngineVector3.length(reach);
-      if (!(distance > 0) || distance > thigh + shank) return false;
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / distance);
-      const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(knee, hip);
+      if (distance <= 0 || distance > thigh + shank) return false;
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        reach,
+        1 / distance,
+      );
+      const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        knee,
+        hip,
+      );
       const lift: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(bend, AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(bend, axis))),
+        AutoMovieEngineVector3.subtract(
+          bend,
+          AutoMovieEngineVector3.scale(
+            axis,
+            AutoMovieEngineVector3.dot(bend, axis),
+          ),
+        ),
       );
       const angle: number = Math.acos(
         Math.max(
@@ -190,10 +226,11 @@ export namespace HumanPhysicalSolePlant {
           AutoMovieEngineVector3.scale(lift, thigh * Math.sin(angle)),
         ),
       );
-      const turnUpper: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-        bend,
-        AutoMovieEngineVector3.subtract(bent, hip),
-      );
+      const turnUpper: IAutoMovieQuaternion =
+        AutoMovieEngineMath.rotationBetween(
+          bend,
+          AutoMovieEngineVector3.subtract(bent, hip),
+        );
       poses[upper] = {
         position: AutoMovieEngineVector3.add(
           hip,
@@ -202,7 +239,10 @@ export namespace HumanPhysicalSolePlant {
             AutoMovieEngineVector3.subtract(poses[upper]!.position, hip),
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(turnUpper, poses[upper]!.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          turnUpper,
+          poses[upper]!.rotation,
+        ),
       };
       poses[lower] = {
         position: AutoMovieEngineVector3.add(
@@ -212,11 +252,17 @@ export namespace HumanPhysicalSolePlant {
             AutoMovieEngineVector3.subtract(poses[lower]!.position, knee),
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(turnUpper, poses[lower]!.rotation),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          turnUpper,
+          poses[lower]!.rotation,
+        ),
       };
       ankle = AutoMovieEngineVector3.add(
         bent,
-        AutoMovieEngineQuaternion.rotateVector(turnUpper, AutoMovieEngineVector3.subtract(ankle, knee)),
+        AutoMovieEngineQuaternion.rotateVector(
+          turnUpper,
+          AutoMovieEngineVector3.subtract(ankle, knee),
+        ),
       );
       knee = bent;
     }
@@ -227,7 +273,10 @@ export namespace HumanPhysicalSolePlant {
     const toesLocal: IAutoMovieRigidTransform = {
       position: AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(poses[ankleBone]!.rotation),
-        AutoMovieEngineVector3.subtract(poses[toes]!.position, poses[ankleBone]!.position),
+        AutoMovieEngineVector3.subtract(
+          poses[toes]!.position,
+          poses[ankleBone]!.position,
+        ),
       ),
       rotation: AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(poses[ankleBone]!.rotation),
@@ -242,15 +291,24 @@ export namespace HumanPhysicalSolePlant {
           AutoMovieEngineVector3.subtract(poses[lower]!.position, knee),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(turnLower, poses[lower]!.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        turnLower,
+        poses[lower]!.rotation,
+      ),
     };
     poses[ankleBone] = foot;
     poses[toes] = {
       position: AutoMovieEngineVector3.add(
         foot.position,
-        AutoMovieEngineQuaternion.rotateVector(foot.rotation, toesLocal.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          foot.rotation,
+          toesLocal.position,
+        ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(foot.rotation, toesLocal.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        foot.rotation,
+        toesLocal.rotation,
+      ),
     };
     return true;
   }
@@ -269,7 +327,8 @@ export namespace HumanPhysicalSolePlant {
       if (point.region !== region) continue;
       const pose: IAutoMovieRigidTransform = poses[point.bone]!;
       const y: number =
-        pose.position.y + AutoMovieEngineQuaternion.rotateVectorY(pose.rotation, point.local);
+        pose.position.y +
+        AutoMovieEngineQuaternion.rotateVectorY(pose.rotation, point.local);
       if (y < height) {
         result = point;
         height = y;

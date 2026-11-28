@@ -49,12 +49,14 @@ export function hingedTwistStart(
   wanted: IAutoMovieQuaternion,
 ): number | null {
   const length: number = AutoMovieEngineVector3.length(prepared.effectorOffset);
-  if (!(length > 1e-12)) return null;
+  if (length <= 1e-12) return null;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     prepared.effectorOffset,
     1 / length,
   );
-  const zero: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> = posed(0);
+  const zero: ReturnType<
+    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+  > = posed(0);
 
   // P(s) = out upper(s)^-1 into, read at the two swivels that span it.
   const into: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -67,22 +69,27 @@ export function hingedTwistStart(
   const out: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     AutoMovieEngineQuaternion.multiply(prepared.lowerRotation, zero.lower),
   );
-  const remaining = (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(
+  function remaining(upper: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.multiply(
       out,
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(upper), into),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(upper),
+        into,
+      ),
     );
+  }
   const x: IAutoMovieQuaternion = remaining(zero.upper);
   const y: IAutoMovieQuaternion = remaining(posed(180).upper);
-  const along = (q: IAutoMovieQuaternion): number =>
-    q.x * axis.x + q.y * axis.y + q.z * axis.z;
+  function along(q: IAutoMovieQuaternion): number {
+    return q.x * axis.x + q.y * axis.y + q.z * axis.z;
+  }
 
   // The squared cosine of the swing's half angle as a form in
   // (cos(s/2), sin(s/2)).
   const m11: number = x.w * x.w + along(x) * along(x);
   const m22: number = y.w * y.w + along(y) * along(y);
   const m12: number = x.w * y.w + along(x) * along(y);
-  if (!(Math.hypot(2 * m12, m11 - m22) > 1e-12)) return null;
+  if (Math.hypot(2 * m12, m11 - m22) <= 1e-12) return null;
   const half: number = Math.atan2(2 * m12, m11 - m22) / 2;
   return ((((2 * half * 180) / Math.PI) % 360) + 360) % 360;
 }

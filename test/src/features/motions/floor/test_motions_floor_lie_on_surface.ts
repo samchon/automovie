@@ -3,16 +3,11 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  lieOnSurfaceFits
-} from "../../../../../packages/motions/src/floor/internal/lieOnSurfaceFits";
-import {
-  lieOnSurfaceSite
-} from "../../../../../packages/motions/src/floor/internal/lieOnSurfaceSite";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { lieOnSurfaceFits } from "../../../../../packages/motions/src/floor/internal/lieOnSurfaceFits";
+import { lieOnSurfaceSite } from "../../../../../packages/motions/src/floor/internal/lieOnSurfaceSite";
 
 namespace part_lie_on_surface_fits {
   /**
@@ -35,14 +30,16 @@ namespace part_lie_on_surface_fits {
         ["rightUpperArm", { x: -0.18, y: 1.45, z: 0 }],
       ]),
     };
-    const refused = (depth: number, width: number): string | undefined => {
+    function refused(depth: number, width: number): string | undefined {
       try {
         lieOnSurfaceFits(body, { depth, width }, 0.05);
       } catch (error: unknown) {
-        return error instanceof AutoMovieMotionHumanRefusal ? error.axis : "other";
+        return error instanceof AutoMovieMotionHumanRefusal
+          ? error.axis
+          : "other";
       }
       return undefined;
-    };
+    }
     TestValidator.equals(
       "the fits",
       [refused(2, 1.4), refused(1.7, 1.4), refused(2, 0.5)],
@@ -63,19 +60,18 @@ namespace part_lie_on_surface_site {
    *    refused on `surface`.
    */
   export function verify(): void {
-    const site = (
-      id: string,
-      kind: "seat" | "surface",
-    ): IAutoMovieAffordance => ({
-      id,
-      kind,
-      frame: {
-        translation: { x: 0, y: 0.5, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
-      },
-      extent: null,
-    });
+    function site(id: string, kind: "seat" | "surface"): IAutoMovieAffordance {
+      return {
+        id,
+        kind,
+        frame: {
+          translation: { x: 0, y: 0.5, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        extent: null,
+      };
+    }
     const seat: IAutoMovieAffordance = site("leftSide", "seat");
     const surface: IAutoMovieAffordance = site("mattress", "surface");
     const reader: Parameters<typeof lieOnSurfaceSite>[0] = {
@@ -86,17 +82,16 @@ namespace part_lie_on_surface_site {
       lieOnSurfaceSite(reader, "leftSide", "seat") === seat &&
         lieOnSurfaceSite(reader, "mattress", "surface") === surface,
     );
-    const refused = (
-      id: string,
-      kind: "seat" | "surface",
-    ): string | undefined => {
+    function refused(id: string, kind: "seat" | "surface"): string | undefined {
       try {
         lieOnSurfaceSite(reader, id, kind);
       } catch (error: unknown) {
-        return error instanceof AutoMovieMotionHumanRefusal ? error.axis : "other";
+        return error instanceof AutoMovieMotionHumanRefusal
+          ? error.axis
+          : "other";
       }
       return undefined;
-    };
+    }
     TestValidator.equals(
       "refused",
       [refused("rightSide", "seat"), refused("leftSide", "surface")],
@@ -110,10 +105,10 @@ namespace part_lie_on_surface_site {
  *
  * Scenarios:
  *
- * 1. A 2 by 1.4 m bed fits the fixture. A 1.7 m bed fails on length and a 0.5
- *    m width fails on width.
- * 2. Read the seat and surface from their matching names and kinds. An absent
- *    seat and a wrong-kind surface report their separate axes.
+ * 1. A 2 by 1.4 m bed fits the fixture. A 1.7 m bed fails on length and a 0.5 m
+ *    width fails on width.
+ * 2. Read the seat and surface from their matching names and kinds. An absent seat
+ *    and a wrong-kind surface report their separate axes.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify bed size, clearance axes and named affordance cases.
  * @evidence contracts/development/testing.md#behavioral-verification The fixture covers each clearance dimension and both site kinds with typed refusals.

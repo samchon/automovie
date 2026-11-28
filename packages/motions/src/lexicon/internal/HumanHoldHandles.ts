@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -22,10 +25,11 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanHoldHandlesData } from "./HumanHoldHandlesData";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { humanRideGripTiming } from "./humanRideGripTiming";
-import { HumanHoldHandlesData } from "./HumanHoldHandlesData";
 
 /*
  * Keep both of a walker's hands on a moving implement's two handles, as a
@@ -63,7 +67,7 @@ function planHumanHoldHandles(
     duration: seconds,
     transition,
   } = context.params;
-  if (!(transition > 0 && 2 * transition < seconds))
+  if (transition <= 0 || 2 * transition >= seconds)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -88,7 +92,7 @@ function planHumanHoldHandles(
       support.prop.affordances?.find(
         (contact: IAutoMovieAffordance): boolean => contact.id === ids[side],
       );
-    if (handle === undefined || !(handle.aperture! > 0))
+    if (handle === undefined || handle.aperture! <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: side,
@@ -103,7 +107,7 @@ function planHumanHoldHandles(
     seconds,
   );
   const first: IAutoMovieRigidTransform = support.frame(context.start);
-  const { gripsAt, closures }: HumanRideHands.IHands = HumanRideHands(
+  const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     { ...context, params: { on, duration: seconds, hands: ids } },
     on,
     support,
@@ -114,10 +118,12 @@ function planHumanHoldHandles(
   const channels = ["leftArm", "leftHand", "rightArm", "rightHand"] as const;
   const requested: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>(
-      HumanHoldHandlesData.SIDES.flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
-        `${side}Hand`,
-        ...HumanHand.frameBones(context.body, side, "palm"),
-      ]),
+      HumanHoldHandlesData.SIDES.flatMap(
+        (side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
+          `${side}Hand`,
+          ...HumanHand.frameBones(context.body, side, "palm"),
+        ],
+      ),
     );
   const timing: humanRideGripTiming.ITiming = humanRideGripTiming(
     transition,
@@ -224,20 +230,28 @@ function planHumanHoldHandles(
               ? HumanHand.frame(context.body, bones, side, "palm").point
               : AutoMovieEngineVector3.add(
                   actual.worldPosition,
-                  AutoMovieEngineQuaternion.rotateVector(actual.worldRotation, contact),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    actual.worldRotation,
+                    contact,
+                  ),
                 );
           const grip: HumanRideHands.IMaterialGrip = grips[side]!;
           // A wrapped round handle puts the palm on its surface anywhere round its axis; a rein's palm contact sits on its skin along the outward normal.
           const distance: number =
             contact === undefined
               ? Math.abs(
-                  AutoMovieEngineVector3.distance(effector, grip.point) - (grip.radius ?? 0),
+                  AutoMovieEngineVector3.distance(effector, grip.point) -
+                    (grip.radius ?? 0),
                 )
               : AutoMovieEngineVector3.distance(
                   effector,
-                  AutoMovieEngineVector3.addScaled(grip.point, grip.normal, grip.radius ?? 0),
+                  AutoMovieEngineVector3.addScaled(
+                    grip.point,
+                    grip.normal,
+                    grip.radius ?? 0,
+                  ),
                 );
-          if (!(distance <= HumanHoldHandlesData.REACH))
+          if (distance > HumanHoldHandlesData.REACH)
             throw new AutoMovieMotionHumanRefusal({
               kind: "affordance",
               axis: "handleReach",

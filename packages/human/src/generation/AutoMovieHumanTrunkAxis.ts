@@ -11,12 +11,12 @@ import type {
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
 
 /**
- * Place the local AP radius on the world back source in their common
- * root/angle parameter: X=back+radius, anterior=back+2radius. World Y stays
- * physical station. Shared scalar values and both jets at the union of knots
- * give piecewise-polynomial addition, not another fit in physical height.
- * Radial shape, named points and pole values stay owned by their inputs;
- * binary64 copying does not certify final loft fidelity or a smooth cap.
+ * Place the local AP radius on the world back source in their common root/angle
+ * parameter: X=back+radius, anterior=back+2radius. World Y stays physical
+ * station. Shared scalar values and both jets at the union of knots give
+ * piecewise-polynomial addition, not another fit in physical height. Radial
+ * shape, named points and pole values stay owned by their inputs; binary64
+ * copying does not certify final loft fidelity or a smooth cap.
  *
  * @evidence contracts/common.md#principled-implementation Adds piecewise quintic scalar owners in their identical engine parameter. The union of their knots and both jets determines the sum on every common span; the independent physical-height coordinate remains an identity. Binary64 replay is checked, not interval-certified.
  * @evidence contracts/common.md#clear-and-simple-design Owns only world placement of the existing local AP radius. TrunkViewPart retains anatomical sites, fullness and radial shape; the engine retains scalar preparation and evaluation.
@@ -28,18 +28,19 @@ import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView
  */
 export namespace AutoMovieHumanTrunkAxis {
   /**
-   * Add actual source values and parameter jets without recentering their
-   * first values. At a closure, an unspecified back jet is minus the radial
-   * jet so the axis has zero parameter jets. Back values and explicit jets
-   * must already be authored for the radius-selected parameter. This factory
+   * Add actual source values and parameter jets without recentering their first
+   * values. At a closure, an unspecified back jet is minus the radial jet so
+   * the axis has zero parameter jets. Back values and explicit jets must
+   * already be authored for the radius-selected parameter. This factory
    * replaces any input back.parameter; it does not reparameterize another
    * existing scalar curve or transfer jets from a different parameter.
    *
-   * @param back World-X knots, calibration mm, spanning the same endpoints, with jets in the selected radial parameter's normalized span. The current production caller supplies no parameter or authored back jets.
+   * @param back World-X knots, calibration mm, spanning the same endpoints,
+   *   with jets in the selected radial parameter's normalized span. The current
+   *   production caller supplies no parameter or authored back jets.
    * @param radius Actual positive AP outline, including bounds and pole jets.
    * @param ends Actual radial closing endpoints, calibration mm.
    * @returns Shared metre axis and back declaration, or the source failure.
-   *
    * @evidence contracts/common.md#principled-implementation Interprets supplied back knots/jets in the radius-selected parameter, reads both engine-prepared sources, merges their partitions and adds both jets with the same normalized span. It does not preserve an independently parameterized back curve. Y has two physical-station endpoints; missing pole back jets cancel radial jets while explicit jets keep their authored meaning only in the selected parameter.
    * @evidence contracts/common.md#clear-and-simple-design Returns one placement record or a source failure string. The existing ConstructionView adapter performs the single unit conversion, and SiteViewPart supplies loft/tree consumption.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not sample, fit, clamp or move named values to make an axis pass. Shared station span and a positive finite parameter span are explicit admissions; scalar failures propagate.
@@ -53,12 +54,12 @@ export namespace AutoMovieHumanTrunkAxis {
     radius: IAutoMovieViewPart.IOutline,
     ends: IAutoMovieViewOutline.IEnds,
   ): IAutoMovieHumanTrunkAxis.IResult | string {
+    const radialResult = AutoMovieEngineViewOutline.create(radius, ends);
     const radial:
       | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-      radius,
-      ends,
-    );
+      | IAutoMovieViewOutline.IFailure = radialResult.success
+      ? radialResult.value
+      : radialResult;
     if ("detail" in radial) return radial.detail;
     if (
       back.knots[0]?.station !== radial.domain[0] ||
@@ -85,8 +86,9 @@ export namespace AutoMovieHumanTrunkAxis {
       const knot: IAutoMovieViewPart.IKnot | undefined = world.knots.find(
         (k: IAutoMovieViewPart.IKnot): boolean => k.station === station,
       );
+      const readingResult = AutoMovieEngineViewOutline.at(radial, station);
       const reading: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(radial, station);
+        readingResult.success ? readingResult.value : readingResult.reason;
       if (knot === undefined || typeof reading === "string")
         return typeof reading === "string"
           ? reading
@@ -97,9 +99,12 @@ export namespace AutoMovieHumanTrunkAxis {
           second: -reading.parameterJet[1] * span * span,
         };
     }
+    const preparedResult = AutoMovieEngineViewOutline.create(world);
     const prepared:
       | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(world);
+      | IAutoMovieViewOutline.IFailure = preparedResult.success
+      ? preparedResult.value
+      : preparedResult;
     if ("detail" in prepared) return prepared.detail;
     const stations: number[] = [
       ...new Set(
@@ -113,10 +118,14 @@ export namespace AutoMovieHumanTrunkAxis {
       knots: [],
     };
     for (const station of stations) {
-      const a: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(prepared, station);
-      const b: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(radial, station);
+      const aResult = AutoMovieEngineViewOutline.at(prepared, station);
+      const a: IAutoMovieViewOutline.IReading | string = aResult.success
+        ? aResult.value
+        : aResult.reason;
+      const bResult = AutoMovieEngineViewOutline.at(radial, station);
+      const b: IAutoMovieViewOutline.IReading | string = bResult.success
+        ? bResult.value
+        : bResult.reason;
       if (typeof a === "string") return a;
       if (typeof b === "string") return b;
       const site: string =

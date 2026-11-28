@@ -1,4 +1,7 @@
-import { AutoMovieEngineStepPlanner as Planner, AutoMovieEngineCompositionContact } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionContact,
+  AutoMovieEngineStepPlanner as Planner,
+} from "@automovie/engine";
 import type {
   IAutoMovieResolveContactEvents,
   IAutoMovieStepPlanner,
@@ -36,8 +39,8 @@ export function test_engine_physics_step_planner_degenerate_termination(): void 
   const pattern: IAutoMovieStepPlanner.IInput["pattern"] =
     PhysicalSupportFixtures.body(PhysicalModelFixtures.quadrupod(), 0).balance!
       .pattern;
-  const planner = (start: number, span: number): IAutoMovieStepPlanner =>
-    new Planner({
+  function planner(start: number, span: number): IAutoMovieStepPlanner {
+    return new Planner({
       pattern,
       start,
       end: start + span,
@@ -73,6 +76,7 @@ export function test_engine_physics_step_planner_degenerate_termination(): void 
       pitchLever: 0,
       alternationWindow: 0,
     });
+  }
   TestValidator.predicate(
     "a period that no longer moves the clock is refused",
     throwsError((): unknown => planner(1e20, 1e6), "resolution"),
@@ -86,24 +90,28 @@ export function test_engine_physics_step_planner_degenerate_termination(): void 
   const from: number = 1e7;
   const live: number = from + 0.3;
   const inside: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const input = (
+  function input(
     change: Partial<IAutoMovieResolveContactEvents.IInput>,
-  ): IAutoMovieResolveContactEvents.IInput => ({
-    weapons: [
-      {
-        id: "fist",
-        owner: "S",
-        radius: 0.05,
-        from: live,
-        position: (): IAutoMovieVector3 => inside,
-      },
-    ],
-    bodies: [{ id: "wall", distance: (p: IAutoMovieVector3): number => -p.x }],
-    from,
-    to: from + 1,
-    step: 1 / 120,
-    ...change,
-  });
+  ): IAutoMovieResolveContactEvents.IInput {
+    return {
+      weapons: [
+        {
+          id: "fist",
+          owner: "S",
+          radius: 0.05,
+          from: live,
+          position: (): IAutoMovieVector3 => inside,
+        },
+      ],
+      bodies: [
+        { id: "wall", distance: (p: IAutoMovieVector3): number => -p.x },
+      ],
+      from,
+      to: from + 1,
+      step: 1 / 120,
+      ...change,
+    };
+  }
   const events: IAutoMovieResolveContactEvents.IEvent[] =
     AutoMovieEngineCompositionContact.resolveEvents(input({}));
   TestValidator.predicate(

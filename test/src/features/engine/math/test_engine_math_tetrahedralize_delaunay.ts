@@ -8,10 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `tetrahedralizeDelaunay` fills the convex hull of the points with
- * tetrahedra on those points only (Bowyer–Watson from an enclosing tetrahedron
- * whose corners are dropped), after joggling each point by at most 30000 ulps
- * of the largest coordinate so no four lie on one sphere.
+ * `tetrahedralizeDelaunay` fills the convex hull of the points with tetrahedra
+ * on those points only (Bowyer–Watson from an enclosing tetrahedron whose
+ * corners are dropped), after joggling each point by at most 30000 ulps of the
+ * largest coordinate so no four lie on one sphere.
  *
  * Scenarios:
  *
@@ -28,15 +28,17 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The unit right tetrahedron has volume one sixth and every distinct pair of corners shares an edge. Adding one interior vertex gives four subvolumes with the same total. Determinants and the independently set 30,000-ulp component limit constrain the cube mesh.
  */
 export function test_engine_math_tetrahedralize_delaunay(): void {
-  const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
-  const volume = (
+  function v(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
+  function volume(
     mesh: IAutoMovieTetrahedralizedMesh,
     t: readonly [number, number, number, number],
-  ): number => {
+  ): number {
     const [a, b, c, d] = t.map(
       (i: number): IAutoMovieVector3 => mesh.points[i]!,
     );
@@ -49,13 +51,14 @@ export function test_engine_math_tetrahedralize_delaunay(): void {
         u.z * (w.x * s.y - w.y * s.x)) /
       6
     );
-  };
-  const filled = (mesh: IAutoMovieTetrahedralizedMesh): number =>
-    mesh.tetrahedra.reduce(
+  }
+  function filled(mesh: IAutoMovieTetrahedralizedMesh): number {
+    return mesh.tetrahedra.reduce(
       (sum: number, t: readonly [number, number, number, number]): number =>
         sum + Math.abs(volume(mesh, t)),
       0,
     );
+  }
 
   const corners: IAutoMovieVector3[] = [
     v(0, 0, 0),
@@ -87,7 +90,10 @@ export function test_engine_math_tetrahedralize_delaunay(): void {
   );
 
   const split: IAutoMovieTetrahedralizedMesh =
-    AutoMovieEngineMath.tetrahedralizeDelaunay([...corners, v(0.25, 0.25, 0.25)]);
+    AutoMovieEngineMath.tetrahedralizeDelaunay([
+      ...corners,
+      v(0.25, 0.25, 0.25),
+    ]);
   TestValidator.predicate(
     "an interior point splits the tetrahedron into four",
     split.tetrahedra.length === 4 && nclose(filled(split), 1 / 6, 1e-9),

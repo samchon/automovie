@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanPropOutcome
-} from "../../../../../packages/motions/src/perform/internal/HumanPropOutcome";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanPropOutcome } from "../../../../../packages/motions/src/perform/internal/HumanPropOutcome";
 
 /**
  * How far a resting point may stand from its closed form, metres: a speed's
@@ -50,7 +49,13 @@ export function test_motions_perform_prop_outcome_rest(): void {
       drag: { coefficient: 0.47, area: 0.01 },
     },
     shapes: [
-      { id: "ball", kind: "sphere", radius: 0.1, material: "rubber", transform: frame },
+      {
+        id: "ball",
+        kind: "sphere",
+        radius: 0.1,
+        material: "rubber",
+        transform: frame,
+      },
     ],
   };
   const arrow: IAutoMovieMotionHumanProp = {
@@ -59,7 +64,11 @@ export function test_motions_perform_prop_outcome_rest(): void {
     points: {},
     body: { mass: 0.02, centerOfMass: null, contact: { embed: 0.05 } },
   };
-  const bare: IAutoMovieMotionHumanProp = { subject: "rock", frame, points: {} };
+  const bare: IAutoMovieMotionHumanProp = {
+    subject: "rock",
+    frame,
+    points: {},
+  };
 
   // 1. Drag.
   TestValidator.equals("a declared drag", HumanPropOutcome.drag(ball), {
@@ -75,17 +84,20 @@ export function test_motions_perform_prop_outcome_rest(): void {
 
   // 2. Embedded.
   const contact: IAutoMovieVector3 = { x: 1, y: 1, z: 0 };
-  const state = (velocity: IAutoMovieVector3) => ({
-    position: contact,
-    velocity,
-  });
+  function state(velocity: IAutoMovieVector3) {
+    return {
+      position: contact,
+      velocity,
+    };
+  }
   const ground: IAutoMovieMotionHumanPropFlight.Struck = { kind: "ground" };
   TestValidator.predicate(
     "an embedded arrow",
-    near(
-      HumanPropOutcome.rest(arrow, ground, state({ x: 3, y: 0, z: 4 })),
-      { x: 1.03, y: 1, z: 0.04 },
-    ),
+    near(HumanPropOutcome.rest(arrow, ground, state({ x: 3, y: 0, z: 4 })), {
+      x: 1.03,
+      y: 1,
+      z: 0.04,
+    }),
   );
 
   // 3. At the contact.

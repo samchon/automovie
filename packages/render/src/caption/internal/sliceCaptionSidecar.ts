@@ -17,15 +17,11 @@ import type {
  * planned at different fps. The input spans must be in play order and tile the
  * frames, as `AutoMovieRenderCaption.planSidecar` and this function produce them.
  */
-export const sliceCaptionSidecar: (
+export function sliceCaptionSidecar(
   sidecar: IAutoMovieCaptionSidecar,
   frameStart: number,
   frameEnd: number,
-) => IAutoMovieCaptionSidecar = (
-  sidecar: IAutoMovieCaptionSidecar,
-  frameStart: number,
-  frameEnd: number,
-): IAutoMovieCaptionSidecar => {
+): IAutoMovieCaptionSidecar {
   if (frameStart < 0)
     throw new Error(
       `frameStart must be a non-negative integer, but was ${frameStart}`,
@@ -59,26 +55,22 @@ export const sliceCaptionSidecar: (
     frameCount: end - frameStart,
     entries,
   };
-};
+}
 
 /*
  * The window's exclusive end, clamped to the sidecar's frame count.
  */
-const clampWindowEnd: (frameEnd: number, frameCount: number) => number = (
-  frameEnd: number,
-  frameCount: number,
-): number => (frameEnd < frameCount ? frameEnd : frameCount);
+function clampWindowEnd(frameEnd: number, frameCount: number): number {
+  return frameEnd < frameCount ? frameEnd : frameCount;
+}
 
 /*
  * Index of the first span whose exclusive end exceeds `frame`, by bisection.
  */
-const firstSpanEndingAfter: (
+function firstSpanEndingAfter(
   entries: readonly IAutoMovieCaptionEntry[],
   frame: number,
-) => number = (
-  entries: readonly IAutoMovieCaptionEntry[],
-  frame: number,
-): number => {
+): number {
   let low: number = 0;
   let high: number = entries.length;
   while (low < high) {
@@ -87,4 +79,4 @@ const firstSpanEndingAfter: (
     else low = middle + 1;
   }
   return low;
-};
+}

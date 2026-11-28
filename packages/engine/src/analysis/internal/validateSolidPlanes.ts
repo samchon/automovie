@@ -1,6 +1,6 @@
 import {
   IAutoMovieHalfSpacePlane,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineAnalysisMinSolidPlanes } from "../AutoMovieEngineAnalysisMinSolidPlanes";
@@ -16,8 +16,8 @@ import { AutoMovieEngineAnalysisMinSolidPlanes } from "../AutoMovieEngineAnalysi
  * resident plane slots are visited by index and missing records are refused at
  * their slot. The plane-array and other nested vector shapes remain a caller
  * premise; this helper does not validate arbitrary container types. The checks
- * are a plane count of at least `AutoMovieEngineAnalysisMinSolidPlanes`, finite
- * normals longer than `1e-12`, and finite offsets. Whether the planes enclose a
+ * are a plane count of at least `AutoMovieEngineAnalysisMinSolidPlanes` and
+ * normals longer than `1e-12`. Whether the planes enclose a
  * non-empty, bounded region is not checked, so four or more planes describing
  * an unbounded or empty set pass.
  * Parameter planes: Half-spaces whose intersection is the solid; a point is inside
@@ -31,7 +31,7 @@ export function validateSolidPlanes(
   planes: readonly IAutoMovieHalfSpacePlane[],
   path: string,
   label: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink.IDirection,
 ): void {
   if (planes.length < AutoMovieEngineAnalysisMinSolidPlanes)
     out.push(

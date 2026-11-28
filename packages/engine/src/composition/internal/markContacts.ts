@@ -57,12 +57,12 @@ import type {
 export function markContacts(
   props: IAutoMovieMarkContacts.IProps,
 ): IAutoMovieMark[] {
-  if (!(props.metresPerNewton > 0))
+  if (props.metresPerNewton <= 0)
     throw new Error(
       `markAutoMovieContacts: metres per newton ${props.metresPerNewton} is not positive`,
     );
   const maximum: number | undefined = props.maximumLength;
-  if (maximum !== undefined && !(maximum > 0))
+  if (maximum !== undefined && maximum <= 0)
     throw new Error(
       `markAutoMovieContacts: maximum length ${maximum} is not positive`,
     );
@@ -82,9 +82,9 @@ export function markContacts(
         step = steps[i];
         break;
       }
-    if (step === undefined || !(step.impulse > 0) || step.separation > 0)
+    if (step === undefined || step.impulse <= 0 || step.separation > 0)
       continue;
-    if (!(step.duration > 0))
+    if (step.duration <= 0)
       throw new Error(
         `markAutoMovieContacts: contact ${receipt.id} has a step without a positive duration`,
       );

@@ -3,7 +3,7 @@ import type { IAutoMoviePlacedContinuity } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { IDENTITY_TRANSFORM } from "../../internal/fixtures";
-import { nclose } from "../../internal/predicates";
+import { failureType, nclose } from "../../internal/predicates";
 
 /** A check of one placed transform. */
 type ITransformCheck = Extract<
@@ -28,7 +28,7 @@ type ICustodyCheck = Extract<
  * @evidence contracts/development/testing.md#behavioral-verification Calls measurePlacedContinuity with raw transforms and independent endpoint and holder facts. It checks measured distance and angle, exact finding paths and unsupported states.
  * @evidence contracts/development/testing.md#independent-expectations The half-metre move exceeds its quarter-metre limit and opposite quaternion signs have zero angle. A same-time quarter turn gives pi/2. Explicit allowed holders distinguish early receipt, drop and an authorized null release.
  */
-export const test_engine_validation_placed_continuity = (): void => {
+export function test_engine_validation_placed_continuity(): void {
   const transform: ITransformCheck = {
     kind: "transform",
     path: "props.lantern.world",
@@ -47,7 +47,7 @@ export const test_engine_validation_placed_continuity = (): void => {
   TestValidator.predicate(
     "raw TRS checks independent fields before evaluating motion",
     () =>
-      raw.status === "checked" &&
+      raw.success &&
       raw.motion === undefined &&
       raw.violations.length === 2 &&
       raw.violations.some(
@@ -62,8 +62,10 @@ export const test_engine_validation_placed_continuity = (): void => {
   TestValidator.predicate(
     "confirmed missing transform fails and unavailable evidence does not claim coverage",
     () =>
-      AutoMovieEngineValidation.measurePlacedContinuity(transform).status === "unsupported" &&
-      missing.status === "checked" &&
+      failureType(
+        AutoMovieEngineValidation.measurePlacedContinuity(transform),
+      ) === "unsupported" &&
+      missing.success &&
       missing.violations.length === 1 &&
       missing.violations[0]?.path === "props.lantern.world",
   );
@@ -94,7 +96,7 @@ export const test_engine_validation_placed_continuity = (): void => {
   TestValidator.predicate(
     "continuous pair detects movement and accepts antipodal representation",
     () =>
-      jump.status === "checked" &&
+      jump.success &&
       jump.motion !== undefined &&
       nclose(jump.motion.distance, 0.5) &&
       nclose(jump.motion.angle, 0) &&
@@ -105,7 +107,7 @@ export const test_engine_validation_placed_continuity = (): void => {
   TestValidator.predicate(
     "declared pair without a limit exposes its measurements",
     () =>
-      unbounded.status === "checked" &&
+      unbounded.success &&
       unbounded.motion !== undefined &&
       nclose(unbounded.motion.distance, 0.5) &&
       nclose(unbounded.motion.angle, 0) &&
@@ -126,7 +128,7 @@ export const test_engine_validation_placed_continuity = (): void => {
   TestValidator.predicate(
     "same-time required seam can expose angular discontinuity",
     () =>
-      seam.status === "checked" &&
+      seam.success &&
       seam.motion !== undefined &&
       nclose(seam.motion.distance, 0) &&
       nclose(seam.motion.angle, Math.PI / 2) &&
@@ -142,19 +144,33 @@ export const test_engine_validation_placed_continuity = (): void => {
   TestValidator.predicate(
     "intentional boundaries exclude pairs while unavailable or unordered pairs remain explicit",
     () =>
-      AutoMovieEngineValidation.measurePlacedContinuity({ ...edge, boundary: "cut" }).status ===
-        "excluded" &&
-      AutoMovieEngineValidation.measurePlacedContinuity({ ...edge, boundary: "discontinuity" })
-        .status === "excluded" &&
-      AutoMovieEngineValidation.measurePlacedContinuity({ ...edge, boundary: "unavailable" })
-        .status === "unsupported" &&
-      AutoMovieEngineValidation.measurePlacedContinuity({
-        kind: "step",
-        path: edge.path,
-        boundary: "continuous",
-        before: edge.before,
-      }).status === "unsupported" &&
-      reverse.status === "checked" &&
+      failureType(
+        AutoMovieEngineValidation.measurePlacedContinuity({
+          ...edge,
+          boundary: "cut",
+        }),
+      ) === "excluded" &&
+      failureType(
+        AutoMovieEngineValidation.measurePlacedContinuity({
+          ...edge,
+          boundary: "discontinuity",
+        }),
+      ) === "excluded" &&
+      failureType(
+        AutoMovieEngineValidation.measurePlacedContinuity({
+          ...edge,
+          boundary: "unavailable",
+        }),
+      ) === "unsupported" &&
+      failureType(
+        AutoMovieEngineValidation.measurePlacedContinuity({
+          kind: "step",
+          path: edge.path,
+          boundary: "continuous",
+          before: edge.before,
+        }),
+      ) === "unsupported" &&
+      reverse.success &&
       reverse.motion === undefined &&
       reverse.violations.length === 1 &&
       reverse.violations[0]?.path === "actors.rook.root.after.seconds",
@@ -193,18 +209,19 @@ export const test_engine_validation_placed_continuity = (): void => {
     "declared handoff and release remain independent of observation order",
     () =>
       [after, closure, released].every(
-        (result) =>
-          result.status === "checked" && result.violations.length === 0,
+        (result) => result.success && result.violations.length === 0,
       ) &&
       [early, dropped].every(
         (result) =>
-          result.status === "checked" &&
+          result.success &&
           result.violations.length === 1 &&
           result.violations[0]?.path === "props.lantern.custody.holder",
       ) &&
-      AutoMovieEngineValidation.measurePlacedContinuity({
-        ...custody,
-        allowed: ["receiver.hand"],
-      }).status === "unsupported",
+      failureType(
+        AutoMovieEngineValidation.measurePlacedContinuity({
+          ...custody,
+          allowed: ["receiver.hand"],
+        }),
+      ) === "unsupported",
   );
-};
+}

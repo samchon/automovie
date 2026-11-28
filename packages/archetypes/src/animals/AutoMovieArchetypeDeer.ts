@@ -1,8 +1,9 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { createDeer as createDeerImplementation } from "./deer/createDeer";
 import { DeerCohorts } from "./deer/DeerCohorts";
+import { createDeer as createDeerImplementation } from "./deer/createDeer";
+import { DeerRecipe } from "./internal/DeerRecipe";
+import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Deer. */
 export namespace AutoMovieArchetypeDeer {
@@ -12,25 +13,29 @@ export namespace AutoMovieArchetypeDeer {
    *
    * Body and antler means come from the 1995 study's October 1992/1993 sample,
    * with different trait counts. The skeletal controls use the older animals in
-   * the 1997 skull/limb study; these are not paired specimens. The main-beam base
-   * disk is seated inside the head capsule. Source tip width remains the coarse
-   * beam-axis tip spacing; the finite tube ends do not reconstruct the measured
-   * antler's outer tip surfaces.
+   * the 1997 skull/limb study; these are not paired specimens. The main-beam
+   * base disk is seated inside the head capsule. Source tip width remains the
+   * coarse beam-axis tip spacing; the finite tube ends do not reconstruct the
+   * measured antler's outer tip surfaces.
    *
    * @param params Optional fixed adult cohort, authored mass, antler presence,
    *   timing coordinate and lead.
    * @param seed Without a fixed cohort, draws whole adult references uniformly;
    *   seedless construction retains the male reference. An explicit antler
    *   request admits only the sourced male reference.
-   * @returns The model; bare selected male/female references use their respective
-   *   60.4/39.5 kg means.
-   * @throws {AutoMovieArchetypeRefusal} For unsupported cohorts, female antlers,
-   *   invalid mass/lead, or a lead without explicitly authored whole-model mass.
+   * @returns The model; bare selected male/female references use their
+   *   respective 60.4/39.5 kg means.
+   * @throws {AutoMovieArchetypeRefusal} For unsupported cohorts, female
+   *   antlers, invalid mass/lead, or a lead without explicitly authored
+   *   whole-model mass.
    */
-  export function create(params?: AutoMovieArchetypeDeer.IParams, seed?: number): AutoMovieArchetype<
-  createCohortQuadruped.Affordance,
-  AutoMovieArchetypeQuadrupedBody.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeDeer.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    createCohortQuadruped.Affordance,
+    AutoMovieArchetypeQuadrupedBody.Dimension
+  > {
     return createDeerImplementation(params, seed);
   }
 
@@ -73,24 +78,26 @@ export namespace AutoMovieArchetypeDeer {
    * The body study samples different trait counts. The separate 1997 skull and
    * limb references come from older animals.
    */
-  export const ANTLERS: Readonly<{
-    curve: number;
-    tipWidth: number;
-    baseLong: number;
-    baseShort: number;
-  }> = {
-    curve: 0.489,
-    tipWidth: 0.269,
-    baseLong: 0.0347,
-    baseShort: 0.028,
-  };
+  export const ANTLERS: Readonly<IAntlers> = DeerRecipe.ANTLERS;
 
   /**
    * Authored tines per beam and their length/main-beam and radius/main-beam
    * ratios.
    */
-  export const CONSTRUCTION: Readonly<{
+  export const CONSTRUCTION: Readonly<IConstruction> = DeerRecipe.CONSTRUCTION;
+
+  /** The `ANTLERS`. */
+  export interface IAntlers {
+    curve: number;
+    tipWidth: number;
+    baseLong: number;
+    baseShort: number;
+  }
+
+  /** The `CONSTRUCTION`. */
+  export interface IConstruction {
     tines: number;
     tineLength: number;
     tineRadius: number;
-  }> = { tines: 2, tineLength: 0.28, tineRadius: 0.6 };}
+  }
+}

@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  HumanTrunkTurn
-} from "../../../../../packages/motions/src/posture/internal/HumanTrunkTurn";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanTrunkTurn } from "../../../../../packages/motions/src/posture/internal/HumanTrunkTurn";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -21,7 +19,9 @@ const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 const HEAD: readonly AutoMovieHumanoidBone[] = ["neck", "head"];
 
 /** A joint's ranges. */
-type Range = NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstraint>>;
+type Range = NonNullable<
+  ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+>;
 
 /**
  * `HumanTrunkTurn.turned` turns the trunk toward a side by a share of its
@@ -50,14 +50,15 @@ type Range = NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstrai
  */
 export async function test_motions_posture_trunk_turn(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const range = (
+  function range(
     bone: AutoMovieHumanoidBone,
-  ): ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =>
-    AutoMovieEngineKinematics.getConstraint(
+  ): ReturnType<typeof AutoMovieEngineKinematics.getConstraint> {
+    return AutoMovieEngineKinematics.getConstraint(
       bone,
       body.skeleton.bones.find((b: IAutoMovieBone): boolean => b.bone === bone)
         ?.constraint ?? null,
     );
+  }
   const upright: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0.9, z: 0 },
     yaw: 0,
@@ -66,7 +67,7 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
     joints: { chest: [2, 5, 3], leftUpperArm: [10, 0, 0] },
     limbs: {},
   };
-  const expected = (share: number, toLeft: number): number[][] => {
+  function expected(share: number, toLeft: number): number[][] {
     let roll: number = 0;
     let twist: number = 0;
     const out: number[][] = [];
@@ -75,12 +76,15 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
         0, 0, 0,
       ];
       const r: Range = range(bone)!;
-      const to = (
+      function to(
         v: number,
         lim: { min: number; max: number },
         sign: number,
-      ): number =>
-        v + Math.abs(share) * ((sign * share > 0 ? lim.max : lim.min) - v);
+      ): number {
+        return (
+          v + Math.abs(share) * ((sign * share > 0 ? lim.max : lim.min) - v)
+        );
+      }
       const next: number[] = [
         was[0],
         to(was[1], r.abduction!, -toLeft),
@@ -92,8 +96,9 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
     }
     for (const bone of HEAD) {
       const r: Range = range(bone)!;
-      const clamp = (v: number, lim: { min: number; max: number }): number =>
-        Math.min(lim.max, Math.max(lim.min, v));
+      function clamp(v: number, lim: { min: number; max: number }): number {
+        return Math.min(lim.max, Math.max(lim.min, v));
+      }
       out.push([
         0,
         clamp(-roll / 2, r.abduction!),
@@ -101,17 +106,19 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
       ]);
     }
     return out;
-  };
-  const read = (posture: IAutoMovieMotionHumanPosture): number[][] =>
-    [...TRUNK, ...HEAD].map((bone: AutoMovieHumanoidBone): number[] => [
+  }
+  function read(posture: IAutoMovieMotionHumanPosture): number[][] {
+    return [...TRUNK, ...HEAD].map((bone: AutoMovieHumanoidBone): number[] => [
       ...(posture.joints[bone] ?? [0, 0, 0]),
     ]);
-  const agree = (a: number[][], b: number[][]): boolean =>
-    a.every((row: number[], i: number): boolean =>
+  }
+  function agree(a: number[][], b: number[][]): boolean {
+    return a.every((row: number[], i: number): boolean =>
       row.every((v: number, j: number): boolean =>
         nclose(v, b[i]![j]!, ROUNDING),
       ),
     );
+  }
 
   // 1. Left.
   const left: IAutoMovieMotionHumanPosture = HumanTrunkTurn.turned(

@@ -28,7 +28,8 @@ import { createSkeleton } from "../../internal/createSkeleton";
  * @evidence contracts/development/testing.md#independent-expectations The staged records fix which subjects, joints and formations exist. The valid bone receives the requested shot second, while missing or incomplete references cannot yield a live lookup. The fixture enables a formation-only group only for the framing route.
  */
 export function test_engine_film_resolve_perform_shot_target(): void {
-  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const liveReads: [IAutoMovieActionTarget["kind"], number][] = [];
   const context: Parameters<
     typeof AutoMovieEngineFilm.resolvePerformShotTarget
@@ -52,11 +53,11 @@ export function test_engine_film_resolve_perform_shot_target(): void {
     },
   };
   const address: string = "$input.draft[0].to";
-  const resolve = (
+  function resolve(
     target: IAutoMovieActionTarget,
     formationsFramed: boolean = false,
-  ): IAutoMovieVector3 | null =>
-    AutoMovieEngineFilm.resolvePerformShotTarget(context, {
+  ): IAutoMovieVector3 | null {
+    return AutoMovieEngineFilm.resolvePerformShotTarget(context, {
       target,
       path: address,
       label: "look target",
@@ -64,6 +65,7 @@ export function test_engine_film_resolve_perform_shot_target(): void {
       seconds: 0.625,
       formationsFramed,
     });
+  }
   TestValidator.equals(
     "live bone placement, static camera placement and a dyadic group centroid",
     [

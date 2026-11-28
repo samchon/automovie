@@ -3,10 +3,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineDistalTwistSwivelRange.of(props)` reads, over a turn of the swivel, where a
- * distally twisting mid segment can take the twist a requested end rotation
- * asks of it inside its own range: the breakpoints, the admission test and a
- * lower bound of the miss elsewhere.
+ * `AutoMovieEngineDistalTwistSwivelRange.of(props)` reads, over a turn of the
+ * swivel, where a distally twisting mid segment can take the twist a requested
+ * end rotation asks of it inside its own range: the breakpoints, the admission
+ * test and a lower bound of the miss elsewhere.
  *
  * Fixture: twist axis x; the zero reading needs the carried axis perpendicular
  * to y and positive along z; the carried axis turns with the swivel in the yz
@@ -39,10 +39,11 @@ export function test_engine_kinematics_distal_twist_swivel_range(): void {
       z: Math.cos(s * D),
     }),
   };
-  const range: AutoMovieEngineDistalTwistSwivelRange.IRange = AutoMovieEngineDistalTwistSwivelRange.of({
-    ...circle,
-    range: [-30, 30],
-  });
+  const range: AutoMovieEngineDistalTwistSwivelRange.IRange =
+    AutoMovieEngineDistalTwistSwivelRange.of({
+      ...circle,
+      range: [-30, 30],
+    });
 
   // 1.
   TestValidator.equals("admits", [0, 20, 340, 45, 90, 180].map(range.admits), [
@@ -55,8 +56,9 @@ export function test_engine_kinematics_distal_twist_swivel_range(): void {
   ]);
 
   // 2.
-  const has = (s: number): boolean =>
-    range.breaks.some((b: number): boolean => Math.abs(b - s) <= 1e-9);
+  function has(s: number): boolean {
+    return range.breaks.some((b: number): boolean => Math.abs(b - s) <= 1e-9);
+  }
   TestValidator.predicate("breaks", has(30) && has(330));
 
   // 3.

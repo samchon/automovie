@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,6 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
@@ -50,7 +54,10 @@ export namespace HumanPerformanceBonds {
           const wearer: string = wear.wearer ?? person.performer.subject;
           const bound: IAutoMovieMotionHumanSegment.IPerson =
             HumanPerformanceRead.person(self, wearer);
-          const limbs: readonly IBound[] = admit(wearer, wear, wear.link);
+          const link: IAutoMovieMotionPropWear.Link = admitHumanBinding.wear(
+            wear.link,
+          );
+          const limbs: readonly IBound[] = admit(wearer, wear, link);
           const span: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
             HumanPerformanceGrips(self, wear.prop).find(
               (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
@@ -62,7 +69,7 @@ export namespace HumanPerformanceBonds {
           // grips or plants with inside the binding is refused.
           bound.layers.push(
             HumanPerformanceLayers.window(self, bound, {
-              layer: layer(self, wearer, wear, wear.link, limbs, from),
+              layer: layer(self, wearer, wear, link, limbs, from),
               from,
               // A binding no grip takes off holds to the film's end, not
               // fading out before it as a window ending there would.
@@ -94,14 +101,14 @@ const LIMBS: Readonly<Record<string, LimbKind>> = {
 function admit(
   wearer: string,
   wear: IAutoMovieMotionPropWear,
-  link: IAutoMovieMotionPropWear.ILink,
+  link: IAutoMovieMotionPropWear.Link,
 ): readonly IBound[] {
-  const refuse = (
+  function refuse(
     axis: string,
     value: Refused,
     reason: string,
     fix: string,
-  ): never => {
+  ): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       performer: wearer,
@@ -110,19 +117,12 @@ function admit(
       reason,
       fix,
     });
-  };
-  if ((link.bone === undefined) === (link.target === undefined))
-    refuse(
-      "bone",
-      link.bone ?? "none",
-      `the binding of ${wear.prop} names ${link.bone === undefined ? "neither" : "both"} a second bone and a target`,
-      "link the worn bone to exactly one other end",
-    );
-  if (!(link.slack >= 0))
+  }
+  if (link.slack < 0)
     refuse(
       "slack",
       link.slack,
-      "a binding's slack is a finite length of zero or more",
+      "a binding's slack is a length of zero or more",
       "give the chain's or the rope's free length in metres",
     );
   const first: IBound =
@@ -133,7 +133,7 @@ function admit(
       `${wear.prop} is worn on ${wear.bone}, which no limb carries`,
       "bind a wrist, a forearm, an ankle or a shin",
     );
-  if (link.bone === undefined) return [first];
+  if (link.type === "target") return [first];
   const second: IBound =
     limbOf(link.bone) ??
     refuse(
@@ -185,7 +185,7 @@ function layer(
   self: IAutoMovieMotionHumanPerformanceState,
   wearer: string,
   wear: IAutoMovieMotionPropWear,
-  link: IAutoMovieMotionPropWear.ILink,
+  link: IAutoMovieMotionPropWear.Link,
   limbs: readonly IBound[],
   from: number,
 ): IAutoMovieMotionHumanLayer {
@@ -200,11 +200,9 @@ function layer(
   // Each bound arm's or leg's own solution as it was bound, so its fit
   // stays on that branch and swivel while the binding holds it.
   let references: readonly IAutoMovieHumanLimbReference[] | undefined;
-  const keep: (
+  function keep(
     context: IAutoMovieMotionHumanLayer.IContext,
-  ) => readonly IKept[] = (
-    context: IAutoMovieMotionHumanLayer.IContext,
-  ): readonly IKept[] => {
+  ): readonly IKept[] {
     if (kept !== undefined) return kept;
     const pose: IAutoMoviePose = HumanPerformanceRead.pose(self, wearer, from);
     references = limbs.map(
@@ -228,10 +226,12 @@ function layer(
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       hips.worldRotation,
     );
-    const local: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-      p: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(p, hips.worldPosition));
+    function local(p: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(p, hips.worldPosition),
+      );
+    }
     const read: IKept[] = limbs.map(
       (l: IBound): IKept => ({
         point: bones.get(l.end)!.worldPosition,
@@ -239,7 +239,7 @@ function layer(
         rotation: bones.get(l.end)!.worldRotation,
       }),
     );
-    if (link.target !== undefined) {
+    if (link.type === "target") {
       // Kept as offsets from the target, at most the slack long.
       const anchor: IAutoMovieVector3 = context.aim(link.target, from).point;
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -275,22 +275,32 @@ function layer(
       }),
     ) as [IKept, IKept];
     const apart: number = AutoMovieEngineVector3.distance(a.point, b.point);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(a.point, b.point, 0.5);
-    const draw: (k: IKept) => IKept = (k: IKept): IKept => {
-      if (!(apart > link.slack)) return k;
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      a.point,
+      b.point,
+      0.5,
+    );
+    function draw(k: IKept): IKept {
+      if (apart <= link.slack) return k;
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         middle,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(k.point, middle), link.slack / apart),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(k.point, middle),
+          link.slack / apart,
+        ),
       );
       return {
         point,
-        bend: AutoMovieEngineVector3.add(point, AutoMovieEngineVector3.subtract(k.bend, k.point)),
+        bend: AutoMovieEngineVector3.add(
+          point,
+          AutoMovieEngineVector3.subtract(k.bend, k.point),
+        ),
         rotation: k.rotation,
       };
-    };
+    }
     kept = [draw(a), draw(b)];
     return kept;
-  };
+  }
   return {
     name: `bond:${wear.prop}`,
     channels: limbs.map((l: IBound): Limb => l.limb),
@@ -301,7 +311,7 @@ function layer(
     ): IAutoMovieMotionHumanPosture => {
       const ends: readonly IKept[] = keep(context);
       const goals: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      if (link.target !== undefined) {
+      if (link.type === "target") {
         const at: IAutoMovieVector3 = context.aim(link.target, seconds).point;
         goals[limbs[0]!.limb] = {
           point: AutoMovieEngineVector3.add(at, ends[0]!.point),

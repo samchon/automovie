@@ -1,3 +1,6 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 import { stopDropRoll as stopDropRollLaw } from "../reaction/internal/stopDropRoll";
 import { beatFlames as beatFlamesLaw } from "../tasks/internal/beatFlames";
 import { extinguish as extinguishLaw } from "../tasks/internal/extinguish";
@@ -136,4 +139,22 @@ export namespace AutoMovieMotionHumanFirefighting {
    * @returns Both chains after the drill, the operator's first.
    */
   export const hoseTeam: typeof hoseTeamLaw = hoseTeamLaw;
+
+  /** A hose team member's chain and standing place. */
+  export interface ITeamMember {
+    /** The member's chain so far. */
+    chain: AutoMovieMotionHumanChain;
+
+    /**
+     * Where the member stands, world metres; the advance walks from it along
+     * `+Z`.
+     */
+    at: IAutoMovieVector3;
+  }
+
+  /** The operator's and the backup's chains, in that order. */
+  export type Team = readonly [
+    AutoMovieMotionHumanChain,
+    AutoMovieMotionHumanChain,
+  ];
 }

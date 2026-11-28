@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createWashbasin as createWashbasinImplementation } from "./internal/createWashbasin";
 
 /** Public operations for Auto Movie Archetype Washbasin. */
@@ -6,9 +6,9 @@ export namespace AutoMovieArchetypeWashbasin {
   /**
    * A wall-backed washbasin with a rim, tap lever and spout contact.
    *
-   * The mixer tap and lift retain their shared lever and parented articulation in
-   * `SanitaryConstruction.washbasin`. The fixture is centred on X, with its back
-   * at Z = 0 and its front towards +Z.
+   * The mixer tap and lift retain their shared lever and parented articulation
+   * in `SanitaryConstruction.washbasin`. The fixture is centred on X, with its
+   * back at Z = 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -17,7 +17,13 @@ export namespace AutoMovieArchetypeWashbasin {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeWashbasin.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeWashbasin.Affordance, AutoMovieArchetypeWashbasin.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeWashbasin.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeWashbasin.Affordance,
+    AutoMovieArchetypeWashbasin.Dimension
+  > {
     return createWashbasinImplementation(params, seed);
   }
 
@@ -41,4 +47,5 @@ export namespace AutoMovieArchetypeWashbasin {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

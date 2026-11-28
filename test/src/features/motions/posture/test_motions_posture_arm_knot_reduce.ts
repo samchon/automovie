@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import {
-  HumanArmTrajectoryKnots
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -54,7 +52,9 @@ export function test_motions_posture_arm_knot_reduce(): void {
       nclose(reduced.q[1]!, 0.3125, 1e-12) &&
       nclose(reduced.q[2]!, 0.0625, 1e-12),
   );
-  const at = (i: number, j: number): number => reduced.p[i]![j - i] ?? 0;
+  function at(i: number, j: number): number {
+    return reduced.p[i]![j - i] ?? 0;
+  }
   TestValidator.predicate(
     "the curvature and its band",
     reduced.band <= 2 &&

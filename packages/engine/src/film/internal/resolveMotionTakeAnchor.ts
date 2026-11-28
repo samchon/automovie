@@ -14,7 +14,7 @@ import { playbackSampleAt } from "./playbackSampleAt";
  * Resolve a saved take's source occurrence against an already prepared,
  * admitted cut.
  *
- * Output seconds must be finite and in `[0, runtime]`. `after` is the default.
+ * Output seconds must be in `[0, runtime]`. `after` is the default.
  * `before` is valid at a hard cut or the sequence end; `after` at sequence end
  * and `before` at sequence start are refused. Outgoing selection skips
  * occurrences whose starts coincide with the boundary because they occupy no
@@ -25,11 +25,7 @@ import { playbackSampleAt } from "./playbackSampleAt";
 export function resolveMotionTakeAnchor(
   sequence: IAutoMovieSequence,
   prepared: IAutoMoviePreparePlaybackTimeline.IResult,
-  selection: {
-    outputSeconds: number;
-    entry?: number;
-    side?: IAutoMovieMotionTakeAnchor["side"];
-  },
+  selection: IResolveMotionTakeAnchorSelection,
 ): IAutoMovieMotionTakeAnchor {
   const seconds: number = selection.outputSeconds;
   const side: IAutoMovieMotionTakeAnchor["side"] = selection.side ?? "after";
@@ -93,4 +89,10 @@ export function resolveMotionTakeAnchor(
     sourceSeconds,
     side,
   };
+}
+
+interface IResolveMotionTakeAnchorSelection {
+  outputSeconds: number;
+  entry?: number;
+  side?: IAutoMovieMotionTakeAnchor["side"];
 }

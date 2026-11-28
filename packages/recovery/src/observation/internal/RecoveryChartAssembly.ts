@@ -20,8 +20,8 @@ import { RecoveryChartLeafAssembly } from "./RecoveryChartLeafAssembly";
  * measured against the fitted field below.
  */
 export function RecoveryChartAssembly(
-  charts: Parameters<IAutoMovieRecoveryChartAssembly.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartAssembly.Operation> {
+  charts: IAutoMovieRecoveryChartAssembly.ICharts,
+): IAutoMovieRecoveryChartAssembly.IResult {
   if (
     charts.length &&
     charts.every(
@@ -33,30 +33,24 @@ export function RecoveryChartAssembly(
       charts.map(
         (
           chart: (typeof charts)[number],
-        ): Parameters<IAutoMovieRecoveryChartLeafAssembly.Operation>[0][number] => ({
+        ): IAutoMovieRecoveryChartLeafAssembly.ICharts[number] => ({
           ...chart,
           leafLayout: chart.leafLayout!,
         }),
       ),
     );
   const controlsMm: Readonly<AutoMovieVector3Tuple>[] = [],
-    patches: { id: string; controlIds: number[] }[] = [],
+    patches: IRecoveryChartAssemblyPatch[] = [],
     diagnostics: string[] = [];
   const ids: Map<string, number> = new Map(),
-    spans: Map<
-      string,
-      { net: AutoMovieCubicBezierControls3; uses: number; boundary: string }
-    > = new Map(),
+    spans: Map<string, IRecoveryChartAssemblySpansEntry> = new Map(),
     boundaryUses: Map<string, number> = new Map(),
     endpoints: Map<string, Readonly<AutoMovieVector3Tuple>> = new Map();
   let maximumCanonicalRestrictionDifferenceMm: number = 0;
-  const install: (
+  function install(
     key: string,
     point: Readonly<AutoMovieVector3Tuple>,
-  ) => number = (
-    key: string,
-    point: Readonly<AutoMovieVector3Tuple>,
-  ): number => {
+  ): number {
     const existing: number | undefined = ids.get(key);
     if (existing !== undefined) {
       const old: Readonly<AutoMovieVector3Tuple> = controlsMm[existing]!;
@@ -70,7 +64,7 @@ export function RecoveryChartAssembly(
     controlsMm.push(point);
     ids.set(key, id);
     return id;
-  };
+  }
   for (const chart of charts) {
     const nu: number = chart.partition.u.length - 1,
       nv: number = chart.partition.v.length - 1,
@@ -88,9 +82,7 @@ export function RecoveryChartAssembly(
           chart.boundaries[side]!,
         knots: readonly number[] =
           side === 0 || side === 2 ? chart.partition.u : chart.partition.v;
-      const canonicalParameter: (value: number) => number = (
-        value: number,
-      ): number => {
+      function canonicalParameter(value: number): number {
         const own: number = binding.knots.indexOf(value);
         return own < 0
           ? binding.reversed
@@ -99,10 +91,8 @@ export function RecoveryChartAssembly(
           : binding.canonicalKnots[
               binding.reversed ? binding.knots.length - 1 - own : own
             ]!;
-      };
-      const endpoint: (parameter: number) => Readonly<AutoMovieVector3Tuple> = (
-        parameter: number,
-      ): Readonly<AutoMovieVector3Tuple> => {
+      }
+      function endpoint(parameter: number): Readonly<AutoMovieVector3Tuple> {
         const key: string = `${binding.id}.at.${parameter}`,
           previous: Readonly<AutoMovieVector3Tuple> | undefined =
             endpoints.get(key);
@@ -135,7 +125,7 @@ export function RecoveryChartAssembly(
               )[0][3]!;
         endpoints.set(key, point);
         return point;
-      };
+      }
       boundaryUses.set(binding.id, (boundaryUses.get(binding.id) ?? 0) + 1);
       for (let interval: number = 0; interval + 1 < knots.length; interval++) {
         const a: number = canonicalParameter(
@@ -145,13 +135,7 @@ export function RecoveryChartAssembly(
             knots[binding.reversed ? interval : interval + 1]!,
           ),
           key: string = `${binding.id}:${a}:${b}`;
-        let span:
-          | {
-              net: AutoMovieCubicBezierControls3;
-              uses: number;
-              boundary: string;
-            }
-          | undefined = spans.get(key);
+        let span: IRecoveryChartAssemblySpan | undefined = spans.get(key);
         if (!span) {
           const which: number =
             a === 1
@@ -161,7 +145,7 @@ export function RecoveryChartAssembly(
                 ) - 1;
           const start: number = binding.canonicalKnots[which]!,
             end: number = binding.canonicalKnots[which + 1]!;
-          if (!(a >= start && b <= end && b > a))
+          if (a < start || b > end || b <= a)
             throw new Error(
               "A canonical boundary interval crosses an unregistered coefficient knot",
             );
@@ -260,4 +244,21 @@ export function RecoveryChartAssembly(
     sharedBoundarySpans,
     unmatchedBoundarySpans,
   };
+}
+
+interface IRecoveryChartAssemblyPatch {
+  id: string;
+  controlIds: number[];
+}
+
+interface IRecoveryChartAssemblySpansEntry {
+  net: AutoMovieCubicBezierControls3;
+  uses: number;
+  boundary: string;
+}
+
+interface IRecoveryChartAssemblySpan {
+  net: AutoMovieCubicBezierControls3;
+  uses: number;
+  boundary: string;
 }

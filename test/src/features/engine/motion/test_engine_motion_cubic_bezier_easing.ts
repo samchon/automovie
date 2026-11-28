@@ -26,11 +26,17 @@ const INVERSION: number = 1e-6;
  */
 export function test_engine_motion_cubic_bezier_easing(): void {
   // 1. Complementary controls.
-  const forward = (t: number): number => AutoMovieEngineMotionSampling.cubicBezierEasing([0, 0, 1, 0], t);
+  function forward(t: number): number {
+    return AutoMovieEngineMotionSampling.cubicBezierEasing([0, 0, 1, 0], t);
+  }
   TestValidator.predicate(
     "the half-parameter ordinate and its complement",
     nclose(forward(0.5), 0.125, INVERSION) &&
-      nclose(AutoMovieEngineMotionSampling.cubicBezierEasing([0, 1, 1, 1], 0.5), 0.875, INVERSION) &&
+      nclose(
+        AutoMovieEngineMotionSampling.cubicBezierEasing([0, 1, 1, 1], 0.5),
+        0.875,
+        INVERSION,
+      ) &&
       forward(0) === 0 &&
       forward(1) === 1,
   );
@@ -38,7 +44,11 @@ export function test_engine_motion_cubic_bezier_easing(): void {
   // 2. A stationary abscissa.
   TestValidator.predicate(
     "the inversion through a stationary abscissa",
-    nclose(AutoMovieEngineMotionSampling.cubicBezierEasing([1, 0, 0, 1], 9 / 16), 27 / 32, 1e-3),
+    nclose(
+      AutoMovieEngineMotionSampling.cubicBezierEasing([1, 0, 0, 1], 9 / 16),
+      27 / 32,
+      1e-3,
+    ),
   );
 
   // 3. Linear and clamped.

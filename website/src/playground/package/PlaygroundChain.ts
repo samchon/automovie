@@ -3,9 +3,12 @@ import type {
   AutoMovieHumanSex,
   IAutoMovieComposition,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanActions, AutoMovieMotionHumanChain } from "@automovie/motions";
-import { MotionInventory } from "../../motions/package/MotionInventory";
+import {
+  AutoMovieMotionHumanActions,
+  AutoMovieMotionHumanChain,
+} from "@automovie/motions";
 
+import { MotionInventory } from "../../motions/package/MotionInventory";
 import { PLAYGROUND_BODIES } from "../data/PLAYGROUND_BODIES";
 import { playgroundActionParams } from "../data/playgroundActionParams";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
@@ -13,16 +16,20 @@ import { PlaygroundObjects } from "./PlaygroundObjects";
 
 /**
  * Turns the playground's composition data into the composition
- * `AutoMovieMotionHumanPerformance` takes, through `AutoMovieMotionHumanChain`.
+ * `AutoMovieMotionHumanPerformance` takes, through
+ * `AutoMovieMotionHumanChain`.
  *
- * The data names actions by text, so the chain is driven through the
- * untyped shape below rather than its typed methods. What the installed
- * package's chain lacks is found by looking at the chain itself, so an
- * operator a later release adds (`over`, `sync`, registered rows, mutual
- * joins) is built as soon as the dependency carries it, with no change here.
+ * The data names actions by text, so the chain is driven through the untyped
+ * shape below rather than its typed methods. What the installed package's chain
+ * lacks is found by looking at the chain itself, so an operator a later release
+ * adds (`over`, `sync`, registered rows, mutual joins) is built as soon as the
+ * dependency carries it, with no change here.
  */
 export namespace PlaygroundChain {
-  /** The chain as this module drives it: each member present only when the installed package has it. */
+  /**
+   * The chain as this module drives it: each member present only when the
+   * installed package has it.
+   */
   interface ILoose {
     /** The composition the chain holds. */
     node: IAutoMovieComposition;
@@ -71,7 +78,6 @@ export namespace PlaygroundChain {
     ): { name: string };
   }
 
-
   /** A chain's prototype, which shows the operators the installed package has. */
   const PROTOTYPE: Record<string, unknown> =
     AutoMovieMotionHumanChain.prototype as unknown as Record<string, unknown>;
@@ -98,7 +104,8 @@ export namespace PlaygroundChain {
   /**
    * The lexicon's families, from the package's `HUMAN_LEXICON`.
    *
-   * @returns Each family's law records by family name; empty when the package has no such table.
+   * @returns Each family's law records by family name; empty when the package
+   *   has no such table.
    */
   export function lexicon(): Record<string, ILaw[]> {
     const table: unknown = MotionInventory.lexicon();
@@ -107,8 +114,8 @@ export namespace PlaygroundChain {
   }
 
   /**
-   * The laws the package exports by name at its top level, beside the
-   * lexicon's rows: a registered law no family lists.
+   * The laws the package exports by name at its top level, beside the lexicon's
+   * rows: a registered law no family lists.
    *
    * @returns Each law by its name.
    */
@@ -117,8 +124,8 @@ export namespace PlaygroundChain {
   }
 
   /**
-   * The laws available by the name a composition supplies. A lexicon row
-   * takes precedence if the released package also exposes that name directly.
+   * The laws available by the name a composition supplies. A lexicon row takes
+   * precedence if the released package also exposes that name directly.
    *
    * @returns Laws that can be appended by AutoMovieMotionHumanChain.registered.
    */
@@ -132,7 +139,8 @@ export namespace PlaygroundChain {
   /**
    * The named mutual actions the installed chain can join.
    *
-   * @returns Each record by its name; empty when the package has none or its chain cannot join them.
+   * @returns Each record by its name; empty when the package has none or its
+   *   chain cannot join them.
    */
   export function mutuals(): Record<string, IMutual> {
     return Object.fromEntries(
@@ -166,7 +174,9 @@ export namespace PlaygroundChain {
    *
    * @param data The composition data.
    * @returns The composition and the lexicon laws it names.
-   * @throws {Error} When the data asks for an operator the installed package lacks, names no action at all, or leaves a role of a mutual action without a performer.
+   * @throws {Error} When the data asks for an operator the installed package
+   *   lacks, names no action at all, or leaves a role of a mutual action
+   *   without a performer.
    */
   export function build(data: IPlaygroundComposition): IBuilt {
     const rows: ReadonlyMap<string, ILaw> = registeredLaws();
@@ -174,11 +184,11 @@ export namespace PlaygroundChain {
     const objects: readonly IPlaygroundComposition.IObject[] =
       data.objects ?? [];
 
-    const append = (
+    function append(
       chain: ILoose,
       action: IPlaygroundComposition.IAction,
       sex: AutoMovieHumanSex | undefined,
-    ): ILoose => {
+    ): ILoose {
       const bound: Record<string, unknown> = playgroundActionParams(
         action,
         sex,
@@ -191,7 +201,9 @@ export namespace PlaygroundChain {
       // A released row or standalone law is registered with the performance
       // and appended by name. Other names go to act for normal SDK admission.
       const row: ILaw | undefined =
-        action.name in AutoMovieMotionHumanActions ? undefined : rows.get(action.name);
+        action.name in AutoMovieMotionHumanActions
+          ? undefined
+          : rows.get(action.name);
       let next: ILoose;
       if (row !== undefined && chain.registered !== undefined) {
         laws.set(row.name, row);
@@ -225,10 +237,11 @@ export namespace PlaygroundChain {
         next = next.sync(action.sync);
       }
       return next;
-    };
+    }
 
-    const empty = (subject: string): ILoose =>
-      AutoMovieMotionHumanChain.subject(subject) as unknown as ILoose;
+    function empty(subject: string): ILoose {
+      return AutoMovieMotionHumanChain.subject(subject) as unknown as ILoose;
+    }
     const chains: ILoose[] = data.performers
       .filter(
         (performer: IPlaygroundComposition.IPerformer): boolean =>
@@ -248,9 +261,9 @@ export namespace PlaygroundChain {
 
     // Every person's chain runs at once; each mutual action follows them all.
     const known: Record<string, IMutual> = mutuals();
-    const join = (AutoMovieMotionHumanChain as unknown as Record<string, unknown>)[
-      "mutual"
-    ] as
+    const join = (
+      AutoMovieMotionHumanChain as unknown as Record<string, unknown>
+    )["mutual"] as
       | ((
           mutual: IMutual,
           cast: Record<string, ILoose>,

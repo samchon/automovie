@@ -3,12 +3,13 @@ import { humanoidDocument } from "./humanoidDocument";
 import { set } from "./set";
 
 /**
- * Encode full FLOAT skin weights using independently computed three-vertex byte offsets.
+ * Encode full FLOAT skin weights using independently computed three-vertex byte
+ * offsets.
  */
-export const floatWeightHumanoid: () => {
+export function floatWeightHumanoid(): {
   document: ExternalModelMatrixObject;
   payload: Buffer;
-} = (): { document: ExternalModelMatrixObject; payload: Buffer } => {
+} {
   const document: ExternalModelMatrixObject = humanoidDocument();
   document.buffers = [{ byteLength: 96, uri: "human.bin" }];
   document.bufferViews = [
@@ -22,4 +23,4 @@ export const floatWeightHumanoid: () => {
   for (let vertex: number = 0; vertex < 3; ++vertex)
     payload.writeFloatLE(1, 48 + vertex * 16);
   return { document, payload };
-};
+}

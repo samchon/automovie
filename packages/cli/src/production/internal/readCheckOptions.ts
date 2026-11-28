@@ -8,14 +8,9 @@ import { parseArgs } from "node:util";
  * Returns: Production-relative module path, selection and output mode.
  * On malformed options, blank values or a repeated single-value option.
  */
-export function readCheckOptions(args: readonly string[]): {
-  module: string;
-  subjects: string[];
-  only: string[];
-  require: string | null;
-  run: boolean;
-  json: boolean;
-} {
+export function readCheckOptions(
+  args: readonly string[],
+): IReadCheckOptionsResult {
   const parsed = parseArgs({
     args: [...args],
     options: {
@@ -46,4 +41,13 @@ export function readCheckOptions(args: readonly string[]): {
     run: parsed.run ?? false,
     json: parsed.json ?? false,
   };
+}
+
+interface IReadCheckOptionsResult {
+  module: string;
+  subjects: string[];
+  only: string[];
+  require: string | null;
+  run: boolean;
+  json: boolean;
 }

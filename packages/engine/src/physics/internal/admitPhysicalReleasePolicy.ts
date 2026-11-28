@@ -21,22 +21,22 @@ export function admitPhysicalReleasePolicy(
       (candidate: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
         candidate.id === policy.otherBody,
     );
-  const validShapes: (
+  function validShapes(
     profile: IAutoMoviePhysicalProfile,
     selected: readonly string[],
-  ) => boolean = (
-    profile: IAutoMoviePhysicalProfile,
-    selected: readonly string[],
-  ): boolean =>
-    selected.length > 0 &&
-    new Set(selected).size === selected.length &&
-    selected.every((id: string): boolean =>
-      profile.segments.some((segment: IAutoMoviePhysicalSegment): boolean =>
-        segment.shapes.some(
-          (shape: IAutoMoviePhysicalShape): boolean => shape.id === id,
+  ): boolean {
+    return (
+      selected.length > 0 &&
+      new Set(selected).size === selected.length &&
+      selected.every((id: string): boolean =>
+        profile.segments.some((segment: IAutoMoviePhysicalSegment): boolean =>
+          segment.shapes.some(
+            (shape: IAutoMoviePhysicalShape): boolean => shape.id === id,
+          ),
         ),
-      ),
+      )
     );
+  }
   if (
     body.mode.kind === "kinematic" ||
     policy.earliest < 0 ||

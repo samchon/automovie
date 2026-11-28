@@ -40,8 +40,8 @@ export namespace IAutoMovieFitSubdivisionDomain {
    *
    * The synchronous solve borrows inputs. Supply one anchor and one optional
    * limit target per source vertex. Region faces use safe source ordinals.
-   * Fixed surrounding controls preserve the consumer's support. Nonfinite
-   * controls, targets, solved geometry or residuals cause refusal.
+   * Fixed surrounding controls preserve the consumer's support. Controls,
+   * targets, solved geometry or residuals that overflow cause refusal.
    */
   export type IProps = {
     /**

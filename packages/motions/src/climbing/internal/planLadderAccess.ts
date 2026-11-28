@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -59,7 +63,7 @@ export function planLadderAccess(
     landing.prop,
     exit.point,
   );
-  const refuse = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "landing.point",
@@ -67,7 +71,7 @@ export function planLadderAccess(
       reason,
       fix: "stage a fixed horizontal surface directly above the ladder and face it from the departure side",
     });
-  };
+  }
   if (surface === undefined)
     return refuse(
       "the named landing needs a fixed surface with width and depth",
@@ -76,22 +80,31 @@ export function planLadderAccess(
   const model: IAutoMovieRigidTransform = landing.frame(context.start);
   const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     model.position,
-    AutoMovieEngineQuaternion.rotateVector(model.rotation, surface.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      model.rotation,
+      surface.frame.translation,
+    ),
   );
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     model.rotation,
     surface.frame.rotation,
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    turn,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
+  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    turn,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
     x: 0,
     y: 0,
@@ -99,8 +112,12 @@ export function planLadderAccess(
   });
   const local: IAutoMovieVector3 = frame.local(center);
   const yaw: number = ladder.frame.yaw;
-  const acrossIn: IAutoMovieVector3 = frame.local(AutoMovieEngineVector3.add(center, across));
-  const intoIn: IAutoMovieVector3 = frame.local(AutoMovieEngineVector3.add(center, into));
+  const acrossIn: IAutoMovieVector3 = frame.local(
+    AutoMovieEngineVector3.add(center, across),
+  );
+  const intoIn: IAutoMovieVector3 = frame.local(
+    AutoMovieEngineVector3.add(center, into),
+  );
   if (
     normal.y < 0.999 ||
     Math.abs(acrossIn.z - local.z) > 0.03 ||
@@ -145,7 +162,8 @@ export function planLadderAccess(
     planLadderAccessBounds.HEEL_ROOM * body.measure.footLength;
   if (
     context.entry.base.kind !== "standing" ||
-    Math.abs(AutoMovieEngineMath.wrapDegrees(context.entry.posture.yaw - yaw)) > 15 ||
+    Math.abs(AutoMovieEngineMath.wrapDegrees(context.entry.posture.yaw - yaw)) >
+      15 ||
     Math.abs(trace.x) > 0.15 ||
     (down
       ? trace.z < near + heelRoom || trace.z > near + surface.depth - 0.08
@@ -163,16 +181,16 @@ export function planLadderAccess(
     ladderProp.prop.hasArticulations === true
   )
     return refuse("the ladder must remain fixed through the transfer");
-  const sideRails: ladderAccessRails.IPair | undefined = ladderAccessRails.read(
+  const readRails: ladderAccessRails.IPair | undefined = ladderAccessRails.read(
     ladderProp,
     frame,
     context.start,
   );
-  if (sideRails === undefined)
+  if (readRails === undefined)
     return refuse("the top transfer needs two fixed side rails on the ladder");
+  // Bound after narrowing: the hoisted `hand` below reads it.
+  const sideRails: ladderAccessRails.IPair = readRails;
 
-  type Part = IAutoMovieMotionHumanClimbLadder.Limb;
-  type Contact = IAutoMovieMotionHumanSupport.IContact;
   type Points = Record<AutoMovieHumanSide, IAutoMovieVector3>;
   const staged: Map<string, IAutoMovieVector3> = new Map();
   const rung: ReturnType<typeof HumanLadder.prepareRung> =
@@ -195,14 +213,14 @@ export function planLadderAccess(
   )
     return refuse("the rung or landing does not leave room for both soles");
 
-  const target = (
+  function target(
     subject: string,
     key: string,
     point: IAutoMovieVector3,
-  ): IAutoMovieMotionTarget => {
+  ): IAutoMovieMotionTarget {
     staged.set(subject + "/" + key, point);
     return { kind: "prop", subject, point: key };
-  };
+  }
   const floor: IAutoMovieMotionHumanPosture = stand.posture(
     body,
     frame.point({ x: 0, y: 0, z: -planLadderAccessBounds.FLOOR_STANCE }),
@@ -216,14 +234,14 @@ export function planLadderAccess(
     left: entered.get("leftToes")!.worldPosition,
     right: entered.get("rightToes")!.worldPosition,
   };
-  const neutralToe = (side: AutoMovieHumanSide): IAutoMovieVector3 => {
+  function neutralToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
       floor.limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
     return HumanFoot.point(body, side, "mtp", {
       ankle: leg.point,
       rotation: leg.rotation!,
     });
-  };
+  }
   const soleLift: Readonly<Record<AutoMovieHumanSide, number>> = {
     left: neutralToe("left").y - ladder.frame.origin.y,
     right: neutralToe("right").y - ladder.frame.origin.y,
@@ -236,7 +254,10 @@ export function planLadderAccess(
     if (Math.abs(sole - expected) > 0.025)
       return refuse("the entering soles are above or below the named surface");
   }
-  const feet = (side: AutoMovieHumanSide, up: boolean): Contact => {
+  function feet(
+    side: AutoMovieHumanSide,
+    up: boolean,
+  ): IAutoMovieMotionHumanSupport.IContact {
     let at: IAutoMovieVector3;
     if (up)
       at = frame.point({
@@ -253,7 +274,7 @@ export function planLadderAccess(
         ? target(exit.prop, exit.point + ":" + side, at)
         : { kind: "point", frame: "world", at, normal: { x: 0, y: 1, z: 0 } },
     };
-  };
+  }
   const grips: number = Math.max(
     2,
     Math.round(
@@ -262,24 +283,31 @@ export function planLadderAccess(
     ),
   );
   const history: IAutoMovieMotionHumanSupport.IStance[] = [];
-  const current: Map<Part, Contact> = new Map();
-  const capture = (
+  const current: Map<
+    IAutoMovieMotionHumanClimbLadder.Limb,
+    IAutoMovieMotionHumanSupport.IContact
+  > = new Map();
+  function capture(
     event: string,
     seconds: number = planLadderAccessBounds.BEAT,
     stood: boolean = false,
-  ): void => {
+  ): void {
     history.push({
       contacts: [...current.values()],
       event,
       seconds,
       ...(stood ? { prefer: getUp.POSES.stood } : {}),
     });
-  };
-  const put = (contact: Contact): void => {
-    current.set(contact.part as Part, contact);
-  };
-  const hand = (side: AutoMovieHumanSide, level: number): Contact => {
-    const part: Part = side === "left" ? "leftHand" : "rightHand";
+  }
+  function put(contact: IAutoMovieMotionHumanSupport.IContact): void {
+    current.set(contact.part as IAutoMovieMotionHumanClimbLadder.Limb, contact);
+  }
+  function hand(
+    side: AutoMovieHumanSide,
+    level: number,
+  ): IAutoMovieMotionHumanSupport.IContact {
+    const part: IAutoMovieMotionHumanClimbLadder.Limb =
+      side === "left" ? "leftHand" : "rightHand";
     if (level <= ladder.count)
       return {
         part,
@@ -308,11 +336,17 @@ export function planLadderAccess(
       target: target(
         context.params.ladder,
         rail.id + ":" + level,
-        AutoMovieEngineVector3.add(rail.center, AutoMovieEngineVector3.scale(rail.axis, along)),
+        AutoMovieEngineVector3.add(
+          rail.center,
+          AutoMovieEngineVector3.scale(rail.axis, along),
+        ),
       ),
     };
-  };
-  const foot = (side: AutoMovieHumanSide, level: number): Contact => {
+  }
+  function foot(
+    side: AutoMovieHumanSide,
+    level: number,
+  ): IAutoMovieMotionHumanSupport.IContact {
     const crown: IAutoMovieVector3 = rung(
       level,
       side === "left" ? dip : -dip,
@@ -326,7 +360,7 @@ export function planLadderAccess(
         y: crown.y + soleLift[side],
       }),
     };
-  };
+  }
   for (const side of planLadderAccessBounds.SIDES) put(feet(side, false));
   capture("floor", planLadderAccessBounds.SETTLE, true);
   for (const side of planLadderAccessBounds.SIDES) {
@@ -361,11 +395,15 @@ export function planLadderAccess(
   // A descent replays the ascent backwards, but first steps each foot, one
   // at a time, from where the performer stands on the landing back to the
   // edge stance the ascent ends on, so the side rails are within reach.
-  const entryFoot = (side: AutoMovieHumanSide): Contact => ({
-    part: side === "left" ? "leftFoot" : "rightFoot",
-    kind: "bear",
-    target: target(exit.prop, exit.point + ":" + side + ":entry", toes[side]),
-  });
+  function entryFoot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part: side === "left" ? "leftFoot" : "rightFoot",
+      kind: "bear",
+      target: target(exit.prop, exit.point + ":" + side + ":entry", toes[side]),
+    };
+  }
   const course: IAutoMovieMotionHumanSupport.IStance[] = down
     ? [
         {
@@ -393,11 +431,14 @@ export function planLadderAccess(
         ),
       ]
     : history;
-  const landed = (contact: Contact): boolean =>
-    contact.target !== undefined &&
-    contact.target !== "on" &&
-    contact.target.kind === "prop" &&
-    contact.target.subject === exit.prop;
+  function landed(contact: IAutoMovieMotionHumanSupport.IContact): boolean {
+    return (
+      contact.target !== undefined &&
+      contact.target !== "on" &&
+      contact.target.kind === "prop" &&
+      contact.target.subject === exit.prop
+    );
+  }
   const gripWindows: ILadderAccessGrip[] = [];
   const plan: IAutoMovieMotionHumanActionPlan = support.plan(
     {
@@ -415,15 +456,15 @@ export function planLadderAccess(
     },
     {
       via: (
-        previous: Contact,
-        next: Contact,
+        previous: IAutoMovieMotionHumanSupport.IContact,
+        next: IAutoMovieMotionHumanSupport.IContact,
       ): IAutoMovieVector3[] | undefined => {
         if (!next.part.endsWith("Foot") || landed(previous) === landed(next))
           return undefined;
         const side: AutoMovieHumanSide =
           next.part === "leftFoot" ? "left" : "right";
-        const above = (z: number): IAutoMovieVector3 =>
-          frame.point({
+        function above(z: number): IAutoMovieVector3 {
+          return frame.point({
             x: side === "left" ? dip : -dip,
             y:
               height +
@@ -431,6 +472,7 @@ export function planLadderAccess(
               body.measure.footLength * planLadderAccessBounds.EDGE_RISE,
             z,
           });
+        }
         const beforeEdge: IAutoMovieVector3 = above(
           near - body.measure.footLength * planLadderAccessBounds.EDGE_BUFFER,
         );
@@ -442,9 +484,10 @@ export function planLadderAccess(
       level: landed,
       observe: (
         window: IAutoMovieMotionHumanContactWindow,
-        contact: Contact,
+        contact: IAutoMovieMotionHumanSupport.IContact,
       ): void => {
-        const reference: Contact["target"] = contact.target;
+        const reference: IAutoMovieMotionHumanSupport.IContact["target"] =
+          contact.target;
         if (
           window.kind !== "grip" ||
           reference === undefined ||

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangle,
@@ -103,7 +106,10 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
         // (each centre lies within the segment's extent), so the gap itself
         // is the margin.
         const reach: number = m.parts[i]!.radius + m.parts[j]!.radius;
-        const apart: number = AutoMovieEngineVector3.distance(centres[i]!, centres[j]!);
+        const apart: number = AutoMovieEngineVector3.distance(
+          centres[i]!,
+          centres[j]!,
+        );
         if (apart >= reach) {
           read?.heard(index, apart - reach, true, 0);
           continue;
@@ -190,13 +196,13 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     // where a pair first reaches it.
     const targets: NonNullable<Parameters<typeof M.beyond>[4]> = [];
     type Depths = ReturnType<typeof prepareMotionHumanAuditDepths>;
-    const target = (j: number): Depths => {
+    function target(j: number): Depths {
       const known: Depths | undefined = targets[j];
       if (known !== undefined) return known;
       const made: Depths = prepareMotionHumanAuditDepths(theirs[j]!);
       targets[j] = made;
       return made;
-    };
+    }
     for (let i: number = 0; i < mine.length; i++)
       for (let j: number = 0; j < theirs.length; j++) {
         const index: number = i * theirs.length + j;
@@ -204,7 +210,10 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
 
         // Bounding spheres apart: the gap itself is the margin (`within`).
         const reach: number = m.parts[i]!.radius + o.parts[j]!.radius;
-        const apart: number = AutoMovieEngineVector3.distance(near[i]!, far[j]!);
+        const apart: number = AutoMovieEngineVector3.distance(
+          near[i]!,
+          far[j]!,
+        );
         if (apart >= reach) {
           read?.heard(index, apart - reach, true, 0);
           continue;

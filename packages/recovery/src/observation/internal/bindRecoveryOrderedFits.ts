@@ -1,23 +1,23 @@
 import type {
   IAutoMovieCubicBezierCurve64,
+  IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
-  IAutoMovieMeshSectionOrientation,
-  IAutoMoviePlaneFrameConstruction,
+  IAutoMoviePlaneFrame,
   IAutoMoviePolylineFit,
   IAutoMovieRecoveryHermiteCurve,
-  IAutoMovieRecoveryMeshIncidencePreparationOperation,
+  IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOrderedContour,
   IAutoMovieRecoveryOrderedCuts,
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySavedCurveBinding,
-  IAutoMovieRecoverySectionObservationOperation,
+  IAutoMovieRecoverySectionObservation,
 } from "@automovie/interface";
 
 import { convertRecoveryCurve } from "../../curves/internal/convertRecoveryCurve";
-import { planeFrame } from "../../geometry/internal/planeFrame";
-import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
 import { observeRecoverySection } from "../../geometry/internal/observeRecoverySection";
+import { planeFrame } from "../../geometry/internal/planeFrame";
 import { prepareRecoveryMeshIncidence } from "../../geometry/internal/prepareRecoveryMeshIncidence";
+import { sourceOrientation } from "../../geometry/internal/sourceOrientation";
 
 /*
  * Recover a new pointwise correspondence for explicitly requested saved cubics.
@@ -41,10 +41,13 @@ export function bindRecoveryOrderedFits(
     cuts.sourceSelectionIdentity !== input.sourceSelectionIdentity
   )
     throw new Error("Ordered cut artifact belongs to another source selection");
-  const prepared: ReturnType<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation> =
+  const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(input, input.verticesMm);
-  const frame: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> =
-    planeFrame([0, 0, 0], input.axis, input.reference);
+  const frame: IAutoMoviePlaneFrame = planeFrame(
+    [0, 0, 0],
+    input.axis,
+    input.reference,
+  );
   if (
     JSON.stringify(cuts.frame) !==
     JSON.stringify({
@@ -57,7 +60,10 @@ export function bindRecoveryOrderedFits(
     throw new Error("Ordered cut artifact has a different physical frame");
   const orientations: Map<
     1 | -1,
-    ReturnType<IAutoMovieMeshSectionOrientation.Operation>
+    (
+      plane: IAutoMoviePlaneFrame,
+      polyline: IAutoMovieMeshPlaneContour,
+    ) => number
   > = new Map();
   const seen: Set<string> = new Set();
   return targets.map(
@@ -121,21 +127,20 @@ export function bindRecoveryOrderedFits(
         )?.publication;
         if (
           !publication ||
-          (publication.kind !== "closed" && publication.kind !== "open") ||
+          ((!publication.success || publication.type !== "closed") &&
+            (!publication.success || publication.type !== "open")) ||
           publication.curveName !== target.curve.name ||
-          (publication.kind === "closed") !== target.curve.closed
+          (publication.type === "closed") !== target.curve.closed
         )
           throw new Error(
             "Saved coefficient target is not its committed raw publication",
           );
         if (
-          !(
-            target.policy.toleranceMm > 0 &&
-            target.policy.cornerDegrees > 0 &&
-            target.policy.cornerDegrees < 180 &&
-            target.policy.maxSpans > 0 &&
-            [1, -1].includes(target.policy.sourceOrientationSign)
-          )
+          target.policy.toleranceMm <= 0 ||
+          target.policy.cornerDegrees <= 0 ||
+          target.policy.cornerDegrees >= 180 ||
+          target.policy.maxSpans <= 0 ||
+          ![1, -1].includes(target.policy.sourceOrientationSign)
         )
           throw new Error("Saved-fit policy is invalid");
         const sign: 1 | -1 = target.policy.sourceOrientationSign;
@@ -146,13 +151,10 @@ export function bindRecoveryOrderedFits(
          * Current section callback record, not evidence of historical
          * parameters.
          */
-        type Trace = Parameters<
-          NonNullable<
-            Parameters<IAutoMovieRecoverySectionObservationOperation.Operation>[0]["onAcceptedFit"]
-          >
-        >[0];
+        type Trace =
+          IAutoMovieRecoverySectionObservation.IInputOnAcceptedFitTrace;
         const traces: Trace[] = [];
-        const plane: ReturnType<IAutoMoviePlaneFrameConstruction.Operation> = {
+        const plane: IAutoMoviePlaneFrame = {
           ...frame,
           origin: [
             frame.n[0] * target.coordinateMm,
@@ -171,7 +173,7 @@ export function bindRecoveryOrderedFits(
             t: p.t,
           }),
         );
-        const observed: ReturnType<IAutoMovieRecoverySectionObservationOperation.Operation> =
+        const observed: IAutoMovieRecoverySectionObservation.IResult =
           observeRecoverySection({
             coordinateMm: target.coordinateMm,
             plane,
@@ -237,7 +239,7 @@ export function bindRecoveryOrderedFits(
             span.parameters.length !== span.last - span.first + 1 ||
             span.parameters.some(
               (v: number, i: number): boolean =>
-                v < 0 || v > 1 || (i > 0 && !(v > span.parameters[i - 1]!)),
+                v < 0 || v > 1 || (i > 0 && v <= span.parameters[i - 1]!),
             )
           )
             throw new Error(
@@ -260,8 +262,10 @@ export function bindRecoveryOrderedFits(
           }
         }
         completedStages.push("accepted-sample-map");
-        const hermite: IAutoMovieRecoveryHermiteCurve =
-          convertRecoveryCurve(target.curve, "hermite");
+        const hermite: IAutoMovieRecoveryHermiteCurve = convertRecoveryCurve(
+          target.curve,
+          "hermite",
+        );
         const endpointJets: NonNullable<
           IAutoMovieRecoverySavedCurveBinding["endpointJets"]
         > = hermite.spans.map(

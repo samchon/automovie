@@ -4,21 +4,25 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../internal/predicates";
 
-const disjoint: (
+function disjoint(
   a: readonly AutoMovieHumanoidBone[],
   b: readonly AutoMovieHumanoidBone[],
-) => boolean = (
-  a: readonly AutoMovieHumanoidBone[],
-  b: readonly AutoMovieHumanoidBone[],
-): boolean => {
+): boolean {
   const set: Set<AutoMovieHumanoidBone> = new Set(a);
   return b.every((x: AutoMovieHumanoidBone): boolean => !set.has(x));
-};
+}
 
 /**
- * Observe literal region sizes, selected semantic membership, disjointness and fullBody concatenation. The runtime unit does not enumerate the complete AutoMovieHumanoidBone union independently, so extending that vocabulary without updating the partition is outside these assertions.
+ * Observe literal region sizes, selected semantic membership, disjointness and
+ * fullBody concatenation. The runtime unit does not enumerate the complete
+ * AutoMovieHumanoidBone union independently, so extending that vocabulary
+ * without updating the partition is outside these assertions.
  *
- * Current bodyRegionBones declares its three lists with satisfies readonly AutoMovieHumanoidBone[], which admits each named element but does not prove vocabulary exhaustiveness. No AutoMovieEngineRigIsPartitioned declaration exists in that source owner, so this comment does not claim a compiler completeness guard that the current implementation lacks.
+ * Current bodyRegionBones declares its three lists with satisfies readonly
+ * AutoMovieHumanoidBone[], which admits each named element but does not prove
+ * vocabulary exhaustiveness. No AutoMovieEngineRigIsPartitioned declaration
+ * exists in that source owner, so this comment does not claim a compiler
+ * completeness guard that the current implementation lacks.
  *
  * Scenarios:
  *
@@ -26,18 +30,24 @@ const disjoint: (
  *    fingers, head = neck/head/eyes/jaw, face = none).
  * 2. The three bony regions are pairwise disjoint.
  * 3. `fullBody` is exactly their concatenation, element for element. Nothing here
- *    asserts independent vocabulary completeness; the unique population is additionally fixed at 55.
+ *    asserts independent vocabulary completeness; the unique population is
+ *    additionally fixed at 55.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls bodyRegionBones for all five regions and inspects literal lengths, selected membership, pairwise disjointness, concatenation order and the unique fullBody size. This observes the product's mask vocabulary, not only test fixture arrangement.
  * @evidence contracts/development/testing.md#independent-expectations Literal counts 9/41/5/0/55 and named hips/foot/spine/hand/finger/neck/jaw expectations independently constrain the returned lists. Concatenation agreement alone can share an omitted vocabulary member, so no complete union enumeration or current compiler exhaustiveness check is claimed.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Each region owns the expected bones (lower = hips+legs, upper = torso+arms+).
  */
 export function test_perform_body_region_bones(): void {
-  const lower: readonly AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.bodyRegionBones("lowerBody");
-  const upper: readonly AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.bodyRegionBones("upperBody");
-  const head: readonly AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.bodyRegionBones("head");
-  const face: readonly AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.bodyRegionBones("face");
-  const full: readonly AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.bodyRegionBones("fullBody");
+  const lower: readonly AutoMovieHumanoidBone[] =
+    AutoMovieEngineKinematics.bodyRegionBones("lowerBody");
+  const upper: readonly AutoMovieHumanoidBone[] =
+    AutoMovieEngineKinematics.bodyRegionBones("upperBody");
+  const head: readonly AutoMovieHumanoidBone[] =
+    AutoMovieEngineKinematics.bodyRegionBones("head");
+  const face: readonly AutoMovieHumanoidBone[] =
+    AutoMovieEngineKinematics.bodyRegionBones("face");
+  const full: readonly AutoMovieHumanoidBone[] =
+    AutoMovieEngineKinematics.bodyRegionBones("fullBody");
 
   // 1. membership
   TestValidator.equals("lowerBody owns 9 bones", lower.length, 9);

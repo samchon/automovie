@@ -57,20 +57,22 @@ const UNIT: IAutoMoviePrimitiveShape = {
 export function test_engine_physics_center_of_mass(): void {
   // 1. The entry.
   const box = primitivePart("b", UNIT);
-  const body = (
-    centerOfMass: IAutoMovieBody["centerOfMass"],
-  ): IAutoMovieBody => ({
-    mass: 1,
-    centerOfMass,
-    friction: 0.5,
-    restitution: 0.5,
-  });
+  function body(centerOfMass: IAutoMovieBody["centerOfMass"]): IAutoMovieBody {
+    return {
+      mass: 1,
+      centerOfMass,
+      friction: 0.5,
+      restitution: 0.5,
+    };
+  }
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const plane = primitivePart("p", { type: "plane", width: 2, depth: 2 });
   TestValidator.equals(
     "the entry",
     [
-      AutoMovieEnginePhysics.centerOfMass(makeProp([box], body({ x: 0.5, y: 0, z: 0 }))),
+      AutoMovieEnginePhysics.centerOfMass(
+        makeProp([box], body({ x: 0.5, y: 0, z: 0 })),
+      ),
       AutoMovieEnginePhysics.centerOfMass(makeProp([box], body(null))),
       AutoMovieEnginePhysics.centerOfMass(makeProp([box])),
       AutoMovieEnginePhysics.centerOfMass(makeProp([plane])),
@@ -105,8 +107,9 @@ export function test_engine_physics_center_of_mass(): void {
   );
 
   // 2. Derived by volume.
-  const derived = (parts: Parameters<typeof makeProp>[0]): IAutoMovieVector3 =>
-    AutoMovieEnginePhysics.deriveCenterOfMass(makeProp(parts))!;
+  function derived(parts: Parameters<typeof makeProp>[0]): IAutoMovieVector3 {
+    return AutoMovieEnginePhysics.deriveCenterOfMass(makeProp(parts))!;
+  }
   TestValidator.predicate(
     "derived by volume",
     vclose(derived([primitivePart("b", UNIT, at(1, 2, 3))]), {

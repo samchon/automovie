@@ -1,23 +1,23 @@
 import { AutoMovieEngineFilmResponse } from "@automovie/engine";
 import type {
-  IAutoMovieFilmOptics,
   IAutoMovieFilmBeautyComposition,
   IAutoMovieFilmBeautyLayer,
+  IAutoMovieFilmOptics,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieFilmMediumPass } from "./medium/AutoMovieFilmMediumPass";
-import { readSceneMedium } from "./medium/internal/readSceneMedium";
-import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
 import type { AutoMovieRenderFilmAlpha } from "./AutoMovieRenderFilmAlpha";
-import { AutoMovieFilmSampleSum } from "./filmResponse/AutoMovieFilmSampleSum";
+import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmResponseShaders";
+import type { IAutoMovieRenderFilmGlareKernel } from "./IAutoMovieRenderFilmGlareKernel";
 import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFilmResponseRenderer";
+import { AutoMovieFilmSampleSum } from "./filmResponse/AutoMovieFilmSampleSum";
 import { allocateFilmTargets } from "./filmResponse/internal/allocateFilmTargets";
 import { collectFilmOverlays } from "./filmResponse/internal/collectFilmOverlays";
 import { freeFilmOverlayLayer } from "./filmResponse/internal/freeFilmOverlayLayer";
 import { planFilmGlareImplementation } from "./filmResponse/internal/planFilmGlareImplementation";
-import type { IAutoMovieRenderFilmGlareKernel } from "./IAutoMovieRenderFilmGlareKernel";
 import { resolveFilmBeautyCompositionImplementation } from "./filmResponse/internal/resolveFilmBeautyCompositionImplementation";
+import { AutoMovieFilmMediumPass } from "./medium/AutoMovieFilmMediumPass";
+import { readSceneMedium } from "./medium/internal/readSceneMedium";
 
 /**
  * The beauty stage of a directly rendered film: draw a scene's linear light
@@ -35,8 +35,8 @@ import { resolveFilmBeautyCompositionImplementation } from "./filmResponse/inter
  *    `AutoMovieRenderFilmResponseStage.planGlare` gives it, rows then columns;
  * 3. Draws one full-frame quad into the target the host had set (the canvas for
  *    the draw host and the inspector) that applies the glare,
- *    `filmResponseMatrix`, the tone curve, the sRGB encoding and the
- *    grade, and writes the linear frame's depth;
+ *    `filmResponseMatrix`, the tone curve, the sRGB encoding and the grade, and
+ *    writes the linear frame's depth;
  * 4. Draws the display overlays last over that picture, with the scene's depth
  *    occluding them: every drawn object whose materials all set `toneMapped:
  *    false`, the convention by which inspection colours, marks and witness
@@ -92,9 +92,9 @@ export class AutoMovieRenderFilmResponseStage {
    * retain the existing cross-dissolve. Invalid weights and cardinalities are
    * refused by name instead of being clamped or rendered as an opaque shot.
    */
-  public static resolveBeautyComposition<Layer extends IAutoMovieFilmBeautyLayer>(
-    layers: readonly Layer[],
-  ): IAutoMovieFilmBeautyComposition<Layer> {
+  public static resolveBeautyComposition<
+    Layer extends IAutoMovieFilmBeautyLayer,
+  >(layers: readonly Layer[]): IAutoMovieFilmBeautyComposition<Layer> {
     return resolveFilmBeautyCompositionImplementation(layers);
   }
 
@@ -190,14 +190,11 @@ export class AutoMovieRenderFilmResponseStage {
    * draw with optics.
    */
   public constructor() {
-    const material: (
+    function material(
       fragment: string,
       uniforms: Record<string, THREE.IUniform>,
-    ) => THREE.RawShaderMaterial = (
-      fragment: string,
-      uniforms: Record<string, THREE.IUniform>,
-    ): THREE.RawShaderMaterial =>
-      new THREE.RawShaderMaterial({
+    ): THREE.RawShaderMaterial {
+      return new THREE.RawShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
         fragmentShader: fragment,
@@ -207,6 +204,7 @@ export class AutoMovieRenderFilmResponseStage {
         depthFunc: THREE.AlwaysDepth,
         depthWrite: fragment === AutoMovieRenderFilmResponseShaders.final,
       });
+    }
     this.downsample_ = material(AutoMovieRenderFilmResponseShaders.downsample, {
       tSource: { value: null },
     });
@@ -251,43 +249,7 @@ export class AutoMovieRenderFilmResponseStage {
    * by `height` pixels, with the response of `optics`, or plainly when it is
    * absent.
    */
-  public draw(props: {
-    /** The renderer, whose current target receives the picture. */
-    renderer: IAutoMovieRenderFilmResponseRenderer;
-
-    /** The scene drawn. */
-    scene: THREE.Scene;
-
-    /** The camera drawn through. */
-    camera: THREE.Camera;
-
-    /** The film's response at the drawn second; absent draws plainly. */
-    optics: IAutoMovieFilmOptics | undefined;
-
-    /** The drawn second, which a refusal of `optics` names. */
-    seconds: number;
-
-    /** Drawn raster width in pixels. */
-    width: number;
-
-    /** Drawn raster height in pixels. */
-    height: number;
-
-    /**
-     * True when `accumulate` has just averaged this second's sub-frame samples
-     * into the linear target: step 1 is skipped and the response is given to
-     * that average, whose depth is the last sample's. Absent or false renders
-     * the scene once.
-     */
-    accumulated?: boolean;
-
-    /**
-     * How the picture's alpha is kept, for a picture drawn over a transparent
-     * clear; absent writes an opaque picture, alpha 1, as before alpha was
-     * carried.
-     */
-    alpha?: AutoMovieRenderFilmAlpha;
-  }): void {
+  public draw(props: AutoMovieRenderFilmResponseStage.IDrawProps): void {
     const { renderer, scene, camera, optics }: typeof props = props;
     if (optics === undefined) {
       if (readSceneMedium(scene) !== null)
@@ -303,15 +265,7 @@ export class AutoMovieRenderFilmResponseStage {
       optics,
     );
     this.final_.uniforms.uAlpha!.value = props.alpha === undefined ? 0 : 1;
-    const prior: {
-      target: THREE.WebGLRenderTarget | null;
-      toneMapping: THREE.ToneMapping;
-      exposure: number;
-      autoClear: boolean;
-      shadowUpdate: boolean;
-      background: THREE.Scene["background"];
-      cameraMask: number;
-    } = {
+    const prior: IAutoMovieRenderFilmResponseStagePrior = {
       target: renderer.getRenderTarget(),
       toneMapping: renderer.toneMapping,
       exposure: renderer.toneMappingExposure,
@@ -320,8 +274,7 @@ export class AutoMovieRenderFilmResponseStage {
       background: scene.background,
       cameraMask: camera.layers.mask,
     };
-    const overlays: Map<THREE.Object3D, number> =
-      collectFilmOverlays(scene);
+    const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
     try {
       // 1. The scene's linear light, without the display overlays.
       for (const object of overlays.keys()) object.layers.mask = 0;
@@ -345,10 +298,7 @@ export class AutoMovieRenderFilmResponseStage {
 
       // 4. Display overlays over the picture, occluded by the scene's depth.
       if (overlays.size !== 0) {
-        const bit: number = freeFilmOverlayLayer(
-          scene,
-          prior.cameraMask,
-        );
+        const bit: number = freeFilmOverlayLayer(scene, prior.cameraMask);
         for (const object of overlays.keys()) object.layers.mask = bit;
         camera.layers.mask = bit;
         scene.background = null;
@@ -378,16 +328,8 @@ export class AutoMovieRenderFilmResponseStage {
     props: Omit<
       Parameters<AutoMovieRenderFilmResponseStage["draw"]>[0],
       "optics" | "accumulated"
-    > & {
-      /** The film's response at the frame's second. */
-      optics: IAutoMovieFilmOptics;
-
-      /** This sample's index, from 0. */
-      index: number;
-
-      /** The number of samples of the second, at least 2. */
-      count: number;
-    },
+    > &
+      AutoMovieRenderFilmResponseStage.IAccumulationSample,
   ): void {
     const linear: THREE.WebGLRenderTarget = this.prepare(
       props.width,
@@ -430,7 +372,8 @@ export class AutoMovieRenderFilmResponseStage {
     }
     const targets: allocateFilmTargets.ITargets = this.targets_;
     const uniforms: Record<string, THREE.IUniform> = this.final_.uniforms;
-    const m: number[] = AutoMovieEngineFilmResponse.autoMovieFilmResponseMatrix(optics);
+    const m: number[] =
+      AutoMovieEngineFilmResponse.autoMovieFilmResponseMatrix(optics);
     uniforms.tLinear!.value = targets.linear.texture;
     uniforms.tDepth!.value = targets.linear.depthTexture;
     this.response_.set(
@@ -447,10 +390,7 @@ export class AutoMovieRenderFilmResponseStage {
     uniforms.uCurve!.value = optics.toneMapping === "acesFilmic" ? 1 : 0;
     uniforms.uGlareStrength!.value = optics.glare?.strength ?? 0;
     targets.kernels.forEach(
-      (
-        kernel: allocateFilmTargets.IKernelTargets,
-        index: number,
-      ): void => {
+      (kernel: allocateFilmTargets.IKernelTargets, index: number): void => {
         uniforms[`tGlare${index}`]!.value = kernel.output.texture;
       },
     );
@@ -478,17 +418,18 @@ export class AutoMovieRenderFilmResponseStage {
     renderer: IAutoMovieRenderFilmResponseRenderer,
     targets: allocateFilmTargets.ITargets,
   ): void {
-    const pass: (
+    const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
+      this.quad_;
+    const frame: THREE.Scene = this.frame_;
+    const camera: THREE.OrthographicCamera = this.camera_;
+    function pass(
       material: THREE.RawShaderMaterial,
       output: THREE.WebGLRenderTarget,
-    ) => void = (
-      material: THREE.RawShaderMaterial,
-      output: THREE.WebGLRenderTarget,
-    ): void => {
-      this.quad_.material = material;
+    ): void {
+      quad.material = material;
       renderer.setRenderTarget(output);
-      renderer.render(this.frame_, this.camera_);
-    };
+      renderer.render(frame, camera);
+    }
     const levels: THREE.WebGLRenderTarget[] = [
       targets.linear,
       ...targets.pyramid,
@@ -529,4 +470,55 @@ export class AutoMovieRenderFilmResponseStage {
     }
     this.targets_ = null;
   }
+}
+
+export namespace AutoMovieRenderFilmResponseStage {
+  export interface IDrawProps {
+    /** The renderer, whose current target receives the picture. */
+    renderer: IAutoMovieRenderFilmResponseRenderer;
+    /** The scene drawn. */
+    scene: THREE.Scene;
+    /** The camera drawn through. */
+    camera: THREE.Camera;
+    /** The film's response at the drawn second; absent draws plainly. */
+    optics: IAutoMovieFilmOptics | undefined;
+    /** The drawn second, which a refusal of `optics` names. */
+    seconds: number;
+    /** Drawn raster width in pixels. */
+    width: number;
+    /** Drawn raster height in pixels. */
+    height: number;
+    /**
+     * True when `accumulate` has just averaged this second's sub-frame
+     * samples into the linear target: step 1 is skipped and the response is
+     * given to that average, whose depth is the last sample's. Absent or
+     * false renders the scene once.
+     */
+    accumulated?: boolean;
+    /**
+     * How the picture's alpha is kept, for a picture drawn over a transparent
+     * clear; absent writes an opaque picture, alpha 1, as before alpha was
+     * carried.
+     */
+    alpha?: AutoMovieRenderFilmAlpha;
+  }
+
+  export interface IAccumulationSample {
+    /** The film's response at the frame's second. */
+    optics: IAutoMovieFilmOptics;
+    /** This sample's index, from 0. */
+    index: number;
+    /** The number of samples of the second, at least 2. */
+    count: number;
+  }
+}
+
+interface IAutoMovieRenderFilmResponseStagePrior {
+  target: THREE.WebGLRenderTarget | null;
+  toneMapping: THREE.ToneMapping;
+  exposure: number;
+  autoClear: boolean;
+  shadowUpdate: boolean;
+  background: THREE.Scene["background"];
+  cameraMask: number;
 }

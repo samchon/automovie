@@ -1,13 +1,13 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
-import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
-import { AutoMovieRenderEdgeShellName } from "../AutoMovieRenderEdgeShellName";
-import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
-import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
 import { AutoMovieRenderDualQuaternionSkinning } from "../AutoMovieRenderDualQuaternionSkinning";
-import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
+import { AutoMovieRenderEdgeShellName } from "../AutoMovieRenderEdgeShellName";
 import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
+import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
+import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
+import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
+import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
@@ -36,13 +36,10 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * Active or failed scene retirement refuses before setup. Failed restore keeps
  * its shell/fill population and cause, while nested fill cleanup still runs.
  */
-export const applyEdgeMode: (
+export function applyEdgeMode(
   scene: THREE.Scene,
   edgeWidth: number,
-) => IAutoMovieRenderModeHandle = (
-  scene: THREE.Scene,
-  edgeWidth: number,
-): IAutoMovieRenderModeHandle => {
+): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const background:
     | THREE.Color
@@ -69,19 +66,23 @@ export const applyEdgeMode: (
   // shares its skeleton, so the shell follows a skinned pose) under the mesh's
   // own parent, grouped by name for a recognizable scene. The local transform
   // and the other values the clone copied are refreshed by `update` below.
-  const shells: {
-    mesh: AutoMovieRenderModeMesh;
-    shell: AutoMovieRenderModeMesh;
-  }[] = [];
+  const shells: IApplyEdgeModeShell[] = [];
   for (const mesh of collectRenderModeMeshes(scene)) {
-    const cycle: IAutoMovieRenderFormationCycle | null = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
+    const cycle: IAutoMovieRenderFormationCycle | null =
+      AutoMovieRenderFormationCycle.formationCycleOf(mesh);
     const dual: boolean = AutoMovieRenderDualQuaternionSkinning.of(mesh);
-    const cache: Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial> =
-      dual ? dualShellMaterials : shellMaterials;
+    const cache: Map<
+      IAutoMovieRenderFormationCycle | null,
+      THREE.ShaderMaterial
+    > = dual ? dualShellMaterials : shellMaterials;
     let shellMaterial: THREE.ShaderMaterial | undefined = cache.get(cycle);
     if (shellMaterial === undefined) {
       shellMaterial = makeEdgeShellMaterial(edgeWidth);
-      if (cycle !== null) AutoMovieRenderFormationCycle.applyFormationCycleMaterial(shellMaterial, cycle);
+      if (cycle !== null)
+        AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+          shellMaterial,
+          cycle,
+        );
       if (dual) AutoMovieRenderDualQuaternionSkinning.apply(shellMaterial);
       cache.set(cycle, shellMaterial);
     }
@@ -123,7 +124,7 @@ export const applyEdgeMode: (
       });
     }),
   };
-};
+}
 
 /*
  * Inverted-hull shell material: extrude by edgeWidth along the normalized
@@ -134,10 +135,8 @@ export const applyEdgeMode: (
  * three's clipping chunks, so a clipping plane given to the material cuts the
  * shell as it cuts the fill.
  */
-const makeEdgeShellMaterial: (edgeWidth: number) => THREE.ShaderMaterial = (
-  edgeWidth: number,
-): THREE.ShaderMaterial =>
-  new THREE.ShaderMaterial({
+function makeEdgeShellMaterial(edgeWidth: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     clipping: true,
     uniforms: { edgeWidth: { value: edgeWidth } },
@@ -172,6 +171,7 @@ const makeEdgeShellMaterial: (edgeWidth: number) => THREE.ShaderMaterial = (
         gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
       }`,
   });
+}
 
 /*
  * Bring a shell to its mesh as the mesh stands now, by rewriting every value
@@ -179,13 +179,10 @@ const makeEdgeShellMaterial: (edgeWidth: number) => THREE.ShaderMaterial = (
  * the morph target influences, an instanced mesh's count and instance matrices,
  * and the culling volumes of a skinned or instanced mesh.
  */
-const followEdgeShell: (
+function followEdgeShell(
   mesh: AutoMovieRenderModeMesh,
   shell: AutoMovieRenderModeMesh,
-) => void = (
-  mesh: AutoMovieRenderModeMesh,
-  shell: AutoMovieRenderModeMesh,
-): void => {
+): void {
   shell.position.copy(mesh.position);
   shell.quaternion.copy(mesh.quaternion);
   shell.scale.copy(mesh.scale);
@@ -227,18 +224,15 @@ const followEdgeShell: (
     AutoMovieRenderThreeKind.isInstancedMesh(shell)
   )
     followEdgeVolumes(mesh, shell);
-};
+}
 
 /*
  * Copy the culling volumes of one posed mesh onto its shell.
  */
-const followEdgeVolumes: (from: IPosedVolumes, to: IPosedVolumes) => void = (
-  from: IPosedVolumes,
-  to: IPosedVolumes,
-): void => {
+function followEdgeVolumes(from: IPosedVolumes, to: IPosedVolumes): void {
   to.boundingSphere = from.boundingSphere?.clone() ?? null;
   to.boundingBox = from.boundingBox?.clone() ?? null;
-};
+}
 
 /*
  * The culling volumes a skinned or instanced mesh carries on itself, which a
@@ -254,4 +248,9 @@ interface IPosedVolumes {
    * Box of the posed mesh, or null until it is computed.
    */
   boundingBox: THREE.Box3 | null;
+}
+
+interface IApplyEdgeModeShell {
+  mesh: AutoMovieRenderModeMesh;
+  shell: AutoMovieRenderModeMesh;
 }

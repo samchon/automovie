@@ -2,11 +2,9 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  prepareHumanPostureCorrection
-} from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanPostureCorrection } from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, metres and degrees. */
@@ -114,8 +112,9 @@ export function test_motions_compose_prepare_human_posture_correction(): void {
   );
 
   // 5. A smooth shift, to the requirement.
-  const shift = (t: number): number =>
-    0.1 * Math.sin((Math.PI * (t - 1)) / 2) ** 2;
+  function shift(t: number): number {
+    return 0.1 * Math.sin((Math.PI * (t - 1)) / 2) ** 2;
+  }
   const solved: number[] = [];
   const smooth: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(

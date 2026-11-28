@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
-
 /**
  * The verdict report of a performance: every physical bound that holds for any
  * human motion whatever it means to do, read on the film a composition gives,
@@ -13,7 +11,8 @@ import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPe
  *
  * ```ts
  * const report = AutoMovieMotionHumanVerdicts.read(performance);
- * if (!report.clean) throw new Error(AutoMovieMotionHumanVerdicts.describe(report));
+ * if (!report.clean)
+ *   throw new Error(AutoMovieMotionHumanVerdicts.describe(report));
  * ```
  *
  * The bounds, the ones the vocabulary's own sweep holds every action to:
@@ -32,10 +31,11 @@ import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPe
  * - `statics`: while a held body's bearing contacts all declare their load, the
  *   load-weighted contact centre lies under the centre of mass within 2 % of
  *   stature (`AutoMovieMotionHumanAuditStatics`).
- * - `range`: every joint stays within its range of motion, within `AutoMovieEngineRomTolerance`
- *   (0.01 degrees).
+ * - `range`: every joint stays within its range of motion, within
+ *   `AutoMovieEngineRomTolerance` (0.01 degrees).
  * - `unloaded`: a foot no plant on the ground holds dorsiflexes no further than
- *   an ankle bearing no weight does (`AutoMovieEngineAnkleDorsiflexion.unloaded`), within
+ *   an ankle bearing no weight does
+ *   (`AutoMovieEngineAnkleDorsiflexion.unloaded`), within
  *   `AutoMovieEngineRomTolerance`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
  *   is halved until a smooth turn is gone
@@ -112,8 +112,8 @@ export namespace IAutoMovieMotionHumanVerdicts {
 
   /**
    * Read every bound on a performance, or on one span of its film. Input span
-   * of AutoMovieMotionHumanVerdicts. The film seconds the bounds are read over; the whole film
-   * when absent.
+   * of AutoMovieMotionHumanVerdicts. The film seconds the bounds are read over;
+   * the whole film when absent.
    */
   export type IOfSpan = {
     /** Beginning of the judged interval, in performance seconds. */
@@ -139,17 +139,5 @@ export namespace IAutoMovieMotionHumanVerdicts {
      * balance bounds were left unread for them.
      */
     airborne: boolean;
-  }
-
-  /**
-   * A performance a film offers to be read, with the entity path of each of its
-   * performers.
-   */
-  export interface ISource {
-    /** The film's human performance. */
-    performance: IAutoMovieMotionHumanPerformance;
-
-    /** The film's canonical entity path of each performer, by subject. */
-    paths: Readonly<Record<string, string>>;
   }
 }

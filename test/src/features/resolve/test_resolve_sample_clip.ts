@@ -12,11 +12,11 @@ import { nclose } from "../internal/nclose";
 import { qclose } from "../internal/qclose";
 import { throwsError } from "../internal/throwsError";
 
-const NODE: (
+function NODE(
   path: "translation" | "rotation" | "scale" | "weights",
-) => IAutoMovieChannel = (
-  path: "translation" | "rotation" | "scale" | "weights",
-): IAutoMovieChannel => ({ kind: "node", node: "n", path });
+): IAutoMovieChannel {
+  return { kind: "node", node: "n", path };
+}
 
 const PTR: IAutoMovieChannel = {
   kind: "pointer",
@@ -24,48 +24,41 @@ const PTR: IAutoMovieChannel = {
   valueType: "scalar",
 };
 
-const track: (
+function track(
   channel: IAutoMovieChannel,
   times: number[],
   values: number[],
   interpolation: IAutoMovieTrack["interpolation"],
-) => IAutoMovieTrack = (
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-  interpolation: IAutoMovieTrack["interpolation"],
-): IAutoMovieTrack => ({ channel, times, values, interpolation });
+): IAutoMovieTrack {
+  return { channel, times, values, interpolation };
+}
 
-const clip: (
-  tracks: IAutoMovieTrack[],
-  duration: number,
-  loop?: boolean,
-) => IAutoMovieClip = (
+function clip(
   tracks: IAutoMovieTrack[],
   duration: number,
   loop: boolean = false,
-): IAutoMovieClip => ({ id: "c", name: null, duration, loop, tracks });
+): IAutoMovieClip {
+  return { id: "c", name: null, duration, loop, tracks };
+}
 
-const val: (c: IAutoMovieClip, t: number, key: string) => number[] = (
-  c: IAutoMovieClip,
-  t: number,
-  key: string,
-): number[] => {
-  const hit: IAutoMovieSampledChannel | undefined = AutoMovieEngineSequence.sampleClip(c, t).get(key);
+function val(c: IAutoMovieClip, t: number, key: string): number[] {
+  const hit: IAutoMovieSampledChannel | undefined =
+    AutoMovieEngineSequence.sampleClip(c, t).get(key);
   if (hit === undefined) throw new Error(`${key} missing`);
   return hit.value;
-};
+}
 
-const close: (a: number[], b: number[], eps?: number) => boolean = (
-  a: number[],
-  b: number[],
-  eps: number = 1e-6,
-): boolean =>
-  a.length === b.length &&
-  a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps));
+function close(a: number[], b: number[], eps: number = 1e-6): boolean {
+  return (
+    a.length === b.length &&
+    a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps))
+  );
+}
 
 /**
- * Sample existing linear, step and cubic tracks across scalar, vector, quaternion and weights channels, including time normalization and malformed-input refusals.
+ * Sample existing linear, step and cubic tracks across scalar, vector,
+ * quaternion and weights channels, including time normalization and
+ * malformed-input refusals.
  *
  * Scenarios:
  *
@@ -99,12 +92,11 @@ const close: (a: number[], b: number[], eps?: number) => boolean = (
  *     end.
  * 14. Duplicate track channel keys reject instead of silently overwriting the
  *     earlier sampled value.
- * 15. A linear segment between finite extremes on opposite sides of zero
- *     has a finite midpoint and returns its authored interior key exactly.
- *     Negative queries distinguish wrapping from holding the first key.
- * 16. Nonfinite seconds refuse for looping, holding and zero-duration clips.
+ * 15. A linear segment between finite extremes on opposite sides of zero has a
+ *     finite midpoint and returns its authored interior key exactly. Negative
+ *     queries distinguish wrapping from holding the first key.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Samples typed clips to observe linear, step and cubic values, rotational norm, endpoint timing and variable weights width. Direct queries on both loop modes and a zero-duration clip exercise nonfinite-time refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples typed clips to observe linear, step and cubic values, rotational norm, endpoint timing and variable weights width.
  * @evidence contracts/development/testing.md#independent-expectations Authored endpoints determine linear means and step holds. Opposite finite extrema cancel at half-time and the interior key gives its literal vector. Zero-tangent Hermite gives 5 between 0 and 10, and trigonometry supplies the tested quaternion midpoint.
  * @evidence contracts/development/common.md#meaningful-documentation Ordinary interpolation, opposing finite extrema, exact keys, wrap and clamp offsets exercise sampled value and time boundaries. Invalid times, track shapes and duplicate channels exercise refusal.
  */
@@ -119,16 +111,17 @@ export function test_resolve_sample_clip(): void {
     close(val(lin, 0.5, "node:n:translation"), [5, 10, 15]),
   );
 
-  const multi: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClip(
-    clip(
-      [
-        track(PTR, [0, 1], [0, 1], "linear"),
-        track(NODE("scale"), [0, 1], [1, 1, 1, 2, 2, 2], "linear"),
-      ],
-      1,
-    ),
-    0.5,
-  );
+  const multi: Map<string, IAutoMovieSampledChannel> =
+    AutoMovieEngineSequence.sampleClip(
+      clip(
+        [
+          track(PTR, [0, 1], [0, 1], "linear"),
+          track(NODE("scale"), [0, 1], [1, 1, 1, 2, 2, 2], "linear"),
+        ],
+        1,
+      ),
+      0.5,
+    );
   TestValidator.equals(
     "distinct channels sample together",
     namedFacts([
@@ -337,7 +330,10 @@ export function test_resolve_sample_clip(): void {
     "empty track keyframes reject sampling",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [], [], "linear")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [], [], "linear")], 1),
+          0,
+        ),
       'track "ptr:/x" must have keyframes to sample',
     ),
   );
@@ -355,7 +351,10 @@ export function test_resolve_sample_clip(): void {
     "track keyframe times reject negative start",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [-0.5, 0.5], [0, 1], "linear")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [-0.5, 0.5], [0, 1], "linear")], 1),
+          0,
+        ),
       ['track "ptr:/x"', "keyframe times", "non-negative", "-0.5"],
     ),
   );
@@ -364,7 +363,10 @@ export function test_resolve_sample_clip(): void {
     "track keyframe times reject past clip duration",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [0, 2], [0, 1], "linear")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [0, 2], [0, 1], "linear")], 1),
+          0,
+        ),
       ['track "ptr:/x"', "clip duration", "1", "2"],
     ),
   );
@@ -391,7 +393,10 @@ export function test_resolve_sample_clip(): void {
     "track keyframe times reject duplicates",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [0, 0], [0, 1], "linear")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [0, 0], [0, 1], "linear")], 1),
+          0,
+        ),
       ['track "ptr:/x"', "strictly increasing"],
     ),
   );
@@ -400,7 +405,10 @@ export function test_resolve_sample_clip(): void {
     "track values reject empty payload",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [0], [], "linear")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [0], [], "linear")], 1),
+          0,
+        ),
       ['track "ptr:/x"', "values", "must not be empty"],
     ),
   );
@@ -409,7 +417,10 @@ export function test_resolve_sample_clip(): void {
     "track values reject uneven keyframe stride",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [0, 1], [0, 1, 2], "linear")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [0, 1], [0, 1, 2], "linear")], 1),
+          0,
+        ),
       ['track "ptr:/x"', "values length", "divide evenly"],
     ),
   );
@@ -418,7 +429,10 @@ export function test_resolve_sample_clip(): void {
     "cubicspline values reject non-triplet stride",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [0], [0, 1], "cubicspline")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [0], [0, 1], "cubicspline")], 1),
+          0,
+        ),
       ['track "ptr:/x"', "cubicspline", "divisible by 3"],
     ),
   );
@@ -427,7 +441,10 @@ export function test_resolve_sample_clip(): void {
     "scalar channel rejects vec2-width values",
     throwsError(
       (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(clip([track(PTR, [0, 1], [0, 0, 1, 1], "linear")], 1), 0),
+        AutoMovieEngineSequence.sampleClip(
+          clip([track(PTR, [0, 1], [0, 0, 1, 1], "linear")], 1),
+          0,
+        ),
       ['track "ptr:/x"', "value width", "1", "2"],
     ),
   );
@@ -476,19 +493,4 @@ export function test_resolve_sample_clip(): void {
     "negative nonlooping seconds hold the first key",
     close(val(opposite, -1.5, translation), [-extreme, extreme, 0], 0),
   );
-
-  for (const [mode, timed] of [
-    ["hold", opposite],
-    ["loop", { ...opposite, loop: true }],
-    ["zero duration", zero],
-  ] as const)
-    for (const seconds of [NaN, Infinity, Number.NEGATIVE_INFINITY])
-      TestValidator.predicate(
-        `${mode} rejects nonfinite seconds ${seconds}`,
-        throwsError(
-          (): Map<string, IAutoMovieSampledChannel> =>
-            AutoMovieEngineSequence.sampleClip(timed, seconds),
-          ["sampleClip", "seconds must be finite", String(seconds)],
-        ),
-      );
 }

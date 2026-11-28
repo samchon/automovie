@@ -3,19 +3,18 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import {
-  readHumanSegmentAnchors
-} from "../../../../../packages/motions/src/perform/internal/readHumanSegmentAnchors";
 import { TestValidator } from "@nestia/e2e";
 
+import { readHumanSegmentAnchors } from "../../../../../packages/motions/src/perform/internal/readHumanSegmentAnchors";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of one quintic, degrees. */
 const ROUNDING: number = 1e-9;
 
 /** A swivel course with no seed: the anchors alone are read. */
-const NONE = (): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =>
-  new Map();
+function NONE(): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
+  return new Map();
+}
 
 /**
  * `readHumanSegmentAnchors` places a displayed second's arm fits on the anchor
@@ -42,10 +41,12 @@ const NONE = (): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =>
  * @evidence contracts/development/testing.md#independent-expectations The 5 ms interval starts at 1 s. The symmetric rest-to-rest quintic reads 10 degrees at the start and 20 degrees halfway between 10 and 30. At 1.002 and 1.004 s the nearer distinct-branch seeds are 40 and 80 degrees. A fit present at only one anchor retains 5 degrees.
  */
 export function test_motions_perform_segment_anchors(): void {
-  const seed = (swivel: number, branch: number): IAutoMovieSwivelSeed => ({
-    swivel,
-    branch,
-  });
+  function seed(swivel: number, branch: number): IAutoMovieSwivelSeed {
+    return {
+      swivel,
+      branch,
+    };
+  }
   const anchors: readonly IAutoMovieMotionHumanSegment.IAnchorFits[] = [
     new Map<string, IAutoMovieSwivelSeed | null>([
       ["leaf::leftArm", seed(10, 1)],
@@ -65,8 +66,9 @@ export function test_motions_perform_segment_anchors(): void {
     ...cold,
     prepared: { legs: NONE, swivels: NONE, stops: new Map(), anchors },
   };
-  const swivel = (at: number, name: string): number =>
-    readHumanSegmentAnchors(action, at)!.get(name)!.swivel;
+  function swivel(at: number, name: string): number {
+    return readHumanSegmentAnchors(action, at)!.get(name)!.swivel;
+  }
 
   // 1. Unprepared.
   TestValidator.predicate(

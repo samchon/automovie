@@ -18,8 +18,9 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
  */
 export namespace AutoMovieEngineTransform {
   /** Create a transform with zero translation, identity rotation and unit scale. */
-  export const identity: () => IAutoMovieTransform = (): IAutoMovieTransform =>
-    of({ x: 0, y: 0, z: 0 }, AutoMovieEngineQuaternion.identity());
+  export function identity(): IAutoMovieTransform {
+    return of({ x: 0, y: 0, z: 0 }, AutoMovieEngineQuaternion.identity());
+  }
 
   /**
    * Assemble a transform from existing translation, rotation and optional scale

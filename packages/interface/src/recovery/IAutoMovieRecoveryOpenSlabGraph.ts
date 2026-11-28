@@ -9,30 +9,10 @@ export namespace IAutoMovieRecoveryOpenSlabGraph {
      * Qualified one-to-one arcs in before- and after-array order, with reversal
      * when endpoints exchange.
      */
-    pairs: {
-      /** Original index in the query's lower arc array. */
-      before: number;
-      /** Original index in the query's upper arc array. */
-      after: number;
-      /**
-       * Whether the upper arc's observed endpoint order reverses across the two
-       * boundary paths.
-       */
-      reverseAfter: boolean;
-    }[];
+    pairs: IResultPair[];
 
     /** Original arc positions and reason for each unsupported component. */
-    unresolved: {
-      /** Original lower arc positions with unresolved transport, possibly empty. */
-      before: number[];
-      /** Original upper arc positions with unresolved transport, possibly empty. */
-      after: number[];
-      /**
-       * Reason the observed sheet or endpoint paths could not support an
-       * ordinary pair.
-       */
-      reason: string;
-    }[];
+    unresolved: IResultUnresolvedItem[];
 
     /** Source material orientation warnings observed on candidate faces. */
     diagnostics?: string[];
@@ -85,9 +65,30 @@ export namespace IAutoMovieRecoveryOpenSlabGraph {
     /** Original source face ordinals selected for the physical slab. */
     candidates: readonly number[];
   }
-  /**
-   * Prepare source incidence once, then query ordinary open-arc transport over
-   * supplied physical slab bounds.
-   */
-  export type Prepare = (source: Source) => (input: Query) => Result;
+
+  /** One element of `pairs` of `Result`. */
+  export interface IResultPair {
+    /** Original index in the query's lower arc array. */
+    before: number;
+    /** Original index in the query's upper arc array. */
+    after: number;
+    /**
+     * Whether the upper arc's observed endpoint order reverses across the two
+     * boundary paths.
+     */
+    reverseAfter: boolean;
+  }
+
+  /** One element of `unresolved` of `Result`. */
+  export interface IResultUnresolvedItem {
+    /** Original lower arc positions with unresolved transport, possibly empty. */
+    before: number[];
+    /** Original upper arc positions with unresolved transport, possibly empty. */
+    after: number[];
+    /**
+     * Reason the observed sheet or endpoint paths could not support an ordinary
+     * pair.
+     */
+    reason: string;
+  }
 }

@@ -133,7 +133,7 @@ export namespace readHumanSegmentLegs {
         | ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>
         | undefined = knots[k + 1];
       const u: number = (at - k * step) / step;
-      if (next === undefined || !(u > 0)) return here;
+      if (next === undefined || u <= 0) return here;
       const out: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
       for (const [limb, seed] of here) {
         const after: IAutoMovieSwivelSeed | undefined = next.get(limb);
@@ -245,7 +245,10 @@ export namespace readHumanSegmentLegs {
     if (Object.keys(limbs).length === 0) return seeds;
     const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
     for (const [limb, seed] of previous ?? [])
-      near[limb] = { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+      near[limb] = {
+        ...seed,
+        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      };
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolveHumanPosture.seeded(body, { ...posture, limbs }, undefined, near);
     for (const limb of LEGS) {

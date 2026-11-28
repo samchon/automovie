@@ -18,21 +18,23 @@ import { createPackagePopulationContract } from "../../../../packages/evidence/s
  * @evidence contracts/development/testing.md#independent-expectations Literal target paths establish the slash form and matching report, and one principle and one duty establish type of answer. Neighboring invalid paths differ in one segment or reserved owner.
  */
 export function test_evidence_work_contract_addresses(): void {
-  const checklist = (document: string | string[]) =>
-    createPackageChecklistClaim({
+  function checklist(document: string | string[]) {
+    return createPackageChecklistClaim({
       name: "work-specific scenes",
       document,
       files: ["screenplay/**/*.md"],
       stage: "evidence",
       symbol: "h2",
     });
-  const population = (document: string) =>
-    createPackagePopulationContract({
+  }
+  function population(document: string) {
+    return createPackagePopulationContract({
       document,
       layers: { screenplay: "evidence" },
       narrativeScope: { mode: "complete-work" },
       reason: "account for the commission",
     });
+  }
 
   const rule = checklist("work\\principles\\dialogue\\rule.md");
   assert.deepEqual(rule.reference, [

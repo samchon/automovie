@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /*
  * A stationary 16-inch crash cymbal on a straight tripod stand. The diameter
@@ -16,12 +14,12 @@ import {
  * (https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/hardware/cymbal_stands/specs.html).
  * The plate thickness, bell and stand proportions and assembly mass are scenic
  * estimates for the rigid prop.
- * Parameter params: The model id, supplied as an option or as a positional string.
+ * Parameter params: The scene id.
  * Returns: The mounted cymbal with the upward-facing `edge` on the rim at local
  * −Z and `bell` at the raised center.
  */
 export function createCymbal(
-  params: { id?: string } | string = {},
+  params: ICreateCymbalParams = {},
 ): AutoMovieArchetype<"edge" | "bell", never> {
   const radius: number = 8 * AutoMovieArchetypeUnits.INCH;
   const edgeHeight: number = 0.85;
@@ -38,7 +36,7 @@ export function createCymbal(
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const builder: AutoMovieArchetypeBuilder<"edge" | "bell", never> =
     new AutoMovieArchetypeBuilder({
-      id: typeof params === "string" ? params : params.id,
+      id: params.id,
       name: "mounted cymbal",
       material: "composite",
       draw: new AutoMovieArchetypeDrawSession<never>("cymbal", {}, undefined),
@@ -89,4 +87,8 @@ export function createCymbal(
     extent: null,
   });
   return builder.build(mass);
+}
+
+interface ICreateCymbalParams {
+  id?: string;
 }

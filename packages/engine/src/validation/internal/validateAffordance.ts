@@ -1,15 +1,16 @@
 import {
   IAutoMovieAffordance,
   IAutoMovieVector3,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendRotationSink,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { validateTransformScalars } from "./validateTransformScalars";
 
 /*
- * Admit a finite frame, require every optional dimension present to be finite
- * and positive, admit a surface's drawable outline, then require stack-top
+ * Admit a frame, require every optional dimension present to be
+ * positive, admit a surface's drawable outline, then require stack-top
  * extent plan points to span area or point-like kinds to have null extent.
  *
  * An `outline` belongs to a `surface` with a `width` and `depth`; it has at
@@ -21,7 +22,7 @@ import { validateTransformScalars } from "./validateTransformScalars";
 export function validateAffordance(
   affordance: IAutoMovieAffordance,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendRotationSink,
 ): void {
   validateTransformScalars({
     transform: affordance.frame,
@@ -33,11 +34,17 @@ export function validateAffordance(
   // Every optional dimension an action law reads is a positive length or angle.
   for (const name of DIMENSIONS) {
     const value: number | undefined = affordance[name];
-    if (value !== undefined && !(value > 0))
+    const openingRadius: boolean =
+      name === "radius" && affordance.kind === "circular-aperture";
+    if (
+      openingRadius
+        ? value === undefined || value <= 0
+        : value !== undefined && value <= 0
+    )
       collector.push(
         "range",
         `${path}.${name}`,
-        `affordance ${name} must be a finite number > 0, but was ${value}`,
+        `affordance ${name} must be > 0, but was ${value}`,
         value,
       );
   }
@@ -123,14 +130,14 @@ const OUTLINE_TOLERANCE: number = 1e-9;
 
 /*
  * Admit a surface's drawable outline: on a sized `surface`, at least three
- * finite XZ points inside its rectangle, positive area, and no two non-adjacent
+ * XZ points inside its rectangle, positive area, and no two non-adjacent
  * edges meeting.
  */
 function validateOutline(
   affordance: IAutoMovieAffordance,
   outline: IAutoMovieVector3[],
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   if (
     affordance.kind !== "surface" ||
@@ -162,12 +169,12 @@ function validateOutline(
       ["x", halfWidth],
       ["z", halfDepth],
     ] as const)
-      if (!(Math.abs(point[axis]) <= half + OUTLINE_TOLERANCE)) {
+      if (Math.abs(point[axis]) > half + OUTLINE_TOLERANCE) {
         inside = false;
         collector.push(
           "range",
           `${path}[${i}].${axis}`,
-          `an outline ${axis} must be finite and within ±${half} m of the frame, but was ${point[axis]}`,
+          `an outline ${axis} must be within ±${half} m of the frame, but was ${point[axis]}`,
           point[axis],
         );
       }
@@ -215,20 +222,25 @@ function segmentsMeet(
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
 ): boolean {
-  const side = (
+  function side(
     p: IAutoMovieVector3,
     q: IAutoMovieVector3,
     r: IAutoMovieVector3,
-  ): number => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x));
-  const within = (
+  ): number {
+    return Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x));
+  }
+  function within(
     p: IAutoMovieVector3,
     q: IAutoMovieVector3,
     r: IAutoMovieVector3,
-  ): boolean =>
-    Math.min(p.x, q.x) <= r.x &&
-    r.x <= Math.max(p.x, q.x) &&
-    Math.min(p.z, q.z) <= r.z &&
-    r.z <= Math.max(p.z, q.z);
+  ): boolean {
+    return (
+      Math.min(p.x, q.x) <= r.x &&
+      r.x <= Math.max(p.x, q.x) &&
+      Math.min(p.z, q.z) <= r.z &&
+      r.z <= Math.max(p.z, q.z)
+    );
+  }
   const d1: number = side(c, d, a);
   const d2: number = side(c, d, b);
   const d3: number = side(a, b, c);

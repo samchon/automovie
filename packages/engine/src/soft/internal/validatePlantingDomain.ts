@@ -27,7 +27,8 @@ export function validatePlantingDomain(
   props: IAutoMovieValidatePlantingDomain.IProps,
 ): IAutoMovieValidation {
   const { domain }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (domain.version !== 1)
@@ -46,7 +47,7 @@ export function validatePlantingDomain(
     );
 
   const seed: number = Math.trunc(domain.seed);
-  if (!(seed === domain.seed && Math.abs(seed) <= Number.MAX_SAFE_INTEGER))
+  if (seed !== domain.seed || Math.abs(seed) > Number.MAX_SAFE_INTEGER)
     out.push(
       "type",
       `${root}.seed`,
@@ -313,18 +314,13 @@ export function validatePlantingDomain(
 /*
  * A non-zero finite direction vector.
  */
-const direction: (
+function direction(
   out: IAutoMovieViolationCollector,
   path: string,
   label: string,
   value: IAutoMovieVector3,
-) => void = (
-  out: IAutoMovieViolationCollector,
-  path: string,
-  label: string,
-  value: IAutoMovieVector3,
-): void => {
+): void {
   vector(out, path, value);
   if (value.x * value.x + value.y * value.y + value.z * value.z === 0)
     out.push("type", path, `${label} must be a non-zero vector`, value);
-};
+}

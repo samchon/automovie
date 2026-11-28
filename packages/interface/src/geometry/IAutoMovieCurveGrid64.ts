@@ -187,14 +187,14 @@ export namespace IAutoMovieCurveGrid64 {
      */
     omittedZeroAreaTriangles: number;
     /**
-     * Generated vertices with zero or nonfinite accumulated normals, retained
+     * Generated vertices with zero or overflowed accumulated normals, retained
      * with zero normal.
      */
     unresolvedVertexNormals: number;
     /** Subset of unresolved normals with no incident emitted triangle. */
     isolatedVertices: number;
-    /** Subset of unresolved normals whose accumulated length is nonfinite. */
-    nonfiniteNormalSums: number;
+    /** Subset of unresolved normals whose accumulated length overflowed. */
+    overflowedNormalSums: number;
     /**
      * Smallest retained triangle area in square millimetres; remains
      * Number.MAX_VALUE if no triangle was retained.

@@ -14,21 +14,10 @@ export function MotionTrajectoryInterval(
   t0: number,
   t1: number,
   steps: readonly MotionTrajectoryRead.IDenseStep[],
-): (time: number) =>
-  | {
-      /*
-       * The internally borrowed accepted step.
-       */
-      step: MotionTrajectoryRead.IDenseStep;
-      /*
-       * The requested time's dimensionless share of that step.
-       */
-      u: number;
-    }
-  | undefined {
+): (time: number) => IMotionTrajectoryIntervalResult | undefined {
   let previous: number | undefined;
   let entered: boolean = false;
-  let value: { step: MotionTrajectoryRead.IDenseStep; u: number } | undefined;
+  let value: IMotionTrajectoryIntervalValue | undefined;
   let location: typeof value;
   return (time: number): typeof value => {
     if (entered && Object.is(time, previous)) return value;
@@ -56,4 +45,20 @@ export function MotionTrajectoryInterval(
     entered = true;
     return value;
   };
+}
+
+interface IMotionTrajectoryIntervalResult {
+  /*
+   * The internally borrowed accepted step.
+   */
+  step: MotionTrajectoryRead.IDenseStep;
+  /*
+   * The requested time's dimensionless share of that step.
+   */
+  u: number;
+}
+
+interface IMotionTrajectoryIntervalValue {
+  step: MotionTrajectoryRead.IDenseStep;
+  u: number;
 }

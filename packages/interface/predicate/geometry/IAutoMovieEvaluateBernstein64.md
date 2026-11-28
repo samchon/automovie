@@ -23,3 +23,4 @@ The point is in millimetres after polynomial, rational or hybrid-axis evaluation
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The vector gives millimetres per normalized local t before any enclosing width conversion.
+

@@ -10,6 +10,7 @@ import type {
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
@@ -91,15 +92,17 @@ export function constructionSplitRealize(
   /*
    * Keep the diagnostic while discarding every post-checkpoint effect.
    */
-  const fail: (detail: string) => void = (detail: string): void => {
+  function fail(detail: string): void {
     report(node.name, "split", detail);
     AutoMovieEngineConstructionState.restore(body, state, snapshot);
-  };
+  }
   try {
     const n: number = node.count;
     const m: number = n / 2;
     const turn: number = 2 * Math.PI;
-    const clock: (k: number) => number = (k: number): number => (turn * k) / n;
+    function clock(k: number): number {
+      return (turn * k) / n;
+    }
     const host: IAutoMovieSolidSurface = body.faces[hostIndex]!.surface;
     const hostStation: number = end(hostChain, node.hostEnd);
     const hostInto: 1 | -1 = node.hostEnd === "bottom" ? -1 : 1;
@@ -127,13 +130,19 @@ export function constructionSplitRealize(
     let admitted: IFace[] | undefined;
     let derived: IAutoMovieConstructionSplitCompose.IDerived | undefined;
     if (node.compose !== undefined) {
-      const made: IFace[] | string = admit(node, body, state, snapshot, walk);
-      if (typeof made === "string") return fail(made);
-      admitted = made;
-      const composed: IAutoMovieConstructionSplitCompose.IDerived | string =
-        compose(node, node.compose, host, hostStation, hostBasis, made);
-      if (typeof composed === "string") return fail(`compose: ${composed}`);
-      derived = composed;
+      const made = admit(node, body, state, snapshot, walk);
+      if (!made.success) return fail(made.reason);
+      admitted = made.value;
+      const composed = compose(
+        node,
+        node.compose,
+        host,
+        hostStation,
+        hostBasis,
+        made.value,
+      );
+      if (!composed.success) return fail(`compose: ${composed.reason}`);
+      derived = composed.value;
     }
 
     // The curved seam, built once from the host so both bands read one curve.
@@ -143,85 +152,75 @@ export function constructionSplitRealize(
     ];
     const heading: Vec3 | undefined =
       node.profile?.heading ?? derived?.headings[0];
-    let seam:
-      | { curve: IAutoMovieConstructionSplitSeam.ISeam; corner: number }
-      | undefined;
+    let seam: IConstructionSplitRealizeSeam | undefined;
     if (node.profile !== undefined || derived !== undefined) {
       const S: number = AutoMovieEngineConstructionViews.SCALE;
-      const curve: IAutoMovieConstructionSplitSeam.ISeam | string =
-        AutoMovieEngineConstructionSplitSeam.create({
-          host,
-          station: hostStation,
-          into: hostInto,
-          seam: { startPhaseRad: a, endPhaseRad: b },
-          normal,
-          // A composed end's seam is its children's valley (`IAutoMovieConstructionSplitCompose.IDerived.valleys`), already in mm.
-          knots:
-            derived !== undefined
-              ? derived.valleys[0]!.map(profileKnotFromValley)
-              : (node.profile?.knots ?? []).map(
-                  ({ alongM, depthM }: IAutoMovieConstructionSplit.IProfileKnot): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
-                    alongMm: alongM * S,
-                    depthMm: depthM * S,
-                  }),
-                ),
-          ...(heading === undefined ? {} : { heading }),
-        });
-      if (typeof curve === "string") return fail(`seam: ${curve}`);
-      seam = { curve, corner: node.profile?.corner ?? 0 };
+      const made: ReturnType<
+        typeof AutoMovieEngineConstructionSplitSeam.create
+      > = AutoMovieEngineConstructionSplitSeam.create({
+        host,
+        station: hostStation,
+        into: hostInto,
+        seam: { startPhaseRad: a, endPhaseRad: b },
+        normal,
+        // A composed end's seam is its children's valley (`IAutoMovieConstructionSplitCompose.IDerived.valleys`), already in mm.
+        knots:
+          derived !== undefined
+            ? derived.valleys[0]!.map(profileKnotFromValley)
+            : (node.profile?.knots ?? []).map(
+                ({
+                  alongM,
+                  depthM,
+                }: IAutoMovieConstructionSplit.IProfileKnot): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
+                  alongMm: alongM * S,
+                  depthMm: depthM * S,
+                }),
+              ),
+        ...(heading === undefined ? {} : { heading }),
+      });
+      if (!made.success) return fail(`seam: ${made.reason}`);
+      seam = { curve: made.value, corner: node.profile?.corner ?? 0 };
     }
 
     // The children, once the host's end and seam are admitted (a refused
     // seam lofts neither child).
     if (admitted === undefined) {
-      const made: IFace[] | string = admit(node, body, state, snapshot, walk);
-      if (typeof made === "string") return fail(made);
-      admitted = made;
+      const made = admit(node, body, state, snapshot, walk);
+      if (!made.success) return fail(made.reason);
+      admitted = made.value;
     }
 
     // Each child's face and rail, then its band.
-    const children: {
-      index: number;
-      surface: IAutoMovieSolidSurface;
-      rail: IRail;
-      kind: "start" | "end";
-      band: IAutoMovieConstructionSplitBand.IBand;
-      face: IAutoMovieSolidSurface;
-      edge: IAutoMovieConstructionBandEdge | undefined;
-    }[] = [];
+    const children: IConstructionSplitRealizeChildrenItem[] = [];
     for (let i: number = 0; i < 2; ++i) {
       const child: IAutoMovieConstructionSplit.IChild = node.children[i]!;
       const { index, surface, into, kind }: IFace = admitted[i]!;
-      const rail: IRail | string = railOf(
-        child,
-        admitted[i]!,
-        derived?.cuts[i],
-        hostBasis,
-        n,
-      );
-      if (typeof rail === "string") return fail(rail);
-      const band: IAutoMovieConstructionSplitBand.IBand | string =
-        AutoMovieEngineConstructionSplitBand.create({
-          name: child.band,
-          host: { surface: host, station: hostStation, into: hostInto },
-          arc: i === 0 ? [a, b] : [b, a + turn],
-          normal,
-          child: {
-            surface,
-            station: rail.station,
-            into,
-            ...(rail.cut === undefined ? {} : { along: rail.at }),
-          },
-          count: n,
-          crease: child.crease,
-          ...(child.correspondence === undefined
-            ? {}
-            : { correspondence: child.correspondence }),
-          ...(seam === undefined ? {} : { seam }),
-        });
-      if (typeof band === "string") return fail(`band ${child.band}: ${band}`);
+      const read = railOf(child, admitted[i]!, derived?.cuts[i], hostBasis, n);
+      if (!read.success) return fail(read.reason);
+      const rail: IRail = read.value;
+      const bandResult = AutoMovieEngineConstructionSplitBand.create({
+        name: child.band,
+        host: { surface: host, station: hostStation, into: hostInto },
+        arc: i === 0 ? [a, b] : [b, a + turn],
+        normal,
+        child: {
+          surface,
+          station: rail.station,
+          into,
+          ...(rail.cut === undefined ? {} : { along: rail.at }),
+        },
+        count: n,
+        crease: child.crease,
+        ...(child.correspondence === undefined
+          ? {}
+          : { correspondence: child.correspondence }),
+        ...(seam === undefined ? {} : { seam }),
+      });
+      if (!bandResult.success)
+        return fail(`band ${child.band}: ${bandResult.reason}`);
+      const band = bandResult.value;
       // A composed end's band reads its loop from its owners between columns too: the host's ring on the arc, the shared seam on the chord.
-      const edge: IAutoMovieConstructionBandEdge | string | undefined =
+      const edgeResult: ReturnType<typeof Edge.carried> | undefined =
         rail.cut === undefined
           ? undefined
           : Edge.carried(
@@ -239,7 +238,11 @@ export function constructionSplitRealize(
                     seam.curve,
                   ),
             );
-      if (typeof edge === "string") return fail(`band ${child.band}: ${edge}`);
+      // A rail without a cut carries no exact edge to refuse.
+      if (edgeResult !== undefined && !edgeResult.success)
+        return fail(`band ${child.band}: ${edgeResult.reason}`);
+      const edge: IAutoMovieConstructionBandEdge | undefined =
+        edgeResult === undefined ? undefined : edgeResult.value;
       children.push({
         index,
         surface,
@@ -270,7 +273,10 @@ export function constructionSplitRealize(
           ),
     );
     const zero: (typeof children)[number] = children[0]!;
-    const zeroOwner: number = AutoMovieEngineSolidMesh.owner(mesh, zero.band.surface);
+    const zeroOwner: number = AutoMovieEngineSolidMesh.owner(
+      mesh,
+      zero.band.surface,
+    );
     const chord: Map<number, number> = new Map();
     for (let k: number = m + 1; k < n; ++k)
       chord.set(
@@ -382,72 +388,20 @@ export function constructionSplitRealize(
             },
           ),
         },
-        {
-          kind: "end",
-          vertices: rails[i]!.slice(),
-          chart: rails[i]!.map((_: number, k: number): [number, number] => [
-            c.band.length,
-            clock(k),
-          ]),
-          neighbours: rails[i]!.map(
-            (_: number, k: number): IAutoMovieSolidCycle.INeighbour => {
-              const next: number =
-                k + 1 < n
-                  ? c.band.childPhases[k + 1]!
-                  : c.band.childPhases[0]! +
-                    Math.sign(
-                      c.band.childPhases[n - 1]! - c.band.childPhases[0]!,
-                    ) *
-                      turn;
-              return {
-                face: c.index,
-                from: [
-                  c.rail.at(c.band.childPhases[k]!),
-                  c.band.childPhases[k]!,
-                ],
-                to: [c.rail.at(next), next],
-              };
-            },
-          ),
-          ...ends(c.edge, n, c.band.length).band,
-        },
+        bandRailCycle(c, rails[i]!, n, clock, turn),
       );
 
-      // The child's rail cycle in increasing child phase.
-      const rising: boolean =
-        c.band.childPhases[n - 1]! > c.band.childPhases[0]!;
-      const order: number[] = Array.from(
-        { length: n },
-        (_: unknown, j: number): number => (rising ? j : n - 1 - j),
+      publishChildRail(
+        body,
+        state,
+        node.children[i]!.band,
+        faces[i]!,
+        c,
+        rails[i]!,
+        n,
+        clock,
+        turn,
       );
-      body.faces[c.index]!.cycles.push({
-        kind: c.kind,
-        vertices: order.map((k: number): number => rails[i]![k]!),
-        chart: order.map((k: number): [number, number] => [
-          c.rail.at(c.band.childPhases[k]!),
-          c.band.childPhases[k]!,
-        ]),
-        ...(c.rail.cut === undefined ? {} : { along: c.rail.at }),
-        ...ends(c.edge, n, c.band.length).child,
-        neighbours: order.map(
-          (k: number, j: number): IAutoMovieSolidCycle.INeighbour => {
-            const next: number = order[(j + 1) % n]!;
-            const wraps: boolean = j + 1 === n;
-            return {
-              face: faces[i]!,
-              from: [c.band.length, clock(k)],
-              to: [
-                c.band.length,
-                clock(next) + (wraps ? (rising ? turn : -turn) : 0),
-              ],
-            };
-          },
-        ),
-      });
-      state.faces.set(node.children[i]!.band, faces[i]!);
-      state.chains.set(node.children[i]!.band, c.band.chain);
-      state.chainList.push(c.band.chain);
-      state.chainSurfaces.push(c.face);
     });
   } catch (error: unknown) {
     AutoMovieEngineConstructionState.restore(body, state, snapshot);
@@ -461,9 +415,10 @@ export function constructionSplitRealize(
  */
 type Vec3 = AutoMovieVector3Tuple;
 
-function profileKnotFromValley(
-  [alongMm, depthMm]: readonly [number, number],
-): IAutoMovieConstructionSplitSeam.IProfileKnotMm {
+function profileKnotFromValley([alongMm, depthMm]: readonly [
+  number,
+  number,
+]): IAutoMovieConstructionSplitSeam.IProfileKnotMm {
   return { alongMm, depthMm };
 }
 
@@ -520,16 +475,18 @@ function fan(
     );
   const snapshot: IAutoMovieConstructionState.ISnapshot =
     AutoMovieEngineConstructionState.snap(body, state);
-  const fail = (detail: string): void => {
+  function fail(detail: string): void {
     report(node.name, "split", detail);
     AutoMovieEngineConstructionState.restore(body, state, snapshot);
-  };
+  }
   try {
     const n: number = node.count;
     const q: number = n / 4;
     const turn: number = 2 * Math.PI;
     const step: number = turn / n;
-    const clock = (k: number): number => k * step;
+    function clock(k: number): number {
+      return k * step;
+    }
     const host: IAutoMovieSolidSurface = body.faces[hostIndex]!.surface;
     const hostStation: number = end(hostChain, node.hostEnd);
     const hostInto: 1 | -1 = node.hostEnd === "bottom" ? -1 : 1;
@@ -553,13 +510,19 @@ function fan(
     let admitted: IFace[] | undefined;
     let derived: IAutoMovieConstructionSplitCompose.IDerived | undefined;
     if (node.compose !== undefined) {
-      const made: IFace[] | string = admit(node, body, state, snapshot, walk);
-      if (typeof made === "string") return fail(made);
-      admitted = made;
-      const composed: IAutoMovieConstructionSplitCompose.IDerived | string =
-        compose(node, node.compose, host, hostStation, hostBasis, made);
-      if (typeof composed === "string") return fail(`compose: ${composed}`);
-      derived = composed;
+      const made = admit(node, body, state, snapshot, walk);
+      if (!made.success) return fail(made.reason);
+      admitted = made.value;
+      const composed = compose(
+        node,
+        node.compose,
+        host,
+        hostStation,
+        hostBasis,
+        made.value,
+      );
+      if (!composed.success) return fail(`compose: ${composed.reason}`);
+      derived = composed.value;
     }
 
     // The seams, innermost first, each built once so both its bands read one curve.
@@ -590,7 +553,9 @@ function fan(
       const heading: Vec3 | undefined =
         s.profile?.heading ?? derived?.headings[j];
       // A composed end's seam is its children's valley (`IAutoMovieConstructionSplitCompose.IDerived.valleys`), already in mm.
-      const made: IAutoMovieConstructionSplitSeam.ISeam | string =
+      const made: ReturnType<
+        typeof AutoMovieEngineConstructionSplitSeam.create
+      > =
         derived !== undefined
           ? AutoMovieEngineConstructionSplitSeam.create({
               host,
@@ -616,15 +581,18 @@ function fan(
                 seam: s.seam,
                 normal,
                 knots: s.profile.knots.map(
-                  ({ alongM, depthM }: IAutoMovieConstructionSplit.IProfileKnot): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
+                  ({
+                    alongM,
+                    depthM,
+                  }: IAutoMovieConstructionSplit.IProfileKnot): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
                     alongMm: alongM * AutoMovieEngineConstructionViews.SCALE,
                     depthMm: depthM * AutoMovieEngineConstructionViews.SCALE,
                   }),
                 ),
                 ...(heading === undefined ? {} : { heading }),
               });
-      if (typeof made === "string") return fail(`seam ${j}: ${made}`);
-      curves.push(made);
+      if (!made.success) return fail(`seam ${j}: ${made.reason}`);
+      curves.push(made.value);
     }
     const corner: number =
       seams.find(
@@ -640,8 +608,12 @@ function fan(
         (s: IAutoMovieConstructionSplit.ISeam): boolean =>
           s.profile !== undefined,
       )?.profile?.square === true;
-    const a = (j: number): number => seams[j]!.seam.startPhaseRad;
-    const b = (j: number): number => seams[j]!.seam.endPhaseRad;
+    function a(j: number): number {
+      return seams[j]!.seam.startPhaseRad;
+    }
+    function b(j: number): number {
+      return seams[j]!.seam.endPhaseRad;
+    }
 
     // Each child's loop: arcs in increasing host phase, seams between them (`IAutoMovieConstructionSplit.outer`). An arc names the fork it
     // starts at, `a` or `b` and its seam.
@@ -699,32 +671,17 @@ function fan(
 
     // The children, once the host's end and seams are admitted.
     if (admitted === undefined) {
-      const made: IFace[] | string = admit(node, body, state, snapshot, walk);
-      if (typeof made === "string") return fail(made);
-      admitted = made;
+      const made = admit(node, body, state, snapshot, walk);
+      if (!made.success) return fail(made.reason);
+      admitted = made.value;
     }
-    const children: {
-      index: number;
-      surface: IAutoMovieSolidSurface;
-      rail: IRail;
-      kind: "start" | "end";
-      band: IAutoMovieConstructionSplitBand.IStrip & { phases: number[] };
-      face: IAutoMovieSolidSurface;
-      edge: IAutoMovieConstructionBandEdge | undefined;
-    }[] = [];
+    const children: IFanChildrenItem[] = [];
     for (const [c, child] of node.children.entries()) {
       const { index, surface, into, kind }: IFace = admitted[c]!;
-      const rail: IRail | string = railOf(
-        child,
-        admitted[c]!,
-        derived?.cuts[c],
-        hostBasis,
-        n,
-      );
-      if (typeof rail === "string") return fail(rail);
-      const band:
-        | (IAutoMovieConstructionSplitBand.IStrip & { phases: number[] })
-        | string = AutoMovieEngineConstructionSplitBand.fan(
+      const read = railOf(child, admitted[c]!, derived?.cuts[c], hostBasis, n);
+      if (!read.success) return fail(read.reason);
+      const rail: IRail = read.value;
+      const bandResult = AutoMovieEngineConstructionSplitBand.fan(
         {
           name: child.band,
           host: { surface: host, station: hostStation, into: hostInto },
@@ -755,9 +712,11 @@ function fan(
         },
         n,
       );
-      if (typeof band === "string") return fail(`band ${child.band}: ${band}`);
+      if (!bandResult.success)
+        return fail(`band ${child.band}: ${bandResult.reason}`);
+      const band = bandResult.value;
       // A composed end's band reads its loop from its owners between columns too: the host's ring on an arc, the shared seam on a seam.
-      const edge: IAutoMovieConstructionBandEdge | string | undefined =
+      const edgeResult: ReturnType<typeof Edge.carried> | undefined =
         rail.cut === undefined
           ? undefined
           : Edge.carried(
@@ -792,7 +751,11 @@ function fan(
                     n,
                   ),
             );
-      if (typeof edge === "string") return fail(`band ${child.band}: ${edge}`);
+      // A rail without a cut carries no exact edge to refuse.
+      if (edgeResult !== undefined && !edgeResult.success)
+        return fail(`band ${child.band}: ${edgeResult.reason}`);
+      const edge: IAutoMovieConstructionBandEdge | undefined =
+        edgeResult === undefined ? undefined : edgeResult.value;
       children.push({
         index,
         surface,
@@ -804,12 +767,14 @@ function fan(
       });
     }
 
-    // Each band's column: its stretch and the index in it.
-    const columns: {
+    interface IColumnItem {
       stretch: Arc | Seam;
       j: number;
       previous: Arc | Seam;
-    }[][] = plan.map(
+    }
+
+    // Each band's column: its stretch and the index in it.
+    const columns: IColumnItem[][] = plan.map(
       (
         stretches: (Arc | Seam)[],
       ): { stretch: Arc | Seam; j: number; previous: Arc | Seam }[] =>
@@ -833,7 +798,7 @@ function fan(
         ),
     );
     // Where a seam's share index `i` (from its fork `a`, 0..q) stands in a band: its column, or past its last column the next stretch's first.
-    const shareColumn = (c: number, seam: number, i: number): number | null => {
+    function shareColumn(c: number, seam: number, i: number): number | null {
       let k: number = 0;
       for (const stretch of plan[c]!) {
         if (stretch.kind === "seam" && stretch.index === seam) {
@@ -843,14 +808,16 @@ function fan(
         k += stretch.columns;
       }
       return null;
-    };
-    const beside = (seam: number): [number, number] => [seam, seam + 1];
+    }
+    function beside(seam: number): [number, number] {
+      return [seam, seam + 1];
+    }
 
     // Shared vertices: ring points by arc and column (a fork is its arc's first), seam points by seam and share, rails per child.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
     const hostOwner: number = AutoMovieEngineSolidMesh.owner(mesh, host);
     const ring: Map<string, number> = new Map();
-    const ringVertex = (fork: string, j: number, phi: number): number => {
+    function ringVertex(fork: string, j: number, phi: number): number {
       const key: string = fork + ":" + j;
       let v: number | undefined = ring.get(key);
       if (v === undefined)
@@ -865,14 +832,14 @@ function fan(
           )),
         );
       return v;
-    };
+    }
     // The fork an arc ends at is the first column of the arc that starts there.
     const arcs: Arc[] = plan.flatMap((stretches: (Arc | Seam)[]): Arc[] =>
       stretches.flatMap((s: Arc | Seam): Arc[] =>
         s.kind === "arc" ? [s] : [],
       ),
     );
-    const forkOf = (phi: number): string => {
+    function forkOf(phi: number): string {
       const at: Arc | undefined = arcs.find(
         (x: Arc): boolean =>
           Math.abs(
@@ -881,7 +848,7 @@ function fan(
       );
       if (at === undefined) throw new Error("a fork that starts no arc");
       return at.fork;
-    };
+    }
     const seamPoints: Map<string, number> = new Map();
     const loops: number[][] = children.map(
       (child: (typeof children)[number], c: number): number[] =>
@@ -918,7 +885,10 @@ function fan(
     );
     const rails: number[][] = children.map(
       (child: (typeof children)[number]): number[] => {
-        const owner: number = AutoMovieEngineSolidMesh.owner(mesh, child.surface);
+        const owner: number = AutoMovieEngineSolidMesh.owner(
+          mesh,
+          child.surface,
+        );
         return child.band.childPhases.map((psi: number): number =>
           AutoMovieEngineSolidMesh.vertex(
             mesh,
@@ -945,7 +915,7 @@ function fan(
     );
 
     // The host's end cycle: every arc's columns in increasing host phase.
-    const ordered: { c: number; k: number }[] = children
+    const ordered: IFanOrderedItem[] = children
       .flatMap(
         (_: (typeof children)[number], c: number): { c: number; k: number }[] =>
           columns[c]!.flatMap(
@@ -1029,73 +999,20 @@ function fan(
             },
           ),
         },
-        {
-          kind: "end",
-          vertices: rails[c]!.slice(),
-          chart: rails[c]!.map((_: number, k: number): [number, number] => [
-            child.band.length,
-            clock(k),
-          ]),
-          neighbours: rails[c]!.map(
-            (_: number, k: number): IAutoMovieSolidCycle.INeighbour => {
-              const next: number =
-                k + 1 < n
-                  ? child.band.childPhases[k + 1]!
-                  : child.band.childPhases[0]! +
-                    Math.sign(
-                      child.band.childPhases[n - 1]! -
-                        child.band.childPhases[0]!,
-                    ) *
-                      turn;
-              return {
-                face: child.index,
-                from: [
-                  child.rail.at(child.band.childPhases[k]!),
-                  child.band.childPhases[k]!,
-                ],
-                to: [child.rail.at(next), next],
-              };
-            },
-          ),
-          ...ends(child.edge, n, child.band.length).band,
-        },
+        bandRailCycle(child, rails[c]!, n, clock, turn),
       );
 
-      // The child's rail cycle in increasing child phase.
-      const rising: boolean =
-        child.band.childPhases[n - 1]! > child.band.childPhases[0]!;
-      const order: number[] = Array.from(
-        { length: n },
-        (_: unknown, j: number): number => (rising ? j : n - 1 - j),
+      publishChildRail(
+        body,
+        state,
+        node.children[c]!.band,
+        faces[c]!,
+        child,
+        rails[c]!,
+        n,
+        clock,
+        turn,
       );
-      body.faces[child.index]!.cycles.push({
-        kind: child.kind,
-        vertices: order.map((k: number): number => rails[c]![k]!),
-        chart: order.map((k: number): [number, number] => [
-          child.rail.at(child.band.childPhases[k]!),
-          child.band.childPhases[k]!,
-        ]),
-        ...(child.rail.cut === undefined ? {} : { along: child.rail.at }),
-        ...ends(child.edge, n, child.band.length).child,
-        neighbours: order.map(
-          (k: number, j: number): IAutoMovieSolidCycle.INeighbour => {
-            const next: number = order[(j + 1) % n]!;
-            const wraps: boolean = j + 1 === n;
-            return {
-              face: faces[c]!,
-              from: [child.band.length, clock(k)],
-              to: [
-                child.band.length,
-                clock(next) + (wraps ? (rising ? turn : -turn) : 0),
-              ],
-            };
-          },
-        ),
-      });
-      state.faces.set(node.children[c]!.band, faces[c]!);
-      state.chains.set(node.children[c]!.band, child.band.chain);
-      state.chainList.push(child.band.chain);
-      state.chainSurfaces.push(child.face);
     });
 
     // Each seam's forks, the ring vertices its two arcs start at, are faired once the skin is drawn over a disc the declared share of the
@@ -1227,7 +1144,7 @@ function admit(
   state: IAutoMovieConstructionState.IState,
   snapshot: IAutoMovieConstructionState.ISnapshot,
   walk: (node: IAutoMovieConstructionNode) => void,
-): IFace[] | string {
+): IAutoMovieResult<IFace[]> {
   for (const child of node.children) walk(child.part);
   const out: IFace[] = [];
   for (const child of node.children) {
@@ -1236,10 +1153,16 @@ function admit(
       child.partFace,
     );
     if (index === undefined || index < snapshot.faces || chain === undefined)
-      return `the child face ${child.partFace} was not realized`;
+      return {
+        success: false,
+        reason: `the child face ${child.partFace} was not realized`,
+      };
     const kind: "start" | "end" = child.partEnd === "bottom" ? "start" : "end";
     if (cut(body, index, kind))
-      return `the child face ${child.partFace}'s ${child.partEnd} side is already cut away`;
+      return {
+        success: false,
+        reason: `the child face ${child.partFace}'s ${child.partEnd} side is already cut away`,
+      };
     const surface: IAutoMovieSolidSurface = body.faces[index]!.surface;
     const into: 1 | -1 = child.partEnd === "bottom" ? 1 : -1;
     const domain: [number, number] = surface.domain ?? [
@@ -1277,7 +1200,7 @@ function admit(
             },
     });
   }
-  return out;
+  return { success: true, value: out };
 }
 
 /*
@@ -1290,36 +1213,43 @@ function railOf(
   derived: IAutoMovieConstructionSkinCut.ICut | undefined,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   count: number,
-): IRail | string {
+): IAutoMovieResult<IRail> {
   const [first, last]: [number, number] = face.domain;
   if (child.cut === undefined && derived === undefined) {
     const station: number =
       end(face.chain, child.partEnd) +
       face.into * child.rail * AutoMovieEngineConstructionViews.SCALE;
-    if (!(station > first && station < last))
-      return `the child face ${child.partFace}'s rail at station ${station} mm lies outside its domain [${first}, ${last}] mm`;
-    return { station, at: (): number => station };
+    if (station <= first || station >= last)
+      return {
+        success: false,
+        reason: `the child face ${child.partFace}'s rail at station ${station} mm lies outside its domain [${first}, ${last}] mm`,
+      };
+    return { success: true, value: { station, at: (): number => station } };
   }
   let made: IAutoMovieConstructionSkinCut.ICut | undefined = derived;
   if (child.cut !== undefined) {
     if (hostBasis === null || face.read === null)
-      return `the child face ${child.partFace}'s cut has no frame to stand in`;
-    const own: IAutoMovieConstructionSkinCut.ICut | string = Compose.cut(
-      child.cut,
-      hostBasis,
-      face.read,
-      count,
-    );
-    if (typeof own === "string") return own;
-    made = own;
+      return {
+        success: false,
+        reason: `the child face ${child.partFace}'s cut has no frame to stand in`,
+      };
+    const own = Compose.cut(child.cut, hostBasis, face.read, count);
+    if (!own.success) return own;
+    made = own.value;
   }
   const rail: IAutoMovieConstructionSkinCut.ICut = made!;
-  if (!(rail.reach[0] > first && rail.reach[1] < last))
-    return `the child face ${child.partFace}'s rail at stations ${rail.reach[0]} to ${rail.reach[1]} mm leaves its domain [${first}, ${last}] mm`;
+  if (rail.reach[0] <= first || rail.reach[1] >= last)
+    return {
+      success: false,
+      reason: `the child face ${child.partFace}'s rail at stations ${rail.reach[0]} to ${rail.reach[1]} mm leaves its domain [${first}, ${last}] mm`,
+    };
   return {
-    station: (rail.reach[0] + rail.reach[1]) / 2,
-    at: (psi: number): number => rail.at(psi)[0],
-    cut: rail,
+    success: true,
+    value: {
+      station: (rail.reach[0] + rail.reach[1]) / 2,
+      at: (psi: number): number => rail.at(psi)[0],
+      cut: rail,
+    },
   };
 }
 
@@ -1334,12 +1264,19 @@ function compose(
   hostStation: number,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   faces: readonly IFace[],
-): IAutoMovieConstructionSplitCompose.IDerived | string {
-  if (hostBasis === null) return "the host's end section has no frame";
+): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived> {
+  if (hostBasis === null)
+    return {
+      success: false,
+      reason: "the host's end section has no frame",
+    };
   const children: IAutoMovieConstructionSplitCompose.IChild[] = [];
   for (const [i, face] of faces.entries()) {
     if (face.read === null)
-      return `the child face ${node.children[i]!.partFace}'s facing end section has no frame`;
+      return {
+        success: false,
+        reason: `the child face ${node.children[i]!.partFace}'s facing end section has no frame`,
+      };
     children.push(face.read);
   }
   return Compose.derive({
@@ -1348,6 +1285,116 @@ function compose(
     children,
     count: node.count,
   });
+}
+
+/*
+ * The band's end cycle over its own copy of the child-rail vertices: charted
+ * at the band's length and the shared clock, each edge neighbouring the child
+ * face from one child phase to the next, the last wrapping one turn in the
+ * phases' own direction.
+ */
+function bandRailCycle(
+  child: IChildRailPublication,
+  vertices: number[],
+  n: number,
+  clock: (column: number) => number,
+  turn: number,
+): IAutoMovieSolidCycle.ICycle {
+  const { band, rail } = child;
+  return {
+    kind: "end",
+    vertices: vertices.slice(),
+    chart: vertices.map((_: number, k: number): [number, number] => [
+      band.length,
+      clock(k),
+    ]),
+    neighbours: vertices.map(
+      (_: number, k: number): IAutoMovieSolidCycle.INeighbour => {
+        const next: number =
+          k + 1 < n
+            ? band.childPhases[k + 1]!
+            : band.childPhases[0]! +
+              Math.sign(band.childPhases[n - 1]! - band.childPhases[0]!) * turn;
+        const phase: number = band.childPhases[k]!;
+        return {
+          face: child.index,
+          from: [rail.at(phase), phase],
+          to: [rail.at(next), next],
+        };
+      },
+    ),
+    ...ends(child.edge, n, band.length).band,
+  };
+}
+
+/*
+ * Publish the child's rail cycle in increasing child phase, each edge
+ * neighbouring the band's end cycle and the last wrapping one turn, then
+ * register the band's face, chain and surface. Both split forms call it inside
+ * their transaction, so a failed publication is restored with the rest.
+ */
+function publishChildRail(
+  body: IAutoMovieSolidBody.IBody,
+  state: IAutoMovieConstructionState.IState,
+  bandId: string,
+  bandFace: number,
+  child: IChildRailPublication,
+  vertices: number[],
+  n: number,
+  clock: (column: number) => number,
+  turn: number,
+): void {
+  const { band, rail } = child;
+  const rising: boolean = band.childPhases[n - 1]! > band.childPhases[0]!;
+  const order: number[] = Array.from(
+    { length: n },
+    (_: unknown, j: number): number => (rising ? j : n - 1 - j),
+  );
+  body.faces[child.index]!.cycles.push({
+    kind: child.kind,
+    vertices: order.map((k: number): number => vertices[k]!),
+    chart: order.map((k: number): [number, number] => [
+      rail.at(band.childPhases[k]!),
+      band.childPhases[k]!,
+    ]),
+    ...(rail.cut === undefined ? {} : { along: rail.at }),
+    ...ends(child.edge, n, band.length).child,
+    neighbours: order.map(
+      (k: number, j: number): IAutoMovieSolidCycle.INeighbour => {
+        const next: number = order[(j + 1) % n]!;
+        const wraps: boolean = j + 1 === n;
+        return {
+          face: bandFace,
+          from: [band.length, clock(k)],
+          to: [
+            band.length,
+            clock(next) + (wraps ? (rising ? turn : -turn) : 0),
+          ],
+        };
+      },
+    ),
+  });
+  state.faces.set(bandId, bandFace);
+  state.chains.set(bandId, band.chain);
+  state.chainList.push(band.chain);
+  state.chainSurfaces.push(child.face);
+}
+
+/*
+ * The child side of one split band, as both split forms hold it. The band
+ * fields are the ones shared by the binary and fan bands, whose host phase
+ * fields differ.
+ */
+interface IChildRailPublication {
+  index: number;
+  kind: "start" | "end";
+  rail: IRail;
+  band: Pick<
+    IAutoMovieConstructionSplitBand.IStrip,
+    "childPhases" | "length" | "chain"
+  >;
+  face: IAutoMovieSolidSurface;
+  edge: IAutoMovieConstructionBandEdge | undefined;
 }
 
 /*
@@ -1362,10 +1409,7 @@ function ends(
   edge: IAutoMovieConstructionBandEdge | undefined,
   count: number,
   length: number,
-): {
-  band: { exact?: IAutoMovieSolidCycle.IExact };
-  child: { exact?: IAutoMovieSolidCycle.IExact };
-} {
+): IEndsResult {
   if (edge === undefined) return { band: {}, child: {} };
   return {
     band: {
@@ -1390,7 +1434,16 @@ function ends(
  * A point of a band's loop with its first and second derivatives in the band's
  * clock.
  */
-type Loop = (clock: number) => { p: Vec3; d1: Vec3; d2: Vec3 };
+type Loop = (clock: number) => Loop.IResult;
+
+/** Named shapes of `Loop`. */
+namespace Loop {
+  export interface IResult {
+    p: Vec3;
+    d1: Vec3;
+    d2: Vec3;
+  }
+}
 
 /*
  * The host's end ring at a phase that runs at `rate` radians per radian of
@@ -1401,7 +1454,7 @@ function onRing(
   station: number,
   phase: number,
   rate: number,
-): { p: Vec3; d1: Vec3; d2: Vec3 } {
+): IOnRingResult {
   const j: IAutoMovieSolidSurface.IJet = host.jet(station, phase);
   return {
     p: [j.p[0], j.p[1], j.p[2]],
@@ -1418,7 +1471,7 @@ function onSeam(
   curve: IAutoMovieConstructionSplitSeam.ISeam,
   share: number,
   rate: number,
-): { p: Vec3; d1: Vec3; d2: Vec3 } {
+): IOnSeamResult {
   const r: IAutoMovieConstructionSplitSeam.IPoint = curve.at(share);
   const speed: number = rate * curve.length;
   return {
@@ -1481,10 +1534,11 @@ function chordLoop(
 ): Loop {
   const turn: number = 2 * Math.PI;
   const [alpha, beta]: [number, number] = arc;
-  const far = (phase: number): number =>
-    AutoMovieEngineSolidVector.norm(
+  function far(phase: number): number {
+    return AutoMovieEngineSolidVector.norm(
       AutoMovieEngineSolidVector.sub(curve.ends[0], host.jet(station, phase).p),
     );
+  }
   const reversed: boolean = far(beta) > far(alpha);
   return (clock: number): { p: Vec3; d1: Vec3; d2: Vec3 } => {
     const x: number = (((clock % turn) + turn) % turn) / Math.PI;
@@ -1528,4 +1582,59 @@ function cut(
  */
 function end(chain: IAutoMovieLoftChain, side: "bottom" | "top"): number {
   return chain.layers[side === "bottom" ? 0 : chain.layers.length - 1]!.y;
+}
+
+interface IConstructionSplitRealizeSeam {
+  curve: IAutoMovieConstructionSplitSeam.ISeam;
+  corner: number;
+}
+
+interface IConstructionSplitRealizeChildrenItem {
+  index: number;
+  surface: IAutoMovieSolidSurface;
+  rail: IRail;
+  kind: "start" | "end";
+  band: IAutoMovieConstructionSplitBand.IBand;
+  face: IAutoMovieSolidSurface;
+  edge: IAutoMovieConstructionBandEdge | undefined;
+}
+
+interface IFanChildrenItem {
+  index: number;
+  surface: IAutoMovieSolidSurface;
+  rail: IRail;
+  kind: "start" | "end";
+  band: IAutoMovieConstructionSplitBand.IFan;
+  face: IAutoMovieSolidSurface;
+  edge: IAutoMovieConstructionBandEdge | undefined;
+}
+
+interface IFanOrderedItem {
+  c: number;
+  k: number;
+}
+
+interface IEndsResultBand {
+  exact?: IAutoMovieSolidCycle.IExact;
+}
+
+interface IEndsResultChild {
+  exact?: IAutoMovieSolidCycle.IExact;
+}
+
+interface IOnRingResult {
+  p: Vec3;
+  d1: Vec3;
+  d2: Vec3;
+}
+
+interface IOnSeamResult {
+  p: Vec3;
+  d1: Vec3;
+  d2: Vec3;
+}
+
+interface IEndsResult {
+  band: IEndsResultBand;
+  child: IEndsResultChild;
 }

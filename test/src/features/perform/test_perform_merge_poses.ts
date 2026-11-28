@@ -9,32 +9,34 @@ import { TestValidator } from "@nestia/e2e";
 import { joint, makePose } from "../internal/fixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-const rootAt: (x: number) => IAutoMovieTransform = (
-  x: number,
-): IAutoMovieTransform => ({
-  translation: { x, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function rootAt(x: number): IAutoMovieTransform {
+  return {
+    translation: { x, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const flexionOf: (
+function flexionOf(
   pose: ReturnType<typeof makePose>,
   bone: Parameters<typeof joint>[0],
-) => number = (
-  pose: ReturnType<typeof makePose>,
-  bone: Parameters<typeof joint>[0],
-): number =>
-  pose.joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone)!
+): number {
+  return pose.joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone)!
     .flexion!;
+}
 
 /**
- * Observe ordered pose composition through mergePoses: disjoint joints survive, repeated bones and non-null roots use the later owner, and empty input rejects the absent base pose.
+ * Observe ordered pose composition through mergePoses: disjoint joints survive,
+ * repeated bones and non-null roots use the later owner, and empty input
+ * rejects the absent base pose.
  *
  * Scenarios:
  *
- * 1. Disjoint leg 20/arm 30 produce two joints, keep root X 5 through a later null root and retain skeleton-1.
+ * 1. Disjoint leg 20/arm 30 produce two joints, keep root X 5 through a later null
+ *    root and retain skeleton-1.
  * 2. A repeated spine produces one joint with later flexion 50 rather than 10.
- * 3. Later non-null root X 9 replaces X 2; the final empty-input assertion requires the documented error.
+ * 3. Later non-null root X 9 replaces X 2; the final empty-input assertion
+ *    requires the documented error.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs actual mergePoses on disjoint, colliding and rooted input lists and observes populations, selected flexions/root X, skeleton id and empty-input refusal. Concatenating collisions, averaging joints or clearing a root with null contradicts these assertions.
  * @evidence contracts/development/testing.md#independent-expectations Literal counts, skeleton-1 and selected 20/30/50/5/9 values follow ordered last-writer composition; nclose retains its original tolerance and the empty error text is literal. Inputs share a skeleton id, so the skeleton assertion does not distinguish first versus later skeleton selection; other joint axes and root rotation/scale are not compared.

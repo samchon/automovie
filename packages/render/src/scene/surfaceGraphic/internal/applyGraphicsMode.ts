@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderSurfaceGraphicKey } from "../../AutoMovieRenderSurfaceGraphicKey";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModeHandle } from "../../IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../../internal/overrideRenderModeMaterials";
 import { restoreRenderModeOnce } from "../../internal/restoreRenderModeOnce";
-import { AutoMovieRenderSurfaceGraphicKey } from "../../AutoMovieRenderSurfaceGraphicKey";
 
 /*
  * The `graphics` pass: surface graphics alone, drawn exactly as the beauty pass
@@ -37,18 +37,17 @@ export function applyGraphicsMode(
   });
 
   // Swap first: a refused swap restores itself and leaves the backdrop alone.
-  const holdout: IAutoMovieRenderModeHandle =
-    overrideRenderModeMaterials(
-      scene,
-      "graphics",
-      (
-        original: THREE.Material | THREE.Material[],
-      ): THREE.Material | THREE.Material[] =>
-        AutoMovieRenderThreeKind.isMaterial(original)
-          ? holdOut(original)
-          : original.map(holdOut),
-      (mesh: THREE.Mesh): boolean => graphics.has(mesh),
-    );
+  const holdout: IAutoMovieRenderModeHandle = overrideRenderModeMaterials(
+    scene,
+    "graphics",
+    (
+      original: THREE.Material | THREE.Material[],
+    ): THREE.Material | THREE.Material[] =>
+      AutoMovieRenderThreeKind.isMaterial(original)
+        ? holdOut(original)
+        : original.map(holdOut),
+    (mesh: THREE.Mesh): boolean => graphics.has(mesh),
+  );
   const background: THREE.Scene["background"] = scene.background;
   scene.background = null;
   return {
@@ -66,12 +65,10 @@ export function applyGraphicsMode(
  * depth-free material that multiplies the colour and alpha beneath it by one
  * minus that opacity; for any other, a depth-only material.
  */
-const holdOut: (original: THREE.Material) => THREE.MeshBasicMaterial = (
-  original: THREE.Material,
-): THREE.MeshBasicMaterial =>
-  original.transparent &&
-  original.blending === THREE.NormalBlending &&
-  original.opacity < 1
+function holdOut(original: THREE.Material): THREE.MeshBasicMaterial {
+  return original.transparent &&
+    original.blending === THREE.NormalBlending &&
+    original.opacity < 1
     ? new THREE.MeshBasicMaterial({
         transparent: true,
         opacity: original.opacity,
@@ -85,3 +82,4 @@ const holdOut: (original: THREE.Material) => THREE.MeshBasicMaterial = (
         blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       })
     : new THREE.MeshBasicMaterial({ colorWrite: false });
+}

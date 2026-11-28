@@ -21,9 +21,9 @@ import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { mixSeed } from "../../math/internal/mixSeed";
 import { renderDigest } from "../../render/internal/renderDigest";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
-import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { AutoMovieEngineFormationChunkSize } from "../AutoMovieEngineFormationChunkSize";
 import { formationSlotPosition } from "../formation/internal/formationSlotPosition";
+import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
 import { summarizeCompiledSlotRange } from "./summarizeCompiledSlotRange";
 
@@ -54,14 +54,13 @@ export function materializeCompiledFormation(
   props: IAutoMovieMaterializeCompiledFormation.IProps,
 ): IAutoMovieCompiledFormation {
   const formation: IAutoMovieFormationDesign = props.formation;
-  const grounded: {
-    formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
-    ground: IAutoMovieWorldSurface[];
-    footprint: IAutoMoviePlacementSummary | null;
-  } = groundFormation(formation, props.surfaces ?? []);
-  const position: (slot: number) => IAutoMovieVector3 = (
-    slot: number,
-  ): IAutoMovieVector3 => formationSlotPosition(grounded.formation, slot);
+  const grounded: IMaterializeCompiledFormationGrounded = groundFormation(
+    formation,
+    props.surfaces ?? [],
+  );
+  function position(slot: number): IAutoMovieVector3 {
+    return formationSlotPosition(grounded.formation, slot);
+  }
   const heroes: Set<number> = new Set(
     formation.heroOverrides.map(
       (hero: { slot: number; actor: string }): number => hero.slot,
@@ -73,14 +72,7 @@ export function materializeCompiledFormation(
       AutoMovieEngineFormationChunkSize,
       position,
     );
-  const chunks: {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    index: number;
-    start: number;
-    count: number;
-    anonymousCount: number;
-  }[] = measured.chunks.map(
+  const chunks: IMaterializeCompiledFormationChunk[] = measured.chunks.map(
     (
       chunk: (typeof measured.chunks)[number],
     ): {
@@ -98,55 +90,18 @@ export function materializeCompiledFormation(
       return { ...chunk, anonymousCount };
     },
   );
-  const summary: {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-  } = grounded.footprint ?? measured.summary;
-  const representation: {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-  } = compiledPopulationRepresentation({
-    model: formation.model,
-    tiers: (formation.lod ?? []).filter(
-      (item: IAutoMovieModelLod): boolean => item.tier !== "hero",
-    ),
-    models: props.models ?? new Map<string, IAutoMovieModel>(),
-    projectionRadii: props.projectionRadii ?? new Map<string, number>(),
-  });
-  const core: {
-    projectionRadius: number;
-    chunks: {
-      bounds: IAutoMovieFormationBounds;
-      centroid: IAutoMovieVector3;
-      index: number;
-      start: number;
-      count: number;
-      anonymousCount: number;
-    }[];
-    heroes: {
-      slot: number;
-      actor: string;
-      transform: {
-        translation: IAutoMovieVector3;
-        rotation: IAutoMovieQuaternion;
-        scale: { x: number; y: number; z: number };
-      };
-    }[];
-    lod: IAutoMovieCompiledFormationLod[];
-    phase: { seed: number };
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    version: 1;
-    id: string;
-    count: number;
-    anonymousCount: number;
-    model: string;
-    layout: IAutoMovieFormationLayout;
-    anchor: IAutoMovieVector3;
-    ground: IAutoMovieWorldSurface[];
-    facingDeg: number;
-    seed: number;
-  } = {
+  const summary: IMaterializeCompiledFormationSummary =
+    grounded.footprint ?? measured.summary;
+  const representation: IMaterializeCompiledFormationRepresentation =
+    compiledPopulationRepresentation({
+      model: formation.model,
+      tiers: (formation.lod ?? []).filter(
+        (item: IAutoMovieModelLod): boolean => item.tier !== "hero",
+      ),
+      models: props.models ?? new Map<string, IAutoMovieModel>(),
+      projectionRadii: props.projectionRadii ?? new Map<string, number>(),
+    });
+  const core: IMaterializeCompiledFormationCore = {
     version: 1 as const,
     id: formation.id,
     count: formation.count,
@@ -184,7 +139,10 @@ export function materializeCompiledFormation(
           actor: hero.actor,
           transform: AutoMovieEngineTransform.of(
             position(hero.slot),
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, formation.facingDeg),
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              formation.facingDeg,
+            ),
           ),
         }),
       ),
@@ -198,9 +156,7 @@ export function materializeCompiledFormation(
   };
   return {
     ...core,
-    digest: renderDigest(
-      AutoMovieEngineCanonicalJson.canonicalize(core),
-    ),
+    digest: renderDigest(AutoMovieEngineCanonicalJson.canonicalize(core)),
   };
 }
 
@@ -221,39 +177,12 @@ export function materializeCompiledFormation(
 const groundFormation: (
   formation: IAutoMovieFormationDesign,
   surfaces: readonly IAutoMovieWorldSurface[],
-) => {
-  formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
-  ground: IAutoMovieWorldSurface[];
-  /*
-   * The finished summary, or null when terrain still has to relieve it.
-   */ footprint: IAutoMoviePlacementSummary | null;
-} = (
+) => IGroundFormationResult = (
   formation: IAutoMovieFormationDesign,
   surfaces: readonly IAutoMovieWorldSurface[],
-): {
-  formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
-  ground: IAutoMovieWorldSurface[];
-  /*
-   * The finished summary, or null when terrain still has to relieve it.
-   */
-  footprint: IAutoMoviePlacementSummary | null;
-} => {
-  const flat: {
-    ground: never[];
-    id: string;
-    model: string;
-    count: number;
-    layout: IAutoMovieFormationLayout;
-    anchor: IAutoMovieVector3;
-    facingDeg: number;
-    seed: number;
-    capabilities: AutoMovieFormationCapability[];
-    heroOverrides: Array<{ slot: number; actor: string }>;
-  } = { ...formation, ground: [] };
-  const footprint: {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-  } = summarizeCompiledSlotRange(
+): IGroundFormationResultShape => {
+  const flat: IGroundFormationFlat = { ...formation, ground: [] };
+  const footprint: IGroundFormationFootprint = summarizeCompiledSlotRange(
     0,
     formation.count,
     (slot: number): IAutoMovieVector3 => formationSlotPosition(flat, slot),
@@ -270,13 +199,10 @@ const groundFormation: (
 /*
  * Does a surface footprint's XZ extent reach a formation's XZ extent?
  */
-const reachesFootprint: (
+function reachesFootprint(
   polygon: IAutoMovieWorldSurface["polygon"],
   bounds: IAutoMovieCompiledFormation["bounds"],
-) => boolean = (
-  polygon: IAutoMovieWorldSurface["polygon"],
-  bounds: IAutoMovieCompiledFormation["bounds"],
-): boolean => {
+): boolean {
   let minX: number = Infinity;
   let maxX: number = -Infinity;
   let minZ: number = Infinity;
@@ -293,4 +219,120 @@ const reachesFootprint: (
     minZ <= bounds.max.z &&
     maxZ >= bounds.min.z
   );
-};
+}
+
+interface IMaterializeCompiledFormationGrounded {
+  formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
+  ground: IAutoMovieWorldSurface[];
+  footprint: IAutoMoviePlacementSummary | null;
+}
+
+interface IMaterializeCompiledFormationChunk {
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
+  index: number;
+  start: number;
+  count: number;
+  anonymousCount: number;
+}
+
+interface IMaterializeCompiledFormationSummary {
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
+}
+
+interface IMaterializeCompiledFormationRepresentation {
+  lod: IAutoMovieCompiledFormationLod[];
+  projectionRadius: number;
+}
+
+interface IMaterializeCompiledFormationCoreChunk {
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
+  index: number;
+  start: number;
+  count: number;
+  anonymousCount: number;
+}
+
+interface IMaterializeCompiledFormationCoreHeroeTransformScale {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IMaterializeCompiledFormationCorePhase {
+  seed: number;
+}
+
+interface IGroundFormationResult {
+  formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
+  ground: IAutoMovieWorldSurface[];
+  /*
+   * The finished summary, or null when terrain still has to relieve it.
+   */ footprint: IAutoMoviePlacementSummary | null;
+}
+
+interface IGroundFormationFlatHeroOverride {
+  slot: number;
+  actor: string;
+}
+
+interface IGroundFormationFootprint {
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
+}
+
+interface IMaterializeCompiledFormationCoreHeroeTransform {
+  translation: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IMaterializeCompiledFormationCoreHeroeTransformScale;
+}
+
+interface IGroundFormationFlat {
+  ground: never[];
+  id: string;
+  model: string;
+  count: number;
+  layout: IAutoMovieFormationLayout;
+  anchor: IAutoMovieVector3;
+  facingDeg: number;
+  seed: number;
+  capabilities: AutoMovieFormationCapability[];
+  heroOverrides: Array<IGroundFormationFlatHeroOverride>;
+}
+
+interface IMaterializeCompiledFormationCoreHeroe {
+  slot: number;
+  actor: string;
+  transform: IMaterializeCompiledFormationCoreHeroeTransform;
+}
+
+interface IMaterializeCompiledFormationCore {
+  projectionRadius: number;
+  chunks: IMaterializeCompiledFormationCoreChunk[];
+  heroes: IMaterializeCompiledFormationCoreHeroe[];
+  lod: IAutoMovieCompiledFormationLod[];
+  phase: IMaterializeCompiledFormationCorePhase;
+  bounds: IAutoMovieFormationBounds;
+  centroid: IAutoMovieVector3;
+  version: 1;
+  id: string;
+  count: number;
+  anonymousCount: number;
+  model: string;
+  layout: IAutoMovieFormationLayout;
+  anchor: IAutoMovieVector3;
+  ground: IAutoMovieWorldSurface[];
+  facingDeg: number;
+  seed: number;
+}
+
+interface IGroundFormationResultShape {
+  formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
+  ground: IAutoMovieWorldSurface[];
+  /*
+   * The finished summary, or null when terrain still has to relieve it.
+   */
+  footprint: IAutoMoviePlacementSummary | null;
+}

@@ -120,7 +120,9 @@ export namespace humanCaneSweepTouches {
     wide: number,
     twoPoint: boolean,
   ): ITip {
-    const sideOf = (touch: ITouch): number => (touch.side === "left" ? 1 : -1);
+    function sideOf(touch: ITouch): number {
+      return touch.side === "left" ? 1 : -1;
+    }
     let i: number = touches.findIndex(
       (touch: ITouch): boolean => touch.at > seconds,
     );
@@ -133,7 +135,10 @@ export namespace humanCaneSweepTouches {
     const s: number = (seconds - a.at) / (b.at - a.at);
     return {
       lateral:
-        (sideOf(a) + (sideOf(b) - sideOf(a)) * AutoMovieEngineMotionSampling.minimumJerkShare(s)) * wide,
+        (sideOf(a) +
+          (sideOf(b) - sideOf(a)) *
+            AutoMovieEngineMotionSampling.minimumJerkShare(s)) *
+        wide,
       height: twoPoint ? LIFT * Math.sin(Math.PI * s) : 0,
     };
   }

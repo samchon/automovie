@@ -39,3 +39,4 @@ Checking a complete integer permutation ensures each interval corresponds to one
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The selector validates every input level and priority once, then filters the supplied order and measures extents from retained intervals. The result contains only the saved indices, extents and exclusion count.
+

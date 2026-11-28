@@ -1,17 +1,15 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSeesaw } from "../AutoMovieArchetypeSeesaw";
 
 /*
@@ -44,7 +42,7 @@ export function rideSeesaw(
     AutoMovieEngineQuaternion.DEG2RAD;
   ride.pushes.forEach((at: number, index: number): void => {
     const before: number = index === 0 ? ride.settle : ride.pushes[index - 1]!;
-    if (!(at >= before + ride.swing && ride.swing > 0))
+    if (at < before + ride.swing || ride.swing <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "seesaw",
@@ -55,7 +53,7 @@ export function rideSeesaw(
         fix: "space the push-offs at least one rock apart",
       });
   });
-  const angle = (seconds: number): number => {
+  function angle(seconds: number): number {
     // Held level until it is let go, the front end then drops to the ground.
     if (seconds <= ride.settle) return 0;
     const drop: number = AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -65,13 +63,15 @@ export function rideSeesaw(
     let from: number = limit;
     for (const at of ride.pushes) {
       if (seconds <= at) break;
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare((seconds - at) / ride.swing);
+      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - at) / ride.swing,
+      );
       const to: number = -from;
       if (share < 1) return from + (to - from) * share;
       from = to;
     }
     return from;
-  };
+  }
   return {
     limit,
     angle,

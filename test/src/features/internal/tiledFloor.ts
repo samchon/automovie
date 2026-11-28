@@ -8,23 +8,23 @@ import type {
 import { slab } from "./slab";
 
 /**
- * Place one centred slab per authored row/column at pitch tile+joint, with one merge group per tile and outer extents count*pitch-joint. Distances are metres; the parent supplies positive integral counts, positive tile/thickness and nonnegative joint width.
+ * Place one centred slab per authored row/column at pitch tile+joint, with one
+ * merge group per tile and outer extents count*pitch-joint. Distances are
+ * metres; the parent supplies positive integral counts, positive tile/thickness
+ * and nonnegative joint width.
  *
- * The slab input is shared across placements, while merge emits caller-owned geometry. O(rows*columns) member work/output preserves gaps rather than filling them or estimating installation waste; there is no cross-call mesh cache or real renderer.
+ * The slab input is shared across placements, while merge emits caller-owned
+ * geometry. O(rows*columns) member work/output preserves gaps rather than
+ * filling them or estimating installation waste; there is no cross-call mesh
+ * cache or real renderer.
  */
-export const tiledFloor: (props: {
+export function tiledFloor(props: {
   rows: number;
   columns: number;
   tile: number;
   joint: number;
   thickness: number;
-}) => IAutoMovieMeshAssembly = (props: {
-  rows: number;
-  columns: number;
-  tile: number;
-  joint: number;
-  thickness: number;
-}): IAutoMovieMeshAssembly => {
+}): IAutoMovieMeshAssembly {
   const pitch: number = props.tile + props.joint;
   const width: number = props.columns * pitch - props.joint;
   const depth: number = props.rows * pitch - props.joint;
@@ -44,4 +44,4 @@ export const tiledFloor: (props: {
         },
       });
   return AutoMovieEngineGeometry.mergeMeshParts(parts);
-};
+}

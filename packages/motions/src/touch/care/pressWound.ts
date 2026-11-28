@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMotionHumanCare,
-  IAutoMovieMotionHumanChainCore,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanCare } from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 
 /*
  * Press a wound with both palms and hold.
@@ -10,7 +9,7 @@ import type {
  * pressure is held.
  * Returns: The chain with the pressure appended.
  */
-export function pressWound<Chain extends IAutoMovieMotionHumanChainCore>(
+export function pressWound<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanCare.IPressWound,
 ): Chain {

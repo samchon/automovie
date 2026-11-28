@@ -8,29 +8,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanStance } from "@automovie/motions";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  AutoMovieMotionHumanLeg
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
-import {
-  AutoMovieMotionHumanLegPhrase
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLegPhrase";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanLeg } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanLegPhrase } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLegPhrase";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -88,24 +74,27 @@ export async function test_motions_compose_human_leg(): Promise<void> {
     ankle: base.limbs.leftLeg!.point,
     rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
   };
-  const along = (
-    dx: number,
-    dy: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement => ({
-    ...stance,
-    ankle: { ...stance.ankle, x: stance.ankle.x + dx, y: stance.ankle.y + dy },
-  });
-  const foot = (
+  function along(dx: number, dy: number): IAutoMovieMotionHumanFoot.IPlacement {
+    return {
+      ...stance,
+      ankle: {
+        ...stance.ankle,
+        x: stance.ankle.x + dx,
+        y: stance.ankle.y + dy,
+      },
+    };
+  }
+  function foot(
     primitive: IAutoMovieMotionHumanPrimitive,
     t: number,
     posture: IAutoMovieMotionHumanPosture = base,
-  ): IAutoMovieMotionHumanFoot.IPlacement => {
+  ): IAutoMovieMotionHumanFoot.IPlacement {
     const bone: IAutoMovieResolvedBone = poseBones(
       body,
       resolveHumanPosture(body, primitive.write(posture, t)),
     ).get("leftFoot")!;
     return { ankle: bone.worldPosition, rotation: bone.worldRotation };
-  };
+  }
 
   // 1. A plant.
   const plant: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.plant(
@@ -205,10 +194,12 @@ export async function test_motions_compose_human_leg(): Promise<void> {
       turn: 15,
       pitch: 0,
     });
-  const sole = (t: number, socket: "ball" | "heel"): IAutoMovieVector3 =>
-    HumanFoot.point(body, "left", socket, foot(pivot, t));
-  const flat = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-    Math.hypot(a.x - b.x, a.z - b.z);
+  function sole(t: number, socket: "ball" | "heel"): IAutoMovieVector3 {
+    return HumanFoot.point(body, "left", socket, foot(pivot, t));
+  }
+  function flat(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return Math.hypot(a.x - b.x, a.z - b.z);
+  }
   const ball: IAutoMovieVector3 = sole(0, "ball");
   const heel: IAutoMovieVector3 = sole(0, "heel");
   TestValidator.predicate(

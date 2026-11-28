@@ -1,4 +1,5 @@
-﻿import type {
+import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
@@ -16,7 +17,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
-import { HumanPropHandback } from "./HumanPropHandback";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
 import { launchPropProjectile } from "./launchPropProjectile";
@@ -305,13 +305,15 @@ export namespace HumanPropFlight {
     flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
   ): void {
     for (const [index, flight] of flights.entries()) {
-      const incoming = HumanPropHandback.predecessor(flight.published);
+      const incoming: IAutoMovieMotionPropLaunch | undefined =
+        flight.published.continues;
       if (incoming === undefined) continue;
 
-      const before = flights[index - 1];
+      const before: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
+        flights[index - 1];
       if (
         before?.published !== incoming ||
-        !(before.launch < flight.launch) ||
+        before.launch >= flight.launch ||
         before.supersededAt !== flight.launch
       )
         throw new AutoMovieMotionHumanRefusal({
@@ -325,28 +327,36 @@ export namespace HumanPropFlight {
           fix: "anchor the immediate incoming ball launch",
         });
 
-      const origin = HumanPropFlightFrame.sample(self, before, flight.launch);
-      const next = HumanPropFlightFrame.sample(self, flight, flight.launch);
-      const error = Math.hypot(
+      const origin: IAutoMovieRigidTransform = HumanPropFlightFrame.sample(
+        self,
+        before,
+        flight.launch,
+      );
+      const next: IAutoMovieRigidTransform = HumanPropFlightFrame.sample(
+        self,
+        flight,
+        flight.launch,
+      );
+      const error: number = Math.hypot(
         origin.position.x - next.position.x,
         origin.position.y - next.position.y,
         origin.position.z - next.position.z,
       );
-      const turn = origin.rotation;
-      const other = next.rotation;
-      const aligned = Math.hypot(
+      const turn: IAutoMovieQuaternion = origin.rotation;
+      const other: IAutoMovieQuaternion = next.rotation;
+      const aligned: number = Math.hypot(
         turn.x - other.x,
         turn.y - other.y,
         turn.z - other.z,
         turn.w - other.w,
       );
-      const negated = Math.hypot(
+      const negated: number = Math.hypot(
         turn.x + other.x,
         turn.y + other.y,
         turn.z + other.z,
         turn.w + other.w,
       );
-      if (!(error <= 1e-6 && Math.min(aligned, negated) <= 1e-6))
+      if (error > 1e-6 || Math.min(aligned, negated) > 1e-6)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           performer: flight.source.subject,
@@ -357,12 +367,12 @@ export namespace HumanPropFlight {
           fix: "keep the ball at its displayed incoming frame",
         });
 
-      const { sphere, touching } = flight.published;
+      const { sphere, touching }: IAutoMovieMotionPropLaunch = flight.published;
       if (
         sphere !== undefined &&
         touching !== undefined &&
         touching.length > 0 &&
-        touching.every((side) =>
+        touching.every((side: AutoMovieHumanSide): boolean =>
           HumanPropCatchHands.touches(
             self,
             flight.source.subject,
@@ -451,7 +461,7 @@ export namespace HumanPropFlight {
       ...(supersededAt === undefined ? {} : { supersededAt }),
       ...(capturedAt === undefined ? {} : { capturedAt }),
     };
-    if (!(through > 0)) return flight;
+    if (through <= 0) return flight;
     const captureHands: readonly HumanPropCatchHands.IApproach[] =
       HumanPropCatchHands.forLaunch(launch, grips, capturedAt);
 
@@ -473,12 +483,12 @@ export namespace HumanPropFlight {
       friction === undefined || prop.body === undefined
         ? prop
         : { ...prop, body: { ...prop.body, kineticFriction: friction } };
-    const meet = (
+    function meet(
       p: IAutoMovieProjectile,
       base: number,
       leave?: string,
       departing?: string,
-    ): IAutoMovieMotionHumanPropOutcome.IMeeting | null => {
+    ): IAutoMovieMotionHumanPropOutcome.IMeeting | null {
       const meeting: IAutoMovieMotionHumanPropOutcome.IMeeting | null =
         HumanPropSweep.sweep(
           self,
@@ -498,13 +508,13 @@ export namespace HumanPropFlight {
         base + meeting.hit.time >= through
         ? null
         : meeting;
-    };
-    const settle = (
+    }
+    function settle(
       m: IAutoMovieMotionHumanPropOutcome.IMeeting,
       p: IAutoMovieProjectile,
       base: number,
-    ): IAutoMovieMotionHumanPropFlight.IContact =>
-      HumanPropFlightFrame.contactOf(
+    ): IAutoMovieMotionHumanPropFlight.IContact {
+      return HumanPropFlightFrame.contactOf(
         self,
         outcomeProp,
         m,
@@ -512,6 +522,7 @@ export namespace HumanPropFlight {
         seconds + base,
         launch.sphere,
       );
+    }
 
     // A ball that starts resting on the floor and is kicked upward is
     // departing an existing support contact. Ask the engine to certify

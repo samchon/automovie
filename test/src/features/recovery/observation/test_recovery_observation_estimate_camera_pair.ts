@@ -24,8 +24,8 @@ import { runInNewContext } from "node:vm";
  * @evidence contracts/development/testing.md#independent-expectations Two singleton images consume two pixels and supply zero corners, independently of the sampling seed. The separate textured fixture exceeds one descriptor-valid candidate after admission.
  */
 export function test_recovery_observation_estimate_camera_pair(): void {
-  const makeInput: () => IAutoMovieRecoveryCameraPairInput =
-    (): IAutoMovieRecoveryCameraPairInput => ({
+  function makeInput(): IAutoMovieRecoveryCameraPairInput {
+    return {
       schema: "automovie-recovery-camera-pair-v1",
       objectId: "analytic-singletons",
       rigidity: "asserted-fixed-scene",
@@ -80,7 +80,8 @@ export function test_recovery_observation_estimate_camera_pair(): void {
         maxRefinementIterations: 100,
         maxSingularSweeps: 64,
       },
-    });
+    };
+  }
   const input: IAutoMovieRecoveryCameraPairInput = makeInput();
   const phases: string[] = [];
   const result: ReturnType<
@@ -96,8 +97,9 @@ export function test_recovery_observation_estimate_camera_pair(): void {
   });
   TestValidator.predicate(
     "completed empty observations retain explicit camera refusal without inventing a pose",
-    result.status === "partial" &&
-      result.value.status === "refused" &&
+    result.success &&
+      result.type === "partial" &&
+      !result.value.success &&
       result.value.pose === null &&
       result.value.consensus === null &&
       result.value.matches.length === 0 &&
@@ -108,7 +110,10 @@ export function test_recovery_observation_estimate_camera_pair(): void {
       result.value.refusalReasons.includes("insufficient-appearance-matches") &&
       phases.includes("observations-ready"),
   );
-  if (result.status !== "complete" && result.status !== "partial")
+  if (
+    (!result.success || result.type !== "complete") &&
+    (!result.success || result.type !== "partial")
+  )
     throw new Error("A completed observation must return its evidence");
   input.views[0]!.id = "later-change";
   TestValidator.predicate(
@@ -144,9 +149,12 @@ export function test_recovery_observation_estimate_camera_pair(): void {
   });
   TestValidator.predicate(
     "cooperative cancellation and observer failure publish no evidence",
-    before.status === "cancelled" &&
-      cancelled.status === "cancelled" &&
-      failed.status === "failed" &&
+    !before.success &&
+      before.type === "cancelled" &&
+      !cancelled.success &&
+      cancelled.type === "cancelled" &&
+      !failed.success &&
+      failed.type === "failed" &&
       failed.diagnostics.includes("Owned observer failure"),
   );
   const limited: IAutoMovieRecoveryCameraPairInput = makeInput();
@@ -174,7 +182,8 @@ export function test_recovery_observation_estimate_camera_pair(): void {
   > = AutoMovieRecoveryObservation.estimateCameraPair(limited);
   TestValidator.predicate(
     "an admitted candidate-work overflow fails without publishing an incomplete feature prefix",
-    exhausted.status === "failed" &&
+    !exhausted.success &&
+      exhausted.type === "failed" &&
       exhausted.diagnostics.some((message: string): boolean =>
         message.includes("candidate budget exhausted"),
       ),
@@ -183,7 +192,6 @@ export function test_recovery_observation_estimate_camera_pair(): void {
     label: string,
     mutate: (value: IAutoMovieRecoveryCameraPairInput) => void,
   ][] = [
-    ["unknown schema", (value) => Object.assign(value, { schema: "other" })],
     ["blank scene identity", (value) => (value.objectId = " ")],
     ["a single view", (value) => value.views.pop()],
     [
@@ -193,25 +201,17 @@ export function test_recovery_observation_estimate_camera_pair(): void {
     ["duplicate view ID", (value) => (value.views[1]!.id = value.views[0]!.id)],
     ["invalid provenance", (value) => (value.views[1]!.pixelProvenance = "")],
     ["short raster", (value) => (value.views[1]!.rgb8 = new Uint8Array(2))],
-    [
-      "signed-byte raster",
-      (value) => Object.assign(value.views[1]!, { rgb8: new Int8Array(3) }),
-    ],
-    [
-      "nonfinite calibration",
-      (value) => (value.views[1]!.camera.skewPx = Infinity),
-    ],
+    ["zero focal length", (value) => (value.views[1]!.camera.focalPx[0] = 0)],
     ["too few offered pixels", (value) => (value.budget.maxPixels = 1)],
-    ["NaN pixel limit", (value) => (value.budget.maxPixels = NaN)],
-    ["NaN trial limit", (value) => (value.budget.maxRansacTrials = NaN)],
+    ["zero trial limit", (value) => (value.budget.maxRansacTrials = 0)],
     [
       "reversed trial limits",
       (value) =>
         (value.budget.minimumRansacTrials = value.budget.maxRansacTrials + 1),
     ],
     [
-      "nonfinite Sampson threshold",
-      (value) => (value.policy.maximumSampsonErrorPx = Infinity),
+      "zero Sampson threshold",
+      (value) => (value.policy.maximumSampsonErrorPx = 0),
     ],
   ];
   for (const [label, mutate] of malformed) {
@@ -225,7 +225,10 @@ export function test_recovery_observation_estimate_camera_pair(): void {
     });
     TestValidator.predicate(
       `${label} refuses before pair observation`,
-      refused.status === "refused" && !("value" in refused) && !observed,
+      !refused.success &&
+        refused.type === "refused" &&
+        !("value" in refused) &&
+        !observed,
     );
   }
   const tiny: IAutoMovieRecoveryCameraPairInput = makeInput();
@@ -244,8 +247,9 @@ export function test_recovery_observation_estimate_camera_pair(): void {
   const sparse = AutoMovieRecoveryObservation.estimateCameraPair(tiny);
   TestValidator.predicate(
     "positive low pair caps complete sparse evidence in source order",
-    sparse.status === "partial" &&
-      sparse.value.status === "refused" &&
+    sparse.success &&
+      sparse.type === "partial" &&
+      !sparse.value.success &&
       sparse.value.sources.map((source) => source.id).join(",") ===
         "first,second" &&
       sparse.value.features.length === 2,

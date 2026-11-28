@@ -8,10 +8,10 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { applyIterativeIK } from "./applyIterativeIK";
 import { blendVec } from "./blendVec";
 import { readWorld } from "./readWorld";
@@ -22,7 +22,7 @@ import { validateInfluence } from "./validateInfluence";
  * Apply world-space aim, parent and analytic/iterative IK in producer order,
  * updating matrices and recomposing affected descendants. Springs and malformed
  * two-bone chains remain deferred. Geometry must be admitted
- * finite/nondegenerate and TRS-decomposable; partial influence and epsilon
+ * nondegenerate and TRS-decomposable; partial influence and epsilon
  * reach shells are numerical policies rather than anatomical ROM guarantees.
  */
 export function resolveWorldDrivers(
@@ -44,26 +44,19 @@ export function resolveWorldDrivers(
   return deferred;
 }
 
-const applyAim: (
+function applyAim(
   d: IAutoMovieAimDriver,
   world: Map<string, number[]>,
   localById: Map<string, IAutoMovieTransform>,
   childrenById: Map<string, string[]>,
-) => void = (
-  d: IAutoMovieAimDriver,
-  world: Map<string, number[]>,
-  localById: Map<string, IAutoMovieTransform>,
-  childrenById: Map<string, string[]>,
-): void => {
+): void {
   validateInfluence("aim", d.influence);
   validateAimVector("aimAxis", d.aimAxis);
   validateAimVector("upAxis", d.upAxis);
   validateAimVector("worldUp", d.worldUp);
-  const dec: {
-    position: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IAutoMovieVector3;
-  } = AutoMovieEngineMatrix4.decompose(readWorld(world, d.owner, "aim owner"));
+  const dec: IApplyAimDec = AutoMovieEngineMatrix4.decompose(
+    readWorld(world, d.owner, "aim owner"),
+  );
   const dir: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineMatrix4.position(readWorld(world, d.target, "aim target")),
     dec.position,
@@ -79,36 +72,30 @@ const applyAim: (
     aimed,
     d.influence,
   );
-  world.set(d.owner, AutoMovieEngineMatrix4.compose(dec.position, blended, dec.scale));
+  world.set(
+    d.owner,
+    AutoMovieEngineMatrix4.compose(dec.position, blended, dec.scale),
+  );
   recompose(d.owner, world, localById, childrenById);
-};
+}
 
 /*
  * Child-Of: the owner inherits the parent node's world frame, component by
  * component (translation / rotation / scale), keeping its own value for the
  * components the flags leave off. Then its subtree recomposes.
  */
-const applyParent: (
+function applyParent(
   d: IAutoMovieParentDriver,
   world: Map<string, number[]>,
   localById: Map<string, IAutoMovieTransform>,
   childrenById: Map<string, string[]>,
-) => void = (
-  d: IAutoMovieParentDriver,
-  world: Map<string, number[]>,
-  localById: Map<string, IAutoMovieTransform>,
-  childrenById: Map<string, string[]>,
-): void => {
-  const own: {
-    position: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IAutoMovieVector3;
-  } = AutoMovieEngineMatrix4.decompose(readWorld(world, d.owner, "parent owner"));
-  const par: {
-    position: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IAutoMovieVector3;
-  } = AutoMovieEngineMatrix4.decompose(readWorld(world, d.parent, "parent parent"));
+): void {
+  const own: IApplyParentOwn = AutoMovieEngineMatrix4.decompose(
+    readWorld(world, d.owner, "parent owner"),
+  );
+  const par: IApplyParentPar = AutoMovieEngineMatrix4.decompose(
+    readWorld(world, d.parent, "parent parent"),
+  );
   world.set(
     d.owner,
     AutoMovieEngineMatrix4.compose(
@@ -118,7 +105,7 @@ const applyParent: (
     ),
   );
   recompose(d.owner, world, localById, childrenById);
-};
+}
 
 /*
  * Analytic two-bone IK: rotate a 3-node limb (`root → mid → tip`) so the tip
@@ -131,17 +118,12 @@ const applyParent: (
  * Operates directly on the chain's world matrices (the renderer consumes world
  * transforms), so it needs no world→local round-trip.
  */
-const applyTwoBoneIK: (
+function applyTwoBoneIK(
   d: IAutoMovieIKDriver,
   world: Map<string, number[]>,
   localById: Map<string, IAutoMovieTransform>,
   childrenById: Map<string, string[]>,
-) => void = (
-  d: IAutoMovieIKDriver,
-  world: Map<string, number[]>,
-  localById: Map<string, IAutoMovieTransform>,
-  childrenById: Map<string, string[]>,
-): void => {
+): void {
   validateInfluence("two-bone IK", d.influence);
   const rootId: string = d.chain[0]!;
   const midId: string = d.chain[1]!;
@@ -160,16 +142,19 @@ const applyTwoBoneIK: (
   const lower: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tipP, midP);
   const l1: number = AutoMovieEngineVector3.length(upper);
   const l2: number = AutoMovieEngineVector3.length(lower);
-  if (!(l1 > 0))
+  if (l1 <= 0)
     throw new Error(
       `world driver two-bone IK upper bone length must be > 0, but was ${l1}`,
     );
-  if (!(l2 > 0))
+  if (l2 <= 0)
     throw new Error(
       `world driver two-bone IK lower bone length must be > 0, but was ${l2}`,
     );
 
-  const toGoal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goalP, rootP);
+  const toGoal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    goalP,
+    rootP,
+  );
   const goalLen: number = AutoMovieEngineVector3.length(toGoal);
   const reach: number = clamp(
     goalLen,
@@ -185,7 +170,9 @@ const applyTwoBoneIK: (
   const poleRef: IAutoMovieVector3 =
     d.pole !== null && d.pole.node !== null
       ? AutoMovieEngineVector3.subtract(
-          AutoMovieEngineMatrix4.position(readWorld(world, d.pole.node, "two-bone IK pole")),
+          AutoMovieEngineMatrix4.position(
+            readWorld(world, d.pole.node, "two-bone IK pole"),
+          ),
           rootP,
         )
       : upper;
@@ -209,7 +196,10 @@ const applyTwoBoneIK: (
   );
   const newMid: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     rootP,
-    AutoMovieEngineVector3.scale(AutoMovieEngineQuaternion.rotateVector(bend, dir), l1),
+    AutoMovieEngineVector3.scale(
+      AutoMovieEngineQuaternion.rotateVector(bend, dir),
+      l1,
+    ),
   );
   const newTip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     rootP,
@@ -218,27 +208,20 @@ const applyTwoBoneIK: (
 
   const rootDelta: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
     AutoMovieEngineVector3.normalize(upper),
-    AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(newMid, rootP)),
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(newMid, rootP),
+    ),
   );
   const midDelta: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
     AutoMovieEngineVector3.normalize(lower),
-    AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(newTip, newMid)),
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(newTip, newMid),
+    ),
   );
-  const rootDec: {
-    position: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IAutoMovieVector3;
-  } = AutoMovieEngineMatrix4.decompose(rootM);
-  const midDec: {
-    position: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IAutoMovieVector3;
-  } = AutoMovieEngineMatrix4.decompose(midM);
-  const tipDec: {
-    position: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IAutoMovieVector3;
-  } = AutoMovieEngineMatrix4.decompose(tipM);
+  const rootDec: IApplyTwoBoneIKRootDec =
+    AutoMovieEngineMatrix4.decompose(rootM);
+  const midDec: IApplyTwoBoneIKMidDec = AutoMovieEngineMatrix4.decompose(midM);
+  const tipDec: IApplyTwoBoneIKTipDec = AutoMovieEngineMatrix4.decompose(tipM);
   const t: number = d.influence;
 
   world.set(
@@ -267,39 +250,42 @@ const applyTwoBoneIK: (
   );
   world.set(
     tipId,
-    AutoMovieEngineMatrix4.compose(blendVec(tipP, newTip, t), tipDec.rotation, tipDec.scale),
+    AutoMovieEngineMatrix4.compose(
+      blendVec(tipP, newTip, t),
+      tipDec.rotation,
+      tipDec.scale,
+    ),
   );
   recompose(tipId, world, localById, childrenById);
-};
+}
 
-const clamp: (x: number, lo: number, hi: number) => number = (
-  x: number,
-  lo: number,
-  hi: number,
-): number => Math.min(hi, Math.max(lo, x));
+function clamp(x: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, x));
+}
 
-const validateAimVector: (
+function validateAimVector(
   label: "aimAxis" | "upAxis" | "worldUp",
   value: IAutoMovieVector3,
-) => void = (
-  label: "aimAxis" | "upAxis" | "worldUp",
-  value: IAutoMovieVector3,
-): void => {
+): void {
   if (AutoMovieEngineVector3.length(value) === 0)
     throw new Error(`world driver aim ${label} must be non-zero`);
-};
+}
 
 /*
  * Some unit vector perpendicular to `v` (for a straight limb's free bend).
  */
-const anyPerp: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-  v: IAutoMovieVector3,
-): IAutoMovieVector3 => {
-  const c: IAutoMovieVector3 = AutoMovieEngineVector3.cross(v, { x: 0, y: 1, z: 0 });
+function anyPerp(v: IAutoMovieVector3): IAutoMovieVector3 {
+  const c: IAutoMovieVector3 = AutoMovieEngineVector3.cross(v, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   return AutoMovieEngineVector3.length(c) > 1e-6
     ? AutoMovieEngineVector3.normalize(c)
-    : AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(v, { x: 1, y: 0, z: 0 }));
-};
+    : AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(v, { x: 1, y: 0, z: 0 }),
+      );
+}
 
 /*
  * The world-space orientation that points `aimAxis` (owner-local) along `dir`,
@@ -307,17 +293,12 @@ const anyPerp: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
  * (the standard two-step aim constraint). If `worldUp` (or the rolled up
  * vector) is parallel to `dir` the roll is undefined and skipped.
  */
-const aimRotation: (
+function aimRotation(
   dir: IAutoMovieVector3,
   aimAxis: IAutoMovieVector3,
   upAxis: IAutoMovieVector3,
   worldUp: IAutoMovieVector3,
-) => IAutoMovieQuaternion = (
-  dir: IAutoMovieVector3,
-  aimAxis: IAutoMovieVector3,
-  upAxis: IAutoMovieVector3,
-  worldUp: IAutoMovieVector3,
-): IAutoMovieQuaternion => {
+): IAutoMovieQuaternion {
   const f: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(dir);
   const r1: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
     AutoMovieEngineVector3.normalize(aimAxis),
@@ -335,23 +316,66 @@ const aimRotation: (
 
   const du: IAutoMovieVector3 = AutoMovieEngineVector3.scale(desired, 1 / dl);
   const cu: IAutoMovieVector3 = AutoMovieEngineVector3.scale(current, 1 / cl);
-  const cos: number = Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(cu, du)));
-  const sin: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(cu, du), f);
+  const cos: number = Math.max(
+    -1,
+    Math.min(1, AutoMovieEngineVector3.dot(cu, du)),
+  );
+  const sin: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.cross(cu, du),
+    f,
+  );
   const r2: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     f,
     (Math.atan2(sin, cos) * 180) / Math.PI,
   );
   return AutoMovieEngineQuaternion.multiply(r2, r1);
-};
+}
 
 /*
  * Component of `v` perpendicular to the unit axis `f`.
  */
-const projectPerp: (
+function projectPerp(
   v: IAutoMovieVector3,
   f: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  v: IAutoMovieVector3,
-  f: IAutoMovieVector3,
-): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(f, AutoMovieEngineVector3.dot(v, f)));
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.subtract(
+    v,
+    AutoMovieEngineVector3.scale(f, AutoMovieEngineVector3.dot(v, f)),
+  );
+}
+
+interface IApplyAimDec {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}
+
+interface IApplyParentOwn {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}
+
+interface IApplyParentPar {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}
+
+interface IApplyTwoBoneIKRootDec {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}
+
+interface IApplyTwoBoneIKMidDec {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}
+
+interface IApplyTwoBoneIKTipDec {
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  scale: IAutoMovieVector3;
+}

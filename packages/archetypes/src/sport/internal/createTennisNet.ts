@@ -1,15 +1,13 @@
-import type { AutoMovieArchetypeTennisNet } from "../AutoMovieArchetypeTennisNet";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeTennisNet } from "../AutoMovieArchetypeTennisNet";
 import { GoalBuild } from "./GoalBuild";
 import { buildTennisNet } from "./buildTennisNet";
-import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
 
 /*
  * A tennis net with centre strap, sagging cord and post grips.
@@ -27,7 +25,10 @@ import type { AutoMovieArchetypeGoal } from "../AutoMovieArchetypeGoal";
 export function createTennisNet(
   params: AutoMovieArchetypeTennisNet.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTennisNet.Affordance, AutoMovieArchetypeTennisNet.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeTennisNet.Affordance,
+  AutoMovieArchetypeTennisNet.Dimension
+> {
   const {
     builder,
     d,
@@ -113,13 +114,7 @@ function tennis(builder: Builder, d: Drawn): void {
       { color: "#1d1d1d", density: 0.05, opacity: 0 },
     );
   }
-  const net: { twine: IAutoMovieMesh; tape: IAutoMovieMesh } = buildTennisNet(
-    x,
-    centre,
-    post,
-    CORD,
-    STRAP,
-  );
+  const net: ITennisNet = buildTennisNet(x, centre, post, CORD, STRAP);
   const origin: ReturnType<typeof v> = v(0, 0, 0);
   builder.visualMesh("net-twine", net.twine, origin, { color: "#1d1d1d" });
   builder.visualMesh("net-tape", net.tape, origin, { color: "#f7f7f7" });
@@ -135,4 +130,9 @@ function tennis(builder: Builder, d: Drawn): void {
     length: STRAP,
   });
   GoalBuild.posts(builder, x, tall, bar);
+}
+
+interface ITennisNet {
+  twine: IAutoMovieMesh;
+  tape: IAutoMovieMesh;
 }

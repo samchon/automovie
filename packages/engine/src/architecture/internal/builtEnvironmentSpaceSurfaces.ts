@@ -25,7 +25,7 @@ import { requireBuiltSpace } from "./requireBuiltSpace";
 export function builtEnvironmentSpaceSurfaces(
   environment: IAutoMovieBuiltEnvironment,
   spaceId: string,
-): Array<{ space: string; surface: string; walkable: boolean }> {
+): IAutoMovieBuiltEnvironment.ISpaceSurface[] {
   requireBuiltSpace(environment, spaceId);
   const included: Set<string> = builtSpaceSubtree(environment.spaces, spaceId);
   const walkable: Set<string> = new Set(environment.walkable);
@@ -36,7 +36,7 @@ export function builtEnvironmentSpaceSurfaces(
     .map(
       (
         entry: IAutoMovieBuiltSurface,
-      ): { space: string; surface: string; walkable: boolean } => ({
+      ): IAutoMovieBuiltEnvironment.ISpaceSurface => ({
         space: entry.space,
         surface: entry.surface.id,
         walkable: walkable.has(entry.surface.id),

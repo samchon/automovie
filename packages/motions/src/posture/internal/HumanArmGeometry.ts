@@ -2,11 +2,11 @@ import {
   AutoMovieEngineDefaultJointAxes,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineKinematicsJointRotation,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineSwingTwistRange,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineKinematicsJointRotation,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -89,35 +89,43 @@ export namespace HumanArmGeometry {
       hand: `${side}Hand`,
     };
     const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-      AutoMovieEngineKinematics.skeletonJointAxes(body.skeleton, AutoMovieEngineHumanoidJointAxes);
+      AutoMovieEngineKinematics.skeletonJointAxes(
+        body.skeleton,
+        AutoMovieEngineHumanoidJointAxes,
+      );
     const lowerBone: IAutoMovieBone = find(body, bones.lower);
-    const lower: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-      bones.lower,
-      lowerBone.constraint ?? null,
-    );
+    const lower: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(
+        bones.lower,
+        lowerBone.constraint ?? null,
+      );
     const handBone: IAutoMovieBone = find(body, bones.hand);
-    const hand: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-      bones.hand,
-      handBone.constraint ?? null,
-    );
-    const has: (
+    const hand: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(
+        bones.hand,
+        handBone.constraint ?? null,
+      );
+    function has(
       c: IAutoMovieJointConstraint | null,
       key: PrepareHasKey,
-    ) => boolean = (
-      c: IAutoMovieJointConstraint | null,
-      key: PrepareHasKey2,
-    ): boolean => c === null || c[key] !== null;
+    ): boolean {
+      return c === null || c[key] !== null;
+    }
     const bases: Map<AutoMovieHumanoidBone, IAutoMovieJointAxes> = new Map();
     for (const bone of [bones.upper, bones.lower, bones.hand])
       bases.set(
         bone,
-        AutoMovieEngineKinematics.normalizeJointAxes(axes[bone] ?? AutoMovieEngineDefaultJointAxes, `arm axes: ${bone}`),
+        AutoMovieEngineKinematics.normalizeJointAxes(
+          axes[bone] ?? AutoMovieEngineDefaultJointAxes,
+          `arm axes: ${bone}`,
+        ),
       );
     const upperBone: IAutoMovieBone = find(body, bones.upper);
-    const upperConstraint: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint(
-      bones.upper,
-      upperBone.constraint ?? null,
-    )!;
+    const upperConstraint: IAutoMovieJointConstraint =
+      AutoMovieEngineKinematics.getConstraint(
+        bones.upper,
+        upperBone.constraint ?? null,
+      )!;
     return {
       body,
       bones,
@@ -128,7 +136,10 @@ export namespace HumanArmGeometry {
       },
       joint: AutoMovieEngineSwingTwistRange.prepare(
         bones.upper,
-        AutoMovieEngineSwingTwistRange.fromAxes(bones.upper, axes[bones.upper])!,
+        AutoMovieEngineSwingTwistRange.fromAxes(
+          bones.upper,
+          axes[bones.upper],
+        )!,
         upperConstraint,
       ),
       axes,
@@ -148,14 +159,20 @@ export namespace HumanArmGeometry {
         has(hand, "abduction"),
         has(hand, "twist"),
       ],
-      clamp: AutoMovieEngineKinematics.prepareClampJointToSkeleton(body.skeleton, axes),
+      clamp: AutoMovieEngineKinematics.prepareClampJointToSkeleton(
+        body.skeleton,
+        axes,
+      ),
       basis: (
         bone: AutoMovieHumanoidBone,
         path: string,
       ): IAutoMovieJointAxes => {
         return (
           bases.get(bone) ??
-          AutoMovieEngineKinematics.normalizeJointAxes(axes[bone] ?? AutoMovieEngineDefaultJointAxes, path)
+          AutoMovieEngineKinematics.normalizeJointAxes(
+            axes[bone] ?? AutoMovieEngineDefaultJointAxes,
+            path,
+          )
         );
       },
     };
@@ -291,19 +308,20 @@ export namespace HumanArmGeometry {
     c: readonly number[],
     turned: IAutoMovieQuaternion = shoulder(setup, c),
   ): IAutoMovieMotionHumanArmClearance.IArm {
-    const read: IArmRead = AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-      turned,
-      setup.basis(setup.bones.upper, "decomposeJointRotation axes"),
-      AutoMovieEngineHumanoidRestFrame[setup.bones.upper],
-      {
-        bone: setup.bones.upper,
-        constraint:
-          setup.constraint.upper.swingTwist !== undefined &&
-          setup.constraint.upper.swingTwist !== null
-            ? setup.constraint.upper
-            : { ...setup.constraint.upper, swingTwist: null },
-      },
-    );
+    const read: IArmRead =
+      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+        turned,
+        setup.basis(setup.bones.upper, "decomposeJointRotation axes"),
+        AutoMovieEngineHumanoidRestFrame[setup.bones.upper],
+        {
+          bone: setup.bones.upper,
+          constraint:
+            setup.constraint.upper.swingTwist !== undefined &&
+            setup.constraint.upper.swingTwist !== null
+              ? setup.constraint.upper
+              : { ...setup.constraint.upper, swingTwist: null },
+        },
+      );
     return {
       upper: [read.flexion, read.abduction, read.twist],
       lower: [c[3]!, c[4]!, c[5]!],
@@ -354,11 +372,6 @@ type IArmRead = { flexion: number; abduction: number; twist: number };
  * The record of `IEncodePlace`'s site.
  */
 type IEncodePlace = { x: number; y: number; twist: number };
-
-/*
- * The alternatives of `PrepareHasKey2`'s site.
- */
-type PrepareHasKey2 = "flexion" | "abduction" | "twist";
 
 /*
  * The alternatives of `PrepareHasKey`'s site.

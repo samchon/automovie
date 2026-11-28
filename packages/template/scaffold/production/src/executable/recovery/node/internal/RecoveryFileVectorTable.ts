@@ -10,11 +10,12 @@
  */
 export interface RecoveryFileVectorTable {
   /**
-   * Append one finite triple at the next logical row; failures terminally latch.
+   * Append one finite triple at the next logical row; failures terminally
+   * latch.
    *
    * @evidence contracts/development/implementation.md#principled-implementation The table checks triple length and copies the elements before storage. The logical count advances after the next row is written. The caller supplies finite numbers, since binary64 encoding also accepts nonfinite values.
    * @evidence contracts/development/implementation.md#efficient-algorithms Append alone creates rows and enforces the declared population ceiling. Three encodings follow bounded page lookup. A miss can flush one dirty victim and read one existing valid prefix; short I/O can require multiple callbacks per transfer. Sequential appends reuse the current dirty page. The input is borrowed only during the call; the table retains at most three private pages.
-   * @evidence contracts/development/common.md#meaningful-documentation States finite-triple admission, next-row addressing and terminal failure.
+   * @evidence contracts/development/common.md#meaningful-documentation States triple admission, next-row addressing and terminal failure.
    */
   append: (value: readonly number[]) => void;
 
@@ -28,7 +29,7 @@ export interface RecoveryFileVectorTable {
   read: (index: number) => [number, number, number];
 
   /**
-   * Replace an existing row after all three finite values have been admitted.
+   * Replace an existing row after all three values have been admitted.
    *
    * @evidence contracts/development/implementation.md#principled-implementation Address-range and triple-length checks precede mutation. Ordered reads at the caller's integer address see the written binary64 values. The caller supplies finite numbers.
    * @evidence contracts/development/implementation.md#efficient-algorithms Update cannot change logical population or create an address. Three encodings follow bounded page lookup. A miss can flush one dirty victim and read one valid prefix; short I/O can require multiple callbacks per transfer. The owned dirty page retains the latest replacement until flush. A transient copied triple and at most three cache pages are retained.
@@ -37,7 +38,8 @@ export interface RecoveryFileVectorTable {
   update: (index: number, value: readonly number[]) => void;
 
   /**
-   * Flush valid dirty prefixes, then forbid row access; successful calls repeat safely.
+   * Flush valid dirty prefixes, then forbid row access; successful calls repeat
+   * safely.
    *
    * @evidence contracts/development/implementation.md#principled-implementation Success follows every required flush; the first failed value, including undefined, remains terminal. Neither finish failure nor unfinished backing grants output qualification.
    * @evidence contracts/development/implementation.md#efficient-algorithms At most three dirty valid page prefixes are traversed. Clean pages and repeated successful finish perform no transfer. The table retains its pages until the caller releases the table. The caller closes the descriptor separately.
@@ -46,7 +48,8 @@ export interface RecoveryFileVectorTable {
   finish: () => void;
 
   /**
-   * Copy call-local logical population, allocated bytes, transfer counts and state.
+   * Copy call-local logical population, allocated bytes, transfer counts and
+   * state.
    *
    * @evidence contracts/development/implementation.md#principled-implementation Counters describe actual attempted transfers and logical rows, not uncommitted file length. Statistics do not certify model completion, peak process memory or speedup.
    * @evidence contracts/development/implementation.md#efficient-algorithms Observation returns immutable-by-copy scalar metadata without exposing pages. Copies six scalar fields in constant work. Existing counters are observed without rereading or flushing backing. One small result transfers to the caller without retaining cache references.

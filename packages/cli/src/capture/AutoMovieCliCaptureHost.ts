@@ -1,18 +1,28 @@
 import type {
   IAutoMovieCaptureCell,
+  IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
+  IAutoMovieCaptureFolderOpenProps,
   IAutoMovieCapturePlan,
-  IAutoMovieCaptureRecord,
+  IAutoMovieCapturePlanProps,
+  IAutoMovieDialogueMouthTrack,
+  IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionFrameRate,
+  IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
-import type * as Render from "@automovie/render";
+import type {
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderDrawSession,
+} from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type * as Playwright from "playwright-core";
 
-import { loadProductionModule } from "../production/internal/loadProductionModule";
 import { readPageTimeout } from "../page/internal/readPageTimeout";
-import { readRevisionImplementation } from "../production/internal/readRevisionImplementation";
 import { serveDrawPageImplementation } from "../page/internal/serveDrawPageImplementation";
+import { loadProductionModule } from "../production/internal/loadProductionModule";
+import { readRevisionImplementation } from "../production/internal/readRevisionImplementation";
 import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
 import type { IAutoMovieCliCaptureHostInput } from "./IAutoMovieCliCaptureHostInput";
 import type { IAutoMovieCliCaptureSessionInput } from "./IAutoMovieCliCaptureSessionInput";
@@ -32,10 +42,10 @@ import { launchChromiumImplementation } from "./internal/launchChromiumImplement
  * `node:fs/promises` as storage and the page's draw function as the draw, so
  * every saved picture comes from the draw function. `close` ends the browser
  * and the server and deletes the built page. `session` opens one subject for
- * any other host that draws through the page, such as `AutoMovieCliRender.renderVideo`.
- * The `automovie capture` and `automovie render` commands use one host for one
- * subject; a package with many subjects, such as the motion cases, uses one
- * host for all of them.
+ * any other host that draws through the page, such as
+ * `AutoMovieCliRender.renderVideo`. The `automovie capture` and `automovie
+ * render` commands use one host for one subject; a package with many subjects,
+ * such as the motion cases, uses one host for all of them.
  *
  * ```ts
  * const host = await AutoMovieCliCaptureHost.open({
@@ -56,7 +66,7 @@ export class AutoMovieCliCaptureHost {
    * The production's `@automovie/render`, which drew the page; a host that
    * draws through `session` uses it for the rules it applies.
    */
-  public readonly render: typeof Render;
+  public readonly render: AutoMovieCliCaptureHost.IRender;
 
   /**
    * The backend and Chromium version, such as `swiftshader; Chromium
@@ -83,19 +93,12 @@ export class AutoMovieCliCaptureHost {
   /*
    * The served draw page.
    */
-  private readonly page: { url: string; close: () => Promise<void> };
+  private readonly page: IServedDrawPage;
 
   /*
    * Hold opened resources; `open` acquires them.
    */
-  private constructor(props: {
-    render: typeof Render;
-    backend: string;
-    root: string;
-    timeout: number;
-    browser: IAutoMovieCliChromium.IBrowser;
-    page: { url: string; close: () => Promise<void> };
-  }) {
+  private constructor(props: IOpenedCaptureHost) {
     this.render = props.render;
     this.backend = props.backend;
     this.root = props.root;
@@ -118,22 +121,22 @@ export class AutoMovieCliCaptureHost {
   ): Promise<AutoMovieCliCaptureHost> {
     const timeout: number = readPageTimeout(props.timeout);
 
-    const render: typeof Render = loadProductionModule<typeof Render>(
-      props.root,
-      "@automovie/render",
-    );
+    const render: AutoMovieCliCaptureHost.IRender =
+      loadProductionModule<AutoMovieCliCaptureHost.IRender>(
+        props.root,
+        "@automovie/render",
+      );
     const chromium: IAutoMovieCliChromium = loadProductionModule<
       typeof Playwright
     >(props.root, "playwright-core").chromium;
 
     // Vite's CommonJS entry warns once per load; the command loads it on purpose.
     process.env.VITE_CJS_IGNORE_WARNING = "true";
-    const page: { url: string; close: () => Promise<void> } =
-      await serveDrawPageImplementation({
-        root: props.root,
-        module: props.module,
-        vite: loadProductionModule(props.root, "vite"),
-      });
+    const page: IServedDrawPage = await serveDrawPageImplementation({
+      root: props.root,
+      module: props.module,
+      vite: loadProductionModule(props.root, "vite"),
+    });
     try {
       const launched: Awaited<ReturnType<typeof launchChromiumImplementation>> =
         await launchChromiumImplementation({
@@ -167,7 +170,7 @@ export class AutoMovieCliCaptureHost {
    */
   public async session(
     props: IAutoMovieCliCaptureSessionInput,
-  ): Promise<Render.AutoMovieRenderDrawSession> {
+  ): Promise<AutoMovieRenderDrawSession> {
     const page: Awaited<ReturnType<IAutoMovieCliChromium.IBrowser["newPage"]>> =
       await this.browser.newPage();
 
@@ -226,9 +229,9 @@ export class AutoMovieCliCaptureHost {
    */
   public async capture(
     props: IAutoMovieCliCaptureHostInput,
-  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
+  ): Promise<IAutoMovieCaptureCompleteRecord> {
     const { render } = this;
-    const session: Render.AutoMovieRenderDrawSession = await this.session({
+    const session: AutoMovieRenderDrawSession = await this.session({
       subject: props.request.subject,
       props: props.props,
     });
@@ -245,7 +248,7 @@ export class AutoMovieCliCaptureHost {
       if (sound !== undefined) {
         const [numerator, denominator]: readonly [number, number] =
           render.AutoMovieRenderVideo.frameRate(fps);
-        const frameRate: { numerator: number; denominator: number } = {
+        const frameRate: IAutoMovieProductionFrameRate = {
           numerator,
           denominator,
         };
@@ -268,7 +271,7 @@ export class AutoMovieCliCaptureHost {
         subject: session.subject,
         cuts: [],
       });
-      const folder: Render.AutoMovieRenderCaptureFolder =
+      const folder: AutoMovieRenderCaptureFolder =
         await render.AutoMovieRenderCaptureFolder.open({
           storage: props.storage ?? fs,
           root,
@@ -323,4 +326,69 @@ export namespace AutoMovieCliCaptureHost {
      */
     timeout?: number;
   }
+
+  export interface IRender {
+    readonly AutoMovieRenderAudio: IAudio;
+    readonly AutoMovieRenderCapture: ICapture;
+    readonly AutoMovieRenderCaptureFolder: ICaptureFolder;
+    readonly AutoMovieRenderDrawSession: IDrawSession;
+    readonly AutoMovieRenderVideo: IVideo;
+  }
+
+  export interface IAudio {
+    admitDialogue(
+      props: IAdmitDialogueInput,
+    ): Promise<IAutoMovieMixFilmSound.ILine[]>;
+    planDialogueMouths(
+      props: IPlanDialogueMouthsInput,
+    ): IAutoMovieDialogueMouthTrack;
+  }
+
+  export type IAdmitDialogueInput = Pick<
+    IAutoMovieMixFilmSound.IProps,
+    "sound" | "frameRate" | "totalFrames" | "read"
+  >;
+
+  export interface IPlanDialogueMouthsInput {
+    lines: readonly IAutoMovieMixFilmSound.ILine[];
+    speakers: readonly IAutoMovieDialogueSpeakerBinding[];
+    frameRate: IAutoMovieProductionFrameRate;
+  }
+
+  export interface ICapture {
+    plan(props: IAutoMovieCapturePlanProps): IAutoMovieCapturePlan;
+    run(
+      props: IAutoMovieRunCaptureProps,
+    ): Promise<IAutoMovieCaptureCompleteRecord>;
+  }
+
+  export interface ICaptureFolder {
+    open(
+      props: IAutoMovieCaptureFolderOpenProps,
+    ): Promise<AutoMovieRenderCaptureFolder>;
+  }
+
+  export interface IDrawSession {
+    open(
+      props: AutoMovieRenderDrawSession.IOpenProps,
+    ): Promise<AutoMovieRenderDrawSession>;
+  }
+
+  export interface IVideo {
+    frameRate(fps: number): readonly [number, number];
+  }
+}
+
+interface IOpenedCaptureHost {
+  render: AutoMovieCliCaptureHost.IRender;
+  backend: string;
+  root: string;
+  timeout: number;
+  browser: IAutoMovieCliChromium.IBrowser;
+  page: IServedDrawPage;
+}
+
+interface IServedDrawPage {
+  url: string;
+  close: () => Promise<void>;
 }

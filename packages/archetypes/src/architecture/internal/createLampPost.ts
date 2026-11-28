@@ -1,7 +1,7 @@
-import type { AutoMovieArchetypeLampPost } from "../AutoMovieArchetypeLampPost";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLampPost } from "../AutoMovieArchetypeLampPost";
 import { StreetFixtureDraw } from "./StreetFixtureDraw";
 
 /*
@@ -19,8 +19,14 @@ import { StreetFixtureDraw } from "./StreetFixtureDraw";
 export function createLampPost(
   params: AutoMovieArchetypeLampPost.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLampPost.Affordance, AutoMovieArchetypeLampPost.Dimension> {
-  const { builder, d }: StreetFixtureDraw.IFixture<AutoMovieArchetypeLampPost.Affordance> =
+): AutoMovieArchetype<
+  AutoMovieArchetypeLampPost.Affordance,
+  AutoMovieArchetypeLampPost.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: StreetFixtureDraw.IFixture<AutoMovieArchetypeLampPost.Affordance> =
     StreetFixtureDraw.begin("lampPost", "lamp post", "composite", params, seed);
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;

@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHit,
   IAutoMoviePhysicalShape,
@@ -36,21 +41,25 @@ import { vclose } from "../../internal/vclose";
  */
 export function test_engine_physics_projectile_first_contact(): void {
   const zero = { x: 0, y: 0, z: 0 };
-  const post = (z: number, x: number): IAutoMoviePhysicalShape => ({
-    id: "post",
-    material: "wood",
-    kind: "capsule",
-    radius: 0.03,
-    halfLength: 0.5,
-    transform: {
-      position: { x, y: 1, z },
+  function post(z: number, x: number): IAutoMoviePhysicalShape {
+    return {
+      id: "post",
+      material: "wood",
+      kind: "capsule",
+      radius: 0.03,
+      halfLength: 0.5,
+      transform: {
+        position: { x, y: 1, z },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+  }
+  function pose(): IAutoMovieRigidTransform {
+    return {
+      position: zero,
       rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-  });
-  const pose = (): IAutoMovieRigidTransform => ({
-    position: zero,
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  });
+    };
+  }
 
   // 1. The arrow and the thin post.
   const arrow: IAutoMovieProjectile = {
@@ -60,12 +69,13 @@ export function test_engine_physics_projectile_first_contact(): void {
     attitude: { kind: "fixed" },
   };
   const shape: IAutoMoviePhysicalShape = post(10, 0);
-  const hit: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-    arrow,
-    [AutoMovieEnginePhysicalProjectile.shapeCollider("post", shape, pose())],
-    { from: 0, to: 1 },
-    { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
-  );
+  const hit: IAutoMovieHit | null =
+    AutoMovieEnginePhysicalProjectile.firstContact(
+      arrow,
+      [AutoMovieEnginePhysicalProjectile.shapeCollider("post", shape, pose())],
+      { from: 0, to: 1 },
+      { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
+    );
   TestValidator.predicate(
     `the arrow meets the post at its entry (${hit?.time} s)`,
     hit !== null &&
@@ -77,17 +87,19 @@ export function test_engine_physics_projectile_first_contact(): void {
       AutoMovieEngineVector3.dot(hit.normal!, { x: 0, y: 0, z: -1 }) >=
         1 - PhysicalTolerance.CONVERGED,
   );
-  const opaque: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-    arrow,
-    [
-      {
-        id: "post",
-        nearest: (a, b) => AutoMovieEnginePhysics.physicalShapeNearest(pose(), shape, a, b),
-      },
-    ],
-    { from: 0, to: 1 },
-    { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
-  );
+  const opaque: IAutoMovieHit | null =
+    AutoMovieEnginePhysicalProjectile.firstContact(
+      arrow,
+      [
+        {
+          id: "post",
+          nearest: (a, b) =>
+            AutoMovieEnginePhysics.physicalShapeNearest(pose(), shape, a, b),
+        },
+      ],
+      { from: 0, to: 1 },
+      { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
+    );
   TestValidator.predicate(
     "fixture preparation preserves time and witnesses",
     hit !== null &&
@@ -101,16 +113,23 @@ export function test_engine_physics_projectile_first_contact(): void {
   );
 
   // 2. The ball on the ground.
-  const drop: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-    {
-      origin: { x: 0, y: 1, z: 0 },
-      velocity: zero,
-      gravity: { x: 0, y: -9.80665, z: 0 },
-    },
-    [AutoMovieEnginePhysicalProjectile.planeCollider("ground", zero, { x: 0, y: 1, z: 0 })],
-    { from: 0, to: 2 },
-    { radius: 0, thickness: 0.05 },
-  );
+  const drop: IAutoMovieHit | null =
+    AutoMovieEnginePhysicalProjectile.firstContact(
+      {
+        origin: { x: 0, y: 1, z: 0 },
+        velocity: zero,
+        gravity: { x: 0, y: -9.80665, z: 0 },
+      },
+      [
+        AutoMovieEnginePhysicalProjectile.planeCollider("ground", zero, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
+      ],
+      { from: 0, to: 2 },
+      { radius: 0, thickness: 0.05 },
+    );
   TestValidator.predicate(
     `the ball lands at sqrt(2h/g) (${drop?.time} s)`,
     drop !== null &&
@@ -123,15 +142,24 @@ export function test_engine_physics_projectile_first_contact(): void {
   );
 
   // 3. Between two posts.
-  const miss: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-    arrow,
-    [
-      AutoMovieEnginePhysicalProjectile.shapeCollider("left", post(10, 0.2), pose),
-      AutoMovieEnginePhysicalProjectile.shapeCollider("right", post(10, -0.2), pose),
-    ],
-    { from: 0, to: 1 },
-    { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
-  );
+  const miss: IAutoMovieHit | null =
+    AutoMovieEnginePhysicalProjectile.firstContact(
+      arrow,
+      [
+        AutoMovieEnginePhysicalProjectile.shapeCollider(
+          "left",
+          post(10, 0.2),
+          pose,
+        ),
+        AutoMovieEnginePhysicalProjectile.shapeCollider(
+          "right",
+          post(10, -0.2),
+          pose,
+        ),
+      ],
+      { from: 0, to: 1 },
+      { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
+    );
   TestValidator.predicate(
     "a flight between two posts meets nothing",
     miss === null,
@@ -149,22 +177,29 @@ export function test_engine_physics_projectile_first_contact(): void {
   };
   const from: number = 0.15 * step;
   const start = AutoMovieEngineAir.projectileAt(launch, from);
-  const plane = AutoMovieEnginePhysicalProjectile.planeCollider("dense-turn", start.position, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-  const turn: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-    launch,
-    [plane],
-    { from, to: 0.75 * step },
-    { radius: 0, thickness: Number.MAX_VALUE, departing: plane.id },
+  const plane = AutoMovieEnginePhysicalProjectile.planeCollider(
+    "dense-turn",
+    start.position,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
   );
+  const turn: IAutoMovieHit | null =
+    AutoMovieEnginePhysicalProjectile.firstContact(
+      launch,
+      [plane],
+      { from, to: 0.75 * step },
+      { radius: 0, thickness: Number.MAX_VALUE, departing: plane.id },
+    );
   TestValidator.predicate(
     "a dense turn keeps its initial contact",
     start.velocity.y > 0 &&
-      AutoMovieEngineAir.projectileAt(launch, 0.3 * step).position.y > start.position.y &&
-      AutoMovieEngineAir.projectileAt(launch, 0.75 * step).position.y < start.position.y &&
+      AutoMovieEngineAir.projectileAt(launch, 0.3 * step).position.y >
+        start.position.y &&
+      AutoMovieEngineAir.projectileAt(launch, 0.75 * step).position.y <
+        start.position.y &&
       turn !== null &&
       turn.collider === plane.id &&
       turn.time === from,

@@ -4,10 +4,13 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import { AutoMovieRenderDepthNormalizationRange } from "../AutoMovieRenderDepthNormalizationRange";
 import { AutoMovieRenderEdgeWidth } from "../AutoMovieRenderEdgeWidth";
+import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
+import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
+import { applyGraphicsMode } from "../surfaceGraphic/internal/applyGraphicsMode";
+import { hideSurfaceGraphics } from "../surfaceGraphic/internal/hideSurfaceGraphics";
 import { applyDepthMode } from "./applyDepthMode";
 import { applyEdgeMode } from "./applyEdgeMode";
 import { applyMaskMode } from "./applyMaskMode";
@@ -18,9 +21,6 @@ import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
 import { restoreRenderModeState } from "./restoreRenderModeState";
-import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
-import { applyGraphicsMode } from "../surfaceGraphic/internal/applyGraphicsMode";
-import { hideSurfaceGraphics } from "../surfaceGraphic/internal/hideSurfaceGraphics";
 
 /*
  * Apply one diffusion-guide render mode to a built scene, returning the restore
@@ -81,25 +81,11 @@ import { hideSurfaceGraphics } from "../surfaceGraphic/internal/hideSurfaceGraph
 export const applyRenderMode: (
   scene: THREE.Scene,
   mode: AutoMovieGuidePass,
-  options?: { depthRange?: number; edgeWidth?: number },
+  options?: IApplyRenderModeOptions,
 ) => IAutoMovieRenderModeHandle = (
   scene: THREE.Scene,
   mode: AutoMovieGuidePass,
-  options?: {
-    /*
-     * Metric range (m) the depth pass normalizes onto. Defaults to
-     * AutoMovieRenderDepthNormalizationRange (20). Direct callers only: the capture
-     * path keeps the scene-stable default (see above).
-     */
-    depthRange?: number;
-
-    /*
-     * Model-space normal extrusion for the outline pass; defaults to
-     * AutoMovieRenderEdgeWidth (0.02). Object/instance scale changes its world
-     * thickness; the capture path keeps the default.
-     */
-    edgeWidth?: number;
-  },
+  options?: IApplyRenderModeOptionsShape,
 ): IAutoMovieRenderModeHandle => {
   guardRenderModeRetirement(scene);
   if (mode === "beauty")
@@ -124,7 +110,10 @@ export const applyRenderMode: (
             );
         case "outline":
           return (): IAutoMovieRenderModeHandle =>
-            applyEdgeMode(scene, options?.edgeWidth ?? AutoMovieRenderEdgeWidth);
+            applyEdgeMode(
+              scene,
+              options?.edgeWidth ?? AutoMovieRenderEdgeWidth,
+            );
         case "mask": {
           const semantic: IAutoMovieSemanticMaskBinding | null =
             AutoMovieRenderSemanticMask.of(scene);
@@ -136,8 +125,7 @@ export const applyRenderMode: (
         case "pose":
           return (): IAutoMovieRenderModeHandle => applyPoseMode(scene);
         case "graphics":
-          return (): IAutoMovieRenderModeHandle =>
-            applyGraphicsMode(scene);
+          return (): IAutoMovieRenderModeHandle => applyGraphicsMode(scene);
         case "albedo":
           return (): IAutoMovieRenderModeHandle =>
             overrideRenderModeMaterials(
@@ -211,12 +199,13 @@ export const applyRenderMode: (
 /*
  * A renderable that is NOT a mesh: a line/grid/helper, points, or a sprite.
  */
-const isNonMeshRenderable: (object: THREE.Object3D) => boolean = (
-  object: THREE.Object3D,
-): boolean =>
-  AutoMovieRenderThreeKind.isLine(object) ||
-  AutoMovieRenderThreeKind.isPoints(object) ||
-  AutoMovieRenderThreeKind.isSprite(object);
+function isNonMeshRenderable(object: THREE.Object3D): boolean {
+  return (
+    AutoMovieRenderThreeKind.isLine(object) ||
+    AutoMovieRenderThreeKind.isPoints(object) ||
+    AutoMovieRenderThreeKind.isSprite(object)
+  );
+}
 
 /*
  * Hide every currently-visible non-mesh renderable in the scene (grids and
@@ -229,9 +218,7 @@ const isNonMeshRenderable: (object: THREE.Object3D) => boolean = (
  * own overlay (the pose skeleton is itself `LineSegments`), so that overlay,
  * added afterward, stays visible.
  */
-const hideNonMeshRenderables: (scene: THREE.Scene) => () => void = (
-  scene: THREE.Scene,
-): (() => void) => {
+function hideNonMeshRenderables(scene: THREE.Scene): () => void {
   const hidden: THREE.Object3D[] = [];
   scene.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
     if (isNonMeshRenderable(object) && object.visible) {
@@ -242,7 +229,7 @@ const hideNonMeshRenderables: (scene: THREE.Scene) => () => void = (
   return (): void => {
     for (const object of hidden) object.visible = true;
   };
-};
+}
 
 /*
  * Take the scene's fog off for the duration of a structural pass, and put it
@@ -262,15 +249,13 @@ const hideNonMeshRenderables: (scene: THREE.Scene) => () => void = (
  * The beauty pass is deliberately NOT covered: that one IS the film, and it
  * must carry the atmosphere the scene declares.
  */
-const suspendFog: (scene: THREE.Scene) => () => void = (
-  scene: THREE.Scene,
-): (() => void) => {
+function suspendFog(scene: THREE.Scene): () => void {
   const fog: THREE.Fog | THREE.FogExp2 | null = scene.fog;
   scene.fog = null;
   return (): void => {
     scene.fog = fog;
   };
-};
+}
 
 /*
  * Remove image lighting and its background while a structural pass renders.
@@ -280,9 +265,7 @@ const suspendFog: (scene: THREE.Scene) => () => void = (
  * black background themselves; central suspension makes that invariant belong
  * to the pass boundary instead of to each material implementation.
  */
-const suspendEnvironment: (scene: THREE.Scene) => () => void = (
-  scene: THREE.Scene,
-): (() => void) => {
+function suspendEnvironment(scene: THREE.Scene): () => void {
   const environment: THREE.Texture<unknown, THREE.TextureEventMap> | null =
     scene.environment;
   const background:
@@ -295,4 +278,25 @@ const suspendEnvironment: (scene: THREE.Scene) => () => void = (
     scene.environment = environment;
     scene.background = background;
   };
-};
+}
+
+interface IApplyRenderModeOptions {
+  depthRange?: number;
+  edgeWidth?: number;
+}
+
+interface IApplyRenderModeOptionsShape {
+  /*
+   * Metric range (m) the depth pass normalizes onto. Defaults to
+   * AutoMovieRenderDepthNormalizationRange (20). Direct callers only: the capture
+   * path keeps the scene-stable default (see above).
+   */
+  depthRange?: number;
+
+  /*
+   * Model-space normal extrusion for the outline pass; defaults to
+   * AutoMovieRenderEdgeWidth (0.02). Object/instance scale changes its world
+   * thickness; the capture path keeps the default.
+   */
+  edgeWidth?: number;
+}

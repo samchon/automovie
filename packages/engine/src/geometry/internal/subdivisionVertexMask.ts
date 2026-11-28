@@ -20,10 +20,10 @@ import { decaySubdivisionSharpness } from "./decaySubdivisionSharpness";
  * Parameter faceCount: Number of fan faces.
  * Returns: The vertex, edge-neighbour and face-point weights.
  */
-export const subdivisionVertexMask = (
+export function subdivisionVertexMask(
   sharpness: readonly number[],
   faceCount: number,
-): IAutoMovieSubdivisionVertexMask => {
+): IAutoMovieSubdivisionVertexMask {
   const child: number[] = sharpness.map(decaySubdivisionSharpness);
   const parentMask: IAutoMovieSubdivisionVertexMask = ruleMask(
     sharpness,
@@ -53,35 +53,32 @@ export const subdivisionVertexMask = (
         weight * w + (1 - weight) * childMask.faces[i]!,
     ),
   };
-};
+}
 
 /*
  * Number of edges with positive sharpness.
  */
-const countSharp: (sharpness: readonly number[]) => number = (
-  sharpness: readonly number[],
-): number =>
-  sharpness.reduce(
+function countSharp(sharpness: readonly number[]): number {
+  return sharpness.reduce(
     (count: number, s: number): number => (s > 0 ? count + 1 : count),
     0,
   );
+}
 
 /*
  * Rule rank by sharp edge count: 0 smooth or dart, 1 crease, 2 corner.
  */
-const rank: (sharp: number) => number = (sharp: number): number =>
-  sharp <= 1 ? 0 : sharp === 2 ? 1 : 2;
+function rank(sharp: number): number {
+  return sharp <= 1 ? 0 : sharp === 2 ? 1 : 2;
+}
 
 /*
  * The unblended mask of the rule the sharpness selects.
  */
-const ruleMask: (
+function ruleMask(
   sharpness: readonly number[],
   faceCount: number,
-) => IAutoMovieSubdivisionVertexMask = (
-  sharpness: readonly number[],
-  faceCount: number,
-): IAutoMovieSubdivisionVertexMask => {
+): IAutoMovieSubdivisionVertexMask {
   const sharp: number = countSharp(sharpness);
   const edges: number[] = new Array<number>(sharpness.length).fill(0);
   const faces: number[] = new Array<number>(faceCount).fill(0);
@@ -98,4 +95,4 @@ const ruleMask: (
     return { vertex: 3 / 4, edges, faces };
   }
   return { vertex: 1, edges, faces };
-};
+}

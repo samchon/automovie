@@ -6,24 +6,24 @@ import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
  * changed representation, extent or attachment requires a separate planned row.
  * No storage is measured and no caller-owned target is changed here.
  */
-export const matchesShadowTextureProfile: (
+export function matchesShadowTextureProfile(
   actual: IAutoMovieRenderTextureTarget,
   planned: IAutoMovieRenderTextureTarget,
-) => boolean = (
-  actual: IAutoMovieRenderTextureTarget,
-  planned: IAutoMovieRenderTextureTarget,
-): boolean =>
-  actual.width === planned.width &&
-  actual.height === planned.height &&
-  (actual.faces ?? 1) === planned.faces &&
-  actual.samples === planned.samples &&
-  actual.mipmapped === planned.mipmapped &&
-  actual.depthBytesPerTexel === planned.depthBytesPerTexel &&
-  actual.depthTexture === planned.depthTexture &&
-  actual.formats.length === planned.formats.length &&
-  actual.formats.every(
-    (
-      format: IAutoMovieRenderTextureTarget["formats"][number],
-      index: number,
-    ): boolean => format === planned.formats[index],
+): boolean {
+  return (
+    actual.width === planned.width &&
+    actual.height === planned.height &&
+    (actual.faces ?? 1) === planned.faces &&
+    actual.samples === planned.samples &&
+    actual.mipmapped === planned.mipmapped &&
+    actual.depthBytesPerTexel === planned.depthBytesPerTexel &&
+    actual.depthTexture === planned.depthTexture &&
+    actual.formats.length === planned.formats.length &&
+    actual.formats.every(
+      (
+        format: IAutoMovieRenderTextureTarget["formats"][number],
+        index: number,
+      ): boolean => format === planned.formats[index],
+    )
   );
+}

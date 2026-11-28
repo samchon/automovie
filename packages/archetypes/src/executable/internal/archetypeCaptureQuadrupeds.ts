@@ -1,5 +1,13 @@
-import { AutoMovieArchetypeQuadruped, AutoMovieArchetypeCamel, AutoMovieArchetypeDeer, AutoMovieArchetypeDog, AutoMovieArchetypeMule, AutoMovieArchetypePony, AutoMovieArchetypeDonkey, AutoMovieArchetypeHorse, AutoMovieArchetypeOx } from "../../animals";
-import type { AutoMovieArchetype } from "../../core";
+import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeDonkey } from "../../animals/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
+import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
+import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
@@ -15,7 +23,11 @@ export function archetypeCaptureQuadrupeds(): Readonly<
     pony: AutoMovieArchetypePony.create({ tack: "both" }),
     donkey: AutoMovieArchetypeDonkey.create({ tack: "both" }),
     mule: AutoMovieArchetypeMule.create({ tack: "both" }),
-    dog: AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, cohort: "pet", tempo: 0 }),
+    dog: AutoMovieArchetypeDog.create({
+      ...AutoMovieArchetypeDog.REFERENCE,
+      cohort: "pet",
+      tempo: 0,
+    }),
     ox: AutoMovieArchetypeOx.create(AutoMovieArchetypeOx.REFERENCE),
     camel: AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE),
     deer: AutoMovieArchetypeDeer.create(AutoMovieArchetypeDeer.REFERENCE),

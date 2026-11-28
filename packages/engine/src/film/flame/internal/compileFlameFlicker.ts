@@ -18,27 +18,7 @@ import { sampleFlame } from "./sampleFlame";
 export function compileFlameFlicker(
   cue: Pick<IAutoMovieFlameCue, "id" | "seed" | "size" | "on">,
   duration: number,
-): {
-  /*
-   * Strictly increasing key times, seconds.
-   */
-  times: number[];
-
-  /*
-   * Silhouette area at each key, square metres.
-   */
-  areas: number[];
-
-  /*
-   * Whether each key lies inside the cue's `[start, end)` interval.
-   */
-  inside: boolean[];
-
-  /*
-   * Mean area over the keys inside the interval, square metres.
-   */
-  mean: number;
-} {
+): ICompileFlameFlickerResult {
   const count: number = Math.floor(duration * KEY_RATE + 1e-9);
   const set: Set<number> = new Set([
     duration,
@@ -68,3 +48,25 @@ export function compileFlameFlicker(
  * Keys per second of a flame-bound light's intensity track.
  */
 const KEY_RATE: number = 120;
+
+interface ICompileFlameFlickerResult {
+  /*
+   * Strictly increasing key times, seconds.
+   */
+  times: number[];
+
+  /*
+   * Silhouette area at each key, square metres.
+   */
+  areas: number[];
+
+  /*
+   * Whether each key lies inside the cue's `[start, end)` interval.
+   */
+  inside: boolean[];
+
+  /*
+   * Mean area over the keys inside the interval, square metres.
+   */
+  mean: number;
+}

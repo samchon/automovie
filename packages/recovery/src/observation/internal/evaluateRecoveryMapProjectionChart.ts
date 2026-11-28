@@ -29,7 +29,7 @@ export function evaluateRecoveryMapProjectionChart(
   };
 }
 
-interface IRecoveryMapProjectionChart {
+export interface IRecoveryMapProjectionChart {
   pixel: AutoMovieVector2Tuple;
   gradient: [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
 }

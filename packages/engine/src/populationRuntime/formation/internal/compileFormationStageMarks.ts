@@ -25,8 +25,8 @@ import { formationSlotPosition } from "./formationSlotPosition";
  * Parameter design: The admitted formation design that owns the named slots.
  * Parameter sets: Chronological assignments in shot-local seconds.
  * Returns: Fresh member cue records in set and mark order.
- * For conflicting intervals or identity, missing or
- * promoted slots, and nonfinite marks or offsets.
+ * For conflicting intervals or identity, and missing or
+ * promoted slots.
  */
 export function compileFormationStageMarks(
   design: IAutoMovieFormationDesign,
@@ -44,10 +44,7 @@ export function compileFormationStageMarks(
   const heroes: Set<number> = new Set(
     design.heroOverrides.map((hero) => hero.slot),
   );
-  const slots: Map<
-    number,
-    { rest: IAutoMovieVector3; target: IAutoMovieFormationSlotState }
-  > = new Map();
+  const slots: Map<number, ICompileFormationStageMarksSlotsEntry> = new Map();
   const ids: Set<string> = new Set();
   const motions: IAutoMovieFormationSlotMotion[] = [];
   let end: number = 0;
@@ -56,9 +53,9 @@ export function compileFormationStageMarks(
       throw new RangeError("Formation stage mark set ids must be unique.");
     ids.add(set.id);
     const duration: number = set.end - set.start;
-    if (set.start < end || !(duration > 0 && duration < Infinity))
+    if (set.start < end || duration <= 0)
       throw new RangeError(
-        `Stage marks "${set.id}" must have a positive finite interval starting at or after ${end}s.`,
+        `Stage marks "${set.id}" must have a positive interval starting at or after ${end}s.`,
       );
     end = set.end;
     if (set.marks.length === 0)
@@ -81,19 +78,6 @@ export function compileFormationStageMarks(
         offset: { x: mark.lateral - origin.x, y: 0, z: mark.depth - origin.z },
         facingOffsetDeg: mark.facingOffsetDeg ?? before.facingOffsetDeg,
       };
-      const dx: number = to.offset.x - before.offset.x;
-      const dz: number = to.offset.z - before.offset.z;
-      const turn: number = to.facingOffsetDeg - before.facingOffsetDeg;
-      if (
-        !(
-          Math.abs(dx) < Infinity &&
-          Math.abs(dz) < Infinity &&
-          Math.abs(turn) < Infinity
-        )
-      )
-        throw new RangeError(
-          `Stage marks "${set.id}" must give finite coordinates and facing for slot ${mark.slot}.`,
-        );
       motions.push({
         id: `${set.id}.slot.${mark.slot}`,
         formation: design.id,
@@ -108,4 +92,9 @@ export function compileFormationStageMarks(
     }
   }
   return motions;
+}
+
+interface ICompileFormationStageMarksSlotsEntry {
+  rest: IAutoMovieVector3;
+  target: IAutoMovieFormationSlotState;
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -64,12 +67,13 @@ export function putDownTarget(
     onto.via,
     context.start,
   );
-  const rotation: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      destination.rotation,
-      AutoMovieEngineQuaternion.inverse(source.rotation),
-    ),
-  );
+  const rotation: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        destination.rotation,
+        AutoMovieEngineQuaternion.inverse(source.rotation),
+      ),
+    );
   return {
     position: AutoMovieEngineVector3.subtract(
       destination.position,
@@ -128,7 +132,7 @@ export namespace putDownTarget {
     const missed: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(source.position, target.position),
     );
-    if (!(missed <= StrikingRoll.MISS))
+    if (missed > StrikingRoll.MISS)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "onto",
@@ -146,8 +150,10 @@ export namespace putDownTarget {
 
     // Use the 15-degree alignment bound of the static aperture placement specification.
     const angle: number =
-      (AutoMovieEngineQuaternion.angle(source.rotation, target.rotation) * 180) / Math.PI;
-    if (!(angle <= 15))
+      (AutoMovieEngineQuaternion.angle(source.rotation, target.rotation) *
+        180) /
+      Math.PI;
+    if (angle > 15)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "onto",
@@ -182,8 +188,11 @@ export namespace putDownTarget {
     if (onto === undefined) return undefined;
     const receiver: IAutoMovieMotionHumanPropReader = context.prop(onto.prop);
     const carrier: ITrack | undefined = track(context, onto.prop);
-    const at = (seconds: number): IAutoMovieRigidTransform =>
-      worldSocket(receiver, onto.point, context.start + seconds);
+    // Bound after narrowing: the hoisted `at` below reads it.
+    const socket: string = onto.point;
+    function at(seconds: number): IAutoMovieRigidTransform {
+      return worldSocket(receiver, socket, context.start + seconds);
+    }
     const entry: IAutoMovieRigidTransform = at(0);
     const end: IAutoMovieRigidTransform = at(duration);
     const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -191,10 +200,12 @@ export namespace putDownTarget {
       1 / duration,
     );
     const samples: number = Math.ceil(duration * 120);
-    const samePosition = (
-      a: IAutoMovieVector3,
-      b: IAutoMovieVector3,
-    ): boolean => AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <= 1e-6;
+    function samePosition(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+      return (
+        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <=
+        1e-6
+      );
+    }
     const carrierEntry: IAutoMovieRigidTransform | undefined =
       carrier?.reader.frame(context.start);
     let moving: boolean = false;
@@ -208,11 +219,9 @@ export namespace putDownTarget {
       );
       moving ||= !samePosition(frame.position, entry.position);
       if (
-        !(
-          Math.abs(frame.position.y - entry.position.y) <= 1e-6 &&
-          samePosition(frame.position, expected) &&
-          AutoMovieEngineQuaternion.angle(entry.rotation, frame.rotation) <= 1e-6
-        )
+        Math.abs(frame.position.y - entry.position.y) > 1e-6 ||
+        !samePosition(frame.position, expected) ||
+        AutoMovieEngineQuaternion.angle(entry.rotation, frame.rotation) > 1e-6
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -232,10 +241,16 @@ export namespace putDownTarget {
           socketFrame(parent, point, seconds);
         followsCarrier &&=
           samePosition(
-            AutoMovieEngineVector3.subtract(carried.position, carrierEntry.position),
+            AutoMovieEngineVector3.subtract(
+              carried.position,
+              carrierEntry.position,
+            ),
             AutoMovieEngineVector3.subtract(frame.position, entry.position),
           ) &&
-          AutoMovieEngineQuaternion.angle(carrierEntry.rotation, carried.rotation) <= 1e-6;
+          AutoMovieEngineQuaternion.angle(
+            carrierEntry.rotation,
+            carried.rotation,
+          ) <= 1e-6;
       }
     }
     if (!moving) return undefined;
@@ -311,9 +326,8 @@ export namespace putDownTarget {
       via,
       context.start,
     );
-    const inverse: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.inverse(
-      source.rotation,
-    );
+    const inverse: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.inverse(source.rotation);
     return {
       position: AutoMovieEngineQuaternion.rotateVector(
         inverse,
@@ -414,7 +428,7 @@ function requireRigid(
       axis: "onto",
       value: name,
       reason: `${name} has a non-rigid frame at ${seconds} s`,
-      fix: "give the prop or socket a finite position and a unit rotation",
+      fix: "give the prop or socket a position and a unit rotation",
     });
 }
 

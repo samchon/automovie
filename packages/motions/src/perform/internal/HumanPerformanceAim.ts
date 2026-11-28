@@ -1,8 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSegment, IAutoMovieMotionTarget, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionTarget,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 
@@ -33,7 +48,7 @@ export namespace HumanPerformanceAim {
     seconds: number,
     frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
     meetings?: ReadonlyMap<string, number>,
-  ): IAimResult {
+  ): IAutoMovieMotionHumanPerformanceAim.IResult {
     switch (target.kind) {
       case "person": {
         // The aiming performer's own body is its own, as a `self` target's.
@@ -139,10 +154,8 @@ export namespace HumanPerformanceAim {
             fix: `aim at a point the prop declares, or declare ${target.point} in the prop's points`,
           });
         // A part that moves within the prop is where the prop says it is.
-        const moving: IAimMoving | undefined = prop.point?.(
-          target.point,
-          seconds,
-        );
+        const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
+          prop.point?.(target.point, seconds);
         if (moving !== undefined) return moving;
         // A prop the performer carries is read on the performer's own body,
         // as their own region is (`HumanPerformanceRead.prop`).
@@ -159,7 +172,10 @@ export namespace HumanPerformanceAim {
             at.position,
             AutoMovieEngineQuaternion.rotateVector(at.rotation, local.point),
           ),
-          normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, local.normal),
+          normal: AutoMovieEngineQuaternion.rotateVector(
+            at.rotation,
+            local.normal,
+          ),
         };
       }
       case "point": {
@@ -179,13 +195,15 @@ export namespace HumanPerformanceAim {
         };
 
         // A performer-frame vector in the world: x left, y up, z forward.
-        const turned: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-          v: IAutoMovieVector3,
-        ): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(left, v.x), { x: 0, y: v.y, z: 0 }),
+        function turned(v: IAutoMovieVector3): IAutoMovieVector3 {
+          return AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(left, v.x),
+              { x: 0, y: v.y, z: 0 },
+            ),
             AutoMovieEngineVector3.scale(forward, v.z),
           );
+        }
         return {
           // A point stated in statures is the performer's own measure times its
           // stature, so it fits any body.
@@ -193,7 +211,10 @@ export namespace HumanPerformanceAim {
             { x: frame.root.x, y: 0, z: frame.root.z },
             turned(
               target.frame === "stature"
-                ? AutoMovieEngineVector3.scale(target.at, frame.body.measure.stature)
+                ? AutoMovieEngineVector3.scale(
+                    target.at,
+                    frame.body.measure.stature,
+                  )
                 : target.at,
             ),
           ),
@@ -270,13 +291,3 @@ export namespace HumanPerformanceAim {
  * The alternatives of `FramePosture`'s site.
  */
 type FramePosture = "root" | "yaw";
-
-/*
- * The record of `IAimMoving`'s site.
- */
-type IAimMoving = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
-
-/*
- * The record of `IAimResult`'s site.
- */
-type IAimResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };

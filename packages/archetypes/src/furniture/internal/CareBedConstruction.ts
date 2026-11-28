@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { BED_BANDS } from "../constants/BED_BANDS";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBed } from "../AutoMovieArchetypeBed";
+import { BED_BANDS } from "../constants/BED_BANDS";
 
 /*
  * How createBed builds the beds of care and of children: a hospital bed,
@@ -19,12 +17,7 @@ export namespace CareBedConstruction {
    * top rail's or guardrail's diameter; `post`, a corner post's side; `base`,
    * the depth of the frame under a mattress.
    */
-  export const ESTIMATES: Readonly<{
-    slat: number;
-    bar: number;
-    post: number;
-    base: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     slat: 0.02,
     bar: 0.03,
     post: 0.05,
@@ -397,6 +390,14 @@ export namespace CareBedConstruction {
       depth: length,
     });
     sides(builder, width, length, lower + thick);
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    slat: number;
+    bar: number;
+    post: number;
+    base: number;
   }
 }
 

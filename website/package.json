@@ -15,7 +15,7 @@
     "typedoc": "ttsx --no-plugins -P build/tsconfig.json build/typedoc.ts",
     "bake": "ttsx --no-plugins -P build/tsconfig.json build/bake.ts",
     "bundles": "ttsx --no-plugins -P build/tsconfig.json build/bundles.ts",
-    "check": "pnpm run check:archetype-family-exports && ttsx --no-plugins -P build/tsconfig.json build/imports.ts && ttsx --no-plugins -P build/tsconfig.json build/contrast.ts",
+    "check": "pnpm run check:archetype-family-exports && ttsx --no-plugins -P build/tsconfig.json build/imports.ts && ttsx --no-plugins -P build/tsconfig.json build/contrast.ts && ttsx --no-plugins -P build/tsconfig.json build/checkBake.ts",
     "dev": "next dev",
     "serve": "ttsx --no-plugins -P build/tsconfig.json build/serve.ts",
     "posters": "ttsx --no-plugins -P build/tsconfig.json build/posters.ts",

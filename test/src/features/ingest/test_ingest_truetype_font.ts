@@ -42,12 +42,11 @@ export function test_ingest_truetype_font(): void {
   const font: IAutoMovieFont = AutoMovieIngestFont.decode(
     syntheticTrueTypeFont(),
   );
-  const glyph: (codePoint: number) => IAutoMovieFontGlyph = (
-    codePoint: number,
-  ): IAutoMovieFontGlyph =>
-    font.glyphs.find(
+  function glyph(codePoint: number): IAutoMovieFontGlyph {
+    return font.glyphs.find(
       (g: IAutoMovieFontGlyph): boolean => g.codePoint === codePoint,
     )!;
+  }
 
   // 1. Metrics and names.
   TestValidator.equals(

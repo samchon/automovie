@@ -1,7 +1,7 @@
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRickshaw } from "../AutoMovieArchetypeRickshaw";
 import { CartConstruction } from "../internal/CartConstruction";
 import { CartDrawn } from "../internal/CartDrawn";
-import type { AutoMovieArchetypeRickshaw } from "../AutoMovieArchetypeRickshaw";
 
 /*
  * Pedestrian-drawn rickshaw.
@@ -18,6 +18,9 @@ import type { AutoMovieArchetypeRickshaw } from "../AutoMovieArchetypeRickshaw";
 export function createRickshaw(
   params: AutoMovieArchetypeRickshaw.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRickshaw.Affordance, AutoMovieArchetypeRickshaw.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeRickshaw.Affordance,
+  AutoMovieArchetypeRickshaw.Dimension
+> {
   return CartConstruction("rickshaw", params, seed, CartDrawn.rickshaw);
 }

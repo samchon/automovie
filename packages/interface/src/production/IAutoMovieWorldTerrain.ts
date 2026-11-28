@@ -12,15 +12,10 @@ export namespace IAutoMovieWorldTerrain {
      * Authored world XZ footprint in metres, cloned into the result without
      * geometry correction or validation.
      */
-    polygon: {
-      /** Footprint vertex world X in metres. */
-      x: number;
-      /** Footprint vertex world Z in metres. */
-      z: number;
-    }[];
+    polygon: IInputPolygonItem[];
     /**
-     * Constant world Y in metres for every point on the plane. Downstream
-     * validation checks finiteness; construction preserves the supplied value.
+     * Constant world Y in metres for every point on the plane. Construction
+     * preserves the supplied value.
      */
     height: number;
     /**
@@ -29,4 +24,12 @@ export namespace IAutoMovieWorldTerrain {
      */
     walkable: boolean;
   };
+
+  /** One element of `polygon` of `IInput`. */
+  export interface IInputPolygonItem {
+    /** Footprint vertex world X in metres. */
+    x: number;
+    /** Footprint vertex world Z in metres. */
+    z: number;
+  }
 }

@@ -122,12 +122,9 @@ export namespace pushSledStance {
     const hip: number = body.measure.hipHeight;
     const shoulder: number = body.measure.shoulderHeight;
     const midway: number = (hip + shoulder) / 2;
-    const between: (a: number, b: number, at: number, to: number) => number = (
-      a: number,
-      b: number,
-      at: number,
-      to: number,
-    ): number => at + ((to - at) * (height - a)) / (b - a);
+    function between(a: number, b: number, at: number, to: number): number {
+      return at + ((to - at) * (height - a)) / (b - a);
+    }
     const measured: number =
       height >= shoulder
         ? INCLINES.shoulder

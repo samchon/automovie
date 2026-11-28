@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,11 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineEncounterCue } from "./AutoMovieArchetypeEquineEncounterCue";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
@@ -59,7 +60,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
       horses[0].ride.at(horses[0].ride.duration),
       horses[1].ride.at(horses[1].ride.duration),
     ];
-    const stanceOf = (horse: number): AutoMovieArchetypeRide.IRide<Id, D> => {
+    function stanceOf(horse: number): AutoMovieArchetypeRide.IRide<Id, D> {
       const me: AutoMovieArchetypeRide.ISample<Id, D> = halts[horse]!;
       const other: AutoMovieArchetypeRide.ISample<Id, D> = halts[1 - horse]!;
       const rows: AutoMovieArchetypeEquineStanceCue.Cue[] = [];
@@ -93,19 +94,20 @@ export namespace AutoMovieArchetypeEquineEncounter {
         horses[horse]!.ride,
         rows,
       );
-    };
+    }
     const stances: Pair<AutoMovieArchetypeRide.IRide<Id, D>> = [
       stanceOf(0),
       stanceOf(1),
     ];
-    const stagedOf = (horse: number): AutoMovieArchetypeRide.IRide<Id, D> => {
+    function stagedOf(horse: number): AutoMovieArchetypeRide.IRide<Id, D> {
       const other: AutoMovieArchetypeRide.IRide<Id, D> = stances[1 - horse]!;
-      const head = (seconds: number): IAutoMovieVector3 =>
-        center(other.at(seconds), "head");
+      function head(seconds: number): IAutoMovieVector3 {
+        return center(other.at(seconds), "head");
+      }
       const cues: AutoMovieArchetypeEquineExpressionCue.Cue[] = [];
-      const face = (
+      function face(
         window: AutoMovieArchetypeEquineExpressionCue.IWindow,
-      ): void => {
+      ): void {
         cues.push({ kind: "ear", side: "left", carriage: "pinned", ...window });
         cues.push({
           kind: "ear",
@@ -118,7 +120,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
           target: { kind: "track", at: head },
           ...window,
         });
-      };
+      }
       for (const act of acts) {
         if (act.horse === horse && act.kind === "threat")
           face({ from: act.from, to: act.to, ease: act.ease });
@@ -185,7 +187,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
           cues,
         );
       return retreated(expressed, horses[horse]!.retreat);
-    };
+    }
     return [stagedOf(0), stagedOf(1)];
   }
 
@@ -197,10 +199,12 @@ export namespace AutoMovieArchetypeEquineEncounter {
     retreat: AutoMovieArchetypeEquineEncounterCue.IRetreat<Id, D> | undefined,
   ): AutoMovieArchetypeRide.IRide<Id, D> {
     if (retreat === undefined) return ride;
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> =>
-      seconds < retreat.from
+    const after: AutoMovieArchetypeEquineEncounterCue.IRetreat<Id, D> = retreat;
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      return seconds < after.from
         ? ride.at(seconds)
-        : retreat.ride.at(seconds - retreat.from);
+        : after.ride.at(seconds - after.from);
+    }
     return {
       plan: ride.plan,
       duration: retreat.from + retreat.ride.duration,
@@ -277,7 +281,8 @@ export namespace AutoMovieArchetypeEquineEncounter {
       neck.from,
     );
     const link: number = AutoMovieEngineVector3.distance(neck.from, neck.to);
-    const muzzle: number = AutoMovieEngineVector3.distance(head.from, head.to) + head.radius;
+    const muzzle: number =
+      AutoMovieEngineVector3.distance(head.from, head.to) + head.radius;
     let poll: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
       biter.placement,
       head.from,
@@ -335,14 +340,28 @@ export namespace AutoMovieArchetypeEquineEncounter {
           0.9,
           Math.max(
             0.1,
-            AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(toward, start), axis) / span,
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(toward, start),
+              axis,
+            ) / span,
           ),
         )
       : where.along;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, end, along);
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(toward, centre);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      start,
+      end,
+      along,
+    );
+    const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      toward,
+      centre,
+    );
     const radial: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(out, axis, -AutoMovieEngineVector3.dot(out, axis)),
+      AutoMovieEngineVector3.addScaled(
+        out,
+        axis,
+        -AutoMovieEngineVector3.dot(out, axis),
+      ),
     );
     return {
       point: AutoMovieEngineVector3.addScaled(centre, radial, shape.radius),

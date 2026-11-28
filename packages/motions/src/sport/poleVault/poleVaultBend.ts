@@ -57,7 +57,7 @@ export function poleVaultBend(
         ),
       ),
   );
-  const parameter: (seconds: number) => number = (seconds: number): number => {
+  function parameter(seconds: number): number {
     if (seconds >= swing.duration) return parameters.at(-1)!;
     const k: number = Math.min(
       parameters.length - 2,
@@ -68,12 +68,14 @@ export function poleVaultBend(
     const to: number = swing.samples[k + 1]!.seconds;
     const progress: number = Math.max(0, (seconds - from) / (to - from));
     return parameters[k]! + (parameters[k + 1]! - parameters[k]!) * progress;
-  };
+  }
   // A link's direction from the elastica's chord, toward the bow.
-  const direction: (m: number, j: number) => number = (
-    m: number,
-    j: number,
-  ): number => AutoMovieEngineMath.pinnedElasticaSlope(m, Math.min(1, middles[j]! / length));
+  function direction(m: number, j: number): number {
+    return AutoMovieEngineMath.pinnedElasticaSlope(
+      m,
+      Math.min(1, middles[j]! / length),
+    );
+  }
   return {
     hinges: hinges.map((h: IAutoMovieAffordance): string => h.id),
     turn: (k: number, seconds: number): number => {

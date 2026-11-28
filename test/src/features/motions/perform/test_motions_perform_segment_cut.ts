@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
-import {
-  HumanSegmentCut
-} from "../../../../../packages/motions/src/perform/internal/HumanSegmentCut";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSegmentCut } from "../../../../../packages/motions/src/perform/internal/HumanSegmentCut";
 import { throwsError } from "../../internal/throwsError";
 
 /** A redirect into a run, from a quarter of the walk to its contact event. */
@@ -69,14 +67,23 @@ const ENDED: HumanSegmentCut.IBefore = { end: 2 };
  * @evidence contracts/development/testing.md#independent-expectations The two-second walk converts 0.8, 1, and 1.5 s to shares 0.4, 0.5, and 0.75. Only the first two lie in the redirect's [0.25, contact] window. A 1.9 s sit falls in the last tenth and an explicitly cut end has share 1.
  */
 export function test_motions_perform_segment_cut(): void {
-  const row = (
+  function row(
     name: string,
     start: number,
     before: HumanSegmentCut.IBefore = ENDED,
     accepts?: Parameters<typeof HumanSegmentCut.row>[5],
     family?: string,
-  ): IAutoMovieMotionHumanInterruptRow | undefined =>
-    HumanSegmentCut.row("ana", WALK, before, name, start, accepts, family);
+  ): IAutoMovieMotionHumanInterruptRow | undefined {
+    return HumanSegmentCut.row(
+      "ana",
+      WALK,
+      before,
+      name,
+      start,
+      accepts,
+      family,
+    );
+  }
 
   // 1. No cut.
   TestValidator.predicate(

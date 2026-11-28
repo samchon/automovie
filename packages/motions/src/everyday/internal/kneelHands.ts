@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { motionClock } from "../../compose/internal/motionClock";
 import { bendFloorHand } from "./bendFloorHand";
 import { braceOnThigh } from "./braceOnThigh";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
@@ -27,16 +27,22 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
     scope;
   // The hands come onto the thighs while the hips lower and leave them as
   // the body starts to rise.
-  const firstUp: IPhase | undefined = next;
-  const handDown: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "lowering", phases[2]!.name);
+  const firstUp: kneelPhaseTable.IPhase | undefined = next;
+  const handDown: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
+    clock,
+    "lowering",
+    phases[2]!.name,
+  );
   const handUp: ReturnType<typeof motionClock.prepare> | undefined =
     firstUp === undefined
       ? undefined
       : motionClock.prepare(clock, firstUp.name, "end");
-  const lowered: (seconds: number) => number = (seconds: number): number =>
-    handDown.progress(seconds) *
-    (handUp === undefined ? 1 : 1 - handUp.progress(seconds));
+  function lowered(seconds: number): number {
+    return (
+      handDown.progress(seconds) *
+      (handUp === undefined ? 1 : 1 - handUp.progress(seconds))
+    );
+  }
   const armEnd: number = firstUp === undefined ? clock.at("settled") : duration;
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: clock.at("lowering"),
@@ -46,10 +52,8 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
   };
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
     AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
-  const hand: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPrimitive =>
-    braceOnThigh(
+  function hand(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    return braceOnThigh(
       body,
       side,
       AutoMovieMotionHumanArm.angles(context.entry.pose, side),
@@ -58,16 +62,16 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
       armSpan,
       arms,
     );
+  }
 
   // The hands open onto the thighs as the palms come to them, as the crouch's
   // do: a relaxed hand's curled fingers would go into the thigh it lies on,
   // and the flat hand's thumb, which projects past the palm, is turned on
   // its metacarpal until it clears the palm's plane, as a palm laid on the
   // floor's is (`bendFloorHand`).
-  const open: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPrimitive =>
-    bendFloorHand(body, context.entry.posture, side, duration, lowered);
+  function open(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    return bendFloorHand(body, context.entry.posture, side, duration, lowered);
+  }
 
   return { hand, open };
 }
@@ -130,8 +134,3 @@ export namespace kneelHands {
     open: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive;
   }
 }
-
-/*
- * A phase between two key states (`kneelPhaseTable.IPhase`).
- */
-type IPhase = kneelPhaseTable.IPhase;

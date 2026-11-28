@@ -2,11 +2,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  StrikingStance
-} from "../../../../../packages/motions/src/striking/internal/StrikingStance";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingStance } from "../../../../../packages/motions/src/striking/internal/StrikingStance";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -42,10 +40,12 @@ export function test_motions_striking_stance_sink(): void {
     ]),
   };
   const root: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const under = (y: number) => ({
-    left: { x: 0.1, y, z: 0 },
-    right: { x: -0.1, y, z: 0 },
-  });
+  function under(y: number) {
+    return {
+      left: { x: 0.1, y, z: 0 },
+      right: { x: -0.1, y, z: 0 },
+    };
+  }
   const taekwondo: number = StrikingStance.sink(body, root, 0, under(0.08), 16);
   const muayThai: number = StrikingStance.sink(body, root, 0, under(0.08), 41);
   TestValidator.predicate(

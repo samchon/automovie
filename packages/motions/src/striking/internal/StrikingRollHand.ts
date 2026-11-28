@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -45,11 +48,12 @@ export function StrikingRollHand(
     new Set<AutoMovieHumanoidBone>([`${tool.side}UpperArm`]);
   const shoulderAt: ReturnType<typeof HumanTrunk.prepareResolve> =
     HumanTrunk.prepareResolve(context.body, shoulderBones);
-  const shoulder = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    shoulderAt(posture).get(`${tool.side}UpperArm`)!.worldPosition;
-  const rigid = (
+  function shoulder(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return shoulderAt(posture).get(`${tool.side}UpperArm`)!.worldPosition;
+  }
+  function rigid(
     values: readonly number[],
-  ): ReturnType<typeof StrikingHeld.prepareHand> => {
+  ): ReturnType<typeof StrikingHeld.prepareHand> {
     const [tilt, around, turn] = values as readonly [number, number, number];
     const run: IAutoMovieVector3 = StrikingRollHand.run(
       along,
@@ -66,7 +70,7 @@ export function StrikingRollHand(
         AutoMovieEngineVector3.cross(run, aside),
       ),
     );
-  };
+  }
   const fixed: Map<
     string,
     ReturnType<typeof StrikingHeld.prepareHand>
@@ -79,11 +83,12 @@ export function StrikingRollHand(
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     const from: IAutoMovieVector3 | undefined =
       typeof posture === "function" ? undefined : shoulder(posture);
-    const frame = (
+    function frame(
       values: readonly number[],
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-      (fixed.get(key(values)) ?? rigid(values))(at);
-    const rank = (values: readonly number[]): number => {
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+      return (fixed.get(key(values)) ?? rigid(values))(at);
+    }
+    function rank(values: readonly number[]): number {
       const posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(values);
       try {
         return strain(
@@ -95,7 +100,7 @@ export function StrikingRollHand(
         if (error instanceof AutoMovieMotionHumanRefusal) return Infinity;
         throw error;
       }
-    };
+    }
     const candidates: IStrikingRollHandCandidatesItem[] = grid.map(
       (values: number[]): IStrikingRollHandCandidatesResult => ({
         values: [...values],
@@ -159,7 +164,10 @@ export namespace StrikingRollHand {
   ): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.fromAxisAngle(along, around),
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt), along),
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt),
+        along,
+      ),
     );
   }
 

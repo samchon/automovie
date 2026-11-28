@@ -1,99 +1,99 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRelayBatonData } from "./internal/AutoMovieArchetypeRelayBatonData";
 
 /** Constructs the relay baton archetype from its recipe. */
 export namespace AutoMovieArchetypeRelayBaton {
-/**
- * A relay baton: a smooth hollow tube of round section.
- *
- * It stands on its back end at the origin along `+Y`. `grip` is the tube a hand
- * closes on, along its whole length; `front` and `back` are its two ends, each
- * `+Y` out of the tube: the incoming runner pushes one end into the outgoing
- * runner's palm (`relayPass`'s `end`).
- *
- * @param params Any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The baton.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeRelayBaton.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRelayBaton.Affordance, AutoMovieArchetypeRelayBaton.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension>(
-      "relayBaton",
-      AutoMovieArchetypeRelayBaton.UNITS,
-      seed,
-      params,
-    );
-  const d: Record<AutoMovieArchetypeRelayBaton.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeRelayBaton.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A relay baton: a smooth hollow tube of round section.
+   *
+   * It stands on its back end at the origin along `+Y`. `grip` is the tube a hand
+   * closes on, along its whole length; `front` and `back` are its two ends, each
+   * `+Y` out of the tube: the incoming runner pushes one end into the outgoing
+   * runner's palm (`relayPass`'s `end`).
+   *
+   * @param params Any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The baton.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeRelayBaton.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeRelayBaton.Affordance,
     AutoMovieArchetypeRelayBaton.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "aluminium",
-    id: params.id,
-    name: "relay baton",
-    draw,
-  });
-  builder.rod(
-    "tube",
-    d.diameter / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
-    { color: "#d4a017" },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.length / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.diameter,
-    length: d.length,
-  });
-  builder.affordance({
-    id: "front",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "back",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension>(
+        "relayBaton",
+        AutoMovieArchetypeRelayBaton.UNITS,
+        seed,
+        params,
+      );
+    const d: Record<AutoMovieArchetypeRelayBaton.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeRelayBaton.BANDS);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeRelayBaton.Affordance,
+      AutoMovieArchetypeRelayBaton.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "aluminium",
+      id: params.id,
+      name: "relay baton",
+      draw,
+    });
+    builder.rod(
+      "tube",
+      d.diameter / 2,
       AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return builder.build(d.mass);
-}
+      AutoMovieEngineVector3.create(0, d.length, 0),
+      { color: "#d4a017" },
+    );
+    builder.affordance({
+      id: "grip",
+      kind: "handle",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, d.length / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
+      extent: null,
+      grip: "power",
+      aperture: d.diameter,
+      length: d.length,
+    });
+    builder.affordance({
+      id: "front",
+      kind: "surface",
+      direction: "along",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, d.length, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+    });
+    builder.affordance({
+      id: "back",
+      kind: "surface",
+      direction: "along",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+    });
+    return builder.build(d.mass);
+  }
 
   /**
    * The affordance ids:

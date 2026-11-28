@@ -10,12 +10,12 @@ import type {
   IAutoMovieRecoveryChartRefinementClosure,
 } from "@automovie/interface";
 
+import { AutoMovieRecoveryChartFit as J } from "../../fitting/AutoMovieRecoveryChartFit";
+import { prepareRecoveryChartLeafBoundary } from "../../geometry/internal/prepareRecoveryChartLeafBoundary";
 import { RecoveryChartAreaObservations as A } from "./RecoveryChartAreaObservations";
 import { RecoveryChartCollar as L } from "./RecoveryChartCollar";
-import { AutoMovieRecoveryChartFit as J } from "../../fitting/AutoMovieRecoveryChartFit";
 import { RecoveryChartLeafControls as K } from "./RecoveryChartLeafControls";
 import { RecoveryChartRefinementClosure as E } from "./RecoveryChartRefinementClosure";
-import { prepareRecoveryChartLeafBoundary } from "../../geometry/internal/prepareRecoveryChartLeafBoundary";
 
 /*
  * Fit a boundary collar with affine hanging-control constraints against private
@@ -33,41 +33,37 @@ import { prepareRecoveryChartLeafBoundary } from "../../geometry/internal/prepar
  * fallback supplies no gradient fit.
  */
 export function RecoveryChartLeafFit(
-  input: Parameters<IAutoMovieRecoveryChartLeafFit.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartLeafFit.Operation> {
+  input: IAutoMovieRecoveryChartLeafFit.Input,
+): IAutoMovieRecoveryChartLeafFit.Result {
   const splits: NonNullable<
-      Parameters<IAutoMovieRecoveryChartCollar.Operation>[0]["splits"]
+      IAutoMovieRecoveryChartCollar.IInput["splits"]
     >[number][] = [],
     residualsMm: number[] = [],
     areaRmsMm: (number | null)[] = [],
     attemptedPatches: number[] = [];
-  let previous:
-      | ReturnType<IAutoMovieRecoveryChartLeafFit.Operation>
-      | undefined,
+  let previous: IAutoMovieRecoveryChartLeafFit.Result | undefined,
     retainedEnclosureMm:
       | IAutoMovieRecoveryChartFit.Input["enclosureMm"]
       | undefined;
   for (let round: number = 0; ; round++)
     try {
-      const layout: ReturnType<IAutoMovieRecoveryChartCollar.Operation> = L({
+      const layout: IAutoMovieRecoveryChartCollar.IResult = L({
         knots: input.knots,
         maxLeaves: input.maxPatches,
         splits,
       });
-      const registry: ReturnType<IAutoMovieRecoveryChartLeafControls.Operation> =
-        K({
-          leaves: layout.leaves,
-          maxControls: 16 * input.maxPatches,
-        });
-      const patches: { id: string; controlIds: number[] }[] =
-        registry.patches.map(
-          (
-            patch: ReturnType<IAutoMovieRecoveryChartLeafControls.Operation>["patches"][number],
-          ): { id: string; controlIds: number[] } => ({
-            id: `${input.name}.${patch.id}`,
-            controlIds: patch.controlIds,
-          }),
-        );
+      const registry: IAutoMovieRecoveryChartLeafControls.Result = K({
+        leaves: layout.leaves,
+        maxControls: 16 * input.maxPatches,
+      });
+      const patches: IRecoveryChartLeafFitPatch[] = registry.patches.map(
+        (
+          patch: IAutoMovieRecoveryChartLeafControls.Result["patches"][number],
+        ): { id: string; controlIds: number[] } => ({
+          id: `${input.name}.${patch.id}`,
+          controlIds: patch.controlIds,
+        }),
+      );
       const controls: (Readonly<AutoMovieVector3Tuple> | null)[] =
         prepareRecoveryChartLeafBoundary(input, registry);
       let initialControlsMm: Readonly<AutoMovieVector3Tuple>[] | undefined,
@@ -157,12 +153,10 @@ export function RecoveryChartLeafFit(
           },
         );
       }
-      const locate: (uv: readonly number[]) => number = (
-        uv: readonly number[],
-      ): number => {
+      function locate(uv: readonly number[]): number {
         const found: number = layout.leaves.findIndex(
           (
-            leaf: ReturnType<IAutoMovieRecoveryChartCollar.Operation>["leaves"][number],
+            leaf: IAutoMovieRecoveryChartCollar.IResult["leaves"][number],
           ): boolean =>
             uv[0]! >= leaf.bounds[0] &&
             uv[0]! <= leaf.bounds[1] &&
@@ -174,18 +168,14 @@ export function RecoveryChartLeafFit(
             "A private correspondence lies outside the covering collar",
           );
         return found;
-      };
+      }
       const observations: IAutoMovieRecoveryChartFit.Input["observations"][number][] =
         [];
-      const add: (
+      function add(
         uv: readonly number[],
         pointMm: Readonly<AutoMovieVector3Tuple>,
         weight: number,
-      ) => void = (
-        uv: readonly number[],
-        pointMm: Readonly<AutoMovieVector3Tuple>,
-        weight: number,
-      ): void => {
+      ): void {
         const patch: number = locate(uv),
           r: readonly number[] = layout.leaves[patch]!.bounds;
         observations.push({
@@ -195,7 +185,7 @@ export function RecoveryChartLeafFit(
           pointMm,
           weight,
         });
-      };
+      }
       const weights: Float64Array = new Float64Array(input.verticesMm.length);
       let sourceAreaMm2: number = 0;
       for (const t of input.triangles) {
@@ -214,7 +204,7 @@ export function RecoveryChartLeafFit(
             x[2]! * y[0]! - x[0]! * y[2]!,
             x[0]! * y[1]! - x[1]! * y[0]!,
           ) / 2;
-        if (!(area > 0))
+        if (area <= 0)
           throw new Error("Positive private source triangles are required");
         sourceAreaMm2 += area;
         for (const id of t) weights[id] += area / 3;
@@ -248,16 +238,17 @@ export function RecoveryChartLeafFit(
           ): p is Readonly<AutoMovieVector3Tuple> => p !== null,
         ),
       ];
-      const extreme = (
+      function extreme(
         pick: (a: number, b: number) => number,
         seed: number,
         k: 0 | 1 | 2,
-      ): number =>
-        all.reduce(
+      ): number {
+        return all.reduce(
           (x: number, p: Readonly<AutoMovieVector3Tuple>): number =>
             pick(x, p[k]),
           seed,
         );
+      }
       const lower: Readonly<AutoMovieVector3Tuple> = [
         extreme(Math.min, Infinity, 0),
         extreme(Math.min, Infinity, 1),
@@ -270,9 +261,7 @@ export function RecoveryChartLeafFit(
       ];
       // The initial problem owns the box; restricted boundary hulls cannot shrink it.
       retainedEnclosureMm ??= { lower, upper };
-      let area:
-          | ReturnType<IAutoMovieRecoveryChartAreaObservations.Operation>
-          | undefined,
+      let area: IAutoMovieRecoveryChartAreaObservations.IResult | undefined,
         reason: string | null = null;
       try {
         area = A({
@@ -283,7 +272,7 @@ export function RecoveryChartLeafFit(
           v: [0, 1],
           rectangles: layout.leaves.map(
             (
-              leaf: ReturnType<IAutoMovieRecoveryChartCollar.Operation>["leaves"][number],
+              leaf: IAutoMovieRecoveryChartCollar.IResult["leaves"][number],
             ): [number, number, number, number] => leaf.bounds,
           ),
           maxObservations: input.maxObservationRows,
@@ -330,7 +319,7 @@ export function RecoveryChartLeafFit(
         controls: controlsMm,
         ...report
       }: IAutoMovieRecoveryChartFit.Result = joint;
-      const candidate: ReturnType<IAutoMovieRecoveryChartLeafFit.Operation> = {
+      const candidate: IAutoMovieRecoveryChartLeafFit.Result = {
         controlsMm,
         patches,
         qualified:
@@ -343,8 +332,8 @@ export function RecoveryChartLeafFit(
           edges: registry.edges,
           bindings: registry.bindings.map(
             (
-              binding: ReturnType<IAutoMovieRecoveryChartLeafControls.Operation>["bindings"][number],
-            ): ReturnType<IAutoMovieRecoveryChartLeafControls.Operation>["bindings"][number] => ({
+              binding: IAutoMovieRecoveryChartLeafControls.Result["bindings"][number],
+            ): IAutoMovieRecoveryChartLeafControls.Result["bindings"][number] => ({
               ...binding,
               patch: `${input.name}.${binding.patch}`,
             }),
@@ -441,7 +430,7 @@ export function RecoveryChartLeafFit(
                 )
               )
                 continue;
-              const closed: ReturnType<IAutoMovieRecoveryChartRefinementClosure.Operation> =
+              const closed: IAutoMovieRecoveryChartRefinementClosure.IResult =
                 E({
                   leaves: trial,
                   request: { leaf: leaf.id, axis, parameter: phase },
@@ -490,4 +479,9 @@ export function RecoveryChartLeafFit(
       );
       return previous;
     }
+}
+
+interface IRecoveryChartLeafFitPatch {
+  id: string;
+  controlIds: number[];
 }

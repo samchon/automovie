@@ -38,22 +38,31 @@ export function measurePhysicalJointLimits(
   parent: IAutoMovieRigidTransform,
   child: IAutoMovieRigidTransform,
 ): IAutoMovieMeasurePhysicalJointLimits.IResult {
-  const relative: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(parent.rotation, joint.parentFrame.rotation),
-    ),
-    AutoMovieEngineQuaternion.multiply(child.rotation, joint.childFrame.rotation),
-  );
+  const relative: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(
+        AutoMovieEngineQuaternion.multiply(
+          parent.rotation,
+          joint.parentFrame.rotation,
+        ),
+      ),
+      AutoMovieEngineQuaternion.multiply(
+        child.rotation,
+        joint.childFrame.rotation,
+      ),
+    );
   if (joint.range !== undefined) {
     const gate: NonNullable<IAutoMoviePhysicalJoint["range"]> = joint.range;
-    const own: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(gate.basis, AutoMovieEngineQuaternion.normalize(relative)),
-      AutoMovieEngineQuaternion.inverse(gate.basis),
-    );
-    const reading: IAutoMovieSwingTwistRange.IReading = AutoMovieEngineSwingTwistRange.read(
-      own,
-      gate.frame,
-    );
+    const own: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(
+          gate.basis,
+          AutoMovieEngineQuaternion.normalize(relative),
+        ),
+        AutoMovieEngineQuaternion.inverse(gate.basis),
+      );
+    const reading: IAutoMovieSwingTwistRange.IReading =
+      AutoMovieEngineSwingTwistRange.read(own, gate.frame);
     const interval: IAutoMovieAngleRange = gate.constraint.swingTwist!.twist;
     const turned: number = nearestAngleAlias(reading.twist, interval);
     const radian: number = Math.PI / 180;
@@ -64,7 +73,11 @@ export function measurePhysicalJointLimits(
         violation:
           Math.max(
             0,
-            reading.swing - AutoMovieEngineSwingTwistRange.radius(gate.frame, reading.azimuth),
+            reading.swing -
+              AutoMovieEngineSwingTwistRange.radius(
+                gate.frame,
+                reading.azimuth,
+              ),
           ) * radian,
       },
       {
@@ -85,13 +98,18 @@ export function measurePhysicalJointLimits(
     };
     const unit: IAutoMovieRigidTransform["rotation"] =
       AutoMovieEngineQuaternion.normalize(relative);
-    const values: number[] = AutoMovieEnginePhysicalJointChart.nearest(joint, unit);
+    const values: number[] = AutoMovieEnginePhysicalJointChart.nearest(
+      joint,
+      unit,
+    );
     // What the chart's reading leaves of the rotation turns the locked axes:
     // a locked axis reads its own angle plus that turn's component about it.
     const left: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
       AutoMovieEngineQuaternion.multiply(
         unit,
-        AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalJointChart.compose(order, values)),
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEnginePhysicalJointChart.compose(order, values),
+        ),
       ),
     );
     values.forEach((value: number, at: number): void => {
@@ -140,12 +158,11 @@ export function measurePhysicalJointLimits(
         ? 2 * Math.atan2(relative[axis], relative.w)
         : 2 * Math.asin(Math.max(-1, Math.min(1, relative[axis] * sign)));
       const angle: number = Math.atan2(Math.sin(raw), Math.cos(raw));
-      const distance: (endpoint: number) => number = (
-        endpoint: number,
-      ): number =>
-        Math.abs(
+      function distance(endpoint: number): number {
+        return Math.abs(
           Math.atan2(Math.sin(angle - endpoint), Math.cos(angle - endpoint)),
         );
+      }
       return {
         axis,
         angle,

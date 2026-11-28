@@ -25,13 +25,7 @@ export interface IAutoMovieFormationBlock {
    * Where its origin stands in the design's frame, metres; the frame's origin
    * when absent.
    */
-  offset?: {
-    /** Metres along the formation design frame's X axis. */
-    lateral: number;
-
-    /** Metres along the formation design frame's Z axis. */
-    depth: number;
-  };
+  offset?: IAutoMovieFormationBlock.IOffset;
 
   /** Which way it faces relative to the design, degrees; 0 when absent. */
   facing?: number;
@@ -41,4 +35,16 @@ export interface IAutoMovieFormationBlock {
    * absent.
    */
   seed?: number;
+}
+
+/** Named shapes of `IAutoMovieFormationBlock`. */
+export namespace IAutoMovieFormationBlock {
+  /** The `offset` of `IAutoMovieFormationBlock`. */
+  export interface IOffset {
+    /** Metres along the formation design frame's X axis. */
+    lateral: number;
+
+    /** Metres along the formation design frame's Z axis. */
+    depth: number;
+  }
 }

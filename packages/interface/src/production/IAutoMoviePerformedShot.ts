@@ -39,13 +39,7 @@ export namespace IAutoMoviePerformedShot {
      * gait cycle or resumed opening plants and whose rig has recognized feet,
      * ordered by node id.
      */
-    plants: Array<{
-      /** Scene node owning these plant runs. */
-      node: string;
-
-      /** This shot's stance runs, carried into the next beat's opening. */
-      plants: IAutoMovieBeatEndFootPlant[];
-    }>;
+    plants: Array<ISuccessPlant>;
   }
 
   /**
@@ -64,5 +58,14 @@ export namespace IAutoMoviePerformedShot {
      * (`$compiled["<node>"]...`).
      */
     violations: IAutoMovieConstraintViolation[];
+  }
+
+  /** The `plants` of `ISuccess`. */
+  export interface ISuccessPlant {
+    /** Scene node owning these plant runs. */
+    node: string;
+
+    /** This shot's stance runs, carried into the next beat's opening. */
+    plants: IAutoMovieBeatEndFootPlant[];
   }
 }

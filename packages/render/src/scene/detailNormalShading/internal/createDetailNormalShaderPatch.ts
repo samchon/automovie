@@ -5,28 +5,9 @@ import { detailNormalFragment } from "./detailNormalFragment";
 import { detailNormalVertex } from "./detailNormalVertex";
 
 /*
- * Capture one detail-normal operation and its texture-transform value. The
- * texture stays caller-owned; its updated matrix is copied so later texture
- * transform edits do not change the already registered shader uniform.
- *
- * The callback only needs source and uniforms and can therefore be registered
- * on the larger native Three program without narrowing other patch contracts.
+ * One detail-normal shader edit and its program-cache contribution.
  */
-export const createDetailNormalShaderPatch: (
-  texture: THREE.Texture,
-  scale: number,
-) => {
-  key: string;
-  apply: (
-    shader: Pick<
-      IAutoMovieRenderMaterialShaderSource,
-      "vertexShader" | "fragmentShader" | "uniforms"
-    >,
-  ) => void;
-} = (
-  texture: THREE.Texture,
-  scale: number,
-): {
+export interface IDetailNormalShaderPatch {
   /*
    * Stable program-cache contribution for this operation.
    */
@@ -41,13 +22,22 @@ export const createDetailNormalShaderPatch: (
       "vertexShader" | "fragmentShader" | "uniforms"
     >,
   ) => void;
-} => {
+}
+
+/*
+ * Capture one detail-normal operation and its texture-transform value. The
+ * texture stays caller-owned; its updated matrix is copied so later texture
+ * transform edits do not change the already registered shader uniform.
+ *
+ * The callback only needs source and uniforms and can therefore be registered
+ * on the larger native Three program without narrowing other patch contracts.
+ */
+export function createDetailNormalShaderPatch(
+  texture: THREE.Texture,
+  scale: number,
+): IDetailNormalShaderPatch {
   texture.updateMatrix();
-  const uniforms: {
-    detailNormalMap: { value: THREE.Texture<unknown, THREE.TextureEventMap> };
-    detailNormalScale: { value: number };
-    detailNormalTransform: { value: THREE.Matrix3 };
-  } = {
+  const uniforms: ICreateDetailNormalShaderPatchUniforms = {
     detailNormalMap: { value: texture },
     detailNormalScale: { value: scale },
     detailNormalTransform: { value: texture.matrix.clone() },
@@ -65,4 +55,22 @@ export const createDetailNormalShaderPatch: (
       shader.fragmentShader = detailNormalFragment(shader.fragmentShader);
     },
   };
-};
+}
+
+interface ICreateDetailNormalShaderPatchUniformsDetailNormalMap {
+  value: THREE.Texture<unknown, THREE.TextureEventMap>;
+}
+
+interface ICreateDetailNormalShaderPatchUniformsDetailNormalScale {
+  value: number;
+}
+
+interface ICreateDetailNormalShaderPatchUniformsDetailNormalTransform {
+  value: THREE.Matrix3;
+}
+
+interface ICreateDetailNormalShaderPatchUniforms {
+  detailNormalMap: ICreateDetailNormalShaderPatchUniformsDetailNormalMap;
+  detailNormalScale: ICreateDetailNormalShaderPatchUniformsDetailNormalScale;
+  detailNormalTransform: ICreateDetailNormalShaderPatchUniformsDetailNormalTransform;
+}

@@ -1,3 +1,4 @@
+import { AutoMovieIngestAudio } from "@automovie/ingest";
 import type {
   IAutoMovieCompiledFilmEffect,
   IAutoMovieFilmTimeline,
@@ -19,93 +20,90 @@ import { resealFilmEffect } from "../../internal/resealFilmEffect";
 const SHOT_DIGEST: `sha256:${string}` = `sha256:${"e".repeat(64)}` as const;
 
 /** The 48-frame, 24 fps effect fixture film, owned by production `production`. */
-const timeline: (
-  audio?: IAutoMovieFilmTimeline["tracks"]["audio"],
-) => IAutoMovieFilmTimeline = (
+function timeline(
   audio: IAutoMovieFilmTimeline["tracks"]["audio"] = [],
-): IAutoMovieFilmTimeline => {
+): IAutoMovieFilmTimeline {
   const base: IAutoMovieFilmTimeline = filmEffectTimeline();
   return {
     ...base,
     id: "production",
     tracks: { ...base.tracks, audio },
   };
-};
+}
 
 /** A 2-second, 16 x 16 production with one deliverable of every listed kind. */
-const production: (
-  deliverables?: IAutoMovieProductionDesign["deliverables"],
-) => IAutoMovieProductionDesign = (
+function production(
   deliverables: IAutoMovieProductionDesign["deliverables"] = [
     { id: "feature", kind: "feature", required: true },
     { id: "depth", kind: "guide-pass", pass: "depth", required: true },
     { id: "captions", kind: "captions", required: true },
   ],
-): IAutoMovieProductionDesign => ({
-  id: "production",
-  title: "Plan",
-  logline: "A render plan fixture.",
-  targetRuntimeSeconds: 2,
-  visualDelivery: "deterministic",
-  frameFormat: { width: 16, height: 16, fps: 24, colorSpace: "srgb" },
-  artDirection: {
-    style: "primitive-3d",
-    palette: ["#000000"],
-    silhouettePriority: "Keep the subject readable.",
-    scaleGrammar: "Primitives keep their real size.",
-  },
-  deliverables,
-});
+): IAutoMovieProductionDesign {
+  return {
+    id: "production",
+    title: "Plan",
+    logline: "A render plan fixture.",
+    targetRuntimeSeconds: 2,
+    visualDelivery: "deterministic",
+    frameFormat: { width: 16, height: 16, fps: 24, colorSpace: "srgb" },
+    artDirection: {
+      style: "primitive-3d",
+      palette: ["#000000"],
+      silhouettePriority: "Keep the subject readable.",
+      scaleGrammar: "Primitives keep their real size.",
+    },
+    deliverables,
+  };
+}
 
-const runtimeIdentity: () => IAutoMovieProductionRenderRuntimeIdentity =
-  (): IAutoMovieProductionRenderRuntimeIdentity => ({
-    protocolVersion: "automovie.production-render-runtime.v3",
-    sourceDigest: `sha256:${"a".repeat(64)}`,
-    dialogueRuntimeIdentity: null,
-    capture: {
-      protocolVersion: "automovie.capture-runtime.v2",
-      playwright: { package: "playwright", version: "1.55.0" },
-      runtimeClosure: {
-        protocolVersion: "automovie.capture-runtime-closure.v1",
-        contentDigest: `sha256:${"b".repeat(64)}`,
-        packages: [],
-        browserSupport: {
-          status: "system-channel-unsealed",
-          source: "system-channel",
-        },
-      },
-      browser: {
-        product: "chromium",
-        version: "140.0.0",
-        revision: null,
+const runtimeIdentity = (): IAutoMovieProductionRenderRuntimeIdentity => ({
+  protocolVersion: "automovie.production-render-runtime.v3",
+  sourceDigest: `sha256:${"a".repeat(64)}`,
+  dialogueRuntimeIdentity: null,
+  capture: {
+    protocolVersion: "automovie.capture-runtime.v2",
+    playwright: { package: "playwright", version: "1.55.0" },
+    runtimeClosure: {
+      protocolVersion: "automovie.capture-runtime-closure.v1",
+      contentDigest: `sha256:${"b".repeat(64)}`,
+      packages: [],
+      browserSupport: {
+        status: "system-channel-unsealed",
         source: "system-channel",
-        executableDigest: null,
       },
-      platform: { os: "linux", arch: "x64" },
-      mode: { headless: "chromium", deviceScaleFactor: 1 },
-      graphics: GRAPHICS_FIXTURE,
     },
-    encoder: {
-      package: "h264-mp4-encoder",
-      version: "1.0.12",
-      closureDigest: `sha256:${"d".repeat(64)}`,
-      codec: "h264",
-      arguments: { quantizationParameter: 20, speed: 4, groupOfPictures: 24 },
+    browser: {
+      product: "chromium",
+      version: "140.0.0",
+      revision: null,
+      source: "system-channel",
+      executableDigest: null,
     },
-  });
+    platform: { os: "linux", arch: "x64" },
+    mode: { headless: "chromium", deviceScaleFactor: 1 },
+    graphics: GRAPHICS_FIXTURE,
+  },
+  encoder: {
+    package: "h264-mp4-encoder",
+    version: "1.0.12",
+    closureDigest: `sha256:${"d".repeat(64)}`,
+    codec: "h264",
+    arguments: { quantizationParameter: 20, speed: 4, groupOfPictures: 24 },
+  },
+});
 
 /** A 48 kHz stereo placeholder stem holding `sourceFrames` sample frames. */
-const stem: (sourceFrames: number) => IAutoMovieProductionAudioAssetIdentity = (
-  sourceFrames: number,
-): IAutoMovieProductionAudioAssetIdentity => ({
-  kind: "placeholder-audio-stem",
-  path: "audio/stem.wav",
-  digest: `sha256:${"f".repeat(64)}`,
-  durationSeconds: sourceFrames / 48_000,
-  sourceFrames,
-  sampleRate: 48_000,
-  channels: 2,
-});
+function stem(sourceFrames: number): IAutoMovieProductionAudioAssetIdentity {
+  return {
+    kind: "placeholder-audio-stem",
+    path: "audio/stem.wav",
+    digest: `sha256:${"f".repeat(64)}`,
+    durationSeconds: sourceFrames / 48_000,
+    sourceFrames,
+    sampleRate: 48_000,
+    channels: 2,
+  };
+}
 
 /** One cue playing the whole 48-frame stem from frame 0. */
 const CUE: IAutoMovieFilmTimeline["tracks"]["audio"][number] = {
@@ -123,11 +121,9 @@ const CUE: IAutoMovieFilmTimeline["tracks"]["audio"][number] = {
 
 type IPlanProps = Parameters<typeof AutoMovieRenderFilm.planProductionJob>[0];
 
-const plan: (
-  overrides?: Partial<IPlanProps>,
-) => IAutoMovieProductionRenderJobPlan = (
+function plan(
   overrides: Partial<IPlanProps> = {},
-): IAutoMovieProductionRenderJobPlan => {
+): IAutoMovieProductionRenderJobPlan {
   const film: IAutoMovieFilmTimeline = overrides.timeline ?? timeline();
   return AutoMovieRenderFilm.planProductionJob({
     timeline: film,
@@ -139,7 +135,7 @@ const plan: (
     chunkFrames: 20,
     ...overrides,
   });
-};
+}
 
 /**
  * The production render planner partitions one edit into content-addressed
@@ -169,6 +165,8 @@ const plan: (
  * 5. An audio cue joins its asset by path and must name exactly the asset's sample
  *    count; one sample short and a missing asset are both refused, as is a shot
  *    without a source digest.
+ * 6. The planner retains decoded metadata from all eight WAVE source forms and
+ *    refuses mismatched encoding, speakers, masks, matrix or frame counts.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Plans content-addressed chunks at final and proxy tiers and checks effect and audio inputs against the current production.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the planner on prepared film, guides, captions, current and stale effects, and audio with exact or missing sample coverage.
@@ -367,6 +365,144 @@ export function test_render_film_plan_production_render_job(): void {
     },
     { exact: 1, short: true, missing: true, unsourcedShot: true },
   );
+
+  const sources: readonly IWaveFixture[] = [
+    { codec: 1, channels: 1, extensible: false, sampleRate: 48_000 },
+    { codec: 1, channels: 2, extensible: false, sampleRate: 24_000 },
+    { codec: 3, channels: 1, extensible: false, sampleRate: 24_000 },
+    { codec: 3, channels: 2, extensible: false, sampleRate: 48_000 },
+    { codec: 1, channels: 1, extensible: true, sampleRate: 48_000 },
+    { codec: 1, channels: 2, extensible: true, sampleRate: 24_000 },
+    { codec: 3, channels: 1, extensible: true, sampleRate: 24_000 },
+    { codec: 3, channels: 2, extensible: true, sampleRate: 48_000 },
+  ];
+  const waves: IWaveAsset[] = sources.map(wave);
+  TestValidator.equals(
+    "all admitted source declarations and processing modes survive planning",
+    plan({ audioAssets: waves }).tracks.audioAssets,
+    waves,
+  );
+  TestValidator.equals(
+    "the input bytes determine the matrix shape and conversion",
+    waves.slice(0, 4).map((asset: IWaveAsset) => asset.processing.kind),
+    ["copy", "downmix-resample", "resample", "downmix"],
+  );
+
+  const mono: IWaveAsset = waves[0]!;
+  const impossibleByteRate: number = 0x80000000;
+  const badWires: readonly unknown[] = [
+    { ...mono, sourceFormat: { ...mono.sourceFormat, containerBits: 32 } },
+    {
+      ...mono,
+      sourceFormat: {
+        ...mono.sourceFormat,
+        layout: { ...mono.sourceFormat.layout, speakers: ["front-left"] },
+      },
+    },
+    {
+      ...mono,
+      sourceFormat: {
+        ...mono.sourceFormat,
+        layout: { ...mono.sourceFormat.layout, mask: 0x4 },
+      },
+    },
+    { ...mono, processing: { ...mono.processing, matrix: [[]] } },
+    { ...mono, sourceFrames: 1.5, durationSeconds: 1.5 / mono.sampleRate },
+    {
+      ...mono,
+      sampleRate: impossibleByteRate,
+      durationSeconds: 1 / impossibleByteRate,
+      sourceFormat: { ...mono.sourceFormat, sampleRate: impossibleByteRate },
+      processing: { ...mono.processing, kind: "resample" },
+    },
+    stem(Number.MAX_SAFE_INTEGER + 1),
+  ];
+  TestValidator.predicate(
+    "incompatible WAVE metadata and non-integral source extents are refused",
+    badWires.every((asset: unknown): boolean =>
+      throwsError(
+        (): IAutoMovieProductionRenderJobPlan =>
+          plan({
+            audioAssets: [asset as IAutoMovieProductionAudioAssetIdentity],
+          }),
+        "has invalid identity",
+      ),
+    ),
+  );
+}
+
+interface IWaveFixture {
+  codec: 1 | 3;
+  channels: 1 | 2;
+  extensible: boolean;
+  sampleRate: number;
+}
+
+type IWaveAsset = Extract<
+  IAutoMovieProductionAudioAssetIdentity,
+  { kind: "wave" }
+>;
+
+function wave(fixture: IWaveFixture, index: number): IWaveAsset {
+  const bits: number = fixture.codec === 1 ? 16 : 32;
+  const stride: number = (fixture.channels * bits) / 8;
+  const dataHeader: number = fixture.extensible ? 60 : 36;
+  const bytes: Uint8Array = new Uint8Array(dataHeader + 8 + stride);
+  const view: DataView = new DataView(bytes.buffer);
+  const ascii: TextEncoder = new TextEncoder();
+  bytes.set(ascii.encode("RIFF"), 0);
+  view.setUint32(4, bytes.length - 8, true);
+  bytes.set(ascii.encode("WAVEfmt "), 8);
+  view.setUint32(16, fixture.extensible ? 40 : 16, true);
+  view.setUint16(20, fixture.extensible ? 0xfffe : fixture.codec, true);
+  view.setUint16(22, fixture.channels, true);
+  view.setUint32(24, fixture.sampleRate, true);
+  view.setUint32(28, fixture.sampleRate * stride, true);
+  view.setUint16(32, stride, true);
+  view.setUint16(34, bits, true);
+  if (fixture.extensible) {
+    view.setUint16(36, 22, true);
+    view.setUint16(38, bits, true);
+    view.setUint32(40, fixture.channels === 1 ? 0x4 : 0x3, true);
+    bytes.set(
+      [
+        fixture.codec,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0x10,
+        0,
+        0x80,
+        0,
+        0,
+        0xaa,
+        0,
+        0x38,
+        0x9b,
+        0x71,
+      ],
+      44,
+    );
+  }
+  bytes.set(ascii.encode("data"), dataHeader);
+  view.setUint32(dataHeader + 4, stride, true);
+
+  const path: string = `audio/source-${index}.wav`;
+  const decoded: ReturnType<typeof AutoMovieIngestAudio.decodeAsset> =
+    AutoMovieIngestAudio.decodeAsset({ bytes, path, sampleRate: 48_000 });
+  return {
+    kind: "wave",
+    path,
+    digest: `sha256:${"f".repeat(64)}`,
+    durationSeconds: decoded.durationSeconds,
+    sourceFrames: decoded.sourceFrames,
+    sampleRate: decoded.sourceSampleRate,
+    channels: decoded.sourceChannels,
+    sourceFormat: decoded.sourceFormat,
+    processing: decoded.processing,
+  };
 }
 
 /** The expected summary of one planned chunk of `end - start` frames. */

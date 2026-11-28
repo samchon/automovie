@@ -1,10 +1,9 @@
-import { nclose } from "../../internal/predicates";
 import { AutoMovieEngineViewOutline } from "@automovie/engine";
 import {
-  AutoMovieHumanConicLoft as H,
-  AutoMovieHumanConicSection as S,
-  AutoMovieHumanNativeFamily as Native,
   AutoMovieHumanNativeFeatureLaw,
+  AutoMovieHumanConicLoft as H,
+  AutoMovieHumanNativeFamily as Native,
+  AutoMovieHumanConicSection as S,
 } from "@automovie/human";
 import type {
   AutoMovieVector2Tuple,
@@ -15,17 +14,27 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { nclose } from "../../internal/predicates";
+
 /**
- * Native source generation resolves material controls, placed directions and caller scope once.
+ * Native source generation resolves material controls, placed directions and
+ * caller scope once.
  *
  * Scenarios:
- * 1. Radial2 gives a height2 on both sides while a station shift0.25 stays0.25; along2 gives the original window[2,4] and shift0.5 once even with an already placed bone window.
- * 2. Caller cap centre/from/covered/own requests reach the actual native part rather than an equal-ended stale original; bare requests remain bare.
- * 3. A valid grooved source crossing atan2's cut under uniform2 preserves the original intermediate tangent direction and native angle curve.
+ *
+ * 1. Radial2 gives a height2 on both sides while a station shift0.25 stays0.25;
+ *    along2 gives the original window[2,4] and shift0.5 once even with an
+ *    already placed bone window.
+ * 2. Caller cap centre/from/covered/own requests reach the actual native part
+ *    rather than an equal-ended stale original; bare requests remain bare.
+ * 3. A valid grooved source crossing atan2's cut under uniform2 preserves the
+ *    original intermediate tangent direction and native angle curve.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls NativeFamily.create and actual ConicLoft.part/mirror consumers, detecting double material transport, radial station-warp scaling, discarded cap requests and angle winding loss.
  * @evidence contracts/development/testing.md#independent-expectations Literal height/window/shift arithmetic separates radial and longitudinal units; caller cap behavior is compared with the independently generated requested native source; uniform positive scaling preserves tangent direction.
- * @evidence contracts/development/common.md#meaningful-documentation The three scopes distinguish radial heights from station shifts, propagate requested caps and preserve intermediate tangent direction across the angular cut.
+ * @evidence contracts/development/testing.md#distinguishing-cases Includes both reflected sides, unchanged/changed/bare scope, four cap controls and a branch-cut middle knot beside normal endpoints, collecting all findings.
+ * @evidence contracts/development/testing.md#execution-ownership Small made control tables and native scalar factories only; no person, mesh reference, emitted loft, renderer, process or global cache.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists the three stage/scope scenarios and distinguishes height from station-shift units.
  */
 export function test_human_native_family_scope(): void {
   const failures: string[] = [];
@@ -67,8 +76,9 @@ export function test_human_native_family_scope(): void {
     tips: [null, { from: 4, tip: 6 }],
     reliefs: [net],
   };
-  const source = (family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieViewPart =>
-    H.part(family, [0, 2, 4]);
+  const source = (
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): IAutoMovieViewPart => H.part(family, [0, 2, 4]);
   const originals: Map<string, IAutoMovieViewPart> = new Map([
     [prior.name, source(prior)],
     ["made.mirror", source(H.mirror(prior, "made.mirror"))],
@@ -107,7 +117,9 @@ export function test_human_native_family_scope(): void {
     ...prior,
     reliefs: [{ ...net, stations: { start: 2, end: 4 } }],
   };
-  const along: IAutoMovieHumanConicLoft.IFamily = Native.create(spec(1, 2, placed));
+  const along: IAutoMovieHumanConicLoft.IFamily = Native.create(
+    spec(1, 2, placed),
+  );
   for (const family of [along, H.mirror(along, "made.mirror")]) {
     const part: IAutoMovieViewPart = H.part(family, [0, 4, 8]);
     const feature: IAutoMovieLoftRelief | undefined = part.reliefs?.[0];
@@ -129,9 +141,9 @@ export function test_human_native_family_scope(): void {
       top: part.stations.at(-1)!,
     });
     if ("contract" in curve) throw new Error(curve.detail);
-    const value = AutoMovieEngineViewOutline.at(curve, 5);
-    if (typeof value === "string") throw new Error(value);
-    return value.value;
+    const value = AutoMovieEngineViewOutline.at(curve.value, 5);
+    if (!value.success) throw new Error(value.reason);
+    return value.value.value;
   };
   for (const tip of [
     { ...cap, centre: [0.5, 0] as [number, number] },
@@ -139,7 +151,10 @@ export function test_human_native_family_scope(): void {
     { ...cap, covered: true },
     { ...cap, own: true },
   ]) {
-    const requested: IAutoMovieHumanConicLoft.IFamily = { ...unchanged, tips: [null, tip] };
+    const requested: IAutoMovieHumanConicLoft.IFamily = {
+      ...unchanged,
+      tips: [null, tip],
+    };
     const actual: IAutoMovieViewPart = H.part(requested, [0, 2, 4]);
     const expected: IAutoMovieViewPart = H.part(
       { ...requested, native: undefined },
@@ -149,7 +164,10 @@ export function test_human_native_family_scope(): void {
       failures.push("caller cap request was discarded: " + JSON.stringify(tip));
   }
   for (const sampling of [{ phase: Math.PI / 64 }, { pitch: 0.05 }]) {
-    const requested: IAutoMovieHumanConicLoft.IFamily = { ...unchanged, ...sampling };
+    const requested: IAutoMovieHumanConicLoft.IFamily = {
+      ...unchanged,
+      ...sampling,
+    };
     const actual: IAutoMovieViewPart = H.part(requested, [0, 2, 4]);
     const expected: IAutoMovieViewPart = H.part(
       { ...requested, native: undefined },
@@ -205,8 +223,14 @@ export function test_human_native_family_scope(): void {
     features: [],
   });
   for (const s of [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]) {
-    const a: IAutoMovieHumanConicSection.IChain = S.resolve(H.reader(groove)(s), groove.layout);
-    const b: IAutoMovieHumanConicSection.IChain = S.resolve(H.reader(mapped)(s), mapped.layout);
+    const a: IAutoMovieHumanConicSection.IChain = S.resolve(
+      H.reader(groove)(s),
+      groove.layout,
+    );
+    const b: IAutoMovieHumanConicSection.IChain = S.resolve(
+      H.reader(mapped)(s),
+      mapped.layout,
+    );
     const oldT: AutoMovieVector2Tuple = a.input.tangents[1]!;
     const newT: AutoMovieVector2Tuple = b.input.tangents[1]!;
     if (
@@ -236,8 +260,10 @@ export function test_human_native_family_scope(): void {
       failures.push("groove original angle-source admission failed");
     else
       for (const s of [0.5, 1, 1.5, 2.5, 3, 3.5]) {
-        const x = AutoMovieEngineViewOutline.at(a, s);
-        const y = AutoMovieEngineViewOutline.at(b, s);
+        const xResult = AutoMovieEngineViewOutline.at(a.value, s);
+        const x = xResult.success ? xResult.value : xResult.reason;
+        const yResult = AutoMovieEngineViewOutline.at(b.value, s);
+        const y = yResult.success ? yResult.value : yResult.reason;
         if (
           typeof x === "string" ||
           typeof y === "string" ||

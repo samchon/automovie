@@ -22,11 +22,7 @@ export function walkWindows(
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const stance of steps.stances) {
     const part: OfPart = stance.side === "left" ? "leftFoot" : "rightFoot";
-    const push: (kind: OfPushKind, from: number, to: number) => void = (
-      kind: OfPushKind2,
-      from: number,
-      to: number,
-    ): void => {
+    function push(kind: OfPushKind, from: number, to: number): void {
       contacts.push({
         part,
         kind,
@@ -34,10 +30,13 @@ export function walkWindows(
         to: to / duration,
         support: { kind: "ground" },
       });
-    };
+    }
     let start: number = stance.from;
-    const spins: (t: number) => boolean = (t: number): boolean =>
-      walkReach.footPivot(steps.yaw(t), steps.foot(stance.side, t)) !== 0;
+    function spins(t: number): boolean {
+      return (
+        walkReach.footPivot(steps.yaw(t), steps.foot(stance.side, t)) !== 0
+      );
+    }
     let spinning: boolean = spins(stance.from);
     for (
       let t: number = stance.from + walkWindows.STEP;
@@ -74,11 +73,6 @@ export namespace walkWindows {
    */
   export const STEP: number = 1 / 120;
 }
-
-/*
- * The alternatives of `OfPushKind2`'s site.
- */
-type OfPushKind2 = "plant" | "pivot";
 
 /*
  * The alternatives of `OfPushKind`'s site.

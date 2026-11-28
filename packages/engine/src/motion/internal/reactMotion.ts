@@ -16,14 +16,7 @@ import { impactRecoil } from "../../physics/internal/impactRecoil";
  * duration*0.4); neutral axes stay null even when a custom ROM excludes numeric
  * zero.
  */
-export const reactMotion: (
-  id: string,
-  skeleton: IAutoMovieSkeleton,
-  push: IAutoMovieRecoilPush,
-  chain: AutoMovieHumanoidBone[],
-  duration: number,
-  peak?: number,
-) => IAutoMovieMotion = (
+export function reactMotion(
   id: string,
   skeleton: IAutoMovieSkeleton,
   push: IAutoMovieRecoilPush,
@@ -33,11 +26,9 @@ export const reactMotion: (
   // reject every legitimate sub-0.16 s duration outright (peak >= duration),
   // while durations >= 0.4 s keep the exact 0.16 s snap.
   peak: number = Math.min(0.16, duration * 0.4),
-): IAutoMovieMotion => {
-  if (duration <= 0)
-    throw new Error("react duration must be finite and positive");
-  if (peak <= 0)
-    throw new Error("react peak must be finite and within duration");
+): IAutoMovieMotion {
+  if (duration <= 0) throw new Error("react duration must be positive");
+  if (peak <= 0) throw new Error("react peak must be positive");
   if (peak >= duration)
     throw new Error("react peak must be before react duration");
 
@@ -55,21 +46,19 @@ export const reactMotion: (
     joints: neutral,
   };
   const flinch: IAutoMoviePose = impactRecoil(push, chain, skeleton);
-  const key: (
+  function key(
     time: number,
     pose: IAutoMoviePose,
     easing: IAutoMovieKeyframe["easing"],
-  ) => IAutoMovieKeyframe = (
-    time: number,
-    pose: IAutoMoviePose,
-    easing: IAutoMovieKeyframe["easing"],
-  ): IAutoMovieKeyframe => ({
-    time,
-    pose,
-    expression: null,
-    easing,
-    bezier: null,
-  });
+  ): IAutoMovieKeyframe {
+    return {
+      time,
+      pose,
+      expression: null,
+      easing,
+      bezier: null,
+    };
+  }
   return {
     id,
     skeleton: skeleton.id,
@@ -81,4 +70,4 @@ export const reactMotion: (
       key(duration, rest, "easeInOut"),
     ],
   };
-};
+}

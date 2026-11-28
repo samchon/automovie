@@ -1,8 +1,8 @@
 import { AutoMovieIngestPpmImage } from "@automovie/ingest";
 import type {
+  IAutoMovieRecoveryImageFiles,
   IAutoMovieRecoveryImageFit,
   IAutoMovieRecoveryImageFitPolicy,
-  IAutoMovieRecoveryImageFiles,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageLoftBudget,
   IAutoMovieRecoveryImageObservation,
@@ -50,10 +50,7 @@ export function recoveryImages(args: string[], sourceEpoch: string): void {
     throw new Error(
       "Usage: images observe|fit|realize input.json new-output.json maxInputBytes",
     );
-  const bytes: Buffer = readRecoveryBoundedFile(
-    inputPath,
-    maxInputBytes,
-  );
+  const bytes: Buffer = readRecoveryBoundedFile(inputPath, maxInputBytes);
   const inputSha256: string = createHash("sha256").update(bytes).digest("hex");
   const document: unknown = JSON.parse(bytes.toString("utf8"));
   const started: number = performance.now();
@@ -78,7 +75,7 @@ export function recoveryImages(args: string[], sourceEpoch: string): void {
       spec.views.length > spec.capture.budget.maxViews
     )
       throw new Error(
-        "A P6 sRGB manifest with known charts and finite image budgets is required",
+        "A P6 sRGB manifest with known charts and image budgets is required",
       );
     const views: IAutoMovieRecoveryImageInput["views"] = [];
     let pixels: number = 0;
@@ -120,7 +117,10 @@ export function recoveryImages(args: string[], sourceEpoch: string): void {
         camera: view.camera,
       });
     }
-    outcome = AutoMovieRecoveryObservation.observeImages({ ...spec.capture, views });
+    outcome = AutoMovieRecoveryObservation.observeImages({
+      ...spec.capture,
+      views,
+    });
   } else if (command === "fit") {
     const spec: {
       observation: IAutoMovieRecoveryImageObservation;
@@ -136,7 +136,10 @@ export function recoveryImages(args: string[], sourceEpoch: string): void {
     outcome =
       spec?.policy?.family === "finite-view-convex-support"
         ? AutoMovieRecoveryFitting.fitSupportLoft(spec.observation, spec.policy)
-        : AutoMovieRecoveryFitting.fitImageLoft(spec?.observation, spec?.policy);
+        : AutoMovieRecoveryFitting.fitImageLoft(
+            spec?.observation,
+            spec?.policy,
+          );
   } else {
     const spec: {
       recipe: IAutoMovieRecoveryImageRecipe;
@@ -167,7 +170,7 @@ export function recoveryImages(args: string[], sourceEpoch: string): void {
     inputSha256,
     operation: {
       operator: outcome.operator,
-      status: outcome.status,
+      status: outcome.type,
       diagnostics: outcome.diagnostics,
     },
     value: outcome.value,

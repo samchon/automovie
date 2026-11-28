@@ -1,18 +1,14 @@
-import {
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { QuadrupedHoofTrack } from "../quadruped/QuadrupedHoofTrack";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * Lateral dressage figures: the body heading turned away from the travel
@@ -156,7 +152,7 @@ export namespace EquineLateral {
     const to: number = plan.when(span.from + span.span);
     if (leg.reverse === true || (leg.rise ?? 0) !== 0)
       refuse("A lateral figure needs a level forward leg");
-    if (!(technique.blend > 0) || 2 * technique.blend > to - from)
+    if (technique.blend <= 0 || 2 * technique.blend > to - from)
       refuse("The entry and the recovery must fit inside the leg");
     let yaw: number;
     if (technique.kind === "pirouette") {
@@ -168,7 +164,7 @@ export namespace EquineLateral {
         : hooves.rightHind;
       const reach: number = Math.hypot(pivot.x, pivot.z);
       const width: number = Math.abs(hooves.leftHind.x - hooves.rightHind.x);
-      if (!(leg.radius >= reach && leg.radius - reach <= width))
+      if (leg.radius < reach || leg.radius - reach > width)
         refuse(
           `A pirouette radius must lie between the pivot hoof's ${reach} m and that plus the ${width} m hind track width`,
         );
@@ -187,7 +183,7 @@ export namespace EquineLateral {
           technique.toward === "left" ? centred.rightHind : centred.leftHind;
         yaw = -Math.atan2(fore.x - hind.x, fore.z - hind.z) * DEGREE;
       } else {
-        if (!(technique.angle > 0 && technique.angle <= MAXIMUM))
+        if (technique.angle <= 0 || technique.angle > MAXIMUM)
           refuse(`The angle must lie above 0 and at most ${MAXIMUM} degrees`);
         yaw = sign * technique.angle;
       }
@@ -273,7 +269,7 @@ export namespace EquineLateral {
     /*
      * The pastern radius, metres, of one limb.
      */
-    const radius = (limb: AutoMovieArchetypeQuadrupedBody.Limb): number => {
+    function radius(limb: AutoMovieArchetypeQuadrupedBody.Limb): number {
       const part: IAutoMovieModelPart | undefined = parts.find(
         (candidate: IAutoMovieModelPart): boolean =>
           candidate.id === AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
@@ -285,7 +281,7 @@ export namespace EquineLateral {
       )
         throw new RangeError(`The ${limb} pastern has no radius`);
       return part.geometry.shape.radius;
-    };
+    }
     const fore: IPair = {
       width: Math.abs(limbs.leftFore[4]!.x - limbs.rightFore[4]!.x),
       radius: Math.max(radius("leftFore"), radius("rightFore")),

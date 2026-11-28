@@ -9,11 +9,12 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createGeometryActorReader } from "./createGeometryActorReader";
 import { sampleCompiledEffect } from "../effectRuntime/internal/sampleCompiledEffect";
 import { resolveCameraAt } from "../film/internal/resolveCameraAt";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
  * Sample one compiled effect cue at shot-local seconds and report analytic
@@ -22,16 +23,17 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
  */
 export function measureGeometryEffect(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "effect" }>,
+  request: IAutoMovieGeometryQuery.IEffect,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
   const shots: ReadonlyMap<string, IAutoMovieCompiledShotSource> =
     props.compiled;
 
   if (request.time < 0)
     throw new Error(
-      `Effect sample time ${request.time} is invalid. Choose a finite non-negative shot time.`,
+      `Effect sample time ${request.time} is invalid. Choose a non-negative shot time.`,
     );
 
   const compiled: IAutoMovieCompiledShotSource | undefined = shots.get(
@@ -176,45 +178,38 @@ export function measureGeometryEffect(
     },
   };
 }
-const pointInsideBounds: (
+function pointInsideBounds(
   point: IAutoMovieVector3,
   bounds: IAutoMovieCompiledShotSource["effects"][number]["bounds"],
-) => boolean = (
-  point: IAutoMovieVector3,
-  bounds: IAutoMovieCompiledShotSource["effects"][number]["bounds"],
-): boolean =>
-  point.x >= bounds.min.x &&
-  point.x <= bounds.max.x &&
-  point.y >= bounds.min.y &&
-  point.y <= bounds.max.y &&
-  point.z >= bounds.min.z &&
-  point.z <= bounds.max.z;
+): boolean {
+  return (
+    point.x >= bounds.min.x &&
+    point.x <= bounds.max.x &&
+    point.y >= bounds.min.y &&
+    point.y <= bounds.max.y &&
+    point.z >= bounds.min.z &&
+    point.z <= bounds.max.z
+  );
+}
 
-const rayBoundsIntersectionLength: (
+function rayBoundsIntersectionLength(
   origin: IAutoMovieVector3,
   direction: IAutoMovieVector3,
   bounds: IAutoMovieCompiledShotSource["effects"][number]["bounds"],
   maximumDistance: number,
-) => number = (
-  origin: IAutoMovieVector3,
-  direction: IAutoMovieVector3,
-  bounds: IAutoMovieCompiledShotSource["effects"][number]["bounds"],
-  maximumDistance: number,
-): number => {
-  let enter: number = 0;
-  let exit: number = maximumDistance;
-  for (const axis of ["x", "y", "z"] as const) {
-    const component: number = direction[axis];
-    if (Math.abs(component) < 1e-12) {
-      if (origin[axis] < bounds.min[axis] || origin[axis] > bounds.max[axis])
-        return 0;
-      continue;
-    }
-    const first: number = (bounds.min[axis] - origin[axis]) / component;
-    const second: number = (bounds.max[axis] - origin[axis]) / component;
-    enter = Math.max(enter, Math.min(first, second));
-    exit = Math.min(exit, Math.max(first, second));
-    if (enter >= exit) return 0;
-  }
-  return Math.max(0, exit - enter);
-};
+): number {
+  const clipped: [number, number] | null = clipAxisAlignedInterval(
+    ["x", "y", "z"],
+    origin,
+    direction,
+    bounds,
+    {
+      vector: "direction",
+      limit: maximumDistance,
+      parallelTolerance: 1e-12,
+      parallelEquality: false,
+      acceptsTouch: false,
+    },
+  );
+  return clipped === null ? 0 : Math.max(0, clipped[1] - clipped[0]);
+}

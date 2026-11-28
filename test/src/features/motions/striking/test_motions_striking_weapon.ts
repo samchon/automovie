@@ -2,19 +2,19 @@ import type {
   IAutoMovieMotionWeaponContact,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  StrikingWeapon
-} from "../../../../../packages/motions/src/striking/internal/StrikingWeapon";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingWeapon } from "../../../../../packages/motions/src/striking/internal/StrikingWeapon";
 import { throwsError } from "../../internal/throwsError";
 
 /** A leg's three ends at a second: hip, knee and ankle. */
-const ends = (seconds: number): readonly IAutoMovieVector3[] => [
-  { x: 0, y: 1, z: seconds },
-  { x: 0, y: 0.5, z: seconds },
-  { x: 0, y: 0.1, z: seconds },
-];
+function ends(seconds: number): readonly IAutoMovieVector3[] {
+  return [
+    { x: 0, y: 1, z: seconds },
+    { x: 0, y: 0.5, z: seconds },
+    { x: 0, y: 0.1, z: seconds },
+  ];
+}
 
 /** A thigh and a shank, the thigh tapering. */
 const CHAIN: StrikingWeapon.IChain = {
@@ -62,11 +62,13 @@ export function test_motions_striking_weapon(): void {
         StrikingWeapon.capsules({ ...CHAIN, radii: [[0.08, 0.05]] }),
       ),
   );
-  const contact = (seconds: number): IAutoMovieMotionWeaponContact => ({
-    weapon: "shank",
-    against: "pad",
-    seconds,
-  });
+  function contact(seconds: number): IAutoMovieMotionWeaponContact {
+    return {
+      weapon: "shank",
+      against: "pad",
+      seconds,
+    };
+  }
   TestValidator.equals(
     "the first contact",
     [

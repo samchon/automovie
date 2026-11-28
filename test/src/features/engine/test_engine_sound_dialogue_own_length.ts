@@ -39,10 +39,8 @@ import { nclose, throwsError } from "../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Values follow the worked case: 1 s per 24 frames, 2000 samples per frame, 440 Hz giving 880 crossings per second; ratios against one gain keep them independent of the master's level.
  */
 export function test_engine_sound_dialogue_own_length(): void {
-  const decode: (samples: Float32Array) => Float32Array = (
-    samples: Float32Array,
-  ): Float32Array =>
-    AutoMovieIngestAudio.decodeAsset({
+  function decode(samples: Float32Array): Float32Array {
+    return AutoMovieIngestAudio.decodeAsset({
       path: "line.wav",
       bytes: createDialogueReceiptFixture({
         line: "line",
@@ -52,32 +50,32 @@ export function test_engine_sound_dialogue_own_length(): void {
       }).pcm,
       sampleRate: 48_000,
     }).samples;
-  const plan: (
-    dialogueEnd: number,
-    extra?: Partial<IAutoMovieProductionSoundPlan>,
-  ) => IAutoMovieProductionSoundPlan = (
+  }
+  function plan(
     dialogueEnd: number,
     extra: Partial<IAutoMovieProductionSoundPlan> = {},
-  ): IAutoMovieProductionSoundPlan => ({
-    version: 1,
-    inputFingerprint: "test_engine_sound_dialogue_own_length",
-    fps: 24,
-    totalFrames: 72,
-    sampleRate: 48_000,
-    channels: 2,
-    events: [],
-    cues: [],
-    dialogue: [
-      {
-        id: "line",
-        text: "line",
-        language: "en",
-        startFrame: 0,
-        endFrame: dialogueEnd,
-      },
-    ],
-    ...extra,
-  });
+  ): IAutoMovieProductionSoundPlan {
+    return {
+      version: 1,
+      inputFingerprint: "test_engine_sound_dialogue_own_length",
+      fps: 24,
+      totalFrames: 72,
+      sampleRate: 48_000,
+      channels: 2,
+      events: [],
+      cues: [],
+      dialogue: [
+        {
+          id: "line",
+          text: "line",
+          language: "en",
+          startFrame: 0,
+          endFrame: dialogueEnd,
+        },
+      ],
+      ...extra,
+    };
+  }
 
   // The worked line: two seconds of a decaying tone at 24 kHz.
   const worked: Float32Array = decode(
@@ -104,8 +102,9 @@ export function test_engine_sound_dialogue_own_length(): void {
     dialogue: new Map([["line", worked]]),
   }).pcm;
   const gain: number = master[48_000 * 2]! / worked[48_000]!;
-  const envelope: (index: number) => number = (index: number): number =>
-    Math.min(1, index / 240, (96_000 - index) / 240);
+  function envelope(index: number): number {
+    return Math.min(1, index / 240, (96_000 - index) / 240);
+  }
   TestValidator.predicate(
     "the line plays at unit rate from its start tick",
     gain > 0 &&
@@ -147,46 +146,44 @@ export function test_engine_sound_dialogue_own_length(): void {
   );
 
   // The timeline path.
-  const timeline: (
+  function timeline(
     captions: IAutoMovieFilmTimeline["tracks"]["captions"],
-  ) => IAutoMovieFilmTimeline = (
+  ): IAutoMovieFilmTimeline {
+    return {
+      version: 1,
+      builder: "test",
+      inputFingerprint: "test_engine_sound_dialogue_own_length",
+      sourceDigest: "test",
+      id: "film",
+      fps: 24,
+      totalFrames: 72,
+      segments: [],
+      omissions: [],
+      tracks: { audio: [], captions, effects: [] },
+    };
+  }
+  function derive(
     captions: IAutoMovieFilmTimeline["tracks"]["captions"],
-  ): IAutoMovieFilmTimeline => ({
-    version: 1,
-    builder: "test",
-    inputFingerprint: "test_engine_sound_dialogue_own_length",
-    sourceDigest: "test",
-    id: "film",
-    fps: 24,
-    totalFrames: 72,
-    segments: [],
-    omissions: [],
-    tracks: { audio: [], captions, effects: [] },
-  });
-  const derive: (
-    captions: IAutoMovieFilmTimeline["tracks"]["captions"],
-  ) => IAutoMovieProductionSoundPlan = (
-    captions: IAutoMovieFilmTimeline["tracks"]["captions"],
-  ): IAutoMovieProductionSoundPlan =>
-    AutoMovieEngineSound.deriveProductionSoundPlan({
+  ): IAutoMovieProductionSoundPlan {
+    return AutoMovieEngineSound.deriveProductionSoundPlan({
       timeline: timeline(captions),
       contracts: new Map(),
       compiled: new Map(),
       speechSamples: new Map([["line", 96_000]]),
     });
-  const caption: (
+  }
+  function caption(
     id: string,
     endFrame: number,
-  ) => IAutoMovieFilmTimeline["tracks"]["captions"][number] = (
-    id: string,
-    endFrame: number,
-  ): IAutoMovieFilmTimeline["tracks"]["captions"][number] => ({
-    id,
-    text: id,
-    language: "en",
-    startFrame: 0,
-    endFrame,
-  });
+  ): IAutoMovieFilmTimeline["tracks"]["captions"][number] {
+    return {
+      id,
+      text: id,
+      language: "en",
+      startFrame: 0,
+      endFrame,
+    };
+  }
   const admitted: IAutoMovieProductionSoundPlan = derive([
     caption("line", 54),
     caption("title", 30),

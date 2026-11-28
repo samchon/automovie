@@ -6,8 +6,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { drawingPlaneDistance } from "./drawingPlaneDistance";
 import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon";
+import { drawingPlaneDistance } from "./drawingPlaneDistance";
 
 /*
  * Where the cut plane passes through a triangle soup, as world segments.
@@ -24,10 +24,10 @@ import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon"
  * Parameter triangles: World triangles of one drawable.
  * Returns: One world segment per straddling triangle, in input order.
  */
-export const drawingCutEdges = (
+export function drawingCutEdges(
   frame: IAutoMovieDrawingFrame,
   triangles: readonly IAutoMovieDrawingTriangle[],
-): IAutoMovieDrawingEdge[] => {
+): IAutoMovieDrawingEdge[] {
   const edges: IAutoMovieDrawingEdge[] = [];
   for (const triangle of triangles) {
     const corners: IAutoMovieVector3[] = [triangle.a, triangle.b, triangle.c];
@@ -53,10 +53,14 @@ export const drawingCutEdges = (
       }
       if (da * db < 0)
         hits.push(
-          AutoMovieEngineVector3.lerp(corners[index]!, corners[next]!, da / (da - db)),
+          AutoMovieEngineVector3.lerp(
+            corners[index]!,
+            corners[next]!,
+            da / (da - db),
+          ),
         );
     }
     edges.push({ from: hits[0]!, to: hits[1]! });
   }
   return edges;
-};
+}

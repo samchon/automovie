@@ -16,8 +16,9 @@ export function staggerCaptureDistance(
   const { w, reach, longest, step, first }: staggerCaptureDistance.IProps =
     props;
   const q: number = Math.exp(-w * step);
-  const later: (n: number) => number = (n: number): number =>
-    n <= 0 ? reach : reach + (longest * q * (1 - q ** n)) / (1 - q);
+  function later(n: number): number {
+    return n <= 0 ? reach : reach + (longest * q * (1 - q ** n)) / (1 - q);
+  }
   return (steps: number): number =>
     steps <= 0
       ? reach

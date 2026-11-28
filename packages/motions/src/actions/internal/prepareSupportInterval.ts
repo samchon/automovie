@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -16,13 +20,13 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { knockdown } from "../../reaction/internal/knockdown";
+import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
 import { prepareSupportLiftCourse } from "./prepareSupportLiftCourse";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 import { supportContact } from "./supportContact";
 import { supportKey } from "./supportKey";
-import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -97,7 +101,7 @@ export function prepareSupportInterval(
   // limbs' frames, the held legs' chains, their sinks and end swivels and the
   // lift course, prepared as the interval is planned and again once when the
   // schedule settles the observations they read.
-  const prepare: () => IPrepared = (): IPrepared => {
+  function prepare(): IPrepared {
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
     const project: ReturnType<typeof prepareHumanPostureProjection> =
@@ -111,9 +115,9 @@ export function prepareSupportInterval(
     const sites: prepareSupportInterval.Site[] = [];
     const materials: Map<prepareSupportInterval.Site, IMaterial> | undefined =
       bind === undefined ? undefined : new Map();
-    const material = (
+    function material(
       contact: IAutoMovieMotionHumanSupport.IContact,
-    ): IMaterial | undefined => {
+    ): IMaterial | undefined {
       const at: prepareSupportInterval.Site | undefined = bind?.(contact);
       if (at === undefined || materials === undefined) return undefined;
       const known: IMaterial | undefined = materials.get(at);
@@ -125,7 +129,7 @@ export function prepareSupportInterval(
       sites.push(at);
       materials.set(at, found);
       return found;
-    };
+    }
     const fixed: IPrepareSupportIntervalFixed = {
       point: retainedPoint(
         [
@@ -199,7 +203,10 @@ export function prepareSupportInterval(
     // by what they still sink, at most LIFTS times.
     const exact: prepareSupportLiftCourse.Exact = (share: number): number => {
       // Material travels on the action clock, not on the eased pose share.
-      const s: number = sites.length === 0 ? share : AutoMovieEngineMotionSampling.minimumJerkShare(share);
+      const s: number =
+        sites.length === 0
+          ? share
+          : AutoMovieEngineMotionSampling.minimumJerkShare(share);
       const start: IAutoMovieMotionHumanPosture = placed(
         posed,
         pinned,
@@ -214,7 +221,7 @@ export function prepareSupportInterval(
       let lifted: IAutoMovieMotionHumanPosture = start;
       for (let pass: number = 0; pass < LIFTS; ++pass) {
         const low: number = chains.lowest(lifted, read, project, near);
-        if (!(low < allowed - SINK)) break;
+        if (low >= allowed - SINK) break;
         lifted = {
           ...lifted,
           root: { ...lifted.root, y: lifted.root.y + allowed - low },
@@ -226,7 +233,7 @@ export function prepareSupportInterval(
     // (`prepareSupportLiftCourse`): the held legs are fitted at its knots
     // alone, not at every displayed second.
     return { pinned, lifts: prepareSupportLiftCourse(least, exact) };
-  };
+  }
   const write: IInterval["write"] = (
     w: number,
     seconds: number,
@@ -273,12 +280,11 @@ export function prepareSupportInterval(
   };
   // A stationary key keeps the same planted goals through compositing: its
   // one posture is written once with each preparation.
-  const still: () => IAutoMovieMotionHumanPosture | undefined = ():
-    | IAutoMovieMotionHumanPosture
-    | undefined =>
-    a.posture === b.posture && (prepared.pinned?.sites.length ?? 0) === 0
+  function still(): IAutoMovieMotionHumanPosture | undefined {
+    return a.posture === b.posture && (prepared.pinned?.sites.length ?? 0) === 0
       ? write(0, a.seconds)
       : undefined;
+  }
   let prepared: IPrepared = prepare();
   let stationary: IAutoMovieMotionHumanPosture | undefined = still();
   return {
@@ -324,14 +330,15 @@ export namespace prepareSupportInterval {
     endpoints: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform],
     points: readonly [IAutoMovieVector3, IAutoMovieVector3],
   ): (frame: IAutoMovieRigidTransform, share: number) => IAutoMovieVector3 {
-    const local = (
+    function local(
       frame: IAutoMovieRigidTransform,
       point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(frame.rotation),
         AutoMovieEngineVector3.subtract(point, frame.position),
       );
+    }
     const start: IAutoMovieVector3 = local(endpoints[0], points[0]);
     const end: IAutoMovieVector3 = local(endpoints[1], points[1]);
     return (frame, share) =>
@@ -454,7 +461,8 @@ function retainedPoint(
   points: readonly [IAutoMovieVector3, IAutoMovieVector3],
   material: IMaterial | undefined,
 ): IPoint {
-  if (material === undefined) return (share) => AutoMovieEngineVector3.lerp(...points, share);
+  if (material === undefined)
+    return (share) => AutoMovieEngineVector3.lerp(...points, share);
   const read: ReturnType<typeof prepareSupportInterval.materialPoint> =
     prepareSupportInterval.materialPoint(material.endpoints, points);
   return (share, sites) => read(sites[material.index]!, share);
@@ -484,11 +492,18 @@ function heldGoal(
           frame.rotation[1],
         );
   return (share, sites) => {
-    const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(start, end, share);
+    const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+      start,
+      end,
+      share,
+    );
     const rotation: IAutoMovieQuaternion =
       material === undefined
         ? local
-        : AutoMovieEngineQuaternion.multiply(sites[material.index]!.rotation, local);
+        : AutoMovieEngineQuaternion.multiply(
+            sites[material.index]!.rotation,
+            local,
+          );
     const at: IAutoMovieVector3 = point(share, sites);
     return {
       point:
@@ -496,7 +511,10 @@ function heldGoal(
           ? at
           : AutoMovieEngineVector3.subtract(
               at,
-              AutoMovieEngineQuaternion.rotateVector(rotation, frame.pivot.local),
+              AutoMovieEngineQuaternion.rotateVector(
+                rotation,
+                frame.pivot.local,
+              ),
             ),
       rotation,
       bend: bend(share, sites),

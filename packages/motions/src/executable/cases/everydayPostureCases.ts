@@ -1,8 +1,16 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanChain, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSeated, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { seated } from "../../everyday/internal/seated";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -26,10 +34,12 @@ export function everydayPostureCases(
   const out: IMotionCaptureCase[] = [];
   const within = everydayVerdicts.within;
   const { figure, event } = everydayCaseKit;
-  const one = (
-    chain: IAutoMovieMotionHumanChain,
+  function one(
+    chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance => everydayCaseKit.one(c, chain, props);
+  ): AutoMovieMotionHumanPerformance.IView {
+    return everydayCaseKit.one(c, chain, props);
+  }
   if (wants("seat")) {
     const seat: IAutoMovieMotionHumanSeated.ISeat = {
       at: {
@@ -40,7 +50,7 @@ export function everydayPostureCases(
       yaw: 0,
       depth: 0.45,
     };
-    const performance: IAutoMovieMotionHumanPerformance = one(
+    const performance: AutoMovieMotionHumanPerformance.IView = one(
       AutoMovieMotionHumanChain.subject("a")
         .sit({ seat, hold: 0.5 })
         .shift({ by: 0.12 })
@@ -48,12 +58,13 @@ export function everydayPostureCases(
     );
     const [sit, shift, rise] = performance.segments("a");
     const contact: number = event(performance, "a", 0, "seatContact");
-    const socket = (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    function socket(t: number): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.sockets.seat,
         performance.bones("a", t).get(body.surfaces.sockets.seat.bone)!,
       ).point;
-    const thighs = (t: number): number => {
+    }
+    function thighs(t: number): number {
       const b = performance.bones("a", t);
       let low: number = Infinity;
       for (const side of ["left", "right"] as const)
@@ -67,7 +78,7 @@ export function everydayPostureCases(
             low = Math.min(low, p.y - body.measure.thighRadius - seat.at.y);
         }
       return low;
-    };
+    }
     out.push({
       name: `everyday-seat${suffix}`,
       times: [
@@ -149,13 +160,14 @@ export function everydayPostureCases(
       },
       squat: { x: -0.15, y: 0, z: 0.3 },
     };
-    let chain: IAutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
+    let chain: AutoMovieMotionHumanChain =
+      AutoMovieMotionHumanChain.subject("a");
     for (const strategy of strategies)
       chain = chain.bend({
         target: { kind: "point", at: points[strategy], frame: "world" },
         strategy,
       });
-    const performance: IAutoMovieMotionHumanPerformance = one(chain);
+    const performance: AutoMovieMotionHumanPerformance.IView = one(chain);
     const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
       performance,
       "a",
@@ -212,7 +224,7 @@ export function everydayPostureCases(
 
   if (wants("step")) {
     const box = { at: { x: 0, y: 0, z: 0.35 }, height: 0.3, depth: 0.25 };
-    const performance: IAutoMovieMotionHumanPerformance = one(
+    const performance: AutoMovieMotionHumanPerformance.IView = one(
       AutoMovieMotionHumanChain.subject("a").stepOver({ obstacle: "box" }),
       [everydayPostureCaseObstacle(box)],
     );

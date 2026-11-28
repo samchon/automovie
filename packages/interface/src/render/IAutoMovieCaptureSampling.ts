@@ -6,28 +6,30 @@
  * `to` null runs to the subject's end. `at` draws the given seconds exactly as
  * written.
  *
- * The parser admits finite nonnegative seconds, a positive rate and a nonempty
+ * The parser admits nonnegative seconds, a positive rate and a nonempty
  * explicit list; frame planning checks the subject's duration and grid. The
  * list is caller-owned and borrowed by planning.
  */
 export type IAutoMovieCaptureSampling =
-  | {
-      /** Samples at an even rate. */
-      kind: "even";
+  | IAutoMovieCaptureSampling.IEven
+  | IAutoMovieCaptureSampling.IExplicit;
 
-      /** First second, inclusive, zero or more. */
-      from: number;
+export namespace IAutoMovieCaptureSampling {
+  export interface IEven {
+    /** Samples at an even rate. */
+    kind: "even";
+    /** First second, inclusive, zero or more. */
+    from: number;
+    /** End second, exclusive, or null for the subject's end. */
+    to: number | null;
+    /** Stills per second, positive. */
+    rate: number;
+  }
 
-      /** End second, exclusive, or null for the subject's end. */
-      to: number | null;
-
-      /** Stills per second, positive. */
-      rate: number;
-    }
-  | {
-      /** Explicit seconds. */
-      kind: "at";
-
-      /** The seconds, in the order written, at least one. */
-      seconds: number[];
-    };
+  export interface IExplicit {
+    /** Explicit seconds. */
+    kind: "at";
+    /** The seconds, in the order written, at least one. */
+    seconds: number[];
+  }
+}

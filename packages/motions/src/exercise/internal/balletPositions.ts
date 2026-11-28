@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -108,7 +112,7 @@ export namespace balletPositions {
       return HumanFoot.pivot(
         body,
         side,
-        "heel",
+        { type: "socket", socket: "heel" },
         HumanFrame.point(
           { origin: floor, yaw },
           AutoMovieEngineVector3.subtract(heels[side], centre),
@@ -140,7 +144,7 @@ export namespace balletPositions {
     return HumanFoot.pivot(
       body,
       side,
-      "ball",
+      { type: "socket", socket: "ball" },
       HumanFoot.point(body, side, "ball", flat),
       HumanFoot.heading(flat.rotation) + turn,
       -RELEVE * share,
@@ -219,7 +223,10 @@ export namespace balletPositions {
       const to: number = k + 1 <= beats.count ? ((k + 1) % 2 === 0 ? 1 : 0) : 0;
       return (
         from +
-        (to - from) * AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (t - at) / (next - at)))
+        (to - from) *
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, (t - at) / (next - at)),
+          )
       );
     }
     function key(
@@ -279,8 +286,14 @@ export namespace balletPositions {
       left: [],
       right: [],
       hips: (t: number): IAutoMovieVector3 => {
-        const moved: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / arrive));
-        const over: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(entered, ankles, moved);
+        const moved: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.min(1, t / arrive),
+        );
+        const over: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          entered,
+          ankles,
+          moved,
+        );
         const m: number = share(t);
         return {
           x: standing.x + over.x - entered.x,

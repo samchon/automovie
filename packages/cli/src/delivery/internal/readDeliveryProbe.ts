@@ -43,10 +43,7 @@ import { AutoMovieMp4Boxes } from "./AutoMovieMp4Boxes";
 export async function readDeliveryProbe(
   path: string,
   srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
-): Promise<{
-  video: IAutoMovieProductionVideoProbe;
-  audio: IAutoMovieProductionAudioProbe | null;
-}> {
+): Promise<IReadDeliveryProbeResult> {
   const { fileType, movie }: AutoMovieMp4Boxes.IFile =
     await AutoMovieMp4Boxes.read(path);
   if (movie === undefined) throw new Error("the file has no moov box");
@@ -64,15 +61,8 @@ export async function readDeliveryProbe(
     0,
     movie.length,
   ).filter((box: AutoMovieMp4Boxes.IBox): boolean => box.type === "trak");
-  const byHandler: (kind: string) => AutoMovieMp4Boxes.IBox[] = (
-    kind: string,
-  ): AutoMovieMp4Boxes.IBox[] =>
-    tracks.filter(
-      (track: AutoMovieMp4Boxes.IBox): boolean =>
-        handler(movie, track) === kind,
-    );
-  const video: AutoMovieMp4Boxes.IBox[] = byHandler("vide");
-  const audio: AutoMovieMp4Boxes.IBox[] = byHandler("soun");
+  const video: AutoMovieMp4Boxes.IBox[] = byHandler(movie, tracks, "vide");
+  const audio: AutoMovieMp4Boxes.IBox[] = byHandler(movie, tracks, "soun");
   if (video.length !== 1)
     throw new Error(`the file has ${video.length} video tracks, not one`);
   if (audio.length > 1)
@@ -149,7 +139,7 @@ interface ITrackClock {
  */
 function trackClock(movie: Buffer, track: AutoMovieMp4Boxes.IBox): ITrackClock {
   const media: AutoMovieMp4Boxes.IBox = only(movie, track, "mdia");
-  const mediaHeader: { timescale: number; duration: bigint } = clock(
+  const mediaHeader: ITrackClockMediaHeader = clock(
     movie,
     only(movie, media, "mdhd"),
   );
@@ -476,7 +466,7 @@ function aacDescription(
   esds: AutoMovieMp4Boxes.IBox,
 ): IAutoMovieProductionAacDescription {
   let at: number = field(esds, 4, 0);
-  const descriptor: (tag: number) => number = (tag: number): number => {
+  function descriptor(tag: number): number {
     if (movie[at] !== tag)
       throw new Error(`the esds box lacks descriptor tag ${tag}`);
     at++;
@@ -490,7 +480,7 @@ function aacDescription(
     }
     if (at + size > esds.end) throw new Error("the esds box is short");
     return size;
-  };
+  }
   descriptor(3);
   const flags: number = movie[at + 2]!;
   at += 3;
@@ -504,13 +494,13 @@ function aacDescription(
   // Read the config's leading fields bit by bit, within the descriptor.
   let bit: number = at * 8;
   const end: number = (at + size) * 8;
-  const read: (count: number) => number = (count: number): number => {
+  function read(count: number): number {
     if (bit + count > end) throw new Error("the AudioSpecificConfig is short");
     let value: number = 0;
     for (let k: number = 0; k < count; k++, bit++)
       value = value * 2 + ((movie[bit >>> 3]! >>> (7 - (bit & 7))) & 1);
     return value;
-  };
+  }
   let audioObjectType: number = read(5);
   if (audioObjectType === 31) audioObjectType = 32 + read(6);
   const index: number = read(4);
@@ -536,4 +526,27 @@ function safe(value: bigint): number {
   )
     throw new Error("a box value exceeds the safe integers");
   return Number(value);
+}
+
+/*
+ * Select the tracks whose media handler is `kind`.
+ */
+function byHandler(
+  movie: Buffer,
+  tracks: readonly AutoMovieMp4Boxes.IBox[],
+  kind: string,
+): AutoMovieMp4Boxes.IBox[] {
+  return tracks.filter(
+    (track: AutoMovieMp4Boxes.IBox): boolean => handler(movie, track) === kind,
+  );
+}
+
+interface IReadDeliveryProbeResult {
+  video: IAutoMovieProductionVideoProbe;
+  audio: IAutoMovieProductionAudioProbe | null;
+}
+
+interface ITrackClockMediaHeader {
+  timescale: number;
+  duration: bigint;
 }

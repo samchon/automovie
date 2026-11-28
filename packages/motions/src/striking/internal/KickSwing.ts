@@ -1,8 +1,8 @@
 import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMath,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -175,9 +175,12 @@ export namespace KickSwing {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       humanPostureHeading(props.base),
     );
-    const local = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(inverse, v);
-    const knee: IAutoMovieVector3 = local(AutoMovieEngineVector3.subtract(key.knee, hip));
+    function local(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(inverse, v);
+    }
+    const knee: IAutoMovieVector3 = local(
+      AutoMovieEngineVector3.subtract(key.knee, hip),
+    );
     const shank: IAutoMovieVector3 = local(
       AutoMovieEngineVector3.subtract(key.ankle, key.knee),
     );
@@ -186,7 +189,10 @@ export namespace KickSwing {
       key.rotation,
     );
     const hinge: IHinge = turn(
-      AutoMovieEngineQuaternion.multiply(contact.rotation, AutoMovieEngineQuaternion.inverse(key.rotation)),
+      AutoMovieEngineQuaternion.multiply(
+        contact.rotation,
+        AutoMovieEngineQuaternion.inverse(key.rotation),
+      ),
       local,
     );
     const lengths: readonly [number, number] = [
@@ -203,21 +209,36 @@ export namespace KickSwing {
       opening <= 0 || most <= 0
         ? 1
         : Math.max(
-            AutoMovieEngineMotionSampling.minimumJerkShare(StrikingStroke.impactShare(props.speed)),
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              StrikingStroke.impactShare(props.speed),
+            ),
             Math.min(1, opening / most),
           );
     const begin: number = chamber - KickForm.VIA_OVERLAP * (chamber - prep);
     const span: number = Math.max(1e-3, impact - begin) / unit(share);
-    const extended = (clock: number): number =>
-      (AutoMovieEngineMotionSampling.minimumJerkShare((clock - begin) / span) / share) *
-      (1 - AutoMovieEngineMotionSampling.minimumJerkShare((clock - impact) / Math.max(1e-3, folding)));
-    const angle = (clock: number): number => hinge.degrees * extended(clock);
+    function extended(clock: number): number {
+      return (
+        (AutoMovieEngineMotionSampling.minimumJerkShare(
+          (clock - begin) / span,
+        ) /
+          share) *
+        (1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (clock - impact) / Math.max(1e-3, folding),
+          ))
+      );
+    }
+    function angle(clock: number): number {
+      return hinge.degrees * extended(clock);
+    }
 
     // A thrust's two ends in the contact pelvis's frame: the fitted contact
     // leg and the chamber drawn from it. A feint holds the chamber.
     const reached: KickThrust.ILeg = {
       thigh: local(AutoMovieEngineVector3.subtract(contact.knee, hip)),
-      shank: local(AutoMovieEngineVector3.subtract(contact.ankle, contact.knee)),
+      shank: local(
+        AutoMovieEngineVector3.subtract(contact.ankle, contact.knee),
+      ),
     };
     const thrust: ((share: number) => KickThrust.ILeg) | undefined =
       props.path === "thrust"
@@ -238,12 +259,16 @@ export namespace KickSwing {
       inverse,
       contact.rotation,
     );
-    const rising = (clock: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare((clock - prep) / Math.max(1e-3, chamber - prep));
-    const lowering = (clock: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(
+    function rising(clock: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
+        (clock - prep) / Math.max(1e-3, chamber - prep),
+      );
+    }
+    function lowering(clock: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(
         (clock - impact - folding) / Math.max(1e-3, recoil - folding),
       );
+    }
     // The plant's foot on the floor rises on its forefoot rocker as the
     // weight leaves it (`KickRocker`).
     const rocked: KickRocker.Reader = KickRocker(body, side, plant);
@@ -256,10 +281,8 @@ export namespace KickSwing {
       const heading: IAutoMovieQuaternion = humanPostureHeading(base);
       const currentHip: IAutoMovieVector3 =
         atHip ?? KickCarriage.hip(body, base, side);
-      const opened: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        hinge.axis,
-        angle(clock),
-      );
+      const opened: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(hinge.axis, angle(clock));
       const up: number = rising(clock);
       const down: number = lowering(clock);
 
@@ -269,7 +292,10 @@ export namespace KickSwing {
       // or from the contact by the thrust's own turn (`KickThrust.footed`).
       const carried: KickThrust.ILeg =
         thrust === undefined
-          ? { thigh: knee, shank: AutoMovieEngineQuaternion.rotateVector(opened, shank) }
+          ? {
+              thigh: knee,
+              shank: AutoMovieEngineQuaternion.rotateVector(opened, shank),
+            }
           : thrust(held ? 0 : extended(clock));
       const chambered: KickThrust.ILeg = {
         thigh: AutoMovieEngineQuaternion.rotateVector(heading, carried.thigh),
@@ -285,11 +311,14 @@ export namespace KickSwing {
 
       // Between the plant and the chamber each segment turns on its share;
       // the planted leg is the one the current hip holds on the plant.
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-        x: 0,
-        y: 0,
-        z: 1,
-      });
+      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        heading,
+        {
+          x: 0,
+          y: 0,
+          z: 1,
+        },
+      );
       // The lowering is the lift from the replant, run backwards.
       const lifted: number = shared(clock - prep, chamber - prep);
       const lowered: number = shared(
@@ -307,7 +336,10 @@ export namespace KickSwing {
               walkLeg.dorsal(
                 lowered > 0
                   ? 0
-                  : 1 - AutoMovieEngineMotionSampling.minimumJerkShare(clock / Math.max(1e-3, prep)),
+                  : 1 -
+                      AutoMovieEngineMotionSampling.minimumJerkShare(
+                        clock / Math.max(1e-3, prep),
+                      ),
               ) - KickChain.DORSAL_MARGIN,
             );
       // The lowering carries the foot over its replant first and sets it
@@ -353,12 +385,20 @@ export namespace KickSwing {
                 on!.foot.rotation,
               ),
             );
-      const hint: IAutoMovieVector3 = AutoMovieEngineVector3.add(currentHip, posed.thigh);
-      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(hint, posed.shank);
+      const hint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        currentHip,
+        posed.thigh,
+      );
+      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        hint,
+        posed.shank,
+      );
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
         AutoMovieEngineQuaternion.slerp(
           riding,
-          AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(heading, foot)),
+          AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(heading, foot),
+          ),
           up,
         ),
         riding,
@@ -411,11 +451,18 @@ export namespace KickSwing {
       Math.min(1, share / KickForm.KNEE_LEAD),
     );
     const thigh: IAutoMovieVector3 = KickSwingTurned(from.thigh, to.thigh, hip);
-    const stood: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(from.thigh);
+    const stood: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      from.thigh,
+    );
     const folded: IAutoMovieVector3 = KickSwingTurned(
       from.shank,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(AutoMovieEngineMath.rotationBetween(stood, AutoMovieEngineVector3.normalize(to.thigh))),
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineMath.rotationBetween(
+            stood,
+            AutoMovieEngineVector3.normalize(to.thigh),
+          ),
+        ),
         to.shank,
       ),
       knee,
@@ -423,7 +470,10 @@ export namespace KickSwing {
     return {
       thigh,
       shank: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineMath.rotationBetween(stood, AutoMovieEngineVector3.normalize(thigh)),
+        AutoMovieEngineMath.rotationBetween(
+          stood,
+          AutoMovieEngineVector3.normalize(thigh),
+        ),
         folded,
       ),
     };
@@ -455,13 +505,17 @@ export namespace KickSwing {
     rotation: IAutoMovieQuaternion,
     local: (v: IAutoMovieVector3) => IAutoMovieVector3,
   ): IHinge {
-    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(rotation);
+    const q: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.normalize(rotation);
     const sign: number = q.w < 0 ? -1 : 1;
     const sine: number = Math.hypot(q.x, q.y, q.z);
     if (sine < 1e-9) return { axis: { x: 1, y: 0, z: 0 }, degrees: 0 };
     return {
-      axis: local(AutoMovieEngineVector3.scale({ x: q.x, y: q.y, z: q.z }, sign / sine)),
-      degrees: (2 * Math.atan2(sine, sign * q.w)) / AutoMovieEngineQuaternion.DEG2RAD,
+      axis: local(
+        AutoMovieEngineVector3.scale({ x: q.x, y: q.y, z: q.z }, sign / sine),
+      ),
+      degrees:
+        (2 * Math.atan2(sine, sign * q.w)) / AutoMovieEngineQuaternion.DEG2RAD,
     };
   }
 

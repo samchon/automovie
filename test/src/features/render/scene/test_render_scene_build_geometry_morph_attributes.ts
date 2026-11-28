@@ -1,8 +1,8 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
-import { AutoMovieRenderSceneLayout } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import type { BufferGeometry } from "three";
 
+import { buildGeometry } from "../../../../../packages/render/src/scene/internal/buildGeometry";
 import { nclose } from "../../internal/nclose";
 
 /** Zero rounding error for entirely dyadic Float32 morph data. */
@@ -30,8 +30,8 @@ function deltasMatch(
  * 1. Two position rows pair with a supplied and a zero-filled normal row.
  * 2. A single target with only positions leaves the normal channel absent.
  *
- * The glTF morph model adds each target's delta. This raw triangle verifies
- * the uploaded attributes and relative flag before any shader execution.
+ * The glTF morph model adds each target's delta. This raw triangle verifies the
+ * uploaded attributes and relative flag before any shader execution.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names relative morph positions and the zero-filled or absent normal channel.
  * @evidence contracts/development/testing.md#behavioral-verification Builds native geometry for a triangle with two typed morph targets, then a positions-only variant. Reads the native morph attributes and relative flag before shader work.
@@ -57,7 +57,7 @@ export function test_render_scene_build_geometry_morph_attributes(): void {
       },
     ],
   };
-  const geometry: BufferGeometry = AutoMovieRenderSceneLayout.buildGeometry({ type: "mesh", mesh });
+  const geometry: BufferGeometry = buildGeometry({ type: "mesh", mesh });
   const positions: NonNullable<BufferGeometry["morphAttributes"]["position"]> =
     geometry.morphAttributes.position!;
   const normals: NonNullable<BufferGeometry["morphAttributes"]["normal"]> =
@@ -82,7 +82,7 @@ export function test_render_scene_build_geometry_morph_attributes(): void {
       deltasMatch(normals[1]!, [0, 0, 0, 0, 0, 0, 0, 0, 0]),
   );
 
-  const positionOnly: BufferGeometry = AutoMovieRenderSceneLayout.buildGeometry({
+  const positionOnly: BufferGeometry = buildGeometry({
     type: "mesh",
     mesh: { ...mesh, targets: [mesh.targets![1]!] },
   });

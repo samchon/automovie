@@ -36,7 +36,42 @@ import { AutoMovieEngineSwivelJointReadings } from "../AutoMovieEngineSwivelJoin
  * reads neutral; null when the joint has no range, a swing-twist gate, or not
  * exactly one immobile axis, so this analysis does not apply.
  */
-export function immobileAxisSwivels(props: {
+export function immobileAxisSwivels(
+  props: IImmobileAxisSwivelsProps,
+): number[] | null {
+  const constraint: IAutoMovieJointConstraint | null = props.constraint;
+  if (constraint === null) return null;
+  if (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
+    return null;
+  const immobile: AutoMovieEngineSwivelJointReadings.Axis[] =
+    AutoMovieEngineSwivelJointReadings.AXES.filter(
+      (axis: AutoMovieEngineSwivelJointReadings.Axis): boolean =>
+        constraint[axis] === null,
+    );
+  if (immobile.length !== 1) return null;
+  const axis: AutoMovieEngineSwivelJointReadings.Axis = immobile[0]!;
+  const read: AutoMovieEngineSwivelJointReadings.IRead =
+    AutoMovieEngineSwivelJointReadings.of(props.basis, props.rotation)[axis];
+
+  // The axis's clinical zero as the rest-relative angle the entries read.
+  const neutral: number =
+    AutoMovieEngineSwivelJointReadings.rig(
+      { min: 0, max: 0 },
+      props.frame?.[axis],
+    )[0] * AutoMovieEngineQuaternion.DEG2RAD;
+  const zero: IAutoMovieSwivelArcs.ISinusoid =
+    read.type === "middle"
+      ? { ...read.sine, a: read.sine.a - Math.sin(neutral) }
+      : AutoMovieEngineSwivelArcs.combined(
+          read.y,
+          Math.cos(neutral * read.turn),
+          read.x,
+          -Math.sin(neutral * read.turn),
+        );
+  return AutoMovieEngineSwivelArcs.roots(zero);
+}
+
+interface IImmobileAxisSwivelsProps {
   /*
    * The joint's clinical basis, admitted and normalized (`normalizeJointAxes`).
    */
@@ -59,33 +94,4 @@ export function immobileAxisSwivels(props: {
    * rotation turned about a fixed axis by the swivel.
    */
   rotation: (swivel: number) => IAutoMovieQuaternion;
-}): number[] | null {
-  const constraint: IAutoMovieJointConstraint | null = props.constraint;
-  if (constraint === null) return null;
-  if (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
-    return null;
-  const immobile: AutoMovieEngineSwivelJointReadings.Axis[] = AutoMovieEngineSwivelJointReadings.AXES.filter(
-    (axis: AutoMovieEngineSwivelJointReadings.Axis): boolean => constraint[axis] === null,
-  );
-  if (immobile.length !== 1) return null;
-  const axis: AutoMovieEngineSwivelJointReadings.Axis = immobile[0]!;
-  const read: AutoMovieEngineSwivelJointReadings.IRead = AutoMovieEngineSwivelJointReadings.of(
-    props.basis,
-    props.rotation,
-  )[axis];
-
-  // The axis's clinical zero as the rest-relative angle the entries read.
-  const neutral: number =
-    AutoMovieEngineSwivelJointReadings.rig({ min: 0, max: 0 }, props.frame?.[axis])[0] *
-    AutoMovieEngineQuaternion.DEG2RAD;
-  const zero: IAutoMovieSwivelArcs.ISinusoid =
-    "sine" in read
-      ? { ...read.sine, a: read.sine.a - Math.sin(neutral) }
-      : AutoMovieEngineSwivelArcs.combined(
-          read.y,
-          Math.cos(neutral * read.turn),
-          read.x,
-          -Math.sin(neutral * read.turn),
-        );
-  return AutoMovieEngineSwivelArcs.roots(zero);
 }

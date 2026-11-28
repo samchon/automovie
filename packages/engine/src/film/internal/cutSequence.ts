@@ -8,6 +8,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../../math/internal/adjacentFloat64";
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { checkCutPropContinuity } from "./checkCutPropContinuity";
@@ -19,10 +20,10 @@ import { sequenceEventTimeline } from "./sequenceEventTimeline";
  * return every violation at once.
  *
  * The layout gates are editorial arithmetic. Built shot ids are unique; the
- * frame rate is finite and positive; there is at least one entry; every entry
- * names a built shot whose duration is finite and positive; a trim has a finite
+ * frame rate is positive; there is at least one entry; every entry
+ * names a built shot whose duration is positive; a trim has a finite
  * positive duration and a finite start, and lies inside `[0, shot.duration]`;
- * the entry rate is finite and positive with a representable positive output
+ * the entry rate is positive with a representable positive output
  * span; the first entry has no transition; and a transition is finite and
  * positive, no longer than either neighbour's played span, and does not overlap
  * the previous entry's own incoming transition inside that entry. An event trim
@@ -45,7 +46,8 @@ export function cutSequence(
   assemble: IAutoMovieEditPlan,
   shots: IAutoMovieShot[],
 ): IAutoMovieCut {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const byId: Map<string, IBuiltShot> = new Map();
   shots.forEach((shot: IAutoMovieShot, index: number): void => {
     const existing: IBuiltShot | undefined = byId.get(shot.id);
@@ -61,11 +63,11 @@ export function cutSequence(
     byId.set(shot.id, { shot, index });
   });
 
-  if (!(assemble.fps > 0))
+  if (assemble.fps <= 0)
     out.push(
       "range",
       "$input.fps",
-      `frame rate must be a finite number > 0, but was ${assemble.fps}`,
+      `frame rate must be > 0, but was ${assemble.fps}`,
       assemble.fps,
     );
   if (assemble.entries.length === 0)
@@ -113,7 +115,7 @@ export function cutSequence(
       out.push(
         "range",
         path,
-        `trim event "${id}" must have a finite time inside shot "${shot.id}" [0, ${shot.duration}]`,
+        `trim event "${id}" must have a time inside shot "${shot.id}" [0, ${shot.duration}]`,
         time,
       );
       return undefined;
@@ -127,14 +129,9 @@ export function cutSequence(
    */
   function trimBetweenEvents(start: number, end: number): IAutoMovieTrim {
     let duration: number = end - start;
-    if (start + duration > end) {
-      // The rounded difference overshoots. Its binary64 predecessor is the
-      // largest smaller duration and brings the reconstructed end in bounds.
-      const bits: DataView = new DataView(new ArrayBuffer(8));
-      bits.setFloat64(0, duration);
-      bits.setBigUint64(0, bits.getBigUint64(0) - 1n);
-      duration = bits.getFloat64(0);
-    }
+    // The rounded difference overshoots. Its binary64 predecessor is the
+    // largest smaller duration and brings the reconstructed end in bounds.
+    if (start + duration > end) duration = adjacentFloat64(duration, false);
     return { start, duration };
   }
 
@@ -167,7 +164,7 @@ export function cutSequence(
         out.push(
           "range",
           `$shots[${shotIndex}].duration`,
-          `referenced shot "${shot.id}" duration must be a finite number > 0 seconds, but was ${shot.duration}`,
+          `referenced shot "${shot.id}" duration must be > 0 seconds, but was ${shot.duration}`,
           shot.duration,
         );
       let played: number = shot.duration;
@@ -226,12 +223,12 @@ export function cutSequence(
       if (trim !== null && (bounds === undefined || validPlayedSpan)) {
         const start: number = trim.start;
         const duration: number = trim.duration;
-        if (!(duration > 0)) {
+        if (duration <= 0) {
           validPlayedSpan = false;
           out.push(
             "range",
             `$input.entries[${i}].trim.duration`,
-            `trim duration must be a finite number > 0 seconds, but was ${duration}`,
+            `trim duration must be > 0 seconds, but was ${duration}`,
             duration,
           );
         } else if (
@@ -250,27 +247,27 @@ export function cutSequence(
       }
       const playbackRate: number =
         entry.playbackRate === undefined ? 1 : entry.playbackRate;
-      if (!(playbackRate > 0)) {
+      if (playbackRate <= 0) {
         validPlayedSpan = false;
         out.push(
           "range",
           `$input.entries[${i}].playbackRate`,
-          `playback rate must be finite and positive, but was ${playbackRate}`,
+          `playback rate must be positive, but was ${playbackRate}`,
           playbackRate,
         );
       } else if (validPlayedSpan && playbackRate !== 1) {
         const start: number = runtime - (entry.transition?.duration ?? 0);
         played /= playbackRate;
         const end: number = start + played;
-        if (!(played > 0) || overflowsBinary64(played)) {
+        if (played <= 0 || overflowsBinary64(played)) {
           validPlayedSpan = false;
           out.push(
             "range",
             `$input.entries[${i}].playbackRate`,
-            "the playback rate must produce a finite positive output duration",
+            "the playback rate must produce a positive output duration that does not overflow binary64",
             playbackRate,
           );
-        } else if (!(end > start)) {
+        } else if (end <= start) {
           validPlayedSpan = false;
           out.push(
             "range",
@@ -288,11 +285,11 @@ export function cutSequence(
             "the first entry has nothing to transition from",
             entry.transition,
           );
-        else if (!(entry.transition.duration > 0))
+        else if (entry.transition.duration <= 0)
           out.push(
             "range",
             `$input.entries[${i}].transition.duration`,
-            `transition duration must be a finite number > 0 seconds, but was ${entry.transition.duration}`,
+            `transition duration must be > 0 seconds, but was ${entry.transition.duration}`,
             entry.transition.duration,
           );
         else if (validPlayedSpan && entry.transition.duration > played)

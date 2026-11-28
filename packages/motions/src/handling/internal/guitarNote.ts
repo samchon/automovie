@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,9 +24,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
+import { GuitarNoteData } from "./GuitarNoteData";
 import { guitarNoteEntry } from "./guitarNoteEntry";
 import { resolveGuitarStringContact } from "./resolveGuitarStringContact";
-import { GuitarNoteData } from "./GuitarNoteData";
 
 /*
  * A left index stops one string while the right index crosses it on a
@@ -74,8 +77,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const sites: ReturnType<typeof resolveGuitarStringContact> =
     resolveGuitarStringContact(context.params, reader.prop.affordances ?? []);
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);
-  const world = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(frame.position, AutoMovieEngineQuaternion.rotateVector(frame.rotation, point));
+  function world(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+    );
+  }
   const stop: IAutoMovieVector3 = world(sites.stop);
   const pluck: IAutoMovieVector3 = world(sites.pluck);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -90,8 +97,14 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     normal,
     context.body.measure.hand / 8,
   );
-  const rightBefore: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pluck, sweep);
-  const rightAfter: IAutoMovieVector3 = AutoMovieEngineVector3.add(pluck, sweep);
+  const rightBefore: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    pluck,
+    sweep,
+  );
+  const rightAfter: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    pluck,
+    sweep,
+  );
   const halfSweep: number = Math.min(pluckAt - stopAt, releaseAt - pluckAt) / 2;
   const begins: number = pluckAt - halfSweep;
   const ends: number = pluckAt + halfSweep;
@@ -180,7 +193,10 @@ function handPath(
   const shoulder: IAutoMovieVector3 = bones.get(
     `${side}UpperArm`,
   )!.worldPosition;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(contact, shoulder);
+  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    contact,
+    shoulder,
+  );
   const along: IAutoMovieVector3 = reject(toward, normal);
   const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
     fingers:
@@ -200,10 +216,12 @@ function handPath(
     rotation,
     HumanHand.offset(context.body, side, "indexTip", "relaxed").point,
   );
-  const reach: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(toward, wristOffset));
+  const reach: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(toward, wristOffset),
+  );
   const upper: number = context.body.measure.upperArm;
   const lower: number = context.body.measure.forearm;
-  if (!(Math.abs(upper - lower) <= reach && reach <= upper + lower))
+  if (Math.abs(upper - lower) > reach || reach > upper + lower)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: side === "left" ? "fret" : "string",
@@ -265,7 +283,11 @@ function handPath(
             AutoMovieEngineVector3.subtract(tip, wristOffset),
             weight,
           ),
-          rotation: AutoMovieEngineQuaternion.slerp(entry.worldRotation, rotation, weight),
+          rotation: AutoMovieEngineQuaternion.slerp(
+            entry.worldRotation,
+            rotation,
+            weight,
+          ),
           bend,
         },
       },
@@ -288,7 +310,10 @@ function reject(
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.subtract(
     value,
-    AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(value, normal)),
+    AutoMovieEngineVector3.scale(
+      normal,
+      AutoMovieEngineVector3.dot(value, normal),
+    ),
   );
 }
 

@@ -64,12 +64,13 @@ export function test_viewer_root_create_frame_control(): void {
         };
       },
     });
-  const tick: () => void = (): void =>
-    owner.frame((): void => {
+  function tick(): void {
+    return owner.frame((): void => {
       if (playing && !paused) seconds += (now - previous) / 1000;
       previous = now;
       ++draws;
     });
+  }
   const saved: AutoMovieViewerDisplay.IFrameTransfer = owner.control.capture();
   seconds = 10;
   camera.position.set(8, 9, 10);

@@ -37,11 +37,13 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Equal masses in an inelastic 10 m/s collision share 5 m/s. Explicit speed ranges distinguish bounce, embed and penetration while separating motion gives zero impulse.
  */
 export function test_engine_physics_resolve_impact(): void {
-  const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
+  function v(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
   const rest: IAutoMovieImpactBodyState = {
     mass: 1,
     velocity: v(0, 0, 0),
@@ -61,16 +63,22 @@ export function test_engine_physics_resolve_impact(): void {
   for (const mass of [0, -1]) {
     TestValidator.predicate(
       `mass A ${mass}`,
-      throwsError(() => AutoMovieEnginePhysics.resolveImpact({ ...moving, mass }, rest, normal)),
+      throwsError(() =>
+        AutoMovieEnginePhysics.resolveImpact({ ...moving, mass }, rest, normal),
+      ),
     );
     TestValidator.predicate(
       `mass B ${mass}`,
-      throwsError(() => AutoMovieEnginePhysics.resolveImpact(moving, { ...rest, mass }, normal)),
+      throwsError(() =>
+        AutoMovieEnginePhysics.resolveImpact(moving, { ...rest, mass }, normal),
+      ),
     );
   }
   TestValidator.predicate(
     "zero normal",
-    throwsError(() => AutoMovieEnginePhysics.resolveImpact(moving, rest, v(0, 0, 0))),
+    throwsError(() =>
+      AutoMovieEnginePhysics.resolveImpact(moving, rest, v(0, 0, 0)),
+    ),
   );
   const coefficients: ("restitution" | "hardness" | "penetrability")[] = [
     "restitution",
@@ -82,20 +90,29 @@ export function test_engine_physics_resolve_impact(): void {
       TestValidator.predicate(
         `A ${field} ${value}`,
         throwsError(() =>
-          AutoMovieEnginePhysics.resolveImpact({ ...moving, [field]: value }, rest, normal),
+          AutoMovieEnginePhysics.resolveImpact(
+            { ...moving, [field]: value },
+            rest,
+            normal,
+          ),
         ),
       );
       TestValidator.predicate(
         `B ${field} ${value}`,
         throwsError(() =>
-          AutoMovieEnginePhysics.resolveImpact(moving, { ...rest, [field]: value }, normal),
+          AutoMovieEnginePhysics.resolveImpact(
+            moving,
+            { ...rest, [field]: value },
+            normal,
+          ),
         ),
       );
     }
 
   // 5. The kinds.
-  const near = (a: number, b: number, bound: number): boolean =>
-    Math.abs(a - b) <= bound;
+  function near(a: number, b: number, bound: number): boolean {
+    return Math.abs(a - b) <= bound;
+  }
   const hard: IAutoMovieImpactBodyState = {
     ...rest,
     restitution: 0.9,
@@ -112,20 +129,28 @@ export function test_engine_physics_resolve_impact(): void {
       near(bounce.velocityA.z, 0.95, 0.02) &&
       near(bounce.velocityB.z, 9.05, 0.02),
   );
-  const arrow = (speed: number): IAutoMovieImpactBodyState => ({
-    ...rest,
-    mass: 0.08,
-    velocity: v(0, 0, speed),
-    hardness: 0.9,
-  });
-  const torso = (penetrability: number): IAutoMovieImpactBodyState => ({
-    ...rest,
-    mass: 75,
-    restitution: 0.1,
-    hardness: 0.2,
-    penetrability,
-  });
-  const embed = AutoMovieEnginePhysics.resolveImpact(arrow(40), torso(0.7), normal);
+  function arrow(speed: number): IAutoMovieImpactBodyState {
+    return {
+      ...rest,
+      mass: 0.08,
+      velocity: v(0, 0, speed),
+      hardness: 0.9,
+    };
+  }
+  function torso(penetrability: number): IAutoMovieImpactBodyState {
+    return {
+      ...rest,
+      mass: 75,
+      restitution: 0.1,
+      hardness: 0.2,
+      penetrability,
+    };
+  }
+  const embed = AutoMovieEnginePhysics.resolveImpact(
+    arrow(40),
+    torso(0.7),
+    normal,
+  );
   TestValidator.predicate(
     "an embed",
     embed.kind === "embed" &&
@@ -134,7 +159,11 @@ export function test_engine_physics_resolve_impact(): void {
       embed.velocityB.z > 0 &&
       embed.velocityB.z < 0.3,
   );
-  const through = AutoMovieEnginePhysics.resolveImpact(arrow(40), torso(0.9), normal);
+  const through = AutoMovieEnginePhysics.resolveImpact(
+    arrow(40),
+    torso(0.9),
+    normal,
+  );
   TestValidator.predicate(
     "through",
     through.kind === "through" && through.velocityA.z > 20,
@@ -144,7 +173,11 @@ export function test_engine_physics_resolve_impact(): void {
     AutoMovieEnginePhysics.resolveImpact(arrow(10), torso(0.9), normal).kind,
     "embed",
   );
-  const apart = AutoMovieEnginePhysics.resolveImpact({ ...rest, velocity: v(0, 0, -5) }, rest, normal);
+  const apart = AutoMovieEnginePhysics.resolveImpact(
+    { ...rest, velocity: v(0, 0, -5) },
+    rest,
+    normal,
+  );
   TestValidator.predicate(
     "separating deflects",
     apart.kind === "deflect" &&

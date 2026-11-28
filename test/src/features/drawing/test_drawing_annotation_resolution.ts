@@ -39,10 +39,11 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  *
  * Scenarios:
  *
- * 1. Vertex, edge, axis and centroid resolve to selected world positions;
- *    the face probe checks count and absent direction, not its centroid.
- * 2. Moving the wall re-resolves selected targets to their new places and changes the
- *    note position while preserving its measured length; the digest changes.
+ * 1. Vertex, edge, axis and centroid resolve to selected world positions; the face
+ *    probe checks count and absent direction, not its centroid.
+ * 2. Moving the wall re-resolves selected targets to their new places and changes
+ *    the note position while preserving its measured length; the digest
+ *    changes.
  * 3. A target authored against a different feature count is stale even though its
  *    index is still in range, and the reason names both counts.
  * 4. An index out of range, a fractional index, a bad axis index, a non-zero
@@ -54,11 +55,11 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * 6. A dimension measures the page distance or the true 3D distance, and says
  *    which; a stale end makes the whole dimension stale with the failing end's
  *    reason, from either side.
- * 7. Reordering model parts preserves four selected corner positions and
- *    welded feature counts; collapsed-axis refusal is covered in 3..5.
+ * 7. Reordering model parts preserves four selected corner positions and welded
+ *    feature counts; collapsed-axis refusal is covered in 3..5.
  * 8. A sheet carrying a resolved note declares that it sized the note's anchor and
- *    not the lettering; a sheet whose every note is stale owes no text-extent gap,
- *    because it set no text at all.
+ *    not the lettering; a sheet whose every note is stale owes no text-extent
+ *    gap, because it set no text at all.
  * 9. The digest tells apart two drawings that differ only in where a dimension
  *    stands, or only in where an id ends and its note's text begins.
  * 10. A view declaring one dimension id or one note id twice is refused by name,
@@ -70,29 +71,27 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  */
 export function test_drawing_annotation_resolution(): void {
   const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
-  const feature: (
+  function feature(
     overrides: Partial<IAutoMovieDrawingFeature>,
-  ) => IAutoMovieDrawingFeature = (
-    overrides: Partial<IAutoMovieDrawingFeature>,
-  ): IAutoMovieDrawingFeature => ({
-    element: "north-wall",
-    part: null,
-    kind: "vertex",
-    index: 0,
-    count: null,
-    ...overrides,
-  });
-  const resolve: (
-    overrides: Partial<IAutoMovieDrawingFeature>,
-    where?: IAutoMovieBuiltEnvironment,
-  ) => IAutoMovieDrawingFeatureResolution = (
+  ): IAutoMovieDrawingFeature {
+    return {
+      element: "north-wall",
+      part: null,
+      kind: "vertex",
+      index: 0,
+      count: null,
+      ...overrides,
+    };
+  }
+  function resolve(
     overrides: Partial<IAutoMovieDrawingFeature>,
     where: IAutoMovieBuiltEnvironment = environment,
-  ): IAutoMovieDrawingFeatureResolution =>
-    AutoMovieEngineDrawing.resolveAutoMovieDrawingFeature(
+  ): IAutoMovieDrawingFeatureResolution {
+    return AutoMovieEngineDrawing.resolveAutoMovieDrawingFeature(
       where,
       feature(overrides),
     );
+  }
 
   // 1. Every family resolves where the fixture puts it.
   TestValidator.equals(
@@ -219,14 +218,11 @@ export function test_drawing_annotation_resolution(): void {
     }),
   );
 
-  const dimensioned: (
+  function dimensioned(
     where: IAutoMovieBuiltEnvironment,
     measure: "page" | "world",
-  ) => IAutoMovieDrawing = (
-    where: IAutoMovieBuiltEnvironment,
-    measure: "page" | "world",
-  ): IAutoMovieDrawing =>
-    AutoMovieEngineDrawing.deriveAutoMovieDrawing({
+  ): IAutoMovieDrawing {
+    return AutoMovieEngineDrawing.deriveAutoMovieDrawing({
       environment: where,
       view: drawingView({
         id: "dimensioned",
@@ -247,6 +243,7 @@ export function test_drawing_annotation_resolution(): void {
         ],
       }),
     });
+  }
   const before: IAutoMovieDrawing = dimensioned(environment, "world");
   const after: IAutoMovieDrawing = dimensioned(moved, "world");
   TestValidator.predicate(
@@ -412,16 +409,16 @@ export function test_drawing_annotation_resolution(): void {
 }
 
 /** The same design with the wall moved half a metre along the plan. */
-const movedWall: (
+function movedWall(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  elements: environment.elements.map(
-    (element: IAutoMovieBuiltElement): IAutoMovieBuiltElement =>
-      element.id === "north-wall"
-        ? { ...element, transform: drawingPlace(3.5, 1.5, 0.1) }
-        : element,
-  ),
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    elements: environment.elements.map(
+      (element: IAutoMovieBuiltElement): IAutoMovieBuiltElement =>
+        element.id === "north-wall"
+          ? { ...element, transform: drawingPlace(3.5, 1.5, 0.1) }
+          : element,
+    ),
+  };
+}

@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeSpectacles } from "../AutoMovieArchetypeSpectacles";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSpectacles } from "../AutoMovieArchetypeSpectacles";
 import { WornPropDraw } from "./WornPropDraw";
 
 /*
@@ -20,16 +21,20 @@ export function createSpectacles(
     "id" | "width" | "depth" | "height" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSpectacles.Affordance, AutoMovieArchetypeSpectacles.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeSpectacles.Affordance,
+  AutoMovieArchetypeSpectacles.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>> =
-    WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>(
-      "spectacles",
-      params,
-      seed,
-    );
+  }: ReturnType<
+    typeof WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>
+  > = WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>(
+    "spectacles",
+    params,
+    seed,
+  );
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const thin: number = WornPropDraw.THIN;
 

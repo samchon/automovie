@@ -9,15 +9,11 @@ import type {
  * be finite and positive; later time-zero seam frames transfer their easing to
  * the retained previous endpoint. Pose and expression values remain borrowed.
  */
-export const sequenceMotion: (
-  id: string,
-  parts: IAutoMovieMotion[],
-  loop?: boolean,
-) => IAutoMovieMotion = (
+export function sequenceMotion(
   id: string,
   parts: IAutoMovieMotion[],
   loop: boolean = false,
-): IAutoMovieMotion => {
+): IAutoMovieMotion {
   if (parts.length === 0) throw new Error("sequence parts must not be empty");
 
   const skeleton: string = parts[0]!.skeleton;
@@ -25,7 +21,7 @@ export const sequenceMotion: (
     if (part.skeleton !== skeleton)
       throw new Error("sequence part skeletons must match");
     if (part.duration <= 0)
-      throw new Error("sequence part duration must be finite and positive");
+      throw new Error("sequence part duration must be positive");
   }
 
   const keyframes: IAutoMovieKeyframe[] = [];
@@ -75,4 +71,4 @@ export const sequenceMotion: (
     keyframes,
     gaitCycle: continuous ? first : null,
   };
-};
+}

@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -16,14 +21,14 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { motionManner } from "../../compose/internal/motionManner";
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -64,13 +69,16 @@ export function HumanMountOnPlan(
   const yaw0: number = context.entry.posture.yaw;
   const yaw1: number = yaw0 + turn;
   const start: IAutoMovieVector3 = seated.socket(body, context.entry.posture);
-  const finalFrame = (): Frame => ({
-    root: context.entry.posture.root,
-    yaw: yaw1,
-    pitch: HumanTrunk.pelvisPitch(final.pitch) + (seat.pitch ?? 0),
-    roll: seat.roll ?? 0,
-    joints: final.joints.hips === undefined ? {} : { hips: final.joints.hips },
-  });
+  function finalFrame(): HumanMountOnFrame.Frame {
+    return {
+      root: context.entry.posture.root,
+      yaw: yaw1,
+      pitch: HumanTrunk.pelvisPitch(final.pitch) + (seat.pitch ?? 0),
+      roll: seat.roll ?? 0,
+      joints:
+        final.joints.hips === undefined ? {} : { hips: final.joints.hips },
+    };
+  }
   const material = prepareMountMaterialSeat.context(context, seat, finalFrame);
   const goal: IAutoMovieVector3 =
     material?.goal ??
@@ -98,7 +106,10 @@ export function HumanMountOnPlan(
 
   // A body already on the seat, as when getting off was broken off, only settles: no climb and no hop. It is on it when nearer its place than a hop rises, so a climb would overshoot its own seat.
   const settled: boolean =
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(goal, start)) < HumanMount.HOP * m.thigh;
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(goal, start),
+    ) <
+    HumanMount.HOP * m.thigh;
   const climb: number =
     (settled
       ? HumanMount.SETTLE
@@ -117,8 +128,10 @@ export function HumanMountOnPlan(
     climb,
     astride,
   );
-  const course = (target: IAutoMovieVector3): ((t: number) => Frame) =>
-    HumanMountOnFrame({
+  function course(
+    target: IAutoMovieVector3,
+  ): (t: number) => HumanMountOnFrame.Frame {
+    return HumanMountOnFrame({
       body,
       seat,
       start,
@@ -129,14 +142,16 @@ export function HumanMountOnPlan(
       turn,
       final,
     });
+  }
   const nominal = course(goal);
-  const end: Frame = nominal(climb);
-  const seating =
+  const end: HumanMountOnFrame.Frame = nominal(climb);
+  const seating: prepareCoupledMount.IResult | undefined =
     material === undefined
       ? undefined
       : prepareCoupledMount(body, material, { ...end, limbs: {} });
-  const seatedKey = seating?.key;
-  if (seating?.reason !== undefined)
+  // A seat without a material bearing sits on the nominal frame; only a
+  // material seat that cannot hold the rider is refused.
+  if (seating !== undefined && !seating.success)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "footrests",
@@ -145,29 +160,39 @@ export function HumanMountOnPlan(
       reason: seating.reason,
       fix: "use a seat and treads whose physical bearing areas fit this rider",
     });
+  const seatedKey: prepareCoupledMount.IKey | undefined = seating?.value;
   const placedFrame =
     seatedKey === undefined
       ? nominal
       : course(
-          AutoMovieEngineVector3.add(goal, AutoMovieEngineVector3.subtract(seatedKey.posture.root, end.root)),
+          AutoMovieEngineVector3.add(
+            goal,
+            AutoMovieEngineVector3.subtract(seatedKey.posture.root, end.root),
+          ),
         );
   const pitchChange = (seatedKey?.posture.pitch ?? end.pitch) - end.pitch;
-  const authoredFrame = (t: number): Frame => {
+  function authoredFrame(t: number): HumanMountOnFrame.Frame {
     const at = placedFrame(t);
     return pitchChange === 0
       ? at
-      : { ...at, pitch: at.pitch + pitchChange * AutoMovieEngineMotionSampling.minimumJerkShare(t / climb) };
-  };
+      : {
+          ...at,
+          pitch:
+            at.pitch +
+            pitchChange *
+              AutoMovieEngineMotionSampling.minimumJerkShare(t / climb),
+        };
+  }
   let frameAt = authoredFrame;
-  const hipsAt = (t: number): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
-    const frame: Frame = frameAt(t);
+  function hipsAt(t: number): Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    const frame: HumanMountOnFrame.Frame = frameAt(t);
     return hipJoints(
       body,
       frame.root,
       humanPostureHeading(frame),
       frame.joints.hips,
     );
-  };
+  }
 
   // Where each foot ends: on its rest when the seated leg reaches it, on the floor when the hanging leg would pass it, hanging otherwise.
   const floor: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
@@ -179,21 +204,28 @@ export function HumanMountOnPlan(
     hipsAt(climb);
   // The seated pelvis's pitch, which the hip's flexion to a rest is read off.
   const seatedPitch: number = frameAt(climb).pitch;
-  const place = (side: AutoMovieHumanSide): HumanMountPlace.IPlace => {
+  function place(side: AutoMovieHumanSide): HumanMountPlace.IPlace {
     const held: IAutoMovieHumanLimbGoal | undefined = seatedKey?.feet[side];
     if (held !== undefined) {
       const rotation = held.rotation!;
-      const forward = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+      const forward = AutoMovieEngineQuaternion.rotateVector(rotation, {
+        x: 0,
+        y: 0,
+        z: 1,
+      });
       return {
         foot: {
           ankle: held.point,
           bend: held.bend,
-          yaw: Math.atan2(forward.x, forward.z) / AutoMovieEngineQuaternion.DEG2RAD,
+          yaw:
+            Math.atan2(forward.x, forward.z) /
+            AutoMovieEngineQuaternion.DEG2RAD,
         },
         rests: true,
         tread: true,
         height:
-          held.point.y + AutoMovieEngineQuaternion.rotateVector(rotation, held.contact!).y,
+          held.point.y +
+          AutoMovieEngineQuaternion.rotateVector(rotation, held.contact!).y,
       };
     }
     return HumanMountPlace(
@@ -206,7 +238,7 @@ export function HumanMountOnPlan(
       seat.footrests?.[side],
       under,
     );
-  };
+  }
   const places: Record<AutoMovieHumanSide, HumanMountPlace.IPlace> = {
     left: place("left"),
     right: place("right"),
@@ -234,14 +266,14 @@ export function HumanMountOnPlan(
       reason: `the performer stands on the seat's ${lead}, and this seat is mounted from its ${seat.mount}`,
       fix: `stand on the seat's ${seat.mount} side before sitting on it`,
     });
-  const first = (
+  function first(
     from: number,
     to: number,
     found: (t: number) => boolean,
-  ): number => {
+  ): number {
     for (let t: number = from; t < to; t += 1 / 60) if (found(t)) return t;
     return to;
-  };
+  }
 
   // A foot the entry already holds off the floor, on a rest, hanging or in flight, goes on from where it is, and one already on its rest stays there.
   const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
@@ -253,13 +285,19 @@ export function HumanMountOnPlan(
     left: HumanMount.held(entry, "left"),
     right: HumanMount.held(entry, "right"),
   };
-  const stay = (side: AutoMovieHumanSide): boolean =>
-    !onFloor[side] &&
-    entry.feet[side].planted &&
-    places[side].rests &&
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(starts[side].ankle, places[side].foot.ankle),
-    ) < HumanMount.ON;
+  function stay(side: AutoMovieHumanSide): boolean {
+    return (
+      !onFloor[side] &&
+      entry.feet[side].planted &&
+      places[side].rests &&
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          starts[side].ankle,
+          places[side].foot.ankle,
+        ),
+      ) < HumanMount.ON
+    );
+  }
   const stays: Record<AutoMovieHumanSide, boolean> = {
     left: stay("left"),
     right: stay("right"),
@@ -270,7 +308,11 @@ export function HumanMountOnPlan(
   const nearCapture: number = crossing[0];
   const nearGoal: IAutoMovieHumanLimbGoal | undefined = seatedKey?.feet[lead];
   const transfer =
-    !settled && astride && onFloor[push] && !stays[lead] && nearGoal !== undefined;
+    !settled &&
+    astride &&
+    onFloor[push] &&
+    !stays[lead] &&
+    nearGoal !== undefined;
   // The far foot stays on its actual MTP as the rider first loads the near
   // tread. Both hips must share a feasible reach at that pose.
   const pushGround: IAutoMovieHumanLimbGoal | undefined = transfer
@@ -304,22 +346,31 @@ export function HumanMountOnPlan(
         reason: "the ground toe and near tread have no common reach",
         fix: "start closer to the tread or use a mounting step",
       });
-    const captured: Frame = { ...transferFrame, root };
+    const captured: HumanMountOnFrame.Frame = { ...transferFrame, root };
     const initial = authoredFrame(leadLeaves);
-    const hipAt = (frame: Frame, side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      hipJoints(body, frame.root, humanPostureHeading(frame), frame.joints.hips)[
-        side
-      ];
+    function hipAt(
+      frame: HumanMountOnFrame.Frame,
+      side: AutoMovieHumanSide,
+    ): IAutoMovieVector3 {
+      return hipJoints(
+        body,
+        frame.root,
+        humanPostureHeading(frame),
+        frame.joints.hips,
+      )[side];
+    }
     const pushStart = hipAt(initial, push);
     const pushEnd = hipAt(captured, push);
-    frameAt = (t: number): Frame => {
+    frameAt = (t: number): HumanMountOnFrame.Frame => {
       const nominal = authoredFrame(t);
       if (t <= leadLeaves || t >= climb) return nominal;
       if (t < nearCapture) {
         const hip = AutoMovieEngineVector3.lerp(
           pushStart,
           pushEnd,
-          AutoMovieEngineMotionSampling.minimumJerkShare((t - leadLeaves) / (nearCapture - leadLeaves)),
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - leadLeaves) / (nearCapture - leadLeaves),
+          ),
         );
         return {
           ...nominal,
@@ -330,22 +381,36 @@ export function HumanMountOnPlan(
         };
       }
       if (t <= leadReady) return captured;
-      const share = AutoMovieEngineMotionSampling.minimumJerkShare((t - leadReady) / (contact - leadReady));
-      const frame: Frame = {
+      const share = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (t - leadReady) / (contact - leadReady),
+      );
+      const frame: HumanMountOnFrame.Frame = {
         ...nominal,
         root: AutoMovieEngineVector3.lerp(captured.root, nominal.root, share),
-        yaw: captured.yaw + AutoMovieEngineMath.wrapDegrees(nominal.yaw - captured.yaw) * share,
+        yaw:
+          captured.yaw +
+          AutoMovieEngineMath.wrapDegrees(nominal.yaw - captured.yaw) * share,
         pitch: captured.pitch + (nominal.pitch - captured.pitch) * share,
         roll: captured.roll + (nominal.roll - captured.roll) * share,
       };
       const hip = hipAt(frame, lead);
-      const reachable = prepareMountTransfer.restrict(hip, nearGoal.point, longest);
-      return { ...frame, root: AutoMovieEngineVector3.add(frame.root, AutoMovieEngineVector3.subtract(reachable, hip)) };
+      const reachable = prepareMountTransfer.restrict(
+        hip,
+        nearGoal.point,
+        longest,
+      );
+      return {
+        ...frame,
+        root: AutoMovieEngineVector3.add(
+          frame.root,
+          AutoMovieEngineVector3.subtract(reachable, hip),
+        ),
+      };
     };
   }
   // The pushing leg extends as it pushes: as the pelvis rises its knee straightens and its heel rolls up over the ball, by as much as the shank, in the knee's own plane, would bend the flat foot's ankle past what an unloaded ankle holds. The foot leaves when the extended leg's toes leave: when even the rolled foot's ankle is past the leg's reach, or the toes are extended as far as they go.
-  const rolledAt = (t: number): HumanMountPush.IRoll =>
-    pushGround === undefined
+  function rolledAt(t: number): HumanMountPush.IRoll {
+    return pushGround === undefined
       ? HumanMountPush.roll(
           body,
           push,
@@ -356,8 +421,12 @@ export function HumanMountOnPlan(
       : {
           goal: pushGround,
           roll: 0,
-          reach: AutoMovieEngineVector3.distance(pushGround.point, hipsAt(t)[push]),
+          reach: AutoMovieEngineVector3.distance(
+            pushGround.point,
+            hipsAt(t)[push],
+          ),
         };
+  }
   const off: number = onFloor[push]
     ? transfer
       ? leadReady
@@ -370,7 +439,9 @@ export function HumanMountOnPlan(
   const leaving: HumanMountPush.IRoll | undefined = onFloor[push]
     ? rolledAt(off)
     : undefined;
-  const left = (): HumanMountPush.IRoll => leaving!;
+  function left(): HumanMountPush.IRoll {
+    return leaving!;
+  }
   const flight: Record<AutoMovieHumanSide, readonly [number, number]> = {
     left: [0, 0],
     right: [0, 0],
@@ -383,12 +454,13 @@ export function HumanMountOnPlan(
   ];
 
   // Astride, the leading foot bears on its rest from its arrival: the body rises standing in the near stirrup while the far leg swings over (Geutjens, Clayton and Kaiser 2008). Any other foot bears once the seat has taken the body and the foot has arrived: before that the pelvis is still on its way, and nothing else holds that rest under it.
-  const bears = (side: AutoMovieHumanSide): number =>
-    stays[side]
+  function bears(side: AutoMovieHumanSide): number {
+    return stays[side]
       ? 0
       : astride && side === lead
         ? flight[side][1]
         : Math.max(contact, flight[side][1]);
+  }
   const bearing: Record<AutoMovieHumanSide, number> = {
     left: bears("left"),
     right: bears("right"),
@@ -409,16 +481,17 @@ export function HumanMountOnPlan(
     onFloor.right ? flight.right[0] : 0,
   );
   // The seat and its rests bear on the seat's carrier when it has one, and so move with it; the floor the feet leave stays the floor.
-  const carried = (
+  function carried(
     point?: string,
-  ): IAutoMovieMotionHumanContactWindow.Support | undefined =>
-    seat.carrier === undefined
+  ): IAutoMovieMotionHumanContactWindow.Support | undefined {
+    return seat.carrier === undefined
       ? undefined
       : {
           kind: "prop",
           subject: seat.carrier,
           ...(point === undefined ? {} : { point }),
         };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
       part: "seat",
@@ -451,7 +524,10 @@ export function HumanMountOnPlan(
         to: 1,
         // A foot rest bears at its own height, a stirrup's above the floor, under the ball the foot is placed on it by, on the carrier it hangs from when there is one.
         support: (places[side].tread
-          ? carried(material?.treads[side].affordance.id ?? seat.footrestPoints?.[side])
+          ? carried(
+              material?.treads[side].affordance.id ??
+                seat.footrestPoints?.[side],
+            )
           : undefined) ?? { kind: "ground", height: places[side].height },
         socket: seatedKey?.feet[side].contact ?? "ball",
       });
@@ -475,12 +551,14 @@ export function HumanMountOnPlan(
     over,
   });
   // Each swinging foot's turn out of the knee's plane as it leaves and as it arrives, read once.
-  const turnOf = (at: HumanMountFlight.IFlown): number =>
-    HumanMountPush.twist(body, at.hip, at.goal)?.degrees ?? 0;
-  const landsAt = (side: AutoMovieHumanSide): number =>
-    places[side].rests
+  function turnOf(at: HumanMountFlight.IFlown): number {
+    return HumanMountPush.twist(body, at.hip, at.goal)?.degrees ?? 0;
+  }
+  function landsAt(side: AutoMovieHumanSide): number {
+    return places[side].rests
       ? Math.min(flight[side][1], bearing[side])
       : flight[side][1];
+  }
   const twists: Partial<Record<AutoMovieHumanSide, readonly [number, number]>> =
     {};
   for (const side of ["left", "right"] as const)
@@ -491,11 +569,11 @@ export function HumanMountOnPlan(
       ];
 
   // The body over the climb with its legs' goals, before the hands.
-  const lower = (
+  function lower(
     t: number,
     without?: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPosture => {
-    const frame: Frame = frameAt(t);
+  ): IAutoMovieMotionHumanPosture {
+    const frame: HumanMountOnFrame.Frame = frameAt(t);
     const standing: IAutoMovieMotionHumanPosture["limbs"] = legged(
       frame.root,
       floor,
@@ -509,15 +587,16 @@ export function HumanMountOnPlan(
         const goal = seatedKey.feet[side];
         // The terminal seed belongs to the hip on the seat. On the approach
         // the prepared climb course continues the leg on its actual branch.
-        limbs[limb] = t < climb
-          ? {
-              point: goal.point,
-              bend: goal.bend,
-              rotation: goal.rotation!,
-              contact: goal.contact!,
-              planted: true,
-            }
-          : goal;
+        limbs[limb] =
+          t < climb
+            ? {
+                point: goal.point,
+                bend: goal.bend,
+                rotation: goal.rotation!,
+                contact: goal.contact!,
+                planted: true,
+              }
+            : goal;
         const toe = `${side}Toes` as const;
         const turn = seatedKey.posture.joints[toe];
         if (turn !== undefined) toes[toe] = turn;
@@ -544,7 +623,9 @@ export function HumanMountOnPlan(
       // An empty swing is a step at its one instant.
       const eased: number =
         landing > leaves
-          ? AutoMovieEngineMotionSampling.minimumJerkShare((t - leaves) / (landing - leaves))
+          ? AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - leaves) / (landing - leaves),
+            )
           : t >= landing
             ? 1
             : 0;
@@ -564,14 +645,17 @@ export function HumanMountOnPlan(
                 body,
                 hip,
                 goal,
-                ends[0] + AutoMovieEngineMath.wrapDegrees(ends[1] - ends[0]) * eased,
+                ends[0] +
+                  AutoMovieEngineMath.wrapDegrees(ends[1] - ends[0]) * eased,
               )
             : goal,
         ),
         places[side].rests && t >= bearing[side]
           ? climb > bearing[side]
             ? 1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare((t - bearing[side]) / (climb - bearing[side]))
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - bearing[side]) / (climb - bearing[side]),
+              )
             : 0
           : 1,
       );
@@ -580,7 +664,11 @@ export function HumanMountOnPlan(
         // earlier flight's reach cap and heel tip do not own the hold.
         limbs[limb] = {
           ...tipped,
-          point: AutoMovieEngineVector3.lerp(tipped.point, nearGoal.point, eased),
+          point: AutoMovieEngineVector3.lerp(
+            tipped.point,
+            nearGoal.point,
+            eased,
+          ),
           bend: AutoMovieEngineVector3.lerp(tipped.bend, nearGoal.bend, eased),
           rotation: AutoMovieEngineQuaternion.slerp(
             tipped.rotation ?? nearGoal.rotation,
@@ -601,13 +689,13 @@ export function HumanMountOnPlan(
       } else limbs[limb] = tipped;
     }
     return { ...frame, joints: { ...frame.joints, ...toes }, limbs };
-  };
+  }
 
-  const swingOf = (side: AutoMovieHumanSide): HumanSwungLeg.Swing | null => {
+  function swingOf(side: AutoMovieHumanSide): HumanSwungLeg.Swing | null {
     const leaves: number = flight[side][0];
     const lands: number = landsAt(side);
     return !stays[side] && lands > leaves ? [leaves, lands] : null;
-  };
+  }
   // The far foot leaves the ground on its world path. The hip can lose its
   // connected swivel interval during the later crossing over the saddle.
   const flying: HumanSwungLeg.Swing | null =
@@ -624,8 +712,11 @@ export function HumanMountOnPlan(
           ),
           flying[1],
         ];
-  const freeCrossing = (t: number): boolean =>
-    crossingSwing !== null && t > crossingSwing[0] && t < crossingSwing[1];
+  function freeCrossing(t: number): boolean {
+    return (
+      crossingSwing !== null && t > crossingSwing[0] && t < crossingSwing[1]
+    );
+  }
   const carry: sitCarried.Pose = sitCarried.prepare(
     context,
     seat,
@@ -634,10 +725,12 @@ export function HumanMountOnPlan(
   );
   const materialReader: IAutoMovieMotionHumanPropReader | undefined =
     material === undefined ? undefined : context.prop(material.subject);
-  const placed = (
+  function placed(
     t: number,
     without?: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPosture => carry(lower(t, without), t);
+  ): IAutoMovieMotionHumanPosture {
+    return carry(lower(t, without), t);
+  }
   // Establish the far foot's first supported branch on its own tread.
   const landing: number | undefined = crossingSwing?.[1];
   const far: PlanLowerLimb = `${push}Leg`;
@@ -645,7 +738,7 @@ export function HumanMountOnPlan(
     landing === undefined
       ? undefined
       : resolveHumanPosture.seeded(body, placed(landing, lead)).seeds[far];
-  const support = (t: number): IAutoMovieMotionHumanPosture => {
+  function support(t: number): IAutoMovieMotionHumanPosture {
     const posture: IAutoMovieMotionHumanPosture = placed(
       t,
       freeCrossing(t) ? push : undefined,
@@ -660,7 +753,7 @@ export function HumanMountOnPlan(
     )
       posture.limbs[far] = { ...goal, seed };
     return posture;
-  };
+  }
 
   // Prepare the leg course and the palm geometry before laying the arms on
   // the displayed thighs.
@@ -699,7 +792,7 @@ export function HumanMountOnPlan(
             rightLeg: seatedKey.feet.right,
           },
         };
-  const settledAt = (t: number): IAutoMovieMotionHumanPosture => {
+  function settledAt(t: number): IAutoMovieMotionHumanPosture {
     const posture = carry(held!, t);
     const site: IAutoMovieRigidTransform | undefined = materialReader?.site?.(
       material!.seat.affordance.id,
@@ -715,9 +808,12 @@ export function HumanMountOnPlan(
       root: carried.position,
       ...humanPostureHeading.angles(carried.rotation),
     };
-  };
-  const supported = (t: number): IAutoMovieMotionHumanPosture =>
-    seatedKey !== undefined && t >= climb ? settledAt(t) : legs(support(t), t);
+  }
+  function supported(t: number): IAutoMovieMotionHumanPosture {
+    return seatedKey !== undefined && t >= climb
+      ? settledAt(t)
+      : legs(support(t), t);
+  }
   const keys: HumanSwungLeg.IKeys | null =
     crossingSwing === null
       ? null
@@ -749,7 +845,9 @@ export function HumanMountOnPlan(
           ...HumanSwungLeg.at(
             body,
             keys,
-            AutoMovieEngineMotionSampling.minimumJerkShare((t - keys.start) / (keys.end - keys.start)),
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - keys.start) / (keys.end - keys.start),
+            ),
           ),
         },
       };
@@ -770,11 +868,6 @@ export function HumanMountOnPlan(
       side === push && keys !== null ? null : swingOf(side),
   });
 }
-
-/*
- * Where the pelvis is at an instant of getting on (`HumanMountOnFrame`).
- */
-type Frame = HumanMountOnFrame.Frame;
 
 /*
  * The alternatives of `PlanLowerLimb`'s site.

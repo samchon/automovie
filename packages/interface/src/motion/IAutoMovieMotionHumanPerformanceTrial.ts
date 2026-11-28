@@ -1,7 +1,7 @@
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
-import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanPerformanceState } from "./IAutoMovieMotionHumanPerformanceState";
 
 /**
  * An alignment trial's planning, kept for the placement that follows it.
@@ -42,13 +42,5 @@ export interface IAutoMovieMotionHumanPerformanceTrial {
    * The meetings the planning recorded, which the alignment withdrew and the
    * placement records again.
    */
-  meetings: [
-    string,
-    {
-      /** Scene subject id of the performer that recorded the meeting. */
-      subject: string;
-      /** The recorded meeting. */
-      meeting: IAutoMovieMotionMeeting;
-    },
-  ][];
+  meetings: [string, IAutoMovieMotionHumanPerformanceState.IMeetingEntry][];
 }

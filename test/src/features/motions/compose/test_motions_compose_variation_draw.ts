@@ -1,12 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  motionHumanVariation
-} from "../../../../../packages/motions/src/compose/internal/motionHumanVariation";
-import {
-  AutoMovieMotionHumanVariationDraw
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanVariationDraw } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
+import { motionHumanVariation } from "../../../../../packages/motions/src/compose/internal/motionHumanVariation";
 import { motionComplaints } from "../../internal/motionComplaints";
 import { motionVariationSource } from "../../internal/motionVariationSource";
 
@@ -40,11 +36,12 @@ import { motionVariationSource } from "../../internal/motionVariationSource";
  * @evidence contracts/development/testing.md#independent-expectations The truncated distributions give standard deviation 0.8796 and disc mass 0.455 within radius 1, checked against fixed tolerances. Named cell midpoints determine literal limits. Unit dot products and determinant 1 certify the basis, and explicit scalar caps set the offset bounds.
  */
 export function test_motions_compose_variation_draw(): void {
-  const sample = (seed: string, key: string): number =>
-    AutoMovieMotionHumanVariationDraw.normals(
+  function sample(seed: string, key: string): number {
+    return AutoMovieMotionHumanVariationDraw.normals(
       motionVariationSource({ seed }).series(key),
       1,
     )[0]!;
+  }
   const first: number = sample("same seed", "tempo");
   sample("same seed", "unrelated");
   TestValidator.equals(
@@ -60,8 +57,9 @@ export function test_motions_compose_variation_draw(): void {
   const complaints: motionComplaints.IGatherer = motionComplaints();
   const D = AutoMovieMotionHumanVariationDraw;
   const N: number = 400;
-  const series = (index: number) =>
-    motionVariationSource({ index }).series("draw");
+  function series(index: number) {
+    return motionVariationSource({ index }).series("draw");
+  }
 
   // 1. Normals.
   const values: number[] = [];
@@ -110,8 +108,9 @@ export function test_motions_compose_variation_draw(): void {
   complaints.check("an axis of one name keeps nothing", D.cell([2], 2.3) === 0);
 
   // 4. Basis.
-  const dot = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-    a.x * b.x + a.y * b.y + a.z * b.z;
+  function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+  }
   for (const direction of [
     { x: 0.3, y: -0.2, z: 2 },
     { x: 0, y: 5, z: 0.01 },

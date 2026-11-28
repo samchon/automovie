@@ -1,24 +1,31 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createFieldGoal as createFieldGoalImplementation } from "./internal/createFieldGoal";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
+import { FieldGoalRecipe } from "./internal/FieldGoalRecipe";
+import { createFieldGoal as createFieldGoalImplementation } from "./internal/createFieldGoal";
 
 /** Public operations for Auto Movie Archetype Field Goal. */
 export namespace AutoMovieArchetypeFieldGoal {
   /**
    * A rectangular field, court or ice goal with a scoring opening.
    *
-   * Two posts and a crossbar stand in the XY plane. The field faces +Z, and mouth
-   * marks the scoring aperture.
+   * Two posts and a crossbar stand in the XY plane. The field faces +Z, and
+   * mouth marks the scoring aperture.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without a
-   *   seed.
+   * @param seed The seed for free dimensions. The band midpoints apply without
+   *   a seed.
    * @returns The model with its named contacts in its local frame.
    * @throws {AutoMovieArchetypeRefusal} When a supplied dimension or choice
    *   cannot be realized.
    */
-  export function create(params?: AutoMovieArchetypeFieldGoal.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeFieldGoal.Affordance, AutoMovieArchetypeFieldGoal.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeFieldGoal.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeFieldGoal.Affordance,
+    AutoMovieArchetypeFieldGoal.Dimension
+  > {
     return createFieldGoalImplementation(params, seed);
   }
 
@@ -32,13 +39,7 @@ export namespace AutoMovieArchetypeFieldGoal {
   export type Affordance = "crossbar" | "leftPost" | "mouth" | "rightPost";
 
   /** Goals of the same rectangular frame family, in catalogue order. */
-  export const KINDS: readonly Kind[] = [
-    "footballGoal",
-    "fieldHockeyGoal",
-    "iceHockeyGoal",
-    "lacrosseGoal",
-    "handballGoal",
-  ];
+  export const KINDS: readonly Kind[] = FieldGoalRecipe.KINDS;
 
   /** The sport that supplies the geometry and bands. */
   export type Kind =
@@ -55,4 +56,5 @@ export namespace AutoMovieArchetypeFieldGoal {
   > {
     /** The sport profile. Omission selects the football goal. */
     kind?: Kind;
-  }}
+  }
+}

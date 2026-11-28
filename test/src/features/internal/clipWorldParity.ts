@@ -1,4 +1,10 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineKinematics, AutoMovieEngineMatrix4, AutoMovieEngineMotionClip, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineMotionClip,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -20,11 +26,11 @@ import { vclose } from "./vclose";
  *
  * Both paths share product math, so agreement is not an independent anatomical
  * oracle or a rendered-frame check. Empty queried times or no returned bones
- * make the comparison vacuously true; callers own a nonempty population and
- * the choice of bake-clock or between-sample queries. Each call bakes once and
+ * make the comparison vacuously true; callers own a nonempty population and the
+ * choice of bake-clock or between-sample queries. Each call bakes once and
  * retains no result after returning the boolean.
  */
-export const clipWorldParity: (props: {
+export function clipWorldParity(props: {
   motion: IAutoMovieMotion;
   skeleton: IAutoMovieSkeleton;
   times: readonly number[];
@@ -33,30 +39,23 @@ export const clipWorldParity: (props: {
   sampleRate?: number;
   posEps?: number;
   rotEps?: number;
-}) => boolean = (props: {
-  motion: IAutoMovieMotion;
-  skeleton: IAutoMovieSkeleton;
-  times: readonly number[];
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-  sampleRate?: number;
-  posEps?: number;
-  rotEps?: number;
-}): boolean => {
-  const bridge: IAutoMovieMotionClipBridge = AutoMovieEngineMotionClip.motionToClip({
-    motion: props.motion,
-    skeleton: props.skeleton,
-    jointAxes: props.jointAxes,
-    restFrames: props.restFrames,
-    sampleRate: props.sampleRate,
-  });
+}): boolean {
+  const bridge: IAutoMovieMotionClipBridge =
+    AutoMovieEngineMotionClip.motionToClip({
+      motion: props.motion,
+      skeleton: props.skeleton,
+      jointAxes: props.jointAxes,
+      restFrames: props.restFrames,
+      sampleRate: props.sampleRate,
+    });
   for (const time of props.times) {
-    const expected: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.resolvePose(
-      AutoMovieEngineMotionSampling.sampleMotion(props.motion, time).pose,
-      props.skeleton,
-      props.jointAxes,
-      props.restFrames,
-    );
+    const expected: IAutoMovieResolvedBone[] =
+      AutoMovieEngineKinematics.resolvePose(
+        AutoMovieEngineMotionSampling.sampleMotion(props.motion, time).pose,
+        props.skeleton,
+        props.jointAxes,
+        props.restFrames,
+      );
     const world: Map<string, number[]> = AutoMovieEngineResolve.resolveFrame({
       nodes: bridge.nodes,
       clip: bridge.clip,
@@ -83,4 +82,4 @@ export const clipWorldParity: (props: {
     }
   }
   return true;
-};
+}

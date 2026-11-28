@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypeStagePercussionRifle } from "../AutoMovieArchetypeStagePercussionRifle";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStagePercussionRifle } from "../AutoMovieArchetypeStagePercussionRifle";
 import { StagePeriodGunConstruction } from "./StagePeriodGunConstruction";
 
 /*
@@ -29,10 +27,11 @@ export function createStagePercussionRifle(
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStagePercussionRifle.Affordance,
     AutoMovieArchetypeStagePercussionRifle.Dimension
-  > = StagePeriodGunConstruction.lay<AutoMovieArchetypeStagePercussionRifle.Lock>(
-    PROFILE,
-    params.id ?? "stagePercussionRifle",
-  );
+  > =
+    StagePeriodGunConstruction.lay<AutoMovieArchetypeStagePercussionRifle.Lock>(
+      PROFILE,
+      params.id ?? "stagePercussionRifle",
+    );
   const breech: number = PROFILE.overall - PROFILE.barrel;
 
   // The nipple stands up on the right of the breech; the hammer pivots

@@ -20,13 +20,14 @@ export function prepareRaisedKneeSupport(
   body: IAutoMovieMotionHumanBody,
   preferred: IAutoMovieMotionHumanPosture,
   from: IAutoMovieMotionHumanPosture,
-  contacts: readonly Contact[],
-  holding: readonly Target[],
+  contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
+  holding: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
   bearing: readonly RegExp[],
   merit: HumanBodyFitMerit.IMerit,
 ): Candidate {
-  const knee: Contact | undefined = contacts.find((c: Contact): boolean =>
-    c.part.endsWith("Knee"),
+  const knee: IAutoMovieMotionHumanSupport.IContact | undefined = contacts.find(
+    (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
+      c.part.endsWith("Knee"),
   );
   if (knee === undefined || contacts.length !== 4) return undefined;
   const side: AutoMovieHumanSide = knee.part === "leftKnee" ? "left" : "right";
@@ -38,38 +39,49 @@ export function prepareRaisedKneeSupport(
     `${side}Hand`,
   ];
   if (
-    !chain.every((part: Contact["part"]): boolean =>
-      contacts.some((c: Contact): boolean => c.part === part),
+    !chain.every(
+      (part: IAutoMovieMotionHumanSupport.IContact["part"]): boolean =>
+        contacts.some(
+          (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
+            c.part === part,
+        ),
     )
   )
     return undefined;
-  const kneeTarget: Target = holding[contacts.indexOf(knee)]!;
+  const kneeTarget: IAutoMovieMotionHumanBodyFitTypes.ITarget =
+    holding[contacts.indexOf(knee)]!;
   if (
     kneeTarget.goal.y <= 0 ||
     holding.some(
-      (target: Target): boolean =>
+      (target: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
         target.on !== undefined || target.bound !== undefined,
     )
   )
     return undefined;
-  const base: Target[] = holding.filter(
-    (t: Target): boolean => !t.bone.endsWith("Hand"),
+  const base: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = holding.filter(
+    (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
+      !t.bone.endsWith("Hand"),
   );
-  const hand: Target =
+  const hand: IAutoMovieMotionHumanBodyFitTypes.ITarget =
     holding[
-      contacts.findIndex((c: Contact): boolean => c.part === `${other}Hand`)
+      contacts.findIndex(
+        (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
+          c.part === `${other}Hand`,
+      )
     ]!;
-  const lower: Variable[] = HumanFitVariables.BODY.filter(
-    (v: Variable): boolean =>
-      v.kind !== "angle" || /Leg|Foot|Toes/.test(v.bone),
-  );
-  const tripod: Variable[] = HumanFitVariables.BODY.filter(
-    (v: Variable): boolean =>
-      v.kind !== "angle" ||
-      (v.bone !== "head" &&
-        v.bone !== "neck" &&
-        !(v.bone.startsWith(side) && /Arm|Hand/.test(v.bone))),
-  );
+  const lower: IAutoMovieMotionHumanJacobian.IVariable[] =
+    HumanFitVariables.BODY.filter(
+      (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
+        v.kind !== "angle" || /Leg|Foot|Toes/.test(v.bone),
+    );
+  const tripod: IAutoMovieMotionHumanJacobian.IVariable[] =
+    HumanFitVariables.BODY.filter(
+      (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
+        v.kind !== "angle" ||
+        (v.bone !== "head" &&
+          v.bone !== "neck" &&
+          !(v.bone.startsWith(side) && /Arm|Hand/.test(v.bone))),
+    );
   const legs: IAutoMovieMotionHumanPosture = HumanBodyFit.fit({
     body,
     posture: preferred,
@@ -95,9 +107,6 @@ export function prepareRaisedKneeSupport(
   }).posture;
   return supportHeight(complete, holding, merit);
 }
-type Contact = IAutoMovieMotionHumanSupport.IContact;
-type Target = IAutoMovieMotionHumanBodyFitTypes.ITarget;
-type Variable = IAutoMovieMotionHumanJacobian.IVariable;
 
 type Candidate = IAutoMovieMotionHumanPosture | undefined;
 
@@ -108,7 +117,7 @@ type Candidate = IAutoMovieMotionHumanPosture | undefined;
  */
 function supportHeight(
   pose: IAutoMovieMotionHumanPosture,
-  targets: readonly Target[],
+  targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
   merit: HumanBodyFitMerit.IMerit,
 ): Candidate {
   const reading: HumanBodyFitMerit.IEvaluation = merit.evaluate(

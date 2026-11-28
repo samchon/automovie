@@ -1,8 +1,9 @@
-import type { AutoMovieArchetypeSignPost } from "../AutoMovieArchetypeSignPost";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeSignPost } from "../AutoMovieArchetypeSignPost";
 import { StreetFixtureDraw } from "./StreetFixtureDraw";
 
 /*
@@ -25,8 +26,14 @@ import { StreetFixtureDraw } from "./StreetFixtureDraw";
 export function createSignPost(
   params: AutoMovieArchetypeSignPost.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSignPost.Affordance, AutoMovieArchetypeSignPost.Dimension> {
-  const { builder, d }: StreetFixtureDraw.IFixture<AutoMovieArchetypeSignPost.Affordance> =
+): AutoMovieArchetype<
+  AutoMovieArchetypeSignPost.Affordance,
+  AutoMovieArchetypeSignPost.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: StreetFixtureDraw.IFixture<AutoMovieArchetypeSignPost.Affordance> =
     StreetFixtureDraw.begin("signPost", "sign post", "composite", params, seed);
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const bottom: number = d.height!;

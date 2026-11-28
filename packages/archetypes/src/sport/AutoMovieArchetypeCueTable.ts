@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCueTableData } from "./internal/AutoMovieArchetypeCueTableData";
 
 /** Canonical producer and authoring contract for CueTable. */
@@ -21,8 +19,8 @@ export namespace AutoMovieArchetypeCueTable {
    * width along `X`. `bed` is the playing surface and the four named rail sites
    * lie on the cushion noses. The left and right sites mark their head-side
    * sections. The four corner and two side pockets have open mouths in the rail
-   * and bed and a named target at each mouth. Pocket shelves, liners and returns
-   * use a coarse open recess.
+   * and bed and a named target at each mouth. Pocket shelves, liners and
+   * returns use a coarse open recess.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -33,7 +31,10 @@ export namespace AutoMovieArchetypeCueTable {
   export function create(
     params: AutoMovieArchetypeCueTable.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeCueTable.Affordance, AutoMovieArchetypeCueTable.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCueTable.Affordance,
+    AutoMovieArchetypeCueTable.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension>(
         "cueTable",
@@ -41,9 +42,8 @@ export namespace AutoMovieArchetypeCueTable {
         seed,
         params,
       );
-    const d: Record<AutoMovieArchetypeCueTable.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeCueTable.BANDS,
-    );
+    const d: Record<AutoMovieArchetypeCueTable.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeCueTable.BANDS);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeCueTable.Affordance,
       AutoMovieArchetypeCueTable.Dimension
@@ -53,20 +53,24 @@ export namespace AutoMovieArchetypeCueTable {
       name: "pool table",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const width: number = d.width;
     const length: number = d.length;
     const bed: number = d.height;
     const nose: number = bed + d.nose * AutoMovieArchetypeCueTableData.BALL;
     const rail: number = d.rail;
-    const corner: number = AutoMovieArchetypeCueTableData.MOUTH.corner / Math.SQRT2;
+    const corner: number =
+      AutoMovieArchetypeCueTableData.MOUTH.corner / Math.SQRT2;
 
     // The cabinet's top 9 cm below the bed is authored; no rule states it.
     const drop: number = 0.09;
     const tray: number = bed - drop;
     const edge: number = length / 2 - corner;
-    const sideSpan: number = edge - AutoMovieArchetypeCueTableData.MOUTH.side / 2;
-    const sideCenter: number = (edge + AutoMovieArchetypeCueTableData.MOUTH.side / 2) / 2;
+    const sideSpan: number =
+      edge - AutoMovieArchetypeCueTableData.MOUTH.side / 2;
+    const sideCenter: number =
+      (edge + AutoMovieArchetypeCueTableData.MOUTH.side / 2) / 2;
     builder.box(
       "cabinet",
       v(width + 2 * rail, tray, length + 2 * rail),
@@ -219,7 +223,12 @@ export namespace AutoMovieArchetypeCueTable {
       31 * AutoMovieArchetypeUnits.INCH,
       AutoMovieArchetypeCueTableData.WPA,
     ),
-    nose: AutoMovieArchetypeBand.of("", 0.625, 0.645, AutoMovieArchetypeCueTableData.WPA),
+    nose: AutoMovieArchetypeBand.of(
+      "",
+      0.625,
+      0.645,
+      AutoMovieArchetypeCueTableData.WPA,
+    ),
     rail: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,
       7.5 * AutoMovieArchetypeUnits.INCH,

@@ -1,3 +1,5 @@
+import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
+
 import { decomposeFiniteBinary64 } from "./decomposeFiniteBinary64";
 import { overflowsBinary64 } from "./overflowsBinary64";
 
@@ -13,9 +15,6 @@ import { overflowsBinary64 } from "./overflowsBinary64";
 export function determinantMatrix3(matrix: readonly number[]): number {
   if (matrix.length !== 9)
     throw new Error("A complete row-major 3 by 3 matrix is required");
-  for (const component of matrix)
-    if (!Number.isFinite(component))
-      throw new RangeError("Matrix determinant entries must be finite");
   let value: number = 0,
     permanent: number = 0;
   const minimumNormal: number = 2 ** -1022;
@@ -44,7 +43,7 @@ export function determinantMatrix3(matrix: readonly number[]): number {
     Math.abs(value) > 64 * Number.EPSILON * permanent
   )
     return value;
-  const exact: { integer: bigint; exponent: number }[] = [];
+  const exact: IDeterminantMatrix3ExactItem[] = [];
   for (const indices of PRODUCTS) {
     // A zero factor makes this exact product zero, even if another product
     // overflows or underflows.
@@ -54,9 +53,15 @@ export function determinantMatrix3(matrix: readonly number[]): number {
       matrix[indices[2]] === 0
     )
       continue;
-    const a = decomposeFiniteBinary64(matrix[indices[0]]);
-    const b = decomposeFiniteBinary64(matrix[indices[1]]);
-    const c = decomposeFiniteBinary64(matrix[indices[2]]);
+    const a: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(
+      matrix[indices[0]],
+    );
+    const b: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(
+      matrix[indices[1]],
+    );
+    const c: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(
+      matrix[indices[2]],
+    );
     exact.push({
       integer:
         BigInt(indices[3]) * a.significand * b.significand * c.significand,
@@ -98,3 +103,8 @@ const PRODUCTS: readonly (readonly [number, number, number, number])[] = [
   [1, 3, 8, -1],
   [0, 5, 7, -1],
 ];
+
+interface IDeterminantMatrix3ExactItem {
+  integer: bigint;
+  exponent: number;
+}

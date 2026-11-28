@@ -18,7 +18,7 @@ export namespace IAutoMovieValidateJointRom {
     /** Borrowed joint angles in the constraint's degree frame; null means rest. */
     joint: IAutoMovieJointPose;
 
-    /** Admitted finite ordered axis intervals and optional coupled swing policy. */
+    /** Admitted ordered axis intervals and optional coupled swing policy. */
     constraint: IAutoMovieJointConstraint;
 
     /** Base JSON address; axis or swing suffixes identify each reported fault. */

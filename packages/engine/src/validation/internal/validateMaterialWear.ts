@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMaterialWear,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { validateColor } from "./validateColor";
@@ -17,7 +17,7 @@ import { validateColor } from "./validateColor";
 export function validateMaterialWear(
   wear: IAutoMovieMaterialWear | undefined,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink.IPositiveRangeItems,
 ): void {
   if (wear === undefined) return;
   if (wear.seed < 0 || wear.seed > 4294967295)
@@ -41,7 +41,7 @@ export function validateMaterialWear(
     validateColor(layer.color, `${at}.color`, collector);
     collector.range(`${at}.roughness`, layer.roughness, 0, 1, "wear roughness");
     collector.positive(`${at}.width`, layer.width, "wear width");
-    if (!(layer.amount > 0 && layer.amount <= 1))
+    if (layer.amount <= 0 || layer.amount > 1)
       collector.push(
         "range",
         `${at}.amount`,

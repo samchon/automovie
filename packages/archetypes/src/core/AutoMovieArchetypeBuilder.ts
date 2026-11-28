@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieBodyContact,
@@ -11,8 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeBuilderParts } from "./internal/ArchetypeBuilderParts";
-import type { ArchetypeBuilderTypes } from "./internal/ArchetypeBuilderTypes";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
@@ -20,6 +18,8 @@ import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import { ArchetypeBuilderParts } from "./internal/ArchetypeBuilderParts";
+import type { ArchetypeBuilderTypes } from "./internal/ArchetypeBuilderTypes";
 import { archetypeSpanAnchor } from "./internal/archetypeSpanAnchor";
 import { buildNativeArchetype } from "./internal/buildNativeArchetype";
 
@@ -155,8 +155,8 @@ export class AutoMovieArchetypeBuilder<
    * Add one convex wall cell, sharing its visible and physical boundary.
    *
    * @param id Unique part id.
-   * @param points Cell-local finite corners in metres, or an immutable admitted
-   *   cell prepared by AutoMovieArchetypeConvexCell.of for repeated rigid
+   * @param points Cell-local corners in metres, or an immutable admitted cell
+   *   prepared by AutoMovieArchetypeConvexCell.of for repeated rigid
    *   instances.
    * @param at Local origin in model metres; zero when absent.
    * @param options Existing colour, rigid rotation, mass weight and surface
@@ -352,13 +352,7 @@ export class AutoMovieArchetypeBuilder<
    */
   public build(
     mass: number,
-    contact?: {
-      rests?: AutoMovieArchetypeFriction.Material;
-      ground?: AutoMovieArchetypeFriction.Material;
-      restitution?: number;
-      drag?: IAutoMovieBodyDrag;
-      outcome?: IAutoMovieBodyContact;
-    },
+    contact?: AutoMovieArchetypeBuilder.IBuildContact,
   ): AutoMovieArchetype<Id, Dimension> {
     const material: AutoMovieArchetypeMaterial.Kind =
       AutoMovieArchetypeMaterial.admit(
@@ -456,4 +450,13 @@ export namespace AutoMovieArchetypeBuilder {
 
   /** The primitive-part options, preserving the existing public builder name. */
   export type IOptions = ArchetypeBuilderTypes.IOptions;
+
+  /** The `contact` argument of `AutoMovieArchetypeBuilder.build`. */
+  export interface IBuildContact {
+    rests?: AutoMovieArchetypeFriction.Material;
+    ground?: AutoMovieArchetypeFriction.Material;
+    restitution?: number;
+    drag?: IAutoMovieBodyDrag;
+    outcome?: IAutoMovieBodyContact;
+  }
 }

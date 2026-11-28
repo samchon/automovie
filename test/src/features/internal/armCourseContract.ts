@@ -89,15 +89,17 @@ export namespace armCourseContract {
     );
     const dt: number = (act.end - act.entryTime) / steps;
     for (const side of sides) {
-      const wrist: (t: number) => IAutoMovieVector3 = (
-        t: number,
-      ): IAutoMovieVector3 =>
-        take.bones(subject, t).get(`${side}Hand`)!.worldPosition;
+      function wrist(t: number): IAutoMovieVector3 {
+        return take.bones(subject, t).get(`${side}Hand`)!.worldPosition;
+      }
       let peak: number = 0;
       let before: IAutoMovieVector3 = wrist(act.entryTime);
       for (let k: number = 1; k <= steps; ++k) {
         const next: IAutoMovieVector3 = wrist(act.entryTime + k * dt);
-        peak = Math.max(peak, AutoMovieEngineVector3.distance(next, before) / dt);
+        peak = Math.max(
+          peak,
+          AutoMovieEngineVector3.distance(next, before) / dt,
+        );
         before = next;
       }
       checks.check(

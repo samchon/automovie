@@ -44,8 +44,9 @@ export function HumanArmSeedHold(
   const around: number[] = [k - 1, k, Math.min(k + 1, context.n - 1)];
   // The instant's context, its sites the problem's own or, for a
   // continuation (`HumanArmSeedContinuation`), each arm's moved one.
-  const pointAt = (moved?: (M.ISite | undefined)[]): M.IContext =>
-    HumanArmSeedInstant(problem, around, moved);
+  function pointAt(moved?: (M.ISite | undefined)[]): M.IContext {
+    return HumanArmSeedInstant(problem, around, moved);
+  }
   const point: M.IContext = pointAt();
   // One deterministic attempt from each seed the caller has, in turn: the
   // configuration it hands, the law's goal arm, the rest. MoveIt's KDL
@@ -58,14 +59,11 @@ export function HumanArmSeedHold(
   // holds another start clears (the karate stance transfer's last hold
   // instant, its hand 13.1 mm off its site from the carried start).
 
-  const frame: (
+  function frame(
     c: M.IContext,
     q: readonly (readonly number[])[],
-  ) => number[][][] = (
-    c: M.IContext,
-    q: readonly (readonly number[])[],
-  ): number[][][] =>
-    q.map((v: readonly number[], a: number): number[][] =>
+  ): number[][][] {
+    return q.map((v: readonly number[], a: number): number[][] =>
       Array.from({ length: c.n }, (_: unknown, k: number): number[] =>
         k === 0
           ? [...c.rest[a]!]
@@ -74,6 +72,7 @@ export function HumanArmSeedHold(
             : M.ranged(c, a, v),
       ),
     );
+  }
   // Restarts and the continuation run only where the site can be met at all:
   // a site farther from its shoulder than the arm and the contact reach, past
   // its disc, is refused at once, as no configuration meets it.
@@ -92,7 +91,10 @@ export function HumanArmSeedHold(
         AutoMovieEngineVector3.length(rest.lower.translation) +
         AutoMovieEngineVector3.length(rest.hand.translation) +
         AutoMovieEngineVector3.length(site.contact);
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(site.point, shoulder);
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        site.point,
+        shoulder,
+      );
       const normal: IAutoMovieVector3 | undefined = point.normals[a]![1];
       // The sum of link lengths bounds contact displacement on every
       // projection. A surface site only bounds the two tangent components.
@@ -101,11 +103,15 @@ export function HumanArmSeedHold(
           ? offset
           : AutoMovieEngineVector3.subtract(
               offset,
-              AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(offset, normal)),
+              AutoMovieEngineVector3.scale(
+                normal,
+                AutoMovieEngineVector3.dot(offset, normal),
+              ),
             ),
       );
       const radial: number =
-        normal === undefined && AutoMovieEngineVector3.length(site.contact) === 0
+        normal === undefined &&
+        AutoMovieEngineVector3.length(site.contact) === 0
           ? HumanArmWristShell(setup) - required
           : 0;
       const beyond: number =
@@ -129,13 +135,13 @@ export function HumanArmSeedHold(
   const anchored: M.IContext =
     predicted === undefined ? point : { ...point, anchor: predicted };
   let closest: IInstantAt | undefined;
-  const keep = (candidate: IInstantAt): void => {
+  function keep(candidate: IInstantAt): void {
     if (
       closest === undefined ||
       candidate.evaluation.worst.value < closest.evaluation.worst.value
     )
       closest = candidate;
-  };
+  }
   if (given !== undefined) {
     // A locally valid hold can lie on the other side of an obstacle from its
     // predecessor. The analytic swivel follows the preceding branch and reads
@@ -172,12 +178,12 @@ export function HumanArmSeedHold(
       follow(point, proposed, true),
       proposed.map((arm: readonly number[]): number[] => [...arm]),
     );
-  const hard = (
+  function hard(
     c: M.IContext,
     scenario: number[][][],
     contact: true | "region" = true,
-  ): IInstantAt =>
-    HumanArmOptimiser.optimise(
+  ): IInstantAt {
+    return HumanArmOptimiser.optimise(
       c,
       scenario,
       undefined,
@@ -186,9 +192,8 @@ export function HumanArmSeedHold(
       undefined,
       contact,
     );
-  const attempt = (
-    q: readonly (readonly number[])[],
-  ): number[][] | undefined => {
+  }
+  function attempt(q: readonly (readonly number[])[]): number[][] | undefined {
     const candidate: number[][][] = frame(point, q);
     if (M.evaluate(anchored, candidate).worst.value <= M.TOLERANCE)
       return candidate.map((arm: number[][]): number[] => arm[1]!);
@@ -197,7 +202,7 @@ export function HumanArmSeedHold(
       return at.x.map((arm: number[][]): number[] => arm[1]!);
     keep(at);
     return undefined;
-  };
+  }
   for (const q of starts) {
     const admitted: number[][] | undefined = attempt(q);
     if (admitted !== undefined) return admitted;
@@ -257,7 +262,10 @@ export function HumanArmSeedHold(
         const sites: (M.ISite | undefined)[] = [...chosen];
         sites[a] = {
           ...site,
-          point: AutoMovieEngineVector3.add(site.point, AutoMovieEngineVector3.scale(axis, distance)),
+          point: AutoMovieEngineVector3.add(
+            site.point,
+            AutoMovieEngineVector3.scale(axis, distance),
+          ),
           disc: 0,
         };
         const moved: M.IContext = pointAt(sites);
@@ -341,7 +349,10 @@ function follow(
       nearest && normal !== undefined
         ? AutoMovieEngineVector3.subtract(
             delta,
-            AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(delta, normal)),
+            AutoMovieEngineVector3.scale(
+              normal,
+              AutoMovieEngineVector3.dot(delta, normal),
+            ),
           )
         : delta;
     const distance: number = AutoMovieEngineVector3.length(slide);

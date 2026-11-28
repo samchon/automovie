@@ -111,8 +111,11 @@ export namespace HumanMountedStirrups {
     share: number,
     pick: (profile: IProfile) => number,
   ): number {
-    const at = (i: number): number =>
-      i < 0 || !free(figures[i]!.seat) ? 0 : pick(profile(figures[i]!.seat));
+    function at(i: number): number {
+      return i < 0 || !free(figures[i]!.seat)
+        ? 0
+        : pick(profile(figures[i]!.seat));
+    }
     return at(index - 1) + (at(index) - at(index - 1)) * share;
   }
 
@@ -181,7 +184,7 @@ export namespace HumanMountedStirrups {
       left: HumanFoot.pivot(
         body,
         "left",
-        "ball",
+        { type: "socket", socket: "ball" },
         context.point(supports.leftFoot!),
         facing,
         0,
@@ -189,7 +192,7 @@ export namespace HumanMountedStirrups {
       right: HumanFoot.pivot(
         body,
         "right",
-        "ball",
+        { type: "socket", socket: "ball" },
         context.point(supports.rightFoot!),
         facing,
         0,
@@ -215,7 +218,11 @@ export namespace HumanMountedStirrups {
     );
 
     // The root stands where the hips' middle lies `back` behind the stirrups, or where the socket's clearance puts it, never less than clears the saddle's rise.
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(rest.left, rest.right, 0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      rest.left,
+      rest.right,
+      0.5,
+    );
     const lifted: IAutoMovieVector3 | undefined =
       shape.clear === undefined
         ? undefined
@@ -266,8 +273,11 @@ export namespace HumanMountedStirrups {
       entry.joints.hips,
     );
     for (const side of ["left", "right"] as const) {
-      const length: number = AutoMovieEngineVector3.distance(hips[side], feet[side].ankle);
-      if (!(length >= near + slack && length <= far - slack + 1e-9))
+      const length: number = AutoMovieEngineVector3.distance(
+        hips[side],
+        feet[side].ankle,
+      );
+      if (length < near + slack || length > far - slack + 1e-9)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: `supports.${side}Foot`,
@@ -288,7 +298,7 @@ export namespace HumanMountedStirrups {
       root,
     };
     const socket: number = seated.socket(body, posture).y;
-    if (!(socket >= CLEAR + slack))
+    if (socket < CLEAR + slack)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: `figures.${seat}`,
@@ -302,16 +312,18 @@ export namespace HumanMountedStirrups {
         reason: `the ${seat} seat leaves the seat socket ${socket.toFixed(3)} m over the saddle, not clear of it, the legs holding their stirrups ${feet.left.ankle.y.toFixed(3)} m below it through the carrier's rise and fall of ${slack.toFixed(3)} m`,
         fix: "shorten the stirrups, or ride seated",
       });
-    const leg = (side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal => ({
-      point: feet[side].ankle,
-      rotation: feet[side].rotation,
-      bend: AutoMovieEngineVector3.add(
-        hips[side],
-        AutoMovieEngineVector3.scale(HumanFrame.forward(facing), m.thigh),
-      ),
-      planted: true,
-      contact: HumanFoot.offset(body, side, "ball"),
-    });
+    function leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
+      return {
+        point: feet[side].ankle,
+        rotation: feet[side].rotation,
+        bend: AutoMovieEngineVector3.add(
+          hips[side],
+          AutoMovieEngineVector3.scale(HumanFrame.forward(facing), m.thigh),
+        ),
+        planted: true,
+        contact: HumanFoot.offset(body, side, "ball"),
+      };
+    }
     return {
       ...posture,
       limbs: { leftLeg: leg("left"), rightLeg: leg("right") },

@@ -1,10 +1,10 @@
 import type {
   IAutoMovieComposition,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanQueueAdvance,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanEnsemble } from "./HumanEnsemble";
 import { humanQueueMarks } from "./humanQueueMarks";
 
@@ -48,8 +48,8 @@ export function humanQueueAdvance(
     ensemble,
     (
       member: IAutoMovieMotionHumanEnsemble.IMember,
-      chain: IAutoMovieMotionHumanChain,
-    ): IAutoMovieMotionHumanChain => {
+      chain: AutoMovieMotionHumanChain,
+    ): AutoMovieMotionHumanChain => {
       const ahead: IAutoMovieMotionHumanEnsemble.IMember | undefined =
         members[member.index - 1];
       return chain

@@ -60,7 +60,7 @@ export function bendLowerPitch(
     strategy,
   );
   let lowest: number = Infinity;
-  const gap: (deg: number) => number = (deg: number): number => {
+  function gap(deg: number): number {
     const lowered: IAutoMovieMotionHumanPosture = lowerAt(
       posture,
       deg,
@@ -84,7 +84,7 @@ export function bendLowerPitch(
         shoulder.y - Math.sqrt(reach * reach - across * across),
       );
     return AutoMovieEngineVector3.distance(point, shoulder) - reach;
-  };
+  }
   if (gap(0) <= 0) return 0;
   let hi: number = SCAN;
   while (hi <= DEEPEST && gap(hi) > 0) hi += SCAN;

@@ -47,3 +47,4 @@ The count increments when the exact dyadic orientation predicate runs.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The duration is measured only when requested, including a no-work invocation. It is null otherwise.
+

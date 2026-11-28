@@ -5,11 +5,9 @@ import type {
   IAutoMovieMotionHumanAuditSpin,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditSpin
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditSpin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few quaternion products, degrees and degrees per second. */
@@ -49,26 +47,31 @@ const FINEST: number = 0.005;
  * @evidence contracts/development/testing.md#independent-expectations At 24 Hz, a snapped frame adds 20×24 degrees per second to the 90-degree base rate. The localized turn retains 20 degrees plus only steady motion in the final subdivision. Negating a quaternion preserves its rotation.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_spin_measure(): void {
-  const motion = (
+  function motion(
     angle: (t: number) => number,
-  ): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 2,
-    segments: () => [],
-    bones: (_subject: string, t: number) => {
-      const turn = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, angle(t));
-      return new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
-        [
-          "head",
-          {
-            bone: "head",
-            localRotation: turn,
-            worldPosition: { x: 0, y: 1.6, z: 0 },
-            worldRotation: turn,
-          },
-        ],
-      ]);
-    },
-  });
+  ): IAutoMovieMotionHumanAuditMotion {
+    return {
+      duration: 2,
+      segments: () => [],
+      bones: (_subject: string, t: number) => {
+        const turn = AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          angle(t),
+        );
+        return new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
+          [
+            "head",
+            {
+              bone: "head",
+              localRotation: turn,
+              worldPosition: { x: 0, y: 1.6, z: 0 },
+              worldRotation: turn,
+            },
+          ],
+        ]);
+      },
+    };
+  }
   const steady: IAutoMovieMotionHumanAuditSpin.IResult =
     AutoMovieMotionHumanAuditSpin.measure(
       motion((t: number): number => RATE * t),

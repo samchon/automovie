@@ -1,10 +1,6 @@
-
-
-import {
-  type AutoMovieArchetypeBandUnit,
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace AutoMovieArchetypeDiscusData {
   /*
@@ -16,11 +12,17 @@ export namespace AutoMovieArchetypeDiscusData {
   /*
    * A band of the rule.
    */
-  export const band = (
+  export function band(
     unit: AutoMovieArchetypeBandUnit,
     minimum: number,
     maximum: number,
     what: string,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of(unit, minimum, maximum, `${RULE}: ${what}`);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      unit,
+      minimum,
+      maximum,
+      `${RULE}: ${what}`,
+    );
+  }
 }

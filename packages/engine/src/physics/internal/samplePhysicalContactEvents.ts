@@ -12,7 +12,7 @@ export function samplePhysicalContactEvents(
   receipt: IAutoMovieContactReceipt,
   seconds: number = Infinity,
 ): IAutoMovieContactReceipt[] {
-  if (!(seconds >= 0)) throw new Error("Invalid causal contact event");
+  if (seconds < 0) throw new Error("Invalid causal contact event");
   switch (contactReceiptFault(receipt)) {
     case "identity":
       throw new Error("Invalid contact event identity");

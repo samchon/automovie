@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
-import {
-  AutoMovieMotionWave
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionWave";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionWave } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionWave";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { throwsError } from "../../internal/throwsError";
@@ -36,8 +34,9 @@ export function test_motions_compose_motion_wave(): void {
     { name: "open", seconds: 0 },
     { name: "close", seconds: 2 },
   ]);
-  const at = (u: number): number =>
-    AutoMovieMotionWave.sample(clock, ["open", "close"], 2, 2 * u);
+  function at(u: number): number {
+    return AutoMovieMotionWave.sample(clock, ["open", "close"], 2, 2 * u);
+  }
 
   // 1. Still ends and middle.
   TestValidator.predicate(

@@ -41,18 +41,7 @@ import type { IAutoMovieSurfaceCoordinate } from "@automovie/interface";
  * Error when a count is not a positive integer, the column counts
  * differ by an odd number, or the finer is more than twice the coarser.
  */
-export const layoutSurfaceTransition: (
-  start: number,
-  end: number,
-  rows: number,
-) => Array<
-  [
-    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-    Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
-  ]
-> = (
+export function layoutSurfaceTransition(
   start: number,
   end: number,
   rows: number,
@@ -63,7 +52,7 @@ export const layoutSurfaceTransition: (
     Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
     Pick<IAutoMovieSurfaceCoordinate, "s" | "t">,
   ]
-> => {
+> {
   for (const n of [start, end, rows])
     if (n < 1)
       throw new Error(`transition counts must be positive integers, not ${n}`);
@@ -156,7 +145,7 @@ export const layoutSurfaceTransition: (
       `transition blocks cover ${f} of ${fine} fine and ${c} of ${coarse} coarse columns`,
     );
   return quads;
-};
+}
 
 /*
  * A corner of a band quad in the band's own coordinates.

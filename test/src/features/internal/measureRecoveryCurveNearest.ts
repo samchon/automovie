@@ -13,10 +13,10 @@ export function measureRecoveryCurveNearest(
   a: number,
   b: number,
 ): number {
-  const separation: (t: number) => number = (t: number): number => {
+  function separation(t: number): number {
     const p: Readonly<AutoMovieVector2Tuple> = evaluate(t);
     return Math.hypot(q[0] - p[0], q[1] - p[1]);
-  };
+  }
   let index: number = 0;
   let best: number = Infinity;
   for (let i: number = 0; i <= 128; ++i) {

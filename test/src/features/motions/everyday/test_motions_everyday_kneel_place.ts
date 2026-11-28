@@ -1,8 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  kneelPlace
-} from "../../../../../packages/motions/src/everyday/internal/kneelPlace";
 import { TestValidator } from "@nestia/e2e";
+
+import { kneelPlace } from "../../../../../packages/motions/src/everyday/internal/kneelPlace";
 
 /**
  * How far a placed hip may stand from its hand-computed point, metres: a few
@@ -33,8 +32,8 @@ const PLACE: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations The known ankle coordinate and 0.3 m lunge distance determine the implicit offset. Two 0.4 m limb segments determine which named points are reachable.
  */
 export function test_motions_everyday_kneel_place(): void {
-  const place = (at?: IAutoMovieVector3): IAutoMovieVector3 =>
-    kneelPlace({
+  function place(at?: IAutoMovieVector3): IAutoMovieVector3 {
+    return kneelPlace({
       body: { measure: { thigh: 0.4, shank: 0.4 } },
       hip: { x: -0.1, y: 0.9, z: -0.2 },
       front: { x: 0.1, y: 0.08, z: 0 },
@@ -44,10 +43,14 @@ export function test_motions_everyday_kneel_place(): void {
       across: { x: 0.2, y: 0, z: 0 },
       ...(at !== undefined ? { at } : {}),
     });
-  const near = (actual: IAutoMovieVector3, expected: IAutoMovieVector3) =>
-    Math.abs(actual.x - expected.x) <= PLACE &&
-    Math.abs(actual.y - expected.y) <= PLACE &&
-    Math.abs(actual.z - expected.z) <= PLACE;
+  }
+  function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3) {
+    return (
+      Math.abs(actual.x - expected.x) <= PLACE &&
+      Math.abs(actual.y - expected.y) <= PLACE &&
+      Math.abs(actual.z - expected.z) <= PLACE
+    );
+  }
 
   TestValidator.predicate(
     "the reverse lunge's hip stands its distance behind the front ankle",

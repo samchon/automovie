@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { poseJointCodecImplementation } from "../../kinematics/internal/poseJointCodecImplementation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { inertializeOffset } from "./inertializeOffset";
 import { samplePoseVelocity as samplePoseVelocityImplementation } from "./samplePoseVelocity";
@@ -73,26 +73,22 @@ export function inertializePose(
 ): (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose {
   const codec: IAutoMoviePoseJointCodec.ICodec =
     prepared === undefined
-      ? AutoMovieEngineKinematics.poseJointCodec(rig)
+      ? poseJointCodecImplementation.create(rig)
       : typeof prepared === "function"
         ? prepared()
         : prepared;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
   const sa: Map<AutoMovieHumanoidBone, [number, number, number]> =
-    AutoMovieEngineKinematics.indexPoseJoints(source.pose);
+    poseJointCodecImplementation.index(source.pose);
   const ta: Map<AutoMovieHumanoidBone, [number, number, number]> =
-    AutoMovieEngineKinematics.indexPoseJoints(target.pose);
+    poseJointCodecImplementation.index(target.pose);
   const still: [number, number, number] = [0, 0, 0];
-  const offsets: Map<
-    AutoMovieHumanoidBone,
-    { x: IAutoMovieVector3; v: IAutoMovieVector3 }
-  > = new Map();
+  const offsets: Map<AutoMovieHumanoidBone, IInertializePoseOffsetsEntry> =
+    new Map();
   // Angle offsets and their rates, for the joints that are not ball joints.
-  const hinged: Map<
-    AutoMovieHumanoidBone,
-    { x: [number, number, number]; v: [number, number, number] }
-  > = new Map();
+  const hinged: Map<AutoMovieHumanoidBone, IInertializePoseHingedEntry> =
+    new Map();
   for (const bone of new Set([...sa.keys(), ...ta.keys()])) {
     const s: [number, number, number] = sa.get(bone) ?? still;
     const t: [number, number, number] = ta.get(bone) ?? still;
@@ -147,9 +143,13 @@ export function inertializePose(
     source.pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
   const tr: IAutoMovieQuaternion =
     target.pose.root?.rotation ?? AutoMovieEngineQuaternion.identity();
-  const rotation0: IAutoMovieVector3 = samplePoseVelocityImplementation.rotationVector(
-    AutoMovieEngineQuaternion.multiply(sr, AutoMovieEngineQuaternion.inverse(tr)),
-  );
+  const rotation0: IAutoMovieVector3 =
+    samplePoseVelocityImplementation.rotationVector(
+      AutoMovieEngineQuaternion.multiply(
+        sr,
+        AutoMovieEngineQuaternion.inverse(tr),
+      ),
+    );
   const spin0: IAutoMovieVector3 = {
     x: source.velocity.angular.x - target.velocity.angular.x,
     y: source.velocity.angular.y - target.velocity.angular.y,
@@ -157,7 +157,7 @@ export function inertializePose(
   };
   return (elapsed: number, pose: IAutoMoviePose): IAutoMoviePose => {
     const now: Map<AutoMovieHumanoidBone, [number, number, number]> =
-      AutoMovieEngineKinematics.indexPoseJoints(pose);
+      poseJointCodecImplementation.index(pose);
     const joints: IAutoMovieJointPose[] = [];
     for (const bone of new Set([
       ...now.keys(),
@@ -208,7 +208,10 @@ export function inertializePose(
           : codec.angles(
               bone,
               AutoMovieEngineQuaternion.normalize(
-                AutoMovieEngineQuaternion.multiply(offset, codec.rotation(bone, base)),
+                AutoMovieEngineQuaternion.multiply(
+                  offset,
+                  codec.rotation(bone, base),
+                ),
               ),
             );
       joints.push({
@@ -237,7 +240,9 @@ export function inertializePose(
       skeleton: pose.skeleton,
       root: {
         translation,
-        rotation: AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(offset, r)),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(offset, r),
+        ),
         scale: pose.root?.scale ?? { x: 1, y: 1, z: 1 },
       },
       joints,
@@ -286,4 +291,14 @@ function decayed(
         { x: turn.x / angle, y: turn.y / angle, z: turn.z / angle },
         (angle * 180) / Math.PI,
       );
+}
+
+interface IInertializePoseOffsetsEntry {
+  x: IAutoMovieVector3;
+  v: IAutoMovieVector3;
+}
+
+interface IInertializePoseHingedEntry {
+  x: [number, number, number];
+  v: [number, number, number];
 }

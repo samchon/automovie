@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { approach } from "../../everyday/internal/approach";
+import { walk } from "../../gait/internal/walk";
 import { clinch } from "../../grappling/internal/clinch";
 import { kuzushi } from "../../grappling/internal/kuzushi";
 import { relayPass } from "../../handling/internal/relayPass";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_GRAPPLE_JUDO_GRIP } from "../../next/presets/HUMAN_GRAPPLE_JUDO_GRIP";
-import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../../next/presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
 import { touch } from "../../touch/internal/touch";
+import { HUMAN_GRAPPLE_JUDO_GRIP } from "../presets/HUMAN_GRAPPLE_JUDO_GRIP";
+import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
 
 /*
  * Things two people do as partners in sport and dance, each a row of a law

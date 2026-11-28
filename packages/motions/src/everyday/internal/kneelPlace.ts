@@ -35,14 +35,20 @@ export function kneelPlace(input: kneelPlace.IInput): IAutoMovieVector3 {
         hip,
         AutoMovieEngineVector3.scale(
           forward,
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(front, hip), forward) - behind,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(front, hip),
+            forward,
+          ) - behind,
         ),
       ),
       y: height,
     };
   const placed: IAutoMovieVector3 = { x: at.x, y: height, z: at.z };
   const leg: number = body.measure.thigh + body.measure.shank;
-  const along: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(front, placed), forward);
+  const along: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(front, placed),
+    forward,
+  );
   if (along < behind)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -52,7 +58,10 @@ export function kneelPlace(input: kneelPlace.IInput): IAutoMovieVector3 {
       reason: `kneeling there leaves the hip ${along.toFixed(3)} m behind the front ankle, short of the reverse lunge's ${behind.toFixed(3)} m, so the front knee folds ahead of its foot by up to a thigh into whatever stands in front`,
       fix: "name a knee point at least the reverse lunge's distance behind the other foot, or leave at out",
     });
-  const reach: number = AutoMovieEngineVector3.distance(AutoMovieEngineVector3.add(placed, across), front);
+  const reach: number = AutoMovieEngineVector3.distance(
+    AutoMovieEngineVector3.add(placed, across),
+    front,
+  );
   if (reach > leg)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -76,7 +85,7 @@ export namespace kneelPlace {
     /*
      * The performer.
      */
-    body: { measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank"> };
+    body: IInputBody;
 
     /*
      * The kneeling leg's standing hip joint, world metres.
@@ -113,5 +122,10 @@ export namespace kneelPlace {
      * when absent.
      */
     at?: IAutoMovieVector3;
+  }
+
+  /** The `body` of `IInput`. */
+  export interface IInputBody {
+    measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank">;
   }
 }

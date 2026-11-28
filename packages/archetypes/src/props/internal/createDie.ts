@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypeDie } from "../AutoMovieArchetypeDie";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDie } from "../AutoMovieArchetypeDie";
 import { TabletopStack } from "./TabletopStack";
 
 /*
@@ -19,7 +17,10 @@ import { TabletopStack } from "./TabletopStack";
  */
 export function createDie(
   params: AutoMovieArchetypeDie.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeDie.Affordance, AutoMovieArchetypeDie.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeDie.Affordance,
+  AutoMovieArchetypeDie.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDie.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "die",

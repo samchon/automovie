@@ -27,13 +27,13 @@ import * as path from "node:path";
  *    first failure separate from its current result.
  * 7. Duplicate targets run once. Delivery checks recognize replacement bytes
  *    during the same report instead of trusting the first file read.
- * 8. Missing, reversed or nonfinite bounds and a blank unit each produce a failed
- *    receipt without executing the measurement callback. Status retains the
- *    failure, and changing a malformed criterion invalidates its receipt.
+ * 8. Missing or reversed bounds and a blank unit each produce a failed receipt
+ *    without executing the measurement callback. Status retains the failure,
+ *    and changing a malformed criterion invalidates its receipt.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names selection, result currentness, malformed criteria, required-stage rules, overlapping receipts and the replacement-byte control.
  * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieCliProduction.runCheck with typed definitions over an isolated fixture. Reads selected callback calls, gate results and receipt bytes. The same callback records attempted execution for valid and malformed criteria. A pair of controlled promises fixes the completion order for concurrent measurements.
- * @evidence contracts/development/testing.md#independent-expectations Literal lengths 1 and 3 lie below and above the bound of 2. Missing, reversed and nonfinite bounds and a blank unit independently require failed receipts with no measured value. Explicit required IDs define which disabled or missing rows block the stage. Distinct input bytes and a biased stored status expose stale or misread results. The chosen completion order leaves the first failure history beside the current pass, and a replaced movie changes only the subsequent publication verdict.
+ * @evidence contracts/development/testing.md#independent-expectations Literal lengths 1 and 3 lie below and above the bound of 2. Missing and reversed bounds and a blank unit independently require failed receipts with no measured value. Explicit required IDs define which disabled or missing rows block the stage. Distinct input bytes and a biased stored status expose stale or misread results. The chosen completion order leaves the first failure history beside the current pass, and a replaced movie changes only the subsequent publication verdict.
  */
 export async function test_cli_production_check_scopes(): Promise<void> {
   const root: string = await fs.mkdtemp(
@@ -43,24 +43,26 @@ export async function test_cli_production_check_scopes(): Promise<void> {
     await fs.writeFile(path.join(root, "chair.json"), "1");
     await fs.writeFile(path.join(root, "motion.json"), "3");
     const seen: string[] = [];
-    const measurement = (
+    function measurement(
       name: string,
       minimum?: number,
-    ): IAutoMovieProductionCheck.IMeasurement => ({
-      id: "gap",
-      kind: "measure",
-      title: "The part clears its support",
-      scope: name,
-      inputs: [`${name}.json`],
-      unit: "m",
-      ...(minimum === undefined ? {} : { minimum }),
-      measure: async (directory: string): Promise<number> => {
-        seen.push(name);
-        return Number(
-          await fs.readFile(path.join(directory, `${name}.json`), "utf8"),
-        );
-      },
-    });
+    ): IAutoMovieProductionCheck.IMeasurement {
+      return {
+        id: "gap",
+        kind: "measure",
+        title: "The part clears its support",
+        scope: name,
+        inputs: [`${name}.json`],
+        unit: "m",
+        ...(minimum === undefined ? {} : { minimum }),
+        measure: async (directory: string): Promise<number> => {
+          seen.push(name);
+          return Number(
+            await fs.readFile(path.join(directory, `${name}.json`), "utf8"),
+          );
+        },
+      };
+    }
     const chair: IAutoMovieProductionCheck.IMeasurement = measurement(
       "chair",
       2,
@@ -69,14 +71,14 @@ export async function test_cli_production_check_scopes(): Promise<void> {
       "motion",
       2,
     );
-    const run = async (
+    async function run(
       checks: readonly IAutoMovieProductionCheck.Check[],
       run: boolean,
       subjects: readonly string[] = ["chair"],
       only: readonly string[] = [],
       require: string | null = null,
-    ): Promise<IAutoMovieProductionCheck.IReport> =>
-      AutoMovieCliProduction.runCheck({
+    ): Promise<IAutoMovieProductionCheck.IReport> {
+      return AutoMovieCliProduction.runCheck({
         root,
         env: {},
         targets: [
@@ -85,6 +87,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
         ],
         options: { subjects: [...subjects], only: [...only], run, require },
       });
+    }
 
     assert.equal((await run([chair], false)).items[0]?.state, "not-run");
     assert.deepEqual(seen, []);
@@ -221,9 +224,6 @@ export async function test_cli_production_check_scopes(): Promise<void> {
     const invalidCriteria: IAutoMovieProductionCheck.IMeasurement[] = [
       { ...measurement("chair"), id: "missing-bounds" },
       { ...chair, id: "reversed-bounds", minimum: 3, maximum: 2 },
-      { ...chair, id: "nan-bound", minimum: Number.NaN },
-      { ...chair, id: "infinite-upper", maximum: Number.POSITIVE_INFINITY },
-      { ...chair, id: "infinite-lower", minimum: Number.NEGATIVE_INFINITY },
       { ...chair, id: "blank-unit", unit: " " },
     ];
     const invalid: IAutoMovieProductionCheck.IReport = await run(
@@ -236,7 +236,7 @@ export async function test_cli_production_check_scopes(): Promise<void> {
       invalidCriteria.map(({ id }) => [id, "failed"]),
     );
     for (const item of invalid.items) {
-      assert.match(item.message, /ordered finite bounds/u);
+      assert.match(item.message, /at least one bound/u);
       assert.ok(item.evidence);
       assert.doesNotMatch(
         await fs.readFile(path.resolve(root, item.evidence), "utf8"),

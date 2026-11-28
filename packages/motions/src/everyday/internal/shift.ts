@@ -61,7 +61,7 @@ export namespace shift {
    */
   export function travel(thigh: number, by: number): number {
     const limit: number = 0.35 * thigh;
-    if (!(Math.abs(by) <= limit))
+    if (Math.abs(by) > limit)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "by",
@@ -292,7 +292,10 @@ export namespace shift {
         y: start.y + (corrected ? (correction?.(seconds)[0] ?? 0) : 0),
         z: start.z + travelZ * s,
       };
-      const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(socket, offset);
+      const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        socket,
+        offset,
+      );
       return { ...entry, root, limbs: legged(root, feet) };
     }
 

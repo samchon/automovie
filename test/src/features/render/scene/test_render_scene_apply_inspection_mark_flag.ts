@@ -1,4 +1,7 @@
-import { type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -26,25 +29,27 @@ export function test_render_scene_apply_inspection_mark_flag(): void {
   const stage: THREE.Scene = InspectionScene.scene(
     InspectionScene.quad("panel"),
   );
-  const axis = (path: string, flagged: boolean) =>
-    InspectionScene.mark(
+  function axis(path: string, flagged: boolean) {
+    return InspectionScene.mark(
       path,
       "curve/axis",
       0x00e5ff,
       { type: "segments", points: [0, 0, 0, 0, 1, 0] },
       { label: "axis curve", flagged },
     );
+  }
 
   // 1. Mixed.
-  const mixed: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({ marks: ["curve"] }),
-    marks: [
-      axis("panel/a", false),
-      axis("panel/b", true),
-      axis("panel/c", false),
-    ],
-  });
+  const mixed: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({ marks: ["curve"] }),
+      marks: [
+        axis("panel/a", false),
+        axis("panel/b", true),
+        axis("panel/c", false),
+      ],
+    });
   TestValidator.equals(
     "a flagged mark takes the flag colour",
     InspectionScene.colors(InspectionScene.strokes(stage)[0]!),
@@ -57,11 +62,12 @@ export function test_render_scene_apply_inspection_mark_flag(): void {
   mixed.restore();
 
   // 2. Only flagged.
-  const only: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({ marks: ["curve"] }),
-    marks: [axis("panel/b", true)],
-  });
+  const only: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({ marks: ["curve"] }),
+      marks: [axis("panel/b", true)],
+    });
   TestValidator.equals(
     "a kind with only flagged marks has only its flag entry",
     only.legend,
@@ -70,11 +76,12 @@ export function test_render_scene_apply_inspection_mark_flag(): void {
   only.restore();
 
   // 3. None flagged.
-  const plain: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({ marks: ["curve"] }),
-    marks: [axis("panel/a", false)],
-  });
+  const plain: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({ marks: ["curve"] }),
+      marks: [axis("panel/a", false)],
+    });
   TestValidator.equals("no flag, no flag entry", plain.legend, [
     { label: "axis curve", color: 0x00e5ff, count: 1 },
   ]);

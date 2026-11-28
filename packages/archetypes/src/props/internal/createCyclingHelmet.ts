@@ -1,25 +1,11 @@
-import type { AutoMovieArchetypeCyclingHelmet } from "../AutoMovieArchetypeCyclingHelmet";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeCyclingHelmet } from "../AutoMovieArchetypeCyclingHelmet";
 import { WornPropDraw } from "./WornPropDraw";
 
-/*
- * Cycling helmet with a rim hold and a shell socket. It rests on its rim, shell
- * up, front toward `+Z`; `hold` is the rim at its right side (`-X`) where a
- * right hand puts it on by the side of the head, closing over the shell on its
- * height (the hold declares no aperture, so a grasp reads the shell's span
- * along its `+Y`), and `wear` is the shell's inside top, `+Y` toward the head,
- * which rests on the head's crown under the foam.
- * Parameter params: The optional scene ID and any fixed free dimension in metres or
- * kilograms.
- * Parameter seed: The seed for the recorded recipe. Without a seed, the draw uses
- * the original defaults.
- * Returns: The model with its named contact frames in model space.
- * When a fixed parameter lies outside its
- * admitted band.
- */
 export function createCyclingHelmet(
   params: Pick<
     WornPropDraw.IParams,
@@ -33,55 +19,148 @@ export function createCyclingHelmet(
   const {
     builder,
     d,
-  }: ReturnType<typeof WornPropDraw.prepare<AutoMovieArchetypeCyclingHelmet.Affordance>> =
-    WornPropDraw.prepare<AutoMovieArchetypeCyclingHelmet.Affordance>(
-      "helmet",
-      params,
-      seed,
-    );
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const thin: number = WornPropDraw.THIN;
+  }: ReturnType<
+    typeof WornPropDraw.prepare<AutoMovieArchetypeCyclingHelmet.Affordance>
+  > = WornPropDraw.prepare<AutoMovieArchetypeCyclingHelmet.Affordance>(
+    "helmet",
+    params,
+    seed,
+  );
+  const halfWidth: number = d.width / 2;
+  const halfDepth: number = d.depth / 2;
+  const wall: number = WornPropDraw.SHELL;
+  const crown: number = d.height - wall;
+  const capScale: number =
+    UPPER_SCALE +
+    ((TOP_SCALE - UPPER_SCALE) * (crown / d.height - UPPER_RISE)) /
+      (1 - UPPER_RISE);
+  const sections: readonly IScaleSection[] = [
+    { height: 0, scale: 1 },
+    { height: LOWER_RISE * d.height, scale: LOWER_SCALE },
+    { height: UPPER_RISE * d.height, scale: UPPER_SCALE },
+    { height: crown, scale: capScale },
+  ];
+  const outer: readonly IAutoMovieVector3[][] = sections.map(outerRing);
+  const inner: readonly IAutoMovieVector3[][] = sections.map(innerRing);
 
-  // An elliptical rim and three rings rising to the crown.
-  const shell: IAutoMovieVector3[] = [];
-  for (const [rise, scale] of [
-    [0, 1],
-    [0.55, 0.86],
-    [0.85, 0.55],
-    [1, 0.12],
-  ] as const)
-    for (let k: number = 0; k < 12; ++k) {
-      const angle: number = (2 * Math.PI * k) / 12;
-      shell.push(
-        v(
-          (Math.cos(angle) * scale * d.width) / 2,
-          rise * d.height,
-          (Math.sin(angle) * scale * d.depth) / 2,
+  // The cap seam lies on the original outer slope. Its lower face makes the
+  // actual underside the wear socket touches, above the open rim and walls.
+  builder.convex(
+    "shell",
+    [
+      ...outer[outer.length - 1]!,
+      ...ring(d.height, TOP_SCALE, halfWidth, halfDepth),
+    ],
+    undefined,
+    { color: COLOR },
+  );
+  for (let band: number = 0; band < sections.length - 1; ++band) {
+    for (let sector: number = 0; sector < SECTORS; ++sector) {
+      const next: number = (sector + 1) % SECTORS;
+      const corners: readonly IAutoMovieVector3[] = [
+        outer[band]![sector]!,
+        outer[band]![next]!,
+        inner[band]![sector]!,
+        inner[band]![next]!,
+        outer[band + 1]![sector]!,
+        outer[band + 1]![next]!,
+        inner[band + 1]![sector]!,
+        inner[band + 1]![next]!,
+      ];
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        corners.reduce(
+          AutoMovieEngineVector3.add,
+          AutoMovieEngineVector3.create(0, 0, 0),
         ),
+        1 / corners.length,
       );
+      builder.convex(
+        `shell-wall-${band}-${sector}`,
+        corners.map(local),
+        centre,
+        { color: COLOR },
+      );
+
+      function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.subtract(point, centre);
+      }
     }
-  builder.convex("shell", shell, undefined, { color: "#d33f2f" });
+  }
+
+  // The right rim marker's vertical chord ends where the first exterior slope
+  // reaches its inset. Centering the grip on the chord gives the hand the
+  // local opening it spans even though the shell has several wall pieces.
+  const aperture: number =
+    (LOWER_RISE * d.height * RIM_INSET) / ((1 - LOWER_SCALE) * halfWidth);
   builder.affordance({
     id: "hold",
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      v(-(d.width / 2 - 0.01), thin / 2, 0),
-      v(0, 1, 0),
-      v(0, 0, 1),
+      { x: -halfWidth + RIM_INSET, y: aperture / 2, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
     ),
     extent: null,
     grip: "power",
+    aperture,
   });
   builder.affordance({
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, d.height - WornPropDraw.SHELL, 0),
-      v(0, -1, 0),
-      v(0, 0, 1),
+      { x: 0, y: crown, z: 0 },
+      { x: 0, y: -1, z: 0 },
+      { x: 0, y: 0, z: 1 },
     ),
     extent: null,
   });
   return builder.build(d.mass);
+
+  function outerRing(section: IScaleSection): IAutoMovieVector3[] {
+    return ring(section.height, section.scale, halfWidth, halfDepth);
+  }
+
+  // Both rings at a section follow the same rays. Adjacent wall cells then
+  // share faces, keeping the cavity open without overlapping solid volumes.
+  function innerRing(section: IScaleSection): IAutoMovieVector3[] {
+    return ring(
+      section.height,
+      section.scale - wall / halfWidth,
+      halfWidth,
+      halfDepth,
+    );
+  }
+}
+
+interface IScaleSection {
+  height: number;
+  scale: number;
+}
+
+const SECTORS: number = 12;
+const LOWER_RISE: number = 0.55;
+const LOWER_SCALE: number = 0.86;
+const UPPER_RISE: number = 0.85;
+const UPPER_SCALE: number = 0.55;
+const TOP_SCALE: number = 0.12;
+const RIM_INSET: number = 0.01;
+const COLOR: string = "#d33f2f";
+
+function ring(
+  height: number,
+  scale: number,
+  halfWidth: number,
+  halfDepth: number,
+): IAutoMovieVector3[] {
+  const points: IAutoMovieVector3[] = [];
+  for (let sector: number = 0; sector < SECTORS; ++sector) {
+    const angle: number = (2 * Math.PI * sector) / SECTORS;
+    points.push({
+      x: Math.cos(angle) * scale * halfWidth,
+      y: height,
+      z: Math.sin(angle) * scale * halfDepth,
+    });
+  }
+  return points;
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   IAutoMovieSpringDriver,
   type IAutoMovieSpringState,
@@ -11,20 +14,21 @@ import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
 
-const W: (p: IAutoMovieVector3) => number[] = (
-  p: IAutoMovieVector3,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(p, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
 
-const trs: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function trs(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 const spring: IAutoMovieSpringDriver = {
   type: "spring",
@@ -45,40 +49,38 @@ const local: Map<string, IAutoMovieTransform> = new Map<
   ["j2", trs(1, 0, 0)],
 ]);
 
-const at: (world: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  world: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(world.get(id)!);
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
+}
 
-const dist: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 
 /** Run `steps` of the spring from a fresh rest chain laid out along +X. */
-const run: (steps: number) => Map<string, number[]> = (
-  steps: number,
-): Map<string, number[]> => {
+function run(steps: number): Map<string, number[]> {
   const world: Map<string, number[]> = new Map<string, number[]>([
     ["root", W({ x: 0, y: 0, z: 0 })],
     ["j1", W({ x: 1, y: 0, z: 0 })],
     ["j2", W({ x: 2, y: 0, z: 0 })],
   ]);
-  const state: IAutoMovieSpringState = AutoMovieEngineResolve.createSpringState();
+  const state: IAutoMovieSpringState =
+    AutoMovieEngineResolve.createSpringState();
   for (let s: number = 0; s < steps; ++s)
     AutoMovieEngineResolve.stepSpring(spring, world, state, 1 / 60, local);
   return world;
-};
+}
 
 /**
- * A horizontal numerical spring chain sags under gravity, keeps link lengths within 1e-9 and replays checked positions identically.
+ * A horizontal numerical spring chain sags under gravity, keeps link lengths
+ * within 1e-9 and replays checked positions identically.
  *
  * Scenarios:
  *
  * 1. After enough steps the chain laid out along +X has sagged downward: both
  *    joints sit below the rest line, the tip lower than the mid.
- * 2. Each bone keeps its rest length within 1e-9, so the
- *    joints ride a unit sphere around their parent.
+ * 2. Each bone keeps its rest length within 1e-9, so the joints ride a unit sphere
+ *    around their parent.
  * 3. The same inputs replay joint positions with zero tolerance. This does not
  *    compare every transform coefficient or a rendered frame.
  * 4. Invalid integration parameters reject before the integrator reads world or
@@ -86,10 +88,11 @@ const run: (steps: number) => Map<string, number[]> = (
  * 5. A `center` reference subtracts body locomotion from inertia: after the
  *    center/root/joint translate together, the joint remains on its rest offset
  *    instead of whipping from the center's world delta.
- * 6. `hitRadius` is a physical collision radius and rejects non-positive
- *    values before the integrator reads transform inputs.
+ * 6. `hitRadius` is a physical collision radius and rejects non-positive values
+ *    before the integrator reads transform inputs.
  * 7. Spring force magnitudes allow zero but reject negative values.
- * 8. Distinct chains sharing a moving center each subtract its translation, independent of driver order.
+ * 8. Distinct chains sharing a moving center each subtract its translation,
+ *    independent of driver order.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual stepSpring with carried state and asserts sag, length, replay, input refusal and body-translation compensation; two chains sharing a center reject center memory that only compensates the first driver.
  * @evidence contracts/development/testing.md#independent-expectations Gravity must lower an initially horizontal unconstrained-inertia chain and unit local translations fix one-metre bones. With gravity/stiffness/drag zero, equal center/root/joint translation adds no relative velocity, so both one-metre offsets remain (1,0,0) in either driver order.
@@ -126,18 +129,13 @@ export function test_resolve_spring(): void {
     vclose(at(w, "j2"), at(w2, "j2"), 0),
   );
 
-  const invalid: (
+  function invalid(
     title: string,
     over: Partial<IAutoMovieSpringDriver>,
     dt: number,
     expected: string | string[],
-  ) => void = (
-    title: string,
-    over: Partial<IAutoMovieSpringDriver>,
-    dt: number,
-    expected: string | string[],
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       title,
       throwsError(
         (): void =>
@@ -151,6 +149,7 @@ export function test_resolve_spring(): void {
         expected,
       ),
     );
+  }
   invalid("spring rejects zero time step", {}, 0, [
     "spring driver time step",
     "> 0",
@@ -207,19 +206,30 @@ export function test_resolve_spring(): void {
     ["root", W({ x: 0, y: 0, z: 0 })],
     ["j1", W({ x: 1, y: 0, z: 0 })],
   ]);
-  const centeredState: IAutoMovieSpringState = AutoMovieEngineResolve.createSpringState();
-  AutoMovieEngineResolve.stepSpring(centeredSpring, centeredWorld, centeredState, 1 / 60, local);
+  const centeredState: IAutoMovieSpringState =
+    AutoMovieEngineResolve.createSpringState();
+  AutoMovieEngineResolve.stepSpring(
+    centeredSpring,
+    centeredWorld,
+    centeredState,
+    1 / 60,
+    local,
+  );
   centeredWorld.set("center", W({ x: 0, y: 10, z: 0 }));
   centeredWorld.set("root", W({ x: 0, y: 10, z: 0 }));
   centeredWorld.set("j1", W({ x: 1, y: 10, z: 0 }));
-  AutoMovieEngineResolve.stepSpring(centeredSpring, centeredWorld, centeredState, 1 / 60, local);
+  AutoMovieEngineResolve.stepSpring(
+    centeredSpring,
+    centeredWorld,
+    centeredState,
+    1 / 60,
+    local,
+  );
   TestValidator.predicate(
     "center motion does not become spring inertia",
     vclose(at(centeredWorld, "j1"), { x: 1, y: 10, z: 0 }, 1e-9),
   );
-  const sharedCenter: (reverse: boolean) => Map<string, number[]> = (
-    reverse: boolean,
-  ): Map<string, number[]> => {
+  function sharedCenter(reverse: boolean): Map<string, number[]> {
     const world: Map<string, number[]> = new Map([
       ["center", W({ x: 0, y: 0, z: 0 })],
       ["root", W({ x: 0, y: 0, z: 0 })],
@@ -227,7 +237,8 @@ export function test_resolve_spring(): void {
       ["otherRoot", W({ x: 0, y: 0, z: 2 })],
       ["otherJoint", W({ x: 1, y: 0, z: 2 })],
     ]);
-    const state: ReturnType<typeof AutoMovieEngineResolve.createSpringState> = AutoMovieEngineResolve.createSpringState();
+    const state: ReturnType<typeof AutoMovieEngineResolve.createSpringState> =
+      AutoMovieEngineResolve.createSpringState();
     const sharedLocal: Map<string, IAutoMovieTransform> = new Map([
       ...local,
       ["otherJoint", trs(1, 0, 0)],
@@ -238,15 +249,28 @@ export function test_resolve_spring(): void {
     ];
     if (reverse) drivers.reverse();
     for (const driver of drivers)
-      AutoMovieEngineResolve.stepSpring(driver, world, state, 1 / 60, sharedLocal);
+      AutoMovieEngineResolve.stepSpring(
+        driver,
+        world,
+        state,
+        1 / 60,
+        sharedLocal,
+      );
     for (const [id, matrix] of world) {
-      const position: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(matrix);
+      const position: IAutoMovieVector3 =
+        AutoMovieEngineMatrix4.position(matrix);
       world.set(id, W({ ...position, y: position.y + 10 }));
     }
     for (const driver of drivers)
-      AutoMovieEngineResolve.stepSpring(driver, world, state, 1 / 60, sharedLocal);
+      AutoMovieEngineResolve.stepSpring(
+        driver,
+        world,
+        state,
+        1 / 60,
+        sharedLocal,
+      );
     return world;
-  };
+  }
   for (const reverse of [false, true]) {
     const translated: Map<string, number[]> = sharedCenter(reverse);
     TestValidator.predicate(

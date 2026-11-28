@@ -18,13 +18,10 @@ import type { IAutoMovieSubdivisionStencil } from "@automovie/interface";
  * Error when a face is not a quad, an index is out of range, a vertex
  * belongs to no face, or a vertex has other than zero or two boundary edges.
  */
-export const stencilSubdivisionLimit: (
+export function stencilSubdivisionLimit(
   faces: ReadonlyArray<readonly number[]>,
   count: number,
-) => IAutoMovieSubdivisionStencil = (
-  faces: ReadonlyArray<readonly number[]>,
-  count: number,
-): IAutoMovieSubdivisionStencil => {
+): IAutoMovieSubdivisionStencil {
   // edge neighbours and quad diagonals of each vertex, and its boundary neighbours
   const edges: Array<Set<number>> = Array.from(
     { length: count },
@@ -93,4 +90,4 @@ export const stencilSubdivisionLimit: (
     indices: Int32Array.from(indices),
     weights: Float64Array.from(weights),
   };
-};
+}

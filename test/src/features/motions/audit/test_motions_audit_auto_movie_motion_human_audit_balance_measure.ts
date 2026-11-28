@@ -1,15 +1,13 @@
-﻿import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditBalance
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditBalance } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
@@ -40,10 +38,10 @@ const LEAN: number = 0.5;
 export async function test_motions_audit_auto_movie_motion_human_audit_balance_measure(): Promise<void> {
   // Reads the whole-body centre of mass (`body.massModel`, every segment's mass) and the soles.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const leaned = (
+  function leaned(
     still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map(
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return new Map(
       [...still].map(
         ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
           AutoMovieHumanoidBone,
@@ -63,11 +61,12 @@ export async function test_motions_audit_auto_movie_motion_human_audit_balance_m
         ],
       ),
     );
-  const read = (
+  }
+  function read(
     physical: boolean,
     lean: boolean,
-  ): IAutoMovieMotionHumanAuditMeasure =>
-    AutoMovieMotionHumanAuditBalance.measure(
+  ): IAutoMovieMotionHumanAuditMeasure {
+    return AutoMovieMotionHumanAuditBalance.measure(
       auditStanceMotion(body, {
         physical,
         contacts: auditStanceMotion.plants(),
@@ -77,6 +76,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_balance_m
       body,
       4,
     );
+  }
   TestValidator.equals("still", read(true, false).value, 0);
   const forward: IAutoMovieMotionHumanAuditMeasure = read(true, true);
   TestValidator.predicate(

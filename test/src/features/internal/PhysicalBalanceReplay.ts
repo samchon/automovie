@@ -1,4 +1,11 @@
-import { AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysicalIcpController, AutoMovieEnginePhysicalRootTracking, AutoMovieEnginePhysicalBalance, type AutoMovieEnginePhysicalBalanceTypes } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalBalance,
+  type AutoMovieEnginePhysicalBalanceTypes,
+  AutoMovieEnginePhysicalIcpController,
+  AutoMovieEnginePhysicalRootTracking,
+  AutoMovieEngineXpbdBody,
+  AutoMovieEngineXpbdWorld,
+} from "@automovie/engine";
 import type {
   IAutoMovieCollectPhysicalSupports,
   IAutoMoviePhysicalProfile,
@@ -21,10 +28,10 @@ import { repositoryRoot } from "./repositoryRoot";
 /**
  * The balance controller's recorded calls and their golden outputs, replayed
  * without a simulation: each fixture holds one disturbance case's key frames,
- * the complete inputs of `AutoMovieEnginePhysicalBalance.advance` and `AutoMovieEnginePhysicalRootTracking` at
- * that substep and what they returned and wrote, recorded once from the
- * simulation; a replay rebuilds the bodies the controller reads and compares
- * its outputs to the recording bit for bit.
+ * the complete inputs of `AutoMovieEnginePhysicalBalance.advance` and
+ * `AutoMovieEnginePhysicalRootTracking` at that substep and what they returned
+ * and wrote, recorded once from the simulation; a replay rebuilds the bodies
+ * the controller reads and compares its outputs to the recording bit for bit.
  *
  * Format (`physicalBalanceReplay/<case>.json`, one per case, `IFile`):
  *
@@ -271,13 +278,13 @@ export namespace PhysicalBalanceReplay {
    */
   export function keyFrames(fixture: IFixture): number[] {
     const records: IRecord[] = fixture.records;
-    const advance = (reason: string): number | undefined => {
+    function advance(reason: string): number | undefined {
       const index: number = records.findIndex(
         (record: IRecord): boolean =>
           record.kind === "advance" && record.reason === reason,
       );
       return index < 0 ? undefined : index;
-    };
+    }
     const events: number[] = records.flatMap(
       (record: IRecord, index: number): number[] =>
         record.kind === "advance" && record.reason === "event" ? [index] : [],
@@ -321,51 +328,61 @@ export namespace PhysicalBalanceReplay {
     // unpacks each record's input and output with them.
     const { statics, shared }: Pick<IFile, "statics" | "shared"> =
       JSON.parse(text);
-    const resolve = (value: unknown): unknown =>
-      value !== null &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      Object.keys(value).length === 1 &&
-      "@" in value &&
-      typeof value["@"] === "number"
+    function resolve(value: unknown): unknown {
+      return value !== null &&
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        Object.keys(value).length === 1 &&
+        "@" in value &&
+        typeof value["@"] === "number"
         ? shared[value["@"]]
         : value;
-    const vector = (a: number[], i: number): IAutoMovieVector3 => ({
-      x: a[i]!,
-      y: a[i + 1]!,
-      z: a[i + 2]!,
-    });
-    const quaternion = (a: number[], i: number): IAutoMovieQuaternion => ({
-      x: a[i]!,
-      y: a[i + 1]!,
-      z: a[i + 2]!,
-      w: a[i + 3]!,
-    });
-    const segment = (bone: string, a: number[]): ISegment => ({
-      center: vector(a, 0),
-      orientation: quaternion(a, 3),
-      centerOfMass: { ...statics[bone]!.centerOfMass },
-      inertia: { ...statics[bone]!.inertia },
-      inertiaRotation: { ...statics[bone]!.inertiaRotation },
-      velocity: vector(a, 7),
-      angularVelocity: vector(a, 10),
-      dynamic: statics[bone]!.dynamic,
-    });
-    const goal = (a: number[]): IAutoMovieSamplePhysicalTarget.IResult => ({
-      pose: { position: vector(a, 0), rotation: quaternion(a, 3) },
-      velocity: vector(a, 7),
-      angularVelocity: vector(a, 10),
-    });
-    const unpack = <T>(
+    }
+    function vector(a: number[], i: number): IAutoMovieVector3 {
+      return {
+        x: a[i]!,
+        y: a[i + 1]!,
+        z: a[i + 2]!,
+      };
+    }
+    function quaternion(a: number[], i: number): IAutoMovieQuaternion {
+      return {
+        x: a[i]!,
+        y: a[i + 1]!,
+        z: a[i + 2]!,
+        w: a[i + 3]!,
+      };
+    }
+    function segment(bone: string, a: number[]): ISegment {
+      return {
+        center: vector(a, 0),
+        orientation: quaternion(a, 3),
+        centerOfMass: { ...statics[bone]!.centerOfMass },
+        inertia: { ...statics[bone]!.inertia },
+        inertiaRotation: { ...statics[bone]!.inertiaRotation },
+        velocity: vector(a, 7),
+        angularVelocity: vector(a, 10),
+        dynamic: statics[bone]!.dynamic,
+      };
+    }
+    function goal(a: number[]): IAutoMovieSamplePhysicalTarget.IResult {
+      return {
+        pose: { position: vector(a, 0), rotation: quaternion(a, 3) },
+        velocity: vector(a, 7),
+        angularVelocity: vector(a, 10),
+      };
+    }
+    function unpack<T>(
       packed: Record<string, number[]>,
       unpacker: (bone: string, value: number[]) => T,
-    ): Record<string, T> =>
-      Object.fromEntries(
+    ): Record<string, T> {
+      return Object.fromEntries(
         Object.entries(packed).map(([bone, value]: [string, number[]]) => [
           bone,
           unpacker(bone, value),
         ]),
       );
+    }
     // The JSON reading is the fixture's typed boundary: a record's input and
     // output values resolve their shared references, and an input's segments
     // and a root input's goals unpack into their states.
@@ -439,7 +456,10 @@ export namespace PhysicalBalanceReplay {
    * and velocities written as recorded, bit for bit. The recording keeps no
    * mass, which the controller does not read.
    */
-  export function body(state: ISegment, handle: number): AutoMovieEngineXpbdBody {
+  export function body(
+    state: ISegment,
+    handle: number,
+  ): AutoMovieEngineXpbdBody {
     const result: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
       handle,
       state.dynamic,
@@ -470,12 +490,14 @@ export namespace PhysicalBalanceReplay {
     );
   }
 
-  const clone = <T>(value: T): T =>
-    value === undefined ? value : structuredClone(value);
-  const entries = (
+  function clone<T>(value: T): T {
+    return value === undefined ? value : structuredClone(value);
+  }
+  function entries(
     map: Map<string, IAutoMovieVector3> | undefined,
-  ): [string, IAutoMovieVector3][] | undefined =>
-    map ? [...map].map(([k, v]) => [k, { ...v }]) : undefined;
+  ): [string, IAutoMovieVector3][] | undefined {
+    return map ? [...map].map(([k, v]) => [k, { ...v }]) : undefined;
+  }
 
   /** Replay one `advance` record: what the controller returns and writes. */
   export function advance(
@@ -564,7 +586,9 @@ export namespace PhysicalBalanceReplay {
     built: IAutoMoviePhysicalProfile,
   ): IRootReplay {
     const input: IRootInput = record.input;
-    const bodies: Map<string, AutoMovieEngineXpbdBody> = segments(input.segments);
+    const bodies: Map<string, AutoMovieEngineXpbdBody> = segments(
+      input.segments,
+    );
     const names: Map<AutoMovieEngineXpbdBody, string> = new Map(
       [...bodies].map(([bone, body]: [string, AutoMovieEngineXpbdBody]) => [
         body,
@@ -626,14 +650,15 @@ export namespace PhysicalBalanceReplay {
     });
     const task: AutoMovieEngineXpbdWorld.IRootTask | undefined =
       world.rootTasks.get(base);
-    const named = (
+    function named(
       list: Iterable<AutoMovieEngineXpbdBody> | undefined,
-    ): string[] | undefined =>
-      list
+    ): string[] | undefined {
+      return list
         ? [...list].map(
             (body: AutoMovieEngineXpbdBody): string => names.get(body) ?? "?",
           )
         : undefined;
+    }
     return {
       task: task
         ? {
@@ -643,10 +668,12 @@ export namespace PhysicalBalanceReplay {
             ...(task.spin ? { spin: clone(task.spin) } : {}),
             ...(task.bounds
               ? {
-                  bounds: task.bounds.map((b: AutoMovieEngineXpbdWorld.IBound) => ({
-                    bodies: named(b.bodies),
-                    force: b.force,
-                  })),
+                  bounds: task.bounds.map(
+                    (b: AutoMovieEngineXpbdWorld.IBound) => ({
+                      bodies: named(b.bodies),
+                      force: b.force,
+                    }),
+                  ),
                 }
               : {}),
             ...(task.released ? { released: named(task.released) } : {}),

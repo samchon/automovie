@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, type AutoMovieEngineKinematicsTypes } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  type AutoMovieEngineKinematicsTypes,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -23,7 +26,10 @@ type Bones = Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 type LocalRates = Map<AutoMovieHumanoidBone, IAutoMovieVector3>;
 
 /** Common-frame origin linear and angular rates returned by the product. */
-type Rates = Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate>;
+type Rates = Map<
+  AutoMovieHumanoidBone,
+  AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
+>;
 
 /**
  * Differentiate one three-link mathematical rig through the actual native FK.
@@ -39,9 +45,8 @@ type Rates = Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovi
  * 2. A 60-degree Z hinge at the middle origin leaves that pivot fixed and moves
  *    the five-metre distal offset at (-15 sin(theta),15 cos(theta),0).
  * 3. A fixed Z quarter-turn maps a middle bone's body-frame X rate to world Y.
- * 4. Missing rate, missing ancestor, unknown topology and nonfinite data decline
- *    the analytical path; empty and ancestor-complete root demand remain
- *    valid.
+ * 4. Missing rate, missing ancestor and unknown topology decline the analytical
+ *    path; empty and ancestor-complete root demand remain valid.
  * 5. Output edits affect neither the declarations nor a subsequent rate query.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers analytical bone rates in world and body frames, declined or empty demand and output ownership.
@@ -50,7 +55,8 @@ type Rates = Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovi
  */
 export function test_engine_kinematics_resolve_bone_rates(): void {
   const skeleton: IAutoMovieSkeleton = rig();
-  const topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
   const pose: IAutoMoviePose = {
     skeleton: skeleton.id,
     root: null,
@@ -59,17 +65,19 @@ export function test_engine_kinematics_resolve_bone_rates(): void {
   const rest: Bones = native(skeleton, pose);
   const local: LocalRates = declared(rest);
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const still: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate = {
-    position: zero,
-    linear: zero,
-    angular: zero,
-  };
+  const still: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate =
+    {
+      position: zero,
+      linear: zero,
+      angular: zero,
+    };
   const precision: number = 64 * Number.EPSILON * 32;
-  const root: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate = {
-    position: { x: 11, y: -7, z: 2 },
-    linear: { x: 3, y: -4, z: 1 },
-    angular: { x: 0, y: 0, z: 2 },
-  };
+  const root: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsRootRate =
+    {
+      position: { x: 11, y: -7, z: 2 },
+      linear: { x: 3, y: -4, z: 1 },
+      angular: { x: 0, y: 0, z: 2 },
+    };
 
   // Differentiating (11,-7,2)+Rz(theta)*(d,0,0) at theta=pi/2
   // gives (-2d,0,0), before the independent root translation rate.
@@ -82,16 +90,31 @@ export function test_engine_kinematics_resolve_bone_rates(): void {
     },
   });
   const rigid: Rates = available(
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, turned, local, root),
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      turned,
+      local,
+      root,
+    ),
   );
   const translated: Rates = available(
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, turned, local, {
-      ...root,
-      angular: zero,
-    }),
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      turned,
+      local,
+      {
+        ...root,
+        angular: zero,
+      },
+    ),
   );
   const constant: Rates = available(
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, rest, local, still),
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      rest,
+      local,
+      still,
+    ),
   );
   const distances: readonly [AutoMovieHumanoidBone, number][] = [
     ["hips", 2],
@@ -136,7 +159,12 @@ export function test_engine_kinematics_resolve_bone_rates(): void {
   const hingeLocal: LocalRates = declared(hinge);
   hingeLocal.set("spine", { x: 0, y: 0, z: 3 });
   const moving: Rates = available(
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, hinge, hingeLocal, still),
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      hinge,
+      hingeLocal,
+      still,
+    ),
   );
   const theta: number = Math.PI / 3;
   TestValidator.predicate(
@@ -192,12 +220,21 @@ export function test_engine_kinematics_resolve_bone_rates(): void {
   };
   TestValidator.predicate(
     "an absent declared rate is unknown, not zero",
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, rest, missingRate, still) === undefined,
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      rest,
+      missingRate,
+      still,
+    ) === undefined,
   );
   TestValidator.predicate(
     "a missing ancestor cannot provide a parent rate",
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, missingAncestor, local, still) ===
-      undefined,
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      missingAncestor,
+      local,
+      still,
+    ) === undefined,
   );
   TestValidator.predicate(
     "a bone absent from this topology has no propagated rate",
@@ -210,11 +247,21 @@ export function test_engine_kinematics_resolve_bone_rates(): void {
   );
 
   const empty: Rates = available(
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, new Map(), new Map(), still),
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      new Map(),
+      new Map(),
+      still,
+    ),
   );
   const rootOnly: Bones = new Map([["hips", rest.get("hips")!]]);
   const one: Rates = available(
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, rootOnly, declared(rootOnly), still),
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      rootOnly,
+      declared(rootOnly),
+      still,
+    ),
   );
   TestValidator.predicate(
     "empty demand and an ancestor-complete single root are valid",
@@ -226,7 +273,12 @@ export function test_engine_kinematics_resolve_bone_rates(): void {
   rigid.get("chest")!.linear.x = 999;
   rigid.get("spine")!.angular.z = 999;
   const again: Rates = available(
-    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(topology, turned, local, root),
+    AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      topology,
+      turned,
+      local,
+      root,
+    ),
   );
   TestValidator.predicate(
     "mutated outputs cannot change inputs or later reads",
@@ -280,7 +332,8 @@ function rig(
  */
 function native(skeleton: IAutoMovieSkeleton, pose: IAutoMoviePose): Bones {
   const bones: Bones = new Map();
-  for (const bone of AutoMovieEngineKinematics.resolvePose(pose, skeleton)) bones.set(bone.bone, bone);
+  for (const bone of AutoMovieEngineKinematics.resolvePose(pose, skeleton))
+    bones.set(bone.bone, bone);
   return bones;
 }
 

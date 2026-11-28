@@ -35,14 +35,14 @@ export function test_engine_kinematics_rigid_carrier_sample(): void {
   };
   const model: { id: string } = { id: "lift" };
   let calls: number = 0;
-  const motion = (): IAutoMovieRigidTransform => {
+  function motion(): IAutoMovieRigidTransform {
     ++calls;
     return frame;
-  };
-  const point = (): IAutoMovieTransform => {
+  }
+  function point(): IAutoMovieTransform {
     ++calls;
     return transform;
-  };
+  }
   const interval: {
     from: number;
     to: number;
@@ -52,32 +52,41 @@ export function test_engine_kinematics_rigid_carrier_sample(): void {
     to: 1.25,
     contains: (seconds: number): boolean => seconds >= 0.5 && seconds < 1.25,
   };
-  const playback: IAutoMovieMotionPlayback<AutoMovieEngineRigidCarrierSample.IRead> = {
-    sample: (): AutoMovieEngineRigidCarrierSample.IRead => {
-      ++calls;
-      return { frame, point: (): IAutoMovieTransform => transform };
-    },
-  };
-  const source: AutoMovieEngineRigidCarrierSample.IBinding = AutoMovieEngineRigidCarrierSample.bind(
-    model,
-    motion,
-    point,
-    [interval],
-    playback,
-  );
-  const prop = (): IAutoMovieMotionHumanProp &
-    AutoMovieEngineRigidCarrierSample.IAdaptable => ({
-    subject: "lift",
-    frame,
-    points: {},
-    motion: (): IAutoMovieRigidTransform => frame,
-    point: (): IAutoMovieMotionHumanProp.IPlacedPoint => ({
-      point: frame.position,
-      normal: { x: 0, y: 1, z: 0 },
-    }),
-  });
+  const playback: IAutoMovieMotionPlayback<AutoMovieEngineRigidCarrierSample.IRead> =
+    {
+      sample: (): AutoMovieEngineRigidCarrierSample.IRead => {
+        ++calls;
+        return { frame, point: (): IAutoMovieTransform => transform };
+      },
+    };
+  const source: AutoMovieEngineRigidCarrierSample.IBinding =
+    AutoMovieEngineRigidCarrierSample.bind(
+      model,
+      motion,
+      point,
+      [interval],
+      playback,
+    );
+  function prop(): IAutoMovieMotionHumanProp &
+    AutoMovieEngineRigidCarrierSample.IAdaptable {
+    return {
+      subject: "lift",
+      frame,
+      points: {},
+      motion: (): IAutoMovieRigidTransform => frame,
+      point: (): IAutoMovieMotionHumanProp.IPlacedPoint => ({
+        point: frame.position,
+        normal: { x: 0, y: 1, z: 0 },
+      }),
+    };
+  }
   const accepted = prop();
-  AutoMovieEngineRigidCarrierSample.adapt(accepted, model, source.motion, source.point);
+  AutoMovieEngineRigidCarrierSample.adapt(
+    accepted,
+    model,
+    source.motion,
+    source.point,
+  );
   interval.to = 99;
   const hold: AutoMovieEngineRigidCarrierSample.IHold | undefined =
     AutoMovieEngineRigidCarrierSample.holds(accepted)?.[0];
@@ -116,8 +125,18 @@ export function test_engine_kinematics_rigid_carrier_sample(): void {
 
   const changedPoint = prop();
   const independent = prop();
-  AutoMovieEngineRigidCarrierSample.adapt(changedPoint, model, source.motion, source.point);
-  AutoMovieEngineRigidCarrierSample.adapt(independent, model, source.motion, source.point);
+  AutoMovieEngineRigidCarrierSample.adapt(
+    changedPoint,
+    model,
+    source.motion,
+    source.point,
+  );
+  AutoMovieEngineRigidCarrierSample.adapt(
+    independent,
+    model,
+    source.motion,
+    source.point,
+  );
   accepted.motion = (): IAutoMovieRigidTransform => frame;
   changedPoint.point = (): undefined => undefined;
   TestValidator.predicate(

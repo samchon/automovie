@@ -17,8 +17,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadMassPart } from "./AutoMovieHumanHeadMassPart";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadSourceAxis } from "./AutoMovieHumanHeadSourceAxis";
 import { AutoMovieHumanHeadTree } from "./AutoMovieHumanHeadTree";
 
@@ -134,10 +134,11 @@ export namespace AutoMovieHumanHeadEarPlate {
     widthSites.sort(
       (a: [number, number], b: [number, number]): number => a[0] - b[0],
     );
-    const width: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
-      widthSites.map((p: [number, number]): number => theta(p[0])),
-      widthSites.map((p: [number, number]): number => p[1]),
-    );
+    const width: IAutoMovieNaturalCubicSpline =
+      AutoMovieEngineNaturalSpline.create(
+        widthSites.map((p: [number, number]): number => theta(p[0])),
+        widthSites.map((p: [number, number]): number => p[1]),
+      );
     function half(y: number): number {
       return y === low || y === high
         ? 0
@@ -253,12 +254,15 @@ export namespace AutoMovieHumanHeadEarPlate {
       throw new Error(`Ear ${side} has no admitted original plate field`);
     const original: IAutoMovieLoftViewSource.ISource = admitted.source;
     function section(at: number): IAutoMovieHumanHeadEarPlate.ISection {
+      const inputsResult = AutoMovieEngineLoftViewRead.values(original, at);
       const inputs: IAutoMovieLoftViewRead.IValues | string =
-        AutoMovieEngineLoftViewRead.values(original, at);
+        inputsResult.success ? inputsResult.value : inputsResult.reason;
       if (typeof inputs === "string")
         throw new Error(`Ear source section: ${inputs}`);
-      const jets: IAutoMovieLoftViewRead.IJets | string =
-        AutoMovieEngineLoftViewRead.jets(original, at);
+      const jetsResult = AutoMovieEngineLoftViewRead.jets(original, at);
+      const jets: IAutoMovieLoftViewRead.IJets | string = jetsResult.success
+        ? jetsResult.value
+        : jetsResult.reason;
       return {
         frame: actual.part.axis.at(at),
         inputs,

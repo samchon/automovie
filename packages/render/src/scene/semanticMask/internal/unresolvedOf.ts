@@ -10,13 +10,10 @@ import type * as THREE from "three";
  * even when their node list is empty. The caller retains the roots and
  * palette.
  */
-export const unresolvedOf: (
+export function unresolvedOf(
   mask: IAutoMovieSemanticMask,
   roots: ReadonlyMap<THREE.Object3D, IAutoMovieSemanticMaskEntry>,
-) => string[] = (
-  mask: IAutoMovieSemanticMask,
-  roots: ReadonlyMap<THREE.Object3D, IAutoMovieSemanticMaskEntry>,
-): string[] => {
+): string[] {
   const resolved: Set<string> = new Set<string>();
   for (const entry of roots.values()) resolved.add(entry.id);
   return mask.entries
@@ -26,4 +23,4 @@ export const unresolvedOf: (
         !resolved.has(entry.id),
     )
     .map((entry: IAutoMovieSemanticMaskEntry): string => entry.id);
-};
+}

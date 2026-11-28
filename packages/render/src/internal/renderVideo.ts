@@ -4,8 +4,8 @@ import type {
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
 
-import { ffmpegArgs } from "./ffmpegArgs";
 import { framePattern } from "../framePattern";
+import { ffmpegArgs } from "./ffmpegArgs";
 import { frameTimes } from "./frameTimes";
 
 /*
@@ -17,19 +17,13 @@ import { frameTimes } from "./frameTimes";
  * depend on the supplied host. The host also owns file and task cleanup when
  * capture or encoding fails.
  */
-export const renderVideo: (
+export async function renderVideo(
   spec: IAutoMovieRenderSpec,
   durationSeconds: number,
   dir: string,
   outputPath: string,
   adapters: IAutoMovieRenderAdapters,
-) => Promise<IAutoMovieRenderResult> = async (
-  spec: IAutoMovieRenderSpec,
-  durationSeconds: number,
-  dir: string,
-  outputPath: string,
-  adapters: IAutoMovieRenderAdapters,
-): Promise<IAutoMovieRenderResult> => {
+): Promise<IAutoMovieRenderResult> {
   const times: number[] = frameTimes(spec.frameFormat.fps, durationSeconds);
   if (times.length === 0)
     throw new Error(
@@ -60,4 +54,4 @@ export const renderVideo: (
     inputPattern,
     ffmpegArgs: args,
   };
-};
+}

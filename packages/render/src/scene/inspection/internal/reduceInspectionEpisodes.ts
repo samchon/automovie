@@ -1,6 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import { AutoMovieRenderDelivery } from "../../../delivery/AutoMovieRenderDelivery";
 import { compareInspectionFindings } from "./compareInspectionFindings";
+import { inspectionCoverageKey } from "./inspectionCoverageKey";
 import { sameInspectionShotClock } from "./sameInspectionShotClock";
 
 /*
@@ -20,10 +22,7 @@ export function reduceInspectionEpisodes(
   packets: Iterable<IAutoMovieInspectionDiagnostics>,
   expectedOutputFrames?: number,
 ): IAutoMovieInspectionDiagnostics.IAudit {
-  if (
-    expectedOutputFrames !== undefined &&
-    (!Number.isSafeInteger(expectedOutputFrames) || expectedOutputFrames < 1)
-  )
+  if (expectedOutputFrames !== undefined && expectedOutputFrames < 1)
     throw new Error(
       "Expected inspection output frames must be a positive integer.",
     );
@@ -37,20 +36,13 @@ export function reduceInspectionEpisodes(
   let observedOutputFrames: number = 0;
   for (const packet of packets) {
     const { time } = packet;
-    if (
-      !Number.isFinite(time.filmSeconds) ||
-      time.filmSeconds < 0 ||
-      time.filmSeconds < filmSeconds
-    )
-      throw new Error(
-        "Inspection samples must be ordered by finite film seconds.",
-      );
+    if (time.filmSeconds < 0 || time.filmSeconds < filmSeconds)
+      throw new Error("Inspection samples must be ordered by film seconds.");
     filmSeconds = time.filmSeconds;
 
     const frame: number | undefined = time.outputFrame;
     if (frame !== undefined) {
       if (
-        !Number.isSafeInteger(frame) ||
         frame < 0 ||
         (expectedOutputFrames !== undefined && frame >= expectedOutputFrames)
       )
@@ -114,18 +106,14 @@ export function reduceInspectionEpisodes(
     coverage,
     observedOutputFrames,
     ...(expectedOutputFrames === undefined ? {} : { expectedOutputFrames }),
-    hasBlockingFinding: episodes.some(
-      ({ worst }: IMutableEpisode): boolean =>
-        worst.finding.confidence === "confirmed" &&
-        worst.finding.category === "error",
+    hasBlockingFinding: episodes.some(({ worst }: IMutableEpisode): boolean =>
+      AutoMovieRenderDelivery.isBlockingInspectionFinding(worst.finding),
     ),
     unresolvedRequiredCoverage:
       (expectedOutputFrames !== undefined &&
         observedOutputFrames !== expectedOutputFrames) ||
-      coverage.some(
-        ({ coverage: row }: IMutableCoverage): boolean =>
-          row.required &&
-          (row.status === "deferred" || row.status === "unsupported"),
+      coverage.some(({ coverage: row }: IMutableCoverage): boolean =>
+        AutoMovieRenderDelivery.isUnresolvedRequiredCoverage(row),
       ),
   };
 }
@@ -176,7 +164,7 @@ function appendCoverage(
 ): Map<string, IMutableCoverage> {
   const current: Map<string, IMutableCoverage> = new Map();
   for (const row of packet.coverage) {
-    const key: string = coverageKey(row);
+    const key: string = inspectionCoverageKey(row);
     if (current.has(key))
       throw new Error(
         "Inspection sample has duplicate coverage for one obligation.",
@@ -237,14 +225,12 @@ function appendEpisodes(
       observation.time.shot === undefined ||
       sameInspectionShotClock(observation.time, packet.time);
     const checked: boolean =
-      coverage.get(coverageKey(finding))?.coverage.status === "checked";
+      coverage.get(inspectionCoverageKey(finding))?.coverage.success === true;
     const previous: IMutableEpisode | undefined = checked
       ? adjacent?.episodes.get(key)
       : undefined;
     if (previous !== undefined) {
-      if (
-        compareInspectionFindings(finding, previous.worst.finding) > 0
-      )
+      if (compareInspectionFindings(finding, previous.worst.finding) > 0)
         previous.worst = observation;
       previous.last = packet.time;
       ++previous.samples;
@@ -268,15 +254,6 @@ function appendEpisodes(
 }
 
 /*
- * Encode the two owned identity fields without delimiter ambiguity.
- */
-function coverageKey(
-  row: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "check" | "key">,
-): string {
-  return JSON.stringify([row.check, row.key]);
-}
-
-/*
  * Test whether one obligation has the same outcome and policy at both samples.
  */
 function sameCoverage(
@@ -285,13 +262,14 @@ function sameCoverage(
 ): boolean {
   if (
     previous.required !== current.required ||
-    previous.status !== current.status ||
+    (previous.success ? "checked" : previous.type) !==
+      (current.success ? "checked" : current.type) ||
     previous.basis !== current.basis ||
     previous.paths?.length !== current.paths?.length ||
-    previous.paths?.some((path, index) => path !== current.paths?.[index]) === true
+    previous.paths?.some((path, index) => path !== current.paths?.[index]) ===
+      true
   )
     return false;
-  if (previous.status === "checked" || current.status === "checked")
-    return true;
+  if (previous.success || current.success) return true;
   return previous.reason === current.reason;
 }

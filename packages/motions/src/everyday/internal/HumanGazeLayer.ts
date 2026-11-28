@@ -114,7 +114,7 @@ export function HumanGazeLayer(
       // its own timing.
       let out: IAutoMovieMotionHumanPosture = posture;
       stages.forEach((stage: IStage, index: number): void => {
-        const weight: (part: GazePart) => number = (part: GazePart): number => {
+        function weight(part: GazePart): number {
           let w: number = gazeWeight(
             seconds,
             stage.request,
@@ -127,7 +127,7 @@ export function HumanGazeLayer(
                 (seconds - later.request.from) / later.durations[part],
               );
           return w;
-        };
+        }
         out = HumanGaze.aim(
           context.body,
           out,
@@ -195,10 +195,14 @@ function gazeWeight(
   active: IAutoMovieMotionHumanGaze.ILayer,
   duration: number,
 ): number {
-  const on: number = AutoMovieEngineMotionSampling.minimumJerkShare((seconds - active.from) / duration);
+  const on: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    (seconds - active.from) / duration,
+  );
   const off: number =
     active.to === undefined
       ? 0
-      : AutoMovieEngineMotionSampling.minimumJerkShare((seconds - active.to) / duration);
+      : AutoMovieEngineMotionSampling.minimumJerkShare(
+          (seconds - active.to) / duration,
+        );
   return on * (1 - off);
 }

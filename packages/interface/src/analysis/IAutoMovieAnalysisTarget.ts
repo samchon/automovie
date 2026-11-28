@@ -15,8 +15,8 @@ import type { AutoMovieAnalysisComparison } from "./AutoMovieAnalysisComparison"
  *
  * Keys and units are compared as exact strings with no conversion or alias, so
  * a target in `lux` does not apply to a metric in `lx`. A target list is
- * refused before any solver reads it when a key or unit is blank, a value is
- * not finite, a comparison is unknown, or a key repeats.
+ * refused before any solver reads it when a key or unit is blank, a comparison
+ * is unknown, or a key repeats.
  */
 export interface IAutoMovieAnalysisTarget {
   /** Metric key this target applies to; unique within the target list. */
@@ -25,7 +25,7 @@ export interface IAutoMovieAnalysisTarget {
   /** Unit symbol the target is stated in, such as `lx`, `s`, `dB`. */
   unit: string;
 
-  /** Finite target value in {@link unit}. */
+  /** Target value in {@link unit}. */
   value: number;
 
   /** Whether the metric must reach the value or stay under it. */

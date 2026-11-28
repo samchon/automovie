@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieEngineScheduleError } from "../../AutoMovieEngineScheduleError";
 import { AutoMovieEngineScheduleWalk } from "../../AutoMovieEngineScheduleWalk";
-import { normalizeScheduleCut } from "./normalizeScheduleCut";
+
 /*
  * Resolve an intent's cut.
  * Parameter walk: The walk.
@@ -22,7 +22,6 @@ import { normalizeScheduleCut } from "./normalizeScheduleCut";
  * Returns: The cut, or undefined when nothing cuts it.
  * When the law, anchor, event or share is
  * invalid.
- * When its cut is malformed or ambiguous.
  */
 export function resolveScheduleCut(
   walk: IAutoMovieScheduleWalk.IWalk,
@@ -31,13 +30,12 @@ export function resolveScheduleCut(
   start: number,
   context: IAutoMovieScheduleContext,
 ): IAutoMovieScheduleCut.ICut | undefined {
-  if (intent.until === undefined) return undefined;
-  const until: IAutoMovieIntent.IUntil = normalizeScheduleCut(intent.until);
-  const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> =
-    {
-      subject: intent.subject,
-      capability: intent.capability,
-    };
+  const until: IAutoMovieIntent.IUntil | undefined = intent.until;
+  if (until === undefined) return undefined;
+  const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> = {
+    subject: intent.subject,
+    capability: intent.capability,
+  };
   let cut: IAutoMovieScheduleCut.ICut | undefined;
   switch (until.type) {
     case "proximity": {
@@ -47,7 +45,7 @@ export function resolveScheduleCut(
           { ...who, code: "law", value: "until" },
         );
       const share: number | undefined = walk.laws.until(
-        until === intent.until ? intent : { ...intent, until },
+        intent,
         { start, duration: timing.duration },
         context,
       );
@@ -76,8 +74,7 @@ export function resolveScheduleCut(
         intent,
       );
       cut = {
-        share:
-          timing.duration === 0 ? 0 : (seconds - start) / timing.duration,
+        share: timing.duration === 0 ? 0 : (seconds - start) / timing.duration,
         event: `${until.of}.${until.event}`,
       };
       break;
@@ -105,7 +102,7 @@ export function resolveScheduleCut(
       cut = { share: until.share };
       break;
   }
-  if (cut !== undefined && !(cut.share >= 0 && cut.share <= 1))
+  if (cut !== undefined && (cut.share < 0 || cut.share > 1))
     throw new AutoMovieEngineScheduleError(
       `Cut share of ${intent.subject}.${intent.capability} lies outside [0, 1]`,
       {

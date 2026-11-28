@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -95,7 +95,7 @@ export function ropeSwing(
     const disc: number = v0.y * v0.y + 2 * g * (p0.y - stood);
     if (disc < 0) continue;
     const flight: number = (v0.y + Math.sqrt(disc)) / g;
-    if (!(flight > 0)) continue;
+    if (flight <= 0) continue;
     const touch: IAutoMovieVector3 = {
       x: p0.x + v0.x * flight,
       y: stood,
@@ -120,7 +120,7 @@ export function ropeSwing(
     { ...landing },
     yaw,
   );
-  const hipsOf = (t: number): IAutoMovieVector3 => {
+  function hipsOf(t: number): IAutoMovieVector3 {
     if (t <= release.release) return course.at(t);
     const s: number = t - release.release;
     return {
@@ -128,7 +128,7 @@ export function ropeSwing(
       y: release.from.y + release.velocity.y * s - 0.5 * g * s * s,
       z: release.from.z + release.velocity.z * s,
     };
-  };
+  }
 
   // The hanging arms reach up the rope; the body leans along it.
   const hangJoints: IAutoMovieMotionHumanPosture["joints"] = {
@@ -138,28 +138,32 @@ export function ropeSwing(
     leftLowerArm: [15, 0, 0],
     rightLowerArm: [15, 0, 0],
   };
-  const lean: (toward: IAutoMovieVector3) => number = (
-    toward: IAutoMovieVector3,
-  ): number => (Math.atan2(AutoMovieEngineVector3.dot(toward, u), toward.y) * 180) / Math.PI;
+  function lean(toward: IAutoMovieVector3): number {
+    return (
+      (Math.atan2(AutoMovieEngineVector3.dot(toward, u), toward.y) * 180) /
+      Math.PI
+    );
+  }
   const released: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(anchor, hipsOf(release.release)),
   );
-  const shape: (
+  function shape(
     hips: IAutoMovieVector3,
     toward: IAutoMovieVector3,
     joints: IAutoMovieMotionHumanPosture["joints"],
-  ) => IAutoMovieMotionHumanPosture = (
-    hips: IAutoMovieVector3,
-    toward: IAutoMovieVector3,
-    joints: IAutoMovieMotionHumanPosture["joints"],
-  ): IAutoMovieMotionHumanPosture => ({
-    root: AutoMovieEngineVector3.subtract(hips, AutoMovieEngineVector3.scale(toward, measure.hipHeight)),
-    yaw,
-    pitch: lean(toward),
-    roll: 0,
-    joints,
-    limbs: {},
-  });
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      root: AutoMovieEngineVector3.subtract(
+        hips,
+        AutoMovieEngineVector3.scale(toward, measure.hipHeight),
+      ),
+      yaw,
+      pitch: lean(toward),
+      roll: 0,
+      joints,
+      limbs: {},
+    };
+  }
   const landed: IAutoMovieMotionHumanPosture = { ...end, limbs: {} };
   const entered: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
@@ -187,8 +191,14 @@ export function ropeSwing(
   const hung: IAutoMovieMotionHumanPosture = {
     ...shape(firstHips, firstToward, hangJoints),
     limbs: {
-      leftArm: { point: AutoMovieEngineVector3.add(hand, handSide), bend: elbows },
-      rightArm: { point: AutoMovieEngineVector3.subtract(hand, handSide), bend: elbows },
+      leftArm: {
+        point: AutoMovieEngineVector3.add(hand, handSide),
+        bend: elbows,
+      },
+      rightArm: {
+        point: AutoMovieEngineVector3.subtract(hand, handSide),
+        bend: elbows,
+      },
     },
   };
   const solved: IAutoMovieMotionHumanPosture["joints"] =
@@ -206,7 +216,9 @@ export function ropeSwing(
       return stuntFallPose.blend(
         shape(hipsOf(touchdown), up, end.joints),
         landed,
-        AutoMovieEngineMotionSampling.minimumJerkShare((t - touchdown) / ABSORB),
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - touchdown) / ABSORB,
+        ),
       );
     const hips: IAutoMovieVector3 = hipsOf(t);
     if (t > release.release) {
@@ -222,7 +234,9 @@ export function ropeSwing(
         ).joints;
       return shape(
         hips,
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.lerp(released, up, k)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.lerp(released, up, k),
+        ),
         joints,
       );
     }
@@ -233,16 +247,18 @@ export function ropeSwing(
     return blendIn(t, shape(hips, toward, { ...hungJoints }));
   };
   // Off the take-off, the body swings onto the rope over `STEP_OFF`.
-  const blendIn: (
+  function blendIn(
     t: number,
     hung: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture = (
-    t: number,
-    hung: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture =>
-    t >= STEP_OFF
+  ): IAutoMovieMotionHumanPosture {
+    return t >= STEP_OFF
       ? hung
-      : stuntFallPose.blend(entered, hung, AutoMovieEngineMotionSampling.minimumJerkShare(t / STEP_OFF));
+      : stuntFallPose.blend(
+          entered,
+          hung,
+          AutoMovieEngineMotionSampling.minimumJerkShare(t / STEP_OFF),
+        );
+  }
   return {
     duration,
     events: [
@@ -379,6 +395,9 @@ function surfaceCentre(
   const world: IAutoMovieRigidTransform = reader.frame(context.start);
   return AutoMovieEngineVector3.add(
     world.position,
-    AutoMovieEngineQuaternion.rotateVector(world.rotation, surface.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      world.rotation,
+      surface.frame.translation,
+    ),
   );
 }

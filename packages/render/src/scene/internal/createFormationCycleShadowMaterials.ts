@@ -19,29 +19,10 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * identity, and temporary structural overrides do not create new identities in
  * the tier's program cache.
  */
-export const createFormationCycleShadowMaterials: (
+export function createFormationCycleShadowMaterials(
   cycle: IAutoMovieRenderFormationCycle,
   palette: readonly THREE.Material[],
-) => {
-  depth: THREE.MeshDepthMaterial;
-  distance: THREE.MeshDistanceMaterial;
-  beforeDraw: (
-    material: THREE.Material,
-    paletteMaterial: THREE.Material,
-  ) => void;
-  dispose: () => void;
-} = (
-  cycle: IAutoMovieRenderFormationCycle,
-  palette: readonly THREE.Material[],
-): {
-  depth: THREE.MeshDepthMaterial;
-  distance: THREE.MeshDistanceMaterial;
-  beforeDraw: (
-    material: THREE.Material,
-    paletteMaterial: THREE.Material,
-  ) => void;
-  dispose: () => void;
-} => {
+): ICreateFormationCycleShadowMaterialsResult {
   return constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
@@ -78,8 +59,9 @@ export const createFormationCycleShadowMaterials: (
         ),
       );
       let paletteIdentity: number = 0;
-      const programKey: () => string = (): string =>
-        `${cycleProgramKey}:shadow-palette:${paletteIdentity}`;
+      function programKey(): string {
+        return `${cycleProgramKey}:shadow-palette:${paletteIdentity}`;
+      }
       depth.customProgramCacheKey = programKey;
       distance.customProgramCacheKey = programKey;
       return {
@@ -101,4 +83,14 @@ export const createFormationCycleShadowMaterials: (
       };
     },
   );
-};
+}
+
+interface ICreateFormationCycleShadowMaterialsResult {
+  depth: THREE.MeshDepthMaterial;
+  distance: THREE.MeshDistanceMaterial;
+  beforeDraw: (
+    material: THREE.Material,
+    paletteMaterial: THREE.Material,
+  ) => void;
+  dispose: () => void;
+}

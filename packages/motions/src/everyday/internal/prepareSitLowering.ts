@@ -61,13 +61,17 @@ export function prepareSitLowering(
   const lower: ReturnType<typeof lowerHumanPosture.prepare> =
     lowerHumanPosture.prepare(body);
   let transfer: number = 0;
-  const read = (
+  function read(
     t: number,
     back: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): IAutoMovieMotionHumanPosture => {
-    const turned: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / across);
-    const lowered: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - down) / downDuration);
+  ): IAutoMovieMotionHumanPosture {
+    const turned: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      t / across,
+    );
+    const lowered: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - down) / downDuration,
+    );
     const socket: IAutoMovieVector3 = {
       x: start.x + delta.x * back,
       y: start.y + delta.y * lowered,
@@ -76,7 +80,9 @@ export function prepareSitLowering(
 
     // The trunk flexes to its peak and holds it until the seat takes the
     // weight, then settles into the seated back (Kralj, Jaeger and Munih 1990).
-    const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - contact) / settleDuration);
+    const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - contact) / settleDuration,
+    );
     const pitch: number =
       t < contact
         ? peak * AutoMovieEngineMotionSampling.minimumJerkShare(t / flexed)
@@ -131,7 +137,7 @@ export function prepareSitLowering(
       },
       resolution,
     );
-  };
+  }
   transfer = seatedLumbarTransfer(body, read(contact, 1));
   return read;
 }

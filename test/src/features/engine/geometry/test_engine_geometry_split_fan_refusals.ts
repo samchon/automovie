@@ -21,7 +21,7 @@ import { ConstructionSplitFan as F } from "../../internal/construction/Construct
  * @evidence contracts/development/testing.md#independent-expectations A farther seam must enclose the inner one. Two separators require three children. A zero reach cannot establish a positive profile span.
  */
 export function test_engine_geometry_split_fan_refusals(): void {
-  const refused = (root: IAutoMovieConstructionSplit, why: string): void => {
+  function refused(root: IAutoMovieConstructionSplit, why: string): void {
     let admitted: boolean = true;
     try {
       F.realize(root);
@@ -29,10 +29,12 @@ export function test_engine_geometry_split_fan_refusals(): void {
       admitted = false;
     }
     TestValidator.equals(`${why} refused`, admitted, false);
-  };
+  }
   const t: number = F.T;
   refused(
-    F.split({ outer: [{ seam: { startPhaseRad: -t / 2, endPhaseRad: Math.PI - t } }] }),
+    F.split({
+      outer: [{ seam: { startPhaseRad: -t / 2, endPhaseRad: Math.PI - t } }],
+    }),
     "an outer seam inside seam 0",
   );
   refused(
@@ -45,7 +47,11 @@ export function test_engine_geometry_split_fan_refusals(): void {
   refused(
     F.split({
       outer: F.OUTER,
-      profile: { knots: [{ alongM: F.HALF / 1000, depthM: 0.004 }], corner: 0.3, reach: 0 },
+      profile: {
+        knots: [{ alongM: F.HALF / 1000, depthM: 0.004 }],
+        corner: 0.3,
+        reach: 0,
+      },
     }),
     "a reach of 0",
   );

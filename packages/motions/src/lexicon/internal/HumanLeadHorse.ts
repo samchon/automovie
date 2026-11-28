@@ -19,6 +19,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitLeadReach } from "./admitLeadReach";
 import { humanRideGripTiming } from "./humanRideGripTiming";
 
@@ -49,7 +50,7 @@ function planHumanLeadHorse(
     duration: seconds,
     transition,
   } = context.params;
-  if (!(transition > 0 && 2 * transition < seconds))
+  if (transition <= 0 || 2 * transition >= seconds)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -71,11 +72,7 @@ function planHumanLeadHorse(
   const rope: IAutoMovieAffordance | undefined = support.prop.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === point,
   );
-  if (
-    rope?.kind !== "rein" ||
-    rope.symmetry !== "round" ||
-    !(rope.aperture! > 0)
-  )
+  if (rope?.kind !== "rein" || rope.symmetry !== "round" || rope.aperture! <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "point",
@@ -89,7 +86,7 @@ function planHumanLeadHorse(
     seconds,
   );
   const first: IAutoMovieRigidTransform = support.frame(context.start);
-  const { gripsAt, closures }: HumanRideHands.IHands = HumanRideHands(
+  const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
       params: { on, duration: seconds, hands: { [side]: point } },

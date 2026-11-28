@@ -26,9 +26,9 @@ export namespace IAutoMovieAnalyzeSpaceAir {
    * Throws on a malformed request (see {@link IAutoMovieSpaceAirRequest}). The
    * returned run is always `solved` and carries no spatial samples.
    *
-   * Finite admitted inputs can still overflow or underflow intermediate
-   * arithmetic; a nonfinite metric throws through the shared builder instead of
-   * becoming a fabricated measurement.
+   * Each rate divides first when its product would pass binary64, so a ratio in
+   * range is not lost to an intermediate infinity. A rate or concentration that
+   * is itself past that range reads as an infinity.
    */
   export type IProps = {
     /** Study to solve; validated in full before any arithmetic. */

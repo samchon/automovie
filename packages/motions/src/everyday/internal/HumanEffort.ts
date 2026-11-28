@@ -64,10 +64,10 @@ export namespace HumanEffort {
   export function modifiers(
     effort: IAutoMovieMotionHumanEffort.IEffort = {},
   ): IAutoMovieMotionHumanEffort.IModifiers {
-    const f = (value: number | undefined, name: string): number => {
+    function f(value: number | undefined, name: string): number {
       const v: number = value ?? 0;
       return HumanBound.within(`effort.${name}`, v, -1, 1);
-    };
+    }
     const weight: number = f(effort.weight, "weight");
     const time: number = f(effort.time, "time");
     const space: number = f(effort.space, "space");

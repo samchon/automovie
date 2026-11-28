@@ -10,24 +10,35 @@ import type {
  * The segment-frame law against closed forms, on made landmark sets.
  *
  * Scenarios:
- * 1. Orthonormal and right-handed: every builder's axes are unit, mutually square and have the triple product X . (Y x Z) = +1.
- * 2. ISB's definitions on landmark sets whose answer is known: a straight arm and leg in the anatomical position, turned by a known
- *    rotation Q. The humerus (2.3.4 option 1) has axes Q e1, Q e2, Q e3; the forearm (2.3.6) has X = Q e1 and Y = Q (0, 250, 22) / |.|
- *    because US stands 22 mm medial of the elbow's midline; the femur (4.4) has Y = Q (-5, 400, 0) / |.| and Z = Q e3. Each origin is the
- *    joint centre its definition names.
- * 3. The mirror: the twin's origin is (x, y, -z), its axes are right-handed, mirroring twice returns the frame, and the twin's joint
- *    rotation is `D R D` with `D = diag(1, 1, -1)`.
- * 4. Composition is associative and the inverse round trip is exact: `compose(a, compose(b, c)) = compose(compose(a, b), c)`,
- *    `compose(f, inverse(f))` is the identity, and points and directions return from the segment's frame.
- * 5. A chain: the reference rotations return the frames they were read from; identity rotations give axes parallel to the root's; a
- *    parent turned by 0.4 rad about its own Z moves its child by Rodrigues' rotation about the parent's Z through the parent's origin,
- *    while the child's offset and rotation in its parent stay as they were.
- * 6. ISB's angle sequences: `cardanZXY(Rz(a) Rx(b) Ry(c)) = (a, b, c)` and `eulerYXY(Ry(a) Rx(b) Ry(c)) = (a, b, c)` on ISB's
- *    negative-elevation branch (b = -0.7).
+ *
+ * 1. Orthonormal and right-handed: every builder's axes are unit, mutually square
+ *    and have the triple product X . (Y x Z) = +1.
+ * 2. ISB's definitions on landmark sets whose answer is known: a straight arm and
+ *    leg in the anatomical position, turned by a known rotation Q. The humerus
+ *    (2.3.4 option 1) has axes Q e1, Q e2, Q e3; the forearm (2.3.6) has X = Q
+ *    e1 and Y = Q (0, 250, 22) / |.| because US stands 22 mm medial of the
+ *    elbow's midline; the femur (4.4) has Y = Q (-5, 400, 0) / |.| and Z = Q
+ *    e3. Each origin is the joint centre its definition names.
+ * 3. The mirror: the twin's origin is (x, y, -z), its axes are right-handed,
+ *    mirroring twice returns the frame, and the twin's joint rotation is `D R
+ *    D` with `D = diag(1, 1, -1)`.
+ * 4. Composition is associative and the inverse round trip is exact: `compose(a,
+ *    compose(b, c)) = compose(compose(a, b), c)`, `compose(f, inverse(f))` is
+ *    the identity, and points and directions return from the segment's frame.
+ * 5. A chain: the reference rotations return the frames they were read from;
+ *    identity rotations give axes parallel to the root's; a parent turned by
+ *    0.4 rad about its own Z moves its child by Rodrigues' rotation about the
+ *    parent's Z through the parent's origin, while the child's offset and
+ *    rotation in its parent stay as they were.
+ * 6. ISB's angle sequences: `cardanZXY(Rz(a) Rx(b) Ry(c)) = (a, b, c)` and
+ *    `eulerYXY(Ry(a) Rx(b) Ry(c)) = (a, b, c)` on ISB's negative-elevation
+ *    branch (b = -0.7).
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the builders, `mirror`, `compose`, `inverse`, `chain`, `world`, `cardanZXY` and `eulerYXY` of `AutoMovieHumanSegmentFrame`.
  * @evidence contracts/development/testing.md#independent-expectations A rotated straight limb's axes, a plane reflection, Rodrigues' rotation and the angle sequences' own products owe nothing to this code.
- * @evidence contracts/development/common.md#meaningful-documentation Synthetic landmarks and rotations check frame handedness, reflection, composition, inverse and local chain transforms and the two named angle sequences.
+ * @evidence contracts/development/testing.md#distinguishing-cases An arm, a forearm with an offset styloid, a femur with an offset knee, a three-segment chain at its reference, neutral and a turned pose.
+ * @evidence contracts/development/testing.md#execution-ownership A synchronous CPU unit on made numbers, reached by `--include human_segment_frame`, with no reference body or figure.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists each scenario with the closed form it is checked against.
  */
 export function test_human_segment_frame(): void {
   const failures: string[] = [];

@@ -2,19 +2,19 @@ import { HumanHabit as HumanHabitSource } from "../../lexicon/internal/HumanHabi
 import { HumanPose as HumanPoseSource } from "../../lexicon/internal/HumanPose";
 import { HumanRestRows as HumanRestRowsSource } from "../../lexicon/internal/HumanRestRows";
 import { HumanStance as HumanStanceSource } from "../../lexicon/internal/HumanStance";
-import { HUMAN_STANCE_ARMS_CROSSED } from "../presets/HUMAN_STANCE_ARMS_CROSSED";
-import { HUMAN_STANCE_CHIN_REST } from "../presets/HUMAN_STANCE_CHIN_REST";
-import { HUMAN_STANCE_ELBOW_SUPPORT } from "../presets/HUMAN_STANCE_ELBOW_SUPPORT";
-import { HUMAN_STANCE_HANDS_BEHIND_HEAD } from "../presets/HUMAN_STANCE_HANDS_BEHIND_HEAD";
-import { HUMAN_STANCE_HANDS_CLASPED } from "../presets/HUMAN_STANCE_HANDS_CLASPED";
-import { HUMAN_STANCE_HANDS_IN_POCKETS } from "../presets/HUMAN_STANCE_HANDS_IN_POCKETS";
-import { HUMAN_STANCE_HANDS_ON_HIPS } from "../presets/HUMAN_STANCE_HANDS_ON_HIPS";
-import { HUMAN_STANCE_MOUNTAIN_POSE } from "../presets/HUMAN_STANCE_MOUNTAIN_POSE";
-import { HUMAN_STANCE_PARADE_REST } from "../presets/HUMAN_STANCE_PARADE_REST";
-import { HUMAN_STANCE_REST_SIDE } from "../presets/HUMAN_STANCE_REST_SIDE";
-import { HUMAN_STANCE_SQUAT_SIT } from "../presets/HUMAN_STANCE_SQUAT_SIT";
-import { HUMAN_STANCE_TAKE_COVER } from "../presets/HUMAN_STANCE_TAKE_COVER";
-import { HUMAN_STANCE_THINKING } from "../presets/HUMAN_STANCE_THINKING";
+import { HUMAN_STANCE_ARMS_CROSSED } from "../../lexicon/presets/HUMAN_STANCE_ARMS_CROSSED";
+import { HUMAN_STANCE_CHIN_REST } from "../../lexicon/presets/HUMAN_STANCE_CHIN_REST";
+import { HUMAN_STANCE_ELBOW_SUPPORT } from "../../lexicon/presets/HUMAN_STANCE_ELBOW_SUPPORT";
+import { HUMAN_STANCE_HANDS_BEHIND_HEAD } from "../../lexicon/presets/HUMAN_STANCE_HANDS_BEHIND_HEAD";
+import { HUMAN_STANCE_HANDS_CLASPED } from "../../lexicon/presets/HUMAN_STANCE_HANDS_CLASPED";
+import { HUMAN_STANCE_HANDS_IN_POCKETS } from "../../lexicon/presets/HUMAN_STANCE_HANDS_IN_POCKETS";
+import { HUMAN_STANCE_HANDS_ON_HIPS } from "../../lexicon/presets/HUMAN_STANCE_HANDS_ON_HIPS";
+import { HUMAN_STANCE_MOUNTAIN_POSE } from "../../lexicon/presets/HUMAN_STANCE_MOUNTAIN_POSE";
+import { HUMAN_STANCE_PARADE_REST } from "../../lexicon/presets/HUMAN_STANCE_PARADE_REST";
+import { HUMAN_STANCE_REST_SIDE } from "../../lexicon/presets/HUMAN_STANCE_REST_SIDE";
+import { HUMAN_STANCE_SQUAT_SIT } from "../../lexicon/presets/HUMAN_STANCE_SQUAT_SIT";
+import { HUMAN_STANCE_TAKE_COVER } from "../../lexicon/presets/HUMAN_STANCE_TAKE_COVER";
+import { HUMAN_STANCE_THINKING } from "../../lexicon/presets/HUMAN_STANCE_THINKING";
 
 /*
  * The stance family's presets and rows, each the shipped data under its family

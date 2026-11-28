@@ -14,11 +14,6 @@ export function sampleRecoveryCameraIndices(
   trial: number,
 ): number[] {
   if (
-    !Number.isSafeInteger(population) ||
-    !Number.isSafeInteger(sampleSize) ||
-    !Number.isSafeInteger(seed) ||
-    !Number.isSafeInteger(domain) ||
-    !Number.isSafeInteger(trial) ||
     population < sampleSize ||
     sampleSize < 1 ||
     seed < 0 ||

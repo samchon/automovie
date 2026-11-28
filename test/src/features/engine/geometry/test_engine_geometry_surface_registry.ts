@@ -9,9 +9,9 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `registerSurfaceVertices` binds each sweep dependent once, at
- * finalization, to the final geometric cell of its key, and writes the same
- * point the emitted vertex writes.
+ * `registerSurfaceVertices` binds each sweep dependent once, at finalization,
+ * to the final geometric cell of its key, and writes the same point the emitted
+ * vertex writes.
  *
  * Fixture: a straight unit tube of one superellipse station (half widths 1 and
  * 2); samples at (u, v) = (0.25, 0.071) whose cells report reaches (right, up,
@@ -60,21 +60,23 @@ export function test_engine_geometry_surface_registry(): void {
       },
     ],
   };
-  const start = () => {
+  function start() {
     const rig: IAutoMovieSweepRig = AutoMovieEngineSweep.rigSweep({
       sweep,
       preserveVolume: false,
     });
     return {
       rig,
-      registry: AutoMovieEngineSweep.registerSurfaceVertices((): IAutoMovieSweepRig => rig),
+      registry: AutoMovieEngineSweep.registerSurfaceVertices(
+        (): IAutoMovieSweepRig => rig,
+      ),
     };
-  };
-  const admit = (
+  }
+  function admit(
     registry: IAutoMovieSurfaceRegistry,
     key: string,
     cell: [number, number, number, number],
-  ): void => {
+  ): void {
     registry.admit({
       key,
       point: { sweep: "tube", u: 0.25, v: 0.071, cell },
@@ -84,7 +86,7 @@ export function test_engine_geometry_surface_registry(): void {
       sweep: null,
       curve: null,
     });
-  };
+  }
   const reports: [number, number, number, number][] = [
     [Infinity, 0.25, 0.25, Infinity],
     [0.125, Infinity, Infinity, 0.0625],
@@ -164,11 +166,10 @@ export function test_engine_geometry_surface_registry(): void {
   }
 
   // 3.
-  const empty: IAutoMovieSurfaceRegistry = AutoMovieEngineSweep.registerSurfaceVertices(
-    (): never => {
+  const empty: IAutoMovieSurfaceRegistry =
+    AutoMovieEngineSweep.registerSurfaceVertices((): never => {
       throw new Error("no sweep should be requested");
-    },
-  );
+    });
   let calls: number = 0;
   empty.bindSweep("absent", (): never => {
     ++calls;

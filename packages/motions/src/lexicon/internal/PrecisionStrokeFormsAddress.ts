@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -37,9 +40,9 @@ import { precisionStrokeTool } from "./precisionStrokeTool";
 export function PrecisionStrokeFormsAddress(
   props: PrecisionStrokeForms.IAddress,
 ): IAutoMovieVector3 {
-  const form: PrecisionStrokeForms.IForm | undefined =
+  const registered: PrecisionStrokeForms.IForm | undefined =
     PRECISION_STROKE_FORMS[props.row];
-  if (form === undefined)
+  if (registered === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "row",
@@ -47,6 +50,8 @@ export function PrecisionStrokeFormsAddress(
       reason: `no precision stroke is named ${props.row}`,
       fix: "name a registered precision stroke row",
     });
+  // Bound after narrowing: the hoisted `judge` below reads it.
+  const form: PrecisionStrokeForms.IForm = registered;
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
     x: props.toward.x - props.ball.x,
     y: 0,
@@ -133,7 +138,10 @@ export function PrecisionStrokeFormsAddress(
         ? props.side === "left"
           ? left
           : right
-        : AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left, right), 0.5);
+        : AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.add(left, right),
+            0.5,
+          );
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       { x: posture.root.x, y: 0, z: posture.root.z },
       AutoMovieEngineQuaternion.rotateVector(
@@ -179,8 +187,8 @@ export function PrecisionStrokeFormsAddress(
   // arm planner (`fitClearArmPose`); the nearest clear stance is the
   // address, the scan stepping further back first and then nearer, and the
   // bisection closing on the boundary from the refused side.
-  const judge = (s: number): fitClearArmPose.Verdict =>
-    PrecisionStrokeForms.contact(
+  function judge(s: number): fitClearArmPose.Verdict {
+    return PrecisionStrokeForms.contact(
       props,
       form,
       stroke,
@@ -188,21 +196,25 @@ export function PrecisionStrokeFormsAddress(
       direction,
       AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(back, s)),
     );
+  }
   const first: fitClearArmPose.Verdict = judge(0);
-  if (first.clear) return at;
+  if (first.success) return at;
   const step: number =
     PrecisionStrokeForms.SCAN_STEP * PrecisionStrokeForms.reach(props.body);
   for (let k: number = 1; k <= PrecisionStrokeForms.SCAN; k++)
     for (const way of [1, -1]) {
-      if (!judge(way * k * step).clear) continue;
+      if (!judge(way * k * step).success) continue;
       let refused: number = way * (k - 1) * step;
       let clear: number = way * k * step;
       for (let i: number = 0; i < PrecisionStrokeForms.BISECT; i++) {
         const middle: number = (refused + clear) / 2;
-        if (judge(middle).clear) clear = middle;
+        if (judge(middle).success) clear = middle;
         else refused = middle;
       }
-      return AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(back, clear));
+      return AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineVector3.scale(back, clear),
+      );
     }
   throw new AutoMovieMotionHumanRefusal({
     kind: "reach",

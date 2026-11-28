@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -79,21 +82,19 @@ export namespace runStance {
     const thighSquared: number = thigh * thigh;
     const shankSquared: number = shank * shank;
     const twiceProduct: number = 2 * thigh * shank;
-    const leg: (flexion: number) => number = (flexion: number): number =>
-      Math.sqrt(
+    function leg(flexion: number): number {
+      return Math.sqrt(
         thighSquared +
           shankSquared +
           twiceProduct * Math.cos((flexion * Math.PI) / 180),
       );
+    }
     const heel: IAutoMovieVector3 = HumanFoot.offset(body, "left", "heel");
     const mtp: IAutoMovieVector3 = HumanFoot.offset(body, "left", "mtp");
 
     // The ankle about a point fixed on the floor, the foot pitched toes-up by
     // `degrees`: its height over the floor and how far ahead of the point.
-    const about: (point: IAutoMovieVector3, degrees: number) => IPlanAbout = (
-      point: IAutoMovieVector3,
-      degrees: number,
-    ): IPlanAboutResult => {
+    function about(point: IAutoMovieVector3, degrees: number): IPlanAbout {
       const r: number = (degrees * Math.PI) / 180;
       const z: number = -point.z;
       const y: number = -point.y;
@@ -103,7 +104,7 @@ export namespace runStance {
         z: z * cosine - y * sine,
         y: point.y - heel.y + (z * sine + y * cosine),
       };
-    };
+    }
     const above: number = -heel.y;
 
     // Contact: the ankle `front` steps ahead of the pelvis when flat, struck
@@ -130,7 +131,7 @@ export namespace runStance {
       walkLeg.prepareHeelRise(body, "left", ball, 0, walkLeg.ROCKER);
     const pivot: ReturnType<typeof HumanFoot.preparePivot> =
       HumanFoot.preparePivot(body, "left", "mtp", ball, 0);
-    const bent: (height: number) => number = (height: number): number => {
+    function bent(height: number): number {
       const at: IAutoMovieVector3 = { x: hip.x, y: height, z: ankle.z };
       const pitch: number = rocker(at, -props.heels);
       const d: number = distance(at, pivot(pitch).ankle);
@@ -144,7 +145,7 @@ export namespace runStance {
           180) /
         Math.PI
       );
-    };
+    }
     // The bracket's low end bends the knee far past any running stance's
     // (`MIDDLE`), so the height sought lies inside it.
     let deep: number = above + leg(BRACKET);
@@ -165,12 +166,12 @@ export namespace runStance {
     // Toe-off: the pelvis as high as at the landing, the ankle trailing by the
     // stance after the pelvis passed it, the heel raised about the ball.
     const trail: number = (2 - props.share - props.front) * props.stride;
-    const reach: (push: number) => number = (push: number): number => {
+    function reach(push: number): number {
       const at: IPlanReachAt = about(mtp, -push);
       const z: number = -trail + mtp.z + at.z;
       const y: number = landing - at.y;
       return Math.hypot(z, y);
-    };
+    }
     let low: number = props.heels;
     let high: number = Math.max(props.heels, walkStepFoot.PUSH);
     if (reach(high) >= contact) low = high;
@@ -199,7 +200,9 @@ export namespace runStance {
    * Returns: The claim, metres.
    */
   export function airborne(ends: readonly [number, number], u: number): number {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, u)));
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      Math.min(1, Math.max(0, u)),
+    );
     return ends[0] + (ends[1] - ends[0]) * s;
   }
 
@@ -226,11 +229,6 @@ type IPlanReachAt = { z: number; y: number };
  * The record of `IPlanStruck`'s site.
  */
 type IPlanStruck = { z: number; y: number };
-
-/*
- * The record of `IPlanAboutResult`'s site.
- */
-type IPlanAboutResult = { z: number; y: number };
 
 /*
  * The record of `IPlanAbout`'s site.

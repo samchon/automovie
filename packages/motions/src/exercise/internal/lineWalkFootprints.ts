@@ -1,7 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A line walk's footprints along its line (`lineWalk`): heel to toe, and the
@@ -59,7 +59,7 @@ export namespace lineWalkFootprints {
    * When the tension exceeds the working load.
    */
   export function sagged(mass: number, half: number, sag: number): void {
-    if (!(sag > 0 && half < Infinity)) return;
+    if (sag <= 0 || half >= Infinity) return;
     const tension: number =
       (mass * AutoMovieEngineGravity.STANDARD * 2 * half) / (4 * sag);
     if (tension > LOAD) {

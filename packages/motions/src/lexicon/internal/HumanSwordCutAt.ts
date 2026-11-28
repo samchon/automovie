@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -55,7 +58,10 @@ export function HumanSwordCutAt(
       const [out, up]: readonly [number, number] =
         HumanSword.LINES[context.params.from ?? "above"];
       const origin: IAutoMovieVector3 = s.world({ out, up, forward: 0 }, a.yaw);
-      const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(origin, -1);
+      const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        origin,
+        -1,
+      );
 
       // The contact pose: the landing part on the target, the edge leading
       // along the travel, the blade's lean and turn as the arm holds them.
@@ -94,26 +100,31 @@ export function HumanSwordCutAt(
           AutoMovieEngineVector3.scale(origin, context.body.measure.forearm),
         ),
       );
-      const path = (
+      function path(
         progress: number,
-      ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-        rotation: AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(about, -HumanSword.SWING * (1 - progress)),
-          landed.rotation,
-        ),
-        // Past the target the edge goes on the way it came, the second
-        // half of the unit mirroring the first.
-        point:
-          progress <= 1
-            ? AutoMovieEngineVector3.lerp(chamber, landed.point, progress)
-            : AutoMovieEngineVector3.add(
-                landed.point,
-                AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.subtract(landed.point, chamber),
-                  progress - 1,
+      ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+        return {
+          rotation: AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              about,
+              -HumanSword.SWING * (1 - progress),
+            ),
+            landed.rotation,
+          ),
+          // Past the target the edge goes on the way it came, the second
+          // half of the unit mirroring the first.
+          point:
+            progress <= 1
+              ? AutoMovieEngineVector3.lerp(chamber, landed.point, progress)
+              : AutoMovieEngineVector3.add(
+                  landed.point,
+                  AutoMovieEngineVector3.scale(
+                    AutoMovieEngineVector3.subtract(landed.point, chamber),
+                    progress - 1,
+                  ),
                 ),
-              ),
-      });
+        };
+      }
       const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         HumanSword.held(context, s.tool.side);
       // The landing part passes the target at the speed: its velocity per
@@ -122,7 +133,10 @@ export function HumanSwordCutAt(
       // landing part, is the length the unit is timed on.
       const arm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         landed.rotation,
-        AutoMovieEngineVector3.subtract(s.tool.tip, AutoMovieEngineVector3.scale(s.tool.axis, back)),
+        AutoMovieEngineVector3.subtract(
+          s.tool.tip,
+          AutoMovieEngineVector3.scale(s.tool.axis, back),
+        ),
       );
       const clock: IAutoMovieMotionClock = HumanSword.timed(
         context,

@@ -15,8 +15,6 @@ import { productionFrameIntervalToGridTicks } from "../../film/internal/producti
 import { resolveProductionFrameRate } from "../../film/internal/resolveProductionFrameRate";
 import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { AutoMovieEngineRandom } from "../../random/index";
-
-
 import { analyzeProductionSound } from "./analyzeProductionSound";
 import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
 import { levelProductionDialogueLine } from "./levelProductionDialogueLine";
@@ -55,7 +53,7 @@ export function renderProductionSound(
     const source: Float32Array<ArrayBufferLike> | undefined =
       props.assets?.get(asset);
     if (source !== undefined)
-      assertFiniteProductionPcm(source, `audio asset "${asset}"`);
+      assertProductionPcm(source, `audio asset "${asset}"`);
   }
   for (const line of new Set(
     props.plan.dialogue.map(
@@ -65,7 +63,7 @@ export function renderProductionSound(
     const source: Float32Array<ArrayBufferLike> | undefined =
       props.dialogue?.get(line);
     if (source !== undefined)
-      assertFiniteProductionPcm(source, `dialogue line "${line}"`);
+      assertProductionPcm(source, `dialogue line "${line}"`);
   }
   const targets: Pick<
     IAutoMovieRenderedProductionSound.ILoudness,
@@ -75,8 +73,9 @@ export function renderProductionSound(
     props.plan,
     props.plan.totalFrames,
   );
-  const sampleAtFrame: (frame: number) => number = (frame: number): number =>
-    frameToSample(props.plan, frame);
+  function sampleAtFrame(frame: number): number {
+    return frameToSample(props.plan, frame);
+  }
   const scoreEnvelope: Float32Array | undefined =
     productionScoreDuckingEnvelope(
       props.plan,
@@ -133,9 +132,11 @@ export function renderProductionSound(
 
     // Each line is levelled as it is placed, so a line's level follows its
     // measured loudness rather than whatever level its generator wrote.
-    const fade: (index: number) => number = (index: number): number =>
-      edgeEnvelope(index, source.length, 240);
-    const levelled: { measuredLufs: number; gainDb: number } =
+    const length: number = source.length;
+    function fade(index: number): number {
+      return edgeEnvelope(index, length, 240);
+    }
+    const levelled: IRenderProductionSoundLevelled =
       levelProductionDialogueLine({
         id: line.id,
         samples: source,
@@ -150,7 +151,8 @@ export function renderProductionSound(
       accumulate(pcm, (start + index) * 2 + 1, value);
     }
   }
-  assertFiniteProductionPcm(pcm, "generated production mix");
+  assertProductionPcm(pcm, "generated production mix");
+  assertMixWithinFloat32(pcm);
   return {
     pcm,
     analysis: analyzeProductionSound(props.plan, pcm, sampleAtFrame),
@@ -159,30 +161,39 @@ export function renderProductionSound(
 }
 
 /*
- * Refuse an adopted PCM generation before interpolation or numeric evidence.
+ * An empty source has nothing to mix or measure.
  */
-const assertFiniteProductionPcm: (
+function assertProductionPcm(
   samples: Float32Array<ArrayBufferLike>,
   source: string,
-) => void = (samples: Float32Array, source: string): void => {
+): void {
   if (samples.length === 0)
     throw new Error(`Production sound ${source} supplied empty PCM.`);
-};
+}
+
+/*
+ * The mix's own accumulation can overflow the Float32 master even from
+ * representable sources and gains; refuse that product before the limiter
+ * reads an infinite peak as merely loud.
+ */
+function assertMixWithinFloat32(pcm: Float32Array<ArrayBufferLike>): void {
+  for (let index: number = 0; index < pcm.length; index++)
+    if (Math.abs(pcm[index]!) === Infinity)
+      throw new Error(
+        `Production sound generated production mix overflowed Float32 at index ${index}.`,
+      );
+}
 
 /*
  * Mix the selected fixed event tone from emission or declared arrival, skipping
  * segment-trimmed events; per-event pan/filter/density gains feed the same
  * Float32 accumulation order.
  */
-const mixEvent: (
+function mixEvent(
   pcm: Float32Array<ArrayBufferLike>,
   plan: IAutoMovieProductionSoundPlan,
   event: IAutoMovieProductionSoundEvent,
-) => void = (
-  pcm: Float32Array,
-  plan: IAutoMovieProductionSoundPlan,
-  event: IAutoMovieProductionSoundPlan["events"][number],
-): void => {
+): void {
   const durationSeconds: Record<typeof event.kind, number> = {
     contact: 0.22,
     arrival: 0.7,
@@ -190,19 +201,7 @@ const mixEvent: (
     reveal: 1.1,
     transition: 0.55,
   };
-  const propagation:
-    | {
-        profile: string;
-        arrivalFrame: number;
-        arrivalTimeSeconds: number;
-        distanceGain: number;
-        highFrequencyGain: number | null;
-        boundary:
-          | "inside-segment"
-          | "carried-across-cut"
-          | "trimmed-at-segment";
-      }
-    | undefined = event.propagation;
+  const propagation: IMixEventPropagation | undefined = event.propagation;
   if (propagation?.boundary === "trimmed-at-segment") return;
   const start: number = frameToSample(
     plan,
@@ -243,28 +242,21 @@ const mixEvent: (
     accumulate(pcm, (start + index) * 2, value * left);
     accumulate(pcm, (start + index) * 2 + 1, value * right);
   }
-};
+}
 
 /*
  * Read the admitted source trim at unit sample rate with authored fades, or use
  * the bus stand-in when the asset is absent; no rate reconciliation extends the
  * trim.
  */
-const mixCue: (
+function mixCue(
   pcm: Float32Array<ArrayBufferLike>,
   plan: IAutoMovieProductionSoundPlan,
   cue: IAutoMovieProductionSoundCue,
   range: ICueSampleRanges,
   source: Float32Array<ArrayBufferLike> | undefined,
   scoreEnvelope: Float32Array | undefined,
-) => void = (
-  pcm: Float32Array,
-  plan: IAutoMovieProductionSoundPlan,
-  cue: IAutoMovieProductionSoundPlan["cues"][number],
-  range: ICueSampleRanges,
-  source: Float32Array | undefined,
-  scoreEnvelope: Float32Array | undefined,
-): void => {
+): void {
   if (cue.gain === 0) return;
   const start: number = range.presentation.start;
   const length: number = range.presentation.end - start;
@@ -313,7 +305,7 @@ const mixCue: (
     accumulate(pcm, (start + index) * 2, value);
     accumulate(pcm, (start + index) * 2 + 1, value);
   }
-};
+}
 
 /*
  * One cue's presentation span and source trim as exclusive sample ranges.
@@ -322,12 +314,25 @@ interface ICueSampleRanges {
   /*
    * Exclusive sample-frame interval on the master presentation clock.
    */
-  presentation: { start: number; end: number };
+  presentation: ICueSampleRanges.IPresentation;
 
   /*
    * Exclusive sample-frame trim on the adopted mono asset's clock.
    */
-  source: { start: number; end: number };
+  source: ICueSampleRanges.ISource;
+}
+
+/** Named shapes of `ICueSampleRanges`. */
+namespace ICueSampleRanges {
+  export interface IPresentation {
+    start: number;
+    end: number;
+  }
+
+  export interface ISource {
+    start: number;
+    end: number;
+  }
 }
 
 /*
@@ -339,13 +344,10 @@ interface ICueSampleRanges {
  * because the plan is a public input and a cue that reads outside its source or
  * its film has no sample to mix.
  */
-const cueSampleRanges: (
+function cueSampleRanges(
   plan: IAutoMovieProductionSoundPlan,
   cue: IAutoMovieProductionSoundCue,
-) => ICueSampleRanges = (
-  plan: IAutoMovieProductionSoundPlan,
-  cue: IAutoMovieProductionSoundPlan["cues"][number],
-): ICueSampleRanges => {
+): ICueSampleRanges {
   if (
     cue.sourceDurationFrames <= 0 ||
     cue.sourceOffsetFrame < 0 ||
@@ -359,65 +361,63 @@ const cueSampleRanges: (
     );
   const frameRate: IAutoMovieProductionFrameRate =
     resolveProductionFrameRate(plan);
-  const interval: (startFrame: number) => { start: number; end: number } = (
-    startFrame: number,
-  ): { start: number; end: number } =>
-    productionFrameIntervalToGridTicks({
+  function interval(startFrame: number): ICueSampleRangesIntervalResult {
+    return productionFrameIntervalToGridTicks({
       startFrame,
       endFrame: startFrame + cue.durationFrames,
       frameRate,
       ticksPerSecond: plan.sampleRate,
       rounding: "nearest",
     });
+  }
   return {
     presentation: interval(cue.startFrame),
     source: interval(cue.sourceOffsetFrame),
   };
-};
+}
 
 /*
  * Delegate a frame boundary to the shared rational film-clock nearest-tick rule
  * at the plan's sample rate, including its numeric admission failures.
  */
-const frameToSample: (
+function frameToSample(
   plan: IAutoMovieProductionSoundPlan,
   frame: number,
-) => number = (plan: IAutoMovieProductionSoundPlan, frame: number): number =>
-  productionFrameBoundaryToGridTick({
+): number {
+  return productionFrameBoundaryToGridTick({
     frame,
     frameRate: resolveProductionFrameRate(plan),
     ticksPerSecond: plan.sampleRate,
     rounding: "nearest",
   });
+}
 
 /*
  * Return the lesser of unity and the two edge-distance ratios for the fixed
  * positive edge length; the last included sample need not reach exact zero.
  */
-const edgeEnvelope: (index: number, length: number, edge: number) => number = (
-  index: number,
-  length: number,
-  edge: number,
-): number => Math.min(1, index / edge, (length - index) / edge);
+function edgeEnvelope(index: number, length: number, edge: number): number {
+  return Math.min(1, index / edge, (length - index) / edge);
+}
 
 /*
  * The cue seed's pinned counter-based Philox stream (`createRandomImplementation`),
  * prepared once per mixed cue or event; this seed stream is not content
  * identity.
  */
-const noiseStream: (seed: number) => IAutoMovieRandom = (
-  seed: number,
-): IAutoMovieRandom =>
-  AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(String(seed), "noise"));
+function noiseStream(seed: number): IAutoMovieRandom {
+  return AutoMovieEngineRandom.createRandom(
+    AutoMovieEngineRandom.deriveSeed(String(seed), "noise"),
+  );
+}
 
 /*
  * One stateless signed noise sample in (-1, 1): the prepared stream read at the
  * sample index.
  */
-const seededNoise: (stream: IAutoMovieRandom, index: number) => number = (
-  stream: IAutoMovieRandom,
-  index: number,
-): number => (2 * stream.float(index) - 1) * 0.999999;
+function seededNoise(stream: IAutoMovieRandom, index: number): number {
+  return (2 * stream.float(index) - 1) * 0.999999;
+}
 
 /*
  * Add one value to the Float32 mix, refusing the sum where it leaves the
@@ -433,4 +433,23 @@ function accumulate(
     throw new Error(
       `Production sound generated production mix overflows the Float32 range at index ${at}.`,
     );
+}
+
+interface IRenderProductionSoundLevelled {
+  measuredLufs: number;
+  gainDb: number;
+}
+
+interface IMixEventPropagation {
+  profile: string;
+  arrivalFrame: number;
+  arrivalTimeSeconds: number;
+  distanceGain: number;
+  highFrequencyGain: number | null;
+  boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
+}
+
+interface ICueSampleRangesIntervalResult {
+  start: number;
+  end: number;
 }

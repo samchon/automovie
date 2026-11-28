@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeTissue } from "../AutoMovieArchetypeTissue";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTissue } from "../AutoMovieArchetypeTissue";
 import { GroomingPropDraw } from "./GroomingPropDraw";
 
 /*
@@ -20,12 +21,20 @@ export function createTissue(
     "id" | "length" | "width" | "mass" | "thickness"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTissue.Affordance, AutoMovieArchetypeTissue.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeTissue.Affordance,
+  AutoMovieArchetypeTissue.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof GroomingPropDraw.prepare<AutoMovieArchetypeTissue.Affordance>> =
-    GroomingPropDraw.prepare<AutoMovieArchetypeTissue.Affordance>("tissue", params, seed);
+  }: ReturnType<
+    typeof GroomingPropDraw.prepare<AutoMovieArchetypeTissue.Affordance>
+  > = GroomingPropDraw.prepare<AutoMovieArchetypeTissue.Affordance>(
+    "tissue",
+    params,
+    seed,
+  );
   const length: number = d.length!;
   const width: number = d.width!;
   const thick: number = d.thickness ?? width;
@@ -40,7 +49,9 @@ export function createTissue(
     id: "grip",
     kind: "handle",
     symmetry: "none",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, thick / 2, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, thick / 2, 0),
+    ),
     extent: null,
     grip: "precision",
     aperture: thick,
@@ -49,7 +60,9 @@ export function createTissue(
     id: "face",
     kind: "surface",
     direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, thick, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, thick, 0),
+    ),
     extent: null,
     width,
     depth: length,

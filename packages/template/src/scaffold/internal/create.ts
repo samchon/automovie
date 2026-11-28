@@ -49,7 +49,7 @@ export function create(
     string,
     string
   >;
-  const add = (relative: string, content: string): void => {
+  function add(relative: string, content: string): void {
     if (relative in files)
       throw new Error(`scaffold sources collide at "${relative}"`);
     files[relative] = content
@@ -57,12 +57,15 @@ export function create(
       .replaceAll(/\{\{(?:name|skills)\}\}/gu, (token: string): string =>
         token === "{{name}}" ? name : skills,
       );
-  };
+  }
 
   if (props.kind !== "workspace-production") readLayer("instructions", add);
   readLayer(props.kind === "workspace" ? "workspace" : "production", add);
   if (props.kind !== "workspace-production")
-    add("pnpm-workspace.yaml", renderWorkspace(props.kind));
+    add(
+      "pnpm-workspace.yaml",
+      renderWorkspace({ type: "create", kind: props.kind }),
+    );
   if (props.kind !== "workspace")
     add(
       "evidence.config.ts",
@@ -80,16 +83,16 @@ const PACKAGE: string = path.resolve(__dirname, "../../..");
  * Pass every file of one scaffold layer to `add`, expanding shared-skill
  * placeholders and renaming the root `_gitignore`.
  */
-const readLayer = (
+function readLayer(
   layer: "instructions" | "production" | "workspace",
   add: (relative: string, content: string) => void,
-): void => {
+): void {
   const root: string = path.join(PACKAGE, "scaffold", layer);
 
   /*
    * Strip the source note while keeping one of its surrounding blank lines.
    */
-  const read = (file: string, scaffoldRelative?: string): string => {
+  function read(file: string, scaffoldRelative?: string): string {
     let text: string = fs.readFileSync(file, "utf8");
     if (
       layer === "instructions" &&
@@ -126,7 +129,7 @@ const readLayer = (
     return layer === "instructions" && file.endsWith(".md")
       ? removeMarkdownReferences.strip(text)
       : text;
-  };
+  }
 
   for (const relative of listFiles(root)) {
     const shared: string | null = sharedSkillPath(relative);
@@ -144,14 +147,14 @@ const readLayer = (
         add(`${target}/${toPosix(file)}`, read(path.join(item, file)));
     else add(target, read(item));
   }
-};
+}
 
 /*
  * The `evidence.config.ts` of a production, reading its own skills or, inside a
  * workspace, the root's.
  */
-const renderEvidenceConfig = (workspace: boolean): string =>
-  [
+function renderEvidenceConfig(workspace: boolean): string {
+  return [
     `import { AutoMovieEvidenceConfig } from "@automovie/evidence";`,
     ``,
     workspace
@@ -163,6 +166,11 @@ const renderEvidenceConfig = (workspace: boolean): string =>
     `});`,
     ``,
   ].join("\n");
+}
 
-const toPosix = (relative: string): string =>
-  relative.split(path.sep).join("/");
+/*
+ * Spell a platform-relative path with the forward slashes scaffold keys use.
+ */
+function toPosix(relative: string): string {
+  return relative.split(path.sep).join("/");
+}

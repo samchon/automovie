@@ -4,7 +4,7 @@ import type {
 } from "@wrtnlabs/evidence";
 
 import type { IContractLocation } from "../../../internal/IContractLocation";
-import type { AuthoredLayer } from "../../AuthoredLayer";
+import type { AuthoredLayer } from "../AuthoredLayer";
 import { hasStoryContract } from "../utilities/hasStoryContract";
 import { createSharedReference } from "./createSharedReference";
 import { layerFiles } from "./layerFiles";
@@ -15,10 +15,9 @@ import { layerFiles } from "./layerFiles";
  * Each unit answers its layer's principles. Only the screenplay selects an
  * installed realized-text supplement. Every selected H2 answers its items.
  */
-export function createPrincipleReferences(props: {
-  contracts: IContractLocation;
-  layer: AuthoredLayer;
-}): IEvidenceReference[] {
+export function createPrincipleReferences(
+  props: ICreatePrincipleReferencesProps,
+): IEvidenceReference[] {
   return layerFiles(props.layer)
     .filter(
       (file: string): boolean =>
@@ -34,4 +33,9 @@ export function createPrincipleReferences(props: {
           exclusion: false,
         }),
     );
+}
+
+interface ICreatePrincipleReferencesProps {
+  contracts: IContractLocation;
+  layer: AuthoredLayer;
 }

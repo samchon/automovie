@@ -101,15 +101,13 @@ import { meshOf } from "./meshOf";
  * Returns: A new unskinned mesh of `(segments + 1) * profile.length` vertices
  * and `2 * segments * (profile.length - 1)` triangles, with smooth normals
  * and the metric atlas above.
- * Error when the profile has fewer than two points, a coordinate is not
- * finite, a radius is negative, or `segments` is not a safe integer of at
+ * Error when the profile has fewer than two points, a
+ * radius is negative, or `segments` is not a safe integer of at
  * least 3.
  */
-export const revolveProfile: (
+export function revolveProfile(
   props: IAutoMovieRevolveProfile.IProps,
-) => IAutoMovieMesh = (
-  props: IAutoMovieRevolveProfile.IProps,
-): IAutoMovieMesh => {
+): IAutoMovieMesh {
   if (props.profile.length < 2)
     throw new Error("revolve profile needs at least two points");
   countAtLeast(props.segments, 3, "revolve segments");
@@ -160,4 +158,4 @@ export const revolveProfile: (
         : [index, props.segments * count + index],
   );
   return meshOf(positions, indices, uvs, normalGroups);
-};
+}

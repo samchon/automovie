@@ -11,15 +11,16 @@ import { AutoMovieEngineFilmEffectRuntimeError } from "../AutoMovieEngineFilmEff
  * compares one, so a malformed identity is refused as `film-effect-input-invalid` rather than read
  * as a stale match.
  */
-export const validateProductionFilmEffectIdentity = (
+export function validateProductionFilmEffectIdentity(
   identity: IAutoMovieFilmEffectCurrentIdentity,
-): void => {
+): void {
   if (
-    AutoMovieEngineSha256DigestPattern.test(identity.compileFingerprint) === false ||
+    AutoMovieEngineSha256DigestPattern.test(identity.compileFingerprint) ===
+      false ||
     AutoMovieEngineSha256DigestPattern.test(identity.editFingerprint) === false
   )
     throw new AutoMovieEngineFilmEffectRuntimeError(
       "film-effect-input-invalid",
       "Film effect compile and edit identities must be SHA-256 content digests.",
     );
-};
+}

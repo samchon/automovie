@@ -30,7 +30,9 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The ring populations have counts 4, 3 and 4 in canonical order. Areas 64, 2 and 4 give 58. Reversals change local source order while canonical output stays fixed.
  */
 export function test_engine_geometry_triangulate_region_identities(): void {
-  const p = (x: number, y: number): IAutoMovieProfilePoint => ({ x, y });
+  function p(x: number, y: number): IAutoMovieProfilePoint {
+    return { x, y };
+  }
   const outer: IAutoMovieProfilePoint[] = [
     p(-4, -4),
     p(4, -4),

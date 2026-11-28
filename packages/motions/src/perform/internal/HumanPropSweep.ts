@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -156,20 +161,28 @@ export namespace HumanPropSweep {
       /*
        * The original root-based rejection, with its centre for a full witness.
        */
-      const frame = (t: number): IAutoMovieVector3 =>
-        HumanPerformanceRead.projectileRoot(self, subject, seconds + t);
+      function frame(t: number): IAutoMovieVector3 {
+        return HumanPerformanceRead.projectileRoot(self, subject, seconds + t);
+      }
       /*
        * The original signed lower bound before querying the collider union.
        */
-      const distanceFromRoot = (
+      function distanceFromRoot(
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,
         root: IAutoMovieVector3,
-      ): number =>
-        Math.min(
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, root)),
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(b, root)),
-        ) - reach;
+      ): number {
+        return (
+          Math.min(
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(a, root),
+            ),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(b, root),
+            ),
+          ) - reach
+        );
+      }
       // The struck bone's motion carries the surface point, read on the
       // displayed pose the sweep reads.
       const surface: HumanPropSweepColliders.Surface = (
@@ -289,8 +302,9 @@ export namespace HumanPropSweep {
             g.from <= handback.at &&
             g.to >= handback.at - 1e-6,
         );
-      const pose = (t: number): IAutoMovieRigidTransform =>
-        HumanPerformanceRead.prop(self, other.subject, seconds + t);
+      function pose(t: number): IAutoMovieRigidTransform {
+        return HumanPerformanceRead.prop(self, other.subject, seconds + t);
+      }
       const fixed: IAutoMovieRigidTransform | undefined =
         HumanPropSweepHands.still(
           self,
@@ -332,8 +346,12 @@ export namespace HumanPropSweep {
         );
         return (
           Math.min(
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, root)),
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(b, root)),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(a, root),
+            ),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(b, root),
+            ),
           ) -
           HumanPerformanceRead.person(self, grip.subject).performer.body.measure
             .stature -
@@ -346,7 +364,11 @@ export namespace HumanPropSweep {
           if (id === leave) return;
           solid.push(shape);
           const shaped: IAutoMovieProjectileFirstContact.ICollider =
-            AutoMovieEnginePhysicalProjectile.shapeCollider(id, shape, fixed ?? pose);
+            AutoMovieEnginePhysicalProjectile.shapeCollider(
+              id,
+              shape,
+              fixed ?? pose,
+            );
           const placed: IAutoMovieProjectileFirstContact.ICollider =
             carried.length === 0
               ? shaped
@@ -398,17 +420,18 @@ export namespace HumanPropSweep {
     }
     const tip: IAutoMovieVector3 | undefined =
       radius === undefined ? prop.points["tip"]?.point : undefined;
-    const hit: IAutoMovieHit | null = AutoMovieEnginePhysicalProjectile.firstContact(
-      projectile,
-      colliders,
-      { from: 0, to: horizon },
-      {
-        radius: radius ?? 0,
-        ...(tip === undefined ? {} : { tail: tip }),
-        ...(departing === undefined ? {} : { departing }),
-        thickness: HumanPropSweepColliders.thinnest(self, launcher, solid),
-      },
-    );
+    const hit: IAutoMovieHit | null =
+      AutoMovieEnginePhysicalProjectile.firstContact(
+        projectile,
+        colliders,
+        { from: 0, to: horizon },
+        {
+          radius: radius ?? 0,
+          ...(tip === undefined ? {} : { tail: tip }),
+          ...(departing === undefined ? {} : { departing }),
+          thickness: HumanPropSweepColliders.thinnest(self, launcher, solid),
+        },
+      );
     if (hit === null) return null;
     const id: string = hit.collider!;
     const at: number = seconds + hit.time;
@@ -431,7 +454,10 @@ export namespace HumanPropSweep {
     // relative to; the floor and a prop standing still are at rest.
     const reader: HumanPropSweepColliders.Surface | undefined =
       surfaces.get(id);
-    const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(projectile, hit.time);
+    const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
+      projectile,
+      hit.time,
+    );
     return {
       hit,
       struck,
@@ -449,7 +475,10 @@ export namespace HumanPropSweep {
     function end(at: IAutoMovieProjectileState): IAutoMovieVector3 {
       return tip === undefined || at.rotation === undefined
         ? at.position
-        : AutoMovieEngineVector3.add(at.position, AutoMovieEngineQuaternion.rotateVector(at.rotation, tip));
+        : AutoMovieEngineVector3.add(
+            at.position,
+            AutoMovieEngineQuaternion.rotateVector(at.rotation, tip),
+          );
     }
 
     /*

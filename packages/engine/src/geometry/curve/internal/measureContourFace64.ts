@@ -13,17 +13,16 @@ export function measureContourFace64(
   q: AutoMovieVector3Tuple,
   r: AutoMovieVector3Tuple,
 ): IAutoMovieMeasureContourFace64.IResult {
-  const cross: (
+  function cross(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
-  ) => AutoMovieVector3Tuple = (
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
+  ): AutoMovieVector3Tuple {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+  }
   const normal: AutoMovieVector3Tuple = cross(M.sub(q, p), M.sub(r, p));
   const length: number = Math.hypot(...normal);
   const output: AutoMovieVector3Tuple[] = [p, q, r].map(

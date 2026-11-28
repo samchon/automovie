@@ -5,7 +5,8 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 /**
- * `AutoMovieRenderInspection.observePlacedSceneCollisions` finds the placed meshes that interpenetrate.
+ * `AutoMovieRenderInspection.observePlacedSceneCollisions` finds the placed
+ * meshes that interpenetrate.
  *
  * Scenarios:
  *
@@ -19,9 +20,11 @@ import * as THREE from "three";
 export async function test_render_scene_observe_scene_collision(): Promise<void> {
   const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
     await AutoMovieEnginePhysicalGeometry.prepare();
-  const observe = (gap: number): AutoMovieRenderInspection.IPlacedSceneCollisionResult & {
+  function observe(
+    gap: number,
+  ): AutoMovieRenderInspection.IPlacedSceneCollisionResult & {
     spent: number;
-  } => {
+  } {
     const root: THREE.Scene = new THREE.Scene();
     for (const [name, x] of [
       ["left", 0],
@@ -42,7 +45,12 @@ export async function test_render_scene_observe_scene_collision(): Promise<void>
       surfaceTriangles: 1_000_000,
       sweptCells: 1_000,
     };
-    const spent = { comparisons: 0, posedVertices: 0, surfaceTriangles: 0, sweptCells: 0 };
+    const spent = {
+      comparisons: 0,
+      posedVertices: 0,
+      surfaceTriangles: 0,
+      sweptCells: 0,
+    };
     const result = AutoMovieRenderInspection.observePlacedSceneCollisions({
       time: { filmSeconds: 0 },
       layers: [{ id: "main", root, localSeconds: 0 }],
@@ -51,7 +59,7 @@ export async function test_render_scene_observe_scene_collision(): Promise<void>
       spent,
     });
     return { ...result, spent: spent.comparisons };
-  };
+  }
   const apart = observe(3);
   TestValidator.equals("apart", apart.findings.length, 0);
   TestValidator.predicate("work spent", apart.spent > 0);

@@ -1,17 +1,16 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeArticulation,
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-  AutoMovieArchetypeSea,
-} from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 import { ArchetypeCourseLegs } from "../../core/internal/ArchetypeCourseLegs";
+import type { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
 import { BoatOars } from "./BoatOars";
-import { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
+import { BoatRecipe } from "./BoatRecipe";
 
 /*
  * A rowboat rowed along a course: its root on the path, its oars swept through
@@ -44,7 +43,10 @@ import { AutoMovieArchetypeBoat } from "../AutoMovieArchetypeBoat";
  * `AutoMovieArchetypeCourse.plan` does for a malformed course.
  */
 export function rowBoat(
-  boat: AutoMovieArchetype<AutoMovieArchetypeBoat.Affordance, AutoMovieArchetypeBoat.Dimension>,
+  boat: AutoMovieArchetype<
+    AutoMovieArchetypeBoat.Affordance,
+    AutoMovieArchetypeBoat.Dimension
+  >,
   course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
   options: AutoMovieArchetypeBoat.IOptions = {},
 ): AutoMovieArchetypeBoat.IRowRide {
@@ -73,21 +75,23 @@ export function rowBoat(
 
   // The catches: where the distance covered reaches each whole stroke.
   const strokes: number = Math.floor(
-    distanceAt(plan.duration) / AutoMovieArchetypeBoat.STROKE + 1e-9,
+    distanceAt(plan.duration) / BoatRecipe.STROKE + 1e-9,
   );
-  const instants: { seconds: number; label: string }[] = [];
+  const instants: IRowBoatInstant[] = [];
   for (let k: number = 1; k <= strokes; k++) {
     let low: number = 0;
     let high: number = plan.duration;
     for (let step: number = 0; step < 40; step++) {
       const middle: number = (low + high) / 2;
-      if (distanceAt(middle) < k * AutoMovieArchetypeBoat.STROKE) low = middle;
+      if (distanceAt(middle) < k * BoatRecipe.STROKE) low = middle;
       else high = middle;
     }
     instants.push({ seconds: high, label: `catch${k}` });
   }
 
-  const ease = (q: number): number => (1 - Math.cos(Math.PI * q)) / 2;
+  function ease(q: number): number {
+    return (1 - Math.cos(Math.PI * q)) / 2;
+  }
   const project: ReturnType<typeof AutoMovieArchetype.projection> =
     AutoMovieArchetype.projection(boat);
   const sea: AutoMovieArchetypeSea.ISea | undefined =
@@ -97,13 +101,14 @@ export function rowBoat(
   /*
    * The root pose and sea do not depend on the articulated sockets.
    */
-  const floated = (
+  function floated(
     placement: IAutoMovieTransform,
     seconds: number,
-  ): IAutoMovieTransform =>
-    sea === undefined
+  ): IAutoMovieTransform {
+    return sea === undefined
       ? placement
       : AutoMovieArchetypeSea.floated(sea, placement, seconds);
+  }
   function sample(seconds: number): Sample;
   function sample(
     seconds: number,
@@ -114,9 +119,9 @@ export function rowBoat(
     ...socket: [] | [AutoMovieArchetypeBoat.Affordance]
   ): Sample | IAutoMovieTransform {
     const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
-    const turns: number = state.distance / AutoMovieArchetypeBoat.STROKE;
+    const turns: number = state.distance / BoatRecipe.STROKE;
     const p: number = turns - Math.floor(turns);
-    const drive: number = AutoMovieArchetypeBoat.drive(AutoMovieArchetypeBoat.rate(state.speed));
+    const drive: number = BoatRecipe.drive(BoatRecipe.rate(state.speed));
     let sweep: number;
     let lift: number;
     if (p < drive) {
@@ -132,12 +137,13 @@ export function rowBoat(
         (BoatOars.ARC.catch + BoatOars.ARC.finish) * ease(q);
       lift = g.touch + (g.clear - g.touch) * Math.sin(Math.PI * q);
     }
-    const travels: Partial<Record<AutoMovieArchetypeBoat.Affordance, number>> = {
-      leftOarlock: sweep,
-      rightOarlock: sweep,
-      leftOar: lift,
-      rightOar: lift,
-    };
+    const travels: Partial<Record<AutoMovieArchetypeBoat.Affordance, number>> =
+      {
+        leftOarlock: sweep,
+        rightOarlock: sweep,
+        leftOar: lift,
+        rightOar: lift,
+      };
     const selected: ReturnType<NonNullable<typeof project>> | undefined =
       project?.(AutoMovieArchetypeArticulation.travels(travels));
     let model: typeof boat | undefined =
@@ -169,8 +175,10 @@ export function rowBoat(
         a.seconds - b.seconds,
     ),
     at: (seconds: number): Sample => sample(seconds),
-    frame: (id: AutoMovieArchetypeBoat.Affordance, seconds: number): IAutoMovieTransform =>
-      sample(seconds, id),
+    frame: (
+      id: AutoMovieArchetypeBoat.Affordance,
+      seconds: number,
+    ): IAutoMovieTransform => sample(seconds, id),
   };
   return {
     ...ride,
@@ -203,3 +211,8 @@ type Ride = AutoMovieArchetypeRide.IRide<
   AutoMovieArchetypeBoat.Affordance,
   AutoMovieArchetypeBoat.Dimension
 >;
+
+interface IRowBoatInstant {
+  seconds: number;
+  label: string;
+}

@@ -16,12 +16,7 @@ import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath6
  * limits, and is not a bicubic.
  */
 export function evaluateHermiteGregory64(
-  edges: readonly ((t: number) => {
-    point: AutoMovieVector3Tuple;
-    tangent: AutoMovieVector3Tuple;
-    cross: AutoMovieVector3Tuple;
-    crossTangent: AutoMovieVector3Tuple;
-  })[],
+  edges: readonly IAutoMovieEvaluateHermiteGregory64.Boundary[],
   u: number,
   v: number,
 ): IAutoMovieEvaluateHermiteGregory64.IResult {
@@ -29,7 +24,7 @@ export function evaluateHermiteGregory64(
     throw new Error(
       "Four compatible boundary jet fields on the unit square required",
     );
-  type Jet = ReturnType<(typeof edges)[number]>;
+  type Jet = IAutoMovieEvaluateHermiteGregory64.IBoundaryJet;
   const atU: Jet[] = [edges[0]!(u), edges[2]!(u)];
   const atV: Jet[] = [edges[3]!(v), edges[1]!(v)];
   const horizontal: Jet[][] = [0, 2].map((side: number): Jet[] => [
@@ -42,11 +37,7 @@ export function evaluateHermiteGregory64(
   ]);
   const hu: number[][] = basis(u),
     hv: number[][] = basis(v);
-  const result: {
-    point: AutoMovieVector3Tuple;
-    du: AutoMovieVector3Tuple;
-    dv: AutoMovieVector3Tuple;
-  } = {
+  const result: IAutoMovieEvaluateHermiteGregory64.IResult = {
     point: [0, 0, 0],
     du: [0, 0, 0],
     dv: [0, 0, 0],

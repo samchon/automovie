@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieExpression,
@@ -26,8 +29,7 @@ import { applyPose } from "./internal/applyPose";
  * Call {@link AutoMovieRenderPlayer.update} with elapsed seconds. The host owns
  * rendering and the animation loop (see {@link mountViewer}). Without springs,
  * the pose depends only on clip time. Springs retain velocity and depend on the
- * update sequence;
- * equal or backward times hold the last spring state.
+ * update sequence; equal or backward times hold the last spring state.
  *
  * Expression output is sampled on the same frame clock and applied to morph
  * targets or imported-runtime expression sinks when the target provides them;
@@ -88,10 +90,11 @@ export class AutoMovieRenderPlayer {
     this.lastUpdateSeconds = seconds;
     // A bone gaze moves the gaze channels from the expression onto the eye
     // joints before the ROM clamp and springs see the pose.
-    const sample: IAutoMovieMotionSample = AutoMovieEngineKinematics.resolveLookAt(
-      AutoMovieEngineMotionSampling.sampleMotion(this.motion, seconds),
-      this.target.lookAt,
-    );
+    const sample: IAutoMovieMotionSample =
+      AutoMovieEngineKinematics.resolveLookAt(
+        AutoMovieEngineMotionSampling.sampleMotion(this.motion, seconds),
+        this.target.lookAt,
+      );
     this.lastSample = sample;
     let pose: IAutoMoviePose = this.clampToRom
       ? AutoMovieEngineKinematics.clampPose(sample.pose, this.skeleton)
@@ -102,7 +105,8 @@ export class AutoMovieRenderPlayer {
       // alone rendered poses past the promised limits (#1048). Re-clamp the
       // OUTPUT only: the spring state keeps its overshoot and converges
       // naturally; the render just never shows it outside the ROM.
-      if (this.clampToRom) pose = AutoMovieEngineKinematics.clampPose(pose, this.skeleton);
+      if (this.clampToRom)
+        pose = AutoMovieEngineKinematics.clampPose(pose, this.skeleton);
     }
     applyPose(
       this.target,
@@ -134,18 +138,17 @@ export class AutoMovieRenderPlayer {
         : Math.min(Math.max(seconds - this.lastSeconds, 0), 1 / 15);
     this.lastSeconds = seconds;
     const targets: Set<AutoMovieHumanoidBone> = new Set(cfg.joints);
-    const params: Parameters<typeof AutoMovieEngineMotionSampling.dampedSpring>[3] = {
+    const params: Parameters<
+      typeof AutoMovieEngineMotionSampling.dampedSpring
+    >[3] = {
       stiffness: cfg.stiffness,
       damping: cfg.damping,
     };
 
-    const axis: (
+    function axis(
       state: IAutoMovieSpringStep | undefined,
       target: number | null,
-    ) => IAutoMovieRenderSpringAxisSettlement = (
-      state: IAutoMovieSpringStep | undefined,
-      target: number | null,
-    ): IAutoMovieRenderSpringAxisSettlement => {
+    ): IAutoMovieRenderSpringAxisSettlement {
       // A vanished axis DECAYS toward neutral instead of hard-resetting
       // (#1048): follow-through settles smoothly when a keyframe segment
       // stops authoring the joint, rather than popping to rest.
@@ -160,36 +163,36 @@ export class AutoMovieRenderPlayer {
         if (state === undefined)
           return { angle: null, next: { value: 0, velocity: 0 } };
         if (dt === 0) return { angle: state.value, next: state };
-        const r: IAutoMovieSpringStep = AutoMovieEngineMotionSampling.dampedSpring(
-          state.value,
-          state.velocity,
-          0,
-          params,
-          dt,
-        );
+        const r: IAutoMovieSpringStep =
+          AutoMovieEngineMotionSampling.dampedSpring(
+            state.value,
+            state.velocity,
+            0,
+            params,
+            dt,
+          );
         return { angle: r.value, next: r };
       }
       if (state === undefined)
         return { angle: target, next: { value: target, velocity: 0 } };
       if (dt === 0) return { angle: state.value, next: state };
-      const r: IAutoMovieSpringStep = AutoMovieEngineMotionSampling.dampedSpring(
-        state.value,
-        state.velocity,
-        target,
-        params,
-        dt,
-      );
+      const r: IAutoMovieSpringStep =
+        AutoMovieEngineMotionSampling.dampedSpring(
+          state.value,
+          state.velocity,
+          target,
+          params,
+          dt,
+        );
       return { angle: r.value, next: r };
-    };
+    }
 
-    const springJoint: (
+    const springs: Map<AutoMovieHumanoidBone, IAxisSprings> = this.springs;
+    function springJoint(
       bone: AutoMovieHumanoidBone,
       j: IAutoMovieJointPose | null,
-    ) => IAutoMovieJointPose = (
-      bone: AutoMovieHumanoidBone,
-      j: IAutoMovieJointPose | null,
-    ): IAutoMovieJointPose => {
-      const prev: IAxisSprings | undefined = this.springs.get(bone);
+    ): IAutoMovieJointPose {
+      const prev: IAxisSprings | undefined = springs.get(bone);
       const f: IAutoMovieRenderSpringAxisSettlement = axis(
         prev?.flexion,
         j?.flexion ?? null,
@@ -202,13 +205,13 @@ export class AutoMovieRenderPlayer {
         prev?.twist,
         j?.twist ?? null,
       );
-      this.springs.set(bone, {
+      springs.set(bone, {
         flexion: f.next,
         abduction: a.next,
         twist: t.next,
       });
       return { bone, flexion: f.angle, abduction: a.angle, twist: t.angle };
-    };
+    }
 
     const joints: IAutoMovieJointPose[] = pose.joints.map(
       (j: IAutoMovieJointPose): IAutoMovieJointPose =>

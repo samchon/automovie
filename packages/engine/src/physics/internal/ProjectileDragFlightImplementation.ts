@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
-import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
+import { AIR_DENSITY } from "./airDensity";
 
 /*
  * Private implementation of the projectile operation and its related readers.
@@ -39,20 +39,20 @@ export namespace ProjectileDragFlightImplementation {
    * The flight is integrated in chunks of `CHUNK` steps, each started from the
    * previous chunk's end, so a read far along the flight integrates only up to
    * its chunk, and every chunk depends on the launch alone: reads in any order
-   * give the same values. Finite times before launch read the launch state;
-   * nonfinite requests throw before any chunks are allocated. Projectile data
+   * give the same values. Times before launch read the launch state; an
+   * unbounded request throws before any chunks are allocated. Projectile data
    * must remain unchanged while its reader is used.
    * Parameter projectile: A projectile with drag.
    * Returns: The flight's reader.
    * When launch vectors, speed/gravity norms, drag
    * coefficients or their derived positive-drag bound are invalid or
-   * unrepresentable; reader methods also reject nonfinite times.
+   * unrepresentable; reader methods also reject an unbounded time.
    */
   export function projectileDragFlight(
     projectile: IAutoMovieProjectile,
   ): IAutoMovieProjectileFlight {
     const drag: IAutoMovieProjectile.IDrag = projectile.drag!;
-    const density: number = drag.density ?? AutoMovieEngineAir.DENSITY;
+    const density: number = drag.density ?? AIR_DENSITY;
     for (const [name, value] of [
       ["coefficient", drag.coefficient],
       ["area", drag.area],
@@ -79,10 +79,10 @@ export namespace ProjectileDragFlightImplementation {
     if (k === Infinity)
       throw new RangeError("projectile drag factor overflows binary64");
     const g: IAutoMovieVector3 = projectile.gravity;
-    const f = (
+    function f(
       _: number,
       x: readonly number[],
-    ): IAutoMovieIntegrateMotionTrajectory.IRate => {
+    ): IAutoMovieIntegrateMotionTrajectory.IRate {
       const speed: number = Math.hypot(x[3]!, x[4]!, x[5]!);
       return {
         dx: [
@@ -94,7 +94,7 @@ export namespace ProjectileDragFlightImplementation {
           g.z - k * speed * x[5]!,
         ],
       };
-    };
+    }
     const x0: number[] = [
       projectile.origin.x,
       projectile.origin.y,
@@ -121,22 +121,25 @@ export namespace ProjectileDragFlightImplementation {
           ? AutoMovieEngineVector3.scale(g, probeSpeed / gravity)
           : { x: 0, y: 0, z: 0 };
     const probe: number[] = [...x0.slice(0, 3), along.x, along.y, along.z];
-    let h: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    let h: number =
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
     for (let halving: number = 0; halving < 52; halving++) {
-      const whole: number[] = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-        f,
-        x0: probe,
-        t0: 0,
-        t1: h,
-        h,
-      }).at(h).x;
-      const halves: number[] = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-        f,
-        x0: probe,
-        t0: 0,
-        t1: h,
-        h: h / 2,
-      }).at(h).x;
+      const whole: number[] =
+        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+          f,
+          x0: probe,
+          t0: 0,
+          t1: h,
+          h,
+        }).at(h).x;
+      const halves: number[] =
+        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+          f,
+          x0: probe,
+          t0: 0,
+          t1: h,
+          h: h / 2,
+        }).at(h).x;
       const error: number =
         Math.hypot(
           halves[0]! - whole[0]!,
@@ -150,9 +153,9 @@ export namespace ProjectileDragFlightImplementation {
     // Chunks integrated on demand, in order, each from its predecessor's end.
     const span: number = DRAG_CHUNK * h;
     const chunks: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
-    const chunk = (
+    function chunk(
       index: number,
-    ): IAutoMovieIntegrateMotionTrajectory.ITrajectory => {
+    ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
       while (chunks.length <= index) {
         const c: number = chunks.length;
         const start: number[] =
@@ -168,22 +171,30 @@ export namespace ProjectileDragFlightImplementation {
         );
       }
       return chunks[index]!;
-    };
+    }
     const flight: IAutoMovieProjectileFlight = {
       step: h,
       fastest,
       interval: (seconds: number): IAutoMovieProjectileDragInterval => {
         const t: number = flightTime(seconds);
-        const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory = chunk(
-          Math.floor(t / span),
-        );
-        const data: IAutoMovieMotionTrajectoryInterval = trajectory.interval!(t);
+        const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+          chunk(Math.floor(t / span));
+        const data: IAutoMovieMotionTrajectoryInterval =
+          trajectory.interval!(t);
         return {
           from: data.from,
           to: data.to,
           start: {
-            position: { x: data.start[0]!, y: data.start[1]!, z: data.start[2]! },
-            velocity: { x: data.first[0]!, y: data.first[1]!, z: data.first[2]! },
+            position: {
+              x: data.start[0]!,
+              y: data.start[1]!,
+              z: data.start[2]!,
+            },
+            velocity: {
+              x: data.first[0]!,
+              y: data.first[1]!,
+              z: data.first[2]!,
+            },
           },
           end: {
             position: { x: data.end[0]!, y: data.end[1]!, z: data.end[2]! },
@@ -216,14 +227,13 @@ export namespace ProjectileDragFlightImplementation {
    */
   export const DRAG_CHUNK: number = 1024;
 
-
   /*
    * Reject an unbounded chunk request before allocation; finite prelaunch reads
    * hold the launch.
    */
-  const flightTime = (seconds: number): number => {
+  function flightTime(seconds: number): number {
     if (seconds === Infinity)
       throw new RangeError("projectile flight time must be bounded");
     return Math.max(0, seconds);
-  };
+  }
 }

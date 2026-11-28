@@ -23,10 +23,10 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBody,
-  AutoMovieMotionHumanStance,
-  AutoMovieMotionHumanThrowCatch,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanStance,
+  AutoMovieMotionHumanThrowCatch,
 } from "@automovie/motions";
 
 import type { IMotionTakeSource } from "../../src/executable/motionTake/IMotionTakeSource";
@@ -185,11 +185,14 @@ function verifyDoorSite(door: IAutoMovieMotionHumanProp): void {
     if (
       narrow === undefined ||
       full === undefined ||
-      !(
-        AutoMovieEngineVector3.distance(narrow.frame.translation, full.frame.translation) <=
-        1e-6
-      ) ||
-      !(AutoMovieEngineQuaternion.angle(narrow.frame.rotation, full.frame.rotation) <= 1e-6)
+      AutoMovieEngineVector3.distance(
+        narrow.frame.translation,
+        full.frame.translation,
+      ) > 1e-6 ||
+      AutoMovieEngineQuaternion.angle(
+        narrow.frame.rotation,
+        full.frame.rotation,
+      ) > 1e-6
     )
       throw new Error(
         `the prepared door pull must match its full pose at ${seconds}s`,
@@ -318,11 +321,14 @@ export function createMotionTakeSource(): IMotionTakeSource {
               { hold: 2 },
               "foam-release",
             ).node,
-            AutoMovieMotionHumanChain.subject("catcher").registered("stageCatch", {
-              partner: "foam-release",
-              ball: launch.prop,
-              hands: "one",
-            }).node,
+            AutoMovieMotionHumanChain.subject("catcher").registered(
+              "stageCatch",
+              {
+                partner: "foam-release",
+                ball: launch.prop,
+                hands: "one",
+              },
+            ).node,
           ),
           AutoMovieMotionHumanChain.subject("catcher").registered(
             "stand",

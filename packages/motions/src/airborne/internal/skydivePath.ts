@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSkydive,
   IAutoMovieVector3,
@@ -103,7 +106,7 @@ export namespace skydivePath {
   ): IPath {
     const g: number = AutoMovieEngineGravity.STANDARD;
     const height: number = hips.y - ground;
-    if (!(p.deploy > 0 && height > p.deploy))
+    if (p.deploy <= 0 || height <= p.deploy)
       throw refusal(
         "deploy",
         p.deploy,
@@ -137,7 +140,8 @@ export namespace skydivePath {
     toggles.forEach(
       (toggle: IAutoMovieMotionHumanSkydive.IToggle, i: number): void => {
         if (
-          !(toggle.at >= 0 && toggle.hold > 0) ||
+          toggle.at < 0 ||
+          toggle.hold <= 0 ||
           (i > 0 && toggles[i - 1]!.at + toggles[i - 1]!.hold > toggle.at)
         )
           throw refusal(
@@ -161,7 +165,10 @@ export namespace skydivePath {
       y: -fall,
     });
     const openEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(ffEnd, {
-      ...AutoMovieEngineVector3.scale(openedDirection, OPEN * eased(glide, FORWARD, 1)),
+      ...AutoMovieEngineVector3.scale(
+        openedDirection,
+        OPEN * eased(glide, FORWARD, 1),
+      ),
       y: -OPEN * eased(speed, SINK, 1),
     });
     const canopyAt: ReturnType<typeof prepareCanopy> = prepareCanopy(
@@ -178,7 +185,7 @@ export namespace skydivePath {
       flareStart.heading,
     );
 
-    const at = (seconds: number): IAt => {
+    function at(seconds: number): IAt {
       const t: number = Math.max(0, Math.min(touchdown, seconds));
       if (t < deploy) {
         const drop: number =
@@ -194,7 +201,10 @@ export namespace skydivePath {
         const u: number = (t - deploy) / OPEN;
         return {
           hips: AutoMovieEngineVector3.add(ffEnd, {
-            ...AutoMovieEngineVector3.scale(openedDirection, OPEN * eased(glide, FORWARD, u)),
+            ...AutoMovieEngineVector3.scale(
+              openedDirection,
+              OPEN * eased(glide, FORWARD, u),
+            ),
             y: -OPEN * eased(speed, SINK, u),
           }),
           heading: ffHeading,
@@ -224,7 +234,7 @@ export namespace skydivePath {
         phase: "flare",
         share: u,
       };
-    };
+    }
     return {
       deploy,
       open,
@@ -287,7 +297,7 @@ export namespace skydivePath {
         at: prepareArc(FORWARD, heading, 0),
       },
     ];
-    const add = (start: number, rate: number): void => {
+    function add(start: number, rate: number): void {
       const before: ICanopyArc = arcs.at(-1)!;
       const elapsed: number = start - before.start;
       const turn: number = before.heading + before.rate * elapsed;
@@ -298,7 +308,7 @@ export namespace skydivePath {
         rate,
         at: prepareArc(FORWARD, turn, rate),
       });
-    };
+    }
     for (const toggle of toggles) {
       if (toggle.at >= duration) break;
       add(toggle.at, toggle.side === "left" ? TURN : -TURN);
@@ -306,13 +316,18 @@ export namespace skydivePath {
       if (end >= duration) break;
       add(end, 0);
     }
-    const startAt = (index: number): number => arcs[index]!.start;
+    function startAt(index: number): number {
+      return arcs[index]!.start;
+    }
     return (seconds: number): ICanopy => {
       const i: number =
         PreparedHumanIntervals.upperBound(arcs.length, startAt, seconds) - 1;
       const arc: ICanopyArc = arcs[Math.max(0, i)]!;
       const t: number = Math.max(0, seconds - arc.start);
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(arc.offset, arc.at(t));
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        arc.offset,
+        arc.at(t),
+      );
       return {
         offset: { ...offset, y: -SINK * seconds },
         heading: arc.heading + arc.rate * t,
@@ -361,7 +376,11 @@ export namespace skydivePath {
   /*
    * The jump's refusal.
    */
-  function refusal(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
+  function refusal(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis,

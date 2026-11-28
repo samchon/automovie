@@ -13,12 +13,12 @@ export namespace IAutoMovieCurveLengthQuadrature64 {
     coarseMm: number;
     /** K*2-panel computed sum, mm. */
     fineMm: number;
-    /** A requested derivative component or its norm was nonfinite. */
-    nonfiniteDerivative: boolean;
+    /** A requested derivative's norm overflowed binary64. */
+    overflowedDerivative: boolean;
     /** A positive speed produced a zero weighted contribution. */
     underflowingContribution: boolean;
-    /** A weighted contribution was nonfinite. */
-    nonfiniteContribution: boolean;
+    /** A weighted contribution overflowed binary64. */
+    overflowedContribution: boolean;
     /** A mapped node was not strictly inside its panel. */
     collapsedNode: boolean;
   };

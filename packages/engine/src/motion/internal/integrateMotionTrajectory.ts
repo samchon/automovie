@@ -57,7 +57,7 @@ export namespace integrateMotionTrajectory {
    * When interval, step, tolerance, partition, failure scope or
    * defect-mode combination is invalid, a fixed step's count over the interval
    * is not a safe integer, the state is empty, required rate shape is missing,
-   * a defect is negative/NaN, adaptive refinement reaches time resolution, or
+   * a defect is negative, adaptive refinement reaches time resolution, or
    * adaptive stepping needs more than DOPRI5's default maximum of 100000 step
    * attempts. Errors from the pure physical model propagate unchanged.
    */
@@ -66,12 +66,14 @@ export namespace integrateMotionTrajectory {
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const h: number = props.h ?? integrateMotionTrajectory.STEP;
     const { t0, t1 } = props;
-    if (!(t1 > t0))
+    if (t1 <= t0)
       throw new Error(
-        `integrateMotionTrajectory: the interval ${t0} to ${t1} is not finite and forward`,
+        `integrateMotionTrajectory: the interval ${t0} to ${t1} is not forward`,
       );
-    if (!(h > 0))
-      throw new Error(`integrateMotionTrajectory: the step ${h} is not positive`);
+    if (h <= 0)
+      throw new Error(
+        `integrateMotionTrajectory: the step ${h} is not positive`,
+      );
     const n: number = props.x0.length;
     const oriented: boolean = props.q0 !== undefined;
     if (
@@ -101,9 +103,9 @@ export namespace integrateMotionTrajectory {
     };
     if (props.tolerance !== undefined) {
       const { relative, absolute } = props.tolerance;
-      if (!(relative >= 0 && absolute >= 0 && relative + absolute > 0))
+      if (relative < 0 || absolute < 0 || relative + absolute <= 0)
         throw new Error(
-          `integrateMotionTrajectory: the tolerance ${relative} relative and ${absolute} absolute is not finite, non-negative and non-zero`,
+          `integrateMotionTrajectory: the tolerance ${relative} relative and ${absolute} absolute is not non-negative and non-zero`,
         );
       const blocks: readonly number[] | undefined = props.tolerance.blocks;
       if (blocks !== undefined) {
@@ -123,12 +125,11 @@ export namespace integrateMotionTrajectory {
       }
       return MotionTrajectoryStepper.dormandPrince(props, rate, h);
     }
-    const add: (x: number[], k: readonly number[], s: number) => number[] = (
-      x: number[],
-      k: readonly number[],
-      s: number,
-    ): number[] =>
-      x.length === 0 ? x : x.map((v: number, i: number): number => v + s * k[i]!);
+    function add(x: number[], k: readonly number[], s: number): number[] {
+      return x.length === 0
+        ? x
+        : x.map((v: number, i: number): number => v + s * k[i]!);
+    }
 
     // Only retained knot derivatives need an owned snapshot. Copy numeric
     // indices rather than iterating an externally supplied derivative array.
@@ -239,13 +240,22 @@ export namespace integrateMotionTrajectory {
       ks.push(retained(next, xn, qn));
     }
 
-    return MotionTrajectoryRead.fixed({ t0, t1, h, times, xs, qs, ks, oriented });
+    return MotionTrajectoryRead.fixed({
+      t0,
+      t1,
+      h,
+      times,
+      xs,
+      qs,
+      ks,
+      oriented,
+    });
   }
 
-    /*
-     * Actual fixed Hermite knot data; the top-level owner documents its units and
-     * independent arrays.
-     */
+  /*
+   * Actual fixed Hermite knot data; the top-level owner documents its units and
+   * independent arrays.
+   */
   export type IInterval = IAutoMovieMotionTrajectoryInterval;
 
   /*

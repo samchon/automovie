@@ -26,14 +26,14 @@ export namespace IAutoMovieCompileCameraClearanceReports {
    *
    * Every refusal is pushed to `out` with an author-facing path, and the result
    * is then `undefined`: a hero or coverage camera the scene does not stage, a
-   * missing `runtime`, a sample rate that is not finite and positive, a stale
-   * geometry revision (one item per take, before any geometry is read), a
-   * morph-weight track, a node whose model is absent, fails `validateModel`,
-   * draws nothing or whose bound overflows, a motion the clock cannot bound,
-   * and every contact the evaluator finds. Items already in `out` belong to the
-   * caller and do not count as refusals here. The check covers portable
-   * geometry bounds and admitted interpolation, not rendered pixels, external
-   * asset bytes or renderer-only deformation.
+   * missing `runtime`, a sample rate that is not positive, a stale geometry
+   * revision (one item per take, before any geometry is read), a morph-weight
+   * track, a node whose model is absent, fails `validateModel`, draws nothing
+   * or whose bound overflows, a motion the clock cannot bound, and every
+   * contact the evaluator finds. Items already in `out` belong to the caller
+   * and do not count as refusals here. The check covers portable geometry
+   * bounds and admitted interpolation, not rendered pixels, external asset
+   * bytes or renderer-only deformation.
    */
   export type IProps = {
     /** The staged scene whose cameras and nodes are read. */
@@ -86,8 +86,8 @@ export namespace IAutoMovieCompileCameraClearanceReports {
     camera: IAutoMovieCamera;
 
     /**
-     * Camera-node tracks on the shot-local seconds clock, or null to retain
-     * the staged transform.
+     * Camera-node tracks on the shot-local seconds clock, or null to retain the
+     * staged transform.
      */
     motion: IAutoMovieShot["cameraMotion"];
   };

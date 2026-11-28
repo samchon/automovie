@@ -1,32 +1,73 @@
-import { RecoveryChartBatch as assembleChartBatchImplementation } from "./internal/RecoveryChartBatch";
-import { RecoveryChartFitRows as streamChartFitRowsImplementation } from "./internal/RecoveryChartFitRows";
 import type {
-  IAutoMovieRecoveryChartBatch,
-  IAutoMovieRecoveryChartFitRows,
+  AutoMovieDiagnosticNumber,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
+  AutoMovieVector3Tuple,
+  IAutoMovieAffineBoxBound,
+  IAutoMoviePolylineFit,
+  IAutoMoviePolylineFitInput,
+  IAutoMovieRecoveryAnnularChartPreparation,
   IAutoMovieRecoveryAtlasObservation,
+  IAutoMovieRecoveryAtlasObservationChart,
+  IAutoMovieRecoveryAtlasObservationCreases,
+  IAutoMovieRecoveryAtlasObservationFeatures,
   IAutoMovieRecoveryAtlasObservationInput,
+  IAutoMovieRecoveryAtlasObservationPublish,
+  IAutoMovieRecoveryAtlasObservationSource,
+  IAutoMovieRecoveryCameraBudget,
+  IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapEstimate,
-  IAutoMovieRecoveryCameraSetObservationOperation,
-  IAutoMovieRecoveryImageFeaturesExtractionOperation,
-  IAutoMovieRecoveryCameraTracksLinkageOperation,
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
+  IAutoMovieRecoveryCameraSetObservation,
+  IAutoMovieRecoveryCameraView,
+  IAutoMovieRecoveryChartAreaObservations,
+  IAutoMovieRecoveryChartAssembly,
+  IAutoMovieRecoveryChartBatch,
+  IAutoMovieRecoveryChartBoundary,
+  IAutoMovieRecoveryChartBoundaryNetwork,
+  IAutoMovieRecoveryChartBoundaryNetworkRegistry,
+  IAutoMovieRecoveryChartBoxSolve,
+  IAutoMovieRecoveryChartCollar,
+  IAutoMovieRecoveryChartControlRelations,
+  IAutoMovieRecoveryChartFit,
+  IAutoMovieRecoveryChartFitPrepare,
+  IAutoMovieRecoveryChartFitRows,
+  IAutoMovieRecoveryChartFitSolve,
+  IAutoMovieRecoveryChartFitSystem,
+  IAutoMovieRecoveryChartLeafAssembly,
+  IAutoMovieRecoveryChartLeafControls,
+  IAutoMovieRecoveryChartLeafFit,
+  IAutoMovieRecoveryChartPhysicalJet,
+  IAutoMovieRecoveryChartRefinementClosure,
   IAutoMovieRecoveryContourResume,
   IAutoMovieRecoveryContourResumeInput,
   IAutoMovieRecoveryDefaultObservationOptions,
+  IAutoMovieRecoveryDiskChart,
+  IAutoMovieRecoveryEventRegion,
+  IAutoMovieRecoveryEventRegionCells,
+  IAutoMovieRecoveryEventRegionSource,
+  IAutoMovieRecoveryEventRegionTopology,
+  IAutoMovieRecoveryFeatureChartCuts,
+  IAutoMovieRecoveryFeatureChartCutsSeams,
+  IAutoMovieRecoveryFeatureChartCutsSubdivide,
+  IAutoMovieRecoveryFeatureChartPreparation,
+  IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageObservation,
+  IAutoMovieRecoveryIndexedCrease,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryMultiBoundaryChart,
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryObservationTransport,
+  IAutoMovieRecoveryObservedMeshTopology,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryPreparedInput,
   IAutoMovieRecoveryRegisteredInput,
@@ -35,106 +76,62 @@ import type {
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySlabsInput,
-  IAutoMoviePolylineFit,
-  IAutoMoviePolylineFitInput,
-  IAutoMovieRecoveryAtlasObservationSource,
-  IAutoMovieRecoveryAtlasObservationCreases,
-  IAutoMovieRecoveryAtlasObservationFeatures,
-  IAutoMovieRecoveryAtlasObservationChart,
-  IAutoMovieRecoveryAtlasObservationPublish,
-  IAutoMovieRecoveryChartBoundaryNetwork,
-  IAutoMovieRecoveryAnnularChartPreparation,
-  IAutoMovieRecoveryDiskChart,
-  IAutoMovieRecoveryMultiBoundaryChart,
-  IAutoMovieRecoveryChartCollar,
-  IAutoMovieRecoveryChartAreaObservations,
-  IAutoMovieRecoveryChartAssembly,
-  IAutoMovieRecoveryChartBoundary,
-  IAutoMovieRecoveryChartBoundaryNetworkAugment,
-  IAutoMovieRecoveryChartBoundaryNetworkBindings,
-  IAutoMovieRecoveryChartBoundaryNetworkRegistry,
-  IAutoMovieRecoveryChartBoxSolve,
-  IAutoMovieRecoveryChartControlRelations,
-  IAutoMovieRecoveryChartFitPrepare,
-  IAutoMovieRecoveryChartFitReport,
-  IAutoMovieRecoveryFeatureChartCuts,
-  IAutoMovieRecoveryChartFitSolve,
-  IAutoMovieRecoveryChartFitSystem,
-  IAutoMovieRecoveryChartLeafAssembly,
-  IAutoMovieRecoveryChartLeafControls,
-  IAutoMovieRecoveryChartLeafFit,
-  IAutoMovieRecoveryChartPhysicalJet,
-  IAutoMovieRecoveryChartRefinementClosure,
-  IAutoMovieRecoveryEventRegion,
-  IAutoMovieRecoveryEventRegionCells,
-  IAutoMovieRecoveryEventRegionPorts,
-  IAutoMovieRecoveryEventRegionSource,
-  IAutoMovieRecoveryEventRegionTopology,
-  IAutoMovieRecoveryFeatureChartCutsSeams,
-  IAutoMovieRecoveryFeatureChartCutsSubdivide,
-  AutoMovieVector3Tuple,
-  IAutoMovieRecoveryObservedMeshTopology,
-  IAutoMovieRecoveryFeatureChartPreparation,
-  AutoMovieDiagnosticNumber,
-  IAutoMovieAffineBoxBound,
+  IAutoMovieRecoveryTrackLinkage,
+  IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 
-import { createRecoveryObservationPolicy as createRecoveryObservationPolicyImplementation } from "./internal/createRecoveryObservationPolicy";
-import { encodeRecoveryDiagnosticNumber as encodeRecoveryDiagnosticNumberImplementation } from "./internal/encodeRecoveryDiagnosticNumber";
-import { filterRecoveryImageGaussian as filterRecoveryImageGaussianImplementation } from "./internal/filterRecoveryImageGaussian";
-import { RecoveryChartReachableBox as RecoveryChartReachableBoxImplementation } from "./internal/RecoveryChartReachableBox";
-
+import { RecoveryAnnularChart as RecoveryAnnularChartImplementation } from "./internal/RecoveryAnnularChart";
+import { RecoveryAtlasObservationChart as RecoveryAtlasObservationChartImplementation } from "./internal/RecoveryAtlasObservationChart";
+import { RecoveryAtlasObservationCreases as RecoveryAtlasObservationCreasesImplementation } from "./internal/RecoveryAtlasObservationCreases";
+import { RecoveryAtlasObservationFeatures as RecoveryAtlasObservationFeaturesImplementation } from "./internal/RecoveryAtlasObservationFeatures";
 import { RecoveryAtlasObservationNormals as RecoveryAtlasObservationNormalsImplementation } from "./internal/RecoveryAtlasObservationNormals";
-import { RecoveryFeatureChartCutsSeams as RecoveryFeatureChartCutsSeamsImplementation } from "./internal/RecoveryFeatureChartCutsSeams";
-import { RecoveryFeatureChartCutsSubdivide as RecoveryFeatureChartCutsSubdivideImplementation } from "./internal/RecoveryFeatureChartCutsSubdivide";
-import { RecoveryFeatureChartCutsTopology as RecoveryFeatureChartCutsTopologyImplementation } from "./internal/RecoveryFeatureChartCutsTopology";
-import { RecoveryFeatureChartPreparation as RecoveryFeatureChartPreparationImplementation } from "./internal/RecoveryFeatureChartPreparation";
-
+import { RecoveryAtlasObservationPublish as RecoveryAtlasObservationPublishImplementation } from "./internal/RecoveryAtlasObservationPublish";
+import { RecoveryAtlasObservationSource as RecoveryAtlasObservationSourceImplementation } from "./internal/RecoveryAtlasObservationSource";
 import { RecoveryChartAreaObservations as RecoveryChartAreaObservationsImplementation } from "./internal/RecoveryChartAreaObservations";
 import { RecoveryChartAssembly as RecoveryChartAssemblyImplementation } from "./internal/RecoveryChartAssembly";
+import { RecoveryChartBatch as assembleChartBatchImplementation } from "./internal/RecoveryChartBatch";
 import { RecoveryChartBoundary as RecoveryChartBoundaryImplementation } from "./internal/RecoveryChartBoundary";
+import { RecoveryChartBoundaryNetwork as RecoveryChartBoundaryNetworkImplementation } from "./internal/RecoveryChartBoundaryNetwork";
 import { RecoveryChartBoundaryNetworkAugment as RecoveryChartBoundaryNetworkAugmentImplementation } from "./internal/RecoveryChartBoundaryNetworkAugment";
 import { RecoveryChartBoundaryNetworkBindings as RecoveryChartBoundaryNetworkBindingsImplementation } from "./internal/RecoveryChartBoundaryNetworkBindings";
 import { RecoveryChartBoundaryNetworkRegistry as RecoveryChartBoundaryNetworkRegistryImplementation } from "./internal/RecoveryChartBoundaryNetworkRegistry";
 import { RecoveryChartBoxSolve as RecoveryChartBoxSolveImplementation } from "./internal/RecoveryChartBoxSolve";
+import { RecoveryChartCollar as RecoveryChartCollarImplementation } from "./internal/RecoveryChartCollar";
 import { RecoveryChartControlRelations as RecoveryChartControlRelationsImplementation } from "./internal/RecoveryChartControlRelations";
 import { RecoveryChartFitPrepare as RecoveryChartFitPrepareImplementation } from "./internal/RecoveryChartFitPrepare";
 import { RecoveryChartFitReport as RecoveryChartFitReportImplementation } from "./internal/RecoveryChartFitReport";
-import { RecoveryFeatureChartCuts as RecoveryFeatureChartCutsImplementation } from "./internal/RecoveryFeatureChartCuts";
+import { RecoveryChartFitRows as streamChartFitRowsImplementation } from "./internal/RecoveryChartFitRows";
 import { RecoveryChartFitSolve as RecoveryChartFitSolveImplementation } from "./internal/RecoveryChartFitSolve";
 import { RecoveryChartFitSystem as RecoveryChartFitSystemImplementation } from "./internal/RecoveryChartFitSystem";
 import { RecoveryChartLeafAssembly as RecoveryChartLeafAssemblyImplementation } from "./internal/RecoveryChartLeafAssembly";
 import { RecoveryChartLeafControls as RecoveryChartLeafControlsImplementation } from "./internal/RecoveryChartLeafControls";
 import { RecoveryChartLeafFit as RecoveryChartLeafFitImplementation } from "./internal/RecoveryChartLeafFit";
 import { RecoveryChartPhysicalJet as RecoveryChartPhysicalJetImplementation } from "./internal/RecoveryChartPhysicalJet";
+import { RecoveryChartReachableBox as RecoveryChartReachableBoxImplementation } from "./internal/RecoveryChartReachableBox";
 import { RecoveryChartRefinementClosure as RecoveryChartRefinementClosureImplementation } from "./internal/RecoveryChartRefinementClosure";
+import { RecoveryDiskChart as RecoveryDiskChartImplementation } from "./internal/RecoveryDiskChart";
 import { RecoveryEventRegion as RecoveryEventRegionImplementation } from "./internal/RecoveryEventRegion";
 import { RecoveryEventRegionCells as RecoveryEventRegionCellsImplementation } from "./internal/RecoveryEventRegionCells";
 import { RecoveryEventRegionPorts as RecoveryEventRegionPortsImplementation } from "./internal/RecoveryEventRegionPorts";
 import { RecoveryEventRegionSource as RecoveryEventRegionSourceImplementation } from "./internal/RecoveryEventRegionSource";
 import { RecoveryEventRegionTopology as RecoveryEventRegionTopologyImplementation } from "./internal/RecoveryEventRegionTopology";
-
-import { RecoveryAtlasObservationSource as RecoveryAtlasObservationSourceImplementation } from "./internal/RecoveryAtlasObservationSource";
-import { RecoveryAtlasObservationCreases as RecoveryAtlasObservationCreasesImplementation } from "./internal/RecoveryAtlasObservationCreases";
-import { RecoveryAtlasObservationFeatures as RecoveryAtlasObservationFeaturesImplementation } from "./internal/RecoveryAtlasObservationFeatures";
-import { RecoveryAtlasObservationChart as RecoveryAtlasObservationChartImplementation } from "./internal/RecoveryAtlasObservationChart";
-import { RecoveryAtlasObservationPublish as RecoveryAtlasObservationPublishImplementation } from "./internal/RecoveryAtlasObservationPublish";
-import { RecoveryChartBoundaryNetwork as RecoveryChartBoundaryNetworkImplementation } from "./internal/RecoveryChartBoundaryNetwork";
-import { RecoveryAnnularChart as RecoveryAnnularChartImplementation } from "./internal/RecoveryAnnularChart";
-import { RecoveryDiskChart as RecoveryDiskChartImplementation } from "./internal/RecoveryDiskChart";
+import { RecoveryFeatureChartCuts as RecoveryFeatureChartCutsImplementation } from "./internal/RecoveryFeatureChartCuts";
+import { RecoveryFeatureChartCutsSeams as RecoveryFeatureChartCutsSeamsImplementation } from "./internal/RecoveryFeatureChartCutsSeams";
+import { RecoveryFeatureChartCutsSubdivide as RecoveryFeatureChartCutsSubdivideImplementation } from "./internal/RecoveryFeatureChartCutsSubdivide";
+import { RecoveryFeatureChartCutsTopology as RecoveryFeatureChartCutsTopologyImplementation } from "./internal/RecoveryFeatureChartCutsTopology";
+import { RecoveryFeatureChartPreparation as RecoveryFeatureChartPreparationImplementation } from "./internal/RecoveryFeatureChartPreparation";
 import { RecoveryMultiBoundaryChart as RecoveryMultiBoundaryChartImplementation } from "./internal/RecoveryMultiBoundaryChart";
-import { RecoveryChartCollar as RecoveryChartCollarImplementation } from "./internal/RecoveryChartCollar";
-
-
-
-import { extractRecoveryImageFeatures as extractImageFeaturesOperation } from "./internal/extractRecoveryImageFeatures";
-import { linkRecoveryCameraTracks as linkCameraTracksOperation } from "./internal/linkRecoveryCameraTracks";
-import { observeRecoveryCameraSet as observeCameraSetOperation } from "./internal/observeRecoveryCameraSet";
+import { createRecoveryObservationPolicy as createRecoveryObservationPolicyImplementation } from "./internal/createRecoveryObservationPolicy";
+import { encodeRecoveryDiagnosticNumber as encodeRecoveryDiagnosticNumberImplementation } from "./internal/encodeRecoveryDiagnosticNumber";
 import { estimateRecoveryCameraMap as estimateCameraMapOperation } from "./internal/estimateRecoveryCameraMap";
 import { estimateRecoveryCameraPair as estimateCameraPairOperation } from "./internal/estimateRecoveryCameraPair";
 import { estimateRecoveryCameraScene as estimateCameraSceneOperation } from "./internal/estimateRecoveryCameraScene";
+import { extractRecoveryImageFeatures as extractImageFeaturesOperation } from "./internal/extractRecoveryImageFeatures";
+import { filterRecoveryImageGaussian as filterRecoveryImageGaussianImplementation } from "./internal/filterRecoveryImageGaussian";
+import { linkRecoveryCameraTracks as linkCameraTracksOperation } from "./internal/linkRecoveryCameraTracks";
 import { observeRecovery as observeMeshOperation } from "./internal/observeRecovery";
 import { observeRecoveryAtlas as observeAtlasOperation } from "./internal/observeRecoveryAtlas";
+import { observeRecoveryCameraSet as observeCameraSetOperation } from "./internal/observeRecoveryCameraSet";
 import { observeRecoveryImages as observeImagesOperation } from "./internal/observeRecoveryImages";
 import { observeRecoveryPolyline as observePolylineOperation } from "./internal/observeRecoveryPolyline";
 import { observeRecoverySections as observeSectionsOperation } from "./internal/observeRecoverySections";
@@ -153,52 +150,58 @@ export namespace AutoMovieRecoveryObservation {
    * descriptor support checks, so the returned population can be smaller.
    */
   export function extractImageFeatures(
-    view: Parameters<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[0],
-    policy: Parameters<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[1],
-    budget: Parameters<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[2],
-  ): ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation> {
+    view: IAutoMovieRecoveryCameraPairInput["views"][number],
+    policy: IAutoMovieRecoveryCameraPairInput["policy"],
+    budget: IAutoMovieRecoveryCameraPairInput["budget"],
+  ): IAutoMovieRecoveryImageFeaturesExtraction.IResult {
     return extractImageFeaturesOperation(view, policy, budget);
   }
 
   /**
-   * Link reciprocal appearance matches into tracks in source view order.
-   * Supply precomputed feature populations and paired view matches from the
-   * same admitted set. A component with two observations from one view is a
+   * Link reciprocal appearance matches into tracks in source view order. Supply
+   * precomputed feature populations and paired view matches from the same
+   * admitted set. A component with two observations from one view is a
    * conflict. The returned tracks keep original view and feature indices.
    * Exceeding the linked-observation or track ceiling throws.
    */
   export function linkCameraTracks(
-    features: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[0],
-    pairs: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[1],
-    budget: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[2],
-  ): ReturnType<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation> {
+    features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
+    pairs: readonly IAutoMovieRecoveryTrackPair[],
+    budget: IAutoMovieRecoveryCameraMapBudget,
+  ): IAutoMovieRecoveryTrackLinkage {
     return linkCameraTracksOperation(features, pairs, budget);
   }
 
   /**
    * Extract features from every admitted resident RGB8 view and match every
-   * view pair in both directions. A direction with fewer than two targets
-   * needs no descriptor comparisons. Check the total directed work before
-   * matching. The checkpoint reports completed views and pairs, and a thrown
-   * checkpoint aborts the call.
+   * view pair in both directions. A direction with fewer than two targets needs
+   * no descriptor comparisons. Check the total directed work before matching.
+   * The checkpoint reports completed views and pairs, and a thrown checkpoint
+   * aborts the call.
    */
   export function observeCameraSet(
-    views: Parameters<IAutoMovieRecoveryCameraSetObservationOperation.Operation>[0],
-    policy: Parameters<IAutoMovieRecoveryCameraSetObservationOperation.Operation>[1],
-    budget: Parameters<IAutoMovieRecoveryCameraSetObservationOperation.Operation>[2],
-    maximumComparisons: Parameters<IAutoMovieRecoveryCameraSetObservationOperation.Operation>[3],
-    checkpoint: Parameters<IAutoMovieRecoveryCameraSetObservationOperation.Operation>[4],
-  ): ReturnType<IAutoMovieRecoveryCameraSetObservationOperation.Operation> {
-    return observeCameraSetOperation(views, policy, budget, maximumComparisons, checkpoint);
+    views: readonly IAutoMovieRecoveryCameraView[],
+    policy: IAutoMovieRecoveryCameraPolicy,
+    budget: IAutoMovieRecoveryCameraBudget,
+    maximumComparisons: number,
+    checkpoint: (phase: string, completed: number, total: number) => void,
+  ): IAutoMovieRecoveryCameraSetObservation {
+    return observeCameraSetOperation(
+      views,
+      policy,
+      budget,
+      maximumComparisons,
+      checkpoint,
+    );
   }
   /**
    * Observe three fixed RGB8 views under supplied corrected pinhole
    * calibration. Views zero and one form the seed for the third view. The
    * completed observation returns `partial` with an accepted sparse map, a
    * seed-only map or a refusal. Its coordinates use the first-view
-   * unit-baseline gauge. Keep resident bytes unchanged until return.
-   * Admission, callback failure and cooperative cancellation return
-   * diagnostics without a map.
+   * unit-baseline gauge. Keep resident bytes unchanged until return. Admission,
+   * callback failure and cooperative cancellation return diagnostics without a
+   * map.
    */
   export function estimateCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
@@ -252,7 +255,9 @@ export namespace AutoMovieRecoveryObservation {
   export function observeMesh<Format extends AutoMovieRecoveryCurveFormat>(
     input: IAutoMovieRecoveryInput,
     options: IAutoMovieRecoveryObservationOptions<Format>,
-  ): IAutoMovieRecoveryResult<AutoMovieRecoveryCurveData<IAutoMovieRecoveryMeshSections, Format>>;
+  ): IAutoMovieRecoveryResult<
+    AutoMovieRecoveryCurveData<IAutoMovieRecoveryMeshSections, Format>
+  >;
   /**
    * Observe a registered mesh and return Bernstein coefficients. Omit options
    * to use the observation policy supplied with the mesh.
@@ -268,7 +273,12 @@ export namespace AutoMovieRecoveryObservation {
   export function observeMesh(
     input: IAutoMovieRecoveryInput,
     options: IAutoMovieRecoveryOptions,
-  ): IAutoMovieRecoveryResult<AutoMovieRecoveryCurveData<IAutoMovieRecoveryMeshSections, AutoMovieRecoveryCurveFormat>>;
+  ): IAutoMovieRecoveryResult<
+    AutoMovieRecoveryCurveData<
+      IAutoMovieRecoveryMeshSections,
+      AutoMovieRecoveryCurveFormat
+    >
+  >;
   /**
    * Observe a registered mesh and delegate basis conversion to the section
    * operation.
@@ -309,9 +319,9 @@ export namespace AutoMovieRecoveryObservation {
    * Complete observations own their rows in millimetres and camera data.
    * Clipped, holed or disconnected foreground, malformed admission, and
    * exhausted budgets return refusals with diagnostics. Cancellation is checked
-   * before admission, between scans and before publication. A callback exception
-   * returns failure. Measured support is conditional on supplied calibration and
-   * segmentation.
+   * before admission, between scans and before publication. A callback
+   * exception returns failure. Measured support is conditional on supplied
+   * calibration and segmentation.
    */
   export function observeImages(
     input: IAutoMovieRecoveryImageInput,
@@ -329,38 +339,55 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function observePolyline<Format extends AutoMovieRecoveryCurveFormat>(
     input: IAutoMoviePolylineFitInput,
-    options: Pick<IAutoMovieRecoveryObservationOptions<Format>, "curveFormat" | "cancelled" | "onProgress">,
-  ): IAutoMovieRecoveryResult<AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format>> {
+    options: Pick<
+      IAutoMovieRecoveryObservationOptions<Format>,
+      "curveFormat" | "cancelled" | "onProgress"
+    >,
+  ): IAutoMovieRecoveryResult<
+    AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format>
+  > {
     return observePolylineOperation(input, options);
   }
 
   /**
    * Cut the requested distinct physical planes through registered millimetre
    * triangles. Results retain requested plane order, the normalized physical
-   * frame and curves in the requested basis. Explicit terminal observations
-   * can append probe cuts. Optional lineage and slab callbacks receive source
+   * frame and curves in the requested basis. Explicit terminal observations can
+   * append probe cuts. Optional lineage and slab callbacks receive source
    * evidence. Open contacts, local failures and unsupported terminal or slab
    * evidence produce `partial`. Admission, execution and cancellation failures
    * publish diagnostics without sections.
    */
   export function observeSections<Format extends AutoMovieRecoveryCurveFormat>(
     input: IAutoMovieRecoverySectionsInput,
-    options: Pick<IAutoMovieRecoveryObservationOptions<Format>, "curveFormat" | "cancelled" | "onProgress" | "onSourceLineage" | "onSourceSlab">,
-  ): IAutoMovieRecoveryResult<AutoMovieRecoveryCurveData<IAutoMovieRecoverySections, Format>> {
+    options: Pick<
+      IAutoMovieRecoveryObservationOptions<Format>,
+      | "curveFormat"
+      | "cancelled"
+      | "onProgress"
+      | "onSourceLineage"
+      | "onSourceSlab"
+    >,
+  ): IAutoMovieRecoveryResult<
+    AutoMovieRecoveryCurveData<IAutoMovieRecoverySections, Format>
+  > {
     return observeSectionsOperation(input, options);
   }
 
   /**
-   * Observe explicitly requested slabs between saved sections of one
-   * registered millimetre source. Supply source and selection identities, a
-   * matching physical frame and original section addresses. Saved publication
+   * Observe explicitly requested slabs between saved sections of one registered
+   * millimetre source. Supply source and selection identities, a matching
+   * physical frame and original section addresses. Saved publication
    * associations bind by exact raw cut ordinal and closure. Unqualified
    * coverage returns `partial`; invalid requests, observer failure or
    * cancellation publish diagnostics without slab results.
    */
   export function observeSlabs(
     input: IAutoMovieRecoverySlabsInput,
-    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "onSourceSlab"> = {},
+    options: Pick<
+      IAutoMovieRecoveryOptions,
+      "cancelled" | "onProgress" | "onSourceSlab"
+    > = {},
   ): IAutoMovieRecoveryResult<IAutoMovieRecoverySlabs> {
     return observeSlabsOperation(input, options);
   }
@@ -381,14 +408,17 @@ export namespace AutoMovieRecoveryObservation {
    * Refit selected failed raw contours against their saved section addresses,
    * using the original registered millimetre source and explicitly selected
    * patch budgets. Choose the output basis for the new fits. The result
-   * preserves external original-artifact references and gives new patch
-   * indices only for successful targets. Check `partial` for failed targets or
+   * preserves external original-artifact references and gives new patch indices
+   * only for successful targets. Check `partial` for failed targets or
    * unqualified patch tolerance. Invalid bindings, observer errors and
    * cancellation publish diagnostics without a patch.
    */
   export function resumeContours<Format extends AutoMovieRecoveryCurveFormat>(
     input: IAutoMovieRecoveryContourResumeInput,
-    options: Pick<IAutoMovieRecoveryObservationOptions<Format>, "curveFormat" | "cancelled" | "onProgress">,
+    options: Pick<
+      IAutoMovieRecoveryObservationOptions<Format>,
+      "curveFormat" | "cancelled" | "onProgress"
+    >,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryContourResume<Format>> {
     return resumeContoursOperation(input, options);
   }
@@ -397,9 +427,9 @@ export namespace AutoMovieRecoveryObservation {
    * Transport the phase of a closed observed contour through at least three
    * uniquely ordered persistent anchors. Supply finite millimetre points,
    * unitless periodic phase and the `ordinary-ordered` relation. Omitted
-   * incoming phase uses normalized observed arclength. A conflict or
-   * unresolved seam returns diagnostics and leaves the caller's course intact.
-   * Malformed chart structure throws.
+   * incoming phase uses normalized observed arclength. A conflict or unresolved
+   * seam returns diagnostics and leaves the caller's course intact. Malformed
+   * chart structure throws.
    */
   export function transportChart(
     previous: IAutoMovieRecoveryObservationChartSeed,
@@ -411,22 +441,25 @@ export namespace AutoMovieRecoveryObservation {
 
   /**
    * Prepare the scalar frame and interval index for an immutable registered
-   * millimetre mesh. Omit interval order to use source order. A supplied
-   * scalar window selects intersecting saved intervals. Invalid levels, sweep
-   * axis or observation and realization budgets throw before chart work.
+   * millimetre mesh. Omit interval order to use source order. A supplied scalar
+   * window selects intersecting saved intervals. Invalid levels, sweep axis or
+   * observation and realization budgets throw before chart work.
    */
-  export function prepareAtlasObservationSource(input: Parameters<IAutoMovieRecoveryAtlasObservationSource.Operation>[0]): ReturnType<IAutoMovieRecoveryAtlasObservationSource.Operation> {
+  export function prepareAtlasObservationSource(
+    input: IAutoMovieRecoveryAtlasObservationInput,
+  ): IAutoMovieRecoveryAtlasObservationSource.IResult {
     return RecoveryAtlasObservationSourceImplementation(input);
   }
 
   /**
-   * Measure original source-edge dihedrals for one admitted observed
-   * component. Supply the original oriented face normals and a threshold in
-   * degrees. Return each qualifying physical edge with its two original face
-   * IDs and angle. The component diagnostic receives unresolved normal
-   * arithmetic.
+   * Measure original source-edge dihedrals for one admitted observed component.
+   * Supply the original oriented face normals and a threshold in degrees.
+   * Return each qualifying physical edge with its two original face IDs and
+   * angle. The component diagnostic receives unresolved normal arithmetic.
    */
-  export function observeAtlasCreases(context: Parameters<IAutoMovieRecoveryAtlasObservationCreases.Operation>[0]): ReturnType<IAutoMovieRecoveryAtlasObservationCreases.Operation> {
+  export function observeAtlasCreases(
+    context: IAutoMovieRecoveryAtlasObservationCreases.IContext,
+  ): IAutoMovieRecoveryAtlasObservationCreases.IResult {
     return RecoveryAtlasObservationCreasesImplementation(context);
   }
 
@@ -436,7 +469,9 @@ export namespace AutoMovieRecoveryObservation {
    * Otherwise append each supported piece to the pending chart batch. Preserve
    * the source faces and reasons for unsupported pieces.
    */
-  export function observeAtlasFeatures(context: Parameters<IAutoMovieRecoveryAtlasObservationFeatures.Operation>[0]): ReturnType<IAutoMovieRecoveryAtlasObservationFeatures.Operation> {
+  export function observeAtlasFeatures(
+    context: IAutoMovieRecoveryAtlasObservationFeatures.IContext,
+  ): void {
     return RecoveryAtlasObservationFeaturesImplementation(context);
   }
 
@@ -444,10 +479,12 @@ export namespace AutoMovieRecoveryObservation {
    * Prepare the selected ordinary annulus, four-sided source chart or general
    * disk for a later common boundary-network pass. Keep registered millimetre
    * positions, observed boundary identities and triangle lineage available to
-   * the batch. An invalid component fails preparation or records its reason
-   * for publication.
+   * the batch. An invalid component fails preparation or records its reason for
+   * publication.
    */
-  export function observeAtlasChart(context: Parameters<IAutoMovieRecoveryAtlasObservationChart.Operation>[0]): ReturnType<IAutoMovieRecoveryAtlasObservationChart.Operation> {
+  export function observeAtlasChart(
+    context: IAutoMovieRecoveryAtlasObservationChart.IContext,
+  ): void {
     return RecoveryAtlasObservationChartImplementation(context);
   }
 
@@ -458,7 +495,9 @@ export namespace AutoMovieRecoveryObservation {
    * transfers fitted charts and records unsupported components before
    * requesting realization.
    */
-  export function publishAtlasObservation(context: Parameters<IAutoMovieRecoveryAtlasObservationPublish.Operation>[0]): ReturnType<IAutoMovieRecoveryAtlasObservationPublish.Operation> {
+  export function publishAtlasObservation(
+    context: IAutoMovieRecoveryAtlasObservationPublish.IContext,
+  ): IAutoMovieRecoveryAtlasObservation {
     return RecoveryAtlasObservationPublishImplementation(context);
   }
 
@@ -469,19 +508,22 @@ export namespace AutoMovieRecoveryObservation {
    * collapsed incidence and unrepresentable phase throw. Missing banks remain
    * diagnostic.
    */
-  export function reconcileChartBoundaryNetwork(input: Parameters<IAutoMovieRecoveryChartBoundaryNetwork.Operation>[0]): ReturnType<IAutoMovieRecoveryChartBoundaryNetwork.Operation> {
+  export function reconcileChartBoundaryNetwork(
+    input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+  ): IAutoMovieRecoveryChartBoundaryNetwork.IResult {
     return RecoveryChartBoundaryNetworkImplementation(input);
   }
 
   /**
    * Cut one admitted genus-zero annular mesh into a private four-sided disk
    * along existing source edges. Supply two disjoint oriented boundary cycles
-   * and their endpoint identities in the millimetre chart. Return the
-   * resulting bottom and top cycles and duplicated left and right seam.
-   * Invalid incidence, collapsed edges or an intervening boundary contact
-   * throw.
+   * and their endpoint identities in the millimetre chart. Return the resulting
+   * bottom and top cycles and duplicated left and right seam. Invalid
+   * incidence, collapsed edges or an intervening boundary contact throw.
    */
-  export function prepareAnnularChart(input: Parameters<IAutoMovieRecoveryAnnularChartPreparation.Operation>[0]): ReturnType<IAutoMovieRecoveryAnnularChartPreparation.Operation> {
+  export function prepareAnnularChart(
+    input: IAutoMovieRecoveryAnnularChartPreparation.IInput,
+  ): IAutoMovieRecoveryAnnularChartPreparation.IResult {
     return RecoveryAnnularChartImplementation(input);
   }
 
@@ -489,28 +531,32 @@ export namespace AutoMovieRecoveryObservation {
    * Divides one oriented triangle disk into four equal-arclength sides.
    *
    * Supply finite coordinates in millimetres, physical vertex keys and the
-   * complete oriented boundary. A qualified maximum corner turn anchors
-   * the chart, using the physical keys and cyclic order to distinguish ties.
-   * Without a qualified corner the least key anchors it. Quarter positions
-   * may subdivide their incident boundary faces. The top and left sides
-   * reverse their boundary order for increasing chart parameters.
+   * complete oriented boundary. A qualified maximum corner turn anchors the
+   * chart, using the physical keys and cyclic order to distinguish ties.
+   * Without a qualified corner the least key anchors it. Quarter positions may
+   * subdivide their incident boundary faces. The top and left sides reverse
+   * their boundary order for increasing chart parameters.
    *
-   * The result owns the chart arrays and reports measured perimeter and
-   * corner selection. Ambiguous anchors, invalid topology or unrepresentable
-   * geometry throw with the disk diagnostic.
+   * The result owns the chart arrays and reports measured perimeter and corner
+   * selection. Ambiguous anchors, invalid topology or unrepresentable geometry
+   * throw with the disk diagnostic.
    */
-  export function prepareDiskChart(input: Parameters<IAutoMovieRecoveryDiskChart.Operation>[0]): ReturnType<IAutoMovieRecoveryDiskChart.Operation> {
+  export function prepareDiskChart(
+    input: IAutoMovieRecoveryDiskChart.Input,
+  ): IAutoMovieRecoveryDiskChart.Result {
     return RecoveryDiskChartImplementation(input);
   }
 
   /**
    * Prepare a private disk from an orientable genus-zero component with
-   * multiple boundaries by choosing cuts between its observed cycles.
-   * Positions and measured cut lengths are in millimetres. Preserve source
-   * keys across duplicated cut banks. An invalid topology or incomplete safe
-   * cut throws through the supplied diagnostic policy.
+   * multiple boundaries by choosing cuts between its observed cycles. Positions
+   * and measured cut lengths are in millimetres. Preserve source keys across
+   * duplicated cut banks. An invalid topology or incomplete safe cut throws
+   * through the supplied diagnostic policy.
    */
-  export function analyzeMultiBoundaryChart(input: Parameters<IAutoMovieRecoveryMultiBoundaryChart.Operation>[0]): ReturnType<IAutoMovieRecoveryMultiBoundaryChart.Operation> {
+  export function analyzeMultiBoundaryChart(
+    input: IAutoMovieRecoveryMultiBoundaryChart.Input,
+  ): IAutoMovieRecoveryMultiBoundaryChart.Result {
     return RecoveryMultiBoundaryChartImplementation(input);
   }
 
@@ -521,7 +567,9 @@ export namespace AutoMovieRecoveryObservation {
    * UV position. Invalid coverage, collapsed bounds or exhausted leaf budget
    * throw.
    */
-  export function prepareChartCollar(input: Parameters<IAutoMovieRecoveryChartCollar.Operation>[0]): ReturnType<IAutoMovieRecoveryChartCollar.Operation> {
+  export function prepareChartCollar(
+    input: IAutoMovieRecoveryChartCollar.IInput,
+  ): IAutoMovieRecoveryChartCollar.IResult {
     return RecoveryChartCollarImplementation(input);
   }
 
@@ -532,7 +580,9 @@ export namespace AutoMovieRecoveryObservation {
    * physical-gradient observations carry the supplied exchange length in
    * millimetres. Invalid coverage or unresolved observation limits throw.
    */
-  export function collectChartAreaObservations(input: Parameters<IAutoMovieRecoveryChartAreaObservations.Operation>[0]): ReturnType<IAutoMovieRecoveryChartAreaObservations.Operation> {
+  export function collectChartAreaObservations(
+    input: IAutoMovieRecoveryChartAreaObservations.IInput,
+  ): IAutoMovieRecoveryChartAreaObservations.IResult {
     return RecoveryChartAreaObservationsImplementation(input);
   }
 
@@ -541,8 +591,9 @@ export namespace AutoMovieRecoveryObservation {
    *
    * Keep the supplied source arrays and boundary owner valid until the iterator
    * finishes. If the shared network fails, each chart tries its own network.
-   * Read the receipt's `type` for network refusal, local fit refusal or a retained
-   * fit. A fit's qualification and shared-boundary continuity remain independent.
+   * Read the receipt's `type` for network refusal, local fit refusal or a
+   * retained fit. A fit's qualification and shared-boundary continuity remain
+   * independent.
    */
   export function* assembleChartBatch(
     input: IAutoMovieRecoveryChartBatch.IInput,
@@ -551,15 +602,14 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Yield one finite chart position row and, when supplied, its two
-   * physical-gradient rows. Pass finite unit-square UV, millimetre targets
-   * and finite nonzero tangent operators. A malformed observation or
-   * unrepresentable derivative row throws when requested. Earlier valid rows
-   * remain available to the caller.
+   * Yield one chart position row and, when supplied, its two physical-gradient
+   * rows. Pass unit-square UV, millimetre targets and nonzero tangent
+   * operators. An out-of-chart observation or zero operator throws when
+   * requested. Earlier valid rows remain available to the caller.
    */
   export function* streamChartFitRows(
-    sample: Parameters<IAutoMovieRecoveryChartFitRows.Operation>[0],
-  ): ReturnType<IAutoMovieRecoveryChartFitRows.Operation> {
+    sample: IAutoMovieRecoveryChartFitRows.ISample,
+  ): Generator<IAutoMovieRecoveryChartFitRows.IRow, void, void> {
     yield* streamChartFitRowsImplementation(sample);
   }
 
@@ -569,7 +619,9 @@ export namespace AutoMovieRecoveryObservation {
    * including reversed uses. Records list unmatched spans when neighboring
    * partitions differ. Conflicting values at one declared address throw.
    */
-  export function assembleRecoveryChart(charts: Parameters<IAutoMovieRecoveryChartAssembly.Operation>[0]): ReturnType<IAutoMovieRecoveryChartAssembly.Operation> {
+  export function assembleRecoveryChart(
+    charts: IAutoMovieRecoveryChartAssembly.ICharts,
+  ): IAutoMovieRecoveryChartAssembly.IResult {
     return RecoveryChartAssemblyImplementation(charts);
   }
 
@@ -580,18 +632,23 @@ export namespace AutoMovieRecoveryObservation {
    * measurement for an existing path throws. Keep the owner alive across all
    * chart requests in the selected network.
    */
-  export function createChartBoundary(policy: Parameters<IAutoMovieRecoveryChartBoundary.Operation>[0]): ReturnType<IAutoMovieRecoveryChartBoundary.Operation> {
+  export function createChartBoundary(
+    policy: IAutoMovieRecoveryChartBoundary.IPolicy,
+  ): IAutoMovieRecoveryChartBoundary.IResult {
     return RecoveryChartBoundaryImplementation(policy);
   }
 
   /**
    * Insert registered base-edge cuts into the copied chart banks. Use registry
    * state from the same boundary selection. Preserve original triangle order
-   * where faces are split and return the maximum measured point displacement
-   * in millimetres. Invalid ancestry, reversed incidence or a collapsed
-   * refined triangle throws.
+   * where faces are split and return the maximum measured point displacement in
+   * millimetres. Invalid ancestry, reversed incidence or a collapsed refined
+   * triangle throws.
    */
-  export function augmentChartBoundaryNetwork(input: Parameters<IAutoMovieRecoveryChartBoundaryNetworkAugment.Operation>[0], context: Parameters<IAutoMovieRecoveryChartBoundaryNetworkAugment.Operation>[1]): ReturnType<IAutoMovieRecoveryChartBoundaryNetworkAugment.Operation> {
+  export function augmentChartBoundaryNetwork(
+    input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+    context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
+  ): number {
     return RecoveryChartBoundaryNetworkAugmentImplementation(input, context);
   }
 
@@ -601,18 +658,22 @@ export namespace AutoMovieRecoveryObservation {
    * with piece authority and normalized phase. Ambiguous or collapsed graph
    * segments throw.
    */
-  export function bindChartBoundaryNetwork(input: Parameters<IAutoMovieRecoveryChartBoundaryNetworkBindings.Operation>[0], context: Parameters<IAutoMovieRecoveryChartBoundaryNetworkBindings.Operation>[1]): ReturnType<IAutoMovieRecoveryChartBoundaryNetworkBindings.Operation> {
+  export function bindChartBoundaryNetwork(
+    input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+    context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
+  ): IAutoMovieRecoveryChartBoundaryNetwork.IResult {
     return RecoveryChartBoundaryNetworkBindingsImplementation(input, context);
   }
 
   /**
    * Create the registry for one selected boundary network. Borrow its
-   * millimetre inputs and copy chart banks for later augmentation.
-   * Canonicalize insertion fractions under ordered base-edge identities.
-   * Conflicting keys, invalid insertion provenance or ambiguous chart identity
-   * throw.
+   * millimetre inputs and copy chart banks for later augmentation. Canonicalize
+   * insertion fractions under ordered base-edge identities. Conflicting keys,
+   * invalid insertion provenance or ambiguous chart identity throw.
    */
-  export function createChartBoundaryNetworkRegistry(input: Parameters<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation>[0]): ReturnType<IAutoMovieRecoveryChartBoundaryNetworkRegistry.Operation> {
+  export function createChartBoundaryNetworkRegistry(
+    input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
+  ): IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult {
     return RecoveryChartBoundaryNetworkRegistryImplementation(input);
   }
 
@@ -626,7 +687,9 @@ export namespace AutoMovieRecoveryObservation {
    * attempt cap is exhausted. Malformed data, invalid budgets and a
    * nonrepresentable Gram row norm throw.
    */
-  export function solveChartBox(input: Parameters<IAutoMovieRecoveryChartBoxSolve.Operation>[0]): ReturnType<IAutoMovieRecoveryChartBoxSolve.Operation> {
+  export function solveChartBox(
+    input: IAutoMovieRecoveryChartBoxSolve.IInput,
+  ): IAutoMovieRecoveryChartBoxSolve.IResult {
     return RecoveryChartBoxSolveImplementation(input);
   }
 
@@ -636,9 +699,11 @@ export namespace AutoMovieRecoveryObservation {
    * signed coefficients, combine duplicate terms and omit exact zero sums.
    * Supply finite fixed positions and weights, valid integer IDs, a positive
    * safe term cap and a nonnegative safe depth cap. Cycles, conflicts, budget
-   * exhaustion and nonfinite composition throw.
+   * exhaustion and overflowing composition throw.
    */
-  export function relateChartControls(input: Parameters<IAutoMovieRecoveryChartControlRelations.Operation>[0]): ReturnType<IAutoMovieRecoveryChartControlRelations.Operation> {
+  export function relateChartControls(
+    input: IAutoMovieRecoveryChartControlRelations.IInput,
+  ): IAutoMovieRecoveryChartControlRelations.IResult {
     return RecoveryChartControlRelationsImplementation(input);
   }
 
@@ -646,9 +711,11 @@ export namespace AutoMovieRecoveryObservation {
    * Admit one chart enclosure, control registry and weighted observations
    * before building a sparse fit. Positions and enclosure use millimetres. The
    * returned preparation carries the origin and scale that normalize the fit.
-   * An unrepresentable box, bad identities or invalid weights throw.
+   * An unordered box, bad identities or nonpositive weights throw.
    */
-  export function prepareChartFit(input: Parameters<IAutoMovieRecoveryChartFitPrepare.Operation>[0]): ReturnType<IAutoMovieRecoveryChartFitPrepare.Operation> {
+  export function prepareChartFit(
+    input: IAutoMovieRecoveryChartFit.Input,
+  ): IAutoMovieRecoveryChartFitPrepare.IResult {
     return RecoveryChartFitPrepareImplementation(input);
   }
 
@@ -658,8 +725,18 @@ export namespace AutoMovieRecoveryObservation {
    * work. Keep the separate physical-gradient contribution visible when
    * present.
    */
-  export function createChartFitReport(input: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[0], prepared: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[1], system: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[2], solution: Parameters<IAutoMovieRecoveryChartFitReport.Operation>[3]): ReturnType<IAutoMovieRecoveryChartFitReport.Operation> {
-    return RecoveryChartFitReportImplementation(input, prepared, system, solution);
+  export function createChartFitReport(
+    input: IAutoMovieRecoveryChartFit.Input,
+    prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
+    system: IAutoMovieRecoveryChartFitSystem.IResult,
+    solution: IAutoMovieRecoveryChartFitSolve.IResult,
+  ): IAutoMovieRecoveryChartFit.Result {
+    return RecoveryChartFitReportImplementation(
+      input,
+      prepared,
+      system,
+      solution,
+    );
   }
 
   /**
@@ -669,28 +746,36 @@ export namespace AutoMovieRecoveryObservation {
    * midpoint displacement bounds. Malformed incidence, topology or collapsed
    * refinement throws.
    */
-  export function createFeatureChartCuts(input: Parameters<IAutoMovieRecoveryFeatureChartCuts.Operation>[0]): ReturnType<IAutoMovieRecoveryFeatureChartCuts.Operation> {
+  export function createFeatureChartCuts(
+    input: IAutoMovieRecoveryFeatureChartCuts.IInput,
+  ): IAutoMovieRecoveryFeatureChartCuts.IResult {
     return RecoveryFeatureChartCutsImplementation(input);
   }
 
   /**
    * Solve the prepared chart's sparse bounded control problem and reconstruct
    * its original millimetre coefficient registry. A warm start, when supplied,
-   * must be finite and inside the original enclosure. A nonrepresentable or
+   * must address every coefficient inside the original enclosure. An
    * unqualified reconstruction throws.
    */
-  export function solveChartFit(input: Parameters<IAutoMovieRecoveryChartFitSolve.Operation>[0], prepared: Parameters<IAutoMovieRecoveryChartFitSolve.Operation>[1], system: Parameters<IAutoMovieRecoveryChartFitSolve.Operation>[2]): ReturnType<IAutoMovieRecoveryChartFitSolve.Operation> {
+  export function solveChartFit(
+    input: IAutoMovieRecoveryChartFit.Input,
+    prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
+    system: IAutoMovieRecoveryChartFitSystem.IResult,
+  ): IAutoMovieRecoveryChartFitSolve.IResult {
     return RecoveryChartFitSolveImplementation(input, prepared, system);
   }
 
   /**
    * Assemble weighted sparse normal equations from admitted chart
-   * correspondence rows. Include optional signed physical-gradient
-   * observations in the same declared units. Keep rank results and unsupported
-   * information separate from the numerical system. Malformed chart-local rows
-   * throw.
+   * correspondence rows. Include optional signed physical-gradient observations
+   * in the same declared units. Keep rank results and unsupported information
+   * separate from the numerical system. Malformed chart-local rows throw.
    */
-  export function createChartFitSystem(input: Parameters<IAutoMovieRecoveryChartFitSystem.Operation>[0], prepared: Parameters<IAutoMovieRecoveryChartFitSystem.Operation>[1]): ReturnType<IAutoMovieRecoveryChartFitSystem.Operation> {
+  export function createChartFitSystem(
+    input: IAutoMovieRecoveryChartFit.Input,
+    prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
+  ): IAutoMovieRecoveryChartFitSystem.IResult {
     return RecoveryChartFitSystemImplementation(input, prepared);
   }
 
@@ -700,7 +785,9 @@ export namespace AutoMovieRecoveryObservation {
    * orientation. Internal master edges keep their fitted coefficient owners.
    * Incompatible declarations or restrictions throw.
    */
-  export function assembleChartLeaf(charts: Parameters<IAutoMovieRecoveryChartLeafAssembly.Operation>[0]): ReturnType<IAutoMovieRecoveryChartLeafAssembly.Operation> {
+  export function assembleChartLeaf(
+    charts: IAutoMovieRecoveryChartLeafAssembly.ICharts,
+  ): IAutoMovieRecoveryChartLeafAssembly.IResult {
     return RecoveryChartLeafAssemblyImplementation(charts);
   }
 
@@ -711,7 +798,9 @@ export namespace AutoMovieRecoveryObservation {
    * nonnested overlaps, inconsistent equations or exceeded control counts
    * throw.
    */
-  export function createChartLeafControls(input: Parameters<IAutoMovieRecoveryChartLeafControls.Operation>[0]): ReturnType<IAutoMovieRecoveryChartLeafControls.Operation> {
+  export function createChartLeafControls(
+    input: IAutoMovieRecoveryChartLeafControls.Input,
+  ): IAutoMovieRecoveryChartLeafControls.Result {
     return RecoveryChartLeafControlsImplementation(input);
   }
 
@@ -719,11 +808,12 @@ export namespace AutoMovieRecoveryObservation {
    * Fit a boundary collar and its bicubic leaf fields to observed
    * piecewise-linear source positions. Supply a chart enclosure and fit, row
    * and refinement budgets. An optional millimetre exchange length adds
-   * physical-gradient rows. Attempted refinements retain the previous
-   * candidate unless the objective improves without increasing original
-   * position RMS.
+   * physical-gradient rows. Attempted refinements retain the previous candidate
+   * unless the objective improves without increasing original position RMS.
    */
-  export function fitChartLeaf(input: Parameters<IAutoMovieRecoveryChartLeafFit.Operation>[0]): ReturnType<IAutoMovieRecoveryChartLeafFit.Operation> {
+  export function fitChartLeaf(
+    input: IAutoMovieRecoveryChartLeafFit.Input,
+  ): IAutoMovieRecoveryChartLeafFit.Result {
     return RecoveryChartLeafFitImplementation(input);
   }
 
@@ -734,7 +824,9 @@ export namespace AutoMovieRecoveryObservation {
    * derivative targets to millimetres. Unresolved geometry or arithmetic
    * throws.
    */
-  export function createChartPhysicalJet(input: Parameters<IAutoMovieRecoveryChartPhysicalJet.Operation>[0]): ReturnType<IAutoMovieRecoveryChartPhysicalJet.Operation> {
+  export function createChartPhysicalJet(
+    input: IAutoMovieRecoveryChartPhysicalJet.IInput,
+  ): IAutoMovieRecoveryChartPhysicalJet.IResult {
     return RecoveryChartPhysicalJetImplementation(input);
   }
 
@@ -744,7 +836,9 @@ export namespace AutoMovieRecoveryObservation {
    * split positions and stable leaf IDs. Invalid coverage, colliding child IDs
    * or an exceeded leaf budget throw without changing the input.
    */
-  export function closeChartRefinement(input: Parameters<IAutoMovieRecoveryChartRefinementClosure.Operation>[0]): ReturnType<IAutoMovieRecoveryChartRefinementClosure.Operation> {
+  export function closeChartRefinement(
+    input: IAutoMovieRecoveryChartRefinementClosure.IInput,
+  ): IAutoMovieRecoveryChartRefinementClosure.IResult {
     return RecoveryChartRefinementClosureImplementation(input);
   }
 
@@ -755,7 +849,11 @@ export namespace AutoMovieRecoveryObservation {
    * ascending order. Results report unclassified connectivity, boundary and
    * contact evidence.
    */
-  export function createEventRegion(source: Parameters<IAutoMovieRecoveryEventRegion.Operation>[0]): ReturnType<IAutoMovieRecoveryEventRegion.Operation> {
+  export function createEventRegion(
+    source: IAutoMovieRecoveryEventRegion.Source,
+  ): (
+    query: IAutoMovieRecoveryEventRegion.Query,
+  ) => IAutoMovieRecoveryEventRegion.Result {
     return RecoveryEventRegionImplementation(source);
   }
 
@@ -765,7 +863,11 @@ export namespace AutoMovieRecoveryObservation {
    * and their original face and edge associations. Invalid bounds, candidate
    * addresses or lost source-edge support throw.
    */
-  export function createEventRegionCells(source: Parameters<IAutoMovieRecoveryEventRegionCells.Operation>[0], prepared: Parameters<IAutoMovieRecoveryEventRegionCells.Operation>[1], query: Parameters<IAutoMovieRecoveryEventRegionCells.Operation>[2]): ReturnType<IAutoMovieRecoveryEventRegionCells.Operation> {
+  export function createEventRegionCells(
+    source: IAutoMovieRecoveryEventRegion.Source,
+    prepared: IAutoMovieRecoveryEventRegionSource.IResult,
+    query: IAutoMovieRecoveryEventRegion.Query,
+  ): IAutoMovieRecoveryEventRegionCells.IResult {
     return RecoveryEventRegionCellsImplementation(source, prepared, query);
   }
 
@@ -775,27 +877,45 @@ export namespace AutoMovieRecoveryObservation {
    * original support and qualification reasons; port metadata alone carries no
    * fitted chart.
    */
-  export function createEventRegionPorts(source: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[0], prepared: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[1], work: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[2], topology: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[3], query: Parameters<IAutoMovieRecoveryEventRegionPorts.Operation>[4]): ReturnType<IAutoMovieRecoveryEventRegionPorts.Operation> {
-    return RecoveryEventRegionPortsImplementation(source, prepared, work, topology, query);
+  export function createEventRegionPorts(
+    source: IAutoMovieRecoveryEventRegion.Source,
+    prepared: IAutoMovieRecoveryEventRegionSource.IResult,
+    work: IAutoMovieRecoveryEventRegionCells.IResult,
+    topology: IAutoMovieRecoveryEventRegionTopology.IResult,
+    query: IAutoMovieRecoveryEventRegion.Query,
+  ): IAutoMovieRecoveryEventRegion.Result {
+    return RecoveryEventRegionPortsImplementation(
+      source,
+      prepared,
+      work,
+      topology,
+      query,
+    );
   }
 
   /**
    * Prepare source incidence, exact duplicate/collapse evidence and scalar
-   * ranks for reusable event-region queries. Supply ordered source geometry
-   * and aligned finite millimetre heights. Malformed source addresses or
+   * ranks for reusable event-region queries. Supply ordered source geometry and
+   * aligned finite millimetre heights. Malformed source addresses or
    * inconsistent scalar data throw.
    */
-  export function createEventRegionSource(source: Parameters<IAutoMovieRecoveryEventRegionSource.Operation>[0]): ReturnType<IAutoMovieRecoveryEventRegionSource.Operation> {
+  export function createEventRegionSource(
+    source: IAutoMovieRecoveryEventRegion.Source,
+  ): IAutoMovieRecoveryEventRegionSource.IResult {
     return RecoveryEventRegionSourceImplementation(source);
   }
 
   /**
    * Describe components and boundary incidence in one clipped cell query.
-   * Report orientability, vertex links, cycles and local unsupported
-   * conditions from the supplied private incidence. Keep topology and later
-   * chart qualification separate.
+   * Report orientability, vertex links, cycles and local unsupported conditions
+   * from the supplied private incidence. Keep topology and later chart
+   * qualification separate.
    */
-  export function createEventRegionTopology(_source: Parameters<IAutoMovieRecoveryEventRegionTopology.Operation>[0], prepared: Parameters<IAutoMovieRecoveryEventRegionTopology.Operation>[1], work: Parameters<IAutoMovieRecoveryEventRegionTopology.Operation>[2]): ReturnType<IAutoMovieRecoveryEventRegionTopology.Operation> {
+  export function createEventRegionTopology(
+    _source: IAutoMovieRecoveryEventRegion.Source,
+    prepared: IAutoMovieRecoveryEventRegionSource.IResult,
+    work: IAutoMovieRecoveryEventRegionCells.IResult,
+  ): IAutoMovieRecoveryEventRegionTopology.IResult {
     return RecoveryEventRegionTopologyImplementation(_source, prepared, work);
   }
 
@@ -804,18 +924,30 @@ export namespace AutoMovieRecoveryObservation {
    * order. Supply indexed source positions in millimetres. Each output vector
    * has square-millimetre components and magnitude twice the face area.
    */
-  export function computeAtlasObservationNormals(input: IAutoMovieRecoveryAtlasObservationInput): number[][] {
+  export function computeAtlasObservationNormals(
+    input: IAutoMovieRecoveryAtlasObservationInput,
+  ): number[][] {
     return RecoveryAtlasObservationNormalsImplementation(input);
   }
 
   /**
-   * Describe maximal declared feature paths and both coherent cut banks.
-   * Supply the prepared original edge, face and occurrence associations.
-   * Return source lineage along each path so its reverse bank retains the same
-   * physical identity.
+   * Describe maximal declared feature paths and both coherent cut banks. Supply
+   * the prepared original edge, face and occurrence associations. Return source
+   * lineage along each path so its reverse bank retains the same physical
+   * identity.
    */
-  export function extractFeatureChartSeams(context: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[0], fail: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[1], edge: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[2], lex: Parameters<IAutoMovieRecoveryFeatureChartCutsSeams.Operation>[3]): ReturnType<IAutoMovieRecoveryFeatureChartCutsSeams.Operation> {
-    return RecoveryFeatureChartCutsSeamsImplementation(context, fail, edge, lex);
+  export function extractFeatureChartSeams(
+    context: IAutoMovieRecoveryFeatureChartCutsSeams.IContext,
+    fail: (reason: string) => never,
+    edge: (a: number, b: number) => string,
+    lex: (a: string, b: string) => number,
+  ): IAutoMovieRecoveryFeatureChartCuts.IResult {
+    return RecoveryFeatureChartCutsSeamsImplementation(
+      context,
+      fail,
+      edge,
+      lex,
+    );
   }
 
   /**
@@ -824,8 +956,31 @@ export namespace AutoMovieRecoveryObservation {
    * and physical key lineage across the split. A rounded midpoint that
    * collapses to an endpoint fails through the supplied handler.
    */
-  export function subdivideFeatureChartCuts(input: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[0], source: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[1], features: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[2], collisions: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[3], physicalPositions: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[4], analyze: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[5], fail: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[6], edge: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[7], lex: Parameters<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation>[8]): ReturnType<IAutoMovieRecoveryFeatureChartCutsSubdivide.Operation> {
-    return RecoveryFeatureChartCutsSubdivideImplementation(input, source, features, collisions, physicalPositions, analyze, fail, edge, lex);
+  export function subdivideFeatureChartCuts(
+    input: IAutoMovieRecoveryFeatureChartCuts.IInput,
+    source: IAutoMovieRecoveryObservedMeshTopology,
+    features: Map<string, IAutoMovieRecoveryIndexedCrease>,
+    collisions: Set<string>,
+    physicalPositions: Map<string, Readonly<AutoMovieVector3Tuple>>,
+    analyze: (
+      vertices: readonly Readonly<AutoMovieVector3Tuple>[],
+      triangles: readonly (readonly [number, number, number])[],
+    ) => IAutoMovieRecoveryObservedMeshTopology,
+    fail: (reason: string) => never,
+    edge: (a: number, b: number) => string,
+    lex: (a: string, b: string) => number,
+  ): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
+    return RecoveryFeatureChartCutsSubdivideImplementation(
+      input,
+      source,
+      features,
+      collisions,
+      physicalPositions,
+      analyze,
+      fail,
+      edge,
+      lex,
+    );
   }
 
   /**
@@ -834,13 +989,16 @@ export namespace AutoMovieRecoveryObservation {
    *
    * The observer accepts oriented triangles with safe integer addresses in the
    * supplied millimetre positions. It reports measured areas, unit normals,
-   * boundary cycles and edge-connected components in source order. Malformed
-   * or unrepresentable topology calls the supplied failure handler.
+   * boundary cycles and edge-connected components in source order. Malformed or
+   * unrepresentable topology calls the supplied failure handler.
    */
-  export function inspectFeatureChartTopology(fail: (reason: string) => never, edge: (a: number, b: number) => string): (
-  vertices: readonly Readonly<AutoMovieVector3Tuple>[],
-  triangles: readonly (readonly [number, number, number])[],
-) => IAutoMovieRecoveryObservedMeshTopology {
+  export function inspectFeatureChartTopology(
+    fail: (reason: string) => never,
+    edge: (a: number, b: number) => string,
+  ): (
+    vertices: readonly Readonly<AutoMovieVector3Tuple>[],
+    triangles: readonly (readonly [number, number, number])[],
+  ) => IAutoMovieRecoveryObservedMeshTopology {
     return RecoveryFeatureChartCutsTopologyImplementation(fail, edge);
   }
 
@@ -850,7 +1008,9 @@ export namespace AutoMovieRecoveryObservation {
    * unqualified components and exhausted chart capacity remain explicit
    * unsupported records.
    */
-  export function prepareFeatureChart(input: Parameters<IAutoMovieRecoveryFeatureChartPreparation.Operation>[0]): ReturnType<IAutoMovieRecoveryFeatureChartPreparation.Operation> {
+  export function prepareFeatureChart(
+    input: IAutoMovieRecoveryFeatureChartPreparation.IInput,
+  ): IAutoMovieRecoveryFeatureChartPreparation.IResult {
     return RecoveryFeatureChartPreparationImplementation(input);
   }
 
@@ -860,7 +1020,9 @@ export namespace AutoMovieRecoveryObservation {
    * stays absent. Source geometry and extra runtime properties stay with the
    * caller.
    */
-  export function createObservationPolicy(input: IAutoMovieRecoveryInput): Omit<IAutoMovieRecoveryInput, "verticesMm" | "triangles"> {
+  export function createObservationPolicy(
+    input: IAutoMovieRecoveryInput,
+  ): Omit<IAutoMovieRecoveryInput, "verticesMm" | "triangles"> {
     return createRecoveryObservationPolicyImplementation(input);
   }
 
@@ -869,7 +1031,9 @@ export namespace AutoMovieRecoveryObservation {
    * JSON strings. Preserve finite measurements in their original units and
    * signed zero in memory.
    */
-  export function encodeDiagnosticNumber(value: number): AutoMovieDiagnosticNumber {
+  export function encodeDiagnosticNumber(
+    value: number,
+  ): AutoMovieDiagnosticNumber {
     return encodeRecoveryDiagnosticNumberImplementation(value);
   }
 
@@ -879,8 +1043,20 @@ export namespace AutoMovieRecoveryObservation {
    * that pixel axis. Return a new raster of the same dimensions. Supply
    * positive dimensions, matching storage and positive sigma.
    */
-  export function filterImageGaussian(source: Float64Array, width: number, height: number, sigma: number, derivative?: "none" | "x" | "y"): Float64Array {
-    return filterRecoveryImageGaussianImplementation(source, width, height, sigma, derivative);
+  export function filterImageGaussian(
+    source: Float64Array,
+    width: number,
+    height: number,
+    sigma: number,
+    derivative?: "none" | "x" | "y",
+  ): Float64Array {
+    return filterRecoveryImageGaussianImplementation(
+      source,
+      width,
+      height,
+      sigma,
+      derivative,
+    );
   }
 
   /**
@@ -888,13 +1064,13 @@ export namespace AutoMovieRecoveryObservation {
    *
    * Repeated control IDs combine in input order using binary64 addition. The
    * resulting coefficients and the common box values define an exact dyadic
-   * calculation. Endpoints round outward and `minimumDistanceMm` is approximate.
-   * `infeasibleAtTolerance` uses the exact strict comparison for this row, so
-   * equality is admitted. Joint feasibility across rows requires a separate fit.
+   * calculation. Endpoints round outward and `minimumDistanceMm` is
+   * approximate. `infeasibleAtTolerance` uses the exact strict comparison for
+   * this row, so equality is admitted. Joint feasibility across rows requires a
+   * separate fit.
    *
-   * @throws If the row has nonfinite values, unordered bounds, invalid control
-   * IDs, a nonpositive tolerance, an invalid or exceeded raw-term limit, or an
-   * unrepresentable result.
+   * @throws If the row has unordered bounds, negative control IDs, a
+   *   nonpositive tolerance, or an invalid or exceeded raw-term limit.
    */
   export function computeReachableChartBox(
     input: IAutoMovieAffineBoxBound.IInput,

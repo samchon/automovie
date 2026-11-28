@@ -376,9 +376,9 @@ export namespace WorkoutLying {
       route: (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => {
-        const pedal = (
+        function pedal(
           down: AutoMovieHumanSide,
-        ): IAutoMovieMotionHumanExerciseKey.IKey => {
+        ): IAutoMovieMotionHumanExerciseKey.IKey {
           const low: IAutoMovieMotionHumanExerciseKey.ILimb = {
             hip: 60,
             knee: 30,
@@ -394,7 +394,7 @@ export namespace WorkoutLying {
             down === "left" ? low : high,
             down === "left" ? high : low,
           );
-        };
+        }
         return [
           WorkoutKind.step(pedal("left"), 0.4, "leftDown", "leftBottom"),
           WorkoutKind.step(pedal("right"), 0.4, "rightDown", "rightBottom"),
@@ -406,21 +406,23 @@ export namespace WorkoutLying {
   /*
    * Hook lying: on the back, the knees bent and the feet flat.
    */
-  const hook = (
+  function hook(
     body: IAutoMovieMotionHumanBody,
     arms: IAutoMovieMotionHumanExerciseKey.ILimb,
-  ): IAutoMovieMotionHumanExerciseKey.IKey =>
-    ExerciseKey.from(
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    return ExerciseKey.from(
       body,
       { pitch: -90 },
       { hip: 45, knee: 90, ankle: -45, ...arms },
     );
+  }
 
   /*
    * Sitting on the floor with the legs straight ahead.
    */
-  const longSit = (
+  function longSit(
     body: IAutoMovieMotionHumanBody,
-  ): IAutoMovieMotionHumanExerciseKey.IKey =>
-    ExerciseKey.from(body, {}, { hip: 90, shoulder: 30, elbow: 20 });
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    return ExerciseKey.from(body, {}, { hip: 90, shoulder: 30, elbow: 20 });
+  }
 }

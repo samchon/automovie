@@ -32,8 +32,8 @@ export function test_recovery_internal_create_camera_scene_feasible_routing(): v
     createRecoverySceneNumericalFixture();
   const charts: ReturnType<typeof AutoMovieRecoveryCameraMap.admitCameraScene> =
     AutoMovieRecoveryCameraMap.admitCameraScene(fixture.input);
-  const request: () => IAutoMovieRecoveryFeasibleJointOptions =
-    (): IAutoMovieRecoveryFeasibleJointOptions => ({
+  function request(): IAutoMovieRecoveryFeasibleJointOptions {
+    return {
       directionBudget: {
         maxIterations: 10000,
         maxEntries: 25000,
@@ -43,7 +43,8 @@ export function test_recovery_internal_create_camera_scene_feasible_routing(): v
       sqpAcceleration: true,
       adaptiveRegularization: true,
       laggedLagrangianMetric: true,
-    });
+    };
+  }
   const before: string = JSON.stringify({
     features: fixture.features,
     pairs: fixture.pairs,
@@ -63,7 +64,7 @@ export function test_recovery_internal_create_camera_scene_feasible_routing(): v
   TestValidator.predicate(
     "explicit method uses both checkpoints without bypassing the original ceiling",
     routed.status === "accepted-sparse-component" &&
-      routed.seed.status === "accepted-relative-pose" &&
+      routed.seed.success &&
       routed.seed.refusalReasons.length === 0 &&
       routed.seed.consensus.inliers >=
         fixture.input.seedPolicy.minimumInliers &&

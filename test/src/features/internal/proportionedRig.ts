@@ -10,35 +10,32 @@ import type { IProportions } from "./IProportions";
 import { LEG_BONES } from "./LEG_BONES";
 import { retargetRestAt as restAt } from "./retargetRestAt";
 
-/** Build the existing synthetic rig with independently scaled limb-group offsets; at unit proportions its authored hips height is 1, ankle is (+/-0.1, 0.1, 0.1) and head height is 1.75 metres. These are test conventions, not anatomical measurements. */
-export const proportionedRig: (
-  id: string,
-  proportions?: IProportions,
-) => IAutoMovieSkeleton = (
+/**
+ * Build the existing synthetic rig with independently scaled limb-group
+ * offsets; at unit proportions its authored hips height is 1, ankle is (+/-0.1,
+ * 0.1, 0.1) and head height is 1.75 metres. These are test conventions, not
+ * anatomical measurements.
+ */
+export function proportionedRig(
   id: string,
   proportions: IProportions = {},
-): IAutoMovieSkeleton => {
+): IAutoMovieSkeleton {
   const leg: number = proportions.leg ?? 1;
   const torso: number = proportions.torso ?? 1;
   const arm: number = proportions.arm ?? 1;
-  const at: (
+  function at(
     slot: AutoMovieHumanoidBone,
     x: number,
     y: number,
     z: number,
-  ) => IAutoMovieTransform = (
-    slot: AutoMovieHumanoidBone,
-    x: number,
-    y: number,
-    z: number,
-  ): IAutoMovieTransform => {
+  ): IAutoMovieTransform {
     const factor: number = LEG_BONES.includes(slot)
       ? leg
       : ARM_BONES.includes(slot)
         ? arm
         : torso;
     return restAt(x * factor, y * factor, z * factor);
-  };
+  }
   return {
     id,
     bones: [
@@ -61,15 +58,16 @@ export const proportionedRig: (
       bone("rightFoot", "rightLowerLeg", at("rightFoot", 0, -0.4, 0.1)),
     ],
   };
-};
+}
 
-/** Retain the original bone identity, parent and rest transform with no ROM override. */
-const bone: (
+/**
+ * Retain the original bone identity, parent and rest transform with no ROM
+ * override.
+ */
+function bone(
   name: AutoMovieHumanoidBone,
   parent: AutoMovieHumanoidBone | null,
   rest: IAutoMovieTransform,
-) => IAutoMovieBone = (
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
-  rest: IAutoMovieTransform,
-): IAutoMovieBone => ({ bone: name, parent, rest, constraint: null });
+): IAutoMovieBone {
+  return { bone: name, parent, rest, constraint: null };
+}

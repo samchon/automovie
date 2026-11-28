@@ -16,8 +16,8 @@ export namespace IAutoMovieAnalysisMetricInput {
    *
    * A metric with no value must say why. Passing a value and a gap together, or
    * neither, throws: those are the two shapes that let an absent measurement
-   * masquerade as a result. A non-finite value also throws. A metric with no
-   * value never carries a target, whatever was declared for its key.
+   * masquerade as a result. A metric with no value never carries a target,
+   * whatever was declared for its key.
    *
    * Units are compared as exact strings with no conversion, so `lx` and `lux`
    * are different units. The first target with the metric's key decides;
@@ -30,7 +30,7 @@ export namespace IAutoMovieAnalysisMetricInput {
     /** Unit the value is produced in, compared exactly with a target's unit. */
     unit: string;
 
-    /** Finite measured value, or `null` when the solver produced none. */
+    /** Measured value, or `null` when the solver produced none. */
     value: number | null;
 
     /**

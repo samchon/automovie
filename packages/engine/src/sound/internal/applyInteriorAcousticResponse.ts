@@ -1,25 +1,23 @@
 import type { IAutoMovieApplyInteriorAcousticResponse } from "@automovie/interface";
 
 /*
- * Apply an available declared room-path response to finite interleaved PCM.
+ * Apply an available declared room-path response to interleaved PCM.
  */
-export const applyInteriorAcousticResponse: (
+export function applyInteriorAcousticResponse(
   props: IAutoMovieApplyInteriorAcousticResponse.IProps,
-) => Float32Array<ArrayBufferLike> = (
-  props: IAutoMovieApplyInteriorAcousticResponse.IProps,
-): Float32Array => {
+): Float32Array<ArrayBufferLike> {
   if (props.channels <= 0)
-    throw new Error("acoustic response channels must be a positive integer");
+    throw new Error("acoustic response channels must be positive");
   if (props.sampleRate <= 0)
-    throw new Error("acoustic response sample rate must be a positive integer");
+    throw new Error("acoustic response sample rate must be positive");
   if (props.samples.length % props.channels !== 0)
     throw new Error("acoustic response PCM must contain complete frames");
   if (props.samples.length === 0)
     throw new Error("acoustic response PCM must not be empty");
 
-  if (props.response.status !== "available")
+  if (!props.response.success)
     throw new Error(
-      `cannot mix ${props.response.status} room response: ${props.response.reason}`,
+      `cannot mix ${props.response.type} room response: ${props.response.reason}`,
     );
   if (props.response.path === "outdoor")
     return Float32Array.from(props.samples);
@@ -65,7 +63,7 @@ export const applyInteriorAcousticResponse: (
       output[index + offset] += props.samples[index]! * gain;
   }
   return output;
-};
+}
 
 /*
  * Fixed internal diffuse-response tier: 20 ms taps, at most 32 and 2 s.

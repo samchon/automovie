@@ -1,4 +1,32 @@
-import { type IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation, type IAutoMovieRecoveryImageChartAssertOperation, type IAutoMovieRecoverySavedSectionCutsBindingOperation, type IAutoMovieRecoveryContourFaceSupportCollectionOperation, type IAutoMovieRecoveryMeshSections, type IAutoMovieRecoveryInput, type IAutoMovieRecoverySourceLineage, type IAutoMovieRecoveryOrderedCuts, type IAutoMovieRecoveryOrderedLineage, type IAutoMovieRecoverySectionObservationOperation, type IAutoMovieRecoverySourceSlabsObservationOperation, type IAutoMovieRecoverySourceTerminalsObservationOperation, type IAutoMovieRecoveryChartLeafBoundaryPreparationOperation, type IAutoMovieRecoveryCriticalBracketsPreparationOperation, type IAutoMovieRecoveryDiskBoundaryPreparationOperation, type IAutoMovieRecoveryImageSupportsPreparationOperation, type IAutoMovieRecoveryMeshIncidencePreparationOperation, type IAutoMovieRecoveryChartBoundaryChordsRefinementOperation } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieMeshCriticalVertex,
+  type IAutoMovieRecoveryChartBoundaryChordsRefinement,
+  type IAutoMovieRecoveryChartLeafControls,
+  type IAutoMovieRecoveryChartLeafFit,
+  type IAutoMovieRecoveryContourFaceSupportCollection,
+  type IAutoMovieRecoveryCriticalBracketsPreparation,
+  type IAutoMovieRecoveryDiskBoundaryPreparation,
+  type IAutoMovieRecoveryDiskChart,
+  type IAutoMovieRecoveryImageChartAssert,
+  type IAutoMovieRecoveryImageInput,
+  type IAutoMovieRecoveryImageObservation,
+  type IAutoMovieRecoveryImageSupportsPreparation,
+  type IAutoMovieRecoveryInput,
+  type IAutoMovieRecoveryMeshIncidencePreparation,
+  type IAutoMovieRecoveryMeshSections,
+  type IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
+  type IAutoMovieRecoveryOrderedCuts,
+  type IAutoMovieRecoveryOrderedLineage,
+  type IAutoMovieRecoverySavedSectionCutsBinding,
+  type IAutoMovieRecoverySectionObservation,
+  type IAutoMovieRecoverySlabObservation,
+  type IAutoMovieRecoverySourceLineage,
+  type IAutoMovieRecoverySourceSlabsObservation,
+  type IAutoMovieRecoverySourceTerminal,
+  type IAutoMovieRecoverySourceTerminalsObservation,
+} from "@automovie/interface";
+
 import { analyzeRecoveryMultiBoundarySurface as analyzeRecoveryMultiBoundarySurfaceImplementation } from "./internal/analyzeRecoveryMultiBoundarySurface";
 import { assertRecoveryImageChart as assertRecoveryImageChartImplementation } from "./internal/assertRecoveryImageChart";
 import { bindRecoverySavedSectionCuts as bindRecoverySavedSectionCutsImplementation } from "./internal/bindRecoverySavedSectionCuts";
@@ -23,21 +51,36 @@ export namespace AutoMovieRecoveryShape {
    * Supply oriented triangles with safe integer addresses in the supplied
    * millimetre positions. The result contains their directed incidence,
    * physical edge lengths and summed area in square millimetres. Invalid
-   * geometry, disconnected faces or ambiguous links call the supplied
-   * failure handler.
+   * geometry, disconnected faces or ambiguous links call the supplied failure
+   * handler.
    */
-  export function analyzeMultiBoundarySurface(vertices: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[0], triangles: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[1], fail: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[2], edgeKey: Parameters<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation>[3]): ReturnType<IAutoMovieRecoveryMultiBoundarySurfaceAnalysisOperation.Operation> {
-    return analyzeRecoveryMultiBoundarySurfaceImplementation(vertices, triangles, fail, edgeKey);
+  export function analyzeMultiBoundarySurface(
+    vertices: readonly Readonly<AutoMovieVector3Tuple>[],
+    triangles: readonly (readonly [number, number, number])[],
+    fail: (reason: string) => never,
+    edgeKey: (a: number, b: number) => string,
+  ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
+    return analyzeRecoveryMultiBoundarySurfaceImplementation(
+      vertices,
+      triangles,
+      fail,
+      edgeKey,
+    );
   }
 
   /**
-   * Admit the finite metric pixel chart and verify measured row/cell coordinates.
+   * Admit the metric pixel chart and verify measured row/cell coordinates.
    * Adjacent occupied rows must form one eight-connected foreground component.
    * The relative binary64 bound covers arithmetic roundoff, not segmentation or
    * camera uncertainty. A chart whose frame offset overwhelms pixel increments
    * refuses instead of publishing aliased stations as calibrated measurements.
    */
-  export function assertImageChart(view: Parameters<IAutoMovieRecoveryImageChartAssertOperation.Operation>[0]): ReturnType<IAutoMovieRecoveryImageChartAssertOperation.Operation> {
+  export function assertImageChart(
+    view: Pick<
+      IAutoMovieRecoveryImageInput["views"][number],
+      "width" | "height" | "camera"
+    >,
+  ): IAutoMovieRecoveryImageChartAssert.IResult {
     return assertRecoveryImageChartImplementation(view);
   }
 
@@ -48,17 +91,29 @@ export namespace AutoMovieRecoveryShape {
    * caller-attested. A mismatch returns `refused`; an admitted result returns
    * `bound` with current exact support.
    */
-  export function bindSavedSectionCuts(input: Parameters<IAutoMovieRecoverySavedSectionCutsBindingOperation.Operation>[0]): ReturnType<IAutoMovieRecoverySavedSectionCutsBindingOperation.Operation> {
+  export function bindSavedSectionCuts(
+    input: IAutoMovieRecoverySavedSectionCutsBinding.IInput,
+  ): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
     return bindRecoverySavedSectionCutsImplementation(input);
   }
 
   /**
    * Collect broad original-face support for a sampled cut contour. Union
-   * incident faces at sampled source vertices and crossed edges. The result
-   * can include a face that touched only an endpoint.
+   * incident faces at sampled source vertices and crossed edges. The result can
+   * include a face that touched only an endpoint.
    */
-  export function collectContourFaceSupport(points: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[0], vertexFaces: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[1], faceEdges: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[2], edgeKey: Parameters<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation>[3]): ReturnType<IAutoMovieRecoveryContourFaceSupportCollectionOperation.Operation> {
-    return collectRecoveryContourFaceSupportImplementation(points, vertexFaces, faceEdges, edgeKey);
+  export function collectContourFaceSupport(
+    points: IAutoMovieRecoveryContourFaceSupportCollection.IPoints,
+    vertexFaces: ReadonlyMap<number, ReadonlySet<number>>,
+    faceEdges: ReadonlyMap<string, ReadonlySet<number>>,
+    edgeKey: (a: number, b: number) => string,
+  ): Set<number> {
+    return collectRecoveryContourFaceSupportImplementation(
+      points,
+      vertexFaces,
+      faceEdges,
+      edgeKey,
+    );
   }
 
   /**
@@ -68,8 +123,18 @@ export namespace AutoMovieRecoveryShape {
    * lineage callback receives copied source face addresses, including local
    * failures and isolated contacts. Progress or lineage failure propagates.
    */
-  export function extractMeshSections(input: IAutoMovieRecoveryInput, progress?: (phase: string, completed: number, total: number) => void, sectionLimit?: number, onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => void): IAutoMovieRecoveryMeshSections {
-    return extractRecoveryMeshSectionsImplementation(input, progress, sectionLimit, onSourceLineage);
+  export function extractMeshSections(
+    input: IAutoMovieRecoveryInput,
+    progress?: (phase: string, completed: number, total: number) => void,
+    sectionLimit?: number,
+    onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => void,
+  ): IAutoMovieRecoveryMeshSections {
+    return extractRecoveryMeshSectionsImplementation(
+      input,
+      progress,
+      sectionLimit,
+      onSourceLineage,
+    );
   }
 
   /**
@@ -79,7 +144,9 @@ export namespace AutoMovieRecoveryShape {
    * bound source lineage. Mismatched identity, frame, incidence or saved
    * populations throw.
    */
-  export function observeOrderedCuts(input: IAutoMovieRecoveryOrderedLineage.Input): IAutoMovieRecoveryOrderedCuts {
+  export function observeOrderedCuts(
+    input: IAutoMovieRecoveryOrderedLineage.Input,
+  ): IAutoMovieRecoveryOrderedCuts {
     return observeRecoveryOrderedCutsImplementation(input);
   }
 
@@ -89,7 +156,9 @@ export namespace AutoMovieRecoveryShape {
    * receives original supporting face addresses after local fitting, even for
    * refused contours. Observer exceptions propagate.
    */
-  export function observeSection(input: Parameters<IAutoMovieRecoverySectionObservationOperation.Operation>[0]): ReturnType<IAutoMovieRecoverySectionObservationOperation.Operation> {
+  export function observeSection(
+    input: IAutoMovieRecoverySectionObservation.IInput,
+  ): IAutoMovieRecoverySectionObservation.IResult {
     return observeRecoverySectionImplementation(input);
   }
 
@@ -99,17 +168,21 @@ export namespace AutoMovieRecoveryShape {
    * segment and contact provenance establishes port support. Missing sections
    * or missing required exact evidence throw.
    */
-  export function observeSourceSlabs(input: Parameters<IAutoMovieRecoverySourceSlabsObservationOperation.Operation>[0]): ReturnType<IAutoMovieRecoverySourceSlabsObservationOperation.Operation> {
+  export function observeSourceSlabs(
+    input: IAutoMovieRecoverySourceSlabsObservation.IInput,
+  ): IAutoMovieRecoverySlabObservation[] {
     return observeRecoverySourceSlabsImplementation(input);
   }
 
   /**
    * Observe distal extrema and critical brackets from the original faces
    * supporting a supplied closed loop. Positions and levels are millimetres.
-   * Report finite extremum ties and qualified tips separately. A source
-   * maximum without a finite outward bound throws.
+   * Report finite extremum ties and qualified tips separately. A source maximum
+   * without a finite outward bound throws.
    */
-  export function observeSourceTerminals(input: Parameters<IAutoMovieRecoverySourceTerminalsObservationOperation.Operation>[0]): ReturnType<IAutoMovieRecoverySourceTerminalsObservationOperation.Operation> {
+  export function observeSourceTerminals(
+    input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
+  ): IAutoMovieRecoverySourceTerminal[] {
     return observeRecoverySourceTerminalsImplementation(input);
   }
 
@@ -119,7 +192,10 @@ export namespace AutoMovieRecoveryShape {
    * controls. An exterior leaf edge must stay inside one native boundary span.
    * Conflicting corner values or coefficient owners throw.
    */
-  export function prepareChartLeafBoundary(input: Parameters<IAutoMovieRecoveryChartLeafBoundaryPreparationOperation.Operation>[0], registry: Parameters<IAutoMovieRecoveryChartLeafBoundaryPreparationOperation.Operation>[1]): ReturnType<IAutoMovieRecoveryChartLeafBoundaryPreparationOperation.Operation> {
+  export function prepareChartLeafBoundary(
+    input: IAutoMovieRecoveryChartLeafFit.Input,
+    registry: IAutoMovieRecoveryChartLeafControls.Result,
+  ): (Readonly<AutoMovieVector3Tuple> | null)[] {
     return prepareRecoveryChartLeafBoundaryImplementation(input, registry);
   }
 
@@ -129,8 +205,22 @@ export namespace AutoMovieRecoveryShape {
    * that remain unsupported. Flat or unresolved local topology retains a
    * diagnostic.
    */
-  export function prepareCriticalBrackets(criticals: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[0], heights: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[1], stepMm: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[2], levels: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[3], diagnostics: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[4], topologyGaps: Parameters<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation>[5]): ReturnType<IAutoMovieRecoveryCriticalBracketsPreparationOperation.Operation> {
-    return prepareRecoveryCriticalBracketsImplementation(criticals, heights, stepMm, levels, diagnostics, topologyGaps);
+  export function prepareCriticalBrackets(
+    criticals: IAutoMovieMeshCriticalVertex[],
+    heights: readonly number[],
+    stepMm: number,
+    levels: Set<number>,
+    diagnostics: string[],
+    topologyGaps: IAutoMovieRecoveryMeshSections["topologyGaps"],
+  ): IAutoMovieRecoveryCriticalBracketsPreparation.IResult {
+    return prepareRecoveryCriticalBracketsImplementation(
+      criticals,
+      heights,
+      stepMm,
+      levels,
+      diagnostics,
+      topologyGaps,
+    );
   }
 
   /**
@@ -139,18 +229,23 @@ export namespace AutoMovieRecoveryShape {
    * offsets use millimetres. Use the supplied corner threshold in degrees and
    * preserve the boundary's coherent direction.
    */
-  export function prepareDiskBoundary(input: Parameters<IAutoMovieRecoveryDiskBoundaryPreparationOperation.Operation>[0], fail: Parameters<IAutoMovieRecoveryDiskBoundaryPreparationOperation.Operation>[1]): ReturnType<IAutoMovieRecoveryDiskBoundaryPreparationOperation.Operation> {
+  export function prepareDiskBoundary(
+    input: IAutoMovieRecoveryDiskChart.Input,
+    fail: (reason: string) => never,
+  ): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
     return prepareRecoveryDiskBoundaryImplementation(input, fail);
   }
 
   /**
    * Prepare a common row domain for admitted calibrated silhouette supports.
    * Keep each supplied measured row inside the common millimetre interval. A
-   * view's missing stations interpolate only within its measured domain.
-   * Reject invalid views, a deficient shared interval or an exceeded row
-   * budget.
+   * view's missing stations interpolate only within its measured domain. Reject
+   * invalid views, a deficient shared interval or an exceeded row budget.
    */
-  export function prepareImageSupports(observation: Parameters<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation>[0], limits: Parameters<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation>[1]): ReturnType<IAutoMovieRecoveryImageSupportsPreparationOperation.Operation> {
+  export function prepareImageSupports(
+    observation: IAutoMovieRecoveryImageObservation,
+    limits: IAutoMovieRecoveryImageSupportsPreparation.ILimits,
+  ): IAutoMovieRecoveryImageSupportsPreparation.IResult {
     return prepareRecoveryImageSupportsImplementation(observation, limits);
   }
 
@@ -160,7 +255,13 @@ export namespace AutoMovieRecoveryShape {
    * independent. Enable them only to join exactly equal positions. Return
    * original-face edge and vertex support.
    */
-  export function prepareMeshIncidence(input: Parameters<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation>[0], vertices: Parameters<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation>[1]): ReturnType<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation> {
+  export function prepareMeshIncidence(
+    input: Pick<
+      IAutoMovieRecoveryInput,
+      "triangles" | "exactCoordinateAliases"
+    >,
+    vertices: IAutoMovieRecoveryInput["verticesMm"],
+  ): IAutoMovieRecoveryMeshIncidencePreparation.IResult {
     return prepareRecoveryMeshIncidenceImplementation(input, vertices);
   }
 
@@ -171,7 +272,9 @@ export namespace AutoMovieRecoveryShape {
    * boundary paths. Invalid incidence or a nonrepresentable subdivision
    * throws.
    */
-  export function refineChartBoundaryChords(input: Parameters<IAutoMovieRecoveryChartBoundaryChordsRefinementOperation.Operation>[0]): ReturnType<IAutoMovieRecoveryChartBoundaryChordsRefinementOperation.Operation> {
+  export function refineChartBoundaryChords(
+    input: IAutoMovieRecoveryChartBoundaryChordsRefinement.IInput,
+  ): IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult {
     return refineRecoveryChartBoundaryChordsImplementation(input);
   }
 }

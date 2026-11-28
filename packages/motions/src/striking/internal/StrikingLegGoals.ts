@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -87,21 +90,27 @@ export namespace StrikingLegGoals {
    * Returns: The hint, world metres.
    */
   export function bend(
-    body: { measure: Pick<IAutoMovieMotionHumanBody["measure"], "shank"> },
+    body: IBendBody,
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ): IAutoMovieVector3 {
-    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      foot.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     return AutoMovieEngineVector3.add(
       foot.ankle,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank), {
-        x: 0,
-        y: body.measure.shank,
-        z: 0,
-      }),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank),
+        {
+          x: 0,
+          y: body.measure.shank,
+          z: 0,
+        },
+      ),
     );
   }
 
@@ -128,6 +137,11 @@ export namespace StrikingLegGoals {
       rotation,
       ...(planted ? { planted: true, contact } : {}),
     };
+  }
+
+  /** The `body` argument of `bend`. */
+  export interface IBendBody {
+    measure: Pick<IAutoMovieMotionHumanBody["measure"], "shank">;
   }
 
   /*

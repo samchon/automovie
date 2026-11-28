@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeVambrace } from "../AutoMovieArchetypeCostumeVambrace";
-import { type AutoMovieArchetype } from "../../core/index";
 import { ArmourLimb } from "./ArmourLimb";
 import { CostumeConstruction } from "./CostumeConstruction";
-
 
 /*
  * Worn forearm costume.

@@ -37,10 +37,7 @@ export function prepareBicubicAtlasBoundary64(
       Array.from(
         { length: 4 },
         (_: unknown, k: number): number => authority.controlIds[k]!,
-      ).some(
-        (id: number): boolean =>
-          !Number.isSafeInteger(id) || id < 0 || id >= input.controlsMm.length,
-      )
+      ).some((id: number): boolean => id < 0 || id >= input.controlsMm.length)
     )
       throw new Error(
         "A canonical cubic requires one name and four valid controls",
@@ -75,7 +72,7 @@ export function prepareBicubicAtlasBoundary64(
       uses.set(`${patch.id}:${side}`, use);
     }
   const aliases: Map<string, string> = new Map();
-  const root: (key: string) => string = (key: string): string => {
+  function root(key: string): string {
     let current: string = key;
     while (aliases.has(current)) current = aliases.get(current)!;
     while (aliases.has(key)) {
@@ -84,16 +81,13 @@ export function prepareBicubicAtlasBoundary64(
       key = next;
     }
     return current;
-  };
-  const unite: (a: string, b: string) => void = (
-    a: string,
-    b: string,
-  ): void => {
+  }
+  function unite(a: string, b: string): void {
     a = root(a);
     b = root(b);
     if (a !== b) aliases.set(a < b ? b : a, a < b ? a : b);
-  };
-  const constraints: { id: number; point: AutoMovieVector3Tuple }[] = [];
+  }
+  const constraints: IPrepareBicubicAtlasBoundary64Constraint[] = [];
   for (const binding of input.boundaryBindings ?? []) {
     const key: string = `${binding.patch}:${binding.side}`,
       use: Use | undefined = uses.get(key);
@@ -146,32 +140,29 @@ export function prepareBicubicAtlasBoundary64(
       new Map(),
     diagnostics: Map<string, string[]> = new Map();
   for (const [tuple, group] of groups) {
-    const declared: {
-      binding: IAutoMoviePrepareBicubicAtlasBoundary64Binding;
-      start: number;
-      end: number;
-    }[] = group.flatMap(
-      (
-        use: Use,
-      ): {
-        binding: IAutoMoviePrepareBicubicAtlasBoundary64Binding;
-        start: number;
-        end: number;
-      }[] => {
-        const binding:
-          | IAutoMoviePrepareBicubicAtlasBoundary64Binding
-          | undefined = explicit.get(`${use.patch}:${use.side}`);
-        return binding
-          ? [
-              {
-                binding,
-                start: use.reverse ? binding.end : binding.start,
-                end: use.reverse ? binding.start : binding.end,
-              },
-            ]
-          : [];
-      },
-    );
+    const declared: IPrepareBicubicAtlasBoundary64DeclaredItem[] =
+      group.flatMap(
+        (
+          use: Use,
+        ): {
+          binding: IAutoMoviePrepareBicubicAtlasBoundary64Binding;
+          start: number;
+          end: number;
+        }[] => {
+          const binding:
+            | IAutoMoviePrepareBicubicAtlasBoundary64Binding
+            | undefined = explicit.get(`${use.patch}:${use.side}`);
+          return binding
+            ? [
+                {
+                  binding,
+                  start: use.reverse ? binding.end : binding.start,
+                  end: use.reverse ? binding.start : binding.end,
+                },
+              ]
+            : [];
+        },
+      );
     if (!declared.length) continue;
     declared.sort(
       (a: (typeof declared)[number], b: (typeof declared)[number]): number =>
@@ -207,7 +198,7 @@ export function prepareBicubicAtlasBoundary64(
       if (distinct) {
         const messages: string[] = diagnostics.get(use.patch) ?? [];
         messages.push(
-          "canonical-relation-unqualified: shared complete-edge coefficients have different authoritative intervals; finite consistent fields remain available, but inter-authority polygonal conformity is unverified",
+          "canonical-relation-unqualified: shared complete-edge coefficients have different authoritative intervals; consistent fields remain available, but inter-authority polygonal conformity is unverified",
         );
         diagnostics.set(use.patch, messages);
       }
@@ -238,13 +229,10 @@ export function prepareBicubicAtlasBoundary64(
       conflicts.add(key);
     else positions.set(key, constraint.point);
   }
-  const canonicalPoint: (
+  function canonicalPoint(
     authority: string,
     phase: IAutoMovieCanonicalBoundaryPhase64,
-  ) => AutoMovieVector3Tuple = (
-    authority: string,
-    phase: IAutoMovieCanonicalBoundaryPhase64,
-  ): AutoMovieVector3Tuple => {
+  ): AutoMovieVector3Tuple {
     const key: string = root(`authority:${authority}:${phase.key}`),
       previous: AutoMovieVector3Tuple | undefined = positions.get(key);
     if (previous) return previous;
@@ -258,7 +246,7 @@ export function prepareBicubicAtlasBoundary64(
     );
     positions.set(key, point);
     return point;
-  };
+  }
   return {
     authorities,
     bindings,
@@ -276,3 +264,14 @@ type Use = {
   ids: number[];
   reverse: boolean;
 };
+
+interface IPrepareBicubicAtlasBoundary64Constraint {
+  id: number;
+  point: AutoMovieVector3Tuple;
+}
+
+interface IPrepareBicubicAtlasBoundary64DeclaredItem {
+  binding: IAutoMoviePrepareBicubicAtlasBoundary64Binding;
+  start: number;
+  end: number;
+}

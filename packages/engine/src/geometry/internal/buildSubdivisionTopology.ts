@@ -18,26 +18,28 @@ import type { IAutoMovieSubdivisionTopology } from "@automovie/interface";
  * Parameter sharpnessOf: Sharpness of the interior edge between two vertices.
  * Returns: The level's connectivity, with boundary edges at sharpness 10.
  */
-export const buildSubdivisionTopology = (
+export function buildSubdivisionTopology(
   vertexCount: number,
   faceOffsets: number[],
   faceVertices: number[],
   sharpnessOf: (a: number, b: number) => number,
-): IAutoMovieSubdivisionTopology => {
+): IAutoMovieSubdivisionTopology {
   const faceCount: number = faceOffsets.length - 1;
   const cornerCount: number = faceVertices.length;
   const cornerFaces: number[] = new Array<number>(cornerCount);
   for (let face: number = 0; face < faceCount; ++face)
     for (let c: number = faceOffsets[face]!; c < faceOffsets[face + 1]!; ++c)
       cornerFaces[c] = face;
-  const next: (c: number) => number = (c: number): number =>
-    c + 1 < faceOffsets[cornerFaces[c]! + 1]!
+  function next(c: number): number {
+    return c + 1 < faceOffsets[cornerFaces[c]! + 1]!
       ? c + 1
       : faceOffsets[cornerFaces[c]!]!;
-  const previous: (c: number) => number = (c: number): number =>
-    c > faceOffsets[cornerFaces[c]!]!
+  }
+  function previous(c: number): number {
+    return c > faceOffsets[cornerFaces[c]!]!
       ? c - 1
       : faceOffsets[cornerFaces[c]! + 1]! - 1;
+  }
 
   const edgeOf: Map<number, number> = new Map<number, number>();
   const cornerEdges: number[] = new Array<number>(cornerCount);
@@ -149,4 +151,4 @@ export const buildSubdivisionTopology = (
     fanCornerOffsets,
     fanCorners,
   };
-};
+}

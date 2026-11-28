@@ -1,4 +1,8 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
@@ -9,7 +13,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
   IAutoMovieMotionTarget,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,6 +38,29 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
  * same travel at the same progress.
  */
 export namespace operateDrive {
+  /* The rigid contact frame used by both a moving drive and a fixed garment. */
+  export function place(
+    frame: IAutoMovieRigidTransform,
+    affordance: IAutoMovieAffordance,
+  ): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return {
+      point: AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          affordance.frame.translation,
+        ),
+      ),
+      normal: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          affordance.frame.rotation,
+        ),
+        { x: 0, y: 1, z: 0 },
+      ),
+    };
+  }
+
   /*
    * The placement and starting state of the operated prop.
    */
@@ -108,9 +134,13 @@ export namespace operateDrive {
     kind: Exclude<IAutoMovieMotionHumanOperate.Mechanism["kind"], "insert">,
   ): IAutoMovieMotionHumanOperateDrive.IPart | undefined {
     if (at.kind !== "prop") return undefined;
-    const held: IAutoMovieMotionHumanPropReader = context.prop(at.subject);
-    const articulate = held.prop.articulate;
-    if (articulate === undefined) return undefined;
+    // Bound after narrowing: the hoisted `site` below reads both.
+    const subject: string = at.subject;
+    const held: IAutoMovieMotionHumanPropReader = context.prop(subject);
+    if (held.prop.articulate === undefined) return undefined;
+    const articulate: NonNullable<
+      IAutoMovieMotionHumanPropReader["prop"]["articulate"]
+    > = held.prop.articulate;
     const contact: IAutoMovieAffordance | undefined = (
       held.prop.affordances ?? []
     ).find((a: IAutoMovieAffordance): boolean => a.id === at.point);
@@ -130,10 +160,8 @@ export namespace operateDrive {
     const dependencies: Set<string> = new Set();
     while (link !== undefined && !seen.has(link.id)) {
       seen.add(link.id);
-      const leader: string | null = AutoMovieEngineAffordanceArticulation.leader(
-        byId,
-        link.id,
-      );
+      const leader: string | null =
+        AutoMovieEngineAffordanceArticulation.leader(byId, link.id);
       if (leader !== null) dependencies.add(leader);
       if (operated === undefined && kinds.has(link.kind)) operated = link;
       link = link.rides === undefined ? undefined : byId.get(link.rides);
@@ -156,7 +184,8 @@ export namespace operateDrive {
         fix: "give one valid input per coupled degree of freedom in the prop's current state",
       });
     const degree: string =
-      AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ?? articulation;
+      AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ??
+      articulation;
     dependencies.delete(degree);
 
     // A prior writer may name a reversible follower. Resolve its ownership
@@ -168,19 +197,18 @@ export namespace operateDrive {
         AutoMovieEngineAffordanceArticulation.leader(byId, id),
       ]),
     );
-    const narrow: typeof held.prop.articulateSite = AutoMovieMotionHumanObject.articulateSite(
-      held.prop,
-    );
+    const narrow: typeof held.prop.articulateSite =
+      AutoMovieMotionHumanObject.articulateSite(held.prop);
     const unrelated: Readonly<Record<string, number>> = Object.fromEntries(
       Object.entries(before).filter(([id]: [string, number]): boolean => {
         const leader: string = leaders.get(id) ?? id;
         return leader !== degree && !dependencies.has(leader);
       }),
     );
-    const site = (
+    function site(
       id: string,
       state: Readonly<Record<string, number>>,
-    ): IAutoMovieAffordance => {
+    ): IAutoMovieAffordance {
       const posed: IAutoMovieAffordance | undefined =
         narrow?.(id, state) ??
         articulate({ ...unrelated, ...state }).affordances.find(
@@ -191,11 +219,11 @@ export namespace operateDrive {
           kind: "affordance",
           axis: "at",
           value: id,
-          reason: `the posed ${at.subject} does not expose its declared contact`,
+          reason: `the posed ${subject} does not expose its declared contact`,
           fix: "keep this contact in the prop's articulation reader",
         });
       return posed;
-    };
+    }
     const frame: IAutoMovieRigidTransform = held.frame(context.start);
 
     // A hinge's own line, read off the prop posed where the stroke starts.
@@ -204,16 +232,11 @@ export namespace operateDrive {
       | undefined => {
       if (operated.kind !== "hinge") return undefined;
       const pin: IAutoMovieAffordance = site(articulation, before);
-      return {
-        point: AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, pin.frame.translation),
-        ),
-        axis: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(frame.rotation, pin.frame.rotation),
-          { x: 0, y: 1, z: 0 },
-        ),
-      };
+      const placed: IAutoMovieMotionHumanOperateDrive.IPlace = place(
+        frame,
+        pin,
+      );
+      return { point: placed.point, axis: placed.normal };
     })();
 
     return {
@@ -240,17 +263,7 @@ export namespace operateDrive {
           ))
             if (dependencies.has(leaders.get(id) ?? id)) state[id] = travel;
         const moved: IAutoMovieAffordance = site(contact.id, state);
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          shown.rotation,
-          moved.frame.rotation,
-        );
-        return {
-          point: AutoMovieEngineVector3.add(
-            shown.position,
-            AutoMovieEngineQuaternion.rotateVector(shown.rotation, moved.frame.translation),
-          ),
-          normal: AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
-        };
+        return place(shown, moved);
       },
     };
   }
@@ -297,9 +310,14 @@ export namespace operateDrive {
   ): number {
     return line.axis === undefined
       ? AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract({ ...point, y: 0 }, { ...line.point, y: 0 }),
+          AutoMovieEngineVector3.subtract(
+            { ...point, y: 0 },
+            { ...line.point, y: 0 },
+          ),
         )
-      : AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, foot(line, point)));
+      : AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(point, foot(line, point)),
+        );
   }
 
   /*
@@ -319,7 +337,10 @@ export namespace operateDrive {
       line.point,
       AutoMovieEngineVector3.scale(
         line.axis,
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, line.point), line.axis),
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(point, line.point),
+          line.axis,
+        ),
       ),
     );
   }

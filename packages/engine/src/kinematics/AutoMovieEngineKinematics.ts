@@ -1,6 +1,7 @@
-﻿import {
+import {
   type AutoMovieBodyRegion,
   type AutoMovieClinicalAxis,
+  type AutoMovieHumanDigit,
   type AutoMovieHumanoidBone,
   type AutoMovieHumanoidRegion,
   type AutoMovieJointTwistPlacement,
@@ -91,6 +92,7 @@ import { fitDigitToTarget as fitDigitToTargetImplementation } from "./internal/f
 import { gazeChainJointsImplementation } from "./internal/gazeChainJointsImplementation";
 import { hingedArmArticulation as hingedArmArticulationImplementation } from "./internal/hingedArmArticulation";
 import { hingedSwivelFeasible as hingedSwivelFeasibleImplementation } from "./internal/hingedSwivelFeasible";
+import { humanoidDigitBones as humanoidDigitBonesImplementation } from "./internal/humanoidDigitBones";
 import { humanoidDigitSurfaces as humanoidDigitSurfacesImplementation } from "./internal/humanoidDigitSurfaces";
 import { humanoidSurfaceExtents as humanoidSurfaceExtentsImplementation } from "./internal/humanoidSurfaceExtents";
 import { immobileAxisSwivels as immobileAxisSwivelsImplementation } from "./internal/immobileAxisSwivels";
@@ -371,9 +373,6 @@ export namespace AutoMovieEngineKinematics {
    * overflow or subnormal precision loss; angles depend on direction rather
    * than distance.
    *
-   * A non-finite coordinate or facing throws an error naming the field, such as
-   * `aimYawPitch to.z must be finite, but was Infinity`.
-   *
    * @param from Eye or lens position in world metres.
    * @param to Target position in world metres.
    * @param facingDeg Actor heading about +Y in degrees; 0 faces +Z and 90 faces
@@ -391,17 +390,16 @@ export namespace AutoMovieEngineKinematics {
    * The second Euler chart of a joint rotation, in rest-relative (rig) degrees:
    * the other triple that composes to the same rotation.
    *
-   * A distal twist composes `Ry(a)쨌Rx(f)쨌Rz(t)`, whose second chart is `(180 ??
-   *
-   * - F, a + 180, t + 180)`; a proximal twist composes `Rz(t)쨌Ry(a)쨌Rx(f)`, whose
-   *   second chart is `(f + 180, 180 ??a, t + 180)`. A left-handed basis is
-   *   extracted against `?뭪wist`, so its twist takes `??80`where a right-handed
-   *   one takes`+180`, the same rotation by a full turn. No angle is wrapped:
-   *   the caller chooses the full-turn alias it needs.
+   * A distal twist composes `Ry(a)·Rx(f)·Rz(t)`, whose second chart is `(180 −
+   * f, a + 180, t + 180)`; a proximal twist composes `Rz(t)·Ry(a)·Rx(f)`, whose
+   * second chart is `(f + 180, 180 − a, t + 180)`. A left-handed basis is
+   * extracted against `−twist`, so its twist takes `−180` where a right-handed
+   * one takes `+180`, the same rotation by a full turn. No angle is wrapped:
+   * the caller chooses the full-turn alias it needs.
    *
    * @param rig The rest-relative angles of one chart, degrees.
    * @param placement Where the basis places the twist; absent means proximal.
-   * @param handed `1` for a right-handed basis (`flexion 횞 abduction =
+   * @param handed `1` for a right-handed basis (`flexion × abduction =
    *   +twist`), `-1` for a left-handed one.
    * @returns The other chart's rest-relative angles, degrees.
    */
@@ -421,13 +419,13 @@ export namespace AutoMovieEngineKinematics {
    * the charts `decomposeJointRotationOnBasis` chooses between, so that
    * `jointRomOvershoot` scores each of them above zero.
    *
-   * A rotation turned about a fixed axis by `?` has a matrix whose every entry
-   * is `a + b cos ? + c sin ?` (Rodrigues' formula between two fixed
+   * A rotation turned about a fixed axis by `ψ` has a matrix whose every entry
+   * is `a + b cos ψ + c sin ψ` (Rodrigues' formula between two fixed
    * rotations), so every entry the decomposition reads is such a sinusoid,
    * fitted exactly from the rotation at 0, 90 and 180 degrees. Each clinical
    * bound is then a sinusoid's sign, in either chart the decomposition reads
    * (`swivelJointReadings.bounds`). Where one such sinusoid exceeds `MARGIN`,
-   * its exact roots bound an arc of swivels (`? 짹 acos((MARGIN - a) / R)`), and
+   * its exact roots bound an arc of swivels (`φ ± acos((MARGIN - a) / R)`), and
    * a reading is refused on the union of its axes' arcs. An abduction ceiling
    * that rises with flexion (`abductionRange`) couples two axes, so its
    * abduction is refused only past the highest ceiling the coupling reaches,
@@ -443,7 +441,7 @@ export namespace AutoMovieEngineKinematics {
    * (`AutoMovieEngineRomTolerance`, about 1.7e-4), far beyond the rounding of
    * the fit, of the arc's ends and of the decomposition itself (near 1e-15);
    * and an outer angle's vector is then longer than `MARGIN`, past the gimbal
-   * band (`sqrt(琯)`, 1.5e-8) inside which the decomposition pins that angle
+   * band (`sqrt(ε)`, 1.5e-8) inside which the decomposition pins that angle
    * instead. A joint gated by swing and twist, which the box does not score, is
    * read by its range instead (`swingTwistExcludedSwivels`) when the frame the
    * overshoot reads it in is given, and refuses nothing otherwise; an axis
@@ -482,7 +480,7 @@ export namespace AutoMovieEngineKinematics {
    * gives no swivel. An abduction ceiling that rises with flexion is read at
    * the highest ceiling the coupling reaches (`swivelJointReadings.interval`),
    * and a swing cone at the swivel where the joint's twist axis turns least
-   * from rest, the greatest `cos f 쨌 cos a` (`swivelJointReadings.cone`).
+   * from rest, the greatest `cos f · cos a` (`swivelJointReadings.cone`).
    *
    * @param props The joint and its rotation by swivel; `joint` is not read.
    * @returns The swivels, degrees: the cone's and at most one a bound in each
@@ -497,7 +495,7 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * The squared distance of one joint's clinical angles from the anatomical
-   * neutral, `flexion짼 + abduction짼 + twist짼`, in square degrees.
+   * neutral, `flexion² + abduction² + twist²`, in square degrees.
    *
    * All-zero clinical angles are the standing pose the ROM table is written
    * about, so a smaller value is less articulation. {@link reachPose} sums it
@@ -629,7 +627,7 @@ export namespace AutoMovieEngineKinematics {
    * @returns The digit's fitted joints, the effector's world point and the
    *   residual.
    * @throws {Error} When the digit names no joint, a bone cannot be resolved,
-   *   or `rate` is not finite and positive.
+   *   or `rate` is not positive.
    */
   export function fitDigitToTarget(
     input: IAutoMovieFitDigitToTarget.IInput,
@@ -673,9 +671,8 @@ export namespace AutoMovieEngineKinematics {
    *   rewrite it.
    * @throws {Error} For malformed graph, transform, basis or limits, or when a
    *   read names an absent bone or violates a declared box.
-   * @throws {RangeError} When a composed world position is nonfinite or its
-   *   quaternion is nonfinite or zero, even if all source transforms were
-   *   finite.
+   * @throws {RangeError} When a source or composed transform has a non-unit
+   *   scale or a zero quaternion.
    */
   export function prepareArticulatedRig<Bone extends string>(
     rig: IAutoMovieArticulatedRig<Bone>,
@@ -755,14 +752,14 @@ export namespace AutoMovieEngineKinematics {
    * within its base, catches it with capture steps, or falls.
    *
    * The impulse `J` changes the centre of mass's velocity to `v + J / m` and
-   * its angular momentum about the centre by `(p - c) 횞 J`. The body is a
-   * linear inverted pendulum of length `l` with eigenfrequency `?0 = sqrt(g /
-   * l)`, whose extrapolated centre `刮 = x + v / ?0` must lie within the base of
+   * its angular momentum about the centre by `(p - c) × J`. The body is a
+   * linear inverted pendulum of length `l` with eigenfrequency `ω0 = sqrt(g /
+   * l)`, whose extrapolated centre `ξ = x + v / ω0` must lie within the base of
    * support for the body to stay (Hof, Gazendam and Sinke 2005, J Biomech
    * 38:1-8): inside the support polygon, the body absorbs the push.
    *
-   * Outside it, the body steps, the capture point `刮` diverging from the centre
-   * of pressure as the pendulum does, `d(t) = d0 exp(?0 t)` (the capture point
+   * Outside it, the body steps, the capture point `ξ` diverging from the centre
+   * of pressure as the pendulum does, `d(t) = d0 exp(ω0 t)` (the capture point
    * of Pratt, Carff, Drakunov and Goswami 2006, as the stepping literature
    * states it): until the first foot lands, `first` after the impulse, the
    * centre of pressure is held at the base's edge along the lead, so `d0` is
@@ -773,9 +770,9 @@ export namespace AutoMovieEngineKinematics {
    * and leaves the rest to diverge over the next swing, `step`: `d_{k+1} =
    * (d_k
    *
-   * - Reach - margin) exp(?0 step)`. The recurrence shrinks to a catch exactly
+   * - Reach - margin) exp(ω0 step)`. The recurrence shrinks to a catch exactly
    *   when the first landing's distance is below its fixed point `d* = (reach +
-   *   margin) a / (a - 1)`, `a = exp(?0 step)`, the infinite-step capture
+   *   margin) a / (a - 1)`, `a = exp(ω0 step)`, the infinite-step capture
    *   distance in the framework of Koolen, de Boer, Rebula, Goswami and Pratt
    *   2012 ("Capturability-based analysis and control of legged locomotion,
    *   Part 1", Int J Robot Res 31(9)); at or past it no number of steps catches
@@ -785,9 +782,9 @@ export namespace AutoMovieEngineKinematics {
    *   edge.
    *
    * The bounds are the impulse magnitudes along the push's horizontal direction
-   * at which the outcome changes: `m ?0 b` to leave the base, with `b` the
+   * at which the outcome changes: `m ω0 b` to leave the base, with `b` the
    * distance from the current extrapolated centre to the base's edge along the
-   * push, and `m ?0 (e + d* exp(-?0 first) - lead)` to leave the capture
+   * push, and `m ω0 (e + d* exp(-ω0 first) - lead)` to leave the capture
    * region, with `e` the centre's distance to the base's edge along the push
    * and `lead` the current extrapolated centre's distance from the centre.
    *
@@ -795,7 +792,7 @@ export namespace AutoMovieEngineKinematics {
    *
    * @returns The outcome, the steps and the bounds.
    * @throws {Error} When the mass, the length, the reach or the step time is
-   *   not positive, the margin is not finite, or there is no support point.
+   *   not positive, or there is no support point.
    */
   export function resolveAutoMovieBalanceOutcome(
     props: IAutoMovieResolveBalanceOutcome.IProps,
@@ -827,9 +824,8 @@ export namespace AutoMovieEngineKinematics {
    * @param bones The actual common-frame bone poses used to produce posed.
    * @param rates Actual common-frame origin and angular derivatives of bones.
    * @returns Instantaneous centre, centre velocity and linear/angular momentum.
-   * @throws {Error} When mass, rates or results are nonfinite, total mass is
-   *   not positive, part count/masses do not match, or a segment's bone/rate is
-   *   missing.
+   * @throws {Error} When total mass is not positive, part count/masses do not
+   *   match, or a segment's bone/rate is missing.
    */
   export function resolveAutoMovieMomentumRates(
     model: IAutoMovieResolveCenterOfMass.IModel,
@@ -859,13 +855,29 @@ export namespace AutoMovieEngineKinematics {
    * @returns Modules in drawing order, followed by the remaining segments in
    *   joint order.
    * @throws {Error} When a required joint or endpoint is missing, a palm has no
-   *   length to its fingers, or a supplied foot outline has zero or nonfinite
-   *   horizontal direction.
+   *   length to its fingers, or a supplied foot outline has zero horizontal
+   *   direction.
    */
   export function resolveAutoMovieHumanoidRingModules(
     bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
   ): IAutoMovieResolveHumanoidRingModules.IModule[] {
     return resolveHumanoidRingModulesImplementation(bones);
+  }
+
+  /**
+   * The three bones of a handed digit, from the hand outward.
+   *
+   * A finger reads its proximal, intermediate and distal phalanges. The thumb
+   * has no intermediate phalanx, so it reads its metacarpal, proximal and
+   * distal bones instead.
+   *
+   * @param digit The digit on the performer's own side, such as `leftThumb`.
+   * @returns A fresh tuple of the digit's base, middle and distal bones.
+   */
+  export function humanoidDigitBones(
+    digit: AutoMovieHumanDigit,
+  ): [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone] {
+    return humanoidDigitBonesImplementation(digit);
   }
 
   /**
@@ -961,16 +973,15 @@ export namespace AutoMovieEngineKinematics {
    * `bend` is the interior angle at the mid joint, 180 straight and smaller as
    * the chain folds; `lift` is the angle between the upper segment and the
    * root-to-goal line. The caller orients the chain toward the goal and turns
-   * the mid joint and the root by these angles. A distance below `|upper ?? *
+   * the mid joint and the root by these angles. A distance below `|upper −
    * lower|` or above `upper + lower` is clamped to that bound and `clamped` is
    * set, so the chain fully folds or extends instead of producing `NaN`. When
    * both segments are equal and the goal is at the root, `lift` is 0.
    *
-   * Lengths and distance share one unit. Throws when a length is not finite and
-   * positive, the distance is not finite and non-negative, or relative side
-   * products cannot be represented after common rescaling. Extreme common units
-   * are rescaled before squaring; ordinary lengths retain their arithmetic
-   * order.
+   * Lengths and distance share one unit. Throws when a length is not positive,
+   * the distance is negative, or relative side products cannot be represented
+   * after common rescaling. Extreme common units are rescaled before squaring;
+   * ordinary lengths retain their arithmetic order.
    *
    * @param upper Root-to-mid segment length, positive.
    * @param lower Mid-to-tip segment length, positive.
@@ -1054,8 +1065,7 @@ export namespace AutoMovieEngineKinematics {
    * `556b2f`, at path `<path>/rom`; a joint within its range draws nothing. The
    * mark is in world metres and unanchored.
    *
-   * It throws for a position that is not finite or an overshoot that is
-   * negative or NaN.
+   * It throws for a negative overshoot.
    *
    * @param entries Joints with their world positions and measured overshoots.
    * @returns One flagged mark per joint past its range, in the entries' order.
@@ -1207,31 +1217,9 @@ export namespace AutoMovieEngineKinematics {
    *   never reads neutral; null when the joint has no range, a swing-twist
    *   gate, or not exactly one immobile axis, so this analysis does not apply.
    */
-  export function immobileAxisSwivels(props: {
-    /**
-     * The joint's clinical basis, admitted and normalized
-     * (`normalizeJointAxes`).
-     */
-    basis: IAutoMovieJointAxes;
-
-    /**
-     * The rest frame lifting the joint's rest-relative angles to clinical ones;
-     * omitted, they are clinical.
-     */
-    frame?: IAutoMovieRestFrame | undefined;
-
-    /**
-     * The joint's resolved range of motion; an axis with a `null` interval is
-     * immobile at its clinical zero.
-     */
-    constraint: IAutoMovieJointConstraint | null;
-
-    /**
-     * The bone-local rotation demanded of the joint at a swivel, degrees: a
-     * fixed rotation turned about a fixed axis by the swivel.
-     */
-    rotation: (swivel: number) => IAutoMovieQuaternion;
-  }): number[] | null {
+  export function immobileAxisSwivels(
+    props: IImmobileAxisSwivelsProps,
+  ): number[] | null {
     return immobileAxisSwivelsImplementation(props);
   }
 
@@ -1241,14 +1229,14 @@ export namespace AutoMovieEngineKinematics {
    *
    * `AutoMovieEngineHumanoidJointAxes` puts the arm's flexion on local +Y
    * because the canonical humanoid rests in the VRM T-pose with its arms along
-   * local 짹X. On a rig whose forearm rests along that flexion axis, such as
-   * arms hanging along ?뭑, elbow flexion only rolls the forearm about its own
+   * local ±X. On a rig whose forearm rests along that flexion axis, such as
+   * arms hanging along −Y, elbow flexion only rolls the forearm about its own
    * length: the hand never moves, the chain has one reachable radius instead of
    * a shell, and no reach can be solved. This function reports that rig, naming
    * the lower arm and both directions in `reason`.
    *
    * The test reads the rig, not a pose name, because a retargeted quadruped's
-   * front legs ride the arm chains and may legitimately rest along ?뭑. Callers
+   * front legs ride the arm chains and may legitimately rest along −Y. Callers
    * therefore ask it only where an arm verb is performed: the perform-shot gate
    * refuses the verb with this reason, and {@link reachPose} returns `null`.
    *
@@ -1279,36 +1267,36 @@ export namespace AutoMovieEngineKinematics {
    * this into the angles a pose carries.
    *
    * Changing basis by `M = [flexion | abduction | twist]` turns a proximal
-   * twist's `qTwist 쨌 qAbduction 쨌 qFlexion` into `Rz쨌Ry쨌Rx` and a distal
-   * twist's `qAbduction 쨌 qFlexion 쨌 qTwist` into `Ry쨌Rx쨌Rz`. The explicit
-   * clinical order `qFlexion 쨌 qAbduction 쨌 qTwist` uses `Rx쨌Ry쨌Rz`. The
+   * twist's `qTwist · qAbduction · qFlexion` into `Rz·Ry·Rx` and a distal
+   * twist's `qAbduction · qFlexion · qTwist` into `Ry·Rx·Rz`. The explicit
+   * clinical order `qFlexion · qAbduction · qTwist` uses `Rx·Ry·Rz`. The
    * inverse reads each matrix from dot products of the axes with the rotated
-   * axes. At the gimbal (middle angle 짹90째), only one combination of the outer
+   * axes. At the gimbal (middle angle ±90°), only one combination of the outer
    * angles is determined. The inverse pins flexion for a legacy proximal twist,
    * abduction for a legacy distal twist, and twist for the explicit clinical
    * order to zero, preserving the observable combination. The pin holds within
    * a projected cosine of the square root of the unit roundoff, about 1.5e-8,
    * where the two outer angles are otherwise rounding noise and the pinned
    * angles rebuild the rotation within 1e-7 radian. A left-handed basis, such
-   * as the default (`flexion 횞 abduction = ?뭪wist`), is extracted against
-   * `?뭪wist` and the twist sign restored, so the round trip holds for any
+   * as the default (`flexion × abduction = −twist`), is extracted against
+   * `−twist` and the twist sign restored, so the round trip holds for any
    * orthonormal basis.
    *
-   * `frame` lifts the rest-relative angles to clinical ones, `clinical = sign 쨌
+   * `frame` lifts the rest-relative angles to clinical ones, `clinical = sign ·
    * r
    *
    * - Neutral`. A `domain`with a non-null constraint also considers the
-   *   rotation's second Euler chart,`(f + 180, 180 ??a, t + 180)`for proximal
-   *   twist and flexion-abduction-twist, and`(180 ??f, a + 180, t + 180)` for a
+   *   rotation's second Euler chart,`(f + 180, 180 − a, t + 180)`for proximal
+   *   twist and flexion-abduction-twist, and`(180 − f, a + 180, t + 180)` for a
    *   distal one, and the full-turn alias of each angle nearest the
    *   constraint's range. The candidate with the least {@link jointRomOvershoot}
    *   wins, the principal chart on a tie. Every candidate is the same rotation,
    *   so a pose no chart can hold keeps its overshoot instead of being
    *   clamped.
    *
-   * Throws on a non-finite quaternion component or an invalid axis basis (see
-   * {@link normalizeJointAxes}). A non-unit quaternion is read as its rotation
-   * matrix, which is only a rotation for a unit quaternion.
+   * Throws on an invalid axis basis (see {@link normalizeJointAxes}). A non-unit
+   * quaternion is read as its rotation matrix, which is only a rotation for a
+   * unit quaternion.
    *
    * @param q Bone-local articulation rotation; unit length expected.
    * @param axes Clinical axis basis; defaults to
@@ -1337,30 +1325,29 @@ export namespace AutoMovieEngineKinematics {
    * `axes.twistPlacement`. A proximal twist, the default, turns the swing axes
    * with it, as the head turns below its nodding joint:
    *
-   *     q = qTwist 쨌 qAbduction 쨌 qFlexion
+   *     q = qTwist · qAbduction · qFlexion
    *
    * A distal twist turns the moved segment about its own long axis before the
    * swing, as the forearm pronates beyond the elbow, so a pose without twist is
    * the same rotation in either placement:
    *
-   *     q = qAbduction 쨌 qFlexion 쨌 qTwist
+   *     q = qAbduction · qFlexion · qTwist
    *
    * A declared flexion-abduction-twist order takes precedence over twist
    * placement and uses the rig's clinical vectors in the ISB hip sequence
    * (https://www.isbweb.org/standards/hip.pdf, Hip Order of Rotation):
    *
-   *     q = qFlexion 쨌 qAbduction 쨌 qTwist
+   *     q = qFlexion · qAbduction · qTwist
    *
    * `axes` lets a rig whose bone frames are not aligned to the clinical planes
    * keep flexion sagittal, such as a T-pose arm that needs flexion about Y. A
    * `null` angle contributes no rotation. With a `frame`, each angle is read as
-   * clinical and mapped to the rig's rest-relative angle, `r = (clinical ?? *
+   * clinical and mapped to the rig's rest-relative angle, `r = (clinical −
    * neutral) / sign`, so one clinical convention serves both sides of a
    * mirrored rig. {@link decomposeJointRotation} is the inverse for the same
    * `axes` and `frame`.
    *
-   * Throws on a non-finite angle, an invalid axis basis (see
-   * {@link normalizeJointAxes}), or an invalid frame sign or neutral.
+   * Throws on an invalid axis basis (see {@link normalizeJointAxes}).
    *
    * @param joint Clinical angles in degrees; `null` axes are at rest.
    * @param axes Clinical axis basis; defaults to
@@ -1451,10 +1438,9 @@ export namespace AutoMovieEngineKinematics {
    * @param props Chain geometry, candidate score and optional search controls.
    * @returns Bone-local rotations with range overshoot in degrees, geometric
    *   shortfall in metres, and the chosen branch and swivel. Returns null
-   *   before scoring for a degenerate chain or a nonfinite target distance or
-   *   bend stop.
-   * @throws {Error} When a chain with usable stops has a nonfinite or
-   *   nonpositive continuation tolerance. Exceptions from callbacks propagate.
+   *   before scoring for a degenerate chain or a target at its root.
+   * @throws {Error} When a chain with usable stops has a nonpositive
+   *   continuation tolerance. Exceptions from callbacks propagate.
    */
   export function hingedArmArticulation(
     props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps,
@@ -1478,9 +1464,9 @@ export namespace AutoMovieEngineKinematics {
    * rest rotation fixed. This entry differentiates precisely that convention.
    * Changing rest transforms, changing axes/rest frames, or an independently
    * scaled/transformed bone snapshot needs a different derivative producer.
-   * Missing ancestors/rates and non-finite inputs return undefined so the owner
-   * can retain its generic sampled path. Inputs are read without modification;
-   * the successful map and every velocity record are fresh and caller-owned.
+   * Missing ancestors/rates return undefined so the owner can retain its
+   * generic sampled path. Inputs are read without modification; the successful
+   * map and every velocity record are fresh and caller-owned.
    */
   export function resolveAutoMovieBoneRates(
     topology: IAutoMovieSkeletonTopology,
@@ -1520,11 +1506,9 @@ export namespace AutoMovieEngineKinematics {
    * errors, an infinity condition estimate and the computed inverse defect.
    * Their magnitudes describe the represented system and its numerical solve.
    *
-   * @param jacobian Finite nonempty square task-row and coordinate-column
-   *   matrix.
-   * @param goalRate Finite task derivative in the corresponding row units per
-   *   second.
-   * @param rowScale Finite positive physical scale for every task row.
+   * @param jacobian Nonempty square task-row and coordinate-column matrix.
+   * @param goalRate Task derivative in the corresponding row units per second.
+   * @param rowScale Positive physical scale for every task row.
    * @returns Fresh rates and diagnostics, or an unsupported, singular pivot or
    *   unrepresentable arithmetic result.
    */
@@ -1545,8 +1529,7 @@ export namespace AutoMovieEngineKinematics {
    * gate's `validateJointRom` words into its violations, so a solver that ranks
    * candidates by this number cannot judge itself by a kinder rule than the
    * gate, and a ranking over hundreds of candidates builds no message for any
-   * of them. A non-finite angle is reported without an overshoot and scores
-   * `Infinity`, so it never wins a ranking. A `null` constraint scores `0`.
+   * of them. A `null` constraint scores `0`.
    *
    * @param joint Clinical angles of one joint; `null` axes are at rest.
    * @param constraint The joint's resolved ROM, or `null` when unconstrained.
@@ -1566,8 +1549,8 @@ export namespace AutoMovieEngineKinematics {
    * bone, constraint and optional frame stay unchanged for the scorer's
    * synchronous operation. A null constraint still scores zero without
    * admitting any coordinate. The scanner owns lazy prepared basis/factor
-   * sharing for gated joints; every candidate retains its original finite
-   * checks, numerical reading and fault order.
+   * sharing for gated joints; every candidate retains its original checks,
+   * numerical reading and fault order.
    *
    * Constant setup owns one closure and the scanner's fixed-size optional
    * frame/composer until caller release. No target or joint result survives a
@@ -1575,10 +1558,10 @@ export namespace AutoMovieEngineKinematics {
    *
    * Every supplied joint must name the prepared bone. The scanner keeps its
    * canonical humanoid frame fallback when no rig is supplied and owns all
-   * finite, interval, cone and swing-twist rules. Preparation adds no
-   * tolerance, alternative frame or candidate-answer cache; each actual score
-   * is scanned. The optional rotation is the one the angles were read from on
-   * the range's own frame (`AutoMovieEngineKinematics.prepareJointRomScan`).
+   * interval, cone and swing-twist rules. Preparation adds no tolerance,
+   * alternative frame or candidate-answer cache; each actual score is scanned.
+   * The optional rotation is the one the angles were read from on the range's
+   * own frame (`AutoMovieEngineKinematics.prepareJointRomScan`).
    */
   export function prepareJointRomOvershoot(
     bone: AutoMovieHumanoidBone,
@@ -1595,8 +1578,7 @@ export namespace AutoMovieEngineKinematics {
    * (`IAutoMovieFlexedAbduction`); extension keeps the neutral ceiling.
    *
    * @param constraint The joint's range.
-   * @param flexion Its flexion, degrees, or null at rest; a non-finite flexion
-   *   reads as rest.
+   * @param flexion Its flexion, degrees, or null at rest.
    * @returns The interval, the constraint's own when it has no coupling or the
    *   flexion adds nothing; null for an immobile axis.
    */
@@ -1609,10 +1591,9 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * Project one joint into admitted axis intervals, preserving null rest and
-   * forcing specified immobile axes to zero. Specified nonfinite angles first
-   * become neutral. A swing cap blends toward the box point nearest neutral;
-   * unrestricted multi-turn overrides are outside the bisection's
-   * monotonic-segment guarantee.
+   * forcing specified immobile axes to zero. A swing cap blends toward the box
+   * point nearest neutral; unrestricted multi-turn overrides are outside the
+   * bisection's monotonic-segment guarantee.
    *
    * A ball joint whose constraint declares `swingTwist`, on a bone with axes in
    * its frame (the caller's `rig`, or the humanoid tables' through
@@ -1885,12 +1866,11 @@ export namespace AutoMovieEngineKinematics {
    * Faults are reported in axis order (flexion, abduction, twist), then the
    * combined swing. A `null` angle is rest and reports nothing on its own axis;
    * `0` reports nothing on an immobile (`null`) axis, whose rest it is, but is
-   * measured against a range that excludes it. A non-finite angle is reported
-   * with an `undefined` overshoot, since it has no distance to a limit. An
-   * angle on an immobile axis overshoots by its whole magnitude, and one
-   * outside its interval by its distance to the nearer bound. The swing is the
-   * coupling of flexion and abduction, a `null` axis contributing its actual
-   * rotation, `0`, and overshoots by what it exceeds `swingDeg`.
+   * measured against a range that excludes it. An angle on an immobile axis
+   * overshoots by its whole magnitude, and one outside its interval by its
+   * distance to the nearer bound. The swing is the coupling of flexion and
+   * abduction, a `null` axis contributing its actual rotation, `0`, and
+   * overshoots by what it exceeds `swingDeg`.
    *
    * A ball joint whose constraint declares `swingTwist` is measured by its
    * rotation instead (`AutoMovieEngineSwingTwistRange`), in the frame of its
@@ -1898,15 +1878,13 @@ export namespace AutoMovieEngineKinematics {
    * (`AutoMovieEngineSwingTwistRange.of`): a `swing` fault by the degrees its
    * direction lies past the reach of its flexion and abduction ranges, then a
    * `twist` fault by the degrees its turn about its own axis lies past
-   * `swingTwist.twist`. A non-finite angle is reported as above and nothing
-   * else is measured. A bone with no axes in that frame keeps the three-angle
+   * `swingTwist.twist`. A bone with no axes in that frame keeps the three-angle
    * scan.
    *
    * @param joint Joint angles in the constraint's degree frame; `null` is rest.
-   * @param constraint Finite ordered axis intervals and an optional swing cone.
+   * @param constraint Ordered axis intervals and an optional swing cone.
    * @param report Called once per fault with the faulted part, the measured
-   *   value in degrees and its overshoot in degrees, `undefined` for a
-   *   non-finite value.
+   *   value in degrees and its overshoot in degrees.
    * @param rig The bone's frame as the caller's rig resolves it
    *   (`AutoMovieEngineSwingTwistRange.of(bone, skeleton)`); the humanoid
    *   tables' when absent.
@@ -1927,15 +1905,13 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * Sum the same faults in their report order, without a collector closure.
-   * Missing distances are nonfinite faults and add Infinity, never zero. This
-   * entry runs the same full scan with its existing rig admission and owns only
-   * a local number; it retains no joint, constraint or result.
+   * This entry runs the same full scan with its existing rig admission and owns
+   * only a local number; it retains no joint, constraint or result.
    *
    * @param joint The actual clinical angles, degrees.
    * @param constraint Their effective admitted ROM.
    * @param rig The caller's existing clinical frame, when supplied.
-   * @returns The ordered overshoot sum in degrees, or Infinity for an
-   *   unmeasurable fault.
+   * @returns The ordered overshoot sum in degrees.
    */
   export function scanJointRomOvershoot(
     joint: Parameters<
@@ -1959,16 +1935,16 @@ export namespace AutoMovieEngineKinematics {
    * Prepare numerical scans for one bone's unchanged constraint and clinical
    * frame. Every input joint must name that bone. The canonical humanoid frame
    * remains the fallback when no rig is supplied, as in a direct scan. Creating
-   * the scorer admits no axis or angle; the first finite gated candidate admits
-   * its basis at the original composition site. Later candidates share only
-   * that basis and their pure axis factors, while all finite checks,
-   * swing/twist readings and ordered additions still run.
+   * the scorer admits no axis or angle; the first gated candidate admits its
+   * basis at the original composition site. Later candidates share only that
+   * basis and their pure axis factors, while all checks, swing/twist readings
+   * and ordered additions still run.
    *
    * Preparation is constant work. One closure owns one optional prepared frame
    * and lazy joint composer for this synchronous operation, released with the
    * scorer. No joint, quaternion result or target history is cached.
    *
-   * The same private fault scan evaluates every candidate, with finite checks
+   * The same private fault scan evaluates every candidate, with its checks
    * before any composition. Only the gated frame and composition factors are
    * prepared, without duplicating interval, cone or swing-twist fault rules.
    * Canonical fallback, ordered additions and tolerances remain unchanged.
@@ -2000,10 +1976,8 @@ export namespace AutoMovieEngineKinematics {
    * joint's rotation alone: what `prepare`'s scorer returns for a joint whose
    * angles were read off that rotation on the range's own basis and rest frame
    * (`readsSwingTwistFrame`), the gate's swing then twist faults in their
-   * order, with no angles to read. Such angles, read off a finite rotation, are
-   * finite, so the scorer's finite checks on them have nothing to report; a
-   * rotation with a non-finite component is the caller's to refuse. Null for an
-   * unconstrained or ungated bone, whose scan reads the angles themselves.
+   * order, with no angles to read. Null for an unconstrained or ungated bone,
+   * whose scan reads the angles themselves.
    *
    * @param bone The bone.
    * @param constraint Its effective ROM.
@@ -2031,11 +2005,10 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * Convert rig degrees to clinical = sign * rig + neutral. Null rest remains
-   * null and an absent frame preserves the angle; an invalid supplied
-   * sign/neutral throws when used. prepare reads the same expression repeatedly
-   * on unchanged frame objects: construction admits nothing, first nonnull use
-   * captures the actual final sign/neutral operands after original validation
-   * and replacement admits anew.
+   * null and an absent frame preserves the angle. prepare reads the same
+   * expression repeatedly on unchanged frame objects: first nonnull use
+   * captures the actual final sign/neutral operands and replacement captures
+   * them anew.
    */
   export function toClinicalAngle(
     rig: Parameters<typeof AutoMovieEngineClinicalAngle.toClinicalAngle>[0],
@@ -2047,7 +2020,7 @@ export namespace AutoMovieEngineKinematics {
   /**
    * Prepare one lazy reader without reading a frame or angle. Null bypasses
    * unused frames; each used frame object stays unchanged until replacement or
-   * release, and failed admission leaves any valid prior reading intact.
+   * release.
    */
   export function prepareToClinicalAngle(): ReturnType<
     typeof AutoMovieEngineClinicalAngle.prepareToClinicalAngle
@@ -2057,12 +2030,11 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * Convert clinical degrees to rig = (clinical - neutral) / sign. Null rest
-   * remains null and an absent frame preserves the angle; an invalid supplied
-   * sign/neutral throws when used. prepare supplies a lazy operation reader for
-   * unchanged frame objects. Null reads admit no frame; the first nonnull read
-   * validates and captures the exact neutral/sign used by the original
-   * expression. Replacing the frame admits it again, while unchanged identity
-   * reuses only those affine scalars.
+   * remains null and an absent frame preserves the angle. prepare supplies a
+   * lazy operation reader for unchanged frame objects. Null reads read no
+   * frame; the first nonnull read captures the exact neutral/sign used by the
+   * original expression. Replacing the frame captures it again, while unchanged
+   * identity reuses only those affine scalars.
    */
   export function toRigAngle(
     clinical: Parameters<typeof AutoMovieEngineRigAngle.toRigAngle>[0],
@@ -2073,9 +2045,8 @@ export namespace AutoMovieEngineKinematics {
 
   /**
    * Prepare one lazy converter; construction reads no frame or angle. Null
-   * remains null without admission. Each same-identity frame must stay
-   * unchanged until replacement or reader release. A replacement runs the
-   * original checks, and failed admission never replaces valid metadata.
+   * remains null without reading a frame. Each same-identity frame must stay
+   * unchanged until replacement or reader release.
    */
   export function prepareToRigAngle(): ReturnType<
     typeof AutoMovieEngineRigAngle.prepareToRigAngle
@@ -2400,4 +2371,31 @@ export namespace AutoMovieEngineKinematics {
   /** Read each segment's contribution to whole-body momentum. */
   export const resolveAutoMovieMomentumParts: typeof resolveAutoMovieMomentumImplementation.parts =
     resolveAutoMovieMomentumImplementation.parts;
+
+  /** The `props` argument of `immobileAxisSwivels`. */
+  export interface IImmobileAxisSwivelsProps {
+    /**
+     * The joint's clinical basis, admitted and normalized
+     * (`normalizeJointAxes`).
+     */
+    basis: IAutoMovieJointAxes;
+
+    /**
+     * The rest frame lifting the joint's rest-relative angles to clinical ones;
+     * omitted, they are clinical.
+     */
+    frame?: IAutoMovieRestFrame | undefined;
+
+    /**
+     * The joint's resolved range of motion; an axis with a `null` interval is
+     * immobile at its clinical zero.
+     */
+    constraint: IAutoMovieJointConstraint | null;
+
+    /**
+     * The bone-local rotation demanded of the joint at a swivel, degrees: a
+     * fixed rotation turned about a fixed axis by the swivel.
+     */
+    rotation: (swivel: number) => IAutoMovieQuaternion;
+  }
 }

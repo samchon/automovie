@@ -1,5 +1,6 @@
 import { AutoMovieEngineFilm } from "@automovie/engine";
 import type {
+  IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCut,
   IAutoMovieFilmOptics,
   IAutoMovieInteractionEvent,
@@ -39,46 +40,45 @@ import { subjectOfFilm } from "../../src/subjectOfFilm";
 export async function test_subject_of_film(): Promise<void> {
   const calls: string[] = [];
   let disposals: number = 0;
-  const film: (
+  function film(
     seekShot: boolean,
     playback?: IFilmProduction["playback"],
-  ) => IFilm = (
-    seekShot: boolean,
-    playback?: IFilmProduction["playback"],
-  ): IFilm => ({
-    durationSeconds: 15,
-    fps: 24,
-    create: async (): Promise<IFilmProduction> => ({
-      scene: new THREE.Scene(),
-      camera: new THREE.PerspectiveCamera(),
-      ...(playback === undefined ? {} : { playback }),
-      seek: (seconds: number): void => {
-        calls.push(`seek ${seconds}`);
-      },
-      ...(seekShot
-        ? {
-            seekShot: (
-              shot: string,
-              seconds: number,
-              filmSeconds: number,
-            ): void => {
-              calls.push(`seekShot ${shot} ${seconds} ${filmSeconds}`);
-            },
-          }
-        : {}),
-      softPropsAt: (seconds: number): IAutoMovieRenderSoftPropFrame[] => {
-        calls.push(`softProps ${seconds}`);
-        return [];
-      },
-      optics: (seconds: number): IAutoMovieFilmOptics => {
-        calls.push(`optics ${seconds}`);
-        return { ev100: 10, toneMapping: "none" };
-      },
-      dispose: (): void => {
-        disposals += 1;
-      },
-    }),
-  });
+  ): IFilm {
+    return {
+      durationSeconds: 15,
+      fps: 24,
+      create: async (): Promise<IFilmProduction> => ({
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        ...(playback === undefined ? {} : { playback }),
+        seek: (seconds: number): void => {
+          calls.push(`seek ${seconds}`);
+        },
+        ...(seekShot
+          ? {
+              seekShot: (
+                shot: string,
+                seconds: number,
+                filmSeconds: number,
+              ): void => {
+                calls.push(`seekShot ${shot} ${seconds} ${filmSeconds}`);
+              },
+            }
+          : {}),
+        softPropsAt: (seconds: number): IAutoMovieRenderSoftPropFrame[] => {
+          calls.push(`softProps ${seconds}`);
+          return [];
+        },
+        optics: (seconds: number): IAutoMovieFilmOptics => {
+          calls.push(`optics ${seconds}`);
+          return { ev100: 10, toneMapping: "none" };
+        },
+        dispose: (): void => {
+          disposals += 1;
+        },
+      }),
+    };
+  }
   const subject: IAutoMovieRenderDrawScene = await subjectOfFilm(
     "film",
     film(true),
@@ -159,7 +159,8 @@ export async function test_subject_of_film(): Promise<void> {
     [shot],
   );
   if (!cut.success) throw new Error("Expected the cue cut to be admitted");
-  const discontinuities = [{ shot: shot.id, seconds: 1.625 }];
+  const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
+    [{ shot: shot.id, seconds: 1.625 }];
   const playback: IFilmProduction["playback"] = {
     sequence: cut.sequence,
     timeline: AutoMovieEngineFilm.sequenceTimeline(cut.sequence, [shot]),

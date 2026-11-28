@@ -5,9 +5,14 @@ import type {
   IAutoMovieGuidePassOutput,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture, AutoMovieRenderMedia } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planGuidePassOutputs } from "../../../../packages/render/src/internal/planGuidePassOutputs";
 import { createCaptureMemory } from "./createCaptureMemory";
 
 /**
@@ -29,7 +34,7 @@ import { createCaptureMemory } from "./createCaptureMemory";
  * @evidence contracts/development/testing.md#independent-expectations Colour type 6 is PNG's RGBA type (W3C PNG, 2nd edition, section 11.2.2); the expected pixels are the authored ones.
  */
 export async function test_capture_graphics_plate_png(): Promise<void> {
-  const outputs: IAutoMovieGuidePassOutput[] = AutoMovieRenderMedia.planGuidePassOutputs({
+  const outputs: IAutoMovieGuidePassOutput[] = planGuidePassOutputs({
     frameDir: "frames",
     frameCount: 2,
     passes: ["beauty", "graphics"],
@@ -97,10 +102,11 @@ export async function test_capture_graphics_plate_png(): Promise<void> {
     revision: "r",
     match: "cell",
   });
-  const still: (pass: string) => Uint8Array = (pass: string): Uint8Array =>
-    [...memory.files].find(([path]: [string, Uint8Array]): boolean =>
+  function still(pass: string): Uint8Array {
+    return [...memory.files].find(([path]: [string, Uint8Array]): boolean =>
       path.endsWith(`-${pass}.png`),
     )![1];
+  }
   TestValidator.equals(
     "the graphics still keeps its alpha and the beauty still is RGB",
     [

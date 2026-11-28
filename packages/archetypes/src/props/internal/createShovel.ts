@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeShovel } from "../AutoMovieArchetypeShovel";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeShovel } from "../AutoMovieArchetypeShovel";
 import { LongImplementDraw } from "./LongImplementDraw";
 
 /*
@@ -20,12 +21,20 @@ export function createShovel(
     "id" | "length" | "shaftDiameter" | "mass"
   > = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeShovel.Affordance, AutoMovieArchetypeShovel.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeShovel.Affordance,
+  AutoMovieArchetypeShovel.Dimension
+> {
   const {
     builder,
     d,
-  }: ReturnType<typeof LongImplementDraw.prepare<AutoMovieArchetypeShovel.Affordance>> =
-    LongImplementDraw.prepare<AutoMovieArchetypeShovel.Affordance>("shovel", params, seed);
+  }: ReturnType<
+    typeof LongImplementDraw.prepare<AutoMovieArchetypeShovel.Affordance>
+  > = LongImplementDraw.prepare<AutoMovieArchetypeShovel.Affordance>(
+    "shovel",
+    params,
+    seed,
+  );
   const radius: number = d.shaftDiameter! / 2;
   const length: number = d.length!;
   const top: number = length - 0.1;
@@ -46,8 +55,16 @@ export function createShovel(
   builder.rod(
     "grip",
     radius,
-    AutoMovieEngineVector3.create(-LongImplementDraw.D_GRIP / 2, length - radius, 0),
-    AutoMovieEngineVector3.create(LongImplementDraw.D_GRIP / 2, length - radius, 0),
+    AutoMovieEngineVector3.create(
+      -LongImplementDraw.D_GRIP / 2,
+      length - radius,
+      0,
+    ),
+    AutoMovieEngineVector3.create(
+      LongImplementDraw.D_GRIP / 2,
+      length - radius,
+      0,
+    ),
     { color: "#b98d5b" },
   );
   builder.box(

@@ -1,9 +1,11 @@
 import type {
-  IAutoMovieRecoveryCameraPoseRefinementOperation,
-  IAutoMovieRecoveryCameraPoseSelectionOperation,
-  IAutoMovieRecoveryCameraResidualsScoreOperation,
-  IAutoMovieRecoveryEpipolarErrorsMeasurementOperation,
-  IAutoMovieRecoveryEpipolarModelRefinementOperation,
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraPairInput,
+  IAutoMovieRecoveryCameraPoseRefinement,
+  IAutoMovieRecoveryCameraPoseSelection,
+  IAutoMovieRecoveryCameraResidualsScore,
+  IAutoMovieRecoveryEpipolarErrorsMeasurement,
+  IAutoMovieRecoveryEpipolarModelRefinement,
 } from "@automovie/interface";
 
 import { measureRecoveryEpipolarErrors } from "./measureRecoveryEpipolarErrors";
@@ -18,19 +20,18 @@ import { selectRecoveryCameraPose } from "./selectRecoveryCameraPose";
  * inherits a previous local convergence claim.
  */
 export function refineRecoveryEpipolarModel(
-  matrix: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[0],
-  initialScore: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[1],
-  firstPoints: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[2],
-  secondPoints: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[3],
-  first: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[4],
-  second: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[5],
-  policy: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[6],
-  budget: Parameters<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation>[7],
-): ReturnType<IAutoMovieRecoveryEpipolarModelRefinementOperation.Operation> {
-  let score: ReturnType<IAutoMovieRecoveryCameraResidualsScoreOperation.Operation> =
-    initialScore;
+  matrix: readonly number[],
+  initialScore: IAutoMovieRecoveryCameraResidualsScore.IResult,
+  firstPoints: readonly (readonly [number, number])[],
+  secondPoints: readonly (readonly [number, number])[],
+  first: IAutoMovieRecoveryCameraChartCreation.IResult,
+  second: IAutoMovieRecoveryCameraChartCreation.IResult,
+  policy: IAutoMovieRecoveryCameraPairInput["policy"],
+  budget: IAutoMovieRecoveryCameraPairInput["budget"],
+): IAutoMovieRecoveryEpipolarModelRefinement.IResult {
+  let score: IAutoMovieRecoveryCameraResidualsScore.IResult = initialScore;
   let fittedMatrix: number[] = matrix.slice();
-  const initial: ReturnType<IAutoMovieRecoveryCameraPoseSelectionOperation.Operation> =
+  const initial: IAutoMovieRecoveryCameraPoseSelection.IResult =
     selectRecoveryCameraPose(
       matrix,
       score.indices.map(
@@ -44,12 +45,11 @@ export function refineRecoveryEpipolarModel(
       policy.minimumDesignSingularRatio,
       budget.maxSingularSweeps,
     );
-  let pose: { rotation: number[]; translation: [number, number, number] } = {
+  let pose: IRefineRecoveryEpipolarModelPose = {
     rotation: initial.rotation,
     translation: initial.translation,
   };
-  const fits: ReturnType<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation>[] =
-    [];
+  const fits: IAutoMovieRecoveryCameraPoseRefinement.IResult[] = [];
   for (let refit: number = 0; refit < 3; refit++) {
     if (score.indices.length < 8)
       return {
@@ -59,7 +59,7 @@ export function refineRecoveryEpipolarModel(
         converged: false,
         refusal: "insufficient-refined-support",
       };
-    const fit: ReturnType<IAutoMovieRecoveryCameraPoseRefinementOperation.Operation> =
+    const fit: IAutoMovieRecoveryCameraPoseRefinement.IResult =
       refineRecoveryCameraPose(
         pose,
         score.indices.map(
@@ -79,9 +79,9 @@ export function refineRecoveryEpipolarModel(
       );
     fits.push(fit);
     fittedMatrix = fit.fundamental;
-    const errors: ReturnType<IAutoMovieRecoveryEpipolarErrorsMeasurementOperation.Operation> =
+    const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
       measureRecoveryEpipolarErrors(fittedMatrix, firstPoints, secondPoints);
-    const next: ReturnType<IAutoMovieRecoveryCameraResidualsScoreOperation.Operation> =
+    const next: IAutoMovieRecoveryCameraResidualsScore.IResult =
       scoreRecoveryCameraResiduals(
         errors.map(
           (error: (typeof errors)[number]): number | null =>
@@ -128,4 +128,9 @@ export function refineRecoveryEpipolarModel(
     converged: false,
     refusal: "inlier-refit-budget",
   };
+}
+
+interface IRefineRecoveryEpipolarModelPose {
+  rotation: number[];
+  translation: [number, number, number];
 }

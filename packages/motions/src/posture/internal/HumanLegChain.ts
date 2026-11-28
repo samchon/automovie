@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineHingedArmSwivel,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -59,8 +59,9 @@ export namespace HumanLegChain {
       AutoMovieEngineHingedArmSwivel.branches(chain);
     if (stops === null) return null;
     const theta: number = stops[Math.min(held.branch, stops.length - 1)]!.theta;
-    const rotations: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-      AutoMovieEngineHingedArmSwivel.pose(chain, theta)(held.swivel);
+    const rotations: ReturnType<
+      ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+    > = AutoMovieEngineHingedArmSwivel.pose(chain, theta)(held.swivel);
     return placed(chain, rotations.upper, rotations.lower);
   }
 
@@ -91,18 +92,21 @@ export namespace HumanLegChain {
       pelvis,
       hip,
     );
-    const geometry: AutoMovieEngineHingedArmSwivel.IPrepared = AutoMovieEngineHingedArmSwivel.prepare(source);
+    const geometry: AutoMovieEngineHingedArmSwivel.IPrepared =
+      AutoMovieEngineHingedArmSwivel.prepare(source);
     return (
       point: IAutoMovieVector3,
       held: IAutoMovieMotionHumanLegChain.ISwivel,
     ): IAutoMovieMotionHumanLegChain.IPosed | null => {
-      const target: AutoMovieEngineHingedArmSwivel.IPreparedTarget = geometry.target(point);
+      const target: AutoMovieEngineHingedArmSwivel.IPreparedTarget =
+        geometry.target(point);
       const stops: IAutoMovieHingedArmSwivel.IStop[] | null = target.branches();
       if (stops === null) return null;
       const theta: number =
         stops[Math.min(held.branch, stops.length - 1)]!.theta;
-      const rotations: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-        target.pose(theta)(held.swivel);
+      const rotations: ReturnType<
+        ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+      > = target.pose(theta)(held.swivel);
       return placed(source, rotations.upper, rotations.lower);
     };
   }
@@ -138,23 +142,30 @@ export namespace HumanLegChain {
       ),
       shank.worldRotation,
     );
-    const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(chain.hinge);
+    const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      chain.hinge,
+    );
     const theta: number =
       2 *
       Math.atan2(
         lower.x * hinge.x + lower.y * hinge.y + lower.z * hinge.z,
         lower.w,
       );
-    const stops: IAutoMovieHingedArmSwivel.IStop[] = AutoMovieEngineHingedArmSwivel.branches(
-      chain,
-    ) ?? [{ theta, shortfall: 0 }];
-    const apart = (a: number): number =>
-      Math.abs(Math.atan2(Math.sin(a - theta), Math.cos(a - theta)));
+    const stops: IAutoMovieHingedArmSwivel.IStop[] =
+      AutoMovieEngineHingedArmSwivel.branches(chain) ?? [
+        { theta, shortfall: 0 },
+      ];
+    function apart(a: number): number {
+      return Math.abs(Math.atan2(Math.sin(a - theta), Math.cos(a - theta)));
+    }
     let branch: number = 0;
     stops.forEach((stop: IAutoMovieHingedArmSwivel.IStop, i: number): void => {
       if (apart(stop.theta) < apart(stops[branch]!.theta)) branch = i;
     });
-    return { branch, swivel: AutoMovieEngineHingedArmSwivel.read(chain, upper, theta) };
+    return {
+      branch,
+      swivel: AutoMovieEngineHingedArmSwivel.read(chain, upper, theta),
+    };
   }
 
   /*
@@ -258,7 +269,10 @@ export namespace HumanLegChain {
     return {
       upper: {
         worldPosition: hip,
-        worldRotation: AutoMovieEngineQuaternion.multiply(pelvis, rest.upperRotation),
+        worldRotation: AutoMovieEngineQuaternion.multiply(
+          pelvis,
+          rest.upperRotation,
+        ),
       },
       midOffset: rest.lowerOffset,
       midRest: rest.lowerRotation,
@@ -291,7 +305,10 @@ export namespace HumanLegChain {
     return {
       hip,
       knee,
-      ankle: AutoMovieEngineVector3.add(knee, AutoMovieEngineQuaternion.rotateVector(shank, chain.endOffset)),
+      ankle: AutoMovieEngineVector3.add(
+        knee,
+        AutoMovieEngineQuaternion.rotateVector(shank, chain.endOffset),
+      ),
       thigh,
       shank,
     };

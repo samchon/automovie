@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -17,8 +20,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanCarried } from "./HumanCarried";
 import { HumanCarriedCoupling } from "./HumanCarriedCoupling";
@@ -107,16 +110,16 @@ export namespace HumanCarriedBorne {
           ).coupling;
     // The fixed coupling names exactly the anchor and gripping regions read
     // from each bearer's actual displayed pose; all their needed fits remain.
-    const demanded = (
+    function demanded(
       who: IAutoMovieMotionHumanPerformerReader,
       role: string,
-    ): ReadonlySet<AutoMovieHumanoidBone> => {
+    ): ReadonlySet<AutoMovieHumanoidBone> {
       const selected: Set<AutoMovieHumanoidBone> = new Set();
-      const region = (name: AutoMovieHumanoidRegion): void => {
+      function region(name: AutoMovieHumanoidRegion): void {
         const bone: AutoMovieHumanoidBone | undefined =
           who.body.surfaces.regions[name]?.bone;
         if (bone !== undefined) selected.add(bone);
-      };
+      }
       if (coupling === undefined) {
         selected.add("hips");
         region(row.theirs);
@@ -128,7 +131,7 @@ export namespace HumanCarriedBorne {
             region(contact.on.region);
       }
       return selected;
-    };
+    }
     const carrierBones: ReadonlySet<AutoMovieHumanoidBone> | undefined =
       carrier === undefined
         ? undefined
@@ -277,7 +280,10 @@ export namespace HumanCarriedBorne {
                   z: 0,
                 },
               ),
-              AutoMovieEngineQuaternion.rotateVector(HumanFrame.turn(turned.yaw), ownRegion!),
+              AutoMovieEngineQuaternion.rotateVector(
+                HumanFrame.turn(turned.yaw),
+                ownRegion!,
+              ),
             ),
           };
           const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};

@@ -6,14 +6,14 @@ import type { IAutoMovieSweep } from "@automovie/interface";
  * Parameter f: The feature, only read
  * Parameter index: Its index for diagnostics
  * Error for a non-positive width, fewer than two points, out-of-domain
- * points, mixed value modes or non-finite values
+ * points or mixed value modes
  */
 export function checkSweepFeature(
   f: IAutoMovieSweep.IFeature,
   index: number,
 ): void {
-  if (!(f.width > 0))
-    throw new Error(`sweep feature ${index} width must be positive and finite`);
+  if (f.width <= 0)
+    throw new Error(`sweep feature ${index} width must be positive`);
   if (f.points.length < 2)
     throw new Error(`sweep feature ${index} needs at least two points`);
   const relative: boolean = f.points[0]!.offset !== undefined;

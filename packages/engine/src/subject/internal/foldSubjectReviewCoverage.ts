@@ -31,15 +31,15 @@ import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEn
  * Throws an `Error` when `current` does not exactly name the resolved unit (a
  * target or revision differing from the unit, or a fingerprint or plan identity
  * not in `sha256:` hex form), and a `RangeError` for a plan with a duplicated
- * viewpoint id, a distance that is not finite and positive, or a direction
+ * viewpoint id, a distance that is not positive, or a direction
  * whose length is not within `1e-6` of one.
  */
-export const foldSubjectReviewCoverage = (
+export function foldSubjectReviewCoverage(
   unit: IAutoMovieSubjectReviewUnit,
   current: IAutoMovieSubjectReviewCurrentContext,
   viewpoints: readonly IAutoMovieSubjectReviewViewpoint[],
   observations: readonly IAutoMovieCurrentSubjectReviewObservation[],
-): IAutoMovieSubjectReviewCoverage => {
+): IAutoMovieSubjectReviewCoverage {
   validateCurrentContext(unit, current);
   validateViewpointPlan(viewpoints);
   const planned: string[] = viewpoints.map(
@@ -103,35 +103,36 @@ export const foldSubjectReviewCoverage = (
     foreign,
     duplicates,
   };
-};
+}
 
 /*
  * Throw unless the context names exactly the resolved unit and a canonical
  * compile, plan and runtime.
  */
-const validateCurrentContext = (
+function validateCurrentContext(
   unit: IAutoMovieSubjectReviewUnit,
   current: IAutoMovieSubjectReviewCurrentContext,
-): void => {
+): void {
   if (
     current.target.subject !== unit.description.id ||
     current.target.shot !== unit.target.shot ||
     current.revision !== unit.description.revision ||
-    AutoMovieEngineSha256DigestPattern.test(current.compileFingerprint) === false ||
+    AutoMovieEngineSha256DigestPattern.test(current.compileFingerprint) ===
+      false ||
     AutoMovieEngineSha256DigestPattern.test(current.planIdentity) === false
   )
     throw new Error(
       "Subject review current context must exactly name the resolved unit, current compile, ordered plan, and canonical runtime.",
     );
-};
+}
 
 /*
  * Throw unless every viewpoint has a unique id, a positive distance and a unit
  * direction.
  */
-const validateViewpointPlan = (
+function validateViewpointPlan(
   viewpoints: readonly IAutoMovieSubjectReviewViewpoint[],
-): void => {
+): void {
   const ids: Set<string> = new Set<string>();
   for (const viewpoint of viewpoints) {
     if (ids.has(viewpoint.id))
@@ -141,33 +142,38 @@ const validateViewpointPlan = (
     ids.add(viewpoint.id);
     if (viewpoint.distance <= 0)
       throw new RangeError(
-        `Subject review viewpoint "${viewpoint.id}" distance must be finite and positive.`,
+        `Subject review viewpoint "${viewpoint.id}" distance must be positive.`,
       );
     const direction: IAutoMovieVector3 = viewpoint.direction;
     const length: number = Math.hypot(direction.x, direction.y, direction.z);
     if (Math.abs(length - 1) > 1e-6)
       throw new RangeError(
-        `Subject review viewpoint "${viewpoint.id}" direction must be a finite unit vector.`,
+        `Subject review viewpoint "${viewpoint.id}" direction must be a unit vector.`,
       );
   }
-};
+}
 
 /*
  * Whether the observation's target names its own subject.
  */
-const isComplete = (
+function isComplete(
   observation: IAutoMovieCurrentSubjectReviewObservation,
-): boolean => observation.target.subject === observation.subject;
+): boolean {
+  return observation.target.subject === observation.subject;
+}
 
 /*
  * Whether an observation was captured in exactly the current revision, compile,
  * plan and runtime.
  */
-const isCurrentObservationContext = (
+function isCurrentObservationContext(
   observation: IAutoMovieCurrentSubjectReviewObservation,
   current: IAutoMovieSubjectReviewCurrentContext,
-): boolean =>
-  observation.revision === current.revision &&
-  observation.compileFingerprint === current.compileFingerprint &&
-  observation.planIdentity === current.planIdentity &&
-  observation.captureRuntimeIdentity === current.captureRuntimeIdentity;
+): boolean {
+  return (
+    observation.revision === current.revision &&
+    observation.compileFingerprint === current.compileFingerprint &&
+    observation.planIdentity === current.planIdentity &&
+    observation.captureRuntimeIdentity === current.captureRuntimeIdentity
+  );
+}

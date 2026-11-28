@@ -23,26 +23,20 @@ export function planLocalHermite64(
   if (
     !input.name.trim() ||
     !input.topologyDomain.trim() ||
-    !Number.isFinite(input.toleranceMm) ||
     input.toleranceMm <= 0 ||
-    !Number.isSafeInteger(input.maxCellsPerInterval) ||
     input.maxCellsPerInterval < 1 ||
-    !Number.isSafeInteger(input.maxVerticesPerChunk) ||
     input.maxVerticesPerChunk < 3 ||
-    !Number.isSafeInteger(vertexOffset) ||
     vertexOffset < 0
   )
     throw new Error(
-      "Named physical domain, positive finite tolerance and safe resource budgets required",
+      "Named physical domain, positive tolerance and resource budgets required",
     );
   const field: IAutoMovieLocalHermiteField64.Prepared = F.prepare(
     input.stations,
     input.courses,
     input.stationInterpolation ?? "quadratic",
   );
-  const plan: (interval: number) => IAutoMoviePlanLocalHermite64Plan = (
-    interval: number,
-  ): IAutoMoviePlanLocalHermite64Plan => {
+  function plan(interval: number): IAutoMoviePlanLocalHermite64Plan {
     if (interval >= input.courses.length - 1) return { cells: [], leaves: [] };
     try {
       const cells: IAutoMovieLocalHermiteField64.Cell[] =
@@ -84,11 +78,11 @@ export function planLocalHermite64(
           : (cell.t0 + cell.t1) / 2;
         if (
           alongU
-            ? !(middle > cell.u0 && middle < cell.u1)
-            : !(middle > cell.t0 && middle < cell.t1)
+            ? middle <= cell.u0 || middle >= cell.u1
+            : middle <= cell.t0 || middle >= cell.t1
         )
           throw new Error(
-            "nonfinite-arithmetic: unresolvable subdivision chart",
+            "collapsed-subdivision: unresolvable subdivision chart",
           );
         const a: AutoMovieBernsteinGrid64 = [],
           z: AutoMovieBernsteinGrid64 = [];
@@ -157,6 +151,6 @@ export function planLocalHermite64(
         reason: `arithmetic-unprocessed: ${error instanceof Error ? error.message : "unresolved interval"}`,
       };
     }
-  };
+  }
   return { field, plan };
 }

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -22,24 +26,22 @@ import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 export function prepareSurfaceSwimTransfer(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
   tempo: number,
-): {
-  entry: IAutoMovieMotionHumanPosture;
-  connect(
-    plan: IAutoMovieMotionHumanActionPlan,
-  ): IAutoMovieMotionHumanActionPlan;
-} {
+): IPrepareSurfaceSwimTransferResult {
   const { body, entry: state, params } = context;
   const previous = state.from;
   const priorSwim: boolean = previous?.family === "swim";
   const submerge =
     previous?.family === "aquatic" &&
-    (previous.params as IAutoMovieMotionHumanAquatic.IParams).kind === "distress"
+    (previous.params as IAutoMovieMotionHumanAquatic.IParams).kind ===
+      "distress"
       ? previous.plan.events.find(({ name }) => name === "submerge")
       : undefined;
   const mode: IAutoMovieMotionHumanSwim.Kind | "distress" | undefined =
     previous?.family === "swim"
       ? (previous.params as IAutoMovieMotionHumanSwim.IParams).kind
-      : previous !== undefined && submerge !== undefined && previous.share < submerge.share
+      : previous !== undefined &&
+          submerge !== undefined &&
+          previous.share < submerge.share
         ? "distress"
         : undefined;
   const { rotation: _turn, ...inherited } = state.posture;
@@ -97,7 +99,9 @@ export function prepareSurfaceSwimTransfer(
           projection,
         );
         if (seconds >= settle) return target;
-        const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(seconds / settle);
+        const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          seconds / settle,
+        );
         const blended = mixHumanPosture(start, target, share);
         const pointed = turnHumanPosture(target);
         const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
@@ -120,10 +124,8 @@ export function prepareSurfaceSwimTransfer(
           hinge,
           AutoMovieEngineQuaternion.rotateVector(aimed, rest),
         );
-        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          aimed,
-          inverse,
-        );
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.multiply(aimed, inverse);
         const projected: IAutoMovieMotionHumanPosture = {
           ...blended,
           root,
@@ -163,7 +165,9 @@ const CHANGE: number = 0.65;
 /*
  * The angle of a stroke's long axis from the upright root, degrees.
  */
-const PITCH: Readonly<Record<IAutoMovieMotionHumanSwim.Kind | "distress", number>> = {
+const PITCH: Readonly<
+  Record<IAutoMovieMotionHumanSwim.Kind | "distress", number>
+> = {
   treadWater: 0,
   frontCrawl: 90,
   breaststroke: 90,
@@ -173,3 +177,10 @@ const PITCH: Readonly<Record<IAutoMovieMotionHumanSwim.Kind | "distress", number
   falter: 52,
   distress: 0,
 };
+
+interface IPrepareSurfaceSwimTransferResult {
+  entry: IAutoMovieMotionHumanPosture;
+  connect(
+    plan: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan;
+}

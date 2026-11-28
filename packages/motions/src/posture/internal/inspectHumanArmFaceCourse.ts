@@ -1,9 +1,13 @@
-import { AutoMovieEngineMotionBound, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionBound,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
-import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 
@@ -40,8 +44,12 @@ export function inspectHumanArmFaceCourse(props: IFaceCourse): IInspection {
   const velocities = rates.velocities[0]!;
   const accelerations = rates.accelerations[0]!;
   const trajectory = course.trajectories[0]!;
-  const upperLength = AutoMovieEngineVector3.length(setup.rest.lower.translation);
-  const lowerLength = AutoMovieEngineVector3.length(setup.rest.hand.translation);
+  const upperLength = AutoMovieEngineVector3.length(
+    setup.rest.lower.translation,
+  );
+  const lowerLength = AutoMovieEngineVector3.length(
+    setup.rest.hand.translation,
+  );
   const faceLength = AutoMovieEngineVector3.length(contact);
   const levers = [
     upperLength + lowerLength + faceLength,
@@ -51,7 +59,7 @@ export function inspectHumanArmFaceCourse(props: IFaceCourse): IInspection {
   const radians = Math.PI / 180;
   const table = setup.joint.region.table;
   const radius = setup.joint.region.greatest * radians;
-  const ray = 2 * Math.PI / table.length;
+  const ray = (2 * Math.PI) / table.length;
   let steepest = 0;
   for (let i = 0; i < table.length; ++i)
     steepest = Math.max(
@@ -65,14 +73,14 @@ export function inspectHumanArmFaceCourse(props: IFaceCourse): IInspection {
   const misses: number[] = [];
   let uncertain: IInspection["uncertain"];
 
-  const error = (seconds: number): number => {
+  function error(seconds: number): number {
     const coordinates = HumanArmGeometry.encode(setup, trajectory(seconds));
     const arm = HumanArmGeometry.chain(setup, frame, coordinates);
     return AutoMovieEngineVector3.distance(
       HumanArmTrajectoryPairs.pad(arm, contact),
       target(seconds),
     );
-  };
+  }
   let left = error(ready);
   for (let i = first; i < last; ++i) {
     const from = times[i]!;
@@ -89,8 +97,8 @@ export function inspectHumanArmFaceCourse(props: IFaceCourse): IInspection {
       return { misses: [], unsupported: true };
 
     const width = to - from;
-    const rate = (start: number, end: number): number =>
-      AutoMovieEngineMotionBound.quinticHermiteSpeed(
+    function rate(start: number, end: number): number {
+      return AutoMovieEngineMotionBound.quinticHermiteSpeed(
         q[i]!.slice(start, end),
         velocities[i]!.slice(start, end),
         accelerations[i]!.slice(start, end),
@@ -99,13 +107,15 @@ export function inspectHumanArmFaceCourse(props: IFaceCourse): IInspection {
         accelerations[i + 1]!.slice(start, end),
         width,
       );
+    }
     const swing = rate(0, 2);
     // The radius chart's numerical azimuth convention at its centre cannot
     // enter a moving span certified with this bound.
     const closest = Math.hypot(q[i]![0]!, q[i]![1]!) - swing * width;
     if (
       swing !== 0 &&
-      !((closest * radius) / HumanArmGeometry.SCALE > AutoMovieEngineRomTolerance * radians)
+      (closest * radius) / HumanArmGeometry.SCALE <=
+        AutoMovieEngineRomTolerance * radians
     )
       return { misses: [], unsupported: true };
     const speed = AutoMovieEngineMotionBound.chainSpeed(
@@ -143,7 +153,7 @@ export function inspectHumanArmFaceCourse(props: IFaceCourse): IInspection {
       )
         continue;
       const time = a + (b - a) / 2;
-      if (!(a < time && time < b)) {
+      if (a >= time || time >= b) {
         uncertain ??= { time: a };
         continue;
       }
@@ -169,7 +179,7 @@ export function inspectHumanArmFaceCourse(props: IFaceCourse): IInspection {
 }
 
 interface IFaceCourse {
-  course: HumanArmTrajectory.IAdmitted;
+  course: HumanArmTrajectoryLaid.IAdmitted;
   rates: HumanArmTrajectoryKnots.IRates;
   ready: number;
   recover: number;
@@ -183,8 +193,16 @@ interface IFaceCourse {
  */
 interface IInspection {
   misses: number[];
-  uncertain?: { time: number; metres?: number };
+  uncertain?: IInspection.IUncertain;
   unsupported?: true;
+}
+
+/** Named shapes of `IInspection`. */
+namespace IInspection {
+  export interface IUncertain {
+    time: number;
+    metres?: number;
+  }
 }
 
 interface IInterval {

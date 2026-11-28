@@ -5,23 +5,31 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Regenerate the existing complete placement population through the actual member owner.
+ * Regenerate the existing complete placement population through the actual
+ * member owner.
  *
- * Instance variation units observe every addressed slot through this helper, so an omitted or substituted member changes their range, distribution, transform or visibility results.
+ * Instance variation units observe every addressed slot through this helper, so
+ * an omitted or substituted member changes their range, distribution, transform
+ * or visibility results.
  *
- * This is an arrangement carrier, not an independent expected population; callers use literal authored ranges, probability endpoints and hand-derived quaternion relations as their expectations.
+ * This is an arrangement carrier, not an independent expected population;
+ * callers use literal authored ranges, probability endpoints and hand-derived
+ * quaternion relations as their expectations.
  *
- * Population size and layout come from the supplied placement, preserving the existing 2,000-member witnesses and smaller fixed-range twins; slot admission and malformed-layout refusal remain with instanceSlot.
+ * Population size and layout come from the supplied placement, preserving the
+ * existing 2,000-member witnesses and smaller fixed-range twins; slot admission
+ * and malformed-layout refusal remain with instanceSlot.
  *
- * A portable caller owns the fresh result array and placement. The helper executes no host, mutates no placement and replaces no global or foreign method.
+ * A portable caller owns the fresh result array and placement. The helper
+ * executes no host, mutates no placement and replaces no global or foreign
+ * method.
  */
-export const sampleInstanceVariationSlots: (
+export function sampleInstanceVariationSlots(
   placement: IAutoMovieInstanceSetPlacement,
-) => IAutoMovieInstanceSlot[] = (
-  placement: IAutoMovieInstanceSetPlacement,
-): IAutoMovieInstanceSlot[] =>
-  Array.from(
+): IAutoMovieInstanceSlot[] {
+  return Array.from(
     { length: placement.count },
     (_: unknown, slot: number): IAutoMovieInstanceSlot =>
       AutoMovieEnginePopulationRuntime.instanceSlot(placement, slot),
   );
+}

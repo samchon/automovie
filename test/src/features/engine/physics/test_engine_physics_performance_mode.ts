@@ -21,44 +21,59 @@ import { throwsError } from "../../internal/predicates";
  */
 export function test_engine_physics_performance_mode(): void {
   const scene: IAutoMoviePerformanceMode = { kind: "simulated" };
-  const resolved = AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(scene);
+  const resolved =
+    AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(scene);
   TestValidator.equals("scene", resolved, scene);
   TestValidator.predicate("copy", resolved !== scene);
   TestValidator.equals(
     "body wins",
-    AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(scene, { kind: "kinematic" }),
+    AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(scene, {
+      kind: "kinematic",
+    }),
     { kind: "kinematic" },
   );
-  const exaggerated = (
+  function exaggerated(
     impulse: number,
     gravity: number,
     reason: string,
-  ): IAutoMoviePerformanceMode => ({
-    kind: "exaggerated",
-    impulse,
-    compliance: 1,
-    gravity,
-    reason,
-  });
+  ): IAutoMoviePerformanceMode {
+    return {
+      kind: "exaggerated",
+      impulse,
+      compliance: 1,
+      gravity,
+      reason,
+    };
+  }
   TestValidator.equals(
     "valid",
-    AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(exaggerated(2, 0, "comic")),
+    AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
+      exaggerated(2, 0, "comic"),
+    ),
     exaggerated(2, 0, "comic"),
   );
   TestValidator.predicate(
     "impulse",
     throwsError(() =>
-      AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(exaggerated(0, 1, "comic")),
+      AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
+        exaggerated(0, 1, "comic"),
+      ),
     ),
   );
   TestValidator.predicate(
     "gravity",
     throwsError(() =>
-      AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(exaggerated(1, -1, "comic")),
+      AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
+        exaggerated(1, -1, "comic"),
+      ),
     ),
   );
   TestValidator.predicate(
     "reason",
-    throwsError(() => AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(exaggerated(1, 1, "  "))),
+    throwsError(() =>
+      AutoMovieEnginePhysicalSimulation.resolvePerformanceMode(
+        exaggerated(1, 1, "  "),
+      ),
+    ),
   );
 }

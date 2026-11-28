@@ -4,11 +4,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  scoreWaterPoloGoal
-} from "../../../../../packages/motions/src/sport/internal/scoreWaterPoloGoal";
 import { TestValidator } from "@nestia/e2e";
 
+import { scoreWaterPoloGoal } from "../../../../../packages/motions/src/sport/internal/scoreWaterPoloGoal";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -45,29 +43,31 @@ const GOAL: IAutoMovieMotionHumanProp = {
  * A shot thrown at 1 s from 5 m before the mouth at 5 m/s, drag- and
  * gravity-free.
  */
-const shot = (
+function shot(
   from: IAutoMovieVector3,
   end: number,
-): scoreWaterPoloGoal.IFlight => ({
-  launch: 1,
-  end,
-  projectile: {
-    origin: from,
-    velocity: { x: 0, y: 0, z: -5 },
-    gravity: { x: 0, y: 0, z: 0 },
-  },
-  published: { sphere: { radius: RADIUS, centre: { x: 0, y: 0, z: 0 } } },
-  source: { subject: "shooter" },
-});
+): scoreWaterPoloGoal.IFlight {
+  return {
+    launch: 1,
+    end,
+    projectile: {
+      origin: from,
+      velocity: { x: 0, y: 0, z: -5 },
+      gravity: { x: 0, y: 0, z: 0 },
+    },
+    published: { sphere: { radius: RADIUS, centre: { x: 0, y: 0, z: 0 } } },
+    source: { subject: "shooter" },
+  };
+}
 
 /** The film of one ball's flights and the fixed goal. */
-const film = (
-  flights: scoreWaterPoloGoal.IFlight[],
-): scoreWaterPoloGoal.IFilm => ({
-  duration: 10,
-  prop: (): IAutoMovieRigidTransform => GOAL.frame,
-  flights: (): readonly scoreWaterPoloGoal.IFlight[] => flights,
-});
+function film(flights: scoreWaterPoloGoal.IFlight[]): scoreWaterPoloGoal.IFilm {
+  return {
+    duration: 10,
+    prop: (): IAutoMovieRigidTransform => GOAL.frame,
+    flights: (): readonly scoreWaterPoloGoal.IFlight[] => flights,
+  };
+}
 
 /**
  * `scoreWaterPoloGoal` credits a goal where the whole ball has crossed the

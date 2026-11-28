@@ -3,6 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGridSolidMeshGrid,
   IAutoMovieGridSolidMeshSample,
+  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshLoop,
@@ -40,43 +41,65 @@ import { domainSolidMesh } from "./domainSolidMesh";
 export function gridSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
-): IAutoMovieGridSolidMeshGrid | null | string {
+): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null> {
   const { surface, stations, phases, loops }: IAutoMovieSolidMesh.IFace = input;
   const period: number | undefined = surface.period;
   if (
     mesh.positions.length % 3 !== 0 ||
     mesh.coordinates.length !== mesh.positions.length
   )
-    return "face requires aligned indexed position/chart buffers";
+    return {
+      success: false,
+      reason: "face requires aligned indexed position/chart buffers",
+    };
   if (
-    (period !== undefined && !(period > 0)) ||
+    (period !== undefined && period <= 0) ||
     (surface.orientation !== 1 && surface.orientation !== -1)
   )
-    return "face needs a positive finite period and a declared orientation sign";
+    return {
+      success: false,
+      reason: "face needs a positive period and a declared orientation sign",
+    };
   if (
     stations.some(
-      (value: number, k: number): boolean =>
-        k > 0 && !(value > stations[k - 1]!),
+      (value: number, k: number): boolean => k > 0 && value <= stations[k - 1]!,
     ) ||
     phases.some(
-      (value: number, k: number): boolean => k > 0 && !(value > phases[k - 1]!),
+      (value: number, k: number): boolean => k > 0 && value <= phases[k - 1]!,
     )
   )
-    return "face grid needs finite strictly increasing coordinates";
-  if (stations.length < 2 || phases.length < 2) return null;
+    return {
+      success: false,
+      reason: "face grid needs strictly increasing coordinates",
+    };
+  if (stations.length < 2 || phases.length < 2)
+    return { success: true, value: null };
   if (
     period !== undefined &&
-    (phases.length < 3 || !(phases[phases.length - 1]! - phases[0]! < period))
+    (phases.length < 3 || phases[phases.length - 1]! - phases[0]! >= period)
   )
-    return "periodic face needs at least three phases inside one unrepeated period";
+    return {
+      success: false,
+      reason:
+        "periodic face needs at least three phases inside one unrepeated period",
+    };
   const base: number = mesh.positions.length / 3;
   const chart: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
-  const trim: IAutoMovieSolidMeshConstraints.ISegment[] | string =
+  const collected: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
     AutoMovieEngineSolidMeshAuthorities.collect(mesh, loops, chart, period);
-  if (typeof trim === "string") return trim;
-  const domainAuthorities: IAutoMovieSolidMeshConstraints.ISegment[] | string =
-    AutoMovieEngineSolidMeshAuthorities.domainSegments(mesh, input, chart, period);
-  if (typeof domainAuthorities === "string") return domainAuthorities;
+  if (!collected.success) return collected;
+  const trim: IAutoMovieSolidMeshConstraints.ISegment[] = collected.value;
+  const authorityResult: IAutoMovieResult<
+    IAutoMovieSolidMeshConstraints.ISegment[]
+  > = AutoMovieEngineSolidMeshAuthorities.domainSegments(
+    mesh,
+    input,
+    chart,
+    period,
+  );
+  if (!authorityResult.success) return authorityResult;
+  const domainAuthorities: IAutoMovieSolidMeshConstraints.ISegment[] =
+    authorityResult.value;
   const barriers: IAutoMovieSolidMeshConstraints.ISegment[] =
     domainAuthorities.length === 0 ? trim : [...trim, ...domainAuthorities];
   const jets: IAutoMovieSolidSurface.IJet[][] = [];
@@ -88,12 +111,15 @@ export function gridSolidMesh(
         read = surface.jet(u, v);
       } catch (error: unknown) {
         if (error instanceof AutoMovieEngineLoftAdmissionError)
-          return `face grid has unavailable source physical2: ${error.message}`;
+          return {
+            success: false,
+            reason: `face grid has unavailable source physical2: ${error.message}`,
+          };
         throw error;
       }
-      const copied: IAutoMovieSolidSurface.IJet | string = copy(read);
-      if (typeof copied === "string") return copied;
-      row.push(copied);
+      const copied: IAutoMovieResult<IAutoMovieSolidSurface.IJet> = copy(read);
+      if (!copied.success) return copied;
+      row.push(copied.value);
     }
     jets.push(row);
   }
@@ -107,28 +133,32 @@ export function gridSolidMesh(
       first += norm(jet.u) ** 2;
       second += norm(jet.v) ** 2;
     }
+  // A grid without second-direction jets has a zero metric, or none at all
+  // when it has no first-direction jets either.
+  if (second === 0)
+    return {
+      success: false,
+      reason: "face grid has no representable uniform metric",
+    };
   const metric: number = Math.sqrt(second / first);
-  if (!(metric > 0)) return "face grid has no representable uniform metric";
   const samples: Map<number, IAutoMovieGridSolidMeshSample> = new Map();
   const reserved: Map<number, number> = new Map();
   const authorities: Map<string, number> = new Map();
-  const coordinateKey: (u: number, v: number) => string = (
-    u: number,
-    v: number,
-  ): string =>
-    `${u}/${period === undefined ? v : v - period * Math.floor((v - phases[0]!) / period)}`;
+  function coordinateKey(u: number, v: number): string {
+    return `${u}/${period === undefined ? v : v - period * Math.floor((v - phases[0]!) / period)}`;
+  }
   for (const entry of chart) {
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
     const key: string = coordinateKey(point[0], point[1]);
     const known: number | undefined = authorities.get(key);
     if (known !== undefined && known !== id)
-      return "face has coincident distinct source authorities";
+      return {
+        success: false,
+        reason: "face has coincident distinct source authorities",
+      };
     authorities.set(key, id);
   }
-  const at: (i: number, j: number) => number = (
-    i: number,
-    j: number,
-  ): number => {
+  function at(i: number, j: number): number {
     const column: number = j % phases.length;
     const key: number = i * phases.length + column;
     const previous: number | undefined = reserved.get(key);
@@ -147,22 +177,23 @@ export function gridSolidMesh(
     }
     reserved.set(key, id);
     return id;
-  };
+  }
 
   // A quadrilateral's own first fundamental form: the least-squares linear map from its four chart points to their skin points about
   // their centroids, `J = (sum dX dC^T)(sum dC dC^T)^-1`, read as the shear and scale of `J^T J` over its first entry.
-  const point = (id: number): readonly number[] | undefined =>
-    id < base
+  function point(id: number): readonly number[] | undefined {
+    return id < base
       ? [
           mesh.positions[3 * id]!,
           mesh.positions[3 * id + 1]!,
           mesh.positions[3 * id + 2]!,
         ]
       : samples.get(id)?.point;
-  const local = (
+  }
+  function local(
     ids: readonly number[],
     charts: readonly Readonly<AutoMovieVector2Tuple>[],
-  ): [number, number] => {
+  ): [number, number] {
     const skins: (readonly number[] | undefined)[] = ids.map(point);
     if (
       skins.some((x: readonly number[] | undefined): boolean => x === undefined)
@@ -204,7 +235,7 @@ export function gridSolidMesh(
       }
     });
     const det: number = suu * svv - suv * suv;
-    if (!(det > 0)) return [0, metric];
+    if (det <= 0) return [0, metric];
     const su: number[] = [0, 1, 2].map(
       (a: number): number => (xu[a]! * svv - xv[a]! * suv) / det,
     );
@@ -217,7 +248,7 @@ export function gridSolidMesh(
     const shear: number = f / e;
     const scale: number = Math.sqrt(g / e - shear * shear);
     return scale > 0 ? [shear, scale] : [0, metric];
-  };
+  }
   const classify: IAutoMovieSolidMeshLoop.Classifier =
     AutoMovieEngineSolidMeshLoop.prepare(loops, period);
   const du: number[] = stations.map((u: number, i: number): number =>
@@ -239,7 +270,10 @@ export function gridSolidMesh(
     period !== undefined &&
     dv.some((gap: number): boolean => gap > period / 2)
   )
-    return "periodic face grid exceeds the local half-period family";
+    return {
+      success: false,
+      reason: "periodic face grid exceeds the local half-period family",
+    };
   const kept: boolean[][] = stations.map((u: number, i: number): boolean[] =>
     phases.map((v: number, j: number): boolean =>
       classify(
@@ -261,16 +295,7 @@ export function gridSolidMesh(
     (): boolean[] => new Array<boolean>(columns).fill(false),
   );
   const full: IAutoMovieSolidMeshPlan.ITriangle[] = [];
-  const cuts: {
-    a: number;
-    b: number;
-    c: number;
-    d: number;
-    wrap: number;
-    choice: "first" | "other" | "tie";
-    first: number;
-    other: number;
-  }[] = [];
+  const cuts: IGridSolidMeshCut[] = [];
   const boundary: Map<string, IAutoMovieSolidMeshConstraints.ISegment> =
     new Map();
 
@@ -291,7 +316,7 @@ export function gridSolidMesh(
     const high: number =
       a === undefined || b === undefined ? Infinity : Math.max(a[0], b[0]);
     for (let i: number = 0; i + 1 < stations.length; i++)
-      if (!(high < stations[i]! || low > stations[i + 1]!))
+      if (high >= stations[i]! && low <= stations[i + 1]!)
         crossing[i]!.push(index);
   }
   for (let i: number = 0; i + 1 < stations.length; i++)
@@ -306,7 +331,7 @@ export function gridSolidMesh(
         )
       )
         continue;
-      const touched: boolean | string = touches(
+      const touched: boolean = touches(
         chart,
         barriers,
         crossing[i]!,
@@ -317,7 +342,6 @@ export function gridSolidMesh(
         period,
         trim.length,
       );
-      if (typeof touched === "string") return touched;
       if (touched) continue;
       cells[i]![j] = true;
       const a: number = at(i, j);
@@ -380,10 +404,10 @@ export function gridSolidMesh(
   // The face's undecided cells all take the diagonal family that is the shorter in sum over them (`DIAGONAL`). The sums are compared
   // relatively: on a face whose two families are equally long (a prism's or a cylinder's cells) they differ only by rounding, which
   // changes with the face's size, so an exact comparison cut the same face differently at two scales.
-  const ties: { first: number; other: number }[] = cuts.filter(
+  const ties: IGridSolidMeshTy[] = cuts.filter(
     (cut: (typeof cuts)[number]): boolean => cut.choice === "tie",
   );
-  const sums: { first: number; other: number } = {
+  const sums: IGridSolidMeshSums = {
     first: ties.reduce(
       (sum: number, cut: { first: number; other: number }): number =>
         sum + cut.first,
@@ -412,21 +436,18 @@ export function gridSolidMesh(
     (loop: IAutoMovieSolidMesh.ILoop): ((u: number, v: number) => boolean) =>
       AutoMovieEngineSolidCycle.prepare(loop, period),
   );
-  const source: (u: number, v: number) => boolean = (
-    u: number,
-    v: number,
-  ): boolean =>
-    u >= stations[0]! &&
-    u <= stations[stations.length - 1]! &&
-    (period !== undefined ||
-      (v >= phases[0]! && v <= phases[phases.length - 1]!)) &&
-    readers.every((reader: (u: number, v: number) => boolean): boolean =>
-      reader(u, v),
+  function source(u: number, v: number): boolean {
+    return (
+      u >= stations[0]! &&
+      u <= stations[stations.length - 1]! &&
+      (period !== undefined ||
+        (v >= phases[0]! && v <= phases[phases.length - 1]!)) &&
+      readers.every((reader: (u: number, v: number) => boolean): boolean =>
+        reader(u, v),
+      )
     );
-  const residual: (u: number, v: number) => boolean = (
-    u: number,
-    v: number,
-  ): boolean => {
+  }
+  function residual(u: number, v: number): boolean {
     if (
       u < stations[0]! ||
       u > stations[stations.length - 1]! ||
@@ -445,10 +466,10 @@ export function gridSolidMesh(
     )
       return false;
     return source(u, v);
-  };
-  const domain: IAutoMovieSolidMeshConstraints.ISegment[] | string =
+  }
+  const domain: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
     domainSolidMesh(chart, barriers, stations, phases, at, period);
-  if (typeof domain === "string") return domain;
+  if (!domain.success) return domain;
   const interior: number[] = [];
   for (let i: number = 0; i < stations.length; i++)
     for (let j: number = 0; j < phases.length; j++) {
@@ -458,35 +479,40 @@ export function gridSolidMesh(
         !residual(stations[i]!, phases[j]!)
       )
         continue;
-      const contact: boolean | string = AutoMovieEngineSolidMeshConstraints.contains(
-        chart,
-        barriers,
-        [stations[i]!, phases[j]!],
-        period,
-      );
-      if (typeof contact === "string") return contact;
-      if (!contact) interior.push(at(i, j));
+      const contact: IAutoMovieResult<boolean> =
+        AutoMovieEngineSolidMeshConstraints.contains(
+          chart,
+          barriers,
+          [stations[i]!, phases[j]!],
+          period,
+        );
+      if (!contact.success) return contact;
+      if (!contact.value) interior.push(at(i, j));
     }
   return {
-    base,
-    chart,
-    samples,
-    trim,
-    domain,
-    boundary: [...boundary.values()],
-    full,
-    interior,
-    source,
-    residual,
-    metric,
-    local,
+    success: true,
+    value: {
+      base,
+      chart,
+      samples,
+      trim,
+      domain: domain.value,
+      boundary: [...boundary.values()],
+      full,
+      interior,
+      source,
+      residual,
+      metric,
+      local,
+    },
   };
 }
 
 /*
  * Existing vector lengths and analytic chart-cross arithmetic.
  */
-const { cross, norm, sub }: typeof AutoMovieEngineSolidVector = AutoMovieEngineSolidVector;
+const { cross, norm, sub }: typeof AutoMovieEngineSolidVector =
+  AutoMovieEngineSolidVector;
 
 /*
  * Share of the first-corner split's bend below which a full cell takes its
@@ -531,15 +557,17 @@ function bend(
   r: AutoMovieVector3Tuple,
   s: AutoMovieVector3Tuple,
 ): number {
-  const minus = (
+  function minus(
     x: AutoMovieVector3Tuple,
     y: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple => [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+  ): AutoMovieVector3Tuple {
+    return [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+  }
   const n1: AutoMovieVector3Tuple = cross(minus(q, p), minus(r, p));
   const n2: AutoMovieVector3Tuple = cross(minus(r, p), minus(s, p));
   const l1: number = norm(n1);
   const l2: number = norm(n2);
-  if (!(l1 > 0 && l2 > 0)) return 0;
+  if (l1 <= 0 || l2 <= 0) return 0;
   const cosine: number =
     (n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2]) / (l1 * l2);
   return Math.acos(Math.max(-1, Math.min(1, cosine)));
@@ -551,7 +579,7 @@ function bend(
  */
 function copy(
   jet: IAutoMovieSolidSurface.IJet,
-): IAutoMovieSolidSurface.IJet | string {
+): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
   const vectors: AutoMovieVector3Tuple[] = [
     jet.p,
     jet.u,
@@ -569,15 +597,22 @@ function copy(
     ],
   );
   const length: number = norm(cross(values[1]!, values[2]!));
-  if (!(length > 0))
-    return "face grid needs regular representable chart jets; a contracted pole needs its closure owner";
+  if (length <= 0)
+    return {
+      success: false,
+      reason:
+        "face grid needs regular representable chart jets; a contracted pole needs its closure owner",
+    };
   return {
-    p: values[0]!,
-    u: values[1]!,
-    v: values[2]!,
-    uu: values[3]!,
-    uv: values[4]!,
-    vv: values[5]!,
+    success: true,
+    value: {
+      p: values[0]!,
+      u: values[1]!,
+      v: values[2]!,
+      uu: values[3]!,
+      uv: values[4]!,
+      vv: values[5]!,
+    },
   };
 }
 
@@ -596,7 +631,7 @@ function touches(
   v1: number,
   period: number | undefined,
   domainFrom: number,
-): boolean | string {
+): boolean {
   for (const index of candidates) {
     const edge: IAutoMovieSolidMeshConstraints.ISegment = trim[index]!;
     const a: Readonly<AutoMovieVector2Tuple> = chart.get(edge.a)!;
@@ -642,4 +677,25 @@ function interval(
     else first = middle;
   }
   return first;
+}
+
+interface IGridSolidMeshCut {
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  wrap: number;
+  choice: "first" | "other" | "tie";
+  first: number;
+  other: number;
+}
+
+interface IGridSolidMeshTy {
+  first: number;
+  other: number;
+}
+
+interface IGridSolidMeshSums {
+  first: number;
+  other: number;
 }

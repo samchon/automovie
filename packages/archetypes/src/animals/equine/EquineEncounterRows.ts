@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineEncounterCue } from "../AutoMovieArchetypeEquineEncounterCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -56,8 +56,8 @@ export namespace EquineEncounterRows {
     const heading: IAutoMovieQuaternion = EquineStanceSupport.heading(
       start.trunk,
     );
-    const middle = (end: End): IAutoMovieVector3 =>
-      EquineBodyPose.point(
+    function middle(end: End): IAutoMovieVector3 {
+      return EquineBodyPose.point(
         start.trunk,
         AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.add(
@@ -67,6 +67,7 @@ export namespace EquineEncounterRows {
           0.5,
         ),
       );
+    }
     const strike: boolean = cue.kind === "strike";
     const pivot: IAutoMovieVector3 = middle(strike ? "Hind" : "Fore");
     const pitch: number = strike ? STRIKE_PITCH : -KICK_PITCH;
@@ -114,7 +115,9 @@ export namespace EquineEncounterRows {
         { label: `${cue.kind}On`, entry: true, time: 1 },
       ],
       goal: (share: number): EquineBodyPose.IGoal => {
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, share)));
+        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.max(0, Math.min(1, share)),
+        );
         const limbs: Record<
           AutoMovieArchetypeQuadrupedBody.Limb,
           EquineBodyPose.Limb
@@ -130,10 +133,16 @@ export namespace EquineEncounterRows {
             ),
             fold: 0,
             direction: AutoMovieEngineVector3.lerp(
-              AutoMovieEngineVector3.subtract(body.chains[limb][4]!, body.chains[limb][3]!),
+              AutoMovieEngineVector3.subtract(
+                body.chains[limb][4]!,
+                body.chains[limb][3]!,
+              ),
               AutoMovieEngineVector3.scale(
                 targets[limb]!.normal,
-                -AutoMovieEngineVector3.distance(body.chains[limb][4]!, body.chains[limb][3]!),
+                -AutoMovieEngineVector3.distance(
+                  body.chains[limb][4]!,
+                  body.chains[limb][3]!,
+                ),
               ),
               s,
             ),
@@ -151,7 +160,6 @@ export namespace EquineEncounterRows {
     };
   }
 }
-
 
 /*
  * A rearing strike's trunk pitch about the hips, degrees: authored.

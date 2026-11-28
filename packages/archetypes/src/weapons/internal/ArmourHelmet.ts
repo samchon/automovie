@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeConvexCell } from "../../core";
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ArmourCell } from "./ArmourCell";
 import type { ArmourProfile } from "./ArmourProfile";
 
@@ -77,10 +77,11 @@ export function ArmourHelmet(
       const angle: number = index * step;
       const canonical: number = profile.fitted ? 0 : index % (count / 2);
       const sourceAngle: number = canonical * step;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        ((angle - sourceAngle) * 180) / Math.PI,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          ((angle - sourceAngle) * 180) / Math.PI,
+        );
       const front: number = Math.cos(angle + step / 2);
       const midpoint: number = latitude + step / 2;
       if (!brimmed && midpoint < 0) {
@@ -115,10 +116,11 @@ export function ArmourHelmet(
       const canonical: number = profile.fitted ? 0 : index % (count / 2);
       const a: number = canonical * step;
       const b: number = (canonical + 1) * step;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        ((index - canonical) * step * 180) / Math.PI,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          ((index - canonical) * step * 180) / Math.PI,
+        );
       const key: string = `brim-${canonical}`;
       const base: ArmourProfile.ICell = prepared.get(`bowl-0-${canonical}`)!;
       const innerA: IAutoMovieVector3 = base.points[4]!;
@@ -127,7 +129,7 @@ export function ArmourHelmet(
       const low: number = high - profile.wall;
       const radiusA: number = Math.hypot(innerA.x / outerX, innerA.z / outerZ);
       const radiusB: number = Math.hypot(innerB.x / outerX, innerB.z / outerZ);
-      if (!(radiusA > 0 && radiusA < 1 && radiusB > 0 && radiusB < 1))
+      if (radiusA <= 0 || radiusA >= 1 || radiusB <= 0 || radiusB >= 1)
         throw new RangeError(
           "The selected brim rim cannot contain the actual padded bowl base with a positive shared wall joint",
         );

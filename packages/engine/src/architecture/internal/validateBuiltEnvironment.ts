@@ -58,7 +58,8 @@ export function validateBuiltEnvironment(
   props: IAutoMovieValidateBuiltEnvironment.IProps,
 ): IAutoMovieValidation {
   const environment: IAutoMovieBuiltEnvironment = props.environment;
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (environment.version !== 1)
@@ -197,16 +198,8 @@ export function validateBuiltEnvironment(
 
   validateBuiltBuildings(environment, root, collector);
 
-  const boundaries: {
-    ids: Set<string>;
-    faces: Map<string, IAutoMovieBoundaryFace>;
-  } = validateBuiltBoundaries(
-    environment,
-    root,
-    spaceIds,
-    elementIds,
-    collector,
-  );
+  const boundaries: IValidateBuiltEnvironmentBoundaries =
+    validateBuiltBoundaries(environment, root, spaceIds, elementIds, collector);
   // Which member already drives each element, across doors and runs alike.
   const driven: Map<string, string> = new Map();
   const hulls: Map<number, IAutoMoviePlanarPoint[]> = validateBuiltOpenings(
@@ -354,19 +347,20 @@ const CONNECTOR_KINDS: readonly IAutoMovieBuiltConnector["kind"][] = [
  * Append a nested validation's findings, warnings included, re-rooting each
  * `$input` path onto this record.
  */
-const appendNested: (
+function appendNested(
   collector: IAutoMovieViolationCollector,
   validation: IAutoMovieValidation,
   reroot: (path: string) => string,
-) => void = (
-  collector: IAutoMovieViolationCollector,
-  validation: IAutoMovieValidation,
-  reroot: (path: string) => string,
-): void => {
+): void {
   const items: readonly IAutoMovieConstraintViolation[] =
     validation.success === false
       ? validation.violations
       : (validation.warnings ?? []);
   for (const item of items)
     collector.items.push({ ...item, path: reroot(item.path) });
-};
+}
+
+interface IValidateBuiltEnvironmentBoundaries {
+  ids: Set<string>;
+  faces: Map<string, IAutoMovieBoundaryFace>;
+}

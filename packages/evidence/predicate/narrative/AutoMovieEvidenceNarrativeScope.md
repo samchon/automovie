@@ -57,3 +57,4 @@ The comment identifies the literal that makes the selected part exact.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment supplies the first-part folder format checked by scope admission before the selectors use the path.
+

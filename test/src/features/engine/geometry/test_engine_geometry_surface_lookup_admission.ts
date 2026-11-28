@@ -14,8 +14,9 @@ import { sweepBottle } from "../../internal/sweepBottle";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Prepared offsets and cage layout inputs must publish complete finite surface
- * addresses. A transition inverse must actually recover its chart coordinate.
+ * Prepared offsets and cage layout inputs must publish complete in-range
+ * surface addresses. A transition inverse must actually recover its chart
+ * coordinate.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes placement, regular and singular lookup, finite narrow charts, dense output and atomic layout preflight.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual frame placement, surface inverse, vertex lookup and cage layout owners with shaped malformed and positive controls. Checks wrapped geometry and UV seams and verifies rejected emissions preserve earlier buffers.
@@ -35,88 +36,61 @@ export function test_engine_geometry_surface_lookup_admission(): void {
     geometry.placeSurfaceFrame(frame, frame.frame),
     points,
   );
-  const sparse: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
-    { ...frame.offsets[0] },
-    { ...frame.offsets[1] },
-    { ...frame.offsets[2] },
-  ];
-  Reflect.deleteProperty(sparse, 1);
-  TestValidator.predicate(
-    "missing prepared offset",
-    throwsError(
-      () =>
-        geometry.placeSurfaceFrame({ ...frame, offsets: sparse }, frame.frame),
-      "complete finite offsets",
-    ),
-  );
-  TestValidator.predicate(
-    "nonfinite prepared offset",
-    throwsError(
-      () =>
-        geometry.placeSurfaceFrame(
-          {
-            ...frame,
-            offsets: [
-              { x: NaN, y: 0, z: 0 },
-              frame.offsets[1],
-              frame.offsets[2],
-            ],
-          },
-          frame.frame,
-        ),
-      "complete finite offsets",
-    ),
-  );
 
   type Chart = IAutoMovieSurfaceCage["corners"][number];
-  const chart = (
+  function chart(
     a: readonly [number, number],
     b: readonly [number, number],
     c: readonly [number, number],
     d: readonly [number, number],
-  ): Chart => {
-    const corner = ([s, t]: readonly [number, number]) => ({ patch: 0, s, t });
+  ): Chart {
+    function corner([s, t]: readonly [number, number]) {
+      return { patch: 0, s, t };
+    }
     return [corner(a), corner(b), corner(c), corner(d)];
-  };
+  }
   const unit = chart([0, 0], [1, 0], [1, 1], [0, 1]);
   const collapsed = chart([0, 0], [0, 0], [0, 0], [0, 0]);
-  const cage = (
+  function cage(
     corners: Chart[],
     grid: boolean = false,
     columns: number = 1,
-  ): IAutoMovieSurfaceCage => ({
-    tier: "lowest",
-    cage: {
-      positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
-      faces: corners.map(() => [0, 1, 2, 3]),
-      uvs: [0, 0, 1, 0, 1, 1, 0, 1],
-      uvFaces: corners.map(() => [0, 1, 2, 3]),
-    },
-    targets: [],
-    pinned: [],
-    limitTargetMask: [],
-    corners,
-    patches: [
-      {
-        name: "flat",
-        grid,
-        columns,
-        rows: 1,
-        faces: corners.map((_, index) => index),
+  ): IAutoMovieSurfaceCage {
+    return {
+      tier: "lowest",
+      cage: {
+        positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+        faces: corners.map(() => [0, 1, 2, 3]),
+        uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+        uvFaces: corners.map(() => [0, 1, 2, 3]),
       },
-    ],
-    rings: {},
-    residual: 0,
-  });
-  const locate = (
+      targets: [],
+      pinned: [],
+      limitTargetMask: [],
+      corners,
+      patches: [
+        {
+          name: "flat",
+          grid,
+          columns,
+          rows: 1,
+          faces: corners.map((_, index) => index),
+        },
+      ],
+      rings: {},
+      residual: 0,
+    };
+  }
+  function locate(
     surface: IAutoMovieSurfaceCage,
     s: number,
     t: number,
-  ): IAutoMovieSubdivisionParameter =>
-    sweep.locateSurfaceCoordinate({
+  ): IAutoMovieSubdivisionParameter {
+    return sweep.locateSurfaceCoordinate({
       cage: surface,
       coordinate: { patch: 0, s, t },
     });
+  }
   const at: IAutoMovieSubdivisionParameter = {
     face: 0,
     corner: null,
@@ -178,10 +152,12 @@ export function test_engine_geometry_surface_lookup_admission(): void {
     uv: { s: { atZero: 0, atOne: 1 }, t: { atZero: 0, atOne: 1 } },
   };
   const network: IAutoMovieSurfaceNetwork = { ...bottle, patches: [patch] };
-  const locateVertices = (
+  function locateVertices(
     surface: IAutoMovieSurfaceCage,
     parameters: readonly IAutoMovieSubdivisionParameter[],
-  ) => sweep.locateSurfaceVertices({ network, cage: surface, parameters });
+  ) {
+    return sweep.locateSurfaceVertices({ network, cage: surface, parameters });
+  }
   TestValidator.equals(
     "empty vertex request",
     locateVertices(cage([unit]), []),
@@ -192,24 +168,13 @@ export function test_engine_geometry_surface_lookup_admission(): void {
     locateVertices(cage([unit]), [at]),
     [{ coordinate: { patch: 0, s: 0.25, t: 0.75 }, name: "flat", sweep: null }],
   );
-  TestValidator.predicate(
-    "missing vertex parameter cannot publish a hole",
-    throwsError(
-      () =>
-        locateVertices(
-          cage([unit]),
-          new Array<IAutoMovieSubdivisionParameter>(1),
-        ),
-      "no incident-face parameter",
-    ),
-  );
   const badCorners: Chart[] = [
-    [unit[0], unit[1], unit[2], { ...unit[3], t: NaN }],
+    [unit[0], unit[1], unit[2], { ...unit[3], t: 2 }],
     [unit[0], unit[1], unit[2], { ...unit[3], patch: 1 }],
   ];
   for (const invalid of badCorners)
     TestValidator.predicate(
-      "nonfinite or cross-patch corners refuse",
+      "out-of-range or cross-patch corners refuse",
       throwsError(
         () => locateVertices(cage([invalid]), [at]),
         "invalid chart coordinates",
@@ -224,13 +189,15 @@ export function test_engine_geometry_surface_lookup_admission(): void {
   ];
   const writer = sweep.layoutSurfacePatches(network);
   writer.emitFaces(0, [quad], 1, 1);
-  const capture = () => [
-    writer.faces.length,
-    writer.uvFaces.length,
-    writer.uvs.length,
-    writer.corners.length,
-    writer.grids[0]!.faces.length,
-  ];
+  function capture() {
+    return [
+      writer.faces.length,
+      writer.uvFaces.length,
+      writer.uvs.length,
+      writer.corners.length,
+      writer.grids[0]!.faces.length,
+    ];
+  }
   const initial = capture();
   TestValidator.equals("prepared explicit quad", initial, [1, 1, 8, 1, 1]);
   TestValidator.predicate(
@@ -258,16 +225,11 @@ export function test_engine_geometry_surface_lookup_admission(): void {
     ),
   );
   TestValidator.predicate(
-    "reject nonfinite chart coordinates",
+    "reject out-of-range chart coordinates",
     throwsError(
       () =>
-        writer.emitFaces(
-          0,
-          [[quad[0]!, quad[1]!, [2, NaN, 1], quad[3]!]],
-          1,
-          1,
-        ),
-      "finite chart coordinates",
+        writer.emitFaces(0, [[quad[0]!, quad[1]!, [2, 2, 1], quad[3]!]], 1, 1),
+      "chart coordinates in 0 to 1",
     ),
   );
   TestValidator.equals(

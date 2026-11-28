@@ -7,15 +7,18 @@ import type {
  * Independent plane/cylinder originals for a closed known-port analytic oracle.
  *
  * The retained plane is outside radius2 at y=0. The retained cylinder has
- * radius1 and y>=0; its actual original neighborhood extends to y=-1.
- * Original maps read plane radius2-w and cylinder stationw-1. The resulting
- * band has radius2-w+y(w), with y=-10w³+25w⁴-21w⁵+6w⁶. Its radius decreases
- * strictly before w=1, while at w=1 its vertical tangent is1. Consequently
- * this example is regular and injective modulo its declared angular period;
- * finite mesh observations do not supply that continuum argument.
+ * radius1 and y>=0; its actual original neighborhood extends to y=-1. Original
+ * maps read plane radius2-w and cylinder stationw-1. The resulting band has
+ * radius2-w+y(w), with y=-10w³+25w⁴-21w⁵+6w⁶. Its radius decreases strictly
+ * before w=1, while at w=1 its vertical tangent is1. Consequently this example
+ * is regular and injective modulo its declared angular period; finite mesh
+ * observations do not supply that continuum argument.
  */
 export namespace ConstructionKnownPortCircular {
-  /** Actual independent original fields and maps, with no completed loft or contact search. */
+  /**
+   * Actual independent original fields and maps, with no completed loft or
+   * contact search.
+   */
   export function create(): IAutoMovieConstructionKnownPortSource {
     const parent: IAutoMovieSolidSurface = {
       name: "original.plane",
@@ -117,7 +120,10 @@ export namespace ConstructionKnownPortCircular {
     };
   }
 
-  /** Closed-form differentiation of the stated radial/vertical polynomials, in kernel (w,t). */
+  /**
+   * Closed-form differentiation of the stated radial/vertical polynomials, in
+   * kernel (w,t).
+   */
   export function oracle(w: number, t: number): IAutoMovieSolidSurface.IJet {
     const y: number = -10 * w ** 3 + 25 * w ** 4 - 21 * w ** 5 + 6 * w ** 6;
     const dy: number = -30 * w ** 2 + 100 * w ** 3 - 105 * w ** 4 + 36 * w ** 5;
@@ -136,7 +142,10 @@ export namespace ConstructionKnownPortCircular {
     };
   }
 
-  /** Reverse both rail ownership and the actual transverse map, preserving the physical outward side. */
+  /**
+   * Reverse both rail ownership and the actual transverse map, preserving the
+   * physical outward side.
+   */
   export function inverse(
     source: IAutoMovieConstructionKnownPortSource,
   ): IAutoMovieConstructionKnownPortSource {
@@ -175,7 +184,10 @@ export namespace ConstructionKnownPortCircular {
     };
   }
 
-  /** The same exact original fields under an offset/scaled clock, with every chain-rule order retained. */
+  /**
+   * The same exact original fields under an offset/scaled clock, with every
+   * chain-rule order retained.
+   */
   export function clock(
     source: IAutoMovieConstructionKnownPortSource,
     domain: [number, number],
@@ -183,10 +195,9 @@ export namespace ConstructionKnownPortCircular {
     const factor: number = (2 * Math.PI) / (domain[1] - domain[0]);
     const maps: Map<string, IAutoMovieConstructionKnownPortSource.IMap> =
       new Map();
-    const scale: (pair: [number, number], k: number) => [number, number] = (
-      pair: [number, number],
-      k: number,
-    ): [number, number] => [k * pair[0], k * pair[1]];
+    function scale(pair: [number, number], k: number): [number, number] {
+      return [k * pair[0], k * pair[1]];
+    }
     for (const [key, map] of source.maps)
       maps.set(key, {
         domain,

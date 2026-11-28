@@ -5,8 +5,8 @@ import type { IAutoMovieGrammarShotObservation } from "./IAutoMovieGrammarShotOb
  * mechanical read uses.
  *
  * `readFilmGrammar` consumes it. It throws on a malformed input instead of
- * reporting it: a duplicate or blank shot id, a threshold or duration that is
- * not finite and positive, or any defect the shot observation documents.
+ * reporting it: a duplicate shot id, a threshold or duration that is not
+ * positive, or any defect the shot observation documents.
  */
 export interface IAutoMovieGrammarInput {
   /** Observed shots in edited playback order; ids must be unique. */
@@ -14,15 +14,15 @@ export interface IAutoMovieGrammarInput {
 
   /**
    * Smallest change in camera bearing around the shared primary subject, in
-   * degrees, that keeps a same-size cut from reading as a jump cut. Finite and
-   * positive; defaults to 30.
+   * degrees, that keeps a same-size cut from reading as a jump cut. Positive;
+   * defaults to 30.
    */
   minimumCutAngleDegrees?: number;
 
   /**
    * Primary-subject displacement across a cut, in metres, beyond which the
-   * incoming shot must be wide to re-establish geography. Finite and positive;
-   * defaults to 10.
+   * incoming shot must be wide to re-establish geography. Positive; defaults to
+   * 10.
    */
   reestablishDistance?: number;
 }

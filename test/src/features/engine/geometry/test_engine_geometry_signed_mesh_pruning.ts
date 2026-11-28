@@ -45,7 +45,7 @@ export function test_engine_geometry_signed_mesh_pruning(): void {
         return mesh.positions.slice(3 * id, 3 * id + 3);
       }),
   );
-  const check = (p: number[]): boolean => {
+  function check(p: number[]): boolean {
     const hit: IAutoMovieSignedMeshQueryHit = sample(p);
     let least2: number = Infinity;
     let reported2: number = Infinity;
@@ -65,7 +65,7 @@ export function test_engine_geometry_signed_mesh_pruning(): void {
       nclose(hit.distance, least, 1e-9) &&
       nclose(Math.sqrt(reported2), least, 1e-9)
     );
-  };
+  }
   const lattice: number[][] = [];
   for (let x: number = -1.5; x <= 5.5; x += 0.7)
     for (let y: number = -1.5; y <= 5.5; y += 0.7)

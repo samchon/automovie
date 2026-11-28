@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeMail } from "../AutoMovieArchetypeCostumeMail";
-import { type AutoMovieArchetype } from "../../core/index";
 import { ArmourTorso } from "./ArmourTorso";
 import { CostumeConstruction } from "./CostumeConstruction";
-
 
 /*
  * Worn mail costume.

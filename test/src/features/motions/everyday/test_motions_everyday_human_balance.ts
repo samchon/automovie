@@ -5,17 +5,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanBalance
-} from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
-import {
-  HumanBalanceExtrapolated
-} from "../../../../../packages/motions/src/everyday/internal/HumanBalanceExtrapolated";
-import {
-  prepareBearingTrunkBalance
-} from "../../../../../packages/motions/src/everyday/internal/prepareBearingTrunkBalance";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBalance } from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
+import { HumanBalanceExtrapolated } from "../../../../../packages/motions/src/everyday/internal/HumanBalanceExtrapolated";
+import { prepareBearingTrunkBalance } from "../../../../../packages/motions/src/everyday/internal/prepareBearingTrunkBalance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -115,20 +109,19 @@ namespace part_human_balance_centre {
    */
   export async function verify(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const posture: (
+    function posture(
       root: IAutoMovieVector3,
       yaw: number,
-    ) => IAutoMovieMotionHumanPosture = (
-      root: IAutoMovieVector3,
-      yaw: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      root,
-      yaw,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    });
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        root,
+        yaw,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      };
+    }
     const here: IAutoMovieMotionHumanPosture = posture({ x: 0, y: 0, z: 0 }, 0);
     const there: IAutoMovieMotionHumanPosture = posture(
       { x: 1, y: 0, z: 2 },
@@ -215,16 +208,16 @@ namespace part_human_balance_extrapolated {
    */
   export async function verify(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const at: (z: number) => IAutoMovieMotionHumanPosture = (
-      z: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      root: { x: 0, y: 0, z },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    });
+    function at(z: number): IAutoMovieMotionHumanPosture {
+      return {
+        root: { x: 0, y: 0, z },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      };
+    }
     const still: number = HumanBalanceExtrapolated(
       body,
       (): IAutoMovieMotionHumanPosture => at(0),
@@ -234,9 +227,9 @@ namespace part_human_balance_extrapolated {
       "still",
       nclose(still, HumanBalance.margin(body, at(0)), ROUNDING),
     );
-    const glide: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => at(0.5 * seconds);
+    function glide(seconds: number): IAutoMovieMotionHumanPosture {
+      return at(0.5 * seconds);
+    }
     const early: number = HumanBalanceExtrapolated(body, glide, 1);
     TestValidator.predicate(
       "gliding",

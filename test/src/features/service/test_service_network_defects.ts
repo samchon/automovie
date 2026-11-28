@@ -10,6 +10,7 @@ import {
   IAutoMovieServicePort,
   IAutoMovieServiceSystem,
   IAutoMovieValidation,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -34,13 +35,18 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-const refuse: (network?: IAutoMovieServiceNetwork) => IAutoMovieValidation = (
+function refuse(
   network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation => AutoMovieEngineService.validateServiceNetwork({ network, environment });
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateServiceNetwork({
+    network,
+    environment,
+  });
+}
 
 /**
- * Selected header, identity, load and spatial defects report their
- * owning field rather than an unrelated network property.
+ * Selected header, identity, load and spatial defects report their owning field
+ * rather than an unrelated network property.
  *
  * Cases alter the shared bathhouse design, sometimes changing several fields
  * together. Selected exact counts distinguish secondary accusations from the
@@ -230,16 +236,12 @@ export function test_service_network_defects(): void {
     },
   );
 
-  const circuit: (
+  function circuit(
     discipline: AutoMovieServiceDiscipline,
     medium: AutoMovieServiceMedium,
     unit: AutoMovieServiceUnit,
-  ) => IAutoMovieValidation = (
-    discipline: AutoMovieServiceDiscipline,
-    medium: AutoMovieServiceMedium,
-    unit: AutoMovieServiceUnit,
-  ): IAutoMovieValidation =>
-    refuse(
+  ): IAutoMovieValidation {
+    return refuse(
       withPort(
         withPort(
           withSystem(
@@ -267,6 +269,7 @@ export function test_service_network_defects(): void {
         }),
       ),
     );
+  }
   TestValidator.equals(
     "the two disciplines this building never carries answer to the same table",
     namedFacts([
@@ -385,16 +388,15 @@ export function test_service_network_defects(): void {
     { stub: true, alone: true },
   );
 
-  const overloaded: IAutoMovieValidation = refuse(
-    withPort(
-      clean,
-      "basin-cold",
-      (entry: IAutoMovieServicePort): IAutoMovieServicePort => ({
-        ...entry,
-        demand: 0.02,
-      }),
-    ),
+  const overloadedNetwork: IAutoMovieServiceNetwork = withPort(
+    clean,
+    "basin-cold",
+    (entry: IAutoMovieServicePort): IAutoMovieServicePort => ({
+      ...entry,
+      demand: 0.02,
+    }),
   );
+  const overloaded: IAutoMovieValidation = refuse(overloadedNetwork);
   TestValidator.equals(
     "declared demand beyond declared capacity is refused with its overshoot",
     namedFacts([
@@ -418,6 +420,44 @@ export function test_service_network_defects(): void {
       ],
     ]),
     { reported: true, overshoot: true, alone: true },
+  );
+
+  const appended: IAutoMovieConstraintViolation[] = [];
+  const sink: IAutoMovieViolationAppendSink = {
+    push(kind, path, expected, value, overshoot, severity = "error"): void {
+      appended.push({
+        kind,
+        path,
+        expected,
+        value,
+        severity,
+        ...(overshoot === undefined ? {} : { overshoot }),
+      });
+    },
+  };
+  AutoMovieEngineService.appendServiceNetworkCapacity(
+    overloadedNetwork,
+    "$service",
+    sink,
+  );
+  AutoMovieEngineService.appendServiceNetworkInterference(
+    clean,
+    "$service",
+    sink,
+  );
+  AutoMovieEngineService.appendServiceSleeveOnFace(
+    environment,
+    clean.penetrations[0]!,
+    "$service.penetrations[0]",
+    sink,
+  );
+  const firstAppend: IAutoMovieConstraintViolation | undefined = appended[0];
+  TestValidator.predicate(
+    "the public service append operations only need a caller's push method",
+    appended.length === 1 &&
+      firstAppend?.kind === "range" &&
+      firstAppend.path === "$service.systems[0].capacity" &&
+      nclose(firstAppend.overshoot ?? -1, 0.01, 1e-12),
   );
 
   assertServiceNetworkSpatialDefects(clean, refuse);

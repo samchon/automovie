@@ -58,13 +58,12 @@ export namespace AutoMovieMotionHumanAuditRange {
           (
             part: IAutoMovieScanJointRom.Part,
             _actual: number,
-            overshoot: number | undefined,
+            overshoot: number,
           ): void => {
-            const value: number = overshoot ?? Number.POSITIVE_INFINITY;
             faulted = true;
-            if (value > out.overshoot.value)
+            if (overshoot > out.overshoot.value)
               out.overshoot = {
-                value,
+                value: overshoot,
                 seconds: t,
                 where: `${joint.bone} ${part}`,
               };
@@ -118,13 +117,14 @@ export namespace AutoMovieMotionHumanAuditRange {
           w.contact.kind === "pivot" ||
           w.contact.kind === "bear",
       );
-    const bears = (part: UnloadedBearsPart, seconds: number): boolean =>
-      plants.some(
+    function bears(part: UnloadedBearsPart, seconds: number): boolean {
+      return plants.some(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
           w.contact.part === part &&
           w.from <= seconds + 1e-9 &&
           seconds <= w.to + 1e-9,
       );
+    }
     let past: number = 0;
     for (const t of frames) {
       // The reading concerns only a foot that bears nothing, so an instant
@@ -137,7 +137,8 @@ export namespace AutoMovieMotionHumanAuditRange {
         if (joint.bone !== "leftFoot" && joint.bone !== "rightFoot") continue;
         if (joint.bone === "leftFoot" ? left : right) continue;
         const flexion: number = joint.flexion ?? 0;
-        const value: number = flexion - AutoMovieEngineAnkleDorsiflexion.unloaded;
+        const value: number =
+          flexion - AutoMovieEngineAnkleDorsiflexion.unloaded;
         if (value <= 0) continue;
         faulted = true;
         if (value > out.overshoot.value)

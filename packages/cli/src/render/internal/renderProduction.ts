@@ -1,17 +1,23 @@
-import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
-import type * as Render from "@automovie/render";
+import type {
+  AutoMovieGuidePass,
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieCaptureRequestSource,
+} from "@automovie/interface";
+import type { IAutoMovieRenderDrawActivity } from "@automovie/render";
 import { createHash } from "node:crypto";
-import { createRequire } from "node:module";
 import * as fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import * as path from "node:path";
 
-import type { AutoMovieCliRenderTypes } from "../AutoMovieCliRenderTypes";
-import type { AutoMovieFfmpegStaticPath } from "../../ffmpeg/internal/AutoMovieFfmpegStaticPath";
 import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
+import type { IAutoMovieCliCaptureSessionInput } from "../../capture/IAutoMovieCliCaptureSessionInput";
+import type { AutoMovieFfmpegStaticPath } from "../../ffmpeg/internal/AutoMovieFfmpegStaticPath";
+import { resolveFfmpeg } from "../../ffmpeg/internal/resolveFfmpeg";
 import { loadProductionModule } from "../../production/internal/loadProductionModule";
+import type { AutoMovieCliRender } from "../AutoMovieCliRender";
+import type { AutoMovieCliRenderTypes } from "../AutoMovieCliRenderTypes";
 import { readRenderOptions } from "./readRenderOptions";
 import { renderVideoImplementation } from "./renderVideoImplementation";
-import { resolveFfmpeg } from "../../ffmpeg/internal/resolveFfmpeg";
 
 /*
  * Run `automovie render` in a production: draw one subject of a module's draw
@@ -36,7 +42,7 @@ export async function renderProduction(
   props: AutoMovieCliRenderTypes.RenderProps,
 ): Promise<number> {
   const { root } = props;
-  const render: typeof Render = loadProductionModule<typeof Render>(
+  const render: IProductionRender = loadProductionModule<IProductionRender>(
     root,
     "@automovie/render",
   );
@@ -70,26 +76,60 @@ export async function renderProduction(
     load: (id: "ffmpeg-static"): AutoMovieFfmpegStaticPath =>
       loadProductionModule<AutoMovieFfmpegStaticPath>(root, id),
   });
-  const checkpoint = options.checkpoint === null
-    ? undefined
-    : {
-        ...options.checkpoint,
-        rendererIdentity: createHash("sha256")
-          .update(JSON.stringify([options.module, options.backend, props.env.CHROME_PATH ?? null]))
-          .update(await fs.readFile(createRequire(path.join(root, "package.json")).resolve("@automovie/render")))
-          .digest("hex"),
-      };
+  const checkpoint: AutoMovieCliRender.ICheckpoint | undefined =
+    options.checkpoint === null
+      ? undefined
+      : {
+          ...options.checkpoint,
+          rendererIdentity: createHash("sha256")
+            .update(
+              JSON.stringify([
+                options.module,
+                options.backend,
+                props.env.CHROME_PATH ?? null,
+              ]),
+            )
+            .update(
+              await fs.readFile(
+                createRequire(path.join(root, "package.json")).resolve(
+                  "@automovie/render",
+                ),
+              ),
+            )
+            .digest("hex"),
+        };
 
   // Open the host within the attempt so build and launch failures can leave a
   // report when the output folder is known.
-  const owner: { host?: AutoMovieCliCaptureHost } = {};
+  const owner: IProductionRenderOwner = {};
   let nextFrameMessage: number = 0;
+  // Live progress goes to stderr at most once a second per drawn frame, apart
+  // from the machine-readable report the attempt writes.
+  function observe(activity: IAutoMovieRenderDrawActivity): void {
+    if (activity.type !== "requested") return;
+    if (activity.stage === "draw-frame" && activity.frame !== undefined) {
+      const now: number = performance.now();
+      if (now < nextFrameMessage) return;
+      nextFrameMessage = now + 1_000;
+      process.stderr.write(
+        `render: drawing frame ${activity.frame + 1}/${activity.frameCount} at ${activity.seconds} s\n`,
+      );
+    } else if (
+      activity.stage === "mount" ||
+      activity.stage === "encode" ||
+      activity.stage === "audit" ||
+      activity.stage === "publish"
+    )
+      process.stderr.write(`render: ${activity.stage}\n`);
+  }
   try {
     const written: Awaited<ReturnType<typeof renderVideoImplementation>> =
       await renderVideoImplementation({
         host: {
           render,
-          async session(sessionProps) {
+          async session(
+            sessionProps: IAutoMovieCliCaptureSessionInput,
+          ): Promise<AutoMovieCliRender.IRenderVideoSession> {
             owner.host = await AutoMovieCliCaptureHost.open({
               root,
               module: options.module,
@@ -108,23 +148,7 @@ export async function renderProduction(
         passes,
         background: options.background,
         ...(checkpoint === undefined ? {} : { checkpoint }),
-        observe: (activity): void => {
-          if (activity.type !== "requested") return;
-          if (activity.stage === "draw-frame") {
-            const now: number = performance.now();
-            if (now < nextFrameMessage) return;
-            nextFrameMessage = now + 1_000;
-            process.stderr.write(
-              `render: drawing frame ${activity.frame! + 1}/${activity.frameCount} at ${activity.seconds} s\n`,
-            );
-          } else if (
-            activity.stage === "mount" ||
-            activity.stage === "encode" ||
-            activity.stage === "audit" ||
-            activity.stage === "publish"
-          )
-            process.stderr.write(`render: ${activity.stage}\n`);
-        },
+        observe,
       });
     process.stdout.write(
       `render: ${written.frames} frames into ${written.video}\nbackend ${written.backend}\n${written.report}\n` +
@@ -136,4 +160,26 @@ export async function renderProduction(
   } finally {
     await owner.host?.close();
   }
+}
+
+interface IProductionRender extends AutoMovieCliRender.IRenderVideoRenderer {
+  readonly AutoMovieRenderCapture: IProductionRenderCapture;
+  readonly AutoMovieRenderDraw: IProductionRenderDraw;
+}
+
+interface IProductionRenderCapture {
+  readArguments(argv: readonly string[]): Map<string, string>;
+  parsePlanRequest(
+    source: IAutoMovieCaptureRequestSource,
+  ): IAutoMovieCapturePlanRequest;
+}
+
+interface IProductionRenderDraw {
+  admitControlPasses(
+    passes: readonly string[],
+  ): Exclude<AutoMovieGuidePass, "beauty">[];
+}
+
+interface IProductionRenderOwner {
+  host?: AutoMovieCliCaptureHost;
 }

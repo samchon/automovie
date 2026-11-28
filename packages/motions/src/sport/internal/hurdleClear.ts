@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
@@ -14,10 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -173,13 +177,13 @@ export namespace hurdleClear {
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const approach: AthleticsRunUp.IApproach | undefined = AthleticsRunUp(
+    const runUp: AthleticsRunUp.IApproach | undefined = AthleticsRunUp(
       context,
       0,
       "approach",
       undefined,
     );
-    if (approach === undefined)
+    if (runUp === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "approach",
@@ -188,6 +192,8 @@ export namespace hurdleClear {
         reason: "a hurdle is cleared out of a run",
         fix: "run, and cut the run at the take-off foot's footfall before the hurdle",
       });
+    // Bound after narrowing: the hoisted `line` below reads it.
+    const approach: AthleticsRunUp.IApproach = runUp;
     const bar: HumanObstacle.IObstacle = HumanObstacle(
       context,
       context.params.hurdle,
@@ -196,11 +202,13 @@ export namespace hurdleClear {
     const lead: AutoMovieHumanSide = take === "left" ? "right" : "left";
     const ahead: IAutoMovieVector3 = approach.heading;
     const left: IAutoMovieVector3 = { x: ahead.z, y: 0, z: -ahead.x };
-    const along: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => AutoMovieEngineVector3.dot(p, ahead);
-    const before: number = along(AutoMovieEngineVector3.subtract(bar.at, approach.ankle));
-    if (!(before >= TAKEOFF[0] && before <= TAKEOFF[1]))
+    function along(p: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(p, ahead);
+    }
+    const before: number = along(
+      AutoMovieEngineVector3.subtract(bar.at, approach.ankle),
+    );
+    if (before < TAKEOFF[0] || before > TAKEOFF[1])
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "approach",
@@ -218,27 +226,21 @@ export namespace hurdleClear {
     // The places: each foot's line across the run, the bar's middle, the
     // lead landing on its forefoot, the trail's recovery ahead of it.
     const top: number = bar.at.y + bar.height;
-    const across: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => AutoMovieEngineVector3.dot(p, left);
+    function across(p: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(p, left);
+    }
     const rootLine: number = across(entry.root);
-    const line: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number =>
-      side === take
+    function line(side: AutoMovieHumanSide): number {
+      return side === take
         ? across(approach.ankle)
         : 2 * rootLine - across(approach.ankle);
-    const on: (
-      side: AutoMovieHumanSide,
-      distance: number,
-      height: number,
-      out?: number,
-    ) => IAutoMovieVector3 = (
+    }
+    function on(
       side: AutoMovieHumanSide,
       distance: number,
       height: number,
       out: number = 0,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const lateral: number =
         line(side) + (side === "left" ? out : -out) - across(bar.at);
       return {
@@ -251,7 +253,7 @@ export namespace hurdleClear {
         ),
         y: height,
       };
-    };
+    }
     const yaw: number = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
     const leg: number = body.measure.thigh + body.measure.shank;
     // The lead foot lands flat: the run that takes the stride on starts
@@ -260,7 +262,7 @@ export namespace hurdleClear {
     const landing: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
       body,
       lead,
-      "sole",
+      { type: "socket", socket: "sole" },
       on(lead, bar.depth + LANDING, bar.at.y),
       yaw,
       0,
@@ -274,7 +276,10 @@ export namespace hurdleClear {
     const g: number = AutoMovieEngineGravity.STANDARD;
     const r0: IAutoMovieVector3 = AthleticsRunUp.hips(body, entry);
     const v0: IAutoMovieVector3 = context.entry.velocity.linear;
-    const flat: IAutoMovieVector3 = AutoMovieEngineVector3.scale(ahead, approach.speed);
+    const flat: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      ahead,
+      approach.speed,
+    );
     // At toe-off the take-off leg stands nearly straight (McLean 1994,
     // "Biomechanics of sprint hurdling"; the knee near 165 degrees), so the
     // hips rise to `REACH` of the leg's length above the toe-off ankle,
@@ -296,11 +301,16 @@ export namespace hurdleClear {
           Math.sqrt(Math.max(0, (REACH * leg) ** 2 - behind * behind)),
       ),
     };
-    const reachAhead: number = along(AutoMovieEngineVector3.subtract(approach.ankle, r0));
+    const reachAhead: number = along(
+      AutoMovieEngineVector3.subtract(approach.ankle, r0),
+    );
     // The landing leg meets the floor flexed to `LAND` of its length, so
     // the hips come down no higher than that reach above the lead ankle.
     const r2: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.subtract(landing.ankle, AutoMovieEngineVector3.scale(ahead, reachAhead)),
+      ...AutoMovieEngineVector3.subtract(
+        landing.ankle,
+        AutoMovieEngineVector3.scale(ahead, reachAhead),
+      ),
       y: Math.min(
         r0.y,
         landing.ankle.y +
@@ -318,7 +328,8 @@ export namespace hurdleClear {
       ),
       rotation: landing.rotation,
     };
-    const fly: number = along(AutoMovieEngineVector3.subtract(r2, r1)) / approach.speed;
+    const fly: number =
+      along(AutoMovieEngineVector3.subtract(r2, r1)) / approach.speed;
     const vy: number = (r2.y - r1.y) / fly + (g * fly) / 2;
     const v1: IAutoMovieVector3 = { x: flat.x, y: vy, z: flat.z };
     const off: number = approach.stance;
@@ -327,10 +338,16 @@ export namespace hurdleClear {
     const crossing: number =
       off +
       along(
-        AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.add(bar.at, AutoMovieEngineVector3.scale(ahead, middle)), r1),
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(
+            bar.at,
+            AutoMovieEngineVector3.scale(ahead, middle),
+          ),
+          r1,
+        ),
       ) /
         approach.speed;
-    if (!(crossing > off && crossing < down))
+    if (crossing <= off || crossing >= down)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "hurdle",
@@ -340,9 +357,7 @@ export namespace hurdleClear {
         fix: "change the staged approach and landing",
       });
     const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
-    const root: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => {
+    function root(t: number): IAutoMovieVector3 {
       if (t <= off) {
         const s: number = t / off;
         const h00: number = 2 * s ** 3 - 3 * s ** 2 + 1;
@@ -350,8 +365,14 @@ export namespace hurdleClear {
         const h01: number = -2 * s ** 3 + 3 * s ** 2;
         const h11: number = s ** 3 - s ** 2;
         return AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(r0, h00), AutoMovieEngineVector3.scale(v0, h10 * off)),
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(r1, h01), AutoMovieEngineVector3.scale(v1, h11 * off)),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(r0, h00),
+            AutoMovieEngineVector3.scale(v0, h10 * off),
+          ),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(r1, h01),
+            AutoMovieEngineVector3.scale(v1, h11 * off),
+          ),
         );
       }
       const f: number = Math.min(t, down) - off;
@@ -362,8 +383,11 @@ export namespace hurdleClear {
       };
       return t <= down
         ? flown
-        : AutoMovieEngineVector3.add(flown, AutoMovieEngineVector3.scale(flat, t - down));
-    };
+        : AutoMovieEngineVector3.add(
+            flown,
+            AutoMovieEngineVector3.scale(flat, t - down),
+          );
+    }
 
     // The trail foot crosses the bar's plane with the hips `TUCK` past the
     // bar, thigh and shank folded level with the hip joint (McLean 1994's
@@ -375,7 +399,7 @@ export namespace hurdleClear {
       body.rest.get(`${take}UpperLeg`)!.y -
       hipsRest.y -
       body.rest.get(`${take}Foot`)!.y;
-    if (!(tucked < down))
+    if (tucked >= down)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "hurdle",
@@ -399,7 +423,7 @@ export namespace hurdleClear {
         over: HumanFoot.pivot(
           body,
           lead,
-          "heel",
+          { type: "socket", socket: "heel" },
           on(lead, middle, top + CLEAR),
           yaw,
           LEAD,
@@ -414,7 +438,7 @@ export namespace hurdleClear {
         over: HumanFoot.pivot(
           body,
           take,
-          "sole",
+          { type: "socket", socket: "sole" },
           on(take, middle, tuck, OUT * leg),
           yaw + (take === "left" ? TURN : -TURN),
           0,
@@ -443,7 +467,10 @@ export namespace hurdleClear {
             ...pitched,
             root: AutoMovieEngineVector3.subtract(
               root(seconds),
-              AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(pitched), hipsRest),
+              AutoMovieEngineQuaternion.rotateVector(
+                humanPostureHeading(pitched),
+                hipsRest,
+              ),
             ),
           };
         },
@@ -478,27 +505,26 @@ export namespace hurdleClear {
         planted: (seconds: number): boolean => seconds >= down,
       }),
     ];
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, entry, [
-          {
-            part: `${take}Foot`,
-            kind: "plant",
-            from: 0,
-            to: off / duration,
-            support: { kind: "ground" },
-          },
-          {
-            part: `${lead}Foot`,
-            kind: "plant",
-            from: down / duration,
-            to: 1,
-            support: { kind: "ground" },
-          },
-        ]),
-        clock,
-        primitives,
-      });
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(duration, entry, [
+        {
+          part: `${take}Foot`,
+          kind: "plant",
+          from: 0,
+          to: off / duration,
+          support: { kind: "ground" },
+        },
+        {
+          part: `${lead}Foot`,
+          kind: "plant",
+          from: down / duration,
+          to: 1,
+          support: { kind: "ground" },
+        },
+      ]),
+      clock,
+      primitives,
+    });
     crossingClearance(context, plan, [context.params.hurdle], {
       bones: crossingClearance.LOWER_LEGS,
       marks: [off, crossing, down / 2, tucked, down],

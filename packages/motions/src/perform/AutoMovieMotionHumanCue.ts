@@ -25,57 +25,45 @@ export namespace AutoMovieMotionHumanCue {
    *
    * @param wave The sections' film seconds or their distances, origin second
    *   and speed.
-   * @returns A cue track ready for `AutoMovieMotionHumanPerformance` or the schedule resolver.
-   * @throws {Error} If timing sources conflict, the list is empty, values are
-   *   outside the documented ranges, or computed seconds are nonfinite or fail
-   *   to advance at distinct distances.
+   * @returns A cue track ready for `AutoMovieMotionHumanPerformance` or the
+   *   schedule resolver.
+   * @throws {Error} If the list is empty, values are outside the documented
+   *   ranges, or computed seconds fail to advance at distinct distances.
    */
   export function sectionWave(
     wave: IAutoMovieMotionHumanCue.ISectionWave,
   ): IAutoMovieScheduleCue[] {
-    const {
-      seconds,
-      distances,
-      from,
-      speed,
-    }: IAutoMovieMotionHumanCue.ISectionWave = wave;
-    if (
-      seconds !== undefined &&
-      (distances !== undefined || from !== undefined || speed !== undefined)
-    )
-      throw new Error("A section wave needs exactly one timing source");
-
-    const values: readonly number[] | undefined = seconds ?? distances;
-    if (values === undefined || values.length === 0)
-      throw new Error("A section wave needs at least one section");
-
+    // An untagged wave predates the tag; the type gives each form the other's
+    // fields as `never`, so `seconds` marks the seconds form.
+    const metres: boolean = wave.seconds === undefined;
+    let values: readonly number[];
     let origin: number = 0;
     let rate: number = 1;
-    if (seconds === undefined) {
-      if (from === undefined || !(from >= 0))
-        throw new Error(
-          "A section wave needs a finite nonnegative origin second",
-        );
-      if (speed === undefined || !(speed > 0))
-        throw new Error("A section wave needs a finite positive speed");
-      origin = from;
-      rate = speed;
+    if (wave.seconds !== undefined) values = wave.seconds;
+    else {
+      if (wave.from < 0)
+        throw new Error("A section wave needs a nonnegative origin second");
+      if (wave.speed <= 0)
+        throw new Error("A section wave needs a positive speed");
+      values = wave.distances;
+      origin = wave.from;
+      rate = wave.speed;
     }
+    if (values.length === 0)
+      throw new Error("A section wave needs at least one section");
 
     const track: IAutoMovieScheduleCue[] = [];
     let previous: number = 0;
     let previousSecond: number = origin;
     for (let index: number = 0; index < values.length; ++index) {
       const value: number = values[index]!;
-      if (!(value >= 0))
-        throw new Error(`Section ${index} needs a finite nonnegative value`);
+      if (value < 0)
+        throw new Error(`Section ${index} needs a nonnegative value`);
       if (value < previous) throw new Error(`Section ${index} is out of order`);
 
-      const at: number = seconds === undefined ? origin + value / rate : value;
+      const at: number = metres ? origin + value / rate : value;
       if (value > previous && at <= previousSecond)
-        throw new Error(
-          `Section ${index} needs a finite, advancing film second`,
-        );
+        throw new Error(`Section ${index} needs an advancing film second`);
 
       track.push({ name: "section", seconds: at });
       previous = value;
@@ -94,9 +82,9 @@ export namespace AutoMovieMotionHumanCue {
    *
    * @param orders The commands, in the order given.
    * @returns The track.
-   * @throws {Error} When a second is not finite, a caution is not positive, a
-   *   preparatory word falls before the film, or one falls at or before an
-   *   earlier command's word of execution, naming both words.
+   * @throws {Error} When a caution is not positive, a preparatory word falls
+   *   before the film, or one falls at or before an earlier command's word of
+   *   execution, naming both words.
    */
   export function orders(
     orders: readonly IAutoMovieMotionHumanCue.IOrder[],
@@ -111,7 +99,7 @@ export namespace AutoMovieMotionHumanCue {
     sorted.forEach(
       (order: IAutoMovieMotionHumanCue.IOrder, i: number): void => {
         if (order.caution !== undefined) {
-          if (!(order.caution > 0))
+          if (order.caution <= 0)
             throw new Error(
               `The command ${order.word}'s preparatory word comes ${order.caution} s before it; a positive time is expected`,
             );
@@ -172,14 +160,13 @@ export namespace AutoMovieMotionHumanCue {
   /**
    * Emit a beat track, with a downbeat preceding the first beat of each bar.
    *
-   * Supply a finite positive tempo in beats per minute and a positive safe
-   * integer beat count. The finite first film second defaults to 0 and the
-   * positive safe integer meter defaults to four beats per bar. Read the sixth beat as
-   * `{ event: "beat", index: 5 }` and the second bar's first beat as
-   * `{ event: "downbeat", index: 1 }`.
+   * Supply a positive tempo in beats per minute and a positive beat count. The
+   * first film second defaults to 0 and the positive meter defaults to four
+   * beats per bar. Read the sixth beat as `{ event: "beat", index: 5 }` and the
+   * second bar's first beat as `{ event: "downbeat", index: 1 }`.
    *
-   * Throws if an input is invalid, a cue second is unrepresentable, or the
-   * number of cues exceeds array capacity.
+   * Throws if the tempo, count or meter is not positive, or the number of cues
+   * exceeds array capacity.
    */
   export function beats(
     beats: IAutoMovieMotionHumanCue.IBeats,
@@ -187,18 +174,13 @@ export namespace AutoMovieMotionHumanCue {
     const { bpm, count }: IAutoMovieMotionHumanCue.IBeats = beats;
     const from: number = beats.from ?? 0;
     const meter: number = beats.meter ?? 4;
-    if (!Number.isFinite(bpm) || bpm <= 0)
-      throw new Error("A beat track needs a positive finite tempo");
+    if (bpm <= 0) throw new Error("A beat track needs a positive tempo");
     for (const [name, value] of [
       ["count", count],
       ["meter", meter],
     ] as const)
-      if (!Number.isSafeInteger(value) || value <= 0)
-        throw new Error(`A beat track's ${name} must be a positive safe integer`);
-    if (!Number.isFinite(from))
-      throw new Error("A beat track's first second must be finite");
-    if (!Number.isFinite(from + ((count - 1) * 60) / bpm))
-      throw new Error("A beat track's last second must be finite");
+      if (value <= 0)
+        throw new Error(`A beat track's ${name} must be positive`);
     if (count + Math.ceil(count / meter) > 2 ** 32 - 1)
       throw new Error("A beat track's cue count exceeds array capacity");
 
@@ -228,17 +210,17 @@ export namespace AutoMovieMotionHumanCue {
     const track: IAutoMovieScheduleCue[] = [];
     lines.forEach(
       (line: IAutoMovieMotionHumanCue.ILine, index: number): void => {
-        if (!(line.to >= line.from))
+        if (line.to < line.from)
           throw new Error(`Line ${index} ends before it starts`);
-        const inside = (name: string, list: readonly number[] = []): void => {
+        function inside(name: string, list: readonly number[] = []): void {
           for (const seconds of list) {
-            if (!(seconds >= line.from && seconds <= line.to))
+            if (seconds < line.from || seconds > line.to)
               throw new Error(
                 `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${seconds} s, outside its ${line.from} to ${line.to} s`,
               );
             track.push({ name, seconds });
           }
-        };
+        }
         track.push({ name: "lineStart", seconds: line.from });
         inside("accent", line.accents);
         inside("phraseEnd", line.phrases);

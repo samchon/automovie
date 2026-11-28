@@ -10,8 +10,8 @@ import { fitSeededChainToTarget } from "./fitSeededChainToTarget";
  * effective ROM, retaining authored non-chain joints: the pose of
  * fitSeededChainToTarget, for a caller that continues no fit from it.
  */
-export const fitChainToTarget: (
-  props: IAutoMovieFitChainToTargetProps,
-) => IAutoMoviePose = (
+export function fitChainToTarget(
   input: IAutoMovieFitChainToTargetProps,
-): IAutoMoviePose => fitSeededChainToTarget.fit(input).pose;
+): IAutoMoviePose {
+  return fitSeededChainToTarget.fit(input).pose;
+}

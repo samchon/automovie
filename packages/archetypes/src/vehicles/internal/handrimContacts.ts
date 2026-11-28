@@ -1,8 +1,12 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeWheelchair } from "../AutoMovieArchetypeWheelchair";
 import { wheelchairHandrimFrame } from "./wheelchairHandrimFrame";
+
 /*
  * Repeated chair-relative hand contacts on one authored ride. Build the prop's
  * point reader once and register one HumanHandrimStroke for each engagement.
@@ -37,15 +41,13 @@ export function handrimContacts(
     if (
       hold.catchAt < 0 ||
       hold.catchAt > ride.duration ||
-      !(hold.catchAt < hold.releaseAt) ||
+      hold.catchAt >= hold.releaseAt ||
       Math.abs(hold.degrees) > 180 ||
-      (hold.side !== undefined &&
-        hold.side !== "left" &&
-        hold.side !== "right")
+      (hold.side !== undefined && hold.side !== "left" && hold.side !== "right")
     )
       refuse(
         hold,
-        "a hold needs an admitted catch, later finite release, angle and side",
+        "a hold needs an admitted catch, later release, angle and side",
       );
 
     const selected: readonly Rim[] =
@@ -84,7 +86,6 @@ export function handrimContacts(
   };
 }
 
-
 /*
  * Which of a wheelchair's rim frames a sitter engages.
  */
@@ -111,7 +112,10 @@ interface IPreparedHold {
 /*
  * Explain which of the staged holds must change.
  */
-function refuse(hold: AutoMovieArchetypeWheelchair.IHandrimHold, reason: string): never {
+function refuse(
+  hold: AutoMovieArchetypeWheelchair.IHandrimHold,
+  reason: string,
+): never {
   throw new AutoMovieArchetypeRefusal({
     kind: "parameter",
     archetype: "wheelchair",

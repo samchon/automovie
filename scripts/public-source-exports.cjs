@@ -145,7 +145,7 @@ function sourceCandidates(packageInfo, target) {
   if (typeof target !== "string" || !target.startsWith("./")) return [];
   const relative = target.replaceAll("\\", "/").slice(2);
   const candidates = [];
-  const addTarget = (targetRelative) => {
+  function addTarget(targetRelative) {
     const declarationFile = /\.d\.[cm]?ts$/u.test(targetRelative);
     const ext = path.extname(targetRelative);
     const stem = declarationFile
@@ -156,7 +156,7 @@ function sourceCandidates(packageInfo, target) {
     if (!declarationFile && SOURCE_EXTENSIONS.includes(ext)) candidates.push(path.join(packageInfo.directory, targetRelative));
     for (const ending of [".ts", ".tsx", ".mts", ".cts"]) candidates.push(path.join(packageInfo.directory, stem + ending));
     if (!ext) for (const ending of ["/index.ts", "/index.tsx", "/index.mts", "/index.cts"]) candidates.push(path.join(packageInfo.directory, targetRelative + ending));
-  };
+  }
   addTarget(relative);
   if (relative.startsWith("lib/")) addTarget("src/" + relative.slice(4));
   if (relative.startsWith("dist/")) addTarget("src/" + relative.slice(5));
@@ -188,7 +188,7 @@ function publicContractDeclarations(index, root, rootNames = [...index.publicFil
   const queue = [];
   const rootFiles = new Set(rootNames.map((file) => path.resolve(file)));
 
-  const addDeclaration = (declaration) => {
+  function addDeclaration(declaration) {
     const file = path.resolve(declaration.getSourceFile().fileName);
     if (!within(root, file) || declaration.getSourceFile().isDeclarationFile) return;
     const name = declarationName(declaration);
@@ -204,7 +204,7 @@ function publicContractDeclarations(index, root, rootNames = [...index.publicFil
     }
     const key = file + "\0" + declaration.pos + "\0" + declaration.end;
     if (!seen.has(key)) { seen.add(key); queue.push(declaration); }
-  };
+  }
 
   function seedExportedNamespaceMembers(namespace) {
     if (!namespace.body || !ts.isModuleBlock(namespace.body)) return;
@@ -472,9 +472,11 @@ function createPublicSourceExportIndex(options = {}) {
     return result;
   }
 
-  const packageForFile = (file) => packageInfos
+  function packageForFile(file) {
+    return packageInfos
     .filter((info) => within(info.directory, file))
     .sort((left, right) => right.directory.length - left.directory.length)[0];
+  }
 
   const exportsByFile = new Map();
   const symbolsByFile = new Map();
@@ -528,4 +530,4 @@ function createPublicSourceExportIndex(options = {}) {
   return { exportsByFile, symbolsByFile, publicFiles, entrypoints, resolveExport, publicContractDeclarations: (rootNames, packageName, options = {}) => { const scopedSymbols = packageName === undefined ? symbolsByFile : symbolsByPackage.get(packageName); if (!scopedSymbols) throw new Error("Unknown public export package: " + packageName); const roots = rootNames ?? [...scopedSymbols.keys()]; return publicContractDeclarations({ symbolsByFile: scopedSymbols, publicFiles: new Set(roots) }, root, roots, options.includeQualifiedPaths === true); } };
 }
 
-module.exports = { createPublicSourceExportIndex };
+module.exports = { createPublicSourceExportIndex, isInternalRoute, packageTarget, subpathRoutes };

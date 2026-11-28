@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineFluid,
   AutoMovieEngineFluidMaxFlows,
-  AutoMovieEngineFluidMaxSprays,
   AutoMovieEngineFluidMaxSprayParticles,
+  AutoMovieEngineFluidMaxSprays,
 } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
@@ -15,13 +15,13 @@ import { TestValidator } from "@nestia/e2e";
 import { hasViolation, namedFacts } from "./predicates";
 
 /**
- * Run the original array, solid occupancy, flow and spray admission cases
- * after the owning domain-validation entry's grid/solver/Courant cases.
- * Expected kinds, addresses and range boundaries come from the authored
- * domain contract; shared witnesses test path inclusion rather than full reports.
- * The discoverable owning entry retains its seven Scenarios and calls
- * this internal helper once with its existing source-data fixture functions.
- * This helper has no independently discoverable test entry or runtime host.
+ * Run the original array, solid occupancy, flow and spray admission cases after
+ * the owning domain-validation entry's grid/solver/Courant cases. Expected
+ * kinds, addresses and range boundaries come from the authored domain contract;
+ * shared witnesses test path inclusion rather than full reports. The
+ * discoverable owning entry retains its seven Scenarios and calls this internal
+ * helper once with its existing source-data fixture functions. This helper has
+ * no independently discoverable test entry or runtime host.
  */
 export function runFluidDomainPopulationCases(props: {
   basin: (overrides?: Partial<IAutoMovieFluidDomain>) => IAutoMovieFluidDomain;
@@ -32,16 +32,18 @@ export function runFluidDomainPopulationCases(props: {
   const { basin, source, drain, spray }: typeof props = props;
   const solid: boolean[] = new Array<boolean>(16).fill(false);
   solid[5] = true;
-  const arrays: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> = AutoMovieEngineFluid.validateFluidDomain({
-    domain: basin({
-      bed: [0, 0, 0],
-      depth: [-0.1, 99, 0.25, 0.25],
-      solid,
-    }),
-  });
-  const wetPier: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> = AutoMovieEngineFluid.validateFluidDomain({
-    domain: basin({ solid, depth: new Array<number>(16).fill(0.25) }),
-  });
+  const arrays: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> =
+    AutoMovieEngineFluid.validateFluidDomain({
+      domain: basin({
+        bed: [0, 0, 0],
+        depth: [-0.1, 99, 0.25, 0.25],
+        solid,
+      }),
+    });
+  const wetPier: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> =
+    AutoMovieEngineFluid.validateFluidDomain({
+      domain: basin({ solid, depth: new Array<number>(16).fill(0.25) }),
+    });
 
   TestValidator.equals(
     "the state arrays must be one non-negative value per cell",
@@ -67,7 +69,9 @@ export function runFluidDomainPopulationCases(props: {
         "solidLength",
         (): boolean =>
           hasViolation(
-            AutoMovieEngineFluid.validateFluidDomain({ domain: basin({ solid: [false] }) }),
+            AutoMovieEngineFluid.validateFluidDomain({
+              domain: basin({ solid: [false] }),
+            }),
             "type",
             "$input.solid",
           ),
@@ -83,47 +87,49 @@ export function runFluidDomainPopulationCases(props: {
     },
   );
 
-  const flows: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> = AutoMovieEngineFluid.validateFluidDomain({
-    domain: basin({
-      solid,
-      sources: [
-        source({ id: "first" }),
-        source({ id: "jet" }),
-        source({ id: "jet" }),
-        source({ id: "off-lattice", column: 1.5, row: 1 }),
-        source({ id: "negative", column: -1, row: 1 }),
-        source({ id: "past-edge", column: 99, row: 1 }),
-        source({ id: "row-past-edge", column: 1, row: 99 }),
-        source({ id: "on-pier", column: 1, row: 1 }),
-        source({ id: "backwards", flowRate: -1 }),
-      ],
-      drains: [
-        drain({ id: "sill" }),
-        drain({ id: "reverse", flowRate: -2 }),
-        drain({ id: "backwards-window", start: 5, end: 1 }),
-        drain({ id: "unstarted", start: -1 }),
-      ],
-    }),
-  });
-  const tooMany: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> = AutoMovieEngineFluid.validateFluidDomain({
-    domain: basin({
-      sources: Array.from(
-        { length: AutoMovieEngineFluidMaxFlows + 1 },
-        (_: unknown, at: number): ReturnType<typeof source> =>
-          source({ id: `jet-${at}` }),
-      ),
-      drains: Array.from(
-        { length: AutoMovieEngineFluidMaxFlows + 1 },
-        (_: unknown, at: number): ReturnType<typeof drain> =>
-          drain({ id: `drain-${at}` }),
-      ),
-      sprays: Array.from(
-        { length: AutoMovieEngineFluidMaxSprays + 1 },
-        (_: unknown, at: number): ReturnType<typeof spray> =>
-          spray({ id: `mist-${at}` }),
-      ),
-    }),
-  });
+  const flows: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> =
+    AutoMovieEngineFluid.validateFluidDomain({
+      domain: basin({
+        solid,
+        sources: [
+          source({ id: "first" }),
+          source({ id: "jet" }),
+          source({ id: "jet" }),
+          source({ id: "off-lattice", column: 1.5, row: 1 }),
+          source({ id: "negative", column: -1, row: 1 }),
+          source({ id: "past-edge", column: 99, row: 1 }),
+          source({ id: "row-past-edge", column: 1, row: 99 }),
+          source({ id: "on-pier", column: 1, row: 1 }),
+          source({ id: "backwards", flowRate: -1 }),
+        ],
+        drains: [
+          drain({ id: "sill" }),
+          drain({ id: "reverse", flowRate: -2 }),
+          drain({ id: "backwards-window", start: 5, end: 1 }),
+          drain({ id: "unstarted", start: -1 }),
+        ],
+      }),
+    });
+  const tooMany: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> =
+    AutoMovieEngineFluid.validateFluidDomain({
+      domain: basin({
+        sources: Array.from(
+          { length: AutoMovieEngineFluidMaxFlows + 1 },
+          (_: unknown, at: number): ReturnType<typeof source> =>
+            source({ id: `jet-${at}` }),
+        ),
+        drains: Array.from(
+          { length: AutoMovieEngineFluidMaxFlows + 1 },
+          (_: unknown, at: number): ReturnType<typeof drain> =>
+            drain({ id: `drain-${at}` }),
+        ),
+        sprays: Array.from(
+          { length: AutoMovieEngineFluidMaxSprays + 1 },
+          (_: unknown, at: number): ReturnType<typeof spray> =>
+            spray({ id: `mist-${at}` }),
+        ),
+      }),
+    });
   TestValidator.equals(
     "a declared flow must name itself, land on water, and open sanely",
     namedFacts([
@@ -199,25 +205,25 @@ export function runFluidDomainPopulationCases(props: {
     },
   );
 
-  const mists: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> = AutoMovieEngineFluid.validateFluidDomain({
-    domain: basin({
-      sprays: [
-        spray({
-          id: "broken",
-          rate: 0,
-          lifetime: 0,
-          speed: -1,
-          spread: 2,
-          size: 0,
-          lodDistance: 0,
-          maxParticles: AutoMovieEngineFluidMaxSprayParticles + 1,
-          seed: 1.5,
-          direction: { x: 0, y: 0, z: 0 },
-        }),
-        spray({ id: "under", spread: -0.5, maxParticles: 0 }),
-      ],
-    }),
-  });
+  const mists: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> =
+    AutoMovieEngineFluid.validateFluidDomain({
+      domain: basin({
+        sprays: [
+          spray({
+            id: "broken",
+            rate: 0,
+            lifetime: 0,
+            speed: -1,
+            spread: 2,
+            size: 0,
+            lodDistance: 0,
+            maxParticles: AutoMovieEngineFluidMaxSprayParticles + 1,
+            direction: { x: 0, y: 0, z: 0 },
+          }),
+          spray({ id: "under", spread: -0.5, maxParticles: 0 }),
+        ],
+      }),
+    });
   TestValidator.equals(
     "a spray emitter must describe a bounded, launchable jet",
     namedFacts([
@@ -253,10 +259,6 @@ export function runFluidDomainPopulationCases(props: {
           hasViolation(mists, "type", "$input.sprays[0].maxParticles"),
       ],
       [
-        "seed",
-        (): boolean => hasViolation(mists, "type", "$input.sprays[0].seed"),
-      ],
-      [
         "zeroAxis",
         (): boolean =>
           hasViolation(mists, "type", "$input.sprays[0].direction"),
@@ -279,7 +281,6 @@ export function runFluidDomainPopulationCases(props: {
       size: true,
       lod: true,
       capOver: true,
-      seed: true,
       zeroAxis: true,
       spreadUnder: true,
       capUnder: true,

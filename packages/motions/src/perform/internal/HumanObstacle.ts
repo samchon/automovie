@@ -1,16 +1,12 @@
 import {
-  AutoMovieEnginePlanarHull,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEnginePhysics,
+  AutoMovieEnginePlanarHull,
 } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionObstacleAperture,
   IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -67,7 +63,7 @@ export namespace HumanObstacle {
     apertures: readonly IAutoMovieMotionObstacleAperture[] = [],
   ): IAutoMovieMotionHumanObstacle {
     const length: number = Math.hypot(to.x - from.x, to.z - from.z);
-    if (!(length > 0) || !(thickness > 0) || !(height > 0))
+    if (length <= 0 || thickness <= 0 || height <= 0)
       throw new Error(
         `The wall ${subject} needs two different ends, a positive thickness and a positive height`,
       );
@@ -86,54 +82,6 @@ export namespace HumanObstacle {
       top: height,
       ...(apertures.length === 0 ? {} : { apertures }),
     };
-  }
-
-  /*
-   * The openings an object declares, placed in the world: each `aperture`
-   * affordance with its width along the contact's `+X` and its height along
-   * `+Y`, as the affordance record states them.
-   * Parameter model: The object.
-   * Parameter placement: Where the scene puts it.
-   * Returns: Its openings; an `aperture` that states no width or no height is
-   * left out, since nothing says how much it clears.
-   */
-  export function apertures(
-    model: IAutoMovieMotionHumanObject.IModel,
-    placement: IAutoMovieMotionHumanObject.Placement,
-  ): IAutoMovieMotionObstacleAperture[] {
-    const placed: IAutoMovieRigidTransform = AutoMovieMotionHumanObject.frame(placement);
-    const out: IAutoMovieMotionObstacleAperture[] = [];
-    for (const affordance of model.affordances ?? []) {
-      if (
-        affordance.kind !== "aperture" ||
-        affordance.width === undefined ||
-        affordance.height === undefined
-      )
-        continue;
-      const local: IAutoMovieAffordance["frame"] = affordance.frame;
-      const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        placed.rotation,
-        local.translation,
-      );
-      const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        placed.rotation,
-        AutoMovieEngineQuaternion.rotateVector(local.rotation, { x: 1, y: 0, z: 0 }),
-      );
-      const level: number = Math.hypot(x.x, x.z);
-      if (!(level > LEVEL)) continue;
-      out.push({
-        id: affordance.id,
-        at: {
-          x: placed.position.x + origin.x,
-          y: placed.position.y + origin.y,
-          z: placed.position.z + origin.z,
-        },
-        across: { x: x.x / level, y: 0, z: x.z / level },
-        width: affordance.width,
-        height: affordance.height,
-      });
-    }
-    return out;
   }
 
   /*
@@ -172,40 +120,25 @@ export namespace HumanObstacle {
       throw new Error(
         `The object ${subject} has no colliders, so nothing says where its solid stands: give it shapes, or state it as a wall`,
       );
-    const placed: IAutoMovieRigidTransform = AutoMovieMotionHumanObject.frame(placement);
+    const placed: IAutoMovieRigidTransform =
+      AutoMovieMotionHumanObject.frame(placement);
     const corners: IAutoMovieVector3[] = [];
     let bottom: number = Infinity;
     let top: number = -Infinity;
     for (const shape of shapes) {
-      const bounds: IObjectBounds = AutoMovieEnginePhysics.physicalShapeBounds(placed, shape);
+      const bounds: IObjectBounds = AutoMovieEnginePhysics.physicalShapeBounds(
+        placed,
+        shape,
+      );
       bottom = Math.min(bottom, bounds.min.y);
       top = Math.max(top, bounds.max.y);
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        placed.position,
-        AutoMovieEngineQuaternion.rotateVector(placed.rotation, shape.transform.position),
-      );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        placed.rotation,
-        shape.transform.rotation,
-      );
-      const at = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, local));
-      if (shape.kind === "box") {
-        const h: IAutoMovieVector3 = shape.halfExtents;
-        for (const x of [-1, 1])
-          for (const y of [-1, 1])
-            for (const z of [-1, 1])
-              corners.push(at({ x: x * h.x, y: y * h.y, z: z * h.z }));
-      } else if (shape.kind === "hull")
-        for (const point of shape.points) corners.push(at(point));
-      else if (shape.kind === "sphere") disc(corners, centre, shape.radius);
-      else {
-        for (const end of [-1, 1])
-          disc(
-            corners,
-            at({ x: 0, y: end * shape.halfLength, z: 0 }),
-            shape.radius,
-          );
+      const solid: ReturnType<
+        typeof AutoMovieEnginePhysics.physicalShapeGjkSolid
+      > = AutoMovieEnginePhysics.physicalShapeGjkSolid(placed, shape);
+      for (const point of solid.points) {
+        if (shape.kind === "sphere" || shape.kind === "capsule")
+          disc(corners, point, solid.radius);
+        else corners.push(point);
       }
     }
     const footprint: IAutoMovieVector3[] = hull(corners);
@@ -213,10 +146,8 @@ export namespace HumanObstacle {
       throw new Error(
         `The object ${subject}'s colliders cover no area of the floor plan, so they stand in no path's way`,
       );
-    const openings: IAutoMovieMotionObstacleAperture[] = apertures(
-      model,
-      placement,
-    );
+    const openings: IAutoMovieMotionObstacleAperture[] =
+      AutoMovieMotionHumanObject.apertures(model, placement);
     return {
       subject,
       footprint,
@@ -274,22 +205,14 @@ export namespace HumanObstacle {
   }
 
   /*
-   * The least horizontal part of an opening's unit width axis that states a
-   * heading across it: a width axis turned straight up keeps a horizontal part
-   * of the order of the rounding of its turn, about 1e-16, which names no
-   * direction.
-   */
-  const LEVEL: number = 1e-9;
-
-  /*
    * Adds the corners of the regular polygon whose edges touch a ball's disc on
    * the floor plan, with enough sides that they stand within `ROUND` of it.
    */
-  const disc = (
+  function disc(
     out: IAutoMovieVector3[],
     centre: IAutoMovieVector3,
     radius: number,
-  ): void => {
+  ): void {
     const sides: number = Math.max(
       3,
       Math.ceil(Math.PI / Math.acos(radius / (radius + ROUND))),
@@ -303,13 +226,13 @@ export namespace HumanObstacle {
         z: centre.z + reach * Math.sin(angle),
       });
     }
-  };
+  }
 
   /*
    * The convex hull of points on the floor plan, its corners in order with none
    * on a straight run (Andrew's monotone chain); `y` is 0.
    */
-  const hull = (points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] => {
+  function hull(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
     if (points.length < 3) return [];
     return AutoMovieEnginePlanarHull.vertices(points, "x", "z").map(
       (point: IAutoMovieVector3): IAutoMovieVector3 => ({
@@ -318,19 +241,19 @@ export namespace HumanObstacle {
         z: point.z,
       }),
     );
-  };
+  }
 
   /*
    * Why a path that enters an obstacle is blocked by it, or null when it goes
    * through an opening that clears the body.
    */
-  const judged = (
+  function judged(
     obstacle: IAutoMovieMotionHumanObstacle,
     from: IAutoMovieVector3,
     dx: number,
     dz: number,
     need: IAutoMovieMotionHumanObstacle.INeed,
-  ): IAutoMovieMotionHumanObstacle.IBlock | null => {
+  ): IAutoMovieMotionHumanObstacle.IBlock | null {
     const solid: IAutoMovieMotionHumanObstacle.IBlock = {
       subject: obstacle.subject,
       at: from,
@@ -367,18 +290,18 @@ export namespace HumanObstacle {
       return null;
     }
     return solid;
-  };
+  }
 
   /*
    * The share of a path at which it enters a convex footprint, or null when it
    * misses it.
    */
-  const enters = (
+  function enters(
     footprint: readonly IAutoMovieVector3[],
     from: IAutoMovieVector3,
     dx: number,
     dz: number,
-  ): number | null => {
+  ): number | null {
     // The polygon's turning sense, so the inward side of an edge is known
     // whichever way its corners are listed.
     let area: number = 0;
@@ -408,7 +331,7 @@ export namespace HumanObstacle {
       if (enter > leave) return null;
     }
     return enter;
-  };
+  }
 }
 
 /*

@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_BLADE_CLUB_STRIKE } from "../../next/presets/HUMAN_BLADE_CLUB_STRIKE";
-import { HUMAN_BLADE_CLUB_SWING } from "../../next/presets/HUMAN_BLADE_CLUB_SWING";
-import { HUMAN_BLADE_RELOAD } from "../../next/presets/HUMAN_BLADE_RELOAD";
 import { touch } from "../../touch/internal/touch";
+import { HUMAN_BLADE_CLUB_STRIKE } from "../presets/HUMAN_BLADE_CLUB_STRIKE";
+import { HUMAN_BLADE_CLUB_SWING } from "../presets/HUMAN_BLADE_CLUB_SWING";
+import { HUMAN_BLADE_RELOAD } from "../presets/HUMAN_BLADE_RELOAD";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordThrust } from "./HumanSwordThrust";
 

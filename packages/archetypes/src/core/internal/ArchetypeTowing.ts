@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieTransform,
@@ -73,7 +76,7 @@ export namespace ArchetypeTowing {
     /*
      * Horizontal reach and model-X pitch at a world hitch/ground height.
      */
-    height: (hitch: number, ground: number) => { reach: number; pitch: number };
+    height: (hitch: number, ground: number) => IPreparedHeightResult;
     /*
      * The ground datum under the axle for a hitch and a heading: the course
      * datum without declared terrain, else the height that puts the wheel on
@@ -88,33 +91,63 @@ export namespace ArchetypeTowing {
       ground: number,
       theta: number,
       phi: number,
-    ) => {
-      placement: IAutoMovieTransform;
-      travels: Partial<Record<Id, number>>;
-    };
+    ) => IPreparedPoseResult<Id>;
   }
 
   /*
    * What `prepare` reads of a towed ride's options: explicit axle and front
    * data, producer support and optional authored ground.
    */
-  export interface IOptions<Id extends string> {
-    /*
-     * Explicit model-space axle point, metres.
-     */
-    axle?: IAutoMovieVector3;
-    /*
-     * Explicit front steering pivot and articulation.
-     */
+  export type IOptions<Id extends string> = IAxleOptions &
+    (
+      | ILevelOptions<Id>
+      | ISingleAxleOptions
+      | ITerrainOptions
+      | IFixedGroundOptions<Id>
+      | IDeclaredDatumOptions<Id>
+    );
+
+  export interface ILevelOptions<Id extends string> {
+    type?: "level";
     front?: IFront<Id>;
-    /*
-     * Producer-read support.
-     */
-    support?: Support<Id>;
-    /*
-     * Authored ground under a single axle; the course datum when absent.
-     */
-    ground?: Ground;
+    support?: never;
+    ground?: never;
+  }
+
+  export interface ISingleAxleOptions {
+    type?: "singleAxle";
+    front?: never;
+    support: ISingleAxleSupport;
+    ground?: never;
+  }
+
+  export interface ITerrainOptions {
+    type?: "terrain";
+    front?: never;
+    support: ISingleAxleSupport;
+    ground: Ground;
+  }
+
+  export interface IFixedGroundOptions<Id extends string> {
+    type?: "fixedGround";
+    front?: IFront<Id>;
+    support: IFixedGroundSupport<Id>;
+    ground?: never;
+  }
+
+  export function requireSingleAxle<Id extends string, D extends string>(
+    trailer: AutoMovieArchetype<Id, D>,
+    coupling: Id,
+    support: Support<Id> | undefined,
+  ): ISingleAxleSupport {
+    if (support?.kind !== "singleAxle")
+      refuseTowing(
+        trailer.archetype,
+        coupling,
+        "ground",
+        "Authored ground under the axle needs declared single-axle support",
+      );
+    return support;
   }
 
   /*
@@ -135,35 +168,7 @@ export namespace ArchetypeTowing {
   ): IPrepared<Id> {
     const support: Support<Id> | undefined = options.support;
     const terrain: Ground | undefined = options.ground;
-    if (terrain !== undefined && support?.kind !== "singleAxle")
-      refuse(
-        "ground",
-        "Authored ground under the axle needs declared single-axle support",
-      );
-    if (support === null || options.axle === null || options.front === null)
-      refuse("support", "Towing geometry declarations cannot be null");
-    if (
-      support !== undefined &&
-      support.kind !== "singleAxle" &&
-      support.kind !== "fixedGround"
-    )
-      refuse(
-        "support",
-        "Towing support must declare a supported closed geometry kind",
-      );
-    if (
-      support !== undefined &&
-      (support.axle === undefined || support.axle === null)
-    )
-      refuse("support", "Producer support must declare its actual axle point");
-    if (
-      support?.kind === "fixedGround" &&
-      (support.front === undefined || support.front === null)
-    )
-      refuse(
-        "support",
-        "Fixed ground support must declare its actual front axle",
-      );
+    if (terrain !== undefined) requireSingleAxle(trailer, coupling, support);
     const axle: IAutoMovieVector3 = {
       ...(support?.axle ?? options.axle ?? { x: 0, y: 0, z: 0 }),
     };
@@ -215,17 +220,17 @@ export namespace ArchetypeTowing {
     const qy: number = local.y - pivot.y;
     const qz: number = local.z - pivot.z;
     const forward: 1 | -1 = support?.kind === "singleAxle" && qz < 0 ? -1 : 1;
-    if (!(forward * qz > 0))
+    if (forward * qz <= 0)
       refuse(
         "coupling",
         "The coupling must lie ahead along its declared towing direction",
       );
     const body: number = front === null ? 0 : pivot.z - axle.z;
-    if (front !== null && !(body > 0))
+    if (front !== null && body <= 0)
       refuse("pivot", "The front axle must lie ahead of the rear axle");
     if (
       support !== undefined &&
-      !(axle.y > 0 && (front === null || pivot.y > 0))
+      (axle.y <= 0 || (front !== null && pivot.y <= 0))
     )
       refuse(
         "support",
@@ -276,7 +281,7 @@ export namespace ArchetypeTowing {
       pitchSign = Math.sign(axis.x);
     }
     const radius: number = Math.hypot(qy, qz);
-    if (!(radius > 0))
+    if (radius <= 0)
       refuse(
         "support",
         "The actual coupling lever must have represented positive length",
@@ -287,10 +292,7 @@ export namespace ArchetypeTowing {
     /*
      * One lever gives both the heading projection and the exact supported pose.
      */
-    function height(
-      hitch: number,
-      ground: number,
-    ): { reach: number; pitch: number } {
+    function height(hitch: number, ground: number): IPrepareHeightResult {
       if (!free) {
         const expected: number = ground + local.y;
         if (
@@ -307,13 +309,13 @@ export namespace ArchetypeTowing {
       }
       const vertical: number = hitch - ground - pivot.y;
       const ratio: number = vertical / radius;
-      if (!(radius > 0 && Math.abs(ratio) < 1))
+      if (radius <= 0 || Math.abs(ratio) >= 1)
         refuse(
           "support",
           "The hitch height has no strictly forward projection within the actual rigid lever",
         );
       const reach: number = radius * Math.sqrt((1 - ratio) * (1 + ratio));
-      if (!(reach > 0))
+      if (reach <= 0)
         refuse(
           "support",
           "The actual towing lever has no represented horizontal reach",
@@ -338,7 +340,7 @@ export namespace ArchetypeTowing {
       let plane: IPlane = terrain(hitch.x - sin * reach, hitch.z - cos * reach);
       for (let attempt: number = 0; attempt < 4; attempt++) {
         const { point, normal } = plane;
-        if (!(normal.y > 0))
+        if (normal.y <= 0)
           refuse("ground", "The ground under the axle must face up");
         if (Math.abs(normal.x * cos - normal.z * sin) > 64 * Number.EPSILON)
           refuse(
@@ -355,13 +357,13 @@ export namespace ArchetypeTowing {
         const a: number = 1 + slope * slope;
         const disc: number =
           k * k * slope * slope - a * (k * k - radius * radius);
-        if (!(disc >= 0))
+        if (disc < 0)
           refuse(
             "ground",
             "The hitch height has no reach within the actual lever over this ground",
           );
         reach = (-k * slope + Math.sqrt(disc)) / a;
-        if (!(reach > 0))
+        if (reach <= 0)
           refuse(
             "ground",
             "The actual lever has no forward reach over this ground",
@@ -403,14 +405,8 @@ export namespace ArchetypeTowing {
         ground: number,
         theta: number,
         phi: number,
-      ): {
-        placement: IAutoMovieTransform;
-        travels: Partial<Record<Id, number>>;
-      } => {
-        const solved: { reach: number; pitch: number } = height(
-          hitch.y,
-          ground,
-        );
+      ): IPreparePoseResult<Id> => {
+        const solved: IPrepareSolved = height(hitch.y, ground);
         const travels: Partial<Record<Id, number>> = {};
         if (front !== null)
           travels[front.turn] = (theta - phi) / AutoMovieArchetypeUnits.DEGREE;
@@ -419,16 +415,19 @@ export namespace ArchetypeTowing {
             solved.pitch / (pitchSign * AutoMovieArchetypeUnits.DEGREE);
         const yaw: number =
           front === null ? theta + (forward < 0 ? Math.PI : 0) : phi;
-        const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 1, z: 0 },
-            yaw / AutoMovieArchetypeUnits.DEGREE,
-          ),
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 1, y: 0, z: 0 },
-            front === null ? solved.pitch / AutoMovieArchetypeUnits.DEGREE : 0,
-          ),
-        );
+        const rotation: IAutoMovieTransform["rotation"] =
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              yaw / AutoMovieArchetypeUnits.DEGREE,
+            ),
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 1, y: 0, z: 0 },
+              front === null
+                ? solved.pitch / AutoMovieArchetypeUnits.DEGREE
+                : 0,
+            ),
+          );
         const world: IAutoMovieVector3 = {
           x: hitch.x - Math.sin(theta) * solved.reach,
           y: ground + pivot.y,
@@ -471,15 +470,7 @@ export namespace ArchetypeTowing {
      * A missing declared freedom is an actionable model/support refusal.
      */
     function refuse(axis: string, reason: string): never {
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: trailer.archetype,
-        axis,
-        value: coupling,
-        feasible: null,
-        reason,
-        fix: "Supply compatible producer towing geometry and a reachable hitch without lifting its grounded supports.",
-      });
+      return refuseTowing(trailer.archetype, coupling, axis, reason);
     }
   }
 
@@ -522,6 +513,18 @@ export namespace ArchetypeTowing {
     }
   }
 
+  /** The result of `height` of `IPrepared`. */
+  export interface IPreparedHeightResult {
+    reach: number;
+    pitch: number;
+  }
+
+  /** The result of `pose` of `IPrepared`. */
+  export interface IPreparedPoseResult<Id extends string> {
+    placement: IAutoMovieTransform;
+    travels: Partial<Record<Id, number>>;
+  }
+
   /*
    * A support that pitches freely around one axle.
    */
@@ -536,4 +539,53 @@ export namespace ArchetypeTowing {
     front: IFront<Id>;
     pitch?: Id;
   }
+
+  // An explicit axle applies to every mode and must agree with declared support.
+  interface IAxleOptions {
+    axle?: IAutoMovieVector3;
+  }
+
+  /*
+   * A producer's untagged support union, as `towing()` returns it: its own
+   * `kind` selects the single-axle datum or fixed-ground mode, so it takes no
+   * front override or authored ground.
+   */
+  interface IDeclaredDatumOptions<Id extends string> {
+    type?: never;
+    front?: never;
+    support: Support<Id>;
+    ground?: never;
+  }
+
+  interface IPrepareHeightResult {
+    reach: number;
+    pitch: number;
+  }
+
+  interface IPreparePoseResult<Id extends string> {
+    placement: IAutoMovieTransform;
+    travels: Partial<Record<Id, number>>;
+  }
+
+  interface IPrepareSolved {
+    reach: number;
+    pitch: number;
+  }
+}
+
+function refuseTowing(
+  archetype: string,
+  coupling: string,
+  axis: string,
+  reason: string,
+): never {
+  throw new AutoMovieArchetypeRefusal({
+    kind: "parameter",
+    archetype,
+    axis,
+    value: coupling,
+    feasible: null,
+    reason,
+    fix: "Supply compatible producer towing geometry and a reachable hitch without lifting its grounded supports.",
+  });
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -16,8 +19,8 @@ import { stand } from "../../actions/internal/stand";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanSurfaceBoard } from "./HumanSurfaceBoard";
-import type { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
+import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
+import type { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 
 /*
  * The posture of a staged surfboard phrase (`prepareSurfboardPhrase`) at a
@@ -60,16 +63,19 @@ export function prepareSurfboardPosture(
     const share: number = Math.max(0, Math.min(1, seconds / duration));
     if (share === 0) return start;
     const frame: IAutoMovieRigidTransform = at(share);
-    const world = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      HumanSurfaceBoard.world(frame, point);
-    const fade = (from: number, to: number): number =>
-      HumanSurfaceBoard.ease(share, from, to);
+    function world(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return HumanSurfaceBoardContact.world(frame, point);
+    }
+    function fade(from: number, to: number): number {
+      return HumanSurfaceBoardContact.ease(share, from, to);
+    }
     const mount: number = fade(0, phases.mount);
     const brace: number = fade(phases.paddleEnd, phases.palms);
     const press: number = fade(phases.palms, phases.release);
     const standUp: number = fade(phases.release, phases.settle);
     const pitchUp: number = fade(phases.release, phases.feet);
-    const frontFacing: number = HumanSurfaceBoard.heading(frame.rotation) + 180;
+    const frontFacing: number =
+      HumanSurfaceBoardContact.heading(frame.rotation) + 180;
     const stanceSide: number = lead === "left" ? -1 : 1;
     const stanceTurn: number = stanceSide * STANCE_TURN;
     const yaw: number =
@@ -113,8 +119,12 @@ export function prepareSurfboardPosture(
       bodyRotation,
       inverseProne,
     );
-    const fromProne = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(root, AutoMovieEngineQuaternion.rotateVector(carry, point));
+    function fromProne(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        root,
+        AutoMovieEngineQuaternion.rotateVector(carry, point),
+      );
+    }
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const bone of entryJoints) {
       const from: readonly [number, number, number] = start.joints[bone] ?? [
@@ -151,10 +161,11 @@ export function prepareSurfboardPosture(
       if (raise === 0) continue;
       const heading: number =
         180 + stanceSide * (side === lead ? LEAD_FOOT_TURN : TRAIL_FOOT_TURN);
-      const settledRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        frame.rotation,
-        HumanFoot.rotation(heading, 0),
-      );
+      const settledRotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          HumanFoot.rotation(heading, 0),
+        );
       const ankle: IAutoMovieResolvedBone = proneBones.get(`${side}Foot`)!;
       const free: IAutoMovieVector3 = fromProne(
         HumanFoot.point(body, side, "sole", {
@@ -162,8 +173,12 @@ export function prepareSurfboardPosture(
           rotation: ankle.worldRotation,
         }),
       );
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(free, world(site), raise);
-      goals[side] = HumanSurfaceBoard.ankle(
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        free,
+        world(site),
+        raise,
+      );
+      goals[side] = HumanSurfaceBoardContact.ankle(
         body,
         side,
         reach,
@@ -226,14 +241,18 @@ export function prepareSurfboardPosture(
           PADDLE_STROKE * leg * paddle * Math.sin(phase) +
           RECOVER_FORWARD * lift * leg,
       });
-      const palmNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        { x: 0, y: -1, z: 0 },
-      );
-      const palmForward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        { x: 0, y: 0, z: -1 },
-      );
+      const palmNormal: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 0,
+          y: -1,
+          z: 0,
+        });
+      const palmForward: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 0,
+          y: 0,
+          z: -1,
+        });
       const wrist: ReturnType<typeof HumanHand.reach> = HumanHand.reach(
         body,
         side,
@@ -292,7 +311,7 @@ export namespace prepareSurfboardPosture {
     /*
      * The board's deck.
      */
-    board: HumanSurfaceBoard.IDeck;
+    board: HumanSurfaceBoardContact.IDeck;
 
     /*
      * The phrase's seconds.
@@ -307,9 +326,9 @@ export namespace prepareSurfboardPosture {
     at: (share: number) => IAutoMovieRigidTransform;
 
     /*
-     * The phase shares (`prepareSurfboardPhrase.SHARES`).
+     * The phase shares (`HumanSurfaceBoardData.SURFBOARD`).
      */
-    phases: typeof prepareSurfboardPhrase.SHARES;
+    phases: typeof HumanSurfaceBoardData.SURFBOARD;
 
     /*
      * The lead foot.

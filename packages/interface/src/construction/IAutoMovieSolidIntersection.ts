@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { AutoMovieSolidChartVector4 } from "./AutoMovieSolidChartVector4";
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
-import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
@@ -76,44 +76,7 @@ export namespace IAutoMovieSolidIntersection {
   }
 
   /** The curve's parameter. */
-  export type Parameter =
-    | {
-        /**
-         * Uses the part's v directly as t; the current one-turn trace advances
-         * t by 2pi, so this mode requires a compatible radian chart.
-         */
-        kind: "phase";
-      }
-    | {
-        /**
-         * Uses the rotating plane about centre as t in radians; the seed and
-         * continuation choose its local branch.
-         */
-        kind: "angle";
-
-        /** The footprint's centre, mm. */
-        centre: AutoMovieVector3Tuple;
-
-        /** The axis's direction, the host's outward normal there. */
-        normal: AutoMovieVector3Tuple;
-
-        /** The direction of `t = 0`; its part along `normal` is removed. */
-        reference: AutoMovieVector3Tuple;
-      }
-    | {
-        /**
-         * Requested arclength over the whole loop times a turn, for a long thin
-         * part lying along its host (a lid, a lip, a helix rim, a groove),
-         * whose half planes about one centre cross its curve twice. The loop is
-         * walked first by pseudo-arclength continuation (each step on the plane
-         * square to the curve's tangent at the predicted point), then walked
-         * again in equal chords of its length, and the current parameter uses
-         * its foot on the periodic cubic B-spline guide: `(P - Q(t)) . Q'(t) =
-         * 0`. Equal chords and this guide do not establish exact arclength of
-         * the intersection.
-         */
-        kind: "arc";
-      };
+  export type Parameter = IParameterPhase | IParameterAngle | IParameterArc;
 
   /** A traced closed loop. */
   export interface ICurve {
@@ -163,7 +126,7 @@ export namespace IAutoMovieSolidIntersection {
     part: IAutoMovieSolidSurface;
 
     /** The host. */
-    host: IAutoMovieSolidSurface | IAutoMovieSolidAtlas;
+    host: IAutoMovieSolidHost.IInput;
 
     /** The seed: the part's phase and `[s, y, theta]` near the curve there. */
     seed: IInputSeed;
@@ -205,8 +168,8 @@ export namespace IAutoMovieSolidIntersection {
     theta: number;
 
     /**
-     * Zero-based host atlas face index, default 0; callers must supply a
-     * valid index.
+     * Zero-based host atlas face index, default 0; callers must supply a valid
+     * index.
      */
     face?: number;
   };
@@ -221,5 +184,47 @@ export namespace IAutoMovieSolidIntersection {
 
     /** Observed rejection and grazing diagnostics, in their original order. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
+  }
+
+  /** The `kind: "phase"` variant of `Parameter`. */
+  export interface IParameterPhase {
+    /**
+     * Uses the part's v directly as t; the current one-turn trace advances t by
+     * 2pi, so this mode requires a compatible radian chart.
+     */
+    kind: "phase";
+  }
+
+  /** The `kind: "angle"` variant of `Parameter`. */
+  export interface IParameterAngle {
+    /**
+     * Uses the rotating plane about centre as t in radians; the seed and
+     * continuation choose its local branch.
+     */
+    kind: "angle";
+
+    /** The footprint's centre, mm. */
+    centre: AutoMovieVector3Tuple;
+
+    /** The axis's direction, the host's outward normal there. */
+    normal: AutoMovieVector3Tuple;
+
+    /** The direction of `t = 0`; its part along `normal` is removed. */
+    reference: AutoMovieVector3Tuple;
+  }
+
+  /** The `kind: "arc"` variant of `Parameter`. */
+  export interface IParameterArc {
+    /**
+     * Requested arclength over the whole loop times a turn, for a long thin
+     * part lying along its host (a lid, a lip, a helix rim, a groove), whose
+     * half planes about one centre cross its curve twice. The loop is walked
+     * first by pseudo-arclength continuation (each step on the plane square to
+     * the curve's tangent at the predicted point), then walked again in equal
+     * chords of its length, and the current parameter uses its foot on the
+     * periodic cubic B-spline guide: `(P - Q(t)) . Q'(t) = 0`. Equal chords and
+     * this guide do not establish exact arclength of the intersection.
+     */
+    kind: "arc";
   }
 }

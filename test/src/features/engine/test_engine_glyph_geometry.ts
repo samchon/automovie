@@ -39,12 +39,8 @@ export function test_engine_glyph_geometry(): void {
   const p1: AutoMovieVector2Tuple = [0.1, 0.015];
   const p2: AutoMovieVector2Tuple = [0.2, 0];
   const tolerance: number = 0.00005;
-  const chords: AutoMovieVector2Tuple[] = AutoMovieEngineTypography.flattenQuadratic(
-    p0,
-    p1,
-    p2,
-    tolerance,
-  );
+  const chords: AutoMovieVector2Tuple[] =
+    AutoMovieEngineTypography.flattenQuadratic(p0, p1, p2, tolerance);
   TestValidator.equals("13 steps", chords.length - 1, 13);
   const bound: number = 0.03 / (4 * 169);
   let worst: number = 0;
@@ -70,15 +66,14 @@ export function test_engine_glyph_geometry(): void {
   const font: IAutoMovieFont = AutoMovieIngestFont.decode(
     syntheticTrueTypeFont(),
   );
-  const build: (text: string) => IAutoMovieTessellation = (
-    text: string,
-  ): IAutoMovieTessellation =>
-    AutoMovieEngineTypography.buildTextGeometry({
+  function build(text: string): IAutoMovieTessellation {
+    return AutoMovieEngineTypography.buildTextGeometry({
       font,
       text,
       size: 1,
       box: { width: 2, height: 1 },
     });
+  }
   const o: IAutoMovieTessellation = build("O");
   const glyph: IAutoMovieFontGlyph = font.glyphs.find(
     (g: IAutoMovieFontGlyph): boolean => g.codePoint === 0x4f,

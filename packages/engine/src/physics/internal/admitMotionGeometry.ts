@@ -12,23 +12,27 @@ import { physicalShapeHull } from "./physicalShapeHull";
  * known joint carriers.
  */
 export function admitMotionGeometry(geometry: IAutoMovieMotionGeometry): void {
-  const name: (value: string) => boolean = (value: string): boolean =>
-    value.trim().length > 0;
-  const positive: (value: number) => boolean = (value: number): boolean =>
-    value > 0;
-  const nonnegative: (value: number) => boolean = (value: number): boolean =>
-    value >= 0;
-  const transform: (value: IAutoMovieRigidTransform) => boolean = (
-    value: IAutoMovieRigidTransform,
-  ): boolean =>
-    Math.abs(
-      Math.hypot(
-        value.rotation.x,
-        value.rotation.y,
-        value.rotation.z,
-        value.rotation.w,
-      ) - 1,
-    ) <= 1e-6;
+  function name(value: string): boolean {
+    return value.trim().length > 0;
+  }
+  function positive(value: number): boolean {
+    return value > 0;
+  }
+  function nonnegative(value: number): boolean {
+    return value >= 0;
+  }
+  function transform(value: IAutoMovieRigidTransform): boolean {
+    return (
+      Math.abs(
+        Math.hypot(
+          value.rotation.x,
+          value.rotation.y,
+          value.rotation.z,
+          value.rotation.w,
+        ) - 1,
+      ) <= 1e-6
+    );
+  }
   if (!geometry.segments.length)
     throw new Error("Invalid motion geometry population");
   const materials: Map<string, IAutoMovieMotionGeometry["materials"][number]> =

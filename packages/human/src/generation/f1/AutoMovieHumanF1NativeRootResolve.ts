@@ -42,7 +42,9 @@ export namespace AutoMovieHumanF1NativeRootResolve {
     });
     const rails: number[] = [...original.input.rails];
     const periodic: IAutoMoviePeriodicCubic.IPrepared | undefined =
-      rails.length === 1 ? undefined : AutoMovieEnginePeriodicCubic.create(rails);
+      rails.length === 1
+        ? undefined
+        : AutoMovieEnginePeriodicCubic.create(rails);
     const range: readonly [number, number] =
       periodic === undefined ? [rails[0]!, rails[0]!] : periodic.range();
     if (range[0] < child.domain[0] || range[1] > child.domain[1])
@@ -76,11 +78,14 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       into: 1,
       along: railAt,
     };
-    const phases: number[] | string = PortCurve.correspondence(
+    const phasesResult = PortCurve.correspondence(
       side,
       points,
       original.input.correspondence,
     );
+    const phases: number[] | string = phasesResult.success
+      ? phasesResult.value
+      : phasesResult.reason;
     if (typeof phases === "string")
       throw new Error(original.input.name + ": actual source clock: " + phases);
 
@@ -254,10 +259,13 @@ export namespace AutoMovieHumanF1NativeRootResolve {
           old.to > old.from
         )
       )
-        throw new Error("original seed window/phase must be finite and ordered");
+        throw new Error(
+          "original seed window/phase must be finite and ordered",
+        );
       const before: IAutoMovieLoftViewFullSource.IReader =
         Full.create(beforePart);
-      const after: IAutoMovieLoftViewFullSource.IReader = Full.create(afterPart);
+      const after: IAutoMovieLoftViewFullSource.IReader =
+        Full.create(afterPart);
       const controls: IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"] = [
         old.from,
         (old.from + old.to) / 2,

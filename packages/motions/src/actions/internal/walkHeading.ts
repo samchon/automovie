@@ -125,9 +125,9 @@ export namespace walkHeading {
       right: yaw + AutoMovieEngineMath.wrapDegrees(start.right - yaw),
     };
     // A foot already within the twist of the way turns no more in place.
-    const far: (s: AutoMovieHumanSide) => boolean = (
-      s: AutoMovieHumanSide,
-    ): boolean => Math.abs(heading - last[s]) > twist;
+    function far(s: AutoMovieHumanSide): boolean {
+      return Math.abs(heading - last[s]) > twist;
+    }
     if (
       !stepped &&
       Math.abs(heading - last.left) <= limit &&
@@ -212,19 +212,15 @@ export namespace walkHeading {
   ): AutoMovieHumanSide {
     // A footprint lies `lateral` to its side of the way, along the heading's `+X`.
     const turn: number = (heading * Math.PI) / 180;
-    const landing: (side: AutoMovieHumanSide) => IAutoMovieVector3 = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieVector3 => {
+    function landing(side: AutoMovieHumanSide): IAutoMovieVector3 {
       const x: number = (side === "left" ? 1 : -1) * lateral;
       return {
         x: way.x + x * Math.cos(turn),
         y: 0,
         z: way.z - x * Math.sin(turn),
       };
-    };
-    const crosses: (side: AutoMovieHumanSide) => boolean = (
-      side: AutoMovieHumanSide,
-    ): boolean => {
+    }
+    function crosses(side: AutoMovieHumanSide): boolean {
       const stance: AutoMovieHumanSide = side === "left" ? "right" : "left";
       const yaw: number = (facings[stance] * Math.PI) / 180;
       // The standing foot's right, `+X` turned by its facing's yaw.
@@ -233,13 +229,14 @@ export namespace walkHeading {
         y: 0,
         z: Math.sin(yaw),
       };
-      const across: (point: IAutoMovieVector3) => number = (
-        point: IAutoMovieVector3,
-      ): number =>
-        (point.x - ankles[stance].x) * right.x +
-        (point.z - ankles[stance].z) * right.z;
+      function across(point: IAutoMovieVector3): number {
+        return (
+          (point.x - ankles[stance].x) * right.x +
+          (point.z - ankles[stance].z) * right.z
+        );
+      }
       return across(ankles[side]) * across(landing(side)) < 0;
-    };
+    }
     const other: AutoMovieHumanSide = behind === "left" ? "right" : "left";
     return crosses(behind) && !crosses(other) ? other : behind;
   }
@@ -355,7 +352,9 @@ export namespace walkHeading {
       heading - (Math.atan2(hip.x - point.x, hip.z - point.z) * 180) / Math.PI,
     );
     const off: number =
-      behind && Math.abs(line) > 90 ? AutoMovieEngineMath.wrapDegrees(line - 180) : line;
+      behind && Math.abs(line) > 90
+        ? AutoMovieEngineMath.wrapDegrees(line - 180)
+        : line;
     return heading + Math.max(-band, Math.min(band, off)) - off;
   }
 }

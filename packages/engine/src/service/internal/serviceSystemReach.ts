@@ -80,27 +80,20 @@ export function serviceSystemReach(
     .map((node: IAutoMovieServiceNode): string => node.id);
 }
 
-const requireSystem: (
+function requireSystem(
   network: IAutoMovieServiceNetwork,
   id: string,
-) => IAutoMovieServiceSystem = (
-  network: IAutoMovieServiceNetwork,
-  id: string,
-): IAutoMovieServiceSystem => {
+): IAutoMovieServiceSystem {
   const system: IAutoMovieServiceSystem | undefined = network.systems.find(
     (candidate: IAutoMovieServiceSystem): boolean => candidate.id === id,
   );
   if (system === undefined)
     throw new Error(`service network "${network.id}" has no system "${id}"`);
   return system;
-};
+}
 
-const push: (map: Map<string, string[]>, key: string, value: string) => void = (
-  map: Map<string, string[]>,
-  key: string,
-  value: string,
-): void => {
+function push(map: Map<string, string[]>, key: string, value: string): void {
   const bucket: string[] | undefined = map.get(key);
   if (bucket === undefined) map.set(key, [value]);
   else bucket.push(value);
-};
+}

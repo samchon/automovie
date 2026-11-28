@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -14,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { standingLegs } from "../../actions/internal/standingLegs";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { prepareGlideSlope } from "./prepareGlideSlope";
@@ -242,7 +246,9 @@ export namespace HumanSurfaceGlide {
       position: AutoMovieEngineVector3.lerp(ankle.left, ankle.right, 0.5),
       rotation: deck?.rotation ?? desired,
     };
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(origin.rotation);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      origin.rotation,
+    );
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       origin.rotation,
       FORWARD,
@@ -252,25 +258,31 @@ export namespace HumanSurfaceGlide {
       AutoMovieEngineVector3.dot(entry.velocity.linear, forward),
     );
     const course: ICourse = motionClock.prepare(enteredSpeed);
-    const curvature: number = (turn * AutoMovieEngineQuaternion.DEG2RAD) / course.travel;
+    const curvature: number =
+      (turn * AutoMovieEngineQuaternion.DEG2RAD) / course.travel;
     const offsets: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
       left: HumanFoot.offset(body, "left", "sole"),
       right: HumanFoot.offset(body, "right", "sole"),
     };
-    const contact = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      deck === undefined
+    function contact(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return deck === undefined
         ? ankle[side]
         : deck.enter(
             AutoMovieEngineVector3.add(
               ankle[side],
-              AutoMovieEngineQuaternion.rotateVector(entry.feet[side].rotation, offsets[side]),
+              AutoMovieEngineQuaternion.rotateVector(
+                entry.feet[side].rotation,
+                offsets[side],
+              ),
             ),
           );
-    const foot = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    }
+    function foot(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(contact(side), origin.position),
       );
+    }
     const local: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: foot("left"),
       right: foot("right"),
@@ -286,20 +298,20 @@ export namespace HumanSurfaceGlide {
         axis: "turn",
         value: turn,
         feasible: null,
-        reason:
-          "the glide arc must be finite and turn outside both skate or ski paths",
+        reason: "the glide arc must turn outside both skate or ski paths",
         fix: "use a gentler turn, a longer duration or a higher travel speed",
       });
     if (deck !== undefined)
       for (const side of SIDES)
         deck.travel(origin.position, local[side], course.travel, curvature);
 
-    const tangent = (side: AutoMovieHumanSide): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.fromAxisAngle(
+    function tangent(side: AutoMovieHumanSide): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.fromAxisAngle(
         UP,
         Math.atan2(curvature * local[side].z, 1 - curvature * local[side].x) /
           AutoMovieEngineQuaternion.DEG2RAD,
       );
+    }
     const toe: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
       left: tangent("left"),
       right: tangent("right"),
@@ -361,11 +373,16 @@ export namespace HumanSurfaceGlide {
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
             origin.rotation,
-            AutoMovieEngineQuaternion.fromAxisAngle(UP, angle / AutoMovieEngineQuaternion.DEG2RAD),
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              UP,
+              angle / AutoMovieEngineQuaternion.DEG2RAD,
+            ),
           ),
         };
-        const set: number = AutoMovieEngineMotionSampling.minimumJerkShare(acquired);
-        const finish: number = AutoMovieEngineMotionSampling.minimumJerkShare(braked);
+        const set: number =
+          AutoMovieEngineMotionSampling.minimumJerkShare(acquired);
+        const finish: number =
+          AutoMovieEngineMotionSampling.minimumJerkShare(braked);
         const turnLean: number = Math.min(
           7,
           Math.max(-7, speed * speed * curvature * 3),
@@ -377,7 +394,11 @@ export namespace HumanSurfaceGlide {
           origin,
           {
             ...frame,
-            position: AutoMovieEngineVector3.add(frame.position, { x: 0, y: -drop, z: 0 }),
+            position: AutoMovieEngineVector3.add(frame.position, {
+              x: 0,
+              y: -drop,
+              z: 0,
+            }),
           },
         );
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
@@ -390,15 +411,17 @@ export namespace HumanSurfaceGlide {
         for (const side of SIDES) {
           const part: PlanPart = `${side}Leg`;
           const knee: IAutoMovieHumanLimbGoal = knees[part]!;
-          const before: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-            delta,
-            entry.feet[side].rotation,
-          );
-          const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-            before,
-            AutoMovieEngineQuaternion.multiply(frame.rotation, toe[side]),
-            set,
-          );
+          const before: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.multiply(
+              delta,
+              entry.feet[side].rotation,
+            );
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.slerp(
+              before,
+              AutoMovieEngineQuaternion.multiply(frame.rotation, toe[side]),
+              set,
+            );
           const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             frame.position,
             AutoMovieEngineQuaternion.rotateVector(frame.rotation, local[side]),
@@ -410,7 +433,10 @@ export namespace HumanSurfaceGlide {
                 ? contact
                 : AutoMovieEngineVector3.subtract(
                     contact,
-                    AutoMovieEngineQuaternion.rotateVector(rotation, offsets[side]),
+                    AutoMovieEngineQuaternion.rotateVector(
+                      rotation,
+                      offsets[side],
+                    ),
                   ),
             bend: AutoMovieEngineVector3.add(
               frame.position,

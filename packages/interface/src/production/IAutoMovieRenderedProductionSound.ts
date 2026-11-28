@@ -1,5 +1,5 @@
-import type { IAutoMovieProductionSoundAnalysis } from "./IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieLoudnessIntent } from "./IAutoMovieLoudnessIntent";
+import type { IAutoMovieProductionSoundAnalysis } from "./IAutoMovieProductionSoundAnalysis";
 
 /**
  * Fresh stereo samples of a production mix or its master, paired with analysis
@@ -55,19 +55,7 @@ export namespace IAutoMovieRenderedProductionSound {
      * Each adopted line in plan order, with its loudness as placed before
      * levelling in LUFS and the gain applied in dB.
      */
-    lines: {
-      /** Line id. */
-      id: string;
-
-      /**
-       * Integrated loudness of the faded line as a dual-mono pair, before its
-       * gain.
-       */
-      measuredLufs: number;
-
-      /** Gain applied to the line, within ±12 dB. */
-      gainDb: number;
-    }[];
+    lines: ILoudnessLine[];
 
     /** The master stage, present once `masterProductionSound` mastered the mix. */
     master?: IMaster;
@@ -90,5 +78,20 @@ export namespace IAutoMovieRenderedProductionSound {
      * reached the ceiling.
      */
     limiterGainDb: number;
+  }
+
+  /** One element of `lines` of `ILoudness`. */
+  export interface ILoudnessLine {
+    /** Line id. */
+    id: string;
+
+    /**
+     * Integrated loudness of the faded line as a dual-mono pair, before its
+     * gain.
+     */
+    measuredLufs: number;
+
+    /** Gain applied to the line, within ±12 dB. */
+    gainDb: number;
   }
 }

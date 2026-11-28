@@ -30,17 +30,17 @@ export function InspectorRequestPanel(
     string | null,
     Dispatch<SetStateAction<string | null>>,
   ] = useState<string | null>(null);
-  const commit: () => void = (): void => {
+  function commit(): void {
     if (typed === null) return;
     setTyped(null);
     props.dispatch({ type: "text", text: typed });
-  };
+  }
   // A page outside a secure context has no clipboard, and a page may be
   // refused it; either is reported with what to do instead.
-  const copy: (name: string, text: string) => Promise<void> = async (
+  async function copy(
     name: string,
     text: string,
-  ): Promise<void> => {
+  ): Promise<void> {
     const refused: string = `Select the ${name} and copy it.`;
     const clipboard: Clipboard | undefined = (
       navigator as Navigator & { clipboard?: Clipboard }
@@ -55,7 +55,7 @@ export function InspectorRequestPanel(
     } catch {
       setCopied(refused);
     }
-  };
+  }
   const address: string =
     typed ?? AutoMovieViewerInspector.formatAddress(props.request);
   const command: string | null = props.captureCommand

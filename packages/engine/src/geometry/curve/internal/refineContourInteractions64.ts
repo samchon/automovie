@@ -1,11 +1,13 @@
 import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieVector3Tuple,
+  IAutoMovieBinary64Dyadic,
   IAutoMovieContourLoftCurves64,
   IAutoMovieRefineContourInteractions64,
   IAutoMovieRefineContourInteractions64Ring,
 } from "@automovie/interface";
 
+import { decomposeFiniteBinary64 } from "../../../math/internal/decomposeFiniteBinary64";
 import { AutoMovieEngineBernsteinSubdivision64 as S } from "../../AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineContourLoftCurves64 as C } from "../../AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
@@ -72,28 +74,21 @@ export function refineContourInteractions64<
     0,
   );
   const axes: number[] = [0, 1, 2].filter((k: number): boolean => k !== drop);
-  const bits: DataView = new DataView(new ArrayBuffer(8));
-  const integer = (x: number): bigint => {
-    // Every finite binary64 value scaled by 2^1074 is an integer, including subnormals.
-    bits.setFloat64(0, x);
-    const value: bigint = bits.getBigUint64(0);
-    const exponent: number = Number((value >> 52n) & 2047n);
-    const fraction: bigint = value & ((1n << 52n) - 1n);
-    const unsigned: bigint =
-      exponent === 0
-        ? fraction
-        : ((1n << 52n) | fraction) << BigInt(exponent - 1);
-    return value >> 63n ? -unsigned : unsigned;
-  };
-  const encode = (p: AutoMovieVector3Tuple): [bigint, bigint] => [
-    integer(p[axes[0]]),
-    integer(p[axes[1]]),
-  ];
-  const orient = (
+  function integer(x: number): bigint {
+    // Every finite binary64 value scaled by 2^1074 is an integer, including
+    // subnormals, whose decoded exponent is -1074.
+    const { significand, exponent }: IAutoMovieBinary64Dyadic =
+      decomposeFiniteBinary64(x);
+    return significand << BigInt(exponent + 1074);
+  }
+  function encode(p: AutoMovieVector3Tuple): [bigint, bigint] {
+    return [integer(p[axes[0]]), integer(p[axes[1]])];
+  }
+  function orient(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
     c: AutoMovieVector3Tuple,
-  ): bigint => {
+  ): bigint {
     exactOrientationTests++;
     const p: [bigint, bigint] = encode(a),
       q: [bigint, bigint] = encode(b),
@@ -101,13 +96,13 @@ export function refineContourInteractions64<
     const value: bigint =
       (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
     return value < 0n ? -1n : value > 0n ? 1n : 0n;
-  };
-  const intersects = (
+  }
+  function intersects(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
     p: AutoMovieVector3Tuple,
     q: AutoMovieVector3Tuple,
-  ): boolean => {
+  ): boolean {
     chordPairs++;
     if (
       axes.some(
@@ -121,8 +116,8 @@ export function refineContourInteractions64<
       orient(a, b, p) * orient(a, b, q) <= 0n &&
       orient(p, q, a) * orient(p, q, b) <= 0n
     );
-  };
-  const error = (point: AutoMovieVector3Tuple): number => {
+  }
+  function error(point: AutoMovieVector3Tuple): number {
     const source: IAutoMovieContourLoftCurves64.Leaf | undefined = leaf(point);
     if (source === undefined) return 0;
     const net: AutoMovieVector3Tuple[] = C.controls(source);
@@ -130,13 +125,13 @@ export function refineContourInteractions64<
       C.closest(net[1], net[0], net[3]).distance,
       C.closest(net[2], net[0], net[3]).distance,
     );
-  };
-  const refine = (ring: R, point: AutoMovieVector3Tuple): boolean => {
+  }
+  function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
     const source: IAutoMovieContourLoftCurves64.Leaf | undefined = leaf(point);
-    if (source === undefined || source.depth >= 30 || !(error(point) > 0))
+    if (source === undefined || source.depth >= 30 || error(point) <= 0)
       return false;
     const mid: number = (source.start + source.end) / 2;
-    if (!(mid > source.start && mid < source.end)) return false;
+    if (mid <= source.start || mid >= source.end) return false;
     let children: IAutoMovieContourLoftCurves64.Leaf[];
     try {
       const halves: [
@@ -207,7 +202,7 @@ export function refineContourInteractions64<
       `Bernstein source leaf split: ${ring.id}; interval ${source.start}..${source.end}; depth ${source.depth}; retained children ${children.length}`,
     );
     return true;
-  };
+  }
   for (let first: number = 0; first < selection.length; first++)
     for (let second: number = first + 1; second < selection.length; second++) {
       const a: R = rings[selection[first]],
@@ -261,7 +256,7 @@ export function refineContourInteractions64<
         }
         qualified = false;
         diagnostics.push(
-          `Source interaction remains unresolved in projected chords: ${a.id}; ${b.id}; refinement steps ${changes}; finite geometry retained`,
+          `Source interaction remains unresolved in projected chords: ${a.id}; ${b.id}; refinement steps ${changes}; geometry retained`,
         );
         break;
       }

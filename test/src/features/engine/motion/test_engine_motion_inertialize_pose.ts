@@ -52,39 +52,34 @@ type Blend = (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
  * @evidence contracts/development/testing.md#independent-expectations A 30-degree zero-rate knee offset leaves 3/16 of its size halfway through, above a 10-degree target at 15.625 degrees. The root continuation starts 0.2 m away at 1.5 m/s. A scalar Bollo quintic supplies comparisons for the root's carried offset and allowed crossing.
  */
 export function test_engine_motion_inertialize_pose(): void {
-  const pose: (flexion: number, x: number) => IAutoMoviePose = (
-    flexion: number,
-    x: number,
-  ): IAutoMoviePose => ({
-    skeleton: "knee",
-    root: {
-      translation: { x, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    joints: [{ bone: "leftLowerLeg", flexion, abduction: 0, twist: 0 }],
-  });
-  const state: (
-    flexion: number,
-    x: number,
-    rate: number,
-  ) => IAutoMoviePoseState = (
+  function pose(flexion: number, x: number): IAutoMoviePose {
+    return {
+      skeleton: "knee",
+      root: {
+        translation: { x, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      joints: [{ bone: "leftLowerLeg", flexion, abduction: 0, twist: 0 }],
+    };
+  }
+  function state(
     flexion: number,
     x: number,
     rate: number,
-  ): IAutoMoviePoseState => ({
-    pose: pose(flexion, x),
-    velocity: {
-      joints: new Map(),
-      spins: new Map(),
-      linear: { x: rate, y: 0, z: 0 },
-      angular: { x: 0, y: 0, z: 0 },
-    },
-  });
-  const knee: (shown: IAutoMoviePose) => number[] = (
-    shown: IAutoMoviePose,
-  ): number[] =>
-    shown.joints
+  ): IAutoMoviePoseState {
+    return {
+      pose: pose(flexion, x),
+      velocity: {
+        joints: new Map(),
+        spins: new Map(),
+        linear: { x: rate, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: 0 },
+      },
+    };
+  }
+  function knee(shown: IAutoMoviePose): number[] {
+    return shown.joints
       .filter(
         (joint: IAutoMovieJointPose): boolean => joint.bone === "leftLowerLeg",
       )
@@ -93,10 +88,8 @@ export function test_engine_motion_inertialize_pose(): void {
         joint.abduction ?? 0,
         joint.twist ?? 0,
       ]);
-  const bent: (shown: IAutoMoviePose, flexion: number) => boolean = (
-    shown: IAutoMoviePose,
-    flexion: number,
-  ): boolean => {
+  }
+  function bent(shown: IAutoMoviePose, flexion: number): boolean {
     const angles: number[] = knee(shown);
     return (
       angles.length === 3 &&
@@ -104,13 +97,17 @@ export function test_engine_motion_inertialize_pose(): void {
       nclose(angles[1]!, 0, ANGLE) &&
       nclose(angles[2]!, 0, ANGLE)
     );
-  };
-  const root: (shown: IAutoMoviePose) => IAutoMovieVector3 = (
-    shown: IAutoMoviePose,
-  ): IAutoMovieVector3 => shown.root!.translation;
+  }
+  function root(shown: IAutoMoviePose): IAutoMovieVector3 {
+    return shown.root!.translation;
+  }
 
   // 1. The knee's rotation offset.
-  const knees: Blend = AutoMovieEngineMotionSampling.inertializePose(state(40, 0, 0), state(10, 0, 0), DECAY);
+  const knees: Blend = AutoMovieEngineMotionSampling.inertializePose(
+    state(40, 0, 0),
+    state(10, 0, 0),
+    DECAY,
+  );
   TestValidator.predicate(
     "the cut shows the source",
     bent(knees(0, pose(10, 0)), 40),
@@ -132,7 +129,11 @@ export function test_engine_motion_inertialize_pose(): void {
   TestValidator.equals(
     "equal joints show the target at once",
     knee(
-      AutoMovieEngineMotionSampling.inertializePose(state(10, 0, 0), state(10, 0, 0), DECAY)(0, pose(25, 0)),
+      AutoMovieEngineMotionSampling.inertializePose(
+        state(10, 0, 0),
+        state(10, 0, 0),
+        DECAY,
+      )(0, pose(25, 0)),
     ),
     [25, 0, 0],
   );
@@ -159,8 +160,8 @@ export function test_engine_motion_inertialize_pose(): void {
   );
 
   // 4. The root closing on its target.
-  const closing: (through: boolean) => number = (through: boolean): number =>
-    root(
+  function closing(through: boolean): number {
+    return root(
       AutoMovieEngineMotionSampling.inertializePose(
         state(10, 0.01, -24),
         state(10, 0, 0),
@@ -168,6 +169,7 @@ export function test_engine_motion_inertialize_pose(): void {
         through,
       )(0.01, pose(10, 0)),
     ).x;
+  }
   TestValidator.predicate(
     "a closing root stops at the target within its clamped decay",
     closing(false) === 0,

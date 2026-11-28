@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,7 +41,7 @@ export namespace seatedHands {
     side?: AutoMovieHumanSide,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    skin?: PalmRests,
+    skin?: seatedHandsThighs.PalmRests,
   ): IAutoMovieMotionHumanPosture["limbs"] {
     const sides: readonly AutoMovieHumanSide[] =
       side === undefined ? SIDES : [side];
@@ -67,7 +70,7 @@ export namespace seatedHands {
     share: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    skin?: PalmRests,
+    skin?: seatedHandsThighs.PalmRests,
   ): IAutoMovieMotionHumanPosture {
     return towardThighs(
       body,
@@ -166,7 +169,10 @@ export namespace seatedHands {
     const underside: IAutoMovieVector3 = { x: 0, y: Math.min(0, palm.y), z: 0 };
     return {
       point: AutoMovieEngineVector3.subtract(rest, underside),
-      contact: AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(rotation), underside),
+      contact: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(rotation),
+        underside,
+      ),
       rotation,
       bend: AutoMovieMotionHumanBend.hang(body, posture, side, 0.2),
       planted: true,
@@ -246,8 +252,16 @@ export namespace seatedHands {
         s >= 1
           ? goal
           : {
-              point: AutoMovieEngineVector3.lerp(hand.worldPosition, goal.point, s),
-              rotation: AutoMovieEngineQuaternion.slerp(hand.worldRotation, goal.rotation!, s),
+              point: AutoMovieEngineVector3.lerp(
+                hand.worldPosition,
+                goal.point,
+                s,
+              ),
+              rotation: AutoMovieEngineQuaternion.slerp(
+                hand.worldRotation,
+                goal.rotation!,
+                s,
+              ),
               bend: goal.bend,
             };
     }
@@ -272,7 +286,7 @@ export namespace seatedHands {
     prepared?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    skin?: PalmRests,
+    skin?: seatedHandsThighs.PalmRests,
   ): IAutoMovieMotionHumanPosture {
     if (share <= 0 || sides.length === 0) return posture;
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -405,8 +419,3 @@ export namespace seatedHands {
    */
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 }
-
-/*
- * Profile-local thigh intersections and hand extents for this seated phase.
- */
-type PalmRests = seatedHandsThighs.PalmRests;

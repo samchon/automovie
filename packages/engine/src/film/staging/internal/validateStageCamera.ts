@@ -37,7 +37,7 @@ export function validateStageCamera(
   placedPoints: ReadonlyMap<string, IAutoMovieVector3>,
   out: IAutoMovieViolationCollector,
 ): IAutoMovieVector3 | undefined {
-  if (!(camera.fovDeg > 0 && camera.fovDeg < 180))
+  if (camera.fovDeg <= 0 || camera.fovDeg >= 180)
     out.push(
       "range",
       `${path}.fovDeg`,
@@ -48,14 +48,14 @@ export function validateStageCamera(
     out.push(
       "range",
       `${path}.near`,
-      "camera near distance must be finite and greater than zero metres",
+      "camera near distance must be greater than zero metres",
       camera.near,
     );
   if (camera.near > 0 && camera.far <= camera.near)
     out.push(
       "range",
       `${path}.far`,
-      "camera far distance must be finite and greater than near",
+      "camera far distance must be greater than near",
       camera.far,
     );
   validateCameraDepthPrecision(
@@ -77,7 +77,10 @@ export function validateStageCamera(
       : camera.lookAt.point;
   let direction: IAutoMovieVector3 | undefined;
   if (target !== undefined) {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, camera.position);
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target,
+      camera.position,
+    );
     if (AutoMovieEngineVector3.length(offset) < LOOK_DISTANCE_EPSILON)
       out.push(
         "range",

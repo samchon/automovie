@@ -3,7 +3,7 @@ import type { IAutoMovieSupportSectionVertex } from "./IAutoMovieSupportSectionV
 /** Single-query convex section intersection from fixed oriented half-planes. */
 export namespace IAutoMovieEvaluateSupportSection {
   /**
-   * One admitted set of oriented half-planes in a finite XZ metre chart.
+   * One admitted set of oriented half-planes in an XZ metre chart.
    *
    * The input premises include finite dense arrays, matching offsets and a
    * bounded intersection with unit directions. The evaluator delegates

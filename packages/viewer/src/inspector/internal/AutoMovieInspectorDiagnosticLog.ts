@@ -1,4 +1,5 @@
 import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../IAutoMovieViewerInspectorScene";
 
@@ -36,7 +37,7 @@ export class AutoMovieInspectorDiagnosticLog {
    */
   public observe(
     packet: Diagnostics,
-    playhead: { playing: boolean; jump: number },
+    playhead: AutoMovieInspectorDiagnosticLog.IObservePlayhead,
   ): void {
     if (this.report.diagnosticIncident === undefined) return;
     const { scope, time } = packet;
@@ -46,15 +47,12 @@ export class AutoMovieInspectorDiagnosticLog {
       previous.time.filmSeconds === time.filmSeconds
     )
       return;
-    const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined = linkOf(
-      previous,
-      scope,
-      time,
-      playhead,
-    );
+    const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined =
+      linkOf(previous, scope, time, playhead);
     const checked: Set<string> = new Set();
     for (const row of packet.coverage)
-      if (row.status === "checked") checked.add(checkKey(row));
+      if (row.success)
+        checked.add(AutoMovieRenderInspectionMarks.coverageKey(row));
 
     const next: Map<string, IOpen> = new Map();
     for (const finding of packet.findings) {
@@ -73,7 +71,9 @@ export class AutoMovieInspectorDiagnosticLog {
         time: finding.witness.time ?? time,
         finding,
       };
-      const covered: boolean = checked.has(checkKey(finding));
+      const covered: boolean = checked.has(
+        AutoMovieRenderInspectionMarks.coverageKey(finding),
+      );
       if (
         old !== undefined &&
         link !== undefined &&
@@ -148,7 +148,7 @@ export class AutoMovieInspectorDiagnosticLog {
    */
   private remember(key: string, time: Diagnostics.ITime): boolean {
     const frame: number | undefined = time.outputFrame;
-    let extension: Extract<ISeen, { kind: "frames" }> | undefined;
+    let extension: ISeen.IFrames | undefined;
     for (let index: number = this.recent.length - 1; index >= 0; --index) {
       const known: ISeen = this.recent[index]!;
       if (known.key !== key) continue;
@@ -174,6 +174,15 @@ export class AutoMovieInspectorDiagnosticLog {
   }
 }
 
+/** Named shapes of `AutoMovieInspectorDiagnosticLog`. */
+export namespace AutoMovieInspectorDiagnosticLog {
+  /** The `playhead` argument of `AutoMovieInspectorDiagnosticLog.observe`. */
+  export interface IObservePlayhead {
+    playing: boolean;
+    jump: number;
+  }
+}
+
 /*
  * Maximum recent ranges retained for replay deduplication per mounted subject.
  */
@@ -187,7 +196,7 @@ function linkOf(
   previous: IPrevious | undefined,
   scope: string,
   time: Diagnostics.ITime,
-  playhead: { playing: boolean; jump: number },
+  playhead: ILinkOfPlayhead,
 ): IAutoMovieViewerInspectorScene.EpisodeBasis | undefined {
   if (
     previous === undefined ||
@@ -203,13 +212,6 @@ function linkOf(
   return frame !== undefined && time.outputFrame === frame + 1
     ? "frames"
     : undefined;
-}
-
-/*
- * A matching checked obligation permits a finding to extend its span.
- */
-function checkKey(value: Pick<Diagnostics.IFinding, "check" | "key">): string {
-  return JSON.stringify([value.check, value.key]);
 }
 
 /*
@@ -240,6 +242,25 @@ interface IPrevious {
 /*
  * Previously seen sample coordinates used only to deduplicate reporting.
  */
-type ISeen =
-  | { key: string; kind: "frames"; first: number; last: number }
-  | { key: string; kind: "second"; seconds: number };
+type ISeen = ISeen.IFrames | ISeen.ISecond;
+
+interface ILinkOfPlayhead {
+  playing: boolean;
+  jump: number;
+}
+
+/** Named shapes of `ISeen`. */
+namespace ISeen {
+  export interface IFrames {
+    key: string;
+    kind: "frames";
+    first: number;
+    last: number;
+  }
+
+  export interface ISecond {
+    key: string;
+    kind: "second";
+    seconds: number;
+  }
+}

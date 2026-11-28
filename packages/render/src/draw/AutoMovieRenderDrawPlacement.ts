@@ -1,4 +1,3 @@
-import { AutoMovieRenderInspection } from "../scene/AutoMovieRenderInspection";
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
@@ -10,15 +9,16 @@ import type {
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderSectionRenderer } from "../scene/IAutoMovieRenderSectionRenderer";
+import { AutoMovieRenderInspection } from "../scene/AutoMovieRenderInspection";
 import type { IAutoMovieRenderInspectionHandle } from "../scene/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderSectionRenderer } from "../scene/IAutoMovieRenderSectionRenderer";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../scene/IAutoMovieRenderViewerSubjectBounds";
 import { AutoMovieRenderDialogueMouthRecorder } from "./AutoMovieRenderDialogueMouthRecorder";
-import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
-import { placeDrawLayer } from "./internal/placeDrawLayer";
 import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
-import { replaceDrawInspection as replaceDrawInspectionImplementation } from "./internal/replaceDrawInspection";
+import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderReplaceDrawInspectionProps } from "./IAutoMovieRenderReplaceDrawInspectionProps";
+import { placeDrawLayer } from "./internal/placeDrawLayer";
+import { replaceDrawInspection as replaceDrawInspectionImplementation } from "./internal/replaceDrawInspection";
 
 /**
  * The draw page's placement of its subject: the current inspection, the framing
@@ -172,8 +172,10 @@ export class AutoMovieRenderDrawPlacement {
     const scene: IAutoMovieRenderDrawScene = this.scene;
     const placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null =
       AutoMovieRenderDraw.planPicture(this.name, scene, seconds).placed;
-    const seek: (at: number) => Promise<void> = (at: number): Promise<void> =>
-      placeDrawLayer(this.name, scene, placed, at);
+    const name: string = this.name;
+    function seek(at: number): Promise<void> {
+      return placeDrawLayer(name, scene, placed, at);
+    }
     const trails: IAutoMovieInspectionTrail[] =
       request.trail.length === 0
         ? []

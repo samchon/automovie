@@ -2,15 +2,13 @@ import type { ExternalModelMatrixObject } from "./ExternalModelMatrixObject";
 import { inspect } from "./inspect";
 
 /**
- * Exercise humanoid inspection over one independently encoded document/payload pair.
+ * Exercise humanoid inspection over one independently encoded document/payload
+ * pair.
  */
-export const acceptsHumanoid: (fixture: {
+export function acceptsHumanoid(fixture: {
   document: ExternalModelMatrixObject;
   payload: Buffer;
-}) => boolean = (fixture: {
-  document: ExternalModelMatrixObject;
-  payload: Buffer;
-}): boolean => {
+}): boolean {
   inspect(
     fixture.document,
     "gltf-humanoid-v1",
@@ -18,4 +16,4 @@ export const acceptsHumanoid: (fixture: {
       uri === "human.bin" ? fixture.payload : null,
   );
   return true;
-};
+}

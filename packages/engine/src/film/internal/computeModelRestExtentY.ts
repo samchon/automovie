@@ -23,7 +23,12 @@ import { computeModelRestExtent } from "./computeModelRestExtent";
 export function computeModelRestExtentY(
   model: IAutoMovieModel,
 ): IAutoMovieComputeModelRestExtentY.IResult {
-  const extent: { min: IAutoMovieVector3; max: IAutoMovieVector3 } | null =
+  const extent: IComputeModelRestExtentYExtent | null =
     computeModelRestExtent(model);
   return extent === null ? null : { min: extent.min.y, max: extent.max.y };
+}
+
+interface IComputeModelRestExtentYExtent {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
 }

@@ -40,15 +40,18 @@ export function firstContactImpact(
   stops: IAutoMovieResolveContactEvents.IStops,
   from: number,
   horizon: number,
-): { against: string; seconds: number } | undefined {
-  const scan: firstContactImpact.IScan =
-    firstContactImpact.scan(weapon, input, stops, from);
-  const start: { against: string; seconds: number } | undefined = scan.start();
+): IFirstContactImpactResult | undefined {
+  const scan: firstContactImpact.IScan = firstContactImpact.scan(
+    weapon,
+    input,
+    stops,
+    from,
+  );
+  const start: IFirstContactImpactStart | undefined = scan.start();
   if (start !== undefined) return start;
   while (scan.step() !== Infinity) {
     if (scan.previous() >= horizon) return undefined;
-    const hit: { against: string; seconds: number } | undefined =
-      scan.advance();
+    const hit: IFirstContactImpactHit | undefined = scan.advance();
     if (hit !== undefined) return hit;
   }
   return undefined;
@@ -69,7 +72,7 @@ export namespace firstContactImpact {
      * The weapon's initial contact at the search's start, when the scan begins
      * there; read once, before any step.
      */
-    start(): { against: string; seconds: number } | undefined;
+    start(): IScanStartResult | undefined;
 
     /*
      * The grid step the next `advance` reads, 1 or more; Infinity once the scan
@@ -88,7 +91,7 @@ export namespace firstContactImpact {
      * Read the next grid step: the contact whose crossing lies in the bracket
      * it closes, or undefined when the step is clear.
      */
-    advance(): { against: string; seconds: number } | undefined;
+    advance(): IScanAdvanceResult | undefined;
   }
 
   /*
@@ -99,9 +102,8 @@ export namespace firstContactImpact {
    * Parameter stops: The stops so far, unchanged during the scan.
    * Parameter from: The search's start, seconds.
    * Returns: The scan.
-   * When the search's start or span end is not finite, the
-   * step is not positive and finite, or the grid's step count from the start
-   * to the end is not a safe integer.
+   * When the step is not positive or the grid's step count from the
+   * start to the end exceeds the safe-integer range.
    */
   export function scan(
     weapon: IAutoMovieResolveContactEvents.IWeapon,
@@ -109,15 +111,15 @@ export namespace firstContactImpact {
     stops: IAutoMovieResolveContactEvents.IStops,
     from: number,
   ): IScan {
-    // The grid's steps are counted by a whole-number index `next`: a span or
-    // step that is not finite, or a count past 2^53 where `next + 1` stops
-    // moving, gives a scan that never reaches the span's end.
+    // The grid's steps are counted by a whole-number index `next`: a count past
+    // 2^53, where `next + 1` stops moving, gives a scan that never reaches the
+    // span's end.
     if (
       input.step <= 0 ||
       Math.ceil((input.to - from) / input.step) > Number.MAX_SAFE_INTEGER
     )
       throw new RangeError(
-        `A contact scan needs a finite span and a positive finite step with a safe-integer count, got ${from} to ${input.to} by ${input.step}`,
+        `A contact scan needs a positive step with a safe-integer count, got ${from} to ${input.to} by ${input.step}`,
       );
     const live: number = weapon.from ?? -Infinity;
     const until: number = Math.min(input.to, weapon.to ?? Infinity);
@@ -150,23 +152,23 @@ export namespace firstContactImpact {
     // grid step, so where one body cannot be bound the others still are read
     // only as their gaps could close.
     const ahead: Map<IAutoMovieResolveContactEvents.IBody, number> = new Map();
-    const certified = (
+    function certified(
       value: number | undefined,
       owner: string,
-    ): number | undefined => {
-      if (value !== undefined && !(value >= 0 && value < Infinity))
-        throw new RangeError(
-          `Contact ${owner} states a speed bound that is not finite and non-negative`,
-        );
+    ): number | undefined {
+      // A negative bound would certify a negative clearance time; an unbounded
+      // one certifies none, as IEEE division by it gives.
+      if (value !== undefined && value < 0)
+        throw new RangeError(`Contact ${owner} states a negative speed bound`);
       return value;
-    };
-    const clear = (
+    }
+    function clear(
       body: IAutoMovieResolveContactEvents.IBody,
       t: number,
       d: number,
       k: number,
-    ): number => {
-      if (weapon.speed === undefined || body.speed === undefined || !(d > 0))
+    ): number {
+      if (weapon.speed === undefined || body.speed === undefined || d <= 0)
         return 0;
       let reader: IAutoMovieResolveContactEvents.Speed | undefined =
         bounds.get(body);
@@ -203,23 +205,19 @@ export namespace firstContactImpact {
         );
         if (own === undefined) return kept;
         const time: number = own + other > 0 ? d / (own + other) : Infinity;
-        if (time < h || !(end < until)) return time;
+        if (time < h || end >= until) return time;
         kept = h;
       }
-    };
+    }
 
     /*
      * The same actual pair measurement, before any departure eligibility gate.
      */
-    const distance: (
+    function distance(
       body: IAutoMovieResolveContactEvents.IBody,
       t: number,
       frame: IAutoMovieResolveContactEvents.IWeaponFrame,
-    ) => number = (
-      body: IAutoMovieResolveContactEvents.IBody,
-      t: number,
-      frame: IAutoMovieResolveContactEvents.IWeaponFrame,
-    ): number => {
+    ): number {
       if (frame.tail !== undefined && body.axis === undefined)
         throw new Error(
           `Body ${body.id} measures no segment for capsule weapon ${weapon.id}`,
@@ -232,23 +230,19 @@ export namespace firstContactImpact {
               weapon.radius,
               weapon.tailRadius,
             ]);
-    };
-    const gap: (
-      t: number,
-      initial?: boolean,
-      certify?: number,
-    ) => { distance: number; against: string } = (
+    }
+    function gap(
       t: number,
       initial: boolean = false,
       certify?: number,
-    ): { distance: number; against: string } => {
+    ): IScanGapResult {
       safe = 0;
       if (t < live || t > (weapon.to ?? Infinity))
         return { distance: Infinity, against: "" };
       let free: number = Infinity;
       const frame: IAutoMovieResolveContactEvents.IWeaponFrame =
         sampleContactWeapon(weapon, t, stops);
-      let best: { distance: number; against: string } = {
+      let best: IScanBest = {
         distance: Infinity,
         against: "",
       };
@@ -294,11 +288,7 @@ export namespace firstContactImpact {
               departures.set(body, null);
               continue;
             }
-            if (proof.kind !== "clearance")
-              throw new RangeError(
-                "Unknown initial contact departure certificate",
-              );
-            if (!(proof.seconds > from && proof.seconds <= until))
+            if (proof.seconds <= from || proof.seconds > until)
               throw new RangeError(
                 "Contact departure clearance is outside its search",
               );
@@ -307,7 +297,7 @@ export namespace firstContactImpact {
               proof.seconds,
               sampleContactWeapon(weapon, proof.seconds, stops),
             );
-            if (!(clearance > 0))
+            if (clearance <= 0)
               throw new RangeError(
                 "Contact departure has no positive clearance",
               );
@@ -320,7 +310,7 @@ export namespace firstContactImpact {
       }
       safe = free;
       return best;
-    };
+    }
     const first: number =
       live > from ? Math.max(1, Math.floor((live - from) / input.step)) : 1;
 
@@ -330,9 +320,9 @@ export namespace firstContactImpact {
     let previous: number = first === 1 ? from : from + (first - 1) * input.step;
     let cleared: number | undefined;
     return {
-      start: (): { against: string; seconds: number } | undefined => {
+      start: (): IScanStartResultShape | undefined => {
         if (next === Infinity || first !== 1) return undefined;
-        const start: { distance: number; against: string } = gap(from, true);
+        const start: IScanStart = gap(from, true);
         if (start.distance <= 0) {
           next = Infinity;
           return { against: start.against, seconds: from };
@@ -342,14 +332,10 @@ export namespace firstContactImpact {
       },
       step: (): number => next,
       previous: (): number => previous,
-      advance: (): { against: string; seconds: number } | undefined => {
+      advance: (): IScanAdvanceResultShape | undefined => {
         if (next === Infinity) return undefined;
         const t: number = Math.min(input.to, from + next * input.step);
-        const reached: { distance: number; against: string } = gap(
-          t,
-          false,
-          next,
-        );
+        const reached: IScanReached = gap(t, false, next);
         if (reached.distance <= 0) {
           // The crossing lies between the last clear sample and this one. The
           // contact is reported on the touching side: the latest second measured
@@ -357,9 +343,7 @@ export namespace firstContactImpact {
           let inside: number = t;
           let within: number = reached.distance;
           let against: string = reached.against;
-          const measure: (seconds: number) => number = (
-            seconds: number,
-          ): number => {
+          function measure(seconds: number): number {
             const at: { distance: number; against: string } = gap(seconds);
             if (at.distance <= 0) {
               inside = seconds;
@@ -367,7 +351,7 @@ export namespace firstContactImpact {
               against = at.against;
             }
             return at.distance;
-          };
+          }
 
           // A weapon not yet live measures no gap. Halve toward the contact
           // until the clear end has one, as a bisection reads it: clear. The
@@ -381,7 +365,7 @@ export namespace firstContactImpact {
             // Past 2^23 s adjacent doubles lie farther apart than the
             // resolution; a midpoint rounding onto an end would repeat the
             // same bracket forever, so the bracket ends there unmeasured.
-            if (!(mid > lo && mid < inside)) break;
+            if (mid <= lo || mid >= inside) break;
             const d: number = measure(mid);
             if (d > 0) {
               lo = mid;
@@ -423,7 +407,7 @@ export namespace firstContactImpact {
           if (t + safe > until) next = Infinity;
           else {
             let clear: number = Math.floor((t + safe - from) / input.step);
-            while (clear >= next && !(from + clear * input.step < t + safe))
+            while (clear >= next && from + clear * input.step >= t + safe)
               --clear;
             if (clear >= next) {
               previous = from + clear * input.step;
@@ -436,6 +420,48 @@ export namespace firstContactImpact {
       },
     };
   }
+
+  /** The result of `IScan.start`. */
+  export interface IScanStartResult {
+    against: string;
+    seconds: number;
+  }
+
+  /** The result of `IScan.advance`. */
+  export interface IScanAdvanceResult {
+    against: string;
+    seconds: number;
+  }
+
+  interface IScanGapResult {
+    distance: number;
+    against: string;
+  }
+
+  interface IScanBest {
+    distance: number;
+    against: string;
+  }
+
+  interface IScanStart {
+    distance: number;
+    against: string;
+  }
+
+  interface IScanReached {
+    distance: number;
+    against: string;
+  }
+
+  interface IScanStartResultShape {
+    against: string;
+    seconds: number;
+  }
+
+  interface IScanAdvanceResultShape {
+    against: string;
+    seconds: number;
+  }
 }
 
 /*
@@ -445,3 +471,18 @@ export namespace firstContactImpact {
  * bracket the search stopped.
  */
 const RESOLUTION: number = 1e-9;
+
+interface IFirstContactImpactResult {
+  against: string;
+  seconds: number;
+}
+
+interface IFirstContactImpactStart {
+  against: string;
+  seconds: number;
+}
+
+interface IFirstContactImpactHit {
+  against: string;
+  seconds: number;
+}

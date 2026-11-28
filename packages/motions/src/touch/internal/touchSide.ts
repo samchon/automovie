@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieMotionHumanTouchSite,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
@@ -31,6 +35,7 @@ import { touchRegion } from "./touchRegion";
 export function touchSide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+  site: IAutoMovieMotionHumanTouchSite.Site | undefined,
 ): AutoMovieHumanSide {
   const p: IAutoMovieMotionHumanTouch.IParams = context.params;
   if (p.hand !== undefined) return p.hand;
@@ -45,14 +50,15 @@ export function touchSide(
     body,
     context.entry.pose,
   );
-  const other = (side: AutoMovieHumanSide): AutoMovieHumanSide =>
-    side === "right" ? "left" : "right";
+  function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
+    return side === "right" ? "left" : "right";
+  }
 
   // Whether a hand would lay on its own arm: a region of the arm it ends.
-  const own = (
+  function own(
     side: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget | undefined,
-  ): boolean => {
+  ): boolean {
     if (target === undefined || target.kind !== "self") return false;
     const bone: string = body.surfaces.regions[target.region].bone;
     return (
@@ -60,26 +66,27 @@ export function touchSide(
       bone === `${side}LowerArm` ||
       bone === `${side}Hand`
     );
-  };
+  }
   // A hand that would touch its own arm is never chosen, whatever the other
   // hand's strain: an arm cannot lay its hand on itself.
-  const barred = (side: AutoMovieHumanSide): boolean =>
-    own(side, p.target) || own(other(side), p.other);
+  function barred(side: AutoMovieHumanSide): boolean {
+    return own(side, p.target) || own(other(side), p.other);
+  }
   if (barred("left") !== barred("right"))
     return barred("right") ? "left" : "right";
 
   // The strain of one hand laid on one region, as the plan lays it.
-  const strain = (
+  function strain(
     side: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget,
-  ): number => {
+  ): number {
     if (own(side, target)) return Infinity;
     const placed: ReturnType<typeof touchRegion.reader> = touchRegion.reader(
       context,
       bones,
       side,
       p.target,
-      p.site,
+      site,
     );
     const laid: touchHold.ILaid = touchHold.lay(
       context,
@@ -108,10 +115,13 @@ export function touchSide(
       solve,
       AutoMovieMotionHumanBend.solve({ ...solve, fallback: "hang" }),
     );
-  };
-  const cost = (side: AutoMovieHumanSide): number =>
-    strain(side, p.target) +
-    (p.other === undefined ? 0 : strain(other(side), p.other));
+  }
+  function cost(side: AutoMovieHumanSide): number {
+    return (
+      strain(side, p.target) +
+      (p.other === undefined ? 0 : strain(other(side), p.other))
+    );
+  }
   const left: number = cost("left");
   const right: number = cost("right");
   // Feasibility first: a hand whose goal no elbow place allows loses to
@@ -148,10 +158,14 @@ function resolution(
   strain: number,
 ): number {
   if (strain === Infinity) return Infinity;
-  const range = (
+  function range(
     bone: AutoMovieHumanoidBone,
-  ): IAutoMovieJointConstraint | null =>
-    AutoMovieEngineKinematics.getConstraint(bone, readHumanBone(body, bone)?.constraint ?? null);
+  ): IAutoMovieJointConstraint | null {
+    return AutoMovieEngineKinematics.getConstraint(
+      bone,
+      readHumanBone(body, bone)?.constraint ?? null,
+    );
+  }
   const shoulder: IAutoMovieJointConstraint | null = range(`${side}UpperArm`);
   const halves: number[] = [
     shoulder?.flexion,

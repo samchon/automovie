@@ -1,8 +1,8 @@
 import {
+  AutoMovieArchetypeBoat,
   AutoMovieArchetypeCar,
   AutoMovieArchetypeMotorcycle,
   AutoMovieArchetypeRefusal,
-  AutoMovieArchetypeBoat,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
@@ -18,14 +18,17 @@ const LB: number = 0.45359237;
  * A tyre's outer diameter from its size, metres, worked here: the rim plus
  * twice the width times the aspect ratio.
  */
-const tyre = (width: number, aspect: number, rim: number): number =>
-  rim * IN + (2 * width * aspect) / 100000;
+function tyre(width: number, aspect: number, rim: number): number {
+  return rim * IN + (2 * width * aspect) / 100000;
+}
 
 /** A vehicle's built figures for some dimensions, in order. */
-const figures = (
+function figures(
   dimensions: Readonly<Partial<Record<string, number>>>,
   names: readonly string[],
-): number[] => names.map((n: string): number => dimensions[n]!);
+): number[] {
+  return names.map((n: string): number => dimensions[n]!);
+}
 
 /**
  * A vehicle is one read model whole: every seed's figures are all one model's,
@@ -77,20 +80,21 @@ export function test_archetype_vehicle_models(): void {
     ): ((seed: number) => number[]) =>
     (seed: number): number[] =>
       figures(AutoMovieArchetypeBoat.create({ kind }, seed).dimensions, names);
-  const canoe = (
+  function canoe(
     length: number,
     beam: number,
     depth: number,
     ends: number,
     masses: readonly number[],
-  ): number[][] =>
-    masses.map((m: number): number[] => [
+  ): number[][] {
+    return masses.map((m: number): number[] => [
       length * IN,
       beam * IN,
       depth * IN,
       ends * IN,
       m * LB,
     ]);
+  }
   // A dimension a picked model supplies is the model's own: fixing it is refused, never dropped.
   let refused: unknown = null;
   try {

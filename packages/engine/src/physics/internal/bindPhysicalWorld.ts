@@ -12,12 +12,12 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
 import { physicalHullFacesErode } from "./physicalHullFacesErode";
 import { physicalShapeHull } from "./physicalShapeHull";
 import { samplePhysicalTarget } from "./samplePhysicalTarget";
@@ -132,7 +132,10 @@ export function bindPhysicalWorld(
               sampled.velocity,
               AutoMovieEngineVector3.cross(
                 sampled.angularVelocity,
-                AutoMovieEngineQuaternion.rotateVector(target.rotation, segment.centerOfMass),
+                AutoMovieEngineQuaternion.rotateVector(
+                  target.rotation,
+                  segment.centerOfMass,
+                ),
               ),
             ),
           );
@@ -154,7 +157,10 @@ export function bindPhysicalWorld(
         // A hull shape carries its hull from here on, built once.
         const solid: IAutoMoviePhysicalShape =
           shape.kind === "hull" && shape.hull === undefined
-            ? { ...shape, hull: AutoMovieEnginePhysicalHullFaces.build(shape.points) }
+            ? {
+                ...shape,
+                hull: AutoMovieEnginePhysicalHullFaces.build(shape.points),
+              }
             : shape;
         const collider: AutoMovieEngineXpbdCollider = restored
           ? colliders[ci++]!
@@ -306,10 +312,8 @@ export function bindPhysicalWorld(
         ),
       ]);
     bound.descendants.set(body.id, descendants);
-    const select: (excluded: ReadonlySet<string>) => ReadonlySet<string> = (
-      excluded: ReadonlySet<string>,
-    ): ReadonlySet<string> =>
-      new Set(
+    function select(excluded: ReadonlySet<string>): ReadonlySet<string> {
+      return new Set(
         (body.supportTracking?.pattern.limbs ?? [])
           .filter(
             (
@@ -332,6 +336,7 @@ export function bindPhysicalWorld(
                 ),
           ),
       );
+    }
     bound.supportCoordinates.set(body.id, {
       all: select(new Set()),
       disjoint: select(posture),

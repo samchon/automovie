@@ -17,7 +17,6 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { AutoMovieEngineSpace } from "../../space/index";
-
 import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
 import { setPieceMatrix } from "../staging/internal/setPieceMatrix";
 
@@ -128,9 +127,10 @@ export function propAnchorFrame(
       // The anchor has to be on the patch, and a vertex mean is not: the mean
       // of an L-shaped plate's corners falls in its notch, and the mean of a
       // holed slab's falls down the atrium.
-      const anchor: { x: number; z: number } | null = AutoMovieEngineSpace.footprintInteriorPoint(
-        AutoMovieEngineSpace.surfaceFootprint(entry.surface),
-      );
+      const anchor: IPropAnchorFrameAnchor | null =
+        AutoMovieEngineSpace.footprintInteriorPoint(
+          AutoMovieEngineSpace.surfaceFootprint(entry.surface),
+        );
       if (anchor === null) return null;
       return AutoMovieEngineTransform.of(
         {
@@ -159,10 +159,16 @@ function elementFrame(
  * Decompose a world matrix into a transform with a renormalized rotation.
  */
 function transformOf(matrix: number[]): IAutoMovieTransform {
-  const world: IAutoMovieMatrix4.IDecomposeResult = AutoMovieEngineMatrix4.decompose(matrix);
+  const world: IAutoMovieMatrix4.IDecomposeResult =
+    AutoMovieEngineMatrix4.decompose(matrix);
   return {
     translation: world.position,
     rotation: AutoMovieEngineQuaternion.normalize(world.rotation),
     scale: world.scale,
   };
+}
+
+interface IPropAnchorFrameAnchor {
+  x: number;
+  z: number;
 }

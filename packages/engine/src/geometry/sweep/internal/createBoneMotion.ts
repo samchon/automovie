@@ -22,17 +22,9 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
  * Returns: A lookup giving a bone's rotation and point map.
  * Error from the lookup when a bone is missing from either list.
  */
-export const createBoneMotion: (
+export function createBoneMotion(
   props: IAutoMovieCreateBoneMotion.IProps,
-) => (bone: AutoMovieHumanoidBone) => {
-  rotation: IAutoMovieQuaternion;
-  apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
-} = (
-  props: IAutoMovieCreateBoneMotion.IProps,
-): ((bone: AutoMovieHumanoidBone) => {
-  rotation: IAutoMovieQuaternion;
-  apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
-}) => {
+): (bone: AutoMovieHumanoidBone) => ICreateBoneMotionResult {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     props.rest.map(
       (
@@ -69,8 +61,16 @@ export const createBoneMotion: (
       apply: (point: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
           p.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(q, AutoMovieEngineVector3.subtract(point, r.worldPosition)),
+          AutoMovieEngineQuaternion.rotateVector(
+            q,
+            AutoMovieEngineVector3.subtract(point, r.worldPosition),
+          ),
         ),
     };
   };
-};
+}
+
+interface ICreateBoneMotionResult {
+  rotation: IAutoMovieQuaternion;
+  apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
+}

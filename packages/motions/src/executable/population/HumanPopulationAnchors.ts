@@ -18,7 +18,7 @@ export namespace HumanPopulationAnchors {
    */
   export type Direct = readonly [
     Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">,
-    Variable,
+    HumanPopulationSurvey.Variable,
   ];
 
   /*
@@ -47,17 +47,17 @@ export namespace HumanPopulationAnchors {
     /*
      * The surveyed measure that carries the course.
      */
-    proxy: Variable;
+    proxy: HumanPopulationSurvey.Variable;
 
     /*
      * The reference's surveyed inputs the proxy is expected from.
      */
-    given: Variable[];
+    given: HumanPopulationSurvey.Variable[];
 
     /*
      * The course on a reference.
      */
-    read: (p: P) => number;
+    read: (p: IAutoMovieHumanParameters) => number;
   }
 
   /*
@@ -66,6 +66,7 @@ export namespace HumanPopulationAnchors {
    */
   export const DIRECT: readonly Direct[] = [
     ["stature", "stature"],
+    ["biacromialBreadth", "biacromial"],
     ["chestCircumference", "chest"],
     ["bustPointWidth", "bustSpan"],
     ["underbustCircumference", "underbust"],
@@ -103,14 +104,15 @@ export namespace HumanPopulationAnchors {
     backNeckToWaist: {
       proxy: "waistBackLength",
       given: ["stature"],
-      read: (p: P): number => HumanPopulationAccess.measures(p).backNeckToWaist,
+      read: (p: IAutoMovieHumanParameters): number =>
+        HumanPopulationAccess.measures(p).backNeckToWaist,
     },
 
     // Across shoulder over the biacromial breadth.
     acrossBackShoulderWidth: {
       proxy: "biacromial",
       given: ["stature", "chest"],
-      read: (p: P): number =>
+      read: (p: IAutoMovieHumanParameters): number =>
         HumanPopulationAccess.measures(p).acrossBackShoulderWidth,
     },
 
@@ -118,7 +120,7 @@ export namespace HumanPopulationAnchors {
     highHipCircumference: {
       proxy: "omphalionWaist",
       given: ["waist", "buttock"],
-      read: (p: P): number =>
+      read: (p: IAutoMovieHumanParameters): number =>
         HumanPopulationAccess.measures(p).highHipCircumference,
     },
 
@@ -126,7 +128,7 @@ export namespace HumanPopulationAnchors {
     upperArmCircumference: {
       proxy: "bicepsFlexed",
       given: ["elbow", "wrist", "chest"],
-      read: (p: P): number =>
+      read: (p: IAutoMovieHumanParameters): number =>
         HumanPopulationAccess.measures(p).upperArmCircumference,
     },
 
@@ -134,7 +136,7 @@ export namespace HumanPopulationAnchors {
     forearmCircumference: {
       proxy: "forearmFlexed",
       given: ["elbow", "wrist"],
-      read: (p: P): number =>
+      read: (p: IAutoMovieHumanParameters): number =>
         HumanPopulationAccess.measures(p).forearmCircumference,
     },
 
@@ -142,14 +144,15 @@ export namespace HumanPopulationAnchors {
     inseam: {
       proxy: "crotchHeight",
       given: ["stature"],
-      read: (p: P): number => HumanPopulationAccess.measures(p).inseam,
+      read: (p: IAutoMovieHumanParameters): number =>
+        HumanPopulationAccess.measures(p).inseam,
     },
 
     // The ear's breadth from otobasion superius over the survey's ear breadth.
     earBreadth: {
       proxy: "earBreadth",
       given: ["earLength"],
-      read: (p: P): number =>
+      read: (p: IAutoMovieHumanParameters): number =>
         (p.head.earPair.left.breadth + p.head.earPair.right.breadth) / 2,
     },
 
@@ -157,14 +160,16 @@ export namespace HumanPopulationAnchors {
     thumbLength: {
       proxy: "handLength",
       given: ["handLength"],
-      read: (p: P): number => HumanPopulationAccess.hands(p)[0]!.thumbLength,
+      read: (p: IAutoMovieHumanParameters): number =>
+        HumanPopulationAccess.hands(p)[0]!.thumbLength,
     },
 
     // The head's height above nasion over head length.
     vertexToNasion: {
       proxy: "headLength",
       given: ["headLength"],
-      read: (p: P): number => p.head.height - p.head.faceHeight,
+      read: (p: IAutoMovieHumanParameters): number =>
+        p.head.height - p.head.faceHeight,
     },
   };
 
@@ -175,13 +180,14 @@ export namespace HumanPopulationAnchors {
    * Parameter a: The anchor.
    * Returns: The ratio the course takes over its carrier.
    */
-  export function ratio(sex: Sex, a: IAnchor): number {
-    const refs: P[] = HumanPopulationAccess.REFERENCES[sex];
+  export function ratio(sex: HumanPopulationSurvey.Sex, a: IAnchor): number {
+    const refs: IAutoMovieHumanParameters[] =
+      HumanPopulationAccess.REFERENCES[sex];
 
     return (
-      refs.reduce((s: number, p: P): number => {
+      refs.reduce((s: number, p: IAutoMovieHumanParameters): number => {
         const known: Map<number, number> = new Map(
-          a.given.map((v: Variable): [number, number] => [
+          a.given.map((v: HumanPopulationSurvey.Variable): [number, number] => [
             HumanPopulationConditional.index(v),
             surveyed(p, v),
           ]),
@@ -207,25 +213,25 @@ export namespace HumanPopulationAnchors {
    * Parameter v: The surveyed measure.
    * Returns: The input that stands for the measure.
    */
-  function surveyed(p: P, v: Variable): number {
+  function surveyed(
+    p: IAutoMovieHumanParameters,
+    v: HumanPopulationSurvey.Variable,
+  ): number {
     const k: IAutoMovieHumanBodyMeasures = HumanPopulationAccess.measures(p);
-    const table: Partial<Record<Variable, () => number>> = {
-      stature: (): number => k.stature,
-      chest: (): number => k.chestCircumference,
-      waist: (): number => k.waistCircumference,
-      buttock: (): number => k.hipCircumference,
-      elbow: (): number => k.elbowCircumference,
-      wrist: (): number => k.wristCircumference,
-      earLength: (): number =>
-        (p.head.earPair.left.length + p.head.earPair.right.length) / 2,
-      handLength: (): number => HumanPopulationAccess.hands(p)[0]!.handLength,
-      headLength: (): number => p.head.length,
-    };
+    const table: Partial<Record<HumanPopulationSurvey.Variable, () => number>> =
+      {
+        stature: (): number => k.stature,
+        chest: (): number => k.chestCircumference,
+        waist: (): number => k.waistCircumference,
+        buttock: (): number => k.hipCircumference,
+        elbow: (): number => k.elbowCircumference,
+        wrist: (): number => k.wristCircumference,
+        earLength: (): number =>
+          (p.head.earPair.left.length + p.head.earPair.right.length) / 2,
+        handLength: (): number => HumanPopulationAccess.hands(p)[0]!.handLength,
+        headLength: (): number => p.head.length,
+      };
 
     return table[v]!();
   }
 }
-type P = IAutoMovieHumanParameters;
-type Sex = HumanPopulationSurvey.Sex;
-
-type Variable = HumanPopulationSurvey.Variable;

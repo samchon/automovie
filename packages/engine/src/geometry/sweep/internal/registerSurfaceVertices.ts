@@ -21,19 +21,14 @@ import type {
  * Parameter sweepRig: The rig of a sweep by name.
  * Returns: The empty registry.
  */
-export const registerSurfaceVertices: (
+export function registerSurfaceVertices(
   sweepRig: (name: string) => IAutoMovieSweepRig,
-) => IAutoMovieSurfaceRegistry = (
-  sweepRig: (name: string) => IAutoMovieSweepRig,
-): IAutoMovieSurfaceRegistry => {
+): IAutoMovieSurfaceRegistry {
   const index: Map<string, number> = new Map();
   const writers: Array<(targets: Float64Array) => void> = [];
   let vertices: number = 0;
   let finalized: boolean = false;
-  const bindings: Array<{
-    key: string;
-    bind: (sample: IAutoMovieSurfaceRegistry.ISweep | null) => void;
-  }> = [];
+  const bindings: Array<IRegisterSurfaceVerticesBinding> = [];
   function open(): void {
     if (finalized) throw new Error("surface registry is already finalized");
   }
@@ -124,7 +119,7 @@ export const registerSurfaceVertices: (
     bindSweep,
     existing,
   };
-};
+}
 
 /*
  * A sweep point awaiting its writer: the sweep, domain point, the finest
@@ -136,4 +131,9 @@ interface IPending {
   v: number;
   cell: [number, number, number, number];
   write: (out: Float64Array, at: number) => void;
+}
+
+interface IRegisterSurfaceVerticesBinding {
+  key: string;
+  bind: (sample: IAutoMovieSurfaceRegistry.ISweep | null) => void;
 }

@@ -96,16 +96,16 @@ export namespace AutoMovieMotionHumanAuditContinuity {
     // The reversal's own instants across two grid intervals: the grid's
     // own three when it is as fine as the reversal's, else as many equal
     // intervals as make each no longer than `1 / REVERSAL`.
-    const finerTimes = (i: number): number[] => {
+    function finerTimes(i: number): number[] {
       const span: number = times[i + 2]! - times[i]!;
       const count: number = Math.max(2, Math.ceil(span * REVERSAL - 1e-9));
       return Array.from(
         { length: count + 1 },
         (_: unknown, k: number): number => times[i]! + (span * k) / count,
       );
-    };
+    }
     const fined: Map<number, IPoints[]> = new Map();
-    const finer = (i: number): IPoints[] => {
+    function finer(i: number): IPoints[] {
       let found: IPoints[] | undefined = fined.get(i);
       if (found === undefined) {
         const at: number[] = finerTimes(i);
@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         fined.set(i, found);
       }
       return found;
-    };
+    }
     for (let i: number = 0; i + 1 < times.length; i++) {
       let departs: boolean = false;
       // The body's bulk motion over the interval, read at the hips.
@@ -197,7 +197,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
               fine[k + 1]!.get(bone)!,
             );
             const opposed: number = -dot(out, back);
-            if (!(opposed > 0)) continue;
+            if (opposed <= 0) continue;
             const reversal: number =
               opposed / Math.max(length(out), length(back));
             if (reversal > result.reversal.value)
@@ -331,7 +331,7 @@ const RICHARDSON: number = 16;
 /*
  * One level of AutoMovieMotionHumanAuditContinuity.resolve.
  */
-const quarter = (
+function quarter(
   motion: IAutoMovieMotionHumanAuditMotion,
   subject: string,
   from: number,
@@ -341,7 +341,7 @@ const quarter = (
   limit: number,
   level: number,
   parent?: IStepping,
-): IAutoMovieMotionHumanAuditMeasure => {
+): IAutoMovieMotionHumanAuditMeasure {
   let worst: IAutoMovieMotionHumanAuditMeasure = {
     value: 0,
     seconds: from,
@@ -435,28 +435,33 @@ const quarter = (
     if (found.value > worst.value) worst = found;
   }
   return worst;
-};
+}
 
 /*
  * Every bone's joint centre of a person at an instant.
  */
-const points = (
+function points(
   motion: IAutoMovieMotionHumanAuditMotion,
   subject: string,
   seconds: number,
-): IPoints => {
+): IPoints {
   const out: IPoints = new Map();
   for (const [bone, resolved] of motion.bones(subject, seconds))
     out.set(bone, resolved.worldPosition);
   return out;
-};
+}
 
-const subtract = (
+function subtract(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-): IAutoMovieVector3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+): IAutoMovieVector3 {
+  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+}
 
-const dot = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-  a.x * b.x + a.y * b.y + a.z * b.z;
+function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
 
-const length = (a: IAutoMovieVector3): number => Math.hypot(a.x, a.y, a.z);
+function length(a: IAutoMovieVector3): number {
+  return Math.hypot(a.x, a.y, a.z);
+}

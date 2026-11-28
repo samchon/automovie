@@ -10,29 +10,29 @@ import { TestValidator } from "@nestia/e2e";
 import { joint, makePose } from "../internal/fixtures";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
-const rootAt: (x: number) => IAutoMovieTransform = (
-  x: number,
-): IAutoMovieTransform => ({
-  translation: { x, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function rootAt(x: number): IAutoMovieTransform {
+  return {
+    translation: { x, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const axis: (
+function axis(
   pose: IAutoMoviePose,
   bone: AutoMovieHumanoidBone,
   which: "flexion" | "abduction" | "twist",
-) => number | null = (
-  pose: ReturnType<typeof makePose>,
-  bone: AutoMovieHumanoidBone,
-  which: "flexion" | "abduction" | "twist",
-): number | null =>
-  pose.joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone)![
-    which
-  ];
+): number | null {
+  return pose.joints.find(
+    (j: IAutoMovieJointPose): boolean => j.bone === bone,
+  )![which];
+}
 
 /**
- * Observe per-axis weighted means, sparse null semantics, joint population/order and root selection in blendPoses. These authored scalar fixtures do not establish equivalence to every historical mergePoses case or byte serialization.
+ * Observe per-axis weighted means, sparse null semantics, joint
+ * population/order and root selection in blendPoses. These authored scalar
+ * fixtures do not establish equivalence to every historical mergePoses case or
+ * byte serialization.
  *
  * Scenarios:
  *

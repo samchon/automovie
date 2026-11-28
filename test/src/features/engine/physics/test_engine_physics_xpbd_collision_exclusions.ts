@@ -1,4 +1,10 @@
-import { AutoMovieEngineXpbdCollider, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+  AutoMovieEngineXpbdCollider,
+  AutoMovieEngineXpbdWorld,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalJoint,
@@ -102,15 +108,14 @@ export async function test_engine_physics_xpbd_collision_exclusions(): Promise<v
   includedInput.bodies[0]!.profile.collisionExclusions = [];
   const included: IAutoMoviePhysicalSimulation =
     await Simulation.compute(includedInput);
-  const drift: (run: IAutoMoviePhysicalSimulation) => number = (
-    run: IAutoMoviePhysicalSimulation,
-  ): number =>
-    AutoMovieEngineVector3.length(
+  function drift(run: IAutoMoviePhysicalSimulation): number {
+    return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         run.cache.at(DURATION).bodies.rig!.tip!.position,
         tip.neutral.position,
       ),
     );
+  }
   TestValidator.predicate(
     "excluded overlaps preserve zero-load rest",
     drift(excluded) < 0.0001,
@@ -164,17 +169,21 @@ function verifyHookScope(
   other.profile.collisionExclusions = [];
   input.bodies.push(other);
 
-  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(input.gravity);
+  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+    input.gravity,
+  );
   const bound: ReturnType<typeof Simulation.bindWorld> = Simulation.bindWorld(
     world,
     input,
     false,
   );
-  const filter: AutoMovieEngineXpbdWorld.Filter = AutoMovieEnginePhysics.preparePhysicalContactHooks(
-    input,
-    bound,
+  const filter: AutoMovieEngineXpbdWorld.Filter =
+    AutoMovieEnginePhysics.preparePhysicalContactHooks(input, bound);
+  const first: AutoMovieEngineXpbdCollider = collider(
+    "rig",
+    "root",
+    baseShape.id,
   );
-  const first: AutoMovieEngineXpbdCollider = collider("rig", "root", baseShape.id);
   const missing: AutoMovieEngineXpbdCollider = new AutoMovieEngineXpbdCollider(
     Number.POSITIVE_INFINITY,
     first.body,
@@ -235,7 +244,12 @@ function verifyHookScope(
   const otherTip: number = collider("other", "tip").handle;
   TestValidator.equals(
     "the live public lookup keeps undeclared self contact",
-    AutoMovieEnginePhysics.isPhysicalPairExcluded(input, bound, otherRoot, otherTip),
+    AutoMovieEnginePhysics.isPhysicalPairExcluded(
+      input,
+      bound,
+      otherRoot,
+      otherTip,
+    ),
     false,
   );
   other.profile.collisionExclusions.push({
@@ -245,7 +259,12 @@ function verifyHookScope(
   });
   TestValidator.equals(
     "the live public lookup observes mutable caller data",
-    AutoMovieEnginePhysics.isPhysicalPairExcluded(input, bound, otherRoot, otherTip),
+    AutoMovieEnginePhysics.isPhysicalPairExcluded(
+      input,
+      bound,
+      otherRoot,
+      otherTip,
+    ),
     true,
   );
 

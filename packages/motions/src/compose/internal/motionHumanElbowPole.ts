@@ -37,18 +37,14 @@ export function motionHumanElbowPole(
       ...posture,
       joints: {
         ...posture.joints,
-        [lower]: [
-          joint[0] + motionHumanElbowPole.FLEX,
-          joint[1],
-          joint[2],
-        ],
+        [lower]: [joint[0] + motionHumanElbowPole.FLEX, joint[1], joint[2]],
       },
     }),
     undefined,
     new Set<AutoMovieHumanoidBone>([hand]),
   ).get(hand)!.worldPosition;
   const swing: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(flexed, at);
-  if (!(AutoMovieEngineVector3.length(swing) > 1e-9)) return elbow;
+  if (AutoMovieEngineVector3.length(swing) <= 1e-9) return elbow;
   return AutoMovieEngineVector3.add(
     elbow,
     AutoMovieEngineVector3.scale(

@@ -1,15 +1,15 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import {
+  AutoMovieViewerInspector,
   type IAutoMovieViewerInspectorAction,
   type IAutoMovieViewerInspectorState,
-  AutoMovieViewerInspector,
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieViewerInspector.reduceState` applies one inspector edit to the request's
- * address keys and reads the result back; an edit the reader refuses keeps the
- * previous request and records the refusal.
+ * `AutoMovieViewerInspector.reduceState` applies one inspector edit to the
+ * request's address keys and reads the result back; an edit the reader refuses
+ * keeps the previous request and records the refusal.
  *
  * Each expectation is the address text the edit should leave, read through the
  * same address reader.
@@ -37,15 +37,14 @@ export function test_viewer_inspector_reduce_state(): void {
     ),
     error: null,
   };
-  const after: (
+  function after(
     ...actions: IAutoMovieViewerInspectorAction[]
-  ) => IAutoMovieViewerInspectorState = (
-    ...actions: IAutoMovieViewerInspectorAction[]
-  ): IAutoMovieViewerInspectorState =>
-    actions.reduce(AutoMovieViewerInspector.reduceState, start);
-  const read: (text: string) => IAutoMovieCapturePlanRequest = (
-    text: string,
-  ): IAutoMovieCapturePlanRequest => AutoMovieViewerInspector.readAddress(text);
+  ): IAutoMovieViewerInspectorState {
+    return actions.reduce(AutoMovieViewerInspector.reduceState, start);
+  }
+  function read(text: string): IAutoMovieCapturePlanRequest {
+    return AutoMovieViewerInspector.readAddress(text);
+  }
   const sampling: string = "from=1&to=2&rate=10";
 
   TestValidator.equals(

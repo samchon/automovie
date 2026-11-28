@@ -13,53 +13,61 @@ export namespace IAutoMovieMotionHumanCue {
    * responding at authored film seconds. The list order is the cue index.
    */
   export type ISectionWave =
-    | {
-        /**
-         * Nondecreasing, finite nonnegative film seconds. Equal seconds cue
-         * sections together.
-         */
-        seconds: readonly number[];
-        distances?: never;
-        from?: never;
-        speed?: never;
-      }
-    | {
-        seconds?: never;
-        /**
-         * Nondecreasing finite nonnegative distances in metres along the path.
-         * Equal marks cue sections together.
-         */
-        distances: readonly number[];
-        /** Finite nonnegative film second when the wave reaches the path origin. */
-        from: number;
-        /** Finite positive propagation speed in metres per second. */
-        speed: number;
-      };
+    | ISectionSeconds
+    | ISectionMetres
+    | ISavedSectionSeconds
+    | ISavedSectionMetres;
+
+  export interface ISectionSeconds {
+    type: "seconds";
+    /**
+     * Nondecreasing, nonnegative film seconds. Equal seconds cue sections
+     * together.
+     */
+    seconds: readonly number[];
+    distances?: never;
+    from?: never;
+    speed?: never;
+  }
+
+  export interface ISectionMetres {
+    type: "metres";
+    seconds?: never;
+    /**
+     * Nondecreasing nonnegative distances in metres along the path. Equal marks
+     * cue sections together.
+     */
+    distances: readonly number[];
+    /** Nonnegative film second when the wave reaches the path origin. */
+    from: number;
+    /** Positive propagation speed in metres per second. */
+    speed: number;
+  }
 
   /**
    * Clock and meter used to emit a beat track.
    *
    * Each beat yields a `beat` cue. The first beat of each bar also yields a
    * `downbeat` at the same second. Read `beat` occurrence 5 for the sixth beat
-   * or `downbeat` occurrence 1 for the start of the second bar.
-   * The cue builder checks that all seconds and the output array can be
-   * represented before emitting the track.
+   * or `downbeat` occurrence 1 for the start of the second bar. The cue builder
+   * checks that all seconds and the output array can be represented before
+   * emitting the track.
    */
   export interface IBeats {
     /**
-     * Finite positive tempo in beats per minute. Fractional tempo is allowed.
-     * A walk keeping step takes one step per beat. Quick and double time in
-     * drill use 120 and 180 BPM, respectively.
+     * Positive tempo in beats per minute. Fractional tempo is allowed. A walk
+     * keeping step takes one step per beat. Quick and double time in drill use
+     * 120 and 180 BPM, respectively.
      */
     bpm: number;
 
-    /** Finite film second of the first downbeat. Defaults to 0. */
+    /** Film second of the first downbeat. Defaults to 0. */
     from?: number;
 
-    /** Number of beats to emit, as a positive safe integer. */
+    /** Number of beats to emit, positive. */
     count: number;
 
-    /** Beats per bar, as a positive safe integer. Defaults to 4. */
+    /** Beats per bar, positive. Defaults to 4. */
     meter?: number;
   }
 
@@ -111,11 +119,22 @@ export namespace IAutoMovieMotionHumanCue {
    */
   export interface IInstants {
     /** The instants, each named, at film seconds. */
-    instants: readonly {
-      /** Cue label used by synchronisation lookup. */
-      label: string;
-      /** Cue instant in performance seconds. */
-      seconds: number;
-    }[];
+    instants: readonly IInstantsInstant[];
+  }
+
+  /** One element of `instants` of `IInstants`. */
+  export interface IInstantsInstant {
+    /** Cue label used by synchronisation lookup. */
+    label: string;
+    /** Cue instant in performance seconds. */
+    seconds: number;
+  }
+
+  interface ISavedSectionSeconds extends Omit<ISectionSeconds, "type"> {
+    type?: never;
+  }
+
+  interface ISavedSectionMetres extends Omit<ISectionMetres, "type"> {
+    type?: never;
   }
 }

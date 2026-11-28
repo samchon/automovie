@@ -83,6 +83,9 @@
  *   opening, a window), the frame at the middle of its bottom edge with `+Y` up
  *   out of the threshold, `+X` along the threshold and `+Z` the way through;
  *   `width` along `+X` and `height` along `+Y` give the opening.
+ * - `"circular-aperture"`: a round opening something passes through (a hoop's
+ *   rim), the frame at its centre with `+Y` normal to the opening; `radius` is
+ *   the clear radius in the frame's XZ plane.
  */
 export type AutoMovieAffordanceKind =
   | "stack-top"
@@ -103,4 +106,5 @@ export type AutoMovieAffordanceKind =
   | "pedal"
   | "stirrup"
   | "rein"
-  | "aperture";
+  | "aperture"
+  | "circular-aperture";

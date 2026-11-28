@@ -11,71 +11,77 @@ import type { IAutoMovieViewOutline } from "./IAutoMovieViewOutline";
  * reads.
  */
 export type IAutoMovieLoftViewSourceFullness =
-  | {
-      /**
-       * Selects one direct common shoulder law plus optional quarter
-       * departures.
-       */
-      kind: "shoulder";
+  | IAutoMovieLoftViewSourceFullness.IShoulder
+  | IAutoMovieLoftViewSourceFullness.ITop;
 
-      /**
-       * Prepared dimensionless conic shoulder-share law used by all four
-       * quarters before their declared departures.
-       */
-      owner: IAutoMovieViewOutline.IOutline;
+/** Named shapes of `IAutoMovieLoftViewSourceFullness`. */
+export namespace IAutoMovieLoftViewSourceFullness {
+  /** The `kind: "shoulder"` variant of `IAutoMovieLoftViewSourceFullness`. */
+  export interface IShoulder {
+    /** Selects one direct common shoulder law plus optional quarter departures. */
+    kind: "shoulder";
 
-      /**
-       * Prepared dimensionless shoulder departures in cyclic +u/+v/-u/-v
-       * quarter order, or null for four exact zero departures. Native reading
-       * adds each departure to owner before applying the cap shoulder policy.
-       */
-      departures: AutoMovieLoftViewSourceOutlines | null;
-    }
-  | {
-      /**
-       * Selects four independently authored top-view shoulder laws and optional
-       * contact/split coordinates.
-       */
-      kind: "top";
+    /**
+     * Prepared dimensionless conic shoulder-share law used by all four quarters
+     * before their declared departures.
+     */
+    owner: IAutoMovieViewOutline.IOutline;
 
-      /**
-       * Four prepared dimensionless shoulder-share laws in increasing quarter
-       * order; with splits or pieces, each law owns the quarter's first conic
-       * piece.
-       */
-      shoulders: AutoMovieLoftViewSourceOutlines;
+    /**
+     * Prepared dimensionless shoulder departures in cyclic +u/+v/-u/-v quarter
+     * order, or null for four exact zero departures. Native reading adds each
+     * departure to owner before applying the cap shoulder policy.
+     */
+    departures: AutoMovieLoftViewSourceOutlines | null;
+  }
 
-      /**
-       * Prepared guide contact offsets in chart millimetres, in +u/+v/-u/-v
-       * guide order; null retains each guide's axis-line convention.
-       */
-      touch: AutoMovieLoftViewSourceOutlines | null;
+  /** The `kind: "top"` variant of `IAutoMovieLoftViewSourceFullness`. */
+  export interface ITop {
+    /**
+     * Selects four independently authored top-view shoulder laws and optional
+     * contact/split coordinates.
+     */
+    kind: "top";
 
-      /**
-       * One admitted [u,v,tangent-angle,following-shoulder] preparation per
-       * quarter, or null when no single split was declared; cannot coexist with
-       * pieces.
-       */
-      splits:
-        | readonly [
-            AutoMovieLoftViewSourceSplit,
-            AutoMovieLoftViewSourceSplit,
-            AutoMovieLoftViewSourceSplit,
-            AutoMovieLoftViewSourceSplit,
-          ]
-        | null;
+    /**
+     * Four prepared dimensionless shoulder-share laws in increasing quarter
+     * order; with splits or pieces, each law owns the quarter's first conic
+     * piece.
+     */
+    shoulders: AutoMovieLoftViewSourceOutlines;
 
-      /**
-       * Ordered admitted split-point preparations per quarter, or null when
-       * absent; an empty quarter list means one conic and the four lists
-       * preserve authored phase order.
-       */
-      pieces:
-        | readonly [
-            readonly AutoMovieLoftViewSourceSplit[],
-            readonly AutoMovieLoftViewSourceSplit[],
-            readonly AutoMovieLoftViewSourceSplit[],
-            readonly AutoMovieLoftViewSourceSplit[],
-          ]
-        | null;
-    };
+    /**
+     * Prepared guide contact offsets in chart millimetres, in +u/+v/-u/-v guide
+     * order; null retains each guide's axis-line convention.
+     */
+    touch: AutoMovieLoftViewSourceOutlines | null;
+
+    /**
+     * One admitted [u,v,tangent-angle,following-shoulder] preparation per
+     * quarter, or null when no single split was declared; cannot coexist with
+     * pieces.
+     */
+    splits:
+      | readonly [
+          AutoMovieLoftViewSourceSplit,
+          AutoMovieLoftViewSourceSplit,
+          AutoMovieLoftViewSourceSplit,
+          AutoMovieLoftViewSourceSplit,
+        ]
+      | null;
+
+    /**
+     * Ordered admitted split-point preparations per quarter, or null when
+     * absent; an empty quarter list means one conic and the four lists preserve
+     * authored phase order.
+     */
+    pieces:
+      | readonly [
+          readonly AutoMovieLoftViewSourceSplit[],
+          readonly AutoMovieLoftViewSourceSplit[],
+          readonly AutoMovieLoftViewSourceSplit[],
+          readonly AutoMovieLoftViewSourceSplit[],
+        ]
+      | null;
+  }
+}

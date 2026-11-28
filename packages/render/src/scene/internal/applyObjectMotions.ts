@@ -11,14 +11,13 @@ import { applySampledObjectMotion } from "./applySampledObjectMotion";
  * authority should leave the staged value visible. Samples write parent-local
  * transform fields, so their coordinate frame must match each resolved target.
  */
-export const applyObjectMotions: (
+export function applyObjectMotions(
   clips: readonly IAutoMovieClip[],
   seconds: number,
   resolve: (node: string) => THREE.Object3D | undefined,
-) => void = (
-  clips: readonly IAutoMovieClip[],
-  seconds: number,
-  resolve: (node: string) => THREE.Object3D | undefined,
-): void => {
-  applySampledObjectMotion(AutoMovieEngineSequence.sampleClipSequence(clips, seconds), resolve);
-};
+): void {
+  applySampledObjectMotion(
+    AutoMovieEngineSequence.sampleClipSequence(clips, seconds),
+    resolve,
+  );
+}

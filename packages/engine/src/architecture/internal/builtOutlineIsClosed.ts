@@ -1,6 +1,6 @@
 import {
   IAutoMoviePlanarPoint,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBuiltPlanarEpsilon } from "../AutoMovieEngineBuiltPlanarEpsilon";
@@ -13,11 +13,11 @@ import { polygonShortestEdge } from "./polygonShortestEdge";
  * The minimum corner count differs by what the outline may carry: a straight
  * face needs three, while an outline whose edges may bulge needs only two,
  * because a full circle is two half-turn arcs and demanding a third corner
- * would outlaw a round oculus for no geometric reason. Then every coordinate
- * must be finite, each non-finite one reported at `<path>[i].<axis>`, and no
+ * would outlaw a round oculus for no geometric reason. Then
+ * no
  * two consecutive corners, the closing pair included, may lie within
- * `AutoMovieEngineBuiltPlanarEpsilon` (1e-9 m) of each other. A failed count or a non-finite
- * corner stops before the later test, which could not be computed.
+ * `AutoMovieEngineBuiltPlanarEpsilon` (1e-9 m) of each other. A failed count
+ * stops before the later test, which could not be computed.
  * Parameter outline: Closed ring of corners, in metres.
  * Parameter least: Fewest corners the outline may have.
  * Parameter path: Violation path of the outline.
@@ -30,7 +30,7 @@ export function builtOutlineIsClosed(
   least: number,
   path: string,
   label: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): boolean {
   if (outline.length < least) {
     collector.push(

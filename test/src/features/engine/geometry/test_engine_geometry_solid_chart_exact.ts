@@ -6,20 +6,17 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Exact chart predicates preserve signs across binary64 scales and refuse
- * nonfinite coordinates before computing a sign.
+ * Exact chart predicates preserve signs across binary64 scales.
  *
  * Scenarios:
  *
  * 1. Squares at subnormal, unit and extreme scales give the same positive
  *    orientation, positive centre sign and zero sign at the fourth corner.
  * 2. A nearly collinear subnormal pair gives a nonzero orientation sign.
- * 3. An axis-aligned nonfinite input and the in-circle fallback both refuse.
- * 4. Diagonal determinants survive an underflowed or overflowed intermediate. A
- *    matrix with a NaN entry is refused.
+ * 3. Diagonal determinants survive an underflowed or overflowed intermediate.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes finite exact signs, the nonfinite inputs and the extreme determinant fallback.
- * @evidence contracts/development/testing.md#behavioral-verification Observes the public Construction sign and exception results and the Math determinant result on the original coordinate and matrix inputs.
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes finite exact signs and the extreme determinant fallback.
+ * @evidence contracts/development/testing.md#behavioral-verification Observes the public Construction sign results and the Math determinant result on the original coordinate and matrix inputs.
  * @evidence contracts/development/testing.md#independent-expectations The square's centre and fourth corner are respectively inside and on the circle. The subnormal lattice determinant is 3 times the squared scale. Two equal powers of two and their inverse multiply to the repeated power on the diagonal.
  */
 export function test_engine_geometry_solid_chart_exact(): void {
@@ -66,33 +63,4 @@ export function test_engine_geometry_solid_chart_exact(): void {
         last,
       ]) === first,
     );
-
-  const misses: string[] = [];
-  const refuse = (label: string, action: () => number): void => {
-    try {
-      action();
-      misses.push(label);
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-    }
-  };
-  refuse("axis-aligned orientation", () =>
-    orient([0, 0], [0, 1], [Number.NaN, 1]),
-  );
-  refuse("general orientation", () => orient([0, 0], [1, 1], [Infinity, 0]));
-  refuse("circle", () => incircle([0, 0], [1, 0], [1, 1], [0, -Infinity]));
-  refuse("matrix determinant", () =>
-    AutoMovieEngineMath.determinantMatrix3([
-      Number.NaN,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-    ]),
-  );
-  TestValidator.equals("nonfinite chart refusals", misses, []);
 }

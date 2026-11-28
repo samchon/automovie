@@ -20,61 +20,50 @@ import { AutoMovieEngineCurveLengthQuadrature64 } from "../../AutoMovieEngineCur
  * The finer K*2 result and its absolute difference from K are observations, not
  * an error bound or automatic convergence/regularity certificate. Narrow
  * features can escape both rules, and errors of different pieces can cancel.
- * This uses the existing cubic-length rule (NIST DLMF 3.5(v)); finite inputs
+ * This uses the existing cubic-length rule (NIST DLMF 3.5(v)); inputs
  * also require representable widths, quadrature nodes and intermediate sums.
  * Parameter pieces: Original derivative readers and finite increasing domains,
  * nonempty.
  * Parameter subdivisions: Equal panels per piece, an integer in [1,1024].
  * Returns: Finer length and the absolute coarse/fine difference, both mm.
- * Invalid data, nonfinite/underflowing arithmetic or collapsed nodes;
+ * Invalid data, overflowing or underflowing arithmetic or collapsed nodes;
  * callback exceptions propagate unchanged.
  */
 export function measureCurveLength64(
   pieces: IAutoMovieMeasureCurveLength64.IPieces,
   subdivisions: number = 1,
 ): IAutoMovieCurveLengthMeasurement64 {
-  if (
-    !Number.isSafeInteger(subdivisions) ||
-    subdivisions < 1 ||
-    subdivisions > 1024
-  )
+  if (subdivisions < 1 || subdivisions > 1024)
     throw new Error("Curve length subdivisions must be an integer in [1,1024]");
   if (pieces.length === 0)
     throw new Error("Curve length needs an original piece");
 
-  // Closed finite derivative charts are admitted before either numerical observation.
+  // Closed derivative charts are admitted before either numerical observation.
   for (const piece of pieces) {
-    if (!piece || !piece.domain || typeof piece.derivative !== "function")
-      throw new Error("Curve length needs complete original derivative pieces");
     const {
       start: a,
       end: b,
     }: IAutoMovieMeasureCurveLength64.IPieces[number]["domain"] = piece.domain;
-    if (
-      !Number.isFinite(a) ||
-      !Number.isFinite(b) ||
-      !(b > a) ||
-      !Number.isFinite(b - a)
-    )
-      throw new Error(
-        "Curve length needs finite increasing representable domains",
-      );
+    // A finite domain can still overflow its own width.
+    if (b <= a || b - a === Infinity)
+      throw new Error("Curve length needs increasing representable domains");
   }
   const measured: IAutoMovieCurveLengthQuadrature64.IMeasureResult =
     AutoMovieEngineCurveLengthQuadrature64.measure(pieces, subdivisions, true);
-  if (measured.nonfiniteDerivative)
+  if (measured.overflowedDerivative)
     throw new Error(
-      "Curve length needs finite original world derivatives and speed",
+      "Curve length original world derivatives or speed overflow",
     );
   if (measured.collapsedNode)
     throw new Error(
       "Curve length quadrature nodes are not representable inside their panels",
     );
-  if (measured.nonfiniteContribution || measured.underflowingContribution)
+  if (measured.overflowedContribution || measured.underflowingContribution)
     throw new Error(
       "Curve speed integration contribution is not representable",
     );
-  if (!Number.isFinite(measured.coarseMm) || !Number.isFinite(measured.fineMm))
+  // Detects overflow of this code's own integration, not an invalid input.
+  if (measured.coarseMm === Infinity || measured.fineMm === Infinity)
     throw new Error("Curve speed integration overflow");
   return {
     lengthMm: measured.fineMm,

@@ -11,12 +11,12 @@ import { nclose, throwsError } from "../../internal/predicates";
  * Scenarios:
  *
  * 1. A two-point, three-millimetre segment uses the one allowed span.
- * 2. Malformed tolerances, span counts, corner indices and coordinates fail with
- *    their own admission diagnostics and emit no correspondence.
+ * 2. A zero tolerance or span budget, an out-of-range corner and a single point
+ *    fail with their own admission diagnostics and emit no correspondence.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the shortest valid open polyline and each invalid numeric boundary.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the package fitter with one typed segment and single-field variations and observes its returned span, diagnostic and correspondence callback.
- * @evidence contracts/development/testing.md#independent-expectations The endpoint separation is three millimetres and requires one span. Safe-integer bounds reject fractional, nonfinite and unsafe counts regardless of the observed fit.
+ * @evidence contracts/development/testing.md#independent-expectations The endpoint separation is three millimetres and requires one span. Index 2 lies past the two observations, and one point has no segment.
  */
 export function test_recovery_fitting_polyline_admission(): void {
   const source: IAutoMoviePolylineFitInput = {
@@ -39,25 +39,11 @@ export function test_recovery_fitting_polyline_admission(): void {
   );
 
   const cases: [Partial<IAutoMoviePolylineFitInput>, string][] = [
-    [{ toleranceMm: Infinity }, "positive finite tolerance"],
-    [{ maxSpans: NaN }, "positive safe-integer span budget"],
-    [{ maxSpans: 1.5 }, "positive safe-integer span budget"],
-    [{ maxSpans: Infinity }, "positive safe-integer span budget"],
-    [
-      { maxSpans: Number.MAX_SAFE_INTEGER + 1 },
-      "positive safe-integer span budget",
-    ],
-    [{ corners: [0.5] }, "Corner index does not address an observation"],
-    [{ corners: [NaN] }, "Corner index does not address an observation"],
-    [
-      {
-        pointsMm: [
-          [0, 0, 0],
-          [3, Infinity, 0],
-        ],
-      },
-      "finite ordered physical observations",
-    ],
+    [{ toleranceMm: 0 }, "positive tolerance"],
+    [{ maxSpans: 0 }, "span budget of at least one"],
+    [{ corners: [2] }, "Corner index does not address an observation"],
+    [{ corners: [-1] }, "Corner index does not address an observation"],
+    [{ pointsMm: [[0, 0, 0]] }, "ordered physical observations"],
   ];
   let observations: number = 0;
   const missed: string[] = [];

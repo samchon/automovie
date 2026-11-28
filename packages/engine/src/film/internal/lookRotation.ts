@@ -22,12 +22,21 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 export function lookRotation(
   direction: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  const z: IAutoMovieVector3 = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(direction), -1);
-  if (z.x === 0 && z.y === 0 && z.z === 0) return AutoMovieEngineQuaternion.identity();
+  const z: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.normalize(direction),
+    -1,
+  );
+  if (z.x === 0 && z.y === 0 && z.z === 0)
+    return AutoMovieEngineQuaternion.identity();
   let x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, z);
-  if (AutoMovieEngineVector3.length(x) < 1e-6) x = AutoMovieEngineVector3.cross(BACK, z);
+  if (AutoMovieEngineVector3.length(x) < 1e-6)
+    x = AutoMovieEngineVector3.cross(BACK, z);
   x = AutoMovieEngineVector3.normalize(x);
   const y: IAutoMovieVector3 = AutoMovieEngineVector3.cross(z, x);
+  // Not `readBasisQuaternion`: this copy has no X-dominant branch. An aim
+  // parallel to up reaches trace 0 with X dominant, where the shared kernel
+  // would take another Shepperd branch and round differently, changing baked
+  // camera rotations.
   const trace: number = x.x + y.y + z.z;
   if (trace > 0) {
     const s: number = Math.sqrt(trace + 1) * 2;

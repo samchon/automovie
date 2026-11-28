@@ -15,22 +15,18 @@ import { motionClock } from "../../compose/internal/motionClock";
 export function prepareKneelClock<T extends IPrepareKneelClock>(
   clock: IAutoMovieMotionClock,
   phases: readonly T[],
-): (seconds: number) => { phase: T; index: number; u: number; linear: number } {
+): (seconds: number) => IPrepareKneelClockResult<T> {
   const starts: number[] = phases.map(
     (phase: T): number => clock.at(phase.name) - 1e-9,
   );
-  const intervals: ReturnType<typeof motionClock.prepare>[] =
-    phases.map(
-      (
-        phase: T,
-        index: number,
-      ): ReturnType<typeof motionClock.prepare> =>
-        motionClock.prepare(
-          clock,
-          phase.name,
-          index + 1 < phases.length ? phases[index + 1]!.name : "end",
-        ),
-    );
+  const intervals: ReturnType<typeof motionClock.prepare>[] = phases.map(
+    (phase: T, index: number): ReturnType<typeof motionClock.prepare> =>
+      motionClock.prepare(
+        clock,
+        phase.name,
+        index + 1 < phases.length ? phases[index + 1]!.name : "end",
+      ),
+  );
   return (
     seconds: number,
   ): { phase: T; index: number; u: number; linear: number } => {
@@ -57,3 +53,10 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
  * The record of `IPrepareKneelClock`'s site.
  */
 type IPrepareKneelClock = { name: string };
+
+interface IPrepareKneelClockResult<T extends IPrepareKneelClock> {
+  phase: T;
+  index: number;
+  u: number;
+  linear: number;
+}

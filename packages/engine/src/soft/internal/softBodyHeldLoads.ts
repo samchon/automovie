@@ -30,10 +30,10 @@ export function softBodyHeldLoads(
   const slots: number = AutoMovieEngineSoftBodyNeighbours.length;
   const scale: number = 1 / (props.dt * props.dt);
   const out: Map<number, IAutoMovieVector3> = new Map();
-  const add = (particle: number, x: number, y: number, z: number): void => {
+  function add(particle: number, x: number, y: number, z: number): void {
     const was: IAutoMovieVector3 = out.get(particle) ?? { x: 0, y: 0, z: 0 };
     out.set(particle, { x: was.x + x, y: was.y + y, z: was.z + z });
-  };
+  }
   for (let row: number = 0; row < rows; ++row)
     for (let column: number = 0; column < columns; ++column) {
       const particle: number = row * columns + column;

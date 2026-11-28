@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -43,8 +46,9 @@ export function crouchLegs(scope: crouchLegs.IScope): crouchLegs.AtShare {
   // the thigh's each by its share, so the ankle never passes the crouching
   // ankle: it takes the shank's tilt until it reaches it, and the heel rises
   // about the toes' joint by the rest.
-  const lift: (s: number) => number = (s: number): number =>
-    Math.max(0, shankTilt * s - dorsiflexion);
+  function lift(s: number): number {
+    return Math.max(0, shankTilt * s - dorsiflexion);
+  }
   const heading: IAutoMovieQuaternion = HumanFrame.turn(yaw);
   const sockets: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
     heel === 0
@@ -56,18 +60,13 @@ export function crouchLegs(scope: crouchLegs.IScope): crouchLegs.AtShare {
 
   // The feet at a share of the descent: each pivots about its toes' joint
   // by the heel's lift there.
-  const placements: (
+  function placements(
     posture: IAutoMovieMotionHumanPosture,
     s: number,
-  ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> = (
-    posture: IAutoMovieMotionHumanPosture,
-    s: number,
-  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> => {
-    const foot: (
+  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
+    function foot(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => {
+    ): IAutoMovieMotionHumanFoot.IPlacement {
       const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
       const flat: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: goal.point,
@@ -79,7 +78,7 @@ export function crouchLegs(scope: crouchLegs.IScope): crouchLegs.AtShare {
         : HumanFoot.pivot(
             body,
             side,
-            socket,
+            { type: "offset", offset: socket },
             AutoMovieEngineVector3.add(
               flat.ankle,
               AutoMovieEngineQuaternion.rotateVector(flat.rotation, socket),
@@ -87,16 +86,13 @@ export function crouchLegs(scope: crouchLegs.IScope): crouchLegs.AtShare {
             HumanFoot.heading(flat.rotation),
             -lift(s),
           );
-    };
+    }
     return { left: foot("left"), right: foot("right") };
-  };
-  const feet: (
+  }
+  function feet(
     posture: IAutoMovieMotionHumanPosture,
     placed: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  ) => IAutoMovieMotionHumanPosture["limbs"] = (
-    posture: IAutoMovieMotionHumanPosture,
-    placed: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  ): IAutoMovieMotionHumanPosture["limbs"] => {
+  ): IAutoMovieMotionHumanPosture["limbs"] {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const side of ["left", "right"] as const)
       limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
@@ -107,7 +103,7 @@ export function crouchLegs(scope: crouchLegs.IScope): crouchLegs.AtShare {
         true,
       );
     return limbs;
-  };
+  }
 
   // The hip joints over each ankle at a share, from the leg's two lengths
   // at the share's tilts, averaged over the two legs. The standing legs
@@ -118,23 +114,21 @@ export function crouchLegs(scope: crouchLegs.IScope): crouchLegs.AtShare {
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: 0, y: 0, z: 1 },
   );
-  const rad: (deg: number) => number = (deg: number): number =>
-    (deg * Math.PI) / 180;
+  function rad(deg: number): number {
+    return (deg * Math.PI) / 180;
+  }
   const joints: ReturnType<typeof hipJoints> = hipJoints(
     body,
     standing.root,
     heading,
   );
-  const over: (
-    s: number,
-    placed?: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  ) => IAutoMovieVector3 = (
+  function over(
     s: number,
     placed: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = placements(standing, s),
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const shank: number = rad(shankTilt * s);
     const thigh: number = rad(thighTilt * s);
     const vertical: IAutoMovieVector3 = {
@@ -154,23 +148,24 @@ export function crouchLegs(scope: crouchLegs.IScope): crouchLegs.AtShare {
       );
       out = AutoMovieEngineVector3.add(
         out,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(hip, joints[side]), 0.5),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(hip, joints[side]),
+          0.5,
+        ),
       );
     }
     return out;
-  };
+  }
   const start: IAutoMovieVector3 = over(0);
-  const move: (
+  function move(
     s: number,
     placed?: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  ) => IAutoMovieVector3 = (
-    s: number,
-    placed?: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.subtract(over(s, placed), start),
       AutoMovieEngineVector3.scale(start, s),
     );
+  }
 
   /*
    * Bind fixed raw geometry for one share; every inclination still tips the

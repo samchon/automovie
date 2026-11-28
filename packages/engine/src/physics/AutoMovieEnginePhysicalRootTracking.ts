@@ -12,33 +12,32 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
+import { AutoMovieEnginePhysicalRootDemand } from "./AutoMovieEnginePhysicalRootDemand";
+import { AutoMovieEnginePhysicalRootServo } from "./AutoMovieEnginePhysicalRootServo";
+import type { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
 import { distributePhysicalSupportWrench } from "./internal/distributePhysicalSupportWrench";
-import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
-import { AutoMovieEnginePhysicalRootDemand } from "./AutoMovieEnginePhysicalRootDemand";
-
-import { AutoMovieEnginePhysicalRootServo } from "./AutoMovieEnginePhysicalRootServo";
-
-import type { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 
 /** The root tracker's stance moment and input. */
 export namespace AutoMovieEnginePhysicalRootTracking {
   /**
-   * Realize one bounded root demand through an external wrench, or under internal
-   * actuation as the root task of the motors' whole-body solve.
+   * Realize one bounded root demand through an external wrench, or under
+   * internal actuation as the root task of the motors' whole-body solve.
    *
    * The demand is computed by pure functions: the trunk's servo
-   * (`AutoMovieEnginePhysicalRootServo`), the stance's or the mass centre's momentum task and
-   * the centre-of-pressure integral after it (`AutoMovieEnginePhysicalRootDemand`), and the
-   * task's support transitions and force bounds (`physicalRootTransitions`,
-   * `physicalRootBounds`). This function applies them: it sets the task on the
-   * world, writes the integral back into the caller's state, records the task's
-   * feasible split as a diagnostic at the cache's instants, or applies the
-   * external wrench to the root.
+   * (`AutoMovieEnginePhysicalRootServo`), the stance's or the mass centre's
+   * momentum task and the centre-of-pressure integral after it
+   * (`AutoMovieEnginePhysicalRootDemand`), and the task's support transitions
+   * and force bounds (`physicalRootTransitions`, `physicalRootBounds`). This
+   * function applies them: it sets the task on the world, writes the integral
+   * back into the caller's state, records the task's feasible split as a
+   * diagnostic at the cache's instants, or applies the external wrench to the
+   * root.
    *
    * @param input The pre-integration state the endpoint and joint controllers
    *   use.
@@ -57,18 +56,19 @@ export namespace AutoMovieEnginePhysicalRootTracking {
       rootIntent.pose.position,
       input.rootShift ?? { x: 0, y: 0, z: 0 },
     );
-    const servo: AutoMovieEnginePhysicalRootServo.IResult = AutoMovieEnginePhysicalRootServo.compute({
-      body,
-      base,
-      rootDynamic,
-      rootIntent,
-      strength,
-      internal: !!actuation,
-      ...(input.seating ? { seating: input.seating } : {}),
-      ...(input.planted ? { planted: input.planted } : {}),
-      swinging,
-      dt: input.dt,
-    });
+    const servo: AutoMovieEnginePhysicalRootServo.IResult =
+      AutoMovieEnginePhysicalRootServo.compute({
+        body,
+        base,
+        rootDynamic,
+        rootIntent,
+        strength,
+        internal: !!actuation,
+        ...(input.seating ? { seating: input.seating } : {}),
+        ...(input.planted ? { planted: input.planted } : {}),
+        swinging,
+        dt: input.dt,
+      });
     if (actuation && rootDynamic) {
       const limbs: IAutoMovieFootfallPattern["limbs"][number][] = (
         body.supportTracking?.pattern ?? body.balance!.pattern
@@ -78,9 +78,8 @@ export namespace AutoMovieEnginePhysicalRootTracking {
           !input.target.unavailableSupports?.includes(limb.bone) &&
           (input.target.supportStrength?.[limb.bone] ?? 1) > 0,
       );
-      const segments: ReadonlyMap<string, AutoMovieEngineXpbdBody> = bound.segments.get(
-        body.id,
-      )!;
+      const segments: ReadonlyMap<string, AutoMovieEngineXpbdBody> =
+        bound.segments.get(body.id)!;
 
       // The capture-point controller is initialized whenever its walking state
       // changes, as IHMC initializes it on every new ICP plan
@@ -88,74 +87,76 @@ export namespace AutoMovieEnginePhysicalRootTracking {
       // `ICPController.initialize` l.232-236): here, when the swinging limbs
       // change.
       const key: string = swinging.join("+");
-      const icp: AutoMovieEnginePhysicalIcpController.IState | undefined = input.icp
-        ? input.icp.key === key
-          ? input.icp
-          : AutoMovieEnginePhysicalIcpController.initialize(input.icp)
-        : undefined;
-      const demand: AutoMovieEnginePhysicalRootDemand.IResult = AutoMovieEnginePhysicalRootDemand.compute({
-        settings: input.settings,
-        body,
-        segments,
-        base,
-        root: bound.order.get(body.id)![0]!.bone,
-        rootIntent,
-        rootGoal,
-        strength,
-        stance: limbs,
-        ...(input.seating ? { seating: input.seating } : {}),
-        ...(input.planted ? { planted: input.planted } : {}),
-        ...(input.center ? { center: input.center } : {}),
-        ...(input.landed !== undefined ? { landed: input.landed } : {}),
-        ...(input.integral ? { integral: input.integral } : {}),
-        ...(icp
-          ? {
-              icp: {
-                state: icp,
-                ...(input.desired ? { desired: input.desired } : {}),
-              },
-            }
-          : {}),
-        ...(input.omega !== undefined ? { omega: input.omega } : {}),
-        ...(input.pushed !== undefined ? { pushed: input.pushed } : {}),
-        supports: input.supports,
-        swinging,
-        moment: AutoMovieEnginePhysicalRootTracking.moment({
-          trunk: servo.orientation,
-          swings: swinging.map(
-            (bone: string): IAutoMovieVector3 =>
-              swingHip(body, segments, bone, actuation),
-          ),
-        }),
-        orientation: servo.orientation,
-        intended: servo.intended,
-        goals: input.goals,
-        seconds: input.seconds,
-        dt: input.dt,
-        ...(input.trace ? { trace: input.trace } : {}),
-      });
+      const icp: AutoMovieEnginePhysicalIcpController.IState | undefined =
+        input.icp
+          ? input.icp.key === key
+            ? input.icp
+            : AutoMovieEnginePhysicalIcpController.initialize(input.icp)
+          : undefined;
+      const demand: AutoMovieEnginePhysicalRootDemand.IResult =
+        AutoMovieEnginePhysicalRootDemand.compute({
+          settings: input.settings,
+          body,
+          segments,
+          base,
+          root: bound.order.get(body.id)![0]!.bone,
+          rootIntent,
+          rootGoal,
+          strength,
+          stance: limbs,
+          ...(input.seating ? { seating: input.seating } : {}),
+          ...(input.planted ? { planted: input.planted } : {}),
+          ...(input.center ? { center: input.center } : {}),
+          ...(input.landed !== undefined ? { landed: input.landed } : {}),
+          ...(input.integral ? { integral: input.integral } : {}),
+          ...(icp
+            ? {
+                icp: {
+                  state: icp,
+                  ...(input.desired ? { desired: input.desired } : {}),
+                },
+              }
+            : {}),
+          ...(input.omega !== undefined ? { omega: input.omega } : {}),
+          ...(input.pushed !== undefined ? { pushed: input.pushed } : {}),
+          supports: input.supports,
+          swinging,
+          moment: AutoMovieEnginePhysicalRootTracking.moment({
+            trunk: servo.orientation,
+            swings: swinging.map(
+              (bone: string): IAutoMovieVector3 =>
+                swingHip(body, segments, bone, actuation),
+            ),
+          }),
+          orientation: servo.orientation,
+          intended: servo.intended,
+          goals: input.goals,
+          seconds: input.seconds,
+          dt: input.dt,
+          ...(input.trace ? { trace: input.trace } : {}),
+        });
 
       // The integral and the controller are the caller's state, advanced in
       // place.
       if (input.integral && demand.integral)
         Object.assign(input.integral, demand.integral);
-      if (input.icp && demand.icp) Object.assign(input.icp, demand.icp, { key });
+      if (input.icp && demand.icp)
+        Object.assign(input.icp, demand.icp, { key });
       submit(input, limbs, demand.wrench);
       return demand.release ? { release: demand.release } : {};
     }
     if (rootDynamic && !actuation) {
-      const wrench: { force: IAutoMovieVector3; torque: IAutoMovieVector3 } =
-        AutoMovieEnginePhysics.physicalRootExternal({
-          settings: input.settings,
-          body,
-          base,
-          rootGoal,
-          rootIntent,
-          strength,
-          orientation: servo.orientation,
-          gravity: input.gravity,
-          dt: input.dt,
-        });
+      const wrench: ITrackWrench = AutoMovieEnginePhysics.physicalRootExternal({
+        settings: input.settings,
+        body,
+        base,
+        rootGoal,
+        rootIntent,
+        strength,
+        orientation: servo.orientation,
+        gravity: input.gravity,
+        dt: input.dt,
+      });
       base.addForce(wrench.force);
       base.addTorque(wrench.torque);
     }
@@ -170,18 +171,15 @@ export namespace AutoMovieEnginePhysicalRootTracking {
    * reaction, tau_stance = -tau_torso - tau_swing (Yin, Loken and van de Panne
    * 2007, Section 3.2; Pratt et al., M2V2, Sections VII-D2 and VII-E4); the
    * centre of pressure's room bounds what is borne
-   * (`AutoMovieEnginePhysicalStanceAllocation.allocate`). A swing hip's own demand is carried
-   * whole and never trimmed to make room for the trunk: the swing keeps its own
-   * task.
+   * (`AutoMovieEnginePhysicalStanceAllocation.allocate`). A swing hip's own
+   * demand is carried whole and never trimmed to make room for the trunk: the
+   * swing keeps its own task.
    *
    * @param input The trunk's servo moment and each swinging hip's torque on its
    *   thigh, world N m.
    * @returns Their sum, world N m.
    */
-  export function moment(input: {
-    trunk: IAutoMovieVector3;
-    swings: readonly IAutoMovieVector3[];
-  }): IAutoMovieVector3 {
+  export function moment(input: IMomentInput): IAutoMovieVector3 {
     return input.swings.reduce(
       (sum: IAutoMovieVector3, hip: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(sum, hip),
@@ -221,21 +219,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
     /**
      * Each stance foot's seating and its ramped bearing and flatness shares
      * (`advancePhysicalBalance`).
-     */ seating?: Readonly<
-      Record<
-        string,
-        {
-          seated: boolean;
-          since: number;
-          bearing?: number;
-          flat?: number;
-          load?: number;
-          entry?: number;
-          relief?: number;
-          anchor?: { point: IAutoMovieVector3; rotation: IAutoMovieQuaternion };
-        }
-      >
-    >;
+     */ seating?: Readonly<Record<string, IInputSeatingEntry>>;
     /**
      * The authored pose's centre of mass, world metres, moved with any landed
      * step; internal actuation balances it.
@@ -250,7 +234,8 @@ export namespace AutoMovieEnginePhysicalRootTracking {
      */ integral?: AutoMovieEnginePhysicalStanceBalance.IIntegral;
     /**
      * The capture-point feedback controller's persisted state and the walking
-     * state it last ran in, advanced in place (`AutoMovieEnginePhysicalBipedPressure`).
+     * state it last ran in, advanced in place
+     * (`AutoMovieEnginePhysicalBipedPressure`).
      */ icp?: AutoMovieEnginePhysicalIcpController.IState & {
       key: string;
     };
@@ -297,9 +282,42 @@ export namespace AutoMovieEnginePhysicalRootTracking {
 
   /** The desired object of {@link IInput}. */
   export type IInputDesired = {
-    position: { x: number; z: number };
-    velocity: { x: number; z: number };
+    position: IInputDesiredPosition;
+    velocity: IInputDesiredVelocity;
   };
+
+  export type IInputDesiredVelocity = { x: number; z: number };
+
+  export type IInputDesiredPosition = { x: number; z: number };
+
+  /** The `seating` of `IInput`. */
+  export interface IInputSeatingEntry {
+    seated: boolean;
+    since: number;
+    bearing?: number;
+    flat?: number;
+    load?: number;
+    entry?: number;
+    relief?: number;
+    anchor?: IInputSeatingEntryAnchor;
+  }
+
+  interface ITrackWrench {
+    force: IAutoMovieVector3;
+    torque: IAutoMovieVector3;
+  }
+
+  /** The `input` argument of `moment`. */
+  export interface IMomentInput {
+    trunk: IAutoMovieVector3;
+    swings: readonly IAutoMovieVector3[];
+  }
+
+  /** The `anchor` of `seating` of `IInput`. */
+  export interface IInputSeatingEntryAnchor {
+    point: IAutoMovieVector3;
+    rotation: IAutoMovieQuaternion;
+  }
 }
 
 /*

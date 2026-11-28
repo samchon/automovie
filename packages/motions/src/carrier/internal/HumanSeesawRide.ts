@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -34,12 +38,17 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * For a ride the seat refuses.
  */
 export function HumanSeesawRide(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): Plan {
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.ISeesawRideParams>,
+): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const { on, seat, hands, duration: seconds }: Params = context.params;
+  const {
+    on,
+    seat,
+    hands,
+    duration: seconds,
+  }: IAutoMovieMotionHumanPlayground.ISeesawRideParams = context.params;
   const ground: number = context.params.ground ?? 0;
-  const ride: Plan = HumanRide.ride.plan({
+  const ride: IAutoMovieMotionHumanActionPlan = HumanRide.ride.plan({
     ...context,
     params: { on, duration: seconds, seat, hands },
   });
@@ -53,9 +62,9 @@ export function HumanSeesawRide(
     number,
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
   > = new Map();
-  const soles = (
+  function soles(
     time: number,
-  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket> => {
+  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket> {
     const kept:
       | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
       | undefined = seen.get(time);
@@ -63,12 +72,13 @@ export function HumanSeesawRide(
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = posed(
       resolveHumanPosture(body, ride.posture(time)),
     );
-    const lower = (
+    function lower(
       side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.ISocket =>
-      HumanFoot.sockets(body, bones, side).reduce((a, b) =>
+    ): IAutoMovieMotionHumanFoot.ISocket {
+      return HumanFoot.sockets(body, bones, side).reduce((a, b) =>
         a.point.y <= b.point.y ? a : b,
       );
+    }
     const result: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.ISocket
@@ -78,9 +88,9 @@ export function HumanSeesawRide(
     };
     seen.set(time, result);
     return result;
-  };
-  const low = (side: AutoMovieHumanSide): ILow[] =>
-    HumanMaterialContact.intervals(
+  }
+  function low(side: AutoMovieHumanSide): ILow[] {
+    return HumanMaterialContact.intervals(
       0,
       ride.duration,
       (time: number): number => soles(time)[side].point.y - ground,
@@ -104,17 +114,13 @@ export function HumanSeesawRide(
         offset: HumanFoot.offset(body, side, socket.socket),
       };
     });
+  }
   const lows: Record<AutoMovieHumanSide, ILow[]> = {
     left: low("left"),
     right: low("right"),
   };
   seen.clear();
-  const reader = (
-    side: AutoMovieHumanSide,
-  ): {
-    held(time: number): ILow | undefined;
-    near(time: number): ILow | undefined;
-  } => {
+  function reader(side: AutoMovieHumanSide): IHumanSeesawRideReaderResult {
     const phases: ILow[] = lows[side];
     const held: (time: number) => ILow | undefined =
       PreparedHumanIntervals.first(phases);
@@ -129,7 +135,7 @@ export function HumanSeesawRide(
       held,
       near: (time: number): ILow | undefined => nearby(time)?.phase,
     };
-  };
+  }
   const left: ReturnType<typeof reader> = reader("left");
   const right: ReturnType<typeof reader> = reader("right");
   const contacts: IAutoMovieMotionHumanContactWindow[] = ride.contacts.filter(
@@ -157,9 +163,9 @@ export function HumanSeesawRide(
   return {
     ...ride,
     contacts,
-    posture: (at: number): Posture => {
-      const posture: Posture = ride.posture(at);
-      const limbs: Posture["limbs"] = { ...posture.limbs };
+    posture: (at: number): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = ride.posture(at);
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       for (const side of ["left", "right"] as const) {
         const track: ReturnType<typeof reader> = side === "left" ? left : right;
         const held: ILow | undefined = track.held(at);
@@ -169,15 +175,22 @@ export function HumanSeesawRide(
           held !== undefined
             ? 1
             : at < interval.from
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(1 - (interval.from - at) / PLACE)
-              : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((at - interval.to) / PLACE);
+              ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                  1 - (interval.from - at) / PLACE,
+                )
+              : 1 -
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (at - interval.to) / PLACE,
+                );
         const goal: IAutoMovieVector3 = interval.planted.ankle;
         const carried: IAutoMovieHumanLimbGoal | undefined =
           posture.limbs[`${side}Leg`];
-        const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          interval.planted.rotation,
-          { x: 0, y: 0, z: body.measure.thigh },
-        );
+        const forward: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(interval.planted.rotation, {
+            x: 0,
+            y: 0,
+            z: body.measure.thigh,
+          });
         const knee: IAutoMovieVector3 = {
           ...AutoMovieEngineVector3.add(goal, forward),
           y: Math.max(goal.y + body.measure.shank, posture.root.y),
@@ -195,11 +208,14 @@ export function HumanSeesawRide(
                 ...carried,
                 // The foot comes down onto the ground and lifts off it on
                 // an arc, never dragging across it.
-                point: AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(carried.point, goal, share), {
-                  x: 0,
-                  y: LIFT * Math.sin(Math.PI * share),
-                  z: 0,
-                }),
+                point: AutoMovieEngineVector3.add(
+                  AutoMovieEngineVector3.lerp(carried.point, goal, share),
+                  {
+                    x: 0,
+                    y: LIFT * Math.sin(Math.PI * share),
+                    z: 0,
+                  },
+                ),
                 bend: AutoMovieEngineVector3.lerp(carried.bend, knee, share),
                 rotation:
                   carried.rotation === undefined
@@ -217,10 +233,6 @@ export function HumanSeesawRide(
     },
   };
 }
-type Params = IAutoMovieMotionHumanPlayground.ISeesawRideParams;
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;
 
 /*
  * Feet and toes needed to read the displayed soles.
@@ -271,4 +283,9 @@ interface ILow {
    * The fixed sole offset from the planted ankle, in the foot's frame.
    */
   offset: IAutoMovieVector3;
+}
+
+interface IHumanSeesawRideReaderResult {
+  held(time: number): ILow | undefined;
+  near(time: number): ILow | undefined;
 }

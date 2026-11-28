@@ -7,32 +7,42 @@
  * never mistaken for a clean sheet.
  */
 export type IAutoMovieDesignAnalysisOutcome =
-  | {
-      /** The reading ran and produced candidates. */
-      status: "observed";
+  | IAutoMovieDesignAnalysisOutcome.IObserved
+  | IAutoMovieDesignAnalysisOutcome.IUnsupported
+  | IAutoMovieDesignAnalysisOutcome.INotRun;
 
-      /**
-       * Candidate ids this analysis produced; at least one, each resolving in
-       * the document and named once.
-       *
-       * An analysis reads one frame, so every candidate here is built from
-       * marks on that same frame. Correlating two sheets is the authored
-       * building's job through {@link IAutoMovieDesignEvidence}, which may cite
-       * candidates from any frame of any document.
-       */
-      candidates: string[];
-    }
-  | {
-      /** This host cannot perform the reading at all. */
-      status: "unsupported";
+export namespace IAutoMovieDesignAnalysisOutcome {
+  export interface IObserved {
+    /** The reading ran and produced candidates. */
+    success: true;
 
-      /** Non-blank statement of what is missing. */
-      reason: string;
-    }
-  | {
-      /** The reading is possible but was not executed. */
-      status: "not-run";
+    /**
+     * Candidate ids this analysis produced; at least one, each resolving in the
+     * document and named once.
+     *
+     * An analysis reads one frame, so every candidate here is built from marks
+     * on that same frame. Correlating two sheets is the authored building's job
+     * through {@link IAutoMovieDesignEvidence}, which may cite candidates from
+     * any frame of any document.
+     */
+    candidates: string[];
+  }
 
-      /** Non-blank statement of why it was skipped. */
-      reason: string;
-    };
+  export interface IUnsupported {
+    /** This host cannot perform the reading at all. */
+    success: false;
+    type: "unsupported";
+
+    /** Non-blank statement of what is missing. */
+    reason: string;
+  }
+
+  export interface INotRun {
+    /** The reading is possible but was not executed. */
+    success: false;
+    type: "not-run";
+
+    /** Non-blank statement of why it was skipped. */
+    reason: string;
+  }
+}

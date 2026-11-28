@@ -37,13 +37,10 @@ export function prepareSupportFloor(
    * Read each newly held floor datum once on this exact key, preserving first
    * contact identity.
    */
-  const recordFloors: (
+  function recordFloors(
     posture: IAutoMovieMotionHumanPosture,
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-  ) => void = (
-    posture: IAutoMovieMotionHumanPosture,
-    contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-  ): void => {
+  ): void {
     const pending: Set<string> = new Set();
     const added: IFloorDatum[] = [];
     for (const contact of contacts) {
@@ -63,7 +60,7 @@ export function prepareSupportFloor(
     );
     for (let i: number = 0; i < added.length; ++i)
       laid.set(added[i]!.id, points[i]!);
-  };
+  }
   // The film names the lying window "back" in every orientation. Its
   // world support identifies the ground, and the displayed trunk tells
   // which surface is already bearing on it.
@@ -160,11 +157,13 @@ function sameFrame(
   return (
     b.kind === "person" &&
     a.subject === b.subject &&
-    ("region" in a
-      ? "region" in b && a.region === b.region
-      : "bone" in b && a.bone === b.bone)
+    // Each destination declares the other as `never`, so equal fields mean
+    // the same region or the same bone.
+    a.region === b.region &&
+    a.bone === b.bone
   );
 }
+
 /*
  * A support sequence's own instantaneous floor targets.
  */

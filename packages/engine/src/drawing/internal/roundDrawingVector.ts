@@ -11,10 +11,12 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * Parameter vector: World vector or point.
  * Returns: A new vector on the grid.
  */
-export const roundDrawingVector = (
+export function roundDrawingVector(
   vector: IAutoMovieVector3,
-): IAutoMovieVector3 => ({
-  x: roundDrawingScalar(vector.x),
-  y: roundDrawingScalar(vector.y),
-  z: roundDrawingScalar(vector.z),
-});
+): IAutoMovieVector3 {
+  return {
+    x: roundDrawingScalar(vector.x),
+    y: roundDrawingScalar(vector.y),
+    z: roundDrawingScalar(vector.z),
+  };
+}

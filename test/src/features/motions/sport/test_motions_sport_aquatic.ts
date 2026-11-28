@@ -1,5 +1,8 @@
 import { AutoMovieArchetypePoolEdge } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,32 +19,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  AquaticCrew
-} from "../../../../../packages/motions/src/sport/internal/AquaticCrew";
-import {
-  AquaticEdge
-} from "../../../../../packages/motions/src/sport/internal/AquaticEdge";
-import {
-  AquaticPosture
-} from "../../../../../packages/motions/src/sport/internal/AquaticPosture";
-import {
-  AquaticTeamBase
-} from "../../../../../packages/motions/src/sport/internal/AquaticTeamBase";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  HumanHand
-} from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import {
-  aquatic
-} from "../../../../../packages/motions/src/sport/internal/aquatic";
-import {
-  aquaticArtisticSchedule
-} from "../../../../../packages/motions/src/sport/internal/aquaticArtisticSchedule";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { AquaticCrew } from "../../../../../packages/motions/src/sport/internal/AquaticCrew";
+import { AquaticEdge } from "../../../../../packages/motions/src/sport/internal/AquaticEdge";
+import { AquaticPosture } from "../../../../../packages/motions/src/sport/internal/AquaticPosture";
+import { AquaticTeamBase } from "../../../../../packages/motions/src/sport/internal/AquaticTeamBase";
+import { aquatic } from "../../../../../packages/motions/src/sport/internal/aquatic";
+import { aquaticArtisticSchedule } from "../../../../../packages/motions/src/sport/internal/aquaticArtisticSchedule";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -230,13 +217,16 @@ export async function test_motions_sport_aquatic(): Promise<void> {
     "leftBase",
     { role: "base", phase: 1 },
   );
-  const at = (
+  function at(
     schedule: aquaticArtisticSchedule.ISchedule,
     name: string,
-  ): number =>
-    schedule.events.find(
-      (e: IAutoMovieMotionEvent): boolean => e.name === name,
-    )!.share * aquaticArtisticSchedule.DURATION;
+  ): number {
+    return (
+      schedule.events.find(
+        (e: IAutoMovieMotionEvent): boolean => e.name === name,
+      )!.share * aquaticArtisticSchedule.DURATION
+    );
+  }
   TestValidator.predicate(
     "the shared grip",
     nclose(at(flyer, "figure"), 2.65, 1e-12) &&
@@ -287,18 +277,25 @@ async function wallTurn(): Promise<void> {
         at: { x: -5, y: 0.3, z: 0 },
         yaw: 90,
         props: [
-          AutoMovieMotionHumanObject.prop("wall", AutoMovieArchetypePoolEdge.create({ kind: "deckEdge" }), {
-            at: { x: 0, y: 0, z: 0 },
-            yaw: -90,
-            fixed: true,
-          }),
+          AutoMovieMotionHumanObject.prop(
+            "wall",
+            AutoMovieArchetypePoolEdge.create({ kind: "deckEdge" }),
+            {
+              at: { x: 0, y: 0, z: 0 },
+              yaw: -90,
+              fixed: true,
+            },
+          ),
         ],
       },
     );
   const turn: IAutoMovieMotionHumanActionPlan = aquatic.plan(context);
-  const at = (name: string): number =>
-    turn.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
-      .share * turn.duration;
+  function at(name: string): number {
+    return (
+      turn.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
+        .share * turn.duration
+    );
+  }
   const touch: number = at("twoHandTouch");
   const plant: number = at("wallPlant");
   const push: number = at("pushOff");
@@ -308,11 +305,11 @@ async function wallTurn(): Promise<void> {
     "leftFoot",
     "rightFoot",
   ]);
-  const shown = (
+  function shown(
     seconds: number,
     kind: "Hand" | "Foot",
     side: AutoMovieHumanSide,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const part: AutoMovieHumanoidBone = `${side}${kind}`;
     const bone: IAutoMovieResolvedBone = bones(turn.posture(seconds)).get(
       part,
@@ -325,7 +322,7 @@ async function wallTurn(): Promise<void> {
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, offset),
     );
-  };
+  }
   for (const side of HumanHand.SIDES) {
     TestValidator.predicate(
       `the ${side} palm meets the named wall`,

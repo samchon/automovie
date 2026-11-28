@@ -5,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
+
 /*
  * Form a shared bicubic atlas from cubic centre and ellipse-radius profiles.
  * Each quarter uses the tangent-matching circular cubic with k = 4 (sqrt(2) -
@@ -26,11 +28,8 @@ export function createEllipticLoftAtlas(
   if (
     !input.loft.spans.length ||
     !input.topologyDomain.trim() ||
-    !Number.isFinite(input.tolerance) ||
     input.tolerance <= 0 ||
-    !Number.isSafeInteger(input.maxCells) ||
     input.maxCells <= 0 ||
-    !Number.isSafeInteger(input.maxVertices) ||
     input.maxVertices <= 0
   )
     throw new Error(
@@ -49,28 +48,18 @@ export function createEllipticLoftAtlas(
     const previous: IAutoMovieEllipticLoft["spans"][number] | undefined =
       input.loft.spans[index - 1];
     if (
-      !span?.interval ||
-      !Number.isFinite(span.interval.lowerY) ||
-      !Number.isFinite(span.interval.upperY) ||
-      !(span.interval.lowerY < span.interval.upperY) ||
+      span.interval.lowerY >= span.interval.upperY ||
       (previous !== undefined &&
         previous.interval.upperY !== span.interval.lowerY)
     )
       throw new Error(
-        "Elliptic loft intervals must be finite, increasing and exactly adjacent",
+        "Elliptic loft intervals must be increasing and exactly adjacent",
       );
     for (const field of fields) {
-      if (!Array.isArray(span[field]) || span[field].length !== 4)
-        throw new Error("Every elliptic profile needs four Bernstein controls");
       for (let control: number = 0; control < 4; control++) {
         const value: number = span[field][control];
-        if (
-          !Number.isFinite(value) ||
-          ((field === "radiusX" || field === "radiusZ") && value <= 0)
-        )
-          throw new Error(
-            "Elliptic radii need positive finite controls and centres need finite controls",
-          );
+        if ((field === "radiusX" || field === "radiusZ") && value <= 0)
+          throw new Error("Elliptic radii need positive controls");
         if (field === "radiusX" || field === "radiusZ")
           maximumRadius = Math.max(maximumRadius, value);
       }
@@ -109,11 +98,19 @@ export function createEllipticLoftAtlas(
           : row === 3
             ? upperY
             : lowerY + (upperY - lowerY) * t;
-      if (!Number.isFinite(y)) y = lowerY * (1 - t) + upperY * t;
+      // Overflow of this code's own span difference selects the convex form;
+      // this never judges an input.
+      if (y === Infinity) y = lowerY * (1 - t) + upperY * t;
       for (const angular of circle) {
         const x: number = span.centreX[row] + span.radiusX[row] * angular[0];
         const z: number = span.centreZ[row] + span.radiusZ[row] * angular[1];
-        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+        // Detects overflow of this code's own control placement, not an
+        // invalid input.
+        if (
+          overflowsBinary64(x) ||
+          overflowsBinary64(y) ||
+          overflowsBinary64(z)
+        )
           throw new Error(
             "Elliptic loft coefficient is not representable in model metres",
           );

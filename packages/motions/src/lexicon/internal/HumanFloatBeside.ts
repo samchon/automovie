@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineHumanoidSurfaceRays,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -38,6 +38,7 @@ import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import { HumanFloatBesideForm } from "./HumanFloatBesideForm";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { humanFloatBesideAdmit } from "./humanFloatBesideAdmit";
 
 /*
@@ -87,7 +88,7 @@ function planHumanFloatBeside(
   const part: IAutoMovieAffordance | undefined = support.prop.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === hold,
   );
-  if (part === undefined || !(part.aperture! > 0))
+  if (part === undefined || part.aperture! <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "hold",
@@ -102,7 +103,7 @@ function planHumanFloatBeside(
   const sign: number = side === "left" ? 1 : -1;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const first: IAutoMovieRigidTransform = support.frame(context.start);
-  const { gripsAt, closures }: HumanRideHands.IHands = HumanRideHands(
+  const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
       params: { on, duration: seconds, hands: { [near]: hold } },
@@ -115,30 +116,37 @@ function planHumanFloatBeside(
   );
 
   // The float shape at a fixed root, its legs at a share of their flutter.
-  const shape = (swing: number): IAutoMovieMotionHumanPosture => ({
-    ...AquaticPosture.key(
-      entry,
-      ExerciseKey.from(
-        body,
-        { pitch: HumanFloatBesideForm.PITCH, neck: HumanFloatBesideForm.NECK },
-        { shoulder: 40, raise: 20, elbow: 30 },
-        {
-          hip:
-            HumanFloatBesideForm.HIP[0] + HumanFloatBesideForm.HIP[1] * swing,
-          knee:
-            HumanFloatBesideForm.KNEE[0] + HumanFloatBesideForm.KNEE[1] * swing,
-        },
-        {
-          hip:
-            HumanFloatBesideForm.HIP[0] - HumanFloatBesideForm.HIP[1] * swing,
-          knee:
-            HumanFloatBesideForm.KNEE[0] - HumanFloatBesideForm.KNEE[1] * swing,
-        },
+  function shape(swing: number): IAutoMovieMotionHumanPosture {
+    return {
+      ...AquaticPosture.key(
+        entry,
+        ExerciseKey.from(
+          body,
+          {
+            pitch: HumanFloatBesideForm.PITCH,
+            neck: HumanFloatBesideForm.NECK,
+          },
+          { shoulder: 40, raise: 20, elbow: 30 },
+          {
+            hip:
+              HumanFloatBesideForm.HIP[0] + HumanFloatBesideForm.HIP[1] * swing,
+            knee:
+              HumanFloatBesideForm.KNEE[0] +
+              HumanFloatBesideForm.KNEE[1] * swing,
+          },
+          {
+            hip:
+              HumanFloatBesideForm.HIP[0] - HumanFloatBesideForm.HIP[1] * swing,
+            knee:
+              HumanFloatBesideForm.KNEE[0] -
+              HumanFloatBesideForm.KNEE[1] * swing,
+          },
+        ),
+        HumanFloatBesideForm.ORIGIN,
       ),
-      HumanFloatBesideForm.ORIGIN,
-    ),
-    yaw: 0,
-  });
+      yaw: 0,
+    };
+  }
   const still: IAutoMovieMotionHumanPosture = shape(0);
   const arm: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     AquaticPosture.markers(body, [
@@ -148,7 +156,10 @@ function planHumanFloatBeside(
     ])(still);
   const shoulder: IAutoMovieVector3 = arm.get(`${near}UpperArm`)!.worldPosition;
   const length: number =
-    AutoMovieEngineVector3.distance(shoulder, arm.get(`${near}LowerArm`)!.worldPosition) +
+    AutoMovieEngineVector3.distance(
+      shoulder,
+      arm.get(`${near}LowerArm`)!.worldPosition,
+    ) +
     AutoMovieEngineVector3.distance(
       arm.get(`${near}LowerArm`)!.worldPosition,
       arm.get(`${near}Hand`)!.worldPosition,
@@ -168,7 +179,7 @@ function planHumanFloatBeside(
   const reach: number = HumanFloatBesideForm.REACH_SHARE * length;
   const rise: number =
     gripsAt(context.start, first)[near]!.point.y - (height + shoulder.y);
-  if (!(Math.abs(rise) < reach))
+  if (Math.abs(rise) >= reach)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "hold",
@@ -203,9 +214,15 @@ function planHumanFloatBeside(
         socket.bone,
         AutoMovieEngineVector3.add(
           rest.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(rest.worldRotation, socket.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            rest.worldRotation,
+            socket.point,
+          ),
         ),
-        AutoMovieEngineQuaternion.rotateVector(rest.worldRotation, socket.normal),
+        AutoMovieEngineQuaternion.rotateVector(
+          rest.worldRotation,
+          socket.normal,
+        ),
       ),
       rest.worldPosition,
     ),
@@ -217,8 +234,14 @@ function planHumanFloatBeside(
     near,
     "palm",
   );
-  const depth: number = AutoMovieEngineVector3.dot(socketed.point, socketed.normal);
-  const ahead: number = AutoMovieEngineVector3.dot(socketed.point, socketed.forward);
+  const depth: number = AutoMovieEngineVector3.dot(
+    socketed.point,
+    socketed.normal,
+  );
+  const ahead: number = AutoMovieEngineVector3.dot(
+    socketed.point,
+    socketed.forward,
+  );
   const requested: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([socket.bone]);
 
@@ -226,11 +249,11 @@ function planHumanFloatBeside(
    * The float placed beside the held part at a film second, its legs at a share
    * of their flutter.
    */
-  const float = (
+  function float(
     frame: IAutoMovieRigidTransform,
     grip: IAutoMovieVector3,
     swing: number,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const yaw: number = heading(frame.rotation);
     const at: IAutoMovieVector3 = HumanFrame.point(
       { origin: grip, yaw },
@@ -245,7 +268,7 @@ function planHumanFloatBeside(
       yaw,
       root: { x: at.x - offset.x, y: height, z: at.z - offset.z },
     };
-  };
+  }
   // The law's goal: the near hand on the held part where the horse has it
   // at every second.
   const goals: IAutoMovieMotionHumanActionPlan = {
@@ -274,7 +297,9 @@ function planHumanFloatBeside(
       let torso: IAutoMovieMotionHumanPosture;
       if (time < transition) {
         // The seated entry is carried with the horse while it blends into the float, lifted over the saddle's side.
-        const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(time / transition);
+        const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          time / transition,
+        );
         const to: IAutoMovieMotionHumanPosture = float(frame, grip.point, 0);
         const from: IAutoMovieMotionHumanPosture = AquaticPosture.translate(
           entry,
@@ -285,11 +310,14 @@ function planHumanFloatBeside(
         );
         torso = {
           ...to,
-          root: AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(from.root, to.root, u), {
-            x: 0,
-            y: 4 * HumanFloatBesideForm.ARC * u * (1 - u),
-            z: 0,
-          }),
+          root: AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.lerp(from.root, to.root, u),
+            {
+              x: 0,
+              y: 4 * HumanFloatBesideForm.ARC * u * (1 - u),
+              z: 0,
+            },
+          ),
           yaw: from.yaw + (to.yaw - from.yaw) * u,
           pitch: from.pitch + (to.pitch - from.pitch) * u,
           roll: from.roll + (to.roll - from.roll) * u,
@@ -298,7 +326,11 @@ function planHumanFloatBeside(
             from.rotation === undefined
               ? undefined
               : {
-                  about: AutoMovieEngineVector3.lerp(from.rotation.about, to.root, u),
+                  about: AutoMovieEngineVector3.lerp(
+                    from.rotation.about,
+                    to.root,
+                    u,
+                  ),
                   turn: AutoMovieEngineQuaternion.slerp(
                     from.rotation.turn,
                     AutoMovieEngineQuaternion.identity(),
@@ -312,8 +344,9 @@ function planHumanFloatBeside(
         torso = float(
           frame,
           grip.point,
-          AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, kicking / HumanFloatBesideForm.KICK)) *
-            Math.sin((2 * Math.PI * kicking) / HumanFloatBesideForm.KICK),
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, kicking / HumanFloatBesideForm.KICK),
+          ) * Math.sin((2 * Math.PI * kicking) / HumanFloatBesideForm.KICK),
         );
       }
       // The hold seats its palm station (`CENTRE` hand lengths along the fingers) on the part; the grip it is given is moved round the part so this hand's own palm socket lands there instead.
@@ -337,7 +370,10 @@ function planHumanFloatBeside(
               across: turn,
               point: AutoMovieEngineVector3.addScaled(
                 grip.point,
-                AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(across), turn),
+                AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.normalize(across),
+                  turn,
+                ),
                 HumanMountRider.CENTRE * body.measure.hand - ahead,
               ),
             };
@@ -380,18 +416,30 @@ function planHumanFloatBeside(
       const axis: IAutoMovieVector3 =
         grip.axis ??
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(frame.rotation, part.frame.rotation),
+          AutoMovieEngineQuaternion.multiply(
+            frame.rotation,
+            part.frame.rotation,
+          ),
           { x: 1, y: 0, z: 0 },
         );
       const along: number = Math.max(
         -run,
-        Math.min(run, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(skin, grip.point), axis)),
+        Math.min(
+          run,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(skin, grip.point),
+            axis,
+          ),
+        ),
       );
       const miss: number = Math.abs(
-        AutoMovieEngineVector3.distance(skin, AutoMovieEngineVector3.addScaled(grip.point, axis, along)) -
+        AutoMovieEngineVector3.distance(
+          skin,
+          AutoMovieEngineVector3.addScaled(grip.point, axis, along),
+        ) -
           part.aperture! / 2,
       );
-      if (!(miss <= HumanFloatBesideForm.REACH))
+      if (miss > HumanFloatBesideForm.REACH)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
           axis: "holdReach",
@@ -428,10 +476,13 @@ function planHumanFloatBeside(
  * A frame's heading about +Y, degrees, 0 facing +Z.
  */
 function heading(rotation: IAutoMovieQuaternion): number {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 }

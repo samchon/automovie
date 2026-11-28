@@ -66,7 +66,7 @@ export default function ScenesMovie(props: {
       query: params.get("q") ?? "",
     });
   }, []);
-  const change: (next: IFilter) => void = (next: IFilter): void => {
+  function change(next: IFilter): void {
     setFilter(next);
     const params: URLSearchParams = new URLSearchParams();
     if (next.setting !== null) params.set("setting", next.setting);
@@ -77,7 +77,7 @@ export default function ScenesMovie(props: {
       "",
       `${window.location.pathname}${query === "" ? "" : `?${query}`}`,
     );
-  };
+  }
 
   const playing: Set<string> = new Set(props.playing);
   const baked: Record<string, number> = props.baked;

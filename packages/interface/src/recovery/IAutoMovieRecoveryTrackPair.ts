@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageFeaturesMatchingOperation } from "..";
+import type { IAutoMovieRecoveryImageFeaturesMatching } from "..";
 
 /**
  * Search results for one ordered source pair, with independently qualified
@@ -12,8 +12,8 @@ export interface IAutoMovieRecoveryTrackPair {
   second: number;
 
   /** Directed matches using the first source as query and the second as target. */
-  forward: ReturnType<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation>;
+  forward: IAutoMovieRecoveryImageFeaturesMatching.IResult;
 
   /** Directed matches using the second source as query and the first as target. */
-  reverse: ReturnType<IAutoMovieRecoveryImageFeaturesMatchingOperation.Operation>;
+  reverse: IAutoMovieRecoveryImageFeaturesMatching.IResult;
 }

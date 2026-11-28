@@ -11,8 +11,8 @@ import type { PropShapes } from "./PropShapes";
  * bone placements through `FigureProjection`, so the still shows the
  * performance the player plays without drawing it in WebGL.
  *
- * The output is SVG text with fixed colours on its own ground, because an
- * image does not read the page's theme.
+ * The output is SVG text with fixed colours on its own ground, because an image
+ * does not read the page's theme.
  */
 export namespace FigurePoster {
   /** Width of the drawing, in its own units. */
@@ -21,7 +21,10 @@ export namespace FigurePoster {
   /** Height of the drawing. */
   export const HEIGHT: number = 360;
 
-  /** The colours of a still: its ground, the floor lines, each performer in turn, and the paths. */
+  /**
+   * The colours of a still: its ground, the floor lines, each performer in
+   * turn, and the paths.
+   */
   export const COLOUR: {
     ground: string;
     grid: string;
@@ -46,9 +49,9 @@ export namespace FigurePoster {
     ghosts?: number;
 
     /**
-     * Seconds around the key pose that the faint poses and the paths cover;
-     * the whole drawn take when absent. A long scene keeps them near the key
-     * pose, so a walk across the floor does not scatter them.
+     * Seconds around the key pose that the faint poses and the paths cover; the
+     * whole drawn take when absent. A long scene keeps them near the key pose,
+     * so a walk across the floor does not scatter them.
      */
     window?: number;
 
@@ -62,7 +65,10 @@ export namespace FigurePoster {
     "rightMiddleProximal",
   ];
 
-  /** Each limb end and the joint its reach is measured from, which choose the key pose. */
+  /**
+   * Each limb end and the joint its reach is measured from, which choose the
+   * key pose.
+   */
   const REACH: readonly [string, string][] = [
     ["leftMiddleProximal", "chest"],
     ["rightMiddleProximal", "chest"],
@@ -149,12 +155,12 @@ export namespace FigurePoster {
       ) * 0.92;
     const cx: number = (box.x0 + box.x1) / 2;
     const cy: number = (box.y0 + box.y1) / 2;
-    const px: (p: FigureProjection.IPoint) => [string, string] = (
-      p: FigureProjection.IPoint,
-    ): [string, string] => [
-      round(WIDTH / 2 + (p.x - cx) * scale),
-      round(HEIGHT / 2 - (p.y - cy) * scale),
-    ];
+    function px(p: FigureProjection.IPoint): [string, string] {
+      return [
+        round(WIDTH / 2 + (p.x - cx) * scale),
+        round(HEIGHT / 2 - (p.y - cy) * scale),
+      ];
+    }
 
     const out: string[] = [
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">`,
@@ -175,7 +181,10 @@ export namespace FigurePoster {
     return out.join("");
   }
 
-  /** The frame whose hands and feet reach farthest from the trunk on the screen, summed over the figures. */
+  /**
+   * The frame whose hands and feet reach farthest from the trunk on the screen,
+   * summed over the figures.
+   */
   function extreme(frames: FigureProjection.IFrame[]): number {
     let best: number = 0;
     let most: number = -1;
@@ -207,7 +216,10 @@ export namespace FigurePoster {
     return [...out].sort((a: number, b: number): number => a - b);
   }
 
-  /** One drawn piece of a frame, a prop's mesh or a whole figure, with its depth toward the viewer. */
+  /**
+   * One drawn piece of a frame, a prop's mesh or a whole figure, with its depth
+   * toward the viewer.
+   */
   interface IDrawn {
     /** Metres toward the viewer; larger is drawn later. */
     depth: number;
@@ -273,15 +285,13 @@ export namespace FigurePoster {
       (a: FigureProjection.IPoint, b: FigureProjection.IPoint): number =>
         a.x - b.x || a.y - b.y,
     );
-    const cross: (
+    function cross(
       o: FigureProjection.IPoint,
       a: FigureProjection.IPoint,
       b: FigureProjection.IPoint,
-    ) => number = (
-      o: FigureProjection.IPoint,
-      a: FigureProjection.IPoint,
-      b: FigureProjection.IPoint,
-    ): number => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    ): number {
+      return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    }
     const lower: FigureProjection.IPoint[] = [];
     for (const p of sorted) {
       while (lower.length >= 2 && cross(lower.at(-2)!, lower.at(-1)!, p) <= 0)
@@ -394,10 +404,9 @@ export namespace FigurePoster {
     const x1: number = Math.ceil(Math.max(...xs)) + 2;
     const z0: number = Math.floor(Math.min(...zs)) - 2;
     const z1: number = Math.ceil(Math.max(...zs)) + 2;
-    const at: (x: number, z: number) => string = (
-      x: number,
-      z: number,
-    ): string => px(FigureProjection.project([x, 0, z], camera)).join(" ");
+    function at(x: number, z: number): string {
+      return px(FigureProjection.project([x, 0, z], camera)).join(" ");
+    }
     const lines: string[] = [];
     for (let x: number = x0; x <= x1; x++)
       lines.push(`M${at(x, z0)}L${at(x, z1)}`);

@@ -1,17 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeRide,
-} from "../core";
-import { AnnularFitting } from "./fittings/AnnularFitting";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { AnnularFitting } from "./fittings/AnnularFitting";
 
 /**
  * A fore hobble (`createHobble`) worn by a moving equid: at each film second
@@ -42,9 +43,7 @@ export namespace AutoMovieArchetypeEquineHobble {
   ): AutoMovieArchetypeRide.IRide<never, never> {
     const left: ReadonlySet<string> = new Set(AnnularFitting.ids("leftCuff"));
     const right: ReadonlySet<string> = new Set(AnnularFitting.ids("rightCuff"));
-    const at = (
-      seconds: number,
-    ): AutoMovieArchetypeRide.ISample<never, never> => {
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<never, never> {
       const horse: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
       const leftCuff: IAutoMovieTransform = cuff(horse, "leftFore");
       const rightCuff: IAutoMovieTransform = cuff(horse, "rightFore");
@@ -63,7 +62,7 @@ export namespace AutoMovieArchetypeEquineHobble {
         placement: AutoMovieArchetypeFrame.copy(WORLD),
         course: horse.course,
       };
-    };
+    }
     return {
       plan: ride.plan,
       duration: ride.duration,
@@ -88,17 +87,23 @@ export namespace AutoMovieArchetypeEquineHobble {
       sample.placement,
       cannon.transform!,
     );
-    const length: number =
-      cannon.geometry.type === "primitive" &&
-      (cannon.geometry.shape.type === "capsule" ||
-        cannon.geometry.shape.type === "cylinder")
-        ? cannon.geometry.shape.height
-        : NaN;
-    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    if (
+      cannon.geometry.type !== "primitive" ||
+      (cannon.geometry.shape.type !== "capsule" &&
+        cannon.geometry.shape.type !== "cylinder")
+    )
+      throw new Error(
+        `equine part ${cannon.id} is not a capsule or cylinder bar`,
+      );
+    const length: number = cannon.geometry.shape.height;
+    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     return {
       translation: AutoMovieEngineVector3.addScaled(
         frame.translation,

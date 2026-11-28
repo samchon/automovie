@@ -1,4 +1,4 @@
-import type { EvidenceMetadataRewriteOwnership } from "../../EvidenceMetadataRewriteOwnership";
+import type { EvidenceMetadataRewriteOwnership } from "../EvidenceMetadataRewriteOwnership";
 import type { EvidenceDeclarationKind } from "./EvidenceDeclarationKind";
 import type { IEvidenceSection } from "./IEvidenceSection";
 import type { IMetadataFragment } from "./IMetadataFragment";
@@ -28,7 +28,7 @@ export function project(
   const segments: IProjectionSegment[] = [];
   let originalStart: number = 0;
   let projectedStart: number = 0;
-  let fence: { character: "`" | "~"; length: number } | undefined;
+  let fence: IProjectFence | undefined;
 
   function protect(fragment: string): void {
     if (fragment === "") return;
@@ -203,4 +203,9 @@ export function project(
     original,
     segments,
   };
+}
+
+interface IProjectFence {
+  character: "`" | "~";
+  length: number;
 }

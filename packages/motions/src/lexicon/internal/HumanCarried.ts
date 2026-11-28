@@ -14,8 +14,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { HumanCarriedBearing } from "./HumanCarriedBearing";
 import { HumanCarriedBorne } from "./HumanCarriedBorne";
-import { HumanCarriedDrag } from "./HumanCarriedDrag";
 import { HumanCarriedData } from "./HumanCarriedData";
+import { HumanCarriedDrag } from "./HumanCarriedDrag";
 
 /*
  * Being carried by another person: on the back, in the arms or over a shoulder.
@@ -65,9 +65,9 @@ export namespace HumanCarried {
         const carrier: IAutoMovieMotionHumanPerformerReader =
           context.performer(by);
         const held: IAutoMovieMotionHumanPosture = context.entry.posture;
-        const frame = (
+        function frame(
           at: number,
-        ): IAutoMovieMotionHumanCarryHumanPosture.IFrame => {
+        ): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
           const resolved: IAutoMovieResolvedBone | undefined = carrier
             .bones(context.start + at)
             .get(bone);
@@ -83,7 +83,7 @@ export namespace HumanCarried {
             position: resolved.worldPosition,
             rotation: resolved.worldRotation,
           };
-        };
+        }
 
         // The carrier's frame at the start, read once as the plan is made: the
         // read places the carrier first in the schedule's demand order.

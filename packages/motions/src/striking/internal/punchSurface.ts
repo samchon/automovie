@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -48,15 +51,17 @@ export function punchSurface(
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const fist: IAutoMovieVector3 =
     body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"].point;
-  const placed = (
+  function placed(
     direction: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     surface: IAutoMovieVector3,
-  ): punchSurface.ISurface => ({
-    direction,
-    rotation,
-    socket: AutoMovieEngineQuaternion.rotateVector(rotation, surface),
-  });
+  ): punchSurface.ISurface {
+    return {
+      direction,
+      rotation,
+      socket: AutoMovieEngineQuaternion.rotateVector(rotation, surface),
+    };
+  }
   switch (technique) {
     case "straight":
       return placed(
@@ -79,14 +84,24 @@ export function punchSurface(
       );
       return placed(
         direction,
-        StrikingBody.fist(body, side, direction, AutoMovieEngineVector3.scale(line, -1)),
+        StrikingBody.fist(
+          body,
+          side,
+          direction,
+          AutoMovieEngineVector3.scale(line, -1),
+        ),
         fist,
       );
     }
     case "verticalFist":
       return placed(
         straight,
-        StrikingBody.fist(body, side, straight, AutoMovieEngineVector3.scale(outward, -1)),
+        StrikingBody.fist(
+          body,
+          side,
+          straight,
+          AutoMovieEngineVector3.scale(outward, -1),
+        ),
         fist,
       );
     case "palmHeel":
@@ -116,7 +131,12 @@ export function punchSurface(
       );
       return placed(
         direction,
-        StrikingBody.fist(body, side, line, AutoMovieEngineVector3.scale(direction, -1)),
+        StrikingBody.fist(
+          body,
+          side,
+          line,
+          AutoMovieEngineVector3.scale(direction, -1),
+        ),
         body.surfaces.regions[
           side === "left" ? "handBackLeft" : "handBackRight"
         ].point,
@@ -125,7 +145,12 @@ export function punchSurface(
     case "hammerfist":
       return placed(
         punchSurface.direction("hammerfist", line, outward, straight),
-        StrikingBody.fist(body, side, line, AutoMovieEngineVector3.scale(outward, -1)),
+        StrikingBody.fist(
+          body,
+          side,
+          line,
+          AutoMovieEngineVector3.scale(outward, -1),
+        ),
         AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
             body.rest.get(`${side}LittleProximal`)!,
@@ -171,7 +196,10 @@ export namespace punchSurface {
     return across === null
       ? straight
       : AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(across, 0.8), AutoMovieEngineVector3.scale(line, 0.6)),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(across, 0.8),
+            AutoMovieEngineVector3.scale(line, 0.6),
+          ),
         );
   }
 

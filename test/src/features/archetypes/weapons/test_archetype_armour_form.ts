@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeDensity, AutoMovieArchetypeRefusal, AutoMovieArchetypeArmour } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeArmour,
+  AutoMovieArchetypeDensity,
+  AutoMovieArchetypeRefusal,
+} from "@automovie/archetypes";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
@@ -47,10 +51,12 @@ export function test_archetype_armour_form(): void {
     for (const [model, [heightCm, widthCm, depthCm, grams]] of Object.entries(
       ARMOUR_RECORDS[kind]!,
     )) {
-      const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-        kind,
-        model: model as AutoMovieArchetypeArmour.Model,
-      });
+      // The pair comes from the kind's own record, which the variant types follow.
+      const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+        AutoMovieArchetypeArmour.create({
+          kind,
+          model,
+        } as AutoMovieArchetypeArmour.IParams);
       const shapes: IAutoMoviePhysicalShape[] = piece.shapes();
       const height: number = heightCm / 100;
       const width: number = widthCm / 100;
@@ -78,7 +84,9 @@ export function test_archetype_armour_form(): void {
           findings.push(model + " has a primitive body proxy");
           continue;
         }
-        const cellVolume: number = AutoMovieEnginePhysics.hullMass(shape.points).volume;
+        const cellVolume: number = AutoMovieEnginePhysics.hullMass(
+          shape.points,
+        ).volume;
         if (!(cellVolume > 0))
           findings.push(model + " has a nonpositive wall cell");
         volume += cellVolume;
@@ -164,14 +172,16 @@ export function test_archetype_armour_form(): void {
         return Math.min(
           ...shapes.map(
             (shape: IAutoMoviePhysicalShape): number =>
-              AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, a, b).distance,
+              AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, a, b)
+                .distance,
           ),
         );
       }
     }
-  const first: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-    kind: "openHelmet",
-  });
+  const first: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+    AutoMovieArchetypeArmour.create({
+      kind: "openHelmet",
+    });
   const geometry: (typeof first.parts)[number]["geometry"] =
     first.parts[0]!.geometry;
   if (geometry.type !== "mesh")
@@ -179,9 +189,10 @@ export function test_archetype_armour_form(): void {
   else {
     const original: number = geometry.mesh.positions[0]!;
     geometry.mesh.positions[0] = original + 1;
-    const second: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-      kind: "openHelmet",
-    });
+    const second: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+      AutoMovieArchetypeArmour.create({
+        kind: "openHelmet",
+      });
     const next: (typeof second.parts)[number]["geometry"] =
       second.parts[0]!.geometry;
     if (next.type !== "mesh" || next.mesh.positions[0] !== original)

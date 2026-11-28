@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeEquineTeamPlan } from "../AutoMovieArchetypeEquineTeamPlan";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
@@ -56,7 +56,7 @@ export function EquineTeamCourse(
         scaled.kind === "turn"
           ? (Math.abs(scaled.angle) * Math.PI * scaled.radius) / 180
           : scaled.length;
-      if (!(piece < span))
+      if (piece >= span)
         throw new RangeError(
           `A team horse's change to ${speed} m/s needs ${piece} m, more than its ${span} m leg`,
         );

@@ -3,16 +3,16 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanStrike } from "@automovie/motions";
-import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
-import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
+import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
+import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
 import { BakedTake } from "../src/baked/BakedTake";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
@@ -37,10 +37,11 @@ const RESOLUTION: number = 0.0005;
  * Check the site-rate observations for authored office and recovery actions.
  *
  * Scenarios:
- * 1. The office's visible rocker reaches its native limit. Its lamp follows
- *    the same take's press cue at the endpoint and when rewinding.
- * 2. On both published body combinations Dee's stagger is caught and her
- *    rise ends on both feet planted on the floor.
+ *
+ * 1. The office's visible rocker reaches its native limit. Its lamp follows the
+ *    same take's press cue at the endpoint and when rewinding.
+ * 2. On both published body combinations Dee's stagger is caught and her rise ends
+ *    on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
  * 4. The original 1.2 m/s push still refuses on the stagger's speed.
  */
@@ -81,7 +82,10 @@ export function checkEverydayScenes(): void {
   }
 }
 
-/** The office rocker's travel and the lamp it switches, read from the baked track. */
+/**
+ * The office rocker's travel and the lamp it switches, read from the baked
+ * track.
+ */
 function checkOffice(): void {
   const office: IScene = SCENES.find(
     (scene: IScene): boolean => scene.id === "office",
@@ -110,13 +114,12 @@ function checkOffice(): void {
       (event: IPlaygroundTimeline.IEvent): boolean => event.name === "stroke",
     )!.seconds;
   const propIndex: number = take.figures.length + take.props.indexOf("switch");
-  const faceAt: (seconds: number) => SceneTrack.IPlacement = (
-    seconds: number,
-  ): SceneTrack.IPlacement =>
-    SceneTrack.sample(take.track, seconds)[propIndex]!.find(
+  function faceAt(seconds: number): SceneTrack.IPlacement {
+    return SceneTrack.sample(take.track, seconds)[propIndex]!.find(
       (part: SceneTrack.IPlacement): boolean =>
         part.bone === SceneTrack.PROP_PART + "face",
     )!;
+  }
   const limit: number = SceneArchetype.model(
     object(composition, "switch"),
   ).affordance("press").travel!;
@@ -154,7 +157,7 @@ function checkOffice(): void {
 
 /** Dee is caught by her recovery steps and stands again on both soles. */
 function checkRecovery(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   label: string,
 ): void {
   const dee: readonly IAutoMovieMotionHumanSegment[] =
@@ -180,7 +183,7 @@ function checkRecovery(
 
 /** Eve's right palm stays on her own hip from the touch's ready to its relax. */
 function checkHipHold(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   label: string,
 ): void {
   const eve: readonly IAutoMovieMotionHumanSegment[] =

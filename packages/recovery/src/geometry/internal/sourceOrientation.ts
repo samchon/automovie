@@ -3,8 +3,8 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
-  IAutoMovieMeshSectionOrientation,
   IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
 import { cross } from "../../internal/mesh-observations/cross";
@@ -22,14 +22,16 @@ import { to2 } from "../../internal/mesh-observations/to2";
  * convention for open or independently oriented source shells.
  */
 export function sourceOrientation(
-  skin: Parameters<IAutoMovieMeshSectionOrientation.Operation>[0],
-  orientation: Parameters<IAutoMovieMeshSectionOrientation.Operation>[1] = "signed-volume",
-): ReturnType<IAutoMovieMeshSectionOrientation.Operation> {
+  skin: IAutoMovieRecoveryIndexedMesh,
+  orientation: ("signed-volume" | 1 | -1) | undefined = "signed-volume",
+): (
+  plane: IAutoMoviePlaneFrame,
+  polyline: IAutoMovieMeshPlaneContour,
+) => number {
   const edges: Map<string, number[]> = new Map();
-  const key: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a},${b}` : `${b},${a}`);
+  function key(a: number, b: number): string {
+    return a < b ? `${a},${b}` : `${b},${a}`;
+  }
   let volume: number = 0;
   skin.triangles.forEach((t: [number, number, number], i: number): void => {
     volume += dot(

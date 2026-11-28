@@ -1,16 +1,12 @@
-import { AutoMovieArchetypeDevice } from "../AutoMovieArchetypeDevice";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { ArchetypeDraw } from "../../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCamera } from "../AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeDevice } from "../AutoMovieArchetypeDevice";
 import { AutoMovieArchetypePhone } from "../AutoMovieArchetypePhone";
+import { AutoMovieArchetypeRadio } from "../AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "../AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "../AutoMovieArchetypeTablet";
 import "./HandheldDevice";
-import { AutoMovieArchetypeRadio } from "../AutoMovieArchetypeRadio";
 
 /*
  * Reads a saved handheld device recipe and calls the producer for its kind.
@@ -23,13 +19,11 @@ import { AutoMovieArchetypeRadio } from "../AutoMovieArchetypeRadio";
 export function createDevice(
   params: AutoMovieArchetypeDevice.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeDevice.Affordance, AutoMovieArchetypeDevice.Dimension> {
-  const kind: AutoMovieArchetypeDevice.Kind = ArchetypeDraw.choice(
-    "device",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeDevice.KINDS,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeDevice.Affordance,
+  AutoMovieArchetypeDevice.Dimension
+> {
+  const kind: AutoMovieArchetypeDevice.Kind = params.kind;
 
   // Saved model inputs are a wider union. The selected draw checks them with the selected kind's table.
   // The saved input spans every variant, so each variant narrows its own kind
@@ -40,7 +34,10 @@ export function createDevice(
       (
         params: AutoMovieArchetypeDevice.IParams,
         seed?: number,
-      ) => AutoMovieArchetype<AutoMovieArchetypeDevice.Affordance, AutoMovieArchetypeDevice.Dimension>
+      ) => AutoMovieArchetype<
+        AutoMovieArchetypeDevice.Affordance,
+        AutoMovieArchetypeDevice.Dimension
+      >
     >
   > = {
     phone: ({ model: _model, ...rest }, s) =>

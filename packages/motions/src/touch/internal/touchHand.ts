@@ -45,6 +45,7 @@ export function touchHand(
   const {
     context,
     first,
+    site,
     region,
     unsited,
     felt,
@@ -69,7 +70,7 @@ export function touchHand(
   const radius: number | undefined = touchRegion.disc(
     context,
     target,
-    side === first ? p.site : undefined,
+    side === first ? site : undefined,
   );
   // A ruled or drawn site already lies off the region's point by up to
   // its radius; the hand lands about the site only in the room that
@@ -79,8 +80,7 @@ export function touchHand(
   const disc: number | undefined =
     side !== first ||
     radius === undefined ||
-    p.site === undefined ||
-    !("within" in p.site || "draw" in p.site)
+    (site?.type !== "reach" && site?.type !== "draw")
       ? radius
       : Math.max(
           0,
@@ -214,6 +214,7 @@ export namespace touchHand {
    * What the touch's plan prepared before its hands.
    */
   export interface IPrepared {
+    site: IAutoMovieMotionHumanTouchSite.Site | undefined;
     /*
      * The touch's context.
      */

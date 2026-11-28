@@ -47,20 +47,13 @@ export function createRecoveryMapTriangularMetric(
         );
     }
   }
-  const divide: (value: number, pivot: number) => number = (
-    value: number,
-    pivot: number,
-  ): number => {
+  function divide(value: number, pivot: number): number {
     const answer: number = value / pivot;
     if (pivot === 0 || overflowed(answer))
       throw new Error("camera-feasible: unresolved triangular metric action");
     return answer;
-  };
-  const tryWhiten: (
-    row: IAutoMovieSimplexAtom,
-  ) => IAutoMovieSimplexAtom | null = (
-    row: IAutoMovieSimplexAtom,
-  ): IAutoMovieSimplexAtom | null => {
+  }
+  function tryWhiten(row: IAutoMovieSimplexAtom): IAutoMovieSimplexAtom | null {
     validateRecoveryMapMetricRow(row, width);
     const cameraRight: number[] = new Array<number>(cameraWidth).fill(0);
     const points: Map<number, number[]> = new Map();
@@ -112,7 +105,7 @@ export function createRecoveryMapTriangularMetric(
         values.push(right[axis]!);
       }
     return { indices, values, offset: row.offset };
-  };
+  }
   return {
     width,
     tryWhiten,
@@ -189,6 +182,7 @@ export function createRecoveryMapTriangularMetric(
 /*
  * Whether a metric action entry overflowed binary64.
  */
+// Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
 function overflowed(value: number): boolean {
-  return value === Infinity || value === -Infinity;
+  return Math.abs(value) === Infinity;
 }

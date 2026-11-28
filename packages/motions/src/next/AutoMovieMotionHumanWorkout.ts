@@ -41,8 +41,8 @@ import { AutoMovieMotionHumanWorkoutRows } from "./internal/AutoMovieMotionHuman
  * - `WorkoutHanging`: The exercises of the workout law done hanging from a bar by
  *   both hands (bars, pull-ups): the dead hang, the pull-up, the chin-up, the
  *   hanging knee raise and the swing.
- * - `HumanSportWorkout`: Exercises, stretches, yoga poses, dance holds and turns,
- *   and a few sport acts under the names a screenplay uses, each a row of the
+ * - `SportWorkout`: Exercises, stretches, yoga poses, dance holds and turns, and
+ *   a few sport acts under the names a screenplay uses, each a row of the
  *   workout law with its kind fixed, or of a shipped law.
  * - `WorkoutStance`: What the standing kinds of the workout law share: the
  *   supports of a standing body, the record of a kind whose pinned bones stay
@@ -68,8 +68,8 @@ import { AutoMovieMotionHumanWorkoutRows } from "./internal/AutoMovieMotionHuman
  *   clean and the snatch as their phases.
  * - `WorkoutBodyweight`: The bodyweight movements of the workout law a gym
  *   programme names beside the ones the other tables hold.
- * - `HumanSportGym`: The gym's remaining movements under the names a programme
- *   uses, each a row of the workout law with its kind fixed (`WorkoutGym`,
+ * - `SportGym`: The gym's remaining movements under the names a programme uses,
+ *   each a row of the workout law with its kind fixed (`WorkoutGym`,
  *   `WorkoutBodyweight`, `WorkoutEquipment`).
  * - `WorkoutFeet`: The feet of a workout that stands: a foot the kind never moves
  *   is held by the leg's solve on the place it stands on at the entry, and a
@@ -171,7 +171,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * its kind fixed, or of a shipped law. See
    * `AutoMovieMotionHumanWorkoutRows.HumanSportWorkout`.
    */
-  export import HumanSportWorkout = AutoMovieMotionHumanWorkoutRows.HumanSportWorkout;
+  export import SportWorkout = AutoMovieMotionHumanWorkoutRows.HumanSportWorkout;
 
   /**
    * What the standing kinds of the workout law share. See
@@ -209,7 +209,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * of the workout law with its kind fixed (`WorkoutGym`, `WorkoutBodyweight`,
    * `WorkoutEquipment`). See `AutoMovieMotionHumanWorkoutRows.HumanSportGym`.
    */
-  export import HumanSportGym = AutoMovieMotionHumanWorkoutRows.HumanSportGym;
+  export import SportGym = AutoMovieMotionHumanWorkoutRows.HumanSportGym;
 
   /**
    * The feet of a workout that stands. See

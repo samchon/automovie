@@ -1,5 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionCoupling, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCarried, IAutoMovieMotionHumanCarriedCoupling, IAutoMovieMotionHumanCarriedCouplingPose, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCoupling,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -87,7 +106,7 @@ export namespace HumanCarriedCouplingCouple {
     extra: number = 0,
     second?: IAutoMovieMotionHumanCarriedCoupling.ICoupleSecond,
   ): IAutoMovieMotionCoupling {
-    if (!(extra >= 0))
+    if (extra < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "mass",
@@ -171,18 +190,17 @@ export namespace HumanCarriedCouplingCouple {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       anchored.worldRotation,
     );
-    const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(point, anchored.worldPosition),
       );
+    }
 
     // A second helper stands where its side's region meets the borne
     // body's region on that side, facing as the first does.
     const besides: IBearingSide[] = [{ role: rules.BEARER, row, held }];
-    const bearers: Record<string, Bearer> = {};
+    const bearers: Record<string, IAutoMovieMotionCoupling.IBearerFrame> = {};
     if (second !== undefined) {
       const still: Bones = secondBones!;
       const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -206,44 +224,55 @@ export namespace HumanCarriedCouplingCouple {
       // The second helper stands upright where it is placed, so its grip is
       // the first of its carry's whose every held region lies within its
       // arm there (`HumanCarriedCouplingFit.gap`), or the described one.
-      const reaches: (grip: Grip) => boolean = (grip: Grip): boolean =>
-        SIDES.every((hand: AutoMovieHumanSide, index: number): boolean => {
-          const region: HeldRegion =
-            second.row.holds[index] === null ? null : (grip[index] ?? null);
-          if (region === null) return true;
-          const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-            borne.surfaces.regions[region];
-          const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-              surface,
-              mine.get(surface.bone)!,
-            );
-          const fingers: IAutoMovieVector3 | undefined =
-            second.row.holds[index]?.fingers;
-          return (
-            HumanCarriedCouplingFit.gap(
-              second.body,
-              still,
-              hand,
-              {
-                point: AutoMovieEngineVector3.subtract(fit.place(place.point), shift),
-                normal: AutoMovieEngineQuaternion.rotateVector(fit.turn, place.normal),
-                ...(fingers === undefined
-                  ? {}
-                  : {
-                      forward: AutoMovieEngineQuaternion.rotateVector(
-                        fit.turn,
-                        AutoMovieEngineQuaternion.rotateVector(
-                          mine.get(surface.bone)!.worldRotation,
-                          fingers,
+      // Bound after narrowing: the hoisted `reaches` below reads it.
+      const helper: IAutoMovieMotionHumanCarriedCoupling.ICoupleSecond = second;
+      function reaches(grip: Grip): boolean {
+        return SIDES.every(
+          (hand: AutoMovieHumanSide, index: number): boolean => {
+            const region: HeldRegion =
+              helper.row.holds[index] === null ? null : (grip[index] ?? null);
+            if (region === null) return true;
+            const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+              borne.surfaces.regions[region];
+            const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
+              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+                surface,
+                mine.get(surface.bone)!,
+              );
+            const fingers: IAutoMovieVector3 | undefined =
+              helper.row.holds[index]?.fingers;
+            return (
+              HumanCarriedCouplingFit.gap(
+                helper.body,
+                still,
+                hand,
+                {
+                  point: AutoMovieEngineVector3.subtract(
+                    fit.place(place.point),
+                    shift,
+                  ),
+                  normal: AutoMovieEngineQuaternion.rotateVector(
+                    fit.turn,
+                    place.normal,
+                  ),
+                  ...(fingers === undefined
+                    ? {}
+                    : {
+                        forward: AutoMovieEngineQuaternion.rotateVector(
+                          fit.turn,
+                          AutoMovieEngineQuaternion.rotateVector(
+                            mine.get(surface.bone)!.worldRotation,
+                            fingers,
+                          ),
                         ),
-                      ),
-                    }),
-              },
-              second.row.holds[index]?.shape,
-            ) <= 0
-          );
-        });
+                      }),
+                },
+                helper.row.holds[index]?.shape,
+              ) <= 0
+            );
+          },
+        );
+      }
       const options: readonly Grip[] = [
         rules.HOLDS[second.carry],
         ...(rules.NEARER[second.carry] ?? []),
@@ -260,7 +289,7 @@ export namespace HumanCarriedCouplingCouple {
     // regions, and the clinging hands.
     const bearing: IBearingContact[] = [];
     for (const side of besides) {
-      if (!((side.row.rise ?? 0) > 0))
+      if ((side.row.rise ?? 0) <= 0)
         bearing.push({
           role: side.role,
           region: side.row.mine,
@@ -321,8 +350,9 @@ export namespace HumanCarriedCouplingCouple {
           },
         ),
     );
-    const palmOf = (hand: AutoMovieHumanSide): AutoMovieHumanoidRegion =>
-      hand === "left" ? "palmLeft" : "palmRight";
+    function palmOf(hand: AutoMovieHumanSide): AutoMovieHumanoidRegion {
+      return hand === "left" ? "palmLeft" : "palmRight";
+    }
     const points: IAutoMovieVector3[] = [
       ...bearing.map(
         (b: IBearingContact): IAutoMovieVector3 =>
@@ -398,13 +428,10 @@ export namespace HumanCarriedCouplingCouple {
   /*
    * The contact window part a region's bone belongs to.
    */
-  const part: (
+  function part(
     body: IAutoMovieMotionHumanBody,
     name: AutoMovieHumanoidRegion,
-  ) => IAutoMovieMotionHumanContactWindow["part"] = (
-    body: IAutoMovieMotionHumanBody,
-    name: AutoMovieHumanoidRegion,
-  ): IAutoMovieMotionHumanContactWindow["part"] => {
+  ): IAutoMovieMotionHumanContactWindow["part"] {
     const bone: AutoMovieHumanoidBone = body.surfaces.regions[name].bone;
     const limb: IAutoMovieMotionHumanContactWindow["part"] | undefined = (
       {
@@ -428,7 +455,7 @@ export namespace HumanCarriedCouplingCouple {
       >
     )[bone];
     return limb ?? (bone === "hips" ? "seat" : "back");
-  };
+  }
 }
 
 /*
@@ -481,11 +508,6 @@ interface IClingContact {
   hand: AutoMovieHumanSide;
   cling: AutoMovieHumanoidRegion;
 }
-
-/*
- * A second bearer's anchor in the first bearer's anchor frame.
- */
-type Bearer = NonNullable<IAutoMovieMotionCoupling["bearers"]>[string];
 
 /*
  * The key stance's actual resolved bearing frames.

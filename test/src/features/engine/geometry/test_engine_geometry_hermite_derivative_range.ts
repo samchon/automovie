@@ -1,6 +1,11 @@
-import { AutoMovieEngineViewHermite as Hermite, AutoMovieEngineNaturalSpline as Natural, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineViewHermite as Hermite,
+  AutoMovieEngineNaturalSpline as Natural,
+} from "@automovie/engine";
 import type {
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -39,9 +44,9 @@ interface ICase {
 }
 
 /**
- * `viewHermiteDerivativeRange` bounds the derivative of a prepared
- * Hermite curve from its actual coefficients and tells positive, negative and
- * mixed speed apart.
+ * `viewHermiteDerivativeRange` bounds the derivative of a prepared Hermite
+ * curve from its actual coefficients and tells positive, negative and mixed
+ * speed apart.
  *
  * Scenarios, each a span with a closed-form derivative:
  *
@@ -187,13 +192,13 @@ export function test_engine_geometry_hermite_derivative_range(): void {
         jet: { first: entry.first[k]!, second: entry.second[k]! },
       }),
     );
-    const prepared: IAutoMovieViewHermite.ICurve | string = Hermite.create(
-      spline,
-      knots,
-      undefined,
-    );
-    if (typeof prepared === "string")
-      throw new Error(`${entry.name}: preparation refused: ${prepared}`);
+    const resultOfPreparation: IAutoMovieResult<IAutoMovieViewHermite.ICurve> =
+      Hermite.create(spline, knots, undefined);
+    if (!resultOfPreparation.success)
+      throw new Error(
+        `${entry.name}: preparation refused: ${resultOfPreparation.reason}`,
+      );
+    const prepared: IAutoMovieViewHermite.ICurve = resultOfPreparation.value;
     const before: string = JSON.stringify(prepared);
     for (const [at, expected] of entry.probes)
       TestValidator.predicate(
@@ -204,16 +209,16 @@ export function test_engine_geometry_hermite_derivative_range(): void {
           epsilon * Math.max(1, Math.abs(expected)),
         ),
       );
-    const result: readonly [number, number] | string =
+    const result: IAutoMovieResult<readonly [number, number]> =
       AutoMovieEngineConstruction.viewHermiteDerivativeRange(prepared);
     TestValidator.equals(
       `${entry.name} leaves the curve`,
       JSON.stringify(prepared),
       before,
     );
-    if (typeof result === "string")
-      throw new Error(`${entry.name}: range unavailable: ${result}`);
-    const [lower, upper] = result;
+    if (!result.success)
+      throw new Error(`${entry.name}: range unavailable: ${result.reason}`);
+    const [lower, upper]: readonly [number, number] = result.value;
     TestValidator.predicate(`${entry.name} ordered`, lower <= upper);
     TestValidator.predicate(
       `${entry.name} holds the minimum`,

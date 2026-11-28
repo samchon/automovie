@@ -1,4 +1,8 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -72,22 +76,20 @@ export namespace pickUpAdjust {
     grip: IAutoMovieVector3,
     stance: pickUpPosture.IStance,
   ): pickUpPosture.IStance {
-    const range: (bone: TurnedRangeBone) => IAutoMovieAngleRange = (
-      bone: TurnedRangeBone2,
-    ): IAutoMovieAngleRange => {
+    function range(bone: TurnedRangeBone): IAutoMovieAngleRange {
       const twist: IAutoMovieAngleRange | null | undefined =
         AutoMovieEngineDefaultHumanoidRom[bone]?.twist;
       if (twist === null || twist === undefined)
         throw new Error(`The range-of-motion table gives the ${bone} no twist`);
       return twist;
-    };
+    }
     const share: Readonly<Record<ShareEntryItem, number>> = {
       chest: AutoMovieMotionHumanTrunk.CHEST,
       spine: 1 - AutoMovieMotionHumanTrunk.CHEST,
     };
-    const held: (bone: TurnedHeldBone) => number = (
-      bone: TurnedHeldBone2,
-    ): number => stance.posture.joints[bone]?.[2] ?? 0;
+    function held(bone: TurnedHeldBone): number {
+      return stance.posture.joints[bone]?.[2] ?? 0;
+    }
     // The turn either way the two joints allow with what they hold.
     const most: number = Math.min(
       ...(["chest", "spine"] as const).map(
@@ -101,27 +103,22 @@ export namespace pickUpAdjust {
           (range(bone).min - held(bone)) / share[bone],
       ),
     );
-    const twist: (
+    function twist(
       posture: IAutoMovieMotionHumanPosture,
       degrees: number,
-    ) => IAutoMovieMotionHumanPosture = (
-      posture: IAutoMovieMotionHumanPosture,
-      degrees: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       if (degrees === 0) return posture;
-      const add: (bone: TwistAddBone) => [number, number, number] = (
-        bone: TwistAddBone2,
-      ): [number, number, number] => {
+      function add(bone: TwistAddBone): [number, number, number] {
         const at: readonly [number, number, number] = posture.joints[bone] ?? [
           0, 0, 0,
         ];
         return [at[0], at[1], at[2] + share[bone] * degrees];
-      };
+      }
       return {
         ...posture,
         joints: { ...posture.joints, chest: add("chest"), spine: add("spine") },
       };
-    };
+    }
     const readShoulder: ReturnType<typeof HumanTrunk.prepareResolve> =
       HumanTrunk.prepareResolve(
         context.body,
@@ -129,8 +126,8 @@ export namespace pickUpAdjust {
       );
     let prepared: ReturnType<typeof prepareHumanPoseResolution> | undefined =
       prepareHumanPoseResolution();
-    const far: (degrees: number) => number = (degrees: number): number =>
-      AutoMovieEngineVector3.length(
+    function far(degrees: number): number {
+      return AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           grip,
           pickUpAdjustShoulder(
@@ -141,6 +138,7 @@ export namespace pickUpAdjust {
           ),
         ),
       );
+    }
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;
     // Out from no turn a degree at a time, either way: the first turn that
@@ -221,11 +219,19 @@ export namespace pickUpAdjust {
     // A time share of the reach, and the second of the return at which the
     // way back, from `share` down to none, passes the share of the way it
     // had then.
-    const down: (time: number) => number = (time: number): number =>
-      (reach * time) / duration;
-    const back: (time: number) => number = (time: number): number =>
-      (end + up * pickUpAdjustTimed(1 - AutoMovieEngineMotionSampling.minimumJerkShare(time) / share)) /
-      duration;
+    function down(time: number): number {
+      return (reach * time) / duration;
+    }
+    function back(time: number): number {
+      return (
+        (end +
+          up *
+            pickUpAdjustTimed(
+              1 - AutoMovieEngineMotionSampling.minimumJerkShare(time) / share,
+            )) /
+        duration
+      );
+    }
     return (["left", "right"] as const).flatMap(
       (foot: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
         const part: PlantsPart = foot === "left" ? "leftFoot" : "rightFoot";
@@ -299,11 +305,6 @@ export namespace pickUpAdjust {
 type PlantsPart = "leftFoot" | "rightFoot";
 
 /*
- * The alternatives of `TwistAddBone2`'s site.
- */
-type TwistAddBone2 = "chest" | "spine";
-
-/*
  * The alternatives of `TwistAddBone`'s site.
  */
 type TwistAddBone = "chest" | "spine";
@@ -319,11 +320,6 @@ type TurnedLeastBone = "chest" | "spine";
 type TurnedMostBone = "chest" | "spine";
 
 /*
- * The alternatives of `TurnedHeldBone2`'s site.
- */
-type TurnedHeldBone2 = "chest" | "spine";
-
-/*
  * The alternatives of `TurnedHeldBone`'s site.
  */
 type TurnedHeldBone = "chest" | "spine";
@@ -332,11 +328,6 @@ type TurnedHeldBone = "chest" | "spine";
  * The alternatives of `ShareEntryItem`'s site.
  */
 type ShareEntryItem = "chest" | "spine";
-
-/*
- * The alternatives of `TurnedRangeBone2`'s site.
- */
-type TurnedRangeBone2 = "chest" | "spine";
 
 /*
  * The alternatives of `TurnedRangeBone`'s site.

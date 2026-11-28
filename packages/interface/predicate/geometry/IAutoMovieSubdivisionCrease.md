@@ -29,3 +29,4 @@ The other authored endpoint identifies the same edge regardless of ordering.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The finite scale runs from smooth zero through fractional semi-sharp values to permanently sharp 10.
+

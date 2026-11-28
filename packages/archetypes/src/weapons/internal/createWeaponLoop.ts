@@ -1,15 +1,11 @@
-import { AutoMovieArchetypeWeaponLoop } from "../AutoMovieArchetypeWeaponLoop";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeWeaponLoop } from "../AutoMovieArchetypeWeaponLoop";
+import { WeaponLoopRecipe } from "./WeaponLoopRecipe";
 
 /*
  * A carrier worn on the body (`IHumanProp.worn`) for a club: a belt loop a
@@ -33,30 +29,27 @@ import {
 export function createWeaponLoop(
   params: AutoMovieArchetypeWeaponLoop.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeWeaponLoop.Affordance, AutoMovieArchetypeWeaponLoop.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeWeaponLoop.Affordance,
+  AutoMovieArchetypeWeaponLoop.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponLoop.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponLoop.Dimension>(
       "weaponLoop",
-      AutoMovieArchetypeWeaponLoop.UNITS,
+      WeaponLoopRecipe.UNITS,
       seed,
       params,
     );
-  const kind: AutoMovieArchetypeWeaponLoop.Kind = ArchetypeDraw.choice(
-    "weaponLoop",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeWeaponLoop.KINDS,
-  );
+  const kind: AutoMovieArchetypeWeaponLoop.Kind = params.kind;
   // A belt loop's ring is one of the three read rings whole; a back sleeve has no read model, its bands.
-  const model: {
-    figures: Readonly<Partial<Record<AutoMovieArchetypeWeaponLoop.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeWeaponLoop.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeWeaponLoop.MODELS[kind],
-  );
+  const model: ICreateWeaponLoopModel =
+    draw.model<AutoMovieArchetypeWeaponLoop.Model>(
+      "model",
+      params.model,
+      WeaponLoopRecipe.MODELS[kind],
+    );
   const d: Partial<Record<AutoMovieArchetypeWeaponLoop.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeWeaponLoop.BANDS[kind], AutoMovieArchetypeWeaponLoop.BANDS),
+    ...draw.dimensions(WeaponLoopRecipe.BANDS[kind], WeaponLoopRecipe.BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -80,7 +73,7 @@ export function createWeaponLoop(
     builder.box(id, size, at, { color: "#3a2a1e" });
   // The strap toward the wearer: up to the belt over a loop, along the
   // middle of a sleeve.
-  const strap: number = AutoMovieArchetypeWeaponLoop.STRAP[kind];
+  const strap: number = WeaponLoopRecipe.STRAP[kind];
   const side: number = -(span / 2 + WALL / 2);
   const middle: number =
     kind === "belt" ? d.length! + strap / 2 : d.length! / 2;
@@ -110,3 +103,9 @@ export function createWeaponLoop(
  * The wall of the loop or the sleeve round its opening, metres: an estimate.
  */
 const WALL: number = 0.008;
+
+interface ICreateWeaponLoopModel {
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeWeaponLoop.Dimension, number>>
+  >;
+}

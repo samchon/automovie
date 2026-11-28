@@ -1,14 +1,11 @@
-import "./internal/declareCompletedFrameEvent";
-
 import type * as THREE from "three";
-import { applyCaptureCanvasSize as applyViewerCaptureCanvasSize } from "./internal/applyCaptureCanvasSize";
-import { createViewerCameraState } from "./internal/createViewerCameraState";
-import { createViewerViewportResize } from "./internal/createViewerViewportResize";
 
+import { applyCaptureCanvasSize as applyViewerCaptureCanvasSize } from "./internal/applyCaptureCanvasSize";
 import { createViewerDisplayClock } from "./internal/createViewerDisplayClock";
-import { createViewerDisplayPublication } from "./internal/createViewerDisplayPublication";
 import { createViewerDisplaySave } from "./internal/createViewerDisplaySave";
 import { createViewerFrameControl } from "./internal/createViewerFrameControl";
+import { createViewerViewportResize } from "./internal/createViewerViewportResize";
+import "./internal/declareCompletedFrameEvent";
 import { publishViewerCompletedFrame } from "./internal/publishViewerCompletedFrame";
 import { redrawViewerCompletedFrame } from "./internal/redrawViewerCompletedFrame";
 
@@ -65,7 +62,9 @@ export namespace AutoMovieViewerDisplay {
     /** Read the opt-in observer attribute. */
     getAttribute?(name: string): string | null;
     /** Dispatch the completed-frame event. */
-    dispatchEvent?(event: HTMLElementEventMap["automovie:completed-frame"]): boolean;
+    dispatchEvent?(
+      event: HTMLElementEventMap["automovie:completed-frame"],
+    ): boolean;
   }
 
   /** Inputs for publishing one completed frame to an opted-in canvas. */
@@ -97,10 +96,7 @@ export namespace AutoMovieViewerDisplay {
     /** Original draw; must throw if it refuses the requested state. */
     produce(seconds: number): void;
     /** Publish a newly supplied legacy observation at these seconds. */
-    publish(
-      frame: Omit<ICompletedFrame, "control">,
-      seconds: number,
-    ): void;
+    publish(frame: Omit<ICompletedFrame, "control">, seconds: number): void;
   }
 
   /** Frame controller inputs and the borrowed mount collaborators. */
@@ -134,13 +130,6 @@ export namespace AutoMovieViewerDisplay {
     return createViewerDisplayClock();
   }
 
-  /** Stage or commit a completed display through the supplied lifecycle ports. */
-  export function createPublication(
-    request: IPublicationRequest,
-  ): IPublication {
-    return createViewerDisplayPublication(request);
-  }
-
   /** Copy completed pixels and save them asynchronously with bounded work. */
   export function createSave(request: ISaveRequest): IPublication {
     return createViewerDisplaySave(request);
@@ -167,10 +156,10 @@ export namespace AutoMovieViewerDisplay {
     redrawViewerCompletedFrame(request);
   }
 
-
   /**
-   * Detached native camera state admitted by AutoMovieViewerDisplay.createCameraState.restore.
-   * Vectors and lens values are local native camera data, not a world hierarchy.
+   * Detached native camera state that a frame control's camera transfer
+   * restores. Vectors and lens values are local native camera data, not a world
+   * hierarchy.
    */
   export interface ICameraStateSnapshot {
     /** Native camera class identity; restore requires the same current class. */
@@ -191,35 +180,53 @@ export namespace AutoMovieViewerDisplay {
     /** Native 32-bit layer bitmask. */
     layers: number;
 
-    /** Native column-major projection values, checked against restored lens state. */
+    /**
+     * Native column-major projection values, checked against restored lens
+     * state.
+     */
     projection: THREE.Matrix4Tuple;
 
     /** Full-raster view offset, including its enabled flag, or omission by null. */
     view: THREE.PerspectiveCamera["view"];
 
-    /** Native lens scalars: degree fov, metre clip/focus, millimetre film fields. */
-    lens:
-      | {
-          kind: "perspective";
-          fov: number;
-          aspect: number;
-          near: number;
-          far: number;
-          zoom: number;
-          filmGauge: number;
-          filmOffset: number;
-          focus: number;
-        }
-      | {
-          kind: "orthographic";
-          left: number;
-          right: number;
-          top: number;
-          bottom: number;
-          near: number;
-          far: number;
-          zoom: number;
-        };
+    /**
+     * Native lens scalars: degree fov, metre clip/focus, millimetre film
+     * fields.
+     */
+    lens: ICameraLens;
+  }
+
+  /** A native camera's lens, discriminated by its projection kind. */
+  export type ICameraLens = IPerspectiveCameraLens | IOrthographicCameraLens;
+
+  /**
+   * Perspective lens scalars: degree field of view, metre clip and focus
+   * distances, and millimetre film gauge and offset.
+   */
+  export interface IPerspectiveCameraLens {
+    /** Perspective projection. */
+    kind: "perspective";
+    fov: number;
+    aspect: number;
+    near: number;
+    far: number;
+    zoom: number;
+    filmGauge: number;
+    filmOffset: number;
+    focus: number;
+  }
+
+  /** Orthographic lens scalars: frustum sides and clip planes in metres. */
+  export interface IOrthographicCameraLens {
+    /** Orthographic projection. */
+    kind: "orthographic";
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    near: number;
+    far: number;
+    zoom: number;
   }
 
   /**
@@ -235,18 +242,22 @@ export namespace AutoMovieViewerDisplay {
   }
 
   /**
-   * The original scene/camera at an owning producer's completed draw boundary. A
-   * controller, when supplied, owns typed state capture/restoration. Consumers
-   * observe synchronously and must not treat requested state as rendered facts.
+   * The original scene/camera at an owning producer's completed draw boundary.
+   * A controller, when supplied, owns typed state capture/restoration.
+   * Consumers observe synchronously and must not treat requested state as
+   * rendered facts.
    */
   export interface ICompletedFrame {
     /**
-     * Native camera used by the original draw; composite layer cameras belong in
-     * facts.
+     * Native camera used by the original draw; composite layer cameras belong
+     * in facts.
      */
     camera: THREE.Camera;
 
-    /** Original drawn scene; composite facts retain each layer's observed objects. */
+    /**
+     * Original drawn scene; composite facts retain each layer's observed
+     * objects.
+     */
     scene: THREE.Scene;
 
     /** Pass actually drawn, including the original producer's handled composite. */
@@ -269,7 +280,8 @@ export namespace AutoMovieViewerDisplay {
      * True when the producer's native controls or model/display transitions
      * changed this view, including an explicit redraw. False marks an idle draw
      * whose exact facts still remain observable; absent preserves eager saving.
-     * Application-document changes independently require updated display facts.
+     * Application-document changes independently require updated display
+     * facts.
      */
     changed?: boolean;
 
@@ -298,8 +310,8 @@ export namespace AutoMovieViewerDisplay {
 
   /**
    * Facts from the owner of an actually completed interactive display.
-   * Application identity and requested values remain separate from observations.
-   * This transport record establishes no review acceptance.
+   * Application identity and requested values remain separate from
+   * observations. This transport record establishes no review acceptance.
    */
   export interface IDisplayMetadata {
     /** Actual loaded application source identity. */
@@ -335,13 +347,20 @@ export namespace AutoMovieViewerDisplay {
   /** Renderer and perspective camera whose viewport are synchronized. */
   export interface IViewportResizeRequest {
     /** Renderer whose drawing buffer is resized. */
-    renderer: Pick<THREE.WebGLRenderer, "getSize" | "getPixelRatio" | "setDrawingBufferSize">;
+    renderer: Pick<
+      THREE.WebGLRenderer,
+      "getSize" | "getPixelRatio" | "setDrawingBufferSize"
+    >;
     /** Perspective camera whose aspect follows the CSS dimensions. */
     camera: THREE.PerspectiveCamera;
   }
 
   /** Reports whether a viewport resize changed the raster or projection. */
-  export type IViewportResizer = (width: number, height: number, pixelRatio: number) => boolean;
+  export type IViewportResizer = (
+    width: number,
+    height: number,
+    pixelRatio: number,
+  ) => boolean;
 
   /** Canvas style and CSS dimensions for a capture host. */
   export interface IApplyCaptureCanvasSizeRequest {
@@ -354,20 +373,24 @@ export namespace AutoMovieViewerDisplay {
   }
 
   /** The canvas object of {@link IApplyCaptureCanvasSizeRequest}. */
-  export type IApplyCaptureCanvasSizeRequestCanvas = { style: Pick<HTMLCanvasElement["style"], "width" | "height"> };
-
-  /** Create a native camera capture/restore controller. */
-  export function createCameraState(request: ICameraStateRequest): ICameraState {
-    return createViewerCameraState(request);
-  }
+  export type IApplyCaptureCanvasSizeRequestCanvas = {
+    style: Pick<HTMLCanvasElement["style"], "width" | "height">;
+  };
 
   /** Create a synchronizer for CSS viewport dimensions and renderer raster. */
-  export function createViewportResize(request: IViewportResizeRequest): IViewportResizer {
+  export function createViewportResize(
+    request: IViewportResizeRequest,
+  ): IViewportResizer {
     return createViewerViewportResize(request);
   }
 
-  /** Apply positive CSS dimensions to the capture canvas; nonpositive dimensions leave it unchanged. */
-  export function applyCaptureCanvasSize(request: IApplyCaptureCanvasSizeRequest): void {
+  /**
+   * Apply positive CSS dimensions to the capture canvas; nonpositive dimensions
+   * leave it unchanged.
+   */
+  export function applyCaptureCanvasSize(
+    request: IApplyCaptureCanvasSizeRequest,
+  ): void {
     applyViewerCaptureCanvasSize(request);
   }
 }

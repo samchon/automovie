@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { solveQuadraticProgram } from "../../math/internal/solveQuadraticProgram";
-import { AutoMovieEngineXpbdSupportRows as Rows } from "../AutoMovieEngineXpbdSupportRows";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
+import { solveXpbdDualActiveSet } from "./solveXpbdDualActiveSet";
 import type { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
 
 /*
@@ -27,15 +28,16 @@ export namespace solveXpbdSupportLevels {
     warm: string[],
   ): number[] | null {
     const known: ReadonlySet<string> = new Set(warm);
-    const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null = AutoMovieEnginePhysics.solveXpbdDualActiveSet({
-      diagonal,
-      linear,
-      equalities,
-      inequalities,
-      prefer: keys.flatMap((key: string, i: number): number[] =>
-        known.has(key) ? [i] : [],
-      ),
-    });
+    const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
+      solveXpbdDualActiveSet({
+        diagonal,
+        linear,
+        equalities,
+        inequalities,
+        prefer: keys.flatMap((key: string, i: number): number[] =>
+          known.has(key) ? [i] : [],
+        ),
+      });
     warm.length = 0;
     if (solved !== null) {
       for (const i of solved.active) warm.push(keys[i]!);
@@ -47,7 +49,9 @@ export namespace solveXpbdSupportLevels {
         linear,
         rows: [
           ...equalities.map(
-            (row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow): IAutoMovieQuadraticRow => ({
+            (
+              row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+            ): IAutoMovieQuadraticRow => ({
               indices: row.indices,
               weights: row.weights,
               lower: row.value,
@@ -55,7 +59,9 @@ export namespace solveXpbdSupportLevels {
             }),
           ),
           ...inequalities.map(
-            (row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow): IAutoMovieQuadraticRow => ({
+            (
+              row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+            ): IAutoMovieQuadraticRow => ({
               indices: row.indices,
               weights: row.weights,
               lower: row.value,

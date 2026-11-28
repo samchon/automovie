@@ -7,5 +7,6 @@
  * Parameter sharpness: Parent sharpness from 0 to 10.
  * Returns: Child sharpness from 0 to 10.
  */
-export const decaySubdivisionSharpness = (sharpness: number): number =>
-  sharpness >= 10 ? 10 : Math.max(0, sharpness - 1);
+export function decaySubdivisionSharpness(sharpness: number): number {
+  return sharpness >= 10 ? 10 : Math.max(0, sharpness - 1);
+}

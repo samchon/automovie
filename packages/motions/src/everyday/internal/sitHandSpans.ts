@@ -48,9 +48,9 @@ export function sitHandSpans(props: sitHandSpans.IProps): sitHandSpans.ISpans {
     ),
     until: contact,
   });
-  const span = (
+  function span(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmPlanned.ISpan => {
+  ): IAutoMovieMotionHumanArmPlanned.ISpan {
     if (braced[side])
       return {
         start: props.reaching * descent,
@@ -67,7 +67,7 @@ export function sitHandSpans(props: sitHandSpans.IProps): sitHandSpans.ISpans {
           end: duration,
         }
       : { start: contact, ready: descent, relax: duration, end: duration };
-  };
+  }
   const prepared: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmPlanned.ISpan>
   > = { left: span("left"), right: span("right") };

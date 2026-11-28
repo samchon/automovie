@@ -1,14 +1,16 @@
-import { AutoMovieEngineMonotone, AutoMovieEngineSweep } from "@automovie/engine";
+import {
+  AutoMovieEngineMonotone,
+  AutoMovieEngineSweep,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `interpolateMonotone({ knots, values, period? })` is the
- * Fritsch-Carlson monotone cubic (1980); `AutoMovieEngineMonotone.slope` writes its
- * knot slopes: the mean of the two secants, 0 at a sign change or a flat
- * secant, the end secants at open ends, pairs scaled back onto the circle of
- * radius 3.
+ * `interpolateMonotone({ knots, values, period? })` is the Fritsch-Carlson
+ * monotone cubic (1980); `AutoMovieEngineMonotone.slope` writes its knot
+ * slopes: the mean of the two secants, 0 at a sign change or a flat secant, the
+ * end secants at open ends, pairs scaled back onto the circle of radius 3.
  *
  * Scenarios:
  *
@@ -32,13 +34,14 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The Fritsch-Carlson limiter scales the normalized slope pair to radius 3. The stated Hermite midpoint gives 2.1875, and a zero peak slope prevents overshoot.
  */
 export function test_engine_geometry_monotone_interpolation(): void {
-  const near = (a: number, b: number, e: number = 1e-12): boolean =>
-    Math.abs(a - b) <= e;
-  const slopes = (xs: number[], ys: number[], period: number = 0): number[] => {
+  function near(a: number, b: number, e: number = 1e-12): boolean {
+    return Math.abs(a - b) <= e;
+  }
+  function slopes(xs: number[], ys: number[], period: number = 0): number[] {
     const out: Float64Array = new Float64Array(xs.length);
     AutoMovieEngineMonotone.slope(xs, ys, xs.length, period, out);
     return [...out];
-  };
+  }
 
   // 1.
   TestValidator.equals(
@@ -117,12 +120,20 @@ export function test_engine_geometry_monotone_interpolation(): void {
     ],
     [
       "values",
-      () => AutoMovieEngineSweep.interpolateMonotone({ knots: [0, 1], values: [0] }),
+      () =>
+        AutoMovieEngineSweep.interpolateMonotone({
+          knots: [0, 1],
+          values: [0],
+        }),
       "needs one value per knot",
     ],
     [
       "order",
-      () => AutoMovieEngineSweep.interpolateMonotone({ knots: [0, 0], values: [0, 1] }),
+      () =>
+        AutoMovieEngineSweep.interpolateMonotone({
+          knots: [0, 0],
+          values: [0, 1],
+        }),
       "knot 1 does not increase",
     ],
     [

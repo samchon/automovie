@@ -3,18 +3,72 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineGait, AutoMovieArchetypeHorseRide, AutoMovieArchetypeHorse } from "../../animals";
+import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorseRide } from "../../animals/AutoMovieArchetypeHorseRide";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeDoor, AutoMovieArchetypeWindow, AutoMovieArchetypeAppliance, AutoMovieArchetypeSanitary } from "../../architecture";
-import { type AutoMovieArchetype, AutoMovieArchetypeRide } from "../../core";
-import { AutoMovieArchetypeSeat, AutoMovieArchetypeShowcase, AutoMovieArchetypeBarrel, AutoMovieArchetypeConsole, AutoMovieArchetypeHighChair, AutoMovieArchetypeLectern, AutoMovieArchetypeLoad, AutoMovieArchetypeSafe, AutoMovieArchetypeBed, AutoMovieArchetypeStorage, AutoMovieArchetypeTable } from "../../furniture";
-import { AutoMovieArchetypeBalanceBeam, AutoMovieArchetypeBoxingGlove, AutoMovieArchetypeHeavyBag, AutoMovieArchetypeRhythmicBall, AutoMovieArchetypeStillRings, AutoMovieArchetypeUnevenBars, AutoMovieArchetypeWoodenDummy } from "../../gym";
-import { AutoMovieArchetypeMicrophone, AutoMovieArchetypeInstrument } from "../../music";
-import { AutoMovieArchetypeFireRing, AutoMovieArchetypeRock, AutoMovieArchetypeTent, AutoMovieArchetypeTree } from "../../nature";
-import { AutoMovieArchetypeDevice, AutoMovieArchetypeSmoking, AutoMovieArchetypeStationery, AutoMovieArchetypeBox, AutoMovieArchetypeFood, AutoMovieArchetypeTableware, AutoMovieArchetypeUmbrella, AutoMovieArchetypeBag, AutoMovieArchetypeCareItem, AutoMovieArchetypeDrinkware, AutoMovieArchetypeLight, AutoMovieArchetypeLongTool, AutoMovieArchetypeMobilityAid, AutoMovieArchetypeTool, AutoMovieArchetypeVessel } from "../../props";
-import { AutoMovieArchetypeCue, AutoMovieArchetypeCueTable, AutoMovieArchetypeSurfboard, AutoMovieArchetypeHighJump, AutoMovieArchetypePoolEdge, AutoMovieArchetypeSkateboard, AutoMovieArchetypeSki, AutoMovieArchetypeGoal, AutoMovieArchetypeStick } from "../../sport";
-import { AutoMovieArchetypeBicycle, AutoMovieArchetypeCar, AutoMovieArchetypeMotorcycle, AutoMovieArchetypeBoat, AutoMovieArchetypeDeck, AutoMovieArchetypeCart, AutoMovieArchetypeWheelchair } from "../../vehicles";
-import { AutoMovieArchetypeLongGun } from "../../weapons";
+import { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
+import { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
+import { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
+import { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
+import { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
+import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
+import { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
+import { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
+import { AutoMovieArchetypeHeavyBag } from "../../gym/AutoMovieArchetypeHeavyBag";
+import { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
+import { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
+import { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
+import { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
+import { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
+import { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
+import { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import { AutoMovieArchetypeSmoking } from "../../props/AutoMovieArchetypeSmoking";
+import { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
+import { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeTool } from "../../props/AutoMovieArchetypeTool";
+import { AutoMovieArchetypeUmbrella } from "../../props/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import { AutoMovieArchetypeCueTable } from "../../sport/AutoMovieArchetypeCueTable";
+import { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import { AutoMovieArchetypeHighJump } from "../../sport/AutoMovieArchetypeHighJump";
+import { AutoMovieArchetypePoolEdge } from "../../sport/AutoMovieArchetypePoolEdge";
+import { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkateboard";
+import { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
+import { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import { AutoMovieArchetypeSurfboard } from "../../sport/AutoMovieArchetypeSurfboard";
+import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeDeck } from "../../vehicles/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 import { archetypeCaptureAnimals } from "./archetypeCaptureAnimals";
 import { archetypeCaptureArmoury } from "./archetypeCaptureArmoury";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
@@ -49,27 +103,34 @@ export function archetypeCaptureCatalog(): Readonly<
   const moving: typeof archetypeCaptureSubject.moving =
     archetypeCaptureSubject.moving;
 
-  const door: ReturnType<typeof AutoMovieArchetypeDoor.create> = AutoMovieArchetypeDoor.create({ hardware: "lever" });
-  const chest: ReturnType<typeof AutoMovieArchetypeStorage.create> = AutoMovieArchetypeStorage.create({
-    kind: "chest",
-  });
-  const wardrobe: ReturnType<typeof AutoMovieArchetypeStorage.create> = AutoMovieArchetypeStorage.create({
-    kind: "wardrobe",
-  });
-  const suitcase: ReturnType<typeof AutoMovieArchetypeBag.create> = AutoMovieArchetypeBag.create({
-    kind: "suitcase",
-  });
+  const door: ReturnType<typeof AutoMovieArchetypeDoor.create> =
+    AutoMovieArchetypeDoor.create({ hardware: "lever" });
+  const chest: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+    AutoMovieArchetypeStorage.create({
+      kind: "chest",
+    });
+  const wardrobe: ReturnType<typeof AutoMovieArchetypeStorage.create> =
+    AutoMovieArchetypeStorage.create({
+      kind: "wardrobe",
+    });
+  const suitcase: ReturnType<typeof AutoMovieArchetypeBag.create> =
+    AutoMovieArchetypeBag.create({
+      kind: "suitcase",
+    });
   const car: ReturnType<typeof AutoMovieArchetypeCar.create> =
     AutoMovieArchetypeCar.create({
       kind: "sedan",
     });
   const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
     AutoMovieArchetypeBicycle.create();
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create();
-  const rings: ReturnType<typeof AutoMovieArchetypeStillRings.create> = AutoMovieArchetypeStillRings.create();
-  const carbine: ReturnType<typeof AutoMovieArchetypeLongGun.create> = AutoMovieArchetypeLongGun.create({
-    kind: "carbine",
-  });
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create();
+  const rings: ReturnType<typeof AutoMovieArchetypeStillRings.create> =
+    AutoMovieArchetypeStillRings.create();
+  const carbine: ReturnType<typeof AutoMovieArchetypeLongGun.create> =
+    AutoMovieArchetypeLongGun.create({
+      kind: "carbine",
+    });
 
   // Each gait goes down one long straight, so a fixed side camera sees whole strides at the cruising speed.
   const gaits: Record<string, archetypeCaptureCatalog.ISubject> = {};
@@ -100,7 +161,8 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "device",
         AutoMovieArchetypeDevice.KINDS,
-        (kind: AutoMovieArchetypeDevice.Kind): AutoMovieArchetype => AutoMovieArchetypeDevice.create({ kind }),
+        (kind: AutoMovieArchetypeDevice.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeDevice.create({ kind }),
       ),
       ...kinds(
         "smoking",
@@ -125,13 +187,15 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "bag",
         AutoMovieArchetypeBag.KINDS,
-        (kind: AutoMovieArchetypeBag.Kind): AutoMovieArchetype => AutoMovieArchetypeBag.create({ kind }),
+        (kind: AutoMovieArchetypeBag.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeBag.create({ kind }),
       ),
       box: AutoMovieArchetypeBox.create(),
       ...kinds(
         "tool",
         AutoMovieArchetypeTool.KINDS,
-        (kind: AutoMovieArchetypeTool.Kind): AutoMovieArchetype => AutoMovieArchetypeTool.create({ kind }),
+        (kind: AutoMovieArchetypeTool.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeTool.create({ kind }),
       ),
       ...kinds(
         "longTool",
@@ -150,12 +214,14 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "food",
         AutoMovieArchetypeFood.KINDS,
-        (kind: AutoMovieArchetypeFood.Kind): AutoMovieArchetype => AutoMovieArchetypeFood.create({ kind }),
+        (kind: AutoMovieArchetypeFood.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeFood.create({ kind }),
       ),
       ...kinds(
         "light",
         AutoMovieArchetypeLight.KINDS,
-        (kind: AutoMovieArchetypeLight.Kind): AutoMovieArchetype => AutoMovieArchetypeLight.create({ kind }),
+        (kind: AutoMovieArchetypeLight.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeLight.create({ kind }),
       ),
       umbrella: AutoMovieArchetypeUmbrella.create(),
       "umbrella-open": AutoMovieArchetypeUmbrella.create({ open: true }),
@@ -168,26 +234,30 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "vessel",
         AutoMovieArchetypeVessel.KINDS,
-        (kind: AutoMovieArchetypeVessel.Kind): AutoMovieArchetype => AutoMovieArchetypeVessel.create({ kind }),
+        (kind: AutoMovieArchetypeVessel.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeVessel.create({ kind }),
       ),
     }),
     seats: still(
       kinds(
         "seat",
         AutoMovieArchetypeSeat.KINDS,
-        (kind: AutoMovieArchetypeSeat.Kind): AutoMovieArchetype => AutoMovieArchetypeSeat.create({ kind }),
+        (kind: AutoMovieArchetypeSeat.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeSeat.create({ kind }),
       ),
     ),
     furniture: still({
       ...kinds(
         "bed",
         AutoMovieArchetypeBed.KINDS,
-        (kind: AutoMovieArchetypeBed.Kind): AutoMovieArchetype => AutoMovieArchetypeBed.create({ kind }),
+        (kind: AutoMovieArchetypeBed.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeBed.create({ kind }),
       ),
       ...kinds(
         "table",
         AutoMovieArchetypeTable.KINDS,
-        (kind: AutoMovieArchetypeTable.Kind): AutoMovieArchetype => AutoMovieArchetypeTable.create({ kind }),
+        (kind: AutoMovieArchetypeTable.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeTable.create({ kind }),
       ),
       ...kinds(
         "storage",
@@ -198,12 +268,14 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "load",
         AutoMovieArchetypeLoad.KINDS,
-        (kind: AutoMovieArchetypeLoad.Kind): AutoMovieArchetype => AutoMovieArchetypeLoad.create({ kind }),
+        (kind: AutoMovieArchetypeLoad.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeLoad.create({ kind }),
       ),
       ...kinds(
         "barrel",
         AutoMovieArchetypeBarrel.KINDS,
-        (kind: AutoMovieArchetypeBarrel.Kind): AutoMovieArchetype => AutoMovieArchetypeBarrel.create({ kind }),
+        (kind: AutoMovieArchetypeBarrel.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeBarrel.create({ kind }),
       ),
       highChair: AutoMovieArchetypeHighChair.create(),
       lectern: AutoMovieArchetypeLectern.create(),
@@ -229,7 +301,8 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "cart",
         AutoMovieArchetypeCart.KINDS,
-        (kind: AutoMovieArchetypeCart.Kind): AutoMovieArchetype => AutoMovieArchetypeCart.create({ kind }),
+        (kind: AutoMovieArchetypeCart.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeCart.create({ kind }),
       ),
       ...kinds(
         "wheelchair",
@@ -258,7 +331,8 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "rock",
         AutoMovieArchetypeRock.KINDS,
-        (kind: AutoMovieArchetypeRock.Kind): AutoMovieArchetype => AutoMovieArchetypeRock.create({ kind }),
+        (kind: AutoMovieArchetypeRock.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeRock.create({ kind }),
       ),
       ...kinds(
         "fireRing",
@@ -269,12 +343,14 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "tent",
         AutoMovieArchetypeTent.KINDS,
-        (kind: AutoMovieArchetypeTent.Kind): AutoMovieArchetype => AutoMovieArchetypeTent.create({ kind }),
+        (kind: AutoMovieArchetypeTent.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeTent.create({ kind }),
       ),
       ...kinds(
         "tree",
         AutoMovieArchetypeTree.KINDS,
-        (kind: AutoMovieArchetypeTree.Kind): AutoMovieArchetype => AutoMovieArchetypeTree.create({ kind }),
+        (kind: AutoMovieArchetypeTree.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeTree.create({ kind }),
       ),
     }),
     ...archetypeCaptureArmoury(),
@@ -289,7 +365,9 @@ export function archetypeCaptureCatalog(): Readonly<
     ...archetypeCaptureRest(),
     articulated: still({
       "door-open": door.articulate({ hinge: 70, latch: 45 }),
-      "door-sliding-open": AutoMovieArchetypeDoor.create({ kind: "sliding" }).articulate({
+      "door-sliding-open": AutoMovieArchetypeDoor.create({
+        kind: "sliding",
+      }).articulate({
         slide: 0.6,
       }),
       "chest-drawn": chest.articulate({ drawer2: 0.3, drawer3: 0.15 }),
@@ -297,10 +375,14 @@ export function archetypeCaptureCatalog(): Readonly<
       "suitcase-drawn": suitcase.articulate({
         telescope: suitcase.affordance("telescope").travel!,
       }),
-      "window-open": AutoMovieArchetypeWindow.create({ kind: "casement" }).articulate({
+      "window-open": AutoMovieArchetypeWindow.create({
+        kind: "casement",
+      }).articulate({
         sash: 60,
       }),
-      "book-open": AutoMovieArchetypeStationery.create({ kind: "book" }).articulate({
+      "book-open": AutoMovieArchetypeStationery.create({
+        kind: "book",
+      }).articulate({
         hinge: 150,
       }),
       "car-doors-open": car.articulate({
@@ -309,10 +391,14 @@ export function archetypeCaptureCatalog(): Readonly<
         wheel: 90,
       }),
       "bicycle-quarter": bicycle.articulate({ crank: 90 }),
-      "toilet-lid-down": AutoMovieArchetypeSanitary.create({ kind: "toilet" }).articulate({
+      "toilet-lid-down": AutoMovieArchetypeSanitary.create({
+        kind: "toilet",
+      }).articulate({
         lid: AutoMovieArchetypeSanitary.LIFT,
       }),
-      "fridge-open": AutoMovieArchetypeAppliance.create({ kind: "refrigerator" }).articulate({
+      "fridge-open": AutoMovieArchetypeAppliance.create({
+        kind: "refrigerator",
+      }).articulate({
         fridgeDoor: 90,
       }),
       "carbine-extended": carbine.articulate({
@@ -332,12 +418,14 @@ export function archetypeCaptureCatalog(): Readonly<
       ...kinds(
         "goal",
         AutoMovieArchetypeGoal.KINDS,
-        (kind: AutoMovieArchetypeGoal.Kind): AutoMovieArchetype => AutoMovieArchetypeGoal.create({ kind }),
+        (kind: AutoMovieArchetypeGoal.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeGoal.create({ kind }),
       ),
       ...kinds(
         "stick",
         AutoMovieArchetypeStick.KINDS,
-        (kind: AutoMovieArchetypeStick.Kind): AutoMovieArchetype => AutoMovieArchetypeStick.create({ kind }),
+        (kind: AutoMovieArchetypeStick.Kind): AutoMovieArchetype =>
+          AutoMovieArchetypeStick.create({ kind }),
       ),
       cue: AutoMovieArchetypeCue.create(),
       cueTable: AutoMovieArchetypeCueTable.create(),
@@ -359,7 +447,10 @@ export function archetypeCaptureCatalog(): Readonly<
           AutoMovieArchetypeMicrophone.create({ kind }),
       ),
     }),
-    "ride-car": moving("car", AutoMovieArchetypeCar.drive(car, archetypeCaptureCourse)),
+    "ride-car": moving(
+      "car",
+      AutoMovieArchetypeCar.drive(car, archetypeCaptureCourse),
+    ),
     "ride-bicycle": moving(
       "bicycle",
       AutoMovieArchetypeBicycle.ride(bicycle, archetypeCaptureCourse),
@@ -373,10 +464,13 @@ export function archetypeCaptureCatalog(): Readonly<
     ),
     "ride-trolley": moving(
       "trolley",
-      AutoMovieArchetypeRide.along(AutoMovieArchetypeCart.create({ kind: "trolley" }), {
-        ...archetypeCaptureCourse,
-        cruise: 1.3,
-      }),
+      AutoMovieArchetypeRide.along(
+        AutoMovieArchetypeCart.create({ kind: "trolley" }),
+        {
+          ...archetypeCaptureCourse,
+          cruise: 1.3,
+        },
+      ),
     ),
     ...gaits,
   };
@@ -406,18 +500,7 @@ export namespace archetypeCaptureCatalog {
      * The archetype at a second of the subject's clock, and its root's
      * placement in the world when it moves.
      */
-    at(seconds: number): {
-      archetype: AutoMovieArchetype;
-      placement?: IAutoMovieTransform;
-      /*
-       * Authored/solved terminal axis goals from this same sample, model
-       * metres; absent when the consumer exposes none.
-       */
-      goals?: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieVector3
-      >;
-    };
+    at(seconds: number): IMemberAtResult;
   }
 
   /*
@@ -438,6 +521,26 @@ export namespace archetypeCaptureCatalog {
     /*
      * Named instants of a moving subject.
      */
-    instants?: readonly { seconds: number; label: string }[];
+    instants?: readonly ISubjectInstant[];
+  }
+
+  /** The result of `IMember.at`. */
+  export interface IMemberAtResult {
+    archetype: AutoMovieArchetype;
+    placement?: IAutoMovieTransform;
+    /*
+     * Authored/solved terminal axis goals from this same sample, model
+     * metres; absent when the consumer exposes none.
+     */
+    goals?: ReadonlyMap<
+      AutoMovieArchetypeQuadrupedBody.Bone,
+      IAutoMovieVector3
+    >;
+  }
+
+  /** One element of `instants` of `ISubject`. */
+  export interface ISubjectInstant {
+    seconds: number;
+    label: string;
   }
 }

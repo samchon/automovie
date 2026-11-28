@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFitGoals,
@@ -107,11 +105,13 @@ export namespace HumanBodyFit {
       (_: unknown, i: number): number => i,
     );
 
+    const balance: IAutoMovieMotionHumanBodyFitTypes.Balance | undefined =
+      normalizeBalance(props.balance);
     // The merit and the feasibility of an iterate (`HumanBodyFitMerit`).
     const merit: HumanBodyFitMerit.IMerit = HumanBodyFitMerit({
       body,
       posture,
-      ...(props.balance === undefined ? {} : { balance: props.balance }),
+      ...(balance === undefined ? {} : { balance }),
       variables,
       targets,
       angles,
@@ -169,8 +169,11 @@ export namespace HumanBodyFit {
     );
 
     // The joints' projection, prepared once for the fit's whole solve.
-    const projection: ReturnType<typeof AutoMovieEngineKinematics.prepareClampJointToSkeleton> | null =
-      hasJointVariables ? AutoMovieEngineKinematics.prepareClampJointToSkeleton(body.skeleton) : null;
+    const projection: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareClampJointToSkeleton
+    > | null = hasJointVariables
+      ? AutoMovieEngineKinematics.prepareClampJointToSkeleton(body.skeleton)
+      : null;
 
     // The interior-point solves of one linearisation share a session: its
     // scales, its scratch, and its last converged point as the start of the
@@ -178,14 +181,12 @@ export namespace HumanBodyFit {
     // other rows and is scaled on its own.
     const session: HumanQuadraticInteriorSession.ISession = {};
 
-    const moved: (x: Float64Array, s: Float64Array) => Float64Array = (
-      x: Float64Array,
-      s: Float64Array,
-    ): Float64Array =>
-      Float64Array.from(
+    function moved(x: Float64Array, s: Float64Array): Float64Array {
+      return Float64Array.from(
         x,
         (v: number, i: number): number => v + s[i]! * units[i]!,
       );
+    }
 
     const problem: IAutoMovieMotionHumanSequentialConvex.IProblem<
       Float64Array,
@@ -208,7 +209,7 @@ export namespace HumanBodyFit {
         e: IEvaluation,
         coefficient: number,
       ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> => {
-        const at: IReading = e.r;
+        const at: HumanBodyFitRows.IReading = e.r;
 
         // A new linearisation has other rows: its interior solves are scaled
         // and started on their own.
@@ -244,7 +245,11 @@ export namespace HumanBodyFit {
         const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
           ...HumanBodyFitRows(step),
           ...HumanBodyFitRows.floor(step, rowed),
-        ].map((r: IRead): IAutoMovieMotionHumanQuadraticProgram.IRow => r.row);
+        ].map(
+          (
+            r: HumanBodyFitRows.IRead,
+          ): IAutoMovieMotionHumanQuadraticProgram.IRow => r.row,
+        );
 
         // Misses holds actual negative gaps for this same ordered pair list.
         pairs.forEach((pair: HumanFitPairs.IPair, k: number): void => {
@@ -300,7 +305,7 @@ export namespace HumanBodyFit {
       HumanFitVariables.vector(variables, props.start ?? posture),
       HumanSequentialConvex.DEFAULTS,
     );
-    const r: IReading = solved.evaluation.r;
+    const r: HumanBodyFitRows.IReading = solved.evaluation.r;
     let exteriorClear: boolean = true;
     let closest: HumanFitExterior.IPair | undefined;
     let exteriorContacts:
@@ -319,7 +324,7 @@ export namespace HumanBodyFit {
           });
         }
         if (
-          !(distance >= 0) ||
+          distance < 0 ||
           (pair.held === true &&
             distance > HumanBodyFitMerit.REQUIRED_TOLERANCE)
         )
@@ -334,9 +339,7 @@ export namespace HumanBodyFit {
       exteriorClear && merit.holds(solved.evaluation.misses);
     return {
       posture: r.written,
-      ...(closest === undefined
-        ? {}
-        : { exterior: exteriorResidual(closest) }),
+      ...(closest === undefined ? {} : { exterior: exteriorResidual(closest) }),
       ...(exteriorContacts === undefined ? {} : { exteriorContacts }),
       residuals: targets.map(
         (
@@ -398,16 +401,6 @@ export namespace HumanBodyFit {
   const NEAR: number = 0.04;
 
   /*
-   * A posture's reading for the fit.
-   */
-  type IReading = HumanBodyFitRows.IReading;
-
-  /*
-   * A row of a step and the reading it linearises.
-   */
-  type IRead = HumanBodyFitRows.IRead;
-
-  /*
    * An iterate's reading for the loop (`HumanBodyFitMerit`).
    */
   type IEvaluation = HumanBodyFitMerit.IEvaluation & {
@@ -422,6 +415,26 @@ export namespace HumanBodyFit {
  * The alternatives of `Fit`'s site.
  */
 type Fit = "body" | "posture";
+
+// Admit older boolean and untagged bearing selections at the fit boundary.
+function normalizeBalance(
+  balance: IAutoMovieMotionHumanBodyFitTypes.BalanceInput | undefined,
+): IAutoMovieMotionHumanBodyFitTypes.Balance | undefined {
+  if (balance === undefined || balance === false) return undefined;
+  if (balance === true) return { type: "feet" };
+  switch (balance.type) {
+    case undefined:
+      return { type: "parts", parts: balance.parts };
+    case "feet":
+      if (balance.parts !== undefined)
+        throw new Error("A feet balance cannot also select bearing parts");
+      return balance;
+    case "parts":
+      return balance;
+    default:
+      throw new Error("A body fit balance needs feet or named bearing parts");
+  }
+}
 
 /*
  * Report a signed pair from the fit's already evaluated final pose.

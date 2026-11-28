@@ -1,33 +1,41 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createDrinkware as createDrinkwareImplementation } from "./internal/createDrinkware";
-import { AutoMovieArchetypeDrawSession, type IAutoMovieArchetypeBand } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { DRINKWARE_BANDS } from "./constants/DRINKWARE_BANDS";
+import { DrinkwareRecipe } from "./internal/DrinkwareRecipe";
+import { createDrinkware as createDrinkwareImplementation } from "./internal/createDrinkware";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {
   /**
    * Creates a drinking vessel with its contacts on the generated geometry.
    *
-   * The vessel stands at the origin with `+Y` up. Choose `body` for a grip
-   * on the body and `lip` for the rim on the `+Z` side. A mug or cup adds a
-   * hook on the `+X` handle bar. The hook follows the bar centre when the
-   * lower stub rests at the base. A wine glass adds a `stem` grip. A bottle
-   * adds `neck` and `mouth`. Grip aperture measures the bar or cylinder
-   * diameter. On a hook, length measures the clear loop height.
+   * The vessel stands at the origin with `+Y` up. Choose `body` for a grip on
+   * the body and `lip` for the rim on the `+Z` side. A mug or cup adds a hook
+   * on the `+X` handle bar. The hook follows the bar centre when the lower stub
+   * rests at the base. A wine glass adds a `stem` grip. A bottle adds `neck`
+   * and `mouth`. Grip aperture measures the bar or cylinder diameter. On a
+   * hook, length measures the clear loop height.
    *
    * The vessel is empty by default. Fill adds the modeled liquid mass in
    * kilograms and selects the composite material. Empty mugs and cups use
    * ceramic, water bottles use plastic, and the other empty vessels use glass.
    *
    * @param params The kind, optional catalogue record, fill and dimensions.
-   * @param seed Seed for omitted catalogue choices and band values. Omit it
-   *   to use the first applicable record and each band midpoint.
+   * @param seed Seed for omitted catalogue choices and band values. Omit it to
+   *   use the first applicable record and each band midpoint.
    * @returns The vessel and its kind-specific affordances.
    * @throws {AutoMovieArchetypeRefusal} For an invalid kind, unavailable
    *   catalogue record or dimension, a value outside its band or fixed
-   *   catalogue figure, or a fill other than a finite ratio from zero to one.
+   *   catalogue figure, or a fill other than a ratio from zero to one.
    */
-  export function create(params: AutoMovieArchetypeDrinkware.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeDrinkware.Affordance, AutoMovieArchetypeDrinkware.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeDrinkware.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeDrinkware.Affordance,
+    AutoMovieArchetypeDrinkware.Dimension
+  > {
     return createDrinkwareImplementation(params, seed);
   }
 
@@ -40,7 +48,8 @@ export namespace AutoMovieArchetypeDrinkware {
    * https://britglass.org.uk/knowledge-base/digital-library-and-information-services/are-full-or-empty-beer-bottles-sturdier-and).
    * These two fill endpoints publish fracture thresholds in the model.
    */
-  export const BREAKING: Readonly<Record<number, number>> = { 0: 40, 1: 30 };
+  export const BREAKING: Readonly<Record<number, number>> =
+    DrinkwareRecipe.BREAKING;
 
   /** The kinds of vessel. */
   export type Kind =
@@ -53,15 +62,7 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wineBottle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "mug",
-    "cup",
-    "glass",
-    "wineGlass",
-    "beerBottle",
-    "waterBottle",
-    "wineBottle",
-  ];
+  export const KINDS: readonly Kind[] = DrinkwareRecipe.KINDS;
 
   /**
    * The affordance ids:
@@ -112,36 +113,32 @@ export namespace AutoMovieArchetypeDrinkware {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    handleDiameter: "m",
-    handleOpening: "m",
-    handleLoop: "m",
-    stemLength: "m",
-    stemDiameter: "m",
-    baseDiameter: "m",
-    neckDiameter: "m",
-    mass: "kg",
-  };
+  > = DrinkwareRecipe.UNITS;
 
   /**
    * The parameters: the kind, the fill, and any free dimension fixed to a value
    * inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which vessel. */
-    kind: Kind;
+    kind: K;
 
     /** A beer bottle's model; drawn from the seed when absent. */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `drinkware` when absent. */
     id?: string;
 
     /**
-     * Finite fraction of capacity from zero to one, empty by default. Adds
-     * one kilogram per litre of modeled contents.
+     * Finite fraction of capacity from zero to one, empty by default. Adds one
+     * kilogram per litre of modeled contents.
      */
     fill?: number;
   }
@@ -166,10 +163,24 @@ export namespace AutoMovieArchetypeDrinkware {
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
   /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    mug: never;
+    cup: never;
+    glass: never;
+    wineGlass: never;
+    beerBottle: "oi30416" | "oi30242" | "oi30001" | "berlinSE330";
+    waterBottle: never;
+    wineBottle: never;
+  }
+
+  /**
    * The longneck beer bottles read: O-I's 30416 (30415 the same glass), 30242
    * and 30001, and Berlin Packaging's Long Neck SE 330 ml.
    */
-  export type Model = "oi30416" | "oi30242" | "oi30001" | "berlinSE330";
+  export type Model = IKindModels[Kind];
 
   /**
    * Each kind's models whole, the default first, height, body diameter and
@@ -180,19 +191,12 @@ export namespace AutoMovieArchetypeDrinkware {
    * and Berlin's 226.5 x 60.4 mm and 220 g
    * (https://berlinpackaging.eu/en-international/products/long-neck-se-330ml-cr-26-flint).
    */
-  export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Record<Model, Figures>>>>
-  > = {
-    beerBottle: {
-      oi30416: { height: 0.2229, diameter: 0.0609, mass: 0.205 },
-      oi30242: { height: 0.2224, diameter: 0.0604, mass: 0.285 },
-      oi30001: { height: 0.209, diameter: 0.0613, mass: 0.21 },
-      berlinSE330: { height: 0.2265, diameter: 0.0604, mass: 0.22 },
-    },
-  };
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = DrinkwareRecipe.MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = DRINKWARE_BANDS;
+  > = DrinkwareRecipe.BANDS;
 }

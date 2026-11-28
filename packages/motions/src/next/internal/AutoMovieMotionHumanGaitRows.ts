@@ -1,6 +1,13 @@
 import { HumanProxemics as HumanProxemicsSource } from "../../everyday/internal/HumanProxemics";
 import { HUMANOID_GAITS as HUMANOID_GAITSSource } from "../../gait/internal/HUMANOID_GAITS";
 import { HUMANOID_PROFILE as HUMANOID_PROFILESource } from "../../gait/internal/HUMANOID_PROFILE";
+import { HUMAN_GAIT_CONFRONT } from "../../gait/internal/HUMAN_GAIT_CONFRONT";
+import { HUMAN_GAIT_ESCORT } from "../../gait/internal/HUMAN_GAIT_ESCORT";
+import { HUMAN_GAIT_FOLLOW } from "../../gait/internal/HUMAN_GAIT_FOLLOW";
+import { HUMAN_GAIT_HURRY } from "../../gait/internal/HUMAN_GAIT_HURRY";
+import { HUMAN_GAIT_STROLL } from "../../gait/internal/HUMAN_GAIT_STROLL";
+import { HUMAN_GAIT_SWAGGER } from "../../gait/internal/HUMAN_GAIT_SWAGGER";
+import { HUMAN_GAIT_TRUDGE } from "../../gait/internal/HUMAN_GAIT_TRUDGE";
 import { HumanCrutchSit as HumanCrutchSitSource } from "../../lexicon/internal/HumanCrutchSit";
 import { HumanCrutchStairs as HumanCrutchStairsSource } from "../../lexicon/internal/HumanCrutchStairs";
 import { HumanFrailWalk as HumanFrailWalkSource } from "../../lexicon/internal/HumanFrailWalk";
@@ -8,13 +15,6 @@ import { HumanGait as HumanGaitSource } from "../../lexicon/internal/HumanGait";
 import { HumanPursuit as HumanPursuitSource } from "../../lexicon/internal/HumanPursuit";
 import { HumanRaceGait as HumanRaceGaitSource } from "../../lexicon/internal/HumanRaceGait";
 import { HumanTravelDoor as HumanTravelDoorSource } from "../../lexicon/internal/HumanTravelDoor";
-import { HUMAN_GAIT_CONFRONT } from "../presets/HUMAN_GAIT_CONFRONT";
-import { HUMAN_GAIT_ESCORT } from "../presets/HUMAN_GAIT_ESCORT";
-import { HUMAN_GAIT_FOLLOW } from "../presets/HUMAN_GAIT_FOLLOW";
-import { HUMAN_GAIT_HURRY } from "../presets/HUMAN_GAIT_HURRY";
-import { HUMAN_GAIT_STROLL } from "../presets/HUMAN_GAIT_STROLL";
-import { HUMAN_GAIT_SWAGGER } from "../presets/HUMAN_GAIT_SWAGGER";
-import { HUMAN_GAIT_TRUDGE } from "../presets/HUMAN_GAIT_TRUDGE";
 
 /*
  * The gait family's lexicon rows, tables and presets, each the shipped data

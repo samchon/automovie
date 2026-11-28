@@ -1,4 +1,7 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceState,
@@ -28,12 +31,6 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
  */
 export namespace HumanPerformanceObject {
   /*
-   * One timed writer of an articulation's travel, the performance's record
-   * (`IAutoMovieMotionHumanPerformanceState.IWriter`).
-   */
-  export type IWriter = IAutoMovieMotionHumanPerformanceState.IWriter;
-
-  /*
    * Every writer of a prop's articulations in film order, with its independent
    * degree resolved once: each placed action's drives, clipped to its active
    * span, and the prop's own tracks from their instants: those the performance
@@ -46,7 +43,7 @@ export namespace HumanPerformanceObject {
   export function writers(
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
-  ): readonly IWriter[] {
+  ): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] {
     return self.writers.get(prop.subject) ?? collect(self, prop);
   }
 
@@ -60,8 +57,8 @@ export namespace HumanPerformanceObject {
   export function collect(
     self: IAutoMovieMotionHumanPerformanceState,
     prop: IAutoMovieMotionHumanProp,
-  ): IWriter[] {
-    const out: IWriter[] = [];
+  ): IAutoMovieMotionHumanPerformanceState.IWriter[] {
+    const out: IAutoMovieMotionHumanPerformanceState.IWriter[] = [];
     const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
       (prop.affordances ?? []).map(
         (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
@@ -80,13 +77,15 @@ export namespace HumanPerformanceObject {
             segment.end,
             segment.start + drive.to * duration,
           );
-          if (!(to >= from)) continue;
+          if (to < from) continue;
           const own: IAutoMovieMotionPropDrive = drive;
           out.push({
             articulation: own.articulation,
             leader:
-              AutoMovieEngineAffordanceArticulation.leader(byId, own.articulation) ??
-              own.articulation,
+              AutoMovieEngineAffordanceArticulation.leader(
+                byId,
+                own.articulation,
+              ) ?? own.articulation,
             from,
             to,
             travel: (seconds: number): number =>
@@ -99,14 +98,21 @@ export namespace HumanPerformanceObject {
       out.push({
         articulation: track.articulation,
         leader:
-          AutoMovieEngineAffordanceArticulation.leader(byId, track.articulation) ??
-          track.articulation,
+          AutoMovieEngineAffordanceArticulation.leader(
+            byId,
+            track.articulation,
+          ) ?? track.articulation,
         from,
         to: from + (track.duration ?? Infinity),
         travel: (seconds: number): number => track.travel(seconds - from),
       });
     }
-    out.sort((a: IWriter, b: IWriter): number => a.from - b.from);
+    out.sort(
+      (
+        a: IAutoMovieMotionHumanPerformanceState.IWriter,
+        b: IAutoMovieMotionHumanPerformanceState.IWriter,
+      ): number => a.from - b.from,
+    );
     return out;
   }
 
@@ -124,7 +130,12 @@ export namespace HumanPerformanceObject {
     prop: IAutoMovieMotionHumanProp,
     seconds: number,
   ): Record<string, number> {
-    return travel(writers(self, prop), seconds);
+    const prepared:
+      | readonly IAutoMovieMotionHumanPerformanceState.IWriter[]
+      | undefined = self.writers.get(prop.subject);
+    return prepared === undefined
+      ? travel(collect(self, prop), seconds)
+      : indexed(prepared, seconds);
   }
 
   /*
@@ -136,11 +147,12 @@ export namespace HumanPerformanceObject {
    * Returns: Travel by articulation id.
    */
   export function travel(
-    ordered: readonly IWriter[],
+    ordered: readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
     seconds: number,
   ): Record<string, number> {
     const out: Record<string, number> = {};
-    const latest: Map<string, IWriter> = new Map();
+    const latest: Map<string, IAutoMovieMotionHumanPerformanceState.IWriter> =
+      new Map();
     for (const w of ordered) {
       if (w.from > seconds) break;
       latest.set(w.leader, w);
@@ -168,9 +180,13 @@ export namespace HumanPerformanceObject {
     seconds: number,
   ): IPointResult | undefined {
     const rest = prop.points[id];
-    if (rest === undefined || prop.articulate === undefined) return rest;
-    if (writers(self, prop).length === 0) return rest;
-    const posed: IAutoMovieMotionHumanProp.IPosed = pose(self, prop, seconds);
+    if (rest === undefined) return rest;
+    const posed: IAutoMovieMotionHumanProp.IPosed | undefined = driven(
+      self,
+      prop,
+      seconds,
+    );
+    if (posed === undefined) return rest;
     const found: IAutoMovieAffordance | undefined = posed.affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
@@ -201,6 +217,36 @@ export namespace HumanPerformanceObject {
   }
 
   /*
+   * A prop posed at its state at a film second when something moves its
+   * articulation, undefined otherwise. The writers are read once, which
+   * matters while the schedule is placed and each read collects them.
+   * Parameter self: The performance.
+   * Parameter prop: The prop.
+   * Parameter seconds: Film seconds.
+   * Returns: The posed contacts and colliders, or undefined for a prop no
+   * writer moves or one without articulation.
+   */
+  export function driven(
+    self: IAutoMovieMotionHumanPerformanceState,
+    prop: IAutoMovieMotionHumanProp,
+    seconds: number,
+  ): IAutoMovieMotionHumanProp.IPosed | undefined {
+    if (prop.articulate === undefined) return undefined;
+    const prepared:
+      | readonly IAutoMovieMotionHumanPerformanceState.IWriter[]
+      | undefined = self.writers.get(prop.subject);
+    if (prepared !== undefined)
+      return prepared.length === 0
+        ? undefined
+        : prop.articulate(indexed(prepared, seconds));
+    const placed: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
+      collect(self, prop);
+    return placed.length === 0
+      ? undefined
+      : prop.articulate(travel(placed, seconds));
+  }
+
+  /*
    * Admit the placed performance's drives: two drives of one independent degree
    * of freedom of one prop that overlap in time are refused, naming both
    * actions, and a drive whose travel leaves its articulation's range is
@@ -211,15 +257,21 @@ export namespace HumanPerformanceObject {
    */
   export function admit(self: IAutoMovieMotionHumanPerformanceState): void {
     for (const prop of self.props.values()) {
-      const all: readonly IWriter[] = writers(self, prop);
-      const driven: IWriter[] = all.filter(
-        (w: IWriter): boolean => w.source !== undefined,
-      );
+      const all: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
+        writers(self, prop);
+      const driven: IAutoMovieMotionHumanPerformanceState.IWriter[] =
+        all.filter(
+          (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
+            w.source !== undefined,
+        );
       for (let i: number = 0; i < driven.length; i++)
         for (let j: number = i + 1; j < driven.length; j++) {
-          const a: IWriter = driven[i]!;
-          const b: IWriter = driven[j]!;
-          if (a.leader !== b.leader || b.from >= a.to) continue;
+          const a: IAutoMovieMotionHumanPerformanceState.IWriter = driven[i]!;
+          const b: IAutoMovieMotionHumanPerformanceState.IWriter = driven[j]!;
+          // The writers run by their start, so no later one meets this one
+          // either.
+          if (b.from >= a.to) break;
+          if (a.leader !== b.leader) continue;
           throw new AutoMovieMotionHumanRefusal({
             kind: "cut",
             performer: b.source!.subject,
@@ -240,7 +292,8 @@ export namespace HumanPerformanceObject {
       for (const w of driven)
         for (const at of [w.from, w.to])
           try {
-            prop.articulate(state(self, prop, at));
+            // The writers collected above are the state's own.
+            prop.articulate(travel(all, at));
           } catch (error) {
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
@@ -254,6 +307,61 @@ export namespace HumanPerformanceObject {
           }
     }
   }
+}
+
+/*
+ * The prepared writers of one prop grouped by independent degree: each
+ * degree's writers in film order, and the degrees in the order their first
+ * writer starts, which is the order the linear read meets them.
+ */
+interface IWriterIndex {
+  degrees: readonly (readonly IAutoMovieMotionHumanPerformanceState.IWriter[])[];
+}
+
+const indexes: WeakMap<
+  readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
+  IWriterIndex
+> = new WeakMap();
+
+/*
+ * The travel of a prop's prepared writers at a film second, equal to
+ * `HumanPerformanceObject.travel` over the same writers: each degree's
+ * rightmost begun writer, found by bisection, with the same key order.
+ */
+function indexed(
+  ordered: readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
+  seconds: number,
+): Record<string, number> {
+  let index: IWriterIndex | undefined = indexes.get(ordered);
+  if (index === undefined) {
+    const degrees: Map<
+      string,
+      IAutoMovieMotionHumanPerformanceState.IWriter[]
+    > = new Map();
+    for (const w of ordered) {
+      const list: IAutoMovieMotionHumanPerformanceState.IWriter[] | undefined =
+        degrees.get(w.leader);
+      if (list === undefined) degrees.set(w.leader, [w]);
+      else list.push(w);
+    }
+    index = { degrees: [...degrees.values()] };
+    indexes.set(ordered, index);
+  }
+  const out: Record<string, number> = {};
+  for (const list of index.degrees) {
+    // The last writer whose start is not after the second.
+    let low: number = 0;
+    let high: number = list.length;
+    while (low < high) {
+      const middle: number = (low + high) >>> 1;
+      if (list[middle]!.from > seconds) high = middle;
+      else low = middle + 1;
+    }
+    if (low === 0) continue;
+    const w: IAutoMovieMotionHumanPerformanceState.IWriter = list[low - 1]!;
+    out[w.articulation] = w.travel(Math.min(seconds, w.to));
+  }
+  return out;
 }
 
 /*

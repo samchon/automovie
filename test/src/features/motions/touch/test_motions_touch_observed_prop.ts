@@ -43,12 +43,12 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
     depth: 0.15,
   });
   const origin: IAutoMovieVector3 = { x: -0.17, y: 0.98, z: 0.34 };
-  const take = (
+  function take(
     tracking: IAutoMovieMotionHumanTouch.IParams["tracking"],
     cue?: number,
     travel: number = 0,
     cut?: "early" | "contact",
-  ): AutoMovieMotionHumanPerformance => {
+  ): AutoMovieMotionHumanPerformance {
     const reach = AutoMovieMotionHumanChain.subject("actor")
       .stand({ hold: 0.4 })
       .touch(
@@ -107,20 +107,21 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
       ],
       composition: chain.node,
     });
-  };
-  const tip = (
+  }
+  function tip(
     take: AutoMovieMotionHumanPerformance,
     seconds: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const frame = body.surfaces.regions.indexTipRight;
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       frame,
       take.bones("actor", seconds).get(frame.bone)!,
     ).point;
-  };
-  const contact = (take: AutoMovieMotionHumanPerformance): number =>
-    take.instant({ of: "reach", event: "strokeEnd" });
-  const meetsSite = (scene: AutoMovieMotionHumanPerformance): boolean => {
+  }
+  function contact(take: AutoMovieMotionHumanPerformance): number {
+    return take.instant({ of: "reach", event: "strokeEnd" });
+  }
+  function meetsSite(scene: AutoMovieMotionHumanPerformance): boolean {
     const at: number = contact(scene);
     const expected: IAutoMovieVector3 = scene.site(
       "tote",
@@ -128,7 +129,7 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
       at,
     ).position;
     return vclose(tip(scene, at), expected, CONTACT);
-  };
+  }
   const baseline = take(undefined);
   const start = baseline.instant({ of: "reach", event: "start" });
   const ready = baseline.instant({ of: "reach", event: "ready" });

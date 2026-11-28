@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalHandoff,
@@ -14,6 +13,7 @@ import type {
   IAutoMovieSolvePhysicalCompliantContacts,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { IPhysicalCoupledTargetRun } from "./internal/IPhysicalCoupledTargetRun";
@@ -66,15 +66,7 @@ export interface IAutoMovieEnginePhysicalBinding {
    * Each body's prepared disturbance response and the recorded inputs it was
    * prepared from (`preparePhysicalDisturbanceSpan`), held until a new span
    * replaces it; rebuilt from the inputs after a restore.
-   */ spans: Map<
-    string,
-    {
-      input: NonNullable<IAutoMoviePhysicalRecoveryState["span"]>;
-      span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult;
-      handed?: boolean;
-      started?: boolean;
-    }
-  >;
+   */ spans: Map<string, IAutoMovieEnginePhysicalBinding.ISpansEntry>;
 
   /**
    * At most one transient set of recovery motor goals per body and cached
@@ -117,7 +109,7 @@ export interface IAutoMovieEnginePhysicalBinding {
   >;
   /** Endpoint-owned descendants with and without an active balance posture. */ supportCoordinates: Map<
     string,
-    { all: ReadonlySet<string>; disjoint: ReadonlySet<string> }
+    IAutoMovieEnginePhysicalBinding.ISupportCoordinatesEntry
   >;
   /** Initialized convex queries shared by collider-relative tracking. */ geometry?: IAutoMoviePreparePhysicalGeometry.IQueries;
   /** Authored interval coefficients rebuilt from admitted targets after restore. */ authoredTargets: Map<
@@ -132,4 +124,21 @@ export interface IAutoMovieEnginePhysicalBinding {
    * Admitted coupled groups and their report sink; omitted when no target
    * declares a group.
    */ coupling?: IPhysicalCoupledTargetRun;
+}
+
+/** Named shapes of `IAutoMovieEnginePhysicalBinding`. */
+export namespace IAutoMovieEnginePhysicalBinding {
+  /** The `spans` of `IAutoMovieEnginePhysicalBinding`. */
+  export interface ISpansEntry {
+    input: NonNullable<IAutoMoviePhysicalRecoveryState["span"]>;
+    span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult;
+    handed?: boolean;
+    started?: boolean;
+  }
+
+  /** The `supportCoordinates` of `IAutoMovieEnginePhysicalBinding`. */
+  export interface ISupportCoordinatesEntry {
+    all: ReadonlySet<string>;
+    disjoint: ReadonlySet<string>;
+  }
 }

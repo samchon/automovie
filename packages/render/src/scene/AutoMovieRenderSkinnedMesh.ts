@@ -23,8 +23,8 @@ import { readBufferAttribute } from "./internal/readBufferAttribute";
  * everything they depend on: the geometry object and the versions of its
  * position and skin attributes, the morph influences, and `K_j` of each joint
  * that weighs on some vertex. A writer that changes bones or morph influences
- * calls {@link AutoMovieRenderSkinnedMesh.invalidatePose}, the duty Three places on
- * any animated skinned mesh's bounds; the next query then rebuilds only the
+ * calls {@link AutoMovieRenderSkinnedMesh.invalidatePose}, the duty Three places
+ * on any animated skinned mesh's bounds; the next query then rebuilds only the
  * key, and evaluates the vertices again only when the key changed, so a pose
  * that leaves this mesh's joints alone costs it O(joints).
  *
@@ -38,14 +38,14 @@ import { readBufferAttribute } from "./internal/readBufferAttribute";
  * rotation's norm from below because the aligned weights sum to one; a linear
  * blend is a convex combination of rigid images and needs no `m`. When `m`
  * falls to 0.25 or below, or a morph is live, the sphere is the exact one
- * instead. Both tiers grow by {@link AutoMovieRenderSkinnedMesh.tolerance}'s float32
- * bound, so culling and framing never cut a vertex the GPU draws.
+ * instead. Both tiers grow by {@link AutoMovieRenderSkinnedMesh.tolerance}'s
+ * float32 bound, so culling and framing never cut a vertex the GPU draws.
  *
  * Precision: the CPU blend runs in double precision and agrees with the
- * engine's `skinMesh` to double rounding; the cache stores float32,
- * which adds at most 2^-24 of a coordinate. The GPU evaluates the same blend in
- * float32 over float32 matrices, about sixty roundings per vertex, so its
- * result lies within 2^-18 of the largest local coordinate of the CPU one.
+ * engine's `skinMesh` to double rounding; the cache stores float32, which adds
+ * at most 2^-24 of a coordinate. The GPU evaluates the same blend in float32
+ * over float32 matrices, about sixty roundings per vertex, so its result lies
+ * within 2^-18 of the largest local coordinate of the CPU one.
  */
 export class AutoMovieRenderSkinnedMesh<
   TMaterial extends THREE.Material | THREE.Material[] =
@@ -110,10 +110,7 @@ export class AutoMovieRenderSkinnedMesh<
   public static clearBounds(
     mesh: Pick<THREE.SkinnedMesh, "boundingBox" | "boundingSphere">,
   ): void {
-    const nullable: {
-      boundingBox: THREE.Box3 | null;
-      boundingSphere: THREE.Sphere | null;
-    } = mesh;
+    const nullable: IAutoMovieRenderSkinnedMeshNullable = mesh;
     nullable.boundingBox = null;
     nullable.boundingSphere = null;
   }
@@ -184,7 +181,7 @@ export class AutoMovieRenderSkinnedMesh<
   /** Exact posed local box of the current key, grown by {@link tolerance}. */
   public override computeBoundingBox(): void {
     this.cpu.evaluate();
-    const bounds: { boundingBox: THREE.Box3 | null } = this;
+    const bounds: IAutoMovieRenderSkinnedMeshBounds = this;
     const box: THREE.Box3 = (bounds.boundingBox ?? new THREE.Box3()).copy(
       this.cpu.extent,
     );
@@ -198,7 +195,7 @@ export class AutoMovieRenderSkinnedMesh<
    * either is grown by the float32 rounding bound.
    */
   public override computeBoundingSphere(): void {
-    const bounds: { boundingSphere: THREE.Sphere | null } = this;
+    const bounds: IAutoMovieRenderSkinnedMeshBoundsShape = this;
     const sphere: THREE.Sphere = bounds.boundingSphere ?? new THREE.Sphere();
     if (!this.cpu.enclose(sphere)) {
       this.cpu.evaluate();
@@ -218,10 +215,7 @@ export class AutoMovieRenderSkinnedMesh<
   ): void {
     // The culling sphere may be loose; a ray that meets it earns the exact
     // box, which Three tests before any triangle.
-    const bounds: {
-      boundingBox: THREE.Box3 | null;
-      boundingSphere: THREE.Sphere | null;
-    } = this;
+    const bounds: IAutoMovieRenderSkinnedMeshBoundsBounds = this;
     if (bounds.boundingSphere === null) this.computeBoundingSphere();
     _sphere.copy(this.boundingSphere).applyMatrix4(this.matrixWorld);
     if (!raycaster.ray.intersectsSphere(_sphere)) return;
@@ -254,3 +248,21 @@ const RESULT: Float64Array = new Float64Array(3);
 const _index: THREE.Vector4 = new THREE.Vector4();
 const _weight: THREE.Vector4 = new THREE.Vector4();
 const _sphere: THREE.Sphere = new THREE.Sphere();
+
+interface IAutoMovieRenderSkinnedMeshNullable {
+  boundingBox: THREE.Box3 | null;
+  boundingSphere: THREE.Sphere | null;
+}
+
+interface IAutoMovieRenderSkinnedMeshBounds {
+  boundingBox: THREE.Box3 | null;
+}
+
+interface IAutoMovieRenderSkinnedMeshBoundsShape {
+  boundingSphere: THREE.Sphere | null;
+}
+
+interface IAutoMovieRenderSkinnedMeshBoundsBounds {
+  boundingBox: THREE.Box3 | null;
+  boundingSphere: THREE.Sphere | null;
+}

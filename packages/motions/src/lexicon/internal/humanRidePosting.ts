@@ -1,5 +1,5 @@
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A rising trot's posting: the seat lifts off the saddle along the mount's own
@@ -30,7 +30,7 @@ export function humanRidePosting(
       reason: `the cue track ${rising.cue} holds ${rising.strides.length} instants, and a stride lies between two`,
       fix: "give a cue track with the mount's strides, or the stride time in seconds",
     });
-  const stride = (at: number): number | undefined => {
+  function stride(at: number): number | undefined {
     if (rising === undefined) return undefined;
     if (rising.kind === "period") return (at / rising.seconds) % 1;
     const film: number = start + at;
@@ -39,7 +39,7 @@ export function humanRidePosting(
       if (film >= strides[i]! && film < strides[i + 1]!)
         return (film - strides[i]!) / (strides[i + 1]! - strides[i]!);
     return undefined;
-  };
+  }
   return {
     stride,
     lift: (at: number): number => {
@@ -58,34 +58,7 @@ export namespace humanRidePosting {
   /*
    * How the strides are given.
    */
-  export type Rising =
-    | {
-        /*
-         * By a stride time.
-         */
-        kind: "period";
-
-        /*
-         * Seconds per stride.
-         */
-        seconds: number;
-      }
-    | {
-        /*
-         * Between the instants of a cue track.
-         */
-        kind: "strides";
-
-        /*
-         * The cue track's name.
-         */
-        cue: string;
-
-        /*
-         * Its instants, film seconds, sorted.
-         */
-        strides: readonly number[];
-      };
+  export type Rising = IRisingPeriod | IRisingStrides;
 
   /*
    * The posting's readers.
@@ -104,5 +77,36 @@ export namespace humanRidePosting {
      * Returns: Metres.
      */
     lift(at: number): number;
+  }
+
+  /** The `kind: "period"` variant of `Rising`. */
+  export interface IRisingPeriod {
+    /*
+     * By a stride time.
+     */
+    kind: "period";
+
+    /*
+     * Seconds per stride.
+     */
+    seconds: number;
+  }
+
+  /** The `kind: "strides"` variant of `Rising`. */
+  export interface IRisingStrides {
+    /*
+     * Between the instants of a cue track.
+     */
+    kind: "strides";
+
+    /*
+     * The cue track's name.
+     */
+    cue: string;
+
+    /*
+     * Its instants, film seconds, sorted.
+     */
+    strides: readonly number[];
   }
 }

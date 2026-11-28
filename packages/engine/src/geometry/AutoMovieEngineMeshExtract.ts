@@ -91,8 +91,9 @@ export namespace AutoMovieEngineMeshExtract {
         const point: Map<string, AutoMovieVector3Tuple> = new Map();
         const segments: [string, string][] = [];
         // A vertex on the plane counts as above it (simulation of simplicity).
-        const above: (v: number) => boolean = (v: number): boolean =>
-          height[v]! - station >= 0;
+        function above(v: number): boolean {
+          return height[v]! - station >= 0;
+        }
         for (let t: number = 0; t < count; ++t) {
           const ids: number[] = [
             mesh.indices[3 * t]!,
@@ -171,11 +172,7 @@ export namespace AutoMovieEngineMeshExtract {
         const broken: number = loops.filter(
           (l: IAutoMovieMeshSectionChain): boolean => !l.closed,
         ).length;
-        const envelope: {
-          outer: IAutoMovieMeshSectionChain[];
-          gaps: string[];
-          unclosed: number;
-        } = enclose(loops, bridge);
+        const envelope: IOutlineEnvelope = enclose(loops, bridge);
         const flags: string[] =
           dangling === 0
             ? []
@@ -300,11 +297,7 @@ export namespace AutoMovieEngineMeshExtract {
     );
     // A run's signed sagitta: how far its samples stand off the chord between
     // its outer neighbours, positive on the side its bend sign curves away to.
-    const sagitta: (first: number, last: number, sign: number) => number = (
-      first: number,
-      last: number,
-      sign: number,
-    ): number => {
+    function sagitta(first: number, last: number, sign: number): number {
       const a: number = first - 1;
       const b: number = last + 1;
       let out: number = -Infinity;
@@ -317,7 +310,7 @@ export namespace AutoMovieEngineMeshExtract {
               v[k]!),
         );
       return out;
-    };
+    }
     for (const i of inflections(bend, false, sagitta, noise)) keep[i] = true;
     const alive: number[] = remove({
       t: s,
@@ -396,11 +389,12 @@ export namespace AutoMovieEngineMeshExtract {
         points[0]![0] - points[n - 1]![0],
         points[0]![1] - points[n - 1]![1],
       );
-    const wrap: (i: number) => number = (i: number): number =>
-      ((i % n) + n) % n;
-    const pt: (i: number) => readonly [number, number] = (
-      i: number,
-    ): readonly [number, number] => points[wrap(i)]!;
+    function wrap(i: number): number {
+      return ((i % n) + n) % n;
+    }
+    function pt(i: number): readonly [number, number] {
+      return points[wrap(i)]!;
+    }
     const values: [number[], number[]] = [
       points.map((p: readonly [number, number]): number => p[0]),
       points.map((p: readonly [number, number]): number => p[1]),
@@ -432,20 +426,16 @@ export namespace AutoMovieEngineMeshExtract {
         slopes[c][i] = 0;
       }
     }
-    const turn: (i: number) => number = (i: number): number => {
+    function turn(i: number): number {
       const a: readonly [number, number] = pt(i - 1);
       const b: readonly [number, number] = pt(i);
       const c: readonly [number, number] = pt(i + 1);
       return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-    };
+    }
     // A run's signed sagitta: the farthest standoff of its samples from the
     // chord between its outer neighbours, positive on the side its turn sign
     // bulges to (right of the chord for left turns).
-    const sagitta: (first: number, last: number, sign: number) => number = (
-      first: number,
-      last: number,
-      sign: number,
-    ): number => {
+    function sagitta(first: number, last: number, sign: number): number {
       const a: readonly [number, number] = pt(first - 1);
       const b: readonly [number, number] = pt(last + 1);
       const d: number = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -463,7 +453,7 @@ export namespace AutoMovieEngineMeshExtract {
         );
       }
       return out;
-    };
+    }
     for (const i of inflections(
       points.map((_: readonly [number, number], i: number): number => turn(i)),
       true,
@@ -522,7 +512,7 @@ export namespace AutoMovieEngineMeshExtract {
     if (stations.length < 2)
       throw new Error("A profile curve needs loops at two stations at least");
     for (let i: number = 1; i < stations.length; ++i)
-      if (!(stations[i]!.station > stations[i - 1]!.station))
+      if (stations[i]!.station <= stations[i - 1]!.station)
         throw new Error(
           "Profile loops must be in strictly increasing station order",
         );
@@ -540,13 +530,10 @@ export namespace AutoMovieEngineMeshExtract {
     const loops: IClockLoop[] = stations.map(
       (s: IAutoMovieStationHermiteLoop): IClockLoop => clockLoop(s.loop),
     );
-    const sum: (
+    function sum(
       station: number,
       clock: number,
-    ) => IAutoMovieConstructionProfileSource.IJet = (
-      station: number,
-      clock: number,
-    ): IAutoMovieConstructionProfileSource.IJet => {
+    ): IAutoMovieConstructionProfileSource.IJet {
       const out: IAutoMovieConstructionProfileSource.IJet = {
         p: [0, 0],
         s: [0, 0],
@@ -556,7 +543,10 @@ export namespace AutoMovieEngineMeshExtract {
         tt: [0, 0],
       };
       for (let i: number = 0; i < loops.length; ++i) {
-        const [w, ws, wss] = AutoMovieEngineNaturalSpline.read(cardinal[i]!, station);
+        const [w, ws, wss] = AutoMovieEngineNaturalSpline.read(
+          cardinal[i]!,
+          station,
+        );
         if (w === 0 && ws === 0 && wss === 0) continue;
         const [p, t, tt] = readClock(loops[i]!, clock);
         for (const d of [0, 1] as const) {
@@ -569,7 +559,7 @@ export namespace AutoMovieEngineMeshExtract {
         }
       }
       return out;
-    };
+    }
     return {
       domain: [xs[0]!, xs.at(-1)!],
       clock: [0, 1],
@@ -631,7 +621,7 @@ export namespace AutoMovieEngineMeshExtract {
   function chain(
     segments: readonly [string, string][],
     place: (key: string) => [number, number],
-  ): { loops: IAutoMovieMeshSectionChain[]; dangling: number } {
+  ): IChainResult {
     const incident: Map<string, number[]> = new Map();
     for (let s: number = 0; s < segments.length; ++s)
       for (const key of segments[s]!) {
@@ -643,7 +633,7 @@ export namespace AutoMovieEngineMeshExtract {
     for (const list of incident.values()) if (list.length !== 2) dangling += 1;
     const used: Uint8Array = new Uint8Array(segments.length);
     const loops: IAutoMovieMeshSectionChain[] = [];
-    const walk: (start: string) => void = (start: string): void => {
+    function walk(start: string): void {
       const keys: string[] = [start];
       let node: string = start;
       // Steps along and against the segments' winding direction.
@@ -684,7 +674,7 @@ export namespace AutoMovieEngineMeshExtract {
       )
         points.pop();
       loops.push({ points, closed });
-    };
+    }
     for (const [key, list] of incident)
       if (list.length !== 2 && list.some((s: number): boolean => used[s] === 0))
         walk(key);
@@ -705,11 +695,7 @@ export namespace AutoMovieEngineMeshExtract {
   function enclose(
     pieces: readonly IAutoMovieMeshSectionChain[],
     bridge: number,
-  ): {
-    outer: IAutoMovieMeshSectionChain[];
-    gaps: string[];
-    unclosed: number;
-  } {
+  ): IEncloseResult {
     const closed: [number, number][][] = pieces
       .filter((l: IAutoMovieMeshSectionChain): boolean => l.closed)
       .map((l: IAutoMovieMeshSectionChain): [number, number][] => l.points);
@@ -722,23 +708,16 @@ export namespace AutoMovieEngineMeshExtract {
         l.points.slice(),
       );
     const gaps: string[] = [];
-    const distance: (
+    function distance(
       p: readonly [number, number],
       q: readonly [number, number],
-    ) => number = (
-      p: readonly [number, number],
-      q: readonly [number, number],
-    ): number => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    ): number {
+      return Math.hypot(p[0] - q[0], p[1] - q[1]);
+    }
     for (const reversible of [false, true]) {
       for (;;) {
         // The nearest joinable pair: i's tail to j's head, after reversing i or j when allowed.
-        let best: {
-          i: number;
-          j: number;
-          flipI: boolean;
-          flipJ: boolean;
-          gap: number;
-        } | null = null;
+        let best: IEncloseBest | null = null;
         for (let i: number = 0; i < open.length; ++i)
           for (let j: number = 0; j < open.length; ++j) {
             const a: [number, number][] = open[i]!;
@@ -785,7 +764,7 @@ export namespace AutoMovieEngineMeshExtract {
         open.splice(best.j, 1);
       }
     }
-    const loops: { points: [number, number][]; area: number }[] = closed
+    const loops: IEncloseLoop[] = closed
       .filter((p: [number, number][]): boolean => p.length >= 3)
       .map(
         (
@@ -865,17 +844,10 @@ export namespace AutoMovieEngineMeshExtract {
    * Turns a reduced loop counter-clockwise, starts it at its +a extreme knot
    * and rescales it to the unit clock.
    */
-  function clockLoop(loop: {
-    knots: readonly IAutoMoviePlanarHermiteKnot[];
-    length: number;
-  }): IClockLoop {
+  function clockLoop(loop: IClockLoopShape): IClockLoop {
     const k: number = loop.knots.length;
     if (k < 3) throw new Error("A profile loop needs three knots at least");
-    let knots: {
-      t: number;
-      point: [number, number];
-      tangent: [number, number];
-    }[] = loop.knots.map(
+    let knots: IClockLoopKnot[] = loop.knots.map(
       (
         x: IAutoMoviePlanarHermiteKnot,
       ): { t: number; point: [number, number]; tangent: [number, number] } => ({
@@ -972,11 +944,11 @@ export namespace AutoMovieEngineMeshExtract {
     const p1: [number, number] = loop.points[j]!;
     const m0: [number, number] = loop.tangents[lo]!;
     const m1: [number, number] = loop.tangents[j]!;
-    const mix: (w: number[], d: 0 | 1) => number = (
-      w: number[],
-      d: 0 | 1,
-    ): number =>
-      w[0]! * p0[d] + w[1]! * h * m0[d] + w[2]! * p1[d] + w[3]! * h * m1[d];
+    function mix(w: number[], d: 0 | 1): number {
+      return (
+        w[0]! * p0[d] + w[1]! * h * m0[d] + w[2]! * p1[d] + w[3]! * h * m1[d]
+      );
+    }
     return [
       [mix(b, 0), mix(b, 1)],
       [mix(b1, 0) / h, mix(b1, 1) / h],
@@ -1062,11 +1034,7 @@ export namespace AutoMovieEngineMeshExtract {
    * The samples strictly inside the span from i to j, with their span parameter
    * u in (0, 1) and the span length h.
    */
-  function inside(
-    spans: ISpans,
-    i: number,
-    j: number,
-  ): { k: number[]; u: number[]; h: number } {
+  function inside(spans: ISpans, i: number, j: number): IInsideResult {
     const n: number = spans.t.length;
     const h: number = forward(spans.t, spans.period, i, j);
     const k: number[] = [];
@@ -1111,8 +1079,9 @@ export namespace AutoMovieEngineMeshExtract {
    * The largest deviation over all spans between consecutive alive knots.
    */
   function worstSpan(spans: ISpans, alive: readonly number[]): number {
-    const at: (i: number) => number[] = (i: number): number[] =>
-      spans.slopes.map((s: number[]): number => s[i]!);
+    function at(i: number): number[] {
+      return spans.slopes.map((s: number[]): number => s[i]!);
+    }
     let worst: number = 0;
     const last: number =
       spans.period === null ? alive.length - 1 : alive.length;
@@ -1139,7 +1108,7 @@ export namespace AutoMovieEngineMeshExtract {
     a: number,
     b: number,
     b1: number | null,
-  ): { cost: number; ma: number[]; mb: number[] } {
+  ): IRefitResult {
     const dims: number = problem.values.length;
     const ma: number[] = [];
     const mb: number[] = [];
@@ -1147,7 +1116,7 @@ export namespace AutoMovieEngineMeshExtract {
     if (a0 !== null) spans.push([a0, a, 0]);
     spans.push([a, b, 1]);
     if (b1 !== null) spans.push([b, b1, 2]);
-    const insides: { k: number[]; u: number[]; h: number }[] = spans.map(
+    const insides: IRefitInside[] = spans.map(
       ([i, j]): { k: number[]; u: number[]; h: number } =>
         inside(problem, i, j),
     );
@@ -1200,12 +1169,13 @@ export namespace AutoMovieEngineMeshExtract {
       ma.push(xa);
       mb.push(xb);
     }
-    const slope: (i: number) => number[] = (i: number): number[] =>
-      i === a
+    function slope(i: number): number[] {
+      return i === a
         ? ma
         : i === b
           ? mb
           : problem.slopes.map((s: number[]): number => s[i]!);
+    }
     let cost: number = 0;
     for (const [i, j] of spans)
       cost = Math.max(cost, spanError(problem, i, j, slope(i), slope(j)));
@@ -1221,9 +1191,8 @@ export namespace AutoMovieEngineMeshExtract {
   function remove(problem: IRemoval): number[] {
     const cyclic: boolean = problem.period !== null;
     const alive: number[] = problem.t.map((_: number, i: number): number => i);
-    const cache: Map<number, { cost: number; ma: number[]; mb: number[] }> =
-      new Map();
-    const evaluate: (p: number) => void = (p: number): void => {
+    const cache: Map<number, IRemoveCacheEntry> = new Map();
+    function evaluate(p: number): void {
       const m: number = alive.length;
       const i: number = alive[p]!;
       if (
@@ -1234,13 +1203,18 @@ export namespace AutoMovieEngineMeshExtract {
         cache.delete(i);
         return;
       }
-      const pick: (q: number) => number | null = (q: number): number | null =>
-        cyclic ? alive[(q + m) % m]! : q >= 0 && q < m ? alive[q]! : null;
+      function pick(q: number): number | null {
+        return cyclic
+          ? alive[(q + m) % m]!
+          : q >= 0 && q < m
+            ? alive[q]!
+            : null;
+      }
       cache.set(
         i,
         refit(problem, pick(p - 2), pick(p - 1)!, pick(p + 1)!, pick(p + 2)),
       );
-    };
+    }
     for (let p: number = 0; p < alive.length; ++p) evaluate(p);
     for (;;) {
       if (alive.length <= problem.minimum) break;
@@ -1257,7 +1231,7 @@ export namespace AutoMovieEngineMeshExtract {
       const m: number = alive.length;
       const a: number = alive[cyclic ? (best - 1 + m) % m : best - 1]!;
       const b: number = alive[cyclic ? (best + 1) % m : best + 1]!;
-      const chosen: { ma: number[]; mb: number[] } = cache.get(alive[best]!)!;
+      const chosen: IRemoveChosen = cache.get(alive[best]!)!;
       for (let d: number = 0; d < problem.slopes.length; ++d) {
         problem.slopes[d]![a] = chosen.ma[d]!;
         problem.slopes[d]![b] = chosen.mb[d]!;
@@ -1419,8 +1393,9 @@ export namespace AutoMovieEngineMeshExtract {
     const out: number[] = [];
     const m: number = runs.length;
     if (m <= 1) return out;
-    const wrap: (i: number) => number = (i: number): number =>
-      ((i % n) + n) % n;
+    function wrap(i: number): number {
+      return ((i % n) + n) % n;
+    }
     for (let k: number = 0; k < (cyclic ? m : m - 1); ++k) {
       const p: number = runs[k]!.last;
       const q: number = k + 1 < m ? runs[k + 1]!.first : runs[0]!.first + n;
@@ -1479,5 +1454,75 @@ export namespace AutoMovieEngineMeshExtract {
 
   function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+
+  interface IOutlineEnvelope {
+    outer: IAutoMovieMeshSectionChain[];
+    gaps: string[];
+    unclosed: number;
+  }
+
+  interface IChainResult {
+    loops: IAutoMovieMeshSectionChain[];
+    dangling: number;
+  }
+
+  interface IEncloseResult {
+    outer: IAutoMovieMeshSectionChain[];
+    gaps: string[];
+    unclosed: number;
+  }
+
+  interface IEncloseBest {
+    i: number;
+    j: number;
+    flipI: boolean;
+    flipJ: boolean;
+    gap: number;
+  }
+
+  interface IEncloseLoop {
+    points: [number, number][];
+    area: number;
+  }
+
+  interface IClockLoopKnot {
+    t: number;
+    point: [number, number];
+    tangent: [number, number];
+  }
+
+  interface IInsideResult {
+    k: number[];
+    u: number[];
+    h: number;
+  }
+
+  interface IRefitResult {
+    cost: number;
+    ma: number[];
+    mb: number[];
+  }
+
+  interface IRefitInside {
+    k: number[];
+    u: number[];
+    h: number;
+  }
+
+  interface IRemoveCacheEntry {
+    cost: number;
+    ma: number[];
+    mb: number[];
+  }
+
+  interface IRemoveChosen {
+    ma: number[];
+    mb: number[];
+  }
+
+  interface IClockLoopShape {
+    knots: readonly IAutoMoviePlanarHermiteKnot[];
+    length: number;
   }
 }

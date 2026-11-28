@@ -12,14 +12,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * its object XY plane, and every pattern piece, whose sheet space has its
  * normal along Z, weaving in its own plane. The renderer receives the three
  * vectors as uniforms, so both evaluations read one frame.
- * Parameter axis: Finite nonzero direction, as admitted.
+ * Parameter axis: nonzero direction, as admitted.
  * Returns: Three unit vectors as `[x, y, z]` tuples.
  */
-export function proceduralFrameImplementation(axis: IAutoMovieVector3): {
-  along: [number, number, number];
-  across: [number, number, number];
-  normal: [number, number, number];
-} {
+export function proceduralFrameImplementation(
+  axis: IAutoMovieVector3,
+): IProceduralFrameImplementationResult {
   const along: [number, number, number] = unit([axis.x, axis.y, axis.z]);
   let across: [number, number, number] = cross(along, [0, 0, 1]);
   if (Math.hypot(...across) < 1e-6) across = cross(along, [1, 0, 0]);
@@ -47,4 +45,10 @@ function cross(
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
+}
+
+interface IProceduralFrameImplementationResult {
+  along: [number, number, number];
+  across: [number, number, number];
+  normal: [number, number, number];
 }

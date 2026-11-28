@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -7,8 +10,8 @@ import type {
   IAutoMovieMotionHumanRoman,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { humanRomanStance } from "./humanRomanStance";
@@ -76,8 +79,9 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
       });
   }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const stand = (film: number): IAutoMovieMotionHumanPosture =>
-    humanRomanStance(m, entry, left(film), right(film));
+  function stand(film: number): IAutoMovieMotionHumanPosture {
+    return humanRomanStance(m, entry, left(film), right(film));
+  }
   return {
     duration,
     events: [{ name: "standing", share: step / duration }],
@@ -103,7 +107,11 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
       const film: number = context.start + t;
       return t >= step || step === 0
         ? stand(film)
-        : mixHumanPosture(entry, stand(film), AutoMovieEngineMotionSampling.minimumJerkShare(t / step));
+        : mixHumanPosture(
+            entry,
+            stand(film),
+            AutoMovieEngineMotionSampling.minimumJerkShare(t / step),
+          );
     },
   };
 }

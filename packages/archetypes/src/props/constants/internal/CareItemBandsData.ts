@@ -1,21 +1,22 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../../core";
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
 export namespace CareItemBandsData {
   /*
    * A provisional mass band in kilograms.
    */
-  export const kg = (minimum: number, maximum: number): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of(
+  export function kg(
+    minimum: number,
+    maximum: number,
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
       "kg",
       minimum,
       maximum,
       AutoMovieArchetypeBand.TYPICAL_MASS,
       true,
     );
+  }
 
   /*
    * A facial tissue sheet, from distributor listings.

@@ -1,4 +1,12 @@
-import { AutoMovieEngineDefaultJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineSwingTwistRange, AutoMovieEngineKinematics, AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
+import {
+  AutoMovieEngineDefaultJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwingTwistRange,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -15,8 +23,8 @@ import type {
 
 import { HumanArmOvershoot } from "../../posture/internal/HumanArmOvershoot";
 import { AutoMovieMotionHumanBendBound } from "./AutoMovieMotionHumanBendBound";
-import type { motionHumanBendChain } from "./motionHumanBendChain";
 import type { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
+import type { motionHumanBendChain } from "./motionHumanBendChain";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 
 /*
@@ -48,22 +56,27 @@ export function motionHumanBendSweep(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion | undefined,
   neutral: IAutoMovieResolvedJointAngles | null,
-  score: (candidate: ICandidate) => IScore,
+  score: (
+    candidate: AutoMovieMotionHumanBendSearch.ICandidate,
+  ) => AutoMovieMotionHumanBendSearch.IScore,
   near?: IAutoMovieSwivelNear,
   byStrain: boolean = false,
 ): IAutoMovieMotionHumanBendSweepResult | null {
-  const prepared: motionHumanBendChain.IChain["prepared"] =
-    chain.prepared;
+  const prepared: motionHumanBendChain.IChain["prepared"] = chain.prepared;
   const upperBone: AutoMovieHumanoidBone = prepared.chain.upper;
   const lowerBone: AutoMovieHumanoidBone = prepared.chain.lower;
-  const lowerAxes: IAutoMovieJointAxes | undefined = chain.axes[lowerBone];
-  if (lowerAxes === undefined) return null;
+  const declaredLowerAxes: IAutoMovieJointAxes | undefined =
+    chain.axes[lowerBone];
+  if (declaredLowerAxes === undefined) return null;
+  // Bound after narrowing: the hoisted `solve` below reads it.
+  const lowerAxes: IAutoMovieJointAxes = declaredLowerAxes;
   const upperRange: IAutoMovieJointConstraint | null =
     prepared.upperDomain.constraint;
-  const upperBasis: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
-    chain.axes[upperBone] ?? AutoMovieEngineDefaultJointAxes,
-    "AutoMovieMotionHumanBendSearch axes",
-  );
+  const upperBasis: IAutoMovieJointAxes =
+    AutoMovieEngineKinematics.normalizeJointAxes(
+      chain.axes[upperBone] ?? AutoMovieEngineDefaultJointAxes,
+      "AutoMovieMotionHumanBendSearch axes",
+    );
   const strained: (
     u: IAutoMovieResolvedJointAngles,
     lowerWorld: () => IAutoMovieQuaternion,
@@ -82,14 +95,18 @@ export function motionHumanBendSweep(
   // The two joints' bases and ranges are the rig's, fixed over the search:
   // admitted and resolved once, as the engine's own candidate scoring
   // reads them, instead of once a candidate.
-  const lowerBasis: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
-    lowerAxes,
-    "AutoMovieMotionHumanBendSearch axes",
-  );
+  const lowerBasis: IAutoMovieJointAxes =
+    AutoMovieEngineKinematics.normalizeJointAxes(
+      lowerAxes,
+      "AutoMovieMotionHumanBendSearch axes",
+    );
   const upperOvershoot: (joint: IAutoMovieJointPose) => number =
     AutoMovieEngineKinematics.prepareJointRomOvershoot(upperBone, upperRange);
   const lowerOvershoot: (joint: IAutoMovieJointPose) => number =
-    AutoMovieEngineKinematics.prepareJointRomOvershoot(lowerBone, prepared.lowerDomain.constraint);
+    AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      lowerBone,
+      prepared.lowerDomain.constraint,
+    );
 
   const clear: ReturnType<typeof HumanArmOvershoot.prepare> =
     HumanArmOvershoot.prepare(body, chain.shapes, side);
@@ -98,35 +115,32 @@ export function motionHumanBendSweep(
   // differ only in the swivel of the upper arm, so the lower joint's
   // overshoot is read once per record: the same value, read once.
   let mid: IAutoMovieMotionHumanBendSweepMid | undefined;
-  const midOf: (lower: IAutoMovieQuaternion) => number = (
-    lower: IAutoMovieQuaternion,
-  ): number => {
+  function midOf(lower: IAutoMovieQuaternion): number {
     if (mid !== undefined && mid.rotation === lower) return mid.overshoot;
-    const l: IAutoMovieResolvedJointAngles = AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-      lower,
-      lowerBasis,
-      AutoMovieEngineHumanoidRestFrame[lowerBone],
-      prepared.lowerDomain,
-    );
+    const l: IAutoMovieResolvedJointAngles =
+      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+        lower,
+        lowerBasis,
+        AutoMovieEngineHumanoidRestFrame[lowerBone],
+        prepared.lowerDomain,
+      );
     mid = {
       rotation: lower,
       overshoot: lowerOvershoot({ bone: lowerBone, ...l }),
     };
     return mid.overshoot;
-  };
-  const read: (
+  }
+  function read(
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
-  ) => ICandidate = (
-    upper: IAutoMovieQuaternion,
-    lower: IAutoMovieQuaternion,
-  ): ICandidate => {
-    const u: IAutoMovieResolvedJointAngles = AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-      upper,
-      upperBasis,
-      AutoMovieEngineHumanoidRestFrame[upperBone],
-      prepared.upperDomain,
-    );
+  ): AutoMovieMotionHumanBendSearch.ICandidate {
+    const u: IAutoMovieResolvedJointAngles =
+      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+        upper,
+        upperBasis,
+        AutoMovieEngineHumanoidRestFrame[upperBone],
+        prepared.upperDomain,
+      );
     const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       prepared.upper.worldRotation,
       upper,
@@ -139,8 +153,8 @@ export function motionHumanBendSweep(
     // when a comparison asks for it; the shoulder's share bounds it from
     // below meanwhile (`motionHumanBendStrain.least`).
     let strain: number | undefined;
-    const exact: () => number = (): number =>
-      (strain ??= strained(
+    function exact(): number {
+      return (strain ??= strained(
         u,
         (): IAutoMovieQuaternion =>
           AutoMovieEngineQuaternion.multiply(
@@ -148,6 +162,7 @@ export function motionHumanBendSweep(
             lower,
           ),
       ));
+    }
     const overshoot: number =
       upperOvershoot({ bone: upperBone, ...u }) +
       midOf(lower) +
@@ -163,11 +178,14 @@ export function motionHumanBendSweep(
           },
           least: least(u),
         };
-  };
+  }
   // The strain's certified bound over a bracket of swivels, for a cold sweep
   // ranked by the strain itself.
-  const wrist: motionHumanBendStrain.IHand =
-    motionHumanBendStrain.handOf(chain, body, side);
+  const wrist: motionHumanBendStrain.IHand = motionHumanBendStrain.handOf(
+    chain,
+    body,
+    side,
+  );
   const bound:
     | ReturnType<typeof AutoMovieMotionHumanBendBound.prepare>
     | undefined =
@@ -192,8 +210,8 @@ export function motionHumanBendSweep(
                 },
         })
       : undefined;
-  const solve = () =>
-    AutoMovieEngineKinematics.hingedArmArticulation({
+  function solve() {
+    return AutoMovieEngineKinematics.hingedArmArticulation({
       upper: prepared.upper,
       midOffset: prepared.lowerOffset,
       midRest: prepared.lowerRotation,
@@ -217,7 +235,7 @@ export function motionHumanBendSweep(
       score: (
         upper: IAutoMovieQuaternion,
         lower: IAutoMovieQuaternion,
-      ): IScore => {
+      ): AutoMovieMotionHumanBendSearch.IScore => {
         return score(read(upper, lower));
       },
 
@@ -226,15 +244,18 @@ export function motionHumanBendSweep(
       ...(near === undefined ? {} : { near }),
       ...(bound === undefined ? {} : { bound }),
     });
-  const complete = () => {
-    const solved: ReturnType<typeof AutoMovieEngineKinematics.hingedArmArticulation> = solve();
+  }
+  function complete() {
+    const solved: ReturnType<
+      typeof AutoMovieEngineKinematics.hingedArmArticulation
+    > = solve();
     return solved === null
       ? null
       : {
           candidate: read(solved.upper, solved.lower),
           seed: { swivel: solved.swivel, branch: solved.branch },
         };
-  };
+  }
   return complete();
 }
 
@@ -250,16 +271,6 @@ type IAutoMovieMotionHumanBendSweepMid = {
  * The record of `IAutoMovieMotionHumanBendSweepResult`'s site.
  */
 type IAutoMovieMotionHumanBendSweepResult = {
-  candidate: ICandidate;
+  candidate: AutoMovieMotionHumanBendSearch.ICandidate;
   seed: IAutoMovieSwivelSeed;
 };
-
-/*
- * A place on the swivel circle, the search's.
- */
-type ICandidate = AutoMovieMotionHumanBendSearch.ICandidate;
-
-/*
- * The sweep's ordering key, the search's.
- */
-type IScore = AutoMovieMotionHumanBendSearch.IScore;

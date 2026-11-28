@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -121,7 +125,7 @@ export namespace HumanArmTrajectoryClear {
    * Returns: The weight in [0, 1].
    */
   export function bump(share: number, at: number): number {
-    if (!(share > 0 && share < 1)) return 0;
+    if (share <= 0 || share >= 1) return 0;
     const u: number = share <= at ? share / at : (1 - share) / (1 - at);
     return u * u * (3 - 2 * u);
   }
@@ -214,7 +218,9 @@ export namespace HumanArmTrajectoryClear {
       rows.push({
         coef: jac
           .probe(sweep.probe)
-          .map((v: IAutoMovieVector3): number => AutoMovieEngineVector3.dot(v, g)),
+          .map((v: IAutoMovieVector3): number =>
+            AutoMovieEngineVector3.dot(v, g),
+          ),
         gain: deepest + M.TOLERANCE,
       });
     }
@@ -229,7 +235,9 @@ export namespace HumanArmTrajectoryClear {
       rows.push({
         coef: jac
           .probe(pair.probe)
-          .map((v: IAutoMovieVector3): number => AutoMovieEngineVector3.dot(v, g)),
+          .map((v: IAutoMovieVector3): number =>
+            AutoMovieEngineVector3.dot(v, g),
+          ),
         gain: pair.short + M.TOLERANCE,
       });
     }
@@ -240,7 +248,9 @@ export namespace HumanArmTrajectoryClear {
         pair.shape.pose,
         pair.shape.shape,
         p,
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(p, pair.shape.centre)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(p, pair.shape.centre),
+        ),
       );
       rows.push({
         coef: J.carried(at, all, arm, waypoint, pair.owner, p).map(
@@ -330,7 +340,7 @@ function least(
   const strongest: number = Math.max(
     ...gram.map((row: number[], i: number): number => row[i]!),
   );
-  if (!(strongest > 0)) return undefined;
+  if (strongest <= 0) return undefined;
   gram.forEach((row: number[], i: number): void => {
     row[i]! += DAMPING * strongest;
   });
@@ -373,7 +383,7 @@ function solve(a: number[][], b: number[]): number[] | undefined {
     let pivot: number = col;
     for (let r: number = col + 1; r < n; ++r)
       if (Math.abs(m[r]![col]!) > Math.abs(m[pivot]![col]!)) pivot = r;
-    if (!(Math.abs(m[pivot]![col]!) > 0)) return undefined;
+    if (Math.abs(m[pivot]![col]!) <= 0) return undefined;
     [m[col], m[pivot]] = [m[pivot]!, m[col]!];
     for (let r: number = col + 1; r < n; ++r) {
       const f: number = m[r]![col]! / m[col]![col]!;

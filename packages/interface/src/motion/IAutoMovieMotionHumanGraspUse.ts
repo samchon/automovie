@@ -15,6 +15,30 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * the line of its use.
  */
 export namespace IAutoMovieMotionHumanGraspUse {
+  export type Place = IAhead | IMouth | IRegion;
+
+  export interface IAhead {
+    type: "ahead";
+    region?: never;
+  }
+
+  export interface IMouth {
+    type: "mouth";
+    region?: never;
+  }
+
+  export interface IRegion {
+    type: "region";
+    region: AutoMovieHumanoidRegion;
+  }
+
+  export interface ILegacyRegion {
+    type?: never;
+    region: AutoMovieHumanoidRegion;
+  }
+
+  export type PlaceInput = Place | "ahead" | "mouth" | ILegacyRegion;
+
   /** The use a tool is taken up for. */
   export interface IUse {
     /**
@@ -57,13 +81,7 @@ export namespace IAutoMovieMotionHumanGraspUse {
      * a spoon's `forearm` line points at the lips), and `square` stays
      * upright.
      */
-    at?:
-      | "ahead"
-      | "mouth"
-      | {
-          /** Body region toward which the held tool's active end is presented. */
-          region: AutoMovieHumanoidRegion;
-        };
+    at?: PlaceInput;
   }
 
   /**

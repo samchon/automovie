@@ -16,27 +16,33 @@ import {
 } from "../internal/fixtures";
 
 /**
- * Assigned regions determine which authored channels survive and which are reported as lost.
+ * Assigned regions determine which authored channels survive and which are
+ * reported as lost.
  *
  * Scenarios:
- * 1. Upper-body and face layers author different expressions; the face layer owns the composite expression.
- * 2. A lower-body clip drops an arm and expression, while a root on an upper-body clip is separately reported.
+ *
+ * 1. Upper-body and face layers author different expressions; the face layer owns
+ *    the composite expression.
+ * 2. A lower-body clip drops an arm and expression, while a root on an upper-body
+ *    clip is separately reported.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Checks the returned masked records and the remaining pose and expression. The unit compiles short in-memory clips with each channel alone and with overlapping pose, expression and root channels.
  * @evidence contracts/development/testing.md#independent-expectations Face, arm, leg and root have explicitly different owners.
  * @evidence contracts/development/common.md#meaningful-documentation States both sides of the mask.
  */
 export function test_perform_motion_channel_mask(): void {
-  const action = (
+  function action(
     region: IAutoMovieActionCall["region"],
-  ): IAutoMovieActionCall => ({
-    verb: "gesture",
-    kind: "wave",
-    actor: "actor",
-    region,
-    start: 0,
-    duration: 1,
-  });
+  ): IAutoMovieActionCall {
+    return {
+      verb: "gesture",
+      kind: "wave",
+      actor: "actor",
+      region,
+      start: 0,
+      duration: 1,
+    };
+  }
   const synth: IAutoMovieActionSynthesizer = (call): IAutoMovieMotion => {
     const pose = makePose(
       [
@@ -51,7 +57,10 @@ export function test_perform_motion_channel_mask(): void {
       1,
     );
   };
-  const lower = AutoMovieEngineFilm.compilePerformance([action("lowerBody")], synth);
+  const lower = AutoMovieEngineFilm.compilePerformance(
+    [action("lowerBody")],
+    synth,
+  );
   TestValidator.equals("lower body loss", lower.masked, [
     {
       action: 0,

@@ -30,7 +30,7 @@ export function staggerTransfer(
   const T: number = Math.max(span, 1e-12);
 
   // The quintic's share and its derivatives in seconds at a time.
-  const shares: (t: number) => number[] = (t: number): number[] => {
+  function shares(t: number): number[] {
     const x: number = Math.min(1, Math.max(0, t / T));
     return [
       10 * x ** 3 - 15 * x ** 4 + 6 * x ** 5,
@@ -40,22 +40,26 @@ export function staggerTransfer(
       (-360 + 720 * x) / T ** 4,
       720 / T ** 5,
     ];
-  };
+  }
 
   // The particular solution and its rate: p + p''/w^2 + p''''/w^4.
   const w2: number = w * w;
   const w4: number = w2 * w2;
-  const particular: (t: number) => IStaggerTransferParticular = (
-    t: number,
-  ): IStaggerTransferParticularResult => {
+  function particular(t: number): IStaggerTransferParticular {
     const s: number[] = shares(t);
-    const p: IAutoMovieVector3 = AutoMovieEngineVector3.add(from.p, AutoMovieEngineVector3.scale(d, s[0]!));
+    const p: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      from.p,
+      AutoMovieEngineVector3.scale(d, s[0]!),
+    );
     return {
       p,
-      x: AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d, s[2]! / w2 + s[4]! / w4)),
+      x: AutoMovieEngineVector3.add(
+        p,
+        AutoMovieEngineVector3.scale(d, s[2]! / w2 + s[4]! / w4),
+      ),
       dx: AutoMovieEngineVector3.scale(d, s[1]! + s[3]! / w2 + s[5]! / w4),
     };
-  };
+  }
   const start: ReturnType<typeof particular> = particular(0);
   const A: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(from.s, start.x);
   const B: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -70,23 +74,23 @@ export function staggerTransfer(
     p: at.p,
     s: AutoMovieEngineVector3.add(
       at.x,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(A, ch), AutoMovieEngineVector3.scale(B, sh)),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(A, ch),
+        AutoMovieEngineVector3.scale(B, sh),
+      ),
     ),
     v: AutoMovieEngineVector3.add(
       at.dx,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(A, sh), AutoMovieEngineVector3.scale(B, ch)), w),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(A, sh),
+          AutoMovieEngineVector3.scale(B, ch),
+        ),
+        w,
+      ),
     ),
   };
 }
-
-/*
- * The record of `IStaggerTransferParticularResult`'s site.
- */
-type IStaggerTransferParticularResult = {
-  x: IAutoMovieVector3;
-  dx: IAutoMovieVector3;
-  p: IAutoMovieVector3;
-};
 
 /*
  * The record of `IStaggerTransferParticular`'s site.

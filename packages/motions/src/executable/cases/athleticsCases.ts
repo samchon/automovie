@@ -1,9 +1,15 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { athletics } from "../../sport/internal/athletics";
@@ -42,7 +48,7 @@ export function athleticsCases(
       man.body.profile,
     );
     const name: string = `athletics-set${bodies.length === 1 ? "" : `-${id}`}`;
-    let performance: IAutoMovieMotionHumanPerformance;
+    let performance: AutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
     try {
@@ -57,7 +63,8 @@ export function athleticsCases(
             proficiency: { level: "trained" as const },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject("a").act("athletics", {}).node,
+        composition: AutoMovieMotionHumanChain.subject("a").act("athletics", {})
+          .node,
       });
     } catch (error) {
       out.push(FamilyCaseKit.refused(name, error));
@@ -68,13 +75,16 @@ export function athleticsCases(
     const window: number[] = [];
     for (let t: number = set; t <= gun + 1e-9; t += 1 / 24) window.push(t);
     const mass: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
-    const knee = (
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+        body.skeleton,
+        body.profile,
+      );
+    function knee(
       side: AutoMovieHumanSide,
       want: number,
       limit: number,
-    ): IMotionCaptureCase.IVerdict =>
-      everydayVerdicts.within(
+    ): IMotionCaptureCase.IVerdict {
+      return everydayVerdicts.within(
         `${side} knee's included angle off ${want} deg through the set`,
         Math.max(
           ...window.map((t: number): number =>
@@ -93,6 +103,7 @@ export function athleticsCases(
         limit,
         "deg",
       );
+    }
     const palm = { surface: "palm", shape: "flat" } as const;
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
@@ -122,10 +133,11 @@ export function athleticsCases(
         (t: number): number => {
           const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
             performance.bones("a", t);
-          const centre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-            mass,
-            bones,
-          );
+          const centre: IAutoMovieVector3 =
+            AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+              mass,
+              bones,
+            );
           return Math.abs(
             body.measure.footLength - centre.z - athletics.CENTRE.male,
           );

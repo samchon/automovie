@@ -10,8 +10,8 @@ import { createCompiledShotSourceFixture } from "../../internal/createCompiledSh
  *
  * Scenarios:
  *
- * 1. A shot without an environment takes the delivery tone mapping, exposure 1
- *    and no shadows.
+ * 1. A shot without an environment takes the delivery tone mapping, exposure 1 and
+ *    no shadows.
  * 2. An environment with shadows on takes its tone mapping, exposure and shadow
  *    type; one with shadows off has none.
  * 3. An assessment with no graphics identity is `not-run`, with a reason and no
@@ -22,14 +22,17 @@ import { createCompiledShotSourceFixture } from "../../internal/createCompiledSh
  * @evidence contracts/development/testing.md#independent-expectations Uses explicit environment options and hand-written expected defaults, then compares the absent-identity assessment to the literal empty-result shape and reason.
  */
 export function test_render_scene_settings_of_shot(): void {
-  const settings = (environment: Parameters<typeof createCompiledShotSourceFixture>[0]) =>
-    AutoMovieRenderBudgetPreflight.targetSettingsOfShot({
+  function settings(
+    environment: Parameters<typeof createCompiledShotSourceFixture>[0],
+  ) {
+    return AutoMovieRenderBudgetPreflight.targetSettingsOfShot({
       compiled: createCompiledShotSourceFixture(environment),
       width: 640,
       height: 360,
       pixelRatio: 2,
       delivery: "acesFilmic",
     });
+  }
   TestValidator.equals("no environment", settings(null), {
     width: 640,
     height: 360,
@@ -39,15 +42,17 @@ export function test_render_scene_settings_of_shot(): void {
     toneMapping: "acesFilmic",
     exposure: 1,
   });
-  const environment = (enabled: boolean) => ({
-    image: null,
-    background: null,
-    intensity: 1,
-    rotationDeg: 0,
-    exposure: 0.5,
-    toneMapping: "none" as const,
-    shadows: { enabled, type: "vsm" as const },
-  });
+  function environment(enabled: boolean) {
+    return {
+      image: null,
+      background: null,
+      intensity: 1,
+      rotationDeg: 0,
+      exposure: 0.5,
+      toneMapping: "none" as const,
+      shadows: { enabled, type: "vsm" as const },
+    };
+  }
   TestValidator.equals("shadows on", settings(environment(true)), {
     width: 640,
     height: 360,
@@ -57,7 +62,11 @@ export function test_render_scene_settings_of_shot(): void {
     toneMapping: "none",
     exposure: 0.5,
   });
-  TestValidator.equals("shadows off", settings(environment(false)).shadows, false);
+  TestValidator.equals(
+    "shadows off",
+    settings(environment(false)).shadows,
+    false,
+  );
 
   const assessment = AutoMovieRenderBudgetPreflight.assessBudget({
     compiled: createCompiledShotSourceFixture(),

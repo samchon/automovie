@@ -1,7 +1,7 @@
 import type {
   IAutoMovieBicubicAtlasTessellation64,
   IAutoMovieMesh,
-  IAutoMovieRecoveryAtlasPrimitiveRange,
+  IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryAtlasRealization,
 } from "..";
 
@@ -20,5 +20,5 @@ export interface IAutoMovieRecoveryAtlasGeneration extends IAutoMovieRecoveryAtl
   >;
 
   /** Retained triangle intervals with generating chart bounds. */
-  primitiveRanges: IAutoMovieRecoveryAtlasPrimitiveRange[];
+  primitiveRanges: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange[];
 }

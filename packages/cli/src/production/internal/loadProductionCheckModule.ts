@@ -1,3 +1,4 @@
+import { importProductionCheckEntry } from "#production-check-entry";
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
@@ -11,9 +12,9 @@ import {
 import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
-import { importProductionCheckEntry } from "#production-check-entry";
 import { readErrorCode } from "../../file/internal/readErrorCode";
+import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
+import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
 /*
  * Load check definitions and bind their local sources to the bytes Node loaded.
@@ -21,10 +22,7 @@ import { readErrorCode } from "../../file/internal/readErrorCode";
 export async function loadProductionCheckModule(
   root: string,
   module: string,
-): Promise<{
-  readonly targets: readonly IAutoMovieProductionCheck[];
-  readonly sources: (file: string | undefined) => ReadonlyMap<string, string>;
-}> {
+): Promise<ILoadProductionCheckModuleResult> {
   const directory: string = realpathSync.native(root);
   const load: NodeJS.Require = createRequire(
     path.join(directory, "package.json"),
@@ -41,11 +39,11 @@ export async function loadProductionCheckModule(
   );
   const names: Map<string, string> = new Map([[entry, entry]]);
   const packages: Set<string> = new Set();
-  const local = (
+  function local(
     file: string,
     specifier?: string,
     importer: string = entry,
-  ): string | undefined => {
+  ): string | undefined {
     if (
       !path.isAbsolute(file) ||
       path.relative(directory, file).split(path.sep).includes("node_modules")
@@ -60,7 +58,7 @@ export async function loadProductionCheckModule(
     if (specifier === undefined) {
       if (packages.has(file)) return undefined;
     } else if (
-      !within(directory, physical) &&
+      !isProductionCheckPathWithin(directory, physical) &&
       isInstalledPackageFile(specifier, importer, physical)
     ) {
       packages.add(file);
@@ -70,9 +68,10 @@ export async function loadProductionCheckModule(
     names.set(file, physical);
     names.set(physical, physical);
     return physical;
-  };
-  const fromUrl = (url: string | undefined): string | undefined =>
-    url?.startsWith("file:") === true ? fileURLToPath(url) : undefined;
+  }
+  function fromUrl(url: string | undefined): string | undefined {
+    return url?.startsWith("file:") === true ? fileURLToPath(url) : undefined;
+  }
   const edges: Map<string, Set<string>> = new Map([[entry, new Set()]]);
   const digests: Map<string, string | null> = new Map();
   let entryFormat: ReturnType<LoadHookSync>["format"];
@@ -140,14 +139,12 @@ export async function loadProductionCheckModule(
     resolve: trackResolve,
     load: trackLoad,
   });
-  let namespace: { default?: unknown } | null | undefined;
+  let namespace: ILoadProductionCheckModuleNamespace | null | undefined;
   try {
     // Native CommonJS loading exposes the original dependency specifiers to
     // the hooks, including require() of an installed ES module.
     namespace = (
-      requireEntry
-        ? load(entry)
-        : await importProductionCheckEntry(entryUrl)
+      requireEntry ? load(entry) : await importProductionCheckEntry(entryUrl)
     ) as typeof namespace;
   } finally {
     hooks.deregister();
@@ -188,7 +185,7 @@ export async function loadProductionCheckModule(
       if (prior.has(child)) digests.set(dependency, null);
     }
   }
-  const sources = (file: string | undefined): ReadonlyMap<string, string> => {
+  function sources(file: string | undefined): ReadonlyMap<string, string> {
     const selected: string = file ?? entry;
     const visited: Set<string> = new Set([selected]);
     const measured: Map<string, string> = new Map();
@@ -211,7 +208,7 @@ export async function loadProductionCheckModule(
         left < right ? -1 : left > right ? 1 : 0,
       ),
     );
-  };
+  }
   await createProductionCheckInputScope(directory).verifySources(
     sources(undefined),
   );
@@ -245,7 +242,10 @@ function isInstalledPackageFile(
     const manifest: string | undefined = findPackageJSON(specifier, importer);
     return (
       manifest !== undefined &&
-      within(path.dirname(realpathSync.native(manifest)), file)
+      isProductionCheckPathWithin(
+        path.dirname(realpathSync.native(manifest)),
+        file,
+      )
     );
   } catch {
     return false;
@@ -270,7 +270,7 @@ function resolveProjectImport(
       (!specifier.startsWith("./") && !specifier.startsWith("../")) ||
       path.extname(specifier) !== "" ||
       /[?#\\]/u.test(specifier) ||
-      !within(root, parent)
+      !isProductionCheckPathWithin(root, parent)
     )
       throw error;
     for (const candidate of [
@@ -279,9 +279,9 @@ function resolveProjectImport(
     ]) {
       const file: string = path.resolve(path.dirname(parent), candidate);
       if (
-        within(root, file) &&
+        isProductionCheckPathWithin(root, file) &&
         statSync(file, { throwIfNoEntry: false })?.isFile() === true &&
-        within(root, realpathSync.native(file))
+        isProductionCheckPathWithin(root, realpathSync.native(file))
       )
         return next(candidate, context);
     }
@@ -289,11 +289,11 @@ function resolveProjectImport(
   }
 }
 
-function within(root: string, file: string): boolean {
-  const relative: string = path.relative(root, file);
-  return (
-    !path.isAbsolute(relative) &&
-    relative !== ".." &&
-    !relative.startsWith(`..${path.sep}`)
-  );
+interface ILoadProductionCheckModuleResult {
+  readonly targets: readonly IAutoMovieProductionCheck[];
+  readonly sources: (file: string | undefined) => ReadonlyMap<string, string>;
+}
+
+interface ILoadProductionCheckModuleNamespace {
+  default?: unknown;
 }

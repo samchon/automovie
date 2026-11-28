@@ -24,18 +24,18 @@ import { refineSubdivisionUvs } from "./refineSubdivisionUvs";
  * Parameter level: The level to refine.
  * Returns: The next level.
  */
-export const refineSubdivisionLevel = (
+export function refineSubdivisionLevel(
   level: IAutoMovieSubdivisionLevel,
-): IAutoMovieSubdivisionLevel => {
+): IAutoMovieSubdivisionLevel {
   const topology: IAutoMovieSubdivisionTopology = level.topology;
   const vertexCount: number = topology.vertexCount;
   const edgeCount: number = topology.edgeSharpness.length;
   const cornerCount: number = topology.faceVertices.length;
   const faceOffsets: number[] = topology.faceOffsets;
-  const refined: {
-    points: number[];
-    masks: IAutoMovieSubdivisionVertexMask[];
-  } = refineSubdivisionPoints(topology, level.positions);
+  const refined: IRefineSubdivisionLevelRefined = refineSubdivisionPoints(
+    topology,
+    level.positions,
+  );
 
   const childOffsets: number[] = new Array<number>(cornerCount + 1);
   const childVertices: number[] = new Array<number>(cornerCount * 4);
@@ -104,7 +104,7 @@ export const refineSubdivisionLevel = (
         : 0;
     },
   );
-  const uvs: { uvs: number[]; cornerUvs: number[] } | null =
+  const uvs: IRefineSubdivisionLevelUvs | null =
     level.uvs === null || level.cornerUvs === null
       ? null
       : refineSubdivisionUvs(
@@ -124,4 +124,14 @@ export const refineSubdivisionLevel = (
     parameterU,
     parameterV,
   };
-};
+}
+
+interface IRefineSubdivisionLevelRefined {
+  points: number[];
+  masks: IAutoMovieSubdivisionVertexMask[];
+}
+
+interface IRefineSubdivisionLevelUvs {
+  uvs: number[];
+  cornerUvs: number[];
+}

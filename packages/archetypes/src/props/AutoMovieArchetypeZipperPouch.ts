@@ -1,12 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
-
 import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../core";
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the stationary zipper pouch from its recipe. */
 export namespace AutoMovieArchetypeZipperPouch {
@@ -17,17 +21,18 @@ export namespace AutoMovieArchetypeZipperPouch {
    * The built example uses the Kokka lined zipper pouch's 21 cm opening, 12 cm
    * height, 10 cm gusset and nominal 20 cm zipper
    * (https://kokka-fabric.com/en/wp-content/uploads/sites/2/2024/11/CS583_Zipper_Pouch_E.pdf).
-   * The model sets its own inward stop allowances. Four short pairs of lips swing
-   * clear independently, behind the moving tab. This approximates a flexible
-   * pouch mouth with rigid pieces.
+   * The model sets its own inward stop allowances. Four short pairs of lips
+   * swing clear independently, behind the moving tab. This approximates a
+   * flexible pouch mouth with rigid pieces.
    *
-   * @param params The model id, supplied as an option or as a positional string.
+   * @param params The scene id.
    * @returns A closed pouch with tab, brace, stops and lip articulation.
    */
   export function create(
     params: AutoMovieArchetypeZipperPouch.IParams = {},
   ): AutoMovieArchetype<string, never> {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const width: number = 0.21;
     const depth: number = 0.1;
     const height: number = 0.12;
@@ -39,7 +44,7 @@ export namespace AutoMovieArchetypeZipperPouch {
     const tabY: number = height + 0.009;
     const builder: AutoMovieArchetypeBuilder<string, never> =
       new AutoMovieArchetypeBuilder({
-        id: typeof params === "string" ? params : params.id,
+        id: params.id,
         name: "zipper pouch",
         material: "fabric",
         draw: new AutoMovieArchetypeDrawSession<never>(
@@ -112,7 +117,10 @@ export namespace AutoMovieArchetypeZipperPouch {
         rides: "zipper",
         frame: {
           ...AutoMovieArchetypeFrame.upright(point),
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(1, 0, 0), facing > 0 ? 0 : 180),
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            v(1, 0, 0),
+            facing > 0 ? 0 : 180,
+          ),
         },
       });
     }
@@ -150,16 +158,22 @@ export namespace AutoMovieArchetypeZipperPouch {
             ...AutoMovieArchetypeFrame.upright(
               v(edge - section / 2, height - skin, (side * depth) / 2),
             ),
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(v(0, 0, 1), -side * 90),
+            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+              v(0, 0, 1),
+              -side * 90,
+            ),
           },
           follows: {
+            type: "table",
             id: "zipper",
             table: [
               { leader: 0, follower: 0 },
               { leader: cleared, follower: 0 },
               { leader: opened, follower: openAngle },
               ...(opened < travel
-                ? ([{ leader: travel, follower: openAngle }] satisfies IAutoMovieAffordanceCoupling.IPoint[])
+                ? ([
+                    { leader: travel, follower: openAngle },
+                  ] satisfies IAutoMovieAffordanceCoupling.IPoint[])
                 : []),
             ],
           },
@@ -170,13 +184,9 @@ export namespace AutoMovieArchetypeZipperPouch {
     return builder.build(0.06);
   }
 
-  /* Authorable parameters for the zipper pouch producer. */
-  /** Object form of the producer parameters. */
-  export interface IOptions {
+  /** Authorable parameters for the zipper pouch producer. */
+  export interface IParams {
     /** The model id, unique in a scene; `zipper-pouch` when absent. */
     id?: string;
   }
-
-  /** Object parameters or a positional scene identifier. */
-  export type IParams = IOptions | string;
 }

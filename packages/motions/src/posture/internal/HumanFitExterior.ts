@@ -1,5 +1,8 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -153,10 +156,11 @@ export namespace HumanFitExterior {
                 )
                   nearest![group] = pair;
               }
-              if (!(pair.contact.distance >= influence)) result.push(pair);
+              if (pair.contact.distance < influence) result.push(pair);
             }
-          const bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-            AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
+          const bounds: ReturnType<
+            typeof AutoMovieEnginePhysics.physicalShapeBounds
+          > = AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
           let solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined;
           for (const obstacle of scene) {
             const { min, max }: IObstacle["bounds"] = obstacle.bounds;
@@ -173,10 +177,16 @@ export namespace HumanFitExterior {
 
             // A positive GJK query target lets zero-radius cores find a
             // separator. An uncertified bound reaches the signed query.
-            solid ??= AutoMovieEnginePhysics.physicalShapeGjkSolid(segment.pose, shape);
+            solid ??= AutoMovieEnginePhysics.physicalShapeGjkSolid(
+              segment.pose,
+              shape,
+            );
             if (
-              AutoMovieEnginePhysics.physicalShapeGjk(solid, obstacle.solid, influence).lower >=
-              influence
+              AutoMovieEnginePhysics.physicalShapeGjk(
+                solid,
+                obstacle.solid,
+                influence,
+              ).lower >= influence
             )
               continue;
             const pair: IPair = measurePair(
@@ -232,14 +242,16 @@ export namespace HumanFitExterior {
     const { distance, normal, pointA }: IAutoMoviePhysicalShapePairContact =
       pair.contact;
     const target: number = goal(pair);
-    const lower: number =
-      (target === 0 ? -distance : target - distance) * mm;
+    const lower: number = (target === 0 ? -distance : target - distance) * mm;
     return {
       key: pair.key,
       index: step.index,
       coef: step.motions.map(
         (motion: IAutoMovieMotionHumanJacobian.IMotion, i: number): number =>
-          -AutoMovieEngineVector3.dot(HumanJacobian.velocity(motion, pair.bone, pointA), normal) *
+          -AutoMovieEngineVector3.dot(
+            HumanJacobian.velocity(motion, pair.bone, pointA),
+            normal,
+          ) *
           step.units[i]! *
           mm,
       ),
@@ -287,14 +299,19 @@ function bindContacts(
       continue;
     const matching: IObstacle[] = scene.filter(
       (obstacle: IObstacle): boolean =>
-        obstacle.subject === declared.subject && obstacle.part === declared.part,
+        obstacle.subject === declared.subject &&
+        obstacle.part === declared.part,
     );
     if (matching.length === 0)
       throw new Error(
         `Exterior contact part ${declared.subject}.${declared.part} has no collider`,
       );
     const group: number = groups.length;
-    groups.push({ subject: declared.subject, part: declared.part, bones: names });
+    groups.push({
+      subject: declared.subject,
+      part: declared.part,
+      bones: names,
+    });
     for (const bone of names) {
       let selected: Map<number, IHeldMember> | undefined = bones.get(bone);
       if (selected === undefined) {

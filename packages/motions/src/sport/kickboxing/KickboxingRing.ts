@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanKickboxingRing,
@@ -22,10 +25,8 @@ export function KickboxingRing(
   prop: Pick<IAutoMovieMotionHumanProp, OfProp>,
 ): IAutoMovieMotionHumanKickboxingRing.IRing {
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
-  const refuse: (reason: string) => IAutoMovieMotionHumanRefusal = (
-    reason: string,
-  ): IAutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
+  function refuse(reason: string): IAutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "ring",
       value: prop.subject,
@@ -36,28 +37,27 @@ export function KickboxingRing(
       reason,
       fix: "name a ring whose canvas, top ropes and corner posts its contacts declare, as AutoMovieArchetypeRing.create does",
     });
-  const at: (id: string) => IAutoMovieVector3 = (
-    id: string,
-  ): IAutoMovieVector3 => {
+  }
+  function at(id: string): IAutoMovieVector3 {
     const found: IAutoMovieAffordance | undefined = affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
     if (found === undefined) throw refuse(`${prop.subject} declares no ${id}`);
     return AutoMovieEngineVector3.add(
       prop.frame.position,
-      AutoMovieEngineQuaternion.rotateVector(prop.frame.rotation, found.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        prop.frame.rotation,
+        found.frame.translation,
+      ),
     );
-  };
+  }
   const canvas: IAutoMovieVector3 = at("canvas");
-  const across: (a: string, b: string) => number = (
-    a: string,
-    b: string,
-  ): number => {
+  function across(a: string, b: string): number {
     const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at(a), at(b));
     return Math.hypot(d.x, d.z);
-  };
+  }
   const size: number = across("northRope", "southRope");
-  if (!(Math.abs(across("eastRope", "westRope") - size) <= 1e-3))
+  if (Math.abs(across("eastRope", "westRope") - size) > 1e-3)
     throw refuse(
       `${prop.subject}'s ropes stand ${size.toFixed(3)} m apart one way and ${across("eastRope", "westRope").toFixed(3)} m the other, no square`,
     );
@@ -75,7 +75,7 @@ export function KickboxingRing(
   ) as IAutoMovieMotionHumanKickboxingRing.Corner[]) {
     const post: IAutoMovieVector3 = at(KickboxingRing.POSTS[name]);
     const foot: IAutoMovieVector3 = KickboxingRing.corner(ring, name);
-    if (!(Math.hypot(post.x - foot.x, post.z - foot.z) <= 1e-3))
+    if (Math.hypot(post.x - foot.x, post.z - foot.z) > 1e-3)
       throw refuse(
         `${prop.subject}'s ${KickboxingRing.POSTS[name]} stands off the ${name} corner its ropes put it at`,
       );
@@ -168,7 +168,7 @@ export namespace KickboxingRing {
     margin: number = 0,
   ): IAutoMovieVector3 {
     const h: number = ring.size / 2 - margin;
-    if (!(h >= 0)) throw new Error("A ring margin is less than half its size");
+    if (h < 0) throw new Error("A ring margin is less than half its size");
     const [x, z] = local(ring, point);
     return world(
       ring,

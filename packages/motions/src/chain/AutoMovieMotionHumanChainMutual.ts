@@ -229,6 +229,7 @@ export class AutoMovieMotionHumanChainMutual extends AutoMovieMotionHumanChainSt
       lift: 0.1,
     })
       .registered("workHeld", {
+        type: "push",
         prop: params.prop,
         hand: hand,
         drive: [{ articulation: "pin", to: PIN }],

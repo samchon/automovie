@@ -93,11 +93,11 @@ import { AutoMovieMotionHumanOperateLaws } from "./internal/AutoMovieMotionHuman
  *   toward its face, the face's facing, the lead hand's slide along the line
  *   from the trailing grip, and how far the stroke reaches toward the work (for
  *   the trunk's bow).
- * - `HumanManipulate`: Keyed contact sequences: the digits pressing the sites of
- *   a prop one after another, each a row of `manipulate`.
- * - `HumanToolRows`: The tool strokes as rows: each tool of `useTool` under a
- *   name of its own, the held prop, the work site, the hand, the cycles and the
- *   manner open.
+ * - `Manipulate`: Keyed contact sequences: the digits pressing the sites of a
+ *   prop one after another, each a row of `manipulate`.
+ * - `ToolRows`: The tool strokes as rows: each tool of `useTool` under a name of
+ *   its own, the held prop, the work site, the hand, the cycles and the manner
+ *   open.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -260,13 +260,13 @@ export namespace AutoMovieMotionHumanOperate {
    * Keyed contact sequences. See
    * `AutoMovieMotionHumanOperateHelpers.HumanManipulate`.
    */
-  export import HumanManipulate = AutoMovieMotionHumanOperateHelpers.HumanManipulate;
+  export import Manipulate = AutoMovieMotionHumanOperateHelpers.HumanManipulate;
 
   /**
    * The tool strokes as rows. See
    * `AutoMovieMotionHumanOperateHelpers.HumanToolRows`.
    */
-  export import HumanToolRows = AutoMovieMotionHumanOperateHelpers.HumanToolRows;
+  export import ToolRows = AutoMovieMotionHumanOperateHelpers.HumanToolRows;
 
   /**
    * One-handed tool work from a working base composed from shipped actions .

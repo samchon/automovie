@@ -1,4 +1,8 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeRefusal, AutoMovieArchetypeHolster } from "@automovie/archetypes";
+import {
+  type AutoMovieArchetype,
+  AutoMovieArchetypeHolster,
+  AutoMovieArchetypeRefusal,
+} from "@automovie/archetypes";
 import { AutoMovieEngineValidation } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -12,13 +16,22 @@ import { archetypeExtent } from "../../internal/archetypeExtent";
 const IN: number = 0.0254;
 
 /**
- * A cartridge box is the 1841 Ordnance Manual's infantry box: its size, its two tins' cartridge places and its flap.
+ * A cartridge box is the 1841 Ordnance Manual's infantry box: its size, its two
+ * tins' cartridge places and its flap.
  *
  * Scenarios:
- * 1. The box is 7.7 in long, 1.6 in wide and 5.8 in deep, its flap 8.5 in wide, as the manual reads; its mass band is marked provisional.
- * 2. It holds 20 loose cartridges by default, `slot1` to `slot20`, each a socket facing up at the box's top and inside its outline; no two closer than the tightest square cell the read parts allow, six in 2 by 1.35 in three along by two across, so 2 in over 3; a box asked for 6 has `slot1` to `slot6` only.
+ *
+ * 1. The box is 7.7 in long, 1.6 in wide and 5.8 in deep, its flap 8.5 in wide, as
+ *    the manual reads; its mass band is marked provisional.
+ * 2. It holds 20 loose cartridges by default, `slot1` to `slot20`, each a socket
+ *    facing up at the box's top and inside its outline; no two closer than the
+ *    tightest square cell the read parts allow, six in 2 by 1.35 in three along
+ *    by two across, so 2 in over 3; a box asked for 6 has `slot1` to `slot6`
+ *    only.
  * 3. Asking for 0 or 21 cartridges, or 2.5, is refused at `slots`.
- * 4. The `lid` hinge opens to its travel and back, each pose an admitted model, and the opened flap stands higher than the shut one; the box has a `strap` and a `belt` hook.
+ * 4. The `lid` hinge opens to its travel and back, each pose an admitted model,
+ *    and the opened flap stands higher than the shut one; the box has a `strap`
+ *    and a `belt` hook.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines scenic box dimensions, slot count, contact positions, over-capacity refusal and opening lid pose.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the public scene prop and measures actual box colliders, the slot count and placement and the lid's articulated pose.
@@ -26,14 +39,16 @@ const IN: number = 0.0254;
  */
 export function test_archetype_weapon_cartridge_box(): void {
   const findings: string[] = [];
-  const close = (a: number, b: number, tolerance: number = 1e-9): boolean =>
-    Math.abs(a - b) <= tolerance;
+  function close(a: number, b: number, tolerance: number = 1e-9): boolean {
+    return Math.abs(a - b) <= tolerance;
+  }
   const box: AutoMovieArchetype<
     AutoMovieArchetypeHolster.Affordance,
     AutoMovieArchetypeHolster.Dimension
   > = AutoMovieArchetypeHolster.create({ kind: "pouch" }, 1);
-  const d: Readonly<Partial<Record<AutoMovieArchetypeHolster.Dimension, number>>> =
-    box.dimensions;
+  const d: Readonly<
+    Partial<Record<AutoMovieArchetypeHolster.Dimension, number>>
+  > = box.dimensions;
   for (const [name, inches] of [
     ["length", 7.7],
     ["thickness", 1.6],

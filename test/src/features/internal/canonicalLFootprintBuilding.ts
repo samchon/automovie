@@ -8,14 +8,25 @@ import { canonicalWall as wall } from "./canonicalWall";
 /**
  * One L-shaped wing whose notch produces exactly one reentrant corner.
  *
- * The footprint runs `(0,0) (4,0) (4,2) (2,2) (2,4) (0,4)` in world XZ and stands three metres high. Its box centre falls inside the long arm, and the far corner of its own bounding box falls in the notch, which is the case a turntable around the box would photograph from outside the room.
+ * The footprint runs `(0,0) (4,0) (4,2) (2,2) (2,4) (0,4)` in world XZ and
+ * stands three metres high. Its box centre falls inside the long arm, and the
+ * far corner of its own bounding box falls in the notch, which is the case a
+ * turntable around the box would photograph from outside the room.
  *
- * Supply the authored L-shaped wing as two disjoint-interior box cells and six wall frames. The XZ polygon (0,0),(4,0),(4,2),(2,2),(2,4),(0,4) independently has one inward corner and an unoccupied bounding-box notch; constructing this input alone is not product behavior proof.
+ * Supply the authored L-shaped wing as two disjoint-interior box cells and six
+ * wall frames. The XZ polygon (0,0),(4,0),(4,2),(2,2),(2,4),(0,4) independently
+ * has one inward corner and an unoccupied bounding-box notch; constructing this
+ * input alone is not product behavior proof.
  *
- * The long arm, short arm and concave notch contrast with the rectangular fixture. Consumers assert corners and placement while this builder neither calls nor duplicates the product envelope algorithm. This synchronous portable declaration is reached through explicit imports or the compatibility barrel, registers no dynamic case, installs no consumer and starts no process, browser, native artifact build or GPU.
+ * The long arm, short arm and concave notch contrast with the rectangular
+ * fixture. Consumers assert corners and placement while this builder neither
+ * calls nor duplicates the product envelope algorithm. This synchronous
+ * portable declaration is reached through explicit imports or the compatibility
+ * barrel, registers no dynamic case, installs no consumer and starts no
+ * process, browser, native artifact build or GPU.
  */
-export const canonicalLFootprintBuilding: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+export function canonicalLFootprintBuilding(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "l-wing",
     units: "meter",
@@ -103,4 +114,5 @@ export const canonicalLFootprintBuilding: () => IAutoMovieBuiltEnvironment =
     connectors: [],
     surfaces: [],
     walkable: [],
-  });
+  };
+}

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -154,14 +157,13 @@ export namespace floorSeat {
     );
     const table: Readonly<Record<AutoMovieHumanSide, ITableEntryItem>> =
       kind === "crossed" ? CROSSED : SIDE;
-    const local: (point: IPlace, up: number) => IAutoMovieVector3 = (
-      point: IPlace,
-      up: number,
-    ): IAutoMovieVector3 => ({
-      x: point.left * body.measure.thigh,
-      y: point.up * body.measure.thigh + up,
-      z: point.ahead * body.measure.thigh,
-    });
+    function local(point: IPlace, up: number): IAutoMovieVector3 {
+      return {
+        x: point.left * body.measure.thigh,
+        y: point.up * body.measure.thigh + up,
+        z: point.ahead * body.measure.thigh,
+      };
+    }
     const targets: Record<AutoMovieHumanSide, IPrepareTargetsEntry> = {
       left: {
         ankle: local(table.left.ankle, ANKLE * body.measure.ankleHeight),
@@ -194,8 +196,9 @@ export namespace floorSeat {
         ).pose,
         read(),
       );
-      const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        bones.get(bone)!.worldPosition;
+      function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bones.get(bone)!.worldPosition;
+      }
       const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
         left: at("leftUpperLeg"),
         right: at("rightUpperLeg"),
@@ -229,9 +232,14 @@ export namespace floorSeat {
         // The hand goes down beside the body where the arm, `REACH` of its length out, meets the floor from the shoulder; straight under the shoulder when even that is short.
         const shoulder: IAutoMovieVector3 = at("leftUpperArm");
         const arm: number =
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at("leftLowerArm"), shoulder)) +
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(hand.worldPosition, at("leftLowerArm")),
+            AutoMovieEngineVector3.subtract(at("leftLowerArm"), shoulder),
+          ) +
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(
+              hand.worldPosition,
+              at("leftLowerArm"),
+            ),
           );
         const wrist: number = 0.2 * body.measure.hand;
         const out: number = Math.sqrt(

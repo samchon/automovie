@@ -42,24 +42,21 @@ export namespace stretchCrossBody {
       forward,
       m.forearmRadius + m.upperArmRadius,
     );
-    const frame: (
+    function frame(
       posture: IAutoMovieMotionHumanPosture,
-    ) => ReturnType<typeof HumanFrame.prepare> = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): ReturnType<typeof HumanFrame.prepare> =>
-      HumanFrame.prepare({ origin: posture.root, yaw: posture.yaw });
-    const reach: (
-      posture: IAutoMovieMotionHumanPosture,
-      floor: ReturnType<typeof HumanFrame.prepare>,
-    ) => IAutoMovieVector3 = (
+    ): ReturnType<typeof HumanFrame.prepare> {
+      return HumanFrame.prepare({ origin: posture.root, yaw: posture.yaw });
+    }
+    function reach(
       posture: IAutoMovieMotionHumanPosture,
       floor: ReturnType<typeof HumanFrame.prepare>,
-    ): IAutoMovieVector3 =>
-      floor.point(target, {
+    ): IAutoMovieVector3 {
+      return floor.point(target, {
         x: posture.root.x,
         y: 0,
         z: posture.root.z,
       });
+    }
     return [
       ...AutoMovieMotionHumanPlaced.arm({
         body,
@@ -101,7 +98,11 @@ export namespace stretchCrossBody {
           const shoulder: IAutoMovieVector3 = floor.point(shoulderRest);
           return {
             point: AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.lerp(reach(posture, floor), shoulder, 0.45),
+              AutoMovieEngineVector3.lerp(
+                reach(posture, floor),
+                shoulder,
+                0.45,
+              ),
               pressure,
             ),
             facing: floor.direction({ x: 0, y: 0, z: -1 }),

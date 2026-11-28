@@ -6,7 +6,7 @@ import {
   IAutoMoviePlanarPoint,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { transformDrawingPoint } from "../../drawing/internal/transformDrawingPoint";
@@ -48,7 +48,7 @@ export function validateBuiltPanelFit(
   root: string,
   faces: ReadonlyMap<string, IAutoMovieBoundaryFace>,
   hulls: ReadonlyMap<number, IAutoMoviePlanarPoint[]>,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const matrices: Map<string, number[]> = builtEnvironmentWorldMatrices(
     environment,
@@ -63,7 +63,9 @@ export function validateBuiltPanelFit(
       );
       if (operation === undefined || hull === undefined || face === undefined)
         return;
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(face.rotation);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        face.rotation,
+      );
       operation.panels.forEach(
         (panel: IAutoMovieMovablePanel, panelIndex: number): void => {
           const world: number[] = matrices.get(panel.element)!;
@@ -75,13 +77,14 @@ export function validateBuiltPanelFit(
           ];
           const planar: IAutoMoviePlanarPoint[] = corners.map(
             (corner: IAutoMovieVector3): IAutoMoviePlanarPoint => {
-              const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-                inverse,
-                AutoMovieEngineVector3.subtract(
-                  transformDrawingPoint(world, corner),
-                  face.origin,
-                ),
-              );
+              const local: IAutoMovieVector3 =
+                AutoMovieEngineQuaternion.rotateVector(
+                  inverse,
+                  AutoMovieEngineVector3.subtract(
+                    transformDrawingPoint(world, corner),
+                    face.origin,
+                  ),
+                );
               return { x: local.x, y: local.y };
             },
           );

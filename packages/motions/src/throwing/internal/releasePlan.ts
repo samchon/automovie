@@ -87,14 +87,11 @@ export function releasePlan(
     context,
     clock.duration,
   );
-  const carried: (
+  function carried(
     posture: IAutoMovieMotionHumanPosture,
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ) => IAutoMovieRigidTransform = (
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ): IAutoMovieRigidTransform =>
-    HumanPropFrame.compose(
+  ): IAutoMovieRigidTransform {
+    return HumanPropFrame.compose(
       HumanPropFrame.bone(
         HumanTrunk.resolve(
           body,
@@ -106,19 +103,16 @@ export function releasePlan(
       ),
       kept,
     );
+  }
   const offsets: Record<OffsetsEntryItem, IAutoMovieVector3> = {
     fist: { ...HumanHand.offset(body, side, "grip", "fist").point },
     flat: { ...HumanHand.offset(body, side, "grip", "flat").point },
   };
-  const placed: (
+  function placed(
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ) => IPlanPlacedResult = (
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-  ): IPlanPlacedResult => {
+  ): IPlanPlacedResult {
     const at: IAutoMovieRigidTransform = carried(posture, resolution);
     const shape: PlanPlacedShape = seconds < open ? "fist" : "flat";
     const contact: IAutoMovieVector3 = offsets[shape];
@@ -129,7 +123,7 @@ export function releasePlan(
         ? {}
         : { heldElbow: HumanPropFrame.compose(at, heldElbow).position }),
     };
-  };
+  }
 
   // The ordinary release solves its elbow track. A push that takes an active
   // grip carries the already displayed elbow with that same grip instead.
@@ -207,10 +201,10 @@ export function releasePlan(
   // The hand's velocity at the opening, from the carrier's motion.
   const h: number =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-  const point: (s: number) => IAutoMovieVector3 = (
-    s: number,
-  ): IAutoMovieVector3 =>
-    carried(base.posture(Math.max(0, Math.min(clock.duration, s)))).position;
+  function point(s: number): IAutoMovieVector3 {
+    return carried(base.posture(Math.max(0, Math.min(clock.duration, s))))
+      .position;
+  }
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.subtract(point(open + h), point(open - h)),
     1 / (2 * h),
@@ -228,28 +222,28 @@ export function releasePlan(
   if (launch !== undefined) {
     const prop: IAutoMovieMotionHumanPropReader = context.prop(launch.prop);
     const frame: IAutoMovieRigidTransform = prop.frame(context.start + open);
-    const place: (id: string) => IAutoMovieVector3 = (
-      id: string,
-    ): IAutoMovieVector3 => {
+    // Bound after narrowing: the hoisted `place` below reads it.
+    const launched: string = launch.prop;
+    function place(id: string): IAutoMovieVector3 {
       const local: IAutoMovieMotionHumanProp["points"][string] | undefined =
         prop.prop.points[id];
       if (local === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
           axis: "launch",
-          value: `${launch.prop}.${id}`,
+          value: `${launched}.${id}`,
           feasible: {
             kind: "alternatives",
             values: Object.keys(prop.prop.points),
           },
-          reason: `${launch.prop} has no point named ${id}`,
+          reason: `${launched} has no point named ${id}`,
           fix: "name points the launched prop declares",
         });
       return AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.point),
       );
-    };
+    }
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(place(launch.to), place(launch.from)),
     );
@@ -265,6 +259,15 @@ export function releasePlan(
     });
   }
   return { ...composed, launches };
+}
+
+export namespace releasePlan {
+  export function timetable(): IAutoMovieMotionClock {
+    return motionClock.sequence([
+      { name: "hold", seconds: motionHumanTiming.PAUSES.brief },
+      { name: "open", seconds: motionHumanTiming.PAUSES.brief },
+    ]);
+  }
 }
 
 /*
@@ -285,12 +288,3 @@ type IPlanPlacedResult = {
  * The alternatives of `OffsetsEntryItem`'s site.
  */
 type OffsetsEntryItem = "fist" | "flat";
-
-export namespace releasePlan {
-  export function timetable(): IAutoMovieMotionClock {
-    return motionClock.sequence([
-      { name: "hold", seconds: motionHumanTiming.PAUSES.brief },
-      { name: "open", seconds: motionHumanTiming.PAUSES.brief },
-    ]);
-  }
-}

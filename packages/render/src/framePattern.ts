@@ -5,7 +5,6 @@
  * Ffmpeg expands `%0<pad>d` to each frame number from 0 upward, so the pattern
  * names the sequence without a shell glob.
  */
-export const framePattern: (ext?: string, pad?: number) => string = (
-  ext: string = "png",
-  pad: number = 5,
-): string => `frame_%0${pad}d.${ext}`;
+export function framePattern(ext: string = "png", pad: number = 5): string {
+  return `frame_%0${pad}d.${ext}`;
+}

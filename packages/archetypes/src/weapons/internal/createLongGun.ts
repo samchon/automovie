@@ -1,18 +1,14 @@
-import { AutoMovieArchetypeLongGun } from "../AutoMovieArchetypeLongGun";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeLongGun } from "../AutoMovieArchetypeLongGun";
 import "../constants/LONG_GUN_BANDS";
 import "../constants/LONG_GUN_MODELS";
 import { LongGunLock } from "./LongGunLock";
+import { LongGunRecipe } from "./LongGunRecipe";
 
 /*
  * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun, a
@@ -38,30 +34,27 @@ import { LongGunLock } from "./LongGunLock";
 export function createLongGun(
   params: AutoMovieArchetypeLongGun.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeLongGun.Affordance, AutoMovieArchetypeLongGun.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeLongGun.Affordance,
+  AutoMovieArchetypeLongGun.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension>(
       "longGun",
-      AutoMovieArchetypeLongGun.UNITS,
+      LongGunRecipe.UNITS,
       seed,
       params,
     );
-  const kind: AutoMovieArchetypeLongGun.Kind = ArchetypeDraw.choice(
-    "longGun",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeLongGun.KINDS,
-  );
+  const kind: AutoMovieArchetypeLongGun.Kind = params.kind;
   // A carbine is one of Colt's three, each weighed whole; a shotgun has one read model, its bands.
-  const model: {
-    figures: Readonly<Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeLongGun.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeLongGun.MODELS[kind],
-  );
+  const model: ICreateLongGunModel =
+    draw.model<AutoMovieArchetypeLongGun.Model>(
+      "model",
+      params.model,
+      LongGunRecipe.MODELS[kind],
+    );
   const d: Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeLongGun.BANDS[kind], AutoMovieArchetypeLongGun.BANDS),
+    ...draw.dimensions(LongGunRecipe.BANDS[kind], LongGunRecipe.BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -70,14 +63,14 @@ export function createLongGun(
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
     id: params.id,
-    name: AutoMovieArchetypeLongGun.NAMES[kind],
+    name: LongGunRecipe.NAMES[kind],
     draw,
   });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const steel: string = "#2c2f33";
   const pull: number = d.lengthOfPull!;
   const breech: number = d.length! - d.barrel!;
-  const hand: number = AutoMovieArchetypeLongGun.FORE_END / 2;
+  const hand: number = LongGunRecipe.FORE_END / 2;
   // The supporting hand: a musket's at the swell, as the 1764 drill holds it (`LongGunLock.swell`); a modern gun's under the middle of its barrel.
   const fore: number =
     kind === "musket" ? LongGunLock.swell(d) : breech + d.barrel! * 0.45;
@@ -146,7 +139,7 @@ export function createLongGun(
       v(1, 0, 0),
     ),
     extent: null,
-    travel: AutoMovieArchetypeLongGun.TRIGGER,
+    travel: LongGunRecipe.TRIGGER,
     parts: ["trigger"],
   });
   builder.affordance({
@@ -225,4 +218,10 @@ export function createLongGun(
       parts: ["fore-end"],
     });
   return builder.build(d.mass!);
+}
+
+interface ICreateLongGunModel {
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>>
+  >;
 }

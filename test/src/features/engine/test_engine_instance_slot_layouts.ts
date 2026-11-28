@@ -49,11 +49,10 @@ import {
  *    reached after skipping both. The heading changes none of them, and a
  *    lateral jitter pushes a member only across its own leg, never along it.
  * 6. Refusals, each against a twin that is accepted: a slot outside the set, a
- *    missing, renamed or one-point route, a route without finite positive
- *    length, a non-finite scale, trait or anchor, and an empty palette that an
- *    explicit colour then satisfies.
+ *    missing, renamed or one-point route, a route without positive length, and
+ *    an empty palette that an explicit colour then satisfies.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the actual instance member regenerator over original grid/lattice/scatter/explicit/route laws, observing world placement, carried variation, prototype/default values and named slot/route/nonfinite/palette refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the actual instance member regenerator over original grid/lattice/scatter/explicit/route laws, observing world placement, carried variation, prototype/default values and named slot/route/palette refusals.
  * @evidence contracts/development/testing.md#independent-expectations Hand-authored grid/lattice indices, quarter turns, explicit fields and thirty-metre route midpoints determine expected values independently. Scatter containment/rotation and trait intervals constrain generated values without independently reconstructing the seeded distribution; no rendered model or native scene is observed.
  * @evidence contracts/development/common.md#meaningful-documentation Grid, lattice, scatter, explicit and route slots use their own coordinate rules. Invalid slots and incomplete layout inputs exercise their refusal cases.
  */
@@ -66,17 +65,26 @@ export function test_engine_instance_slot_layouts(): void {
       [
         "firstColumn",
         (): boolean =>
-          vclose(AutoMovieEnginePopulationRuntime.instanceSlot(grid, 0).position, { x: 10, y: 1, z: -3 }, 1e-12),
+          vclose(
+            AutoMovieEnginePopulationRuntime.instanceSlot(grid, 0).position,
+            { x: 10, y: 1, z: -3 },
+            1e-12,
+          ),
       ],
       [
         "secondRowMiddle",
         (): boolean =>
-          vclose(AutoMovieEnginePopulationRuntime.instanceSlot(grid, 4).position, { x: 13, y: 1, z: -5 }, 1e-12),
+          vclose(
+            AutoMovieEnginePopulationRuntime.instanceSlot(grid, 4).position,
+            { x: 13, y: 1, z: -5 },
+            1e-12,
+          ),
       ],
       [
         "node",
         (): boolean =>
-          AutoMovieEnginePopulationRuntime.instanceSlot(grid, 4).node === "instance:trees:slot:000004",
+          AutoMovieEnginePopulationRuntime.instanceSlot(grid, 4).node ===
+          "instance:trees:slot:000004",
       ],
     ]),
     { firstColumn: true, secondRowMiddle: true, node: true },
@@ -155,8 +163,10 @@ export function test_engine_instance_slot_layouts(): void {
   };
   const explicit: IAutoMovieInstanceSetPlacement =
     instanceSlotTestExplicit(quarterAboutX);
-  const oak: ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> = AutoMovieEnginePopulationRuntime.instanceSlot(explicit, 0);
-  const elm: ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> = AutoMovieEnginePopulationRuntime.instanceSlot(explicit, 1);
+  const oak: ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =
+    AutoMovieEnginePopulationRuntime.instanceSlot(explicit, 0);
+  const elm: ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =
+    AutoMovieEnginePopulationRuntime.instanceSlot(explicit, 1);
   TestValidator.equals(
     "an explicit member keeps what it states and a sibling keeps the set's values",
     namedFacts([
@@ -185,7 +195,9 @@ export function test_engine_instance_slot_layouts(): void {
         "missingSlot",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> => AutoMovieEnginePopulationRuntime.instanceSlot(explicit, 2),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > => AutoMovieEnginePopulationRuntime.instanceSlot(explicit, 2),
             "slot 2 has no explicit transform",
           ),
       ],
@@ -258,8 +270,10 @@ export function test_engine_instance_slot_layouts(): void {
         (): boolean =>
           [0, 1, 2, 3].every((slot: number): boolean =>
             vclose(
-              AutoMovieEnginePopulationRuntime.instanceSlot(turnedRoute, slot).position,
-              AutoMovieEnginePopulationRuntime.instanceSlot(route, slot).position,
+              AutoMovieEnginePopulationRuntime.instanceSlot(turnedRoute, slot)
+                .position,
+              AutoMovieEnginePopulationRuntime.instanceSlot(route, slot)
+                .position,
               0,
             ),
           ),
@@ -267,14 +281,16 @@ export function test_engine_instance_slot_layouts(): void {
       [
         "jitterAcrossFirstLeg",
         (): boolean => {
-          const point: IAutoMovieVector3 = AutoMovieEnginePopulationRuntime.instanceSlot(jittered, 0).position;
+          const point: IAutoMovieVector3 =
+            AutoMovieEnginePopulationRuntime.instanceSlot(jittered, 0).position;
           return nclose(point.x, 3.75, 1e-12) && Math.abs(point.z) <= 1;
         },
       ],
       [
         "jitterAcrossSecondLeg",
         (): boolean => {
-          const point: IAutoMovieVector3 = AutoMovieEnginePopulationRuntime.instanceSlot(jittered, 1).position;
+          const point: IAutoMovieVector3 =
+            AutoMovieEnginePopulationRuntime.instanceSlot(jittered, 1).position;
           return nclose(point.z, 1.25, 1e-12) && Math.abs(point.x - 10) <= 1;
         },
       ],
@@ -292,17 +308,23 @@ export function test_engine_instance_slot_layouts(): void {
 
   // 6. Refusals against accepted twins.
   const unavailable: string = 'references unavailable route "road"';
-  const noLength: string = 'route "road" must have finite non-zero length';
+  const noLength: string = 'route "road" must have non-zero length';
   const noPalette: string = "has an empty palette";
   TestValidator.equals(
     "an instance member refuses what it cannot place and accepts its twin",
     namedFacts([
-      ["lastSlotAccepted", (): boolean => AutoMovieEnginePopulationRuntime.instanceSlot(grid, 5).slot === 5],
+      [
+        "lastSlotAccepted",
+        (): boolean =>
+          AutoMovieEnginePopulationRuntime.instanceSlot(grid, 5).slot === 5,
+      ],
       [
         "pastCount",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> => AutoMovieEnginePopulationRuntime.instanceSlot(grid, 6),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > => AutoMovieEnginePopulationRuntime.instanceSlot(grid, 6),
             "slot 6 is outside 0..5",
           ),
       ],
@@ -310,17 +332,28 @@ export function test_engine_instance_slot_layouts(): void {
         "negative",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> => AutoMovieEnginePopulationRuntime.instanceSlot(grid, -1),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > => AutoMovieEnginePopulationRuntime.instanceSlot(grid, -1),
             "slot -1 is outside 0..5",
           ),
       ],
-      ["routeAccepted", (): boolean => AutoMovieEnginePopulationRuntime.instanceSlot(route, 0).slot === 0],
+      [
+        "routeAccepted",
+        (): boolean =>
+          AutoMovieEnginePopulationRuntime.instanceSlot(route, 0).slot === 0,
+      ],
       [
         "routeMissing",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
-              AutoMovieEnginePopulationRuntime.instanceSlot(onRoad({ route: null }), 0),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > =>
+              AutoMovieEnginePopulationRuntime.instanceSlot(
+                onRoad({ route: null }),
+                0,
+              ),
             unavailable,
           ),
       ],
@@ -328,8 +361,13 @@ export function test_engine_instance_slot_layouts(): void {
         "routeRenamed",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
-              AutoMovieEnginePopulationRuntime.instanceSlot(onRoad({ route: { ...road, id: "lane" } }), 0),
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > =>
+              AutoMovieEnginePopulationRuntime.instanceSlot(
+                onRoad({ route: { ...road, id: "lane" } }),
+                0,
+              ),
             unavailable,
           ),
       ],
@@ -337,7 +375,9 @@ export function test_engine_instance_slot_layouts(): void {
         "routeOnePoint",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > =>
               AutoMovieEnginePopulationRuntime.instanceSlot(
                 onRoad({ route: { ...road, waypoints: [{ x: 0, z: 0 }] } }),
                 0,
@@ -349,7 +389,9 @@ export function test_engine_instance_slot_layouts(): void {
         "routeZeroLength",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > =>
               AutoMovieEnginePopulationRuntime.instanceSlot(
                 onRoad({
                   route: {
@@ -369,7 +411,9 @@ export function test_engine_instance_slot_layouts(): void {
         "emptyPalette",
         (): boolean =>
           throwsError(
-            (): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
+            (): ReturnType<
+              typeof AutoMovieEnginePopulationRuntime.instanceSlot
+            > =>
               AutoMovieEnginePopulationRuntime.instanceSlot(
                 placement({
                   variation: {

@@ -1,15 +1,12 @@
-import type { IAutoMovieMotionHumanFormation, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanFormation
-} from "../../../../../packages/motions/src/ensemble/internal/HumanFormation";
-import {
-  HumanFormationPath
-} from "../../../../../packages/motions/src/ensemble/internal/HumanFormationPath";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFormation } from "../../../../../packages/motions/src/ensemble/internal/HumanFormation";
+import { HumanFormationPath } from "../../../../../packages/motions/src/ensemble/internal/HumanFormationPath";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -35,6 +32,8 @@ namespace part_human_formation_path {
    *    ends at rest at 4 s on (0, 0, 3).
    * 5. One corner, no speed, and a last mark too fast to stop on the rest of the
    *    path are refused.
+   * 6. Saved and tagged cruise, marks and heading give the same world paths.
+   *    Conflicting tagged payloads are refused before a path is returned.
    */
   export function verify(): void {
     const frame: IAutoMovieMotionHumanFormation.IPath = {
@@ -90,24 +89,67 @@ namespace part_human_formation_path {
       nclose(marked.end, 4, ROUNDING) &&
         vclose(marked.at(5).at, { x: 0, y: 0, z: 3 }, ROUNDING),
     );
-    const refused: (path: IAutoMovieMotionHumanFormation.IPath) => string = (
-      path: IAutoMovieMotionHumanFormation.IPath,
-    ): string => {
+    const taggedCruise: HumanFormationPath.ILaid = HumanFormationPath.lay(
+      {
+        ...frame,
+        speed: { type: "cruise", speed: 1 },
+        heading: { type: "along" },
+      },
+      1,
+      2,
+    );
+    const taggedMarks: HumanFormationPath.ILaid = HumanFormationPath.lay(
+      {
+        ...frame,
+        speed: {
+          type: "marks",
+          marks: [
+            { at: 0, speed: 1 },
+            { at: 3, speed: 0 },
+          ],
+        },
+        heading: { type: "fixed", heading: 30 },
+      },
+      1,
+      2,
+    );
+    TestValidator.predicate(
+      "tagged speed and heading retain authored distance and direction",
+      vclose(taggedCruise.at(4.5).at, { x: 0, y: 0, z: 4 }, ROUNDING) &&
+        nclose(taggedCruise.at(4.5).heading, 45, ROUNDING) &&
+        vclose(taggedMarks.at(5).at, { x: 0, y: 0, z: 3 }, ROUNDING) &&
+        nclose(taggedMarks.at(5).heading, 30, ROUNDING),
+    );
+    function refused(path: IAutoMovieMotionHumanFormation.IPath): string {
       try {
         HumanFormationPath.lay(path, 1, 2);
       } catch (error: unknown) {
         if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
       }
       return "admitted";
-    };
+    }
     TestValidator.equals(
       "refusals",
       [
         refused({ ...frame, via: [{ x: 0, y: 0, z: 0 }] }),
         refused({ ...frame, speed: 0 }),
         refused({ ...frame, speed: { marks: [{ at: 0, speed: 3 }] } }),
+        refused({
+          ...frame,
+          speed: JSON.parse('{"type":"cruise","speed":1,"marks":[]}'),
+        }),
+        refused({
+          ...frame,
+          heading: JSON.parse('{"type":"along","heading":30}'),
+        }),
       ],
-      ["frame.via", "frame.speed", "frame.speed.marks"],
+      [
+        "frame.via",
+        "frame.speed",
+        "frame.speed.marks",
+        "frame.speed",
+        "frame.heading",
+      ],
     );
   }
 }
@@ -137,46 +179,44 @@ namespace part_human_formation_slot {
    *    distance.
    */
   export function verify(): void {
-    const line: (
-      dress: number,
-      frame?: IAutoMovieMotionHumanFormation["frame"],
-    ) => IAutoMovieMotionHumanFormation = (
+    function line(
       dress: number,
       frame: IAutoMovieMotionHumanFormation["frame"] = {
         kind: "fixed",
         at: { x: 0, y: 0, z: 0 },
         heading: 0,
       },
-    ): IAutoMovieMotionHumanFormation => ({
-      blocks: [
-        {
-          layout: {
-            kind: "line",
-            ranks: 2,
-            files: 2,
-            spacing: { lateral: LATERAL, depth: DEPTH },
-            dressing: { lateral: dress, depth: dress },
+    ): IAutoMovieMotionHumanFormation {
+      return {
+        blocks: [
+          {
+            layout: {
+              kind: "line",
+              ranks: 2,
+              files: 2,
+              spacing: { lateral: LATERAL, depth: DEPTH },
+              dressing: { lateral: dress, depth: dress },
+            },
+            count: 4,
+            seed: 7,
           },
-          count: 4,
-          seed: 7,
-        },
-      ],
-      frame,
-    });
-    const slots: (f: IAutoMovieMotionHumanFormation) => IAutoMovieVector3[] = (
-      f: IAutoMovieMotionHumanFormation,
-    ): IAutoMovieVector3[] =>
-      [0, 1, 2, 3].map(
+        ],
+        frame,
+      };
+    }
+    function slots(f: IAutoMovieMotionHumanFormation): IAutoMovieVector3[] {
+      return [0, 1, 2, 3].map(
         (i: number): IAutoMovieVector3 =>
           HumanFormation.prepare(f).slot(i, 0).at,
       );
-    const lattice: (i: number) => IAutoMovieVector3 = (
-      i: number,
-    ): IAutoMovieVector3 => ({
-      x: -((i % 2) - 0.5) * LATERAL,
-      y: 0,
-      z: -Math.floor(i / 2) * DEPTH,
-    });
+    }
+    function lattice(i: number): IAutoMovieVector3 {
+      return {
+        x: -((i % 2) - 0.5) * LATERAL,
+        y: 0,
+        z: -Math.floor(i / 2) * DEPTH,
+      };
+    }
     TestValidator.predicate(
       "on the lattice",
       slots(line(0)).every(
@@ -196,11 +236,9 @@ namespace part_human_formation_slot {
     const moved: IAutoMovieVector3[] = slots(
       line(0.04, { kind: "fixed", at: { x: 7, y: 0, z: -2 }, heading: 53 }),
     );
-    const apart: (s: IAutoMovieVector3[], i: number, j: number) => number = (
-      s: IAutoMovieVector3[],
-      i: number,
-      j: number,
-    ): number => Math.hypot(s[i]!.x - s[j]!.x, s[i]!.z - s[j]!.z);
+    function apart(s: IAutoMovieVector3[], i: number, j: number): number {
+      return Math.hypot(s[i]!.x - s[j]!.x, s[i]!.z - s[j]!.z);
+    }
     TestValidator.predicate(
       "rigid with its frame",
       [0, 1, 2, 3].every((i: number): boolean =>
@@ -218,11 +256,11 @@ namespace part_human_formation_slot {
  *
  * Scenarios:
  *
- * 1. On a route of two 4 m legs, the 1 m/s cruise reaches the corner at 4.5 s
- *    and 45 degrees and stops at 9 s facing +X. Compare fixed heading and
- *    timed speed marks.
- * 2. Reject a single corner, missing speed and a terminal mark that cannot
- *    stop on the remaining path.
+ * 1. On a route of two 4 m legs, the 1 m/s cruise reaches the corner at 4.5 s and
+ *    45 degrees and stops at 9 s facing +X. Compare fixed heading and timed
+ *    speed marks.
+ * 2. Reject a single corner, missing speed and a terminal mark that cannot stop on
+ *    the remaining path.
  * 3. Place two ranks of two files at their lattice points. Check the dressing
  *    bound and preserve pair distances after translation and rotation.
  *

@@ -41,9 +41,9 @@ export function solveHalfPlaneProgram(
   preferred: IAutoMovieSolveHalfPlaneProgram.IPoint,
   hard: number = 0,
 ): IAutoMovieSolveHalfPlaneProgram.IResult {
-  if (!(radius > 0))
+  if (radius <= 0)
     throw new Error(
-      `solveAutoMovieHalfPlaneProgram: the radius ${radius} is not positive and finite`,
+      `solveAutoMovieHalfPlaneProgram: the radius ${radius} is not positive`,
     );
   if (hard < 0 || hard > lines.length)
     throw new Error(
@@ -70,7 +70,7 @@ export function solveHalfPlaneProgram(
         `solveAutoMovieHalfPlaneProgram: half-plane ${i}'s direction is not a unit vector`,
       );
   }
-  const planar: { failed: number; point: IPoint } = program2(
+  const planar: ISolveHalfPlaneProgramPlanar = program2(
     lines,
     radius,
     preferred,
@@ -192,7 +192,7 @@ function program2(
   radius: number,
   preferred: IPoint,
   directional: boolean,
-): { failed: number; point: IPoint } {
+): IProgram2Result {
   const length: number = Math.hypot(preferred.x, preferred.y);
   let point: IPoint = directional
     ? { x: preferred.x * radius, y: preferred.y * radius }
@@ -277,7 +277,7 @@ function program3(
       projected.push({ point: at, direction: { x: dx / norm, y: dy / norm } });
     }
     const before: IPoint = point;
-    const solved: { failed: number; point: IPoint } = program2(
+    const solved: IProgram3Solved = program2(
       projected,
       radius,
       { x: -line.direction.y, y: line.direction.x },
@@ -291,4 +291,19 @@ function program3(
     });
   }
   return point;
+}
+
+interface ISolveHalfPlaneProgramPlanar {
+  failed: number;
+  point: IPoint;
+}
+
+interface IProgram2Result {
+  failed: number;
+  point: IPoint;
+}
+
+interface IProgram3Solved {
+  failed: number;
+  point: IPoint;
 }

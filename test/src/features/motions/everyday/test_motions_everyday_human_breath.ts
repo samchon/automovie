@@ -1,16 +1,13 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBreath,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import {
-  HumanBreath
-} from "../../../../../packages/motions/src/perform/expression/HumanBreath";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBreath } from "../../../../../packages/motions/src/perform/expression/HumanBreath";
 import { nclose } from "../../internal/nclose";
 
 namespace part_human_breath_add {
@@ -40,18 +37,21 @@ namespace part_human_breath_add {
     ];
     const held: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const bone of bones) held[bone] = [1, 2, 3];
-    const posture = (
+    function posture(
       joints: IAutoMovieMotionHumanPosture["joints"],
-    ): IAutoMovieMotionHumanPosture => ({
-      root: { x: 1, y: 0, z: 2 },
-      yaw: 30,
-      pitch: 0,
-      roll: 0,
-      joints,
-      limbs: {},
-    });
-    const tidal = (bone: AutoMovieHumanoidBone): readonly number[] =>
-      HumanBreath.TIDAL[bone]!;
+    ): IAutoMovieMotionHumanPosture {
+      return {
+        root: { x: 1, y: 0, z: 2 },
+        yaw: 30,
+        pitch: 0,
+        roll: 0,
+        joints,
+        limbs: {},
+      };
+    }
+    function tidal(bone: AutoMovieHumanoidBone): readonly number[] {
+      return HumanBreath.TIDAL[bone]!;
+    }
 
     // 1. Half a breath over held angles.
     const half: IAutoMovieMotionHumanPosture = HumanBreath.add(
@@ -116,10 +116,11 @@ namespace part_human_breath_state {
    * 5. The same inputs read the same volume.
    */
   export function verify(): void {
-    const stream: (k: string) => IAutoMovieRandom = (
-      k: string,
-    ): IAutoMovieRandom =>
-      AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("breath", k));
+    function stream(k: string): IAutoMovieRandom {
+      return AutoMovieEngineRandom.createRandom(
+        AutoMovieEngineRandom.deriveSeed("breath", k),
+      );
+    }
     const rates: number[] = Array.from(
       { length: 200 },
       (_: unknown, i: number): number =>
@@ -134,14 +135,12 @@ namespace part_human_breath_state {
     );
 
     const sigh: IAutoMovieRandom = stream("sigh");
-    const atCycle: (
+    function atCycle(
       n: number,
       f: number,
-    ) => IAutoMovieMotionHumanBreath.IStateResult = (
-      n: number,
-      f: number,
-    ): IAutoMovieMotionHumanBreath.IStateResult =>
-      HumanBreath.state(((n + f) * 60) / RATE, RATE, [], 0, sigh);
+    ): IAutoMovieMotionHumanBreath.IStateResult {
+      return HumanBreath.state(((n + f) * 60) / RATE, RATE, [], 0, sigh);
+    }
     TestValidator.predicate(
       "zero at the boundaries, positive inside",
       [0, 1, 7, 40].every(

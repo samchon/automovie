@@ -7,7 +7,8 @@ import { AUTOMOVIE_GUIDE_PASSES } from "../AUTOMOVIE_GUIDE_PASSES";
  *
  * The comparison is exact and case-sensitive against `AUTOMOVIE_GUIDE_PASSES`.
  */
-export const isGuidePass: (value: string) => value is AutoMovieGuidePass = (
-  value: string,
-): value is AutoMovieGuidePass =>
-  AUTOMOVIE_GUIDE_PASSES.some((pass: AutoMovieGuidePass): boolean => pass === value);
+export function isGuidePass(value: string): value is AutoMovieGuidePass {
+  return AUTOMOVIE_GUIDE_PASSES.some(
+    (pass: AutoMovieGuidePass): boolean => pass === value,
+  );
+}

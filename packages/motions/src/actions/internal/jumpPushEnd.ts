@@ -47,7 +47,7 @@ export function jumpPushEnd(
     HumanFoot.pivot(
       props.body,
       props.takeoff,
-      "mtp",
+      { type: "socket", socket: "mtp" },
       props.ball,
       props.supportHeading,
       asked,
@@ -69,7 +69,7 @@ export function jumpPushEnd(
   const foot: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
     props.body,
     props.takeoff,
-    "mtp",
+    { type: "socket", socket: "mtp" },
     props.ball,
     props.supportHeading,
     pitch,

@@ -14,7 +14,7 @@ import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "../constants/AUTOMOVIE_TRUE_PEAK_LI
  * The dialogue target is the intent's `dialogueLufs` when present, otherwise
  * its `integratedLufs`. The ceiling is `maximumTruePeakDbtp` less
  * `AUTOMOVIE_TRUE_PEAK_LIMITER.ceilingMarginDb`. It refuses a declared intent
- * with a non-finite value or a negative tolerance, naming the field.
+ * with a missing required value or a negative tolerance, naming the field.
  * Parameter intent: The production's declared loudness intent, if any.
  * Returns: The applied targets, their source, the dialogue target and the
  * ceiling.

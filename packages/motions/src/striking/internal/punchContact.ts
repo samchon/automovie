@@ -1,5 +1,23 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMeasure, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPunch, IAutoMovieMotionHumanStrikingAim, IAutoMovieMotionHumanStrikingReach, IAutoMovieMotionTarget, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPunch,
+  IAutoMovieMotionHumanStrikingAim,
+  IAutoMovieMotionHumanStrikingReach,
+  IAutoMovieMotionTarget,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { StrikingAim } from "./StrikingAim";
@@ -228,9 +246,7 @@ export namespace punchContact {
       varied === undefined
         ? undefined
         : new Set<AutoMovieHumanoidBone>([varied.bone]);
-    const aim: (seconds: number) => IAutoMovieVector3 = (
-      seconds: number,
-    ): IAutoMovieVector3 => {
+    function aim(seconds: number): IAutoMovieVector3 {
       if (tangent !== undefined && at.kind === "person") {
         const other: IAutoMovieMotionHumanPerformerReader = partner!;
         const frame: IAutoMovieHumanoidSurfaces.IFrame = varied!;
@@ -246,7 +262,7 @@ export namespace punchContact {
         (): number =>
           0.9 * (m.upperArm + m.forearm) + 0.5 * m.shoulderHalfWidth,
       );
-    };
+    }
 
     // The line to the target at the launch and the trunk turn it calls for.
     const first: IAutoMovieVector3 = aim(t0 - StrikingTarget.LOOK);
@@ -339,8 +355,14 @@ export namespace punchContact {
     const longest: number = StrikingReach.reach(m.upperArm, m.forearm, band[0]);
     const bend: IAutoMovieVector3 =
       p.technique === "hook" || p.technique === "backfist"
-        ? AutoMovieEngineVector3.add(outward, AutoMovieEngineVector3.scale(up, 0.1))
-        : AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(up, -1), AutoMovieEngineVector3.scale(outward, 0.3));
+        ? AutoMovieEngineVector3.add(
+            outward,
+            AutoMovieEngineVector3.scale(up, 0.1),
+          )
+        : AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(up, -1),
+            AutoMovieEngineVector3.scale(outward, 0.3),
+          );
     // The room behind the heels and in front of the arms along the line,
     // read once at the launch for every reach a delivered punch solves.
     const room: readonly [number, number] =
@@ -357,18 +379,24 @@ export namespace punchContact {
     // A correction keeps the launch's decision to step and its direction
     // (`punchFootwork`): it changes how far the foot goes, never whether or
     // which way, so its arm is solved on the shoulder the body carries.
-    const reach: (
+    function reach(
       goal: IAutoMovieVector3,
       decided?: number,
-    ) => punchReach.IReach = (
-      goal: IAutoMovieVector3,
-      decided?: number,
-    ): punchReach.IReach => {
-      const wristAt: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal, socket);
-      const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wristAt, lowered);
+    ): punchReach.IReach {
+      const wristAt: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        goal,
+        socket,
+      );
+      const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        wristAt,
+        lowered,
+      );
       const along: number = AutoMovieEngineVector3.dot(relative, line);
       const across: number = Math.sqrt(
-        Math.max(0, AutoMovieEngineVector3.dot(relative, relative) - along * along),
+        Math.max(
+          0,
+          AutoMovieEngineVector3.dot(relative, relative) - along * along,
+        ),
       );
       const needed: number = Math.sqrt(
         Math.max(0, comfortable * comfortable - across * across),
@@ -415,7 +443,7 @@ export namespace punchContact {
         solved,
         hint: StrikingReach.hint(shoulder, solved, bend, 0.25 * m.upperArm),
       };
-    };
+    }
     const launched: punchReach.IReach = reach(tracker.planned);
 
     // Each correction's reach, solved here on the tracker's goal once that
@@ -437,14 +465,17 @@ export namespace punchContact {
       });
       before = now;
     }
-    const startAt = (i: number): number => records[i]!.start;
-    const corrected = (seconds: number): readonly punchReach.ICorrection[] =>
-      seconds === Infinity
+    function startAt(i: number): number {
+      return records[i]!.start;
+    }
+    function corrected(seconds: number): readonly punchReach.ICorrection[] {
+      return seconds === Infinity
         ? records
         : records.slice(
             0,
             PreparedHumanIntervals.upperBound(records.length, startAt, seconds),
           );
+    }
 
     return {
       first,

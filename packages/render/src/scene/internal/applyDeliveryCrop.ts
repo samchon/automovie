@@ -14,14 +14,12 @@ import type * as THREE from "three";
  * offset and projection, while leaving pose and output raster sizing to the
  * host.
  */
-export const applyDeliveryCrop: (
+export function applyDeliveryCrop(
   camera: THREE.PerspectiveCamera,
   crop: IAutoMovieDeliveryCrop | undefined,
-) => void = (
-  camera: THREE.PerspectiveCamera,
-  crop: IAutoMovieDeliveryCrop | undefined,
-): void => {
-  const resolved: IAutoMovieDeliveryCrop = AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(crop);
+): void {
+  const resolved: IAutoMovieDeliveryCrop =
+    AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(crop);
   if (
     resolved.left === 0 &&
     resolved.top === 0 &&
@@ -41,4 +39,4 @@ export const applyDeliveryCrop: (
     );
   }
   camera.updateProjectionMatrix();
-};
+}

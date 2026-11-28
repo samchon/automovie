@@ -4,27 +4,24 @@ import type {
   IAutoMovieHumanSkeleton,
 } from "@automovie/interface";
 
-/** Synthetic rest joints for portable polygon rendering tests; the polygon reads the skeleton alone. */
+/**
+ * Synthetic rest joints for portable polygon rendering tests; the polygon reads
+ * the skeleton alone.
+ */
 export function createHumanPolygonFixture(): Pick<
   IAutoMovieHumanSkeleton.IOutput,
   "bones" | "posed"
 > {
   const bones: IAutoMovieHumanBindBone[] = [];
-  const add: (
-    bone: string,
-    parent: string | null,
-    position: [number, number, number],
-    radius?: number,
-    tip?: [number, number, number],
-  ) => void = (
+  function add(
     bone: string,
     parent: string | null,
     position: [number, number, number],
     radius: number = 0.04,
     tip?: [number, number, number],
-  ): void => {
+  ): void {
     bones.push({ bone, parent, position, radius, tip: tip ?? null });
-  };
+  }
   add("hips", null, [0, 0.9, 0], 0.08);
   add("spine", "hips", [0, 1.1, 0], 0.07);
   add("chest", "spine", [0, 1.3, 0], 0.08);

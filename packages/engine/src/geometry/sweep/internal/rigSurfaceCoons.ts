@@ -12,11 +12,9 @@
  * Returns: The writer, which reads the boundary vertices and writes the
  * interior into the same buffer.
  */
-export const rigSurfaceCoons: (
+export function rigSurfaceCoons(
   grid: number[][],
-) => (targets: Float64Array) => void = (
-  grid: number[][],
-): ((targets: Float64Array) => void) => {
+): (targets: Float64Array) => void {
   const rows: number = grid.length - 1;
   const columns: number = grid[0]!.length - 1;
   const terms: number[] = [];
@@ -58,4 +56,4 @@ export const rigSurfaceCoons: (
       }
     }
   };
-};
+}

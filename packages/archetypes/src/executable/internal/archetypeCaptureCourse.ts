@@ -1,4 +1,4 @@
-import { type AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 
 /*
  * A course for the moving subjects: a short straight, a quarter turn to the

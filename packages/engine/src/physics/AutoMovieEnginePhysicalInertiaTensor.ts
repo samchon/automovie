@@ -1,4 +1,8 @@
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 
@@ -7,18 +11,18 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
   /**
    * The inertia tensor of rigid parts about one point, in their common frame:
    * each part's principal tensor turned into that frame, `R diag(I) R^T`, plus
-   * its mass moved to the point by the parallel-axis theorem, `m (|d|² E - d dᵀ)`
-   * with `d` the part's centre less the point.
+   * its mass moved to the point by the parallel-axis theorem, `m (|d|² E - d
+   * dᵀ)` with `d` the part's centre less the point.
    *
    * The one owner of that sum in the engine: `combinePhysicalMassProperties`
    * reads it about the parts' combined centre, and the whole-body momentum of a
-   * posed body (`AutoMovieEngineKinematics.resolveAutoMovieMomentum`) about the body's centre of mass. A
-   * part may have zero principal moments, a point mass such as a held load; the
-   * caller admits its inputs, since what counts as admissible differs between
-   * them.
+   * posed body (`AutoMovieEngineKinematics.resolveAutoMovieMomentum`) about the
+   * body's centre of mass. A part may have zero principal moments, a point mass
+   * such as a held load; the caller admits its inputs, since what counts as
+   * admissible differs between them.
    *
-   * @param parts The parts, each with its mass, centre and principal frame in the
-   *   common frame.
+   * @param parts The parts, each with its mass, centre and principal frame in
+   *   the common frame.
    * @param about The point the tensor is taken about, in the common frame.
    * @returns The symmetric tensor, three rows of three, in the parts' mass and
    *   length units (kg m² for SI parts).
@@ -102,14 +106,12 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
     const entries: (IRotated | undefined)[] = [];
     const spins: (IRotated | undefined)[] = [];
     let active: boolean = false;
-    const tensorAt: (
+    function tensorAt(
       parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
       about: IAutoMovieVector3,
-    ) => number[][] = (
-      parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
-      about: IAutoMovieVector3,
-    ): number[][] => {
-      if (active) return AutoMovieEnginePhysicalInertiaTensor.compute(parts, about);
+    ): number[][] {
+      if (active)
+        return AutoMovieEnginePhysicalInertiaTensor.compute(parts, about);
       active = true;
       try {
         entries.length = parts.length;
@@ -133,7 +135,7 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
       } finally {
         active = false;
       }
-    };
+    }
     return Object.assign(tensorAt, {
       spin: (
         parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
@@ -156,7 +158,11 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
               "A prepared intrinsic tensor needs an existing integer part index",
             );
           if (nested)
-            return AutoMovieEnginePhysicalInertiaTensor.spin(part, rotation, velocity);
+            return AutoMovieEnginePhysicalInertiaTensor.spin(
+              part,
+              rotation,
+              velocity,
+            );
           const value: IRotated = readRotated(
             spins,
             index,
@@ -311,9 +317,18 @@ function preparedComponents<T, Context>(
 function rotated(value: IRotated): void {
   const moments: IAutoMovieVector3 = value.moments;
   const rotation: IAutoMovieQuaternion = value.rotation;
-  const a: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, BASIS_X);
-  const b: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, BASIS_Y);
-  const c: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, BASIS_Z);
+  const a: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    BASIS_X,
+  );
+  const b: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    BASIS_Y,
+  );
+  const c: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    BASIS_Z,
+  );
   const ax: number = moments.x * a.x;
   const ay: number = moments.x * a.y;
   const az: number = moments.x * a.z;
@@ -427,9 +442,18 @@ function components<T, Context>(
   consume: Consume<T, Context>,
   context: Context,
 ): T {
-  const a: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, BASIS_X);
-  const b: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, BASIS_Y);
-  const c: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, BASIS_Z);
+  const a: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    BASIS_X,
+  );
+  const b: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    BASIS_Y,
+  );
+  const c: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    BASIS_Z,
+  );
   const x: number = part.centerOfMass.x - about.x;
   const y: number = part.centerOfMass.y - about.y;
   const z: number = part.centerOfMass.z - about.z;

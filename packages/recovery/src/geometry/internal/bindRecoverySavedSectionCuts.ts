@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieRecoverySavedSectionCutsBindingOperation,
+  IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
@@ -13,15 +13,14 @@ import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceS
  * faces are used even when the saved artifact retained broad incidence only.
  */
 export function bindRecoverySavedSectionCuts(
-  input: Parameters<IAutoMovieRecoverySavedSectionCutsBindingOperation.Operation>[0],
-): ReturnType<IAutoMovieRecoverySavedSectionCutsBindingOperation.Operation> {
-  const refuse: (reason: string) => {
-    status: "refused";
-    diagnostic: string;
-  } = (reason: string): { status: "refused"; diagnostic: string } => ({
-    status: "refused",
-    diagnostic: `Saved section ${input.saved.coordinateMm}: ${reason}`,
-  });
+  input: IAutoMovieRecoverySavedSectionCutsBinding.IInput,
+): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
+  function refuse(reason: string): IBindRecoverySavedSectionCutsRefuseResult {
+    return {
+      success: false,
+      diagnostic: `Saved section ${input.saved.coordinateMm}: ${reason}`,
+    };
+  }
   if (input.saved.sourceLineage.length !== input.contours.length)
     return refuse("saved and raw contour counts differ");
   const records: Map<number, IAutoMovieRecoverySourceLineage> = new Map();
@@ -52,16 +51,18 @@ export function bindRecoverySavedSectionCuts(
       record.publication;
     if (
       !publication ||
-      !["closed", "open", "failed", "degenerate"].includes(publication.kind)
+      !["closed", "open", "failed", "degenerate"].includes(
+        publication.success ? publication.type : publication.type,
+      )
     )
       return refuse("unsupported saved publication kind");
-    if (publication.kind === "closed" || publication.kind === "open") {
+    if (publication.success) {
       const ordinal: number =
-        publication.kind === "closed"
+        publication.type === "closed"
           ? publication.loopIndex
           : publication.reportIndex;
       const population: Set<number> =
-        publication.kind === "closed" ? closed : open;
+        publication.type === "closed" ? closed : open;
       if (
         ordinal < 0 ||
         population.has(ordinal) ||
@@ -69,7 +70,7 @@ export function bindRecoverySavedSectionCuts(
       )
         return refuse("invalid or repeated caller curve reference");
       population.add(ordinal);
-    } else if (publication.kind === "failed" && !publication.diagnostic.trim())
+    } else if (publication.type === "failed" && !publication.diagnostic.trim())
       return refuse("failed publication has no saved diagnostic");
     records.set(record.contourIndex, record);
   }
@@ -116,9 +117,13 @@ export function bindRecoverySavedSectionCuts(
       saved.publication;
     const degenerate: boolean = contour.pts.length < (contour.closed ? 3 : 2);
     if (
-      (publication.kind === "closed" && (!contour.closed || degenerate)) ||
-      (publication.kind === "open" && (contour.closed || degenerate)) ||
-      (publication.kind === "degenerate" && !degenerate)
+      (publication.success &&
+        publication.type === "closed" &&
+        (!contour.closed || degenerate)) ||
+      (publication.success &&
+        publication.type === "open" &&
+        (contour.closed || degenerate)) ||
+      (!publication.success && publication.type === "degenerate" && !degenerate)
     )
       return refuse(
         `saved closure/contact classification differs at contour ${contourIndex}`,
@@ -134,10 +139,11 @@ export function bindRecoverySavedSectionCuts(
       contourIndex,
       closed: contour.closed,
       observationCount: contour.pts.length,
-      savedClosureCompared: publication.kind !== "failed",
+      savedClosureCompared:
+        publication.success || publication.type !== "failed",
     });
   }
-  return { status: "bound", value };
+  return { success: true, value };
 }
 
 function validFaces(value: readonly number[], count: number): boolean {
@@ -156,4 +162,9 @@ function sameSet(
     values.length === target.size &&
     values.every((value: number): boolean => target.has(value))
   );
+}
+
+interface IBindRecoverySavedSectionCutsRefuseResult {
+  success: false;
+  diagnostic: string;
 }

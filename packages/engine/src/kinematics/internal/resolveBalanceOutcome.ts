@@ -1,11 +1,13 @@
-import type { IAutoMovieResolveBalanceOutcome, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { pointInHull } from "../../math/internal/pointInHull";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import { resolveAutoMovieCenterOfMass } from "./resolveAutoMovieCenterOfMass";
-
 
 /*
  * What an impulse does to a standing body's balance (#3429): it absorbs it
@@ -49,20 +51,18 @@ import { resolveAutoMovieCenterOfMass } from "./resolveAutoMovieCenterOfMass";
  * Parameter props: The body's state, the impulse and the support.
  * Returns: The outcome, the steps and the bounds.
  * When the mass, the length, the reach or the step time is not
- * positive, the margin is not finite, or there is no support point.
+ * positive, or there is no support point.
  */
 export function resolveBalanceOutcome(
   props: IAutoMovieResolveBalanceOutcome.IProps,
 ): IAutoMovieResolveBalanceOutcome.IOutcome {
   const { mass, length, reach, step } = props;
   if (
-    !(
-      mass > 0 &&
-      length > 0 &&
-      reach > 0 &&
-      step > 0 &&
-      (props.first === undefined || props.first > 0)
-    )
+    mass <= 0 ||
+    length <= 0 ||
+    reach <= 0 ||
+    step <= 0 ||
+    (props.first !== undefined && props.first <= 0)
   )
     throw new Error(
       "The balance outcome needs a positive mass, pendulum length, reach and step time",
@@ -89,15 +89,19 @@ export function resolveBalanceOutcome(
   const hull: IAutoMovieVector3[] = convexHull2D(props.support);
 
   // The push's horizontal direction.
-  const flat = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
-    x: v.x,
-    y: 0,
-    z: v.z,
-  });
+  function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: v.x,
+      y: 0,
+      z: v.z,
+    };
+  }
   const push: IAutoMovieVector3 = flat(props.impulse);
   const pushed: number = AutoMovieEngineVector3.length(push);
   const direction: IAutoMovieVector3 =
-    pushed > 0 ? AutoMovieEngineVector3.scale(push, 1 / pushed) : { x: 0, y: 0, z: 0 };
+    pushed > 0
+      ? AutoMovieEngineVector3.scale(push, 1 / pushed)
+      : { x: 0, y: 0, z: 0 };
   const centre: IAutoMovieVector3 = flat(props.centre);
 
   // The capture point beyond the base's edge diverges with the centre of
@@ -160,11 +164,17 @@ export function resolveBalanceOutcome(
   let left: number = Math.max(0, distance - rim) * Math.exp(w0 * first);
   if (left >= capturable) return { ...base, outcome: "fall", steps: [] };
   const steps: IAutoMovieVector3[] = [];
-  let from: IAutoMovieVector3 = AutoMovieEngineVector3.add(centre, AutoMovieEngineVector3.scale(along, rim));
+  let from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    centre,
+    AutoMovieEngineVector3.scale(along, rim),
+  );
   for (;;) {
     if (left <= caught) {
       steps.push(
-        AutoMovieEngineVector3.add(from, AutoMovieEngineVector3.scale(along, Math.min(left, reach))),
+        AutoMovieEngineVector3.add(
+          from,
+          AutoMovieEngineVector3.scale(along, Math.min(left, reach)),
+        ),
       );
       return { ...base, outcome: "step", steps };
     }
@@ -176,9 +186,17 @@ export function resolveBalanceOutcome(
     // passes. Either way no representable number of steps catches the body:
     // the fixed point's own outcome, a fall.
     const next: number = (left - caught) * a;
-    if (!(next < left)) return { ...base, outcome: "fall", steps: [] };
-    steps.push(AutoMovieEngineVector3.add(from, AutoMovieEngineVector3.scale(along, reach)));
-    from = AutoMovieEngineVector3.add(from, AutoMovieEngineVector3.scale(along, caught));
+    if (next >= left) return { ...base, outcome: "fall", steps: [] };
+    steps.push(
+      AutoMovieEngineVector3.add(
+        from,
+        AutoMovieEngineVector3.scale(along, reach),
+      ),
+    );
+    from = AutoMovieEngineVector3.add(
+      from,
+      AutoMovieEngineVector3.scale(along, caught),
+    );
     left = next;
   }
 }

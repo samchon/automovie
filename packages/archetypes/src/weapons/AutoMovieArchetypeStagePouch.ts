@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStagePouch as createStagePouchImplementation } from "./internal/createStagePouch";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import { createStagePouch as createStagePouchImplementation } from "./internal/createStagePouch";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {
@@ -12,12 +12,19 @@ export namespace AutoMovieArchetypeStagePouch {
    *
    * @param params The scene id, optional display dimensions and this carrier's
    *   own fit options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStagePouch.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeStagePouch.Affordance, AutoMovieArchetypeStagePouch.Dimension> {
+  export function create(
+    params?: AutoMovieArchetypeStagePouch.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStagePouch.Affordance,
+    AutoMovieArchetypeStagePouch.Dimension
+  > {
     return createStagePouchImplementation(params, seed);
   }
 
@@ -39,4 +46,5 @@ export namespace AutoMovieArchetypeStagePouch {
   export type IParams = Pick<
     AutoMovieArchetypeHolster.IParams,
     "id" | "length" | "thickness" | "depth" | "width" | "mass"
-  >;}
+  >;
+}

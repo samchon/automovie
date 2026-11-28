@@ -4,9 +4,9 @@ import { HumanRevolver as HumanRevolverSource } from "../lexicon/internal/HumanR
 import { HumanWeaponFirearm as HumanWeaponFirearmSource } from "../lexicon/internal/HumanWeaponFirearm";
 import { HumanWeaponHeld as HumanWeaponHeldLaw } from "../lexicon/internal/HumanWeaponHeld";
 import { HumanWeaponPresent as HumanWeaponPresentSource } from "../lexicon/internal/HumanWeaponPresent";
-import { HUMAN_FIREARM_DRAW } from "./presets/HUMAN_FIREARM_DRAW";
-import { HUMAN_FIREARM_REACH_HOLSTER } from "./presets/HUMAN_FIREARM_REACH_HOLSTER";
-import { HUMAN_FIREARM_SURRENDER } from "./presets/HUMAN_FIREARM_SURRENDER";
+import { HUMAN_FIREARM_DRAW } from "../lexicon/presets/HUMAN_FIREARM_DRAW";
+import { HUMAN_FIREARM_REACH_HOLSTER } from "../lexicon/presets/HUMAN_FIREARM_REACH_HOLSTER";
+import { HUMAN_FIREARM_SURRENDER } from "../lexicon/presets/HUMAN_FIREARM_SURRENDER";
 
 /**
  * Handling a firearm with the weapon as the effector: drawing it, presenting it
@@ -45,26 +45,26 @@ import { HUMAN_FIREARM_SURRENDER } from "./presets/HUMAN_FIREARM_SURRENDER";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanWeaponPresent`: Presenting any held launcher with the weapon as the
+ * - `WeaponPresent`: Presenting any held launcher with the weapon as the
  *   effector, and the shot's press and recoil: a pistol, a long gun, a
  *   crossbow, a bow, a couched lance (generalised `present`).
- * - `HumanWeaponFirearm`: Handling a firearm with the weapon as the effector:
+ * - `WeaponFirearm`: Handling a firearm with the weapon as the effector:
  *   presenting it to an aim or a ready position, the shot's recoil, and the
  *   draw and the return to a holster.
- * - `HumanFirearm`: Firearm handling under film names.
- * - `HumanBoltAction`: A bolt-action rifle's and a pistol's magazine handling,
- *   each a row of a shipped law: `liftBolt` and `lowerBolt` turn the `bolt`
- *   hinge, `drawBolt` and `closeBolt` run the `boltSlide` slider back and
- *   forward (the four motions of cycling the bolt, composed in that order);
- *   `seatMagazine` inserts a magazine into the gun's `magazine` socket
- *   (`operate`'s `insert`); `pressRelease` presses the magazine release button
- *   and `dropMagazine` lets the empty magazine fall (`release`).
- * - `HumanRevolver`: A revolver's handling, each a row of `operate` on the
- *   revolver's affordances: `cock` draws the `hammer` hinge back by the thumb,
- *   the cylinder turning one chamber by `follows`; `fanHammer` is the other
- *   palm's stroke on the hammer for each shot; `openGate` and `closeGate` swing
- *   the loading `gate`; `loadChamber` inserts a cartridge into the chamber the
- *   gate shows (`operate`'s `insert`).
+ * - `Lexicon`: Firearm handling under film names.
+ * - `BoltAction`: A bolt-action rifle's and a pistol's magazine handling, each a
+ *   row of a shipped law: `liftBolt` and `lowerBolt` turn the `bolt` hinge,
+ *   `drawBolt` and `closeBolt` run the `boltSlide` slider back and forward (the
+ *   four motions of cycling the bolt, composed in that order); `seatMagazine`
+ *   inserts a magazine into the gun's `magazine` socket (`operate`'s `insert`);
+ *   `pressRelease` presses the magazine release button and `dropMagazine` lets
+ *   the empty magazine fall (`release`).
+ * - `Revolver`: A revolver's handling, each a row of `operate` on the revolver's
+ *   affordances: `cock` draws the `hammer` hinge back by the thumb, the
+ *   cylinder turning one chamber by `follows`; `fanHammer` is the other palm's
+ *   stroke on the hammer for each shot; `openGate` and `closeGate` swing the
+ *   loading `gate`; `loadChamber` inserts a cartridge into the chamber the gate
+ *   shows (`operate`'s `insert`).
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -91,18 +91,18 @@ export namespace AutoMovieMotionHumanFirearm {
    * shot's press and recoil: a pistol, a long gun, a crossbow, a bow, a couched
    * lance (generalised `present`).
    *
-   * The weapon is a prop the hand holds (`AutoMovieMotionHumanObject.prop`, taken by its
-   * `grip`); the law reads its working point `tip` and its sighting `edge` (a
-   * firearm's `muzzle` and `sight` when absent) as the hand holds them, so the
-   * weapon's line is what is aimed. The line runs from the `anchor` to the
-   * target: the eye (the head's joint, a handgun's), the cheek (`CHEEK` of the
-   * way from the head's joint down to the firing shoulder, a long gun's or a
-   * crossbow's), the face (the mouth's region, where a bow's drawing hand
-   * anchors under the jaw or at the mouth's corner, provisional) or the arm
-   * (the firing shoulder's joint, a lance couched under the armpit). Absent,
-   * the anchor is the eye for a handgun and the cheek for a long gun, today's
-   * rule. With no weapon named the hand itself points, and with no target a
-   * place straight ahead at eye height stands in.
+   * The weapon is a prop the hand holds (`AutoMovieMotionHumanObject.prop`,
+   * taken by its `grip`); the law reads its working point `tip` and its
+   * sighting `edge` (a firearm's `muzzle` and `sight` when absent) as the hand
+   * holds them, so the weapon's line is what is aimed. The line runs from the
+   * `anchor` to the target: the eye (the head's joint, a handgun's), the cheek
+   * (`CHEEK` of the way from the head's joint down to the firing shoulder, a
+   * long gun's or a crossbow's), the face (the mouth's region, where a bow's
+   * drawing hand anchors under the jaw or at the mouth's corner, provisional)
+   * or the arm (the firing shoulder's joint, a lance couched under the armpit).
+   * Absent, the anchor is the eye for a handgun and the cheek for a long gun,
+   * today's rule. With no weapon named the hand itself points, and with no
+   * target a place straight ahead at eye height stands in.
    *
    * `present` brings the tip onto the line and holds it, or lowers the weapon
    * to a ready position; `fire` presses the trigger (driving the weapon's
@@ -125,18 +125,19 @@ export namespace AutoMovieMotionHumanFirearm {
    * planned. The recoil's size and times are provisional: no recoil-recovery
    * study was read (listed as research to do).
    */
-  export import HumanWeaponPresent = HumanWeaponPresentSource;
+  export import WeaponPresent = HumanWeaponPresentSource;
 
   /**
    * Handling a firearm with the weapon as the effector: presenting it to an aim
    * or a ready position, the shot's recoil, and the draw and the return to a
    * holster.
    *
-   * The firearm is a prop the hand holds (`AutoMovieMotionHumanObject.prop` of a handgun or a
-   * long gun, taken by its `grip`); presenting and firing are the generalised
-   * launcher laws of `HumanWeaponPresent` under the firearm's names, reading
-   * the gun's `muzzle` and `sight` and aiming from the eye (a handgun) or the
-   * cheek (a long gun) unless a row names another tip, edge or anchor.
+   * The firearm is a prop the hand holds (`AutoMovieMotionHumanObject.prop` of
+   * a handgun or a long gun, taken by its `grip`); presenting and firing are
+   * the generalised launcher laws of `HumanWeaponPresent` under the firearm's
+   * names, reading the gun's `muzzle` and `sight` and aiming from the eye (a
+   * handgun) or the cheek (a long gun) unless a row names another tip, edge or
+   * anchor.
    *
    * A shot is three actions in a chain: `draw` (a pick up of the holstered
    * pistol by its grip), `present` (the muzzle brought onto the line from the
@@ -150,7 +151,7 @@ export namespace AutoMovieMotionHumanFirearm {
    * `TURN` and what the first pass leaves out are `HumanWeaponPresent`'s, whose
    * laws these are.
    */
-  export import HumanWeaponFirearm = HumanWeaponFirearmSource;
+  export import WeaponFirearm = HumanWeaponFirearmSource;
 
   /**
    * Firearm handling under film names. The rows of `HumanWeaponFirearm` take
@@ -164,7 +165,7 @@ export namespace AutoMovieMotionHumanFirearm {
    * `recoil`; `lowReady` lowers the weapon and `HumanWeaponFirearm.holster`
    * returns it.
    */
-  export import HumanFirearm = HumanFirearmSource;
+  export import Lexicon = HumanFirearmSource;
 
   /**
    * A bolt-action rifle's and a pistol's magazine handling, each a row of a
@@ -178,7 +179,7 @@ export namespace AutoMovieMotionHumanFirearm {
    * moves at 0.6 m/s along its arc, the bolt slide and the inserted magazine at
    * 0.4 m/s and the release button press takes 0.25 s (`operate.PACE`).
    */
-  export import HumanBoltAction = HumanBoltActionSource;
+  export import BoltAction = HumanBoltActionSource;
 
   /**
    * A revolver's handling, each a row of `operate` on the revolver's
@@ -191,7 +192,7 @@ export namespace AutoMovieMotionHumanFirearm {
    * 0.25 s, a hinge (the hammer, the gate) moves at 0.6 m/s along its arc and a
    * slider or an inserted cartridge at 0.4 m/s (`operate.PACE`).
    */
-  export import HumanRevolver = HumanRevolverSource;
+  export import Revolver = HumanRevolverSource;
 
   /**
    * The reach holster preset: the right palm held on the right hip for 0.3 s,

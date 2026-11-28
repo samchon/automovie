@@ -14,10 +14,9 @@ import { simulateFluidDomain } from "./simulateFluidDomain";
  * original quotient. Equivalent converted steps use the same stateless solve
  * regardless of playback frame rate.
  *
- * A finite negative second reads step 0 for an admitted domain. Non-finite time
- * throws here, while an invalid or over-budget converted step throws from
- * `simulateFluidDomain`. Domain admission and the integrator's numerical limits
- * still apply.
+ * A negative second reads step 0 for an admitted domain. A converted step past
+ * the declared budget throws from `simulateFluidDomain`. Domain admission and
+ * the integrator's numerical limits still apply.
  */
 export function sampleFluidDomain(
   domain: IAutoMovieFluidDomain,
@@ -25,10 +24,6 @@ export function sampleFluidDomain(
 ): IAutoMovieFluidState {
   // The fixed clock has no ticks before its origin.
   const elapsed: number = time - Math.min(time, 0);
-  if (!(elapsed < Infinity))
-    throw new Error(
-      `fluid domain "${domain.id}" cannot be sampled at a non-finite time`,
-    );
   return simulateFluidDomain(
     domain,
     Math.floor(elapsed / domain.solver.fixedStepSeconds + 1e-9),

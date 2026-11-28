@@ -1,41 +1,21 @@
-import type { IAutoMoviePlaybackTimeline } from "../production/IAutoMoviePlaybackTimeline";
-import type { IAutoMoviePlaybackEvent } from "../production/IAutoMoviePlaybackEvent";
 import type { IAutoMovieFilmSound } from "../production/IAutoMovieFilmSound";
+import type { IAutoMoviePlaybackEvent } from "../production/IAutoMoviePlaybackEvent";
+import type { IAutoMoviePlaybackTimeline } from "../production/IAutoMoviePlaybackTimeline";
+import type { IAutoMovieCaptureInstant } from "./IAutoMovieCaptureInstant";
 import type { IAutoMovieDeliveryContentAudit } from "./IAutoMovieDeliveryContentAudit";
 import type { IAutoMovieInspectionDrawable } from "./IAutoMovieInspectionDrawable";
-import type { IAutoMovieCaptureInstant } from "./IAutoMovieCaptureInstant";
 
 /**
  * What a host learns about a subject from the page before a capture is planned:
  * its clock, its raster, and what can be drawn of it.
  *
  * A subject is a scene, a set of identity paths and the marks its owner
- * supplies; nothing here names what kind of thing it is. `planCapture`
- * checks a request against it, so a view, a time, a mark kind or a sweep the
- * subject cannot give is refused before anything is drawn.
+ * supplies; nothing here names what kind of thing it is. `planCapture` checks a
+ * request against it, so a view, a time, a mark kind or a sweep the subject
+ * cannot give is refused before anything is drawn.
  */
-export interface IAutoMovieCaptureSubject {
-  /**
-   * Name of the subject, as the request's `subject` names it and the record
-   * keeps it.
-   */
-  name: string;
-
-  /** Running time in seconds; the last frame is the last whole frame before it. */
-  durationSeconds: number;
-
-  /**
-   * Frames per second of the subject's own grid, which event and cut windows
-   * count in.
-   */
-  fps: number;
-
-  /** Width in pixels of every still drawn of the subject. */
-  width: number;
-
-  /** Height in pixels of every still drawn of the subject. */
-  height: number;
-
+export interface IAutoMovieCaptureSubject
+  extends IAutoMovieCaptureSubject.IIdentity {
   /**
    * Authored soundtrack and content obligations for the delivery host, when
    * declared.
@@ -83,4 +63,32 @@ export interface IAutoMovieCaptureSubject {
 
   /** Source events projected through the subject's actual played sequence. */
   playedCues?: readonly IAutoMoviePlaybackEvent[];
+}
+
+export namespace IAutoMovieCaptureSubject {
+  export interface IIdentity {
+    /**
+     * Name of the subject, as the request's `subject` names it and the record
+     * keeps it.
+     */
+    name: string;
+
+    /**
+     * Running time in seconds; the last frame is the last whole frame before
+     * it.
+     */
+    durationSeconds: number;
+
+    /**
+     * Frames per second of the subject's own grid, which event and cut windows
+     * count in.
+     */
+    fps: number;
+
+    /** Width in pixels of every still drawn of the subject. */
+    width: number;
+
+    /** Height in pixels of every still drawn of the subject. */
+    height: number;
+  }
 }

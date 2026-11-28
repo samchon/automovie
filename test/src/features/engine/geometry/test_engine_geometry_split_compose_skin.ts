@@ -37,7 +37,7 @@ export function test_engine_geometry_split_compose_skin(): void {
     [0, 0],
     [-15, -C.LEAN],
   ];
-  const free = (v: number): boolean => {
+  function free(v: number): boolean {
     const p: number[] = [0, 1, 2].map(
       (a: number): number => 1000 * real.mesh.positions[3 * v + a]!,
     );
@@ -53,7 +53,7 @@ export function test_engine_geometry_split_compose_skin(): void {
           ) < 1e-4,
       )
     );
-  };
+  }
   let open: number = 0;
   let over: number = 0;
   for (const [key, count] of uses) {

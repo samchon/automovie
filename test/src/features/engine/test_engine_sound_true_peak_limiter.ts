@@ -54,10 +54,8 @@ export function test_engine_sound_true_peak_limiter(): void {
     ],
     dialogue: [],
   };
-  const bed: (transient: boolean) => Float32Array = (
-    transient: boolean,
-  ): Float32Array =>
-    Float32Array.from(
+  function bed(transient: boolean): Float32Array {
+    return Float32Array.from(
       { length: 10 * rate },
       (_: unknown, index: number): number => {
         const level: number =
@@ -70,13 +68,13 @@ export function test_engine_sound_true_peak_limiter(): void {
           : level;
       },
     );
-  const mix: (transient: boolean) => IAutoMovieRenderedProductionSound = (
-    transient: boolean,
-  ): IAutoMovieRenderedProductionSound =>
-    AutoMovieEngineSound.renderProductionSound({
+  }
+  function mix(transient: boolean): IAutoMovieRenderedProductionSound {
+    return AutoMovieEngineSound.renderProductionSound({
       plan,
       assets: new Map([["bed", bed(transient)]]),
     });
+  }
 
   const loud: IAutoMovieRenderedProductionSound = mix(true);
   const before: Float32Array = loud.pcm.slice();

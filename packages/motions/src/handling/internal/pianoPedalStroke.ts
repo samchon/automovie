@@ -20,19 +20,17 @@ export namespace pianoPedalStroke {
       refuse(
         "duration",
         duration,
-        "provide a finite duration and at least one stroke",
+        "provide a duration and at least one stroke",
       );
     let previous: number = 0;
     for (const { from, at, release, to } of presses) {
       if (
-        !(
-          0 < from &&
-          previous <= from &&
-          from < at &&
-          at <= release &&
-          release < to &&
-          to < duration
-        )
+        0 >= from ||
+        previous > from ||
+        from >= at ||
+        at > release ||
+        release >= to ||
+        to >= duration
       )
         refuse(
           "presses",

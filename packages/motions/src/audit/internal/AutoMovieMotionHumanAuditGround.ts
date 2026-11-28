@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanAuditMeasure,
@@ -11,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
@@ -94,7 +99,9 @@ export namespace AutoMovieMotionHumanAuditGround {
             : undefined;
           const level: number | null = side === undefined ? floor : leg[side];
           if (level === null) continue;
-          const depth: number = level - AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y;
+          const depth: number =
+            level -
+            AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y;
           if (depth > worst.value)
             worst = { value: depth, seconds: t, where: bone };
         }
@@ -154,13 +161,19 @@ export namespace AutoMovieMotionHumanAuditGround {
     side: AutoMovieHumanSide,
     declared: IAutoMovieMotionHumanContactWindow.Socket | undefined,
   ): IHeld {
-    if (declared !== undefined && typeof declared !== "string") {
+    const selection:
+      | IAutoMovieMotionHumanContactWindow.SocketSelection
+      | undefined = contactWindowSocket(declared);
+    if (selection?.type === "point") {
       const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
       return {
         key: "contact",
         point: AutoMovieEngineVector3.add(
           foot.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, declared),
+          AutoMovieEngineQuaternion.rotateVector(
+            foot.worldRotation,
+            selection.point,
+          ),
         ),
       };
     }
@@ -170,10 +183,10 @@ export namespace AutoMovieMotionHumanAuditGround {
       side,
     );
     let contact: IAutoMovieMotionHumanFoot.ISocket = sole[0]!;
-    if (declared !== undefined)
+    if (selection !== undefined)
       contact = sole.find(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-          socket.socket === declared,
+          socket.socket === selection.name,
       )!;
     else
       for (const socket of sole)
@@ -207,13 +220,13 @@ const LEG: RegExp = /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/;
  * The worst slip, or the worst height off the floor, over every foot plant
  * window.
  */
-const plants = (
+function plants(
   motion: IAutoMovieMotionHumanAuditMotion,
   subject: string,
   body: IAutoMovieMotionHumanBody,
   rate: number,
   height: boolean,
-): IAutoMovieMotionHumanAuditMeasure => {
+): IAutoMovieMotionHumanAuditMeasure {
   let worst: IAutoMovieMotionHumanAuditMeasure = {
     value: 0,
     seconds: 0,
@@ -239,10 +252,11 @@ const plants = (
     const declared: IAutoMovieMotionHumanContactWindow.Socket | undefined =
       window.contact.socket;
     const side: AutoMovieHumanSide = part === "leftFoot" ? "left" : "right";
-    const frame = (seconds: number): IAutoMovieRigidTransform | null =>
-      surface.kind === "ground" || motion.support === undefined
+    function frame(seconds: number): IAutoMovieRigidTransform | null {
+      return surface.kind === "ground" || motion.support === undefined
         ? null
         : motion.support(surface, seconds);
+    }
     for (const t of [
       window.from,
       ...frames.filter(
@@ -262,7 +276,10 @@ const plants = (
             ? contact.point
             : AutoMovieEngineQuaternion.rotateVector(
                 AutoMovieEngineQuaternion.inverse(carrier.rotation),
-                AutoMovieEngineVector3.subtract(contact.point, carrier.position),
+                AutoMovieEngineVector3.subtract(
+                  contact.point,
+                  carrier.position,
+                ),
               );
         const anchor: IAutoMovieVector3 = anchors.get(contact.key) ?? local;
         anchors.set(contact.key, anchor);
@@ -271,7 +288,10 @@ const plants = (
             ? anchor
             : AutoMovieEngineVector3.add(
                 carrier.position,
-                AutoMovieEngineQuaternion.rotateVector(carrier.rotation, anchor),
+                AutoMovieEngineQuaternion.rotateVector(
+                  carrier.rotation,
+                  anchor,
+                ),
               );
         value = Math.hypot(contact.point.x - held.x, contact.point.z - held.z);
       }
@@ -280,4 +300,4 @@ const plants = (
     }
   }
   return worst;
-};
+}

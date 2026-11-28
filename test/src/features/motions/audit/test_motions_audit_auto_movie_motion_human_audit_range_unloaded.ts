@@ -4,11 +4,9 @@ import type {
   IAutoMovieMotionHumanAuditRange,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditRange
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a subtraction, degrees. */
@@ -23,8 +21,9 @@ const FLEXION: number = 30;
 /**
  * `AutoMovieMotionHumanAuditRange.unloaded` reads a foot that bears no weight
  * against the unloaded ankle's dorsiflexion limit, 20 degrees (AAOS norms,
- * `AutoMovieEngineAnkleDorsiflexion.unloaded`); a foot a plant, pivot or bearing window holds
- * is not read, and an instant both feet are held reads no pose.
+ * `AutoMovieEngineAnkleDorsiflexion.unloaded`); a foot a plant, pivot or
+ * bearing window holds is not read, and an instant both feet are held reads no
+ * pose.
  *
  * Scenarios, 1 s read at 4 Hz, both ankles dorsiflexed 30 degrees, the right
  * foot planted throughout and the left to 0.5 s:
@@ -57,40 +56,42 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
       };
     },
   };
-  const planted = (
+  function planted(
     left: number,
     support: IAutoMovieMotionHumanContactWindow.Support = { kind: "ground" },
-  ): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 1,
-    bones: () => new Map(),
-    segments: () => [
-      {
-        name: "stand",
-        start: 0,
-        entryTime: 0,
-        end: 1,
-        plan: {
-          duration: 1,
-          contacts: [
-            {
-              part: "leftFoot",
-              kind: "plant",
-              from: 0,
-              to: left,
-              support,
-            },
-            {
-              part: "rightFoot",
-              kind: "plant",
-              from: 0,
-              to: 1,
-              support: { kind: "ground" },
-            },
-          ],
+  ): IAutoMovieMotionHumanAuditMotion {
+    return {
+      duration: 1,
+      bones: () => new Map(),
+      segments: () => [
+        {
+          name: "stand",
+          start: 0,
+          entryTime: 0,
+          end: 1,
+          plan: {
+            duration: 1,
+            contacts: [
+              {
+                part: "leftFoot",
+                kind: "plant",
+                from: 0,
+                to: left,
+                support,
+              },
+              {
+                part: "rightFoot",
+                kind: "plant",
+                from: 0,
+                to: 1,
+                support: { kind: "ground" },
+              },
+            ],
+          },
         },
-      },
-    ],
-  });
+      ],
+    };
+  }
   const lifted: IAutoMovieMotionHumanAuditRange.IResult =
     AutoMovieMotionHumanAuditRange.unloaded(planted(0.5), posed, "a", 4);
   TestValidator.predicate(

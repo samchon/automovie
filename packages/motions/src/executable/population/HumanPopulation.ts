@@ -28,41 +28,6 @@ import { HumanPopulationSurvey } from "./HumanPopulationSurvey";
  */
 export namespace HumanPopulation {
   /*
-   * A surveyed sex; each has its own statistics table.
-   */
-  export type Sex = HumanPopulationSurvey.Sex;
-
-  /*
-   * One surveyed measure.
-   */
-  export type Variable = HumanPopulationSurvey.Variable;
-
-  /*
-   * One sex's summary statistics.
-   */
-  export type ISurvey = HumanPopulationSurvey.ISurvey;
-
-  /*
-   * Measures a population end holds at a standard deviate.
-   */
-  export type IDrivers = HumanPopulationEnds.IDrivers;
-
-  /*
-   * One population end.
-   */
-  export type IEnd = HumanPopulationEnds.IEnd;
-
-  /*
-   * One check of a person's inputs.
-   */
-  export type IRow = HumanPopulationAudit.IRow;
-
-  /*
-   * A relation between a person's inputs that the population bounds.
-   */
-  export type IRelation = HumanPopulationAudit.IRelation;
-
-  /*
    * The surveyed measures, in the order of the survey's vectors.
    */
   export const VARIABLES: typeof HumanPopulationSurvey.VARIABLES =
@@ -111,12 +76,14 @@ export namespace HumanPopulation {
   /*
    * Every population end.
    */
-  export const ENDS: readonly IEnd[] = HumanPopulationEnds.ENDS;
+  export const ENDS: readonly HumanPopulationEnds.IEnd[] =
+    HumanPopulationEnds.ENDS;
 
   /*
    * Relations between inputs and their sex's bands.
    */
-  export const RELATIONS: readonly IRelation[] = HumanPopulationAudit.RELATIONS;
+  export const RELATIONS: readonly HumanPopulationAudit.IRelation[] =
+    HumanPopulationAudit.RELATIONS;
 
   /*
    * Survey-defined inputs and the surveyed range each must lie in.
@@ -129,7 +96,7 @@ export namespace HumanPopulation {
    * Parameter v: The measure.
    * Returns: Its index.
    */
-  export function index(v: Variable): number {
+  export function index(v: HumanPopulationSurvey.Variable): number {
     return HumanPopulationConditional.index(v);
   }
 
@@ -141,7 +108,7 @@ export namespace HumanPopulation {
    * Returns: Its moments given the known values.
    */
   export function conditional(
-    sex: Sex,
+    sex: HumanPopulationSurvey.Sex,
     known: ReadonlyMap<number, number>,
     target: number,
   ): HumanPopulationConditional.IMoments {
@@ -153,7 +120,9 @@ export namespace HumanPopulation {
    * Parameter end: The end.
    * Returns: The measures.
    */
-  export function measures(end: IEnd): Record<Variable, number> {
+  export function measures(
+    end: HumanPopulationEnds.IEnd,
+  ): Record<HumanPopulationSurvey.Variable, number> {
     return HumanPopulationEnds.measures(end);
   }
 
@@ -162,7 +131,9 @@ export namespace HumanPopulation {
    * Parameter sex: The surveyed sex.
    * Returns: `[measure index, least, greatest]` for every measure.
    */
-  export function limits(sex: Sex): [number, number, number][] {
+  export function limits(
+    sex: HumanPopulationSurvey.Sex,
+  ): [number, number, number][] {
     return HumanPopulationEnds.limits(sex);
   }
 
@@ -171,7 +142,9 @@ export namespace HumanPopulation {
    * Parameter end: The end.
    * Returns: The end's inputs.
    */
-  export function params(end: IEnd): IAutoMovieHumanParameters {
+  export function params(
+    end: HumanPopulationEnds.IEnd,
+  ): IAutoMovieHumanParameters {
     return HumanPopulationBuild.params(end);
   }
 
@@ -184,9 +157,9 @@ export namespace HumanPopulation {
    */
   export function audit(
     person: string,
-    sex: Sex,
+    sex: HumanPopulationSurvey.Sex,
     p: IAutoMovieHumanParameters,
-  ): IRow[] {
+  ): HumanPopulationAudit.IRow[] {
     return HumanPopulationAudit.audit(person, sex, p);
   }
 
@@ -195,7 +168,7 @@ export namespace HumanPopulation {
    * Parameter row: The row.
    * Returns: Whether its value lies in its bounds.
    */
-  export function passes(row: IRow): boolean {
+  export function passes(row: HumanPopulationAudit.IRow): boolean {
     return HumanPopulationAudit.passes(row);
   }
 }

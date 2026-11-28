@@ -1,6 +1,6 @@
 import type {
   IAutoMovieInspectionFocus,
-  IAutoMovieInspectionLabel,
+  IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
 } from "@automovie/interface";
@@ -65,10 +65,7 @@ export interface IAutoMovieRenderInspectionHandle {
     width: number,
     height: number,
     scale: number,
-  ) => {
-    labels: IAutoMovieInspectionLabel[];
-    dropped: IAutoMovieInspectionLabel[];
-  };
+  ) => IAutoMovieInspectionLabelPlacement;
 
   /**
    * The world-space box of what the inspection leaves drawn now, marks

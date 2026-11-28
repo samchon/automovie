@@ -77,8 +77,10 @@ export namespace AutoMovieHumanTrunkConnection {
         `Canonical neck needs its actual direct original: ${JSON.stringify(prepared?.diagnostics ?? [])}`,
       );
     const source: IAutoMovieLoftViewSource.ISource = prepared.source;
-    const inputs: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftViewRead.jets(source, station);
+    const inputsResult = AutoMovieEngineLoftViewRead.jets(source, station);
+    const inputs: IAutoMovieLoftViewRead.IJets | string = inputsResult.success
+      ? inputsResult.value
+      : inputsResult.reason;
     if (typeof inputs === "string") throw new Error(inputs);
     AutoMovieEngineLoftSectionNative.jet(inputs)(0);
     const frame: ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>> =
@@ -188,11 +190,8 @@ export namespace AutoMovieHumanTrunkConnection {
         connection.boundary.frameCurvatures;
 
       // Keep the actual asymmetric origin; back+anterior radius would recenter it.
-      const oldX: IAutoMovieViewPart.IOutline = AutoMovieEngineViewOutline.scale(
-        view.axis.origin.x,
-        1000,
-        1000,
-      );
+      const oldX: IAutoMovieViewPart.IOutline =
+        AutoMovieEngineViewOutline.scale(view.axis.origin.x, 1000, 1000);
       const axis: typeof view.axis = {
         ...view.axis,
         origin: {
@@ -206,9 +205,10 @@ export namespace AutoMovieHumanTrunkConnection {
           ),
         },
       };
-      const evaluated: ReturnType<typeof AutoMovieEngineConstructionViews.frame> =
-        AutoMovieEngineConstructionViews.frame(axis);
-      if (typeof evaluated === "string") throw new Error(evaluated);
+      const evaluated: ReturnType<
+        typeof AutoMovieEngineConstructionViews.frame
+      > = AutoMovieEngineConstructionViews.frame(axis);
+      if (!evaluated.success) throw new Error(evaluated.reason);
       const common: IAutoMovieViewPart.IOutline = original.fullness.shoulder;
       const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
         [0, 1, 2, 3].map(
@@ -226,7 +226,7 @@ export namespace AutoMovieHumanTrunkConnection {
             : original.pole === "top"
               ? undefined
               : original.pole,
-        axis: evaluated,
+        axis: evaluated.value,
         front: {
           positive: edge(original.front.positive, 0),
           negative: edge(original.front.negative, 2),
@@ -273,12 +273,12 @@ function replace(
   at: number,
   target: Scalar,
 ): IAutoMovieViewPart.IOutline {
+  const preparedResult = AutoMovieEngineViewOutline.create(outline, ends);
   const prepared:
     | IAutoMovieViewOutline.IOutline
-    | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-    outline,
-    ends,
-  );
+    | IAutoMovieViewOutline.IFailure = preparedResult.success
+    ? preparedResult.value
+    : preparedResult;
   if ("detail" in prepared) throw new Error(prepared.detail);
   if (
     !prepared.knots.some(
@@ -289,16 +289,16 @@ function replace(
   const span: number =
     AutoMovieEngineViewParameter.at(prepared.parameter, prepared.domain[1]) -
     AutoMovieEngineViewParameter.at(prepared.parameter, prepared.domain[0]);
-  const inverse: [number, number] | null = AutoMovieEngineViewParameter.inverseJet(
-    prepared.parameter,
-    at,
-  );
+  const inverse: [number, number] | null =
+    AutoMovieEngineViewParameter.inverseJet(prepared.parameter, at);
   if (inverse === null || !(span > 0))
     throw new Error("Connection needs a regular source-coordinate transfer");
   const knots: IAutoMovieViewPart.IKnot[] = prepared.knots.map(
     (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-      const old: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(prepared, knot.station);
+      const oldResult = AutoMovieEngineViewOutline.at(prepared, knot.station);
+      const old: IAutoMovieViewOutline.IReading | string = oldResult.success
+        ? oldResult.value
+        : oldResult.reason;
       if (typeof old === "string") throw new Error(old);
       const own: boolean = knot.station === at;
       const first: number = own ? target[1] * inverse[0] : old.parameterJet[0];

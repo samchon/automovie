@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -176,8 +180,11 @@ export function AquaticSailPosture(
           // over the last `EASE` of a plant before a lift and lowers out
           // of it over the first `EASE` after a landing, as weight leaves
           // and returns to the foot.
-          const near = (seconds: number): number =>
-            1 - Math.min(1, Math.max(0, seconds) / AquaticSailBounds.EASE);
+          function near(seconds: number): number {
+            return (
+              1 - Math.min(1, Math.max(0, seconds) / AquaticSailBounds.EASE)
+            );
+          }
           const weight: number =
             window === undefined
               ? 1
@@ -355,12 +362,12 @@ export namespace AquaticSailPosture {
     /*
      * The `lead` `AquaticSail.plan` prepared.
      */
-    lead: AquaticCrew.Side;
+    lead: AutoMovieHumanSide;
 
     /*
      * The `trail` `AquaticSail.plan` prepared.
      */
-    trail: AquaticCrew.Side;
+    trail: AutoMovieHumanSide;
 
     /*
      * An ankle's clearance pulse between release and replant, `AquaticSail`'s

@@ -1,15 +1,11 @@
-import { AutoMovieArchetypeWearable } from "../AutoMovieArchetypeWearable";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
-import "./WornPropDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import "../AutoMovieArchetypeCyclingHelmet";
 import "../AutoMovieArchetypeHat";
 import "../AutoMovieArchetypeSpectacles";
 import "../AutoMovieArchetypeWatch";
+import type { AutoMovieArchetypeWearable } from "../AutoMovieArchetypeWearable";
+import { WearableRecipe } from "./WearableRecipe";
+import "./WornPropDraw";
 
 /*
  * Read a saved wearable recipe and call the producer for its kind.
@@ -24,14 +20,12 @@ import "../AutoMovieArchetypeWatch";
 export function createWearable(
   params: AutoMovieArchetypeWearable.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeWearable.Affordance, AutoMovieArchetypeWearable.Dimension> {
-  const kind: AutoMovieArchetypeWearable.Kind = ArchetypeDraw.choice(
-    "wearable",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeWearable.KINDS,
-  );
+): AutoMovieArchetype<
+  AutoMovieArchetypeWearable.Affordance,
+  AutoMovieArchetypeWearable.Dimension
+> {
+  const kind: AutoMovieArchetypeWearable.Kind = params.kind;
 
   // The saved input spans every variant. The selected producer checks its original recipe.
-  return AutoMovieArchetypeWearable.PRODUCERS[kind](params, seed);
+  return WearableRecipe.PRODUCERS[kind](params, seed);
 }

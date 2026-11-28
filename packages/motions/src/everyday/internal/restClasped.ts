@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -99,19 +102,18 @@ export namespace restClasped {
       elbows.right,
       "relaxed",
     );
-    const at: (y: number) => IFrontAt = (y: number): IFrontAtResult =>
-      trunk.surface(
+    function at(y: number): IFrontAt {
+      return trunk.surface(
         {
           ...ray,
           y,
         },
         inward,
       );
-    const goals: (
+    }
+    function goals(
       y: number,
-    ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal> = (
-      y: number,
-    ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal> => {
+    ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal> {
       const place: IFrontGoalsPlace = at(y);
       const left: IAutoMovieMotionHumanRest.IGoal = layLeft(
         place.point,
@@ -121,12 +123,10 @@ export namespace restClasped {
         left,
         right: stacked(body, left, "handBack", layRight),
       };
-    };
+    }
     // How far the farther of the two wrists lies beyond its arm's reach at
     // the comfortable flexion, metres.
-    const comfortable: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number => {
+    function comfortable(side: AutoMovieHumanSide): number {
       const upper: number = segment(body, side, "UpperArm", "LowerArm");
       const lower: number = segment(body, side, "LowerArm", "Hand");
       return Math.sqrt(
@@ -134,12 +134,12 @@ export namespace restClasped {
           lower * lower +
           2 * upper * lower * Math.cos((FLEXION * Math.PI) / 180),
       );
-    };
+    }
     const reaches: Record<AutoMovieHumanSide, number> = {
       left: comfortable("left"),
       right: comfortable("right"),
     };
-    const excess: (y: number) => number = (y: number): number => {
+    function excess(y: number): number {
       const both: Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal> =
         goals(y);
       let far: number = -Infinity;
@@ -161,7 +161,7 @@ export namespace restClasped {
         );
       }
       return far;
-    };
+    }
     let lo: number = groin.y;
     let hi: number = abdomen.y;
     if (excess(lo) <= 0) hi = lo;
@@ -207,7 +207,10 @@ export namespace restClasped {
       joints(trunk);
     const place: HumanTrunk.ISurface = trunk.surface(
       {
-        ...AutoMovieEngineVector3.subtract(back, AutoMovieEngineVector3.scale(ahead, body.measure.stature)),
+        ...AutoMovieEngineVector3.subtract(
+          back,
+          AutoMovieEngineVector3.scale(ahead, body.measure.stature),
+        ),
         y: back.y - 0.03 * body.measure.stature,
       },
       ahead,
@@ -243,11 +246,6 @@ export namespace restClasped {
  * The record of `IFrontGoalsPlace`'s site.
  */
 type IFrontGoalsPlace = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
-
-/*
- * The record of `IFrontAtResult`'s site.
- */
-type IFrontAtResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
 
 /*
  * The record of `IFrontAt`'s site.
@@ -369,7 +367,10 @@ function prepareLaid(
     const into: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
     let rotation: IAutoMovieQuaternion = hand.align({
       normal: into,
-      forward: restForearm.across(into, AutoMovieEngineVector3.subtract(point, shoulder)),
+      forward: restForearm.across(
+        into,
+        AutoMovieEngineVector3.subtract(point, shoulder),
+      ),
     });
     for (let i: number = 0; i < 3; i++)
       rotation = hand.align({

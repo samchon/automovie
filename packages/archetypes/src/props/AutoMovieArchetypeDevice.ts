@@ -1,11 +1,12 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createDevice as createDeviceImplementation } from "./internal/createDevice";
-import { HandheldDevice } from "./internal/HandheldDevice";
-import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
+import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
+import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
-import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
+import { DeviceRecipe } from "./internal/DeviceRecipe";
+import { HandheldDevice } from "./internal/HandheldDevice";
+import { createDevice as createDeviceImplementation } from "./internal/createDevice";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {
@@ -15,32 +16,41 @@ export namespace AutoMovieArchetypeDevice {
    * @param params Saved kind, optional scene ID and applicable fixed settings.
    *   Camera, tablet and radio use `model`. Saved phone and remote records
    *   ignore the field and use their bands.
-   * @param seed Numeric seed for omitted dimensions or model. Without it,
-   *   bands use midpoints and catalogues use their first entry.
+   * @param seed Numeric seed for omitted dimensions or model. Without it, bands
+   *   use midpoints and catalogues use their first entry.
    * @returns The selected device with its original `device` default ID and
    *   local contact frames.
-   * @throws {AutoMovieArchetypeRefusal} If the kind, a consumed model or
-   *   a dimension is inadmissible.
+   * @throws {AutoMovieArchetypeRefusal} If the kind, a consumed model or a
+   *   dimension is inadmissible.
    */
-  export function create(params: AutoMovieArchetypeDevice.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeDevice.Affordance, AutoMovieArchetypeDevice.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeDevice.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeDevice.Affordance,
+    AutoMovieArchetypeDevice.Dimension
+  > {
     return createDeviceImplementation(params, seed);
   }
 
   /**
-   * Saved selectors for phone, camera, remote, tablet and the `walkieTalkie` radio route.
+   * Saved selectors for phone, camera, remote, tablet and the `walkieTalkie`
+   * radio route.
    */
   export type Kind = HandheldDevice.Kind;
 
   /** Saved device selectors in their catalogue order. */
-  export const KINDS: readonly Kind[] = HandheldDevice.KINDS;
+  export const KINDS: readonly Kind[] = DeviceRecipe.KINDS;
 
   /**
-   * Grip, pinch, support, screen, lens, button and speaker IDs available across the variants.
+   * Grip, pinch, support, screen, lens, button and speaker IDs available across
+   * the variants.
    */
   export type Affordance = HandheldDevice.Affordance;
 
   /**
-   * Case width, height and thickness in metres and body mass in kilograms. Camera thickness excludes its forward lens projection.
+   * Case width, height and thickness in metres and body mass in kilograms.
+   * Camera thickness excludes its forward lens projection.
    */
   export type Dimension = HandheldDevice.Dimension;
 
@@ -48,7 +58,8 @@ export namespace AutoMovieArchetypeDevice {
   export const UNITS: typeof HandheldDevice.UNITS = HandheldDevice.UNITS;
 
   /**
-   * Saved kind, optional ID and applicable fixed dimensions or catalogue model. Saved phone and remote recipes ignore a recorded model field.
+   * Saved kind, optional ID and applicable fixed dimensions or catalogue model.
+   * Saved phone and remote recipes ignore a recorded model field.
    */
   export type IParams = HandheldDevice.IParams;
 
@@ -56,17 +67,20 @@ export namespace AutoMovieArchetypeDevice {
   export type Figures = HandheldDevice.Figures;
 
   /**
-   * Model labels for the compact cameras, tablet configurations and radio battery configurations.
+   * Model labels for the compact cameras, tablet configurations and radio
+   * battery configurations.
    */
   export type Model = HandheldDevice.Model;
 
   /**
-   * Catalogue dimensions and mass by device kind and model. Each row keeps its correlated figures.
+   * Catalogue dimensions and mass by device kind and model. Each row keeps its
+   * correlated figures.
    */
   export const MODELS: typeof HandheldDevice.MODELS = HandheldDevice.MODELS;
 
   /**
-   * Applicable free dimensions by kind. Phone and remote use bands for their entire size and mass.
+   * Applicable free dimensions by kind. Phone and remote use bands for their
+   * entire size and mass.
    */
   export const BANDS: typeof HandheldDevice.BANDS = HandheldDevice.BANDS;
 
@@ -89,7 +103,8 @@ export namespace AutoMovieArchetypeDevice {
   }
 
   /**
-   * Public factories keyed by saved kind. Pass each selected factory its own options.
+   * Public factories keyed by saved kind. Pass each selected factory its own
+   * options.
    */
   export const PRODUCERS: Readonly<IProducers> = {
     phone: AutoMovieArchetypePhone.create,
@@ -97,4 +112,5 @@ export namespace AutoMovieArchetypeDevice {
     remote: AutoMovieArchetypeRemote.create,
     tablet: AutoMovieArchetypeTablet.create,
     walkieTalkie: AutoMovieArchetypeRadio.create,
-  };}
+  };
+}

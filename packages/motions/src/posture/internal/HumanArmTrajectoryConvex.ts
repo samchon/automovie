@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanQuadraticProgram,
@@ -12,6 +16,7 @@ import { HumanArmSweepGradient } from "./HumanArmSweepGradient";
 import { HumanArmTrajectoryJacobians as J } from "./HumanArmTrajectoryJacobians";
 import { HumanArmTrajectoryLimits as L } from "./HumanArmTrajectoryLimits";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
 import { HumanArmTrajectorySiteError as E } from "./HumanArmTrajectorySiteError";
@@ -74,46 +79,57 @@ export namespace HumanArmTrajectoryConvex {
     const q: Float64Array = new Float64Array(vars);
     HumanArmTrajectorySmooth.gradient(smooth, x, q);
     const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [];
-    const index = (a: number, k: number, f: number): number =>
-      (k - 1) * width + c.offset[a]! + f;
-    const square = (
+    function index(a: number, k: number, f: number): number {
+      return (k - 1) * width + c.offset[a]! + f;
+    }
+    function square(
       w: number,
       r0: number,
       idx: number[],
       coef: number[],
-    ): void => {
+    ): void {
       for (let i: number = 0; i < idx.length; ++i) {
         q[idx[i]!]! += 2 * w * coef[i]! * r0;
         for (let j: number = 0; j < idx.length; ++j)
           if (idx[j]! >= idx[i]!)
             p[idx[i]!]![idx[j]! - idx[i]!]! += 2 * w * coef[i]! * coef[j]!;
       }
-    };
-    const inner = (k: number): boolean => M.inner(c, k);
+    }
+    function inner(k: number): boolean {
+      return M.inner(c, k);
+    }
     // The Jacobians of every probe, the contact and the hand's rotation
     // (`HumanArmTrajectoryJacobians`).
     const jac: J.IJacobian[][] = J(c, x, at);
-    const along = (
+    function along(
       a: number,
       k: number,
       rows3: IAutoMovieVector3[],
       dir: IAutoMovieVector3,
       sign: number = 1,
-    ): ILinear => ({
-      idx: c.free[a]!.map((_, f: number) => index(a, k, f)),
-      coef: rows3.map((g: IAutoMovieVector3) => sign * AutoMovieEngineVector3.dot(g, dir)),
-    });
-    const join = (...parts: ILinear[]): ILinear => ({
-      idx: parts.flatMap((part) => part.idx),
-      coef: parts.flatMap((part) => part.coef),
-    });
+    ): ILinear {
+      return {
+        idx: c.free[a]!.map((_, f: number) => index(a, k, f)),
+        coef: rows3.map(
+          (g: IAutoMovieVector3) => sign * AutoMovieEngineVector3.dot(g, dir),
+        ),
+      };
+    }
+    function join(...parts: ILinear[]): ILinear {
+      return {
+        idx: parts.flatMap((part) => part.idx),
+        coef: parts.flatMap((part) => part.coef),
+      };
+    }
     // The motion of a point riding one of an arm's segments, per coordinate.
-    const carried = (
+    function carried(
       b: number,
       k: number,
       owner: ConvexifyCarriedOwner,
       p: IAutoMovieVector3,
-    ): IAutoMovieVector3[] => J.carried(at, jac, b, k, owner, p);
+    ): IAutoMovieVector3[] {
+      return J.carried(at, jac, b, k, owner, p);
+    }
     x.forEach((arm, a: number): void => {
       for (let k: number = 0; k + 1 < n; ++k) {
         // Cartesian steps and speed, read against the arm's own base
@@ -135,8 +151,8 @@ export namespace HumanArmTrajectoryConvex {
             ),
             1000,
           );
-          const step = (dir: IAutoMovieVector3): ILinear =>
-            join(
+          function step(dir: IAutoMovieVector3): ILinear {
+            return join(
               ...(inner(k + 1)
                 ? [along(a, k + 1, jac[a]![k + 1]!.probe(probe), dir)]
                 : []),
@@ -152,15 +168,23 @@ export namespace HumanArmTrajectoryConvex {
                   ]
                 : []),
             );
+          }
           if (T.PATH.includes(probe))
             for (const e of P.AXES) {
               const s: ILinear = step(e);
               if (s.idx.length > 0)
-                square(T.LENGTH, AutoMovieEngineVector3.dot(d, e), s.idx, s.coef);
+                square(
+                  T.LENGTH,
+                  AutoMovieEngineVector3.dot(d, e),
+                  s.idx,
+                  s.coef,
+                );
             }
           const length: number = AutoMovieEngineVector3.length(d);
           if (T.SPEED.includes(probe) && length > 1e-6) {
-            const s: ILinear = step(AutoMovieEngineVector3.scale(d, 1 / length));
+            const s: ILinear = step(
+              AutoMovieEngineVector3.scale(d, 1 / length),
+            );
             if (s.idx.length > 0)
               rows.push({
                 key: `v|${a}|${k}|${probe}`,
@@ -235,7 +259,7 @@ export namespace HumanArmTrajectoryConvex {
           const contact0: IAutoMovieVector3 = P.pad(placedK, site.contact);
           // The contact's motion, less the riding segment's motion at it: the
           // relative contact; a site that rides nothing has none.
-          const relative = (dir: IAutoMovieVector3): ILinear => {
+          function relative(dir: IAutoMovieVector3): ILinear {
             const own: ILinear = along(a, k, jac[a]![k]!.pad, dir);
             if (at.on === undefined) return own;
             const b: number = at.on.arm;
@@ -253,7 +277,7 @@ export namespace HumanArmTrajectoryConvex {
                 ),
             );
             return join(own, along(b, k, carried, dir, -1));
-          };
+          }
           // The site's error as the evaluation reads it, convexified as
           // sco convexifies an error function (`HumanArmTrajectorySiteError`):
           // the offsets' squares (`CostFromErrFunc`, squared) and the slide's
@@ -283,7 +307,8 @@ export namespace HumanArmTrajectoryConvex {
               weight: mu,
             });
           }
-          const surface: HumanArmSurfaceLift.IReading | undefined = at0.lifts[a]![k];
+          const surface: HumanArmSurfaceLift.IReading | undefined =
+            at0.lifts[a]![k];
           if (surface !== undefined) {
             const v: ILinear = relative(surface.normal);
             const lift: number = 1000 * surface.metres;
@@ -305,7 +330,12 @@ export namespace HumanArmTrajectoryConvex {
             );
             for (const e of P.AXES) {
               const v: ILinear = along(a, k, jac[a]![k]!.hand, e);
-              square(T.ROTATION, AutoMovieEngineVector3.dot(r, e), v.idx, v.coef);
+              square(
+                T.ROTATION,
+                AutoMovieEngineVector3.dot(r, e),
+                v.idx,
+                v.coef,
+              );
             }
           }
         }
@@ -341,17 +371,21 @@ export namespace HumanArmTrajectoryConvex {
         // so the corner's distance falls by the shape's motion along its
         // outward normal there.
         for (const pair of (
-          at.pairs[a]?.[k]?.embedded ?? new Map<number, P.IEmbedded>()
+          at.pairs[a]?.[k]?.embedded ??
+          new Map<number, HumanArmTrajectoryOverlap.IEmbedded>()
         ).values()) {
           if (-pair.short > T.CHECK) continue;
           const p: IAutoMovieVector3 =
             c.frames[a]![k]!.body[pair.corner]!.point;
-          const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
-            pair.shape.pose,
-            pair.shape.shape,
-            p,
-            AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(p, pair.shape.centre)),
-          );
+          const g: IAutoMovieVector3 =
+            AutoMovieEnginePhysics.physicalShapeNormal(
+              pair.shape.pose,
+              pair.shape.shape,
+              p,
+              AutoMovieEngineVector3.normalize(
+                AutoMovieEngineVector3.subtract(p, pair.shape.centre),
+              ),
+            );
           const v: ILinear = along(a, k, carried(a, k, pair.owner, p), g, -1);
           rows.push({
             key: `i|${a}|${k}|${pair.corner}|${pair.index}`,
@@ -372,18 +406,24 @@ export namespace HumanArmTrajectoryConvex {
     if (x.length === 2)
       for (let k: number = 1; k < n; ++k)
         for (const pair of inner(k)
-          ? (at.crossing[k] ?? new Map<string, P.ICrossing>()).values()
+          ? (
+              at.crossing[k] ??
+              new Map<string, HumanArmTrajectoryOverlap.ICrossing>()
+            ).values()
           : []) {
           if (-pair.short > T.CHECK) continue;
           const a: number = pair.a;
           const b: number = 1 - a;
           const p: IAutoMovieVector3 = at.placed[a]![k]!.probes[pair.probe]![0];
-          const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
-            pair.shape.pose,
-            pair.shape.shape,
-            p,
-            AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(p, pair.shape.centre)),
-          );
+          const g: IAutoMovieVector3 =
+            AutoMovieEnginePhysics.physicalShapeNormal(
+              pair.shape.pose,
+              pair.shape.shape,
+              p,
+              AutoMovieEngineVector3.normalize(
+                AutoMovieEngineVector3.subtract(p, pair.shape.centre),
+              ),
+            );
           const s: ILinear = join(
             along(a, k, jac[a]![k]!.probe(pair.probe), g),
             along(b, k, carried(b, k, pair.owner, p), g, -1),

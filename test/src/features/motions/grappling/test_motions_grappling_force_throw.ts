@@ -4,11 +4,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  HumanForceThrow
-} from "../../../../../packages/motions/src/grappling/internal/HumanForceThrow";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanForceThrow } from "../../../../../packages/motions/src/grappling/internal/HumanForceThrow";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { vclose } from "../../internal/vclose";
 
@@ -25,8 +23,8 @@ const QUARTER: IAutoMovieQuaternion = {
  *
  * Scenarios:
  *
- * 1. Place a bone-local point 0.1 m along X in a quarter-turned bone at (1,
- *    2, 3). Its world displacement is 0.1 m along -Z.
+ * 1. Place a bone-local point 0.1 m along X in a quarter-turned bone at (1, 2, 3).
+ *    Its world displacement is 0.1 m along -Z.
  * 2. Place the measured abdomen region through the same displayed frame.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify the bone point and measured region along with their common transform.
@@ -38,12 +36,14 @@ export async function test_motions_grappling_force_throw(): Promise<void> {
     await humanFixture("m-average")
   ).surfaces;
   const abdomen: IAutoMovieHumanoidSurfaces.IFrame = surfaces.regions.abdomen;
-  const placed = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => ({
-    bone,
-    localRotation: QUARTER,
-    worldPosition: { x: 1, y: 2, z: 3 },
-    worldRotation: QUARTER,
-  });
+  function placed(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
+    return {
+      bone,
+      localRotation: QUARTER,
+      worldPosition: { x: 1, y: 2, z: 3 },
+      worldRotation: QUARTER,
+    };
+  }
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
     ["leftLowerArm", placed("leftLowerArm")],
     [abdomen.bone, placed(abdomen.bone)],
@@ -52,6 +52,7 @@ export async function test_motions_grappling_force_throw(): Promise<void> {
     "a bone's point and a region",
     vclose(
       HumanForceThrow.site({ surfaces }, bones, {
+        type: "bone",
         bone: "leftLowerArm",
         point: { x: 0.1, y: 0, z: 0 },
       }),
@@ -59,7 +60,10 @@ export async function test_motions_grappling_force_throw(): Promise<void> {
       1e-12,
     ) &&
       vclose(
-        HumanForceThrow.site({ surfaces }, bones, "abdomen"),
+        HumanForceThrow.site({ surfaces }, bones, {
+          type: "region",
+          region: "abdomen",
+        }),
         {
           x: 1 + abdomen.point.z,
           y: 2 + abdomen.point.y,

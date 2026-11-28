@@ -2,23 +2,13 @@ import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  gesture
-} from "../../../../../packages/motions/src/everyday/internal/gesture";
-import {
-  gestureAdmit
-} from "../../../../../packages/motions/src/everyday/internal/gestureAdmit";
-import {
-  gestureJoints
-} from "../../../../../packages/motions/src/everyday/internal/gestureJoints";
-import {
-  gestureStrokeTables
-} from "../../../../../packages/motions/src/everyday/internal/gestureStrokeTables";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { gesture } from "../../../../../packages/motions/src/everyday/internal/gesture";
+import { gestureAdmit } from "../../../../../packages/motions/src/everyday/internal/gestureAdmit";
+import { gestureJoints } from "../../../../../packages/motions/src/everyday/internal/gestureJoints";
+import { gestureStrokeTables } from "../../../../../packages/motions/src/everyday/internal/gestureStrokeTables";
 import { nclose } from "../../internal/nclose";
 
 namespace part_gesture_admit {
@@ -40,12 +30,11 @@ namespace part_gesture_admit {
    *    `hold`, `depth`, `target` and `aim`.
    */
   export function verify(): void {
-    const admit: (
+    function admit(
       p: IAutoMovieMotionHumanGesture.IParams,
-    ) => gestureAdmit.IAdmitted = (
-      p: IAutoMovieMotionHumanGesture.IParams,
-    ): gestureAdmit.IAdmitted =>
-      gestureAdmit(p, gestureStrokeTables.RHYTHM[p.kind]);
+    ): gestureAdmit.IAdmitted {
+      return gestureAdmit(p, gestureStrokeTables.RHYTHM[p.kind]);
+    }
     TestValidator.equals(
       "the hands",
       [
@@ -73,16 +62,14 @@ namespace part_gesture_admit {
       [admit({ kind: "bow" }).depth, admit({ kind: "bow", depth: 20 }).depth],
       [gesture.BOW, 20],
     );
-    const refused: (p: IAutoMovieMotionHumanGesture.IParams) => string = (
-      p: IAutoMovieMotionHumanGesture.IParams,
-    ): string => {
+    function refused(p: IAutoMovieMotionHumanGesture.IParams): string {
       try {
         admit(p);
       } catch (error: unknown) {
         if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
       }
       return "admitted";
-    };
+    }
     TestValidator.equals(
       "refusals",
       [

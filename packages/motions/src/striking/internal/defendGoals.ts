@@ -1,5 +1,20 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefend, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefend,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
 import { StrikingQuality } from "./StrikingQuality";
@@ -57,7 +72,10 @@ export namespace defendGoals {
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(forward, -0.55), AutoMovieEngineVector3.scale(up, 0.7)),
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(forward, -0.55),
+              AutoMovieEngineVector3.scale(up, 0.7),
+            ),
             AutoMovieEngineVector3.scale(sideways, -0.35),
           ),
         ),
@@ -68,17 +86,26 @@ export namespace defendGoals {
       knee,
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(up, -0.9), AutoMovieEngineVector3.scale(forward, -0.2)),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(up, -0.9),
+            AutoMovieEngineVector3.scale(forward, -0.2),
+          ),
         ),
         shank,
       ),
     );
     return {
       point: ankle,
-      bend: AutoMovieEngineVector3.add(knee, AutoMovieEngineVector3.scale(forward, -0.2)),
+      bend: AutoMovieEngineVector3.add(
+        knee,
+        AutoMovieEngineVector3.scale(forward, -0.2),
+      ),
       rotation: StrikingBody.foot(
         AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(forward, -0.6), AutoMovieEngineVector3.scale(up, 0.8)),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(forward, -0.6),
+            AutoMovieEngineVector3.scale(up, 0.8),
+          ),
         ),
         forward,
       ),
@@ -176,45 +203,52 @@ export namespace defendGoals {
       props.bones ?? StrikingBody.trunk(body, props.posture);
     // The attacked region's centre and its placed frame on the posed bones,
     // each a closed form of the bones read where a goal needs it.
-    const regionPoint = (): IAutoMovieVector3 => {
+    function regionPoint(): IAutoMovieVector3 {
       const frame: IAutoMovieHumanoidSurfaces.IFrame =
         props.frame ?? StrikingBody.frame(body, props.region, props.aimed);
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
         frame,
         bones.get(frame.bone)!,
       );
-    };
-    const region = (): ReturnType<typeof StrikingBody.region> =>
-      props.frame === undefined
+    }
+    function region(): ReturnType<typeof StrikingBody.region> {
+      return props.frame === undefined
         ? StrikingBody.region(body, bones, props.region, props.aimed)
         : AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             props.frame,
             bones.get(props.frame.bone)!,
           );
-    const glove = (
+    }
+    function glove(
       side: AutoMovieHumanSide,
       at: IAutoMovieVector3,
       elbow: IAutoMovieVector3,
-    ): IAutoMovieHumanLimbGoal => StrikingStance.glove(body, side, at, elbow);
-    const shoulder = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      bones.get(`${side}UpperArm` as AutoMovieHumanoidBone)!.worldPosition;
+    ): IAutoMovieHumanLimbGoal {
+      return StrikingStance.glove(body, side, at, elbow);
+    }
+    function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return bones.get(`${side}UpperArm` as AutoMovieHumanoidBone)!
+        .worldPosition;
+    }
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: -incoming.x,
       y: 0,
       z: -incoming.z,
     });
-    const low = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function low(side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         shoulder(side),
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(up, -0.8 * m.upperArm),
           AutoMovieEngineVector3.scale(toward, 0.5 * m.upperArm),
         ),
       );
+    }
     const out: Partial<IAutoMovieMotionHumanPosture["limbs"]> = {};
-    const arm = (side: AutoMovieHumanSide): AtArmResult =>
-      side === "left" ? "leftArm" : "rightArm";
-    const cover = (side: AutoMovieHumanSide): void => {
+    function arm(side: AutoMovieHumanSide): AtArmResult {
+      return side === "left" ? "leftArm" : "rightArm";
+    }
+    function cover(side: AutoMovieHumanSide): void {
       // The glove on the incoming line just in front of the region, where
       // the weapon will pass, not merely on the region's own normal.
       const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -222,7 +256,7 @@ export namespace defendGoals {
         AutoMovieEngineVector3.scale(incoming, m.forearmRadius + 2 * fist),
       );
       out[arm(side)] = glove(side, at, low(side));
-    };
+    }
     switch (props.kind) {
       case "cover":
         if (/Left$|Right$/.test(props.region)) cover(attackedSide);
@@ -280,7 +314,10 @@ export namespace defendGoals {
           shoulder(attackedSide),
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(temple.normal, m.upperArm),
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.scale(incoming, -1), 0.3 * m.upperArm),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.scale(incoming, -1),
+              0.3 * m.upperArm,
+            ),
           ),
         );
         out[arm(attackedSide)] = glove(attackedSide, at, elbow);

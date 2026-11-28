@@ -37,13 +37,10 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Shares are 24 000 / 3; frames are samples × 24 / 48 000; the centred frames follow from them; the 0.5 step bound and the dominance ordering are the requirements of #4054, and a vowel showing on its own frames between bilabials is the supervisor's decision on their reach; none is computed by the sampler under test.
  */
 export function test_engine_dialogue_viseme_coarticulation(): void {
-  const timeline: (
+  function timeline(
     chunks: IAutoMovieProductionPhonemeChunk[],
     samples: number,
-  ) => IAutoMovieDialogueVisemeTimeline = (
-    chunks: IAutoMovieProductionPhonemeChunk[],
-    samples: number,
-  ): IAutoMovieDialogueVisemeTimeline => {
+  ): IAutoMovieDialogueVisemeTimeline {
     const visemes: IAutoMovieProductionViseme[] =
       AutoMovieEngineSound.phonemesToVisemes({
         chunks,
@@ -65,15 +62,14 @@ export function test_engine_dialogue_viseme_coarticulation(): void {
       });
     if (joined.timeline === null) throw new Error("the join did not run");
     return joined.timeline;
-  };
-  const heaviest: (weights: IAutoMovieHumanVisemeWeights) => string = (
-    weights: IAutoMovieHumanVisemeWeights,
-  ): string =>
-    Object.entries(weights).reduce(
+  }
+  function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
+    return Object.entries(weights).reduce(
       (best: [string, number], entry: [string, number | undefined]) =>
         (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
       ["", -1],
     )[0];
+  }
 
   const plain: IAutoMovieProductionViseme[] =
     AutoMovieEngineSound.phonemesToVisemes({
@@ -83,13 +79,12 @@ export function test_engine_dialogue_viseme_coarticulation(): void {
     AutoMovieEngineSound.phonemesToVisemes({
       chunks: [{ phonemes: "ˈama", startSample: 0, endSample: 24_000 }],
     });
-  const shares: (visemes: IAutoMovieProductionViseme[]) => number[][] = (
-    visemes: IAutoMovieProductionViseme[],
-  ): number[][] =>
-    visemes.map((v: IAutoMovieProductionViseme): number[] => [
+  function shares(visemes: IAutoMovieProductionViseme[]): number[][] {
+    return visemes.map((v: IAutoMovieProductionViseme): number[] => [
       v.startSample,
       v.endSample,
     ]);
+  }
   TestValidator.equals(
     "each phoneme of /ama/ takes 8 000 samples, stressed or not",
     [shares(plain), shares(stressed)],
@@ -111,14 +106,13 @@ export function test_engine_dialogue_viseme_coarticulation(): void {
     [{ phonemes: "ama", startSample: 0, endSample: 24_000 }],
     24_000,
   );
-  const sample: (frame: number) => IAutoMovieHumanVisemeWeights = (
-    frame: number,
-  ): IAutoMovieHumanVisemeWeights =>
-    AutoMovieEngineSound.sampleDialogueVisemeWeights({
+  function sample(frame: number): IAutoMovieHumanVisemeWeights {
+    return AutoMovieEngineSound.sampleDialogueVisemeWeights({
       timeline: ama,
       frame,
       fps: 24,
     });
+  }
   const onM: IAutoMovieHumanVisemeWeights = sample(6);
   const onA: IAutoMovieHumanVisemeWeights = sample(2);
   const total: number = Object.values(onM).reduce(

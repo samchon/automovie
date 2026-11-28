@@ -1,8 +1,14 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditBalance } from "../../audit/internal/AutoMovieMotionHumanAuditBalance";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*
@@ -25,19 +31,18 @@ export namespace StanceVerdicts {
    * Returns: Metres.
    */
   export function outside(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     seconds: number,
   ): number {
-    const centre: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+    function centre(t: number): IAutoMovieVector3 {
+      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         body.massModel,
         performance.bones(subject, t),
       );
+    }
     const before: number = Math.max(
       0,
       seconds - AutoMovieMotionHumanAuditBalance.STEP,
@@ -61,7 +66,9 @@ export namespace StanceVerdicts {
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
         centre(seconds),
         velocity,
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
       ),
       HumanFoot.base(body, performance.bones(subject, seconds), [side]),
     );
@@ -77,7 +84,7 @@ export namespace StanceVerdicts {
    * Returns: Metres and the second.
    */
   export function worstOutside(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: AutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
@@ -101,7 +108,7 @@ export namespace StanceVerdicts {
    * Returns: Flexion, abduction and twist; zeros when the pose omits the joint.
    */
   export function joint(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     bone: AutoMovieHumanoidBone,
     seconds: number,
@@ -125,7 +132,7 @@ export namespace StanceVerdicts {
    * Returns: Degrees.
    */
   export function included(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "bones">,
+    performance: Pick<AutoMovieMotionHumanPerformance.IView, "bones">,
     subject: string,
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,

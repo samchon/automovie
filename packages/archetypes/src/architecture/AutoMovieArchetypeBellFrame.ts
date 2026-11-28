@@ -1,17 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBellFrameData } from "./internal/AutoMovieArchetypeBellFrameData";
 
-/** Creates a deterministic bell frame fixture and exposes its construction parameters. */
+/**
+ * Creates a deterministic bell frame fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeBellFrame {
   /**
    * A fixed civic bell in an open timber frame on a low plinth.
@@ -20,7 +21,8 @@ export namespace AutoMovieArchetypeBellFrame {
    * The `step` contact marks the part of the plinth ahead of the front posts.
    *
    * @param params Dimensions the author fixes, and an optional scene id.
-   * @param seed Seed for dimensions left free, or the band midpoints when absent.
+   * @param seed Seed for dimensions left free, or the band midpoints when
+   *   absent.
    * @returns The scenery, including its front step contact.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
@@ -66,7 +68,11 @@ export namespace AutoMovieArchetypeBellFrame {
       id: "step",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, plinthHeight, halfDepth + stepDepth / 2),
+        AutoMovieEngineVector3.create(
+          0,
+          plinthHeight,
+          halfDepth + stepDepth / 2,
+        ),
       ),
       extent: null,
       width: d.width,
@@ -89,7 +95,11 @@ export namespace AutoMovieArchetypeBellFrame {
       builder.box(
         `side-beam-${side}`,
         AutoMovieEngineVector3.create(post, post, d.depth - 2 * post),
-        AutoMovieEngineVector3.create(side * (halfWidth - post / 2), eave - post / 2, 0),
+        AutoMovieEngineVector3.create(
+          side * (halfWidth - post / 2),
+          eave - post / 2,
+          0,
+        ),
         { color: wood },
       );
     }
@@ -116,11 +126,19 @@ export namespace AutoMovieArchetypeBellFrame {
     const waist: number = mouth + radius * 0.65;
 
     // Two tapered sections share the waist ring, leaving the flare visible.
-    const ring = (y: number, r: number): IAutoMovieVector3[] =>
-      Array.from({ length: 12 }, (_: unknown, i: number): IAutoMovieVector3 => {
-        const angle: number = (2 * Math.PI * i) / 12;
-        return AutoMovieEngineVector3.create(r * Math.cos(angle), y, r * Math.sin(angle));
-      });
+    function ring(y: number, r: number): IAutoMovieVector3[] {
+      return Array.from(
+        { length: 12 },
+        (_: unknown, i: number): IAutoMovieVector3 => {
+          const angle: number = (2 * Math.PI * i) / 12;
+          return AutoMovieEngineVector3.create(
+            r * Math.cos(angle),
+            y,
+            r * Math.sin(angle),
+          );
+        },
+      );
+    }
     const waistRing: IAutoMovieVector3[] = ring(waist, radius * 0.62);
     builder.convex(
       "bell-shoulder",

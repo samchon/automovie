@@ -47,3 +47,4 @@ The comment identifies the long route and the realization of treatments as the s
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment identifies the check relationship for each route. A short's scenes realize brief material while long work links to scripts and treatments.
+

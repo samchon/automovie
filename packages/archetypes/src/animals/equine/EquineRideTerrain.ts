@@ -3,17 +3,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype, AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeEquineBank } from "../AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadrupedJoints } from "../AutoMovieArchetypeQuadrupedJoints";
-import { EquineFootwork } from "./EquineFootwork";
 import { QuadrupedCorner } from "../quadruped/QuadrupedCorner";
+import type { QuadrupedJoints } from "../quadruped/QuadrupedJoints";
 import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
 import { QuadrupedTail } from "../quadruped/QuadrupedTail";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import { EquineFootwork } from "./EquineFootwork";
 
 /*
  * A quadruped ride's techniques and terrain, prepared once for its route: the
@@ -83,7 +84,7 @@ export namespace EquineRideTerrain {
     course: AutoMovieArchetypeQuadruped.IRideCourse,
     plan: AutoMovieArchetypeCourse.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
-    rig: ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read>,
+    rig: ReturnType<typeof QuadrupedJoints.read>,
   ): ITerrain<Id, D> {
     const footwork: EquineFootwork.IPlan = EquineFootwork.prepare(
       species.archetype,
@@ -112,9 +113,9 @@ export namespace EquineRideTerrain {
         footwork.slide !== undefined,
       );
     const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(course.footing);
-    const mover = (
+    function mover(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
+    ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
       const chain: readonly IAutoMovieVector3[] = rig.limbs[limb];
       const pastern: number = Math.hypot(
         chain[4]!.x - chain[3]!.x,
@@ -123,7 +124,7 @@ export namespace EquineRideTerrain {
       );
       return (point: IAutoMovieVector3): IAutoMovieVector3 =>
         corner(point, pastern);
-    };
+    }
     const banked: boolean =
       ground !== undefined &&
       footwork.bank.length + footwork.scramble.length > 0;

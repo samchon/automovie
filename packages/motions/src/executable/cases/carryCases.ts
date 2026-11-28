@@ -1,9 +1,18 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidSocket, IAutoMovieMotionHumanCarry, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidSocket,
+  IAutoMovieMotionHumanCarry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { carry } from "../../carrying/internal/carry";
 import { carryPlace } from "../../carrying/internal/carryPlace";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -43,7 +52,7 @@ export function carryCases(
         hand: loaded,
         load: 0.15,
       };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "carry",
           [{ subject: "a", body: who.body }],
@@ -87,14 +96,14 @@ export function carryCases(
       );
 
       // The trunk's lean against the start.
-      const chest = (t: number): IAutoMovieVector3 => {
+      function chest(t: number): IAutoMovieVector3 {
         const bones = performance.bones("a", t);
         return AutoMovieEngineVector3.subtract(
           bones.get("upperChest")?.worldPosition ??
             bones.get("chest")!.worldPosition,
           bones.get("hips")!.worldPosition,
         );
-      };
+      }
       // The walk sways the chest over the hips once a stride, so the lean is
       // the offset's mean over the walk's second stride.
       const stride: [number, number] = ["rightToeOff2", "rightToeOff3"].map(
@@ -113,7 +122,10 @@ export function carryCases(
             1 / SAMPLES,
           ),
         );
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(mean, chest(0));
+      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        mean,
+        chest(0),
+      );
       const lean: number =
         how === "oneHand" || how === "hip"
           ? (loaded === "left" ? -1 : 1) * shift.x
@@ -128,24 +140,25 @@ export function carryCases(
 
       // A rigid two-handed load.
       if (how === "twoHands" || how === "push") {
-        const name = (side: AutoMovieHumanSide): AutoMovieHumanoidSocket =>
-          how === "push"
+        function name(side: AutoMovieHumanSide): AutoMovieHumanoidSocket {
+          return how === "push"
             ? side === "left"
               ? "gripLeft"
               : "gripRight"
             : side === "left"
               ? "palmLeft"
               : "palmRight";
-        const surface = (
+        }
+        function surface(
           side: AutoMovieHumanSide,
           t: number,
-        ): IAutoMovieVector3 => {
+        ): IAutoMovieVector3 {
           const frame = who.body.surfaces.sockets[name(side)];
           return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             frame,
             performance.bones("a", t).get(frame.bone)!,
           ).point;
-        };
+        }
         let low: number = Infinity;
         let high: number = -Infinity;
         let off: number = 0;
@@ -157,7 +170,10 @@ export function carryCases(
           t += 1 / 24
         ) {
           const d: number = AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(surface("left", t), surface("right", t)),
+            AutoMovieEngineVector3.subtract(
+              surface("left", t),
+              surface("right", t),
+            ),
           );
           low = Math.min(low, d);
           high = Math.max(high, d);

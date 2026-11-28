@@ -33,7 +33,7 @@ export function seededSmoothNoisePrepare(
       SeededSmoothNoiseInternal.admit(duration, maxFrequency, terms);
       admitted = true;
     }
-    if (!(u > 0 && u < 1)) return 0;
+    if (u <= 0 || u >= 1) return 0;
     if (spectrum === undefined) {
       const rates: number[] = [];
       const phases: number[] = [];

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
 import type { AutoMovieArchetypeMass } from "../AutoMovieArchetypeMass";
+import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
 
 /*
  * Admission and final reduction of a mass-property record.
@@ -10,24 +10,24 @@ export namespace ArchetypeMassRecord {
   /*
    * Admit total body mass before allocation or a moment calculation.
    * Parameter value: Total mass, kilograms.
-   * Unless mass is finite and positive.
+   * Unless mass is positive.
    */
   export function mass(value: number): void {
-    if (!(value > 0) || value === Infinity)
-      throw new Error("Mass properties need a finite positive total mass");
+    if (value <= 0)
+      throw new Error("Mass properties need a positive total mass");
   }
 
   /*
-   * Admit a finite record with nonnegative coordinate-axis moments.
+   * Admit a record with nonnegative coordinate-axis moments.
    * Parameter properties: SI mass, centre in metres and tensor in kg m².
    * For unsupported mass, centre or tensor components.
    */
   export function admit(properties: AutoMovieArchetypeMass.IProperties): void {
     mass(properties.mass);
     const inertia: AutoMovieArchetypeMass.IInertia = properties.inertia;
-    if (!(inertia.xx >= 0 && inertia.yy >= 0 && inertia.zz >= 0))
+    if (inertia.xx < 0 || inertia.yy < 0 || inertia.zz < 0)
       throw new Error(
-        "Mass properties need finite centre/tensor components and nonnegative principal-axis moments",
+        "Mass properties need nonnegative principal-axis moments",
       );
   }
 
@@ -38,8 +38,7 @@ export namespace ArchetypeMassRecord {
    * Parameter terms: Each axis component's contributions, kg m², in reduction
    * order.
    * Returns: One admitted mass-property record.
-   * For non-finite contributions or an unsupported final
-   * record.
+   * For an unrepresentable final tensor or an unsupported final record.
    */
   export function finish(
     value: number,

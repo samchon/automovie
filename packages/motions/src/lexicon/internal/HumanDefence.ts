@@ -5,15 +5,15 @@ import type {
 
 import { brace } from "../../everyday/internal/brace";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_DEFENCE_CHECK_KICK } from "../../next/presets/HUMAN_DEFENCE_CHECK_KICK";
-import { HUMAN_DEFENCE_COVER } from "../../next/presets/HUMAN_DEFENCE_COVER";
-import { HUMAN_DEFENCE_ELBOW_BLOCK } from "../../next/presets/HUMAN_DEFENCE_ELBOW_BLOCK";
-import { HUMAN_DEFENCE_HAND_PARRY } from "../../next/presets/HUMAN_DEFENCE_HAND_PARRY";
-import { HUMAN_DEFENCE_HIGH_BLOCK } from "../../next/presets/HUMAN_DEFENCE_HIGH_BLOCK";
-import { HUMAN_DEFENCE_ROLL_UNDER } from "../../next/presets/HUMAN_DEFENCE_ROLL_UNDER";
-import { HUMAN_DEFENCE_SLIP } from "../../next/presets/HUMAN_DEFENCE_SLIP";
-import { HUMAN_DEFENCE_SWAY_BACK } from "../../next/presets/HUMAN_DEFENCE_SWAY_BACK";
 import { defend } from "../../striking/internal/defend";
+import { HUMAN_DEFENCE_CHECK_KICK } from "../presets/HUMAN_DEFENCE_CHECK_KICK";
+import { HUMAN_DEFENCE_COVER } from "../presets/HUMAN_DEFENCE_COVER";
+import { HUMAN_DEFENCE_ELBOW_BLOCK } from "../presets/HUMAN_DEFENCE_ELBOW_BLOCK";
+import { HUMAN_DEFENCE_HAND_PARRY } from "../presets/HUMAN_DEFENCE_HAND_PARRY";
+import { HUMAN_DEFENCE_HIGH_BLOCK } from "../presets/HUMAN_DEFENCE_HIGH_BLOCK";
+import { HUMAN_DEFENCE_ROLL_UNDER } from "../presets/HUMAN_DEFENCE_ROLL_UNDER";
+import { HUMAN_DEFENCE_SLIP } from "../presets/HUMAN_DEFENCE_SLIP";
+import { HUMAN_DEFENCE_SWAY_BACK } from "../presets/HUMAN_DEFENCE_SWAY_BACK";
 
 /*
  * The defences as rows on the grammar: each named defence is a row of `defend`,

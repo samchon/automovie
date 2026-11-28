@@ -2,12 +2,13 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { EvidenceMetadataRewriteOwnership } from "../EvidenceMetadataRewriteOwnership";
-import type { IEvidenceMetadataRenderedSample } from "../IEvidenceMetadataRenderedSample";
-import type { IEvidenceMetadataRewriteFile } from "../IEvidenceMetadataRewriteFile";
-import type { IEvidenceMetadataRewriteProps } from "../IEvidenceMetadataRewriteProps";
-import type { IEvidenceMetadataRewriteReport } from "../IEvidenceMetadataRewriteReport";
+import type { EvidenceMetadataRewriteOwnership } from "./EvidenceMetadataRewriteOwnership";
+import type { IEvidenceMetadataRenderedSample } from "./IEvidenceMetadataRenderedSample";
+import type { IEvidenceMetadataRewriteFile } from "./IEvidenceMetadataRewriteFile";
+import type { IEvidenceMetadataRewriteProps } from "./IEvidenceMetadataRewriteProps";
+import type { IEvidenceMetadataRewriteReport } from "./IEvidenceMetadataRewriteReport";
 import type { IProtectedProjection } from "./metadataRewrite/IProtectedProjection";
+import type { ITextLocation } from "./metadataRewrite/ITextLocation";
 import { decode } from "./metadataRewrite/decode";
 import { directory } from "./metadataRewrite/directory";
 import { errorMessage } from "./metadataRewrite/errorMessage";
@@ -41,13 +42,10 @@ export function verifyEvidenceMetadataRewrite(
   );
   const files: string[] = selectFiles(beforeRoot, afterRoot, props.files);
   const diagnostics: string[] = [];
-  const projections: Map<
+  const candidateDeclarations: Map<
     string,
-    { before: IProtectedProjection; after: IProtectedProjection }
-  > = new Map<
-    string,
-    { before: IProtectedProjection; after: IProtectedProjection }
-  >();
+    ReadonlyMap<number, string>
+  > = new Map();
   const report: IEvidenceMetadataRewriteFile[] = [];
 
   for (const file of files) {
@@ -93,10 +91,7 @@ export function verifyEvidenceMetadataRewrite(
       afterBytes,
       ownership,
     );
-    projections.set(file, {
-      before: beforeProjection,
-      after: afterProjection,
-    });
+    candidateDeclarations.set(file, afterProjection.declarations);
 
     if (!beforeProjection.bytes.equals(afterProjection.bytes)) {
       const offset: number = firstDifference(
@@ -105,14 +100,8 @@ export function verifyEvidenceMetadataRewrite(
       );
       const beforeOffset: number = originalOffset(beforeProjection, offset);
       const afterOffset: number = originalOffset(afterProjection, offset);
-      const beforeLocation: { line: number; column: number } = locate(
-        beforeBytes,
-        beforeOffset,
-      );
-      const afterLocation: { line: number; column: number } = locate(
-        afterBytes,
-        afterOffset,
-      );
+      const beforeLocation: ITextLocation = locate(beforeBytes, beforeOffset);
+      const afterLocation: ITextLocation = locate(afterBytes, afterOffset);
       diagnostics.push(
         `${file}: protected authored bytes changed at ancestor ${beforeLocation.line}:${beforeLocation.column} (byte ${beforeOffset}) and candidate ${afterLocation.line}:${afterLocation.column} (byte ${afterOffset}); use the clean ancestor and an ordinary authored change for body revisions.`,
       );
@@ -142,7 +131,7 @@ export function verifyEvidenceMetadataRewrite(
       props.renderedSample,
       bulk,
       changedFiles,
-      projections,
+      candidateDeclarations,
       diagnostics,
     );
 

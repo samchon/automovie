@@ -46,8 +46,16 @@ export namespace AutoMovieHumanSiteControls {
         "axis",
         "Shared frame belongs to another canonical axis declaration",
       );
+    const frameResult =
+      sharedFrame === undefined
+        ? AutoMovieEngineConstructionViews.frame(input.axis)
+        : null;
     const frame: IAutoMovieViewAxis.IAxis | string =
-      sharedFrame?.value ?? AutoMovieEngineConstructionViews.frame(input.axis);
+      frameResult === null
+        ? sharedFrame!.value
+        : frameResult.success
+          ? frameResult.value
+          : frameResult.reason;
     if (typeof frame === "string") return fail("axis", frame);
     const sites: IAutoMovieHumanSectionSite[] = input.sites;
     if (sites.length < 2)

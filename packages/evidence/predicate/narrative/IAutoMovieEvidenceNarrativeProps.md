@@ -63,3 +63,4 @@ The comment identifies the four-layer route and the optional settings outline.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment presents the whole-work default and exact first-part option supported by the long route.
+

@@ -3,10 +3,6 @@ import type {
   IAutoMovieRecoveryCameraPolicy,
 } from "@automovie/interface";
 
-import { isRecoveryPositiveFinite } from "../../internal/isRecoveryPositiveFinite";
-import { isRecoveryPositiveSafeInteger } from "../../internal/isRecoveryPositiveSafeInteger";
-import { isRecoveryUnitInterval } from "../../internal/isRecoveryUnitInterval";
-
 /*
  * Admit the shared two-view feature, matching and qualification controls
  * before building a camera chart or observing borrowed pixels.
@@ -16,32 +12,27 @@ export function assertRecoveryCameraSeedControls(
   budget: IAutoMovieRecoveryCameraBudget,
 ): void {
   if (
-    !policy ||
-    policy.family !== "harris-gradient-calibrated-eight-point" ||
-    !isRecoveryPositiveFinite(policy.minimumCornerResponse) ||
-    !isRecoveryUnitInterval(policy.suppressionRobustness) ||
-    !isRecoveryUnitInterval(policy.descriptorDistanceRatio) ||
-    !isRecoveryPositiveFinite(policy.maximumSampsonErrorPx) ||
-    !isRecoveryUnitInterval(policy.samplingConfidence) ||
-    !Number.isInteger(policy.samplingSeed) ||
+    policy.minimumCornerResponse <= 0 ||
+    !insideUnitInterval(policy.suppressionRobustness) ||
+    !insideUnitInterval(policy.descriptorDistanceRatio) ||
+    policy.maximumSampsonErrorPx <= 0 ||
+    !insideUnitInterval(policy.samplingConfidence) ||
     policy.samplingSeed < 0 ||
     policy.samplingSeed > 0xffffffff ||
-    !isRecoveryPositiveSafeInteger(policy.minimumInliers) ||
     policy.minimumInliers < 8 ||
     !positiveFraction(policy.minimumInlierFraction) ||
-    !isRecoveryPositiveFinite(policy.maximumMedianErrorPx) ||
-    !isRecoveryPositiveFinite(policy.maximumP90ErrorPx) ||
+    policy.maximumMedianErrorPx <= 0 ||
+    policy.maximumP90ErrorPx <= 0 ||
     !positiveFraction(policy.minimumPositiveDepthFraction) ||
-    !isRecoveryPositiveFinite(policy.minimumParallaxRadians) ||
+    policy.minimumParallaxRadians <= 0 ||
     !positiveFraction(policy.maximumHomographyOverlapFraction) ||
-    !isRecoveryPositiveFinite(policy.maximumHomographyTransferPx) ||
-    !isRecoveryPositiveFinite(policy.minimumDesignSingularRatio) ||
-    !isRecoveryPositiveFinite(policy.refinementLossScalePx)
+    policy.maximumHomographyTransferPx <= 0 ||
+    policy.minimumDesignSingularRatio <= 0 ||
+    policy.refinementLossScalePx <= 0
   )
     throw new Error("camera-admission: invalid seed policy");
   if (
-    !budget ||
-    ![
+    [
       budget.maxPixels,
       budget.maxCandidates,
       budget.maxFeatures,
@@ -52,13 +43,17 @@ export function assertRecoveryCameraSeedControls(
       budget.maxLocalRefinements,
       budget.maxRefinementIterations,
       budget.maxSingularSweeps,
-    ].every(isRecoveryPositiveSafeInteger) ||
+    ].some((limit: number): boolean => limit < 1) ||
     budget.maxFeatures > budget.maxCandidates ||
     budget.minimumRansacTrials > budget.maxRansacTrials
   )
     throw new Error("camera-admission: invalid seed budget");
 }
 
+function insideUnitInterval(value: number): boolean {
+  return value > 0 && value < 1;
+}
+
 function positiveFraction(value: number): boolean {
-  return isRecoveryPositiveFinite(value) && value <= 1;
+  return value > 0 && value <= 1;
 }

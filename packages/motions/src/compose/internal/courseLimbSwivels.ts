@@ -133,10 +133,10 @@ export namespace courseLimbSwivels {
    */
   export function swivels(props: IPrepare): Swivels {
     const { body, posture: goals, limbs, span }: IPrepare = props;
-    const near = (
+    function near(
       seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
       prescribed: boolean,
-    ): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> => {
+    ): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> {
       const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
       for (const [limb, seed] of seeds)
         out[limb] = {
@@ -145,12 +145,12 @@ export namespace courseLimbSwivels {
           ...(prescribed ? { prescribed: true } : {}),
         };
       return out;
-    };
-    const fit = (
+    }
+    function fit(
       seconds: number,
-      from?: ISwivelKnot,
+      from?: courseLimbSwivelKnots.ISwivelKnot,
       prescribed: boolean = false,
-    ): ISwivelKnot => {
+    ): courseLimbSwivelKnots.ISwivelKnot {
       // A knot continues the knot just before it (its branch, swivel and
       // twist, refined, where they stay legal), the warm start a display
       // holds a limb's branch by.
@@ -168,7 +168,10 @@ export namespace courseLimbSwivels {
           !limbs.includes(limb) &&
           posture.limbs[limb] !== undefined
         )
-          continued[limb] = { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
+          continued[limb] = {
+            ...seed,
+            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          };
       // A limb whose goal begins after the knot before (a hand laid on the
       // floor mid-turn, a fist taking its grip), the plan writing it no goal
       // there, has no fit there to continue: its fit starts from the swivel
@@ -212,7 +215,7 @@ export namespace courseLimbSwivels {
       if (Object.keys(continued).length === 0)
         solved = resolveHumanPosture.seeded(body, posture);
       else {
-        const assembly: resolveHumanPostureSource.IAssembled =
+        const assembly: IAutoMovieMotionHumanPosture.IAssembled =
           resolveHumanPostureSource.assemble(body, posture);
         solved = refitHumanPosture.constructed(
           body,
@@ -256,7 +259,7 @@ export namespace courseLimbSwivels {
           ),
         ),
       };
-    };
+    }
 
     // Put the frame grid between the plan's instants so a rounded frame and
     // its event cannot introduce a near-zero interval in the spline.
@@ -273,14 +276,14 @@ export namespace courseLimbSwivels {
     // with (prescribed: refined only where that placement does not stand),
     // so the course leaves the cut where the display showed the arm; each
     // knot after it continues the one before.
-    const entered: ISwivelKnot | undefined =
+    const entered: courseLimbSwivelKnots.ISwivelKnot | undefined =
       props.entry === undefined
         ? undefined
         : { seconds: span.start, seeds: props.entry };
     // Every knot is fitted here, in order, and the minimum-jerk path through
     // them (`courseLimbSwivelKnots.rates`, Flash and Hogan 1985) is prepared
     // over all of them: the course returned only evaluates them.
-    const knots: ISwivelKnot[] = [];
+    const knots: courseLimbSwivelKnots.ISwivelKnot[] = [];
     for (let i: number = 0; i < times.length; ++i)
       knots.push(
         i === 0 ? fit(times[0]!, entered, true) : fit(times[i]!, knots[i - 1]),
@@ -310,10 +313,4 @@ export namespace courseLimbSwivels {
       );
     };
   }
-
-  /*
-   * The limbs' swivels and branches at one knot
-   * (`courseLimbSwivelKnots.ISwivelKnot`).
-   */
-  export type ISwivelKnot = courseLimbSwivelKnots.ISwivelKnot;
 }

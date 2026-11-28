@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineSwivelArcs, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwivelArcs,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
@@ -121,19 +126,20 @@ export namespace AutoMovieMotionHumanBendUnmadeBound {
         lower: IAutoMovieQuaternion,
       ) => (low: number, high: number) => number)
     | null {
-    const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.axis);
+    const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      props.axis,
+    );
     const twistReserve: IReserve | null = reserved(props.range);
-    const scaled: boolean = Math.abs(AutoMovieEngineVector3.length(props.axis) - 1) <= 1e-12;
+    const scaled: boolean =
+      Math.abs(AutoMovieEngineVector3.length(props.axis) - 1) <= 1e-12;
     const wrist: IWrist | null = wristOf(props, unit);
     if ((twistReserve === null || !scaled) && wrist === null) return null;
     return (
       upper: (swivel: number) => IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
     ): ((low: number, high: number) => number) => {
-      const turn: (swivel: number) => IAutoMovieQuaternion = (
-        swivel: number,
-      ): IAutoMovieQuaternion =>
-        AutoMovieEngineQuaternion.multiply(
+      function turn(swivel: number): IAutoMovieQuaternion {
+        return AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.inverse(
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.multiply(
@@ -145,6 +151,7 @@ export namespace AutoMovieMotionHumanBendUnmadeBound {
           ),
           props.rotation,
         );
+      }
 
       // The twist's vector, sinusoids of the half swivel.
       const halves: IAutoMovieQuaternion[] = [0, 180, 360].map(turn);
@@ -162,7 +169,7 @@ export namespace AutoMovieMotionHumanBendUnmadeBound {
           Math.abs(fw - q.w) + Math.abs(fs - dot(q, unit)),
           Math.abs(fw + q.w) + Math.abs(fs + dot(q, unit)),
         );
-        if (!(gap <= PREMISE)) return NONE;
+        if (gap > PREMISE) return NONE;
       }
 
       // Where the forearm's axis turns to, sinusoids of the full swivel.
@@ -172,14 +179,15 @@ export namespace AutoMovieMotionHumanBendUnmadeBound {
           (swivel: number): IAutoMovieVector3 =>
             AutoMovieEngineQuaternion.rotateVector(turn(swivel), unit),
         );
-        const along: (
+        function along(
           axis: IAutoMovieVector3,
-        ) => IAutoMovieSwivelArcs.ISinusoid = (
-          axis: IAutoMovieVector3,
-        ): IAutoMovieSwivelArcs.ISinusoid =>
-          fit(
-            sampled.map((d: IAutoMovieVector3): number => AutoMovieEngineVector3.dot(d, axis)),
+        ): IAutoMovieSwivelArcs.ISinusoid {
+          return fit(
+            sampled.map((d: IAutoMovieVector3): number =>
+              AutoMovieEngineVector3.dot(d, axis),
+            ),
           );
+        }
         const read: IPointing = {
           flexion: along(wrist.flexion),
           abduction: along(wrist.abduction),
@@ -204,7 +212,7 @@ export namespace AutoMovieMotionHumanBendUnmadeBound {
               AutoMovieMotionHumanBendEnclosure.at(read.cosine, swivel) -
                 AutoMovieEngineVector3.dot(d, unit),
             );
-          if (!(gap <= PREMISE)) held = false;
+          if (gap > PREMISE) held = false;
         }
         if (held) pointing = read;
       }
@@ -224,7 +232,10 @@ export namespace AutoMovieMotionHumanBendUnmadeBound {
         if (pointing !== null && wrist !== null) {
           const flexion: AutoMovieMotionHumanBendEnclosure.IInterval | null =
             AutoMovieMotionHumanBendEnclosure.outer(
-              AutoMovieEngineSwivelArcs.scaled(pointing.abduction, -wrist.sigma),
+              AutoMovieEngineSwivelArcs.scaled(
+                pointing.abduction,
+                -wrist.sigma,
+              ),
               pointing.cosine,
               1,
               low,
@@ -338,7 +349,9 @@ interface IPointing {
 /*
  * The reader of a branch no bound is certified on.
  */
-const NONE: (low: number, high: number) => number = (): number => 0;
+function NONE(): number {
+  return 0;
+}
 
 /*
  * The largest disagreement of a fitted value with the turn's own the premise
@@ -368,15 +381,24 @@ function wristOf(
   unit: IAutoMovieVector3,
 ): IWrist | null {
   if (props.handAxes === undefined || props.handRange === null) return null;
-  const basis: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
-    props.handAxes,
-    "AutoMovieMotionHumanBendUnmadeBound axes",
-  );
+  const basis: IAutoMovieJointAxes =
+    AutoMovieEngineKinematics.normalizeJointAxes(
+      props.handAxes,
+      "AutoMovieMotionHumanBendUnmadeBound axes",
+    );
   if (basis.rotationOrder === "flexion-abduction-twist") return null;
   if (basis.twistPlacement === "distal") return null;
-  if (!(AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(basis.twist, unit)) <= 1e-12)) return null;
+  if (
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.cross(basis.twist, unit),
+    ) > 1e-12
+  )
+    return null;
   const handed: number =
-    AutoMovieEngineVector3.dot(basis.twist, AutoMovieEngineVector3.cross(basis.flexion, basis.abduction)) >= 0
+    AutoMovieEngineVector3.dot(
+      basis.twist,
+      AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+    ) >= 0
       ? 1
       : -1;
   const flexionReserve: IReserve | null = reserved(props.handRange.flexion);

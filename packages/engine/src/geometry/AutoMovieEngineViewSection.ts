@@ -2,6 +2,8 @@ import type {
   IAutoMovieCurveLengthMeasurement64,
   IAutoMoviePolarSector,
   IAutoMovieQuarters,
+  IAutoMovieRootSearch,
+  IAutoMovieViewConic,
   IAutoMovieViewSection,
   IAutoMovieViewSectionRange,
 } from "@automovie/interface";
@@ -12,6 +14,7 @@ import { AutoMovieEngineIllinois } from "./AutoMovieEngineIllinois";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { AutoMovieEngineViewSectionConic } from "./AutoMovieEngineViewSectionConic";
 import { AutoMovieEngineViewSectionRange } from "./AutoMovieEngineViewSectionRange";
+import { viewSectionEllipse } from "./curve/internal/viewSectionEllipse";
 
 /**
  * One source section from four exact support extents and conic shoulders.
@@ -20,8 +23,8 @@ import { AutoMovieEngineViewSectionRange } from "./AutoMovieEngineViewSectionRan
  * Its shoulder r has weight w=r/(1-r), with r=sqrt(2)-1 giving an ellipse.
  * Adjacent quarters keep their existing shared curvature, the smaller own
  * endpoint curvature. Incompatible ends use the convex rational G2 construction
- * in AutoMovieEngineViewConic, with a same-ray error bound of 1e-7 times the short
- * extent and support vanishing with curvature contrast.
+ * in AutoMovieEngineViewConic, with a same-ray error bound of 1e-7 times the
+ * short extent and support vanishing with curvature contrast.
  *
  * The conic is read directly. The knot list is a quadrature/inspection
  * partition, not a polar Hermite replacement. Girth measures the same rational
@@ -33,7 +36,7 @@ import { AutoMovieEngineViewSectionRange } from "./AutoMovieEngineViewSectionRan
  */
 export namespace AutoMovieEngineViewSection {
   /** The conic shoulder of the ellipse, `sqrt(2) - 1`. */
-  export const ELLIPSE: number = Math.SQRT2 - 1;
+  export const ELLIPSE: number = viewSectionEllipse;
 
   /** Shared positive guide curvatures, inverse millimetres. */
   export function curvatures(
@@ -53,15 +56,10 @@ export namespace AutoMovieEngineViewSection {
     shoulders: IAutoMovieQuarters<number>,
   ): IAutoMovieViewSection.ISection {
     const section: IAutoMovieViewSection.ISection = bare(box, shoulders);
-    const e: IAutoMovieQuarters<number> = box.extents;
-    section.diagonals = [0, 1, 2, 3].map(
-      (q: number): number =>
-        radius(
-          section,
-          section.guides[q]!.angle + Math.atan2(e[(q + 1) % 4]!, e[q]!),
-        )[0],
-    ) as IAutoMovieQuarters<number>;
-    section.girth = length(section);
+    section.diagonals = diagonals(section);
+    // A quadrature that admits no finite length measures Infinity, which
+    // orders after every admitted girth and which `fault` reports.
+    section.girth = length(section) ?? Infinity;
     return section;
   }
 
@@ -73,7 +71,9 @@ export namespace AutoMovieEngineViewSection {
     box: IAutoMovieViewSection.IBox,
     shoulders: IAutoMovieQuarters<number>,
   ): IAutoMovieViewSection.ISection {
-    return observations(AutoMovieEngineViewSectionConic.prepare(box, shoulders));
+    return observations(
+      AutoMovieEngineViewSectionConic.prepare(box, shoulders),
+    );
   }
 
   /** The original rational conic guide at native parameter t. */
@@ -87,7 +87,13 @@ export namespace AutoMovieEngineViewSection {
     return AutoMovieEngineConicArc.guide(a, b, r, t, start);
   }
 
-  /** Actual source radius and its two angular derivatives at any periodic angle. */
+  /**
+   * Actual source radius and its two angular derivatives at any periodic angle.
+   *
+   * @throws Error for a failed source or a phase without an admitted ray;
+   *   `AutoMovieEngineViewConic.read` of `section.conics` is the nullable
+   *   reading.
+   */
   export function radius(
     section: IAutoMovieViewSection.ISection,
     phi: number,
@@ -100,25 +106,39 @@ export namespace AutoMovieEngineViewSection {
    * axisScale contains two finite nonzero dimensionless signed axis scales;
    * magnitudes determine the norm, and omitted scales preserve ordinary length.
    * Original sections/G2 controls stay unchanged; this returns no error bound.
+   * Null when the source failed, a scale is zero or the quadrature admits no
+   * positive length.
    */
   export function length(
     section: IAutoMovieViewSection.ISection,
     axisScale: readonly [number, number] = [1, 1],
-  ): number {
+  ): number | null {
     return AutoMovieEngineViewSectionConic.length(section, axisScale);
   }
 
-  /** Two actual native target-refinement observations of the same mapped source. */
+  /**
+   * Two actual native target-refinement observations of the same mapped source.
+   *
+   * @throws Error when either refinement admits no length, as {@link length}
+   *   reports null.
+   */
   export function measure(
     section: IAutoMovieViewSection.ISection,
     axisScale: readonly [number, number] = [1, 1],
   ): IAutoMovieCurveLengthMeasurement64 {
-    const coarse: number = AutoMovieEngineViewSectionConic.length(section, axisScale);
-    const fine: number = AutoMovieEngineViewSectionConic.length(
+    const coarse: number | null = AutoMovieEngineViewSectionConic.length(
+      section,
+      axisScale,
+    );
+    const fine: number | null = AutoMovieEngineViewSectionConic.length(
       section,
       axisScale,
       5e-8,
     );
+    if (coarse === null || fine === null)
+      throw new Error(
+        `View section has no admitted native length in the metric [${axisScale.join(", ")}]`,
+      );
     return { lengthMm: fine, differenceMm: Math.abs(fine - coarse) };
   }
 
@@ -129,7 +149,7 @@ export namespace AutoMovieEngineViewSection {
     return AutoMovieEngineViewSectionConic.fault(section);
   }
 
-  /** Finite admitted common-shoulder reach with original quarter departures. */
+  /** Admitted common-shoulder reach with original quarter departures. */
   export function range(
     box: IAutoMovieViewSection.IBox,
     departures: IAutoMovieQuarters<number> = [0, 0, 0, 0],
@@ -169,12 +189,12 @@ export namespace AutoMovieEngineViewSection {
               producer,
               level: 2,
               contract: "view section",
-              detail: `the box [${e.join(", ")}] mm with departures [${departures.join(", ")}] has no finite admitted source/girth reach from the ellipse's shoulder`,
+              detail: `the box [${e.join(", ")}] mm with departures [${departures.join(", ")}] has no admitted source/girth reach from the ellipse's shoulder`,
             },
           ],
         };
       const [lo, hi]: [number, number] = reach.girth;
-      if (!(girth >= lo && girth <= hi)) {
+      if (girth < lo || girth > hi) {
         const end: number = girth < lo ? reach.shoulder[0] : reach.shoulder[1];
         return {
           section: completed(family.at(end).source),
@@ -188,14 +208,12 @@ export namespace AutoMovieEngineViewSection {
           ],
         };
       }
-      let localRefusal: boolean = false;
-      const r: number | null = AutoMovieEngineIllinois.root(
-        (x: number): number => {
+      // A refused local trial has no reading and ends the search with no
+      // shoulder to read.
+      const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
+        (x: number): number | null => {
           const trial: IAutoMovieViewSectionRange.ITrial = family.at(x);
-          if (local && trial.fault !== null) {
-            localRefusal = true;
-            return NaN;
-          }
+          if (local && trial.fault !== null) return null;
           return trial.source.girth - girth;
         },
         reach.shoulder[0],
@@ -203,19 +221,23 @@ export namespace AutoMovieEngineViewSection {
         GIRTH_TOLERANCE,
         ITERATIONS,
       );
-      // A refused local trial ends the bracket with no shoulder to read.
-      const value: Measured | null =
-        r === null || localRefusal ? null : family.at(r).source;
+      const localRefusal: boolean =
+        !found.success && found.type === "evaluation";
+      const value: Measured | null = found.success
+        ? family.at(found.value).source
+        : null;
       const failure: string | null =
         value === null
-          ? "no finite bracketed shoulder estimate"
+          ? "no bracketed shoulder estimate"
           : AutoMovieEngineViewSectionConic.fault(value);
-      const residual: number = value === null ? NaN : value.girth - girth;
+      const residual: number | null =
+        value === null ? null : value.girth - girth;
       const section: IAutoMovieViewSection.ISection | null =
         value === null ? null : completed(value);
       const refused: boolean =
         localRefusal ||
         failure !== null ||
+        residual === null ||
         Math.abs(residual) > GIRTH_TOLERANCE;
       if (local && refused) {
         local = false;
@@ -261,15 +283,27 @@ export namespace AutoMovieEngineViewSection {
    */
   function completed(value: Measured): IAutoMovieViewSection.ISection {
     const section: IAutoMovieViewSection.ISection = observations(value);
-    const e: IAutoMovieQuarters<number> = value.box.extents;
-    section.diagonals = [0, 1, 2, 3].map(
-      (q: number): number =>
-        radius(
-          section,
-          section.guides[q]!.angle + Math.atan2(e[(q + 1) % 4]!, e[q]!),
-        )[0],
-    ) as IAutoMovieQuarters<number>;
+    section.diagonals = diagonals(section);
     return section;
+  }
+
+  /*
+   * The source radius toward each box corner. A failed source or an unread
+   * ray keeps the bare zero, since a faulted section is still published with
+   * its `fault` diagnostic.
+   */
+  function diagonals(
+    section: IAutoMovieViewSection.ISection,
+  ): IAutoMovieQuarters<number> {
+    const e: IAutoMovieQuarters<number> = section.box.extents;
+    return [0, 1, 2, 3].map((q: number): number => {
+      const ray: IAutoMovieViewConic.IRay | null =
+        AutoMovieEngineViewConic.read(
+          section.conics,
+          section.guides[q]!.angle + Math.atan2(e[(q + 1) % 4]!, e[q]!),
+        );
+      return ray === null ? 0 : ray.radial[0];
+    }) as IAutoMovieQuarters<number>;
   }
 }
 

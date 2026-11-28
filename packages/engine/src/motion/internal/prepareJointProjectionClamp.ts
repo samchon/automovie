@@ -23,7 +23,10 @@ import type { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMot
  * fields.
  */
 export function prepareJointProjectionClamp(
-  props: Pick<Parameters<typeof AutoMovieEngineMotionJointProjection.prepare>[0], "clamp">,
+  props: Pick<
+    Parameters<typeof AutoMovieEngineMotionJointProjection.prepare>[0],
+    "clamp"
+  >,
   raw: IAutoMovieJointPose,
 ): {
   /*
@@ -54,13 +57,10 @@ export function prepareJointProjectionClamp(
   const nativeInitial: boolean =
     AutoMovieEngineKinematics.borrowClampJoint(initial) !== undefined;
   let args: [IAutoMovieJointPose] | undefined;
-  const read: (
+  function read(
     clamp: typeof props.clamp,
     joint: IAutoMovieJointPose,
-  ) => IAutoMovieJointPose = (
-    clamp: typeof props.clamp,
-    joint: IAutoMovieJointPose,
-  ): IAutoMovieJointPose => {
+  ): IAutoMovieJointPose {
     const native: boolean =
       clamp === initial
         ? nativeInitial
@@ -69,7 +69,7 @@ export function prepareJointProjectionClamp(
     const argumentsList: [IAutoMovieJointPose] = (args ??= [joint]);
     argumentsList[0] = joint;
     return snapshot(Reflect.apply(clamp, props, argumentsList));
-  };
+  }
   const reference: IAutoMovieJointPose = read(initial, raw);
   const scratch: IAutoMovieJointPose | undefined = nativeInitial
     ? { ...reference }

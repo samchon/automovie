@@ -1,62 +1,58 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { GoalBuild } from "./internal/GoalBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import { GoalBuild } from "./internal/GoalBuild";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {
-/**
- * Reads a saved goal recipe using its canonical producer.
- *
- * @param params The saved kind, optional identifier and any dimensions or
- *   choices the author supplied.
- * @param seed The seed used by the selected producer.
- * @returns The original model and its contacts.
- * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
- *   cannot be realized.
- */
-export function create(
-  params: AutoMovieArchetypeGoal.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeGoal.Affordance, AutoMovieArchetypeGoal.Dimension> {
-  const kind: AutoMovieArchetypeGoal.Kind = ArchetypeDraw.choice(
-    "goal",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeGoal.KINDS,
-  );
+  /**
+   * Reads a saved goal recipe using its canonical producer.
+   *
+   * @param params The saved kind, optional identifier and any dimensions or
+   *   choices the author supplied.
+   * @param seed The seed used by the selected producer.
+   * @returns The original model and its contacts.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
+   *   cannot be realized.
+   */
+  export function create(
+    params: AutoMovieArchetypeGoal.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeGoal.Affordance,
+    AutoMovieArchetypeGoal.Dimension
+  > {
+    const kind: AutoMovieArchetypeGoal.Kind = params.kind;
 
-  // The stored input can carry any former choice. The selected draw admits only its own profile.
-  // Each variant admits the saved parameters with its own draw, so the table
-  // holds its producers as dispatch methods.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeGoal.Kind,
-      IArchetypeDispatch<
-        Omit<AutoMovieArchetypeGoal.IParams, "kind">,
-        AutoMovieArchetype<AutoMovieArchetypeGoal.Affordance, AutoMovieArchetypeGoal.Dimension>
+    // The stored input can carry any former choice. The selected draw admits only its own profile.
+    // Each variant admits the saved parameters with its own draw, so the table
+    // holds its producers as dispatch methods.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeGoal.Kind,
+        IArchetypeDispatch<
+          Omit<AutoMovieArchetypeGoal.IParams, "kind">,
+          AutoMovieArchetype<
+            AutoMovieArchetypeGoal.Affordance,
+            AutoMovieArchetypeGoal.Dimension
+          >
+        >
       >
-    >
-  > = {
-    footballGoal: { build: AutoMovieArchetypeFieldGoal.create },
-    fieldHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
-    iceHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
-    lacrosseGoal: { build: AutoMovieArchetypeFieldGoal.create },
-    handballGoal: { build: AutoMovieArchetypeFieldGoal.create },
-    basketballHoop: { build: AutoMovieArchetypeBasketballHoop.create },
-    volleyballNet: { build: AutoMovieArchetypeVolleyballNet.create },
-    tennisNet: { build: AutoMovieArchetypeTennisNet.create },
-  };
-  return variants[kind].build(params, seed);
-}
+    > = {
+      footballGoal: { build: AutoMovieArchetypeFieldGoal.create },
+      fieldHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
+      iceHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
+      lacrosseGoal: { build: AutoMovieArchetypeFieldGoal.create },
+      handballGoal: { build: AutoMovieArchetypeFieldGoal.create },
+      basketballHoop: { build: AutoMovieArchetypeBasketballHoop.create },
+      volleyballNet: { build: AutoMovieArchetypeVolleyballNet.create },
+      tennisNet: { build: AutoMovieArchetypeTennisNet.create },
+    };
+    return variants[kind].build(params, seed);
+  }
 
   /* Companion types, names and bands of {@link createGoal}. */
   /** The kinds of goal. */
@@ -102,6 +98,7 @@ export function create(
     | "leftPost"
     | "rightPost"
     | "rim"
+    | "rimOpening"
     | "board"
     | "top";
 
@@ -136,8 +133,23 @@ export function create(
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: typeof GoalBuild.UNITS = GoalBuild.UNITS;
 
+  /**
+   * The read net names each kind selects from in `NETS`, `never` for a kind
+   * without read nets.
+   */
+  export interface IKindNets {
+    footballGoal: never;
+    fieldHockeyGoal: never;
+    iceHockeyGoal: never;
+    lacrosseGoal: never;
+    handballGoal: never;
+    basketballHoop: never;
+    volleyballNet: "men" | "women";
+    tennisNet: never;
+  }
+
   /** A volleyball net's classes, FIVB 2.1.1's. */
-  export type Net = "men" | "women";
+  export type Net = IKindNets[Kind];
 
   /**
    * The figures each class fixes, by kind, the default first: a volleyball
@@ -145,21 +157,35 @@ export function create(
    * and 2.24 m for women"
    * (https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf).
    */
-  export const NETS: typeof GoalBuild.NETS = GoalBuild.NETS;
+  export const NETS: Readonly<{
+    [K in Kind]?: Readonly<
+      Record<
+        IKindNets[K],
+        Readonly<Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>>
+      >
+    >;
+  }> = GoalBuild.NETS;
 
   /**
    * The parameters: the kind, a volleyball net's class, and any free dimension
    * fixed to a value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Which goal. */
-    kind: Kind;
+    kind: K;
 
     /**
      * A volleyball net's class; drawn from the seed when absent. No other kind
      * has one.
      */
-    net?: Net;
+    net?: IKindNets[K];
 
     /** The model's id, unique in a scene; `goal` when absent. */
     id?: string;

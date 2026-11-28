@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -65,15 +69,11 @@ export function pickUpPostureLeaned(
   );
   // Reach probes read only the trunk, so hand-rest goals belong to actual
   // output lowering rather than every discarded bisection trial.
-  const leanBody: (
+  function leanBody(
     posture: IAutoMovieMotionHumanPosture,
     pitch: number,
     resolution?: IFK,
-  ) => IAutoMovieMotionHumanPosture = (
-    posture: IAutoMovieMotionHumanPosture,
-    pitch: number,
-    resolution?: IFK,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     if (pitch <= 0) return posture;
     const socket: IAutoMovieVector3 = seated.socket(context.body, posture);
     const tilt: ILeanedLeanBodyTilt = HumanTrunk.incline(posture.joints, pitch);
@@ -93,7 +93,7 @@ export function pickUpPostureLeaned(
       undefined,
       resolution,
     );
-  };
+  }
   const lower: pickUpPosture.IStance["lower"] = (
     posture: IAutoMovieMotionHumanPosture,
     share: number,
@@ -180,7 +180,11 @@ export function pickUpPostureLeaned(
             goal.rotation ?? wrist.worldRotation,
             share,
           ),
-          bend: AutoMovieEngineVector3.lerp(elbow.worldPosition, goal.bend, share),
+          bend: AutoMovieEngineVector3.lerp(
+            elbow.worldPosition,
+            goal.bend,
+            share,
+          ),
           reference: {
             upper: entry.joints[`${free}UpperArm`] ?? ZERO,
             lower: entry.joints[`${free}LowerArm`] ?? ZERO,
@@ -189,13 +193,14 @@ export function pickUpPostureLeaned(
       },
     };
   };
-  const far: (pitch: number) => number = (pitch: number): number =>
-    AutoMovieEngineVector3.length(
+  function far(pitch: number): number {
+    return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         grip,
         pickUpPostureShoulder(context, side, leanBody(entry, pitch)),
       ),
     );
+  }
   // The seated reach from the upright shoulder, ahead and aside.
   const from: IAutoMovieVector3 = pickUpPostureShoulder(context, side, entry);
   const toward: number = Math.atan2(grip.x - from.x, grip.z - from.z);
@@ -206,7 +211,9 @@ export function pickUpPostureLeaned(
       context.body.measure.hand) *
     (Math.cos(off) ** 2 * pickUpPosture.SEATED_REACH[0] +
       Math.sin(off) ** 2 * pickUpPosture.SEATED_REACH[1]);
-  const away: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(grip, from));
+  const away: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(grip, from),
+  );
   if (away > extent)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",

@@ -5,8 +5,14 @@ import type {
   IAutoMovieRecoveryMapProjection,
 } from "@automovie/interface";
 
-import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
-import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
+import {
+  type IRecoveryMapProjectionChart,
+  evaluateRecoveryMapProjectionChart,
+} from "./evaluateRecoveryMapProjectionChart";
+import {
+  type IRecoveryMapPointCoordinates,
+  transformRecoveryMapPoint,
+} from "./transformRecoveryMapPoint";
 
 /*
  * Project a finite world point and differentiate the calibrated pixel chart.
@@ -19,15 +25,12 @@ export function projectRecoveryMapPoint(
   point: Readonly<AutoMovieVector3Tuple>,
   intrinsic: readonly number[],
 ): IAutoMovieRecoveryMapProjection | null {
-  const { rotated, camera: q }: ReturnType<typeof transformRecoveryMapPoint> =
+  const { rotated, camera: q }: IRecoveryMapPointCoordinates =
     transformRecoveryMapPoint(pose, point);
-  if (!q.every(Number.isFinite))
+  if (q.some(overflowed))
     throw new Error("camera-map: nonrepresentable camera coordinates");
-  if (!(q[2]! > 0)) return null;
-  const {
-    pixel,
-    gradient,
-  }: ReturnType<typeof evaluateRecoveryMapProjectionChart> =
+  if (q[2]! <= 0) return null;
+  const { pixel, gradient }: IRecoveryMapProjectionChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic);
   const skew: number[] = AutoMovieEngineMatrix3.skew(rotated);
   const cameraJacobian: number[][] = [],
@@ -50,12 +53,18 @@ export function projectRecoveryMapPoint(
     pointJacobian.push(world);
   }
   if (
-    !pixel.every(Number.isFinite) ||
-    cameraJacobian.some(
-      (row: number[]): boolean => !row.every(Number.isFinite),
-    ) ||
-    pointJacobian.some((row: number[]): boolean => !row.every(Number.isFinite))
+    pixel.some(overflowed) ||
+    cameraJacobian.some((row: number[]): boolean => row.some(overflowed)) ||
+    pointJacobian.some((row: number[]): boolean => row.some(overflowed))
   )
     throw new Error("camera-map: nonrepresentable projection derivative");
   return { pixel, depth: q[2]!, cameraJacobian, pointJacobian };
+}
+
+/*
+ * Whether a projected value overflowed binary64.
+ */
+// Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+function overflowed(value: number): boolean {
+  return Math.abs(value) === Infinity;
 }

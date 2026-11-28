@@ -1,7 +1,8 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineSpace, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSpace,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
@@ -13,6 +14,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { nclose } from "../internal/predicates";
 
 /**
@@ -44,8 +46,14 @@ export function test_location_floor_plan(): void {
         {
           id: "ground",
           rooms: {
-            hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } },
-            office: { type: "rectangle", value: { x: 6, z: 1, width: 3, depth: 2 } },
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 6, depth: 4 },
+            },
+            office: {
+              type: "rectangle",
+              value: { x: 6, z: 1, width: 3, depth: 2 },
+            },
             courtyard: {
               type: "polygon",
               value: {
@@ -99,7 +107,12 @@ export function test_location_floor_plan(): void {
         {
           id: "upper",
           elevation: 3.4,
-          rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } } },
+          rooms: {
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 6, depth: 4 },
+            },
+          },
         },
       ],
       stairs: [
@@ -122,7 +135,12 @@ export function test_location_floor_plan(): void {
       levels: [
         {
           id: "ground",
-          rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } } },
+          rooms: {
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 6, depth: 4 },
+            },
+          },
           openings: [
             {
               id: "landing",
@@ -142,7 +160,7 @@ export function test_location_floor_plan(): void {
   const span: ReturnType<typeof AutoMovieArchetypeEnvironment.passage> =
     AutoMovieArchetypeEnvironment.passage({
       kind: "bridge",
-      from: { opening: "east/ground/landing" },
+      from: { type: "opening", opening: "east/ground/landing" },
       to: { opening: "west/ground/landing" },
       width: 1,
       clearHeight: 2,
@@ -271,7 +289,21 @@ export function test_location_floor_plan(): void {
     (): ReturnType<typeof AutoMovieArchetypeEnvironment.building> =>
       AutoMovieArchetypeEnvironment.building({
         type: "levels",
-        levels: [{ id: "ground", rooms: { a: { type: "rectangle", value: { x: 0, z: 0, width: 4, depth: 4 } }, b: { type: "rectangle", value: { x: 3, z: 3, width: 2, depth: 2 } } } }],
+        levels: [
+          {
+            id: "ground",
+            rooms: {
+              a: {
+                type: "rectangle",
+                value: { x: 0, z: 0, width: 4, depth: 4 },
+              },
+              b: {
+                type: "rectangle",
+                value: { x: 3, z: 3, width: 2, depth: 2 },
+              },
+            },
+          },
+        ],
       }),
     /rooms "a" and "b" have overlapping interiors/,
   );

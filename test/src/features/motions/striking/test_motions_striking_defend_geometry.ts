@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import {
-  defendGeometry
-} from "../../../../../packages/motions/src/striking/internal/defendGeometry";
 import { TestValidator } from "@nestia/e2e";
 
+import { defendGeometry } from "../../../../../packages/motions/src/striking/internal/defendGeometry";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -45,7 +43,9 @@ const TIMING = {
  * @evidence contracts/development/testing.md#independent-expectations A 0.3 m displacement over a 0.6 m trunk yields asin(0.5) = 30 degrees. Phase midpoints and authored contact boundaries fix weight and plants.
  */
 export function test_motions_striking_defend_geometry(): void {
-  const w = (t: number): number => defendGeometry.weight(TIMING, t);
+  function w(t: number): number {
+    return defendGeometry.weight(TIMING, t);
+  }
   TestValidator.predicate(
     "the weight",
     nclose(w(0.1), 0, 1e-12) &&

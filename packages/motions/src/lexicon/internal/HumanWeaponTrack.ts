@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
@@ -64,16 +67,21 @@ export namespace HumanWeaponTrack {
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(first, now);
       const sine: number = AutoMovieEngineVector3.length(axis);
       const degrees: number =
-        (Math.atan2(sine, AutoMovieEngineVector3.dot(first, now)) * 180) / Math.PI;
-      if (!(degrees > 0.001)) return pose;
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        AutoMovieEngineVector3.scale(axis, 1 / sine),
-        degrees,
-      );
+        (Math.atan2(sine, AutoMovieEngineVector3.dot(first, now)) * 180) /
+        Math.PI;
+      if (degrees <= 0.001) return pose;
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineVector3.scale(axis, 1 / sine),
+          degrees,
+        );
       return {
         point: AutoMovieEngineVector3.add(
           eye,
-          AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(pose.point, eye)),
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(pose.point, eye),
+          ),
         ),
         rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
       };

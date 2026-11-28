@@ -54,7 +54,10 @@ export function deriveCenterOfMass(
         AutoMovieEngineQuaternion.rotateVector(bone.rotation, centroid),
       );
     }
-    weighted = AutoMovieEngineVector3.add(weighted, AutoMovieEngineVector3.scale(centroid, volume));
+    weighted = AutoMovieEngineVector3.add(
+      weighted,
+      AutoMovieEngineVector3.scale(centroid, volume),
+    );
     total += volume;
   }
   return total > 0 ? AutoMovieEngineVector3.scale(weighted, 1 / total) : null;
@@ -65,21 +68,18 @@ const IDENTITY: IAutoMovieTransform = AutoMovieEngineTransform.identity();
 /*
  * How much a transform's scale multiplies a solid's volume.
  */
-const scaleVolume: (t: IAutoMovieTransform) => number = (
-  t: IAutoMovieTransform,
-): number => t.scale.x * t.scale.y * t.scale.z;
+function scaleVolume(t: IAutoMovieTransform): number {
+  return t.scale.x * t.scale.y * t.scale.z;
+}
 
 /*
  * Apply a full TRS transform to a local point.
  */
-const applyTransform: (
+function applyTransform(
   t: IAutoMovieTransform,
   p: IAutoMovieVector3,
-) => IAutoMovieVector3 = (
-  t: IAutoMovieTransform,
-  p: IAutoMovieVector3,
-): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.add(
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
     t.translation,
     AutoMovieEngineQuaternion.rotateVector(t.rotation, {
       x: p.x * t.scale.x,
@@ -87,3 +87,4 @@ const applyTransform: (
       z: p.z * t.scale.z,
     }),
   );
+}

@@ -38,9 +38,12 @@ export function courtStrokeFeet({
     const leave: number = stepping ? clock.at("stepStart") : 0;
     const plant: number = stepping ? clock.at("plant") : 0;
     const relax: number = clock.at("relax");
-    const planted = (s: number): boolean =>
-      !flight.airborne(s) &&
-      (!stepping || s <= leave || (s >= plant && s <= relax) || s >= duration);
+    function planted(s: number): boolean {
+      return (
+        !flight.airborne(s) &&
+        (!stepping || s <= leave || (s >= plant && s <= relax) || s >= duration)
+      );
+    }
     primitives.push(
       AutoMovieMotionHumanLeg.place({
         body,
@@ -66,7 +69,7 @@ export function courtStrokeFeet({
         planted,
       }),
     );
-    const contact = (a: number, b: number): void => {
+    function contact(a: number, b: number): void {
       if (a < b)
         contacts.push({
           part: `${foot}Foot`,
@@ -75,7 +78,7 @@ export function courtStrokeFeet({
           to: b / duration,
           support: { kind: "ground" },
         });
-    };
+    }
     if (stepping) contact(0, leave);
     if (flight.enabled) {
       contact(plant, flight.takeoff);

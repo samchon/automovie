@@ -1,5 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanDefend, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefend,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
 import { StrikingGuardBones } from "./StrikingGuardBones";
@@ -40,8 +60,12 @@ export namespace defendGeometry {
     seconds: number,
   ): number {
     return (
-      AutoMovieEngineMotionSampling.minimumJerkShare((seconds - timing.begin) / timing.movement) -
-      AutoMovieEngineMotionSampling.minimumJerkShare((seconds - timing.hold) / timing.recovery)
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - timing.begin) / timing.movement,
+      ) -
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - timing.hold) / timing.recovery,
+      )
     );
   }
 
@@ -54,7 +78,7 @@ export namespace defendGeometry {
    * When the displacement reaches the trunk's length.
    */
   export function tilt(lateral: number, trunk: number): number {
-    if (!(lateral < trunk))
+    if (lateral >= trunk)
       throw new Error(
         `A defence's head displacement of ${lateral.toFixed(3)} m exceeds the trunk's ${trunk.toFixed(3)} m`,
       );
@@ -167,8 +191,12 @@ export namespace defendGeometry {
       timing.region,
       aimed,
     );
-    const regionAt: ReturnType<typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace> =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(frame, own.get(frame.bone)!);
+    const regionAt: ReturnType<
+      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      frame,
+      own.get(frame.bone)!,
+    );
     const attacker: IAutoMovieMotionHumanPerformerReader = context.performer(
       timing.attack.subject,
     );
@@ -194,7 +222,9 @@ export namespace defendGeometry {
       );
       const toward: number = AutoMovieEngineVector3.dot(
         velocity,
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(regionAt.point, at)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(regionAt.point, at),
+        ),
       );
       if (toward > best) {
         best = toward;
@@ -208,7 +238,10 @@ export namespace defendGeometry {
       AutoMovieEngineVector3.cross(up, incoming),
     );
     const outside: number =
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(weapon, regionAt.point), across) > 0
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(weapon, regionAt.point),
+        across,
+      ) > 0
         ? -1
         : 1;
     const attackedSide: AutoMovieHumanSide = attacked(timing.region, lead);
@@ -221,7 +254,9 @@ export namespace defendGeometry {
     const fist: number = StrikingQuality.fist(m.hand);
 
     // The movement's share in, and out again after the strike has passed.
-    const w = (t: number): number => defendGeometry.weight(timing, t);
+    function w(t: number): number {
+      return defendGeometry.weight(timing, t);
+    }
 
     // Whole-body evasions: the head's displacement in the trunk's lean and
     // the root's dip and shift.
@@ -229,28 +264,37 @@ export namespace defendGeometry {
     const clear: number = m.headRadius + fist + 0.04;
     // The lean that moves the eyes `lateral` off the hips' vertical; a
     // displacement past the trunk's own length is no lean at all.
-    const tilt = (lateral: number): number =>
-      defendGeometry.tilt(lateral, trunkLength);
+    function tilt(lateral: number): number {
+      return defendGeometry.tilt(lateral, trunkLength);
+    }
     let shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let roll: number = 0;
     let pitch: number = 0;
     if (p.kind === "slip") {
-      shift = AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(across, outside * 0.3 * clear), {
-        x: 0,
-        y: -0.02 * m.stature,
-        z: 0,
-      });
+      shift = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(across, outside * 0.3 * clear),
+        {
+          x: 0,
+          y: -0.02 * m.stature,
+          z: 0,
+        },
+      );
       roll =
-        sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) * tilt(0.7 * clear);
+        sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) *
+        tilt(0.7 * clear);
     } else if (p.kind === "roll") {
-      shift = AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(across, outside * 0.3 * clear), {
-        x: 0,
-        y: -2 * m.headRadius,
-        z: 0,
-      });
+      shift = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(across, outside * 0.3 * clear),
+        {
+          x: 0,
+          y: -2 * m.headRadius,
+          z: 0,
+        },
+      );
       pitch = 15;
       roll =
-        sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) * tilt(0.5 * clear);
+        sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) *
+        tilt(0.5 * clear);
     } else if (p.kind === "sway") {
       shift = AutoMovieEngineVector3.scale(
         { x: incoming.x, y: 0, z: incoming.z },
@@ -293,19 +337,19 @@ export namespace defendGeometry {
         left: checking !== "left",
         right: checking !== "right",
       });
-    const base: (k: number, seconds: number) => IAutoMovieMotionHumanPosture = (
-      k: number,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    function base(k: number, seconds: number): IAutoMovieMotionHumanPosture {
       return {
-        root: AutoMovieEngineVector3.add(entry.root, AutoMovieEngineVector3.scale(movement, k)),
+        root: AutoMovieEngineVector3.add(
+          entry.root,
+          AutoMovieEngineVector3.scale(movement, k),
+        ),
         yaw: entry.yaw,
         pitch: entry.pitch + pitch * k,
         roll: entry.roll + roll * k,
         joints: { ...joints },
         limbs: footwork?.legs(seconds) ?? legs(),
       };
-    };
+    }
     return {
       contacts: windows(checking, timing, footwork),
       posture: (
@@ -356,7 +400,10 @@ export namespace defendGeometry {
               ? AutoMovieEngineMotionSampling.minimumJerkShare(
                   (t - footwork.release) /
                     (timing.begin + timing.movement - footwork.release),
-                ) - AutoMovieEngineMotionSampling.minimumJerkShare((t - timing.hold) / timing.recovery)
+                ) -
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (t - timing.hold) / timing.recovery,
+                )
               : k;
           limbs[limb] = {
             point: AutoMovieEngineVector3.lerp(from.point, goal.point, share),
@@ -423,16 +470,18 @@ export namespace defendGeometry {
           side === checking
             ? (support?.release ?? timing.begin) / timing.duration
             : 1;
-        const plant = (
+        function plant(
           from: number,
           to: number,
-        ): IAutoMovieMotionHumanContactWindow => ({
-          part: `${side}Foot`,
-          kind: "plant",
-          from,
-          to,
-          support: { kind: "ground" },
-        });
+        ): IAutoMovieMotionHumanContactWindow {
+          return {
+            part: `${side}Foot`,
+            kind: "plant",
+            from,
+            to,
+            support: { kind: "ground" },
+          };
+        }
         return [
           ...(from <= to ? [plant(from, to)] : []),
           ...(side === checking ? [plant(1, 1)] : []),

@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysicalFloorChainTarget,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysicalFloorChainTarget,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalProfile,
@@ -137,21 +137,24 @@ export function test_engine_physics_solve_physical_floor_chain_target(): void {
       | "iterations"
     >,
   ): number {
-    const result: ReturnType<typeof AutoMovieEnginePhysicalFloorChainTarget.solve> =
-      AutoMovieEnginePhysicalFloorChainTarget.solve({
-        profile,
-        targets,
-        chain,
-        contacts: [sole],
-        floor: plane,
-        tolerance,
-        ...options,
-      });
+    const result: ReturnType<
+      typeof AutoMovieEnginePhysicalFloorChainTarget.solve
+    > = AutoMovieEnginePhysicalFloorChainTarget.solve({
+      profile,
+      targets,
+      chain,
+      contacts: [sole],
+      floor: plane,
+      tolerance,
+      ...options,
+    });
     const pose: IAutoMovieRigidTransform = result.targets[sole]!;
-    const world: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-      point: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(pose.position, AutoMovieEngineQuaternion.rotateVector(pose.rotation, point));
+    function world(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        pose.position,
+        AutoMovieEngineQuaternion.rotateVector(pose.rotation, point),
+      );
+    }
     const gap: number =
       Math.min(
         ...corners(false).map(

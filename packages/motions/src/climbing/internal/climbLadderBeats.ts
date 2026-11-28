@@ -148,10 +148,7 @@ export namespace climbLadderBeats {
         },
       );
     const duration: number = beat * (2 + count * 4);
-    const clock: IAutoMovieMotionClock = motionClock(
-      duration,
-      instants,
-    );
+    const clock: IAutoMovieMotionClock = motionClock(duration, instants);
     const reaching: (seconds: number) => number = motionClock.prepare(
       clock,
       "start",
@@ -161,10 +158,10 @@ export namespace climbLadderBeats {
     /*
      * Find the first interval whose landing has yet to happen.
      */
-    const nextMove = (
+    function nextMove(
       limb: IAutoMovieMotionHumanClimbLadder.Limb,
       seconds: number,
-    ): number => {
+    ): number {
       const own: IMove[] = moves[limb];
       let low: number = 0;
       let high: number = own.length;
@@ -174,27 +171,29 @@ export namespace climbLadderBeats {
         else high = middle;
       }
       return low;
-    };
+    }
 
     /*
      * Evaluate the known interval without retaining the sampled limb state.
      */
-    const rung = (
+    function rung(
       limb: IAutoMovieMotionHumanClimbLadder.Limb,
       seconds: number,
       next: number,
-    ): IReading => {
+    ): IReading {
       const base: number = limb.endsWith("Hand") ? reach : 0;
       const own: IMove[] = moves[limb];
       const move: IMove | undefined = own[next];
       if (move !== undefined && seconds > move.from)
         return {
           index: base + move.n,
-          u: AutoMovieEngineMotionSampling.minimumJerkShare((seconds - move.from) / (move.to - move.from)),
+          u: AutoMovieEngineMotionSampling.minimumJerkShare(
+            (seconds - move.from) / (move.to - move.from),
+          ),
           moving: true,
         };
       return { index: base + (own[next - 1]?.n ?? 0), u: 1, moving: false };
-    };
+    }
 
     return {
       beat,

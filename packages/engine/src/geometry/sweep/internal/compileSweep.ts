@@ -14,6 +14,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { checkSweepFeature } from "./checkSweepFeature";
 import { compileSweepFeature } from "./compileSweepFeature";
 import { compileSweepGuide } from "./compileSweepGuide";
@@ -24,7 +25,6 @@ import { orientSweep } from "./orientSweep";
 import { parameterizeSweepSection } from "./parameterizeSweepSection";
 import { pathSweepTransport } from "./pathSweepTransport";
 import { sampleSweepSection } from "./sampleSweepSection";
-import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 
 /*
  * Compile a sweep into an evaluable surface.
@@ -87,19 +87,12 @@ import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
  * Returns: The compiled surface.
  * Error when the spine is refused by `frameSweepSpine`, a
  * section by `sampleSweepSection`, a station, guide or feature is
- * out of range, unordered or not finite, or two guides share a direction;
+ * out of range or unordered, or two guides share a direction;
  * and, when a row is first evaluated, when a profile, guide, feature or scale
  * query is non-positive or not finite.
  */
-export const compileSweep: (
-  sweep: IAutoMovieSweep,
-) => IAutoMovieSweepSurface = (
-  sweep: IAutoMovieSweep,
-): IAutoMovieSweepSurface => {
-  const transport: IAutoMovieSweepTransport = loadSweepSpine(
-    sweep.spine,
-    true,
-  );
+export function compileSweep(sweep: IAutoMovieSweep): IAutoMovieSweepSurface {
+  const transport: IAutoMovieSweepTransport = loadSweepSpine(sweep.spine, true);
   const path: IAutoMovieSweepPath = pathSweepTransport(transport);
   const stations: IAutoMovieSweep.IStation[] = sweep.stations;
   if (stations.length === 0)
@@ -109,7 +102,7 @@ export const compileSweep: (
       throw new Error(
         `sweep station ${k} must lie on the spine, at from 0 to 1`,
       );
-    if (k > 0 && !(s.at > stations[k - 1]!.at))
+    if (k > 0 && s.at <= stations[k - 1]!.at)
       throw new Error(`sweep station ${k} does not follow station ${k - 1}`);
   });
   const knots: number[] = stations.map(
@@ -212,8 +205,7 @@ export const compileSweep: (
     const d: number = Math.floor(x) % DIRECTIONS;
     const t: number = x - Math.floor(x);
     const value: number = r[d]! * (1 - t) + r[(d + 1) % DIRECTIONS]! * t;
-    if (!(value > 0))
-      throw new Error(`sweep profile is not positive and finite at u ${u}`);
+    if (value <= 0) throw new Error(`sweep profile is not positive at u ${u}`);
     return value;
   }
   function directional(u: number, v: number): number {
@@ -222,10 +214,8 @@ export const compileSweep: (
     let r: number = own;
     for (const feature of features)
       r += feature.displacement(u, angle, own, path.length, guided);
-    if (!(r > 0))
-      throw new Error(
-        `featured sweep is not positive and finite at u ${u}, v ${v}`,
-      );
+    if (r <= 0)
+      throw new Error(`featured sweep is not positive at u ${u}, v ${v}`);
     return r;
   }
   function scaleAt(input: number): number {
@@ -260,13 +250,10 @@ export const compileSweep: (
     const y: number = p.y * k;
     // A finite scale and section point can overflow their product.
     if (overflowsBinary64(x) || overflowsBinary64(y))
-      throw new Error("scaled sweep section is not finite");
+      throw new Error("scaled sweep section overflows");
     const length: number = Math.hypot(x, y);
-    if (
-      (length === 0 && (p.x !== 0 || p.y !== 0)) ||
-      overflowsBinary64(length)
-    )
-      throw new Error("scaled sweep section radius is not positive and finite");
+    if ((length === 0 && (p.x !== 0 || p.y !== 0)) || overflowsBinary64(length))
+      throw new Error("scaled sweep section radius vanishes or overflows");
     return { x, y };
   }
   function profile(input: number, v: number): number {
@@ -281,7 +268,7 @@ export const compileSweep: (
     const value: number = scaleAt(u) * shape;
     // A finite scale and profile can overflow their product.
     if (value < 0 || (shape > 0 && value === 0) || overflowsBinary64(value))
-      throw new Error("scaled sweep radius is not positive and finite");
+      throw new Error("scaled sweep radius is not positive or overflows");
     return value;
   }
 
@@ -295,9 +282,7 @@ export const compileSweep: (
     if (s.rotation === undefined) return;
     const q: IAutoMovieQuaternion = s.rotation;
     if (Math.hypot(q.x, q.y, q.z, q.w) === 0)
-      throw new Error(
-        "sweep station rotation must be a finite non-zero quaternion",
-      );
+      throw new Error("sweep station rotation must be a non-zero quaternion");
     orientation.given[k] = 1;
     orientation.rotations.set([q.x, q.y, q.z, q.w], 4 * k);
   });
@@ -319,7 +304,10 @@ export const compileSweep: (
     const p: IAutoMovieSweepSection.IPoint = section(u, v, loop);
     return AutoMovieEngineVector3.add(
       f.origin,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(f.x, p.x), AutoMovieEngineVector3.scale(f.y, p.y)),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(f.x, p.x),
+        AutoMovieEngineVector3.scale(f.y, p.y),
+      ),
     );
   }
   function along(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
@@ -335,14 +323,16 @@ export const compileSweep: (
       point(u, v + STEP, loop),
       point(u, v - STEP, loop),
     );
-    return AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(around, along(u, v, loop)));
+    return AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(around, along(u, v, loop)),
+    );
   }
   return {
     sweep,
     path,
     step: STEP,
     loops: byParameter ? loops.length : 1,
-    feature: (index: number, t: number): { u: number; v: number } => {
+    feature: (index: number, t: number): ICompileSweepFeatureResult => {
       const feature: IAutoMovieCompileSweepFeatureOutput | undefined =
         features[index];
       if (feature === undefined)
@@ -359,7 +349,7 @@ export const compileSweep: (
     normal,
     along,
   };
-};
+}
 
 /*
  * Directions each section is sampled in; the radius between two is linear in
@@ -480,7 +470,7 @@ function guide(
   const out: Float64Array = new Float64Array(n);
   for (let d: number = 0; d < n; ++d) {
     out[d] = base[d]! + correction((2 * Math.PI * d) / n);
-    if (!(out[d]! > 0))
+    if (out[d]! <= 0)
       throw new Error(
         `sweep guides make the section's radius vanish at u = ${u}`,
       );
@@ -499,3 +489,8 @@ interface ICompiledLoop {
  * One compiled silhouette guide.
  */
 type ICompiledGuide = IAutoMovieCompileSweepGuideOutput;
+
+interface ICompileSweepFeatureResult {
+  u: number;
+  v: number;
+}

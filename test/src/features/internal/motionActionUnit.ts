@@ -3,7 +3,10 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVerdicts,
+} from "@automovie/motions";
 
 import type { motionComplaints } from "./motionComplaints";
 
@@ -110,12 +113,12 @@ export namespace motionActionUnit {
   }
 
   /**
-   * The shipped bounds' findings (`AutoMovieMotionHumanVerdicts`, the limits a take is judged
-   * by) that are one action's own: every finding the report places in this
-   * action and occurrence, a finding between two people that involves the
-   * performer within the span, and a continuity finding within one frame of the
-   * span's either end, whatever action it is placed in, since a cut belongs to
-   * both actions it joins.
+   * The shipped bounds' findings (`AutoMovieMotionHumanVerdicts`, the limits a
+   * take is judged by) that are one action's own: every finding the report
+   * places in this action and occurrence, a finding between two people that
+   * involves the performer within the span, and a continuity finding within one
+   * frame of the span's either end, whatever action it is placed in, since a
+   * cut belongs to both actions it joins.
    *
    * The report is read over the span widened by more than two frames, as
    * `assertTakeClean` reads an action. An overlay is placed in the action it
@@ -146,16 +149,14 @@ export namespace motionActionUnit {
         (s: IAutoMovieMotionHumanSegment): boolean =>
           s.id === act.id && s.index <= act.index,
       ).length;
-    const report: IAutoMovieMotionHumanVerdicts.IReport = AutoMovieMotionHumanVerdicts.read(
-      take,
-      RATE,
-      {
+    const report: IAutoMovieMotionHumanVerdicts.IReport =
+      AutoMovieMotionHumanVerdicts.read(take, RATE, {
         from: Math.max(0, span.from - MARGIN),
         to: Math.min(take.duration, span.to + MARGIN),
-      },
-    );
-    const within: (seconds: number) => boolean = (seconds: number): boolean =>
-      seconds >= span.from - FRAME && seconds <= span.to + FRAME;
+      });
+    function within(seconds: number): boolean {
+      return seconds >= span.from - FRAME && seconds <= span.to + FRAME;
+    }
     return report.findings.filter(
       (f: IAutoMovieMotionHumanVerdicts.IFinding): boolean => {
         const people: string[] = f.subject.split("+");

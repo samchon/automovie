@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -55,34 +59,37 @@ export function drawFromCarrierOver(
     undefined,
     new Set<AutoMovieHumanoidBone>([frame]),
   ).get(frame)!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(at.worldRotation);
-  const local: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-    p: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(p, at.worldPosition));
-  const turn: (q: IAutoMovieQuaternion) => IAutoMovieQuaternion = (
-    q: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(inverse, q));
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    at.worldRotation,
+  );
+  function local(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(p, at.worldPosition),
+    );
+  }
+  function turn(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(inverse, q),
+    );
+  }
   const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
     context,
     duration,
   );
   const part: IAutoMovieMotionHumanContactWindow["part"] = `${side}Hand`;
-  const goal: (
+  function goal(
     wrist: IAutoMovieMotionHumanPrehension.ITransport,
     elbow: IAutoMovieVector3,
     t: number,
-  ) => IAutoMovieHumanLimbGoal = (
-    wrist: IAutoMovieMotionHumanPrehension.ITransport,
-    elbow: IAutoMovieVector3,
-    t: number,
-  ): IAutoMovieHumanLimbGoal => ({
-    point: local(wrist.wrist(t)),
-    rotation: turn(wrist.turn(t)),
-    bend: local(elbow),
-    on: frame,
-  });
+  ): IAutoMovieHumanLimbGoal {
+    return {
+      point: local(wrist.wrist(t)),
+      rotation: turn(wrist.turn(t)),
+      bend: local(elbow),
+      on: frame,
+    };
+  }
   return {
     duration,
     events: [
@@ -136,7 +143,9 @@ export function drawFromCarrierOver(
         to: 1,
         travel: (seconds: number): number =>
           AutoMovieEngineVector3.length(line) *
-          AutoMovieEngineMotionSampling.minimumJerk(Math.min(1, Math.max(0, seconds / duration))).s,
+          AutoMovieEngineMotionSampling.minimumJerk(
+            Math.min(1, Math.max(0, seconds / duration)),
+          ).s,
       },
     ],
     holds: [

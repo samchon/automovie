@@ -16,15 +16,11 @@
  * numbers each as `IAutoMovieSweepTransport.frame` writes them; only read.
  * Returns: Cubic metres.
  */
-export const integrateSweepVolume: (
+export function integrateSweepVolume(
   moments: Float64Array,
   scales: Float64Array,
   frames: Float64Array,
-) => number = (
-  moments: Float64Array,
-  scales: Float64Array,
-  frames: Float64Array,
-): number => {
+): number {
   const steps: number = scales.length;
   let volume: number = 0;
   for (let i: number = 0; i < steps; ++i) {
@@ -41,19 +37,22 @@ export const integrateSweepVolume: (
           moments[3 * i + 2]! * change(frames, a, b, m, 6));
   }
   return volume;
-};
+}
 
 /*
  * The change from frame `a` to frame `b` of the vector at offset `k`, the
  * origin or an axis, against frame `m`'s normal.
  */
-const change = (
+function change(
   frames: Float64Array,
   a: number,
   b: number,
   m: number,
   k: number,
-): number =>
-  frames[m + 9]! * (frames[b + k]! - frames[a + k]!) +
-  frames[m + 10]! * (frames[b + k + 1]! - frames[a + k + 1]!) +
-  frames[m + 11]! * (frames[b + k + 2]! - frames[a + k + 2]!);
+): number {
+  return (
+    frames[m + 9]! * (frames[b + k]! - frames[a + k]!) +
+    frames[m + 10]! * (frames[b + k + 1]! - frames[a + k + 1]!) +
+    frames[m + 11]! * (frames[b + k + 2]! - frames[a + k + 2]!)
+  );
+}

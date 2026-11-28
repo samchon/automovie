@@ -41,32 +41,35 @@ export async function test_motions_perform_played_cue(): Promise<void> {
       ],
     },
   };
-  const resolve = (
+  function resolve(
     end: number,
     clipped?: number,
-  ): IAutoMovieMotionHumanPerformanceState => ({
-    ...state,
-    anchors: new Map([["seat", { ...segment, subject: "actor" }]]),
-    schedule: {
-      duration: 6,
-      entries: [{ ...state.schedule.entries[0]!, start: 3, end }],
-    },
-    clipped:
-      clipped === undefined ? new Map() : new Map([[segment.entry, clipped]]),
-    cues: { "intended-seat": [{ name: "contact", seconds: 4 }] },
-  });
+  ): IAutoMovieMotionHumanPerformanceState {
+    return {
+      ...state,
+      anchors: new Map([["seat", { ...segment, subject: "actor" }]]),
+      schedule: {
+        duration: 6,
+        entries: [{ ...state.schedule.entries[0]!, start: 3, end }],
+      },
+      clipped:
+        clipped === undefined ? new Map() : new Map([[segment.entry, clipped]]),
+      cues: { "intended-seat": [{ name: "contact", seconds: 4 }] },
+    };
+  }
   const full: IAutoMovieMotionHumanPerformanceState = resolve(6);
   const exact: IAutoMovieMotionHumanPerformanceState = resolve(4);
   const early: IAutoMovieMotionHumanPerformanceState = resolve(6, 3.75);
-  const contact = (
+  function contact(
     self: IAutoMovieMotionHumanPerformanceState,
     index: number,
-  ): number =>
-    HumanPerformanceLayers.instant(self, {
+  ): number {
+    return HumanPerformanceLayers.instant(self, {
       of: "seat",
       event: "contact",
       index,
     });
+  }
 
   TestValidator.equals("second played contact", contact(full, 1), 5);
   TestValidator.equals(

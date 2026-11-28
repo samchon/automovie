@@ -146,10 +146,7 @@ export namespace walkLocomoteGround {
       resolution?: Resolution,
     ): walkReach.IGround =>
       ground(context, flights, descents, t, feet, amount, hips, resolution);
-    const settleEnd: (side: AutoMovieHumanSide, t: number) => void = (
-      side: AutoMovieHumanSide,
-      t: number,
-    ): void => {
+    function settleEnd(side: AutoMovieHumanSide, t: number): void {
       ends.set(
         `${side}:${t}`,
         settle(t, {
@@ -157,7 +154,7 @@ export namespace walkLocomoteGround {
           right: context.steps.foot("right", t),
         }).feet[side],
       );
-    };
+    }
     const end: IGround["end"] = (
       side: AutoMovieHumanSide,
       t: number,
@@ -179,8 +176,9 @@ export namespace walkLocomoteGround {
       // toe-off ankle stands below the heel the stance's rule raises, and
       // claimed from it the pelvis dropped at every toe-off.
       if (context.gait.swing > 1) {
-        const sampled: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-          AutoMovieEngineKinematics.preparePoseResolution();
+        const sampled: ReturnType<
+          typeof AutoMovieEngineKinematics.preparePoseResolution
+        > = AutoMovieEngineKinematics.preparePoseResolution();
         flights.set(`${swing.side}:${swing.off}`, [
           reaching(
             context,
@@ -194,8 +192,9 @@ export namespace walkLocomoteGround {
           reaching(context, swing.side, swing, 1, sampled),
         ]);
       } else if (context.support === undefined) {
-        const sampled: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> =
-          AutoMovieEngineKinematics.preparePoseResolution();
+        const sampled: ReturnType<
+          typeof AutoMovieEngineKinematics.preparePoseResolution
+        > = AutoMovieEngineKinematics.preparePoseResolution();
         descents.set(
           `${swing.side}:${swing.off}`,
           walkDescent.plan((u: number): number =>
@@ -219,7 +218,7 @@ export namespace walkLocomoteGround {
     // Each knot's exact settling, read by both courses: kept for this
     // preparation alone.
     const solved: Map<number, walkReach.IGround> = new Map();
-    const exact = (t: number): walkReach.IGround => {
+    function exact(t: number): walkReach.IGround {
       const known: walkReach.IGround | undefined = solved.get(t);
       if (known !== undefined) return known;
       const amount: number = context.steps.amount(t);
@@ -238,7 +237,7 @@ export namespace walkLocomoteGround {
       );
       solved.set(t, out);
       return out;
-    };
+    }
     const lowering: (seconds: number) => number[] =
       walkLocomoteLowering.prepare(
         context.steps.duration,
@@ -332,7 +331,9 @@ function ground(
   hips: Hips,
   resolution: Resolution,
 ): walkReach.IGround {
-  const read: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> | undefined =
+  const read:
+    | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+    | undefined =
     resolution === undefined
       ? undefined
       : prepareHumanPoseResolution.read(resolution);
@@ -425,7 +426,9 @@ function reaching(
   side: AutoMovieHumanSide,
   swing: Pick<walkLocomoteSwings.ISwing, "off" | "on">,
   u: number,
-  resolution?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
+  resolution?: ReturnType<
+    typeof AutoMovieEngineKinematics.preparePoseResolution
+  >,
   current?: IReachAt,
   ankle?: IAutoMovieVector3,
 ): number {

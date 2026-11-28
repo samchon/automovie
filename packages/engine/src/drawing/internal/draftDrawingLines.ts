@@ -14,15 +14,15 @@ import {
 } from "@automovie/interface";
 
 import { compareRenderIds } from "../../render/internal/compareRenderIds";
+import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon";
+import { AutoMovieEngineDrawingRoles } from "../AutoMovieEngineDrawingRoles";
 import { boundaryShellTriangles } from "./boundaryShellTriangles";
+import { clipDrawingTriangles } from "./clipDrawingTriangles";
 import { drawingCutEdges } from "./drawingCutEdges";
 import { drawingElementTriangles } from "./drawingElementTriangles";
 import { drawingPlaneDistance } from "./drawingPlaneDistance";
 import { drawingRange } from "./drawingRange";
 import { drawingSilhouetteEdges } from "./drawingSilhouetteEdges";
-import { clipDrawingTriangles } from "./clipDrawingTriangles";
-import { AutoMovieEngineDrawingEpsilon } from "../AutoMovieEngineDrawingEpsilon";
-import { AutoMovieEngineDrawingRoles } from "../AutoMovieEngineDrawingRoles";
 import { projectDrawingPoint } from "./projectDrawingPoint";
 import { roundDrawingPoint } from "./roundDrawingPoint";
 
@@ -54,9 +54,9 @@ import { roundDrawingPoint } from "./roundDrawingPoint";
  * Parameter props.drawn: Whether a kind and space pass the view's filters.
  * Returns: The sorted lines and the count of undrawable elements.
  */
-export const draftDrawingLines = (
+export function draftDrawingLines(
   props: IAutoMovieDraftDrawingLines.IProps,
-): IAutoMovieDraftDrawingLines.IResult => {
+): IAutoMovieDraftDrawingLines.IResult {
   const { environment, view, frame, design, cut, drawn } = props;
   const drawables: IDrawable[] = [];
   let unresolvedModels: number = 0;
@@ -84,7 +84,7 @@ export const draftDrawingLines = (
   const drafted: IAutoMovieDrawingLine[] = [];
   for (const drawable of drawables) {
     if (drawable.triangles.length === 0) continue;
-    const distance: { min: number; max: number } = drawingRange(
+    const distance: IDraftDrawingLinesDistance = drawingRange(
       cornerDistances(frame, drawable.triangles),
     );
     if (cut && distance.min > AutoMovieEngineDrawingEpsilon) {
@@ -110,7 +110,7 @@ export const draftDrawingLines = (
     lines: [...unique.values()].sort(compareLines),
     unresolvedModels,
   };
-};
+}
 
 /*
  * One thing the view draws, reduced to what drafting needs to know about it.
@@ -125,26 +125,30 @@ interface IDrawable {
 /*
  * An element placed in the world, carrying its own kind and space.
  */
-const elementDrawable = (
+function elementDrawable(
   design: IAutoMovieDrawingDesignIndex,
   element: IAutoMovieBuiltElement,
   model: IAutoMovieModel,
-): IDrawable => ({
-  id: element.id,
-  kind: element.kind,
-  space: element.space,
-  triangles: drawingElementTriangles(design, element, model),
-});
+): IDrawable {
+  return {
+    id: element.id,
+    kind: element.kind,
+    space: element.space,
+    triangles: drawingElementTriangles(design, element, model),
+  };
+}
 
 /*
  * A face-only boundary's closed slab, carrying its first space.
  */
-const boundaryDrawable = (boundary: IAutoMovieBuiltBoundary): IDrawable => ({
-  id: boundary.id,
-  kind: boundary.kind,
-  space: boundary.spaces[0]!,
-  triangles: boundaryShellTriangles(boundary.face!),
-});
+function boundaryDrawable(boundary: IAutoMovieBuiltBoundary): IDrawable {
+  return {
+    id: boundary.id,
+    kind: boundary.kind,
+    space: boundary.spaces[0]!,
+    triangles: boundaryShellTriangles(boundary.face!),
+  };
+}
 
 /*
  * Every triangle corner's signed distance from the cut plane.
@@ -163,13 +167,13 @@ function* cornerDistances(
 /*
  * Draft a drawable's silhouette in one role, clipped unless it is overhead.
  */
-const draftSilhouette = (
+function draftSilhouette(
   lines: IAutoMovieDrawingLine[],
   drawable: IDrawable,
   role: AutoMovieDrawingRole,
   frame: IAutoMovieDrawingFrame,
   cut: boolean,
-): void => {
+): void {
   const kept: readonly IAutoMovieDrawingTriangle[] =
     cut && role !== "overhead"
       ? clipDrawingTriangles(frame, drawable.triangles)
@@ -180,28 +184,31 @@ const draftSilhouette = (
     if (cut && onPlane(frame, edge.from) && onPlane(frame, edge.to)) continue;
     draftEdge(lines, drawable, role, frame, edge);
   }
-};
+}
 
 /*
  * Whether a world point lies on the cut plane within tolerance.
  */
-const onPlane = (
+function onPlane(
   frame: IAutoMovieDrawingFrame,
   point: IAutoMovieVector3,
-): boolean =>
-  Math.abs(drawingPlaneDistance(frame, point)) <=
-  AutoMovieEngineDrawingEpsilon;
+): boolean {
+  return (
+    Math.abs(drawingPlaneDistance(frame, point)) <=
+    AutoMovieEngineDrawingEpsilon
+  );
+}
 
 /*
  * Project, round and orient one edge, dropping it when it has no length.
  */
-const draftEdge = (
+function draftEdge(
   lines: IAutoMovieDrawingLine[],
   drawable: IDrawable,
   role: AutoMovieDrawingRole,
   frame: IAutoMovieDrawingFrame,
   edge: IAutoMovieDrawingEdge,
-): void => {
+): void {
   const from: IAutoMovieDrawingPoint = roundDrawingPoint(
     projectDrawingPoint(frame, edge.from),
   );
@@ -218,21 +225,23 @@ const draftEdge = (
     from: forward ? from : to,
     to: forward ? to : from,
   });
-};
+}
 
 /*
  * Order two page points by x, then y.
  */
-const comparePoints = (
+function comparePoints(
   left: IAutoMovieDrawingPoint,
   right: IAutoMovieDrawingPoint,
-): number => left.x - right.x || left.y - right.y;
+): number {
+  return left.x - right.x || left.y - right.y;
+}
 
 /*
  * The identity of one stroke: its role, layer, owner and oriented points.
  */
-const lineKey = (line: IAutoMovieDrawingLine): string =>
-  JSON.stringify([
+function lineKey(line: IAutoMovieDrawingLine): string {
+  return JSON.stringify([
     line.role,
     line.layer,
     line.owner,
@@ -241,17 +250,26 @@ const lineKey = (line: IAutoMovieDrawingLine): string =>
     line.to.x,
     line.to.y,
   ]);
+}
 
 /*
  * Canonical stroke order: role precedence, layer, owner, then points.
  */
-const compareLines = (
+function compareLines(
   left: IAutoMovieDrawingLine,
   right: IAutoMovieDrawingLine,
-): number =>
-  AutoMovieEngineDrawingRoles.indexOf(left.role) -
-    AutoMovieEngineDrawingRoles.indexOf(right.role) ||
-  compareRenderIds(left.layer, right.layer) ||
-  compareRenderIds(left.owner, right.owner) ||
-  comparePoints(left.from, right.from) ||
-  comparePoints(left.to, right.to);
+): number {
+  return (
+    AutoMovieEngineDrawingRoles.indexOf(left.role) -
+      AutoMovieEngineDrawingRoles.indexOf(right.role) ||
+    compareRenderIds(left.layer, right.layer) ||
+    compareRenderIds(left.owner, right.owner) ||
+    comparePoints(left.from, right.from) ||
+    comparePoints(left.to, right.to)
+  );
+}
+
+interface IDraftDrawingLinesDistance {
+  min: number;
+  max: number;
+}

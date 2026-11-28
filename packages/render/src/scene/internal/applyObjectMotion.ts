@@ -32,14 +32,13 @@ import { applySampledObjectMotion } from "./applySampledObjectMotion";
  * must restore staged bases itself (the engine's `resolveFrame` falls back to
  * rest instead: it owns node rests; this helper does not).
  */
-export const applyObjectMotion: (
+export function applyObjectMotion(
   clip: IAutoMovieClip,
   seconds: number,
   resolve: (node: string) => THREE.Object3D | undefined,
-) => void = (
-  clip: IAutoMovieClip,
-  seconds: number,
-  resolve: (node: string) => THREE.Object3D | undefined,
-): void => {
-  applySampledObjectMotion(AutoMovieEngineSequence.sampleClip(clip, seconds), resolve);
-};
+): void {
+  applySampledObjectMotion(
+    AutoMovieEngineSequence.sampleClip(clip, seconds),
+    resolve,
+  );
+}

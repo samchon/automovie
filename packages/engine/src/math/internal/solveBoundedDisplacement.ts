@@ -46,12 +46,7 @@ export function solveBoundedDisplacement(
     throw new Error(
       "Displacement needs positive masses and matching upper bounds.",
     );
-  const bounds: {
-    indices: number[];
-    weights: number[];
-    lower: number;
-    upper: number;
-  }[] = Array.from(
+  const bounds: ISolveBoundedDisplacementBound[] = Array.from(
     input.upper,
     (
       upper: number,
@@ -68,12 +63,7 @@ export function solveBoundedDisplacement(
       upper,
     }),
   );
-  const problem: {
-    diagonal: readonly number[];
-    linear: number[];
-    rows: IAutoMovieQuadraticRow[];
-    initial: readonly number[];
-  } = {
+  const problem: ISolveBoundedDisplacementProblem = {
     diagonal: input.mass,
     linear: input.mass.map((): number => 0),
     rows: [
@@ -96,7 +86,7 @@ export function solveBoundedDisplacement(
     status: number | null = null;
   for (let rounds: number = 0; ; rounds++) {
     let violation: number = 0;
-    const worst: Map<number, { index: number; error: number }> = new Map<
+    const worst: Map<number, ISolveBoundedDisplacementWorstEntry> = new Map<
       number,
       { index: number; error: number }
     >();
@@ -115,7 +105,7 @@ export function solveBoundedDisplacement(
       );
       violation = Math.max(violation, error);
       if (selected.has(i) || error <= input.tolerance) continue;
-      const previous: { index: number; error: number } | undefined =
+      const previous: ISolveBoundedDisplacementPrevious | undefined =
         worst.get(group);
       if (previous === undefined || error > previous.error)
         worst.set(group, { index: i, error });
@@ -171,7 +161,7 @@ export function solveBoundedDisplacement(
               lower: number | null;
               upper: number | null;
             } => {
-              const columns: { id: number; weight: number }[] = row.indices
+              const columns: ISolveBoundedDisplacementColumn[] = row.indices
                 .map(
                   (id: number, j: number): { id: number; weight: number } => ({
                     id,
@@ -222,4 +212,33 @@ export function solveBoundedDisplacement(
       travel[id] = Math.max(0, Math.min(input.upper[id], solved.primal[i]));
     }
   }
+}
+
+interface ISolveBoundedDisplacementBound {
+  indices: number[];
+  weights: number[];
+  lower: number;
+  upper: number;
+}
+
+interface ISolveBoundedDisplacementProblem {
+  diagonal: readonly number[];
+  linear: number[];
+  rows: IAutoMovieQuadraticRow[];
+  initial: readonly number[];
+}
+
+interface ISolveBoundedDisplacementWorstEntry {
+  index: number;
+  error: number;
+}
+
+interface ISolveBoundedDisplacementPrevious {
+  index: number;
+  error: number;
+}
+
+interface ISolveBoundedDisplacementColumn {
+  id: number;
+  weight: number;
 }

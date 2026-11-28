@@ -6,7 +6,7 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
   IAutoMovieMark,
-  IAutoMovieMotionHumanVerdicts,
+  IAutoMoviePathLocomotion,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalProfile,
@@ -14,13 +14,14 @@ import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieShot,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import type {
+  AutoMovieRenderInspection,
+  AutoMovieRenderInspectionCamera,
   IAutoMovieRenderDrawScene,
   IAutoMovieRenderDrawView,
   IAutoMovieRenderObservePlacedSceneCheck,
   IAutoMovieRenderSelectPlacedChecksContinuity,
-  AutoMovieRenderInspectionCamera,
-  AutoMovieRenderInspection,
 } from "@automovie/render";
 import type * as THREE from "three";
 
@@ -108,7 +109,9 @@ export interface IFilmProduction {
    */
   inspectionCamera?: (
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
-  ) => Parameters<typeof AutoMovieRenderInspectionCamera.observePlaced>[0]["targets"];
+  ) => Parameters<
+    typeof AutoMovieRenderInspectionCamera.observePlaced
+  >[0]["targets"];
 
   /**
    * The film's human performance and the entity path of each performer, so a
@@ -123,7 +126,7 @@ export interface IFilmProduction {
    * @evidenceExclude contracts/development/implementation.md#principled-implementation The film owns the performance; this signature has no algorithm. The signature returns the film's own performance without providing a fallback.
    * @evidenceExclude contracts/development/implementation.md#efficient-algorithms The film owns the performance; this signature has no body. The signature chooses no traversal or allocation strategy. The reader of the mount asks once per run and keeps the report. The signature acquires no resources; the film owns the performance's lifetime.
    */
-  humanPerformance?: () => IAutoMovieMotionHumanVerdicts.ISource;
+  humanPerformance?: () => AutoMovieMotionHumanVerdicts.ISource;
 
   /**
    * The film's camera response as last placed: exposure in EV100, white
@@ -160,11 +163,11 @@ export interface IFilmProduction {
    * right after each placement, a transition shot's and a sub-frame sample's
    * included, before each picture of the Viewer, a capture or the delivered
    * video: draw the placed shot's surface feeds with `renderFeeds` of the
-   * surface graphics `prepareSurfaceGraphics` returned, resolving each
-   * feed camera by id and passing the film's `optics` for the same placement,
-   * so a screen shows an exposed picture rather than raw scene light. It must
-   * leave the renderer's render target as it found it. Absent, no feed is drawn
-   * and a feed layer shows an empty target.
+   * surface graphics `prepareSurfaceGraphics` returned, resolving each feed
+   * camera by id and passing the film's `optics` for the same placement, so a
+   * screen shows an exposed picture rather than raw scene light. It must leave
+   * the renderer's render target as it found it. Absent, no feed is drawn and a
+   * feed layer shows an empty target.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States when the work runs, which placement it serves, for which pictures, what it draws, the renderer state it must keep and what absence shows.
    * @evidenceExclude contracts/development/implementation.md#principled-implementation The film owns its feeds; this signature has no algorithm. The signature draws film-owned feeds without providing a fallback.
@@ -270,25 +273,31 @@ export interface IFilmProduction {
    * second and leaves the film camera untouched.
    */
   views?: Readonly<
-    Record<
-      string,
-      (seconds: number) => IAutoMovieRenderDrawView
-    >
+    Record<string, (seconds: number) => IAutoMovieRenderDrawView>
   >;
 
   /**
    * Optional inspection marks of the film at an exact second: what its owners
    * locate, such as the construction curves of its built forms from
-   * `markConstructionCurves`. They are drawn only when an inspection's
-   * `marks` parameter names their kinds, in the Viewer and in a capture alike,
-   * and are asked for right after the drawn second's last placement, the shot
-   * the picture shows most of, so they describe that shot.
+   * `markConstructionCurves`. They are drawn only when an inspection's `marks`
+   * parameter names their kinds, in the Viewer and in a capture alike, and are
+   * asked for right after the drawn second's last placement, the shot the
+   * picture shows most of, so they describe that shot.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States what the marks locate, when they are drawn, when they are asked for and which placement they describe.
    * @evidenceExclude contracts/development/implementation.md#principled-implementation A signature has no body; the film that implements it answers.
    * @evidenceExclude contracts/development/implementation.md#efficient-algorithms A signature has no body; the film that implements it answers.
    */
   marks?: (seconds: number) => readonly IAutoMovieMark[];
+
+  /**
+   * Optional baked path walks, so an inspection trail of a walking node shows
+   * its authored route, requested and effective pace and path baseline beside
+   * the placed motion. Supply each
+   * `AutoMovieEngineMotionTrajectory.followPathMotion` result the film plays
+   * with the node it moves and the clock it starts on.
+   */
+  pathWalks?: readonly IFilmProduction.IPathWalk[];
 
   /**
    * Places every displayed object and the camera for an exact film second.
@@ -333,4 +342,27 @@ export interface IFilmProduction {
    * @evidenceExclude contracts/development/implementation.md#efficient-algorithms A signature has no body; the film that implements it answers.
    */
   dispose(): void;
+}
+
+export namespace IFilmProduction {
+  /** One baked path walk whose route and baseline inspection trails read. */
+  export interface IPathWalk {
+    /** Stable route identity within its played occurrence. */
+    readonly id: string;
+
+    /** Inspection path of the node the locomotion moves, such as an actor root. */
+    readonly path: string;
+
+    /** Shot id whose local clock the clip runs on; absent for the film clock. */
+    readonly shot?: string;
+
+    /** Second on that clock at which the clip's time zero plays. */
+    readonly startSeconds: number;
+
+    /** Pace requested from `followPathMotion`, metres per second. */
+    readonly requestedSpeed: number;
+
+    /** The baked walk `followPathMotion` returned. */
+    readonly locomotion: IAutoMoviePathLocomotion;
+  }
 }

@@ -68,8 +68,9 @@ export function motionHumanTouchStancePrimitives(
               write: correction.write,
             },
           ];
-    const share: (seconds: number) => number = (seconds: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+    function share(seconds: number): number {
+      return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+    }
     const channels: AutoMovieMotionHumanChannel[] =
       raise > 0
         ? ["root", "trunk", "leftLeg", "rightLeg"]

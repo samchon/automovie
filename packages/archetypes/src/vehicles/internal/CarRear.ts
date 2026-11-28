@@ -1,11 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
 import { CarBody } from "./CarBody";
+import { CarRecipe } from "./CarRecipe";
 
 /*
  * What a car carries behind its cabin, built on `CarBody`'s layout: a sedan's
@@ -40,7 +39,8 @@ export namespace CarRear {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const width: number = l.d.width!;
     const length: number = l.back - l.rear;
     const middle: number = (l.back + l.rear) / 2;
@@ -125,7 +125,8 @@ export namespace CarRear {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const width: number = l.d.width!;
     const bulkhead: number = CarBody.bulkhead(l);
     const opening: number = l.d.sideDoorWidth!;
@@ -186,7 +187,8 @@ export namespace CarRear {
     >,
     l: CarBody.ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const inner: number = l.d.bedWidth!;
     const floor: number = l.d.bedFloor!;
     const length: number = l.d.bedLength!;
@@ -233,7 +235,7 @@ export namespace CarRear {
         v(0, 1, 0),
       ),
       extent: null,
-      travel: AutoMovieArchetypeCar.TAILGATE,
+      travel: CarRecipe.TAILGATE,
       parts: ["tailgate"],
     });
     builder.affordance({

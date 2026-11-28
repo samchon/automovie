@@ -23,22 +23,18 @@ export function sampleIrradianceVolume(
 ): [number, number, number] {
   const { volume, point, normal }: IAutoMovieSampleIrradianceVolume.IProps =
     props;
-  const axis: (
+  function axis(
     value: number,
     origin: number,
     count: number,
-  ) => [number, number, number] = (
-    value: number,
-    origin: number,
-    count: number,
-  ): [number, number, number] => {
+  ): [number, number, number] {
     const g: number = Math.max(
       0,
       Math.min(count - 1, (value - origin) / volume.spacing),
     );
     const low: number = Math.min(Math.floor(g), Math.max(count - 2, 0));
     return [low, Math.min(low + 1, count - 1), g - low];
-  };
+  }
   const [x0, x1, fx]: [number, number, number] = axis(
     point.x,
     volume.min.x,
@@ -72,10 +68,7 @@ export function sampleIrradianceVolume(
         const probe: IAutoMovieIrradianceProbe | undefined =
           volume.probes[i + volume.counts.x * (j + volume.counts.y * k)];
         if (weight === 0 || probe === undefined || !probe.valid) continue;
-        const e: [number, number, number] = irradianceOf(
-          probe,
-          normal,
-        );
+        const e: [number, number, number] = irradianceOf(probe, normal);
         sum[0] += weight * e[0];
         sum[1] += weight * e[1];
         sum[2] += weight * e[2];

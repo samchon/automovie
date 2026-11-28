@@ -4,12 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { WasherDrum } from "./WasherDrum";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
+import { WasherDrum } from "./WasherDrum";
 
 /*
  * The parts and contacts the named appliance producers build from their drawn
@@ -65,15 +63,7 @@ export namespace ApplianceConstruction {
    * - `plinth`, `fascia`: a cooker's drawn plinth and control fascia; `panel`: a
    *   washing machine's control panel, above its door.
    */
-  export const ESTIMATES: Readonly<{
-    wall: number;
-    door: number;
-    handle: number;
-    shelf: number;
-    plinth: number;
-    fascia: number;
-    panel: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     wall: 0.04,
     door: 0.05,
     handle: 0.04,
@@ -393,9 +383,15 @@ export namespace ApplianceConstruction {
       height - E.panel / 2,
       body,
     );
-    builder.rod("dial", 0.03, dial, AutoMovieEngineVector3.add(dial, v(0, 0, 0.03)), {
-      color: METAL,
-    });
+    builder.rod(
+      "dial",
+      0.03,
+      dial,
+      AutoMovieEngineVector3.add(dial, v(0, 0, 0.03)),
+      {
+        color: METAL,
+      },
+    );
     builder.affordance({
       id: "door",
       kind: "hinge",
@@ -426,6 +422,17 @@ export namespace ApplianceConstruction {
       frame: AutoMovieArchetypeFrame.upright(v(0, height, depth / 2)),
       extent: rectangle(width, depth),
     });
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    wall: number;
+    door: number;
+    handle: number;
+    shelf: number;
+    plinth: number;
+    fascia: number;
+    panel: number;
   }
 }
 

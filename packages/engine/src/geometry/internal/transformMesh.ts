@@ -1,4 +1,5 @@
 import {
+  type IAutoMovieBinary64Dyadic,
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalSource,
   type IAutoMovieMeshTransform,
@@ -9,6 +10,7 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { decomposeFiniteBinary64 } from "../../math/internal/decomposeFiniteBinary64";
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { resolveMeshPhysicalVertices } from "../../math/internal/resolveMeshPhysicalVertices";
 import { triangleIndicesOf } from "./triangleIndicesOf";
 
@@ -55,16 +57,13 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * buffer is always present.
  * Error when the mesh is skinned, its indices are incomplete or out of
  * range, its physical correspondence is malformed before or after placement,
- * a placement field is not finite, the rotation is not unit within 1e-6, or a
+ * the rotation is not unit within 1e-6, or a
  * scale component is zero.
  */
-export const transformMesh: (
+export function transformMesh(
   mesh: IAutoMovieMesh,
   transform: IAutoMovieMeshTransform,
-) => IAutoMovieMesh = (
-  mesh: IAutoMovieMesh,
-  transform: IAutoMovieMeshTransform,
-): IAutoMovieMesh => {
+): IAutoMovieMesh {
   if (mesh.skin !== null)
     throw new Error("procedural mesh transform does not accept skinning");
   const triangles: number[] = triangleIndicesOf(mesh, "mesh transform");
@@ -86,17 +85,9 @@ export const transformMesh: (
     rotation.z,
     rotation.w,
   );
-  if (
-    !Number.isFinite(rotationLength) ||
-    Math.abs(rotationLength - 1) > UNIT_QUATERNION_EPSILON
-  )
+  if (Math.abs(rotationLength - 1) > UNIT_QUATERNION_EPSILON)
     throw new Error("mesh transform rotation must be a unit quaternion");
   const scale: IAutoMovieVector3 = transform.scale ?? { x: 1, y: 1, z: 1 };
-  if (
-    !AutoMovieEngineVector3.isFinite(translation) ||
-    !AutoMovieEngineVector3.isFinite(scale)
-  )
-    throw new Error("mesh transform translation and scale must be finite");
   if (scale.x === 0 || scale.y === 0 || scale.z === 0)
     throw new Error("mesh transform scale may not collapse an axis");
   const positions: number[] = [];
@@ -106,8 +97,6 @@ export const transformMesh: (
       y: mesh.positions[index + 1]!,
       z: mesh.positions[index + 2]!,
     };
-    if (!AutoMovieEngineVector3.isFinite(position))
-      throw new Error("mesh transform positions must be finite");
     const placed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
       {
@@ -119,7 +108,8 @@ export const transformMesh: (
     const x: number = placed.x + translation.x,
       y: number = placed.y + translation.y,
       z: number = placed.z + translation.z;
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+    // Detects overflow of this code's own placement, not an invalid input.
+    if (!representable({ x, y, z }))
       throw new Error("mesh transform positions must remain finite");
     positions.push(x, y, z);
   }
@@ -131,15 +121,15 @@ export const transformMesh: (
       y: source[index + 1]!,
       z: source[index + 2]!,
     };
-    if (!AutoMovieEngineVector3.isFinite(normal))
-      throw new Error("mesh transform normals must be complete finite triples");
     let inverse: IAutoMovieVector3 = {
       x: normal.x / scale.x,
       y: normal.y / scale.y,
       z: normal.z / scale.z,
     };
+    // The first condition detects overflow of this code's own inverse scale,
+    // not an invalid input; the rest select the underflow recovery.
     if (
-      !AutoMovieEngineVector3.isFinite(inverse) ||
+      !representable(inverse) ||
       (normal.x !== 0 && Math.abs(inverse.x) < MINIMUM_NORMAL) ||
       (normal.y !== 0 && Math.abs(inverse.y) < MINIMUM_NORMAL) ||
       (normal.z !== 0 && Math.abs(inverse.z) < MINIMUM_NORMAL)
@@ -148,14 +138,16 @@ export const transformMesh: (
     let turned: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(rotation, inverse),
     );
-    if (!AutoMovieEngineVector3.isFinite(turned))
+    // Both checks detect overflow of this code's own rotation, not an invalid
+    // input; the first retries from the prenormalized direction.
+    if (!representable(turned))
       turned = AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(
           rotation,
           AutoMovieEngineVector3.normalize(inverse),
         ),
       );
-    if (!AutoMovieEngineVector3.isFinite(turned))
+    if (!representable(turned))
       throw new Error("mesh transform normals must remain finite");
     normals.push(turned.x, turned.y, turned.z);
   }
@@ -196,7 +188,7 @@ export const transformMesh: (
   if (result.physicalVertices !== undefined)
     resolveMeshPhysicalVertices(result);
   return result;
-};
+}
 
 /*
  * Largest admitted distance of a placement rotation's norm from one.
@@ -208,25 +200,51 @@ function inverseScaleDirection(
   normal: IAutoMovieVector3,
   scale: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const ratios = (["x", "y", "z"] as const).map((axis) => {
-    const numerator = decomposeFiniteBinary64(normal[axis]);
-    const denominator = decomposeFiniteBinary64(scale[axis]);
-    return {
-      value: Number(numerator.significand) / Number(denominator.significand),
-      exponent: numerator.exponent - denominator.exponent,
-    };
-  });
+  const ratios: IScaledRatio[] = (["x", "y", "z"] as const).map(
+    (axis: "x" | "y" | "z"): IScaledRatio => {
+      const numerator: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(
+        normal[axis],
+      );
+      const denominator: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(
+        scale[axis],
+      );
+      return {
+        value: Number(numerator.significand) / Number(denominator.significand),
+        exponent: numerator.exponent - denominator.exponent,
+      };
+    },
+  );
   let common: number = -Infinity;
   for (const ratio of ratios)
     if (ratio.value !== 0) common = Math.max(common, ratio.exponent);
-  const read = ({ value, exponent }: (typeof ratios)[number]): number => {
+  function read({ value, exponent }: IScaledRatio): number {
     if (value === 0) return value;
     const power: number = exponent - common;
     return power < -1022
       ? value * 2 ** -1022 * 2 ** (power + 1022)
       : value * 2 ** power;
-  };
+  }
   return { x: read(ratios[0]!), y: read(ratios[1]!), z: read(ratios[2]!) };
+}
+
+/*
+ * One axis's normal-over-scale quotient as a significand ratio and a binary
+ * exponent, so the common exponent can be chosen before rounding.
+ */
+interface IScaledRatio {
+  value: number;
+  exponent: number;
+}
+
+/*
+ * Whether a vector this code computed is still representable binary64.
+ */
+function representable(vector: IAutoMovieVector3): boolean {
+  return !(
+    overflowsBinary64(vector.x) ||
+    overflowsBinary64(vector.y) ||
+    overflowsBinary64(vector.z)
+  );
 }
 
 const MINIMUM_NORMAL: number = 2 ** -1022;

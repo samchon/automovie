@@ -323,7 +323,7 @@ export namespace poleVaultSwing {
         samples.push(next);
         return { samples, length, failure: null };
       }
-      if (!(rate > 0) && angle < props.upright)
+      if (rate <= 0 && angle < props.upright)
         return {
           samples,
           length,

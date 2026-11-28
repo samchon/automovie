@@ -109,7 +109,7 @@ export namespace HumanTravelLeaf {
         const body: IAutoMovieMotionHumanBody = context.body;
         const side: AutoMovieHumanSide = context.params.hand ?? "right";
         const seconds: number = context.params.duration;
-        if (!(seconds > TAKE))
+        if (seconds <= TAKE)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "duration",
@@ -128,8 +128,8 @@ export namespace HumanTravelLeaf {
           context.params.door,
         );
         const id: string = context.params.handle;
-        const rest: IOpenDoorRest | undefined = door.prop.points[id];
-        if (rest === undefined)
+        const declared: IOpenDoorRest | undefined = door.prop.points[id];
+        if (declared === undefined)
           throw new AutoMovieMotionHumanRefusal({
             kind: "affordance",
             axis: "handle",
@@ -141,17 +141,17 @@ export namespace HumanTravelLeaf {
             reason: `${context.params.door} has no point ${id} to take hold of`,
             fix: "name one of the door's points",
           });
+        // Bound after narrowing: the hoisted `handle` below reads it.
+        const rest: IOpenDoorRest = declared;
         const affordance: IAutoMovieAffordance | undefined =
           door.prop.affordances?.find(
             (a: IAutoMovieAffordance): boolean => a.id === id,
           );
 
         // The handle at a film second: the moving point the door knows, or its rest point carried by the door's frame; its axis is its rest frame's +X carried by the door's frame.
-        const handle: (
+        function handle(
           film: number,
-        ) => Parameters<typeof HumanMountRider.hold>[3] = (
-          film: number,
-        ): Parameters<typeof HumanMountRider.hold>[3] => {
+        ): Parameters<typeof HumanMountRider.hold>[3] {
           const frame: IAutoMovieRigidTransform = door.frame(film);
           const moved: IOpenDoorHandleMoved | undefined = door.prop.point?.(
             id,
@@ -164,11 +164,17 @@ export namespace HumanTravelLeaf {
               moved?.point ??
               AutoMovieEngineVector3.add(
                 frame.position,
-                AutoMovieEngineQuaternion.rotateVector(frame.rotation, rest.point),
+                AutoMovieEngineQuaternion.rotateVector(
+                  frame.rotation,
+                  rest.point,
+                ),
               ),
             normal:
               moved?.normal ??
-              AutoMovieEngineQuaternion.rotateVector(frame.rotation, rest.normal),
+              AutoMovieEngineQuaternion.rotateVector(
+                frame.rotation,
+                rest.normal,
+              ),
             ...(turn === undefined
               ? {}
               : {
@@ -181,7 +187,7 @@ export namespace HumanTravelLeaf {
               ? {}
               : { radius: affordance.aperture / 2 }),
           };
-        };
+        }
         // The body stands while it opens, its sway signed in the opening
         // hand's frame, so a left-handed opening mirrors a right one.
         const validation: ReturnType<typeof prepareHumanPoseResolution> =
@@ -202,23 +208,28 @@ export namespace HumanTravelLeaf {
         const taken: Parameters<typeof HumanMountRider.hold>[3] = handle(
           context.start + TAKE,
         );
-        const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          humanPostureHeading(start),
-          { x: 0, y: 0, z: 1 },
-        );
+        const facing: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(start), {
+            x: 0,
+            y: 0,
+            z: 1,
+          });
         const across: OpenDoorAcross =
           taken.axis !== undefined &&
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(taken.axis, taken.normal), facing) < 0
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.cross(taken.axis, taken.normal),
+            facing,
+          ) < 0
             ? -1
             : 1;
-        const grip: (
+        function grip(
           film: number,
-        ) => Parameters<typeof HumanMountRider.hold>[3] = (
-          film: number,
-        ): Parameters<typeof HumanMountRider.hold>[3] => ({
-          ...handle(film),
-          across,
-        });
+        ): Parameters<typeof HumanMountRider.hold>[3] {
+          return {
+            ...handle(film),
+            across,
+          };
+        }
 
         // The wrist must stay within the arm's reach of the shoulder.
         const bones: ReturnType<typeof poseBones> = poseBones(
@@ -256,25 +267,26 @@ export namespace HumanTravelLeaf {
         const projector: ReturnType<typeof prepareHumanPostureProjection> =
           prepareHumanPostureProjection(body);
         // Where the hold puts the wrist on the handle at a second.
-        const wristAt: (
-          t: number,
-          posture: IAutoMovieMotionHumanPosture,
-          target?: Parameters<typeof HumanMountRider.hold>[3],
-        ) => IAutoMovieVector3 = (
+        function wristAt(
           t: number,
           posture: IAutoMovieMotionHumanPosture,
           target: Parameters<typeof HumanMountRider.hold>[3] = grip(
             context.start + t,
           ),
-        ): IAutoMovieVector3 =>
-          HumanMountRider.hold(body, side, posture, target, 1, {}).arm.point;
+        ): IAutoMovieVector3 {
+          return HumanMountRider.hold(body, side, posture, target, 1, {}).arm
+            .point;
+        }
 
         // A handle the standing arm does not reach as the hand takes it, such
         // as a car door's below the shoulder, is taken leaning toward it, the
         // body lowered over the reach as a pick up lowers it.
         const taking: IAutoMovieVector3 = wristAt(TAKE, start);
         const lowered: pickUpPosture.IStance | null =
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(taking, shoulder)) <= REACH * arm
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(taking, shoulder),
+          ) <=
+          REACH * arm
             ? null
             : // Lowered until the wrist the hold asks is within the bend's near
               // full extension of the arm (`bendLower.REACH`), the reach the
@@ -351,17 +363,18 @@ export namespace HumanTravelLeaf {
 
         // A swing the walk cannot follow is refused with the largest followed;
         // with no walk the standing check above already found where it lost.
-        const heading: (v: IAutoMovieVector3) => number = (
-          v: IAutoMovieVector3,
-        ): number => (Math.atan2(v.x, v.z) * 180) / Math.PI;
+        function heading(v: IAutoMovieVector3): number {
+          return (Math.atan2(v.x, v.z) * 180) / Math.PI;
+        }
         const takenHeading: number = heading(taken.normal);
-        const swing: (t: number) => number = (t: number): number =>
-          Math.abs(
+        function swing(t: number): number {
+          return Math.abs(
             ((((heading(grip(context.start + t).normal) - takenHeading) % 360) +
               540) %
               360) -
               180,
           );
+        }
         const lost: number | undefined =
           walked === null
             ? lostStanding

@@ -50,13 +50,7 @@ export function localSegmentMeetsPerspectiveFrustum(
  * inside is `<= 0`: near, far, right, left, top, bottom in that order.
  */
 function planeValue(
-  frustum: {
-    near: number;
-    far: number;
-    halfX: number;
-    halfY: number;
-    crop: IAutoMovieDeliveryCropNdc;
-  },
+  frustum: IPlaneValueFrustum,
   plane: number,
   point: IAutoMovieVector3,
 ): number {
@@ -74,4 +68,12 @@ function planeValue(
     default:
       return -point.y - frustum.crop.bottom * point.z * frustum.halfY;
   }
+}
+
+interface IPlaneValueFrustum {
+  near: number;
+  far: number;
+  halfX: number;
+  halfY: number;
+  crop: IAutoMovieDeliveryCropNdc;
 }

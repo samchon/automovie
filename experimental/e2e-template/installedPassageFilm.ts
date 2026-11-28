@@ -30,7 +30,12 @@ import type { IFilm } from "../../IFilm";
 import type { IFilmProduction } from "../../IFilmProduction";
 import bodyFixture from "./installedPassageBody.json" with { type: "json" };
 
-type Outcome = "transfer" | "withdraw" | "missing-receiver" | "unready-layout";
+type Outcome =
+  | "transfer"
+  | "withdraw"
+  | "missing-receiver"
+  | "unready-layout"
+  | "left-receiver";
 
 const SUBJECT = "mug";
 const DURATION = 5;
@@ -44,9 +49,10 @@ const GRIP_PAD_OVERLAP = 0.004;
  * hold and complete cut. The receiver raises an open hand before taking the
  * handle. Select a withdrawn offer or an omitted receiver to exercise the
  * declared alternative and a genuine refusal. The independent layout variant
- * asks for an unbound nonparticipating actor. Render observes exterior contacts
- * for each segmented body. The Motion verdict still owns each body's internal
- * motion and clearance.
+ * asks for an unbound nonparticipating actor. The left-hand variant takes the
+ * mug with the hand the right-hand criterion does not name. Render observes
+ * exterior contacts for each segmented body. The Motion verdict still owns each
+ * body's internal motion and clearance.
  *
  * @evidence contracts/development/implementation.md#principled-implementation Drives both polygon bodies and the archetype from the resolved pickup and handover, with one stock receiver hold after transfer. Each body owns its emitted parts and supplies the independent Motion verdict. The giver's named pads may touch the mug body within the pickup, carry and release windows. The receiver's palm may touch the separate handle near closure and while holding it. These exact pairs admit up to 4 mm of local pad contact. Other pairs retain the ordinary collision gate.
  * @evidence contracts/development/implementation.md#efficient-algorithms Construction builds one performance and one scene per mount, indexing the emitted collision ownership and the two performers' contact windows once. Each seek places two prepared bodies, one prop and their retained camera. The host owns the drawing handles and resources until disposal.
@@ -272,7 +278,8 @@ export function installedPassageFilm(
 /**
  * Measure the wrist-to-grip gaps across a played right-hand exchange in metres.
  * Require the receiver's played grip and the continued hold. An absent
- * recipient, withdrawn offer or truncated grip produces no value.
+ * recipient, withdrawn offer, left-hand grip or truncated grip produces no
+ * value.
  *
  * @evidence contracts/development/implementation.md#principled-implementation Admits the resolved right-hand grip within its played segment. Reads the giver's right wrist and the mug body before the grip, then the receiving wrist and neck on both sides of the following hold. A missing actor, grip or sample throws before a favorable value is possible.
  * @evidence contracts/development/implementation.md#efficient-algorithms Resolves one performance and searches one recipient's segment list. Each native sample reads the selected wrist and prop site. The check retains no runtime or handle.
@@ -408,6 +415,10 @@ function stage(outcome: Outcome) {
     at: { x: shoulder.x, y: body.measure.hipHeight + 0.12, z: 0.36 },
     yaw: 0,
   });
+  // The control keeps the same exchange and changes only the receiving hand,
+  // so a right-hand criterion cannot pass on the other hand's grip.
+  const receiverHand: "left" | "right" =
+    outcome === "left-receiver" ? "left" : "right";
   const exchange = AutoMovieMotionHumanChain.mutual(
     AutoMovieMotionHumanMutual.handOver,
     {
@@ -415,14 +426,14 @@ function stage(outcome: Outcome) {
         .stand({ hold: 0.3, sway: 0 })
         .act("pickUp", { prop: SUBJECT, handle: "body", hand: "right" }),
       receiver: AutoMovieMotionHumanChain.subject("receiver")
-        .gesture({ kind: "stopPalm", hand: "right", hold: 0.12 }, "ready")
+        .gesture({ kind: "stopPalm", hand: receiverHand, hold: 0.12 }, "ready")
         .until({ type: "event", event: "retract" }),
     },
     {
       prop: SUBJECT,
       handle: "handle",
       hand: "right",
-      receiverHand: "right",
+      receiverHand,
       outcome: outcome === "withdraw" ? "withdraw" : "transfer",
     },
     "offer",

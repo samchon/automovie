@@ -25,9 +25,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../../compose/internal/AutoMovieMotionHumanArm";
 import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../../law/internal/HumanBound";
 import { HumanMountRider } from "../../../lexicon/internal/HumanMountRider";
@@ -49,17 +49,17 @@ import { admitSnowGlide } from "./admitSnowGlide";
  * infeasible.
  */
 export function planSnowGlide(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.SnowGlide>,
 ): IAutoMovieMotionHumanActionPlan {
-  const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer | undefined =
-    context.params.edgeTransfer;
-  const stroke: IAutoMovieMotionHumanSurface.INordicStroke | undefined =
-    context.params.nordic;
-  admitSnowGlide(context.params.duration, transfer, stroke);
+  const params: IAutoMovieMotionHumanSurface.SnowGlide = context.params;
+  if (params.type === "alpine")
+    admitSnowGlide(params.duration, params.edgeTransfer);
 
   const base: IAutoMovieMotionHumanActionPlan = HumanSurfaceGlide.plan(context);
-  if (transfer === undefined && stroke === undefined) return base;
-  if (transfer !== undefined) {
+  if (params.type === "plain") return base;
+  if (params.type === "alpine") {
+    const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer =
+      params.edgeTransfer;
     return {
       ...base,
       events: [
@@ -107,7 +107,7 @@ export function planSnowGlide(
       },
     };
   }
-  if (stroke === undefined) return base;
+  const stroke: IAutoMovieMotionHumanSurface.INordicStroke = params.nordic;
   const { start: catchAt, end: release }: typeof stroke.window = stroke.window;
   HumanBound.within(
     "nordic.window.start",
@@ -148,7 +148,7 @@ export function planSnowGlide(
   // A pole whose grip moves within it says where; a rigid pole carries its
   // rest point and handle frame on its displayed frame, as a rider's hands
   // read a carried handle (`HumanRideHands`).
-  const read = (at: number): IAutoMovieMotionHumanMountRider.IHoldGrip => {
+  function read(at: number): IAutoMovieMotionHumanMountRider.IHoldGrip {
     const film: number = context.start + at;
     const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       pole.prop.point?.(stroke.grip, film);
@@ -182,7 +182,7 @@ export function planSnowGlide(
         ? {}
         : { axis: AutoMovieEngineQuaternion.rotateVector(rotation, HANDLE) }),
     };
-  };
+  }
   read(catchAt);
   read(release);
   const leg: AutoMovieHumanLimb =
@@ -230,11 +230,14 @@ export function planSnowGlide(
           AutoMovieEngineMotionSampling.minimumJerkShare(
             (at - release) / (duration - release),
           ));
-      const kick: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(foot.rotation!, {
-        x: 0,
-        y: 0,
-        z: -stroke.kick * amount,
-      });
+      const kick: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        foot.rotation!,
+        {
+          x: 0,
+          y: 0,
+          z: -stroke.kick * amount,
+        },
+      );
       return {
         ...posture,
         limbs: {
@@ -279,20 +282,19 @@ export function planSnowGlide(
       HumanMountRider.hold(context.body, stroke.hand, posture, read(at), 1, {})
         .arm,
   });
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: kicked,
-      clock: motionClock(
-        duration,
-        events.map(
-          (event: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
-            name: event.name,
-            seconds: event.share * duration,
-          }),
-        ),
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: kicked,
+    clock: motionClock(
+      duration,
+      events.map(
+        (event: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
+          name: event.name,
+          seconds: event.share * duration,
+        }),
       ),
-      primitives: [arm],
-    });
+    ),
+    primitives: [arm],
+  });
   // The glide writes the whole body: the composed arm is its own, not a
   // channel it leaves to a carrier.
   const { channels: _arm, ...written }: IAutoMovieMotionHumanActionPlan =

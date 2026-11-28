@@ -9,8 +9,8 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieRecoveryEventCurve.controls` gives the four controls of the part of a
- * native cubic that an occurrence uses: the whole net for [0, 1], the
+ * `AutoMovieRecoveryEventCurve.controls` gives the four controls of the part of
+ * a native cubic that an occurrence uses: the whole net for [0, 1], the
  * restriction for a sub-interval, and the reversed controls when it runs
  * backwards.
  *
@@ -45,40 +45,46 @@ export function test_recovery_internal_read_event_curve_controls(): void {
     phaseIntervals: [3],
     spans: [net],
   };
-  const piece = (
+  function piece(
     start: number,
     end: number,
-  ): IAutoMovieRecoveryEventCurvePiece => ({
-    source: {
-      authority: "arc",
-      curve,
-      endpointAuthorities: ["start", "end"],
-      start,
-      end,
-    },
-    width: 1,
-  });
-  const xs = (controls: AutoMovieCubicBezierControls3): number[] =>
-    controls.map((point: readonly number[]): number => point[0]!);
-  const close = (actual: number[], expected: number[]): boolean =>
-    actual.every((value: number, at: number): boolean =>
+  ): IAutoMovieRecoveryEventCurvePiece {
+    return {
+      source: {
+        authority: "arc",
+        curve,
+        endpointAuthorities: ["start", "end"],
+        start,
+        end,
+      },
+      width: 1,
+    };
+  }
+  function xs(controls: AutoMovieCubicBezierControls3): number[] {
+    return controls.map((point: readonly number[]): number => point[0]!);
+  }
+  function close(actual: number[], expected: number[]): boolean {
+    return actual.every((value: number, at: number): boolean =>
       nclose(value, expected[at]!, 1e-12),
     );
+  }
   TestValidator.predicate(
     "the whole curve",
     close(xs(AutoMovieRecoveryEventCurve.controls(piece(0, 1))), [0, 1, 2, 3]),
   );
   TestValidator.predicate(
     "the upper half",
-    close(xs(AutoMovieRecoveryEventCurve.controls(piece(0.5, 1))), [
-      1.5, 2, 2.5, 3,
-    ]),
+    close(
+      xs(AutoMovieRecoveryEventCurve.controls(piece(0.5, 1))),
+      [1.5, 2, 2.5, 3],
+    ),
   );
   TestValidator.predicate(
     "the upper half reversed",
-    close(xs(AutoMovieRecoveryEventCurve.controls(piece(1, 0.5))), [
-      3, 2.5, 2, 1.5,
-    ]),
+    close(
+      xs(AutoMovieRecoveryEventCurve.controls(piece(1, 0.5))),
+      [3, 2.5, 2, 1.5],
+    ),
   );
   TestValidator.error("an empty interval", (): unknown =>
     AutoMovieRecoveryEventCurve.controls(piece(0.5, 0.5)),

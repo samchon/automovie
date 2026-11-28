@@ -88,7 +88,7 @@ export function simulateFluidDomain(
   step: number,
 ): IAutoMovieFluidState {
   const ticks: number = Math.floor(step);
-  if (!(ticks >= 0 && ticks < Infinity && ticks === step))
+  if (ticks < 0 || ticks !== step)
     throw new Error(
       `fluid domain "${domain.id}" cannot be seeked to step ${step}: an absolute step must be a non-negative integer`,
     );
@@ -151,8 +151,8 @@ export function simulateFluidDomain(
           span: dx,
           damping,
         });
-        if (!(Math.abs(speed) < Infinity))
-          throw nonFiniteState(domain.id, index + 1);
+        if (Math.abs(speed) === Infinity)
+          throw overflowedState(domain.id, index + 1);
         velocityX[face] = speed;
         const donor: number = speed > 0 ? left : speed < 0 ? right : -1;
         donorX[face] = donor;
@@ -182,8 +182,8 @@ export function simulateFluidDomain(
           span: dz,
           damping,
         });
-        if (!(Math.abs(speed) < Infinity))
-          throw nonFiniteState(domain.id, index + 1);
+        if (Math.abs(speed) === Infinity)
+          throw overflowedState(domain.id, index + 1);
         velocityZ[face] = speed;
         const donor: number = speed > 0 ? back : speed < 0 ? front : -1;
         donorZ[face] = donor;
@@ -254,8 +254,8 @@ export function simulateFluidDomain(
         const netZ: number = fluxZ[southFace] - fluxZ[southFace + columns];
         const net: number = netX + netZ + (sourceCell[cell] - drainCell[cell]);
         const updated: number = (depth[cell] * area + net) / area;
-        if (!(Math.abs(updated) < Infinity))
-          throw nonFiniteState(domain.id, index + 1);
+        if (Math.abs(updated) === Infinity)
+          throw overflowedState(domain.id, index + 1);
         depth[cell] = updated > 0 ? updated : 0;
       }
   }
@@ -277,11 +277,12 @@ export function simulateFluidDomain(
 }
 
 /*
- * Identify the first tick whose derived velocity or depth cannot be stored.
+ * Identify the first tick whose derived velocity or depth overflowed binary64
+ * and so cannot seed the next tick.
  */
-function nonFiniteState(domain: string, step: number): Error {
+function overflowedState(domain: string, step: number): Error {
   return new Error(
-    `fluid domain "${domain}" produced a non-finite state at step ${step}`,
+    `fluid domain "${domain}" overflowed binary64 at step ${step}`,
   );
 }
 
@@ -296,31 +297,7 @@ function nonFiniteState(domain: string, step: number): Error {
  * inputs can still produce non-finite sums or products. The owning replay
  * checks the returned velocity before it writes the face.
  */
-const faceSpeed: (props: {
-  previous: number;
-  blocked: boolean;
-  bedBefore: number;
-  bedAfter: number;
-  depthBefore: number;
-  depthAfter: number;
-  dry: number;
-  gravity: number;
-  dt: number;
-  span: number;
-  damping: number;
-}) => number = (props: {
-  previous: number;
-  blocked: boolean;
-  bedBefore: number;
-  bedAfter: number;
-  depthBefore: number;
-  depthAfter: number;
-  dry: number;
-  gravity: number;
-  dt: number;
-  span: number;
-  damping: number;
-}): number => {
+function faceSpeed(props: IFaceSpeedProps): number {
   if (props.blocked) return 0;
   const etaBefore: number = props.bedBefore + props.depthBefore;
   const etaAfter: number = props.bedAfter + props.depthAfter;
@@ -333,15 +310,27 @@ const faceSpeed: (props: {
       (props.dt * props.gravity * (etaAfter - etaBefore)) / props.span) /
     props.damping
   );
-};
+}
 
 /*
  * Scalar half-open activity test at the step start; null end is unbounded.
  * Admission belongs to the caller, and the predicate neither retains nor clamps
  * its inputs.
  */
-const active: (start: number, end: number | null, time: number) => boolean = (
-  start: number,
-  end: number | null,
-  time: number,
-): boolean => time >= start && (end === null || time < end);
+function active(start: number, end: number | null, time: number): boolean {
+  return time >= start && (end === null || time < end);
+}
+
+interface IFaceSpeedProps {
+  previous: number;
+  blocked: boolean;
+  bedBefore: number;
+  bedAfter: number;
+  depthBefore: number;
+  depthAfter: number;
+  dry: number;
+  gravity: number;
+  dt: number;
+  span: number;
+  damping: number;
+}

@@ -24,14 +24,17 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { HumanPopulation } from "../../../../packages/motions/src/executable/population/HumanPopulation";
+import type { HumanPopulationEnds } from "../../../../packages/motions/src/executable/population/HumanPopulationEnds";
+import type { HumanPopulationSurvey } from "../../../../packages/motions/src/executable/population/HumanPopulationSurvey";
 
 /**
  * Stock bind measurements reach their displayed and physical surfaces.
  *
- * The average men and women exercise jaw, eye, contact and heel landmarks.
- * The stock ear rays follow their anatomical station and reflect across the
- * median plane. The narrow and broad presets exercise one surveyed axis at common stature. An
- * asymmetric foot checks sided length and preservation of the sole box.
+ * The average men and women exercise jaw, eye, contact and heel landmarks. The
+ * stock ear rays follow their anatomical station and reflect across the median
+ * plane. The narrow and broad presets exercise one surveyed axis at common
+ * stature. An asymmetric foot checks sided length and preservation of the sole
+ * box.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds real population bodies and their polygon and face handles, traces the actual position buffers and profile hulls, and samples the articulated mark, head around its rest pivot and neutral ear rays on both sides.
  * @evidence contracts/development/testing.md#independent-expectations Uses selected population measures, existing jaw and eye joints, head contact rays and declared foot extents transformed to the foot's own yaw. The ear ray is intersected independently against the drawn polygon. The sampled hull and drawing readings are separate values. The comparisons allow Float32 mesh rounding and double-precision ray normalization.
@@ -47,12 +50,12 @@ export function test_human_stock_polygon_landmarks(): void {
     "f-average",
     "asymmetric",
   ]) {
-    const end: HumanPopulation.IEnd = HumanPopulation.ENDS.find(
-      (entry: HumanPopulation.IEnd): boolean =>
+    const end: HumanPopulationEnds.IEnd = HumanPopulation.ENDS.find(
+      (entry: HumanPopulationEnds.IEnd): boolean =>
         entry.name === (name === "asymmetric" ? "f-average" : name),
     )!;
     const params: IAutoMovieHumanParameters = HumanPopulation.params(end);
-    const measures: Record<HumanPopulation.Variable, number> =
+    const measures: Record<HumanPopulationSurvey.Variable, number> =
       HumanPopulation.measures(end);
     const feet: NonNullable<
       NonNullable<IAutoMovieHumanParameters["extremities"]>["feet"]
@@ -69,10 +72,11 @@ export function test_human_stock_polygon_landmarks(): void {
       AutoMovieRenderHumanPolygon.build(input);
     try {
       drawing.object.updateMatrixWorld(true);
-      const bone = (id: string): IAutoMovieHumanBindBone =>
-        input.bones.find(
+      function bone(id: string): IAutoMovieHumanBindBone {
+        return input.bones.find(
           (entry: IAutoMovieHumanBindBone): boolean => entry.bone === id,
         )!;
+      }
       if (name.startsWith("m-")) {
         TestValidator.equals(
           `${name} surveyed breadth`,
@@ -224,6 +228,7 @@ function checkHead(
   );
   const hit: THREE.Vector3 = new THREE.Vector3();
   let centreClearance: number = Infinity;
+  let hits: number = 0;
   const a: THREE.Vector3 = new THREE.Vector3();
   const b: THREE.Vector3 = new THREE.Vector3();
   const c: THREE.Vector3 = new THREE.Vector3();
@@ -235,12 +240,14 @@ function checkHead(
       false,
       hit,
     );
-    if (contact !== null)
+    if (contact !== null) {
       centreClearance = Math.min(centreClearance, -contact.y);
+      ++hits;
+    }
   }
   TestValidator.predicate(
     `${body.skeleton.id} head encloses the neck pivot`,
-    Number.isFinite(centreClearance) && centreClearance > FLOAT32_MARGIN,
+    hits > 0 && centreClearance > FLOAT32_MARGIN,
   );
 
   const leftEye: IAutoMovieHumanBindBone = bone("leftEye");
@@ -254,10 +261,20 @@ function checkHead(
   const station: IAutoMovieVector3 = body.profile.earRayOrigin!;
   const right: IAutoMovieHumanoidSurfaces.IFrame = surfaces.regions.earRight;
   const left: IAutoMovieHumanoidSurfaces.IFrame = surfaces.regions.earLeft;
-  const neutral: IAutoMovieHumanoidSurfaces.IFrame = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceOffset(body.skeleton, body.profile, "earRight", { up: 0, out: 0 });
+  const neutral: IAutoMovieHumanoidSurfaces.IFrame =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceOffset(
+      body.skeleton,
+      body.profile,
+      "earRight",
+      { up: 0, out: 0 },
+    );
   const external = { ...body.profile };
   delete external.earRayOrigin;
-  const fallback: IAutoMovieHumanoidSurfaces.ISurfaces = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces(body.skeleton, external);
+  const fallback: IAutoMovieHumanoidSurfaces.ISurfaces =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces(
+      body.skeleton,
+      external,
+    );
   const outward: THREE.Ray = new THREE.Ray(
     new THREE.Vector3(station.z, station.y, 0),
     new THREE.Vector3(0, 0, -1),
@@ -281,17 +298,32 @@ function checkHead(
   );
   TestValidator.predicate(
     "zero tangent offset follows the same ray",
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(neutral.point, right.point)) < 1e-12 &&
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(neutral.normal, right.normal)) < 1e-12,
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(neutral.point, right.point),
+    ) < 1e-12 &&
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(neutral.normal, right.normal),
+      ) < 1e-12,
   );
-  TestValidator.equals("left ear reflects the right ear", { point: left.point, normal: left.normal }, {
-    point: { ...right.point, x: -right.point.x },
-    normal: { ...right.normal, x: -right.normal.x },
-  });
-  TestValidator.predicate("profiles without the landmark keep the bounds-centre station",
-    Math.abs(fallback.regions.earRight.point.y - (head.min[1] + head.max[1]) / 2) < FLOAT32_MARGIN,
+  TestValidator.equals(
+    "left ear reflects the right ear",
+    { point: left.point, normal: left.normal },
+    {
+      point: { ...right.point, x: -right.point.x },
+      normal: { ...right.normal, x: -right.normal.x },
+    },
   );
-  TestValidator.equals("mouth is independent of the neutral ear station", fallback.regions.mouth, contact);
+  TestValidator.predicate(
+    "profiles without the landmark keep the bounds-centre station",
+    Math.abs(
+      fallback.regions.earRight.point.y - (head.min[1] + head.max[1]) / 2,
+    ) < FLOAT32_MARGIN,
+  );
+  TestValidator.equals(
+    "mouth is independent of the neutral ear station",
+    fallback.regions.mouth,
+    contact,
+  );
   TestValidator.predicate(
     `${body.skeleton.id} attachment and contact share the head frame`,
     Math.abs(anchors.leftEye[0] - (leftEye.position[1] - pivot.position[1])) <

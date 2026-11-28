@@ -47,7 +47,9 @@ export function prepareSupportContactForm(
     for (const side of ["left", "right"] as const)
       if (bones.has(`${side}Toes`))
         feet[side] = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(bones.get(`${side}Toes`)!.worldRotation),
+          AutoMovieEngineQuaternion.inverse(
+            bones.get(`${side}Toes`)!.worldRotation,
+          ),
           { x: 0, y: -1, z: 0 },
         );
   }
@@ -55,9 +57,9 @@ export function prepareSupportContactForm(
   /*
    * A toe's prepared local down.
    */
-  const toeNormal: (side: AutoMovieHumanSide) => IAutoMovieVector3 = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieVector3 => ({ ...feet[side]! });
+  function toeNormal(side: AutoMovieHumanSide): IAutoMovieVector3 {
+    return { ...feet[side]! };
+  }
   return (
     c: IAutoMovieMotionHumanSupport.IContact,
     aimed: IAutoMovieVector3 | null,

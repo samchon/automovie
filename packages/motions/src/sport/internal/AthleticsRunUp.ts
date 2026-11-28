@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -55,7 +58,7 @@ export function AthleticsRunUp(
     z: entry.velocity.linear.z,
   };
   const speed: number = AutoMovieEngineVector3.length(flat);
-  if (!(speed >= minimum) || speed < 1e-9)
+  if (speed < minimum || speed < 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "approach",

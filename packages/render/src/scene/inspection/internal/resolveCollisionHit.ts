@@ -18,12 +18,13 @@ export function resolveCollisionHit(
   props: resolveCollisionHit.IProps,
 ): resolveCollisionHit.IResolution {
   const { hit } = props;
-  if (hit.status === "permitted") return { kind: "permitted" };
+  if (hit.status === "permitted") return { success: true, type: "permitted" };
   if (hit.status === "candidate" && hit.basis === "displayed")
-    return { kind: "clear" };
+    return { success: true, type: "clear" };
   if (hit.status === "confirmed")
     return {
-      kind: "witness",
+      success: true,
+      type: "witness",
       point: hit.point!,
       separation: hit.separation!,
     };
@@ -73,9 +74,12 @@ export namespace resolveCollisionHit {
   /*
    * A permitted pair, or the witness search's outcome.
    */
-  export type IResolution =
-    | { readonly kind: "permitted" }
-    | findCollisionWitness.IOutcome;
+  export type IResolution = IPermitted | findCollisionWitness.IOutcome;
+
+  export interface IPermitted {
+    readonly success: true;
+    readonly type: "permitted";
+  }
 }
 
 /*
@@ -96,11 +100,14 @@ function allowanceLaw(
       ((entry.first === pair.first && entry.second === pair.second) ||
         (entry.first === pair.second && entry.second === pair.first)),
   );
-  const admits = (
+  function admits(
     scope: readonly string[] | undefined,
     joint: string | undefined,
-  ): boolean =>
-    scope === undefined || (joint !== undefined && scope.includes(joint));
+  ): boolean {
+    return (
+      scope === undefined || (joint !== undefined && scope.includes(joint))
+    );
+  }
   return (
     mover: string,
     moverJoint: string | undefined,

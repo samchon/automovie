@@ -27,18 +27,24 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 export function sunDirection(
   props: IAutoMovieSunDirection.IProps,
 ): IAutoMovieVector3 {
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.context.ground.up);
+  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    props.context.ground.up,
+  );
   const north: IAutoMovieVector3 = props.context.north;
   const horizontal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     north,
     AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(north, up)),
   );
-  if (!(AutoMovieEngineVector3.length(horizontal) > PARALLEL * AutoMovieEngineVector3.length(north)))
+  if (
+    AutoMovieEngineVector3.length(horizontal) <=
+    PARALLEL * AutoMovieEngineVector3.length(north)
+  )
     throw new Error(
       "autoMovieSunDirection: context.north is parallel to context.ground.up, so it names no heading on the ground plane.",
     );
 
-  const heading: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(horizontal);
+  const heading: IAutoMovieVector3 =
+    AutoMovieEngineVector3.normalize(horizontal);
   const east: IAutoMovieVector3 = AutoMovieEngineVector3.cross(heading, up);
   const azimuth: number = (props.position.azimuth * Math.PI) / 180;
   const elevation: number = (props.position.elevation * Math.PI) / 180;

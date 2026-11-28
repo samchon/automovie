@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeChessBoard } from "../AutoMovieArchetypeChessBoard";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeChessBoard } from "../AutoMovieArchetypeChessBoard";
 
 /*
  * A chessboard lying flat with a socket on every named square.
@@ -20,7 +18,10 @@ import {
  */
 export function createChessBoard(
   params: AutoMovieArchetypeChessBoard.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeChessBoard.Affordance, AutoMovieArchetypeChessBoard.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeChessBoard.Affordance,
+  AutoMovieArchetypeChessBoard.Dimension
+> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const side: number = 8 * BOARD.square + 2 * BOARD.border;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChessBoard.Dimension> =
@@ -58,20 +59,22 @@ export function createChessBoard(
     depth: side,
   });
   FILES.forEach((file: AutoMovieArchetypeChessBoard.File, i: number): void =>
-    RANKS.forEach((rank: AutoMovieArchetypeChessBoard.Rank, j: number): void => {
-      builder.affordance({
-        id: `${file}${rank}`,
-        kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(
-          v(
-            (i - 3.5) * BOARD.square,
-            BOARD.thickness,
-            (j - 3.5) * BOARD.square,
+    RANKS.forEach(
+      (rank: AutoMovieArchetypeChessBoard.Rank, j: number): void => {
+        builder.affordance({
+          id: `${file}${rank}`,
+          kind: "socket",
+          frame: AutoMovieArchetypeFrame.upright(
+            v(
+              (i - 3.5) * BOARD.square,
+              BOARD.thickness,
+              (j - 3.5) * BOARD.square,
+            ),
           ),
-        ),
-        extent: null,
-      });
-    }),
+          extent: null,
+        });
+      },
+    ),
   );
   return builder.build(BOARD.mass);
 }

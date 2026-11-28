@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -6,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanTravelCar,
@@ -149,7 +153,10 @@ export namespace HumanTravelCar {
         const aside: IAutoMovieMotionHumanSeated.ISeat = {
           ...seat,
           at: {
-            ...AutoMovieEngineVector3.add(centre, AutoMovieEngineVector3.scale(out, depth / 2)),
+            ...AutoMovieEngineVector3.add(
+              centre,
+              AutoMovieEngineVector3.scale(out, depth / 2),
+            ),
             y: seat.at.y,
           },
           yaw: outward,
@@ -176,11 +183,15 @@ export namespace HumanTravelCar {
         /*
          * Move the actual seated endpoint around the fixed seat pivot.
          */
-        const swung = (u: number): IAutoMovieMotionHumanPosture =>
-          carryHumanPosture(end, seatedFrame, {
+        function swung(u: number): IAutoMovieMotionHumanPosture {
+          return carryHumanPosture(end, seatedFrame, {
             position: pivot,
-            rotation: HumanFrame.turn(turn * AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u))),
+            rotation: HumanFrame.turn(
+              turn *
+                AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u)),
+            ),
           });
+        }
         const undocked: IAutoMovieMotionHumanActionPlan["posture"] = (
           t: number,
           channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
@@ -197,10 +208,10 @@ export namespace HumanTravelCar {
 
         // The duck each sampled instant needs, by bisection on the spine's added flexion.
         const top: number = through.at.y + through.height - CLEAR;
-        const ducked = (
+        function ducked(
           posture: IAutoMovieMotionHumanPosture,
           degrees: number,
-        ): IAutoMovieMotionHumanPosture => {
+        ): IAutoMovieMotionHumanPosture {
           const spine: readonly [number, number, number] = posture.joints
             .spine ?? [0, 0, 0];
           return degrees === 0
@@ -212,18 +223,18 @@ export namespace HumanTravelCar {
                   spine: [spine[0] + degrees, spine[1], spine[2]],
                 },
               };
-        };
+        }
         const crownOf: ReturnType<typeof HumanTrunk.preparePoint> =
           HumanTrunk.preparePoint(body, "crown");
-        const over = (
+        function over(
           posture: IAutoMovieMotionHumanPosture,
           resolution: ReturnType<typeof prepareHumanPoseResolution>,
-        ): number => {
+        ): number {
           const crown: IAutoMovieVector3 = crownOf(posture, resolution);
           const beyond: number =
             (crown.x - through.at.x) * out.x + (crown.z - through.at.z) * out.z;
           return beyond > HEAD ? -Infinity : crown.y - top;
-        };
+        }
         const needs: IGetInNeedsItem[] = [];
         for (let k: number = 0; k <= SAMPLES; ++k) {
           const t: number = (k / SAMPLES) * duration;
@@ -234,7 +245,7 @@ export namespace HumanTravelCar {
             undefined,
             resolution,
           );
-          if (!(over(posture, resolution) > 0)) continue;
+          if (over(posture, resolution) <= 0) continue;
 
           // This sample's positive trials change only spine flexion. The raw
           // input is private to this synchronous search and never returned.
@@ -249,12 +260,10 @@ export namespace HumanTravelCar {
             ...posture,
             joints: { ...posture.joints, spine: angles },
           };
-          const overAt: (degrees: number) => number = (
-            degrees: number,
-          ): number => {
+          function overAt(degrees: number): number {
             angles[0] = spine[0] + degrees;
             return over(trial, resolution);
-          };
+          }
           const excess: number = overAt(DUCK);
           if (excess > 0)
             throw new AutoMovieMotionHumanRefusal({
@@ -282,7 +291,7 @@ export namespace HumanTravelCar {
         // A duck is held in full over the interval on either side of its instant and grows and fades over `LEAD` beyond it.
         const spacing: number = duration / SAMPLES;
         const radius: number = LEAD + spacing;
-        const duck = (t: number): number => {
+        function duck(t: number): number {
           let lo: number = 0;
           let hi: number = needs.length;
           while (lo < hi) {
@@ -309,10 +318,12 @@ export namespace HumanTravelCar {
             );
           }
           return most;
-        };
+        }
 
         // The sitting's events and contacts on the longer clock, and the seat borne through the swing.
-        const share = (was: number): number => (was * sat) / duration;
+        function share(was: number): number {
+          return (was * sat) / duration;
+        }
         const events: IAutoMovieMotionEvent[] = [
           ...down.events.map(
             (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
@@ -362,7 +373,9 @@ export namespace HumanTravelCar {
             {
               from: sat,
               to: duration,
-              sample: (t: number): HumanPreparedPlayback.ISample | undefined =>
+              sample: (
+                t: number,
+              ): IAutoMovieMotionHumanPlayback.ISample | undefined =>
                 t > sat
                   ? { posture: ducked(swung((t - sat) / SWING), duck(t)) }
                   : undefined,

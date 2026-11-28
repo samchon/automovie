@@ -14,12 +14,7 @@ export interface IAutoMovieConstructionPortLoop {
    * Positive base ellipse semi-axes. Station is in metres and phase is in
    * radians less than π.
    */
-  semi: {
-    /** Semi-axis along station, metres. */
-    stationMetres: number;
-    /** Semi-axis along phase, radians; strictly between 0 and pi. */
-    phaseRadians: number;
-  };
+  semi: IAutoMovieConstructionPortLoop.ISemi;
 
   /**
    * Sign of the phase component at port clock π/2. Use +1 to follow positive
@@ -33,4 +28,15 @@ export interface IAutoMovieConstructionPortLoop {
    * base ellipse.
    */
   shape?: number[];
+}
+
+/** Named shapes of `IAutoMovieConstructionPortLoop`. */
+export namespace IAutoMovieConstructionPortLoop {
+  /** The `semi` of `IAutoMovieConstructionPortLoop`. */
+  export interface ISemi {
+    /** Semi-axis along station, metres. */
+    stationMetres: number;
+    /** Semi-axis along phase, radians; strictly between 0 and pi. */
+    phaseRadians: number;
+  }
 }

@@ -1,11 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieQuaternion,
@@ -14,15 +16,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  type AutoMovieMotionHumanChain,
   AutoMovieMotionHumanDress,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Shared staging and frame readers for the wardrobe specifications: one
- * trained performer `actor` at the origin with the wardrobe law registered,
- * and readers of a prop's frame in a socket's or a bone's local frame.
+ * Shared staging and frame readers for the wardrobe specifications: one trained
+ * performer `actor` at the origin with the wardrobe law registered, and readers
+ * of a prop's frame in a socket's or a bone's local frame.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the performer, the registered law and the frames the readers convert between.
  * @evidence contracts/development/design.md#principled-representation Positions are metres, times film seconds and frames the public rigid transforms the performance displays.
@@ -44,7 +47,7 @@ export namespace wardrobeFilm {
   export function stage(
     body: IAutoMovieMotionHumanBody,
     props: IAutoMovieMotionHumanProp[],
-    composition: IAutoMovieMotionHumanChain["node"],
+    composition: AutoMovieMotionHumanChain["node"],
   ): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "native-wardrobe",
@@ -218,15 +221,20 @@ export namespace wardrobeFilm {
       mark(span, "release") + 0.005,
     );
     const final: IAutoMovieRigidTransform = film.prop(prop, film.duration);
-    const miss: number = AutoMovieEngineVector3.distance(final.position, destination);
+    const miss: number = AutoMovieEngineVector3.distance(
+      final.position,
+      destination,
+    );
     TestValidator.predicate(
       prop +
         " stays at the staged release frame (placement error " +
         miss +
         " m)",
       miss < 0.075 &&
-        AutoMovieEngineVector3.distance(final.position, released.position) < 0.001 &&
-        AutoMovieEngineQuaternion.angle(final.rotation, released.rotation) < 1e-4,
+        AutoMovieEngineVector3.distance(final.position, released.position) <
+          0.001 &&
+        AutoMovieEngineQuaternion.angle(final.rotation, released.rotation) <
+          1e-4,
     );
   }
 }

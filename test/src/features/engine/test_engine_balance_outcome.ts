@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieResolveBalanceOutcome,
   IAutoMovieVector3,
@@ -9,36 +13,37 @@ import { TestValidator } from "@nestia/e2e";
  * The balance outcome of an impulse on a standing body (#3429):
  * `resolveBalanceOutcome`.
  *
- * Every case stands a body of mass `m` with its centre 1 m over the middle
- * of a square base of half-side `b` = 0.1 m, its pendulum `l` = 1 m long,
- * `ω0 = sqrt(g / l)`, a leg's reach 0.9 m, a foot's half-length 0.13 m as
- * the margin, the first step landing 0.458 s after the impulse and each
- * later step swinging 0.238 s (the forward recovery step's landing and swing
- * that `stagger`'s bounds state), the bodies' masses those of `EXTREMES`'
- * lightest and heaviest (38 and 118 kg) and the average man's (76 kg).
+ * Every case stands a body of mass `m` with its centre 1 m over the middle of a
+ * square base of half-side `b` = 0.1 m, its pendulum `l` = 1 m long, `ω0 =
+ * sqrt(g / l)`, a leg's reach 0.9 m, a foot's half-length 0.13 m as the margin,
+ * the first step landing 0.458 s after the impulse and each later step swinging
+ * 0.238 s (the forward recovery step's landing and swing that `stagger`'s
+ * bounds state), the bodies' masses those of `EXTREMES`' lightest and heaviest
+ * (38 and 118 kg) and the average man's (76 kg).
  *
  * Scenarios:
+ *
  * 1. No impulse on a still body: `absorb`, no step, the velocity unchanged.
- * 2. The absorb bound is `m ω0 b` along the push, within 1e-9 relative, for
- *    pushes along +z, -x and a diagonal; an impulse 1 % under it absorbs and
- *    1 % over it steps.
+ * 2. The absorb bound is `m ω0 b` along the push, within 1e-9 relative, for pushes
+ *    along +z, -x and a diagonal; an impulse 1 % under it absorbs and 1 % over
+ *    it steps.
  * 3. The step bound is `m ω0 (e + d* exp(-ω0 first))` with `e` the centre's
  *    distance to the base's edge along the push and `d* = (reach + margin) a /
- *    (a - 1)`, `a = exp(ω0 step)`, the capture point's fixed point, within
- *    1e-9 relative; 1 % under it steps and 1 % over it falls.
- * 4. Metamorphic: at equal impulse the 118 kg body's velocity change is
- *    38 / 118 of the 38 kg body's within 1e-12 relative, and the heavier
- *    body's outcome is never worse (absorb before step before fall) over a
- *    sweep of 20 impulses.
+ *    (a - 1)`, `a = exp(ω0 step)`, the capture point's fixed point, within 1e-9
+ *    relative; 1 % under it steps and 1 % over it falls.
+ * 4. Metamorphic: at equal impulse the 118 kg body's velocity change is 38 / 118
+ *    of the 38 kg body's within 1e-12 relative, and the heavier body's outcome
+ *    is never worse (absorb before step before fall) over a sweep of 20
+ *    impulses.
  * 5. An impulse applied 0.5 m above the centre along +z changes the angular
- *    momentum by `(p - c) × J`, +x here, within 1e-12; applied at the
- *    centre, by nothing.
- * 6. Steps: between the bounds, the number of capture steps never falls as
- *    the impulse grows; every step lies along the push, the first at most a
- *    reach beyond the base's edge and each later one at most a reach beyond
- *    the last foot's front edge, a reach and a half foot from its centre.
- * 7. A non-positive mass, pendulum, reach, step time or first landing, or
- *    an empty base, is refused.
+ *    momentum by `(p - c) × J`, +x here, within 1e-12; applied at the centre,
+ *    by nothing.
+ * 6. Steps: between the bounds, the number of capture steps never falls as the
+ *    impulse grows; every step lies along the push, the first at most a reach
+ *    beyond the base's edge and each later one at most a reach beyond the last
+ *    foot's front edge, a reach and a half foot from its centre.
+ * 7. A non-positive mass, pendulum, reach, step time or first landing, or an empty
+ *    base, is refused.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the public outcome on closed-form bodies; a velocity change not `J / m`, a bound off its closed form, an outcome that does not flip at its bound, a wrong cross product or a step laid off the push fails.
  * @evidence contracts/development/testing.md#independent-expectations Hof's extrapolated centre against a square base in closed form, the step recurrence's fixed point written out, momentum's `J / m` and the moment `(p - c) × J`.
@@ -60,12 +65,12 @@ export function test_engine_balance_outcome(): void {
     { x: half, y: 0, z: half },
     { x: -half, y: 0, z: half },
   ];
-  const outcome = (
+  function outcome(
     mass: number,
     impulse: IAutoMovieVector3,
     at?: IAutoMovieVector3,
-  ): IAutoMovieResolveBalanceOutcome.IOutcome =>
-    AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+  ): IAutoMovieResolveBalanceOutcome.IOutcome {
+    return AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
       centre,
       velocity: { x: 0, y: 0, z: 0 },
       mass,
@@ -78,8 +83,10 @@ export function test_engine_balance_outcome(): void {
       step,
       first,
     });
-  const close = (a: number, b: number, tolerance: number): boolean =>
-    Math.abs(a - b) <= tolerance * Math.max(1, Math.abs(b));
+  }
+  function close(a: number, b: number, tolerance: number): boolean {
+    return Math.abs(a - b) <= tolerance * Math.max(1, Math.abs(b));
+  }
 
   // 1. Nothing pushes.
   const still: IAutoMovieResolveBalanceOutcome.IOutcome = outcome(76, {
@@ -112,9 +119,15 @@ export function test_engine_balance_outcome(): void {
         findings.push(
           `${mass} kg along ${JSON.stringify(d)}: absorb bound ${read.bounds.absorb}, closed form ${absorb}`,
         );
-      if (outcome(mass, AutoMovieEngineVector3.scale(d, 0.99 * absorb)).outcome !== "absorb")
+      if (
+        outcome(mass, AutoMovieEngineVector3.scale(d, 0.99 * absorb))
+          .outcome !== "absorb"
+      )
         findings.push(`${mass} kg: 1 % under the absorb bound does not absorb`);
-      if (outcome(mass, AutoMovieEngineVector3.scale(d, 1.01 * absorb)).outcome !== "step")
+      if (
+        outcome(mass, AutoMovieEngineVector3.scale(d, 1.01 * absorb))
+          .outcome !== "step"
+      )
         findings.push(`${mass} kg: 1 % over the absorb bound does not step`);
 
       // 3. The step bound.
@@ -124,9 +137,15 @@ export function test_engine_balance_outcome(): void {
         findings.push(
           `${mass} kg: step bound ${read.bounds.step}, closed form ${stepped}`,
         );
-      if (outcome(mass, AutoMovieEngineVector3.scale(d, 0.99 * stepped)).outcome !== "step")
+      if (
+        outcome(mass, AutoMovieEngineVector3.scale(d, 0.99 * stepped))
+          .outcome !== "step"
+      )
         findings.push(`${mass} kg: 1 % under the step bound does not step`);
-      if (outcome(mass, AutoMovieEngineVector3.scale(d, 1.01 * stepped)).outcome !== "fall")
+      if (
+        outcome(mass, AutoMovieEngineVector3.scale(d, 1.01 * stepped))
+          .outcome !== "fall"
+      )
         findings.push(`${mass} kg: 1 % over the step bound does not fall`);
     }
 
@@ -162,7 +181,11 @@ export function test_engine_balance_outcome(): void {
     findings.push(
       `a push 0.5 m above the centre: angular change ${JSON.stringify(above.angular)}, expected (10, 0, 0)`,
     );
-  if (AutoMovieEngineVector3.length(outcome(76, { x: 0, y: 0, z: 20 }).angular) !== 0)
+  if (
+    AutoMovieEngineVector3.length(
+      outcome(76, { x: 0, y: 0, z: 20 }).angular,
+    ) !== 0
+  )
     findings.push("a push at the centre changes the angular momentum");
 
   // 6. Steps grow with the impulse and stay within reach along the push.
@@ -192,7 +215,12 @@ export function test_engine_balance_outcome(): void {
     for (const s of read.steps) {
       if (Math.abs(s.x) > 1e-12)
         findings.push(`${j.toFixed(1)} N s: a step off the push at x ${s.x}`);
-      if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(s, from)) > allowed + 1e-12)
+      if (
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(s, from),
+        ) >
+        allowed + 1e-12
+      )
         findings.push(`${j.toFixed(1)} N s: a step longer than the reach`);
       from = s;
       allowed = reach + margin;

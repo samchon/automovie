@@ -35,8 +35,8 @@ export async function test_motions_sport_two_foot_vertical_contest(): Promise<vo
   const Chain = AutoMovieMotionHumanChain.extend({ verticalContest });
   const at: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const ready = Chain.subject("a").stand({ hold: 0.3 }, "stance");
-  const resolve = (chain: typeof ready): AutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  function resolve(chain: typeof ready): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: "court-witness",
       performers: [
         { subject: "a", body, at, yaw: 0, proficiency: { level: "elite" } },
@@ -44,16 +44,20 @@ export async function test_motions_sport_two_foot_vertical_contest(): Promise<vo
       composition: chain.node,
       laws: [verticalContest],
     });
+  }
 
   const apex = 0.17;
   const take = resolve(
     ready.verticalContest({ apex }, "vertical").stand({ hold: 0.15 }),
   );
   const jump = take.segments("a").find((each) => each.id === "vertical")!;
-  const event = (name: string): number =>
-    jump.start +
-    jump.plan.duration *
-      jump.plan.events.find((each) => each.name === name)!.share;
+  function event(name: string): number {
+    return (
+      jump.start +
+      jump.plan.duration *
+        jump.plan.events.find((each) => each.name === name)!.share
+    );
+  }
   const drive = event("drive");
   const off = event("takeoff");
   const peak = event("apex");
@@ -83,15 +87,15 @@ export async function test_motions_sport_two_foot_vertical_contest(): Promise<vo
     [down, down],
   );
 
-  const sample = (seconds: number) => {
+  function sample(seconds: number) {
     const bones = poseBones(body, take.pose("a", seconds));
-    const contact = (side: "left" | "right", part: "heel" | "mtp") => {
+    function contact(side: "left" | "right", part: "heel" | "mtp") {
       const foot = bones.get(`${side}Foot`)!;
       return HumanFoot.point(body, side, part, {
         ankle: foot.worldPosition,
         rotation: foot.worldRotation,
       });
-    };
+    }
     return {
       centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         body.massModel,
@@ -106,7 +110,7 @@ export async function test_motions_sport_two_foot_vertical_contest(): Promise<vo
         bones.get("rightHand")!.worldPosition.y,
       ],
     };
-  };
+  }
   const standing = sample(jump.start);
   const step = 0.001;
   const g = AutoMovieEngineGravity.STANDARD;
@@ -216,8 +220,9 @@ export async function test_motions_sport_two_foot_vertical_contest(): Promise<vo
       const intervals = ground.map(
         (each) => [each.from * duration, each.to * duration] as const,
       );
-      const distance = (start: number, finish: number): number =>
-        Math.max(start - requested, requested - finish, 0);
+      function distance(start: number, finish: number): number {
+        return Math.max(start - requested, requested - finish, 0);
+      }
       assert.ok(
         intervals.some(
           ([start, finish]) =>

@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { HumanDigitFit } from "./HumanDigitFit";
 import type { HumanLimbPair } from "./HumanLimbPair";
 import { assembleHumanPosture } from "./assembleHumanPosture";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 import { refitHumanPosture } from "./refitHumanPosture";
 import { selectHumanPostureGoals } from "./selectHumanPostureGoals";
 import { turnHumanPosture } from "./turnHumanPosture";
@@ -25,9 +25,9 @@ export function resolveHumanPostureSource(
   posture: IAutoMovieMotionHumanPosture,
   base: IAutoMoviePose | undefined,
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  resolution: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution: IAutoMoviePoseResolution.ISource | undefined,
   requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
-  projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+  projection: IAutoMovieMotionHumanPosture.Projection | undefined,
 ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   return structuredClone(
     solve(
@@ -48,40 +48,6 @@ export function resolveHumanPostureSource(
  */
 export namespace resolveHumanPostureSource {
   /*
-   * A posture's direct part, assembled once: what does not depend on which limb
-   * goals are then fitted. It carries the authored posture, the canonical pose
-   * of its root and clamped direct joints before any fit, and its own limb
-   * goals in world terms; no fitted joint, seed or flag, and fits read the
-   * pose's records without writing them. `fit` and the composition every
-   * resolve runs read all three members.
-   */
-  export interface IAssembled {
-    /*
-     * The posture as authored; its root, heading and rotation turn goals given
-     * later, and its digits are fitted after the limbs.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The root and every rig bone's clamped direct joint, before any limb fit;
-     * fits share its records and leave them unchanged.
-     */
-    pose: IAutoMoviePose;
-
-    /*
-     * The posture's own limb goals, world goals turned by its whole-body
-     * rotation.
-     */
-    limbs: IAutoMovieMotionHumanPosture["limbs"];
-
-    /*
-     * The pose whose joints stood in for unset bones, when the assembly was
-     * made on one.
-     */
-    base?: IAutoMoviePose;
-  }
-
-  /*
    * Assemble a posture's direct part (`assembleHumanPosture`).
    * Parameter body: The performer's body.
    * Parameter posture: The posture.
@@ -99,8 +65,8 @@ export namespace resolveHumanPostureSource {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAssembled {
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ): IAutoMovieMotionHumanPosture.IAssembled {
     const assembled: ReturnType<typeof assembleHumanPosture> =
       assembleHumanPosture(body, posture, base, projection);
     return {
@@ -131,10 +97,10 @@ export namespace resolveHumanPostureSource {
    */
   export function fit(
     body: IAutoMovieMotionHumanBody,
-    assembled: IAssembled,
-    limbs?: IAutoMovieMotionHumanPosture["limbs"],
+    assembled: IAutoMovieMotionHumanPosture.IAssembled,
+    limbs?: IAutoMovieMotionHumanPosture.LimbGoals,
     near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution?: IAutoMoviePoseResolution.ISource,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
     assess?: HumanLimbPair.Assessment,
   ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
@@ -183,9 +149,9 @@ export namespace resolveHumanPostureSource {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
+    resolution: IAutoMoviePoseResolution.ISource | undefined,
     requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
-    projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+    projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
     return solve(
       body,
@@ -221,8 +187,8 @@ export namespace resolveHumanPostureSource {
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    resolution: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+    resolution: IAutoMoviePoseResolution.ISource | undefined,
+    projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
     return solve(
       body,
@@ -245,9 +211,9 @@ function solve(
   raw: IAutoMovieMotionHumanPosture,
   base: IAutoMoviePose | undefined,
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  resolution: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution: IAutoMoviePoseResolution.ISource | undefined,
   requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
-  projection: ReturnType<typeof prepareHumanPostureProjection> | undefined,
+  projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   refit: (
     ...args: Parameters<typeof refitHumanPosture>
   ) => ReturnType<typeof refitHumanPosture>,
@@ -268,9 +234,9 @@ function solve(
  */
 function fitted(
   body: IAutoMovieMotionHumanBody,
-  assembled: resolveHumanPostureSource.IAssembled,
+  assembled: IAutoMovieMotionHumanPosture.IAssembled,
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  resolution: Parameters<typeof prepareHumanPoseResolution>[0],
+  resolution: IAutoMoviePoseResolution.ISource | undefined,
   requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
   refit: (
     ...args: Parameters<typeof refitHumanPosture>

@@ -1,5 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupportCarry, IAutoMovieMotionHumanSurface, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieMotionHumanSurface,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { walk } from "../../gait/internal/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -8,8 +26,8 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
-import { HumanSupportStepPlants } from "./HumanSupportStepPlants";
 import { HumanSupportStepData } from "./HumanSupportStepData";
+import { HumanSupportStepPlants } from "./HumanSupportStepPlants";
 
 /*
  * Step from one support to another, either of which may move: from a fixed
@@ -39,35 +57,36 @@ import { HumanSupportStepData } from "./HumanSupportStepData";
  * arrival lies a step above or below the floor the step leaves.
  */
 export function HumanSupportStep(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): Plan {
-  const { to, from, onto }: Params = context.params;
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISupportStepParams>,
+): IAutoMovieMotionHumanActionPlan {
+  const { to, from, onto }: IAutoMovieMotionHumanSurface.ISupportStepParams =
+    context.params;
 
   /*
    * Resolve the current displayed material frame when the plant named one.
    */
-  const frame = (
+  function frame(
     prop: string,
     at: number,
     site?: string,
-  ): IAutoMovieRigidTransform => {
+  ): IAutoMovieRigidTransform {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
     const seconds: number = context.start + at;
     return (
       (site === undefined ? undefined : reader.site?.(site, seconds)) ??
       reader.frame(seconds)
     );
-  };
+  }
 
   // A point moved by a support's motion between two seconds of the step;
   // the ground keeps it.
-  const moved = (
+  function moved(
     prop: string | undefined,
     begin: number,
     end: number,
     point: IAutoMovieVector3,
     site?: string,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     if (prop === undefined || begin === end) return point;
     const a: IAutoMovieRigidTransform = frame(prop, begin, site);
     const b: IAutoMovieRigidTransform = frame(prop, end, site);
@@ -81,7 +100,7 @@ export function HumanSupportStep(
         ),
       ),
     );
-  };
+  }
 
   // The floor gait is planned at the height the entry stands at, lowered
   // to the floor and raised back. Off the ground that is an ankle's height
@@ -142,25 +161,34 @@ export function HumanSupportStep(
       },
     },
   };
-  const planned = (target: IAutoMovieVector3): Plan => {
-    const floor: Plan = walk.plan({
+  function planned(target: IAutoMovieVector3): IAutoMovieMotionHumanActionPlan {
+    const floor: IAutoMovieMotionHumanActionPlan = walk.plan({
       ...context,
       params: { to: lower.point(target) },
       entry: lowered,
     });
     return {
       ...floor,
-      posture: (...args: Parameters<Plan["posture"]>): Posture =>
+      posture: (
+        ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
+      ): IAutoMovieMotionHumanPosture =>
         HumanSupportCarry.posture(raise, floor.posture(...args)),
     };
-  };
-  const touchdowns = (plan: Plan): number =>
-    Math.max(
+  }
+  function touchdowns(plan: IAutoMovieMotionHumanActionPlan): number {
+    return Math.max(
       0,
       ...plan.contacts
-        .filter((window: Window): boolean => window.kind === "plant")
-        .map((window: Window): number => window.from * plan.duration),
+        .filter(
+          (window: IAutoMovieMotionHumanContactWindow): boolean =>
+            window.kind === "plant",
+        )
+        .map(
+          (window: IAutoMovieMotionHumanContactWindow): number =>
+            window.from * plan.duration,
+        ),
     );
+  }
 
   // How far the entry's soles sit from the declared surface they stand on,
   // which the feet keep when they arrive on a fixed landing.
@@ -185,38 +213,40 @@ export function HumanSupportStep(
     level,
     settled,
   };
-  const assign = (
-    walked: Plan,
+  function assign(
+    walked: IAutoMovieMotionHumanActionPlan,
     land: number,
     leave: number,
-  ): Record<AutoMovieHumanSide, IPlant[]> =>
-    HumanSupportStepPlants.assign(step, walked, land, leave);
+  ): Record<AutoMovieHumanSide, HumanSupportStepPlants.IPlant[]> {
+    return HumanSupportStepPlants.assign(step, walked, land, leave);
+  }
   // The first touchdown on the support arrived on: from then the feet that
   // follow are placed in the world as the support left stood at that
   // second, so the strides off it keep their planned lengths.
-  const arriving = (
-    plants: Record<AutoMovieHumanSide, IPlant[]>,
+  function arriving(
+    plants: Record<AutoMovieHumanSide, HumanSupportStepPlants.IPlant[]>,
     land: number,
-  ): number =>
-    Math.min(
+  ): number {
+    return Math.min(
       land,
-      ...HumanSupportStepData.SIDES.flatMap((side: AutoMovieHumanSide): number[] =>
-        plants[side]
-          .filter((plant: IPlant): boolean => plant.arrived)
-          .map((plant: IPlant): number => plant.down),
+      ...HumanSupportStepData.SIDES.flatMap(
+        (side: AutoMovieHumanSide): number[] =>
+          plants[side]
+            .filter(
+              (plant: HumanSupportStepPlants.IPlant): boolean => plant.arrived,
+            )
+            .map((plant: HumanSupportStepPlants.IPlant): number => plant.down),
       ),
     );
+  }
 
   // Aim where the arrival point will be when the last foot lands, in the
   // frame of the support left as it stood when the first foot left it.
-  let walked: Plan = planned(to);
+  let walked: IAutoMovieMotionHumanActionPlan = planned(to);
   let land: number = touchdowns(walked);
   let leave: number = land;
-  let plants: Record<AutoMovieHumanSide, IPlant[]> = assign(
-    walked,
-    land,
-    leave,
-  );
+  let plants: Record<AutoMovieHumanSide, HumanSupportStepPlants.IPlant[]> =
+    assign(walked, land, leave);
   for (let pass: number = 0; pass < 2; ++pass) {
     leave = arriving(plants, land);
     walked = planned(moved(from, leave, 0, moved(onto, 0, land, to)));
@@ -229,12 +259,15 @@ export function HumanSupportStep(
   // its place as the support left stood when the first foot left it, the
   // point the support arrived on brings there as the last foot lands:
   // where it is at touchdown until then, carried by it after.
-  const borne = (
-    plant: IPlant,
+  function borne(
+    plant: HumanSupportStepPlants.IPlant,
     at: number,
     point: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
-    const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, plant.shift);
+  ): IAutoMovieVector3 {
+    const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      point,
+      plant.shift,
+    );
     if (plant.site !== undefined) {
       // Meet the deck at touchdown, then travel in that material frame.
       const touchdown: IAutoMovieVector3 = plant.arrived
@@ -256,23 +289,23 @@ export function HumanSupportStep(
           moved(from, 0, leave, shifted),
         )
       : moved(from, 0, at, shifted);
-  };
+  }
 
   // One foot's carry at a second: its plant's, or between two plants a
   // minimum-jerk blend from the one it leaves to the one it lands on.
-  const carry = (
+  function carry(
     side: AutoMovieHumanSide,
     at: number,
     point: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
-    const list: IPlant[] = plants[side];
+  ): IAutoMovieVector3 {
+    const list: HumanSupportStepPlants.IPlant[] = plants[side];
     if (list.length === 0) return moved(from, 0, at, point);
     const share: number = at / duration;
     for (let k: number = 0; k < list.length; ++k) {
-      const plant: IPlant = list[k]!;
+      const plant: HumanSupportStepPlants.IPlant = list[k]!;
       if (share < plant.window.from) {
         if (k === 0) return borne(plant, at, point);
-        const before: IPlant = list[k - 1]!;
+        const before: HumanSupportStepPlants.IPlant = list[k - 1]!;
         const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
           (share - before.window.to) / (plant.window.from - before.window.to),
         );
@@ -285,10 +318,10 @@ export function HumanSupportStep(
       if (share <= plant.window.to) return borne(plant, at, point);
     }
     return borne(list[list.length - 1]!, at, point);
-  };
+  }
   // How much a foot bears at a second: fully in a plant, easing to nothing
   // over `EASE` seconds from its plant's edges as it swings.
-  const bearing = (side: AutoMovieHumanSide, at: number): number => {
+  function bearing(side: AutoMovieHumanSide, at: number): number {
     let nearest: number = Infinity;
     for (const plant of plants[side]) {
       const from: number = plant.window.from * duration;
@@ -297,11 +330,11 @@ export function HumanSupportStep(
       nearest = Math.min(nearest, Math.abs(at - from), Math.abs(at - to));
     }
     return Math.max(0, 1 - nearest / HumanSupportStepData.EASE);
-  };
+  }
   // The body goes with the feet that bear it: the stance foot's support in
   // single support, both shares in double support, so a stance leg is never
   // stretched by the other foot's support moving.
-  const body = (at: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
+  function body(at: number, point: IAutoMovieVector3): IAutoMovieVector3 {
     const left: number = bearing("left", at);
     const right: number = bearing("right", at);
     return AutoMovieEngineVector3.lerp(
@@ -309,27 +342,29 @@ export function HumanSupportStep(
       carry("right", at, point),
       left + right === 0 ? 0.5 : right / (left + right),
     );
-  };
+  }
 
   // How far a support turns about the vertical between two seconds of the
   // step, degrees; the ground does not turn.
-  const turnOf = (
+  function turnOf(
     prop: string | undefined,
     begin: number,
     end: number,
     site?: string,
-  ): number => {
+  ): number {
     if (prop === undefined || begin === end) return 0;
     const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       frame(prop, end, site).rotation,
       AutoMovieEngineQuaternion.inverse(frame(prop, begin, site).rotation),
     );
-    return (2 * Math.atan2(delta.y, delta.w)) / AutoMovieEngineQuaternion.DEG2RAD;
-  };
+    return (
+      (2 * Math.atan2(delta.y, delta.w)) / AutoMovieEngineQuaternion.DEG2RAD
+    );
+  }
 
   // How far a plant's support has turned the foot by a second, and one
   // foot's turn blended between its plants as its carry is.
-  const turnedBy = (plant: IPlant, at: number): number => {
+  function turnedBy(plant: HumanSupportStepPlants.IPlant, at: number): number {
     const end: number = plant.arrived ? Math.max(at, plant.down) : at;
     if (plant.site === undefined)
       return plant.arrived
@@ -342,16 +377,16 @@ export function HumanSupportStep(
       beforeTouchdown +
       turnOf(plant.arrived ? onto : from, plant.down, end, plant.site)
     );
-  };
-  const spin = (side: AutoMovieHumanSide, at: number): number => {
-    const list: IPlant[] = plants[side];
+  }
+  function spin(side: AutoMovieHumanSide, at: number): number {
+    const list: HumanSupportStepPlants.IPlant[] = plants[side];
     if (list.length === 0) return turnOf(from, 0, at);
     const share: number = at / duration;
     for (let k: number = 0; k < list.length; ++k) {
-      const plant: IPlant = list[k]!;
+      const plant: HumanSupportStepPlants.IPlant = list[k]!;
       if (share < plant.window.from) {
         if (k === 0) return turnedBy(plant, at);
-        const before: IPlant = list[k - 1]!;
+        const before: HumanSupportStepPlants.IPlant = list[k - 1]!;
         const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
           (share - before.window.to) / (plant.window.from - before.window.to),
         );
@@ -363,13 +398,13 @@ export function HumanSupportStep(
       if (share <= plant.window.to) return turnedBy(plant, at);
     }
     return turnedBy(list[list.length - 1]!, at);
-  };
+  }
 
   // A ground plant bears at the height it stands at: a landing need not be
   // the scene's floor.
-  const supportOf = (
-    plant: IPlant,
-  ): IAutoMovieMotionHumanContactWindow.Support => {
+  function supportOf(
+    plant: HumanSupportStepPlants.IPlant,
+  ): IAutoMovieMotionHumanContactWindow.Support {
     const prop: string | undefined = plant.arrived ? onto : from;
     return prop === undefined
       ? { kind: "ground", height: plant.floor }
@@ -378,23 +413,37 @@ export function HumanSupportStep(
           subject: prop,
           ...(plant.site === undefined ? {} : { point: plant.site }),
         };
-  };
-  const byWindow: Map<Window, IPlant> = new Map(
-    HumanSupportStepData.SIDES.flatMap((side: AutoMovieHumanSide): WindowPlant[] =>
-      plants[side].map((plant: IPlant): WindowPlant => [plant.window, plant]),
+  }
+  const byWindow: Map<
+    IAutoMovieMotionHumanContactWindow,
+    HumanSupportStepPlants.IPlant
+  > = new Map(
+    HumanSupportStepData.SIDES.flatMap(
+      (side: AutoMovieHumanSide): WindowPlant[] =>
+        plants[side].map(
+          (plant: HumanSupportStepPlants.IPlant): WindowPlant => [
+            plant.window,
+            plant,
+          ],
+        ),
     ),
   );
   return {
     ...walked,
-    contacts: walked.contacts.map((window: Window): Window => {
-      const plant: IPlant | undefined = byWindow.get(window);
-      return plant === undefined
-        ? window
-        : { ...window, support: supportOf(plant) };
-    }),
-    posture: (at: number): Posture => {
-      const posture: Posture = walked.posture(at);
-      const limbs: Posture["limbs"] = {};
+    contacts: walked.contacts.map(
+      (
+        window: IAutoMovieMotionHumanContactWindow,
+      ): IAutoMovieMotionHumanContactWindow => {
+        const plant: HumanSupportStepPlants.IPlant | undefined =
+          byWindow.get(window);
+        return plant === undefined
+          ? window
+          : { ...window, support: supportOf(plant) };
+      },
+    ),
+    posture: (at: number): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = walked.posture(at);
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
       for (const name of HumanSupportStepData.LIMBS) {
         const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[name];
         if (goal === undefined) continue;
@@ -404,8 +453,9 @@ export function HumanSupportStep(
             : name === "rightLeg"
               ? "right"
               : undefined;
-        const moves = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          side === undefined ? body(at, point) : carry(side, at, point);
+        function moves(point: IAutoMovieVector3): IAutoMovieVector3 {
+          return side === undefined ? body(at, point) : carry(side, at, point);
+        }
         limbs[name] = {
           ...goal,
           point: moves(goal.point),
@@ -414,14 +464,17 @@ export function HumanSupportStep(
             ? {}
             : {
                 rotation: AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.fromAxisAngle(HumanSupportStepData.UP, spin(side, at)),
+                  AutoMovieEngineQuaternion.fromAxisAngle(
+                    HumanSupportStepData.UP,
+                    spin(side, at),
+                  ),
                   goal.rotation,
                 ),
               }),
         };
       }
       // A turning support turns the feet it bears and the body with them.
-      const out: Posture = {
+      const out: IAutoMovieMotionHumanPosture = {
         ...posture,
         root: body(at, posture.root),
         yaw: posture.yaw + (spin("left", at) + spin("right", at)) / 2,
@@ -490,20 +543,10 @@ function translate(dy: number): IAutoMovieMotionHumanSupportCarry.ICarry {
   };
 }
 
-type Params = IAutoMovieMotionHumanSurface.ISupportStepParams;
-
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;
-
-type Window = IAutoMovieMotionHumanContactWindow;
-
-/*
- * One plant of a foot and the support it bears on.
- */
-type IPlant = HumanSupportStepPlants.IPlant;
-
 /*
  * A plant keyed by its planned window.
  */
-type WindowPlant = [Window, IPlant];
+type WindowPlant = [
+  IAutoMovieMotionHumanContactWindow,
+  HumanSupportStepPlants.IPlant,
+];

@@ -11,9 +11,11 @@ import { roundDrawingScalar } from "./roundDrawingScalar";
  * Parameter point: Page point in metres.
  * Returns: A new page point on the grid.
  */
-export const roundDrawingPoint = (
+export function roundDrawingPoint(
   point: IAutoMovieDrawingPoint,
-): IAutoMovieDrawingPoint => ({
-  x: roundDrawingScalar(point.x),
-  y: roundDrawingScalar(point.y),
-});
+): IAutoMovieDrawingPoint {
+  return {
+    x: roundDrawingScalar(point.x),
+    y: roundDrawingScalar(point.y),
+  };
+}

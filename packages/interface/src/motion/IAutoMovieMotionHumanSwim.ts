@@ -3,8 +3,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Parameters for surface swimming, treading, floating and an authored falter on
- * one horizontal water plane. Append the action with
- * {@link IAutoMovieMotionHumanChainSport.swim}.
+ * one horizontal water plane. Append the action with the motions chain's
+ * `swim`.
  */
 export namespace IAutoMovieMotionHumanSwim {
   /** One surface action and its optional water level, timing and heading. */
@@ -50,4 +50,22 @@ export namespace IAutoMovieMotionHumanSwim {
     | "dogPaddle"
     | "falter"
     | IAutoMovieMotionHumanSwimStroke.Name;
+
+  /** One waterline review sample of a surface swim. */
+  export interface IWaterline {
+    /** The film second sampled. */
+    seconds: number;
+
+    /** The mouth's height above the water plane, metres; negative is under. */
+    mouth: number;
+
+    /** The pelvis's depth below the water plane, metres. */
+    pelvis: number;
+
+    /**
+     * The trunk's pitch from horizontal, hips to chest, degrees: 90 upright, 0
+     * lying level.
+     */
+    pitch: number;
+  }
 }

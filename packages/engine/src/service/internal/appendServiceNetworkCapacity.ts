@@ -3,7 +3,7 @@ import {
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
   IAutoMovieServiceSystem,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 import { serviceSystemLoad } from "./serviceSystemLoad";
@@ -16,7 +16,7 @@ import { serviceSystemReach } from "./serviceSystemReach";
 export function appendServiceNetworkCapacity(
   network: IAutoMovieServiceNetwork,
   root: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   network.systems.forEach(
     (system: IAutoMovieServiceSystem, index: number): void => {

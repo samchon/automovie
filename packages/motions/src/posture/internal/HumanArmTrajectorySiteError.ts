@@ -226,8 +226,9 @@ export namespace HumanArmTrajectorySiteError {
       // surface probe positions or copies of the other waypoints.
       moved = G.placed(c.setups[arm]!, c.frames[arm]![k]!, q, false);
     }
-    const read = (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      b === arm && moved !== undefined ? moved : placed[b]![k]!;
+    function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
+      return b === arm && moved !== undefined ? moved : placed[b]![k]!;
+    }
     const at: P.ILocated = P.located(c, read, a, k, site);
     const contact: IAutoMovieVector3 = P.pad(read(a), site.contact);
     const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -240,13 +241,18 @@ export namespace HumanArmTrajectorySiteError {
         ? off
         : AutoMovieEngineVector3.subtract(
             off,
-            AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(off, normal)),
+            AutoMovieEngineVector3.scale(
+              normal,
+              AutoMovieEngineVector3.dot(off, normal),
+            ),
           );
     const axes: readonly IAutoMovieVector3[] =
       normal === undefined ? P.AXES : P.tangents(normal);
     return {
       excess: AutoMovieEngineVector3.length(slide) - 1000 * site.disc,
-      offsets: axes.map((e: IAutoMovieVector3): number => AutoMovieEngineVector3.dot(off, e)),
+      offsets: axes.map((e: IAutoMovieVector3): number =>
+        AutoMovieEngineVector3.dot(off, e),
+      ),
     };
   }
 }

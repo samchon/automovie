@@ -19,36 +19,45 @@ export namespace IAutoMovieEvaluateCameraDepthPrecision {
    * A range that ends exactly on `near` needs only code 0, which decodes
    * exactly, so it reports codes 0 and 0 and a step of 0.
    *
-   * The report echoes every input, with a non-finite number as null, and its
-   * `status` is `invalid` for a blank camera, a negative or non-finite time, a
-   * clip range that is not `0 < near < far` and finite, an inverted or
-   * non-finite required range, a bit depth that is not a positive integer whose
-   * level count is a safe integer, a maximum step that is not finite and
-   * positive, or a step that does not evaluate to a finite non-negative number;
-   * `outside-clipping-range` when the required range leaves `[near, far]`; and
-   * otherwise `satisfied` when the step is at most the maximum, equality
-   * included, else `insufficient-precision`. Only `satisfied` sets `passed`.
+   * The report echoes every input, and its `status` is `invalid` for an absent
+   * clip range, required range or constraint, a negative time, a clip range
+   * that is not `0 < near < far`, an inverted required range, a bit depth that
+   * is not a positive integer whose level count is a safe integer, a maximum
+   * step that is not positive, or arithmetic that overflows binary64 or yields
+   * a negative step; `outside-clipping-range` when the required range leaves
+   * `[near, far]`; and otherwise `satisfied` when the step is at most the
+   * maximum, equality included, else `insufficient-precision`. Only `satisfied`
+   * sets `passed`.
    */
   export type IProps = {
-    /** Stable scene camera identity, non-blank. */
+    /** Stable scene camera identity. */
     camera: string;
 
-    /** Shot-local sample time in seconds, finite and non-negative. */
+    /** Shot-local sample time in seconds, non-negative. */
     time: number;
 
-    /** Near clip distance in metres, finite and positive. */
-    near: number;
+    /** Near clip distance in metres, positive; null without a camera. */
+    near: number | null;
 
-    /** Far clip distance in metres, finite and beyond `near`. */
-    far: number;
+    /** Far clip distance in metres, beyond `near`; null without a camera. */
+    far: number | null;
 
-    /** Nearest camera-space depth the shot needs resolved, in metres. */
-    requiredNear: number;
+    /**
+     * Nearest camera-space depth the shot needs resolved, in metres; null when
+     * no required subject was resolved.
+     */
+    requiredNear: number | null;
 
-    /** Farthest camera-space depth the shot needs resolved, in metres. */
-    requiredFar: number;
+    /**
+     * Farthest camera-space depth the shot needs resolved, in metres; null when
+     * no required subject was resolved.
+     */
+    requiredFar: number | null;
 
-    /** Authored depth-buffer bits and largest allowed adjacent step. */
-    constraint: IAutoMovieCameraDepthPrecisionConstraint;
+    /**
+     * Authored depth-buffer bits and largest allowed adjacent step; null
+     * without a camera.
+     */
+    constraint: IAutoMovieCameraDepthPrecisionConstraint | null;
   };
 }

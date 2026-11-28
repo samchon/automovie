@@ -28,11 +28,13 @@ export function diveCrouched(
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
   ): IAutoMovieMotionHumanPosture => {
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(seconds / crouch);
+    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      seconds / crouch,
+    );
     const toe: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.max(0, (seconds - (crouch - toeOff)) / toeOff),
     );
-    if (!(toe > 0 && (lift.left > 0 || lift.right > 0)))
+    if (toe <= 0 || (lift.left <= 0 && lift.right <= 0))
       return crouchedOn(share, undefined, resolution, projection);
     const posture: IAutoMovieMotionHumanPosture = crouchedOn(
       share,

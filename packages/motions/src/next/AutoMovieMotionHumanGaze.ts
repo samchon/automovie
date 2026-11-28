@@ -26,7 +26,7 @@ import { look as lookLaw } from "../everyday/internal/look";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanGaze`: Gaze as a goal: the eyes' lines brought onto a target, with the
+ * - `Model`: Gaze as a goal: the eyes' lines brought onto a target, with the
  *   eyes, the head and neck and the trunk recruited in that order as the target
  *   lies farther from where the body faces.
  *
@@ -44,9 +44,9 @@ export namespace AutoMovieMotionHumanGaze {
    *
    * A standalone look keeps the feet planted. A look over a carrier keeps its
    * footwork and route, with the gaze blended at the overlay's boundaries.
-   * Eyes, head and trunk contribute in that order ({@link HumanGaze}). To turn
-   * the feet in place, append a walk with the current floor point as `to` and
-   * the intended heading as `face`.
+   * Eyes, head and trunk contribute in that order ({@link Model}). To turn the
+   * feet in place, append a walk with the current floor point as `to` and the
+   * intended heading as `face`.
    *
    * An uncued look at a target outside the 120 degree field the performer
    * attends ahead (60 degrees either side of the heading) is refused: nothing
@@ -61,9 +61,9 @@ export namespace AutoMovieMotionHumanGaze {
    * 300 ms of simple visual reaction in adults, and no study located measures
    * orienting onset by skill.
    *
-   * `gazeOn` marks the initial eye-shift timing, and `settled` marks the end
-   * of the head and trunk timing. Both fit within the authored duration. A
-   * target outside the joint ranges can remain out of sight.
+   * `gazeOn` marks the initial eye-shift timing, and `settled` marks the end of
+   * the head and trunk timing. Both fit within the authored duration. A target
+   * outside the joint ranges can remain out of sight.
    */
   export import look = lookLaw;
 
@@ -81,20 +81,21 @@ export namespace AutoMovieMotionHumanGaze {
    * at most `EYES` (15 degrees) on each axis, gives the head and neck the
    * remainder up to `HEAD` (comfortable cervical share, the yaw after Bennett
    * et al. 2002 and the pitch provisional: 60 degrees of yaw, 40 down and 30
-   * up, inside `AutoMovieEngineDefaultHumanoidRom`), and, when the trunk may join, gives the
-   * chest and lumbar spine the yaw beyond that up to `TRUNK` (40 degrees,
-   * provisional, inside their combined twist range), 60 % to the chest and 40 %
-   * to the spine. What none of these can hold stays on the eyes, clamped to
-   * their range, so a target too far behind the body can remain out of sight.
-   * An authored walk can turn the feet at the current floor point.
+   * up, inside `AutoMovieEngineDefaultHumanoidRom`), and, when the trunk may
+   * join, gives the chest and lumbar spine the yaw beyond that up to `TRUNK`
+   * (40 degrees, provisional, inside their combined twist range), 60 % to the
+   * chest and 40 % to the spine. What none of these can hold stays on the eyes,
+   * clamped to their range, so a target too far behind the body can remain out
+   * of sight. An authored walk can turn the feet at the current floor point.
    *
-   * The head and neck angles come from the engine's `AutoMovieEngineKinematics.gazeChainJoints`, which
-   * splits one aim over the neck and the head inside their ranges; the eyes are
-   * then solved exactly: each eye's direction to the target is read in its
-   * head's frame by forward kinematics of the trunk and head, and turned into
-   * the eye's twist (yaw) and flexion (pitch), which compose as twist then
-   * flexion in the default joint basis (`jointToQuaternion`), so the eye's
-   * forward meets the target exactly within the eye's range.
+   * The head and neck angles come from the engine's
+   * `AutoMovieEngineKinematics.gazeChainJoints`, which splits one aim over the
+   * neck and the head inside their ranges; the eyes are then solved exactly:
+   * each eye's direction to the target is read in its head's frame by forward
+   * kinematics of the trunk and head, and turned into the eye's twist (yaw) and
+   * flexion (pitch), which compose as twist then flexion in the default joint
+   * basis (`jointToQuaternion`), so the eye's forward meets the target exactly
+   * within the eye's range.
    *
    * Timing: the eyes move on the saccadic main sequence, duration `2.2 A + 21`
    * milliseconds for an amplitude of `A` degrees (Bahill, Clark and Stark 1975,
@@ -106,19 +107,19 @@ export namespace AutoMovieMotionHumanGaze {
    * target while the head catches up, as the vestibulo-ocular reflex does, and
    * a moving target is pursued.
    */
-  export import HumanGaze = HumanGazeSource;
+  export import Model = HumanGazeSource;
 
   /**
    * The eyes and the head brought toward a target by a weight: the gaze
    * primitive, on the head channel only.
    *
    * The split between eyes and head and the exact solution of each eye belong
-   * to {@link HumanGaze.aim}; this primitive gives it the target as a frame of
-   * the action and a weight, and claims the head channel only. The trunk's
-   * share of a far gaze is the trunk channel's to write, so a gaze here never
-   * recruits it, and a target too far to the side stays visibly short.
-   * Re-exported as `AutoMovieMotionHumanGaze.lookPrimitive`, apart from the
-   * family's own `look` law.
+   * to {@link Model.aim}; this primitive gives it the target as a frame of the
+   * action and a weight, and claims the head channel only. The trunk's share of
+   * a far gaze is the trunk channel's to write, so a gaze here never recruits
+   * it, and a target too far to the side stays visibly short. Re-exported as
+   * `AutoMovieMotionHumanGaze.lookPrimitive`, apart from the family's own
+   * `look` law.
    *
    * @param props The body, the target, the window and the weight.
    * @returns The primitive, on the head.

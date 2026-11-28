@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
@@ -24,13 +25,20 @@ export namespace AutoMovieEngineSolidMeshIncidence {
     vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
     segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     period?: number,
-  ): IAutoMovieSolidMeshIncidence.IWalk[] | string {
-    if (period !== undefined && !(period > 0))
-      return "incidence period must be finite and positive";
+  ): IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[]> {
+    if (period !== undefined && period <= 0)
+      return {
+        success: false,
+        reason: "incidence period must be positive",
+      };
     for (const entry of vertices) {
       const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
       if (id < 0 || point.length !== 2)
-        return "incidence needs original nonnegative IDs and finite chart coordinates";
+        return {
+          success: false,
+          reason:
+            "incidence needs original nonnegative IDs and chart coordinates",
+        };
     }
     const halves: Halfedge[] = [];
     const around: Map<number, number[]> = new Map();
@@ -46,7 +54,10 @@ export namespace AutoMovieEngineSolidMeshIncidence {
         b === undefined ||
         (period === undefined && segment.turn !== 0)
       )
-        return "incidence needs finite original endpoints and valid turns";
+        return {
+          success: false,
+          reason: "incidence needs original endpoints and valid turns",
+        };
       const forward: Readonly<AutoMovieVector2Tuple> = [
         b[0],
         b[1] + segment.turn * (period ?? 0),
@@ -59,7 +70,10 @@ export namespace AutoMovieEngineSolidMeshIncidence {
         (a[0] === forward[0] && a[1] === forward[1]) ||
         (b[0] === reverse[0] && b[1] === reverse[1])
       )
-        return "incidence has an unrepresentable lifted direction";
+        return {
+          success: false,
+          reason: "incidence has an unrepresentable lifted direction",
+        };
       const index: number = halves.length;
       halves.push(
         {
@@ -101,7 +115,10 @@ export namespace AutoMovieEngineSolidMeshIncidence {
             halves[outgoing[k]!]!.end,
           ) === 0
         )
-          return `vertex ${vertex} has overlapping outgoing directions; constraints must be split first`;
+          return {
+            success: false,
+            reason: `vertex ${vertex} has overlapping outgoing directions; constraints must be split first`,
+          };
         positions.set(outgoing[k]!, k);
       }
     }
@@ -128,10 +145,13 @@ export namespace AutoMovieEngineSolidMeshIncidence {
         edge = next[edge]!;
       }
       if (edge !== first)
-        return "boundary incidences do not form disjoint successor cycles";
+        return {
+          success: false,
+          reason: "boundary incidences do not form disjoint successor cycles",
+        };
       result.push({ vertices: ids, lifts, winding });
     }
-    return result;
+    return { success: true, value: result };
   }
 }
 

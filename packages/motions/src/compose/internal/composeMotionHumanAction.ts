@@ -56,14 +56,13 @@ export function composeMotionHumanAction(
   const duration: number = props.clock.duration;
   if (Math.abs(props.base.duration - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
-  const rank: (p: IAutoMovieMotionHumanPrimitive) => number = (
-    p: IAutoMovieMotionHumanPrimitive,
-  ): number =>
-    Math.min(
+  function rank(p: IAutoMovieMotionHumanPrimitive): number {
+    return Math.min(
       ...p.channels.map((c: AutoMovieMotionHumanChannel): number =>
         HumanChannels.ORDER.indexOf(c),
       ),
     );
+  }
   const primitives: IAutoMovieMotionHumanPrimitive[] = props.primitives
     .map(
       (
@@ -85,7 +84,7 @@ export function composeMotionHumanAction(
   for (const p of primitives) {
     if (p.channels.length === 0)
       throw new Error("A primitive claims at least one channel");
-    if (!(p.from >= -1e-9 && p.to >= p.from && p.to <= duration + 1e-9))
+    if (p.from < -1e-9 || p.to < p.from || p.to > duration + 1e-9)
       throw new Error(
         `A primitive on ${p.channels.join(", ")} has a window outside its action`,
       );
@@ -171,10 +170,11 @@ export function composeMotionHumanAction(
   // A primitive writes its claimed channels and the hands it plays
   // (`IAutoMovieMotionHumanPrimitive.plays`), taken from its write as the
   // claimed ones are.
-  const written = (
+  function written(
     p: IAutoMovieMotionHumanPrimitive,
-  ): readonly AutoMovieMotionHumanChannel[] =>
-    p.plays === undefined ? p.channels : [...p.channels, ...p.plays];
+  ): readonly AutoMovieMotionHumanChannel[] {
+    return p.plays === undefined ? p.channels : [...p.channels, ...p.plays];
+  }
   const masks: number[] = primitives.map(
     (p: IAutoMovieMotionHumanPrimitive): number => mask(written(p)),
   );
@@ -184,11 +184,17 @@ export function composeMotionHumanAction(
   );
   const dependencies: SoDependency[] = primitives.map(
     (p: IAutoMovieMotionHumanPrimitive): SoDependency => {
-      const reads: IAutoMovieMotionHumanPrimitive["reads"] = p.reads;
-      if (reads === undefined) return (): number => all;
-      if (typeof reads === "function")
-        return (seconds: number): number => mask(reads(seconds));
-      const fixed: number = mask(reads);
+      const source: IAutoMovieMotionHumanPrimitive.ReadInput | undefined =
+        p.reads;
+      if (source === undefined) return (): number => all;
+      const reads: IAutoMovieMotionHumanPrimitive.Reads =
+        readDependency(source);
+      if (reads.type === "sampled") {
+        const sample: IAutoMovieMotionHumanPrimitive.ReadChannels =
+          reads.sample;
+        return (seconds: number): number => mask(sample(seconds));
+      }
+      const fixed: number = mask(reads.channels);
       return (): number => fixed;
     },
   );
@@ -363,8 +369,9 @@ export function composeMotionHumanAction(
    */
   function mask(channels: readonly AutoMovieMotionHumanChannel[]): number {
     let result: number = 0;
-    for (const channel of channels)
+    for (const channel of channels) {
       result |= 1 << HumanChannels.ORDER.indexOf(channel);
+    }
     return result;
   }
 
@@ -441,6 +448,18 @@ export function composeMotionHumanAction(
     postures.set(key, posture);
     return posture;
   }
+}
+
+/*
+ * The tagged reads of a primitive. A bare reader and a bare channel list are
+ * the shorthands the declared union keeps; a sampled reader is never polled
+ * here, and a fixed list is reduced to a mask once.
+ */
+function readDependency(
+  input: IAutoMovieMotionHumanPrimitive.ReadInput,
+): IAutoMovieMotionHumanPrimitive.Reads {
+  if (typeof input === "function") return { type: "sampled", sample: input };
+  return "type" in input ? input : { type: "fixed", channels: input };
 }
 
 /*

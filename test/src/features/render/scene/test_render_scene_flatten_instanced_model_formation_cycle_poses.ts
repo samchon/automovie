@@ -6,10 +6,10 @@ import type {
 import {
   type IAutoMovieRenderFormationCycle,
   type IAutoMovieRenderFormationCycleTake,
-  AutoMovieRenderFormationGeometry,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { flattenInstancedModel } from "../../../../../packages/render/src/scene/internal/flattenInstancedModel";
 import { IDENTITY_TRANSFORM, createModel } from "../../internal/fixtures";
 
 /**
@@ -48,30 +48,32 @@ export function test_render_scene_flatten_instanced_model_formation_cycle_poses(
   });
   model.parts[0]!.attachedBone = "hips";
   const skeleton: string = model.skeleton!.id;
-  const take = (
+  function take(
     gait: string,
     count: number,
     rise: number,
-  ): IAutoMovieFormationPoseTake => ({
-    gait,
-    periodSeconds: 1.25,
-    strideMeters: 1.5,
-    poses: Array.from(
-      { length: count },
-      (_: unknown, i: number): IAutoMoviePose => ({
-        skeleton,
-        root: {
-          translation: { x: 0, y: rise * i, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        joints: [],
-      }),
-    ),
-  });
+  ): IAutoMovieFormationPoseTake {
+    return {
+      gait,
+      periodSeconds: 1.25,
+      strideMeters: 1.5,
+      poses: Array.from(
+        { length: count },
+        (_: unknown, i: number): IAutoMoviePose => ({
+          skeleton,
+          root: {
+            translation: { x: 0, y: rise * i, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          joints: [],
+        }),
+      ),
+    };
+  }
 
   // 1 and 2. One take.
-  const one: ReturnType<typeof AutoMovieRenderFormationGeometry.flattenInstancedModel> = AutoMovieRenderFormationGeometry.flattenInstancedModel(
+  const one: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(
     model,
     "poses",
     { takes: [take("march", 8, 0.1)] },
@@ -89,10 +91,14 @@ export function test_render_scene_flatten_instanced_model_formation_cycle_poses(
         );
       const samples: number = cycle.samples;
       const parts: number = cycle.names.length;
+      // A hoisted function does not keep the narrowing of `baked`.
+      const matrices: IAutoMovieRenderFormationCycleTake["matrices"] =
+        baked.matrices;
       for (let part: number = 0; part < parts; ++part)
         for (let sample: number = 0; sample < samples; ++sample) {
-          const y = (s: number): number =>
-            baked.matrices[((part * 3 + 1) * samples + s) * 4 + 3]!;
+          function y(s: number): number {
+            return matrices[((part * 3 + 1) * samples + s) * 4 + 3]!;
+          }
           if (Math.abs(y(sample) - y(0) - 0.1 * sample) > 1e-6) {
             findings.push(
               `part ${part} sample ${sample} rises ${(y(sample) - y(0)).toFixed(6)} m, ${(0.1 * sample).toFixed(6)} expected`,
@@ -104,7 +110,7 @@ export function test_render_scene_flatten_instanced_model_formation_cycle_poses(
   }
 
   // 3. Two takes.
-  const two: ReturnType<typeof AutoMovieRenderFormationGeometry.flattenInstancedModel> = AutoMovieRenderFormationGeometry.flattenInstancedModel(
+  const two: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(
     model,
     "poses",
     { takes: [take("march", 8, 0.1), take("stand", 8, 0)] },
@@ -118,7 +124,7 @@ export function test_render_scene_flatten_instanced_model_formation_cycle_poses(
 
   // 4. Uneven takes.
   try {
-    AutoMovieRenderFormationGeometry.flattenInstancedModel(model, "poses", {
+    flattenInstancedModel(model, "poses", {
       takes: [take("march", 8, 0.1), take("stand", 6, 0)],
     });
     findings.push("takes of 8 and 6 poses were baked");
@@ -127,7 +133,7 @@ export function test_render_scene_flatten_instanced_model_formation_cycle_poses(
   }
 
   // 5. No takes, no gaits.
-  const none: ReturnType<typeof AutoMovieRenderFormationGeometry.flattenInstancedModel> = AutoMovieRenderFormationGeometry.flattenInstancedModel(
+  const none: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(
     model,
     "poses",
     {},

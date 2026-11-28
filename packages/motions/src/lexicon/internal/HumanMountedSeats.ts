@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -232,7 +235,7 @@ export namespace HumanMountedSeats {
       y: head.y + (context.contact(headId).aperture ?? 0) / 2 + m.thighRadius,
     };
     const along: number = AutoMovieEngineVector3.distance(over, hips.right);
-    if (!(along >= 0.5 * m.thigh && along <= m.thigh))
+    if (along < 0.5 * m.thigh || along > m.thigh)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "supports.rightThigh",
@@ -249,7 +252,9 @@ export namespace HumanMountedSeats {
     const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       hips.right,
       AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(over, hips.right)),
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(over, hips.right),
+        ),
         m.thigh,
       ),
     );
@@ -259,14 +264,17 @@ export namespace HumanMountedSeats {
     const placed: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
       body,
       "left",
-      "ball",
+      { type: "socket", socket: "ball" },
       context.point(footId),
       facing,
       0,
     );
     const [near, far]: readonly [number, number] = HumanMount.span(body);
-    const reach: number = AutoMovieEngineVector3.distance(placed.ankle, hips.left);
-    if (!(reach >= near && reach <= far))
+    const reach: number = AutoMovieEngineVector3.distance(
+      placed.ankle,
+      hips.left,
+    );
+    if (reach < near || reach > far)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "supports.leftFoot",
@@ -276,16 +284,17 @@ export namespace HumanMountedSeats {
         fix: "set the side saddle's stirrup within the left leg's reach",
       });
     // The shank hangs from the knee, turned out about the carrier's fore-and-aft axis only as far as clears the carrier.
-    const ankleAt = (degrees: number): IAutoMovieVector3 => {
+    function ankleAt(degrees: number): IAutoMovieVector3 {
       const r: number = (degrees * Math.PI) / 180;
       return AutoMovieEngineVector3.add(knee, {
         x: m.shank * Math.sin(r),
         y: -m.shank * Math.cos(r),
         z: 0,
       });
-    };
-    const clears = (degrees: number): boolean =>
-      context.clear(knee, ankleAt(degrees)) >= m.shankRadius + CLEAR;
+    }
+    function clears(degrees: number): boolean {
+      return context.clear(knee, ankleAt(degrees)) >= m.shankRadius + CLEAR;
+    }
     let high: number | undefined;
     for (let k: number = 0; k <= 15 && high === undefined; ++k)
       if (clears((OUT * k) / 15)) high = (OUT * k) / 15;
@@ -309,7 +318,10 @@ export namespace HumanMountedSeats {
       knee,
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(knee, AutoMovieEngineVector3.lerp(hips.right, ankle, 0.5)),
+          AutoMovieEngineVector3.subtract(
+            knee,
+            AutoMovieEngineVector3.lerp(hips.right, ankle, 0.5),
+          ),
         ),
         0.1,
       ),
@@ -379,7 +391,11 @@ export namespace HumanMountedSeats {
       turn,
       entry.joints.hips,
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(rest.left, rest.right, 0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      rest.left,
+      rest.right,
+      0.5,
+    );
     const ahead: number = (handles.left.z + handles.right.z) / 2;
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       { x: 0, y: kneeY + m.thigh, z: ahead - m.thigh },
@@ -398,11 +414,9 @@ export namespace HumanMountedSeats {
       const centre: IAutoMovieVector3 = context.point(id);
       const knee: IAutoMovieVector3 = { ...hips[side], y: kneeY };
       if (
-        !(
-          Math.abs(knee.x - centre.x) <= (surface.width ?? 0) / 2 &&
-          Math.abs(knee.z - centre.z) <= (surface.depth ?? 0) / 2 &&
-          Math.abs(centre.y - pad.y) < 1e-9
-        )
+        Math.abs(knee.x - centre.x) > (surface.width ?? 0) / 2 ||
+        Math.abs(knee.z - centre.z) > (surface.depth ?? 0) / 2 ||
+        Math.abs(centre.y - pad.y) >= 1e-9
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -427,7 +441,7 @@ export namespace HumanMountedSeats {
       const placed: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
         body,
         side,
-        "mtp",
+        { type: "socket", socket: "mtp" },
         foot.at,
         foot.heading,
         foot.pitch,
@@ -460,7 +474,10 @@ export namespace HumanMountedSeats {
     );
     const arm: number = m.upperArm + m.forearm + m.hand / 2;
     for (const side of ["left", "right"] as const) {
-      const gap: number = AutoMovieEngineVector3.distance(shoulder, handles[side]);
+      const gap: number = AutoMovieEngineVector3.distance(
+        shoulder,
+        handles[side],
+      );
       if (gap > arm)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",

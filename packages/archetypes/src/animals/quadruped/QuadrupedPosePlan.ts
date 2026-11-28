@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { QuadrupedScapula } from "./QuadrupedScapula";
 
@@ -107,8 +107,8 @@ export namespace QuadrupedPosePlan {
      * Parameter frames: Complete current FK state from this prepared source.
      * Returns: Current world Y in metres, including tack, identifying
      * accessories and recomputed spans.
-     * For incomplete/non-rigid frames, unsupported solids
-     * or nonfinite derived bounds; span-owner refusals propagate.
+     * For incomplete/non-rigid frames or unsupported
+     * solids; span-owner refusals propagate.
      */
     bodyFloor(
       frames: ReadonlyMap<

@@ -7,17 +7,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  prepareHumanFreeCurve
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** How near a continued knee lies to a cold fit's, metres: a millimetre. */
@@ -71,11 +65,12 @@ export async function test_motions_posture_free_curve(): Promise<void> {
   const length: number =
     rest.get("leftUpperLeg")!.worldPosition.y -
     rest.get("leftFoot")!.worldPosition.y;
-  const at = (share: number): IAutoMovieMotionHumanPosture => {
+  function at(share: number): IAutoMovieMotionHumanPosture {
     const tuck: number = Math.sin(Math.PI * share);
-    const leg = (
-      side: "left" | "right",
-    ): { point: IAutoMovieVector3; bend: IAutoMovieVector3 } => {
+    function leg(side: "left" | "right"): {
+      point: IAutoMovieVector3;
+      bend: IAutoMovieVector3;
+    } {
       const h: IAutoMovieVector3 = rest.get(`${side}UpperLeg`)!.worldPosition;
       return {
         point: {
@@ -85,18 +80,20 @@ export async function test_motions_posture_free_curve(): Promise<void> {
         },
         bend: { x: h.x, y: h.y - 0.45 * length, z: h.z + 0.6 },
       };
-    };
+    }
     return {
       ...neutral,
       limbs: { leftLeg: leg("left"), rightLeg: leg("right") },
     };
-  };
+  }
   const curve: prepareHumanFreeCurve.IReader = prepareHumanFreeCurve(
     body,
     at,
     0.6,
   );
-  const read = (share: number): IAutoMoviePose => curve(share).pose;
+  function read(share: number): IAutoMoviePose {
+    return curve(share).pose;
+  }
 
   // 1. Pure.
   const forward: IAutoMoviePose[] = SHARES.map(read);
@@ -108,8 +105,9 @@ export async function test_motions_posture_free_curve(): Promise<void> {
 
   // 2 and 3. On the goals, as a cold fit.
   const radius: number = (length * AutoMovieEngineRomTolerance * Math.PI) / 180;
-  const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-    Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  }
   TestValidator.predicate(
     "the ankles on their goals and the knees as a cold fit",
     SHARES.every((share: number, i: number): boolean => {

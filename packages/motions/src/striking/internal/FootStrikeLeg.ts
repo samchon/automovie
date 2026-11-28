@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -72,10 +76,10 @@ export function FootStrikeLeg(
   // (`IAutoMovieHumanLimbGoal.reference`), so the fit never takes the
   // other knee between two seconds, and the foot turns between the
   // keys' own attitudes: free at the chamber, the form's at the contact.
-  const solve = (
+  function solve(
     seconds: number,
     goal: Pick<IAutoMovieHumanLimbGoal, FootStrikeLegSolveGoal>,
-  ): IKey => {
+  ): IKey {
     const pose: ReturnType<typeof resolveHumanPosture> = resolveHumanPosture(
       body,
       {
@@ -96,7 +100,7 @@ export function FootStrikeLeg(
       ).get(`${side}Foot`)!.worldRotation,
       ankle: ankleOf(pose),
     };
-  };
+  }
   function ankleOf(
     FootStrikeLeg: IAutoMoviePose,
   ): readonly [number, number, number] {
@@ -119,30 +123,32 @@ export function FootStrikeLeg(
     bend: knee,
     rotation,
   });
-  const between = (a: IKey, b: IKey, s: number): IKey => ({
-    reference: {
-      upper: blendHumanJoint(
-        body,
-        `${side}UpperLeg`,
-        a.reference.upper,
-        b.reference.upper,
-        s,
-      ),
-      lower: blendHumanJoint(
-        body,
-        `${side}LowerLeg`,
-        a.reference.lower,
-        b.reference.lower,
-        s,
-      ),
-    },
-    attitude: AutoMovieEngineQuaternion.slerp(a.attitude, b.attitude, s),
-    ankle: [
-      a.ankle[0] + (b.ankle[0] - a.ankle[0]) * s,
-      a.ankle[1] + (b.ankle[1] - a.ankle[1]) * s,
-      a.ankle[2] + (b.ankle[2] - a.ankle[2]) * s,
-    ],
-  });
+  function between(a: IKey, b: IKey, s: number): IKey {
+    return {
+      reference: {
+        upper: blendHumanJoint(
+          body,
+          `${side}UpperLeg`,
+          a.reference.upper,
+          b.reference.upper,
+          s,
+        ),
+        lower: blendHumanJoint(
+          body,
+          `${side}LowerLeg`,
+          a.reference.lower,
+          b.reference.lower,
+          s,
+        ),
+      },
+      attitude: AutoMovieEngineQuaternion.slerp(a.attitude, b.attitude, s),
+      ankle: [
+        a.ankle[0] + (b.ankle[0] - a.ankle[0]) * s,
+        a.ankle[1] + (b.ankle[1] - a.ankle[1]) * s,
+        a.ankle[2] + (b.ankle[2] - a.ankle[2]) * s,
+      ],
+    };
+  }
   const leg: IAutoMovieMotionHumanPrimitive = {
     channels: [limb],
     from: 0,
@@ -169,21 +175,34 @@ export function FootStrikeLeg(
         point = raised(
           start,
           folded,
-          AutoMovieEngineMotionSampling.minimumJerkShare((raw - lead) / (1 - lead)),
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (raw - lead) / (1 - lead),
+          ),
           s,
         );
         bend = AutoMovieEngineVector3.lerp(startBend, knee, s);
         key = between(rest, cocked, s);
         floorward = raw < lead;
       } else if (seconds <= shown) {
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare((seconds - chamber) / extend);
+        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          (seconds - chamber) / extend,
+        );
         point = AutoMovieEngineVector3.lerp(folded, through, s);
         bend = knee;
-        key = between(cocked, struck, Math.min(1, s / AutoMovieEngineMotionSampling.minimumJerkShare(meet)));
+        key = between(
+          cocked,
+          struck,
+          Math.min(1, s / AutoMovieEngineMotionSampling.minimumJerkShare(meet)),
+        );
       } else {
         const raw: number = (seconds - shown) / recoil;
         const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(raw);
-        point = raised(ankle, start, AutoMovieEngineMotionSampling.minimumJerkShare(raw / (1 - lead)), s);
+        point = raised(
+          ankle,
+          start,
+          AutoMovieEngineMotionSampling.minimumJerkShare(raw / (1 - lead)),
+          s,
+        );
         bend = AutoMovieEngineVector3.lerp(knee, startBend, s);
         key = between(struck, rest, s);
         floorward = raw > 1 - lead;

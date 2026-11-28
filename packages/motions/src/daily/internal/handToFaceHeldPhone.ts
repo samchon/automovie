@@ -1,0 +1,265 @@
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPropHold } from "../../perform/internal/HumanPropHold";
+import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
+
+export function handToFaceHeldPhone(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  subject: string,
+  clock: IAutoMovieMotionClock,
+): IAutoMovieMotionHumanActionPlan["verifyDisplayed"] {
+  const prop: IAutoMovieMotionHumanProp = context.prop(subject).prop;
+  const box: IAutoMoviePhysicalShape | undefined = prop.shapes?.[0];
+  if (
+    prop.fixed === true ||
+    prop.motion !== undefined ||
+    prop.soft !== undefined ||
+    prop.softSpan !== undefined ||
+    prop.poseAt !== undefined ||
+    prop.hasArticulations === true ||
+    (prop.hasArticulations === undefined && prop.articulate !== undefined) ||
+    prop.shapes?.length !== 1 ||
+    box?.kind !== "box"
+  )
+    return undefined;
+
+  const screen: IAutoMovieAffordance | undefined = prop.affordances?.find(
+    (affordance): boolean => affordance.id === "screen",
+  );
+  if (screen?.kind !== "surface" || screen.direction !== "normal")
+    return undefined;
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    screen.frame.rotation,
+    { x: 0, y: 1, z: 0 },
+  );
+  if (!onBoxFace(box, screen.frame.translation, normal)) return undefined;
+
+  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+    context,
+    side,
+    subject,
+  );
+  const ear: IAutoMovieHumanoidSurfaces.IFrame =
+    context.body.surfaces.regions[side === "left" ? "earLeft" : "earRight"];
+  const arm: RegExp = new RegExp(
+    `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
+    "u",
+  );
+  const socket: AutoMovieHumanoidBone =
+    context.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"]
+      .bone;
+  const requested: Set<AutoMovieHumanoidBone> = new Set([ear.bone, socket]);
+  for (const segment of context.body.profile.segments)
+    if (arm.test(segment.bone))
+      requested.add(segment.bone as AutoMovieHumanoidBone);
+
+  const start: number = context.start + clock.at("ready");
+  const stroke: number = context.start + clock.at("strokeEnd");
+  const end: number = context.start + clock.at("relax");
+  return (bones, interval): void => {
+    const from: number = Math.max(start, interval?.entryTime ?? start);
+    const to: number = Math.min(end, interval?.end ?? end);
+    if (from > to) return;
+    const witnesses: Set<number> = new Set([from, (from + to) / 2, to]);
+    if (from < stroke && stroke < to) witnesses.add(stroke);
+    for (const seconds of [...witnesses].sort((a, b) => a - b)) {
+      const shown: ReturnType<typeof bones> = bones(seconds, requested);
+      const head: IAutoMovieResolvedBone | undefined = shown.get(ear.bone);
+      const skin: IAutoMovieMotionHumanColliders.IPlaced[] =
+        HumanColliders.placed(context.body, shown);
+      const skull: IAutoMovieMotionHumanColliders.IPlaced | undefined =
+        skin.find((part): boolean => part.bone === ear.bone);
+      if (
+        head === undefined ||
+        skull === undefined ||
+        skull.shapes.length === 0
+      )
+        throw refusal(
+          seconds,
+          "the displayed ear has no supporting head collider",
+          null,
+        );
+
+      if (!shown.has(socket))
+        throw refusal(
+          seconds,
+          "the acquired grip has no displayed wrist",
+          null,
+        );
+      const grip: IAutoMovieRigidTransform = HumanPropHold.frame(
+        context.body,
+        shown,
+        { side },
+      );
+      const frame: IAutoMovieRigidTransform = {
+        position: AutoMovieEngineVector3.add(
+          grip.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            grip.rotation,
+            held.frame.position,
+          ),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          grip.rotation,
+          held.frame.rotation,
+        ),
+      };
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          screen.frame.translation,
+        ),
+      );
+      const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        normal,
+      );
+      const earPlace: ReturnType<
+        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
+      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        ear,
+        head,
+      );
+      const miss: number = AutoMovieEngineVector3.distance(
+        point,
+        earPlace.point,
+      );
+      if (miss > HumanArmTrajectoryModel.TOLERANCE / 1000)
+        throw refusal(
+          seconds,
+          `the displayed screen misses the ear by ${millimetres(miss)} mm`,
+          miss,
+        );
+      if (AutoMovieEngineVector3.dot(facing, earPlace.normal) >= 0)
+        throw refusal(
+          seconds,
+          "the displayed screen faces away from the anatomical ear",
+          null,
+        );
+
+      // The physical case lies behind its verified front face. The entire
+      // skull must stay on the other side of that plane.
+      for (const shape of skull.shapes) {
+        const nearest: IAutoMovieVector3 =
+          AutoMovieEnginePhysics.physicalShapeSupport(
+            skull.pose,
+            shape,
+            AutoMovieEngineVector3.scale(facing, -1),
+          );
+        const clearance: number = AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(nearest, point),
+          facing,
+        );
+        if (clearance < -ROUNDING)
+          throw refusal(
+            seconds,
+            `the displayed case crosses the head's supporting plane by ${millimetres(-clearance)} mm`,
+            clearance,
+          );
+        for (const part of skin) {
+          if (!arm.test(part.bone)) continue;
+          for (const collider of part.shapes) {
+            const gap: number =
+              AutoMovieEnginePhysics.physicalShapePairDistance(
+                part.pose,
+                collider,
+                skull.pose,
+                shape,
+              );
+            if (gap < -ROUNDING)
+              throw refusal(
+                seconds,
+                `the displayed ${part.bone} crosses the head by ${millimetres(-gap)} mm`,
+                gap,
+              );
+          }
+        }
+      }
+    }
+  };
+
+  function refusal(
+    seconds: number,
+    reason: string,
+    value: number | null,
+  ): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      performer: context.subject,
+      act: "handToFace",
+      axis: "region",
+      value,
+      reason: `${reason} at ${seconds.toFixed(3)} s`,
+      fix: `pick up ${subject} with its screen facing the ear in the ${side} hand, or choose a grip and hand that let the case and arm clear the head`,
+    });
+  }
+}
+
+function onBoxFace(
+  box: IAutoMoviePhysicalShape.IBox,
+  point: IAutoMovieVector3,
+  normal: IAutoMovieVector3,
+): boolean {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    box.transform.rotation,
+  );
+  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    inverse,
+    AutoMovieEngineVector3.subtract(point, box.transform.position),
+  );
+  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    inverse,
+    normal,
+  );
+  const axes: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
+  return (
+    axes.every(
+      (axis): boolean =>
+        Math.abs(local[axis]) <= box.halfExtents[axis] + ROUNDING,
+    ) &&
+    axes.some(
+      (axis): boolean =>
+        Math.abs(Math.abs(facing[axis]) - 1) <= ROUNDING &&
+        axes.every(
+          (other): boolean =>
+            other === axis || Math.abs(facing[other]) <= ROUNDING,
+        ) &&
+        Math.abs(
+          local[axis] - Math.sign(facing[axis]) * box.halfExtents[axis],
+        ) <= ROUNDING,
+    )
+  );
+}
+
+function millimetres(metres: number): string {
+  return (1000 * metres).toFixed(3);
+}
+
+const ROUNDING: number = 1e-8;

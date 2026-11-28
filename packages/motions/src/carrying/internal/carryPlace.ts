@@ -41,10 +41,12 @@ export function carryPlace(
     origin: { x: posture.root.x, y: 0, z: posture.root.z },
     yaw: posture.yaw,
   };
-  const turn: (v: IAutoMovieVector3) => IAutoMovieVector3 = (
-    v: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, v);
+  function turn(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return HumanFrame.point(
+      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+      v,
+    );
+  }
   // A pushed handle at the elbow's height (Hoozemans et al. 1998) is held
   // with the upper arm hanging and the forearm level, so the grip lies the
   // shoulder less the upper arm high and a forearm ahead, a shoulder width

@@ -1,16 +1,16 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import {
-  StrikingFootPoint
-} from "../../../../../packages/motions/src/striking/internal/StrikingFootPoint";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingFootPoint } from "../../../../../packages/motions/src/striking/internal/StrikingFootPoint";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 
 /** A toe 0.06 m below and 0.15 m ahead of the ankle: its height. */
-const TOE = (q: IAutoMovieQuaternion): number =>
-  AutoMovieEngineQuaternion.rotateVector(q, { x: 0, y: -0.06, z: 0.15 }).y;
+function TOE(q: IAutoMovieQuaternion): number {
+  return AutoMovieEngineQuaternion.rotateVector(q, { x: 0, y: -0.06, z: 0.15 })
+    .y;
+}
 
 /**
  * A pointed striking foot (`StrikingFootPoint.pointed`, `lift`): the foot

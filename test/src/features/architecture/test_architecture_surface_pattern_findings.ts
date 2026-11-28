@@ -13,11 +13,7 @@ import { pattern, rectangle, zone } from "../internal/patternFixtures";
 import { namedFacts, nclose } from "../internal/predicates";
 
 /** One course of modules, laid only on the lattice row through the region. */
-const course: (
-  size: number,
-  grainDeg: number,
-  height: number,
-) => AutoMovieSurfacePatternGenerator =
+const course =
   (
     size: number,
     grainDeg: number,
@@ -289,16 +285,12 @@ export function test_architecture_surface_pattern_findings(): void {
     },
   );
 
-  const onCorner: (
+  function onCorner(
     joint: number,
     jointTolerance: number,
     adjacency: number,
-  ) => IAutoMovieSurfacePatternResult = (
-    joint: number,
-    jointTolerance: number,
-    adjacency: number,
-  ): IAutoMovieSurfacePatternResult =>
-    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+  ): IAutoMovieSurfacePatternResult {
+    return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
       pattern: pattern({
         id: "corner",
         zones: [
@@ -349,6 +341,7 @@ export function test_architecture_surface_pattern_findings(): void {
         minimumPiece: 0.5,
       }),
     });
+  }
   const cornered: IAutoMovieSurfacePatternResult = onCorner(0, 0, 0);
   TestValidator.equals(
     "a corner landing exactly on a clip edge is kept once, not twice",
@@ -430,14 +423,11 @@ export function test_architecture_surface_pattern_findings(): void {
     { measured: true, limit: true },
   );
 
-  const run: (
+  function run(
     narrow: boolean,
     grainToleranceDeg: number | null,
-  ) => IAutoMovieSurfacePatternResult = (
-    narrow: boolean,
-    grainToleranceDeg: number | null,
-  ): IAutoMovieSurfacePatternResult =>
-    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+  ): IAutoMovieSurfacePatternResult {
+    return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
       pattern: pattern({
         id: "course",
         zones: [
@@ -488,6 +478,7 @@ export function test_architecture_surface_pattern_findings(): void {
         grainToleranceDeg,
       }),
     });
+  }
 
   const opened: IAutoMovieSurfacePatternResult = run(true, null);
   TestValidator.equals(
@@ -573,12 +564,10 @@ export function test_architecture_surface_pattern_findings(): void {
     { measured: true, limit: true, detail: true },
   );
 
-  const transition: (
+  function transition(
     grainToleranceDeg: number | null,
-  ) => IAutoMovieSurfacePatternResult = (
-    grainToleranceDeg: number | null,
-  ): IAutoMovieSurfacePatternResult =>
-    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+  ): IAutoMovieSurfacePatternResult {
+    return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
       pattern: pattern({
         id: "transition",
         zones: [
@@ -600,6 +589,7 @@ export function test_architecture_surface_pattern_findings(): void {
         minimumPiece: 0.5,
       }),
     });
+  }
   const across: IAutoMovieSurfacePatternResult = transition(5);
   TestValidator.equals(
     "the grain turn is reported across the zone border and nowhere else",

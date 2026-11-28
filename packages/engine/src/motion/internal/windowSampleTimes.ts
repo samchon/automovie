@@ -8,15 +8,12 @@ export function windowSampleTimes(
   end: number,
   sampleRate: number,
 ): number[] {
-  if (
-    !Number.isFinite(start) ||
-    !Number.isFinite(end) ||
-    !Number.isFinite(sampleRate) ||
-    sampleRate <= 0 ||
-    start > end
-  )
-    throw new RangeError("The sample window must fit an ordered seconds grid.");
   if (start === end) return [start];
+  // An ordered window and a positive rate define the grid's domain.
+  if (start > end || sampleRate <= 0)
+    throw new RangeError("The sample window must fit an ordered seconds grid.");
+  // Opposite finite ends can overflow their own difference; halving both
+  // keeps the frame count representable.
   const span: number = end - start;
   const frames: number = Math.ceil(
     span < Infinity
@@ -24,7 +21,7 @@ export function windowSampleTimes(
       : (end * 0.5 - start * 0.5) * sampleRate * 2,
   );
   // The 32-bit array length needs room for the start as well as every frame.
-  if (!(frames < 2 ** 32 - 1))
+  if (frames >= 2 ** 32 - 1)
     throw new RangeError("The sample window must fit an ordered seconds grid.");
 
   const times: number[] = [start];

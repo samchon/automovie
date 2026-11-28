@@ -1,18 +1,22 @@
 import {
   type IAutoMovieFootprint,
+  type IAutoMovieFootprintRing,
   IAutoMovieSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
+import { footprintRing } from "./footprintRing";
 
 /*
  * Project a surface's outer ring and optional holes into one footprint record.
  */
-export const surfaceFootprint: (
+export function surfaceFootprint(
   surface: IAutoMovieSurface,
-) => IAutoMovieFootprint = (
-  surface: IAutoMovieSurface,
-): IAutoMovieFootprint => ({
-  outer: AutoMovieEngineSpace.footprintRing(surface.polygon),
-  holes: (surface.holes ?? []).map(AutoMovieEngineSpace.footprintRing),
-});
+): IAutoMovieFootprint {
+  return {
+    outer: footprintRing(surface.polygon),
+    holes: (surface.holes ?? []).map(
+      (hole: IAutoMovieSurface["polygon"]): IAutoMovieFootprintRing =>
+        footprintRing(hole),
+    ),
+  };
+}

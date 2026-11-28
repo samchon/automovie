@@ -4,28 +4,28 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  StrikingHeldFrame
-} from "../../../../../packages/motions/src/striking/internal/StrikingHeldFrame";
 import { TestValidator } from "@nestia/e2e";
 
+import { StrikingHeldFrame } from "../../../../../packages/motions/src/striking/internal/StrikingHeldFrame";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
 /** An affordance at a point, its +Y turned by a rotation. */
-const at = (
+function at(
   id: string,
   translation: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   length?: number,
-): IAutoMovieAffordance => ({
-  id,
-  kind: "handle",
-  frame: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
-  extent: null,
-  ...(length === undefined ? {} : { length }),
-});
+): IAutoMovieAffordance {
+  return {
+    id,
+    kind: "handle",
+    frame: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
+    extent: null,
+    ...(length === undefined ? {} : { length }),
+  };
+}
 
 /** A blade held at the origin: its point 0.8 m up +Z, an edge 0.4 m long. */
 const HELD: IAutoMovieMotionHumanHeld.IHeld = {

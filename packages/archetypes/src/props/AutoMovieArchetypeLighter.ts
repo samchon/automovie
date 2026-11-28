@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { SmokingPropDraw } from "./internal/SmokingPropDraw";
 
 /** Constructs the digital pocket lighter from its recipe. */
@@ -12,18 +13,26 @@ export namespace AutoMovieArchetypeLighter {
    * @param seed The seed for the recorded recipe. Without a seed, the draw uses
    *   the original defaults.
    * @returns The model with its named contact frames in model space.
-   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
-   *   outside its admitted recipe.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter
+   *   lies outside its admitted recipe.
    */
   export function create(
     params: AutoMovieArchetypeLighter.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeLighter.Affordance, AutoMovieArchetypeLighter.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeLighter.Affordance,
+    AutoMovieArchetypeLighter.Dimension
+  > {
     const {
       builder,
       d,
-    }: ReturnType<typeof SmokingPropDraw.prepare<AutoMovieArchetypeLighter.Affordance>> =
-      SmokingPropDraw.prepare<AutoMovieArchetypeLighter.Affordance>("lighter", params, seed);
+    }: ReturnType<
+      typeof SmokingPropDraw.prepare<AutoMovieArchetypeLighter.Affordance>
+    > = SmokingPropDraw.prepare<AutoMovieArchetypeLighter.Affordance>(
+      "lighter",
+      params,
+      seed,
+    );
     const width: number = d.width!;
     const height: number = d.length!;
     const depth: number = d.diameter!;
@@ -100,7 +109,6 @@ export namespace AutoMovieArchetypeLighter {
    * records kilograms.
    */
   export type Dimension = "diameter" | "length" | "mass" | "width";
-
 
   /** Parameters accepted by the BIC lighter producer. */
   export interface IParams {

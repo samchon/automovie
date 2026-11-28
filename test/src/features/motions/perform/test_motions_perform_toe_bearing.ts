@@ -62,10 +62,13 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
   assert.ok(stand.transition !== undefined);
   const boundary = stand.transition.cut;
   const blendEnd = boundary + stand.transition.blend;
-  const toeAt = (take: AutoMovieMotionHumanPerformance, seconds: number) =>
-    HumanFoot.sockets(body, take.bones(person.subject, seconds), "right").find(
-      (socket) => socket.socket === "toe",
-    )!.point;
+  function toeAt(take: AutoMovieMotionHumanPerformance, seconds: number) {
+    return HumanFoot.sockets(
+      body,
+      take.bones(person.subject, seconds),
+      "right",
+    ).find((socket) => socket.socket === "toe")!.point;
+  }
   const distance = AutoMovieEngineVector3.distance;
   const seconds = [boundary + 0.03, boundary + 0.07, boundary + 0.16];
   for (const time of seconds) {

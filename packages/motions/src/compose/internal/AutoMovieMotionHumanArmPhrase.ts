@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmPhrase,
@@ -9,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "./motionClock";
 import { AutoMovieMotionHumanArmMove } from "./AutoMovieMotionHumanArmMove";
 import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
+import { motionClock } from "./motionClock";
 
 /*
  * The arm's phrases on a clock's standard instants: a visit, a stroke, a strike
@@ -166,14 +169,21 @@ export namespace AutoMovieMotionHumanArmPhrase {
             ...target,
             point: AutoMovieEngineVector3.add(
               chamber.point,
-              AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(target.point, chamber.point), p),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.subtract(target.point, chamber.point),
+                p,
+              ),
             ),
             rotation: AutoMovieEngineQuaternion.slerp(
               chamber.rotation,
               target.rotation,
               Math.min(1, p),
             ),
-            bend: AutoMovieEngineVector3.lerp(chamber.bend, target.bend, Math.min(1, p)),
+            bend: AutoMovieEngineVector3.lerp(
+              chamber.bend,
+              target.bend,
+              Math.min(1, p),
+            ),
           };
         },
         weight: (seconds: number): number =>
@@ -281,11 +291,11 @@ export namespace AutoMovieMotionHumanArmPhrase {
    * unchanged when the phrase states a contact, since a manner never moves a
    * goal on a solid place.
    */
-  const extended = (
+  function extended(
     props: Pick<IAutoMovieMotionHumanArmPhrase.IPhrase, ExtendedProps>,
     about: IAutoMovieVector3,
     target: IAutoMovieMotionHumanArmTarget.ITarget,
-  ): IAutoMovieMotionHumanArmTarget.ITarget => {
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
     const extent: number = props.manner?.extent ?? 1;
     return props.contact !== undefined || extent === 1
       ? target
@@ -293,10 +303,13 @@ export namespace AutoMovieMotionHumanArmPhrase {
           ...target,
           point: AutoMovieEngineVector3.add(
             about,
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(target.point, about), extent),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(target.point, about),
+              extent,
+            ),
           ),
         };
-  };
+  }
 
   /*
    * Keep one hand transport and clock for both native and general paths.
@@ -306,12 +319,12 @@ export namespace AutoMovieMotionHumanArmPhrase {
     validateOnset: Parameters<typeof preparedStroke>[1],
     prepared: boolean,
   ): IAutoMovieMotionHumanPrimitive {
-    const target = (
+    function target(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
       projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
-    ): IAutoMovieMotionHumanArmTarget.ITarget => {
+    ): IAutoMovieMotionHumanArmTarget.ITarget {
       const progress: number = props.clock.progress(
         "strokeStart",
         "strokeEnd",
@@ -334,21 +347,19 @@ export namespace AutoMovieMotionHumanArmPhrase {
         props.path(posture, seconds, 0, resolution, projection).point,
         at,
       );
-    };
+    }
     const move: IAutoMovieMotionHumanPrimitive =
-      AutoMovieMotionHumanArmMove.move(
-        {
-          body: props.body,
-          side: props.side,
-          from: 0,
-          to: props.clock.duration,
-          origin: props.origin,
-          target,
-          weight: (seconds: number): number =>
-            props.clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-          curvature: props.manner?.curvature ?? 0,
-        },
-      );
+      AutoMovieMotionHumanArmMove.move({
+        body: props.body,
+        side: props.side,
+        from: 0,
+        to: props.clock.duration,
+        origin: props.origin,
+        target,
+        weight: (seconds: number): number =>
+          props.clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        curvature: props.manner?.curvature ?? 0,
+      });
     return {
       ...move,
       contacts: bearing(props, "strokeStart", "relax"),

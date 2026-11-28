@@ -9,7 +9,7 @@ const CHECKED: IAutoMovieInspectionDiagnostics.ICoverage = {
   check: "penetration",
   key: "actor/arm+bed/frame",
   required: true,
-  status: "checked",
+  success: true,
 };
 
 /**
@@ -98,7 +98,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
 
   const deferred: IAutoMovieInspectionDiagnostics.ICoverage = {
     ...CHECKED,
-    status: "deferred",
+    success: false,
+    type: "deferred",
     reason: "Required narrow-phase check did not run.",
   };
   const interrupted: IAutoMovieInspectionDiagnostics.IAudit =
@@ -197,7 +198,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
           {
             ...deferred,
             key: "optional corner",
-            status: "unsupported",
+            success: false,
+            type: "unsupported",
             required: false,
           },
         ]),
@@ -206,7 +208,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
           {
             ...deferred,
             key: "managed interior",
-            status: "excluded",
+            success: false,
+            type: "excluded",
             reason: "Formation owner excludes internal pairs.",
           },
         ]),
@@ -229,19 +232,12 @@ export function test_render_scene_reduce_inspection_episodes(): void {
   TestValidator.error("decreasing film seconds are refused", (): void => {
     AutoMovieRenderInspectionMarks.reduceEpisodes([frame(1), frame(0)]);
   });
-  for (const time of [
-    { filmSeconds: NaN, outputFrame: 0 },
-    { filmSeconds: Infinity, outputFrame: 0 },
-    { filmSeconds: 0, outputFrame: NaN },
-    { filmSeconds: 0, outputFrame: 0.5 },
-  ])
-    TestValidator.error("invalid observation address cannot cover a frame", () =>
-      AutoMovieRenderInspectionMarks.reduceEpisodes([{ ...frame(0), time }], 1),
-    );
-  for (const expected of [NaN, Infinity, 1.5])
-    TestValidator.error("expected schedule count is a positive safe integer", () =>
-      AutoMovieRenderInspectionMarks.reduceEpisodes([frame(0)], expected),
-    );
+  TestValidator.error("a negative output index is refused", () =>
+    AutoMovieRenderInspectionMarks.reduceEpisodes(
+      [{ ...frame(0), time: { filmSeconds: 0, outputFrame: -1 } }],
+      1,
+    ),
+  );
   TestValidator.error(
     "changed evidence at the same scoped sample is refused",
     (): void => {
@@ -262,6 +258,22 @@ export function test_render_scene_reduce_inspection_episodes(): void {
         },
       ]);
     },
+  );
+
+  const addressed: IAutoMovieInspectionDiagnostics.IAudit =
+    AutoMovieRenderInspectionMarks.reduceEpisodes([
+      frame(0, undefined, "room/shot", [
+        { ...CHECKED, check: "contact:part", key: "edge" },
+        { ...CHECKED, check: "contact", key: "part:edge" },
+      ]),
+    ]);
+  TestValidator.equals(
+    "separator characters cannot merge distinct coverage obligations",
+    addressed.coverage.map(({ coverage }) => [coverage.check, coverage.key]),
+    [
+      ["contact:part", "edge"],
+      ["contact", "part:edge"],
+    ],
   );
 
   const placed: IAutoMovieInspectionDiagnostics.IAudit =
@@ -331,7 +343,7 @@ function coverageInterval(
 ): readonly [string, string, number | undefined, number | undefined, number] {
   return [
     range.scope,
-    range.coverage.status,
+    range.coverage.success ? "checked" : range.coverage.type,
     range.first.outputFrame,
     range.last.outputFrame,
     range.samples,

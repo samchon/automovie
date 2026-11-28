@@ -50,9 +50,7 @@ export function drawingPartTriangles(
     throw new Error(
       `model "${model.id}" part "${part.id}" has ${indices.length} indices, which is not a multiple of 3`,
     );
-  const corner: (index: number) => IAutoMovieVector3 = (
-    index: number,
-  ): IAutoMovieVector3 => {
+  function corner(index: number): IAutoMovieVector3 {
     if (index < 0 || index >= vertexCount)
       throw new Error(
         `model "${model.id}" part "${part.id}" index ${index} is outside its ${vertexCount} vertices`,
@@ -62,7 +60,7 @@ export function drawingPartTriangles(
       y: positions[index * 3 + 1]!,
       z: positions[index * 3 + 2]!,
     };
-  };
+  }
   const matrix: number[] | null =
     part.transform === null
       ? null
@@ -71,10 +69,9 @@ export function drawingPartTriangles(
           part.transform.rotation,
           part.transform.scale,
         );
-  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    matrix === null ? point : transformDrawingPoint(matrix, point);
+  function place(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return matrix === null ? point : transformDrawingPoint(matrix, point);
+  }
   const triangles: IAutoMovieDrawingTriangle[] = [];
   for (let index: number = 0; index < indices.length; index += 3)
     triangles.push({

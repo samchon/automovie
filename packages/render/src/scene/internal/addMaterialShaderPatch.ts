@@ -17,13 +17,14 @@ import { readMaterialShaderPatches } from "./readMaterialShaderPatches";
  * compilation since this helper does not set needsUpdate for an
  * already-compiled material.
  */
-export const addMaterialShaderPatch: (
+export function addMaterialShaderPatch(
   material: THREE.Material,
   patch: IAutoMovieRenderMaterialShaderPatch,
-) => void = (material: THREE.Material, patch: IAutoMovieRenderMaterialShaderPatch): void => {
+): void {
   const patches: IAutoMovieRenderMaterialShaderPatch[] = [
     ...readMaterialShaderPatches(material).filter(
-      (one: IAutoMovieRenderMaterialShaderPatch): boolean => one.key !== patch.key,
+      (one: IAutoMovieRenderMaterialShaderPatch): boolean =>
+        one.key !== patch.key,
     ),
     patch,
   ];
@@ -34,5 +35,7 @@ export const addMaterialShaderPatch: (
     applyMaterialShaderPatches(patches, shader);
   };
   material.customProgramCacheKey = (): string =>
-    patches.map((one: IAutoMovieRenderMaterialShaderPatch): string => one.key).join("+");
-};
+    patches
+      .map((one: IAutoMovieRenderMaterialShaderPatch): string => one.key)
+      .join("+");
+}

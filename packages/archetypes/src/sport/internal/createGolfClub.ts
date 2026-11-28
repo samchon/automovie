@@ -1,15 +1,11 @@
-import { AutoMovieArchetypeGolfClub } from "../AutoMovieArchetypeGolfClub";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeGolfClub } from "../AutoMovieArchetypeGolfClub";
+import { GolfClubRecipe } from "./GolfClubRecipe";
 
 /*
  * A golf club: a driver, an iron or a putter.
@@ -29,23 +25,20 @@ import {
 export function createGolfClub(
   params: AutoMovieArchetypeGolfClub.IParams,
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeGolfClub.Affordance, AutoMovieArchetypeGolfClub.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeGolfClub.Affordance,
+  AutoMovieArchetypeGolfClub.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension>(
       "golfClub",
-      AutoMovieArchetypeGolfClub.UNITS,
+      GolfClubRecipe.UNITS,
       seed,
       params,
     );
-  const kind: AutoMovieArchetypeGolfClub.Kind = ArchetypeDraw.choice(
-    "golfClub",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeGolfClub.KINDS,
-  );
-  const d: Record<AutoMovieArchetypeGolfClub.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeGolfClub.BANDS[kind],
-  );
+  const kind: AutoMovieArchetypeGolfClub.Kind = params.kind;
+  const d: Record<AutoMovieArchetypeGolfClub.Dimension, number> =
+    draw.dimensions(GolfClubRecipe.BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeGolfClub.Affordance,
     AutoMovieArchetypeGolfClub.Dimension
@@ -56,8 +49,8 @@ export function createGolfClub(
     draw,
   });
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const high: number = AutoMovieArchetypeGolfClub.HEAD_HEIGHT[kind];
-  const hold: number = AutoMovieArchetypeGolfClub.GRIP_LENGTH;
+  const high: number = GolfClubRecipe.HEAD_HEIGHT[kind];
+  const hold: number = GolfClubRecipe.GRIP_LENGTH;
   builder.box(
     "head",
     v(d.headWidth, high, d.headDepth),
@@ -66,7 +59,7 @@ export function createGolfClub(
   );
   builder.rod(
     "shaft",
-    AutoMovieArchetypeGolfClub.SHAFT / 2,
+    GolfClubRecipe.SHAFT / 2,
     v(0, high, 0),
     v(0, d.length - hold, 0),
     { color: "#8a8d91" },

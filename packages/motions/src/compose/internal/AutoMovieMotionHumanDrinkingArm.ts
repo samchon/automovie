@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -242,7 +247,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
     // The body without this arm, posed once for the posture the search is
     // on: the candidates of one search differ only in this arm's goal.
     let based: IPrepareReadBased | undefined;
-    const base = (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
+    function base(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
       if (based === undefined || based.posture !== posture) {
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...posture.limbs,
@@ -262,7 +267,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
         };
       }
       return based.pose;
-    };
+    }
     return (
       posture: IAutoMovieMotionHumanPosture,
       goal: IAutoMovieHumanLimbGoal,
@@ -328,11 +333,14 @@ export namespace AutoMovieMotionHumanDrinkingArm {
       touch.held === undefined
         ? AutoMovieMotionHumanTouchEffector.local(body, side, touch.effector)
             .forward
-        : AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(touch.held), {
-            x: 0,
-            y: 1,
-            z: 0,
-          });
+        : AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(touch.held),
+            {
+              x: 0,
+              y: 1,
+              z: 0,
+            },
+          );
     return (
       _posture: IAutoMovieMotionHumanPosture,
       _seconds: number,
@@ -344,25 +352,40 @@ export namespace AutoMovieMotionHumanDrinkingArm {
       // The vessel's axis tipped from upright by its share of the goal's
       // end's lean, then the axis the held end shows turned toward it by the
       // carry's weight, each along the shortest arc.
-      const toward = (
+      function toward(
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,
         share: number,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.slerp(AutoMovieEngineQuaternion.identity(), AutoMovieEngineMath.rotationBetween(a, b), share),
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.slerp(
+            AutoMovieEngineQuaternion.identity(),
+            AutoMovieEngineMath.rotationBetween(a, b),
+            share,
+          ),
           a,
         );
+      }
       const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-      const from: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(start, axis);
+      const from: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        start,
+        axis,
+      );
       const wanted: IAutoMovieVector3 = toward(
         from,
-        toward(up, AutoMovieEngineQuaternion.rotateVector(end, axis), tipped(weight)),
+        toward(
+          up,
+          AutoMovieEngineQuaternion.rotateVector(end, axis),
+          tipped(weight),
+        ),
         weight,
       );
       return AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineMath.rotationBetween(AutoMovieEngineQuaternion.rotateVector(hand, axis), wanted),
+          AutoMovieEngineMath.rotationBetween(
+            AutoMovieEngineQuaternion.rotateVector(hand, axis),
+            wanted,
+          ),
           hand,
         ),
       );
@@ -408,13 +431,14 @@ export namespace AutoMovieMotionHumanDrinkingArm {
     at: string,
     tilt: number,
   ): IAutoMovieMotionHumanDrinkingArm.INearest {
-    const past = (of: IAutoMovieMotionHumanDrinkingArm.IArm): number =>
-      Math.max(
+    function past(of: IAutoMovieMotionHumanDrinkingArm.IArm): number {
+      return Math.max(
         of.flexion - FLEXION,
         of.abduction - ABDUCTION,
         AutoMovieMotionHumanTouchLaid.MARGIN - of.room,
         of.tilt - tilt,
       );
+    }
     return nearest === undefined || past(arm) < past(nearest.arm)
       ? { arm, at }
       : nearest;
@@ -479,12 +503,17 @@ function angle(
   goal: IAutoMovieHumanLimbGoal,
 ): number {
   const asked: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.normalize(goal.rotation!)),
+    AutoMovieEngineQuaternion.inverse(
+      AutoMovieEngineQuaternion.normalize(goal.rotation!),
+    ),
     { x: 0, y: 1, z: 0 },
   );
   return degrees(
     AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.normalize(reached), asked),
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.normalize(reached),
+        asked,
+      ),
     ).y,
   );
 }

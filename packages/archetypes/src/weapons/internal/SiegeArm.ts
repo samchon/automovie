@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  type AutoMovieArchetypeTrack,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTrack } from "../../core/AutoMovieArchetypeTrack";
+import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 import { SiegeClearance } from "./SiegeClearance";
 import { SiegeStructure } from "./SiegeStructure";
-import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 
 /*
  * A throwing engine's frame and arm, and the swing of its arm: the arm turns on
@@ -34,13 +32,7 @@ export namespace SiegeArm {
    * windlass height. Moving arm/cradle radius is designed from their whole
    * angular floor domain, separately from base/control stock.
    */
-  export const ESTIMATES: Readonly<{
-    post: number;
-    beam: number;
-    box: number;
-    pin: Readonly<{ aperture: number; length: number; pull: number }>;
-    winch: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     post: 0.25,
     beam: 0.3,
     box: 1,
@@ -88,9 +80,10 @@ export namespace SiegeArm {
     d: Drawn,
     counterweight: boolean,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
-    const wood: { color: string } = { color: "#6b5a3e" };
+    const wood: ILayWood = { color: "#6b5a3e" };
     const axle: number = d.axleHeight!;
     const width: number = d.frameWidth!;
     const long: number = d.armLength!;
@@ -174,7 +167,7 @@ export namespace SiegeArm {
         reverse: d.reach!,
         parts: ["counterweight"],
         rides: "arm",
-        follows: { id: "arm", ratio: -1 },
+        follows: { type: "ratio", id: "arm", ratio: -1 },
       });
     builder.affordance({
       id: "pouch",
@@ -209,7 +202,7 @@ export namespace SiegeArm {
       extent: null,
       radius: d.winchRadius!,
       // A windlass's drum turns without a stop, so the crank states no travel: it follows the arm both ways.
-      follows: { id: "arm", ratio: -d.winchRatio! },
+      follows: { type: "ratio", id: "arm", ratio: -d.winchRatio! },
       parts: [...SiegeStructure.WINCH_PARTS],
     });
     builder.affordance({
@@ -226,9 +219,29 @@ export namespace SiegeArm {
      * Admit the whole solid; the ground remains model Y zero.
      */
     function floor(id: string, minimum: number): void {
-      if (!(minimum >= 0))
+      if (minimum < 0)
         throw new RangeError(`Siege ${id} cannot clear the declared floor`);
     }
+  }
+
+  /** The `pin` of `ESTIMATES`. */
+  export interface IEstimatesPin {
+    aperture: number;
+    length: number;
+    pull: number;
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    post: number;
+    beam: number;
+    box: number;
+    pin: Readonly<IEstimatesPin>;
+    winch: number;
+  }
+
+  interface ILayWood {
+    color: string;
   }
 }
 
@@ -243,4 +256,6 @@ type Builder = AutoMovieArchetypeBuilder<
 /*
  * A siege engine's dimensions.
  */
-type Drawn = Readonly<Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>>;
+type Drawn = Readonly<
+  Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>
+>;

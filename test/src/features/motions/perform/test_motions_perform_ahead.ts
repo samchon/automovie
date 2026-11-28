@@ -4,11 +4,9 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPerformanceAhead
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceAhead";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceAhead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceAhead";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -25,11 +23,11 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
  *
  * 1. A grip on the sword asks the `draw`, with its resolved parameters, the
  *    performer and the grip, and its aim places a point in that grip's stance.
- * 2. A grip on a prop no later action names asks nothing; nor does one whose
- *    first naming action has no demands, or a capability the vocabulary lacks.
+ * 2. A grip on a prop no later action names asks nothing; nor does one whose first
+ *    naming action has no demands, or a capability the vocabulary lacks.
  * 3. A cut at an event or a share of the stand is that event or share, with the
- *    plant the next action's law states for its resolved parameters; a cut
- *    cued by another anchor or by a proximity, or no cut, is none.
+ *    plant the next action's law states for its resolved parameters; a cut cued
+ *    by another anchor or by a proximity, or no cut, is none.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names first matching grip demand, resolved parameters, unrequested grips, and the event, share and external cut cases.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanPerformanceAhead` on a staged actor with authored action laws. A recording demand callback reads the grip-frame aim twice, a plant callback records resolved parameters, and the cut assertions compare the resulting event or share records.
@@ -47,7 +45,11 @@ export async function test_motions_perform_ahead(): Promise<void> {
   const planted: unknown[] = [];
   const draw: IAutoMovieMotionHumanActionLaw = {
     ...stand,
-    resolve: (given: object): object => ({ ...given, weapon: "sword", lean: 0.2 }),
+    resolve: (given: object): object => ({
+      ...given,
+      weapon: "sword",
+      lean: 0.2,
+    }),
     demands: (ahead) => {
       asked.push({
         subject: ahead.subject,
@@ -69,14 +71,13 @@ export async function test_motions_perform_ahead(): Promise<void> {
     ...stand,
     resolve: (given: object): object => ({ ...given, held: "shield" }),
   };
-  const intent = (
-    capability: string,
-    params: object = {},
-  ): IAutoMovieIntent => ({
-    subject: "actor",
-    capability,
-    parameters: { params },
-  });
+  function intent(capability: string, params: object = {}): IAutoMovieIntent {
+    return {
+      subject: "actor",
+      capability,
+      parameters: { params },
+    };
+  }
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
     laws: new Map([
@@ -97,14 +98,19 @@ export async function test_motions_perform_ahead(): Promise<void> {
       ],
     ]),
   };
-  const grip = (prop: string, x: number = 0): IAutoMovieMotionHumanActionLaw.IGrip => ({
-    prop,
-    side: "right",
-    posture: { ...context.entry.posture, root: { x, y: 0, z: 0 } },
-    tool: () => {
-      throw new Error("the tool is not read ahead");
-    },
-  });
+  function grip(
+    prop: string,
+    x: number = 0,
+  ): IAutoMovieMotionHumanActionLaw.IGrip {
+    return {
+      prop,
+      side: "right",
+      posture: { ...context.entry.posture, root: { x, y: 0, z: 0 } },
+      tool: () => {
+        throw new Error("the tool is not read ahead");
+      },
+    };
+  }
 
   // 1. The first action naming the sword.
   const read = HumanPerformanceAhead.reader(self, context, 0);
@@ -152,12 +158,13 @@ export async function test_motions_perform_ahead(): Promise<void> {
   );
 
   // 3. Cuts.
-  const cut = (until: IAutoMovieIntent["until"], ordinal: number = 1) =>
-    HumanPerformanceAhead.cut(
+  function cut(until: IAutoMovieIntent["until"], ordinal: number = 1) {
+    return HumanPerformanceAhead.cut(
       self,
       { ...intent("wave"), ...(until === undefined ? {} : { until }) },
       ordinal,
     );
+  }
   TestValidator.equals(
     "a cut at an event",
     cut({ type: "event", event: "peak" }),
@@ -177,8 +184,7 @@ export async function test_motions_perform_ahead(): Promise<void> {
   TestValidator.predicate(
     "no cut of its own",
     cut(undefined) === undefined &&
-      cut({ type: "anchor-event", of: "bell", event: "ring" }) ===
-        undefined &&
+      cut({ type: "anchor-event", of: "bell", event: "ring" }) === undefined &&
       cut({
         type: "proximity",
         proximity: {

@@ -46,21 +46,24 @@ export namespace IAutoMovieRecoveryOrderedLineage {
      * Caller-attested original fitting tolerance, span cap, corner angle and
      * material side sign.
      */
-    policy: {
-      /**
-       * Caller-attested original physical correspondence tolerance in
-       * millimetres.
-       */
-      toleranceMm: number;
+    policy: ITargetPolicy;
+  }
 
-      /** Caller-attested original positive curve span cap. */
-      maxSpans: number;
+  /** The `policy` of `Target`. */
+  export interface ITargetPolicy {
+    /**
+     * Caller-attested original physical correspondence tolerance in
+     * millimetres.
+     */
+    toleranceMm: number;
 
-      /** Caller-attested original corner classification threshold in degrees. */
-      cornerDegrees: number;
+    /** Caller-attested original positive curve span cap. */
+    maxSpans: number;
 
-      /** Caller-attested material side sign used to replay contour winding. */
-      sourceOrientationSign: 1 | -1;
-    };
+    /** Caller-attested original corner classification threshold in degrees. */
+    cornerDegrees: number;
+
+    /** Caller-attested material side sign used to replay contour winding. */
+    sourceOrientationSign: 1 | -1;
   }
 }

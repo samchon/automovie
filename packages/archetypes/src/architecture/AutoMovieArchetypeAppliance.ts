@@ -1,42 +1,34 @@
-import {
-  type AutoMovieArchetype,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
+import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
+import { FixtureDraw } from "./internal/FixtureDraw";
 
 /** Constructs the appliance archetype from its recipe. */
 export namespace AutoMovieArchetypeAppliance {
-/**
- * Read a saved appliance recipe and call the corresponding fixed producer.
- *
- * @param params The saved kind and its recorded model, dimensions or
- *   identifier.
- * @param seed The seed used by the selected producer under the original draw
- *   key.
- * @returns The selected fixture in its original frame.
- * @throws {AutoMovieArchetypeRefusal} For an unknown kind or a rejected model
- *   or dimension.
- */
-export function create(
-  params: AutoMovieArchetypeAppliance.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeAppliance.Affordance, AutoMovieArchetypeAppliance.Dimension> {
-  const kind: AutoMovieArchetypeAppliance.Kind = ArchetypeDraw.choice(
-    "appliance",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeAppliance.KINDS,
-  );
-  return AutoMovieArchetypeAppliance.PRODUCERS[kind](params, seed);
-}
+  /**
+   * Read a saved appliance recipe and call the corresponding fixed producer.
+   *
+   * @param params The saved kind and its recorded model, dimensions or
+   *   identifier.
+   * @param seed The seed used by the selected producer under the original draw
+   *   key.
+   * @returns The selected fixture in its original frame.
+   * @throws {AutoMovieArchetypeRefusal} For a rejected model or dimension.
+   */
+  export function create(
+    params: AutoMovieArchetypeAppliance.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeAppliance.Affordance,
+    AutoMovieArchetypeAppliance.Dimension
+  > {
+    const kind: AutoMovieArchetypeAppliance.Kind = params.kind;
+    return AutoMovieArchetypeAppliance.PRODUCERS[kind](params, seed);
+  }
 
   /** The kinds of appliance. */
   export type Kind = "refrigerator" | "cooker" | "microwave" | "washingMachine";

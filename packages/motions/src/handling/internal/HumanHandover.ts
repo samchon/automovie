@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineCompositionPose } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -90,18 +93,15 @@ export namespace HumanHandover {
       input.giver.bones;
     const receiver: IAutoMovieMotionHumanHandover.IPerson["bones"] =
       input.receiver.bones;
-    const hand: (
+    function hand(
       bones: IAutoMovieMotionHumanHandover.IPerson["bones"],
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanHand.IWrist = (
-      bones: IAutoMovieMotionHumanHandover.IPerson["bones"],
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanHand.IWrist => {
+    ): IAutoMovieMotionHumanHand.IWrist {
       const b: Pick<IAutoMovieResolvedBone, PlanHandB> = bones.get(
         `${side}Hand`,
       )!;
       return { point: b.worldPosition, rotation: b.worldRotation };
-    };
+    }
     const giverFrom: IAutoMovieMotionHumanHand.IWrist = hand(
       giver,
       input.giver.side,
@@ -120,9 +120,13 @@ export namespace HumanHandover {
     const atStart: IAutoMovieVector3 = handle.point(input.frame);
     const meet: IAutoMovieVector3 =
       input.meet ??
-      AutoMovieEngineCompositionPose.mutualGoal(HumanHandoverMeeting.goal(input, EXCHANGE))
-        .point;
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(meet, atStart);
+      AutoMovieEngineCompositionPose.mutualGoal(
+        HumanHandoverMeeting.goal(input, EXCHANGE),
+      ).point;
+    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      meet,
+      atStart,
+    );
     const offered: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(input.frame.position, shift),
       rotation: input.frame.rotation,
@@ -184,9 +188,13 @@ export namespace HumanHandover {
 
     // When: the giver's offer, the receiver's reach ending no earlier, the
     // shared hold by mass, then the release.
-    const offer: number = HumanPrehension.carry(AutoMovieEngineVector3.length(shift));
+    const offer: number = HumanPrehension.carry(
+      AutoMovieEngineVector3.length(shift),
+    );
     const reach: number = HumanPrehension.nominal(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(receiverAt.point, receiverFrom.point)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(receiverAt.point, receiverFrom.point),
+      ),
       target.width,
     );
     const reachStart: number = Math.max(0, offer - reach);

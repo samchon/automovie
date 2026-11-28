@@ -11,17 +11,12 @@ import type { IAutoMovieRenderViewerSnapshotRenderer } from "../../IAutoMovieRen
  * low-level readout does not independently establish native renderer identity,
  * current-source hardware readiness or valid nonblank pixels.
  */
-export const captureViewerSnapshot: (
-  renderer: IAutoMovieRenderViewerSnapshotRenderer,
-  scene: THREE.Scene,
-  camera: THREE.Camera,
-  options?: IAutoMovieRenderViewerSnapshotOptions,
-) => IAutoMovieRenderViewerSnapshot = (
+export function captureViewerSnapshot(
   renderer: IAutoMovieRenderViewerSnapshotRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   options: IAutoMovieRenderViewerSnapshotOptions = {},
-): IAutoMovieRenderViewerSnapshot => {
+): IAutoMovieRenderViewerSnapshot {
   const mimeType: string = options.mimeType ?? "image/png";
   renderer.render(scene, camera);
   return {
@@ -30,4 +25,4 @@ export const captureViewerSnapshot: (
     mimeType,
     dataUrl: renderer.domElement.toDataURL(mimeType, options.quality),
   };
-};
+}

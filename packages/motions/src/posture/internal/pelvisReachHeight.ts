@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -49,7 +52,7 @@ export function pelvisReachHeight(
     if (ankle === undefined) continue;
     const hip: IAutoMovieVector3 = joints[side];
     const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
-    if (!(across < reach)) continue;
+    if (across >= reach) continue;
     drop = Math.max(
       drop,
       hip.y - ankle.y - Math.sqrt(reach * reach - across * across),

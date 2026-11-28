@@ -9,8 +9,8 @@ import { nclose, throwsError } from "../../internal/predicates";
  * Scenarios:
  *
  * 1. Four stations on a linear profile yield the original line in metres.
- * 2. Fractional spans, a NaN rank threshold, a NaN value and a sample outside the
- *    endpoint chart refuse with the relevant admission diagnostic.
+ * 2. Zero spans, a unit rank threshold and a sample outside the endpoint chart
+ *    refuse with the relevant admission diagnostic.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the fitted metre units and the independent numeric input failures.
  * @evidence contracts/development/testing.md#behavioral-verification Calls fitScalarProfiles directly on four typed rows and checks its controls, physical interval and malformed-input diagnostics.
@@ -42,28 +42,16 @@ export function test_recovery_fitting_scalar_profile_admission(): void {
   );
   const cases: [string, () => unknown, string][] = [
     [
-      "fractional count",
+      "zero spans",
       (): unknown =>
-        AutoMovieRecoveryProfileFitting.fitScalarProfiles(samples, 1.5, 1e-10),
+        AutoMovieRecoveryProfileFitting.fitScalarProfiles(samples, 0, 1e-10),
       "invalid-fit-policy",
     ],
     [
-      "NaN rank",
+      "unit rank",
       (): unknown =>
-        AutoMovieRecoveryProfileFitting.fitScalarProfiles(samples, 1, NaN),
+        AutoMovieRecoveryProfileFitting.fitScalarProfiles(samples, 1, 1),
       "invalid-fit-policy",
-    ],
-    [
-      "NaN observation",
-      (): unknown =>
-        AutoMovieRecoveryProfileFitting.fitScalarProfiles(
-          samples.map((sample, index) =>
-            index === 1 ? { ...sample, values: [NaN] } : sample,
-          ),
-          1,
-          1e-10,
-        ),
-      "Complete finite scalar profile rows required",
     ],
     [
       "outside chart",

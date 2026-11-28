@@ -46,7 +46,8 @@ export function validateWaterFeatures(
   props: IAutoMovieValidateWaterFeatures.IProps,
 ): IAutoMovieValidation {
   const environment: IAutoMovieBuiltEnvironment = props.environment;
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(
@@ -214,15 +215,7 @@ export function validateWaterFeatures(
  * construction plus visited points times volume-predicate cost, with one point
  * at a time and no axis-index arrays.
  */
-const strayCell: (props: {
-  environment: IAutoMovieBuiltEnvironment;
-  space: string;
-  domain: IAutoMovieFluidDomain;
-}) => IAutoMovieVector3 | null = (props: {
-  environment: IAutoMovieBuiltEnvironment;
-  space: string;
-  domain: IAutoMovieFluidDomain;
-}): IAutoMovieVector3 | null => {
+function strayCell(props: IStrayCellProps): IAutoMovieVector3 | null {
   const domain: IAutoMovieFluidDomain = props.domain;
   const included: Set<string> = builtSpaceSubtree(
     props.environment.spaces,
@@ -247,4 +240,10 @@ const strayCell: (props: {
         return point;
     }
   return null;
-};
+}
+
+interface IStrayCellProps {
+  environment: IAutoMovieBuiltEnvironment;
+  space: string;
+  domain: IAutoMovieFluidDomain;
+}

@@ -37,7 +37,7 @@ import { selectInstancePrototype } from "./selectInstancePrototype";
  * reading a compiled set as a design once counted its default prototype twice.
  *
  * It throws for a slot outside the set, a missing or mismatched route snapshot,
- * a route without finite positive length, an explicit block missing the slot,
+ * a route without positive length, an explicit block missing the slot,
  * an explicit prototype no choice names, or a slot without a palette colour.
  * Compilation regenerates every slot through here. Consumers preserving the
  * compiled laws and route snapshot reproduce that admitted state. Route
@@ -51,10 +51,7 @@ export function instanceSlot(
     throw new RangeError(
       `Instance set "${instanceSet.id}" slot ${slot} is outside 0..${instanceSet.count - 1}.`,
     );
-  const point: { x: number; y: number; z: number } = localInstancePoint(
-    instanceSet,
-    slot,
-  );
+  const point: IInstanceSlotPoint = localInstancePoint(instanceSet, slot);
   const radians: number = (instanceSet.facingDeg * Math.PI) / 180;
   const cosine: number = Math.cos(radians);
   const sine: number = Math.sin(radians);
@@ -71,7 +68,7 @@ export function instanceSlot(
         instanceSet.variation.palette.length,
     ),
   );
-  const position: { x: number; y: number; z: number } =
+  const position: IInstanceSlotPosition =
     instanceSet.layout.kind === "along-route"
       ? {
           x: point.x,
@@ -92,7 +89,7 @@ export function instanceSlot(
       position.x,
       position.z,
     );
-  const traits: { [k: string]: number } = Object.fromEntries(
+  const traits: IInstanceSlotTraits = Object.fromEntries(
     instanceSet.variation.traits.map(
       (
         trait: { name: string; min: number; max: number },
@@ -128,16 +125,7 @@ export function instanceSlot(
     IAutoMovieCompiledInstancePrototype,
     "id" | "model" | "weight"
   > = selectInstancePrototype(instanceSet, slot, explicit?.prototype);
-  const base: {
-    slot: number;
-    node: string;
-    model: string;
-    position: { x: number; y: number; z: number };
-    facingDeg: number;
-    scale: number;
-    palette: string;
-    traits: { [x: string]: number };
-  } = {
+  const base: IInstanceSlotBase = {
     slot,
     node:
       explicit === undefined
@@ -174,7 +162,10 @@ export function instanceSlot(
         });
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, instanceSet.facingDeg),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        instanceSet.facingDeg,
+      ),
       explicit?.rotation ?? seededInstanceRotation(instanceSet, slot),
     ),
   );
@@ -194,20 +185,12 @@ export function instanceSlot(
 /*
  * Seeded XYZ Euler offset applied after the set heading, or identity.
  */
-const seededInstanceRotation: (
+function seededInstanceRotation(
   instanceSet: IAutoMovieInstanceSetPlacement,
   slot: number,
-) => IAutoMovieQuaternion = (
-  instanceSet: IAutoMovieInstanceSetPlacement,
-  slot: number,
-): IAutoMovieQuaternion => {
-  const ranges:
-    | {
-        x: { min: number; max: number };
-        y: { min: number; max: number };
-        z: { min: number; max: number };
-      }
-    | undefined = instanceSet.variation.rotationDeg;
+): IAutoMovieQuaternion {
+  const ranges: ISeededInstanceRotationRanges | undefined =
+    instanceSet.variation.rotationDeg;
   return ranges === undefined
     ? AutoMovieEngineQuaternion.identity()
     : AutoMovieEngineQuaternion.fromEuler({
@@ -228,7 +211,7 @@ const seededInstanceRotation: (
         ),
         order: "XYZ",
       });
-};
+}
 
 /*
  * One member's point before the set heading is applied.
@@ -237,13 +220,10 @@ const seededInstanceRotation: (
  * plan, because the route snapshot is already there, so its heading and anchor
  * translation are skipped by the caller.
  */
-const localInstancePoint: (
+function localInstancePoint(
   instanceSet: IAutoMovieInstanceSetPlacement,
   slot: number,
-) => { x: number; y: number; z: number } = (
-  instanceSet: IAutoMovieInstanceSetPlacement,
-  slot: number,
-): { x: number; y: number; z: number } => {
+): ILocalInstancePointResult {
   const layout: IAutoMovieInstanceSetLayout = instanceSet.layout;
   if (layout.kind === "grid") {
     const row: number = Math.floor(slot / layout.columns);
@@ -292,11 +272,7 @@ const localInstancePoint: (
     throw new Error(
       `Instance set "${instanceSet.id}" references unavailable route "${layout.route}".`,
     );
-  const segments: {
-    left: { x: number; z: number };
-    right: { x: number; z: number };
-    length: number;
-  }[] = route.waypoints.slice(1).map(
+  const segments: ILocalInstancePointSegment[] = route.waypoints.slice(1).map(
     (
       right: { x: number; z: number },
       index: number,
@@ -305,7 +281,7 @@ const localInstancePoint: (
       right: { x: number; z: number };
       length: number;
     } => {
-      const left: { x: number; z: number } = route.waypoints[index]!;
+      const left: ILocalInstancePointLeft = route.waypoints[index]!;
       return {
         left,
         right,
@@ -326,14 +302,10 @@ const localInstancePoint: (
   );
   if (total <= 0)
     throw new RangeError(
-      `Instance set "${instanceSet.id}" route "${layout.route}" must have finite non-zero length.`,
+      `Instance set "${instanceSet.id}" route "${layout.route}" must have non-zero length.`,
     );
   let remaining: number = ((slot + 0.5) / instanceSet.count) * total;
-  let segment: {
-    left: { x: number; z: number };
-    right: { x: number; z: number };
-    length: number;
-  } = segments.at(-1)!;
+  let segment: ILocalInstancePointSegmentShape = segments.at(-1)!;
   for (const candidate of segments.slice(0, -1)) {
     if (remaining <= candidate.length) {
       segment = candidate;
@@ -342,7 +314,7 @@ const localInstancePoint: (
     remaining -= candidate.length;
   }
   const ratio: number = Math.min(1, remaining / segment.length);
-  const tangent: { x: number; z: number } = {
+  const tangent: ILocalInstancePointTangent = {
     x: segment.right.x - segment.left.x,
     z: segment.right.z - segment.left.z,
   };
@@ -357,13 +329,117 @@ const localInstancePoint: (
     z:
       segment.left.z + tangent.z * ratio + (tangent.x / tangentLength) * jitter,
   };
-};
+}
 
 /*
  * Interpolate one seeded sample between an authored range's ends.
  */
-const stableInterpolate: (from: number, to: number, ratio: number) => number = (
-  from: number,
-  to: number,
-  ratio: number,
-): number => from * (1 - ratio) + to * ratio;
+function stableInterpolate(from: number, to: number, ratio: number): number {
+  return from * (1 - ratio) + to * ratio;
+}
+
+interface IInstanceSlotPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IInstanceSlotPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IInstanceSlotTraits {
+  [k: string]: number;
+}
+
+interface IInstanceSlotBasePosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IInstanceSlotBaseTraits {
+  [x: string]: number;
+}
+
+interface ISeededInstanceRotationRangesX {
+  min: number;
+  max: number;
+}
+
+interface ISeededInstanceRotationRangesY {
+  min: number;
+  max: number;
+}
+
+interface ISeededInstanceRotationRangesZ {
+  min: number;
+  max: number;
+}
+
+interface ILocalInstancePointResult {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface ILocalInstancePointSegmentLeft {
+  x: number;
+  z: number;
+}
+
+interface ILocalInstancePointSegmentRight {
+  x: number;
+  z: number;
+}
+
+interface ILocalInstancePointLeft {
+  x: number;
+  z: number;
+}
+
+interface ILocalInstancePointTangent {
+  x: number;
+  z: number;
+}
+
+interface IInstanceSlotBase {
+  slot: number;
+  node: string;
+  model: string;
+  position: IInstanceSlotBasePosition;
+  facingDeg: number;
+  scale: number;
+  palette: string;
+  traits: IInstanceSlotBaseTraits;
+}
+
+interface ISeededInstanceRotationRanges {
+  x: ISeededInstanceRotationRangesX;
+  y: ISeededInstanceRotationRangesY;
+  z: ISeededInstanceRotationRangesZ;
+}
+
+interface ILocalInstancePointSegment {
+  left: ILocalInstancePointSegmentLeft;
+  right: ILocalInstancePointSegmentRight;
+  length: number;
+}
+
+interface ILocalInstancePointSegmentLeftShape {
+  x: number;
+  z: number;
+}
+
+interface ILocalInstancePointSegmentRightShape {
+  x: number;
+  z: number;
+}
+
+interface ILocalInstancePointSegmentShape {
+  left: ILocalInstancePointSegmentLeftShape;
+  right: ILocalInstancePointSegmentRightShape;
+  length: number;
+}

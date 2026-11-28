@@ -18,12 +18,12 @@ export function swimImmersedCoast(
   speed: number,
   duration: number,
 ): (seconds: number) => number {
-  if (k !== 0 && !(k * speed * Math.max(0, duration) > -1))
+  if (k !== 0 && k * speed * Math.max(0, duration) <= -1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "speed",
       value: speed,
-      reason: "the coast has no finite endpoint at this speed and duration",
+      reason: "the coast has no endpoint at this speed and duration",
       fix: "reduce the speed or the duration",
     });
   return (seconds: number): number => {

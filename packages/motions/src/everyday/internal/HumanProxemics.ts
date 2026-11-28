@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Interpersonal distance: the gaps people keep, by relationship and purpose, as
@@ -122,7 +122,7 @@ export namespace HumanProxemics {
         other.chestHeight) /
       4;
     const meeting: number = reach(self, height) + reach(other, height);
-    if (!(meeting > 0))
+    if (meeting <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "at",

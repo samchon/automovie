@@ -59,10 +59,8 @@ export namespace crabWalkBounds {
   ): number {
     const metres: number = share * measure.stature;
     if (
-      !(
-        metres >= LOWEST * measure.stature &&
-        metres <= HIGHEST * measure.hipHeight
-      )
+      metres < LOWEST * measure.stature ||
+      metres > HIGHEST * measure.hipHeight
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

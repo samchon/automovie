@@ -61,7 +61,7 @@ export namespace AutoMovieEnginePolarSector {
     const b: IAutoMoviePolarSector.IGuide = guides[(j + 1) % n]!;
     const width: number =
       j + 1 < n ? b.angle - a.angle : b.angle + TWO_PI - a.angle;
-    if (!(width > 0))
+    if (width <= 0)
       throw new Error("Polar guides must increase within one turn");
     return sector(a, b, width, fullness[j]!, (at - a.angle) / width);
   }

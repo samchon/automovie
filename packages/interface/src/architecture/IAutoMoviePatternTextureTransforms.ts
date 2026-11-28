@@ -40,8 +40,7 @@ export namespace IAutoMoviePatternTextureTransforms {
    * larger residual skew by occurrence id.
    *
    * Every placement of the run lands in exactly one of the two lists, in
-   * placement order. Throws when a tile length is not a finite number above
-   * zero or a face sheet's origin is not finite.
+   * placement order. Throws when a tile length is not above zero.
    */
   export type IProps = {
     /**

@@ -26,11 +26,11 @@ export async function readDeliveryAudioTrack(
   try {
     const { movie } = await AutoMovieMp4Boxes.read(path);
     return movie === undefined
-      ? { status: "uncovered", reason: "The delivery has no MP4 movie box" }
+      ? { success: false, reason: "The delivery has no MP4 movie box" }
       : presentation(movie, streamIndex);
   } catch (error) {
     return {
-      status: "uncovered",
+      success: false,
       reason:
         "The delivery's MP4 audio timing could not be read: " +
         (error instanceof Error ? error.message : String(error)),
@@ -73,9 +73,9 @@ function presentation(
     streamIndex
   ];
   if (track === undefined)
-    return { status: "uncovered", reason: "The audio track is not listed" };
+    return { success: false, reason: "The audio track is not listed" };
   if (handler(movie, track) !== "soun")
-    return { status: "uncovered", reason: "The selected track is not audio" };
+    return { success: false, reason: "The selected track is not audio" };
   const media: AutoMovieMp4Boxes.IBox = only(movie, track, "mdia");
   const mediaClock: bigint = BigInt(
     clock(movie, only(movie, media, "mdhd")).timescale,
@@ -100,7 +100,7 @@ function presentation(
   if (list.length !== 0) {
     if (list.length !== 1)
       return {
-        status: "uncovered",
+        success: false,
         reason: "The audio track has other than one edit",
       };
     const edit: AutoMovieMp4Boxes.IEdit = list[0]!;
@@ -113,7 +113,7 @@ function presentation(
       edit.mediaRateFraction !== 0
     )
       return {
-        status: "uncovered",
+        success: false,
         reason: "The audio edit is empty, unbounded or not at unit rate",
       };
     // The segment is quantized to the movie clock. Within one movie tick of
@@ -129,11 +129,11 @@ function presentation(
     mediaClock > BigInt(Number.MAX_SAFE_INTEGER)
   )
     return {
-      status: "uncovered",
+      success: false,
       reason: "The audio track presents no safe positive duration",
     };
   return {
-    status: "read",
+    success: true,
     timescale: Number(mediaClock),
     duration: Number(duration),
   };

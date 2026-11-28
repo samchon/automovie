@@ -80,11 +80,10 @@ import { sampleContactWeapon } from "./sampleContactWeapon";
  * kinematic resolution of contact times, not a force simulation.
  * Parameter input: The weapons, the bodies and the span.
  * Returns: The stops, in time order.
- * When the span or the step is not positive, the span or step
- * is not finite or the scan grid's step count over the span is not a safe
- * integer (a RangeError from the scan), a weapon id repeats, a weapon's live
- * span is not finite or ends before it begins, a tail radius is given without
- * a tail or is not a finite non-negative length, a sample changes its
+ * When the span or the step is not positive, the scan grid's
+ * step count over the span exceeds the safe-integer range (a RangeError from
+ * the scan), a weapon id repeats, a weapon's live span ends before it begins,
+ * a tail radius is given without a tail or is negative, a sample changes its
  * declared sphere/capsule kind, a capsule weapon meets a body that measures
  * no segment, a departure witness is invalid, or a body names a carried
  * weapon that is not its own.
@@ -92,9 +91,9 @@ import { sampleContactWeapon } from "./sampleContactWeapon";
 export function resolveContactEvents(
   input: IAutoMovieResolveContactEvents.IInput,
 ): IAutoMovieResolveContactEvents.IEvent[] {
-  if (!(input.to > input.from))
+  if (input.to <= input.from)
     throw new Error("A contact span ends after it begins");
-  if (!(input.step > 0)) throw new Error("A contact scan step is positive");
+  if (input.step <= 0) throw new Error("A contact scan step is positive");
   const ids: Set<string> = new Set();
   for (const w of input.weapons) {
     if (ids.has(w.id)) throw new Error(`Repeated contact weapon ${w.id}`);
@@ -108,7 +107,7 @@ export function resolveContactEvents(
       (w.tail === undefined || w.tailRadius < 0)
     )
       throw new Error(
-        `Contact weapon ${w.id} has a tail radius without a tail, or one that is not a finite non-negative length`,
+        `Contact weapon ${w.id} has a tail radius without a tail, or a negative one`,
       );
   }
   const stopped: Map<string, number> = new Map();
@@ -149,13 +148,12 @@ export function resolveContactEvents(
         continue;
       if (best !== undefined && (weapon.from ?? -Infinity) > best.seconds)
         break;
-      const scan: firstContactImpact.IScan =
-        firstContactImpact.scan(
-          weapon,
-          input,
-          stopped,
-          Math.max(input.from, after),
-        );
+      const scan: firstContactImpact.IScan = firstContactImpact.scan(
+        weapon,
+        input,
+        stopped,
+        Math.max(input.from, after),
+      );
       scans.push({ weapon, scan });
       best = earlier(best, weapon, scan.start());
     }
@@ -244,7 +242,7 @@ interface IScanned {
 function earlier(
   best: IAutoMovieResolveContactEvents.IEvent | undefined,
   weapon: IAutoMovieResolveContactEvents.IWeapon,
-  hit: { against: string; seconds: number } | undefined,
+  hit: IEarlierHit | undefined,
 ): IAutoMovieResolveContactEvents.IEvent | undefined {
   return hit !== undefined &&
     (best === undefined ||
@@ -252,4 +250,9 @@ function earlier(
       (hit.seconds === best.seconds && weapon.id < best.weapon))
     ? { weapon: weapon.id, ...hit }
     : best;
+}
+
+interface IEarlierHit {
+  against: string;
+  seconds: number;
 }

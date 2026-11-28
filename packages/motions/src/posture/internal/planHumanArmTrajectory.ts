@@ -13,6 +13,7 @@ import { HumanArmTrajectoryAdmission as Admission } from "./HumanArmTrajectoryAd
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryKnots as Knots } from "./HumanArmTrajectoryKnots";
+import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryMirror as Mirror } from "./HumanArmTrajectoryMirror";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPace as Pace } from "./HumanArmTrajectoryPace";
@@ -45,8 +46,8 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 export function planHumanArmTrajectory(
   read: (times: readonly number[]) => HumanArmTrajectory.IProblem,
   times: readonly number[],
-  course: HumanArmTrajectory.IAdmitted | undefined,
-  warm: HumanArmTrajectory.IState | undefined,
+  course: HumanArmTrajectoryLaid.IAdmitted | undefined,
+  warm: IAutoMovieMotionHumanArmTrajectory.IState | undefined,
   stretches: boolean,
   told: HumanArmTrajectory.IMirrorTold,
 ): HumanArmTrajectory.ISolved {
@@ -88,7 +89,10 @@ export function planHumanArmTrajectory(
   // The span's first instant is fixed: the arm the course leaves from, as
   // the action is entered, which no solve moves. A rest inside a body is
   // refused at once, naming the instant: no path leaves it clear.
-  const inside: AutoMovieMotionHumanRefusal | undefined = restInside(fine, problem);
+  const inside: AutoMovieMotionHumanRefusal | undefined = restInside(
+    fine,
+    problem,
+  );
   if (inside !== undefined) throw inside;
 
   // A laid course whose worst term is its speed is retimed along its own path
@@ -155,10 +159,10 @@ export function planHumanArmTrajectory(
   // metres of the asked frame, never the attitude exactly, so the optimiser
   // may trade it within them, and the course's own reading refuses what
   // they cannot hold.
-  const tracked = (
-    laid: HumanArmTrajectory.IAdmitted,
+  function tracked(
+    laid: HumanArmTrajectoryLaid.IAdmitted,
     verdict: M.IEvaluation,
-  ): HumanArmTrajectory.IAdmitted => {
+  ): HumanArmTrajectoryLaid.IAdmitted {
     if (fine.still) return laid;
     const x: number[][][] = laid.read.x.map((arm: number[][]): number[][] => [
       ...arm,
@@ -215,7 +219,7 @@ export function planHumanArmTrajectory(
         evaluation.worst.value <= M.TOLERANCE ? "" : evaluation.worst.term,
       read: { ...laid.read, x, evaluation },
     };
-  };
+  }
 
   // A hold whose hand pose its law prescribes is tracked frame by frame
   // before anything is optimised (`tracked`): it needs no solve.
@@ -316,8 +320,12 @@ function restInside(
     (rest: number[], a: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
       G.placed(c.setups[a]!, c.frames[a]![0]!, rest, true),
   );
-  const refuse = (a: number, short: number, what: string): AutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
+  function refuse(
+    a: number,
+    short: number,
+    what: string,
+  ): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "region",
       value: short,
@@ -325,6 +333,7 @@ function restInside(
       reason: `the ${problem.arms[a]!.side} arm leaves the action from inside a body: ${what} at ${at} s, the instant the action is entered`,
       fix: "enter the action with the arm clear of the body, or plan it from where the arm is shown",
     });
+  }
   for (let a: number = 0; a < placed.length; ++a) {
     for (const pair of P.deepest(c, a, 0, placed[a]!, 0).values())
       if (!pair.rested && pair.short - T.SKIN > M.TOLERANCE)

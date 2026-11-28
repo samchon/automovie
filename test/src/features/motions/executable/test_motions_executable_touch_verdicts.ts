@@ -1,10 +1,7 @@
-import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
-import {
-  TouchVerdicts
-} from "../../../../../packages/motions/src/executable/cases/TouchVerdicts";
 import { TestValidator } from "@nestia/e2e";
+
+import { TouchVerdicts } from "../../../../../packages/motions/src/executable/cases/TouchVerdicts";
+import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 
 /**
  * The touch captures' verdicts: how often an effector comes down on its region,
@@ -35,8 +32,9 @@ export function test_motions_executable_touch_verdicts(): void {
     ],
     [2, 0],
   );
-  const miss = (seconds: number): number =>
-    seconds === 0.5 ? 0.004 : seconds === 1 ? 0.002 : 0.001;
+  function miss(seconds: number): number {
+    return seconds === 0.5 ? 0.004 : seconds === 1 ? 0.002 : 0.001;
+  }
   TestValidator.equals(
     "the worst miss against its limit",
     [

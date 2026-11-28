@@ -53,10 +53,11 @@ export function galleryCases(): IMotionCaptureCase[] {
     },
     { label: "T rest (no joints)", joints: {} },
   ];
-  const at = (index: number): IAutoMoviePose =>
-    index === poses.length - 1
+  function at(index: number): IAutoMoviePose {
+    return index === poses.length - 1
       ? { skeleton: body.skeleton.id, root: null, joints: [] }
       : galleryCaseZero(body, poses[index]!.joints);
+  }
   const hand = joint(body, at(1), "leftHand");
   const knee = joint(body, at(5), "rightLowerLeg");
   const gallery: IMotionCaptureCase = {

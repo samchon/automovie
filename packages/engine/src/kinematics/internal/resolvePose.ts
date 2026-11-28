@@ -13,10 +13,10 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSkeletonRootParent } from "../AutoMovieEngineSkeletonRootParent";
 import { indexSkeletonTopologyChildren } from "./indexSkeletonTopologyChildren";
 import { jointToQuaternion } from "./jointToQuaternion";
-import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { resolvePoseBone } from "./resolvePoseBone";
 import { skeletonJointAxes } from "./skeletonJointAxes";
 
@@ -58,7 +58,7 @@ import { skeletonJointAxes } from "./skeletonJointAxes";
  * Parameter requested: Optional output bone set; omitted, resolve every reachable
  * bone. Ancestors are computed internally and need not be requested.
  */
-export const resolvePose: (
+export function resolvePose(
   pose: IAutoMoviePose,
   skeleton: IAutoMovieSkeleton,
   jointAxes?:
@@ -70,15 +70,7 @@ export const resolvePose: (
   topology?: IAutoMovieSkeletonTopology,
   prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
   requested?: ReadonlySet<string>,
-) => IAutoMovieResolvedBone[] = (
-  pose: IAutoMoviePose,
-  skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  topology?: IAutoMovieSkeletonTopology,
-  prepared?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
-  requested?: ReadonlySet<string>,
-): IAutoMovieResolvedBone[] => {
+): IAutoMovieResolvedBone[] {
   const childrenByParent: IAutoMovieSkeletonTopology["childrenByParent"] =
     topology?.childrenByParent ?? indexSkeletonTopologyChildren(skeleton);
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
@@ -100,20 +92,18 @@ export const resolvePose: (
 
   // The walk receives the bone object directly (the children map already holds
   // it), so there is no name→bone lookup during the descent.
-  const walk: (
+  function walk(
     bone: IAutoMovieBone,
     parentWorldRot: IAutoMovieQuaternion,
     parentWorldPos: IAutoMovieVector3,
-  ) => void = (
-    bone: IAutoMovieBone,
-    parentWorldRot: IAutoMovieQuaternion,
-    parentWorldPos: IAutoMovieVector3,
-  ): void => {
+  ): void {
     if (required !== undefined && !required.has(bone.bone)) return;
     let art: IAutoMovieQuaternion | undefined = articulation.get(bone.bone);
     if (art === undefined) {
       missingArticulation ??=
-        prepared === undefined ? IDENTITY : AutoMovieEngineQuaternion.identity();
+        prepared === undefined
+          ? IDENTITY
+          : AutoMovieEngineQuaternion.identity();
       art = missingArticulation;
     }
     const reading: IAutoMovieResolvedBone =
@@ -128,7 +118,7 @@ export const resolvePose: (
     if (children !== undefined && children !== null)
       for (const child of children)
         walk(child, reading.worldRotation, reading.worldPosition);
-  };
+  }
 
   const rootTranslation: IAutoMovieVector3 =
     pose.root?.translation ??
@@ -136,13 +126,14 @@ export const resolvePose: (
   const rootRotation: IAutoMovieQuaternion =
     pose.root?.rotation ??
     (prepared === undefined ? IDENTITY : AutoMovieEngineQuaternion.identity());
-  const roots: readonly IAutoMovieBone[] | undefined =
-    childrenByParent.get(AutoMovieEngineSkeletonRootParent);
+  const roots: readonly IAutoMovieBone[] | undefined = childrenByParent.get(
+    AutoMovieEngineSkeletonRootParent,
+  );
   if (roots !== undefined && roots !== null)
     for (const root of roots) walk(root, rootRotation, rootTranslation);
 
   return resolved;
-};
+}
 
 /*
  * Only the direct pure FK path borrows these defaults; no callback or output

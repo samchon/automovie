@@ -1,5 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBoard, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSeated, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBoard,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
@@ -39,25 +55,25 @@ export function HumanBoardKey(
     ...(declared?.depth === undefined ? {} : { depth: declared.depth }),
   };
   const upright: (typeof sitPlace.BACKS)["upright"] = sitPlace.BACKS.upright;
-  const sat: (at: IAutoMovieVector3) => IAutoMovieMotionHumanPosture = (
-    at: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...from,
-    root: seated.root(
-      context.body,
-      seated.point(context.body, { ...seat, at }),
-      {
-        yaw: 0,
-        pitch: upright.pitch,
-        roll: 0,
-      },
-    ),
-    yaw: 0,
-    pitch: upright.pitch,
-    roll: 0,
-    joints: { ...upright.joints },
-    limbs: {},
-  });
+  function sat(at: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
+    return {
+      ...from,
+      root: seated.root(
+        context.body,
+        seated.point(context.body, { ...seat, at }),
+        {
+          yaw: 0,
+          pitch: upright.pitch,
+          roll: 0,
+        },
+      ),
+      yaw: 0,
+      pitch: upright.pitch,
+      roll: 0,
+      joints: { ...upright.joints },
+      limbs: {},
+    };
+  }
   // A passenger boarding behind a partner (a pillion) sits directly behind
   // them, the front of the pelvis against the partner's seat, along the
   // seat's own forward axis: the bodies' own surfaces place it, not the

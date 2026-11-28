@@ -18,10 +18,10 @@ import type { IAutoMovieColor } from "../color/IAutoMovieColor";
  *
  * `engine` admission refuses a duplicate id within the shot, a node that is not
  * staged or an emitter that is not a fixed affordance of its model, a
- * nonpositive or non-finite size, an open fire whose Heskestad flame height is
- * not positive or whose puffing frequency exceeds 7.5 Hz (a diameter below 0.04
- * m), a `light` that names no binding of the shot or a binding on another node
- * or emitter, a binding two cues name, and an `emission` given together with
+ * nonpositive size, an open fire whose Heskestad flame height is not positive
+ * or whose puffing frequency exceeds 7.5 Hz (a diameter below 0.04 m), a
+ * `light` that names no binding of the shot or a binding on another node or
+ * emitter, a binding two cues name, and an `emission` given together with
  * `light` or missing without it.
  */
 export interface IAutoMovieFlameCue {
@@ -50,33 +50,9 @@ export interface IAutoMovieFlameCue {
    * `ember`: a glowing disc of `radius` metres, such as a cigarette's end.
    */
   size:
-    | {
-        /** Discriminant. */
-        kind: "small";
-
-        /** Flame height above the emitter, metres, positive. */
-        height: number;
-
-        /** Widest flame radius, metres, positive. */
-        radius: number;
-      }
-    | {
-        /** Discriminant. */
-        kind: "open";
-
-        /** Heat release rate, kW, positive. */
-        heatRelease: number;
-
-        /** Fuel bed diameter, metres, at least 0.04. */
-        diameter: number;
-      }
-    | {
-        /** Discriminant. */
-        kind: "ember";
-
-        /** Disc radius, metres, positive. */
-        radius: number;
-      };
+    | IAutoMovieFlameCue.ISizeSmall
+    | IAutoMovieFlameCue.ISizeOpen
+    | IAutoMovieFlameCue.ISizeEmber;
 
   /**
    * Shot-local half-open interval in seconds the flame burns as a practical
@@ -91,15 +67,8 @@ export interface IAutoMovieFlameCue {
    * Luminance of the flame's surface, cd/m², and its linear colour; required
    * exactly when `light` is absent.
    */
-  emission?: {
-    /** Surface luminance, cd/m², finite and positive. */
-    luminance: number;
-
-    /** Linear chromaticity; alpha is ignored. */
-    color: IAutoMovieColor;
-  };
+  emission?: IAutoMovieFlameCue.IEmission;
 }
-
 
 /** Shot-local burning interval shared by flame cues and their practical light. */
 export namespace IAutoMovieFlameCue {
@@ -110,5 +79,47 @@ export namespace IAutoMovieFlameCue {
 
     /** Last shot-local second, exclusive. */
     readonly end: number;
+  }
+
+  /** The `kind: "small"` variant of `size` of `IAutoMovieFlameCue`. */
+  export interface ISizeSmall {
+    /** Discriminant. */
+    kind: "small";
+
+    /** Flame height above the emitter, metres, positive. */
+    height: number;
+
+    /** Widest flame radius, metres, positive. */
+    radius: number;
+  }
+
+  /** The `kind: "open"` variant of `size` of `IAutoMovieFlameCue`. */
+  export interface ISizeOpen {
+    /** Discriminant. */
+    kind: "open";
+
+    /** Heat release rate, kW, positive. */
+    heatRelease: number;
+
+    /** Fuel bed diameter, metres, at least 0.04. */
+    diameter: number;
+  }
+
+  /** The `kind: "ember"` variant of `size` of `IAutoMovieFlameCue`. */
+  export interface ISizeEmber {
+    /** Discriminant. */
+    kind: "ember";
+
+    /** Disc radius, metres, positive. */
+    radius: number;
+  }
+
+  /** The `emission` of `IAutoMovieFlameCue`. */
+  export interface IEmission {
+    /** Surface luminance, cd/m², finite and positive. */
+    luminance: number;
+
+    /** Linear chromaticity; alpha is ignored. */
+    color: IAutoMovieColor;
   }
 }

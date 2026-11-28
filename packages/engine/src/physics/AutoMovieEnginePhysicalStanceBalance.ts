@@ -19,9 +19,10 @@ import type { AutoMovieEnginePhysicalStanceDemand } from "./AutoMovieEnginePhysi
  *   M2V2, Eq. 1). xi_ref is the authored centre of mass over the planted
  *   polygon, clamped into it. The centre of pressure is kept on the support
  *   polygon shrunk by a margin, off the feet's edges (M2V2, footnote 2), and
- *   where no foot carries more than its leg holds (`AutoMovieEnginePhysicalLegCapacity`), and
- *   the support is shared between capture, the torso's moment and the command's
- *   convergence in that order (`allocate`).
+ *   where no foot carries more than its leg holds
+ *   (`AutoMovieEnginePhysicalLegCapacity`), and the support is shared between
+ *   capture, the torso's moment and the command's convergence in that order
+ *   (`allocate`).
  * - Wrench: the pendulum's horizontal force m omega^2 (c - u) through the
  *   allocated pivot u, the weight with a height servo held to a narrow band,
  *   and the moment the centre of pressure's offset from the pivot carries: the
@@ -157,18 +158,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    *
    * @param input The integral's state and this step's balance.
    */
-  export function integrate(input: {
-    state: IIntegral;
-    result: AutoMovieEnginePhysicalStanceDemand.IResult;
-    dt: number;
-    frozen: boolean;
-    reset: boolean;
-    /**
-     * The realized centre of pressure from the measured contacts, world metres;
-     * absent reads it from the pendulum.
-     */
-    real?: IAutoMovieVector3;
-  }): void {
+  export function integrate(input: IIntegrateInput): void {
     const { state, result, dt } = input;
     const share: number = Math.min(1, dt / LOAD_SECONDS);
     if (state.velocity)
@@ -212,13 +202,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    *   radians.
    * @returns Whether a step is asked for.
    */
-  export function tipping(input: {
-    tilt: number;
-    momentum: IAutoMovieVector3;
-    inertia: number;
-    omega: number;
-    range: number;
-  }): boolean {
+  export function tipping(input: ITippingInput): boolean {
     const rate: number =
       input.inertia > 0
         ? Math.hypot(input.momentum.x, input.momentum.z) / input.inertia
@@ -245,11 +229,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    *   weight, newtons.
    * @returns Whether it lifts.
    */
-  export function release(input: {
-    bearing: number;
-    load: number;
-    weight: number;
-  }): boolean {
+  export function release(input: IReleaseInput): boolean {
     return input.bearing <= 0 && input.load <= RELEASE * input.weight;
   }
 
@@ -274,19 +254,11 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * @returns When its present load began, absent while it does not press, has
    *   not cleared or still rises, and whether it has touched down.
    */
-  export function touchdown(input: {
-    load: number;
-    weight: number;
-    cleared: boolean;
-    descending: boolean;
-    since: number | undefined;
-    seconds: number;
-    dt: number;
-  }): { since?: number; landed: boolean } {
+  export function touchdown(input: ITouchdownInput): ITouchdownResult {
     if (
       !input.cleared ||
       !input.descending ||
-      !(input.load > TOUCH * input.weight)
+      input.load <= TOUCH * input.weight
     )
       return { landed: false };
     const since: number = input.since ?? input.seconds;
@@ -305,11 +277,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    *   present local seconds.
    * @returns Whether a step may be asked for.
    */
-  export function ready(input: {
-    landing?: number;
-    outside: number | undefined;
-    seconds: number;
-  }): boolean {
+  export function ready(input: IReadyInput): boolean {
     return (
       (input.landing === undefined || input.landing >= 1) &&
       input.outside !== undefined &&
@@ -346,7 +314,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     if (turn.w < 0) turn = { x: -turn.x, y: -turn.y, z: -turn.z, w: -turn.w };
     const sine: number = Math.hypot(turn.x, turn.y, turn.z);
     const angle: number = 2 * Math.atan2(sine, turn.w);
-    if (angle <= limit || !(sine > 0)) return intended;
+    if (angle <= limit || sine <= 0) return intended;
     const half: number = limit / 2;
     const scale: number = Math.sin(half) / sine;
     return AutoMovieEngineQuaternion.multiply(
@@ -358,5 +326,59 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
       },
       actual,
     );
+  }
+
+  /** The `input` argument of `integrate`. */
+  export interface IIntegrateInput {
+    state: IIntegral;
+    result: AutoMovieEnginePhysicalStanceDemand.IResult;
+    dt: number;
+    frozen: boolean;
+    reset: boolean;
+    /**
+     * The realized centre of pressure from the measured contacts, world metres;
+     * absent reads it from the pendulum.
+     */
+    real?: IAutoMovieVector3;
+  }
+
+  /** The `input` argument of `tipping`. */
+  export interface ITippingInput {
+    tilt: number;
+    momentum: IAutoMovieVector3;
+    inertia: number;
+    omega: number;
+    range: number;
+  }
+
+  /** The `input` argument of `release`. */
+  export interface IReleaseInput {
+    bearing: number;
+    load: number;
+    weight: number;
+  }
+
+  /** The `input` argument of `touchdown`. */
+  export interface ITouchdownInput {
+    load: number;
+    weight: number;
+    cleared: boolean;
+    descending: boolean;
+    since: number | undefined;
+    seconds: number;
+    dt: number;
+  }
+
+  /** The result of `touchdown`. */
+  export interface ITouchdownResult {
+    since?: number;
+    landed: boolean;
+  }
+
+  /** The `input` argument of `ready`. */
+  export interface IReadyInput {
+    landing?: number;
+    outside: number | undefined;
+    seconds: number;
   }
 }

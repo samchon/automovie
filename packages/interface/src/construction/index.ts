@@ -142,6 +142,7 @@ export type * from "./IAutoMovieQuarters";
 export type * from "./IAutoMovieSampleConstructionCurves";
 export type * from "./IAutoMovieSeamStation";
 export type * from "./IAutoMovieSolidAtlas";
+export type * from "./IAutoMovieSolidHost";
 export type * from "./IAutoMovieSolidBlendChain";
 export type * from "./IAutoMovieSolidBody";
 export type * from "./IAutoMovieSolidClip";

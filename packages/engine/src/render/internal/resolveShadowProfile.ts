@@ -22,10 +22,13 @@ import { normalizeShadowFilter } from "./normalizeShadowFilter";
 export function resolveShadowProfile(
   props: IAutoMovieResolveShadowProfile.IProps,
 ): IAutoMovieResolveShadowProfile.IResult {
-  const policy: { enabled: boolean; type: "pcf" | "pcfSoft" | "vsm" } =
-    props.shadows ?? { enabled: true, type: "pcf" };
+  const policy: IResolveShadowProfilePolicy = props.shadows ?? {
+    enabled: true,
+    type: "pcf",
+  };
   const type: "pcf" | "vsm" = normalizeShadowFilter(policy.type);
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   if (policy.enabled && type === "vsm")
     props.lights.forEach(
       (
@@ -64,4 +67,9 @@ export function resolveShadowProfile(
         }),
       ),
   };
+}
+
+interface IResolveShadowProfilePolicy {
+  enabled: boolean;
+  type: "pcf" | "pcfSoft" | "vsm";
 }

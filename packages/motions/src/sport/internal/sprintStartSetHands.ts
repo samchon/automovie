@@ -37,15 +37,16 @@ export function sprintStartSetHands(
   ).point;
   const spread: number = AutoMovieEngineVector3.distance(index, thumb);
   const out: number = side === "left" ? 1 : -1;
-  const at: (lateral: number) => IAutoMovieVector3 = (
-    lateral: number,
-  ): IAutoMovieVector3 =>
-    HumanFrame.point(frame, {
+  function at(lateral: number): IAutoMovieVector3 {
+    return HumanFrame.point(frame, {
       x: out * (body.measure.shoulderHalfWidth + lateral),
       y: 0,
       z: body.measure.footLength,
     });
-  const reach: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.lerp(index, thumb, 0.5));
+  }
+  const reach: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.lerp(index, thumb, 0.5),
+  );
   return {
     targets: [
       {

@@ -193,12 +193,12 @@ export namespace HumanPathParameterization {
     controllable[n] = [problem.end * problem.end, problem.end * problem.end];
     for (let i: number = n - 1; i >= 0; --i) {
       const next: LP.Pair = controllable[i + 1]!;
-      const up: LP.ISolution2 = solve(stages, i, UPPER, INITIAL_X, next);
+      const up: LP.Solution2 = solve(stages, i, UPPER, INITIAL_X, next);
       if (!up.feasible)
         return { status: "controllable", parametrization, controllable };
       controllable[i]![1] = up.optvar[1];
       upperControls[i] = up.optvar[0];
-      const down: LP.ISolution2 = solve(stages, i, LOWER, INITIAL_X, next);
+      const down: LP.Solution2 = solve(stages, i, LOWER, INITIAL_X, next);
       if (!down.feasible)
         return { status: "controllable", parametrization, controllable };
       controllable[i]![0] = Math.max(0, down.optvar[1]);
@@ -209,7 +209,7 @@ export namespace HumanPathParameterization {
     for (let i: number = 0; i < n; ++i) {
       const delta: number = stages.deltas[i]!;
       const x: number = parametrization[i]!;
-      const solved: LP.ISolution2 = solve(
+      const solved: LP.Solution2 = solve(
         stages,
         i,
         [-2 * delta, -1],
@@ -218,8 +218,9 @@ export namespace HumanPathParameterization {
       );
       // At the upper bound of a controllable set the stage is degenerate, a
       // vertex admitting a single control, which the backward pass found.
-      let u: number = solved.optvar[0];
-      if (!solved.feasible) {
+      let u: number;
+      if (solved.feasible) u = solved.optvar[0];
+      else {
         if (x !== controllable[i]![1])
           return { status: "forward", parametrization, controllable };
         u = upperControls[i]!;
@@ -338,7 +339,10 @@ function prepare(problem: HumanPathParameterization.IProblem): IStages {
             )
           : [...path.first[n]!];
       const tailB: readonly number[] = path.second[Math.min(i + 1, n)]!;
-      const sides: readonly (readonly [readonly number[], readonly number[]])[] = [
+      const sides: readonly (readonly [
+        readonly number[],
+        readonly number[],
+      ])[] = [
         [a, b],
         [tailA, tailB],
       ];
@@ -390,7 +394,7 @@ function solve(
   g: Readonly<LP.Pair>,
   x: Readonly<LP.Pair>,
   next: Readonly<LP.Pair>,
-): LP.ISolution2 {
+): LP.Solution2 {
   const low: LP.Pair = [stages.low[i]![0], Math.max(stages.low[i]![1], x[0])];
   const high: LP.Pair = [
     stages.high[i]![0],

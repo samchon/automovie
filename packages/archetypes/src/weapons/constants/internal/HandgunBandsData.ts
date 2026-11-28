@@ -1,10 +1,6 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-} from "../../../core";
-
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeFirearm } from "../../internal/AutoMovieArchetypeFirearm";
 
 export namespace HandgunBandsData {
@@ -30,7 +26,8 @@ export namespace HandgunBandsData {
   /*
    * Dimensions no maker publishes.
    */
-  export const UNPUBLISHED: string = "not published by either maker; an estimate";
+  export const UNPUBLISHED: string =
+    "not published by either maker; an estimate";
 
   /*
    * The bands of the dimensions a model leaves, the same for both frames: each

@@ -47,7 +47,7 @@ export namespace AquaticScull {
    */
   export function plan(
     context: AquaticPosture.Context,
-    station: Station,
+    station: IAutoMovieMotionHumanAquatic.Station,
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, params, start } = context;
     if (params.support === undefined)
@@ -97,7 +97,7 @@ export namespace AquaticScull {
         tip.frame.translation,
       );
       const immersion: number = (lock.frame.translation.y + 0.01) / arm;
-      if (!(immersion > 0 && immersion < 1))
+      if (immersion <= 0 || immersion >= 1)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
           axis: "station",
@@ -158,19 +158,21 @@ export namespace AquaticScull {
           events.push({ name: `${name}${cycle + 1}`, share });
       }
     events.push({ name: "relax", share: 1 });
-    const contactsAt = (
+    function contactsAt(
       seconds: number,
       { drive, lift }: IStroke,
-    ): AquaticProp.IContacts =>
-      AquaticProp.at(
+    ): AquaticProp.IContacts {
+      return AquaticProp.at(
         prop,
         start + seconds,
         Object.fromEntries(
           parts.map(([id, value]) => [id, value(drive, lift)]),
         ),
       );
-    const handleAt = (live: AquaticProp.IContacts, title: "Left" | "Right") =>
-      live.require(`${station}${title}Handle`, "handle").world;
+    }
+    function handleAt(live: AquaticProp.IContacts, title: "Left" | "Right") {
+      return live.require(`${station}${title}Handle`, "handle").world;
+    }
     const goals: IAutoMovieMotionHumanActionPlan = {
       duration,
       contacts,
@@ -250,7 +252,9 @@ export namespace AquaticScull {
         AquaticProp.wrist(body, "right", handleAt(live, "Right")).point,
       ];
     });
-    const pace = (): number => fastest;
+    function pace(): number {
+      return fastest;
+    }
     return courseArmGoal({
       context,
       plan: goals,
@@ -337,7 +341,7 @@ function stretcher(
  */
 function admitRail(
   context: AquaticPosture.Context,
-  station: Station,
+  station: IAutoMovieMotionHumanAquatic.Station,
   carrier: AquaticProp.IContacts,
   seat: AquaticProp.IContact,
   slide: AquaticProp.IContact,
@@ -389,8 +393,6 @@ function admitRail(
   }
   return travel;
 }
-
-type Station = IAutoMovieMotionHumanAquatic.Station;
 
 /*
  * The stroke cycle at one instant.

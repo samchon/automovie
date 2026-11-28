@@ -26,8 +26,8 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { handGoals } from "../../everyday/internal/handGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -123,14 +123,17 @@ export namespace relayPass {
     // The pass must fall inside the takeover zone (World Athletics
     // TR24.19): the runner's root at `at`, projected on the zone's line.
     if (p.zone !== undefined) {
-      const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p.zone.to, p.zone.from);
+      const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        p.zone.to,
+        p.zone.from,
+      );
       const length: number = Math.hypot(line.x, line.z);
       const root: IAutoMovieVector3 = base.posture(at).root;
       const along: number =
         ((root.x - p.zone.from.x) * line.x +
           (root.z - p.zone.from.z) * line.z) /
         length;
-      if (!(along >= 0 && along <= length))
+      if (along < 0 || along > length)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "zone",
@@ -175,8 +178,8 @@ export namespace relayPass {
     }
 
     // The pass's weight at a second: in over `REACH` before `at`, out after.
-    const weight: (t: number) => number = (t: number): number =>
-      t < at - REACH
+    function weight(t: number): number {
+      return t < at - REACH
         ? 0
         : t < at
           ? AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -188,52 +191,45 @@ export namespace relayPass {
               AutoMovieEngineMotionSampling.minimumJerkShare(
                 Math.min(1, (t - relax) / REACH),
               );
+    }
 
     // The run's own arm over each blend, solved at knots AutoKnots places
     // over the blend (Vitenti et al. 2024, arXiv:2412.13423) to the arm
     // solver's angular resolution (`AutoMovieEngineRomTolerance`) and read from their
     // course (`prepareHumanSampledCourse`), so a read resolves no posture.
-    const runArm = (t: number): number[] => {
+    function runArm(t: number): number[] {
       const angles: IAutoMovieMotionHumanArmAngles.IAngles =
         AutoMovieMotionHumanArm.angles(
           resolveHumanPosture.seeded(body, base.posture(t)).pose,
           side,
         );
       return [...angles.upper, ...angles.lower, ...angles.hand];
-    };
-    const blend: (from: number, to: number) => (t: number) => number[] = (
-      from: number,
-      to: number,
-    ): ((t: number) => number[]) =>
-      prepareHumanSampledCourse({
+    }
+    function blend(from: number, to: number): (t: number) => number[] {
+      return prepareHumanSampledCourse({
         from,
         to,
         sample: runArm,
         tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
         step: AutoMovieMotionHumanArmCourse.STEP,
       });
+    }
     const into: (t: number) => number[] = blend(Math.max(0, at - REACH), at);
     const out: (t: number) => number[] = blend(relax, duration);
 
     // The hand's goal at a second, on the run's posture there.
-    const goal: (
+    function goal(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ) => IAutoMovieMotionHumanArmTarget.ISided = (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    ): IAutoMovieMotionHumanArmTarget.ISided => {
+    ): IAutoMovieMotionHumanArmTarget.ISided {
       const frame: HumanFrame.IPrepared = HumanFrame.prepare({
         origin: { x: 0, y: 0, z: 0 },
         yaw: posture.yaw,
       });
-      const dir: (x: number, y: number, z: number) => IAutoMovieVector3 = (
-        x: number,
-        y: number,
-        z: number,
-      ): IAutoMovieVector3 => AutoMovieEngineVector3.normalize(frame.direction({ x, y, z }));
+      function dir(x: number, y: number, z: number): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.normalize(frame.direction({ x, y, z }));
+      }
       const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
         body,
         posture,
@@ -291,7 +287,10 @@ export namespace relayPass {
         point:
           end === undefined
             ? palm
-            : AutoMovieEngineVector3.subtract(palm, AutoMovieEngineQuaternion.rotateVector(rotation, end)),
+            : AutoMovieEngineVector3.subtract(
+                palm,
+                AutoMovieEngineQuaternion.rotateVector(rotation, end),
+              ),
         rotation,
         bend: AutoMovieEngineVector3.add(
           shoulder,
@@ -302,7 +301,7 @@ export namespace relayPass {
           }),
         ),
       };
-    };
+    }
 
     // The pass's joint-space carry, solved at its branch points once the
     // performance is prepared.

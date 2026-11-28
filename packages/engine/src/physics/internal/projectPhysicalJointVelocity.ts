@@ -68,11 +68,7 @@ export function projectPhysicalJointVelocity(
     y: current.y,
     z: current.z,
   };
-  const constraints: {
-    gradient: IAutoMovieVector3;
-    minimum: number;
-    maximum: number;
-  }[] = [];
+  const constraints: IProjectPhysicalJointVelocityConstraint[] = [];
   for (const axis of axes) {
     if (axis.maximum - axis.minimum >= 2 * Math.PI) continue;
     const component: number = current[axis.axis];
@@ -84,7 +80,10 @@ export function projectPhysicalJointVelocity(
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(unit, current.w ** 2),
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(imaginary, unit), current.w),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.cross(imaginary, unit),
+            current.w,
+          ),
         ),
         AutoMovieEngineVector3.scale(imaginary, component),
       ),
@@ -111,7 +110,10 @@ export function projectPhysicalJointVelocity(
   for (let pass: number = 0; pass < 8; pass++) {
     let changed: boolean = false;
     for (const constraint of constraints) {
-      const speed: number = AutoMovieEngineVector3.dot(constraint.gradient, velocity);
+      const speed: number = AutoMovieEngineVector3.dot(
+        constraint.gradient,
+        velocity,
+      );
       const allowed: number = Math.max(
         constraint.minimum,
         Math.min(constraint.maximum, speed),
@@ -130,4 +132,10 @@ export function projectPhysicalJointVelocity(
     if (!changed) break;
   }
   return velocity;
+}
+
+interface IProjectPhysicalJointVelocityConstraint {
+  gradient: IAutoMovieVector3;
+  minimum: number;
+  maximum: number;
 }

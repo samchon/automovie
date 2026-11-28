@@ -24,7 +24,7 @@ The value represents the K-panel computed sum in millimetres.
 
 The value represents the 2K-panel computed sum in millimetres.
 
-# src/geometry/IAutoMovieCurveLengthQuadrature64.ts#IAutoMovieCurveLengthQuadrature64.IMeasureResult.nonfiniteDerivative
+# src/geometry/IAutoMovieCurveLengthQuadrature64.ts#IAutoMovieCurveLengthQuadrature64.IMeasureResult.overflowedDerivative
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
@@ -36,7 +36,7 @@ The flag reports malformed or nonfinite requested XYZ derivative observations, o
 
 The flag identifies a positive speed with a zero weighted contribution.
 
-# src/geometry/IAutoMovieCurveLengthQuadrature64.ts#IAutoMovieCurveLengthQuadrature64.IMeasureResult.nonfiniteContribution
+# src/geometry/IAutoMovieCurveLengthQuadrature64.ts#IAutoMovieCurveLengthQuadrature64.IMeasureResult.overflowedContribution
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
@@ -47,3 +47,4 @@ The flag reports a nonfinite weighted node contribution, including NaN.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The flag reports a mapped node outside the open interval of its panel.
+

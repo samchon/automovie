@@ -9,17 +9,12 @@ import { readProductionLiveWearableSoftBodies } from "./readProductionLiveWearab
  * unselected moving domains throw. No production/viewer caller currently
  * installs this live-selection API.
  */
-export const selectProductionLiveWearableSoftBodies: <
+export function selectProductionLiveWearableSoftBodies<
   Domain extends Pick<IAutoMovieSoftBodyDomain, "id" | "anchors" | "colliders">,
 >(
   domains: readonly Domain[],
   selected: readonly string[],
-) => { domain: Domain; subjectIndex: number; maxSubjects: number }[] = <
-  Domain extends Pick<IAutoMovieSoftBodyDomain, "id" | "anchors" | "colliders">,
->(
-  domains: readonly Domain[],
-  selected: readonly string[],
-): Array<{ domain: Domain; subjectIndex: number; maxSubjects: number }> => {
+): ISelectProductionLiveWearableSoftBodiesResultItem<Domain>[] {
   const ordered: string[] = readProductionLiveWearableSoftBodies(selected);
   const selectedSet: Set<string> = new Set(ordered);
   const available: Map<string, Domain> = new Map<string, Domain>();
@@ -49,4 +44,12 @@ export const selectProductionLiveWearableSoftBodies: <
       return [{ domain, subjectIndex, maxSubjects: ordered.length }];
     },
   );
-};
+}
+
+interface ISelectProductionLiveWearableSoftBodiesResultItem<
+  Domain extends Pick<IAutoMovieSoftBodyDomain, "id" | "anchors" | "colliders">,
+> {
+  domain: Domain;
+  subjectIndex: number;
+  maxSubjects: number;
+}

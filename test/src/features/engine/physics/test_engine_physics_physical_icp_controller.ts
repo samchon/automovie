@@ -81,15 +81,15 @@ function close(title: string, actual: number, expected: number): void {
  */
 export function test_engine_physics_physical_icp_controller(): void {
   const zulu = AutoMovieEnginePhysicalIcpController.ZULU;
-  const run = (props: {
+  function run(props: {
     error: IPlane;
     desiredVelocity?: IPlane;
     support?: IPlane[];
     state?: AutoMovieEnginePhysicalIcpController.IState;
     parameters?: Partial<AutoMovieEnginePhysicalIcpController.IParameters>;
     center?: IPlane;
-  }): AutoMovieEnginePhysicalIcpController.IResult =>
-    AutoMovieEnginePhysicalIcpController.update({
+  }): AutoMovieEnginePhysicalIcpController.IResult {
+    return AutoMovieEnginePhysicalIcpController.update({
       state: props.state ?? AutoMovieEnginePhysicalIcpController.create(),
       support: props.support ?? square(1),
       desired: { x: 0, y: 0 },
@@ -102,13 +102,14 @@ export function test_engine_physics_physical_icp_controller(): void {
         ? {}
         : { parameters: props.parameters }),
     });
-  const split = (
+  }
+  function split(
     e: number,
     k: number,
     magnitude: number,
     rate: number = zulu.rateWeight,
     last: number = 0,
-  ): { s: number; c: number; m: number } => {
+  ): { s: number; c: number; m: number } {
     const a: number = zulu.forwardWeight / magnitude;
     const r: number = rate / (DT * DT);
     const w: number = zulu.dynamicsWeight;
@@ -120,7 +121,7 @@ export function test_engine_physics_physical_icp_controller(): void {
       c: (zulu.cmpWeight * s) / (a + zulu.cmpWeight),
       m: (a * s) / (a + zulu.cmpWeight),
     };
-  };
+  }
   const moving: number = Math.hypot(1 + zulu.kpParallel, 1 + zulu.kpOrthogonal);
   const resting: number = Math.sqrt(2) * (1 + zulu.kpOrthogonal);
 

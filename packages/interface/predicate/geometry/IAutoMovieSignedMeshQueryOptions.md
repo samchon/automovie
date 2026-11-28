@@ -17,3 +17,4 @@ A single boundary mode selects the topology operation. It carries neither surfac
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Omitting the field selects closed pairing. Open mode additionally permits singly used rim edges.
+

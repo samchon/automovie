@@ -45,7 +45,7 @@ export namespace sitPlace {
    * When the range table gives the knee no flexion limit.
    */
   export function band(
-    body: { measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank"> },
+    body: IBandBody,
     side: AutoMovieHumanSide,
   ): readonly [number, number] {
     const m: Pick<IAutoMovieBodyMeasure, "thigh" | "shank"> = body.measure;
@@ -54,12 +54,13 @@ export namespace sitPlace {
       "flexion",
     );
     if (limit === null) throw new Error(`${side}LowerLeg has no flexion limit`);
-    const chord = (flexion: number): number =>
-      Math.sqrt(
+    function chord(flexion: number): number {
+      return Math.sqrt(
         m.thigh * m.thigh +
           m.shank * m.shank +
           2 * m.thigh * m.shank * Math.cos((flexion * Math.PI) / 180),
       );
+    }
     return [chord(limit), chord(lowerHumanPosture.KNEE)];
   }
 
@@ -95,7 +96,9 @@ export namespace sitPlace {
     for (const side of ["left", "right"] as const) {
       const [shortest, longest]: readonly [number, number] = band(body, side);
       const hip: IAutoMovieVector3 = hips[side];
-      const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(feet[side], hip));
+      const d: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(feet[side], hip),
+      );
       if (d > longest || d < shortest) {
         const dy: number = hip.y - feet[side].y;
         const near: number = Math.sqrt(
@@ -124,6 +127,11 @@ export namespace sitPlace {
     if (a > 180) a -= 360;
     if (a <= -180) a += 360;
     return a;
+  }
+
+  /** The `body` argument of `band`. */
+  export interface IBandBody {
+    measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank">;
   }
 }
 

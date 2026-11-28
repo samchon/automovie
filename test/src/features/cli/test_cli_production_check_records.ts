@@ -6,7 +6,11 @@ import type {
   IAutoMovieCaptureRecord,
   IAutoMovieProductionCheck,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { AutoMovieCliProduction } from "automovie";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -48,11 +52,12 @@ export async function test_cli_production_check_records(): Promise<void> {
   const root: string = path.join(scratch, "checkout");
   try {
     await fs.mkdir(root);
-    const git = (...args: string[]): string =>
-      execFileSync("git", ["-C", root, ...args], {
+    function git(...args: string[]): string {
+      return execFileSync("git", ["-C", root, ...args], {
         encoding: "utf8",
         windowsHide: true,
       }).trim();
+    }
     git("init", "--quiet", "--template=");
     const revision: string = git(
       "-c",
@@ -72,12 +77,12 @@ export async function test_cli_production_check_records(): Promise<void> {
       "/*.png\n/record.json\n/captures/\n/movies/episode/*.png\n/movies/episode/record.json\n",
     );
 
-    const assess = async (
+    async function assess(
       project: string,
       check: IAutoMovieProductionCheck.Check,
       run: boolean = false,
-    ): Promise<IAutoMovieProductionCheck.IReport> =>
-      AutoMovieCliProduction.runCheck({
+    ): Promise<IAutoMovieProductionCheck.IReport> {
+      return AutoMovieCliProduction.runCheck({
         root: project,
         env: {},
         targets: [
@@ -85,17 +90,19 @@ export async function test_cli_production_check_records(): Promise<void> {
         ],
         options: { subjects: ["walk"], only: [], require: "handoff", run },
       });
-    const verify = async (
+    }
+    async function verify(
       check: IAutoMovieProductionCheck.Check,
-    ): Promise<IAutoMovieProductionCheck.IResult> =>
-      (await assess(root, check)).items[0]!;
-    const verifyCapture = async (
+    ): Promise<IAutoMovieProductionCheck.IResult> {
+      return (await assess(root, check)).items[0]!;
+    }
+    async function verifyCapture(
       check: IAutoMovieProductionCheck.ICapture,
       record: unknown,
-    ): Promise<IAutoMovieProductionCheck.IResult> => {
+    ): Promise<IAutoMovieProductionCheck.IResult> {
       await fs.writeFile(path.join(root, check.record), JSON.stringify(record));
       return verify(check);
-    };
+    }
     const picture = {
       width: 32,
       height: 18,
@@ -127,7 +134,7 @@ export async function test_cli_production_check_records(): Promise<void> {
     const firstRow = {
       view: "front",
       pass: "beauty",
-      state: "drawn",
+      success: true,
       file: "one.png",
       hash: AutoMovieRenderPicture.hashRasterImage(picture),
       time: { seconds: 0, frame: 0 },
@@ -145,7 +152,7 @@ export async function test_cli_production_check_records(): Promise<void> {
       coverage: {
         check: "support",
         key: "foot",
-        status: "checked",
+        success: true,
         required: true,
       },
     };
@@ -157,16 +164,6 @@ export async function test_cli_production_check_records(): Promise<void> {
       diagnostics: { episodes: [], coverage: [checked] },
     };
     assert.equal((await verifyCapture(still, single)).state, "passed");
-    const legacy: unknown = { second: 0 };
-    assert.equal(
-      (
-        await verify({
-          ...still,
-          at: legacy as IAutoMovieProductionCheck.ICaptureTime,
-        })
-      ).state,
-      "passed",
-    );
     const onePath: string = path.join(root, "one.png");
     await fs.writeFile(onePath, "corrupt still");
     const corrupt: string = (await verifyCapture(still, single)).state;
@@ -201,18 +198,6 @@ export async function test_cli_production_check_records(): Promise<void> {
     assert.equal(incomplete.state, "unobserved");
     assert.match(incomplete.message, /Only 1\/2 requested samples/u);
 
-    for (const conflicting of [
-      { second: 0, fromFrame: 0, endFrame: 2 },
-      { type: "second", second: 0, fromFrame: 0 },
-    ]) {
-      const refused: IAutoMovieProductionCheck.IReport = await assess(root, {
-        ...still,
-        at: conflicting as unknown as IAutoMovieProductionCheck.ICaptureTime,
-      });
-      assert.equal(refused.items[0]?.state, "unobserved");
-      assert.match(refused.items[0]?.message ?? "", /exactly one/u);
-      assert.equal(refused.blocked, true);
-    }
     const adjacent = {
       ...single,
       rows: [firstRow, lastRow],
@@ -228,7 +213,7 @@ export async function test_cli_production_check_records(): Promise<void> {
           ...adjacent,
           comparison: {
             findings: {
-              state: "compared",
+              success: true,
               entries: [
                 {
                   state: "unmatched",
@@ -245,13 +230,15 @@ export async function test_cli_production_check_records(): Promise<void> {
       "unobserved",
     );
 
-    const drawRound = async (
+    async function drawRound(
       query: string,
       hasFinding: (seconds: number) => boolean = (): boolean => false,
       retimed: boolean = false,
-    ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> => {
+    ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
       const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
-        request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(query)),
+        request: AutoMovieRenderCapture.parsePlanRequest(
+          new URLSearchParams(query),
+        ),
         subject: {
           ...picture,
           name: "walk",
@@ -293,7 +280,7 @@ export async function test_cli_production_check_records(): Promise<void> {
                   },
                 ]
               : [],
-            coverage: [{ ...checked.coverage, status: "checked" }],
+            coverage: [{ ...checked.coverage, success: true }],
           },
         }),
         folder: await AutoMovieRenderCaptureFolder.open({
@@ -305,7 +292,7 @@ export async function test_cli_production_check_records(): Promise<void> {
         revision,
         match: "cell",
       });
-    };
+    }
     await drawRound(
       "views=front&passes=graphics&at=0,0.5,1,3&round=before",
       (): boolean => true,
@@ -360,8 +347,7 @@ export async function test_cli_production_check_records(): Promise<void> {
     };
     assert.equal((await verify(alphaCheck)).state, "passed");
     const alphaRow: IAutoMovieCaptureCellRecord = alpha.rows[0]!;
-    if (alphaRow.state !== "drawn")
-      throw new Error("The selected still did not draw.");
+    if (!alphaRow.success) throw new Error("The selected still did not draw.");
     const alphaPath: string = path.join(
       root,
       path.dirname(alphaCheck.record),
@@ -460,6 +446,32 @@ export async function test_cli_production_check_records(): Promise<void> {
         external.items[0]!.message,
         /outside the project and its Git checkout/u,
       );
+    }
+
+    const junction: string = path.join(nested, "outside");
+    await fs.symlink(scratch, junction, "junction");
+    try {
+      let measured: boolean = false;
+      const external: IAutoMovieProductionCheck.IReport = await assess(
+        nested,
+        {
+          ...measurement,
+          inputs: ["outside/outside.txt"],
+          measure: (): number => {
+            measured = true;
+            return 3;
+          },
+        },
+        true,
+      );
+      assert.equal(external.items[0]?.state, "unobserved");
+      assert.equal(measured, false);
+      assert.match(
+        external.items[0]!.message,
+        /resolves outside the project and its Git checkout/u,
+      );
+    } finally {
+      await fs.unlink(junction);
     }
 
     const delivery: IAutoMovieProductionCheck.IDelivery = {

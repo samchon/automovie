@@ -2,11 +2,9 @@ import type {
   AutoMovieHumanLimb,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import {
-  courseLimbSwivelKnots
-} from "../../../../../packages/motions/src/compose/internal/courseLimbSwivelKnots";
 import { TestValidator } from "@nestia/e2e";
 
+import { courseLimbSwivelKnots } from "../../../../../packages/motions/src/compose/internal/courseLimbSwivelKnots";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, degrees. */
@@ -45,10 +43,10 @@ function knot(
  *    leaves the swivel alone.
  * 3. A branch change at the third knot ends the run: the second knot rests.
  * 4. Between two knots of a run at rest at both, the middle is the average.
- * 5. Before a branch change, keep the earlier seed. At the later knot, return
- *    its fitted branch or absence. A goal starting inside uses the later seed.
- * 6. A midpoint covered by both feasible arcs retains the earlier arc in
- *    its own winding. Excluding the midpoint from either arc drops the arc.
+ * 5. Before a branch change, keep the earlier seed. At the later knot, return its
+ *    fitted branch or absence. A goal starting inside uses the later seed.
+ * 6. A midpoint covered by both feasible arcs retains the earlier arc in its own
+ *    winding. Excluding the midpoint from either arc drops the arc.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names short-angle unwrap, optional twist, branch breaks, rest endpoints, limb appearance and the shared feasible arc.
  * @evidence contracts/development/testing.md#behavioral-verification Calls courseLimbSwivelKnots rates and between on typed knot records and synthetic branches, and examines angles, velocities, seeds and feasible arcs.
@@ -175,10 +173,10 @@ export function test_motions_compose_swivel_knots(): void {
   // 6. The rest-to-rest midpoint of the shortest 170 to -170 degree
   // turn is 180 degrees. Moving the two intervals up one turn makes
   // them [150, 200] and [175, 210], which both contain that midpoint.
-  const mid = (
+  function mid(
     earlier: NonNullable<IAutoMovieSwivelSeed["feasible"]>,
     later: NonNullable<IAutoMovieSwivelSeed["feasible"]>,
-  ): IAutoMovieSwivelSeed | undefined => {
+  ): IAutoMovieSwivelSeed | undefined {
     const a: courseLimbSwivelKnots.ISwivelKnot = knot(0, {
       swivel: 170,
       branch: 0,
@@ -191,7 +189,7 @@ export function test_motions_compose_swivel_knots(): void {
     });
     const [p, q] = courseLimbSwivelKnots.rates([a, b], ["leftArm"]);
     return courseLimbSwivelKnots.between(1, a, b, p!, q!).get("leftArm");
-  };
+  }
   const shared: IAutoMovieSwivelSeed | undefined = mid(
     { from: -210, to: -160 },
     { from: -185, to: -150 },

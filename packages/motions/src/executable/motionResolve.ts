@@ -13,7 +13,7 @@ import type { humanPolygonMan } from "./internal/humanPolygonMan";
  *
  * Run it with `pnpm --filter
  */
-const main = (): void => {
+function main(): void {
   const men: humanPolygonMan.IPolygonMan[] = MotionBodies.SWEEP.map(
     (name: string): humanPolygonMan.IPolygonMan =>
       MotionBodies.population(name),
@@ -42,5 +42,5 @@ const main = (): void => {
       })),
     ),
   );
-};
+}
 main();

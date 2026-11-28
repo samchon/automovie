@@ -27,10 +27,10 @@ const FLOOR_FRICTION: number = 0.3;
 const BOX_FRICTION: number = 0.9;
 
 /**
- * `AutoMovieEnginePhysicalSupportCollector` reads a body's supports from one solver step: the
- * floor points that step's manifold found pressing under a downward-facing
- * normal, with the pair's own combined friction, and a support loaded only by a
- * positive floor impulse.
+ * `AutoMovieEnginePhysicalSupportCollector` reads a body's supports from one
+ * solver step: the floor points that step's manifold found pressing under a
+ * downward-facing normal, with the pair's own combined friction, and a support
+ * loaded only by a positive floor impulse.
  *
  * Scenarios, one step of 1/960 s:
  *
@@ -118,8 +118,8 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
       segment.inertia,
       segment.inertiaRotation,
     );
-    const ground: () => AutoMovieEngineXpbdCollider = (): AutoMovieEngineXpbdCollider =>
-      world.createCollider(
+    function ground(): AutoMovieEngineXpbdCollider {
+      return world.createCollider(
         world.createBody(false, {
           position: { x: 0, y: -0.5, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -129,6 +129,7 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
         0,
         false,
       );
+    }
     const early: AutoMovieEngineXpbdCollider | undefined = floorFirst
       ? ground()
       : undefined;
@@ -172,7 +173,10 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
               (point: AutoMovieEngineXpbdWorld.IManifoldPoint): boolean =>
                 point.separation <= 0,
             )
-            .map((point: AutoMovieEngineXpbdWorld.IManifoldPoint): V => point.point)
+            .map(
+              (point: AutoMovieEngineXpbdWorld.IManifoldPoint): V =>
+                point.point,
+            )
         : [];
     const identities: Map<number, Receipt["a"]> = new Map([
       [
@@ -206,7 +210,8 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
                 point.separation,
             ),
             points: manifold?.points.map(
-              (point: AutoMovieEngineXpbdWorld.IManifoldPoint): V => point.point,
+              (point: AutoMovieEngineXpbdWorld.IManifoldPoint): V =>
+                point.point,
             ),
           },
         )}`,

@@ -10,7 +10,7 @@
  *
  * The tuple is mutable; APIs accepting borrowed coordinates use `Readonly`.
  * Allocation, retention and mutation belong to the operation's contract. The
- * type fixes dimension only. Each numerical caller must admit finite values and
+ * type fixes dimension only. Each numerical caller must admit values and
  * compatible frames; interface performs no validation or conversion.
  */
 export type AutoMovieVector2Tuple = [x: number, y: number];

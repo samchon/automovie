@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/index";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 export namespace AutoMovieArchetypeConsoleData {
   /*
@@ -12,10 +12,16 @@ export namespace AutoMovieArchetypeConsoleData {
    * its overall `depth`, 34-5/8 in, and its work surface's `surface` depth, 20
    * in, and `thickness`, 1-1/8 in.
    */
-  export const CONSOLE: Readonly<{ depth: number; surface: number; thickness: number }> =
-    {
-      depth: 34.625 * AutoMovieArchetypeUnits.INCH,
-      surface: 20 * AutoMovieArchetypeUnits.INCH,
-      thickness: 1.125 * AutoMovieArchetypeUnits.INCH,
-    };
+  export const CONSOLE: Readonly<IConsole> = {
+    depth: 34.625 * AutoMovieArchetypeUnits.INCH,
+    surface: 20 * AutoMovieArchetypeUnits.INCH,
+    thickness: 1.125 * AutoMovieArchetypeUnits.INCH,
+  };
+
+  /** The `CONSOLE`. */
+  export interface IConsole {
+    depth: number;
+    surface: number;
+    thickness: number;
+  }
 }

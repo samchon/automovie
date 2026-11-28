@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineValidation,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -6,8 +9,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `validateTransformScalars` requires a unit rotation and every scale axis above
- * zero.
+ * `validateTransformScalars` requires a unit rotation and every scale axis
+ * above zero.
  *
  * Scenarios:
  *
@@ -22,10 +25,13 @@ import { TestValidator } from "@nestia/e2e";
 export function test_engine_validation_transform_scalars(): void {
   const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const translation: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const run = (
-    transform: Parameters<typeof AutoMovieEngineValidation.validateTransformScalars>[0]["transform"],
-  ): string[] => {
-    const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  function run(
+    transform: Parameters<
+      typeof AutoMovieEngineValidation.validateTransformScalars
+    >[0]["transform"],
+  ): string[] {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
     AutoMovieEngineValidation.validateTransformScalars({
       transform,
       path: "$.t",
@@ -33,7 +39,7 @@ export function test_engine_validation_transform_scalars(): void {
       collector,
     });
     return collector.items.map((row: { path: string }): string => row.path);
-  };
+  }
   TestValidator.equals(
     "identity",
     run({ translation, rotation, scale: { x: 1, y: 1, z: 1 } }),

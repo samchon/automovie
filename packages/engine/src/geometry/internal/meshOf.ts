@@ -20,27 +20,29 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * Parameter normalGroups: Vertex sets that share one smooth normal.
  * Returns: A mesh with computed normals and no skin.
  */
-export const meshOf = (
+export function meshOf(
   positions: number[],
   indices: number[],
   uvs: number[] | null = null,
   normalGroups: readonly (readonly number[])[] = [],
-): IAutoMovieMesh => ({
-  positions,
-  normals: normalsOf(positions, indices, normalGroups),
-  uvs,
-  indices,
-  skin: null,
-});
+): IAutoMovieMesh {
+  return {
+    positions,
+    normals: normalsOf(positions, indices, normalGroups),
+    uvs,
+    indices,
+    skin: null,
+  };
+}
 
 /*
  * Area-weighted vertex normals with declared seam groups pooled.
  */
-const normalsOf = (
+function normalsOf(
   positions: readonly number[],
   indices: readonly number[],
   normalGroups: readonly (readonly number[])[],
-): number[] => {
+): number[] {
   const normals: number[] = new Array<number>(positions.length).fill(0);
   for (let index: number = 0; index + 2 < indices.length; index += 3) {
     const a: number = indices[index]! * 3;
@@ -87,4 +89,4 @@ const normalsOf = (
     normals[index + 2] = normal.z;
   }
   return normals;
-};
+}

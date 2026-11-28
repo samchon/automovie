@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshSeparationQuery,
@@ -12,16 +15,16 @@ import { vclose } from "../../internal/vclose";
 
 /**
  * An attachment fan's seat on a non-axis-aligned triangle differs once both are
- * rounded; the contact cap (`boundTriangleAttachmentContact`, read
- * through a float32 separation query) bounds that registration travel.
+ * rounded; the contact cap (`boundTriangleAttachmentContact`, read through a
+ * float32 separation query) bounds that registration travel.
  *
  * Fixture: the support (0.1, 0.2, 0.7), (0.6, 0.3, 0.1), (0.2, 0.7, 0.1) on the
  * plane x + y + z = 1, weights (0.25, 0.5, 0.25).
  *
  * Scenarios:
  *
- * 1. The binary64 seat (`interpolateTrianglePoint`) is (0.375, 0.375,
- *    0.25) within 1e-15.
+ * 1. The binary64 seat (`interpolateTrianglePoint`) is (0.375, 0.375, 0.25) within
+ *    1e-15.
  * 2. The Float32-rounded support's affine height over the seat's (x, y) stands
  *    above the seat.
  * 3. Fans rising 0.01 and 1e-6 from the seat (Float32-rounded) are certified with
@@ -41,11 +44,13 @@ export function test_engine_geometry_triangle_attachment_contact(): void {
     { x: 0.2, y: 0.7, z: 0.1 },
   ];
   const weights: number[] = [0.25, 0.5, 0.25];
-  const round = (p: IAutoMovieVector3): IAutoMovieVector3 => ({
-    x: Math.fround(p.x),
-    y: Math.fround(p.y),
-    z: Math.fround(p.z),
-  });
+  function round(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: Math.fround(p.x),
+      y: Math.fround(p.y),
+      z: Math.fround(p.z),
+    };
+  }
 
   // 1.
   const seat: IAutoMovieVector3 = AutoMovieEngineMath.interpolateTrianglePoint(
@@ -135,7 +140,8 @@ export function test_engine_geometry_triangle_attachment_contact(): void {
     TestValidator.predicate(
       label,
       throwsError(
-        (): unknown => AutoMovieEngineGeometry.boundTriangleAttachmentContact(f, s),
+        (): unknown =>
+          AutoMovieEngineGeometry.boundTriangleAttachmentContact(f, s),
         "complete fan",
       ),
     );

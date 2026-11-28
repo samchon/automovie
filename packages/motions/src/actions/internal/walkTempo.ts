@@ -151,7 +151,7 @@ export namespace walkTempo {
       const before: number | undefined = seconds[index];
       if (given === undefined || before === undefined) return planned;
       const lasts: number = given - before;
-      if (!(lasts > 0 && lasts < 2 * planned))
+      if (lasts <= 0 || lasts >= 2 * planned)
         throw new Error(
           `An entrained step of ${lasts.toFixed(3)} s cannot carry its planned ${planned.toFixed(3)} s without running backwards`,
         );
@@ -230,18 +230,15 @@ function makeClock(
   };
 
   // The plan's seconds gone at a share of a step: the integral of the rate.
-  const gone: (step: IMakeClockGoneStep, u: number) => number = (
-    step: IMakeClockGoneStep2,
-    u: number,
-  ): number =>
-    step.lasts *
-    (u + step.amplitude * (u / 2 - Math.sin(2 * Math.PI * u) / (4 * Math.PI)));
+  function gone(step: IMakeClockGoneStep, u: number): number {
+    return (
+      step.lasts *
+      (u + step.amplitude * (u / 2 - Math.sin(2 * Math.PI * u) / (4 * Math.PI)))
+    );
+  }
 
   // The step a second falls in, on either clock: the last one that has begun.
-  const within: (clock: MakeClockWithinClock, seconds: number) => number = (
-    clock: MakeClockWithinClock2,
-    seconds: number,
-  ): number => {
+  function within(clock: MakeClockWithinClock, seconds: number): number {
     let index: number = 0;
     let high: number = steps.length - 1;
     while (index < high) {
@@ -250,16 +247,16 @@ function makeClock(
       else high = middle - 1;
     }
     return index;
-  };
-  const toPlan: (seconds: number) => number = (seconds: number): number => {
+  }
+  function toPlan(seconds: number): number {
     if (seconds <= steps[0]!.film) return seconds;
     if (seconds >= end.film) return end.plan + (seconds - end.film);
     const step: (typeof steps)[number] = steps[within("film", seconds)]!;
     return step.plan + gone(step, (seconds - step.film) / step.lasts);
-  };
+  }
 
   // Plan to film by bisection on the step's share: 40 halvings leave 2^-40 of a step, far under a microsecond.
-  const toFilm: (seconds: number) => number = (seconds: number): number => {
+  function toFilm(seconds: number): number {
     if (seconds <= steps[0]!.plan) return seconds;
     if (seconds >= end.plan) return end.film + (seconds - end.plan);
     const step: (typeof steps)[number] = steps[within("plan", seconds)]!;
@@ -271,7 +268,7 @@ function makeClock(
       else high = middle;
     }
     return step.film + ((low + high) / 2) * step.lasts;
-  };
+  }
   return { toPlan, toFilm };
 }
 /*
@@ -283,11 +280,13 @@ function retime(
 ): walkStation.IPlan {
   const { toPlan, toFilm }: walkTempo.IClock = clock;
   const duration: number = toFilm(plan.duration);
-  const share: (was: number) => number = (was: number): number =>
-    toFilm(was * plan.duration) / duration;
+  function share(was: number): number {
+    return toFilm(was * plan.duration) / duration;
+  }
   const source: walkStation.HorizontalRoot | undefined = plan.horizontalRoot;
-  const sourceTime: (seconds: number) => number = (seconds: number): number =>
-    toPlan(Math.min(duration, Math.max(0, seconds)));
+  function sourceTime(seconds: number): number {
+    return toPlan(Math.min(duration, Math.max(0, seconds)));
+  }
   return {
     ...plan,
     duration,
@@ -329,19 +328,9 @@ function retime(
 type IWalkTempoLimp = { side: AutoMovieHumanSide; share: number };
 
 /*
- * The alternatives of `MakeClockWithinClock2`'s site.
- */
-type MakeClockWithinClock2 = "plan" | "film";
-
-/*
  * The alternatives of `MakeClockWithinClock`'s site.
  */
 type MakeClockWithinClock = "plan" | "film";
-
-/*
- * The record of `IMakeClockGoneStep2`'s site.
- */
-type IMakeClockGoneStep2 = { amplitude: number; lasts: number };
 
 /*
  * The record of `IMakeClockGoneStep`'s site.

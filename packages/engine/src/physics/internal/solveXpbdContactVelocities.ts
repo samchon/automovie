@@ -3,7 +3,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import { solveXpbdContacts } from "./solveXpbdContacts";
 
 /*
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,
@@ -19,7 +20,7 @@ export function solveXpbdContactVelocities(
   h: number,
   gravity: number,
 ): void {
-  for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
+  for (const patch of solveXpbdContacts.manifolds(contacts)) {
     const pressedPoints: AutoMovieEngineXpbdWorld.IContact[] = patch.filter(
       (contact: AutoMovieEngineXpbdWorld.IContact): boolean =>
         contact.normalLambda > 0,
@@ -37,27 +38,32 @@ export function solveXpbdContactVelocities(
     // Dynamic friction on the patch: an impulse against the centroid's
     // slip, at most what the cone mu * sum(lambda_n) leaves after the
     // positional friction, over h, and at most what stops the slip.
-    const localA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.centroid(
+    const localA: IAutoMovieVector3 = solveXpbdContacts.centroid(
       pressedPoints.map(
         (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
           contact.localA,
       ),
     );
-    const localB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.centroid(
+    const localB: IAutoMovieVector3 = solveXpbdContacts.centroid(
       pressedPoints.map(
         (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
           contact.localB,
       ),
     );
-    const centreA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, localA);
-    const centreB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, localB);
+    const centreA: IAutoMovieVector3 = solveXpbdContacts.arm(first, localA);
+    const centreB: IAutoMovieVector3 = solveXpbdContacts.arm(second, localB);
     const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       first.velocityAtPoint(AutoMovieEngineVector3.add(first.center, centreA)),
-      second.velocityAtPoint(AutoMovieEngineVector3.add(second.center, centreB)),
+      second.velocityAtPoint(
+        AutoMovieEngineVector3.add(second.center, centreB),
+      ),
     );
     const vt: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       v,
-      AutoMovieEngineVector3.scale(head.normal, AutoMovieEngineVector3.dot(v, head.normal)),
+      AutoMovieEngineVector3.scale(
+        head.normal,
+        AutoMovieEngineVector3.dot(v, head.normal),
+      ),
     );
     const speed: number = AutoMovieEngineVector3.length(vt);
     if (speed > 0) {
@@ -70,7 +76,9 @@ export function solveXpbdContactVelocities(
         AutoMovieEngineXpbdMath.weight(first, direction, centreA) +
         AutoMovieEngineXpbdMath.weight(second, direction, centreB);
       const amount: number = Math.min(
-        (head.friction * pressed - AutoMovieEngineVector3.length(head.tangentLambda)) / h -
+        (head.friction * pressed -
+          AutoMovieEngineVector3.length(head.tangentLambda)) /
+          h -
           head.tangentImpulse,
         speed / weight,
       );
@@ -94,11 +102,11 @@ export function solveXpbdContactVelocities(
     // approach before the step, which also removes the velocity the
     // position correction left (Mueller et al. 2020, eq. 34).
     for (const contact of pressedPoints) {
-      const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+      const armA: IAutoMovieVector3 = solveXpbdContacts.arm(
         first,
         contact.localA,
       );
-      const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+      const armB: IAutoMovieVector3 = solveXpbdContacts.arm(
         second,
         contact.localB,
       );
@@ -110,16 +118,20 @@ export function solveXpbdContactVelocities(
         first.velocityAtPoint(AutoMovieEngineVector3.add(first.center, armA)),
         second.velocityAtPoint(AutoMovieEngineVector3.add(second.center, armB)),
       );
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(contact.normal, -1);
+      const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        contact.normal,
+        -1,
+      );
       const normalWeight: number =
         AutoMovieEngineXpbdMath.weight(first, away, armA) +
         AutoMovieEngineXpbdMath.weight(second, away, armB);
-      if (!(normalWeight > 0)) continue;
+      if (normalWeight <= 0) continue;
       // A contact only pushes: over the substep its position and velocity
       // impulses together stay nonnegative (Signorini), so the pass may
       // take back at most what the position pass gave.
       const push: number = Math.max(
-        (bounce + AutoMovieEngineVector3.dot(after, contact.normal)) / normalWeight,
+        (bounce + AutoMovieEngineVector3.dot(after, contact.normal)) /
+          normalWeight,
         -(contact.normalLambda / h + contact.velocityImpulse),
       );
       contact.velocityImpulse += push;

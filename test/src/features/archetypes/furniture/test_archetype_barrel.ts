@@ -1,5 +1,11 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeBarrel } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieArchetypeBarrel,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieTransform,
@@ -14,11 +20,18 @@ import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 const MM: number = 1e-3;
 
 /**
- * A steel drum and a keg stand at their sources' sizes, taken by two hands at the top rim's ends and stacked on along their tops.
+ * A steel drum and a keg stand at their sources' sizes, taken by two hands at
+ * the top rim's ends and stacked on along their tops.
  *
  * Scenarios:
- * 1. The steel drum is Pipeline Packaging's 22.5 in across and, over 200 seeds, exactly its DWG20459, 34.75 in high and 38.4 lb, or its DWG20443, 35 1/4 in high and 43 lb, height and mass together, each drawn; the keg KegLand's 50 L DIN keg, 381 +/- 2 mm across and 600 +/- 3 mm high.
- * 2. Each barrel's `left` and `right` lie on the top rim at the `+X` and `-X` ends of its diameter, `+Y` pointing out, and its `top` outline lies inside the rim at the top.
+ *
+ * 1. The steel drum is Pipeline Packaging's 22.5 in across and, over 200 seeds,
+ *    exactly its DWG20459, 34.75 in high and 38.4 lb, or its DWG20443, 35 1/4
+ *    in high and 43 lb, height and mass together, each drawn; the keg KegLand's
+ *    50 L DIN keg, 381 +/- 2 mm across and 600 +/- 3 mm high.
+ * 2. Each barrel's `left` and `right` lie on the top rim at the `+X` and `-X` ends
+ *    of its diameter, `+Y` pointing out, and its `top` outline lies inside the
+ *    rim at the top.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the two correlated drum models, the keg measurement interval and each rim-contact frame.
  * @evidence contracts/development/testing.md#behavioral-verification Measures the collider of each barrel and the contact position and normal in the built models. The seed sweep distinguishes paired drum variants from independently picked height and mass.
@@ -28,20 +41,23 @@ export function test_archetype_barrel(): void {
   const findings: string[] = [];
 
   // 1. The sizes.
-  const sweep = (
+  function sweep(
     kind: AutoMovieArchetypeBarrel.Kind,
     axis: "x" | "y",
     minimum: number,
     maximum: number,
     source: string,
-  ): archetypeBandSweep.IRow => ({
-    name: `${kind} ${axis === "x" ? "diameter" : "height"}`,
-    measure: (seed: number): number =>
-      archetypeExtent(AutoMovieArchetypeBarrel.create({ kind }, seed), axis).size,
-    minimum,
-    maximum,
-    source,
-  });
+  ): archetypeBandSweep.IRow {
+    return {
+      name: `${kind} ${axis === "x" ? "diameter" : "height"}`,
+      measure: (seed: number): number =>
+        archetypeExtent(AutoMovieArchetypeBarrel.create({ kind }, seed), axis)
+          .size,
+      minimum,
+      maximum,
+      source,
+    };
+  }
   findings.push(
     ...archetypeBandSweep([
       sweep(
@@ -58,10 +74,8 @@ export function test_archetype_barrel(): void {
       {
         name: "steel drum height and mass",
         measure: (seed: number): readonly number[] => {
-          const drum: ReturnType<typeof AutoMovieArchetypeBarrel.create> = AutoMovieArchetypeBarrel.create(
-            { kind: "steelDrum" },
-            seed,
-          );
+          const drum: ReturnType<typeof AutoMovieArchetypeBarrel.create> =
+            AutoMovieArchetypeBarrel.create({ kind: "steelDrum" }, seed);
           return [archetypeExtent(drum, "y").size, drum.properties.mass];
         },
         models: [
@@ -82,10 +96,8 @@ export function test_archetype_barrel(): void {
   // 2. The hands and the top.
   for (const kind of AutoMovieArchetypeBarrel.KINDS)
     for (const seed of [0, 9]) {
-      const barrel: ReturnType<typeof AutoMovieArchetypeBarrel.create> = AutoMovieArchetypeBarrel.create(
-        { kind },
-        seed,
-      );
+      const barrel: ReturnType<typeof AutoMovieArchetypeBarrel.create> =
+        AutoMovieArchetypeBarrel.create({ kind }, seed);
       const x: { low: number; high: number } = archetypeExtent(barrel, "x");
       const top: number = archetypeExtent(barrel, "y").high;
       for (const [id, rim, out] of [
@@ -102,8 +114,10 @@ export function test_archetype_barrel(): void {
         )
           findings.push(`${kind} ${seed}: ${id} is off the top rim`);
         const outward: number =
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).x *
-          out;
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            AutoMovieEngineVector3.create(0, 1, 0),
+          ).x * out;
         if (!(outward > 1 - 1e-6))
           findings.push(`${kind} ${seed}: ${id} does not face out`);
       }

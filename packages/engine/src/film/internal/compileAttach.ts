@@ -1,5 +1,3 @@
-import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
-
 import type {
   IAutoMovieAttachment,
   IAutoMovieClip,
@@ -11,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-
 import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
 import { resolveAttachment } from "../../kinematics/internal/resolveAttachment";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
 
 /*
  * Bake the `attachTo` verb into the child object's follow clip, the per-frame
@@ -48,26 +46,26 @@ import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotio
  * `start`; playback reads it through `sampleClipSequence`, where it writes
  * nothing before `start` and holds its last frame after the coupling ends. The
  * clip id is `attach:<child>`; a caller baking several couplings of one child
- * suffixes repeats. Throws a `RangeError` for nonfinite/nonpositive duration or
+ * suffixes repeats. Throws a `RangeError` for nonpositive duration or
  * fps, or an unsafe rounded interval count that cannot support an advancing
  * indexed loop. This representability gate is not a workload cap; callers still
  * own feasible memory use and representable distinct key times.
  */
-export function compileAttach(props: AutoMovieEngineFilmTypes.ICompileAttachProps): IAutoMovieClip {
+export function compileAttach(
+  props: AutoMovieEngineFilmTypes.ICompileAttachProps,
+): IAutoMovieClip {
   const fps: number = props.fps ?? 30;
   // `performShot` rejects a zero-span coupling before it reaches here; this
   // precondition, the one `projectileTrajectory` enforces, keeps any other
   // caller from baking duplicate key times.
-  if (!(props.duration > 0))
+  if (props.duration <= 0)
     throw new RangeError(
-      `attach follow duration must be finite and > 0 seconds, but was ${props.duration}`,
+      `attach follow duration must be > 0 seconds, but was ${props.duration}`,
     );
-  // A rate that is not finite and positive would bake no key (NaN), one key
+  // A rate that is not positive would bake no key (NaN), one key
   // pair (zero or negative), or never stop sampling (infinity).
-  if (!(fps > 0))
-    throw new RangeError(
-      `attach follow fps must be a finite number > 0, but was ${fps}`,
-    );
+  if (fps <= 0)
+    throw new RangeError(`attach follow fps must be > 0, but was ${fps}`);
   const count: number = Math.max(1, Math.round(props.duration * fps));
   // Both endpoints are emitted, so the key count itself must be exact.
   if (count >= Number.MAX_SAFE_INTEGER)
@@ -79,12 +77,19 @@ export function compileAttach(props: AutoMovieEngineFilmTypes.ICompileAttachProp
     offset:
       props.offset === undefined
         ? IDENTITY_OFFSET
-        : AutoMovieEngineTransform.of(props.offset.position, props.offset.rotation),
+        : AutoMovieEngineTransform.of(
+            props.offset.position,
+            props.offset.rotation,
+          ),
   };
   const demand: prepareSkeletonPoseResolution.IBoneDemand | undefined =
     props.poseResolution?.prepareBones(new Set([props.bone]));
-  const resolution: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution> | undefined =
-    demand === undefined ? undefined : AutoMovieEngineKinematics.preparePoseResolution();
+  const resolution:
+    | ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>
+    | undefined =
+    demand === undefined
+      ? undefined
+      : AutoMovieEngineKinematics.preparePoseResolution();
   function boneAt(pose: IAutoMoviePose): IAutoMovieTransform {
     return resolveAttachment.run(
       pose,
@@ -108,12 +113,16 @@ export function compileAttach(props: AutoMovieEngineFilmTypes.ICompileAttachProp
   for (let i: number = 0; i <= count; ++i) {
     const t: number = props.start + (i / count) * props.duration;
     const local: IAutoMovieTransform =
-      restBone ?? boneAt(AutoMovieEngineMotionSampling.samplePose(parentMotion!, t));
+      restBone ??
+      boneAt(AutoMovieEngineMotionSampling.samplePose(parentMotion!, t));
     const parentWorld: IAutoMovieTransform =
       props.parentTransformAt?.(t) ?? props.parentTransform;
     const worldPos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       parentWorld.translation,
-      AutoMovieEngineQuaternion.rotateVector(parentWorld.rotation, local.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        parentWorld.rotation,
+        local.translation,
+      ),
     );
     const worldRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       parentWorld.rotation,
@@ -148,4 +157,5 @@ export function compileAttach(props: AutoMovieEngineFilmTypes.ICompileAttachProp
 /*
  * Default child frame when the author gives no offset.
  */
-const IDENTITY_OFFSET: IAutoMovieTransform = AutoMovieEngineTransform.identity();
+const IDENTITY_OFFSET: IAutoMovieTransform =
+  AutoMovieEngineTransform.identity();

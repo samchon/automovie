@@ -1,12 +1,10 @@
 import "@automovie/engine";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { PianoPedalConstruction } from "./PianoPedalConstruction";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeInstrument } from "../AutoMovieArchetypeInstrument";
 import { KeyboardConstructionData } from "./KeyboardConstructionData";
+import { PianoPedalConstruction } from "./PianoPedalConstruction";
 
 /*
  * How createInstrument builds an upright piano with its case, keyboard
@@ -34,13 +32,7 @@ export namespace KeyboardConstruction {
    * neighbouring white keys; `cheek`, a side arm's width; `fallboard`, the
    * fallboard's thickness; each but `blackWidth` an estimate.
    */
-  export const ESTIMATES: Readonly<{
-    white: number;
-    blackWidth: number;
-    gap: number;
-    cheek: number;
-    fallboard: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     white: 0.02,
     blackWidth: 0.0137,
     gap: 0.001,
@@ -91,9 +83,14 @@ export namespace KeyboardConstruction {
     const left: number = (-whites * white) / 2;
     const bed: number = top - E.white;
     const rise: number = d.blackRise!;
-    builder.box("case", KeyboardConstructionData.v(width, height, back), KeyboardConstructionData.v(0, height / 2, back / 2), {
-      color: "#1d1b1a",
-    });
+    builder.box(
+      "case",
+      KeyboardConstructionData.v(width, height, back),
+      KeyboardConstructionData.v(0, height / 2, back / 2),
+      {
+        color: "#1d1b1a",
+      },
+    );
     PianoPedalConstruction(builder, back);
     for (const [id, sign] of [
       ["cheek-left", 1],
@@ -102,7 +99,11 @@ export namespace KeyboardConstruction {
       builder.box(
         id,
         KeyboardConstructionData.v(E.cheek, top + rise, length),
-        KeyboardConstructionData.v((sign * (width - E.cheek)) / 2, (top + rise) / 2, back + length / 2),
+        KeyboardConstructionData.v(
+          (sign * (width - E.cheek)) / 2,
+          (top + rise) / 2,
+          back + length / 2,
+        ),
         { color: "#1d1b1a" },
       );
     builder.box(
@@ -122,7 +123,11 @@ export namespace KeyboardConstruction {
         builder.box(
           `${id}-part`,
           KeyboardConstructionData.v(E.blackWidth, E.white + rise, run),
-          KeyboardConstructionData.v(x, bed + (E.white + rise) / 2, back + run / 2),
+          KeyboardConstructionData.v(
+            x,
+            bed + (E.white + rise) / 2,
+            back + run / 2,
+          ),
           { color: "#121212" },
         );
         builder.affordance({
@@ -148,7 +153,9 @@ export namespace KeyboardConstruction {
       builder.affordance({
         id,
         kind: "button",
-        frame: AutoMovieArchetypeFrame.upright(KeyboardConstructionData.v(x, top, back + length / 2)),
+        frame: AutoMovieArchetypeFrame.upright(
+          KeyboardConstructionData.v(x, top, back + length / 2),
+        ),
         extent: null,
         travel: d.dip!,
         parts: [`${id}-part`],
@@ -159,7 +166,11 @@ export namespace KeyboardConstruction {
     builder.box(
       "fallboard",
       KeyboardConstructionData.v(whites * white, length, E.fallboard),
-      KeyboardConstructionData.v(0, top + rise + E.fallboard + length / 2, back + E.fallboard / 2),
+      KeyboardConstructionData.v(
+        0,
+        top + rise + E.fallboard + length / 2,
+        back + E.fallboard / 2,
+      ),
       { color: "#1d1b1a" },
     );
     builder.affordance({
@@ -177,11 +188,22 @@ export namespace KeyboardConstruction {
     builder.affordance({
       id: "keybed",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(KeyboardConstructionData.v(0, top, back + length / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        KeyboardConstructionData.v(0, top, back + length / 2),
+      ),
       extent: null,
       width: whites * white,
       depth: length,
     });
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    white: number;
+    blackWidth: number;
+    gap: number;
+    cheek: number;
+    fallboard: number;
   }
 }
 

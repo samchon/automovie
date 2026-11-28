@@ -68,11 +68,7 @@ export function staggerLimit(
   const top: number =
     Math.ceil(Math.min(above, screened) / R - 1e-9) +
     (screened < above ? 1 : 0);
-  const probe: (
-    catches: (speed: number) => boolean,
-  ) => (k: number) => boolean = (
-    catches: (speed: number) => boolean,
-  ): ((k: number) => boolean) => {
+  function probe(catches: (speed: number) => boolean): (k: number) => boolean {
     // One answer per grid speed and model within this search: a speed
     // probed again (the band's, a bisection's end) is the same recovery.
     const known: Map<number, boolean> = new Map();
@@ -86,23 +82,19 @@ export function staggerLimit(
       }
       return caught;
     };
-  };
-  const bisect: (
+  }
+  function bisect(
     lo: number,
     hi: number,
     caught: (k: number) => boolean,
-  ) => number = (
-    lo: number,
-    hi: number,
-    caught: (k: number) => boolean,
-  ): number => {
+  ): number {
     while (hi - lo > 1) {
       const mid: number = (lo + hi) >> 1;
       if (caught(mid)) lo = mid;
       else hi = mid;
     }
     return lo;
-  };
+  }
   const pendulum: (k: number) => boolean = probe(
     (speed: number): boolean =>
       staggerRecover.recover(body, entry, push, speed, 1, false, fixed) !==

@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderDrawPage } from "@automovie/render";
+
 import type { IAutoMovieCliChromiumLaunchOptions } from "./IAutoMovieCliChromiumLaunchOptions";
 
 /**
@@ -23,22 +24,31 @@ export namespace IAutoMovieCliChromium {
 
     /** Open a fresh page. */
     newPage(): Promise<
-      IAutoMovieRenderDrawPage & {
-        /**
-         * Optional browser diagnostics; portable draw-only drivers need not
-         * emit browser events.
-         */
-        on?: {
-          (event: "pageerror", listener: (error: Error) => void): unknown;
-          (
-            event: "console",
-            listener: (message: { type(): string; text(): string }) => void,
-          ): unknown;
-        };
-      }
+      IAutoMovieRenderDrawPage & IAutoMovieCliChromium.IPageDiagnostics
     >;
 
     /** End the browser and every page it holds. */
     close(): Promise<void>;
+  }
+
+  export interface IPageDiagnostics {
+    /**
+     * Optional browser diagnostics; portable draw-only drivers need not emit
+     * browser events.
+     */
+    on?: IAutoMovieCliChromium.IPageEvents;
+  }
+
+  export interface IPageEvents {
+    (event: "pageerror", listener: (error: Error) => void): unknown;
+    (
+      event: "console",
+      listener: (message: IAutoMovieCliChromium.IConsoleMessage) => void,
+    ): unknown;
+  }
+
+  export interface IConsoleMessage {
+    type(): string;
+    text(): string;
   }
 }

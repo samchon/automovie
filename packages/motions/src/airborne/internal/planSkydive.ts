@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -58,9 +61,11 @@ export function planSkydive(
     "hips",
   )!.worldPosition;
   const ground: number = 0;
-  const posed = (
+  function posed(
     pose: IAutoMovieMotionHumanLieDown.IPose,
-  ): IAutoMovieMotionHumanPosture => skydivePoses.at(pose, yaw, false);
+  ): IAutoMovieMotionHumanPosture {
+    return skydivePoses.at(pose, yaw, false);
+  }
   const flarePose: IAutoMovieMotionHumanPosture = posed(skydivePoses.FLARE);
   const flareOffset: IAutoMovieVector3 = stuntFallPose.offset(body, flarePose);
   // The flight ends with the flare's lowest bone, its feet, on the ground.
@@ -81,20 +86,17 @@ export function planSkydive(
   };
   const entryOffset: IAutoMovieVector3 = stuntFallPose.offset(body, entry);
   // An offset read at the exit's yaw, turned about +Y to a heading.
-  const turned: (
+  function turned(
     offset: IAutoMovieVector3,
     heading: number,
-  ) => IAutoMovieVector3 = (
-    offset: IAutoMovieVector3,
-    heading: number,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const d: number = ((heading - yaw) * Math.PI) / 180;
     return {
       x: offset.x * Math.cos(d) + offset.z * Math.sin(d),
       y: offset.y,
       z: -offset.x * Math.sin(d) + offset.z * Math.cos(d),
     };
-  };
+  }
   // The airborne poses are known before playback. Only their heading and
   // hip placement change, so bind their offsets before the first read.
   const preparePlace =
@@ -138,7 +140,7 @@ export function planSkydive(
     );
   const flareBlend: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(skydivePoses.HANG.joints, skydivePoses.FLARE.joints);
-  const pulled = (t: number, side: AutoMovieHumanSide): number => {
+  function pulled(t: number, side: AutoMovieHumanSide): number {
     let w: number = 0;
     for (const toggle of p.toggles ?? []) {
       if (toggle.side !== side) continue;
@@ -148,7 +150,7 @@ export function planSkydive(
         w = Math.max(w, Math.min(1, (t - from) / PULL, (to - t) / PULL));
     }
     return AutoMovieEngineMotionSampling.minimumJerkShare(w);
-  };
+  }
   const lying: IAutoMovieMotionHumanLieDown.IPose = lieDown.POSES.lateralLeft;
   const keys: skydivePoses.IKey[] = [
     { at: 0, pose: skydivePoses.FLARE },
@@ -177,9 +179,14 @@ export function planSkydive(
     .map((a, i) =>
       prepareHumanShapeBlend(a.joints, landingKeys[i + 1]!.joints),
     );
-  const keyEnd = (i: number): number => keys[i + 1]!.at;
-  const landingDirection: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(path.landing);
-  const landingDrift: number = AutoMovieEngineVector3.length(path.landing) * 0.25 * PLF;
+  function keyEnd(i: number): number {
+    return keys[i + 1]!.at;
+  }
+  const landingDirection: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    path.landing,
+  );
+  const landingDrift: number =
+    AutoMovieEngineVector3.length(path.landing) * 0.25 * PLF;
   // The feet stand where the flare touched them down.
   const planted: stuntFallPose.IFeet | undefined =
     landing === "standUp"
@@ -206,7 +213,9 @@ export function planSkydive(
       if (absorb !== undefined) {
         // The flare's bent knees straighten into the stand on the feet
         // planted where they touched down.
-        const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(s / ABSORB);
+        const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          s / ABSORB,
+        );
         return absorb(stuntFallPose.blend(flared, rest, w, braceBlend(w)));
       }
       const u: number = s / PLF;
@@ -226,7 +235,9 @@ export function planSkydive(
       );
       const a: skydivePoses.IKey = keys[k]!;
       const b: skydivePoses.IKey = keys[k + 1]!;
-      const w: number = AutoMovieEngineMotionSampling.minimumJerkShare((u - a.at) / (b.at - a.at));
+      const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (u - a.at) / (b.at - a.at),
+      );
       // The blend rests its own lowest bone on the ground.
       return floor(
         stuntFallPose.blend(
@@ -241,7 +252,9 @@ export function planSkydive(
     const at: skydivePath.IAt = path.at(t);
     switch (at.phase) {
       case "freefall": {
-        const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / EXIT_TURN));
+        const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.min(1, t / EXIT_TURN),
+        );
         const from: IAutoMovieMotionHumanPosture = stuntFallPose.at(
           { ...entry, yaw: at.heading },
           at.hips,
@@ -296,7 +309,9 @@ export function planSkydive(
         return { ...hang, joints };
       }
       case "flare": {
-        const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(at.share);
+        const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          at.share,
+        );
         return stuntFallPose.blend(
           hanging(at.hips, at.heading),
           flare(at.hips, at.heading),
@@ -307,7 +322,9 @@ export function planSkydive(
     }
   };
 
-  const share = (seconds: number): number => seconds / duration;
+  function share(seconds: number): number {
+    return seconds / duration;
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] =
     landing === "standUp"
       ? [

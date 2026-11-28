@@ -47,31 +47,45 @@ export interface IAutoMovieTextureReference {
    * read its source layout or adoption receipt. Read {@link coordinateSource}
    * before authoring it.
    */
-  transform?: {
-    /** Finite image-turn offset applied after rotation and scale. */
-    offset: {
-      /** Horizontal image-turn translation after scale and rotation. */
-      x: number;
+  transform?: IAutoMovieTextureReference.ITransform;
 
-      /** Vertical image-turn translation after scale and rotation. */
-      y: number;
-    };
+  /** Optional texture filtering and wrap policy. */
+  sampler?: IAutoMovieTextureReference.ISampler;
+}
+
+export namespace IAutoMovieTextureReference {
+  /** UV transform applied in image turns: offset after rotation and scale. */
+  export interface ITransform {
+    /** Finite image-turn offset applied after rotation and scale. */
+    offset: IOffset;
 
     /** Finite nonzero image turns per coordinate unit; negative mirrors. */
-    scale: {
-      /** Horizontal image turns per source U unit; negative mirrors U. */
-      x: number;
-
-      /** Vertical image turns per source V unit; negative mirrors V. */
-      y: number;
-    };
+    scale: IScale;
 
     /** Finite counterclockwise rotation in degrees about the UV origin. */
     rotationDeg: number;
-  };
+  }
 
-  /** Optional texture filtering and wrap policy. */
-  sampler?: {
+  /** Image-turn translation applied after scale and rotation. */
+  export interface IOffset {
+    /** Horizontal image-turn translation after scale and rotation. */
+    x: number;
+
+    /** Vertical image-turn translation after scale and rotation. */
+    y: number;
+  }
+
+  /** Image turns per source coordinate unit along each axis; negative mirrors. */
+  export interface IScale {
+    /** Horizontal image turns per source U unit; negative mirrors U. */
+    x: number;
+
+    /** Vertical image turns per source V unit; negative mirrors V. */
+    y: number;
+  }
+
+  /** Wrap and filter policy of one texture binding. */
+  export interface ISampler {
     /** Addressing beyond the horizontal unit interval. */
     wrapS: "clamp" | "repeat" | "mirror";
 
@@ -87,5 +101,5 @@ export interface IAutoMovieTextureReference {
 
     /** Filtering when source texels are enlarged. */
     magFilter: "nearest" | "linear";
-  };
+  }
 }

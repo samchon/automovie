@@ -8,10 +8,9 @@ import { softBodyRestBuffer } from "./softBodyRestBuffer";
  * consumes this configuration; moving targets require the separate
  * complete-boundary solver.
  */
-export const softBodyRestConfiguration: (
-  domain: IAutoMovieSoftBodyDomain,
-  state?: string | null,
-) => number[] = (
+export function softBodyRestConfiguration(
   domain: IAutoMovieSoftBodyDomain,
   state: string | null = null,
-): number[] => Array.from(softBodyRestBuffer(domain, state));
+): number[] {
+  return Array.from(softBodyRestBuffer(domain, state));
+}

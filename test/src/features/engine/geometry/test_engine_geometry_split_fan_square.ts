@@ -46,7 +46,7 @@ export function test_engine_geometry_split_fan_square(): void {
     },
     "open",
   );
-  const lean = (square: boolean): number => {
+  function lean(square: boolean): number {
     const made: IAutoMovieConstructionRealization.IRealization = F.realize(
       F.split({
         outer: F.OUTER,
@@ -80,7 +80,7 @@ export function test_engine_geometry_split_fan_square(): void {
       }
     }
     return most;
-  };
+  }
   TestValidator.predicate("leans without square", lean(false) > 0.02);
   TestValidator.predicate("square with square", lean(true) <= 1e-6);
 }

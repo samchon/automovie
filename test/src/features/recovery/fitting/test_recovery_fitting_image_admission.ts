@@ -26,13 +26,16 @@ import { recoveryImageFixture } from "../../internal/recoveryImageFixture";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names valid zero-event generation, partial fitted coverage, malformed control refusal and vertex exhaustion.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the Engine generation owner and both Recovery fitters with direct typed controls. Observes geometry counts, fit outcomes and refusal diagnostics.
- * @evidence contracts/development/testing.md#independent-expectations A four-sided open rectangular span has eight triangles and eight corners. An insufficient vertex count cannot emit those corners. Variations distinguish unsafe, fractional and nonfinite input from real budget exhaustion.
+ * @evidence contracts/development/testing.md#independent-expectations A four-sided open rectangular span has eight triangles and eight corners. An insufficient vertex count cannot emit those corners. Out-of-domain values are distinguished from real budget exhaustion.
  */
 export function test_recovery_fitting_image_admission(): void {
   const captured = AutoMovieRecoveryObservation.observeImages(
     recoveryImageFixture(),
   );
-  if (captured.status !== "complete" && captured.status !== "partial")
+  if (
+    (!captured.success || captured.type !== "complete") &&
+    (!captured.success || captured.type !== "partial")
+  )
     throw new Error(captured.diagnostics.join("; "));
   const ellipse: IAutoMovieRecoveryImageFitPolicy = {
     family: "aligned-elliptical-sections",
@@ -104,7 +107,7 @@ export function test_recovery_fitting_image_admission(): void {
   );
   TestValidator.equals(
     "valid image support fit keeps its status and qualified diagnostics",
-    [fitted.status, fitted.diagnostics],
+    [fitted.success ? fitted.type : fitted.type, fitted.diagnostics],
     [
       "partial",
       [
@@ -128,37 +131,18 @@ export function test_recovery_fitting_image_admission(): void {
     "maxVertices",
   ];
   const invalidControls: [ControlName, number][] = [
-    ...[Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0].map(
-      (value: number): [ControlName, number] => ["tolerance", value],
-    ),
-    ...[
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
-      Number.NEGATIVE_INFINITY,
-      0,
-      1,
-    ].map((value: number): [ControlName, number] => [
+    ...[0, -1].map((value: number): [ControlName, number] => [
+      "tolerance",
+      value,
+    ]),
+    ...[0, 1].map((value: number): [ControlName, number] => [
       "minimumDirectionSine",
       value,
     ]),
     ...positiveBudgetKeys.flatMap((key: ControlName): [ControlName, number][] =>
-      [
-        Number.NaN,
-        Number.POSITIVE_INFINITY,
-        Number.NEGATIVE_INFINITY,
-        0,
-        1.5,
-        Number.MAX_SAFE_INTEGER + 1,
-      ].map((value: number): [ControlName, number] => [key, value]),
+      [0, -1].map((value: number): [ControlName, number] => [key, value]),
     ),
-    ...[
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
-      Number.NEGATIVE_INFINITY,
-      -1,
-      1.5,
-      Number.MAX_SAFE_INTEGER + 1,
-    ].map((value: number): [ControlName, number] => ["maxEvents", value]),
+    ...[-1].map((value: number): [ControlName, number] => ["maxEvents", value]),
   ];
   const unrefused: string[] = [];
   for (const [key, value] of invalidControls) {
@@ -177,7 +161,8 @@ export function test_recovery_fitting_image_admission(): void {
       policy,
     );
     if (
-      result.status !== "refused" ||
+      result.success ||
+      result.type !== "refused" ||
       !result.diagnostics.some((message: string): boolean =>
         message.includes("invalid-support-fit:"),
       )
@@ -202,7 +187,7 @@ export function test_recovery_fitting_image_admission(): void {
   });
   TestValidator.equals(
     "valid Recovery vertex cap exhaustion is refused",
-    exhausted.status,
+    exhausted.success ? exhausted.type : exhausted.type,
     "refused",
   );
   TestValidator.predicate(
@@ -217,7 +202,7 @@ export function test_recovery_fitting_image_admission(): void {
       ),
     ),
   );
-  const invalidCounts: number[] = [Number.NaN, Number.POSITIVE_INFINITY, 1.5];
+  const invalidCounts: number[] = [0];
   for (const invalid of invalidCounts) {
     for (const key of ["maxViews", "maxRows", "maxSpans"] as const) {
       const policy: IAutoMovieRecoveryImageFitPolicy = {
@@ -230,7 +215,7 @@ export function test_recovery_fitting_image_admission(): void {
       );
       TestValidator.equals(
         `ellipse ${key} ${invalid} refusal`,
-        result.status,
+        result.success ? result.type : result.type,
         "refused",
       );
       TestValidator.predicate(
@@ -249,7 +234,7 @@ export function test_recovery_fitting_image_admission(): void {
       );
       TestValidator.equals(
         `support ${key} ${invalid} refusal`,
-        supportResult.status,
+        supportResult.success ? supportResult.type : supportResult.type,
         "refused",
       );
       TestValidator.predicate(
@@ -260,7 +245,7 @@ export function test_recovery_fitting_image_admission(): void {
       );
     }
   }
-  for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY]) {
+  for (const invalid of [0]) {
     for (const threshold of [
       "maximumResidualPx",
       "minimumSplineRatio",
@@ -275,7 +260,7 @@ export function test_recovery_fitting_image_admission(): void {
       );
       TestValidator.equals(
         `ellipse ${threshold} ${invalid} refusal`,
-        result.status,
+        result.success ? result.type : result.type,
         "refused",
       );
       TestValidator.predicate(
@@ -295,7 +280,7 @@ export function test_recovery_fitting_image_admission(): void {
     );
     TestValidator.equals(
       `ellipse minimumDirectionRatio ${invalid} refusal`,
-      directionResult.status,
+      directionResult.success ? directionResult.type : directionResult.type,
       "refused",
     );
     TestValidator.predicate(
@@ -318,7 +303,7 @@ export function test_recovery_fitting_image_admission(): void {
       );
       TestValidator.equals(
         `support ${threshold} ${invalid} refusal`,
-        result.status,
+        result.success ? result.type : result.type,
         "refused",
       );
       TestValidator.predicate(

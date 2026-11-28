@@ -7,13 +7,11 @@ import type * as THREE from "three";
  * handoff from the builder to `applyPose`; arbitrary foreign userData values
  * are not admitted by this lookup.
  */
-export const morphTargetDriversOf: (
+export function morphTargetDriversOf(
   object: THREE.Object3D,
-) => readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[] | null = (
-  object: THREE.Object3D,
-): readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[] | null => {
+): readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[] | null {
   const drivers:
     | readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[]
     | undefined = object.userData.automovieMorphTargetDrivers;
   return drivers ?? null;
-};
+}

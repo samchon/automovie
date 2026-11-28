@@ -1,0 +1,66 @@
+import type {
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanScene,
+  IAutoMovieMotionHumanWalkParams,
+} from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+
+/*
+ * A cued or voluntary look-back answered by one explicit body choice. The
+ * order follows whole-body turns, where the eyes and head lead the trunk and
+ * the feet (Hollands, Ziavra and Bronstein 2004, Exp Brain Res 154:261), and
+ * walking turns, where the gaze anticipates the new heading (Imai et al. 2001,
+ * Exp Brain Res 136:1). Onset, turn and hold stay separate: the cue's reaction
+ * time delays the gaze, the turning gait sets the feet, and `hold` lasts the
+ * settled look.
+ *
+ * - `glance`: the travel keeps its route and footwork; a head-only look rides
+ *   it as an overlay, so a held prop and the gait are untouched.
+ * - `planted`: both feet stay where they stand; the trunk may join.
+ * - `stepTurn`: the feet turn in place to `face` while a head-only look leads
+ *   the turn, then the gaze settles from the new heading.
+ *
+ * A rear target the chosen choice cannot reach is refused by the look and walk
+ * laws themselves; the author's fallback is the other explicit choice.
+ * Parameter chain: The actor's chain.
+ * Parameter look: The target, cue, hold and body choice.
+ * Returns: The chain with the look-back appended; append the next action.
+ */
+export function sceneLookBack<Chain extends AutoMovieMotionHumanChainCore>(
+  chain: Chain,
+  look: IAutoMovieMotionHumanScene.LookBack,
+): Chain {
+  const gaze: IAutoMovieMotionHumanLook.IParams = {
+    target: look.target,
+    ...(look.cue === undefined ? {} : { cue: look.cue }),
+    ...(look.hold === undefined ? {} : { duration: look.hold }),
+  };
+  function lead(overlay: Chain): AutoMovieMotionHumanChainCore {
+    return overlay.act("look", { ...gaze, recruit: "head" });
+  }
+  switch (look.type) {
+    case "planted":
+      return chain.act("look", { ...gaze, recruit: look.recruit ?? "auto" });
+    case "glance":
+      return look.travel.kind === "walk"
+        ? chain.act("walk", look.travel.params).over(lead)
+        : chain.act("run", look.travel.params).over(lead);
+    case "stepTurn": {
+      const turn: IAutoMovieMotionHumanWalkParams = {
+        to: look.at,
+        face: look.face,
+        ...(look.pace === undefined ? {} : { pace: look.pace }),
+      };
+      // The settling look is willed: the target now lies ahead.
+      return chain
+        .act("walk", turn)
+        .over(lead)
+        .act("look", {
+          target: look.target,
+          recruit: "auto",
+          ...(look.hold === undefined ? {} : { duration: look.hold }),
+        });
+    }
+  }
+}

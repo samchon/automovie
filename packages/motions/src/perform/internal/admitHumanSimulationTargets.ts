@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
@@ -42,7 +46,7 @@ export function admitHumanSimulationTargets(
   const admitted: Record<string, IAutoMovieRigidTransform> = {
     [root.bone]: structuredClone(displayed[root.bone]!),
   };
-  const walk = (bone: string): void => {
+  function walk(bone: string): void {
     for (const joint of children.get(bone) ?? []) {
       const parent: IAutoMovieRigidTransform = admitted[joint.parent]!;
       const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -58,7 +62,10 @@ export function admitHumanSimulationTargets(
         ),
       );
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(parent.rotation, joint.parentFrame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          parent.rotation,
+          joint.parentFrame.rotation,
+        ),
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, relative),
           AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
@@ -66,14 +73,20 @@ export function admitHumanSimulationTargets(
       );
       admitted[joint.child] = {
         position: AutoMovieEngineVector3.subtract(
-          AutoMovieEnginePhysics.physicalSupportPoint(parent, joint.parentFrame.position),
-          AutoMovieEngineQuaternion.rotateVector(rotation, joint.childFrame.position),
+          AutoMovieEnginePhysics.physicalSupportPoint(
+            parent,
+            joint.parentFrame.position,
+          ),
+          AutoMovieEngineQuaternion.rotateVector(
+            rotation,
+            joint.childFrame.position,
+          ),
         ),
         rotation,
       };
       walk(joint.child);
     }
-  };
+  }
   walk(root.bone);
   return admitted;
 }

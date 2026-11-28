@@ -8,18 +8,20 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJointChart";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { IAutoMovieXpbdPointImpulse } from "./IAutoMovieXpbdPointImpulse";
 import type { IAutoMovieXpbdPointResponse } from "./IAutoMovieXpbdPointResponse";
 import type { IAutoMovieXpbdResponder } from "./IAutoMovieXpbdResponder";
-import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
 import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointDirections } from "./readXpbdJointDirections";
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
+import { solveXpbdArticulation as Articulation } from "./solveXpbdArticulation";
+import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
 import type { solveXpbdContacts } from "./solveXpbdContacts";
 
 /*
@@ -47,19 +49,23 @@ export function respondXpbdArticulation(
   contacts: readonly solveXpbdContacts.IContact[],
 ): IAutoMovieXpbdResponder {
   const kept: AutoMovieEngineXpbdArticulation.IForest =
-    AutoMovieEngineXpbdArticulation.forest(joints);
+    Articulation.forest(joints);
 
   // Each tree a contact touches, prepared once for the pass by its root, and
   // each of its bodies' root.
   const prepared: Map<AutoMovieEngineXpbdArticulation.INode, IPrepared | null> =
     new Map();
-  const owners: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdArticulation.INode> = new Map();
+  const owners: Map<
+    AutoMovieEngineXpbdBody,
+    AutoMovieEngineXpbdArticulation.INode
+  > = new Map();
   for (const contact of contacts)
     for (const body of [contact.a.body, contact.b.body]) {
       const node: AutoMovieEngineXpbdArticulation.INode | undefined =
         kept.nodes.get(body);
       if (node === undefined || !body.dynamic) continue;
-      const top: AutoMovieEngineXpbdArticulation.INode = AutoMovieEngineXpbdArticulation.root(node);
+      const top: AutoMovieEngineXpbdArticulation.INode =
+        Articulation.root(node);
       if (prepared.has(top)) continue;
       const tree: IPrepared | null = prepare(top);
       prepared.set(top, tree);
@@ -68,7 +74,8 @@ export function respondXpbdArticulation(
     }
   return {
     has: (body: AutoMovieEngineXpbdBody): boolean => {
-      const top: AutoMovieEngineXpbdArticulation.INode | undefined = owners.get(body);
+      const top: AutoMovieEngineXpbdArticulation.INode | undefined =
+        owners.get(body);
       return body.dynamic && top !== undefined && prepared.get(top) !== null;
     },
     respond: (
@@ -145,12 +152,12 @@ interface IRelation {
  */
 function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
   const joints: AutoMovieEngineXpbdJoint[] = [];
-  const tree: AutoMovieEngineXpbdArticulation.ITree = AutoMovieEngineXpbdArticulation.build(
+  const tree: AutoMovieEngineXpbdArticulation.ITree = Articulation.build(
     top,
     joints,
   );
   const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-    AutoMovieEngineXpbdArticulation.factor(tree, 0);
+    Response.factor(tree, 0);
   if (factored === null) return null;
   return {
     tree,
@@ -164,13 +171,15 @@ function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
       ),
     ),
     factored,
-    coordinates: joints.map((joint: AutoMovieEngineXpbdJoint): (number | null)[] => {
-      const relative: IAutoMovieQuaternion = readXpbdJointRelation(joint);
-      return joint.joint.axes.map(
-        (declared: IAutoMoviePhysicalJointAxis): number | null =>
-          readXpbdJointCoordinate(joint.joint, relative, declared),
-      );
-    }),
+    coordinates: joints.map(
+      (joint: AutoMovieEngineXpbdJoint): (number | null)[] => {
+        const relative: IAutoMovieQuaternion = readXpbdJointRelation(joint);
+        return joint.joint.axes.map(
+          (declared: IAutoMoviePhysicalJointAxis): number | null =>
+            readXpbdJointCoordinate(joint.joint, relative, declared),
+        );
+      },
+    ),
   };
 }
 
@@ -181,7 +190,10 @@ function prepare(top: AutoMovieEngineXpbdArticulation.INode): IPrepared | null {
  */
 function respond(
   prepared: Map<AutoMovieEngineXpbdArticulation.INode, IPrepared | null>,
-  owners: ReadonlyMap<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdArticulation.INode>,
+  owners: ReadonlyMap<
+    AutoMovieEngineXpbdBody,
+    AutoMovieEngineXpbdArticulation.INode
+  >,
   impulses: readonly IAutoMovieXpbdPointImpulse[],
 ): IAutoMovieXpbdPointResponse | null {
   // Each impulse's tree; a body no prepared tree holds has none.
@@ -204,18 +216,13 @@ function respond(
   const moves: Map<AutoMovieEngineXpbdArticulation.INode, IMove> = new Map();
   impulses.forEach((impulse: IAutoMovieXpbdPointImpulse, i: number): void => {
     const response: AutoMovieEngineXpbdArticulation.IResponse =
-      AutoMovieEngineXpbdArticulation.propagate(
-        ready[i]!.tree,
-        ready[i]!.factored,
-        false,
-        {
-          state: states[i]!,
-          impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
-            AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
-            impulse.direction,
-          ),
-        },
-      );
+      Response.propagate(ready[i]!.tree, ready[i]!.factored, false, {
+        state: states[i]!,
+        impulse: Response.spatialImpulse(
+          AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
+          impulse.direction,
+        ),
+      });
     const sum: IMove | undefined = moves.get(tops[i]!);
     moves.set(
       tops[i]!,
@@ -234,7 +241,7 @@ function respond(
   impulses.forEach((impulse: IAutoMovieXpbdPointImpulse, i: number): void => {
     weight += AutoMovieEngineVector3.dot(
       impulse.direction,
-      AutoMovieEngineXpbdArticulation.pointChange(
+      Response.pointChange(
         moves.get(tops[i]!)!.change[states[i]!]!,
         AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
       ),
@@ -284,7 +291,7 @@ function limit(
     );
     if (!newly) continue;
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
-      AutoMovieEngineXpbdArticulation.factor(tree.tree, 0);
+      Response.factor(tree.tree, 0);
     if (factored === null) prepared.set(top, null);
     else tree.factored = factored;
     held = true;
@@ -307,7 +314,7 @@ function advance(tree: IPrepared, move: IMove, scale: number): void {
   AutoMovieEngineXpbdMath.displace(
     top,
     AutoMovieEngineVector3.scale(
-      AutoMovieEngineXpbdArticulation.pointChange(
+      Response.pointChange(
         c,
         AutoMovieEngineVector3.subtract(top.center, tree.tree.origin),
       ),
@@ -392,7 +399,9 @@ function place(
     relative = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEnginePhysicalJointChart.compose(order, moved),
-        AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalJointChart.compose(order, angles)),
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEnginePhysicalJointChart.compose(order, angles),
+        ),
       ),
       before.relative,
     );
@@ -417,7 +426,10 @@ function place(
   child.orientation = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(joint.parent.orientation, pf.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          joint.parent.orientation,
+          pf.rotation,
+        ),
         relative,
       ),
       AutoMovieEngineQuaternion.inverse(cf.rotation),

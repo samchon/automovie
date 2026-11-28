@@ -1,14 +1,12 @@
-import type { AutoMovieArchetypeStageFittedCarrier } from "../AutoMovieArchetypeStageFittedCarrier";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeStageFittedCarrier } from "../AutoMovieArchetypeStageFittedCarrier";
 import "../AutoMovieArchetypeStageTwoHandedSwordProp";
 
 /*
@@ -142,8 +140,6 @@ const WALL: number = 0.012;
  */
 const MASS: number = 0.25;
 
-
-
 /*
  * The axis-aligned envelope read from the generated padded foam parts.
  */
@@ -168,10 +164,11 @@ interface IEnvelope {
 function envelope(
   display: AutoMovieArchetypeStageFittedCarrier.IParams["display"],
 ): IEnvelope {
-  const part = (id: string): IAutoMovieModelPart | undefined =>
-    display.parts.find(
+  function part(id: string): IAutoMovieModelPart | undefined {
+    return display.parts.find(
       (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
     );
+  }
   const cap: IAutoMovieModelPart | undefined = part("endCap");
   const shaft: IAutoMovieModelPart | undefined = part("shaft");
   const guard: IAutoMovieModelPart | undefined = part("guard");
@@ -196,7 +193,7 @@ function envelope(
   );
   if (
     ![tip, guardTop, radius].every((value: number): boolean => value > 0) ||
-    !(tip - guardTop > GAP)
+    tip - guardTop <= GAP
   )
     throw invalidEnvelope(display.id);
   return { tip, guardTop, radius };

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -56,11 +59,9 @@ export namespace HumanClaspClearance {
       IAutoMovieMotionHumanGrip.Digit,
       IAutoMovieCurlChainUntilContact.IChain
     > = new Map();
-    const chain: (
+    function chain(
       digit: IAutoMovieMotionHumanGrip.Digit,
-    ) => IAutoMovieCurlChainUntilContact.IChain = (
-      digit: IAutoMovieMotionHumanGrip.Digit,
-    ): IAutoMovieCurlChainUntilContact.IChain => {
+    ): IAutoMovieCurlChainUntilContact.IChain {
       let current: IAutoMovieCurlChainUntilContact.IChain | undefined =
         chains.get(digit);
       if (current === undefined) {
@@ -68,7 +69,7 @@ export namespace HumanClaspClearance {
         chains.set(digit, current);
       }
       return current;
-    };
+    }
     return (
       bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     ): readonly IPhalanx[] => placedDigits(bones, chain);
@@ -153,7 +154,10 @@ function placedDigits(
           next === undefined
             ? AutoMovieEngineVector3.add(
                 from.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(from.worldRotation, chain.tip),
+                AutoMovieEngineQuaternion.rotateVector(
+                  from.worldRotation,
+                  chain.tip,
+                ),
               )
             : bones.get(next)!.worldPosition,
         radius: chain.radius,

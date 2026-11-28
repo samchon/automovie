@@ -34,63 +34,64 @@ export function test_engine_physics_mark_skeleton(): void {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const rest: IAutoMovieRigidTransform = { position: zero, rotation: identity };
-  const profile = (bones: string[]): IAutoMoviePhysicalProfile => ({
-    id: bones.join("-"),
-    mass: bones.length,
-    centerOfMass: zero,
-    materials: [],
-    provenance: "test chain",
-    segments: bones.map(
-      (bone: string): IAutoMoviePhysicalSegment => ({
-        bone,
-        neutral: rest,
-        mass: 1,
-        centerOfMass: zero,
-        inertia: { x: 1, y: 1, z: 1 },
-        inertiaRotation: identity,
-        shapes: [],
-      }),
-    ),
-    joints: bones.slice(1).map(
-      (child: string, i: number): IAutoMoviePhysicalJoint => ({
-        id: child,
-        parent: bones[i]!,
-        child,
-        parentFrame: rest,
-        childFrame: rest,
-        axes: [],
-      }),
-    ),
-  });
-  const frame = (
+  function profile(bones: string[]): IAutoMoviePhysicalProfile {
+    return {
+      id: bones.join("-"),
+      mass: bones.length,
+      centerOfMass: zero,
+      materials: [],
+      provenance: "test chain",
+      segments: bones.map(
+        (bone: string): IAutoMoviePhysicalSegment => ({
+          bone,
+          neutral: rest,
+          mass: 1,
+          centerOfMass: zero,
+          inertia: { x: 1, y: 1, z: 1 },
+          inertiaRotation: identity,
+          shapes: [],
+        }),
+      ),
+      joints: bones.slice(1).map(
+        (child: string, i: number): IAutoMoviePhysicalJoint => ({
+          id: child,
+          parent: bones[i]!,
+          child,
+          parentFrame: rest,
+          childFrame: rest,
+          axes: [],
+        }),
+      ),
+    };
+  }
+  function frame(
     bodies: Record<string, Record<string, [number, number, number]>>,
-  ): IAutoMoviePhysicalFrame => ({
-    seconds: 0,
-    bodies: Object.fromEntries(
-      Object.entries(bodies).map(([id, segments]) => [
-        id,
-        Object.fromEntries(
-          Object.entries(segments).map(
-            ([bone, [x, y, z]]): [string, IAutoMoviePhysicalSegmentState] => [
-              bone,
-              {
-                position: { x, y, z },
-                rotation: identity,
-                velocity: zero,
-                angularVelocity: zero,
-              },
-            ],
+  ): IAutoMoviePhysicalFrame {
+    return {
+      seconds: 0,
+      bodies: Object.fromEntries(
+        Object.entries(bodies).map(([id, segments]) => [
+          id,
+          Object.fromEntries(
+            Object.entries(segments).map(
+              ([bone, [x, y, z]]): [string, IAutoMoviePhysicalSegmentState] => [
+                bone,
+                {
+                  position: { x, y, z },
+                  rotation: identity,
+                  velocity: zero,
+                  angularVelocity: zero,
+                },
+              ],
+            ),
           ),
-        ),
-      ]),
-    ),
-  });
-  const shape = (mark: IAutoMovieMark): unknown[] => [
-    mark.path,
-    mark.kind,
-    mark.shape,
-    mark.anchor,
-  ];
+        ]),
+      ),
+    };
+  }
+  function shape(mark: IAutoMovieMark): unknown[] {
+    return [mark.path, mark.kind, mark.shape, mark.anchor];
+  }
 
   // 1. A two-bone chain.
   const chain: IAutoMovieMark[] = AutoMovieEnginePhysicalSkeleton.mark({

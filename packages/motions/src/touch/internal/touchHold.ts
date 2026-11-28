@@ -410,13 +410,17 @@ function rubbed(
   elbow: IAutoMovieMotionHumanTouch.IParams["elbow"],
 ): IAutoMovieMotionHumanTouchForm.Tangent {
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-  const hand: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
+  const modelled: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
     model.parts.find(
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
         part.bone === `${side}Hand`,
     );
-  if (hand === undefined) return "up";
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
+  if (modelled === undefined) return "up";
+  // Bound after narrowing: the hoisted `sink` below reads it.
+  const hand: IAutoMovieMotionHumanAuditTangleModel.IPart = modelled;
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    place.normal,
+  );
   const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     body,
     posture,
@@ -425,7 +429,7 @@ function rubbed(
   // How deep the hand goes into the other parts at the ends and the middle
   // of its travel on a tangent, laid along the arm's direction as the
   // stroke's goal lays it there.
-  const sink = (tangent: IAutoMovieMotionHumanTouchForm.Tangent): number => {
+  function sink(tangent: IAutoMovieMotionHumanTouchForm.Tangent): number {
     const way: IAutoMovieVector3 = AutoMovieMotionHumanTouchForm.tangent(
       normal,
       posture.yaw,
@@ -448,7 +452,10 @@ function rubbed(
           body,
           side,
           effector,
-          AutoMovieEngineVector3.add(place.point, AutoMovieEngineVector3.scale(way, share * travel)),
+          AutoMovieEngineVector3.add(
+            place.point,
+            AutoMovieEngineVector3.scale(way, share * travel),
+          ),
           normal,
           along,
           hang,
@@ -477,7 +484,7 @@ function rubbed(
             deepest = Math.max(deepest, depth);
     }
     return deepest;
-  };
+  }
   const up: number = sink("up");
   return up > AutoMovieMotionHumanAuditTangleModel.BUILT && sink("across") < up
     ? "across"

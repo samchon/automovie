@@ -1,10 +1,10 @@
 import * as path from "node:path";
 import { promisify } from "node:util";
 
-import { findFreePortImplementation } from "./findFreePortImplementation";
 import { planModulePageViteConfig } from "../../production/internal/planModulePageViteConfig";
 import { writeProductionModulePage } from "../../production/internal/writeProductionModulePage";
 import type { AutoMovieCliPage } from "../AutoMovieCliPage";
+import { findFreePortImplementation } from "./findFreePortImplementation";
 
 /*
  * Build a draw-only page for a subject module with the production's Vite, serve
@@ -90,8 +90,21 @@ export async function serveDrawPageImplementation(
  */
 interface IVite {
   build(config: object): Promise<unknown>;
-  preview(config: object): Promise<{
-    resolvedUrls: { local: string[] } | null;
-    httpServer: { close(callback: (error?: Error) => void): void };
-  }>;
+  preview(config: object): Promise<IVite.IPreviewResult>;
+}
+
+/** Named shapes of `IVite`. */
+namespace IVite {
+  export interface IPreviewResult {
+    resolvedUrls: IVite.IPreviewResultResolvedUrls | null;
+    httpServer: IVite.IPreviewResultHttpServer;
+  }
+
+  export interface IPreviewResultResolvedUrls {
+    local: string[];
+  }
+
+  export interface IPreviewResultHttpServer {
+    close(callback: (error?: Error) => void): void;
+  }
 }

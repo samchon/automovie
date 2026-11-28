@@ -1,4 +1,7 @@
-import { AutoMovieEngineSequence, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineSequence,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   AutoMovieInterpolation,
   IAutoMovieChannel,
@@ -11,37 +14,36 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, throwsError } from "../../internal/predicates";
 
 /** A clip carrying one track, whose payload the caller states. */
-const clip: (
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-  interpolation?: AutoMovieInterpolation,
-) => IAutoMovieClip = (
+function clip(
   channel: IAutoMovieChannel,
   times: number[],
   values: number[],
   interpolation: AutoMovieInterpolation = "linear",
-): IAutoMovieClip => ({
-  id: "c",
-  name: null,
-  duration: 100,
-  loop: false,
-  tracks: [{ channel, times, values, interpolation }],
-});
+): IAutoMovieClip {
+  return {
+    id: "c",
+    name: null,
+    duration: 100,
+    loop: false,
+    tracks: [{ channel, times, values, interpolation }],
+  };
+}
 
-const NODE: (path: IAutoMovieNodeChannel["path"]) => IAutoMovieChannel = (
-  path: IAutoMovieNodeChannel["path"],
-): IAutoMovieChannel => ({
-  kind: "node",
-  node: "n",
-  path,
-});
+function NODE(path: IAutoMovieNodeChannel["path"]): IAutoMovieChannel {
+  return {
+    kind: "node",
+    node: "n",
+    path,
+  };
+}
 
-const faultOn: (value: IAutoMovieClip) => IAutoMovieConstraintViolation = (
-  value: IAutoMovieClip,
-): IAutoMovieConstraintViolation => {
+function faultOn(value: IAutoMovieClip): IAutoMovieConstraintViolation {
   const violations: IAutoMovieConstraintViolation[] = [];
-  AutoMovieEngineValidation.validateClipArtifact(value, "$input.clip", violations);
+  AutoMovieEngineValidation.validateClipArtifact(
+    value,
+    "$input.clip",
+    violations,
+  );
   const found: IAutoMovieConstraintViolation | undefined = violations.find(
     (item: IAutoMovieConstraintViolation): boolean =>
       item.path === "$input.clip.tracks[0].values",
@@ -49,18 +51,15 @@ const faultOn: (value: IAutoMovieClip) => IAutoMovieConstraintViolation = (
   if (found === undefined)
     throw new Error("the payload under test must be refused at `values`");
   return found;
-};
+}
 
 /** Every fragment appears in the gate's message. */
-const says: (value: IAutoMovieClip, fragments: string[]) => boolean = (
-  value: IAutoMovieClip,
-  fragments: string[],
-): boolean => {
+function says(value: IAutoMovieClip, fragments: string[]): boolean {
   const { expected }: IAutoMovieConstraintViolation = faultOn(value);
   return fragments.every((fragment: string): boolean =>
     expected.includes(fragment),
   );
-};
+}
 
 /** The S-05 trajectory that could not converge: 67 keyframes, 195 values. */
 const S05_TIMES: number[] = Array.from(
@@ -137,7 +136,8 @@ export function test_engine_validation_clip_stride_diagnostic(): void {
   TestValidator.predicate(
     "the sampler's throw carries the same numbers",
     throwsError(
-      (): ReturnType<typeof AutoMovieEngineSequence.sampleClip> => AutoMovieEngineSequence.sampleClip(uneven, 0),
+      (): ReturnType<typeof AutoMovieEngineSequence.sampleClip> =>
+        AutoMovieEngineSequence.sampleClip(uneven, 0),
       ["keyframe count 67", "195 does not", "values must hold 201"],
     ),
   );

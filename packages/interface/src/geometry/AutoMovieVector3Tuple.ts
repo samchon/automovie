@@ -11,7 +11,7 @@
  *
  * Coordinates are mutable; `Readonly<AutoMovieVector3Tuple>` is the borrowed
  * view. Operations document whether they allocate, retain or change arrays.
- * Numerical callers admit finite values, compatible frames and any required
+ * Numerical callers admit values, compatible frames and any required
  * normalization. This type supplies no runtime gate or default coordinates.
  */
 export type AutoMovieVector3Tuple = [x: number, y: number, z: number];

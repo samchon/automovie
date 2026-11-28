@@ -43,7 +43,7 @@ export function walkSupportHeight(
   const rise: number =
     (0.04 + 0.05) / 2 -
     walkRoot.distalShare(body) * lift * body.measure.hipHeight;
-  const support: (seconds: number) => number = (seconds: number): number => {
+  function support(seconds: number): number {
     const feet: Parameters<typeof walkReach.pelvis>[4] = {
       left: plan.foot("left", seconds),
       right: plan.foot("right", seconds),
@@ -65,7 +65,7 @@ export function walkSupportHeight(
       {},
       walkLeg.ROCKER * plan.amount(seconds),
     ).root.y;
-  };
+  }
   // Each double-support height is a constant of the schedule, settled once
   // as the walk is planned.
   const heights: readonly number[] = times.map(support);
@@ -99,7 +99,7 @@ export function walkSupportHeight(
     right: new Map(),
   };
   for (const stance of plan.stances) {
-    if (!(stance.from > 0)) continue;
+    if (stance.from <= 0) continue;
     const feet: Parameters<typeof walkReach.pelvis>[4] = {
       left: plan.foot("left", stance.from),
       right: plan.foot("right", stance.from),

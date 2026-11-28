@@ -7,13 +7,12 @@ import type {
 
 /*
  * Classify each resolved effector sample as stance when its model-frame Y is at
- * or below sampled ground plus finite nonnegative tolerance. Missing effectors
- * are false; nonfinite sampled ground throws and callback exceptions
- * propagate.
+ * or below sampled ground plus nonnegative tolerance. Missing effectors are
+ * false; callback exceptions propagate.
  */
 export function contactMask(props: IAutoMovieContactMask.IProps): boolean[] {
   if (props.tolerance < 0)
-    throw new Error("contact tolerance must be finite and non-negative");
+    throw new Error("contact tolerance must be non-negative");
   return props.resolved.map(
     (map: ReadonlyMap<AutoMovieHumanoidBone, IPoint>): boolean => {
       const p: IAutoMovieVector3 | undefined = map.get(

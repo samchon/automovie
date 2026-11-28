@@ -8,23 +8,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { TestValidator } from "@nestia/e2e";
 
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /**
- * `AutoMovieMotionHumanVerdicts` reads every physical bound on a performance: the generic
- * audit's checks, contact, range, spin, statics and timing, each reading past
- * its limit a finding placed at its act.
+ * `AutoMovieMotionHumanVerdicts` reads every physical bound on a performance:
+ * the generic audit's checks, contact, range, spin, statics and timing, each
+ * reading past its limit a finding placed at its act.
  *
  * Scenarios, the average man holding a quiet stance for 1 s at the origin, his
  * planted feet the declared contacts, read at 4 Hz on a typed minimal
- * performance (`AutoMovieMotionHumanVerdicts.IPerformance`) that displays the stance:
+ * performance (`AutoMovieMotionHumanVerdicts.IPerformance`) that displays the
+ * stance:
  *
  * 1. Displayed still, the report is clean.
  * 2. Displayed sliding 0.1 m along +X over the second, the planted feet slip past
@@ -46,62 +45,81 @@ export async function test_motions_audit_human_verdicts(): Promise<void> {
     duration: 1,
     posture: context.entry.posture,
     contacts: [
-      { part: "leftFoot", kind: "plant", support: { kind: "ground" }, from: 0, to: 1 },
-      { part: "rightFoot", kind: "plant", support: { kind: "ground" }, from: 0, to: 1 },
+      {
+        part: "leftFoot",
+        kind: "plant",
+        support: { kind: "ground" },
+        from: 0,
+        to: 1,
+      },
+      {
+        part: "rightFoot",
+        kind: "plant",
+        support: { kind: "ground" },
+        from: 0,
+        to: 1,
+      },
     ],
   });
   const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );
-  const performance = (
+  function performance(
     shift: (seconds: number) => IAutoMovieVector3,
-  ): AutoMovieMotionHumanVerdicts.IPerformance => ({
-    duration: 1,
-    performers: [{ subject: "a", body }],
-    pose: () => context.entry.pose,
-    bones: (_subject: string, seconds: number) =>
-      new Map(
-        [...still].map(
-          ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-            AutoMovieHumanoidBone,
-            IAutoMovieResolvedBone,
-          ] => [
-            name,
-            {
-              ...bone,
-              worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, shift(seconds)),
-            },
-          ],
+  ): AutoMovieMotionHumanVerdicts.IPerformance {
+    return {
+      duration: 1,
+      performers: [{ subject: "a", body }],
+      pose: () => context.entry.pose,
+      bones: (_subject: string, seconds: number) =>
+        new Map(
+          [...still].map(
+            ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
+              AutoMovieHumanoidBone,
+              IAutoMovieResolvedBone,
+            ] => [
+              name,
+              {
+                ...bone,
+                worldPosition: AutoMovieEngineVector3.add(
+                  bone.worldPosition,
+                  shift(seconds),
+                ),
+              },
+            ],
+          ),
         ),
-      ),
-    prop: () => {
-      throw new Error("No props");
-    },
-    flights: () => [],
-    segments: () => [
-      {
-        id: "stand",
-        index: 0,
-        name: "stand",
-        start: 0,
-        entryTime: 0,
-        end: 1,
-        params: {},
-        plan,
-        law: {},
+      prop: () => {
+        throw new Error("No props");
       },
-    ],
-  });
-  const clean: IAutoMovieMotionHumanVerdicts.IReport = AutoMovieMotionHumanVerdicts.read(
-    performance(() => ({ x: 0, y: 0, z: 0 })),
-    4,
-  );
+      flights: () => [],
+      segments: () => [
+        {
+          id: "stand",
+          index: 0,
+          name: "stand",
+          start: 0,
+          entryTime: 0,
+          end: 1,
+          params: {},
+          plan,
+          law: {},
+        },
+      ],
+    };
+  }
+  const clean: IAutoMovieMotionHumanVerdicts.IReport =
+    AutoMovieMotionHumanVerdicts.read(
+      performance(() => ({ x: 0, y: 0, z: 0 })),
+      4,
+    );
   TestValidator.predicate("still", clean.clean);
-  const slid: IAutoMovieMotionHumanVerdicts.IReport = AutoMovieMotionHumanVerdicts.read(
-    performance((t: number) => ({ x: 0.1 * t, y: 0, z: 0 })),
-    4,
-  );
+  const slid: IAutoMovieMotionHumanVerdicts.IReport =
+    AutoMovieMotionHumanVerdicts.read(
+      performance((t: number) => ({ x: 0.1 * t, y: 0, z: 0 })),
+      4,
+    );
   TestValidator.predicate(
     "sliding",
     !slid.clean &&

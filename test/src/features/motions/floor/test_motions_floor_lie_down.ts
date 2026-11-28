@@ -3,20 +3,12 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  lieDown
-} from "../../../../../packages/motions/src/floor/internal/lieDown";
-import {
-  lieDownBlend
-} from "../../../../../packages/motions/src/floor/internal/lieDownBlend";
-import {
-  lieDownPhases
-} from "../../../../../packages/motions/src/floor/internal/lieDownPhases";
-import {
-  lieDownRollSide
-} from "../../../../../packages/motions/src/floor/internal/lieDownRollSide";
 import { TestValidator } from "@nestia/e2e";
 
+import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
+import { lieDownBlend } from "../../../../../packages/motions/src/floor/internal/lieDownBlend";
+import { lieDownPhases } from "../../../../../packages/motions/src/floor/internal/lieDownPhases";
+import { lieDownRollSide } from "../../../../../packages/motions/src/floor/internal/lieDownRollSide";
 import { nclose } from "../../internal/nclose";
 
 namespace part_lie_down_blend {
@@ -36,11 +28,13 @@ namespace part_lie_down_blend {
    * 3. The second blend at its ends is the second and the third key.
    */
   export function verify(): void {
-    const key = (hips: number): IAutoMovieMotionHumanLieDown.IPose => ({
-      pitch: 0,
-      roll: 0,
-      joints: { hips: [hips, 0, 0] },
-    });
+    function key(hips: number): IAutoMovieMotionHumanLieDown.IPose {
+      return {
+        pitch: 0,
+        roll: 0,
+        joints: { hips: [hips, 0, 0] },
+      };
+    }
     const blends: ((
       weight: number,
     ) => IAutoMovieMotionHumanPosture["joints"])[] = lieDownBlend({
@@ -138,13 +132,13 @@ namespace part_lie_down_roll_side {
  *
  * Scenarios:
  *
- * 1. Three hip keys at 0, 40 and 100 degrees produce two blends. The first
- *    quarter is 10 degrees and the second blend has the specified endpoints.
+ * 1. Three hip keys at 0, 40 and 100 degrees produce two blends. The first quarter
+ *    is 10 degrees and the second blend has the specified endpoints.
  * 2. A seat-to-elbows-to-supine route gives `getDown` , `seatContact` ,
- *    `elbowsDown` , `supine` and the two-second `settled` hold. A one-key
- *    prone route has its own arrival and 0.5 s hold.
- * 3. The left and right lateral destinations select their respective roll
- *    sides. The prone and supine destinations have no lateral roll.
+ *    `elbowsDown` , `supine` and the two-second `settled` hold. A one-key prone
+ *    route has its own arrival and 0.5 s hold.
+ * 3. The left and right lateral destinations select their respective roll sides.
+ *    The prone and supine destinations have no lateral roll.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the route's blend, phase order and lateral destinations.
  * @evidence contracts/development/testing.md#behavioral-verification The test separates blended articulation, the phase timetable and the destination's side choice.

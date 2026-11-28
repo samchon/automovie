@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -77,8 +80,9 @@ export namespace lieTogetherCurl {
         undefined,
         new Set<AutoMovieHumanoidBone>(["spine", "chest", "neck", "head"]),
       );
-    const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-      own.get(bone)!.worldPosition;
+    function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return own.get(bone)!.worldPosition;
+    }
 
     // The trunk's frame at the lumbar joint: its long axis, its front
     // (toward the partner's back) and its left, the axis of its flexion.
@@ -88,7 +92,13 @@ export namespace lieTogetherCurl {
     );
     const toward: IAutoMovieVector3 = { x: -normal.x, y: 0, z: -normal.z };
     const front: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(toward, AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(toward, axis))),
+      AutoMovieEngineVector3.subtract(
+        toward,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(toward, axis),
+        ),
+      ),
     );
     const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, front);
 
@@ -99,14 +109,21 @@ export namespace lieTogetherCurl {
       posture,
       "sternum",
     ).point;
-    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(sternum, pivot);
+    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      sternum,
+      pivot,
+    );
     const up: number = AutoMovieEngineVector3.dot(arm, axis);
     const out: number = AutoMovieEngineVector3.dot(arm, front);
     const goal: number = Math.max(
       -1,
       Math.min(
         1,
-        (out + AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(target, sternum), front)) /
+        (out +
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(target, sternum),
+            front,
+          )) /
           Math.hypot(up, out),
       ),
     );
@@ -120,28 +137,35 @@ export namespace lieTogetherCurl {
 
     // The head's centre turned with the trunk: the curl shrinks to the share
     // of the head's approach that leaves the two heads' radii apart.
-    const centre = (
+    function centre(
       head: IAutoMovieVector3,
       neck: IAutoMovieVector3,
       radius: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         head,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(head, neck)), radius),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(head, neck),
+          ),
+          radius,
+        ),
       );
-    const turned = (
+    }
+    function turned(
       degrees: number,
       point: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        left,
-        degrees,
-      );
+    ): IAutoMovieVector3 {
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(left, degrees);
       return AutoMovieEngineVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(point, pivot)),
+        AutoMovieEngineQuaternion.rotateVector(
+          turn,
+          AutoMovieEngineVector3.subtract(point, pivot),
+        ),
       );
-    };
+    }
     const mine: IAutoMovieVector3 = centre(
       at("head"),
       at("neck"),
@@ -154,7 +178,10 @@ export namespace lieTogetherCurl {
     );
     const clear: number = body.measure.headRadius + partner.measure.headRadius;
     const before: number = AutoMovieEngineVector3.distance(mine, theirs);
-    const after: number = AutoMovieEngineVector3.distance(turned(flexion, mine), theirs);
+    const after: number = AutoMovieEngineVector3.distance(
+      turned(flexion, mine),
+      theirs,
+    );
     const share: number =
       after >= clear
         ? 1
@@ -176,7 +203,10 @@ export namespace lieTogetherCurl {
     );
     return {
       flexion: kept,
-      shift: AutoMovieEngineVector3.scale(across, AutoMovieEngineVector3.dot(miss, across)),
+      shift: AutoMovieEngineVector3.scale(
+        across,
+        AutoMovieEngineVector3.dot(miss, across),
+      ),
     };
   }
 

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -22,12 +25,12 @@ import type {
 } from "@automovie/interface";
 
 import { operateDrive } from "../../affordance/internal/operateDrive";
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
@@ -111,13 +114,23 @@ function plan(
     push.id,
   );
   const frame: IAutoMovieRigidTransform = reader.frame(context.start);
-  const mouth: IAutoMovieMotionHumanOperateDrive.IPlace = place(frame, opening);
-  const support: IAutoMovieMotionHumanOperateDrive.IPlace = place(frame, rim);
+  const mouth: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrive.place(
+    frame,
+    opening,
+  );
+  const support: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrive.place(
+    frame,
+    rim,
+  );
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     AutoMovieEngineQuaternion.multiply(frame.rotation, opening.frame.rotation),
   );
-  const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(point, mouth.point));
+  function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(point, mouth.point),
+    );
+  }
   let start: IAutoMovieVector3;
   let end: IAutoMovieVector3;
   try {
@@ -138,7 +151,8 @@ function plan(
   const front: IAutoMovieVector3 = start.z > end.z ? start : end;
   const back: IAutoMovieVector3 = front === start ? end : start;
   if (
-    !(front.z > clearance && back.z < -clearance) ||
+    front.z <= clearance ||
+    back.z >= -clearance ||
     ![clearance, -clearance].every((z: number): boolean => {
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         front,
@@ -159,12 +173,21 @@ function plan(
     );
 
   const face: IAutoMovieMotionHumanOperateDrive.IPlace = working.place(0);
-  const advance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, start);
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(local(face.point), start);
+  const advance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    end,
+    start,
+  );
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    local(face.point),
+    start,
+  );
   if (
-    !(AutoMovieEngineVector3.length(offset) <= p.radius + 1e-9) ||
-    !(AutoMovieEngineVector3.dot(offset, advance) < 0) ||
-    !(AutoMovieEngineVector3.dot(AutoMovieEngineQuaternion.rotateVector(inverse, face.normal), advance) < 0)
+    AutoMovieEngineVector3.length(offset) > p.radius + 1e-9 ||
+    AutoMovieEngineVector3.dot(offset, advance) >= 0 ||
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineQuaternion.rotateVector(inverse, face.normal),
+      advance,
+    ) >= 0
   )
     throw garmentRefusal(
       p.garment,
@@ -180,14 +203,19 @@ function plan(
     poseBones(context.body, context.entry.pose);
   const motion: number = Math.max(
     AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(face.point, bones.get(`${side}Hand`)!.worldPosition),
+      AutoMovieEngineVector3.subtract(
+        face.point,
+        bones.get(`${side}Hand`)!.worldPosition,
+      ),
     ),
     AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(support.point, bones.get(`${other}Hand`)!.worldPosition),
+      AutoMovieEngineVector3.subtract(
+        support.point,
+        bones.get(`${other}Hand`)!.worldPosition,
+      ),
     ),
   );
-  const transport: number =
-    tempo * motionHumanTiming.transport(motion);
+  const transport: number = tempo * motionHumanTiming.transport(motion);
   const clock: IAutoMovieMotionClock = motionClock.phrase({
     prepare: transport,
     attack: stroke,
@@ -195,24 +223,24 @@ function plan(
   });
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
-  const target = (seconds: number): IAutoMovieMotionHumanOperateDrive.IPlace =>
-    working.place(clock.progress("strokeStart", "strokeEnd", seconds));
+  function target(seconds: number): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return working.place(clock.progress("strokeStart", "strokeEnd", seconds));
+  }
   const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
     context,
     clock.duration,
   );
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
     AutoMovieMotionHumanArm.together(context.handover, true, tempo);
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      primitives: [
-        ...fingers(context, clock, side, "thumb", target, arms),
-        ...fingers(context, clock, other, "index", () => support, arms),
-      ],
-      contact: "strokeEnd",
-    });
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    primitives: [
+      ...fingers(context, clock, side, "thumb", target, arms),
+      ...fingers(context, clock, other, "index", () => support, arms),
+    ],
+    contact: "strokeEnd",
+  });
   return {
     ...composed,
     hands: [side, other],
@@ -284,7 +312,10 @@ function fingers(
     `${digit}Tip`,
     "relaxed",
   ).point;
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, offset);
+  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    offset,
+  );
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     body,
     context.entry.posture,
@@ -303,8 +334,9 @@ function fingers(
     first.point,
     first.normal,
   );
-  const weight = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  function weight(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
   return [
     AutoMovieMotionHumanArm.carried({
       body,
@@ -386,25 +418,6 @@ function site(
       "name one of its authored affordances",
     );
   return found;
-}
-
-/*
- * A static affordance's world position and outward direction.
- */
-function place(
-  frame: IAutoMovieRigidTransform,
-  affordance: IAutoMovieAffordance,
-): IAutoMovieMotionHumanOperateDrive.IPlace {
-  return {
-    point: AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, affordance.frame.translation),
-    ),
-    normal: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(frame.rotation, affordance.frame.rotation),
-      { x: 0, y: 1, z: 0 },
-    ),
-  };
 }
 
 /*

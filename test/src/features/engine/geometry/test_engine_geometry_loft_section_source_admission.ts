@@ -6,7 +6,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieLoftChain,
+  IAutoMovieLoftPhaseSource,
   IAutoMovieLoftSectionSourceFamily,
+  IAutoMovieResult,
   IAutoMovieViewConic,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
@@ -15,9 +17,9 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Bind only complete finite endpoint families and prepare representable native
- * phase interpolation. A valid basis and four-quarter native endpoint retain
- * their numeric data; invalid reached endpoint or station data is refused.
+ * Bind only complete endpoint families and prepare representable native phase
+ * interpolation. A valid basis and four-quarter native endpoint retain their
+ * numeric data; out-of-domain endpoint or station data is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the two endpoint variants, the required rows, finite station conversion and explicit conic fixture.
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual bind, endpoint and phase prepare/read with malformed families, copied invalid bindings, unrepresentable spacing and derivative maps, and verifies the admitted station's exact weights and point.
@@ -71,28 +73,12 @@ export function test_engine_geometry_loft_section_source_admission(): void {
   }
 
   for (const family of [
+    { ...basis, order: 0, rows: [[], [], []] },
     {
       ...basis,
-      order: 1.5,
       rows: [
         [1, 2, 3],
-        [3, 4, 5],
-        [5, 6, 7],
-      ],
-    },
-    {
-      ...basis,
-      rows: [
-        [Infinity, 2],
         [3, 4],
-        [5, 6],
-      ],
-    },
-    {
-      ...basis,
-      rows: [
-        [1, 2],
-        [3, NaN],
         [5, 6],
       ],
     },
@@ -101,7 +87,7 @@ export function test_engine_geometry_loft_section_source_admission(): void {
       ...native,
       inputs: {
         extents,
-        shoulders: [[0.5, 0, Infinity], ...shoulders.slice(1)],
+        shoulders: [[1, 0, 0], ...shoulders.slice(1)],
       },
     },
   ] as unknown as IAutoMovieLoftSectionSourceFamily[])
@@ -112,29 +98,6 @@ export function test_engine_geometry_loft_section_source_admission(): void {
         "actual complete generating family",
       ),
     );
-
-  for (const modified of [
-    { ...layer, y: Infinity },
-    { ...layer, coefficients: [1, Infinity] },
-    { ...layer, slopes: [3, Infinity] },
-    { ...layer, curvatures: [5, Infinity] },
-  ]) {
-    const sectionSource = AutoMovieEngineLoftSectionSource.bind(
-      modified,
-      basis,
-    );
-    TestValidator.predicate(
-      "matching nonfinite compatibility snapshots do not validate",
-      throwsError(
-        () =>
-          AutoMovieEngineLoftSectionSource.endpoint(
-            { ...modified, sectionSource },
-            2,
-          ),
-        "stale or malformed",
-      ),
-    );
-  }
 
   const curves: IAutoMovieViewConic.ICurve[] = [8, 12].map((radius) => {
     const shoulder: number = Math.SQRT2 - 1;
@@ -149,13 +112,11 @@ export function test_engine_geometry_loft_section_source_admission(): void {
       new Array<number>(4).fill(curvature),
     );
   });
-  const prepared = AutoMovieEngineLoftPhaseSource.prepare([0, 1], curves);
-  if (typeof prepared === "string") throw new Error(prepared);
-  const station = AutoMovieEngineLoftPhaseSource.station(
-    prepared,
-    0.5,
-    [0.5, 2],
-  );
+  const prepared: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource> =
+    AutoMovieEngineLoftPhaseSource.prepare([0, 1], curves);
+  if (!prepared.success) throw new Error(prepared.reason);
+  const station: IAutoMovieLoftPhaseSource.IStation =
+    AutoMovieEngineLoftPhaseSource.station(prepared.value, 0.5, [0.5, 2]);
   TestValidator.equals(
     "linear cardinal weights after a station reparameterization",
     station.weights,
@@ -172,50 +133,50 @@ export function test_engine_geometry_loft_section_source_admission(): void {
   );
 
   for (const coordinates of [
-    [Number.MAX_VALUE, Infinity],
+    [1, 0],
     [-Number.MAX_VALUE, Number.MAX_VALUE],
     [0, Number.MIN_VALUE],
   ])
     TestValidator.predicate(
       "source refuses impossible physical cardinal data for " + coordinates,
-      typeof AutoMovieEngineLoftPhaseSource.prepare(coordinates, curves) ===
-        "string",
+      !AutoMovieEngineLoftPhaseSource.prepare(coordinates, curves).success,
     );
 
   const brokenCurve: IAutoMovieViewConic.ICurve = {
     ...curves[0]!,
     quarters: curves[0]!.quarters.map((quarter, index) =>
-      index === 0 ? { ...quarter, extents: [Infinity, 8] } : quarter,
+      index === 0 ? { ...quarter, extents: [0, 8] } : quarter,
     ),
   };
-  TestValidator.predicate(
-    "source refuses an infinite positive half extent",
-    AutoMovieEngineLoftPhaseSource.prepare(
-      [0, 1],
-      [brokenCurve, curves[1]!],
-    ) === "native phase source has malformed quarter data",
+  TestValidator.equals(
+    "source refuses a zero half extent",
+    AutoMovieEngineLoftPhaseSource.prepare([0, 1], [brokenCurve, curves[1]!]),
+    {
+      success: false,
+      reason: "native phase source has malformed quarter data",
+    },
   );
 
   for (const [q, change, reason] of [
-    [NaN, undefined, "finite in-domain coordinate"],
-    [0.5, [NaN, 0], "finite in-domain coordinate"],
-    [0.5, [1, Infinity], "finite in-domain coordinate"],
+    [2, undefined, "no in-domain coordinate"],
+    [-1, [1, 0], "no in-domain coordinate"],
   ] as const)
     TestValidator.predicate(
       "station refuses " + q + " with change " + change,
       throwsError(
-        () => AutoMovieEngineLoftPhaseSource.station(prepared, q, change),
+        () => AutoMovieEngineLoftPhaseSource.station(prepared.value, q, change),
         reason,
       ),
     );
 
-  const steep = AutoMovieEngineLoftPhaseSource.prepare([0, 0.5], curves);
-  if (typeof steep === "string") throw new Error(steep);
+  const steep: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource> =
+    AutoMovieEngineLoftPhaseSource.prepare([0, 0.5], curves);
+  if (!steep.success) throw new Error(steep.reason);
   TestValidator.predicate(
     "finite change coefficients can still overflow the interpolation weights",
     throwsError(
       () =>
-        AutoMovieEngineLoftPhaseSource.station(steep, 0.25, [
+        AutoMovieEngineLoftPhaseSource.station(steep.value, 0.25, [
           Number.MAX_VALUE,
           0,
         ]),

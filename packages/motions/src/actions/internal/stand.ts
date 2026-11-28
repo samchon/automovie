@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStand,
   IAutoMovieVector3,
@@ -18,14 +17,14 @@ import type {
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { StandData } from "./StandData";
 import { prepareStand } from "./prepareStand";
 import { prepareStandingLegs } from "./prepareStandingLegs";
 import { standFeet } from "./standFeet";
 import { standRelaxed } from "./standRelaxed";
 import { standRoot } from "./standRoot";
-import { standUpright } from "./standUpright";
+import { standStance } from "./standStance";
 import { standingLegs } from "./standingLegs";
-import { StandData } from "./StandData";
 
 /*
  * Quiet standing: both feet planted where they are (or under the hips when
@@ -141,31 +140,31 @@ export namespace stand {
    * Seconds the root takes to settle from its entry over the feet
    * (provisional).
    */
-  export const SETTLE: number = 0.5;
+  export const SETTLE: number = StandData.SETTLE;
 
   /*
    * An elite's quiet-stance sway, RMS metres: a few millimetres of
    * centre-of-pressure sway in healthy adults (Prieto et al. 1996), scaled up
    * for lesser skill by `HumanSkill.sway`.
    */
-  export const SWAY: number = 0.003;
+  export const SWAY: number = StandData.SWAY;
 
   /*
    * The highest frequency of the sway's smooth signals, hertz: quiet-stance
    * sway lies below 1 Hz (Prieto et al. 1996).
    */
-  export const SWAY_FREQUENCY: number = 0.8;
+  export const SWAY_FREQUENCY: number = StandData.SWAY_FREQUENCY;
 
   /*
    * The relaxed hanging elbow's flexion, degrees (provisional).
    */
-  export const ELBOW: number = 12;
+  export const ELBOW: number = StandData.ELBOW;
 
   /*
    * Foot progression angle, degrees outward from the heading (Perry and
    * Burnfield).
    */
-  export const TOE_OUT: number = 7;
+  export const TOE_OUT: number = StandData.TOE_OUT;
 
   /*
    * A body's relaxed hanging arms, clinical degrees: 12 degrees of elbow
@@ -262,7 +261,7 @@ export namespace stand {
    * How far a quiet stance's root sits below its rest height, metres, keeping
    * the planted knees off full extension.
    */
-  export const DROP: number = 0.005;
+  export const DROP: number = StandData.DROP;
 
   /*
    * Planted leg goals on given ankle points, knees bending forward.
@@ -324,30 +323,7 @@ export namespace stand {
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
     >,
   ): IAutoMovieMotionHumanPosture {
-    const frame: IAutoMovieMotionHumanFrame = { origin: at, yaw };
-    const foot: (side: AutoMovieHumanSide) => IAutoMovieVector3 = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieVector3 => {
-      const rest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
-      return HumanFrame.point(frame, {
-        x: rest.x,
-        y: body.measure.ankleHeight,
-        z: rest.z,
-      });
-    };
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: foot("left"),
-      right: foot("right"),
-    };
-    const placed: IAutoMovieVector3 = root(body, feet, yaw);
-    return {
-      root: placed,
-      yaw,
-      pitch: 0,
-      roll: 0,
-      joints: { ...arms, ...standUpright(body).joints },
-      limbs: legs(body, placed, yaw, feet),
-    };
+    return standStance(body, at, yaw, arms);
   }
 
   /*
@@ -367,19 +343,16 @@ export namespace stand {
     });
     const standing: IAutoMovieMotionHumanPosture = stood.posture(0);
     const settled: IAutoMovieMotionHumanPosture = stood.posture(stood.duration);
-    const placement: (
+    function placement(
       posture: IAutoMovieMotionHumanPosture,
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      posture: IAutoMovieMotionHumanPosture,
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.IPlacement => {
+    ): IAutoMovieMotionHumanFoot.IPlacement {
       const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
       return {
         ankle: goal.point,
         rotation: goal.rotation ?? HumanFrame.turn(posture.yaw),
       };
-    };
+    }
     return {
       standing,
       entered: {

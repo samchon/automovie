@@ -8,23 +8,13 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanArm
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
-import {
-  AutoMovieMotionHumanBend
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
-import {
-  composeMotionHumanAction
-} from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanArm } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
+import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -102,28 +92,29 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     { name: "relax", seconds: 1.4 },
     { name: "back", seconds: 1.8 },
   ]);
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: syntheticHumanPlan({ duration: 2, posture: standing }),
-      clock,
-      primitives: [
-        AutoMovieMotionHumanArm.carried({
-          body,
-          side: "right",
-          from: 0,
-          to: 2,
-          rest: angles,
-          span: { start: 0.2, ready: 0.8, relax: 1.4, end: 1.8 },
-          weight: (seconds: number): number =>
-            clock.envelope(["reach", "ready"], ["relax", "back"], seconds),
-          goal: (): IAutoMovieHumanLimbGoal => goal,
-        }),
-      ],
-    });
-  const hand = (seconds: number): IAutoMovieVector3 =>
-    poseBones(body, resolveHumanPosture(body, plan.posture(seconds))).get(
-      "rightHand",
-    )!.worldPosition;
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: syntheticHumanPlan({ duration: 2, posture: standing }),
+    clock,
+    primitives: [
+      AutoMovieMotionHumanArm.carried({
+        body,
+        side: "right",
+        from: 0,
+        to: 2,
+        rest: angles,
+        span: { start: 0.2, ready: 0.8, relax: 1.4, end: 1.8 },
+        weight: (seconds: number): number =>
+          clock.envelope(["reach", "ready"], ["relax", "back"], seconds),
+        goal: (): IAutoMovieHumanLimbGoal => goal,
+      }),
+    ],
+  });
+  function hand(seconds: number): IAutoMovieVector3 {
+    return poseBones(
+      body,
+      resolveHumanPosture(body, plan.posture(seconds)),
+    ).get("rightHand")!.worldPosition;
+  }
 
   // 1. The hold.
   TestValidator.predicate(

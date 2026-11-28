@@ -3,11 +3,9 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  readHumanBone
-} from "../../../../../packages/motions/src/body/internal/readHumanBone";
 import { TestValidator } from "@nestia/e2e";
 
+import { readHumanBone } from "../../../../../packages/motions/src/body/internal/readHumanBone";
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 
@@ -25,10 +23,11 @@ import { humanFixture } from "../../internal/fixtures/humanFixture";
  */
 export async function test_motions_body_read_human_bone(): Promise<void> {
   const stored: IHumanFixture = await humanFixture("m-average");
-  const record = (name: AutoMovieHumanoidBone): IAutoMovieBone =>
-    stored.skeleton.bones.find(
+  function record(name: AutoMovieHumanoidBone): IAutoMovieBone {
+    return stored.skeleton.bones.find(
       (bone: IAutoMovieBone): boolean => bone.bone === name,
     )!;
+  }
   const hips: IAutoMovieBone = record("hips");
   const hand: IAutoMovieBone = record("leftHand");
   const body: Pick<IAutoMovieMotionHumanBody, "bones"> = {

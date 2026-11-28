@@ -105,7 +105,7 @@ export namespace exercise {
     m: IDropM,
     depth: IAutoMovieMotionHumanExercise.Depth,
     extent: number = 1,
-  ): { height: number; forward: number } {
+  ): IBottomResult {
     const alpha: number = ((90 - (90 - THIGH[depth]) * extent) * Math.PI) / 180;
     const radius: number = (m.thigh * Math.cos(alpha)) / m.shank;
     const beta: number = Math.min(
@@ -122,6 +122,12 @@ export namespace exercise {
    * exercisePlan, read through this namespace.
    */
   export const plan: typeof exercisePlan = exercisePlan;
+
+  /** The result of `bottom`. */
+  export interface IBottomResult {
+    height: number;
+    forward: number;
+  }
 }
 
 /*

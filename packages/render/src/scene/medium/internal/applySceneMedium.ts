@@ -14,13 +14,10 @@ import { AUTOMOVIE_SCENE_MEDIUM_KEY } from "../AUTOMOVIE_SCENE_MEDIUM_KEY";
  * stage reads it with `readSceneMedium` and draws it in the linear
  * beauty target. Absent or `null` removes it, so the scene draws clear air.
  */
-export const applySceneMedium: (
+export function applySceneMedium(
   scene: THREE.Scene,
   medium: IAutoMovieMedium | null | undefined,
-) => void = (
-  scene: THREE.Scene,
-  medium: IAutoMovieMedium | null | undefined,
-): void => {
+): void {
   if (medium === null || medium === undefined) {
     delete scene.userData[AUTOMOVIE_SCENE_MEDIUM_KEY];
     return;
@@ -30,4 +27,4 @@ export const applySceneMedium: (
     absorption: medium.absorption,
     anisotropy: medium.anisotropy,
   } satisfies IAutoMovieMedium;
-};
+}

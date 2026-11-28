@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBody,
   IAutoMovieBodyContact,
@@ -125,14 +128,14 @@ export namespace HumanPropOutcome {
           fix: "declare the prop body's normal restitution before asking it to rebound",
         });
       }
-      if (!(restitution >= 0 && restitution <= 1))
+      if (restitution < 0 || restitution > 1)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "restitution",
           value: restitution,
           feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-          reason: `prop ${prop.subject} needs a finite normal speed ratio from zero through one`,
-          fix: "declare a finite restitution in that interval",
+          reason: `prop ${prop.subject} needs a normal speed ratio from zero through one`,
+          fix: "declare a restitution in that interval",
         });
       if (restitution > 0)
         return {
@@ -164,22 +167,22 @@ export namespace HumanPropOutcome {
   export function legs(
     props: IAutoMovieMotionHumanPropOutcome.ILegsProps,
   ): IAutoMovieMotionHumanPropOutcome.ILeg[] {
-    if (!(props.horizon >= 0))
+    if (props.horizon < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "horizon",
         value: props.horizon,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: `prop ${props.prop.subject} needs a finite nonnegative continuation horizon`,
-        fix: "give the finite seconds remaining after the launch",
+        reason: `prop ${props.prop.subject} needs a nonnegative continuation horizon`,
+        fix: "give the seconds remaining after the launch",
       });
-    if (!(props.meeting.hit.time >= 0))
+    if (props.meeting.hit.time < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "contact.time",
         value: props.meeting.hit.time,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: `prop ${props.prop.subject} needs a finite nonnegative first contact time`,
+        reason: `prop ${props.prop.subject} needs a nonnegative first contact time`,
         fix: "supply the contact's seconds after this flight's launch",
       });
     if (props.meeting.hit.time >= props.horizon) return [];
@@ -220,7 +223,11 @@ export namespace HumanPropOutcome {
                   }),
             };
       const next: IAutoMovieProjectileContinue.Segment = shift(
-        AutoMovieEnginePhysicalProjectile.continueFlight(projectile, meeting.hit, outcome),
+        AutoMovieEnginePhysicalProjectile.continueFlight(
+          projectile,
+          meeting.hit,
+          outcome,
+        ),
         base,
       );
       if (next.kind === "rest") return out;
@@ -249,8 +256,8 @@ export namespace HumanPropOutcome {
         const end: number = met === null ? Infinity : next.from + met.hit.time;
         if (
           met === null ||
-          !(end < next.until) ||
-          !(end > next.from + CONTACT_SECOND)
+          end >= next.until ||
+          end <= next.from + CONTACT_SECOND
         ) {
           out.push({ from: next.from, segment: next, end: Infinity });
           return out;
@@ -264,10 +271,8 @@ export namespace HumanPropOutcome {
         // The contact goes on as a flight under the prop's own gravity from
         // the roll's state there, a ball turning as it rolled: its contact
         // point at rest on the ground, `w = n x v / r`.
-        const state: IAutoMovieProjectileState = AutoMovieEnginePhysicalProjectile.continuedAt(
-          next,
-          end,
-        );
+        const state: IAutoMovieProjectileState =
+          AutoMovieEnginePhysicalProjectile.continuedAt(next, end);
         if (props.sphereRadius !== undefined)
           spin = AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.cross(
@@ -288,16 +293,26 @@ export namespace HumanPropOutcome {
 
       // A gravity-return height applies only when acceleration presses inward.
       // Outward or tangent gravity must not attach a departing prop to it.
-      const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(meeting.hit.normal!);
-      const pull: number = Math.max(0, -AutoMovieEngineVector3.dot(projectile.gravity, n));
+      const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        meeting.hit.normal!,
+      );
+      const pull: number = Math.max(
+        0,
+        -AutoMovieEngineVector3.dot(projectile.gravity, n),
+      );
       const leaving: IAutoMovieVector3 =
         meeting.surface === undefined
           ? next.projectile.velocity
-          : AutoMovieEngineVector3.subtract(next.projectile.velocity, meeting.surface);
+          : AutoMovieEngineVector3.subtract(
+              next.projectile.velocity,
+              meeting.surface,
+            );
       const rise: number =
-        pull > 0 ? AutoMovieEngineVector3.dot(leaving, n) ** 2 / (2 * pull) : Infinity;
+        pull > 0
+          ? AutoMovieEngineVector3.dot(leaving, n) ** 2 / (2 * pull)
+          : Infinity;
       if (outcome.kind === "bounce" && rise < size!) return out;
-      if (!(next.from < props.horizon)) return out;
+      if (next.from >= props.horizon) return out;
       const met: IAutoMovieMotionHumanPropOutcome.IMeeting | null = props.meet(
         next.projectile,
         next.from,
@@ -312,7 +327,7 @@ export namespace HumanPropOutcome {
       // reach the horizon, each a full sweep.
       if (
         met !== null &&
-        (!(met.hit.time >= 0) || !(end > next.from + CONTACT_SECOND))
+        (met.hit.time < 0 || end <= next.from + CONTACT_SECOND)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",

@@ -66,7 +66,7 @@ export namespace climbStairsPlants {
     /*
      * The print's level on the flight.
      */
-    print: { level: number };
+    print: IPrintedPrint;
 
     /*
      * The step, 0 for the entry's print.
@@ -97,5 +97,10 @@ export namespace climbStairsPlants {
      * The prop the flight belongs to; none on a fixed flight.
      */
     on?: string;
+  }
+
+  /** The `print` of `IPrinted`. */
+  export interface IPrintedPrint {
+    level: number;
   }
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -233,12 +236,12 @@ export namespace floorEntry {
       to.joints,
     );
     const turn: number = ((((to.yaw - from.yaw) % 360) + 540) % 360) - 180;
-    const hipsAt: (weight: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-      hips(body, from),
-      hips(body, to),
-    );
-    const carried = (weight: number): IAutoMovieMotionHumanPosture => {
-      const lerp = (a: number, b: number): number => a + (b - a) * weight;
+    const hipsAt: (weight: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(hips(body, from), hips(body, to));
+    function carried(weight: number): IAutoMovieMotionHumanPosture {
+      function lerp(a: number, b: number): number {
+        return a + (b - a) * weight;
+      }
       const heading: Pick<IAutoMovieMotionHumanPosture, BetweenHeading> = {
         yaw: from.yaw + turn * weight,
         pitch: lerp(from.pitch, to.pitch),
@@ -256,7 +259,7 @@ export namespace floorEntry {
         joints: interpolate(weight),
         limbs: {},
       };
-    };
+    }
 
     // The floor is a constraint on the way: angles blended between two
     // postures that rest on the floor can dip a limb under it, so the body is
@@ -267,8 +270,9 @@ export namespace floorEntry {
       prepareHumanPoseResolution();
     const project: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const sunk = (posture: IAutoMovieMotionHumanPosture): number =>
-      Math.max(0, floor(posture, read, project) - posture.root.y);
+    function sunk(posture: IAutoMovieMotionHumanPosture): number {
+      return Math.max(0, floor(posture, read, project) - posture.root.y);
+    }
     const sunkFrom: number = sunk(from);
     const sunkTo: number = sunk(to);
     // The rise at knots AutoKnots places over the blend's weight (Vitenti et

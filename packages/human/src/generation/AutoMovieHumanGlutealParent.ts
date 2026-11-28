@@ -159,8 +159,10 @@ function trunkChord(
     )
   )
     return `${field.part.name}: contact needs its actual level +X/+Z frame.`;
-  const values: IAutoMovieLoftViewRead.IValues | string =
-    AutoMovieEngineLoftViewRead.values(field.source, y);
+  const valuesResult = AutoMovieEngineLoftViewRead.values(field.source, y);
+  const values: IAutoMovieLoftViewRead.IValues | string = valuesResult.success
+    ? valuesResult.value
+    : valuesResult.reason;
   if (typeof values === "string") return values;
   const across: number = z - frame.origin[2];
   if (values.extents.every((value: number): boolean => value === 0))
@@ -224,12 +226,15 @@ function legReader(
   const centres: Vec3[] = view.axis.centres.map(
     AutoMovieEngineConstructionViews.point,
   );
-  const runs: IAutoMovieViewAxis.IRun[] | string = AutoMovieEngineViewAxis.runs(
+  const runsResult = AutoMovieEngineViewAxis.runs(
     centres,
     view.axis.halves.map(
       (value: number): number => value * AutoMovieEngineConstructionViews.SCALE,
     ),
   );
+  const runs: IAutoMovieViewAxis.IRun[] | string = runsResult.success
+    ? runsResult.value
+    : runsResult.reason;
   if (typeof runs === "string") return runs;
   if (runs[1] === undefined || centres[2] === undefined)
     return `${field.part.name}: no actual proximal femur course.`;
@@ -349,8 +354,13 @@ function radial(
   const u: number = AutoMovieEngineSolidVector.dot(delta, frame.u);
   const v: number = AutoMovieEngineSolidVector.dot(delta, frame.v);
   const phase: number = Math.atan2(v, u);
-  const values: IAutoMovieLoftViewRead.IValues | string =
-    AutoMovieEngineLoftViewRead.values(field.source, station);
+  const valuesResult = AutoMovieEngineLoftViewRead.values(
+    field.source,
+    station,
+  );
+  const values: IAutoMovieLoftViewRead.IValues | string = valuesResult.success
+    ? valuesResult.value
+    : valuesResult.reason;
   if (typeof values === "string") return values;
   if (values.extents.every((value: number): boolean => value === 0))
     return { residual: Math.hypot(u, v), station, phase };
@@ -385,10 +395,10 @@ function apBounds(
       ...AutoMovieEngineViewOutline.criticalStations(outline),
     ].filter((s: number): boolean => s >= domain[0] && s <= domain[1]);
     for (const station of stations) {
-      const value: number | string = AutoMovieEngineViewOutline.value(
-        outline,
-        station,
-      );
+      const valueResult = AutoMovieEngineViewOutline.value(outline, station);
+      const value: number | string = valueResult.success
+        ? valueResult.value
+        : valueResult.reason;
       if (typeof value === "string") return value;
       radius = Math.max(radius, Math.abs(value));
     }

@@ -50,9 +50,15 @@ export function measureDrinkingShoulder(
 
   // The unsigned angle between the two vectors projected on the plane
   // through the world's up and `along`.
-  const between = (along: IAutoMovieVector3): number => {
-    const a: [number, number] = [AutoMovieEngineVector3.dot(arm, along), AutoMovieEngineVector3.dot(arm, up)];
-    const b: [number, number] = [AutoMovieEngineVector3.dot(hip, along), AutoMovieEngineVector3.dot(hip, up)];
+  function between(along: IAutoMovieVector3): number {
+    const a: [number, number] = [
+      AutoMovieEngineVector3.dot(arm, along),
+      AutoMovieEngineVector3.dot(arm, up),
+    ];
+    const b: [number, number] = [
+      AutoMovieEngineVector3.dot(hip, along),
+      AutoMovieEngineVector3.dot(hip, up),
+    ];
     const lengths: number = Math.hypot(...a) * Math.hypot(...b);
     return lengths > 0
       ? (Math.acos(
@@ -61,7 +67,7 @@ export function measureDrinkingShoulder(
           180) /
           Math.PI
       : 0;
-  };
+  }
   return {
     flexion: between({ x: Math.sin(heading), y: 0, z: Math.cos(heading) }),
     abduction: between({ x: Math.cos(heading), y: 0, z: -Math.sin(heading) }),

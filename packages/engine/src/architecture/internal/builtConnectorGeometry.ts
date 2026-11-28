@@ -83,15 +83,11 @@ export function builtConnectorGeometry(
  * segment the length falls in always exists; a length past the end is
  * extrapolated along the last segment.
  */
-const routePointAt: (
+function routePointAt(
   route: readonly IAutoMovieVector3[],
   cumulative: readonly number[],
   target: number,
-) => IAutoMovieVector3 = (
-  route: readonly IAutoMovieVector3[],
-  cumulative: readonly number[],
-  target: number,
-): IAutoMovieVector3 => {
+): IAutoMovieVector3 {
   let index: number = 0;
   while (index + 2 < route.length && cumulative[index + 1]! < target)
     index += 1;
@@ -104,4 +100,4 @@ const routePointAt: (
     y: from.y + (to.y - from.y) * ratio,
     z: from.z + (to.z - from.z) * ratio,
   };
-};
+}

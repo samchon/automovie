@@ -1,17 +1,18 @@
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
-import {
-  workoutSpans
-} from "../../../../../packages/motions/src/exercise/workout/workoutSpans";
 import { TestValidator } from "@nestia/e2e";
 
+import { workoutSpans } from "../../../../../packages/motions/src/exercise/workout/workoutSpans";
+
 /** A key told apart by its pitch. */
-const key = (pitch: number): IAutoMovieMotionHumanExerciseKey.IKey => ({
-  pitch,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
-  joints: {},
-});
+function key(pitch: number): IAutoMovieMotionHumanExerciseKey.IKey {
+  return {
+    pitch,
+    roll: 0,
+    yaw: 0,
+    lift: 0,
+    joints: {},
+  };
+}
 
 /** A two-step route: down, then up and held. */
 const PROPS: workoutSpans.IProps = {

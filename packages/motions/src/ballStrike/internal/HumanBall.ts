@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -68,7 +71,7 @@ export namespace HumanBall {
     const grip: IAutoMovieAffordance | undefined = affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === "grip",
     );
-    if (grip === undefined || !((grip.aperture ?? 0) > 0))
+    if (grip === undefined || (grip.aperture ?? 0) <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis,
@@ -84,7 +87,10 @@ export namespace HumanBall {
     return {
       centre: AutoMovieEngineVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, grip.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          grip.frame.translation,
+        ),
       ),
       radius: grip.aperture! / 2,
     };

@@ -15,17 +15,17 @@ import { relayPass as relayPassLaw } from "../handling/internal/relayPass";
  * - `receive`: Taking a prop a giver holds out: the receiver's half of a
  *   handover.
  * - `relayPass`: A relay baton pass, one role of it, performed over a run
- *   (`AutoMovieMotionHumanChain.over`): the outgoing runner's hand goes back, open, palm back,
- *   and the incoming runner pushes the baton's end into it at a film second
- *   both roles state alike (`at`), from where the baton passes to the outgoing
- *   hand.
+ *   (`AutoMovieMotionHumanChain.over`): the outgoing runner's hand goes back,
+ *   open, palm back, and the incoming runner pushes the baton's end into it at
+ *   a film second both roles state alike (`at`), from where the baton passes to
+ *   the outgoing hand.
  * - `handshake`: Shaking hands with a partner: both bring the same hand's palm to
  *   one shared point, clasp, pump together and let go.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanHandover`: The shared plan of one object passing from a giver's hand to
- *   a receiver's: where it is handed over, when each hand moves, when the
+ * - `Model`: The shared plan of one object passing from a giver's hand to a
+ *   receiver's: where it is handed over, when each hand moves, when the
  *   receiver's grip closes and when the giver lets go.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
@@ -79,10 +79,10 @@ export namespace AutoMovieMotionHumanHandover {
    * construction.
    *
    * - Where: the object's receiving grip lands on the mutual goal of the giver's
-   *   and the receiver's acting shoulders (`resolveMutualGoal` with
-   *   the handshake's comfortable reach): handovers take place midway between
-   *   the partners (Hansen et al. 2017, reviewed by Kopnarski et al. 2023),
-   *   with the object's middle at {@link EXCHANGE} of the partners' mean sternum
+   *   and the receiver's acting shoulders (`resolveMutualGoal` with the
+   *   handshake's comfortable reach): handovers take place midway between the
+   *   partners (Hansen et al. 2017, reviewed by Kopnarski et al. 2023), with
+   *   the object's middle at {@link EXCHANGE} of the partners' mean sternum
    *   height, moved only as far as both arms' reach demands
    *   (`HumanHandoverMeeting.goal`). Both laws read the place from the one
    *   meeting record (`HumanHandoverMeeting`, `meet`), where a seated pair
@@ -107,7 +107,7 @@ export namespace AutoMovieMotionHumanHandover {
    * time. A drop needs the physics layer to carry the falling object and is not
    * offered.
    */
-  export import HumanHandover = HumanHandoverSource;
+  export import Model = HumanHandoverSource;
 
   /**
    * Taking a prop a giver holds out: the receiver's half of a handover.
@@ -139,10 +139,10 @@ export namespace AutoMovieMotionHumanHandover {
 
   /**
    * A relay baton pass, one role of it, performed over a run
-   * (`AutoMovieMotionHumanChain.over`): the outgoing runner's hand goes back, open, palm back,
-   * and the incoming runner pushes the baton's end into it at a film second
-   * both roles state alike (`at`), from where the baton passes to the outgoing
-   * hand.
+   * (`AutoMovieMotionHumanChain.over`): the outgoing runner's hand goes back,
+   * open, palm back, and the incoming runner pushes the baton's end into it at
+   * a film second both roles state alike (`at`), from where the baton passes to
+   * the outgoing hand.
    *
    * The outgoing hand is placed in the runner's own frame: behind and below the
    * shoulder by shares of the arm (the upsweep's hand, provisional), the palm

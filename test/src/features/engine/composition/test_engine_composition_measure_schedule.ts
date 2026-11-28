@@ -7,10 +7,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `measureSchedule` reads pacing from a schedule: actions per minute,
- * the share of actions that follow the same subject's previous action within
- * the combination gap, each subject's lateral displacement share and idle time
- * over its presence, the share of the runtime with the camera moving (overlaps
+ * `measureSchedule` reads pacing from a schedule: actions per minute, the share
+ * of actions that follow the same subject's previous action within the
+ * combination gap, each subject's lateral displacement share and idle time over
+ * its presence, the share of the runtime with the camera moving (overlaps
  * counted once) and cuts per minute.
  *
  * Schedule, 30 s:
@@ -38,18 +38,20 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_composition_measure_schedule(): void {
   let index: number = 0;
-  const entry = (
+  function entry(
     subject: string,
     capability: string,
     start: number,
     end: number,
-  ): IAutoMovieScheduleEntry => ({
-    index: index++,
-    subject,
-    intent: { subject, capability },
-    start,
-    end,
-  });
+  ): IAutoMovieScheduleEntry {
+    return {
+      index: index++,
+      subject,
+      intent: { subject, capability },
+      start,
+      end,
+    };
+  }
   const schedule: IAutoMovieSchedule = {
     entries: [
       entry("a", "kick", 0, 1),

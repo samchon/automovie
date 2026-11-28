@@ -1,4 +1,7 @@
-import type { IAutoMovieViewHermite } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewHermite,
+} from "@automovie/interface";
 
 import { adjacentFloat64 as adjacent } from "../../../math/internal/adjacentFloat64";
 
@@ -33,7 +36,7 @@ import { adjacentFloat64 as adjacent } from "../../../math/internal/adjacentFloa
  */
 export function viewHermiteDerivativeRange(
   curve: IAutoMovieViewHermite.ICurve,
-): readonly [number, number] | string {
+): IAutoMovieResult<readonly [number, number]> {
   let stage: string = "input";
   try {
     const n: number = curve.xs.length;
@@ -55,11 +58,10 @@ export function viewHermiteDerivativeRange(
     for (let i: number = 0; i + 1 < n; i++) {
       stage = "span " + i;
       const h: number = curve.xs[i + 1]! - curve.xs[i]!;
-      if (!(h > 0))
-        throw new Error("source interval is not finite and positive");
+      if (h <= 0) throw new Error("source interval is not positive");
       const c: readonly number[] = curve.coefficients[i]!;
       if (c.length !== 5)
-        throw new Error("quintic coefficients are not finite and complete");
+        throw new Error("quintic coefficients are not complete");
       const d: Interval[] = [
         point(c[0]!),
         multiply(point(2), point(c[1]!)),
@@ -96,7 +98,7 @@ export function viewHermiteDerivativeRange(
         divide(multiply(gamma, magnitude), h),
         divide(multiply(eta, add(divide(weight, h), point(1))), denominator),
       )[1];
-      if (!(error >= 0)) throw new Error("negative reader allowance");
+      if (error < 0) throw new Error("negative reader allowance");
       const hull: Interval = divide(
         enclose(
           Math.min(...controls.map((control: Interval): number => control[0])),
@@ -111,14 +113,12 @@ export function viewHermiteDerivativeRange(
       lower = Math.min(lower, bounded[0]);
       upper = Math.max(upper, bounded[1]);
     }
-    return enclose(lower, upper);
+    return { success: true, value: enclose(lower, upper) };
   } catch (error: unknown) {
-    return (
-      "Hermite derivative range " +
-      stage +
-      ": " +
-      (error instanceof Error ? error.message : String(error))
-    );
+    return {
+      success: false,
+      reason: `Hermite derivative range ${stage}: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
@@ -138,7 +138,7 @@ function point(value: number): Interval {
  * A proof that reaches a nonfinite endpoint is unavailable, not unbounded.
  */
 function enclose(lower: number, upper: number): Interval {
-  if (!(lower <= upper))
+  if (lower > upper)
     throw new Error("outward enclosure is not finitely representable");
   return [lower, upper];
 }
@@ -170,8 +170,8 @@ function multiply(a: Interval, b: Interval): Interval {
  * Every divisor is an actual positive span or a positive exact basis constant.
  */
 function divide(a: Interval, positive: number): Interval {
-  if (!(positive > 0))
-    throw new Error("outward division needs a finite positive divisor");
+  if (positive <= 0)
+    throw new Error("outward division needs a positive divisor");
   return enclose(
     adjacent(a[0] / positive, false),
     adjacent(a[1] / positive, true),

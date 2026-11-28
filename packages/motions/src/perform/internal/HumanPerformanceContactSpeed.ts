@@ -38,19 +38,20 @@ export namespace HumanPerformanceContactSpeed {
     grid: IAutoMovieResolveContactEvents.IGrid,
   ): IAutoMovieResolveContactEvents.Speed {
     // The grid's seconds as the scan computes them, and the index of its end.
-    const second = (k: number): number =>
-      Math.min(grid.to, grid.from + k * grid.step);
+    function second(k: number): number {
+      return Math.min(grid.to, grid.from + k * grid.step);
+    }
     const ends: number = Math.max(
       0,
       Math.ceil((grid.to - grid.from) / grid.step),
     );
-    const index = (seconds: number): number | undefined => {
+    function index(seconds: number): number | undefined {
       const k: number = Math.min(
         ends,
         Math.max(0, Math.round((seconds - grid.from) / grid.step)),
       );
       return second(k) === seconds ? k : seconds === grid.to ? ends : undefined;
-    };
+    }
 
     // The last grid second inside the live window.
     let last: number = Math.min(
@@ -68,7 +69,7 @@ export namespace HumanPerformanceContactSpeed {
     let before:
       | readonly [IAutoMovieVector3, IAutoMovieVector3 | undefined]
       | undefined;
-    const extend = (end: number): void => {
+    function extend(end: number): void {
       for (let k: number = first! + rates.length; k < end; ++k) {
         const after: readonly [
           IAutoMovieVector3,
@@ -76,12 +77,15 @@ export namespace HumanPerformanceContactSpeed {
         ] = read(second(k + 1));
         const moved: number = Math.max(
           AutoMovieEngineVector3.distance(before![0], after[0]),
-          AutoMovieEngineVector3.distance(before![1] ?? before![0], after[1] ?? after[0]),
+          AutoMovieEngineVector3.distance(
+            before![1] ?? before![0],
+            after[1] ?? after[0],
+          ),
         );
         rates.push(moved / (second(k + 1) - second(k)));
         before = after;
       }
-    };
+    }
     return (at: number, until: number): number | undefined => {
       const k: number | undefined = index(at);
       if (k === undefined || at < from) return undefined;

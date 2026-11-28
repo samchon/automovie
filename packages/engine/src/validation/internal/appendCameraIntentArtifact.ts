@@ -69,7 +69,7 @@ export function appendCameraIntentArtifact(
         false,
       );
 
-    // The input gate refuses a non-positive or non-finite stop; the artifact
+    // The input gate refuses a non-positive stop; the artifact
     // must agree.
     if (intent.fNumber !== undefined)
       validateRange(

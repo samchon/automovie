@@ -15,13 +15,10 @@ import { overflowsBinary64 } from "./overflowsBinary64";
  * Returns: The adjacent finite value. Stepping beyond `Number.MAX_VALUE` in
  * either direction throws instead of returning an infinity.
  */
-export function adjacentFloat64(
-  value: number,
-  upper: boolean,
-): number {
+export function adjacentFloat64(value: number, upper: boolean): number {
   // A rounded operand that already overflowed has no adjacent finite value.
   if (overflowsBinary64(value))
-    throw new Error("Adjacent binary64 needs a representable finite value.");
+    throw new Error("Adjacent binary64 needs a representable value.");
   if (value === 0) return upper ? Number.MIN_VALUE : -Number.MIN_VALUE;
   bits.setFloat64(0, value);
   const high: number = bits.getUint32(0);

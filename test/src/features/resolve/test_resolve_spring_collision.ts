@@ -1,4 +1,7 @@
-import { AutoMovieEngineMatrix4, AutoMovieEngineResolve } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix4,
+  AutoMovieEngineResolve,
+} from "@automovie/engine";
 import {
   IAutoMovieSpringDriver,
   IAutoMovieTransform,
@@ -9,20 +12,21 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
 
-const W: (p: IAutoMovieVector3) => number[] = (
-  p: IAutoMovieVector3,
-): number[] =>
-  AutoMovieEngineMatrix4.compose(p, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
 
-const trs: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function trs(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /** Weightless, force-free spring: the joint stays put unless a collider acts. */
 const still: IAutoMovieSpringDriver = {
@@ -41,19 +45,21 @@ const local: Map<string, IAutoMovieTransform> = new Map<
   IAutoMovieTransform
 >([["j1", trs(1, 0, 0)]]);
 
-const world: () => Map<string, number[]> = (): Map<string, number[]> =>
-  new Map([
+function world(): Map<string, number[]> {
+  return new Map([
     ["root", W({ x: 0, y: 0, z: 0 })],
     ["j1", W({ x: 1, y: 0, z: 0 })],
   ]);
+}
 
-const at: (w: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
-  w: Map<string, number[]>,
-  id: string,
-): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(w.get(id)!);
+function at(w: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(w.get(id)!);
+}
 
 /**
- * After the length constraint, spring sphere collisions push each joint to sphere radius plus hitRadius in array order, using an upward fallback at a coincident center.
+ * After the length constraint, spring sphere collisions push each joint to
+ * sphere radius plus hitRadius in array order, using an upward fallback at a
+ * coincident center.
  *
  * Scenarios:
  *
@@ -64,8 +70,7 @@ const at: (w: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
  * 3. A joint exactly on the sphere center takes the deterministic `+Y` fallback
  *    direction.
  * 4. Colliders apply in array order: a second sphere sees the first push's result.
- * 5. Non-positive collider radii reject
- *    before the integrator reads transforms.
+ * 5. Non-positive collider radii reject before the integrator reads transforms.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Steps actual force-free springs against authored spheres and checks pushout, unchanged nonpenetration, center-coincident upward fallback, sequential ordering and malformed collider refusals.
  * @evidence contracts/development/testing.md#independent-expectations Inflated radius is sphere radius plus hitRadius0.05, yielding1.25 or0.35 offsets; a second center at the first pushout produces the next0.25 upward displacement. These literal geometries independently fix the expected coordinates.
@@ -74,9 +79,14 @@ const at: (w: Map<string, number[]>, id: string) => IAutoMovieVector3 = (
 export function test_resolve_spring_collision(): void {
   // 1. push-out: sphere at the parent, min distance 1.2 + 0.05
   const w1: Map<string, number[]> = world();
-  AutoMovieEngineResolve.stepSpring(still, w1, AutoMovieEngineResolve.createSpringState(), 1 / 60, local, [
-    { center: { x: 0, y: 0, z: 0 }, radius: 1.2 },
-  ]);
+  AutoMovieEngineResolve.stepSpring(
+    still,
+    w1,
+    AutoMovieEngineResolve.createSpringState(),
+    1 / 60,
+    local,
+    [{ center: { x: 0, y: 0, z: 0 }, radius: 1.2 }],
+  );
   TestValidator.predicate(
     "penetrated sphere pushes to surface + hitRadius",
     vclose(at(w1, "j1"), { x: 1.25, y: 0, z: 0 }, 1e-9),
@@ -84,9 +94,14 @@ export function test_resolve_spring_collision(): void {
 
   // 2. negative twin: sphere too small to touch
   const w2: Map<string, number[]> = world();
-  AutoMovieEngineResolve.stepSpring(still, w2, AutoMovieEngineResolve.createSpringState(), 1 / 60, local, [
-    { center: { x: 0, y: 0, z: 0 }, radius: 0.5 },
-  ]);
+  AutoMovieEngineResolve.stepSpring(
+    still,
+    w2,
+    AutoMovieEngineResolve.createSpringState(),
+    1 / 60,
+    local,
+    [{ center: { x: 0, y: 0, z: 0 }, radius: 0.5 }],
+  );
   TestValidator.predicate(
     "non-penetrated sphere leaves the joint at rest",
     vclose(at(w2, "j1"), { x: 1, y: 0, z: 0 }, 1e-9),
@@ -94,9 +109,14 @@ export function test_resolve_spring_collision(): void {
 
   // 3. joint exactly on the center → deterministic +Y fallback
   const w3: Map<string, number[]> = world();
-  AutoMovieEngineResolve.stepSpring(still, w3, AutoMovieEngineResolve.createSpringState(), 1 / 60, local, [
-    { center: { x: 1, y: 0, z: 0 }, radius: 0.3 },
-  ]);
+  AutoMovieEngineResolve.stepSpring(
+    still,
+    w3,
+    AutoMovieEngineResolve.createSpringState(),
+    1 / 60,
+    local,
+    [{ center: { x: 1, y: 0, z: 0 }, radius: 0.3 }],
+  );
   TestValidator.predicate(
     "center-coincident joint escapes along +Y",
     vclose(at(w3, "j1"), { x: 1, y: 0.35, z: 0 }, 1e-9),
@@ -104,35 +124,44 @@ export function test_resolve_spring_collision(): void {
 
   // 4. array order: the second sphere sees the first push's result
   const w4: Map<string, number[]> = world();
-  AutoMovieEngineResolve.stepSpring(still, w4, AutoMovieEngineResolve.createSpringState(), 1 / 60, local, [
-    { center: { x: 1, y: 0, z: 0 }, radius: 0.3 },
-    { center: { x: 1, y: 0.35, z: 0 }, radius: 0.2 },
-  ]);
+  AutoMovieEngineResolve.stepSpring(
+    still,
+    w4,
+    AutoMovieEngineResolve.createSpringState(),
+    1 / 60,
+    local,
+    [
+      { center: { x: 1, y: 0, z: 0 }, radius: 0.3 },
+      { center: { x: 1, y: 0.35, z: 0 }, radius: 0.2 },
+    ],
+  );
   TestValidator.predicate(
     "sequential spheres compound in order",
     vclose(at(w4, "j1"), { x: 1, y: 0.6, z: 0 }, 1e-9),
   );
 
   // 5. guards
-  const invalid: (
+  function invalid(
     title: string,
     collider: { center: IAutoMovieVector3; radius: number },
     expected: string | string[],
-  ) => void = (
-    title: string,
-    collider: { center: IAutoMovieVector3; radius: number },
-    expected: string | string[],
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       title,
       throwsError(
         (): void =>
-          AutoMovieEngineResolve.stepSpring(still, world(), AutoMovieEngineResolve.createSpringState(), 1 / 60, local, [
-            collider,
-          ]),
+          AutoMovieEngineResolve.stepSpring(
+            still,
+            world(),
+            AutoMovieEngineResolve.createSpringState(),
+            1 / 60,
+            local,
+            [collider],
+          ),
         expected,
       ),
     );
+  }
   invalid(
     "zero collider radius rejects",
     { center: { x: 0, y: 0, z: 0 }, radius: 0 },

@@ -1,9 +1,9 @@
 import type { IAutoMovieSceneCollision as Collision } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
 import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPath";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionMesh } from "./readCollisionMesh";
@@ -27,21 +27,17 @@ import { readCollisionMesh } from "./readCollisionMesh";
  */
 export function collectCollisionParts(
   layer: collectCollisionParts.ILayer,
-  budget: { posedVertices: number; parts?: number },
+  budget: ICollectCollisionPartsBudget,
 ): collectCollisionParts.IResult {
   const parts: Collision.IPart[] = [];
-  const surfaces: Map<string, collectCollisionParts.IPartSurface> =
-    new Map();
+  const surfaces: Map<string, collectCollisionParts.IPartSurface> = new Map();
   const reasons: Map<string, string> = new Map();
   const frontiers: Map<
     THREE.Object3D,
     ReadonlyMap<string, readonly THREE.Object3D[]>
   > = new Map();
-  const meshes: { mesh: THREE.Mesh; group?: Collision.IGroup }[] = [];
-  const pending: {
-    object: THREE.Object3D;
-    assembly?: { group: Collision.IGroup; parts: ReadonlySet<THREE.Object3D> };
-  }[] = [{ object: layer.root }];
+  const meshes: ICollectCollisionPartsMesh[] = [];
+  const pending: ICollectCollisionPartsPendingItem[] = [{ object: layer.root }];
   while (pending.length) {
     const { object, assembly: outer } = pending.pop()!;
     if (!object.visible) continue;
@@ -55,14 +51,16 @@ export function collectCollisionParts(
     // its internal pairs; nesting alone never does.
     const members: ReadonlySet<THREE.Object3D> | undefined =
       AutoMovieRenderCollisionSource.assembly(object);
-    const assembly:
-      | { group: Collision.IGroup; parts: ReadonlySet<THREE.Object3D> }
-      | undefined =
+    const assembly: ICollectCollisionPartsAssembly | undefined =
       members === undefined
         ? outer
         : {
             group: {
-              id: AutoMovieRenderInspectionPath.entityPathOf({ root: layer.root, object, frontiers }),
+              id: AutoMovieRenderInspectionPath.entityPathOf({
+                root: layer.root,
+                object,
+                frontiers,
+              }),
               kind: "rigid-assembly",
             },
             parts: members,
@@ -200,14 +198,46 @@ export namespace collectCollisionParts {
   }
 
   /*
+   * One lazy surface read: posed, unsupported, or out of vertex budget.
+   */
+  export type ISurfaceRead =
+    | IPosedSurface
+    | IUnsupportedSurface
+    | IExhaustedSurface;
+
+  /*
+   * A surface posed at the current placement.
+   */
+  export interface IPosedSurface {
+    readonly success: true;
+    readonly surface: ISurface;
+  }
+
+  /*
+   * A surface the collector cannot pose, so a search over it is incomplete.
+   */
+  export interface IUnsupportedSurface {
+    readonly success: false;
+    readonly type: "incomplete";
+  }
+
+  /*
+   * A surface whose vertices exceed the remaining posing allowance.
+   */
+  export interface IExhaustedSurface {
+    readonly success: false;
+    readonly type: "budget";
+  }
+
+  /*
    * A lazily posed surface and the part of it a collision part owns.
    */
   export interface IPartSurface {
     /*
-     * The posed surface, null when unsupported, or "budget" when its vertices
-     * exceed the remaining allowance.
+     * The posed surface, an unsupported surface, or exhausted work when its
+     * vertices exceed the remaining allowance.
      */
-    read(): ISurface | null | "budget";
+    read(): ISurfaceRead;
 
     /*
      * Whether a world point of the surface belongs to this part. Omitted for a
@@ -238,4 +268,29 @@ export namespace collectCollisionParts {
      */
     readonly truncated: boolean;
   }
+}
+
+interface ICollectCollisionPartsBudget {
+  posedVertices: number;
+  parts?: number;
+}
+
+interface ICollectCollisionPartsMesh {
+  mesh: THREE.Mesh;
+  group?: Collision.IGroup;
+}
+
+interface ICollectCollisionPartsPendingItemAssembly {
+  group: Collision.IGroup;
+  parts: ReadonlySet<THREE.Object3D>;
+}
+
+interface ICollectCollisionPartsAssembly {
+  group: Collision.IGroup;
+  parts: ReadonlySet<THREE.Object3D>;
+}
+
+interface ICollectCollisionPartsPendingItem {
+  object: THREE.Object3D;
+  assembly?: ICollectCollisionPartsPendingItemAssembly;
 }

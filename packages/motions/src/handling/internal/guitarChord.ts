@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -147,8 +151,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   /*
    * Rigidly carry a named affordance point by the staged instrument.
    */
-  const world = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(frame.position, AutoMovieEngineQuaternion.rotateVector(frame.rotation, point));
+  function world(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+    );
+  }
   const indexStop: IAutoMovieVector3 = world(index.stop);
   const middleStop: IAutoMovieVector3 = world(middle.stop);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -162,18 +170,27 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const down: boolean = direction === "down";
   const first: IAutoMovieVector3 = world((down ? index : middle).pluck);
   const second: IAutoMovieVector3 = world((down ? middle : index).pluck);
-  const pass: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(second, first);
+  const pass: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    second,
+    first,
+  );
 
   // A symmetric extension makes one minimum-jerk stroke cross at both time thirds.
-  const firstShare: number = AutoMovieEngineMotionSampling.minimumJerkShare(1 / 3);
+  const firstShare: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    1 / 3,
+  );
   const extension: number = firstShare / (1 - 2 * firstShare);
-  const overrun: IAutoMovieVector3 = AutoMovieEngineVector3.scale(pass, extension);
+  const overrun: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    pass,
+    extension,
+  );
   if (
-    !(
-      0 < AutoMovieEngineVector3.length(overrun) &&
-      AutoMovieEngineVector3.length(overrun) <
-        Math.min(AutoMovieEngineVector3.length(index.sweep), AutoMovieEngineVector3.length(middle.sweep))
-    )
+    0 >= AutoMovieEngineVector3.length(overrun) ||
+    AutoMovieEngineVector3.length(overrun) >=
+      Math.min(
+        AutoMovieEngineVector3.length(index.sweep),
+        AutoMovieEngineVector3.length(middle.sweep),
+      )
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -183,9 +200,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         "the two crossings need room to clear before the neighbouring strings",
       fix: "use the adjacent, separately spaced guitar strings",
     });
-  const before: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(first, overrun);
+  const before: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    first,
+    overrun,
+  );
   const after: IAutoMovieVector3 = AutoMovieEngineVector3.add(second, overrun);
-  const beforeLift: IAutoMovieVector3 = AutoMovieEngineVector3.add(before, lift);
+  const beforeLift: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    before,
+    lift,
+  );
   const afterLift: IAutoMovieVector3 = AutoMovieEngineVector3.add(after, lift);
   const leftCentre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
     indexStop,
@@ -194,8 +217,15 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(context.body, context.entry.pose);
-  const voicing: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(middleStop, indexStop);
-  if (!(AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(normal, voicing)) > 1e-9))
+  const voicing: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    middleStop,
+    indexStop,
+  );
+  if (
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.cross(normal, voicing),
+    ) <= 1e-9
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "frettingSpan",
@@ -205,7 +235,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     });
   const span: number = AutoMovieEngineVector3.length(voicing);
   const maximumSpan: number = guitarFrettingSpan(context.body, bones);
-  if (!(span <= maximumSpan + 1e-6))
+  if (span > maximumSpan + 1e-6)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "frettingSpan",
@@ -256,7 +286,11 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         1 - ease(seconds, prep, stopAt) + ease(seconds, releaseAt, duration),
       );
       const rightTip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.lerp(before, after, ease(seconds, sweepStartAt, sweepEndAt)),
+        AutoMovieEngineVector3.lerp(
+          before,
+          after,
+          ease(seconds, sweepStartAt, sweepEndAt),
+        ),
         AutoMovieEngineVector3.scale(
           lift,
           1 -
@@ -282,7 +316,11 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         joints,
         limbs: {
           ...held.limbs,
-          leftArm: wrist(left, AutoMovieEngineVector3.add(leftCentre, liftLeft), weight),
+          leftArm: wrist(
+            left,
+            AutoMovieEngineVector3.add(leftCentre, liftLeft),
+            weight,
+          ),
           rightArm: wrist(right, rightTip, weight),
         },
         digits: {
@@ -322,11 +360,21 @@ function arm(
   const shoulder: IAutoMovieVector3 = bones.get(
     `${side}UpperArm`,
   )!.worldPosition;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(path[0]!, path.at(-1)!, 0.5);
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, shoulder);
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    path[0]!,
+    path.at(-1)!,
+    0.5,
+  );
+  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    centre,
+    shoulder,
+  );
   const planar: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     toward,
-    AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(toward, normal)),
+    AutoMovieEngineVector3.scale(
+      normal,
+      AutoMovieEngineVector3.dot(toward, normal),
+    ),
   );
   const index: IAutoMovieVector3 = HumanHand.offset(
     context.body,
@@ -378,15 +426,23 @@ function arm(
       AutoMovieEngineVector3.subtract(waypoint, offset),
       shoulder,
     );
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(next, previous);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      next,
+      previous,
+    );
     const sq: number = AutoMovieEngineVector3.dot(delta, delta);
     const closest: number =
       sq === 0
         ? 0
-        : Math.max(0, Math.min(1, -AutoMovieEngineVector3.dot(previous, delta) / sq));
-    const near: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.lerp(previous, next, closest));
+        : Math.max(
+            0,
+            Math.min(1, -AutoMovieEngineVector3.dot(previous, delta) / sq),
+          );
+    const near: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.lerp(previous, next, closest),
+    );
     const far: number = AutoMovieEngineVector3.length(next);
-    if (!(minimum - 1e-6 <= near && far <= maximum + 1e-6))
+    if (minimum - 1e-6 > near || far > maximum + 1e-6)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: `${side}Arm`,
@@ -443,7 +499,11 @@ function wrist(
       AutoMovieEngineVector3.subtract(target, arm.offset),
       weight,
     ),
-    rotation: AutoMovieEngineQuaternion.slerp(arm.entry.worldRotation, arm.rotation, weight),
+    rotation: AutoMovieEngineQuaternion.slerp(
+      arm.entry.worldRotation,
+      arm.rotation,
+      weight,
+    ),
     bend: arm.bend,
   };
 }

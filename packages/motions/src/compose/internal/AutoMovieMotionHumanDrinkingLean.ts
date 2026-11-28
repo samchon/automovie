@@ -110,17 +110,17 @@ export namespace AutoMovieMotionHumanDrinkingLean {
     off: () => number | undefined,
   ): T | undefined {
     const tried: Set<number> = new Set();
-    const once = (lean: number): T | undefined => {
+    function once(lean: number): T | undefined {
       tried.add(lean);
       return attempt(lean);
-    };
+    }
     let before: number | undefined;
     for (let coarse: number = 0; coarse <= MOST + 1e-9; coarse += COARSE) {
       if (tried.has(coarse)) continue;
       const found: T | undefined = once(coarse);
       if (found === undefined) {
         const miss: number | undefined = off();
-        if (miss === undefined || !(miss > STEP)) {
+        if (miss === undefined || miss <= STEP) {
           before = undefined;
           continue;
         }

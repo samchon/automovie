@@ -1,9 +1,7 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { HandheldDevice } from "./internal/HandheldDevice";
 
-/**
- * Constructs an upright remote with two grasp frames and a front thumb contact.
- */
+/** Constructs an upright remote with two grasp frames and a front thumb contact. */
 export namespace AutoMovieArchetypeRemote {
   /**
    * Build the remote upright on its bottom edge, facing model `+Z`.
@@ -12,9 +10,10 @@ export namespace AutoMovieArchetypeRemote {
    *   The ID defaults to `device`.
    * @param seed Numeric seed for omitted dimensions. Omit it for band
    *   midpoints, including case height 0.139 metres.
-   * @returns Rear `grip`, lower `pinch` and a front `button` at three
-   *   quarters of the case height. The button has no authored travel.
-   * @throws {AutoMovieArchetypeRefusal} If a fixed dimension or model selection is inadmissible.
+   * @returns Rear `grip`, lower `pinch` and a front `button` at three quarters
+   *   of the case height. The button has no authored travel.
+   * @throws {AutoMovieArchetypeRefusal} If a fixed dimension or model selection
+   *   is inadmissible.
    */
   export function create(
     params: AutoMovieArchetypeRemote.IParams = {},
@@ -54,7 +53,8 @@ export namespace AutoMovieArchetypeRemote {
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRemote}. */
   /**
-   * Height, width and case thickness in metres and whole remote mass in kilograms.
+   * Height, width and case thickness in metres and whole remote mass in
+   * kilograms.
    */
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
@@ -62,15 +62,14 @@ export namespace AutoMovieArchetypeRemote {
   export type Affordance = "button" | "grip" | "pinch";
 
   /**
-   * Optional scene ID and fixed finite dimensions or mass from the remote-control bands.
+   * Optional scene ID and fixed finite dimensions or mass from the
+   * remote-control bands.
    */
   export interface IParams extends Omit<
     HandheldDevice.IParams,
     "kind" | "model"
   > {
-    /**
-     * Keep this field absent. The remote takes its dimensions from the bands.
-     */
+    /** Keep this field absent. The remote takes its dimensions from the bands. */
     model?: never;
   }
 }

@@ -9,32 +9,35 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Human's scans that stop only on a condition end when the condition can
- * never hold: a digit's station walk whose step cannot advance, and a
- * section ring's search for an anchor no anchor of the ring satisfies.
+ * Human's scans that stop only on a condition end when the condition can never
+ * hold: a digit's station walk whose step cannot advance, and a section ring's
+ * search for an anchor no anchor of the ring satisfies.
  *
  * Scenarios:
- * 1. A digit from 0 mm to a cap at 20.5 mm with no joint and no relief
- *    window stands every `STEP` (2 mm) up to 2.5 mm short of the cap, then
- *    its three tip rings at 1.2, 0.3 and 0 mm before it: 0 to 16 by 2, then
- *    19.3, 20.2 and 20.5.
- * 2. A relief window of zero half width, one of negative half width, one
- *    of not-a-number half width, and one so narrow (1e-300 mm) that its
- *    quarter is under half an ulp of the arc length are refused, as are a
- *    first section of minus infinity and a cap of not-a-number. Before,
- *    each but the not-a-number window left the walk standing forever.
- * 3. A ring frame: in `[u, f, f, v]` both features stand between anchors
- *    0 and 3, and in `[f, u, f, v]` the first feature's frame wraps round
- *    the ring's end to `[3, 1]`.
- * 4. A ring with no `u` or `v` anchor frames no feature and is refused,
- *    where the search circled the ring forever.
- * 5. Resolved neighbours: with anchors 0 and 3 of four resolved, anchors 1
- *    and 2 stand between them; with only anchor 2 resolved, anchor 0's
- *    neighbours are 2 on both sides; with none resolved the search is
- *    refused, where it circled the ring forever.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls Human's public station walk, frame and neighbour search with ordinary and degenerate inputs; a walk or search that circles never returns, and one that refuses or moves an ordinary input fails scenarios 1, 3 and 5. The fixtures vary station window widths and ends, ring closure and extrema, and the availability of neighbouring frames.
+ * 1. A digit from 0 mm to a cap at 20.5 mm with no joint and no relief window
+ *    stands every `STEP` (2 mm) up to 2.5 mm short of the cap, then its three
+ *    tip rings at 1.2, 0.3 and 0 mm before it: 0 to 16 by 2, then 19.3, 20.2
+ *    and 20.5.
+ * 2. A relief window of zero half width, one of negative half width, one of
+ *    not-a-number half width, and one so narrow (1e-300 mm) that its quarter is
+ *    under half an ulp of the arc length are refused, as are a first section of
+ *    minus infinity and a cap of not-a-number. Before, each but the
+ *    not-a-number window left the walk standing forever.
+ * 3. A ring frame: in `[u, f, f, v]` both features stand between anchors 0 and 3,
+ *    and in `[f, u, f, v]` the first feature's frame wraps round the ring's end
+ *    to `[3, 1]`.
+ * 4. A ring with no `u` or `v` anchor frames no feature and is refused, where the
+ *    search circled the ring forever.
+ * 5. Resolved neighbours: with anchors 0 and 3 of four resolved, anchors 1 and 2
+ *    stand between them; with only anchor 2 resolved, anchor 0's neighbours are
+ *    2 on both sides; with none resolved the search is refused, where it
+ *    circled the ring forever.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Human's public station walk, frame and neighbour search with ordinary and degenerate inputs; a walk or search that circles never returns, and one that refuses or moves an ordinary input fails scenarios 1, 3 and 5.
  * @evidence contracts/development/testing.md#independent-expectations Stations follow from the documented 2 mm spacing and tip rings by hand; frames and neighbours from the ring's order by inspection.
+ * @evidence contracts/development/testing.md#distinguishing-cases Zero, negative, not-a-number and sub-resolution window widths and non-finite ends; an open, a wrapped and an extreme-less ring; partly and wholly unresolved neighbours.
+ * @evidence contracts/development/testing.md#execution-ownership Pure in-memory reads, discovered by its exported name; it prepares no body and starts no host.
  * @evidence contracts/development/common.md#meaningful-documentation States the two scans and the five scenarios.
  */
 export function test_human_scan_termination(): void {

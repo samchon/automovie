@@ -18,23 +18,24 @@ export interface IAutoMovieSequenceRenderFrame {
   shotTimeSeconds: number;
 
   /** Outgoing tail blended into this frame, or `null` for a hard cut. */
-  blend: {
+  blend: IAutoMovieSequenceRenderFrame.IOutgoingBlend | null;
+}
+
+export namespace IAutoMovieSequenceRenderFrame {
+  export interface IOutgoingBlend {
     /** Outgoing shot id. */
     shot: string;
-
     /** Outgoing shot-local time in seconds. */
     shotTimeSeconds: number;
-
     /**
      * Progress through the transition in `[0, 1)`; the incoming weight of a
      * `crossDissolve`.
      */
     alpha: number;
-
     /**
-     * The transition's kind; a `fade` dips through black, weighing its shots as
-     * `IAutoMovieTransition` states.
+     * The transition's kind; a `fade` dips through black, weighing its shots
+     * as `IAutoMovieTransition` states.
      */
     kind: IAutoMovieTransition["kind"];
-  } | null;
+  }
 }

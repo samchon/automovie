@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -17,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -123,9 +126,9 @@ export namespace chiSau {
     // Each partner reads the other's root, whose posture reads this one's:
     // while this roll is being built, a read of it gives the arms as they
     // are, which leaves the root it was asked for unchanged.
-    const preparation: { roll?: IRoll } = {};
+    const preparation: IPlanPreparation = {};
     let building: boolean = false;
-    const build = (): IRoll | null => {
+    function build(): IRoll | null {
       if (preparation.roll !== undefined) return preparation.roll;
       if (building) return null;
       building = true;
@@ -134,8 +137,8 @@ export namespace chiSau {
       } finally {
         building = false;
       }
-    };
-    const lay = (): IRoll => {
+    }
+    function lay(): IRoll {
       const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
         p.partner,
       );
@@ -161,22 +164,29 @@ export namespace chiSau {
       };
       // The first subject's left is side A, rolling at phase 0; the second
       // subject's right is the same side.
-      const mine = (side: AutoMovieHumanSide): number =>
-        (side === "left") === first ? 0 : Math.PI;
+      function mine(side: AutoMovieHumanSide): number {
+        return (side === "left") === first ? 0 : Math.PI;
+      }
       return {
         centre: {
-          left: AutoMovieEngineVector3.add(middle, AutoMovieEngineVector3.scale(left, HALF * stature)),
-          right: AutoMovieEngineVector3.add(middle, AutoMovieEngineVector3.scale(left, -HALF * stature)),
+          left: AutoMovieEngineVector3.add(
+            middle,
+            AutoMovieEngineVector3.scale(left, HALF * stature),
+          ),
+          right: AutoMovieEngineVector3.add(
+            middle,
+            AutoMovieEngineVector3.scale(left, -HALF * stature),
+          ),
         },
         line: first ? forward : AutoMovieEngineVector3.scale(forward, -1),
         forward,
         left,
         phase: { left: mine("left"), right: mine("right") },
       };
-    };
+    }
 
     const stature: number = body.measure.stature;
-    const arm = (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
+    function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
       const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
       // The arm leaves from the entry's goal, or from its displayed wrist and
       // elbow when the entry wrote none.
@@ -191,7 +201,7 @@ export namespace chiSau {
         bend: shown.get(`${side}LowerArm`)!.worldPosition,
         rotation: shown.get(`${side}Hand`)!.worldRotation,
       };
-      const goal = (seconds: number, r: IRoll): IAutoMovieHumanLimbGoal => {
+      function goal(seconds: number, r: IRoll): IAutoMovieHumanLimbGoal {
         const theta: number =
           (2 * Math.PI * cycles * seconds) / duration + r.phase[side];
         const radius: number = RADIUS * stature;
@@ -199,7 +209,10 @@ export namespace chiSau {
           r.centre[side],
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(UP, radius * Math.sin(theta)),
-            AutoMovieEngineVector3.scale(r.line, radius * (Math.cos(theta) - 1)),
+            AutoMovieEngineVector3.scale(
+              r.line,
+              radius * (Math.cos(theta) - 1),
+            ),
           ),
         );
         // Everyone's left forearm lies on top.
@@ -239,7 +252,7 @@ export namespace chiSau {
             AutoMovieEngineVector3.scale(UP, -over),
           ),
         };
-      };
+      }
       // The hand lies open on the partner's forearm, the thumb along it.
       const open: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
         side,
@@ -263,7 +276,11 @@ export namespace chiSau {
             w >= 1
               ? target
               : {
-                  point: AutoMovieEngineVector3.lerp(from.point, target.point, w),
+                  point: AutoMovieEngineVector3.lerp(
+                    from.point,
+                    target.point,
+                    w,
+                  ),
                   bend: AutoMovieEngineVector3.lerp(from.bend, target.bend, w),
                   ...(from.rotation === undefined
                     ? { rotation: target.rotation }
@@ -282,7 +299,7 @@ export namespace chiSau {
           };
         },
       };
-    };
+    }
 
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       {
@@ -300,12 +317,11 @@ export namespace chiSau {
         support: { kind: "ground" },
       },
     ];
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
-        clock,
-        primitives: [arm("left"), arm("right")],
-      });
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+      clock,
+      primitives: [arm("left"), arm("right")],
+    });
     return {
       ...composed,
       prepare: (): void => {
@@ -315,6 +331,10 @@ export namespace chiSau {
         composed.prepare?.();
       },
     };
+  }
+
+  interface IPlanPreparation {
+    roll?: IRoll;
   }
 }
 

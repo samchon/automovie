@@ -54,19 +54,16 @@ const CONTAINMENT_EPSILON: number = 1e-9;
  * Is a point inside or on a closed shell?
  *
  * The shell is not validated here, so its triples are admitted as the
- * arithmetic can read them: a triple naming a missing or non-finite vertex and
+ * arithmetic can read them: a triple naming a missing vertex and
  * a trailing incomplete triple are dropped before the winding query, which
  * would refuse them, and a shell with no triangle left contains nothing. For a
  * closed consistently wound shell, inward void walls cancel the outer winding
  * in the void, so the void reads empty.
  */
-const spaceShellContainsPoint: (
+function spaceShellContainsPoint(
   shell: IAutoMovieSpaceShell,
   point: IAutoMovieVector3,
-) => boolean = (
-  shell: IAutoMovieSpaceShell,
-  point: IAutoMovieVector3,
-): boolean => {
+): boolean {
   const positions: number[] = [];
   for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
     const corners: IAutoMovieVector3[] = [];
@@ -88,4 +85,4 @@ const spaceShellContainsPoint: (
     skin: null,
   })([point.x, point.y, point.z]);
   return answer.surface || answer.inside;
-};
+}

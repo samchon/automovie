@@ -1,4 +1,8 @@
-import { AutoMovieEngineFramingAimFraction, AutoMovieEngineFramingHeightFraction, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEngineFramingAimFraction,
+  AutoMovieEngineFramingHeightFraction,
+} from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
@@ -17,18 +21,20 @@ const AIM: number = HEIGHT * AutoMovieEngineFramingAimFraction.wide;
  * below is half its visible span. Staged straight back along +Z from the aim
  * point, so the staged bearing is +Z and the solved key's z IS the distance.
  */
-const camera: () => IAutoMovieCamera = (): IAutoMovieCamera => ({
-  id: "cam",
-  transform: {
-    translation: { x: 0, y: AIM, z: 10 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  fovY: 90,
-  near: 0.1,
-  far: 10_000,
-  depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-});
+function camera(): IAutoMovieCamera {
+  return {
+    id: "cam",
+    transform: {
+      translation: { x: 0, y: AIM, z: 10 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    fovY: 90,
+    near: 0.1,
+    far: 10_000,
+    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+  };
+}
 
 const WIDE: IAutoMovieCameraAction = {
   verb: "frame",
@@ -41,19 +47,20 @@ const WIDE: IAutoMovieCameraAction = {
 };
 
 /** How far back the solve stood the camera from its subject's aim point. */
-const framedDistance: (
+function framedDistance(
   subject: IAutoMovieFramedSubject,
   aspect?: number,
-) => number = (subject: IAutoMovieFramedSubject, aspect?: number): number => {
-  const clip: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> = AutoMovieEngineFilm.compileCameraMove({
-    clipId: "clip",
-    camera: camera(),
-    entries: [{ action: WIDE, subject }],
-    shotDuration: 2,
-    aspect,
-  });
+): number {
+  const clip: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> =
+    AutoMovieEngineFilm.compileCameraMove({
+      clipId: "clip",
+      camera: camera(),
+      entries: [{ action: WIDE, subject }],
+      shotDuration: 2,
+      aspect,
+    });
   return clip === null ? Number.NaN : clip.tracks[0]!.values[2]!;
-};
+}
 
 /** One body, standing where a crowd's box would be centred. */
 const FIGURE: IAutoMovieFramedSubject = {
@@ -63,12 +70,12 @@ const FIGURE: IAutoMovieFramedSubject = {
 };
 
 /** The same place, occupied by a mass `radius * 2` meters across. */
-const crowd: (radius: number) => IAutoMovieFramedSubject = (
-  radius: number,
-): IAutoMovieFramedSubject => ({
-  ...FIGURE,
-  radius,
-});
+function crowd(radius: number): IAutoMovieFramedSubject {
+  return {
+    ...FIGURE,
+    radius,
+  };
+}
 
 /** What the frame must show, as a multiple of the subject's own size. */
 const SHOWN: number = AutoMovieEngineFramingHeightFraction.wide;
@@ -77,10 +84,9 @@ const SHOWN: number = AutoMovieEngineFramingHeightFraction.wide;
 const VERTICAL: number = (HEIGHT * SHOWN) / 2;
 
 /** The horizontal fit for a mass `radius * 2` across, on a frame `aspect` wide. */
-const horizontal: (radius: number, aspect?: number) => number = (
-  radius: number,
-  aspect: number = 1,
-): number => (radius * 2 * SHOWN) / 2 / aspect;
+function horizontal(radius: number, aspect: number = 1): number {
+  return (radius * 2 * SHOWN) / 2 / aspect;
+}
 
 /**
  * A camera can frame a crowd: the framing distance is solved from the subject's

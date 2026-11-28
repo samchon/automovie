@@ -1,5 +1,7 @@
-import { vclose } from "../../internal/predicates";
-import { AutoMovieHumanF1Placement, AutoMovieHumanSegmentFrame } from "@automovie/human";
+import {
+  AutoMovieHumanF1Placement,
+  AutoMovieHumanSegmentFrame,
+} from "@automovie/human";
 import type {
   AutoMovieMatrix3Tuple,
   IAutoMovieHumanF1Placement,
@@ -8,18 +10,24 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { vclose } from "../../internal/predicates";
+
 /**
- * An invocation's segment chain places every descendant before any family,
- * port or source is built, without falling back to the stored person's chain.
+ * An invocation's segment chain places every descendant before any family, port
+ * or source is built, without falling back to the stored person's chain.
  *
  * Scenarios:
  *
- * 1. A made three-joint chain carries its translated root and quarter-turn parent to the grandchild's independently prescribed world point.
- * 2. A supplied pose replaces the parent's quarter-turn once; descendants follow the same chain without a second placement.
+ * 1. A made three-joint chain carries its translated root and quarter-turn parent
+ *    to the grandchild's independently prescribed world point.
+ * 2. A supplied pose replaces the parent's quarter-turn once; descendants follow
+ *    the same chain without a second placement.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public placement frame factory with a made chain and reads descendant frames; ignoring the invocation chain or applying its rotation twice fails.
  * @evidence contracts/development/testing.md#independent-expectations The expected translations follow a right-angle rotation of [3,0,0] to [0,3,0], added to the stated parent and root offsets; no generated figure supplies expectations.
- * @evidence contracts/development/common.md#meaningful-documentation A three-joint chain checks invocation ownership by applying the supplied root and parent pose to one grandchild frame exactly once.
+ * @evidence contracts/development/testing.md#distinguishing-cases Compares reference rotations with an explicit identity pose on the same chain and observes a grandchild, so moving a parent alone cannot pass.
+ * @evidence contracts/development/testing.md#execution-ownership Pure unit discovered as test_human_f1_chain_input; it builds three made joint records, no person, surface, reference or realization.
+ * @evidence contracts/development/common.md#meaningful-documentation States invocation ownership and the two numbered geometric scenarios.
  */
 export function test_human_f1_chain_input(): void {
   const chain: IAutoMovieHumanSegmentJoint[] = [
@@ -52,7 +60,10 @@ export function test_human_f1_chain_input(): void {
   ) => IAutoMovieHumanF1Placement.IFrames = AutoMovieHumanF1Placement.frames;
 
   // 1. The reference chain includes both the root translation and parent turn.
-  const reference: IAutoMovieHumanF1Placement.IFrames = frames(undefined, chain);
+  const reference: IAutoMovieHumanF1Placement.IFrames = frames(
+    undefined,
+    chain,
+  );
   const referenceChild: IAutoMovieHumanSegmentFrame | undefined =
     reference.get("child");
   TestValidator.predicate(

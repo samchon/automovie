@@ -9,11 +9,11 @@
  * Parameter least: Smallest count the operation can build from.
  * Parameter label: Name of the count in the diagnostic.
  */
-export const countAtLeast = (
+export function countAtLeast(
   value: number,
   least: number,
   label: string,
-): void => {
+): void {
   if (value < least)
     throw new Error(`${label} must be a safe integer >= ${least}`);
-};
+}

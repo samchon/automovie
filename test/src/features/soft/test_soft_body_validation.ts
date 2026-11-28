@@ -11,12 +11,10 @@ import { hasViolation, namedFacts } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
 /** A valid 3×3 panel every negative below is one property away from. */
-const sound: (
-  overrides?: Partial<IAutoMovieSoftBodyDomain>,
-) => IAutoMovieSoftBodyDomain = (
+function sound(
   overrides: Partial<IAutoMovieSoftBodyDomain> = {},
-): IAutoMovieSoftBodyDomain =>
-  softPanel({
+): IAutoMovieSoftBodyDomain {
+  return softPanel({
     columns: 3,
     rows: 3,
     overrides: {
@@ -56,25 +54,25 @@ const sound: (
       ...overrides,
     },
   });
+}
 
 /**
  * True when the changed domain includes a refusal of the named kind at the
  * requested path.
  */
-const refuses: (
+function refuses(
   overrides: Partial<IAutoMovieSoftBodyDomain>,
   kind: AutoMovieViolationKind,
   path: string,
-) => boolean = (
-  overrides: Partial<IAutoMovieSoftBodyDomain>,
-  kind: AutoMovieViolationKind,
-  path: string,
-): boolean =>
-  hasViolation(
-    AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain: sound(overrides) }),
+): boolean {
+  return hasViolation(
+    AutoMovieEngineSoftBody.validateSoftBodyDomain({
+      domain: sound(overrides),
+    }),
     kind,
     path,
   );
+}
 
 /**
  * Selected soft-body authoring mistakes produce located field refusals, while a
@@ -151,7 +149,9 @@ export function test_soft_body_validation(): void {
         "tooMany",
         (): boolean =>
           hasViolation(
-            AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain: oversized }),
+            AutoMovieEngineSoftBody.validateSoftBodyDomain({
+              domain: oversized,
+            }),
             "range",
             "$input.lattice",
           ),
@@ -195,13 +195,13 @@ export function test_soft_body_validation(): void {
     },
   );
 
-  const solver: (
+  function solver(
     patch: Partial<IAutoMovieSoftBodyDomain["solver"]>,
-  ) => Partial<IAutoMovieSoftBodyDomain> = (
-    patch: Partial<IAutoMovieSoftBodyDomain["solver"]>,
-  ): Partial<IAutoMovieSoftBodyDomain> => ({
-    solver: { ...sound().solver, ...patch },
-  });
+  ): Partial<IAutoMovieSoftBodyDomain> {
+    return {
+      solver: { ...sound().solver, ...patch },
+    };
+  }
   TestValidator.equals(
     "solver settings are named",
     namedFacts([
@@ -263,21 +263,21 @@ export function test_soft_body_validation(): void {
     },
   );
 
-  const stacked: () => IAutoMovieSoftBodyDomain =
-    (): IAutoMovieSoftBodyDomain => {
-      const rest: number[] = sound().rest.slice();
-      rest[3] = rest[0];
-      rest[4] = rest[1];
-      rest[5] = rest[2];
-      return sound({ rest, anchors: [], states: [], colliders: [] });
-    };
+  function stacked(): IAutoMovieSoftBodyDomain {
+    const rest: number[] = sound().rest.slice();
+    rest[3] = rest[0];
+    rest[4] = rest[1];
+    rest[5] = rest[2];
+    return sound({ rest, anchors: [], states: [], colliders: [] });
+  }
   TestValidator.equals(
     "coincident rest particles are named on both lattice axes",
     namedFacts([
       [
         "solvedAnyway",
         (): boolean => {
-          const state: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(stacked(), 2);
+          const state: IAutoMovieSoftBodyState =
+            AutoMovieEngineSoftBody.simulateSoftBody(stacked(), 2);
           return Object.is(state.positions[0], state.positions[3]);
         },
       ],

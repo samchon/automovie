@@ -1,12 +1,10 @@
-import {
-  QuadrupedSwingChord
-} from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedSwingChord";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { QuadrupedSwingChord } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedSwingChord";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -48,8 +46,16 @@ export function test_archetypes_internal_quadruped_swing_chord(): void {
   };
   const lift: IAutoMovieVector3 = { x: 3, y: 5, z: -1 };
   const land: IAutoMovieVector3 = { x: -1, y: 7, z: 2 };
-  const sample = (amount: number): IAutoMovieVector3 =>
-    QuadrupedSwingChord.carried(current, lift, released, land, touched, amount);
+  function sample(amount: number): IAutoMovieVector3 {
+    return QuadrupedSwingChord.carried(
+      current,
+      lift,
+      released,
+      land,
+      touched,
+      amount,
+    );
+  }
   TestValidator.predicate(
     "body-carried midpoint with world height",
     vclose(sample(1 / 2), { x: 19 / 2, y: 6, z: 19 }, POSITION_ROUNDING),

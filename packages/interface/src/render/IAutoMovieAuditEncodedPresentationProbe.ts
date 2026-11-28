@@ -5,7 +5,11 @@
  */
 export interface IAutoMovieAuditEncodedPresentationProbe {
   /** Streams reported for the delivered media file. */
-  streams: readonly {
+  streams: readonly IAutoMovieAuditEncodedPresentationProbe.IStream[];
+}
+
+export namespace IAutoMovieAuditEncodedPresentationProbe {
+  export interface IStream {
     /** FFprobe stream kind. */ codec_type: string;
     /** FFprobe codec name. */ codec_name: string;
     /** Video width in pixels, when present. */ width?: number;
@@ -16,5 +20,5 @@ export interface IAutoMovieAuditEncodedPresentationProbe {
     /** Stream time base as a rational string. */ time_base: string;
     /** Duration in native time-base ticks. */ duration_ts: number | string;
     /** Stream start time in seconds. */ start_time: string;
-  }[];
+  }
 }

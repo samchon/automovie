@@ -52,7 +52,7 @@ export function prepareCardinalWristChord(
     const yy: number = y * y;
     const zz: number = z * z;
     const squared: number = xx + yy + zz + w * w;
-    if (!(squared >= 0.5 && squared <= 2)) return 0;
+    if (squared < 0.5 || squared > 2) return 0;
     const scale: number = 2 / squared;
     const dotA: number = abd(
       1 - scale * (xx + zz),
@@ -108,7 +108,7 @@ function arc(
   const b: number = sign * range.max * AutoMovieEngineQuaternion.DEG2RAD;
   const low: number = Math.min(a, b);
   const high: number = Math.max(a, b);
-  if (!(low >= -2 * Math.PI && high <= 2 * Math.PI && high - low < Math.PI))
+  if (low < -2 * Math.PI || high > 2 * Math.PI || high - low >= Math.PI)
     return undefined;
   const lowX: number = Math.cos(low);
   const lowY: number = Math.sin(low);

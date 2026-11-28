@@ -1,15 +1,15 @@
 import { HumanDefence as HumanDefenceSource } from "../lexicon/internal/HumanDefence";
+import { HUMAN_DEFENCE_CHECK_KICK } from "../lexicon/presets/HUMAN_DEFENCE_CHECK_KICK";
+import { HUMAN_DEFENCE_COVER } from "../lexicon/presets/HUMAN_DEFENCE_COVER";
+import { HUMAN_DEFENCE_ELBOW_BLOCK } from "../lexicon/presets/HUMAN_DEFENCE_ELBOW_BLOCK";
+import { HUMAN_DEFENCE_HAND_PARRY } from "../lexicon/presets/HUMAN_DEFENCE_HAND_PARRY";
+import { HUMAN_DEFENCE_HIGH_BLOCK } from "../lexicon/presets/HUMAN_DEFENCE_HIGH_BLOCK";
+import { HUMAN_DEFENCE_ROLL_UNDER } from "../lexicon/presets/HUMAN_DEFENCE_ROLL_UNDER";
+import { HUMAN_DEFENCE_SLIP } from "../lexicon/presets/HUMAN_DEFENCE_SLIP";
+import { HUMAN_DEFENCE_SWAY_BACK } from "../lexicon/presets/HUMAN_DEFENCE_SWAY_BACK";
 import { DefenceOutcome as DefenceOutcomeSource } from "../striking/internal/DefenceOutcome";
 import { defend as defendLaw } from "../striking/internal/defend";
 import { guard as guardLaw } from "../striking/internal/guard";
-import { HUMAN_DEFENCE_CHECK_KICK } from "./presets/HUMAN_DEFENCE_CHECK_KICK";
-import { HUMAN_DEFENCE_COVER } from "./presets/HUMAN_DEFENCE_COVER";
-import { HUMAN_DEFENCE_ELBOW_BLOCK } from "./presets/HUMAN_DEFENCE_ELBOW_BLOCK";
-import { HUMAN_DEFENCE_HAND_PARRY } from "./presets/HUMAN_DEFENCE_HAND_PARRY";
-import { HUMAN_DEFENCE_HIGH_BLOCK } from "./presets/HUMAN_DEFENCE_HIGH_BLOCK";
-import { HUMAN_DEFENCE_ROLL_UNDER } from "./presets/HUMAN_DEFENCE_ROLL_UNDER";
-import { HUMAN_DEFENCE_SLIP } from "./presets/HUMAN_DEFENCE_SLIP";
-import { HUMAN_DEFENCE_SWAY_BACK } from "./presets/HUMAN_DEFENCE_SWAY_BACK";
 
 /**
  * Defending against a strike: blocking, parrying and the guard.
@@ -44,9 +44,9 @@ import { HUMAN_DEFENCE_SWAY_BACK } from "./presets/HUMAN_DEFENCE_SWAY_BACK";
  * - `DefenceOutcome`: Whether a defence is in time, late or fails against one
  *   strike, decided from the two performers' timing before any geometry, and
  *   how a forced outcome is realised with plausible human timing.
- * - `HumanDefence`: The defences as rows on the grammar: each named defence is a
- *   row of `defend`, the law that owns the defender's role and the outcome
- *   shared with the strike it answers, and the brace a row of `brace`, a base
+ * - `Lexicon`: The defences as rows on the grammar: each named defence is a row
+ *   of `defend`, the law that owns the defender's role and the outcome shared
+ *   with the strike it answers, and the brace a row of `brace`, a base
  *   adaptation.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
@@ -191,7 +191,7 @@ export namespace AutoMovieMotionHumanDefence {
    * `AutoMovieMotionHumanDefence` (`COVER`, `SLIP` and the rest), so the values
    * are written once.
    */
-  export import HumanDefence = HumanDefenceSource;
+  export import Lexicon = HumanDefenceSource;
 
   /**
    * The checkKick preset: a kick checked with the raised shin. Spread into

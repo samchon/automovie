@@ -13,8 +13,8 @@ import {
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
-import { renderSubjectOfShot } from "./renderSubjectOfShot";
 import { compareRenderIds } from "./compareRenderIds";
+import { renderSubjectOfShot } from "./renderSubjectOfShot";
 
 /*
  * Read a compiled shot as the complete drawable world one frame commits to.
@@ -161,31 +161,26 @@ export function renderSubjectOfCompiledShot(
  * of array order, or two runs of the same shot would attribute one pond to two
  * rooms and derive two different palettes for one frame.
  */
-const bindingOf: <Entry extends { id: string }>(
+function bindingOf<Entry extends { id: string }>(
   entries: readonly Entry[],
   drawable: (entry: Entry) => string,
-) => Map<string, Entry> = <Entry extends { id: string }>(
-  entries: readonly Entry[],
-  drawable: (entry: Entry) => string,
-): Map<string, Entry> => {
+): Map<string, Entry> {
   const index: Map<string, Entry> = new Map<string, Entry>();
   for (const entry of [...entries].sort((left: Entry, right: Entry): number =>
     compareRenderIds(left.id, right.id),
   ))
     if (!index.has(drawable(entry))) index.set(drawable(entry), entry);
   return index;
-};
+}
 
 /*
  * The semantic id of the building space a binding hangs its drawable in.
  */
-const spaceOwner: (
+function spaceOwner(
   environment: string | undefined,
   space: string | undefined,
-) => string | null = (
-  environment: string | undefined,
-  space: string | undefined,
-): string | null =>
-  environment === undefined || space === undefined
+): string | null {
+  return environment === undefined || space === undefined
     ? null
     : `space:${environment}/${space}`;
+}

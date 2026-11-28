@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -64,14 +67,15 @@ export namespace HumanGraspWorn {
       AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(world.rotation, tip.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            world.rotation,
+            tip.frame.translation,
+          ),
         ),
         props.wrist.point,
       ),
     );
-    const keyed: (degrees: number) => IAutoMovieMotionHumanHand.IWrist = (
-      degrees: number,
-    ): IAutoMovieMotionHumanHand.IWrist => {
+    function keyed(degrees: number): IAutoMovieMotionHumanHand.IWrist {
       const worn: IAutoMovieRigidTransform = HumanWorn.frame(
         context.body,
         context.entry.posture,
@@ -79,9 +83,10 @@ export namespace HumanGraspWorn {
         at,
         degrees,
       );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(worn.rotation, turn),
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(worn.rotation, turn),
+        );
       return {
         point: AutoMovieEngineVector3.subtract(
           worn.position,
@@ -89,7 +94,7 @@ export namespace HumanGraspWorn {
         ),
         rotation,
       };
-    };
+    }
     // A turn's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
     // fit takes the least hand error, then the least strain, in its own
     // sweep; the hanging arm's place is only where no place is legal.
@@ -104,7 +109,7 @@ export namespace HumanGraspWorn {
     // would lie inside the body there, added as a cost. Each turn is
     // fitted once, however often the search comes back to it.
     const fitted: Map<number, number> = new Map();
-    const missed: (degrees: number) => number = (degrees: number): number => {
+    function missed(degrees: number): number {
       const known: number | undefined = fitted.get(degrees);
       if (known !== undefined) return known;
       const wrist: IAutoMovieMotionHumanHand.IWrist = keyed(degrees);
@@ -129,14 +134,17 @@ export namespace HumanGraspWorn {
           AutoMovieEngineVector3.subtract(
             AutoMovieEngineVector3.add(
               hand.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket),
+              AutoMovieEngineQuaternion.rotateVector(
+                hand.worldRotation,
+                socket,
+              ),
             ),
             site,
           ),
         ) - kept;
       fitted.set(degrees, miss);
       return miss;
-    };
+    }
     // A round thing's turn about the region is a wrapped freedom of the
     // shared chooser, tried every `ROUND` degrees round, nearest facing
     // the body's way first; any other is worn facing it.
@@ -170,7 +178,10 @@ export namespace HumanGraspWorn {
           AutoMovieEngineVector3.subtract(
             AutoMovieEngineVector3.add(
               hand.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket),
+              AutoMovieEngineQuaternion.rotateVector(
+                hand.worldRotation,
+                socket,
+              ),
             ),
             site,
           ),

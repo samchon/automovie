@@ -7,10 +7,10 @@ import { TestValidator } from "@nestia/e2e";
 
 /**
  * A body is handed from physics to its push response only when its joints hold
- * together (`AutoMovieEnginePhysicalSpanPose.admissible`): every joint's two anchors, its
- * parent frame on the parent's pose and its child frame on the child's, within
- * the handoff's linear error of each other, the envelope an ownership return
- * starts inside (`assertPhysicalReturnPath`).
+ * together (`AutoMovieEnginePhysicalSpanPose.admissible`): every joint's two
+ * anchors, its parent frame on the parent's pose and its child frame on the
+ * child's, within the handoff's linear error of each other, the envelope an
+ * ownership return starts inside (`assertPhysicalReturnPath`).
  *
  * Scenarios, a thigh and shank joined at a knee 0.45 m below the thigh's
  * origin:
@@ -41,16 +41,24 @@ export function test_engine_physics_physical_span_pose_handoff(): void {
     },
     axes: [],
   };
-  const pose = (
+  function pose(
     x: number,
     y: number,
     z: number,
     rotation: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 },
-  ): IAutoMovieRigidTransform => ({ position: { x, y, z }, rotation });
-  const admissible = (
+  ): IAutoMovieRigidTransform {
+    return { position: { x, y, z }, rotation };
+  }
+  function admissible(
     poses: Record<string, IAutoMovieRigidTransform>,
     limit: number,
-  ): boolean => AutoMovieEnginePhysicalSpanPose.admissible({ joints: [knee], poses, limit });
+  ): boolean {
+    return AutoMovieEnginePhysicalSpanPose.admissible({
+      joints: [knee],
+      poses,
+      limit,
+    });
+  }
 
   // 1. Meeting anchors.
   TestValidator.predicate(

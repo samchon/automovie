@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineValidation,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCapsuleProxy,
@@ -34,10 +37,12 @@ export function test_engine_validation_validate_capsule(): void {
     "hips",
     "spine",
   ]);
-  const judge = (
-    capsule: IAutoMovieCapsuleProxy,
-  ): { valid: boolean; findings: string[][] } => {
-    const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  function judge(capsule: IAutoMovieCapsuleProxy): {
+    valid: boolean;
+    findings: string[][];
+  } {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
     const valid: boolean = AutoMovieEngineValidation.validateCapsule(
       capsule,
       "$c",
@@ -54,7 +59,7 @@ export function test_engine_validation_validate_capsule(): void {
         ],
       ),
     };
-  };
+  }
   TestValidator.equals(
     "each capsule's verdict",
     [

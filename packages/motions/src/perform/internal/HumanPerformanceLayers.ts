@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanSegment } from "./HumanSegment";
 
 /*
@@ -18,11 +19,21 @@ import { HumanSegment } from "./HumanSegment";
  * scheduled layer placed between two of them.
  */
 export namespace HumanPerformanceLayers {
+  // Absolute film seconds can be read even before referenced actions are
+  // placed. A bare number and a saved untagged reference take their tags.
+  export function clock(
+    at: AutoMovieMotionHumanScheduledInstant,
+  ): AutoMovieMotionHumanScheduledInstant.Source {
+    if (typeof at === "number") return { type: "film", seconds: at };
+    if (at.type === undefined) return { ...at, type: "reference" };
+    return at;
+  }
+
   /*
    * The film second of an instant: a second as given, or a named instant of an
    * anchored action or of a cue track. An action contributes only the events
    * it plays within its realized interval, including its exact cut instant.
-   * Parameter at: The instant.
+   * Parameter input: The instant.
    * Parameter entries: Earlier schedule entries available while placing an action.
    * Returns: The film second.
    * When nothing is anchored or tracked under the name,
@@ -30,10 +41,11 @@ export namespace HumanPerformanceLayers {
    */
   export function instant(
     self: IAutoMovieMotionHumanPerformanceState,
-    at: AutoMovieMotionHumanScheduledInstant,
+    input: AutoMovieMotionHumanScheduledInstant,
     entries?: readonly IAutoMovieScheduleEntry[],
   ): number {
-    if (typeof at === "number") return at;
+    const at: AutoMovieMotionHumanScheduledInstant.Source = clock(input);
+    if (at.type === "film") return at.seconds;
     const placed = self.anchors.get(at.of);
     // A layer's instants are known once its window is placed; a layer later
     // in a person's list, or one that waits for an action, is not placed
@@ -82,6 +94,8 @@ export namespace HumanPerformanceLayers {
             (e: IAutoMovieScheduleEntry): boolean => e.index === placed.entry,
           );
     let events: readonly IAutoMovieScheduleCue[] = track ?? [];
+    let lost: IAutoMovieScheduleCue | undefined;
+    let stopped: number = 0;
     if (placed !== undefined) {
       const start: number = placed.entryTime;
       const end: number =
@@ -96,24 +110,19 @@ export namespace HumanPerformanceLayers {
             : start) + (at.offset ?? 0)
         );
       }
-      // Placement stores plan events on the film clock. Reuse that conversion
-      // so an exact cut and the event defining it compare as the same second.
-      const planned: readonly IAutoMovieScheduleCue[] =
-        entry?.events ??
-        placed.plan.events.map(
-          (e): IAutoMovieScheduleCue => ({
-            name: e.name,
-            seconds: placed.start + e.share * placed.plan.duration,
-          }),
-        );
       events = [
         { name: "start", seconds: start },
-        ...planned.filter(
-          (event: IAutoMovieScheduleCue): boolean =>
-            event.seconds >= start && event.seconds <= end,
-        ),
+        ...HumanPerformanceActionEvents.played(placed, end, entry?.events),
         { name: "end", seconds: end },
       ];
+      stopped = end;
+      lost = HumanPerformanceActionEvents.abandoned(
+        placed,
+        end,
+        at.event,
+        at.index ?? 0,
+        entry?.events,
+      );
     }
     const found: IAutoMovieScheduleCue | undefined = events.filter(
       (e: IAutoMovieScheduleCue): boolean => e.name === at.event,
@@ -132,8 +141,16 @@ export namespace HumanPerformanceLayers {
             ),
           ],
         },
-        reason: `${at.of} has no such instant`,
-        fix: "name one of its events, or a lower index of a repeated one",
+        // A planned event the realized action never reaches is abandoned,
+        // not misspelled: say when the action stopped before it.
+        reason:
+          lost === undefined
+            ? `${at.of} has no such instant`
+            : HumanPerformanceActionEvents.unplayed(at.of, lost, stopped),
+        fix:
+          lost === undefined
+            ? "name one of its events, or a lower index of a repeated one"
+            : HumanPerformanceActionEvents.REPLAY,
       });
     return found.seconds + (at.offset ?? 0);
   }
@@ -179,17 +196,20 @@ export namespace HumanPerformanceLayers {
         ? self.schedule.duration
         : HumanPerformanceLayers.instant(self, scheduled.to);
     const layer: IAutoMovieMotionHumanLayer =
-      typeof scheduled.layer === "function"
-        ? scheduled.layer({ from, to })
-        : scheduled.layer;
-    const located = (
+      scheduled.type === "factory"
+        ? scheduled.factory({ from, to })
+        : typeof scheduled.layer === "function"
+          ? scheduled.layer({ from, to })
+          : scheduled.layer;
+    function located(
       refusal: IAutoMovieMotionHumanRefusal.IProps,
-    ): IAutoMovieMotionHumanRefusal =>
-      new AutoMovieMotionHumanRefusal({
+    ): IAutoMovieMotionHumanRefusal {
+      return new AutoMovieMotionHumanRefusal({
         performer: person.performer.subject,
         ...refusal,
       });
-    if (!(to > from))
+    }
+    if (to <= from)
       throw located({
         kind: "parameter",
         axis: "layers",

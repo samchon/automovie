@@ -2,11 +2,16 @@ import type {
   IAutoMovieCaptureCellRecord,
   IAutoMovieCaptureRecord,
   IAutoMovieCaptureTime,
+  IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionTrail,
+  IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 
+import { AutoMovieEngineFrameClock } from "../film/AutoMovieEngineFrameClock";
+import { AutoMovieEnginePicture } from "./AutoMovieEnginePicture";
 import { readCaptureMotionTrails } from "./internal/readCaptureMotionTrails";
+import { readStoredWorldRoot } from "./internal/readStoredWorldRoot";
 
 /** Admit stored capture journals and expose the data each reader can use. */
 export namespace AutoMovieEngineCaptureRecord {
@@ -44,10 +49,145 @@ export namespace AutoMovieEngineCaptureRecord {
   }
 
   /**
+   * Read the still addresses and source clock of a complete capture record.
+   *
+   * A legacy journal without sheets or a diagnostic audit still qualifies when
+   * it names its subject and drawn cells. Returns null for a record that is not
+   * complete or lacks a subject name or rows.
+   *
+   * @param value Parsed bytes of a capture record.
+   * @returns The retained stills and source, or null.
+   */
+  export function retainedFrames(value: unknown): IRetainedFrames | null {
+    const record: IRecord | null = readRecord(fieldsOf(value));
+    if (record?.type !== "complete") return null;
+    const { subject, rows, video }: IFields = record.fields;
+    const name: unknown = fieldsOf(subject)?.name;
+    if (typeof name !== "string" || !Array.isArray(rows)) return null;
+    const stills: IRetainedStill[] = [];
+    for (const value of rows) {
+      const raw: IFields | null = fieldsOf(value);
+      if (raw === null || raw.success !== true || !hasCellAddress(raw))
+        continue;
+      // An unusable file still occupies its address. A second row cannot
+      // qualify that frame merely because the first row's file was malformed.
+      stills.push({
+        view: raw.view,
+        pass: raw.pass,
+        time: raw.time,
+        camera: typeof raw.camera === "string" ? raw.camera : null,
+        file: isFileName(raw.file) ? raw.file : null,
+        ...(AutoMovieEnginePicture.isRawSha256(raw.fileSha256)
+          ? { fileSha256: raw.fileSha256 }
+          : {}),
+      });
+    }
+    return {
+      subject: name,
+      stills,
+      source:
+        video === null || video === undefined
+          ? { type: "drawn" }
+          : { type: "video", clock: readRetainedVideoClock(video) },
+    };
+  }
+
+  /** The stills of a complete capture and the source that produced them. */
+  export interface IRetainedFrames {
+    /** Recorded subject name. */
+    readonly subject: string;
+
+    /** Every drawn cell, in record order. */
+    readonly stills: readonly IRetainedStill[];
+
+    /** A drawn subject or a decoded video with its clock. */
+    readonly source: IRetainedSource;
+  }
+
+  /** One drawn cell's address, camera and stored file. */
+  export interface IRetainedStill
+    extends IAutoMovieCaptureRecord.IObservedCellAddress {
+    /** Recorded camera JSON, or null when absent. */
+    readonly camera: string | null;
+
+    /** Plain stored still name, or null when the row names none. */
+    readonly file: string | null;
+
+    /** SHA-256 of the stored still's bytes, when recorded. */
+    readonly fileSha256?: string;
+  }
+
+  /** Where the retained stills came from. */
+  export type IRetainedSource = IDrawnSource | IVideoSource;
+
+  /** Stills drawn from a subject. */
+  export interface IDrawnSource {
+    /** Selects a drawn subject. */
+    readonly type: "drawn";
+  }
+
+  /** Stills decoded from a video file. */
+  export interface IVideoSource {
+    /** Selects a decoded video. */
+    readonly type: "video";
+
+    /** The decoder's presentation clock, or why it is unusable. */
+    readonly clock: IRetainedVideoClock;
+  }
+
+  /** An exact decoder clock or the reason none is available. */
+  export type IRetainedVideoClock = IExactClock | IUnusableClock;
+
+  /** Presentation timestamps bound to one file and stream. */
+  export interface IExactClock {
+    /** The extraction recorded every selected frame's ticks. */
+    readonly success: true;
+
+    /** SHA-256 of the decoded file. */
+    readonly fileSha256: string;
+
+    /** Absolute decoded stream index. */
+    readonly streamIndex: number;
+
+    /** Timestamp of each native frame index. */
+    readonly times: ReadonlyMap<
+      number,
+      IAutoMovieDeliveryContentAudit.ITimestamp
+    >;
+  }
+
+  /** A decoded record whose clock cannot address its frames. */
+  export interface IUnusableClock {
+    /** No exact clock is available. */
+    readonly success: false;
+
+    /** The clock is absent, or names an invalid or repeated frame. */
+    readonly reason: "missing" | "invalid-frame";
+  }
+
+  /**
+   * Read a complete capture record for a retained world-root comparison.
+   *
+   * @param value Parsed bytes of a capture record.
+   * @returns The subject clock, rows, files, measured root and played cue, or
+   *   null when the record is not a complete comparable round.
+   */
+  export function worldRoot(
+    value: unknown,
+  ): IAutoMovieRetainedWorldRootComparison.IAdmittedRecord | null {
+    const fields: IFields | null = fieldsOf(value);
+    const admitted: IAutoMovieCaptureRecord.IComparison | null =
+      comparison(value);
+    return fields === null || admitted === null
+      ? null
+      : readStoredWorldRoot(fields, admitted);
+  }
+
+  /**
    * Read diagnostic evidence from a complete round. Older observations can omit
    * sheet layout and audit counters; they still need usable cell clocks,
-   * coverage, findings, and still identities. Coverage can retain the paths
-   * and static or swept basis the checker supplied. Drawn rows can carry
+   * coverage, findings, and still identities. Coverage can retain the paths and
+   * static or swept basis the checker supplied. Drawn rows can carry
    * source-backed motion trail segments with aligned clocks and positions.
    * Malformed retained trails make the record unreadable. Hash and scope
    * verification are the consumer's responsibility.
@@ -57,10 +197,10 @@ export namespace AutoMovieEngineCaptureRecord {
   ): IAutoMovieCaptureRecord.IObservation {
     const raw: IFields | null = fieldsOf(value);
     if (raw === null || (raw.type === undefined && raw.state === undefined))
-      return { type: "unobserved", reason: "missing" };
+      return { success: false, reason: "missing" };
     const record: IRecord | null = readRecord(raw);
     if (record?.type !== "complete")
-      return { type: "unobserved", reason: "unfinished" };
+      return { success: false, reason: "unfinished" };
     const { subject, rows, diagnostics, comparison }: IFields = record.fields;
     const name: unknown = fieldsOf(subject)?.name;
     if (
@@ -68,20 +208,20 @@ export namespace AutoMovieEngineCaptureRecord {
       !Array.isArray(rows) ||
       !hasObservations(diagnostics)
     )
-      return { type: "unobserved", reason: "malformed" };
+      return { success: false, reason: "malformed" };
 
     const admitted: IAutoMovieCaptureRecord.IObservationCell[] = [];
     for (const row of rows) {
       const cell: IAutoMovieCaptureRecord.IObservationCell | null =
         readCell(row);
-      if (cell === null) return { type: "unobserved", reason: "malformed" };
+      if (cell === null) return { success: false, reason: "malformed" };
       admitted.push(cell);
     }
     const unmatched: readonly IAutoMovieCaptureRecord.IUnmatchedError[] | null =
       readUnmatchedErrors(comparison);
-    if (unmatched === null) return { type: "unobserved", reason: "malformed" };
+    if (unmatched === null) return { success: false, reason: "malformed" };
     return {
-      type: "observed",
+      success: true,
       subject: name,
       rows: admitted,
       coverage: diagnostics.coverage,
@@ -137,13 +277,48 @@ function readRecord(fields: IFields | null): IRecord | null {
 }
 
 /*
- * Check time on a finite subject clock, with an optional known grid index.
+ * Read an available decoder clock once and keep the exact native ticks.
+ */
+function readRetainedVideoClock(
+  video: unknown,
+): AutoMovieEngineCaptureRecord.IRetainedVideoClock {
+  const presentation: IFields | null = fieldsOf(fieldsOf(video)?.presentation);
+  if (presentation === null || presentation.success !== true)
+    return { success: false, reason: "missing" };
+  const { fileSha256, streamIndex, timeBase, frames }: IFields = presentation;
+  if (
+    !AutoMovieEnginePicture.isRawSha256(fileSha256) ||
+    !isCount(streamIndex) ||
+    !AutoMovieEngineFrameClock.isRatio(timeBase) ||
+    !Array.isArray(frames)
+  )
+    return { success: false, reason: "missing" };
+
+  const times: Map<number, IAutoMovieDeliveryContentAudit.ITimestamp> =
+    new Map();
+  for (const frame of frames) {
+    const point: IFields | null = fieldsOf(frame);
+    if (
+      point === null ||
+      !isCount(point.frame) ||
+      typeof point.ticks !== "number" ||
+      !Number.isSafeInteger(point.ticks) ||
+      times.has(point.frame)
+    )
+      return { success: false, reason: "invalid-frame" };
+    times.set(point.frame, { ticks: point.ticks, timeBase });
+  }
+  return { success: true, fileSha256, streamIndex, times };
+}
+
+/*
+ * Check time on a subject clock, with an optional known grid index.
  */
 function isCellTime(value: unknown): value is IAutoMovieCaptureTime {
   const fields: IFields | null = fieldsOf(value);
   return (
     fields !== null &&
-    Number.isFinite(fields.seconds) &&
+    typeof fields.seconds === "number" &&
     (fields.frame === null || isCount(fields.frame))
   );
 }
@@ -168,7 +343,7 @@ interface IStoredStill {
   /*
    * The record's successful draw state.
    */
-  readonly state: "drawn";
+  readonly success: true;
   /*
    * A plain stored still name.
    */
@@ -192,11 +367,12 @@ interface IStoredStill {
  */
 function isStill(row: IFields): row is IFields & IStoredStill {
   return (
-    row.state === "drawn" &&
+    row.success === true &&
     AutoMovieEngineCaptureRecord.isFileName(row.file) &&
     (row.hash === undefined || typeof row.hash === "string") &&
     (row.fileSha256 === undefined || typeof row.fileSha256 === "string") &&
-    (row.motionTrails === undefined || readCaptureMotionTrails(row.motionTrails, isTime))
+    (row.motionTrails === undefined ||
+      readCaptureMotionTrails(row.motionTrails, isTime))
   );
 }
 
@@ -210,18 +386,22 @@ function readCell(
   if (row === null || !hasCellAddress(row)) return null;
   const { view, pass, time }: IAutoMovieCaptureRecord.IObservedCellAddress =
     row;
-  if (row.state === "failed")
-    return row.motionTrails === undefined ? { type: "failed", view, pass, time } : null;
+  if (row.success === false)
+    return row.motionTrails === undefined
+      ? { success: false, view, pass, time }
+      : null;
   if (!isStill(row)) return null;
   return {
-    type: "drawn",
+    success: true,
     view,
     pass,
     time,
     file: row.file,
     ...(row.hash === undefined ? {} : { hash: row.hash }),
     ...(row.fileSha256 === undefined ? {} : { fileSha256: row.fileSha256 }),
-    ...(row.motionTrails === undefined ? {} : { motionTrails: row.motionTrails }),
+    ...(row.motionTrails === undefined
+      ? {}
+      : { motionTrails: row.motionTrails }),
   };
 }
 
@@ -250,7 +430,7 @@ function isComparisonCell(
     )
   )
     return false;
-  if (row.state === "failed")
+  if (row.success === false)
     return typeof row.cause === "string" && row.motionTrails === undefined;
   return (
     isStill(row) &&
@@ -346,7 +526,7 @@ function isTime(value: unknown): boolean {
   const fields: IFields | null = fieldsOf(value);
   if (
     fields === null ||
-    !Number.isFinite(fields.filmSeconds) ||
+    typeof fields.filmSeconds !== "number" ||
     (fields.outputFrame !== undefined && !isCount(fields.outputFrame))
   )
     return false;
@@ -355,12 +535,12 @@ function isTime(value: unknown): boolean {
   return (
     shot !== null &&
     typeof shot.path === "string" &&
-    Number.isFinite(shot.seconds)
+    typeof shot.seconds === "number"
   );
 }
 
 /*
- * Check one finite, ordered witness or uncovered interval.
+ * Check one ordered witness or uncovered interval.
  */
 function isInterval(
   value: unknown,
@@ -370,8 +550,6 @@ function isInterval(
     fields !== null &&
     typeof fields.from === "number" &&
     typeof fields.to === "number" &&
-    Number.isFinite(fields.from) &&
-    Number.isFinite(fields.to) &&
     fields.from <= fields.to
   );
 }
@@ -396,7 +574,7 @@ function isObservation(value: unknown): boolean {
       finding.confidence === "confirmed") &&
     typeof finding.message === "string" &&
     (witness.time === undefined || isTime(witness.time)) &&
-    (witness.rank === undefined || Number.isFinite(witness.rank)) &&
+    (witness.rank === undefined || typeof witness.rank === "number") &&
     (witness.interval === undefined || isInterval(witness.interval)) &&
     (witness.point === undefined || isPoint(witness.point)) &&
     (witness.measurements === undefined ||
@@ -412,9 +590,9 @@ function isPoint(value: unknown): boolean {
   const fields: IFields | null = fieldsOf(value);
   return (
     fields !== null &&
-    Number.isFinite(fields.x) &&
-    Number.isFinite(fields.y) &&
-    Number.isFinite(fields.z)
+    typeof fields.x === "number" &&
+    typeof fields.y === "number" &&
+    typeof fields.z === "number"
   );
 }
 
@@ -427,10 +605,10 @@ function isMeasurement(value: unknown): boolean {
     fields !== null &&
     typeof fields.name === "string" &&
     typeof fields.unit === "string" &&
-    (typeof fields.value === "string" || Number.isFinite(fields.value)) &&
+    (typeof fields.value === "string" || typeof fields.value === "number") &&
     (fields.limit === undefined ||
       typeof fields.limit === "string" ||
-      Number.isFinite(fields.limit))
+      typeof fields.limit === "number")
   );
 }
 
@@ -473,12 +651,17 @@ function isCoverage(value: unknown): boolean {
     typeof coverage.required === "boolean" &&
     (coverage.paths === undefined ||
       (Array.isArray(coverage.paths) &&
-        coverage.paths.every((path: unknown) => typeof path === "string" && path.trim() !== ""))) &&
-    (coverage.basis === undefined || coverage.basis === "static" || coverage.basis === "swept") &&
-    (coverage.status === "checked" ||
-      ((coverage.status === "deferred" ||
-        coverage.status === "unsupported" ||
-        coverage.status === "excluded") &&
+        coverage.paths.every(
+          (path: unknown) => typeof path === "string" && path.trim() !== "",
+        ))) &&
+    (coverage.basis === undefined ||
+      coverage.basis === "static" ||
+      coverage.basis === "swept") &&
+    (coverage.success === true ||
+      (coverage.success === false &&
+        (coverage.type === "deferred" ||
+          coverage.type === "unsupported" ||
+          coverage.type === "excluded") &&
         typeof coverage.reason === "string"))
   );
 }
@@ -494,9 +677,9 @@ function readUnmatchedErrors(
   const comparison: IFields | null = fieldsOf(value);
   if (comparison === null) return null;
   const findings: IFields | null = fieldsOf(comparison.findings);
-  if (comparison.findings === undefined || findings?.state === "omitted")
+  if (comparison.findings === undefined || findings?.success === false)
     return [];
-  if (findings?.state !== "compared" || !Array.isArray(findings.entries))
+  if (findings?.success !== true || !Array.isArray(findings.entries))
     return null;
   const errors: IAutoMovieCaptureRecord.IUnmatchedError[] = [];
   for (const value of findings.entries) {

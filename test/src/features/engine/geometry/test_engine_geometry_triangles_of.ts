@@ -1,9 +1,7 @@
-import {
-  trianglesOf
-} from "../../../../../packages/engine/src/geometry/planar-region/internal/trianglesOf";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { trianglesOf } from "../../../../../packages/engine/src/geometry/planar-region/internal/trianglesOf";
 import { throwsError } from "../../internal/throwsError";
 
 /**
@@ -28,19 +26,23 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations An outer area 16 minus the hole's area 4 leaves 12. The canonical square's first ear follows corner order. A straight corner cannot form a positive-area ear.
  */
 export function test_engine_geometry_triangles_of(): void {
-  const ring = (...xy: number[]): IAutoMovieProfilePoint[] =>
-    Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
+  function ring(...xy: number[]): IAutoMovieProfilePoint[] {
+    return Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
       x: xy[2 * i]!,
       y: xy[2 * i + 1]!,
     }));
-  const twice = (
+  }
+  function twice(
     p: IAutoMovieProfilePoint[],
     a: number,
     b: number,
     c: number,
-  ): number =>
-    (p[b]!.x - p[a]!.x) * (p[c]!.y - p[a]!.y) -
-    (p[b]!.y - p[a]!.y) * (p[c]!.x - p[a]!.x);
+  ): number {
+    return (
+      (p[b]!.x - p[a]!.x) * (p[c]!.y - p[a]!.y) -
+      (p[b]!.y - p[a]!.y) * (p[c]!.x - p[a]!.x)
+    );
+  }
 
   // 1.
   TestValidator.equals(

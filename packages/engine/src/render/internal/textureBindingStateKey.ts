@@ -18,22 +18,23 @@ export function textureBindingStateKey(
 ): string {
   const reference: IAutoMovieTextureReference | undefined =
     typeof binding === "string" ? undefined : binding;
-  const sampler:
-    | {
-        wrapS: "clamp" | "repeat" | "mirror";
-        wrapT: "clamp" | "repeat" | "mirror";
-        minFilter:
-          | "nearest"
-          | "linear"
-          | "nearestMipmapLinear"
-          | "linearMipmapLinear";
-        magFilter: "nearest" | "linear";
-      }
-    | undefined = reference?.sampler ?? sourceSampler;
+  const sampler: ITextureBindingStateKeySampler | undefined =
+    reference?.sampler ?? sourceSampler;
   return JSON.stringify([
     reference?.colorSpace ?? legacyColorSpace,
     sampler === undefined
       ? (sourceSamplerState ?? "source-sampler")
       : [sampler.wrapS, sampler.wrapT, sampler.minFilter, sampler.magFilter],
   ]);
+}
+
+interface ITextureBindingStateKeySampler {
+  wrapS: "clamp" | "repeat" | "mirror";
+  wrapT: "clamp" | "repeat" | "mirror";
+  minFilter:
+    | "nearest"
+    | "linear"
+    | "nearestMipmapLinear"
+    | "linearMipmapLinear";
+  magFilter: "nearest" | "linear";
 }

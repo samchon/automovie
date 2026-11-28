@@ -1,16 +1,15 @@
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
-import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
-import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * An additive layer over whatever action a person performs: gaze, breathing, an
@@ -84,7 +83,7 @@ export interface IAutoMovieMotionHumanLayer {
     seconds: number,
     context: IAutoMovieMotionHumanLayer.IContext,
     weight: number,
-    assembly: (direct: IAutoMovieMotionHumanLayer.IAssembled) => void,
+    assembly: IAutoMovieMotionHumanPosture.ReceiveAssembly,
   ): IAutoMovieMotionHumanPosture;
 
   /**
@@ -112,19 +111,7 @@ export namespace IAutoMovieMotionHumanLayer {
    * (`IAutoMovieMotionHumanLayer.lend`): the posture, its root and clamped
    * direct joints, and its limb goals in world terms.
    */
-  export interface IAssembled {
-    /** The posture as authored. */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /** The root and every rig bone's clamped direct joint, before any fit. */
-    pose: IAutoMoviePose;
-
-    /** The posture's own limb goals, turned by its whole-body rotation. */
-    limbs: IAutoMovieMotionHumanPosture["limbs"];
-
-    /** The pose whose joints stood in for unset bones, if any. */
-    base?: IAutoMoviePose;
-  }
+  export type IAssembled = IAutoMovieMotionHumanPosture.IAssembled;
 
   /** What a layer can read. */
   export interface IContext {
@@ -160,7 +147,7 @@ export namespace IAutoMovieMotionHumanLayer {
      * host revokes this getter's source on return/throw and later reads create
      * independent cold metadata. Never retain the returned projector.
      */
-    projection?: () => (pose: IAutoMoviePose) => IAutoMoviePose;
+    projection?: () => IAutoMovieMotionHumanPosture.Projection;
 
     /**
      * A target's world point and outward normal at a film second.
@@ -172,12 +159,7 @@ export namespace IAutoMovieMotionHumanLayer {
     aim(
       target: IAutoMovieMotionTarget,
       seconds: number,
-    ): {
-      /** Resolved target point in world metres. */
-      point: IAutoMovieVector3;
-      /** Resolved target's outward surface normal in world coordinates. */
-      normal: IAutoMovieVector3;
-    };
+    ): IAutoMovieMotionHumanPerformanceAim.IResult;
 
     /**
      * The action the person performs at the second applied, so a layer can
@@ -211,12 +193,7 @@ export namespace IAutoMovieMotionHumanLayer {
     to: number;
 
     /** Its events, in film seconds. */
-    events: readonly {
-      /** Event name exposed to synchronisation queries. */
-      name: string;
-      /** Event instant in film seconds. */
-      seconds: number;
-    }[];
+    events: readonly IActionEvent[];
 
     /** Its contact windows, as shares of its own duration. */
     contacts: readonly IAutoMovieMotionHumanContactWindow[];
@@ -239,14 +216,66 @@ export namespace IAutoMovieMotionHumanLayer {
    * from: { of: "exit", event: "end" }, layer: (w) => HumanAffect.layer([{
    * kind: "sigh", at: w.from }]) }`.
    */
-  export interface IScheduled {
-    /** The layer, or what builds it from the window's seconds. */
-    layer:
-      | IAutoMovieMotionHumanLayer
-      | ((
-          window: IAutoMovieMotionHumanLayer.IWindow,
-        ) => IAutoMovieMotionHumanLayer);
+  export type IScheduled = WindowSource | ISavedScheduled;
 
+  export type Input = Source | ISavedWholeFilm | ISavedScheduled;
+
+  export type Source = IWholeFilm | WindowSource;
+
+  export type WindowSource = IValue | IFactory;
+
+  export interface IWholeFilm extends IWholeFilmOptions {
+    type: "wholeFilm";
+    layer: IAutoMovieMotionHumanLayer;
+    apply?: never;
+  }
+
+  export interface IValue extends IWindowTiming {
+    type: "value";
+    layer: IAutoMovieMotionHumanLayer;
+    factory?: never;
+    apply?: never;
+  }
+
+  export interface IFactory extends IWindowTiming {
+    type: "factory";
+    factory: LayerFactory;
+    layer?: never;
+    apply?: never;
+  }
+
+  export type LayerFactory = (window: IWindow) => IAutoMovieMotionHumanLayer;
+
+  /** One element of `events` of `IAction`. */
+  export interface IActionEvent {
+    /** Event name exposed to synchronisation queries. */
+    name: string;
+    /** Event instant in film seconds. */
+    seconds: number;
+  }
+
+  interface IWholeFilmOptions {
+    from?: never;
+    to?: never;
+    fade?: never;
+    anchor?: never;
+    factory?: never;
+  }
+
+  interface ISavedWholeFilm
+    extends IAutoMovieMotionHumanLayer, IWholeFilmOptions {
+    type?: never;
+    layer?: never;
+  }
+
+  interface ISavedScheduled extends IWindowTiming {
+    type?: never;
+    layer: IAutoMovieMotionHumanLayer | LayerFactory;
+    factory?: never;
+    apply?: never;
+  }
+
+  interface IWindowTiming {
     /** When it starts; the film's start when absent. */
     from?: AutoMovieMotionHumanScheduledInstant;
 
@@ -264,11 +293,11 @@ export namespace IAutoMovieMotionHumanLayer {
      * action's events: `onset` (it starts coming in), `full` (it is fully in),
      * `offset` (it starts going out) and `end` (it is gone). A later layer's
      * window names them (`{ of: anchor, event: "full" }`), and
-     * `AutoMovieMotionHumanPerformance.instant` reads them. An action is synced to them or cut
-     * on them only when the window does not itself wait for an action: its
-     * `from` and `to` are then film seconds or instants of cue tracks, known
-     * before any action is placed. The name is unique among anchors, cue tracks
-     * and other layers.
+     * `AutoMovieMotionHumanPerformance.instant` reads them. An action is synced
+     * to them or cut on them only when the window does not itself wait for an
+     * action: its `from` and `to` are then film seconds or instants of cue
+     * tracks, known before any action is placed. The name is unique among
+     * anchors, cue tracks and other layers.
      */
     anchor?: string;
   }

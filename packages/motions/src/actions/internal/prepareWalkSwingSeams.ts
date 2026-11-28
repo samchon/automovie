@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -40,7 +44,7 @@ export function prepareWalkSwingSeams(
     right: new Map(),
   };
   for (const { side, off, on } of swings) {
-    const planted = (t: number): IFoot => {
+    function planted(t: number): IFoot {
       const source: IAutoMovieMotionHumanPosture = posture(side, t);
       const foot: AutoMovieHumanoidBone = `${side}Foot`;
       const knee: AutoMovieHumanoidBone = `${side}LowerLeg`;
@@ -67,8 +71,8 @@ export function prepareWalkSwingSeams(
         rotation: bones.get(foot)!.worldRotation,
         toes: pose.joints.find((joint) => joint.bone === toe)?.flexion ?? 0,
       };
-    };
-    const flying = (t: number): IFoot => {
+    }
+    function flying(t: number): IFoot {
       const raw: IAutoMovieMotionHumanPosture = posture(side, t);
       const goal: IAutoMovieHumanLimbGoal = raw.limbs[`${side}Leg`]!;
       return {
@@ -77,7 +81,7 @@ export function prepareWalkSwingSeams(
         rotation: goal.rotation!,
         toes: raw.joints[`${side}Toes`]![0],
       };
-    };
+    }
     const departTick: number = Math.min(WALK_TICK, off / 2);
     const landTick: number = Math.min(WALK_TICK, (on - off) / 2);
     correction[side].set(off, {
@@ -105,12 +109,16 @@ export function prepareWalkSwingSeams(
     const adjustment: IAdjustment | undefined =
       u < walkReach.FADE ? seams?.departure : seams?.landing;
     if (adjustment === undefined) return;
-    const weight: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare(edge / walkReach.FADE);
+    const weight: number =
+      1 - AutoMovieEngineMotionSampling.minimumJerkShare(edge / walkReach.FADE);
     goal.point = AutoMovieEngineVector3.add(
       goal.point,
       AutoMovieEngineVector3.scale(adjustment.ankle, weight),
     );
-    goal.bend = AutoMovieEngineVector3.add(goal.bend, AutoMovieEngineVector3.scale(adjustment.knee, weight));
+    goal.bend = AutoMovieEngineVector3.add(
+      goal.bend,
+      AutoMovieEngineVector3.scale(adjustment.knee, weight),
+    );
     goal.rotation = AutoMovieEngineQuaternion.multiply(
       adjustment.turn(weight),
       goal.rotation!,
@@ -150,7 +158,10 @@ function extrapolate(last: IFoot, previous: IFoot): IFoot {
       last.ankle,
       AutoMovieEngineVector3.subtract(last.ankle, previous.ankle),
     ),
-    knee: AutoMovieEngineVector3.add(last.knee, AutoMovieEngineVector3.subtract(last.knee, previous.knee)),
+    knee: AutoMovieEngineVector3.add(
+      last.knee,
+      AutoMovieEngineVector3.subtract(last.knee, previous.knee),
+    ),
     rotation: AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
@@ -173,7 +184,10 @@ function difference(held: IFoot, free: IFoot): IAdjustment {
     knee: AutoMovieEngineVector3.subtract(held.knee, free.knee),
     turn: AutoMovieEngineQuaternion.prepareSlerp(
       { x: 0, y: 0, z: 0, w: 1 },
-      AutoMovieEngineQuaternion.multiply(held.rotation, AutoMovieEngineQuaternion.inverse(free.rotation)),
+      AutoMovieEngineQuaternion.multiply(
+        held.rotation,
+        AutoMovieEngineQuaternion.inverse(free.rotation),
+      ),
     ),
     toes: held.toes - free.toes,
   };

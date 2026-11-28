@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,7 +22,8 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { stand } from "./stand";
+import { StandData } from "./StandData";
+import { standStance } from "./standStance";
 
 /*
  * The relaxed hanging arms of a body, the body's own quiet-stance property
@@ -63,31 +67,27 @@ export namespace standRelaxed {
       prepareHumanPoseResolution();
     const projection: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const standing: IAutoMovieMotionHumanPosture = stand.stance(
+    const standing: IAutoMovieMotionHumanPosture = standStance(
       body,
       { x: 0, y: 0, z: 0 },
       0,
       {},
     );
-    const hanging: (
-      abduction: number,
-    ) => Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    > = (
+    function hanging(
       abduction: number,
     ): Partial<
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    > => {
+    > {
       const out: Partial<
         Record<AutoMovieHumanoidBone, readonly [number, number, number]>
       > = {};
       for (const side of ["left", "right"] as const) {
         Object.assign(out, fingers[side]);
         out[`${side}UpperArm`] = [0, abduction, 0];
-        out[`${side}LowerArm`] = [stand.ELBOW, 0, 0];
+        out[`${side}LowerArm`] = [StandData.ELBOW, 0, 0];
       }
       return out;
-    };
+    }
 
     // The stance is resolved once. A candidate differs from it in the two
     // upper arms' direct angles alone: assembly clamps each direct joint on
@@ -107,33 +107,28 @@ export namespace standRelaxed {
     let placeCarried:
       | ReturnType<typeof HumanColliders.preparePlaced>
       | undefined;
-    const shape: (
+    function shape(
       resolved: IAutoMoviePose,
       joints: Partial<
         Record<AutoMovieHumanoidBone, readonly [number, number, number]>
       >,
-    ) => IAutoMoviePose = (
-      resolved: IAutoMoviePose,
-      joints: Partial<
-        Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-      >,
-    ): IAutoMoviePose => ({
-      ...resolved,
-      joints: resolved.joints.map(
-        (j: IAutoMovieJointPose): IAutoMovieJointPose => {
-          const a: readonly [number, number, number] | undefined =
-            joints[j.bone];
-          return a === undefined || !DIGIT.test(j.bone)
-            ? j
-            : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
-        },
-      ),
-    });
+    ): IAutoMoviePose {
+      return {
+        ...resolved,
+        joints: resolved.joints.map(
+          (j: IAutoMovieJointPose): IAutoMovieJointPose => {
+            const a: readonly [number, number, number] | undefined =
+              joints[j.bone];
+            return a === undefined || !DIGIT.test(j.bone)
+              ? j
+              : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
+          },
+        ),
+      };
+    }
 
     // Read the stated shape before the posture resolver's digit clearing.
-    const sinks: (abduction: number) => boolean = (
-      abduction: number,
-    ): boolean => {
+    function sinks(abduction: number): boolean {
       if (
         first !== undefined &&
         carried !== undefined &&
@@ -216,11 +211,12 @@ export namespace standRelaxed {
         return HumanDigitFit.penetrates(body, bones, placed);
       }
       return HumanDigitFit.penetrates(body, bones);
-    };
-    const range: IAutoMovieAngleRange | null | undefined = AutoMovieEngineKinematics.getConstraint(
-      "leftUpperArm",
-      readHumanBone(body, "leftUpperArm")?.constraint ?? null,
-    )?.abduction;
+    }
+    const range: IAutoMovieAngleRange | null | undefined =
+      AutoMovieEngineKinematics.getConstraint(
+        "leftUpperArm",
+        readHumanBone(body, "leftUpperArm")?.constraint ?? null,
+      )?.abduction;
     if (range === null || range === undefined)
       throw new Error("The shoulder has no abduction range to hang the arm in");
     let lo: number = 0;

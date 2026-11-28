@@ -121,7 +121,7 @@ export namespace AutoMovieEngineSolidVector {
   /**
    * The unit vector along a vector.
    *
-   * @param a The vector. The unit-length result requires a finite representable
+   * @param a The vector. The unit-length result requires a representable
    *   positive norm; this routine does not apply max-component scaling for
    *   extreme inputs.
    * @returns `a / |a|` when the computed norm is positive, otherwise null.
@@ -152,7 +152,7 @@ export namespace AutoMovieEngineSolidVector {
   ): AutoMovieVector3Tuple | null {
     const det: number = dot(c0, cross(c1, c2));
     const size: number = norm(c0) * norm(c1) * norm(c2);
-    if (!(Math.abs(det) > 1e-14 * size)) return null;
+    if (Math.abs(det) <= 1e-14 * size) return null;
     return [
       dot(b, cross(c1, c2)) / det,
       dot(c0, cross(b, c2)) / det,
@@ -180,7 +180,7 @@ export namespace AutoMovieEngineSolidVector {
     r: readonly [number, number],
   ): [number, number] | null {
     const det: number = a * d - b * c;
-    if (!(Math.abs(det) > 1e-14 * (Math.abs(a * d) + Math.abs(b * c))))
+    if (Math.abs(det) <= 1e-14 * (Math.abs(a * d) + Math.abs(b * c)))
       return null;
     return [(r[0] * d - b * r[1]) / det, (a * r[1] - c * r[0]) / det];
   }

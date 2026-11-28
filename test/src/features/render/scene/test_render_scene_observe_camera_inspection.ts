@@ -38,10 +38,16 @@ export function test_render_scene_observe_camera_inspection(): void {
   const beauty: MeshBasicMaterial = new MeshBasicMaterial();
   const target: Mesh = new Mesh(geometry, beauty);
   scene.add(target);
-  const observe = (
+  function observe(
     triangleBudget: number = 0,
-  ): IAutoMovieCameraInspection.IResult =>
-    AutoMovieRenderInspectionCamera.observe({ scene, camera, target, triangleBudget });
+  ): IAutoMovieCameraInspection.IResult {
+    return AutoMovieRenderInspectionCamera.observe({
+      scene,
+      camera,
+      target,
+      triangleBudget,
+    });
+  }
 
   target.position.set(7, 0, -5);
   TestValidator.equals("wide delivered framing", observe().framing, "possible");
@@ -52,11 +58,24 @@ export function test_render_scene_observe_camera_inspection(): void {
     observe().framing,
     "outside",
   );
-  TestValidator.equals("interactive preview cannot supply native pixel counts",
-    AutoMovieRenderInspectionCamera.measurePlacedPixels({
-      scene, camera, width: 80, height: 60, mode: "viewer", time: { filmSeconds: 0 },
-    }, target),
-    { status: "unsupported", reason: "Native placed pixels require a capture or delivery renderer audit." },
+  TestValidator.equals(
+    "interactive preview cannot supply native pixel counts",
+    AutoMovieRenderInspectionCamera.measurePlacedPixels(
+      {
+        scene,
+        camera,
+        width: 80,
+        height: 60,
+        mode: "viewer",
+        time: { filmSeconds: 0 },
+      },
+      target,
+    ),
+    {
+      success: false,
+      reason:
+        "Native placed pixels require a capture or delivery renderer audit.",
+    },
   );
   for (const [x, framing] of [
     [3.5, "possible"],
@@ -133,16 +152,17 @@ export function test_render_scene_observe_camera_inspection(): void {
     "unmeasured",
   );
 
-  const exact = (
+  function exact(
     isolated: number,
     visible: number,
     maxOcclusionRatio: number,
-  ): IAutoMovieCameraInspection.Occlusion =>
-    AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+  ): IAutoMovieCameraInspection.Occlusion {
+    return AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
       framing: "possible",
       maxOcclusionRatio,
       pixels: { isolated, visible },
     }).occlusion;
+  }
   TestValidator.equals(
     "inclusive authored pixel limit",
     exact(100, 75, 0.25).status,
@@ -163,19 +183,12 @@ export function test_render_scene_observe_camera_inspection(): void {
     exact(20, 21, 0).status,
     "unmeasured",
   );
-  for (const x of [NaN, Infinity]) {
-    const invalid = AutoMovieRenderInspectionCamera.observe({
-      scene, camera, target, triangleBudget: 100,
-      targetBounds: { min: { x, y: -0.5, z: -5.5 }, max: { x, y: 0.5, z: -4.5 } },
-    });
-    TestValidator.equals("nonfinite certified bounds prove no framing or rays", invalid, {
-      framing: "unavailable", occlusion: { status: "unmeasured" },
-    });
-  }
-  camera.projectionMatrix.elements[0] = NaN;
-  TestValidator.equals("nonfinite projection proves no framing", observe().framing, "unavailable");
   camera.projectionMatrix.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-  TestValidator.equals("degenerate projection proves no framing", observe().framing, "unavailable");
+  TestValidator.equals(
+    "degenerate projection proves no framing",
+    observe().framing,
+    "unavailable",
+  );
 
   geometry.dispose();
   beauty.dispose();

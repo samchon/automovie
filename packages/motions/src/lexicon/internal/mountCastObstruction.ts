@@ -1,5 +1,10 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
-
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
@@ -29,8 +34,11 @@ export function mountCastObstruction(
   precision: number,
   faces?: readonly IAutoMovieVector3[],
 ): Span | undefined {
-  const placed = (distance: number): AutoMovieEnginePhysicsGjkTypes.ISolid => {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, distance);
+  function placed(distance: number): AutoMovieEnginePhysicsGjkTypes.ISolid {
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      axis,
+      distance,
+    );
     return {
       points: moving.points.map(
         (point: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -38,13 +46,10 @@ export function mountCastObstruction(
       ),
       radius: moving.radius,
     };
-  };
-  const clears = (solid: AutoMovieEnginePhysicsGjkTypes.ISolid): boolean => {
-    const result: AutoMovieEnginePhysicsGjkTypes.IBound = AutoMovieEnginePhysics.physicalShapeGjk(
-      solid,
-      obstacle,
-      precision,
-    );
+  }
+  function clears(solid: AutoMovieEnginePhysicsGjkTypes.ISolid): boolean {
+    const result: AutoMovieEnginePhysicsGjkTypes.IBound =
+      AutoMovieEnginePhysics.physicalShapeGjk(solid, obstacle, precision);
     if (result.lower >= 0) return true;
     return (
       result.upper > 0 &&
@@ -56,23 +61,26 @@ export function mountCastObstruction(
             normal,
           ) >
           solid.radius + obstacle.radius,
-      ) ?? false)
+      ) ??
+        false)
     );
-  };
-  const sweep = (
+  }
+  function sweep(
     from: AutoMovieEnginePhysicsGjkTypes.ISolid,
     to: AutoMovieEnginePhysicsGjkTypes.ISolid,
-  ): boolean => clears(AutoMovieEnginePhysics.physicalShapeGjkCast(from, to, 0));
+  ): boolean {
+    return clears(AutoMovieEnginePhysics.physicalShapeGjkCast(from, to, 0));
+  }
   const [lo, hi]: Span = possible;
   const first: AutoMovieEnginePhysicsGjkTypes.ISolid = placed(lo);
   const last: AutoMovieEnginePhysicsGjkTypes.ISolid = placed(hi);
   if (sweep(first, last)) return undefined;
 
-  const boundary = (
+  function boundary(
     end: AutoMovieEnginePhysicsGjkTypes.ISolid,
     from: number,
     to: number,
-  ): number => {
+  ): number {
     if (!clears(end)) return from;
     let certified: number = from;
     AutoMovieEngineMath.bracketedBisection(
@@ -86,7 +94,7 @@ export function mountCastObstruction(
       precision,
     );
     return certified;
-  };
+  }
   const from: number = boundary(first, lo, hi);
   const to: number = boundary(last, hi, lo);
   return from < to ? [from, to] : undefined;

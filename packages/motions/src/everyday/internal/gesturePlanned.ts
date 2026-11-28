@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanGesture,
@@ -19,8 +20,8 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -69,12 +70,16 @@ export function gesturePlanned(
     direct,
     claimed,
   }: gesturePlanned.IScope = scope;
-  const weight: (t: number) => number = (t: number): number =>
-    t < prepare
+  function weight(t: number): number {
+    return t < prepare
       ? AutoMovieEngineMotionSampling.minimumJerkShare(t / prepare)
       : t <= retractAt
         ? 1
-        : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - retractAt) / retract);
+        : 1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - retractAt) / retract,
+          );
+  }
 
   // A bow: the trunk pitched about the hips by the transport's share of its
   // depth, the hips moved back by the balance shift solved at the deepest
@@ -93,17 +98,12 @@ export function gesturePlanned(
           window,
         )
       : undefined;
-  const prior: (
-    t: number,
-    geometry?: boolean,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-  ) => gestureHands.IPrior = (
+  function prior(
     t: number,
     geometry: boolean = true,
     resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-  ): gestureHands.IPrior => {
+  ): gestureHands.IPrior {
     const read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2] =
       resolution ?? prepareHumanPoseResolution();
     const envelope: number = weight(t);
@@ -151,7 +151,7 @@ export function gesturePlanned(
       requests.push(hand.request);
     }
     return { posture: { ...posture, joints }, requests, envelope };
-  };
+  }
   // The arms planned over the whole gesture as one trajectory, when the
   // gesture is planned, so no posture read plans them.
   const arms:
@@ -406,7 +406,7 @@ export namespace gesturePlanned {
     /*
      * The physical window.
      */
-    window: HumanPhysics.Window;
+    window: IAutoMovieMotionHumanBalance.Window;
 
     /*
      * The body under the gesture.

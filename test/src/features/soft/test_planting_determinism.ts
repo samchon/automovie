@@ -9,10 +9,8 @@ import { namedFacts, throwsError } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
 /** A jittered recipe, where every seeded decision is live. */
-const jittered: (seed: number) => IAutoMoviePlantingDomain = (
-  seed: number,
-): IAutoMoviePlantingDomain =>
-  plantingRecipe({
+function jittered(seed: number): IAutoMoviePlantingDomain {
+  return plantingRecipe({
     seed,
     structure: {
       ...plantingRecipe().structure,
@@ -28,6 +26,7 @@ const jittered: (seed: number) => IAutoMoviePlantingDomain = (
       rollJitter: 1,
     },
   });
+}
 
 /**
  * Repeated derivations of the same jittered recipe preserve selected numeric
@@ -65,8 +64,12 @@ const jittered: (seed: number) => IAutoMoviePlantingDomain = (
  * @evidence contracts/development/common.md#meaningful-documentation Identical and rebuilt recipes exercise replay, while a new seed changes geometry. Zero jitter removes length variation, and branch and leaf caps exercise refusal.
  */
 export function test_planting_determinism(): void {
-  const once: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(jittered(20_260_810));
-  const twice: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(jittered(20_260_810));
+  const once: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(
+    jittered(20_260_810),
+  );
+  const twice: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(
+    jittered(20_260_810),
+  );
   TestValidator.equals(
     "the same recipe derives the same plant, bit for bit",
     namedFacts([
@@ -126,7 +129,9 @@ export function test_planting_determinism(): void {
       ],
       [
         "digest",
-        () => AutoMovieEnginePlanting.plantingStateDigest(once) === AutoMovieEnginePlanting.plantingStateDigest(twice),
+        () =>
+          AutoMovieEnginePlanting.plantingStateDigest(once) ===
+          AutoMovieEnginePlanting.plantingStateDigest(twice),
       ],
     ]),
     {
@@ -145,26 +150,27 @@ export function test_planting_determinism(): void {
       [
         "differs",
         () =>
-          AutoMovieEnginePlanting.plantingStateDigest(AutoMovieEnginePlanting.growPlanting(jittered(7))) !==
-          AutoMovieEnginePlanting.plantingStateDigest(once),
+          AutoMovieEnginePlanting.plantingStateDigest(
+            AutoMovieEnginePlanting.growPlanting(jittered(7)),
+          ) !== AutoMovieEnginePlanting.plantingStateDigest(once),
       ],
       [
         "rebuilt",
         () =>
           AutoMovieEnginePlanting.plantingStateDigest(
-            AutoMovieEnginePlanting.growPlanting(JSON.parse(JSON.stringify(jittered(20_260_810)))),
+            AutoMovieEnginePlanting.growPlanting(
+              JSON.parse(JSON.stringify(jittered(20_260_810))),
+            ),
           ) === AutoMovieEnginePlanting.plantingStateDigest(once),
       ],
     ]),
     { differs: true, rebuilt: true },
   );
 
-  const plain: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(plantingRecipe());
-  const lengths: (state: IAutoMoviePlantingState, level: number) => number[] = (
-    state: IAutoMoviePlantingState,
-    level: number,
-  ): number[] =>
-    state.branches
+  const plain: IAutoMoviePlantingState =
+    AutoMovieEnginePlanting.growPlanting(plantingRecipe());
+  function lengths(state: IAutoMoviePlantingState, level: number): number[] {
+    return state.branches
       .filter(
         (branch: IAutoMoviePlantingState["branches"][number]): boolean =>
           branch.level === level,
@@ -176,6 +182,7 @@ export function test_planting_determinism(): void {
             (branch.end.z - branch.start.z) ** 2,
         ),
       );
+  }
   TestValidator.equals(
     "jitter is what spreads the branch lengths",
     namedFacts([

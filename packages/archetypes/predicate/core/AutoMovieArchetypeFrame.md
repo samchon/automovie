@@ -161,3 +161,4 @@ The quaternion rotates about the specified direction. Translation equal to the p
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Computes a quaternion and one pivot correction. The result is independent of model or frame count.
+

@@ -4,8 +4,8 @@ import type {
   IAutoMoviePlaybackTimeline,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderDelivery,
+  AutoMovieRenderMp4SrgbColour,
   AutoMovieRenderVideo,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -98,8 +98,8 @@ export async function test_cli_render_video_cut(): Promise<void> {
   };
   const video: string = path.join(root, "out", "film.mp4");
   const report: string = path.join(root, "out", "render-report.json");
-  const header: (fullRange: boolean) => Buffer = (fullRange: boolean): Buffer =>
-    writeDeliveryMp4Header({
+  function header(fullRange: boolean): Buffer {
+    return writeDeliveryMp4Header({
       movieTimescale: 4,
       video: {
         timescale: 4,
@@ -111,13 +111,14 @@ export async function test_cli_render_video_cut(): Promise<void> {
         colour: { primaries: 1, transfer: 13, matrix: 1, fullRange },
       },
     });
-  const sha256: (bytes: Buffer) => string = (bytes: Buffer): string =>
-    createHash("sha256").update(bytes).digest("hex");
+  }
+  function sha256(bytes: Buffer): string {
+    return createHash("sha256").update(bytes).digest("hex");
+  }
   let encoded: Buffer = header(true);
-  const run: NonNullable<Parameters<typeof AutoMovieCliRender.renderVideo>[1]> = async (
-    _binary,
-    args,
-  ) => {
+  const run: NonNullable<
+    Parameters<typeof AutoMovieCliRender.renderVideo>[1]
+  > = async (_binary, args) => {
     if (!args.includes("-xerror")) {
       await fs.writeFile(args.at(-1)!, encoded);
       return "";

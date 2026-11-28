@@ -16,19 +16,25 @@ export interface IAutoMovieCompiledContractRealization {
   shot: string;
 
   /** Opening-state outcomes sampled at time zero. */
-  opening: Array<{
-    /** Exact state id. */
-    id: string;
-
-    /** Compiler-owned predicate results. */
-    predicates: IAutoMovieCompiledPredicateResult[];
-
-    /** Whether every predicate passed. */
-    passed: boolean;
-  }>;
+  opening: Array<IAutoMovieCompiledContractRealization.IOpeningItem>;
 
   /** Closing-state outcomes sampled at the shot duration. */
-  closing: Array<{
+  closing: Array<IAutoMovieCompiledContractRealization.IClosingItem>;
+
+  /** Semantic event outcomes sampled inside their declared windows. */
+  events: Array<IAutoMovieCompiledContractRealization.IEvent>;
+
+  /** Camera required-bound projection checks at authoritative review times. */
+  camera: Array<IAutoMovieCompiledContractRealization.ICameraItem>;
+
+  /** Compiler-materialized formation summaries. */
+  formations: Array<IAutoMovieCompiledContractRealization.IFormation>;
+}
+
+/** Named shapes of `IAutoMovieCompiledContractRealization`. */
+export namespace IAutoMovieCompiledContractRealization {
+  /** The `opening` of `IAutoMovieCompiledContractRealization`. */
+  export interface IOpeningItem {
     /** Exact state id. */
     id: string;
 
@@ -37,10 +43,22 @@ export interface IAutoMovieCompiledContractRealization {
 
     /** Whether every predicate passed. */
     passed: boolean;
-  }>;
+  }
 
-  /** Semantic event outcomes sampled inside their declared windows. */
-  events: Array<{
+  /** The `closing` of `IAutoMovieCompiledContractRealization`. */
+  export interface IClosingItem {
+    /** Exact state id. */
+    id: string;
+
+    /** Compiler-owned predicate results. */
+    predicates: IAutoMovieCompiledPredicateResult[];
+
+    /** Whether every predicate passed. */
+    passed: boolean;
+  }
+
+  /** The `events` of `IAutoMovieCompiledContractRealization`. */
+  export interface IEvent {
     /** Exact event id. */
     id: string;
 
@@ -52,49 +70,19 @@ export interface IAutoMovieCompiledContractRealization {
 
     /** Whether timing and every predicate passed. */
     passed: boolean;
-  }>;
+  }
 
-  /** Camera required-bound projection checks at authoritative review times. */
-  camera: Array<{
-    /** Shot-local sample time. */
-    time: number;
+  /** The `placement` of `camera` of `IAutoMovieCompiledContractRealization`. */
+  export interface ICameraItemPlacement {
+    /** Sampled camera origin in world space. */
+    position: IAutoMovieVector3;
 
-    /**
-     * World placement this sample measured, present only when the shot compiled
-     * a camera move.
-     *
-     * A `frame` action solves the live camera's placement from the framing and
-     * its subject, keeping the staged camera's bearing but replacing its
-     * distance, so the staged `scene.cameras[i].transform` beside this record
-     * is the solve's input rather than the placement that renders. Absent means
-     * the two are the same camera and the staged transform is exact.
-     */
-    placement?: {
-      /** Sampled camera origin in world space. */
-      position: IAutoMovieVector3;
+    /** Sampled camera orientation in world space. */
+    rotation: IAutoMovieQuaternion;
+  }
 
-      /** Sampled camera orientation in world space. */
-      rotation: IAutoMovieQuaternion;
-    };
-
-    /** Required-range depth precision measured for this exact camera time. */
-    depthPrecision: IAutoMovieCameraDepthPrecisionReport;
-
-    /** Number of required subjects. */
-    requiredSubjects: number;
-
-    /** Number resolved in current compiled output. */
-    resolvedSubjects: number;
-
-    /** Number whose current bound intersects the clip range and frame. */
-    readableSubjects: number;
-
-    /** Whether every required current bound is readable at this sample. */
-    passed: boolean;
-  }>;
-
-  /** Compiler-materialized formation summaries. */
-  formations: Array<{
+  /** The `formations` of `IAutoMovieCompiledContractRealization`. */
+  export interface IFormation {
     /** Exact formation id. */
     id: string;
 
@@ -112,5 +100,38 @@ export interface IAutoMovieCompiledContractRealization {
      * when the grading call supplied nonnull production.
      */
     passed: boolean;
-  }>;
+  }
+
+  /** The `camera` of `IAutoMovieCompiledContractRealization`. */
+  export interface ICameraItem {
+    /** Shot-local sample time. */
+    time: number;
+
+    /**
+     * World placement this sample measured, present only when the shot compiled
+     * a camera move.
+     *
+     * A `frame` action solves the live camera's placement from the framing and
+     * its subject, keeping the staged camera's bearing but replacing its
+     * distance, so the staged `scene.cameras[i].transform` beside this record
+     * is the solve's input rather than the placement that renders. Absent means
+     * the two are the same camera and the staged transform is exact.
+     */
+    placement?: IAutoMovieCompiledContractRealization.ICameraItemPlacement;
+
+    /** Required-range depth precision measured for this exact camera time. */
+    depthPrecision: IAutoMovieCameraDepthPrecisionReport;
+
+    /** Number of required subjects. */
+    requiredSubjects: number;
+
+    /** Number resolved in current compiled output. */
+    resolvedSubjects: number;
+
+    /** Number whose current bound intersects the clip range and frame. */
+    readableSubjects: number;
+
+    /** Whether every required current bound is readable at this sample. */
+    passed: boolean;
+  }
 }

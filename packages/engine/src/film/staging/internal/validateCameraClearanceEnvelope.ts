@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCameraClearanceEnvelope,
   IAutoMovieCameraClearanceSphere,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
@@ -17,7 +17,7 @@ import type {
 export function validateCameraClearanceEnvelope(
   value: IAutoMovieCameraClearanceEnvelope,
   path: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   validateSphere(value.body, `${path}.body`, out);
   if (value.parentRig !== null)
@@ -30,7 +30,7 @@ export function validateCameraClearanceEnvelope(
 function validateSphere(
   sphere: IAutoMovieCameraClearanceSphere,
   path: string,
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
 ): void {
   if (sphere.radius <= 0)
     out.push(

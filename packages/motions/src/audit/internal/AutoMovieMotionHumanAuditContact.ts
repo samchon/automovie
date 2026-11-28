@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditContact,
   IAutoMovieMotionHumanAuditMeasure,
@@ -79,11 +82,13 @@ export namespace AutoMovieMotionHumanAuditContact {
     body: IAutoMovieMotionHumanBody,
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditContact.IResult {
-    const none = (): IAutoMovieMotionHumanAuditMeasure => ({
-      value: 0,
-      seconds: 0,
-      where: "none",
-    });
+    function none(): IAutoMovieMotionHumanAuditMeasure {
+      return {
+        value: 0,
+        seconds: 0,
+        where: "none",
+      };
+    }
     const out: IAutoMovieMotionHumanAuditContact.IResult = {
       skate: none(),
       share: 0,
@@ -96,11 +101,11 @@ export namespace AutoMovieMotionHumanAuditContact {
     const skated: boolean[] = frames.map((): boolean => false);
     // A socket's point in a support's frame at an instant: the world point
     // itself on the ground or on a motion that moves no support.
-    const local = (
+    function local(
       support: IAutoMovieMotionHumanContactWindow.Support,
       seconds: number,
       point: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       if (support.kind === "ground" || motion.support === undefined)
         return point;
       const frame: IAutoMovieRigidTransform = motion.support(support, seconds);
@@ -108,7 +113,7 @@ export namespace AutoMovieMotionHumanAuditContact {
         AutoMovieEngineQuaternion.inverse(frame.rotation),
         AutoMovieEngineVector3.subtract(point, frame.position),
       );
-    };
+    }
     for (const side of ["left", "right"] as const) {
       const part: MeasurePart = `${side}Foot`;
       // Each foot is read against the floor under it, so a foot on one
@@ -130,9 +135,9 @@ export namespace AutoMovieMotionHumanAuditContact {
           (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
             w.contact.kind !== "grip" && w.contact.kind !== "strike",
         );
-      const carrier = (
+      function carrier(
         seconds: number,
-      ): IAutoMovieMotionHumanContactWindow.Support => {
+      ): IAutoMovieMotionHumanContactWindow.Support {
         let found: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
         for (const w of carriers)
           if (
@@ -141,7 +146,7 @@ export namespace AutoMovieMotionHumanAuditContact {
           )
             found = w;
         return found?.contact.support ?? GROUND;
-      };
+      }
       let before: IAutoMovieMotionHumanFoot.ISocket[] | null = null;
       let previous: ReturnType<
         IAutoMovieMotionHumanAuditMotion["bones"]
@@ -164,11 +169,12 @@ export namespace AutoMovieMotionHumanAuditContact {
               );
         const span: number = before === null ? 0 : t - frames[i - 1]!;
         if (before !== null && span > 1e-9) {
-          const height = (socket: IAutoMovieMotionHumanFoot.ISocket): number =>
-            before!.find(
+          function height(socket: IAutoMovieMotionHumanFoot.ISocket): number {
+            return before!.find(
               (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
                 s.socket === socket.socket,
             )!.point.y;
+          }
           // A step read for a skate lies wholly outside every window on the
           // foot: one a window's end or start falls inside is partly
           // declared, wherever the window falls between two instants.

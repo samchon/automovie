@@ -22,7 +22,7 @@ import { AutoMovieEngineLoftAdmissionError } from "../../AutoMovieEngineLoftAdmi
  * preserves the authored tangential-cross-transverse orientation.
  *
  * This returns a surface reader, not a final skin or a global topology proof.
- * Each actual jet query refuses nonfinite or rank-zero output; whole-domain
+ * Each actual jet query refuses overflowing or rank-zero output; whole-domain
  * fold/self-intersection and sewn-rail atlas publication remain separate
  * realization obligations. Supplied neighboring fields/maps must be C2 on the
  * rectangle, including their explicit actual validity domains.
@@ -37,10 +37,10 @@ export function constructionKnownPort(
     !interval(definition.domain) ||
     !definition.name ||
     (definition.orientation !== 1 && definition.orientation !== -1) ||
-    (definition.period !== undefined && !(definition.period > 0))
+    (definition.period !== undefined && definition.period <= 0)
   )
     fail(
-      "A known port needs finite increasing clock bounds, identity and outward sign.",
+      "A known port needs increasing clock bounds, identity and outward sign.",
     );
   if (
     definition.period !== undefined &&
@@ -70,13 +70,10 @@ export function constructionKnownPort(
    * Preserve actual open limits; a period is metadata, not permission to change
    * clocks.
    */
-  const admit: (u: number, v: number) => void = (
-    u: number,
-    v: number,
-  ): void => {
+  function admit(u: number, v: number): void {
     if (u < definition.domain[0] || u > definition.domain[1] || v < 0 || v > 1)
       fail("A known port query is outside its actual band domain.");
-  };
+  }
   return {
     name: definition.name,
     domain: [0, 1],
@@ -210,7 +207,7 @@ function pullback(
   if (map === null) fail("A known port has unavailable actual chart total2.");
   for (const key of ["p", "u", "v", "uu", "uv", "vv"] as const)
     if (map![key].length !== 2)
-      fail("A known port has incomplete or nonfinite actual chart total2.");
+      fail("A known port has incomplete or overflowed actual chart total2.");
   chartPoint(side.field, map!.p);
   const field: IAutoMovieSolidSurface.IJet = side.field.jet(
     map!.p[0],
@@ -222,25 +219,20 @@ function pullback(
   /*
    * First-order pullback preserves actual map direction and scale.
    */
-  const first: (a: readonly number[]) => Vector = (
-    a: readonly number[],
-  ): Vector =>
-    [0, 1, 2].map(
+  function first(a: readonly number[]): Vector {
+    return [0, 1, 2].map(
       (k: number): number => field.u[k]! * a[0]! + field.v[k]! * a[1]!,
     ) as Vector;
+  }
   /*
    * Hessian pullback includes both original mixed terms and the map Hessian.
    */
-  const second: (
+  function second(
     a: readonly number[],
     b: readonly number[],
     ab: readonly number[],
-  ) => Vector = (
-    a: readonly number[],
-    b: readonly number[],
-    ab: readonly number[],
-  ): Vector =>
-    [0, 1, 2].map(
+  ): Vector {
+    return [0, 1, 2].map(
       (k: number): number =>
         field.uu[k]! * a[0]! * b[0]! +
         field.uv[k]! * (a[0]! * b[1]! + a[1]! * b[0]!) +
@@ -248,6 +240,7 @@ function pullback(
         field.u[k]! * ab[0]! +
         field.v[k]! * ab[1]!,
     ) as Vector;
+  }
   return {
     p: [...field.p],
     u: first(map!.u),
@@ -288,8 +281,8 @@ function regular(
     jet.u[0] * jet.v[1] - jet.u[1] * jet.v[0],
   ];
   const size: number = Math.hypot(...normal);
-  if (!(size > 0))
-    fail("The actual known-port query has no finite regular tangent plane.");
+  if (size <= 0)
+    fail("The actual known-port query has no regular tangent plane.");
   return jet;
 }
 
@@ -299,7 +292,7 @@ function regular(
  */
 function vector(value: readonly number[]): void {
   if (value.length !== 3)
-    fail("A known port requires complete finite actual world vectors.");
+    fail("A known port requires complete actual world vectors.");
 }
 
 /*

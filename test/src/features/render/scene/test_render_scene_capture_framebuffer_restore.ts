@@ -1,7 +1,12 @@
-import { type IAutoMovieRenderFramebufferContext, type IAutoMovieRenderFramebufferRenderer, AutoMovieRenderSceneFramebuffer } from "@automovie/render";
+import {
+  type IAutoMovieRenderFramebufferContext,
+  type IAutoMovieRenderFramebufferRenderer,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { throws } from "node:assert/strict";
 import { Vector4, type Vector4Tuple, WebGLRenderTarget } from "three";
+
+import { captureFramebufferRestore } from "../../../../../packages/render/src/scene/internal/captureFramebufferRestore";
 
 /**
  * A framebuffer restore rebinds the captured subresource with its effective
@@ -28,9 +33,9 @@ export function test_render_scene_capture_framebuffer_restore(): void {
   target.scissor.set(30, 31, 32, 33);
   target.scissorTest = false;
 
-  const unavailable: () => never = (): never => {
+  function unavailable(): never {
     throw new Error("Unexpected native framebuffer access");
-  };
+  }
   const context: IAutoMovieRenderFramebufferContext = {
     SCISSOR_BOX: 0x0c10,
     SCISSOR_TEST: 0x0c11,
@@ -115,7 +120,7 @@ export function test_render_scene_capture_framebuffer_restore(): void {
     resetState: unavailable,
   };
 
-  const restore: () => void = AutoMovieRenderSceneFramebuffer.captureRestore(renderer);
+  const restore: () => void = captureFramebufferRestore(renderer);
   TestValidator.equals("capture does not call setters", calls, []);
   restore();
   TestValidator.equals("logical registers precede rebind", calls, [

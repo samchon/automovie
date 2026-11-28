@@ -4,12 +4,10 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLaptop } from "../AutoMovieArchetypeLaptop";
 import { KeyboardHardware } from "./KeyboardHardware";
 
@@ -69,7 +67,7 @@ export function createLaptop<Extra extends string = never>(
     },
   );
   const carrier: string | undefined = articulate?.(builder, pivot, tilt);
-  const ride: { rides?: string } =
+  const ride: ICreateLaptopRide =
     carrier === undefined ? {} : { rides: carrier };
   builder.affordance({
     id: "screen",
@@ -99,4 +97,8 @@ export function createLaptop<Extra extends string = never>(
     ...ride,
   });
   return builder.build(d.mass);
+}
+
+interface ICreateLaptopRide {
+  rides?: string;
 }

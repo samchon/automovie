@@ -1,13 +1,12 @@
-import {
-  fixedSeatHarmonic
-} from "../../../../../packages/motions/src/lexicon/internal/fixedSeatHarmonic";
 import { TestValidator } from "@nestia/e2e";
 
+import { fixedSeatHarmonic } from "../../../../../packages/motions/src/lexicon/internal/fixedSeatHarmonic";
 import { nclose } from "../../internal/nclose";
 
 /** A harmonic's value at a turn. */
-const value = (f: fixedSeatHarmonic.IHarmonic, t: number): number =>
-  f.constant + f.cosine * Math.cos(t) + f.sine * Math.sin(t);
+function value(f: fixedSeatHarmonic.IHarmonic, t: number): number {
+  return f.constant + f.cosine * Math.cos(t) + f.sine * Math.sin(t);
+}
 
 /**
  * `fixedSeatHarmonic` recovers `A + B cos t + C sin t` from a joint range's

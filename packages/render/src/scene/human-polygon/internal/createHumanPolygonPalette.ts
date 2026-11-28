@@ -22,29 +22,9 @@ import { reportResourceRetirement } from "../../internal/reportResourceRetiremen
 export function createHumanPolygonPalette(
   material: THREE.MeshStandardMaterial,
   partMeshes: ReadonlyMap<string, THREE.Mesh>,
-): {
-  /*
-   * Validate and replace colours; undefined restores the borrowed clay.
-   */
-  setPartColors: (colors?: Readonly<Record<string, number>>) => void;
-
-  /*
-   * Original sticky replacement cause for the drawing's outer collector.
-   */
-  readonly failure: { error: unknown } | undefined;
-
-  /*
-   * Attempt current materials once under the caller's sticky disposal guard.
-   */
-  dispose: () => void;
-
-  /*
-   * Drop pool references only after the whole drawing retired successfully.
-   */
-  completeRetirement: () => void;
-} {
+): ICreateHumanPolygonPaletteResult {
   let colorMaterials: Map<number, THREE.MeshStandardMaterial> = new Map();
-  let colorFailure: { error: unknown } | undefined;
+  let colorFailure: ICreateHumanPolygonPaletteColorFailure | undefined;
   const uncertainMaterials: Set<THREE.MeshStandardMaterial> = new Set();
 
   /*
@@ -66,9 +46,7 @@ export function createHumanPolygonPalette(
    * terminal failure retains only bounded current/uncertain pools for the
    * drawing's one-attempt retirement policy.
    */
-  const setPartColors: (colors?: Readonly<Record<string, number>>) => void = (
-    colors?: Readonly<Record<string, number>>,
-  ): void => {
+  function setPartColors(colors?: Readonly<Record<string, number>>): void {
     if (colorFailure !== undefined) throw colorFailure.error;
     createHumanPolygonPalette.validate(colors);
     const next: Map<number, THREE.MeshStandardMaterial> = new Map();
@@ -119,7 +97,7 @@ export function createHumanPolygonPalette(
       colorFailure = { error };
       throw error;
     }
-  };
+  }
 
   return {
     setPartColors,
@@ -172,4 +150,34 @@ export namespace createHumanPolygonPalette {
     )
       throw new Error("Polygon part colours require RGB hex integers");
   }
+}
+
+interface ICreateHumanPolygonPaletteResultFailure {
+  error: unknown;
+}
+
+interface ICreateHumanPolygonPaletteColorFailure {
+  error: unknown;
+}
+
+interface ICreateHumanPolygonPaletteResult {
+  /*
+   * Validate and replace colours; undefined restores the borrowed clay.
+   */
+  setPartColors: (colors?: Readonly<Record<string, number>>) => void;
+
+  /*
+   * Original sticky replacement cause for the drawing's outer collector.
+   */
+  readonly failure: ICreateHumanPolygonPaletteResultFailure | undefined;
+
+  /*
+   * Attempt current materials once under the caller's sticky disposal guard.
+   */
+  dispose: () => void;
+
+  /*
+   * Drop pool references only after the whole drawing retired successfully.
+   */
+  completeRetirement: () => void;
 }

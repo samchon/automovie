@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { channelKey } from "../../resolve/internal/channelKey";
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
+import { channelKey } from "../../resolve/internal/channelKey";
 import { formatLightPointer } from "../../resolve/internal/formatLightPointer";
 import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
 import { placeTransformedPoint } from "./placeTransformedPoint";
@@ -52,12 +52,12 @@ export function compilePracticalLightMotion(
   if (light.type !== "point" && light.type !== "spot")
     throw new Error("a practical light must be a point or spot");
   if (duration <= 0)
-    throw new Error("practical light duration must be finite and positive");
+    throw new Error("practical light duration must be positive");
   if (light.intensity < 0)
-    throw new Error("practical light intensity must be finite and nonnegative");
+    throw new Error("practical light intensity must be nonnegative");
   if (
     on !== undefined &&
-    !(0 <= on.start && on.start < on.end && on.end <= duration)
+    (0 > on.start || on.start >= on.end || on.end > duration)
   )
     throw new Error(
       "practical light interval must satisfy 0 <= start < end <= duration",
@@ -85,7 +85,7 @@ export function compilePracticalLightMotion(
       ...(on === undefined ? [] : [on.start, on.end]),
     ]),
   ];
-  if (times.some((time: number): boolean => !(0 <= time && time <= duration)))
+  if (times.some((time: number): boolean => 0 > time || time > duration))
     throw new Error("practical light sample times must lie in [0, duration]");
   times.sort((a: number, b: number): number => a - b);
 
@@ -94,10 +94,11 @@ export function compilePracticalLightMotion(
     emitter.frame.rotation,
     EMITTER_FORWARD,
   );
-  const emitterRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    emitter.frame.rotation,
-    AutoMovieEngineKinematics.aimRotation(SPOT_FORWARD, EMITTER_FORWARD),
-  );
+  const emitterRotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.multiply(
+      emitter.frame.rotation,
+      AutoMovieEngineKinematics.aimRotation(SPOT_FORWARD, EMITTER_FORWARD),
+    );
   const positions: number[] = [];
   const rotations: number[] = [];
   for (const time of times) {
@@ -117,12 +118,16 @@ export function compilePracticalLightMotion(
         y: forward.y * world.scale.y,
         z: forward.z * world.scale.z,
       };
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          world.rotation,
-          AutoMovieEngineQuaternion.multiply(AutoMovieEngineKinematics.aimRotation(forward, scaled), emitterRotation),
-        ),
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            world.rotation,
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineKinematics.aimRotation(forward, scaled),
+              emitterRotation,
+            ),
+          ),
+        );
       rotations.push(rotation.x, rotation.y, rotation.z, rotation.w);
     }
   }
@@ -186,10 +191,10 @@ function practicalPropWorld(
     clips,
     time,
   );
-  const read: (path: IAutoMovieNodeChannel["path"]) => number[] | undefined = (
-    path: IAutoMovieNodeChannel["path"],
-  ): number[] | undefined =>
-    sampled.get(channelKey({ kind: "node", node: prop.id, path }))?.value;
+  function read(path: IAutoMovieNodeChannel["path"]): number[] | undefined {
+    return sampled.get(channelKey({ kind: "node", node: prop.id, path }))
+      ?.value;
+  }
   const translation: number[] | undefined = read("translation");
   const rotation: number[] | undefined = read("rotation");
   const scale: number[] | undefined = read("scale");

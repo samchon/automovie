@@ -7,13 +7,7 @@
  * colour space is this linear space, so a matrix built from these maps the
  * beauty pass's linear values.
  */
-export const AutoMovieEngineRec709Xyz: {
-  /** Linear Rec. 709 RGB to XYZ. */
-  readonly toXyz: readonly number[];
-
-  /** XYZ to linear Rec. 709 RGB. */
-  readonly fromXyz: readonly number[];
-} = {
+export const AutoMovieEngineRec709Xyz: AutoMovieEngineRec709Xyz.IMatrices = {
   toXyz: [
     0.4124564, 0.3575761, 0.1804375, 0.2126729, 0.7151522, 0.072175, 0.0193339,
     0.119192, 0.9503041,
@@ -23,3 +17,15 @@ export const AutoMovieEngineRec709Xyz: {
     0.0556434, -0.2040259, 1.0572252,
   ],
 };
+
+/** Named shapes of `AutoMovieEngineRec709Xyz`. */
+export namespace AutoMovieEngineRec709Xyz {
+  /** The pair of linear Rec. 709 RGB and XYZ conversion matrices. */
+  export interface IMatrices {
+    /** Linear Rec. 709 RGB to XYZ. */
+    readonly toXyz: readonly number[];
+
+    /** XYZ to linear Rec. 709 RGB. */
+    readonly fromXyz: readonly number[];
+  }
+}

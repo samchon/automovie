@@ -7,12 +7,6 @@ import {
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import {
-  AutoMovieArchetypeEnvironmentFurnishing
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import {
   AutoMovieEngineBuiltEnvironment,
   AutoMovieEngineBuiltEnvironmentWorkflow,
   AutoMovieEngineFilm,
@@ -33,6 +27,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { namedFacts, nclose } from "../internal/predicates";
 
 /**
@@ -70,41 +66,43 @@ export function test_environment_support_report(): void {
   const crate: IAutoMovieModel = AutoMovieArchetypeMoldedCrate.create({}, 1021);
   const crateRest: IAutoMoviePropBox =
     AutoMovieEngineFilm.computeModelRestExtent(crate)!;
-  const level: () => IAutoMovieEnvironmentItem =
-    (): IAutoMovieEnvironmentItem => ({
+  function level(): IAutoMovieEnvironmentItem {
+    return {
       at: { x: -10, y: 0, z: -10 },
-      use: AutoMovieArchetypeEnvironment.terrain({ size: { width: 20, depth: 20 } }),
-    });
-  const cup: (
+      use: AutoMovieArchetypeEnvironment.terrain({
+        size: { width: 20, depth: 20 },
+      }),
+    };
+  }
+  function cup(
     declared: boolean,
     table: "table-1" | "table-2",
-  ) => IAutoMovieEnvironmentItem = (
-    declared: boolean,
-    table: "table-1" | "table-2",
-  ): IAutoMovieEnvironmentItem => ({
-    at: { anchor: `cafe/${table}/stack` },
-    use: AutoMovieArchetypeEnvironmentFurnishing.prop({
-      model: AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
-      ...(declared
-        ? {
-            placement: {
-              relations: [
-                {
-                  kind: "on-support",
-                  target: {
-                    kind: "prop-affordance",
-                    prop: `set/cafe/${table}`,
-                    affordance: "stack",
+  ): IAutoMovieEnvironmentItem {
+    return {
+      at: { anchor: `cafe/${table}/stack` },
+      use: AutoMovieArchetypeEnvironmentFurnishing.prop({
+        model: AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
+        ...(declared
+          ? {
+              placement: {
+                relations: [
+                  {
+                    kind: "on-support",
+                    target: {
+                      kind: "prop-affordance",
+                      prop: `set/cafe/${table}`,
+                      affordance: "stack",
+                    },
                   },
-                },
-              ],
-              footprint: null,
-              clearance: [],
-            },
-          }
-        : {}),
-    }),
-  });
+                ],
+                footprint: null,
+                clearance: [],
+              },
+            }
+          : {}),
+      }),
+    };
+  }
 
   // Scenarios 1 to 5 and 7: a terrain with a pad, a cafe on it, two crates,
   // two cups and a building on level ground beside it.
@@ -151,21 +149,29 @@ export function test_environment_support_report(): void {
         at: { x: 22, y: 0, z: -4 },
         use: AutoMovieArchetypeEnvironment.building({
           type: "levels",
-          levels: [{ id: "ground", rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 6 } } } }],
+          levels: [
+            {
+              id: "ground",
+              rooms: {
+                hall: {
+                  type: "rectangle",
+                  value: { x: 0, z: 0, width: 6, depth: 6 },
+                },
+              },
+            },
+          ],
         }),
       },
     },
   });
-  const finding: (
+  function finding(
     environment: IAutoMovieEnvironment,
     node: string,
-  ) => IAutoMovieSetPieceSupport | undefined = (
-    environment: IAutoMovieEnvironment,
-    node: string,
-  ): IAutoMovieSetPieceSupport | undefined =>
-    environment.support.find(
+  ): IAutoMovieSetPieceSupport | undefined {
+    return environment.support.find(
       (entry: IAutoMovieSetPieceSupport): boolean => entry.node === node,
     );
+  }
 
   // Scenario 6: a mirror on wall +x of a furnished room, and the same mirror
   // 0.1 m off that wall by coordinates.
@@ -425,24 +431,25 @@ export function test_environment_support_report(): void {
     [
       "the report is recomputed from the other outputs, and a rebuild repeats them all",
       (): boolean => {
-        const again: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-          id: "home",
-          seed: 5,
-          items: {
-            land: level(),
-            room: {
-              use: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
-                room: { width: 4, depth: 3.2 },
-                pieces: {
-                  mirror: {
-                    model: mirror,
-                    place: { kind: "wall", wall: "+x", offset: 1 },
+        const again: IAutoMovieEnvironment =
+          AutoMovieArchetypeEnvironment.create({
+            id: "home",
+            seed: 5,
+            items: {
+              land: level(),
+              room: {
+                use: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+                  room: { width: 4, depth: 3.2 },
+                  pieces: {
+                    mirror: {
+                      model: mirror,
+                      place: { kind: "wall", wall: "+x", offset: 1 },
+                    },
                   },
-                },
-              }),
+                }),
+              },
             },
-          },
-        });
+          });
         const recomputed: IAutoMovieSetPieceSupport[] =
           AutoMovieEngineBuiltEnvironmentWorkflow.environmentSupportReport({
             set: set.stage.set,

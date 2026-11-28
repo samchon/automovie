@@ -6,10 +6,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieRecoveryTerminalSeed } from "..";
  */
 export interface IAutoMovieRecoverySourceTerminal {
   /** Original closed-loop address and that publication's curve name. */
-  seed: IAutoMovieRecoveryTerminalSeed & {
-    /** Saved curve name of the seed's published closed loop. */
-    curveName: string;
-  };
+  seed: IAutoMovieRecoverySourceTerminal.ISeed;
 
   /** Whether the traced source component supports one isolated qualifying tip. */
   singleTipQualified: boolean;
@@ -18,7 +15,34 @@ export interface IAutoMovieRecoverySourceTerminal {
    * Largest traced scalar coordinate and the original source vertices attaining
    * it, or null.
    */
-  maximum: {
+  maximum: IAutoMovieRecoverySourceTerminal.IMaximum | null;
+
+  /**
+   * Original critical events reached on the traced component, with available
+   * physical brackets.
+   */
+  events: Array<IAutoMovieRecoverySourceTerminal.IEvent>;
+
+  /** Additional observed critical coordinates and physical bracket planes. */
+  coordinatesMm: number[];
+
+  /**
+   * Source terminal limitations from tracing, event qualification or bracket
+   * admission.
+   */
+  diagnostics: string[];
+}
+
+/** Named shapes of `IAutoMovieRecoverySourceTerminal`. */
+export namespace IAutoMovieRecoverySourceTerminal {
+  /** The closed-loop seed address with its published curve name. */
+  export interface ISeed extends IAutoMovieRecoveryTerminalSeed {
+    /** Saved curve name of the seed's published closed loop. */
+    curveName: string;
+  }
+
+  /** The `maximum` of `IAutoMovieRecoverySourceTerminal`. */
+  export interface IMaximum {
     /**
      * Largest observed scalar height in the traced distal component, in
      * millimetres.
@@ -27,13 +51,10 @@ export interface IAutoMovieRecoverySourceTerminal {
 
     /** All registered source points at this maximum height, in millimetres. */
     pointsMm: Readonly<AutoMovieVector3Tuple>[];
-  } | null;
+  }
 
-  /**
-   * Original critical events reached on the traced component, with available
-   * physical brackets.
-   */
-  events: Array<{
+  /** The `events` of `IAutoMovieRecoverySourceTerminal`. */
+  export interface IEvent {
     /** Terminal-observation-local critical record name. */
     name: string;
 
@@ -66,14 +87,5 @@ export interface IAutoMovieRecoverySourceTerminal {
 
     /** Measured upper physical bracket coordinate, or null when unavailable. */
     afterMm: number | null;
-  }>;
-
-  /** Additional observed critical coordinates and physical bracket planes. */
-  coordinatesMm: number[];
-
-  /**
-   * Source terminal limitations from tracing, event qualification or bracket
-   * admission.
-   */
-  diagnostics: string[];
+  }
 }

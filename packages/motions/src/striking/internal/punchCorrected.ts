@@ -34,9 +34,12 @@ export function punchCorrected(
   const goals: IAutoMovieVector3[] = [tracker.planned];
   for (const unit of units)
     goals.push(AutoMovieEngineVector3.add(goals.at(-1)!, unit.displacement));
-  const startAt = (index: number): number => units[index]!.start;
-  const arrived = (seconds: number): number =>
-    PreparedHumanIntervals.upperBound(units.length, startAt, seconds);
+  function startAt(index: number): number {
+    return units[index]!.start;
+  }
+  function arrived(seconds: number): number {
+    return PreparedHumanIntervals.upperBound(units.length, startAt, seconds);
+  }
   return {
     planned: tracker.planned,
     units: (seconds: number): readonly IAutoMovieSuperposeMinimumJerk.IUnit[] =>
@@ -63,12 +66,15 @@ export namespace punchCorrected {
     /*
      * Contact corrections available at a film second.
      */
-    contact: {
-      /*
-       * Read the displacement and timing of every correction for this goal.
-       */
-      corrected: (seconds: number) => readonly Correction[];
-    };
+    contact: IPreparedContact;
+  }
+
+  /** The `contact` of `IPrepared`. */
+  export interface IPreparedContact {
+    /*
+     * Read the displacement and timing of every correction for this goal.
+     */
+    corrected: (seconds: number) => readonly Correction[];
   }
 }
 

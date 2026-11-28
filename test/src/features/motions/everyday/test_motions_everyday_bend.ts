@@ -1,15 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HumanSport as HumanSportRows
-} from "../../../../../packages/motions/src/lexicon/internal/HumanSport";
-import {
-  bend
-} from "../../../../../packages/motions/src/everyday/internal/bend";
-import {
-  bendLower
-} from "../../../../../packages/motions/src/everyday/internal/bendLower";
 import { TestValidator } from "@nestia/e2e";
 
+import { bend } from "../../../../../packages/motions/src/everyday/internal/bend";
+import { bendLower } from "../../../../../packages/motions/src/everyday/internal/bendLower";
+import { HumanSport as HumanSportRows } from "../../../../../packages/motions/src/lexicon/internal/HumanSport";
 import { nclose } from "../../internal/nclose";
 
 namespace part_bend_choose {
@@ -27,7 +21,9 @@ namespace part_bend_choose {
     const body: Parameters<typeof bend.choose>[0] = {
       measure: { ankleHeight: 0.08, shank: 0.42 },
     };
-    const at = (y: number): IAutoMovieVector3 => ({ x: 0, y, z: 0.3 });
+    function at(y: number): IAutoMovieVector3 {
+      return { x: 0, y, z: 0.3 };
+    }
     TestValidator.equals(
       "auto",
       [bend.choose(body, at(0.3), "auto"), bend.choose(body, at(0.28), "auto")],
@@ -61,12 +57,12 @@ namespace part_bend_lower_hip_share {
     const body: Parameters<typeof bendLower.hipShare>[0] = {
       measure: { ankleHeight: 0.08, shank: 0.42, thigh: 0.45 },
     };
-    const share = (shank: number, thigh: number): number => {
+    function share(shank: number, thigh: number): number {
       const r: number = Math.PI / 180;
       return (
         (0.08 + 0.42 * Math.cos(shank * r) + 0.45 * Math.cos(thigh * r)) / 0.95
       );
-    };
+    }
     const stoop: number = bendLower.hipShare(body, "stoop");
     const semi: number = bendLower.hipShare(body, "semiSquat");
     const squat: number = bendLower.hipShare(body, "squat");

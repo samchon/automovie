@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
 import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHumanHandToFaceRows";
+import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * A hand-to-face task of daily living while standing: drinking, sipping, eating
@@ -40,6 +40,30 @@ import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHuma
  * the first carries it, as a camera is held in both hands.
  */
 export namespace IAutoMovieMotionHumanHandToFace {
+  export type Task = INamedTask | ICustomTask;
+
+  export interface INamedTask {
+    type: "named";
+    name: IAutoMovieMotionHumanHandToFaceRows.Task;
+    row?: never;
+  }
+
+  export interface ICustomTask {
+    type: "row";
+    row: IAutoMovieMotionHumanHandToFaceRows.IRow;
+    name?: never;
+  }
+
+  export type TaskInput =
+    | Task
+    | IAutoMovieMotionHumanHandToFaceRows.Task
+    | ILegacyTask;
+
+  export interface ILegacyTask
+    extends IAutoMovieMotionHumanHandToFaceRows.IRow {
+    type?: never;
+  }
+
   /** Numeric bounds for a face hold duration range, in seconds. */
   export interface ISecondsRange {
     /** Inclusive minimum duration. */
@@ -55,12 +79,30 @@ export namespace IAutoMovieMotionHumanHandToFace {
     between: ISecondsRange;
   }
 
+  export type Hold = IFixedHold | IDrawnHold;
+
+  export interface IFixedHold {
+    type: "seconds";
+    seconds: number;
+    between?: never;
+  }
+
+  export interface IDrawnHold extends IHoldRange {
+    type: "range";
+    seconds?: never;
+  }
+
+  export interface ILegacyHoldRange extends IHoldRange {
+    type?: never;
+    seconds?: never;
+  }
+
+  export type HoldInput = Hold | number | ILegacyHoldRange;
+
   /** Parameters. */
   export interface IParams {
     /** The task: one of the table's by name, or a row of the production's own. */
-    kind:
-      | IAutoMovieMotionHumanHandToFaceRows.Task
-      | IAutoMovieMotionHumanHandToFaceRows.IRow;
+    kind: TaskInput;
 
     /** The hand of a one-hand task; `right` when absent. */
     hand?: AutoMovieHumanSide;
@@ -73,7 +115,7 @@ export namespace IAutoMovieMotionHumanHandToFace {
      * the seed draws them between, evenly (a puff on a cigarette lasts 1.6 to
      * 2.1 s); the row's when absent.
      */
-    hold?: number | IHoldRange;
+    hold?: HoldInput;
 
     /**
      * The subject id of the prop the acting hand holds, performed with instead

@@ -1,35 +1,48 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieFlexedAbduction } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieFlexedAbduction,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 export namespace DefaultHumanoidRomData {
-  export const range = (min: number, max: number): IAutoMovieAngleRange => ({
-    min,
-    max,
-  });
+  export function range(min: number, max: number): IAutoMovieAngleRange {
+    return {
+      min,
+      max,
+    };
+  }
 
-  export const constraint = (
+  export function constraint(
     flexion: IAutoMovieAngleRange | null,
     abduction: IAutoMovieAngleRange | null,
     twist: IAutoMovieAngleRange | null,
-  ): IAutoMovieJointConstraint => ({ flexion, abduction, twist });
+  ): IAutoMovieJointConstraint {
+    return { flexion, abduction, twist };
+  }
 
-  export const ballConstraint = (
+  export function ballConstraint(
     flexion: IAutoMovieAngleRange | null,
     abduction: IAutoMovieAngleRange | null,
     twist: IAutoMovieAngleRange | null,
     swingDeg: number,
     turn?: IAutoMovieAngleRange,
     reach?: number,
-  ): IAutoMovieJointConstraint => ({
-    flexion,
-    abduction,
-    twist,
-    swingDeg,
-    ...(turn === undefined
-      ? {}
-      : {
-          swingTwist: { twist: turn, ...(reach === undefined ? {} : { reach }) },
-        }),
-  });
+  ): IAutoMovieJointConstraint {
+    return {
+      flexion,
+      abduction,
+      twist,
+      swingDeg,
+      ...(turn === undefined
+        ? {}
+        : {
+            swingTwist: {
+              twist: turn,
+              ...(reach === undefined ? {} : { reach }),
+            },
+          }),
+    };
+  }
 
   /*
    * A finger's metacarpophalangeal joint (the knuckle): flexion 90 and

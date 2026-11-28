@@ -1,16 +1,16 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * One agent of a plan-time crowd steering pass (`AutoMovieEngineMotionCrowd.steer`): a disc
- * on the floor that heads for its goals at its own desired speed and avoids the
- * others and the obstacles.
+ * One agent of a plan-time crowd steering pass
+ * (`AutoMovieEngineMotionCrowd.steer`): a disc on the floor that heads for its
+ * goals at its own desired speed and avoids the others and the obstacles.
  *
  * Positions are world metres on the floor plan (`y` is not read), speeds metres
  * per second, times film seconds. Nothing in it names a person: a walker, a
  * horse or a cart is an agent with its own radius and speed.
- * AutoMovieEngineMotionCrowd.steer checks positive finite radius and speed, finite start and
- * a nonempty goal list. Finite point coordinates, maximum >= speed and herding
- * in [0, 1] are caller premises, not additional admission checks.
+ * AutoMovieEngineMotionCrowd.steer checks positive radius and speed and a
+ * nonempty goal list. Maximum >= speed and herding in [0, 1] are caller
+ * premises, not additional admission checks.
  */
 export interface IAutoMovieCrowdAgent {
   /** Where it stands at the pass's first second, world metres. */
@@ -46,6 +46,52 @@ export interface IAutoMovieCrowdAgent {
 
 /** Obstacle inputs and course/contact outputs of the planar crowd steering pass. */
 export namespace IAutoMovieCrowdAgent {
+  /** An obstacle's placement at one film second. */
+  export interface IObstaclePlacement {
+    /**
+     * World translation in metres; y is ignored. Sampling includes 0.0005
+     * seconds before and after queried times for velocity.
+     */
+    position: IAutoMovieVector3;
+
+    /** Yaw in degrees from world +Z toward +X. */
+    yaw: number;
+  }
+
+  /** A planned course read at one film second. */
+  export interface ICourseSample {
+    /** Fresh world position in metres, with y = 0. */
+    position: IAutoMovieVector3;
+
+    /**
+     * Fresh planar velocity state in metres/second, with y = 0; this
+     * force-integrated state can differ from the avoidance-projected position
+     * derivative.
+     */
+    velocity: IAutoMovieVector3;
+  }
+
+  /** What a contact's agent overlapped, selected by `kind`. */
+  export type IContactOther = IAgentContact | IObstacleContact;
+
+  /** Another agent overlapped in a contact. */
+  export interface IAgentContact {
+    /** Selects the input agents array. */
+    kind: "agent";
+
+    /** Other agent's zero-based index in the original input order. */
+    index: number;
+  }
+
+  /** An obstacle overlapped in a contact. */
+  export interface IObstacleContact {
+    /** Selects the input obstacles array. */
+    kind: "obstacle";
+
+    /** Obstacle's zero-based index in the original input order. */
+    index: number;
+  }
+
   /** Something the agents steer round. */
   export interface IObstacle {
     /**
@@ -62,15 +108,7 @@ export namespace IAutoMovieCrowdAgent {
      * mutate the obstacle. Exceptions abort the pass. Completed course readers
      * sample stored integration data without calling motion.
      */
-    motion?: (seconds: number) => {
-      /**
-       * World translation in metres; y is ignored. Sampling includes 0.0005
-       * seconds before and after queried times for velocity.
-       */
-      position: IAutoMovieVector3;
-      /** Yaw in degrees from world +Z toward +X. */
-      yaw: number;
-    };
+    motion?: (seconds: number) => IObstaclePlacement;
   }
 
   /** One agent's planned course. */
@@ -81,16 +119,7 @@ export namespace IAutoMovieCrowdAgent {
      * planned trajectory and slot mapping until the course is released; each
      * call returns new position and velocity records.
      */
-    at: (seconds: number) => {
-      /** Fresh world position in metres, with y = 0. */
-      position: IAutoMovieVector3;
-      /**
-       * Fresh planar velocity state in metres/second, with y = 0; this
-       * force-integrated state can differ from the avoidance-projected position
-       * derivative.
-       */
-      velocity: IAutoMovieVector3;
-    };
+    at: (seconds: number) => ICourseSample;
 
     /**
      * The first second it stands within its radius of its destination, or null
@@ -108,19 +137,7 @@ export namespace IAutoMovieCrowdAgent {
     agent: number;
 
     /** What it overlapped: another agent, or an obstacle, by index. */
-    other:
-      | {
-          /** Selects the input agents array. */
-          kind: "agent";
-          /** Other agent's zero-based index in the original input order. */
-          index: number;
-        }
-      | {
-          /** Selects the input obstacles array. */
-          kind: "obstacle";
-          /** Obstacle's zero-based index in the original input order. */
-          index: number;
-        };
+    other: IContactOther;
 
     /**
      * Film time of the first observed overlapping knot, rather than an

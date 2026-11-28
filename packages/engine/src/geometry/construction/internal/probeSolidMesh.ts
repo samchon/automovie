@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
@@ -24,27 +25,37 @@ export function probeSolidMesh(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   walk: IAutoMovieSolidMeshIncidence.IWalk,
   period: number | undefined,
-): Readonly<AutoMovieVector2Tuple> | string {
+): IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> {
   const count: number = walk.vertices.length;
-  if (count === 0) return "visibility has an empty boundary walk";
+  if (count === 0)
+    return { success: false, reason: "visibility has an empty boundary walk" };
   for (let k: number = 0; k < count; k++) {
     // Edge k from the walk's k-th vertex to the next, read in the cover image where the k-th vertex is unlifted.
     const next: number = (k + 1) % count;
     const turn: number =
       (next === 0 ? walk.winding : walk.lifts[next]!) - walk.lifts[k]!;
-    const found: Readonly<AutoMovieVector2Tuple> | string | null = corridor(
-      vertices,
-      edges,
-      { a: walk.vertices[k]!, b: walk.vertices[next]!, turn },
-      period,
-    );
-    if (typeof found === "string") return found;
-    if (found !== null)
-      return k === 0 || walk.lifts[k] === 0
-        ? found
-        : [found[0], found[1] + walk.lifts[k]! * (period ?? 0)];
+    const found: IAutoMovieResult<Readonly<AutoMovieVector2Tuple> | null> =
+      corridor(
+        vertices,
+        edges,
+        { a: walk.vertices[k]!, b: walk.vertices[next]!, turn },
+        period,
+      );
+    if (!found.success) return found;
+    const point: Readonly<AutoMovieVector2Tuple> | null = found.value;
+    if (point !== null)
+      return {
+        success: true,
+        value:
+          k === 0 || walk.lifts[k] === 0
+            ? point
+            : [point[0], point[1] + walk.lifts[k]! * (period ?? 0)],
+      };
   }
-  return "visibility left-side probe has no admitted represented corridor";
+  return {
+    success: false,
+    reason: "visibility left-side probe has no admitted represented corridor",
+  };
 }
 
 /*
@@ -56,7 +67,7 @@ function corridor(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   edge: IAutoMovieSolidMeshConstraints.ISegment,
   period: number | undefined,
-): Readonly<AutoMovieVector2Tuple> | string | null {
+): IAutoMovieResult<Readonly<AutoMovieVector2Tuple> | null> {
   const first: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
   const stored: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
   const end: Readonly<AutoMovieVector2Tuple> = [
@@ -74,7 +85,10 @@ function corridor(
     const b: Readonly<AutoMovieVector2Tuple> = vertices.get(other.b)!;
     const shifts: number[] | null = images(a[1], first, end, period);
     if (shifts === null)
-      return "visibility probe cover image is not representable";
+      return {
+        success: false,
+        reason: "visibility probe cover image is not representable",
+      };
     for (const image of shifts) {
       const c: Readonly<AutoMovieVector2Tuple> = [
         a[0],
@@ -100,7 +114,7 @@ function corridor(
     }
   }
   // Another constraint through this edge's midpoint, or an edge too short to measure, leaves this edge no corridor.
-  if (!(clearance > 0 && length > 0)) return null;
+  if (clearance <= 0 || length <= 0) return { success: true, value: null };
   for (let attempt: number = 0; attempt < 64; attempt++) {
     const step: number = clearance / 4;
     const probe: Readonly<AutoMovieVector2Tuple> = [
@@ -108,19 +122,19 @@ function corridor(
       middle[1] + (dx / length) * step,
     ];
     if (orientSolidChart(first, end, probe) > 0) {
-      const witness: boolean | string = witnessSolidChartTriangle(
+      const witness: IAutoMovieResult<boolean> = witnessSolidChartTriangle(
         vertices,
         edges,
         edge,
         probe,
         period,
       );
-      if (typeof witness === "string") return witness;
-      if (witness) return probe;
+      if (!witness.success) return witness;
+      if (witness.value) return { success: true, value: probe };
     }
     clearance /= 2;
   }
-  return null;
+  return { success: true, value: null };
 }
 
 /*

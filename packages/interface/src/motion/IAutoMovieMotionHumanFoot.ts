@@ -38,6 +38,20 @@ export namespace IAutoMovieMotionHumanFoot {
   /** A sole socket that bears on the floor. */
   export type Socket = (readonly ["heel", "ball", "toe"])[number];
 
+  export type Pivot = IPivotSocket | IPivotOffset;
+
+  export interface IPivotSocket {
+    type: "socket";
+    socket: Socket | "sole" | "mtp";
+    offset?: never;
+  }
+
+  export interface IPivotOffset {
+    type: "offset";
+    offset: IAutoMovieVector3;
+    socket?: never;
+  }
+
   /** A sole socket's place on a displayed foot. */
   export interface ISocket {
     /** Which socket. */

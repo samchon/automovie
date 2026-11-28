@@ -3,12 +3,12 @@ import type {
   IAutoMovieSweep,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { AutoMovieEngineSpline } from "../../AutoMovieEngineSpline";
 import { integrateSweepVolume } from "./integrateSweepVolume";
 import { interpolateSpline } from "./interpolateSpline";
 import { momentSweepSections } from "./momentSweepSections";
 import { settleSweepVolume } from "./settleSweepVolume";
-import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 
 /*
  * Compile the volume-settled joint-scale update of a sealed sweep rig.
@@ -53,11 +53,7 @@ export function preserveSweepVolume(
     writeFrame(surface.frame(j / (2 * steps)), planes, 12 * j);
   for (let i: number = 0; i < steps; ++i)
     middles[i] = surface.scale((i + 0.5) / steps);
-  const target: number = integrateSweepVolume(
-    moments,
-    middles,
-    planes,
-  );
+  const target: number = integrateSweepVolume(moments, middles, planes);
   const previous: ((u: number) => number) | null =
     sweep.scale === undefined
       ? null
@@ -94,7 +90,7 @@ export function preserveSweepVolume(
   const work: Float64Array = new Float64Array(7 * knots.length + 17);
   const settled: Float64Array = new Float64Array(scaleU.length);
   let tension: number = 0;
-  const profile: (factor: number) => void = (factor: number): void => {
+  function profile(factor: number): void {
     for (let k: number = 0; k < knots.length; ++k)
       values[k] = base[k]! * (joint[k] === 1 ? factor : 1);
     tension = AutoMovieEngineSpline.fit(
@@ -105,9 +101,9 @@ export function preserveSweepVolume(
       curvature,
       work,
     );
-  };
-  const at: (u: number) => number = (u: number): number =>
-    AutoMovieEngineSpline.evaluate(
+  }
+  function at(u: number): number {
+    return AutoMovieEngineSpline.evaluate(
       knots,
       values,
       curvature,
@@ -116,19 +112,20 @@ export function preserveSweepVolume(
       tension,
       u,
     );
-  const volume: (factor: number) => number = (factor: number): number => {
+  }
+  function volume(factor: number): number {
     profile(factor);
     for (let i: number = 0; i < steps; ++i) middles[i] = at((i + 0.5) / steps);
     return integrateSweepVolume(moments, middles, planes);
-  };
+  }
   return (): void => {
     for (let j: number = 0; j <= 2 * steps; ++j)
       orientation.frame(j / (2 * steps), planes, 12 * j);
     profile(settleSweepVolume(target, volume));
     for (let k: number = 0; k < scaleU.length; ++k) {
       const value: number = at(scaleU[k]!) * girth[k]!;
-      if (!(value > 0) || overflowsBinary64(value))
-        throw new Error("posed sweep scale is not positive and finite");
+      if (value <= 0 || overflowsBinary64(value))
+        throw new Error("posed sweep scale is not positive or overflows");
       settled[k] = value;
     }
     scales.set(settled);

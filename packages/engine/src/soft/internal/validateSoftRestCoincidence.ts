@@ -1,13 +1,13 @@
 import {
   IAutoMovieSoftBodyDomain,
-  type IAutoMovieViolationCollector,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
  * Report a structural rest edge whose squared displacement vanishes.
  */
 export function validateSoftRestCoincidence(
-  out: IAutoMovieViolationCollector,
+  out: IAutoMovieViolationAppendSink,
   root: string,
   domain: IAutoMovieSoftBodyDomain,
   a: number,

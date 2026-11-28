@@ -10,8 +10,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { decomposeSingularMatrix } from "../../math/internal/decomposeSingularMatrix";
-import { physicalJointRelativeRotation } from "./physicalJointRelativeRotation";
 import { AutoMovieEnginePhysicalSingularBudget } from "../AutoMovieEnginePhysicalSingularBudget";
+import { physicalJointRelativeRotation } from "./physicalJointRelativeRotation";
 import { physicalSupportPoint } from "./physicalSupportPoint";
 import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
 import { setPhysicalTargetJointRotation } from "./setPhysicalTargetJointRotation";
@@ -47,10 +47,7 @@ export function resolvePhysicalSupportRedundancy(
 ): Record<string, IAutoMovieRigidTransform> {
   if (input.tolerance <= 0)
     throw new Error("Invalid support redundancy tolerance");
-  const coordinates: {
-    joint: IAutoMoviePhysicalJoint;
-    axis: IAutoMoviePhysicalJointAxis;
-  }[] = [];
+  const coordinates: IResolvePhysicalSupportRedundancyCoordinate[] = [];
   for (const segment of input.order) {
     const joint: IAutoMoviePhysicalJoint | undefined = input.joints.get(
       segment.bone,
@@ -173,7 +170,7 @@ export function resolvePhysicalSupportRedundancy(
   // set of directions moves it by the root-sum-square of their effects.
   // Return the cheapest directions first while that stays within the fit's
   // own residual tolerance; numerical-null directions cost nothing.
-  const effects: { column: number; projection: number; effect: number }[] =
+  const effects: IResolvePhysicalSupportRedundancyEffect[] =
     decomposition.singularValues.map(
       (
         singular: number,
@@ -284,10 +281,9 @@ export function resolvePhysicalSupportRedundancy(
   /*
    * A limb's floor witnesses, read while it is planted.
    */
-  function witnesses(limb: IAutoMovieFootfallPattern["limbs"][number]): {
-    bone: string;
-    localPoint: IAutoMovieRigidTransform["position"];
-  }[] {
+  function witnesses(
+    limb: IAutoMovieFootfallPattern["limbs"][number],
+  ): IResolvePhysicalSupportRedundancyWitnessesResultItem[] {
     return input.planted.has(limb.bone) ? (limb.floorPoints ?? []) : [];
   }
 
@@ -340,7 +336,11 @@ export function resolvePhysicalSupportRedundancy(
     joint: IAutoMoviePhysicalJoint,
     values: readonly number[],
   ): IAutoMovieRigidTransform["rotation"] {
-    const tangent: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+    const tangent: IResolvePhysicalSupportRedundancyTangent = {
+      x: 0,
+      y: 0,
+      z: 0,
+    };
     for (const axis of joint.axes) {
       const index: number | undefined = indices.get(joint)?.get(axis);
       tangent[axis.axis] = Math.tan(
@@ -360,4 +360,26 @@ function angle(
 ): number {
   const sign: number = rotation.w < 0 ? -1 : 1;
   return 2 * Math.atan2(rotation[axis.axis] * sign, Math.abs(rotation.w));
+}
+
+interface IResolvePhysicalSupportRedundancyCoordinate {
+  joint: IAutoMoviePhysicalJoint;
+  axis: IAutoMoviePhysicalJointAxis;
+}
+
+interface IResolvePhysicalSupportRedundancyEffect {
+  column: number;
+  projection: number;
+  effect: number;
+}
+
+interface IResolvePhysicalSupportRedundancyWitnessesResultItem {
+  bone: string;
+  localPoint: IAutoMovieRigidTransform["position"];
+}
+
+interface IResolvePhysicalSupportRedundancyTangent {
+  x: number;
+  y: number;
+  z: number;
 }

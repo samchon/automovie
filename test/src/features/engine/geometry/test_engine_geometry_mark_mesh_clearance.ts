@@ -9,9 +9,9 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose, throwsError } from "../../internal/predicates";
 
 /**
- * `markMeshClearance` draws each clearance witness as a segment from
- * the front surface to the back surface along the measured axis, flagged
- * where the back stands in front.
+ * `markMeshClearance` draws each clearance witness as a segment from the front
+ * surface to the back surface along the measured axis, flagged where the back
+ * stands in front.
  *
  * Fixture: the unit right triangle at height z, measured along z against the
  * same triangle at z = 0.
@@ -22,8 +22,7 @@ import { nclose, throwsError } from "../../internal/predicates";
  *    unflagged.
  * 2. Front at z = -0.1: every segment runs from z = -0.1 to z = 0, flagged.
  * 3. A mark carries kind `clearance`, path `lid/clearance/0` and its anchor.
- * 4. Unsupported axes, out-of-range and fractional vertices, nonfinite witness
- *    fields and an unrepresentable endpoint are refused.
+ * 4. Out-of-range vertices and an unrepresentable endpoint are refused.
  * 5. Finite affine extrapolation preserves authored weights and a null anchor.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names signed witness direction, marking metadata, finite extrapolation and input and endpoint refusals.
@@ -31,22 +30,36 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Equal XY coordinates imply axis-aligned segments. The two authored front z values straddle the back's zero plane, so only the negative one is flagged.
  */
 export function test_engine_geometry_mark_mesh_clearance(): void {
-  const triangle = (z: number): IAutoMovieMesh => ({
-    positions: [0, 0, z, 1, 0, z, 0, 1, z],
-    normals: null,
-    uvs: null,
-    indices: [0, 1, 2],
-    skin: null,
-  });
-  const marks = (front: IAutoMovieMesh): IAutoMovieMark[] => {
+  function triangle(z: number): IAutoMovieMesh {
+    return {
+      positions: [0, 0, z, 1, 0, z, 0, 1, z],
+      normals: null,
+      uvs: null,
+      indices: [0, 1, 2],
+      skin: null,
+    };
+  }
+  function marks(front: IAutoMovieMesh): IAutoMovieMark[] {
     const witnesses: IAutoMovieMeshClearanceWitness[] = [];
-    AutoMovieEngineGeometry.measureMeshClearance(front, triangle(0), "z", (w: IAutoMovieMeshClearanceWitness): void => {
-      witnesses.push(w);
+    AutoMovieEngineGeometry.measureMeshClearance(
+      front,
+      triangle(0),
+      "z",
+      (w: IAutoMovieMeshClearanceWitness): void => {
+        witnesses.push(w);
+      },
+    );
+    return AutoMovieEngineGeometry.markMeshClearance({
+      path: "lid",
+      front,
+      axis: "z",
+      witnesses,
+      anchor: "box",
     });
-    return AutoMovieEngineGeometry.markMeshClearance({ path: "lid", front, axis: "z", witnesses, anchor: "box" });
-  };
-  const segment = (mark: IAutoMovieMark): number[] =>
-    mark.shape.type === "segments" ? mark.shape.points : [];
+  }
+  function segment(mark: IAutoMovieMark): number[] {
+    return mark.shape.type === "segments" ? mark.shape.points : [];
+  }
 
   // 1.
   const clear: IAutoMovieMark[] = marks(triangle(0.1));
@@ -72,7 +85,9 @@ export function test_engine_geometry_mark_mesh_clearance(): void {
     crossed.length > 0 &&
       crossed.every(
         (mark: IAutoMovieMark): boolean =>
-          mark.flagged && nclose(segment(mark)[2]!, -0.1) && nclose(segment(mark)[5]!, 0),
+          mark.flagged &&
+          nclose(segment(mark)[2]!, -0.1) &&
+          nclose(segment(mark)[5]!, 0),
       ),
   );
 
@@ -90,12 +105,19 @@ export function test_engine_geometry_mark_mesh_clearance(): void {
     weights: [-1, 1, 1],
     gap: -1,
   };
-  const mark = (
+  function mark(
     proposal: IAutoMovieMeshClearanceWitness,
     front: IAutoMovieMesh = triangle(0),
     axis: "x" | "y" | "z" = "z",
-  ): IAutoMovieMark =>
-    AutoMovieEngineGeometry.markMeshClearance({ path: "lid", front, axis, witnesses: [proposal], anchor: null })[0]!;
+  ): IAutoMovieMark {
+    return AutoMovieEngineGeometry.markMeshClearance({
+      path: "lid",
+      front,
+      axis,
+      witnesses: [proposal],
+      anchor: null,
+    })[0]!;
+  }
   const extrapolated = mark(witness);
   TestValidator.equals(
     "finite affine extrapolation",
@@ -103,18 +125,30 @@ export function test_engine_geometry_mark_mesh_clearance(): void {
     [[1, 1, 0, 1, 1, 1], true, null],
   );
   const refusals: [string, () => unknown, string][] = [
-    ["fractional vertex", () => mark({ ...witness, vertices: [0.5, 1, 2] }), "names vertex 0.5"],
-    ["nonfinite weight", () => mark({ ...witness, weights: [NaN, 0, 1] }), "finite weights"],
-    ["nonfinite gap", () => mark({ ...witness, gap: Infinity }), "finite gap"],
-    ["nonfinite front", () => mark(witness, triangle(Infinity)), "finite front positions"],
-    ["unknown axis", () => mark(witness, triangle(0), "w" as unknown as "z"), "axis must be"],
-    ["unrepresentable endpoint", () => mark({
-      ...witness, weights: [1, 0, 0], gap: -Number.MAX_VALUE,
-    }, triangle(Number.MAX_VALUE)), "finite endpoints"],
+    [
+      "negative vertex",
+      () => mark({ ...witness, vertices: [-1, 1, 2] }),
+      "names vertex -1",
+    ],
+    [
+      "unrepresentable endpoint",
+      () =>
+        mark(
+          {
+            ...witness,
+            weights: [1, 0, 0],
+            gap: -Number.MAX_VALUE,
+          },
+          triangle(Number.MAX_VALUE),
+        ),
+      "overflowed endpoints",
+    ],
   ];
   TestValidator.equals(
     "malformed witnesses and marks",
-    refusals.filter(([, attempt, message]) => !throwsError(attempt, message)).map(([name]) => name),
+    refusals
+      .filter(([, attempt, message]) => !throwsError(attempt, message))
+      .map(([name]) => name),
     [],
   );
 
@@ -124,7 +158,15 @@ export function test_engine_geometry_mark_mesh_clearance(): void {
       path: "lid",
       front: triangle(0.1),
       axis: "z",
-      witnesses: [{ triangle: 0, backTriangle: 0, vertices: [0, 1, 7], weights: [1, 0, 0], gap: 0 }],
+      witnesses: [
+        {
+          triangle: 0,
+          backTriangle: 0,
+          vertices: [0, 1, 7],
+          weights: [1, 0, 0],
+          gap: 0,
+        },
+      ],
       anchor: null,
     });
   });

@@ -89,15 +89,24 @@ export namespace AutoMovieHumanFootSource {
     if (owner.region !== undefined) return owner.region.at(station);
     if (owner.field === undefined)
       throw new Error("A direct original contact has no prepared native field");
-    const values: IAutoMovieLoftViewRead.IValues | string =
-      AutoMovieEngineLoftViewRead.values(owner.field, station);
+    const valuesResult = AutoMovieEngineLoftViewRead.values(
+      owner.field,
+      station,
+    );
+    const values: IAutoMovieLoftViewRead.IValues | string = valuesResult.success
+      ? valuesResult.value
+      : valuesResult.reason;
     if (typeof values === "string") throw new Error(values);
-    const jets: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftViewRead.jets(owner.field, station);
+    const jetsResult = AutoMovieEngineLoftViewRead.jets(owner.field, station);
+    const jets: IAutoMovieLoftViewRead.IJets | string = jetsResult.success
+      ? jetsResult.value
+      : jetsResult.reason;
     return {
       phase: AutoMovieEngineLoftSectionNative.phase(values),
       jet:
-        typeof jets === "string" ? null : AutoMovieEngineLoftSectionNative.jet(jets),
+        typeof jets === "string"
+          ? null
+          : AutoMovieEngineLoftSectionNative.jet(jets),
       unavailable: typeof jets === "string" ? jets : null,
     };
   }

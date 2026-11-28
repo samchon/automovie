@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -62,7 +66,9 @@ export namespace AutoMovieMotionHumanTouchLaid {
     elbow: BendElbow = "natural",
     lean?: number,
   ): IAutoMovieVector3 {
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      place.normal,
+    );
     const travel: IAutoMovieVector3 = AutoMovieMotionHumanTouchForm.tangent(
       normal,
       posture.yaw,
@@ -205,7 +211,9 @@ export namespace AutoMovieMotionHumanTouchLaid {
     from?: IAutoMovieVector3,
     lean?: number,
   ): IAutoMovieHumanLimbGoal {
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      place.normal,
+    );
     const travel: IAutoMovieVector3 = AutoMovieMotionHumanTouchForm.tangent(
       normal,
       posture.yaw,
@@ -284,15 +292,14 @@ export namespace AutoMovieMotionHumanTouchLaid {
     // settling at least as fast as halving meets that within as many rounds
     // as halvings of two upper arms down to it; one still moving refuses.
     const tolerance: number =
-      (body.measure.upperArm * AutoMovieEngineHingedArmSwivel.RESOLUTION * Math.PI) / 180;
+      (body.measure.upperArm *
+        AutoMovieEngineHingedArmSwivel.RESOLUTION *
+        Math.PI) /
+      180;
     const rounds: number =
       Math.ceil(Math.log2((2 * body.measure.upperArm) / tolerance)) + 1;
     let moved: number = Infinity;
-    for (
-      let round: number = 0;
-      round < rounds && !(moved <= tolerance);
-      ++round
-    ) {
+    for (let round: number = 0; round < rounds && moved > tolerance; ++round) {
       const goal: IAutoMovieHumanLimbGoal = rest(
         body,
         posture,
@@ -336,7 +343,7 @@ export namespace AutoMovieMotionHumanTouchLaid {
       hint = next;
       from = taken;
     }
-    if (!(moved <= tolerance))
+    if (moved > tolerance)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "elbow",
@@ -424,7 +431,9 @@ export namespace AutoMovieMotionHumanTouchLaid {
       );
       return [
         AutoMovieEngineVector3.scale(way, -1),
-        AutoMovieEngineVector3.length(across) > 1e-6 ? AutoMovieEngineVector3.normalize(across) : travel,
+        AutoMovieEngineVector3.length(across) > 1e-6
+          ? AutoMovieEngineVector3.normalize(across)
+          : travel,
       ];
     }
     if (lay === "limb") {
@@ -433,17 +442,22 @@ export namespace AutoMovieMotionHumanTouchLaid {
       const axis: IAutoMovieVector3 = facing ?? travel;
       const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         axis,
-        AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(axis, normal)),
+        AutoMovieEngineVector3.scale(
+          normal,
+          AutoMovieEngineVector3.dot(axis, normal),
+        ),
       );
       return [
         normal,
-        AutoMovieEngineVector3.length(across) > 1e-6 ? AutoMovieEngineVector3.normalize(across) : travel,
+        AutoMovieEngineVector3.length(across) > 1e-6
+          ? AutoMovieEngineVector3.normalize(across)
+          : travel,
       ];
     }
     if (lay !== "upright") return [normal, travel];
     const toward: IAutoMovieVector3 = facing ?? normal;
     const level: number = Math.hypot(toward.x, toward.z);
-    if (!(level > 1e-6)) return [normal, travel];
+    if (level <= 1e-6) return [normal, travel];
     const faced: IAutoMovieVector3 = {
       x: toward.x / level,
       y: 0,

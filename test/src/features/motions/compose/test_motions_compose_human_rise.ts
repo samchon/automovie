@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
@@ -6,14 +9,10 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRise
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRise";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanRise } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRise";
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -45,13 +44,18 @@ const ROUNDING: number = 1e-9;
  */
 export async function test_motions_compose_human_rise(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const flat = (
+  function flat(
     x: number,
     heading: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement => ({
-    ankle: { x, y: 0.08, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, heading),
-  });
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return {
+      ankle: { x, y: 0.08, z: 0 },
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        heading,
+      ),
+    };
+  }
   const stance: IAutoMovieMotionHumanRise.Stance = {
     left: flat(0.1, 0),
     right: flat(-0.1, -10),
@@ -73,18 +77,25 @@ export async function test_motions_compose_human_rise(): Promise<void> {
   );
 
   // 2. The lift.
-  const travel = (
+  function travel(
     side: "left" | "right",
-  ): IAutoMovieMotionHumanFoot.IPlacement =>
-    AutoMovieMotionHumanRise.foot(body, side, stance[side], 35);
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return AutoMovieMotionHumanRise.foot(body, side, stance[side], 35);
+  }
   TestValidator.predicate(
     "the mean of the ankles' travel",
     vclose(
       AutoMovieMotionHumanRise.lift(body, stance, 35),
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(travel("left").ankle, stance.left.ankle),
-          AutoMovieEngineVector3.subtract(travel("right").ankle, stance.right.ankle),
+          AutoMovieEngineVector3.subtract(
+            travel("left").ankle,
+            stance.left.ankle,
+          ),
+          AutoMovieEngineVector3.subtract(
+            travel("right").ankle,
+            stance.right.ankle,
+          ),
         ),
         0.5,
       ),

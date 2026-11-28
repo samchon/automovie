@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditMotion
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 
 /**
  * `AutoMovieMotionHumanAuditMotion.windows` turns each declared contact's
@@ -88,13 +87,15 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
       },
     },
   ];
-  const motion = (
+  function motion(
     of: readonly IAutoMovieMotionHumanAuditMotion.ISpan[],
-  ): IAutoMovieMotionHumanAuditMotion => ({
-    duration: 5,
-    bones: () => new Map(),
-    segments: () => of,
-  });
+  ): IAutoMovieMotionHumanAuditMotion {
+    return {
+      duration: 5,
+      bones: () => new Map(),
+      segments: () => of,
+    };
+  }
   TestValidator.equals(
     "the windows in film seconds",
     AutoMovieMotionHumanAuditMotion.windows(motion(spans), "a").map(

@@ -1,11 +1,8 @@
 import type { IAutoMovieMotionHumanPianoPedal } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  pianoPedalStroke
-} from "../../../../../packages/motions/src/handling/internal/pianoPedalStroke";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { pianoPedalStroke } from "../../../../../packages/motions/src/handling/internal/pianoPedalStroke";
 
 /**
  * `pianoPedalStroke`, the stroke clock of `pianoPedal.plan`: the strokes it
@@ -38,17 +35,19 @@ export function test_motions_handling_piano_pedal(): void {
     ),
     [0, 0, 0.5, 1, 0.5, 0, 1, 0],
   );
-  const refused = (
+  function refused(
     strokes: IAutoMovieMotionHumanPianoPedal.IPress[],
     duration: number,
-  ): AutoMovieMotionHumanRefusal["axis"] | undefined => {
+  ): AutoMovieMotionHumanRefusal["axis"] | undefined {
     try {
       pianoPedalStroke.admit(strokes, duration);
       return undefined;
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal ? error.axis : undefined;
+      return error instanceof AutoMovieMotionHumanRefusal
+        ? error.axis
+        : undefined;
     }
-  };
+  }
   TestValidator.equals(
     "an empty, overlapping or unbounded clock is refused",
     [

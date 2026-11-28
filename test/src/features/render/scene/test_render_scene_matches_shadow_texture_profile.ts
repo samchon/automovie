@@ -1,12 +1,11 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
-import {
-  matchesShadowTextureProfile
-} from "../../../../../packages/render/src/scene/internal/matchesShadowTextureProfile";
 import { TestValidator } from "@nestia/e2e";
 
+import { matchesShadowTextureProfile } from "../../../../../packages/render/src/scene/internal/matchesShadowTextureProfile";
+
 /**
- * `matchesShadowTextureProfile` compares size, faces, samples,
- * mipmapping, depth and formats of an actual target to the planned one.
+ * `matchesShadowTextureProfile` compares size, faces, samples, mipmapping,
+ * depth and formats of an actual target to the planned one.
  *
  * Scenarios:
  *
@@ -19,19 +18,21 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Uses a fully specified target and explicit single-field variants with a known expected match outcome for each.
  */
 export function test_render_scene_matches_shadow_texture_profile(): void {
-  const target = (
+  function target(
     patch: Partial<IAutoMovieRenderTextureTarget>,
-  ): IAutoMovieRenderTextureTarget => ({
-    owner: "o",
-    width: 512,
-    height: 512,
-    formats: ["rgba8"],
-    mipmapped: false,
-    samples: 0,
-    depthBytesPerTexel: 4,
-    depthTexture: true,
-    ...patch,
-  });
+  ): IAutoMovieRenderTextureTarget {
+    return {
+      owner: "o",
+      width: 512,
+      height: 512,
+      formats: ["rgba8"],
+      mipmapped: false,
+      samples: 0,
+      depthBytesPerTexel: 4,
+      depthTexture: true,
+      ...patch,
+    };
+  }
   const planned: IAutoMovieRenderTextureTarget = target({ faces: 1 });
   TestValidator.equals(
     "same",

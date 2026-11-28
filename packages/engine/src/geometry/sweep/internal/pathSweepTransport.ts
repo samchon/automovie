@@ -13,17 +13,17 @@ import {
  * Parameter transport: An updated transport with frames, retained.
  * Returns: The path.
  */
-export const pathSweepTransport: (
+export function pathSweepTransport(
   transport: IAutoMovieSweepTransport,
-) => IAutoMovieSweepPath = (
-  transport: IAutoMovieSweepTransport,
-): IAutoMovieSweepPath => {
+): IAutoMovieSweepPath {
   const out: Float64Array = new Float64Array(12);
-  const vector = (at: number): IAutoMovieVector3 => ({
-    x: out[at]!,
-    y: out[at + 1]!,
-    z: out[at + 2]!,
-  });
+  function vector(at: number): IAutoMovieVector3 {
+    return {
+      x: out[at]!,
+      y: out[at + 1]!,
+      z: out[at + 2]!,
+    };
+  }
   return {
     length: transport.length(),
     point: (u: number): IAutoMovieVector3 => {
@@ -44,4 +44,4 @@ export const pathSweepTransport: (
       };
     },
   };
-};
+}

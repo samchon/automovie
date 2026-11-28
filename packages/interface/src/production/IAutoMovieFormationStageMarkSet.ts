@@ -24,7 +24,13 @@ export interface IAutoMovieFormationStageMarkSet {
   easing?: IAutoMovieFormationMotion["easing"];
 
   /** The nonempty set of assignments, with each anonymous slot named once. */
-  marks: readonly {
+  marks: readonly IAutoMovieFormationStageMarkSet.IMark[];
+}
+
+/** Named shapes of `IAutoMovieFormationStageMarkSet`. */
+export namespace IAutoMovieFormationStageMarkSet {
+  /** One element of `marks` of `IAutoMovieFormationStageMarkSet`. */
+  export interface IMark {
     /** Zero-based member in the fixed design. */
     slot: number;
 
@@ -39,5 +45,5 @@ export interface IAutoMovieFormationStageMarkSet {
      * holds the prior offset.
      */
     facingOffsetDeg?: number;
-  }[];
+  }
 }

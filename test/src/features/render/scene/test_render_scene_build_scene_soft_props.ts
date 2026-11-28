@@ -1,8 +1,12 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderSceneSoftProps, AutoMovieRenderSceneLayout } from "@automovie/render";
+import {
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderSceneSoftProps,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { buildSceneSoftProps } from "../../../../../packages/render/src/scene/internal/buildSceneSoftProps";
 import { nclose } from "../../internal/predicates";
 
 /**
@@ -50,7 +54,7 @@ export function test_render_scene_build_scene_soft_props(): void {
     },
   };
   const scene: THREE.Scene = new THREE.Scene();
-  const layer: IAutoMovieRenderSceneSoftProps = AutoMovieRenderSceneLayout.buildSceneSoftProps(scene);
+  const layer: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(scene);
   try {
     layer.update([frame]);
     const mesh: THREE.Object3D | undefined = scene.getObjectByName("soft:cord");
@@ -124,7 +128,11 @@ function hasTube(
   centres: readonly THREE.Vector3[],
   radius: number,
 ): boolean {
-  if (mesh === undefined || !AutoMovieRenderThreeKind.isMesh(mesh) || !mesh.visible)
+  if (
+    mesh === undefined ||
+    !AutoMovieRenderThreeKind.isMesh(mesh) ||
+    !mesh.visible
+  )
     return false;
   const geometry: THREE.BufferGeometry = mesh.geometry;
   const vertex: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =

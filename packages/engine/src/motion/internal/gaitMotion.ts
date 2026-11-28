@@ -19,22 +19,15 @@ import { gaitLimbFlexion } from "./gaitLimbFlexion";
  * cycle; gaitCycle records the wrapped seed, and rig-specific ROM validation
  * remains the consumer's responsibility.
  */
-export const gaitMotion: (
-  id: string,
-  skeleton: string,
-  gait: IAutoMovieGait,
-  samples: number,
-  phase?: number,
-) => IAutoMovieMotion = (
+export function gaitMotion(
   id: string,
   skeleton: string,
   gait: IAutoMovieGait,
   samples: number,
   phase: number = 0,
-): IAutoMovieMotion => {
+): IAutoMovieMotion {
   if (samples < 1) throw new Error("gait samples must be a positive integer");
-  if (!(gait.period > 0))
-    throw new Error("gait period must be finite and positive");
+  if (gait.period <= 0) throw new Error("gait period must be positive");
   assertUniqueGaitAxes(gait.limbs);
   const phaseAt: number = positiveModulo(phase, gait.period);
   const keyframes: IAutoMovieKeyframe[] = [];
@@ -67,7 +60,7 @@ export const gaitMotion: (
       phaseAt,
     },
   };
-};
+}
 
 /*
  * Wrap a cycle position into `[0, 1)`.

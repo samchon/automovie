@@ -32,16 +32,18 @@ import { hasViolation, nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Three authored play lengths of 3, 2 and 3 seconds overlap for 0.5 seconds, giving 7.5 seconds in order. The duplicate and zero durations follow from the supplied records, and the empty zero-fps case owes one finding at each corresponding input field.
  */
 export function test_engine_film_cut_sequence(): void {
-  const shot = (id: string, duration: number): IAutoMovieShot => ({
-    id,
-    name: null,
-    scene: "scene-duel",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration,
-  });
+  function shot(id: string, duration: number): IAutoMovieShot {
+    return {
+      id,
+      name: null,
+      scene: "scene-duel",
+      camera: "cam-main",
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+      duration,
+    };
+  }
 
   const cut = AutoMovieEngineFilm.cutSequence(
     {

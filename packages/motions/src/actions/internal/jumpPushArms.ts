@@ -17,9 +17,7 @@ import { stand } from "./stand";
  */
 export function jumpPushArms(scope: jumpPushArms.IScope): jumpPushArms.IArms {
   const { entry }: jumpPushArms.IScope = scope;
-  const prepareArm: (side: AutoMovieHumanSide) => IArmTrack = (
-    side: AutoMovieHumanSide,
-  ): IArmTrack => {
+  function prepareArm(side: AutoMovieHumanSide): IArmTrack {
     const from: number = entry.posture.joints[`${side}UpperArm`]?.[0] ?? 0;
     const rate: number = entry.velocity.joints.get(`${side}UpperArm`)?.[0] ?? 0;
     // The jump's elbow rule is the relaxed elbow plus a third of the
@@ -39,14 +37,14 @@ export function jumpPushArms(scope: jumpPushArms.IScope): jumpPushArms.IArms {
           : (entry.velocity.joints.get(`${side}LowerArm`)?.[0] ?? 0) -
             rate / jumpJoints.SHOULDER_PER_ELBOW,
     };
-  };
+  }
   const arms: Record<AutoMovieHumanSide, IArmTrack> = {
     left: prepareArm("left"),
     right: prepareArm("right"),
   };
-  const swinging: (side: AutoMovieHumanSide) => number = (
-    side: AutoMovieHumanSide,
-  ): number => arms[side].rate;
+  function swinging(side: AutoMovieHumanSide): number {
+    return arms[side].rate;
+  }
   const armAt: jumpPush.IPush["arm"] = (
     phase: jumpPush.IPhase,
     side: AutoMovieHumanSide,

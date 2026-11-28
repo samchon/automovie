@@ -18,19 +18,19 @@ import { expressionBreath as expressionBreathLaw } from "../perform/expression/e
  * Laws and helpers, each the shipped function under the family name:
  *
  * - `affect`: The affect displays as one layer: each display added over the body
- *   at its film second for its length, by {@link HumanAffect.layer}.
+ *   at its film second for its length, by {@link Affect.layer}.
  * - `breath`: The breathing layer: the chest, the upper chest and the lumbar
  *   spine extend and the shoulder girdles rise a little with each inhalation,
- *   by {@link HumanBreath.layer}.
+ *   by {@link Breath.layer}.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanAffect`: Affect displays as an additive layer: laughing, sighing,
- *   yawning, coughing, sneezing, shivering, sobbing, weeping and gasping, each
- *   a short pattern of trunk, shoulder, head and jaw angles over any action,
- *   starting and ending at zero.
- * - `HumanBreath`: Breathing as an additive layer: the chest, the upper chest and
- *   the lumbar spine extend and the shoulder girdles rise a little with each
+ * - `Affect`: Affect displays as an additive layer: laughing, sighing, yawning,
+ *   coughing, sneezing, shivering, sobbing, weeping and gasping, each a short
+ *   pattern of trunk, shoulder, head and jaw angles over any action, starting
+ *   and ending at zero.
+ * - `Breath`: Breathing as an additive layer: the chest, the upper chest and the
+ *   lumbar spine extend and the shoulder girdles rise a little with each
  *   inhalation, on every action, at a seeded resting rate that exertion raises
  *   and that recovers afterwards, with an occasional seeded sigh.
  *
@@ -43,19 +43,19 @@ import { expressionBreath as expressionBreathLaw } from "../perform/expression/e
 export namespace AutoMovieMotionHumanExpression {
   /**
    * The affect displays as one layer: each display added over the body at its
-   * film second for its length, by {@link HumanAffect.layer}.
+   * film second for its length, by {@link Affect.layer}.
    *
    * @param params The displays.
    * @returns The layer that adds the displays.
-   * @throws {AutoMovieMotionHumanRefusal} For a display whose length is not above the
-   *   display's floor (0 s, more for a sneeze or a gasp).
+   * @throws {AutoMovieMotionHumanRefusal} For a display whose length is not
+   *   above the display's floor (0 s, more for a sneeze or a gasp).
    */
   export const affect: typeof expressionAffectLaw = expressionAffectLaw;
 
   /**
    * The breathing layer: the chest, the upper chest and the lumbar spine extend
    * and the shoulder girdles rise a little with each inhalation, by
-   * {@link HumanBreath.layer}.
+   * {@link Breath.layer}.
    *
    * @param params The rate and the exertion bouts; the defaults when absent.
    * @returns The layer that breathes.
@@ -124,7 +124,7 @@ export namespace AutoMovieMotionHumanExpression {
    * Amplitudes and timings are provisional, read from no measured source,
    * except where cited; an intensity scales every amplitude.
    */
-  export import HumanAffect = HumanAffectSource;
+  export import Affect = HumanAffectSource;
 
   /**
    * Breathing as an additive layer: the chest, the upper chest and the lumbar
@@ -179,5 +179,5 @@ export namespace AutoMovieMotionHumanExpression {
    * smoothly across action boundaries. The displayed pose evaluates this layer
    * at its own film second, independent of the preceding action.
    */
-  export import HumanBreath = HumanBreathSource;
+  export import Breath = HumanBreathSource;
 }

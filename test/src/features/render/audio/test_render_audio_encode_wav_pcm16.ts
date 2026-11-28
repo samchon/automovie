@@ -7,7 +7,7 @@ import type {
 import { AutoMovieRenderAudio } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/predicates";
+import { nclose, throwsError } from "../../internal/predicates";
 
 /**
  * The film's one mixer places cue trims sample-accurately and sums them, and
@@ -24,6 +24,8 @@ import { nclose } from "../../internal/predicates";
  *    2000 samples; the sample after the cue's last frame is silent.
  * 4. The encoded WAV has the canonical header and decodes through the public
  *    decoder to the stereo mean within one quantization step.
+ * 5. A zero sample rate and a byte rate past RIFF's 32-bit field are refused. The
+ *    greatest representable stereo PCM16 byte rate remains admitted.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Mixes cue trims at exact samples and round-trips the master through PCM16 WAV.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the mixer with aligned cues, gain and fade, then encodes and decodes the resulting short stereo buffer.
@@ -37,41 +39,46 @@ export function test_render_audio_encode_wav_pcm16(): void {
       0.05 * Math.sin((2 * Math.PI * 440 * index) / 48_000) +
       0.01 * (index / 8000),
   );
-  const cue = (
+  function cue(
     id: string,
     gain: number,
     fadeInFrames: number,
-  ): IAutoMovieProductionSoundCue => ({
-    id,
-    asset: "tone",
-    startFrame: 2,
-    durationFrames: 2,
-    sourceOffsetFrame: 1,
-    sourceDurationFrames: 4,
-    gain,
-    fadeInFrames,
-    fadeOutFrames: 0,
-    bus: "effects",
-    seed: 1,
-  });
-  const plan = (
+  ): IAutoMovieProductionSoundCue {
+    return {
+      id,
+      asset: "tone",
+      startFrame: 2,
+      durationFrames: 2,
+      sourceOffsetFrame: 1,
+      sourceDurationFrames: 4,
+      gain,
+      fadeInFrames,
+      fadeOutFrames: 0,
+      bus: "effects",
+      seed: 1,
+    };
+  }
+  function plan(
     cues: IAutoMovieProductionSoundCue[],
-  ): IAutoMovieProductionSoundPlan => ({
-    version: 1,
-    inputFingerprint: "test_render_audio_mix",
-    fps: 24,
-    totalFrames: 24,
-    sampleRate: 48_000,
-    channels: 2,
-    events: [],
-    cues,
-    dialogue: [],
-  });
-  const mix = (cues: IAutoMovieProductionSoundCue[]): Float32Array =>
-    AutoMovieEngineSound.renderProductionSound({
+  ): IAutoMovieProductionSoundPlan {
+    return {
+      version: 1,
+      inputFingerprint: "test_render_audio_mix",
+      fps: 24,
+      totalFrames: 24,
+      sampleRate: 48_000,
+      channels: 2,
+      events: [],
+      cues,
+      dialogue: [],
+    };
+  }
+  function mix(cues: IAutoMovieProductionSoundCue[]): Float32Array {
+    return AutoMovieEngineSound.renderProductionSound({
       plan: plan(cues),
       assets: new Map([["tone", source]]),
     }).pcm;
+  }
 
   const summed: Float32Array = mix([cue("a", 1, 0), cue("b", 0.5, 0)]);
   const gain: number = summed[4000 * 2]! / (1.5 * source[2000]!);
@@ -126,5 +133,32 @@ export function test_render_audio_encode_wav_pcm16(): void {
         (x: number, k: number): boolean =>
           Math.abs(x - (left[k]! + right[k]!) / 2) <= 1 / 32768,
       ),
+  );
+
+  const one: Float32Array = new Float32Array([0]);
+  const invalidRates: readonly number[] = [
+    0,
+    Number.MAX_SAFE_INTEGER + 1,
+    0x40000000,
+  ];
+  TestValidator.predicate(
+    "the stereo rate and its four-byte sample stride must fit RIFF",
+    invalidRates.every((rate: number): boolean =>
+      throwsError(
+        (): Uint8Array => AutoMovieRenderAudio.encodeWavPcm16(one, one, rate),
+        "Invalid stereo PCM length or rate",
+      ),
+    ),
+  );
+  const maximum: Uint8Array = AutoMovieRenderAudio.encodeWavPcm16(
+    one,
+    one,
+    0x3fffffff,
+  );
+  const maximumHeader: DataView = new DataView(maximum.buffer);
+  TestValidator.predicate(
+    "the largest byte rate encodes without truncation",
+    maximumHeader.getUint32(24, true) === 0x3fffffff &&
+      maximumHeader.getUint32(28, true) === 0xfffffffc,
   );
 }

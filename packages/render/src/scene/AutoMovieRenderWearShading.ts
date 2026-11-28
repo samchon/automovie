@@ -14,14 +14,11 @@ export namespace AutoMovieRenderWearShading {
   }
 
   /** Measure feature edges, prepare worn geometry and install its shader patch. */
-  export const apply: (
+  export function apply(
     geometry: THREE.BufferGeometry,
     material: THREE.MeshStandardMaterial,
     wear: IAutoMovieMaterialWear,
-  ) => IAppliedMaterialWear = (
-    geometry: THREE.BufferGeometry,
-    material: THREE.MeshStandardMaterial,
-    wear: IAutoMovieMaterialWear,
-  ): IAppliedMaterialWear =>
-    applyMaterialWearImplementation(geometry, material, wear);
+  ): IAppliedMaterialWear {
+    return applyMaterialWearImplementation(geometry, material, wear);
+  }
 }

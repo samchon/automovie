@@ -77,15 +77,15 @@ import { AutoMovieMotionHumanStanceRows } from "./internal/AutoMovieMotionHumanS
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `HumanHabit`: Habits: the small things people do with their hands, each a row
- *   of a shipped action.
- * - `HumanStance`: Named ways of standing and what a body does by itself, each a
- *   row of `rest` or `selfAction`.
- * - `HumanPose`: Whole-body postures and reactions under film names, each a row
- *   of a shipped action.
- * - `HumanRestRows`: The rest places as rows: both hands of `rest` at one place
- *   under a name of its own, the time held left open; a production gives the
- *   two hands different places through `rest` itself.
+ * - `Habit`: Habits: the small things people do with their hands, each a row of a
+ *   shipped action.
+ * - `Lexicon`: Named ways of standing and what a body does by itself, each a row
+ *   of `rest` or `selfAction`.
+ * - `Pose`: Whole-body postures and reactions under film names, each a row of a
+ *   shipped action.
+ * - `RestRows`: The rest places as rows: both hands of `rest` at one place under
+ *   a name of its own, the time held left open; a production gives the two
+ *   hands different places through `rest` itself.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -201,25 +201,25 @@ export namespace AutoMovieMotionHumanStance {
   export import braceOnThigh = AutoMovieMotionHumanStanceLaws.braceOnThigh;
 
   /** Habits. See `AutoMovieMotionHumanStanceRows.HumanHabit`. */
-  export import HumanHabit = AutoMovieMotionHumanStanceRows.HumanHabit;
+  export import Habit = AutoMovieMotionHumanStanceRows.HumanHabit;
 
   /**
    * Named ways of standing and what a body does by itself, each a row of `rest`
    * or `selfAction`. See `AutoMovieMotionHumanStanceRows.HumanStance`.
    */
-  export import HumanStance = AutoMovieMotionHumanStanceRows.HumanStance;
+  export import Lexicon = AutoMovieMotionHumanStanceRows.HumanStance;
 
   /**
    * Whole-body postures and reactions under film names, each a row of a shipped
    * action. See `AutoMovieMotionHumanStanceRows.HumanPose`.
    */
-  export import HumanPose = AutoMovieMotionHumanStanceRows.HumanPose;
+  export import Pose = AutoMovieMotionHumanStanceRows.HumanPose;
 
   /**
    * The rest places as rows. See
    * `AutoMovieMotionHumanStanceRows.HumanRestRows`.
    */
-  export import HumanRestRows = AutoMovieMotionHumanStanceRows.HumanRestRows;
+  export import RestRows = AutoMovieMotionHumanStanceRows.HumanRestRows;
 
   /**
    * The squatSit preset of `crouch`. See

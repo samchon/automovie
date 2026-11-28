@@ -1,8 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStagePouch } from "../AutoMovieArchetypeStagePouch";
-import { type AutoMovieArchetype } from "../../core/index";
 import { CartridgeBox } from "./CartridgeBox";
 import { StageCarrierConstruction } from "./StageCarrierConstruction";
-
 
 /*
  * Worn stage pouch.
@@ -19,7 +18,10 @@ import { StageCarrierConstruction } from "./StageCarrierConstruction";
 export function createStagePouch(
   params: AutoMovieArchetypeStagePouch.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeStagePouch.Affordance, AutoMovieArchetypeStagePouch.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeStagePouch.Affordance,
+  AutoMovieArchetypeStagePouch.Dimension
+> {
   return StageCarrierConstruction(
     "pouch",
     params,

@@ -6,17 +6,12 @@ import { nclose } from "../internal/nclose";
 import { qclose } from "../internal/qclose";
 import { vclose } from "../internal/vclose";
 
-const roundTrip: (
+function roundTrip(
   title: string,
   t: IAutoMovieVector3,
   r: IAutoMovieQuaternion,
   s: IAutoMovieVector3,
-) => void = (
-  title: string,
-  t: IAutoMovieVector3,
-  r: IAutoMovieQuaternion,
-  s: IAutoMovieVector3,
-): void => {
+): void {
   const d: {
     position: IAutoMovieVector3;
     rotation: IAutoMovieQuaternion;
@@ -25,10 +20,11 @@ const roundTrip: (
   TestValidator.predicate(`${title}: position`, vclose(d.position, t));
   TestValidator.predicate(`${title}: scale`, vclose(d.scale, s, 1e-5));
   TestValidator.predicate(`${title}: rotation`, qclose(d.rotation, r, 1e-5));
-};
+}
 
 /**
- * Compose/decompose round trips recover authored position, scale and rotation across trace and largest-diagonal extraction branches.
+ * Compose/decompose round trips recover authored position, scale and rotation
+ * across trace and largest-diagonal extraction branches.
  *
  * Scenarios (each rotation steers the quaternion read down a different branch):
  *
@@ -72,7 +68,11 @@ export function test_resolve_matrix4_decompose(): void {
     rotation: IAutoMovieQuaternion;
     scale: IAutoMovieVector3;
   } = AutoMovieEngineMatrix4.decompose(
-    AutoMovieEngineMatrix4.compose({ x: 0, y: 0, z: 0 }, { x: 0, y: s, z: 0, w: s }, one),
+    AutoMovieEngineMatrix4.compose(
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: s, z: 0, w: s },
+      one,
+    ),
   );
   TestValidator.predicate(
     "90° Y stays unit",

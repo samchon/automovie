@@ -6,12 +6,13 @@ import type { IAutoMoviePhysicalTargetInterval } from "./IAutoMoviePhysicalTarge
  * Engine controller state captured at one completed fixed step alongside the
  * separate native-world snapshot.
  *
- * `AutoMovieEnginePhysicalSimulation.run` constructs this record from its contact
- * ledger and fitted target plans. Restoring a checkpoint clones it after
- * `checkpointPhysicalSimulation` establishes an unchanged sampled-input prefix
- * and matching cache protocol. It contains no solver handles, callbacks or
- * native object layouts. A structurally valid record alone does not establish
- * input equivalence or authorize resuming an arbitrary world snapshot.
+ * `AutoMovieEnginePhysicalSimulation.run` constructs this record from its
+ * contact ledger and fitted target plans. Restoring a checkpoint clones it
+ * after `checkpointPhysicalSimulation` establishes an unchanged sampled-input
+ * prefix and matching cache protocol. It contains no solver handles, callbacks
+ * or native object layouts. A structurally valid record alone does not
+ * establish input equivalence or authorize resuming an arbitrary world
+ * snapshot.
  */
 export interface IAutoMoviePhysicalControllerCheckpoint {
   /**
@@ -24,16 +25,7 @@ export interface IAutoMoviePhysicalControllerCheckpoint {
    * Active episodes retain metadata and their completed sample prefix, so later
    * samples cannot leak into a resumed run.
    */
-  episodes: {
-    /**
-     * Detached episode metadata at capture; sample arrays remain in the cache's
-     * contact ledger.
-     */
-    receipt: Omit<IAutoMovieContactReceipt, "samples">;
-
-    /** Number of completed samples belonging to this episode at the checkpoint. */
-    sampleCount: number;
-  }[];
+  episodes: IAutoMoviePhysicalControllerCheckpoint.IEpisode[];
 
   /**
    * Ordered contact-pair lookup entries `[pair key, receipt id]` used to
@@ -100,4 +92,19 @@ export interface IAutoMoviePhysicalControllerCheckpoint {
    * retains zero entries on restoration.
    */
   ownershipCount?: number;
+}
+
+/** Named shapes of `IAutoMoviePhysicalControllerCheckpoint`. */
+export namespace IAutoMoviePhysicalControllerCheckpoint {
+  /** One element of `episodes` of `IAutoMoviePhysicalControllerCheckpoint`. */
+  export interface IEpisode {
+    /**
+     * Detached episode metadata at capture; sample arrays remain in the cache's
+     * contact ledger.
+     */
+    receipt: Omit<IAutoMovieContactReceipt, "samples">;
+
+    /** Number of completed samples belonging to this episode at the checkpoint. */
+    sampleCount: number;
+  }
 }

@@ -15,12 +15,14 @@ import { vclose } from "../../internal/vclose";
  * Flexible-line dependencies read the current predecessor frame without cycles.
  *
  * Scenarios:
- * 1. A second line is attached .25m along the first line's local +Y. Moving
- *    and lengthening the first line onto +Y carries it to literal(0,2.25,0).
+ *
+ * 1. A second line is attached .25m along the first line's local +Y. Moving and
+ *    lengthening the first line onto +Y carries it to literal(0,2.25,0).
  * 2. Reversing declarations has no effect on either actual line. Both the
  *    geometry-only floor seam and the public reposed model realize the points.
- * 3. Cyclic, duplicate, missing-cylinder, wrong-primitive and nonfinite-radius
- *    declarations refuse; neither input geometry nor original span data changes.
+ * 3. Cyclic, duplicate, missing-cylinder, wrong-primitive and zero-radius
+ *    declarations refuse; neither input geometry nor original span data
+ *    changes.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the source and moved span geometry, independent anchor, reordered declarations, two-node and self cycles and invalid physical span declarations.
  * @evidence contracts/development/testing.md#behavioral-verification Builds dependent cylinder spans, moves their real carrier parts and reads emitted endpoints through `lay` and reposed geometry. Reversing declaration order distinguishes dependency ordering from source order. Cycles and malformed physical spans exercise refusal paths.
@@ -104,13 +106,19 @@ export function test_archetype_contract_span_dependencies(): void {
   const cyclic: AutoMovieArchetypeSpan.ISpan[] = source.spans.map(
     (span: AutoMovieArchetypeSpan.ISpan): AutoMovieArchetypeSpan.ISpan =>
       span.id === "first"
-        ? { ...span, from: { type: "part", part: "second", at: { x: 0, y: 0, z: 0 } } }
+        ? {
+            ...span,
+            from: { type: "part", part: "second", at: { x: 0, y: 0, z: 0 } },
+          }
         : span,
   );
   const self: AutoMovieArchetypeSpan.ISpan[] = source.spans.map(
     (span: AutoMovieArchetypeSpan.ISpan): AutoMovieArchetypeSpan.ISpan =>
       span.id === "first"
-        ? { ...span, from: { type: "part", part: "first", at: { x: 0, y: 0, z: 0 } } }
+        ? {
+            ...span,
+            from: { type: "part", part: "first", at: { x: 0, y: 0, z: 0 } },
+          }
         : span,
   );
   const wrong: IAutoMovieModelPart[] = parts.map(
@@ -154,7 +162,7 @@ export function test_archetype_contract_span_dependencies(): void {
             span: AutoMovieArchetypeSpan.ISpan,
           ): AutoMovieArchetypeSpan.ISpan => ({
             ...span,
-            radius: NaN,
+            radius: 0,
           }),
         ),
         parts,

@@ -6,17 +6,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSupportAim
-} from "../../../../../packages/motions/src/carrier/internal/HumanSupportAim";
-import {
-  HumanSupportCarry
-} from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSupportAim } from "../../../../../packages/motions/src/carrier/internal/HumanSupportAim";
+import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -31,11 +25,11 @@ const CHEST: number = 0.6;
  *
  * Scenarios:
  *
- * 1. For a target 10 m ahead, move the support 1 m right and correct by
- *    atan(-1 / 10) with level pitch. A quarter turn in place needs a
- *    -90-degree correction.
- * 2. Split the sliding correction 60/40 between the chest and spine, turn the
- *    free hand about the root and preserve the bone-held goal.
+ * 1. For a target 10 m ahead, move the support 1 m right and correct by atan(-1 /
+ *    10) with level pitch. A quarter turn in place needs a -90-degree
+ *    correction.
+ * 2. Split the sliding correction 60/40 between the chest and spine, turn the free
+ *    hand about the root and preserve the bone-held goal.
  * 3. Admit a still support. Refuse the target when a 150-degree support turn
  *    exceeds the aim's bound.
  *
@@ -53,17 +47,16 @@ export function test_motions_carrier_human_support_aim(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  const carried: (
+  function carried(
     to: IAutoMovieRigidTransform,
-  ) => IAutoMovieMotionHumanSupportCarry.ICarry = (
-    to: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry =>
-    HumanSupportCarry(
+  ): IAutoMovieMotionHumanSupportCarry.ICarry {
+    return HumanSupportCarry(
       (seconds: number): IAutoMovieRigidTransform =>
         seconds === 0 ? still : to,
       0,
       1,
     );
+  }
   const slid: IAutoMovieMotionHumanSupportCarry.ICarry = carried({
     position: { x: 1, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
@@ -127,7 +120,10 @@ export function test_motions_carrier_human_support_aim(): void {
         HumanSupportCarry(
           (t: number): IAutoMovieRigidTransform => ({
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 150 * t),
+            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              150 * t,
+            ),
           }),
           0,
           seconds,

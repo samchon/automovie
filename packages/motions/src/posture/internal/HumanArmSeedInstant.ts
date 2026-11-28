@@ -12,7 +12,7 @@ import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
  * Returns: The still context.
  */
 export function HumanArmSeedInstant(
-  problem: IProblem,
+  problem: HumanArmTrajectoryContext.IProblem,
   around: readonly number[],
   moved?: readonly (M.ISite | undefined)[],
 ): M.IContext {
@@ -20,13 +20,14 @@ export function HumanArmSeedInstant(
     body: problem.body,
     times: around.map((j: number): number => problem.times[j]!),
     bases: around.map(
-      (j: number): IProblem["bases"][number] => problem.bases[j]!,
+      (j: number): HumanArmTrajectoryContext.IProblem["bases"][number] =>
+        problem.bases[j]!,
     ),
     ...(problem.material === undefined ? {} : { material: problem.material }),
     ...(problem.share === undefined ? {} : { share: problem.share }),
     arms: problem.arms.map(
       (
-        arm: IProblem["arms"][number],
+        arm: HumanArmTrajectoryContext.IProblem["arms"][number],
         a: number,
       ): HumanArmTrajectoryContext.IProblem["arms"][number] => ({
         side: arm.side,
@@ -37,7 +38,9 @@ export function HumanArmSeedInstant(
         ...(arm.guess === undefined ? {} : { guess: arm.guess }),
         ...(arm.anchor === undefined ? {} : { anchor: arm.anchor }),
         sites: around.map(
-          (j: number): IProblem["arms"][number]["sites"][number] =>
+          (
+            j: number,
+          ): HumanArmTrajectoryContext.IProblem["arms"][number]["sites"][number] =>
             moved === undefined || arm.sites[j] === undefined
               ? arm.sites[j]
               : moved[a],
@@ -47,8 +50,3 @@ export function HumanArmSeedInstant(
     still: true,
   });
 }
-
-/*
- * The problem an instant reads (`HumanArmTrajectoryContext.IProblem`).
- */
-type IProblem = HumanArmTrajectoryContext.IProblem;

@@ -19,25 +19,21 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * restoration retains its owned callback and original cause through that
  * scene.
  */
-export const applyDepthMode: (
+export function applyDepthMode(
   scene: THREE.Scene,
   range: number,
-) => IAutoMovieRenderModeHandle = (
-  scene: THREE.Scene,
-  range: number,
-): IAutoMovieRenderModeHandle => {
+): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const background:
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
     | null = scene.background;
   scene.background = new THREE.Color(0x000000);
-  const materials: IAutoMovieRenderModeHandle =
-    overrideRenderModeMaterials(
-      scene,
-      "depth",
-      (): THREE.ShaderMaterial => makeNormalizedDepthMaterial(range),
-    );
+  const materials: IAutoMovieRenderModeHandle = overrideRenderModeMaterials(
+    scene,
+    "depth",
+    (): THREE.ShaderMaterial => makeNormalizedDepthMaterial(range),
+  );
   return {
     mode: "depth",
     semantic: null,
@@ -54,7 +50,7 @@ export const applyDepthMode: (
       });
     }),
   };
-};
+}
 
 /*
  * A depth material normalized on a scene-stable metric range instead of the
@@ -65,10 +61,8 @@ export const applyDepthMode: (
  * include three's clipping chunks, so a clipping plane given to the material
  * cuts the pass as it cuts a built-in material.
  */
-const makeNormalizedDepthMaterial: (range: number) => THREE.ShaderMaterial = (
-  range: number,
-): THREE.ShaderMaterial =>
-  new THREE.ShaderMaterial({
+function makeNormalizedDepthMaterial(range: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
     clipping: true,
     uniforms: { depthRange: { value: range } },
     vertexShader: `
@@ -102,3 +96,4 @@ const makeNormalizedDepthMaterial: (range: number) => THREE.ShaderMaterial = (
         gl_FragColor = vec4(vec3(gray), 1.0);
       }`,
   });
+}

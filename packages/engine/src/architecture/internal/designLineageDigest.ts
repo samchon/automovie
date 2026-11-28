@@ -143,10 +143,8 @@ export function designLineageDigest(lineage: IAutoMovieDesignLineage): string {
 /*
  * A code-unit-sorted copy of one collection, keyed by one string field.
  */
-const sortedBy: <T>(items: readonly T[], key: (item: T) => string) => T[] = <T>(
-  items: readonly T[],
-  key: (item: T) => string,
-): T[] =>
-  [...items].sort((left: T, right: T): number =>
+function sortedBy<T>(items: readonly T[], key: (item: T) => string): T[] {
+  return [...items].sort((left: T, right: T): number =>
     AutoMovieEngineText.compareCodeUnits(key(left), key(right)),
   );
+}

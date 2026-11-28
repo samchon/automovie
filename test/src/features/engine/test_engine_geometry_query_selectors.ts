@@ -154,17 +154,16 @@ export function test_engine_geometry_query_selectors(): void {
     },
   );
 
-  const actor: (
-    name: string,
-    extra?: IGeometrySelectorTestActorExtra,
-  ) => Extract<IAutoMovieGeometrySelector, { kind: "actor" }> = (
+  function actor(
     name: string,
     extra: IGeometrySelectorTestActorExtra = {},
-  ): Extract<IAutoMovieGeometrySelector, { kind: "actor" }> => ({
-    kind: "actor" as const,
-    actor: name,
-    ...extra,
-  });
+  ): Extract<IAutoMovieGeometrySelector, { kind: "actor" }> {
+    return {
+      kind: "actor" as const,
+      actor: name,
+      ...extra,
+    };
+  }
   TestValidator.equals(
     "a selector the records cannot resolve refuses by name",
     namedFacts([
@@ -320,15 +319,13 @@ export function test_engine_geometry_query_selectors(): void {
     },
   );
 
-  const ground: (
-    x: number,
-    z: number,
-    world?: typeof WORLD | null,
-  ) => ReturnType<typeof ask> = (
+  function ground(
     x: number,
     z: number,
     world: typeof WORLD | null = WORLD,
-  ): ReturnType<typeof ask> => ask({ query: "ground", point: { x, z } }, world);
+  ): ReturnType<typeof ask> {
+    return ask({ query: "ground", point: { x, z } }, world);
+  }
   TestValidator.equals(
     "ground answers the first containing surface or none",
     namedFacts([

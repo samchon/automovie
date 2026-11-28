@@ -18,11 +18,12 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The unit square's coordinate bounds classify its three points. Each arm of the L contains its probe, while (1.5,1.5) lies in the removed upper corner.
  */
 export function test_engine_geometry_point_in_planar_ring(): void {
-  const ring = (...xy: number[]): IAutoMoviePlanarPoint[] =>
-    Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
+  function ring(...xy: number[]): IAutoMoviePlanarPoint[] {
+    return Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
       x: xy[2 * i]!,
       y: xy[2 * i + 1]!,
     }));
+  }
 
   // 1.
   const square: IAutoMoviePlanarPoint[] = ring(0, 0, 1, 0, 1, 1, 0, 1);

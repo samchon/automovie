@@ -28,7 +28,7 @@ export function buildHumanPolygonModule(
   axis: THREE.Vector3,
   breadth?: THREE.Vector3,
   topPole?: [number, number, number],
-): { group: THREE.Group; diagnostic: THREE.Group; part: THREE.Mesh } {
+): IBuildHumanPolygonModuleResult {
   const normal: THREE.Vector3 = axis.clone().normalize();
   const u: THREE.Vector3 =
     breadth === undefined
@@ -70,7 +70,7 @@ export function buildHumanPolygonModule(
   group.name = `human.polygon.${bone.bone}`;
   diagnostic.name = `${group.name}.sections`;
   for (const ring of rings) {
-    if (!(ring.depth > 0 && ring.breadth > 0))
+    if (ring.depth <= 0 || ring.breadth <= 0)
       throw new Error(`Invalid polygon section: ${bone.bone}`);
     const loop: THREE.Vector3[] = [];
     if (ring.points !== undefined && ring.points.length !== sides)
@@ -109,13 +109,9 @@ export function buildHumanPolygonModule(
    * buffer. Bound retention and release resources: Retains no extra records or
    * native resource.
    */
-  const triangle: (a: number, b: number, c: number) => void = (
-    a: number,
-    b: number,
-    c: number,
-  ): void => {
+  function triangle(a: number, b: number, c: number): void {
     indices.push(a, reverse ? c : b, reverse ? b : c);
-  };
+  }
   for (let layer: number = 0; layer < rings.length - 1; ++layer) {
     const lower: readonly number[] | undefined =
       rings[layer]!.displayCoordinates;
@@ -148,7 +144,7 @@ export function buildHumanPolygonModule(
       // of one index instead is the hull only where the rings' edges run
       // parallel; between rings of different proportions such a joining edge
       // cuts inside the hull, by 2 mm across a chest's shoulder ring.
-      const direction = (from: number, to: number): number => {
+      function direction(from: number, to: number): number {
         const edge: THREE.Vector3 = new THREE.Vector3(
           positions[3 * to]! - positions[3 * from]!,
           positions[3 * to + 1]! - positions[3 * from + 1]!,
@@ -156,12 +152,12 @@ export function buildHumanPolygonModule(
         );
         const angle: number = Math.atan2(edge.dot(v), edge.dot(u));
         return angle < 0 ? angle + 2 * Math.PI : angle;
-      };
+      }
       // Each ring's vertices from the start of its edge of least direction,
       // with the direction of the edge each one starts; at direction zero
       // both rings stand on their first vertex.
-      const walk = (ring: number): { vertex: number; angle: number }[] => {
-        const edges: { vertex: number; angle: number }[] = Array.from(
+      function walk(ring: number): IBuildHumanPolygonModuleWalkResultItem[] {
+        const edges: IBuildHumanPolygonModuleEdge[] = Array.from(
           { length: sides },
           (_: unknown, i: number): { vertex: number; angle: number } => ({
             vertex: ring * sides + i,
@@ -177,9 +173,9 @@ export function buildHumanPolygonModule(
           0,
         );
         return [...edges.slice(first), ...edges.slice(0, first)];
-      };
-      const lower: { vertex: number; angle: number }[] = walk(layer);
-      const upper: { vertex: number; angle: number }[] = walk(layer + 1);
+      }
+      const lower: IBuildHumanPolygonModuleLowerItem[] = walk(layer);
+      const upper: IBuildHumanPolygonModuleUpperItem[] = walk(layer + 1);
       let i: number = 0;
       let j: number = 0;
       while (i < sides || j < sides) {
@@ -351,3 +347,29 @@ export namespace buildHumanPolygonModule {
  * Explicit polygon LOD, independent of body dimensions.
  */
 const SIDES: number = 8;
+
+interface IBuildHumanPolygonModuleResult {
+  group: THREE.Group;
+  diagnostic: THREE.Group;
+  part: THREE.Mesh;
+}
+
+interface IBuildHumanPolygonModuleWalkResultItem {
+  vertex: number;
+  angle: number;
+}
+
+interface IBuildHumanPolygonModuleEdge {
+  vertex: number;
+  angle: number;
+}
+
+interface IBuildHumanPolygonModuleLowerItem {
+  vertex: number;
+  angle: number;
+}
+
+interface IBuildHumanPolygonModuleUpperItem {
+  vertex: number;
+  angle: number;
+}

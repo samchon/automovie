@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineCompositionPose } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieResolveRelationalGoal,
@@ -13,11 +17,10 @@ import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 const REACH: number = 0.01;
 
 /**
- * `resolveRelationalGoal` resolves a goal on another subject's named
- * region, never on a scene coordinate: within its window the performer's
- * surface is reached onto the target, read at the window's start under `freeze`
- * and at the instant under `track`; outside the window the prior pose returns
- * unchanged.
+ * `resolveRelationalGoal` resolves a goal on another subject's named region,
+ * never on a scene coordinate: within its window the performer's surface is
+ * reached onto the target, read at the window's start under `freeze` and at the
+ * instant under `track`; outside the window the prior pose returns unchanged.
  *
  * Scenarios, two stick men, `a` still and `b` drifting 0.1 m/s along -Z, `a`'s
  * right hand reaching `b`'s head between 1 and 2 s:
@@ -34,10 +37,10 @@ const REACH: number = 0.01;
  */
 export function test_engine_composition_resolve_relational_goal(): void {
   const { profile } = PhysicalModelFixtures.stickman();
-  const neutral = (
+  function neutral(
     offset: IAutoMovieVector3,
-  ): Record<string, IAutoMovieRigidTransform> =>
-    Object.fromEntries(
+  ): Record<string, IAutoMovieRigidTransform> {
+    return Object.fromEntries(
       profile.segments.map(
         (s: IAutoMoviePhysicalSegment): [string, IAutoMovieRigidTransform] => [
           s.bone,
@@ -48,28 +51,31 @@ export function test_engine_composition_resolve_relational_goal(): void {
         ],
       ),
     );
-  const body = (
+  }
+  function body(
     offset: (seconds: number) => IAutoMovieVector3,
-  ): IAutoMovieResolveRelationalGoal.IBody => ({
-    profile,
-    pose: (seconds: number) => neutral(offset(seconds)),
-    regions: { head: { bone: "head", localPoint: { x: 0, y: 0.1, z: 0 } } },
-    support: () => ({
-      bone: "leftLowerLeg",
-      localPoint: { x: 0, y: -0.396, z: 0 },
-      normal: { x: 0, y: 1, z: 0 },
-      minimum: -0.3,
-      maximum: 0.3,
-    }),
-    bones: [
-      "leftLowerLeg",
-      "leftUpperLeg",
-      "spine",
-      "rightUpperArm",
-      "rightLowerArm",
-      "rightHand",
-    ],
-  });
+  ): IAutoMovieResolveRelationalGoal.IBody {
+    return {
+      profile,
+      pose: (seconds: number) => neutral(offset(seconds)),
+      regions: { head: { bone: "head", localPoint: { x: 0, y: 0.1, z: 0 } } },
+      support: () => ({
+        bone: "leftLowerLeg",
+        localPoint: { x: 0, y: -0.396, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+        minimum: -0.3,
+        maximum: 0.3,
+      }),
+      bones: [
+        "leftLowerLeg",
+        "leftUpperLeg",
+        "spine",
+        "rightUpperArm",
+        "rightLowerArm",
+        "rightHand",
+      ],
+    };
+  }
   const bodies: Record<string, IAutoMovieResolveRelationalGoal.IBody> = {
     a: body(() => ({ x: 0, y: 0, z: 0 })),
     b: body((seconds: number) => ({
@@ -78,11 +84,11 @@ export function test_engine_composition_resolve_relational_goal(): void {
       z: -0.4 - 0.1 * seconds,
     })),
   };
-  const reach = (
+  function reach(
     lock: "freeze" | "track",
     seconds: number,
-  ): IAutoMovieResolveRelationalGoal.IResult =>
-    AutoMovieEngineCompositionPose.relationalGoal({
+  ): IAutoMovieResolveRelationalGoal.IResult {
+    return AutoMovieEngineCompositionPose.relationalGoal({
       performer: "a",
       goal: {
         surface: { bone: "rightHand", localPoint: { x: -0.05, y: 0, z: 0 } },
@@ -93,15 +99,20 @@ export function test_engine_composition_resolve_relational_goal(): void {
       bodies,
       seconds,
     });
-  const hand = (
+  }
+  function hand(
     result: IAutoMovieResolveRelationalGoal.IResult,
-  ): IAutoMovieVector3 => {
+  ): IAutoMovieVector3 {
     const pose: IAutoMovieRigidTransform = result.targets.rightHand!;
     return AutoMovieEngineVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, { x: -0.05, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, {
+        x: -0.05,
+        y: 0,
+        z: 0,
+      }),
     );
-  };
+  }
   const frozen = reach("freeze", 1.5);
   const tracked = reach("track", 1.5);
   TestValidator.predicate(
@@ -111,7 +122,9 @@ export function test_engine_composition_resolve_relational_goal(): void {
       Math.abs(tracked.point!.z - (-0.4 - 0.1 * 1.5)) < 1e-12 &&
       frozen.position < REACH &&
       tracked.position < REACH &&
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(hand(frozen), frozen.point!)) < REACH,
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(hand(frozen), frozen.point!),
+      ) < REACH,
   );
   const outside = reach("track", 2.5);
   TestValidator.predicate(

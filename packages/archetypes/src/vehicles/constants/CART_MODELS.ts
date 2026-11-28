@@ -1,5 +1,6 @@
 import { HORSE_BANDS } from "../../animals/equine/HORSE_BANDS";
-import { AutoMovieArchetypeBand, type IAutoMovieArchetypeBand } from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 import { CartModelsData } from "./internal/CartModelsData";
 
@@ -43,43 +44,13 @@ import { CartModelsData } from "./internal/CartModelsData";
  *   https://thecarriagefoundation.org.uk/item/bow-fronted-double-brougham); the
  *   smaller wheel is taken as the front.
  */
-export const CART_MODELS: Readonly<{
-  figures: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeCart.Kind,
-        Readonly<Partial<Record<AutoMovieArchetypeCart.Model, Figures>>>
-      >
-    >
-  >;
-  castors: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeCart.Kind,
-        Readonly<Partial<Record<AutoMovieArchetypeCart.Castor, Figures>>>
-      >
-    >
-  >;
-  shafts: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeCart.Model,
-        Readonly<Partial<Record<AutoMovieArchetypeCart.Shaft, Figures>>>
-      >
-    >
-  >;
-  ranges: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeCart.Model,
-        Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, IAutoMovieArchetypeBand>>>
-      >
-    >
-  >;
-}> = {
+export const CART_MODELS: Readonly<ICartModels> = {
   figures: {
     cart: {
-      multiUse: { wheelDiameter: 43 * CartModelsData.IN, track: 57 * CartModelsData.IN },
+      multiUse: {
+        wheelDiameter: 43 * CartModelsData.IN,
+        track: 57 * CartModelsData.IN,
+      },
       dennettGig: { wheelDiameter: 53 * CartModelsData.IN },
     },
     rickshaw: {
@@ -88,7 +59,10 @@ export const CART_MODELS: Readonly<{
         width: 102 * CartModelsData.CM,
         wheelDiameter: 108 * CartModelsData.CM,
       },
-      edo90360001: { length: 198 * CartModelsData.CM, width: 107 * CartModelsData.CM },
+      edo90360001: {
+        length: 198 * CartModelsData.CM,
+        width: 107 * CartModelsData.CM,
+      },
       powerhouse245268: { length: 2.15, width: 0.9 },
     },
     chariot: {
@@ -117,7 +91,10 @@ export const CART_MODELS: Readonly<{
         poleLength: 250 * CartModelsData.CM,
         wheelDiameter: 97 * CartModelsData.CM,
       },
-      carter332: { poleLength: 260 * CartModelsData.CM, wheelDiameter: 84 * CartModelsData.CM },
+      carter332: {
+        poleLength: 260 * CartModelsData.CM,
+        wheelDiameter: 84 * CartModelsData.CM,
+      },
       carter333: {
         floorWidth: 96 * CartModelsData.CM,
         floorDepth: 38.5 * CartModelsData.CM,
@@ -176,4 +153,45 @@ export const CART_MODELS: Readonly<{
 /*
  * One read model's or option's figures by dimension.
  */
-type Figures = Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>>;
+type Figures = Readonly<
+  Partial<Record<AutoMovieArchetypeCart.Dimension, number>>
+>;
+
+interface ICartModels {
+  figures: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeCart.Kind,
+        Readonly<Partial<Record<AutoMovieArchetypeCart.Model, Figures>>>
+      >
+    >
+  >;
+  castors: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeCart.Kind,
+        Readonly<Partial<Record<AutoMovieArchetypeCart.Castor, Figures>>>
+      >
+    >
+  >;
+  shafts: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeCart.Model,
+        Readonly<Partial<Record<AutoMovieArchetypeCart.Shaft, Figures>>>
+      >
+    >
+  >;
+  ranges: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeCart.Model,
+        Readonly<
+          Partial<
+            Record<AutoMovieArchetypeCart.Dimension, IAutoMovieArchetypeBand>
+          >
+        >
+      >
+    >
+  >;
+}

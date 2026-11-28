@@ -24,8 +24,7 @@ import { prepareJointRotationFactor } from "./prepareJointRotationFactor";
  * `jointToQuaternion`'s, which documents them and is this function behind one
  * normalization.
  *
- * Throws on a non-finite angle or an invalid frame sign or neutral. A basis
- * that is not orthonormal composes a quaternion that is not the joint's
+ * A basis that is not orthonormal composes a quaternion that is not the joint's
  * rotation; nothing here detects it.
  * Parameter joint: Clinical angles in degrees; `null` axes are at rest.
  * Parameter basis: Orthonormal clinical axis basis, as `normalizeJointAxes` returns
@@ -42,26 +41,35 @@ export namespace jointToQuaternionOnBasis {
     basis: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
   ): IAutoMovieQuaternion {
-    const qFlexion: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      basis.flexion,
-      readAngle(joint, "flexion", frame?.flexion),
-    );
-    const qAbduction: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      basis.abduction,
-      readAngle(joint, "abduction", frame?.abduction),
-    );
-    const qTwist: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      basis.twist,
-      readAngle(joint, "twist", frame?.twist),
-    );
+    const qFlexion: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        basis.flexion,
+        readAngle(joint, "flexion", frame?.flexion),
+      );
+    const qAbduction: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        basis.abduction,
+        readAngle(joint, "abduction", frame?.abduction),
+      );
+    const qTwist: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        basis.twist,
+        readAngle(joint, "twist", frame?.twist),
+      );
     if (basis.rotationOrder === "flexion-abduction-twist")
       return AutoMovieEngineQuaternion.multiply(
         qFlexion,
         AutoMovieEngineQuaternion.multiply(qAbduction, qTwist),
       );
     return basis.twistPlacement === "distal"
-      ? AutoMovieEngineQuaternion.multiply(qAbduction, AutoMovieEngineQuaternion.multiply(qFlexion, qTwist))
-      : AutoMovieEngineQuaternion.multiply(qTwist, AutoMovieEngineQuaternion.multiply(qAbduction, qFlexion));
+      ? AutoMovieEngineQuaternion.multiply(
+          qAbduction,
+          AutoMovieEngineQuaternion.multiply(qFlexion, qTwist),
+        )
+      : AutoMovieEngineQuaternion.multiply(
+          qTwist,
+          AutoMovieEngineQuaternion.multiply(qAbduction, qFlexion),
+        );
   }
 
   /*
@@ -101,7 +109,7 @@ export namespace jointToQuaternionOnBasis {
   /*
    * Compose repeated actual records on one unchanged admitted basis while the
    * clinical frame may change, including edits to the same frame object. Every
-   * call keeps F/A/T axis, current axis-frame and clinical-value reads, finite
+   * call keeps F/A/T axis, current axis-frame and clinical-value reads,
    * admission and direct toRigAngle sign/neutral admission/arithmetic. Null
    * still bypasses sign/neutral reads. Only exact resolved-angle factors and
    * private inner storage are reused; no affine reading is retained. The
@@ -165,19 +173,15 @@ export namespace jointToQuaternionOnBasis {
 /*
  * Preserve null rest, angle admission and the caller's clinical frame map.
  */
-const readAngle: (
+function readAngle(
   joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
   axis: AutoMovieClinicalAxis,
   frame: IAutoMovieAxisFrame | undefined,
-) => number = (
-  joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
-  axis: AutoMovieClinicalAxis,
-  frame: IAutoMovieRestFrame[AutoMovieClinicalAxis] | undefined,
-): number => {
+): number {
   const value: number | null = joint[axis];
 
   return AutoMovieEngineRigAngle.toRigAngle(value, frame) ?? 0;
-};
+}
 
 /*
  * Fresh query state, optionally borrowing operation-owned rig arithmetic.

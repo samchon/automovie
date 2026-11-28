@@ -1,15 +1,28 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionLaw, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanPlayWindInstrument, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPlayWindInstrument,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 
@@ -31,7 +44,8 @@ export namespace playWindInstrument {
     subject: string,
   ): IAutoMovieAffordance {
     const socket: IAutoMovieAffordance | undefined = held?.affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === "mouthpiece" && a.kind === "socket",
+      (a: IAutoMovieAffordance): boolean =>
+        a.id === "mouthpiece" && a.kind === "socket",
     );
     if (socket === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -75,7 +89,7 @@ export namespace playWindInstrument {
     // the mouth's bone and its ancestry alone.
     const lips: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([region.bone]);
-    const mouth = (posture: IAutoMovieMotionHumanPosture) => {
+    function mouth(posture: IAutoMovieMotionHumanPosture) {
       const bone = HumanTrunk.resolve(
         body,
         posture,
@@ -84,10 +98,13 @@ export namespace playWindInstrument {
         lips,
       ).get(region.bone)!;
       return {
-        ...AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(region, bone),
+        ...AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          region,
+          bone,
+        ),
         rotation: bone.worldRotation,
       };
-    };
+    }
     const initial = mouth(entry.posture);
     const from = context.prop(params.prop).frame(entry.seconds);
     const distance = AutoMovieEngineVector3.length(
@@ -95,7 +112,10 @@ export namespace playWindInstrument {
         initial.point,
         AutoMovieEngineVector3.add(
           from.position,
-          AutoMovieEngineQuaternion.rotateVector(from.rotation, socket.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            from.rotation,
+            socket.frame.translation,
+          ),
         ),
       ),
     );
@@ -159,7 +179,10 @@ export namespace playWindInstrument {
       inverse,
       AutoMovieEngineVector3.subtract(frame.point, site.point),
     );
-    const rotation = AutoMovieEngineQuaternion.multiply(inverse, frame.rotation);
+    const rotation = AutoMovieEngineQuaternion.multiply(
+      inverse,
+      frame.rotation,
+    );
     const arm = AutoMovieMotionHumanArm.carried({
       body,
       side,

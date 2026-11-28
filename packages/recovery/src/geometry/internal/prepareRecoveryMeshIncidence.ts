@@ -1,16 +1,16 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryInput,
-  IAutoMovieRecoveryMeshIncidencePreparationOperation,
+  IAutoMovieRecoveryMeshIncidencePreparation,
 } from "@automovie/interface";
 
 /*
  * Prepare declared source aliases and original edge/vertex face incidence.
  */
 export function prepareRecoveryMeshIncidence(
-  input: Parameters<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation>[0],
-  vertices: Parameters<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryMeshIncidencePreparationOperation.Operation> {
+  input: Pick<IAutoMovieRecoveryInput, "triangles" | "exactCoordinateAliases">,
+  vertices: IAutoMovieRecoveryInput["verticesMm"],
+): IAutoMovieRecoveryMeshIncidencePreparation.IResult {
   const aliases: Map<string, number> = new Map();
   const canon: Int32Array = Int32Array.from(
     vertices.map((p: Readonly<AutoMovieVector3Tuple>, i: number): number => {
@@ -20,17 +20,16 @@ export function prepareRecoveryMeshIncidence(
       return aliases.get(key)!;
     }),
   );
-  const mesh: {
-    vertices: IAutoMovieRecoveryInput["verticesMm"];
-    triangles: IAutoMovieRecoveryInput["triangles"];
-    canon: Int32Array;
-  } = { vertices, triangles: input.triangles, canon };
+  const mesh: IPrepareRecoveryMeshIncidenceMesh = {
+    vertices,
+    triangles: input.triangles,
+    canon,
+  };
   const faceEdges: Map<string, Set<number>> = new Map();
   const vertexFaces: Map<number, Set<number>> = new Map();
-  const edgeKey: (a: number, b: number) => string = (
-    a: number,
-    b: number,
-  ): string => (a < b ? `${a},${b}` : `${b},${a}`);
+  function edgeKey(a: number, b: number): string {
+    return a < b ? `${a},${b}` : `${b},${a}`;
+  }
   for (let ti: number = 0; ti < mesh.triangles.length; ti++) {
     const t: [number, number, number] = mesh.triangles[ti]!;
     for (let k: number = 0; k < 3; k++) {
@@ -44,4 +43,10 @@ export function prepareRecoveryMeshIncidence(
     }
   }
   return { aliases, canon, mesh, faceEdges, vertexFaces, edgeKey };
+}
+
+interface IPrepareRecoveryMeshIncidenceMesh {
+  vertices: IAutoMovieRecoveryInput["verticesMm"];
+  triangles: IAutoMovieRecoveryInput["triangles"];
+  canon: Int32Array;
 }

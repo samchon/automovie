@@ -36,8 +36,8 @@ export function assembleRecoveryFieldComplex(
     policy.maxCells,
     policy.maxVertices,
   ])
-    if (size < 1) throw new Error("Finite chart assembly budgets are required");
-  if (!input.id.trim() || !(policy.toleranceMm > 0))
+    if (size < 1) throw new Error("Chart assembly budgets are required");
+  if (!input.id.trim() || policy.toleranceMm <= 0)
     throw new Error(
       "A named complex and positive physical tolerance are required",
     );
@@ -49,11 +49,7 @@ export function assembleRecoveryFieldComplex(
   type Owner = {
     net: readonly Readonly<AutoMovieVector3Tuple>[];
     incidents: Set<number>;
-    occurrences: {
-      chart: string;
-      side: string;
-      coefficients: readonly Readonly<AutoMovieVector3Tuple>[];
-    }[];
+    occurrences: IAssembleRecoveryFieldComplexOwnerOccurrence[];
     conflict: boolean;
   };
   const unsupported: IAutoMovieRecoveryUnsupportedDomain[] = [
@@ -64,18 +60,14 @@ export function assembleRecoveryFieldComplex(
       throw new Error(
         "An unsupported domain requires its original textual cause",
       );
-  const reject: (
+  function reject(
     charts: readonly IAutoMovieRecoveryEventChartInput[],
     reason: string,
     detail?: unknown,
-  ) => void = (
-    charts: readonly IAutoMovieRecoveryEventChartInput[],
-    reason: string,
-    detail?: unknown,
-  ): void => {
+  ): void {
     for (const chart of charts)
       unsupported.push({ id: chart.id, reason, detail });
-  };
+  }
   const native: Map<string, Owner> = new Map(),
     endpoints: Map<string, Owner> = new Map();
   const invalid: Set<number> = new Set(),
@@ -119,9 +111,7 @@ export function assembleRecoveryFieldComplex(
                   point.length !== 3,
               )
             )
-              throw new Error(
-                "An explicit finite coefficient owner is required",
-              );
+              throw new Error("An explicit coefficient owner is required");
             const prior: Owner | undefined = map.get(id);
             const occurrence: Owner["occurrences"][number] = {
               chart: chart.id,
@@ -209,30 +199,38 @@ export function assembleRecoveryFieldComplex(
       });
     }
   }
-  const equal: (a: Point, b: Point) => boolean = (
-    a: Point,
-    b: Point,
-  ): boolean => a.x === b.x && a.y === b.y && a.z === b.z;
-  const constructed: Map<
-    string,
-    {
-      net: Point[];
-      incidents: { candidate: Candidate; net: Point[] }[];
-      conflict: boolean;
-    }
-  > = new Map();
+  function equal(a: Point, b: Point): boolean {
+    return a.x === b.x && a.y === b.y && a.z === b.z;
+  }
+
+  interface IConstructedEntryIncident {
+    candidate: Candidate;
+    net: Point[];
+  }
+
+  interface IConstructedEntry {
+    net: Point[];
+    incidents: IConstructedEntryIncident[];
+    conflict: boolean;
+  }
+  const constructed: Map<string, IConstructedEntry> = new Map();
   for (const candidate of candidates)
     for (const boundary of candidate.result.recipe.boundaryAuthorities!) {
       const net: Point[] = boundary.controlIds.map(
         (id: number): Point => candidate.result.recipe.controls[id]!,
       );
-      const prior:
-        | {
-            net: Point[];
-            incidents: { candidate: Candidate; net: Point[] }[];
-            conflict: boolean;
-          }
-        | undefined = constructed.get(boundary.id);
+
+      interface IPriorIncident {
+        candidate: Candidate;
+        net: Point[];
+      }
+
+      interface IPrior {
+        net: Point[];
+        incidents: IPriorIncident[];
+        conflict: boolean;
+      }
+      const prior: IPrior | undefined = constructed.get(boundary.id);
       if (prior) {
         prior.incidents.push({ candidate, net });
         if (
@@ -276,8 +274,13 @@ export function assembleRecoveryFieldComplex(
     rank: number[] = [];
   const boundaryOwners: Map<string, number[]> = new Map(),
     sharedEndpoints: Map<string, number> = new Map();
-  const compiled: { candidate: Candidate; ids: number[] }[] = [];
-  const find: (id: number) => number = (id: number): number => {
+
+  interface ICompiledItem {
+    candidate: Candidate;
+    ids: number[];
+  }
+  const compiled: ICompiledItem[] = [];
+  function find(id: number): number {
     let root: number = id;
     while (parent[root] !== root) root = parent[root]!;
     while (parent[id] !== id) {
@@ -286,8 +289,8 @@ export function assembleRecoveryFieldComplex(
       id = next;
     }
     return root;
-  };
-  const join: (a: number, b: number) => void = (a: number, b: number): void => {
+  }
+  function join(a: number, b: number): void {
     a = find(a);
     b = find(b);
     if (a === b) return;
@@ -298,7 +301,7 @@ export function assembleRecoveryFieldComplex(
     if (rank[a]! < rank[b]!) [a, b] = [b, a];
     parent[b] = a;
     if (rank[a] === rank[b]) rank[a] = rank[a]! + 1;
-  };
+  }
   let patchCount: number = 0;
   for (const candidate of candidates) {
     if (conflicted.has(candidate)) continue;
@@ -334,7 +337,7 @@ export function assembleRecoveryFieldComplex(
   }
   const finalControls: Point[] = [],
     rootIds: Map<number, number> = new Map();
-  const finalId: (id: number) => number = (id: number): number => {
+  function finalId(id: number): number {
     const root: number = find(id);
     let result: number | undefined = rootIds.get(root);
     if (result === undefined) {
@@ -343,7 +346,7 @@ export function assembleRecoveryFieldComplex(
       finalControls.push({ ...controls[root]! });
     }
     return result;
-  };
+  }
   const patches: IAutoMovieBicubicAtlasGeometry["patches"] = [],
     boundaryBindings: IAutoMovieBicubicAtlasGeometry["boundaryBindings"] = [];
   const sourcePieces: IAutoMovieRecoveryFieldComplexPiece[] = [];
@@ -431,4 +434,10 @@ export function assembleRecoveryFieldComplex(
     embeddingQualified: false,
     sourceTopologyPublic: false,
   };
+}
+
+interface IAssembleRecoveryFieldComplexOwnerOccurrence {
+  chart: string;
+  side: string;
+  coefficients: readonly Readonly<AutoMovieVector3Tuple>[];
 }

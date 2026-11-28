@@ -8,31 +8,22 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, throwsError, vclose } from "../internal/predicates";
 
-const set: (
+function set(
   input: Partial<IAutoMovieInstanceSetDesign> &
     Pick<IAutoMovieInstanceSetDesign, "layout" | "count">,
-) => IAutoMovieInstanceSetDesign = (
-  input: Partial<IAutoMovieInstanceSetDesign> &
-    Pick<IAutoMovieInstanceSetDesign, "layout" | "count">,
-): IAutoMovieInstanceSetDesign => ({
-  id: "field",
-  model: "field-model",
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg: 0,
-  seed: 11,
-  variation: { scale: { min: 1, max: 1 }, palette: ["#808080"], traits: [] },
-  ...input,
-});
+): IAutoMovieInstanceSetDesign {
+  return {
+    id: "field",
+    model: "field-model",
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 11,
+    variation: { scale: { min: 1, max: 1 }, palette: ["#808080"], traits: [] },
+    ...input,
+  };
+}
 
-const bounded: (
-  design: IAutoMovieInstanceSetDesign,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-  prototypeBounds?: {
-    min: { x: number; y: number; z: number };
-    max: { x: number; y: number; z: number };
-  },
-) => boolean = (
+function bounded(
   design: IAutoMovieInstanceSetDesign,
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
@@ -43,29 +34,47 @@ const bounded: (
     min: { x: 0, y: 0, z: 0 },
     max: { x: 0, y: 0, z: 0 },
   },
-): boolean => {
-  const measured: IAutoMovieSubjectBox = AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
-    design,
-    prototypeBounds,
-  );
+): boolean {
+  const measured: IAutoMovieSubjectBox =
+    AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+      design,
+      prototypeBounds,
+    );
   return vclose(measured.min, min) && vclose(measured.max, max);
-};
+}
 
 /**
- * Bound each supported compact placement law, including incomplete rows, prototype extents and variation.
+ * Bound each supported compact placement law, including incomplete rows,
+ * prototype extents and variation.
  *
  * Scenarios:
- * 1. A full grid spans its whole rectangle: 3 by 2 at 2 m centres about the origin reaches x -2..2 and z 0..2.
- * 2. Two slots occupy the first two columns of a four-column grid: local X -3..-1 becomes world X 7..9 at anchor (10,3,-4), under the existing vector tolerance.
- * 3. A short last row is excluded. Four slots of a 3-by-2 grid turned 45 degrees reach x = sqrt(2), because the far corner (column 2, row 1) is a slot nobody laid; the same grid filled to six slots reaches 2 * sqrt(2).
- * 4. A lattice stacks: three layers of a 2 by 2 field at 0.5 m rise reach y 0..1, and its footprint is the full layer's.
- * 5. A lattice whose slots do not fill one layer is that partial layer alone, with no rise at all.
- * 6. An explicit block is its own stated translations, and only the ones the count actually claims: a fifth transform beyond a four-slot count is not measured.
- * 7. A scatter is the declared disk about its anchor, flat at the anchor's own height, and a heading does not turn a disk.
- * 8. A prototype-local box is folded through a single slot's heading and its scale range, including a flat or point-like degenerate axis.
- * 9. Fixed rotation/nonuniform scale match their authored box under the existing tolerance; varying rotation matches the stated enclosing sphere.
- * 10. Repeating the examined varying-rotation fold matches its two corners under the existing vector tolerance.
- * 11. An empty, incomplete explicit, or `along-route` set is refused by name, because a useful bound needs one transform per slot and a building record carries no world route.
+ *
+ * 1. A full grid spans its whole rectangle: 3 by 2 at 2 m centres about the origin
+ *    reaches x -2..2 and z 0..2.
+ * 2. Two slots occupy the first two columns of a four-column grid: local X -3..-1
+ *    becomes world X 7..9 at anchor (10,3,-4), under the existing vector
+ *    tolerance.
+ * 3. A short last row is excluded. Four slots of a 3-by-2 grid turned 45 degrees
+ *    reach x = sqrt(2), because the far corner (column 2, row 1) is a slot
+ *    nobody laid; the same grid filled to six slots reaches 2 * sqrt(2).
+ * 4. A lattice stacks: three layers of a 2 by 2 field at 0.5 m rise reach y 0..1,
+ *    and its footprint is the full layer's.
+ * 5. A lattice whose slots do not fill one layer is that partial layer alone, with
+ *    no rise at all.
+ * 6. An explicit block is its own stated translations, and only the ones the count
+ *    actually claims: a fifth transform beyond a four-slot count is not
+ *    measured.
+ * 7. A scatter is the declared disk about its anchor, flat at the anchor's own
+ *    height, and a heading does not turn a disk.
+ * 8. A prototype-local box is folded through a single slot's heading and its scale
+ *    range, including a flat or point-like degenerate axis.
+ * 9. Fixed rotation/nonuniform scale match their authored box under the existing
+ *    tolerance; varying rotation matches the stated enclosing sphere.
+ * 10. Repeating the examined varying-rotation fold matches its two corners under
+ *     the existing vector tolerance.
+ * 11. An empty, incomplete explicit, or `along-route` set is refused by name,
+ *     because a useful bound needs one transform per slot and a building record
+ *     carries no world route.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls builtInstanceSetPlacementBounds and checks authored min/max pairs, the repeated varying-rotation pair and refusal fragments. Filling unused grid slots/layers, folding the fifth explicit transform beyond count four, ignoring prototype extents or treating a scatter as realized seeded points contradicts these observations.
  * @evidence contracts/development/testing.md#independent-expectations Local grid/lattice station equations, explicit translations and prototype corners give literal boxes through the original vclose tolerance; a 45-degree short row has maximum X sqrt(2), versus 2sqrt(2) when filled. Scatter radius 3 fixes its disk envelope and corners (±1,±2,±3) give conservative radius sqrt(14) for varying rotation. These are declared-law envelopes, not sampled member truth or outward-rounded enclosure proofs; the repeat relation also shares the same bounds fold.
@@ -360,20 +369,22 @@ export function test_architecture_built_population_placement_bounds(): void {
         },
       ),
       repeat: ((): boolean => {
-        const first: IAutoMovieSubjectBox = AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
-          varyingRotation,
-          {
-            min: { x: -1, y: -2, z: -3 },
-            max: { x: 1, y: 2, z: 3 },
-          },
-        );
-        const second: IAutoMovieSubjectBox = AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
-          varyingRotation,
-          {
-            min: { x: -1, y: -2, z: -3 },
-            max: { x: 1, y: 2, z: 3 },
-          },
-        );
+        const first: IAutoMovieSubjectBox =
+          AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+            varyingRotation,
+            {
+              min: { x: -1, y: -2, z: -3 },
+              max: { x: 1, y: 2, z: 3 },
+            },
+          );
+        const second: IAutoMovieSubjectBox =
+          AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+            varyingRotation,
+            {
+              min: { x: -1, y: -2, z: -3 },
+              max: { x: 1, y: 2, z: 3 },
+            },
+          );
         return vclose(first.min, second.min) && vclose(first.max, second.max);
       })(),
     },

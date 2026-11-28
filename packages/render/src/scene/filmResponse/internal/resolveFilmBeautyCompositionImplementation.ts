@@ -12,15 +12,9 @@ import { isDisplayBlendWeight } from "../../internal/isDisplayBlendWeight";
  * retain the existing cross-dissolve. Invalid weights and cardinalities are
  * refused by name instead of being clamped or rendered as an opaque shot.
  */
-export const resolveFilmBeautyCompositionImplementation: <
+export function resolveFilmBeautyCompositionImplementation<
   Layer extends IAutoMovieFilmBeautyLayer,
->(
-  layers: readonly Layer[],
-) => IAutoMovieFilmBeautyComposition<Layer> = <
-  Layer extends IAutoMovieFilmBeautyLayer,
->(
-  layers: readonly Layer[],
-): IAutoMovieFilmBeautyComposition<Layer> => {
+>(layers: readonly Layer[]): IAutoMovieFilmBeautyComposition<Layer> {
   if (layers.length !== 1 && layers.length !== 2)
     throw new Error(
       `Film beauty composition requires one fade/cut layer or two dissolve layers, but received ${layers.length}.`,
@@ -28,7 +22,7 @@ export const resolveFilmBeautyCompositionImplementation: <
   for (const layer of layers)
     if (!isDisplayBlendWeight(layer.weight))
       throw new Error(
-        `Film beauty layer weight ${layer.weight} must be finite and inside [0, 1].`,
+        `Film beauty layer weight ${layer.weight} must be inside [0, 1].`,
       );
   if (layers.length === 1)
     return layers[0]!.weight === 1
@@ -41,4 +35,4 @@ export const resolveFilmBeautyCompositionImplementation: <
       `Film dissolve layer weights must sum to one, but received ${outgoing.weight} and ${incoming.weight}.`,
     );
   return { kind: "dissolve", outgoing, incoming, alpha: incoming.weight };
-};
+}

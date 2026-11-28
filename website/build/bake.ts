@@ -44,9 +44,11 @@ const OUT: string = path.resolve(
 );
 
 /**
- * The sources a take depends on: the packages the take worker runs and the
+ * The source trees a take depends on: the packages the take worker runs and the
  * site's own modules between the composition and the packages. The page's side
- * of the worker is left out, since it computes nothing.
+ * of the worker is left out, since it computes nothing. The fingerprint also
+ * hashes every module the computation actually loads, so an import outside
+ * these trees still invalidates the takes.
  */
 const SOURCES: readonly string[] = [
   "../packages/interface/src",
@@ -87,36 +89,90 @@ interface IKeyed {
   key: string;
 }
 
-/** Hash every file under the sources, in a stable order. */
-const fingerprint: () => string = (): string => {
-  const hash: crypto.Hash = crypto.createHash("sha256");
-  hash.update(VERSION);
+/**
+ * The entry modules of what a worker computes and stores. Their loaded closure
+ * is part of the fingerprint.
+ */
+const ENTRIES: readonly string[] = [
+  require.resolve("../src/takes/package/TakeCompute"),
+  require.resolve("../src/baked/BakedTake"),
+];
+
+/**
+ * Hash the runtime, the source trees and the computation's loaded modules, in a
+ * stable order. Installed packages are identified by the lockfile.
+ */
+function fingerprint(): string {
+  const files: Set<string> = new Set();
   for (const source of SOURCES) {
     const root: string = path.join(SITE, source);
-    const files: string[] = fs.statSync(root).isDirectory()
-      ? fs
-          .readdirSync(root, { recursive: true })
-          .map((file: string | Buffer): string => path.join(root, String(file)))
-          .filter((file: string): boolean => fs.statSync(file).isFile())
-          .sort()
-      : [root];
-    for (const file of files) {
-      hash.update(path.relative(SITE, file).replaceAll("\\", "/"));
-      hash.update(fs.readFileSync(file));
+    if (fs.statSync(root).isDirectory()) {
+      for (const file of fs.readdirSync(root, { recursive: true })) {
+        const full: string = path.join(root, String(file));
+        if (fs.statSync(full).isFile()) files.add(full);
+      }
+    } else files.add(root);
+  }
+  for (const entry of ENTRIES) {
+    const loaded: NodeJS.Module | undefined = require.cache[entry];
+    // Without the module graph the closure is unknown, so every package and
+    // site source counts.
+    if (loaded === undefined) {
+      for (const root of [
+        path.join(SITE, "src"),
+        path.join(SITE, "../packages"),
+      ])
+        for (const file of fs.readdirSync(root, { recursive: true })) {
+          const full: string = path.join(root, String(file));
+          if (
+            !full.includes(`${path.sep}node_modules${path.sep}`) &&
+            fs.statSync(full).isFile()
+          )
+            files.add(full);
+        }
+      continue;
+    }
+    // Node records a cached module as a child of each later importer, so the
+    // walk from an entry reaches its whole static closure.
+    const stack: NodeJS.Module[] = [loaded];
+    const seen: Set<NodeJS.Module> = new Set();
+    while (stack.length !== 0) {
+      const node: NodeJS.Module = stack.pop()!;
+      if (
+        seen.has(node) ||
+        node.filename.includes(`${path.sep}node_modules${path.sep}`)
+      )
+        continue;
+      seen.add(node);
+      files.add(node.filename);
+      stack.push(...node.children);
     }
   }
+  const hash: crypto.Hash = crypto.createHash("sha256");
+  hash.update(`${VERSION}\0${process.version}\0`);
+  const names: string[] = [...files]
+    .map((file: string): string =>
+      path.relative(SITE, file).replaceAll("\\", "/"),
+    )
+    .sort();
+  for (const name of names) {
+    const bytes: Buffer = fs.readFileSync(path.join(SITE, name));
+    hash.update(`${name}\0${bytes.byteLength}\0`);
+    hash.update(bytes);
+  }
   return hash.digest("hex");
-};
+}
 
 /* A worker acknowledges each phase before performing its synchronous work. */
 function child(staged: string): void {
-  const send = (message: BakeWorkerMessage): Promise<void> =>
-    new Promise((resolve, reject) => {
+  function send(message: BakeWorkerMessage): Promise<void> {
+    return new Promise((resolve, reject) => {
       process.send!(message, (error: Error | null) => {
         if (error === null) resolve();
         else reject(error);
       });
     });
+  }
   process.on("message", (job: IChildJob) => {
     void compute(job).catch((error: unknown) => {
       // An IPC failure leaves the parent to observe the process closure.
@@ -223,6 +279,17 @@ async function main(): Promise<void> {
     }),
   );
 
+  // A full bake knows every current key. Results under other keys are
+  // unreachable from these sources, so a failed run does not save them again.
+  if (only === null) {
+    const used: Set<string> = new Set(
+      keyed.map(({ key }: IKeyed): string => `${key}.result`),
+    );
+    for (const file of fs.readdirSync(RESULTS))
+      if (/^[a-f0-9]{64}\.result$/u.test(file) && !used.has(file))
+        fs.unlinkSync(path.join(RESULTS, file));
+  }
+
   const verified: Set<string> = new Set();
   const missing: Map<string, IChildJob> = new Map();
   for (const { job, key } of keyed) {
@@ -273,12 +340,6 @@ async function main(): Promise<void> {
     }
   }
   publish(keyed, catalog, only !== null);
-  if (only === null) {
-    const used: Set<string> = new Set(keyed.map(({ key }) => `${key}.result`));
-    for (const file of fs.readdirSync(RESULTS))
-      if (/^[a-f0-9]{64}\.result$/u.test(file) && !used.has(file))
-        fs.unlinkSync(path.join(RESULTS, file));
-  }
   console.log(
     `completed gallery bake in ${Math.round((Date.now() - started) / 1_000)} s`,
   );

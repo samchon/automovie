@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -23,14 +27,14 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { workHeldPush } from "../../handling/internal/workHeldPush";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
+import { HoseLineData } from "./HoseLineData";
 import { hoseBackup } from "./hoseBackup";
 import { hoseLineReaction } from "./hoseLineReaction";
-import { HoseLineData } from "./HoseLineData";
 
 /*
  * One member of a two-member hose team holding a charged line against its
@@ -60,7 +64,13 @@ export const hoseLine: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFiref
   {
     name: "hoseLine",
     interrupts: {
-      any: [{ window: { start: "strokeEnd", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [
+        {
+          window: { start: "strokeEnd", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+        },
+      ],
     },
     plan,
   };
@@ -219,7 +229,10 @@ function nozzle(
     .frame(context.entry.seconds);
   const outlet: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, tip.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      tip.frame.translation,
+    ),
   );
   const stream: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(frame.rotation, tip.frame.rotation),
@@ -228,18 +241,21 @@ function nozzle(
   const at: IAutoMovieVector3 = context.aim(p.target, context.start).point;
   const aimed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(stream, AutoMovieEngineVector3.subtract(at, outlet)),
+      AutoMovieEngineMath.rotationBetween(
+        stream,
+        AutoMovieEngineVector3.subtract(at, outlet),
+      ),
       hand.worldRotation,
     ),
   );
   // The stream's heading off the aim at a second: side to side over the sweeps.
-  const sweep: (seconds: number) => number = (seconds: number): number => {
+  function sweep(seconds: number): number {
     const u: number = Math.min(
       1,
       Math.max(0, (seconds - ready) / (done - ready)),
     );
     return (HoseLineData.SPAN / 2) * Math.sin(2 * Math.PI * sweeps * u);
-  };
+  }
   // The aim's heading and pitch, degrees, as the line turns from its
   // stream at entry to the target, and how far the hold has carried it in.
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -254,12 +270,10 @@ function nozzle(
       Math.asin(Math.max(-1, Math.min(1, along.y)))) *
       180) /
     Math.PI;
-  const reached: (seconds: number) => number = (seconds: number): number =>
-    clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-    context,
-    held,
-  );
+  function reached(seconds: number): number {
+    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
+  }
+  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
     context.entry.posture,
@@ -288,7 +302,10 @@ function nozzle(
         point: hand.worldPosition,
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, sweep(seconds)),
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              sweep(seconds),
+            ),
             aimed,
           ),
         ),
@@ -296,19 +313,18 @@ function nozzle(
       };
     },
   });
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: {
-        ...base,
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
-          return { ...posture, joints: { ...posture.joints, ...kept.fingers } };
-        },
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      ...base,
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
+        return { ...posture, joints: { ...posture.joints, ...kept.fingers } };
       },
-      clock,
-      primitives: [arm, push.arm(clock, drives)],
-      contact: "strokeStart",
-    });
+    },
+    clock,
+    primitives: [arm, push.arm(clock, drives)],
+    contact: "strokeStart",
+  });
   return {
     ...composed,
     hands: [side, push.side],

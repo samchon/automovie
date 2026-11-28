@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -64,13 +67,10 @@ export namespace standUpright {
       ReadonlySet<AutoMovieHumanoidBone>,
       ReturnType<typeof poseBones.prepare>
     > = new Map();
-    const bones: (
+    function bones(
       joints: Partial<Record<AutoMovieHumanoidBone, number>>,
       requested: ReadonlySet<AutoMovieHumanoidBone>,
-    ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = (
-      joints: Partial<Record<AutoMovieHumanoidBone, number>>,
-      requested: ReadonlySet<AutoMovieHumanoidBone>,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
       const pose: IAutoMoviePose = {
         skeleton: body.skeleton.id,
         root: null,
@@ -93,20 +93,16 @@ export namespace standUpright {
         readers.set(requested, read);
       }
       return read(pose, prepared());
-    };
-    const mid: (
+    }
+    function mid(
       map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
       a: AutoMovieHumanoidBone,
       b: AutoMovieHumanoidBone,
-    ) => IAutoMovieVector3 = (
-      map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-      a: AutoMovieHumanoidBone,
-      b: AutoMovieHumanoidBone,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const p: IAutoMovieVector3 = map.get(a)!.worldPosition;
       const q: IAutoMovieVector3 = map.get(b)!.worldPosition;
       return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 };
-    };
+    }
     const base: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
       {},
       BASE,
@@ -117,10 +113,13 @@ export namespace standUpright {
     // range that brings the ear closest over the hips, and the squared
     // distances of the shoulders and the ear from the hips' vertical.
     const necks: Map<number, number> = new Map();
-    const fit: (f: number) => number = (f: number): number => {
-      const off: (n: number) => number = (n: number): number =>
-        ear(bones({ spine: f, chest: f, neck: n }, HumanBoneGroups.HEAD)) -
-        hips;
+    function fit(f: number): number {
+      function off(n: number): number {
+        return (
+          ear(bones({ spine: f, chest: f, neck: n }, HumanBoneGroups.HEAD)) -
+          hips
+        );
+      }
       const n: number = bisect(off, NECK);
       necks.set(f, n);
       const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
@@ -130,7 +129,7 @@ export namespace standUpright {
       const s: number = mid(map, "leftUpperArm", "rightUpperArm").z - hips;
       const e: number = ear(map) - hips;
       return s * s + e * e;
-    };
+    }
     const trunk: number = minimum(fit, -TRUNK, TRUNK);
     if (!necks.has(trunk)) fit(trunk);
     const neck: number = necks.get(trunk)!;
@@ -248,7 +247,7 @@ export namespace standUpright {
     if (a * b > 0) return Math.abs(a) < Math.abs(b) ? -range : range;
     const closed: IBisectClosed = AutoMovieEngineMath.bracketedCrossing({
       f: residual,
-      past: (value: number): boolean => !(value * a > 0),
+      past: (value: number): boolean => value * a <= 0,
       low: -range,
       high: range,
       known: { low: a, high: b },

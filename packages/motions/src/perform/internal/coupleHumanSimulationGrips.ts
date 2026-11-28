@@ -29,10 +29,10 @@ export function coupleHumanSimulationGrips(
         step < releases.get(grip.partner)!,
     );
     const parent: Map<string, string> = new Map();
-    const find = (subject: string): string => {
+    function find(subject: string): string {
       const up: string = parent.get(subject)!;
       return up === subject ? subject : find(up);
-    };
+    }
     for (const grip of active)
       if (
         active.some(

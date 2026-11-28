@@ -3,8 +3,8 @@ import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 /** An intent's timing. */
 export interface IAutoMovieIntentTiming {
   /**
-   * Full uncut duration in seconds; AutoMovieEngineSchedulePlace rejects negative or
-   * nonfinite values.
+   * Full uncut duration in seconds; AutoMovieEngineSchedulePlace rejects
+   * negative values.
    */
   duration: number;
 

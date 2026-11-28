@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanKneel,
-  IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -41,7 +41,7 @@ export function crouchCases(
 
     for (const depth of ["partial", "full"] as const) {
       const params: IAutoMovieMotionHumanCrouch.IParams = { depth };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "crouch",
           [{ subject: "a", body: who.body }],
@@ -88,7 +88,7 @@ export function crouchCases(
         kind,
         knee: "right",
       };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "kneel",
           [{ subject: "a", body: who.body }],
@@ -99,7 +99,9 @@ export function crouchCases(
       const bones = performance.bones("a", contact);
       const kneeAt = bones.get("rightLowerLeg")!.worldPosition;
       const hipAt = bones.get("rightUpperLeg")!.worldPosition;
-      const shank = (b: string): boolean => b === "rightLowerLeg";
+      function shank(b: string): boolean {
+        return b === "rightLowerLeg";
+      }
       let deepest: number = Infinity;
       for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
         deepest = Math.min(
@@ -172,7 +174,7 @@ export function crouchCases(
  * Slip, ROM and the planted feet's height off the floor.
  */
 function common(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: AutoMovieMotionHumanPerformance.IView,
   who: FamilyCaseKit.IBody,
 ): IMotionCaptureCase.IVerdict[] {
   const off = everydayVerdicts.grounded(performance, "a", who.body);

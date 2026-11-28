@@ -27,10 +27,7 @@ export function prepareDanceFootCourse(
     origin,
     ...path.map((fall: IPrepareDanceFootCourseOffsetsFall): IOffset => fall.at),
   ];
-  const pair: (from: IOffset, at: IOffset) => IInterval = (
-    from: IOffset,
-    at: IOffset,
-  ): IInterval => {
+  function pair(from: IOffset, at: IOffset): IInterval {
     const ends: IInterval["placements"] = [
       placements.get(from)!,
       placements.get(at)!,
@@ -41,7 +38,7 @@ export function prepareDanceFootCourse(
       placements: ends,
       arc: AutoMovieMotionHumanLeg.prepareArc(ends[0], ends[1], clearance),
     };
-  };
+  }
   const held: IInterval[] = offsets.map(
     (at: IOffset): IInterval => pair(at, at),
   );
@@ -49,7 +46,7 @@ export function prepareDanceFootCourse(
     (fall: IPrepareDanceFootCourseMovingFall, index: number): IInterval =>
       pair(offsets[index]!, fall.at),
   );
-  const read: (seconds: number) => IReading = (seconds: number): IReading => {
+  function read(seconds: number): IReading {
     let lo: number = 0;
     let hi: number = path.length;
     while (lo < hi) {
@@ -64,7 +61,7 @@ export function prepareDanceFootCourse(
           swing: (seconds - (next.beat - period / 2)) / (period / 2),
         }
       : { interval: held[lo]!, swing: 1 };
-  };
+  }
   return {
     along: (seconds: number): IOffset => {
       const current: IReading = read(seconds);

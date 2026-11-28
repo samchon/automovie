@@ -1,4 +1,8 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
@@ -16,47 +20,43 @@ import { TestValidator } from "@nestia/e2e";
 import { makeProp, primitivePart } from "../internal/fixtures";
 import { namedFacts, nclose, vclose } from "../internal/predicates";
 
-const place: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function place(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const box: (
+function box(
   id: string,
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
-) => IAutoMovieConvexSpaceCell = (
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell => ({
-  id,
-  planes: [
-    { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-    { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-    { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-    { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-    { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-    { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-  ],
-});
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
 
-const unitBox: (id: string) => IAutoMovieModel = (
-  id: string,
-): IAutoMovieModel => ({
-  ...makeProp([
-    primitivePart("block", { type: "box", width: 1, height: 1, depth: 1 }),
-  ]),
-  id,
-});
+function unitBox(id: string): IAutoMovieModel {
+  return {
+    ...makeProp([
+      primitivePart("block", { type: "box", width: 1, height: 1, depth: 1 }),
+    ]),
+    id,
+  };
+}
 
 /** One compact field laid on a whole-metre grid, so every bound is arithmetic. */
-const field: (input: {
+function field(input: {
   id: string;
   space: string;
   anchor: IAutoMovieVector3;
@@ -64,40 +64,34 @@ const field: (input: {
   rows: number;
   count: number;
   spacing: { x: number; z: number };
-}) => IAutoMovieBuiltPopulation = (input: {
-  id: string;
-  space: string;
-  anchor: IAutoMovieVector3;
-  columns: number;
-  rows: number;
-  count: number;
-  spacing: { x: number; z: number };
-}): IAutoMovieBuiltPopulation => ({
-  space: input.space,
-  prototypeBounds: {
-    min: { x: -0.5, y: 0, z: -0.5 },
-    max: { x: 0.5, y: 1, z: 0.5 },
-  },
-  set: {
-    id: input.id,
-    model: `${input.id}-model`,
-    count: input.count,
-    layout: {
-      kind: "grid",
-      rows: input.rows,
-      columns: input.columns,
-      spacing: input.spacing,
+}): IAutoMovieBuiltPopulation {
+  return {
+    space: input.space,
+    prototypeBounds: {
+      min: { x: -0.5, y: 0, z: -0.5 },
+      max: { x: 0.5, y: 1, z: 0.5 },
     },
-    anchor: input.anchor,
-    facingDeg: 0,
-    seed: 7,
-    variation: {
-      scale: { min: 1, max: 1 },
-      palette: ["#808080"],
-      traits: [],
-    },
-  } satisfies IAutoMovieInstanceSetDesign,
-});
+    set: {
+      id: input.id,
+      model: `${input.id}-model`,
+      count: input.count,
+      layout: {
+        kind: "grid",
+        rows: input.rows,
+        columns: input.columns,
+        spacing: input.spacing,
+      },
+      anchor: input.anchor,
+      facingDeg: 0,
+      seed: 7,
+      variation: {
+        scale: { min: 1, max: 1 },
+        palette: ["#808080"],
+        traits: [],
+      },
+    } satisfies IAutoMovieInstanceSetDesign,
+  };
+}
 
 /**
  * A residence whose rooms are furnished by populations as much as by elements.
@@ -107,8 +101,8 @@ const field: (input: {
  * spacing.x` and `row * spacing.z` rather than a transcript of what the query
  * printed.
  */
-const residence: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function residence(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "residence",
     units: "meter",
@@ -238,15 +232,15 @@ const residence: () => IAutoMovieBuiltEnvironment =
     connectors: [],
     surfaces: [],
     walkable: [],
-  });
+  };
+}
 
 /** The same work with its populations removed, for the regression comparison. */
-const unpopulated: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => {
-    const bare: IAutoMovieBuiltEnvironment = residence();
-    delete bare.populations;
-    return bare;
-  };
+function unpopulated(): IAutoMovieBuiltEnvironment {
+  const bare: IAutoMovieBuiltEnvironment = residence();
+  delete bare.populations;
+  return bare;
+}
 
 /**
  * Fold compact population membership into room content bounds, node identities
@@ -287,12 +281,16 @@ export function test_architecture_built_environment_populations(): void {
   const work: IAutoMovieBuiltEnvironment = residence();
   TestValidator.equals(
     "the populated record validates",
-    AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: work }).success,
+    AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: work })
+      .success,
     true,
   );
 
   const undercroft: IAutoMovieSubjectBox | null =
-    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(work, "undercroft");
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      work,
+      "undercroft",
+    );
   TestValidator.equals(
     "a room furnished only by a population is measured, not reported empty",
     namedFacts([
@@ -313,12 +311,16 @@ export function test_architecture_built_environment_populations(): void {
     { measured: true, min: true, max: true },
   );
 
-  const solar: IAutoMovieSubjectBox | null = AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-    work,
-    "solar",
-  );
+  const solar: IAutoMovieSubjectBox | null =
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      work,
+      "solar",
+    );
   const solarBefore: IAutoMovieSubjectBox | null =
-    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(unpopulated(), "solar");
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      unpopulated(),
+      "solar",
+    );
   TestValidator.equals(
     "a room holding only elements answers what it always answered",
     namedFacts([
@@ -350,10 +352,11 @@ export function test_architecture_built_environment_populations(): void {
     },
   );
 
-  const hall: IAutoMovieSubjectBox | null = AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-    work,
-    "great-hall",
-  );
+  const hall: IAutoMovieSubjectBox | null =
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      work,
+      "great-hall",
+    );
   TestValidator.equals(
     "a room holding both is their union, and only theirs",
     namedFacts([
@@ -391,10 +394,11 @@ export function test_architecture_built_environment_populations(): void {
     },
   );
 
-  const whole: IAutoMovieSubjectBox | null = AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
-    work,
-    "residence",
-  );
+  const whole: IAutoMovieSubjectBox | null =
+    AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      work,
+      "residence",
+    );
   TestValidator.equals(
     "the work's own space carries the field that covers the work",
     namedFacts([
@@ -416,22 +420,40 @@ export function test_architecture_built_environment_populations(): void {
   TestValidator.equals(
     "each space owns exactly the populations declared on it",
     {
-      hall: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(work, "great-hall").map(
+      hall: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(
+        work,
+        "great-hall",
+      ).map(
         (population: IAutoMovieBuiltPopulation): string => population.set.id,
       ),
-      undercroft: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(work, "undercroft").map(
+      undercroft: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(
+        work,
+        "undercroft",
+      ).map(
         (population: IAutoMovieBuiltPopulation): string => population.set.id,
       ),
-      solar: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(work, "solar").map(
+      solar: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(
+        work,
+        "solar",
+      ).map(
         (population: IAutoMovieBuiltPopulation): string => population.set.id,
       ),
-      omitted: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(unpopulated(), "solar").map(
+      omitted: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(
+        unpopulated(),
+        "solar",
+      ).map(
         (population: IAutoMovieBuiltPopulation): string => population.set.id,
       ),
-      porch: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(work, "porch").map(
+      porch: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(
+        work,
+        "porch",
+      ).map(
         (population: IAutoMovieBuiltPopulation): string => population.set.id,
       ),
-      whole: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(work, "residence").map(
+      whole: AutoMovieEngineBuiltEnvironment.environmentSpacePopulations(
+        work,
+        "residence",
+      ).map(
         (population: IAutoMovieBuiltPopulation): string => population.set.id,
       ),
     },
@@ -454,10 +476,22 @@ export function test_architecture_built_environment_populations(): void {
   TestValidator.equals(
     "a population is named once, by the owner id the render side uses",
     {
-      hall: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(work, "great-hall"),
-      undercroft: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(work, "undercroft"),
-      solar: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(work, "solar"),
-      whole: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(work, "residence"),
+      hall: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
+        work,
+        "great-hall",
+      ),
+      undercroft: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
+        work,
+        "undercroft",
+      ),
+      solar: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
+        work,
+        "solar",
+      ),
+      whole: AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(
+        work,
+        "residence",
+      ),
     },
     {
       hall: [
@@ -487,16 +521,29 @@ export function test_architecture_built_environment_populations(): void {
   TestValidator.equals(
     "empty content remains null and population content does not alter fidelity",
     {
-      empty: AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(empty, "solar"),
-      populatedFidelity: AutoMovieEngineBuiltEnvironment.environmentSpaceFidelity(work, "great-hall"),
-      bareFidelity: AutoMovieEngineBuiltEnvironment.environmentSpaceFidelity(unpopulated(), "great-hall"),
+      empty: AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+        empty,
+        "solar",
+      ),
+      populatedFidelity:
+        AutoMovieEngineBuiltEnvironment.environmentSpaceFidelity(
+          work,
+          "great-hall",
+        ),
+      bareFidelity: AutoMovieEngineBuiltEnvironment.environmentSpaceFidelity(
+        unpopulated(),
+        "great-hall",
+      ),
     },
     { empty: null, populatedFidelity: "exact", bareFidelity: "exact" },
   );
 
-  const lowered: IAutoMovieSubjectContribution = AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(work);
+  const lowered: IAutoMovieSubjectContribution =
+    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(work);
   const loweredBare: IAutoMovieSubjectContribution =
-    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(unpopulated());
+    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
+      unpopulated(),
+    );
   TestValidator.predicate(
     "lowering contributes the compact sets and never expands them",
     ((): boolean => {

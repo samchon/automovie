@@ -144,10 +144,7 @@ interface IPlacedPart {
 /*
  * The componentwise extrema of a mesh's positions.
  */
-const bounds: (mesh: IAutoMovieMesh) => {
-  low: number[];
-  high: number[];
-} = (mesh: IAutoMovieMesh): { low: number[]; high: number[] } => {
+function bounds(mesh: IAutoMovieMesh): IBoundsResult {
   const low: number[] = [Infinity, Infinity, Infinity];
   const high: number[] = [-Infinity, -Infinity, -Infinity];
   for (let at: number = 0; at < mesh.positions.length; at += 3)
@@ -156,4 +153,9 @@ const bounds: (mesh: IAutoMovieMesh) => {
       high[axis] = Math.max(high[axis]!, mesh.positions[at + axis]!);
     }
   return { low, high };
-};
+}
+
+interface IBoundsResult {
+  low: number[];
+  high: number[];
+}

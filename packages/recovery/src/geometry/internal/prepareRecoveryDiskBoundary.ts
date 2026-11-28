@@ -1,15 +1,18 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieRecoveryDiskBoundaryPreparationOperation,
+  IAutoMovieBinary64Dyadic,
+  IAutoMovieRecoveryDiskBoundaryPreparation,
+  IAutoMovieRecoveryDiskChart,
 } from "@automovie/interface";
 
 /*
  * Choose a private disk boundary anchor and exact physical quarter measures.
  */
 export function prepareRecoveryDiskBoundary(
-  input: Parameters<IAutoMovieRecoveryDiskBoundaryPreparationOperation.Operation>[0],
-  fail: Parameters<IAutoMovieRecoveryDiskBoundaryPreparationOperation.Operation>[1],
-): ReturnType<IAutoMovieRecoveryDiskBoundaryPreparationOperation.Operation> {
+  input: IAutoMovieRecoveryDiskChart.Input,
+  fail: (reason: string) => never,
+): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
   const turns: number[] = input.boundaryCycle.map(
     (id: number, i: number): number => {
       const previous: Readonly<AutoMovieVector3Tuple> =
@@ -29,7 +32,7 @@ export function prepareRecoveryDiskBoundary(
         b: number[] = next.map((x: number, k: number): number => x - p[k]!);
       const la: number = Math.hypot(...a),
         lb: number = Math.hypot(...b);
-      if (!(la > 0 && lb > 0))
+      if (la <= 0 || lb <= 0)
         fail("a physical boundary edge is collapsed or unrepresentable");
       for (let k: number = 0; k < 3; k++) {
         a[k] = a[k]! / la;
@@ -74,12 +77,12 @@ export function prepareRecoveryDiskBoundary(
   // Coherent boundary direction is part of the input; reversing a cut boundary
   // can choose a different occurrence of a repeated physical anchor key.
   for (let span: number = 1; span < words.length; span *= 2) {
-    const compare: (a: number, b: number) => number = (
-      a: number,
-      b: number,
-    ): number =>
-      ranks[a]! - ranks[b]! ||
-      ranks[(a + span) % words.length]! - ranks[(b + span) % words.length]!;
+    function compare(a: number, b: number): number {
+      return (
+        ranks[a]! - ranks[b]! ||
+        ranks[(a + span) % words.length]! - ranks[(b + span) % words.length]!
+      );
+    }
     const order: number[] = words
         .map((_: string, i: number): number => i)
         .sort(compare),
@@ -124,43 +127,35 @@ export function prepareRecoveryDiskBoundary(
   );
   // Exact dyadic addition keeps the quarter targets and canonical edge fractions
   // independent of floating-point summation order and source-array numbering.
-  const view: DataView = new DataView(new ArrayBuffer(8));
-  const dyadic: (value: number) => { mantissa: bigint; exponent: number } = (
-    value: number,
-  ): { mantissa: bigint; exponent: number } => {
-    view.setFloat64(0, value, false);
-    const bits: bigint = view.getBigUint64(0, false),
-      exponent: number = Number((bits >> 52n) & 2047n),
-      fraction: bigint = bits & ((1n << 52n) - 1n);
-    return exponent === 0
-      ? { mantissa: fraction, exponent: -1074 }
-      : { mantissa: fraction + (1n << 52n), exponent: exponent - 1075 };
-  };
-  const parts: { mantissa: bigint; exponent: number }[] = lengths.map(dyadic),
+  // Edge lengths are nonnegative, so the shared signed decoder's significands
+  // are the unsigned ones.
+  const parts: IAutoMovieBinary64Dyadic[] = lengths.map(
+      (length: number): IAutoMovieBinary64Dyadic =>
+        AutoMovieEngineMath.decomposeFiniteBinary64(length),
+    ),
     exponent: number = parts.reduce(
-      (minimum: number, part: { exponent: number }): number =>
+      (minimum: number, part: IAutoMovieBinary64Dyadic): number =>
         Math.min(minimum, part.exponent),
       Infinity,
     );
   const units: bigint[] = parts.map(
-      (part: { mantissa: bigint; exponent: number }): bigint =>
-        part.mantissa << BigInt(part.exponent - exponent),
+      (part: IAutoMovieBinary64Dyadic): bigint =>
+        part.significand << BigInt(part.exponent - exponent),
     ),
     total: bigint = units.reduce(
       (sum: bigint, value: bigint): bigint => sum + value,
       0n,
     );
-  const scaled: (value: bigint) => { mantissa: number; shift: number } = (
-    value: bigint,
-  ): { mantissa: number; shift: number } => {
+  function scaled(value: bigint): IPrepareRecoveryDiskBoundaryScaledResult {
     const shift: number = Math.max(0, value.toString(2).length - 53);
     return { mantissa: Number(value >> BigInt(shift)), shift };
-  };
-  const perimeterParts: ReturnType<typeof scaled> = scaled(total),
+  }
+  const perimeterParts: IPrepareRecoveryDiskBoundaryScaledResult =
+      scaled(total),
     perimeterMm: number =
       perimeterParts.mantissa * 2 ** (exponent + perimeterParts.shift),
     quarterMm: number = perimeterMm / 4;
-  if (!(perimeterMm > 0 && quarterMm > 0))
+  if (perimeterMm <= 0 || quarterMm <= 0)
     fail("physical boundary perimeter is unrepresentable");
   return {
     turns,
@@ -173,4 +168,9 @@ export function prepareRecoveryDiskBoundary(
     perimeterMm,
     quarterMm,
   };
+}
+
+interface IPrepareRecoveryDiskBoundaryScaledResult {
+  mantissa: number;
+  shift: number;
 }

@@ -48,7 +48,7 @@ export function correctXpbdContactRow(
     );
     const tilde: number = row.weight / (omega * omega) / (h * h);
     const total: number = row.weight + tilde;
-    if (!(total > 0)) return 0;
+    if (total <= 0) return 0;
     const delta: number = (c - tilde * lambda) / total;
     if (row.limit(delta)) continue;
     row.apply(delta);

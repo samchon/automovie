@@ -4,7 +4,7 @@
  */
 export interface IAutoMovieRecoveryObservationTransportRefused {
   /** No transported row was admitted. */
-  admitted: false;
+  success: false;
 
   /** Causes that prevented an ordered, representable geometric transport. */
   diagnostics: string[];

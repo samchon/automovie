@@ -7,7 +7,28 @@ import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
  */
 export interface IAutoMovieMotionHumanAttributeEffects {
   /** What discipline moves. */
-  discipline: {
+  discipline: IAutoMovieMotionHumanAttributeEffects.IDiscipline;
+
+  /** What fatigue moves. */
+  fatigue: IAutoMovieMotionHumanAttributeEffects.IFatigue;
+
+  /** What morale moves. */
+  morale: IAutoMovieMotionHumanAttributeEffects.IMorale;
+}
+
+/** Contracts used by HUMAN_ATTRIBUTE_EFFECTS. */
+export namespace IAutoMovieMotionHumanAttributeEffects {
+  /** One effect: its value at the attribute's 0 and at its 1. */
+  export interface IEffect {
+    /** The value at 0. */
+    low: number;
+
+    /** The value at 1. */
+    high: number;
+  }
+
+  /** The `discipline` of `IAutoMovieMotionHumanAttributeEffects`. */
+  export interface IDiscipline {
     /** The proficiency axes it replaces. */
     axes: readonly IAutoMovieProficiency.Axis[];
 
@@ -29,19 +50,19 @@ export interface IAutoMovieMotionHumanAttributeEffects {
      * member keeps its slot twice as tightly (provisional).
      */
     dress: IAutoMovieMotionHumanAttributeEffects.IEffect;
-  };
+  }
 
-  /** What fatigue moves. */
-  fatigue: {
+  /** The `fatigue` of `IAutoMovieMotionHumanAttributeEffects`. */
+  export interface IFatigue {
     /**
      * The factor on a gait's speed: 1 fresh at fatigue 0 to 0.8 exhausted at 1,
      * the `weary` manner's pace (`motionManner.PRESETS`).
      */
     pace: IAutoMovieMotionHumanAttributeEffects.IEffect;
-  };
+  }
 
-  /** What morale moves. */
-  morale: {
+  /** The `morale` of `IAutoMovieMotionHumanAttributeEffects`. */
+  export interface IMorale {
     /**
      * The factor on a response latency's mean: 1.3 at morale 0 (hesitant) to 1
      * at 1 (provisional).
@@ -66,17 +87,5 @@ export interface IAutoMovieMotionHumanAttributeEffects {
      * its drawn desired speed: 2 at morale 0 to 1 at 1 (provisional).
      */
     fluctuation: IAutoMovieMotionHumanAttributeEffects.IEffect;
-  };
-}
-
-/** Contracts used by HUMAN_ATTRIBUTE_EFFECTS. */
-export namespace IAutoMovieMotionHumanAttributeEffects {
-  /** One effect: its value at the attribute's 0 and at its 1. */
-  export interface IEffect {
-    /** The value at 0. */
-    low: number;
-
-    /** The value at 1. */
-    high: number;
   }
 }

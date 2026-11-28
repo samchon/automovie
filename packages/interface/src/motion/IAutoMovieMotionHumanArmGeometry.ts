@@ -84,8 +84,8 @@ export namespace IAutoMovieMotionHumanArmGeometry {
   /**
    * The arm's posed geometry and obstacles prepared for one instant
    * (`HumanArmFrame`). The trajectory retains this frame for its solve.
-   * `surface`, `owners`, `segments` and `corners` describe the same probes
-   * in matching index order.
+   * `surface`, `owners`, `segments` and `corners` describe the same probes in
+   * matching index order.
    */
   export interface IFrame {
     /** The shoulder parent's unit world rotation and world position, metres. */
@@ -107,21 +107,7 @@ export namespace IAutoMovieMotionHumanArmGeometry {
     /** The segment carrying each corresponding surface probe. */
     owners: ("upper" | "lower" | "hand")[];
     /** Broad-phase spheres about each segment's local surface probes. */
-    bounds: Record<
-      "upper" | "lower" | "hand",
-      {
-        /**
-         * Mean of this owner's surface probes in owner-local metres; zero
-         * vector for an empty subset.
-         */
-        centre: IAutoMovieVector3;
-        /**
-         * Maximum distance of an owner-local surface probe from centre, metres;
-         * zero for an empty subset.
-         */
-        radius: number;
-      }
-    >;
+    bounds: Record<"upper" | "lower" | "hand", IFrameBoundsEntry>;
     /** Each surface probe's own-body audit part index. */
     segments: number[];
     /** Each surface probe's corner index within that part. */
@@ -136,37 +122,14 @@ export namespace IAutoMovieMotionHumanArmGeometry {
      */
     resting: ReadonlySet<number>;
     /** Actual arm colliders in their carrying arm segment's local frame. */
-    colliders: {
-      /** The segment carrying this collider. */
-      owner: "upper" | "lower" | "hand";
-      /** Its rig bone. */
-      bone: AutoMovieHumanoidBone;
-      /** Its own-body audit part. */
-      part: number;
-      /** Its pose relative to the carrying arm segment. */
-      pose: IAutoMovieMotionHumanColliders.IPlaced["pose"];
-      /** Its borrowed physical shapes. */
-      shapes: IAutoMovieMotionHumanColliders.IPlaced["shapes"];
-    }[];
+    colliders: IFrameCollider[];
     /** Posed obstruction shapes in the world. */
     shapes: IAutoMovieMotionHumanArmGeometry.IShape[];
     /**
      * World collider corners outside the moving arms, including external
      * bodies.
      */
-    body: {
-      /** Obstacle probe position in world metres. */
-      point: IAutoMovieVector3;
-      /**
-       * Zero-based collider-part index in the combined own-body then
-       * external-body audit table.
-       */
-      part: number;
-      /** Zero-based probe index within that collider part. */
-      corner: number;
-      /** Bone carrying the obstacle collider probe. */
-      bone: Segment;
-    }[];
+    body: IFrameBodyItem[];
   }
 
   /** The parent object of {@link IFrame}. */
@@ -195,8 +158,8 @@ export namespace IAutoMovieMotionHumanArmGeometry {
     /** Its bounding sphere's radius, metres. */
     radius: number;
     /**
-     * Prepared bounds of a static hull in its own frame, metres. The six
-     * values run from the least x, y and z to the greatest x, y and z.
+     * Prepared bounds of a static hull in its own frame, metres. The six values
+     * run from the least x, y and z to the greatest x, y and z.
      */
     readonly hullBox?: Readonly<Float64Array>;
   }
@@ -230,4 +193,47 @@ export namespace IAutoMovieMotionHumanArmGeometry {
    * (`IAutoMovieMotionHumanColliders.IExternal`).
    */
   export type Segment = AutoMovieHumanoidBone | `${string}:${string}`;
+
+  /** The `bounds` of `IFrame`. */
+  export interface IFrameBoundsEntry {
+    /**
+     * Mean of this owner's surface probes in owner-local metres; zero vector
+     * for an empty subset.
+     */
+    centre: IAutoMovieVector3;
+    /**
+     * Maximum distance of an owner-local surface probe from centre, metres;
+     * zero for an empty subset.
+     */
+    radius: number;
+  }
+
+  /** One element of `colliders` of `IFrame`. */
+  export interface IFrameCollider {
+    /** The segment carrying this collider. */
+    owner: "upper" | "lower" | "hand";
+    /** Its rig bone. */
+    bone: AutoMovieHumanoidBone;
+    /** Its own-body audit part. */
+    part: number;
+    /** Its pose relative to the carrying arm segment. */
+    pose: IAutoMovieMotionHumanColliders.IPlaced["pose"];
+    /** Its borrowed physical shapes. */
+    shapes: IAutoMovieMotionHumanColliders.IPlaced["shapes"];
+  }
+
+  /** One element of `body` of `IFrame`. */
+  export interface IFrameBodyItem {
+    /** Obstacle probe position in world metres. */
+    point: IAutoMovieVector3;
+    /**
+     * Zero-based collider-part index in the combined own-body then
+     * external-body audit table.
+     */
+    part: number;
+    /** Zero-based probe index within that collider part. */
+    corner: number;
+    /** Bone carrying the obstacle collider probe. */
+    bone: Segment;
+  }
 }

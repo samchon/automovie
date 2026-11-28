@@ -17,7 +17,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
  * Parameter end: On-curve end `P2`.
  * Parameter tolerance: Positive largest chord error.
  * Returns: `n + 1` points from `start` to `end`, both included, as new tuples.
- * A non-finite point or a nonpositive or non-finite tolerance.
+ * A non-finite point or a nonpositive tolerance.
  */
 export function flattenQuadratic(
   start: Readonly<AutoMovieVector2Tuple>,
@@ -27,7 +27,7 @@ export function flattenQuadratic(
 ): AutoMovieVector2Tuple[] {
   if (tolerance <= 0)
     throw new Error(
-      `Curve flattening tolerance must be finite and positive, not ${tolerance}`,
+      `Curve flattening tolerance must be positive, not ${tolerance}`,
     );
   const bend: number = Math.hypot(
     start[0] - 2 * control[0] + end[0],

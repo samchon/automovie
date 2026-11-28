@@ -17,15 +17,15 @@ import type { IAutoMovieCheckExposureContinuity } from "@automovie/interface";
  * Parameter props: The cuts in playing order and the tolerance.
  * Returns: One finding per reported cut, in playing order.
  * Error when two cuts share an `index`, an index is not a safe integer,
- * an `ev100` is not finite, or the tolerance is negative or not finite.
+ * or the tolerance is negative.
  */
 export function checkExposureContinuity(
   props: IAutoMovieCheckExposureContinuity.IProps,
 ): IAutoMovieCheckExposureContinuity.IFinding[] {
   const tolerance: number = props.tolerance ?? 1 / 3;
-  if (!(tolerance >= 0))
+  if (tolerance < 0)
     throw new Error(
-      "checkAutoMovieExposureContinuity: tolerance must be finite and at or above zero.",
+      "checkAutoMovieExposureContinuity: tolerance must be at or above zero.",
     );
 
   const seen: Set<number> = new Set<number>();

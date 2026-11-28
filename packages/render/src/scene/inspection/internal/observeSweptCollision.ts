@@ -93,13 +93,13 @@ export function observeSweptCollision(
         maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),
       });
     budget.sweptCells -= sweep.compared;
-    if (sweep.status === "deferred") {
+    if (!sweep.success) {
       report(identity, "deferred", sweep.reason, undefined, location);
       continue;
     }
     const proxy: boolean =
-      sweep.status === "proxy" ||
-      (sweep.status === "clear" && sweep.basis === "proxy");
+      sweep.type === "proxy" ||
+      (sweep.type === "clear" && sweep.basis === "proxy");
     report(
       identity,
       proxy ? "deferred" : "checked",
@@ -107,7 +107,7 @@ export function observeSweptCollision(
       undefined,
       location,
     );
-    if (sweep.status === "clear") continue;
+    if (sweep.type === "clear") continue;
     findings.push(
       createCollisionFinding(
         identity,
@@ -175,7 +175,7 @@ export namespace observeSweptCollision {
     /*
      * Interval work the frame may still spend.
      */
-    readonly budget: { sweptCells: number };
+    readonly budget: IPropsBudget;
     /*
      * The layer's coverage key builder.
      */
@@ -185,7 +185,7 @@ export namespace observeSweptCollision {
      */
     readonly report: (
       identity: string,
-      status: Diagnostic.ICoverage["status"],
+      status: "checked" | Diagnostic.IUnperformedCoverage["type"],
       reason: string,
       required?: boolean,
       location?: Pick<Diagnostic.ICoverage, "paths" | "basis">,
@@ -198,6 +198,11 @@ export namespace observeSweptCollision {
      * The layer's shot path, when known.
      */
     readonly shotPath?: string;
+  }
+
+  /** The `budget` of `IProps`. */
+  export interface IPropsBudget {
+    sweptCells: number;
   }
 }
 

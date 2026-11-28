@@ -25,15 +25,15 @@ import { AutoMovieRecoveryConicApproximation as C } from "../AutoMovieRecoveryCo
  * Their distance is an observable discrepancy, never a continuous Hausdorff
  * bound. A complete result only covers the supplied chart within this sampled
  * criterion. Inflections and inadmissible triangles cause bisection; exhausted
- * budgets omit unresolved intervals and return partial. Finite straight charts
+ * budgets omit unresolved intervals and return partial. Straight charts
  * admit an explicit collinear quadratic, the conic's degenerate case: exactly
  * collinear to roundoff, or, where the control triangle refuses a chart whose
  * curvature keeps its sign, when its samples advance along its chord within
  * toleranceMm of it (a bend below its coordinates' roundoff, between close
  * inflections, refused at every depth otherwise). Such a primitive's end
  * tangents are its chord's, so G1 holds there only to that tolerance's bend.
- * Source callbacks are borrowed and must be deterministic; callback failures or
- * nonfinite data refuse the whole call. Incident endpoint jets request exact
+ * Source callbacks are borrowed and must be deterministic; callback failures
+ * refuse the whole call. Incident endpoint jets request exact
  * right/left limits so supplied breaks preserve genuine source corners without
  * finite-difference displacements.
  */
@@ -44,7 +44,9 @@ export function approximateRecoveryConicsAhn(
   const method: string =
     "Ahn 2001 triangle construction / sampled radial-minimax adaptation";
   const diagnostics: string[] = C.validate(curve, options);
-  const arcs: IAutoMovieRegisteredConicArc[] = [];
+  let arcs:
+    | [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]]
+    | undefined;
   let queries: number = 0;
   let unresolved: number = 0;
   const reasons: Map<string, number> = new Map();
@@ -53,12 +55,12 @@ export function approximateRecoveryConicsAhn(
    * Assemble evidence without retaining callback closures or observed samples.
    */
   function result(
-    status: IAutoMovieConicApproximation.IResult["status"],
+    status: "complete" | "partial" | "refused",
   ): IAutoMovieConicApproximation.IResult {
-    if (status === "refused")
+    if (status === "refused" || arcs === undefined)
       return {
         method,
-        status,
+        success: false,
         arcs: [],
         diagnostics,
         maximumSampleErrorMm: 0,
@@ -67,7 +69,8 @@ export function approximateRecoveryConicsAhn(
       };
     return {
       method,
-      status,
+      success: true,
+      type: status,
       arcs,
       diagnostics,
       maximumSampleErrorMm: arcs.reduce(
@@ -87,39 +90,30 @@ export function approximateRecoveryConicsAhn(
   /*
    * Reject corrupt observations rather than creating substitute coordinates.
    */
-  const observe: (
+  function observe(
     t: number,
     order?: 1 | 2 | 3,
     side?: "left" | "right",
-  ) => Readonly<AutoMovieVector2Tuple> = (
-    t: number,
-    order?: 1 | 2 | 3,
-    side?: "left" | "right",
-  ): Readonly<AutoMovieVector2Tuple> => {
+  ): Readonly<AutoMovieVector2Tuple> {
     ++queries;
     const p: Readonly<AutoMovieVector2Tuple> =
       order === undefined
         ? curve.evaluate(t)
         : curve.derivative(t, order, side);
-    if (p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]))
-      throw new Error(
-        `Nonfinite source ${order === undefined ? "point" : "derivative"} at parameter ${t}.`,
-      );
     // A source evaluator may reuse a scratch tuple. Snapshot the value now so
     // later source queries cannot change observed points or returned controls.
     return [p[0], p[1]];
-  };
+  }
 
   /*
    * Source-minus-origin vectors keep determinants translation invariant.
    */
-  const minus: (
+  function minus(
     a: Readonly<AutoMovieVector2Tuple>,
     b: Readonly<AutoMovieVector2Tuple>,
-  ) => Readonly<AutoMovieVector2Tuple> = (
-    a: Readonly<AutoMovieVector2Tuple>,
-    b: Readonly<AutoMovieVector2Tuple>,
-  ): Readonly<AutoMovieVector2Tuple> => [a[0] - b[0], a[1] - b[1]];
+  ): Readonly<AutoMovieVector2Tuple> {
+    return [a[0] - b[0], a[1] - b[1]];
+  }
 
   /*
    * A work item retains only source interval, subdivision depth and its cause.
@@ -142,13 +136,9 @@ export function approximateRecoveryConicsAhn(
 
   /*
    * Attempt one admissible triangle. Undefined requests source subdivision;
-   * nonfinite observations throw and are reported at the operation boundary.
+   * callback failures throw and are reported at the operation boundary.
    */
-  const fit: (
-    interval: Interval,
-  ) => IAutoMovieRegisteredConicArc | undefined = (
-    interval: Interval,
-  ): IAutoMovieRegisteredConicArc | undefined => {
+  function fit(interval: Interval): IAutoMovieRegisteredConicArc | undefined {
     const points: Readonly<AutoMovieVector2Tuple>[] = [];
     const first: Readonly<AutoMovieVector2Tuple> = observe(
       interval.a,
@@ -223,9 +213,7 @@ export function approximateRecoveryConicsAhn(
     // budget ran out. The primitive's end tangents are the chord's: they
     // differ from the source's by its bend, which the tolerance bounds through
     // the samples' distance from the chord, not by an angle.
-    const straight: () => IAutoMovieRegisteredConicArc | undefined = ():
-      | IAutoMovieRegisteredConicArc
-      | undefined => {
+    function straight(): IAutoMovieRegisteredConicArc | undefined {
       if (
         first[0] * chord[0] + first[1] * chord[1] <= 0 ||
         last[0] * chord[0] + last[1] * chord[1] <= 0
@@ -253,7 +241,7 @@ export function approximateRecoveryConicsAhn(
         weight: 1,
         maximumSampleErrorMm: maximum,
       };
-    };
+    }
 
     // Parallel tangents admit a line only when the entire sampled chart and
     // both forward endpoint tangents are collinear to binary64 roundoff, or
@@ -302,16 +290,13 @@ export function approximateRecoveryConicsAhn(
       p0[0] + startScale * first[0],
       p0[1] + startScale * first[1],
     ];
-    if (
-      p1.some(
-        (value: number): boolean => value === Infinity || value === -Infinity,
-      )
-    )
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+    if (p1.some((value: number): boolean => Math.abs(value) === Infinity))
       return straight();
     const side: Readonly<AutoMovieVector2Tuple> = minus(p1, p0);
     const area: number = C.cross(side, chord);
-    if (area === 0 || area === Infinity || area === -Infinity)
-      return straight();
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+    if (area === 0 || Math.abs(area) === Infinity) return straight();
     const samples: Radial[] = [];
     let previousU: number = 0;
     for (let i: number = 1; i < 32; ++i) {
@@ -330,21 +315,18 @@ export function approximateRecoveryConicsAhn(
         (b0 * p0[1] + b2 * p2[1]) / (b0 + b2),
       ];
       const idealWeight: number = b1 / (2 * root0 * root2);
-      if (root0 === 0 || root2 === 0 || !(idealWeight > 0)) return straight();
+      if (root0 === 0 || root2 === 0 || idealWeight <= 0) return straight();
       samples.push({ u, apex: b1, scale: C.distance(p1, base), idealWeight });
     }
 
     /*
      * Signed distance along a fixed apex ray is monotone in positive weight.
      */
-    const residual: (sample: Radial, weight: number) => number = (
-      sample: Radial,
-      weight: number,
-    ): number => {
+    function residual(sample: Radial, weight: number): number {
       const middle: number = 2 * weight * sample.u * (1 - sample.u);
       const denominator: number = (1 - sample.u) ** 2 + middle + sample.u ** 2;
       return (middle / denominator - sample.apex) * sample.scale;
-    };
+    }
     const fitting: Radial[] = samples.filter(
       (_sample: Radial, i: number): boolean => i % 2 === 1,
     );
@@ -380,7 +362,7 @@ export function approximateRecoveryConicsAhn(
       weight,
       maximumSampleErrorMm: maximum,
     };
-  };
+  }
 
   const boundaries: number[] = [
     curve.domain.start,
@@ -405,7 +387,8 @@ export function approximateRecoveryConicsAhn(
         arc !== undefined &&
         arc.maximumSampleErrorMm <= options.toleranceMm
       ) {
-        arcs.push(arc);
+        if (arcs === undefined) arcs = [arc];
+        else arcs.push(arc);
         continue;
       }
       const midpoint: number = (interval.a + interval.b) / 2;
@@ -435,7 +418,5 @@ export function approximateRecoveryConicsAhn(
     diagnostics.push(
       `${count} unresolved source interval(s): ${reason}; subdivision budget exhausted.`,
     );
-  return result(
-    unresolved === 0 ? "complete" : arcs.length === 0 ? "refused" : "partial",
-  );
+  return result(unresolved === 0 ? "complete" : "partial");
 }

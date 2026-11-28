@@ -2,13 +2,10 @@ import type {
   IAutoMovieMotionHumanStepVault,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-import {
-  climbStairsPrints
-} from "../../../../../packages/motions/src/terrain/stairs/climbStairsPrints";
-import {
-  stepVaultSupport
-} from "../../../../../packages/motions/src/terrain/internal/stepVaultSupport";
 import { TestValidator } from "@nestia/e2e";
+
+import { stepVaultSupport } from "../../../../../packages/motions/src/terrain/internal/stepVaultSupport";
+import { climbStairsPrints } from "../../../../../packages/motions/src/terrain/stairs/climbStairsPrints";
 
 /**
  * `stepVaultSupport` lays a step vault's four stances: the palm comes down
@@ -30,13 +27,13 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The right-hand-side foot passes through and the left steps. Three alternating treads end right 3 then left 3, while step-by-step pairs both feet at every tread.
  */
 export function test_motions_terrain_step_vault_support(): void {
-  const point: (z: number) => IAutoMovieMotionHumanStepVault.Target = (
-    z: number,
-  ): IAutoMovieMotionHumanStepVault.Target => ({
-    kind: "point",
-    frame: "world",
-    at: { x: 0, y: 0, z },
-  });
+  function point(z: number): IAutoMovieMotionHumanStepVault.Target {
+    return {
+      kind: "point",
+      frame: "world",
+      at: { x: 0, y: 0, z },
+    };
+  }
   const route: IAutoMovieMotionHumanStepVault = {
     hand: "right",
     entry: { left: point(0), right: point(0.1) },
@@ -71,18 +68,15 @@ export function test_motions_terrain_step_vault_support(): void {
     ],
     [route.step, route.exit.right, route.exit.left],
   );
-  const steps: (
+  function steps(
     pattern: "stepOverStep" | "stepByStep",
     lead: "left" | "right",
     count: number,
-  ) => string[] = (
-    pattern: "stepOverStep" | "stepByStep",
-    lead: "left" | "right",
-    count: number,
-  ): string[] =>
-    climbStairsPrints
+  ): string[] {
+    return climbStairsPrints
       .schedule(pattern, count, lead)
       .map((s: climbStairsPrints.IStep): string => `${s.side}${s.level}`);
+  }
   TestValidator.equals(
     "the schedules",
     [steps("stepOverStep", "right", 3), steps("stepByStep", "left", 2)],

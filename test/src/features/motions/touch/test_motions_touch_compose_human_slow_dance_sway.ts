@@ -6,11 +6,9 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-
-import {
-  composeHumanSlowDanceSway
-} from "../../../../../packages/motions/src/touch/internal/composeHumanSlowDanceSway";
 import { TestValidator } from "@nestia/e2e";
+
+import { composeHumanSlowDanceSway } from "../../../../../packages/motions/src/touch/internal/composeHumanSlowDanceSway";
 
 /**
  * Check how a sway request expands into alternating weight shifts.
@@ -26,12 +24,12 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Two sides per count and two half beats per shift determine the sequence and timing.
  */
 export function test_motions_touch_compose_human_slow_dance_sway(): void {
-  const intents = (node: IAutoMovieComposition): IAutoMovieIntent[] => {
+  function intents(node: IAutoMovieComposition): IAutoMovieIntent[] {
     if (node.type === "intent") return [node.intent];
     if (node.type === "sequence" || node.type === "parallel")
       return node.parts.flatMap(intents);
     return [];
-  };
+  }
   TestValidator.equals(
     "two sways",
     intents(
@@ -55,7 +53,8 @@ export function test_motions_touch_compose_human_slow_dance_sway(): void {
       count: 0,
     });
   } catch (error: unknown) {
-    refused = error instanceof AutoMovieMotionHumanRefusal && error.axis === "count";
+    refused =
+      error instanceof AutoMovieMotionHumanRefusal && error.axis === "count";
   }
   TestValidator.predicate("no sway", refused);
 }

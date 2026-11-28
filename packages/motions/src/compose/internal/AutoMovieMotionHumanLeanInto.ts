@@ -55,11 +55,9 @@ export namespace AutoMovieMotionHumanLeanInto {
 
     // The standing posture as the balance weighs it: lowered onto the
     // planted legs, the working arm on its goal.
-    const weighed: (
+    function weighed(
       posture: IAutoMovieMotionHumanPosture,
-    ) => IAutoMovieMotionHumanPosture = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const lowered: IAutoMovieMotionHumanPosture = {
         ...posture,
         root: lowerHumanPosture(props.body, posture).root,
@@ -70,7 +68,7 @@ export namespace AutoMovieMotionHumanLeanInto {
             ...lowered,
             limbs: { ...lowered.limbs, [limb]: props.arm(lowered) },
           };
-    };
+    }
     // The hips' shift at each step of the pitch, solved on the standing
     // posture tipped there: the centre held where the unleaned body with its
     // arm placed has it, so a pitch of 0 shifts nothing. Only when balance
@@ -100,18 +98,19 @@ export namespace AutoMovieMotionHumanLeanInto {
               held,
             ),
     );
-    const step: (index: number) => number = (index: number): number =>
-      steps[index]!;
+    function step(index: number): number {
+      return steps[index]!;
+    }
     // Between two steps the shift is carried in proportion, so it follows
     // the pitch continuously.
-    const back: (pitch: number) => number = (pitch: number): number => {
+    function back(pitch: number): number {
       const at: number = Math.min(limit, Math.max(0, pitch)) / KNOT;
       const below: number = Math.floor(at);
       const share: number = at - below;
       return share === 0
         ? step(below)
         : step(below) * (1 - share) + step(below + 1) * share;
-    };
+    }
     const tip: IAutoMovieMotionHumanLeanInto.ILean["tip"] = (
       posture: IAutoMovieMotionHumanPosture,
       pitch: number,
@@ -125,14 +124,14 @@ export namespace AutoMovieMotionHumanLeanInto {
       const wrist: IAutoMovieVector3 = props.wrist(posture, progress);
       const operation: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution(resolution);
-      const beyond: (degrees: number) => number = (degrees: number): number => {
+      function beyond(degrees: number): number {
         const check: IAutoMovieMotionHumanReach.ICheck = checkReach(
           tip(posture, degrees),
           wrist,
           operation,
         );
         return check.distance - props.share * check.length;
-      };
+      }
       if (beyond(0) <= 0) return 0;
 
       // The distance does not always fall with the lean: a wrist above the

@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
 
 /*
@@ -42,28 +40,7 @@ export namespace CannonPieces {
    * Searched: the 1861 Ordnance Manual, Griffiths 1856, Douglas 1860, the 1852
    * and 1866 US Navy ordnance instructions (records-cannon.md).
    */
-  export const ESTIMATES: Readonly<{
-    tube: number;
-    trunnion: number;
-    carriage: Readonly<{
-      length: number;
-      width: number;
-      height: number;
-      trucks: number;
-    }>;
-    elevation: number;
-    depression: number;
-    vent: number;
-    mortar: number;
-    bed: number;
-    swivel: Readonly<{
-      pin: number;
-      arm: number;
-      spread: number;
-      tilt: number;
-      tiller: number;
-    }>;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     tube: 2,
     trunnion: 0.1,
     carriage: { length: 1.8, width: 0.9, height: 0.6, trucks: 0.7 },
@@ -85,9 +62,10 @@ export namespace CannonPieces {
    * Parameter d: The cannon's dimensions.
    */
   export function swivel(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES.swivel = ESTIMATES.swivel;
-    const iron: { color: string } = { color: "#3f4246" };
+    const iron: ISwivelIron = { color: "#3f4246" };
     const length: number = d.length!;
     const outer: number = (d.bore! / 2) * ESTIMATES.tube;
     const axis: number = e.pin + e.arm;
@@ -200,11 +178,12 @@ export namespace CannonPieces {
    * Parameter d: The cannon's dimensions.
    */
   export function naval(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
     const c: typeof ESTIMATES.carriage = e.carriage;
-    const iron: { color: string } = { color: "#3f4246" };
-    const wood: { color: string } = { color: "#6b5a3e" };
+    const iron: INavalIron = { color: "#3f4246" };
+    const wood: INavalWood = { color: "#6b5a3e" };
     const fore: number = d.frontWheelDiameter! / 2;
     const hind: number = d.wheelDiameter! / 2;
     const deck: number = Math.max(fore, hind);
@@ -285,7 +264,8 @@ export namespace CannonPieces {
    * Parameter d: The cannon's dimensions.
    */
   export function mortar(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
     const width: number = d.bedWidth!;
     const height: number = width * e.bed;
@@ -318,12 +298,57 @@ export namespace CannonPieces {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(breech, AutoMovieEngineVector3.scale(along, length * e.vent)),
+        AutoMovieEngineVector3.add(
+          breech,
+          AutoMovieEngineVector3.scale(along, length * e.vent),
+        ),
         v(0, Math.cos(angle), -Math.sin(angle)),
         v(1, 0, 0),
       ),
       extent: null,
     });
+  }
+
+  /** The `carriage` of `ESTIMATES`. */
+  export interface IEstimatesCarriage {
+    length: number;
+    width: number;
+    height: number;
+    trucks: number;
+  }
+
+  /** The `swivel` of `ESTIMATES`. */
+  export interface IEstimatesSwivel {
+    pin: number;
+    arm: number;
+    spread: number;
+    tilt: number;
+    tiller: number;
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    tube: number;
+    trunnion: number;
+    carriage: Readonly<IEstimatesCarriage>;
+    elevation: number;
+    depression: number;
+    vent: number;
+    mortar: number;
+    bed: number;
+    swivel: Readonly<IEstimatesSwivel>;
+  }
+
+  interface ISwivelIron {
+    color: string;
+  }
+
+  interface INavalIron {
+    color: string;
+  }
+
+  interface INavalWood {
+    color: string;
   }
 }
 
@@ -338,4 +363,6 @@ type Builder = AutoMovieArchetypeBuilder<
 /*
  * A cannon's drawn and read dimensions.
  */
-type Drawn = Readonly<Partial<Record<AutoMovieArchetypeCannon.Dimension, number>>>;
+type Drawn = Readonly<
+  Partial<Record<AutoMovieArchetypeCannon.Dimension, number>>
+>;

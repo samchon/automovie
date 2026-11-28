@@ -42,7 +42,6 @@ export function nearestHullEdge(
   return best;
 }
 
-const distanceXZ: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number => Math.hypot(a.x - b.x, a.z - b.z);
+function distanceXZ(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}

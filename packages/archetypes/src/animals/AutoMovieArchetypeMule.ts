@@ -1,47 +1,48 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import { MuleRecipe } from "./internal/MuleRecipe";
 import { createMule as createMuleImplementation } from "./mule/createMule";
-import { AutoMovieArchetypeUnits, type IAutoMovieArchetypeBand } from "../core";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
-import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeEquineEarProfiles } from "./AutoMovieArchetypeEquineEarProfiles";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {
   /**
-   * A mule with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`) at
-   * a mule's size, under a riding saddle, in a driving harness or under a pack
-   * saddle, with the horse's contacts.
+   * A mule with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`)
+   * at a mule's size, under a riding saddle, in a driving harness or under a
+   * pack saddle, with the horse's contacts.
    *
    * The mule is given or drawn whole by sex
    * (`AutoMovieArchetypeDrawSession.model`, its figures `MEASURES`): the mean
-   * female or male of 94 weighed working mules (Velásquez Mosquera et al. 2020),
-   * its height at the withers, heart girth and weighed mass all that sex's, so a
-   * mule is one sex's body, never a blend. Its bones are the horse's fractions of
-   * the height, provisional: no study measures a mule's segments. It rides the
-   * horse's measured gaits scaled to its height (`createQuadruped.SPECIES`). The
-   * added ear plates transfer a separate same-sex Araucan donor's paired
-   * ear-length/breadth/height means, as AutoMovieArchetypeEquineEarProfiles
-   * documents. Their thickness and diagonal neutral pose are authored rectangular
-   * proxies, not anatomy.
+   * female or male of 94 weighed working mules (Velásquez Mosquera et al.
+   * 2020), its height at the withers, heart girth and weighed mass all that
+   * sex's, so a mule is one sex's body, never a blend. Its bones are the
+   * horse's fractions of the height, provisional: no study measures a mule's
+   * segments. It rides the horse's measured gaits scaled to its height
+   * (`createQuadruped.SPECIES`). The added ear plates transfer a separate
+   * same-sex Araucan donor's paired ear-length/breadth/height means, as
+   * EquineEarProfiles documents. Their thickness and diagonal neutral pose are
+   * authored rectangular proxies, not anatomy.
    *
    * @param params The sex, the tack and any dimension the author fixes.
-   * @param seed The seed that draws the sex and every dimension left free inside
-   *   its band; absent, the female, and each dimension the middle of its band.
+   * @param seed The seed that draws the sex and every dimension left free
+   *   inside its band; absent, the female, and each dimension the middle of its
+   *   band.
    * @returns The mule.
-   * @throws {AutoMovieArchetypeRefusal} For a sex not in `MEASURES`, a fixed
-   *   dimension outside its band (the height is the sex's own, so fixing it is
-   *   refused), or a tack that is not one of `AutoMovieArchetypeEquine.TACKS`.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
+   *   (the height is the sex's own, so fixing it is refused).
    */
-  export function create(params?: AutoMovieArchetypeMule.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeEquine.Affordance,
-  AutoMovieArchetypeEquine.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeMule.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeEquine.Affordance,
+    AutoMovieArchetypeEquine.Dimension
+  > {
     return createMuleImplementation(params, seed);
   }
 
   /** The producer's name. */
-  export const ARCHETYPE: string = "mule";
+  export const ARCHETYPE: string = MuleRecipe.ARCHETYPE;
 
   /** The sexes. */
   export type Sex = "female" | "male";
@@ -59,18 +60,7 @@ export namespace AutoMovieArchetypeMule {
       Sex,
       Readonly<Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>>
     >
-  > = {
-    female: {
-      withersHeight: 130.4 * AutoMovieArchetypeUnits.CENTIMETRE,
-      girth: 147.85 * AutoMovieArchetypeUnits.CENTIMETRE,
-      mass: 275.36,
-    },
-    male: {
-      withersHeight: 135.28 * AutoMovieArchetypeUnits.CENTIMETRE,
-      girth: 152.58 * AutoMovieArchetypeUnits.CENTIMETRE,
-      mass: 298.88,
-    },
-  };
+  > = MuleRecipe.MEASURES;
 
   /**
    * The parameters: the sex, the tack, and any free dimension fixed to a value
@@ -88,12 +78,7 @@ export namespace AutoMovieArchetypeMule {
    */
   export const BANDS: Readonly<
     Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
-  > = {
-    stirrupDrop: HORSE_BANDS.stirrupDrop,
-    stirrupWidth: HORSE_BANDS.stirrupWidth,
-    tempo: HORSE_BANDS.tempo,
-    breechingDrop: HORSE_BANDS.breechingDrop,
-  };
+  > = MuleRecipe.BANDS;
 
   /**
    * A mule sex's profile: unchanged read body/mass and explicitly transferred
@@ -109,24 +94,6 @@ export namespace AutoMovieArchetypeMule {
     >,
     sex: Sex = "female",
   ): AutoMovieArchetypeEquine.IProfile {
-    return {
-      archetype: ARCHETYPE,
-      names: {
-        saddle: "saddle mule",
-        harness: "driving mule",
-        both: "postilion mule",
-        pack: "pack mule",
-      },
-      bands: BANDS,
-      figures,
-      girth: (): number => figures.girth!,
-      mass: figures.mass!,
-      body: {
-        ...AutoMovieArchetypeHorse.BODY,
-        head: {
-          ...AutoMovieArchetypeHorse.BODY.head,
-          ears: AutoMovieArchetypeEquineEarProfiles.mule(sex),
-        },
-      },
-    };
-  }}
+    return MuleRecipe.profile(figures, sex);
+  }
+}

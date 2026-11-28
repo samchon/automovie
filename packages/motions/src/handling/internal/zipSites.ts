@@ -15,8 +15,9 @@ export function zipSites(
   model: Pick<IAutoMovieMotionHumanPropReader["prop"], FixedPouch>,
 ): zipSites.ISites {
   const sites: readonly IAutoMovieAffordance[] = model.affordances ?? [];
-  const site = (id: string): IAutoMovieAffordance | undefined =>
-    sites.find((item: IAutoMovieAffordance): boolean => item.id === id);
+  function site(id: string): IAutoMovieAffordance | undefined {
+    return sites.find((item: IAutoMovieAffordance): boolean => item.id === id);
+  }
   const thumb: IAutoMovieAffordance | undefined = site(p.thumb);
   const index: IAutoMovieAffordance | undefined = site(p.index);
   const brace: IAutoMovieAffordance | undefined = site(p.brace);
@@ -78,14 +79,17 @@ export namespace zipSites {
     slider: Pick<IAutoMovieAffordance, "reverse" | "travel">,
     finish: number,
   ): void {
-    if (!(finish >= -(slider.reverse ?? 0) && finish <= (slider.travel ?? 0)))
+    if (finish < -(slider.reverse ?? 0) || finish > (slider.travel ?? 0))
       throw refusal(subject, "the requested travel passes a zipper stop");
   }
 
   /*
    * Explain why the pouch cannot perform its requested closure.
    */
-  export function refusal(subject: string, reason: string): AutoMovieMotionHumanRefusal {
+  export function refusal(
+    subject: string,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "pouch",

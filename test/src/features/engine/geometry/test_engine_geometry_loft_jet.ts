@@ -16,7 +16,8 @@ import { nclose } from "../../internal/predicates";
  * A loft chain of the polynomial circle r(y) = 3 + y + y^2 (a circle about the
  * y axis whose radius is that polynomial in the station y, authored with exact
  * first and second station derivatives) is read by `AutoMovieEngineLoftChain`,
- * `AutoMovieEngineLoftJet` and `AutoMovieEngineLoftPoint` against the closed form
+ * `AutoMovieEngineLoftJet` and `AutoMovieEngineLoftPoint` against the closed
+ * form
  *
  * P = (r cos t, y, r sin t), p_s = (r' cos t, 1, r' sin t), p_t = (-r sin t, 0,
  * r cos t), p_ss = (2 cos t, 0, 2 sin t), p_st = (-r' sin t, 0, r' cos t), p_tt
@@ -28,13 +29,13 @@ import { nclose } from "../../internal/predicates";
  *
  * Scenarios:
  *
- * 1. `AutoMovieEngineLoftChain.bracket` of 0.25 is the layers [0, 1] and of 0.75 the
- *    layers [1, 2].
- * 2. `AutoMovieEngineLoftJet.at` at stations 0, 0.125, 0.5, 0.9, 1 and phases -0.31, 0,
- *    0.77, 3.7 equals the closed form in all six vectors.
- * 3. `AutoMovieEngineLoftChain.point` and `AutoMovieEngineLoftPoint.point` equal the closed
- *    point, and `AutoMovieEngineLoftPoint.sampler` of a station at several phases
- *    gives the same points as `point`.
+ * 1. `AutoMovieEngineLoftChain.bracket` of 0.25 is the layers [0, 1] and of 0.75
+ *    the layers [1, 2].
+ * 2. `AutoMovieEngineLoftJet.at` at stations 0, 0.125, 0.5, 0.9, 1 and phases
+ *    -0.31, 0, 0.77, 3.7 equals the closed form in all six vectors.
+ * 3. `AutoMovieEngineLoftChain.point` and `AutoMovieEngineLoftPoint.point` equal
+ *    the closed point, and `AutoMovieEngineLoftPoint.sampler` of a station at
+ *    several phases gives the same points as `point`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names full second-order jets, knot brackets and consistent point/sampler routes.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the six derivative vectors and public samplers on a polynomial-radius chain at authored and interior stations.
@@ -44,14 +45,17 @@ export function test_engine_geometry_loft_jet(): void {
   const chain: IAutoMovieLoftChain = Made.chain(
     Made.source("circle", 64, 40, 0),
   );
-  const near = (
+  function near(
     actual: readonly number[],
     expected: readonly number[],
-  ): boolean =>
-    actual.length === expected.length &&
-    actual.every((value: number, index: number): boolean =>
-      nclose(value, expected[index]!, 2e-8),
+  ): boolean {
+    return (
+      actual.length === expected.length &&
+      actual.every((value: number, index: number): boolean =>
+        nclose(value, expected[index]!, 2e-8),
+      )
     );
+  }
 
   TestValidator.equals(
     "bracket low",

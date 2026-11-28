@@ -10,9 +10,9 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `approximateRecoveryConicsGhosh` returns the endpoint-bitangent
- * conic of a smooth planar chart, never crossing a source break, and refuses
- * to call a chart complete when its arc budget is zero.
+ * `approximateRecoveryConicsGhosh` returns the endpoint-bitangent conic of a
+ * smooth planar chart, never crossing a source break, and refuses to call a
+ * chart complete when its arc budget is zero.
  *
  * Scenarios:
  *
@@ -56,7 +56,11 @@ export function test_recovery_curves_approximate_conics_ghosh(): void {
       ellipse,
       options,
     );
-    TestValidator.equals("ellipse complete", result.status, "complete");
+    TestValidator.equals(
+      "ellipse complete",
+      result.success ? result.type : "refused",
+      "complete",
+    );
     TestValidator.equals("one bitangent conic", result.arcs.length, 1);
     TestValidator.equals("sampled, not certified", result.certified, false);
     const arc: IAutoMovieRegisteredConicArc = result.arcs[0]!;
@@ -77,10 +81,7 @@ export function test_recovery_curves_approximate_conics_ghosh(): void {
     domain: { start: 0, end: 0.8 },
     breaks: [0.3],
     closed: false,
-    evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [
-      t,
-      Math.exp(t),
-    ],
+    evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, Math.exp(t)],
     derivative: (
       t: number,
       order: 1 | 2 | 3 | 4 | 5,
@@ -90,7 +91,11 @@ export function test_recovery_curves_approximate_conics_ghosh(): void {
     exponential,
     options,
   );
-  TestValidator.equals("broken graph complete", fit.status, "complete");
+  TestValidator.equals(
+    "broken graph complete",
+    fit.success ? fit.type : "refused",
+    "complete",
+  );
   TestValidator.predicate(
     "no arc spans the break",
     fit.arcs.every(
@@ -100,9 +105,12 @@ export function test_recovery_curves_approximate_conics_ghosh(): void {
   );
   TestValidator.equals("break list unchanged", exponential.breaks, [0.3]);
 
+  const unbudgeted: IAutoMovieConicApproximation.IResult = C.approximateGhosh(
+    exponential,
+    { ...options, maximumArcs: 0 },
+  );
   TestValidator.predicate(
     "a zero arc budget is not complete",
-    C.approximateGhosh(exponential, { ...options, maximumArcs: 0 }).status !==
-      "complete",
+    !unbudgeted.success || unbudgeted.type !== "complete",
   );
 }

@@ -34,7 +34,7 @@ export function ArchetypeTrackRange<Id extends string>(
       reason: `${articulation} is a ${affordance.kind}, which does not travel`,
       fix: "name an articulation",
     });
-  const range: { minimum: number | null; maximum: number | null } =
+  const range: IArchetypeTrackRange =
     AutoMovieArchetypeArticulation.range(affordance);
   for (const travel of travels)
     if (
@@ -51,4 +51,9 @@ export function ArchetypeTrackRange<Id extends string>(
         fix: "keep the track inside the articulation's range",
       });
   return affordance;
+}
+
+interface IArchetypeTrackRange {
+  minimum: number | null;
+  maximum: number | null;
 }

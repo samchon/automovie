@@ -20,37 +20,38 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-const node: (id: string) => IAutoMovieNode = (id: string): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent: null,
-  kind: "group",
-  transform: IDENTITY,
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+function node(id: string): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: IDENTITY,
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
-const nodeChannel: (
+function nodeChannel(
   id: string,
   path: "translation" | "rotation" | "scale" | "weights",
-) => IAutoMovieChannel = (
-  id: string,
-  path: "translation" | "rotation" | "scale" | "weights",
-): IAutoMovieChannel => ({ kind: "node", node: id, path });
+): IAutoMovieChannel {
+  return { kind: "node", node: id, path };
+}
 
-const track: (
+function track(
   channel: IAutoMovieChannel,
   times: number[],
   values: number[],
-) => IAutoMovieTrack = (
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-): IAutoMovieTrack => ({ channel, times, values, interpolation: "linear" });
+): IAutoMovieTrack {
+  return { channel, times, values, interpolation: "linear" };
+}
 
-const tx: (m: number[]) => number = (m: number[]): number => m[12]!;
+function tx(m: number[]): number {
+  return m[12]!;
+}
 
 /**
  * Resolve a frame through sampling, constraints and composition, including

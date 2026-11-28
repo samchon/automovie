@@ -65,7 +65,8 @@ export function patternInstanceTransforms(
       continue;
     }
     const panel: IResolvedPanel = panels.get(placement.zone) ?? flat;
-    const angle: number = placement.rotationDeg * AutoMovieEngineQuaternion.DEG2RAD;
+    const angle: number =
+      placement.rotationDeg * AutoMovieEngineQuaternion.DEG2RAD;
     const axisU: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(panel.u, Math.cos(angle)),
       AutoMovieEngineVector3.scale(panel.v, Math.sin(angle)),
@@ -75,8 +76,14 @@ export function patternInstanceTransforms(
       translation: AutoMovieEngineVector3.add(
         panel.origin,
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(panel.u, placement.center.u - panel.anchor.u),
-          AutoMovieEngineVector3.scale(panel.v, placement.center.v - panel.anchor.v),
+          AutoMovieEngineVector3.scale(
+            panel.u,
+            placement.center.u - panel.anchor.u,
+          ),
+          AutoMovieEngineVector3.scale(
+            panel.v,
+            placement.center.v - panel.anchor.v,
+          ),
         ),
       ),
       rotation: quaternionFromBasis(
@@ -136,13 +143,10 @@ interface IResolvedPanel {
 /*
  * Index each declared quantity zone's facet, including zones with no survivors.
  */
-const resolveFacets: (
+function resolveFacets(
   result: IAutoMovieSurfacePatternResult,
   facets: readonly IAutoMoviePatternFacet[],
-) => Map<string, IResolvedPanel> = (
-  result: IAutoMovieSurfacePatternResult,
-  facets: readonly IAutoMoviePatternFacet[],
-): Map<string, IResolvedPanel> => {
+): Map<string, IResolvedPanel> {
   const zones: Set<string> = new Set(
     result.quantities.zones.map(
       (one: IAutoMoviePatternZoneQuantities): string => one.zone,
@@ -166,43 +170,35 @@ const resolveFacets: (
     );
   }
   return panels;
-};
+}
 
 /*
  * Validate one frame and anchor against the approximate orthonormality
  * tolerance.
  */
-const resolvePanel: (
+function resolvePanel(
   anchor: IAutoMoviePatternPoint,
   frame: IAutoMoviePatternFaceFrame,
   label: string,
-) => IResolvedPanel = (
-  anchor: IAutoMoviePatternPoint,
-  frame: IAutoMoviePatternFaceFrame,
-  label: string,
-): IResolvedPanel => {
+): IResolvedPanel {
   const u: IAutoMovieVector3 = unitAxis(frame.u, `${label} u`);
   const v: IAutoMovieVector3 = unitAxis(frame.v, `${label} v`);
   if (Math.abs(AutoMovieEngineVector3.dot(u, v)) > 1e-6)
     throw new Error(`${label} axes must be perpendicular`);
-  return { anchor, origin: frame.origin, u, v, normal: AutoMovieEngineVector3.cross(u, v) };
-};
+  return {
+    anchor,
+    origin: frame.origin,
+    u,
+    v,
+    normal: AutoMovieEngineVector3.cross(u, v),
+  };
+}
 
 /*
- * Refuse an axis that is not finite or not unit length within `1e-6`.
+ * Refuse an axis that is not unit length within `1e-6`.
  */
-const unitAxis: (
-  axis: IAutoMovieVector3,
-  label: string,
-) => IAutoMovieVector3 = (
-  axis: IAutoMovieVector3,
-  label: string,
-): IAutoMovieVector3 => {
+function unitAxis(axis: IAutoMovieVector3, label: string): IAutoMovieVector3 {
   if (Math.abs(AutoMovieEngineVector3.length(axis) - 1) > 1e-6)
     throw new Error(`${label} must be a unit vector`);
   return axis;
-};
-
-/*
- * Refuse a vector with a non-finite component.
- */
+}

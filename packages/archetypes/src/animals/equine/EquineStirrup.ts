@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 import type { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
 
@@ -46,8 +44,9 @@ export function EquineStirrup(
   const lower: number = above - 2 * (radius + LEATHER_RADIUS);
   const half: number = width / 2 + radius;
   const branchRadius: number = radius / 2;
-  const point = (x: number, y: number, z: number = 0): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.create(tread.x + x, tread.y + y, tread.z + z);
+  function point(x: number, y: number, z: number = 0): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.create(tread.x + x, tread.y + y, tread.z + z);
+  }
   const metal: AutoMovieArchetypeBuilder.IOptions = {
     color: "#b9bcc0",
     share: 0,
@@ -79,8 +78,9 @@ export function EquineStirrup(
     Math.PI / 2 / (2 * Math.acos(1 - radius / Math.max(run, rise))),
   );
   for (const end of [-1, 1]) {
-    const branch = (x: number, y: number): IAutoMovieVector3 =>
-      point(end * (x - branchRadius), y);
+    function branch(x: number, y: number): IAutoMovieVector3 {
+      return point(end * (x - branchRadius), y);
+    }
     let previous: IAutoMovieVector3 = branch(half, from);
     builder.rod(
       `${prefix}-foot-${end}`,
@@ -139,8 +139,13 @@ export function EquineStirrup(
     end: { x: Math.abs(tread.x), y: tread.y + lower - axis },
     radius: barrel.radius + LEATHER_RADIUS,
   });
-  const placed = (section: ISection, offset: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.create(sign * section.x, axis + section.y, tread.z + offset);
+  function placed(section: ISection, offset: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.create(
+      sign * section.x,
+      axis + section.y,
+      tread.z + offset,
+    );
+  }
   builder.rod(
     `${prefix}-bar`,
     radius,
@@ -162,8 +167,9 @@ export function EquineStirrup(
 
   // The two hanging runs meet on the underside of the round lower eye rail.
   const under: readonly ISection[] = tangents(wrap, Math.PI, 2 * Math.PI);
-  const turn = (section: ISection): IAutoMovieVector3 =>
-    point(0, lower + section.y, section.x);
+  function turn(section: ISection): IAutoMovieVector3 {
+    return point(0, lower + section.y, section.x);
+  }
   for (let index: number = 1; index < under.length; ++index)
     builder.rod(
       `leather-${side}-turn-${index}`,
@@ -250,11 +256,7 @@ const FILLIS = {
 /*
  * An exterior strap route from the saddle bar to the lower eye rail.
  */
-function outside(props: {
-  start: ISection;
-  end: ISection;
-  radius: number;
-}): readonly ISection[] {
+function outside(props: IOutsideProps): readonly ISection[] {
   const { start, end, radius } = props;
   const dx: number = end.x - start.x;
   const dy: number = end.y - start.y;
@@ -283,10 +285,12 @@ function tangents(radius: number, from: number, to: number): ISection[] {
     Math.abs(to - from) / (2 * Math.acos(radius / (radius + LEATHER_RADIUS))),
   );
   const points: ISection[] = [];
-  const polar = (distance: number, angle: number): ISection => ({
-    x: distance * Math.cos(angle),
-    y: distance * Math.sin(angle),
-  });
+  function polar(distance: number, angle: number): ISection {
+    return {
+      x: distance * Math.cos(angle),
+      y: distance * Math.sin(angle),
+    };
+  }
   const step: number = (to - from) / segments;
   const corner: number = radius / Math.cos(step / 2);
   points.push(polar(radius, from));
@@ -302,4 +306,10 @@ function tangents(radius: number, from: number, to: number): ISection[] {
 interface ISection {
   x: number;
   y: number;
+}
+
+interface IOutsideProps {
+  start: ISection;
+  end: ISection;
+  radius: number;
 }

@@ -5,14 +5,13 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /** A driven driver writing one node's translation from another's. */
-const driven: (output: string, source: string) => IAutoMovieDrivenDriver = (
-  output: string,
-  source: string,
-): IAutoMovieDrivenDriver => ({
-  type: "driven",
-  output: { kind: "node", node: output, path: "translation" },
-  source: { kind: "node", node: source, path: "translation" },
-});
+function driven(output: string, source: string): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: { kind: "node", node: output, path: "translation" },
+    source: { kind: "node", node: source, path: "translation" },
+  };
+}
 
 /**
  * `orderValueDrivers` orders drivers so each runs after the drivers that write
@@ -40,12 +39,17 @@ export function test_engine_resolve_order_value_drivers(): void {
   const y: IAutoMovieDrivenDriver = driven("y", "q");
   TestValidator.predicate(
     "input order of independents",
-    AutoMovieEngineResolve.orderValueDrivers([y, x])[0] === y && AutoMovieEngineResolve.orderValueDrivers([y, x])[1] === x,
+    AutoMovieEngineResolve.orderValueDrivers([y, x])[0] === y &&
+      AutoMovieEngineResolve.orderValueDrivers([y, x])[1] === x,
   );
   TestValidator.predicate(
     "a cycle",
     throwsError(
-      () => AutoMovieEngineResolve.orderValueDrivers([driven("a", "b"), driven("b", "a")]),
+      () =>
+        AutoMovieEngineResolve.orderValueDrivers([
+          driven("a", "b"),
+          driven("b", "a"),
+        ]),
       "driver dependency cycle",
     ),
   );

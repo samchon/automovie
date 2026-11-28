@@ -18,19 +18,18 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 /**
  * A part lofted as one walk over a bone chain (a digit over its phalanges, a
  * toe, the arm and palm, the leg): the engine's jointed axis on the chain's
- * joint centres (`IAutoMovieConstructionJointedAxis`, its station the
- * course's arclength) and the site knots along it
- * (`AutoMovieHumanSiteViewPart`), each site placed on a bone by its share
- * from that bone's proximal centre, so a landmark is a share of its own bone
- * and moves with that bone alone.
+ * joint centres (`IAutoMovieConstructionJointedAxis`, its station the course's
+ * arclength) and the site knots along it (`AutoMovieHumanSiteViewPart`), each
+ * site placed on a bone by its share from that bone's proximal centre, so a
+ * landmark is a share of its own bone and moves with that bone alone.
  *
- * Ends. The walk's first centre is its proximal end, inside the host it
- * merges onto (the palm, the forefoot, the trunk), where the part stays open
- * because the merge trims it; the distal end is either open (continued by the
- * next part's merge) or closed by a G2 dome at the tip
- * (`IAutoMovieViewPart.pole`, the zero knots the operator requires), the
- * tip standing past the last centre by the caller's distance (a fingertip's
- * pulp beyond the distal phalanx's end).
+ * Ends. The walk's first centre is its proximal end, inside the host it merges
+ * onto (the palm, the forefoot, the trunk), where the part stays open because
+ * the merge trims it; the distal end is either open (continued by the next
+ * part's merge) or closed by a G2 dome at the tip (`IAutoMovieViewPart.pole`,
+ * the zero knots the operator requires), the tip standing past the last centre
+ * by the caller's distance (a fingertip's pulp beyond the distal phalanx's
+ * end).
  */
 export namespace AutoMovieHumanWalkPart {
   /**
@@ -60,7 +59,10 @@ export namespace AutoMovieHumanWalkPart {
       : AutoMovieHumanSiteViewPart.create(built.input);
   }
 
-  /** Prepare the production axis and named source once, without a section or loft. */
+  /**
+   * Prepare the production axis and named source once, without a section or
+   * loft.
+   */
   export function source(
     input: IAutoMovieHumanWalkPart.IInput,
   ): IAutoMovieHumanWalkPart.ISource | string {
@@ -122,10 +124,10 @@ export namespace AutoMovieHumanWalkPart {
     const halves: number[] = metreHalves.map(
       (half: number): number => half * 1000,
     );
-    const runs: IAutoMovieViewAxis.IRun[] | string = AutoMovieEngineViewAxis.runs(
-      centres,
-      halves,
-    );
+    const runsResult = AutoMovieEngineViewAxis.runs(centres, halves);
+    const runs: IAutoMovieViewAxis.IRun[] | string = runsResult.success
+      ? runsResult.value
+      : runsResult.reason;
     if (typeof runs === "string") return fail(runs);
 
     // Each site's station from its bone and share, then its edges in the

@@ -7,11 +7,13 @@ import {
   AutoMovieRenderInspection,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
+import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { InspectionScene } from "../../internal/InspectionScene";
 import { createRecordedFilmSubject } from "../../internal/createRecordedFilmSubject";
+import { nrows } from "../../internal/nrows";
 
 /**
  * Both draw hosts use the authoritative motion-trail sampler. It records the
@@ -41,11 +43,13 @@ export async function test_render_draw_sample_authored_motion_trails(): Promise<
   stock.scene.add(deck);
   const detached = new THREE.Group();
   detached.name = "detached";
-  const point = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
+  function point(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
   const route: IAutoMovieInspectionTrail.IAuthoredRoute = {
     id: "walk",
     points: [point(0, 0, -5), point(3, 0, -5)],
@@ -136,13 +140,13 @@ export async function test_render_draw_sample_authored_motion_trails(): Promise<
   }
   assert.strictEqual(trails[1]?.motion?.route, route);
   const contact = sampled[1]?.support;
-  assert.equal(contact?.status, "observed");
+  assert.equal(contact?.success, true);
   assert.equal(contact.path, "deck");
   assertNear(contact.local.x, anchor.x);
   assertNear(contact.local.z, anchor.z);
   assertNear(contact.gap, 0);
   assertNear(contact.slip, 0);
-  assert.deepEqual(sampled[2]?.support, { status: "unavailable" });
+  assert.deepEqual(sampled[2]?.support, { success: false });
   const authored = AutoMovieRenderInspection.markTrails(trails, 2).filter(
     ({ kind }) => kind === "trail/route",
   );
@@ -208,17 +212,41 @@ async function checkAuthoredBoundaries(): Promise<void> {
     [0, 0.25],
     [0.5, 0.75, 1],
   ];
-  assert.deepEqual(await observe("permitted"), [grid]);
-  assert.deepEqual(await observe("unproven"), ordinaryGap);
-  assert.deepEqual(await observe("different-token"), ordinaryGap);
-  assert.deepEqual(await observe("unsupported-anchor"), ordinaryGap);
-  assert.deepEqual(await observe("different-support"), ordinaryGap);
-  assert.deepEqual(await observe("missing"), [[0], [0.5, 0.75, 1]]);
-  assert.deepEqual(await observe("teleport"), [
-    [0, 0.25, 0.5],
-    [0.75, 1],
-  ]);
-  assert.deepEqual(await observe("cut"), [[1.75], [2, 2.25]]);
+  TestValidator.predicate(
+    "permitted segments",
+    nrows(await observe("permitted"), [grid]),
+  );
+  TestValidator.predicate(
+    "unproven segments",
+    nrows(await observe("unproven"), ordinaryGap),
+  );
+  TestValidator.predicate(
+    "different-token segments",
+    nrows(await observe("different-token"), ordinaryGap),
+  );
+  TestValidator.predicate(
+    "unsupported-anchor segments",
+    nrows(await observe("unsupported-anchor"), ordinaryGap),
+  );
+  TestValidator.predicate(
+    "different-support segments",
+    nrows(await observe("different-support"), ordinaryGap),
+  );
+  TestValidator.predicate(
+    "missing segments",
+    nrows(await observe("missing"), [[0], [0.5, 0.75, 1]]),
+  );
+  TestValidator.predicate(
+    "teleport segments",
+    nrows(await observe("teleport"), [
+      [0, 0.25, 0.5],
+      [0.75, 1],
+    ]),
+  );
+  TestValidator.predicate(
+    "cut segments",
+    nrows(await observe("cut"), [[1.75], [2, 2.25]]),
+  );
 
   async function observe(fixture: ICase): Promise<number[][]> {
     const { subject: stock, calls } = createRecordedFilmSubject({

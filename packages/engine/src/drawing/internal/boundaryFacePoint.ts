@@ -26,16 +26,12 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * Parameter depth: Offset along the face's local +Z axis in metres, default 0.
  * Returns: World position in metres.
  */
-export const boundaryFacePoint: (
-  face: IAutoMovieBoundaryFace,
-  point: IAutoMoviePlanarPoint,
-  depth?: number,
-) => IAutoMovieVector3 = (
+export function boundaryFacePoint(
   face: IAutoMovieBoundaryFace,
   point: IAutoMoviePlanarPoint,
   depth: number = 0,
-): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.add(
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
     face.origin,
     AutoMovieEngineQuaternion.rotateVector(face.rotation, {
       x: point.x,
@@ -43,3 +39,4 @@ export const boundaryFacePoint: (
       z: depth,
     }),
   );
+}

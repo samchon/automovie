@@ -1,17 +1,12 @@
-import { AutoMovieArchetypeStagePoleBladeProp } from "../AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
-import { StageShaftConstruction } from "./StageShaftConstruction";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeStagePoleBladeProp } from "../AutoMovieArchetypeStagePoleBladeProp";
 import type { AutoMovieArchetypeStageWeaponProp } from "../AutoMovieArchetypeStageWeaponProp";
+import { StageShaftConstruction } from "./StageShaftConstruction";
 
 /*
  * Padded pole-blade silhouette.
@@ -33,12 +28,7 @@ export function createStagePoleBladeProp(
   AutoMovieArchetypeStagePoleBladeProp.Affordance,
   AutoMovieArchetypeStagePoleBladeProp.Dimension
 > {
-  const kind: AutoMovieArchetypeStagePoleBladeProp.Kind = ArchetypeDraw.choice(
-    "stageWeaponProp",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStagePoleBladeProp.KINDS,
-  );
+  const kind: AutoMovieArchetypeStagePoleBladeProp.Kind = params.kind;
   const blade: IBlade = BLADES[kind];
   return StageShaftConstruction(
     kind,
@@ -46,7 +36,8 @@ export function createStagePoleBladeProp(
     seed,
     blade.sections[0]![0],
     (builder, height, shaftTop, shaftRadius) => {
-      const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+      const v: typeof AutoMovieEngineVector3.create =
+        AutoMovieEngineVector3.create;
       addOutline(builder, "blade", blade.sections, height);
       const tip: Section = blade.sections[blade.sections.length - 1]!;
       builder.affordance({
@@ -136,7 +127,9 @@ interface IBlade {
  * Armouries XXVIL.50, and Met 49.120.13. The serpent outline is a screen
  * interpretation of the literary name in Romance of the Three Kingdoms, ch. 1.
  */
-const BLADES: Readonly<Record<AutoMovieArchetypeStagePoleBladeProp.Kind, IBlade>> = {
+const BLADES: Readonly<
+  Record<AutoMovieArchetypeStagePoleBladeProp.Kind, IBlade>
+> = {
   longBlade: {
     sections: [
       [0.62, -0.018, 0.018],
@@ -184,8 +177,6 @@ const SIDE_BLADE: readonly Section[] = [
   [0.76, 0.005, 0.102],
   [0.855, 0.01, 0.075],
 ];
-
-
 
 /*
  * The two cutting edges a pole blade's helper records.

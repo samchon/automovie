@@ -169,12 +169,15 @@ export namespace AutoMovieHumanFootHost {
         ),
         { site: "top pole", station: plan.end * d.length, value: 0 },
       ];
-      const source:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+      const sourceResult = AutoMovieEngineViewOutline.create(
         { knots },
         { bottom: 0, top: plan.end * d.length },
       );
+      const source:
+        | IAutoMovieViewOutline.IOutline
+        | IAutoMovieViewOutline.IFailure = sourceResult.success
+        ? sourceResult.value
+        : sourceResult;
       if ("detail" in source)
         throw new Error(`The foot's ${column} source failed: ${source.detail}`);
       const from: number = plan.fifth * d.length;
@@ -188,10 +191,10 @@ export namespace AutoMovieHumanFootHost {
       ];
       return Math.max(
         ...stations.map((station: number): number => {
-          const value: number | string = AutoMovieEngineViewOutline.value(
-            source,
-            station,
-          );
+          const valueResult = AutoMovieEngineViewOutline.value(source, station);
+          const value: number | string = valueResult.success
+            ? valueResult.value
+            : valueResult.reason;
           if (typeof value === "string")
             throw new Error(
               `The foot's ${column} source support failed: ${value}`,

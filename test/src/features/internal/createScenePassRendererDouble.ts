@@ -9,9 +9,9 @@ import * as THREE from "three";
 export function createScenePassRendererDouble(
   render: () => void = (): void => {},
 ): IAutoMovieRenderScenePassRenderer {
-  const unavailable: () => never = (): never => {
+  function unavailable(): never {
     throw new Error("The scene pass renderer double has no WebGL context");
-  };
+  }
   return {
     render,
     shadowMap: {

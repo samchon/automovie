@@ -288,9 +288,9 @@ export function HumanQuadraticEquilibration(
   )
     sameMatrices = false;
   if (
-    !(c > 0) ||
-    d.some((value: number): boolean => !(value > 0)) ||
-    e.some((value: number): boolean => !(value > 0))
+    c <= 0 ||
+    d.some((value: number): boolean => value <= 0) ||
+    e.some((value: number): boolean => value <= 0)
   )
     throw new RangeError("Quadratic scaling must be invertible");
   let qNorm: number = 0;
@@ -341,7 +341,7 @@ export function HumanQuadraticEquilibration(
 /*
  * The equilibration of one quadratic program's data: exact-zero compression and
  * modified Ruiz scaling (Stellato et al. 2020, section 5.1, algorithm 2), and
- * the finite admission of what it produces, the numeric work
+ * the admission of what it produces, the numeric work
  * `HumanQuadraticPreparation` runs on a miss.
  */
 export namespace HumanQuadraticEquilibration {

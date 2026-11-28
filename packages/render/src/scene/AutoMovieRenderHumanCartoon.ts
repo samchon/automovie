@@ -1,5 +1,7 @@
 import type * as THREE from "three";
+
 import { buildHumanCartoonFace as buildHumanCartoonFaceImplementation } from "./human-polygon/internal/buildHumanCartoonFace";
+
 /**
  * Generator-independent inputs consumed by the original cartoon face drawing.
  * These marks express selected action units; they are not anatomical skin.
@@ -8,16 +10,7 @@ export namespace AutoMovieRenderHumanCartoon {
   /** Sided FACS intensities and optional named mouth actions. */
   export interface IExpression {
     /** Omitted units are neutral; overlapping unit/side activations refuse. */
-    units: {
-      /** FACS action name; unsupported nonzero actions are reported. */
-      unit: string;
-
-      /** Drawing intensity from zero to one. */
-      intensity: number;
-
-      /** Anatomical side, or the same value on both sides. */
-      side: "left" | "right" | "both";
-    }[];
+    units: AutoMovieRenderHumanCartoon.IUnitIntensity[];
 
     /** Optional named lip actions; tongue/visemes are explicitly unsupported. */
     mouth?: IExpressionMouth;
@@ -41,12 +34,7 @@ export namespace AutoMovieRenderHumanCartoon {
         | "lipsPart"
         | "lipSuck"
         | "cheekPuff",
-        | number
-        | {
-            /** Left intensity. */ left: number;
-
-            /** Right intensity. */ right: number;
-          }
+        number | AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
       >
     >;
 
@@ -57,7 +45,7 @@ export namespace AutoMovieRenderHumanCartoon {
     visemes?: unknown;
   };
 
-  /** Already admitted finite eye and jaw articulation for face marks. */
+  /** Already admitted eye and jaw articulation for face marks. */
   export interface IHeadPose {
     /** Gaze of each eye; omitted coordinates are zero degrees. */
     eyes?: IHeadPoseEyes;
@@ -81,22 +69,10 @@ export namespace AutoMovieRenderHumanCartoon {
   /** The eyes object of {@link IHeadPose}. */
   export type IHeadPoseEyes = {
     /** Anatomical left-eye gaze. */
-    left?: {
-      /** Degrees, positive upward. */
-      vertical?: number;
-
-      /** Degrees, positive toward anatomical left. */
-      horizontal?: number;
-    };
+    left?: AutoMovieRenderHumanCartoon.IEyeGaze;
 
     /** Anatomical right-eye gaze. */
-    right?: {
-      /** Degrees, positive upward. */
-      vertical?: number;
-
-      /** Degrees, positive toward anatomical left. */
-      horizontal?: number;
-    };
+    right?: IEyeGaze;
   };
 
   /** Actual local polygon head bounds and front-silhouette query. */
@@ -137,21 +113,23 @@ export namespace AutoMovieRenderHumanCartoon {
    * Build an owned cartoon face for a polygon head attachment.
    *
    * Add the result to the posed head group once. The group uses head-local
-   * metres with +X forward, +Y up and +Z left. Marks follow the shell front
-   * and stay inside its projected silhouette. By default the bounds determine
-   * their positions. A supplied stock anchor replaces its mark's default site.
-   * The marks are independent of collision.
+   * metres with +X forward, +Y up and +Z left. Marks follow the shell front and
+   * stay inside its projected silhouette. By default the bounds determine their
+   * positions. A supplied stock anchor replaces its mark's default site. The
+   * marks are independent of collision.
    *
-   * Supported units are AU1/2/4/5/6/7/12/15/20/23/24/25/26/27/41/43. Named
-   * lip fields use the same units. Other actions, tongue and visemes are
-   * reported as unsupported. Gaze changes the pupils and jaw displacement
-   * changes the mouth marks. The caller supplies already admitted pose values.
+   * Supported units are AU1/2/4/5/6/7/12/15/20/23/24/25/26/27/41/43. Named lip
+   * fields use the same units. Other actions, tongue and visemes are reported
+   * as unsupported. Gaze changes the pupils and jaw displacement changes the
+   * mouth marks. The caller supplies already admitted pose values.
    *
    * @param head Local polygon bounds and front query, with optional anchors.
    * @param expression Sided action units; omission means neutral.
-   * @param pose Finite eye angles in degrees and jaw displacements in millimetres.
+   * @param pose Finite eye angles in degrees and jaw displacements in
+   *   millimetres.
    * @returns Owned face geometry, explicit unsupported fields and its disposer.
-   * @throws {Error} On invalid bounds, duplicate or invalid activations, or a mark whose front cannot be resolved.
+   * @throws {Error} On invalid bounds, duplicate or invalid activations, or a
+   *   mark whose front cannot be resolved.
    */
   export function buildFace(
     head: IHeadBounds,
@@ -159,5 +137,26 @@ export namespace AutoMovieRenderHumanCartoon {
     pose?: IHeadPose,
   ): IFace {
     return buildHumanCartoonFaceImplementation(head, expression, pose);
+  }
+
+  export interface IUnitIntensity {
+    /** FACS action name; unsupported nonzero actions are reported. */
+    unit: string;
+    /** Drawing intensity from zero to one. */
+    intensity: number;
+    /** Anatomical side, or the same value on both sides. */
+    side: "left" | "right" | "both";
+  }
+
+  export interface IBilateralMouthIntensity {
+    /** Left intensity. */ left: number;
+    /** Right intensity. */ right: number;
+  }
+
+  export interface IEyeGaze {
+    /** Degrees, positive upward. */
+    vertical?: number;
+    /** Degrees, positive toward anatomical left. */
+    horizontal?: number;
   }
 }

@@ -33,16 +33,17 @@ export namespace IAutoMoviePhysicalBalanceReference {
    * starts at the preceding native tick of the previous plan. Without a
    * contiguous previous plan there is no completed reference.
    */
-  export type IResult =
-    | {
-        /** Fitted placements already delivered at the boundary. */ completed: Record<
-          string,
-          IAutoMovieRigidTransform
-        >;
-        /** Authored placements at the same boundary. */ before: Record<
-          string,
-          IAutoMovieRigidTransform
-        >;
-      }
-    | undefined;
+  export type IResult = IResultValue | undefined;
+
+  /** The `IResult`. */
+  export interface IResultValue {
+    /** Fitted placements already delivered at the boundary. */ completed: Record<
+      string,
+      IAutoMovieRigidTransform
+    >;
+    /** Authored placements at the same boundary. */ before: Record<
+      string,
+      IAutoMovieRigidTransform
+    >;
+  }
 }

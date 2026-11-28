@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -88,8 +92,14 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
             : course);
       // A knee placed aside carries the hips aside as the foot travels.
       const flat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(standing.root, AutoMovieEngineVector3.scale(solved.forward, s)),
-        AutoMovieEngineVector3.scale(aside, AutoMovieEngineMotionSampling.minimumJerkShare(step)),
+        AutoMovieEngineVector3.add(
+          standing.root,
+          AutoMovieEngineVector3.scale(solved.forward, s),
+        ),
+        AutoMovieEngineVector3.scale(
+          aside,
+          AutoMovieEngineMotionSampling.minimumJerkShare(step),
+        ),
       );
       const reach: number =
         (solved.extension + (REACH - solved.extension) * step) * length;
@@ -97,7 +107,10 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
         ...(["left", "right"] as const).map(
           (side: AutoMovieHumanSide): number => {
             const ankle: IAutoMovieVector3 = feet[side].placement.ankle;
-            const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(flat, solved.rest[side]);
+            const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              flat,
+              solved.rest[side],
+            );
             const d: number = Math.hypot(ankle.x - hip.x, ankle.z - hip.z);
             return (
               ankle.y +
@@ -157,14 +170,18 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
       const nextKey: kneelKeys.IFoot = keys[phase.to]!.feet[side];
       const lift: number = prepareKneelFoot.departure(leftKey, nextKey);
       const strike: number = prepareKneelFoot.arrival(leftKey, nextKey);
-      const ease: (span: number) => number = (span: number): number =>
-        Math.max(0, Math.min(1, (span * phase.seconds) / EASE));
+      function ease(span: number): number {
+        return Math.max(0, Math.min(1, (span * phase.seconds) / EASE));
+      }
       const weight: number = kneelKeys.still(leftKey, nextKey)
         ? 0
         : linear < lift
           ? AutoMovieEngineMotionSampling.minimumJerkShare(linear / lift)
           : linear > strike
-            ? 1 - AutoMovieEngineMotionSampling.minimumJerkShare((linear - strike) / (1 - strike))
+            ? 1 -
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (linear - strike) / (1 - strike),
+              )
             : Math.min(
                 lift > 0 ? 1 : ease(linear),
                 strike < 1 ? 1 : ease(1 - linear),

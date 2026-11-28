@@ -23,7 +23,7 @@ import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
  * answers the farthest rest corner alone.
  *
  * The caller must have validated the model with `validateModel`, which
- * guarantees closed parent links, finite rest translations and skin joint names
+ * guarantees closed parent links and skin joint names
  * that exist. Throws an `Error` naming the rig or model when an otherwise
  * finite chain or radius overflows to infinity.
  */
@@ -43,10 +43,7 @@ export function cameraClearanceDeformationRadius(
 /*
  * Farthest of the box's eight corners from the model origin.
  */
-function originRadius(extent: {
-  min: IAutoMovieVector3;
-  max: IAutoMovieVector3;
-}): number {
+function originRadius(extent: IOriginRadiusExtent): number {
   let radius: number = 0;
   for (const x of [extent.min.x, extent.max.x])
     for (const y of [extent.min.y, extent.max.y])
@@ -94,4 +91,9 @@ function maximumRigReach(model: IAutoMovieModel): number {
         reach = Math.max(reach, resolve(joint));
   }
   return reach;
+}
+
+interface IOriginRadiusExtent {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
 }

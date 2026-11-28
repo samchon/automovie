@@ -35,3 +35,4 @@ The finite positive middle Bernstein term uses this weight. Both endpoint weight
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The value is the largest discrepancy observed at the method's samples in millimetres.
+

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,11 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
 
@@ -45,14 +46,14 @@ export function QuadrupedFootingClearance(
   let lift: number = 0;
   const cells: AutoMovieArchetypeConvexCell.Table = model.convexCells;
   for (const record of model.parts) {
-    if (
-      record.transform === null ||
-      record.transform === undefined
-    )
+    if (record.transform === null)
       throw new RangeError(
         `Footing clearance needs a posed solid ${record.id}`,
       );
-    if (record.geometry.type === "primitive" && record.geometry.shape.type === "plane")
+    if (
+      record.geometry.type === "primitive" &&
+      record.geometry.shape.type === "plane"
+    )
       continue;
     const part: IAutoMovieModelPart = {
       ...record,
@@ -77,12 +78,10 @@ export function QuadrupedFootingClearance(
     );
     for (const plane of scene.planes) {
       if (
-        !(
-          minX! < plane.x[1] &&
-          -maxX! > plane.x[0] &&
-          minZ! < plane.z[1] &&
-          -maxZ! > plane.z[0]
-        )
+        minX! >= plane.x[1] ||
+        -maxX! <= plane.x[0] ||
+        minZ! >= plane.z[1] ||
+        -maxZ! <= plane.z[0]
       )
         continue;
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -140,6 +139,11 @@ function turn(
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
   return AutoMovieEngineQuaternion.fromAxisAngle(
     axis,
-    (Math.atan2(AutoMovieEngineVector3.length(axis), AutoMovieEngineVector3.dot(from, to)) * 180) / Math.PI,
+    (Math.atan2(
+      AutoMovieEngineVector3.length(axis),
+      AutoMovieEngineVector3.dot(from, to),
+    ) *
+      180) /
+      Math.PI,
   );
 }

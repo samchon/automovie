@@ -1,4 +1,4 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createStageJacket as createStageJacketImplementation } from "./internal/createStageJacket";
 
 /** Public operations for Auto Movie Archetype Stage Jacket. */
@@ -8,20 +8,23 @@ export namespace AutoMovieArchetypeStageJacket {
    *
    * The model's origin is at the middle of the upper back. Positive Y points up
    * and positive Z faces forward. Each sleeve's opening faces up in model space
-   * and fits around the wearer's upper arm. One visible zipper pull travels along
-   * the placket from its lower stop toward the neck.
+   * and fits around the wearer's upper arm. One visible zipper pull travels
+   * along the placket from its lower stop toward the neck.
    *
    * @param params An optional identity and authored dimensions in metres.
    * @param seed Selects dimensions left unbound by the author.
    * @returns A model with separate front and back collar holds, wear, sleeve,
    *   exit and closure contacts.
-   * @throws {AutoMovieArchetypeRefusal} When an authored dimension is outside its
-   *   band.
+   * @throws {AutoMovieArchetypeRefusal} When an authored dimension is outside
+   *   its band.
    */
-  export function create(params?: AutoMovieArchetypeStageJacket.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageJacket.Affordance,
-  AutoMovieArchetypeStageJacket.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeStageJacket.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageJacket.Affordance,
+    AutoMovieArchetypeStageJacket.Dimension
+  > {
     return createStageJacketImplementation(params, seed);
   }
 
@@ -52,4 +55,5 @@ export namespace AutoMovieArchetypeStageJacket {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** The garment's stable scene identity. */
     id?: string;
-  }}
+  }
+}

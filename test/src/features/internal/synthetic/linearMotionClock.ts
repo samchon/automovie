@@ -30,7 +30,7 @@ export function linearMotionClock(
       b: IAutoMovieMotionClockInstant,
     ): number => a.seconds - b.seconds,
   );
-  const at: (name: string) => number = (name: string): number => {
+  function at(name: string): number {
     if (name === "start") return 0;
     if (name === "end") return duration;
     const found: IAutoMovieMotionClockInstant | undefined = sorted.find(
@@ -38,7 +38,7 @@ export function linearMotionClock(
     );
     if (found === undefined) throw new Error(`No instant named ${name}`);
     return found.seconds;
-  };
+  }
   const linear: IAutoMovieMotionClock["linear"] = (
     from: string,
     to: string,

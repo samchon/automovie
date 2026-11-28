@@ -24,7 +24,7 @@ export function sleep<Chain extends sleep.IChain<Chain>>(
   chain: Chain,
   params: IAutoMovieMotionHumanSleep.ISleep,
 ): Chain {
-  if (!(params.changes >= 1))
+  if (params.changes < 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "changes",
@@ -34,7 +34,7 @@ export function sleep<Chain extends sleep.IChain<Chain>>(
     });
   // Each turn takes up to two quarter turns of a second each.
   const free: number = params.duration - 2 * params.changes;
-  if (!(free > 0))
+  if (free <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",

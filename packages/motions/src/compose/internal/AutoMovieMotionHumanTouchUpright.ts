@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -67,7 +71,7 @@ export namespace AutoMovieMotionHumanTouchUpright {
     hint: IAutoMovieVector3,
   ): IAutoMovieMotionHumanTouchUpright.IFacing {
     const level: number = Math.hypot(place.normal.x, place.normal.z);
-    if (!(level > 1e-6)) return { facing: place.normal, lean: 0, tilt: 0 };
+    if (level <= 1e-6) return { facing: place.normal, lean: 0, tilt: 0 };
     const read: ReturnType<typeof AutoMovieMotionHumanDrinkingArm.prepareRead> =
       AutoMovieMotionHumanDrinkingArm.prepareRead(body, side);
     let best: IAutoMovieVector3 = place.normal;
@@ -108,7 +112,8 @@ export namespace AutoMovieMotionHumanTouchUpright {
     lean: number,
   ): IAutoMovieQuaternion {
     const level: number = Math.hypot(normal.x, normal.z);
-    if (lean === 0 || !(level > 1e-6)) return AutoMovieEngineQuaternion.identity();
+    if (lean === 0 || level <= 1e-6)
+      return AutoMovieEngineQuaternion.identity();
     return AutoMovieEngineQuaternion.fromAxisAngle(
       AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.cross(

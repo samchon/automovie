@@ -29,26 +29,23 @@ export function recoveryCameraScene(args: string[], sourceEpoch: string): void {
     throw new Error(
       "Usage: cameras scene input.json new-output.json maxInputBytes",
     );
-  const bytes: Buffer = readRecoveryBoundedFile(
-    inputPath,
-    maxInputBytes,
-  );
+  const bytes: Buffer = readRecoveryBoundedFile(inputPath, maxInputBytes);
   const inputSha256: string = createHash("sha256").update(bytes).digest("hex");
   const spec: IAutoMovieRecoveryCameraSceneFiles = JSON.parse(
     bytes.toString("utf8"),
   ) as IAutoMovieRecoveryCameraSceneFiles;
-  const closed: (value: object, keys: readonly string[]) => boolean = (
-    value: object,
-    keys: readonly string[],
-  ): boolean =>
-    !!value &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Reflect.ownKeys(value).length === keys.length &&
-    Reflect.ownKeys(value).every(
-      (key: string | symbol): boolean =>
-        typeof key === "string" && keys.includes(key),
+  function closed(value: object, keys: readonly string[]): boolean {
+    return (
+      !!value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      Reflect.ownKeys(value).length === keys.length &&
+      Reflect.ownKeys(value).every(
+        (key: string | symbol): boolean =>
+          typeof key === "string" && keys.includes(key),
+      )
     );
+  }
   if (
     !closed(spec, [
       "schema",
@@ -81,17 +78,18 @@ export function recoveryCameraScene(args: string[], sourceEpoch: string): void {
       "A closed bounded camera-scene manifest with explicit view/pixel/header limits is required",
     );
   const started: number = performance.now();
-  const outcome: ReturnType<typeof AutoMovieRecoveryObservation.estimateCameraScene> =
-    AutoMovieRecoveryObservation.estimateCameraScene({
-      ...spec.capture,
-      views: readRecoveryCameraImages(
-        spec.views,
-        inputPath,
-        maxInputBytes,
-        spec.capture.budget.maxPixels,
-        spec.maxHeaderBytes,
-      ),
-    });
+  const outcome: ReturnType<
+    typeof AutoMovieRecoveryObservation.estimateCameraScene
+  > = AutoMovieRecoveryObservation.estimateCameraScene({
+    ...spec.capture,
+    views: readRecoveryCameraImages(
+      spec.views,
+      inputPath,
+      maxInputBytes,
+      spec.capture.budget.maxPixels,
+      spec.maxHeaderBytes,
+    ),
+  });
   if (!("value" in outcome)) throw new Error(outcome.diagnostics.join("; "));
   writeRecoveryArtifact(outputPath, {
     schema: "automovie-recovery-camera-scene-artifact-v1",
@@ -100,7 +98,7 @@ export function recoveryCameraScene(args: string[], sourceEpoch: string): void {
     inputSha256,
     operation: {
       operator: outcome.operator,
-      status: outcome.status,
+      status: outcome.type,
       diagnostics: outcome.diagnostics,
     },
     value: outcome.value,

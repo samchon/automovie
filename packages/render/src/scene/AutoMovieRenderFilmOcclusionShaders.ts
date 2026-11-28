@@ -10,21 +10,16 @@
  * by the golden angle times the accumulation sample index. Along each slice it
  * steps eight times per side out to `uRadius` metres projected to the screen,
  * keeps the highest horizon among samples nearer than the radius, and adds the
- * slice's closed-form cosine-weighted visibility, which
- * `sliceVisibility` states on the CPU. `blur` averages the 4 × 4 block
- * the pattern repeats over, keeping only neighbours whose view depth lies
- * within 5 % of the pixel's, so every rotation contributes once and edges stay
- * sharp. Every fragment reads only its own block of texels and the uniforms of
- * this draw, never an earlier frame.
+ * slice's closed-form cosine-weighted visibility, which `sliceVisibility`
+ * states on the CPU. `blur` averages the 4 × 4 block the pattern repeats over,
+ * keeping only neighbours whose view depth lies within 5 % of the pixel's, so
+ * every rotation contributes once and edges stay sharp. Every fragment reads
+ * only its own block of texels and the uniforms of this draw, never an earlier
+ * frame.
  */
-export const AutoMovieRenderFilmOcclusionShaders: {
-  /** The horizon search, writing visibility in red. */
-  readonly occlusion: string;
-
-  /** The 4 × 4 depth-aware blur of the visibility. */
-  readonly blur: string;
-} = {
-  occlusion: /* glsl */ `precision highp float;
+export const AutoMovieRenderFilmOcclusionShaders: IAutoMovieRenderFilmOcclusionShaderSources =
+  {
+    occlusion: /* glsl */ `precision highp float;
 precision highp int;
 uniform sampler2D tDepth;
 uniform sampler2D tNormal;
@@ -89,7 +84,7 @@ void main() {
 	outColor = vec4( clamp( visibility / 4.0, 0.0, 1.0 ), 0.0, 0.0, 1.0 );
 }
 `,
-  blur: /* glsl */ `precision highp float;
+    blur: /* glsl */ `precision highp float;
 precision highp int;
 uniform sampler2D tVisibility;
 uniform sampler2D tDepth;
@@ -116,4 +111,11 @@ void main() {
 	outColor = vec4( weight > 0.0 ? sum / weight : texture( tVisibility, vUv ).r, 0.0, 0.0, 1.0 );
 }
 `,
-};
+  };
+
+export interface IAutoMovieRenderFilmOcclusionShaderSources {
+  /** The horizon search, writing visibility in red. */
+  readonly occlusion: string;
+  /** The 4 × 4 depth-aware blur of the visibility. */
+  readonly blur: string;
+}

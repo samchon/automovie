@@ -178,16 +178,18 @@ export namespace motionHumanChannel {
         claims(fixed, digit),
       ),
     );
-    const coversBone = (bone: AutoMovieHumanoidBone): boolean => {
+    function coversBone(bone: AutoMovieHumanoidBone): boolean {
       if (owned.has(motionHumanChannel(bone))) return true;
       if (owned.has("trunkTurn") && TURN.includes(bone)) return true;
       const own: AutoMovieHumanDigit | undefined = digit(bone);
       return own !== undefined && digits.has(own);
-    };
-    const owns = (channel: AutoMovieMotionHumanChannelContract): boolean =>
-      owned.has(channel);
-    const ownsDigit = (digit: AutoMovieHumanDigit): boolean =>
-      digits.has(digit);
+    }
+    function owns(channel: AutoMovieMotionHumanChannelContract): boolean {
+      return owned.has(channel);
+    }
+    function ownsDigit(digit: AutoMovieHumanDigit): boolean {
+      return digits.has(digit);
+    }
     return (
       base: IAutoMovieMotionHumanPosture,
       written: IAutoMovieMotionHumanPosture,

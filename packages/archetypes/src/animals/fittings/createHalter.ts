@@ -1,13 +1,11 @@
-import type { AutoMovieArchetypeHalter } from "../AutoMovieArchetypeHalter";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeHalter } from "../AutoMovieArchetypeHalter";
 
 /*
  * A halter fitted to one equid's head: a crown loop behind the poll, a noseband
@@ -31,20 +29,22 @@ export function createHalter(
   head: AutoMovieArchetypeHalter.IHead,
   params: AutoMovieArchetypeHalter.IParams = {},
 ): AutoMovieArchetype<AutoMovieArchetypeHalter.Affordance, never> {
-  if (!(head.length > 0) || !(head.radius > 0))
+  if (head.length <= 0 || head.radius <= 0)
     throw new RangeError("A halter fits a head of positive length and radius");
   const draw: AutoMovieArchetypeDrawSession<never> =
     new AutoMovieArchetypeDrawSession<never>("halter", {}, undefined, {});
-  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeHalter.Affordance, never> =
-    new AutoMovieArchetypeBuilder({
-      material: "leather",
-      id: params.id,
-      name: "halter",
-      draw,
-    });
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeHalter.Affordance,
+    never
+  > = new AutoMovieArchetypeBuilder({
+    material: "leather",
+    id: params.id,
+    name: "halter",
+    draw,
+  });
   const a: number = head.radius + STRAP.thickness / 2;
   const side: number = 2 * a + STRAP.thickness;
-  const loop = (name: string, y: number): void => {
+  function loop(name: string, y: number): void {
     for (const sign of [1, -1]) {
       builder.box(
         `${name}-${sign > 0 ? "ventral" : "dorsal"}`,
@@ -59,7 +59,7 @@ export function createHalter(
         { color: "#5a3a22" },
       );
     }
-  };
+  }
   const nose: number = NOSEBAND * head.length;
   loop("crown", 0);
   loop("noseband", nose);
@@ -70,7 +70,11 @@ export function createHalter(
       AutoMovieEngineVector3.create(sign * a, nose / 2, 0),
       { color: "#5a3a22" },
     );
-  const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, -a - STRAP.thickness / 2);
+  const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    0,
+    -a - STRAP.thickness / 2,
+  );
   builder.affordance({
     id: "grip",
     kind: "handle",
@@ -87,7 +91,9 @@ export function createHalter(
   builder.affordance({
     id: "seat",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, 0, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, 0),
+    ),
     extent: null,
   });
   return builder.build(MASS);
@@ -97,7 +103,7 @@ export function createHalter(
  * A halter strap's width and thickness, metres: authored, the halter listings
  * read give strap lengths only.
  */
-const STRAP: Readonly<{ width: number; thickness: number }> = {
+const STRAP: Readonly<IStrap> = {
   width: 0.025,
   thickness: 0.006,
 };
@@ -112,3 +118,8 @@ const NOSEBAND: number = 0.7;
  * A halter's mass, kilograms: authored, no listing read gives it.
  */
 const MASS: number = 0.4;
+
+interface IStrap {
+  width: number;
+  thickness: number;
+}

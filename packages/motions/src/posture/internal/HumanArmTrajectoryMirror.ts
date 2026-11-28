@@ -32,12 +32,15 @@ export namespace HumanArmTrajectoryMirror {
    * Returns: The same refusal with every side its reason and its fix name taken
    * to the other.
    */
-  export function refusal(refusal: AutoMovieMotionHumanRefusal): AutoMovieMotionHumanRefusal {
-    const swap = (text: string): string =>
-      text.replace(
+  export function refusal(
+    refusal: AutoMovieMotionHumanRefusal,
+  ): AutoMovieMotionHumanRefusal {
+    function swap(text: string): string {
+      return text.replace(
         /left|right|Left|Right/g,
         (side: string): string => SWAP[side]!,
       );
+    }
     return new AutoMovieMotionHumanRefusal({
       kind: refusal.kind,
       ...(refusal.performer === "" ? {} : { performer: refusal.performer }),
@@ -70,9 +73,7 @@ export namespace HumanArmTrajectoryMirror {
               at: (seconds: number): G.IBase =>
                 HumanArmMirror.mirrored(problem.material!.at(seconds)),
               bones: problem.material.bones.map((bone: string | undefined) =>
-                bone === undefined
-                  ? undefined
-                  : HumanArmMirror.opposite(bone),
+                bone === undefined ? undefined : HumanArmMirror.opposite(bone),
               ),
             },
           }),
@@ -140,7 +141,6 @@ function mirroredSite(site: M.ISite): M.ISite {
         }),
   };
 }
-
 
 /*
  * A side's name and its mirror's.

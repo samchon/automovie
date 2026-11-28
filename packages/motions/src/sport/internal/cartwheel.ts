@@ -132,8 +132,9 @@ export namespace cartwheel {
     const standing: IAutoMovieMotionHumanPosture = stand
       .plan({ ...context, params: { hold: 1 } })
       .posture(0);
-    const ease: (x: number) => number = (x: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    function ease(x: number): number {
+      return AutoMovieEngineMotionSampling.minimumJerkShare(x);
+    }
     // The shape leaves the body as the entry shows it, its stance and its
     // feet, and closes on the relaxed stand.
     const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
@@ -145,15 +146,17 @@ export namespace cartwheel {
       ExerciseKey.prepareBlend(ExerciseKey.standing(body), wheel(body));
 
     // The body at an angle of the turn, its root at the origin.
-    const shaped: (angle: number) => IAutoMovieMotionHumanPosture = (
-      angle: number,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...ExerciseKey.posed(
-        angle <= 180 ? entering(shapeShare(angle)) : leaving(shapeShare(angle)),
-        standing.yaw,
-      ),
-      roll: sign * angle,
-    });
+    function shaped(angle: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...ExerciseKey.posed(
+          angle <= 180
+            ? entering(shapeShare(angle))
+            : leaving(shapeShare(angle)),
+          standing.yaw,
+        ),
+        roll: sign * angle,
+      };
+    }
 
     // The spokes, each bearing at the height its joint has when it bears:
     // an ankle's when the body stands on it, a wrist's over a laid palm.
@@ -191,8 +194,9 @@ export namespace cartwheel {
       });
 
     // The seconds at which the turn reaches an angle.
-    const when: (angle: number) => number = (angle: number): number =>
-      GymnasticsWheel.when(angle, 360, duration);
+    function when(angle: number): number {
+      return GymnasticsWheel.when(angle, 360, duration);
+    }
     // The wheel bears on one spoke a row, but the cartwheel ends standing on
     // both feet: the foot that landed first stays down while the other comes
     // down beside it, so its last window runs to the end.
@@ -215,14 +219,16 @@ export namespace cartwheel {
             : window,
       );
     const inverted: number = when(180);
-    const first: (suffix: string, after: number) => number = (
-      suffix: string,
-      after: number,
-    ): number =>
-      contacts.find(
-        (window: IAutoMovieMotionHumanContactWindow, index: number): boolean =>
-          index >= after && window.part.endsWith(suffix),
-      )?.from ?? 0.5;
+    function first(suffix: string, after: number): number {
+      return (
+        contacts.find(
+          (
+            window: IAutoMovieMotionHumanContactWindow,
+            index: number,
+          ): boolean => index >= after && window.part.endsWith(suffix),
+        )?.from ?? 0.5
+      );
+    }
     const events: IAutoMovieMotionEvent[] = [
       { name: "handsDown", share: first("Hand", 0) },
       { name: "inverted", share: inverted / duration },
@@ -241,12 +247,10 @@ export namespace cartwheel {
     /*
      * Read the current wheel angle and its interpolated support root.
      */
-    const carried: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
+    function carried(seconds: number): IAutoMovieMotionHumanPosture {
       const angle: number = 360 * ease(seconds / duration);
       return { ...shaped(angle), root: rolling.root(angle) };
-    };
+    }
     // The bearing hands and feet laid where they came down, not turned with
     // the rigid shape, the hands in the T-shape: the first along the travel,
     // the second toward the way the body faces (`GymnasticsWheelPlants`).
@@ -271,18 +275,18 @@ export namespace cartwheel {
         second: HumanFrame.point(frame, { x: 0, y: 0, z: 1 }),
       },
     );
-    const turning: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => lay(carried(seconds), seconds);
+    function turning(seconds: number): IAutoMovieMotionHumanPosture {
+      return lay(carried(seconds), seconds);
+    }
     /*
      * The landing shape restarts at zero angle on the final support row.
      */
-    const landed: () => IAutoMovieMotionHumanPosture =
-      (): IAutoMovieMotionHumanPosture =>
-        lay(
-          { ...shaped(360), roll: 0, root: rolling.rows.at(-1)!.root },
-          duration,
-        );
+    function landed(): IAutoMovieMotionHumanPosture {
+      return lay(
+        { ...shaped(360), roll: 0, root: rolling.rows.at(-1)!.root },
+        duration,
+      );
+    }
     const goals: IAutoMovieMotionHumanActionPlan = {
       duration,
       events,

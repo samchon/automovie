@@ -46,12 +46,11 @@ const EDIT: IAutoMovieEditPlan = {
  */
 export function installedParityFilm(): IFilm {
   const shots: IAutoMovieShot[] = [shot("slide"), shot("hold")];
-  const cut: ReturnType<typeof AutoMovieEngineFilm.cutSequence> = AutoMovieEngineFilm.cutSequence(EDIT, shots);
+  const cut: ReturnType<typeof AutoMovieEngineFilm.cutSequence> =
+    AutoMovieEngineFilm.cutSequence(EDIT, shots);
   if (!cut.success) throw new Error(JSON.stringify(cut.violations));
-  const timeline: ReturnType<typeof AutoMovieEngineFilm.sequenceTimeline> = AutoMovieEngineFilm.sequenceTimeline(
-    cut.sequence,
-    shots,
-  );
+  const timeline: ReturnType<typeof AutoMovieEngineFilm.sequenceTimeline> =
+    AutoMovieEngineFilm.sequenceTimeline(cut.sequence, shots);
   return {
     durationSeconds: timeline.runtime,
     fps: cut.sequence.fps,
@@ -106,14 +105,18 @@ export function installedParityFilm(): IFilm {
         camera,
         playback: { sequence: cut.sequence, timeline },
         seek: (seconds: number): void => {
-          const entry: IAutoMoviePlaybackEntry = AutoMovieEngineFilm.playbackEntryAt(
-            timeline.entries,
-            seconds,
+          const entry: IAutoMoviePlaybackEntry =
+            AutoMovieEngineFilm.playbackEntryAt(timeline.entries, seconds);
+          place(
+            entry.shot,
+            AutoMovieEngineFilm.playbackEntryTime(entry, seconds),
+            entry.entry,
           );
-          place(entry.shot, AutoMovieEngineFilm.playbackEntryTime(entry, seconds), entry.entry);
         },
         seekShot: (name: string, local: number, seconds: number): void => {
-          const layers: ReturnType<typeof AutoMovieEngineFilm.playbackLayersAt> = AutoMovieEngineFilm.playbackLayersAt(
+          const layers: ReturnType<
+            typeof AutoMovieEngineFilm.playbackLayersAt
+          > = AutoMovieEngineFilm.playbackLayersAt(
             cut.sequence,
             timeline,
             seconds,
@@ -157,7 +160,7 @@ export function installedParityFilm(): IFilm {
               {
                 check: "installed-parity",
                 key,
-                status: "checked",
+                success: true,
                 required: false,
               },
             ],

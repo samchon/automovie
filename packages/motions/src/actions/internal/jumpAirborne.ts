@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -14,7 +18,6 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import type { jumpState } from "./jumpState";
-import type { jumpTouchdownRotation } from "./jumpTouchdownRotation";
 import { walkLeg } from "./walkLeg";
 
 /*
@@ -251,29 +254,30 @@ export namespace jumpAirborne {
         : undefined;
     const passBump: number =
       passAt === undefined ||
-      !(AutoMovieEngineVector3.dot(apart, rightward) > 0) ||
-      !(AutoMovieEngineVector3.dot(apartEnd, rightward) > 0)
+      AutoMovieEngineVector3.dot(apart, rightward) <= 0 ||
+      AutoMovieEngineVector3.dot(apartEnd, rightward) <= 0
         ? 0
         : Math.max(
             0,
             2 * body.measure.shankRadius -
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.lerp(apart, apartEnd, passAt), rightward),
+              AutoMovieEngineVector3.dot(
+                AutoMovieEngineVector3.lerp(apart, apartEnd, passAt),
+                rightward,
+              ),
           );
-    const passing = (s: number): IAutoMovieVector3 =>
-      passAt === undefined || passBump === 0
+    function passing(s: number): IAutoMovieVector3 {
+      return passAt === undefined || passBump === 0
         ? { x: 0, y: 0, z: 0 }
         : AutoMovieEngineVector3.scale(
             rightward,
             (passBump / 2) *
               Math.min(1, (s * (1 - s)) / (passAt * (1 - passAt))),
           );
-    const posture: (
+    }
+    function posture(
       root: IAutoMovieVector3,
       u: number,
-    ) => IAutoMovieMotionHumanPosture = (
-      root: IAutoMovieVector3,
-      u: number,
-    ): IAutoMovieMotionHumanPosture => {
+    ): IAutoMovieMotionHumanPosture {
       const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...fixed.start.joints,
@@ -315,7 +319,7 @@ export namespace jumpAirborne {
         };
       }
       return { root, yaw: heading, pitch: 0, roll: 0, joints, limbs };
-    };
+    }
     return posture;
   }
 
@@ -350,7 +354,7 @@ export namespace jumpAirborne {
    */
   export function touchdown(
     flight: IAutoMovieMotionHumanFlight,
-  ): jumpTouchdownRotation.IRequirement | undefined {
+  ): IAutoMovieMotionHumanFlight.ITouchdown | undefined {
     return flight.touchdown;
   }
 }

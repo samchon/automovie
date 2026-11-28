@@ -12,13 +12,10 @@ import { selectGroundSurface } from "../space/world/internal/selectGroundSurface
  * Read the first containing world surface at an XZ point in metres; no surface
  * returns height zero, null surface and walkable=false.
  */
-export const readGeometryGround: (
+export function readGeometryGround(
   world: Pick<IAutoMovieWorldDesign, "surfaces"> | null,
   point: IAutoMovieGroundQueryPoint,
-) => IAutoMovieReadGeometryGround.IResult = (
-  world: Pick<IAutoMovieWorldDesign, "surfaces"> | null,
-  point: IAutoMovieGroundQueryPoint,
-): IAutoMovieReadGeometryGround.IResult => {
+): IAutoMovieReadGeometryGround.IResult {
   const surface: IAutoMovieWorldSurface | null = selectGroundSurface(
     world?.surfaces ?? [],
     point,
@@ -30,4 +27,4 @@ export const readGeometryGround: (
         surface: surface.id,
         walkable: surface.walkable,
       };
-};
+}

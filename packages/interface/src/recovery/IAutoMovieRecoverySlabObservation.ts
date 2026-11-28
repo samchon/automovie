@@ -23,126 +23,84 @@ export interface IAutoMovieRecoverySlabObservation {
    * Published source scalar nodes, exact aliases and oriented occurrences in
    * original address spaces.
    */
-  sourceIncidence: {
-    /**
-     * Whether clipping preserved raw topology or used exact-position canonical
-     * vertex incidence.
-     */
-    incidence: "raw" | "canonical";
-
-    /** Literal address space for original input triangle ordinals. */
-    triangleOrdinalSpace: "input-triangles";
-
-    /** Literal address space for original input vertex ordinals. */
-    vertexOrdinalSpace: "input-vertices";
-
-    /**
-     * Raw clipping nodes with their join identities and source scalar
-     * coordinates.
-     */
-    nodes: Array<{
-      /**
-       * Raw clipping-node ID naming one original vertex or a cut-edge
-       * intersection.
-       */
-      id: string;
-
-      /**
-       * Joining ID formed with raw or canonical vertex addresses under the
-       * selected incidence policy.
-       */
-      incidenceId: string;
-
-      /**
-       * One original vertex ordinal for a vertex node. Two original ordinals
-       * identify the edge of a cut intersection.
-       */
-      vertices: number[];
-
-      /**
-       * Physical scalar height of the raw vertex or cut intersection in
-       * millimetres.
-       */
-      scalar: number;
-    }>;
-
-    /** Raw node identities associated with the selected incidence IDs. */
-    aliases: Array<{
-      /** Original clipping-node identity before canonical incidence is applied. */
-      rawNode: string;
-
-      /** Incidence identity used to join this raw node in the clipped source. */
-      incidenceId: string;
-    }>;
-
-    /** Oriented original halfedge occurrences from the clipped source region. */
-    occurrences: IAutoMovieRecoverySourceHalfedge[];
-  };
+  sourceIncidence: IAutoMovieRecoverySlabObservation.ISourceIncidence;
 
   /**
    * Clipped source components with support, observed topology, boundary cycles
    * and issue codes.
    */
-  components: Array<{
-    /** Component ID within the reported clipped region. */
-    id: number;
-
-    /** Original source triangle IDs contributing to this clipped component. */
-    sourceTriangleIds: number[];
-
-    /**
-     * Manifold, orientability and other observed topology qualifications for
-     * the component.
-     */
-    topology: IAutoMovieRecoverySourceTopology;
-
-    /**
-     * Boundary cycles of the clipped component with source orientation and port
-     * incidence.
-     */
-    cycles: Array<{
-      /**
-       * Before, after or physical for a cycle with one occurrence side. Mixed
-       * for multi-side cycles.
-       */
-      side: "before" | "after" | "physical" | "mixed";
-
-      /**
-       * Whether the directed cycle directions are supported by coherent source
-       * occurrence orientation.
-       */
-      orientation: "coherent" | "unqualified";
-
-      /** IDs of published cut ports sharing an occurrence with this cycle. */
-      portIds: string[];
-
-      /** Number of directed occurrences in the observed boundary cycle. */
-      occurrenceCount: number;
-
-      /** Ordered clipped-incidence node IDs around the boundary cycle. */
-      nodes: string[];
-
-      /** Ordered source occurrence IDs and traversal directions for the cycle. */
-      occurrences: Array<{
-        /** ID into the sourceIncidence occurrences population. */
-        id: string;
-        /**
-         * Cycle traversal direction relative to the occurrence's stored
-         * direction.
-         */
-        direction: 1 | -1;
-      }>;
-    }>;
-
-    /** Source region issue codes assigned to this component. */
-    issueCodes: string[];
-  }>;
+  components: Array<IAutoMovieRecoverySlabObservation.IComponent>;
 
   /**
    * Per-cut observable contour addresses, incidence attachments and explicit
    * status.
    */
-  ports: Array<{
+  ports: Array<IAutoMovieRecoverySlabObservation.IPort>;
+
+  /**
+   * Physical critical observations in the requested interval, including
+   * unresolved event links.
+   */
+  events: Array<IAutoMovieRecoverySlabObservation.IEvent>;
+
+  /**
+   * Local source incidence issues with affected original triangles, components
+   * and observed ports.
+   */
+  issues: Array<IAutoMovieRecoverySlabObservation.IIssue>;
+}
+
+/** Named shapes of `IAutoMovieRecoverySlabObservation`. */
+export namespace IAutoMovieRecoverySlabObservation {
+  /** The `nodes` of `sourceIncidence` of `IAutoMovieRecoverySlabObservation`. */
+  export interface ISourceIncidenceNode {
+    /**
+     * Raw clipping-node ID naming one original vertex or a cut-edge
+     * intersection.
+     */
+    id: string;
+
+    /**
+     * Joining ID formed with raw or canonical vertex addresses under the
+     * selected incidence policy.
+     */
+    incidenceId: string;
+
+    /**
+     * One original vertex ordinal for a vertex node. Two original ordinals
+     * identify the edge of a cut intersection.
+     */
+    vertices: number[];
+
+    /**
+     * Physical scalar height of the raw vertex or cut intersection in
+     * millimetres.
+     */
+    scalar: number;
+  }
+
+  /** The `aliases` of `sourceIncidence` of `IAutoMovieRecoverySlabObservation`. */
+  export interface ISourceIncidenceAliase {
+    /** Original clipping-node identity before canonical incidence is applied. */
+    rawNode: string;
+
+    /** Incidence identity used to join this raw node in the clipped source. */
+    incidenceId: string;
+  }
+
+  /**
+   * The `occurrences` of `cycles` of `components` of
+   * `IAutoMovieRecoverySlabObservation`.
+   */
+  export interface IComponentCycleOccurrence {
+    /** ID into the sourceIncidence occurrences population. */
+    id: string;
+    /** Cycle traversal direction relative to the occurrence's stored direction. */
+    direction: 1 | -1;
+  }
+
+  /** The `ports` of `IAutoMovieRecoverySlabObservation`. */
+  export interface IPort {
     /** Bound-side section and raw contour address used as the port ID. */
     id: string;
 
@@ -178,13 +136,10 @@ export interface IAutoMovieRecoverySlabObservation {
      * parameter correspondence.
      */
     parameterCorrespondence: "contour-identity-only";
-  }>;
+  }
 
-  /**
-   * Physical critical observations in the requested interval, including
-   * unresolved event links.
-   */
-  events: Array<{
+  /** The `events` of `IAutoMovieRecoverySlabObservation`. */
+  export interface IEvent {
     /**
      * Source critical identity assembled from its original critical vertex
      * address.
@@ -244,13 +199,10 @@ export interface IAutoMovieRecoverySlabObservation {
      * unresolved.
      */
     diagnostics: string[];
-  }>;
+  }
 
-  /**
-   * Local source incidence issues with affected original triangles, components
-   * and observed ports.
-   */
-  issues: Array<{
+  /** The `issues` of `IAutoMovieRecoverySlabObservation`. */
+  export interface IIssue {
     /** Source region issue category. */
     code: string;
 
@@ -265,5 +217,83 @@ export interface IAutoMovieRecoverySlabObservation {
      * region.
      */
     portIds: string[];
-  }>;
+  }
+
+  /** The `sourceIncidence` of `IAutoMovieRecoverySlabObservation`. */
+  export interface ISourceIncidence {
+    /**
+     * Whether clipping preserved raw topology or used exact-position canonical
+     * vertex incidence.
+     */
+    incidence: "raw" | "canonical";
+
+    /** Literal address space for original input triangle ordinals. */
+    triangleOrdinalSpace: "input-triangles";
+
+    /** Literal address space for original input vertex ordinals. */
+    vertexOrdinalSpace: "input-vertices";
+
+    /**
+     * Raw clipping nodes with their join identities and source scalar
+     * coordinates.
+     */
+    nodes: Array<IAutoMovieRecoverySlabObservation.ISourceIncidenceNode>;
+
+    /** Raw node identities associated with the selected incidence IDs. */
+    aliases: Array<IAutoMovieRecoverySlabObservation.ISourceIncidenceAliase>;
+
+    /** Oriented original halfedge occurrences from the clipped source region. */
+    occurrences: IAutoMovieRecoverySourceHalfedge[];
+  }
+
+  /** The `cycles` of `components` of `IAutoMovieRecoverySlabObservation`. */
+  export interface IComponentCycle {
+    /**
+     * Before, after or physical for a cycle with one occurrence side. Mixed for
+     * multi-side cycles.
+     */
+    side: "before" | "after" | "physical" | "mixed";
+
+    /**
+     * Whether the directed cycle directions are supported by coherent source
+     * occurrence orientation.
+     */
+    orientation: "coherent" | "unqualified";
+
+    /** IDs of published cut ports sharing an occurrence with this cycle. */
+    portIds: string[];
+
+    /** Number of directed occurrences in the observed boundary cycle. */
+    occurrenceCount: number;
+
+    /** Ordered clipped-incidence node IDs around the boundary cycle. */
+    nodes: string[];
+
+    /** Ordered source occurrence IDs and traversal directions for the cycle. */
+    occurrences: Array<IAutoMovieRecoverySlabObservation.IComponentCycleOccurrence>;
+  }
+
+  /** The `components` of `IAutoMovieRecoverySlabObservation`. */
+  export interface IComponent {
+    /** Component ID within the reported clipped region. */
+    id: number;
+
+    /** Original source triangle IDs contributing to this clipped component. */
+    sourceTriangleIds: number[];
+
+    /**
+     * Manifold, orientability and other observed topology qualifications for
+     * the component.
+     */
+    topology: IAutoMovieRecoverySourceTopology;
+
+    /**
+     * Boundary cycles of the clipped component with source orientation and port
+     * incidence.
+     */
+    cycles: Array<IAutoMovieRecoverySlabObservation.IComponentCycle>;
+
+    /** Source region issue codes assigned to this component. */
+    issueCodes: string[];
+  }
 }

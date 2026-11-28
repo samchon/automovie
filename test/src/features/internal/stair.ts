@@ -9,27 +9,30 @@ import { slab } from "./slab";
 import { yaw } from "./yaw";
 
 /**
- * Compose two box members per step, with tread thickness 0.2*rise and riser depth 0.15*run, preserving the architecture case's authored stock proportions. Zero turn places a straight flight; nonzero turn places centres at radius innerRadius+width/2 and rotates members about +Y. Distances are metres and turnDeg is degrees.
+ * Compose two box members per step, with tread thickness 0.2_rise and riser
+ * depth 0.15_run, preserving the architecture case's authored stock
+ * proportions. Zero turn places a straight flight; nonzero turn places centres
+ * at radius innerRadius+width/2 and rotates members about +Y. Distances are
+ * metres and turnDeg is degrees.
  *
- * Callers supply the tested positive integral step count and dimensions; this is a composition fixture, not a stair-code, connection or traversal validator. The parent derives volume from box dimensions and checks straight extents plus the turning twin.
+ * Callers supply the tested positive integral step count and dimensions; this
+ * is a composition fixture, not a stair-code, connection or traversal
+ * validator. The parent derives volume from box dimensions and checks straight
+ * extents plus the turning twin.
  *
- * The two slab meshes are reused for every step, then merged into caller-owned buffers/groups. Work/output grow with step count; temporary placements and parts release after the merge and no host or persistent fixture cache exists.
+ * The two slab meshes are reused for every step, then merged into caller-owned
+ * buffers/groups. Work/output grow with step count; temporary placements and
+ * parts release after the merge and no host or persistent fixture cache
+ * exists.
  */
-export const stair: (props: {
+export function stair(props: {
   steps: number;
   rise: number;
   run: number;
   width: number;
   turnDeg: number;
   innerRadius: number;
-}) => IAutoMovieMeshAssembly = (props: {
-  steps: number;
-  rise: number;
-  run: number;
-  width: number;
-  turnDeg: number;
-  innerRadius: number;
-}): IAutoMovieMeshAssembly => {
+}): IAutoMovieMeshAssembly {
   const treadThickness: number = props.rise * 0.2;
   const riserHeight: number = props.rise - treadThickness;
   const riserDepth: number = props.run * 0.15;
@@ -70,4 +73,4 @@ export const stair: (props: {
     });
   }
   return AutoMovieEngineGeometry.mergeMeshParts(parts);
-};
+}

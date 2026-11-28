@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeEasel } from "../AutoMovieArchetypeEasel";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeEasel } from "../AutoMovieArchetypeEasel";
 
 /*
  * An easel standing on the floor with a canvas upright on it.
@@ -20,7 +18,10 @@ import {
  */
 export function createEasel(
   params: AutoMovieArchetypeEasel.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeEasel.Affordance, AutoMovieArchetypeEasel.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeEasel.Affordance,
+  AutoMovieArchetypeEasel.Dimension
+> {
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEasel.Dimension> =
     new AutoMovieArchetypeDrawSession(

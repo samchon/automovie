@@ -23,14 +23,10 @@ export function compareRenderTarget(
   const reported: IAutoMovieRenderTarget = props.report.target;
   const current: IAutoMovieRenderTarget = props.current;
   const drift: IAutoMovieRenderTargetDrift[] = [];
-  const compare: (field: string, left: unknown, right: unknown) => void = (
-    field: string,
-    left: unknown,
-    right: unknown,
-  ): void => {
+  function compare(field: string, left: unknown, right: unknown): void {
     if (String(left) !== String(right))
       drift.push({ field, reported: String(left), current: String(right) });
-  };
+  }
   compare("protocol", reported.protocol, current.protocol);
   compare(
     "textureDigest",

@@ -28,7 +28,7 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  * @evidence contracts/development/testing.md#independent-expectations The separated children cannot intersect at radius 9, nonleaning parallel skins cannot enter the needed valley, and the widened host exceeds the prescribed rail's reach.
  */
 export function test_engine_geometry_split_compose_refusals(): void {
-  const refused = (o: C.IOptions, word: string, why: string): void => {
+  function refused(o: C.IOptions, word: string, why: string): void {
     const r: IAutoMovieConstructionRealization.IRealization = C.realize(
       C.split(o),
     );
@@ -43,7 +43,7 @@ export function test_engine_geometry_split_compose_refusals(): void {
         (f: { chain: string }): boolean => f.chain === "trunk",
       ),
     );
-  };
+  }
   refused({ lean: C.LEAN, spacing: 0.02 }, "cross 0 times", "children apart");
   refused(
     { lean: C.LEAN, from: 0.002 },

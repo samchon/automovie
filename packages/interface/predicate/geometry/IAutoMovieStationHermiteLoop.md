@@ -29,3 +29,4 @@ The knot list gives millimetre coordinates, the minimum count, and the prepared 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The period is the positive finite planar chord length in millimetres, reused as a profile scale.
+

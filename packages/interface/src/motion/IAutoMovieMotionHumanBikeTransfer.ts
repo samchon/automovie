@@ -14,5 +14,15 @@ export interface IAutoMovieMotionHumanBikeTransfer {
    * Point on the mount or dismount line in world metres and course heading in
    * degrees.
    */
-  line: { x: number; z: number; heading: number };
+  line: IAutoMovieMotionHumanBikeTransfer.ILine;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanBikeTransfer`. */
+export namespace IAutoMovieMotionHumanBikeTransfer {
+  /** The `line` of `IAutoMovieMotionHumanBikeTransfer`. */
+  export interface ILine {
+    x: number;
+    z: number;
+    heading: number;
+  }
 }

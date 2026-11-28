@@ -17,11 +17,11 @@ import { compareRenderIds } from "../../render/internal/compareRenderIds";
  * Parameter part: Part whose one material is listed instead, or omitted.
  * Returns: New material records the caller owns.
  */
-export const subjectMaterials = (
+export function subjectMaterials(
   model: IAutoMovieModel,
   part?: IAutoMovieModelPart,
-): IAutoMovieSubjectMaterial[] =>
-  model.materials
+): IAutoMovieSubjectMaterial[] {
+  return model.materials
     .filter(
       (material: IAutoMovieMaterial): boolean =>
         part === undefined || material.id === part.material,
@@ -38,3 +38,4 @@ export const subjectMaterials = (
         right: IAutoMovieSubjectMaterial,
       ): number => compareRenderIds(left.id, right.id),
     );
+}

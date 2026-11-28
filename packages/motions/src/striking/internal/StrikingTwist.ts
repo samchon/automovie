@@ -20,13 +20,11 @@ export namespace StrikingTwist {
     joints: IAutoMovieMotionHumanPosture["joints"],
     degrees: number,
   ): Pick<IAutoMovieMotionHumanPosture["joints"], TrunkResult> {
-    const twisted = (
+    function twisted(
       angles: readonly [number, number, number] | undefined,
-    ): [number, number, number] => [
-      angles?.[0] ?? 0,
-      angles?.[1] ?? 0,
-      (angles?.[2] ?? 0) + degrees,
-    ];
+    ): [number, number, number] {
+      return [angles?.[0] ?? 0, angles?.[1] ?? 0, (angles?.[2] ?? 0) + degrees];
+    }
     return { spine: twisted(joints.spine), chest: twisted(joints.chest) };
   }
 }

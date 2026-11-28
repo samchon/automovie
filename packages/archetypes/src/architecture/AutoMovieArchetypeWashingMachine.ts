@@ -1,13 +1,13 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createWashingMachine as createWashingMachineImplementation } from "./internal/createWashingMachine";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */
 export namespace AutoMovieArchetypeWashingMachine {
   /**
-   * A front-loading washing machine with a hinged round door, a physically hollow
-   * drum and a worktop. The door opens 160 degrees and carries its handle; the
-   * drum keeps its opening, the loading waypoints and the seat a load rests on
-   * fixed in the body.
+   * A front-loading washing machine with a hinged round door, a physically
+   * hollow drum and a worktop. The door opens 160 degrees and carries its
+   * handle; the drum keeps its opening, the loading waypoints and the seat a
+   * load rests on fixed in the body.
    *
    * The construction retains the washer's round door pieces, left hinge and
    * horizontal worktop. The fixture is centred on X, with its back at Z = 0 and
@@ -20,10 +20,13 @@ export namespace AutoMovieArchetypeWashingMachine {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeWashingMachine.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeWashingMachine.Affordance,
-  AutoMovieArchetypeWashingMachine.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeWashingMachine.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeWashingMachine.Affordance,
+    AutoMovieArchetypeWashingMachine.Dimension
+  > {
     return createWashingMachineImplementation(params, seed);
   }
 
@@ -46,4 +49,5 @@ export namespace AutoMovieArchetypeWashingMachine {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

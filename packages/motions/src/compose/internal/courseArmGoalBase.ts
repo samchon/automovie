@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 import { courseArmGoal } from "./courseArmGoal";
+import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 
 /*
  * The base a coursed plan is composed on (`courseArmGoal`): the plan with each
@@ -39,9 +39,9 @@ export function courseArmGoalBase(
   // (`IAutoMovieMotionHumanActionPlan.posture`'s `channels`): demand-driven
   // evaluation of only the required parts, as an engine's animation graph
   // evaluates only its required bones.
-  const demand = (
+  function demand(
     seconds: number,
-  ): readonly AutoMovieMotionHumanChannel[] | undefined => {
+  ): readonly AutoMovieMotionHumanChannel[] | undefined {
     if (!laid()) return undefined;
     const unread: courseArmGoal.Limb[] = [];
     for (const arm of arms) {
@@ -64,7 +64,7 @@ export function courseArmGoalBase(
       (channel: AutoMovieMotionHumanChannel): boolean =>
         !unread.some((limb: courseArmGoal.Limb): boolean => limb === channel),
     );
-  };
+  }
   const base: IAutoMovieMotionHumanActionPlan = {
     ...plan,
     posture: (

@@ -86,16 +86,12 @@ export function regionsOfGlyph(
           at !== index && inside(ring[0]!, other),
       ).length,
   );
-  const regions: Map<
-    number,
-    { outer: IAutoMovieProfilePoint[]; holes: IAutoMovieProfilePoint[][] }
-  > = new Map();
-  const points: (ring: AutoMovieVector2Tuple[]) => IAutoMovieProfilePoint[] = (
-    ring: AutoMovieVector2Tuple[],
-  ): IAutoMovieProfilePoint[] =>
-    ring.map(
+  const regions: Map<number, IRegionsOfGlyphRegionsEntry> = new Map();
+  function points(ring: AutoMovieVector2Tuple[]): IAutoMovieProfilePoint[] {
+    return ring.map(
       ([x, y]: AutoMovieVector2Tuple): IAutoMovieProfilePoint => ({ x, y }),
     );
+  }
   rings.forEach((ring: AutoMovieVector2Tuple[], index: number): void => {
     if (depth[index]! % 2 === 0)
       regions.set(index, { outer: points(ring), holes: [] });
@@ -201,4 +197,9 @@ function inside(
       crossings = !crossings;
   }
   return crossings;
+}
+
+interface IRegionsOfGlyphRegionsEntry {
+  outer: IAutoMovieProfilePoint[];
+  holes: IAutoMovieProfilePoint[][];
 }

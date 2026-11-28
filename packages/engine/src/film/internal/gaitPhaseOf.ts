@@ -10,7 +10,7 @@ import { positiveModulo } from "../../math/internal/positiveModulo";
  * A carried `gaitCycle` is authoritative: it is how a non-looping composite,
  * such as the film ladder's arranged performance, still knows its stride phase,
  * and the answer is `(phaseAt + localTime) mod period`. A cycle with a
- * non-positive or non-finite period, or a non-finite `phaseAt`, answers `null`
+ * non-positive period, or a non-finite `phaseAt`, answers `null`
  * rather than a `NaN` phase. Without a cycle, a looping clip answers `localTime
  * mod duration`, the wrap the motion sampler applies, and a one-shot clip or a
  * looping clip of non-positive duration answers `null`. The phase is in `[0,

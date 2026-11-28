@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, type AutoMovieEngineRigidCarrierSample, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  type AutoMovieEngineRigidCarrierSample,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,6 +10,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
@@ -19,6 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -97,7 +103,10 @@ export namespace placeRideFeet {
     /*
      * Carry the entering goal in the stirrup at the film second.
      */
-    at(film: number, sample?: AutoMovieEngineRigidCarrierSample.IRead): IAutoMovieHumanLimbGoal;
+    at(
+      film: number,
+      sample?: AutoMovieEngineRigidCarrierSample.IRead,
+    ): IAutoMovieHumanLimbGoal;
   }
 
   /*
@@ -181,39 +190,26 @@ export namespace placeRideFeet {
       goal.contact === undefined ||
       site === undefined ||
       !support.prop.affordances?.some(
-        (a: IAutoMovieAffordance): boolean => a.id === id && a.kind === "stirrup",
+        (a: IAutoMovieAffordance): boolean =>
+          a.id === id && a.kind === "stirrup",
       )
     )
       return undefined;
 
-    const bearing = entry.supports.find(
-      (
-        entry: IAutoMovieMotionHumanEntryState.ISupport,
-      ): entry is IAutoMovieMotionHumanEntryState.ISupport & {
-        socket: IRetained["socket"];
-      } => {
-        if (
-          entry.part !== `${side}Foot` ||
-          entry.kind !== "plant" ||
-          entry.support.kind !== "prop" ||
-          entry.support.subject !== support.prop.subject ||
-          entry.support.point !== id
-        )
-          return false;
-
-        const socket = entry.socket;
-        if (socket === undefined || typeof socket === "string")
-          return socket === "ball";
-        return (
-          Number.isFinite(socket.x) &&
-          Number.isFinite(socket.y) &&
-          Number.isFinite(socket.z)
-        );
-      },
-    );
+    const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+      entry.supports.find(
+        (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          entry.part === `${side}Foot` &&
+          entry.kind === "plant" &&
+          entry.support.kind === "prop" &&
+          entry.support.subject === support.prop.subject &&
+          entry.support.point === id &&
+          retainedSocket(entry.socket) !== undefined,
+      );
     if (bearing === undefined) return undefined;
-    const { socket } = bearing;
-    const contact: IAutoMovieVector3 = socket === "ball" ? goal.contact : socket;
+    const socket: IRetained["socket"] = retainedSocket(bearing.socket)!;
+    const contact: IAutoMovieVector3 =
+      socket === "ball" ? goal.contact : socket;
 
     const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
       site.call(support, id, start),
@@ -344,7 +340,10 @@ export namespace placeRideFeet {
       share,
     );
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      AutoMovieEngineVector3.add(goal.point, AutoMovieEngineQuaternion.rotateVector(entry, foot.contact)),
+      AutoMovieEngineVector3.add(
+        goal.point,
+        AutoMovieEngineQuaternion.rotateVector(entry, foot.contact),
+      ),
       target.point,
       share,
     );
@@ -399,7 +398,10 @@ export namespace placeRideFeet {
         const bone: IAutoMovieResolvedBone = placed.get(socket.bone)!;
         const shown: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           bone.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            bone.worldRotation,
+            socket.point,
+          ),
         );
         const gap: number = AutoMovieEngineVector3.distance(
           shown,
@@ -477,9 +479,27 @@ export namespace placeRideFeet {
             frame.position,
             AutoMovieEngineQuaternion.rotateVector(frame.rotation, rest.point),
           ),
-          normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, rest.normal),
+          normal: AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            rest.normal,
+          ),
         };
       },
     };
   }
+}
+
+/*
+ * The foot point a stirrup holds: the ball by name or a point relative to the
+ * ankle; any other sole socket is not held.
+ */
+function retainedSocket(
+  socket: IAutoMovieMotionHumanContactWindow.Socket | undefined,
+): placeRideFeet.IRetained["socket"] | undefined {
+  const selected:
+    | IAutoMovieMotionHumanContactWindow.SocketSelection
+    | undefined = contactWindowSocket(socket);
+  if (selected === undefined) return undefined;
+  if (selected.type === "point") return selected.point;
+  return selected.name === "ball" ? "ball" : undefined;
 }

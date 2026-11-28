@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -50,8 +53,8 @@ export function admitPuckContact(
       body.surfaces.sockets.gripLeft.bone,
       body.surfaces.sockets.gripRight.bone,
     ]);
-  const fittedHands = (at: number): ReturnType<typeof poseBones> =>
-    poseBones(
+  function fittedHands(at: number): ReturnType<typeof poseBones> {
+    return poseBones(
       body,
       resolveHumanPosture.seeded(
         body,
@@ -64,18 +67,21 @@ export function admitPuckContact(
       undefined,
       requested,
     );
+  }
   const entry: ReturnType<typeof poseBones> = fittedHands(closed);
   const impact: ReturnType<typeof poseBones> = fittedHands(seconds);
-  const grip = (side: AutoMovieHumanSide): HumanPropHold.IHand => ({
-    hand: HumanPropHold.frame(body, impact, { side }),
-    offset:
-      context.entry.holds[side] === context.params.stick
-        ? motionHumanHeld(context, side, context.params.stick).frame
-        : HumanPropFrame.relative(
-            HumanPropHold.frame(body, entry, { side }),
-            initial,
-          ),
-  });
+  function grip(side: AutoMovieHumanSide): HumanPropHold.IHand {
+    return {
+      hand: HumanPropHold.frame(body, impact, { side }),
+      offset:
+        context.entry.holds[side] === context.params.stick
+          ? motionHumanHeld(context, side, context.params.stick).frame
+          : HumanPropFrame.relative(
+              HumanPropHold.frame(body, entry, { side }),
+              initial,
+            ),
+    };
+  }
   const fitted: IAutoMovieRigidTransform = HumanPropHold.fit(
     grip("left"),
     grip("right"),

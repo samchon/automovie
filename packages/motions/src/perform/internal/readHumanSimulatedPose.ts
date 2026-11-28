@@ -1,4 +1,9 @@
-import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -90,9 +95,7 @@ export function readHumanSimulatedPose(
 
   // The articulation a joint record stands for; a null angle reads at the
   // clinical rest, the rig angle zero, as forward kinematics reads it.
-  const articulation: (bone: AutoMovieHumanoidBone) => IAutoMovieQuaternion = (
-    bone: AutoMovieHumanoidBone,
-  ): IAutoMovieQuaternion => {
+  function articulation(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion {
     const joint: IAutoMovieJointPose | undefined =
       replaced.get(bone) ?? joints.get(bone);
     return joint === undefined
@@ -102,12 +105,9 @@ export function readHumanSimulatedPose(
           joint.abduction ?? rest(bone, "abduction"),
           joint.twist ?? rest(bone, "twist"),
         ]);
-  };
+  }
 
-  const walk: (bone: IAutoMovieBone, parent: IAutoMovieQuaternion) => void = (
-    bone: IAutoMovieBone,
-    parent: IAutoMovieQuaternion,
-  ): void => {
+  function walk(bone: IAutoMovieBone, parent: IAutoMovieQuaternion): void {
     const solved:
       | IAutoMoviePhysicalFrame["bodies"][string][string]
       | undefined = owned.has(bone.bone) ? frame[bone.bone] : undefined;
@@ -132,7 +132,10 @@ export function readHumanSimulatedPose(
       root = {
         translation: AutoMovieEngineVector3.subtract(
           solved.position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, bone.rest.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            rotation,
+            bone.rest.translation,
+          ),
         ),
         rotation,
         scale: kinematic.root?.scale ?? { x: 1, y: 1, z: 1 },
@@ -150,7 +153,10 @@ export function readHumanSimulatedPose(
         bone.bone,
         AutoMovieEngineQuaternion.multiply(
           parent,
-          AutoMovieEngineQuaternion.multiply(bone.rest.rotation, articulation(bone.bone)),
+          AutoMovieEngineQuaternion.multiply(
+            bone.rest.rotation,
+            articulation(bone.bone),
+          ),
         ),
       );
     } else if (
@@ -187,7 +193,10 @@ export function readHumanSimulatedPose(
           bone.bone,
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.inverse(bone.rest.rotation),
-            AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(parent), shown),
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.inverse(parent),
+              shown,
+            ),
           ),
         );
       replaced.set(bone.bone, { bone: bone.bone, flexion, abduction, twist });
@@ -195,7 +204,10 @@ export function readHumanSimulatedPose(
     } else if (solved !== undefined) {
       const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(bone.rest.rotation),
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(parent), solved.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(parent),
+          solved.rotation,
+        ),
       );
       const [flexion, abduction, twist]: [number, number, number] =
         codec.angles(bone.bone, relative);
@@ -206,15 +218,21 @@ export function readHumanSimulatedPose(
         bone.bone,
         AutoMovieEngineQuaternion.multiply(
           parent,
-          AutoMovieEngineQuaternion.multiply(bone.rest.rotation, articulation(bone.bone)),
+          AutoMovieEngineQuaternion.multiply(
+            bone.rest.rotation,
+            articulation(bone.bone),
+          ),
         ),
       );
     for (const child of body.topology.childrenByParent.get(bone.bone) ?? [])
       walk(child, world.get(bone.bone)!);
-  };
+  }
   for (const bone of body.skeleton.bones)
     if (bone.parent === null)
-      walk(bone, kinematic.root?.rotation ?? AutoMovieEngineQuaternion.identity());
+      walk(
+        bone,
+        kinematic.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+      );
 
   // Unowned joints keep their records; replaced bones absent from the
   // kinematic pose follow it in rig order.
@@ -262,7 +280,10 @@ function mobile(
         joint.parentFrame.rotation,
       ),
     ),
-    AutoMovieEngineQuaternion.multiply(frame[bone]!.rotation, joint.childFrame.rotation),
+    AutoMovieEngineQuaternion.multiply(
+      frame[bone]!.rotation,
+      joint.childFrame.rotation,
+    ),
   );
   const sign: number = q.w < 0 ? -1 : 1;
   const record: IAutoMovieJointPose = {

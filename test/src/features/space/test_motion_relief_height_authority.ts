@@ -1,4 +1,9 @@
-import { AutoMovieEngineWorld, AutoMovieEnginePopulationFormation, AutoMovieEngineSpace, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineFilm,
+  AutoMovieEnginePopulationFormation,
+  AutoMovieEngineSpace,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import {
   type IAutoMovieFormationPlacement,
   IAutoMovieSpace,
@@ -11,11 +16,9 @@ import { TestValidator } from "@nestia/e2e";
 import { makeScriptWrite, makeStagingWrite } from "../internal/filmFixtures";
 import { nclose } from "../internal/predicates";
 
-const v: (x: number, z: number, y?: number) => IAutoMovieVector3 = (
-  x: number,
-  z: number,
-  y: number = 0,
-): IAutoMovieVector3 => ({ x, y, z });
+function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /** Metres of rise per metre of +X, the one number both records are built on. */
 const RISE: number = 0.2;
@@ -29,8 +32,8 @@ const RISE: number = 0.2;
  * function linear in X exactly, which is what lets a hand oracle read `RISE *
  * x` off both records.
  */
-const terrain: () => IAutoMovieWorldSurface = (): IAutoMovieWorldSurface =>
-  AutoMovieEngineWorld.heightfield({
+function terrain(): IAutoMovieWorldSurface {
+  return AutoMovieEngineWorld.heightfield({
     id: "slope",
     polygon: [
       { x: -8, z: -4 },
@@ -45,66 +48,72 @@ const terrain: () => IAutoMovieWorldSurface = (): IAutoMovieWorldSurface =>
     height: (point): number => point.x * RISE,
     walkable: true,
   });
+}
 
 /** The same ground as the patch a shot stages performers and feet on. */
-const reliefSurface: () => IAutoMovieSurface = (): IAutoMovieSurface => ({
-  id: "slope",
-  kind: "floor",
-  polygon: terrain().polygon.map(
-    (point): IAutoMovieVector3 => v(point.x, point.z),
-  ),
-  height: terrain().height,
-});
+function reliefSurface(): IAutoMovieSurface {
+  return {
+    id: "slope",
+    kind: "floor",
+    polygon: terrain().polygon.map(
+      (point): IAutoMovieVector3 => v(point.x, point.z),
+    ),
+    height: terrain().height,
+  };
+}
 
-const reliefSpace: () => IAutoMovieSpace = (): IAutoMovieSpace => ({
-  id: "slope-space",
-  surfaces: [reliefSurface()],
-  walkable: ["slope"],
-});
+function reliefSpace(): IAutoMovieSpace {
+  return {
+    id: "slope-space",
+    surfaces: [reliefSurface()],
+    walkable: ["slope"],
+  };
+}
 
 /** A rank of five abreast at `x` of -4, -2, 0, 2 and 4, standing on `ground`. */
-const rank: (
+function rank(
   ground: readonly IAutoMovieWorldSurface[],
   anchorHeight: number,
-) => IAutoMovieFormationPlacement = (
-  ground: readonly IAutoMovieWorldSurface[],
-  anchorHeight: number,
-): IAutoMovieFormationPlacement => ({
-  id: "rank",
-  count: 5,
-  layout: {
-    kind: "line",
-    ranks: 1,
-    files: 5,
-    spacing: { lateral: 2, depth: 1 },
-  },
-  anchor: { x: 0, y: anchorHeight, z: 0 },
-  facingDeg: 0,
-  seed: 5,
-  ground,
-});
+): IAutoMovieFormationPlacement {
+  return {
+    id: "rank",
+    count: 5,
+    layout: {
+      kind: "line",
+      ranks: 1,
+      files: 5,
+      spacing: { lateral: 2, depth: 1 },
+    },
+    anchor: { x: 0, y: anchorHeight, z: 0 },
+    facingDeg: 0,
+    seed: 5,
+    ground,
+  };
+}
 
 /** A level patch and a ramp, spelled the way every space was spelled before. */
-const anchoredSpace: () => IAutoMovieSpace = (): IAutoMovieSpace => ({
-  id: "yard",
-  surfaces: [
-    {
-      id: "floor",
-      kind: "floor",
-      polygon: [v(-2, -2), v(2, -2), v(2, 2), v(-2, 2)],
-      anchor: { x: 0, y: 0.75, z: 0 },
-      rampTo: null,
-    },
-    {
-      id: "ramp",
-      kind: "ramp",
-      polygon: [v(2, -1), v(6, -1), v(6, 1), v(2, 1)],
-      anchor: { x: 2, y: 0, z: 0 },
-      rampTo: { x: 6, y: 2, z: 0 },
-    },
-  ],
-  walkable: ["floor", "ramp"],
-});
+function anchoredSpace(): IAutoMovieSpace {
+  return {
+    id: "yard",
+    surfaces: [
+      {
+        id: "floor",
+        kind: "floor",
+        polygon: [v(-2, -2), v(2, -2), v(2, 2), v(-2, 2)],
+        anchor: { x: 0, y: 0.75, z: 0 },
+        rampTo: null,
+      },
+      {
+        id: "ramp",
+        kind: "ramp",
+        polygon: [v(2, -1), v(6, -1), v(6, 1), v(2, 1)],
+        anchor: { x: 2, y: 0, z: 0 },
+        rampTo: { x: 6, y: 2, z: 0 },
+      },
+    ],
+    walkable: ["floor", "ramp"],
+  };
+}
 
 /** A level patch whose ramp anchor is simply absent, not written as `null`. */
 const sill: IAutoMovieSurface = {
@@ -157,7 +166,10 @@ export function test_motion_relief_height_authority(): void {
   }
   const formation = rank([world], 0);
   for (let i = 0; i < formation.count; i++) {
-    const point = AutoMovieEnginePopulationFormation.formationSlotPosition(formation, i);
+    const point = AutoMovieEnginePopulationFormation.formationSlotPosition(
+      formation,
+      i,
+    );
     TestValidator.equals(
       "slot stands on staged ground",
       point.y,
@@ -178,10 +190,17 @@ export function test_motion_relief_height_authority(): void {
     [sill, 9, -9, 3],
     [stateless, 3, 4, 0],
   ] as const)
-    TestValidator.equals("anchored height", AutoMovieEngineSpace.surfaceHeightAt(surface, x, z), y);
+    TestValidator.equals(
+      "anchored height",
+      AutoMovieEngineSpace.surfaceHeightAt(surface, x, z),
+      y,
+    );
   TestValidator.equals(
     "outside all surfaces uses the declared fallback",
-    [AutoMovieEngineSpace.spaceGround(space)(50, 50), AutoMovieEngineSpace.spaceGround(space, 7)(50, 50)],
+    [
+      AutoMovieEngineSpace.spaceGround(space)(50, 50),
+      AutoMovieEngineSpace.spaceGround(space, 7)(50, 50),
+    ],
     [0, 7],
   );
   const staged = AutoMovieEngineFilm.stageScene(

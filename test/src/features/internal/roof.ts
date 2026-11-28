@@ -2,21 +2,24 @@ import { AutoMovieEngineGeometry } from "@automovie/engine";
 import { IAutoMovieMesh, type IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Build the architecture test's ridged solid from five oriented faces: a gable at zero ridgeInset and a hip for the tested inset strictly between zero and half the depth. Dimensions are metres and the bottom face lies at Y=0; the helper relies on the production polyhedron builder for admission and tessellation.
+ * Build the architecture test's ridged solid from five oriented faces: a gable
+ * at zero ridgeInset and a hip for the tested inset strictly between zero and
+ * half the depth. Dimensions are metres and the bottom face lies at Y=0; the
+ * helper relies on the production polyhedron builder for admission and
+ * tessellation.
  *
- * Literal face coordinates construct the fixture, while the parent independently checks prism/prismatoid volume and edge closure. Fixed face-count work returns a fresh mesh without caching or retaining the inputs; arbitrary insets and visible roof appearance are outside this fixture's guarantee.
+ * Literal face coordinates construct the fixture, while the parent
+ * independently checks prism/prismatoid volume and edge closure. Fixed
+ * face-count work returns a fresh mesh without caching or retaining the inputs;
+ * arbitrary insets and visible roof appearance are outside this fixture's
+ * guarantee.
  */
-export const roof: (props: {
+export function roof(props: {
   width: number;
   depth: number;
   height: number;
   ridgeInset: number;
-}) => IAutoMovieMesh = (props: {
-  width: number;
-  depth: number;
-  height: number;
-  ridgeInset: number;
-}): IAutoMovieMesh => {
+}): IAutoMovieMesh {
   const b0: IAutoMovieVector3 = {
     x: -props.width / 2,
     y: 0,
@@ -54,4 +57,4 @@ export const roof: (props: {
     [b0, r0, b1],
     [b2, r1, b3],
   ]);
-};
+}

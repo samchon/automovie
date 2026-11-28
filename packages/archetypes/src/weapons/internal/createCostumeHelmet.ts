@@ -1,13 +1,7 @@
-import { AutoMovieArchetypeCostumeHelmet } from "../AutoMovieArchetypeCostumeHelmet";
-import {
-  type AutoMovieArchetype,
-} from "../../core/index";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCostumeHelmet } from "../AutoMovieArchetypeCostumeHelmet";
 import { ArmourHelmet } from "./ArmourHelmet";
 import { CostumeConstruction } from "./CostumeConstruction";
-
 
 /*
  * Worn helmet costume.
@@ -28,11 +22,6 @@ export function createCostumeHelmet(
   AutoMovieArchetypeCostumeHelmet.Affordance,
   AutoMovieArchetypeCostumeHelmet.Dimension
 > {
-  const kind: AutoMovieArchetypeCostumeHelmet.Kind = ArchetypeDraw.choice(
-    "armour",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeCostumeHelmet.KINDS,
-  );
+  const kind: AutoMovieArchetypeCostumeHelmet.Kind = params.kind;
   return CostumeConstruction(kind, params, seed, ArmourHelmet);
 }

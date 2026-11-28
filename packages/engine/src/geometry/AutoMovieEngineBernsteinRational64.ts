@@ -47,7 +47,7 @@ export namespace AutoMovieEngineBernsteinRational64 {
   ): AutoMovieVector3Tuple {
     const n: AutoMovieVector3Tuple = B.value(r.numerator, t),
       q: number = B.scalar(r.denominator, t);
-    if (!(q > 0)) throw new Error("Nonpositive actual rational denominator");
+    if (q <= 0) throw new Error("Nonpositive actual rational denominator");
     return derivative
       ? V.scale(
           V.sub(
@@ -69,7 +69,7 @@ export namespace AutoMovieEngineBernsteinRational64 {
   ): number {
     const n: number = B.scalar(r.numerator, t),
       q: number = B.scalar(r.denominator, t);
-    if (!(q > 0)) throw new Error("Nonpositive scalar denominator");
+    if (q <= 0) throw new Error("Nonpositive scalar denominator");
     return derivative
       ? (B.scalar(B.dScalar(r.numerator), t) * q -
           n * B.scalar(B.dScalar(r.denominator), t)) /
@@ -86,7 +86,7 @@ export namespace AutoMovieEngineBernsteinRational64 {
     da: number,
     db: number,
   ): IAutoMovieRationalBernsteinScalar64 {
-    if (!(a > 0 && b > 0))
+    if (a <= 0 || b <= 0)
       throw new Error("Positive transition endpoints required");
     const p: number = da > 0 ? 2 * a : da < 0 ? a / 2 : a,
       q: number = db > 0 ? b / 2 : db < 0 ? 2 * b : b;

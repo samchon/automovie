@@ -13,7 +13,8 @@ import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCo
 export function validateProfileCapabilities(
   props: IAutoMovieValidateProfileCapabilities.IProps,
 ): IAutoMovieValidation {
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const profileIds: Set<string> = new Set<string>();
   for (const [profileIndex, profile] of props.profiles.entries()) {
     const path: string = `$input.profiles[${profileIndex}]`;
@@ -98,20 +99,15 @@ export function validateProfileCapabilities(
  *
  * Only collector rows remain and no name registry is retained.
  */
-const nonBlank: (
+function nonBlank(
   value: string,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  value: string,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (value.trim().length === 0)
     collector.push("type", path, `${label} must be non-blank`, value);
-};
+}
 
 /*
  * Report an already-seen string, then record it in the supplied set.
@@ -129,30 +125,24 @@ const nonBlank: (
  * The caller owns/releases the set and diagnostics; no global registry is
  * created.
  */
-const unique: (
+function unique(
   seen: Set<string>,
   value: string,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  seen: Set<string>,
-  value: string,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (seen.has(value))
     collector.push("type", path, `${label} must be unique`, value);
   seen.add(value);
-};
+}
 
 /*
- * Require finite positive capability mass/durability values.
+ * Require positive capability mass/durability values.
  *
  * One scalar owner serves payload and destruction metadata.
  *
- * Explicit zero/negative/nonfinite values are refused rather than replaced.
+ * Explicit zero/negative values are refused rather than replaced.
  *
  * Strict positivity and field-relative diagnostics are stated.
  *
@@ -162,28 +152,18 @@ const unique: (
  *
  * Only collector rows remain with no simulated response state.
  */
-const positive: (
+function positive(
   value: number,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (value <= 0)
-    collector.push(
-      "range",
-      path,
-      `${label} must be finite and positive`,
-      value,
-    );
-};
+    collector.push("range", path, `${label} must be positive`, value);
+}
 
 /*
- * Require finite coefficients in(0,1] as resolveImpact admits.
+ * Require coefficients in(0,1] as resolveImpact admits.
  *
  * The trait gate aligns its hardness/penetrability domain with the response
  * owner.
@@ -198,25 +178,15 @@ const positive: (
  *
  * Only diagnostics remain; no impact simulation or native body is acquired.
  */
-const unitPositive: (
+function unitPositive(
   value: number,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (value <= 0 || value > 1)
-    collector.push(
-      "range",
-      path,
-      `${label} must be finite and within (0, 1]`,
-      value,
-    );
-};
+    collector.push("range", path, `${label} must be within (0, 1]`, value);
+}
 
 /*
  * Delegate a finite inclusive scalar interval to collector.range.
@@ -234,28 +204,23 @@ const unitPositive: (
  *
  * Only caller-owned diagnostics remain and no resource is retained.
  */
-const bounded: (
+function bounded(
   value: number,
   min: number,
   max: number,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number,
-  min: number,
-  max: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => collector.range(path, value, min, max, label);
+): void {
+  return collector.range(path, value, min, max, label);
+}
 
 /*
  * Require an integer within inclusive supplied seat-count bounds.
  *
  * Mountable metadata owns1..1024 while the predicate owns integer admission.
  *
- * Fractional/nonfinite values are refused, not rounded into capacity.
+ * Fractional values are refused, not rounded into capacity.
  *
  * Inclusive boundaries and original actual value are explicit.
  *
@@ -265,21 +230,14 @@ const bounded: (
  *
  * Only collector faults remain; no seating allocation or mount host starts.
  */
-const integer: (
+function integer(
   value: number,
   min: number,
   max: number,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number,
-  min: number,
-  max: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (value < min || value > max)
     collector.push(
       "range",
@@ -287,4 +245,4 @@ const integer: (
       `${label} must be an integer within [${min}, ${max}]`,
       value,
     );
-};
+}

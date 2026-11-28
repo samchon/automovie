@@ -29,3 +29,4 @@ The upper side contains local ring indices into the section at k and retains the
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The field retains a prior omission reason or records the first failing incident ring or a later slit failure.
+

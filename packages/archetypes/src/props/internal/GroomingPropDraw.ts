@@ -1,21 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CARE_ITEM_BANDS } from "../constants/CARE_ITEM_BANDS";
 import { GroomingPropDrawData } from "./GroomingPropDrawData";
 
 /** Admits personal-care measurements and builds the shared handle and head. */
 export namespace GroomingPropDraw {
-  /**
-   * Saved selectors for the tissue, comb, toothbrush, tube, razor and lipstick.
-   */
+  /** Saved selectors for the tissue, comb, toothbrush, tube, razor and lipstick. */
   export type Kind =
     | "tissue"
     | "comb"
@@ -52,14 +48,12 @@ export namespace GroomingPropDraw {
   /** Estimated exposed Z length of the lipstick bullet, 0.015 metres. */
   export const BULLET: number = 0.015;
 
-  /**
-   * Holds and working faces shared across the care items, plus the tube's cap.
-   */
+  /** Holds and working faces shared across the care items, plus the tube's cap. */
   export type Affordance = "grip" | "face" | "cap";
 
   /**
-   * Length follows Z. Width measures a span or diameter depending on the
-   * kind. Geometry uses metres and mass uses kilograms.
+   * Length follows Z. Width measures a span or diameter depending on the kind.
+   * Geometry uses metres and mass uses kilograms.
    */
   export type Dimension = "length" | "width" | "thickness" | "mass";
 
@@ -74,16 +68,25 @@ export namespace GroomingPropDraw {
   };
 
   /**
-   * Saved kind and optional scene ID, finite band settings and applicable model.
+   * Saved kind and optional scene ID, finite band settings and applicable
+   * model.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
     /** Selects the prop builder and its admitted measurement records. */
-    kind: Kind;
+    kind: K;
 
     /**
-     * Selects a tube diameter or whole razor model when that kind owns a catalogue.
+     * Selects a tube diameter or whole razor model when that kind owns a
+     * catalogue.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** Scene object ID, defaulting to `careItem`. */
     id?: string;
@@ -93,33 +96,45 @@ export namespace GroomingPropDraw {
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
   /**
-   * Recorded Alltub diameter identifiers and the Edwin Jagger and Gillette Mach3 model identifiers.
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
    */
-  export type Model =
-    | "alltub13_5"
-    | "alltub19"
-    | "alltub22"
-    | "alltub25"
-    | "alltub28"
-    | "alltub30"
-    | "alltub35"
-    | "alltub38"
-    | "alltub40"
-    | "alltub50"
-    | "edwinJagger"
-    | "gilletteMach3";
+  export interface IKindModels {
+    tissue: never;
+    comb: never;
+    toothbrush: never;
+    tube:
+      | "alltub13_5"
+      | "alltub19"
+      | "alltub22"
+      | "alltub25"
+      | "alltub28"
+      | "alltub30"
+      | "alltub35"
+      | "alltub38"
+      | "alltub40"
+      | "alltub50";
+    razor: "edwinJagger" | "gilletteMach3";
+    lipstick: never;
+  }
 
   /**
-   * Recorded Alltub widths and paired razor lengths and masses. Each
-   * kind uses its first row when model and seed are omitted.
+   * Recorded Alltub diameter identifiers and the Edwin Jagger and Gillette
+   * Mach3 model identifiers.
+   */
+  export type Model = IKindModels[Kind];
+
+  /**
+   * Recorded Alltub widths and paired razor lengths and masses. Each kind uses
+   * its first row when model and seed are omitted.
    *
    * @see https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf
    * @see https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html
    * @see https://www.toolsofmen.com/?p=46812
    */
-  export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Partial<Record<Model, Figures>>>>>
-  > = {
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = {
     tube: {
       alltub13_5: { width: 0.0135 },
       alltub19: { width: 0.019 },
@@ -141,9 +156,7 @@ export namespace GroomingPropDraw {
     },
   };
 
-  /**
-   * Metre-valued length bands indexed by the selected Alltub diameter model.
-   */
+  /** Metre-valued length bands indexed by the selected Alltub diameter model. */
   export const TUBE_LENGTHS: Readonly<
     Partial<Record<Model, IAutoMovieArchetypeBand>>
   > = {
@@ -200,7 +213,8 @@ export namespace GroomingPropDraw {
   };
 
   /**
-   * Applicable free measurements by kind. A selected tube model supplies the length band.
+   * Applicable free measurements by kind. A selected tube model supplies the
+   * length band.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
@@ -208,13 +222,12 @@ export namespace GroomingPropDraw {
 
   /** Builder and admitted dimensions derived from the same draw. */
   export interface IPrepareResult<Id extends Affordance> {
-    /**
-     * Empty geometry builder with the saved ID, material and draw provenance.
-     */
+    /** Empty geometry builder with the saved ID, material and draw provenance. */
     builder: AutoMovieArchetypeBuilder<Id, Dimension>;
 
     /**
-     * Finite applicable values from the model and dimensions admitted for the selected kind.
+     * Applicable values from the model and dimensions admitted for the selected
+     * kind.
      */
     d: Partial<Record<Dimension, number>>;
   }
@@ -222,14 +235,16 @@ export namespace GroomingPropDraw {
   /**
    * Admit one personal-care record and return its ready geometry builder.
    *
-   * The tube model sets width and selects a compatible length band. A
-   * razor model specifies its length and mass together.
+   * The tube model sets width and selects a compatible length band. A razor
+   * model specifies its length and mass together.
    *
    * @param kind Selector whose measurement tables apply.
    * @param params Optional ID, applicable finite measurements and model.
    * @param seed Numeric seed for omitted values and model choice.
-   * @returns A builder carrying the same provenance as the returned measurements.
-   * @throws {AutoMovieArchetypeRefusal} If a model or fixed value is inadmissible.
+   * @returns A builder carrying the same provenance as the returned
+   *   measurements.
+   * @throws {AutoMovieArchetypeRefusal} If a model or fixed value is
+   *   inadmissible.
    */
   export function prepare<Id extends Affordance>(
     kind: Kind,
@@ -244,10 +259,11 @@ export namespace GroomingPropDraw {
         params,
       );
     // A tube is one of Alltub's diameters, its length drawn in that diameter's own range; a razor one of the two razors read, whole.
-    const model: {
-      name: Model | undefined;
-      figures: Figures;
-    } = draw.model<Model>("model", params.model, MODELS[kind]);
+    const model: IPrepareModel = draw.model<Model>(
+      "model",
+      params.model,
+      MODELS[kind],
+    );
     // The model's own range bands its length, so the author's length is checked in it.
     const range: IAutoMovieArchetypeBand | undefined =
       model.name === undefined ? undefined : TUBE_LENGTHS[model.name];
@@ -268,9 +284,7 @@ export namespace GroomingPropDraw {
     return { builder, d };
   }
 
-  /**
-   * The two contacts supplied by the shared toothbrush and razor head builder.
-   */
+  /** The two contacts supplied by the shared toothbrush and razor head builder. */
   export type AddHeadContact = "grip" | "face";
 
   /** Metric geometry for the cylindrical handle and flat working head. */
@@ -300,8 +314,8 @@ export namespace GroomingPropDraw {
   /**
    * Construct a cylindrical handle and flat rectangular working head.
    *
-   * The butt lies at Z zero and the head ends at the overall Z length.
-   * The handle grip and working face both point toward `+Y`.
+   * The butt lies at Z zero and the head ends at the overall Z length. The
+   * handle grip and working face both point toward `+Y`.
    *
    * @param builder The prepared prop with its adopted measurement record.
    * @param dimensions Overall length, handle diameter and head size in metres.
@@ -351,6 +365,11 @@ export namespace GroomingPropDraw {
       width: across,
       depth: head,
     });
+  }
+
+  interface IPrepareModel {
+    name: Model | undefined;
+    figures: Figures;
   }
 }
 

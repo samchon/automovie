@@ -28,9 +28,9 @@ import { stepSubdivisionRing } from "./stepSubdivisionRing";
  * Returns: The limit point and two vectors spanning the tangent plane,
  * unoriented.
  */
-export const subdivisionRingEigenbasis = (
+export function subdivisionRingEigenbasis(
   ring: IAutoMovieSubdivisionRing,
-): IAutoMovieSubdivisionRingEigenbasis.IResult => {
+): IAutoMovieSubdivisionRingEigenbasis.IResult {
   const points: number[] = [...ring.centre, ...ring.edges, ...ring.diagonals];
   const size: number = points.length / 3;
   const matrix: number[][] = [];
@@ -51,14 +51,12 @@ export const subdivisionRingEigenbasis = (
     for (let i: number = 0; i < size; ++i)
       (matrix[i] ??= [])[j] = column[i * 3]!;
   }
-  const times: (w: readonly number[]) => number[] = (
-    w: readonly number[],
-  ): number[] => {
+  function times(w: readonly number[]): number[] {
     const out: number[] = new Array<number>(size).fill(0);
     for (let i: number = 0; i < size; ++i)
       for (let j: number = 0; j < size; ++j) out[j]! += w[i]! * matrix[i]![j]!;
     return out;
-  };
+  }
 
   let limit: number[] = new Array<number>(size).fill(0);
   limit[0] = 1;
@@ -77,18 +75,17 @@ export const subdivisionRingEigenbasis = (
       second.map((x: number, i: number): number => x - along * first[i]!),
     );
   }
-  const apply: (w: readonly number[]) => number[] = (
-    w: readonly number[],
-  ): number[] =>
-    [0, 1, 2].map((axis: number): number =>
+  function apply(w: readonly number[]): number[] {
+    return [0, 1, 2].map((axis: number): number =>
       w.reduce(
         (sum: number, x: number, i: number): number =>
           sum + x * points[i * 3 + axis]!,
         0,
       ),
     );
+  }
   return { limit: apply(limit), tangents: [apply(first), apply(second)] };
-};
+}
 
 /*
  * Iterations of both eigenvector searches.
@@ -98,29 +95,26 @@ const EIGEN_STEPS: number = 512;
 /*
  * The mask minus its mean, so its weights sum to zero.
  */
-const zeroSum: (w: readonly number[]) => number[] = (
-  w: readonly number[],
-): number[] => {
+function zeroSum(w: readonly number[]): number[] {
   const mean: number =
     w.reduce((a: number, b: number): number => a + b, 0) / w.length;
   return w.map((x: number): number => x - mean);
-};
+}
 
 /*
  * The dot product of two masks.
  */
-const dot: (a: readonly number[], b: readonly number[]) => number = (
-  a: readonly number[],
-  b: readonly number[],
-): number =>
-  a.reduce((sum: number, x: number, i: number): number => sum + x * b[i]!, 0);
+function dot(a: readonly number[], b: readonly number[]): number {
+  return a.reduce(
+    (sum: number, x: number, i: number): number => sum + x * b[i]!,
+    0,
+  );
+}
 
 /*
  * The mask scaled to unit Euclidean length.
  */
-const normalise: (w: readonly number[]) => number[] = (
-  w: readonly number[],
-): number[] => {
+function normalise(w: readonly number[]): number[] {
   const size: number = Math.sqrt(dot(w, w));
   return w.map((x: number): number => x / size);
-};
+}

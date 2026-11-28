@@ -21,13 +21,15 @@ export function fieldThrowKeys(
   event: IAutoMovieMotionHumanFieldThrow.Event,
   side: AutoMovieHumanSide,
 ): fieldThrowKeys.IKeys {
-  const arm = (
+  function arm(
     throwing: IAutoMovieMotionHumanExerciseKey.ILimb,
     free: IAutoMovieMotionHumanExerciseKey.ILimb,
   ): [
     IAutoMovieMotionHumanExerciseKey.ILimb,
     IAutoMovieMotionHumanExerciseKey.ILimb,
-  ] => (side === "left" ? [throwing, free] : [free, throwing]);
+  ] {
+    return side === "left" ? [throwing, free] : [free, throwing];
+  }
   const wind: IAutoMovieMotionHumanExerciseKey.IKey =
     event === "shot"
       ? ExerciseKey.from(

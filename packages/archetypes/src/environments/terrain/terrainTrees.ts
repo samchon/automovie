@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -33,10 +32,7 @@ export function terrainTrees(
 ): Required<
   Pick<IAutoMovieEnvironmentContribution, "instanceSets" | "models">
 > {
-  const output: {
-    instanceSets: IAutoMovieInstanceSetDesign[];
-    models: IAutoMovieModel[];
-  } = { instanceSets: [], models: [] };
+  const output: ITerrainTreesOutput = { instanceSets: [], models: [] };
   const origin: IAutoMovieVector3 = context.frame.translation;
   for (const [name, trees] of Object.entries(recipe.trees ?? {})) {
     const id: string = `${context.id}/trees/${name}`;
@@ -49,7 +45,7 @@ export function terrainTrees(
       trees.count > 100_000
     )
       throw new Error(
-        `Terrain trees "${id}" need finite geometry, positive radius and scale, and a count from one to 100,000.`,
+        `Terrain trees "${id}" need geometry, positive radius and scale, and a count from one to 100,000.`,
       );
     const seed: string = AutoMovieEngineRandom.deriveSeed(
       String(context.seed ?? 0),
@@ -57,10 +53,11 @@ export function terrainTrees(
       name,
     );
     const modelId: string = `${id}/prototype`;
-    const prototype: ReturnType<typeof AutoMovieArchetypeTree.create> = AutoMovieArchetypeTree.create(
-      { id: modelId, kind: "whiteOak" },
-      deriveArchetypeSeed(context.seed ?? 0, "trees", name),
-    );
+    const prototype: ReturnType<typeof AutoMovieArchetypeTree.create> =
+      AutoMovieArchetypeTree.create(
+        { id: modelId, kind: "whiteOak" },
+        deriveArchetypeSeed(context.seed ?? 0, "trees", name),
+      );
     const radius: number =
       trees.radius + (prototype.dimensions.dbh! * scale) / 2;
     if (
@@ -95,4 +92,9 @@ export function terrainTrees(
     });
   }
   return output;
+}
+
+interface ITerrainTreesOutput {
+  instanceSets: IAutoMovieInstanceSetDesign[];
+  models: IAutoMovieModel[];
 }

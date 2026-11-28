@@ -4,7 +4,7 @@ import type { IAutoMovieSubdivisionVertexMask } from "./IAutoMovieSubdivisionVer
  * New Catmull-Clark points and the parent-vertex masks used to compute them.
  *
  * Packed XYZ positions retain local metres and are ordered by parent vertex,
- * edge and face. Supply admitted topology and its aligned finite positions.
+ * edge and face. Supply admitted topology and its aligned positions.
  */
 export namespace IAutoMovieRefineSubdivisionPoints {
   /**

@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
@@ -27,10 +28,10 @@ import { solidJoinNormalCheck } from "./construction/internal/solidJoinNormalChe
  * and prior admission remain unresolved at the pretracing caller.
  *
  * A supplied curve may be a declared loop both surfaces share
- * (`AutoMovieEngineSolidSharedCurve`), tangential over part of its turn. Its `toward`
- * reader then names each rail's side at every point, which the normals cannot
- * where they are parallel; the rails, the ribbons and every check here are
- * otherwise the traced join's own.
+ * (`AutoMovieEngineSolidSharedCurve`), tangential over part of its turn. Its
+ * `toward` reader then names each rail's side at every point, which the normals
+ * cannot where they are parallel; the rails, the ribbons and every check here
+ * are otherwise the traced join's own.
  */
 export namespace AutoMovieEngineSolidJoin {
   /** Shares of each column read by the fold check. */
@@ -54,25 +55,22 @@ export namespace AutoMovieEngineSolidJoin {
     const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
       ...traced.diagnostics,
     ];
-    const producer: string = `solid.join.${input.part.name}.${input.host.name}`;
     const host: IAutoMovieSolidAtlas = AutoMovieEngineSolidIntersection.atlas(
       input.host,
     );
+    const producer: string = `solid.join.${input.part.name}.${host.name}`;
 
     /*
      * Append this failed premise without claiming rollback of any caller-owned
      * body.
      */
-    const fail: (
+    function fail(
       contract: string,
       detail: string,
-    ) => IAutoMovieSolidJoin.IResult = (
-      contract: string,
-      detail: string,
-    ): IAutoMovieSolidJoin.IResult => {
+    ): IAutoMovieSolidJoin.IResult {
       diagnostics.push({ producer, level: 6, contract, detail });
       return { join: null, diagnostics };
-    };
+    }
     if (traced.curve === null) return { join: null, diagnostics };
     if (diagnostics.length !== 0) return { join: null, diagnostics };
     const curve: IAutoMovieSolidIntersection.ICurve = traced.curve;
@@ -82,6 +80,23 @@ export namespace AutoMovieEngineSolidJoin {
       input.parameter === undefined || input.parameter.kind === "phase"
         ? "station"
         : "square";
+    const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
+    const partWidth:
+      | IAutoMovieSolidJoin.IWidthLaw
+      | IAutoMovieSolidRail.IStation =
+      typeof width === "function"
+        ? {
+            type: "sampled",
+            width: (t: number): number => width.call(input.width, t),
+          }
+        : width.type === undefined
+          ? { type: "station", station: width.station }
+          : width;
+    function widthAt(t: number): IAutoMovieSolidRail.IPartWidth {
+      return partWidth.type === "sampled"
+        ? { type: "chord", chord: partWidth.width(t) }
+        : partWidth;
+    }
 
     // Rails by parameter, solved once: the join's checks, the blend's columns and the clip ask for the same
     // parameters (the traced points' and the columns', bitwise the same values), and callers only read them.
@@ -109,9 +124,7 @@ export namespace AutoMovieEngineSolidJoin {
               host,
               p,
               keep,
-              typeof input.width.part === "function"
-                ? input.width.part(t)
-                : input.width.part,
+              widthAt(t),
               input.width.host(t),
               mode,
               sides,
@@ -134,9 +147,7 @@ export namespace AutoMovieEngineSolidJoin {
             host,
             p,
             keep,
-            typeof input.width.part === "function"
-              ? input.width.part(t)
-              : input.width.part,
+            widthAt(t),
             input.width.host(t),
             mode,
             input.toward?.(p) ?? undefined,
@@ -147,7 +158,7 @@ export namespace AutoMovieEngineSolidJoin {
      * Why the column at t is missing: the rail's failed premise and its
      * quantities, or the ribbons when the rail solved.
      */
-    const missing = (t: number): string => {
+    function missing(t: number): string {
       const read: IAutoMovieSolidRail.IExplanation | null = explain(t);
       if (read === null) return "the curve has no point there";
       const numbers: string = Object.entries(read.quantities)
@@ -159,7 +170,7 @@ export namespace AutoMovieEngineSolidJoin {
       return read.refusal === null
         ? `the rails solved but their ribbons did not (${numbers})`
         : `${read.refusal} (${numbers})`;
-    };
+    }
 
     /*
      * Rebuild both surface ribbons at the cached rail; columns themselves are
@@ -200,14 +211,19 @@ export namespace AutoMovieEngineSolidJoin {
           "rails",
           `no rail at t ${p.t} (host width ${input.width.host(p.t)} mm): ${missing(p.t)}`,
         );
-      const outside: string | null =
-        AutoMovieEngineSolidIntersection.beyond(input.part, c.rail.s) ??
-        AutoMovieEngineSolidIntersection.beyond(
-          host.faces[c.rail.hostFace]!,
-          c.rail.host[0],
+      const partDomain: IAutoMovieResult<void> =
+        AutoMovieEngineSolidIntersection.beyond(input.part, c.rail.s);
+      const domain: IAutoMovieResult<void> = !partDomain.success
+        ? partDomain
+        : AutoMovieEngineSolidIntersection.beyond(
+            host.faces[c.rail.hostFace]!,
+            c.rail.host[0],
+          );
+      if (!domain.success)
+        return fail(
+          "inside the layers",
+          `the rails at t ${p.t}: ${domain.reason}`,
         );
-      if (outside !== null)
-        return fail("inside the layers", `the rails at t ${p.t}: ${outside}`);
       columns.push(c);
     }
 
@@ -251,9 +267,9 @@ export namespace AutoMovieEngineSolidJoin {
      */
     const widths: IAutoMovieSolidJoin.IJoin["widths"] = (
       t: number,
-    ): { host: number; part: number | null } => ({
+    ): ICreateWidthsResult => ({
       host: input.width.host(t),
-      part: typeof input.width.part === "function" ? input.width.part(t) : null,
+      part: partWidth.type === "sampled" ? partWidth.width(t) : null,
     });
     return {
       join: {
@@ -317,6 +333,11 @@ export namespace AutoMovieEngineSolidJoin {
       ) as AutoMovieVector3Tuple,
     };
   }
+
+  interface ICreateWidthsResult {
+    host: number;
+    part: number | null;
+  }
 }
 
 /*
@@ -328,5 +349,7 @@ const {
   cross,
   norm,
   sub,
-}: Pick<typeof AutoMovieEngineSolidVector, "combine" | "cross" | "norm" | "sub"> =
-  AutoMovieEngineSolidVector;
+}: Pick<
+  typeof AutoMovieEngineSolidVector,
+  "combine" | "cross" | "norm" | "sub"
+> = AutoMovieEngineSolidVector;

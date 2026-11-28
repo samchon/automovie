@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  prepareHumanShapeBlend
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanShapeBlend";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanShapeBlend } from "../../../../../packages/motions/src/posture/internal/prepareHumanShapeBlend";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of one product and sum per angle, degrees. */
@@ -32,14 +30,17 @@ export function test_motions_posture_prepare_human_shape_blend(): void {
       { leftIndexProximal: [0, 10, -20], leftThumbProximal: [8, 0, 0] },
       { leftIndexProximal: [40, 30, 20], leftMiddleProximal: [60, 0, 0] },
     );
-  const close = (
+  function close(
     angles: readonly [number, number, number] | undefined,
     expected: readonly [number, number, number],
-  ): boolean =>
-    angles !== undefined &&
-    angles.every((v: number, i: number): boolean =>
-      nclose(v, expected[i]!, ROUNDING),
+  ): boolean {
+    return (
+      angles !== undefined &&
+      angles.every((v: number, i: number): boolean =>
+        nclose(v, expected[i]!, ROUNDING),
+      )
     );
+  }
 
   // 1. The ends.
   TestValidator.predicate(

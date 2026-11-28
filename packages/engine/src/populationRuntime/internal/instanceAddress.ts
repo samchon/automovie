@@ -15,13 +15,13 @@ import {
  * Parameter slot: Zero-based member slot.
  * Returns: The member's address.
  */
-export const instanceAddress = (
+export function instanceAddress(
   set: IAutoMovieCompiledInstanceSet,
   slot: number,
-): string => {
+): string {
   const explicit: IAutoMovieExplicitInstanceTransform | undefined =
     set.layout.kind === "explicit" ? set.layout.transforms[slot] : undefined;
   return explicit === undefined
     ? `instance:${set.id}:slot:${String(slot).padStart(6, "0")}`
     : `instance:${set.id}:${explicit.id}`;
-};
+}

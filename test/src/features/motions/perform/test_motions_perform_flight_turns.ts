@@ -5,14 +5,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanPerformanceFlightRotation
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceFlightRotation";
-import {
-  HumanPerformanceStagedFlightRotation
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceStagedFlightRotation";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPerformanceFlightRotation } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceFlightRotation";
+import { HumanPerformanceStagedFlightRotation } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceStagedFlightRotation";
 import { vclose } from "../../internal/vclose";
 
 /** Rounding of a few quaternion products and one slerp. */
@@ -101,8 +97,8 @@ export function test_motions_perform_flight_turns(): void {
   );
 
   // 1. The centre and the start.
-  const plain = (start: number): IAutoMovieHumanPostureRotation =>
-    HumanPerformanceFlightRotation({
+  function plain(start: number): IAutoMovieHumanPostureRotation {
+    return HumanPerformanceFlightRotation({
       start,
       t0: 1,
       t1: 2,
@@ -114,6 +110,7 @@ export function test_motions_perform_flight_turns(): void {
         root: IAutoMovieQuaternion,
       ): IAutoMovieQuaternion => root,
     })(1.125 - start);
+  }
   TestValidator.predicate(
     "the centre lerped and no turn",
     vclose(plain(0).about, { x: 0, y: 1.15, z: 0 }, ROUNDING) &&
@@ -122,7 +119,10 @@ export function test_motions_perform_flight_turns(): void {
   );
 
   // 2. A heading.
-  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(Y, 90);
+  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    Y,
+    90,
+  );
   TestValidator.predicate(
     "the somersault in the body's heading",
     same(
@@ -174,7 +174,10 @@ export function test_motions_perform_flight_turns(): void {
     "the turn about the slerped heading",
     same(
       turning(1.125).turn,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 }, 45),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 },
+        45,
+      ),
     ),
   );
 }

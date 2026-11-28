@@ -22,11 +22,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -206,7 +206,7 @@ export namespace closeStrike {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanCloseStrike.IParams = context.params;
-    if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
+    if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
       throw new Error("A feint shows a share of the delivery in (0, 1)");
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -234,19 +234,20 @@ export namespace closeStrike {
     ]);
     const reached: number = p.feint === undefined ? 1 : p.feint;
     const take: number = TAKE * shown;
-    const drive = (seconds: number): number =>
-      closeStrike.drive(
+    function drive(seconds: number): number {
+      return closeStrike.drive(
         seconds,
         shown,
         recoil,
         reached,
         p.technique === "headbutt",
       );
+    }
 
     // The geometry reads the target as the placed performance shows it: the
     // plan solves it when it is prepared, as the punch's is, and each read
     // before that builds it cold on the performance as placed so far.
-    const make = (): IAutoMovieMotionHumanActionPlan => {
+    function make(): IAutoMovieMotionHumanActionPlan {
       // The target, the line and the effector's travel at contact.
       const target: IAutoMovieVector3 = StrikingTarget.aim(
         context,
@@ -289,34 +290,40 @@ export namespace closeStrike {
       // A planted turn pivots the rear foot on its ball.
       const pivoting: boolean =
         !spinning && turn !== 0 && p.technique !== "headbutt";
-      const spun = (seconds: number): number =>
-        spin *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, seconds / shown),
+      function spun(seconds: number): number {
+        return (
+          spin *
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            Math.min(1, seconds / shown),
+          )
         );
-      const motion = (
+      }
+      function motion(
         lean: number,
         shift: IAutoMovieVector3,
-      ): CloseStrikeLegs.IMotion => ({
-        duration,
-        turn,
-        lean,
-        shift,
-        share: drive,
-        spin: spinning ? spun : (): number => 0,
-        pivot: pivoting,
-      });
+      ): CloseStrikeLegs.IMotion {
+        return {
+          duration,
+          turn,
+          lean,
+          shift,
+          share: drive,
+          spin: spinning ? spun : (): number => 0,
+          pivot: pivoting,
+        };
+      }
       const feet: ReturnType<typeof StrikingTarget.feet> = StrikingTarget.feet(
         context.entry,
       );
       // The room the person struck leaves the hips: the horizontal distance
       // to the struck point, which stands over their trunk, less two
       // pelvises' depth (`HIPS`).
-      const room = (): number =>
-        p.at.kind !== "person"
+      function room(): number {
+        return p.at.kind !== "person"
           ? Number.POSITIVE_INFINITY
           : Math.hypot(target.x - entry.root.x, target.z - entry.root.z) -
-            HIPS * body.measure.stature;
+              HIPS * body.measure.stature;
+      }
       const landing: CloseStrikeReach.ILanding = CloseStrikeReach(
         body,
         p.technique,
@@ -469,7 +476,11 @@ export namespace closeStrike {
                   rotation:
                     from.rotation === undefined
                       ? arm.rotation
-                      : AutoMovieEngineQuaternion.slerp(from.rotation, arm.rotation, w),
+                      : AutoMovieEngineQuaternion.slerp(
+                          from.rotation,
+                          arm.rotation,
+                          w,
+                        ),
                 },
               },
             };
@@ -513,7 +524,10 @@ export namespace closeStrike {
                 APPROACH *
                 (1 -
                   Math.min(1, Math.max(0, seconds - delay) / (shown - delay)));
-              const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(travel, -behind);
+              const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+                travel,
+                -behind,
+              );
               return {
                 surface: arm.surface,
                 shape: "fist",
@@ -543,10 +557,12 @@ export namespace closeStrike {
         clock,
         primitives,
       });
-    };
+    }
     const shape: motionPrepared.IValue<IAutoMovieMotionHumanActionPlan> =
       motionPrepared(make);
-    const build = (): IAutoMovieMotionHumanActionPlan => shape.read();
+    function build(): IAutoMovieMotionHumanActionPlan {
+      return shape.read();
+    }
     const events: IAutoMovieMotionHumanActionPlan["events"] = clock.events();
     return {
       duration,

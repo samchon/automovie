@@ -15,18 +15,22 @@ import type { IAutoMovieProductionAudioAssetIdentityBase } from "./IAutoMoviePro
 export type IAutoMovieProductionAudioAssetIdentity =
   IAutoMovieProductionAudioAssetIdentityBase &
     (
-      | {
-          /** A deterministic guide stem with no decoded source. */
-          kind: "placeholder-audio-stem";
-        }
-      | {
-          /** A decoded RIFF/WAVE source. */
-          kind: "wave";
-
-          /** The WAVE declaration the decoder read, before processing. */
-          sourceFormat: IAutoMovieProductionWaveSourceFormat;
-
-          /** The conversion the decoder applied to produce mixer input. */
-          processing: IAutoMovieProductionAudioProcessing;
-        }
+      | IAutoMovieProductionAudioAssetIdentity.IPlaceholderStem
+      | IAutoMovieProductionAudioAssetIdentity.IWaveSource
     );
+
+export namespace IAutoMovieProductionAudioAssetIdentity {
+  export interface IPlaceholderStem {
+    /** A deterministic guide stem with no decoded source. */
+    kind: "placeholder-audio-stem";
+  }
+
+  export interface IWaveSource {
+    /** A decoded RIFF/WAVE source. */
+    kind: "wave";
+    /** The WAVE declaration the decoder read, before processing. */
+    sourceFormat: IAutoMovieProductionWaveSourceFormat;
+    /** The conversion the decoder applied to produce mixer input. */
+    processing: IAutoMovieProductionAudioProcessing;
+  }
+}

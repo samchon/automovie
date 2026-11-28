@@ -16,11 +16,6 @@ import { readHumanSegmentAnchors } from "./readHumanSegmentAnchors";
 import { readHumanSegmentLeaf } from "./readHumanSegmentLeaf";
 import { readHumanSegmentLegs } from "./readHumanSegmentLegs";
 
-const locations = new WeakMap<
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieMotionHumanRefusal.IWhere
->();
-
 /*
  * Solve the knots and curves one placed action's display evaluates
  * (`IAutoMovieMotionHumanSegment.IPrepared`), once every action, stop and
@@ -45,8 +40,13 @@ export function prepareHumanSegment(
   const playback = segment.plan.playback;
   if (playback?.source.preparePlaced !== undefined) delete playback.placed;
   const where = locations.get(segment);
-  const swivels = (): IAutoMovieMotionHumanSegment.ISwivels =>
-    readHumanSegmentLeaf.swivels(segment.plan, body, segment.context.entry.pose);
+  function swivels(): IAutoMovieMotionHumanSegment.ISwivels {
+    return readHumanSegmentLeaf.swivels(
+      segment.plan,
+      body,
+      segment.context.entry.pose,
+    );
+  }
   const standing =
     person.layers.length === 0 &&
     person.overlays.length === 0 &&
@@ -104,24 +104,18 @@ export function prepareHumanSegment(
     playback.body === body &&
     playback.located === segment.plan.posture
   ) {
-    const prepare = (): IAutoMovieMotionHumanPlayback.Placed | undefined =>
-      preparePlaced(person, segment);
-    const placed = playback.where === undefined
-      ? prepare()
-      : AutoMovieMotionHumanRefusal.located(playback.where, prepare);
+    // Bound after narrowing: the hoisted `prepare` below reads it.
+    const placing: NonNullable<typeof preparePlaced> = preparePlaced;
+    function prepare(): IAutoMovieMotionHumanPlayback.Placed | undefined {
+      return placing(person, segment);
+    }
+    const placed =
+      playback.where === undefined
+        ? prepare()
+        : AutoMovieMotionHumanRefusal.located(playback.where, prepare);
     if (placed !== undefined) playback.placed = placed;
   }
   return record;
-}
-
-/*
- * A placed ground stand has no arm or free-leg goal to continue. Its actual
- * planted feet still use the display's plant fits.
- */
-function emptyLimbCourse(): IAutoMovieMotionHumanSegment.IPrepared["legs"] {
-  const seeds: ReturnType<IAutoMovieMotionHumanSegment.IPrepared["legs"]> =
-    new Map();
-  return () => seeds;
 }
 
 /*
@@ -203,4 +197,19 @@ export namespace prepareHumanSegment {
       )
     );
   }
+}
+
+const locations = new WeakMap<
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanRefusal.IWhere
+>();
+
+/*
+ * A placed ground stand has no arm or free-leg goal to continue. Its actual
+ * planted feet still use the display's plant fits.
+ */
+function emptyLimbCourse(): IAutoMovieMotionHumanSegment.IPrepared["legs"] {
+  const seeds: ReturnType<IAutoMovieMotionHumanSegment.IPrepared["legs"]> =
+    new Map();
+  return () => seeds;
 }

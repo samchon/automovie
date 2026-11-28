@@ -4,8 +4,14 @@ import {
 } from "@automovie/archetypes";
 import type {
   IAutoMovieIntent,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPropHold,
+  IAutoMovieRigidTransform,
+  IAutoMovieScheduleCue,
+  IAutoMovieScheduleEntry,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -18,64 +24,44 @@ import { TestValidator } from "@nestia/e2e";
 
 import { compositionIntents } from "../../internal/compositionIntents";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
  * A declared no-find searches without taking custody of an item.
  *
- * A later found-item search can follow the miss using the same hand. Each
- * attempt touches its own bag. Only the found attempt adds a pickup. A placed
- * pair of totes ties those intents to the played lift and the item's original
- * support. Both outcomes survive a seed change.
+ * Scenarios:
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the authored miss, later retry and existing found outcome.
- * @evidence contracts/development/testing.md#behavioral-verification Inspects the public recipe's authored touch and pickup intents, then stages the miss and retry in Performance with a stored actor and stock props. Reads played order, lift time and the bottle's displayed world frame.
- * @evidence contracts/development/testing.md#independent-expectations The authored no-find selects one touch and leaves the bottle at its authored support. The found branch adds its specified grip and lift. The placed retry raises the bottle a physical bag height after a separate missed attempt.
+ * 1. An authored miss appends one touch of its bag and no pickup.
+ * 2. A found search keeps its touch and pickup, right-handed by default.
+ * 3. A retry after the miss touches a second bag and alone picks up.
+ * 4. Staged with two totes, the played miss leaves the bottle on its support and
+ *    the hand empty, and the retry lifts it to the bag's opening.
+ * 5. The same seed replays the lift second and final frame, and another seed keeps
+ *    the authored outcome and phases.
  */
 export async function test_motions_lexicon_search_bag_outcome(): Promise<void> {
-  const entry = AutoMovieMotionHumanChain.subject("actor");
-  const miss = AutoMovieMotionHumanSearch.searchBag(entry, {
-    type: "no-find",
-    bag: "first",
-    hand: "left",
-  });
-  const found = AutoMovieMotionHumanSearch.searchBag(entry, {
-    bag: "second",
-    item: "token",
-    handle: "grip",
-    depth: 0.18,
-  });
-  const retry = AutoMovieMotionHumanSearch.searchBag(miss, {
-    bag: "second",
-    item: "token",
-    handle: "grip",
-    depth: 0.18,
-    hand: "left",
-  });
-  const intents = (chain: typeof entry): unknown[] =>
-    compositionIntents(chain.node).map((intent: IAutoMovieIntent): unknown => [
-      intent.capability,
-      intent.parameters?.params,
-    ]);
-  const touch = (subject: string, hand: string): unknown => [
-    "touch",
+  const entry: AutoMovieMotionHumanChain =
+    AutoMovieMotionHumanChain.subject("actor");
+  const miss: AutoMovieMotionHumanChain = AutoMovieMotionHumanSearch.searchBag(
+    entry,
+    { type: "no-find", bag: "first", hand: "left" },
+  );
+  const found: AutoMovieMotionHumanChain = AutoMovieMotionHumanSearch.searchBag(
+    entry,
+    { bag: "second", item: "token", handle: "grip", depth: 0.18 },
+  );
+  const retry: AutoMovieMotionHumanChain = AutoMovieMotionHumanSearch.searchBag(
+    miss,
     {
-      target: { kind: "prop", subject, point: "inside" },
-      hand,
-      kind: "rub",
-      effector: "fingertips",
-      count: AutoMovieMotionHumanSearch.RUMMAGE,
-    },
-  ];
-  const pickup = (hand: string): unknown => [
-    "pickUp",
-    {
-      prop: "token",
+      type: "find",
+      bag: "second",
+      item: "token",
       handle: "grip",
-      hand,
-      lift: 0.18,
+      depth: 0.18,
+      hand: "left",
     },
-  ];
+  );
   TestValidator.equals("an empty attempt only touches", intents(miss), [
     touch("first", "left"),
   ]);
@@ -92,25 +78,53 @@ export async function test_motions_lexicon_search_bag_outcome(): Promise<void> {
   await verifyPlacedSearch();
 }
 
+interface IOutcome {
+  lift: number;
+  final: IAutoMovieRigidTransform;
+}
+
+const HEIGHT: number = 0.27;
+const BASE: number = 0.98;
+
+function intents(chain: AutoMovieMotionHumanChain): unknown[] {
+  return compositionIntents(chain.node).map(
+    (intent: IAutoMovieIntent): unknown => [
+      intent.capability,
+      intent.parameters?.params,
+    ],
+  );
+}
+
+function touch(subject: string, hand: string): unknown {
+  return [
+    "touch",
+    {
+      target: { kind: "prop", subject, point: "inside" },
+      hand,
+      kind: "rub",
+      effector: "fingertips",
+      count: AutoMovieMotionHumanSearch.RUMMAGE,
+    },
+  ];
+}
+
+function pickup(hand: string): unknown {
+  return ["pickUp", { prop: "token", handle: "grip", hand, lift: 0.18 }];
+}
+
 /** Place two tote bags and follow the bottle through an empty attempt and retry. */
 async function verifyPlacedSearch(): Promise<void> {
-  const body = await humanFixtureBody("m-average");
-  const base: number = 0.98;
-  const height: number = 0.27;
-  const tote = AutoMovieArchetypeBag.create({
-    kind: "tote",
-    width: 0.3,
-    height,
-    depth: 0.15,
-  });
-  const bag = (subject: string, x: number): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop(subject, tote, {
-      at: { x, y: base, z: 0.34 },
-      yaw: 0,
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const tote: ReturnType<typeof AutoMovieArchetypeBag.create> =
+    AutoMovieArchetypeBag.create({
+      kind: "tote",
+      width: 0.3,
+      height: HEIGHT,
+      depth: 0.15,
     });
   const at: IAutoMovieVector3 = {
     x: 0.19,
-    y: base + AutoMovieArchetypeBag.WALL,
+    y: BASE + AutoMovieArchetypeBag.WALL,
     z: 0.34,
   };
   const bottle: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -118,73 +132,103 @@ async function verifyPlacedSearch(): Promise<void> {
     AutoMovieArchetypeFeedingBottle.create(),
     { at, yaw: 0 },
   );
-  const miss = AutoMovieMotionHumanSearch.searchBag(
+  const miss: AutoMovieMotionHumanChain = AutoMovieMotionHumanSearch.searchBag(
     AutoMovieMotionHumanChain.subject("actor").stand({ hold: 0.4 }),
     { type: "no-find", bag: "empty" },
   );
-  const retry = AutoMovieMotionHumanSearch.searchBag(miss, {
-    bag: "second",
-    item: "bottle",
-    handle: "grip",
-    hand: "left",
-    depth: height,
-  });
-  const rehearse = (chain: typeof miss, seed: string) =>
-    new AutoMovieMotionHumanPerformance({
-      seed,
-      performers: [
-        {
-          subject: "actor",
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          body,
-          proficiency: { level: "trained" },
-        },
-      ],
-      props: [bag("empty", -0.17), bag("second", at.x), bottle],
-      composition: chain.stand({ hold: 0.25 }).node,
+  const retry: AutoMovieMotionHumanChain = AutoMovieMotionHumanSearch.searchBag(
+    miss,
+    {
+      bag: "second",
+      item: "bottle",
+      handle: "grip",
+      hand: "left",
+      depth: HEIGHT,
+    },
+  );
+
+  function bag(subject: string, x: number): IAutoMovieMotionHumanProp {
+    return AutoMovieMotionHumanObject.prop(subject, tote, {
+      at: { x, y: BASE, z: 0.34 },
+      yaw: 0,
     });
-  const outcome = (seed: string) => {
-    const scene = rehearse(retry, seed);
+  }
+
+  function outcome(seed: string): IOutcome {
+    const scene: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        seed,
+        performers: [
+          {
+            subject: "actor",
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            body,
+            proficiency: { level: "trained" },
+          },
+        ],
+        props: [bag("empty", -0.17), bag("second", at.x), bottle],
+        composition: retry.stand({ hold: 0.25 }).node,
+      });
     const played: readonly IAutoMovieMotionHumanSegment[] =
       scene.segments("actor");
     TestValidator.equals(
       "one pickup follows both touches",
-      played.map((segment) => segment.name),
+      played.map(
+        (segment: IAutoMovieMotionHumanSegment): string => segment.name,
+      ),
       ["stand", "touch", "touch", "pickUp", "stand"],
     );
-    TestValidator.equals(
+    const attempt: IAutoMovieMotionHumanSegment = played[1]!;
+    const taking: IAutoMovieMotionHumanSegment = played[3]!;
+    TestValidator.predicate(
       "after the played miss the bottle still rests on the second floor",
-      scene.prop("bottle", played[1]!.end).position,
-      at,
+      vclose(scene.prop("bottle", attempt.end).position, at),
     );
-    const miss = played[1]!;
-    const pickup = played[3]!;
+    TestValidator.predicate(
+      "the miss plays no pickup or transfer event",
+      attempt.plan.events.every(
+        (event: IAutoMovieMotionEvent): boolean =>
+          event.name !== "gripClosed" && event.name !== "lifted",
+      ),
+    );
     TestValidator.predicate(
       "only the retry leaves a bottle in the hand",
-      (miss.plan.holds ?? []).length === 0 &&
-        pickup.plan.holds?.some(
-          (hold) => hold.prop === "bottle" && hold.side === "left",
+      (attempt.plan.holds ?? []).length === 0 &&
+        taking.plan.holds?.some(
+          (hold: IAutoMovieMotionPropHold): boolean =>
+            hold.prop === "bottle" && hold.side === "left",
         ) === true,
     );
-    const lift = scene.schedule.entries
-      .find((entry) => entry.index === pickup.entry)!
-      .events!.find((event) => event.name === "lifted")!.seconds;
+    const lift: number = scene.schedule.entries
+      .find(
+        (scheduled: IAutoMovieScheduleEntry): boolean =>
+          scheduled.index === taking.entry,
+      )!
+      .events!.find(
+        (event: IAutoMovieScheduleCue): boolean => event.name === "lifted",
+      )!.seconds;
     TestValidator.predicate(
       "the lift cue is within the placed pickup",
-      pickup.entryTime <= lift && lift <= pickup.end,
+      taking.entryTime <= lift && lift <= taking.end,
     );
-    const position = scene.prop("bottle", lift).position;
     TestValidator.predicate(
       "the played lift carries the bottle origin to the bag opening",
-      vclose(position, { ...at, y: at.y + height }, 0.01),
+      vclose(
+        scene.prop("bottle", lift).position,
+        { ...at, y: at.y + HEIGHT },
+        0.01,
+      ),
     );
     return { lift, final: scene.prop("bottle", scene.duration) };
-  };
-  TestValidator.equals(
+  }
+
+  const first: IOutcome = outcome("search");
+  const again: IOutcome = outcome("search");
+  TestValidator.predicate(
     "same cue and carry with the same seed",
-    outcome("search"),
-    outcome("search"),
+    nclose(first.lift, again.lift) &&
+      vclose(first.final.position, again.final.position),
   );
   outcome("search-variant");
 }

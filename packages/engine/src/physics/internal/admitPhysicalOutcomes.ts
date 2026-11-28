@@ -9,12 +9,12 @@ import { samplePhysicalContactEvents } from "./samplePhysicalContactEvents";
 export function admitPhysicalOutcomes(
   input: IAutoMovieAuditPhysicalOutcomes.IInput,
 ): void {
-  const name: (value: string) => boolean = (value: string): boolean =>
-    !!value.trim();
-  const time: (seconds: number, tolerance: number) => boolean = (
-    seconds: number,
-    tolerance: number,
-  ): boolean => seconds >= 0 && tolerance >= 0;
+  function name(value: string): boolean {
+    return !!value.trim();
+  }
+  function time(seconds: number, tolerance: number): boolean {
+    return seconds >= 0 && tolerance >= 0;
+  }
   for (const action of input.actions)
     if (
       !name(action.id) ||

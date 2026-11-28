@@ -1,24 +1,15 @@
-import type { IAutoMovieMotionHumanFormation, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  HUMAN_ATTRIBUTE_EFFECTS
-} from "../../../../../packages/motions/src/ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
-import {
-  HumanCrowd
-} from "../../../../../packages/motions/src/ensemble/internal/HumanCrowd";
-import {
-  HumanFormation
-} from "../../../../../packages/motions/src/ensemble/internal/HumanFormation";
-import {
-  humanCrowdGroupFormation
-} from "../../../../../packages/motions/src/ensemble/internal/humanCrowdGroupFormation";
-import {
-  run
-} from "../../../../../packages/motions/src/gait/internal/run";
-import {
-  walk
-} from "../../../../../packages/motions/src/gait/internal/walk";
+import type {
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HUMAN_ATTRIBUTE_EFFECTS } from "../../../../../packages/motions/src/ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
+import { HumanCrowd } from "../../../../../packages/motions/src/ensemble/internal/HumanCrowd";
+import { HumanFormation } from "../../../../../packages/motions/src/ensemble/internal/HumanFormation";
+import { humanCrowdGroupFormation } from "../../../../../packages/motions/src/ensemble/internal/humanCrowdGroupFormation";
+import { run } from "../../../../../packages/motions/src/gait/internal/run";
+import { walk } from "../../../../../packages/motions/src/gait/internal/walk";
 import { nclose } from "../../internal/nclose";
 
 namespace part_human_crowd_desired {
@@ -43,21 +34,17 @@ namespace part_human_crowd_desired {
     const ensemble: HumanCrowd.IDesiredEnsemble = {
       input: { seed: "pairs", id: "crowd" },
     };
-    const member: (
-      hip: number,
-      fatigue?: number,
-    ) => HumanCrowd.IDesiredMember = (
-      hip: number,
-      fatigue?: number,
-    ): HumanCrowd.IDesiredMember => ({
-      index: 2,
-      proficiency: { level: "trained" },
-      attributes: fatigue === undefined ? {} : { fatigue },
-      body: { measure: { hipHeight: hip } },
-    });
-    const walking: (m: HumanCrowd.IDesiredMember) => number = (
-      m: HumanCrowd.IDesiredMember,
-    ): number => HumanCrowd.desired(ensemble, m, { gait: "walk" }).speed;
+    function member(hip: number, fatigue?: number): HumanCrowd.IDesiredMember {
+      return {
+        index: 2,
+        proficiency: { level: "trained" },
+        attributes: fatigue === undefined ? {} : { fatigue },
+        body: { measure: { hipHeight: hip } },
+      };
+    }
+    function walking(m: HumanCrowd.IDesiredMember): number {
+      return HumanCrowd.desired(ensemble, m, { gait: "walk" }).speed;
+    }
     TestValidator.predicate(
       "the hip's scale",
       nclose(walking(member(1)), 2 * walking(member(0.25)), ROUNDING),
@@ -128,38 +115,34 @@ namespace part_human_crowd_group_formation {
     const tolerance: number = 1e-9;
 
     /** Compare two geometric quantities to the roundoff tolerance. */
-    const near: (label: string, actual: number, expected: number) => void = (
-      label: string,
-      actual: number,
-      expected: number,
-    ): void =>
-      TestValidator.predicate(label, Math.abs(actual - expected) < tolerance);
+    function near(label: string, actual: number, expected: number): void {
+      return TestValidator.predicate(
+        label,
+        Math.abs(actual - expected) < tolerance,
+      );
+    }
 
     /** Read every slot from the public formation API in member order. */
-    const points: (
-      formation: IAutoMovieMotionHumanFormation,
-      seconds?: number,
-    ) => IAutoMovieVector3[] = (
+    function points(
       formation: IAutoMovieMotionHumanFormation,
       seconds: number = 0,
-    ): IAutoMovieVector3[] =>
-      Array.from(
+    ): IAutoMovieVector3[] {
+      return Array.from(
         { length: HumanFormation.count(formation) },
         (_: unknown, i: number): IAutoMovieVector3 =>
           HumanFormation.prepare(formation).slot(i, seconds).at,
       );
+    }
 
     /** Measure the planar separation of two slots. */
-    const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-      a: IAutoMovieVector3,
-      b: IAutoMovieVector3,
-    ): number => Math.hypot(a.x - b.x, a.z - b.z);
+    function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+      return Math.hypot(a.x - b.x, a.z - b.z);
+    }
 
     /** Measure the right neighbour's bearing clockwise from travel along +Z. */
-    const bearing: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number = (
-      a: IAutoMovieVector3,
-      b: IAutoMovieVector3,
-    ): number => (Math.atan2(a.x - b.x, b.z - a.z) * 180) / Math.PI;
+    function bearing(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+      return (Math.atan2(a.x - b.x, b.z - a.z) * 180) / Math.PI;
+    }
 
     // These synthetic shoulders fit within the smallest measured lateral gap,
     // isolating the observed geometry from the shoulder-clearance bound.
@@ -339,13 +322,12 @@ namespace part_human_crowd_group_formation {
     // summed-half-breadth proxy, but within one placed outer shoulder disc.
     const outer: IAutoMovieVector3 = points(quartet, 1)[0]!;
     const carriage: IAutoMovieVector3 = { x: outer.x, y: 1, z: outer.z - 0.2 };
-    const gap: (at: IAutoMovieVector3) => number = (
-      at: IAutoMovieVector3,
-    ): number =>
-      Math.hypot(
+    function gap(at: IAutoMovieVector3): number {
+      return Math.hypot(
         Math.max(0, Math.abs(at.x - carriage.x) - 0.05),
         Math.max(0, Math.abs(at.z - carriage.z) - 0.05),
       );
+    }
     TestValidator.predicate(
       "the placed outer shoulder reaches a carriage beyond the group proxy",
       gap({ x: 4, y: 1, z: 2 }) > 1 && gap(outer) < narrow[0]!,
@@ -371,10 +353,10 @@ namespace part_human_crowd_group_formation {
  *
  * Scenarios:
  *
- * 1. Compare fourfold hip height, gait and fatigue changes against the same
- *    draw. With no latency start at once, and obtain a 0.24 m half breadth.
- * 2. Compare pair, trio and four-member layouts, field densities, wider
- *    shoulders and a slot entering a footprint beyond the centroid.
+ * 1. Compare fourfold hip height, gait and fatigue changes against the same draw.
+ *    With no latency start at once, and obtain a 0.24 m half breadth.
+ * 2. Compare pair, trio and four-member layouts, field densities, wider shoulders
+ *    and a slot entering a footprint beyond the centroid.
  * 3. Transport the layout through a quarter-turn in reordered reads. Reject
  *    singleton, unsupported group size, negative density and zero breadth.
  *

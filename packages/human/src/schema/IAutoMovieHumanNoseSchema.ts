@@ -2,9 +2,10 @@ import type { IAutoMovieHumanNose } from "@automovie/interface";
 import type { tags } from "typia";
 
 /**
- * Nasal width, height and protrusion for typia validation, in millimetres.
- * Measure width between the alae, height from nasion to subnasale, and
- * protrusion from subnasale to pronasale.
+ * Typia admission/schema metadata for IAutoMovieHumanNose. The canonical shape
+ * belongs to interface; this refinement adds its existing ranges and nested
+ * schema metadata. Import this schema type when generating validators or
+ * schemas: the plain canonical type intentionally carries no typia dependency.
  */
 export type IAutoMovieHumanNoseSchema = IAutoMovieHumanNose & {
   /** Alare to alare. */

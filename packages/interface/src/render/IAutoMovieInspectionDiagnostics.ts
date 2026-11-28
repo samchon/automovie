@@ -107,8 +107,8 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly interval?: IInterval;
 
     /**
-     * Finite checker-owned magnitude used only among findings of the same
-     * identity. Larger values express worse evidence.
+     * Checker-owned magnitude used only among findings of the same identity.
+     * Larger values express worse evidence.
      */
     readonly rank?: number;
 
@@ -168,13 +168,11 @@ export namespace IAutoMovieInspectionDiagnostics {
   }
 
   /** One checked, intentionally excluded, deferred or unsupported obligation. */
-  export type ICoverage = ICoverageObligation & (
-    | { readonly status: "checked" }
-    | {
-        readonly status: "deferred" | "unsupported" | "excluded";
-        readonly reason: string;
-      }
-  );
+  export type ICoverage = ICoverageObligation &
+    (
+      | IAutoMovieInspectionDiagnostics.ICheckedCoverage
+      | IAutoMovieInspectionDiagnostics.IUnperformedCoverage
+    );
 
   /** Observed finding with its resolved evidence clock. */
   export interface IObservation {
@@ -261,5 +259,15 @@ export namespace IAutoMovieInspectionDiagnostics {
      * schedule is unobserved.
      */
     readonly unresolvedRequiredCoverage: boolean;
+  }
+
+  export interface ICheckedCoverage {
+    readonly success: true;
+  }
+
+  export interface IUnperformedCoverage {
+    readonly success: false;
+    readonly type: "deferred" | "unsupported" | "excluded";
+    readonly reason: string;
   }
 }

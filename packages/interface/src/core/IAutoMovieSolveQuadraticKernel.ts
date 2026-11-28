@@ -19,7 +19,7 @@ export namespace IAutoMovieSolveQuadraticKernel {
   export type IInput = {
     /**
      * Diagonal P coefficients of the convex objective 1/2_xᵀ_P_x + qᵀ_x; the
-     * public adapter admits finite nonnegative coefficients.
+     * public adapter admits nonnegative coefficients.
      */
     diagonal: readonly number[];
     /**

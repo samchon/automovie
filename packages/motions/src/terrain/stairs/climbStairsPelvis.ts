@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieVector3,
@@ -27,11 +30,8 @@ export function climbStairsPelvis(
   const lifts: ((seconds: number) => number)[] = Array.from(
     { length: steps },
     (_: unknown, i: number): ((seconds: number) => number) =>
-      motionClock.prepare(
-        clock,
-        `toeOff${i + 1}`,
-        `treadContact${i + 1}`,
-      ).progress,
+      motionClock.prepare(clock, `toeOff${i + 1}`, `treadContact${i + 1}`)
+        .progress,
   );
   const ends: number[] = contacts.map((contact: number, i: number): number =>
     i + 1 < steps ? (contact + contacts[i + 1]!) / 2 : duration,
@@ -46,14 +46,15 @@ export function climbStairsPelvis(
   const heights: number[] = contacts.map(
     (_: number, i: number): number => stance[i + 1]!.y - stance[i]!.y,
   );
-  const positions: ReturnType<typeof AutoMovieEngineVector3.prepareLerp>[] = contacts.map(
-    (_: number, i: number): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
-      AutoMovieEngineVector3.prepareLerp(stance[i]!, stance[i + 1]!),
-  );
-  const interval: (times: readonly number[], seconds: number) => number = (
-    times: readonly number[],
-    seconds: number,
-  ): number => {
+  const positions: ReturnType<typeof AutoMovieEngineVector3.prepareLerp>[] =
+    contacts.map(
+      (
+        _: number,
+        i: number,
+      ): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
+        AutoMovieEngineVector3.prepareLerp(stance[i]!, stance[i + 1]!),
+    );
+  function interval(times: readonly number[], seconds: number): number {
     let low: number = 0;
     let high: number = times.length;
     while (low < high) {
@@ -62,7 +63,7 @@ export function climbStairsPelvis(
       else low = middle + 1;
     }
     return low;
-  };
+  }
   return (seconds: number): IAutoMovieVector3 => {
     let y: number = stance.at(-1)!.y;
     const height: number = interval(contacts, seconds);

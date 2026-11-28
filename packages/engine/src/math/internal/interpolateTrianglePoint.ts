@@ -5,8 +5,8 @@ import { adjacentFloat64 as outward } from "./adjacentFloat64";
 
 /*
  * A represented triangle seat from three admitted barycentric coefficients. The
- * coefficient sum's outward addition enclosure must contain one; negative,
- * nonfinite or wrong-sized inputs refuse. Producer coefficients round, so exact
+ * coefficient sum's outward addition enclosure must contain one; negative
+ * or wrong-sized inputs refuse. Producer coefficients round, so exact
  * rational equality is not required. Coefficients are not renormalized: the
  * established three multiply/add source seat remains bit-identical. Attachment
  * registration accounts for its represented departure from the ideal plane.
@@ -40,7 +40,11 @@ export function interpolateTrianglePoint(
       sum: IAutoMovieVector3,
       p: IAutoMovieVector3,
       at: number,
-    ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, AutoMovieEngineVector3.scale(p, weights[at])),
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        sum,
+        AutoMovieEngineVector3.scale(p, weights[at]),
+      ),
     AutoMovieEngineVector3.create(),
   );
   return point;

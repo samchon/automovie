@@ -1,21 +1,23 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
-import {
-  toolCaseHeld
-} from "../../../../../packages/motions/src/executable/cases/internal/toolCaseHeld";
-import {
-  toolCasePot
-} from "../../../../../packages/motions/src/executable/cases/internal/toolCasePot";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { toolCaseHeld } from "../../../../../packages/motions/src/executable/cases/internal/toolCaseHeld";
+import { toolCasePot } from "../../../../../packages/motions/src/executable/cases/internal/toolCasePot";
 import { vclose } from "../../internal/vclose";
 
 /** An affordance of a prop by its id. */
-const contact = (
+function contact(
   prop: IAutoMovieMotionHumanProp,
   id: string,
-): IAutoMovieAffordance =>
-  prop.affordances!.find((a: IAutoMovieAffordance): boolean => a.id === id)!;
+): IAutoMovieAffordance {
+  return prop.affordances!.find(
+    (a: IAutoMovieAffordance): boolean => a.id === id,
+  )!;
+}
 
 /**
  * The tool-use capture family's props, shaped as `createTool` and
@@ -41,7 +43,11 @@ export function test_motions_executable_tool_cases(): void {
   TestValidator.predicate(
     "the hammer",
     vclose(
-      AutoMovieEngineQuaternion.rotateVector(hammer.frame.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(hammer.frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
       { x: 0, y: 0, z: 1 },
       1e-12,
     ) &&
@@ -66,7 +72,11 @@ export function test_motions_executable_tool_cases(): void {
     vclose(rim.frame.translation, { x: 0, y: 0.2, z: 0 }, 0) &&
       rim.width === 0.24 &&
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(rim.frame.rotation, { x: 0, y: 1, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(rim.frame.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
         { x: 0, y: 1, z: 0 },
         1e-12,
       ),

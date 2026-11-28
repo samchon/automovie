@@ -10,15 +10,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_GAIT_HURRY } from "../../gait/internal/HUMAN_GAIT_HURRY";
+import { HUMAN_GAIT_STROLL } from "../../gait/internal/HUMAN_GAIT_STROLL";
+import { HUMAN_GAIT_SWAGGER } from "../../gait/internal/HUMAN_GAIT_SWAGGER";
+import { HUMAN_GAIT_TRUDGE } from "../../gait/internal/HUMAN_GAIT_TRUDGE";
 import { run } from "../../gait/internal/run";
 import { walk } from "../../gait/internal/walk";
 import { walkCadence } from "../../gait/internal/walkCadence";
 import { walkStation } from "../../gait/internal/walkStation";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_GAIT_HURRY } from "../../next/presets/HUMAN_GAIT_HURRY";
-import { HUMAN_GAIT_STROLL } from "../../next/presets/HUMAN_GAIT_STROLL";
-import { HUMAN_GAIT_SWAGGER } from "../../next/presets/HUMAN_GAIT_SWAGGER";
-import { HUMAN_GAIT_TRUDGE } from "../../next/presets/HUMAN_GAIT_TRUDGE";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
 import { HumanGaitLimping } from "./HumanGaitLimping";
@@ -177,7 +177,9 @@ export namespace HumanGait {
         const step: number = HumanGaitCounted(way, count);
         const speed: number = (step * cadence) / 60;
         return {
-          ...walk.walking((speed * speed) / (AutoMovieEngineGravity.STANDARD * l)),
+          ...walk.walking(
+            (speed * speed) / (AutoMovieEngineGravity.STANDARD * l),
+          ),
           step: (): number => step / l,
           arms: MARCH.arms,
           unevenness: MARCH.unevenness,

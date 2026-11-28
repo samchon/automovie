@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieEngineCanonicalBoundary64 as Q } from "../../AutoMovieEngineCanonicalBoundary64";
 import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
-import { assertFiniteCurveVector } from "./assertFiniteCurveVector";
 
 /*
  * Sample finite parametric charts with declared boundary incidence. Fields and
@@ -32,9 +31,7 @@ export function tessellateParametricAtlas64(
   props: IAutoMovieTessellateParametricAtlas64.IProps,
 ): IAutoMovieTessellateParametricAtlas64.IResult {
   if (
-    typeof props.domain !== "string" ||
     !props.domain.trim() ||
-    !Number.isSafeInteger(props.maxVertices) ||
     props.maxVertices <= 0 ||
     props.patches.length > 4096
   )
@@ -49,39 +46,29 @@ export function tessellateParametricAtlas64(
   const names: Set<string> = new Set();
   for (const patch of props.patches) {
     if (
-      !patch ||
-      typeof patch.id !== "string" ||
       !patch.id.trim() ||
       names.has(patch.id) ||
       patch.edges.length !== 4 ||
-      typeof patch.evaluate !== "function" ||
       ![patch.stepsU, patch.stepsV].every(
-        (n: number): boolean => Number.isSafeInteger(n) && n >= 1 && n <= 128,
+        (n: number): boolean => n >= 1 && n <= 128,
       )
     )
       throw new Error(
-        "Unique named charts need four edges and integer lattice counts in [1,128]",
+        "Unique named charts need four edges and lattice counts in [1,128]",
       );
     names.add(patch.id);
     for (const edge of patch.edges)
       if (
-        !edge ||
-        typeof edge.authority !== "string" ||
         !edge.authority.trim() ||
-        !Number.isFinite(edge.start) ||
         edge.start < 0 ||
         edge.start > 1 ||
-        !Number.isFinite(edge.end) ||
         edge.end < 0 ||
         edge.end > 1 ||
         edge.start === edge.end ||
-        typeof edge.sample !== "function" ||
-        ((edge.parameterize !== undefined || edge.localize !== undefined) &&
-          (typeof edge.parameterize !== "function" ||
-            typeof edge.localize !== "function"))
+        (edge.parameterize === undefined) !== (edge.localize === undefined)
       )
         throw new Error(
-          `${patch.id}: finite directed restrictions and paired parameter maps required`,
+          `${patch.id}: directed restrictions and paired parameter maps required`,
         );
   }
   const requests: Map<string, Map<string, PhaseRequest>> = new Map();
@@ -151,17 +138,9 @@ export function tessellateParametricAtlas64(
     skin: null,
     physicalVertices: { sources: [], vertices: [] },
   };
-  const physical: Map<string, { id: number; point: AutoMovieVector3Tuple }> =
+  const physical: Map<string, ITessellateParametricAtlas64PhysicalEntry> =
     new Map();
-  const counts: {
-    patches: number;
-    omittedPatches: number;
-    vertices: number;
-    triangles: number;
-    singularNormals: number;
-    limitingNormals: number;
-    zeroAreaTriangles: number;
-  } = {
+  const counts: ITessellateParametricAtlas64Counts = {
     patches: 0,
     omittedPatches: 0,
     vertices: 0,
@@ -188,64 +167,75 @@ export function tessellateParametricAtlas64(
   const canonical: Map<string, AutoMovieVector3Tuple> = new Map();
   const conflicts: Set<string> = new Set();
   const incidents: Map<string, Set<string>> = new Map();
-  const plans: Map<
-    string,
-    { t: number; phase: Phase; sample: BoundarySample }[][]
-  > = new Map();
+
+  interface IPlansEntryItemItem {
+    t: number;
+    phase: Phase;
+    sample: BoundarySample;
+  }
+  const plans: Map<string, IPlansEntryItemItem[][]> = new Map();
   for (const patch of props.patches) {
     if (rejected.has(patch.id)) continue;
     try {
-      const sides: { t: number; phase: Phase; sample: BoundarySample }[][] =
-        patch.edges.map(
-          (
-            edge: Patch["edges"][number],
-            sideIndex: number,
-          ): { t: number; phase: Phase; sample: BoundarySample }[] => {
-            const low: Phase = Q.phase(0, 1, Math.min(edge.start, edge.end)),
-              high: Phase = Q.phase(0, 1, Math.max(edge.start, edge.end));
-            const phases: Phase[] = schedules
-              .get(edge.authority)!
-              .filter(
-                (q: Phase): boolean =>
-                  Q.compare(q, low) >= 0 && Q.compare(q, high) <= 0,
-              );
-            if (edge.start > edge.end) phases.reverse();
-            const plan: { t: number; phase: Phase; sample: BoundarySample }[] =
-              phases.map(
-                (
-                  phase: Phase,
-                ): { t: number; phase: Phase; sample: BoundarySample } => {
-                  const { key, point }: BoundarySample = edge.sample(phase);
-                  if (typeof key !== "string" || !key.trim())
-                    throw new Error("A named canonical point is required");
-                  assertFiniteCurveVector(point);
-                  const sample: BoundarySample = { key, point: M.clone(point) };
-                  const own: number | undefined = originalLocals
-                    .get(edge)!
-                    .get(phase.key);
-                  const t: number =
-                    own ??
-                    (edge.localize === undefined
-                      ? Q.local(edge.start, edge.end, phase)
-                      : edge.localize(phase));
-                  if (!Number.isFinite(t) || t < 0 || t > 1)
-                    throw new Error(
-                      "Boundary inverse leaves its local restriction",
-                    );
-                  return { t, phase, sample };
-                },
-              );
-            for (let index: number = 1; index < plan.length; ++index) {
-              const previous: (typeof plan)[number] = plan[index - 1]!,
-                current: (typeof plan)[number] = plan[index]!;
-              if (current.t <= previous.t)
+      interface ISideItem {
+        t: number;
+        phase: Phase;
+        sample: BoundarySample;
+      }
+      const sides: ISideItem[][] = patch.edges.map(
+        (
+          edge: Patch["edges"][number],
+          sideIndex: number,
+        ): { t: number; phase: Phase; sample: BoundarySample }[] => {
+          const low: Phase = Q.phase(0, 1, Math.min(edge.start, edge.end)),
+            high: Phase = Q.phase(0, 1, Math.max(edge.start, edge.end));
+          const phases: Phase[] = schedules
+            .get(edge.authority)!
+            .filter(
+              (q: Phase): boolean =>
+                Q.compare(q, low) >= 0 && Q.compare(q, high) <= 0,
+            );
+          if (edge.start > edge.end) phases.reverse();
+
+          interface IPlanItem {
+            t: number;
+            phase: Phase;
+            sample: BoundarySample;
+          }
+          const plan: IPlanItem[] = phases.map(
+            (
+              phase: Phase,
+            ): { t: number; phase: Phase; sample: BoundarySample } => {
+              const { key, point }: BoundarySample = edge.sample(phase);
+              if (!key.trim())
+                throw new Error("A named canonical point is required");
+              const sample: BoundarySample = { key, point: M.clone(point) };
+              const own: number | undefined = originalLocals
+                .get(edge)!
+                .get(phase.key);
+              const t: number =
+                own ??
+                (edge.localize === undefined
+                  ? Q.local(edge.start, edge.end, phase)
+                  : edge.localize(phase));
+              if (t < 0 || t > 1)
                 throw new Error(
-                  `Boundary inverse does not preserve the scheduled direction: ${JSON.stringify({ authority: edge.authority, side: sideIndex, start: edge.start, end: edge.end, previous: { phase: previous.phase, local: previous.t, authored: originalLocals.get(edge)!.has(previous.phase.key) }, current: { phase: current.phase, local: current.t, authored: originalLocals.get(edge)!.has(current.phase.key) } })}`,
+                  "Boundary inverse leaves its local restriction",
                 );
-            }
-            return plan;
-          },
-        );
+              return { t, phase, sample };
+            },
+          );
+          for (let index: number = 1; index < plan.length; ++index) {
+            const previous: (typeof plan)[number] = plan[index - 1]!,
+              current: (typeof plan)[number] = plan[index]!;
+            if (current.t <= previous.t)
+              throw new Error(
+                `Boundary inverse does not preserve the scheduled direction: ${JSON.stringify({ authority: edge.authority, side: sideIndex, start: edge.start, end: edge.end, previous: { phase: previous.phase, local: previous.t, authored: originalLocals.get(edge)!.has(previous.phase.key) }, current: { phase: current.phase, local: current.t, authored: originalLocals.get(edge)!.has(current.phase.key) } })}`,
+              );
+          }
+          return plan;
+        },
+      );
       plans.set(patch.id, sides);
     } catch (error) {
       rejected.set(patch.id, [
@@ -295,8 +285,14 @@ export function tessellateParametricAtlas64(
     const physicalStart: number = mesh.physicalVertices!.sources.length;
     const addedPhysical: string[] = [];
     try {
-      const sides: { t: number; phase: Phase; sample: BoundarySample }[][] =
-        plans.get(patch.id)!;
+      interface ITessellateParametricAtlas64SideItem {
+        t: number;
+        phase: Phase;
+        sample: BoundarySample;
+      }
+      const sides: ITessellateParametricAtlas64SideItem[][] = plans.get(
+        patch.id,
+      )!;
       const local: Map<string, number> = new Map();
       const polygon: UV[][] = [];
       for (let y: number = 0; y < patch.stepsV; ++y)
@@ -394,8 +390,6 @@ export function tessellateParametricAtlas64(
           aa[2] * bb[0] - aa[0] * bb[2],
           aa[0] * bb[1] - aa[1] * bb[0],
         );
-        if (!Number.isFinite(area))
-          throw new Error("Parametric triangle area must remain finite");
         if (area === 0) ++counts.zeroAreaTriangles;
         else {
           mesh.indices!.push(...ids);
@@ -419,20 +413,19 @@ export function tessellateParametricAtlas64(
         const previous: number | undefined = local.get(localKey);
         if (previous !== undefined) return previous;
         const jet: ReturnType<Patch["evaluate"]> = patch.evaluate(u, v);
-        assertFiniteCurveVector(jet.point);
-        assertFiniteCurveVector(jet.du);
-        assertFiniteCurveVector(jet.dv);
-        if (jet.normalLimit !== undefined)
-          assertFiniteCurveVector(jet.normalLimit);
         let point: AutoMovieVector3Tuple = jet.point;
         let key: string = `${patch.id}:interior:${localKey}`;
         const side: number =
           v === 0 ? 0 : u === 1 ? 1 : v === 1 ? 2 : u === 0 ? 3 : -1;
         if (side >= 0) {
           const t: number = side % 2 === 0 ? u : v;
-          const request:
-            | { t: number; phase: Phase; sample: BoundarySample }
-            | undefined = sides[side]!.find(
+
+          interface IRequest {
+            t: number;
+            phase: Phase;
+            sample: BoundarySample;
+          }
+          const request: IRequest | undefined = sides[side]!.find(
             (q: { t: number }): boolean => q.t === t,
           );
           if (request === undefined)
@@ -441,14 +434,14 @@ export function tessellateParametricAtlas64(
           key = sample.key;
           point = sample.point;
         }
-        const held: { id: number; point: AutoMovieVector3Tuple } | undefined =
+        const held: ITessellateParametricAtlas64Held | undefined =
           physical.get(key);
         if (
           held !== undefined &&
           held.point.some((q: number, k: number): boolean => q !== point[k])
         )
           throw new Error(`Inconsistent canonical point ${key}`);
-        const source: { id: number; point: AutoMovieVector3Tuple } = held ?? {
+        const source: ITessellateParametricAtlas64Source = held ?? {
           id: physical.size,
           point: M.clone(point),
         };
@@ -524,4 +517,29 @@ export function tessellateParametricAtlas64(
       `Omitted exact zero-area triangles: ${counts.zeroAreaTriangles}`,
     );
   return { mesh, diagnostics, counts, retainedPatches };
+}
+
+interface ITessellateParametricAtlas64PhysicalEntry {
+  id: number;
+  point: AutoMovieVector3Tuple;
+}
+
+interface ITessellateParametricAtlas64Counts {
+  patches: number;
+  omittedPatches: number;
+  vertices: number;
+  triangles: number;
+  singularNormals: number;
+  limitingNormals: number;
+  zeroAreaTriangles: number;
+}
+
+interface ITessellateParametricAtlas64Held {
+  id: number;
+  point: AutoMovieVector3Tuple;
+}
+
+interface ITessellateParametricAtlas64Source {
+  id: number;
+  point: AutoMovieVector3Tuple;
 }

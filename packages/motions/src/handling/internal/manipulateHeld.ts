@@ -1,4 +1,11 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineTransform, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,8 +28,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegment } from "../../perform/internal/HumanSegment";
 import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
@@ -131,7 +138,8 @@ export function manipulateHeld(
           : bone,
     ),
   };
-  const topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
   const grip: IAutoMovieVector3 = HumanHand.offset(
     context.body,
     side,
@@ -154,7 +162,7 @@ export function manipulateHeld(
     const time: number = contact.at ?? next;
     const previous: number | undefined = pressTimes.at(-1);
     if (
-      !(time >= HumanSegment.FADE) ||
+      time < HumanSegment.FADE ||
       (previous !== undefined && time <= previous)
     )
       throw new AutoMovieMotionHumanRefusal({
@@ -176,8 +184,10 @@ export function manipulateHeld(
         reason: "the overlay claims only the holding thumb",
         fix: "use the thumb of the hand holding the prop",
       });
-    const site: IAutoMovieMotionHumanHeld.IPointResult =
-      motionHumanHeld.point(held, contact.site);
+    const site: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
+      held,
+      contact.site,
+    );
     const affordance: IAutoMovieAffordance = held.affordances.find(
       (candidate: IAutoMovieAffordance): boolean =>
         candidate.id === contact.site,
@@ -196,30 +206,34 @@ export function manipulateHeld(
         fix: "target a rigid site or drive the articulation with an operation",
       });
     const depth: number = contact.depth ?? affordance.travel ?? 0;
-    if (!(depth >= 0))
+    if (depth < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "contacts.depth",
         value: depth,
-        reason: "the site's travel must be finite and nonnegative",
+        reason: "the site's travel must be nonnegative",
         fix: "give the site's measured travel in metres",
       });
     const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       grip,
-      AutoMovieEngineVector3.add(site.point, AutoMovieEngineVector3.scale(site.direction, -depth)),
+      AutoMovieEngineVector3.add(
+        site.point,
+        AutoMovieEngineVector3.scale(site.direction, -depth),
+      ),
     );
-    const fit: IAutoMovieFitDigitToTarget.IResult = AutoMovieEngineKinematics.fitDigitToTarget({
-      skeleton,
-      topology,
-      pose: seed,
-      bones,
-      effector: tip,
-      target,
-      normal: AutoMovieEngineVector3.scale(site.direction, -1),
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
-    });
-    if (!(fit.residual <= CONTACT_BOUND))
+    const fit: IAutoMovieFitDigitToTarget.IResult =
+      AutoMovieEngineKinematics.fitDigitToTarget({
+        skeleton,
+        topology,
+        pose: seed,
+        bones,
+        effector: tip,
+        target,
+        normal: AutoMovieEngineVector3.scale(site.direction, -1),
+        jointAxes: AutoMovieEngineHumanoidJointAxes,
+        restFrames: AutoMovieEngineHumanoidRestFrame,
+      });
+    if (fit.residual > CONTACT_BOUND)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "contacts.site",

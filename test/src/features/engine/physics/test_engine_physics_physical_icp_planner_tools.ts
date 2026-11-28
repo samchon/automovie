@@ -33,16 +33,17 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 export function test_engine_physics_physical_icp_planner_tools(): void {
   const tools = AutoMovieEnginePhysicalIcpPlannerTools;
   const omega: number = Math.sqrt(9.81 / 0.9);
-  const near = (
+  function near(
     title: string,
     a: { x: number; z: number },
     b: { x: number; z: number },
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       `${title}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`,
       Math.abs(a.x - b.x) <= PhysicalTolerance.ROUNDING &&
         Math.abs(a.z - b.z) <= PhysicalTolerance.ROUNDING,
     );
+  }
 
   // 1. Divergence over a pivot.
   const pivot = { x: 0.05, z: -0.02 };
@@ -171,10 +172,12 @@ export function test_engine_physics_physical_icp_planner_tools(): void {
   );
 
   // 5. The mid-feet frame.
-  const frame = (x: number, z: number) => ({
-    origin: { x, z },
-    forward: { x: 1, z: 0 },
-  });
+  function frame(x: number, z: number) {
+    return {
+      origin: { x, z },
+      forward: { x: 1, z: 0 },
+    };
+  }
   const mid = tools.midFeet(frame(0, -0.1), frame(0.2, 0.1), frame(0, 0));
   near("mid origin", mid.origin, { x: 0.1, z: 0 });
   near("mid forward", mid.forward, {

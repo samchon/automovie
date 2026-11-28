@@ -8,16 +8,14 @@ import { IAutoMovieChannel, IAutoMovieProfile } from "@automovie/interface";
 export function profileSemanticKeys(profile: IAutoMovieProfile): string[] {
   const keys: string[] = [];
   const seen: Set<string> = new Set<string>();
-  const add: (key: string) => void = (key: string): void => {
+  function add(key: string): void {
     if (seen.has(key)) return;
     seen.add(key);
     keys.push(key);
-  };
-  const addChannel: (channel: IAutoMovieChannel) => void = (
-    channel: IAutoMovieChannel,
-  ): void => {
+  }
+  function addChannel(channel: IAutoMovieChannel): void {
     if (channel.kind === "node") add(channel.node);
-  };
+  }
 
   for (const limit of profile.limits) addChannel(limit.channel);
   for (const driver of profile.drivers)
@@ -49,9 +47,15 @@ export function profileSemanticKeys(profile: IAutoMovieProfile): string[] {
         if (driver.center !== null) add(driver.center);
         break;
       default: {
-        const unknown: { type?: unknown } = driver as { type?: unknown };
+        const unknown: IProfileSemanticKeysUnknown = driver as {
+          type?: unknown;
+        };
         throw new Error(`unknown driver type "${String(unknown.type)}"`);
       }
     }
   return keys;
+}
+
+interface IProfileSemanticKeysUnknown {
+  type?: unknown;
 }

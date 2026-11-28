@@ -97,7 +97,8 @@ export namespace walkReachStance {
     // pose's rounding (a few millionths of a degree either way), and a flat
     // foot must not become a heel strike by its sign. Within the joints'
     // resolution of flat (`AutoMovieEngineRomTolerance`) the foot stands on its ball.
-    const about: PrepareAbout = starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
+    const about: PrepareAbout =
+      starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
     const pivot: IAutoMovieVector3 = HumanFoot.point(
       body,
       side,
@@ -199,7 +200,10 @@ export namespace walkReachStance {
             handing,
             rocker > 0 ? Math.min(1, Math.max(0, -(first ?? 0) / rocker)) : 0,
           );
-          if (weight > 0 && AutoMovieEngineVector3.distance(ball!.flat, h) <= ball!.span) {
+          if (
+            weight > 0 &&
+            AutoMovieEngineVector3.distance(ball!.flat, h) <= ball!.span
+          ) {
             const risen: number = ball!.rise(h, 0);
             if (risen < 0) {
               pitch += weight * risen;
@@ -231,7 +235,9 @@ export namespace walkReachStance {
             // The search keeps no placement, so it reads the ankle alone; the
             // record is the reader's own, read here before its next pitch.
             const ankle: IAutoMovieVector3 = trailAnkle!(degrees);
-            const room = (): number => TRAIL - trailing!(h, ankle);
+            function room(): number {
+              return TRAIL - trailing!(h, ankle);
+            }
             const asked: number | undefined =
               degrees === pitch ? room() : undefined;
             // Both outcomes of the plantar test admit the asked pitch here.
@@ -259,7 +265,10 @@ export namespace walkReachStance {
         );
         const turned: IAutoMovieQuaternion = turning!(pitch);
         placement = {
-          ankle: AutoMovieEngineVector3.subtract(pad, AutoMovieEngineQuaternion.rotateVector(turned, local)),
+          ankle: AutoMovieEngineVector3.subtract(
+            pad,
+            AutoMovieEngineQuaternion.rotateVector(turned, local),
+          ),
           rotation: turned,
         };
       }
@@ -269,7 +278,11 @@ export namespace walkReachStance {
       // the floor and the far one rises, as a foot set wide of the body bears
       // on its inner border.
       const across: IAutoMovieVector3 = flat(
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, { x: 1, y: 0, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
       );
       const aside: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(placement.ankle, h),
@@ -294,18 +307,27 @@ export namespace walkReachStance {
         for (const q of points) {
           if (q.y > floor + HumanFoot.BEARING) continue;
           const out: number =
-            -sign * AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(q, placement.ankle), across);
+            -sign *
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(q, placement.ankle),
+              across,
+            );
           if (out > most) {
             most = out;
             edge = q;
           }
         }
-        const roll: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          flat(
-            AutoMovieEngineQuaternion.rotateVector(placement.rotation, { x: 0, y: 0, z: 1 }),
-          ),
-          sign * excess,
-        );
+        const roll: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            flat(
+              AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+                x: 0,
+                y: 0,
+                z: 1,
+              }),
+            ),
+            sign * excess,
+          );
         placement = {
           ankle: AutoMovieEngineVector3.add(
             edge,

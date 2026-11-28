@@ -78,7 +78,8 @@ export namespace AutoMovieEngineSwivelArcs {
     const radius: number = Math.hypot(f.b, f.c);
     if (f.a - radius > margin) return "all";
     if (f.a + radius <= margin) return null;
-    const centre: number = Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
+    const centre: number =
+      Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
     const half: number =
       Math.acos((margin - f.a) / radius) / AutoMovieEngineQuaternion.DEG2RAD;
     return { from: centre - half, to: centre + half };
@@ -119,10 +120,13 @@ export namespace AutoMovieEngineSwivelArcs {
       trough + 360 * Math.ceil((low - trough) / 360) <= high
     )
       return trough === null ? f.a : f.a - Math.hypot(f.b, f.c);
-    const at = (degrees: number): number =>
-      f.a +
-      f.b * Math.cos(degrees * AutoMovieEngineQuaternion.DEG2RAD) +
-      f.c * Math.sin(degrees * AutoMovieEngineQuaternion.DEG2RAD);
+    function at(degrees: number): number {
+      return (
+        f.a +
+        f.b * Math.cos(degrees * AutoMovieEngineQuaternion.DEG2RAD) +
+        f.c * Math.sin(degrees * AutoMovieEngineQuaternion.DEG2RAD)
+      );
+    }
     return Math.min(at(low), at(high));
   }
 
@@ -135,11 +139,14 @@ export namespace AutoMovieEngineSwivelArcs {
    */
   export function roots(f: IAutoMovieSwivelArcs.ISinusoid): number[] {
     const radius: number = Math.hypot(f.b, f.c);
-    if (!(radius > 0) || Math.abs(f.a) > radius) return [];
-    const centre: number = Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
-    const half: number = Math.acos(-f.a / radius) / AutoMovieEngineQuaternion.DEG2RAD;
-    const turn = (angle: number): number =>
-      angle - 360 * Math.floor(angle / 360);
+    if (radius <= 0 || Math.abs(f.a) > radius) return [];
+    const centre: number =
+      Math.atan2(f.c, f.b) / AutoMovieEngineQuaternion.DEG2RAD;
+    const half: number =
+      Math.acos(-f.a / radius) / AutoMovieEngineQuaternion.DEG2RAD;
+    function turn(angle: number): number {
+      return angle - 360 * Math.floor(angle / 360);
+    }
     return half === 0 || half === 180
       ? [turn(centre + half)]
       : [turn(centre - half), turn(centre + half)];

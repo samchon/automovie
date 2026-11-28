@@ -111,9 +111,9 @@ export namespace HumanHitTrack {
       number,
       ReturnType<typeof HumanPerformanceRead.bones>
     > = new Map();
-    const readBones = (
+    function readBones(
       seconds: number,
-    ): ReturnType<typeof HumanPerformanceRead.bones> => {
+    ): ReturnType<typeof HumanPerformanceRead.bones> {
       let bones: ReturnType<typeof HumanPerformanceRead.bones> | undefined =
         read.get(seconds);
       if (bones === undefined) {
@@ -123,7 +123,7 @@ export namespace HumanHitTrack {
         read.set(seconds, bones);
       }
       return bones;
-    };
+    }
     const out: IAutoMovieInteractionEvent[] = [];
     for (const person of self.people.values()) {
       if (person === struck) continue;
@@ -133,7 +133,7 @@ export namespace HumanHitTrack {
         const limbs: Map<string, IAutoMovieMotionWeaponPath[]> = new Map();
         for (const w of segment.plan.weapons ?? []) {
           if (
-            !(Math.min(w.to, segment.end) > Math.max(w.from, segment.entryTime))
+            Math.min(w.to, segment.end) <= Math.max(w.from, segment.entryTime)
           )
             continue;
           const group: IAutoMovieMotionWeaponPath[] | undefined = limbs.get(

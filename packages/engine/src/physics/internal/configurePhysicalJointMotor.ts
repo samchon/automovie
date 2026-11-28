@@ -13,22 +13,11 @@ import { physicalJointMotorCommand } from "./physicalJointMotorCommand";
 /*
  * Apply one joint's bounded quaternion PD command
  * (physicalJointMotorCommand) to its joint's implicit velocity motors,
- * each with its axis's declared torque bound in both directions, refusing
- * non-finite values.
+ * each with its axis's declared torque bound in both directions.
  */
-export function configurePhysicalJointMotor(input: {
-  world: AutoMovieEngineXpbdWorld;
-  native: AutoMovieEngineXpbdJoint;
-  joint: IAutoMoviePhysicalJoint;
-  current: IAutoMovieQuaternion;
-  target: IAutoMovieQuaternion;
-  velocity: IAutoMovieVector3;
-  targetVelocity: IAutoMovieVector3;
-  strength: number;
-  feedForward?: IAutoMovieVector3;
-  stiffnessScale?: number;
-  dampingScale?: number;
-}): IAutoMovieConfigurePhysicalJointMotor.IResult {
+export function configurePhysicalJointMotor(
+  input: IConfigurePhysicalJointMotorInput,
+): IAutoMovieConfigurePhysicalJointMotor.IResult {
   const command: IAutoMoviePhysicalJointMotorCommand.IOutput =
     physicalJointMotorCommand({
       ...input,
@@ -65,4 +54,18 @@ export function configurePhysicalJointMotor(input: {
     });
   }
   return { error: command.error, saturated: command.saturated };
+}
+
+interface IConfigurePhysicalJointMotorInput {
+  world: AutoMovieEngineXpbdWorld;
+  native: AutoMovieEngineXpbdJoint;
+  joint: IAutoMoviePhysicalJoint;
+  current: IAutoMovieQuaternion;
+  target: IAutoMovieQuaternion;
+  velocity: IAutoMovieVector3;
+  targetVelocity: IAutoMovieVector3;
+  strength: number;
+  feedForward?: IAutoMovieVector3;
+  stiffnessScale?: number;
+  dampingScale?: number;
 }

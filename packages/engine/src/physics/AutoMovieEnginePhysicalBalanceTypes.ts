@@ -10,12 +10,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 import type { AutoMovieEnginePhysicalStanceSeat } from "./AutoMovieEnginePhysicalStanceSeat";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /** Type contracts for the engine-owned physical balance operations. */
 export namespace AutoMovieEnginePhysicalBalanceTypes {
+  /**
+   * Read one carrier bone's world pose in metres, or undefined when the bone
+   * has no pose.
+   */
+  export type PoseLookup = (
+    bone: string,
+  ) => IAutoMovieRigidTransform | undefined;
+
+  /**
+   * The carrier poses a support footprint reads: a lookup callback, native
+   * segment bodies by bone, or fixed world transforms by bone. Any structural
+   * `ReadonlyMap` with a callable `get` is read as a body map, whether or not
+   * it is a JavaScript `Map`.
+   */
+  export type PoseSource =
+    | AutoMovieEnginePhysicalBalanceTypes.PoseLookup
+    | ReadonlyMap<string, AutoMovieEngineXpbdBody>
+    | Readonly<Record<string, IAutoMovieRigidTransform>>;
+
   /** Inputs and readings for the balance sensing phase. */
   /** One supporting limb of the policy's pattern. */
   export type ILimb =
@@ -105,14 +124,17 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      * its support point and its world rotation, which its planted-foot hold
      * keeps through the stance (`AutoMovieEnginePhysicalStanceJointTarget`).
      */
-    latch(limb: ILimb): NonNullable<AutoMovieEnginePhysicalStanceSeat.ISeat["anchor"]>;
+    latch(
+      limb: ILimb,
+    ): NonNullable<AutoMovieEnginePhysicalStanceSeat.ISeat["anchor"]>;
     /** A limb's swinging mass: its chain and contact carriers, kilograms. */
     legMass(limb: ILimb): number;
     /**
      * How much further a limb's lowest contact point hangs below its endpoint
      * at its planned swing attitude than at its planted pose: its carriers at
      * their authored attitude, the level foot the swing holds, carried with the
-     * endpoint to where it stands (`AutoMovieEnginePhysicalSwingReference.hang`).
+     * endpoint to where it stands
+     * (`AutoMovieEnginePhysicalSwingReference.hang`).
      */
     hang(limb: ILimb): number;
     /**
@@ -336,19 +358,23 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   /** The authored object of {@link IPrepareDisturbanceSpanInput}. */
   export type IPrepareDisturbanceSpanInputAuthored = {
     /** The authored capture point, world x and z, metres. */
-    position: {
-      /** The world x coordinate, metres. */
-      x: number;
-      /** The world z coordinate, metres. */
-      z: number;
-    };
+    position: IPrepareDisturbanceSpanInputAuthoredPosition;
     /** Its horizontal velocity, metres per second. */
-    velocity: {
-      /** The world x velocity, metres per second. */
-      x: number;
-      /** The world z velocity, metres per second. */
-      z: number;
-    };
+    velocity: IPrepareDisturbanceSpanInputAuthoredVelocity;
+  };
+
+  export type IPrepareDisturbanceSpanInputAuthoredVelocity = {
+    /** The world x velocity, metres per second. */
+    x: number;
+    /** The world z velocity, metres per second. */
+    z: number;
+  };
+
+  export type IPrepareDisturbanceSpanInputAuthoredPosition = {
+    /** The world x coordinate, metres. */
+    x: number;
+    /** The world z coordinate, metres. */
+    z: number;
   };
 
   /** A later push of the stated disturbance. */
@@ -372,12 +398,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     frame: IPrepareDisturbanceSpanFootFrame;
 
     /** Its contact outline in the sole frame. */
-    polygon: {
-      /** The forward coordinate in the sole frame, metres. */
-      x: number;
-      /** The lateral coordinate in the sole frame, metres. */
-      y: number;
-    }[];
+    polygon: IPrepareDisturbanceSpanFootPolygonItem[];
 
     /**
      * Its leg's reach, when known: the hip anchor's horizontal offset from the
@@ -391,34 +412,40 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   /** The leg object of {@link IPrepareDisturbanceSpanFoot}. */
   export type IPrepareDisturbanceSpanFootLeg = {
     /** The hip anchor, horizontal world x and z. */
-    hip: {
-      /** The hip anchor's world x coordinate, metres. */
-      x: number;
-      /** The hip anchor's world z coordinate, metres. */
-      z: number;
-    };
+    hip: IPrepareDisturbanceSpanFootLegHip;
     /** The hip height over the floor, metres. */
     height: number;
     /** The leg chain length, metres. */
     length: number;
   };
 
+  export type IPrepareDisturbanceSpanFootLegHip = {
+    /** The hip anchor's world x coordinate, metres. */
+    x: number;
+    /** The hip anchor's world z coordinate, metres. */
+    z: number;
+  };
+
   /** The frame object of {@link IPrepareDisturbanceSpanFoot}. */
   export type IPrepareDisturbanceSpanFootFrame = {
     /** The sole origin, world x and z. */
-    origin: {
-      /** The world x coordinate, metres. */
-      x: number;
-      /** The world z coordinate, metres. */
-      z: number;
-    };
+    origin: IPrepareDisturbanceSpanFootFrameOrigin;
     /** The sole forward direction, x and z. */
-    forward: {
-      /** The x component. */
-      x: number;
-      /** The z component. */
-      z: number;
-    };
+    forward: IPrepareDisturbanceSpanFootFrameForward;
+  };
+
+  export type IPrepareDisturbanceSpanFootFrameForward = {
+    /** The x component. */
+    x: number;
+    /** The z component. */
+    z: number;
+  };
+
+  export type IPrepareDisturbanceSpanFootFrameOrigin = {
+    /** The world x coordinate, metres. */
+    x: number;
+    /** The world z coordinate, metres. */
+    z: number;
   };
 
   /** A branch point of the span. */
@@ -531,13 +558,23 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** The endpoint bone of the stepping foot. */
     bone: string;
     /** The footstep, world x and z, metres. */
-    position: {
-      /** The world x coordinate, metres. */
-      x: number;
-      /** The world z coordinate, metres. */
-      z: number;
-    };
+    position: IPrepareDisturbanceSpanResultFootstepPosition;
     /** Whether the footstep is within the policy's reach. */
     viable: boolean;
   };
+
+  export type IPrepareDisturbanceSpanResultFootstepPosition = {
+    /** The world x coordinate, metres. */
+    x: number;
+    /** The world z coordinate, metres. */
+    z: number;
+  };
+
+  /** One element of `polygon` of `IPrepareDisturbanceSpanFoot`. */
+  export interface IPrepareDisturbanceSpanFootPolygonItem {
+    /** The forward coordinate in the sole frame, metres. */
+    x: number;
+    /** The lateral coordinate in the sole frame, metres. */
+    y: number;
+  }
 }

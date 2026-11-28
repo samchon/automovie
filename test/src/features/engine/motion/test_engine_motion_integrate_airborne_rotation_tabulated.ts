@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionAirborneRotation,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -37,13 +37,12 @@ import { throwsError } from "../../internal/throwsError";
  * 1. Constructing the history reads no shape and counts nothing; the first query
  *    reads the shape once at each of the 121 knots of a one-second span at
  *    1/120 s, and counts 121 numeric nodes.
- * 2. At nine interior query times and both ends the principal moments lie
- *    within 1e-5 kg m^2 of the closed form and the relative momentum within
- *    1e-6 kg m^2/s: a nearest-knot answer misses the tensor by up to 8e-3 (half
- *    a step of its rate, 1.9) and a linear interpolant by up to 4e-5 (an eighth
- *    of the squared step of its second derivative, 4.5). No query reads the
- *    shape again, a repeated second returns the same instant and counts a memo
- *    hit.
+ * 2. At nine interior query times and both ends the principal moments lie within
+ *    1e-5 kg m^2 of the closed form and the relative momentum within 1e-6 kg
+ *    m^2/s: a nearest-knot answer misses the tensor by up to 8e-3 (half a step
+ *    of its rate, 1.9) and a linear interpolant by up to 4e-5 (an eighth of the
+ *    squared step of its second derivative, 4.5). No query reads the shape
+ *    again, a repeated second returns the same instant and counts a memo hit.
  * 3. A span that is not a whole number of steps is divided into equal intervals no
  *    longer than the step: 0.1 s at 0.03 s reads four intervals' five knots,
  *    all inside the span.
@@ -78,18 +77,21 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
       }),
     ),
   };
-  const radius = (t: number): number => 1 + 0.2 * Math.sin(2 * t);
+  function radius(t: number): number {
+    return 1 + 0.2 * Math.sin(2 * t);
+  }
   let reads: number = 0;
   const seen: number[] = [];
-  const shape = (
+  function shape(
     t: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     reads++;
     seen.push(t);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
-      ((0.25 * t + 0.1 * t * t) * 180) / Math.PI,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        ((0.25 * t + 0.1 * t * t) * 180) / Math.PI,
+      );
     return new Map(
       model.segments.map(
         (
@@ -106,11 +108,12 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
         ],
       ),
     );
-  };
+  }
 
   // 1. Build at construction, one read a knot.
-  const observation: ReturnType<typeof AutoMovieEngineMotionAirborneRotation.observe> =
-    AutoMovieEngineMotionAirborneRotation.observe();
+  const observation: ReturnType<
+    typeof AutoMovieEngineMotionAirborneRotation.observe
+  > = AutoMovieEngineMotionAirborneRotation.observe();
   const history: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
     AutoMovieEngineMotionAirborneRotation.tabulated(
       model,
@@ -181,10 +184,10 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
     findings.push(`0.1 s at 0.03 s read the knots ${JSON.stringify(seen)}`);
 
   // 4. A flight over the table against the stencil history's.
-  const flown = (
+  function flown(
     over: IAutoMovieIntegrateAirborneRotation.IHistory,
-  ): IAutoMovieQuaternion =>
-    AutoMovieEngineMotionAirborneRotation.integrate({
+  ): IAutoMovieQuaternion {
+    return AutoMovieEngineMotionAirborneRotation.integrate({
       history: over,
       t0: 0,
       t1: 1,
@@ -192,9 +195,15 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
       momentum: { x: 3, y: 0.4, z: 0.2 },
       tolerance: { relative: 1e-10, absolute: 1e-10 },
     }).orientation(1);
+  }
   const apart: number = AutoMovieEngineQuaternion.angle(
     flown(history),
-    flown(AutoMovieEngineMotionAirborneRotation.history(model, shape, { from: 0, to: 1 })),
+    flown(
+      AutoMovieEngineMotionAirborneRotation.history(model, shape, {
+        from: 0,
+        to: 1,
+      }),
+    ),
   );
   if (!(apart <= 1e-5))
     findings.push(
@@ -244,10 +253,11 @@ function tabulatedGrid(): void {
     radius: number,
     radians: number,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
-      (radians * 180) / Math.PI,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        (radians * 180) / Math.PI,
+      );
     return new Map(
       model.segments.map(
         (
@@ -282,12 +292,10 @@ function tabulatedGrid(): void {
   );
 
   const seen: number[] = [];
-  const rotating: (t: number) => ReturnType<IPose> = (
-    t: number,
-  ): ReturnType<typeof pose> => {
+  function rotating(t: number): ReturnType<IPose> {
     seen.push(t);
     return pose(0, t * t);
-  };
+  }
   const grid: Required<
     Parameters<typeof AutoMovieEngineMotionAirborneRotation.tabulated>[2]
   > = {

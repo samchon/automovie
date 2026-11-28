@@ -146,7 +146,7 @@ export namespace walkStride {
     if (flying === undefined) return WalkPace.fit(props, longest);
     const opening: WalkPace = WalkPace.fit({ ...props, stride: 0 }, longest);
     const speed: number = props.entrySpeed ?? 0;
-    if (!(speed > 0) || way === undefined) return opening;
+    if (speed <= 0 || way === undefined) return opening;
     const standing: IAutoMovieVector3 =
       entry.feet[flying === "left" ? "right" : "left"].ankle;
     const ahead: number =

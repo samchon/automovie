@@ -12,8 +12,8 @@ export namespace AutoMovieEngineConstructionPortField {
   /**
    * The periodic cubic spline through values at the clocks `2 pi j / m`: the
    * unique C2 uniform periodic cubic interpolant (the curve
-   * `AutoMovieEngineNaturalSpline.periodic` reads by its knot curvatures), here in
-   * its B-spline form, read with two derivatives.
+   * `AutoMovieEngineNaturalSpline.periodic` reads by its knot curvatures), here
+   * in its B-spline form, read with two derivatives.
    *
    * @param values The values, `m >= 3`.
    * @returns The field.
@@ -38,7 +38,9 @@ export namespace AutoMovieEngineConstructionPortField {
       const C: number = (c2! - c0!) / 2;
       const B: number = c0! - 2 * c1! + c2!;
       const A: number = (-c0! + 3 * c1! - 3 * c2! + c3!) / 2;
-      const q = (f: number): number => C + f * (B + f * A);
+      function q(f: number): number {
+        return C + f * (B + f * A);
+      }
       const candidates: number[] = [q(0), q(1)];
       if (A !== 0 && -B / (2 * A) > 0 && -B / (2 * A) < 1)
         candidates.push(q(-B / (2 * A)));
@@ -57,8 +59,7 @@ export namespace AutoMovieEngineConstructionPortField {
         // Span j holds the clocks [j, j + 1) 2 pi / m and combines the controls j - 1 to j + 2 convexly.
         const first: number = Math.floor(Math.min(from, to) * scale);
         const last: number = Math.floor(Math.max(from, to) * scale);
-        if (!(last - first < m - 1))
-          return [Math.min(...own), Math.max(...own)];
+        if (last - first >= m - 1) return [Math.min(...own), Math.max(...own)];
         let least: number = Infinity;
         let most: number = -Infinity;
         for (let j: number = first - 1; j <= last + 2; ++j) {

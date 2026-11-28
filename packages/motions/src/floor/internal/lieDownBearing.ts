@@ -32,17 +32,16 @@ export function lieDownBearing(
   return (): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> => {
     const end: ReturnType<ReturnType<typeof StrikingBody.prepareTrunk>> =
       readFeet(posedAt(0, 1), readAtPlan, projectAtPlan);
-    const lowest: (
+    function lowest(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanFoot.Socket = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.Socket =>
-      HumanFoot.sockets(body, end, side).reduce(
+    ): IAutoMovieMotionHumanFoot.Socket {
+      return HumanFoot.sockets(body, end, side).reduce(
         (
           a: IAutoMovieMotionHumanFoot.ISocket,
           b: IAutoMovieMotionHumanFoot.ISocket,
         ): IAutoMovieMotionHumanFoot.ISocket => (b.point.y < a.point.y ? b : a),
       ).socket;
+    }
     return { left: lowest("left"), right: lowest("right") };
   };
 }

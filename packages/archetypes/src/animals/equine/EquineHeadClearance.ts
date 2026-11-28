@@ -1,10 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeRefusal } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 
 /*
@@ -37,12 +42,13 @@ export function EquineHeadClearance(
     for (const limb of ["leftFore", "rightFore"] as const)
       for (const bone of AutoMovieArchetypeQuadrupedBody.BONES[limb]) {
         const other: ISegment = bars.get(bone)!;
-        const bearing: number = AutoMovieEngineMath.closestPointsBetweenSegments(
-          point,
-          point,
-          other.from,
-          other.to,
-        ).distance;
+        const bearing: number =
+          AutoMovieEngineMath.closestPointsBetweenSegments(
+            point,
+            point,
+            other.from,
+            other.to,
+          ).distance;
         if (bearing <= other.radius + 1e-9) continue;
         const gap: number =
           AutoMovieEngineMath.closestPointsBetweenSegments(
@@ -94,7 +100,6 @@ function bar(part: IAutoMovieModelPart): ISegment | null {
   const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
   if (
     part.transform === null ||
-    part.transform === undefined ||
     geometry.type !== "primitive" ||
     (geometry.shape.type !== "capsule" && geometry.shape.type !== "cylinder")
   )

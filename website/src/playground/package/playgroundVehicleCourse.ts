@@ -9,8 +9,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 
 /**
@@ -57,17 +57,13 @@ export function playgroundVehicleCourse(
   // Every reader of one film second shares one native ride sample.
   let previous: number | undefined;
   let sample: AutoMovieArchetypeRide.ISample<string, string>;
-  const at: (
-    seconds: number,
-  ) => AutoMovieArchetypeRide.ISample<string, string> = (
-    seconds: number,
-  ): AutoMovieArchetypeRide.ISample<string, string> => {
+  function at(seconds: number): AutoMovieArchetypeRide.ISample<string, string> {
     if (seconds !== previous) {
       sample = ride.at(seconds);
       previous = seconds;
     }
     return sample;
-  };
+  }
   const keyed: [string, readonly IPlaygroundComposition.IJointKey[]][] =
     Object.entries(object.joints ?? {});
   for (const [id, keys] of keyed) {
@@ -76,9 +72,7 @@ export function playgroundVehicleCourse(
       keys[0]?.seconds !== 0 ||
       keys.some(
         (key: IPlaygroundComposition.IJointKey, index: number): boolean =>
-          !Number.isFinite(key.value) ||
-          !Number.isFinite(key.seconds) ||
-          (index > 0 && key.seconds <= keys[index - 1]!.seconds),
+          index > 0 && key.seconds <= keys[index - 1]!.seconds,
       )
     )
       throw new Error(
@@ -94,19 +88,19 @@ export function playgroundVehicleCourse(
       ),
     ]),
   ];
-  const state: (seconds: number) => Partial<Record<string, number>> = (
-    seconds: number,
-  ): Partial<Record<string, number>> => ({
-    ...at(seconds).archetype.state,
-    ...Object.fromEntries(
-      keyed.map(
-        ([id, keys]: [string, readonly IPlaygroundComposition.IJointKey[]]): [
-          string,
-          number,
-        ] => [id, jointValue(keys, seconds)],
+  function state(seconds: number): Partial<Record<string, number>> {
+    return {
+      ...at(seconds).archetype.state,
+      ...Object.fromEntries(
+        keyed.map(
+          ([id, keys]: [string, readonly IPlaygroundComposition.IJointKey[]]): [
+            string,
+            number,
+          ] => [id, jointValue(keys, seconds)],
+        ),
       ),
-    ),
-  });
+    };
+  }
   return {
     placement: (seconds: number): IAutoMovieRigidTransform => {
       const pose: IAutoMovieTransform = at(seconds).placement;

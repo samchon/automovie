@@ -7,14 +7,20 @@ export interface IAutoMovieWorldRoute {
   id: string;
 
   /** At least two finite ordered centerline points in world XZ coordinates. */
-  waypoints: Array<{
+  waypoints: Array<IAutoMovieWorldRoute.IWaypoint>;
+
+  /** Finite maximum formation width in meters, strictly above zero. */
+  allowedFormationWidth: number;
+}
+
+/** Named shapes of `IAutoMovieWorldRoute`. */
+export namespace IAutoMovieWorldRoute {
+  /** The `waypoints` of `IAutoMovieWorldRoute`. */
+  export interface IWaypoint {
     /** World X in meters. */
     x: number;
 
     /** World Z in meters. */
     z: number;
-  }>;
-
-  /** Finite maximum formation width in meters, strictly above zero. */
-  allowedFormationWidth: number;
+  }
 }

@@ -1,13 +1,7 @@
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeAshtray } from "./AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
@@ -16,48 +10,74 @@ import { AutoMovieArchetypeVesselData } from "./internal/AutoMovieArchetypeVesse
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {
-/**
- * Build the named vessel selected by a saved recipe.
- *
- * @param params Saved kind, optional scene ID and applicable finite
- *   measurements. The model field selects only a bowl or ashtray.
- * @param seed Numeric seed for omitted band values or catalogue choice.
- *   Omit it for the original first models and band defaults.
- * @returns The named vessel with its supported inside floor, opening
- *   rim and kind-specific grips. The default ID is `vessel`.
- * @throws {AutoMovieArchetypeRefusal} If the kind, compatible model or fixed value is inadmissible.
- */
-export function create(
-  params: AutoMovieArchetypeVessel.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeVessel.Affordance, AutoMovieArchetypeVessel.Dimension> {
-  const kind: AutoMovieArchetypeVessel.Kind = ArchetypeDraw.choice(
-    "vessel",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeVessel.KINDS,
-  );
+  /**
+   * Build the named vessel selected by a saved recipe.
+   *
+   * @param params Saved kind, optional scene ID and applicable finite
+   *   measurements. The model field selects only a bowl or ashtray.
+   * @param seed Numeric seed for omitted band values or catalogue choice. Omit it
+   *   for the original first models and band defaults.
+   * @returns The named vessel with its supported inside floor, opening rim and
+   *   kind-specific grips. The default ID is `vessel`.
+   * @throws {AutoMovieArchetypeRefusal} If the kind, compatible model or fixed
+   *   value is inadmissible.
+   */
+  export function create(
+    params: AutoMovieArchetypeVessel.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeVessel.Affordance,
+    AutoMovieArchetypeVessel.Dimension
+  > {
+    const kind: AutoMovieArchetypeVessel.Kind = params.kind;
 
-  // Saved inputs are a wider record. The selected producer checks them with its own draw.
-  // The saved input spans every variant, so each variant narrows its own kind
-  // and model against the lists it makes before it draws.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeVessel.Kind,
-      (
-        params: AutoMovieArchetypeVessel.IParams,
-        seed?: number,
-      ) => AutoMovieArchetype<AutoMovieArchetypeVessel.Affordance, AutoMovieArchetypeVessel.Dimension>
-    >
-  > = {
-    bowl: (p, s) => AutoMovieArchetypeBowl.create({ ...p, model: ArchetypeDraw.admit("vessel", "model", p.model, ["ikea365", "sunnyDay18", "sunnyDayCereal"] as const) }, s),
-    ashtray: (p, s) => AutoMovieArchetypeAshtray.create({ ...p, model: ArchetypeDraw.admit("vessel", "model", p.model, ["nachtmann", "harris"] as const) }, s),
-    saucepan: ({ model: _model, ...rest }, s) => AutoMovieArchetypeCookingPot.create({ ...rest, kind: "saucepan" }, s),
-    stockpot: ({ model: _model, ...rest }, s) => AutoMovieArchetypeCookingPot.create({ ...rest, kind: "stockpot" }, s),
-    vase: ({ model: _model, ...rest }, s) => AutoMovieArchetypeVase.create(rest, s),
-  };
-  return variants[kind](params, seed);
-}
+    // Saved inputs are a wider record. The selected producer checks them with its own draw.
+    // The saved input spans every variant, so each variant narrows its own kind
+    // and model against the lists it makes before it draws.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeVessel.Kind,
+        (
+          params: AutoMovieArchetypeVessel.IParams,
+          seed?: number,
+        ) => AutoMovieArchetype<
+          AutoMovieArchetypeVessel.Affordance,
+          AutoMovieArchetypeVessel.Dimension
+        >
+      >
+    > = {
+      bowl: (p, s) =>
+        AutoMovieArchetypeBowl.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("vessel", "model", p.model, [
+              "ikea365",
+              "sunnyDay18",
+              "sunnyDayCereal",
+            ] as const),
+          },
+          s,
+        ),
+      ashtray: (p, s) =>
+        AutoMovieArchetypeAshtray.create(
+          {
+            ...p,
+            model: ArchetypeDraw.admit("vessel", "model", p.model, [
+              "nachtmann",
+              "harris",
+            ] as const),
+          },
+          s,
+        ),
+      saucepan: ({ model: _model, ...rest }, s) =>
+        AutoMovieArchetypeCookingPot.create({ ...rest, kind: "saucepan" }, s),
+      stockpot: ({ model: _model, ...rest }, s) =>
+        AutoMovieArchetypeCookingPot.create({ ...rest, kind: "stockpot" }, s),
+      vase: ({ model: _model, ...rest }, s) =>
+        AutoMovieArchetypeVase.create(rest, s),
+    };
+    return variants[kind](params, seed);
+  }
 
   /** The existing named factory signatures for each saved vessel selector. */
   export interface IProducers {
@@ -109,27 +129,22 @@ export function create(
   ];
 
   /** Estimated wall and floor thickness, 0.005 metres. */
-  export const WALL: number = 0.005;
+  export const WALL: number = AutoMovieArchetypeVesselData.WALL;
 
   /** Authored diameter of the cooking-pot handle rods, 0.025 metres. */
-  export const GRIP: number = 0.025;
+  export const GRIP: number = AutoMovieArchetypeVesselData.GRIP;
 
   /** The saucepan handle's 0.18 metre exposed length beyond the body. */
-  export const HANDLE: number = 0.18;
+  export const HANDLE: number = AutoMovieArchetypeVesselData.HANDLE;
 
   /** Fixed sRGB body colours indexed by the saved vessel kind. */
-  export const COLORS: Readonly<Record<Kind, string>> = {
-    bowl: "#f2efe8",
-    ashtray: "#8fa3ad",
-    saucepan: "#b9bcc0",
-    stockpot: "#b9bcc0",
-    vase: "#a9c8d8",
-  };
+  export const COLORS: Readonly<Record<Kind, string>> =
+    AutoMovieArchetypeVesselData.COLORS;
 
   /**
-   * The `rim` opening and physically supported `inside` floor. Bowls,
-   * ashtrays and vases add `body`. A saucepan uses `handle`, and a
-   * stockpot uses `leftHandle` at `+X` and `rightHandle` at `-X`.
+   * The `rim` opening and physically supported `inside` floor. Bowls, ashtrays
+   * and vases add `body`. A saucepan uses `handle`, and a stockpot uses
+   * `leftHandle` at `+X` and `rightHandle` at `-X`.
    */
   export type Affordance =
     | "rim"
@@ -139,33 +154,34 @@ export function create(
     | "leftHandle"
     | "rightHandle";
 
-  /**
-   * Outside rim span and rim height in metres. Empty model mass uses kilograms.
-   */
+  /** Outside rim span and rim height in metres. Empty model mass uses kilograms. */
   export type Dimension = "diameter" | "height" | "mass";
 
   /** Common units for the five vessel shapes' band or catalogue values. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = AutoMovieArchetypeVesselData.UNITS;
 
   /**
-   * Saved selector, scene ID, applicable finite dimensions and optional bowl or ashtray model.
+   * Saved selector, scene ID, applicable finite dimensions and optional bowl or
+   * ashtray model.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /**
-     * Selects the body, material, admissible measurements and grip arrangement.
-     */
-    kind: Kind;
+  export type IParams = {
+    [K in Kind]: IKindParams<K>;
+  }[Kind];
+
+  /** One kind's parameters, offering only the models that kind reads. */
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<Dimension, number>
+  > {
+    /** Selects the body, material, admissible measurements and grip arrangement. */
+    kind: K;
 
     /**
-     * Catalogue selector for the bowl or ashtray. Other saved kinds disregard this legacy field.
+     * Catalogue selector for the bowl or ashtray. Other saved kinds disregard
+     * this legacy field.
      */
-    model?: Model;
+    model?: IKindModels[K];
 
     /** Scene object ID, defaulting to `vessel`. */
     id?: string;
@@ -174,17 +190,24 @@ export function create(
   /** Correlated outside size, rim height and mass of one bowl or ashtray. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
+  /**
+   * The read model names each kind selects from in `MODELS`, `never` for a kind
+   * without read models.
+   */
+  export interface IKindModels {
+    bowl: "ikea365" | "sunnyDay18" | "sunnyDayCereal";
+    ashtray: "nachtmann" | "harris";
+    saucepan: never;
+    stockpot: never;
+    vase: never;
+  }
+
   /** The recorded IDs for three bowls and two glass ashtrays. */
-  export type Model =
-    | "ikea365"
-    | "sunnyDay18"
-    | "sunnyDayCereal"
-    | "nachtmann"
-    | "harris";
+  export type Model = IKindModels[Kind];
 
   /**
-   * Complete bowl and ashtray sizes and masses by model, first row
-   * used without a seed. The IKEA 365+ mass is a provisional packed weight.
+   * Complete bowl and ashtray sizes and masses by model, first row used without
+   * a seed. The IKEA 365+ mass is a provisional packed weight.
    *
    * @see https://www.ikea.com/gb/en/p/ikea-365-bowl-rounded-sides-white-20278351/
    * @see https://www.thomas-porzellan.de/en-de/bowl-18-cm/10850-408547-13388.html
@@ -192,56 +215,15 @@ export function create(
    * @see https://www.galaxus.de/en/s14/product/nachtmann-cigar-cuba-ashtrays-10169053
    * @see https://www.centrepointstores.com/sa/en/buy-harris-glass-ashtray/p/163634992
    */
-  export const MODELS: Readonly<
-    Partial<Record<Kind, Readonly<Partial<Record<Model, Figures>>>>>
-  > = {
-    bowl: {
-      ikea365: { diameter: 0.16, height: 0.07, mass: 0.44 },
-      sunnyDay18: { diameter: 0.166, height: 0.079, mass: 0.477 },
-      sunnyDayCereal: { diameter: 0.122, height: 0.08, mass: 0.3 },
-    },
-    ashtray: {
-      nachtmann: { diameter: 0.1, height: 0.03, mass: 0.258 },
-      harris: { diameter: 0.168, height: 0.035, mass: 1.7 },
-    },
-  };
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+  }> = AutoMovieArchetypeVesselData.MODELS;
 
   /**
-   * Admitted dimensions for cooking pots and vases. Bowls and ashtrays use complete catalogue rows.
+   * Admitted dimensions for cooking pots and vases. Bowls and ashtrays use
+   * complete catalogue rows.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    bowl: {},
-    ashtray: {},
-    saucepan: {
-      diameter: AutoMovieArchetypeBand.metres(0.17, 0.17, AutoMovieArchetypeVesselData.SAUCEPAN),
-      height: AutoMovieArchetypeBand.metres(0.1, 0.1, AutoMovieArchetypeVesselData.SAUCEPAN),
-      mass: AutoMovieArchetypeBand.of("kg", 0.8, 1.4, AutoMovieArchetypeVesselData.UNREAD, true),
-    },
-    stockpot: {
-      diameter: AutoMovieArchetypeBand.metres(
-        9 * AutoMovieArchetypeUnits.INCH,
-        9 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeVesselData.POT,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        6 * AutoMovieArchetypeUnits.INCH,
-        6 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeVesselData.POT,
-      ),
-      mass: AutoMovieArchetypeBand.of("kg", 1.8, 3, AutoMovieArchetypeVesselData.UNREAD, true),
-    },
-    vase: {
-      diameter: AutoMovieArchetypeBand.metres(0.115, 0.16, AutoMovieArchetypeVesselData.VASE, true),
-      height: AutoMovieArchetypeBand.metres(0.3, 0.3, AutoMovieArchetypeVesselData.VASE),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.35,
-        1.35,
-        `${AutoMovieArchetypeVesselData.VASE}; the packed weight, which the vase alone is lighter than by an amount no page gives`,
-        true,
-      ),
-    },
-  };
+  > = AutoMovieArchetypeVesselData.BANDS;
 }

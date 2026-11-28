@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -32,7 +35,7 @@ export namespace ropeLine {
     /*
      * Root of the character on the climb's entering frame.
      */
-    entry: { posture: Pick<IAutoMovieMotionHumanPosture, "root"> };
+    entry: IAimEntry;
 
     /*
      * Resolve any unstaged target on its film clock.
@@ -89,13 +92,16 @@ export namespace ropeLine {
     if (
       reader.prop.motion !== undefined ||
       bar?.length === undefined ||
-      !(bar.length > 0)
+      bar.length <= 0
     )
       throw refusal("line", id, `${subject} has no fixed rope line ${id}`);
     const world: IAutoMovieRigidTransform = reader.frame(context.start);
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       world.position,
-      AutoMovieEngineQuaternion.rotateVector(world.rotation, bar.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        world.rotation,
+        bar.frame.translation,
+      ),
     );
     let axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(world.rotation, bar.frame.rotation),
@@ -103,8 +109,14 @@ export namespace ropeLine {
     );
     if (axis.y < -1e-6) axis = AutoMovieEngineVector3.scale(axis, -1);
     return {
-      low: AutoMovieEngineVector3.add(center, AutoMovieEngineVector3.scale(axis, -bar.length / 2)),
-      high: AutoMovieEngineVector3.add(center, AutoMovieEngineVector3.scale(axis, bar.length / 2)),
+      low: AutoMovieEngineVector3.add(
+        center,
+        AutoMovieEngineVector3.scale(axis, -bar.length / 2),
+      ),
+      high: AutoMovieEngineVector3.add(
+        center,
+        AutoMovieEngineVector3.scale(axis, bar.length / 2),
+      ),
       axis,
       length: bar.length,
       floor: world.position.y,
@@ -123,7 +135,10 @@ export namespace ropeLine {
     const along: number = (height - line.low.y) / line.axis.y;
     return AutoMovieEngineVector3.add(
       line.low,
-      AutoMovieEngineVector3.scale(line.axis, Math.max(0, Math.min(line.length, along))),
+      AutoMovieEngineVector3.scale(
+        line.axis,
+        Math.max(0, Math.min(line.length, along)),
+      ),
     );
   }
 
@@ -174,7 +189,10 @@ export namespace ropeLine {
     );
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       d,
-      AutoMovieEngineVector3.scale(line.axis, AutoMovieEngineVector3.dot(d, line.axis)),
+      AutoMovieEngineVector3.scale(
+        line.axis,
+        AutoMovieEngineVector3.dot(d, line.axis),
+      ),
     );
     const out: IAutoMovieVector3 =
       AutoMovieEngineVector3.length(across) > 1e-6
@@ -194,5 +212,10 @@ export namespace ropeLine {
             : { x: 0, y: 1, z: 0 },
       };
     };
+  }
+
+  /** The `entry` of `IAim`. */
+  export interface IAimEntry {
+    posture: Pick<IAutoMovieMotionHumanPosture, "root">;
   }
 }

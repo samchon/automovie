@@ -1,7 +1,10 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieQrDesignReduction,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapDesignFactor,
+  IAutoMovieSingularDecomposition,
+  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 /*
@@ -26,21 +29,21 @@ export function factorRecoveryMapDesign(
   const scales: number[] = new Array<number>(width).fill(0);
   for (const row of design) {
     if (row.length !== width)
-      throw new Error("camera-map: finite rectangular local design required");
+      throw new Error("camera-map: rectangular local design required");
     for (let column: number = 0; column < width; column++)
       scales[column] = Math.hypot(scales[column]!, row[column]!);
   }
-  if (scales.some((value: number): boolean => !(value > 0)))
+  if (scales.some((value: number): boolean => value <= 0))
     throw new Error("camera-map: unresolved local direction");
   const rows: number[][] = design.map((row: readonly number[]): number[] =>
     row.map((value: number, at: number): number => value / scales[at]!),
   );
-  const options: Parameters<typeof AutoMovieEngineMath.decomposeSingularMatrix>[1] = {
+  const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: budget.maxLinearEntries,
     maxSweeps: budget.maxSingularSweeps,
     orthogonalityTolerance: 1e-12,
   };
-  const compressed: ReturnType<typeof AutoMovieEngineMath.reduceQrDesign> | null =
+  const compressed: IAutoMovieQrDesignReduction | null =
     rows.length >= 2 * width
       ? AutoMovieEngineMath.reduceQrDesign(rows, right, {
           maxEntries: budget.maxLinearEntries,
@@ -49,11 +52,11 @@ export function factorRecoveryMapDesign(
       : null;
   const solveRows: number[][] = compressed?.rows ?? rows;
   const solveRight: readonly number[] = compressed?.right ?? right;
-  const rank: ReturnType<typeof AutoMovieEngineMath.decomposeSingularMatrix> =
+  const rank: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(solveRows, options);
   const designRatio: number =
     rank.singularValues[width - 1]! / rank.singularValues[0]!;
-  if (!(designRatio >= minimumRatio))
+  if (designRatio < minimumRatio)
     throw new Error("camera-map: rank-degenerate local design");
   return { scales, rows, solveRows, solveRight, rank, designRatio };
 }

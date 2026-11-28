@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanMountedAids } from "./HumanMountedAids";
@@ -32,6 +32,7 @@ import { HumanMountedTimeline } from "./HumanMountedTimeline";
 import { HumanMountedTransfer } from "./HumanMountedTransfer";
 import { HumanMountedWhip } from "./HumanMountedWhip";
 import { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitHumanMountedFigure } from "./admitHumanMountedFigure";
 
 /*
@@ -158,9 +159,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const { keys, middles, arcs, pivots }: HumanMountedKeys.IKeys =
     HumanMountedKeys(context, support, origin, placed, entry, slack, planted);
-  const hipsOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 => HumanMountedPaths.hips(context.body, posture);
+  function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return HumanMountedPaths.hips(context.body, posture);
+  }
   const handoffs: Partial<Record<AutoMovieHumanLimb, Joints>>[] =
     HumanMountedHandoffs(context.body, entry, keys);
 
@@ -191,7 +192,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const holding: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => hands[side] !== undefined,
   );
-  const grips: HumanRideHands.IHands | undefined =
+  const grips: IHumanRideHandsHands | undefined =
     holding.length === 0
       ? undefined
       : HumanRideHands(
@@ -302,8 +303,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
               ),
             };
       if (grips === undefined) return shown;
-      const riding = (i: number): boolean =>
-        i >= 0 && figures[i]!.handRide === true;
+      function riding(i: number): boolean {
+        return i >= 0 && figures[i]!.handRide === true;
+      }
       const pushed: number =
         (riding(index)
           ? riding(index - 1)
@@ -314,7 +316,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             : 0) *
         HumanMountedStride.PUSH *
         context.body.measure.forearm;
-      const read: ReturnType<HumanRideHands.IHands["gripsAt"]> = grips.gripsAt(
+      const read: ReturnType<IHumanRideHandsHands["gripsAt"]> = grips.gripsAt(
         film,
         support.frame(film),
       );

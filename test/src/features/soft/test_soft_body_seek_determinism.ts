@@ -9,8 +9,8 @@ import { namedFacts, throwsError } from "../internal/predicates";
 import { exactValues, softPanel } from "../internal/softFixtures";
 
 /** A panel with every accumulating term live: gravity, drag, wind, contact. */
-const seekable: () => IAutoMovieSoftBodyDomain = (): IAutoMovieSoftBodyDomain =>
-  softPanel({
+function seekable(): IAutoMovieSoftBodyDomain {
+  return softPanel({
     columns: 4,
     rows: 4,
     origin: { x: -0.375, y: 0, z: 0 },
@@ -51,6 +51,7 @@ const seekable: () => IAutoMovieSoftBodyDomain = (): IAutoMovieSoftBodyDomain =>
       },
     },
   });
+}
 
 /**
  * Seeking a soft body is absolute: any order of requests yields the same states
@@ -60,8 +61,8 @@ const seekable: () => IAutoMovieSoftBodyDomain = (): IAutoMovieSoftBodyDomain =>
  * This is the product contract that lets a shot be scrubbed, re-rendered from
  * the middle, or chunked across workers. It holds because a state is a pure
  * function of `(domain, step, namedState)` with nothing cached between calls.
- * This case checks selected local replay results on a panel with gravity, drag, a gusting
- * draught, a reflecting floor and two anchors.
+ * This case checks selected local replay results on a panel with gravity, drag,
+ * a gusting draught, a reflecting floor and two anchors.
  *
  * Scenarios:
  *
@@ -76,13 +77,13 @@ const seekable: () => IAutoMovieSoftBodyDomain = (): IAutoMovieSoftBodyDomain =>
  *    reads that step's state, a negative time reads step 0, and the exact step
  *    boundary reads the new step and not the old one.
  * 5. An unreachable seek is refused rather than guessed: a fractional step, a
- *    negative step, a step past the declared budget, a non-finite sample time
- *    and an undeclared named state each throw with the domain named, while the
- *    exact budget boundary is reachable. A solve that genuinely leaves the
- *    reals is named at the step it first did so, rather than turning into NaN
- *    frames a renderer would draw as nothing at all.
+ *    negative step, a step past the declared budget, an unbounded sample time
+ *    past that budget and an undeclared named state each throw with the domain
+ *    named, while the exact budget boundary is reachable. A solve that
+ *    genuinely leaves the reals is named at the step it first did so, rather
+ *    than turning into NaN frames a renderer would draw as nothing at all.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls simulateSoftBody in ascending and scrambled order, repeats a step with exact numeric-array/scalar checks, separates a held named state, exercises sampleSoftBody quantization, and checks located refusal messages for invalid seeks, times, states and a nonfinite integration result.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls simulateSoftBody in ascending and scrambled order, repeats a step with exact numeric-array/scalar checks, separates a held named state, exercises sampleSoftBody quantization, and checks located refusal messages for invalid seeks, times, states and an overflowed integration result.
  * @evidence contracts/development/testing.md#independent-expectations Absolute replay must be independent of prior calls, while a moved anchor changes its boundary condition. The dyadic 1/64 s clock independently maps 9.75 steps to 9 and the exact tenth boundary to 10; budget 64 admits 64 and refuses 65. Cross-order digests are a metamorphic oracle with 32-bit collisions and omitted metadata, not an independent physical trajectory or universal cross-host proof; exactValues/Object.is preserve the separate repeat case's bit-sensitive numerical contract.
  * @evidence contracts/development/common.md#meaningful-documentation Scrambled and repeated seeks exercise replay, and a held state changes the result. Interior and boundary samples check the step clock; invalid values exercise refusal.
  */
@@ -91,7 +92,9 @@ export function test_soft_body_seek_determinism(): void {
   const ascending: string[] = Array.from(
     { length: 17 },
     (_: unknown, step: number): string =>
-      AutoMovieEngineSoftBody.softBodyStateDigest(AutoMovieEngineSoftBody.simulateSoftBody(domain, step)),
+      AutoMovieEngineSoftBody.softBodyStateDigest(
+        AutoMovieEngineSoftBody.simulateSoftBody(domain, step),
+      ),
   );
   const scrambled: number[] = [
     13, 0, 7, 16, 2, 11, 4, 9, 15, 1, 6, 12, 3, 10, 5, 8, 14,
@@ -104,8 +107,9 @@ export function test_soft_body_seek_determinism(): void {
         (): boolean =>
           scrambled.every(
             (step: number): boolean =>
-              AutoMovieEngineSoftBody.softBodyStateDigest(AutoMovieEngineSoftBody.simulateSoftBody(domain, step)) ===
-              ascending[step],
+              AutoMovieEngineSoftBody.softBodyStateDigest(
+                AutoMovieEngineSoftBody.simulateSoftBody(domain, step),
+              ) === ascending[step],
           ),
       ],
       [
@@ -116,8 +120,10 @@ export function test_soft_body_seek_determinism(): void {
     { digestsMatch: true, digestsMove: true },
   );
 
-  const once: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(domain, 48);
-  const twice: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(domain, 48);
+  const once: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.simulateSoftBody(domain, 48);
+  const twice: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.simulateSoftBody(domain, 48);
   TestValidator.equals(
     "the same seek twice is bit-identical",
     namedFacts([
@@ -134,7 +140,9 @@ export function test_soft_body_seek_determinism(): void {
       ["contacts", (): boolean => once.contacts === twice.contacts],
       [
         "digest",
-        (): boolean => AutoMovieEngineSoftBody.softBodyStateDigest(once) === AutoMovieEngineSoftBody.softBodyStateDigest(twice),
+        (): boolean =>
+          AutoMovieEngineSoftBody.softBodyStateDigest(once) ===
+          AutoMovieEngineSoftBody.softBodyStateDigest(twice),
       ],
     ]),
     {
@@ -147,24 +155,23 @@ export function test_soft_body_seek_determinism(): void {
     },
   );
 
-  const gathered: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(
-    domain,
-    48,
-    "gathered",
-  );
+  const gathered: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.simulateSoftBody(domain, 48, "gathered");
   TestValidator.equals(
     "a named state is part of the identity of a solved state",
     namedFacts([
       [
         "differs",
         (): boolean =>
-          AutoMovieEngineSoftBody.softBodyStateDigest(gathered) !== AutoMovieEngineSoftBody.softBodyStateDigest(once),
+          AutoMovieEngineSoftBody.softBodyStateDigest(gathered) !==
+          AutoMovieEngineSoftBody.softBodyStateDigest(once),
       ],
       [
         "stable",
         (): boolean =>
-          AutoMovieEngineSoftBody.softBodyStateDigest(AutoMovieEngineSoftBody.simulateSoftBody(domain, 48, "gathered")) ===
-          AutoMovieEngineSoftBody.softBodyStateDigest(gathered),
+          AutoMovieEngineSoftBody.softBodyStateDigest(
+            AutoMovieEngineSoftBody.simulateSoftBody(domain, 48, "gathered"),
+          ) === AutoMovieEngineSoftBody.softBodyStateDigest(gathered),
       ],
       ["named", (): boolean => gathered.state === "gathered"],
       ["default", (): boolean => once.state === null],
@@ -176,20 +183,38 @@ export function test_soft_body_seek_determinism(): void {
   TestValidator.equals(
     "a shot second snaps down to its fixed step",
     namedFacts([
-      ["inside", (): boolean => AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 9.75).step === 9],
-      ["boundary", (): boolean => AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 10).step === 10],
-      ["negative", (): boolean => AutoMovieEngineSoftBody.sampleSoftBody(domain, -5).step === 0],
-      ["zero", (): boolean => AutoMovieEngineSoftBody.sampleSoftBody(domain, 0).step === 0],
+      [
+        "inside",
+        (): boolean =>
+          AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 9.75).step === 9,
+      ],
+      [
+        "boundary",
+        (): boolean =>
+          AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 10).step === 10,
+      ],
+      [
+        "negative",
+        (): boolean =>
+          AutoMovieEngineSoftBody.sampleSoftBody(domain, -5).step === 0,
+      ],
+      [
+        "zero",
+        (): boolean =>
+          AutoMovieEngineSoftBody.sampleSoftBody(domain, 0).step === 0,
+      ],
       [
         "sameAsSeek",
         (): boolean =>
-          AutoMovieEngineSoftBody.softBodyStateDigest(AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 9.75)) ===
-          ascending[9],
+          AutoMovieEngineSoftBody.softBodyStateDigest(
+            AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 9.75),
+          ) === ascending[9],
       ],
       [
         "namedSample",
         (): boolean =>
-          AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 3, "gathered").state === "gathered",
+          AutoMovieEngineSoftBody.sampleSoftBody(domain, dt * 3, "gathered")
+            .state === "gathered",
       ],
     ]),
     {
@@ -209,7 +234,8 @@ export function test_soft_body_seek_determinism(): void {
         "fractional",
         (): boolean =>
           throwsError(
-            (): IAutoMovieSoftBodyState => AutoMovieEngineSoftBody.simulateSoftBody(domain, 1.5),
+            (): IAutoMovieSoftBodyState =>
+              AutoMovieEngineSoftBody.simulateSoftBody(domain, 1.5),
             ["seekable", "non-negative integer"],
           ),
       ],
@@ -217,7 +243,8 @@ export function test_soft_body_seek_determinism(): void {
         "negativeStep",
         (): boolean =>
           throwsError(
-            (): IAutoMovieSoftBodyState => AutoMovieEngineSoftBody.simulateSoftBody(domain, -1),
+            (): IAutoMovieSoftBodyState =>
+              AutoMovieEngineSoftBody.simulateSoftBody(domain, -1),
             ["non-negative integer"],
           ),
       ],
@@ -225,17 +252,23 @@ export function test_soft_body_seek_determinism(): void {
         "pastBudget",
         (): boolean =>
           throwsError(
-            (): IAutoMovieSoftBodyState => AutoMovieEngineSoftBody.simulateSoftBody(domain, 65),
+            (): IAutoMovieSoftBodyState =>
+              AutoMovieEngineSoftBody.simulateSoftBody(domain, 65),
             ["budget stops at 64"],
           ),
       ],
-      ["atBudget", (): boolean => AutoMovieEngineSoftBody.simulateSoftBody(domain, 64).step === 64],
       [
-        "nonFiniteTime",
+        "atBudget",
+        (): boolean =>
+          AutoMovieEngineSoftBody.simulateSoftBody(domain, 64).step === 64,
+      ],
+      [
+        "unboundedTime",
         (): boolean =>
           throwsError(
-            (): IAutoMovieSoftBodyState => AutoMovieEngineSoftBody.sampleSoftBody(domain, Number.NaN),
-            ["non-finite time"],
+            (): IAutoMovieSoftBodyState =>
+              AutoMovieEngineSoftBody.sampleSoftBody(domain, Infinity),
+            ["budget stops at 64"],
           ),
       ],
       [
@@ -261,14 +294,15 @@ export function test_soft_body_seek_determinism(): void {
                 }),
                 1,
               ),
-            ['soft body "runaway" produced a non-finite state at step 1'],
+            ['soft body "runaway" overflowed binary64 at step 1'],
           ),
       ],
       [
         "unknownState",
         (): boolean =>
           throwsError(
-            (): IAutoMovieSoftBodyState => AutoMovieEngineSoftBody.simulateSoftBody(domain, 1, "shut"),
+            (): IAutoMovieSoftBodyState =>
+              AutoMovieEngineSoftBody.simulateSoftBody(domain, 1, "shut"),
             ['does not declare a named state "shut"'],
           ),
       ],
@@ -278,7 +312,7 @@ export function test_soft_body_seek_determinism(): void {
       negativeStep: true,
       pastBudget: true,
       atBudget: true,
-      nonFiniteTime: true,
+      unboundedTime: true,
       unknownState: true,
       runaway: true,
     },

@@ -1,6 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
-  IAutoMovieRecoveryFeasibleSqpStepMixingOperation,
   IAutoMovieRecoverySqpMix,
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
@@ -11,20 +10,18 @@ import type {
  * margin chooses a new vector, never an allowance on that vector's rows.
  */
 export function mixRecoveryFeasibleSqpStep(
-  rows: Parameters<IAutoMovieRecoveryFeasibleSqpStepMixingOperation.Operation>[0],
-  sqp: Parameters<IAutoMovieRecoveryFeasibleSqpStepMixingOperation.Operation>[1],
-  tilted: Parameters<IAutoMovieRecoveryFeasibleSqpStepMixingOperation.Operation>[2],
-  nominal: Parameters<IAutoMovieRecoveryFeasibleSqpStepMixingOperation.Operation>[3],
-): ReturnType<IAutoMovieRecoveryFeasibleSqpStepMixingOperation.Operation> {
+  rows: readonly IAutoMovieSimplexAtom[],
+  sqp: readonly number[],
+  tilted: readonly number[],
+  nominal: number,
+): IAutoMovieRecoverySqpMix {
   const result: IAutoMovieRecoverySqpMix = {
     step: null,
     weight: nominal,
     numericalAttempted: false,
     numericalSupported: false,
   };
-  const candidate: (weight: number) => number[] | null = (
-    weight: number,
-  ): number[] | null => {
+  function candidate(weight: number): number[] | null {
     const step: number[] = sqp.map(
       (value: number, at: number): number =>
         (1 - weight) * value + weight * tilted[at]!,
@@ -38,13 +35,13 @@ export function mixRecoveryFeasibleSqpStep(
       if (
         overflowed(slope) ||
         (at === 0
-          ? !(slope < 0)
-          : slope > row.offset || (row.offset === 0 && !(slope < 0)))
+          ? slope >= 0
+          : slope > row.offset || (row.offset === 0 && slope >= 0))
       )
         return null;
     }
     return step;
-  };
+  }
   result.step = candidate(nominal);
   if (result.step !== null) return result;
   result.numericalAttempted = true;
@@ -75,22 +72,28 @@ export function mixRecoveryFeasibleSqpStep(
       true,
     );
     const difference: number = second - first;
-    if ([first, second, margin, difference].some(overflowed) || !(product < 1))
+    if ([first, second, margin, difference].some(overflowed) || product >= 1)
       return result;
     if (difference < 0) {
       if (first > -margin)
         lower = Math.max(
           lower,
-          AutoMovieEngineMath.adjacentFloat64((first + margin) / -difference, true),
+          AutoMovieEngineMath.adjacentFloat64(
+            (first + margin) / -difference,
+            true,
+          ),
         );
     } else if (difference > 0)
       upper = Math.min(
         upper,
-        AutoMovieEngineMath.adjacentFloat64((-margin - first) / difference, false),
+        AutoMovieEngineMath.adjacentFloat64(
+          (-margin - first) / difference,
+          false,
+        ),
       );
     else if (first > -margin) return result;
   }
-  if (!(lower > nominal && lower < 1 && lower <= upper)) return result;
+  if (lower <= nominal || lower >= 1 || lower > upper) return result;
   result.weight = lower;
   result.step = candidate(lower);
   result.numericalSupported = result.step !== null;
@@ -100,6 +103,7 @@ export function mixRecoveryFeasibleSqpStep(
 /*
  * Whether a mixed step entry or slope overflowed binary64.
  */
+// Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
 function overflowed(value: number): boolean {
-  return value === Infinity || value === -Infinity;
+  return Math.abs(value) === Infinity;
 }

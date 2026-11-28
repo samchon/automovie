@@ -3,10 +3,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  shiftStandingWeightSteps
-} from "../../../../../packages/motions/src/everyday/internal/shiftStandingWeightSteps";
 import { TestValidator } from "@nestia/e2e";
+
+import { shiftStandingWeightSteps } from "../../../../../packages/motions/src/everyday/internal/shiftStandingWeightSteps";
 
 /**
  * `shiftStandingWeightSteps` checks and times a standing weight shift: `plants`
@@ -33,13 +32,18 @@ export async function test_motions_everyday_shift_standing_weight(): Promise<voi
     ankle,
     rotation: facing,
   };
-  const at = (
+  function at(
     dx: number,
     turn: number,
-  ): Parameters<typeof shiftStandingWeightSteps.plants>[0] => ({
-    worldPosition: { ...ankle, x: ankle.x + dx },
-    worldRotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, turn),
-  });
+  ): Parameters<typeof shiftStandingWeightSteps.plants>[0] {
+    return {
+      worldPosition: { ...ankle, x: ankle.x + dx },
+      worldRotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        turn,
+      ),
+    };
+  }
   TestValidator.equals(
     "the ankle's drift",
     [

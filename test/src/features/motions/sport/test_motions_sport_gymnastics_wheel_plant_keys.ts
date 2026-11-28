@@ -1,7 +1,6 @@
-import {
-  GymnasticsWheelPlants
-} from "../../../../../packages/motions/src/sport/internal/GymnasticsWheelPlants";
 import { TestValidator } from "@nestia/e2e";
+
+import { GymnasticsWheelPlants } from "../../../../../packages/motions/src/sport/internal/GymnasticsWheelPlants";
 
 /**
  * A bearing window solves fixed contact knots before any playback queries.
@@ -20,10 +19,10 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_sport_gymnastics_wheel_plant_keys(): void {
   const requests: number[] = [];
-  const solve = (seconds: number): number => {
+  function solve(seconds: number): number {
     requests.push(seconds);
     return seconds * seconds;
-  };
+  }
   const sample: GymnasticsWheelPlants.Window<number> =
     GymnasticsWheelPlants.prepareWindow(1, 2.25, 0.5, solve);
   TestValidator.equals(

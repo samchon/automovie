@@ -17,28 +17,30 @@ import { nclose } from "../../internal/nclose";
  *    reply's entry at 2.5 s.
  * 2. When an opening is cut before contact and the block reaches its stroke
  *    exactly at the cut, emit the block alone at 4.5 s.
- * 3. When both cues fall beyond the cut, return an empty track. Reject an
- *    absent exchange identifier.
+ * 3. When both cues fall beyond the cut, return an empty track. Reject an absent
+ *    exchange identifier.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify event timing, same-instant order, clip inclusion and missing identity.
  * @evidence contracts/development/testing.md#behavioral-verification The cue reader consumes a complete typed schedule with separate opening, reply, block and unrelated rows.
  * @evidence contracts/development/testing.md#independent-expectations The placed starts and authored event shares determine each second, and inclusive cut endpoints distinguish the two truncation cases.
  */
 export function test_motions_next_stage_fight_exchange_cues(): void {
-  const entry = (
+  function entry(
     index: number,
     anchor: string,
     subject: string,
     capability: string,
     start: number,
     end: number,
-  ): IAutoMovieScheduleEntry => ({
-    index,
-    subject,
-    intent: { anchor, capability, subject },
-    start,
-    end,
-  });
+  ): IAutoMovieScheduleEntry {
+    return {
+      index,
+      subject,
+      intent: { anchor, capability, subject },
+      start,
+      end,
+    };
+  }
   const schedule: IAutoMovieSchedule = {
     duration: 7,
     entries: [

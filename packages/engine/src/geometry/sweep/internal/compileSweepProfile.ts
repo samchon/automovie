@@ -6,12 +6,12 @@ import { interpolateSpline } from "./interpolateSpline";
  * Compile a positive radius or scale profile spanning the sweep's whole spine.
  *
  * The C2 scalar spline permits signed overshoot, even when all knots are
- * positive. Radius and scale consumers require positive finite values, so a
+ * positive. Radius and scale consumers require positive values, so a
  * queried undershoot or arithmetic overflow is refused without clamping the
  * curve or changing its interpolation.
- * Parameter entries: Positive finite values on increasing knots from u 0 to 1
+ * Parameter entries: Positive values on increasing knots from u 0 to 1
  * Parameter what: The owning guide or scale's diagnostic name
- * Returns: The compiled profile, refusing a non-positive or non-finite query
+ * Returns: The compiled profile, refusing a non-positive query
  * result
  * Error for a profile that does not span the spine, invalid knot/value
  * data or an invalid queried result
@@ -27,8 +27,7 @@ export function compileSweepProfile(
   )
     throw new Error(`${what} must span the spine from at 0 to at 1`);
   entries.forEach((knot: IAutoMovieSweep.IKnot): void => {
-    if (knot.value <= 0)
-      throw new Error(`${what} values must be positive and finite`);
+    if (knot.value <= 0) throw new Error(`${what} values must be positive`);
   });
   const curve: (u: number) => number = interpolateSpline({
     knots: entries.map((knot: IAutoMovieSweep.IKnot): number => knot.at),
@@ -36,8 +35,7 @@ export function compileSweepProfile(
   });
   return (u: number): number => {
     const value: number = curve(u);
-    if (!(value > 0))
-      throw new Error(`${what} is not positive and finite at u ${u}`);
+    if (value <= 0) throw new Error(`${what} is not positive at u ${u}`);
     return value;
   };
 }

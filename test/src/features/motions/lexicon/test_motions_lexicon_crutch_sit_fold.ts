@@ -2,11 +2,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  crutchSitPath
-} from "../../../../../packages/motions/src/lexicon/internal/crutchSitPath";
 import { TestValidator } from "@nestia/e2e";
 
+import { crutchSitPath } from "../../../../../packages/motions/src/lexicon/internal/crutchSitPath";
 import { vclose } from "../../internal/vclose";
 
 /** Thirty-two rounding units cover the shell projection at two metres. */
@@ -37,8 +35,16 @@ export function test_motions_lexicon_crutch_sit_fold(): void {
   const outward: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
   const minimum: number = 0.15;
   const disc: number = 0.01;
-  const translate = (wrist: IAutoMovieVector3): IAutoMovieRigidTransform =>
-    crutchSitPath.outsideFold(frame, shoulder, wrist, outward, minimum, disc);
+  function translate(wrist: IAutoMovieVector3): IAutoMovieRigidTransform {
+    return crutchSitPath.outsideFold(
+      frame,
+      shoulder,
+      wrist,
+      outward,
+      minimum,
+      disc,
+    );
+  }
   const expected: number = Math.sqrt(0.16 ** 2 - 0.08 ** 2);
   const braced: IAutoMovieRigidTransform = translate({
     x: 0.06,

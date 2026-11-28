@@ -20,6 +20,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
@@ -31,7 +32,8 @@ import { vclose } from "../../internal/vclose";
  * Scenarios:
  *
  * 1. A staged receive takes the live flight at its 0.4 s interception.
- * 2. Both grips close on the ball and retain it through the following stand.
+ * 2. The digits clear the approaching ball and both palms take physical custody at
+ *    the named contact. The following stand retains the ball.
  * 3. The independent defender's declaration order leaves the flight and sampled
  *    ball frames unchanged.
  * 4. The receiver uses that custody for a set shot. The ball crosses the hoop's
@@ -60,18 +62,20 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     shapes: model.shapes(),
     body: model.body,
   };
-  const cast = (
+  function cast(
     subject: string,
     x: number,
     z: number,
     yaw: number,
-  ): IAutoMovieMotionHumanPerformer => ({
-    subject,
-    body,
-    at: { x, y: 0, z },
-    yaw,
-    proficiency: { level: "elite" },
-  });
+  ): IAutoMovieMotionHumanPerformer {
+    return {
+      subject,
+      body,
+      at: { x, y: 0, z },
+      yaw,
+      proficiency: { level: "elite" },
+    };
+  }
   const performers: IAutoMovieMotionHumanPerformer[] = [
     cast("passer", 0, 0, 0),
     cast("receiver", 0, 1.57, 180),
@@ -123,10 +127,13 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     TestValidator.equals("one native ball flight", flights.length, 1);
     const flight = flights[0]!;
     const catchSegment = take.segments("receiver")[0]!;
-    const at = (name: string): number =>
-      catchSegment.start +
-      catchSegment.plan.events.find((event) => event.name === name)!.share *
-        catchSegment.plan.duration;
+    function at(name: string): number {
+      return (
+        catchSegment.start +
+        catchSegment.plan.events.find((event) => event.name === name)!.share *
+          catchSegment.plan.duration
+      );
+    }
     const contact: number = at("contact");
     const secured: number = at("secured");
     TestValidator.predicate(
@@ -136,6 +143,39 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
         flight.contact === undefined &&
         secured > contact,
     );
+    const sphere = flight.published.sphere!;
+    for (const seconds of [contact - 1 / 48, contact]) {
+      const ball = take.prop("ball", seconds);
+      const centre = AutoMovieEngineVector3.add(
+        ball.position,
+        AutoMovieEngineQuaternion.rotateVector(ball.rotation, sphere.centre),
+      );
+      const bones = take.bones("receiver", seconds);
+      for (const side of ["left", "right"] as const) {
+        const hand = side === "left" ? "leftHand" : "rightHand";
+        const parts = new Map(
+          [...bones].filter(
+            ([bone]) =>
+              bone.startsWith(side) &&
+              (bone === hand || /Thumb|Index|Middle|Ring|Little/.test(bone)),
+          ),
+        );
+        const distance: number = HumanColliders.distance(
+          body,
+          parts,
+          centre,
+        ).distance;
+        TestValidator.predicate(
+          "the fingers do not enter the sphere",
+          distance >= sphere.radius || nclose(distance, sphere.radius, 1e-6),
+        );
+        if (seconds === contact)
+          TestValidator.predicate(
+            "the receiving palm reaches the sphere",
+            nclose(distance, sphere.radius, 1e-6),
+          );
+      }
+    }
     const holds = catchSegment.plan.holds ?? [];
     TestValidator.predicate(
       "both hands reserve this same realized ball flight",
@@ -206,11 +246,11 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     ...performers.slice(0, 2),
     cast("defender", 0.75, 1.02, 180),
   ];
-  const blockedTake = (
+  function blockedTake(
     receiver: typeof observing,
     receiverFirst: boolean,
-  ): AutoMovieMotionHumanPerformance =>
-    new AutoMovieMotionHumanPerformance({
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
       seed: "court-witness",
       performers: crowded,
       props: [ball],
@@ -218,6 +258,7 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
         ...(receiverFirst ? [receiver, blocker] : [blocker, receiver]),
       ).node,
     });
+  }
 
   const blocked = blockedTake(observing, false);
   const reordered = blockedTake(observing, true);
@@ -315,13 +356,13 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
       nclose(span.to, shot.launch, 1e-10),
   );
   const sphere = shot.published.sphere!;
-  const centreAt = (seconds: number): IAutoMovieVector3 => {
+  function centreAt(seconds: number): IAutoMovieVector3 {
     const frame: IAutoMovieRigidTransform = scored.prop("ball", seconds);
     return AutoMovieEngineVector3.add(
       frame.position,
       AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
     );
-  };
+  }
   const crossing: number = shot.launch + 1.05;
   const middle: IAutoMovieVector3 = centreAt(crossing);
   const clearance: number = hoop.dimensions.ring! / 2 - sphere.radius;

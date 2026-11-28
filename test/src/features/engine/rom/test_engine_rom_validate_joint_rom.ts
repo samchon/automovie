@@ -1,4 +1,8 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineText, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineText,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieJointConstraint,
@@ -22,30 +26,32 @@ const ELBOW: IAutoMovieJointConstraint = {
 };
 
 /** A joint pose with null for each omitted axis. */
-const pose: (
+function pose(
   axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
-) => IAutoMovieJointPose = (
-  axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
-): IAutoMovieJointPose => ({
-  bone: "leftLowerArm",
-  flexion: axes.flexion ?? null,
-  abduction: axes.abduction ?? null,
-  twist: axes.twist ?? null,
-});
+): IAutoMovieJointPose {
+  return {
+    bone: "leftLowerArm",
+    flexion: axes.flexion ?? null,
+    abduction: axes.abduction ?? null,
+    twist: axes.twist ?? null,
+  };
+}
 
 /** The violations of one pose against a constraint. */
-const faults: (
+function faults(
   joint: IAutoMovieJointPose,
   constraint: IAutoMovieJointConstraint,
-) => IAutoMovieConstraintViolation[] = (
-  joint: IAutoMovieJointPose,
-  constraint: IAutoMovieJointConstraint,
-): IAutoMovieConstraintViolation[] => {
+): IAutoMovieConstraintViolation[] {
   const collector: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
-  AutoMovieEngineKinematics.validateJointRom({ joint, constraint, path: "$input", collector });
+  AutoMovieEngineKinematics.validateJointRom({
+    joint,
+    constraint,
+    path: "$input",
+    collector,
+  });
   return collector.items;
-};
+}
 
 /**
  * `validateJointRom` files a violation for each axis outside its interval, with
@@ -167,15 +173,13 @@ export function test_engine_rom_validate_joint_rom(): void {
       resting[0]!.path === zero[0]!.path &&
       nclose(resting[0]!.overshoot!, zero[0]!.overshoot!, EXACT),
   );
-  const shoulder: IAutoMovieJointConstraint = AutoMovieEngineKinematics.getConstraint(
-    "leftUpperArm",
-    null,
-  )!;
-  const upper: (
+  const shoulder: IAutoMovieJointConstraint =
+    AutoMovieEngineKinematics.getConstraint("leftUpperArm", null)!;
+  function upper(
     axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
-  ) => IAutoMovieJointPose = (
-    axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
-  ): IAutoMovieJointPose => ({ ...pose(axes), bone: "leftUpperArm" });
+  ): IAutoMovieJointPose {
+    return { ...pose(axes), bone: "leftUpperArm" };
+  }
   TestValidator.equals(
     "each bad axis and the swing file their own",
     faults(upper({ flexion: 999, twist: 999 }), {

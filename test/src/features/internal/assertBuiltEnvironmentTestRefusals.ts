@@ -8,7 +8,7 @@ import { builtEnvironmentTestTransform as transform } from "./builtEnvironmentTe
  * Run the existing malformed BuiltEnvironmentTest cases in their authored
  * order.
  */
-export const assertBuiltEnvironmentTestRefusals = (): void => {
+export function assertBuiltEnvironmentTestRefusals(): void {
   const malformed: Array<
     readonly [string, (value: IAutoMovieBuiltEnvironment) => void, string]
   > = [
@@ -320,4 +320,4 @@ export const assertBuiltEnvironmentTestRefusals = (): void => {
       true,
     ),
   );
-};
+}

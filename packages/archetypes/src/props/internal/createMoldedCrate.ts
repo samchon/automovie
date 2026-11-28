@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMoldedCrate } from "../AutoMovieArchetypeMoldedCrate";
-import type { AutoMovieArchetype } from "../../core/index";
 import { ScenicContainerConstruction } from "./ScenicContainerConstruction";
-
 
 /*
  * An open molded crate with a floor suitable for receiving arranged loads.

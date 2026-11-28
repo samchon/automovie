@@ -23,7 +23,7 @@ export function physicalHullFacesErode(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   depth: number,
 ): IAutoMovieVector3[] {
-  if (!(depth < hull.depth))
+  if (depth >= hull.depth)
     throw new Error("A hull's erosion must leave a volume");
   const faces: IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
   const out: IAutoMovieVector3[] = [];
@@ -41,21 +41,30 @@ export function physicalHullFacesErode(
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.scale(bc, faces[i]!.offset - depth),
-              AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(c, a), faces[j]!.offset - depth),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.cross(c, a),
+                faces[j]!.offset - depth,
+              ),
             ),
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(a, b), faces[k]!.offset - depth),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.cross(a, b),
+              faces[k]!.offset - depth,
+            ),
           ),
           1 / determinant,
         );
         if (
           faces.every(
             (face: IAutoMoviePhysicalHullFaces.IFace): boolean =>
-              AutoMovieEngineVector3.dot(face.normal, point) - (face.offset - depth) <=
+              AutoMovieEngineVector3.dot(face.normal, point) -
+                (face.offset - depth) <=
               hull.tolerance,
           ) &&
           !out.some(
             (seen: IAutoMovieVector3): boolean =>
-              AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(seen, point)) <= hull.tolerance,
+              AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(seen, point),
+              ) <= hull.tolerance,
           )
         )
           out.push(point);

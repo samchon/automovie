@@ -16,8 +16,8 @@ import { nclose, throwsError } from "../../internal/predicates";
  *    (0, 100, -100); the camera rows lay the rotation part -chart * skew((1, 2,
  *    0)) before the translation part, which is the chart.
  * 2. A point behind the camera has no projection.
- * 3. NaN intrinsics and camera coordinates produce unrepresentable input
- *    errors instead of a result containing NaN.
+ * 3. Finite intrinsics or camera coordinates whose products overflow produce
+ *    unrepresentable projection errors instead of an infinite result.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names positive-depth projection, left-rotation and point derivatives, and the behind-camera outcome.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public map projection with a typed pose and intrinsics. Observes pixels, depth, both Jacobian arrays and null behind the camera.
@@ -33,11 +33,14 @@ export function test_recovery_internal_project_map_point(): void {
     [1, 2, 0],
     intrinsic,
   );
-  const close = (actual: readonly number[], expected: number[]): boolean =>
-    actual.length === expected.length &&
-    actual.every((value: number, at: number): boolean =>
-      nclose(value, expected[at]!, 1e-12),
+  function close(actual: readonly number[], expected: number[]): boolean {
+    return (
+      actual.length === expected.length &&
+      actual.every((value: number, at: number): boolean =>
+        nclose(value, expected[at]!, 1e-12),
+      )
     );
+  }
   TestValidator.predicate("a projection exists", projection !== null);
   TestValidator.predicate("the pixel", close(projection!.pixel, [100, 260]));
   TestValidator.equals("the depth", projection!.depth, 2);
@@ -62,19 +65,21 @@ export function test_recovery_internal_project_map_point(): void {
   );
   const invalid: [() => unknown, string][] = [
     [
-      (): unknown => AutoMovieRecoveryCameraMap.projectMapPoint(
-        { rotation: identity, translation: [0, 0, 2] },
-        [1, 2, 0],
-        [NaN, ...intrinsic.slice(1)],
-      ),
+      (): unknown =>
+        AutoMovieRecoveryCameraMap.projectMapPoint(
+          { rotation: identity, translation: [0, 0, 2] },
+          [1, 2, 0],
+          [Number.MAX_VALUE, Number.MAX_VALUE, ...intrinsic.slice(2)],
+        ),
       "camera-map: nonrepresentable projection derivative",
     ],
     [
-      (): unknown => AutoMovieRecoveryCameraMap.projectMapPoint(
-        { rotation: identity, translation: [NaN, 0, 2] },
-        [1, 2, 0],
-        intrinsic,
-      ),
+      (): unknown =>
+        AutoMovieRecoveryCameraMap.projectMapPoint(
+          { rotation: identity, translation: [Number.MAX_VALUE, 0, 2] },
+          [Number.MAX_VALUE, 2, 0],
+          intrinsic,
+        ),
       "camera-map: nonrepresentable camera coordinates",
     ],
   ];

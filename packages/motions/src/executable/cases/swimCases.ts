@@ -3,13 +3,12 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSwim,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -51,7 +50,7 @@ export function swimCases(
       "frontCrawl",
     ] as IAutoMovieMotionHumanSwim.Kind[]) {
       const name: string = `swim-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -76,14 +75,16 @@ export function swimCases(
         out.push(FamilyCaseKit.refused(name, error));
         continue;
       }
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
-      const mouth = (t: number): number =>
-        TouchVerdicts.place(
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return performance.bones("a", t).get(bone)!.worldPosition;
+      }
+      function mouth(t: number): number {
+        return TouchVerdicts.place(
           performance,
           { subject: "a", body, region: "mouth" },
           t,
         ).point.y;
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         everydayVerdicts.within(
           "a ROM overshoot",
@@ -139,13 +140,22 @@ export function swimCases(
             detail: `${(lowest * 1000).toFixed(1)} mm above at the lowest breath`,
           },
         );
-        const relative = (t: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(at(t, "rightHand"), at(t, "hips"));
+        function relative(t: number): IAutoMovieVector3 {
+          return AutoMovieEngineVector3.subtract(
+            at(t, "rightHand"),
+            at(t, "hips"),
+          );
+        }
         let drift: number = 0;
         for (const t of starts.slice(1))
           drift = Math.max(
             drift,
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(relative(t), relative(starts[0]!))),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(
+                relative(t),
+                relative(starts[0]!),
+              ),
+            ),
           );
         verdicts.push(
           everydayVerdicts.within(

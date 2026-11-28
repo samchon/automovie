@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicalGeometry as Geometry, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEnginePhysicalGeometry as Geometry,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSegment,
@@ -39,10 +44,11 @@ type Poses = Record<string, IAutoMovieRigidTransform>;
  * @evidence contracts/development/testing.md#independent-expectations Original native overlap exceeds 2 cm. Available coordinates must at least halve it; a fully locked pair keeps the original targets and penetration.
  */
 export async function test_engine_physics_plan_physical_contact_targets(): Promise<void> {
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await Geometry.prepare();
 
   /** The fold: upper-0 and its descendants turn -85 degrees about Z. */
-  const fold = (model: P): Poses => {
+  function fold(model: P): Poses {
     const targets: Poses = {};
     for (const segment of model.segments)
       targets[segment.bone] = structuredClone(segment.neutral);
@@ -53,10 +59,10 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -85),
     );
     return targets;
-  };
+  }
   /** The self-avoidance fit with the root held at its actual pose. */
-  const plan = (model: P, targets: Poses): Poses =>
-    AutoMovieEnginePhysics.planPhysicalContactTargets({
+  function plan(model: P, targets: Poses): Poses {
+    return AutoMovieEnginePhysics.planPhysicalContactTargets({
       body: "mechanism",
       profiles: { mechanism: model },
       targets: structuredClone(targets),
@@ -66,27 +72,32 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
       geometry,
       floor: -10,
     }).targets;
+  }
   /** Every declared coordinate of the named joints locked at its angle. */
-  const lock = (model: P, targets: Poses, children: readonly string[]): P => ({
-    ...model,
-    joints: model.joints.map((joint: IAutoMoviePhysicalJoint) => {
-      if (!children.includes(joint.child)) return joint;
-      const angles = AutoMovieEnginePhysics.measurePhysicalJointLimits(
-        joint,
-        targets[joint.parent]!,
-        targets[joint.child]!,
-      );
-      return {
-        ...joint,
-        axes: joint.axes.map((axis) => {
-          const angle: number = angles.find((e) => e.axis === axis.axis)!.angle;
-          return { ...axis, minimum: angle, maximum: angle };
-        }),
-      };
-    }),
-  });
+  function lock(model: P, targets: Poses, children: readonly string[]): P {
+    return {
+      ...model,
+      joints: model.joints.map((joint: IAutoMoviePhysicalJoint) => {
+        if (!children.includes(joint.child)) return joint;
+        const angles = AutoMovieEnginePhysics.measurePhysicalJointLimits(
+          joint,
+          targets[joint.parent]!,
+          targets[joint.child]!,
+        );
+        return {
+          ...joint,
+          axes: joint.axes.map((axis) => {
+            const angle: number = angles.find(
+              (e) => e.axis === axis.axis,
+            )!.angle;
+            return { ...axis, minimum: angle, maximum: angle };
+          }),
+        };
+      }),
+    };
+  }
   /** The largest position or quaternion component change over shared bones. */
-  const moved = (from: Poses, to: Poses): number => {
+  function moved(from: Poses, to: Poses): number {
     let result: number = 0;
     for (const [bone, pose] of Object.entries(from)) {
       const next: IAutoMovieRigidTransform = to[bone]!;
@@ -107,50 +118,67 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
       );
     }
     return result;
-  };
+  }
   /** The root, the anchors, the ranges and the untouched legs as declared. */
-  const admitted = (
+  function admitted(
     model: P,
     initial: Poses,
     poses: Poses,
     still: readonly string[],
-  ): boolean =>
-    moved({ body: initial.body! }, { body: poses.body! }) <= KEPT &&
-    model.joints.every((joint: IAutoMoviePhysicalJoint): boolean => {
-      const parent = poses[joint.parent]!;
-      const child = poses[joint.child]!;
-      const gap: number = AutoMovieEngineVector3.distance(
-        AutoMovieEngineVector3.add(
-          parent.position,
-          AutoMovieEngineQuaternion.rotateVector(parent.rotation, joint.parentFrame.position),
+  ): boolean {
+    return (
+      moved({ body: initial.body! }, { body: poses.body! }) <= KEPT &&
+      model.joints.every((joint: IAutoMoviePhysicalJoint): boolean => {
+        const parent = poses[joint.parent]!;
+        const child = poses[joint.child]!;
+        const gap: number = AutoMovieEngineVector3.distance(
+          AutoMovieEngineVector3.add(
+            parent.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              parent.rotation,
+              joint.parentFrame.position,
+            ),
+          ),
+          AutoMovieEngineVector3.add(
+            child.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              child.rotation,
+              joint.childFrame.position,
+            ),
+          ),
+        );
+        return (
+          gap < KEPT &&
+          AutoMovieEnginePhysics.measurePhysicalJointLimits(
+            joint,
+            parent,
+            child,
+          ).every((entry): boolean => entry.violation < KEPT)
+        );
+      }) &&
+      still.every((leg: string): boolean =>
+        ["upper", "lower", "support"].every(
+          (part: string): boolean =>
+            moved(
+              { [`${part}-${leg}`]: initial[`${part}-${leg}`]! },
+              { [`${part}-${leg}`]: poses[`${part}-${leg}`]! },
+            ) <= KEPT,
         ),
-        AutoMovieEngineVector3.add(
-          child.position,
-          AutoMovieEngineQuaternion.rotateVector(child.rotation, joint.childFrame.position),
-        ),
-      );
-      return (
-        gap < KEPT &&
-        AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, parent, child).every(
-          (entry): boolean => entry.violation < KEPT,
-        )
-      );
-    }) &&
-    still.every((leg: string): boolean =>
-      ["upper", "lower", "support"].every(
-        (part: string): boolean =>
-          moved(
-            { [`${part}-${leg}`]: initial[`${part}-${leg}`]! },
-            { [`${part}-${leg}`]: poses[`${part}-${leg}`]! },
-          ) <= KEPT,
-      ),
+      )
     );
+  }
   /** The worst enabled native penetration. */
-  const penetration = (model: P, poses: Poses): number => {
+  function penetration(model: P, poses: Poses): number {
     let result: number = 0;
     for (const [index, segment] of model.segments.entries())
       for (const other of model.segments.slice(index + 1)) {
-        if (AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(model, segment.bone, other.bone))
+        if (
+          AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+            model,
+            segment.bone,
+            other.bone,
+          )
+        )
           continue;
         for (const a of segment.shapes)
           for (const b of other.shapes)
@@ -176,7 +204,7 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
             );
       }
     return result;
-  };
+  }
 
   // 1. Recast branches.
   const recasts: [

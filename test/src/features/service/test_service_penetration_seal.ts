@@ -27,24 +27,28 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-const refuse: (network?: IAutoMovieServiceNetwork) => IAutoMovieValidation = (
+function refuse(
   network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation => AutoMovieEngineService.validateServiceNetwork({ network, environment });
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateServiceNetwork({
+    network,
+    environment,
+  });
+}
 
 /** The same building with every room reduced to a name and no volume. */
-const semantic: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => {
-    const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
-    return {
-      ...built,
-      spaces: built.spaces.map(
-        (space: IAutoMovieBuiltSpace): IAutoMovieBuiltSpace => ({
-          ...space,
-          cells: [],
-        }),
-      ),
-    };
+function semantic(): IAutoMovieBuiltEnvironment {
+  const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  return {
+    ...built,
+    spaces: built.spaces.map(
+      (space: IAutoMovieBuiltSpace): IAutoMovieBuiltSpace => ({
+        ...space,
+        cells: [],
+      }),
+    ),
   };
+}
 
 /**
  * A run that leaves the room it started in has been through a wall, and the
@@ -53,10 +57,10 @@ const semantic: () => IAutoMovieBuiltEnvironment =
  * Crossing detection reads logical spaces separately from optional boundary
  * faces. Changed room membership between consecutive centre-line vertices
  * requires a sleeve on a boundary of one of those rooms. That membership
- * comparison uses declared space volumes and remains silent where none exist;
- * a purely semantic
- * partition is a name on a plan, not a wall anybody drilled. Vertex sampling
- * does not independently detect crossings between equal-membership endpoints.
+ * comparison uses declared space volumes and remains silent where none exist; a
+ * purely semantic partition is a name on a plan, not a wall anybody drilled.
+ * Vertex sampling does not independently detect crossings between
+ * equal-membership endpoints.
  *
  * The sleeve then answers for itself. It must be wide enough for what passes
  * through it, it must sit on the run that claims it, it must belong to a
@@ -142,20 +146,21 @@ export function test_service_penetration_seal(): void {
     },
   );
 
-  const spare: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: {
-      ...clean,
-      penetrations: [
-        ...clean.penetrations,
-        sleeve({
-          id: "spare",
-          boundary: "hall-plant",
-          position: { x: 7, y: 1, z: 2 },
-        }),
-      ],
-    },
-    environment,
-  });
+  const spare: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: {
+        ...clean,
+        penetrations: [
+          ...clean.penetrations,
+          sleeve({
+            id: "spare",
+            boundary: "hall-plant",
+            position: { x: 7, y: 1, z: 2 },
+          }),
+        ],
+      },
+      environment,
+    });
   TestValidator.equals(
     "a sleeve nobody runs through is advice, not a failure",
     namedFacts([
@@ -453,17 +458,18 @@ export function test_service_penetration_seal(): void {
     },
   );
 
-  const nowhere: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: withSegment(
-      clean,
-      "cold-run",
-      (run: IAutoMovieServiceSegment): IAutoMovieServiceSegment => ({
-        ...run,
-        penetrations: [],
-      }),
-    ),
-    environment: semantic(),
-  });
+  const nowhere: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: withSegment(
+        clean,
+        "cold-run",
+        (run: IAutoMovieServiceSegment): IAutoMovieServiceSegment => ({
+          ...run,
+          penetrations: [],
+        }),
+      ),
+      environment: semantic(),
+    });
   TestValidator.equals(
     "where no room declares a volume, no crossing is invented",
     namedFacts([

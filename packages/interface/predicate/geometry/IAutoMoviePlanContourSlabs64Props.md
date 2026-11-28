@@ -61,3 +61,4 @@ A slice address carries its ordinate alone. The aligned rings own section geomet
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The value carries millimetres and documents equality against event and interval endpoints.
+

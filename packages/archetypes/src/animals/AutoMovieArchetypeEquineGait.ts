@@ -129,15 +129,11 @@ export namespace AutoMovieArchetypeEquineGait {
    * gallop at 0.8 m/s, a 170 kg pony at 5 m/s." The coefficient of the paper's
    * Table 2 is unread (the journal's PDF refused the fetch and the summary
    * gives no table), so the pony's point anchors the power law; the same page
-   * notes the paper's horse masses are given inconsistently. `AutoMovieArchetypeHorseRide.ride`'s spec
-   * checks that the speed falls inside the trot's and the canter's measured
-   * ranges.
+   * notes the paper's horse masses are given inconsistently.
+   * `AutoMovieArchetypeHorseRide.ride`'s spec checks that the speed falls
+   * inside the trot's and the canter's measured ranges.
    */
-  export const GALLOP: Readonly<{
-    speed: number;
-    mass: number;
-    exponent: number;
-  }> = {
+  export const GALLOP: Readonly<IGallop> = {
     speed: 5,
     mass: 170,
     exponent: 0.216,
@@ -212,10 +208,10 @@ export namespace AutoMovieArchetypeEquineGait {
    * (https://www.tandfonline.com/doi/pdf/10.1080/01652176.1996.9694699). The
    * canter and the gallop reuse the trot's.
    */
-  export const FOLD: Readonly<{
-    fore: readonly [number, number];
-    hind: readonly [number, number];
-  }> = { fore: [68.7, 90.8], hind: [35.6, 55.4] };
+  export const FOLD: Readonly<IFold> = {
+    fore: [68.7, 90.8],
+    hind: [35.6, 55.4],
+  };
 
   /**
    * How high a swinging hoof rises at the middle of its swing, fore and hind,
@@ -233,10 +229,10 @@ export namespace AutoMovieArchetypeEquineGait {
    * only; the Kentucky walk-lameness hoof study, no heights in its abstract;
    * Animals 2025 15:2376 and Stutz et al. 2018, both refused).
    */
-  export const LIFT: Readonly<{
-    fore: readonly [number, number];
-    hind: readonly [number, number];
-  }> = { fore: [0.03, 0.138 / 1.423], hind: [0.03, 0.108 / 1.423] };
+  export const LIFT: Readonly<ILift> = {
+    fore: [0.03, 0.138 / 1.423],
+    hind: [0.03, 0.108 / 1.423],
+  };
 
   /**
    * The share of a hoof's fore-and-aft travel that its top joint follows, fore
@@ -245,7 +241,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * hip joint's under the pelvis's 8.2 degrees (Back et al. 1996), each over
    * the 1.1 m a hoof travels in stance; derived, not measured.
    */
-  export const FOLLOW: Readonly<{ fore: number; hind: number }> = {
+  export const FOLLOW: Readonly<IFollow> = {
     fore: 0.16,
     hind: 0.05,
   };
@@ -262,6 +258,31 @@ export namespace AutoMovieArchetypeEquineGait {
    * the Olympic horses in Clayton 1997.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = createTable();
+
+  /** The `GALLOP`. */
+  export interface IGallop {
+    speed: number;
+    mass: number;
+    exponent: number;
+  }
+
+  /** The `FOLD`. */
+  export interface IFold {
+    fore: readonly [number, number];
+    hind: readonly [number, number];
+  }
+
+  /** The `LIFT`. */
+  export interface ILift {
+    fore: readonly [number, number];
+    hind: readonly [number, number];
+  }
+
+  /** The `FOLLOW`. */
+  export interface IFollow {
+    fore: number;
+    hind: number;
+  }
 
   /*
    * One of the horse's gaits gathered from the measured tables: its rows,

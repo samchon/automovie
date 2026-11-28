@@ -1,5 +1,5 @@
-import { AUTOMOVIE_REVIEW_OPTIONS } from "./AUTOMOVIE_REVIEW_OPTIONS";
 import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
+import { AUTOMOVIE_REVIEW_OPTIONS } from "./AUTOMOVIE_REVIEW_OPTIONS";
 
 /*
  * Admit one `automovie review` operation.
@@ -30,6 +30,45 @@ export function readReviewOptions(
 }
 
 /*
+ * Name the mode of a direct caller's file review options.
+ *
+ * A named operation is already typed and passes through. Older untagged
+ * options take the mode the command line gives the same fields: a mark without
+ * a requested time replays, a mark with a file and time rebinds, and a file,
+ * time and note without a mark create. Other untagged combinations name no
+ * mode.
+ */
+export function readReviewFileOperation(
+  options:
+    | AutoMovieCliReviewTypes.FileOperation
+    | AutoMovieCliReviewTypes.ILegacyFileOptions,
+): AutoMovieCliReviewTypes.FileOperation {
+  if (options.type !== undefined) return options;
+  const { file, mark, requested, note }: AutoMovieCliReviewTypes.FileOptions =
+    options;
+  if (mark !== null && requested === null)
+    return {
+      ...options,
+      type: "replay",
+      mark,
+      requested,
+      note: null,
+      reviewer: null,
+      decision: null,
+      viewed: null,
+    };
+  if (file !== null && requested !== null) {
+    if (mark !== null)
+      return { ...options, type: "rebind", file, mark, requested };
+    if (note !== null)
+      return { ...options, type: "create", file, mark, requested, note };
+  }
+  throw new Error(
+    "A new review mark needs --at or --from and --to, and --note",
+  );
+}
+
+/*
  * The longest Inspector recording in wall-clock seconds, one day.
  */
 const LONGEST: number = 86_400;
@@ -39,7 +78,7 @@ const LONGEST: number = 86_400;
  */
 function inspectorOptions(
   values: ReadonlyMap<string, string>,
-): AutoMovieCliReviewTypes.InspectorOptions {
+): AutoMovieCliReviewTypes.IInspectorOperation {
   const url: string | undefined = values.get("url");
   const text: string | undefined = values.get("seconds");
   if (url === undefined || text === undefined)
@@ -64,12 +103,21 @@ function inspectorOptions(
     throw new Error(
       `Review --url "${url}" is not an HTTP page on this machine`,
     );
-  const seconds: number = Number(text);
-  if (!(Number.isFinite(seconds) && seconds > 0 && seconds <= LONGEST))
+  // A decimal number's grammar decides what the text spells.
+  const seconds: number | null =
+    /^\s*(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/u.test(text)
+      ? Number(text)
+      : null;
+  if (seconds === null || seconds <= 0 || seconds > LONGEST)
     throw new Error(
       `Review --seconds "${text}" is not a number of seconds above 0 and at most ${LONGEST}`,
     );
-  return { url: address.href, seconds, out: values.get("out") ?? null };
+  return {
+    type: "inspector",
+    url: address.href,
+    seconds,
+    out: values.get("out") ?? null,
+  };
 }
 
 /*
@@ -77,7 +125,7 @@ function inspectorOptions(
  */
 function fileOptions(
   values: ReadonlyMap<string, string>,
-): AutoMovieCliReviewTypes.FileOptions {
+): AutoMovieCliReviewTypes.FileOperation {
   if (values.has("url") || values.has("seconds"))
     throw new Error(
       "Review --url and --seconds apply only to Inspector recording",
@@ -133,20 +181,53 @@ function fileOptions(
     (viewed === "playback" || viewed === "listening")
   )
     throw new Error("Playback and listening review need --from and --to");
-  return {
-    file,
-    mark,
-    requested,
-    note,
-    reviewer,
-    decision,
-    viewed,
-    out: values.get("out") ?? null,
-  };
+  const out: string | null = values.get("out") ?? null;
+  if (requested === null && mark !== null)
+    return {
+      type: "replay",
+      file,
+      mark,
+      requested,
+      note: null,
+      reviewer: null,
+      decision: null,
+      viewed: null,
+      out,
+    };
+  if (requested !== null && file !== null) {
+    if (mark !== null)
+      return {
+        type: "rebind",
+        file,
+        mark,
+        requested,
+        note,
+        reviewer,
+        decision,
+        viewed,
+        out,
+      };
+    if (note !== null)
+      return {
+        type: "create",
+        file,
+        mark,
+        requested,
+        note,
+        reviewer,
+        decision,
+        viewed,
+        out,
+      };
+  }
+  throw new Error(
+    "A new review mark needs --at or --from and --to, and --note",
+  );
 }
 
 /*
- * Reads a finite nonnegative film second, or null when absent.
+ * Reads a nonnegative film second, or null when absent. Text that is not a
+ * number fails the range test.
  */
 function second(
   values: ReadonlyMap<string, string>,
@@ -155,7 +236,6 @@ function second(
   const text: string | undefined = values.get(key);
   if (text === undefined) return null;
   const value: number = Number(text);
-  if (!Number.isFinite(value) || value < 0)
-    throw new Error(`Review --${key} needs a finite nonnegative second`);
+  if (value < 0) throw new Error(`Review --${key} needs a nonnegative second`);
   return value;
 }

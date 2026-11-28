@@ -5,11 +5,11 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
+import { walkTempo } from "../../actions/internal/walkTempo";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { walkTempo } from "../../actions/internal/walkTempo";
 
 /*
  * Heel strikes entrained to a beat track: which beat each strike answers and
@@ -142,7 +142,7 @@ export namespace walkCadence {
       // The strikes land where the model puts them; a step the warp cannot
       // carry forward (none, or twice its plan) is a beat the steps cannot reach.
       const step: number = out[k]! - out[k - 1]!;
-      if (!(step > 0 && step < 2 * planned))
+      if (step <= 0 || step >= 2 * planned)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "cadence.index",

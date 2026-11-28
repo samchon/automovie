@@ -29,3 +29,4 @@ The optional finite nonzero start direction overrides the spline direction while
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The optional finite nonzero end direction overrides the spline direction while retaining its original speed.
+

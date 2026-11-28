@@ -14,16 +14,36 @@ export interface IAutoMovieEnvironmentItem {
    * Position in environment-local metres, or attachment to another item or its
    * anchor.
    */
-  at?:
-    | IAutoMovieVector3
-    | {
-        /** Environment-relative item key or `item/anchor` path. */
-        anchor: string;
-
-        /** Translation in the anchor's frame in metres, defaulting to zero. */
-        offset?: IAutoMovieVector3;
-      };
+  at?: IAutoMovieEnvironmentItem.Placement;
 
   /** Turn in the environment or anchor's frame, defaulting to the identity. */
   rotation?: IAutoMovieQuaternion;
+}
+
+export namespace IAutoMovieEnvironmentItem {
+  /** Where an item stands: a local position or an attachment to an anchor. */
+  export type Placement = IAbsolutePlacement | IAnchorPlacement;
+
+  /** A position in environment-local metres. */
+  export interface IAbsolutePlacement extends IAutoMovieVector3 {
+    type?: "absolute";
+    anchor?: never;
+    offset?: never;
+  }
+
+  /**
+   * An attachment to another item or one of its anchors, with an optional
+   * offset.
+   */
+  export interface IAnchorPlacement {
+    type?: "anchor";
+    /** Environment-relative item key or `item/anchor` path. */
+    anchor: string;
+
+    /** Translation in the anchor's frame in metres, defaulting to zero. */
+    offset?: IAutoMovieVector3;
+    x?: never;
+    y?: never;
+    z?: never;
+  }
 }

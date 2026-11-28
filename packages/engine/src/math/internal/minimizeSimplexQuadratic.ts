@@ -23,20 +23,20 @@ export function minimizeSimplexQuadratic(
   if (
     width < 1 ||
     atoms.length < 1 ||
-    !(tolerance > 0) ||
+    tolerance <= 0 ||
     ![budget?.maxIterations, budget?.maxEntries, budget?.maxWork].every(
       (value: number): boolean => value > 0,
     ) ||
     atoms.length > budget.maxWork
   )
     throw new Error(
-      "simplex-quadratic: bounded dimensions and finite tolerance required",
+      "simplex-quadratic: bounded dimensions and tolerance required",
     );
   let work: number = 0;
-  const spend: (amount: number) => void = (amount: number): void => {
+  function spend(amount: number): void {
     charge(amount);
     work += amount;
-  };
+  }
   spend(atoms.length);
   const coefficients: number = atoms.reduce(
     (sum: number, atom: IAutoMovieSimplexAtom): number =>
@@ -45,7 +45,7 @@ export function minimizeSimplexQuadratic(
   );
   const retained: number = 2 * coefficients + 3 * atoms.length + width;
   // Conservative logical scalar visits include sparse indices, coefficients,
-  // aggregate read/write, pricing and complete finite checks, not just products.
+  // aggregate read/write, pricing and complete overflow checks, not just products.
   const admission: number = 16 * coefficients + 8 * atoms.length;
   const initialization: number = width + 2 * atoms.length + 1;
   const passWork: number = 16 * coefficients + 20 * atoms.length + 8 * width;
@@ -59,12 +59,12 @@ export function minimizeSimplexQuadratic(
     admission + initialization + passWork > budget.maxWork
   )
     throw new Error(
-      "simplex-quadratic: bounded dimensions and finite tolerance required",
+      "simplex-quadratic: bounded dimensions and tolerance required",
     );
   spend(admission - work);
   for (const atom of atoms) {
     if (atom.values.length !== atom.indices.length)
-      throw new Error("simplex-quadratic: finite sparse atom required");
+      throw new Error("simplex-quadratic: sparse atom required");
     for (let at: number = 0; at < atom.indices.length; at++)
       if (
         atom.indices[at]! < 0 ||
@@ -72,7 +72,7 @@ export function minimizeSimplexQuadratic(
         (at > 0 && atom.indices[at]! <= atom.indices[at - 1]!)
       )
         throw new Error(
-          "simplex-quadratic: sorted unique finite coordinates required",
+          "simplex-quadratic: sorted unique coordinates required",
         );
   }
   spend(initialization);
@@ -87,7 +87,7 @@ export function minimizeSimplexQuadratic(
       (sum: number, value: number): number => sum + value,
       0,
     );
-    if (!(mass > 0))
+    if (mass <= 0)
       throw new Error("simplex-quadratic: nonrepresentable simplex mass");
     for (let at: number = 0; at < weights.length; at++) weights[at]! /= mass;
     aggregate.fill(0);
@@ -179,10 +179,7 @@ export function minimizeSimplexQuadratic(
       norm === 0
         ? weights[leaving]!
         : Math.min(weights[leaving]!, slope / norm / norm);
-    if (
-      !(fraction > 0) ||
-      weights[entering]! + fraction === weights[entering]!
-    ) {
+    if (fraction <= 0 || weights[entering]! + fraction === weights[entering]!) {
       termination = "stalled";
       return {
         weights,

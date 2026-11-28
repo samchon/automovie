@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -20,24 +23,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
 import { HumanWornItem } from "./HumanWornItem";
+import { SlipRingData } from "./SlipRingData";
 import { slipRingLean } from "./slipRingLean";
 import { slipRingSteady } from "./slipRingSteady";
-import { SlipRingData } from "./SlipRingData";
 
 /*
  * Slip a ring onto a partner's finger. The partner's presented hand is read
@@ -118,8 +121,7 @@ function planSlipRing(
     SlipRingData.PHALANX_NAME[finger];
   const base: AutoMovieHumanoidBone = `${hand}${phalanx}Proximal`;
   const middle: AutoMovieHumanoidBone = `${hand}${phalanx}Intermediate`;
-  const tipRegion: AutoMovieHumanoidRegion =
-    `${finger}Tip${hand === "left" ? "Left" : "Right"}`;
+  const tipRegion: AutoMovieHumanoidRegion = `${finger}Tip${hand === "left" ? "Left" : "Right"}`;
   const palmRegion: AutoMovieHumanoidRegion =
     hand === "left" ? "palmLeft" : "palmRight";
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -172,7 +174,10 @@ function planSlipRing(
     });
   const lined: IAutoMovieQuaternion = HumanHand.align(
     {
-      normal: AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, SlipRingData.UP),
+      normal: AutoMovieEngineQuaternion.rotateVector(
+        wear.frame.rotation,
+        SlipRingData.UP,
+      ),
       forward: AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, {
         x: 1,
         y: 0,
@@ -182,7 +187,9 @@ function planSlipRing(
     {
       normal: axis,
       forward:
-        Math.abs(AutoMovieEngineVector3.dot(axis, SlipRingData.UP)) > 0.9 ? { x: 1, y: 0, z: 0 } : SlipRingData.UP,
+        Math.abs(AutoMovieEngineVector3.dot(axis, SlipRingData.UP)) > 0.9
+          ? { x: 1, y: 0, z: 0 }
+          : SlipRingData.UP,
     },
   );
   // A band is round, so its roll about the finger is free: the roll
@@ -205,9 +212,15 @@ function planSlipRing(
   let nearest: number = -1;
   for (let roll: number = 0; roll < 360; roll += SlipRingData.ROLL) {
     const candidate: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.fromAxisAngle(axis, roll), lined),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(axis, roll),
+        lined,
+      ),
     );
-    const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(candidate, fromHeld);
+    const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      candidate,
+      fromHeld,
+    );
     const near: number = Math.abs(
       hand.x * holding.x +
         hand.y * holding.y +
@@ -244,10 +257,15 @@ function planSlipRing(
       bend,
     );
   const inset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(seat, begin);
-  const ringAt = (progress: number): IAutoMovieMotionHumanArmTarget.ITarget => ({
-    ...linedGrip,
-    point: AutoMovieEngineVector3.add(linedGrip.point, AutoMovieEngineVector3.scale(inset, progress)),
-  });
+  function ringAt(progress: number): IAutoMovieMotionHumanArmTarget.ITarget {
+    return {
+      ...linedGrip,
+      point: AutoMovieEngineVector3.add(
+        linedGrip.point,
+        AutoMovieEngineVector3.scale(inset, progress),
+      ),
+    };
+  }
 
   const under: IAutoMovieMotionHumanArmTarget.ITarget = slipRingSteady({
     subject: p.partner,
@@ -280,8 +298,9 @@ function planSlipRing(
       side === "right" ? "grip" : "palm",
     ),
   };
-  const from = (arm: AutoMovieHumanSide): IAutoMovieVector3 =>
-    AutoMovieMotionHumanArmTarget.point(entry, origins[arm]);
+  function from(arm: AutoMovieHumanSide): IAutoMovieVector3 {
+    return AutoMovieMotionHumanArmTarget.point(entry, origins[arm]);
+  }
   const prepare: number = motionHumanTiming.transport(
     Math.max(
       AutoMovieEngineVector3.distance(from(side), linedGrip.point),
@@ -310,40 +329,39 @@ function planSlipRing(
     hold: clock.duration - 2 * prepare,
     retract: prepare,
   });
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
-      clock,
-      primitives: [
-        {
-          ...AutoMovieMotionHumanArmPhrase.stroke({
-            body,
-            clock,
-            side,
-            origin: origins[side],
-            path: (
-              _posture: IAutoMovieMotionHumanPosture,
-              _seconds: number,
-              progress: number,
-            ): IAutoMovieMotionHumanArmTarget.ITarget => ringAt(progress),
-          }),
-          // The holding hand keeps the fingers it holds the ring with.
-          channels: [`${side}Arm`],
-          reads: ["root", `${side}Arm`, `${side}Hand`],
-        },
-        {
-          ...AutoMovieMotionHumanArmPhrase.stroke({
-            body,
-            clock: steadying,
-            side: steady,
-            origin: origins[steady],
-            path: (): IAutoMovieMotionHumanArmTarget.ITarget => under,
-          }),
-          reads: ["root", `${steady}Arm`, `${steady}Hand`],
-        },
-      ],
-      contact: "strokeEnd",
-    });
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: AutoMovieMotionHumanBase.under(context, clock.duration),
+    clock,
+    primitives: [
+      {
+        ...AutoMovieMotionHumanArmPhrase.stroke({
+          body,
+          clock,
+          side,
+          origin: origins[side],
+          path: (
+            _posture: IAutoMovieMotionHumanPosture,
+            _seconds: number,
+            progress: number,
+          ): IAutoMovieMotionHumanArmTarget.ITarget => ringAt(progress),
+        }),
+        // The holding hand keeps the fingers it holds the ring with.
+        channels: [`${side}Arm`],
+        reads: ["root", `${side}Arm`, `${side}Hand`],
+      },
+      {
+        ...AutoMovieMotionHumanArmPhrase.stroke({
+          body,
+          clock: steadying,
+          side: steady,
+          origin: origins[steady],
+          path: (): IAutoMovieMotionHumanArmTarget.ITarget => under,
+        }),
+        reads: ["root", `${steady}Arm`, `${steady}Hand`],
+      },
+    ],
+    contact: "strokeEnd",
+  });
   // The ring hand arrives once the steadying hand holds, its reach taking
   // twice as long from the action's start, and is back at rest before the
   // steadying hand lets go.

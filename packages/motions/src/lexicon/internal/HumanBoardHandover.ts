@@ -1,6 +1,13 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBoard, IAutoMovieMotionHumanPerformerReader, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBoard,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanMountedFrame } from "./HumanMountedFrame";
 
@@ -88,15 +95,21 @@ export namespace HumanBoardHandover {
     const side: AutoMovieHumanSide = hand.side === "left" ? "right" : "left";
     const taken: AutoMovieHumanoidRegion =
       side === "left" ? "hipLeft" : "hipRight";
-    const sample = (k: number): number => (flight * k) / 16;
-    const first = (t: number): IHold => ({
-      side: hand.side,
-      point: HumanMountedFrame.partnerHold(partner, bone, start + t),
-    });
-    const other = (t: number): IHold => ({
-      side,
-      point: waist(partner, taken, start + t),
-    });
+    function sample(k: number): number {
+      return (flight * k) / 16;
+    }
+    function first(t: number): IHold {
+      return {
+        side: hand.side,
+        point: HumanMountedFrame.partnerHold(partner, bone, start + t),
+      };
+    }
+    function other(t: number): IHold {
+      return {
+        side,
+        point: waist(partner, taken, start + t),
+      };
+    }
 
     // The first hand holds alone until the course no longer holds it there:
     // past it the arm would pass through the partner.

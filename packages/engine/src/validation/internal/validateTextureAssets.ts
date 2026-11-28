@@ -1,5 +1,4 @@
 import {
-  AutoMovieTextureBinding,
   type AutoMovieTextureMediaType,
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
@@ -10,14 +9,13 @@ import {
   type IAutoMovieSurfaceGraphicImageUse,
   type IAutoMovieTextureClosureInput,
   type IAutoMovieTextureImageFacts,
-  IAutoMovieTextureReference,
   IAutoMovieValidation,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { AutoMovieEngineMaxTextureEdge } from "../AutoMovieEngineMaxTextureEdge";
+import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { materialTextureSlots } from "./materialTextureSlots";
 
 /*
@@ -43,16 +41,12 @@ export function validateTextureAssets(
 
   // What the compiled production actually samples, per consumer.
   const declared: Map<string, Set<string>> = new Map<string, Set<string>>();
-  const claim: (kind: string, id: string, asset: string) => void = (
-    kind: string,
-    id: string,
-    asset: string,
-  ): void => {
+  function claim(kind: string, id: string, asset: string): void {
     const key: string = `${kind}\0${id}`;
     const existing: Set<string> | undefined = declared.get(key);
     if (existing === undefined) declared.set(key, new Set([asset]));
     else existing.add(asset);
-  };
+  }
 
   const intents: Map<string, Map<string, string>> = new Map<
     string,
@@ -60,16 +54,12 @@ export function validateTextureAssets(
   >();
   // Keyed by the subject the diagnostic names: a project asset, or one model's
   // carried image, whose id is scoped to that model.
-  const intend: (subject: string, path: string, intent: string) => void = (
-    subject: string,
-    path: string,
-    intent: string,
-  ): void => {
+  function intend(subject: string, path: string, intent: string): void {
     const seen: Map<string, string> =
       intents.get(subject) ?? new Map<string, string>();
     seen.set(path, intent);
     intents.set(subject, seen);
-  };
+  }
   props.models.forEach((model: IAutoMovieModel, modelIndex: number): void => {
     const carried: Set<string> = new Set(
       (model.images ?? []).map((image: IAutoMovieImage): string => image.id),
@@ -78,10 +68,8 @@ export function validateTextureAssets(
       (material: IAutoMovieMaterial, materialIndex: number): void => {
         const path: string = `$input.models[${modelIndex}].materials[${materialIndex}]`;
         for (const slot of materialTextureSlots(material)) {
-          const binding: AutoMovieTextureBinding = slot.binding;
-          const asset: string = bindingAsset(binding);
-          const intent: string =
-            typeof binding === "string" ? slot.colorSpace : binding.colorSpace;
+          const asset: string = slot.reference.asset;
+          const intent: string = slot.reference.colorSpace;
           // A carried image is resolved before project assets and has no
           // ledger row; its bytes still take one decoding.
           if (carried.has(asset)) {
@@ -224,25 +212,6 @@ const ENVIRONMENT_MEDIA: ReadonlySet<AutoMovieTextureMediaType> = new Set([
 ]);
 
 /*
- * Return the legacy string id or structured binding's asset field.
- *
- * One identity read serves ledger lookup and declared-use tracking.
- *
- * Structured shape admission is a caller/model gate premise.
- *
- * The returned string preserves authored identity without resolving bytes.
- *
- * One branch/property read costs constant work apart from borrowed text.
- *
- * Every texture slot uses the same identity extraction.
- *
- * No binding or byte buffer is retained after returning the id.
- */
-const bindingAsset: (binding: string | IAutoMovieTextureReference) => string = (
-  binding: string | IAutoMovieTextureReference,
-): string => (typeof binding === "string" ? binding : binding.asset);
-
-/*
  * Map Radiance header media to linear and supported8-bit image media to srgb
  * environment intent.
  *
@@ -261,12 +230,11 @@ const bindingAsset: (binding: string | IAutoMovieTextureReference) => string = (
  *
  * Only a string literal escapes and no image/decoder is retained.
  */
-const environmentIntent: (
+function environmentIntent(
   facts: IAutoMovieTextureImageFacts,
-) => "srgb" | "linear" = (
-  facts: IAutoMovieTextureImageFacts,
-): "srgb" | "linear" =>
-  facts.mediaType === "image/vnd.radiance" ? "linear" : "srgb";
+): "srgb" | "linear" {
+  return facts.mediaType === "image/vnd.radiance" ? "linear" : "srgb";
+}
 
 /*
  * Check registration, exact production/consumer authorization, allowed header
@@ -289,29 +257,7 @@ const environmentIntent: (
  * Only caller-owned diagnostics remain; asset/facts references are borrowed
  * without an image load.
  */
-const checkAsset: (props: {
-  asset: string;
-  path: string;
-  consumer: {
-    kind: "material-texture" | "scene-environment" | "surface-graphic";
-    id: string;
-  };
-  media: ReadonlySet<AutoMovieTextureMediaType>;
-  out: IAutoMovieViolationCollector;
-  input: IAutoMovieTextureClosureInput;
-  records: ReadonlyMap<string, IAutoMovieAssetProvenance>;
-}) => void = (props: {
-  asset: string;
-  path: string;
-  consumer: {
-    kind: "material-texture" | "scene-environment" | "surface-graphic";
-    id: string;
-  };
-  media: ReadonlySet<AutoMovieTextureMediaType>;
-  out: IAutoMovieViolationCollector;
-  input: IAutoMovieTextureClosureInput;
-  records: ReadonlyMap<string, IAutoMovieAssetProvenance>;
-}): void => {
+function checkAsset(props: ICheckAssetProps): void {
   const record: IAutoMovieAssetProvenance | undefined = props.records.get(
     props.asset,
   );
@@ -376,4 +322,19 @@ const checkAsset: (props: {
         value,
       );
   }
-};
+}
+
+interface ICheckAssetPropsConsumer {
+  kind: "material-texture" | "scene-environment" | "surface-graphic";
+  id: string;
+}
+
+interface ICheckAssetProps {
+  asset: string;
+  path: string;
+  consumer: ICheckAssetPropsConsumer;
+  media: ReadonlySet<AutoMovieTextureMediaType>;
+  out: IAutoMovieViolationCollector;
+  input: IAutoMovieTextureClosureInput;
+  records: ReadonlyMap<string, IAutoMovieAssetProvenance>;
+}

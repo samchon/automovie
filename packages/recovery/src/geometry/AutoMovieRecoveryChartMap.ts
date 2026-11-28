@@ -17,38 +17,28 @@ export namespace AutoMovieRecoveryChartMap {
     input: IAutoMovieRecoveryChartMap.Input,
   ): IAutoMovieRecoveryChartMap.Result {
     if (
-      !Number.isSafeInteger(input.vertices) ||
       input.vertices < 3 ||
       input.vertices > 0x7fffffff ||
       !input.triangles.length ||
-      !Number.isFinite(input.tolerance) ||
-      !(input.tolerance > 0) ||
-      !Number.isSafeInteger(input.maxIterations) ||
+      input.tolerance <= 0 ||
       input.maxIterations < 1
     )
       throw new Error(
-        "A finite private chart and positive parameterization budgets are required",
+        "A nonempty private chart and positive parameterization budgets are required",
       );
     const adjacency: Set<number>[] = Array.from(
       { length: input.vertices },
       (): Set<number> => new Set(),
     );
     for (const triangle of input.triangles) {
-      if (triangle?.length !== 3 || new Set(triangle).size !== 3)
+      if (new Set(triangle).size !== 3)
         throw new Error(
           "Private chart triangles need three distinct addresses",
         );
       for (let k: number = 0; k < 3; k++) {
         const a: number = triangle[k]!,
           b: number = triangle[(k + 1) % 3]!;
-        if (
-          !Number.isSafeInteger(a) ||
-          a < 0 ||
-          a >= input.vertices ||
-          !Number.isSafeInteger(b) ||
-          b < 0 ||
-          b >= input.vertices
-        )
+        if (a < 0 || a >= input.vertices || b < 0 || b >= input.vertices)
           throw new Error("Private chart triangle addresses are invalid");
         adjacency[a]!.add(b);
         adjacency[b]!.add(a);
@@ -57,19 +47,17 @@ export namespace AutoMovieRecoveryChartMap {
     const fixed: Map<number, [number, number]> = new Map();
     for (const value of input.fixed) {
       if (
-        !value ||
-        !Number.isSafeInteger(value.vertex) ||
         value.vertex < 0 ||
         value.vertex >= input.vertices ||
         fixed.has(value.vertex) ||
-        !Number.isFinite(value.u) ||
         value.u < 0 ||
         value.u > 1 ||
-        !Number.isFinite(value.v) ||
         value.v < 0 ||
         value.v > 1
       )
-        throw new Error("Unique finite fixed chart coordinates are required");
+        throw new Error(
+          "Unique unit-square fixed chart coordinates are required",
+        );
       fixed.set(value.vertex, [value.u, value.v]);
     }
     const visited: Set<number> = new Set();
@@ -103,23 +91,20 @@ export namespace AutoMovieRecoveryChartMap {
       { length: input.vertices },
       (_: unknown, i: number): [number, number] => fixed.get(i) ?? [0, 0],
     );
-    const multiply: (x: Float64Array) => Float64Array = (
-      x: Float64Array,
-    ): Float64Array =>
-      Float64Array.from(free, (vertex: number, i: number): number => {
+    function multiply(x: Float64Array): Float64Array {
+      return Float64Array.from(free, (vertex: number, i: number): number => {
         let value: number = adjacency[vertex]!.size * x[i]!;
         for (const neighbor of adjacency[vertex]!)
           if (slots[neighbor]! >= 0) value -= x[slots[neighbor]!]!;
         return value;
       });
-    const dot: (a: Float64Array, b: Float64Array) => number = (
-      a: Float64Array,
-      b: Float64Array,
-    ): number =>
-      a.reduce(
+    }
+    function dot(a: Float64Array, b: Float64Array): number {
+      return a.reduce(
         (sum: number, value: number, i: number): number => sum + value * b[i]!,
         0,
       );
+    }
     const iterations: [number, number] = [0, 0],
       diagnostics: string[] = [];
     for (let coordinate: number = 0; coordinate < 2; coordinate++) {
@@ -151,11 +136,11 @@ export namespace AutoMovieRecoveryChartMap {
       ) {
         const applied: Float64Array = multiply(direction),
           denominator: number = dot(direction, applied);
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
         if (
-          !(denominator > 0) ||
+          denominator <= 0 ||
           denominator === Infinity ||
-          product === Infinity ||
-          product === -Infinity
+          Math.abs(product) === Infinity
         ) {
           diagnostics.push(
             `Unresolved harmonic arithmetic in coordinate ${coordinate}`,
@@ -200,7 +185,8 @@ export namespace AutoMovieRecoveryChartMap {
           c: [number, number] = parameters[triangle[2]]!;
         const area: number =
           (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        if (!(area > 0) || area === Infinity) failedTriangles.push(i);
+        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+        if (area <= 0 || area === Infinity) failedTriangles.push(i);
       },
     );
     const inRange: boolean = parameters.every((p: [number, number]): boolean =>
@@ -208,9 +194,9 @@ export namespace AutoMovieRecoveryChartMap {
     );
     if (!inRange)
       diagnostics.push(
-        "Harmonic coordinates are outside the declared square or nonfinite",
+        "Harmonic coordinates are outside the declared square or overflowed",
       );
-    if (!(residual <= input.tolerance))
+    if (residual > input.tolerance)
       diagnostics.push(
         "The original harmonic equations exceed their residual tolerance",
       );

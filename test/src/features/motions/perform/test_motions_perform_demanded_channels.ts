@@ -1,14 +1,13 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
-import {
-  demandedHumanChannels
-} from "../../../../../packages/motions/src/perform/internal/demandedHumanChannels";
 import { TestValidator } from "@nestia/e2e";
+
+import { demandedHumanChannels } from "../../../../../packages/motions/src/perform/internal/demandedHumanChannels";
 
 /**
  * `demandedHumanChannels` gives the posture channels some bones' frames hang
  * from: the root and the trunk always, each bone's own channel, and a hand's
- * arm, which carries it, in writing order (`motionHumanChannel.ORDER`:
- * root, trunk, head, the legs, the hands, the arms).
+ * arm, which carries it, in writing order (`motionHumanChannel.ORDER`: root,
+ * trunk, head, the legs, the hands, the arms).
  *
  * Scenarios:
  *
@@ -22,10 +21,11 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Head contributes its own channel, the right shin contributes rightLeg, and the left index finger depends on leftHand and leftArm. Root and trunk precede every added channel.
  */
 export function test_motions_perform_demanded_channels(): void {
-  const of = (
+  function of(
     bones: readonly AutoMovieHumanoidBone[],
-  ): ReturnType<typeof demandedHumanChannels> =>
-    demandedHumanChannels(new Set<AutoMovieHumanoidBone>(bones));
+  ): ReturnType<typeof demandedHumanChannels> {
+    return demandedHumanChannels(new Set<AutoMovieHumanoidBone>(bones));
+  }
   TestValidator.equals("no bone", of([]), ["root", "trunk"]);
   TestValidator.equals("the head", of(["head"]), ["root", "trunk", "head"]);
   TestValidator.equals("a left finger", of(["leftIndexProximal"]), [

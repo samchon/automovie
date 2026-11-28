@@ -1,4 +1,8 @@
-import { AutoMovieEnginePhysicalSpanContacts, AutoMovieEnginePhysicalBalance, type AutoMovieEnginePhysicalBalanceTypes } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalBalance,
+  type AutoMovieEnginePhysicalBalanceTypes,
+  AutoMovieEnginePhysicalSpanContacts,
+} from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalRecoveryState,
@@ -16,9 +20,9 @@ const SUBSTEPS: number = 32;
 
 /**
  * While a push response plays, the floor's reaction is recorded from its curves
- * (`AutoMovieEnginePhysicalSpanContacts`) as the linear inverted pendulum's: the record
- * the momentum audit reads holds the weight and only the planted feet carry
- * it.
+ * (`AutoMovieEnginePhysicalSpanContacts`) as the linear inverted pendulum's:
+ * the record the momentum audit reads holds the weight and only the planted
+ * feet carry it.
  *
  * Scenarios, the two-foot biped of `test_physical_disturbance_span` pushed
  * forward at 1.2 m/s after a 0.1 s reaction, recorded substep by substep from
@@ -73,21 +77,21 @@ export function test_engine_physics_record_physical_span_contacts(): void {
     reactionSeconds: 0.1,
     floor: 0,
   };
-  const span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult = AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input);
+  const span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input);
   const trigger = span.branches.find((branch) => branch.kind === "trigger");
   const touchdown = span.branches.find((branch) => branch.kind === "touchdown");
   TestValidator.predicate("the push steps", !!trigger && !!touchdown);
   if (!trigger || !touchdown) return;
   type Recorded = AutoMovieEnginePhysicalSpanContacts.IInput;
-  const collider = (
-    body: string,
-    bone: string,
-  ): IAutoMovieContactReceipt["a"] => ({
-    body,
-    bone,
-    shape: bone,
-    material: body === "floor" ? "floor" : "sole",
-  });
+  function collider(body: string, bone: string): IAutoMovieContactReceipt["a"] {
+    return {
+      body,
+      bone,
+      shape: bone,
+      material: body === "floor" ? "floor" : "sole",
+    };
+  }
   const body: Recorded["settings"]["bodies"][number] = {
     id: "biped",
     mode: { kind: "simulated" },

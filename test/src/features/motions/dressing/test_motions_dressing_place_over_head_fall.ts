@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  placeOverHeadPath
-} from "../../../../../packages/motions/src/dressing/internal/placeOverHeadPath";
 import { strict as assert } from "node:assert";
 
+import { placeOverHeadPath } from "../../../../../packages/motions/src/dressing/internal/placeOverHeadPath";
 import { nclose } from "../../internal/nclose";
 
 /** One degree of bracketing refined by 40 halvings, plus arithmetic rounding. */
@@ -17,10 +15,10 @@ const ARC_ROUNDING_METRES: number = 4 * Number.EPSILON;
  *
  * Scenarios:
  *
- * 1. A constant 10 mm gap admits the full 60 degree fall. A varying gap caps
- *    it at 35.5 degrees, and a constant 9 mm gap admits no angle.
- * 2. Measure a quarter-circle arc around the worn axis and check the
- *    zero-angle result.
+ * 1. A constant 10 mm gap admits the full 60 degree fall. A varying gap caps it at
+ *    35.5 degrees, and a constant 9 mm gap admits no angle.
+ * 2. Measure a quarter-circle arc around the worn axis and check the zero-angle
+ *    result.
  * 3. Admit a safe sweep and a stationary threshold contact. Reject an 8 mm
  *    interior gap even though the distant samples clear 10 mm.
  *
@@ -33,8 +31,9 @@ export function test_motions_dressing_place_over_head_fall(): void {
     placeOverHeadPath.settledFall(60, () => 0.01),
     60,
   );
-  const gap = (degrees: number): number =>
-    Math.min(0.025, 0.0455 - 0.001 * degrees);
+  function gap(degrees: number): number {
+    return Math.min(0.025, 0.0455 - 0.001 * degrees);
+  }
   const angle: number | undefined = placeOverHeadPath.settledFall(60, gap);
   assert(angle !== undefined && gap(angle) >= 0.01);
   assert(nclose(angle, 35.5, ANGLE_ROUNDING_DEGREES));

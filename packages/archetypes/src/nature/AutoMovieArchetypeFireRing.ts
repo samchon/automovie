@@ -1,17 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeFireRingData } from "./internal/AutoMovieArchetypeFireRingData";
 
 /** Companion types, constants and bands of {@link AutoMovieArchetypeFireRing}. */
@@ -20,12 +15,12 @@ export namespace AutoMovieArchetypeFireRing {
    * A campground fire ring: a steel band standing on the ground round a fire.
    *
    * It stands on the ground at the origin, `+Y` up, a ring of the read steel
-   * plate's thickness, height and diameter, drawn as `SEGMENTS` flat plates round
-   * the circle, a construction detail no act reads. `rim` is the ring's top edge
-   * on its `+Z` side, facing up, where a foot rests or a pot is set; `fire` is
-   * the ground at its centre, `+Y` up the flame, where a production places the
-   * fire. It is steel, and stands on soil, which no measured pair covers, so its
-   * body carries no friction.
+   * plate's thickness, height and diameter, drawn as `SEGMENTS` flat plates
+   * round the circle, a construction detail no act reads. `rim` is the ring's
+   * top edge on its `+Z` side, facing up, where a foot rests or a pot is set;
+   * `fire` is the ground at its centre, `+Y` up the flame, where a production
+   * places the fire. It is steel, and stands on soil, which no measured pair
+   * covers, so its body carries no friction.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -36,7 +31,10 @@ export namespace AutoMovieArchetypeFireRing {
   export function create(
     params: AutoMovieArchetypeFireRing.IParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeFireRing.Affordance, AutoMovieArchetypeFireRing.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeFireRing.Affordance,
+    AutoMovieArchetypeFireRing.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension>(
         "fireRing",
@@ -44,15 +42,9 @@ export namespace AutoMovieArchetypeFireRing {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeFireRing.Kind = ArchetypeDraw.choice(
-      "fireRing",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeFireRing.KINDS,
-    );
-    const d: Record<AutoMovieArchetypeFireRing.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeFireRing.BANDS[kind],
-    );
+    const kind: AutoMovieArchetypeFireRing.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeFireRing.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeFireRing.BANDS[kind]);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeFireRing.Affordance,
       AutoMovieArchetypeFireRing.Dimension
@@ -62,7 +54,8 @@ export namespace AutoMovieArchetypeFireRing {
       name: "fire ring",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
+    const v: typeof AutoMovieEngineVector3.create =
+      AutoMovieEngineVector3.create;
 
     // Each plate's outer face is tangent to the outside circle, so the ring measures the read diameter across opposite plates.
     const outside: number = d.diameter / 2;

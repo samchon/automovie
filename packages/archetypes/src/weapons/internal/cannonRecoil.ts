@@ -1,11 +1,9 @@
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeTrack,
-} from "../../core/index";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrack } from "../../core/AutoMovieArchetypeTrack";
 import { ArchetypeTrackTime } from "../../core/internal/ArchetypeTrackTime";
-import { FIELD_GUN } from "../constants/FIELD_GUN";
 import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
+import { FIELD_GUN } from "../constants/FIELD_GUN";
 
 /*
  * A field gun's recoil after a shot: its `recoil` slider run back from rest by
@@ -20,11 +18,13 @@ import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
  * Parameter start: The finite film second of the shot, at which the recoil's finite
  * end must still be representably later.
  * Returns: The recoil's track.
- * For a gun without a recoil slider,
- * non-finite start or sample time, or an unrepresentable recoil interval.
+ * For a gun without a recoil slider or an unrepresentable recoil interval.
  */
 export function cannonRecoil(
-  gun: AutoMovieArchetype<AutoMovieArchetypeCannon.Affordance, AutoMovieArchetypeCannon.Dimension>,
+  gun: AutoMovieArchetype<
+    AutoMovieArchetypeCannon.Affordance,
+    AutoMovieArchetypeCannon.Dimension
+  >,
   start: number,
 ): AutoMovieArchetypeTrack.ITrack<AutoMovieArchetypeCannon.Affordance> {
   if (!gun.affordances.some((a: { id: string }): boolean => a.id === "recoil"))
@@ -49,7 +49,6 @@ export function cannonRecoil(
     end,
     travel: (seconds: number): number => {
       const elapsed: number = ArchetypeTrackTime.elapsed(
-        "cannon",
         seconds,
         start,
         end,

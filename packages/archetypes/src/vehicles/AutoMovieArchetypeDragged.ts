@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { DraggedRecipe } from "./internal/DraggedRecipe";
 import { createDragged as createDraggedImplementation } from "./internal/createDragged";
-import { AutoMovieArchetypeDrawSession } from "../core";
 
 /** Public operations for Auto Movie Archetype Dragged. */
 export namespace AutoMovieArchetypeDragged {
@@ -10,21 +11,27 @@ export namespace AutoMovieArchetypeDragged {
    * runners.
    *
    * The load stands with its front toward `+Z` and its ground contact on `Y=0`:
-   * the plough's share and landside, the harrow's tines, the log's underside, the
-   * sledge's runners. Its `coupling` is the clevis, chain ring or bar its
+   * the plough's share and landside, the harrow's tines, the log's underside,
+   * the sledge's runners. Its `coupling` is the clevis, chain ring or bar its
    * whippletree is hooked to, at the front on the centreline. A plough carries
    * two `leftHandle` and `rightHandle` grips behind it, `+X` the ploughman's
    * left, and its `share`, the share's point at the furrow bottom, the frame a
    * working depth is read at; a sledge carries a `bed` it is loaded on. The
-   * dimensions are construction estimates, `SIZES`, one set per kind; no maker's
-   * drawing was read, so each is provisional, and the author may fix any of
-   * them.
+   * dimensions are construction estimates, `SIZES`, one set per kind; no
+   * maker's drawing was read, so each is provisional, and the author may fix
+   * any of them.
    *
-   * @param params The kind, any dimension the author fixes, and the load's mass.
+   * @param params The kind, any dimension the author fixes, and the load's
+   *   mass.
    * @returns The load at rest.
    * @throws {AutoMovieArchetypeRefusal} For a nonpositive dimension or mass.
    */
-  export function create(params: AutoMovieArchetypeDragged.IParams): AutoMovieArchetype<AutoMovieArchetypeDragged.Affordance, AutoMovieArchetypeDragged.Dimension> {
+  export function create(
+    params: AutoMovieArchetypeDragged.IParams,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeDragged.Affordance,
+    AutoMovieArchetypeDragged.Dimension
+  > {
     return createDraggedImplementation(params);
   }
 
@@ -57,14 +64,7 @@ export namespace AutoMovieArchetypeDragged {
     | "mass";
 
   /** Every dimension, in declaration order. */
-  export const DIMENSIONS: readonly Dimension[] = [
-    "length",
-    "width",
-    "height",
-    "handleHeight",
-    "handleSpread",
-    "mass",
-  ];
+  export const DIMENSIONS: readonly Dimension[] = DraggedRecipe.DIMENSIONS;
 
   /** The parameters: the kind and any dimension fixed. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -77,14 +77,7 @@ export namespace AutoMovieArchetypeDragged {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    handleHeight: "m",
-    handleSpread: "m",
-    mass: "kg",
-  };
+  > = DraggedRecipe.UNITS;
 
   /**
    * Construction estimates per kind, none read from a maker: a walking plough
@@ -94,37 +87,5 @@ export namespace AutoMovieArchetypeDragged {
    */
   export const SIZES: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>
-  > = {
-    plough: {
-      length: 2.4,
-      width: 0.25,
-      height: 0.45,
-      handleHeight: 1.15,
-      handleSpread: 0.45,
-      mass: 60,
-    },
-    harrow: {
-      length: 1.5,
-      width: 1.2,
-      height: 0.15,
-      handleHeight: 1,
-      handleSpread: 1,
-      mass: 50,
-    },
-    log: {
-      length: 4,
-      width: 0.4,
-      height: 0.2,
-      handleHeight: 1,
-      handleSpread: 1,
-      mass: 300,
-    },
-    sledge: {
-      length: 2,
-      width: 0.9,
-      height: 0.35,
-      handleHeight: 1,
-      handleSpread: 1,
-      mass: 80,
-    },
-  };}
+  > = DraggedRecipe.SIZES;
+}

@@ -1,29 +1,20 @@
 import type {
   IAutoMovieHeightRule,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
 /*
- * Check the numeric fields consumed by the world and scene height readers.
+ * Check the numeric fields consumed by the world and scene height readers:
+ * positive heightfield spacing, integer axis counts of at least two, one sample
+ * per lattice point and spacing that produces distinct knots.
  */
 export function validateSurfaceHeightRule(
   rule: IAutoMovieHeightRule,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
-  if (rule.kind === "constant") {
-    finite(rule.value, `${path}.value`, collector);
-    return;
-  }
-  if (rule.kind === "plane") {
-    finite(rule.originHeight, `${path}.originHeight`, collector);
-    finite(rule.slopeX, `${path}.slopeX`, collector);
-    finite(rule.slopeZ, `${path}.slopeZ`, collector);
-    return;
-  }
+  if (rule.kind === "constant" || rule.kind === "plane") return;
 
-  const xOrigin: boolean = finite(rule.originX, `${path}.originX`, collector);
-  const zOrigin: boolean = finite(rule.originZ, `${path}.originZ`, collector);
   const xSpacing: boolean = positiveSpacing(
     rule.spacingX,
     `${path}.spacingX`,
@@ -53,7 +44,7 @@ export function validateSurfaceHeightRule(
     return;
   }
 
-  if (xOrigin && xSpacing)
+  if (xSpacing)
     representableAxis(
       rule.originX,
       rule.spacingX,
@@ -61,7 +52,7 @@ export function validateSurfaceHeightRule(
       `${path}.spacingX`,
       collector,
     );
-  if (zOrigin && zSpacing)
+  if (zSpacing)
     representableAxis(
       rule.originZ,
       rule.spacingZ,
@@ -69,47 +60,25 @@ export function validateSurfaceHeightRule(
       `${path}.spacingZ`,
       collector,
     );
-  for (let index: number = 0; index < count; ++index) {
-    const sample: number | undefined = rule.samples[index];
-    if (!Number.isFinite(sample))
-      collector.push(
-        "range",
-        `${path}.samples[${index}]`,
-        "a heightfield sample must be finite",
-        sample,
-      );
-  }
-}
-
-function finite(
-  value: number,
-  path: string,
-  collector: IAutoMovieViolationCollector,
-): boolean {
-  if (Number.isFinite(value)) return true;
-  collector.push("range", path, "a surface height field must be finite", value);
-  return false;
 }
 
 function positiveSpacing(
   value: number,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): boolean {
-  if (Number.isFinite(value) && value > 0) return true;
-  collector.push(
-    "range",
-    path,
-    "heightfield spacing must be finite and positive",
-    value,
-  );
+  if (value > 0) return true;
+  collector.push("range", path, "heightfield spacing must be positive", value);
   return false;
 }
 
+/*
+ * The counts size the sample lattice and its loops, so they must be integers.
+ */
 function dimension(
   value: number,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): boolean {
   if (Number.isSafeInteger(value) && value >= 2) return true;
   collector.push(
@@ -127,16 +96,16 @@ function representableAxis(
   spacing: number,
   count: number,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   let previous: number = origin;
   for (let index: number = 1; index < count; ++index) {
     const knot: number = origin + index * spacing;
-    if (!Number.isFinite(knot) || knot <= previous) {
+    if (Math.abs(knot) === Infinity || knot <= previous) {
       collector.push(
         "range",
         path,
-        `heightfield spacing must produce distinct finite knots at index ${index}`,
+        `heightfield spacing must produce distinct knots that do not overflow binary64 at index ${index}`,
         spacing,
       );
       return;

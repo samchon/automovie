@@ -11,9 +11,9 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { formationSlotPosition } from "../../populationRuntime/formation/internal/formationSlotPosition";
 import { placeFormationSlot } from "../../populationRuntime/formation/internal/placeFormationSlot";
-import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { heightAt } from "../../space/internal/heightAt";
 import { engineDiagnostic } from "./engineDiagnostic";
 
@@ -121,11 +121,7 @@ export function validateFormationGround(
     // sampled up to the cap, so gathering every member at every sampled time
     // before taking the first would measure a unit hundreds of times over to
     // report the moment it already found.
-    let escape: {
-      time: number | null;
-      place: IAutoMovieVector3;
-      carried: number | null;
-    } | null = null;
+    let escape: IValidateFormationGroundEscape | null = null;
     for (const time of [...(resting ? [null] : []), ...times]) {
       // The rest pass is its own loop rather than a branch inside the moving
       // one. At rest no cue of either kind has begun, so the member is exactly
@@ -134,7 +130,7 @@ export function validateFormationGround(
       // the question here is what tells the sampler below that it has a time.
       if (time === null) {
         for (const member of members.values()) {
-          const off: { carried: number | null } | null = formationGroundEscape(
+          const off: IValidateFormationGroundOff | null = formationGroundEscape(
             space,
             member.point,
           );
@@ -145,11 +141,12 @@ export function validateFormationGround(
         if (escape !== null) break;
         continue;
       }
-      const motion: IAutoMovieSampledFormationMotion = AutoMovieEnginePopulationFormation.sampleFormationMotion(
-        own,
-        formation.id,
-        time,
-      );
+      const motion: IAutoMovieSampledFormationMotion =
+        AutoMovieEnginePopulationFormation.sampleFormationMotion(
+          own,
+          formation.id,
+          time,
+        );
       for (const member of members.values()) {
         // Re-read where the design puts this member when a cue is re-forming
         // the unit: the arrangement itself is moving, so the point the cached
@@ -177,10 +174,8 @@ export function validateFormationGround(
         // has to carry it. Refusing a shot for a member nobody can see is the
         // false refusal this gate exists never to make.
         if (placed.present === false) continue;
-        const off: { carried: number | null } | null = formationGroundEscape(
-          space,
-          placed.position,
-        );
+        const off: IValidateFormationGroundOffShape | null =
+          formationGroundEscape(space, placed.position);
         if (off === null) continue;
         escape = { time, place: placed.position, ...off };
         break;
@@ -271,7 +266,7 @@ interface IFormationGroundMember {
 function formationGroundMembers(
   formation: IAutoMovieFormationPlacement,
 ): IFormationGroundMember[] {
-  const looks: { x: number; z: number }[] = Array.from(
+  const looks: IFormationGroundMembersLook[] = Array.from(
     { length: FORMATION_GROUND_SUPPORT_DIRECTIONS },
     (_: unknown, index: number): { x: number; z: number } => {
       const radians: number =
@@ -288,12 +283,12 @@ function formationGroundMembers(
   // several directions is the same object in each, which is what the set below
   // dedupes on.
   for (let slot: number = 0; slot < formation.count; ++slot) {
-    const member: { slot: number; point: IAutoMovieVector3 } = {
+    const member: IFormationGroundMembersMember = {
       slot,
       point: formationSlotPosition(formation, slot),
     };
     for (let index: number = 0; index < looks.length; ++index) {
-      const look: { x: number; z: number } = looks[index]!;
+      const look: IFormationGroundMembersLookShape = looks[index]!;
       const reach: number = member.point.x * look.x + member.point.z * look.z;
       if (reach <= furthest[index]!) continue;
       furthest[index] = reach;
@@ -488,10 +483,43 @@ const FORMATION_GROUND_SINK_TOLERANCE_METRES: number = 1e-3;
 function formationGroundEscape(
   space: IAutoMovieSpace,
   place: IAutoMovieVector3,
-): { carried: number | null } | null {
+): IFormationGroundEscapeResult | null {
   const carried: number | null = heightAt(space, place.x, place.z);
   if (carried === null) return { carried: null };
   return place.y < carried - FORMATION_GROUND_SINK_TOLERANCE_METRES
     ? { carried }
     : null;
+}
+
+interface IValidateFormationGroundEscape {
+  time: number | null;
+  place: IAutoMovieVector3;
+  carried: number | null;
+}
+
+interface IValidateFormationGroundOff {
+  carried: number | null;
+}
+
+interface IFormationGroundMembersLook {
+  x: number;
+  z: number;
+}
+
+interface IFormationGroundMembersMember {
+  slot: number;
+  point: IAutoMovieVector3;
+}
+
+interface IFormationGroundEscapeResult {
+  carried: number | null;
+}
+
+interface IValidateFormationGroundOffShape {
+  carried: number | null;
+}
+
+interface IFormationGroundMembersLookShape {
+  x: number;
+  z: number;
 }

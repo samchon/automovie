@@ -1,12 +1,15 @@
 import type {
-  IAutoMovieRecoveryCameraMapRefinementOperation,
+  IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryCameraMapPolicy,
+  IAutoMovieRecoveryFeasibleJointOptions,
+  IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapEvaluation,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointResult,
-  IAutoMovieRecoveryMapJointStepSolutionOperation,
+  IAutoMovieRecoveryMapJointStep,
   IAutoMovieRecoveryMapLandmark,
-  IAutoMovieRecoveryMapPointProjectionOperation,
   IAutoMovieRecoveryMapPose,
+  IAutoMovieRecoveryMapProjection,
 } from "@automovie/interface";
 
 import { createRecoveryMapTangent } from "./createRecoveryMapTangent";
@@ -27,16 +30,16 @@ import { stepRecoveryMapSeedPose } from "./stepRecoveryMapSeedPose";
  * retain this unconstrained local optimizer.
  */
 export function refineRecoveryCameraMap(
-  initialPoses: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[0],
-  initialLandmarks: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[1],
-  intrinsics: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[2],
-  policy: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[3],
-  budget: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[4],
-  checkpoint: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[5],
-  charge: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[6] = (): void => {},
-  feasible?: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[7],
-  reportCapacity?: Parameters<IAutoMovieRecoveryCameraMapRefinementOperation.Operation>[8],
-): ReturnType<IAutoMovieRecoveryCameraMapRefinementOperation.Operation> {
+  initialPoses: readonly IAutoMovieRecoveryMapPose[],
+  initialLandmarks: readonly IAutoMovieRecoveryMapLandmark[],
+  intrinsics: readonly (readonly number[])[],
+  policy: IAutoMovieRecoveryCameraMapPolicy,
+  budget: IAutoMovieRecoveryCameraMapBudget,
+  checkpoint: () => void,
+  charge: ((work: number) => void) | undefined = (): void => {},
+  feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
+  reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
+): IAutoMovieRecoveryMapJointResult {
   if (feasible !== undefined)
     return refineRecoveryCameraMapFeasible(
       initialPoses,
@@ -124,13 +127,10 @@ export function refineRecoveryCameraMap(
         "camera-map: distinct registered observations required per landmark",
       );
   }
-  const evaluate: (
+  function evaluate(
     cameras: readonly IAutoMovieRecoveryMapPose[],
     points: readonly IAutoMovieRecoveryMapLandmark[],
-  ) => IAutoMovieRecoveryMapEvaluation | null = (
-    cameras: readonly IAutoMovieRecoveryMapPose[],
-    points: readonly IAutoMovieRecoveryMapLandmark[],
-  ): IAutoMovieRecoveryMapEvaluation | null => {
+  ): IAutoMovieRecoveryMapEvaluation | null {
     const tangent: [number, number, number][] | null =
       differentiateRecoveryMapTangent(
         cameras[1]!.translation,
@@ -149,7 +149,7 @@ export function refineRecoveryCameraMap(
       };
       for (const observation of landmark.observations) {
         const view: number = observation.viewIndex;
-        const projected: ReturnType<IAutoMovieRecoveryMapPointProjectionOperation.Operation> =
+        const projected: IAutoMovieRecoveryMapProjection | null =
           projectRecoveryMapPoint(
             cameras[view]!,
             landmark.point,
@@ -194,9 +194,12 @@ export function refineRecoveryCameraMap(
       blocks.push(block);
     }
     return { cost, squared, blocks };
-  };
+  }
   charge(2 * observationCount * (cameraWidth + 4) + 512);
-  let current: ReturnType<typeof evaluate> = evaluate(poses, landmarks);
+  let current: IAutoMovieRecoveryMapEvaluation | null = evaluate(
+    poses,
+    landmarks,
+  );
   if (current === null)
     throw new Error("camera-map: nonpositive initial landmark depth");
   const initialCost: number = current.cost,
@@ -211,13 +214,12 @@ export function refineRecoveryCameraMap(
   for (; iterations < budget.maxRefinementIterations; iterations++) {
     checkpoint();
     charge(sweepWork);
-    const solution: ReturnType<IAutoMovieRecoveryMapJointStepSolutionOperation.Operation> =
-      solveRecoveryMapJointStep(
-        current.blocks,
-        policy.minimumDesignSingularRatio,
-        damping,
-        budget,
-      );
+    const solution: IAutoMovieRecoveryMapJointStep = solveRecoveryMapJointStep(
+      current.blocks,
+      policy.minimumDesignSingularRatio,
+      damping,
+      budget,
+    );
     minimumCameraDesignRatio = Math.min(
       minimumCameraDesignRatio,
       solution.cameraDesignRatio,
@@ -265,7 +267,7 @@ export function refineRecoveryCameraMap(
       }),
     );
     charge(512);
-    const trial: ReturnType<typeof evaluate> = evaluate(
+    const trial: IAutoMovieRecoveryMapEvaluation | null = evaluate(
       trialPoses,
       trialPoints,
     );
@@ -295,7 +297,7 @@ export function refineRecoveryCameraMap(
         break;
       }
     } else damping *= 10;
-    if (!(damping > 0)) throw new Error("camera-map: exhausted joint damping");
+    if (damping <= 0) throw new Error("camera-map: exhausted joint damping");
   }
   return {
     poses,

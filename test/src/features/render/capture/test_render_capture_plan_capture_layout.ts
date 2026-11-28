@@ -1,10 +1,11 @@
 import type { IAutoMovieCaptureLayout } from "@automovie/interface";
-import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planCaptureLayout } from "../../../../../packages/render/src/capture/internal/planCaptureLayout";
+
 /**
- * `planCaptureLayout` lays captured stills into contact sheets within
- * a longest-edge budget.
+ * `planCaptureLayout` lays captured stills into contact sheets within a
+ * longest-edge budget.
  *
  * Scenarios:
  *
@@ -19,7 +20,7 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The single cell is exactly 100 by 50. Width and height bounds and counting every input still validate the reduced layout independently of grid shape.
  */
 export function test_render_capture_plan_capture_layout(): void {
-  const single: IAutoMovieCaptureLayout = AutoMovieRenderCapture.planLayout({
+  const single: IAutoMovieCaptureLayout = planCaptureLayout({
     width: 100,
     height: 50,
     count: 1,
@@ -33,7 +34,7 @@ export function test_render_capture_plan_capture_layout(): void {
     [{ width: 100, height: 50 }, 1, 1, 1, 1],
   );
 
-  const many: IAutoMovieCaptureLayout = AutoMovieRenderCapture.planLayout({
+  const many: IAutoMovieCaptureLayout = planCaptureLayout({
     width: 100,
     height: 50,
     count: 8,
@@ -56,7 +57,7 @@ export function test_render_capture_plan_capture_layout(): void {
   );
   TestValidator.equals("reduction carried", many.reduction, "nearest");
   TestValidator.error("no stills", (): void => {
-    AutoMovieRenderCapture.planLayout({
+    planCaptureLayout({
       width: 100,
       height: 50,
       count: 0,

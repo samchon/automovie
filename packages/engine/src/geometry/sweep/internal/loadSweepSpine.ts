@@ -12,16 +12,13 @@ import { transportSweepSpine } from "./transportSweepSpine";
  * Parameter spine: The spine, only read.
  * Parameter frames: Whether the transport builds its frame table.
  * Returns: The updated transport.
- * Error when an end tangent is not finite or is zero, and whatever
+ * Error when an end tangent is zero, and whatever
  * `transportSweepSpine` and its `update` refuse.
  */
-export const loadSweepSpine: (
+export function loadSweepSpine(
   spine: IAutoMovieSweepSpine,
   frames: boolean,
-) => IAutoMovieSweepTransport = (
-  spine: IAutoMovieSweepSpine,
-  frames: boolean,
-): IAutoMovieSweepTransport => {
+): IAutoMovieSweepTransport {
   const transport: IAutoMovieSweepTransport = transportSweepSpine(
     spine.points.length,
     frames,
@@ -31,20 +28,18 @@ export const loadSweepSpine: (
     transport.points[3 * k + 1] = p.y;
     transport.points[3 * k + 2] = p.z;
   });
-  const write = (
+  function write(
     target: Float64Array,
     v: IAutoMovieVector3 | undefined,
     what: string,
-  ): void => {
+  ): void {
     if (v === undefined) return;
     if (Math.hypot(v.x, v.y, v.z) === 0)
-      throw new Error(
-        `sweep spine ${what} tangent must be finite and not zero`,
-      );
+      throw new Error(`sweep spine ${what} tangent must not be zero`);
     target[0] = v.x;
     target[1] = v.y;
     target[2] = v.z;
-  };
+  }
   transport.normal[0] = spine.normal.x;
   transport.normal[1] = spine.normal.y;
   transport.normal[2] = spine.normal.z;
@@ -52,4 +47,4 @@ export const loadSweepSpine: (
   write(transport.end, spine.tangents?.end, "end");
   transport.update();
   return transport;
-};
+}

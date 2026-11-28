@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -17,8 +21,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { spacecraftGlideClock } from "./spacecraftGlideClock";
 import { SpacecraftGlideData } from "./SpacecraftGlideData";
+import { spacecraftGlideClock } from "./spacecraftGlideClock";
 
 /*
  * An opt-in law for one coast inside a stationary spacecraft. NASA-STD-3001
@@ -68,11 +72,17 @@ function plan(
   const arrival: IAutoMovieAffordance = rail(craft, p.arrival, "arrival");
   const start: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, departure.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      departure.frame.translation,
+    ),
   );
   const delta: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     frame.rotation,
-    AutoMovieEngineVector3.subtract(arrival.frame.translation, departure.frame.translation),
+    AutoMovieEngineVector3.subtract(
+      arrival.frame.translation,
+      departure.frame.translation,
+    ),
   );
   const distance: number = AutoMovieEngineVector3.length(delta);
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(delta);
@@ -93,11 +103,14 @@ function plan(
     z: 0,
   });
   if (
-    !(distance > SpacecraftGlideData.ALIGNMENT) ||
+    distance <= SpacecraftGlideData.ALIGNMENT ||
     Math.abs(direction.y) > SpacecraftGlideData.ALIGNMENT ||
-    Math.abs(AutoMovieEngineVector3.dot(direction, along)) < 1 - SpacecraftGlideData.ALIGNMENT ||
-    AutoMovieEngineVector3.dot(inward, arrivalInward) < 1 - SpacecraftGlideData.ALIGNMENT ||
-    Math.abs(AutoMovieEngineVector3.dot(arrivalAlong, along)) < 1 - SpacecraftGlideData.ALIGNMENT
+    Math.abs(AutoMovieEngineVector3.dot(direction, along)) <
+      1 - SpacecraftGlideData.ALIGNMENT ||
+    AutoMovieEngineVector3.dot(inward, arrivalInward) <
+      1 - SpacecraftGlideData.ALIGNMENT ||
+    Math.abs(AutoMovieEngineVector3.dot(arrivalAlong, along)) <
+      1 - SpacecraftGlideData.ALIGNMENT
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -113,8 +126,10 @@ function plan(
     entry.rotation !== undefined ||
     Math.abs(entry.pitch) > SpacecraftGlideData.ALIGNMENT ||
     Math.abs(entry.roll) > SpacecraftGlideData.ALIGNMENT ||
-    AutoMovieEngineVector3.length(context.entry.velocity.linear) > SpacecraftGlideData.ALIGNMENT ||
-    AutoMovieEngineVector3.length(context.entry.velocity.angular) > SpacecraftGlideData.ALIGNMENT
+    AutoMovieEngineVector3.length(context.entry.velocity.linear) >
+      SpacecraftGlideData.ALIGNMENT ||
+    AutoMovieEngineVector3.length(context.entry.velocity.angular) >
+      SpacecraftGlideData.ALIGNMENT
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -152,8 +167,12 @@ function plan(
   );
   const reach: number = Math.max(
     AutoMovieEngineVector3.length(departureWrist),
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(departureWrist, rampShift)),
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.add(departureWrist, rampShift)),
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(departureWrist, rampShift),
+    ),
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.add(departureWrist, rampShift),
+    ),
   );
   const armLength: number =
     context.body.measure.upperArm + context.body.measure.forearm;
@@ -171,7 +190,10 @@ function plan(
   // At mid-coast the unshifted wrist has its departure offset from the
   // shoulder again. Intersect the inward line at that offset with the arm's
   // full-extension sphere to find the greatest inward clearance.
-  const inwardOffset: number = AutoMovieEngineVector3.dot(departureWrist, inward);
+  const inwardOffset: number = AutoMovieEngineVector3.dot(
+    departureWrist,
+    inward,
+  );
   const perpendicular: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     departureWrist,
     AutoMovieEngineVector3.scale(inward, inwardOffset),
@@ -179,11 +201,15 @@ function plan(
   const clearanceLimit: number = Math.max(
     0,
     Math.sqrt(
-      Math.max(0, armLength ** 2 - AutoMovieEngineVector3.dot(perpendicular, perpendicular)),
+      Math.max(
+        0,
+        armLength ** 2 -
+          AutoMovieEngineVector3.dot(perpendicular, perpendicular),
+      ),
     ) - inwardOffset,
   );
   const clearance: number = p.handClearance;
-  if (!(clearance > 0 && clearance <= clearanceLimit))
+  if (clearance <= 0 || clearance > clearanceLimit)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "handClearance",
@@ -203,7 +229,10 @@ function plan(
   const origin: IAutoMovieVector3 =
     context.entry.pose.root?.translation ?? entry.root;
   const bendOffset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(inward, -context.body.measure.shoulderHalfWidth),
+    AutoMovieEngineVector3.scale(
+      inward,
+      -context.body.measure.shoulderHalfWidth,
+    ),
     { x: 0, y: -context.body.measure.forearm, z: 0 },
   );
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
@@ -258,7 +287,13 @@ function plan(
 
       // The hand leaves and approaches the rail at zero world velocity.
       const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(start, AutoMovieEngineVector3.scale(delta, AutoMovieEngineMotionSampling.minimumJerkShare(coastShare))),
+        AutoMovieEngineVector3.add(
+          start,
+          AutoMovieEngineVector3.scale(
+            delta,
+            AutoMovieEngineMotionSampling.minimumJerkShare(coastShare),
+          ),
+        ),
         AutoMovieEngineVector3.scale(inward, clearance * open),
       );
       const joints: IAutoMovieMotionHumanPosture["joints"] = {

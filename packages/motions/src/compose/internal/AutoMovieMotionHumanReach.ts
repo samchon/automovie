@@ -76,7 +76,9 @@ export namespace AutoMovieMotionHumanReach {
     length: number,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanReach.ICheck {
-    const distance: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, root));
+    const distance: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(point, root),
+    );
     return {
       root,
       length,
@@ -120,8 +122,9 @@ export namespace AutoMovieMotionHumanReach {
     point: IAutoMovieVector3,
   ): void {
     if (check.shortfall <= 0) return;
-    const mm: (metres: number) => string = (metres: number): string =>
-      (1000 * metres).toFixed(0);
+    function mm(metres: number): string {
+      return (1000 * metres).toFixed(0);
+    }
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "target",
@@ -201,14 +204,13 @@ export namespace AutoMovieMotionHumanReach {
     const read: ReturnType<typeof prepareCheck> = prepareCheck(body, limb);
     const resolution: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    const at: (pitch: number) => IAutoMovieMotionHumanReach.ICheck = (
-      pitch: number,
-    ): IAutoMovieMotionHumanReach.ICheck =>
-      read(
+    function at(pitch: number): IAutoMovieMotionHumanReach.ICheck {
+      return read(
         AutoMovieMotionHumanLean.tip(body, posture, pitch, 0),
         point,
         resolution,
       );
+    }
     if (at(0).shortfall <= 0) return 0;
     refuse(limb, at(limit), point);
     let low: number = 0;

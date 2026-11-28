@@ -24,7 +24,7 @@ export function deriveInteriorAcousticResponse(
     );
   if (props.sourceSpace === null && props.listenerSpace === null)
     return {
-      status: "available",
+      success: true,
       path: "outdoor",
       profile: props.profile.id,
       inputRevision: props.inputRevision,
@@ -34,7 +34,8 @@ export function deriveInteriorAcousticResponse(
     };
   if (props.sourceSpace === null || props.listenerSpace === null)
     return {
-      status: "unsupported",
+      success: false,
+      type: "unsupported",
       path: null,
       reason:
         "source and listener room binding is incomplete; one endpoint is indoors and the other is unresolved",
@@ -46,7 +47,8 @@ export function deriveInteriorAcousticResponse(
     props.sourceSpace === props.listenerSpace ? "same-room" : "different-room";
   if (props.profile.kind === "adopted-response")
     return {
-      status: "not-run",
+      success: false,
+      type: "not-run",
       path,
       reason:
         "the selected adopted response must be decoded and mapped before the engine can consume it",
@@ -55,7 +57,8 @@ export function deriveInteriorAcousticResponse(
     throw new Error("acoustic response solver is unsupported");
   if (props.request === null)
     return {
-      status: "not-run",
+      success: false,
+      type: "not-run",
       path,
       reason: `space "${props.sourceSpace}" has no adopted acoustic analysis input`,
     };
@@ -76,7 +79,7 @@ export function deriveInteriorAcousticResponse(
   const metrics: IAutoMovieAnalysisMetric[] = (
     analysis.outcome as Extract<
       IAutoMovieAnalysisRun["outcome"],
-      { status: "solved" }
+      { success: true }
     >
   ).metrics;
   if (path === "same-room") {
@@ -87,7 +90,8 @@ export function deriveInteriorAcousticResponse(
     const roomConstant: number | null = metricValue(metrics, "room.constant");
     if (reverberation === null || roomConstant === null)
       return {
-        status: "unsupported",
+        success: false,
+        type: "unsupported",
         path,
         // The analyzer derives both diffuse-field metrics from one room
         // constant, so they gap together and share the reverberation reason.
@@ -98,7 +102,8 @@ export function deriveInteriorAcousticResponse(
       props.request.receivers.length !== 1
     )
       return {
-        status: "unsupported",
+        success: false,
+        type: "unsupported",
         path,
         reason:
           "an audible same-room response requires exactly one event source and one listener receiver",
@@ -112,7 +117,7 @@ export function deriveInteriorAcousticResponse(
       source.directivity / (4 * Math.PI * distance * distance);
     const diffuse: number = 4 / roomConstant;
     return {
-      status: "available",
+      success: true,
       path,
       profile: props.profile.id,
       inputRevision: props.inputRevision,
@@ -128,12 +133,13 @@ export function deriveInteriorAcousticResponse(
   );
   if (transmissionLoss === null)
     return {
-      status: "unsupported",
+      success: false,
+      type: "unsupported",
       path,
       reason: metricGap(metrics, "partition.compositeTransmissionLoss"),
     };
   return {
-    status: "available",
+    success: true,
     path,
     profile: props.profile.id,
     inputRevision: props.inputRevision,
@@ -147,34 +153,23 @@ export function deriveInteriorAcousticResponse(
  * Read one fixed analyzer metric key and return null for a sealed metric gap;
  * the analyzer's complete fixed-key population is required.
  */
-const metricValue: (
+function metricValue(
   metrics: IAutoMovieAnalysisMetric[],
   key: string,
-) => number | null = (
-  metrics: Extract<
-    IAutoMovieAnalysisRun["outcome"],
-    { status: "solved" }
-  >["metrics"],
-  key: string,
-): number | null =>
-  metrics.find(
-    (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-  )!.value ?? null;
+): number | null {
+  return (
+    metrics.find(
+      (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
+    )!.value ?? null
+  );
+}
 
 /*
  * Read the corresponding fixed-key gap reason only after the response branch
  * established that metric is unavailable.
  */
-const metricGap: (
-  metrics: IAutoMovieAnalysisMetric[],
-  key: string,
-) => string = (
-  metrics: Extract<
-    IAutoMovieAnalysisRun["outcome"],
-    { status: "solved" }
-  >["metrics"],
-  key: string,
-): string =>
-  metrics.find(
+function metricGap(metrics: IAutoMovieAnalysisMetric[], key: string): string {
+  return metrics.find(
     (candidate: IAutoMovieAnalysisMetric): boolean => candidate.key === key,
   )!.gap!.reason;
+}

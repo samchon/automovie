@@ -1,6 +1,6 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-import type { IProductionConfigProps } from "../IProductionConfigProps";
+import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { createGraphConfig } from "./createGraphConfig";
 
 /*

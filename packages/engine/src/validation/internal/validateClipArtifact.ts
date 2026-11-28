@@ -15,12 +15,7 @@ import { validateUniqueBy } from "./validateUniqueBy";
  * Admit clip duration, track uniqueness, channel addressing and shared sampler
  * track-shape faults.
  */
-export const validateClipArtifact: (
-  clip: IAutoMovieClip,
-  path: string,
-  violations: IAutoMovieConstraintViolation[],
-  channelGate?: IAutoMovieClipChannelGate,
-) => void = (
+export function validateClipArtifact(
   clip: IAutoMovieClip,
   path: string,
   violations: IAutoMovieConstraintViolation[],
@@ -30,7 +25,7 @@ export const validateClipArtifact: (
    * stored slice) is held to; `lightMotions` passes its own.
    */
   channelGate: IAutoMovieClipChannelGate = validateHonorableChannel,
-): void => {
+): void {
   validateRange(
     clip.duration,
     `${path}.duration`,
@@ -65,4 +60,4 @@ export const validateClipArtifact: (
         fault.value,
       );
   });
-};
+}

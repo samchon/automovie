@@ -3,23 +3,23 @@ import type { IAutoMovieMotionHumanButton } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Admit finite signed travel, finite positive dimensions in metres and finite
- * positive duration in seconds before the planner reads the garment.
+ * Admit nonzero signed travel, positive dimensions in metres and positive
+ * duration in seconds before the planner reads the garment.
  */
 export function admitButtonMotion(
   p: Pick<IAutoMovieMotionHumanButton, ButtonMotion>,
 ): void {
   const travel: number = p.travel;
-  if (!Number.isFinite(travel) || travel === 0)
-    refuse("travel", travel, "a finite nonzero slider displacement in metres");
+  if (travel === 0)
+    refuse("travel", travel, "a nonzero slider displacement in metres");
 
   for (const [axis, expected] of [
-    ["radius", "a finite positive button radius in metres"],
-    ["thickness", "a finite positive panel thickness in metres"],
-    ["duration", "a finite positive push duration in seconds"],
+    ["radius", "a positive button radius in metres"],
+    ["thickness", "a positive panel thickness in metres"],
+    ["duration", "a positive push duration in seconds"],
   ] as const) {
     const value: number = p[axis];
-    if (!Number.isFinite(value) || value <= 0) refuse(axis, value, expected);
+    if (value <= 0) refuse(axis, value, expected);
   }
 }
 

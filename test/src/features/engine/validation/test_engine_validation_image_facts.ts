@@ -3,69 +3,61 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../../internal/predicates";
 
-const bytes: (...values: number[]) => Uint8Array = (
-  ...values: number[]
-): Uint8Array => Uint8Array.from(values);
+function bytes(...values: number[]): Uint8Array {
+  return Uint8Array.from(values);
+}
 
-const beU32: (value: number) => number[] = (value: number): number[] => [
-  (value >>> 24) & 0xff,
-  (value >>> 16) & 0xff,
-  (value >>> 8) & 0xff,
-  value & 0xff,
-];
+function beU32(value: number): number[] {
+  return [
+    (value >>> 24) & 0xff,
+    (value >>> 16) & 0xff,
+    (value >>> 8) & 0xff,
+    value & 0xff,
+  ];
+}
 
-const beU16: (value: number) => number[] = (value: number): number[] => [
-  (value >>> 8) & 0xff,
-  value & 0xff,
-];
+function beU16(value: number): number[] {
+  return [(value >>> 8) & 0xff, value & 0xff];
+}
 
-const leU16: (value: number) => number[] = (value: number): number[] => [
-  value & 0xff,
-  (value >>> 8) & 0xff,
-];
+function leU16(value: number): number[] {
+  return [value & 0xff, (value >>> 8) & 0xff];
+}
 
-const leU24: (value: number) => number[] = (value: number): number[] => [
-  value & 0xff,
-  (value >>> 8) & 0xff,
-  (value >>> 16) & 0xff,
-];
+function leU24(value: number): number[] {
+  return [value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff];
+}
 
-const chars: (text: string) => number[] = (text: string): number[] =>
-  [...text].map((character: string): number => character.charCodeAt(0));
+function chars(text: string): number[] {
+  return [...text].map((character: string): number => character.charCodeAt(0));
+}
 
 const PNG_SIGNATURE: number[] = [
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ];
 
 /** A minimal PNG: signature, IHDR length, IHDR tag, then the two edges. */
-const png: (width: number, height: number) => Uint8Array = (
-  width: number,
-  height: number,
-): Uint8Array =>
-  bytes(
+function png(width: number, height: number): Uint8Array {
+  return bytes(
     ...PNG_SIGNATURE,
     ...beU32(13),
     ...chars("IHDR"),
     ...beU32(width),
     ...beU32(height),
   );
+}
 
 /**
  * A JPEG carrying one preceding segment before its frame header, so the reader
  * must actually walk the segment chain rather than read a fixed offset.
  */
-const jpeg: (props: {
+function jpeg(props: {
   width: number;
   height: number;
   marker?: number;
   lead?: number[];
-}) => Uint8Array = (props: {
-  width: number;
-  height: number;
-  marker?: number;
-  lead?: number[];
-}): Uint8Array =>
-  bytes(
+}): Uint8Array {
+  return bytes(
     0xff,
     0xd8,
     ...(props.lead ?? [0xff, 0xe0, ...beU16(4), 0x00, 0x00]),
@@ -79,12 +71,10 @@ const jpeg: (props: {
     0x11,
     0x00,
   );
+}
 
-const webpLossy: (width: number, height: number) => Uint8Array = (
-  width: number,
-  height: number,
-): Uint8Array =>
-  bytes(
+function webpLossy(width: number, height: number): Uint8Array {
+  return bytes(
     ...chars("RIFF"),
     ...beU32(0),
     ...chars("WEBP"),
@@ -99,11 +89,9 @@ const webpLossy: (width: number, height: number) => Uint8Array = (
     ...leU16(width),
     ...leU16(height),
   );
+}
 
-const webpLossless: (width: number, height: number) => Uint8Array = (
-  width: number,
-  height: number,
-): Uint8Array => {
+function webpLossless(width: number, height: number): Uint8Array {
   const packed: number = (width - 1) | ((height - 1) << 14);
   return bytes(
     ...chars("RIFF"),
@@ -118,13 +106,10 @@ const webpLossless: (width: number, height: number) => Uint8Array = (
     (packed >>> 24) & 0xff,
     ...new Array<number>(5).fill(0),
   );
-};
+}
 
-const webpExtended: (width: number, height: number) => Uint8Array = (
-  width: number,
-  height: number,
-): Uint8Array =>
-  bytes(
+function webpExtended(width: number, height: number): Uint8Array {
+  return bytes(
     ...chars("RIFF"),
     ...beU32(0),
     ...chars("WEBP"),
@@ -137,21 +122,19 @@ const webpExtended: (width: number, height: number) => Uint8Array = (
     ...leU24(width - 1),
     ...leU24(height - 1),
   );
+}
 
-const hdr: (props: {
+function hdr(props: {
   signature?: string;
   header?: string;
   resolution?: string;
-}) => Uint8Array = (props: {
-  signature?: string;
-  header?: string;
-  resolution?: string;
-}): Uint8Array =>
-  bytes(
+}): Uint8Array {
+  return bytes(
     ...chars(
       `${props.signature ?? "#?RADIANCE"}\n${props.header ?? "FORMAT=32-bit_rle_rgbe"}\n\n${props.resolution ?? "-Y 512 +X 1024"}\n`,
     ),
   );
+}
 
 /**
  * Image container headers are read from bytes, never from a file name.
@@ -177,10 +160,14 @@ export function test_engine_validation_image_facts(): void {
     "every accepted container reports its own media type and size",
     [
       AutoMovieEngineValidation.readAutoMovieImageFacts(png(1024, 512)),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(jpeg({ width: 640, height: 480 })),
+      AutoMovieEngineValidation.readAutoMovieImageFacts(
+        jpeg({ width: 640, height: 480 }),
+      ),
       AutoMovieEngineValidation.readAutoMovieImageFacts(webpLossy(300, 200)),
       AutoMovieEngineValidation.readAutoMovieImageFacts(webpLossless(300, 200)),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(webpExtended(4000, 3000)),
+      AutoMovieEngineValidation.readAutoMovieImageFacts(
+        webpExtended(4000, 3000),
+      ),
       AutoMovieEngineValidation.readAutoMovieImageFacts(hdr({})),
       AutoMovieEngineValidation.readAutoMovieImageFacts(
         hdr({ signature: "#?RGBE", resolution: "-Y 16 +X 32" }),
@@ -213,8 +200,12 @@ export function test_engine_validation_image_facts(): void {
       AutoMovieEngineValidation.readAutoMovieImageFacts(
         jpeg({ width: 8, height: 4, lead: [0xff, 0xd8] }),
       ),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(jpeg({ width: 8, height: 4, marker: 0xc2 })),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(jpeg({ width: 8, height: 4, marker: 0xcf })),
+      AutoMovieEngineValidation.readAutoMovieImageFacts(
+        jpeg({ width: 8, height: 4, marker: 0xc2 }),
+      ),
+      AutoMovieEngineValidation.readAutoMovieImageFacts(
+        jpeg({ width: 8, height: 4, marker: 0xcf }),
+      ),
     ],
     new Array(5).fill({ mediaType: "image/jpeg", width: 8, height: 4 }),
   );
@@ -222,23 +213,36 @@ export function test_engine_validation_image_facts(): void {
   TestValidator.equals(
     "malformed and non-image bytes are reported rather than guessed",
     namedFacts([
-      ["nullBytes", (): boolean => AutoMovieEngineValidation.readAutoMovieImageFacts(null) === null],
+      [
+        "nullBytes",
+        (): boolean =>
+          AutoMovieEngineValidation.readAutoMovieImageFacts(null) === null,
+      ],
       [
         "undefinedBytes",
-        (): boolean => AutoMovieEngineValidation.readAutoMovieImageFacts(undefined) === null,
+        (): boolean =>
+          AutoMovieEngineValidation.readAutoMovieImageFacts(undefined) === null,
       ],
-      ["empty", (): boolean => AutoMovieEngineValidation.readAutoMovieImageFacts(bytes()) === null],
+      [
+        "empty",
+        (): boolean =>
+          AutoMovieEngineValidation.readAutoMovieImageFacts(bytes()) === null,
+      ],
       [
         "pngShort",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(png(4, 4).subarray(0, 23)) === null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            png(4, 4).subarray(0, 23),
+          ) === null,
       ],
       [
         "pngSignature",
         (): boolean => {
           const broken: Uint8Array = png(4, 4);
           broken[1] = 0x00;
-          return AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null;
+          return (
+            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+          );
         },
       ],
       [
@@ -246,29 +250,38 @@ export function test_engine_validation_image_facts(): void {
         (): boolean => {
           const broken: Uint8Array = png(4, 4);
           broken[12] = 0x49 + 1;
-          return AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null;
+          return (
+            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+          );
         },
       ],
       [
         "jpegSoiOnly",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(bytes(0xff, 0xd8, 0x00, 0x00)) === null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            bytes(0xff, 0xd8, 0x00, 0x00),
+          ) === null,
       ],
       [
         "jpegUnterminatedFill",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(bytes(0xff, 0xd8, 0xff, 0xff)) === null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            bytes(0xff, 0xd8, 0xff, 0xff),
+          ) === null,
       ],
       [
         "jpegNoLengthWord",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(bytes(0xff, 0xd8, 0xff, 0xe0)) === null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            bytes(0xff, 0xd8, 0xff, 0xe0),
+          ) === null,
       ],
       [
         "jpegShortLength",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(bytes(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x01)) ===
-          null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            bytes(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x01),
+          ) === null,
       ],
       [
         "jpegTruncatedFrame",
@@ -316,19 +329,25 @@ export function test_engine_validation_image_facts(): void {
       [
         "jpegEndOfImage",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(bytes(0xff, 0xd8, 0xff, 0xd9)) === null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            bytes(0xff, 0xd8, 0xff, 0xd9),
+          ) === null,
       ],
       [
         "webpShort",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(webpLossy(4, 4).subarray(0, 29)) === null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            webpLossy(4, 4).subarray(0, 29),
+          ) === null,
       ],
       [
         "webpRiff",
         (): boolean => {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[0] = 0x00;
-          return AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null;
+          return (
+            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+          );
         },
       ],
       [
@@ -336,7 +355,9 @@ export function test_engine_validation_image_facts(): void {
         (): boolean => {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[8] = 0x00;
-          return AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null;
+          return (
+            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+          );
         },
       ],
       [
@@ -344,7 +365,9 @@ export function test_engine_validation_image_facts(): void {
         (): boolean => {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[12] = chars("X")[0]!;
-          return AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null;
+          return (
+            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+          );
         },
       ],
       [
@@ -352,7 +375,9 @@ export function test_engine_validation_image_facts(): void {
         (): boolean => {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[23] = 0x00;
-          return AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null;
+          return (
+            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+          );
         },
       ],
       [
@@ -360,13 +385,17 @@ export function test_engine_validation_image_facts(): void {
         (): boolean => {
           const broken: Uint8Array = webpLossless(4, 4);
           broken[20] = 0x00;
-          return AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null;
+          return (
+            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+          );
         },
       ],
       [
         "hdrSignature",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(hdr({ signature: "#?HDR" })) === null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            hdr({ signature: "#?HDR" }),
+          ) === null,
       ],
       [
         "hdrNoBlankLine",
@@ -392,8 +421,9 @@ export function test_engine_validation_image_facts(): void {
       [
         "hdrFlippedScanlines",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(hdr({ resolution: "+Y 512 +X 1024" })) ===
-          null,
+          AutoMovieEngineValidation.readAutoMovieImageFacts(
+            hdr({ resolution: "+Y 512 +X 1024" }),
+          ) === null,
       ],
     ]),
     {

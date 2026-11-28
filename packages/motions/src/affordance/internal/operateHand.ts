@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -77,11 +80,11 @@ export function operateHand(
 
   // Every part query retains the original adjacent-float inverse, including
   // runtime queries: progress can map multiple seconds to the same value.
-  const reached: (progress: number) => number = (progress: number): number => {
+  function reached(progress: number): number {
     let lo: number = strokeStart;
     let hi: number = strokeEnd;
-    if (!(progress > 0)) return lo;
-    if (!(progress < 1)) return hi;
+    if (progress <= 0) return lo;
+    if (progress >= 1) return hi;
     for (;;) {
       const mid: number = (lo + hi) / 2;
       if (mid === lo || mid === hi) return mid;
@@ -89,16 +92,12 @@ export function operateHand(
         lo = mid;
       else hi = mid;
     }
-  };
-  const frame: (
+  }
+  function frame(
     posture: IAutoMovieMotionHumanPosture,
     progress: number,
     seconds?: number,
-  ) => IOperateHandFrame = (
-    posture: IAutoMovieMotionHumanPosture,
-    progress: number,
-    seconds?: number,
-  ): ReturnType<typeof frame> => {
+  ): IOperateHandFrame {
     const now: ReturnType<typeof operateState.at> =
       props.part === undefined
         ? rigid!(progress)
@@ -134,7 +133,10 @@ export function operateHand(
       );
     return {
       place: upright
-        ? { point: now.point, normal: AutoMovieEngineQuaternion.rotateVector(spin, up) }
+        ? {
+            point: now.point,
+            normal: AutoMovieEngineQuaternion.rotateVector(spin, up),
+          }
         : now,
       forward:
         mechanism.kind === "button"
@@ -143,18 +145,23 @@ export function operateHand(
             ? AutoMovieEngineQuaternion.rotateVector(
                 spin,
                 AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(up, now.normal)),
+                  AutoMovieEngineVector3.normalize(
+                    AutoMovieEngineVector3.cross(up, now.normal),
+                  ),
                   side === "left" ? 1 : -1,
                 ),
               )
             : mechanism.kind === "knob"
               ? AutoMovieEngineQuaternion.rotateVector(spin, ahead)
               : AutoMovieEngineQuaternion.rotateVector(
-                  AutoMovieEngineQuaternion.fromAxisAngle(up, side === "left" ? -90 : 90),
+                  AutoMovieEngineQuaternion.fromAxisAngle(
+                    up,
+                    side === "left" ? -90 : 90,
+                  ),
                   ahead,
                 ),
     };
-  };
+  }
   return {
     target: (
       posture: IAutoMovieMotionHumanPosture,

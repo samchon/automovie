@@ -112,13 +112,9 @@ export namespace hingedSwivelBounded {
    * Returns: The chosen candidate, none when every step is refused, and whether
    * any step was refused.
    */
-  export function sweep<T extends IScore>(props: {
-    branches: readonly IBranch<T>[];
-    better: (a: T, b: T) => boolean;
-    refine: (probe: (angle: number) => T, angle: number) => T;
-    tie?: number;
-    incumbent?: number;
-  }): { chosen: T | null; skipped: boolean } {
+  export function sweep<T extends IScore>(
+    props: ISweepProps<T>,
+  ): ISweepResult<T> {
     let chosen: T | null = null;
     let skipped: boolean = false;
 
@@ -126,8 +122,11 @@ export namespace hingedSwivelBounded {
     // under a tie width (`hingedSwivelAhead.rank`). Monotone either way, so
     // a bound's key never exceeds its exact value's.
     const tie: number | undefined = props.tie;
-    const key = (deviation: number): number =>
-      tie === undefined ? deviation : hingedSwivelAhead.rank(deviation, tie);
+    function key(deviation: number): number {
+      return tie === undefined
+        ? deviation
+        : hingedSwivelAhead.rank(deviation, tie);
+    }
 
     // A legal candidate's exact deviation the caller has read off the sweep
     // (`incumbent`) stops the visit from the start, as one read here would.
@@ -149,8 +148,9 @@ export namespace hingedSwivelBounded {
       // A step's own bound is read only for the neighbours of a visited
       // step, so it is read on demand. Only admitted brackets enter the visit.
       const own: (number | undefined)[] = [];
-      const at = (step: number): number =>
-        (own[step] ??= branch.bound(step * STEP, step * STEP));
+      function at(step: number): number {
+        return (own[step] ??= branch.bound(step * STEP, step * STEP));
+      }
       const bracket: number[] = [];
       const order: number[] = [];
       for (let step: number = 0; step < count; ++step) {
@@ -161,18 +161,22 @@ export namespace hingedSwivelBounded {
       order.sort(
         (a: number, b: number): number => bracket[a]! - bracket[b]! || a - b,
       );
-      const value = (step: number): T =>
-        (branch.steps[step] ??= branch.probe(step * STEP));
-      const note = (candidate: T): void => {
+      function value(step: number): T {
+        return (branch.steps[step] ??= branch.probe(step * STEP));
+      }
+      function note(candidate: T): void {
         if (candidate.overshoot === 0)
           best = Math.min(best, key(hingedSwivelAhead.exact(candidate)));
-      };
+      }
 
       // A legal candidate is ahead of the step at `k` without scoring it
       // when that step's bound already exceeds its exact deviation.
-      const dominates = (candidate: T, k: number): boolean =>
-        candidate.overshoot === 0 &&
-        key(at(k)) > key(hingedSwivelAhead.exact(candidate));
+      function dominates(candidate: T, k: number): boolean {
+        return (
+          candidate.overshoot === 0 &&
+          key(at(k)) > key(hingedSwivelAhead.exact(candidate))
+        );
+      }
       const minima: Set<number> = new Set();
       for (const step of order) {
         if (key(bracket[step]!) > best) break;
@@ -186,10 +190,12 @@ export namespace hingedSwivelBounded {
           branch.refused(step * STEP - STEP, step * STEP + STEP)
         )
           continue;
-        const ahead = (k: number): boolean =>
-          !dominates(here, k) && props.better(value(k), here);
-        const behind = (k: number): boolean =>
-          dominates(here, k) || props.better(here, value(k));
+        function ahead(k: number): boolean {
+          return !dominates(here, k) && props.better(value(k), here);
+        }
+        function behind(k: number): boolean {
+          return dominates(here, k) || props.better(here, value(k));
+        }
         if (ahead(before) || ahead(after)) continue;
         if (!behind(before) && !behind(after)) continue;
         let refined: T | undefined = branch.refined.get(step);
@@ -222,11 +228,9 @@ export namespace hingedSwivelBounded {
     // refinements already read.
     if (
       incumbent !== undefined &&
-      !(
-        chosen !== null &&
-        chosen.overshoot === 0 &&
-        key(hingedSwivelAhead.exact(chosen)) <= incumbent
-      )
+      (chosen === null ||
+        chosen.overshoot !== 0 ||
+        key(hingedSwivelAhead.exact(chosen)) > incumbent)
     )
       return sweep({
         branches: props.branches,
@@ -235,6 +239,21 @@ export namespace hingedSwivelBounded {
         ...(props.tie === undefined ? {} : { tie: props.tie }),
       });
     return { chosen, skipped };
+  }
+
+  /** The `props` argument of `sweep`. */
+  export interface ISweepProps<T extends IScore> {
+    branches: readonly IBranch<T>[];
+    better: (a: T, b: T) => boolean;
+    refine: (probe: (angle: number) => T, angle: number) => T;
+    tie?: number;
+    incumbent?: number;
+  }
+
+  /** The result of `sweep`. */
+  export interface ISweepResult<T extends IScore> {
+    chosen: T | null;
+    skipped: boolean;
   }
 }
 

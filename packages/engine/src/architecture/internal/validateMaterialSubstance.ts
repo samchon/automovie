@@ -16,7 +16,7 @@ import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEng
  * still air are not measurements a later study can use, and a study that
  * silently consumes them reports a number nobody can trace back to a defect.
  *
- * A null property is unmeasured and passes. A present one must be finite and in
+ * A null property is unmeasured and passes. A present one must be in
  * range: density, specific heat and service life above 0, thermal conductivity
  * at least 0, sound absorption within [0, 1], and vapour resistance at least 1,
  * the factor of still air. The classification must be non-blank, and a present
@@ -29,7 +29,8 @@ export function validateMaterialSubstance(
   props: IAutoMovieValidateMaterialSubstance.IProps,
 ): IAutoMovieValidation {
   const substance: IAutoMovieMaterialSubstance = props.substance;
-  const collector: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const collector: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const root: string = "$input";
   collector.nonEmpty(
     `${root}.classification`,
@@ -85,51 +86,39 @@ export function validateMaterialSubstance(
 }
 
 /*
- * A present value must be finite and strictly above `limit`.
+ * A present value must be strictly above `limit`.
  */
-const above: (
+function above(
   value: number | null,
   limit: number,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number | null,
-  limit: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (value !== null && value <= limit)
     collector.push(
       "range",
       path,
-      `${label} must be a finite number > ${limit}, but was ${value}`,
+      `${label} must be > ${limit}, but was ${value}`,
       value,
     );
-};
+}
 
 /*
- * A present value must be finite and at least `limit`.
+ * A present value must be at least `limit`.
  */
-const atLeast: (
+function atLeast(
   value: number | null,
   limit: number,
   path: string,
   label: string,
   collector: IAutoMovieViolationCollector,
-) => void = (
-  value: number | null,
-  limit: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void => {
+): void {
   if (value !== null && value < limit)
     collector.push(
       "range",
       path,
-      `${label} must be a finite number >= ${limit}, but was ${value}`,
+      `${label} must be >= ${limit}, but was ${value}`,
       value,
     );
-};
+}

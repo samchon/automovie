@@ -1,4 +1,5 @@
-import { type AutoMovieArchetype } from "../core/index";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { RopeStanchionsRecipe } from "./internal/RopeStanchionsRecipe";
 import { createRopeStanchions as createRopeStanchionsImplementation } from "./internal/createRopeStanchions";
 
 /** Public operations for Auto Movie Archetype Rope Stanchions. */
@@ -7,9 +8,9 @@ export namespace AutoMovieArchetypeRopeStanchions {
    * Two freestanding stanchions with grip frames on their shafts and the rope
    * between them.
    *
-   * The measured dimensions set the foot clearance and positions of the three bar
-   * contacts. The rope stays straight as in the saved design. The object stands
-   * on Y = 0 and is approached from +Z.
+   * The measured dimensions set the foot clearance and positions of the three
+   * bar contacts. The rope stays straight as in the saved design. The object
+   * stands on Y = 0 and is approached from +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -18,10 +19,13 @@ export namespace AutoMovieArchetypeRopeStanchions {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeRopeStanchions.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeRopeStanchions.Affordance,
-  AutoMovieArchetypeRopeStanchions.Dimension
-> {
+  export function create(
+    params?: AutoMovieArchetypeRopeStanchions.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeRopeStanchions.Affordance,
+    AutoMovieArchetypeRopeStanchions.Dimension
+  > {
     return createRopeStanchionsImplementation(params, seed);
   }
 
@@ -44,4 +48,5 @@ export namespace AutoMovieArchetypeRopeStanchions {
   }
 
   /** The estimated round base thickness, metres. */
-  export const BASE_THICKNESS: number = 0.03;}
+  export const BASE_THICKNESS: number = RopeStanchionsRecipe.BASE_THICKNESS;
+}

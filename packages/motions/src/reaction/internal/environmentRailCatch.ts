@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -55,7 +58,7 @@ export function environmentRailCatch(
     reader.prop.hasArticulations === true ||
     bar?.length === undefined
   )
-    throw refuse(rail.point, "the authored rail must be a fixed finite bar");
+    throw refuse(rail.point, "the authored rail must be a fixed bar");
   const world: IAutoMovieRigidTransform = reader.frame(context.start);
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(world.rotation, bar.frame.rotation),
@@ -63,7 +66,10 @@ export function environmentRailCatch(
   );
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     world.position,
-    AutoMovieEngineQuaternion.rotateVector(world.rotation, bar.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      world.rotation,
+      bar.frame.translation,
+    ),
   );
   const body: IAutoMovieMotionHumanBody = context.body;
   const posed: ReturnType<typeof poseBones> = poseBones(
@@ -76,7 +82,10 @@ export function environmentRailCatch(
 
   // The grip's nearest point on the bar's grippable span to the shoulder.
   const half: number = (bar.length - (bar.aperture ?? 0)) / 2;
-  const axial: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shoulder, middle), axis);
+  const axial: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(shoulder, middle),
+    axis,
+  );
   const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     middle,
     AutoMovieEngineVector3.scale(axis, Math.max(-half, Math.min(half, axial))),
@@ -104,9 +113,9 @@ export function environmentRailCatch(
     },
     context.entry.posture.yaw,
   );
-  const bearing = (
+  function bearing(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanSupport.IContact => {
+  ): IAutoMovieMotionHumanSupport.IContact {
     let at: IAutoMovieVector3;
     if (side === lost) {
       const limb: IAutoMovieHumanLimbGoal = settled.limbs[`${side}Leg`]!;
@@ -125,7 +134,7 @@ export function environmentRailCatch(
         normal: { x: 0, y: 1, z: 0 },
       },
     };
-  };
+  }
   const anchor: IAutoMovieMotionHumanSupport.IContact = bearing(
     lost === "left" ? "right" : "left",
   );

@@ -5,9 +5,9 @@ import {
 } from "@automovie/interface";
 
 import { productionRuntimeModelId } from "../../model/internal/productionRuntimeModelId";
-import { computeModelRestExtentY } from "./computeModelRestExtentY";
 import { AutoMovieEngineDefaultSubjectHeight } from "../AutoMovieEngineDefaultSubjectHeight";
 import { AutoMovieEngineMinMeasuredSubjectHeight } from "../AutoMovieEngineMinMeasuredSubjectHeight";
+import { computeModelRestExtentY } from "./computeModelRestExtentY";
 
 /*
  * One member's model-space vertical extent inside a compiled formation, in
@@ -35,10 +35,15 @@ export function formationMemberExtent(
   const model: IAutoMovieModel | undefined = (models ?? []).find(
     (candidate: IAutoMovieModel): boolean => candidate.id === id,
   );
-  const extent: { min: number; max: number } | null =
+  const extent: IFormationMemberExtent | null =
     model === undefined ? null : computeModelRestExtentY(model);
   return extent === null ||
     extent.max - extent.min < AutoMovieEngineMinMeasuredSubjectHeight
     ? { min: 0, max: AutoMovieEngineDefaultSubjectHeight }
     : extent;
+}
+
+interface IFormationMemberExtent {
+  min: number;
+  max: number;
 }

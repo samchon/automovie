@@ -80,11 +80,7 @@ export function workoutLaidHands(
       y: 0,
       z: wrist.z - laid.z,
     };
-    const arm: (from: number, to: number, rest: IAutoMoviePose) => void = (
-      from: number,
-      to: number,
-      rest: IAutoMoviePose,
-    ): void => {
+    function arm(from: number, to: number, rest: IAutoMoviePose): void {
       primitives.push(
         ...AutoMovieMotionHumanPlaced.arm({
           body,
@@ -100,7 +96,7 @@ export function workoutLaidHands(
           }),
         }),
       );
-    };
+    }
     const release: number =
       restored === undefined ? duration : props.clock.at("release");
     arm(0, release, context.entry.pose);

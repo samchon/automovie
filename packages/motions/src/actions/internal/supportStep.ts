@@ -1,8 +1,23 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { shankTilt } from "../../carrier/internal/shankTilt";
-import { crawl } from "../../floor/internal/crawl";
+import { CrawlData } from "../../floor/internal/CrawlData";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { supportContact } from "./supportContact";
@@ -17,7 +32,7 @@ import type { supportPlan } from "./supportPlan";
  * waypoint, the lift's two thirds of the move shared evenly among the
  * stretches. A foot stepping across the floor with no course lifts clear before
  * it travels and sets down from above its new place: one lift key over its old
- * place and one over its new, each a stepping limb's rise (`crawl.LIFT`) up, so
+ * place and one over its new, each a stepping limb's rise (`CrawlData.LIFT`) up, so
  * its sole leaves and meets the floor vertically and never travels within the
  * floor band. Its heel leaves first, risen as far as keeps the ankle within a
  * weightless ankle's dorsiflexion, and comes down above where the set-down key
@@ -84,8 +99,9 @@ export function supportStep(props: supportStep.IProps): number {
     ) &&
     kept.filter(({ part }): boolean => part.endsWith("Hand")).length === 2 &&
     kept.some(({ part }): boolean => part.endsWith("Knee"));
-  const up = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(point, { x: 0, y: crawl.LIFT, z: 0 });
+  function up(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(point, { x: 0, y: CrawlData.LIFT, z: 0 });
+  }
   const steps: number = Math.max(
     cleared.length > 0 ? 2 : 1,
     ...crossings.map(
@@ -101,9 +117,9 @@ export function supportStep(props: supportStep.IProps): number {
     left: supportCourse.footHeading(body, first, "left"),
     right: supportCourse.footHeading(body, first, "right"),
   };
-  const leaving: (foot: AutoMovieHumanSide) => number = (
-    foot: AutoMovieHumanSide,
-  ): number => headings[foot];
+  function leaving(foot: AutoMovieHumanSide): number {
+    return headings[foot];
+  }
   // A stance that names its shoulders' height holds both shoulder joints
   // there in the step's lift keys, the body hanging on its hands.
   const height: number | undefined = props.stance.shoulders;
@@ -119,7 +135,7 @@ export function supportStep(props: supportStep.IProps): number {
             axes: ["y"],
           }),
         );
-  const route = (stretch: number): void => {
+  function route(stretch: number): void {
     const legs: supportCourse.ILeg[] = supportCourse.swings(
       leaving,
       crossings,
@@ -131,12 +147,12 @@ export function supportStep(props: supportStep.IProps): number {
     if (legs.length === 0) return;
     const phase: number = keys.length - 1;
     props.routes.set(phase, [...(props.routes.get(phase) ?? []), ...legs]);
-  };
+  }
   const union: IAutoMovieMotionHumanSupport.IContact[] = [...kept, ...added];
-  const setDown = (
+  function setDown(
     from: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture =>
-    supportKey.solved(
+  ): IAutoMovieMotionHumanPosture {
+    return supportKey.solved(
       body,
       props.preference(props.stance, from, place),
       from,
@@ -147,14 +163,15 @@ export function supportStep(props: supportStep.IProps): number {
       props.heels(union, place),
       form,
     );
+  }
   // The set-down key, solved once the first lift is known, places each
   // cleared foot's new end.
   let landed: IAutoMovieMotionHumanPosture | undefined;
   let above: Map<supportCourse.ICrossing, IAutoMovieVector3> | undefined;
-  const over = (
+  function over(
     crossing: supportCourse.ICrossing,
     l: number,
-  ): IAutoMovieVector3 | undefined => {
+  ): IAutoMovieVector3 | undefined {
     if (crossing.waypoints.length > 0)
       return crossing.waypoints[Math.min(l, crossing.waypoints.length - 1)];
     if (!cleared.includes(crossing)) return undefined;
@@ -185,17 +202,17 @@ export function supportStep(props: supportStep.IProps): number {
       );
     }
     return above.get(crossing);
-  };
+  }
   // A cleared foot's heel over its old place leaves first, as the forefoot
   // rocker lifts it: risen as far as keeps its ankle within a weightless
   // ankle's dorsiflexion over the shank the foot stood on. Over its new
   // place the heel is above where the set-down key lays it, so the foot
   // lowers onto its place without turning there.
-  const heelOver = (
+  function heelOver(
     crossing: supportCourse.ICrossing,
     l: number,
     start: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+  ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
     const side: AutoMovieHumanSide =
       crossing.contact.part === "leftFoot" ? "left" : "right";
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
@@ -204,11 +221,12 @@ export function supportStep(props: supportStep.IProps): number {
       body,
       resolveHumanPosture(body, l === 0 ? start : landed!),
     );
-    const heel: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      socket,
-      bones.get(socket.bone)!,
-    );
-    let rise: number = crawl.LIFT;
+    const heel: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        socket,
+        bones.get(socket.bone)!,
+      );
+    let rise: number = CrawlData.LIFT;
     if (l === 0) {
       const toe: IAutoMovieVector3 = oldPlace(crossing.previous)!;
       const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -224,7 +242,9 @@ export function supportStep(props: supportStep.IProps): number {
       );
       const excess: number = Math.max(
         0,
-        lean - (AutoMovieEngineAnkleDorsiflexion.unloaded - supportStep.DORSAL_MARGIN),
+        lean -
+          (AutoMovieEngineAnkleDorsiflexion.unloaded -
+            supportStep.DORSAL_MARGIN),
       );
       rise +=
         Math.hypot(toe.x - heel.x, toe.z - heel.z) *
@@ -236,7 +256,7 @@ export function supportStep(props: supportStep.IProps): number {
       goal: { x: heel.x, y: heel.y + rise, z: heel.z },
       axes: ["x", "y", "z"],
     };
-  };
+  }
   for (let l: number = 0; l < steps; l++) {
     route(l);
     const start: IAutoMovieMotionHumanPosture = keys.at(-1)!.posture;
@@ -275,7 +295,7 @@ export function supportStep(props: supportStep.IProps): number {
                   crossing.contact,
                   oldPlace(crossing.previous),
                   place(crossing.contact),
-                  crawl.LIFT,
+                  CrawlData.LIFT,
                   over(crossing, l),
                 );
               if (top === null) return [];

@@ -149,13 +149,13 @@ export function supportPlan(
    * Carry a support interval, its hanging arms let out of the legs and trunk
    * the keys move under them (`HumanArmSwing`).
    */
-  const transfer = (
+  function transfer(
     index: number,
     seconds: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const carried: IAutoMovieMotionHumanPosture = interval(
       index,
       seconds,
@@ -180,23 +180,27 @@ export function supportPlan(
           undefined,
           armCourse[index]?.(seconds),
         );
-  };
+  }
 
   /*
    * Carry a support interval after the containing transfer has been selected.
    */
-  const interval = (
+  function interval(
     index: number,
     seconds: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const a: supportPlan.IKey = keys[index]!;
     const b: supportPlan.IKey = keys[Math.min(index + 1, keys.length - 1)]!;
     const span: number = b.seconds - a.seconds;
     const w: number =
-      span > 0 ? AutoMovieEngineMotionSampling.minimumJerkShare((seconds - a.seconds) / span) : 1;
+      span > 0
+        ? AutoMovieEngineMotionSampling.minimumJerkShare(
+            (seconds - a.seconds) / span,
+          )
+        : 1;
     // A moving material still advances when the eased share rounds to an end.
     const material: boolean = course?.material !== undefined;
     if (w === 0 && (!material || seconds === a.seconds))
@@ -232,7 +236,7 @@ export function supportPlan(
       0,
     );
     return follow?.(supported, seconds, channels) ?? supported;
-  };
+  }
   const unbalanced: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: keys.slice(1).map(

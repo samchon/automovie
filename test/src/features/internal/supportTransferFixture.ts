@@ -3,7 +3,10 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanSupport, AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanSupport,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -28,7 +31,9 @@ export namespace supportTransferFixture {
    */
   export function checkRefusals(
     context: Parameters<typeof AutoMovieMotionHumanSupport.supportTransfer>[0],
-    movingProps: Parameters<typeof AutoMovieMotionHumanSupport.supportTransfer>[0]["prop"],
+    movingProps: Parameters<
+      typeof AutoMovieMotionHumanSupport.supportTransfer
+    >[0]["prop"],
     newEdge: number,
   ): void {
     const { start, params } = context;
@@ -39,11 +44,13 @@ export namespace supportTransferFixture {
     const movingDeck: IAutoMovieMotionHumanPropReader = movingProps("car");
     const movingParams: typeof params = { ...params, docking: "co-moving" };
     /** Check the failed admission axis using the admitted dock fixture. */
-    const reject = (
-      changes: Partial<Parameters<typeof AutoMovieMotionHumanSupport.supportTransfer>[0]>,
+    function reject(
+      changes: Partial<
+        Parameters<typeof AutoMovieMotionHumanSupport.supportTransfer>[0]
+      >,
       axis: string,
       scenario: string = axis,
-    ): void => {
+    ): void {
       try {
         AutoMovieMotionHumanSupport.supportTransfer({ ...context, ...changes });
       } catch (error) {
@@ -57,7 +64,7 @@ export namespace supportTransferFixture {
         "The transfer refuses " + scenario + " on " + axis,
         false,
       );
-    };
+    }
     reject(
       {
         params: {
@@ -94,16 +101,6 @@ export namespace supportTransferFixture {
       (frame: IAutoMovieMotionHumanPropReader["frame"]) =>
       (id: string): IAutoMovieMotionHumanPropReader =>
         id === "platform" ? platform : { ...deck, frame };
-    reject(
-      {
-        prop: badDeck((t) => ({
-          ...deck.frame(t),
-          position: { ...deck.frame(t).position, x: Number.NaN },
-        })),
-      },
-      "to",
-      "nonfinite entry frame",
-    );
     reject(
       {
         params: movingParams,
@@ -185,12 +182,14 @@ export namespace supportTransferFixture {
       "to",
       "deck yaw about a distant prop origin",
     );
-    const movingDeckOnly = (id: string): IAutoMovieMotionHumanPropReader =>
-      id === "platform" ? platform : movingDeck;
+    function movingDeckOnly(id: string): IAutoMovieMotionHumanPropReader {
+      return id === "platform" ? platform : movingDeck;
+    }
     reject({ prop: movingDeckOnly }, "to");
   }
   /**
-   * Create a horizontal metre-deep fixture with X travel and offset in metres and yaw in degrees.
+   * Create a horizontal metre-deep fixture with X travel and offset in metres
+   * and yaw in degrees.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States units, rectangle depth and axes.
    * @evidence contracts/development/implementation.md#principled-implementation Places one horizontal rectangle at a prop-local offset from the authored moving pivot.
@@ -209,10 +208,15 @@ export namespace supportTransferFixture {
     offsetX: number = 0,
     width: number = 2,
   ): IAutoMovieMotionHumanPropReader {
-    const frame = (time: number): IAutoMovieRigidTransform => ({
-      position: { x: travel(time), y, z },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw(time)),
-    });
+    function frame(time: number): IAutoMovieRigidTransform {
+      return {
+        position: { x: travel(time), y, z },
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          yaw(time),
+        ),
+      };
+    }
     return {
       frame,
       prop: {

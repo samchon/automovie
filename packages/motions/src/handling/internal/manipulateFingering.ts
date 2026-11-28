@@ -30,8 +30,8 @@ export function manipulateFingering(
   sides: readonly AutoMovieHumanSide[],
   rotation: Readonly<Record<AutoMovieHumanSide, IAutoMovieQuaternion>>,
 ): IAutoMovieMotionHumanManipulate.Finger[] {
-  type Finger = IAutoMovieMotionHumanManipulate.Finger;
-  const out: Finger[] = new Array<Finger>(contacts.length);
+  const out: IAutoMovieMotionHumanManipulate.Finger[] =
+    new Array<IAutoMovieMotionHumanManipulate.Finger>(contacts.length);
   for (const side of ["left", "right"] as const) {
     const mine: number[] = contacts
       .map(
@@ -55,35 +55,60 @@ export function manipulateFingering(
       for (const index of mine) out[index] = contacts[index]!.digit!;
       continue;
     }
-    const choices: (i: number) => readonly Finger[] = (
+    function choices(
       i: number,
-    ): readonly Finger[] =>
-      contacts[i]!.digit === undefined
+    ): readonly IAutoMovieMotionHumanManipulate.Finger[] {
+      return contacts[i]!.digit === undefined
         ? manipulate.FINGERS
         : [contacts[i]!.digit!];
+    }
     const reach: ReturnType<typeof manipulateReach.prepare> =
       manipulateReach.prepare(body, side, rotation[side], manipulate.FINGERS);
-    const wristAt: (i: number, f: Finger) => IAutoMovieVector3 = (
+    function wristAt(
       i: number,
-      f: Finger,
-    ): IAutoMovieVector3 =>
-      reach(f, contacts[i]!.point, contacts[i]!.normal, contacts[i]!.depth);
-    const wrists: (index: number) => Map<Finger, IAutoMovieVector3> = (
-      index: number,
-    ): Map<Finger, IAutoMovieVector3> =>
-      new Map(
-        choices(index).map((finger: Finger): [Finger, IAutoMovieVector3] => [
-          finger,
-          wristAt(index, finger),
-        ]),
+      f: IAutoMovieMotionHumanManipulate.Finger,
+    ): IAutoMovieVector3 {
+      return reach(
+        f,
+        contacts[i]!.point,
+        contacts[i]!.normal,
+        contacts[i]!.depth,
       );
-    let previous: Map<Finger, IAutoMovieVector3> = wrists(mine[0]!);
-    let cost: Map<Finger, number> = new Map(
-      choices(mine[0]!).map((f: Finger): [Finger, number] => [f, 0]),
+    }
+    function wrists(
+      index: number,
+    ): Map<IAutoMovieMotionHumanManipulate.Finger, IAutoMovieVector3> {
+      return new Map(
+        choices(index).map(
+          (
+            finger: IAutoMovieMotionHumanManipulate.Finger,
+          ): [IAutoMovieMotionHumanManipulate.Finger, IAutoMovieVector3] => [
+            finger,
+            wristAt(index, finger),
+          ],
+        ),
+      );
+    }
+    let previous: Map<
+      IAutoMovieMotionHumanManipulate.Finger,
+      IAutoMovieVector3
+    > = wrists(mine[0]!);
+    let cost: Map<IAutoMovieMotionHumanManipulate.Finger, number> = new Map(
+      choices(mine[0]!).map(
+        (
+          f: IAutoMovieMotionHumanManipulate.Finger,
+        ): [IAutoMovieMotionHumanManipulate.Finger, number] => [f, 0],
+      ),
     );
-    const back: Map<Finger, Finger>[] = [];
+    const back: Map<
+      IAutoMovieMotionHumanManipulate.Finger,
+      IAutoMovieMotionHumanManipulate.Finger
+    >[] = [];
     for (let n: number = 1; n < mine.length; n++) {
-      const current: Map<Finger, IAutoMovieVector3> = wrists(mine[n]!);
+      const current: Map<
+        IAutoMovieMotionHumanManipulate.Finger,
+        IAutoMovieVector3
+      > = wrists(mine[n]!);
       const released: IAutoMovieMotionHumanManipulate.IContactAt =
         contacts[mine[n - 1]!]!;
       const pressed: IAutoMovieMotionHumanManipulate.IContactAt =
@@ -95,11 +120,15 @@ export function manipulateFingering(
         lift + drop,
       );
       const concurrent: number = Math.max(lift, drop);
-      const next: Map<Finger, number> = new Map();
-      const from: Map<Finger, Finger> = new Map();
+      const next: Map<IAutoMovieMotionHumanManipulate.Finger, number> =
+        new Map();
+      const from: Map<
+        IAutoMovieMotionHumanManipulate.Finger,
+        IAutoMovieMotionHumanManipulate.Finger
+      > = new Map();
       for (const f of choices(mine[n]!)) {
         let best: number = Infinity;
-        let arg: Finger = f;
+        let arg: IAutoMovieMotionHumanManipulate.Finger = f;
         for (const [g, c] of cost) {
           const travel: number = AutoMovieEngineVector3.distance(
             current.get(f)!,
@@ -121,8 +150,13 @@ export function manipulateFingering(
       cost = next;
       previous = current;
     }
-    let last: Finger = [...cost.entries()].reduce(
-      (a: [Finger, number], b: [Finger, number]): [Finger, number] =>
+    let last: IAutoMovieMotionHumanManipulate.Finger = [
+      ...cost.entries(),
+    ].reduce(
+      (
+        a: [IAutoMovieMotionHumanManipulate.Finger, number],
+        b: [IAutoMovieMotionHumanManipulate.Finger, number],
+      ): [IAutoMovieMotionHumanManipulate.Finger, number] =>
         b[1] < a[1] ? b : a,
     )[0];
     for (let n: number = mine.length - 1; n >= 0; n--) {

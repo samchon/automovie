@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -197,13 +202,13 @@ export namespace stuntFallPose {
       body,
       resolveHumanPosture.seeded(body, posture).pose,
     );
-    const foot: (side: Side) => IFoot = (side: Side): IFoot => {
+    function foot(side: AutoMovieHumanSide): IFoot {
       const bone: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
       return {
         ankle: { ...bone.worldPosition },
         rotation: { ...bone.worldRotation },
       };
-    };
+    }
     return { left: foot("left"), right: foot("right") };
   }
 
@@ -285,7 +290,11 @@ export namespace stuntFallPose {
         limbs[`${side}Leg`] = {
           point: foot.ankle,
           rotation: foot.rotation,
-          bend: AutoMovieEngineVector3.add(knee, { x: ahead.x, y: 0, z: ahead.z }),
+          bend: AutoMovieEngineVector3.add(knee, {
+            x: ahead.x,
+            y: 0,
+            z: ahead.z,
+          }),
           planted: true,
         };
       }
@@ -345,11 +354,6 @@ export namespace stuntFallPose {
       joints,
     };
   }
-
-  /*
-   * A side of the body.
-   */
-  export type Side = AutoMovieHumanSide;
 
   /*
    * Where a foot stands.
@@ -456,10 +460,16 @@ function shapeFrame(
     shape,
     centre: AutoMovieEngineVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        shape.transform.position,
+      ),
     ),
     inverse: AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(pose.rotation, shape.transform.rotation),
+      AutoMovieEngineQuaternion.multiply(
+        pose.rotation,
+        shape.transform.rotation,
+      ),
     ),
   };
 }
@@ -473,7 +483,10 @@ function projectShape(
 ): number {
   const along: number = AutoMovieEngineVector3.dot(centre, normal);
   if (shape.kind === "sphere") return along - shape.radius;
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, normal);
+  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    inverse,
+    normal,
+  );
   if (shape.kind === "capsule")
     return along - Math.abs(local.y) * shape.halfLength - shape.radius;
   if (shape.kind === "box")
@@ -500,6 +513,9 @@ function surfaceLow(
   let least: number = Infinity;
   for (const { pose, shapes } of HumanColliders.placed(body, bones))
     for (const shape of shapes)
-      least = Math.min(least, AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y);
+      least = Math.min(
+        least,
+        AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y,
+      );
   return least;
 }

@@ -1,8 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  spacecraftGlideClock
-} from "../../../../../packages/motions/src/spacecraft/internal/spacecraftGlideClock";
+import { spacecraftGlideClock } from "../../../../../packages/motions/src/spacecraft/internal/spacecraftGlideClock";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -14,11 +12,10 @@ const ROUNDING: number = 64 * Number.EPSILON * 6;
  *
  * Scenarios:
  *
- * 1. Move six metres with one-second ramps and a two-second coast. Allocate
- *    one metre to each ramp and four to the coast, sampling progress and
- *    opening through all phases.
- * 2. Clamp samples outside the action. Refuse a zero coast or ramp, and a
- *    summed duration overflowing from finite phases.
+ * 1. Move six metres with one-second ramps and a two-second coast. Allocate one
+ *    metre to each ramp and four to the coast, sampling progress and opening
+ *    through all phases.
+ * 2. Clamp samples outside the action. Refuse a zero coast or ramp.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify phase lengths, hand opening, endpoint reads and invalid durations.
  * @evidence contracts/development/testing.md#behavioral-verification Clock and course functions take fixed scalar timings and are checked together against sampled distance and openness.
@@ -65,12 +62,5 @@ export function test_motions_spacecraft_glide_clock(): void {
         (): unknown => spacecraftGlideClock({ ramp: 1, coast: 0 }),
         "clock",
       ),
-  );
-  TestValidator.predicate(
-    "the transfer duration must be finite",
-    throwsError(
-      (): unknown => spacecraftGlideClock({ ramp: 8e307, coast: 8e307 }),
-      "clock",
-    ),
   );
 }

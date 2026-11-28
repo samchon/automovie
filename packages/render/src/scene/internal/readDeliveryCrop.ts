@@ -11,23 +11,22 @@ import type * as THREE from "three";
  * or whole view is returned as omission, matching the public crop contract's
  * geometric no-op.
  */
-export const readDeliveryCrop: (
+export function readDeliveryCrop(
   camera: THREE.PerspectiveCamera,
-) => IAutoMovieDeliveryCrop | undefined = (
-  camera: THREE.PerspectiveCamera,
-): IAutoMovieDeliveryCrop | undefined => {
+): IAutoMovieDeliveryCrop | undefined {
   const view: THREE.PerspectiveCamera["view"] = camera.view;
   if (view === null || view.enabled === false) return undefined;
-  const crop: IAutoMovieDeliveryCrop = AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop({
-    left: view.offsetX / view.fullWidth,
-    top: view.offsetY / view.fullHeight,
-    right: (view.offsetX + view.width) / view.fullWidth,
-    bottom: (view.offsetY + view.height) / view.fullHeight,
-  });
+  const crop: IAutoMovieDeliveryCrop =
+    AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop({
+      left: view.offsetX / view.fullWidth,
+      top: view.offsetY / view.fullHeight,
+      right: (view.offsetX + view.width) / view.fullWidth,
+      bottom: (view.offsetY + view.height) / view.fullHeight,
+    });
   return crop.left === 0 &&
     crop.top === 0 &&
     crop.right === 1 &&
     crop.bottom === 1
     ? undefined
     : crop;
-};
+}

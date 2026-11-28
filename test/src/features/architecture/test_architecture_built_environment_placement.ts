@@ -1,4 +1,7 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltPlacementBounds,
@@ -15,16 +18,30 @@ import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/predicates";
 
 /**
- * Resolve placement bounds and classify bearing, suspension and named-neighbour overlap under disclosed measurement bases.
+ * Resolve placement bounds and classify bearing, suspension and named-neighbour
+ * overlap under disclosed measurement bases.
  *
  * Scenarios:
- * 1. An environment-owned element and a compact three-member population return hand-derived world boxes and preserve their different measurement bases.
- * 2. A missing element and a transform-only group remain unresolved, while an element citing a runtime model reference resolves to the one world origin the record does state and labels that box `element-origin-point`.
- * 3. Bearing against an element and an authored surface classifies exact contact, positive gap, penetration, no planar support, and the exact tolerance boundary; omitted tolerance takes the deterministic default.
- * 4. The resolved chandelier/ceiling suspension returns suspended; bearing cases with each unresolved-side combination name the missing side and retain the known side's basis.
- * 5. Negative and non-finite tolerances are refused rather than silently changing the meaning of contact.
- * 6. Named-neighbour bounds distinguish positive-volume overlap, exact face contact, separation, conservative population involvement, and unresolved operands without expanding population members.
- * 7. An extent-free body is never silently confused with a measured one: it bears from its origin and clears its neighbour, and both answers carry the basis that says no volume was measured.
+ *
+ * 1. An environment-owned element and a compact three-member population return
+ *    hand-derived world boxes and preserve their different measurement bases.
+ * 2. A missing element and a transform-only group remain unresolved, while an
+ *    element citing a runtime model reference resolves to the one world origin
+ *    the record does state and labels that box `element-origin-point`.
+ * 3. Bearing against an element and an authored surface classifies exact contact,
+ *    positive gap, penetration, no planar support, and the exact tolerance
+ *    boundary; omitted tolerance takes the deterministic default.
+ * 4. The resolved chandelier/ceiling suspension returns suspended; bearing cases
+ *    with each unresolved-side combination name the missing side and retain the
+ *    known side's basis.
+ * 5. Negative and non-finite tolerances are refused rather than silently changing
+ *    the meaning of contact.
+ * 6. Named-neighbour bounds distinguish positive-volume overlap, exact face
+ *    contact, separation, conservative population involvement, and unresolved
+ *    operands without expanding population members.
+ * 7. An extent-free body is never silently confused with a measured one: it bears
+ *    from its origin and clears its neighbour, and both answers carry the basis
+ *    that says no volume was measured.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls placement bounds, support status and pair overlap after graph validation, checking min/max/basis records, bearing gaps and statuses, resolved suspension, ordered unresolved sides and invalid-tolerance throws. Lost measurement provenance, a strict rather than inclusive tolerance boundary or conflating unresolved with separate contradicts these returned records.
  * @evidence contracts/development/testing.md#independent-expectations The authored unit cube at Y 1.5 reaches Y 1..2 above a slab top at 1; offsets ±0.25 and tolerance 0.25 determine resting/floating/sunk outcomes under the original nclose limits. Three grid slots at X -1/0/1 and prototype half-width 0.5 fix population bounds X -1.5..1.5; literal basis/status/id arrays fix categorical results. Suspension tests resolution rather than physical attachment, and the external model contributes only its stated origin.
@@ -34,7 +51,9 @@ export function test_architecture_built_environment_placement(): void {
   const source: IAutoMovieBuiltEnvironment = environment();
   TestValidator.equals(
     "the authored environment is valid",
-    AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: source }).success,
+    AutoMovieEngineArchitecture.validateBuiltEnvironment({
+      environment: source,
+    }).success,
     true,
   );
 
@@ -220,16 +239,12 @@ export function test_architecture_built_environment_placement(): void {
     null,
   );
 
-  const bearing: (
-    subjectId: string,
-    target?: IAutoMovieBuiltPlacementSupportLocator,
-    tolerance?: number,
-  ) => IAutoMovieBuiltSupportResult = (
+  function bearing(
     subjectId: string,
     target: IAutoMovieBuiltPlacementSupportLocator = support("element", "slab"),
     tolerance?: number,
-  ): IAutoMovieBuiltSupportResult =>
-    AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+  ): IAutoMovieBuiltSupportResult {
+    return AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
       environment: source,
       query: {
         subject: body("element", subjectId),
@@ -238,6 +253,7 @@ export function test_architecture_built_environment_placement(): void {
         ...(tolerance === undefined ? {} : { tolerance }),
       },
     });
+  }
   TestValidator.predicate(
     "resting on element support",
     ((): boolean => {
@@ -509,18 +525,16 @@ export function test_architecture_built_environment_placement(): void {
     ),
   );
 
-  const overlap: (
+  function overlap(
     left: string,
     right: string,
-  ) => IAutoMovieBuiltPlacementOverlapResult = (
-    left: string,
-    right: string,
-  ): IAutoMovieBuiltPlacementOverlapResult =>
-    AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap({
+  ): IAutoMovieBuiltPlacementOverlapResult {
+    return AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap({
       environment: source,
       left: body("element", left),
       right: body("element", right),
     });
+  }
   TestValidator.equals(
     "positive-volume neighbour overlap",
     overlap("resting", "overlap-neighbour"),

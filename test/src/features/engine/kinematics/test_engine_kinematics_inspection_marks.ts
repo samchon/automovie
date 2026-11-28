@@ -5,16 +5,16 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Kinematic inspection marks: `markRomOvershoot(entries)` flags each
- * joint past its range at `<path>/rom`; `markBalance(props)` draws the
- * centre at `<path>/com`, flagged when it lies outside the base of support, and
- * that base, the XZ convex hull of the support points, at `<path>/support`.
+ * Kinematic inspection marks: `markRomOvershoot(entries)` flags each joint past
+ * its range at `<path>/rom`; `markBalance(props)` draws the centre at
+ * `<path>/com`, flagged when it lies outside the base of support, and that
+ * base, the XZ convex hull of the support points, at `<path>/support`.
  *
  * Scenarios:
  *
  * 1. Overshoots 0, 5 and Infinity: marks for the second and third only, kind
  *    "rom", label "range overshoot", colour 0x556b2f, flagged, at the joint.
- * 2. Overshoots -1 and NaN are refused.
+ * 2. Negative overshoots, -1 and the least negative double, are refused.
  * 3. Support on (0,0,0), (1,0,0), (0,0,1) and a fourth point inside: the base is a
  *    closed polyline of the three hull points; the centre (0.2, 1, 0.2) is
  *    unflagged, (2, 1, 2) flagged.
@@ -28,11 +28,12 @@ export function test_engine_kinematics_inspection_marks(): void {
   const at = { x: 1, y: 2, z: 3 };
 
   // 1.
-  const marks: IAutoMovieMark[] = AutoMovieEngineKinematics.markAutoMovieRomOvershoot([
-    { path: "a", at, overshoot: 0 },
-    { path: "b", at, overshoot: 5 },
-    { path: "c", at, overshoot: Infinity },
-  ]);
+  const marks: IAutoMovieMark[] =
+    AutoMovieEngineKinematics.markAutoMovieRomOvershoot([
+      { path: "a", at, overshoot: 0 },
+      { path: "b", at, overshoot: 5 },
+      { path: "c", at, overshoot: Infinity },
+    ]);
   TestValidator.equals(
     "paths",
     marks.map((m: IAutoMovieMark): string => m.path),
@@ -49,12 +50,14 @@ export function test_engine_kinematics_inspection_marks(): void {
   });
 
   // 2.
-  for (const overshoot of [-1, NaN])
+  for (const overshoot of [-1, -Number.MIN_VALUE])
     TestValidator.predicate(
       `${overshoot}`,
       throwsError(
         (): unknown =>
-          AutoMovieEngineKinematics.markAutoMovieRomOvershoot([{ path: "a", at, overshoot }]),
+          AutoMovieEngineKinematics.markAutoMovieRomOvershoot([
+            { path: "a", at, overshoot },
+          ]),
         "markAutoMovieRomOvershoot",
       ),
     );
@@ -66,11 +69,12 @@ export function test_engine_kinematics_inspection_marks(): void {
     { x: 0, y: 0, z: 1 },
     { x: 0.1, y: 0, z: 0.1 },
   ];
-  const inside: IAutoMovieMark[] = AutoMovieEngineKinematics.markAutoMovieBalance({
-    path: "body",
-    centre: { x: 0.2, y: 1, z: 0.2 },
-    support,
-  });
+  const inside: IAutoMovieMark[] =
+    AutoMovieEngineKinematics.markAutoMovieBalance({
+      path: "body",
+      centre: { x: 0.2, y: 1, z: 0.2 },
+      support,
+    });
   TestValidator.equals(
     "com",
     [inside[0]!.path, inside[0]!.kind, inside[0]!.color, inside[0]!.flagged],
@@ -115,7 +119,11 @@ export function test_engine_kinematics_inspection_marks(): void {
     "none",
     throwsError(
       (): unknown =>
-        AutoMovieEngineKinematics.markAutoMovieBalance({ path: "b", centre: at, support: [] }),
+        AutoMovieEngineKinematics.markAutoMovieBalance({
+          path: "b",
+          centre: at,
+          support: [],
+        }),
       "no support point",
     ),
   );

@@ -4,17 +4,15 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGesture,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  FamilyCaseKit
-} from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import {
-  HumanHand
-} from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import {
-  gesture
-} from "../../../../../packages/motions/src/everyday/internal/gesture";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import { gesture } from "../../../../../packages/motions/src/everyday/internal/gesture";
+import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 
 const ACTOR = "a";
 
@@ -45,14 +43,19 @@ export function test_motions_everyday_gesture_geometry(): void {
     for (const joint of ["LowerArm", "Hand"] as const) {
       const bone = `${side}${joint}` as const;
       const step = 1 / 120;
-      const at = (t: number) => wave.bones(ACTOR, t).get(bone)!.worldPosition;
+      function at(t: number) {
+        return wave.bones(ACTOR, t).get(bone)!.worldPosition;
+      }
       for (const [a, b] of [
         [0, start],
         [retract, wave.duration],
       ] as const) {
         let peak: number = 0;
         for (let t: number = a; t + step <= b + 1e-9; t += step)
-          peak = Math.max(peak, AutoMovieEngineVector3.distance(at(t), at(t + step)) / step);
+          peak = Math.max(
+            peak,
+            AutoMovieEngineVector3.distance(at(t), at(t + step)) / step,
+          );
         TestValidator.predicate(
           `${bone} transport stays within its rate`,
           () => peak <= gesture.WAVE_TRANSPORT_SPEED,

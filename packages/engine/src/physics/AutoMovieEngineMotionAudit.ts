@@ -1,6 +1,3 @@
-import { motionAuditGeometry as motionAuditGeometryImplementation, motionAuditGeometry } from "./internal/motionAuditGeometry";
-import { admitPhysicalMotionAudit as admitPhysicalMotionAuditImplementation, admitPhysicalMotionAudit } from "./internal/admitPhysicalMotionAudit";
-
 import type {
   IAutoMovieMeasurePhysicalMotionConstraint,
   IAutoMovieMotionAudit,
@@ -11,12 +8,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-
-import { admitPhysicalMotionFrame } from "./internal/motionAudit/admitPhysicalMotionFrame";
+import { AutoMovieEnginePhysicalGeometry as Geometry } from "./AutoMovieEnginePhysicalGeometry";
+import {
+  admitPhysicalMotionAudit,
+  admitPhysicalMotionAudit as admitPhysicalMotionAuditImplementation,
+} from "./internal/admitPhysicalMotionAudit";
 import { measurePhysicalJointLimits } from "./internal/measurePhysicalJointLimits";
 import { measurePhysicalMotionConstraint as Constraint } from "./internal/measurePhysicalMotionConstraint";
-
-import { AutoMovieEnginePhysicalGeometry as Geometry } from "./AutoMovieEnginePhysicalGeometry";
+import { admitPhysicalMotionFrame } from "./internal/motionAudit/admitPhysicalMotionFrame";
+import {
+  motionAuditGeometry,
+  motionAuditGeometry as motionAuditGeometryImplementation,
+} from "./internal/motionAuditGeometry";
 
 /**
  * Reusable finite-sample motion audit over the exact consumer state. Callers
@@ -78,11 +81,7 @@ export namespace AutoMovieEngineMotionAudit {
               });
         }
       }
-      const colliders: {
-        collider: IAutoMoviePreparePhysicalGeometry.ICollider;
-        owner: IAutoMovieMotionAudit.IBody;
-        compression: number;
-      }[] = [];
+      const colliders: IRunCollider[] = [];
       for (const body of input.bodies)
         for (const constraint of body.constraints ?? []) {
           if (
@@ -129,7 +128,10 @@ export namespace AutoMovieEngineMotionAudit {
           if (before && limit !== undefined && seconds > previous!.seconds) {
             const speed: number =
               AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(state.position, before.position),
+                AutoMovieEngineVector3.subtract(
+                  state.position,
+                  before.position,
+                ),
               ) /
               (seconds - previous!.seconds);
             if (speed > limit)
@@ -236,7 +238,9 @@ export namespace AutoMovieEngineMotionAudit {
    * Resolve the already admitted exclusive description; a physical profile
    * structurally supplies the same collision and joint facts.
    */
-  export function geometry(body: IAutoMovieMotionAudit.IBody): IAutoMovieMotionGeometry {
+  export function geometry(
+    body: IAutoMovieMotionAudit.IBody,
+  ): IAutoMovieMotionGeometry {
     return motionAuditGeometryImplementation(body);
   }
 
@@ -247,5 +251,11 @@ export namespace AutoMovieEngineMotionAudit {
    */
   export function admitAudit(input: IAutoMovieMotionAudit.IInput): void {
     admitPhysicalMotionAuditImplementation(input);
+  }
+
+  interface IRunCollider {
+    collider: IAutoMoviePreparePhysicalGeometry.ICollider;
+    owner: IAutoMovieMotionAudit.IBody;
+    compression: number;
   }
 }

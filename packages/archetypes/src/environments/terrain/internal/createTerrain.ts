@@ -1,5 +1,10 @@
-import { AutoMovieEngineSpace, AutoMovieEngineRandom, AutoMovieEngineQuaternion, AutoMovieEngineMath, AutoMovieEngineValidation } from "@automovie/engine";
-
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRandom,
+  AutoMovieEngineSpace,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -66,18 +71,17 @@ export function createTerrain(
       base,
       grades,
     );
-    const ring: (
+    function ring(
       points: readonly IAutoMovieTerrainRecipe.IXzPoint[],
-    ) => IAutoMovieVector3[] = (
-      points: readonly IAutoMovieTerrainRecipe.IXzPoint[],
-    ): IAutoMovieVector3[] =>
-      points.map(
+    ): IAutoMovieVector3[] {
+      return points.map(
         ({ x, z }: IAutoMovieTerrainRecipe.IXzPoint): IAutoMovieVector3 => ({
           x: origin.x + x,
           y: 0,
           z: origin.z + z,
         }),
       );
+    }
     const outer: IAutoMovieVector3[] = ring([
       { x: 0, z: 0 },
       { x: width, z: 0 },
@@ -140,7 +144,8 @@ export function createTerrain(
         ...inlays.map((surface: IAutoMovieSurface): string => surface.id),
       ],
     };
-    const validation: IAutoMovieValidation = AutoMovieEngineValidation.validateSpace({ space });
+    const validation: IAutoMovieValidation =
+      AutoMovieEngineValidation.validateSpace({ space });
     if (validation.success === false) {
       const failure: IAutoMovieValidation.IFailure["violations"][number] =
         validation.violations[0]!;
@@ -260,13 +265,21 @@ interface ITerrainBase {
   /*
    * The base height in world metres at a world plan point.
    */
-  sample: (point: { x: number; z: number }) => number;
+  sample: (point: ITerrainBase.ISamplePoint) => number;
 
   /*
    * What the author can change when the bake's sample budget refuses this
    * relief.
    */
   advice?: string;
+}
+
+/** Named shapes of `ITerrainBase`. */
+namespace ITerrainBase {
+  export interface ISamplePoint {
+    x: number;
+    z: number;
+  }
 }
 
 /*
@@ -316,7 +329,7 @@ function terrainBase(
       relief;
     if (amplitude <= 0 || wavelength <= 0)
       throw new Error(
-        `Terrain "${context.id}" requires positive finite rolling amplitude and wavelength.`,
+        `Terrain "${context.id}" requires positive rolling amplitude and wavelength.`,
       );
     const random: ReturnType<typeof AutoMovieEngineRandom.createRandom> =
       AutoMovieEngineRandom.createRandom(
@@ -329,7 +342,7 @@ function terrainBase(
       rule: undefined,
       // Eight samples per sinusoidal wavelength supply initial spatial resolution before the cell error check.
       pitch: wavelength / 8,
-      sample: ({ x, z }: { x: number; z: number }): number =>
+      sample: ({ x, z }: ITerrainBaseSampleProps): number =>
         base +
         amplitude *
           Math.sin(frequency * (x - origin.x) + phaseX) *
@@ -343,14 +356,16 @@ function terrainBase(
       : {
           kind: "plane",
           originHeight:
-            base - relief.slope.risePerX * origin.x - relief.slope.risePerZ * origin.z,
+            base -
+            relief.slope.risePerX * origin.x -
+            relief.slope.risePerZ * origin.z,
           slopeX: relief.slope.risePerX,
           slopeZ: relief.slope.risePerZ,
         };
   return {
     rule,
     pitch: Infinity,
-    sample: ({ x, z }: { x: number; z: number }): number =>
+    sample: ({ x, z }: ITerrainBaseSamplePropsShape): number =>
       AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, x, z),
   };
 }
@@ -362,7 +377,7 @@ function terrainBase(
  */
 function noiseBase(
   context: IAutoMovieEnvironmentModule.IContext,
-  relief: Extract<IAutoMovieTerrainRecipe.Relief, { kind: "noise" }>,
+  relief: IAutoMovieTerrainRecipe.IReliefNoise,
   base: number,
 ): ITerrainBase {
   const origin: IAutoMovieVector3 = context.frame.translation;
@@ -370,34 +385,35 @@ function noiseBase(
     relief;
   const octaves: number = relief.octaves ?? 4;
   const roughness: number = relief.roughness ?? 0.5;
-  if (!(amplitude > 0))
+  if (amplitude <= 0)
     throw new Error(
-      `Terrain "${context.id}" requires a positive finite noise amplitude: ${amplitude}.`,
+      `Terrain "${context.id}" requires a positive noise amplitude: ${amplitude}.`,
     );
-  if (!(wavelength > 0))
+  if (wavelength <= 0)
     throw new Error(
-      `Terrain "${context.id}" requires a positive finite noise wavelength: ${wavelength}.`,
+      `Terrain "${context.id}" requires a positive noise wavelength: ${wavelength}.`,
     );
-  if (!(octaves >= 1 && octaves <= 8))
+  if (octaves < 1 || octaves > 8)
     throw new Error(
       `Terrain "${context.id}" requires noise octaves to be an integer from 1 to 8: ${octaves}.`,
     );
-  if (!(roughness > 0 && roughness < 1))
+  if (roughness <= 0 || roughness >= 1)
     throw new Error(
       `Terrain "${context.id}" requires noise roughness strictly between 0 and 1: ${roughness}.`,
     );
-  const noise: (x: number, y: number) => number = AutoMovieEngineRandom.createFractalNoise2(
-    AutoMovieEngineRandom.deriveSeed(String(context.seed ?? 0), "terrain"),
-    octaves,
-    roughness,
-  );
+  const noise: (x: number, y: number) => number =
+    AutoMovieEngineRandom.createFractalNoise2(
+      AutoMovieEngineRandom.deriveSeed(String(context.seed ?? 0), "terrain"),
+      octaves,
+      roughness,
+    );
   const finest: number = wavelength / 2 ** (octaves - 1);
   return {
     rule: undefined,
     // Eight samples per finest wavelength, the rolling relief's rule, before
     // the cell error check refines the lattice.
     pitch: finest / 8,
-    sample: ({ x, z }: { x: number; z: number }): number =>
+    sample: ({ x, z }: INoiseBaseSampleProps): number =>
       base +
       amplitude *
         noise((x - origin.x) / wavelength, (z - origin.z) / wavelength),
@@ -416,7 +432,9 @@ function worldPieces(
   const polygons: IAutoMovieVector3[][] =
     (surface.holes?.length ?? 0) === 0
       ? [surface.polygon]
-      : AutoMovieEngineSpace.footprintConvexPieces(AutoMovieEngineSpace.surfaceFootprint(surface));
+      : AutoMovieEngineSpace.footprintConvexPieces(
+          AutoMovieEngineSpace.surfaceFootprint(surface),
+        );
   return polygons.map(
     (polygon: IAutoMovieVector3[], index: number): IAutoMovieWorldSurface => ({
       id: index === 0 ? surface.id : `${surface.id}/piece/${index}`,
@@ -450,9 +468,31 @@ function routeEnd(
   return {
     translation: {
       ...point,
-      y: AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, point.x, point.z),
+      y: AutoMovieEngineSpace.surfaceHeightAt(
+        { height: rule },
+        point.x,
+        point.z,
+      ),
     },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      yaw,
+    ),
     scale: { x: 1, y: 1, z: 1 },
   };
+}
+
+interface ITerrainBaseSampleProps {
+  x: number;
+  z: number;
+}
+
+interface INoiseBaseSampleProps {
+  x: number;
+  z: number;
+}
+
+interface ITerrainBaseSamplePropsShape {
+  x: number;
+  z: number;
 }

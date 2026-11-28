@@ -1,12 +1,8 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import {
-  lowerHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/lowerHumanPosture";
-import {
-  sitPlace
-} from "../../../../../packages/motions/src/everyday/internal/sitPlace";
 import { TestValidator } from "@nestia/e2e";
 
+import { sitPlace } from "../../../../../packages/motions/src/everyday/internal/sitPlace";
+import { lowerHumanPosture } from "../../../../../packages/motions/src/posture/internal/lowerHumanPosture";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a chord and a turn. */
@@ -31,8 +27,9 @@ const ROUNDING: number = 1e-12;
 export async function test_motions_everyday_sit(): Promise<void> {
   const t: number = 0.45;
   const s: number = 0.42;
-  const chord: (k: number) => number = (k: number): number =>
-    Math.sqrt(t * t + s * s + 2 * t * s * Math.cos((k * Math.PI) / 180));
+  function chord(k: number): number {
+    return Math.sqrt(t * t + s * s + 2 * t * s * Math.cos((k * Math.PI) / 180));
+  }
   const [shortest, longest]: readonly [number, number] = sitPlace.band(
     { measure: { thigh: t, shank: s } },
     "left",

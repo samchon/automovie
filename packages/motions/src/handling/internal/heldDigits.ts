@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -55,10 +58,11 @@ export function heldDigits(
   const worked: IWorked[] = [];
   drive.forEach((d: IAutoMovieMotionHumanHeldWork.IDrive, k: number): void => {
     if (d.by === undefined) return;
-    const find: (id: string) => IAutoMovieAffordance | undefined = (
-      id: string,
-    ): IAutoMovieAffordance | undefined =>
-      held.affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
+    function find(id: string): IAutoMovieAffordance | undefined {
+      return held.affordances.find(
+        (a: IAutoMovieAffordance): boolean => a.id === id,
+      );
+    }
     const joint: IAutoMovieAffordance = find(d.articulation)!;
     const site: IAutoMovieAffordance | undefined = find(d.by.site);
     if (
@@ -100,12 +104,18 @@ export function heldDigits(
         HumanHand.offset(context.body, held.side, "grip").point,
         held.frame.position,
       ),
-      AutoMovieEngineQuaternion.rotateVector(held.frame.rotation, joint.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        held.frame.rotation,
+        joint.frame.translation,
+      ),
     );
     const turning: boolean = joint.kind === "hinge";
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(held.frame.rotation, joint.frame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          held.frame.rotation,
+          joint.frame.rotation,
+        ),
         turning ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
       ),
     );
@@ -138,7 +148,10 @@ export function heldDigits(
                 AutoMovieEngineVector3.subtract(w.pad, w.pivot),
               ),
             )
-          : AutoMovieEngineVector3.add(w.pad, AutoMovieEngineVector3.scale(w.axis, travel)),
+          : AutoMovieEngineVector3.add(
+              w.pad,
+              AutoMovieEngineVector3.scale(w.axis, travel),
+            ),
         surface: "pad",
         on: `${held.side}Hand`,
         contact: true,
@@ -187,7 +200,11 @@ export namespace heldDigits {
       : AutoMovieEngineVector3.add(
           rest,
           AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(joint.frame.rotation, { x: 1, y: 0, z: 0 }),
+            AutoMovieEngineQuaternion.rotateVector(joint.frame.rotation, {
+              x: 1,
+              y: 0,
+              z: 0,
+            }),
             travel,
           ),
         );

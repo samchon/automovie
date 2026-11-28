@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
@@ -88,11 +89,14 @@ export function legalizeSolidMesh(
     ids: readonly number[],
     charts: readonly [number, number][],
   ) => [number, number],
-): IAutoMovieSolidMeshPlan.ITriangle[] | string {
-  if (!(scale > 0))
-    return "legalization metric scale must be positive and finite";
-  if (period !== undefined && !(period > 0))
-    return "legalization needs a finite positive period";
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
+  if (scale <= 0)
+    return {
+      success: false,
+      reason: "legalization metric scale must be positive",
+    };
+  if (period !== undefined && period <= 0)
+    return { success: false, reason: "legalization needs a positive period" };
   const result: IAutoMovieSolidMeshPlan.ITriangle[] = triangles.map(
     (
       triangle: IAutoMovieSolidMeshPlan.ITriangle,
@@ -107,10 +111,10 @@ export function legalizeSolidMesh(
     ),
   );
   const pairs: Map<string, number> = new Map();
-  const count = (a: number, b: number, change: number): void => {
+  function count(a: number, b: number, change: number): void {
     const name: string = pair(a, b);
     pairs.set(name, (pairs.get(name) ?? 0) + change);
-  };
+  }
   // Every distinct edge identity, constraint or triangle side, counts once against its vertex pair.
   const counted: Set<string> = new Set();
   for (const segment of constraints) {
@@ -120,7 +124,7 @@ export function legalizeSolidMesh(
     count(segment.a, segment.b, 1);
   }
   const sides: Map<string, Side[]> = new Map();
-  const attach = (triangle: number): string | undefined => {
+  function attach(triangle: number): IAutoMovieResult<void> {
     for (let corner: number = 0; corner < 3; corner++) {
       const name: string = edge(result[triangle]!, corner);
       const owners: Side[] = sides.get(name) ?? [];
@@ -130,12 +134,15 @@ export function legalizeSolidMesh(
       }
       owners.push({ triangle, corner });
       if (owners.length > 2)
-        return "legalization needs manifold diagonal incidence";
+        return {
+          success: false,
+          reason: "legalization needs manifold diagonal incidence",
+        };
       sides.set(name, owners);
     }
-    return undefined;
-  };
-  const detach = (triangle: number): void => {
+    return { success: true, value: undefined };
+  }
+  function detach(triangle: number): void {
     for (let corner: number = 0; corner < 3; corner++) {
       const name: string = edge(result[triangle]!, corner);
       const owners: Side[] = (sides.get(name) ?? []).filter(
@@ -149,19 +156,19 @@ export function legalizeSolidMesh(
         }
       } else sides.set(name, owners);
     }
-  };
+  }
   for (let triangle: number = 0; triangle < result.length; triangle++) {
-    const failure: string | undefined = attach(triangle);
-    if (failure !== undefined) return failure;
+    const attached: IAutoMovieResult<void> = attach(triangle);
+    if (!attached.success) return attached;
   }
 
   const queue: string[] = [];
   const queued: Set<string> = new Set();
-  const enqueue = (name: string): void => {
+  function enqueue(name: string): void {
     if (fixed.has(name) || queued.has(name)) return;
     queued.add(name);
     queue.push(name);
-  };
+  }
   for (let triangle: number = 0; triangle < result.length; triangle++)
     for (let corner: number = 0; corner < 3; corner++)
       enqueue(edge(result[triangle]!, corner));
@@ -194,7 +201,10 @@ export function legalizeSolidMesh(
     if (occupied?.has(apart) === true || (pairs.get(apart) ?? 0) !== 0)
       continue;
     if (++flips > limit)
-      return `legalization exceeded Lawson's ${limit} flips for ${distinct} vertices; the incidence is inconsistent`;
+      return {
+        success: false,
+        reason: `legalization exceeded Lawson's ${limit} flips for ${distinct} vertices; the incidence is inconsistent`,
+      };
     const first: number = owners[0]!.triangle;
     const second: number = owners[1]!.triangle;
     detach(first);
@@ -202,8 +212,8 @@ export function legalizeSolidMesh(
     result[first] = made[0];
     result[second] = made[1];
     for (const triangle of [first, second]) {
-      const failure: string | undefined = attach(triangle);
-      if (failure !== undefined) return failure;
+      const attached: IAutoMovieResult<void> = attach(triangle);
+      if (!attached.success) return attached;
     }
     for (const triangle of [first, second])
       for (let corner: number = 0; corner < 3; corner++) {
@@ -211,7 +221,7 @@ export function legalizeSolidMesh(
         if (side !== edge(made[0], 1)) enqueue(side);
       }
   }
-  return result;
+  return { success: true, value: result };
 }
 
 /*
@@ -251,10 +261,12 @@ function flip(
   | null {
   const t1: IAutoMovieSolidMeshPlan.ITriangle = triangles[one.triangle]!;
   const t2: IAutoMovieSolidMeshPlan.ITriangle = triangles[two.triangle]!;
-  const at = (
+  function at(
     t: IAutoMovieSolidMeshPlan.ITriangle,
     corner: number,
-  ): [number, number] => [t.vertices[corner % 3]!, t.lifts[corner % 3]!];
+  ): [number, number] {
+    return [t.vertices[corner % 3]!, t.lifts[corner % 3]!];
+  }
   const [p, lp] = at(t1, one.corner);
   const [q, lq] = at(t1, one.corner + 1);
   const [r, lr] = at(t1, one.corner + 2);
@@ -286,7 +298,7 @@ function flip(
     local === undefined
       ? [0, uniform]
       : local(ids, points as [number, number][]);
-  if (!(scale > 0)) return null;
+  if (scale <= 0) return null;
   const scaled: Readonly<AutoMovieVector2Tuple>[] = points.map(
     (
       point: Readonly<AutoMovieVector2Tuple>,

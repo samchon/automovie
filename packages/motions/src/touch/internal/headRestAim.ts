@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMatrix3,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -109,28 +112,24 @@ export namespace headRestAim {
     );
     const point: ReturnType<typeof HumanTrunk.preparePoint> =
       HumanTrunk.preparePoint(body, own);
-    const posed: (s: ISolved) => IAutoMovieMotionHumanPosture = (
-      s: ISolved,
-    ): IAutoMovieMotionHumanPosture => {
+    function posed(s: ISolved): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = leaned(s);
       const bend: IAutoMovieMotionHumanJoints.Angles =
         AutoMovieMotionHumanHead.share(1, s.tilt);
-      const add: (bone: PosedAddBone) => readonly [number, number, number] = (
-        bone: PosedAddBone2,
-      ): readonly [number, number, number] => {
+      function add(bone: PosedAddBone): readonly [number, number, number] {
         const held: readonly [number, number, number] = posture.joints[
           bone
         ] ?? [0, 0, 0];
         return [held[0], held[1] + bend[bone]![1], held[2]];
-      };
+      }
       return {
         ...posture,
         joints: { ...posture.joints, neck: add("neck"), head: add("head") },
       };
-    };
-    const region: (s: ISolved) => IAutoMovieVector3 = (
-      s: ISolved,
-    ): IAutoMovieVector3 => point(posed(s), resolution);
+    }
+    function region(s: ISolved): IAutoMovieVector3 {
+      return point(posed(s), resolution);
+    }
     const side: number = seated ? SEATED : kiss.ROLL;
     return {
       posed,
@@ -146,7 +145,10 @@ export namespace headRestAim {
             stepped(solved, columns, AutoMovieEngineVector3.subtract(to, base)),
             side,
           );
-          return { ...moved, miss: AutoMovieEngineVector3.distance(region(moved), to) };
+          return {
+            ...moved,
+            miss: AutoMovieEngineVector3.distance(region(moved), to),
+          };
         };
       },
     };
@@ -162,26 +164,24 @@ export namespace headRestAim {
     side: number,
   ): ISolved {
     // Every candidate is held within the ranges before it is scored.
-    const scored: (s: ISolved) => ISolved = (s: ISolved): ISolved => {
+    function scored(s: ISolved): ISolved {
       const held: ISolved = clamp(s, side);
-      return { ...held, miss: AutoMovieEngineVector3.distance(region(held), at) };
-    };
-    const least: (candidates: readonly ISolved[]) => ISolved = (
-      candidates: readonly ISolved[],
-    ): ISolved =>
-      candidates
+      return {
+        ...held,
+        miss: AutoMovieEngineVector3.distance(region(held), at),
+      };
+    }
+    function least(candidates: readonly ISolved[]): ISolved {
+      return candidates
         .map(scored)
         .reduce((a: ISolved, b: ISolved): ISolved => (b.miss < a.miss ? b : a));
-    const span: (from: number, to: number, step: number) => number[] = (
-      from: number,
-      to: number,
-      step: number,
-    ): number[] => {
+    }
+    function span(from: number, to: number, step: number): number[] {
       const out: number[] = [];
       for (let v: number = from; v <= to + 1e-9; v += step) out.push(v);
       return out;
-    };
-    const sagittal: (s: ISolved) => ISolved = (s: ISolved): ISolved => {
+    }
+    function sagittal(s: ISolved): ISolved {
       const coarse: ISolved = least([
         s,
         ...span(-10, 45, 5).flatMap((pitch: number): ISolved[] =>
@@ -199,21 +199,23 @@ export namespace headRestAim {
             ),
         ),
       ]);
-    };
-    const lateral: (s: ISolved) => ISolved = (s: ISolved): ISolved =>
-      least([
+    }
+    function lateral(s: ISolved): ISolved {
+      return least([
         s,
         ...span(-TILT, TILT, 2).map(
           (tilt: number): ISolved => ({ ...s, tilt }),
         ),
       ]);
-    const leaning: (s: ISolved) => ISolved = (s: ISolved): ISolved =>
-      least([
+    }
+    function leaning(s: ISolved): ISolved {
+      return least([
         s,
         ...span(-side, side, 1).map(
           (roll: number): ISolved => ({ ...s, roll }),
         ),
       ]);
+    }
     // The forward and the side lean together on a coarse grid first, so the
     // search does not settle on a forward lean that a side lean would beat.
     const neutral: ISolved = {
@@ -256,9 +258,9 @@ export namespace headRestAim {
     columns: readonly IAutoMovieVector3[],
     error: IAutoMovieVector3,
   ): ISolved {
-    const row: (v: IAutoMovieVector3) => Triple = (
-      v: IAutoMovieVector3,
-    ): Triple => [v.x, v.y, v.z];
+    function row(v: IAutoMovieVector3): Triple {
+      return [v.x, v.y, v.z];
+    }
     const J: readonly Triple[] = columns.map(row);
     const m: number[][] = [0, 1, 2].map((i: number): number[] =>
       [0, 1, 2].map(
@@ -280,16 +282,17 @@ export namespace headRestAim {
    * Cramer's rule for a symmetric positive definite 3 by 3 system.
    */
   function solve3(m: number[][], b: Triple): Triple {
-    const det: (a: number[][]) => number = (a: number[][]): number =>
-      a[0]![0]! * (a[1]![1]! * a[2]![2]! - a[1]![2]! * a[2]![1]!) -
-      a[0]![1]! * (a[1]![0]! * a[2]![2]! - a[1]![2]! * a[2]![0]!) +
-      a[0]![2]! * (a[1]![0]! * a[2]![1]! - a[1]![1]! * a[2]![0]!);
-    const d: number = det(m);
-    const column: (k: number) => number[][] = (k: number): number[][] =>
-      m.map((r: number[], i: number): number[] =>
+    const d: number = AutoMovieEngineMatrix3.determinantOfRows(m);
+    function column(k: number): number[][] {
+      return m.map((r: number[], i: number): number[] =>
         r.map((v: number, j: number): number => (j === k ? b[i]! : v)),
       );
-    return [det(column(0)) / d, det(column(1)) / d, det(column(2)) / d];
+    }
+    return [
+      AutoMovieEngineMatrix3.determinantOfRows(column(0)) / d,
+      AutoMovieEngineMatrix3.determinantOfRows(column(1)) / d,
+      AutoMovieEngineMatrix3.determinantOfRows(column(2)) / d,
+    ];
   }
 
   /*
@@ -310,11 +313,9 @@ export namespace headRestAim {
    * The angles held within the lean's, the neck's and the side bend's ranges.
    */
   function clamp(s: ISolved, side: number): ISolved {
-    const within: (v: number, lo: number, hi: number) => number = (
-      v: number,
-      lo: number,
-      hi: number,
-    ): number => Math.min(hi, Math.max(lo, v));
+    function within(v: number, lo: number, hi: number): number {
+      return Math.min(hi, Math.max(lo, v));
+    }
     return {
       ...s,
       pitch: within(s.pitch, -10, 45),
@@ -334,11 +335,6 @@ type Angles = readonly [number, number, number, number];
  * A three-vector as components, or a row of the 3 by 3 system.
  */
 type Triple = readonly [number, number, number];
-
-/*
- * The alternatives of `PosedAddBone2`'s site.
- */
-type PosedAddBone2 = "neck" | "head";
 
 /*
  * The alternatives of `PosedAddBone`'s site.

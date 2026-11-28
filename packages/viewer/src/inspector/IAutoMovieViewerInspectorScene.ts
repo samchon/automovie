@@ -1,8 +1,9 @@
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieInspectionTrail,
+  IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 import type { IAutoMovieRenderApplyInspectionProps } from "@automovie/render";
 
@@ -50,17 +51,19 @@ export namespace IAutoMovieViewerInspectorScene {
    * One console incident: a confirmed error's first visit, or a closed span of
    * its observations.
    */
-  export type IIncident =
-    | {
-        kind: "first";
-        observation: IAutoMovieInspectionDiagnostics.IObservation;
-      }
-    | {
-        kind: "episode";
-        basis: EpisodeBasis;
-        episode: IAutoMovieInspectionDiagnostics.IEpisode;
-        firstSample: IAutoMovieInspectionDiagnostics.ITime;
-      };
+  export type IIncident = IFirstIncident | IEpisodeIncident;
+
+  export interface IFirstIncident {
+    kind: "first";
+    observation: IAutoMovieInspectionDiagnostics.IObservation;
+  }
+
+  export interface IEpisodeIncident {
+    kind: "episode";
+    basis: EpisodeBasis;
+    episode: IAutoMovieInspectionDiagnostics.IEpisode;
+    firstSample: IAutoMovieInspectionDiagnostics.ITime;
+  }
 
   /**
    * What a mount learns about its subject once the instance is ready, for the
@@ -113,22 +116,7 @@ export namespace IAutoMovieViewerInspectorScene {
      * Each kept label: its path, its text, and its top-left corner in CSS
      * pixels from the canvas's top-left.
      */
-    labels: {
-      /** The labelled path. */
-      path: string;
-
-      /** The text shown. */
-      text: string;
-
-      /** CSS pixels from the canvas's left edge. */
-      left: number;
-
-      /** CSS pixels from the canvas's top edge. */
-      top: number;
-
-        /** Width of the admitted paint box in CSS pixels. */
-        width: number;
-    }[];
+    labels: ILabel[];
 
     /**
      * Height of the stamp's label box in CSS pixels, which the overlap was
@@ -137,13 +125,30 @@ export namespace IAutoMovieViewerInspectorScene {
     lineHeight: number;
 
     /**
-     * How many asked labels were dropped because they would overlap a kept one
-     * or fall outside the picture.
+     * How many asked labels were dropped because they would overlap a kept one,
+     * lie behind the camera or fall outside the picture or its depth.
      */
     dropped: number;
 
-      /** Paths of the requested labels omitted from this picture. */
-      droppedPaths?: readonly string[];
+    /** Each requested label omitted from this picture, with its reason. */
+    droppedLabels: readonly IAutoMovieInspectionDroppedLabel[];
+  }
+
+  export interface ILabel {
+    /** The labelled path. */
+    path: string;
+
+    /** The text shown. */
+    text: string;
+
+    /** CSS pixels from the canvas's left edge. */
+    left: number;
+
+    /** CSS pixels from the canvas's top edge. */
+    top: number;
+
+    /** Width of the admitted paint box in CSS pixels. */
+    width: number;
   }
 
   /**

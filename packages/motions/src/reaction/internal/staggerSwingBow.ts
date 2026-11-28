@@ -53,8 +53,8 @@ export function staggerSwingBow(
   // The least bow on each side over the swing, the largest of each second's
   // need found by Brent's method (`minimizeHumanBrent`) to the display's
   // frame (`STEP`).
-  const largest = (side: 0 | 1): number =>
-    -minimizeHumanBrent(
+  function largest(side: 0 | 1): number {
+    return -minimizeHumanBrent(
       (seconds: number): number => {
         const foot: IAutoMovieMotionHumanWalkFoot.IScheduled = swing(
           seconds,
@@ -71,6 +71,7 @@ export function staggerSwingBow(
       step.land,
       AutoMovieMotionHumanArmCourse.STEP,
     ).value;
+  }
   return staggerSwingBow.choose(
     largest(0),
     largest(1),
@@ -110,7 +111,7 @@ export namespace staggerSwingBow {
     const [aLo, aHi]: [number, number] = extent(fixed, normal);
     const [bLo, bHi]: [number, number] = extent(fixed, along);
     const [qLo, qHi]: [number, number] = extent(outline, along);
-    if (!(qHi > bLo && qLo < bHi)) return [-Infinity, -Infinity];
+    if (qHi <= bLo || qLo >= bHi) return [-Infinity, -Infinity];
     const bump: number = 16 * u * u * (1 - u) * (1 - u);
     const [pLo, pHi]: [number, number] = extent(outline, normal);
     return [

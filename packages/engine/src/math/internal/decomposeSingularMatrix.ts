@@ -33,7 +33,7 @@ export function decomposeSingularMatrix(
     width * width > budget.maxEntries
   )
     throw new Error(
-      "singular-matrix: nonempty dimensions and finite work budgets required",
+      "singular-matrix: nonempty dimensions and work budgets required",
     );
   let scale: number = 0;
   for (const row of rows) {
@@ -58,13 +58,11 @@ export function decomposeSingularMatrix(
       ),
   );
   const nullCutoff: number = 8 * Number.EPSILON * Math.max(height, width);
-  const norm: (column: readonly number[]) => number = (
-    column: readonly number[],
-  ): number => {
+  function norm(column: readonly number[]): number {
     let value: number = 0;
     for (const entry of column) value = Math.hypot(value, entry);
     return value;
-  };
+  }
   let sweeps: number = 0;
   let maximumCorrelation: number = 0;
   let converged: boolean = scale === 0 || width === 1;
@@ -169,7 +167,7 @@ export function decomposeSingularMatrix(
   }
   const relativeResidual: number =
     originalNorm === 0 ? 0 : errorNorm / originalNorm;
-  if (!(relativeResidual <= 8 * budget.orthogonalityTolerance))
+  if (relativeResidual > 8 * budget.orthogonalityTolerance)
     throw new Error(
       "singular-matrix: measured reconstruction residual exceeds budget",
     );

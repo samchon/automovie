@@ -26,21 +26,14 @@ export function HumanBodyFitRows(
   const { at, motions }: Pick<HumanBodyFitRows.IStep, Of> = step;
   const all: readonly number[] = step.index;
   const rows: HumanBodyFitRows.IRead[] = [];
-  const equal: (
-    key: string,
-    f: (r: HumanBodyFitRows.IReading) => number,
-    goal: number,
-    coef: number[],
-    weight: number | undefined,
-    upper?: number,
-  ) => void = (
+  function equal(
     key: string,
     f: (r: HumanBodyFitRows.IReading) => number,
     goal: number,
     coef: number[],
     weight: number | undefined,
     upper: number = goal,
-  ): void => {
+  ): void {
     const value: number = f(at);
     const miss: number = (goal - value) * HumanBodyFitRows.MM;
 
@@ -59,7 +52,7 @@ export function HumanBodyFitRows(
       },
       f,
     });
-  };
+  }
 
   // A part bears on the support candidates the solve holds (`touching`),
   // each a smooth row of its own, so a planted sole bears where it touches
@@ -105,12 +98,11 @@ export function HumanBodyFitRows(
       at.balance,
       readColumns?.(),
     ).forEach((slope: number[], e: number): void => {
-      const inside: (r: HumanBodyFitRows.IReading) => number = (
-        r: HumanBodyFitRows.IReading,
-      ): number =>
-        r === at
+      function inside(r: HumanBodyFitRows.IReading): number {
+        return r === at
           ? balance.inside[e]!
           : HumanFitBalance.at(balance, e, r.bones, r.balance!.com);
+      }
       rows.push({
         row: {
           key: `balance:${e}`,

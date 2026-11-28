@@ -1,13 +1,11 @@
-﻿import type {
+import type {
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAudit
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

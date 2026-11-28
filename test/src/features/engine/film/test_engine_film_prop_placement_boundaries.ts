@@ -202,7 +202,8 @@ export function test_engine_film_prop_placement_boundaries(): void {
           const environments: IAutoMovieBuiltEnvironment[] = [
             propEnvironment(),
           ];
-          props[LAMP]!.placement!.clearance[0]!.min.x = NaN;
+          props[LAMP]!.placement!.clearance[0]!.min.x =
+            props[LAMP]!.placement!.clearance[0]!.max.x + 1;
           set[CHARGER]!.position = { x: 1.5, y: 0.9, z: 0 };
           const result: IAutoMovieValidation = validate(
             props,
@@ -243,7 +244,8 @@ export function test_engine_film_prop_placement_boundaries(): void {
           const environments: IAutoMovieBuiltEnvironment[] = [
             propEnvironment(),
           ];
-          props[CABINET]!.placement!.footprint!.min.x = NaN;
+          props[CABINET]!.placement!.footprint!.min.x =
+            props[CABINET]!.placement!.footprint!.max.x + 1;
           const result: IAutoMovieValidation = validate(
             props,
             set,

@@ -44,12 +44,15 @@ export namespace AutoMovieHumanMassSource {
   ): IAutoMovieHumanMassSource.ISeed | string {
     const first: number = part.stations[0]!;
     const last: number = part.stations.at(-1)!;
-    const outline:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+    const outlineResult = AutoMovieEngineViewOutline.create(
       part.front.negative,
       { top: last },
     );
+    const outline:
+      | IAutoMovieViewOutline.IOutline
+      | IAutoMovieViewOutline.IFailure = outlineResult.success
+      ? outlineResult.value
+      : outlineResult;
     if ("detail" in outline) return outline.detail;
     const at: (station: number) =>
       | {
@@ -66,10 +69,10 @@ export namespace AutoMovieHumanMassSource {
           boundary: IAutoMovieHumanGlutealParent.IBoundary;
         }
       | string => {
-      const edge: number | string = AutoMovieEngineViewOutline.value(
-        outline,
-        station,
-      );
+      const edgeResult = AutoMovieEngineViewOutline.value(outline, station);
+      const edge: number | string = edgeResult.success
+        ? edgeResult.value
+        : edgeResult.reason;
       if (typeof edge === "string") return edge;
       const frame: ReturnType<typeof part.axis.at> = part.axis.at(station);
       const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
@@ -207,9 +210,8 @@ export namespace AutoMovieHumanMassSource {
       [record.axis.v.x, record.axis.v.y, record.axis.v.z],
       [record.axis.u.x, record.axis.u.y, record.axis.u.z],
     );
-    const oldOrigin: AutoMovieVector3Tuple = AutoMovieEngineConstructionViews.point(
-      record.axis.origin,
-    );
+    const oldOrigin: AutoMovieVector3Tuple =
+      AutoMovieEngineConstructionViews.point(record.axis.origin);
     const scale: number = Math.max(
       1,
       ...connection.wall.map(Math.abs),
@@ -237,8 +239,10 @@ export namespace AutoMovieHumanMassSource {
       AutoMovieEngineLoftViewSource.create(original);
     if (prepared === null || prepared.source === null)
       throw new Error("The original mass root field is unavailable");
-    const values: IAutoMovieLoftViewRead.IValues | string =
-      AutoMovieEngineLoftViewRead.values(prepared.source, 0);
+    const valuesResult = AutoMovieEngineLoftViewRead.values(prepared.source, 0);
+    const values: IAutoMovieLoftViewRead.IValues | string = valuesResult.success
+      ? valuesResult.value
+      : valuesResult.reason;
     if (typeof values === "string") throw new Error(values);
     const rootShape: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
       AutoMovieEngineLoftSectionNative.point(values);
@@ -309,12 +313,15 @@ export namespace AutoMovieHumanMassSource {
       outline: IAutoMovieViewPart.IOutline,
       radial: boolean,
     ): IAutoMovieViewPart.IOutline {
-      const source:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+      const sourceResult = AutoMovieEngineViewOutline.create(
         outline,
         radial ? { top: oldTop } : {},
       );
+      const source:
+        | IAutoMovieViewOutline.IOutline
+        | IAutoMovieViewOutline.IFailure = sourceResult.success
+        ? sourceResult.value
+        : sourceResult;
       if ("detail" in source) throw new Error(source.detail);
       const parameter: IAutoMovieViewPart.IOutline["parameter"] = radial
         ? { type: "root", end: "top", pole: newTop }
@@ -328,8 +335,12 @@ export namespace AutoMovieHumanMassSource {
         AutoMovieEngineViewParameter.at(parameter, 0);
       const knots: IAutoMovieViewPart.IKnot[] = source.knots.map(
         (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
+          const readResult = AutoMovieEngineViewOutline.at(
+            source,
+            knot.station,
+          );
           const read: IAutoMovieViewOutline.IReading | string =
-            AutoMovieEngineViewOutline.at(source, knot.station);
+            readResult.success ? readResult.value : readResult.reason;
           if (typeof read === "string") throw new Error(read);
           return {
             site:
@@ -355,12 +366,15 @@ export namespace AutoMovieHumanMassSource {
         parameter,
         knots,
       };
-      const check:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
+      const checkResult = AutoMovieEngineViewOutline.create(
         result,
         radial ? { top: newTop } : {},
       );
+      const check:
+        | IAutoMovieViewOutline.IOutline
+        | IAutoMovieViewOutline.IFailure = checkResult.success
+        ? checkResult.value
+        : checkResult;
       if ("detail" in check) throw new Error(check.detail);
       if (radial)
         for (const s of [
@@ -370,7 +384,10 @@ export namespace AutoMovieHumanMassSource {
             (s: number): boolean => s < delta,
           ),
         ]) {
-          const value: number | string = AutoMovieEngineViewOutline.value(check, s);
+          const valueResult = AutoMovieEngineViewOutline.value(check, s);
+          const value: number | string = valueResult.success
+            ? valueResult.value
+            : valueResult.reason;
           if (
             typeof value === "string" ||
             (knots[0]!.value > 0 ? !(value > 0) : !(value < 0))
@@ -394,10 +411,10 @@ export namespace AutoMovieHumanMassSource {
     };
     const frame: ReturnType<typeof AutoMovieEngineConstructionViews.frame> =
       AutoMovieEngineConstructionViews.frame(axis);
-    if (typeof frame === "string") throw new Error(frame);
+    if (!frame.success) throw new Error(frame.reason);
     const part: IAutoMovieViewPart = {
       ...original,
-      axis: frame,
+      axis: frame.value,
       stations: [...new Set([0, ...original.stations.map(station)])],
       front: {
         positive: convert(original.front.positive, true),

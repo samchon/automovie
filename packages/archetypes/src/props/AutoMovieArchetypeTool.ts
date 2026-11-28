@@ -1,10 +1,4 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { HandToolDraw } from "./internal/HandToolDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
 import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
 import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
@@ -13,34 +7,33 @@ import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
+import { HandToolDraw } from "./internal/HandToolDraw";
 
 /** Constructs the tool archetype from its recipe. */
 export namespace AutoMovieArchetypeTool {
-/**
- * Read a saved tool recipe and call the producer for its kind.
- *
- * @param params The saved kind, fixed values, optional identifier and model
- *   when applicable.
- * @param seed The seed that draws the saved dimensions and model, or undefined
- *   for the original defaults.
- * @returns The selected prop in its original frame.
- * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
- *   outside its admitted recipe.
- */
-export function create(
-  params: AutoMovieArchetypeTool.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTool.Affordance, AutoMovieArchetypeTool.Dimension> {
-  const kind: AutoMovieArchetypeTool.Kind = ArchetypeDraw.choice(
-    "tool",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeTool.KINDS,
-  );
+  /**
+   * Read a saved tool recipe and call the producer for its kind.
+   *
+   * @param params The saved kind, fixed values, optional identifier and model
+   *   when applicable.
+   * @param seed The seed that draws the saved dimensions and model, or undefined
+   *   for the original defaults.
+   * @returns The selected prop in its original frame.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
+   *   outside its admitted recipe.
+   */
+  export function create(
+    params: AutoMovieArchetypeTool.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeTool.Affordance,
+    AutoMovieArchetypeTool.Dimension
+  > {
+    const kind: AutoMovieArchetypeTool.Kind = params.kind;
 
-  // The saved input spans every variant. The selected producer checks its original recipe.
-  return AutoMovieArchetypeTool.PRODUCERS[kind](params, seed);
-}
+    // The saved input spans every variant. The selected producer checks its original recipe.
+    return AutoMovieArchetypeTool.PRODUCERS[kind](params, seed);
+  }
 
   /* Compatibility tables and types for saved tool recipes. */
   /** The original kind for the saved tool recipe. */

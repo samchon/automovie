@@ -1,14 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -55,7 +57,7 @@ export function ballSportCases(
       "throwIn",
     ] as const satisfies readonly IAutoMovieMotionHumanBallSport.Kind[]) {
       const name: string = `team-ball-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: AutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -70,7 +72,9 @@ export function ballSportCases(
               proficiency: { level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("ballSport", { kind }).node,
+          composition: AutoMovieMotionHumanChain.subject("a").act("ballSport", {
+            kind,
+          }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -88,8 +92,9 @@ export function ballSportCases(
         "a",
         "strokeEnd",
       );
-      const at = (t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        performance.bones("a", t).get(bone)!.worldPosition;
+      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return performance.bones("a", t).get(bone)!.worldPosition;
+      }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
@@ -151,7 +156,10 @@ export function ballSportCases(
         }
         case "dig": {
           const apart: number = AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(at(stroke, "leftHand"), at(stroke, "rightHand")),
+            AutoMovieEngineVector3.subtract(
+              at(stroke, "leftHand"),
+              at(stroke, "rightHand"),
+            ),
           );
           verdicts.push(
             everydayVerdicts.within(
@@ -167,7 +175,8 @@ export function ballSportCases(
               at(stroke, `${side}LowerArm`),
             );
             const below: number =
-              (Math.asin(-d.y / AutoMovieEngineVector3.length(d)) * 180) / Math.PI;
+              (Math.asin(-d.y / AutoMovieEngineVector3.length(d)) * 180) /
+              Math.PI;
             verdicts.push({
               name: `${side} forearm 10 to 60 deg below the horizontal`,
               passed: below >= 10 && below <= 60,
@@ -207,7 +216,10 @@ export function ballSportCases(
             t += 1 / 96
           ) {
             const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(at(t + 1 / 96, "rightHand"), at(t, "rightHand")),
+              AutoMovieEngineVector3.subtract(
+                at(t + 1 / 96, "rightHand"),
+                at(t, "rightHand"),
+              ),
               96,
             );
             if (AutoMovieEngineVector3.length(v) > fastest.speed)

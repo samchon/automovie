@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
@@ -13,25 +16,13 @@ import {
   AutoMovieMotionHumanAcrobatics,
   AutoMovieMotionHumanStance,
 } from "@automovie/motions";
-import {
-  motionClock
-} from "../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  AutoMovieMotionHumanTrunk
-} from "../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
-import {
-  HumanBalance
-} from "../../../../packages/motions/src/everyday/internal/HumanBalance";
-import {
-  HumanFoot
-} from "../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  poseBones
-} from "../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 
+import { AutoMovieMotionHumanTrunk } from "../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+import { motionClock } from "../../../../packages/motions/src/compose/internal/motionClock";
+import { HumanBalance } from "../../../../packages/motions/src/everyday/internal/HumanBalance";
+import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
+import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import type { motionComplaints } from "./motionComplaints";
 import { motionHumanBody } from "./motionHumanBody";
 
@@ -84,22 +75,23 @@ export namespace motionComposeTrunk {
     all: motionComplaints.IGatherer,
   ): void {
     const body: IAutoMovieMotionHumanBody = motionHumanBody(name);
-    const bones = (posture: IAutoMovieMotionHumanPosture): Bones =>
-      poseBones(body, resolveHumanPosture(body, posture));
+    function bones(posture: IAutoMovieMotionHumanPosture): Bones {
+      return poseBones(body, resolveHumanPosture(body, posture));
+    }
     // Degrees a bone's forward axis points to the left of world +Z.
-    const facing = (pose: Bones, bone: AutoMovieHumanoidBone): number => {
+    function facing(pose: Bones, bone: AutoMovieHumanoidBone): number {
       const f: IAutoMovieVector3 = axis(pose, bone, { x: 0, y: 0, z: 1 });
       return Math.atan2(f.x, f.z) * DEG;
-    };
+    }
     // Degrees a bone's long axis tips ahead of world +Y along a heading.
-    const tipped = (
+    function tipped(
       pose: Bones,
       bone: AutoMovieHumanoidBone,
       yaw: number,
-    ): number => {
+    ): number {
       const u: IAutoMovieVector3 = axis(pose, bone, { x: 0, y: 1, z: 0 });
       return Math.atan2(yaw === 90 ? u.x : u.z, u.y) * DEG;
-    };
+    }
     const standing: IAutoMovieMotionHumanPosture =
       AutoMovieMotionHumanStance.stand.posture(body, ORIGIN, 0);
     const upright: Bones = bones(standing);
@@ -214,24 +206,25 @@ export namespace motionComposeTrunk {
     all: motionComplaints.IGatherer,
   ): void {
     const body: IAutoMovieMotionHumanBody = motionHumanBody(name);
-    const bones = (posture: IAutoMovieMotionHumanPosture): Bones =>
-      poseBones(body, resolveHumanPosture(body, posture));
+    function bones(posture: IAutoMovieMotionHumanPosture): Bones {
+      return poseBones(body, resolveHumanPosture(body, posture));
+    }
     // Degrees the chest's long axis tips ahead of world +Y.
-    const tipped = (pose: Bones): number => {
+    function tipped(pose: Bones): number {
       const u: IAutoMovieVector3 = axis(pose, "chest", { x: 0, y: 1, z: 0 });
       return Math.atan2(u.z, u.y) * DEG;
-    };
+    }
     const standing: IAutoMovieMotionHumanPosture =
       AutoMovieMotionHumanStance.stand.posture(body, ORIGIN, 0);
     const upright: Bones = bones(standing);
     const hips: IAutoMovieVector3 = upright.get("hips")!.worldPosition;
     const hipHeight: number = body.measure.hipHeight;
-    const phraseOf = (
+    function phraseOf(
       depth: number,
       pitch: number,
       balance?: IAutoMovieMotionHumanBalance,
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanTrunk.crouch({
+    ): IAutoMovieMotionHumanPrimitive {
+      return AutoMovieMotionHumanTrunk.crouch({
         balance,
         body,
         standing,
@@ -241,14 +234,13 @@ export namespace motionComposeTrunk {
         depth,
         pitch,
       });
+    }
 
     // Depth and pitch are admitted before the body is read.
     if (name === "f-small")
       for (const [depth, pitch] of [
         [-0.01, 0],
         [0.1, -1],
-        [Number.NaN, 0],
-        [0.1, Number.NaN],
       ] as const)
         all.refuses(
           `${name}: a crouch of depth ${depth} and pitch ${pitch} is refused`,
@@ -467,7 +459,10 @@ export namespace motionComposeTrunk {
     bone: AutoMovieHumanoidBone,
     v: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(pose.get(bone)!.worldRotation, v);
+    return AutoMovieEngineQuaternion.rotateVector(
+      pose.get(bone)!.worldRotation,
+      v,
+    );
   }
 
   /** How far the farther ball of a foot is from its standing plant. */

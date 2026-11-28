@@ -17,35 +17,36 @@ export function assertBalanceSupportInputRefusals(
   defaultCenter: IAutoMovieSkeleton,
   motion: (target: IAutoMovieSkeleton) => IAutoMovieMotion,
 ): void {
-  const invalid: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(defaultCenter),
-    skeleton: defaultCenter,
-    supports: [
-      {
-        centerBone: "rightHand",
-        supportBones: [],
-        start: 1,
-        end: 0,
-        margin: -1,
-      },
-      {
-        centerBone: "spine",
-        supportBones: ["leftFoot", "leftFoot", "rightHand"],
-        start: 0,
-        end: 1,
-        margin: 0,
-      },
-      {
-        centerBone: "spine",
-        supportBones: ["rightHand"],
-        start: 0,
-        end: 1,
-        margin: 0,
-      },
-    ],
-    sampleRate: 0,
-    path: "$balancePlan",
-  });
+  const invalid: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateBalanceSupport({
+      motion: motion(defaultCenter),
+      skeleton: defaultCenter,
+      supports: [
+        {
+          centerBone: "rightHand",
+          supportBones: [],
+          start: 1,
+          end: 0,
+          margin: -1,
+        },
+        {
+          centerBone: "spine",
+          supportBones: ["leftFoot", "leftFoot", "rightHand"],
+          start: 0,
+          end: 1,
+          margin: 0,
+        },
+        {
+          centerBone: "spine",
+          supportBones: ["rightHand"],
+          start: 0,
+          end: 1,
+          margin: 0,
+        },
+      ],
+      sampleRate: 0,
+      path: "$balancePlan",
+    });
   TestValidator.predicate(
     "invalid center bone",
     hasViolation(invalid, "type", "$balancePlan.supports[0].centerBone"),
@@ -78,21 +79,22 @@ export function assertBalanceSupportInputRefusals(
   );
   TestValidator.equals("invalid balance count", violationCount(invalid), 7);
 
-  const invalidCenterOnly: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(defaultCenter),
-    skeleton: defaultCenter,
-    supports: [
-      {
-        centerBone: "rightHand",
-        supportBones: ["leftFoot"],
-        start: 0,
-        end: 1,
-        margin: 0,
-      },
-    ],
-    sampleRate: 1,
-    path: "$centerOnly",
-  });
+  const invalidCenterOnly: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateBalanceSupport({
+      motion: motion(defaultCenter),
+      skeleton: defaultCenter,
+      supports: [
+        {
+          centerBone: "rightHand",
+          supportBones: ["leftFoot"],
+          start: 0,
+          end: 1,
+          margin: 0,
+        },
+      ],
+      sampleRate: 1,
+      path: "$centerOnly",
+    });
   TestValidator.predicate(
     "invalid center-only bone",
     hasViolation(
@@ -107,21 +109,22 @@ export function assertBalanceSupportInputRefusals(
     1,
   );
 
-  const invalidEmptySupportOnly: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(defaultCenter),
-    skeleton: defaultCenter,
-    supports: [
-      {
-        centerBone: "spine",
-        supportBones: [],
-        start: 0,
-        end: 1,
-        margin: 0,
-      },
-    ],
-    sampleRate: 1,
-    path: "$emptySupportOnly",
-  });
+  const invalidEmptySupportOnly: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateBalanceSupport({
+      motion: motion(defaultCenter),
+      skeleton: defaultCenter,
+      supports: [
+        {
+          centerBone: "spine",
+          supportBones: [],
+          start: 0,
+          end: 1,
+          margin: 0,
+        },
+      ],
+      sampleRate: 1,
+      path: "$emptySupportOnly",
+    });
   TestValidator.predicate(
     "invalid empty-support-only window",
     hasViolation(
@@ -136,21 +139,22 @@ export function assertBalanceSupportInputRefusals(
     1,
   );
 
-  const invalidSupportOnly: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(defaultCenter),
-    skeleton: defaultCenter,
-    supports: [
-      {
-        centerBone: "spine",
-        supportBones: ["rightHand"],
-        start: 0,
-        end: 1,
-        margin: 0,
-      },
-    ],
-    sampleRate: 1,
-    path: "$supportOnly",
-  });
+  const invalidSupportOnly: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateBalanceSupport({
+      motion: motion(defaultCenter),
+      skeleton: defaultCenter,
+      supports: [
+        {
+          centerBone: "spine",
+          supportBones: ["rightHand"],
+          start: 0,
+          end: 1,
+          margin: 0,
+        },
+      ],
+      sampleRate: 1,
+      path: "$supportOnly",
+    });
   TestValidator.predicate(
     "invalid support-only missing bone",
     hasViolation(
@@ -165,21 +169,22 @@ export function assertBalanceSupportInputRefusals(
     1,
   );
 
-  const invalidMarginOnly: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(defaultCenter),
-    skeleton: defaultCenter,
-    supports: [
-      {
-        centerBone: "spine",
-        supportBones: ["leftFoot"],
-        start: 0,
-        end: 1,
-        margin: -1,
-      },
-    ],
-    sampleRate: 1,
-    path: "$marginOnly",
-  });
+  const invalidMarginOnly: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateBalanceSupport({
+      motion: motion(defaultCenter),
+      skeleton: defaultCenter,
+      supports: [
+        {
+          centerBone: "spine",
+          supportBones: ["leftFoot"],
+          start: 0,
+          end: 1,
+          margin: -1,
+        },
+      ],
+      sampleRate: 1,
+      path: "$marginOnly",
+    });
   TestValidator.predicate(
     "invalid margin-only support",
     hasViolation(invalidMarginOnly, "range", "$marginOnly.supports[0].margin"),
@@ -190,16 +195,19 @@ export function assertBalanceSupportInputRefusals(
     1,
   );
 
-  const zeroRate: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(defaultCenter),
-    skeleton: defaultCenter,
-    supports: [{ supportBones: ["leftFoot"], start: 0, end: 1 }],
-    sampleRate: 0,
-    path: "$zeroBalance",
-  });
-  TestValidator.predicate(
-    "zero sample rate",
-    hasViolation(zeroRate, "range", "$zeroBalance.sampleRate"),
-  );
-  TestValidator.equals("zero rate count", violationCount(zeroRate), 1);
+  for (const rate of [0, Infinity, -Infinity]) {
+    const invalidRate: IAutoMovieValidation =
+      AutoMovieEngineValidation.validateBalanceSupport({
+        motion: motion(defaultCenter),
+        skeleton: defaultCenter,
+        supports: [{ supportBones: ["leftFoot"], start: 0, end: 1 }],
+        sampleRate: rate,
+        path: "$rate",
+      });
+    TestValidator.predicate(
+      "unusable sample rate",
+      hasViolation(invalidRate, "range", "$rate.sampleRate"),
+    );
+    TestValidator.equals("one rate finding", violationCount(invalidRate), 1);
+  }
 }

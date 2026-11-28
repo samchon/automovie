@@ -1,4 +1,10 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewAxis, AutoMovieEngineViewLoft, AutoMovieEngineViewSection, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewLoft,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieLoftChain,
@@ -40,12 +46,14 @@ export function test_engine_geometry_construction_view_reliefs(): void {
       k === 24 ? 5 : 0,
     ),
   };
-  const outline = (sign: number): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      { site: "bottom", station: 0, value: 20 * sign },
-      { site: "top", station: 100, value: 20 * sign },
-    ],
-  });
+  function outline(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        { site: "bottom", station: 0, value: 20 * sign },
+        { site: "top", station: 100, value: 20 * sign },
+      ],
+    };
+  }
   const tube: IAutoMovieViewPart = {
     name: "relief-tube",
     axis: AutoMovieEngineViewAxis.horizontal(),
@@ -56,17 +64,27 @@ export function test_engine_geometry_construction_view_reliefs(): void {
       kind: "shoulder",
       shoulder: {
         knots: [
-          { site: "bottom", station: 0, value: AutoMovieEngineViewSection.ELLIPSE },
-          { site: "top", station: 100, value: AutoMovieEngineViewSection.ELLIPSE },
+          {
+            site: "bottom",
+            station: 0,
+            value: AutoMovieEngineViewSection.ELLIPSE,
+          },
+          {
+            site: "top",
+            station: 100,
+            value: AutoMovieEngineViewSection.ELLIPSE,
+          },
         ],
       },
     },
     order: 16,
     samples: 16,
   };
-  const distance = (a: readonly number[], b: readonly number[]): number =>
-    Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-  const bare: IAutoMovieLoftChain | null = AutoMovieEngineViewLoft.create(tube).chain;
+  function distance(a: readonly number[], b: readonly number[]): number {
+    return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  }
+  const bare: IAutoMovieLoftChain | null =
+    AutoMovieEngineViewLoft.create(tube).chain;
   if (bare === null) throw new Error("the made tube did not loft");
   const composed: IAutoMovieLoftChain = { ...bare, reliefs: [relief] };
 

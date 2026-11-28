@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
@@ -16,8 +14,12 @@ const PILLAR_COLUMN: number = 3;
 const PILLAR_ROW: number = 3;
 const PILLAR: number = PILLAR_ROW * COLUMNS + PILLAR_COLUMN;
 
-/** Build the original 6x6 fed basin with one dry solid interior cell and fresh depth/solid arrays; the owning entry observes all four reflecting pillar faces. */
-const withPillar: () => IAutoMovieFluidDomain = (): IAutoMovieFluidDomain => {
+/**
+ * Build the original 6x6 fed basin with one dry solid interior cell and fresh
+ * depth/solid arrays; the owning entry observes all four reflecting pillar
+ * faces.
+ */
+function withPillar(): IAutoMovieFluidDomain {
   const solid: boolean[] = new Array<boolean>(COLUMNS * ROWS).fill(false);
   solid[PILLAR] = true;
   const depth: number[] = new Array<number>(COLUMNS * ROWS).fill(0.25);
@@ -42,13 +44,16 @@ const withPillar: () => IAutoMovieFluidDomain = (): IAutoMovieFluidDomain => {
       ],
     },
   });
-};
+}
 
 /**
  * A solid cell is a pier standing in the pond: it holds no water, every face
  * touching it reflects, and the flow routes around it instead of through it.
  *
- * The interior pillar exposes all four adjacent faces rather than sharing a grid boundary. Nonzero pillar depth or an adjacent velocity at steps 1, 60 or 400 fails an independent zero witness; temporary departures between those observations are not tested.
+ * The interior pillar exposes all four adjacent faces rather than sharing a
+ * grid boundary. Nonzero pillar depth or an adjacent velocity at steps 1, 60 or
+ * 400 fails an independent zero witness; temporary departures between those
+ * observations are not tested.
  *
  * Scenarios:
  *
@@ -71,7 +76,9 @@ export function test_fluid_obstacle_pillar(): void {
     0,
   );
   const states: IAutoMovieFluidState[] = [1, 60, 400].map(
-    (step: number): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
+    (
+      step: number,
+    ): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
       AutoMovieEngineFluid.simulateFluidDomain(domain, step),
   );
   const last: IAutoMovieFluidState = states[states.length - 1];

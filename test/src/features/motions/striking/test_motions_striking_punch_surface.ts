@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  punchSurface
-} from "../../../../../packages/motions/src/striking/internal/punchSurface";
 import { TestValidator } from "@nestia/e2e";
 
+import { punchSurface } from "../../../../../packages/motions/src/striking/internal/punchSurface";
 import { vclose } from "../../internal/vclose";
 
 /** The line ahead along +Z, the punching side out along +X. */
@@ -25,10 +23,11 @@ const STRAIGHT: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.8 };
  * @evidence contracts/development/testing.md#independent-expectations The direct axis remains (0, 0.6, 0.8). Explicit orthogonal offsets of magnitude 0.8 and common z = 0.6 distinguish the four shaped cases.
  */
 export function test_motions_striking_punch_surface(): void {
-  const d = (
+  function d(
     technique: Parameters<typeof punchSurface.direction>[0],
-  ): IAutoMovieVector3 =>
-    punchSurface.direction(technique, LINE, OUTWARD, STRAIGHT);
+  ): IAutoMovieVector3 {
+    return punchSurface.direction(technique, LINE, OUTWARD, STRAIGHT);
+  }
   TestValidator.predicate(
     "the blended punches",
     vclose(d("hook"), { x: -0.8, y: 0, z: 0.6 }, 1e-12) &&

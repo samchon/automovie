@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity, AutoMovieEngineAir } from "@automovie/engine";
+import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
@@ -89,9 +89,10 @@ export namespace throwObjectLaunch {
     const d: number = Math.hypot(dx, dz);
     const angle: number = (degrees * Math.PI) / 180;
     const lift: number = d * Math.tan(angle) - (target.y - release.y);
-    if (!(d > 1e-6 && lift > 0)) return undefined;
+    if (d <= 1e-6 || lift <= 0) return undefined;
     const speed: number = Math.sqrt(
-      (AutoMovieEngineGravity.STANDARD * d * d) / (2 * Math.cos(angle) ** 2 * lift),
+      (AutoMovieEngineGravity.STANDARD * d * d) /
+        (2 * Math.cos(angle) ** 2 * lift),
     );
     return {
       x: (dx / d) * speed * Math.cos(angle),

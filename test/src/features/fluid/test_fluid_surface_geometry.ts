@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieVector3,
@@ -15,21 +13,19 @@ import {
   vclose,
 } from "../internal/predicates";
 
-/** Construct the original offset pool from borrowed bed/depth/solid fields, allocating a dry-obstacle mask only when omitted; the owning entry derives expected mesh data from this authored grid. */
-const pool: (props: {
+/**
+ * Construct the original offset pool from borrowed bed/depth/solid fields,
+ * allocating a dry-obstacle mask only when omitted; the owning entry derives
+ * expected mesh data from this authored grid.
+ */
+function pool(props: {
   columns: number;
   rows: number;
   bed: number[];
   depth: number[];
   solid?: boolean[];
-}) => IAutoMovieFluidDomain = (props: {
-  columns: number;
-  rows: number;
-  bed: number[];
-  depth: number[];
-  solid?: boolean[];
-}): IAutoMovieFluidDomain =>
-  fluidDomain({
+}): IAutoMovieFluidDomain {
+  return fluidDomain({
     id: "reflecting-pool",
     grid: {
       columns: props.columns,
@@ -51,19 +47,20 @@ const pool: (props: {
     solid:
       props.solid ?? new Array<boolean>(props.columns * props.rows).fill(false),
   });
+}
 
-/** Read one component of a dense output attribute; the owning test supplies the independently expected stride and component offset. */
-const at: (
+/**
+ * Read one component of a dense output attribute; the owning test supplies the
+ * independently expected stride and component offset.
+ */
+function at(
   values: number[],
   index: number,
   stride: number,
   offset: number,
-) => number = (
-  values: number[],
-  index: number,
-  stride: number,
-  offset: number,
-): number => values[index * stride + offset];
+): number {
+  return values[index * stride + offset];
+}
 
 /**
  * Derive CPU surface records from authored grid, bed and solid cells together
@@ -77,14 +74,14 @@ const at: (
  *
  * 1. A still flat pool: one vertex per cell at `origin.y + bed + depth`, every
  *    normal within `1e-6` of `(0, 1, 0)`, selected UV endpoints at 0 and 1,
- *    `6·(C−1)·(R−1)`
- *    indices, and bounds equal to the hand-computed corner cell centres.
+ *    `6·(C−1)·(R−1)` indices, and bounds equal to the hand-computed corner cell
+ *    centres.
  * 2. A surface tilted 0.5 vertically per metre horizontally has normals equal to
  *    the hand-computed `normalize(−0.5, 1, 0)`, at an interior vertex and at
  *    the lattice edge where the central difference degenerates to a one-sided
  *    one.
- * 3. A drained basin has no triangle indices and `null` bounds while retaining
- *    its cell vertices.
+ * 3. A drained basin has no triangle indices and `null` bounds while retaining its
+ *    cell vertices.
  * 4. A one-cell domain has no quad to draw and no slope to measure, so its single
  *    normal is up within `1e-6` and its UV is `(0, 0)` within `1e-6`.
  * 5. One interior pier removes its four neighboring quads, in which it occupies
@@ -108,10 +105,11 @@ export function test_fluid_surface_geometry(): void {
     bed: new Array<number>(16).fill(0),
     depth: new Array<number>(16).fill(0.5),
   });
-  const still: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> = AutoMovieEngineFluid.fluidSurfaceGeometry({
-    domain: flat,
-    state: AutoMovieEngineFluid.simulateFluidDomain(flat, 0),
-  });
+  const still: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> =
+    AutoMovieEngineFluid.fluidSurfaceGeometry({
+      domain: flat,
+      state: AutoMovieEngineFluid.simulateFluidDomain(flat, 0),
+    });
   TestValidator.predicate(
     "a still flat pool restates the authored grid and depth",
     (): boolean =>
@@ -161,10 +159,11 @@ export function test_fluid_surface_geometry(): void {
     bed: tiltedBed,
     depth: new Array<number>(9).fill(0.5),
   });
-  const slope: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> = AutoMovieEngineFluid.fluidSurfaceGeometry({
-    domain: tilted,
-    state: AutoMovieEngineFluid.simulateFluidDomain(tilted, 0),
-  });
+  const slope: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> =
+    AutoMovieEngineFluid.fluidSurfaceGeometry({
+      domain: tilted,
+      state: AutoMovieEngineFluid.simulateFluidDomain(tilted, 0),
+    });
   const expected: IAutoMovieVector3 = {
     x: -0.5 / Math.sqrt(1.25),
     y: 1 / Math.sqrt(1.25),
@@ -197,22 +196,22 @@ export function test_fluid_surface_geometry(): void {
     bed: new Array<number>(16).fill(0),
     depth: new Array<number>(16).fill(0),
   });
-  const nothing: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> = AutoMovieEngineFluid.fluidSurfaceGeometry(
-    {
+  const nothing: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> =
+    AutoMovieEngineFluid.fluidSurfaceGeometry({
       domain: drained,
       state: AutoMovieEngineFluid.simulateFluidDomain(drained, 0),
-    },
-  );
+    });
   const single: ReturnType<typeof pool> = pool({
     columns: 1,
     rows: 1,
     bed: [0],
     depth: [0.5],
   });
-  const alone: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> = AutoMovieEngineFluid.fluidSurfaceGeometry({
-    domain: single,
-    state: AutoMovieEngineFluid.simulateFluidDomain(single, 0),
-  });
+  const alone: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> =
+    AutoMovieEngineFluid.fluidSurfaceGeometry({
+      domain: single,
+      state: AutoMovieEngineFluid.simulateFluidDomain(single, 0),
+    });
   TestValidator.predicate(
     "a drained basin and a one-cell domain draw nothing",
     (): boolean =>
@@ -244,10 +243,11 @@ export function test_fluid_surface_geometry(): void {
     depth,
     solid,
   });
-  const around: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> = AutoMovieEngineFluid.fluidSurfaceGeometry({
-    domain: pier,
-    state: AutoMovieEngineFluid.simulateFluidDomain(pier, 0),
-  });
+  const around: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> =
+    AutoMovieEngineFluid.fluidSurfaceGeometry({
+      domain: pier,
+      state: AutoMovieEngineFluid.simulateFluidDomain(pier, 0),
+    });
   TestValidator.equals(
     "a pier removes exactly the quads that touch it",
     namedFacts([
@@ -275,13 +275,10 @@ export function test_fluid_surface_geometry(): void {
       0.5, 0.25, 0.25,
     ],
   });
-  const state: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    moving,
-    20,
-  );
-  const flowing: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> = AutoMovieEngineFluid.fluidSurfaceGeometry(
-    { domain: moving, state },
-  );
+  const state: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(moving, 20);
+  const flowing: ReturnType<typeof AutoMovieEngineFluid.fluidSurfaceGeometry> =
+    AutoMovieEngineFluid.fluidSurfaceGeometry({ domain: moving, state });
   TestValidator.predicate(
     "the per-vertex flow is the cell-centred face average",
     (): boolean =>

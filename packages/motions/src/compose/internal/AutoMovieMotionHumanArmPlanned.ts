@@ -16,11 +16,11 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
+import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
 import { motionHumanArmStated } from "./motionHumanArmStated";
-import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 
 /*
  * An arm's whole action planned as one trajectory (`HumanArmTrajectory`): its
@@ -29,12 +29,6 @@ import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPla
  * span.
  */
 export namespace AutoMovieMotionHumanArmPlanned {
-  /*
-   * An earlier plan's solution of a group's arms, handed to the next plan of
-   * the same action (`IAutoMovieMotionHumanArmPlanned.IWarm`).
-   */
-  export type IWarm = IAutoMovieMotionHumanArmPlanned.IWarm;
-
   /*
    * The group of a plan whose solve refused (`within`).
    */
@@ -71,7 +65,10 @@ export namespace AutoMovieMotionHumanArmPlanned {
    * as fast as a daily reach's peak travels at most `SPACING` between two of
    * them.
    */
-  export const LEAST: number = Math.ceil(AutoMovieMotionHumanArmPlannedData.PEAK / AutoMovieMotionHumanArmPlannedData.SPACING);
+  export const LEAST: number = Math.ceil(
+    AutoMovieMotionHumanArmPlannedData.PEAK /
+      AutoMovieMotionHumanArmPlannedData.SPACING,
+  );
 
   /*
    * A group for arms moved together.
@@ -149,8 +146,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
    * precision and the weights that state no span). The alias transforms no
    * input and adds no state.
    */
-  export const stated: typeof motionHumanArmStated =
-    motionHumanArmStated;
+  export const stated: typeof motionHumanArmStated = motionHumanArmStated;
 
   /*
    * Physical reach-duration observation, shared with touch-law planning.
@@ -269,34 +265,32 @@ export namespace AutoMovieMotionHumanArmPlanned {
       fingers,
       base,
       holding,
-    }: motionHumanArmPlannedReads.IReads =
-      motionHumanArmPlannedReads({
-        body,
-        span,
-        carries,
-        before,
-        resolution,
-        projection,
-      });
+    }: motionHumanArmPlannedReads.IReads = motionHumanArmPlannedReads({
+      body,
+      span,
+      carries,
+      before,
+      resolution,
+      projection,
+    });
     const {
       times,
       waypoints,
       problem,
       guess,
-    }: motionHumanArmPlannedProblem.IReaders =
-      motionHumanArmPlannedProblem({
-        body,
-        span,
-        carries,
-        at,
-        aimed,
-        base,
-        holding,
-        travel,
-        resolution,
-        least: LEAST,
-        spacing: AutoMovieMotionHumanArmPlannedData.SPACING,
-      });
+    }: motionHumanArmPlannedProblem.IReaders = motionHumanArmPlannedProblem({
+      body,
+      span,
+      carries,
+      at,
+      aimed,
+      base,
+      holding,
+      travel,
+      resolution,
+      least: LEAST,
+      spacing: AutoMovieMotionHumanArmPlannedData.SPACING,
+    });
     // A still check (`stands`) solves the hold's one instant as the course's
     // own still problem (`HumanArmSeed.held`), on the course's own bases and
     // sites, from each arm's own fit there, and lays no course.

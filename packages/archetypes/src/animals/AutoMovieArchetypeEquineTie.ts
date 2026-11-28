@@ -1,18 +1,16 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { EquineLine } from "./equine/EquineLine";
 
 /**
@@ -103,12 +101,14 @@ export namespace AutoMovieArchetypeEquineTie {
     const phases: readonly IPhase[] =
       tie.untie === undefined ? [tie.tie] : [tie.tie, tie.untie];
     if (
-      !(tie.radius > 0 && tie.tether > 0 && tie.tether <= length) ||
+      tie.radius <= 0 ||
+      tie.tether <= 0 ||
+      tie.tether > length ||
       phases.some(
         (phase: IPhase): boolean =>
-          !(phase.carry > 0 && phase.wraps >= 1 && phase.wrap > 0),
+          phase.carry <= 0 || phase.wraps < 1 || phase.wrap <= 0,
       ) ||
-      (tie.untie !== undefined && !(tie.untie.from >= end(tie.tie)))
+      (tie.untie !== undefined && tie.untie.from < end(tie.tie))
     )
       throw new RangeError(
         "A tie has a positive radius, a tether within the lead, phases with a positive carry, whole wraps and a positive wrap time, and an untie after the tie",
@@ -121,64 +121,80 @@ export namespace AutoMovieArchetypeEquineTie {
     );
     const knotted: number = end(tie.tie);
     const loosed: number = tie.untie === undefined ? Infinity : tie.untie.from;
-    const hanging = (
+    function hanging(
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
-    ): IAutoMovieVector3 =>
-      AutoMovieArchetypeFrame.compose(
+    ): IAutoMovieVector3 {
+      return AutoMovieArchetypeFrame.compose(
         sample.placement,
         sample.archetype.affordance(lead).frame,
       ).translation;
-    const round = (turns: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    }
+    function round(turns: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         tie.ring,
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.fromAxisAngle(axis, 360 * turns),
           AutoMovieEngineVector3.subtract(top, tie.ring),
         ),
       );
-    const held = (
+    }
+    function held(
       seconds: number,
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       if (seconds < tie.tie.from) return hanging(sample);
       if (seconds < knotted) return along(tie.tie, seconds, sample, false);
       if (seconds < loosed) return top;
       if (seconds < end(tie.untie!))
         return along(tie.untie!, seconds, sample, true);
       return hanging(sample);
-    };
+    }
     // Tying carries the lead to the bar's top, then wraps; untying unwraps, then carries it back.
-    const along = (
+    function along(
       phase: IPhase,
       seconds: number,
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
       untying: boolean,
-    ): IAutoMovieVector3 => {
+    ): IAutoMovieVector3 {
       const winding: number = phase.wraps * phase.wrap;
-      const carried = (share: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.lerp(hanging(sample), top, AutoMovieEngineMotionSampling.minimumJerkShare(share));
+      function carried(share: number): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.lerp(
+          hanging(sample),
+          top,
+          AutoMovieEngineMotionSampling.minimumJerkShare(share),
+        );
+      }
       const local: number = seconds - phase.from;
       if (!untying)
         return local < phase.carry
           ? carried(local / phase.carry)
           : round(
-              phase.wraps * AutoMovieEngineMotionSampling.minimumJerkShare((local - phase.carry) / winding),
+              phase.wraps *
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (local - phase.carry) / winding,
+                ),
             );
       return local < winding
-        ? round(phase.wraps * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(local / winding)))
+        ? round(
+            phase.wraps *
+              (1 -
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  local / winding,
+                )),
+          )
         : carried(1 - (local - winding) / phase.carry);
-    };
+    }
     const laid: AutoMovieArchetypeRide.IRide<Id, D> = EquineLine.layer(
       ride,
       lead,
       held,
       length,
     );
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
+    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
       const sample: AutoMovieArchetypeRide.ISample<Id, D> = laid.at(seconds);
       if (seconds >= knotted && seconds < loosed) {
         const run: number = sample.archetype.span(lead).length;
-        if (!(run <= tie.tether))
+        if (run > tie.tether)
           throw new AutoMovieArchetypeRefusal({
             kind: "parameter",
             archetype: sample.archetype.archetype,
@@ -195,7 +211,7 @@ export namespace AutoMovieArchetypeEquineTie {
           });
       }
       return sample;
-    };
+    }
     return {
       plan: ride.plan,
       duration: Math.max(

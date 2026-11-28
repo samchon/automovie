@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -110,18 +113,15 @@ export namespace groupDanceConga {
         },
       ],
     };
-    const push: (
+    function push(
       side: AutoMovieHumanSide,
       key: IAutoMovieMotionHumanDanceFootKey,
-    ) => void = (
-      side: AutoMovieHumanSide,
-      key: IAutoMovieMotionHumanDanceFootKey,
-    ): void => {
+    ): void {
       const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
       const last: IAutoMovieMotionHumanDanceFootKey = list[list.length - 1]!;
       last.leave = Math.max(last.at, Math.min(last.leave, key.at - travel));
       list.push(key);
-    };
+    }
     let lead: AutoMovieHumanSide = "right";
     for (let b: number = 0; b < bars; b++) {
       const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
@@ -181,13 +181,7 @@ export namespace groupDanceConga {
     const ahead: string | undefined = p.ahead;
     const reach: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
-    const shoulder: (
-      t: number,
-      side: AutoMovieHumanSide,
-    ) => IAutoMovieVector3 = (
-      t: number,
-      side: AutoMovieHumanSide,
-    ): IAutoMovieVector3 => {
+    function shoulder(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context
         .performer(ahead!)
         .bones(context.start + t, HumanBoneGroups.SHOULDERS);
@@ -196,13 +190,16 @@ export namespace groupDanceConga {
           .worldPosition,
         { x: 0, y: ON, z: 0 },
       );
-    };
+    }
     if (ahead !== undefined) {
-      const mine: IAutoMovieVector3 = AutoMovieEngineVector3.add(context.entry.posture.root, {
-        x: 0,
-        y: body.rest.get("leftUpperArm")!.y - body.rest.get("hips")!.y,
-        z: 0,
-      });
+      const mine: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        context.entry.posture.root,
+        {
+          x: 0,
+          y: body.rest.get("leftUpperArm")!.y - body.rest.get("hips")!.y,
+          z: 0,
+        },
+      );
       const far: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(shoulder(0, "left"), mine),
       );
@@ -221,22 +218,22 @@ export namespace groupDanceConga {
           fix: "close up behind the member ahead",
         });
     }
-    const target: (
+    function target(
       t: number,
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanArmTarget.ITarget = (
-      t: number,
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmTarget.ITarget => {
+    ): IAutoMovieMotionHumanArmTarget.ITarget {
       const point: IAutoMovieVector3 = shoulder(t, side);
       return {
         surface: "palm",
         shape: "relaxed",
         point,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw),
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          entry.yaw,
+        ),
         bend: { ...point, y: point.y - 0.3 },
       };
-    };
+    }
     const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
       body,
       {},

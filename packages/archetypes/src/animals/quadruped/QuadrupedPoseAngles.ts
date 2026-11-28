@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineKinematics, AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
@@ -18,7 +24,7 @@ import { QuadrupedScapula } from "./QuadrupedScapula";
  * Returns: A time-independent resolver; omitted limbs preview the axial goals
  * only.
  * For mismatched vocabulary, unknown/incomplete goals,
- * nonfinite/degenerate directions or inadmissible rigid root.
+ * degenerate directions or inadmissible rigid root.
  */
 export function QuadrupedPoseAngles(
   rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>,
@@ -30,8 +36,13 @@ export function QuadrupedPoseAngles(
   > = new Map();
   for (const input of rig.bones) {
     const node: typeof input = structuredClone(input);
-    node.rest.rotation = AutoMovieEngineQuaternion.normalize(node.rest.rotation);
-    node.axes = AutoMovieEngineKinematics.normalizeJointAxes(node.axes, `${rig.id}/${node.bone}.axes`);
+    node.rest.rotation = AutoMovieEngineQuaternion.normalize(
+      node.rest.rotation,
+    );
+    node.axes = AutoMovieEngineKinematics.normalizeJointAxes(
+      node.axes,
+      `${rig.id}/${node.bone}.axes`,
+    );
     nodes.set(node.bone, node);
   }
   const order: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
@@ -75,15 +86,11 @@ export function QuadrupedPoseAngles(
       AutoMovieArchetypeQuadrupedBody.Bone,
       QuadrupedPosePlan.Goal
     > = new Map();
-    if (axial === null)
-      throw new RangeError("Quadruped axial goals cannot be null");
     for (const [bone, goal] of axial ?? []) {
-      if (!axialNames.has(bone) || goal === undefined || goal === null)
+      if (!axialNames.has(bone))
         throw new RangeError(`Unknown quadruped axial goal ${bone}`);
       goals.set(bone, structuredClone(goal));
     }
-    if (limbs === null)
-      throw new RangeError("Quadruped solved limbs cannot be null");
     if (limbs !== undefined) {
       if (limbs.size !== AutoMovieArchetypeQuadrupedBody.LIMBS.length)
         throw new RangeError("A quadruped pose requires all four solved limbs");
@@ -99,7 +106,10 @@ export function QuadrupedPoseAngles(
         for (let index: number = 0; index < chain.length; index++)
           goals.set(chain[index]!, {
             kind: "direction",
-            direction: AutoMovieEngineVector3.subtract(points[index + 1]!, points[index]!),
+            direction: AutoMovieEngineVector3.subtract(
+              points[index + 1]!,
+              points[index]!,
+            ),
           });
       }
     }
@@ -134,20 +144,26 @@ export function QuadrupedPoseAngles(
       if (goal.kind === "rotation") {
         const q: IAutoMovieQuaternion = goal.rotation;
         const length: number = Math.hypot(q.x, q.y, q.z, q.w);
-        if (!(length > 0))
+        if (length <= 0)
           throw new RangeError(
-            `Quadruped ${bone} needs a finite nonzero world rotation`,
+            `Quadruped ${bone} needs a nonzero world rotation`,
           );
         desired = AutoMovieEngineQuaternion.normalize(q);
       } else if (goal.kind === "direction") {
-        const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(goal.direction);
-        if (!(AutoMovieEngineVector3.dot(unit, unit) > 0))
+        const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          goal.direction,
+        );
+        if (AutoMovieEngineVector3.dot(unit, unit) <= 0)
           throw new RangeError(
-            `Quadruped ${bone} needs a finite nonzero world direction`,
+            `Quadruped ${bone} needs a nonzero world direction`,
           );
         desired = AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineMath.rotationBetween(
-            AutoMovieEngineQuaternion.rotateVector(carried, { x: 0, y: 1, z: 0 }),
+            AutoMovieEngineQuaternion.rotateVector(carried, {
+              x: 0,
+              y: 1,
+              z: 0,
+            }),
             unit,
           ),
           carried,
@@ -158,9 +174,18 @@ export function QuadrupedPoseAngles(
       }
       const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(node.rest.rotation),
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(parent), desired),
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(parent),
+          desired,
+        ),
       );
-      joints.set(bone, AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(local, node.axes));
+      joints.set(
+        bone,
+        AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+          local,
+          node.axes,
+        ),
+      );
       current.set(bone, desired);
     }
     return { joints, frames: reader.read(joints, root) };

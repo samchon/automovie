@@ -1,12 +1,15 @@
-import { AutoMovieEngineSweepRotation, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineSweepRotation,
+} from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/predicates";
 
 /**
- * `quaternionFromBasis` is the unit quaternion of the rotation whose
- * columns are the given axes.
+ * `quaternionFromBasis` is the unit quaternion of the rotation whose columns
+ * are the given axes.
  *
  * Scenarios:
  *
@@ -23,11 +26,14 @@ import { nclose } from "../../internal/predicates";
  */
 export function test_engine_math_quaternion_from_basis(): void {
   const h: number = Math.SQRT1_2;
-  const close = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean =>
-    nclose(a.x, b.x, 1e-12) &&
-    nclose(a.y, b.y, 1e-12) &&
-    nclose(a.z, b.z, 1e-12) &&
-    nclose(a.w, b.w, 1e-12);
+  function close(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
+    return (
+      nclose(a.x, b.x, 1e-12) &&
+      nclose(a.y, b.y, 1e-12) &&
+      nclose(a.z, b.z, 1e-12) &&
+      nclose(a.w, b.w, 1e-12)
+    );
+  }
   TestValidator.predicate(
     "identity",
     close(

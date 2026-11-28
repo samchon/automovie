@@ -1,5 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
+import type { IAutoMoviePrepareJointRotationProjection } from "./IAutoMoviePrepareJointRotationProjection";
 
 /**
  * Contracts of `prepareJointRotationCoefficientDots`: a two-axis joint's
@@ -23,6 +24,6 @@ export namespace IAutoMoviePrepareJointRotationCoefficientDots {
       reference: IAutoMovieJointPose,
       cosine: IAutoMovieQuaternion,
       sine: IAutoMovieQuaternion,
-    ): readonly number[] | "all" | null;
+    ): IAutoMoviePrepareJointRotationProjection.ISwivelCandidates;
   }
 }

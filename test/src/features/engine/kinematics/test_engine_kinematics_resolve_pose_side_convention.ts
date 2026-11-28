@@ -1,4 +1,9 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -28,7 +33,9 @@ interface ICase {
   motion: string;
 }
 
-const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function v(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /**
  * The figure's left is +X and its front +Z; the palms face −Y and the fingers
@@ -192,8 +199,8 @@ const ANGLE = 30;
 
 /**
  * Pins that every paired humanoid joint's clinical angle means the same
- * anatomical motion on the left and the right, through `AutoMovieEngineHumanoidJointAxes`
- * and `AutoMovieEngineHumanoidRestFrame`.
+ * anatomical motion on the left and the right, through
+ * `AutoMovieEngineHumanoidJointAxes` and `AutoMovieEngineHumanoidRestFrame`.
  *
  * The rig is synthetic: every bone in the canonical T-pose with an identity
  * rest rotation, so each bone's world rotation is its joint's articulation
@@ -220,7 +227,10 @@ export function test_engine_kinematics_resolve_pose_side_convention(): void {
   for (const c of CASES) {
     const left: IAutoMovieQuaternion = rotation(skeleton, `left${c.bone}`, c);
     const right: IAutoMovieQuaternion = rotation(skeleton, `right${c.bone}`, c);
-    const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(left, c.probe);
+    const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      left,
+      c.probe,
+    );
     const [axis, sign] = c.toward;
     TestValidator.predicate(
       `left ${c.bone} ${c.axis} is ${c.motion}`,
@@ -240,7 +250,8 @@ function rotation(
   c: ICase,
 ): IAutoMovieQuaternion {
   const neutral: number =
-    AutoMovieEngineHumanoidRestFrame[bone as AutoMovieHumanoidBone]?.[c.axis]?.neutral ?? 0;
+    AutoMovieEngineHumanoidRestFrame[bone as AutoMovieHumanoidBone]?.[c.axis]
+      ?.neutral ?? 0;
   const joint: IAutoMovieJointPose = {
     bone: bone as AutoMovieHumanoidBone,
     flexion: null,
@@ -264,7 +275,7 @@ function rig(): IAutoMovieSkeleton {
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const chain = (list: [string, string, IAutoMovieVector3][]): void => {
+    function chain(list: [string, string, IAutoMovieVector3][]): void {
       for (const [name, parent, t] of list)
         bones.push(
           make(
@@ -273,7 +284,7 @@ function rig(): IAutoMovieSkeleton {
             t,
           ),
         );
-    };
+    }
     chain([
       ["Shoulder", "hips", v(0.05 * s, 0.4, 0)],
       ["UpperArm", "Shoulder", v(0.12 * s, 0, 0)],

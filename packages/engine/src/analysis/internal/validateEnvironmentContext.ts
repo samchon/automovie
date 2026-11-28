@@ -33,7 +33,7 @@ import { validateSolidPlanes } from "./validateSolidPlanes";
  * and absent records are refused at their slots. Other nested container shapes
  * remain a caller premise.
  *
- * Directions (north, ground up, each sun) must be finite and longer than
+ * Directions (north, ground up, each sun) must be longer than
  * `1e-12` but need not be unit length; units must be `"meter"`, instant times
  * strictly increasing, illuminances finite and at or above zero, and an outdoor
  * relative humidity null or within `[0, 1]`. Occluder planes follow
@@ -71,11 +71,7 @@ export function validateEnvironmentContext(
       ? null
       : AutoMovieEngineVector3.normalize(context.ground.up);
 
-  const owned: (id: string, path: string, label: string) => void = (
-    id: string,
-    path: string,
-    label: string,
-  ): void => {
+  function owned(id: string, path: string, label: string): void {
     if (reserved.has(id))
       out.push(
         "type",
@@ -83,7 +79,7 @@ export function validateEnvironmentContext(
         `${label} "${id}" is already owned by the building; external context must never reuse a building-owned id`,
         id,
       );
-  };
+  }
   owned(context.id, `${root}.id`, "environment context id");
 
   const instantIds: Set<string> = new Set<string>();
@@ -111,33 +107,24 @@ export function validateEnvironmentContext(
       );
     instantIds.add(instant.id);
     owned(instant.id, `${path}.id`, "instant id");
-    if (!Number.isFinite(instant.time))
+    if (previous !== null && instant.time <= previous)
       out.push(
         "range",
         `${path}.time`,
-        `instant time must be finite, but was ${instant.time}`,
+        `instants must be strictly increasing in time, but ${instant.time} follows ${previous}`,
         instant.time,
       );
-    else {
-      if (previous !== null && instant.time <= previous)
-        out.push(
-          "range",
-          `${path}.time`,
-          `instants must be strictly increasing in time, but ${instant.time} follows ${previous}`,
-          instant.time,
-        );
-      previous = instant.time;
-    }
+    previous = instant.time;
     out.direction(`${path}.sun`, instant.sun, "sun direction");
     for (const [key, label] of [
       ["directNormalIlluminance", "direct normal illuminance"],
       ["diffuseHorizontalIlluminance", "diffuse horizontal illuminance"],
     ] as const)
-      if (!Number.isFinite(instant[key]) || instant[key] < 0)
+      if (instant[key] < 0)
         out.push(
           "range",
           `${path}.${key}`,
-          `${label} must be a finite number at or above zero, but was ${instant[key]}`,
+          `${label} must be at or above zero, but was ${instant[key]}`,
           instant[key],
         );
     if (instant.outdoorRelativeHumidity !== null)
@@ -150,7 +137,6 @@ export function validateEnvironmentContext(
       );
     if (
       up !== null &&
-      Number.isFinite(instant.directNormalIlluminance) &&
       instant.directNormalIlluminance > 0 &&
       directionLength(instant.sun) !== null &&
       AutoMovieEngineVector3.dot(

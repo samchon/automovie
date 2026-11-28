@@ -170,8 +170,9 @@ function planGlances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
 ): IAutoMovieMotionHumanGaze.ILayer[] {
   const out: IAutoMovieMotionHumanGaze.ILayer[] = [];
   let draw: number = 0;
-  const exponential = (mean: number): number =>
-    -mean * Math.log(Math.max(1e-12, 1 - random.float(draw++)));
+  function exponential(mean: number): number {
+    return -mean * Math.log(Math.max(1e-12, 1 - random.float(draw++)));
+  }
   for (const turn of turns) {
     // A span must end: its glances are drawn until its end.
     HumanBound.within("turns.to", turn.to, turn.from, Infinity, "s", "both");

@@ -1,12 +1,10 @@
-﻿import type {
+import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanAuditRange,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditRange
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a subtraction, degrees. */
@@ -18,8 +16,9 @@ const ROUNDING: number = 1e-9;
  * distance to the nearer bound, an angle on an axis the joint lacks by its
  * magnitude; `share` is the part of the grid's instants with some joint past.
  *
- * The elbow's row (`AutoMovieEngineDefaultHumanoidRom.leftLowerArm`) allows flexion 0 to 150
- * degrees and no abduction (the elbow is a hinge, AAOS norms).
+ * The elbow's row (`AutoMovieEngineDefaultHumanoidRom.leftLowerArm`) allows
+ * flexion 0 to 150 degrees and no abduction (the elbow is a hinge, AAOS
+ * norms).
  *
  * Scenarios, 1 s read at 4 Hz (five instants):
  *
@@ -36,16 +35,18 @@ const ROUNDING: number = 1e-9;
  * @evidence contracts/development/testing.md#independent-expectations Flexion 160 exceeds the upper limit 150 by ten degrees from 0.5 s, giving three of five samples. A five-degree angle on the absent axis overshoots by its full size at every sample.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_range_measure(): void {
-  const posed = (
+  function posed(
     joint: (t: number) => IAutoMovieJointPose,
-  ): IAutoMovieMotionHumanAuditRange.IPosed => ({
-    duration: 1,
-    pose: (_subject: string, t: number) => ({
-      skeleton: "humanoid",
-      root: null,
-      joints: [joint(t)],
-    }),
-  });
+  ): IAutoMovieMotionHumanAuditRange.IPosed {
+    return {
+      duration: 1,
+      pose: (_subject: string, t: number) => ({
+        skeleton: "humanoid",
+        root: null,
+        joints: [joint(t)],
+      }),
+    };
+  }
   const elbow =
     (flexion: number, abduction: number | null) => (): IAutoMovieJointPose => ({
       bone: "leftLowerArm",

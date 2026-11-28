@@ -1,5 +1,18 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStrikingHeld, IAutoMovieMotionHumanWeaponHeld, IAutoMovieMotionHumanWeaponPresent, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieMotionHumanWeaponHeld,
+  IAutoMovieMotionHumanWeaponPresent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -42,7 +55,7 @@ export function HumanWeaponPose(
   start: number,
   s: IAutoMovieMotionHumanWeaponHeld.ISetup,
   seated: boolean,
-): HumanWeaponPose.IPosed {
+): IHumanWeaponPosePosed {
   const p: IAutoMovieMotionHumanWeaponPresent.IPresent = context.params;
   const carriage: IAutoMovieMotionHumanWeaponPresent.Carriage =
     p.carriage ?? "aim";
@@ -78,11 +91,12 @@ export function HumanWeaponPose(
       : s.tool.side === "right"
         ? -HumanWeaponPresent.BLADED
         : HumanWeaponPresent.BLADED;
-  const ahead = (yaw: number): IAutoMovieVector3 =>
-    HumanFrame.point(
+  function ahead(yaw: number): IAutoMovieVector3 {
+    return HumanFrame.point(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 0, y: 0, z: 1 },
     );
+  }
   const aimed: IAutoMovieVector3 | undefined =
     p.target === undefined ? undefined : context.aim(p.target, start).point;
   // In the saddle the pelvis keeps the horse's heading, so the trunk turns
@@ -116,10 +130,10 @@ export function HumanWeaponPose(
   // Both arms are judged where the presentation will put them. Leaving
   // the previous support goal here makes that old hand an obstacle to a
   // feasible two-handed presentation.
-  const supported = (
+  function supported(
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-  ): IAutoMovieMotionHumanPosture =>
-    StrikingSupport.posture(
+  ): IAutoMovieMotionHumanPosture {
+    return StrikingSupport.posture(
       context.body,
       bladed,
       s.tool,
@@ -128,6 +142,7 @@ export function HumanWeaponPose(
         ? s.lock
         : HumanWeaponHeld.supported(context, s, frame, bladed),
     );
+  }
   const bones: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
     context.body,
     bladed,
@@ -158,7 +173,11 @@ export function HumanWeaponPose(
             ).point;
   const chest: IAutoMovieVector3 = bones.get("chest")!.worldPosition;
   const target: IAutoMovieVector3 =
-    aimed ?? AutoMovieEngineVector3.add(eye, AutoMovieEngineVector3.scale(ahead(entry.yaw), 10));
+    aimed ??
+    AutoMovieEngineVector3.add(
+      eye,
+      AutoMovieEngineVector3.scale(ahead(entry.yaw), 10),
+    );
   const line: IAutoMovieVector3 = StrikingTarget.line(
     entry.root,
     target,
@@ -166,7 +185,13 @@ export function HumanWeaponPose(
   );
   const off: number =
     (Math.acos(
-      Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(line, ahead(entry.yaw + mounted)))),
+      Math.max(
+        -1,
+        Math.min(
+          1,
+          AutoMovieEngineVector3.dot(line, ahead(entry.yaw + mounted)),
+        ),
+      ),
     ) *
       180) /
     Math.PI;
@@ -196,18 +221,22 @@ export function HumanWeaponPose(
         const sight: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(target, eye),
         );
-        const held = (
+        function held(
           out: number,
-        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-          StrikingRoll.hand(
+        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+          return StrikingRoll.hand(
             context,
             s.tool,
             s.tool.length,
-            AutoMovieEngineVector3.add(eye, AutoMovieEngineVector3.scale(sight, out)),
+            AutoMovieEngineVector3.add(
+              eye,
+              AutoMovieEngineVector3.scale(sight, out),
+            ),
             sight,
             0,
             supported,
           );
+        }
         // The arm's length short of straight by only the solver's angular
         // resolution: the law of cosines at AutoMovieEngineRomTolerance.
         const upper: number = context.body.measure.upperArm;
@@ -215,7 +244,10 @@ export function HumanWeaponPose(
         const goal: number = Math.sqrt(
           upper * upper +
             lower * lower +
-            2 * upper * lower * Math.cos((AutoMovieEngineRomTolerance * Math.PI) / 180),
+            2 *
+              upper *
+              lower *
+              Math.cos((AutoMovieEngineRomTolerance * Math.PI) / 180),
         );
         if (!p.extended) {
           // Held a share of the arm out along the line, or nearer where the
@@ -239,7 +271,8 @@ export function HumanWeaponPose(
               ).point,
               shoulder,
             );
-            const excess: number = AutoMovieEngineVector3.dot(v, v) - goal * goal;
+            const excess: number =
+              AutoMovieEngineVector3.dot(v, v) - goal * goal;
             if (excess <= 0) return laid;
             const along: number = AutoMovieEngineVector3.dot(v, sight);
             const room: number = along * along - excess;
@@ -259,7 +292,7 @@ export function HumanWeaponPose(
         // step that brings the wrist to the length is the larger root of
         // `|w + s u - c|^2 = r^2` (the wrist `w`, the line `u`, the shoulder
         // `c`, the length `r`). A line the length never meets is refused.
-        const outward = (from: IAutoMovieVector3, r: number): number => {
+        function outward(from: IAutoMovieVector3, r: number): number {
           const step: number | undefined = HumanWeaponPoseReach(
             AutoMovieEngineVector3.subtract(from, shoulder),
             sight,
@@ -269,13 +302,15 @@ export function HumanWeaponPose(
             throw new AutoMovieMotionHumanRefusal({
               kind: "reach",
               axis: "target",
-              value: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(from, shoulder)),
+              value: AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(from, shoulder),
+              ),
               feasible: { kind: "range", minimum: 0, maximum: r, unit: "m" },
               reason: `the line of aim passes beyond the ${s.tool.side} arm's ${r.toFixed(3)} m reach from its shoulder`,
               fix: "face the target, or present without extending the arm",
             });
           return step;
-        };
+        }
         const chosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame = held(
           outward(
             eye,
@@ -335,14 +370,14 @@ export function HumanWeaponPose(
           resolution(),
           names,
         );
-        const surface = (id: AutoMovieHumanoidRegion): IAutoMovieVector3 => {
+        function surface(id: AutoMovieHumanoidRegion): IAutoMovieVector3 {
           const region: typeof context.body.surfaces.regions.mouth =
             context.body.surfaces.regions[id];
           return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             region,
             shown.get(region.bone)!,
           ).point;
-        };
+        }
         const hip: IAutoMovieVector3 = surface(hipName);
         const before: IAutoMovieVector3 = surface(shoulderName);
         const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -380,7 +415,9 @@ export function HumanWeaponPose(
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: "gun",
-            value: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist, shoulder)),
+            value: AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(wrist, shoulder),
+            ),
             feasible: {
               kind: "range",
               minimum: 0,
@@ -391,7 +428,10 @@ export function HumanWeaponPose(
             fix: "shoulder a shorter piece",
           });
         return {
-          point: AutoMovieEngineVector3.add(held.point, AutoMovieEngineVector3.scale(along, lift)),
+          point: AutoMovieEngineVector3.add(
+            held.point,
+            AutoMovieEngineVector3.scale(along, lift),
+          ),
           rotation: held.rotation,
         };
       }
@@ -425,7 +465,9 @@ export function HumanWeaponPose(
           piece === undefined
             ? s.tool
             : { ...s.tool, axis: AutoMovieEngineVector3.normalize(piece) },
-          piece === undefined ? s.tool.length : AutoMovieEngineVector3.length(piece),
+          piece === undefined
+            ? s.tool.length
+            : AutoMovieEngineVector3.length(piece),
           breast,
           { x: 0, y: 1, z: 0 },
           0,
@@ -466,12 +508,7 @@ export function HumanWeaponPose(
  * (`present.demands`) is judged at it, so the grip chosen is the one the plan
  * holds.
  */
-export namespace HumanWeaponPose {
-  /*
-   * IHumanWeaponPosePosed, read through this namespace.
-   */
-  export type IPosed = IHumanWeaponPosePosed;
-}
+export namespace HumanWeaponPose {}
 
 /*
  * The most passes a held frame is stepped back along the line to bring the

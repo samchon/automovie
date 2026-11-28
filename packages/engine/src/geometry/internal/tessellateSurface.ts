@@ -7,8 +7,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSpace } from "../../space/index";
-
 import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
+import { clipPlanarPolygonEdge } from "./clipPlanarPolygonEdge";
 
 /*
  * Tessellate exactly the support surface that engine height queries read.
@@ -34,19 +34,18 @@ import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
  * Parameter surface: Support surface to draw.
  * Returns: A new indexed mesh, or `null` when the footprint encloses no area.
  */
-export const tessellateSurface: (
+export function tessellateSurface(
   surface: IAutoMovieSurface,
-) => IAutoMovieTessellation | null = (
-  surface: IAutoMovieSurface,
-): IAutoMovieTessellation | null => {
-  const footprint: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(surface);
-  const pieces: IAutoMovieVector3[][] = AutoMovieEngineSpace.footprintConvexPieces(footprint);
+): IAutoMovieTessellation | null {
+  const footprint: IAutoMovieFootprint =
+    AutoMovieEngineSpace.surfaceFootprint(surface);
+  const pieces: IAutoMovieVector3[][] =
+    AutoMovieEngineSpace.footprintConvexPieces(footprint);
   if (pieces.length === 0) return null;
   if (surface.height?.kind !== "heightfield")
     return tessellatePolygons(surface, pieces);
 
-  const rule: Extract<IAutoMovieHeightRule, { kind: "heightfield" }> =
-    surface.height;
+  const rule: IAutoMovieHeightRule.IHeightfield = surface.height;
   const cells: IAutoMovieVector3[][] = [];
   for (const piece of pieces) {
     const xs: number[] = latticeCuts(
@@ -78,7 +77,7 @@ export const tessellateSurface: (
       }
   }
   return tessellatePolygons(surface, cells);
-};
+}
 
 /*
  * Plan distance, in metres, within which a point counts as on a clip edge or a
@@ -90,19 +89,13 @@ const CLIP_EPSILON: number = 1e-10;
  * Ascending cut coordinates: the span's two ends and every lattice line
  * strictly inside it.
  */
-const latticeCuts: (
+function latticeCuts(
   min: number,
   max: number,
   origin: number,
   spacing: number,
   count: number,
-) => number[] = (
-  min: number,
-  max: number,
-  origin: number,
-  spacing: number,
-  count: number,
-): number[] => {
+): number[] {
   const values: number[] = [min, max];
   for (let index: number = 0; index < count; ++index) {
     const value: number = origin + index * spacing;
@@ -112,81 +105,70 @@ const latticeCuts: (
   return [...new Set(values)].sort(
     (left: number, right: number): number => left - right,
   );
-};
+}
 
 /*
  * Sutherland-Hodgman clip of a plan polygon against a counter-clockwise convex
  * polygon.
  */
-const clipConvexPolygon: (
+function clipConvexPolygon(
   subject: IAutoMovieVector3[],
   clip: IAutoMovieVector3[],
-) => IAutoMovieVector3[] = (
-  subject: IAutoMovieVector3[],
-  clip: IAutoMovieVector3[],
-): IAutoMovieVector3[] => {
+): IAutoMovieVector3[] {
   let output: IAutoMovieVector3[] = subject;
   for (let edge: number = 0; edge < clip.length; ++edge) {
     const from: IAutoMovieVector3 = clip[edge]!;
     const to: IAutoMovieVector3 = clip[(edge + 1) % clip.length]!;
-    const input: IAutoMovieVector3[] = output;
-    output = [];
-    if (input.length === 0) break;
-    for (let index: number = 0; index < input.length; ++index) {
-      const current: IAutoMovieVector3 = input[index]!;
-      const previous: IAutoMovieVector3 =
-        input[(index + input.length - 1) % input.length]!;
-      const currentDistance: number = edgeDistance(from, to, current);
-      const previousDistance: number = edgeDistance(from, to, previous);
-      const currentInside: boolean = currentDistance >= -CLIP_EPSILON;
-      const previousInside: boolean = previousDistance >= -CLIP_EPSILON;
-      if (currentInside !== previousInside) {
+    if (output.length === 0) break;
+    output = clipPlanarPolygonEdge(
+      output,
+      (point: IAutoMovieVector3): number => edgeDistance(from, to, point),
+      -CLIP_EPSILON,
+      (
+        previous: IAutoMovieVector3,
+        current: IAutoMovieVector3,
+        previousDistance: number,
+        currentDistance: number,
+      ): IAutoMovieVector3 => {
         const progress: number =
           previousDistance / (previousDistance - currentDistance);
-        output.push({
+        return {
           x: previous.x + (current.x - previous.x) * progress,
           y: 0,
           z: previous.z + (current.z - previous.z) * progress,
-        });
-      }
-      if (currentInside) output.push(current);
-    }
+        };
+      },
+    );
   }
   return output;
-};
+}
 
 /*
  * Plan cross product of the edge and the point: positive on the edge's inner
  * side.
  */
-const edgeDistance: (
+function edgeDistance(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
   point: IAutoMovieVector3,
-) => number = (
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-  point: IAutoMovieVector3,
-): number =>
-  (to.x - from.x) * (point.z - from.z) - (to.z - from.z) * (point.x - from.x);
+): number {
+  return (
+    (to.x - from.x) * (point.z - from.z) - (to.z - from.z) * (point.x - from.x)
+  );
+}
 
 /*
  * Fan each convex plan polygon, lifting every shared plan vertex once by the
  * surface's height rule.
  */
-const tessellatePolygons: (
+function tessellatePolygons(
   surface: IAutoMovieSurface,
   polygons: IAutoMovieVector3[][],
-) => IAutoMovieTessellation = (
-  surface: IAutoMovieSurface,
-  polygons: IAutoMovieVector3[][],
-): IAutoMovieTessellation => {
+): IAutoMovieTessellation {
   const positions: number[] = [];
   const indices: number[] = [];
   const vertexByPlan: Map<string, number> = new Map();
-  const vertexOf: (point: IAutoMovieVector3) => number = (
-    point: IAutoMovieVector3,
-  ): number => {
+  function vertexOf(point: IAutoMovieVector3): number {
     const key: string = `${point.x}/${point.z}`;
     const existing: number | undefined = vertexByPlan.get(key);
     if (existing !== undefined) return existing;
@@ -198,23 +180,20 @@ const tessellatePolygons: (
     );
     vertexByPlan.set(key, index);
     return index;
-  };
+  }
   for (const polygon of polygons) {
     const vertices: number[] = polygon.map(vertexOf);
     for (let index: number = 1; index + 1 < vertices.length; ++index)
       indices.push(vertices[0]!, vertices[index + 1]!, vertices[index]!);
   }
   return { positions, normals: vertexNormals(positions, indices), indices };
-};
+}
 
 /*
  * Normalized sum of the area-weighted normals of the triangles around each
  * vertex.
  */
-const vertexNormals: (positions: number[], indices: number[]) => number[] = (
-  positions: number[],
-  indices: number[],
-): number[] => {
+function vertexNormals(positions: number[], indices: number[]): number[] {
   const normals: number[] = new Array<number>(positions.length).fill(0);
   for (let index: number = 0; index < indices.length; index += 3) {
     const a: number = indices[index]! * 3;
@@ -246,4 +225,4 @@ const vertexNormals: (positions: number[], indices: number[]) => number[] = (
     normals[index + 2] /= length;
   }
   return normals;
-};
+}

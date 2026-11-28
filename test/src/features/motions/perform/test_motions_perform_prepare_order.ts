@@ -38,16 +38,20 @@ interface IAction extends prepareHumanPerformanceOrder.IAction {
  * 4. An entered action can be read before its moving phase starts. A later nested
  *    read then prepares that same action. The full walk prepares an action even
  *    when no observation reaches its moving phase.
+ * 5. Bob's first reading Ann back while her first is still solved reports Ann's
+ *    back edge, unless her first's demand still waits at that second.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Includes nested ready calls, out-of-order entries, repeated timestamps and throwing solves.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the private preparation owner on synthetic action lists and observes solve order and timestamp reads.
  * @evidence contracts/development/testing.md#independent-expectations Derives the order from placement order and eligibility at 2 s and bounds timestamp reads by the fixed action count.
  */
 export function test_motions_perform_prepare_order(): void {
-  const action = (name: string, entryTime: number): IAction => ({
-    name,
-    entryTime,
-  });
+  function action(name: string, entryTime: number): IAction {
+    return {
+      name,
+      entryTime,
+    };
+  }
   const ann: IPerson = {
     name: "ann",
     actions: [action("a1", 0), action("a2", 1.5)],
@@ -144,5 +148,30 @@ export function test_motions_perform_prepare_order(): void {
     "an earlier waiting read leaves the later phase and final walk ready",
     demanded,
     ["a1", "b2", "b1", "a2", "b3"],
+  );
+
+  function revisits(
+    needed?: (read: IAction, seconds: number) => boolean,
+  ): string[] {
+    const revisited: string[] = [];
+    prepareHumanPerformanceOrder(
+      [ann, bob],
+      (person) => person.actions,
+      (_person, read): void => {
+        if (read.name === "a1") bob.ready!(2);
+        if (read.name === "b1") ann.ready!(0);
+      },
+      needed,
+      (person: IPerson): void => {
+        revisited.push(person.name);
+      },
+    );
+    return revisited;
+  }
+  TestValidator.equals("a read back into a solve", revisits(), ["ann"]);
+  TestValidator.equals(
+    "a waiting demand is no back edge",
+    revisits((read, seconds): boolean => read.name !== "a1" || seconds > 1),
+    [],
   );
 }

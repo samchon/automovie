@@ -9,11 +9,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  HumanHandShape
-} from "../../../../packages/motions/src/posture/internal/HumanHandShape";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanHandShape } from "../../../../packages/motions/src/posture/internal/HumanHandShape";
 import { motionHumanBody } from "../internal/motionHumanBody";
 
 /**
@@ -44,7 +42,8 @@ const SPREAD: number = 8;
  *    the middle finger's knuckles after the clamp, and `crossed` keeps its
  *    cross (the two knuckles turned toward each other).
  * 3. A thumb carpometacarpal posture with palmar abduction and in-plane flexion
- *    inside the new range survives `AutoMovieEngineKinematics.clampPose` unchanged.
+ *    inside the new range survives `AutoMovieEngineKinematics.clampPose`
+ *    unchanged.
  * 4. Every working shape (`relaxed`, `flat`, `point`, `fist`) survives the clamp
  *    unchanged.
  *
@@ -53,10 +52,12 @@ const SPREAD: number = 8;
  * @evidence contracts/development/common.md#meaningful-documentation Both hands match authored joint ranges. A victory pose, a thumb posture and four working shapes exercise the clamp's retained anatomy.
  */
 export function test_engine_finger_rom(): void {
-  const range = (min: number, max: number): { min: number; max: number } => ({
-    min,
-    max,
-  });
+  function range(min: number, max: number): { min: number; max: number } {
+    return {
+      min,
+      max,
+    };
+  }
   const expected: Record<
     string,
     Pick<IAutoMovieJointConstraint, "flexion" | "abduction" | "twist">
@@ -87,16 +88,17 @@ export function test_engine_finger_rom(): void {
         const want = expected[digit === "Thumb" ? `Thumb${segment}` : segment]!;
         const have: IAutoMovieJointConstraint | undefined =
           AutoMovieEngineDefaultHumanoidRom[bone];
-        const same = (
+        function same(
           a: { min: number; max: number } | null | undefined,
           b: { min: number; max: number } | null,
-        ): boolean =>
-          b === null
+        ): boolean {
+          return b === null
             ? a === null || a === undefined
             : a !== null &&
-              a !== undefined &&
-              a.min === b.min &&
-              a.max === b.max;
+                a !== undefined &&
+                a.min === b.min &&
+                a.max === b.max;
+        }
         const twist = have?.swingTwist ? have.swingTwist.twist : have?.twist;
         if (
           !same(have?.flexion, want.flexion) ||
@@ -112,11 +114,11 @@ export function test_engine_finger_rom(): void {
   );
 
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  const clamped = (
+  function clamped(
     joints: Partial<
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
     >,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieJointPose> => {
+  ): Map<AutoMovieHumanoidBone, IAutoMovieJointPose> {
     const pose: IAutoMoviePose = {
       skeleton: body.skeleton.id,
       root: null,
@@ -136,12 +138,15 @@ export function test_engine_finger_rom(): void {
         ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],
       ),
     );
-  };
+  }
   const victory = clamped(HumanHandShape.emblem("right", "victory"));
   const crossed = clamped(HumanHandShape.emblem("right", "crossed"));
-  const spread = (m: Map<AutoMovieHumanoidBone, IAutoMovieJointPose>): number =>
-    (m.get("rightMiddleProximal")!.abduction ?? 0) -
-    (m.get("rightIndexProximal")!.abduction ?? 0);
+  function spread(m: Map<AutoMovieHumanoidBone, IAutoMovieJointPose>): number {
+    return (
+      (m.get("rightMiddleProximal")!.abduction ?? 0) -
+      (m.get("rightIndexProximal")!.abduction ?? 0)
+    );
+  }
   TestValidator.predicate(
     `victory keeps a spread of at least ${SPREAD} degrees (${spread(victory).toFixed(2)})`,
     Math.abs(spread(victory)) >= SPREAD,

@@ -37,10 +37,9 @@ export function projectIrradianceProbe(
     throw new Error("an irradiance probe needs six cube faces");
   const coefficients: number[] = new Array<number>(27).fill(0);
   let back: number = 0;
-  const area: (x: number, y: number) => number = (
-    x: number,
-    y: number,
-  ): number => Math.atan2(x * y, Math.sqrt(x * x + y * y + 1));
+  function area(x: number, y: number): number {
+    return Math.atan2(x * y, Math.sqrt(x * x + y * y + 1));
+  }
   for (const face of faces) {
     if (
       face.radiance.length < 4 * size * size ||

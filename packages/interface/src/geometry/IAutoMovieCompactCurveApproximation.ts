@@ -15,8 +15,8 @@ export namespace IAutoMovieCompactCurveApproximation {
    */
   export interface IOptions {
     /**
-     * Positive finite threshold in millimetres for admitted held-out
-     * source-to-fit correspondence.
+     * Positive threshold in millimetres for admitted held-out source-to-fit
+     * correspondence.
      */
     toleranceMm: number;
 

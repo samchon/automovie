@@ -18,111 +18,112 @@ import { namedFacts } from "../../internal/predicates";
 const WHITE: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
 
 /** The identity placement every staged object starts from. */
-const transform: () => IAutoMovieTransform = (): IAutoMovieTransform => ({
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function transform(): IAutoMovieTransform {
+  return {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /** One scene light of each kind, so the placement split has all three cases. */
-const scene: () => IAutoMovieScene = (): IAutoMovieScene => ({
-  id: "sc",
-  name: null,
-  nodes: [],
-  cameras: [
-    {
-      id: "cam",
-      transform: transform(),
-      fovY: 50,
-      near: 0.1,
-      far: 100,
-      depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-    },
-  ],
-  lights: [
-    {
-      id: "key",
-      transform: transform(),
-      color: WHITE,
-      intensity: 1,
-      type: "spot",
-      range: 10,
-      coneAngle: 30,
-    },
-    {
-      id: "sun",
-      transform: transform(),
-      color: WHITE,
-      intensity: 3,
-      type: "directional",
-    },
-    {
-      id: "bulb",
-      transform: transform(),
-      color: WHITE,
-      intensity: 1,
-      type: "point",
-      range: 5,
-    },
-  ],
-});
+function scene(): IAutoMovieScene {
+  return {
+    id: "sc",
+    name: null,
+    nodes: [],
+    cameras: [
+      {
+        id: "cam",
+        transform: transform(),
+        fovY: 50,
+        near: 0.1,
+        far: 100,
+        depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+      },
+    ],
+    lights: [
+      {
+        id: "key",
+        transform: transform(),
+        color: WHITE,
+        intensity: 1,
+        type: "spot",
+        range: 10,
+        coneAngle: 30,
+      },
+      {
+        id: "sun",
+        transform: transform(),
+        color: WHITE,
+        intensity: 3,
+        type: "directional",
+      },
+      {
+        id: "bulb",
+        transform: transform(),
+        color: WHITE,
+        intensity: 1,
+        type: "point",
+        range: 5,
+      },
+    ],
+  };
+}
 
 /** A shot carrying exactly one light-motion track, so a case reports only it. */
-const shot: (track: IAutoMovieTrack) => IAutoMovieShot = (
-  track: IAutoMovieTrack,
-): IAutoMovieShot => ({
-  id: "opening",
-  name: null,
-  scene: "sc",
-  camera: "cam",
-  duration: 4,
-  // Every field the validator dereferences is present and well formed, so a
-  // case that expects a CLEAN verdict is reporting on its track and nothing
-  // else: an omitted `cameraMotion` or `objectMotions` is itself a violation.
-  cameraMotion: null,
-  objectMotions: [],
-  performances: [],
-  lightMotions: [
-    {
-      id: "placement",
-      name: null,
-      duration: 4,
-      loop: false,
-      tracks: [track],
-    },
-  ],
-});
+function shot(track: IAutoMovieTrack): IAutoMovieShot {
+  return {
+    id: "opening",
+    name: null,
+    scene: "sc",
+    camera: "cam",
+    duration: 4,
+    // Every field the validator dereferences is present and well formed, so a
+    // case that expects a CLEAN verdict is reporting on its track and nothing
+    // else: an omitted `cameraMotion` or `objectMotions` is itself a violation.
+    cameraMotion: null,
+    objectMotions: [],
+    performances: [],
+    lightMotions: [
+      {
+        id: "placement",
+        name: null,
+        duration: 4,
+        loop: false,
+        tracks: [track],
+      },
+    ],
+  };
+}
 
 /** One pointer track on a light property. */
-const track: (
-  pointer: string,
-  valueType: AutoMovieChannelValueType,
-  times: number[],
-  values: number[],
-  interpolation?: AutoMovieInterpolation,
-) => IAutoMovieTrack = (
+function track(
   pointer: string,
   valueType: AutoMovieChannelValueType,
   times: number[],
   values: number[],
   interpolation: AutoMovieInterpolation = "linear",
-): IAutoMovieTrack => ({
-  channel: { kind: "pointer", pointer, valueType },
-  times,
-  values,
-  interpolation,
-});
+): IAutoMovieTrack {
+  return {
+    channel: { kind: "pointer", pointer, valueType },
+    times,
+    values,
+    interpolation,
+  };
+}
 
 /** The artifact gate's verdict on a shot carrying only `one`. */
-const verdict: (one: IAutoMovieTrack) => IAutoMovieValidation = (
-  one: IAutoMovieTrack,
-): IAutoMovieValidation => AutoMovieEngineValidation.validateShotArtifact(shot(one), scene(), null);
+function verdict(one: IAutoMovieTrack): IAutoMovieValidation {
+  return AutoMovieEngineValidation.validateShotArtifact(
+    shot(one),
+    scene(),
+    null,
+  );
+}
 
 /** Whether any violation's path starts with `prefix`. */
-const reportsAt: (one: IAutoMovieTrack, prefix: string) => boolean = (
-  one: IAutoMovieTrack,
-  prefix: string,
-): boolean => {
+function reportsAt(one: IAutoMovieTrack, prefix: string): boolean {
   const validation: IAutoMovieValidation = verdict(one);
   return (
     validation.success === false &&
@@ -131,12 +132,10 @@ const reportsAt: (one: IAutoMovieTrack, prefix: string) => boolean = (
         entry.path.startsWith(prefix),
     )
   );
-};
+}
 
 /** Whether any violation's message mentions the joint unit-quaternion rule. */
-const reportsNonUnit: (one: IAutoMovieTrack) => boolean = (
-  one: IAutoMovieTrack,
-): boolean => {
+function reportsNonUnit(one: IAutoMovieTrack): boolean {
   const validation: IAutoMovieValidation = verdict(one);
   return (
     validation.success === false &&
@@ -145,12 +144,12 @@ const reportsNonUnit: (one: IAutoMovieTrack) => boolean = (
         entry.expected.includes("unit quaternion"),
     )
   );
-};
+}
 
 /** Whether the gate admits a shot carrying only `one`. */
-const accepts: (one: IAutoMovieTrack) => boolean = (
-  one: IAutoMovieTrack,
-): boolean => verdict(one).success === true;
+function accepts(one: IAutoMovieTrack): boolean {
+  return verdict(one).success === true;
+}
 
 /** A quarter turn about Y, the unit quaternion a swinging light is keyed with. */
 const QUARTER_TURN: number[] = [0, Math.SQRT1_2, 0, Math.SQRT1_2];

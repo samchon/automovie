@@ -17,11 +17,9 @@ import { AutoMovieEngineSweepRotation } from "../../AutoMovieEngineSweepRotation
  * Parameter rest: Bones at rest, from `resolvePose` of an empty pose; only read.
  * Returns: The buffer, every motion the identity until updated.
  */
-export const bufferBones: (
+export function bufferBones(
   rest: readonly IAutoMovieResolvedBone[],
-) => IAutoMovieBoneBuffer = (
-  rest: readonly IAutoMovieResolvedBone[],
-): IAutoMovieBoneBuffer => {
+): IAutoMovieBoneBuffer {
   const count: number = rest.length;
   const bones: AutoMovieHumanoidBone[] = rest.map(
     (b: IAutoMovieResolvedBone): AutoMovieHumanoidBone => b.bone,
@@ -58,7 +56,7 @@ export const bufferBones: (
   });
   // at rest every motion is the identity, applied as an exact copy
   let resting: boolean = true;
-  const reset = (): void => {
+  function reset(): void {
     resting = true;
     for (let i: number = 0; i < count; ++i) {
       rotations[4 * i] = 0;
@@ -68,9 +66,9 @@ export const bufferBones: (
       for (let a: number = 0; a < 3; ++a)
         posed[3 * i + a] = origins[3 * i + a]!;
     }
-  };
+  }
   reset();
-  const update = (list: readonly IAutoMovieResolvedBone[]): void => {
+  function update(list: readonly IAutoMovieResolvedBone[]): void {
     if (list.length !== count)
       throw new Error(`posed bones number ${list.length}, rest bones ${count}`);
     resting = false;
@@ -83,40 +81,55 @@ export const bufferBones: (
       rotations[o + 1] = b.worldRotation.y;
       rotations[o + 2] = b.worldRotation.z;
       rotations[o + 3] = b.worldRotation.w;
-      AutoMovieEngineSweepRotation.multiply(rotations, o, inverse, o, rotations, o);
+      AutoMovieEngineSweepRotation.multiply(
+        rotations,
+        o,
+        inverse,
+        o,
+        rotations,
+        o,
+      );
       AutoMovieEngineSweepRotation.normalize(rotations, o);
       posed[3 * i] = b.worldPosition.x;
       posed[3 * i + 1] = b.worldPosition.y;
       posed[3 * i + 2] = b.worldPosition.z;
     }
-  };
-  const copy = (
+  }
+  function copy(
     v: ArrayLike<number>,
     vi: number,
     out: Float64Array,
     oi: number,
-  ): void => {
+  ): void {
     out[oi] = v[vi]!;
     out[oi + 1] = v[vi + 1]!;
     out[oi + 2] = v[vi + 2]!;
-  };
-  const turn = (
+  }
+  function turn(
     bone: number,
     v: ArrayLike<number>,
     vi: number,
     out: Float64Array,
     oi: number,
-  ): void =>
-    resting
+  ): void {
+    return resting
       ? copy(v, vi, out, oi)
-      : AutoMovieEngineSweepRotation.rotate(rotations, 4 * bone, v, vi, out, oi);
-  const apply = (
+      : AutoMovieEngineSweepRotation.rotate(
+          rotations,
+          4 * bone,
+          v,
+          vi,
+          out,
+          oi,
+        );
+  }
+  function apply(
     bone: number,
     p: ArrayLike<number>,
     pi: number,
     out: Float64Array,
     oi: number,
-  ): void => {
+  ): void {
     if (resting) return copy(p, pi, out, oi);
     const o: number = 3 * bone;
     out[oi] = p[pi]! - origins[o]!;
@@ -126,7 +139,7 @@ export const bufferBones: (
     out[oi] = out[oi]! + posed[o]!;
     out[oi + 1] = out[oi + 1]! + posed[o + 1]!;
     out[oi + 2] = out[oi + 2]! + posed[o + 2]!;
-  };
+  }
   return {
     bones,
     index: (bone: AutoMovieHumanoidBone): number => {
@@ -141,4 +154,4 @@ export const bufferBones: (
     turn,
     rotations,
   };
-};
+}

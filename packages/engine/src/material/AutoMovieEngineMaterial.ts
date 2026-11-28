@@ -13,16 +13,16 @@ import { proceduralHashImplementation } from "./internal/proceduralHashImplement
 import { proceduralNoiseImplementation } from "./internal/proceduralNoiseImplementation";
 import { proceduralPatternImplementation } from "./internal/proceduralPatternImplementation";
 import { proceduralPieceOffsetImplementation } from "./internal/proceduralPieceOffsetImplementation";
-import { wearWeightImplementation } from "./internal/wearWeightImplementation";
 import { sampleProceduralSurfaceImplementation } from "./internal/sampleProceduralSurfaceImplementation";
+import { wearWeightImplementation } from "./internal/wearWeightImplementation";
 
 /** Deterministic material sampling and procedural surface calculations. */
 export namespace AutoMovieEngineMaterial {
   /**
    * Hash three lattice coordinates with PCG3D using unsigned 32-bit words.
    *
-   * The input conversion preserves the two's-complement bit pattern of
-   * negative integer coordinates. The result contains three unsigned words.
+   * The input conversion preserves the two's-complement bit pattern of negative
+   * integer coordinates. The result contains three unsigned words.
    */
   export function pcg3d(
     x: number,
@@ -37,8 +37,8 @@ export namespace AutoMovieEngineMaterial {
    *
    * Supply a seed word and finite lattice coordinates. The search visits the
    * containing cube and its 26 neighbours. A returned distance up to one
-   * lattice unit also holds for the full lattice. A larger distance
-   * describes the searched neighbourhood.
+   * lattice unit also holds for the full lattice. A larger distance describes
+   * the searched neighbourhood.
    */
   export function proceduralCells(
     seed: number,
@@ -52,9 +52,9 @@ export namespace AutoMovieEngineMaterial {
   /**
    * Sample four octaves of three-dimensional noise in lattice units.
    *
-   * Frequencies double from 1 and amplitudes halve from 1. Supply a seed
-   * word and coordinates that remain finite at those frequencies.
-   * Normalization returns a value in [-1, 1].
+   * Frequencies double from 1 and amplitudes halve from 1. Supply a seed word
+   * and coordinates that remain finite at those frequencies. Normalization
+   * returns a value in [-1, 1].
    */
   export function proceduralFractal(
     seed: number,
@@ -82,9 +82,9 @@ export namespace AutoMovieEngineMaterial {
   /**
    * Hash a seed, salt and three integer lattice coordinates to three words.
    *
-   * The seed and salt select the purpose of the lookup. Coordinate bit
-   * patterns are read as unsigned 32-bit words. The same seed, salt and cell
-   * reproduce the same three unsigned words.
+   * The seed and salt select the purpose of the lookup. Coordinate bit patterns
+   * are read as unsigned 32-bit words. The same seed, salt and cell reproduce
+   * the same three unsigned words.
    */
   export function proceduralHash(
     seed: number,
@@ -99,9 +99,9 @@ export namespace AutoMovieEngineMaterial {
   /**
    * Sample seeded three-dimensional gradient noise in lattice units.
    *
-   * Supply seed and salt words and finite lattice coordinates. The noise
-   * blends the gradients of the surrounding eight corners. Lattice corners
-   * have value zero and the result is clamped to [-1, 1].
+   * Supply seed and salt words and finite lattice coordinates. The noise blends
+   * the gradients of the surrounding eight corners. Lattice corners have value
+   * zero and the result is clamped to [-1, 1].
    */
   export function proceduralNoise(
     seed: number,
@@ -116,10 +116,10 @@ export namespace AutoMovieEngineMaterial {
   /**
    * Sample an admitted material pattern at a point in sampling-space metres.
    *
-   * Plaster and clay use fractal noise. Stone blends a cellular gap with
-   * noise, wood uses its axis for rings, fabric uses its axis for the weave
-   * and brushed metal uses it for streaks. The material scale sets feature
-   * size and the result lies in [0, 1].
+   * Plaster and clay use fractal noise. Stone blends a cellular gap with noise,
+   * wood uses its axis for rings, fabric uses its axis for the weave and
+   * brushed metal uses it for streaks. The material scale sets feature size and
+   * the result lies in [0, 1].
    */
   export function proceduralPattern(
     surface: IAutoMovieProceduralSurface,
@@ -131,9 +131,9 @@ export namespace AutoMovieEngineMaterial {
   /**
    * Derive a module occurrence's sheet-space offset in metres.
    *
-   * Supply the occurrence ID, seed word and positive feature scale. The ID
-   * is hashed as UTF-16 code units. Each U, V and normal component scales a
-   * word fraction by 64 feature widths.
+   * Supply the occurrence ID, seed word and positive feature scale. The ID is
+   * hashed as UTF-16 code units. Each U, V and normal component scales a word
+   * fraction by 64 feature widths.
    */
   export function proceduralPieceOffset(
     seed: number,
@@ -146,10 +146,10 @@ export namespace AutoMovieEngineMaterial {
   /**
    * Weight an admitted wear layer at a bind-pose object-space point.
    *
-   * Use metres for the distance to the layer's matching edge and for the
-   * point. The layer width sets the band and the noise scale. The weight is
-   * zero at and beyond the width when the amount and width give
-   * representable band arithmetic.
+   * Use metres for the distance to the layer's matching edge and for the point.
+   * The layer width sets the band and the noise scale. The weight is zero at
+   * and beyond the width when the amount and width give representable band
+   * arithmetic.
    */
   export function wearWeight(
     layer: IAutoMovieMaterialWear.ILayer,
@@ -164,14 +164,13 @@ export namespace AutoMovieEngineMaterial {
    * Sample an admitted procedural surface's colour, roughness and relief
    * height.
    *
-   * A surface without a piece takes a finite bind-pose object point in
-   * metres. A pattern piece takes finite UV0 and a normal offset in metres.
-   * Face pieces use sheet coordinates and module pieces add their stable
-   * occurrence offset.
+   * The `object` sample pairs a surface without a piece with a bind-pose object
+   * point in metres. The `piece` sample pairs a pattern piece's surface with
+   * its UV0 and a normal offset in metres. Face pieces use sheet coordinates
+   * and module pieces add their stable occurrence offset.
    *
-   * A mismatched sample form or a nonfinite transformed point throws. The
-   * pattern value interpolates the colour and roughness endpoints and scales
-   * the relief.
+   * The pattern value interpolates the colour and roughness endpoints and
+   * scales the relief.
    */
   export function sampleProceduralSurface(
     props: IAutoMovieSampleProceduralSurface.IProps,

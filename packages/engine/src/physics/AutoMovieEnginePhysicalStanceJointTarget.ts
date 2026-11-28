@@ -6,27 +6,27 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
-
 /** The input and result of {@link AutoMovieEnginePhysicalStanceJointTarget}. */
 export namespace AutoMovieEnginePhysicalStanceJointTarget {
   /**
-   * The relative rotation and relative angular velocity one joint's motor drives
-   * toward under internal actuation, by the joint's role in the stance.
+   * The relative rotation and relative angular velocity one joint's motor
+   * drives toward under internal actuation, by the joint's role in the stance.
    *
    * - A `planted` foot's carrier joint holds the foot at a world orientation
-   *   against the actual parent: a standing foot the one latched when its stance
-   *   began, so a leaning shank does not tip the sole onto an edge (Coros,
-   *   Beaudoin and van de Panne 2010, Section 3.3); a swinging foot its authored
-   *   one, level, apart from its path (Pratt et al., M2V2, Section VII-D1).
+   *   against the actual parent: a standing foot the one latched when its
+   *   stance began, so a leaning shank does not tip the sole onto an edge
+   *   (Coros, Beaudoin and van de Panne 2010, Section 3.3); a swinging foot its
+   *   authored one, level, apart from its path (Pratt et al., M2V2, Section
+   *   VII-D1).
    * - A stance leg's `hip`, its first joint, holds the parent, the trunk, at its
-   *   intended world orientation over the actual thigh: the world-frame torso PD
-   *   that SIMBICON realizes at the stance hip, tau_A = -tau_torso - tau_B (Yin,
-   *   Loken and van de Panne 2007, Section 3.2). A ground moment cannot turn the
-   *   pelvis against the thighs; only the hips can.
+   *   intended world orientation over the actual thigh: the world-frame torso
+   *   PD that SIMBICON realizes at the stance hip, tau_A = -tau_torso - tau_B
+   *   (Yin, Loken and van de Panne 2007, Section 3.2). A ground moment cannot
+   *   turn the pelvis against the thighs; only the hips can.
    * - Every other joint keeps the `posture` of the goal pose, the authored pose
    *   refit to the present footholds, as a posture task keeps a fixed reference
-   *   (TSID, `tsid_biped.py`), never a pose latched at a landing, which would let
-   *   each landing ratchet the stance's shape.
+   *   (TSID, `tsid_biped.py`), never a pose latched at a landing, which would
+   *   let each landing ratchet the stance's shape.
    *
    * The target is `inv(P) C` for the desired parent and child anchor frames `P`
    * and `C` in the world, and its velocity the desired child's angular velocity
@@ -56,14 +56,17 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
   ): IAutoMovieQuaternion {
     const along: number = q.x * axis.x + q.y * axis.y + q.z * axis.z;
     const size: number = Math.hypot(along, q.w);
-    if (!(size > 1e-12)) return q;
+    if (size <= 1e-12) return q;
     const twist: IAutoMovieQuaternion = {
       x: (axis.x * along) / size,
       y: (axis.y * along) / size,
       z: (axis.z * along) / size,
       w: q.w / size,
     };
-    return AutoMovieEngineQuaternion.multiply(q, AutoMovieEngineQuaternion.inverse(twist));
+    return AutoMovieEngineQuaternion.multiply(
+      q,
+      AutoMovieEngineQuaternion.inverse(twist),
+    );
   }
 
   /** A joint's rotations and spins, world. */
@@ -106,7 +109,10 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
   }
 
   /** The intended object of {@link IHip}. */
-  export type IHipIntended = { rotation: IAutoMovieQuaternion; spin: IAutoMovieVector3 };
+  export type IHipIntended = {
+    rotation: IAutoMovieQuaternion;
+    spin: IAutoMovieVector3;
+  };
 
   /** Any other joint. */
   export interface IPosture extends IBase {
@@ -158,7 +164,7 @@ function computeJointTarget(
   // (design-4017-edge, E2): the intended attitude keeps the actual one's turn
   // about that axis, its error's twist about it removed, and the intended
   // spin the actual one's along it.
-  const intended: { rotation: IAutoMovieQuaternion; spin: IAutoMovieVector3 } | undefined =
+  const intended: IComputeJointTargetIntended | undefined =
     input.role !== "hip"
       ? undefined
       : input.release === undefined
@@ -178,8 +184,14 @@ function computeJointTarget(
               input.intended.spin,
               AutoMovieEngineVector3.scale(
                 input.release,
-                AutoMovieEngineVector3.dot(input.actual.parentSpin, input.release) -
-                  AutoMovieEngineVector3.dot(input.intended.spin, input.release),
+                AutoMovieEngineVector3.dot(
+                  input.actual.parentSpin,
+                  input.release,
+                ) -
+                  AutoMovieEngineVector3.dot(
+                    input.intended.spin,
+                    input.release,
+                  ),
               ),
             ),
           };
@@ -202,12 +214,23 @@ function computeJointTarget(
   const spin: IAutoMovieVector3 =
     input.role === "hip"
       ? AutoMovieEngineVector3.subtract(input.actual.childSpin, intended!.spin)
-      : AutoMovieEngineVector3.subtract(input.goal.childSpin, input.goal.parentSpin);
+      : AutoMovieEngineVector3.subtract(
+          input.goal.childSpin,
+          input.goal.parentSpin,
+        );
   return {
     target: AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(frame),
       AutoMovieEngineQuaternion.multiply(child, input.childFrame),
     ),
-    velocity: AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(frame), spin),
+    velocity: AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame),
+      spin,
+    ),
   };
+}
+
+interface IComputeJointTargetIntended {
+  rotation: IAutoMovieQuaternion;
+  spin: IAutoMovieVector3;
 }

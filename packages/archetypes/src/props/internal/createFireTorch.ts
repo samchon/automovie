@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFireTorch } from "../AutoMovieArchetypeFireTorch";
-import type { AutoMovieArchetype } from "../../core/index";
 import { PracticalLightConstruction } from "./PracticalLightConstruction";
-
 
 /*
  * A period torch prop with a power grasp and an animated light frame.
@@ -15,6 +14,9 @@ import { PracticalLightConstruction } from "./PracticalLightConstruction";
 export function createFireTorch(
   params: AutoMovieArchetypeFireTorch.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeFireTorch.Affordance, AutoMovieArchetypeFireTorch.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeFireTorch.Affordance,
+  AutoMovieArchetypeFireTorch.Dimension
+> {
   return PracticalLightConstruction.wick("fireTorch", params, seed);
 }

@@ -40,10 +40,14 @@ export namespace IAutoMovieConicApproximation {
   /** Fitted arcs for all or part of the supplied source domain. */
   export interface IFitted extends IObservation {
     /** `complete` covers the domain. `partial` omits unresolved intervals. */
-    status: "complete" | "partial";
+    success: true;
+    type: "complete" | "partial";
 
     /** Arc coefficients in source interval order. */
-    arcs: readonly IAutoMovieRegisteredConicArc[];
+    arcs: readonly [
+      IAutoMovieRegisteredConicArc,
+      ...IAutoMovieRegisteredConicArc[],
+    ];
 
     /** Maximum sampled error of the admitted arcs in millimetres. */
     maximumSampleErrorMm: number;
@@ -55,7 +59,7 @@ export namespace IAutoMovieConicApproximation {
   /** The method admitted no arc coefficients. */
   export interface IRefused extends IObservation {
     /** The method refused the input or could not retain any arcs. */
-    status: "refused";
+    success: false;
 
     /** Empty arc list. */
     arcs: readonly [];

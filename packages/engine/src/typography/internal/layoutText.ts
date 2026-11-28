@@ -39,9 +39,7 @@ export function layoutText(
     ["line height", lineHeight],
   ] as const)
     if (value <= 0)
-      throw new Error(
-        `Text ${label} must be finite and positive, not ${value}`,
-      );
+      throw new Error(`Text ${label} must be positive, not ${value}`);
   if (align !== "start" && align !== "center" && align !== "end")
     throw new Error(
       `Text align must be start, center or end, not ${String(align)}`,
@@ -62,12 +60,12 @@ export function layoutText(
       pair.value,
     ]),
   );
-  const advance: (glyph: number) => number = (glyph: number): number =>
-    glyphs.get(glyph)!.advance;
-  const kern: (left: number, right: number) => number = (
-    left: number,
-    right: number,
-  ): number => kerning.get(`${left},${right}`) ?? 0;
+  function advance(glyph: number): number {
+    return glyphs.get(glyph)!.advance;
+  }
+  function kern(left: number, right: number): number {
+    return kerning.get(`${left},${right}`) ?? 0;
+  }
 
   // Every code point must be drawable before anything is set.
   const paragraphs: number[][] = props.text
@@ -84,16 +82,14 @@ export function layoutText(
     );
 
   // Width in metres of a run of code points, kerning between neighbours.
-  const width: (run: readonly number[]) => number = (
-    run: readonly number[],
-  ): number => {
+  function width(run: readonly number[]): number {
     let units: number = 0;
     for (let at: number = 0; at < run.length; ++at)
       units +=
         advance(run[at]!) +
         (at + 1 < run.length ? kern(run[at]!, run[at + 1]!) : 0);
     return units * scale;
-  };
+  }
 
   // Greedy wrap: break before the character that overflows, at the last space.
   const lines: number[][] = [];

@@ -1,5 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieEnvironmentModule, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieEnvironmentModule,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../../AutoMovieArchetypeEnvironment";
@@ -17,8 +24,10 @@ export function liftStopHeights(
 ): liftStopHeights.IStop[] {
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 1, 0);
   if (
-    AutoMovieEngineVector3.distance(AutoMovieArchetypeFrame.axis(context.frame, "y"), up) >
-    ALIGNMENT
+    AutoMovieEngineVector3.distance(
+      AutoMovieArchetypeFrame.axis(context.frame, "y"),
+      up,
+    ) > ALIGNMENT
   )
     throw new Error(`Lift ${context.id} must be upright.`);
   const inverse = AutoMovieEngineQuaternion.inverse(context.frame.rotation);
@@ -35,20 +44,30 @@ export function liftStopHeights(
       if (id.trim() !== id || id.length === 0 || id.includes("/"))
         throw new Error(`Lift ${context.id} has an invalid stop name: ${id}.`);
       const local: IAutoMovieVector3 = (() => {
-        if (typeof value === "number") return AutoMovieEngineVector3.create(0, value, 0);
+        if (typeof value === "number")
+          return AutoMovieEngineVector3.create(0, value, 0);
+        if (value.type === "height")
+          return AutoMovieEngineVector3.create(0, value.height, 0);
         const anchor: IAutoMovieTransform = context.anchor(value.anchor);
         if (
-          AutoMovieEngineVector3.distance(AutoMovieArchetypeFrame.axis(anchor, "y"), up) >
-            ALIGNMENT ||
-          AutoMovieEngineVector3.distance(AutoMovieArchetypeFrame.axis(anchor, "z"), forward) >
-            ALIGNMENT
+          AutoMovieEngineVector3.distance(
+            AutoMovieArchetypeFrame.axis(anchor, "y"),
+            up,
+          ) > ALIGNMENT ||
+          AutoMovieEngineVector3.distance(
+            AutoMovieArchetypeFrame.axis(anchor, "z"),
+            forward,
+          ) > ALIGNMENT
         )
           throw new Error(
             `${label} sill must face the same upright landing as the shaft.`,
           );
         return AutoMovieEngineQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(anchor.translation, context.frame.translation),
+          AutoMovieEngineVector3.subtract(
+            anchor.translation,
+            context.frame.translation,
+          ),
         );
       })();
       if (Math.hypot(local.x, local.z) > ALIGNMENT)

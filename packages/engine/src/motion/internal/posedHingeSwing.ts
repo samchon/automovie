@@ -36,17 +36,18 @@ export function posedHingeSwing(
   prepared: IAutoMoviePreparedChainPlant,
   axes: IAutoMovieJointAxes,
 ): IAutoMovieVector3 {
-  const posed: (bone: IAutoMovieJointPose["bone"]) => IAutoMovieJointPose = (
-    bone: IAutoMovieJointPose["bone"],
-  ): IAutoMovieJointPose =>
-    props.pose.joints.find(
-      (j: IAutoMovieJointPose): boolean => j.bone === bone,
-    ) ?? {
-      bone,
-      flexion: 0,
-      abduction: 0,
-      twist: 0,
-    };
+  function posed(bone: IAutoMovieJointPose["bone"]): IAutoMovieJointPose {
+    return (
+      props.pose.joints.find(
+        (j: IAutoMovieJointPose): boolean => j.bone === bone,
+      ) ?? {
+        bone,
+        flexion: 0,
+        abduction: 0,
+        twist: 0,
+      }
+    );
+  }
   const upperJoint: IAutoMovieJointPose = posed(props.chain.upper);
   const lowerJoint: IAutoMovieJointPose = posed(props.chain.lower);
   const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -69,29 +70,29 @@ export function posedHingeSwing(
   /*
    * Admit the lower basis at its first original end reading, not before it.
    */
-  const lowerRotation: (flexion: number) => IAutoMovieQuaternion = (
-    flexion: number,
-  ): IAutoMovieQuaternion => {
+  function lowerRotation(flexion: number): IAutoMovieQuaternion {
     const joint: IAutoMovieJointPose = { ...lowerJoint, flexion };
     composeLower ??= jointToQuaternionOnBasis.prepare(
       normalizeJointAxes(axes, "jointToQuaternion axes"),
       props.restFrames?.[props.chain.lower],
     );
     return composeLower(joint);
-  };
-  const end: (flexion: number) => IAutoMovieVector3 = (
-    flexion: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  }
+  function end(flexion: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       mid,
       AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(
-          (prefix ??= AutoMovieEngineQuaternion.multiply(above, prepared.lowerRotation)),
+          (prefix ??= AutoMovieEngineQuaternion.multiply(
+            above,
+            prepared.lowerRotation,
+          )),
           lowerRotation(flexion),
         ),
         prepared.effectorOffset,
       ),
     );
+  }
   const flexion: number = lowerJoint.flexion ?? 0;
   return AutoMovieEngineVector3.subtract(end(flexion + 1), end(flexion));
 }

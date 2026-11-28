@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
@@ -144,7 +145,7 @@ export namespace HumanLimbAt {
       ? HumanLimbMirror.pose(view.pose)
       : view.pose;
     const side: AutoMovieHumanLimb = left ? HumanLimbMirror.limb(limb) : limb;
-    const chain: HumanLimbFit.IChain = HumanLimbFit.chain(side);
+    const chain: IAutoMoviePlantChain = HumanLimbFit.chain(side);
     const end: IAutoMovieResolvedBone | undefined = poseBones(
       body,
       image,
@@ -152,7 +153,7 @@ export namespace HumanLimbAt {
       new Set([chain.effector]),
     ).get(chain.effector);
     if (end === undefined) return null;
-    const joint = (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
+    function joint(bone: AutoMovieHumanoidBone): IAutoMovieJointPose {
       let found: IAutoMovieJointPose = {
         bone,
         flexion: 0,
@@ -161,7 +162,7 @@ export namespace HumanLimbAt {
       };
       for (const j of image.joints) if (j.bone === bone) found = j;
       return found;
-    };
+    }
     return AutoMovieEngineMotionKinematics.readHingedChainSeed(
       request(body, image, side, {
         point: end.worldPosition,

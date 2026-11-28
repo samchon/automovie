@@ -1,7 +1,6 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeAshtray } from "../AutoMovieArchetypeAshtray";
-import type { AutoMovieArchetype } from "../../core/index";
 import { VesselConstruction } from "./VesselConstruction";
-
 
 /*
  * An ashtray with an inside floor and a precision grip from beneath.
@@ -15,6 +14,9 @@ import { VesselConstruction } from "./VesselConstruction";
 export function createAshtray(
   params: AutoMovieArchetypeAshtray.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeAshtray.Affordance, AutoMovieArchetypeAshtray.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeAshtray.Affordance,
+  AutoMovieArchetypeAshtray.Dimension
+> {
   return VesselConstruction.ashtray(params, seed);
 }

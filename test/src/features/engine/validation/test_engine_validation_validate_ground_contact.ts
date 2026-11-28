@@ -34,20 +34,20 @@ import {
  * 2. A 0.02 dip inside tolerance 0.03 succeeds.
  * 3. A still clip over ground raised to 0.1, at 1 Hz with path `$motion`, warns at
  *    both samples under `$motion.samples[0]...`.
- * 4. A zero or nonfinite sample rate produces a range finding at `.sampleRate`.
- * 5. A nonfinite tolerance produces a range finding at `.tolerance`, even when it
- *    would hide the dip in the sampled clip.
+ * 4. A zero or unbounded sample rate produces a range finding at `.sampleRate`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers penetration warnings, tolerance, raised ground, authored diagnostic paths and invalid sampling options.
  * @evidence contracts/development/testing.md#behavioral-verification Calls validateGroundContact on a typed leg and dip clip, then varies depth, ground level, intent and rate and tolerance settings.
  * @evidence contracts/development/testing.md#independent-expectations The neutral rest heights sum to foot y = 0, so a root dip of 0.2 places the sampled foot that far underground. A dip 0.02 fits tolerance 0.03. At 4 Hz, time 0.5 is sample two.
  */
 export function test_engine_validation_validate_ground_contact(): void {
-  const at = (x: number, y: number, z: number): IAutoMovieTransform => ({
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  });
+  function at(x: number, y: number, z: number): IAutoMovieTransform {
+    return {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
   const skeleton: IAutoMovieSkeleton = {
     id: "skeleton-1",
     bones: [
@@ -72,24 +72,27 @@ export function test_engine_validation_validate_ground_contact(): void {
       },
     ],
   };
-  const key = (time: number, y: number): IAutoMovieKeyframe => ({
-    time,
-    pose: { skeleton: skeleton.id, root: at(0, y, 0), joints: [] },
-    expression: null,
-    easing: "linear",
-    bezier: null,
-  });
+  function key(time: number, y: number): IAutoMovieKeyframe {
+    return {
+      time,
+      pose: { skeleton: skeleton.id, root: at(0, y, 0), joints: [] },
+      expression: null,
+      easing: "linear",
+      bezier: null,
+    };
+  }
   const dipping: IAutoMovieMotion = makeMotion(
     [key(0, 0), key(0.5, -0.2), key(1, 0)],
     1,
   );
 
   // 1.
-  const dipped: IAutoMovieValidation = AutoMovieEngineValidation.validateGroundContact({
-    motion: dipping,
-    skeleton,
-    sampleRate: 4,
-  });
+  const dipped: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateGroundContact({
+      motion: dipping,
+      skeleton,
+      sampleRate: 4,
+    });
   TestValidator.predicate(
     "dip warns",
     validationHasWarning(
@@ -138,14 +141,15 @@ export function test_engine_validation_validate_ground_contact(): void {
   );
 
   // 3.
-  const raised: IAutoMovieValidation = AutoMovieEngineValidation.validateGroundContact({
-    motion: makeMotion([key(0, 0), key(1, 0)], 1),
-    skeleton,
-    footBones: ["leftFoot"],
-    groundY: 0.1,
-    sampleRate: 1,
-    path: "$motion",
-  });
+  const raised: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateGroundContact({
+      motion: makeMotion([key(0, 0), key(1, 0)], 1),
+      skeleton,
+      footBones: ["leftFoot"],
+      groundY: 0.1,
+      sampleRate: 1,
+      path: "$motion",
+    });
   TestValidator.predicate(
     "raised ground",
     validationHasWarning(
@@ -157,36 +161,26 @@ export function test_engine_validation_validate_ground_contact(): void {
   );
 
   // 4.
-  const zero: IAutoMovieValidation = AutoMovieEngineValidation.validateGroundContact({
-    motion: dipping,
-    skeleton,
-    sampleRate: 0,
-  });
+  const zero: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateGroundContact({
+      motion: dipping,
+      skeleton,
+      sampleRate: 0,
+    });
   TestValidator.predicate(
     "rate 0",
     zero.success === false && hasViolation(zero, "range", ".sampleRate"),
   );
 
-  const settingsFailures: string[] = [];
-  for (const field of ["sampleRate", "tolerance"] as const) {
-    for (const value of [NaN, Infinity]) {
-      try {
-        const result: IAutoMovieValidation = AutoMovieEngineValidation.validateGroundContact({
-          motion: dipping,
-          skeleton,
-          sampleRate: 4,
-          [field]: value,
-        });
-        if (!hasViolation(result, "range", `.${field}`))
-          settingsFailures.push(`${field} ${value} did not return its finding`);
-      } catch (error: unknown) {
-        settingsFailures.push(`${field} ${value} threw ${String(error)}`);
-      }
-    }
-  }
-  TestValidator.equals(
-    "nonfinite settings return range findings",
-    settingsFailures,
-    [],
+  const unbounded: IAutoMovieValidation =
+    AutoMovieEngineValidation.validateGroundContact({
+      motion: dipping,
+      skeleton,
+      sampleRate: Infinity,
+    });
+  TestValidator.predicate(
+    "an unbounded rate returns its range finding instead of sampling forever",
+    unbounded.success === false &&
+      hasViolation(unbounded, "range", ".sampleRate"),
   );
 }

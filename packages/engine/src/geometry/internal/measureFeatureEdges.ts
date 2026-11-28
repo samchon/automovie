@@ -44,8 +44,7 @@ export function measureFeatureEdges(
 ): IAutoMovieMeasureFeatureEdges.IResult {
   const { positions, indices, reach }: IAutoMovieMeasureFeatureEdges.IProps =
     props;
-  if (!Number.isFinite(reach) || reach <= 0)
-    throw new Error("feature edge reach must be finite and above zero");
+  if (reach <= 0) throw new Error("feature edge reach must be above zero");
   if (positions.length % 3 !== 0 || indices.length % 3 !== 0)
     throw new Error(
       "Feature edge positions and indices must be complete triples.",
@@ -60,10 +59,6 @@ export function measureFeatureEdges(
     const x: number = positions[3 * v]!,
       y: number = positions[3 * v + 1]!,
       z: number = positions[3 * v + 2]!;
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
-      throw new Error(
-        "Feature edge positions must contain finite XYZ coordinates.",
-      );
     const key: string = `${x},${y},${z}`;
     let id: number | undefined = ids.get(key);
     if (id === undefined) {
@@ -72,13 +67,13 @@ export function measureFeatureEdges(
     }
     welded[v] = id;
   }
-  const point: (v: number) => IAutoMovieVector3 = (
-    v: number,
-  ): IAutoMovieVector3 => ({
-    x: positions[3 * v]!,
-    y: positions[3 * v + 1]!,
-    z: positions[3 * v + 2]!,
-  });
+  function point(v: number): IAutoMovieVector3 {
+    return {
+      x: positions[3 * v]!,
+      y: positions[3 * v + 1]!,
+      z: positions[3 * v + 2]!,
+    };
+  }
   const corners: IAutoMovieVector3[][] = [];
   const normals: (IAutoMovieVector3 | null)[] = [];
   for (let t: number = 0; t < triangleCount; ++t) {
@@ -87,12 +82,7 @@ export function measureFeatureEdges(
       indices[3 * t + 1]!,
       indices[3 * t + 2]!,
     ];
-    if (
-      vs.some(
-        (v: number): boolean =>
-          !Number.isSafeInteger(v) || v < 0 || v >= vertexCount,
-      )
-    )
+    if (vs.some((v: number): boolean => v < 0 || v >= vertexCount))
       throw new Error(`feature edge triangle ${t} has an index out of range`);
     const [a, b, c]: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] =
       vs.map(point) as [
@@ -107,8 +97,7 @@ export function measureFeatureEdges(
   }
 
   // 2. Edges by welded endpoint pair, with the triangles sharing them.
-  const sides: Map<string, { a: number; b: number; triangles: number[] }> =
-    new Map();
+  const sides: Map<string, IMeasureFeatureEdgesSidesEntry> = new Map();
   for (let t: number = 0; t < triangleCount; ++t) {
     if (normals[t] === null) continue;
     for (let k: number = 0; k < 3; ++k) {
@@ -118,8 +107,7 @@ export function measureFeatureEdges(
       const wv: number = welded[v]!;
       if (wu === wv) continue;
       const key: string = wu < wv ? `${wu}:${wv}` : `${wv}:${wu}`;
-      const side: { a: number; b: number; triangles: number[] } | undefined =
-        sides.get(key);
+      const side: IMeasureFeatureEdgesSide | undefined = sides.get(key);
       if (side === undefined) sides.set(key, { a: u, b: v, triangles: [t] });
       else side.triangles.push(t);
     }
@@ -284,4 +272,16 @@ function cross(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
     y: a.z * b.x - a.x * b.z,
     z: a.x * b.y - a.y * b.x,
   };
+}
+
+interface IMeasureFeatureEdgesSidesEntry {
+  a: number;
+  b: number;
+  triangles: number[];
+}
+
+interface IMeasureFeatureEdgesSide {
+  a: number;
+  b: number;
+  triangles: number[];
 }

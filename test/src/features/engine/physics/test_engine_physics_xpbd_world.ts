@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineQuaternion,
   AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdWorld,
-  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
@@ -88,10 +88,8 @@ export async function test_engine_physics_xpbd_world(): Promise<void> {
       y: Math.cos(slope),
       z: 0,
     };
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 0, z: 1 },
-      -30,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -30);
     const piece: AutoMovieEngineXpbdBody = block(
       world,
       0.1,
@@ -218,7 +216,7 @@ export async function test_engine_physics_xpbd_world(): Promise<void> {
 
   // 5. Determinism and snapshot continuation.
   {
-    const play = (split?: number): Uint8Array => {
+    function play(split?: number): Uint8Array {
       let world: AutoMovieEngineXpbdWorld = scene();
       const cube: AutoMovieEngineXpbdBody = block(
         world,
@@ -229,11 +227,13 @@ export async function test_engine_physics_xpbd_world(): Promise<void> {
       cube.setAngvel({ x: 3, y: 1, z: -2 });
       for (let i: number = 0; i < 960; i++) {
         if (i === split)
-          world = AutoMovieEngineXpbdWorld.restoreSnapshot(world.takeSnapshot());
+          world = AutoMovieEngineXpbdWorld.restoreSnapshot(
+            world.takeSnapshot(),
+          );
         world.step();
       }
       return world.takeSnapshot();
-    };
+    }
     const first: Uint8Array = play();
     const second: Uint8Array = play();
     const resumed: Uint8Array = play(480);
@@ -247,7 +247,10 @@ export async function test_engine_physics_xpbd_world(): Promise<void> {
    * A world with a kinematic floor box whose top face passes through the
    * origin, tilted about Z.
    */
-  function scene(tilt: number = 0, friction: number = 0.7): AutoMovieEngineXpbdWorld {
+  function scene(
+    tilt: number = 0,
+    friction: number = 0.7,
+  ): AutoMovieEngineXpbdWorld {
     const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld({
       x: 0,
       y: -g,
@@ -256,12 +259,17 @@ export async function test_engine_physics_xpbd_world(): Promise<void> {
     world.timestep = h;
     world.allowedError = allowed;
     world.contactFrequency = frequency;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 0, z: 1 },
-      (-tilt * 180) / Math.PI,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 0, z: 1 },
+        (-tilt * 180) / Math.PI,
+      );
     const floor: AutoMovieEngineXpbdBody = world.createBody(false, {
-      position: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: -0.5, z: 0 }),
+      position: AutoMovieEngineQuaternion.rotateVector(rotation, {
+        x: 0,
+        y: -0.5,
+        z: 0,
+      }),
       rotation,
     });
     world.createCollider(

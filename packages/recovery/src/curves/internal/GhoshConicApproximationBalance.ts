@@ -1,4 +1,7 @@
-import type { IAutoMovieGhoshConicApproximationBalance } from "@automovie/interface";
+import type {
+  IAutoMovieGhoshConicApproximationBalance,
+  IAutoMovieGhoshConicApproximationDisplacement,
+} from "@automovie/interface";
 
 import { GhoshConicApproximationDisplacement as displacement } from "./GhoshConicApproximationDisplacement";
 
@@ -16,16 +19,16 @@ import { GhoshConicApproximationDisplacement as displacement } from "./GhoshConi
  * Source endpoints have displacement zero by exact endpoint interpolation.
  */
 export function GhoshConicApproximationBalance(
-  sample: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[0],
-  domain: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[1],
-  bounds: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[2],
-  maximumExchanges: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[3],
-  roundoffMm: Parameters<IAutoMovieGhoshConicApproximationBalance.Operation>[4],
-): ReturnType<IAutoMovieGhoshConicApproximationBalance.Operation> {
+  sample: IAutoMovieGhoshConicApproximationBalance.Sample,
+  domain: readonly [number, number],
+  bounds: readonly [number, number],
+  maximumExchanges: number,
+  roundoffMm: number,
+): readonly [number, number] | undefined {
   /*
    * A cached source point/normal already expressed in the tangent triangle.
    */
-  type Coordinate = { value: readonly number[]; normal: readonly number[] };
+  type Coordinate = IAutoMovieGhoshConicApproximationDisplacement.ICoordinate;
 
   /*
    * A fitting witness has a source parameter so its neighboring peaks can be

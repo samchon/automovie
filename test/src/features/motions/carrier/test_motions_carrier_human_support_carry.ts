@@ -5,11 +5,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanSupportCarry
-} from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -21,27 +19,32 @@ const ROUNDING: number = 1e-9;
  *
  * Scenarios:
  *
- * 1. Translate the bench from x = 1 to x = 3 m and turn it 90 degrees. A
- *    point 0.5 m ahead becomes 0.5 m to its right.
- * 2. Halfway between still and full carry, the bench origin lies at x = 2 m
- *    and yaw is 45 degrees.
- * 3. Carry the root, heading and free foot of the fixture. Preserve the goal
- *    held on the chest.
+ * 1. Translate the bench from x = 1 to x = 3 m and turn it 90 degrees. A point 0.5
+ *    m ahead becomes 0.5 m to its right.
+ * 2. Halfway between still and full carry, the bench origin lies at x = 2 m and
+ *    yaw is 45 degrees.
+ * 3. Carry the root, heading and free foot of the fixture. Preserve the goal held
+ *    on the chest.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios give the support's two poses and identify which geometry moves with them.
  * @evidence contracts/development/testing.md#behavioral-verification The fixture tests full and partial rigid carry and distinguishes free and attached limb goals.
  * @evidence contracts/development/testing.md#independent-expectations The root and point expectations use a quarter-turn axis exchange and independent linear interpolation of the two origins.
  */
 export function test_motions_carrier_human_support_carry(): void {
-  const frame: (seconds: number) => IAutoMovieRigidTransform = (
-    seconds: number,
-  ): IAutoMovieRigidTransform =>
-    seconds === 0
-      ? { position: { x: 1, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() }
+  function frame(seconds: number): IAutoMovieRigidTransform {
+    return seconds === 0
+      ? {
+          position: { x: 1, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        }
       : {
           position: { x: 3, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            90,
+          ),
         };
+  }
   const carry: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry(
     frame,
     0,

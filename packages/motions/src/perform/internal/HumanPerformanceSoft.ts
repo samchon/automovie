@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineSoftBody } from "@automovie/engine";
+import {
+  AutoMovieEngineSoftBody,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceSoft,
@@ -29,7 +32,8 @@ export function HumanPerformanceSoft(
   state: IAutoMovieMotionHumanPerformanceState,
   subject: string,
 ): IAutoMovieMotionHumanPerformanceSoft.ISolved {
-  const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved | undefined = state.soft.get(subject);
+  const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved | undefined =
+    state.soft.get(subject);
   if (solved !== undefined) return solved;
   domainOf(state, subject);
   throw new Error(`Soft prop ${subject} has not been prepared`);
@@ -200,17 +204,23 @@ export namespace HumanPerformanceSoft {
         out.push({
           kind: "sustained",
           subject: h.person,
-          at: h.side === "left" ? "palmLeft" : "palmRight",
+          at: {
+            type: "region",
+            region: h.side === "left" ? "palmLeft" : "palmRight",
+          },
           from: 0,
           to: state.duration,
-          force: (seconds: number): IAutoMovieVector3 =>
-            HumanPerformanceSoft.load(
-              state,
-              subject,
-              h.person,
-              h.side,
-              seconds,
-            ),
+          force: {
+            type: "rule",
+            read: (seconds: number): IAutoMovieVector3 =>
+              HumanPerformanceSoft.load(
+                state,
+                subject,
+                h.person,
+                h.side,
+                seconds,
+              ),
+          },
         });
       for (const g of HumanPerformanceRead.grips(state, prop.subject)) {
         if (g.bone !== undefined || anchored.has(`${g.subject}:${g.side}`))
@@ -218,17 +228,23 @@ export namespace HumanPerformanceSoft {
         out.push({
           kind: "sustained",
           subject: g.subject,
-          at: g.side === "left" ? "palmLeft" : "palmRight",
+          at: {
+            type: "region",
+            region: g.side === "left" ? "palmLeft" : "palmRight",
+          },
           from: g.from,
           to: g.to,
-          force: (seconds: number): IAutoMovieVector3 =>
-            HumanPerformanceSoft.load(
-              state,
-              subject,
-              g.subject,
-              g.side,
-              seconds,
-            ),
+          force: {
+            type: "rule",
+            read: (seconds: number): IAutoMovieVector3 =>
+              HumanPerformanceSoft.load(
+                state,
+                subject,
+                g.subject,
+                g.side,
+                seconds,
+              ),
+          },
         });
       }
     }
@@ -243,7 +259,8 @@ function domainOf(
   state: IAutoMovieMotionHumanPerformanceState,
   subject: string,
 ): IAutoMovieSoftBodyDomain {
-  const domain: IAutoMovieSoftBodyDomain | undefined = state.props.get(subject)?.soft;
+  const domain: IAutoMovieSoftBodyDomain | undefined =
+    state.props.get(subject)?.soft;
   if (domain === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -277,15 +294,16 @@ function solve(
     domain,
     state.duration,
   );
-  const span: IAutoMovieMotionHumanProp.ISoftSpan | undefined = state.props.get(subject)?.softSpan;
+  const span: IAutoMovieMotionHumanProp.ISoftSpan | undefined =
+    state.props.get(subject)?.softSpan;
   const { seed, spans }: ReturnType<typeof HumanPerformanceSoftBoundary.seed> =
     HumanPerformanceSoftBoundary.seed(state, domain, span, count);
 
   const grips: HumanPerformanceSoftBoundary.IGripAnchor[] = [];
-  const simulate = (
+  function simulate(
     upto: number,
     record: boolean,
-  ): Pick<IAutoMovieMotionHumanPerformanceSoft.ISolved, OfSolveResult> => {
+  ): Pick<IAutoMovieMotionHumanPerformanceSoft.ISolved, OfSolveResult> {
     const gripped: ReadonlySet<number> = new Set(
       grips.map(
         (grip: HumanPerformanceSoftBoundary.IGripAnchor): number =>
@@ -345,12 +363,15 @@ function solve(
         const hands: Map<string, IAutoMovieVector3> = new Map();
         const seconds: number = index * dt;
         // One hand may bear several particles: their forces add.
-        const bear = (key: string, particle: number): void => {
+        function bear(key: string, particle: number): void {
           const f: IAutoMovieVector3 | undefined = held.get(particle);
           if (f === undefined) return;
           const was: IAutoMovieVector3 | undefined = hands.get(key);
-          hands.set(key, was === undefined ? f : AutoMovieEngineVector3.add(was, f));
-        };
+          hands.set(
+            key,
+            was === undefined ? f : AutoMovieEngineVector3.add(was, f),
+          );
+        }
         for (const g of grips)
           if (
             seconds >= g.from &&
@@ -375,7 +396,7 @@ function solve(
         observer,
       );
     return { steps, loads };
-  };
+  }
 
   // Each grip binds the particle nearest the hand's socket as it closes,
   // read from the solve as it stands then.

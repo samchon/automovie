@@ -41,7 +41,7 @@ export function solveSunPosition(
   const height: number = props.elevation ?? 0;
   const pressure: number = props.pressure ?? 1013.25;
   const temperature: number = props.temperature ?? 10;
-  assertSite(props, height, pressure, temperature);
+  assertSite(props, pressure, temperature);
 
   const jd: number = julianDay(props.utc);
   const t: number = (jd - 2451545) / 36525;
@@ -162,9 +162,7 @@ const POLAR_RATIO: number = 0.99664719;
  * Julian Day of a proleptic Gregorian UTC instant (Meeus 1998, equation 7.1),
  * including the fraction of the day.
  */
-const julianDay: (utc: IAutoMovieSolveSunPosition.IUtc) => number = (
-  utc: IAutoMovieSolveSunPosition.IUtc,
-): number => {
+function julianDay(utc: IAutoMovieSolveSunPosition.IUtc): number {
   const late: boolean = utc.month > 2;
   const year: number = late ? utc.year : utc.year - 1;
   const month: number = late ? utc.month : utc.month + 12;
@@ -179,23 +177,17 @@ const julianDay: (utc: IAutoMovieSolveSunPosition.IUtc) => number = (
     gregorian -
     1524.5
   );
-};
+}
 
 /*
  * Refuse a site, instant or atmosphere outside the solver's domain, naming the
  * field.
  */
-const assertSite: (
+function assertSite(
   props: IAutoMovieSolveSunPosition.IProps,
-  height: number,
   pressure: number,
   temperature: number,
-) => void = (
-  props: IAutoMovieSolveSunPosition.IProps,
-  height: number,
-  pressure: number,
-  temperature: number,
-): void => {
+): void {
   const utc: IAutoMovieSolveSunPosition.IUtc = props.utc;
   const leap: boolean =
     (utc.year % 4 === 0 && utc.year % 100 !== 0) || utc.year % 400 === 0;
@@ -210,19 +202,10 @@ const assertSite: (
   const checks: [boolean, string][] = [
     [
       Math.abs(props.latitude) <= 90,
-      "latitude must be finite within [-90, 90] degrees",
+      "latitude must be within [-90, 90] degrees",
     ],
-
-    [Number.isFinite(props.longitude), "longitude must be finite"],
-    [Number.isFinite(height), "elevation must be finite"],
-    [
-      Number.isFinite(pressure) && pressure > 0,
-      "pressure must be finite and above zero",
-    ],
-    [
-      Number.isFinite(temperature) && temperature > -273.15,
-      "temperature must be finite and above -273.15",
-    ],
+    [pressure > 0, "pressure must be above zero"],
+    [temperature > -273.15, "temperature must be above -273.15"],
     [
       Number.isInteger(utc.year) && utc.year >= -4712,
       "utc.year must be an integer at or above -4712",
@@ -234,20 +217,15 @@ const assertSite: (
     ],
     [integerWithin(utc.hour, 0, 23), "utc.hour must be an integer 0 to 23"],
     [integerWithin(utc.minute, 0, 59), "utc.minute must be an integer 0 to 59"],
-    [
-      utc.second >= 0 && utc.second <= 60,
-      "utc.second must be finite within [0, 60]",
-    ],
+    [utc.second >= 0 && utc.second <= 60, "utc.second must be within [0, 60]"],
   ];
   for (const [valid, message] of checks)
     if (!valid) throw new Error(`solveAutoMovieSunPosition: ${message}.`);
-};
+}
 
 /*
  * Whether a value is an integer within `[low, high]`.
  */
-const integerWithin: (value: number, low: number, high: number) => boolean = (
-  value: number,
-  low: number,
-  high: number,
-): boolean => Number.isInteger(value) && value >= low && value <= high;
+function integerWithin(value: number, low: number, high: number): boolean {
+  return Number.isInteger(value) && value >= low && value <= high;
+}

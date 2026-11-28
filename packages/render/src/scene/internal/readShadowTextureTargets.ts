@@ -25,23 +25,14 @@ import { readShadowLightSource } from "./readShadowLightSource";
  * Caller scope and light keys identify distinct retained light-owned slots;
  * include each scope once when assembling a context's renderTargets closure.
  */
-export const readShadowTextureTargets: (
+export function readShadowTextureTargets(
   scope: string,
   renderer: IAutoMovieRenderShadowTextureHost,
   lights: ReadonlyMap<string, THREE.Light>,
   effectiveShadows?: IAutoMovieSceneEnvironment["shadows"],
-) => IAutoMovieRenderTextureTarget[] = (
-  scope: string,
-  renderer: IAutoMovieRenderShadowTextureHost,
-  lights: ReadonlyMap<string, THREE.Light>,
-  effectiveShadows?: IAutoMovieSceneEnvironment["shadows"],
-): IAutoMovieRenderTextureTarget[] => {
+): IAutoMovieRenderTextureTarget[] {
   guardSceneShadowRetirement(undefined, renderer);
-  const records: {
-    id: string;
-    light: THREE.Light;
-    source: NonNullable<ReturnType<typeof readShadowLightSource>>;
-  }[] = [...lights].flatMap(
+  const records: IReadShadowTextureTargetsRecord[] = [...lights].flatMap(
     ([id, light]: [string, THREE.Light]): {
       id: string;
       light: THREE.Light;
@@ -52,23 +43,22 @@ export const readShadowTextureTargets: (
       return source === null ? [] : [{ id, light, source }];
     },
   );
-  const profile: ReturnType<typeof AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile> =
-    AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({
-      lights: records.map(
-        (record: {
-          id: string;
-          light: THREE.Light;
-          source: NonNullable<
-            ReturnType<typeof readShadowLightSource>
-          >;
-        }): NonNullable<ReturnType<typeof readShadowLightSource>> =>
-          record.source,
-      ),
-      shadows: effectiveShadows ?? {
-        enabled: renderer.shadowMap.enabled,
-        type: renderer.shadowMap.type === THREE.VSMShadowMap ? "vsm" : "pcf",
-      },
-    });
+  const profile: ReturnType<
+    typeof AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile
+  > = AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({
+    lights: records.map(
+      (record: {
+        id: string;
+        light: THREE.Light;
+        source: NonNullable<ReturnType<typeof readShadowLightSource>>;
+      }): NonNullable<ReturnType<typeof readShadowLightSource>> =>
+        record.source,
+    ),
+    shadows: effectiveShadows ?? {
+      enabled: renderer.shadowMap.enabled,
+      type: renderer.shadowMap.type === THREE.VSMShadowMap ? "vsm" : "pcf",
+    },
+  });
   if (!profile.success)
     throw new Error(
       "Unsupported shadow profile: " + JSON.stringify(profile.violations),
@@ -108,24 +98,26 @@ export const readShadowTextureTargets: (
     for (const role of profile.type === "vsm"
       ? (["map", "blur"] as const)
       : (["map"] as const)) {
-      const planned: IAutoMovieRenderTextureTarget =
-        planShadowTextureTarget(
-          scope,
-          id,
-          shadow,
-          source.type === "point",
-          profile.type,
-          role,
-          renderer.capabilities.maxTextureSize,
-        );
+      const planned: IAutoMovieRenderTextureTarget = planShadowTextureTarget(
+        scope,
+        id,
+        shadow,
+        source.type === "point",
+        profile.type,
+        role,
+        renderer.capabilities.maxTextureSize,
+      );
       const actual: IAutoMovieRenderTextureTarget | undefined =
         retained.get(role);
-      if (
-        actual === undefined ||
-        !matchesShadowTextureProfile(actual, planned)
-      )
+      if (actual === undefined || !matchesShadowTextureProfile(actual, planned))
         rows.push(planned);
     }
   }
   return rows;
-};
+}
+
+interface IReadShadowTextureTargetsRecord {
+  id: string;
+  light: THREE.Light;
+  source: NonNullable<ReturnType<typeof readShadowLightSource>>;
+}
